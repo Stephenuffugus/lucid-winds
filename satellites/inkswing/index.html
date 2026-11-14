@@ -8,6 +8,39 @@
      twelve without it, while both DECISIONS files said in writing that the
      bottom left 120 by 120 was being kept clear for it. A corner reserved for
      something that was never included is just dead space. Added 2026-09-07. -->
+<style id="musicHeld">/* the soundtrack held (SWS_MANNERS sets the class): its chip, pill and toast stay hidden whatever its reseat writes */
+.sws-music-held #sws-music-chip,.sws-music-held #sws-music-pill,.sws-music-held #sws-music-toast{display:none!important}</style>
+<script id="musicFirst">/* ⛔ THE SOUNDTRACK'S MANNERS, 20261114a (Play queue, the recipe of Whistlestop and its four). No song card, pill
+   or Music button over a new player's first screen, over a list or over the board. the game opens straight onto its board, so the script is held from boot on every launch and lets go only on a menu, with the shared script's
+   own SWS_MUSIC_HOLD flag; the game calls SWS_MANNERS.hold(on) as screens change (held on the sheet, the rig, the ink, the folio, the poster and a kept link; the Music button lives in the menu) and SWS_MANNERS.brk(still)
+   at a natural break: the first break lets a first launch go and shows a song that waited (reveal), if `still` says
+   the break is still on screen 1.4 s later. hold() alone sets an inline display none that the script's reseat
+   (applyCorner rewrites the chip's whole style) can undo, so a root class and one !important rule keep the chip
+   hidden. /music-unlocks.js itself is not edited. */
+(function () {
+  var first = false, n = 0;
+  try { n = +(localStorage.getItem("inkswing_launches") || 0) || 0;
+    localStorage.setItem("inkswing_launches", String(n + 1));
+    first = n < 1 && !localStorage.getItem("lw_inkswing_v1"); } catch (e) {}
+  var M = { first: first, want: true, sent: false, t: 0 };
+  if (M.first || M.want) { window.SWS_MUSIC_HOLD = true; M.sent = true; }
+  function sync() {
+    var on = M.want || M.first;
+    try { document.documentElement.classList.toggle("sws-music-held", on); } catch (e) {}
+    try { var m = window.SWSMusic; if (m && m.hold && on !== M.sent) { m.hold(on); M.sent = on; } } catch (e) {}
+  }
+  window.SWS_MANNERS = {
+    hold: function (on) { M.want = !!on; sync(); },
+    brk: function (still) {
+      M.first = false; sync(); clearTimeout(M.t);
+      M.t = setTimeout(function () {
+        try { var m = window.SWSMusic; if ((!still || still()) && m && m.reveal) m.reveal(); } catch (e) {}
+      }, 1400);
+    }
+  };
+  sync();
+  document.addEventListener("DOMContentLoaded", sync);
+})();</script>
 <script src="/music-unlocks.js?v=20261114a" defer></script>
 <title>INKSWING</title>
 <style>
@@ -2667,6 +2700,11 @@ function showScreen(name) {
   if (name === 'Rig') renderRigScreen();
   if (name === 'Colour') renderColourScreen();
   fitCanvas();
+  /* the soundtrack's manners (see #musicFirst): the Music button lives in the menu, and opening it is a break */
+  if (window.SWS_MANNERS) {
+    SWS_MANNERS.hold(name !== 'Menu');
+    if (name === 'Menu') SWS_MANNERS.brk(function () { return G.screen === 'menu'; });
+  }
 }
 function saveNow() {
   try {
@@ -3248,7 +3286,11 @@ function bindInput() {
   el('btnUndo').addEventListener('click', function () {
     if (undoLast()) { toast('That throw is off'); } else { toast('Nothing to take off'); }
   });
-  el('btnKeep').addEventListener('click', function () { keepSheet(); });
+  el('btnKeep').addEventListener('click', function () {
+    keepSheet();
+    /* a drawing kept is a break (see #musicFirst) */
+    if (window.SWS_MANNERS) SWS_MANNERS.brk(function () { return G.screen === 'sheet' && !G.drawing; });
+  });
   el('btnShare').addEventListener('click', function () { shareSheet(); });
   /* call 60: REMOVE asks once, the way TEAR OFF does, because a middle throw has no UNDO */
   el('btnRemove').addEventListener('click', function () {
