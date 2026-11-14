@@ -1,9 +1,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#2B3A67">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261114a">
-<link rel="icon" href="./icon-192.png?v=20261114a">
-<link rel="manifest" href="./manifest.webmanifest?v=20261114a">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261114b">
+<link rel="icon" href="./icon-192.png?v=20261114b">
+<link rel="manifest" href="./manifest.webmanifest?v=20261114b">
 <!-- ⛔ THE FLEET'S MUSIC CHIP. This game and Inkswing were the only two of the
      twelve without it, while both DECISIONS files said in writing that the
      bottom left 120 by 120 was being kept clear for it. A corner reserved for
@@ -41,7 +41,7 @@
   sync();
   document.addEventListener("DOMContentLoaded", sync);
 })();</script>
-<script src="/music-unlocks.js?v=20261114a" defer></script>
+<script src="/music-unlocks.js?v=20261114b" defer></script>
 <title>INKSWING</title>
 <style>
 :root{
@@ -131,6 +131,12 @@ body{touch-action:none;user-select:none;-webkit-user-select:none}
   padding:10px 16px;border-radius:12px;font-size:.86rem;text-align:center;max-width:80%;
   opacity:0;transition:opacity 220ms ease-out;pointer-events:none}
 #hint.on{opacity:1}
+/* ⛔ LOOKED AT (Play queue round two, 412 x 915): the first hint, kept up until the first throw, sat over the
+   pendulum's pivot and wrapped to two lines because a box at left 50% shrinks to the right half. It is as wide as
+   its words now, and the first hint sits low, in the band under the inks where FINISH and TEAR OFF arrive after the
+   throw, so that band is the instruction until it is the buttons. */
+#hint{width:max-content}
+#hint.low{top:auto;bottom:calc(36px + var(--safeB))}
 /* ⛔ 140 AT THE FOOT, NOT 20, AND IT IS THE MUSIC CHIP'S CORNER. Every screen in
    this game is a scrolling column of full width buttons, so the last button in
    the column sat in the bottom left 120 by 120 the fleet keeps for the chip: at
@@ -251,7 +257,7 @@ body.listing #toast{top:calc(72px + var(--safeT));bottom:auto}
       <button class="btn" id="btnMotion">MOTION ON</button>
       <button class="btn" id="btnTilt">TILT OFF</button>
       <button class="btn" id="btnName">YOUR NAME</button>
-      <a class="btn" id="lnkPrivacy" href="privacy.html?v=20261114a" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
+      <a class="btn" id="lnkPrivacy" href="privacy.html?v=20261114b" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
       <p class="tiny">Sky Wolf Studio</p>
       <button class="btn ghost" id="btnMenuClose">CLOSE</button>
     </div>
@@ -1877,7 +1883,7 @@ function suitePurity(T, src) {
 }
 // ---- TEST_EXPORT_END ----
 /* ============================ 16. THE PAGE ============================ */
-var STAMP = '20261114a';
+var STAMP = '20261114b';
 function el(id) { return document.getElementById(id); }
 var V = { cv: null, ctx: null, W: 0, H: 0, dpr: 1, t: 0, ppu: 0.34, ox: 0, oy: 0 };
 /* the throw strip's row (call 60): a 48 px chip with 4 px of air above and below it */
@@ -2688,6 +2694,7 @@ function hint(msg, stay) {
   h.classList.add('on');
   clearTimeout(hint._h);
   hint.stay = !!stay;
+  h.classList.toggle('low', !!stay);
   if (!stay) hint._h = setTimeout(function () { h.classList.remove('on'); }, 3400);
 }
 function haptic(ms) {
