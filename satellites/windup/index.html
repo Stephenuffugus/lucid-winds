@@ -103,6 +103,10 @@ textarea{min-height:76px;resize:none}
   display:none;gap:8px}
 #punchBar.on{display:flex}
 #punchBar .btn{flex:1 1 0;padding:10px 6px;font-size:.84rem}
+/* the shelf is a column of whole width cards; with no rule they wrapped by the length of each name, two to a row
+   then one, at three different widths (seen at 412 x 915, Play queue round four) */
+#shelfList{display:flex;flex-direction:column;gap:8px;width:100%}
+#shelfList .btn{width:100%}
 #toast{position:fixed;left:50%;bottom:calc(96px + var(--safeB));transform:translateX(-50%);
   background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;font-size:.82rem;
   z-index:40;opacity:0;pointer-events:none;transition:opacity 170ms ease-out;max-width:84%;
