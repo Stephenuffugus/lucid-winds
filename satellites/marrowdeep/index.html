@@ -678,6 +678,39 @@ h1,h2,p{margin:0}
 </section>
 
 </div>
+<style id="musicHeld">/* the soundtrack held (SWS_MANNERS sets the class): its chip, pill and toast stay hidden whatever its reseat writes */
+.sws-music-held #sws-music-chip,.sws-music-held #sws-music-pill,.sws-music-held #sws-music-toast{display:none!important}</style>
+<script id="musicFirst">/* ⛔ THE SOUNDTRACK'S MANNERS, 20261114a (Play queue, the recipe of Whistlestop and its four). No song card, pill
+   or Music button over a new player's first screen, over a list or over the board. on a new player's FIRST launch (never launched, no save) the script is held from here, with the shared script's
+   own SWS_MUSIC_HOLD flag; the game calls SWS_MANNERS.hold(on) as screens change (held everywhere but the title, which keeps its bottom left corner clear for it) and SWS_MANNERS.brk(still)
+   at a natural break: the first break lets a first launch go and shows a song that waited (reveal), if `still` says
+   the break is still on screen 1.4 s later. hold() alone sets an inline display none that the script's reseat
+   (applyCorner rewrites the chip's whole style) can undo, so a root class and one !important rule keep the chip
+   hidden. /music-unlocks.js itself is not edited. */
+(function () {
+  var first = false, n = 0;
+  try { n = +(localStorage.getItem("marrowdeep_launches") || 0) || 0;
+    localStorage.setItem("marrowdeep_launches", String(n + 1));
+    first = n < 1 && !localStorage.getItem("lw_marrowdeep_v1"); } catch (e) {}
+  var M = { first: first, want: false, sent: false, t: 0 };
+  if (M.first || M.want) { window.SWS_MUSIC_HOLD = true; M.sent = true; }
+  function sync() {
+    var on = M.want || M.first;
+    try { document.documentElement.classList.toggle("sws-music-held", on); } catch (e) {}
+    try { var m = window.SWSMusic; if (m && m.hold && on !== M.sent) { m.hold(on); M.sent = on; } } catch (e) {}
+  }
+  window.SWS_MANNERS = {
+    hold: function (on) { M.want = !!on; sync(); },
+    brk: function (still) {
+      M.first = false; sync(); clearTimeout(M.t);
+      M.t = setTimeout(function () {
+        try { var m = window.SWSMusic; if ((!still || still()) && m && m.reveal) m.reveal(); } catch (e) {}
+      }, 1400);
+    }
+  };
+  sync();
+  document.addEventListener("DOMContentLoaded", sync);
+})();</script>
 <script src="/music-unlocks.js?v=20261114a" defer></script>
 <script>
 /*  MARROWDEEP, one file.
@@ -5460,7 +5493,15 @@ var VIEW = (function () {
     for (i = 0; i < all.length; i++) all[i].classList.remove('on');
     var e = $('scr-' + id);
     if (e) { e.classList.add('on'); e.scrollTop = 0; }
+    var was = current;
     current = id;
+    /* the soundtrack's manners (see #musicFirst): only the title keeps the Music button; back in the hall from
+       anywhere past the first roll (a quest, a death, the roster) is a break */
+    if (window.SWS_MANNERS) {
+      SWS_MANNERS.hold(id !== 'title');
+      if (id === 'hall' && was && was !== 'title' && was !== 'how' && was !== 'creation')
+        SWS_MANNERS.brk(function () { return current === 'hall'; });
+    }
     return e;
   }
   function screen() { return current; }
