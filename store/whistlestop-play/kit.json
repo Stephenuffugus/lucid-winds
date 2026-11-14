@@ -1,0 +1,57 @@
+{
+  "out": "store/whistlestop-play",
+  "font": {
+    "css": "https://fonts.googleapis.com/css2?family=Roboto:wght@400;800&display=swap",
+    "head": "'Roboto';font-weight:800",
+    "body": "'Roboto'"
+  },
+  "colors": {
+    "bg": "#3A2B1B",
+    "ink": "#FBF3E2",
+    "dim": "#C7AC80",
+    "accent": "#D9A441"
+  },
+  "shots": [
+    {
+      "src": "store/whistlestop-play/raw/1-p0-run.png",
+      "head": "Flip the switch, then toot",
+      "out": "play-shot-1.png"
+    },
+    {
+      "src": "store/whistlestop-play/raw/2-p4-run.png",
+      "head": "Get every train home",
+      "out": "play-shot-2.png"
+    },
+    {
+      "src": "store/whistlestop-play/raw/3-p6-run.png",
+      "head": "One waits, one crosses",
+      "out": "play-shot-3.png"
+    },
+    {
+      "src": "store/whistlestop-play/raw/4-p7-run.png",
+      "head": "Work the figure eight",
+      "out": "play-shot-4.png"
+    },
+    {
+      "src": "store/whistlestop-play/raw/5-p8-early.png",
+      "head": "Four trains, four stations",
+      "out": "play-shot-5.png"
+    },
+    {
+      "src": "store/whistlestop-play/raw/6-p3-run.png",
+      "head": "Earn three stars a puzzle",
+      "out": "play-shot-6.png"
+    },
+    {
+      "src": "store/whistlestop-play/raw/7-list.png",
+      "head": "Twelve puzzles to clear",
+      "out": "play-shot-7.png"
+    },
+    {
+      "src": "store/whistlestop-play/raw/8-build-run.png",
+      "head": "Build your own railway",
+      "out": "play-shot-8.png"
+    }
+  ],
+  "_notes": "Shots: node tools/store-kit/compose.mjs store/whistlestop-play/kit.json. Raws: shoot.mjs (412 x 641 phone view at device scale 2.62136, played as the Play app). Feature graphic: feature.mjs. The listing icon is flatten_icon.py (icon-512 over the full bleed maskable icon, radius 112), not compose."
+}
