@@ -151,3 +151,14 @@ BLOCKER, his: the page loads /dev-gate.js because the game is beta:true in the p
 ### Also
 Bloom Breaker's meta description now says "sixty levels" (it said "60 hand built levels"). The GameDistribution and GameMonetize ZIPs were built from the old text and need a rebuild (scripts/pub_build.py); publish/REPLY-GM.md still says "sixty hand built levels" twice, and satellites/bloom-breaker/AUDIT-NOTES.md says "16 hand-made levels" (an internal audit, left as written).
 Not done anywhere: store kits; any look at icons at launcher size; a real phone.
+
+### Round two (14 Nov, same branch): what was written down above, fixed; each look at 412 x 915 in /tmp/play5-shots/round2/
+- Airworthy: the gym's stripe sits a third down and the windows are tall hall windows from under it to the sill, phased so one is centred; whole windows now stand at both edges (one was cut in half at the left). The plane at 36 percent of the width and its pull line near the left edge are kept on purpose (the Sep 06 call: a full pull must fit the glass).
+- Inkswing: the first hint sits low, under the inks where FINISH and TEAR OFF arrive, on one line; the pivot is clear.
+- Marrowdeep: the roll screen's labels have air and the three callings centre in the origin card's column. On a first launch the empty bottom left band of the title carries the studio's name. The 130 px footer inset and its layout gate are untouched (his call, as before); the lower third of the roll screen is still empty.
+- Windup: the strip starts a margin and a half before step 0, so the pink grip margin is on the paper, left of the red line, labelled "THE BOX GRIPS THE PAPER HERE, SO NO HOLES"; the first hole is whole (it was half off the paper, and the margin had been drawn to the right of the line, over the notes); holes clip to the paper and its right edge fades.
+- Aura Off: the move grid has a 16 px foot for its fold fade, so three moves show whole above the hype bar. Dev gate untouched.
+- Whistlestop: the train tray now says "Tap an engine, then tap the track." (it said drag; the words were made true, drag not built). Privacy names whistlestop_launches.
+- Doohickey: in landscape STOP steps sideways off the bell when a level hangs its bell under it (The Fan and the Balloon: was over the bell's right half, now 17 px clear, seen at 915 x 412); portrait never overlapped. Privacy names doohickey_launches.
+- Bandit's Box: privacy names banditsbox_launches (worker v7).
+Stamps: the five 20261114b, Whistlestop and Doohickey 20261114a, Bandit's Box v7. Own lint green for Airworthy, Inkswing, Marrowdeep, Windup, Whistlestop, Doohickey; Bandit's Box check.mjs PASS (worker v7); Aura Off stamp --check green. twa_ready not re-run (nothing it gates changed).
