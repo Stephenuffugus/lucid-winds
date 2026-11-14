@@ -1,9 +1,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#C9A227">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261114a">
-<link rel="icon" href="./icon-192.png?v=20261114a">
-<link rel="manifest" href="./manifest.webmanifest?v=20261114a">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261114b">
+<link rel="icon" href="./icon-192.png?v=20261114b">
+<link rel="manifest" href="./manifest.webmanifest?v=20261114b">
 <!-- ⛔ THE FLEET'S MUSIC CHIP. This game and Inkswing were the only two of the
      twelve without it, while both DECISIONS files said in writing that the
      bottom left 120 by 120 was being kept clear for it. A corner reserved for
@@ -41,7 +41,7 @@
   sync();
   document.addEventListener("DOMContentLoaded", sync);
 })();</script>
-<script src="/music-unlocks.js?v=20261114a" defer></script>
+<script src="/music-unlocks.js?v=20261114b" defer></script>
 <title>WINDUP</title>
 <style>
 :root{
@@ -148,7 +148,7 @@ body.listing #toast{top:calc(72px + var(--safeT));bottom:auto}
       <button class="btn" id="btnMotion">MOTION ON</button>
       <button class="btn" id="btnSwing">SWING ON</button>
       <button class="btn" id="btnHints">CHORD HINTS OFF</button>
-      <a class="btn" id="lnkPrivacy" href="privacy.html?v=20261114a" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
+      <a class="btn" id="lnkPrivacy" href="privacy.html?v=20261114b" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
       <p class="tiny">Sky Wolf Studio</p>
       <button class="btn ghost" id="btnMenuClose">CLOSE</button>
     </div>
@@ -1192,7 +1192,7 @@ function stealVoices(A, now) {
   }
 }
 /* ============================ 17. THE PAGE ============================ */
-var STAMP = '20261114a';
+var STAMP = '20261114b';
 function el(id) { return document.getElementById(id); }
 var V = { cv: null, ctx: null, W: 0, H: 0, dpr: 1, t: 0 };
 var G = { screen: 'box', strip: null, audio: null, ready: false,
@@ -1812,11 +1812,15 @@ function punchRowAt(y) {
 }
 function punchStepAt(x) {
   var P = punchLayout();
-  return Math.round((x - P.x) / P.stepPx + PUN.scroll);
+  return Math.round((x - P.x - P.stepPx * 1.5) / P.stepPx + PUN.scroll);
 }
 function punchX(step) {
   var P = punchLayout();
-  return P.x + (step - PUN.scroll) * P.stepPx;
+  /* ⛔ THE GRIP MARGIN IS PAPER TOO (Play queue round two). Step 0 sat on the paper's very edge, so the first
+     note's hole was half off the strip and the pink margin, drawn clamped to the edge, landed to the RIGHT of the
+     red line, over the notes. The strip now starts a margin and a half before step 0: the margin is on the paper,
+     left of the line, and the first hole is whole. punchStepAt reads the same lead. */
+  return P.x + P.stepPx * 1.5 + (step - PUN.scroll) * P.stepPx;
 }
 function punchY(row) {
   var P = punchLayout();
@@ -1866,16 +1870,36 @@ function drawPunch(ctx) {
   var mx = punchX(0);
   if (mx > P.x - 40) {
     ctx.fillStyle = 'rgba(180,60,40,.14)';
-    ctx.fillRect(Math.max(P.x, mx - P.stepPx * 1.5), P.y, Math.min(P.stepPx * 1.5, mx - P.x + P.stepPx * 1.5), P.h);
+    var bx0 = Math.max(P.x, mx - P.stepPx * 1.5), bw = mx - bx0;
+    ctx.fillRect(bx0, P.y, bw, P.h);
     ctx.strokeStyle = 'rgba(180,60,40,.7)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(mx, P.y);
     ctx.lineTo(mx, P.y + P.h);
     ctx.stroke();
+    /* ⛔ LOOKED AT (Play queue round two): a pink band with no word on it reads as a fault. It says what it is,
+       up its own length, only while the whole band is on the paper. */
+    if (bw >= P.stepPx * 1.2) {
+      ctx.save();
+      ctx.translate(bx0 + bw / 2, P.y + P.h / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.font = '600 12px ui-rounded, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(150,50,34,.62)';
+      ctx.fillText('THE BOX GRIPS THE PAPER HERE, SO NO HOLES', 0, 0);
+      ctx.restore();
+    }
   }
-  /* the holes */
+  /* the holes. ⛔ LOOKED AT (Play queue round two): a hole past the paper's right edge was drawn half on the paper
+     and half on the table, which read as a cut hole. The holes are clipped to the paper, and the last stretch of
+     paper fades into the table so the strip reads as going on, which it does (drag to scroll). */
   var hr = Math.max(4, Math.min(9, P.rowH * 0.33));
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(P.x, P.y, P.w, P.h);
+  ctx.clip();
   for (i = 0; i < strip.holes.length; i++) {
     var h = strip.holes[i];
     var hx = punchX(h[0]);
@@ -1893,6 +1917,12 @@ function drawPunch(ctx) {
       ctx.stroke();
     }
   }
+  ctx.restore();
+  var fade = ctx.createLinearGradient(P.x + P.w - 26, 0, P.x + P.w, 0);
+  fade.addColorStop(0, 'rgba(36,24,18,0)');
+  fade.addColorStop(1, 'rgba(36,24,18,.85)');
+  ctx.fillStyle = fade;
+  ctx.fillRect(P.x + P.w - 26, P.y, 26, P.h);
   /* ⛔ CHORD HINTS ARE OFF BY DEFAULT. They are a crutch that turns a music box
      into a spreadsheet, and the design asks for them only as an option: the
      rows a third and a fifth from a hole already punched, ghosted in its
