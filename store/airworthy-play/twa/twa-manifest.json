@@ -1,0 +1,43 @@
+{
+  "packageId": "com.skywolfstudio.airworthy",
+  "host": "lucidwinds.com",
+  "name": "AIRWORTHY",
+  "launcherName": "AIRWORTHY",
+  "display": "standalone",
+  "themeColor": "#33302A",
+  "themeColorDark": "#33302A",
+  "navigationColor": "#33302A",
+  "navigationColorDark": "#33302A",
+  "navigationDividerColor": "#33302A",
+  "navigationDividerColorDark": "#33302A",
+  "backgroundColor": "#EFE9DC",
+  "enableNotifications": false,
+  "startUrl": "/satellites/airworthy/",
+  "iconUrl": "https://lucidwinds.com/satellites/airworthy/icon-512.png",
+  "maskableIconUrl": "https://lucidwinds.com/satellites/airworthy/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "/home/codespace/.airworthy-keys/airworthy-upload.jks",
+    "alias": "upload"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://lucidwinds.com/satellites/airworthy/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://lucidwinds.com/satellites/airworthy/",
+  "minSdkVersion": 24,
+  "orientation": "default",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "appVersion": "1.0.0"
+}

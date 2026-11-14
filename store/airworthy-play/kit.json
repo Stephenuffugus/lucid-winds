@@ -1,0 +1,57 @@
+{
+  "out": "store/airworthy-play",
+  "font": {
+    "css": "https://fonts.googleapis.com/css2?family=Roboto:wght@400;800&display=swap",
+    "head": "'Roboto';font-weight:800",
+    "body": "'Roboto'"
+  },
+  "colors": {
+    "bg": "#33302A",
+    "ink": "#EFE9DC",
+    "dim": "#A8A090",
+    "accent": "#3D6EA8"
+  },
+  "shots": [
+    {
+      "src": "store/airworthy-play/raw/1-gym1-pull.png",
+      "head": "Pull back, let go",
+      "out": "play-shot-1.png"
+    },
+    {
+      "src": "store/airworthy-play/raw/2-gym1-fly1000.png",
+      "head": "Fly the length of the hall",
+      "out": "play-shot-2.png"
+    },
+    {
+      "src": "store/airworthy-play/raw/3-gym2-result.png",
+      "head": "Every flight gets a name",
+      "out": "play-shot-3.png"
+    },
+    {
+      "src": "store/airworthy-play/raw/4-canyon-fly1200.png",
+      "head": "Fly it down a canyon",
+      "out": "play-shot-4.png"
+    },
+    {
+      "src": "store/airworthy-play/raw/5-stadium-fly1200.png",
+      "head": "Or across a stadium",
+      "out": "play-shot-5.png"
+    },
+    {
+      "src": "store/airworthy-play/raw/6-workshop.png",
+      "head": "Fold your own plane",
+      "out": "play-shot-6.png"
+    },
+    {
+      "src": "store/airworthy-play/raw/7-tunnel.png",
+      "head": "Test it in the wind tunnel",
+      "out": "play-shot-7.png"
+    },
+    {
+      "src": "store/airworthy-play/raw/8-challenges.png",
+      "head": "Challenges with medals",
+      "out": "play-shot-8.png"
+    }
+  ],
+  "_notes": "Shots: node tools/store-kit/compose.mjs store/airworthy-play/kit.json. Raws: shoot.mjs against play-queue-next5 0ce9441e2 served from /tmp/kits-serve. Feature graphic: feature.mjs. Icon: flatten_icon.py."
+}
