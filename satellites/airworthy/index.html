@@ -322,6 +322,39 @@ body.listing #toast{top:calc(72px + var(--safeT));bottom:auto}
 #testPanel.on{display:block}
 @media (prefers-reduced-motion:reduce){*{transition-duration:1ms!important}}
 </style>
+<style id="musicHeld">/* the soundtrack held (SWS_MANNERS sets the class): its chip, pill and toast stay hidden whatever its reseat writes */
+.sws-music-held #sws-music-chip,.sws-music-held #sws-music-pill,.sws-music-held #sws-music-toast{display:none!important}</style>
+<script id="musicFirst">/* ⛔ THE SOUNDTRACK'S MANNERS, 20261114a (Play queue, the recipe of Whistlestop and its four). No song card, pill
+   or Music button over a new player's first screen, over a list or over the board. on a new player's FIRST launch (never launched, no save) the script is held from here, with the shared script's
+   own SWS_MUSIC_HOLD flag; the game calls SWS_MANNERS.hold(on) as screens change (held on the field, the workshop, the tunnel and the two lists; the Music button lives on the title and How) and SWS_MANNERS.brk(still)
+   at a natural break: the first break lets a first launch go and shows a song that waited (reveal), if `still` says
+   the break is still on screen 1.4 s later. hold() alone sets an inline display none that the script's reseat
+   (applyCorner rewrites the chip's whole style) can undo, so a root class and one !important rule keep the chip
+   hidden. /music-unlocks.js itself is not edited. */
+(function () {
+  var first = false, n = 0;
+  try { n = +(localStorage.getItem("airworthy_launches") || 0) || 0;
+    localStorage.setItem("airworthy_launches", String(n + 1));
+    first = n < 1 && !localStorage.getItem("lw_airworthy_v1"); } catch (e) {}
+  var M = { first: first, want: false, sent: false, t: 0 };
+  if (M.first || M.want) { window.SWS_MUSIC_HOLD = true; M.sent = true; }
+  function sync() {
+    var on = M.want || M.first;
+    try { document.documentElement.classList.toggle("sws-music-held", on); } catch (e) {}
+    try { var m = window.SWSMusic; if (m && m.hold && on !== M.sent) { m.hold(on); M.sent = on; } } catch (e) {}
+  }
+  window.SWS_MANNERS = {
+    hold: function (on) { M.want = !!on; sync(); },
+    brk: function (still) {
+      M.first = false; sync(); clearTimeout(M.t);
+      M.t = setTimeout(function () {
+        try { var m = window.SWSMusic; if ((!still || still()) && m && m.reveal) m.reveal(); } catch (e) {}
+      }, 1400);
+    }
+  };
+  sync();
+  document.addEventListener("DOMContentLoaded", sync);
+})();</script>
 <script src="/music-unlocks.js?v=20261114a" defer></script>
 </head>
 <body>
@@ -4425,7 +4458,7 @@ function toast(msg) {
 function haptic(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 
 function showScreen(name) {
-  var all = ['scrTitle', 'scrHow', 'scrHangar', 'scrChallenges'], i;
+  var all = ['scrTitle', 'scrHow', 'scrHangar', 'scrChallenges'], i, was = G.screen;
   for (i = 0; i < all.length; i++) el(all[i]).classList.toggle('on', 'scr' + name === all[i]);
   G.screen = name.toLowerCase();
   var field = (name === 'Field'), shop = (name === 'Workshop'), tun = (name === 'Tunnel');
@@ -4440,6 +4473,13 @@ function showScreen(name) {
   if (!field) { el('resultCard').classList.remove('on'); el('scrTrim').classList.remove('on'); }
   fitCanvas();
   if (tun) tunLayout();
+  /* the soundtrack's manners (see #musicFirst): off the field, the workshop, the tunnel and the lists; coming home
+     from a flight, a fold or the tunnel is a break */
+  if (window.SWS_MANNERS) {
+    SWS_MANNERS.hold(!(name === 'Title' || name === 'How'));
+    if ((was === 'field' || was === 'workshop' || was === 'tunnel') && name === 'Title')
+      SWS_MANNERS.brk(function () { return G.screen === 'title'; });
+  }
 }
 /* the row of courses under the big button, and the button saying where it goes */
 function renderCoursePick() {
@@ -4637,6 +4677,8 @@ function endFlight() {
   el('resultLine').innerHTML = (ch ? '' : G.lastClass.line + '<br>') + line;
   drawResultDoodad();
   el('resultCard').classList.add('on');
+  /* a throw landed: a break, and the card may show over the result (see #musicFirst) */
+  if (window.SWS_MANNERS) SWS_MANNERS.brk(function () { return G.screen === 'field' && el('resultCard').classList.contains('on'); });
   AUDIO.quiet();
   AUDIO.play(G.lastMedal ? 'clap' : 'land');
   updateHud();
