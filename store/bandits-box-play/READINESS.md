@@ -68,6 +68,12 @@ sand, sweeps the sequins, pulls the ring, flicks the spinner). Faults still visi
 - 6 Edamame: the strongest small image; the pod is centred with empty dark space above and below.
 - 7 Gears: the gears are still in the capture (motion does not show in a still).
 - 8 Shelf: 18 of 24 cards (item 5).
+The toy strip (checked 14 Nov after a review of the kit sheet): no label overlaps another inside any shot. The strip
+is a sideways scroller that centres the open toy, so on a 412 wide phone a label is cut at each screen edge, which is
+how any scroller shows there is more; on the kit's contact sheet the cut ends of two neighbouring shots met and read as
+one word ("wrap|in stick"). Not a defect. For the store, shoot.mjs now scrolls the strip, as a thumb would, to the
+position that keeps the open toy's label whole with the least cut at the edges: six shots have no cut label at all;
+in shot 4 (sand, at the end of the strip) only the empty rim of a pill shows at the left edge, no letters.
 Every shot has the top bar (name, shelf, full screen, settings) and the toy strip at the bottom; no debug text, no song
 card, no Music button, no empty state. No emoji anywhere in the app, so nothing was stripped.
 Shots not chosen (in /tmp/kits-shots/bandits-box/ on this box): the cradle (the pulled ball swings out of the frame at

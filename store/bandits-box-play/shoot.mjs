@@ -22,10 +22,28 @@ async function toy(id){ await p.evaluate(id=>document.querySelector('[data-id="'
 async function drag(pts,{steps=12,hold=false,shot=null,pause=0}={}){
   await p.mouse.move(pts[0][0],pts[0][1]); await p.mouse.down();
   for(let i=1;i<pts.length;i++){ await p.mouse.move(pts[i][0],pts[i][1],{steps}); if(pause) await wait(pause); }
-  if(shot){ await wait(120); await p.screenshot({path:OUT+shot}); }
+  if(shot){ const sv=await settleStrip(); await wait(120); await p.screenshot({path:OUT+shot}); console.log('shot',shot,'strip',JSON.stringify(sv)); }
   if(!hold) await p.mouse.up();
 }
-const shoot=async n=>{ await p.screenshot({path:OUT+n}); console.log('shot',n); };
+/* the toy strip is a sideways scroller that centres the open toy, so a word is cut at each screen edge. Before each
+   shot the strip is scrolled (as a thumb would) to the position, among those that keep the open toy's label whole,
+   with the least of any label cut at either edge. */
+async function settleStrip(){
+  return p.evaluate(()=>{
+    const st=document.getElementById('strip'); if(!st) return null; st.style.scrollBehavior='auto';
+    const tabs=[...st.querySelectorAll('[data-id]')], W=st.clientWidth, max=st.scrollWidth-W;
+    const base=st.scrollLeft, r0=st.getBoundingClientRect().left;
+    const pos=tabs.map(t=>{ const r=t.getBoundingClientRect(); return {a:r.left-r0+base,b:r.right-r0+base,on:t.getAttribute('aria-selected')==='true'}; });
+    const act=pos.find(q=>q.on); let best=null;
+    for(let x=0;x<=max;x+=1){
+      if(act && (act.a<x+2 || act.b>x+W-2)) continue;
+      let cut=0; for(const q of pos){ const vis=Math.min(q.b,x+W)-Math.max(q.a,x); if(vis>0 && vis<q.b-q.a) cut+=Math.min(vis,q.b-q.a-vis); }
+      if(!best||cut<best.cut) best={x,cut};
+    }
+    if(best) st.scrollLeft=best.x; return best;
+  });
+}
+const shoot=async n=>{ const s=await settleStrip(); await new Promise(r=>setTimeout(r,250)); await p.screenshot({path:OUT+n}); console.log('shot',n,'strip',JSON.stringify(s)); };
 const S={
  async coon(){ await toy('coon'); const e=await box('#pEarL'); const r=await box('#strRing');
    await drag([[e.x+e.w/2,e.y+e.h/2],[e.x+e.w/2-40,e.y-40]],{steps:15,shot:'s-coon-ear.png'});
