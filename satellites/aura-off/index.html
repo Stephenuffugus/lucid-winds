@@ -14,7 +14,7 @@
 <!-- BUILD STAMP. Bump this AND the matching BUILD in sw.js on every deploy.
      A deployed page can then be proved new by grepping the live HTML for the
      stamp, rather than by trusting a 200. -->
-<meta name="build" content="20261114a">
+<meta name="build" content="20261114b">
 
 <title>AURA OFF</title>
 
@@ -26,7 +26,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Aura Off">
 
-<link rel="stylesheet" href="src/ui/style.css?v=20261114a">
+<link rel="stylesheet" href="src/ui/style.css?v=20261114b">
 <style id="musicHeld">/* the soundtrack held (SWS_MANNERS sets the class): its chip, pill and toast stay hidden whatever its reseat writes */
 .sws-music-held #sws-music-chip,.sws-music-held #sws-music-pill,.sws-music-held #sws-music-toast{display:none!important}</style>
 <script id="musicFirst">/* ⛔ THE SOUNDTRACK'S MANNERS, 20261114a (Play queue, the recipe of Whistlestop and its four). No song card, pill
@@ -60,7 +60,7 @@
   sync();
   document.addEventListener("DOMContentLoaded", sync);
 })();</script>
-<script src="/music-unlocks.js?v=20261114a" defer></script>
+<script src="/music-unlocks.js?v=20261114b" defer></script>
 </head>
 <body>
 <div class="stage">
@@ -138,10 +138,10 @@
     <p>No words, no contact. Two people and a crowd. Reference everything, repeat nothing, and never look like you're trying.</p>
     <button class="btn" id="startBtn">Step up</button>
     <button class="btn ghost" id="howBtn">How it scores</button>
-    <a class="btn ghost" id="privacyLink" href="privacy.html?v=20261114a" style="text-decoration:none">Privacy</a>
+    <a class="btn ghost" id="privacyLink" href="privacy.html?v=20261114b" style="text-decoration:none">Privacy</a>
   </div>
 </div>
-<script type="module" src="src/main.js?v=20261114a"></script>
+<script type="module" src="src/main.js?v=20261114b"></script>
 
 <!-- ==========================================================================
      SERVICE WORKER REGISTRATION - DEFENSIVE ON PURPOSE
@@ -166,7 +166,7 @@
     if (!secure) return;
     window.addEventListener('load', function () {
       try {
-        navigator.serviceWorker.register('sw.js?v=20261114a', { scope: './' })
+        navigator.serviceWorker.register('sw.js?v=20261114b', { scope: './' })
           .then(function (reg) { try { reg.update(); } catch (e) {} })
           .catch(function () { /* offline support unavailable; the game is fine */ });
       } catch (e) { /* ignore */ }
