@@ -2470,6 +2470,7 @@ function giftOpenLink(hash) {
   GIFT.strip = st;
   GIFT.opened = 0;
   GIFT.pull = 0;
+  GIFT.done = 0; GIFT.grabbed = false;
   G.strip = st;
   G.advanceMm = 0; G.readAt = -leadSteps();
   el('nameChip').textContent = st.name;
@@ -2643,7 +2644,7 @@ function drawWrapped(ctx) {
   ctx.textAlign = 'left';
 }
 function giftGrab(x, y) {
-  if (!GIFT.on || GIFT.opened) return false;
+  if (!GIFT.on || GIFT.done) return false;
   var e = GIFT.endAt;
   if (!e) return false;
   var d = Math.sqrt((x - e.x) * (x - e.x) + (y - e.y) * (y - e.y));
@@ -2911,8 +2912,16 @@ function bindInput() {
   cv.addEventListener('pointerdown', function (e) {
     var x = e.clientX, y = e.clientY;
     resumeAudio();
-    if (GIFT.on && !GIFT.opened) {
-      if (giftGrab(x, y)) { PT = { id: e.pointerId, mode: 'ribbon' }; e.preventDefault(); }
+    /* ⛔ AN INTERRUPTED PULL MUST NOT LOCK THE PARCEL (Play queue round four). This gate read GIFT.opened, which a
+       pull sets to a fraction as it goes; when the finger's release never reached the canvas (it slid off the
+       glass or over the toast), the fraction stayed, and every later press was refused: the parcel could never be
+       opened. It reads `done` now, the pull is captured to the canvas so its release always arrives, and a
+       cancelled pull springs back like a short one. */
+    if (GIFT.on && !GIFT.done) {
+      if (giftGrab(x, y)) {
+        PT = { id: e.pointerId, mode: 'ribbon' }; e.preventDefault();
+        try { cv.setPointerCapture(e.pointerId); } catch (x2) {}
+      }
       return;
     }
     if (PUN.on) {
@@ -2959,6 +2968,7 @@ function bindInput() {
   cv.addEventListener('pointerup', up);
   cv.addEventListener('pointercancel', function () {
     if (PT && PT.mode === 'crank') crankEnd();
+    if (PT && PT.mode === 'ribbon' && GIFT.opened < 1) { GIFT.grabbed = false; GIFT.opened = 0; GIFT.pull = 0; }
     PT = null;
   });
   el('btnPunch').addEventListener('click', function () { resumeAudio(); punchOpen(); });
