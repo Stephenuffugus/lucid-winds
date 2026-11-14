@@ -1584,6 +1584,7 @@ function crankStart(x, y) {
   /* ⛔ a sample within the dead zone of the hub has an angle that jumps by half
      a turn when the finger crosses the centre; those samples are ignored. */
   G.cranking = true;
+  if (hint.stay) { hint.stay = false; el('hint').classList.remove('on'); }
   G.crankPrev = d < CONFIG.CRANK_DEAD_PX ? null : angleTo(x, y);
   G.crankSpeed = 0;
   return true;
@@ -2095,12 +2096,15 @@ function haptic(ms) {
   if (!SETTINGS.motion) return;
   try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
 }
-function hint(msg) {
+/* ⛔ a new player's FIRST hint stays until they do the thing (`stay`, Play queue 20261114a): it showed for three
+   seconds and a stranger looking at the board a moment later had no line telling them what to do (seen at 412 x 915) */
+function hint(msg, stay) {
   var h = el('hint');
   h.textContent = msg;
   h.classList.add('on');
   clearTimeout(hint._h);
-  hint._h = setTimeout(function () { h.classList.remove('on'); }, 3200);
+  hint.stay = !!stay;
+  if (!stay) hint._h = setTimeout(function () { h.classList.remove('on'); }, 3200);
 }
 function kick() { if (!RAF && !document.hidden) RAF = requestAnimationFrame(frame); }
 
@@ -2338,7 +2342,7 @@ function boot() {
   bindInput();
   /* a link opens as a parcel, not as a song */
   if (giftOpenLink(location.hash)) { kick(); }
-  else if (!SAVE.seen.crankHint) { SAVE.seen.crankHint = 1; saveNow(); setTimeout(function () { hint('Turn the crank.'); }, 700); }
+  else if (!SAVE.seen.crankHint) { SAVE.seen.crankHint = 1; saveNow(); setTimeout(function () { hint('Turn the crank.', true); }, 700); }
   /* ⛔ TEST MODE ONLY, and it was not: fifteen key buttons sat across the bottom
      third of the screen on top of the PUNCH button in the very first shot. */
   if (/[?&]keys=1/.test(location.search)) buildTestKeys();
