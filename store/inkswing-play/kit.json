@@ -1,0 +1,57 @@
+{
+  "out": "store/inkswing-play",
+  "font": {
+    "css": "https://fonts.googleapis.com/css2?family=Roboto:wght@400;800&display=swap",
+    "head": "'Roboto';font-weight:800",
+    "body": "'Roboto'"
+  },
+  "colors": {
+    "bg": "#151A2B",
+    "ink": "#F0E8D5",
+    "dim": "#9AA0B5",
+    "accent": "#C9A24B"
+  },
+  "shots": [
+    {
+      "src": "store/inkswing-play/raw/1-first.png",
+      "head": "Grab the bob, throw it",
+      "out": "play-shot-1.png"
+    },
+    {
+      "src": "store/inkswing-play/raw/2-c-mid.png",
+      "head": "Watch it draw",
+      "out": "play-shot-2.png"
+    },
+    {
+      "src": "store/inkswing-play/raw/3-a-bare.png",
+      "head": "Keep the drawing",
+      "out": "play-shot-3.png"
+    },
+    {
+      "src": "store/inkswing-play/raw/4-c-bare.png",
+      "head": "Throw again to layer",
+      "out": "play-shot-4.png"
+    },
+    {
+      "src": "store/inkswing-play/raw/5-d-mid.png",
+      "head": "Pair two pendulums",
+      "out": "play-shot-5.png"
+    },
+    {
+      "src": "store/inkswing-play/raw/6-d-bare.png",
+      "head": "Two axes, one figure",
+      "out": "play-shot-6.png"
+    },
+    {
+      "src": "store/inkswing-play/raw/7-e-bare.png",
+      "head": "Five inks, or mix one",
+      "out": "play-shot-7.png"
+    },
+    {
+      "src": "store/inkswing-play/raw/8-rig-crossed.png",
+      "head": "Tune them like notes",
+      "out": "play-shot-8.png"
+    }
+  ],
+  "_notes": "Shots: node tools/store-kit/compose.mjs store/inkswing-play/kit.json. Raws: shoot.mjs against play-queue-next5 served from /tmp/kits-serve (412 x 641 at device scale 2.62136). Feature graphic: feature.mjs (the game's own drawing, cropped from raw/4). Icon: flatten_icon.py."
+}

@@ -1,0 +1,43 @@
+{
+  "packageId": "com.skywolfstudio.inkswing",
+  "host": "lucidwinds.com",
+  "name": "INKSWING",
+  "launcherName": "INKSWING",
+  "display": "standalone",
+  "themeColor": "#2B3A67",
+  "themeColorDark": "#2B3A67",
+  "navigationColor": "#2B3A67",
+  "navigationColorDark": "#2B3A67",
+  "navigationDividerColor": "#2B3A67",
+  "navigationDividerColorDark": "#2B3A67",
+  "backgroundColor": "#F0E8D5",
+  "enableNotifications": false,
+  "startUrl": "/satellites/inkswing/",
+  "iconUrl": "https://lucidwinds.com/satellites/inkswing/icon-512.png",
+  "maskableIconUrl": "https://lucidwinds.com/satellites/inkswing/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "/home/codespace/.inkswing-keys/inkswing-upload.jks",
+    "alias": "upload"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://lucidwinds.com/satellites/inkswing/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://lucidwinds.com/satellites/inkswing/",
+  "minSdkVersion": 24,
+  "orientation": "default",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "appVersion": "1.0.0"
+}
