@@ -455,6 +455,12 @@ export function createGame(cfg) {
     }
     if (name) { stopLoop(); timing.cancel(); }
     else startLoop();
+    /* the soundtrack's manners (index.html #musicFirst): only the title keeps the Music button; a result is a break */
+    const M = (typeof window !== 'undefined') ? window.SWS_MANNERS : null;
+    if (M) {
+      M.hold(name !== 'title');
+      if (name === 'result') M.brk(function () { return S.screen === 'result'; });
+    }
   }
 
   /** `<body data-state>` — ready | timing | resolving | over. */
