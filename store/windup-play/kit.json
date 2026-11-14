@@ -1,0 +1,57 @@
+{
+  "out": "store/windup-play",
+  "font": {
+    "css": "https://fonts.googleapis.com/css2?family=Roboto:wght@400;800&display=swap",
+    "head": "'Roboto';font-weight:800",
+    "body": "'Roboto'"
+  },
+  "colors": {
+    "bg": "#2A1D16",
+    "ink": "#EFE3C8",
+    "dim": "#A2907A",
+    "accent": "#C9A227"
+  },
+  "shots": [
+    {
+      "src": "store/windup-play/raw/1-crank-90.png",
+      "head": "Turn the crank",
+      "out": "play-shot-1.png"
+    },
+    {
+      "src": "store/windup-play/raw/2-punch.png",
+      "head": "Punch your own tune",
+      "out": "play-shot-2.png"
+    },
+    {
+      "src": "store/windup-play/raw/3-dice.png",
+      "head": "Or roll the dice",
+      "out": "play-shot-3.png"
+    },
+    {
+      "src": "store/windup-play/raw/4-dicecrank-60.png",
+      "head": "Crank what you punched",
+      "out": "play-shot-4.png"
+    },
+    {
+      "src": "store/windup-play/raw/5-shelf.png",
+      "head": "Seven tunes in the box",
+      "out": "play-shot-5.png"
+    },
+    {
+      "src": "store/windup-play/raw/6-give.png",
+      "head": "Give it away",
+      "out": "play-shot-6.png"
+    },
+    {
+      "src": "store/windup-play/raw/7-gift.png",
+      "head": "It arrives wrapped",
+      "out": "play-shot-7.png"
+    },
+    {
+      "src": "store/windup-play/raw/8-jinglecrank-50.png",
+      "head": "Wind up an old tune",
+      "out": "play-shot-8.png"
+    }
+  ],
+  "_notes": "Shots: node tools/store-kit/compose.mjs store/windup-play/kit.json. Raws: shoot.mjs against play-queue-next5 served from /tmp/kits-serve (412 x 641 at device scale 2.62136). Feature graphic: feature.mjs. Icon: flatten_icon.py."
+}

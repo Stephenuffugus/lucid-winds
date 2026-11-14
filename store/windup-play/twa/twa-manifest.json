@@ -1,0 +1,43 @@
+{
+  "packageId": "com.skywolfstudio.windup",
+  "host": "lucidwinds.com",
+  "name": "WINDUP",
+  "launcherName": "WINDUP",
+  "display": "standalone",
+  "themeColor": "#2A1D16",
+  "themeColorDark": "#2A1D16",
+  "navigationColor": "#2A1D16",
+  "navigationColorDark": "#2A1D16",
+  "navigationDividerColor": "#2A1D16",
+  "navigationDividerColorDark": "#2A1D16",
+  "backgroundColor": "#2A1D16",
+  "enableNotifications": false,
+  "startUrl": "/satellites/windup/",
+  "iconUrl": "https://lucidwinds.com/satellites/windup/icon-512.png",
+  "maskableIconUrl": "https://lucidwinds.com/satellites/windup/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "/home/codespace/.windup-keys/windup-upload.jks",
+    "alias": "upload"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://lucidwinds.com/satellites/windup/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://lucidwinds.com/satellites/windup/",
+  "minSdkVersion": 24,
+  "orientation": "default",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "appVersion": "1.0.0"
+}
