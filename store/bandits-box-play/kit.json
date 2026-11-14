@@ -1,0 +1,58 @@
+{
+  "out": "store/bandits-box-play",
+  "font": {
+    "css": "https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap",
+    "head": "'Nunito';font-weight:800",
+    "body": "'Nunito'"
+  },
+  "colors": {
+    "bg": "#1B1822",
+    "ink": "#EDE6DB",
+    "dim": "#9A92A8",
+    "accent": "#9FD6C0"
+  },
+  "icon": "satellites/bandits-box/play-icon-512.png",
+  "shots": [
+    {
+      "src": "store/bandits-box-play/raw/1-coon-ring.png",
+      "head": "Pull his ears and tail",
+      "out": "play-shot-1.png"
+    },
+    {
+      "src": "store/bandits-box-play/raw/2-pop.png",
+      "head": "Pop a row in one drag",
+      "out": "play-shot-2.png"
+    },
+    {
+      "src": "store/bandits-box-play/raw/3-spin.png",
+      "head": "Flick the spinner",
+      "out": "play-shot-3.png"
+    },
+    {
+      "src": "store/bandits-box-play/raw/4-sand.png",
+      "head": "Draw in the sand",
+      "out": "play-shot-4.png"
+    },
+    {
+      "src": "store/bandits-box-play/raw/5-seq.png",
+      "head": "Sweep the sequins",
+      "out": "play-shot-5.png"
+    },
+    {
+      "src": "store/bandits-box-play/raw/6-eda.png",
+      "head": "Push out the beans",
+      "out": "play-shot-6.png"
+    },
+    {
+      "src": "store/bandits-box-play/raw/7-gear.png",
+      "head": "Turn one, they all go",
+      "out": "play-shot-7.png"
+    },
+    {
+      "src": "store/bandits-box-play/raw/8-shelf.png",
+      "head": "24 toys, all open",
+      "out": "play-shot-8.png"
+    }
+  ],
+  "_notes": "Shots: node tools/store-kit/compose.mjs store/bandits-box-play/kit.json (no feature block here: the feature graphic is feature.mjs). Raws: shoot.mjs, a 412 x 641 phone view at device scale 2.62136 (1080 x 1680), played as the Play app (android-app:// referrer)."
+}
