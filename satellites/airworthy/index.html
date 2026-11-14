@@ -9,9 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="AIRWORTHY">
-<link rel="manifest" href="./manifest.webmanifest?v=20261114a">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261114a">
-<link rel="icon" href="./icon-192.png?v=20261114a">
+<link rel="manifest" href="./manifest.webmanifest?v=20261114b">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261114b">
+<link rel="icon" href="./icon-192.png?v=20261114b">
 <link rel="canonical" href="https://lucidwinds.com/satellites/airworthy/">
 <style>
 /*  AIRWORTHY
@@ -355,7 +355,7 @@ body.listing #toast{top:calc(72px + var(--safeT));bottom:auto}
   sync();
   document.addEventListener("DOMContentLoaded", sync);
 })();</script>
-<script src="/music-unlocks.js?v=20261114a" defer></script>
+<script src="/music-unlocks.js?v=20261114b" defer></script>
 </head>
 <body>
 <h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0">AIRWORTHY</h1>
@@ -435,7 +435,7 @@ body.listing #toast{top:calc(72px + var(--safeT));bottom:auto}
       <p class="lede">Fold a plane. The folds are not decoration, they are the physics.</p>
       <p class="lede">Pull back and let go. Watch what it does.</p>
       <p class="lede">Bend the elevators a hair and throw it again.</p>
-      <a class="btn ghost" id="lnkPrivacy" href="privacy.html?v=20261114a" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
+      <a class="btn ghost" id="lnkPrivacy" href="privacy.html?v=20261114b" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
       <button class="btn ghost" id="btnHowBack">BACK</button>
     </div>
   </div>
@@ -2642,7 +2642,13 @@ function drawCourse(ctx, id) {
   } else {
     /* the painted stripe every school hall has, so the wall between the roof and
        the windows is a wall and not a colour swatch */
-    var stripe = roof + (Math.max(py(4.0), V.H * 0.11 + V.ppm * 1.5) - roof) * 0.52;
+    /* ⛔ LOOKED AT (Play queue round two, 412 x 915): at 52 percent the stripe and a row of short windows left two
+       empty bands of wall, and the windows sat on a world grid that cut one in half at the left edge of the first
+       frame. The stripe now sits a third of the way down, the windows run from under it to their old sill as tall
+       hall windows, and the row is phased so one window is centred on a still camera, which puts whole windows at
+       both edges of a phone. */
+    var sill = Math.max(py(4.0), V.H * 0.11 + V.ppm * 1.5) + Math.max(6, V.ppm * 0.9);
+    var stripe = roof + (Math.max(py(4.0), V.H * 0.11 + V.ppm * 1.5) - roof) * 0.32;
     ctx.fillStyle = 'rgba(200,168,75,.16)';
     ctx.fillRect(0, stripe, V.W, Math.max(4, V.ppm * 0.5));
     ctx.strokeStyle = 'rgba(110,106,96,.22)';
@@ -2654,13 +2660,28 @@ function drawCourse(ctx, id) {
     ctx.stroke();
     ctx.strokeStyle = 'rgba(110,106,96,.30)';
     ctx.lineWidth = 2;
+    var ww = Math.max(6, V.ppm * 1.4);
+    var wph = ((V.W / 2 - V.ox) / V.ppm) - 0.7;
+    wph = wph - Math.floor(wph / 4) * 4;
+    var wtop = Math.min(stripe + Math.max(4, V.ppm * 0.5) + V.ppm * 0.8, sill - Math.max(6, V.ppm * 0.9));
     for (i = 0; i < 14; i++) {
-      var wx2 = x0 + i * 4;
+      var wx2 = Math.floor(V.camX / 4) * 4 - 8 + wph + i * 4;
       /* the high windows sit in the wall between the roof and the flight, and on
          a tall screen that band is where they belong rather than at a world
          height that leaves it empty */
-      var wy3 = Math.max(py(4.0), V.H * 0.11 + V.ppm * 1.5);
-      ctx.strokeRect(px(wx2), wy3, Math.max(6, V.ppm * 1.6), Math.max(6, V.ppm * 0.9));
+      var wl = px(wx2);
+      if (wl < -ww - 4 || wl > V.W + 4) continue;
+      ctx.fillStyle = 'rgba(255,255,255,.22)';
+      ctx.fillRect(wl, wtop, ww, sill - wtop);
+      ctx.strokeRect(wl, wtop, ww, sill - wtop);
+      if (sill - wtop > V.ppm * 2) {
+        /* the frame of a hall window: one upright, and a bar every metre and a bit */
+        ctx.beginPath();
+        ctx.moveTo(wl + ww / 2, wtop); ctx.lineTo(wl + ww / 2, sill);
+        var bar;
+        for (bar = wtop + V.ppm * 1.2; bar < sill - V.ppm * 0.4; bar += V.ppm * 1.2) { ctx.moveTo(wl, bar); ctx.lineTo(wl + ww, bar); }
+        ctx.stroke();
+      }
     }
   }
   /* the floor, with its lines every metre and a fat one every five */
@@ -4436,7 +4457,7 @@ function toTunnel() {
 }
 
 /* ========================= 17. THE FIELD ========================= */
-var STAMP = '20261114a';
+var STAMP = '20261114b';
 var G = {
   screen: 'title', spec: null, res: null, live: null, liveT: 0, flying: false,
   trail: [], ghost: null, best: null, lastClass: null, throws: 0,
