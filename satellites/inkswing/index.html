@@ -1,9 +1,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#2B3A67">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261114b">
-<link rel="icon" href="./icon-192.png?v=20261114b">
-<link rel="manifest" href="./manifest.webmanifest?v=20261114b">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261114c">
+<link rel="icon" href="./icon-192.png?v=20261114c">
+<link rel="manifest" href="./manifest.webmanifest?v=20261114c">
 <!-- ⛔ THE FLEET'S MUSIC CHIP. This game and Inkswing were the only two of the
      twelve without it, while both DECISIONS files said in writing that the
      bottom left 120 by 120 was being kept clear for it. A corner reserved for
@@ -41,7 +41,7 @@
   sync();
   document.addEventListener("DOMContentLoaded", sync);
 })();</script>
-<script src="/music-unlocks.js?v=20261114b" defer></script>
+<script src="/music-unlocks.js?v=20261114c" defer></script>
 <title>INKSWING</title>
 <style>
 :root{
@@ -173,6 +173,18 @@ body{touch-action:none;user-select:none;-webkit-user-select:none}
 .card .sub{display:block;font-size:.74rem;color:var(--muted);margin-top:3px}
 .card[disabled]{opacity:.5}
 #folioList,#rigList,#posterList{display:flex;flex-direction:column;gap:8px}
+/* ⛔ THE FOLIO SHOWS WHAT YOU KEPT (Play queue round four). KEEP saved up to 48 drawings and the folio screen was a
+   title and BACK: nothing ever filled the list. Two thumbnails a row, newest first, each one a tap that opens it
+   large, where it can be taken out with a second tap. */
+#folioList.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ftile{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-height:48px;padding:8px;
+  border:2px solid var(--brass-lo);border-radius:12px;background:rgba(251,246,232,.06);color:var(--cream);
+  font-family:inherit;text-align:left}
+.ftile canvas{width:100%;aspect-ratio:4/5;height:auto;border-radius:6px;background:#F3ECDA}
+.ftile .nm{font-size:.8rem;font-weight:700;display:block}
+.ftile .sub{font-size:.72rem;color:rgba(251,246,232,.66);display:block}
+#folioBig{width:100%;aspect-ratio:4/5;height:auto;border-radius:8px;background:#F3ECDA}
+#btnFolioRemove.arm{border-color:#C0563F;color:#F0C2B4}
 #toast{position:fixed;left:50%;bottom:calc(96px + var(--safeB));transform:translateX(-50%);
   background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:10px;font-size:.82rem;
   z-index:40;opacity:0;pointer-events:none;transition:opacity 170ms ease-out;max-width:84%;
@@ -257,7 +269,7 @@ body.listing #toast{top:calc(72px + var(--safeT));bottom:auto}
       <button class="btn" id="btnMotion">MOTION ON</button>
       <button class="btn" id="btnTilt">TILT OFF</button>
       <button class="btn" id="btnName">YOUR NAME</button>
-      <a class="btn" id="lnkPrivacy" href="privacy.html?v=20261114b" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
+      <a class="btn" id="lnkPrivacy" href="privacy.html?v=20261114c" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
       <p class="tiny">Sky Wolf Studio</p>
       <button class="btn ghost" id="btnMenuClose">CLOSE</button>
     </div>
@@ -268,6 +280,16 @@ body.listing #toast{top:calc(72px + var(--safeT));bottom:auto}
       <div class="title" style="font-size:1.2rem">The folio</div>
       <div id="folioList"></div>
       <button class="btn ghost" id="btnFolioBack">BACK</button>
+    </div>
+  </div>
+
+  <div class="screen" id="scrFolioOne">
+    <div class="col">
+      <div class="title" style="font-size:1.2rem" id="folioOneTitle">Fig. 1</div>
+      <canvas id="folioBig" width="800" height="1000" aria-label="A kept drawing"></canvas>
+      <p class="tiny" id="folioOneLine"></p>
+      <button class="btn" id="btnFolioOneBack">BACK TO THE FOLIO</button>
+      <button class="btn ghost" id="btnFolioRemove">REMOVE FROM THE FOLIO</button>
     </div>
   </div>
 
@@ -1883,7 +1905,7 @@ function suitePurity(T, src) {
 }
 // ---- TEST_EXPORT_END ----
 /* ============================ 16. THE PAGE ============================ */
-var STAMP = '20261114b';
+var STAMP = '20261114c';
 function el(id) { return document.getElementById(id); }
 var V = { cv: null, ctx: null, W: 0, H: 0, dpr: 1, t: 0, ppu: 0.34, ox: 0, oy: 0 };
 /* the throw strip's row (call 60): a 48 px chip with 4 px of air above and below it */
@@ -2702,7 +2724,7 @@ function haptic(ms) {
   try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
 }
 function showScreen(name) {
-  var all = ['scrRig', 'scrColour', 'scrMenu', 'scrFolio', 'scrPoster', 'scrKeep'], i;
+  var all = ['scrRig', 'scrColour', 'scrMenu', 'scrFolio', 'scrFolioOne', 'scrPoster', 'scrKeep'], i;
   for (i = 0; i < all.length; i++) el(all[i]).classList.toggle('on', 'scr' + name === all[i]);
   G.screen = name.toLowerCase();
   document.body.classList.toggle('listing', name !== 'Sheet');
@@ -2710,6 +2732,7 @@ function showScreen(name) {
      drawn, so a rig that came open since is open the moment you look */
   if (name === 'Rig') renderRigScreen();
   if (name === 'Colour') renderColourScreen();
+  if (name === 'Folio') renderFolio();
   fitCanvas();
   /* the soundtrack's manners (see #musicFirst): the Music button lives in the menu, and opening it is a break */
   if (window.SWS_MANNERS) {
@@ -2797,6 +2820,8 @@ function boot() {
   });
   el('btnColourBack').addEventListener('click', function () { showScreen('Sheet'); });
   el('btnFolioBack').addEventListener('click', function () { showScreen('Menu'); });
+  el('btnFolioOneBack').addEventListener('click', function () { showScreen('Folio'); });
+  el('btnFolioRemove').addEventListener('click', function () { removeFolioOne(); });
   el('btnPosterBack').addEventListener('click', function () { showScreen('Menu'); });
   el('btnFolio').addEventListener('click', function () { showScreen('Folio'); });
   el('btnPoster').addEventListener('click', function () { showScreen('Poster'); });
@@ -2971,6 +2996,32 @@ function sandHiss(on) {
    single soft edge. */
 var POSTER_W = 2048, POSTER_H = 2560;
 var POSTER_KINDS = Object.freeze(['plate', 'dark', 'bare']);
+/* the ink of a sheet laid down on any canvas at any scale: the poster at print size, and the folio's
+   thumbnails and its large view (Play queue round four), so a kept drawing looks the same in all three */
+function inkSheet(c, sheet, cx, cy, k, dark) {
+  var tr = traceOf(sheet, horizonOf(sheet)), i;
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  for (i = 1; i < tr.length; i++) {
+    var a = tr[i - 1], b = tr[i];
+    var dt = b.t - a.t;
+    if (dt <= 0) continue;
+    var d = Math.hypot(b.x - a.x, b.y - a.y);
+    var speed = d / dt;
+    var f = Math.pow(clamp(1 - speed / CONFIG.V_MAX, 0, 1), 1.8);
+    var thr = throwAt(sheet, b.t);
+    var w = (CONFIG.INK_W_MIN + (CONFIG.INK_W_MAX - CONFIG.INK_W_MIN) * f) * nibScale(thr ? thr.w : 1);
+    var hex = colourOf(thr);
+    c.strokeStyle = dark ? paleInk(hex) : hex;
+    c.globalAlpha = clamp((0.34 + 0.26 * f) * nibInk(thr ? thr.w : 1), 0, 0.95);
+    c.lineWidth = Math.max(1, w * k);
+    c.beginPath();
+    c.moveTo(cx + a.x * k, cy + a.y * k);
+    c.lineTo(cx + b.x * k, cy + b.y * k);
+    c.stroke();
+  }
+  c.globalAlpha = 1;
+}
 function posterCanvas(sheet, kind, name) {
   var cv = document.createElement('canvas');
   cv.width = POSTER_W; cv.height = POSTER_H;
@@ -2996,27 +3047,8 @@ function posterCanvas(sheet, kind, name) {
     c.strokeRect(mx - 18, my - 18, aw + 36, ah + 36);
   }
   /* every throw, at print size, one segment at a time */
-  var tr = traceOf(sheet, horizonOf(sheet)), i;
-  c.lineCap = 'round';
-  c.lineJoin = 'round';
-  for (i = 1; i < tr.length; i++) {
-    var a = tr[i - 1], b = tr[i];
-    var dt = b.t - a.t;
-    if (dt <= 0) continue;
-    var d = Math.hypot(b.x - a.x, b.y - a.y);
-    var speed = d / dt;
-    var f = Math.pow(clamp(1 - speed / CONFIG.V_MAX, 0, 1), 1.8);
-    var thr = throwAt(sheet, b.t);
-    var w = (CONFIG.INK_W_MIN + (CONFIG.INK_W_MAX - CONFIG.INK_W_MIN) * f) * nibScale(thr ? thr.w : 1);
-    var hex = colourOf(thr);
-    c.strokeStyle = dark ? paleInk(hex) : hex;
-    c.globalAlpha = clamp((0.34 + 0.26 * f) * nibInk(thr ? thr.w : 1), 0, 0.95);
-    c.lineWidth = Math.max(1, w * k);
-    c.beginPath();
-    c.moveTo(cx + a.x * k, cy + a.y * k);
-    c.lineTo(cx + b.x * k, cy + b.y * k);
-    c.stroke();
-  }
+  inkSheet(c, sheet, cx, cy, k, dark);
+  var i;
   c.globalAlpha = 1;
   if (!bare) {
     /* ⛔ the caption is the brass line the design asks for, and it says what the
@@ -3456,6 +3488,78 @@ function renderRigScreen() {
     })(RIGS[RIG_ORDER[i]]);
   }
 }
+/* ---- the folio: the kept drawings, newest first (SAVE.folio is kept newest first by keepSheet) ---- */
+var FOLIO = { art: [], job: 0, open: -1, armAt: 0 };
+/* a kept drawing drawn onto a canvas of any size, on the cream of the sheet */
+function folioArt(cv, entry) {
+  var c = cv.getContext('2d'), W = cv.width, H = cv.height;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.fillStyle = '#F3ECDA';
+  c.fillRect(0, 0, W, H);
+  var k = Math.min(W / CONFIG.SHEET_W, H / CONFIG.SHEET_H) * 0.94;
+  try { inkSheet(c, newSheet(entry), W / 2, H / 2, k, false); } catch (e) {}
+}
+function folioCaption(entry, ix) {
+  var rig = RIGS[entry.rig] || RIGS.single, n = (entry.throws || []).length;
+  return { nm: 'Fig. ' + (SAVE.folio.length - ix), sub: rig.name + ', ' + n + (n === 1 ? ' throw' : ' throws') };
+}
+function renderFolio() {
+  var host = el('folioList'), i;
+  host.innerHTML = '';
+  clearTimeout(FOLIO.job);
+  host.classList.toggle('tiles', SAVE.folio.length > 0);
+  if (!SAVE.folio.length) {
+    host.innerHTML = '<p class="lede">Nothing kept yet. Throw a drawing you like, then press KEEP and it lands here.</p>';
+    return;
+  }
+  var todo = [];
+  for (i = 0; i < SAVE.folio.length; i++) (function (ix) {
+    var e = SAVE.folio[ix], cap = folioCaption(e, ix);
+    var b = document.createElement('button');
+    b.className = 'ftile'; b.type = 'button'; b.setAttribute('data-ix', ix);
+    var cv = document.createElement('canvas'); cv.width = 200; cv.height = 250;
+    b.appendChild(cv);
+    var t = document.createElement('span'); t.className = 'nm'; t.textContent = cap.nm; b.appendChild(t);
+    var u = document.createElement('span'); u.className = 'sub'; u.textContent = cap.sub; b.appendChild(u);
+    b.addEventListener('click', function () { openFolioOne(ix); });
+    host.appendChild(b);
+    todo.push({ cv: cv, e: e });
+  })(i);
+  /* one thumbnail a beat, so a full folio of 48 opens at once and fills in, rather than freezing the tap */
+  (function next() {
+    var j = todo.shift(); if (!j) return;
+    folioArt(j.cv, j.e);
+    FOLIO.job = setTimeout(next, 0);
+  })();
+}
+function openFolioOne(ix) {
+  var e = SAVE.folio[ix]; if (!e) return;
+  FOLIO.open = ix; FOLIO.armAt = 0;
+  var cap = folioCaption(e, ix);
+  el('folioOneTitle').textContent = cap.nm;
+  el('folioOneLine').textContent = cap.sub + (e.name ? ', thrown by ' + e.name : '');
+  el('btnFolioRemove').textContent = 'REMOVE FROM THE FOLIO';
+  el('btnFolioRemove').classList.remove('arm');
+  showScreen('FolioOne');
+  folioArt(el('folioBig'), e);
+}
+/* the confirm is the second tap: the first arms the button and says so, a second within four seconds removes */
+function removeFolioOne() {
+  var b = el('btnFolioRemove'), now = Date.now();
+  if (FOLIO.open < 0 || !SAVE.folio[FOLIO.open]) return;
+  if (!FOLIO.armAt || now - FOLIO.armAt > 4000) {
+    FOLIO.armAt = now;
+    b.textContent = 'TAP AGAIN TO REMOVE IT';
+    b.classList.add('arm');
+    setTimeout(function () { if (FOLIO.armAt === now) { FOLIO.armAt = 0; b.textContent = 'REMOVE FROM THE FOLIO'; b.classList.remove('arm'); } }, 4000);
+    return;
+  }
+  SAVE.folio.splice(FOLIO.open, 1);
+  FOLIO.open = -1; FOLIO.armAt = 0;
+  saveNow();
+  showScreen('Folio');
+  toast('Taken out of the folio');
+}
 function keepSheet() {
   if (!G.sheet.throws.length) return;
   SAVE.folio.unshift({ rig: G.sheet.rig, lengths: G.sheet.lengths.slice(),
@@ -3573,6 +3677,7 @@ window.INKSWING_TEST = {
   setInk: function (id) { G.ink = id; buildInkRail(); },
   ink: function () { return G.ink; },
   folio: function () { return SAVE.folio; },
+  folioTiles: function () { return document.querySelectorAll('#folioList .ftile').length; },
   undo: function () { return undoLast(); },
   /* call 60: read only views of the strip's pick and its highlight */
   pick: function () { return G.pick == null ? null : G.pick; },
