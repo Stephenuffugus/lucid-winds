@@ -4520,7 +4520,15 @@ function renderCoursePick() {
 function toField(spec, challengeId) {
   G.spec = spec || G.spec || newSpec();
   G.challenge = challengeId ? challengeById(challengeId) : null;
+  var wasCourse = G.course;
   G.course = G.challenge ? G.challenge.course : (COURSES[G.pickCourse] ? G.pickCourse : 'gym');
+  /* ⛔ A NEW PLACE STARTS CLEAN (Play queue round five). The last throw's result card and its class in the readout
+     came along to a newly chosen place, so the canyon opened under the gym's verdict. A change of place clears
+     both; the same place keeps them, as it always has. */
+  if (wasCourse !== G.course) {
+    G.lastClass = null; G.lastScore = null; G.lastMedal = null;
+    el('resultCard').classList.remove('on');
+  }
   G.res = null; G.live = null; G.flying = false; G.trail = [];
   G.armed = false;
   G.best = null;
