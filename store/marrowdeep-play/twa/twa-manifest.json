@@ -1,0 +1,43 @@
+{
+  "packageId": "com.skywolfstudio.marrowdeep",
+  "host": "lucidwinds.com",
+  "name": "MARROWDEEP",
+  "launcherName": "MARROWDEEP",
+  "display": "standalone",
+  "themeColor": "#0c0a10",
+  "themeColorDark": "#0c0a10",
+  "navigationColor": "#0c0a10",
+  "navigationColorDark": "#0c0a10",
+  "navigationDividerColor": "#0c0a10",
+  "navigationDividerColorDark": "#0c0a10",
+  "backgroundColor": "#0c0a10",
+  "enableNotifications": false,
+  "startUrl": "/satellites/marrowdeep/",
+  "iconUrl": "https://lucidwinds.com/satellites/marrowdeep/icon-512.png",
+  "maskableIconUrl": "https://lucidwinds.com/satellites/marrowdeep/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "/home/codespace/.marrowdeep-keys/marrowdeep-upload.jks",
+    "alias": "upload"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://lucidwinds.com/satellites/marrowdeep/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://lucidwinds.com/satellites/marrowdeep/",
+  "minSdkVersion": 24,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "appVersion": "1.0.0"
+}
