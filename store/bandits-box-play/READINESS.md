@@ -1,9 +1,15 @@
 # Bandit's Box: what stands between it and a Play release (14 Nov 2026)
 
+**How "as the Play app" was meant (corrected 14 Nov).** The shots and the network run were taken in headless Chrome
+with an android-app:// referer header on the request. That header never reaches document.referrer (checked on Windup:
+it read ""), so the game's own inTWA test did NOT see a Play app in these runs; the page ran as the web copy does.
+Nothing visible in this game depends on that test (read), so the shots show what the Play app shows, but the runs
+were not a Play app run. The one place it could differ, anything hidden only inside the app, is for the Pixel look.
+
+
 Checked against satellites/bandits-box at add-sproing-jumper 9dff019e2 (worker cache banditsbox-shell-v6), served from
-a local copy. "Ran" means this kit ran something and looked at the picture; "read" means taken from the code. The Play
-app was played by giving the page the android-app:// referrer a Trusted Web Activity gives it, which is what the game's
-inTWA test reads. Nothing in the game was changed.
+a local copy. "Ran" means this kit ran something and looked at the picture; "read" means taken from the code. The page
+was loaded with an android-app:// referer header (see the note below: the game's inTWA test does not see it). Nothing in the game was changed.
 
 The short version: the app is ready; the kit is ready except for the icon, which reads poorly at launcher size on a dark
 home screen. Nothing is sent about the player. Everything that is left is on the owner's side (keystore, Console).

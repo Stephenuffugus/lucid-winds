@@ -76,7 +76,7 @@ offers: Casual, Relaxing, Offline, Single player, Stylized. Only the Console sho
 ## Screenshots and feature graphic
 
 Eight phone shots, 1080 x 1920, each a real capture of the real app at a 412 x 641 phone view at device scale 2.62136
-(1080 x 1680), played as the Play app (the android-app:// referrer, so the arcade button is gone), with one headline in
+(1080 x 1680), loaded with an android-app:// referer header (the arcade button shows only when the page is framed or opened from the portal, so it is absent either way), with one headline in
 the band above, set in Nunito (the first web font in the game's own font stack). Made by `shoot.mjs` then
 `node tools/store-kit/compose.mjs store/bandits-box-play/kit.json`. In selling order:
 1. `play-shot-1.png` "Pull his ears and tail": Bandit with his collar ring pulled down on its string.
@@ -107,7 +107,7 @@ Nunito Black. Made by `node store/bandits-box-play/feature.mjs <served url>`.
 
 ## Data safety form, answered from what the code sends
 
-Verified by watching every request of a cold start played as the Play app (412 x 915, no cache, tap, six seconds, 14 Nov):
+Verified by watching every request of a cold start loaded with an android-app:// referer header (the game's inTWA test does not see it, so this is the web copy's traffic; read: nothing in it changes inside the app except what READINESS.md names) (412 x 915, no cache, tap, six seconds, 14 Nov):
 the page, its manifest, its 192 icon, /music-unlocks.js and /music-catalog.js, all from lucidwinds.com, plain file
 requests with nothing about the player in them. The single fetch() in the page loops over an empty sound sample list
 (every row commented out; read), so all sound is made in code. No analytics, ads, crash reporting, fonts from Google,

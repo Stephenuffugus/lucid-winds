@@ -53,5 +53,5 @@
       "out": "play-shot-8.png"
     }
   ],
-  "_notes": "Shots: node tools/store-kit/compose.mjs store/wardian-play/kit.json. Raws: shoot.mjs (412 x 641 at device scale 2.62136, played as the Play app). Headlines in Noto Serif, what Android draws for the game's ui-serif. Feature graphic: feature.mjs. Icon: flatten_icon.py."
+  "_notes": "Shots: node tools/store-kit/compose.mjs store/wardian-play/kit.json. Raws: shoot.mjs (412 x 641 at device scale 2.62136, loaded with an android-app:// referer header (the game's inTWA test does not see it)). Headlines in Noto Serif, what Android draws for the game's ui-serif. Feature graphic: feature.mjs. Icon: flatten_icon.py."
 }

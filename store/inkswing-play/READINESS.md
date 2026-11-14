@@ -20,6 +20,9 @@ Single", HIDE RIG and "Grab the brass bob. Throw it." Green.
    on showScreen('Folio') that lists SAVE.folio as small redrawn thumbnails (the sim can redraw any kept sheet from its
    throws, the same way a shared link does), each opening the sheet. The listing copy does not promise a folio until then.
 
+The folio fix is being made on play-queue-next5 after commit 0ce9441e2; the kit's shots must be retaken from the fixed
+build before upload if the folio is to be shown.
+
 ## Left before upload
 
 1. Item 1, then play-queue-next5 deployed. 2. His calls. 3. A keystore for com.skywolfstudio.inkswing

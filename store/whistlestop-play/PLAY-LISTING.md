@@ -70,7 +70,7 @@ player, Offline. Only the Console shows which names exist.
 ## Screenshots and feature graphic
 
 Eight phone shots, 1080 x 1920: a real capture of the real game at a 412 x 641 phone view, device scale 2.62136
-(1080 x 1680), played as the Play app, with one headline in the band above in Roboto (what a phone draws for the game's
+(1080 x 1680), loaded with an android-app:// referer header (READINESS.md, the note on how), with one headline in the band above in Roboto (what a phone draws for the game's
 system font). Made by `shoot.mjs` then `node tools/store-kit/compose.mjs store/whistlestop-play/kit.json`.
 1. `play-shot-1.png` "Flip the switch, then toot": The First Switch, Red on its way through the switch, the hint
    "Tap the switch, then pull the whistle."
@@ -99,7 +99,7 @@ icon-maskable-512.png (`flatten_icon.py`).
 
 ## Data safety form, answered from what the code sends
 
-Verified by watching every request of a cold start played as the Play app (412 x 915, no cache, tap, six seconds,
+Verified by watching every request of a cold start loaded with an android-app:// referer header (the game's inTWA test does not see it, so this is the web copy's traffic; read: nothing in it changes inside the app except what READINESS.md names) (412 x 915, no cache, tap, six seconds,
 14 Nov): the page, its manifest, its 192 icon, /music-unlocks.js and /music-catalog.js, all lucidwinds.com, plain file
 requests. No analytics, ads, sign in, payments or permissions (twa_ready gates). The music player, if opened, streams
 from lucidwinds.com and archive.org (as for Bandit's Box). On the phone: lw_whistlestop_v1 (stars, rugs, settings),

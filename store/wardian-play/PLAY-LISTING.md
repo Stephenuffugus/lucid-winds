@@ -77,7 +77,7 @@ Relaxing, Single player, Offline.
 
 ## Screenshots and feature graphic
 
-Eight phone shots, 1080 x 1920: real captures at a 412 x 641 phone view, device scale 2.62136, played as the Play app,
+Eight phone shots, 1080 x 1920: real captures at a 412 x 641 phone view, device scale 2.62136, loaded with an android-app:// referer header (READINESS.md, the note on how),
 headline in Noto Serif (what Android draws for the game's ui-serif). Made by `shoot.mjs` then
 `node tools/store-kit/compose.mjs store/wardian-play/kit.json`. Ages are in simulated ten minute ticks; see READINESS.md
 for why the day chip in the corner reads lower than the jar's real age.
@@ -106,7 +106,7 @@ for why the day chip in the corner reads lower than the jar's real age.
 
 ## Data safety form, answered from what the code sends
 
-Verified by watching a cold start played as the Play app (412 x 915, no cache, tap, six seconds, 14 Nov): the page, its
+Verified by watching a cold start loaded with an android-app:// referer header (the game's inTWA test does not see it, so this is the web copy's traffic; read: nothing in it changes inside the app except what READINESS.md names) (412 x 915, no cache, tap, six seconds, 14 Nov): the page, its
 manifest, its 192 icon, /music-unlocks.js and /music-catalog.js, all lucidwinds.com. Read: the only other host in the
 code is api.open-meteo.com, called only when the weather setting is on, with the rounded position, at most about once an
 hour (the privacy page says the same). The music player, if opened, streams from lucidwinds.com and archive.org.

@@ -1,7 +1,14 @@
 # Whistlestop: what stands between it and a Play release (14 Nov 2026)
 
+**How "as the Play app" was meant (corrected 14 Nov).** The shots and the network run were taken in headless Chrome
+with an android-app:// referer header on the request. That header never reaches document.referrer (checked on Windup:
+it read ""), so the game's own inTWA test did NOT see a Play app in these runs; the page ran as the web copy does.
+Nothing visible in this game depends on that test (read), so the shots show what the Play app shows, but the runs
+were not a Play app run. The one place it could differ, anything hidden only inside the app, is for the Pixel look.
+
+
 Checked against satellites/whistlestop at add-sproing-jumper 9dff019e2 (worker cache whistlestop-shell-20261113b),
-served from a local copy, played as the Play app (the android-app:// referrer). "Ran" means this kit ran it and looked
+served from a local copy, loaded with an android-app:// referer header (see the note below). "Ran" means this kit ran it and looked
 at the picture; "read" means taken from the code. Nothing in the game was changed.
 
 The short version: ready, apart from the owner's side (keystore, Console). The privacy page that the Play queue said was

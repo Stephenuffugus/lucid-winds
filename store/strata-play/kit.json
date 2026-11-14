@@ -53,5 +53,5 @@
       "out": "play-shot-8.png"
     }
   ],
-  "_notes": "Shots: node tools/store-kit/compose.mjs store/strata-play/kit.json. Raws: shoot.mjs and shoot-hall.mjs (412 x 641 at device scale 2.62136, played as the Play app). Feature graphic: feature.mjs. Icon: flatten_icon.py (icon-512 over the maskable icon)."
+  "_notes": "Shots: node tools/store-kit/compose.mjs store/strata-play/kit.json. Raws: shoot.mjs and shoot-hall.mjs (412 x 641 at device scale 2.62136, loaded with an android-app:// referer header (the game's inTWA test does not see it)). Feature graphic: feature.mjs. Icon: flatten_icon.py (icon-512 over the maskable icon)."
 }

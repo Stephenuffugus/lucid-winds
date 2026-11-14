@@ -1,5 +1,5 @@
 /* Whistlestop raw shots for the Play kit (14 Nov 2026). Serve the repo root on 127.0.0.1:8947, then node ws-shoot.mjs.
-   A 412 x 641 phone (1080 x 1680, the kit's band layout) at device scale 2.62136, played as the Play app (android-app:// referrer), fresh profile.
+   A 412 x 641 phone (1080 x 1680, the kit's band layout) at device scale 2.62136, loaded with an android-app:// referer header (the game's inTWA test does not see it), fresh profile.
    Levers are TAPPED where the player sees them; the clock between flips is stepped with the game's own
    WHISTLESTOP_TEST.advance (the real sim), the way the game's tools/shots.mjs plays each puzzle's own answer. */
 import { createRequire } from 'module';

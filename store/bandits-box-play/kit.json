@@ -54,5 +54,5 @@
       "out": "play-shot-8.png"
     }
   ],
-  "_notes": "Shots: node tools/store-kit/compose.mjs store/bandits-box-play/kit.json (no feature block here: the feature graphic is feature.mjs). Raws: shoot.mjs, a 412 x 641 phone view at device scale 2.62136 (1080 x 1680), played as the Play app (android-app:// referrer)."
+  "_notes": "Shots: node tools/store-kit/compose.mjs store/bandits-box-play/kit.json (no feature block here: the feature graphic is feature.mjs). Raws: shoot.mjs, a 412 x 641 phone view at device scale 2.62136 (1080 x 1680), loaded with an android-app:// referer header (the game's inTWA test does not see it)."
 }

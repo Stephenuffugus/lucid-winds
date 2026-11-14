@@ -1,5 +1,5 @@
 /* Doohickey raw shots for the Play kit (14 Nov 2026). Serve the repo root on 127.0.0.1:8947, then node dh-shoot.mjs.
-   A 915 x 412 phone held sideways at device scale 2.1 (1922 x 865), played as the Play app, fresh profile, Roboto for the
+   A 915 x 412 phone held sideways at device scale 2.1 (1922 x 865), loaded with an android-app:// referer header (the game's inTWA test does not see it), fresh profile, Roboto for the
    game's system font (this box has none). Every level places the
    level's own authored answer with the game's DOOHICKEY_TEST.solution() hook (the parts a player would drag), then GO
    is tapped and the clock stepped with DOOHICKEY_TEST.advance (the real physics). */

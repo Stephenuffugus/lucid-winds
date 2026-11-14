@@ -1,5 +1,5 @@
 /* Strata raw shots for the Play kit (14 Nov 2026). Serve the repo root on 127.0.0.1:8947, then node st-shoot.mjs.
-   A 412 x 641 phone view at device scale 2.62136 (1080 x 1680), played as the Play app, fresh profile.
+   A 412 x 641 phone view at device scale 2.62136 (1080 x 1680), loaded with an android-app:// referer header (the game's inTWA test does not see it), fresh profile.
    Real states only: the cliff is cleared with real pointer strokes (as the game's tools/shots.mjs does) or with the
    game's STRATA_TEST.clean/liftAll hooks, which run the game's own brush stroke over a bone; every screen after that is
    reached by tapping the game's own buttons (MOUNT IT, ALL, NAME IT, KEEP IT, a plinth). Sites are chosen by seed with

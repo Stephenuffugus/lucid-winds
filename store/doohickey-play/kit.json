@@ -49,5 +49,5 @@
       "out": "play-shot-8.png"
     }
   ],
-  "_notes": "Landscape 1920 x 1080: node store/doohickey-play/compose-land.mjs store/doohickey-play/kit.json. Raws: shoot.mjs and shoot-sandbox.mjs (915 x 412 at device scale 2.1, played as the Play app). Feature graphic: feature.mjs. Icon: flatten_icon.py."
+  "_notes": "Landscape 1920 x 1080: node store/doohickey-play/compose-land.mjs store/doohickey-play/kit.json. Raws: shoot.mjs and shoot-sandbox.mjs (915 x 412 at device scale 2.1, loaded with an android-app:// referer header (the game's inTWA test does not see it)). Feature graphic: feature.mjs. Icon: flatten_icon.py."
 }

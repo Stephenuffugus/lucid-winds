@@ -1,5 +1,5 @@
 /* Wardian raw shots for the Play kit (14 Nov 2026). Serve the repo root on 127.0.0.1:8947, then node wd-shoot.mjs.
-   A 412 x 641 phone view at device scale 2.62136 (1080 x 1680), played as the Play app, fresh profile.
+   A 412 x 641 phone view at device scale 2.62136 (1080 x 1680), loaded with an android-app:// referer header (the game's inTWA test does not see it), fresh profile.
    Time: the jar runs on the phone's clock. The game's own WARDIAN_TEST.advance(n, 'twoDay') runs n real ten minute
    ticks of the same simulation the jar runs while you are away (misting every two days, the 'twoDay' policy its own
    sim.js tests), and setHour(h) moves the jar's clock to an hour of today. Nothing is placed by hand: every plant and

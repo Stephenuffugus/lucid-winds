@@ -73,7 +73,7 @@ player, Offline.
 Eight LANDSCAPE shots, 1920 x 1080. Landscape because the board is a wide sheet of graph paper: held upright it is a
 strip across the middle of the screen, about a third of its height (seen at 412 x 641), and the game itself plays
 either way. Each is a real capture of the game at a 915 x 412 phone held sideways, device scale 2.1 (1922 x 865),
-played as the Play app, in a dark frame with one headline in Roboto. Made by `shoot.mjs` and `shoot-sandbox.mjs`,
+loaded with an android-app:// referer header (READINESS.md, the note on how), in a dark frame with one headline in Roboto. Made by `shoot.mjs` and `shoot-sandbox.mjs`,
 then `node store/doohickey-play/compose-land.mjs store/doohickey-play/kit.json`.
 1. `play-shot-1.png` "Drag the parts onto the board": The Bell on the Shelf with its three planks and marble placed,
    the empty tray and GO.
@@ -103,7 +103,7 @@ and the title screen's own line. `feature.mjs`.
 
 ## Data safety form, answered from what the code sends
 
-Verified by watching every request of a cold start played as the Play app (412 x 915, no cache, tap, six seconds,
+Verified by watching every request of a cold start loaded with an android-app:// referer header (the game's inTWA test does not see it, so this is the web copy's traffic; read: nothing in it changes inside the app except what READINESS.md names) (412 x 915, no cache, tap, six seconds,
 14 Nov): the page, its manifest, its 192 icon, /music-unlocks.js and /music-catalog.js, all lucidwinds.com, plain file
 requests. No analytics, ads, sign in, payments or permissions (twa_ready gates). Film It records the canvas and the game's
 own audio (read: captureStream and MediaRecorder; no camera, no microphone) and uses the share sheet or a download.

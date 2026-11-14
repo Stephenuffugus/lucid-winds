@@ -79,7 +79,7 @@ Tags, nearest names the Console offers: Casual, Relaxing, Collecting, Single pla
 
 ## Screenshots and feature graphic
 
-Eight phone shots, 1080 x 1920: real captures at a 412 x 641 phone view, device scale 2.62136, played as the Play app,
+Eight phone shots, 1080 x 1920: real captures at a 412 x 641 phone view, device scale 2.62136, loaded with an android-app:// referer header (READINESS.md, the note on how),
 headline in Roboto. Made by `shoot.mjs`, `shoot-hall.mjs`, then `node tools/store-kit/compose.mjs store/strata-play/kit.json`.
 1. "Brush the bones out": The Longdrift (a deep cut), a long necked skeleton about half out of the rock.
 2. "A skeleton in the rock": The Loamgate (a shallow cut), the whole skeleton cleared, nothing lifted yet.
@@ -105,7 +105,7 @@ maskable icon.
 
 ## Data safety form, answered from what the code sends
 
-Verified by watching a cold start played as the Play app (412 x 915, no cache, tap, six seconds, 14 Nov): the page,
+Verified by watching a cold start loaded with an android-app:// referer header (the game's inTWA test does not see it, so this is the web copy's traffic; read: nothing in it changes inside the app except what READINESS.md names) (412 x 915, no cache, tap, six seconds, 14 Nov): the page,
 its manifest, its 192 icon, /music-unlocks.js and /music-catalog.js, all lucidwinds.com, plain file requests. No
 analytics, ads, sign in, payments or permissions (twa_ready gates). The music player, if opened, streams from
 lucidwinds.com and archive.org. On the phone: lw_strata_v1 (the museum, the journal, settings, the placard name),
