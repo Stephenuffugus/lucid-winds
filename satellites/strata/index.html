@@ -3298,7 +3298,7 @@ function openJournal() {
   el('jourEmpty').hidden = !!(m.length || SAVE.sites);
   showScreen('Journal');
 }
-function openHall() {
+function openHall(newest) {
   var hall = el('hall');
   hall.innerHTML = '';
   var i, crates = SAVE.crates || [];
@@ -3315,6 +3315,14 @@ function openHall() {
   for (i = 0; i < crates.length; i++) hall.appendChild(cratePlinth(crates[i], i));
   for (i = 0; i < SAVE.museum.length; i++) hall.appendChild(plinthFor(SAVE.museum[i], i));
   showScreen('Hall');
+  /* ⛔ THE HALL OPENS ON THE NEWEST (Play queue round three). It opened scrolled to the first specimen ever dug, so
+     the animal you had just brought home was a long swipe away. The newest stands centred; unopened crates are
+     the one thing newer, so while one waits (and nothing was just unpacked) the hall opens at the crates. */
+  var last = hall.lastElementChild;
+  if (last && SAVE.museum.length && (newest || !nc)) {
+    var hr = hall.getBoundingClientRect(), lr = last.getBoundingClientRect();
+    hall.scrollLeft += (lr.left + lr.width / 2) - (hr.left + hr.width / 2);
+  } else hall.scrollLeft = 0;
 }
 /* a specimen somebody sent, still in its crate */
 function cratePlinth(c, ix) {
@@ -3619,7 +3627,7 @@ function unpackCrate(ix) {
     condition: c.condition, dedicated: c.dedicated, from: c.from });
   saveNow();
   AUDIO.play('jacket');
-  openHall();
+  openHall(true);
   return c;
 }
 
