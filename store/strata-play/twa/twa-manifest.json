@@ -1,0 +1,43 @@
+{
+  "packageId": "com.skywolfstudio.strata",
+  "host": "lucidwinds.com",
+  "name": "STRATA",
+  "launcherName": "STRATA",
+  "display": "standalone",
+  "themeColor": "#33291C",
+  "themeColorDark": "#33291C",
+  "navigationColor": "#33291C",
+  "navigationColorDark": "#33291C",
+  "navigationDividerColor": "#33291C",
+  "navigationDividerColorDark": "#33291C",
+  "backgroundColor": "#6E5335",
+  "enableNotifications": false,
+  "startUrl": "/satellites/strata/",
+  "iconUrl": "https://lucidwinds.com/satellites/strata/icon-512.png",
+  "maskableIconUrl": "https://lucidwinds.com/satellites/strata/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "/home/codespace/.strata-keys/strata-upload.jks",
+    "alias": "upload"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://lucidwinds.com/satellites/strata/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://lucidwinds.com/satellites/strata/",
+  "minSdkVersion": 24,
+  "orientation": "default",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "appVersion": "1.0.0"
+}

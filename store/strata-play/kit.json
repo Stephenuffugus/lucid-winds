@@ -1,0 +1,57 @@
+{
+  "out": "store/strata-play",
+  "font": {
+    "css": "https://fonts.googleapis.com/css2?family=Roboto:wght@400;800&display=swap",
+    "head": "'Roboto';font-weight:800",
+    "body": "'Roboto'"
+  },
+  "colors": {
+    "bg": "#33291C",
+    "ink": "#F3E7CF",
+    "dim": "#B9A27A",
+    "accent": "#C8A15A"
+  },
+  "shots": [
+    {
+      "src": "store/strata-play/raw/1-half-31337.png",
+      "head": "Brush the bones out",
+      "out": "play-shot-1.png"
+    },
+    {
+      "src": "store/strata-play/raw/2-clean-4242.png",
+      "head": "A skeleton in the rock",
+      "out": "play-shot-2.png"
+    },
+    {
+      "src": "store/strata-play/raw/3-lifted-777.png",
+      "head": "Lift every bone out",
+      "out": "play-shot-3.png"
+    },
+    {
+      "src": "store/strata-play/raw/4-mount-777.png",
+      "head": "Set each bone in place",
+      "out": "play-shot-4.png"
+    },
+    {
+      "src": "store/strata-play/raw/5-mounted-31337.png",
+      "head": "Every bone in its place",
+      "out": "play-shot-5.png"
+    },
+    {
+      "src": "store/strata-play/raw/6-name-31337.png",
+      "head": "Name it for somebody",
+      "out": "play-shot-6.png"
+    },
+    {
+      "src": "store/strata-play/raw/7-hallscroll-0.35.png",
+      "head": "Hang it in your museum",
+      "out": "play-shot-7.png"
+    },
+    {
+      "src": "store/strata-play/raw/8-placard-rosa.png",
+      "head": "Read its placard",
+      "out": "play-shot-8.png"
+    }
+  ],
+  "_notes": "Shots: node tools/store-kit/compose.mjs store/strata-play/kit.json. Raws: shoot.mjs and shoot-hall.mjs (412 x 641 at device scale 2.62136, played as the Play app). Feature graphic: feature.mjs. Icon: flatten_icon.py (icon-512 over the maskable icon)."
+}
