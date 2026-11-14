@@ -1,9 +1,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#2B3A67">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261114c">
-<link rel="icon" href="./icon-192.png?v=20261114c">
-<link rel="manifest" href="./manifest.webmanifest?v=20261114c">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261114d">
+<link rel="icon" href="./icon-192.png?v=20261114d">
+<link rel="manifest" href="./manifest.webmanifest?v=20261114d">
 <!-- ⛔ THE FLEET'S MUSIC CHIP. This game and Inkswing were the only two of the
      twelve without it, while both DECISIONS files said in writing that the
      bottom left 120 by 120 was being kept clear for it. A corner reserved for
@@ -41,7 +41,7 @@
   sync();
   document.addEventListener("DOMContentLoaded", sync);
 })();</script>
-<script src="/music-unlocks.js?v=20261114c" defer></script>
+<script src="/music-unlocks.js?v=20261114d" defer></script>
 <title>INKSWING</title>
 <style>
 :root{
@@ -269,7 +269,7 @@ body.listing #toast,#toast.top{top:calc(72px + var(--safeT));bottom:auto}
       <button class="btn" id="btnMotion">MOTION ON</button>
       <button class="btn" id="btnTilt">TILT OFF</button>
       <button class="btn" id="btnName">YOUR NAME</button>
-      <a class="btn" id="lnkPrivacy" href="privacy.html?v=20261114c" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
+      <a class="btn" id="lnkPrivacy" href="privacy.html?v=20261114d" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
       <p class="tiny">Sky Wolf Studio</p>
       <button class="btn ghost" id="btnMenuClose">CLOSE</button>
     </div>
@@ -1905,7 +1905,7 @@ function suitePurity(T, src) {
 }
 // ---- TEST_EXPORT_END ----
 /* ============================ 16. THE PAGE ============================ */
-var STAMP = '20261114c';
+var STAMP = '20261114d';
 function el(id) { return document.getElementById(id); }
 var V = { cv: null, ctx: null, W: 0, H: 0, dpr: 1, t: 0, ppu: 0.34, ox: 0, oy: 0 };
 /* the throw strip's row (call 60): a 48 px chip with 4 px of air above and below it */
@@ -2051,6 +2051,9 @@ function syncActions() {
   el('btnRemove').hidden = !picking;
   el('btnPickDone').hidden = !picking;
   if (!picking && el('btnRemove').textContent !== 'REMOVE') el('btnRemove').textContent = 'REMOVE';
+  /* ⛔ the kept first hint sits low, where these buttons live: it never shares the band with them. A new player
+     who opens a shared drawing before ever throwing has the buttons and no hint (Play queue round five). */
+  if (hint.stay && (n || G.drawing)) { hint.stay = false; el('hint').classList.remove('on'); }
   renderStrip();
 }
 function kick() { if (!RAF && !document.hidden) RAF = requestAnimationFrame(frame); }
@@ -2713,6 +2716,7 @@ function toast(msg, ms) {
    seconds and a stranger looking at the board a moment later had no line telling them what to do (seen at 412 x 915) */
 function hint(msg, stay) {
   var h = el('hint');
+  if (stay && G.sheet && G.sheet.throws.length) return;
   h.textContent = msg;
   h.classList.add('on');
   clearTimeout(hint._h);
