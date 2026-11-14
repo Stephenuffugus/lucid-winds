@@ -9,9 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MARROWDEEP">
-<link rel="manifest" href="./manifest.webmanifest?v=20261114a">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261114a">
-<link rel="icon" href="./icon-192.png?v=20261114a">
+<link rel="manifest" href="./manifest.webmanifest?v=20261114b">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261114b">
+<link rel="icon" href="./icon-192.png?v=20261114b">
 <link rel="canonical" href="https://lucidwinds.com/satellites/marrowdeep/">
 <style>
 /*  MARROWDEEP
@@ -93,6 +93,17 @@ h1,h2,p{margin:0}
   max-width:20rem;margin-top:14px}
 .small{font-size:.75rem;color:var(--muted)}
 .label{font-size:.7rem;letter-spacing:.2em;color:var(--muted);text-transform:uppercase}
+/* ⛔ LOOKED AT (Play queue round two, 412 x 915): on the roll screen the two labels sat 6 px under the dice and the
+   origin card, and the three callings hung left at 340 while the origin card above them was centred, so the column
+   had two left edges. The labels get air, and the callings centre in the same 340 column. */
+#creOriginLabel,#creCallLabel{margin-top:18px}
+#creCallings{display:flex;flex-direction:column;align-items:center}
+/* the title's bottom left 130 px band is the music chip's (the footer inset the layout gate asserts). On a first
+   launch the chip is held off the title, and the band stood empty beside BEGIN; the studio's name sits in it then,
+   and only then. */
+.brandcorner{display:none;position:absolute;left:calc(18px + var(--safeL));bottom:calc(24px + var(--safeB));width:104px;
+  font-size:.7rem;letter-spacing:.16em;line-height:1.6;color:var(--muted);text-transform:uppercase}
+.sws-music-held .brandcorner{display:block}
 
 /* ---------- controls ---------- */
 .btn{-webkit-appearance:none;appearance:none;display:flex;align-items:center;justify-content:center;
@@ -453,6 +464,7 @@ h1,h2,p{margin:0}
   <!-- ⛔ The bottom left 120 by 120 belongs to the fleet's music chip and its folded
        pill. A first draft put HOW and SOUND straight through it, so the chip reseated
        itself over the game's own controls. Everything here is inset past that band. -->
+  <p class="brandcorner" aria-hidden="true">Sky Wolf<br>Studio</p>
   <div class="pin col chipclear">
     <button class="btn primary" id="btnBegin">BEGIN</button>
     <button class="btn small" id="btnHow">HOW</button>
@@ -469,7 +481,7 @@ h1,h2,p{margin:0}
     <div id="howLines" style="width:100%"></div>
     <div class="spacer"></div>
   </div>
-  <div class="pin col"><a class="btn small" id="lnkPrivacy" href="privacy.html?v=20261114a" style="text-decoration:none">PRIVACY</a><button class="btn small" id="btnCoachAgain">SHOW ME AGAIN</button><button class="btn primary" id="btnGotIt">GOT IT</button></div>
+  <div class="pin col"><a class="btn small" id="lnkPrivacy" href="privacy.html?v=20261114b" style="text-decoration:none">PRIVACY</a><button class="btn small" id="btnCoachAgain">SHOW ME AGAIN</button><button class="btn primary" id="btnGotIt">GOT IT</button></div>
 </section>
 
 <!-- ROLLING A CHARACTER IS THE THRILL (pillar 1): one screen, one tap, then one choice. -->
@@ -711,7 +723,7 @@ h1,h2,p{margin:0}
   sync();
   document.addEventListener("DOMContentLoaded", sync);
 })();</script>
-<script src="/music-unlocks.js?v=20261114a" defer></script>
+<script src="/music-unlocks.js?v=20261114b" defer></script>
 <script>
 /*  MARROWDEEP, one file.
     Layer order: BALANCE, RNG, DATA, EFFECTS, DICE, GEN, SIM  (the engine, between
@@ -7599,7 +7611,7 @@ var TEST = (function () {
 // ---- TEST_EXPORT_END ----
 
 /* ============================== BOOT ============================== */
-var STAMP = '20261114a';
+var STAMP = '20261114b';
 
 var BOOT = (function () {
   'use strict';
