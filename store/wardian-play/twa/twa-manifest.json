@@ -1,0 +1,47 @@
+{
+  "packageId": "com.skywolfstudio.wardian",
+  "host": "lucidwinds.com",
+  "name": "WARDIAN",
+  "launcherName": "WARDIAN",
+  "display": "standalone",
+  "themeColor": "#C9A24B",
+  "themeColorDark": "#C9A24B",
+  "navigationColor": "#C9A24B",
+  "navigationColorDark": "#C9A24B",
+  "navigationDividerColor": "#C9A24B",
+  "navigationDividerColorDark": "#C9A24B",
+  "backgroundColor": "#17120E",
+  "enableNotifications": false,
+  "startUrl": "/satellites/wardian/",
+  "iconUrl": "https://lucidwinds.com/satellites/wardian/icon-512.png",
+  "maskableIconUrl": "https://lucidwinds.com/satellites/wardian/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "/home/codespace/.wardian-keys/wardian-upload.jks",
+    "alias": "upload"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://lucidwinds.com/satellites/wardian/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {
+    "locationDelegation": {
+      "enabled": true
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://lucidwinds.com/satellites/wardian/",
+  "minSdkVersion": 24,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "appVersion": "1.0.0"
+}

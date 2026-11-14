@@ -1,0 +1,57 @@
+{
+  "out": "store/wardian-play",
+  "font": {
+    "css": "https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;700&display=swap",
+    "head": "'Noto Serif';font-weight:700",
+    "body": "'Noto Serif'"
+  },
+  "colors": {
+    "bg": "#17120E",
+    "ink": "#EFE6D2",
+    "dim": "#9C8F78",
+    "accent": "#C9A24B"
+  },
+  "shots": [
+    {
+      "src": "store/wardian-play/raw/1-fresh.png",
+      "head": "A sprout in a jar",
+      "out": "play-shot-1.png"
+    },
+    {
+      "src": "store/wardian-play/raw/2-week.png",
+      "head": "Ferns uncurl",
+      "out": "play-shot-2.png"
+    },
+    {
+      "src": "store/wardian-play/raw/3-3weeks.png",
+      "head": "Plant what you like",
+      "out": "play-shot-3.png"
+    },
+    {
+      "src": "store/wardian-play/raw/4-month.png",
+      "head": "Come back to more",
+      "out": "play-shot-4.png"
+    },
+    {
+      "src": "store/wardian-play/raw/5-month-dusk.png",
+      "head": "Evening, as yours is",
+      "out": "play-shot-5.png"
+    },
+    {
+      "src": "store/wardian-play/raw/6-month-night.png",
+      "head": "Night in the jar",
+      "out": "play-shot-6.png"
+    },
+    {
+      "src": "store/wardian-play/raw/7-pouch.png",
+      "head": "Spores buy seeds",
+      "out": "play-shot-7.png"
+    },
+    {
+      "src": "store/wardian-play/raw/8-journal.png",
+      "head": "A journal of arrivals",
+      "out": "play-shot-8.png"
+    }
+  ],
+  "_notes": "Shots: node tools/store-kit/compose.mjs store/wardian-play/kit.json. Raws: shoot.mjs (412 x 641 at device scale 2.62136, played as the Play app). Headlines in Noto Serif, what Android draws for the game's ui-serif. Feature graphic: feature.mjs. Icon: flatten_icon.py."
+}
