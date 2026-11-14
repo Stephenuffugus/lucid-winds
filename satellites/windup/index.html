@@ -188,7 +188,7 @@ body.listing #toast{top:calc(72px + var(--safeT));bottom:auto}
       <button class="btn big" id="btnExpAudio">AUDIO</button>
       <button class="btn big" id="btnExpImage">STRIP IMAGE</button>
       <button class="btn big" id="btnExpPdf">PRINTABLE STRIP</button>
-      <p class="tiny">The printable strip is beta. Measure one against a real strip before you cut.</p>
+      <p class="tiny" id="pdfNote">The printable strip is beta. Measure one against a real strip before you cut.</p>
       <button class="btn ghost" id="btnExportBack">BACK</button>
     </div>
   </div>
@@ -2279,6 +2279,19 @@ function boot() {
   el('btnGiveBack').addEventListener('click', function () { showScreen('Menu'); });
   el('btnExportBack').addEventListener('click', function () { showScreen('Menu'); });
   el('btnExpPdf').addEventListener('click', function () { exportPdf(); });
+  /* ⛔ THE PLAY APP CARRIES NO BETA (Play queue 20261114a). The printable strip has not been measured against a real
+     strip yet, and a store app must not hand a stranger a button marked beta; inside the Play app (a TWA: an
+     android-app referrer on its first page, kept for the session, or the installed standalone window on Android)
+     the button and its line are not shown. The web keeps both. Print one real strip, then this can go. */
+  (function () {
+    var inTWA = false;
+    try {
+      inTWA = document.referrer.indexOf('android-app://') === 0 || sessionStorage.getItem('windup_twa') === '1' ||
+        !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches && /Android/i.test(navigator.userAgent));
+      if (inTWA) sessionStorage.setItem('windup_twa', '1');
+    } catch (e) {}
+    if (inTWA) { el('btnExpPdf').hidden = true; el('pdfNote').hidden = true; }
+  })();
   el('btnExpImage').addEventListener('click', function () { exportImage(); });
   el('btnExpAudio').addEventListener('click', function () { exportAudio(); });
   el('btnShelf').addEventListener('click', function () { renderShelf(); showScreen('Shelf'); });
