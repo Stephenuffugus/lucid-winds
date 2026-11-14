@@ -190,7 +190,7 @@ body{touch-action:none;user-select:none;-webkit-user-select:none}
   z-index:40;opacity:0;pointer-events:none;transition:opacity 170ms ease-out;max-width:84%;
   text-align:center}
 #toast.on{opacity:1}
-body.listing #toast{top:calc(72px + var(--safeT));bottom:auto}
+body.listing #toast,#toast.top{top:calc(72px + var(--safeT));bottom:auto}
 </style>
 <div id="wrap">
   <canvas id="stage"></canvas>
@@ -2703,6 +2703,7 @@ function soundRip() {
 var RIG_ARM_MS = 3000;
 function toast(msg, ms) {
   var t = el('toast');
+  t.classList.remove('top');
   t.textContent = msg;
   t.classList.add('on');
   clearTimeout(toast._h);
@@ -3570,7 +3571,12 @@ function keepSheet() {
   while (SAVE.folio.length > CONFIG.FOLIO_MAX) SAVE.folio.pop();
   saveNow();
   renderRigScreen();
-  toast('In the folio');
+  /* ⛔ KEEP KEEPS A COPY AND THE SHEET STAYS (Play queue round four). The next throw lands on the same paper,
+     which surprised a player who read KEEP as done; the behaviour is the game's (layering throws is the point of a
+     sheet, and TEAR OFF is the new page), so the words say it instead of the rule changing. */
+  toast('Kept. Throw again to add to it, or tear off for a new sheet.', 3600);
+  /* three lines at the foot sat on SHARE and TEAR OFF, the two buttons it names; it says it over the paper's top */
+  el('toast').classList.add('top');
   haptic(14);
 }
 
