@@ -60,14 +60,14 @@ import {
   createMatch, resolveExchange, matchSnapshot, matchSummary,
   legalMoves, previewMove, canBlend, getMove, TUNING,
   qualifyFor, createQualifier, qualifySummary
-} from '../engine/battle.js?v=20260829b';
-import { blendMove } from '../engine/scoring.js?v=20260829b';
-import { sampleInto, blend as blendPose, lerpPose, settleWeight } from '../engine/anim.js?v=20260829b';
-import { restPose, mountFigure } from '../engine/rig.js?v=20260829b';
+} from '../engine/battle.js?v=20261114a';
+import { blendMove } from '../engine/scoring.js?v=20261114a';
+import { sampleInto, blend as blendPose, lerpPose, settleWeight } from '../engine/anim.js?v=20261114a';
+import { restPose, mountFigure } from '../engine/rig.js?v=20261114a';
 
-import { createHud } from './hud.js?v=20260829b';
-import { createTiming } from './timing.js?v=20260829b';
-import * as save from './save.js?v=20260829b';
+import { createHud } from './hud.js?v=20261114a';
+import { createTiming } from './timing.js?v=20261114a';
+import * as save from './save.js?v=20261114a';
 
 /* -------------------------------------------------------------------------- */
 /* PACING — the only numbers in this file, and none of them touch a score      */

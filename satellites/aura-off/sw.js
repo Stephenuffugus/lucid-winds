@@ -40,7 +40,7 @@
 'use strict';
 
 /** Bump on every deploy. Must match the `build` meta tag in index.html. */
-var BUILD = '20260829b';
+var BUILD = '20261114a';
 
 /** Every cache this worker may ever touch starts with this. NOTHING else. */
 var CACHE_PREFIX = 'skywolf:auraoff:';
@@ -61,6 +61,7 @@ var NET_TIMEOUT_MS = 6000;
 var SHELL = [
   './',
   './index.html',
+  './privacy.html',
   './manifest.webmanifest',
   './src/main.js',
   './src/ui/style.css',

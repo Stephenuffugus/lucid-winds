@@ -14,7 +14,7 @@
 <!-- BUILD STAMP. Bump this AND the matching BUILD in sw.js on every deploy.
      A deployed page can then be proved new by grepping the live HTML for the
      stamp, rather than by trusting a 200. -->
-<meta name="build" content="20260829b">
+<meta name="build" content="20261114a">
 
 <title>AURA OFF</title>
 
@@ -26,7 +26,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Aura Off">
 
-<link rel="stylesheet" href="src/ui/style.css?v=20260829b">
+<link rel="stylesheet" href="src/ui/style.css?v=20261114a">
 <script src="/music-unlocks.js" defer></script>
 </head>
 <body>
@@ -105,9 +105,10 @@
     <p>No words, no contact. Two people and a crowd. Reference everything, repeat nothing, and never look like you're trying.</p>
     <button class="btn" id="startBtn">Step up</button>
     <button class="btn ghost" id="howBtn">How it scores</button>
+    <a class="btn ghost" id="privacyLink" href="privacy.html?v=20261114a" style="text-decoration:none">Privacy</a>
   </div>
 </div>
-<script type="module" src="src/main.js?v=20260829b"></script>
+<script type="module" src="src/main.js?v=20261114a"></script>
 
 <!-- ==========================================================================
      SERVICE WORKER REGISTRATION - DEFENSIVE ON PURPOSE
@@ -132,7 +133,7 @@
     if (!secure) return;
     window.addEventListener('load', function () {
       try {
-        navigator.serviceWorker.register('sw.js?v=20260829b', { scope: './' })
+        navigator.serviceWorker.register('sw.js?v=20261114a', { scope: './' })
           .then(function (reg) { try { reg.update(); } catch (e) {} })
           .catch(function () { /* offline support unavailable; the game is fine */ });
       } catch (e) { /* ignore */ }
