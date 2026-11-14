@@ -2501,6 +2501,7 @@ function release() {
   G.drawing = true;
   G.since = G.t;
   if (!SAVE.seen.thrown) { SAVE.seen.thrown = 1; saveNow(); }
+  if (hint.stay) { hint.stay = false; el('hint').classList.remove('on'); }
   soundStart();
   haptic(12);
   return thr;
@@ -2679,12 +2680,15 @@ function toast(msg, ms) {
   clearTimeout(toast._h);
   toast._h = setTimeout(function () { t.classList.remove('on'); }, ms || 1900);
 }
-function hint(msg) {
+/* ⛔ a new player's FIRST hint stays until they do the thing (`stay`, Play queue 20261114a): it showed for three
+   seconds and a stranger looking at the board a moment later had no line telling them what to do (seen at 412 x 915) */
+function hint(msg, stay) {
   var h = el('hint');
   h.textContent = msg;
   h.classList.add('on');
   clearTimeout(hint._h);
-  hint._h = setTimeout(function () { h.classList.remove('on'); }, 3400);
+  hint.stay = !!stay;
+  if (!stay) hint._h = setTimeout(function () { h.classList.remove('on'); }, 3400);
 }
 function haptic(ms) {
   if (!SETTINGS.motion) return;
@@ -2827,7 +2831,7 @@ function boot() {
   /* a link opens as a drawing being made, not as a finished picture */
   if (openLink(location.hash)) { G.drawing = true; }
   syncActions();
-  if (!SAVE.seen.thrown) setTimeout(function () { hint('Grab the brass bob. Throw it.'); }, 700);
+  if (!SAVE.seen.thrown) setTimeout(function () { hint('Grab the brass bob. Throw it.', true); }, 700);
   kick();
   try { parent.postMessage({ sws: 'ready' }, '*'); } catch (e) {}
   if ('serviceWorker' in navigator) {
