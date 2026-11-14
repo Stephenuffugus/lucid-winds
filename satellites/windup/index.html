@@ -1,9 +1,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#C9A227">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261114b">
-<link rel="icon" href="./icon-192.png?v=20261114b">
-<link rel="manifest" href="./manifest.webmanifest?v=20261114b">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261114c">
+<link rel="icon" href="./icon-192.png?v=20261114c">
+<link rel="manifest" href="./manifest.webmanifest?v=20261114c">
 <!-- ⛔ THE FLEET'S MUSIC CHIP. This game and Inkswing were the only two of the
      twelve without it, while both DECISIONS files said in writing that the
      bottom left 120 by 120 was being kept clear for it. A corner reserved for
@@ -41,7 +41,7 @@
   sync();
   document.addEventListener("DOMContentLoaded", sync);
 })();</script>
-<script src="/music-unlocks.js?v=20261114b" defer></script>
+<script src="/music-unlocks.js?v=20261114c" defer></script>
 <title>WINDUP</title>
 <style>
 :root{
@@ -148,7 +148,7 @@ body.listing #toast{top:calc(72px + var(--safeT));bottom:auto}
       <button class="btn" id="btnMotion">MOTION ON</button>
       <button class="btn" id="btnSwing">SWING ON</button>
       <button class="btn" id="btnHints">CHORD HINTS OFF</button>
-      <a class="btn" id="lnkPrivacy" href="privacy.html?v=20261114b" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
+      <a class="btn" id="lnkPrivacy" href="privacy.html?v=20261114c" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
       <p class="tiny">Sky Wolf Studio</p>
       <button class="btn ghost" id="btnMenuClose">CLOSE</button>
     </div>
@@ -1192,7 +1192,7 @@ function stealVoices(A, now) {
   }
 }
 /* ============================ 17. THE PAGE ============================ */
-var STAMP = '20261114b';
+var STAMP = '20261114c';
 function el(id) { return document.getElementById(id); }
 var V = { cv: null, ctx: null, W: 0, H: 0, dpr: 1, t: 0 };
 var G = { screen: 'box', strip: null, audio: null, ready: false,
@@ -2181,6 +2181,20 @@ function seedShelf() {
   }
   if (added) saveNow();
 }
+function diceRenames(name) {
+  var k;
+  if (!name || name === 'Untitled') return true;
+  for (k in STARTERS) if (STARTERS[k].name === name) return true;
+  return false;
+}
+function nextDiceName() {
+  var n = 0, i, m;
+  for (i = 0; i < SAVE.shelf.length; i++) {
+    m = /^Dice tune (\d+)$/.exec(SAVE.shelf[i].name || '');
+    if (m && +m[1] > n) n = +m[1];
+  }
+  return 'Dice tune ' + (n + 1);
+}
 function shelfPut(strip) {
   var i;
   for (i = 0; i < SAVE.shelf.length; i++) {
@@ -2966,6 +2980,13 @@ function bindInput() {
     }
     PUN.scroll = Math.max(0, at - 2);
     standDownClear();
+    /* ⛔ A DICED TUNE IS A NEW TUNE (Play queue round four). Rolled onto a song from the box it kept that song's
+       name, so DONE put a second "Twinkle Twinkle" on the shelf beside the real one. A strip still wearing a box
+       song's name (or none) becomes "Dice tune N"; a strip the player named keeps its name. */
+    if (added && diceRenames(G.strip.name)) {
+      G.strip.name = nextDiceName();
+      el('nameChip').textContent = G.strip.name;
+    }
     toast(added + ' more notes');
     saveNow();
   });
