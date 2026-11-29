@@ -2416,7 +2416,10 @@ function netEv(from,m){
   if(Net.joining){const w=Net.wait;if(!w)return;
     if(t==='full'){netFail('That room is full (6 players).');return}
     if(t==='bye'&&w.meta&&from===w.from){netFail('The room owner closed the room before the world arrived. You are still in your own world.');return}
-    if(t==='w0'&&!w.meta&&GAMES[m.game]&&m.n>=0&&m.n<4000){w.meta=m;w.sid=m.w;w.from=from;if(m.n===0)netEnterWorld();return}
+    // over the internet two messages sent together can arrive the other way round: a world piece that comes before its header waits for it
+    if(t==='w1'&&!w.meta&&typeof m.k==='string'&&(w.early=w.early||[]).length<4000){w.early.push(m);return}
+    if(t==='w0'&&!w.meta&&GAMES[m.game]&&m.n>=0&&m.n<4000){w.meta=m;w.sid=m.w;w.from=from;if(m.n===0){netEnterWorld();return}
+      const early=w.early||[];w.early=null;for(const q of early)netEv(from,q);return}
     if(t==='w1'&&w.meta&&m.w===w.sid&&m.i>=0&&m.i<w.meta.n&&w.parts[m.i]===undefined&&typeof m.k==='string'){w.parts[m.i]=m.k;w.got++;
       Net.busy='Loading the world… '+Math.round(w.got/w.meta.n*100)+'%';drawFriends();if(w.got===w.meta.n)netEnterWorld();return}
     if(t==='b'&&w.meta&&w.pend.length<4000)w.pend.push(m.k);

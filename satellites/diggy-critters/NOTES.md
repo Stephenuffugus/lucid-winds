@@ -156,3 +156,23 @@ Every dig is a real `act()` on a real block of a freshly generated world (the sc
 - **One Block to its second phase (Forest)**: 40 digs of the magic block, 80 taps at the Starter pickaxe; it gave 56 blocks and 15 treasure on the way.
 - **A faint and a safe wake-up**: two falls of 14 blocks in Survival; "You fainted! You woke up safe at the village.", hearts back to 10, 6 blocks from the village well, every block in the bag kept.
 - **A critter invented and ridden**: Critter Maker, Surprise me, change how it moves, Hatch, tap it, Ride. "Doodle Toes" carried the player at 5.1 blocks a second (walking is 4.4).
+
+## The whole set, at the end
+
+Full run of `test/run_all.sh` on the finished build (29 Nov, ~21:30 UTC), then reruns of what failed:
+- t1 0 errors; t3 23/23; t4 6/6; t5 1/1; t6 37/37; t8 53/53; t9 21/21; t10 41/41; touch48 (no control under 48 px); offline_requests 6/6; play 6/6.
+- **t2 failed `tame` (and the two pet checks that follow from it) once more**, then passed 28/28 on rerun. I ran it three more times in a row for the pet part alone and it tamed every time. Run against the game **as dropped** (`DIGGY_URL` pointed at the intake file) t2 gives 27 of 28: everything passes except my new `tap_where_you_touch`, which is what it should do (the dropped game acts at the crosshair). I could not pin down the rare `tame` miss; it depends on the random world and where its animals stand, and I have seen it only after my changes (2 of about 9 runs; 0 of 2 before them), so I list it as not understood rather than as the dropped game's.
+- **t7 found a real bug in the Firebase room**, now fixed: the room owner sends the world's header and its first piece together, and over the internet (and over the mock) the piece can arrive first. The visitor threw it away and then waited forever on "Looking for room…". A piece that arrives before its header now waits for the header. In the diagnosis run it failed every time with a world that has edits (the ported check `fire_guest_joins` caught it); with the fix the visitor joins.
+- After the fix: t7 52/52, t9 21/21.
+
+## Still weak, honestly
+- Nobody has played it on a real phone. Everything here is headless Chrome with software drawing; touch is synthesized; emoji were never seen (no emoji font on this box), and the HUD leans on emoji.
+- Not heard: no sound was rendered or listened to in this pass (the music-block notes use the game's existing oscillator path).
+- Frame time on a phone is unknown. Script time at x4 CPU is fine on average; single Boom-chain frames reach 50 to 60 ms at x4 and a lamp field makes chunk builds slow.
+- The flat grass top from far away is still the most "generic block game" thing on screen.
+- The `t2 tame` flake (see above) is not understood.
+- Some shots are poorly framed (the village from inside a wall); the features were checked by script, the pictures only where listed.
+- Online rooms: only ever run against mocks; owner hand-over is not built.
+
+## Left out as not clearly fit for a small child
+- Nothing new was cut for that reason. Kept out on purpose: thunder and lightning in the weather (only gentle rain and snow), and any way to type a pet's name.

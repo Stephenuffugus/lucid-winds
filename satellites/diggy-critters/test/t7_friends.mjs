@@ -64,22 +64,24 @@ async function pair(A, B, tag, fresh = true) {
 const mock = await mockFirebase(PORT);
 try {
   const b = await browser();
+  let ctx, A, errsA, B, errsB, C, errsC, note, code, base, seeds, e, r;
+  if (!process.env.DIGGY_ONLY_FIRE) { // (set DIGGY_ONLY_FIRE=1 to run only part 3 while debugging)
   // ---------- 1. local transport: two tabs of one browser ----------
-  let [ctx, A, errsA] = await newpage(b); let [, B, errsB] = await newpage(b, 390, 780, ctx);
+  [ctx, A, errsA] = await newpage(b); [, B, errsB] = await newpage(b, 390, 780, ctx);
   await A.goto(URL); await B.goto(URL); await A.wait_for_timeout(1400);
-  let note = await A.evaluate('()=>{document.getElementById("mF").click();return new Promise(r=>setTimeout(()=>r(document.getElementById("pbody").innerText),300))}');
+  note = await A.evaluate('()=>{document.getElementById("mF").click();return new Promise(r=>setTimeout(()=>r(document.getElementById("pbody").innerText),300))}');
   ok('local_note_is_honest', note.includes('not switched on') && note.includes('two tabs'), note.slice(-220));
   await A.screenshot({ path: S + 'n_friends_panel.png' }); await A.tap('#pclose'); await A.tap('#menub'); await A.wait_for_timeout(200);
-  let [code, base, seeds] = await pair(A, B, 'local_');
-  let [, C, errsC] = await newpage(b, 390, 780, ctx); await C.goto(URL); await C.wait_for_timeout(1200);
+  [code, base, seeds] = await pair(A, B, 'local_');
+  [, C, errsC] = await newpage(b, 390, 780, ctx); await C.goto(URL); await C.wait_for_timeout(1200);
   await open_friends(C); await C.fill('#codein', 'AB'); await C.tap('[data-n=join]'); await C.wait_for_timeout(300);
-  let e = await C.evaluate('()=>__dbg.Net.err'); ok('short_code_rejected', e.includes('5 letters'), e);
+  e = await C.evaluate('()=>__dbg.Net.err'); ok('short_code_rejected', e.includes('5 letters'), e);
   await C.fill('#codein', 'QQQQQ'); await C.tap('[data-n=join]'); await C.wait_for_timeout(13500);
   e = await C.evaluate('()=>({err:__dbg.Net.err,on:__dbg.Net.on,j:__dbg.Net.joining,g:__dbg.netGuest})'); ok('unknown_room_times_out', e.err.includes('No room found') && !e.on && !e.j && !e.g, e);
   await C.close();
   await B.tap('#frb'); await B.wait_for_timeout(250); await B.tap('[data-n=room]'); await B.wait_for_timeout(300); await B.screenshot({ path: S + 'n_room_panel_guest.png' });
   await B.tap('[data-n=leave]'); await B.wait_for_timeout(1200);
-  let r = await B.evaluate('()=>{const d=__dbg;return {on:d.Net.on,guest:d.netGuest,seed:d.seed,game:d.game,an:d.animals.length,pup:d.animals.some(a=>a.puppet)}}');
+  r = await B.evaluate('()=>{const d=__dbg;return {on:d.Net.on,guest:d.netGuest,seed:d.seed,game:d.game,an:d.animals.length,pup:d.animals.some(a=>a.puppet)}}');
   ok('guest_leaves_room', !r.on && !r.guest && r.an > 10 && !r.pup, r);
   await A.wait_for_timeout(600); r = await A.evaluate('()=>({n:__dbg.Net.pl.size,on:__dbg.Net.on,t:document.getElementById("toast").textContent})'); ok('host_sees_guest_leave', r.n === 0 && r.on && r.t.includes('left'), r);
   await A.tap('#menub'); await A.wait_for_timeout(200); await A.tap('#mSky'); await A.wait_for_timeout(500);
@@ -105,6 +107,7 @@ try {
   ok('claude_big_world_arrives', big === 3000, big);
   ok('claude_no_errors', !errsA.length && !errsB.length, errsA.concat(errsB));
   await ctx.close();
+  }
   // ---------- 3. Firebase REST transport (against the mock server), two separate browsers' worth of storage ----------
   const INIT = "window.DIGGY_FIREBASE={databaseURL:'http://127.0.0.1:" + PORT + "'}";
   const cA = await new_context(b, { viewport: { width: 390, height: 780 }, has_touch: true, is_mobile: true }); await cA.add_init_script(INIT);

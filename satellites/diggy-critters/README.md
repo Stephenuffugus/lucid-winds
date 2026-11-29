@@ -67,3 +67,18 @@ Progress saves automatically in the browser (localStorage, one slot per mode). I
 - `HANDOFF.md`: how the code works, how to add things, known issues, backlog.
 - `FRIENDS-SETUP.md`: how to switch on online rooms with Firebase.
 - `tests/`: Python Playwright scripts (headless Chrome). See HANDOFF.md.
+- `test/`: the same suites ported to node + puppeteer (`run_all.sh`), plus `t10_buildout.mjs` (the 29 Nov additions), `touch48.mjs`, `offline_requests.mjs`, `perf.mjs` and `play.mjs`. See NOTES.md.
+- `manifest.webmanifest`, the three `icon-*.png` (painted by `tools/icons.mjs` from the game's own art), `sw.js` (offline) and `privacy.html` (for parents).
+- `NOTES.md` (what changed on 29 Nov and why), `STYLE.md` (the look), `LISTING.md` (the arcade listing).
+
+## Added on 29 November 2026
+
+- **📒 Sticker book** (in ⭐ Goals): tap a critter to say hi and its sticker goes in. Invented critters and friends' critters too.
+- **Places to find**: a shipwreck on the beach, a sand temple in the desert and an igloo in the snow, each with a chest.
+- **Pets**: give your pet a name from the list, tell it to sit, and send it to its pet bed.
+- **Chests** you place open up and keep your things. The 💝 keepsake chest keeps favourites for all your worlds.
+- **🎵 Music blocks**: walk over them to play a tune.
+- **Traders** are farmers, builders or bakers, each with their own shop. The farmer buys your crops.
+- **Weather**: gentle rain and snow, and a rainbow after rain. Caves are a little dimmer, and lamps and crystals glow.
+- **📷 My photos** (on the start card): take little pictures of your worlds. They stay on the device.
+- **Small hands**: 🔍 big buttons, ✋ left hand and 🌙 calm (no confetti or flashing, no weather).
