@@ -165,11 +165,14 @@ body.calm *{transition:none!important;animation:none!important}body.calm .slot.o
 </ul>
 <div id="sets"><button id="sensb">👀 Look: Normal</button><button id="sndb">🔊 Sound: On</button><button id="musb">🎵 Music: Off</button><button id="bigb">🔍 Big buttons: Off</button><button id="leftb">✋ Left hand: Off</button><button id="calmb">🌙 Calm: Off</button></div>
 <button id="newb">🌍 Start this world over</button>
-<p style="margin:10px 0 0;font-size:12px;text-align:center;opacity:.75">Designed by Penny · <a href="./privacy.html" style="color:inherit;display:inline-block;min-height:48px;line-height:48px;padding:0 8px">For parents</a></p>
+<p id="devline" style="margin:8px 0 0;font-size:12px;text-align:center;color:#8a7a66"></p>
+<p style="margin:4px 0 0;font-size:12px;text-align:center;opacity:.75">Designed by Penny · <a href="./privacy.html" style="color:inherit;display:inline-block;min-height:48px;line-height:48px;padding:0 8px">For parents</a></p>
 </div></div>
 <div id="panel"><div id="pcard"><div id="phead"><span id="ptitle"></span><button id="pclose">✖</button></div><div id="pbody"></div></div></div>
 <script>
 (()=>{'use strict';
+// ONE switch for the "In development" line on the start card: set IN_DEV to '' to hide it
+const VERSION='0.2 (29 Nov 2026)',IN_DEV='In development · version '+VERSION;
 const W=128,D=128,H=64,CS=16,WL=28,NCX=W/CS,NCZ=D/CS;
 const AIR=0,GRASS=1,DIRT=2,STONE=3,SAND=4,WOOD=5,LEAF=6,COAL=7,GOLD=8,GEM=9,ROCK=10,PLANK=11,BRICK=12,WATER=13,LAMP=14,RED=15,BLUE=16,PURP=17,
  COBBLE=18,SBRICK=19,GLASS=20,ROOF=21,SHELF=22,CHEST=23,FLR=24,FLOWY=25,TALLG=26,SNOWG=27,ICE=28,CACTUS=29,PINE=30,BEDB=31,YEL=32,GRN=33,WHITE=34,PUMP=35,MUSH=36,
@@ -1622,6 +1625,7 @@ $('bigb').addEventListener('click',()=>{sets.big=sets.big?0:1;updSets();saveSets
 $('leftb').addEventListener('click',()=>{sets.left=sets.left?0:1;updSets();saveSets();applyHands()});
 $('calmb').addEventListener('click',()=>{sets.calm=calmOn()?0:1;updSets();saveSets();applyHands()});
 if(!(sets.sens>=0&&sets.sens<SENS.length))sets.sens=2;updSets();applyHands();
+{const dl=$('devline');if(dl){dl.textContent=IN_DEV;dl.style.display=IN_DEV?'':'none'}}
 
 // on short wide screens the map sits beside the top buttons, however many are showing
 function layMap(){const m=document.getElementById('map');if(!m)return;

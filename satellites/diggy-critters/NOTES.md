@@ -87,3 +87,7 @@ Before (part 3 build) and after the fixes below, worst of the heavy moments:
 - The service worker registers only on http or https, only in the top window (never in an iframe, sandboxed or not), inside try/catch. In a sandboxed iframe the manifest and icon links do nothing and log nothing (t5 is clean).
 - `test/offline_requests.mjs`, served by `python3 -m http.server 8946`: a full play script (every way to play, Critter Maker and a hatch, a ride, Paint a Block, a Boom, World Card, the Friends panel, **starting a room**). Every request the page made: the document and `icon-192.png`, both from its own folder. No fetch, no XHR, no EventSource, no WebSocket. The room opened on the same-device tab transport and `window.DIGGY_FIREBASE` does not exist. Then the network was cut and the page reloaded: it came back from the service worker and a game started. 6 of 6 checks.
 - Not checked here: an install to a real home screen, and how the arcade's own page frames the game (if the arcade shows it inside an iframe, the service worker stays off by design and the game simply needs the network to start).
+
+## Part 7: "In development"
+
+One quiet grey line above "Designed by Penny": "In development · version 0.2 (29 Nov 2026)". It comes from one constant at the top of the game script, `IN_DEV`; set it to `''` and the line disappears. Shot at 360 x 640 and looked at (`/tmp/diggy-scratch/p7_devline.png`).
