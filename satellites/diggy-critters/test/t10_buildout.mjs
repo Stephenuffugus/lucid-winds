@@ -128,5 +128,16 @@ if (want('chests')) {
   ok('keepsake_chest_follows_you_to_every_world', r.panel === 'chest' && r.keep['41'] === 2 && r.ls.includes('41'), r);
   await pg.tap('#pclose');
 }
+// ---------- g. music blocks ----------
+if (want('music')) {
+  await pg.goto(URL); await pg.wait_for_timeout(1000); await pg.tap('#mFlat'); await pg.wait_for_timeout(1000); await pg.evaluate(HELP);
+  await pg.evaluate(`()=>{const d=__dbg,B=d.B;for(let i=0;i<8;i++){d.setBlock(50+i,30,70,B.NOTE0+i);d.setBlock(50+i,31,70,0);d.setBlock(50+i,32,70,0)}stand(48,31,70);d.P.yaw=Math.PI/2;d.P.pitch=-.5;d.P.fly=false;d.inp.mf=1}`);
+  await pg.wait_game(2600);
+  let r = await pg.evaluate('()=>{const d=__dbg;d.inp.mf=0;return {n:d.tune.n,x:d.P.x,goal:d.goals.tune}}');
+  ok('music_blocks_play_a_tune_when_you_walk_on_them', r.n >= 5 && r.goal === 1, r);
+  await pg.evaluate('()=>{const d=__dbg;stand(53,31,74);aim(54,30.8,70.5)}'); await pg.wait_for_timeout(700); await pg.screenshot({ path: S + 'x_g1_music.png' });
+  r = await pg.evaluate(`()=>{const d=__dbg;d.setSel(0);stand(52,31,72);aim(52.5,30.95,70.5);d.act(false);return [d.getBlock(52,30,70),toastTxt()]}`);
+  ok('music_block_tap_plays_hold_digs', r[0] === 81 && r[1].includes('Mi'), r);
+}
 ok('no_errors', !errs.length, errs);
 end(); await b.close();
