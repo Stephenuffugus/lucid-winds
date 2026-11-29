@@ -1,0 +1,17 @@
+{
+  "name": "Diggy Critters",
+  "short_name": "Diggy Critters",
+  "description": "A cozy dig-and-build game with critters you can invent.",
+  "id": "/satellites/diggy-critters/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#8fd0ff",
+  "theme_color": "#2f9fe0",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
