@@ -6,9 +6,9 @@
 <title>Diggy Critters</title>
 <meta name="description" content="A cozy dig-and-build game with critters you can invent. Designed by Penny.">
 <meta name="theme-color" content="#2f9fe0">
-<link rel="manifest" href="./manifest.webmanifest?v=20261129a">
-<link rel="icon" href="./icon-192.png?v=20261129a">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261129a">
+<link rel="manifest" href="./manifest.webmanifest?v=20261129b">
+<link rel="icon" href="./icon-192.png?v=20261129b">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261129b">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;touch-action:none;overscroll-behavior:none}
@@ -2614,7 +2614,7 @@ enterWorld();
 requestAnimationFrame(frame);
 // works offline once it has been opened: a service worker, only on a real web address and never inside an iframe
 // (bump SW_V together with SHELL_VERSION in sw.js on every change)
-const SW_V='20261129a';
+const SW_V='20261129b';
 try{if(/^https?:$/.test(location.protocol)&&window.top===window&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v='+SW_V).catch(()=>{})}catch(e){}
 window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wcDraft(){return wcDraft},set wcDraft(v){wcDraft=v},P,inp,act,getBlock,setBlock,heights,biome,W,D,H,WL,B:{CB0,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,SPRING,GCHEST,CLOUD,AIR,GRASS,DIRT,STONE,SAND,WOOD,LEAF,COAL,GOLD,GEM,ROCK,PLANK,WATER,LAMP,COBBLE,SBRICK,GLASS,CHEST,TALLG,SNOWG,BEDB,RED,
     DOOR,DOORO,LADDER,FENCE,CRYSTAL,CRYSP,HAY,MBRICK,SANDB,CGLASS,CARPET,SLAB,SHELF2,MELON,CAKE,BOOM,FARM,WHEAT1,WHEAT2,WHEAT3,CARROT1,CARROT2,CARROT3,PETBED,KEEP,NOTE0},
