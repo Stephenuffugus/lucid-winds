@@ -176,3 +176,41 @@ Full run of `test/run_all.sh` on the finished build (29 Nov, ~21:30 UTC), then r
 
 ## Left out as not clearly fit for a small child
 - Nothing new was cut for that reason. Kept out on purpose: thunder and lightning in the weather (only gentle rain and snow), and any way to type a pet's name.
+
+# Round two (29 Nov, evening): THE TOY BOX, and the loose ends
+
+The director's verdict on round one: the panels and critters were the game's own, but the WORLD still read as the one famous block game at a glance. This round changes the world.
+
+## A. The look
+- **One palette** of 28 named colours (table in STYLE.md). The painter first blurs every old tile, snaps it to the palette, keeps its three commonest tones and removes lone pixels; then the world's own blocks are painted again by hand in flat shapes. Rainbow glass and the Boom Block keep their rainbows (their whole point); the player's painted blocks are untouched.
+- **Toy-block bevel** on every solid cube tile except ground tops: lighter top and left edge, darker bottom and right edge, darker corners.
+- **Ground carpet**: grass, sand and snow tops have four variants (two plain, a daisy or a shell or a sparkle, a tuft or a ripple or a drift), picked when a chunk is built from a hash of the block's position. No world data, nothing for friends to sync. Seen from high above and from the ground in Flat Builder, there is no repeating grid.
+- **The grass side** got a felt cap: first five pixels with scallops (still read as "green top, brown box" from eight blocks away), then **eight to ten pixels, half the side**, scallops four wide and a row of stitches. Earth is warm terracotta, not chocolate.
+- **Trees are pom-poms**: a round ball of leaves (corners cut off, wider than before) on a pale trunk with a ring on top; leaves are spring green with big round dots. Pines keep their stacked tiers. Same hash-driven placement (no RNG order changed); the Treasure Hunt treetop chest still lands on a canopy top (t6 hunt checks pass).
+- **Ores**: a round ink-coloured coal lump, a gold star, a faceted turquoise gem with a white facet.
+- **Sky**: a dome from cream at the horizon to light blue above (fog fades into the cream, so distant land melts into it); at night it fades to the night colour. **Clouds are round puffs** of a few low-poly balls, white on top, faint pink underneath. Worst angle: standing right under a cloud in Flat Builder and looking straight up shows one soft white-and-pink puff with a round edge, no slab (`/tmp/diggy-scratch/judge/c_8_cloud_up.png`).
+- **Everyone is a critter**: pig, a leaf on its head; cow, antennae with pink balls, and a cream and honey coat instead of brown and white; sheep and chicken, pom tails; fox and bunny, a ring of spots; frog, a leaf hat; penguin, a pom beanie; Blorp already has its antenna. Bodies get a rounded top. `SPECIES` order and names unchanged. Traders are critter folk: round ears, a tail, cheeks, and the job hats.
+- **Sky Tower**: the same shape, ladder, chests and seeds; its walls now alternate bands of painted red bricks and lavender stone bricks. No mossy stone anywhere (the mossy-brick tile is now sandy painted bricks).
+- **Selection**: soft white corner marks, not a thin black wire box. **Toasts** no longer sit on the bar while a panel is open.
+- Icons re-rendered from the new painter (the hill is now flat spring green); cache `diggy-critters-shell-20261129c`.
+
+### The judgement sheet (`/tmp/diggy-scratch/judge_sheet.png`, plus `judge/c_2_forest.png` because the sheet's forest shot landed inside a roof)
+Would a parent glancing at the phone name another game, and because of what?
+1. **Village**: no. A purple stepped roof, a banded red and lavender tower, a chef-hat trader with round ears, sheep with pom tails, penguins in beanies, peach and cream ground. It says "toy village".
+2. **Forest edge**: mostly no. Spring-green pom-poms with big dots on pale trunks. They are still made of cubes, so "a block game" yes, but not the dark noisy oak of the famous one.
+3. **Lit cave**: no. Lavender stone with cobbles, a round coal lump, a gold star, a turquoise gem, a warm lamp glow.
+4. **Flat world from afar**: no. A calm light-green carpet with daisies and tufts, no grid, a cream horizon, pink-bottomed puffs.
+5. **Block gallery**: the closest to yes, because of the grass block: any green-topped earth cube invites the comparison. After making the cap half the side with scallops and stitches, and the earth terracotta, I say no for a glance; a fan looking closely could still say "that's their grass block, painted".
+6. **Critter close-up**: no. The pink pig with a leaf and cheeks, the sheep with a pom tail, the cream cow with antennae.
+
+## B. Loose ends
+- **The `t2 tame` miss, found**: a **butterfly**. Butterflies flutter at exactly the height of the line from your eye to a pig two blocks away, and the cookie tap went to whatever creature the line met first, so the butterfly said "Flutter flutter!" and the pig stayed wild. Shown, not guessed: a new check puts a butterfly in the line; against the build before the fix it fails with "🦋 Flutter flutter!", after it the pig is tamed. The fix is in the game: holding food, a tap reaches past creatures that cannot be fed (butterflies, fish, traders) to the animal behind. It was not the tap-where-you-touch change and not sitting (sit lives in the pet panel). `t2` now also prints the toast with the tame result, so a future miss names its cause.
+- **Boom chains** at x4 CPU: worst frame 57 ms (round one) → 43.9 → 38.1 → **27.3 ms**, under the 33 ms asked. How: one pop a frame; no chunk rebuild in a frame that popped (unless the frame is still almost empty); rebuilds stop at 6 ms a frame; the minimap picture is rebuilt a quarter at a time instead of the whole world in one frame; and **faces of creatures that point away from you are no longer sent** (about half of every creature: the creature buffer in the village scene went from 104 KB to 43 KB).
+- **A field of 3,000 lamps** (chunk build at x4): average 9.5 ms and worst 38.7 ms before; now 7.6 ms average, worst 16.8 ms, by considering only the 32 lamps nearest the chunk's middle (light is full there anyway). Its worst frame is 34 ms at x4.
+- t8's room part after the room fix, and the whole set: see below.
+
+### The whole set, round two
+Full `run_all.sh` on the toy-box build: t1 0 errors, t2 28/28, t3 23/23, t4 6/6, t5 1/1, t6 37/37, t8 53/53 (its room part runs after the round-one room fix), t9 21/21, touch48 nothing under 48 px, play 6/6. Three things needed a second look:
+- t7 51/52: `owner_vanishes_visitor_goes_home` saw 82 gems, not 77. The visitor did go home with their block back; but their home spawn was in snow, so "Visit the snowy land" paid 5 gems as soon as play resumed, and its toast hid the one the check reads. The test now ticks the visitor's place goals in its setup (the condition is unchanged). Part 3 rerun: 18/18.
+- t10 36/42: the sticker taps and the light check depended on the random world (a new, wider pom-pom canopy at head height in front of the pig; a crystal cave glowing next to the "deep" room). The setup now clears the air between the player and the critter, and removes glowing blocks around the test room before measuring. Rerun: 42/42.
+- offline_requests stopped without a summary in the full run, after its third check, while waiting for the service worker; a run by itself right after passed 6/6. Not understood.

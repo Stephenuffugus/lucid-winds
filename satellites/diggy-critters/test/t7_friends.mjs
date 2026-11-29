@@ -114,7 +114,8 @@ try {
   const cB = await new_context(b, { viewport: { width: 780, height: 390 }, has_touch: true, is_mobile: true }); await cB.add_init_script(INIT);
   [, A, errsA] = await newpage(b, 390, 780, cA); [, B, errsB] = await newpage(b, 390, 780, cB);
   await A.goto(URL); await B.goto(URL); await A.wait_for_timeout(1500);
-  await B.evaluate('()=>{const d=__dbg;d.newWorld();d.gems=77;d.setBlock(5,60,5,d.B.GOLD);d.saveNow()}');
+  // (the visitor's own world gets its place goals ticked first: when the home spawn lands in snow, 'Visit the snowy land' paid +5 after coming home and its toast hid the one being checked)
+  await B.evaluate('()=>{const d=__dbg;d.newWorld();d.gems=77;d.setBlock(5,60,5,d.B.GOLD);for(const k of ["snow","bottom","crystal","tower","wreck","temple","igloo"])d.goals[k]=1;d.saveNow()}');
   const mine = await B.evaluate('()=>localStorage.getItem("diggy3")');
   [code, base, seeds] = await pair(A, B, 'fire_', false);
   const k2 = await A.evaluate('()=>__dbg.Net.tr.kind'); ok('fire_transport_used', k2 === 'fire', k2);

@@ -5,7 +5,7 @@ const { ok, end } = suite('t10_buildout');
 const ONLY = process.argv[2] || '';
 const HELP = `()=>{const d=__dbg;window.aim=(x,y,z)=>{const dx=x-d.P.x,dy=y-(d.P.y+1.6),dz=z-d.P.z;d.P.yaw=Math.atan2(dx,-dz);d.P.pitch=Math.atan2(dy,Math.hypot(dx,dz))};
   window.stand=(x,y,z)=>{d.P.x=x+.5;d.P.y=y;d.P.z=z+.5;d.P.vy=0;d.P.fallTop=y};window.toastTxt=()=>document.getElementById('toast').textContent;
-  window.face=(a)=>{for(const o of d.animals)if(o!==a&&Math.hypot(o.x-a.x,o.z-a.z)<5)o.x+=12;a.moving=false;a.timer=30;a.vy=0;d.P.x=a.x;d.P.z=a.z+2.4;d.P.y=a.y;d.P.vy=0;aim(a.x,a.y+a.sp.leg+a.sp.bh*.5,a.z)}}`;
+  window.face=(a)=>{for(const o of d.animals)if(o!==a&&Math.hypot(o.x-a.x,o.z-a.z)<5)o.x+=12;const ax=Math.floor(a.x),az=Math.floor(a.z),ay=Math.floor(a.y);for(let z=az-1;z<=az+3;z++)for(let x=ax-2;x<=ax+2;x++)for(let y=ay;y<=ay+3;y++)d.setBlock(x,y,z,0);a.moving=false;a.timer=30;a.vy=0;d.P.x=a.x;d.P.z=a.z+2.4;d.P.y=a.y;d.P.vy=0;aim(a.x,a.y+a.sp.leg+a.sp.bh*.5,a.z)}}`;
 const b = await browser(); const [ctx, pg, errs] = await newpage(b, 390, 844);
 await pg.goto(URL); await pg.wait_for_timeout(1200);
 const want = k => !ONLY || ONLY === k;
@@ -32,7 +32,7 @@ if (want('book')) {
 // ---------- b. simple light ----------
 if (want('light')) {
   await pg.goto(URL); await pg.wait_for_timeout(1000); await pg.tap('#mC'); await pg.wait_for_timeout(1000); await pg.evaluate(HELP);
-  const r = await pg.evaluate(`()=>{const d=__dbg,B=d.B,x=40,z=40,cx=x>>4,cz=z>>4;
+  const r = await pg.evaluate(`()=>{const d=__dbg,B=d.B,x=40,z=40,cx=x>>4,cz=z>>4;for(let y=1;y<60;y++)for(let zz=z-24;zz<=z+24;zz++)for(let xx=x-24;xx<=x+24;xx++){const b=d.getBlock(xx,y,zz);if(b===B.LAMP||b===B.CRYSTAL||b===B.CRYSP)d.setBlock(xx,y,zz,B.STONE)}
     for(let y=8;y<=12;y++)for(let dz=-3;dz<=3;dz++)for(let dx=-3;dx<=3;dx++)d.setBlock(x+dx,y,z+dz,(Math.abs(dx)===3||Math.abs(dz)===3||y===8||y===12)?B.STONE:0);
     for(let y=13;y<50;y++)if(!d.getBlock(x,y,z))d.setBlock(x,y,z,B.STONE);
     d.buildChunk(cx,cz);const top=d.topSolid(x+12,z);const sky=d.lit(x+12-0,top+1,z),deep=d.lit(x,9,z);
