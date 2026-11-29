@@ -91,7 +91,7 @@ export function eq(a, b) {
 // the test double for Firebase (tests/mock_firebase.py, unchanged), run as its own process on the given port
 export async function mockFirebase(port) {
   const code = 'import sys,time;sys.path.insert(0,sys.argv[1]);import mock_firebase as m;m.start(int(sys.argv[2]));print("up",flush=True);time.sleep(10**9)';
-  const pr = spawn('python3', ['-I', '-c', code, resolve(GAME_DIR, 'tests'), String(port)], { stdio: ['ignore', 'pipe', 'inherit'] });
+  const pr = spawn('python3', ['-I', '-c', code, resolve(GAME_DIR, 'tests'), String(port)], { stdio: ['ignore', 'pipe', 'ignore'] });
   await new Promise((res, rej) => { pr.stdout.on('data', d => { if (String(d).includes('up')) res() }); pr.on('exit', c => rej(new Error('mock exited ' + c))) });
   const base = 'http://127.0.0.1:' + port;
   return { base, pid: pr.pid, tree: async path => { const r = await fetch(base + '/' + path + '.json'); return r.json() }, stop: () => { try { process.kill(pr.pid) } catch (e) {} } } }

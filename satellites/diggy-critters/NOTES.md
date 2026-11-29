@@ -29,3 +29,29 @@ What a seven year old trips on, and what I did:
 8. The small lines under the mode names were 11.5 px; now 12.5 px.
 At 360 x 640 the Paint a Block slots wrap to a lonely eighth slot on its own row; that is part 5's.
 9. Found by the ported `one_creatures_pop_beside` check (it failed once here): a hopping critter (bunny, frog) on a sky island could hop off the edge, because the "do not walk off the edge" look only happened while it stood on the ground, and hoppers are in the air most of the time. Now the edge look happens in the air too. (A critter falling into the void is a sad thing to see.)
+
+## Part 3: its own identity
+
+### Looks borrowed (what a parent could point at and name another game)
+Changed:
+- **Grass block** painted the famous way (green top, a jagged green pixel fringe over noisy brown dirt). Now: a rounded frosting of grass with little drips over warm soil with round pebbles. Snowy grass the same way with snow.
+- **Every block** was a noisy 16 x 16 pixel texture with hard square edges, which is the famous look itself. Now: the pixel noise is about half as strong and every solid tile has a rounded toy-block rim (light top-left, shaded bottom-right, rounded corners).
+- **Ores** were coloured speckles in stone (the famous ore look). Now: three round lumps of coal, gold nuggets, or cut gems in the stone, each with a white shine.
+- **Pig, cow, sheep, chicken** were long box bodies with small box heads, a pink snout box, a dark-headed white sheep: the famous farm-animal silhouettes. Now every built-in critter has a big round head (about a third bigger), white eyes with a dark pupil and a shine, and pink cheeks; the pig has round ears and a curly tail, the cow a pink muzzle, the sheep a cream face, floppy ears and a woolly back.
+- **The trader** ("Villager" inside the code) had a robe, arms folded across the front and a long nose box: the famous villager. Now: little arms at the sides, a white apron, a small face with the same critter eyes and cheeks, and a wide straw sun hat with a red band. No long nose.
+- **Friends in a room** were blocky people with a hair cap and square arms (the famous default player). Now: kids in a critter hood in their colour, with ears from their nickname animal (fox, bunny, frog, piglet, sheep, blorp, chick).
+- **Hearts row**: ten heart emoji with black hearts for the lost ones, the famous health row. Now: one pink jar bar with "❤️ 7 / 10". The word "hearts" stays everywhere (it is hers).
+- **Hotbar**: a strip of grey square slots with a frame on the chosen one. Now: round pebble slots, 52 px, the chosen one lifts and glows yellow.
+- **Crosshair**: a thin white plus. Now: a soft ring with a dot.
+- **Sun and moon** were flat squares. Now round. **Clouds** were flat slabs; now puffy, stacked.
+
+Kept, and why:
+- Mode names **Creative, Survival, Peaceful, Sky Island, One Block**. They are Penny's words on her buttons, and they are genre words used by many games (One Block and Sky Island are the names of fan-made challenge maps, not of a company's product). The brief says keep her words, so they stay; listed here so the owner can decide.
+- The **Boom Block** is already its own thing (rainbow rings and a star, pops confetti), not a red explosive with letters on it.
+- Logs with rings, planks, bricks, cobble, glass, bookshelf, the pumpkin face, melon stripes: shared by every building game and by real life; with the softer paint and the rounded rim they no longer look like one game's tiles.
+- Wood to planks to a wooden pickaxe, then stone, gold and gem pickaxes: a game rule, not a look. Kept.
+- Sounds are plain synthesized blips and chimes; nothing to change.
+- Gloops (purple blobs with glowing eyes that pop into confetti) are already hers.
+
+Would a stranger mistake it for another game? From the shots in `/tmp/diggy-scratch/id/`: a first look still says "a block-building game", because it is one. It no longer says one particular game: the animals, the trader, the friends, the bar, the hearts and the grass edge were the things that did, and those are now round, cheeked and frosted. The flat grass top seen from far away (a green quilt of tiles) is the most generic thing left.
+- Suites after part 3: t2 28/28, t3 23/23, t8 53/53 (one earlier t8 run lost the visitor's join under load: the guest was not in the room after the 5 s wait; a run by hand right after joined in under a second, and the full t8 rerun passed).
