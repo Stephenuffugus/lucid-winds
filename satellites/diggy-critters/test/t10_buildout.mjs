@@ -82,5 +82,26 @@ if (want('weather')) {
   ok('weather_off_in_calm', r.k === 0 && r.amt === 0 && r.n === 0 && r.rb === 0, r);
   await pg.evaluate('()=>{delete __dbg.sets.calm}');
 }
+// ---------- e. pet care ----------
+if (want('pets')) {
+  await pg.goto(URL); await pg.wait_for_timeout(1000); await pg.tap('#mFlat'); await pg.wait_for_timeout(1000); await pg.evaluate(HELP);
+  await pg.evaluate(`()=>{const d=__dbg;stand(64,31,64);const a=d.animals.find(a=>a.sp.n==='Bunny'||a.sp.n==='Pig'||a.sp.n==='Sheep');a.x=64.5;a.z=62.5;a.y=31;window.PP=a;d.items[-8]=2;d.feed(a,-8);face(a);d.setSel(0);d.act(false)}`);
+  await pg.wait_for_timeout(300);
+  let r = await pg.evaluate('()=>({k:__dbg.panel,t:document.getElementById("pbody").innerText})');
+  ok('pets_panel_has_name_sit_and_bed', r.k === 'pet' && r.t.includes('Name') && r.t.includes('Sit!') && r.t.includes('Go to bed'), r.t.slice(0, 160));
+  await pg.tap('[data-a="tname:0"]'); await pg.wait_for_timeout(150); const n1 = await pg.evaluate('()=>PP.nm');
+  await pg.tap('[data-a="tname:0"]'); await pg.wait_for_timeout(150); const n2 = await pg.evaluate('()=>PP.nm');
+  ok('pets_name_from_the_list_never_typed', n1 >= 0 && n2 === (n1 + 1) % 24 && !(await pg.evaluate('()=>!!document.querySelector("#pbody input")')), [n1, n2]);
+  await pg.screenshot({ path: S + 'x_e1_pet_panel.png' });
+  await pg.tap('[data-a="tsit:0"]'); await pg.wait_for_timeout(150); await pg.tap('#pclose');
+  await pg.evaluate('()=>stand(76,31,64)'); await pg.wait_game(2500);
+  r = await pg.evaluate('()=>({sit:PP.sit,stay:PP.stay,d:Math.hypot(PP.x-64.5,PP.z-62.5)})'); ok('pets_sit_and_stay', r.sit && r.stay && r.d < 1.5, r);
+  await pg.evaluate(`()=>{const d=__dbg;d.setBlock(70,31,58,d.B.PETBED);face(PP);d.setSel(0);d.act(false)}`); await pg.wait_for_timeout(200); await pg.tap('[data-a="tbed:0"]');
+  await pg.wait_game(6000);
+  r = await pg.evaluate('()=>({x:PP.x,z:PP.z,sit:PP.sit,t:toastTxt()})'); ok('pets_walk_to_their_bed', Math.abs(r.x - 70.5) < .6 && Math.abs(r.z - 58.5) < .6 && r.sit, r);
+  await pg.evaluate('()=>{const d=__dbg;stand(70,31,61);aim(70.5,31.3,58.5)}'); await pg.wait_for_timeout(900); await pg.screenshot({ path: S + 'x_e2_pet_bed.png' });
+  await pg.evaluate('()=>__dbg.saveNow()'); await pg.reload(); await pg.wait_for_timeout(1300);
+  r = await pg.evaluate('()=>__dbg.pets.map(a=>[a.nm,a.sit])'); ok('pets_name_and_sit_survive_reload', r.some(([nm, si]) => nm === n2 && si), r);
+}
 ok('no_errors', !errs.length, errs);
 end(); await b.close();

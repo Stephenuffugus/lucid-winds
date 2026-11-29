@@ -118,3 +118,8 @@ Checks for every feature are in `test/t10_buildout.mjs` (run one feature with `n
 - After rain, a rainbow: six soft pastel bands in a big half circle to the north east, drawn with the sky so the fog never hides it, fading in and out over about half a minute (`x_d2_rainbow.png`).
 - **Calm switches it all off** (no showers, no rainbow) and stops a shower that is falling.
 - Weather timing uses `Math.random`, like the animals; it is not world generation.
+
+### e. Pet care: built
+- The pet panel (tapping your pet with the pickaxe, that is, with nothing else in your hand) now has, above Ride and Stay: **🏷️ Name** (tap for a name from a built-in list of 24, tap again for the next one; never typed), **Sit!** (the pet sits down low right there and stays; tap again and it follows) and **🛏️ Go to bed** (it walks to the nearest pet bed within 30 blocks and curls up on it; if there is none, it says how to craft one).
+- Decision: Penny's design already opens the pet panel on a tap, and a first tap that does something else would hide Ride and the jobs, so "tap to sit" lives in that panel as its first big button, not as a second meaning of the tap.
+- New block **Pet bed** (id 77, below 128; tile 95, a round cushion with a paw print; flat like the rug, so pets stand in it): 1 hay + 1 planks, in the creative palette after the mushroom. Names and sitting are saved with the pets (`nm`, `si` added to each pet entry; nothing renamed). The pet's name shows in its toasts and on its panel ("Clover the Pig").

@@ -177,32 +177,32 @@ const W=128,D=128,H=64,CS=16,WL=28,NCX=W/CS,NCZ=D/CS;
 const AIR=0,GRASS=1,DIRT=2,STONE=3,SAND=4,WOOD=5,LEAF=6,COAL=7,GOLD=8,GEM=9,ROCK=10,PLANK=11,BRICK=12,WATER=13,LAMP=14,RED=15,BLUE=16,PURP=17,
  COBBLE=18,SBRICK=19,GLASS=20,ROOF=21,SHELF=22,CHEST=23,FLR=24,FLOWY=25,TALLG=26,SNOWG=27,ICE=28,CACTUS=29,PINE=30,BEDB=31,YEL=32,GRN=33,WHITE=34,PUMP=35,MUSH=36,
  DOOR=37,DOORO=38,LADDER=39,FENCE=40,CRYSTAL=41,CRYSP=42,HAY=43,MBRICK=44,SANDB=45,CGLASS=46,CARPET=47,SLAB=48,SHELF2=49,MELON=50,CAKE=51,BOOM=52,FARM=53,
- WHEAT1=54,WHEAT2=55,WHEAT3=56,CARROT1=57,CARROT2=58,CARROT3=59,SPRING=60,GCHEST=61,CLOUD=62,CB0=63,GSTART=71,GFIN=72,GCHECK=73,COIN=74,BOUNCY=75,OOPS=76,NB=77;
+ WHEAT1=54,WHEAT2=55,WHEAT3=56,CARROT1=57,CARROT2=58,CARROT3=59,SPRING=60,GCHEST=61,CLOUD=62,CB0=63,GSTART=71,GFIN=72,GCHECK=73,COIN=74,BOUNCY=75,OOPS=76,PETBED=77,NB=78;
 // tiles: [top, side, bottom]  (atlas is 8 columns x 16 rows of 16px tiles)
 const TILES=[null,[0,1,2],[2,2,2],[3,3,3],[4,4,4],[6,5,6],[7,7,7],[8,8,8],[9,9,9],[10,10,10],[11,11,11],[12,12,12],[13,13,13],[14,14,14],[15,15,15],[17,17,17],[18,18,18],[19,19,19],
  [20,20,20],[21,21,21],[22,22,22],[23,23,23],[12,24,12],[26,41,26],[27,27,27],[28,28,28],[29,29,29],[30,31,2],[32,32,32],[34,33,34],[35,35,35],[36,37,12],[38,38,38],[39,39,39],[40,40,40],[44,43,44],[42,42,42],
  [12,45,12],[12,45,12],[46,46,46],[73,47,73],[48,48,48],[49,49,49],[50,51,50],[52,52,52],[53,54,53],[55,55,55],[56,56,56],[57,58,57],[12,59,12],[60,61,60],[62,63,12],[64,65,64],[66,2,2],
  [67,67,67],[68,68,68],[69,69,69],[70,70,70],[71,71,71],[72,72,72],[74,75,3],[77,76,77],[78,78,78],
- [79,79,79],[80,80,80],[81,81,81],[82,82,82],[83,83,83],[84,84,84],[85,85,85],[86,86,86],[87,94,94],[88,88,88],[89,94,94],[90,90,90],[91,92,92],[93,93,93]];
+ [79,79,79],[80,80,80],[81,81,81],[82,82,82],[83,83,83],[84,84,84],[85,85,85],[86,86,86],[87,94,94],[88,88,88],[89,94,94],[90,90,90],[91,92,92],[93,93,93],[95,95,95]];
 const PLACE=[GRASS,DIRT,STONE,COBBLE,SAND,WOOD,PLANK,BRICK,SBRICK,MBRICK,SANDB,SLAB,GLASS,CGLASS,ROOF,LEAF,PINE,LAMP,CRYSTAL,CRYSP,DOOR,LADDER,FENCE,SHELF,SHELF2,CHEST,BEDB,CARPET,HAY,
- RED,YEL,GRN,BLUE,PURP,WHITE,SNOWG,ICE,CACTUS,PUMP,MELON,CAKE,BOOM,CLOUD,SPRING,GSTART,GCHECK,GFIN,COIN,BOUNCY,OOPS,CB0,CB0+1,CB0+2,CB0+3,CB0+4,CB0+5,CB0+6,CB0+7,FLR,FLOWY,TALLG,MUSH];
+ RED,YEL,GRN,BLUE,PURP,WHITE,SNOWG,ICE,CACTUS,PUMP,MELON,CAKE,BOOM,CLOUD,SPRING,GSTART,GCHECK,GFIN,COIN,BOUNCY,OOPS,CB0,CB0+1,CB0+2,CB0+3,CB0+4,CB0+5,CB0+6,CB0+7,FLR,FLOWY,TALLG,MUSH,PETBED];
 const NAMES={[GRASS]:'Grass',[DIRT]:'Dirt',[STONE]:'Stone',[COBBLE]:'Cobble',[SAND]:'Sand',[WOOD]:'Wood log',[PLANK]:'Planks',[BRICK]:'Bricks',[SBRICK]:'Stone bricks',[MBRICK]:'Mossy bricks',
  [SANDB]:'Sandstone',[SLAB]:'Step slab',[GLASS]:'Glass',[CGLASS]:'Rainbow glass',[ROOF]:'Roof tiles',[LEAF]:'Leaves',[PINE]:'Pine needles',[LAMP]:'Lamp',[CRYSTAL]:'Sky crystal',[CRYSP]:'Pink crystal',
  [DOOR]:'Door',[LADDER]:'Ladder',[FENCE]:'Fence',[SHELF]:'Bookshelf',[SHELF2]:'Jar shelf',[CHEST]:'Chest',[BEDB]:'Bed',[CARPET]:'Rug',[HAY]:'Hay bale',[RED]:'Red block',[YEL]:'Yellow block',
  [GRN]:'Green block',[BLUE]:'Blue block',[PURP]:'Purple block',[WHITE]:'White block',[SNOWG]:'Snowy grass',[ICE]:'Ice',[CACTUS]:'Cactus',[PUMP]:'Pumpkin',[MELON]:'Melon',[CAKE]:'Cake',
  [BOOM]:'Boom Block',[FLR]:'Red flower',[FLOWY]:'Yellow flower',[TALLG]:'Tall grass',[MUSH]:'Mushroom',[FARM]:'Farm dirt',[CLOUD]:'Cloud block',[SPRING]:'Stone Spring',[GCHEST]:'Treasure chest',
- [GSTART]:'Start block',[GFIN]:'Finish block',[GCHECK]:'Checkpoint',[COIN]:'Coin',[BOUNCY]:'Bouncy pad',[OOPS]:'Oops block'};
+ [GSTART]:'Start block',[GFIN]:'Finish block',[GCHECK]:'Checkpoint',[COIN]:'Coin',[BOUNCY]:'Bouncy pad',[OOPS]:'Oops block',[PETBED]:'Pet bed'};
 for(let i=0;i<8;i++)NAMES[CB0+i]='My block '+(i+1);
 const SOLID=new Uint8Array(NB).fill(1),OPAQUE=new Uint8Array(NB).fill(1),PLANT=new Uint8Array(NB),HARD=new Uint8Array(NB).fill(3),SHAPE=new Uint8Array(NB),EMIT=new Uint8Array(NB);
 for(const b of[FLR,FLOWY,TALLG,MUSH,WHEAT1,WHEAT2,WHEAT3,CARROT1,CARROT2,CARROT3]){PLANT[b]=1;SOLID[b]=0;OPAQUE[b]=0;HARD[b]=1}
 SOLID[AIR]=SOLID[WATER]=0;OPAQUE[AIR]=OPAQUE[WATER]=OPAQUE[GLASS]=0;
 // SHAPE: 1 half slab, 2 thin rug, 3 ladder panel, 4 open door panel
-SHAPE[SLAB]=1;SHAPE[CARPET]=2;SHAPE[LADDER]=3;SHAPE[DOORO]=4;SHAPE[COIN]=5; // 5 = not meshed, drawn as a spinning coin
-for(const b of[CARPET,LADDER,DOORO,COIN])SOLID[b]=0;
-for(const b of[SLAB,CARPET,LADDER,DOORO,FENCE,CGLASS,COIN])OPAQUE[b]=0;
+SHAPE[SLAB]=1;SHAPE[CARPET]=2;SHAPE[PETBED]=2;SHAPE[LADDER]=3;SHAPE[DOORO]=4;SHAPE[COIN]=5; // 5 = not meshed, drawn as a spinning coin
+for(const b of[CARPET,LADDER,DOORO,COIN,PETBED])SOLID[b]=0;
+for(const b of[SLAB,CARPET,LADDER,DOORO,FENCE,CGLASS,COIN,PETBED])OPAQUE[b]=0;
 EMIT[LAMP]=EMIT[CRYSTAL]=EMIT[CRYSP]=1;
 const HALF=SHAPE.map(s=>s===1?1:0);
-for(const b of[LEAF,PINE,HAY,CARPET,LADDER,CAKE,BOOM,CLOUD,GCHEST,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS])HARD[b]=1;
+for(const b of[LEAF,PINE,HAY,CARPET,LADDER,CAKE,BOOM,CLOUD,GCHEST,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,PETBED])HARD[b]=1;
 for(let i=0;i<8;i++)HARD[CB0+i]=2;
 for(const b of[GRASS,DIRT,SAND,SNOWG,RED,BLUE,PURP,YEL,GRN,WHITE,CACTUS,GLASS,PUMP,LAMP,BEDB,ICE,DOOR,DOORO,FENCE,CGLASS,SHELF2,MELON,FARM])HARD[b]=2;
 for(const b of[STONE,COBBLE,BRICK,SBRICK,ROOF,MBRICK])HARD[b]=4;
@@ -687,6 +687,8 @@ let atlasPx;
   tile(92,(x,y)=>y<3?n([240,90,160],12):((x+y)%6<2)?[206,206,216]:[60,60,72]);
   tile(93,(x,y)=>bord(x,y)?[150,40,20]:(x>=7&&x<=8&&((y>=3&&y<=9)||(y>=11&&y<=12)))?[255,255,255]:n([240,110,40],16));
   tile(94,(x,y)=>y<3?[236,236,242]:y===3?[120,120,130]:n([170,170,180],8));
+  // pet bed: a round cushion with a paw print
+  tile(95,(x,y)=>{const r=Math.hypot(x-7.5,y-7.5),paw=Math.hypot(x-7.5,y-9)<2.2||[[4.6,5.4],[7.5,4.2],[10.4,5.4]].some(p=>Math.hypot(x-p[0],y-p[1])<1.2);return r>7.6?[150,96,60]:r>6.2?n([196,120,150],8):paw?[226,112,150]:n([252,206,222],6)});
   // Diggy's own look: every solid tile gets a soft rounded rim, like a toy block (cutout tiles, water and the white tile are left alone)
   for(let t=0;t<128;t++){if(t===14||t===16||t>=79&&t<=86)continue;const ox=(t%8)*16,oy=(t>>3)*16;let cut=false;
     for(let k=0;k<256&&!cut;k++)if(d[((oy+(k>>4))*AW+ox+(k&15))*4+3]<255)cut=true;if(cut)continue;
@@ -892,6 +894,8 @@ const FISHC=[[.95,.55,.2],[.3,.6,.95],[.95,.85,.25],[.9,.4,.6],[.4,.85,.6]],BFLY
 const HELLO=['Hello there!','Nice day for digging!','Have you seen my chicken?','I love your blocks!','Watch out for Gloops at night!','Welcome to our village!','There are gems deep down!','You can sleep in our beds!',
  'Tall grass hides seeds. Plant them on dirt!','Feed an animal a cookie and it will be your friend!','The Sky Tower has treasure at the very top!','Glowing crystals hide deep underground!','A ladder by a lamp goes down to a crystal cave!','I heard there is a shipwreck on the beach!','Is there really an igloo in the snow?','The desert has a sand temple with treasure!'];
 const MAXPETS=6;
+const PETNAMES=['Pudding','Buttons','Sprinkles','Biscuit','Noodle','Pickle','Muffin','Pebble','Sunny','Bubbles','Waffles','Peanut','Daisy','Ziggy','Coco','Jellybean','Marshmallow','Tofu','Pip','Clover','Snowball','Rusty','Honey','Mochi'];
+const petName=a=>a.nm>=0&&a.nm<PETNAMES.length?PETNAMES[a.nm]:a.sp.n;
 let animals=[],anId=0;
 const ALLSP=[...SPECIES,VILLAGER,GLOOP,FISH,BFLY];
 const ANCAP={normal:34,sky:3,one:0,flat:14},BFCAP={normal:10,sky:2,one:0,flat:6};
@@ -922,11 +926,15 @@ function spawnAnimals(){
     if(getBlock(x,h,z)===GRASS&&getBlock(x,h+1,z)!==WATER){const a=mk(BFLY,x+.5,h+2.2,z+.5);a.hx=x+.5;a.hz=z+.5;a.ci=bf%4;tint(a);animals.push(a);bf++}}
 }
 function addPets(list){if(!Array.isArray(list))return;for(const p of list){const sp=p.c?spFromCode(p.c):SPECIES[p.s];if(!sp||!isFinite(p.x)||!isFinite(p.y)||!isFinite(p.z))continue;
-  const a=mk(sp,Math.max(1,Math.min(W-1,p.x)),Math.max(1,Math.min(H-2,p.y)),Math.max(1,Math.min(D-1,p.z)));a.pet=true;a.hi=true;a.job=(p.j>0&&p.j<JOBS.length)?p.j|0:0;a.stay=!!p.st;animals.push(a)}}
+  const a=mk(sp,Math.max(1,Math.min(W-1,p.x)),Math.max(1,Math.min(H-2,p.y)),Math.max(1,Math.min(D-1,p.z)));a.pet=true;a.hi=true;a.job=(p.j>0&&p.j<JOBS.length)?p.j|0:0;a.stay=!!p.st;a.nm=(p.nm>=0&&p.nm<PETNAMES.length)?p.nm|0:-1;a.sit=!!p.si;animals.push(a)}}
 function petTeleport(a){
   for(let k=0;k<8;k++){const an=k*.785+P.yaw+Math.PI,x=P.x+Math.sin(an)*1.6,z=P.z-Math.cos(an)*1.6,y=Math.floor(P.y+.01);
     if(!solidAt(Math.floor(x),y,Math.floor(z))&&!solidAt(Math.floor(x),y+1,Math.floor(z))&&x>1&&z>1&&x<W-1&&z<D-1){a.x=x;a.z=z;a.y=y;a.vy=0;return}}
   a.x=P.x;a.z=P.z;a.y=P.y;a.vy=0}
+// a pet sent to bed walks to the pet bed and sits down on it
+function goBed(a,dt){const b=a.bed;if(getBlock(b.x,b.y,b.z)!==PETBED){a.bed=null;return false}const dx=b.x+.5-a.x,dz=b.z+.5-a.z,d=Math.hypot(dx,dz);
+  if(d>.75){a.heading=Math.atan2(dx,dz);a.moving=true;a.timer=.5;a.bedT=(a.bedT||0)+dt;if(a.bedT>20){a.x=b.x+.5;a.z=b.z+.5;a.y=b.y}return true}
+  a.bed=null;a.bedT=0;a.moving=false;a.sit=true;a.stay=true;a.x=b.x+.5;a.z=b.z+.5;toast('🛏️ '+petName(a)+' is cosy in the pet bed.');return false}
 function petsHome(){for(const a of animals)if(a.pet&&!a.stay&&a!==P.ride)petTeleport(a)}
 function stepFish(a,dt){
   a.timer-=dt;a.ph+=dt*6;a.flee-=dt;
@@ -968,6 +976,7 @@ function stepAnimal(a,dt){
     if(a.kb>0){a.kb-=dt;a.heading+=Math.PI;sp=5;a.moving=true}
     else if(dd<.95&&Math.abs(P.y-a.y)<1.7&&a.cool<=0){hurt(1);a.cool=1.3}}
   else if(a.pet&&(jm=petJob(a,dt))){sp*=jm}
+  else if(a.pet&&a.bed&&goBed(a,dt)){}
   else if(a.pet&&a.stay){if(a.timer<=0){a.moving=false;a.timer=2}}
   else if(a.pet){const dx=P.x-a.x,dz=P.z-a.z,dd=Math.hypot(dx,dz);
     if((dd>22||Math.abs(P.y-a.y)>10)&&P.ground&&!P.fly)petTeleport(a);
@@ -1017,7 +1026,7 @@ const BLK=[.06,.06,.08],WHT=[.97,.97,.95],GLOW=[3,2.95,2.3],HEART=[2.98,2.3,2.45
 let nowS=0;
 function drawAnimal(a){
   const s=a.sp,sh_=Math.sin(a.heading),ch_=Math.cos(a.heading),body=a.col||s.body;
-  a.yy=a.y+(a.moving&&a.ground&&!s.hop?Math.abs(Math.sin(a.ph))*.05:0);if(s.float)a.yy+=.28+Math.sin(nowS*2.2+a.ph)*.07;
+  a.yy=a.y+(a.moving&&a.ground&&!s.hop?Math.abs(Math.sin(a.ph))*.05:0)-(a.sit&&!a.moving?s.leg*.6:0);if(s.float)a.yy+=.28+Math.sin(nowS*2.2+a.ph)*.07;
   const B=(x,y,z,w,h,l,c)=>box(a,sh_,ch_,x,y,z,w,h,l,c),F=(x,y,z,w,h,l,c)=>box(a,sh_,ch_,x,y,z,w,h,l,c,4);
   if(s===FISH){const w=Math.sin(a.ph*1.6)*.05;B(-.06,0,-.19,.12,.2,.38,body);B(-.02+w,.03,-.33,.04,.14,.14,a.col2);B(-.07,.12,.1,.02,.04,.04,BLK);B(.05,.12,.1,.02,.04,.04,BLK);return}
   if(s===BFLY){const f=.04+.2*Math.abs(Math.cos(a.ph*2.2));B(-.025,0,-.09,.05,.05,.18,BLK);B(.025,.02,-.08,f,.02,.16,body);B(-.025-f,.02,-.08,f,.02,.16,body);return}
@@ -1280,7 +1289,7 @@ function tapCreature(a){
   if(a.sp===VILLAGER){a.heading=Math.atan2(P.x-a.x,P.z-a.z);
     if(mode===1){blip(660,.1,'triangle');openPanel('shop');return}
     toast('🧑‍🌾 '+HELLO[Math.floor(Math.random()*HELLO.length)])}
-  else{toast((a.sp.custom?'✨ '+a.sp.n+': ':a.sp.e+' ')+a.sp.say+(a.pet?' 💖':''));if(a.pet)hearts(a);if(a.pet&&!a.puppet){PETP=a;openPanel('pet')}if(a.sp.custom){critSound(a.sp);return}}
+  else{toast((a.sp.custom?'✨ '+(a.pet?petName(a):a.sp.n)+': ':a.sp.e+' '+(a.pet&&a.nm>=0?PETNAMES[a.nm]+': ':''))+a.sp.say+(a.pet?' 💖':''));if(a.pet)hearts(a);if(a.pet&&!a.puppet){PETP=a;openPanel('pet')}if(a.sp.custom){critSound(a.sp);return}}
   blip(660,.1,'triangle');setTimeout(()=>blip(880,.12,'triangle'),90);
 }
 function feed(a,id){
@@ -1403,7 +1412,7 @@ function act(place,rep,dir){
     let x=hit.px,y=hit.py,z=hit.pz;if(PLANT[hb]&&!isCrop(hb)){x=hit.x;y=hit.y;z=hit.z}
     if(y<0||y>=H||x<0||z<0||x>=W||z>=D){if(y>=H)toast('That is as high as the sky goes!');return}
     const cur=getBlock(x,y,z);if(SOLID[cur]||SHAPE[cur]||isCrop(cur))return;
-    if(PLANT[b]||b===CARPET){if(!solidAt(x,y-1,z))return}
+    if(PLANT[b]||b===CARPET||b===PETBED){if(!solidAt(x,y-1,z))return}
     else if(b===LADDER){if(!(solidAt(x+1,y,z)||solidAt(x-1,y,z)||solidAt(x,y,z+1)||solidAt(x,y,z-1))){toast('🪜 Ladders need a wall to lean on.');return}}
     else if(SOLID[b]&&x<P.x+.3&&x+1>P.x-.3&&y<P.y+1.8&&y+1>P.y&&z<P.z+.3&&z+1>P.z-.3){
       // bridge helper for the sky worlds: tap the block under your feet and the new block goes out in front of you
@@ -1443,7 +1452,7 @@ const RECIPES=[
  {o:GLASS,k:2,c:[[SAND,2]]},{o:SANDB,k:4,c:[[SAND,4]]},{o:CGLASS,k:2,c:[[GLASS,2],['g',1]]},{o:BRICK,k:2,c:[[DIRT,2],[SAND,1]]},
  {o:SHELF,k:1,c:[[PLANK,4]]},{o:SHELF2,k:1,c:[[PLANK,3],[GLASS,1]]},{o:HAY,k:1,c:[[-5,3]]},{o:BEDB,k:1,c:[[PLANK,3],[HAY,1]]},
  {o:CARPET,k:3,c:[[RED,1]]},{o:LAMP,k:1,c:[[GLASS,1],['g',3]]},{o:BOOM,k:1,c:[[SAND,2],['g',2]]},
- {o:GSTART,k:1,c:[[PLANK,2],[LEAF,1]]},{o:GCHECK,k:1,c:[[PLANK,2],[SAND,1]]},{o:GFIN,k:1,c:[[PLANK,2],[STONE,1]]},{o:COIN,k:4,c:[['g',1]]},{o:BOUNCY,k:2,c:[[LEAF,2],[PLANK,1]]},{o:OOPS,k:2,c:[[DIRT,2],['g',1]]}];
+ {o:GSTART,k:1,c:[[PLANK,2],[LEAF,1]]},{o:PETBED,k:1,c:[[HAY,1],[PLANK,1]]},{o:GCHECK,k:1,c:[[PLANK,2],[SAND,1]]},{o:GFIN,k:1,c:[[PLANK,2],[STONE,1]]},{o:COIN,k:4,c:[['g',1]]},{o:BOUNCY,k:2,c:[[LEAF,2],[PLANK,1]]},{o:OOPS,k:2,c:[[DIRT,2],['g',1]]}];
 // blocks you painted: 2 stone + 1 treasure makes 4 (only offered once the block has been painted)
 for(let i=0;i<8;i++)RECIPES.push({o:CB0+i,k:4,c:[[STONE,2],['g',1]],cb:i});
 const SHOP=[{o:-1,k:3,p:2},{o:-6,k:4,p:2},{o:-7,k:4,p:2},{o:-8,k:2,p:3},{o:-2,k:2,p:3},{o:PLANK,k:8,p:3},{o:GLASS,k:4,p:3},{o:LADDER,k:6,p:3},
@@ -1706,7 +1715,7 @@ function layoutHud(){const s=$('stats');if(s)s.style.maxWidth=Math.max(110,inner
 addEventListener('resize',()=>{resize();layMap()});resize();
 
 saveHook=o=>{o.P={x:+P.x.toFixed(3),y:+P.y.toFixed(3),z:+P.z.toFixed(3),yaw:+P.yaw.toFixed(3),pitch:+P.pitch.toFixed(3)};
-  o.pets=animals.filter(a=>a.pet).map(a=>{const p={s:SPECIES.indexOf(a.sp),x:+a.x.toFixed(2),y:+a.y.toFixed(2),z:+a.z.toFixed(2)};if(a.sp.custom)p.c=a.sp.code;if(a.job)p.j=a.job;if(a.stay)p.st=1;return p})};
+  o.pets=animals.filter(a=>a.pet).map(a=>{const p={s:SPECIES.indexOf(a.sp),x:+a.x.toFixed(2),y:+a.y.toFixed(2),z:+a.z.toFixed(2)};if(a.sp.custom)p.c=a.sp.code;if(a.job)p.j=a.job;if(a.stay)p.st=1;if(a.nm>=0)p.nm=a.nm;if(a.sit)p.si=1;return p})};
 addEventListener('pagehide',saveNow);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
 
@@ -2129,7 +2138,10 @@ function makePanels(){
     const a=PETP;$('ptitle').textContent='💖 Your pet';
     if(!a||!a.pet||!animals.includes(a))return'<p class="note">Your pet has wandered off.</p>';
     const r=rideStats(a.sp),riding=P.ride===a;
-    h+='<p class="note"><b style="font-size:18px">'+a.sp.n+'</b> says “'+a.sp.say+'”</p>';
+    h+='<p class="note"><b style="font-size:18px">'+petName(a)+(a.nm>=0?' the '+a.sp.n:'')+'</b> says “'+a.sp.say+'”</p>';
+    h+=rec('tname:0','🏷️','Name: '+(a.nm>=0?PETNAMES[a.nm]:'no name yet'),'Tap for a name, tap again for another');
+    h+=rec('tsit:0',a.sit?'🐾':'🪑',a.sit?'Sitting. Good pet!':'Sit!',a.sit?'Tap and it gets up and follows you':'Tap and it sits down right here',a.sit?' done':'');
+    h+=rec('tbed:0','🛏️','Go to bed','Walks to the nearest pet bed and curls up');
     h+=rec('tride:0','🏇',riding?'Hop off':'Ride '+a.sp.n,(r.spd>7.4?'Very fast':r.spd>6?'Quick':'Steady')+(r.jump>9?' · jumps high':'')+(r.glide?' · glides':''),riding?' done':'');
     h+=rec('tstay:0',a.stay?'🧍':'🐾',a.stay?'Staying here':'Following you',a.stay?'Tap and it follows you again':'Tap and it waits here');
     h+='<p class="note"><b>Job</b> (pick one)</p>';
@@ -2172,7 +2184,11 @@ function makeAct(a,v){
   else if(a[0]==='t'){
     const p=PETP;if(!p||!p.pet||!animals.includes(p)){closePanel();return}
     if(a==='tride'){closePanel();if(P.ride===p)dismount();else mount(p)}
-    else if(a==='tstay'){p.stay=!p.stay;p.tg=null;if(p.stay&&P.ride===p)dismount(true);toast(p.stay?'🧍 '+p.sp.n+' will wait here.':'🐾 '+p.sp.n+' will follow you.');saveSoon();drawPanel()}
+    else if(a==='tname'){p.nm=((p.nm>=0?p.nm:Math.floor(Math.random()*PETNAMES.length)-1)+1)%PETNAMES.length;toast('🏷️ Hello, '+PETNAMES[p.nm]+'!');saveSoon();drawPanel()}
+    else if(a==='tsit'){p.sit=!p.sit;p.stay=p.sit;p.bed=null;p.tg=null;p.moving=false;if(p.sit&&P.ride===p)dismount(true);toast(p.sit?'🐾 '+petName(p)+' sits. Good pet!':'🐾 '+petName(p)+' will follow you.');saveSoon();drawPanel()}
+    else if(a==='tbed'){let best=null,bd=31*31;const cx=Math.floor(p.x),cy=Math.floor(p.y),cz=Math.floor(p.z);for(let dy=-4;dy<=4;dy++)for(let dz=-30;dz<=30;dz++)for(let dx=-30;dx<=30;dx++)if(getBlock(cx+dx,cy+dy,cz+dz)===PETBED){const d=dx*dx+dz*dz+dy*dy;if(d<bd){bd=d;best={x:cx+dx,y:cy+dy,z:cz+dz}}}
+      if(!best){toast('🛏️ There is no pet bed nearby. Craft one with 🔨: 1 hay + 1 planks.');return}if(P.ride===p)dismount(true);p.bed=best;p.sit=false;p.stay=false;p.bedT=0;closePanel();toast('🛏️ '+petName(p)+' is going to bed.');saveSoon()}
+    else if(a==='tstay'){p.stay=!p.stay;p.tg=null;if(!p.stay)p.sit=false;if(p.stay&&P.ride===p)dismount(true);toast(p.stay?'🧍 '+p.sp.n+' will wait here.':'🐾 '+p.sp.n+' will follow you.');saveSoon();drawPanel()}
     else if(a==='tjob'){if(v>=0&&v<JOBS.length){p.job=v;p.tg=null;p.jt=0;p.ign=-1;toast(JOBS[v].e+' '+p.sp.n+': '+JOBS[v].n+'!');saveSoon();drawPanel()}}
     else if(a==='tbye'){if(P.ride===p)dismount(true);p.pet=false;p.job=0;p.stay=false;p.tg=null;closePanel();toast('👋 Bye bye, '+p.sp.n+'! It lives wild here now.');saveSoon()}}
   else if(a[0]==='p'){
@@ -2516,7 +2532,7 @@ requestAnimationFrame(frame);
 const SW_V='20261129a';
 try{if(/^https?:$/.test(location.protocol)&&window.top===window&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v='+SW_V).catch(()=>{})}catch(e){}
 window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wcDraft(){return wcDraft},set wcDraft(v){wcDraft=v},P,inp,act,getBlock,setBlock,heights,biome,W,D,H,WL,B:{CB0,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,SPRING,GCHEST,CLOUD,AIR,GRASS,DIRT,STONE,SAND,WOOD,LEAF,COAL,GOLD,GEM,ROCK,PLANK,WATER,LAMP,COBBLE,SBRICK,GLASS,CHEST,TALLG,SNOWG,BEDB,RED,
-    DOOR,DOORO,LADDER,FENCE,CRYSTAL,CRYSP,HAY,MBRICK,SANDB,CGLASS,CARPET,SLAB,SHELF2,MELON,CAKE,BOOM,FARM,WHEAT1,WHEAT2,WHEAT3,CARROT1,CARROT2,CARROT3},
+    DOOR,DOORO,LADDER,FENCE,CRYSTAL,CRYSP,HAY,MBRICK,SANDB,CGLASS,CARPET,SLAB,SHELF2,MELON,CAKE,BOOM,FARM,WHEAT1,WHEAT2,WHEAT3,CARROT1,CARROT2,CARROT3,PETBED},
   get animals(){return animals},get villages(){return villages},get caves(){return caves},get tower(){return tower},
   get hp(){return hp},set hp(v){hp=v},setTod(t){tod=t},get tod(){return tod},get light(){return light},setSel(b){selB=b;renderHot()},get sel(){return selB},
   get inv(){return inv},get items(){return items},get gems(){return gems},set gems(v){gems=v},get tier(){return tier},set tier(v){tier=v;renderHot()},
@@ -2527,7 +2543,7 @@ window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wc
   get game(){return game},GAMES,play,loadGame,Net,netHost,netJoin,netLeave,sendEmote,nickName,get ob(){return ob},set ob(v){ob=v},obAdvance,obPhase,PHASES,OB:[OBX,OBY,OBZ],
   get crits(){return crits},get cblk(){return cblk},makeAct,MKR,PNT,mk,ALLSP,GLOOP,mount,dismount,rideStats,JOBS,get PETP(){return PETP},spFromCode,encCrit,decCrit,hatch,run,coins,encBlk,decBlk,paintPx,get atlasURL(){return atlasURL},
   get hunt(){return hunt},get huntSpots(){return huntSpots},huntCount,get skyIsl(){return skyIsl},get home(){return home},get voidW(){return voidW},get peace(){return peace},get netGuest(){return netGuest},done,
-get seed(){return seed},get stick(){return stick},wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
+get seed(){return seed},get stick(){return stick},PETNAMES,wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
 })();
 </script>
 </body>
