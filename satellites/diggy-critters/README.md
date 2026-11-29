@@ -1,0 +1,69 @@
+# Diggy Critters
+
+A cozy blocky dig-and-build game for phones and computers. Dig, build, farm, craft better pickaxes, trade with villagers, make pet friends, and build together with friends by room code.
+
+**Designed by Penny.**
+
+## Ways to play
+
+Pick one on the start card. Creative, Survival and Peaceful share one world. Every other mode keeps its own world, so nothing gets mixed up.
+
+- **🎨 Creative**: every block, dig in one tap, and you can fly.
+- **❤️ Survival**: collect blocks, craft (🔨), trade treasure 💎 with villagers, farm, and watch out for Gloops at night. If you run out of hearts you faint and wake up safe.
+- **🌼 Peaceful**: Survival with no Gloops at all.
+- **☁️ Sky Island**: you start on a tiny island in the sky. Open the starter chest, dig the Stone Spring ⛲ (it never runs out), and build bridges to four other islands. If you fall, you float back home with all your stuff.
+- **🧊 One Block**: one magic block that comes back every time you dig it. It changes through eight phases (Meadow, Forest, Stone, Snow, Desert, Deep Ores, Crystal, Everything) and sometimes pops out chests, animals and a trader.
+- **📐 Flat Builder**: a huge flat world with every block, for building.
+- **🗺️ Treasure Hunt**: find 10 golden chests hidden around a fresh world. Follow the 🔥 hot and ❄️ cold hint and try to beat your best time.
+- **🃏 World Card**: make up your own kind of world. Pick the land (hills, flat, sky island, one magic block), creative or survival, moon jumps, always sunny or always starry, how many critters, zoomy walking, the flat ground and a start gift. Every World Card world has a 14-letter share code that gives a friend the same rules and the same land.
+- **👫 Friends**: start a room and share the 5-letter code, or type a friend's code. Everyone builds in the room owner's world. There is no typed chat, only friendly emotes 😀. See "Friends" below.
+
+## Make your own (the ✨ button)
+
+This is what makes Diggy Critters different: players make the pieces, not just the buildings.
+
+- **🐾 Critter Maker**: invent an animal from 18 parts (body, legs, ears, tail, wings, colours, how it moves, what it says, a two-word name). Hatch it as a pet. Save up to 12, and saved critters also turn up wild in your worlds. Every critter has an 18-letter share code.
+- **Pets do things**: tap your pet to ride it (how fast it runs, how high it jumps and whether it glides come from how you built it), tell it to stay or follow, or give it a job: Gloop guard, Treasure sniffer or Crop helper.
+- **🎨 Paint a Block**: draw up to 8 of your own 16×16 blocks and build with them.
+- **🏁 Race Kit**: start, checkpoint and finish blocks, coins, bouncy blocks and oops blocks. Build a course anywhere, race the clock, and friends in your room see your time.
+- **🃏 World Card**: see "Ways to play".
+
+Friends in your room see your critters, painted blocks and courses. Everything is made by picking, never by typing.
+
+## Controls
+
+**Phone:** left thumb walks, drag to look. Tap to dig (⛏️) or place the block you picked. Hold to keep digging or placing. Use the JUMP button (plus FLY, UP and DOWN in creative).
+**Computer:** WASD to walk, Space to jump, F to fly (creative), Shift to fly down. Left click digs, right click places or uses. Keys 1–9 pick a slot, C crafts, G shows goals, Esc closes a panel.
+
+Tips:
+- In the sky worlds, pick a block and tap the ground under your feet. The block goes out in front of you, so you can build a bridge without leaning over the edge.
+- Tap animals to say hi. Pick food (🍪 🥕 🍎 🌾) in your bar and tap an animal to make it your pet. Pets show a pink heart and follow you.
+- Tall grass hides seeds 🌱. Pick seeds and tap the top of grass or dirt to plant. Crops grow in 3 stages while you play. Craft 3 wheat into bread.
+- Tap a door to open or close it. Walk into a ladder and push forward to climb.
+- Tap a 🎉 Boom Block for a confetti pop that clears a little round hole.
+- Sleep in a bed at night. Check ⭐ Goals for things to try (each mode has its own list). Each one gives 5 💎.
+- The minimap (top right) shows villages, the Sky Tower, your pets, your friends and you. Tap it to make it bigger.
+- The menu has look speed, sound on/off, a gentle music toggle (off by default), and "Start over" for the world you are in.
+
+## Friends
+
+- The room owner taps **👫 Friends → Start a room** and tells friends the code. Friends tap **👫 Friends**, type the code and tap **Join**. Up to 6 players.
+- Everyone sees each other, builds and digs in the same world, and can send emotes. The owner's world keeps everything that was built.
+- A visitor's own worlds are never changed by visiting. Backpacks, hearts, treasure, goals and pets stay separate for each player.
+- **Online rooms need to be switched on for the place the game is hosted.** On your own website that means a Firebase project: follow `FRIENDS-SETUP.md`. Until then the panel says online rooms are off, and rooms only work between tabs on one device (useful for trying it out).
+
+## How to run
+
+It is one self-contained file: `index.html`. No build step and no libraries.
+
+- Open `index.html` in a browser, or
+- Put it on any static host (Firebase Hosting, GitHub Pages, Netlify…) and open the URL.
+
+Progress saves automatically in the browser (localStorage, one slot per mode). If storage is blocked (for example in a sandboxed iframe), the game still plays; it just won't remember.
+
+## Files
+
+- `index.html`: the whole game.
+- `HANDOFF.md`: how the code works, how to add things, known issues, backlog.
+- `FRIENDS-SETUP.md`: how to switch on online rooms with Firebase.
+- `tests/`: Python Playwright scripts (headless Chrome). See HANDOFF.md.
