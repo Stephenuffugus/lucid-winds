@@ -59,5 +59,28 @@ if (want('places')) {
   for (let i = 0; i < 3; i++) { await pg.evaluate(`()=>{const d=__dbg,p=d.places[${i}];d.P.x=p.x+.5;d.P.z=p.z+3.2;d.P.y=p.y+1;d.P.vy=0;d.P.fallTop=d.P.y}`); await pg.wait_game(900); got.push(await pg.evaluate(`()=>__dbg.goals[__dbg.places[${i}].k]`)) }
   ok('places_goals_when_you_get_there', eq(got, [1, 1, 1]), got);
 }
+// ---------- d. weather ----------
+if (want('weather')) {
+  await pg.goto(URL); await pg.wait_for_timeout(1000); await pg.tap('#mFlat'); await pg.wait_for_timeout(1000); await pg.evaluate(HELP);
+  await pg.evaluate('()=>{const d=__dbg;d.wx.k=1;d.wx.t=4;d.wx.rb=0;d.P.yaw=.67;d.P.pitch=.12}'); await pg.wait_game(3200);
+  let r = await pg.evaluate('()=>({k:__dbg.wx.k,amt:__dbg.wx.amt,n:__dbg.wx.n})');
+  await pg.screenshot({ path: S + 'x_d1_rain.png' });
+  ok('weather_rain_falls_on_grass', r.k === 1 && r.amt > .8 && r.n > 20, r);
+  await pg.wait_game(4500);
+  r = await pg.evaluate('()=>({k:__dbg.wx.k,rb:__dbg.wx.rb,t:__dbg.wx.t})');
+  ok('weather_rainbow_after_rain', r.k === 0 && r.rb > 15 && r.t > 100, r);
+  await pg.wait_game(3000); await pg.screenshot({ path: S + 'x_d2_rainbow.png' });
+  // snow in the snowy land (a classic world, standing on snow)
+  await pg.tap('#menub'); await pg.wait_for_timeout(200); await pg.tap('#mC'); await pg.wait_for_timeout(1200); await pg.evaluate(HELP);
+  r = await pg.evaluate(`()=>{const d=__dbg;let s=null;for(let z=8;z<120&&!s;z+=3)for(let x=8;x<120;x+=3)if(d.biome[z*d.W+x]===1&&d.getBlock(x,d.heights[z*d.W+x],z)===d.B.SNOWG){s=[x,z];break}
+    if(!s)return null;d.P.fly=false;stand(s[0],d.topSolid(s[0],s[1])+1,s[1]);d.wx.k=1;d.wx.t=20;d.P.pitch=.1;return s}`);
+  await pg.wait_game(3500);
+  const sn = await pg.evaluate('()=>({cur:__dbg.wx.cur,n:__dbg.wx.n})'); await pg.screenshot({ path: S + 'x_d3_snow.png' });
+  ok('weather_snow_in_the_snowy_land', r && sn.cur === 2 && sn.n > 10, [r, sn]);
+  await pg.evaluate('()=>{__dbg.sets.calm=1}'); await pg.wait_game(600);
+  r = await pg.evaluate('()=>({k:__dbg.wx.k,amt:__dbg.wx.amt,n:__dbg.wx.n,rb:__dbg.wx.rb})');
+  ok('weather_off_in_calm', r.k === 0 && r.amt === 0 && r.n === 0 && r.rb === 0, r);
+  await pg.evaluate('()=>{delete __dbg.sets.calm}');
+}
 ok('no_errors', !errs.length, errs);
 end(); await b.close();

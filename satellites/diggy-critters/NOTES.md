@@ -112,3 +112,9 @@ Checks for every feature are in `test/t10_buildout.mjs` (run one feature with `n
 - A world without a beach, a desert or snow still gets all three: the place falls back to flat dry land (the igloo brings its own snowy ground). Checked over four random worlds: three places, each with a chest, every time.
 - Goals appended to the Classic list: find the shipwreck, the sand temple, the igloo. Villagers have three new hint lines about them. The minimap marks them.
 - Shots: `/tmp/diggy-scratch/shots/x_c_wreck.png`, `x_c_temple.png`, `x_c_igloo.png`.
+
+### d. Weather: built
+- Every two and a half to five minutes of play a shower comes for half a minute to a minute: thin rain on grass, slow drifting snow in the snowy land, nothing in the desert, none in One Block. Drops only fall where the sky is open above them (not inside houses or caves). The sky turns a little grey and the light dims by a tenth while it lasts, fading in and out over three seconds.
+- After rain, a rainbow: six soft pastel bands in a big half circle to the north east, drawn with the sky so the fog never hides it, fading in and out over about half a minute (`x_d2_rainbow.png`).
+- **Calm switches it all off** (no showers, no rainbow) and stops a shower that is falling.
+- Weather timing uses `Math.random`, like the animals; it is not world generation.
