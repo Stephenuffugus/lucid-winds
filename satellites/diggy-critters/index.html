@@ -2324,24 +2324,30 @@ async function trClaude(code,h){
     close(){for(const f of offs){try{f()}catch(e){}}try{r.leave().catch(()=>{})}catch(e){}}};
 }
 async function trFire(code,h){
-  const cfg=window.DIGGY_FIREBASE,base=String(cfg.databaseURL).replace(/\/+$/,'')+'/diggy/'+code;let q='';
-  if(cfg.apiKey){const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+encodeURIComponent(cfg.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:'{"returnSecureToken":true}'});
-    const j=await r.json();if(!j||!j.idToken)throw new Error('auth');q='?auth='+j.idToken}
+  const cfg=window.DIGGY_FIREBASE,base=String(cfg.databaseURL).replace(/\/+$/,'')+'/diggy/'+code;let q='',refT=0,refresh='',dead=false;
+  // anonymous sign-in; the token lasts about an hour, so it is renewed a few minutes before it runs out (and the listeners reopen with it)
+  const AUTH=cfg.authURL||'https://identitytoolkit.googleapis.com/v1/accounts:signUp',TOKEN=cfg.tokenURL||'https://securetoken.googleapis.com/v1/token';
+  const plan=sec=>{clearTimeout(refT);const s=Math.max(3,(+sec||3600)>600?(+sec)-300:(+sec||3600)*.75);refT=setTimeout(renew,s*1000)};
+  async function renew(){if(dead)return;try{const r=await fetch(TOKEN+'?key='+encodeURIComponent(cfg.apiKey),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(refresh)});
+      const j=await r.json();if(!j||!j.id_token)throw new Error('refresh');q='?auth='+j.id_token;refresh=j.refresh_token||refresh;plan(j.expires_in);listen()}catch(e){if(!dead)refT=setTimeout(renew,30000)}}
+  if(cfg.apiKey){const r=await fetch(AUTH+'?key='+encodeURIComponent(cfg.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:'{"returnSecureToken":true}'});
+    const j=await r.json();if(!j||!j.idToken)throw new Error('auth');q='?auth='+j.idToken;refresh=j.refreshToken||'';if(refresh)plan(j.expiresIn)}
   const id=rid(),slots=new Set();
   const J=(path,method,body)=>fetch(base+path+'.json'+q,{method,body:body===undefined?undefined:JSON.stringify(body),keepalive:method==='DELETE'}).catch(()=>{});
   // make sure the database answers before we say the room is open
   const ok=await fetch(base+'/s/'+id+'_p.json'+q,{method:'PUT',body:'[0]'});if(!ok.ok)throw new Error('db');
-  const em=new EventSource(base+'/m.json'+q),es=new EventSource(base+'/s.json'+q);
+  let em=null,es=null;
   // events: the first message is everything already stored (old news), so only later pushes count
-  em.addEventListener('put',e=>{let o;try{o=JSON.parse(e.data)}catch(x){return}if(!o||o.path==='/'||!o.data)return;const v=o.data;if(v.f&&v.f!==id)h.ev(v.f,v.d)});
+  const mput=e=>{let o;try{o=JSON.parse(e.data)}catch(x){return}if(!o||o.path==='/'||!o.data)return;const v=o.data;if(v.f&&v.f!==id)h.ev(v.f,v.d)};
   const one=v=>{if(v&&typeof v==='object'&&v.f&&v.f!==id)h.state(v.f,v.s,v.d)};
   const sput=e=>{let o;try{o=JSON.parse(e.data)}catch(x){return}if(!o)return;
     if(o.path==='/'){if(o.data&&typeof o.data==='object')for(const k in o.data)one(o.data[k])}
     else{const seg=o.path.split('/');if(seg.length!==2)return;
       if(o.data===null){const m=/^(.+)_p$/.exec(seg[1]);if(m&&m[1]!==id)h.leave(m[1])}else one(o.data)}};
-  es.addEventListener('put',sput);es.addEventListener('patch',sput);
-  return{id,kind:'fire',rate:200,send:d=>{J('/m','POST',{f:id,d})},state:(s,d)=>{slots.add(s);J('/s/'+id+'_'+s,'PUT',{f:id,s,d})},trim:()=>{J('/m','DELETE')},
-    close(){em.close();es.close();slots.add('p');for(const s of slots)J('/s/'+id+'_'+s,'DELETE')}};
+  function listen(){if(em)em.close();if(es)es.close();em=new EventSource(base+'/m.json'+q);es=new EventSource(base+'/s.json'+q);em.addEventListener('put',mput);es.addEventListener('put',sput);es.addEventListener('patch',sput)}
+  listen();
+  return{id,kind:'fire',rate:200,get auth(){return q},send:d=>{J('/m','POST',{f:id,d})},state:(s,d)=>{slots.add(s);J('/s/'+id+'_'+s,'PUT',{f:id,s,d})},trim:()=>{J('/m','DELETE')},
+    close(){dead=true;clearTimeout(refT);em.close();es.close();slots.add('p');for(const s of slots)J('/s/'+id+'_'+s,'DELETE')}};
 }
 function netOpen(code){
   const k=Net.force||netKinds()[0],h={ev:netEv,state:netState,leave:netGone,denied(){if(!Net.den){Net.den=1;toast('You can look around here, but only invited builders can change things.')}}};
@@ -2409,7 +2415,8 @@ function netEv(from,m){
   if(!m||typeof m!=='object')return;const t=m.t;
   if(Net.joining){const w=Net.wait;if(!w)return;
     if(t==='full'){netFail('That room is full (6 players).');return}
-    if(t==='w0'&&!w.meta&&GAMES[m.game]&&m.n>=0&&m.n<4000){w.meta=m;w.sid=m.w;if(m.n===0)netEnterWorld();return}
+    if(t==='bye'&&w.meta&&from===w.from){netFail('The room owner closed the room before the world arrived. You are still in your own world.');return}
+    if(t==='w0'&&!w.meta&&GAMES[m.game]&&m.n>=0&&m.n<4000){w.meta=m;w.sid=m.w;w.from=from;if(m.n===0)netEnterWorld();return}
     if(t==='w1'&&w.meta&&m.w===w.sid&&m.i>=0&&m.i<w.meta.n&&w.parts[m.i]===undefined&&typeof m.k==='string'){w.parts[m.i]=m.k;w.got++;
       Net.busy='Loading the world… '+Math.round(w.got/w.meta.n*100)+'%';drawFriends();if(w.got===w.meta.n)netEnterWorld();return}
     if(t==='b'&&w.meta&&w.pend.length<4000)w.pend.push(m.k);
@@ -2618,7 +2625,7 @@ window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wc
   get game(){return game},GAMES,play,loadGame,Net,netHost,netJoin,netLeave,sendEmote,nickName,get ob(){return ob},set ob(v){ob=v},obAdvance,obPhase,PHASES,OB:[OBX,OBY,OBZ],
   get crits(){return crits},get cblk(){return cblk},makeAct,MKR,PNT,mk,ALLSP,GLOOP,mount,dismount,rideStats,JOBS,get PETP(){return PETP},spFromCode,encCrit,decCrit,hatch,run,coins,encBlk,decBlk,paintPx,get atlasURL(){return atlasURL},
   get hunt(){return hunt},get huntSpots(){return huntSpots},huntCount,get skyIsl(){return skyIsl},get home(){return home},get voidW(){return voidW},get peace(){return peace},get netGuest(){return netGuest},done,
-get seed(){return seed},get stick(){return stick},get photos(){return photos},TJOBS,get shopJob(){return shopJob},set shopJob(v){shopJob=v},tune,get keep(){return keep},PETNAMES,wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
+get seed(){return seed},get stick(){return stick},netEv,get photos(){return photos},TJOBS,get shopJob(){return shopJob},set shopJob(v){shopJob=v},tune,get keep(){return keep},PETNAMES,wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
 })();
 </script>
 </body>

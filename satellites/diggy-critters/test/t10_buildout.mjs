@@ -178,5 +178,34 @@ if (want('photos')) {
   await pg.tap('#menub'); await pg.wait_for_timeout(200); await pg.tap('#photob'); await pg.wait_for_timeout(300); await pg.tap('[data-a="phview:0"]'); await pg.wait_for_timeout(200); await pg.tap('[data-a="phdel:0"]'); await pg.wait_for_timeout(200);
   r = await pg.evaluate('()=>[__dbg.photos.length,JSON.parse(localStorage.getItem("diggyphoto")).length]'); ok('photo_delete', eq(r, [5, 5]), r); await pg.tap('#pclose');
 }
+// ---------- j. friends hardening (mocks only: there is no real project) ----------
+if (want('friends')) {
+  const PORT = +(process.env.DIGGY_MOCK_PORT || 8947), mock = await mockFirebase(PORT);
+  try {
+    // sign-in token refresh: a fake sign-in service hands out a token that runs out after 8 s; the game must renew it and keep writing with the new one
+    const INIT = "window.DIGGY_FIREBASE={databaseURL:'http://127.0.0.1:" + PORT + "',apiKey:'test',authURL:'/fake-auth/signup',tokenURL:'/fake-auth/token'};" +
+      "window.__au=[];window.__es=[];const F=window.fetch.bind(window);window.fetch=(u,o)=>{u=String(u);window.__au.push(u.replace(/^http:\\/\\/127.0.0.1:\\d+/,'').slice(0,90));" +
+      "if(u.indexOf('/fake-auth/signup')===0)return Promise.resolve(new Response(JSON.stringify({idToken:'tok1',refreshToken:'r1',expiresIn:'8'})));" +
+      "if(u.indexOf('/fake-auth/token')===0)return Promise.resolve(new Response(JSON.stringify({id_token:'tok2',refresh_token:'r2',expires_in:'3600'})));return F(u,o)};" +
+      "const E=window.EventSource;window.EventSource=function(u){window.__es.push(String(u).slice(-30));return new E(u)};";
+    const cA = await new_context(b, { viewport: { width: 390, height: 780 }, has_touch: true, is_mobile: true }); await cA.add_init_script(INIT);
+    const [, A, eA] = await newpage(b, 390, 780, cA); await A.goto(URL); await A.wait_for_timeout(1200);
+    await A.tap('#mF'); await A.wait_for_timeout(300); await A.tap('[data-n=host]'); await A.wait_for_timeout(1500);
+    let r = await A.evaluate('()=>({on:__dbg.Net.on,kind:__dbg.Net.tr&&__dbg.Net.tr.kind,auth:__dbg.Net.tr&&__dbg.Net.tr.auth})');
+    ok('friends_signed_in_with_a_token', r.on && r.kind === 'fire' && r.auth === '?auth=tok1', r);
+    await A.wait_for_timeout(9000);
+    r = await A.evaluate(`()=>({auth:__dbg.Net.tr.auth,renew:__au.filter(u=>u.indexOf('/fake-auth/token')===0).length,writes2:__au.filter(u=>u.indexOf('auth=tok2')>=0).length,es2:__es.filter(u=>u.indexOf('tok2')>=0).length})`);
+    ok('friends_token_renewed_before_it_runs_out', r.auth === '?auth=tok2' && r.renew === 1 && r.writes2 > 3 && r.es2 === 2, r);
+    await A.evaluate('()=>__dbg.netLeave()'); await cA.close();
+    // the owner leaves while a visitor is still downloading the world: the visitor is told, and stays in their own world
+    await pg.goto(URL); await pg.wait_for_timeout(1000); await pg.tap('#mC'); await pg.wait_for_timeout(800);
+    const seed0 = await pg.evaluate('()=>__dbg.seed');
+    await pg.evaluate(`()=>{const d=__dbg;d.Net.force='local';d.netJoin('ZZZZZ')}`); await pg.wait_for_timeout(500);
+    await pg.evaluate(`()=>{const d=__dbg;d.netEv('owner1',{t:'w0',w:'s1',game:'classic',wc:'',seed:123,mode:0,peace:0,tod:.2,ob:0,obv:0,n:3});d.netEv('owner1',{t:'w1',w:'s1',i:0,k:''});d.netEv('owner1',{t:'bye'})}`);
+    r = await pg.evaluate('()=>({err:__dbg.Net.err,j:__dbg.Net.joining,on:__dbg.Net.on,g:__dbg.netGuest,seed:__dbg.seed})');
+    ok('friends_owner_leaves_during_download', r.err.includes('closed the room before') && !r.j && !r.on && !r.g && r.seed === seed0, r);
+    await pg.evaluate('()=>{__dbg.Net.force=null}');
+  } finally { mock.stop() }
+}
 ok('no_errors', !errs.length, errs);
 end(); await b.close();
