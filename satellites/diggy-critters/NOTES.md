@@ -132,3 +132,8 @@ Checks for every feature are in `test/t10_buildout.mjs` (run one feature with `n
 ### g. Music blocks: built
 - Eight new blocks, ids 79 to 86 (Do Re Mi Fa So La Ti and high Do), rainbow coloured with a white note painted on: **walking onto one plays its note** (a soft music-box ding, two quiet sine voices through the game's existing sound), and a little sparkle puffs up. A single tap on one plays it too; hold to dig it. Five different notes stepped on in a row, less than 1.6 s apart, is a tune and a goal ("Walk over 5 music blocks in a row to play a tune", Classic and Flat). Crafted from 1 planks + 1 glass (2 blocks), in the creative palette after the keepsake chest. Checked: walking the player over a row of eight plays all eight (`tune.n` 8) and finishes the goal.
 - Not judged: how the notes sound on a phone speaker. The note frequencies are the real C major scale.
+
+### h. Villager jobs: built
+- Every trader now has a job, taken from the colour number it already had (`ci % 3`), so a friend in a room sees the same job: **Farmer** (straw sun hat; seeds, apples, hay, pet beds, cookies, and **buys your crops**: 3 wheat, 3 carrots or 4 melon slices for 1 treasure, a pumpkin for 1, a melon for 2), **Builder** (yellow hard hat; planks, glass, bricks, stone bricks, ladders, a door, fences, lamps, rainbow glass, Boom Blocks, beds, sky crystals, music blocks, cookies), **Baker** (tall white chef hat; bread, cake, apples, cookies). Each shop has its own title and greeting.
+- `SHOP` only grew at the end (old indexes unchanged); every trader sells critter cookies, which keeps the ported shop check (cookie at index 3) true whatever trader it meets.
+- Shots: `x_h1_farmer_shop.png`, `x_h2_traders.png` (the three hats side by side).

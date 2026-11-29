@@ -139,5 +139,24 @@ if (want('music')) {
   r = await pg.evaluate(`()=>{const d=__dbg;d.setSel(0);stand(52,31,72);aim(52.5,30.95,70.5);d.act(false);return [d.getBlock(52,30,70),toastTxt()]}`);
   ok('music_block_tap_plays_hold_digs', r[0] === 81 && r[1].includes('Mi'), r);
 }
+// ---------- h. villager jobs ----------
+if (want('jobs')) {
+  await pg.goto(URL); await pg.wait_for_timeout(1000); await pg.tap('#mS'); await pg.wait_for_timeout(1000); await pg.evaluate(HELP);
+  const shops = [];
+  for (let j = 0; j < 3; j++) { await pg.evaluate('(j)=>{const d=__dbg;d.gems=50;d.shopJob=j;d.openPanel("shop")}', j); await pg.wait_for_timeout(150);
+    shops.push(await pg.evaluate('()=>({t:document.getElementById("ptitle").textContent,b:[...document.querySelectorAll("#pbody [data-b]")].map(e=>+e.dataset.b),sell:document.querySelectorAll("#pbody [data-a^=sell]").length})'));
+    if (j === 0) await pg.screenshot({ path: S + 'x_h1_farmer_shop.png' }); await pg.tap('#pclose') }
+  ok('jobs_three_different_shops', shops[0].t.includes('Farmer') && shops[1].t.includes('Builder') && shops[2].t.includes('Baker') && !eq(shops[0].b, shops[1].b) && !eq(shops[1].b, shops[2].b) && shops.every(s => s.b.includes(3)), shops);
+  ok('jobs_only_the_farmer_buys_crops', shops[0].sell === 5 && shops[1].sell === 0 && shops[2].sell === 0, shops.map(s => s.sell));
+  await pg.evaluate('()=>{const d=__dbg;d.items[-5]=6;d.gems=0;d.shopJob=0;d.openPanel("shop")}'); await pg.wait_for_timeout(150); await pg.tap('[data-a="sell:0"]'); await pg.wait_for_timeout(150);
+  let r = await pg.evaluate('()=>[__dbg.gems,__dbg.items[-5],toastTxt()]'); ok('jobs_sell_crops_for_treasure', r[0] === 1 && r[1] === 3 && r[2].includes('Sold'), r); await pg.tap('#pclose');
+  // a real tap on a builder opens the builder's shop
+  r = await pg.evaluate(`()=>{const d=__dbg,B=d.B;const x0=Math.floor(d.P.x),z0=Math.floor(d.P.z),y=Math.floor(d.P.y);for(let z=z0-6;z<=z0+3;z++)for(let x=x0-4;x<=x0+4;x++){d.setBlock(x,y-1,z,B.GRASS);for(let k=0;k<5;k++)d.setBlock(x,y+k,z,0)}
+    for(const o of d.animals)if(Math.hypot(o.x-x0,o.z-z0)<8)o.x+=20;const v=d.animals.find(a=>a.sp.n==='Villager');v.ci=1;v.x=x0+.5;v.z=z0-2;v.y=y;v.vy=0;v.moving=false;v.timer=9;d.P.x=x0+.5;d.P.z=z0+.5;d.P.y=y;aim(v.x,v.y+v.sp.leg+v.sp.bh*.5,v.z);d.setSel(0);d.act(false);return [d.panel,document.getElementById('ptitle').textContent]}`);
+  ok('jobs_tapping_a_trader_opens_their_shop', r[0] === 'shop' && r[1].includes('Builder'), r); await pg.tap('#pclose');
+  await pg.evaluate(`()=>{const d=__dbg,vs=d.animals.filter(a=>a.sp.n==='Villager').slice(0,3);const x=Math.floor(d.P.x),z=Math.floor(d.P.z),y=d.topSolid(x,z-3)+1;vs.forEach((v,i)=>{v.ci=i;v.x=x-1.3+i*1.3+.5;v.z=z-3+.5;v.y=d.topSolid(Math.floor(v.x),z-3)+1;v.moving=false;v.timer=60;v.heading=0;d.animals.forEach(o=>{if(o!==v&&!vs.includes(o)&&Math.hypot(o.x-v.x,o.z-v.z)<4)o.x+=12})});
+    d.P.pitch=-.15;d.P.yaw=0;aim(x+.5,y+.9,z-2.5)}`);
+  await pg.wait_for_timeout(1000); await pg.screenshot({ path: S + 'x_h2_traders.png' });
+}
 ok('no_errors', !errs.length, errs);
 end(); await b.close();

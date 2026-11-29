@@ -1070,7 +1070,9 @@ function drawAnimal(a){
     B(-s.bw/2-.06,s.leg+.1,-.08,.06,.34,.16,body);B(s.bw/2,s.leg+.1,-.08,.06,.34,.16,body)}
   else if(s.n==='Villager'){ // the trader: little arms, a white apron, and a wide straw sun hat with a red band
     B(-s.bw/2-.09,s.leg+s.bh-.4,-.06,.09,.34,.12,body);B(s.bw/2,s.leg+s.bh-.4,-.06,.09,.34,.12,body);B(-s.bw/2+.06,s.leg+.06,s.bl/2,s.bw-.12,s.bh-.2,.02,WHT);
-    B(-hs/2-.12,hy+hs,hz-.12,hs+.24,.04,hs+.24,STRAW);B(-hs/2+.05,hy+hs+.04,hz+.05,hs-.1,.12,hs-.1,STRAW);B(-hs/2+.04,hy+hs+.04,hz+.04,hs-.08,.04,hs-.08,[.86,.3,.32])}
+    const jb=tjob(a);if(jb===1){B(-hs/2-.03,hy+hs,hz-.03,hs+.06,.14,hs+.06,[1,.82,.2]);B(-hs/2+.06,hy+hs+.14,hz+.06,hs-.12,.06,hs-.12,[1,.82,.2]);B(-hs/2+.05,hy+hs-.01,hz+hs-.02,hs-.1,.04,.12,[1,.82,.2])}
+    else if(jb===2){B(-hs/2+.02,hy+hs,hz+.02,hs-.04,.08,hs-.04,WHT);B(-hs/2-.02,hy+hs+.08,hz-.02,hs+.04,.2,hs+.04,WHT)}
+    else{B(-hs/2-.12,hy+hs,hz-.12,hs+.24,.04,hs+.24,STRAW);B(-hs/2+.05,hy+hs+.04,hz+.05,hs-.1,.12,hs-.1,STRAW);B(-hs/2+.04,hy+hs+.04,hz+.04,hs-.08,.04,hs-.08,[.86,.3,.32])}}
 }
 const dynBuf=gl.createBuffer();
 
@@ -1301,7 +1303,7 @@ function tapCreature(a){
   if(a.sp.flyer){a.heading=Math.atan2(a.x-P.x,a.z-P.z);a.y+=.5;a.timer=1.2;toast(a.sp.e+' '+a.sp.say);blip(1040,.08,'sine');return}
   if(a.ground)a.vy=5.5;a.moving=false;a.timer=1.4;
   if(a.sp===VILLAGER){a.heading=Math.atan2(P.x-a.x,P.z-a.z);
-    if(mode===1){blip(660,.1,'triangle');openPanel('shop');return}
+    if(mode===1){blip(660,.1,'triangle');shopJob=tjob(a);openPanel('shop');return}
     toast('🧑‍🌾 '+HELLO[Math.floor(Math.random()*HELLO.length)])}
   else{toast((a.sp.custom?'✨ '+(a.pet?petName(a):a.sp.n)+': ':a.sp.e+' '+(a.pet&&a.nm>=0?PETNAMES[a.nm]+': ':''))+a.sp.say+(a.pet?' 💖':''));if(a.pet)hearts(a);if(a.pet&&!a.puppet){PETP=a;openPanel('pet')}if(a.sp.custom){critSound(a.sp);return}}
   blip(660,.1,'triangle');setTimeout(()=>blip(880,.12,'triangle'),90);
@@ -1485,7 +1487,14 @@ const RECIPES=[
 // blocks you painted: 2 stone + 1 treasure makes 4 (only offered once the block has been painted)
 for(let i=0;i<8;i++)RECIPES.push({o:CB0+i,k:4,c:[[STONE,2],['g',1]],cb:i});
 const SHOP=[{o:-1,k:3,p:2},{o:-6,k:4,p:2},{o:-7,k:4,p:2},{o:-8,k:2,p:3},{o:-2,k:2,p:3},{o:PLANK,k:8,p:3},{o:GLASS,k:4,p:3},{o:LADDER,k:6,p:3},
- {o:LAMP,k:2,p:4},{o:CGLASS,k:4,p:4},{o:BOOM,k:2,p:4},{o:CAKE,k:1,p:5},{o:BEDB,k:1,p:6},{o:CRYSTAL,k:2,p:8}];
+ {o:LAMP,k:2,p:4},{o:CGLASS,k:4,p:4},{o:BOOM,k:2,p:4},{o:CAKE,k:1,p:5},{o:BEDB,k:1,p:6},{o:CRYSTAL,k:2,p:8},
+ {o:BRICK,k:8,p:3},{o:DOOR,k:1,p:2},{o:SBRICK,k:8,p:3},{o:FENCE,k:6,p:3},{o:HAY,k:2,p:2},{o:PETBED,k:1,p:3},{o:NOTE0,k:4,p:3},{o:NOTE0+4,k:4,p:3}];
+// three kinds of trader, each with their own shop (everyone sells critter cookies); the farmer also buys your crops
+const TJOBS=[{n:'Farmer',e:'🌾',shop:[1,2,0,3,18,19],hi:'Fresh seeds and treats! I buy crops too.'},{n:'Builder',e:'🔨',shop:[5,6,14,16,7,15,17,8,9,10,12,13,20,21,3],hi:'Everything you need to build!'},{n:'Baker',e:'🍞',shop:[4,11,0,3],hi:'Warm bread and yummy cake!'}];
+const SELL=[{i:-5,n:3,p:1},{i:-3,n:3,p:1},{i:-4,n:4,p:1},{i:PUMP,n:1,p:1},{i:MELON,n:1,p:2}];
+let shopJob=0;const tjob=a=>(a.ci|0)%3;
+function sell(k){const s=SELL[k];if(!s)return;const own=s.i<0?items:inv,key=String(s.i);if((own[key]|0)<s.n){toast('You need '+s.n+' '+kName(s.i)+' to sell.');return}
+  own[key]-=s.n;gems+=s.p;toast('💎 Sold '+s.n+' '+kName(s.i)+' for '+s.p+' treasure!');chime();renderHot();saveSoon();drawPanel()}
 const have=k=>k==='g'?gems:k<0?icnt(k):(inv[k]||0);
 const kName=k=>k==='g'?'treasure':k<0?ITEMS[k].n:(NAMES[k]||'block');
 function iconOf(k,t){
@@ -1528,9 +1537,10 @@ function drawPanel(){
       h+='<button class="rec'+(ok?'':' no')+'" data-c="'+i+'">'+(r.tool?iconOf(0,r.tool):iconOf(r.o))+'<span class="tx"><b>'+(r.tool?TIERS[r.tool].n:r.k+' '+kName(r.o))+'</b>'+cost+'</span></button>'}
     if(tier>=4)h+='<p class="note">⛏️ You have the best pickaxe there is!</p>';
   }else if(panelKind==='shop'){
-    $('ptitle').textContent='🧑‍🌾 Village Shop';
-    h+='<p class="note">"Welcome, friend! What would you like?" You have <b>💎 '+gems+'</b> treasure.</p>';
-    SHOP.forEach((s,i)=>{const ok=gems>=s.p;h+='<button class="rec'+(ok?'':' no')+'" data-b="'+i+'">'+iconOf(s.o)+'<span class="tx"><b>'+s.k+' '+kName(s.o)+'</b>'+s.p+' 💎</span></button>'});
+    const J=TJOBS[shopJob]||TJOBS[0];$('ptitle').textContent=J.e+' '+J.n+"'s Shop";
+    h+='<p class="note">"Welcome, friend! '+J.hi+'" You have <b>💎 '+gems+'</b> treasure.</p>';
+    J.shop.forEach(i=>{const s=SHOP[i];if(!s)return;const ok=gems>=s.p;h+='<button class="rec'+(ok?'':' no')+'" data-b="'+i+'">'+iconOf(s.o)+'<span class="tx"><b>'+s.k+' '+kName(s.o)+'</b>'+s.p+' 💎</span></button>'});
+    if(shopJob===0){h+='<p class="note"><b>Sell your crops</b></p>';SELL.forEach((s,k)=>{const own=s.i<0?items:inv,ok=(own[String(s.i)]|0)>=s.n;h+='<button class="rec'+(ok?'':' no')+'" data-a="sell:'+k+'">'+iconOf(s.i)+'<span class="tx"><b>Sell '+s.n+' '+kName(s.i)+'</b>Get '+s.p+' 💎</span></button>'})}
   }else if(panelKind==='goals'){
     const n=GOALS.filter(g=>goals[g.id]).length;
     $('ptitle').textContent='⭐ Goals '+n+'/'+GOALS.length;
@@ -2202,6 +2212,7 @@ function makeAct(a,v){
     if(!q||!sd){toast('That world code does not look right. Check the letters.');return}
     if(el)el.value='';wcDraft=q;wcArm=0;wcStart(q,sd);toast('🃏 Got it! Same rules, same land.');return}
   if(a==='obook'){openPanel('book');return}
+  if(a==='sell'){sell(v);return}
   if(a==='cin'||a==='cout'){chestMove(v,a==='cin');return}
   if(a==='bpage'){const cs=Object.keys(stick).filter(k=>k[0]==='c');bookPage=v>=100?cs[v-100]:BOOK[v]&&BOOK[v][0];if(bookPage)openPanel('bpage');return}
   if(a==='omaker'){mkrUpd();openPanel('maker')}
@@ -2582,7 +2593,7 @@ window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wc
   get game(){return game},GAMES,play,loadGame,Net,netHost,netJoin,netLeave,sendEmote,nickName,get ob(){return ob},set ob(v){ob=v},obAdvance,obPhase,PHASES,OB:[OBX,OBY,OBZ],
   get crits(){return crits},get cblk(){return cblk},makeAct,MKR,PNT,mk,ALLSP,GLOOP,mount,dismount,rideStats,JOBS,get PETP(){return PETP},spFromCode,encCrit,decCrit,hatch,run,coins,encBlk,decBlk,paintPx,get atlasURL(){return atlasURL},
   get hunt(){return hunt},get huntSpots(){return huntSpots},huntCount,get skyIsl(){return skyIsl},get home(){return home},get voidW(){return voidW},get peace(){return peace},get netGuest(){return netGuest},done,
-get seed(){return seed},get stick(){return stick},tune,get keep(){return keep},PETNAMES,wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
+get seed(){return seed},get stick(){return stick},TJOBS,get shopJob(){return shopJob},set shopJob(v){shopJob=v},tune,get keep(){return keep},PETNAMES,wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
 })();
 </script>
 </body>
