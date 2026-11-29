@@ -1,7 +1,7 @@
 {
   "name": "Diggy Critters",
   "short_name": "Diggy Critters",
-  "description": "A cozy dig-and-build game with critters you can invent. Designed by Penny.",
+  "description": "A cozy dig-and-build game with critters you can invent.",
   "id": "/satellites/diggy-critters/",
   "start_url": "./",
   "scope": "./",
