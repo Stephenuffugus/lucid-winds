@@ -274,7 +274,7 @@ function saveSoon(){if(saveT||netGuest)return;saveT=setTimeout(saveNow,800)}
 
 // ---------- world ----------
 const world=new Uint8Array(W*D*H),heights=new Int16Array(W*D),biome=new Uint8Array(W*D);
-let villages=[],caves=[],tower=null,voidW=false,home=null,huntSpots=[],skyIsl=[];
+let villages=[],caves=[],places=[],tower=null,voidW=false,home=null,huntSpots=[],skyIsl=[];
 const I=(x,y,z)=>(y*D+z)*W+x;
 function getBlock(x,y,z){if(y>=H)return AIR;if(y<0)return voidW?AIR:ROCK;if(x<0||z<0||x>=W||z>=D)return ROCK;return world[(y*D+z)*W+x]}
 const solidAt=(x,y,z)=>SOLID[getBlock(x,y,z)]===1;
@@ -309,7 +309,7 @@ function buildHouse(cx,cz,w,d,R){
   return{x:cx,z:cz,w,d,dx:mxx,dz:cz-1};
 }
 function gen(){
-  world.fill(0);villages=[];caves=[];tower=null;home=null;huntSpots=[];skyIsl=[];
+  world.fill(0);villages=[];caves=[];places=[];tower=null;home=null;huntSpots=[];skyIsl=[];
   voidW=G.world==='sky'||G.world==='one';
   if(G.world==='normal'){genNormal();if(game==='hunt')genHunt()}
   else{heights.fill(0);biome.fill(0);if(G.world==='sky')genSky();else if(G.world==='one')genOne();else genFlat()}
@@ -384,7 +384,37 @@ function genNormal(){
     for(const[x,z]of[[vx-3,vz+1],[vx-3,vz+2],[vx-4,vz+1]])if(free(x,z))world[I(x,vh+1,z)]=HAY;
     villages.push({x:vx,z:vz,houses});
   }
-  genCaves(R);genTower(R);
+  genCaves(R);genTower(R);genPlaces();
+}
+// three little places to find, each with a chest: a shipwreck on a beach, a sand temple in the desert, an igloo in the snow (own seeded RNG)
+function genPlaces(){
+  const R=mul(seed^0x51ac),far=(x,z)=>!villages.some(v=>Math.hypot(v.x-x,v.z-z)<27)&&!(tower&&Math.hypot(tower.x+2-x,tower.z+2-z)<12)&&!places.some(p=>Math.hypot(p.x-x,p.z-z)<18);
+  const flat=(x,z,r)=>{let mn=99,mx=0;for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++){const h=heights[(z+dz)*W+x+dx];if(h<mn)mn=h;if(h>mx)mx=h}return[mn,mx]};
+  const clear=(x0,z0,x1,z1,y0,y1)=>{for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++)world[I(x,y,z)]=AIR;
+    // and no trees crowding the place
+    for(let z=z0-3;z<=z1+3;z++)for(let x=x0-3;x<=x1+3;x++){if(x<1||z<1||x>=W-1||z>=D-1)continue;for(let y=heights[z*W+x]+1;y<=y1+8&&y<H;y++)if(TREEISH(world[I(x,y,z)]))world[I(x,y,z)]=AIR}};
+  const pick=(test,r)=>{for(let t=0;t<900;t++){const x=12+Math.floor(R()*(W-24)),z=12+Math.floor(R()*(D-24));if(far(x,z)&&test(x,z,t))return[x,z]}
+    for(let t=0;t<900;t++){const x=12+Math.floor(R()*(W-24)),z=12+Math.floor(R()*(D-24)),[mn,mx]=flat(x,z,r);if(far(x,z)&&mn>WL&&mx-mn<=2)return[x,z]}return null};
+  const water=(x,z)=>{for(let dz=-4;dz<=4;dz++)for(let dx=-4;dx<=4;dx++)if(world[I(x+dx,WL,z+dz)]===WATER)return true;return false};
+  // the shipwreck: a little tipped-over boat on the sand by the water, with a broken mast and a sail
+  let s=pick((x,z)=>{const h=heights[z*W+x];return h>=WL&&h<=WL+2&&world[I(x,h,z)]===SAND&&water(x,z)},4);
+  if(s){const[x,z]=s,y=heights[z*W+x]+1;clear(x-4,z-2,x+4,z+2,y,y+6);
+    for(let dx=-4;dx<=4;dx++)for(let dz=-1;dz<=1;dz++){const end=Math.abs(dx)===4,side=dz!==0;if(end&&side)continue;world[I(x+dx,y,z+dz)]=PLANK;if(side||end)world[I(x+dx,y+1,z+dz)]=dx%3===0?SLAB:PLANK}
+    world[I(x-4,y+1,z)]=PLANK;for(let k=1;k<=3;k++)world[I(x+1,y+k,z)]=WOOD;world[I(x+2,y+3,z)]=WHITE;world[I(x+2,y+2,z)]=WHITE;world[I(x+3,y+2,z)]=WHITE;
+    world[I(x-2,y+1,z)]=CHEST;world[I(x-1,y+1,z)]=HAY;places.push({k:'wreck',x,y,z})}
+  // the sand temple: three steps of sandstone with a doorway and a lamp-lit room inside
+  s=pick((x,z)=>{const[mn,mx]=flat(x,z,4);return biome[z*W+x]===2&&mn>WL+1&&mx-mn<=2},4);
+  if(s){const[x,z]=s,[mn,mx]=flat(x,z,4),y=mx+1;for(let dz=-4;dz<=4;dz++)for(let dx=-4;dx<=4;dx++)for(let yy=heights[(z+dz)*W+x+dx]+1;yy<y;yy++)world[I(x+dx,yy,z+dz)]=SANDB;
+    clear(x-4,z-4,x+4,z+4,y,y+7);
+    for(let st=0;st<3;st++){const r=4-st;for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++)for(let k=0;k<2;k++)world[I(x+dx,y+st*2+k,z+dz)]=SANDB}
+    world[I(x,y+6,z)]=GOLD;clear(x-2,z-2,x+2,z+2,y,y+2);for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++)world[I(x+dx,y,z+dz)]=CARPET;
+    clear(x,z-4,x,z-3,y,y+1);world[I(x+1,y+2,z+1)]=LAMP;world[I(x-1,y+2,z+1)]=LAMP;world[I(x,y,z+2)]=CHEST;places.push({k:'temple',x,y,z})}
+  // the igloo: a round snow house with a little door, a rug, a lamp and a chest
+  s=pick((x,z)=>{const[mn,mx]=flat(x,z,3);return world[I(x,heights[z*W+x],z)]===SNOWG&&mn>WL&&mx-mn<=1},3);
+  if(s){const[x,z]=s,[mn,mx]=flat(x,z,3),y=mx+1;for(let dz=-3;dz<=3;dz++)for(let dx=-3;dx<=3;dx++){for(let yy=heights[(z+dz)*W+x+dx]+1;yy<y;yy++)world[I(x+dx,yy,z+dz)]=DIRT;world[I(x+dx,y-1,z+dz)]=SNOWG;biome[(z+dz)*W+x+dx]=1}
+    clear(x-3,z-3,x+3,z+3,y,y+5);
+    for(let dy=0;dy<=3;dy++)for(let dz=-3;dz<=3;dz++)for(let dx=-3;dx<=3;dx++){const q=Math.hypot(dx,dy*1.15,dz);if(q<=3.4&&q>2.3)world[I(x+dx,y+dy,z+dz)]=WHITE}
+    clear(x,z-3,x,z-2,y,y+1);world[I(x+1,y,z+1)]=CHEST;world[I(x-1,y+1,z-1)]=LAMP;world[I(x,y,z)]=CARPET;places.push({k:'igloo',x,y,z})}
 }
 // a little floating island: flat top at cy, rounded underside
 function blob(cx,cy,cz,r,depth,top,mid,low){
@@ -860,7 +890,7 @@ const FISH={n:'Fish',e:'🐟',say:'Blub blub!',bw:.12,bh:.2,bl:.38,leg:0,hs:0,bo
 const BFLY={n:'Butterfly',e:'🦋',say:'Flutter flutter!',bw:.06,bh:.06,bl:.18,leg:0,hs:0,body:[.2,.16,.16],speed:1.3,flyer:1};
 const FISHC=[[.95,.55,.2],[.3,.6,.95],[.95,.85,.25],[.9,.4,.6],[.4,.85,.6]],BFLYC=[[2.9,2.6,2.1],[2.95,2.3,2.6],[2.4,2.7,2.95],[2.95,2.85,2.2]];
 const HELLO=['Hello there!','Nice day for digging!','Have you seen my chicken?','I love your blocks!','Watch out for Gloops at night!','Welcome to our village!','There are gems deep down!','You can sleep in our beds!',
- 'Tall grass hides seeds. Plant them on dirt!','Feed an animal a cookie and it will be your friend!','The Sky Tower has treasure at the very top!','Glowing crystals hide deep underground!','A ladder by a lamp goes down to a crystal cave!'];
+ 'Tall grass hides seeds. Plant them on dirt!','Feed an animal a cookie and it will be your friend!','The Sky Tower has treasure at the very top!','Glowing crystals hide deep underground!','A ladder by a lamp goes down to a crystal cave!','I heard there is a shipwreck on the beach!','Is there really an igloo in the snow?','The desert has a sand temple with treasure!'];
 const MAXPETS=6;
 let animals=[],anId=0;
 const ALLSP=[...SPECIES,VILLAGER,GLOOP,FISH,BFLY];
@@ -1080,7 +1110,10 @@ const GOALSETS={classic:[
  {id:'sleep',n:'Sleep in a bed at night',e:'😴',surv:1},
  {id:'stk5',n:'Get 5 stickers in your sticker book',e:'📒'},
  {id:'stk12',n:'Get 12 stickers in your sticker book',e:'📚'},
- {id:'stkall',n:'Find every critter in the sticker book',e:'🌟'}],
+ {id:'stkall',n:'Find every critter in the sticker book',e:'🌟'},
+ {id:'wreck',n:'Find the shipwreck on the beach',e:'⚓'},
+ {id:'temple',n:'Find the sand temple in the desert',e:'🏜️'},
+ {id:'igloo',n:'Find the igloo in the snow',e:'⛄'}],
 sky:[
  {id:'kit',n:'Open the starter chest',e:'🎁'},
  {id:'spring',n:'Dig the Stone Spring 20 times',e:'⛲',need:20,st:'spring'},
@@ -1751,6 +1784,7 @@ function drawMap(){
   mctx.lineWidth=1;
   for(const v of villages){mctx.fillStyle='#3b2a1a';mctx.fillRect(v.x-4,v.z-4,9,9);mctx.fillStyle='#ffd84a';mctx.fillRect(v.x-3,v.z-3,7,7)}
   if(tower){mctx.fillStyle='#222';mctx.fillRect(tower.x-1,tower.z-1,7,7);mctx.fillStyle='#d8d8e8';mctx.fillRect(tower.x,tower.z,5,5)}
+  for(const p of places){mctx.fillStyle='#3b2a1a';mctx.fillRect(p.x-3,p.z-3,7,7);mctx.fillStyle=p.k==='wreck'?'#c98a4a':p.k==='temple'?'#f0c060':'#ffffff';mctx.fillRect(p.x-2,p.z-2,5,5)}
   for(const c of caves)if(c.shaft){mctx.fillStyle='#123';mctx.fillRect(c.sx-3,c.sz-3,7,7);mctx.fillStyle='#7ff';mctx.fillRect(c.sx-2,c.sz-2,5,5)}
   mctx.fillStyle='#ff5fa2';for(const a of animals)if(a.pet)mctx.fillRect(a.x-2,a.z-2,4,4);
   if(Net.on)for(const p of Net.pl.values()){const c=NICKC[(p.nick[0]|0)&7];mctx.fillStyle='#000';mctx.fillRect(p.x-3,p.z-3,7,7);mctx.fillStyle='rgb('+c.map(v=>Math.round(v*255)).join(',')+')';mctx.fillRect(p.x-2,p.z-2,5,5)}
@@ -1776,6 +1810,7 @@ function checkPlaces(){
   if(!goals.snow&&(biome[fz*W+fx]===1&&P.y<heights[fz*W+fx]+8||getBlock(fx,Math.floor(P.y-.5),fz)===SNOWG))done('snow');
   if(!goals.bottom&&P.y<2.5)done('bottom');
   if(!goals.crystal)for(const c of caves)if(Math.hypot(c.x+.5-P.x,c.z+.5-P.z)<7&&Math.abs(P.y-c.y)<5)done('crystal');
+  for(const p of places)if(!goals[p.k]&&Math.hypot(p.x+.5-P.x,p.z+.5-P.z)<4.5&&Math.abs(P.y-p.y)<4)done(p.k);
   if(!goals.tower&&tower&&P.y>=tower.top-.25&&P.x>=tower.x&&P.x<=tower.x+5&&P.z>=tower.z&&P.z<=tower.z+5)done('tower');
 }
 
@@ -2469,7 +2504,7 @@ window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wc
   get game(){return game},GAMES,play,loadGame,Net,netHost,netJoin,netLeave,sendEmote,nickName,get ob(){return ob},set ob(v){ob=v},obAdvance,obPhase,PHASES,OB:[OBX,OBY,OBZ],
   get crits(){return crits},get cblk(){return cblk},makeAct,MKR,PNT,mk,ALLSP,GLOOP,mount,dismount,rideStats,JOBS,get PETP(){return PETP},spFromCode,encCrit,decCrit,hatch,run,coins,encBlk,decBlk,paintPx,get atlasURL(){return atlasURL},
   get hunt(){return hunt},get huntSpots(){return huntSpots},huntCount,get skyIsl(){return skyIsl},get home(){return home},get voidW(){return voidW},get peace(){return peace},get netGuest(){return netGuest},done,
-get seed(){return seed},get stick(){return stick},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
+get seed(){return seed},get stick(){return stick},get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
 })();
 </script>
 </body>

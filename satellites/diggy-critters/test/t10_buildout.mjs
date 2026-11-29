@@ -44,5 +44,20 @@ if (want('light')) {
   ok('light_build_still_quick', r.ms < 40, r.ms);
   await pg.wait_for_timeout(1200); await pg.screenshot({ path: S + 'x_b4_lamp_room.png' });
 }
+// ---------- c. three new places ----------
+if (want('places')) {
+  await pg.goto(URL); await pg.wait_for_timeout(1000); await pg.tap('#mC'); await pg.wait_for_timeout(1000); await pg.evaluate(HELP);
+  const r = await pg.evaluate(`()=>{const d=__dbg,out=[];for(let i=0;i<4;i++){if(i)d.newWorld();const ps=d.places.map(p=>{let chest=0;for(let y=p.y-1;y<p.y+4;y++)for(let z=p.z-4;z<=p.z+4;z++)for(let x=p.x-4;x<=p.x+4;x++)if(d.getBlock(x,y,z)===d.B.CHEST)chest++;return [p.k,chest]});out.push({seed:d.seed,ps})}return out}`);
+  ok('places_three_each_with_a_chest', r.every(w => w.ps.length === 3 && eq(w.ps.map(p => p[0]), ['wreck', 'temple', 'igloo']) && w.ps.every(p => p[1] >= 1)), r);
+  const det = await pg.evaluate(`()=>{const d=__dbg,a=JSON.stringify(d.places);d.enterWorld();return [a,JSON.stringify(d.places)]}`);
+  ok('places_same_for_the_same_seed', det[0] === det[1] && det[0].length > 10, det[0].slice(0, 120));
+  for (const [i, k] of [[0, 'wreck'], [1, 'temple'], [2, 'igloo']]) {
+    await pg.evaluate(`()=>{const d=__dbg,p=d.places[${i}];d.P.fly=true;d.P.x=p.x+.5;d.P.z=p.z+8.5;d.P.y=p.y+10;d.P.yaw=0;d.P.pitch=-.85;d.setTod(.2)}`);
+    await pg.wait_for_timeout(1300); await pg.screenshot({ path: S + 'x_c_' + k + '.png' }) }
+  const g = await pg.evaluate(`()=>{const d=__dbg;d.setMode(1);d.P.fly=false;for(const p of d.places){stand(p.x+1,p.y+0.01,p.z+4)}return 1}`);
+  const got = [];
+  for (let i = 0; i < 3; i++) { await pg.evaluate(`()=>{const d=__dbg,p=d.places[${i}];d.P.x=p.x+.5;d.P.z=p.z+3.2;d.P.y=p.y+1;d.P.vy=0;d.P.fallTop=d.P.y}`); await pg.wait_game(900); got.push(await pg.evaluate(`()=>__dbg.goals[__dbg.places[${i}].k]`)) }
+  ok('places_goals_when_you_get_there', eq(got, [1, 1, 1]), got);
+}
 ok('no_errors', !errs.length, errs);
 end(); await b.close();
