@@ -1,0 +1,33 @@
+// The part 8 build-out (29 Nov 2026): sticker book, light, three new places, weather, pet care, chests, music blocks, villager jobs, photo album, friends hardening.
+// Run all of it, or one feature: node t10_buildout.mjs book
+import { browser, newpage, new_context, URL, S, eq, suite, mockFirebase } from './common.mjs';
+const { ok, end } = suite('t10_buildout');
+const ONLY = process.argv[2] || '';
+const HELP = `()=>{const d=__dbg;window.aim=(x,y,z)=>{const dx=x-d.P.x,dy=y-(d.P.y+1.6),dz=z-d.P.z;d.P.yaw=Math.atan2(dx,-dz);d.P.pitch=Math.atan2(dy,Math.hypot(dx,dz))};
+  window.stand=(x,y,z)=>{d.P.x=x+.5;d.P.y=y;d.P.z=z+.5;d.P.vy=0;d.P.fallTop=y};window.toastTxt=()=>document.getElementById('toast').textContent;
+  window.face=(a)=>{for(const o of d.animals)if(o!==a&&Math.hypot(o.x-a.x,o.z-a.z)<5)o.x+=12;a.moving=false;a.timer=30;a.vy=0;d.P.x=a.x;d.P.z=a.z+2.4;d.P.y=a.y;d.P.vy=0;aim(a.x,a.y+a.sp.leg+a.sp.bh*.5,a.z)}}`;
+const b = await browser(); const [ctx, pg, errs] = await newpage(b, 390, 844);
+await pg.goto(URL); await pg.wait_for_timeout(1200);
+const want = k => !ONLY || ONLY === k;
+// ---------- a. sticker book ----------
+if (want('book')) {
+  await pg.tap('#mS'); await pg.wait_for_timeout(1000); await pg.evaluate(HELP);
+  let r = await pg.evaluate(`()=>{const d=__dbg;const out=[];for(const n of ['Pig','Cow','Sheep','Chicken','Villager']){const a=d.animals.find(a=>a.sp.n===n);if(!a)continue;face(a);d.setSel(0);d.act(false);if(d.panel)d.closePanel();out.push(n)}return {out,keys:Object.keys(d.stick),goal:d.goals.stk5,ls:localStorage.getItem('diggystick')}}`);
+  ok('book_records_critters_you_say_hi_to', r.keys.length >= 5 && r.goal === 1 && r.ls && r.ls.includes('"v"'), r);
+  await pg.wait_for_timeout(400); await pg.tap('#goalb'); await pg.wait_for_timeout(300); await pg.tap('[data-a="obook:0"]'); await pg.wait_for_timeout(300);
+  r = await pg.evaluate('()=>({k:__dbg.panel,cards:document.querySelectorAll("#pbody .stk").length,met:document.querySelectorAll("#pbody .stk.done").length,t:document.getElementById("pbody").innerText.slice(0,160)})');
+  ok('book_panel_shows_every_critter', r.k === 'book' && r.cards === 13 && r.met >= 5, r);
+  await pg.screenshot({ path: S + 'x_a1_book.png' });
+  await pg.tap('[data-a="bpage:0"]'); await pg.wait_for_timeout(300);
+  r = await pg.evaluate('()=>({k:__dbg.panel,t:document.getElementById("pbody").innerText})');
+  ok('book_page_per_critter', r.k === 'bpage' && r.t.includes('Pig') && r.t.includes('Lives') && r.t.includes('said hi'), r.t.slice(0, 200));
+  await pg.screenshot({ path: S + 'x_a2_page.png' }); await pg.tap('#pclose');
+  // an invented critter of your own, and a friend's invention
+  r = await pg.evaluate(`()=>{const d=__dbg;d.MKR.q=d.decCrit('DCCACCDFCBKNLDFEEB');d.makeAct('hatch',0);const fr=d.hatch(d.encCrit([1,0,3,1,0,1,2,2,3,0,5,2,14,2,3,13,13,0]),d.P.x+2,d.P.y,d.P.z,false);fr.puppet=true;fr.tx=fr.x;fr.ty=fr.y;fr.tz=fr.z;fr.th=0;d.meet(fr);
+    return Object.entries(d.stick).filter(([k])=>k[0]==='c').map(([k,v])=>v.o)}`);
+  ok('book_keeps_invented_and_friends_critters', r.includes('mine') && r.includes('friend'), r);
+  await pg.reload(); await pg.wait_for_timeout(1200);
+  r = await pg.evaluate('()=>Object.keys(__dbg.stick).length'); ok('book_survives_reload_across_worlds', r >= 7, r);
+}
+ok('no_errors', !errs.length, errs);
+end(); await b.close();

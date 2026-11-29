@@ -1062,7 +1062,10 @@ const GOALSETS={classic:[
  {id:'harvest',n:'Plant a seed, let it grow, and pick it',e:'🌾'},
  {id:'boom',n:'Pop a Boom Block',e:'🎉'},
  {id:'craft',n:'Craft a better pickaxe',e:'🔨',surv:1},
- {id:'sleep',n:'Sleep in a bed at night',e:'😴',surv:1}],
+ {id:'sleep',n:'Sleep in a bed at night',e:'😴',surv:1},
+ {id:'stk5',n:'Get 5 stickers in your sticker book',e:'📒'},
+ {id:'stk12',n:'Get 12 stickers in your sticker book',e:'📚'},
+ {id:'stkall',n:'Find every critter in the sticker book',e:'🌟'}],
 sky:[
  {id:'kit',n:'Open the starter chest',e:'🎁'},
  {id:'spring',n:'Dig the Stone Spring 20 times',e:'⛲',need:20,st:'spring'},
@@ -1102,7 +1105,10 @@ flat:[
  {id:'paint',n:'Build with a block you painted',e:'🎨'},
  {id:'race',n:'Finish a race you built',e:'🏁'},
  {id:'coin',n:'Collect 10 coins',e:'🪙',need:10,st:'coin'},
- {id:'ride',n:'Ride one of your pets',e:'🏇'}],
+ {id:'ride',n:'Ride one of your pets',e:'🏇'},
+ {id:'stk5',n:'Get 5 stickers in your sticker book',e:'📒'},
+ {id:'stk12',n:'Get 12 stickers in your sticker book',e:'📚'},
+ {id:'stkall',n:'Find every critter in the sticker book',e:'🌟'}],
 hunt:[
  {id:'h1',n:'Find your first treasure chest',e:'🗺️'},
  {id:'h5',n:'Find 5 treasure chests',e:'🧭'},
@@ -1200,9 +1206,23 @@ function loot(){
   for(let i=0;i<3;i++)opts.splice(Math.floor(Math.random()*opts.length),1)[0]();
   toast('🎁 '+got.join(', ')+'!');blip(880,.1,'triangle');setTimeout(()=>blip(1175,.18,'triangle'),100);
 }
+// ---------- sticker book: every critter you said hi to, kept on this device for all your worlds ----------
+const BOOK=[['s0','Grassy hills'],['s1','Grassy hills'],['s2','Grassy hills'],['s3','Grassy hills'],['s4','Grassy hills and snowy land'],['s5','Grassy hills'],['s6','Grassy hills'],['s7','Grassy hills and snowy land'],['s8','Snowy land'],
+ ['v','Villages and the trader island'],['g','Out at night, in Survival'],['f','Lakes and the sea'],['b','Over the grass and flowers']];
+let stick={};try{const k=store&&JSON.parse(store.getItem('diggystick')||'null');if(k&&typeof k==='object')stick=k}catch(e){}
+function stickKey(a){const s=a.sp;if(s.custom)return'c:'+s.code;const i=SPECIES.indexOf(s);return i>=0?'s'+i:s===VILLAGER?'v':s===GLOOP?'g':s===FISH?'f':s===BFLY?'b':null}
+function stickInfo(k){if(k[0]==='c'){const sp=spFromCode(k.slice(2));return sp?{e:'✨',n:sp.n,say:sp.say}:null}const i=k[0]==='s'?+k.slice(1):-1,sp=i>=0?SPECIES[i]:{v:VILLAGER,g:GLOOP,f:FISH,b:BFLY}[k];
+  return sp?{e:sp.e,n:k==='v'?'Trader':sp.n,say:k==='v'?'Welcome, friend!':k==='g'?'Glorp!':sp.say}:null}
+function meet(a,from){const k=stickKey(a);if(!k)return;const o=stick[k],isNew=!o;
+  stick[k]={n:(o&&o.n||0)+1,o:o&&o.o||(k[0]==='c'?(from||(crits.includes(k.slice(2))?'mine':a.puppet?'friend':'wild')):'')};
+  try{store&&store.setItem('diggystick',JSON.stringify(stick))}catch(e){}
+  if(isNew){const inf=stickInfo(k);setTimeout(()=>{toast('📒 New sticker: '+(inf?inf.n:'a critter')+'!');chime()},260)}
+  stickGoals()}
+function stickGoals(){const n=Object.keys(stick).length;if(n>=5)done('stk5');if(n>=12)done('stk12');if(BOOK.every(([k])=>stick[k]))done('stkall')}
 function hearts(a){puff(a.x-.5,a.y+.4,a.z-.5,HEART,8,2.2,false,.1)}
 function tapCreature(a){
   if(a.puppet&&Net.on)Net.hi.push({t:'tap',id:a.id});
+  meet(a);
   if(a.hostile){a.hp--;a.kb=.35;if(a.ground)a.vy=5;blip(300,.08);
     if(a.hp<=0){animals.splice(animals.indexOf(a),1);gems+=2;puff(a.x-.5,a.y,a.z-.5,[.62,.36,.9],10,3);toast('💨 Poof! +2 treasure');saveSoon()}return}
   if(!a.hi&&a.sp!==VILLAGER){a.hi=true;bump('pet')}
@@ -1318,7 +1338,8 @@ function dirAt(sx,sy){
   const sy_=Math.sin(P.yaw),cy=Math.cos(P.yaw),sp=Math.sin(P.pitch),cp=Math.cos(P.pitch);
   const d=[sy_*cp+cy*nx-sy_*sp*ny,sp+cp*ny,-cy*cp+sy_*nx+cy*sp*ny],l=Math.hypot(d[0],d[1],d[2]);return[d[0]/l,d[1]/l,d[2]/l]}
 function act(place,rep,dir){
-  const o=[P.x,P.y+1.6+P.lift,P.z],d=dir||fwd(),hit=raycast(o,d,6);let an=animalHit(o,d,hit?hit.t:6);
+  // a critter standing in tall grass or flowers can still be tapped through them
+  const o=[P.x,P.y+1.6+P.lift,P.z],d=dir||fwd(),hit=raycast(o,d,6);let an=animalHit(o,d,hit?(PLANT[getBlock(hit.x,hit.y,hit.z)]&&!isCrop(getBlock(hit.x,hit.y,hit.z))?hit.t+1.2:hit.t):6);
   if(an&&rep&&an.pet&&hit)an=null; // holding to dig reaches past your pet
   if(an&&G.world==='one'&&selB===0&&hit&&hit.x===OBX&&hit.y===OBY&&hit.z===OBZ)an=null; // nothing gets between you and the magic block
   if(an){
@@ -1427,6 +1448,7 @@ function drawPanel(){
   }else if(panelKind==='goals'){
     const n=GOALS.filter(g=>goals[g.id]).length;
     $('ptitle').textContent='⭐ Goals '+n+'/'+GOALS.length;
+    h+='<button class="rec full" data-a="obook:0"><span class="ic">📒</span><span class="tx"><b>My sticker book</b>'+Object.keys(stick).length+' stickers. Tap a critter to say hi and it goes in!</span></button>';
     h+='<p class="note">Finish a goal to win 5 💎 treasure!</p>';
     for(const g of GOALS){const ok=!!goals[g.id],prog=g.st&&!ok?' ('+Math.min(g.need,gst[g.st]||0)+'/'+g.need+')':'',sv=g.surv&&mode===0&&!ok?' · in Survival':'';
       h+='<div class="rec full'+(ok?' done':'')+(sv?' no':'')+'"><span class="ic">'+(ok?'✅':g.e)+'</span><span class="tx"><b>'+g.n+'</b>'+(ok?'Done!':'Not yet'+prog+sv)+'</span></div>'}
@@ -1584,7 +1606,7 @@ function enterWorld(){
     if(g===1){add(PLANK,48);add(BRICK,32);add(GLASS,24);add(LAMP,8);add(LADDER,8)}
     else if(g===2){add(GSTART,1);add(GFIN,1);add(GCHECK,3);add(COIN,12);add(BOUNCY,8);add(OOPS,8);add(PLANK,32)}
     else if(g===3){add(DIRT,24);addItem(-6,8);addItem(-7,8);addItem(-1,6)}}
-  setFly(false);setMode(mode);updGoalBtn();statK='';
+  setFly(false);setMode(mode);updGoalBtn();statK='';stickGoals();
 }
 function play(id,m,pc){
   if(netGuest){$('start').style.display='none';if(panelKind)closePanel();paused=false;toast('You are visiting a friend. Tap 😀 and then Room to leave.');return}
@@ -1843,7 +1865,7 @@ function hatchMine(code){
   if(animals.length>=110){toast('This world is already full of critters!');return}
   let x=P.x+Math.sin(P.yaw)*1.6,z=P.z-Math.cos(P.yaw)*1.6;const y=Math.floor(P.y+.01),fx=Math.floor(x),fz=Math.floor(z);
   if(solidAt(fx,y,fz)||solidAt(fx,y+1,fz)||!(solidAt(fx,y-1,fz)||solidAt(fx,y-2,fz)||solidAt(fx,y-3,fz))){x=P.x;z=P.z}
-  const a=hatch(code,x,P.y+.3,z,animals.filter(q=>q.pet).length<MAXPETS);a.heading=Math.atan2(P.x-x,P.z-z);
+  const a=hatch(code,x,P.y+.3,z,animals.filter(q=>q.pet).length<MAXPETS);a.heading=Math.atan2(P.x-x,P.z-z);meet(a,'mine');
   closePanel();hearts(a);critSound(sp);
   toast('🥚 '+sp.n+' hatched!'+(a.pet?' It is your pet and will follow you.':' It will play nearby.'));done('hatch');saveSoon();
 }
@@ -1916,7 +1938,7 @@ function drawCoins(){
     coinO.x=x+.5;coinO.z=z+.5;coinO.yy=y+.24+Math.sin(nowS*2.5+x+z)*.06;box(coinO,sh_,ch_,-.22,0,-.04,.44,.44,.08,COINC);box(coinO,sh_,ch_,-.12,.1,-.05,.24,.24,.1,COIN2)}
 }
 // --- pets: ride them, tell them to stay, give them a job ---
-let PETP=null;
+let PETP=null,bookPage=null;
 const JOBS=[{n:'Just a friend',e:'💖',d:'No job. Just cuddles.'},{n:'Gloop guard',e:'🛡️',d:'Chases Gloops away at night'},{n:'Treasure sniffer',e:'👃',d:'Finds gems, gold and chests hiding near you'},{n:'Crop helper',e:'🌾',d:'Picks ripe crops nearby and plants them again'}];
 const SNIFFN={[GCHEST]:'a golden chest',[GEM]:'sparkle gems',[CHEST]:'a chest',[GOLD]:'gold',[COAL]:'coal'},SNIFFP={[GCHEST]:5,[GEM]:4,[CHEST]:3,[GOLD]:2,[COAL]:1};
 // how a critter rides comes from how it is built: quick ones run fast, hoppers jump high, floaty or winged ones glide
@@ -1990,6 +2012,20 @@ function makePanels(){
     if(has)h+='<button class="rec full" data-a="wback:0"><span class="ic">▶️</span><span class="tx"><b>Keep playing my World Card world</b>'+WCF[0].o[(decCard(readSlot(GAMES.card.key).wc)||[1])[0]]+'</span></button>';
     if(game==='card')h+='<p class="note">Share code for the world you are in: <b class="sel">'+fmtCode(encCard(wc)+encSeed(seed))+'</b><br>A friend who types it gets the same rules and the same land (not your buildings).</p>';
     h+='<div class="rec full joinrow"><span class="ic">🔑</span><input id="cardin" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="WORLD CODE" aria-label="World code"><button data-a="wimp:0" class="go">Get</button></div>';
+  }else if(panelKind==='book'){
+    const cs=Object.keys(stick).filter(k=>k[0]==='c'),got=BOOK.filter(([k])=>stick[k]).length;
+    $('ptitle').textContent='📒 Sticker book';
+    h+='<p class="note"><b>'+got+' of '+BOOK.length+'</b> critters of the world, and <b>'+cs.length+'</b> invented critters. Tap a critter in the game to say hi and get its sticker.</p>';
+    BOOK.forEach(([k,where],i)=>{const inf=stickInfo(k),has=!!stick[k];h+='<button class="rec stk'+(has?' done':' no')+'" data-a="bpage:'+i+'"><span class="ic">'+(has?inf.e:'❓')+'</span><span class="tx"><b>'+(has?inf.n:'???')+'</b>'+(has?'Met '+stick[k].n+(stick[k].n===1?' time':' times'):where)+'</span></button>'});
+    if(cs.length){h+='<p class="note"><b>Invented critters</b></p>';cs.forEach((k,i)=>{const inf=stickInfo(k);if(inf)h+='<button class="rec stk done" data-a="bpage:'+(100+i)+'"><span class="ic">✨</span><span class="tx"><b>'+inf.n+'</b>'+({mine:'Made by you',friend:'Made by a friend',wild:'Met in the wild'}[stick[k].o]||'Invented')+'</span></button>'})}
+  }else if(panelKind==='bpage'){
+    const k=bookPage,inf=stickInfo(k)||{e:'❓',n:'???',say:''},st=stick[k],bi=BOOK.findIndex(q=>q[0]===k);
+    $('ptitle').textContent='📒 '+(st?inf.n:'???');
+    h+='<div class="rec full'+(st?' done':' no')+'" style="min-height:120px"><span class="ic" style="font-size:64px;flex-basis:80px;width:80px;height:80px;line-height:80px">'+(st?inf.e:'❓')+'</span><span class="tx"><b style="font-size:22px">'+(st?inf.n:'Not met yet')+'</b>'+(st?'Says “'+inf.say+'”':'')+'</span></div>';
+    if(bi>=0)h+='<p class="note">🏡 Lives: <b>'+BOOK[bi][1]+'</b></p>';
+    if(st)h+='<p class="note">👋 You said hi <b>'+st.n+'</b> '+(st.n===1?'time':'times')+'.</p>';
+    if(k[0]==='c'&&st)h+='<p class="note">'+({mine:'You made this critter!',friend:'A friend made this critter.',wild:'You met this critter in the wild.'}[st.o]||'')+'<br>Critter code: <b class="sel">'+fmtCode(k.slice(2))+'</b></p>';
+    h+='<button class="rec full" data-a="obook:0"><span class="ic">📒</span><span class="tx"><b>Back to the book</b></span></button>';
   }else if(panelKind==='make'){
     $('ptitle').textContent='✨ Make your own';
     h+='<p class="note">Everything you make here is yours. Friends in your room can see it too.</p>';
@@ -2043,6 +2079,8 @@ function makeAct(a,v){
   if(a==='wimp'){const el=$('cardin'),c=String(el?el.value:'').toUpperCase().split('').filter(ch=>C32W.includes(ch)).join(''),q=decCard(c),sd=c.length>=14?decSeed(c.slice(8,14)):0;
     if(!q||!sd){toast('That world code does not look right. Check the letters.');return}
     if(el)el.value='';wcDraft=q;wcArm=0;wcStart(q,sd);toast('🃏 Got it! Same rules, same land.');return}
+  if(a==='obook'){openPanel('book');return}
+  if(a==='bpage'){const cs=Object.keys(stick).filter(k=>k[0]==='c');bookPage=v>=100?cs[v-100]:BOOK[v]&&BOOK[v][0];if(bookPage)openPanel('bpage');return}
   if(a==='omaker'){mkrUpd();openPanel('maker')}
   else if(a==='opaint')openPanel('paint');
   else if(a==='orace')openPanel('race');
@@ -2416,7 +2454,7 @@ window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wc
   get game(){return game},GAMES,play,loadGame,Net,netHost,netJoin,netLeave,sendEmote,nickName,get ob(){return ob},set ob(v){ob=v},obAdvance,obPhase,PHASES,OB:[OBX,OBY,OBZ],
   get crits(){return crits},get cblk(){return cblk},makeAct,MKR,PNT,mk,ALLSP,GLOOP,mount,dismount,rideStats,JOBS,get PETP(){return PETP},spFromCode,encCrit,decCrit,hatch,run,coins,encBlk,decBlk,paintPx,get atlasURL(){return atlasURL},
   get hunt(){return hunt},get huntSpots(){return huntSpots},huntCount,get skyIsl(){return skyIsl},get home(){return home},get voidW(){return voidW},get peace(){return peace},get netGuest(){return netGuest},done,
-get seed(){return seed},perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
+get seed(){return seed},get stick(){return stick},meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
 })();
 </script>
 </body>

@@ -91,3 +91,13 @@ Before (part 3 build) and after the fixes below, worst of the heavy moments:
 ## Part 7: "In development"
 
 One quiet grey line above "Designed by Penny": "In development · version 0.2 (29 Nov 2026)". It comes from one constant at the top of the game script, `IN_DEV`; set it to `''` and the line disappears. Shot at 360 x 640 and looked at (`/tmp/diggy-scratch/p7_devline.png`).
+
+## Part 8: the build-out
+
+Checks for every feature are in `test/t10_buildout.mjs` (run one feature with `node t10_buildout.mjs <name>`).
+
+### a. Sticker book: built
+- Saying hi to a critter (any tap on it: hello, feeding, a pet, popping a Gloop) puts its sticker in the book, which lives on the device for all worlds (`localStorage['diggystick']`, a new key; no old key renamed). 13 critters of the world (the nine animals, the trader, Gloops, fish, butterflies) plus every invented critter met: your own (hatched), a friend's (seen in their room) and saved critters met in the wild.
+- The book opens from the top of the ⭐ Goals panel (the ✨ hub test counts exactly three buttons, and the top bar has no room at 360 wide). Unmet critters show "???" and where they live. Each sticker opens a page: big picture, what it says, where it lives, how many times you said hi, and for invented critters who made it and its code.
+- Goals for filling it, appended to the Classic and Flat lists (ids new, nothing renamed): 5 stickers, 12 stickers, every critter of the world.
+- Found while testing it: a critter standing in tall grass or flowers could not be tapped, because the tap hit the grass first and dug it. Taps now reach a critter up to a block behind grass or a flower (not behind crops).
