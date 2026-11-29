@@ -158,5 +158,25 @@ if (want('jobs')) {
     d.P.pitch=-.15;d.P.yaw=0;aim(x+.5,y+.9,z-2.5)}`);
   await pg.wait_for_timeout(1000); await pg.screenshot({ path: S + 'x_h2_traders.png' });
 }
+// ---------- i. photo album ----------
+if (want('photos')) {
+  await pg.goto(URL); await pg.wait_for_timeout(1000); await pg.tap('#mFlat'); await pg.wait_for_timeout(1200); await pg.evaluate(HELP);
+  await pg.evaluate('()=>{const d=__dbg;stand(64,31,70);d.P.yaw=0;d.P.pitch=-.05}');
+  await pg.tap('#menub'); await pg.wait_for_timeout(200); await pg.tap('#photob'); await pg.wait_for_timeout(300); await pg.tap('[data-a="phsnap:0"]'); await pg.wait_for_timeout(800);
+  let r = await pg.evaluate('()=>({n:__dbg.photos.length,kb:__dbg.photos[0]&&Math.round(__dbg.photos[0].d.length/1024),jpeg:__dbg.photos[0]&&__dbg.photos[0].d.slice(0,15),t:toastTxt()})');
+  ok('photo_taken_and_kept_small', r.n === 1 && r.jpeg === 'data:image/jpeg' && r.kb < 40 && r.t.includes('album'), r);
+  const px = await pg.evaluate(`()=>new Promise(res=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const g=c.getContext('2d');g.drawImage(i,0,0);const d=g.getImageData(0,0,c.width,c.height).data;const s=new Set();for(let k=0;k<d.length;k+=64)s.add(d[k]>>4<<8|d[k+1]>>4<<4|d[k+2]>>4);res([i.width,i.height,s.size])};i.src=__dbg.photos[0].d})`);
+  ok('photo_shows_the_world_not_a_blank', px[2] > 20, px);
+  await pg.tap('#menub'); await pg.wait_for_timeout(200); await pg.tap('#photob'); await pg.wait_for_timeout(300); await pg.screenshot({ path: S + 'x_i1_album.png' });
+  await pg.tap('[data-a="phview:0"]'); await pg.wait_for_timeout(300); await pg.screenshot({ path: S + 'x_i2_photo.png' });
+  r = await pg.evaluate('()=>({k:__dbg.panel,dl:document.querySelectorAll("#pbody a[download],#pbody [data-a^=phsave]").length})'); ok('photo_view_has_no_download', r.k === 'photo' && r.dl === 0, r);
+  await pg.reload(); await pg.wait_for_timeout(1200);
+  r = await pg.evaluate('()=>__dbg.photos.length'); ok('photos_survive_reload', r === 1, r);
+  r = await pg.evaluate(`()=>{const d=__dbg;for(let i=0;i<6;i++)d.photos.push(d.photos[0]);return d.photos.length}`);
+  await pg.tap('#mFlat'); await pg.wait_for_timeout(800); await pg.evaluate(HELP); await pg.tap('#menub'); await pg.wait_for_timeout(200); await pg.tap('#photob'); await pg.wait_for_timeout(300); await pg.evaluate('()=>__dbg.photos.splice(6)'); await pg.tap('[data-a="phsnap:0"]'); await pg.wait_for_timeout(800);
+  r = await pg.evaluate('()=>({n:__dbg.photos.length,t:toastTxt()})'); ok('album_stops_at_six', r.n === 6 && r.t.includes('full'), r);
+  await pg.tap('#menub'); await pg.wait_for_timeout(200); await pg.tap('#photob'); await pg.wait_for_timeout(300); await pg.tap('[data-a="phview:0"]'); await pg.wait_for_timeout(200); await pg.tap('[data-a="phdel:0"]'); await pg.wait_for_timeout(200);
+  r = await pg.evaluate('()=>[__dbg.photos.length,JSON.parse(localStorage.getItem("diggyphoto")).length]'); ok('photo_delete', eq(r, [5, 5]), r); await pg.tap('#pclose');
+}
 ok('no_errors', !errs.length, errs);
 end(); await b.close();

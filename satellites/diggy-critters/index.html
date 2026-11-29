@@ -87,6 +87,7 @@ body.pan #toast{top:auto;bottom:16px}
 .tag{position:absolute;left:0;top:0;white-space:nowrap;background:rgba(20,30,50,.72);color:#fff;font-weight:800;font-size:13px;padding:2px 8px;border-radius:9px;display:none}
 .code{grid-column:1/-1;font:900 34px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:6px;text-align:center;background:#fff;border:3px dashed #3b2a1a;border-radius:12px;padding:8px}
 .joinrow{box-shadow:none}
+.rec.ph{padding:4px;min-height:48px}
 .no-net{background:#fff4d6;box-shadow:none;border-style:dashed}
 #codein{flex:1;min-width:0;height:48px;border:3px solid #3b2a1a;border-radius:10px;background:#fff;color:#3b2a1a;font:900 22px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:4px;text-align:center;text-transform:uppercase;-webkit-user-select:text;user-select:text;padding:0 4px}
 .go{height:48px;border:0;border-radius:10px;background:#3aa655;color:#fff;font:inherit;font-weight:900;font-size:16px;padding:0 16px;box-shadow:0 4px 0 #257339}
@@ -163,7 +164,7 @@ body.calm *{transition:none!important;animation:none!important}body.calm .slot.o
 <li>In the sky worlds, pick a block and tap the ground under your feet to build a bridge forwards.</li>
 <li>Tap <b>✨</b> to invent your own critters, paint your own blocks, and build races for your friends.</li>
 </ul>
-<div id="sets"><button id="sensb">👀 Look: Normal</button><button id="sndb">🔊 Sound: On</button><button id="musb">🎵 Music: Off</button><button id="bigb">🔍 Big buttons: Off</button><button id="leftb">✋ Left hand: Off</button><button id="calmb">🌙 Calm: Off</button></div>
+<div id="sets"><button id="sensb">👀 Look: Normal</button><button id="sndb">🔊 Sound: On</button><button id="musb">🎵 Music: Off</button><button id="bigb">🔍 Big buttons: Off</button><button id="leftb">✋ Left hand: Off</button><button id="calmb">🌙 Calm: Off</button><button id="photob">📷 My photos</button></div>
 <button id="newb">🌍 Start this world over</button>
 <p id="devline" style="margin:8px 0 0;font-size:12px;text-align:center;color:#8a7a66"></p>
 <p style="margin:4px 0 0;font-size:12px;text-align:center;opacity:.75">Designed by Penny · <a href="./privacy.html" style="color:inherit;display:inline-block;min-height:48px;line-height:48px;padding:0 8px">For parents</a></p>
@@ -1473,6 +1474,13 @@ function chestMove(id,into){const c=chestAt;if(!c||mode!==1)return;const bx=ches
   if(into){const n=own[k]|0;if(n<=0)return;own[k]=0;bx[k]=(bx[k]|0)+n;toast('📦 Put '+n+' '+kName(id)+' in.')}
   else{const n=bx[k]|0;if(n<=0)return;delete bx[k];own[k]=(own[k]|0)+n;toast('🎒 Took '+n+' '+kName(id)+'.')}
   blip(into?440:660,.06,'triangle');saveChest(c);renderHot();drawPanel()}
+// ---------- photo album: a few small pictures of your worlds, kept on this device only (nothing is downloaded or sent) ----------
+const MAXPH=6;let photos=[],photoReq=false,photoView=-1;try{const k=store&&JSON.parse(store.getItem('diggyphoto')||'null');if(Array.isArray(k))photos=k.filter(p=>p&&typeof p.d==='string'&&p.d.startsWith('data:image/jpeg')).slice(0,MAXPH)}catch(e){}
+function savePhotos(){try{if(!store)return false;store.setItem('diggyphoto',JSON.stringify(photos));return true}catch(e){return false}}
+function snapPhoto(){const w=240,h=Math.round(w*cv.height/cv.width),c=document.createElement('canvas');c.width=w;c.height=h;
+  try{c.getContext('2d').drawImage(cv,0,0,w,h);const d=c.toDataURL('image/jpeg',.72);if(photos.length>=MAXPH){toast('📷 Your album is full ('+MAXPH+'). Delete one first.');return}
+    photos.unshift({d,t:Date.now()});if(!savePhotos()){photos.shift();toast('📷 There is no room on this device to keep pictures.');return}
+    chime();puff(P.x-.5,P.y+1.2,P.z-.5,[2.95,2.95,2.95],8,2,false,.06);toast('📷 Click! The picture is in your album.')}catch(e){toast('📷 Pictures do not work here.')}}
 // ---------- crafting, shop, goals panels ----------
 const RECIPES=[
  {o:PLANK,k:4,c:[[WOOD,1]]},
@@ -1741,6 +1749,7 @@ const calmOn=()=>sets.calm!==undefined?!!sets.calm:(()=>{try{return matchMedia('
 function applyHands(){const c=document.body.classList;c.toggle('big',!!sets.big);c.toggle('left',!!sets.left);c.toggle('calm',calmOn());layoutHud()}
 $('bigb').addEventListener('click',()=>{sets.big=sets.big?0:1;updSets();saveSets();applyHands()});
 $('leftb').addEventListener('click',()=>{sets.left=sets.left?0:1;updSets();saveSets();applyHands()});
+$('photob').addEventListener('click',()=>{$('start').style.display='none';audioOn();openPanel('album')});
 $('calmb').addEventListener('click',()=>{sets.calm=calmOn()?0:1;updSets();saveSets();applyHands()});
 if(!(sets.sens>=0&&sets.sens<SENS.length))sets.sens=2;updSets();applyHands();
 {const dl=$('devline');if(dl){dl.textContent=IN_DEV;dl.style.display=IN_DEV?'':'none'}}
@@ -2141,6 +2150,17 @@ function makePanels(){
     else{const row=(id,n,act)=>'<button class="rec" data-a="'+act+':'+id+'">'+iconOf(id)+'<span class="tx"><b>'+n+' '+kName(id)+'</b>'+(act==='cout'?'Tap to take out':'Tap to put in')+'</span></button>';
       const inside=Object.keys(bx).filter(k=>bx[k]>0);h+='<p class="note"><b>In the chest</b>'+(inside.length?'':': nothing yet')+'</p>';for(const k of inside)h+=row(+k,bx[k],'cout');
       const mine=[...Object.keys(inv).filter(k=>inv[k]>0),...Object.keys(items).filter(k=>items[k]>0)];h+='<p class="note"><b>Your bag</b>'+(mine.length?'':': empty')+'</p>';for(const k of mine)h+=row(+k,(+k<0?items:inv)[k],'cin')}
+  }else if(panelKind==='album'){
+    $('ptitle').textContent='📷 My photos';
+    if(!store){h+='<p class="note">This page cannot keep pictures (saving is switched off here). Your game still plays.</p>'}
+    else{h+='<p class="note">Up to '+MAXPH+' little pictures of your worlds, kept on this device. Nothing is sent anywhere.</p>';
+      h+='<button class="rec full" data-a="phsnap:0"><span class="ic">📸</span><span class="tx"><b>Take a picture</b>Of what you see right now</span></button>';
+      photos.forEach((p,i)=>{h+='<button class="rec ph" data-a="phview:'+i+'"><img src="'+p.d+'" alt="Photo '+(i+1)+'" style="width:100%;border-radius:8px;display:block"></button>'});
+      if(!photos.length)h+='<p class="note">No pictures yet.</p>'}
+  }else if(panelKind==='photo'){
+    const p=photos[photoView];$('ptitle').textContent='📷 Photo';
+    if(p){h+='<div class="full"><img src="'+p.d+'" alt="Photo" style="width:100%;max-height:56vh;object-fit:contain;background:#bfe6ff;border-radius:10px;border:3px solid #3b2a1a;display:block"></div>';
+      h+='<button class="rec" data-a="phalbum:0"><span class="ic">📷</span><span class="tx"><b>Back</b>To the album</span></button><button class="rec" data-a="phdel:'+photoView+'"><span class="ic">🗑</span><span class="tx"><b>Delete</b>This picture</span></button>'}
   }else if(panelKind==='book'){
     const cs=Object.keys(stick).filter(k=>k[0]==='c'),got=BOOK.filter(([k])=>stick[k]).length;
     $('ptitle').textContent='📒 Sticker book';
@@ -2212,6 +2232,10 @@ function makeAct(a,v){
     if(!q||!sd){toast('That world code does not look right. Check the letters.');return}
     if(el)el.value='';wcDraft=q;wcArm=0;wcStart(q,sd);toast('🃏 Got it! Same rules, same land.');return}
   if(a==='obook'){openPanel('book');return}
+  if(a==='phsnap'){closePanel();$('start').style.display='none';paused=false;photoReq=true;return}
+  if(a==='phview'){if(photos[v]){photoView=v;openPanel('photo')}return}
+  if(a==='phalbum'){openPanel('album');return}
+  if(a==='phdel'){if(photos[v]){photos.splice(v,1);savePhotos();toast('🗑 Picture deleted.')}openPanel('album');return}
   if(a==='sell'){sell(v);return}
   if(a==='cin'||a==='cout'){chestMove(v,a==='cin');return}
   if(a==='bpage'){const cs=Object.keys(stick).filter(k=>k[0]==='c');bookPage=v>=100?cs[v-100]:BOOK[v]&&BOOK[v][0];if(bookPage)openPanel('bpage');return}
@@ -2572,6 +2596,7 @@ function frame(now){
   const night=light<.8,k=gems+'|'+hp+'|'+mode+'|'+night+'|'+Math.floor(P.y)+gi;
   if(k!==statK){statK=k;stats.innerHTML='💎 '+gems+' &nbsp;📏 '+Math.floor(P.y)+(mode===1?' &nbsp;'+(night?'🌙':'☀️')+'<br><span class="hb"><i style="width:'+Math.max(0,Math.min(10,hp))*10+'%"></i><b>❤️ '+Math.max(0,hp)+' / 10</b></span>':'')+gi}
   mapT+=dt;if(mapT>.3){mapT=0;drawMap()}
+  if(photoReq&&!paused&&!panelKind){photoReq=false;snapPhoto()}
   const pt=performance.now()-pt0;perf.n++;perf.sum+=pt;if(pt>perf.max)perf.max=pt;if(dynN>perf.dynMax)perf.dynMax=dynN;
   requestAnimationFrame(frame);
 }
@@ -2593,7 +2618,7 @@ window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wc
   get game(){return game},GAMES,play,loadGame,Net,netHost,netJoin,netLeave,sendEmote,nickName,get ob(){return ob},set ob(v){ob=v},obAdvance,obPhase,PHASES,OB:[OBX,OBY,OBZ],
   get crits(){return crits},get cblk(){return cblk},makeAct,MKR,PNT,mk,ALLSP,GLOOP,mount,dismount,rideStats,JOBS,get PETP(){return PETP},spFromCode,encCrit,decCrit,hatch,run,coins,encBlk,decBlk,paintPx,get atlasURL(){return atlasURL},
   get hunt(){return hunt},get huntSpots(){return huntSpots},huntCount,get skyIsl(){return skyIsl},get home(){return home},get voidW(){return voidW},get peace(){return peace},get netGuest(){return netGuest},done,
-get seed(){return seed},get stick(){return stick},TJOBS,get shopJob(){return shopJob},set shopJob(v){shopJob=v},tune,get keep(){return keep},PETNAMES,wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
+get seed(){return seed},get stick(){return stick},get photos(){return photos},TJOBS,get shopJob(){return shopJob},set shopJob(v){shopJob=v},tune,get keep(){return keep},PETNAMES,wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
 })();
 </script>
 </body>
