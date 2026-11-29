@@ -314,6 +314,7 @@ function gen(){
   if(G.world==='normal'){genNormal();if(game==='hunt')genHunt()}
   else{heights.fill(0);biome.fill(0);if(G.world==='sky')genSky();else if(G.world==='one')genOne();else genFlat()}
   for(const k in diffs){const i=+k;if(i>=0&&i<world.length)world[i]=diffs[k]}
+  if(typeof LAMPS!=='undefined')LAMPS.fill(null);
 }
 function genNormal(){
   const R=mul(seed);
@@ -698,17 +699,31 @@ function boxFaces(x,y,z,x0,y0,z0,x1,y1,z1,tl,em){
     const onEdge=(d[0]===1&&x1===1)||(d[0]===-1&&x0===0)||(d[1]===1&&y1===1)||(d[1]===-1&&y0===0)||(d[2]===1&&z1===1)||(d[2]===-1&&z0===0);
     if(onEdge){const nx=x+d[0],ny=y+d[1],nz=z+d[2];if(ny<H&&(ny<0||nx<0||nz<0||nx>=W||nz>=D||OPAQUE[world[(ny*D+nz)*W+nx]]))continue}
     const t=f===2?tl[0]:f===3?tl[2]:tl[1],tx=t%8,ty=t>>3,u0=tx*TU+EU,u1=(tx+1)*TU-EU,vt=ty*TV+EV,vb=(ty+1)*TV-EV;
-    const side=f!==2&&f!==3,vTop=side?vt+(1-y1)*(vb-vt):vt,vBot=side?vt+(1-y0)*(vb-vt):vb,s=em?3:F.s,c=F.c;
+    const side=f!==2&&f!==3,vTop=side?vt+(1-y1)*(vb-vt):vt,vBot=side?vt+(1-y0)*(vb-vt):vb,s=em?3:F.s*lit(x+(onEdge?d[0]:0),y+(onEdge?d[1]:0),z+(onEdge?d[2]:0)),c=F.c;
     for(let j=0;j<6;j++){const k=ORD[j],p=c[k];
       cv8(x+x0+p[0]*(x1-x0),y+y0+p[1]*(y1-y0),z+z0+p[2]*(z1-z0),(k===1||k===2)?u1:u0,k>=2?vTop:vBot,s)}}
 }
+// simple light, baked when a chunk is built: the sky lights what is under open sky (leaves let it through), caves and rooms get
+// gently dimmer the deeper they are (never below about half), and lamps and crystals glow onto the faces near them
+const TOPL=new Int16Array(18*18),LAMPS=new Array(NCX*NCZ).fill(null);let lampL=[],lX0=0,lZ0=0;
+// the glowing blocks of one chunk, remembered until something glowing is placed or dug there
+function chunkLamps(cx,cz){if(cx<0||cz<0||cx>=NCX||cz>=NCZ)return[];const k=cz*NCX+cx;if(LAMPS[k])return LAMPS[k];const L=[];
+  for(let y=0;y<H;y++)for(let z=cz*CS;z<cz*CS+CS;z++)for(let x=cx*CS;x<cx*CS+CS;x++)if(EMIT[world[(y*D+z)*W+x]])L.push(x+.5,y+.5,z+.5);return LAMPS[k]=L}
+function lit(nx,ny,nz){const tx=nx-lX0+1,tz=nz-lZ0+1,t=(tx>=0&&tz>=0&&tx<18&&tz<18)?TOPL[tz*18+tx]:0;let L=ny>t?1:Math.max(.5,1-(t-ny)*.075);
+  for(let i=0;i<lampL.length;i+=3){const dx=lampL[i]-nx-.5,dy=lampL[i+1]-ny-.5,dz=lampL[i+2]-nz-.5;if(dx>6.5||dx<-6.5||dz>6.5||dz<-6.5||dy>6.5||dy<-6.5)continue;
+    const d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d<6.5){L+=(1-d/6.5)*.5;if(L>=1.15)return 1.15}}
+  return L>1.15?1.15:L}
 function buildChunk(cx,cz){
-  cbN=0;const x0=cx*CS,z0=cz*CS;
+  cbN=0;const x0=cx*CS,z0=cz*CS;lX0=x0;lZ0=z0;lampL=[];
+  for(let z=-1;z<=16;z++)for(let x=-1;x<=16;x++){const wx=x0+x,wz=z0+z;let y=0;if(wx>=0&&wz>=0&&wx<W&&wz<D){y=H-1;while(y>0){const b=world[(y*D+wz)*W+wx];if(OPAQUE[b]&&b!==LEAF&&b!==PINE)break;y--}}TOPL[(z+1)*18+x+1]=y}
+  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const L=chunkLamps(cx+dx,cz+dz);for(let i=0;i<L.length;i+=3)if(L[i]>x0-7&&L[i]<x0+23&&L[i+2]>z0-7&&L[i+2]<z0+23)lampL.push(L[i],L[i+1],L[i+2])}
+  // a field of hundreds of lamps would make every face slow: keep the 96 nearest the middle of the chunk (light is full there anyway)
+  if(lampL.length>288){const c=[];for(let i=0;i<lampL.length;i+=3)c.push([(lampL[i]-x0-8)**2+(lampL[i+2]-z0-8)**2,i]);c.sort((a,b)=>a[0]-b[0]);const n=[];for(let j=0;j<96;j++){const i=c[j][1];n.push(lampL[i],lampL[i+1],lampL[i+2])}lampL=n}
   for(let y=0;y<H;y++)for(let z=z0;z<z0+CS;z++)for(let x=x0;x<x0+CS;x++){
     const b=world[(y*D+z)*W+x];if(b===AIR)continue;
     const tl=TILES[b];
     if(PLANT[b]){const t=tl[1],tx=t%8,ty=t>>3,u0=tx*TU+EU,u1=(tx+1)*TU-EU,v0=ty*TV+EV,v1=(ty+1)*TV-EV;
-      for(const q of XQ)for(const o of[ORD,ORD2])for(let j=0;j<6;j++){const k=o[j],p=q[k];cv8(x+p[0],y+p[1],z+p[2],(k===1||k===2)?u1:u0,k>=2?v0:v1,.92)}
+      const pl=.92*lit(x,y,z);for(const q of XQ)for(const o of[ORD,ORD2])for(let j=0;j<6;j++){const k=o[j],p=q[k];cv8(x+p[0],y+p[1],z+p[2],(k===1||k===2)?u1:u0,k>=2?v0:v1,pl)}
       continue}
     const shp=SHAPE[b];
     if(shp===5)continue;
@@ -727,7 +742,7 @@ function buildChunk(cx,cz){
       if(ny>=H)nb=AIR;else if(ny<0||nx<0||nz<0||nx>=W||nz>=D)continue;else nb=world[(ny*D+nz)*W+nx];
       if(OPAQUE[nb]||nb===b)continue;
       const t=f===2?tl[0]:f===3?tl[2]:tl[1],tx=t%8,ty=t>>3;
-      const u0=tx*TU+EU,u1=(tx+1)*TU-EU,v0=ty*TV+EV,v1=(ty+1)*TV-EV,s=em?3:F.s,c=F.c;
+      const u0=tx*TU+EU,u1=(tx+1)*TU-EU,v0=ty*TV+EV,v1=(ty+1)*TV-EV,s=em?3:F.s*lit(nx,ny,nz),c=F.c;
       for(let j=0;j<6;j++){const k=ORD[j],p=c[k];
         cv8(x+p[0],y+p[1]-(p[1]?low:0),z+p[2],(k===1||k===2)?u1:u0,k>=2?v0:v1,s)}
     }
@@ -737,7 +752,7 @@ function buildChunk(cx,cz){
   ch.count=cbN/8;ch.dirty=false;
 }
 function dirtyAt(x,z){if(x<0||z<0||x>=W||z>=D)return;chunks[(z>>4)*NCX+(x>>4)].dirty=true}
-function setBlock(x,y,z,b){const i=I(x,y,z);world[i]=b;diffs[i]=b;mapDirty=true;if(b===COIN)coins.add(i);else coins.delete(i);if(Net.on&&!Net.applying)Net.edits.push(i,b);dirtyAt(x,z);dirtyAt(x-1,z);dirtyAt(x+1,z);dirtyAt(x,z-1);dirtyAt(x,z+1);saveSoon()}
+function setBlock(x,y,z,b){const i=I(x,y,z);if(EMIT[b]||EMIT[world[i]]){if(x>=0&&z>=0&&x<W&&z<D)LAMPS[(z>>4)*NCX+(x>>4)]=null}if(EMIT[b]||EMIT[world[i]])for(let dz=-6;dz<=6;dz+=6)for(let dx=-6;dx<=6;dx+=6)dirtyAt(x+dx,z+dz);world[i]=b;diffs[i]=b;mapDirty=true;if(b===COIN)coins.add(i);else coins.delete(i);if(Net.on&&!Net.applying)Net.edits.push(i,b);dirtyAt(x,z);dirtyAt(x-1,z);dirtyAt(x+1,z);dirtyAt(x,z-1);dirtyAt(x,z+1);saveSoon()}
 
 // ---------- sound + toast ----------
 let ac=null;
@@ -1264,7 +1279,7 @@ function boom(x,y,z){
     if(xx<0||zz<0||yy<1||xx>=W||zz>=D||yy>=H)continue;
     const i=I(xx,yy,zz),b=world[i];if(b===AIR||b===WATER||b===ROCK||b===CHEST||b===GCHEST||b===SPRING)continue;
     if(b===BOOM){boomQ.push({x:xx,y:yy,z:zz,t:.3});continue}
-    world[i]=AIR;diffs[i]=AIR;coins.delete(i);if(Net.on)Net.edits.push(i,AIR);if(isCrop(b))delete crops[i];
+    world[i]=AIR;diffs[i]=AIR;coins.delete(i);if(EMIT[b])LAMPS[(zz>>4)*NCX+(xx>>4)]=null;if(Net.on)Net.edits.push(i,AIR);if(isCrop(b))delete crops[i];
     if(b===COAL)g+=1;else if(b===GOLD)g+=3;else if(b===GEM){g+=10;done('gem')}
     else if(!PLANT[b]){const k=b===DOORO?DOOR:b===FARM?DIRT:b;got[k]=(got[k]||0)+1}}
   for(let dz=-4;dz<=4;dz++)for(let dx=-4;dx<=4;dx++)dirtyAt(x+dx,z+dz);
@@ -1594,7 +1609,7 @@ function loadGame(id){
 function enterWorld(){
   GOALS=GOALSETS[game==='card'?{normal:'classic',flat:'flat',sky:'sky',one:'one'}[G.world]:game]||GOALSETS.classic;
   dismount(true);
-  gen();chunks.forEach(c=>c.dirty=true);mapDirty=true;boomQ=[];selB=0;dig=null;setProg(0);for(const p of parts)p.t=0;
+  gen();LAMPS.fill(null);chunks.forEach(c=>c.dirty=true);mapDirty=true;boomQ=[];selB=0;dig=null;setProg(0);for(const p of parts)p.t=0;
   coinScan();run.on=false;run.arm=false;run.got.clear();
   spawn();
   // restore the saved spot (only if it is still a free, sensible place)
@@ -1629,7 +1644,7 @@ nb.addEventListener('click',()=>{
 function newWorld(){
   if(Net.on||Net.joining)return;
   dismount(true);seed=(Math.random()*1e9|0)+1;diffs={};gems=0;inv={};items={'-1':0};hp=10;tod=.08;tier=game==='hunt'?4:0;goals={};gst={};crops={};ptime=0;ob=0;hunt={t:0,fin:0};boomQ=[];selB=0;saved={};inv={};applyCard();if(G.mode!==undefined)mode=G.mode;peace=game==='card'?(G.peace?1:0):peace;
-  gen();chunks.forEach(c=>c.dirty=true);mapDirty=true;coinScan();run.on=false;run.arm=false;run.got.clear();spawn();spawnAnimals();renderHot();updGoalBtn();statK='';saveNow()}
+  gen();LAMPS.fill(null);chunks.forEach(c=>c.dirty=true);mapDirty=true;coinScan();run.on=false;run.arm=false;run.got.clear();spawn();spawnAnimals();renderHot();updGoalBtn();statK='';saveNow()}
 function updMenu(){
   const cur=game==='classic'?(mode===0?'mC':peace?'mP':'mS'):{sky:'mSky',one:'mOne',flat:'mFlat',hunt:'mHunt',card:'mCard'}[game];
   for(const id of['mC','mS','mP','mSky','mOne','mFlat','mHunt','mCard'])$(id).classList.toggle('cur',id===cur);
@@ -2238,7 +2253,7 @@ function netEnterWorld(){
 function applyRemote(i,b){
   if(world[i]===b)return;const old=world[i];
   world[i]=b;diffs[i]=b;mapDirty=true;if(b===COIN)coins.add(i);else coins.delete(i);
-  const x=i%W,z=Math.floor(i/W)%D;dirtyAt(x,z);dirtyAt(x-1,z);dirtyAt(x+1,z);dirtyAt(x,z-1);dirtyAt(x,z+1);
+  const x=i%W,z=Math.floor(i/W)%D;if(EMIT[b]||EMIT[old])LAMPS[(z>>4)*NCX+(x>>4)]=null;dirtyAt(x,z);dirtyAt(x-1,z);dirtyAt(x+1,z);dirtyAt(x,z-1);dirtyAt(x,z+1);
   if(isCrop(old)&&!isCrop(b))delete crops[i];
   if(Net.host)saveSoon();
 }
@@ -2454,7 +2469,7 @@ window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wc
   get game(){return game},GAMES,play,loadGame,Net,netHost,netJoin,netLeave,sendEmote,nickName,get ob(){return ob},set ob(v){ob=v},obAdvance,obPhase,PHASES,OB:[OBX,OBY,OBZ],
   get crits(){return crits},get cblk(){return cblk},makeAct,MKR,PNT,mk,ALLSP,GLOOP,mount,dismount,rideStats,JOBS,get PETP(){return PETP},spFromCode,encCrit,decCrit,hatch,run,coins,encBlk,decBlk,paintPx,get atlasURL(){return atlasURL},
   get hunt(){return hunt},get huntSpots(){return huntSpots},huntCount,get skyIsl(){return skyIsl},get home(){return home},get voidW(){return voidW},get peace(){return peace},get netGuest(){return netGuest},done,
-get seed(){return seed},get stick(){return stick},meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
+get seed(){return seed},get stick(){return stick},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
 })();
 </script>
 </body>

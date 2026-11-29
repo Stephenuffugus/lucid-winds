@@ -29,5 +29,20 @@ if (want('book')) {
   await pg.reload(); await pg.wait_for_timeout(1200);
   r = await pg.evaluate('()=>Object.keys(__dbg.stick).length'); ok('book_survives_reload_across_worlds', r >= 7, r);
 }
+// ---------- b. simple light ----------
+if (want('light')) {
+  await pg.goto(URL); await pg.wait_for_timeout(1000); await pg.tap('#mC'); await pg.wait_for_timeout(1000); await pg.evaluate(HELP);
+  const r = await pg.evaluate(`()=>{const d=__dbg,B=d.B,x=40,z=40,cx=x>>4,cz=z>>4;
+    for(let y=8;y<=12;y++)for(let dz=-3;dz<=3;dz++)for(let dx=-3;dx<=3;dx++)d.setBlock(x+dx,y,z+dz,(Math.abs(dx)===3||Math.abs(dz)===3||y===8||y===12)?B.STONE:0);
+    for(let y=13;y<50;y++)if(!d.getBlock(x,y,z))d.setBlock(x,y,z,B.STONE);
+    d.buildChunk(cx,cz);const top=d.topSolid(x+12,z);const sky=d.lit(x+12-0,top+1,z),deep=d.lit(x,9,z);
+    d.setBlock(x+2,9,z,B.LAMP);d.buildChunk(cx,cz);const lamp=d.lit(x+1,9,z),far=d.lit(x-2,9,z+2);
+    const t0=performance.now();for(let i=0;i<8;i++)d.buildChunk(i,cz);const ms=(performance.now()-t0)/8;
+    d.P.fly=true;stand(x-2,9,z-2);d.P.yaw=2.36;d.P.pitch=-.1;return {sky,deep,lamp,far,ms}}`);
+  ok('light_caves_dimmer_never_dark', r.sky >= 1 && r.deep >= .5 && r.deep < .8, r);
+  ok('light_lamp_glows_nearby', r.lamp > r.deep + .2 && r.far >= r.deep, r);
+  ok('light_build_still_quick', r.ms < 40, r.ms);
+  await pg.wait_for_timeout(1200); await pg.screenshot({ path: S + 'x_b4_lamp_room.png' });
+}
 ok('no_errors', !errs.length, errs);
 end(); await b.close();
