@@ -7,6 +7,8 @@ await pg.tap('#mC'); await pg.wait_for_timeout(800);
 ok('creative_mode', (await pg.evaluate('()=>__dbg.mode')) === 0);
 ok('craft_hidden_creative', !(await pg.is_visible('#craftb')));
 const v = await pg.evaluate(`()=>{const d=__dbg,v=d.animals.find(a=>a.sp.n==="Villager");for(const g of d.GOALS)d.goals[g.id]=d.goals[g.id]||0;d.goals.snow=1;d.goals.pet=1;d.P.fly=false;d.P.x=v.x;d.P.z=v.z-2.5;d.P.y=v.y;d.P.vy=0;v.moving=false;v.timer=5;
+    // (the scene teleports the player 2.5 blocks from the villager; with some seeds that spot is inside a tree or behind pine needles, which then take the tap: clear tree blocks between them)
+    for(let z=Math.floor(v.z)-3;z<=Math.floor(v.z)+1;z++)for(let x=Math.floor(v.x)-1;x<=Math.floor(v.x)+1;x++)for(let y=Math.floor(v.y);y<=Math.floor(v.y)+3;y++){const q=d.getBlock(x,y,z);if(q===d.B.LEAF||q===d.B.WOOD||q===30)d.setBlock(x,y,z,0)}
     const ex=d.P.x,ey=d.P.y+1.6,ez=d.P.z,ty=v.y+v.sp.leg+v.sp.bh*.5,dx=v.x-ex,dy=ty-ey,dz=v.z-ez;d.P.yaw=Math.atan2(dx,-dz);d.P.pitch=Math.atan2(dy,Math.hypot(dx,dz));d.act(false);return [d.panel,document.getElementById('toast').textContent]}`);
 ok('creative_villager_chats', v[0] == null && v[1].startsWith('🧑'), v);
 await pg.evaluate('()=>{const d=__dbg;d.spawn();d.P.y=56;d.P.vy=0;d.P.fallTop=56}');
