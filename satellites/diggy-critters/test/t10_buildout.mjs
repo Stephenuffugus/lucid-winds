@@ -103,5 +103,30 @@ if (want('pets')) {
   await pg.evaluate('()=>__dbg.saveNow()'); await pg.reload(); await pg.wait_for_timeout(1300);
   r = await pg.evaluate('()=>__dbg.pets.map(a=>[a.nm,a.sit])'); ok('pets_name_and_sit_survive_reload', r.some(([nm, si]) => nm === n2 && si), r);
 }
+// ---------- f. chests that open, and the keepsake chest ----------
+if (want('chests')) {
+  await pg.goto(URL); await pg.wait_for_timeout(1000); await pg.tap('#mS'); await pg.wait_for_timeout(1000); await pg.evaluate(HELP);
+  let r = await pg.evaluate(`()=>{const d=__dbg,B=d.B;d.P.fly=false;const x=Math.floor(d.P.x),y=Math.floor(d.P.y),z=Math.floor(d.P.z)-2;for(let k=0;k<3;k++)d.setBlock(x,y+k,z,0);d.setBlock(x,y-1,z,B.STONE);
+    d.inv[B.CHEST]=1;d.inv[B.PLANK]=9;d.items[-1]=3;d.renderHot();d.setSel(B.CHEST);aim(x+.5,y-.02,z+.5);d.act(true);window.CH=[x,y,z];const i=(y*d.D+z)*d.W+x;
+    d.setSel(0);aim(x+.5,y+.5,z+.5);d.act(false);return {placed:d.getBlock(x,y,z)===B.CHEST,pc:!!(d.gst.pc&&d.gst.pc[i]),panel:d.panel}}`);
+  ok('chest_placed_opens_a_panel', r.placed && r.pc && r.panel === 'chest', r);
+  await pg.tap('[data-a="cin:11"]'); await pg.wait_for_timeout(150); await pg.tap('[data-a="cin:-1"]'); await pg.wait_for_timeout(150);
+  r = await pg.evaluate('()=>{const d=__dbg,[x,y,z]=CH,i=(y*d.D+z)*d.W+x;return {box:d.gst.box[i],plank:d.inv[d.B.PLANK],apples:d.items[-1]}}');
+  ok('chest_keeps_your_things', r.box && r.box['11'] === 9 && r.box['-1'] === 3 && r.plank === 0 && r.apples === 0, r);
+  await pg.screenshot({ path: S + 'x_f1_chest.png' }); await pg.tap('#pclose');
+  r = await pg.evaluate(`()=>{const d=__dbg,[x,y,z]=CH;d.tier=4;aim(x+.5,y+.5,z+.5);for(let k=0;k<6;k++)d.act(false,true);return [d.getBlock(x,y,z)===d.B.CHEST,toastTxt()]}`);
+  ok('full_chest_is_not_dug_by_accident', r[0] && r[1].includes('Take your things out'), r);
+  await pg.evaluate('()=>{__dbg.saveNow()}'); await pg.reload(); await pg.wait_for_timeout(1200); await pg.tap('#mS'); await pg.wait_for_timeout(800); await pg.evaluate(HELP);
+  r = await pg.evaluate(`()=>{const d=__dbg;const k=Object.keys(d.gst.box||{})[0];return k?d.gst.box[k]:null}`);
+  ok('chest_contents_survive_reload', r && r['11'] === 9, r);
+  // the keepsake chest: put a favourite in here, find it in another world
+  r = await pg.evaluate(`()=>{const d=__dbg,B=d.B,x=Math.floor(d.P.x),y=Math.floor(d.P.y),z=Math.floor(d.P.z)-2;for(let k=0;k<3;k++)d.setBlock(x,y+k,z,0);d.setBlock(x,y-1,z,B.STONE);d.setBlock(x,y,z,B.KEEP);
+    d.inv[B.CRYSTAL]=2;d.renderHot();d.setSel(0);aim(x+.5,y+.5,z+.5);d.act(false);return d.panel}`);
+  await pg.tap('[data-a="cin:41"]'); await pg.wait_for_timeout(150); await pg.screenshot({ path: S + 'x_f2_keepsake.png' }); await pg.tap('#pclose');
+  await pg.tap('#menub'); await pg.wait_for_timeout(200); await pg.tap('#mSky'); await pg.wait_for_timeout(1200); await pg.evaluate(HELP);
+  r = await pg.evaluate(`()=>{const d=__dbg,B=d.B;d.setBlock(63,31,66,B.KEEP);stand(63,31,64);d.setSel(0);aim(63.5,31.5,66.5);d.act(false);return {panel:d.panel,keep:d.keep,ls:localStorage.getItem('diggykeep')}}`);
+  ok('keepsake_chest_follows_you_to_every_world', r.panel === 'chest' && r.keep['41'] === 2 && r.ls.includes('41'), r);
+  await pg.tap('#pclose');
+}
 ok('no_errors', !errs.length, errs);
 end(); await b.close();

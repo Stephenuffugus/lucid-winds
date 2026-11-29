@@ -177,21 +177,21 @@ const W=128,D=128,H=64,CS=16,WL=28,NCX=W/CS,NCZ=D/CS;
 const AIR=0,GRASS=1,DIRT=2,STONE=3,SAND=4,WOOD=5,LEAF=6,COAL=7,GOLD=8,GEM=9,ROCK=10,PLANK=11,BRICK=12,WATER=13,LAMP=14,RED=15,BLUE=16,PURP=17,
  COBBLE=18,SBRICK=19,GLASS=20,ROOF=21,SHELF=22,CHEST=23,FLR=24,FLOWY=25,TALLG=26,SNOWG=27,ICE=28,CACTUS=29,PINE=30,BEDB=31,YEL=32,GRN=33,WHITE=34,PUMP=35,MUSH=36,
  DOOR=37,DOORO=38,LADDER=39,FENCE=40,CRYSTAL=41,CRYSP=42,HAY=43,MBRICK=44,SANDB=45,CGLASS=46,CARPET=47,SLAB=48,SHELF2=49,MELON=50,CAKE=51,BOOM=52,FARM=53,
- WHEAT1=54,WHEAT2=55,WHEAT3=56,CARROT1=57,CARROT2=58,CARROT3=59,SPRING=60,GCHEST=61,CLOUD=62,CB0=63,GSTART=71,GFIN=72,GCHECK=73,COIN=74,BOUNCY=75,OOPS=76,PETBED=77,NB=78;
+ WHEAT1=54,WHEAT2=55,WHEAT3=56,CARROT1=57,CARROT2=58,CARROT3=59,SPRING=60,GCHEST=61,CLOUD=62,CB0=63,GSTART=71,GFIN=72,GCHECK=73,COIN=74,BOUNCY=75,OOPS=76,PETBED=77,KEEP=78,NB=79;
 // tiles: [top, side, bottom]  (atlas is 8 columns x 16 rows of 16px tiles)
 const TILES=[null,[0,1,2],[2,2,2],[3,3,3],[4,4,4],[6,5,6],[7,7,7],[8,8,8],[9,9,9],[10,10,10],[11,11,11],[12,12,12],[13,13,13],[14,14,14],[15,15,15],[17,17,17],[18,18,18],[19,19,19],
  [20,20,20],[21,21,21],[22,22,22],[23,23,23],[12,24,12],[26,41,26],[27,27,27],[28,28,28],[29,29,29],[30,31,2],[32,32,32],[34,33,34],[35,35,35],[36,37,12],[38,38,38],[39,39,39],[40,40,40],[44,43,44],[42,42,42],
  [12,45,12],[12,45,12],[46,46,46],[73,47,73],[48,48,48],[49,49,49],[50,51,50],[52,52,52],[53,54,53],[55,55,55],[56,56,56],[57,58,57],[12,59,12],[60,61,60],[62,63,12],[64,65,64],[66,2,2],
  [67,67,67],[68,68,68],[69,69,69],[70,70,70],[71,71,71],[72,72,72],[74,75,3],[77,76,77],[78,78,78],
- [79,79,79],[80,80,80],[81,81,81],[82,82,82],[83,83,83],[84,84,84],[85,85,85],[86,86,86],[87,94,94],[88,88,88],[89,94,94],[90,90,90],[91,92,92],[93,93,93],[95,95,95]];
+ [79,79,79],[80,80,80],[81,81,81],[82,82,82],[83,83,83],[84,84,84],[85,85,85],[86,86,86],[87,94,94],[88,88,88],[89,94,94],[90,90,90],[91,92,92],[93,93,93],[95,95,95],[96,97,96]];
 const PLACE=[GRASS,DIRT,STONE,COBBLE,SAND,WOOD,PLANK,BRICK,SBRICK,MBRICK,SANDB,SLAB,GLASS,CGLASS,ROOF,LEAF,PINE,LAMP,CRYSTAL,CRYSP,DOOR,LADDER,FENCE,SHELF,SHELF2,CHEST,BEDB,CARPET,HAY,
- RED,YEL,GRN,BLUE,PURP,WHITE,SNOWG,ICE,CACTUS,PUMP,MELON,CAKE,BOOM,CLOUD,SPRING,GSTART,GCHECK,GFIN,COIN,BOUNCY,OOPS,CB0,CB0+1,CB0+2,CB0+3,CB0+4,CB0+5,CB0+6,CB0+7,FLR,FLOWY,TALLG,MUSH,PETBED];
+ RED,YEL,GRN,BLUE,PURP,WHITE,SNOWG,ICE,CACTUS,PUMP,MELON,CAKE,BOOM,CLOUD,SPRING,GSTART,GCHECK,GFIN,COIN,BOUNCY,OOPS,CB0,CB0+1,CB0+2,CB0+3,CB0+4,CB0+5,CB0+6,CB0+7,FLR,FLOWY,TALLG,MUSH,PETBED,KEEP];
 const NAMES={[GRASS]:'Grass',[DIRT]:'Dirt',[STONE]:'Stone',[COBBLE]:'Cobble',[SAND]:'Sand',[WOOD]:'Wood log',[PLANK]:'Planks',[BRICK]:'Bricks',[SBRICK]:'Stone bricks',[MBRICK]:'Mossy bricks',
  [SANDB]:'Sandstone',[SLAB]:'Step slab',[GLASS]:'Glass',[CGLASS]:'Rainbow glass',[ROOF]:'Roof tiles',[LEAF]:'Leaves',[PINE]:'Pine needles',[LAMP]:'Lamp',[CRYSTAL]:'Sky crystal',[CRYSP]:'Pink crystal',
  [DOOR]:'Door',[LADDER]:'Ladder',[FENCE]:'Fence',[SHELF]:'Bookshelf',[SHELF2]:'Jar shelf',[CHEST]:'Chest',[BEDB]:'Bed',[CARPET]:'Rug',[HAY]:'Hay bale',[RED]:'Red block',[YEL]:'Yellow block',
  [GRN]:'Green block',[BLUE]:'Blue block',[PURP]:'Purple block',[WHITE]:'White block',[SNOWG]:'Snowy grass',[ICE]:'Ice',[CACTUS]:'Cactus',[PUMP]:'Pumpkin',[MELON]:'Melon',[CAKE]:'Cake',
  [BOOM]:'Boom Block',[FLR]:'Red flower',[FLOWY]:'Yellow flower',[TALLG]:'Tall grass',[MUSH]:'Mushroom',[FARM]:'Farm dirt',[CLOUD]:'Cloud block',[SPRING]:'Stone Spring',[GCHEST]:'Treasure chest',
- [GSTART]:'Start block',[GFIN]:'Finish block',[GCHECK]:'Checkpoint',[COIN]:'Coin',[BOUNCY]:'Bouncy pad',[OOPS]:'Oops block',[PETBED]:'Pet bed'};
+ [GSTART]:'Start block',[GFIN]:'Finish block',[GCHECK]:'Checkpoint',[COIN]:'Coin',[BOUNCY]:'Bouncy pad',[OOPS]:'Oops block',[PETBED]:'Pet bed',[KEEP]:'Keepsake chest'};
 for(let i=0;i<8;i++)NAMES[CB0+i]='My block '+(i+1);
 const SOLID=new Uint8Array(NB).fill(1),OPAQUE=new Uint8Array(NB).fill(1),PLANT=new Uint8Array(NB),HARD=new Uint8Array(NB).fill(3),SHAPE=new Uint8Array(NB),EMIT=new Uint8Array(NB);
 for(const b of[FLR,FLOWY,TALLG,MUSH,WHEAT1,WHEAT2,WHEAT3,CARROT1,CARROT2,CARROT3]){PLANT[b]=1;SOLID[b]=0;OPAQUE[b]=0;HARD[b]=1}
@@ -687,6 +687,9 @@ let atlasPx;
   tile(92,(x,y)=>y<3?n([240,90,160],12):((x+y)%6<2)?[206,206,216]:[60,60,72]);
   tile(93,(x,y)=>bord(x,y)?[150,40,20]:(x>=7&&x<=8&&((y>=3&&y<=9)||(y>=11&&y<=12)))?[255,255,255]:n([240,110,40],16));
   tile(94,(x,y)=>y<3?[236,236,242]:y===3?[120,120,130]:n([170,170,180],8));
+  // keepsake chest: a pink and gold chest with a heart on the lid
+  tile(96,(x,y)=>{const hx=x-7.5,hy=y-7.2,ht=(hx*hx+hy*hy-9)**3-hx*hx*hy*hy*hy*1.2<0;return bord(x,y)?[150,70,100]:ht?[255,240,200]:n([236,120,160],10)});
+  tile(97,(x,y)=>bord(x,y)?[150,70,100]:(x>=6&&x<=9&&y>=5&&y<=9)?((x===6||x===9||y===5||y===9)?[200,150,40]:[255,220,90]):(y===6||y===7)?[190,90,130]:n([236,120,160],10));
   // pet bed: a round cushion with a paw print
   tile(95,(x,y)=>{const r=Math.hypot(x-7.5,y-7.5),paw=Math.hypot(x-7.5,y-9)<2.2||[[4.6,5.4],[7.5,4.2],[10.4,5.4]].some(p=>Math.hypot(x-p[0],y-p[1])<1.2);return r>7.6?[150,96,60]:r>6.2?n([196,120,150],8):paw?[226,112,150]:n([252,206,222],6)});
   // Diggy's own look: every solid tile gets a soft rounded rim, like a toy block (cutout tiles, water and the white tile are left alone)
@@ -1319,7 +1322,7 @@ function boom(x,y,z){
   for(let dy=-3;dy<=3;dy++)for(let dz=-3;dz<=3;dz++)for(let dx=-3;dx<=3;dx++){
     if(dx*dx+dy*dy+dz*dz>R*R)continue;const xx=x+dx,yy=y+dy,zz=z+dz;
     if(xx<0||zz<0||yy<1||xx>=W||zz>=D||yy>=H)continue;
-    const i=I(xx,yy,zz),b=world[i];if(b===AIR||b===WATER||b===ROCK||b===CHEST||b===GCHEST||b===SPRING)continue;
+    const i=I(xx,yy,zz),b=world[i];if(b===AIR||b===WATER||b===ROCK||b===CHEST||b===GCHEST||b===SPRING||b===KEEP)continue;
     if(b===BOOM){boomQ.push({x:xx,y:yy,z:zz,t:.3});continue}
     world[i]=AIR;diffs[i]=AIR;coins.delete(i);if(EMIT[b])LAMPS[(zz>>4)*NCX+(xx>>4)]=null;if(Net.on)Net.edits.push(i,AIR);if(isCrop(b))delete crops[i];
     if(b===COAL)g+=1;else if(b===GOLD)g+=3;else if(b===GEM){g+=10;done('gem')}
@@ -1354,7 +1357,7 @@ function breakBlock(x,y,z,hb){
   else if(hb===GOLD){gems+=3;toast('✨ Gold! +3');blip(990,.15,'triangle')}
   else if(hb===GEM){gems+=10;toast('💎 Sparkle gem! +10');blip(1320,.25,'triangle');done('gem')}
   else if(mode===1){
-    if(hb===CHEST)openChest();
+    if(hb===CHEST){const ci=I(x,y,z);if(placedChest(ci)){delete gst.pc[ci];if(gst.box)delete gst.box[ci];inv[CHEST]=(inv[CHEST]||0)+1}else openChest()}
     else if(isCrop(hb)){}
     else if(hb===MELON){addItem(-4,3);toast('🍉 3 melon slices!')}
     else if(hb===FARM)inv[DIRT]=(inv[DIRT]||0)+1;
@@ -1423,11 +1426,15 @@ function act(place,rep,dir){
     if(mode===1){if(!(inv[b]>0))return;inv[b]--}
     setBlock(x,y,z,b);
     if(b===DOOR&&y+1<H&&getBlock(x,y+1,z)===AIR)setBlock(x,y+1,z,DOOR);
+    if(b===CHEST)(gst.pc=gst.pc||{})[I(x,y,z)]=1;
     bump('placed');if(!gst['k'+b]){gst['k'+b]=1;bump('kinds')}if(b>=CB0&&b<CB0+8)done('paint');
     blip(220,.06);if(mode===1)renderHot();
   }else{
     if(hb===ROCK){toast('Too hard! This is the bottom of the world.');blip(90,.1);return}
     if(!rep&&isDoor(hb)){toggleDoor(hit.x,hit.y,hit.z);return}
+    {const ci=I(hit.x,hit.y,hit.z),mine=hb===KEEP||(hb===CHEST&&placedChest(ci));
+     if(mine&&!rep){if(netGuest&&hb===KEEP){toast('💝 Your keepsake chest is waiting at home.');return}chestAt={i:ci,keep:hb===KEEP};openPanel('chest');return}
+     if(hb===CHEST&&placedChest(ci)&&boxCount(chestBox({i:ci}))>0){dig=null;setProg(0);toast('📦 Take your things out of the chest first!');return}}
     if(!rep&&hb===CAKE){eatCake(hit.x,hit.y,hit.z);return}
     if(hb===BOOM){dig=null;setProg(0);boom(hit.x,hit.y,hit.z);return}
     if(mode===1){
@@ -1442,6 +1449,16 @@ function act(place,rep,dir){
   }
 }
 
+// ---------- chests that open: a chest you placed keeps your things (per world); the keepsake chest keeps favourites for all your worlds ----------
+let chestAt=null,keep={};try{const k=store&&JSON.parse(store.getItem('diggykeep')||'null');if(k&&typeof k==='object')keep=k}catch(e){}
+const placedChest=i=>!!(gst.pc&&gst.pc[i]);
+function chestBox(c){if(c.keep)return keep;gst.box=gst.box||{};return gst.box[c.i]||(gst.box[c.i]={})}
+const boxCount=bx=>{let n=0;for(const k in bx)n+=bx[k];return n};
+function saveChest(c){if(c.keep){try{store&&store.setItem('diggykeep',JSON.stringify(keep))}catch(e){}}else saveSoon()}
+function chestMove(id,into){const c=chestAt;if(!c||mode!==1)return;const bx=chestBox(c),own=id<0?items:inv,k=String(id);
+  if(into){const n=own[k]|0;if(n<=0)return;own[k]=0;bx[k]=(bx[k]|0)+n;toast('📦 Put '+n+' '+kName(id)+' in.')}
+  else{const n=bx[k]|0;if(n<=0)return;delete bx[k];own[k]=(own[k]|0)+n;toast('🎒 Took '+n+' '+kName(id)+'.')}
+  blip(into?440:660,.06,'triangle');saveChest(c);renderHot();drawPanel()}
 // ---------- crafting, shop, goals panels ----------
 const RECIPES=[
  {o:PLANK,k:4,c:[[WOOD,1]]},
@@ -1452,7 +1469,7 @@ const RECIPES=[
  {o:GLASS,k:2,c:[[SAND,2]]},{o:SANDB,k:4,c:[[SAND,4]]},{o:CGLASS,k:2,c:[[GLASS,2],['g',1]]},{o:BRICK,k:2,c:[[DIRT,2],[SAND,1]]},
  {o:SHELF,k:1,c:[[PLANK,4]]},{o:SHELF2,k:1,c:[[PLANK,3],[GLASS,1]]},{o:HAY,k:1,c:[[-5,3]]},{o:BEDB,k:1,c:[[PLANK,3],[HAY,1]]},
  {o:CARPET,k:3,c:[[RED,1]]},{o:LAMP,k:1,c:[[GLASS,1],['g',3]]},{o:BOOM,k:1,c:[[SAND,2],['g',2]]},
- {o:GSTART,k:1,c:[[PLANK,2],[LEAF,1]]},{o:PETBED,k:1,c:[[HAY,1],[PLANK,1]]},{o:GCHECK,k:1,c:[[PLANK,2],[SAND,1]]},{o:GFIN,k:1,c:[[PLANK,2],[STONE,1]]},{o:COIN,k:4,c:[['g',1]]},{o:BOUNCY,k:2,c:[[LEAF,2],[PLANK,1]]},{o:OOPS,k:2,c:[[DIRT,2],['g',1]]}];
+ {o:GSTART,k:1,c:[[PLANK,2],[LEAF,1]]},{o:PETBED,k:1,c:[[HAY,1],[PLANK,1]]},{o:CHEST,k:1,c:[[PLANK,6]]},{o:KEEP,k:1,c:[[PLANK,4],['g',5]]},{o:GCHECK,k:1,c:[[PLANK,2],[SAND,1]]},{o:GFIN,k:1,c:[[PLANK,2],[STONE,1]]},{o:COIN,k:4,c:[['g',1]]},{o:BOUNCY,k:2,c:[[LEAF,2],[PLANK,1]]},{o:OOPS,k:2,c:[[DIRT,2],['g',1]]}];
 // blocks you painted: 2 stone + 1 treasure makes 4 (only offered once the block has been painted)
 for(let i=0;i<8;i++)RECIPES.push({o:CB0+i,k:4,c:[[STONE,2],['g',1]],cb:i});
 const SHOP=[{o:-1,k:3,p:2},{o:-6,k:4,p:2},{o:-7,k:4,p:2},{o:-8,k:2,p:3},{o:-2,k:2,p:3},{o:PLANK,k:8,p:3},{o:GLASS,k:4,p:3},{o:LADDER,k:6,p:3},
@@ -2093,6 +2110,13 @@ function makePanels(){
     if(has)h+='<button class="rec full" data-a="wback:0"><span class="ic">▶️</span><span class="tx"><b>Keep playing my World Card world</b>'+WCF[0].o[(decCard(readSlot(GAMES.card.key).wc)||[1])[0]]+'</span></button>';
     if(game==='card')h+='<p class="note">Share code for the world you are in: <b class="sel">'+fmtCode(encCard(wc)+encSeed(seed))+'</b><br>A friend who types it gets the same rules and the same land (not your buildings).</p>';
     h+='<div class="rec full joinrow"><span class="ic">🔑</span><input id="cardin" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="WORLD CODE" aria-label="World code"><button data-a="wimp:0" class="go">Get</button></div>';
+  }else if(panelKind==='chest'){
+    const c=chestAt,bx=c?chestBox(c):{};$('ptitle').textContent=c&&c.keep?'💝 Keepsake chest':'📦 Your chest';
+    h+='<p class="note">'+(c&&c.keep?'Things in here travel with you to <b>all your worlds</b>. Keep your favourites safe!':'Tap a thing to put all of it in. Tap it again in the chest to take it out.')+'</p>';
+    if(mode!==1){h+='<p class="note"><b>In Creative you already have everything.</b> Chests keep things in Survival.</p>'}
+    else{const row=(id,n,act)=>'<button class="rec" data-a="'+act+':'+id+'">'+iconOf(id)+'<span class="tx"><b>'+n+' '+kName(id)+'</b>'+(act==='cout'?'Tap to take out':'Tap to put in')+'</span></button>';
+      const inside=Object.keys(bx).filter(k=>bx[k]>0);h+='<p class="note"><b>In the chest</b>'+(inside.length?'':': nothing yet')+'</p>';for(const k of inside)h+=row(+k,bx[k],'cout');
+      const mine=[...Object.keys(inv).filter(k=>inv[k]>0),...Object.keys(items).filter(k=>items[k]>0)];h+='<p class="note"><b>Your bag</b>'+(mine.length?'':': empty')+'</p>';for(const k of mine)h+=row(+k,(+k<0?items:inv)[k],'cin')}
   }else if(panelKind==='book'){
     const cs=Object.keys(stick).filter(k=>k[0]==='c'),got=BOOK.filter(([k])=>stick[k]).length;
     $('ptitle').textContent='📒 Sticker book';
@@ -2164,6 +2188,7 @@ function makeAct(a,v){
     if(!q||!sd){toast('That world code does not look right. Check the letters.');return}
     if(el)el.value='';wcDraft=q;wcArm=0;wcStart(q,sd);toast('🃏 Got it! Same rules, same land.');return}
   if(a==='obook'){openPanel('book');return}
+  if(a==='cin'||a==='cout'){chestMove(v,a==='cin');return}
   if(a==='bpage'){const cs=Object.keys(stick).filter(k=>k[0]==='c');bookPage=v>=100?cs[v-100]:BOOK[v]&&BOOK[v][0];if(bookPage)openPanel('bpage');return}
   if(a==='omaker'){mkrUpd();openPanel('maker')}
   else if(a==='opaint')openPanel('paint');
@@ -2532,7 +2557,7 @@ requestAnimationFrame(frame);
 const SW_V='20261129a';
 try{if(/^https?:$/.test(location.protocol)&&window.top===window&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v='+SW_V).catch(()=>{})}catch(e){}
 window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wcDraft(){return wcDraft},set wcDraft(v){wcDraft=v},P,inp,act,getBlock,setBlock,heights,biome,W,D,H,WL,B:{CB0,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,SPRING,GCHEST,CLOUD,AIR,GRASS,DIRT,STONE,SAND,WOOD,LEAF,COAL,GOLD,GEM,ROCK,PLANK,WATER,LAMP,COBBLE,SBRICK,GLASS,CHEST,TALLG,SNOWG,BEDB,RED,
-    DOOR,DOORO,LADDER,FENCE,CRYSTAL,CRYSP,HAY,MBRICK,SANDB,CGLASS,CARPET,SLAB,SHELF2,MELON,CAKE,BOOM,FARM,WHEAT1,WHEAT2,WHEAT3,CARROT1,CARROT2,CARROT3,PETBED},
+    DOOR,DOORO,LADDER,FENCE,CRYSTAL,CRYSP,HAY,MBRICK,SANDB,CGLASS,CARPET,SLAB,SHELF2,MELON,CAKE,BOOM,FARM,WHEAT1,WHEAT2,WHEAT3,CARROT1,CARROT2,CARROT3,PETBED,KEEP},
   get animals(){return animals},get villages(){return villages},get caves(){return caves},get tower(){return tower},
   get hp(){return hp},set hp(v){hp=v},setTod(t){tod=t},get tod(){return tod},get light(){return light},setSel(b){selB=b;renderHot()},get sel(){return selB},
   get inv(){return inv},get items(){return items},get gems(){return gems},set gems(v){gems=v},get tier(){return tier},set tier(v){tier=v;renderHot()},
@@ -2543,7 +2568,7 @@ window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wc
   get game(){return game},GAMES,play,loadGame,Net,netHost,netJoin,netLeave,sendEmote,nickName,get ob(){return ob},set ob(v){ob=v},obAdvance,obPhase,PHASES,OB:[OBX,OBY,OBZ],
   get crits(){return crits},get cblk(){return cblk},makeAct,MKR,PNT,mk,ALLSP,GLOOP,mount,dismount,rideStats,JOBS,get PETP(){return PETP},spFromCode,encCrit,decCrit,hatch,run,coins,encBlk,decBlk,paintPx,get atlasURL(){return atlasURL},
   get hunt(){return hunt},get huntSpots(){return huntSpots},huntCount,get skyIsl(){return skyIsl},get home(){return home},get voidW(){return voidW},get peace(){return peace},get netGuest(){return netGuest},done,
-get seed(){return seed},get stick(){return stick},PETNAMES,wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
+get seed(){return seed},get stick(){return stick},get keep(){return keep},PETNAMES,wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
 })();
 </script>
 </body>
