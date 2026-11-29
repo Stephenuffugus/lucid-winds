@@ -70,7 +70,7 @@ ok('eat_bread_heals', hp === 9, hp);
 await unpanel(pg);
 // ---- taming + follow
 const t = await ev(pg, `()=>{const d=__dbg;const a=d.animals.find(a=>a.sp.n==="Pig"||a.sp.n==="Sheep"||a.sp.n==="Cow");a.x=d.P.x;a.z=d.P.z-2.2;a.y=d.P.y;a.vy=0;a.moving=false;
-  d.items[-8]=2;d.setSel(-8);aimP(a.x,a.y+a.sp.leg+a.sp.bh*.5,a.z);d.act(true);window._pet=a;return [a.pet===true,d.items[-8],d.goals.tame,a.sp.n]}`);
+  d.items[-8]=2;d.setSel(-8);aimP(a.x,a.y+a.sp.leg+a.sp.bh*.5,a.z);d.act(true);window._pet=a;return [a.pet===true,d.items[-8],d.goals.tame,a.sp.n,document.getElementById('toast').textContent]}`);
 ok('tame', t[0] && t[1] === 1 && t[2] === 1, t);
 await ev(pg, '()=>{const d=__dbg;d.setSel(0);d.P.pitch=-.25}');
 await pg.wait_for_timeout(600); await pg.screenshot({ path: S + 'd6_pet.png' });

@@ -6,9 +6,9 @@
 <title>Diggy Critters</title>
 <meta name="description" content="A cozy dig-and-build game with critters you can invent. Designed by Penny.">
 <meta name="theme-color" content="#2f9fe0">
-<link rel="manifest" href="./manifest.webmanifest?v=20261129b">
-<link rel="icon" href="./icon-192.png?v=20261129b">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261129b">
+<link rel="manifest" href="./manifest.webmanifest?v=20261129c">
+<link rel="icon" href="./icon-192.png?v=20261129c">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261129c">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;touch-action:none;overscroll-behavior:none}
@@ -28,7 +28,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;font-family:ui
 #map.big{width:184px;height:184px}
 @media (orientation:landscape) and (max-height:540px){#map{top:10px;right:200px}#map.big{width:150px;height:150px}}
 #toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);background:rgba(20,30,50,.82);color:#fff;font-weight:800;font-size:16px;padding:8px 16px;border-radius:14px;pointer-events:none;opacity:0;transition:opacity .25s;max-width:90vw;text-align:center;z-index:20}
-body.pan #toast{top:auto;bottom:16px}
+body.pan #toast{top:auto;bottom:calc(86px + env(safe-area-inset-bottom))}
 #panel{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,20,40,.45);z-index:12;padding:10px}
 #pcard{width:100%;max-width:470px;max-height:100%;display:flex;flex-direction:column;background:#fffdf5;border:4px solid #3b2a1a;border-radius:18px;box-shadow:0 6px 0 #3b2a1a;color:#3b2a1a;overflow:hidden}
 #phead{display:flex;align-items:center;gap:8px;padding:10px 10px 8px 14px;border-bottom:3px solid #eadfc8}
@@ -346,10 +346,10 @@ function genNormal(){
     if(world[I(x,h+1,z)]!==AIR)continue;
     if(top===GRASS){
       if(r<.012){const th=4+(hash(x,998,z)>0.5?1:0);
-        for(let dy=th-2;dy<=th+1;dy++){const rr=dy>=th?1:2;
-          for(let dz=-rr;dz<=rr;dz++)for(let dx=-rr;dx<=rr;dx++){
-            if(rr===2&&Math.abs(dx)===2&&Math.abs(dz)===2&&hash(x+dx,h+dy,z+dz)>0.4)continue;
-            const i=I(x+dx,h+dy,z+dz);if(world[i]===AIR||PLANT[world[i]])world[i]=LEAF}}
+        // a pom-pom tree: a round ball of leaves (a ball cut from blocks, corners off) on a pale trunk
+        for(let dy=-2;dy<=2;dy++)for(let dz=-3;dz<=3;dz++)for(let dx=-3;dx<=3;dx++){
+            if(dx*dx+dz*dz+dy*dy*1.5>7.6)continue;
+            const i=I(x+dx,h+th+dy,z+dz);if(world[i]===AIR||PLANT[world[i]])world[i]=LEAF}
         for(let dy=1;dy<=th;dy++)world[I(x,h+dy,z)]=WOOD}
       else if(r<.10)world[I(x,h+1,z)]=TALLG;
       else if(r<.118)world[I(x,h+1,z)]=r<.109?FLR:FLOWY;
@@ -540,7 +540,7 @@ function genTower(R){
     for(let z=z0;z<=z0+4;z++)for(let x=x0;x<=x0+4;x++){
       const edge=x===x0||x===x0+4||z===z0||z===z0+4,corner=(x===x0||x===x0+4)&&(z===z0||z===z0+4);
       for(let y=heights[z*W+x]+1;y<=y0;y++)world[I(x,y,z)]=COBBLE;
-      for(let y=y0+1;y<=y0+TH;y++)world[I(x,y,z)]=edge?(hash(x,y,z)<.3?MBRICK:SBRICK):AIR;
+      for(let y=y0+1;y<=y0+TH;y++)world[I(x,y,z)]=edge?((y-y0)%4<2?BRICK:SBRICK):AIR;
       world[I(x,top,z)]=PLANK;
       if(edge)world[I(x,top+1,z)]=corner?SBRICK:FENCE;
       if(corner)world[I(x,top+2,z)]=LAMP;
@@ -700,12 +700,59 @@ let atlasPx;
   for(let i=0;i<8;i++)tile(98+i,(x,y)=>{const head=Math.hypot(x-6,(y-10.5)*1.2)<2.2,stem=x>=7&&x<=8&&y>=3&&y<=10,flag=y>=3&&y<=4&&x>=8&&x<=11;return head||stem||flag?[255,255,250]:bord(x,y)?MB[i].map(v=>v*.7):n(MB[i],10)});
   // pet bed: a round cushion with a paw print
   tile(95,(x,y)=>{const r=Math.hypot(x-7.5,y-7.5),paw=Math.hypot(x-7.5,y-9)<2.2||[[4.6,5.4],[7.5,4.2],[10.4,5.4]].some(p=>Math.hypot(x-p[0],y-p[1])<1.2);return r>7.6?[150,96,60]:r>6.2?n([196,120,150],8):paw?[226,112,150]:n([252,206,222],6)});
-  // Diggy's own look: every solid tile gets a soft rounded rim, like a toy block (cutout tiles, water and the white tile are left alone)
-  for(let t=0;t<128;t++){if(t===14||t===16||t>=79&&t<=86)continue;const ox=(t%8)*16,oy=(t>>3)*16;let cut=false;
+  // ===== THE TOY BOX: one storybook palette, flat painted shapes, no pixel noise (29 Nov, round two) =====
+  const TP={grass:[126,206,82],grassL:[170,230,112],grassD:[88,166,74],earth:[214,150,96],earthL:[236,184,132],earthD:[172,108,74],
+    stone:[170,164,198],stoneL:[200,196,224],stoneD:[128,122,164],honey:[232,176,92],honeyD:[188,128,62],pale:[246,226,186],
+    water:[64,198,212],waterL:[138,228,232],snow:[255,248,236],snowD:[218,212,232],sand:[250,208,168],sandD:[230,174,138],
+    red:[234,90,98],pink:[246,152,192],gold:[252,204,70],blue:[98,142,236],purple:[164,114,226],white:[255,255,250],ink:[70,62,92],orange:[248,150,64],teal:[60,182,172],leaf:[104,190,96]};
+  const PALL=Object.values(TP);
+  const near=(r,g,b)=>{let best=PALL[0],bd=1e9;for(const p of PALL){const q=(p[0]-r)**2+(p[1]-g)**2+(p[2]-b)**2;if(q<bd){bd=q;best=p}}return best};
+  const T=(i,fn)=>tile(i,(x,y)=>{const c=fn(x,y);return c.length>3?c:[c[0],c[1],c[2],255]});
+  const dot=(x,y,cx,cy,r)=>(x-cx)*(x-cx)+(y-cy)*(y-cy)<=r*r;
+  // 1) every tile so far: blur away the speckle, snap to the palette, keep the three commonest tones (rainbow glass and the Boom Block keep their rainbow)
+  const OWN=new Set([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,20,21,30,31,32,35,52,53,54]),RAINBOW=new Set([55,64,65]);
+  for(let t=0;t<106;t++){if(t===16||t>=79&&t<=86||OWN.has(t))continue;const ox=(t%8)*16,oy=(t>>3)*16,K=(x,y)=>((oy+y)*AW+ox+x)*4,out=[];
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){const k=K(x,y);if(d[k+3]<128){out.push(null);continue}let r=0,g=0,b=0,n=0;
+      for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const xx=x+i,yy=y+j;if(xx<0||yy<0||xx>15||yy>15)continue;const q=K(xx,yy);if(d[q+3]<128)continue;const w=(i||j)?1:3;r+=d[q]*w;g+=d[q+1]*w;b+=d[q+2]*w;n+=w}
+      out.push(near(r/n,g/n,b/n))}
+    if(!RAINBOW.has(t)){const cnt=new Map();for(const c of out)if(c)cnt.set(c,(cnt.get(c)||0)+1);const keep=[...cnt.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3).map(e=>e[0]);
+      for(let i=0;i<256;i++)if(out[i]&&!keep.includes(out[i])){const c=out[i];let bk=keep[0],bd=1e9;for(const p of keep){const q=(p[0]-c[0])**2+(p[1]-c[1])**2+(p[2]-c[2])**2;if(q<bd){bd=q;bk=p}}out[i]=bk}}
+    // lone pixels take their neighbours' colour, so every shape is two pixels or more across
+    for(let pass=0;pass<2;pass++)for(let y=0;y<16;y++)for(let x=0;x<16;x++){const c=out[y*16+x];if(!c)continue;const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([i,j])=>x+i>=0&&x+i<16&&y+j>=0&&y+j<16?out[(y+j)*16+x+i]:null).filter(Boolean);
+      if(nb.length&&!nb.includes(c)){const m=new Map();for(const q of nb)m.set(q,(m.get(q)||0)+1);out[y*16+x]=[...m.entries()].sort((a,b)=>b[1]-a[1])[0][0]}}
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){const c=out[y*16+x];if(!c)continue;const k=K(x,y);d[k]=c[0];d[k+1]=c[1];d[k+2]=c[2]}}
+  // 2) the world's own blocks, painted by hand in the palette
+  const scal=x=>8+((x%4===1||x%4===2)?2:0); // a felt cap of grass over half the side: scallops four pixels wide, a row of stitches
+  T(0,()=>TP.grass);T(106,()=>TP.grass);
+  T(107,(x,y)=>dot(x,y,10.5,5.5,2.2)&&!dot(x,y,10.5,5.5,.9)?TP.white:dot(x,y,10.5,5.5,1)?TP.gold:TP.grass);            // a daisy
+  T(108,(x,y)=>(Math.abs(x-4.5)<=1&&y>=8&&y<=12&&(y-8)>=Math.abs(x-4.5)*2-1)||(Math.abs(x-6.5)<=1&&y>=6&&y<=12&&(y-6)>=Math.abs(x-6.5)*2-1)?TP.grassD:TP.grass); // a darker tuft
+  T(1,(x,y)=>y<scal(x)?((y===3&&x%4<2)?TP.grassL:TP.grass):TP.earth);
+  T(2,(x,y)=>dot(x,y,4.5,10.5,1.6)||dot(x,y,11,5,1.4)?TP.earthL:TP.earth);
+  T(3,(x,y)=>dot(x,y,5,5,2.4)||dot(x,y,11,11,2)?TP.stoneL:TP.stone);
+  T(4,()=>TP.sand);T(109,(x,y)=>dot(x,y,6,9,1.6)?TP.pink:TP.sand);T(110,(x,y)=>(y===7||y===8)&&x>=3&&x<=12?TP.sandD:TP.sand);
+  T(30,()=>TP.snow);T(111,(x,y)=>Math.abs(x-9.5)+Math.abs(y-6.5)<=2?TP.snowD:TP.snow);T(112,(x,y)=>(y===10||y===11)&&x>=2&&x<=9?TP.snowD:TP.snow);
+  T(31,(x,y)=>y<scal(x)?((y===3&&x%4<2)?TP.snowD:TP.snow):TP.earth);
+  T(5,(x,y)=>x===7||x===8?TP.honey:TP.pale);                                      // a pale trunk with one wide grain line
+  T(6,(x,y)=>{const r=Math.max(Math.abs(x-7.5),Math.abs(y-7.5));return r>5.5?TP.pale:r>3.5?TP.honeyD:TP.honey});  // a ring on top
+  T(7,(x,y)=>dot(x,y,4,4,2.4)||dot(x,y,11.5,6,2.4)||dot(x,y,6,11.5,2.4)||dot(x,y,13,13,1.6)?TP.grassL:TP.grass); // leaves: spring green with big round dots
+  T(35,(x,y)=>dot(x,y,4,5,2)||dot(x,y,11,11,2)?TP.grass:TP.grassD);
+  T(12,(x,y)=>y===7||y===8?TP.honeyD:TP.honey);                                   // planks: honey with one wide grain line
+  const bricks=(c,m)=>(x,y)=>(y===7||y===15||(x===0&&y<7)||(x===8&&y>7))?m:c;     // four big painted bricks
+  T(13,bricks(TP.red,TP.earthL));T(21,bricks(TP.stone,TP.stoneD));T(52,bricks(TP.sand,TP.sandD));
+  T(20,(x,y)=>dot(x,y,4,4,3)||dot(x,y,11.5,5,2.6)||dot(x,y,7,11.5,3)?TP.stoneL:TP.stone);
+  T(53,(x,y)=>dot(x,y,7.5,7.5,4)?TP.sandD:TP.sand);T(54,(x,y)=>y===4||y===11?TP.sandD:TP.sand);
+  T(14,(x,y)=>(y===6||y===7)&&(x+2)%8<5?TP.waterL:TP.water);
+  T(32,(x,y)=>(x+y===10||x+y===11)?TP.white:TP.waterL);
+  T(11,(x,y)=>dot(x,y,5,6,2.4)||dot(x,y,11,11,2.4)?TP.stone:TP.stoneD);
+  T(8,(x,y)=>dot(x,y,7.5,7.5,4.2)?(dot(x,y,6,6,1.4)?TP.stoneD:TP.ink):TP.stone);  // a round coal lump
+  T(9,(x,y)=>{const a=Math.atan2(y-7.5,x-7.5),r=Math.hypot(x-7.5,y-7.5);return r<3+2.6*Math.max(0,Math.cos(a*5-1.57))+(r<3?1:0)?TP.gold:TP.stone}); // a gold star
+  T(10,(x,y)=>{const dx=Math.abs(x-7.5),dy=y-7.5;return dy>-4&&dy<5&&dx<4.5-(dy>0?dy:0)*.9?(dy<-1?TP.white:TP.teal):TP.stone}); // a faceted gem
+  // 3) toy-block bevel on every solid cube tile that is not a ground top: one pixel lighter top and left, darker bottom and right, darker corners
+  const GROUND=new Set([0,4,30,106,107,108,109,110,111,112]);
+  for(let t=0;t<113;t++){if(t===14||t===16||t>=79&&t<=86||GROUND.has(t))continue;const ox=(t%8)*16,oy=(t>>3)*16;let cut=false;
     for(let k=0;k<256&&!cut;k++)if(d[((oy+(k>>4))*AW+ox+(k&15))*4+3]<255)cut=true;if(cut)continue;
-    for(let y=0;y<16;y++)for(let x=0;x<16;x++){const k=((oy+y)*AW+ox+x)*4,cx=Math.min(x,15-x),cy=Math.min(y,15-y);
-      let f=0;if(cx+cy===0)f=-46;else if(cx+cy===1)f=-20;else if(x===0||y===0)f=18;else if(x===15||y===15)f=-22;else if(x===1||y===1)f=7;else if(x===14||y===14)f=-8;
-      if(f){d[k]=cl(d[k]+f);d[k+1]=cl(d[k+1]+f);d[k+2]=cl(d[k+2]+f)}}}
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){const k=((oy+y)*AW+ox+x)*4,corner=(x===0||x===15)&&(y===0||y===15);
+      const m=corner||x===15||y===15?.8:(x===0||y===0)?1.16:0;if(m){d[k]=cl(d[k]*m+(m>1?14:0));d[k+1]=cl(d[k+1]*m+(m>1?14:0));d[k+2]=cl(d[k+2]*m+(m>1?14:0))}}}
   ctx.putImageData(img,0,0);atlasPx=new Uint8Array(d.buffer.slice(0));
 })();
 // average colour of every tile (for particles and the minimap)
@@ -748,6 +795,7 @@ function boxFaces(x,y,z,x0,y0,z0,x1,y1,z1,tl,em){
 }
 // simple light, baked when a chunk is built: the sky lights what is under open sky (leaves let it through), caves and rooms get
 // gently dimmer the deeper they are (never below about half), and lamps and crystals glow onto the faces near them
+const GVAR=[];GVAR[GRASS]=[0,106,107,108];GVAR[SAND]=[4,109,4,110];GVAR[SNOWG]=[30,30,111,112];
 const TOPL=new Int16Array(18*18),LAMPS=new Array(NCX*NCZ).fill(null);let lampL=[],lX0=0,lZ0=0;
 // the glowing blocks of one chunk, remembered until something glowing is placed or dug there
 function chunkLamps(cx,cz){if(cx<0||cz<0||cx>=NCX||cz>=NCZ)return[];const k=cz*NCX+cx;if(LAMPS[k])return LAMPS[k];const L=[];
@@ -761,7 +809,7 @@ function buildChunk(cx,cz){
   for(let z=-1;z<=16;z++)for(let x=-1;x<=16;x++){const wx=x0+x,wz=z0+z;let y=0;if(wx>=0&&wz>=0&&wx<W&&wz<D){y=H-1;while(y>0){const b=world[(y*D+wz)*W+wx];if(OPAQUE[b]&&b!==LEAF&&b!==PINE)break;y--}}TOPL[(z+1)*18+x+1]=y}
   for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const L=chunkLamps(cx+dx,cz+dz);for(let i=0;i<L.length;i+=3)if(L[i]>x0-7&&L[i]<x0+23&&L[i+2]>z0-7&&L[i+2]<z0+23)lampL.push(L[i],L[i+1],L[i+2])}
   // a field of hundreds of lamps would make every face slow: keep the 96 nearest the middle of the chunk (light is full there anyway)
-  if(lampL.length>288){const c=[];for(let i=0;i<lampL.length;i+=3)c.push([(lampL[i]-x0-8)**2+(lampL[i+2]-z0-8)**2,i]);c.sort((a,b)=>a[0]-b[0]);const n=[];for(let j=0;j<96;j++){const i=c[j][1];n.push(lampL[i],lampL[i+1],lampL[i+2])}lampL=n}
+  if(lampL.length>96){const c=[];for(let i=0;i<lampL.length;i+=3)c.push([(lampL[i]-x0-8)**2+(lampL[i+2]-z0-8)**2,i]);c.sort((a,b)=>a[0]-b[0]);const n=[];for(let j=0;j<32;j++){const i=c[j][1];n.push(lampL[i],lampL[i+1],lampL[i+2])}lampL=n}
   for(let y=0;y<H;y++)for(let z=z0;z<z0+CS;z++)for(let x=x0;x<x0+CS;x++){
     const b=world[(y*D+z)*W+x];if(b===AIR)continue;
     const tl=TILES[b];
@@ -784,7 +832,7 @@ function buildChunk(cx,cz){
       let nb;
       if(ny>=H)nb=AIR;else if(ny<0||nx<0||nz<0||nx>=W||nz>=D)continue;else nb=world[(ny*D+nz)*W+nx];
       if(OPAQUE[nb]||nb===b)continue;
-      const t=f===2?tl[0]:f===3?tl[2]:tl[1],tx=t%8,ty=t>>3;
+      let t=f===2?tl[0]:f===3?tl[2]:tl[1];if(f===2&&GVAR[b]){let q=Math.imul(x,73856093)^Math.imul(z,19349663)^Math.imul(y,83492791);q=Math.imul(q^(q>>>13),1274126177);t=GVAR[b][(q>>>24)&3]}const tx=t%8,ty=t>>3;
       const u0=tx*TU+EU,u1=(tx+1)*TU-EU,v0=ty*TV+EV,v1=(ty+1)*TV-EV,s=em?3:F.s*lit(nx,ny,nz),c=F.c;
       for(let j=0;j<6;j++){const k=ORD[j],p=c[k];
         cv8(x+p[0],y+p[1]-(p[1]?low:0),z+p[2],(k===1||k===2)?u1:u0,k>=2?v0:v1,s)}
@@ -891,7 +939,7 @@ function stepPlayer(dt){
 // ---------- creatures ----------
 const SPECIES=[
  {n:'Pig',e:'🐷',say:'Oink!',bw:.5,bh:.45,bl:.8,leg:.22,hs:.42,body:[.95,.62,.68],head:[.97,.68,.73],legc:[.85,.5,.58],speed:1.1},
- {n:'Cow',e:'🐮',say:'Moo!',bw:.6,bh:.55,bl:1,leg:.4,hs:.45,body:[.36,.24,.16],head:[.93,.9,.86],legc:[.9,.88,.84],speed:.9},
+ {n:'Cow',e:'🐮',say:'Moo!',bw:.6,bh:.55,bl:1,leg:.4,hs:.45,body:[.99,.9,.74],head:[.99,.96,.9],legc:[.86,.62,.42],speed:.9},
  {n:'Sheep',e:'🐑',say:'Baa!',bw:.64,bh:.58,bl:.85,leg:.3,hs:.36,body:[.96,.96,.93],head:[.98,.86,.76],legc:[.42,.34,.32],speed:1},
  {n:'Chicken',e:'🐔',say:'Bawk bawk!',bw:.3,bh:.3,bl:.4,leg:.18,hs:.22,body:[.98,.98,.96],head:[.98,.98,.96],legc:[.95,.7,.2],speed:1.3,two:1},
  {n:'Fox',e:'🦊',say:'Yip yip!',bw:.36,bh:.34,bl:.75,leg:.24,hs:.34,body:[.93,.5,.15],head:[.95,.55,.2],legc:[.25,.18,.15],speed:1.9},
@@ -899,7 +947,7 @@ const SPECIES=[
  {n:'Blorp',e:'👾',say:'Blorp blorp!',bw:.55,bh:.5,bl:.55,leg:.12,hs:.3,body:[.62,.36,.9],head:[.7,.45,.95],legc:[.45,.25,.7],speed:.8,hop:1},
  {n:'Bunny',e:'🐰',say:'Sniff sniff!',bw:.26,bh:.24,bl:.4,leg:.1,hs:.22,body:[.86,.8,.72],head:[.9,.85,.78],legc:[.8,.74,.66],speed:1.6,hop:1},
  {n:'Penguin',e:'🐧',say:'Honk!',bw:.34,bh:.5,bl:.3,leg:.08,hs:.28,body:[.12,.13,.18],head:[.12,.13,.18],legc:[.95,.6,.1],speed:.8,two:1,up:1}];
-const VILLAGER={n:'Villager',e:'🧑‍🌾',bw:.42,bh:.6,bl:.26,leg:.6,hs:.38,body:[.3,.5,.8],head:[.93,.74,.58],legc:[.3,.25,.2],speed:1,two:1,up:1};
+const VILLAGER={n:'Villager',e:'🧑‍🌾',bw:.42,bh:.6,bl:.26,leg:.6,hs:.38,body:[.3,.5,.8],head:[.97,.8,.56],legc:[.3,.25,.2],speed:1,two:1,up:1};
 const GLOOP={n:'Gloop',e:'👻',bw:.62,bh:.55,bl:.62,leg:.04,hs:0,body:[.24,.1,.34],head:[0,0,0],legc:[.16,.06,.24],speed:2.2,hop:1};
 const FISH={n:'Fish',e:'🐟',say:'Blub blub!',bw:.12,bh:.2,bl:.38,leg:0,hs:0,body:[.95,.55,.2],speed:1.1,swim:1};
 const BFLY={n:'Butterfly',e:'🦋',say:'Flutter flutter!',bw:.06,bh:.06,bl:.18,leg:0,hs:0,body:[.2,.16,.16],speed:1.3,flyer:1};
@@ -1026,9 +1074,12 @@ let dyn=new Float32Array(1<<17),dynN=0;
 function dv(x,y,z,r,g,b){if(dynN+8>dyn.length){const nb=new Float32Array(dyn.length*2);nb.set(dyn.subarray(0,dynN));dyn=nb}
   dyn[dynN++]=x;dyn[dynN++]=y;dyn[dynN++]=z;dyn[dynN++]=UW;dyn[dynN++]=VW;dyn[dynN++]=r;dyn[dynN++]=g;dyn[dynN++]=b}
 // fo: draw only that one face (flat decals like eyes and cheeks need just their front: 6 vertices instead of 36)
+// faces turned away from the eye are skipped (about half of every creature), so less goes to the GPU each frame
+let BEYE=[0,0,0];
 function box(a,sh_,ch_,x0,y0,z0,sx,sy,sz,c,fo){
-  const em=c[0]>1.5;
-  for(let f=fo===undefined?0:fo;f<(fo===undefined?6:fo+1);f++){const F=FACES[f],s=em?1:F.s,cc=F.c;
+  const em=c[0]>1.5,mx=x0+sx/2,mz=z0+sz/2,bx=a.x+mx*ch_+mz*sh_-BEYE[0],by=a.yy+y0+sy/2-BEYE[1],bz=a.z-mx*sh_+mz*ch_-BEYE[2];
+  for(let f=fo===undefined?0:fo;f<(fo===undefined?6:fo+1);f++){const F=FACES[f],s=em?1:F.s,cc=F.c,dd=F.d;
+    if(fo===undefined&&(dd[0]*ch_+dd[2]*sh_)*bx+dd[1]*by+(dd[2]*ch_-dd[0]*sh_)*bz>=0)continue;
     for(let j=0;j<6;j++){const p=cc[ORD[j]],lx=x0+p[0]*sx,ly=y0+p[1]*sy,lz=z0+p[2]*sz;
       dv(a.x+lx*ch_+lz*sh_,a.yy+ly,a.z-lx*sh_+lz*ch_,c[0]*s,c[1]*s,c[2]*s)}}
 }
@@ -1050,7 +1101,7 @@ function drawAnimal(a){
     B(-.2,.26,.31,.13,.15,.02,GLOW);B(.07,.26,.31,.13,.15,.02,GLOW);return}
   const lw=Math.min(.14,s.bw*.3),lx=s.bw/2-lw/2,lz=s.bl/2-lw/2-.03;
   for(const x of[-lx,lx])for(const z of(s.two?[0]:[-lz,lz]))B(x-lw/2,0,z-lw/2,lw,s.leg,lw,s.legc);
-  B(-s.bw/2,s.leg,-s.bl/2,s.bw,s.bh,s.bl,body);
+  B(-s.bw/2,s.leg,-s.bl/2,s.bw,s.bh,s.bl,body);B(-s.bw/2+.05,s.leg+s.bh,-s.bl/2+.05,s.bw-.1,.04,s.bl-.1,body);
   // Diggy critters have big round heads, so they read as cuddly toys
   const hs=s.hs*1.32,hz=s.up?-hs/2:s.bl/2-.12,hy=s.up?s.leg+s.bh-.04:s.leg+s.bh-hs*.4;
   B(-hs/2,hy,hz,hs,hs,hs,s.head);B(-hs/2+.025,hy-.025,hz+.025,hs-.05,hs+.05,hs-.05,s.head);
@@ -1063,13 +1114,21 @@ function drawAnimal(a){
   else if(s.n==='Fox'){B(-.08,s.leg+s.bh*.4,-s.bl/2-.3,.16,.16,.3,s.body);B(-.09,s.leg+s.bh*.4-.01,-s.bl/2-.42,.18,.18,.12,WHT);
     B(-hs/2,hy+hs,hz+hs*.3,hs*.28,hs*.3,.08,s.legc);B(hs/2-hs*.28,hy+hs,hz+hs*.3,hs*.28,hs*.3,.08,s.legc)}
   else if(s.n==='Cow'){B(-hs/2-.04,hy+hs*.8,hz+hs*.4,.08,.16,.08,WHT);B(hs/2-.04,hy+hs*.8,hz+hs*.4,.08,.16,.08,WHT);B(-hs*.3,hy+hs*.04,hz+hs,hs*.6,hs*.26,.04,[.95,.7,.7]);
-    B(-s.bw/2-.006,s.leg+s.bh*.3,-.15,s.bw+.012,s.bh*.71,.38,WHT)}
+    B(-s.bw/2-.006,s.leg+s.bh*.3,-.15,s.bw+.012,s.bh*.71,.38,[.92,.64,.34])}
   else if(s.n==='Sheep'){B(-s.bw/2+.06,s.leg+s.bh,-s.bl/2+.08,s.bw-.12,.08,s.bl-.16,body);for(const sx of[-1,1])B(sx*hs*.42-.05,hy+hs*.62,hz+hs*.4,.1,.07,.14,s.legc)}
   else if(s.n==='Blorp'){B(-.03,s.leg+s.bh,-.03,.06,.25,.06,s.legc);B(-.07,s.leg+s.bh+.25,-.07,.14,.14,.14,[1,.85,.2])}
   else if(s.n==='Bunny'){B(-hs*.4,hy+hs,hz+hs*.3,hs*.25,hs*.9,.06,s.head);B(hs*.15,hy+hs,hz+hs*.3,hs*.25,hs*.9,.06,s.head);B(-.06,s.leg+s.bh*.5,-s.bl/2-.08,.12,.12,.1,WHT)}
   else if(s.n==='Penguin'){B(-s.bw/2+.06,s.leg+.04,s.bl/2,s.bw-.12,s.bh-.1,.02,WHT);B(-.05,hy+hs*.2,hz+hs,.1,.06,.09,[1,.65,.1]);
     B(-s.bw/2-.06,s.leg+.1,-.08,.06,.34,.16,body);B(s.bw/2,s.leg+.1,-.08,.06,.34,.16,body)}
-  else if(s.n==='Villager'){ // the trader: little arms, a white apron, and a wide straw sun hat with a red band
+  // a feature no farm animal has, so every wild critter is a cousin of the invented ones
+  const LF=[.46,.82,.36],PM=[1,.94,.86];
+  if(s.n==='Pig'){B(-.015,hy+hs,hz+hs*.45,.03,.08,.03,LF);B(-.02,hy+hs+.07,hz+hs*.3,.18,.03,.12,LF)}
+  else if(s.n==='Cow'){for(const sx of[-1,1]){B(sx*hs*.22-.015,hy+hs,hz+hs*.35,.03,.2,.03,BLK);B(sx*hs*.22-.045,hy+hs+.2,hz+hs*.35-.03,.09,.09,.09,[.96,.6,.72])}}
+  else if(s.n==='Sheep'||s.n==='Chicken'){const r=s.n==='Sheep'?.18:.2;B(-r/2,s.leg+s.bh*.5,-s.bl/2-r*.8,r,r,r,PM)}
+  else if(s.n==='Fox'||s.n==='Bunny'){for(const f of[-.3,0,.3])F(-s.bw*.18,s.leg+s.bh+.002,f*s.bl-.05,s.bw*.36,.012,.1,PM)}
+  else if(s.n==='Frog'){B(-.02,hy+hs,hz+hs*.4,.03,.06,.03,LF);B(-.1,hy+hs+.05,hz+hs*.25,.2,.03,.14,LF)}
+  else if(s.n==='Penguin'){B(-hs/2+.02,hy+hs,hz+.02,hs-.04,.08,hs-.04,[.92,.36,.4]);B(-.05,hy+hs+.08,hz+hs/2-.05,.1,.1,.1,PM)}
+  if(s.n==='Villager'){for(const sx of[-1,1])B(sx*(hs/2+.03)-.06,hy+hs*.62,hz+hs*.35,.12,.14,.1,s.head);B(-.05,s.leg+.18,-s.bl/2-.14,.1,.1,.16,s.head); // the trader, a critter too: little arms, a white apron, and a wide straw sun hat with a red band
     B(-s.bw/2-.09,s.leg+s.bh-.4,-.06,.09,.34,.12,body);B(s.bw/2,s.leg+s.bh-.4,-.06,.09,.34,.12,body);B(-s.bw/2+.06,s.leg+.06,s.bl/2,s.bw-.12,s.bh-.2,.02,WHT);
     const jb=tjob(a);if(jb===1){B(-hs/2-.03,hy+hs,hz-.03,hs+.06,.14,hs+.06,[1,.82,.2]);B(-hs/2+.06,hy+hs+.14,hz+.06,hs-.12,.06,hs-.12,[1,.82,.2]);B(-hs/2+.05,hy+hs-.01,hz+hs-.02,hs-.1,.04,.12,[1,.82,.2])}
     else if(jb===2){B(-hs/2+.02,hy+hs,hz+.02,hs-.04,.08,hs-.04,WHT);B(-hs/2-.02,hy+hs+.08,hz-.02,hs+.04,.2,hs+.04,WHT)}
@@ -1107,9 +1166,9 @@ function raycast(o,d,max){
     if(b!==AIR&&b!==WATER)return{x,y,z,px,py,pz,t};
   }
   return null}
-function animalHit(o,d,max){
+function animalHit(o,d,max,only){
   let best=null,bt=max;
-  for(const a of animals){if(a===P.ride)continue;const vx=a.x-o[0],vy=a.y+a.sp.leg+a.sp.bh*.5-o[1],vz=a.z-o[2],tp=vx*d[0]+vy*d[1]+vz*d[2];
+  for(const a of animals){if(a===P.ride||(only&&!only(a)))continue;const vx=a.x-o[0],vy=a.y+a.sp.leg+a.sp.bh*.5-o[1],vz=a.z-o[2],tp=vx*d[0]+vy*d[1]+vz*d[2];
     if(tp<=0||tp>=bt)continue;const r=Math.max(.38,a.sp.bl*.55,a.sp.bh*.6);
     if(vx*vx+vy*vy+vz*vz-tp*tp<r*r){best=a;bt=tp}}
   return best}
@@ -1414,6 +1473,8 @@ function dirAt(sx,sy){
 function act(place,rep,dir){
   // a critter standing in tall grass or flowers can still be tapped through them
   const o=[P.x,P.y+1.6+P.lift,P.z],d=dir||fwd(),hit=raycast(o,d,6);let an=animalHit(o,d,hit?(PLANT[getBlock(hit.x,hit.y,hit.z)]&&!isCrop(getBlock(hit.x,hit.y,hit.z))?hit.t+1.2:hit.t):6);
+  // holding food: a butterfly or fish fluttering through the line does not take the tap meant for the animal behind it
+  {const it0=selB<0?ITEMS[selB]:null;if(place&&it0&&(it0.food>0||selB===-5)&&an&&!an.hostile&&!(SPECIES.includes(an.sp)||an.sp.custom)){const fa=animalHit(o,d,hit?hit.t:6,q=>!q.hostile&&(SPECIES.includes(q.sp)||!!q.sp.custom));if(fa)an=fa}}
   if(an&&rep&&an.pet&&hit)an=null; // holding to dig reaches past your pet
   if(an&&G.world==='one'&&selB===0&&hit&&hit.x===OBX&&hit.y===OBY&&hit.z===OBZ)an=null; // nothing gets between you and the magic block
   if(an){
@@ -1769,7 +1830,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()})
 
 // ---------- sky: sun, moon, stars (static buffer, rotated by time of day) + drifting blocky clouds ----------
 function mul4(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s}return o}
-const skyBuf=gl.createBuffer(),cloudBuf=gl.createBuffer();let skyStarN=0,skyN=0,cloudN=0,sunN=12;const CLOUDP=256;
+const CLC=[],skyBuf=gl.createBuffer(),cloudBuf=gl.createBuffer();let skyStarN=0,skyN=0,cloudN=0,sunN=12;const CLOUDP=256;
 (function(){
   const a=[];let s=777;const r=()=>{s=Math.imul(s,1664525)+1013904223|0;return(s>>>8)/16777216};
   const quad=(cx,cy,cz,size,c)=>{const l=Math.hypot(cx,cy,cz),nx=cx/l,ny=cy/l,nz=cz/l;let ux=0,uy=0,uz=1;if(Math.abs(nz)>.9){ux=1;uz=0}
@@ -1788,17 +1849,25 @@ const skyBuf=gl.createBuffer(),cloudBuf=gl.createBuffer();let skyStarN=0,skyN=0,
   skyN=a.length/8;
   gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);
   const c=[];s=4242;
-  const cb=(x,y,z,w,h,l)=>{for(let f=0;f<6;f++){const F=FACES[f],sh=f===3?.8:f===2?1:.92;for(let j=0;j<6;j++){const p=F.c[ORD[j]];c.push(x+p[0]*w,y+p[1]*h,z+p[2]*l,UW,VW,sh,sh,sh)}}};
-  for(let i=0;i<26;i++){const x=r()*CLOUDP,z=-60+r()*(D+120),y=54+Math.floor(r()*5),n=2+Math.floor(r()*3);
-    for(let k=0;k<n;k++){const px=x+(r()-.5)*10,py=y+(k?(r()-.5)*.8:0),pz=z+(r()-.5)*8,w=6+Math.floor(r()*10),hh=1.5+r()*.8,l=4+Math.floor(r()*7);
-      cb(px,py,pz,w,hh,l);cb(px+w*.2,py+hh,pz+l*.2,w*.6,hh*.7,l*.6);cb(px+w*.35,py+hh*1.6,pz+l*.35,w*.3,hh*.45,l*.3)}}
+  // clouds are round puffs: a few low-poly balls, white on top with a faint pink underside, never slabs
+  const ball=(cx,cy,cz,rx,ry,rz)=>{const LO=10,LA=6,pt=(i,j)=>{const th=i/LO*6.2832,ph=-1.5708+j/LA*3.1416,x=Math.cos(ph)*Math.cos(th),y=Math.sin(ph),z=Math.cos(ph)*Math.sin(th);return[cx+x*rx,cy+y*ry,cz+z*rz,y]};
+    const V=p=>{const k=p[3]<-.3?[.98,.86,.9]:p[3]<.2?[.97,.95,.97]:[1,1,1];c.push(p[0],p[1],p[2],UW,VW,k[0],k[1],k[2])};
+    for(let j=0;j<LA;j++)for(let i=0;i<LO;i++){const a=pt(i,j),b=pt(i+1,j),cc=pt(i+1,j+1),d=pt(i,j+1);V(a);V(cc);V(b);V(a);V(d);V(cc)}};
+  for(let i=0;i<22;i++){const x=r()*CLOUDP,z=-60+r()*(D+120),y=55+Math.floor(r()*5),n=3+Math.floor(r()*3);
+    for(let k=0;k<n;k++){const rr=3+r()*3.5;CLC.push([x+(k-(n-1)/2)*rr*1.1,y,z]);ball(x+(k-(n-1)/2)*rr*1.1+(r()-.5)*2,y+(k%2?.8:0),z+(r()-.5)*4,rr,rr*.62,rr*.85)}}
   cloudN=c.length/8;
   gl.bindBuffer(gl.ARRAY_BUFFER,cloudBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(c),gl.STATIC_DRAW);
 })();
+const HOR=[1,.95,.86],ZEN=[.55,.8,1],domeBuf=gl.createBuffer();let domeN=0;
+(function(){const a=[],SEG=24,BANDS=[-25,-4,6,16,30,50,72,90].map(v=>v*Math.PI/180),col=e=>{const t=Math.pow(Math.max(0,Math.min(1,e/(Math.PI/3.2))),.7);return HOR.map((h,i)=>2+h+(ZEN[i]-h)*t)},P=(an,e)=>[Math.cos(e)*Math.sin(an)*100,Math.sin(e)*100,-Math.cos(e)*Math.cos(an)*100];
+  for(let b=0;b<BANDS.length-1;b++)for(let k=0;k<SEG;k++){const a0=k/SEG*6.2832,a1=(k+1)/SEG*6.2832,e0=BANDS[b],e1=BANDS[b+1],c0=col(e0),c1=col(e1);
+    for(const[an,e,c]of[[a0,e0,c0],[a1,e0,c0],[a1,e1,c1],[a0,e0,c0],[a1,e1,c1],[a0,e1,c1]]){const p=P(an,e);a.push(p[0],p[1],p[2],UW,VW,c[0],c[1],c[2])}}
+  domeN=a.length/8;gl.bindBuffer(gl.ARRAY_BUFFER,domeBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW)})();
 function drawSky(asp,VP){
   const th=(tod-.275)*6.2832,c=Math.cos(th),s=Math.sin(th);
   const Rz=new Float32Array([c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1]);
   gl.depthMask(false);gl.disable(gl.CULL_FACE);
+  gl.uniformMatrix4fv(uM,false,viewProj(asp,[0,0,0]));gl.uniform3f(uFg,1e5,0,1-Math.max(0,Math.min(1,(light-.62)/.38)));gl.bindBuffer(gl.ARRAY_BUFFER,domeBuf);bindAttr();gl.drawArrays(gl.TRIANGLES,0,domeN);
   gl.uniformMatrix4fv(uM,false,mul4(viewProj(asp,[0,0,0]),Rz));
   gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);bindAttr();
   const starA=mode===1?Math.max(0,Math.min(1,(.8-light)/.16)):0;
@@ -1809,10 +1878,10 @@ function drawSky(asp,VP){
   if(wx.rb>0&&light>.8&&!calmOn()){const f=Math.min(1,wx.rb/6,(28-wx.rb)/4);gl.disable(gl.CULL_FACE);gl.uniformMatrix4fv(uM,false,viewProj(asp,[0,0,0]));gl.uniform3f(uFg,1e5,0,1-.75*f);gl.bindBuffer(gl.ARRAY_BUFFER,rbBuf);bindAttr();gl.drawArrays(gl.TRIANGLES,0,rbN)}
   gl.enable(gl.CULL_FACE);gl.depthMask(true);
   // clouds: two copies of a 256-wide strip, slid along x
-  gl.uniform3f(uFg,70,1/75,0);gl.uniform1f(uL,.22+.78*Math.max(0,(light-.62)/.38));gl.bindBuffer(gl.ARRAY_BUFFER,cloudBuf);bindAttr();
+  gl.uniform3f(uFg,70,1/75,0);gl.uniform1f(uL,.22+.78*Math.max(0,(light-.62)/.38));gl.bindBuffer(gl.ARRAY_BUFFER,cloudBuf);bindAttr();gl.disable(gl.CULL_FACE);
   const off=(nowS*.7)%CLOUDP;
   for(const k of[0,-1]){const tx=off-64+k*CLOUDP,m=new Float32Array(VP);for(let r=0;r<4;r++)m[12+r]+=VP[r]*tx;gl.uniformMatrix4fv(uM,false,m);gl.drawArrays(gl.TRIANGLES,0,cloudN)}
-  gl.uniform3fv(uFg,FOG_WORLD);gl.uniform1f(uL,light);gl.uniformMatrix4fv(uM,false,VP);
+  gl.enable(gl.CULL_FACE);gl.uniform3fv(uFg,FOG_WORLD);gl.uniform1f(uL,light);gl.uniformMatrix4fv(uM,false,VP);
 }
 
 // ---------- weather: gentle rain on the grass, snow in the snowy land, nothing in the desert, and a rainbow after rain (never in Calm) ----------
@@ -1851,14 +1920,15 @@ function drawParts(){const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),sp=Math.sin(P.p
 // ---------- minimap (top-down coloured heightmap, refreshed slowly) ----------
 const mapC=$('map'),mctx=mapC.getContext('2d'),mapBase=document.createElement('canvas');mapBase.width=W;mapBase.height=D;
 const mbctx=mapBase.getContext('2d'),mapImg=mbctx.createImageData(W,D);let mapDirty=true,mapBaseT=-9;
+let mapRow=0;
 function buildMapBase(){
-  const d=mapImg.data;
-  for(let z=0;z<D;z++)for(let x=0;x<W;x++){let y=H-1;while(y>0&&world[(y*D+z)*W+x]===AIR)y--;
+  const d=mapImg.data,z0=mapRow,z1=Math.min(D,mapRow+32);
+  for(let z=z0;z<z1;z++)for(let x=0;x<W;x++){let y=H-1;while(y>0&&world[(y*D+z)*W+x]===AIR)y--;
     const b=world[(y*D+z)*W+x],c=b===AIR?[.5,.74,.95]:b===WATER?[.27,.5,.93]:PLANT[b]?TCOL[0]:TCOL[TILES[b]?TILES[b][0]:0],sh=b===AIR?1:Math.max(.45,Math.min(1.25,.55+(y-18)/34)),k=(z*W+x)*4;
     d[k]=Math.min(255,c[0]*255*sh);d[k+1]=Math.min(255,c[1]*255*sh);d[k+2]=Math.min(255,c[2]*255*sh);d[k+3]=255}
-  mbctx.putImageData(mapImg,0,0);mapDirty=false}
+  mapRow=z1>=D?0:z1;if(!mapRow){mbctx.putImageData(mapImg,0,0);mapDirty=false}}
 function drawMap(){
-  if(mapDirty&&nowS-mapBaseT>2.5){buildMapBase();mapBaseT=nowS}
+  if(mapDirty&&(mapRow||nowS-mapBaseT>2.5)){buildMapBase();mapBaseT=nowS}
   mctx.drawImage(mapBase,0,0);
   mctx.lineWidth=1;
   for(const v of villages){mctx.fillStyle='#3b2a1a';mctx.fillRect(v.x-4,v.z-4,9,9);mctx.fillStyle='#ffd84a';mctx.fillRect(v.x-3,v.z-3,7,7)}
@@ -2005,7 +2075,7 @@ function drawPreview(){
   const sp=MKR.sp,h=sp.leg+sp.bh+sp.hs*.7,r=Math.max(1.25,(sp.bl+sp.bw)*.75+h*.9),yw=P.yaw,pt=P.pitch;
   P.yaw=0;P.pitch=-.3;const m=viewProj(1,[0,h*.5+r*.31,r]);P.yaw=yw;P.pitch=pt;
   gl.uniformMatrix4fv(uM,false,m);gl.uniform1f(uL,1);gl.uniform3f(uFg,1e5,0,0);gl.uniform3f(uSky,.75,.9,1);
-  dynN=0;const a=MKR.a;a.sp=sp;a.heading=nowS*.9;a.ph+=.12;drawAnimal(a);
+  dynN=0;BEYE=[0,h*.5+r*.31,r];const a=MKR.a;a.sp=sp;a.heading=nowS*.9;a.ph+=.12;drawAnimal(a);
   box({x:0,z:0,yy:0},0,1,-r*.42,-.06,-r*.42,r*.84,.05,r*.84,[.5,.78,.46]);
   gl.bindBuffer(gl.ARRAY_BUFFER,dynBuf);gl.bufferData(gl.ARRAY_BUFFER,dyn.subarray(0,dynN),gl.DYNAMIC_DRAW);bindAttr();gl.drawArrays(gl.TRIANGLES,0,dynN/8);
   try{pc.getContext('2d').drawImage(cv,0,cv.height-S,S,S,0,0,pc.width,pc.height)}catch(e){}
@@ -2530,12 +2600,13 @@ function drawPlayers(dt,VP){
 }
 
 // ---------- loop ----------
-const DAY=[.56,.82,1],NIGHT=[.03,.05,.14];
+const DAY=HOR,NIGHT=[.03,.05,.14];
 const stats=$('stats'),wetEl=$('wet');let lastT=performance.now(),statK='',obT=0,regenT=0,gloopT=3,cropT=0,placeT=0,autoT=0,mapT=9;
 // script time per frame and per chunk build, for the phone performance check (read through __dbg.perf)
 const perf={n:0,sum:0,max:0,dynMax:0,bn:0,bsum:0,bmax:0,reset(){this.n=this.sum=this.max=this.dynMax=this.bn=this.bsum=this.bmax=0}};
+let pops=0;
 function frame(now){
-  const pt0=performance.now();
+  const pt0=performance.now();pops=0;
   let dt=Math.min(.05,(now-lastT)/1000);lastT=now;nowS=now/1000;
   if(!paused){
     const n=Math.max(1,Math.ceil(dt/.017));for(let i=0;i<n;i++)stepPlayer(dt/n);
@@ -2559,7 +2630,7 @@ function frame(now){
     placeT+=dt;if(placeT>.5){placeT=0;checkPlaces()}
     autoT+=dt;if(autoT>6){autoT=0;saveSoon()}
     // a Boom chain pops at most 3 blocks a frame, so a big chain never freezes a phone
-    let pops=0;for(let i=boomQ.length-1;i>=0;i--){const q=boomQ[i];q.t-=dt;if(q.t<=0&&pops<3){boomQ.splice(i,1);if(getBlock(q.x,q.y,q.z)===BOOM){boom(q.x,q.y,q.z);pops++}}}
+    pops=0;for(let i=boomQ.length-1;i>=0;i--){const q=boomQ[i];q.t-=dt;if(q.t<=0&&pops<1){boomQ.splice(i,1);if(getBlock(q.x,q.y,q.z)===BOOM){boom(q.x,q.y,q.z);pops++}}}
     stepParts(dt);stepWeather(dt);
   }
   music();
@@ -2579,9 +2650,9 @@ function frame(now){
     const dx=cx*CS+8-P.x,dz=cz*CS+8-P.z;
     if(dx*dx+dz*dz>86*86)continue;
     if(flat&&(dx*f[0]+dz*f[2])/fl<-14)continue;
-    if(ch.dirty&&built<4&&(built===0||performance.now()-pt0<10)){const b0=performance.now();buildChunk(cx,cz);built++;const bt=performance.now()-b0;perf.bn++;perf.bsum+=bt;if(bt>perf.bmax)perf.bmax=bt}
+    if(ch.dirty&&built<4&&(built===0?!pops||performance.now()-pt0<3:performance.now()-pt0<6)){const b0=performance.now();buildChunk(cx,cz);built++;const bt=performance.now()-b0;perf.bn++;perf.bsum+=bt;if(bt>perf.bmax)perf.bmax=bt}
     if(!ch.count)continue;gl.bindBuffer(gl.ARRAY_BUFFER,ch.buf);bindAttr();gl.drawArrays(gl.TRIANGLES,0,ch.count)}
-  dynN=0;
+  dynN=0;BEYE=[P.x,P.y+1.6+P.lift,P.z];
   for(const a of animals){const dx=a.x-P.x,dz=a.z-P.z,dd=dx*dx+dz*dz;if(dd>62*62)continue;if(flat&&dd>9&&(dx*f[0]+dz*f[2])/fl<-3)continue;a.near=dd<18*18;drawAnimal(a)}
   drawParts();drawWeather();drawCoins();if(Net.on)drawPlayers(dt,VP);
   const tri=dynN/8;
@@ -2589,10 +2660,9 @@ function frame(now){
   if(fin){progEl.style.left=look.x+'px';progEl.style.top=(look.y-44)+'px'}
   if(dig&&(!hit||hit.x!==dig.x||hit.y!==dig.y||hit.z!==dig.z)){dig=null;setProg(0)}
   if(hit){const e=.004,x0=hit.x-e,y0=hit.y-e,z0=hit.z-e,x1=hit.x+1+e,y1=hit.y+1+e,z1=hit.z+1+e;
-    const L=(a,b,c,d2,e2,f2)=>{dv(a,b,c,0,0,0);dv(d2,e2,f2,0,0,0)};
-    L(x0,y0,z0,x1,y0,z0);L(x1,y0,z0,x1,y0,z1);L(x1,y0,z1,x0,y0,z1);L(x0,y0,z1,x0,y0,z0);
-    L(x0,y1,z0,x1,y1,z0);L(x1,y1,z0,x1,y1,z1);L(x1,y1,z1,x0,y1,z1);L(x0,y1,z1,x0,y1,z0);
-    L(x0,y0,z0,x0,y1,z0);L(x1,y0,z0,x1,y1,z0);L(x1,y0,z1,x1,y1,z1);L(x0,y0,z1,x0,y1,z1)}
+    // soft white corner marks: three short strokes at each corner of the block you point at
+    const k=.24,W=[2.95,2.95,2.92];for(const cx of[x0,x1])for(const cy of[y0,y1])for(const cz of[z0,z1]){const sx=cx===x0?1:-1,sy=cy===y0?1:-1,sz=cz===z0?1:-1;
+      dv(cx,cy,cz,...W);dv(cx+sx*k,cy,cz,...W);dv(cx,cy,cz,...W);dv(cx,cy+sy*k,cz,...W);dv(cx,cy,cz,...W);dv(cx,cy,cz+sz*k,...W)}}
   if(dynN){gl.bindBuffer(gl.ARRAY_BUFFER,dynBuf);gl.bufferData(gl.ARRAY_BUFFER,dyn.subarray(0,dynN),gl.DYNAMIC_DRAW);bindAttr();
     if(tri)gl.drawArrays(gl.TRIANGLES,0,tri);if(dynN/8>tri)gl.drawArrays(gl.LINES,tri,dynN/8-tri)}
 
@@ -2614,7 +2684,7 @@ enterWorld();
 requestAnimationFrame(frame);
 // works offline once it has been opened: a service worker, only on a real web address and never inside an iframe
 // (bump SW_V together with SHELL_VERSION in sw.js on every change)
-const SW_V='20261129b';
+const SW_V='20261129c';
 try{if(/^https?:$/.test(location.protocol)&&window.top===window&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v='+SW_V).catch(()=>{})}catch(e){}
 window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wcDraft(){return wcDraft},set wcDraft(v){wcDraft=v},P,inp,act,getBlock,setBlock,heights,biome,W,D,H,WL,B:{CB0,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,SPRING,GCHEST,CLOUD,AIR,GRASS,DIRT,STONE,SAND,WOOD,LEAF,COAL,GOLD,GEM,ROCK,PLANK,WATER,LAMP,COBBLE,SBRICK,GLASS,CHEST,TALLG,SNOWG,BEDB,RED,
     DOOR,DOORO,LADDER,FENCE,CRYSTAL,CRYSP,HAY,MBRICK,SANDB,CGLASS,CARPET,SLAB,SHELF2,MELON,CAKE,BOOM,FARM,WHEAT1,WHEAT2,WHEAT3,CARROT1,CARROT2,CARROT3,PETBED,KEEP,NOTE0},
@@ -2628,7 +2698,7 @@ window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wc
   get game(){return game},GAMES,play,loadGame,Net,netHost,netJoin,netLeave,sendEmote,nickName,get ob(){return ob},set ob(v){ob=v},obAdvance,obPhase,PHASES,OB:[OBX,OBY,OBZ],
   get crits(){return crits},get cblk(){return cblk},makeAct,MKR,PNT,mk,ALLSP,GLOOP,mount,dismount,rideStats,JOBS,get PETP(){return PETP},spFromCode,encCrit,decCrit,hatch,run,coins,encBlk,decBlk,paintPx,get atlasURL(){return atlasURL},
   get hunt(){return hunt},get huntSpots(){return huntSpots},huntCount,get skyIsl(){return skyIsl},get home(){return home},get voidW(){return voidW},get peace(){return peace},get netGuest(){return netGuest},done,
-get seed(){return seed},get stick(){return stick},netEv,get photos(){return photos},TJOBS,get shopJob(){return shopJob},set shopJob(v){shopJob=v},tune,get keep(){return keep},PETNAMES,wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
+get seed(){return seed},get stick(){return stick},clouds:()=>CLC.map(c=>[c[0]+(nowS*.7)%CLOUDP-64,c[1],c[2]]),netEv,animalHit,get photos(){return photos},TJOBS,get shopJob(){return shopJob},set shopJob(v){shopJob=v},tune,get keep(){return keep},PETNAMES,wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
 })();
 </script>
 </body>

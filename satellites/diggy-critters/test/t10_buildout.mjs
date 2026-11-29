@@ -207,5 +207,16 @@ if (want('friends')) {
     await pg.evaluate('()=>{__dbg.Net.force=null}');
   } finally { mock.stop() }
 }
+// ---------- the t2 'tame' miss: a butterfly fluttering through the line took the cookie tap ----------
+if (want('feed')) {
+  await pg.goto(URL); await pg.wait_for_timeout(1000); await pg.tap('#mS'); await pg.wait_for_timeout(1000); await pg.evaluate(HELP);
+  const r = await pg.evaluate(`()=>{const d=__dbg,B=d.B;const x0=Math.floor(d.P.x),z0=Math.floor(d.P.z),y=Math.floor(d.P.y);for(let z=z0-5;z<=z0+2;z++)for(let x=x0-3;x<=x0+3;x++){d.setBlock(x,y-1,z,B.GRASS);for(let k=0;k<5;k++)d.setBlock(x,y+k,z,0)}
+    for(const o of d.animals)if(Math.hypot(o.x-x0,o.z-z0)<8)o.x+=20;d.P.x=x0+.5;d.P.z=z0+.5;d.P.y=y;d.P.vy=0;
+    const a=d.animals.find(a=>a.sp.n==='Pig'||a.sp.n==='Sheep'||a.sp.n==='Cow');a.x=d.P.x;a.z=d.P.z-2.2;a.y=y;a.vy=0;a.moving=false;a.timer=9;
+    const ex=d.P.x,ey=d.P.y+1.6,ez=d.P.z,ty=a.y+a.sp.leg+a.sp.bh*.5,dx=a.x-ex,dy=ty-ey,dz=a.z-ez;d.P.yaw=Math.atan2(dx,-dz);d.P.pitch=Math.atan2(dy,Math.hypot(dx,dz));
+    const bf=d.animals.find(q=>q.sp.n==='Butterfly');bf.x=ex+dx*.45;bf.y=ey+dy*.45-(bf.sp.leg+bf.sp.bh*.5);bf.z=ez+dz*.45;bf.timer=9;bf.hx=bf.x;bf.hz=bf.z;
+    d.items[-8]=2;d.setSel(-8);d.act(true);return [a.pet===true,d.items[-8],toastTxt()]}`);
+  ok('feed_reaches_past_a_butterfly', r[0] && r[1] === 1, r);
+}
 ok('no_errors', !errs.length, errs);
 end(); await b.close();
