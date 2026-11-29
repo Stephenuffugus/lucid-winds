@@ -942,9 +942,10 @@ const UW=.5/8,VW=2.5/16;
 let dyn=new Float32Array(1<<17),dynN=0;
 function dv(x,y,z,r,g,b){if(dynN+8>dyn.length){const nb=new Float32Array(dyn.length*2);nb.set(dyn.subarray(0,dynN));dyn=nb}
   dyn[dynN++]=x;dyn[dynN++]=y;dyn[dynN++]=z;dyn[dynN++]=UW;dyn[dynN++]=VW;dyn[dynN++]=r;dyn[dynN++]=g;dyn[dynN++]=b}
-function box(a,sh_,ch_,x0,y0,z0,sx,sy,sz,c){
+// fo: draw only that one face (flat decals like eyes and cheeks need just their front: 6 vertices instead of 36)
+function box(a,sh_,ch_,x0,y0,z0,sx,sy,sz,c,fo){
   const em=c[0]>1.5;
-  for(let f=0;f<6;f++){const F=FACES[f],s=em?1:F.s,cc=F.c;
+  for(let f=fo===undefined?0:fo;f<(fo===undefined?6:fo+1);f++){const F=FACES[f],s=em?1:F.s,cc=F.c;
     for(let j=0;j<6;j++){const p=cc[ORD[j]],lx=x0+p[0]*sx,ly=y0+p[1]*sy,lz=z0+p[2]*sz;
       dv(a.x+lx*ch_+lz*sh_,a.yy+ly,a.z-lx*sh_+lz*ch_,c[0]*s,c[1]*s,c[2]*s)}}
 }
@@ -956,7 +957,7 @@ let nowS=0;
 function drawAnimal(a){
   const s=a.sp,sh_=Math.sin(a.heading),ch_=Math.cos(a.heading),body=a.col||s.body;
   a.yy=a.y+(a.moving&&a.ground&&!s.hop?Math.abs(Math.sin(a.ph))*.05:0);if(s.float)a.yy+=.28+Math.sin(nowS*2.2+a.ph)*.07;
-  const B=(x,y,z,w,h,l,c)=>box(a,sh_,ch_,x,y,z,w,h,l,c);
+  const B=(x,y,z,w,h,l,c)=>box(a,sh_,ch_,x,y,z,w,h,l,c),F=(x,y,z,w,h,l,c)=>box(a,sh_,ch_,x,y,z,w,h,l,c,4);
   if(s===FISH){const w=Math.sin(a.ph*1.6)*.05;B(-.06,0,-.19,.12,.2,.38,body);B(-.02+w,.03,-.33,.04,.14,.14,a.col2);B(-.07,.12,.1,.02,.04,.04,BLK);B(.05,.12,.1,.02,.04,.04,BLK);return}
   if(s===BFLY){const f=.04+.2*Math.abs(Math.cos(a.ph*2.2));B(-.025,0,-.09,.05,.05,.18,BLK);B(.025,.02,-.08,f,.02,.16,body);B(-.025-f,.02,-.08,f,.02,.16,body);return}
   if(a.pet&&a!==P.ride){const hy=s.leg+s.bh+(s.up?s.hs:s.hs*.55)+.22+Math.sin(nowS*3+a.ph)*.04;
@@ -971,8 +972,8 @@ function drawAnimal(a){
   const hs=s.hs*1.32,hz=s.up?-hs/2:s.bl/2-.12,hy=s.up?s.leg+s.bh-.04:s.leg+s.bh-hs*.4;
   B(-hs/2,hy,hz,hs,hs,hs,s.head);B(-hs/2+.025,hy-.025,hz+.025,hs-.05,hs+.05,hs-.05,s.head);
   // the critter face: white eyes, dark pupils, a shine, pink cheeks
-  {const ew=hs*.2,ey=hy+hs*.48,fz=hz+hs;for(const sx of[-1,1]){const ex=sx*hs*.21-ew/2;B(ex,ey,fz,ew,ew*1.25,.02,WHT);B(ex+ew*.2,ey+ew*.05,fz+.012,ew*.62,ew*.85,.012,BLK);
-    B(ex+ew*.48,ey+ew*.55,fz+.02,ew*.24,ew*.24,.008,WHT);if(s.n!=='Penguin')B(sx*hs*.33-ew*.5,ey-ew*.95,fz,ew,ew*.42,.012,CHEEK)}}
+  {const ew=hs*.2,ey=hy+hs*.48,fz=hz+hs,near=a.near!==false;for(const sx of[-1,1]){const ex=sx*hs*.21-ew/2;if(!near){F(ex+ew*.2,ey+ew*.05,fz,ew*.62,ew*.85,.004,BLK);continue}
+    F(ex,ey,fz,ew,ew*1.25,.004,WHT);F(ex+ew*.2,ey+ew*.05,fz+.004,ew*.62,ew*.85,.004,BLK);F(ex+ew*.48,ey+ew*.55,fz+.008,ew*.24,ew*.24,.004,WHT);if(s.n!=='Penguin')F(sx*hs*.33-ew*.5,ey-ew*.95,fz,ew,ew*.42,.004,CHEEK)}}
   if(s.n==='Pig'){B(-hs*.18,hy+hs*.12,hz+hs,hs*.36,hs*.24,.05,[.9,.5,.6]);for(const sx of[-1,1])B(sx*hs*.3-hs*.1,hy+hs,hz+hs*.35,hs*.2,hs*.16,hs*.14,[.92,.55,.62]);
     B(-.03,s.leg+s.bh*.6,-s.bl/2-.06,.06,.06,.06,[.9,.5,.6]);B(.01,s.leg+s.bh*.6+.05,-s.bl/2-.1,.06,.06,.06,[.9,.5,.6])}
   else if(s.n==='Chicken'){B(-.05,hy+hs*.25,hz+hs,.1,.06,.1,[1,.7,.1]);B(-.03,hy+hs,hz+hs*.3,.06,.07,hs*.5,[.9,.15,.15])}
@@ -1218,7 +1219,7 @@ function eatCake(x,y,z){
   if(mode===1){if(hp>=10){toast('🎂 Your hearts are full! Save the cake for later.');return}hp=Math.min(10,hp+4)}
   setBlock(x,y,z,AIR);puff(x,y,z,[1,.9,.85],8,2.5);toast(mode===1?'🎂 Yummy cake! +4 hearts':'🎂 Yummy cake!');blip(520,.1,'triangle');saveSoon();
 }
-let boomQ=[];
+let boomQ=[],boomS=-9;
 function boom(x,y,z){
   setBlock(x,y,z,AIR);
   const R=2.6,got={};let g=0;
@@ -1234,8 +1235,10 @@ function boom(x,y,z){
   mapDirty=true;gems+=g;
   if(mode===1){for(const k in got)inv[k]=(inv[k]||0)+got[k];renderHot()}
   puff(x,y,z,null,46,7,true);
-  [523,659,784,1047].forEach((f,i)=>setTimeout(()=>blip(f,.14,'triangle'),i*60));
-  toast('🎉 POP! Confetti everywhere!'+(g?' +'+g+' 💎':''));done('boom');saveSoon();
+  // in a chain, one happy sound and one message at a time
+  const loud=nowS-boomS>.25;boomS=nowS;
+  if(loud)[523,659,784,1047].forEach((f,i)=>setTimeout(()=>blip(f,.14,'triangle'),i*60));
+  if(loud||g)toast('🎉 POP! Confetti everywhere!'+(g?' +'+g+' 💎':''));done('boom');saveSoon();
 }
 function cropDrops(b){
   const stage=(b-WHEAT1)%3,wheat=b<=WHEAT3;
@@ -1668,7 +1671,10 @@ function puff(x,y,z,col,n,spd,conf,hh){for(let k=0;k<n;k++){const p=parts[partI]
   p.x=x+.2+Math.random()*.6;p.y=y+.2+Math.random()*.6;p.z=z+.2+Math.random()*.6;p.vx=(Math.random()-.5)*spd;p.vy=Math.random()*spd*.8+1;p.vz=(Math.random()-.5)*spd;
   p.t=.45+Math.random()*.45;p.c=conf?CONF[k%6]:col;p.h=hh||(conf?.15:.12);p.g=conf?5:hh?-1:14}}
 function stepParts(dt){for(const p of parts){if(p.t<=0)continue;p.t-=dt;p.vy-=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt}}
-function drawParts(){for(const p of parts)if(p.t>0)cube(p.x,p.y,p.z,p.h*Math.min(1,p.t*3),p.c)}
+// particles are little squares that always face you (6 vertices each instead of a 36 vertex cube)
+function drawParts(){const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),sp=Math.sin(P.pitch),cp=Math.cos(P.pitch),rx=cy,rz=sy,ux=-sy*sp,uy=cp,uz=cy*sp;
+  for(const p of parts)if(p.t>0){const h=p.h*Math.min(1,p.t*3)*.6,c=p.c,em=c[0]>1.5,k=em?1:.92,r=c[0]*k,g=c[1]*k,b=c[2]*k;
+    const q=(a,bb)=>dv(p.x+(rx*a+ux*bb)*h,p.y+uy*bb*h,p.z+(rz*a+uz*bb)*h,r,g,b);q(-1,-1);q(1,-1);q(1,1);q(-1,-1);q(1,1);q(-1,1)}}
 
 // ---------- minimap (top-down coloured heightmap, refreshed slowly) ----------
 const mapC=$('map'),mctx=mapC.getContext('2d'),mapBase=document.createElement('canvas');mapBase.width=W;mapBase.height=D;
@@ -2319,7 +2325,8 @@ function frame(now){
     cropT+=dt;if(cropT>1){cropT=0;growCrops()}
     placeT+=dt;if(placeT>.5){placeT=0;checkPlaces()}
     autoT+=dt;if(autoT>6){autoT=0;saveSoon()}
-    for(let i=boomQ.length-1;i>=0;i--){const q=boomQ[i];q.t-=dt;if(q.t<=0){boomQ.splice(i,1);if(getBlock(q.x,q.y,q.z)===BOOM)boom(q.x,q.y,q.z)}}
+    // a Boom chain pops at most 3 blocks a frame, so a big chain never freezes a phone
+    let pops=0;for(let i=boomQ.length-1;i>=0;i--){const q=boomQ[i];q.t-=dt;if(q.t<=0&&pops<3){boomQ.splice(i,1);if(getBlock(q.x,q.y,q.z)===BOOM){boom(q.x,q.y,q.z);pops++}}}
     stepParts(dt);
   }
   music();
@@ -2338,10 +2345,10 @@ function frame(now){
     const dx=cx*CS+8-P.x,dz=cz*CS+8-P.z;
     if(dx*dx+dz*dz>86*86)continue;
     if(flat&&(dx*f[0]+dz*f[2])/fl<-14)continue;
-    if(ch.dirty&&built<4){const b0=performance.now();buildChunk(cx,cz);built++;const bt=performance.now()-b0;perf.bn++;perf.bsum+=bt;if(bt>perf.bmax)perf.bmax=bt}
+    if(ch.dirty&&built<4&&(built===0||performance.now()-pt0<10)){const b0=performance.now();buildChunk(cx,cz);built++;const bt=performance.now()-b0;perf.bn++;perf.bsum+=bt;if(bt>perf.bmax)perf.bmax=bt}
     if(!ch.count)continue;gl.bindBuffer(gl.ARRAY_BUFFER,ch.buf);bindAttr();gl.drawArrays(gl.TRIANGLES,0,ch.count)}
   dynN=0;
-  for(const a of animals){const dx=a.x-P.x,dz=a.z-P.z,dd=dx*dx+dz*dz;if(dd>62*62)continue;if(flat&&dd>9&&(dx*f[0]+dz*f[2])/fl<-3)continue;drawAnimal(a)}
+  for(const a of animals){const dx=a.x-P.x,dz=a.z-P.z,dd=dx*dx+dz*dz;if(dd>62*62)continue;if(flat&&dd>9&&(dx*f[0]+dz*f[2])/fl<-3)continue;a.near=dd<18*18;drawAnimal(a)}
   drawParts();drawCoins();if(Net.on)drawPlayers(dt,VP);
   const tri=dynN/8;
   const fin=look&&look.moved<14&&!paused,o=[P.x,P.y+1.6+P.lift,P.z],hit=raycast(o,fin?dirAt(look.x,look.y):f,6);

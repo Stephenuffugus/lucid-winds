@@ -55,3 +55,21 @@ Kept, and why:
 
 Would a stranger mistake it for another game? From the shots in `/tmp/diggy-scratch/id/`: a first look still says "a block-building game", because it is one. It no longer says one particular game: the animals, the trader, the friends, the bar, the hearts and the grass edge were the things that did, and those are now round, cheeked and frosted. The flat grass top seen from far away (a green quilt of tiles) is the most generic thing left.
 - Suites after part 3: t2 28/28, t3 23/23, t8 53/53 (one earlier t8 run lost the visitor's join under load: the guest was not in the room after the 5 s wait; a run by hand right after joined in under a second, and the full t8 rerun passed).
+
+## Part 4: phone performance, as far as a machine can judge
+
+`test/perf.mjs`, CPU slowed 4 times (`Emulation.setCPUThrottlingRate`), 390 x 844. **SwiftShader draws in software on this box, so its drawing time says nothing about a phone: only JavaScript time is reported**, measured inside the page (`__dbg.perf`: the frame body, each chunk build, and the largest per-frame creature buffer).
+
+Before (part 3 build) and after the fixes below, worst of the heavy moments:
+
+| moment | frame avg / worst (ms, x4) | creature buffer peak |
+|---|---|---|
+| village, 70 animals, critters bunched in view | 2.3 / 13 then 4.0 / 27 | 99 KB then 108 KB |
+| Boom chain of 25 | 11.6 / 51 (one run 167) then 10.0 / 57 | 1188 KB then 600 KB |
+| a 3,000 edit world arriving (all 64 chunks) | 8.8 / 36 then 6.6 / 22 | 524 KB then 215 KB |
+| night walk with Gloops | 7.5 / 45 then 3.9 / 9 | 524 KB then 194 KB |
+
+- `buildChunk`, all 64 chunks at x4: median 4.0 to 4.5 ms, worst 14 ms, 300 ms for the whole world. `enterWorld` (generating a world) 160 to 270 ms at x4.
+- What the numbers showed and what I changed: (1) part 3's critter faces added about nine boxes per critter; eyes, shines and cheeks are now one flat square each (6 vertices, not 36), and critters further than 18 blocks only get two dark dots. (2) Confetti and dust were 36-vertex cubes; now squares that face you. (3) A Boom chain popped every queued block in one frame, each with four new sound oscillators and a message; now at most 3 pops a frame, one sound and one message per quarter second. (4) Chunk rebuilds stop for the frame once the frame has used 10 ms (one is always built), so a world arriving spreads out instead of stacking 4 builds into one frame.
+- Greedy meshing of top faces: **not done**. A chunk builds in about 1 ms unthrottled and builds are capped per frame; the cost it would save is GPU vertices, which this box cannot measure honestly.
+- Single worst frames (50 to 60 ms at x4) still happen in a Boom chain. On this shared 2 core box with other builders running I cannot tell how much of that is the box. Not judged: GPU time, heat, battery, memory on a real phone.
