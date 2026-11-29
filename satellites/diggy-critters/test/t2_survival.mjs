@@ -141,10 +141,18 @@ ok('cake_and_melon', eq(cm, [0, 8, 0, 3]), cm);
 await unpanel(pg);
 // ---- hold-to-dig with synthetic touch on the canvas
 const hd = await ev(pg, `()=>new Promise(res=>{const d=__dbg;arena();for(const a of d.pets){a.x=d.P.x;a.z=d.P.z+2.5;a.y=d.P.y+.2;a.timer=9;a.moving=false}d.tier=0;const x=Math.floor(d.P.x),y=Math.floor(d.P.y),z=Math.floor(d.P.z)-2;d.setBlock(x,y,z,d.B.DIRT);d.setBlock(x,y+1,z,d.B.DIRT);d.setSel(0);aim(x,y,z);
-  const cv=document.getElementById('cv');const mkT=()=>new Touch({identifier:7,target:cv,clientX:300,clientY:300});
+  const cv=document.getElementById('cv');const mkT=()=>new Touch({identifier:7,target:cv,clientX:innerWidth/2,clientY:innerHeight/2});
   const t=mkT();cv.dispatchEvent(new TouchEvent('touchstart',{changedTouches:[t],touches:[t],cancelable:true,bubbles:true}));
   setTimeout(()=>{const t2=mkT();cv.dispatchEvent(new TouchEvent('touchend',{changedTouches:[t2],touches:[],cancelable:true,bubbles:true}));res([d.getBlock(x,y,z),d.gst.dug])},1500)})`);
 ok('hold_to_dig', hd[0] === 0, hd);
+// added 29 Nov: a tap acts where the finger touches. A dirt block 20 degrees to the right of the crosshair is dug by tapping it, not the crosshair.
+const tw = await ev(pg, `()=>new Promise(res=>{const d=__dbg;arena();d.tier=4;d.setSel(0);const x=Math.floor(d.P.x),y=Math.floor(d.P.y)+1,z=Math.floor(d.P.z)-3;d.setBlock(x,y,z,d.B.DIRT);
+  const ex=d.P.x,ey=d.P.y+1.6,ez=d.P.z,dx=x+.5-ex,dy=y+.5-ey,dz=z+.5-ez,a=0.35;d.P.yaw=Math.atan2(dx,-dz)-a;d.P.pitch=Math.atan2(dy,Math.hypot(dx,dz));
+  const asp=innerWidth/innerHeight,ty=Math.tan((asp<1?80:70)*Math.PI/360),sx=innerWidth/2*(1+Math.tan(a)/(ty*asp)),sy=innerHeight/2;
+  const cv=document.getElementById('cv'),T=()=>new Touch({identifier:8,target:cv,clientX:sx,clientY:sy});const t=T();
+  cv.dispatchEvent(new TouchEvent('touchstart',{changedTouches:[t],touches:[t],cancelable:true,bubbles:true}));
+  setTimeout(()=>{const t2=T();cv.dispatchEvent(new TouchEvent('touchend',{changedTouches:[t2],touches:[],cancelable:true,bubbles:true}));res([d.getBlock(x,y,z),Math.round(sx)])},120)})`);
+ok('tap_where_you_touch', tw[0] === 0, tw);
 // ---- eat apple from hotbar double tap
 await ev(pg, '()=>{const d=__dbg;d.items[-1]=2;d.hp=6;d.setSel(0);d.renderHot()}');
 await pg.tap('#hot button:nth-child(2)'); await pg.wait_for_timeout(150);
