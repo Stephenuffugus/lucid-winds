@@ -30,7 +30,7 @@ if (!only || only === 'cmd') {
   ok('first_tap_says_hi_only', w === null && await pg.evaluate('()=>C.hi===true'), w);
   // the second tap opens the wheel: five picture buttons, each 64 px or more, nothing to read (after the happy hop has landed)
   await pg.wait_game(1200); await tapCrit(pg); w = await pg.evaluate(wheel);
-  const sz = await pg.evaluate('()=>[...document.querySelectorAll("#cwheel .cwb")].map(e=>[e.getBoundingClientRect().width,e.textContent.trim().length,!!e.querySelector("svg")])');
+  const sz = await pg.evaluate('()=>[...document.querySelectorAll("#cwheel .cwb")].map(e=>[e.offsetWidth,e.textContent.trim().length,!!e.querySelector("svg")])');
   ok('second_tap_opens_wheel', w && w.n === 5 && w.ks.join() === 'sit,stay,fol,home,dance' && sz.every(q => q[0] >= 64 && q[1] === 0 && q[2]), { w, sz });
   await pg.screenshot({ path: S + 'c1_wheel.png' });
   // a tap elsewhere closes it and digs nothing
