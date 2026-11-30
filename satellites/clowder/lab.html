@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Feature Lab</title><meta name="robots" content="noindex">
+<style>
+:root { --bg:#201723; --surf:#2c2130; --surf2:#3a2b3f; --text:#f5ede2; --mute:#b9abba; --accent:#f2b54a; --line:#4a394f; --serif:"Iowan Old Style", Palatino, Georgia, serif; }
+* { box-sizing: border-box; } body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, -apple-system, sans-serif; }
+.app { max-width: 820px; margin: 0 auto; padding: 12px 12px 40px; } h1, h2 { font-family: var(--serif); margin: 6px 0; } h1 { font-size: 1.4rem; } h2 { font-size: 1.1rem; margin-top: 18px; }
+.dev { color: var(--mute); font-size: .8rem; } .mute { color: var(--mute); font-size: .86rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; } .chip { min-height: 48px; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surf2); color: var(--text); font: inherit; cursor: pointer; }
+.chip[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 25%, var(--surf2)); }
+.strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 6px; } .cell { background: var(--surf); border: 1px solid var(--line); border-radius: 12px; padding: 4px 2px 6px; text-align: center; min-width: 0; }
+.cell svg { width: 100%; height: auto; display: block; } .cell svg.paw { width: 70%; margin: 6px auto; background: #efe6d6; border-radius: 12px; padding: 5px; } .cell b { display: block; font-size: .8rem; font-weight: 600; line-height: 1.2; } .cell span { display: block; font-size: .78rem; color: var(--mute); }
+.strip.pair2 { grid-template-columns: 1fr 1fr; } .strip.pair2 .cell b { font-size: .95rem; } .strip.pair2 .cell span { font-size: .86rem; }
+.catbtn { font: inherit; color: inherit; cursor: pointer; } #sheet { position: fixed; inset: 0; background: #000b; overflow-y: auto; z-index: 5; } #sheet[hidden] { display: none; }
+.sheetin { background: var(--surf); max-width: 560px; margin: 24px auto; border-radius: 18px; padding: 14px; } .bigc { max-width: 220px; margin: 0 auto; } .bigc svg { width: 100%; height: auto; }
+h3 { font-family: var(--serif); margin: 12px 0 6px; } .mutetxt { color: var(--mute); font-size: .86rem; }
+.ledger { display: grid; gap: 8px; } .lgroup { background: var(--surf2); border-radius: 12px; padding: 8px 10px; } .lgroup > b { display: block; color: var(--accent); font-size: .86rem; margin-bottom: 2px; }
+.lrow { display: grid; grid-template-columns: 32% 34% 1fr; gap: 8px; align-items: baseline; font-size: .9rem; padding: 3px 0; border-top: 1px solid var(--line); } .lrow:first-of-type { border-top: 0; } .lrow > :last-child { text-align: right; }
+.pawwrap { margin-top: 6px; } .pawwrap svg { width: 64px; height: auto; background: #efe6d6; border-radius: 12px; padding: 5px; display: block; }
+.bars { display: grid; gap: 4px; margin: 6px 0; } .bar { display: grid; grid-template-columns: 96px 1fr 52px; gap: 8px; align-items: center; font-size: .86rem; } .bar i { height: 10px; background: var(--accent); border-radius: 6px; min-width: 2px; } .bar b { text-align: right; font-variant-numeric: tabular-nums; } h3.sub3 { font-size: .95rem; }
+.big .strip { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); } .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+select { min-height: 48px; background: var(--surf2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; font: inherit; padding: 0 8px; }
+
+/* a soft lighter backdrop behind every cat picture, so a dark cat never sinks into a dark card (round 3b) */
+svg.cat { background: radial-gradient(ellipse 58% 52% at 50% 46%, rgba(255, 238, 214, .16), rgba(255, 238, 214, .06) 55%, transparent 72%); border-radius: 14px; }
+</style></head><body><div class="app" id="app"></div><div id="sheet" hidden></div>
+<script>
+
+/* ================= CORE (DOM-free: hashing, RNG, genetics, trio game, haiku) ================= */
+const SHA_K = (() => { const k = []; let n = 2; const isP = x => { for (let i = 2; i * i <= x; i++) if (x % i === 0) return false; return true; };
+  while (k.length < 64) { if (isP(n)) k.push(Math.floor((Math.cbrt(n) % 1) * 4294967296) >>> 0); n++; } return k; })();
+function sha256(str) {
+  const bytes = []; const s = unescape(encodeURIComponent(String(str)));
+  for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i));
+  const bitLen = bytes.length * 8; bytes.push(0x80);
+  while (bytes.length % 64 !== 56) bytes.push(0);
+  const hi = Math.floor(bitLen / 4294967296), lo = bitLen >>> 0;
+  bytes.push(hi >>> 24 & 255, hi >>> 16 & 255, hi >>> 8 & 255, hi & 255, lo >>> 24 & 255, lo >>> 16 & 255, lo >>> 8 & 255, lo & 255);
+  const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+  const w = new Array(64), rr = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let off = 0; off < bytes.length; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = (bytes[off + i * 4] << 24 | bytes[off + i * 4 + 1] << 16 | bytes[off + i * 4 + 2] << 8 | bytes[off + i * 4 + 3]) >>> 0;
+    for (let i = 16; i < 64; i++) { const a = w[i - 15], b = w[i - 2];
+      w[i] = (w[i - 16] + (rr(a, 7) ^ rr(a, 18) ^ (a >>> 3)) + w[i - 7] + (rr(b, 17) ^ rr(b, 19) ^ (b >>> 10))) >>> 0; }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & f) ^ (~e & g)) + SHA_K[i] + w[i]) >>> 0;
+      const t2 = ((rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+  }
+  return H.map(x => x.toString(16).padStart(8, '0')).join('');
+}
+function mulberry(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+/* independent deterministic stream per (id, purpose) */
+function rngFrom(id, salt) { return mulberry(parseInt(sha256(id + '/' + salt).slice(0, 8), 16)); }
+
+/* ---------- GENETICS (v2) ----------
+   Diploid genome, one pair per locus. Allele index 0 is the most dominant (for the additive eye loci: index 0 adds pigment).
+   O (orange) is sex-linked: queens carry two, toms carry one. That is why torties and calicos are female.
+   Frequencies (f) are design values chosen inside the ranges of the classic street-cat surveys where surveys exist
+   (non-agouti, dilute, longhair, orange, white spotting, dominant white, classic) and by rarity logic where they do not. */
+const LOCI = [
+  { k: 'B',  name: 'Pigment',        al: ['B', 'b', 'bl'], f: [.80, .15, .05] },   // black > chocolate > cinnamon (TYRP1)
+  { k: 'D',  name: 'Dilute',         al: ['D', 'd'], f: [.65, .35] },              // dd = dilute (MLPH)
+  { k: 'A',  name: 'Agouti',         al: ['A', 'a'], f: [.32, .68] },              // aa = solid (ASIP); non-agouti is the majority allele in every survey
+  { k: 'T',  name: 'Tabby',          al: ['Mc', 'mc'], f: [.50, .50] },            // mackerel > classic (LVRN/Taqpep)
+  { k: 'Sp', name: 'Spotted',        al: ['Sp', 'sp'], f: [.10, .90] },            // LABELLED SIMPLIFICATION: no spotted gene has been identified.
+                                                                                   // Breeder convention: a dominant modifier that breaks mackerel stripes into spots. No effect on classic or ticked.
+  { k: 'Ti', name: 'Ticked',         al: ['Ti', 'ti'], f: [.04, .96] },          // semidominant (DKK4): Ti/Ti no stripes, Ti/ti residual bars. Epistatic to T and Sp.
+  { k: 'I',  name: 'Inhibitor',      al: ['I', 'i'], f: [.04, .96] },            // dominant: silver tabby on agouti, smoke on non-agouti
+  { k: 'O',  name: 'Orange',         al: ['O', 'o'], f: [.22, .78] },              // sex-linked (ARHGAP36)
+  { k: 'K',  name: 'White (KIT)',    al: ['W', 'Ws', 'w'], f: [.010, .19, .80] },  // W dominant white > Ws white spotting > w. One locus, so a cat cannot be "WW and SS".
+  { k: 'C',  name: 'Colorpoint',     al: ['C', 'cb', 'cs'], f: [.81, .05, .14] },  // C > cb = cs (TYR). cb/cb sepia, cs/cs point, cb/cs mink
+  { k: 'L',  name: 'Coat length',    al: ['L', 'l'], f: [.67, .33] },              // ll = longhair (FGF5)
+  // Eye color is polygenic and barely studied in real cats. LABELLED SIMPLIFICATION: three additive loci,
+  // each '+' allele adds iris pigment. 0-1 green, 2 hazel, 3-4 gold, 5-6 copper. Blue never comes from these loci.
+  { k: 'E1', name: 'Eye pigment 1',  al: ['+', '-'], f: [.42, .58] },
+  { k: 'E2', name: 'Eye pigment 2',  al: ['+', '-'], f: [.42, .58] },
+  { k: 'E3', name: 'Eye pigment 3',  al: ['+', '-'], f: [.42, .58] },
+  { k: 'Cu', name: 'Curl',           al: ['Cu', 'cu'], f: [.015, .985] },          // dominant, harmless (American Curl type)
+  { k: 'Jb', name: 'Bobtail',        al: ['Jb', 'jb'], f: [.86, .14] },            // jb/jb = bobtail. The harmless Japanese Bobtail type (HES7), modelled as a simple
+                                                                                   // recessive as Japanese Bobtail breeders describe it. NOT the Manx gene (lethal, spinal disease).
+  { k: 'Pd', name: 'Polydactyl',     al: ['Pd', 'pd'], f: [.025, .975] },          // dominant, harmless extra toes
+  { k: 'X',  name: 'Lucid',          al: ['X', 'x'], f: [.915, .085] },              // xx = lucid coat (invented house mutation, the prestige trait)
+  // ---- v3 (round three): face features, quantitative traits. Many small genes in real cats, modelled as a few:
+  // each locus has '+' (adds) and '-', the level is the count of '+' (0 to 2K). Appended AFTER the 18 coat loci, so every
+  // coat draw (newCat, breed, alleyFor) is unchanged; old cats get these filled by upgradeGenome().
+  { k: 'Ez1', name: 'Ear size 1', al: ['+', '-'], f: [.5, .5] }, { k: 'Ez2', name: 'Ear size 2', al: ['+', '-'], f: [.5, .5] }, { k: 'Ez3', name: 'Ear size 3', al: ['+', '-'], f: [.5, .5] },
+  { k: 'Et1', name: 'Ear set 1', al: ['+', '-'], f: [.5, .5] }, { k: 'Et2', name: 'Ear set 2', al: ['+', '-'], f: [.5, .5] },
+  { k: 'Ep1', name: 'Ear tip 1', al: ['+', '-'], f: [.5, .5] }, { k: 'Ep2', name: 'Ear tip 2', al: ['+', '-'], f: [.5, .5] },
+  { k: 'Yh1', name: 'Eye shape 1', al: ['+', '-'], f: [.5, .5] }, { k: 'Yh2', name: 'Eye shape 2', al: ['+', '-'], f: [.5, .5] },
+  { k: 'Yz1', name: 'Eye size 1', al: ['+', '-'], f: [.5, .5] }, { k: 'Yz2', name: 'Eye size 2', al: ['+', '-'], f: [.5, .5] },
+  { k: 'Ys1', name: 'Eye spacing 1', al: ['+', '-'], f: [.5, .5] }, { k: 'Ys2', name: 'Eye spacing 2', al: ['+', '-'], f: [.5, .5] },
+  { k: 'Yt1', name: 'Eye tilt 1', al: ['+', '-'], f: [.5, .5] }, { k: 'Yt2', name: 'Eye tilt 2', al: ['+', '-'], f: [.5, .5] },
+  { k: 'Nz1', name: 'Nose size 1', al: ['+', '-'], f: [.5, .5] }, { k: 'Nz2', name: 'Nose size 2', al: ['+', '-'], f: [.5, .5] },
+  { k: 'Mz1', name: 'Muzzle 1', al: ['+', '-'], f: [.5, .5] }, { k: 'Mz2', name: 'Muzzle 2', al: ['+', '-'], f: [.5, .5] }, { k: 'Mz3', name: 'Muzzle 3', al: ['+', '-'], f: [.5, .5] },
+  // round 3b: nose shape (appended again; CL3 codes and 76-character genomes are upgraded the same way)
+  { k: 'Ns1', name: 'Nose shape 1', al: ['+', '-'], f: [.5, .5] }, { k: 'Ns2', name: 'Nose shape 2', al: ['+', '-'], f: [.5, .5] },
+  // v0.1 had a Fold locus here. It was REMOVED on welfare grounds: every cat with the real fold gene develops painful joint disease.
+];
+const LI = {}; LOCI.forEach((l, i) => LI[l.k] = i);
+const GLEN = LOCI.length * 2, CODE_PREFIX = 'CL4', GLEN_V2 = 36, GLEN_V3 = 76;
+/* A v2 genome (36 chars, the 18 coat loci) gets the v3 loci filled from its own id at stray frequencies: stable for ever,
+   so the same old cat always gets the same face, and its kittens then inherit normally. Coat chars are untouched. */
+function upgradeGenome(id, sex, g) {
+  if (g.length >= GLEN) return g; const r = rngFrom(id, 'v3loci'); let out = g;
+  // one stream from locus 18 on, whatever the starting length: a v2 cat and a v3 cat get the same fill at every locus
+  for (let i = 18; i < LOCI.length; i++) { const pair = pairStr(pickAllele(LOCI[i], r), pickAllele(LOCI[i], r)); if (i >= g.length / 2) out += pair; }
+  return out;
+}
+const upgradeCat = c => { if (c && c.g && c.g.length < GLEN) c.g = upgradeGenome(c.id, c.sex, c.g); return c; };
+function pickAllele(l, r) { let x = r(), i = 0; for (; i < l.f.length - 1; i++) { x -= l.f[i]; if (x < 0) break; } return i; }
+function pairStr(a, b) { return a <= b ? '' + a + b : '' + b + a; }
+function randomGenome(r, sex) {
+  let g = '';
+  for (const l of LOCI) {
+    if (l.k === 'O' && sex === 'M') g += pickAllele(l, r) + '-';
+    else g += pairStr(pickAllele(l, r), pickAllele(l, r));
+  }
+  return g;
+}
+function alleles(g, k) { const i = LI[k] * 2; const a = +g[i], b = g[i + 1] === '-' ? null : +g[i + 1]; return b === null ? [a] : [a, b]; }
+function genoText(g) { return LOCI.map(l => { const a = alleles(g, l.k); return l.k + ':' + a.map(i => l.al[i]).join('/'); }).join('  '); }
+
+/* ---------- FACE FEATURES (round three): quantitative traits, "many small genes, modelled as a few" ----------
+   level = number of '+' alleles across the trait's loci (0 to 2K). FACE_ON lists the traits already drawn; a trait not
+   yet switched on is drawn at its middle level, so turning one on never moves another. */
+const FACE = [
+  { k: 'earSize', group: 'Ears', name: 'Ear size', loci: ['Ez1', 'Ez2', 'Ez3'], levels: ['tiny', 'small', 'smallish', 'medium', 'largish', 'large', 'very large'] },
+  { k: 'earSet', group: 'Ears', name: 'Ear set', loci: ['Et1', 'Et2'], levels: ['close and high', 'fairly high', 'medium set', 'fairly wide', 'wide and low'] },
+  { k: 'earTip', group: 'Ears', name: 'Ear tip', loci: ['Ep1', 'Ep2'], levels: ['rounded', 'softly rounded', 'medium', 'fairly pointed', 'pointed'] },
+  { k: 'eyeShape', group: 'Eyes', name: 'Eye shape', loci: ['Yh1', 'Yh2'], levels: ['round', 'roundish', 'oval', 'nearly almond', 'almond'] },
+  { k: 'eyeSize', group: 'Eyes', name: 'Eye size', loci: ['Yz1', 'Yz2'], levels: ['small', 'smallish', 'medium', 'large', 'very large'] },
+  { k: 'eyeSpace', group: 'Eyes', name: 'Eye spacing', loci: ['Ys1', 'Ys2'], levels: ['close set', 'fairly close', 'medium', 'fairly wide', 'wide set'] },
+  { k: 'eyeTilt', group: 'Eyes', name: 'Eye tilt', loci: ['Yt1', 'Yt2'], levels: ['level', 'barely tilted', 'slightly upswept', 'upswept', 'very upswept'] },
+  { k: 'noseSize', group: 'Nose', name: 'Nose size', loci: ['Nz1', 'Nz2'], levels: ['button', 'small', 'medium', 'broad', 'very broad'] },
+  { k: 'noseShape', group: 'Nose', name: 'Nose shape', loci: ['Ns1', 'Ns2'], levels: ['narrow and pointed', 'fairly narrow', 'medium', 'broad', 'broad heart'] },
+  { k: 'muzzle', group: 'Nose', name: 'Muzzle', loci: ['Mz1', 'Mz2', 'Mz3'], levels: ['short', 'fairly short', 'medium short', 'medium', 'medium long', 'fairly long', 'long'] },
+];
+const FACE_ON = new Set(['earSize', 'earSet', 'earTip', 'eyeShape', 'eyeSize', 'eyeSpace', 'eyeTilt', 'noseSize', 'muzzle', 'noseShape']);
+const FACE_BY = {}; FACE.forEach(F => FACE_BY[F.k] = F);
+const faceMid = F => F.loci.length;                          // the middle level (2K/2)
+function faceLevels(g) { const o = {}; for (const F of FACE) { let n = 0; for (const k of F.loci) { const i = LI[k] * 2; n += (g[i] === '0') + (g[i + 1] === '0'); } o[F.k] = n; } return o; }
+/* share of strays at each level, from the allele frequencies (Hardy-Weinberg per locus, loci independent): exact */
+function faceShares(F) { let d = [1]; for (const k of F.loci) { const p = LOCI[LI[k]].f[0], q = 1 - p, per = [q * q, 2 * p * q, p * p], nd = new Array(d.length + 2).fill(0);
+  d.forEach((a, i) => per.forEach((b, j) => nd[i + j] += a * b)); d = nd; } return d; }
+const NAMES = ['Mochi','Biscuit','Juniper','Pickle','Olive','Waffles','Pepper','Clementine','Fig','Marzipan','Noodle','Otis','Poppy','Quill','Sprout','Tansy','Wren','Bramble','Clover','Dumpling','Ember','Fennel','Gizmo','Hazel','Iggy','Jasper','Kiwi','Linus','Maple','Nutmeg','Orzo','Pumpkin','Radish','Sesame','Tofu','Ursa','Velvet','Willow','Yuzu','Ziggy','Acorn','Basil','Cricket','Dot','Echo','Flint','Huckle','Indigo','Jellybean','Kettle','Lark','Miso','Nimbus','Opal','Pistachio','Rune','Saffron','Thistle','Vesper','Whisper','Zephyr','Button','Chai','Dandy','Fable','Gus','Hobnob','Kip','Lentil','Moth','Nettle','Pudding','Rook','Sorrel','Tater','Birdie','Cosmo'];
+const EPITHETS = ['the Bold','of the Sill','the Small','Two-Socks','the Loaf','of the Alley','the Quiet','Moonwatcher','the Brave','Biscuit-Maker','the Third','of the Warm Spot'];
+function nameFrom(id) { const r = rngFrom(id, 'name'); let n = NAMES[Math.floor(r() * NAMES.length)]; if (r() < .12) n += ' ' + EPITHETS[Math.floor(r() * EPITHETS.length)]; return n; }
+
+function newCat(hash, src, extra) {
+  const r = rngFrom(hash, 'genome'); const sex = r() < .5 ? 'F' : 'M';
+  return Object.assign({ id: hash.slice(0, 16), name: nameFrom(hash.slice(0, 16)), sex, g: randomGenome(r, sex), born: 0, src: src || 'bloom' }, extra || {});
+}
+/* Mendelian cross. nonce makes each pairing unique.
+   parents = [mother id, father id] (for pedigrees and related()); pnames = their names at the time, for display only. */
+function breed(mom, dad, nonce) {
+  const hash = sha256('litter|' + mom.id + '|' + dad.id + '|' + nonce); const r = rngFrom(hash, 'meiosis');
+  const sex = r() < .5 ? 'F' : 'M'; let g = '';
+  for (const l of LOCI) {
+    const m = alleles(mom.g, l.k), d = alleles(dad.g, l.k);
+    const fromMom = m[Math.floor(r() * m.length)], fromDad = d[Math.floor(r() * d.length)];
+    if (l.k === 'O') g += sex === 'M' ? fromMom + '-' : pairStr(fromMom, d[0]);
+    else g += pairStr(fromMom, fromDad);
+  }
+  const id = hash.slice(0, 16);
+  return { id, name: nameFrom(id), sex, g, born: 0, src: 'bred', parents: [mom.id, dad.id], pnames: [mom.name, dad.name] };
+}
+/* How two cats are related, from stored parent ids. Pure. Returns null when no close relation is known, else
+   { kind: 'same' | 'parent' | 'child' | 'full' | 'half', text }. 'parent' means a is b's parent. allCats is only used to name the shared parent. */
+function related(a, b, allCats) {
+  if (!a || !b) return null;
+  if (a.id === b.id) return { kind: 'same', text: 'the same cat' };
+  const pa = (a.parents || []).filter(Boolean), pb = (b.parents || []).filter(Boolean);
+  if (pb.includes(a.id)) return { kind: 'parent', text: a.name + ' is ' + b.name + "'s " + (a.sex === 'F' ? 'mother' : 'father') };
+  if (pa.includes(b.id)) return { kind: 'child', text: b.name + ' is ' + a.name + "'s " + (b.sex === 'F' ? 'mother' : 'father') };
+  const shared = pa.filter(x => pb.includes(x));
+  if (shared.length >= 2) return { kind: 'full', text: 'full siblings (same mother and father)' };
+  if (shared.length === 1) { const sp = (allCats || []).find(c => c.id === shared[0]); return { kind: 'half', text: 'half siblings' + (sp ? ' (both from ' + sp.name + ')' : ' (one shared parent)') }; }
+  return null;
+}
+
+const RARITY = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
+const EUM_NAMES = [['black', 'blue'], ['chocolate', 'lilac'], ['cinnamon', 'fawn']];
+const EYE_SCALE = ['green', 'yellow green', 'hazel', 'yellow', 'gold', 'amber', 'copper'];   // one true name per pigment step (round 3b)
+const WHITE_GRADES = ['', 'locket', 'mitted', 'tuxedo', 'bicolor', 'harlequin', 'van'];
+function pheno(cat) {
+  const g = cat.g, A = k => alleles(g, k), dom = k => Math.min(...A(k)), hom = (k, i) => A(k).every(x => x === i);
+  const p = { sex: cat.sex }; const byte = n => parseInt(cat.id.slice(n * 2, n * 2 + 2), 16) || 0, b0 = byte(0), b1 = byte(1), b2 = byte(2);
+  p.lucid = hom('X', 1);
+  p.face = faceLevels(g);
+  // --- KIT: W > Ws > w
+  const K = A('K'), nWs = K.filter(x => x === 1).length;
+  p.white = K.includes(0);                                 // dominant white, hides everything
+  // The amount of white is not set by genotype alone. Genotype picks a range; the cat's id picks the grade inside it.
+  // 1 locket, 2 mitted, 3 tuxedo, 4 bicolor, 5 harlequin, 6 van. Ws/w: grades 1-4. Ws/Ws: grades 4-6.
+  const u = b2 / 256;
+  p.wg = nWs === 0 ? 0 : nWs === 1 ? (u < .2 ? 1 : u < .4 ? 2 : u < .75 ? 3 : 4) : (u < .2 ? 4 : u < .6 ? 5 : 6);
+  // --- pigment
+  p.dilute = hom('D', 1);
+  p.eum = EUM_NAMES[dom('B')][p.dilute ? 1 : 0];
+  const O = A('O'); const nO = O.filter(x => x === 0).length;
+  p.orange = nO === O.length ? 'full' : nO > 0 ? 'tortie' : 'none';
+  p.org = p.dilute ? 'cream' : 'red';
+  // --- pattern
+  p.agouti = dom('A') === 0;
+  p.tabby = (p.orange === 'full' || p.agouti);            // orange is epistatic to non-agouti: red and cream cats always show tabby
+  p.ticked = A('Ti').filter(x => x === 0).length;         // 2 = fully ticked, 1 = ticked body with residual bars, 0 = pattern from T
+  p.classic = hom('T', 1);
+  p.spotted = dom('Sp') === 0 && !p.classic;              // the spotted modifier only acts on mackerel
+  p.pattern = p.ticked ? 'ticked' : p.spotted ? 'spotted' : p.classic ? 'classic' : 'mackerel';
+  p.inhib = dom('I') === 0;
+  // --- colorpoint series: C > cb = cs
+  const C = A('C'); p.cp = C.includes(0) ? null : C[0] === 2 ? 'point' : C[1] === 1 ? 'sepia' : 'mink';
+  p.long = hom('L', 1);
+  p.curl = dom('Cu') === 0; p.bob = hom('Jb', 1); p.poly = dom('Pd') === 0;
+  // --- what actually shows (epistasis: lucid > dominant white > everything else)
+  const hidden = p.lucid || p.white;
+  p.showCp = hidden ? null : p.cp; p.showPoint = !!p.showCp;
+  p.showTortie = p.orange === 'tortie' && !hidden;
+  p.showTabby = p.tabby && !hidden;                       // on a pointed cat this is a lynx point
+  p.showWg = hidden ? 0 : p.wg;
+  // Inhibitor: silver on tabbies, smoke on solids. On red/cream it is hard to see in real cats; we draw and name it "cameo"
+  // (paler ground under the red stripes). On pointed, mink and sepia coats we do not draw it at all (it is carried, not shown).
+  p.silver = !p.inhib || hidden || p.showCp ? null : p.orange === 'full' ? 'cameo' : p.agouti ? 'silver' : 'smoke';
+  // --- eyes: polygenic green -> copper; blue only as a by-product of point, dominant white or high white
+  p.eyeScore = ['E1', 'E2', 'E3'].reduce((n, k) => n + A(k).filter(x => x === 0).length, 0);
+  p.eyeGene = EYE_SCALE[p.eyeScore];
+  p.odd = false; p.eyes = p.eyeGene;
+  if (p.cp === 'point') p.eyes = 'blue';
+  else if (p.white) { if (b0 < 56) p.odd = true; else if (b1 < 90) p.eyes = 'blue'; }      // about 22% odd-eyed, 27% blue-eyed
+  else if (p.wg >= 5) { if (b0 < 26) p.odd = true; else if (b1 < 26) p.eyes = 'blue'; }    // high white: about 10% odd, 9% blue
+  else if (p.cp === 'mink') p.eyes = 'aqua';
+  if (p.cp === 'mink' && p.eyes !== 'blue' && !p.odd) p.eyes = 'aqua';
+  if (p.lucid) { p.eyes = 'moon'; p.odd = false; }
+  p.coatKey = p.lucid ? 'lucid' : p.white ? 'white' : p.showCp ? p.showCp : p.showTortie ? (p.showWg >= 3 ? 'calico' : 'tortie')
+    : p.silver === 'smoke' ? 'smoke' : p.silver === 'silver' ? 'silver' : p.orange === 'full' ? p.org : p.eum;
+  // --- rarity
+  let pts = 0; const why = [];
+  const add = (n, t) => { pts += n; why.push(t); };
+  if (p.lucid) add(10, 'Lucid coat');
+  else if (p.white) { add(4, 'Pure white'); if (p.odd) add(3, 'Odd eyes'); else if (p.eyes === 'blue') add(1, 'Blue eyes'); }
+  else {
+    const col = p.orange === 'full' ? null : dom('B');
+    if (col === 1) add(2, p.dilute ? 'Lilac' : 'Chocolate'); if (col === 2) add(4, p.dilute ? 'Fawn' : 'Cinnamon');
+    if (p.dilute && (col === 0 || col === null)) add(1, col === null ? 'Cream' : 'Blue');
+    else if (p.dilute) pts += 1;
+    if (p.showCp === 'point') add(4, 'Point'); if (p.showCp === 'mink') add(4, 'Mink'); if (p.showCp === 'sepia') add(5, 'Sepia');
+    if (p.showTortie) add(p.showWg >= 3 ? 3 : 2, p.showWg >= 3 ? 'Calico' : 'Tortoiseshell');
+    if (p.showTabby && !p.showCp) { if (p.pattern === 'classic') add(1, 'Classic swirls'); if (p.pattern === 'spotted') add(1, 'Spotted'); if (p.pattern === 'ticked') add(2, 'Ticked'); }
+    if (p.silver === 'silver') add(2, 'Silver tabby'); if (p.silver === 'smoke') add(3, 'Smoke'); if (p.silver === 'cameo') add(2, 'Cameo');
+    if (p.showWg === 6) add(3, 'Van pattern'); if (p.showWg === 5) add(1, 'Harlequin');
+    if (p.odd) add(3, 'Odd eyes'); else if (p.eyes === 'blue' && !p.showCp) add(1, 'Blue eyes');
+    if (p.eyes === 'copper') add(1, 'Copper eyes'); else if (p.eyes === 'amber') add(1, 'Amber eyes');
+  }
+  if (p.long) add(2, 'Longhair');
+  if (p.curl) add(4, 'Curled ears');
+  // Bobtail and polydactyl are harmless traits and are deliberately worth nothing: they are never presented as prizes.
+  p.points = pts; p.why = why;
+  p.rarity = pts >= 10 ? 4 : pts >= 6 ? 3 : pts >= 4 ? 2 : pts >= 2 ? 1 : 0;
+  // --- description, using cat-fancy names (North American dialect: calico, lynx point, bicolor)
+  const d = [];
+  if (p.long) d.push('Longhair');
+  if (p.lucid) d.push('lucid');
+  else if (p.white) d.push('white');
+  else {
+    const wg = p.showWg, tort = p.showTortie, tab = p.showTabby, pat = p.pattern;
+    const eumP = p.eum === 'black' ? 'seal' : p.eum;         // black is called seal on pointed, mink and sepia cats
+    let wSuffix = ['', 'with white locket', 'with white mittens', 'and white', 'bicolor', 'harlequin', 'van'][wg];
+    if (p.showCp) {
+      if (p.orange === 'full') d.push(p.org + (p.agouti ? ' lynx ' : ' ') + p.showCp);
+      else if (tort) d.push((p.eum === 'blue' && !p.agouti ? 'blue-cream' : eumP + (p.agouti ? ' torbie' : ' tortie')) + ' ' + p.showCp);
+      else d.push(eumP + (p.agouti ? ' lynx ' : ' ') + p.showCp);
+    } else if (tort) {
+      const cal = wg >= 3;                                   // tortie + real white = calico; torbie + white = caliby
+      if (p.agouti) { const col = p.eum === 'black' ? '' : p.eum === 'blue' && cal ? 'dilute ' : p.eum + ' ';
+        d.push((cal && p.eum === 'blue' ? col : '') + (p.silver ? 'silver ' : '') + (cal && p.eum === 'blue' ? '' : col) + pat + (cal ? ' caliby' : ' torbie')); }
+      else { const base = cal ? (p.eum === 'black' ? 'calico' : p.eum === 'blue' ? 'dilute calico' : p.eum + ' calico')
+        : (p.eum === 'black' ? 'tortoiseshell' : p.eum === 'blue' ? 'blue-cream' : p.eum + ' tortie');
+        d.push(base + (p.silver ? ' smoke' : '')); }
+      if (cal && wg < 5) wSuffix = '';
+    } else if (p.orange === 'full') {
+      d.push((p.silver ? (p.dilute ? 'cream cameo' : 'cameo') : p.org) + ' ' + pat + ' tabby');   // red and cream are always tabby
+    } else if (tab) {
+      // a black-pigment tabby is "brown tabby" to fanciers; with Inhibitor it is simply "silver tabby"
+      d.push((p.eum === 'black' ? (p.silver ? 'silver' : 'brown') : p.eum + (p.silver ? ' silver' : '')) + ' ' + pat + ' tabby');
+    } else {
+      d.push(p.eum + (p.silver ? ' smoke' : ''));
+      if (wg === 3) wSuffix = 'tuxedo';                      // a solid coat with white bib and paws
+    }
+    if (wSuffix) d.push(wSuffix);
+  }
+  let s = d.join(' '); s = s[0].toUpperCase() + s.slice(1);
+  const ex = []; if (p.curl) ex.push('curled ears'); if (p.bob) ex.push('bobtail'); if (p.poly) ex.push('polydactyl');
+  p.eyeText = p.lucid ? 'moonlit eyes' : p.odd ? 'odd eyes (blue and ' + (p.cp === 'mink' ? 'aqua' : p.eyeGene) + ')' : p.eyes + ' eyes';
+  p.desc = s + (ex.length ? ', ' + ex.join(', ') : '');
+  return p;
+}
+/* hidden recessives a cat carries without showing */
+function carries(cat) {
+  const out = [], A = k => alleles(cat.g, k), het = (k, i) => { const a = A(k); return a.length === 2 && a[0] !== a[1] && a.includes(i); };
+  if (het('X', 1)) out.push('lucid');
+  const C = A('C'); if (C[0] === 0 && C[1] === 2) out.push('point'); if (C[0] === 0 && C[1] === 1) out.push('sepia');
+  if (het('L', 1)) out.push('longhair'); if (het('D', 1)) out.push('dilute');
+  if (A('B').includes(2) && Math.min(...A('B')) < 2) out.push('cinnamon'); if (A('B').includes(1) && Math.min(...A('B')) < 1) out.push('chocolate');
+  if (het('A', 1)) out.push('solid'); if (het('T', 1)) out.push('classic swirls'); if (het('Jb', 1)) out.push('bobtail');
+  return out;
+}
+/* Plain-language "why this cat looks like this": 2 to 5 short sentences, most distinctive first. */
+function explain(cat) {
+  const p = pheno(cat), A = k => alleles(cat.g, k), F = cat.sex === 'F', she = F ? 'she' : 'he', She = F ? 'She' : 'He', her = F ? 'her' : 'his';
+  const out = [], say = s => out.push(s);
+  const under = (keys) => { let g = cat.g; for (const [k, pair] of keys) { const i = LI[k] * 2; g = g.slice(0, i) + pair + g.slice(i + 2); } const q = pheno({ id: cat.id, sex: cat.sex, g }); return q.desc.toLowerCase(); };
+  if (p.lucid) {
+    say('Two copies of the lucid gene turn the whole coat into night sky and hide every other color gene.');
+    say('Underneath, ' + she + ' is genetically ' + under([['X', '00']]) + ', and can pass that on to kittens.');
+  } else if (p.white) {
+    say('One copy of dominant white (W) is enough to cover every other color and pattern.');
+    say('Underneath, ' + she + ' is genetically ' + under([['K', '22']]) + ', and can pass that on to kittens.');
+    if (p.odd || p.eyes === 'blue') say('Dominant white can also strip pigment from the iris, which is where ' + (p.odd ? 'the odd eyes' : 'the blue eyes') + ' come from.');
+  } else {
+    // color
+    if (p.showTortie) say('One orange and one non-orange X make a tortie; only queens have two X\'s.');
+    else if (p.orange === 'full') say(F ? 'Both of her X chromosomes carry orange, so she is ' + p.org + ' all over. Queens need two copies, which is why red queens are less common.'
+      : 'His single X chromosome carries orange, so he is ' + p.org + ' all over. Toms need only one copy.');
+    const bi = Math.min(...A('B'));
+    if (p.orange !== 'full') { if (bi === 1) say('Two chocolate-type pigment alleles lighten black to chocolate.'); if (bi === 2) say('Two copies of cinnamon, the rarest pigment allele, lighten black to cinnamon.'); }
+    if (p.dilute) { const e = { blue: 'black out to blue', lilac: 'chocolate out to lilac', fawn: 'cinnamon out to fawn' }[p.eum];
+      say('Two copies of dilute wash ' + (p.orange === 'full' ? 'red out to cream' : p.showTortie ? e + ' and red out to cream' : e) + '.'); }
+    // colorpoint series
+    if (p.showCp === 'point') say('Two point alleles make pigment heat-sensitive, so color develops only on the cool ears, face, paws and tail. The same gene makes the eyes blue.');
+    if (p.showCp === 'mink') say('One sepia and one point allele meet halfway: mink, with a soft mask and aqua eyes.');
+    if (p.showCp === 'sepia') say('Two sepia alleles darken the points only a little, so the body stays nearly full color.');
+    // pattern
+    if (p.showTabby) {
+      if (p.orange === 'full' && !p.agouti) say('Orange always shows its tabby pattern, even on a cat whose agouti genes say solid.');
+      else if (!p.showCp && p.orange !== 'full') say('At least one agouti allele switches the tabby pattern on' + (p.eum === 'black' && !p.silver ? '; fanciers call a black-pigment tabby "brown".' : '.'));
+      if (p.showCp) { if (p.agouti) say('Agouti puts tabby bars on the points, which is called a lynx point.'); }
+      else if (p.ticked === 2) say('Two copies of Ticked erase the stripes completely, leaving a flecked coat.');
+      else if (p.ticked === 1) say('One copy of Ticked clears the body stripes but leaves bars on the legs, tail and face.');
+      else if (p.pattern === 'spotted') say('A spotted modifier breaks mackerel stripes into spots. (A game simplification: the real gene has not been found.)');
+      else if (p.pattern === 'classic') say('Two copies of the classic allele turn narrow stripes into broad swirls.');
+    } else if (!p.showCp && !p.showTortie) say('Two copies of non-agouti hide the tabby pattern, giving a solid coat.');
+    // inhibitor
+    if (p.silver === 'silver') say('One copy of Inhibitor strips the warm color from between the stripes, leaving silver.');
+    if (p.silver === 'smoke') say('One copy of Inhibitor bleaches the base of each hair. On a solid coat that hides as a pale undercoat: smoke.');
+    if (p.silver === 'cameo') say('One copy of Inhibitor pales the ground color under the red stripes. On red this is subtle, and is called cameo.');
+    if (p.inhib && p.showCp) say(She + ' also carries Inhibitor (silver), which barely shows on a pointed coat.');
+    // white
+    if (p.showWg) { const nm = WHITE_GRADES[p.showWg];
+      say((p.wg >= 4 && A('K')[0] === 1 && A('K')[1] === 1 ? 'Two copies of white spotting give a lot of white' : 'One copy of white spotting gives some white') + '; the exact amount varies from cat to cat (here: ' + nm + ').');
+      if (p.showTortie && p.showWg >= 3) say('The more white a tortie has, the bigger and cleaner her patches, which is what makes a calico.');
+      if (p.odd || (p.eyes === 'blue' && p.cp !== 'point')) say('High white can leave an eye without pigment, which is where ' + (p.odd ? 'the odd eyes' : 'the blue eyes') + ' come from.'); }
+  }
+  if (p.long) say('Two copies of the recessive longhair allele give the long coat.');
+  if (p.curl) say('One copy of Curl is enough to curl the ears back. It is harmless.');
+  if (p.bob) say('In this game two copies of the bobtail allele shorten the tail. This is the harmless Japanese Bobtail type.');
+  if (p.poly) say('One copy of Polydactyl adds extra toes to the front paws. It is harmless.');
+  if (!p.lucid && !p.odd && !['blue', 'aqua'].includes(p.eyes)) say('Eye color adds up from several small genes: ' + p.eyeScore + ' of 6 pigment alleles, which gives ' + p.eyes + ' eyes.');
+  if (out.length < 2) say('Black pigment is the default: one black allele is enough to hide chocolate and cinnamon.');
+  if (out.length < 2) say(She + ' may still carry hidden recessives that show up in ' + her + ' kittens.');
+  return out.slice(0, 5);
+}
+function breedOdds(mom, dad, n) {
+  n = n || 400; const r = [0, 0, 0, 0, 0], t = {}; const bump = k => t[k] = (t[k] || 0) + 1;
+  for (let i = 0; i < n; i++) { const k = breed(mom, dad, 'odds' + i), p = pheno(k); r[p.rarity]++; p.why.forEach(bump); }
+  const traits = Object.keys(t).map(k => ({ label: k, pct: t[k] / n * 100 })).sort((a, b) => b.pct - a.pct);
+  return { rarity: r.map(x => x / n * 100), traits };
+}
+
+/* ---------- SHARE CODES (zero-backend: a cat is fully reproducible from its code) ----------
+   CL2.<sex><36 genome chars>.<16 hex id>.<name>   v0.1 "CL1" codes are rejected (different genome; nothing shipped on CL1). */
+function encodeCat(cat) { return CODE_PREFIX + '.' + cat.sex + cat.g + '.' + cat.id + '.' + encodeURIComponent(cat.name).replace(/\./g, '%2E'); }
+function decodeCat(code) {
+  try {
+    const s = String(code).trim(); let m = new RegExp('^' + CODE_PREFIX + '\\.([FM])([0-9-]{' + GLEN + '})\\.([0-9a-f]{16})\\.(.{1,90})$').exec(s), v2 = false;
+    if (!m) { m = new RegExp('^CL3\\.([FM])([0-9-]{' + GLEN_V3 + '})\\.([0-9a-f]{16})\\.(.{1,90})$').exec(s); v2 = !!m; }   // CL3 codes still import
+    if (!m) { m = new RegExp('^CL2\\.([FM])([0-9-]{' + GLEN_V2 + '})\\.([0-9a-f]{16})\\.(.{1,90})$').exec(s); v2 = !!m; }   // old codes still import
+    if (!m) return null;
+    const sex = m[1], g = m[2];
+    for (let i = 0; i < g.length / 2; i++) { const a = g[i * 2], b = g[i * 2 + 1], l = LOCI[i];
+      if (a === '-' || +a >= l.al.length) return null;
+      if (b === '-') { if (!(l.k === 'O' && sex === 'M')) return null; } else { if (+b >= l.al.length || +b < +a) return null; if (l.k === 'O' && sex === 'M') return null; } }
+    let name = decodeURIComponent(m[4]).replace(/[<>&"']/g, '').slice(0, 28).trim() || 'Visitor';
+    return { id: m[3], name, sex, g: v2 ? upgradeGenome(m[3], sex, g) : g, born: 0, src: 'visitor' };
+  } catch (e) { return null; }
+}
+
+/* ---------- HAIKU (5-7-5, picked deterministically from the cat's traits; all lines original) ---------- */
+const H1 = {
+  black: ['Midnight on four paws', 'Ink spilled on the stairs', 'A shadow that purrs'],
+  blue: ['Rain cloud on the sill', 'Grey as early fog', 'Smoke curls into fur'],
+  chocolate: ['Cocoa in the sun', 'Warm as walnut wood', 'Brown bread, freshly baked'],
+  lilac: ['Dusk-colored and soft', 'Pale as lavender', 'Frost on a plum skin'],
+  cinnamon: ['Cinnamon and spice', 'Rust on autumn leaves', 'Toast, a little burnt'],
+  fawn: ['Sand warm from the day', 'Oat milk, lightly stirred', 'Pale as morning wheat'],
+  red: ['Marmalade in bloom', 'A small sun, asleep', 'Ember on the rug'],
+  cream: ['Butter left to melt', 'Cream poured over dawn', 'Soft as shortbread crumbs'],
+  tortie: ['Autumn, stitched in fur', 'Embers in the dark', 'Patchwork made of dusk'],
+  calico: ['Three colors, one nap', 'A quilt that can pounce', 'Paint spilled thoughtfully'],
+  white: ['Snow that learned to walk', 'A cloud came indoors', 'White as folded sheets'],
+  point: ['Dipped in evening ink', 'A mask worn with grace', 'Cream with smoky edge'],
+  mink: ['Halfway into dusk', 'A soft-edged shadow', 'Fog with a dark hem'],
+  sepia: ['Dark honey, poured slow', 'Tea steeped until dusk', 'Warm as polished oak'],
+  smoke: ['Ash over embers', 'Dark coat, pale secret', 'Silver under soot'],
+  silver: ['Pewter, freshly shined', 'Moonlight you can pet', 'Frost that learned to purr'],
+  lucid: ['Stars beneath the fur', 'A dream wearing paws', 'Night sky, breathing slow'],
+};
+const H2 = {
+  lucid: ['the wind itself stops to look', 'half here and half somewhere else'],
+  curl: ['ears curled back to catch the wind', 'two ears like turning pages'],
+  bob: ['a tail no more than a thought', 'a short tail, long opinions'],
+  poly: ['extra toes for extra luck', 'wide mittens, ready for snow'],
+  long: ['a drift of fur follows close', 'all that fluff and still more fluff', 'wearing winter all year long'],
+  ticked: ['each hair banded dark and light', 'no stripes, just a sandy shine', 'a coat like wind over wheat'],
+  classic: ['whorls like thumbprints on each side', 'marble swirls that never set'],
+  spotted: ['freckles scattered by the rain', 'a small leopard, mostly tame'],
+  mackerel: ['thin stripes like wind over grass', 'tiger lines drawn with a brush'],
+  van: ['color kept for crown and tail', 'a white coat with painted ends'],
+  harlequin: ['white coat, a few bold patches', 'splashes of color on snow'],
+  bicolor: ['half in color, half in white', 'a white vest under the coat'],
+  tuxedo: ['a white bib, ready to dine', 'dressed for dinner, bib and all'],
+  mitted: ['white socks pulled up for the day', 'four white mittens, freshly washed'],
+  locket: ['one white star worn on the chest', 'a small white flame at the throat'],
+  solid: ['one color, worn without doubt', 'not a stripe to interrupt', 'smooth as a stone in the stream'],
+  patched: ['patches stitched from two colors', 'two colors that never blend'],
+};
+const H3 = {
+  copper: ['two pennies watching', 'old coins in the dusk'], amber: ['amber, warm as tea', 'two drops of honey'], yellow: ['two small yellow moons', 'lemon-colored eyes'], 'yellow green': ['eyes of early pear', 'young leaves catch the sun'], gold: ['gold eyes hold the light', 'two lamps left burning'],
+  hazel: ['hazel eyes half shut', 'eyes like pond water'], green: ['green eyes, slow to blink', 'two leaves, wide awake'],
+  blue: ['blue eyes like still lakes', 'sky caught in each eye'], aqua: ['sea-glass eyes, half closed', 'eyes of shallow sea'],
+  odd: ['one sky eye, one earth', 'two eyes, two weathers'],
+  moon: ['eyes like far-off moons', 'two moons, slowly turned'],
+};
+function haikuKeys(p) {
+  const k2 = p.lucid ? 'lucid' : p.curl ? 'curl' : p.bob ? 'bob' : p.poly ? 'poly' : p.long ? 'long'
+    : p.showTabby && !p.showCp ? p.pattern : p.showWg ? WHITE_GRADES[p.showWg] : p.showTortie ? 'patched' : 'solid';   // a tortie is never 'one color'
+  return [p.coatKey, k2, p.odd ? 'odd' : p.eyes];
+}
+function haiku(cat) {
+  const p = pheno(cat), r = rngFrom(cat.id, 'haiku'), pick = a => a[Math.floor(r() * a.length)], k = haikuKeys(p);
+  return [pick(H1[k[0]]), pick(H2[k[1]]), pick(H3[k[2]])];
+}
+
+/* ---------- ECONOMY: every number a player earns or pays, in ONE place ----------
+   CAT (30 sunbeams = one cat) never changes. Everything else here is tuning (round three, 29 Nov: "tune it way back").
+   Measured by tests/economy.js; the table is in NOTES.md. FURNITURE prices are read by house.js. */
+const ECON = {
+  CAT: 30, START: 30,
+  TRIO: 1, TRIOS_PER_SUNBEAM: 2, QUICK: 0, STREAK: 1, HINTED: 0, DECK_CLEAR: 0,
+  ACHIEVEMENT: 6, LEVEL_UP: 0, RELEASE_THANKS: 2,
+  DAILY_PER_TRIO: 2, DAILY_BONUS: 10,
+  REQ_REWARD: [35, 50, 80], REQ_BORN_HERE: 10,   // more than a cat's 30: a request must never be a bad trade
+  BASKET: 8, BASKETS_AT_ONCE: 2, RUSH: 20, STRAY: [25, 40, 70, 120, 220],   // BASKETS_AT_ONCE: the sim's ordinary breeder (the game allows 3)
+  THEMES: { sill: 0, midnight: 60, catnip: 60, neon: 90 }, CUSHIONS: { none: 0, plum: 30, moss: 30, sun: 30, sea: 30, rose: 30 },
+  FURNITURE: { box: 4, basket: 6, shelf: 8, picture: 6, clock: 9, sconce: 10, bed: 12, post: 10, plant: 9, longshelf: 12, lamp: 12, radiator: 18, armchair: 22, counter: 22, window: 26, bookcase: 26, fridge: 26, sofa: 34, cattree: 38 },
+};
+/* the settings either side of ECON, for Stephen's ruling (tests/economy.js prints all three) */
+const ECON_ALTS = [['looser: daily 4 per trio + 16, achievements 8', { DAILY_PER_TRIO: 4, DAILY_BONUS: 16, ACHIEVEMENT: 8 }], ['tighter: three trios make a sunbeam', { TRIOS_PER_SUNBEAM: 3 }]];
+/* ---------- TRIO GAME (81 cards, 4 attributes x 3 values) ---------- */
+function cardAttrs(i) { return [i % 3, Math.floor(i / 3) % 3, Math.floor(i / 9) % 3, Math.floor(i / 27) % 3]; } // color, shape, count, shading
+function isTrio(a, b, c) { const A = cardAttrs(a), B = cardAttrs(b), C = cardAttrs(c); for (let k = 0; k < 4; k++) if ((A[k] + B[k] + C[k]) % 3 !== 0) return false; return true; }
+function findTrio(board) { const n = board.length; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let k = j + 1; k < n; k++) if (isTrio(board[i], board[j], board[k])) return [i, j, k]; return null; }
+function whyNot(a, b, c) { const A = cardAttrs(a), B = cardAttrs(b), C = cardAttrs(c), nm = ['color', 'shape', 'count', 'shading']; const bad = []; for (let k = 0; k < 4; k++) if ((A[k] + B[k] + C[k]) % 3 !== 0) bad.push(nm[k]); return bad; }
+function newGame(seed) {
+  const r = mulberry(seed >>> 0), deck = []; for (let i = 0; i < 81; i++) deck.push(i);
+  for (let i = 80; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+  const G = { deck, board: [], found: 0, streak: 0, over: false, t0: 0, last: 0, hinted: false };
+  G.board = G.deck.splice(0, 12); topUp(G); return G;
+}
+function topUp(G) { while (!findTrio(G.board) && G.deck.length) G.board.push(...G.deck.splice(0, 3)); if (!findTrio(G.board)) G.over = true; }
+/* idx = three board positions. Returns {ok, reward, fast, bad[]} and mutates G. */
+function takeTrio(G, idx, now, E) {
+  E = E || ECON;
+  const [a, b, c] = idx.map(i => G.board[i]);
+  if (!isTrio(a, b, c)) { G.streak = 0; return { ok: false, bad: whyNot(a, b, c) }; }
+  const fast = now - G.last < 15000; G.streak++; G.found++;
+  // every TRIOS_PER_SUNBEAM-th trio of a deck pays TRIO ("two trios make a sunbeam"); a hinted one pays HINTED
+  let reward = G.hinted ? E.HINTED : (G.found % E.TRIOS_PER_SUNBEAM === 0 ? E.TRIO : 0) + (fast ? E.QUICK : 0) + (E.OLDSTREAK ? (G.streak >= 3 ? E.OLDSTREAK : 0) : G.streak > 0 && G.streak % 5 === 0 ? E.STREAK : 0);
+  const sorted = idx.slice().sort((x, y) => y - x);
+  if (G.board.length > 12 || G.deck.length < 3) sorted.forEach(i => G.board.splice(i, 1));
+  else idx.forEach(i => G.board[i] = G.deck.shift());
+  G.last = now; G.hinted = false; topUp(G);
+  return { ok: true, reward, fast, cards: [a, b, c], bonus: G.over ? E.DECK_CLEAR : 0 };
+}
+
+/* ---------- ECONOMY SEAM ----------
+   30 Sunbeams close a block; the block hash is the cat. Swap these two for the real Sunbeam engine. */
+const BLOOM_COST = ECON.CAT, GENESIS = sha256('CLOWDER/genesis');
+function closeBlock(S, now) {
+  const hash = sha256([S.chain || GENESIS, S.blocks, S.ledger.join(','), now].join('|'));
+  S.chain = hash; S.blocks++; S.ledger = []; return hash;
+}
+const STRAY_PRICE = ECON.STRAY;
+function alleyFor(day) { const out = []; for (let i = 0; i < 3; i++) out.push(newCat(sha256('CLOWDER/alley/' + day + '/' + i), 'stray')); return out; }
+function levelFor(xp) { let l = 1, need = 100; while (xp >= need) { xp -= need; l++; need = 100 + (l - 1) * 50; } return { level: l, into: xp, need }; }
+const TITLES = ['Stray Whisperer', 'Lap Provider', 'Can Opener', 'Sill Warden', 'Nap Curator', 'Whisker Scholar', 'Clowder Keeper', 'Purr Archivist', 'Catmother of Winds', 'Lucid Keeper'];
+
+
+
+
+/* ================= ART (pure string SVG: cats and cards) ================= */
+const EUM = {
+  black:     { base: '#34313b', stripe: '#141318', ground: '#8d7a63' },
+  blue:      { base: '#8793a3', stripe: '#59657a', ground: '#b9c1cc' },
+  chocolate: { base: '#6d4731', stripe: '#3d2516', ground: '#b48c68' },
+  lilac:     { base: '#bcabb3', stripe: '#8d7b86', ground: '#ddd0d5' },
+  cinnamon:  { base: '#ab6238', stripe: '#793c1c', ground: '#d99d70' },
+  fawn:      { base: '#d4b79f', stripe: '#ad8c75', ground: '#ecdccc' },
+};
+const ORG = { red: { ground: '#eca455', stripe: '#c96c26' }, cream: { ground: '#f5dfb8', stripe: '#deb680' } };
+const EYE = { copper: '#c25a26', amber: '#d9862e', gold: '#e6a93a', yellow: '#d8c23c', hazel: '#b0a548', 'yellow green': '#8dbd4f', green: '#4fae63', blue: '#6db6ee', aqua: '#4fd0c0', moon: '#b8f6ff' };
+const WHITE = '#f7f3ea';
+/* catSVG(cat, {head: true}): the same drawing cropped to the head, one fixed box for every cat so sizes compare */
+const HEAD_BOX = '38 -24 124 138';   // the whole picture is 0 -24 200 228: 24 units of headroom for tall ears
+/* one shade per step of the eye-pigment score (0 to 6): green, yellow-green, hazel, yellow, gold, amber, copper.
+   The names on screen stay green / hazel / gold / copper (core.js EYE_SCALE); the shade shows the step. */
+const EYE_SHADE = ['#4fae63', '#8dbd4f', '#b0a548', '#d8c23c', '#e6a93a', '#d9862e', '#c25a26'];
+const CUSHIONS = {
+  none: null, plum: ['#7a3f6b', '#a0588c'], moss: ['#4d6b45', '#6f9463'], sun: ['#c98a2b', '#edb84f'], sea: ['#2f6f82', '#4fa1b6'], rose: ['#b0546a', '#d77f93'],
+};
+function hx(c) { return [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); }
+function mix(a, b, t) { const A = hx(a), B = hx(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
+function lum(c) { const [r, g, b] = hx(c); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; }
+let _uid = 0;
+
+/* ---------- NOSE LEATHER AND TOE BEANS: derived from the coat genes, as in life (round three) ----------
+   Leather and pads follow the dense or dilute eumelanin colour (black, chocolate, cinnamon and their dilutes); red and
+   cream cats have pink to brick leather; agouti (tabby) cats have brick-red leather rimmed in the base colour; torties
+   are mottled; skin under white is pink. Uncertain wording is listed in NOTES.md "facts to check". */
+const LEATHER = { black: ['black', '#2a2226'], blue: ['slate', '#5d6573'], chocolate: ['brown', '#6a4434'], lilac: ['lavender pink', '#b8939e'],
+  cinnamon: ['cinnamon pink', '#b9755f'], fawn: ['pale fawn pink', '#d3a49a'], red: ['brick red', '#c05a48'], cream: ['pink', '#e7a2a0'], pink: ['pink', '#ec9fa7'], seal: ['seal brown', '#4a3129'] };
+function leatherOf(p) {
+  if (p.lucid) return { name: 'moonlit', fill: '#8ee9f5' };
+  if (p.white || p.showWg >= 3) return { name: 'pink', fill: LEATHER.pink[1] };                  // a white muzzle: pink skin
+  const eum = p.showCp && p.eum === 'black' ? 'seal' : p.eum;
+  if (p.orange === 'full') return { name: LEATHER[p.org][0], fill: LEATHER[p.org][1] };
+  if (p.showTortie) return { name: 'mottled ' + LEATHER[eum][0] + ' and pink', fill: LEATHER[eum][1], mottle: LEATHER.pink[1] };
+  if (p.showTabby && !p.showCp) return { name: 'brick red rimmed ' + LEATHER[eum][0], fill: LEATHER.red[1], rim: LEATHER[eum][1] };
+  return { name: LEATHER[eum][0], fill: LEATHER[eum][1] };
+}
+/* Six beans (four toes, a dewclaw-side bean for polydactyl cats, the main pad) chosen per bean from the cat's id. */
+function beansOf(cat, p) {
+  const id = cat.id, byte = n => parseInt(id.slice(n * 2 % 16, n * 2 % 16 + 2), 16) || 0, eum = p.showCp && p.eum === 'black' ? 'seal' : p.eum;
+  // blue tabbies: rose pads (not slate) as the director and the builder both recall the breed standards; unverified, see NOTES.md
+  const blueTabby = !p.lucid && !p.white && p.orange === 'none' && p.eum === 'blue' && p.showTabby && !p.showCp;
+  const base = p.lucid ? '#8ee9f5' : p.white ? LEATHER.pink[1] : p.orange === 'full' ? LEATHER[p.org][1] : blueTabby ? '#c98d96' : LEATHER[eum][1];
+  const mixed = !p.lucid && !p.white && (p.showTortie || p.showWg === 1);          // torties; and white meeting colour on a paw (mittens are all white)
+  const allPink = !p.lucid && (p.white || p.showWg >= 2);
+  const n = p.poly ? 6 : 5, beans = [];
+  for (let i = 0; i < n; i++) beans.push(allPink ? LEATHER.pink[1] : mixed && byte(i + 3) % 3 === 0 ? LEATHER.pink[1] : base);
+  const pinks = beans.filter(b => b === LEATHER.pink[1]).length;
+  const name = p.lucid ? 'moonlit' : allPink ? 'pink (white paws)' : pinks && pinks < n ? 'mottled ' + (p.orange === 'full' ? LEATHER[p.org][0] : LEATHER[eum][0]) + ' and pink' : p.orange === 'full' ? LEATHER[p.org][0] : blueTabby ? 'rose' : LEATHER[eum][0];
+  return { name, beans, extra: p.poly };
+}
+/* A small paw print for the cat's card: four toe beans (five with polydactyl) and the main pad. */
+function pawStampSVG(cat) { const p = pheno(cat), B = beansOf(cat, p), toes = B.extra ? [[14, 30], [24, 17], [38, 12], [52, 17], [61, 29]] : [[17, 25], [30, 14], [46, 14], [59, 25]];
+  const fills = B.beans; let s = toes.map((t, i) => `<ellipse cx="${t[0]}" cy="${t[1]}" rx="7" ry="8.5" fill="${fills[i]}" stroke="#0004" stroke-width="1"/>`).join('');
+  s += `<path d="M38 34C50 34 62 44 60 54C58 62 50 60 38 62C26 60 18 62 16 54C14 44 26 34 38 34Z" fill="${fills[fills.length - 1]}" stroke="#0004" stroke-width="1"/>`;
+  return `<svg class="paw" viewBox="0 0 76 70" role="img" aria-label="toe beans: ${B.name}">${s}</svg>`; }
+/* ---------- FACE LAYOUT: every feature level in, every coordinate out, with the constraints inside ----------
+   lv: face levels (core faceLevels); traits not in FACE_ON are read at their middle level. stage: 0 kitten, 1 youngster,
+   2 adult. Returns the head ellipse, both ears (left ear; the right is its mirror), both eyes, the nose, the mouth and the
+   whisker roots. faceCheck() lists any broken constraint; tests/face.test.js walks every corner of the shape space. */
+function faceLayout(lv, stage, curl) {
+  const L = k => FACE_ON.has(k) ? lv[k] : faceMid(FACE_BY[k]), U = k => L(k) / (FACE_BY[k].loci.length * 2);   // U: 0..1
+  const kk = stage === 0 ? 1 : stage === 1 ? .5 : 0, f2 = n => +n.toFixed(2);
+  const mz = FACE_ON.has('muzzle') ? lv.muzzle / 6 : .5;            // a longer muzzle lengthens the lower face, so the chin drops
+  const hw = 40.5 * (1 + .1 * kk), hh = (33 + 7 * Math.max(0, mz - .5)) * (1 + .12 * kk), cx = 100, cy = 70 + 3.5 * Math.max(0, mz - .5);   // only a LONG muzzle lengthens the face (a short one must not crowd the eyes)
+  const pt = th => [cx + hw * Math.sin(th), cy - hh * Math.cos(th)];
+  // ---- ears: base on the skull ellipse, set (angle along the skull) and size (length, base width), tip (roundness)
+  const s = U('earSize'), t = U('earSet'), tip = U('earTip');
+  const span = .34 + .42 * s, thI = -(.17 + .4 * t), thO = thI - span;
+  const bi = pt(thI), bo = pt(thO), mid = [(bi[0] + bo[0]) / 2, (bi[1] + bo[1]) / 2];
+  let nx = (mid[0] - cx) / (hw * hw), ny = (mid[1] - cy) / (hh * hh); const nl = Math.hypot(nx, ny); nx /= nl; ny /= nl;
+  const lean = .22 + .55 * t; let dx = nx * lean, dy = -1 * (1 - lean) + ny * lean; const dl = Math.hypot(dx, dy); dx /= dl; dy /= dl;
+  let len = (9 + 38 * s + 16 * s * s) * (1 - .25 * kk);   // grows faster at the top so the largest ears also stand taller if (mid[1] + dy * len < -20) len = (mid[1] + 20) / -dy; if (mid[0] + dx * len < 4) len = Math.min(len, (mid[0] - 4) / -dx);
+  let tp = [mid[0] + dx * len, mid[1] + dy * len], earPath, innerPath, curlMark = '';
+  const P = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], q = a => f2(a[0]) + ' ' + f2(a[1]);
+  // tip: a circular fillet tangent to both sides; radius from 0 (pointed) to about half the base width (rounded)
+  const shape = (o, tt, i) => { const r = (1 - tip) * .5 * Math.hypot(o[0] - i[0], o[1] - i[1]); if (r < .4) return `M${q(o)}L${q(tt)}L${q(i)}Z`;
+    const va = [o[0] - tt[0], o[1] - tt[1]], vb = [i[0] - tt[0], i[1] - tt[1]], la = Math.hypot(...va), lb = Math.hypot(...vb);
+    const th = Math.acos(Math.max(-1, Math.min(1, (va[0] * vb[0] + va[1] * vb[1]) / (la * lb)))), d = Math.min(r / Math.tan(th / 2), la * .85, lb * .85), rr = d * Math.tan(th / 2);
+    const a1 = [tt[0] + va[0] / la * d, tt[1] + va[1] / la * d], b1 = [tt[0] + vb[0] / lb * d, tt[1] + vb[1] / lb * d];
+    return `M${q(o)}L${q(a1)}A${f2(rr)} ${f2(rr)} 0 0 1 ${q(b1)}L${q(i)}Z`; };
+  if (curl) { // Curl: the top of the ear rolls back and out; the lining faces the viewer
+    const bend = [tp[0] + nx * len * .32 - dx * len * .3, tp[1] + ny * len * .32 - dy * len * .3 + len * .06]; tp = bend;
+    earPath = shape(bo, tp, bi); curlMark = `M${q(P(tp, mid, .08))}Q${q([tp[0] - nx * 6, tp[1] - 2])} ${q(P(tp, bi, .3))}`;
+  } else earPath = shape(bo, tp, bi);
+  const IN = a => [mid[0] + (a[0] - mid[0]) * .58 + dx * len * .07, mid[1] + (a[1] - mid[1]) * .58 + dy * len * .07];
+  innerPath = shape(IN(bo), IN(tp), IN(bi));
+  // ---- eyes
+  const H = U('eyeShape'), ratio = 1.14 - .6 * H, tilt = 32 * U('eyeTilt'), ey = 71, ang0 = tilt * Math.PI / 180;
+  const nw0 = (4.6 + 10 * U('noseSize')) * (1 + .05 * kk), chin0 = cy + hh - 3, ns0 = U('noseShape'), sh0 = nw0 * .58 * (1.25 - .45 * ns0), lobe0 = sh0 * .38 * ns0;
+  let er = (6.2 + 3.6 * U('eyeSize')) * (1 + .34 * kk);
+  const yExt = r => r * ratio + r * Math.tan(ang0), xExt = r => r;          // tilt is a skew: the outer corner rises, the width stays
+  const roomY = chin0 - sh0 - lobe0 * .75 - 9 - 2.5 - ey; if (yExt(er) > roomY) er *= roomY / yExt(er);            // big eyes never crowd the nose off the face
+  let ex = (12 + 11 * U('eyeSpace')) * (1 + .04 * kk); ex = Math.max(ex, xExt(er) + 3);                  // eyes never touch
+  const eyePath = (x, y) => { const rx = er, ry = er * ratio, k1 = .552 * (1 - H * .85), k2 = .552 + .2 * H;
+    return `M${f2(x - rx)} ${f2(y)}C${f2(x - rx)} ${f2(y - k1 * ry)} ${f2(x - k2 * rx)} ${f2(y - ry)} ${f2(x)} ${f2(y - ry)}C${f2(x + k2 * rx)} ${f2(y - ry)} ${f2(x + rx)} ${f2(y - k1 * ry)} ${f2(x + rx)} ${f2(y)}`
+      + `C${f2(x + rx)} ${f2(y + k1 * ry)} ${f2(x + k2 * rx)} ${f2(y + ry)} ${f2(x)} ${f2(y + ry)}C${f2(x - k2 * rx)} ${f2(y + ry)} ${f2(x - rx)} ${f2(y + k1 * ry)} ${f2(x - rx)} ${f2(y)}Z`; };
+  const eyes = [[cx - ex, tilt], [cx + ex, -tilt]].map(([x, rot]) => ({ cx: x, cy: ey, rx: er, ry: er * ratio, rot, skew: rot, path: eyePath(x, ey) }));
+  // the eye's extent after tilting (for the constraints)
+  const ext = { x: xExt(er), y: yExt(er) };
+  // ---- nose and muzzle: the nose sits lower on a longer muzzle; it never meets the eyes, the mouth stays above the chin
+  const nw = nw0, nh = nw * .58;
+  let ny0 = 77.5 + 14 * U('muzzle') - 2.5 * kk;
+  ny0 = Math.max(ny0, ey + ext.y + 2 + lobe0 * .75);                // below the eyes, heart lobes included
+  const chin = cy + hh - 3; ny0 = Math.min(ny0, chin - sh0 - 9);      // mouth (2.6 + about 5) above the chin
+  // nose shape: narrow and pointed (a tall triangle) to a broad soft heart (two lobes on top, curved sides)
+  const ns = U('noseShape'), sw = nw * (.78 + .36 * ns), sh = nh * (1.25 - .45 * ns), lobe = sh * .38 * ns, notch = sh * .14 * ns, bulge = sw * .2 * ns;
+  const Lp = [cx - sw / 2, ny0], Rp = [cx + sw / 2, ny0], Bp = [cx, ny0 + sh];
+  const side = (A, B, s) => { const m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], d = [B[1] - A[1], A[0] - B[0]], l = Math.hypot(...d); return [m[0] + d[0] / l * bulge * s, m[1] + d[1] / l * bulge * s]; };
+  const sR = side(Rp, Bp, -1), sL = side(Bp, Lp, -1);
+  const nosePath = `M${f2(Lp[0])} ${f2(Lp[1])}C${f2(Lp[0])} ${f2(Lp[1] - lobe)} ${f2(cx - sw * .12)} ${f2(ny0 - lobe)} ${f2(cx)} ${f2(ny0 + notch)}C${f2(cx + sw * .12)} ${f2(ny0 - lobe)} ${f2(Rp[0])} ${f2(Rp[1] - lobe)} ${f2(Rp[0])} ${f2(Rp[1])}`
+    + `Q${f2(sR[0])} ${f2(sR[1])} ${f2(Bp[0])} ${f2(Bp[1])}Q${f2(sL[0])} ${f2(sL[1])} ${f2(Lp[0])} ${f2(Lp[1])}Z`;
+  const nose = { cx, y: ny0, top: ny0 - lobe * .75, w: sw, h: sh, path: nosePath };
+  const my = ny0 + sh, mouth = `M${cx} ${f2(my)}v2.6M${cx} ${f2(my + 2.6)}q-4.6 5-9.2 1.4M${cx} ${f2(my + 2.6)}q4.6 5 9.2 1.4`;
+  const wx = 9.5 + nw * .35, wy = ny0 + nh * .5;
+  const whisker = [[cx - wx, wy], [cx - wx, wy + 3.5]], wl = cx - hw - 13;
+  const whiskers = `M${f2(cx - wx)} ${f2(wy)}L${f2(wl)} ${f2(wy - 5)}M${f2(cx - wx)} ${f2(wy + 3.5)}L${f2(wl - 1)} ${f2(wy + 4.5)}M${f2(cx + wx)} ${f2(wy)}L${f2(200 - wl)} ${f2(wy - 5)}M${f2(cx + wx)} ${f2(wy + 3.5)}L${f2(201 - wl)} ${f2(wy + 4.5)}`;
+  const muzzle = { cx, cy: (ny0 + my + 7.6) / 2, rx: 17, ry: Math.max(8, (my + 7.6 - ny0) / 2 + 1.5) };
+  return { hw, hh, cx, cy, ear: { path: earPath, inner: innerPath, curlMark, bi, bo, tip: tp, mid, len, dir: [dx, dy] }, eyes, eyeExt: ext, er, ex, tilt, nose, mouth, mouthBottom: my + 2.6 + 5, whiskers, whisker, muzzle };
+}
+/* Constraints, as plain checks. Returns [] when the face is sound. */
+function faceCheck(F) {
+  const bad = [], inHead = (x, y, m) => ((x - F.cx) / (F.hw - m)) ** 2 + ((y - F.cy) / (F.hh - m)) ** 2 <= 1 + 1e-9;
+  for (const e of F.eyes) { const o = Math.sign(e.cx - F.cx); if (!inHead(e.cx + o * F.eyeExt.x, e.cy, 3) || !inHead(e.cx, e.cy - F.eyeExt.y, 3) || !inHead(e.cx + o * F.eyeExt.x * .8, e.cy - F.eyeExt.y * .6, 3)) bad.push('eye leaves the head'); }
+  if (F.ex - F.eyeExt.x < 2.5) bad.push('eyes touch each other');
+  if (F.nose.top < F.eyes[0].cy + F.eyeExt.y + 1) bad.push('nose touches the eyes');
+  if (F.eyes[0].cy - F.eyeExt.y < F.ear.bi[1] + 3) bad.push('eye touches the ear base');
+  if (Math.abs(((F.ear.bi[0] - F.cx) / F.hw) ** 2 + ((F.ear.bi[1] - F.cy) / F.hh) ** 2 - 1) > 1e-6 || Math.abs(((F.ear.bo[0] - F.cx) / F.hw) ** 2 + ((F.ear.bo[1] - F.cy) / F.hh) ** 2 - 1) > 1e-6) bad.push('ear not on the skull');
+  if (F.ear.tip[1] < -22 || F.ear.tip[0] < 2) bad.push('ear tip off the picture');   // the picture's top is y = -24
+  if (F.ear.bi[0] > F.cx - 4) bad.push('ears meet in the middle');
+  const inMz = (x, y) => ((x - F.muzzle.cx) / F.muzzle.rx) ** 2 + ((y - F.muzzle.cy) / F.muzzle.ry) ** 2 <= 1 + 1e-9;
+  if (!inMz(F.nose.cx - F.nose.w / 2, F.nose.y) || !inMz(F.nose.cx, F.nose.y + F.nose.h) || !inMz(F.cx, F.mouthBottom)) bad.push('nose or mouth outside the muzzle');
+  for (const w of F.whisker) if (!inMz(w[0], w[1])) bad.push('whisker pad outside the muzzle');
+  if (!inHead(F.muzzle.cx, F.muzzle.cy + F.muzzle.ry, 1) || !inHead(F.muzzle.cx - F.muzzle.rx, F.muzzle.cy, 1)) bad.push('muzzle leaves the head');
+  if (F.mouthBottom > F.cy + F.hh - 2) bad.push('mouth below the chin');
+  return bad;
+}
+/* The first nine draws of a cat's 'look' stream, in the one order catSVG uses. Shared with the Cat House (house-art.js
+   replays them) through catLook(), so the room cats cannot drift from the portraits if this order ever changes. */
+function lookDraws(r, p) { const d = { hw: 38 + r() * 5, hh: 31.5 + r() * 3, earUp: r() * 6, er: 7.4 + r() * 1.6, ex: 16 + r() * 2.6, bw: r() * 8 - 4 + (p.long ? 4 : 0), flip: r() < .5, blaze: r() < .55, earPatch: r() < .5 }; lookDraws.last = d; return d; }
+/* A cat's portrait numbers and base palette, for anything else that draws the same cat (the Cat House). */
+function catLook(cat) { const p = pheno(cat), d = lookDraws(rngFrom(cat.id, 'look'), p), eum = EUM[p.eum], org = ORG[p.org], face = faceLayout(p.face, 2, p.curl);
+  d.hw = face.hw; d.hh = face.hh; d.er = face.er; d.ex = face.ex; d.face = face;
+  return Object.assign({ p, eum, org, eyes: [p.odd ? EYE.blue : EYE[p.eyes], p.odd ? EYE[p.cp === 'mink' ? 'aqua' : p.eyeGene] : EYE[p.eyes]], white: WHITE }, d); }
+function catSVG(cat, o) {
+  o = o || {}; const p = pheno(cat), u = 'k' + (++_uid), r = rngFrom(cat.id, 'look');
+  let { bw } = lookDraws(r, p); const { flip, blaze, earPatch } = lookDraws.last;   // head, ear and eye numbers now come from the face genes (faceLayout), not from the id
+  // Growth stage (0 kitten, 1 youngster, 2 adult; o.stage). Fixed multipliers on values already drawn, so the look stream
+  // (r() calls, their order, flip, patches) is identical at every stage, and stage 2 is byte-identical to no option.
+  const stg = o.stage === 0 || o.stage === 1 ? o.stage : 2;
+  if (stg < 2) bw -= 7 * [1, .5][stg];
+  const FL = faceLayout(p.face, stg, p.curl), hw = FL.hw, hh = FL.hh, er = FL.er, ex = FL.ex;
+  const f1 = n => n.toFixed(1), wg = p.showWg, cp = p.showCp, tort = p.showTortie, hiWhite = wg >= 5;
+  // ---- palette
+  const eum = EUM[p.eum], org = ORG[p.org];
+  let body, stripe = null, patch = null, pointCol = null;
+  if (p.lucid) body = `url(#${u}lg)`;
+  else if (p.white) body = WHITE;
+  else if (p.orange === 'full') { stripe = org.stripe;
+    // Inhibitor on red/cream ("cameo") is subtle in real cats: we pale the ground and keep the red stripes.
+    body = p.silver ? mix(org.ground, '#fdf9f1', .62) : org.ground; }
+  else {
+    if (p.agouti) { body = p.silver ? mix('#e9ecef', eum.base, .06) : eum.ground; stripe = eum.stripe; }   // silver tabby: pale silver ground, full-strength stripes
+    else body = eum.base;
+    if (tort) patch = p.silver && p.agouti ? mix(org.ground, '#fdf9f1', .45) : org.ground;
+  }
+  let solidBody = p.lucid ? '#5a3fc0' : body;      // a real color for math
+  if (cp) { // point: pale body, dark points. mink: halfway. sepia: body nearly full color, points only a little darker.
+    pointCol = p.orange === 'full' ? org.stripe : p.eum === 'black' ? '#3d2921' : eum.base;      // seal is a warm near-black brown
+    if (stg < 2) pointCol = mix(pointCol, '#f6eedf', [.62, .3][stg]);                          // pointed kittens are born pale; points darken with age
+    body = solidBody = mix('#f6eedf', pointCol, { point: .12, mink: .42, sepia: .72 }[cp]);
+    stripe = p.agouti ? pointCol : null; if (tort) patch = org.ground;
+  }
+  const mainSolid = hiWhite ? WHITE : solidBody;
+  const extFill = pointCol || body, extSolid = pointCol || solidBody;      // ears + tail
+  const pawFill = wg >= 2 ? WHITE : pointCol ? pointCol : body;
+  const inkOf = c => mix(c, '#0c0a10', lum(c) > .5 ? .42 : .55);
+  const line = p.lucid ? '#c9b8ff' : inkOf(mainSolid), extLine = p.lucid ? '#c9b8ff' : inkOf(extSolid);
+  const dark = lum(mainSolid) < .32 && !p.lucid;
+  const faceInk = p.lucid ? '#efe9ff' : dark ? '#a9a4b3' : '#3b2c2e';
+  const sw = 2.2;
+  let defs = '', out = '';
+  if (p.lucid) {
+    defs += `<linearGradient id="${u}lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b1f7a"/><stop offset=".5" stop-color="#7a3fd6"><animate attributeName="offset" values=".3;.7;.3" dur="6s" repeatCount="indefinite"/></stop><stop offset="1" stop-color="#25b3c7"/></linearGradient>`;
+    defs += `<filter id="${u}gl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+  }
+  const bodyD = `M100 94C${66} 94 ${56 - bw} 132 ${58 - bw} 160C${59 - bw} 180 78 184 100 184C122 184 ${141 + bw} 180 ${142 + bw} 160C${144 + bw} 132 134 94 100 94Z`;
+  // one path, both sub-shapes wound the same way, so the body/head overlap is inside the clip in every renderer
+  const headD = `M100 ${f1(70 - hh)}A${f1(hw)} ${f1(hh)} 0 1 0 100 ${f1(70 + hh)}A${f1(hw)} ${f1(hh)} 0 1 0 100 ${f1(70 - hh)}Z`;
+  defs += `<clipPath id="${u}c"><path d="${bodyD}${headD}" clip-rule="nonzero"/></clipPath>`;
+  if (pointCol) { const mo = { point: .96, mink: .9, sepia: .85 }[cp]; defs += `<radialGradient id="${u}pm"><stop offset=".35" stop-color="${pointCol}" stop-opacity="${mo}"/><stop offset="1" stop-color="${pointCol}" stop-opacity="0"/></radialGradient>`; }
+  const smokeCol = p.silver === 'smoke' ? mix(solidBody, '#f4f5f8', .82) : null;
+  if (smokeCol) defs += `<radialGradient id="${u}sm"><stop offset=".25" stop-color="${smokeCol}" stop-opacity=".95"/><stop offset="1" stop-color="${smokeCol}" stop-opacity="0"/></radialGradient>`;
+
+  // ---- cushion / shadow
+  const cu = CUSHIONS[o.cushion || 'none'];
+  if (cu) out += `<ellipse cx="100" cy="187" rx="74" ry="12" fill="${cu[0]}"/><ellipse cx="100" cy="184" rx="68" ry="8.5" fill="${cu[1]}"/>`;
+  else out += `<ellipse cx="100" cy="186" rx="58" ry="7" fill="#000" opacity=".22"/>`;
+
+  // ---- tail (behind body). On high-white cats the tail keeps its color.
+  const tw = p.long ? 21 : 13;
+  const tailD = p.bob ? `M132 170q17 5 21-9` : `M128 171C174 182 192 138 165 115`;
+  let tail = `<path d="${tailD}" fill="none" stroke="${extLine}" stroke-width="${tw + 4.4}" stroke-linecap="round"/><path d="${tailD}" fill="none" stroke="${extFill}" stroke-width="${tw}" stroke-linecap="round"/>`;
+  const rings = stripe && p.showTabby && p.ticked !== 2;          // fully ticked cats have no tail rings
+  if (!p.bob) {
+    if (smokeCol) tail += `<path d="${tailD}" fill="none" stroke="${smokeCol}" stroke-width="${tw * .34}" stroke-linecap="round" opacity=".55"/>`;
+    if (rings) tail += `<path d="${tailD}" fill="none" stroke="${cp ? mix(pointCol, '#f6eedf', .5) : stripe}" stroke-width="${tw}" stroke-dasharray="4.5 9.5" stroke-dashoffset="3" opacity=".9"/>`;
+    if (stripe && p.showTabby && p.ticked) tail += `<path d="M171 124L165 115" fill="none" stroke="${stripe}" stroke-width="${tw}" stroke-linecap="round" opacity=".9"/>`;   // ticked cats keep a dark tail tip
+    if (patch) tail += `<path d="${tailD}" fill="none" stroke="${patch}" stroke-width="${tw}" stroke-dasharray="${wg >= 3 ? '30 80' : '16 60'}" stroke-dashoffset="-22" stroke-linecap="round"/>`;
+  }
+  out += `<g${flip ? ' transform="translate(200 0) scale(-1 1)"' : ''}>${tail}</g>`;
+
+  // ---- ears (the right ear of a tortie may take the red patch color)
+  const ear = FL.ear.path, inner = FL.ear.inner, curlMark = FL.ear.curlMark;
+  const mkEar = (fill, solid) => { const pink = p.lucid ? '#8ee9f5' : lum(solid) < .32 ? '#b98793' : '#eeaab1', ln = p.lucid ? '#c9b8ff' : inkOf(solid);
+    return `<path d="${ear}" fill="${fill}" stroke="${ln}" stroke-width="${sw}" stroke-linejoin="round"/><path d="${inner}" fill="${pink}" opacity=".9"/>` + (curlMark ? `<path d="${curlMark}" fill="none" stroke="${ln}" stroke-width="1.7" stroke-linecap="round"/>` : ''); };
+  const ear2Col = patch && (hiWhite || earPatch) ? patch : null;
+  out += mkEar(extFill, extSolid) + `<g transform="translate(200 0) scale(-1 1)">${ear2Col && !cp ? mkEar(ear2Col, ear2Col) : mkEar(extFill, extSolid)}</g>`;
+
+  // ---- longhair cheek tufts (behind head)
+  const mainFill = hiWhite ? WHITE : body;
+  if (p.long) { const tx = 100 - hw; const tuft = `<path d="M${tx + 4} 62L${tx - 9} 70L${tx - 1} 73L${tx - 10} 82L${tx + 1} 83L${tx - 5} 92L${tx + 14} 88Z" fill="${smokeCol || mainFill}" stroke="${line}" stroke-width="${sw}" stroke-linejoin="round"/>`; out += tuft + `<g transform="translate(200 0) scale(-1 1)">${tuft}</g>`; }
+
+  // ---- body + head base (always the colored coat; white is laid over it afterwards)
+  out += `<path d="${bodyD}" fill="${body}" stroke="${line}" stroke-width="${sw}"/>`;
+  out += `<ellipse cx="100" cy="70" rx="${f1(hw)}" ry="${f1(hh)}" fill="${body}" stroke="${line}" stroke-width="${sw}"/>`;
+
+  // ---- coat pattern, clipped to body + head
+  let pat = '';
+  // where color survives on a high-white cat: the crown (both sides of a blaze), plus body patches on a harlequin
+  const holes = [];
+  if (hiWhite) {
+    const s = wg === 5 ? 1 : 0;
+    holes.push([76 - s, 43, 20 + s * 2, 15 + s * 2], [124 + s, 43, 20 + s * 2, 15 + s * 2]);
+    if (wg === 5) { holes.push([flip ? 60 : 140, 138, 17, 21], [flip ? 136 : 64, 166, 15, 12]); if (r() < .6) holes.push([flip ? 122 : 78, 108, 15, 10]); }
+    else if (r() < .35) holes.push([flip ? 62 : 138, 152, 11, 13]);
+  }
+  // tortie: brindled with no white, bigger and cleaner patches as white increases
+  if (patch && !cp) {
+    if (hiWhite) holes.forEach((h, i) => { if (i % 2) pat += `<ellipse cx="${h[0]}" cy="${h[1]}" rx="${h[2] + 5}" ry="${h[3] + 5}" fill="${patch}"/>`; });
+    else { const spec = [[46, 3, 3.6], [20, 5.5, 5], [20, 5.5, 5], [9, 10, 9], [5, 17, 9]][wg], n = spec[0];
+      for (let i = 0; i < n; i++) { let cx, cy;
+        if (wg === 4) { cx = [58, 142, 66, 138, 60][i] + r() * 8 - 4; cy = [52, 60, 122, 150, 170][i] + r() * 8 - 4; }
+        else { cx = 54 + r() * 92; cy = i < n * .38 ? 42 + r() * 50 : 100 + r() * 80; }
+        pat += `<ellipse cx="${f1(cx)}" cy="${f1(cy)}" rx="${f1(spec[1] + r() * spec[2])}" ry="${f1(spec[1] * .8 + r() * spec[2])}" transform="rotate(${Math.floor(r() * 180)} ${f1(cx)} ${f1(cy)})" fill="${patch}"/>`; } }
+  }
+  const hs = `M90 40l1.5 12M100 38v13.5M110 40l-1.5 12M${100 - hw - 2} 71q9-1 14 2.5M${100 - hw} 80q8 0 12 3M${100 + hw + 2} 71q-9-1-14 2.5M${100 + hw} 80q-8 0-12 3`;
+  if (stripe && p.showTabby && !cp) {
+    let s = '';
+    if (p.ticked) { // ticked: every hair is banded, so the coat looks evenly flecked instead of striped
+      for (let i = 0; i < 190; i++) { const onHead = i < 40; let x, y;
+        if (onHead) { x = 60 + r() * 80; y = 38 + r() * 20; if (i % 2) { x = (i % 4 === 1 ? 100 - hw + 2 : 100 + hw - 16) + r() * 14; y = 62 + r() * 30; } }
+        else { x = 46 + r() * 108; y = 98 + r() * 84; }
+        s += `M${f1(x)} ${f1(y)}l${f1(r() * 1.4 - .7)} ${f1(2 + r() * 1.4)}`; }
+      pat += `<path d="${s}" fill="none" stroke="${stripe}" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>`;
+      // one copy of Ticked leaves residual bars on the face, legs and chest (and tail rings, drawn with the tail)
+      if (p.ticked === 1) pat += `<path d="${hs}M46 158q13-5 22 1M47 169q13-5 23 1M154 158q-13-5-22 1M153 169q-13-5-23 1M80 105q20 9 40 0" fill="none" stroke="${stripe}" stroke-width="3.2" stroke-linecap="round" opacity=".88"/>`;
+    }
+    else if (p.pattern === 'spotted') { for (let y = 110; y <= 172; y += 12) for (const x of [61, 73]) { const jx = r() * 5 - 2.5, jy = r() * 5 - 2.5; s += `<circle cx="${f1(x + jx - bw / 2)}" cy="${f1(y + jy)}" r="3.3"/><circle cx="${f1(200 - x - jx + bw / 2)}" cy="${f1(y - jy)}" r="3.3"/>`; }
+      pat += `<g fill="${stripe}" opacity=".88">${s}</g><path d="${hs}" fill="none" stroke="${stripe}" stroke-width="3.2" stroke-linecap="round" opacity=".88"/>`; }
+    else if (p.pattern === 'classic') { const lx = 72 - bw / 2, rx = 128 + bw / 2;
+      s = `M44 112q18-5 30 4M46 172q16-7 28 0M156 112q-18-5-30 4M154 172q-16-7-28 0M${lx - 11} 142a11 11 0 1 0 22 0a11 11 0 1 0-22 0M${rx - 11} 142a11 11 0 1 0 22 0a11 11 0 1 0-22 0`;
+      pat += `<path d="${s}" fill="none" stroke="${stripe}" stroke-width="5" stroke-linecap="round" opacity=".88"/><circle cx="${lx}" cy="142" r="3.6" fill="${stripe}"/><circle cx="${rx}" cy="142" r="3.6" fill="${stripe}"/><path d="${hs}" fill="none" stroke="${stripe}" stroke-width="4" stroke-linecap="round" opacity=".88"/>`; }
+    else { for (let y = 111; y <= 171; y += 10) s += `M44 ${y}q16-6 ${27 - bw / 2} 1M156 ${y}q-16-6-${27 - bw / 2} 1`;
+      pat += `<path d="${s + hs}" fill="none" stroke="${stripe}" stroke-width="3.4" stroke-linecap="round" opacity=".88"/>`; }
+  }
+  if (pointCol) {
+    pat += `<ellipse cx="100" cy="77" rx="33" ry="29" fill="url(#${u}pm)"/><ellipse cx="100" cy="190" rx="50" ry="20" fill="url(#${u}pm)"/>`;
+    if (patch) pat += `<ellipse cx="${flip ? 86 : 114}" cy="74" rx="12" ry="17" fill="${patch}" opacity=".8"/><ellipse cx="${flip ? 122 : 78}" cy="181" rx="13" ry="7" fill="${patch}" opacity=".8"/>`;   // tortie point: red breaks into the mask
+    if (stripe) pat += `<path d="${hs}" fill="none" stroke="${pointCol}" stroke-width="3" stroke-linecap="round" opacity=".8"/>`;   // lynx point: tabby bars on the face (and tail rings)
+  }
+  if (smokeCol && o.tile) pat += `<ellipse cx="100" cy="122" rx="36" ry="34" fill="url(#${u}sm)"/><path d="M60 140q8 22 4 40M140 140q-8 22-4 40" fill="none" stroke="${smokeCol}" stroke-width="7" stroke-linecap="round" opacity=".55"/>`;
+  if (smokeCol) { // smoke: the pale undercoat shows where the coat parts, at the chest, ruff and flanks
+    pat += `<ellipse cx="100" cy="116" rx="30" ry="24" fill="url(#${u}sm)" opacity=".85"/><ellipse cx="${f1(100 - hw + 4)}" cy="89" rx="13" ry="13" fill="url(#${u}sm)" opacity=".8"/><ellipse cx="${f1(100 + hw - 4)}" cy="89" rx="13" ry="13" fill="url(#${u}sm)" opacity=".8"/>`;
+    pat += `<path d="M84 108q3 9 0 17M92 110q2 11 0 21M100 111v23M108 110q-2 11 0 21M116 108q-3 9 0 17" fill="none" stroke="${solidBody}" stroke-width="1.6" stroke-linecap="round" opacity=".45"/>`;
+    pat += `<path d="M58 150q5-10 2-20M67 168q5-9 3-18M142 150q-5-10-2-20M133 168q-5-9-3-18" fill="none" stroke="${smokeCol}" stroke-width="2.2" stroke-linecap="round" opacity=".6"/>`;
+  }
+  // ---- white, graded: 1 locket, 2 mitted, 3 tuxedo, 4 bicolor, 5 harlequin, 6 van
+  // o.tile: small pictures (Cattery grid) draw the faint marks bolder so they read at 100 px; the full portrait is unchanged
+  if (wg === 1) pat += o.tile ? `<path d="M100 103q12 9 10 21q-10 8-20 0q-2-12 10-21z" fill="${WHITE}"/>` : `<path d="M100 108q7 6 6 13q-6 5-12 0q-1-7 6-13z" fill="${WHITE}"/>`;
+  if (wg === 2) pat += `<ellipse cx="86" cy="177" rx="11" ry="9.5" fill="${WHITE}"/><ellipse cx="114" cy="177" rx="11" ry="9.5" fill="${WHITE}"/>`;   // mittens: white paws with short socks
+  if (wg === 3) { pat += `<ellipse cx="100" cy="130" rx="19" ry="31" fill="${WHITE}"/><ellipse cx="100" cy="87" rx="17" ry="12.5" fill="${WHITE}"/>`;
+    if (blaze) pat += `<path d="M100 42Q94 68 86 84L114 84Q106 68 100 42Z" fill="${WHITE}"/>`; }
+  if (wg === 4) pat += `<ellipse cx="100" cy="146" rx="${f1(31 + bw / 2)}" ry="50" fill="${WHITE}"/><ellipse cx="100" cy="89" rx="24" ry="16" fill="${WHITE}"/><path d="M100 34Q93 62 76 88L124 88Q107 62 100 34Z" fill="${WHITE}"/>`;
+  if (hiWhite) { defs += `<mask id="${u}wm" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="204"><rect width="200" height="204" fill="#fff"/>${holes.map(h => `<ellipse cx="${h[0]}" cy="${h[1]}" rx="${h[2]}" ry="${h[3]}" fill="#000"/>`).join('')}</mask>`;
+    pat += `<rect width="200" height="204" fill="${WHITE}" mask="url(#${u}wm)"/>`; }
+  if (p.lucid) { for (let i = 0; i < 22; i++) { const cx = 56 + r() * 88, cy = 40 + r() * 142, rr = .6 + r() * 1.5; pat += `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${rr.toFixed(2)}" fill="#fff"><animate attributeName="opacity" values="1;.15;1" dur="${f1(1.6 + r() * 3)}s" repeatCount="indefinite"/></circle>`; } }
+  if (!p.lucid && !p.white && !wg && !dark && !smokeCol) pat += `<ellipse cx="100" cy="128" rx="13" ry="22" fill="#fff" opacity=".09"/>`;
+  // soft form shading (light from the upper left), laid over coat and white alike; no r() calls, so identity is untouched
+  if (!p.lucid) { defs += `<radialGradient id="${u}sh" cx=".36" cy=".26" r=".95"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#140c18" stop-opacity=".26"/></radialGradient>`;
+    pat += `<rect x="0" y="0" width="200" height="204" fill="url(#${u}sh)"/>`; }
+  out += `<g clip-path="url(#${u}c)">${pat}</g>`;
+  // re-stroke outlines so patterns don't eat the line
+  out += `<path d="${bodyD}" fill="none" stroke="${line}" stroke-width="${sw}"/><ellipse cx="100" cy="70" rx="${f1(hw)}" ry="${f1(hh)}" fill="none" stroke="${line}" stroke-width="${sw}"/>`;
+
+  // ---- chest ruff for longhairs
+  if (p.long) { const cf = wg >= 3 || p.white ? WHITE : p.lucid ? '#6a48cf' : smokeCol ? smokeCol : mix(solidBody, '#ffffff', .2);
+    out += `<path d="M76 101Q79 110 84 111Q82 119 89 121Q89 130 100 134Q111 130 111 121Q118 119 116 111Q121 110 124 101Q100 112 76 101Z" fill="${cf}" stroke="${line}" stroke-width="1.2" stroke-opacity=".5" stroke-linejoin="round"/>`; }
+
+  // ---- paws (polydactyl: wide "mitten" front paws with an extra toe and a thumb)
+  const pawLine = p.lucid ? '#c9b8ff' : mix(pawFill.startsWith('url') ? '#5a3fc0' : pawFill, '#0c0a10', .45);
+  for (const sgn of [-1, 1]) { const x = 100 + sgn * (p.poly ? 17 : 14);
+    if (p.poly) { out += `<ellipse cx="${x + sgn * 15}" cy="175.5" rx="6.6" ry="5.2" fill="${pawFill}" stroke="${pawLine}" stroke-width="1.8"/>`;
+      out += `<ellipse cx="${x}" cy="180" rx="15.5" ry="8.8" fill="${pawFill}" stroke="${pawLine}" stroke-width="1.8"/><path d="M${x - 7} 181.5v4.2M${x - 2.3} 182v4.4M${x + 2.3} 182v4.4M${x + 7} 181.5v4.2" stroke="${pawLine}" stroke-width="1.2" stroke-linecap="round"/>`; }
+    else out += `<ellipse cx="${x}" cy="180" rx="11.5" ry="7.5" fill="${pawFill}" stroke="${pawLine}" stroke-width="1.8"/><path d="M${x - 3.5} 181v4M${x + 3.5} 181v4" stroke="${pawLine}" stroke-width="1.2" stroke-linecap="round"/>`; }
+
+  // ---- face
+  const onMask = !!pointCol, eyeLine = onMask || dark ? '#0e0c12' : '#2a2024';
+  const geneCol = EYE_SHADE[p.eyeScore], geneEye = !['blue', 'aqua', 'moon'].includes(p.eyes), eyeCol = [p.odd ? EYE.blue : geneEye ? geneCol : EYE[p.eyes], p.odd ? (p.cp === 'mink' ? EYE.aqua : geneCol) : geneEye ? geneCol : EYE[p.eyes]];
+  FL.eyes.forEach((E, i) => { const cx = E.cx, cy = E.cy, rot = E.skew ? ` transform="translate(${f1(cx)} ${f1(cy)}) skewY(${f1(E.skew)}) translate(${f1(-cx)} ${f1(-cy)})"` : '', ry = E.ry;
+    out += `<g${rot}><path d="${E.path}" fill="${eyeCol[i]}" stroke="${eyeLine}" stroke-width="1.6" stroke-linejoin="round"/>`;
+    out += (p.lucid ? `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(Math.min(er, ry) * .45)}" fill="#fff" opacity=".9"/>`
+      : `<ellipse cx="${f1(cx)}" cy="${f1(cy)}" rx="${f1(er * .34)}" ry="${f1(ry * .82)}" fill="#0d0b10"/><circle cx="${f1(cx - er * .32)}" cy="${f1(cy - ry * .38)}" r="${f1(Math.min(er, ry) * .24)}" fill="#fff"/>`) + '</g>';
+  });
+  const muzzleLight = wg >= 3 || p.white;
+  const ink = muzzleLight ? '#3b2c2e' : onMask ? (lum(pointCol) < .4 ? '#c9c2cf' : '#3b2c2e') : faceInk;
+  // whisker pads: a lighter shape either side of the mouth that grows with the muzzle, so muzzle length reads at a glance
+  { const mzU = FACE_ON.has('muzzle') ? p.face.muzzle / 6 : .5, wy = FL.whisker[0][1] + 1.5, rx = 5 + 4.5 * mzU, ry = 3.6 + 3.2 * mzU, dx = rx * .78;
+    const padCol = muzzleLight ? '#d9cfc6' : '#ffffff', op = muzzleLight ? .35 : .13 + .12 * mzU;
+    out += `<g fill="${padCol}" opacity="${op.toFixed(2)}"><ellipse cx="${f1(100 - dx)}" cy="${f1(wy)}" rx="${f1(rx)}" ry="${f1(ry)}"/><ellipse cx="${f1(100 + dx)}" cy="${f1(wy)}" rx="${f1(rx)}" ry="${f1(ry)}"/></g>`; }
+  const LT = leatherOf(p), nose = LT.fill;
+  // on a dark face the nose gets a light outline, so a black nose on a black cat still reads
+  const darkFace = !muzzleLight && (dark || (onMask && lum(pointCol) < .4)), noseLine = LT.rim || (darkFace ? '#cfc6d6' : ink);
+  out += `<path d="${FL.nose.path}" fill="${nose}" stroke="${noseLine}" stroke-width="${LT.rim ? 1.6 : darkFace ? 1.1 : .8}" stroke-linejoin="round"/>`;
+  if (LT.mottle) { const nx = FL.nose.cx, ny = FL.nose.y, nw = FL.nose.w, nh = FL.nose.h, side = parseInt(cat.id[5], 16) % 2 ? 1 : -1;
+    defs += `<clipPath id="${u}nz"><path d="${FL.nose.path}"/></clipPath>`; out += `<rect x="${f1(side > 0 ? nx : nx - nw)}" y="${f1(ny - 6)}" width="${f1(nw)}" height="${f1(nh + 12)}" fill="${LT.mottle}" clip-path="url(#${u}nz)"/>`; }
+  out += `<path d="${FL.mouth}" fill="none" stroke="${ink}" stroke-width="1.5" stroke-linecap="round"/>`;
+  out += `<path d="${FL.whiskers}" stroke="#f5f1e8" stroke-width="1" stroke-linecap="round" opacity=".75"/>`;
+
+  if (stg < 2) { const s = [.7, .85][stg]; out = `<g transform="translate(100 190) scale(${s}) translate(-100 -190)">${out}</g>`; }
+  let inner2 = p.lucid ? `<g filter="url(#${u}gl)">${out}</g>` : out;
+  if (o.still) { inner2 = inner2.replace(/<animate [^>]*\/>/g, ''); defs = defs.replace(/<animate [^>]*\/>/g, ''); }
+  return `<svg class="cat${o.head ? ' head' : ''}" viewBox="${o.head ? HEAD_BOX : '0 -24 200 228'}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${p.desc.replace(/"/g, '')}"><defs>${defs}</defs>${inner2}</svg>`;
+}
+
+/* ---------- trio cards ---------- */
+const CARD_COLORS = { warm: ['#e0703a', '#7667e6', '#1f9c8b'], cb: ['#d55e00', '#0072b2', '#b8a100'] };
+const SHAPES = [
+  'M-10-3.5L-9.2-11L-3.4-7Q0-8 3.4-7L9.2-11L10-3.5Q11 8.5 0 9.5Q-11 8.5-10-3.5Z',                               // cat head
+  'M-11.5 0Q-4-8.5 5-3L11.5-7.5V7.5L5 3Q-4 8.5-11.5 0Z',                                                        // fish
+  'M0 1.2Q6.8 1.2 6.8 6.6Q6.8 10.8 0 9.8Q-6.8 10.8-6.8 6.6Q-6.8 1.2 0 1.2ZM-9.4-2a2.5 2.9 0 1 0 5 0a2.5 2.9 0 1 0-5 0ZM-5.4-7.2a2.6 3 0 1 0 5.2 0a2.6 3 0 1 0-5.2 0ZM.2-7.2a2.6 3 0 1 0 5.2 0a2.6 3 0 1 0-5.2 0ZM4.4-2a2.5 2.9 0 1 0 5 0a2.5 2.9 0 1 0-5 0Z', // paw
+];
+function cardSVG(i, cb) {
+  const [c, s, n, f] = cardAttrs(i), col = CARD_COLORS[cb ? 'cb' : 'warm'][c], xs = [[50], [35, 65], [21, 50, 79]][n];
+  const fill = f === 0 ? col : f === 1 ? `url(#st${cb ? 'b' : 'w'}${c})` : 'none';
+  return `<svg viewBox="0 0 100 62" aria-hidden="true">${xs.map(x => `<path transform="translate(${x} 31) scale(1.18)" d="${SHAPES[s]}" fill="${fill}" stroke="${col}" stroke-width="1.7" stroke-linejoin="round"/>`).join('')}</svg>`;
+}
+function cardLabel(i) { const [c, s, n, f] = cardAttrs(i); return `${n + 1} ${['solid', 'striped', 'open'][f]} ${['first-color', 'second-color', 'third-color'][c]} ${['cat', 'fish', 'paw'][s]}${n ? 's' : ''}`; }
+function stripeDefs() { let d = ''; for (const k of ['warm', 'cb']) CARD_COLORS[k].forEach((col, i) => d += `<pattern id="st${k === 'cb' ? 'b' : 'w'}${i}" width="2.6" height="2.6" patternUnits="userSpaceOnUse"><rect width="1.1" height="2.6" fill="${col}"/></pattern>`); return `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${d}</defs></svg>`; }
+
+
+
+/* ================= SYSTEMS (DOM-free, deterministic: pedigree, growth, honest odds, field guide, requests, daily) =================
+   Reads CORE globals (in the page) or requires core.js (in node). Never touches the DOM, the clock or storage:
+   anything time-based (today's date, trio count) is passed in by the app. */
+
+/* ---------- small helpers ---------- */
+const SYS_VERSION = 1;
+function dayNum(key) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000 : NaN; }
+function daysBetween(a, b) { const x = dayNum(a), y = dayNum(b); return isNaN(x) || isNaN(y) ? 0 : y - x; }
+
+
+/* ---------- PEDIGREE AND RELATEDNESS ----------
+   byId(id) -> a cat or a stub ({id, name, sex, g, parents}) or null. Parent ids come from breed() (v0.2 stores them).
+   kin(x, y) is the coefficient of kinship (the chance that one allele picked from each is identical by descent);
+   relatedness r = 2 * kin: parent/child 0.5, full siblings 0.5, half siblings 0.25, grandparent 0.25, first cousins 0.125.
+   Recursion goes through the cat with the HIGHER generation (tech plan 6.3 correction), depth-limited, so a broken or
+   forged pedigree with a cycle still ends. Nothing that pays sunbeams ever reads kin(): close family is never rewarded. */
+const KIN_CLOSE = 0.25, KIN_DEPTH = 8;
+function makeFamily(byId) {
+  const genMemo = new Map(), kinMemo = new Map();
+  const par = id => { const c = id && byId(id); return c && c.parents && c.parents[0] && c.parents[1] && c.parents[0] !== id && c.parents[1] !== id ? c.parents : null; };
+  const twinOf = id => { const c = id && byId(id); return c && c.twin || null; };
+  function gen(id, d) { if (genMemo.has(id)) return genMemo.get(id); const p = par(id); if (!p || (d || 0) > 30) return 0;
+    const g = 1 + Math.max(gen(p[0], (d || 0) + 1), gen(p[1], (d || 0) + 1)); genMemo.set(id, g); return g; }
+  function kin(x, y, depth) {
+    if (!x || !y) return 0; if (depth === undefined) depth = KIN_DEPTH;
+    const key = (x < y ? x + y : y + x) + depth; if (kinMemo.has(key)) return kinMemo.get(key);
+    let v;
+    if (x === y || twinOf(x) === y || twinOf(y) === x) { const p = par(x); v = 0.5 * (1 + (p && depth > 0 ? kin(p[0], p[1], depth - 1) : 0)); }
+    else if (depth <= 0) v = 0;
+    else { let a = x, b = y; if (gen(a) < gen(b)) { a = y; b = x; } const p = par(a); v = p ? 0.5 * (kin(p[0], b, depth - 1) + kin(p[1], b, depth - 1)) : 0; }
+    kinMemo.set(key, v); return v;
+  }
+  const r = (a, b) => Math.min(1, 2 * kin(a, b));
+  return { gen, kin, r, par };
+}
+/* Plain words for how two cats are related, for the pairing screen. Returns { r, level: 0 unrelated | 1 distant | 2 close, words }. */
+function relation(a, b, byId, fam) {
+  fam = fam || makeFamily(byId); const r = a.id === b.id ? 1 : fam.r(a.id, b.id);
+  const pa = fam.par(a.id), pb = fam.par(b.id), nm = id => { const c = byId(id); return c ? c.name : 'a cat no longer here'; };
+  let what = '';
+  if (pb && pb.includes(a.id)) what = a.name + ' is ' + b.name + "'s " + (a.sex === 'F' ? 'mother' : 'father');
+  else if (pa && pa.includes(b.id)) what = b.name + ' is ' + a.name + "'s " + (b.sex === 'F' ? 'mother' : 'father');
+  else if (pa && pb && pa[0] === pb[0] && pa[1] === pb[1]) what = 'full siblings';
+  else if (pa && pb && (pa.includes(pb[0]) || pa.includes(pb[1]))) what = 'half siblings, both from ' + nm(pa.includes(pb[0]) ? pb[0] : pb[1]);
+  else if (r >= 0.24) what = 'as close as half siblings (a grandparent, an aunt or uncle, or a double line)';
+  else if (r >= 0.12) what = 'about as close as first cousins';
+  else if (r > 0) what = 'distant cousins';
+  const level = r >= KIN_CLOSE - 1e-9 ? 2 : r > 0 ? 1 : 0;
+  return { r, level, words: level === 0 ? 'Unrelated' : (level === 2 ? 'Close family: ' : 'Distant family: ') + what };
+}
+/* Ancestors as rows: [[cat], [mom, dad], [4 grandparents], [8 great-grandparents]]; unknown slots are null. */
+function ancestry(cat, byId, levels) {
+  const rows = [[cat]]; for (let i = 1; i <= (levels || 3); i++) { const prev = rows[i - 1], row = [];
+    for (const c of prev) { const p = c && c.parents && c.parents[0] ? c.parents : null; row.push(p ? byId(p[0]) || { id: p[0], name: (c.pnames || [])[0] || 'Unknown', unknown: true } : null, p ? byId(p[1]) || { id: p[1], name: (c.pnames || [])[1] || 'Unknown', unknown: true } : null); }
+    rows.push(row); }
+  return rows;
+}
+/* Kittens and littermates of a cat among a list of cats and stubs. */
+function kinfolk(cat, all) {
+  const p = cat.parents && cat.parents[0] ? cat.parents : null;
+  return { kittens: all.filter(c => c.parents && c.parents.includes(cat.id)),
+    siblings: p ? all.filter(c => c.id !== cat.id && c.parents && c.parents[0] === p[0] && c.parents[1] === p[1]) : [],
+    half: p ? all.filter(c => c.id !== cat.id && c.parents && !(c.parents[0] === p[0] && c.parents[1] === p[1]) && (c.parents.includes(p[0]) || c.parents.includes(p[1]))) : [] };
+}
+
+
+/* ---------- FIELD GUIDE ----------
+   Gene pages teach the real genetics (facts from design/research_notes/cat_genetics_reference.md only; anything that
+   source does not support is left out and listed in NOTES.md "facts to check"). Look pages fill in as cats are met.
+   A look is "found" when a cat with it joins the collection (sunbeams, the alley, a kitten) and "seen" when it only
+   passed by (an alley stray not taken, a visitor by code). A gene page opens when any cat met shows OR carries one of its
+   non-default alleles: the hidden genotype is part of the cat's papers. */
+const GENES = [
+  { k: 'B', title: 'Pigment', alle: [1, 2], body: 'One gene (TYRP1) with three versions: black, chocolate and cinnamon. Black hides the other two, and chocolate hides cinnamon. Red and cream areas do not show this gene at all.' },
+  { k: 'D', title: 'Dilute', alle: [1], body: 'Dilute (MLPH) is recessive. Two copies soften every color: black to blue, chocolate to lilac, cinnamon to fawn, red to cream.' },
+  { k: 'A', title: 'Agouti', alle: [1], body: 'One copy of agouti (ASIP) lets the tabby pattern show. Two copies of non-agouti give a solid coat, though real solid cats sometimes show faint "ghost" stripes. Red and cream cats show their stripes whatever this gene says.' },
+  { k: 'T', title: 'Tabby', alle: [1], body: 'Mackerel (narrow stripes) is the original form and hides classic. Two copies of classic turn the stripes into broad swirls and bull\'s-eyes. The gene was first called Taqpep and is now called LVRN. It only shows on a cat whose pattern is switched on and not ticked.' },
+  { k: 'Sp', title: 'Spotted', alle: [0], body: 'No spotting gene has been found in real cats: scientists say the cause of spots versus mackerel stripes is unknown. This game follows the breeders\' convention, a dominant modifier that breaks mackerel stripes into spots and does nothing to classic or ticked cats.' },
+  { k: 'Ti', title: 'Ticked', alle: [0], body: 'Ticked (DKK4) is semidominant. One copy clears the stripes from the body but leaves bars on the legs, tail and face; two copies remove the tabby markings almost entirely. It hides whether a cat is mackerel or classic underneath.' },
+  { k: 'I', title: 'Inhibitor', alle: [0], body: 'Inhibitor is dominant and pales the warm color in each hair. On a tabby it gives a silver tabby, on a solid cat a smoke (pale roots under dark tips), and on red or cream a cameo.' },
+  { k: 'O', title: 'Orange', alle: [0], body: 'Orange sits on the X chromosome; a change near the ARHGAP36 gene was found to cause it in 2025. A tom has one X, so one copy makes him red. A queen needs two copies to be red; with one she is a tortoiseshell, red and black in patches. In real cats about 1 in 3,000 tortoiseshells is male, because of an extra X chromosome or a mix of cells. This game has no male torties.' },
+  { k: 'K', title: 'White (KIT)', alle: [0, 1], body: 'Dominant white, white spotting and no white are versions of one gene, KIT. Dominant white covers every other color and pattern, which still pass to kittens. One copy of white spotting usually gives less than half white; two copies usually more than half, up to harlequin and van. The exact amount varies from cat to cat.' },
+  { k: 'C', title: 'Colorpoint', alle: [1, 2], body: 'Full color hides the rest of this gene (TYR). Two point alleles make a heat-sensitive pigment, so color shows only on the cooler ears, face, paws and tail, and the eyes are blue. Two sepia alleles give a darker coat with low contrast. One of each gives mink, in between, with blue-green eyes.' },
+  { k: 'L', title: 'Coat length', alle: [1], body: 'Longhair (FGF5) is recessive: a cat needs two copies for a long coat. Real cats have four longhair mutations in this gene; the game uses one.' },
+  { k: 'E', loci: ['E1', 'E2', 'E3'], title: 'Eye color', alle: [0], body: 'In real cats iris color is mostly polygenic and has barely been studied, apart from blue. More pigment cells in the iris move it from green toward copper. This game uses three small additive genes: each pigment allele moves the eye one step: green, yellow green, hazel, yellow, gold, amber, copper. Blue eyes come with point coats, and sometimes with dominant white or a lot of white spotting. There is no odd-eye gene; odd eyes come from white suppressing pigment unevenly.' },
+  { k: 'Cu', title: 'Curl', alle: [0], body: 'Curl, the American Curl type, is dominant: one copy curls the ears back. No major harm is known; the open ear needs cleaning.' },
+  { k: 'Jb', title: 'Bobtail', alle: [1], body: 'A short tail of the Japanese Bobtail type, which is not linked to any skeletal disorder. In real cats this gene is dominant: one copy shortens the tail, and two copies give a shorter, more kinked tail. This game simplifies it: a cat here needs two copies to show a short tail. (The Manx tail is a different, harmful gene and is left out of this game.)' },
+  { k: 'Pd', title: 'Polydactyl', alle: [0], body: 'Extra toes come from dominant changes in a stretch of DNA (the ZRS) that controls the SHH gene. Polydactyly does not by itself shorten life or cause illness, though the extra claws need trimming. It is most common on the US East Coast, in Canada and in south-west England and Wales.' },
+  { k: 'X', title: 'Lucid', alle: [1], body: 'Invented for this game; real cats do not have it. Two copies turn the coat into night sky and hide every other color gene, which still pass to kittens.' },
+];
+const GL = (key, group, title, body, test) => ({ key, group, title, body, test });
+// colour pages show the colour plainly: no points, no silver, not mostly white
+const plainCol = p => !p.lucid && !p.white && !p.showCp && !p.silver && p.showWg < 5;
+const solidEum = (p, e) => plainCol(p) && p.orange === 'none' && p.eum === e;
+const GUIDE = [
+  GL('black', 'Colors', 'Black', 'The default pigment. A black tabby is called brown by fanciers.', p => solidEum(p, 'black')),
+  GL('blue', 'Colors', 'Blue', 'Black with two copies of dilute.', p => solidEum(p, 'blue')),
+  GL('chocolate', 'Colors', 'Chocolate', 'Two chocolate alleles at the pigment gene.', p => solidEum(p, 'chocolate')),
+  GL('lilac', 'Colors', 'Lilac', 'Chocolate with two copies of dilute.', p => solidEum(p, 'lilac')),
+  GL('cinnamon', 'Colors', 'Cinnamon', 'Two cinnamon alleles, the rarest pigment.', p => solidEum(p, 'cinnamon')),
+  GL('fawn', 'Colors', 'Fawn', 'Cinnamon with two copies of dilute.', p => solidEum(p, 'fawn')),
+  GL('red', 'Colors', 'Red', 'Orange on every X chromosome the cat has. Always shows tabby.', p => plainCol(p) && p.orange === 'full' && !p.dilute),
+  GL('cream', 'Colors', 'Cream', 'Red with two copies of dilute.', p => plainCol(p) && p.orange === 'full' && p.dilute),
+  GL('tortie', 'Torties', 'Tortoiseshell', 'One orange X and one non-orange X: a queen in two colors, brindled when there is little white.', p => p.showTortie && !p.showCp && p.showWg < 3),
+  GL('calico', 'Torties', 'Calico', 'A tortie with plenty of white; the more white, the bigger and cleaner the patches.', p => p.showTortie && !p.showCp && p.showWg >= 3),
+  GL('tortiepoint', 'Torties', 'Tortie point', 'A tortie whose color is held to the points.', p => p.showTortie && !!p.showCp),
+  GL('mackerel', 'Patterns', 'Mackerel tabby', 'Narrow stripes, the original tabby pattern.', p => p.showTabby && !p.showCp && p.pattern === 'mackerel'),
+  GL('classic', 'Patterns', 'Classic tabby', 'Broad swirls from two copies of classic.', p => p.showTabby && !p.showCp && p.pattern === 'classic'),
+  GL('spotted', 'Patterns', 'Spotted tabby', 'Mackerel stripes broken into spots (a labelled simplification).', p => p.showTabby && !p.showCp && p.pattern === 'spotted'),
+  GL('ticked1', 'Patterns', 'Ticked with bars', 'One copy of Ticked: a flecked body with bars left on legs, tail and face.', p => p.showTabby && !p.showCp && p.ticked === 1),
+  GL('ticked2', 'Patterns', 'Ticked', 'Two copies of Ticked: flecked all over, no stripes.', p => p.showTabby && !p.showCp && p.ticked === 2),
+  GL('solid', 'Patterns', 'Solid', 'Two copies of non-agouti hide the tabby pattern.', p => !p.lucid && !p.white && !p.showTabby && !p.showTortie && !p.showCp),
+  GL('silver', 'Silver', 'Silver tabby', 'Inhibitor on a tabby: silver ground, dark stripes.', p => p.silver === 'silver'),
+  GL('smoke', 'Silver', 'Smoke', 'Inhibitor on a solid coat: pale roots under dark tips.', p => p.silver === 'smoke'),
+  GL('cameo', 'Silver', 'Cameo', 'Inhibitor on red or cream: a paler ground under red stripes.', p => p.silver === 'cameo'),
+  GL('point', 'Points', 'Point', 'Two point alleles: color on the cool extremities, blue eyes.', p => p.showCp === 'point'),
+  GL('mink', 'Points', 'Mink', 'One sepia and one point allele: halfway, with aqua eyes.', p => p.showCp === 'mink'),
+  GL('sepia', 'Points', 'Sepia', 'Two sepia alleles: nearly full color, slightly darker points.', p => p.showCp === 'sepia'),
+  GL('lynx', 'Points', 'Lynx point', 'Agouti on a pointed cat: tabby bars on the points.', p => !!p.showCp && p.showTabby),
+  GL('locket', 'White', 'Locket', 'A small white mark on the chest.', p => p.showWg === 1),
+  GL('mitted', 'White', 'Mittens', 'White paws.', p => p.showWg === 2),
+  GL('tuxedo', 'White', 'Tuxedo or "and white"', 'White bib and paws, sometimes a blaze.', p => p.showWg === 3),
+  GL('bicolor', 'White', 'Bicolor', 'About half white.', p => p.showWg === 4),
+  GL('harlequin', 'White', 'Harlequin', 'Mostly white with a few patches of color.', p => p.showWg === 5),
+  GL('van', 'White', 'Van', 'Color kept to the head and tail.', p => p.showWg === 6),
+  GL('white', 'White', 'All white', 'Dominant white covers everything underneath.', p => !p.lucid && p.white),
+  GL('long', 'Coat and body', 'Longhair', 'Two copies of longhair.', p => p.long),
+  GL('curl', 'Coat and body', 'Curled ears', 'One copy of Curl is enough.', p => p.curl),
+  GL('bob', 'Coat and body', 'Bobtail', 'A short tail of the harmless Japanese Bobtail type.', p => p.bob),
+  GL('poly', 'Coat and body', 'Polydactyl', 'Extra toes on the front paws. Harmless.', p => p.poly),
+  GL('e-green', 'Eyes', 'Green eyes', 'No pigment alleles.', p => !p.lucid && !p.odd && p.eyes === 'green'),
+  GL('e-hazel', 'Eyes', 'Hazel eyes', 'Two pigment alleles.', p => !p.lucid && !p.odd && p.eyes === 'hazel'),
+  GL('e-gold', 'Eyes', 'Gold eyes', 'Four pigment alleles.', p => !p.lucid && !p.odd && p.eyes === 'gold'),
+  GL('e-copper', 'Eyes', 'Copper eyes', 'All six pigment alleles.', p => !p.lucid && !p.odd && p.eyes === 'copper'),
+  GL('e-amber', 'Eyes', 'Amber eyes', 'Five pigment alleles.', p => !p.lucid && !p.odd && p.eyes === 'amber'),
+  GL('e-yellow', 'Eyes', 'Yellow eyes', 'Three pigment alleles.', p => !p.lucid && !p.odd && p.eyes === 'yellow'),
+  GL('e-yellowgreen', 'Eyes', 'Yellow green eyes', 'One pigment allele.', p => !p.lucid && !p.odd && p.eyes === 'yellow green'),
+  GL('e-blue', 'Eyes', 'Blue eyes', 'From a point coat, or sometimes from dominant white or high white.', p => !p.lucid && !p.odd && p.eyes === 'blue'),
+  GL('e-aqua', 'Eyes', 'Aqua eyes', 'The blue-green eyes of a mink.', p => !p.lucid && !p.odd && p.eyes === 'aqua'),
+  GL('e-odd', 'Eyes', 'Odd eyes', 'One blue eye and one of another color, from white suppressing pigment on one side.', p => p.odd),
+  GL('lucid', 'Lucid', 'Lucid', 'Two copies of the invented lucid gene: a coat of night sky.', p => p.lucid),
+];
+const GUIDE_GROUPS = ['Colors', 'Torties', 'Patterns', 'Silver', 'Points', 'White', 'Coat and body', 'Eyes', 'Lucid'];
+function geneKeysOf(cat) { const out = []; for (const G of GENES) { const loci = G.loci || [G.k]; if (loci.some(k => alleles(cat.g, k).some(a => G.alle.includes(a)))) out.push(G.k); } return out; }
+function lookKeysOf(p) { return GUIDE.filter(e => e.test(p)).map(e => e.key); }
+/* Mark a cat in a guide record. Returns the keys that became newly FOUND (for a quiet toast). Idempotent. */
+function discover(guide, cat, p, how, now) {
+  const fresh = []; guide.genes = guide.genes || {}; guide.looks = guide.looks || {};
+  if (how === 'found') for (const k of geneKeysOf(cat)) if (!guide.genes[k]) guide.genes[k] = { at: now || 0, cat: cat.id };
+  for (const k of lookKeysOf(p)) { const e = guide.looks[k] = guide.looks[k] || {};
+    if (how === 'found' && !e.found) { e.found = now || 0; e.cat = cat.id; fresh.push(k); } else if (!e.seen && !e.found) { e.seen = now || 0; e.cat = e.cat || cat.id; } }
+  return fresh;
+}
+
+
+/* ---------- HONEST ODDS: exact kitten chances for a pair ----------
+   breed() picks the kitten's sex 50/50, then one allele from each parent at every locus, uniformly and independently,
+   and the kitten's id is a fresh hash (so its id bytes, which pick the white grade and the odd/blue eye roll, are uniform).
+   So the exact distribution of anything about a kitten is a sum over: sex x the genotypes of the loci that thing depends
+   on x the id-byte bands pheno() reads. We build synthetic kittens for each combination and ask the REAL pheno() what they
+   look like, so the odds can never drift from the engine. tests/systems.test.js checks them against 20,000 bred litters. */
+const BYTE_BANDS = { b0: [[0, 26], [26, 30], [56, 200]], b1: [[0, 26], [26, 64], [90, 166]], b2: [[0, 52], [52, 51], [103, 51], [154, 38], [192, 64]] };   // [first value, count of 256]
+const PLAIN_G = (() => { const pl = { B: '00', D: '00', A: '11', T: '00', Sp: '11', Ti: '11', I: '11', O: '11', K: '22', C: '00', L: '00', E1: '01', E2: '01', E3: '01', Cu: '11', Jb: '00', Pd: '11', X: '00' }; return LOCI.map(l => pl[l.k] || '01').join(''); })();
+function locusOutcomes(mom, dad, k, sex) {
+  const m = alleles(mom.g, k), d = alleles(dad.g, k), out = new Map(), w = 1 / (m.length * d.length);
+  for (const a of m) for (const b of d) { const pr = k === 'O' ? (sex === 'M' ? a + '-' : (a <= b ? '' + a + b : '' + b + a)) : (a <= b ? '' + a + b : '' + b + a); out.set(pr, (out.get(pr) || 0) + w); }
+  return [...out.entries()];
+}
+function oddsBy(mom, dad, loci, bytes, fn) {
+  const acc = new Map(), add = (label, pr) => { if (label === null || label === undefined) return; acc.set(label, (acc.get(label) || 0) + pr); };
+  const bandList = []; for (const b of ['b0', 'b1', 'b2']) bandList.push(bytes.includes(b) ? BYTE_BANDS[b] : [[0, 256]]);
+  for (const sex of ['F', 'M']) {
+    const per = loci.map(k => locusOutcomes(mom, dad, k, sex));
+    const base = PLAIN_G.split(''); const oi = LI.O * 2; if (sex === 'M') { base[oi] = '1'; base[oi + 1] = '-'; }
+    const rec = (i, g, pr) => {
+      if (i === loci.length) { for (const [v0, n0] of bandList[0]) for (const [v1, n1] of bandList[1]) for (const [v2, n2] of bandList[2]) {
+          const id = [v0, v1, v2].map(v => v.toString(16).padStart(2, '0')).join('') + '0000000000'; add(fn(pheno({ id, sex, g: g.join('') }), sex), pr * .5 * n0 / 256 * n1 / 256 * n2 / 256); } return; }
+      const k = loci[i], at = LI[k] * 2; for (const [pair, q] of per[i]) { const g2 = g.slice(); g2[at] = pair[0]; g2[at + 1] = pair[1]; rec(i + 1, g2, pr * q); }
+    };
+    rec(0, base, 1);
+  }
+  return [...acc.entries()].map(([label, p]) => ({ label, p })).sort((a, b) => b.p - a.p);
+}
+/* The look vocabulary shared by odds, requests and filters. Each feature: the loci and id bytes it reads, and a label. */
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const FEATURES = {
+  coat: { loci: ['X', 'K', 'B', 'D', 'O'], bytes: [], name: 'Color', label: p => p.lucid ? 'lucid' : p.white ? 'all white' : p.orange === 'full' ? p.org : p.orange === 'tortie' ? 'tortie' : p.eum },
+  pattern: { loci: ['X', 'K', 'A', 'O', 'T', 'Sp', 'Ti'], bytes: [], name: 'Pattern', label: p => p.lucid || p.white ? null : p.showTabby ? (p.ticked ? 'ticked tabby' : p.pattern + ' tabby') : 'solid' },
+  points: { loci: ['X', 'K', 'C'], bytes: [], name: 'Points', label: p => p.showCp || 'none' },
+  silver: { loci: ['X', 'K', 'C', 'I', 'A', 'O'], bytes: [], name: 'Silver', label: p => p.silver || 'none' },
+  white: { loci: ['X', 'K'], bytes: ['b2'], name: 'White', label: p => p.lucid || p.white ? null : WHITE_GRADES[p.showWg] || 'none' },
+  long: { loci: ['L'], bytes: [], name: 'Coat', label: p => p.long ? 'longhair' : 'shorthair' },
+  curl: { loci: ['Cu'], bytes: [], name: 'Ears', label: p => p.curl ? 'curled ears' : 'straight ears' },
+  bob: { loci: ['Jb'], bytes: [], name: 'Tail', label: p => p.bob ? 'bobtail' : 'long tail' },
+  poly: { loci: ['Pd'], bytes: [], name: 'Paws', label: p => p.poly ? 'extra toes' : 'usual toes' },
+  eyes: { loci: ['X', 'K', 'C', 'E1', 'E2', 'E3'], bytes: ['b0', 'b1', 'b2'], name: 'Eyes', label: p => p.lucid ? 'moonlit' : p.odd ? 'odd' : p.eyes },
+};
+const CARRY_LOCUS = { lucid: 'X', point: 'C', sepia: 'C', longhair: 'L', dilute: 'D', cinnamon: 'B', chocolate: 'B', solid: 'A', 'classic swirls': 'T', bobtail: 'Jb' };
+function carryOdds(mom, dad) {
+  const out = []; for (const [label, k] of Object.entries(CARRY_LOCUS)) { let p = 0;
+    for (const sex of ['F', 'M']) for (const [pair, q] of locusOutcomes(mom, dad, k, sex)) { const g = PLAIN_G.split(''), at = LI[k] * 2; g[at] = pair[0]; g[at + 1] = pair[1]; if (sex === 'M') { const oi = LI.O * 2; g[oi] = '1'; g[oi + 1] = '-'; } if (carries({ id: '0000000000000000', sex, g: g.join('') }).includes(label)) p += .5 * q; }
+    if (p > 0) out.push({ label, p }); }
+  return out.sort((a, b) => b.p - a.p);
+}
+/* Eyes are split: id bytes and X/K/C decide whether an override applies (moonlit, blue, aqua, odd); the additive score
+   only matters otherwise, so it is convolved in exactly instead of enumerating 27 more combinations each time. */
+function eyeOdds(mom, dad) {
+  const score = new Map([[0, 1]]); for (const k of ['E1', 'E2', 'E3']) { const next = new Map(); const oc = locusOutcomes(mom, dad, k, 'F');
+    for (const [s0, p0] of score) for (const [pair, q] of oc) { const n = (pair[0] === '0') + (pair[1] === '0'); next.set(s0 + n, (next.get(s0 + n) || 0) + p0 * q); } score.clear(); next.forEach((v, kk) => score.set(kk, v)); }
+  const over = oddsBy(mom, dad, ['X', 'K', 'C'], ['b0', 'b1', 'b2'], p => p.lucid ? 'moonlit' : p.odd ? 'odd' : p.eyes === 'blue' || p.eyes === 'aqua' ? p.eyes : 'score');
+  const acc = new Map(); for (const { label, p } of over) { if (label !== 'score') acc.set(label, (acc.get(label) || 0) + p); else for (const [sc, q] of score) { const e = EYE_SCALE[sc]; acc.set(e, (acc.get(e) || 0) + p * q); } }
+  return [...acc.entries()].map(([label, p]) => ({ label, p })).sort((a, b) => b.p - a.p);
+}
+/* Exact chance of each rarity GRADE for a kitten. Grade comes from rarity points, which read almost every locus, so a
+   plain enumeration would be millions of kittens. It is exact anyway because, once the "outer" genes that gate the others
+   are fixed (sex, X, KIT, O, C, A and the white-grade id byte), the points are a SUM of independent parts: colour (B, D),
+   pattern (T, Sp, Ti), silver (I), eyes (the eye loci, through copper or not, and the two eye id bytes), coat (L), ears (Cu)
+   and the zero-point Jb and Pd. For each outer case we ask the real pheno() for each part's contribution (its points minus
+   a base cat's) and convolve the parts. Checked against 20,000 bred litters in tests/systems.test.js. */
+function rarityOdds(mom, dad) {
+  const outer = ['X', 'K', 'O', 'C', 'A'], groups = [['B', 'D'], ['T', 'Sp', 'Ti'], ['I'], ['L'], ['Cu'], ['Jb'], ['Pd']];
+  const pc = new Map(); for (const k of ['E1', 'E2', 'E3']) pc.set(k, locusOutcomes(mom, dad, k, 'F'));
+  let score = new Map([[0, 1]]); for (const k of ['E1', 'E2', 'E3']) { const next = new Map(); for (const [s0, p0] of score) for (const [pair, q] of pc.get(k)) { const n = (pair[0] === '0') + (pair[1] === '0'); next.set(s0 + n, (next.get(s0 + n) || 0) + p0 * q); } score = next; }
+  const pCopper = (score.get(5) || 0) + (score.get(6) || 0);
+  const EYE_HI = { E1: '00', E2: '00', E3: '01' }, EYE_LO = { E1: '11', E2: '11', E3: '11' };
+  const grade = pts => pts >= 10 ? 4 : pts >= 6 ? 3 : pts >= 4 ? 2 : pts >= 2 ? 1 : 0;
+  const out = [0, 0, 0, 0, 0];
+  const idOf = (b0, b1, b2) => [b0, b1, b2].map(v => v.toString(16).padStart(2, '0')).join('') + '0000000000';
+  const setG = (g, k, pair) => { const at = LI[k] * 2; g[at] = pair[0]; g[at + 1] = pair[1]; };
+  for (const sex of ['F', 'M']) {
+    const per = outer.map(k => locusOutcomes(mom, dad, k, sex)), gper = groups.map(ks => ks.map(k => locusOutcomes(mom, dad, k, sex)));
+    const base = PLAIN_G.split(''); if (sex === 'M') { const oi = LI.O * 2; base[oi] = '1'; base[oi + 1] = '-'; }
+    const recOuter = (i, g, pr) => {
+      if (i < outer.length) { for (const [pair, q] of per[i]) { const g2 = g.slice(); setG(g2, outer[i], pair); recOuter(i + 1, g2, pr * q); } return; }
+      for (const [b2, n2] of BYTE_BANDS.b2) {
+        const w = pr * .5 * n2 / 256, pts = (gg, b0, b1) => pheno({ id: idOf(b0, b1, b2), sex, g: gg.join('') }).points;
+        const p0 = pts(g, 56, 90);                                   // base: plain inner genes, eye bytes that never give blue/odd
+        let dist = new Map([[p0, 1]]);
+        const conv = d => { const next = new Map(); for (const [a, pa] of dist) for (const [b, pb] of d) next.set(a + b, (next.get(a + b) || 0) + pa * pb); dist = next; };
+        groups.forEach((ks, gi) => { const d = new Map(); const rec = (j, gg, q) => { if (j === ks.length) { const dv = pts(gg, 56, 90) - p0; d.set(dv, (d.get(dv) || 0) + q); return; } for (const [pair, qq] of gper[gi][j]) { const g2 = gg.slice(); setG(g2, ks[j], pair); rec(j + 1, g2, q * qq); } }; rec(0, g, 1); conv(d); });
+        // eyes: copper or not (exact, from the eye loci) x the two eye id-byte bands
+        const de = new Map(); for (const [hi, ph] of [[EYE_HI, pCopper], [EYE_LO, 1 - pCopper]]) { if (ph <= 0) continue; const ge = g.slice(); for (const k in hi) setG(ge, k, hi[k]);
+          for (const [b0, n0] of BYTE_BANDS.b0) for (const [b1, n1] of BYTE_BANDS.b1) { const dv = pts(ge, b0, b1) - pts(g, 56, 90) + (0); de.set(dv, (de.get(dv) || 0) + ph * n0 / 256 * n1 / 256); } }
+        conv(de);
+        for (const [t, q] of dist) out[grade(t)] += w * q;
+      }
+    };
+    recOuter(0, base, 1);
+  }
+  return out.map((p, i) => ({ label: RARITY[i], p })).filter(x => x.p > 1e-12);
+}
+/* Exact chance of each level of a face trait: the per-locus genotype counts of '+' convolved over the trait's loci. */
+function faceOdds(mom, dad, F) { let d = [1]; for (const k of F.loci) { const oc = locusOutcomes(mom, dad, k, 'F'), nd = new Array(d.length + 2).fill(0);
+    d.forEach((a, i) => oc.forEach(([pair, q]) => { nd[i + (pair[0] === '0') + (pair[1] === '0')] += a * q; })); d = nd; }
+  return d.map((p, n) => ({ label: F.levels[n], p })).filter(x => x.p > 1e-12).sort((a, b) => b.p - a.p); }
+function pairOdds(mom, dad) {
+  const o = { sex: [{ label: 'queen', p: .5 }, { label: 'tom', p: .5 }] };
+  for (const [k, f] of Object.entries(FEATURES)) if (k !== 'eyes') o[k] = oddsBy(mom, dad, f.loci, f.bytes, f.label);
+  o.eyes = eyeOdds(mom, dad); o.carries = carryOdds(mom, dad);
+  for (const F of FACE) if (FACE_ON.has(F.k)) o['f_' + F.k] = faceOdds(mom, dad, F);
+  return o;   // rarity: rarityOdds(), heavier, computed separately
+}
+function featuresOf(p) { const f = {}; for (const [k, F] of Object.entries(FEATURES)) f[k] = F.label(p); return f; }
+/* Chance that one kitten matches every attribute of `want` (exact, joint, not a product of marginals). */
+function wantChance(mom, dad, want) {
+  const keys = Object.keys(want), loci = [...new Set(keys.flatMap(k => FEATURES[k].loci))], bytes = [...new Set(keys.flatMap(k => FEATURES[k].bytes))];
+  const r = oddsBy(mom, dad, loci, bytes, p => keys.every(k => FEATURES[k].label(p) === want[k]) ? 'y' : 'n');
+  const y = r.find(x => x.label === 'y'); return y ? y.p : 0;
+}
+const meetsWant = (p, want) => Object.keys(want).every(k => FEATURES[k].label(p) === want[k]);
+
+/* ---------- REQUESTS ----------
+   A visitor asks for a look. Every request is generated FROM THE PLAYER'S OWN CATS: we pick a queen and a tom the player
+   owns (unrelated where possible), breed one real kitten from them with the engine, and ask for some of that kitten's
+   looks. So the request is reachable by construction, and we store that witness (the pair and the nonce) so a test can
+   replay it. The tier is set by the exact chance of the best pair checked: >= 25% easy, 5-25% medium, under 5% hard. */
+const REQ_REWARD = ECON.REQ_REWARD, REQ_BORN_HERE = ECON.REQ_BORN_HERE;
+const VISITORS = ['Ada', 'Bea', 'Cyril', 'Dot', 'Eli', 'Fen', 'Gus', 'Hal', 'Ines', 'June', 'Kit', 'Lou', 'Mae', 'Nell', 'Otto', 'Pip', 'Rosa', 'Sol', 'Tess', 'Vic', 'Wynn', 'Yara'];
+const PLACES = ['from the bakery', 'from next door', 'from the library', 'from the allotments', 'from the corner shop', 'from the third floor', 'from the bookshop', 'from the harbour', 'from the night bus', 'from the flower stall'];
+const WANT_ORDER = ['points', 'silver', 'coat', 'pattern', 'white', 'long', 'curl'];
+function wantWords(w) {
+  const coat = w.coat ? (w.points && w.coat === 'black' ? 'seal' : w.coat === 'tortie' ? 'tortoiseshell' : w.coat) : '';
+  const pat = w.pattern === 'solid' && w.coat === 'tortie' ? '' : w.pattern;
+  const parts = [coat, w.silver && w.silver !== 'none' ? (w.silver === 'silver' && w.pattern ? 'silver' : w.silver === 'silver' ? 'silver tabby' : w.silver) : '', w.points && w.points !== 'none' ? w.points : '', pat || ''].filter(Boolean);
+  let s = parts.join(' ').replace('silver silver', 'silver');
+  const noun = /(tabby|point|mink|sepia|smoke|cameo|tortoiseshell|white|lucid)$/.test(s);
+  if (w.long === 'longhair') s = s ? (noun ? 'longhair ' + s : s + ' longhair') : 'longhair'; else if (w.long === 'shorthair') s = s ? 'shorthair ' + s + (noun ? '' : ' cat') : 'shorthair'; else if (!noun) s = s ? s + ' cat' : 'cat';
+  if (w.white && w.white !== 'none') s += { locket: ' with a white locket', mitted: ' with white mittens', tuxedo: ' in a tuxedo', bicolor: ', bicolor', harlequin: ', harlequin', van: ', van pattern' }[w.white];
+  if (w.white === 'none') s += ' with no white';
+  if (w.curl === 'curled ears') s += ' with curled ears';
+  if (w.points === 'none' && !/point|mink|sepia/.test(s)) s += ' (not pointed)';
+  return (/^[aeiou]/i.test(s) ? 'an ' : 'a ') + s;
+}
+/* pool: [{cat, p}] the player's adult cats. fam: makeFamily for relatedness. Returns a request or null. */
+function makeRequest(pool, seedStr, fam, owned) {
+  const r = mulberry(parseInt(sha256('CLOWDER/request/' + seedStr).slice(0, 8), 16));
+  const Fs = pool.filter(x => x.cat.sex === 'F'), Ms = pool.filter(x => x.cat.sex === 'M'); if (!Fs.length || !Ms.length) return null;
+  const pickPair = () => { for (let t = 0; t < 12; t++) { const m = Fs[Math.floor(r() * Fs.length)].cat, d = Ms[Math.floor(r() * Ms.length)].cat; if (!fam || fam.r(m.id, d.id) < KIN_CLOSE || t === 11) return [m, d]; } };
+  for (let attempt = 0; attempt < 16; attempt++) {
+    const [mom, dad] = pickPair(), nonce = 'req/' + seedStr + '/' + attempt, kit = breed(mom, dad, nonce), kp = pheno(kit), f = featuresOf(kp);
+    const avail = WANT_ORDER.filter(k => f[k] !== null && f[k] !== undefined && !(k === 'curl' && f[k] !== 'curled ears') && !(k === 'long' && f[k] !== 'longhair') && !(k === 'silver' && f[k] === 'none') && !(k === 'points' && f[k] === 'none') && !(k === 'white' && f[k] === 'none'));
+    if (!avail.length) continue;
+    const n = Math.min(avail.length, 1 + Math.floor(r() * 3)), want = {}, pickFrom = avail.slice();
+    while (Object.keys(want).length < n && pickFrom.length) { const i = Math.floor(r() * pickFrom.length); const k = pickFrom.splice(i, 1)[0]; want[k] = f[k]; }
+    if (want.coat === 'lucid' || want.coat === 'all white') { delete want.pattern; delete want.white; delete want.silver; delete want.points; }
+    if (owned && attempt < 12 && owned.some(x => meetsWant(x.p, want))) continue;     // prefer a goal the player has to breed for
+    // best exact chance over the witness and a handful of other unrelated pairs
+    let best = { p: wantChance(mom, dad, want), mom: mom.id, dad: dad.id };
+    for (let t = 0; t < 6; t++) { const [m2, d2] = pickPair(); const p2 = wantChance(m2, d2, want); if (p2 > best.p) best = { p: p2, mom: m2.id, dad: d2.id }; }
+    const tier = best.p >= .25 ? 0 : best.p >= .05 ? 1 : 2;
+    return { want, words: wantWords(want), tier, reward: REQ_REWARD[tier], best, witness: { mom: mom.id, dad: dad.id, nonce, kid: kit.id },
+      who: VISITORS[Math.floor(r() * VISITORS.length)] + ' ' + PLACES[Math.floor(r() * PLACES.length)] };
+  }
+  return null;
+}
+
+
+/* ---------- DAILY TRIOS ----------
+   One board per local date, the same for everyone: 12 cards holding exactly 6 trios, from a seed made of the date.
+   Nothing is stored about the board; it is recomputed from the date. The share text holds no card data at all. */
+const DAILY_EPOCH = '2026-11-29', DAILY_SIZE = 12, DAILY_TRIOS = 6, DAILY_PAY = ECON.DAILY_PER_TRIO, DAILY_BONUS = ECON.DAILY_BONUS;
+function listTrios(board) { const out = []; for (let i = 0; i < board.length; i++) for (let j = i + 1; j < board.length; j++) for (let k = j + 1; k < board.length; k++) if (isTrio(board[i], board[j], board[k])) out.push([i, j, k]); return out; }
+const dailyMemo = new Map();
+function dailyBoard(dateKey) {
+  if (dailyMemo.has(dateKey)) return dailyMemo.get(dateKey);
+  let key = dateKey, attempts = 0;
+  for (;;) { const r = mulberry(parseInt(sha256('TRIOS/daily/v1/' + key).slice(0, 8), 16));
+    for (let t = 0; t < 5000; t++) { attempts++; const deck = []; for (let i = 0; i < 81; i++) deck.push(i);
+      for (let i = 80; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const x = deck[i]; deck[i] = deck[j]; deck[j] = x; }
+      const board = deck.slice(0, DAILY_SIZE), trios = listTrios(board);
+      if (trios.length === DAILY_TRIOS) { const res = { board, trios, attempts }; dailyMemo.set(dateKey, res); if (dailyMemo.size > 60) dailyMemo.delete(dailyMemo.keys().next().value); return res; } }
+    key += '#'; }
+}
+function dailyNumber(dateKey) { const n = daysBetween(DAILY_EPOCH, dateKey); return n >= 0 ? n + 1 : 0; }
+/* A pick is right when its sorted positions are one of the board's trios and not already found. Mutates the entry. */
+function dailyPick(entry, dateKey, picks) {
+  const D = dailyBoard(dateKey), s = picks.slice().sort((a, b) => a - b), key = s.join(',');
+  if (entry.done) return { ok: false, why: 'done' };
+  if (entry.found.some(f => f.join(',') === key)) return { ok: false, why: 'again' };
+  if (!D.trios.some(t => t.join(',') === key)) { entry.slips = (entry.slips || 0) + 1; return { ok: false, why: 'miss' }; }
+  entry.found.push(s); entry.marks += entry.hinted ? 'b' : entry.slips ? 'y' : 'g'; entry.slips = 0; entry.hinted = false;
+  let pay = 0; if (entry.paid < DAILY_TRIOS * DAILY_PAY) { pay = DAILY_PAY; }
+  if (entry.found.length === DAILY_TRIOS) { entry.done = true; if (entry.paid + pay < DAILY_TRIOS * DAILY_PAY + DAILY_BONUS) pay += DAILY_BONUS; }
+  pay = Math.min(pay, DAILY_TRIOS * DAILY_PAY + DAILY_BONUS - entry.paid); entry.paid += pay;
+  return { ok: true, pay, done: entry.done };
+}
+const newDailyEntry = () => ({ found: [], marks: '', done: false, paid: 0, slips: 0, hinted: false });
+function dailyShareText(title, n, marks) {
+  const sq = { g: '\u{1F7E9}', y: '\u{1F7E8}', b: '\u{1F7E6}' }, c = ch => marks.split('').filter(x => x === ch).length;
+  return `${title} Trios #${n}\n${marks.split('').map(m => sq[m]).join('')}\n${c('g')} clean · ${c('y')} after a slip · ${c('b')} with a hint`;
+}
+
+
+/* ---------- GROWTH ----------
+   Kittens born here grow by play or by time, whichever comes first: a kitten until 20 trios found since birth or the next
+   calendar day; a youngster until 60 trios or 3 days; then an adult. grow.max keeps a cat from shrinking if the clock goes back. */
+const GROW = { kitten: { trios: 20, days: 1 }, young: { trios: 60, days: 3 } };
+function stage(cat, triosNow, dayNow) {
+  const g = cat.grow; if (!g) return 2;
+  const dt = triosNow - g.t0, dd = daysBetween(g.d0, dayNow);
+  const s = dt >= GROW.young.trios || dd >= GROW.young.days ? 2 : dt >= GROW.kitten.trios || dd >= GROW.kitten.days ? 1 : 0;
+  return Math.max(s, g.max || 0);
+}
+/* What it takes to reach the next stage, for plain words on screen. */
+function growLeft(cat, triosNow, dayNow) { const s = stage(cat, triosNow, dayNow); if (s === 2) return null; const G = s === 0 ? GROW.kitten : GROW.young;
+  return { stage: s, trios: Math.max(0, G.trios - (triosNow - cat.grow.t0)), days: Math.max(0, G.days - daysBetween(cat.grow.d0, dayNow)) }; }
+
+
+/* ---------- the Features ledger (shared by the game's cat sheet and the Feature Lab; returns HTML text, no DOM) ---------- */
+const escH = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+/* ---------- features ledger (round three): one row per characteristic, grouped, with its level and how rare it is ---------- */
+const oneIn = x => x >= .5 ? 'common' : x >= .2 ? 'about 1 in ' + Math.round(1 / x) : '1 in ' + Math.round(1 / x);
+function featureRows(c, p) { const rows = { Ears: [], Eyes: [], Nose: [], Paws: [] };
+  for (const F of FACE) if (FACE_ON.has(F.k)) { const n = p.face[F.k], sh = faceShares(F)[n]; rows[F.group].push([F.name, F.levels[n], oneIn(sh) + ' strays']); }
+  if (typeof extraFeatureRows === 'function') extraFeatureRows(c, p, rows); return rows; }
+function extraFeatureRows(c, p, rows) {
+  { const q = .42, sh = [1, 6, 15, 20, 15, 6, 1].map((b, k) => b * q ** k * (1 - q) ** (6 - k));   // share of each pigment step (Hardy-Weinberg, three loci)
+    rows.Eyes.push(['Eye color', p.eyeText.replace(/ eyes?$/, ''), p.lucid ? 'lucid' : p.odd ? 'from white, about 1 in 5 white cats' : p.eyes === 'blue' ? (p.cp === 'point' ? 'every point cat' : 'from white') : p.eyes === 'aqua' ? 'every mink cat' : oneIn(sh[p.eyeScore]) + ' strays']); }
+  rows.Nose.push(['Nose leather', leatherOf(p).name, 'from the coat genes']);
+  rows.Paws.push(['Toe beans', beansOf(c, p).name, 'from the coat genes'], ['Toes', p.poly ? 'extra toes' : 'usual', p.poly ? 'polydactyl, harmless' : 'common']);
+  rows.Ears.push(['Curl', p.curl ? 'curled back' : 'straight', p.curl ? 'the Curl gene, 1 in ' + Math.round(1 / (1 - .985 * .985)) + ' strays' : 'common']);
+}
+function featureLedger(c, p) { const rows = featureRows(c, p), groups = Object.keys(rows).filter(g => rows[g].length); if (!groups.length) return '';
+  return `<h3>Features</h3><div class="ledger">${groups.map(g => `<div class="lgroup"><b>${g}</b>${rows[g].map(r => `<div class="lrow"><span>${escH(r[0])}</span><span>${escH(r[1])}</span><span class="mutetxt">${escH(r[2])}</span></div>`).join('')}${g === 'Paws' ? `<div class="pawwrap">${pawStampSVG(c)}</div>` : ''}</div>`).join('')}</div>`; }
+
+
+
+/* ================= FEATURE LAB (a workshop page, not part of the game's navigation) =================
+   One characteristic at a time: the SAME cat at every level, each level's name and its share of strays; six base coats;
+   two parents and twelve kittens; 24 random strays; the 16 worst corners of the shape space. Built from the game's own
+   source by build.py, so what is drawn here is exactly what the game draws. */
+const LAB = { whole: false, trait: (FACE.find(F => FACE_ON.has(F.k)) || FACE[0]).k, base: 0, mom: null, dad: null, extra: [] };
+const PL = { B: '00', D: '00', A: '11', T: '00', Sp: '11', Ti: '11', I: '11', O: '11', K: '22', C: '00', L: '00', E1: '01', E2: '01', E3: '01', Cu: '11', Jb: '00', Pd: '11', X: '00' };
+const BASES = [['black', {}], ['white', { K: '02' }], ['brown tabby', { A: '00' }], ['tortie', { O: '01', A: '11' }], ['seal point', { C: '22' }], ['longhair', { L: '11', A: '00', D: '11' }]];
+function labCat(spec, sex, id, lv) {
+  const s = Object.assign({}, PL, spec); sex = sex || 'F';
+  let g = LOCI.map(l => l.k === 'O' && sex === 'M' ? s.O[0] + '-' : (s[l.k] || '01')).join('');
+  for (const k in (lv || {})) g = setLevel(g, k, lv[k]);
+  return { id: /^[0-9a-f]{16}$/.test(id || '') ? id : sha256('lab/' + (id || '') + JSON.stringify(spec)).slice(0, 16), name: 'Lab', sex, g };
+}
+/* level n over K loci, as heterozygous as possible (so a middle-level parent can pass on either copy at every locus) */
+function setLevel(g, key, n) { const F = FACE_BY[key]; if (!F) return g; const K = F.loci.length;
+  F.loci.forEach((k, i) => { const pair = n <= K ? (i < n ? '01' : '11') : (i < n - K ? '00' : '01'); const at = LI[k] * 2; g = g.slice(0, at) + pair + g.slice(at + 2); }); return g; }
+const pct = x => x >= .995 ? '100%' : x < .001 ? '<0.1%' : (x * 100).toFixed(x < .1 ? 1 : 0) + '%';
+const cell = (c, b, s, o) => `<div class="cell">${catSVG(c, Object.assign({ still: true, head: !LAB.whole }, o || {}))}<b>${b}</b>${s ? `<span>${s}</span>` : ''}</div>`;
+const wholeBtn = () => `<button class="chip" data-a="whole" aria-pressed="${LAB.whole}">${LAB.whole ? 'Whole cat (tap for heads)' : 'Heads (tap for whole cat)'}</button>`;
+const chipsHTML = () => FACE.concat([EYEC, NOSEC, BEANC]).map(G => `<button class="chip" data-t="${G.k}" aria-pressed="${G.k === LAB.trait}">${G.name}${['eyeColor', 'nose', 'beans'].includes(G.k) || FACE_ON.has(G.k) ? '' : ' (not drawn yet)'}</button>`).join('');
+const EYEC = { k: 'eyeColor', name: 'Eye color' };
+function eyeStrip(bs) { const cells = [];
+  for (let n = 0; n <= 6; n++) { const E = ['11', '11', '11']; for (let i = 0; i < n; i++) { const j = Math.floor(i / 2); E[j] = E[j] === '11' ? '01' : '00'; } const c = labCat(Object.assign({}, bs, { K: '22', C: '00', E1: E[0], E2: E[1], E3: E[2] }), 'F', sha256('eyes' + n).slice(0, 16));
+    const share = [1, 6, 15, 20, 15, 6, 1].map(x => x / 64), q = .42, P = (() => { let d = [1]; for (let l = 0; l < 3; l++) { const per = [(1 - q) ** 2, 2 * q * (1 - q), q * q], nd = new Array(d.length + 2).fill(0); d.forEach((x, i) => per.forEach((y, j) => nd[i + j] += x * y)); d = nd; } return d; })();
+    cells.push(cell(c, pheno(c).eyes, n + ' of 6 · ' + pct(P[n]) + '*')); }
+  cells.push(cell(labCat({ C: '22' }, 'F', sha256('eyeblue').slice(0, 16)), 'blue', 'every point cat'), cell(labCat({ C: '12' }, 'F', sha256('eyeaqua').slice(0, 16)), 'aqua', 'every mink cat'));
+  for (let i = 0; ; i++) { const c = labCat({ K: '02' }, 'F', sha256('odd' + i).slice(0, 16)); if (pheno(c).odd) { cells.push(cell(c, 'odd eyes', 'some white cats')); break; } }
+  return cells.join(''); }
+const NOSEC = { k: 'nose', name: 'Nose leather' }, BEANC = { k: 'beans', name: 'Toe beans' };
+const COATS_D = [['black', {}], ['blue', { D: '11' }], ['chocolate', { B: '11' }], ['lilac', { B: '11', D: '11' }], ['cinnamon', { B: '22' }], ['fawn', { B: '22', D: '11' }], ['red', { O: '00', A: '00' }], ['cream', { O: '00', D: '11', A: '00' }],
+  ['brown tabby', { A: '00' }], ['blue tabby', { A: '00', D: '11' }], ['silver tabby', { A: '00', I: '01' }], ['tortie', { O: '01' }], ['seal point', { C: '22' }], ['lilac point', { C: '22', B: '11', D: '11' }], ['with mittens', { K: '12' }], ['white', { K: '02' }]];
+function derivedStrip(kind) { return COATS_D.map(([nm, sp], i) => { let c = labCat(sp, 'F', sha256('drv' + i).slice(0, 16)); if (nm === 'with mittens') for (let j = 0; ; j++) { c = labCat(sp, 'F', sha256('mit' + j).slice(0, 16)); if (pheno(c).showWg === 2) break; }
+  if (nm === 'tortie') c = labCat(sp, 'F', sha256('tortiebeans').slice(0, 16)); const p = pheno(c);
+  return kind === 'nose' ? cell(c, nm, leatherOf(p).name) : `<div class="cell">${pawStampSVG(c)}<b>${nm}</b><span>${beansOf(c, p).name}</span></div>`; }).join('') + (kind === 'beans' ? (() => { const c = labCat({ Pd: '01', O: '01' }, 'F', sha256('polybeans').slice(0, 16)); return `<div class="cell">${pawStampSVG(c)}<b>polydactyl tortie</b><span>${beansOf(c, pheno(c)).name}</span></div>`; })() : ''); }
+function labRender() {
+  if (LAB.trait === 'nose' || LAB.trait === 'beans') { const k = LAB.trait;
+    document.getElementById('app').innerHTML = `<h1>Feature Lab</h1><p class="dev">In development · a workshop page for the cat features, not part of the game</p><div class="chips">${chipsHTML()}</div>
+      <h2>${k === 'nose' ? 'Nose leather' : 'Toe beans'}: derived from the coat genes</h2><p class="mute">No genes of their own: the colour follows the coat, as in real cats.</p><div class="strip${k === 'nose' ? ' pair2' : ' big'}" id="strip">${derivedStrip(k)}</div>`; return; }
+  if (LAB.trait === 'eyeColor') { const [bn, bs] = BASES[LAB.base];
+    document.getElementById('app').innerHTML = `<h1>Feature Lab</h1><p class="dev">In development · a workshop page for the cat features, not part of the game</p><div class="chips">${chipsHTML()}</div>
+      <div class="row"><button class="chip" data-a="base">Coat: ${bn} (tap for the next)</button>${wholeBtn()}</div><h2>Eye color: the pigment ramp</h2><p class="mute">Three additive loci (E1 to E3), 0 to 6 pigment alleles. *Share among non-point, non-white strays, from the allele frequency 0.42. Blue, aqua and odd eyes come from other genes.</p><div class="strip pair2" id="strip">${eyeStrip(bs)}</div>`; return; }
+  const F = FACE_BY[LAB.trait], [bn, bs] = BASES[LAB.base], shares = faceShares(F), on = FACE_ON.has(F.k);
+  const base = labCat(bs, 'F', 'labbase' + LAB.base);
+  let h = `<h1>Feature Lab</h1><p class="dev">In development · a workshop page for the cat features, not part of the game</p>
+    <div class="chips">${chipsHTML()}</div>
+    <div class="row"><button class="chip" data-a="base">Coat: ${bn} (tap for the next)</button>${wholeBtn()}</div>
+    <h2>${F.name}: every level on one cat</h2><p class="mute">${F.loci.length} loci, ${F.loci.length * 2 + 1} levels. Under each: the level and its share of strays. ${on ? '' : 'Not drawn yet: every level looks the same.'}</p>
+    <div class="strip pair2" id="strip">${F.levels.map((nm, n) => cell(Object.assign({}, base, { g: setLevel(base.g, F.k, n) }), nm, pct(shares[n]))).join('')}</div>`;
+  const ma = LAB.mom === null ? faceMid(F) : LAB.mom, pa = LAB.dad === null ? faceMid(F) : LAB.dad;
+  const opt = v => F.levels.map((nm, n) => `<option value="${n}" ${n === v ? 'selected' : ''}>${nm}</option>`).join('');
+  const mom = labCat(bs, 'F', 'labmom', { [F.k]: ma }), dad = labCat(Object.assign({}, bs, { O: (bs.O || '11')[0] + '1' }), 'M', 'labdad', { [F.k]: pa });
+  h += `<h2>Two parents, twelve kittens</h2><div class="row"><label>Mother <select id="mom">${opt(ma)}</select></label><label>Father <select id="dad">${opt(pa)}</select></label></div>
+    <div class="strip">${cell(mom, 'mother', F.levels[ma])}${cell(dad, 'father', F.levels[pa])}</div><div class="strip" style="margin-top:6px">`
+    + Array.from({ length: 12 }, (_, i) => { const k = breed(mom, dad, 'lab' + i); return cell(k, F.levels[faceLevels(k.g)[F.k]], k.sex === 'F' ? 'queen' : 'tom'); }).join('') + `</div>`
+    + (() => { const od = faceOdds(mom, dad, F), by = {}; od.forEach(x => by[x.label] = x.p);
+      return `<h3 class="sub3">The exact chance of each level in any kitten of this pair</h3><div class="bars">${F.levels.map(nm => `<div class="bar"><span>${nm}</span><i style="width:${(by[nm] || 0) * 100}%"></i><b>${pct(by[nm] || 0)}</b></div>`).join('')}</div>
+        <p class="mute">Each kitten takes one copy of every gene from each parent. A cat at one extreme can only pass on "plus" copies and a cat at the other only "minus" ones, so all their kittens land in the middle. Pair two of those middle cats and the copies shuffle again: their kittens spread back out, a few of them all the way to either end.</p>`; })();
+  h += `<div class="row"><button class="chip" data-a="mix">Mix everything: 24 strays</button><button class="chip" data-a="ext">Extremes: the 16 worst corners</button></div><div id="extra">${LAB.extra}</div>`;
+  document.getElementById('app').innerHTML = h;
+}
+function mixSheet() { return `<h2>Mix everything: 24 strays</h2><p class="mute">Tap a cat for its Features ledger, the same one the game shows.</p><div class="strip pair2">${LAB.mix.map(c => `<button class="cell catbtn" data-a="cat" data-id="${c.id}">${catSVG(c, { still: true })}<b>${pheno(c).desc.split(',')[0]}</b></button>`).join('')}</div>`; }
+function extremes() {
+  const all = (v) => { const o = {}; FACE.forEach(F => o[F.k] = v === 'max' ? F.loci.length * 2 : v === 'min' ? 0 : faceMid(F)); return o; };
+  const C = [['all lowest', all('min')], ['all highest', all('max')]], hi = F => F.loci.length * 2;
+  const mk = (nm, ov) => C.push([nm, Object.assign(all('mid'), ov)]);
+  mk('big eyes, close set, round', { eyeSize: 4, eyeSpace: 0, eyeShape: 0 }); mk('big eyes, wide, upswept', { eyeSize: 4, eyeSpace: 4, eyeTilt: 4 });
+  mk('big eyes, broad nose, short muzzle', { eyeSize: 4, noseSize: 4, muzzle: 0 }); mk('small eyes, long muzzle, broad nose', { eyeSize: 0, muzzle: 6, noseSize: 4 });
+  mk('huge ears, close and high', { earSize: 6, earSet: 0 }); mk('huge ears, wide and low', { earSize: 6, earSet: 4 }); mk('tiny ears, wide and low', { earSize: 0, earSet: 4 });
+  mk('huge pointed ears, high', { earSize: 6, earTip: 4, earSet: 0 }); mk('huge rounded ears, low', { earSize: 6, earTip: 0, earSet: 4 });
+  mk('almond, very upswept, wide', { eyeShape: 4, eyeTilt: 4, eyeSpace: 4, eyeSize: 4 }); mk('everything big', { earSize: 6, eyeSize: 4, noseSize: 4, muzzle: 6 });
+  mk('everything small', { earSize: 0, eyeSize: 0, noseSize: 0, muzzle: 0 }); mk('big eyes, long muzzle', { eyeSize: 4, muzzle: 6, noseSize: 4 }); mk('kitten, everything big', { earSize: 6, eyeSize: 4, noseSize: 4, muzzle: 6, kit: 1 });
+  return C.slice(0, 16).map(([nm, lv], i) => { const kit = lv.kit; delete lv.kit; const save = new Set(FACE_ON); FACE.forEach(F => FACE_ON.add(F.k));
+    const s = cell(labCat(BASES[i % 6][1], 'F', 'ext' + i, lv), nm, '', kit ? { stage: 0 } : {}); FACE_ON.clear(); save.forEach(k => FACE_ON.add(k)); return s; }).join('');
+}
+document.addEventListener('click', e => { const t = e.target.closest('[data-t],[data-a]'); if (!t) return;
+  if (t.dataset.t) { LAB.trait = t.dataset.t; LAB.mom = LAB.dad = null; }
+  if (t.dataset.a === 'base') LAB.base = (LAB.base + 1) % BASES.length;
+  if (t.dataset.a === 'whole') LAB.whole = !LAB.whole;
+  if (t.dataset.a === 'mix') { LAB.mix = Array.from({ length: 24 }, (_, i) => newCat(sha256('labmix' + i))); LAB.extra = mixSheet(); }
+  if (t.dataset.a === 'cat') { const c = (LAB.mix || []).find(x => x.id === t.dataset.id); if (c) { const p = pheno(c); document.getElementById('sheet').innerHTML = `<div class="sheetin"><button class="chip" data-a="closesheet">Close</button><div class="bigc">${catSVG(c, { still: true })}</div><h2>${p.desc}</h2>${featureLedger(c, p)}</div>`; document.getElementById('sheet').hidden = false; } return; }
+  if (t.dataset.a === 'closesheet') { document.getElementById('sheet').hidden = true; return; }
+  if (t.dataset.a === 'ext') LAB.extra = `<h2>Extremes: the 16 hardest faces to draw</h2><p class="mute">Each trait pushed to its lowest or highest, in the combinations most likely to crowd the face.</p><div class="strip big">${extremes()}</div>`;
+  labRender(); });
+document.addEventListener('change', e => { if (e.target.id === 'mom') LAB.mom = +e.target.value; if (e.target.id === 'dad') LAB.dad = +e.target.value; labRender(); });
+const q = new URLSearchParams(location.search); if (q.get('t')) LAB.trait = q.get('t'); if (q.get('base')) LAB.base = +q.get('base'); if (q.get('whole')) LAB.whole = true;
+labRender(); if (q.get('show')) document.querySelector(`[data-a="${q.get('show')}"]`).click();
+window.LAB_TEST = { LAB, labRender, setLevel, labCat };
+
+</script></body></html>
