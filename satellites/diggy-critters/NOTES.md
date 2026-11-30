@@ -253,3 +253,10 @@ Before, 4x throttle: village median 2.2 ms (p95 8.8, worst 12.7), whole world 6.
 - Lamp halos at night: a warm glow billboard around up to 96 lamps and crystals within 36 blocks, added on top.
 - Mipmaps: the GPU copy of the atlas puts every tile in a 32 px cell with an 8 px gutter of its own edge pixels, mipmapped (nearest within a level, blended between levels, anisotropy 4 where the phone has it), with a -1 bias so close ground stays crisp. The 128x256 canvas, the icons and the average colours are unchanged; Paint a Block re-uploads the padded copy.
 - Speed at 4x: village 4.9 ms median, whole world 6.3 ms (noisy: another builder's suites were running; the A/B in part 8 is the fair number).
+
+## 4. Blocks
+- No plus-sign dots anywhere: every round shape is an oval on half-pixel centres (two or more pixels across) with a one-pixel darker lip under it, so it reads as a pebble sitting in the block rather than a cross.
+- Stone has three variants (3, 113, 114), dirt two (2, 115), leaves two (7, 116), picked per block and per face from the position, so a cliff or a field of one block no longer looks stamped. Leaves are rows of pom-pom bumps lit on the upper left (STYLE: trees are pom-poms). The daisy is a round flower; the shell and the snow sparkle are ovals.
+- The toy bevel is now two steps: a light top edge (x1.17 + 12, then x1.06), a shaded bottom edge (x0.76, then x0.9), quieter sides, darker rounded corners. Ground tops get a quarter of it, a faint seam so a field reads as blocks without a loud grid.
+- The palette stays the 28 colours; the saturation lift comes from the shader grade (x1.08), so Paint a Block (its own 16 colours) and the minimap (average tile colours, worked out from the atlas) follow automatically.
+- Mipmap bias -1.6 after looking: at -1 the ground near the feet went soft on this box (SwiftShader has no anisotropic filtering).
