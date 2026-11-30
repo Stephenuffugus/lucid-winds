@@ -215,6 +215,22 @@ body.hero #pad,body.hero #savetick,body.hero #savewarn,body.hero #hint,body.hero
 .cbg{position:absolute;left:0;top:0;width:34px;height:34px;box-sizing:border-box;border-radius:50%;background:rgba(255,253,245,.93);border:2px solid #3b2a1a;display:none;transform-origin:17px 17px}
 .cbg svg{display:block;margin:3px}
 body.hero #cbadges,body.hero #cwheel{display:none!important}
+/* lane 3b: the Sky button and sheet */
+#skyb,#viewb{position:fixed;left:10px;width:64px;height:64px;border-radius:16px;border:3px solid rgba(255,255,255,.8);background:rgba(0,0,0,.35);padding:0;display:flex;align-items:center;justify-content:center;z-index:4}
+#skyb{top:80px}#viewb{top:152px}
+#skytint{position:fixed;inset:0;pointer-events:none;mix-blend-mode:soft-light;display:none;z-index:1}
+#skywrap{position:fixed;inset:0;z-index:14;display:none}
+#skysheet{position:absolute;left:0;right:0;bottom:0;background:#fffdf5;border-top:4px solid #3b2a1a;border-radius:20px 20px 0 0;padding:12px 10px calc(14px + env(safe-area-inset-bottom));max-height:72%;overflow-y:auto;color:#3b2a1a}
+.skrow{display:flex;gap:10px;align-items:center;justify-content:center;margin-bottom:8px}
+.skrow.sc{justify-content:flex-start;overflow-x:auto;scrollbar-width:none;padding:4px 4px 8px}.skrow.sc::-webkit-scrollbar{display:none}
+.skcol{display:flex;flex-direction:column;gap:8px}
+.skb{flex:0 0 auto;width:64px;height:64px;border-radius:14px;border:3px solid #3b2a1a;background:#fff;box-shadow:0 4px 0 #3b2a1a;padding:0;display:flex;align-items:center;justify-content:center}
+.skb.on,.skt.on{background:#ffe98a;box-shadow:0 0 0 4px #ffd84a,0 4px 0 #3b2a1a}
+.skt{flex:0 0 auto;width:84px;min-height:90px;border-radius:14px;border:3px solid #3b2a1a;background:#fff;box-shadow:0 4px 0 #3b2a1a;padding:5px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit;color:#3b2a1a}
+.skt svg{border-radius:8px;display:block}.skt b{font-size:12px;line-height:1.15;text-align:center}
+#dial{touch-action:none;width:160px;height:160px}#dial svg{display:block}#dial.lk svg{filter:grayscale(.65)}#dial.nope{animation:nope .3s}
+@keyframes nope{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+body.hero #skyb,body.hero #viewb,body.hero #skywrap{display:none!important}
 @media (hover:hover) and (pointer:fine){.pc{display:list-item}.ph{display:none}.rb,#pad{display:none!important}}
 </style>
 </head>
@@ -225,7 +241,7 @@ body.hero #cbadges,body.hero #cwheel{display:none!important}
 <div id="stats"></div>
 <div id="tops"><button id="frb" class="tb">😀</button><button id="goalb" class="tb">⭐</button><button id="craftb" class="tb">🔨</button><button id="makeb" class="tb">✨</button><button id="worldsb" class="tb" aria-label="My worlds">🌍</button></div>
 <canvas id="map" width="128" height="128"></canvas>
-<div id="tags"></div><div id="cbadges"></div><div id="cwheel"></div>
+<div id="tags"></div><div id="cbadges"></div><div id="cwheel"></div><div id="skytint"></div><button id="skyb" aria-label="Sky"></button><div id="skywrap"><div id="skysheet"></div></div>
 <div id="toast"></div>
 <div id="pad"><div></div></div>
 <div id="ring"><div id="nub"></div></div>
@@ -2110,6 +2126,7 @@ function enterWorld(){
   coinScan();run.on=false;run.arm=false;run.got.clear();
   spawn(true);
   // restore the saved spot (only if it is still a free, sensible place)
+  skyLoad(saved.sky);closeSky();
   const s=saved.P;let back=false;
   if(s&&isFinite(s.x)&&isFinite(s.y)&&isFinite(s.z)&&s.x>0&&s.z>0&&s.x<W&&s.z<D&&s.y>0&&s.y<H+4&&!hits(s.x,s.y,s.z)){
     P.x=s.x;P.y=s.y;P.z=s.z;P.yaw=+s.yaw||0;P.pitch=Math.max(-1.5,Math.min(1.5,+s.pitch||0));P.fallTop=P.y;back=true}
@@ -2252,7 +2269,7 @@ function resize(){const dpr=Math.min(window.devicePixelRatio||1,1.5);cv.width=Ma
 function layoutHud(){const s=$('stats');if(s)s.style.maxWidth=Math.max(110,innerWidth-$('tops').offsetWidth-30)+'px';layMap()}
 addEventListener('resize',()=>{resize();layMap()});resize();
 
-saveHook=o=>{o.P={x:+P.x.toFixed(3),y:+P.y.toFixed(3),z:+P.z.toFixed(3),yaw:+P.yaw.toFixed(3),pitch:+P.pitch.toFixed(3)};
+saveHook=o=>{o.sky={on:skyS.on,run:skyS.run,wx:skyS.wx,th:skyS.th};o.P={x:+P.x.toFixed(3),y:+P.y.toFixed(3),z:+P.z.toFixed(3),yaw:+P.yaw.toFixed(3),pitch:+P.pitch.toFixed(3)};
   o.pets=animals.filter(a=>a.pet||a.kept).map(a=>{const p={s:SPECIES.indexOf(a.sp),x:+a.x.toFixed(2),y:+a.y.toFixed(2),z:+a.z.toFixed(2)};if(!a.pet)p.w=1;if(a.cmd)p.cm=a.cmd;if(a.atHome)p.ah=1;if(a.home)p.hm=a.home.map(v=>+(+v).toFixed(2));if(a.nest)p.n=a.nest;if(a.sp.custom)p.c=a.sp.code;if(a.job)p.j=a.job;if(a.stay)p.st=1;if(a.nm>=0)p.nm=a.nm;if(a.sit)p.si=1;return p})};
 addEventListener('pagehide',saveNow);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
@@ -2291,7 +2308,7 @@ const HOR=[.84,.92,1],domeBuf=gl.createBuffer();let domeN=0,domeA=null;
 const SKN={h:[.24,.32,.58],z:[.08,.12,.32]},SKU={h:[1,.72,.56],z:[.46,.48,.78]},SKD={h:HOR,z:[.42,.68,.98]},SEA=[.42,.72,.84];
 let skyH=HOR.slice(),skyZ=SKD.z.slice(),sunD=[0,1,0],duskK=0,dayK=1;
 function skyCols(lk){const th=(tod-.275)*6.2832,c=Math.cos(th);sunD=[-Math.sin(th),c,0];dayK=Math.max(0,Math.min(1,lk));
-  duskK=(mode===1||RUL.sky)&&lk<1.01?Math.max(0,1-Math.abs(c+.03)/.26)*.85:0;
+  duskK=(mode===1||RUL.sky||skyOn())&&lk<1.01?Math.max(0,1-Math.abs(c+.03)/.26)*.85:0;
   for(let i=0;i<3;i++){let h=SKN.h[i]+(SKD.h[i]-SKN.h[i])*dayK,z=SKN.z[i]+(SKD.z[i]-SKN.z[i])*dayK;skyH[i]=h+(SKU.h[i]-h)*duskK;skyZ[i]=z+(SKU.z[i]-z)*duskK}
   return skyH.slice()}
 (function(){const a=[],SEG=24,BANDS=[-40,-12,-3,3,10,20,34,52,72,90].map(v=>v*Math.PI/180),P=(an,e)=>[Math.cos(e)*Math.sin(an),Math.sin(e),-Math.cos(e)*Math.cos(an)];
@@ -2331,10 +2348,11 @@ const wx={k:0,t:60+Math.random()*120,amt:0,rb:0,n:0};
 function wxKind(){const fx=Math.floor(P.x),fz=Math.floor(P.z);if(fx<0||fz<0||fx>=W||fz>=D)return 1;const b=biome[fz*W+fx];return b===1?2:b===2?0:1}
 function stepWeather(dt){
   if(calmOn()||G.world==='one'){wx.k=0;wx.amt=0;wx.rb=0;return}
+  if(skyWx(dt))return;
   wx.t-=dt;if(wx.t<=0){if(wx.k){const was=wx.k;wx.k=0;wx.t=150+Math.random()*150;if(was===1)wx.rb=28}else{wx.k=1;wx.t=35+Math.random()*35}}
   const want=wx.k?wxKind():0;wx.cur=want||wx.cur;wx.amt=Math.max(0,Math.min(1,wx.amt+(want?dt:-dt)/3));if(wx.rb>0)wx.rb-=dt}
 function drawWeather(){
-  wx.n=0;if(wx.amt<=.01||!wx.cur)return;const snow=wx.cur===2,N=Math.round((snow?60:80)*wx.amt),sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
+  wx.n=0;if(wx.amt<=.01||!wx.cur)return;if(wx.cur===3){drawBreeze();return}const snow=wx.cur===2,N=Math.round((snow?60:80)*wx.amt),sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
   for(let i=0;i<N;i++){const x=P.x+((i*37.13)%18)-9,z=P.z+((i*91.71)%18)-9,sp=snow?1.6:9,span=14;let y=P.y+9-((nowS*sp+i*1.37)%span);
     const ix=Math.floor(x),iz=Math.floor(z);if(topSolid(ix,iz)>=y)continue;
     const xx=x+(snow?Math.sin(nowS*1.3+i)*.35:0);wx.n++;
@@ -3172,6 +3190,86 @@ let actedYet=true,actedAt=null,goalQ=[];
 function worldStartAct(){actedYet=false;actedAt=null;goalQ=[]}
 function markActed(){if(actedYet)return;actedYet=true;const q=goalQ;goalQ=[];q.forEach((f,i)=>setTimeout(f,400+i*2300))}
 function cmdFrame(){if(!actedYet){if(!actedAt){if(!coverUp&&!paused)actedAt=[P.x,P.y,P.z]}else if(Math.hypot(P.x-actedAt[0],P.z-actedAt[2])>.8||Math.abs(P.y-actedAt[1])>2.5)markActed()}drawBadges()}
+// ---------- choose the sky (30 Nov, lane 3b): a dial for the time of day, let time pass or hold still, weather tiles, themes ----------
+// skyS is saved with each world: on (a time was chosen, so Creative has a real day and night), run (time passes), wx (0 as the world
+// likes, 1 clear, 2 rain, 3 snow, 4 rainbow, 5 breezy), th (theme). Survival and World Card sky rules keep their own clock: the dial is locked.
+const SKY0={SKN:{h:SKN.h.slice(),z:SKN.z.slice()},SKU:{h:SKU.h.slice(),z:SKU.z.slice()},SKD:{h:SKD.h.slice(),z:SKD.z.slice()}};
+const THEMES=[
+ {n:'Sunny day',tod:.2,wx:1,tint:null},
+ {n:'Candy sunset',tod:.515,wx:1,tint:['#ff8fc8',.2],SKU:{h:[1,.6,.74],z:[.62,.44,.86]},SKD:{h:[1,.86,.92],z:[.6,.62,.98]}},
+ {n:'Snowy morning',tod:.06,wx:3,tint:['#cfe6ff',.22],SKD:{h:[.93,.96,1],z:[.62,.74,.93]},SKU:{h:[1,.84,.8],z:[.6,.66,.9]}},
+ {n:'Starry night',tod:.78,wx:1,tint:['#3a4cc0',.2],SKN:{h:[.2,.24,.52],z:[.05,.06,.24]}},
+ {n:'Autumn afternoon',tod:.42,wx:5,tint:['#ffa040',.2],SKD:{h:[1,.84,.6],z:[.52,.62,.88]},SKU:{h:[1,.62,.4],z:[.5,.42,.7]}}];
+let skyS={on:0,run:1,wx:0,th:0};
+const skyLocked=()=>mode===1||!!RUL.sky||netGuest||G.world==='one';
+const skyOn=()=>skyS.on&&!skyLocked();
+function applyTheme(){const t=THEMES[skyS.th]||THEMES[0];
+  for(const k of['SKN','SKU','SKD']){const src=t[k]||SKY0[k],dst=k==='SKN'?SKN:k==='SKU'?SKU:SKD;for(let i=0;i<3;i++){dst.h[i]=src.h[i];dst.z[i]=src.z[i]}}
+  domeKey='';const el=$('skytint');if(t.tint){el.style.background=t.tint[0];el.style.opacity=t.tint[1];el.style.display='block'}else el.style.display='none'}
+function skyLoad(o){skyS={on:0,run:1,wx:0,th:0};if(o&&typeof o==='object'){skyS.on=o.on?1:0;skyS.run=o.run===0?0:1;skyS.wx=(o.wx>=0&&o.wx<=5)?o.wx|0:0;skyS.th=(o.th>=0&&o.th<THEMES.length)?o.th|0:0}applyTheme();wx.amt=0;wx.rb=0}
+function skyStep(dt){if(skyOn()&&skyS.run)tod=(tod+dt/300)%1}
+// the weather she chose; returns true when it has taken over from the world's own weather
+function skyWx(dt){if(!skyS.wx)return false;const k=skyS.wx,want=k===2?1:k===3?2:k===5?3:0;
+  wx.k=want;wx.t=60;if(want)wx.cur=want;wx.amt=Math.max(0,Math.min(1,wx.amt+(want?dt:-dt)/2));if(k===4)wx.rb=Math.max(wx.rb,10);else if(wx.rb>0)wx.rb-=dt*3;return true}
+// a breezy day: petals (or, on an autumn afternoon, leaves) drift across on the wind
+const PETC=[[2.95,2.55,2.75],[2.98,2.9,2.95],[2.95,2.75,2.4]],LEAFC=[[2.9,2.1,1.3],[2.75,1.6,1.1],[2.95,2.6,1.4]];
+function drawBreeze(){const N=Math.round(46*wx.amt),sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),C=skyS.th===4?LEAFC:PETC;
+  for(let i=0;i<N;i++){const span=22,x0=((i*41.3+nowS*2.6)%span)-11,z=P.z+((i*73.9)%18)-9,y=P.y+5.5-((nowS*.9+i*.77)%8)+Math.sin(nowS*2+i)*.3,x=P.x+x0;
+    if(topSolid(Math.floor(x),Math.floor(z))>=y)continue;wx.n++;const c=C[i%3],w=.085,f=Math.sin(nowS*5+i)*.8;
+    const q=(a,b)=>dv(x+cy*a*w,y+b*w*f,z+sy*a*w,c[0],c[1],c[2]);q(-1,-1);q(1,-1);q(1,1);q(-1,-1);q(1,1);q(-1,1)}}
+// ---- the Sky sheet ----
+const SKYI={
+ sky:'<circle cx="18" cy="20" r="10" fill="#ffd34a"/><g stroke="#ffb020" stroke-width="3" stroke-linecap="round"><path d="M18 4v3M18 33v3M2 20h3M31 20h3M7 9l2 2M27 29l2 2M7 31l2-2"/></g><path d="M40 26a11 11 0 1 1-12-13 9 9 0 0 0 12 13z" fill="#cfd8ff" stroke="#6a78c8" stroke-width="2"/>',
+ run:'<circle cx="24" cy="24" r="17" fill="#fff" stroke="#3b2a1a" stroke-width="3.5"/><path d="M24 13v11l8 5" fill="none" stroke="#3b2a1a" stroke-width="3.5" stroke-linecap="round"/><path d="M38 8l6 2-2 6" fill="none" stroke="#2f9e44" stroke-width="3" stroke-linecap="round"/>',
+ hold:'<circle cx="24" cy="24" r="17" fill="#fff" stroke="#3b2a1a" stroke-width="3.5"/><rect x="17" y="15" width="5" height="18" rx="1.5" fill="#3b2a1a"/><rect x="26" y="15" width="5" height="18" rx="1.5" fill="#3b2a1a"/>',
+ w0:'<circle cx="24" cy="24" r="16" fill="none" stroke="#3b2a1a" stroke-width="3" stroke-dasharray="5 4"/><path d="M17 26l5 5 9-12" fill="none" stroke="#2f9e44" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
+ w1:'<circle cx="24" cy="24" r="11" fill="#ffd34a"/><g stroke="#ffb020" stroke-width="3.5" stroke-linecap="round"><path d="M24 4v5M24 39v5M4 24h5M39 24h5M10 10l3.5 3.5M34.5 34.5L38 38M10 38l3.5-3.5M34.5 13.5L38 10"/></g>',
+ w2:'<path d="M12 26a8 8 0 0 1 1-16 11 11 0 0 1 21 2 7 7 0 0 1 2 14z" fill="#9fb4cc"/><g stroke="#3d7bd9" stroke-width="3" stroke-linecap="round"><path d="M15 31l-3 7M24 31l-3 7M33 31l-3 7"/></g>',
+ w3:'<path d="M12 24a8 8 0 0 1 1-16 11 11 0 0 1 21 2 7 7 0 0 1 2 14z" fill="#c3d2e2"/><g fill="#fff" stroke="#7a9cc4" stroke-width="1.5"><circle cx="14" cy="34" r="3.5"/><circle cx="25" cy="39" r="3.5"/><circle cx="35" cy="32" r="3.5"/></g>',
+ w4:'<g fill="none" stroke-width="4"><path d="M6 38a18 18 0 0 1 36 0" stroke="#e8553d"/><path d="M10.5 38a13.5 13.5 0 0 1 27 0" stroke="#ffd34a"/><path d="M15 38a9 9 0 0 1 18 0" stroke="#4caf50"/><path d="M19.5 38a4.5 4.5 0 0 1 9 0" stroke="#3d7bd9"/></g>',
+ w5:'<path d="M4 16h22a5 5 0 1 0-5-5M4 25h32a5 5 0 1 1-5 5M4 34h16" fill="none" stroke="#7a9cc4" stroke-width="3" stroke-linecap="round"/><ellipse cx="38" cy="15" rx="4" ry="2.5" fill="#f58fb8" transform="rotate(-30 38 15)"/><ellipse cx="30" cy="40" rx="4" ry="2.5" fill="#ffb020" transform="rotate(20 30 40)"/>',
+ lock:'<rect x="12" y="21" width="24" height="19" rx="4" fill="#b8901e"/><path d="M17 21v-5a7 7 0 0 1 14 0v5" fill="none" stroke="#7a5a10" stroke-width="4"/>'};
+const skyI=(k,s)=>'<svg viewBox="0 0 48 48" width="'+s+'" height="'+s+'" aria-hidden="true">'+SKYI[k]+'</svg>';
+// a tiny picture of the same hill under each theme's sky
+function themePic(i){const t=THEMES[i],d=t.SKD||SKY0.SKD,u=t.SKU||SKY0.SKU,n=t.SKN||SKY0.SKN,rgb=c=>'rgb('+c.map(v=>Math.round(Math.min(1,v)*255)).join(',')+')';
+  const night=t.tod>.6&&t.tod<.9,dusk=Math.abs(t.tod-.525)<.06,top=night?n.z:dusk?u.z:d.z,bot=night?n.h:dusk?u.h:d.h,hill=i===2?'#eef4fa':i===4?'#c9a646':night?'#2f5a3a':'#6cbf4a';
+  return '<svg viewBox="0 0 64 44" width="64" height="44" aria-hidden="true"><defs><linearGradient id="tg'+i+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+rgb(top)+'"/><stop offset="1" stop-color="'+rgb(bot)+'"/></linearGradient></defs><rect width="64" height="44" fill="url(#tg'+i+')"/>'+
+   (night?'<circle cx="46" cy="12" r="6" fill="#f4f1d8"/><g fill="#fff"><circle cx="12" cy="8" r="1"/><circle cx="24" cy="14" r="1"/><circle cx="34" cy="6" r="1"/><circle cx="56" cy="24" r="1"/></g>':dusk?'<circle cx="44" cy="30" r="8" fill="#ffb070"/>':'<circle cx="46" cy="12" r="6" fill="#fff3b0"/>')+
+   '<path d="M0 34Q18 20 34 30T64 28V44H0z" fill="'+hill+'"/>'+(i===2?'<g fill="#fff"><circle cx="10" cy="14" r="1.4"/><circle cx="22" cy="22" r="1.4"/><circle cx="54" cy="18" r="1.4"/></g>':'')+(i===4?'<g fill="#e8553d"><circle cx="16" cy="20" r="1.6"/><circle cx="30" cy="14" r="1.6"/></g>':'')+'</svg>'}
+// the dial: noon at the top, sunset on the right, night at the bottom, morning on the left; the knob is the sun or the moon
+const todAng=t=>(t-.275)*Math.PI*2,angTod=a=>((a/(Math.PI*2)+.275)%1+1)%1;
+function dialSvg(){const L=skyLocked(),a=todAng(tod),R=62,kx=80+Math.sin(a)*R,ky=80-Math.cos(a)*R,night=lightAt(tod)<.8;
+  return '<svg id="dialsv" viewBox="0 0 160 160" width="160" height="160"><defs><linearGradient id="dg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0ff"/><stop offset=".48" stop-color="#ffd9a8"/><stop offset=".56" stop-color="#5a5fae"/><stop offset="1" stop-color="#1b2150"/></linearGradient></defs>'+
+   '<circle cx="80" cy="80" r="76" fill="url(#dg)" stroke="#3b2a1a" stroke-width="4"/><circle cx="80" cy="80" r="44" fill="#fffdf5" stroke="#3b2a1a" stroke-width="3"/>'+
+   '<g transform="translate(64 2) scale(.66)">'+SKYI.w1+'</g><g transform="translate(66 128) scale(.6)"><path d="M40 26a11 11 0 1 1-12-13 9 9 0 0 0 12 13z" fill="#f4f1d8"/></g>'+
+   '<circle cx="18" cy="84" r="7" fill="#ffe08a"/><rect x="8" y="84" width="20" height="8" fill="url(#dg)" opacity="0"/><path d="M8 86h20" stroke="#fff" stroke-width="2"/><circle cx="142" cy="84" r="7" fill="#ff9a5a"/><path d="M132 86h20" stroke="#fff" stroke-width="2"/>'+
+   (L?'<g transform="translate(56 54) scale(1)">'+SKYI.lock+'</g>':'<g transform="translate(56 56)">'+(night?'<path d="M40 26a11 11 0 1 1-12-13 9 9 0 0 0 12 13z" fill="#cfd8ff" stroke="#6a78c8" stroke-width="2"/>':'<circle cx="24" cy="24" r="12" fill="#ffd34a"/>')+'</g>')+
+   '<g id="knob"><circle cx="'+kx.toFixed(1)+'" cy="'+ky.toFixed(1)+'" r="15" fill="'+(night?'#e8ecff':'#ffd34a')+'" stroke="#3b2a1a" stroke-width="4"/></g></svg>'}
+function drawSky2(){const L=skyLocked(),el=$('skysheet');
+  let h='<div class="skrow"><div id="dial" class="'+(L?'lk':'')+'">'+dialSvg()+'</div><div class="skcol">'+
+   '<button class="skb'+(skyS.run||L?' on':'')+'" data-s="run" aria-label="let time pass">'+skyI(skyS.run||L?'run':'hold',44)+'</button></div></div>';
+  h+='<div class="skrow sc">';for(let k=0;k<=5;k++)h+='<button class="skb'+(skyS.wx===k?' on':'')+'" data-s="wx'+k+'" aria-label="weather '+k+'">'+skyI('w'+k,40)+'</button>';h+='</div>';
+  h+='<div class="skrow sc">';THEMES.forEach((t,i)=>{h+='<button class="skt'+(skyS.th===i?' on':'')+'" data-s="th'+i+'">'+themePic(i)+'<b>'+t.n+'</b></button>'});h+='</div>';
+  el.innerHTML=h;
+  const d=$('dialsv');d.addEventListener('pointerdown',dialDown);d.addEventListener('pointermove',dialMove);d.addEventListener('pointerup',()=>{dialDrag=false});d.addEventListener('pointercancel',()=>{dialDrag=false})}
+let dialDrag=false;
+function dialSet(e){const r=$('dialsv').getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;if(Math.hypot(x,y)<10)return;
+  if(!skyS.on)skyS.run=0;skyS.on=1;tod=angTod(Math.atan2(x,-y));const a=todAng(tod),R=62,night=lightAt(tod)<.8,k=document.querySelector('#knob circle');
+  if(k){k.setAttribute('cx',(80+Math.sin(a)*R).toFixed(1));k.setAttribute('cy',(80-Math.cos(a)*R).toFixed(1));k.setAttribute('fill',night?'#e8ecff':'#ffd34a')}skyDirty=1}
+function dialDown(e){e.preventDefault();if(skyLocked()){const d=$('dial');d.classList.remove('nope');void d.offsetWidth;d.classList.add('nope');toast(mode===1?'🌙 In Survival the night comes by itself.':'🌙 This world keeps its own sky.');return}
+  dialDrag=true;try{e.target.setPointerCapture&&$('dialsv').setPointerCapture(e.pointerId)}catch(err){}dialSet(e)}
+function dialMove(e){if(dialDrag)dialSet(e)}
+let skyDirty=0;
+function openSky(){if(skyUp())return closeSky();closeWheel();drawSky2();$('skywrap').style.display='block';blip(700,.05,'sine')}
+function closeSky(){$('skywrap').style.display='none';if(skyDirty){skyDirty=0;saveSoon()}}
+const skyUp=()=>$('skywrap').style.display==='block';
+$('skyb').innerHTML=skyI('sky',46);$('skyb').addEventListener('click',openSky);
+$('skywrap').addEventListener('click',e=>{if(e.target.id==='skywrap'){closeSky();return}const b=e.target.closest('[data-s]');if(!b)return;const s=b.dataset.s;
+  if(s==='run'){if(skyLocked()){toast('🌙 In Survival the night comes by itself.');return}skyS.run=skyS.run?0:1;if(skyS.run)skyS.on=1}
+  else if(s.slice(0,2)==='wx'){skyS.wx=+s.slice(2);if(skyS.wx===4&&!skyLocked()&&lightAt(tod)<.9){skyS.on=1;tod=.2}}
+  else if(s.slice(0,2)==='th'){skyS.th=+s.slice(2);const t=THEMES[skyS.th];applyTheme();skyS.wx=t.wx;if(!skyLocked()){skyS.on=1;skyS.run=0;tod=t.tod}}
+  blip(620,.05,'triangle');skyDirty=1;drawSky2()});
+$('skywrap').addEventListener('touchstart',e=>{if(e.target.id==='skywrap'){e.preventDefault();closeSky()}},{passive:false});
 // ---------- loop ----------
 const DAY=HOR,NIGHT=[.03,.05,.14];
 const stats=$('stats'),wetEl=$('wet');let lastT=performance.now(),statK='',obT=0,regenT=0,gloopT=3,cropT=0,placeT=0,autoT=0,mapT=9;
@@ -3199,6 +3297,7 @@ function frame(now){
     }
     if(game==='hunt'&&!hunt.fin&&huntSpots.length)hunt.t+=dt;
     if(G.world==='one'){obT+=dt;if(obT>.25){obT=0;if(!netGuest&&getBlock(OBX,OBY,OBZ)===AIR)obAdvance(true)}}
+    skyStep(dt);
     ptime+=dt;
     cropT+=dt;if(cropT>1){cropT=0;growCrops()}
     placeT+=dt;if(placeT>.5){placeT=0;checkPlaces()}
@@ -3210,9 +3309,9 @@ function frame(now){
   }
   music();
   if(mode===0&&RUL.sky===2)tod=.78;
-  light=(mode===1||RUL.sky===2)?lightAt(tod):1;
+  light=(mode===1||RUL.sky===2||skyOn())?lightAt(tod):1;
   const lk=(light-.62)/.38,sky=skyCols(lk);
-  if(wx.amt>0){const g=(sky[0]+sky[1]+sky[2])/3,m=.45*wx.amt;for(let i=0;i<3;i++)sky[i]=sky[i]*(1-m)+g*m;light*=1-.1*wx.amt}
+  if(wx.amt>0&&wx.cur!==3){const g=(sky[0]+sky[1]+sky[2])/3,m=.45*wx.amt;for(let i=0;i<3;i++)sky[i]=sky[i]*(1-m)+g*m;light*=1-.1*wx.amt}
 
   if(panelKind==='maker')drawPreview();
   gl.viewport(0,0,cv.width,cv.height);gl.clearColor(sky[0],sky[1],sky[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -3287,7 +3386,7 @@ for(const ev of['pointerdown','touchstart','keydown'])addEventListener(ev,()=>{i
 // (bump SW_V together with SHELL_VERSION in sw.js on every change)
 const SW_V='20261130t';
 try{if(/^https?:$/.test(location.protocol)&&window.top===window&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v='+SW_V).catch(()=>{})}catch(e){}
-window.__dbg={cmd:{CMD,setCmd,openWheel,closeWheel,get wheel(){return WHEEL},cmdKey,followers,get acted(){return actedYet},goalQ:()=>goalQ.length},RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wcDraft(){return wcDraft},set wcDraft(v){wcDraft=v},P,inp,act,getBlock,setBlock,heights,biome,W,D,H,WL,B:{CB0,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,SPRING,GCHEST,CLOUD,AIR,GRASS,DIRT,STONE,SAND,WOOD,LEAF,COAL,GOLD,GEM,ROCK,PLANK,WATER,LAMP,COBBLE,SBRICK,GLASS,CHEST,TALLG,SNOWG,BEDB,RED,
+window.__dbg={sky:{get S(){return skyS},openSky,closeSky,skyLoad,applyTheme,THEMES,skyOn,skyLocked,get wx(){return wx}},cmd:{CMD,setCmd,openWheel,closeWheel,get wheel(){return WHEEL},cmdKey,followers,get acted(){return actedYet},goalQ:()=>goalQ.length},RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wcDraft(){return wcDraft},set wcDraft(v){wcDraft=v},P,inp,act,getBlock,setBlock,heights,biome,W,D,H,WL,B:{CB0,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,SPRING,GCHEST,CLOUD,AIR,GRASS,DIRT,STONE,SAND,WOOD,LEAF,COAL,GOLD,GEM,ROCK,PLANK,WATER,LAMP,COBBLE,SBRICK,GLASS,CHEST,TALLG,SNOWG,BEDB,RED,
     DOOR,DOORO,LADDER,FENCE,CRYSTAL,CRYSP,HAY,MBRICK,SANDB,CGLASS,CARPET,SLAB,SHELF2,MELON,CAKE,BOOM,FARM,WHEAT1,WHEAT2,WHEAT3,CARROT1,CARROT2,CARROT3,PETBED,KEEP,NOTE0},
   get animals(){return animals},get villages(){return villages},get caves(){return caves},get tower(){return tower},
   get hp(){return hp},set hp(v){hp=v},setTod(t){tod=t},get tod(){return tod},get light(){return light},setSel(b){selB=b;renderHot()},get sel(){return selB},

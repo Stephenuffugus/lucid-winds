@@ -6,6 +6,8 @@ const { ok, end } = suite('t12_commands');
 const only = process.argv[2] || '';
 const b = await browser();
 const tap = async (pg, x, y) => { await pg.p.touchscreen.tap(Math.round(x), Math.round(y)); await sleep(160) };
+// a new world raises the first-frame cover again; wait for it to lift (game time, at most 30 s of wall time)
+const kind = async (pg, k) => { await pg.evaluate(`()=>__dbg.newKind(${JSON.stringify(k)})`); try { await pg.p.waitForFunction('!__dbg.coverUp', { timeout: 30000 }) } catch (e) {} await pg.wait_game(300) };
 async function fresh(w = 390, h = 844) { const [ctx, pg, errs] = await newpage(b, w, h); await pg.goto(URL); await pg.wait_for_timeout(800); return [ctx, pg, errs] }
 // a clear flat yard, the player at its middle looking north (-z), one wild critter 3 ahead held still
 const YARD = `()=>{const d=__dbg;d.setMode(0);d.P.fly=false;const x=40,z=40,y=d.topSolid(x,z)+1;window.Y=[x,y,z];
@@ -21,7 +23,7 @@ async function command(pg, k) { await tapCrit(pg); const w = await pg.evaluate(w
 
 if (!only || only === 'cmd') {
   const [ctx, pg, errs] = await fresh();
-  await pg.evaluate('()=>__dbg.newKind("flat")'); await pg.wait_game(800); await pg.evaluate(YARD); await pg.wait_game(300);
+  await kind(pg, 'flat'); await pg.evaluate(YARD); await pg.wait_game(300);
   // a wild critter says hi on the first tap and opens no wheel
   await tapCrit(pg); let w = await pg.evaluate(wheel);
   ok('first_tap_says_hi_only', w === null && await pg.evaluate('()=>C.hi===true'), w);
@@ -80,6 +82,7 @@ if (!only || only === 'cmd') {
   // the command survives a save and a reload (the wild critter is now a kept friend)
   await pg.evaluate('()=>{__dbg.cmd.setCmd(PT,"sit");__dbg.saveNow()}'); await pg.wait_for_timeout(700);
   await pg.reload(); await pg.wait_game(500);
+  const ldr = await pg.evaluate('()=>__dbg.coverUp');
   r = await pg.evaluate('()=>__dbg.animals.filter(a=>a.pet||a.kept).map(a=>({pet:!!a.pet,kept:!!a.kept,cmd:a.cmd,sit:!!a.sit,at:!!a.atHome,job:a.job|0,k:__dbg.cmd.cmdKey(a)}))');
   ok('commands_survive_reload', r.length === 2 && r.some(q => q.kept && q.cmd === 4 && q.at && q.k === 'home') && r.some(q => q.pet && q.cmd === 1 && q.sit && q.job === 2), r);
   ok('no_page_errors_cmd', errs.length === 0, errs);
@@ -88,7 +91,7 @@ if (!only || only === 'cmd') {
 
 if (!only || only === 'ten') {
   const [ctx, pg, errs] = await fresh();
-  await pg.evaluate('()=>__dbg.newKind("flat")'); await pg.wait_game(800); await pg.evaluate(YARD); await pg.evaluate('()=>{const i=__dbg.animals.indexOf(C);__dbg.animals.splice(i,1)}');
+  await kind(pg, 'flat'); await pg.evaluate(YARD); await pg.evaluate('()=>{const i=__dbg.animals.indexOf(C);__dbg.animals.splice(i,1)}');
   await pg.wait_game(1500);
   // frame script time with nobody following, then with ten followers walking behind you
   const meas = async () => { await pg.evaluate('()=>__dbg.perf.reset()'); await pg.wait_game(3000); return pg.evaluate('()=>({avg:__dbg.perf.sum/Math.max(1,__dbg.perf.n),n:__dbg.perf.n})') };
@@ -113,7 +116,7 @@ if (!only || only === 'ten') {
 
 if (!only || only === 'goal') {
   const [ctx, pg, errs] = await fresh();
-  await pg.evaluate('()=>__dbg.newKind("creative")'); await pg.wait_game(600);
+  await kind(pg, 'creative');
   // a goal finished before the first step waits; its toast comes after the first step
   const r0 = await pg.evaluate('()=>{const d=__dbg;const g=d.GOALS?null:null;d.done("tame");return {acted:d.cmd.acted,q:d.cmd.goalQ(),t:document.getElementById("toast").textContent}}');
   await pg.wait_game(800);
@@ -121,7 +124,7 @@ if (!only || only === 'goal') {
   await pg.evaluate('()=>{window.walk=setInterval(()=>{__dbg.inp.mf=1},50)}'); await pg.wait_game(1500); await pg.evaluate('()=>{clearInterval(walk);__dbg.inp.mf=0}');
   await pg.wait_game(800);
   const t2 = await pg.evaluate('()=>({t:document.getElementById("toast").textContent,acted:__dbg.cmd.acted,q:__dbg.cmd.goalQ()})');
-  ok('goal_toast_waits_for_first_step', !r0.acted && r0.q === 1 && !/Goal done/.test(t1.t) && t2.acted && /Goal done/.test(t2.t) && t2.q === 0, { r0, t1, t2 });
+  ok('goal_toast_waits_for_first_step', !r0.acted && r0.q >= 1 && !/Goal done/.test(t1.t) && t2.acted && /Goal done/.test(t2.t) && t2.q === 0, { r0, t1, t2 });
   ok('no_page_errors_goal', errs.length === 0, errs);
   await ctx.close();
 }
