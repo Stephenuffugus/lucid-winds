@@ -785,7 +785,7 @@ gl.attachShader(wprog,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec
 gl.bindAttribLocation(wprog,aP,'p');gl.bindAttribLocation(wprog,aT,'t');gl.bindAttribLocation(wprog,aC,'c');gl.linkProgram(wprog);if(!gl.getProgramParameter(wprog,gl.LINK_STATUS))console.log('diggy: water program',gl.getProgramInfoLog(wprog));
 const WU={};for(const k of['m','sky','light','fg','eye','tm','md','tv','wv'])WU[k]=gl.getUniformLocation(wprog,k);
 // where the water pass is told what the frame looks like (set once a frame by waterEnv)
-const WS={vp:null,sky:[1,1,1],fog:null,uw:0},UWC=[.16,.52,.64],FOG_UW=[0,1/15,.12];
+const WS={vp:null,sky:[1,1,1],fog:null,uw:0,ms:0,n:0},UWC=[.16,.52,.64],FOG_UW=[0,1/15,.12];
 function useWater(opaque){gl.useProgram(wprog);gl.uniformMatrix4fv(WU.m,false,WS.vp);gl.uniform3fv(WU.sky,WS.sky);gl.uniform1f(WU.light,light);gl.uniform3fv(WU.fg,WS.fog);
   gl.uniform3f(WU.eye,P.x,P.y+1.6+P.lift,P.z);const tm=calmOn()?0:nowS%1000;gl.uniform1f(WU.tm,tm);gl.uniform1f(WU.tv,tm);gl.uniform1f(WU.wv,AOON);gl.uniform3f(WU.md,AOON,WS.uw,opaque?1:0)}
 function doneWater(){gl.useProgram(prog)}
@@ -1185,7 +1185,7 @@ function waterEnv(VP,sky){if(altK>0)highSky(VP,sky);WS.vp=VP;WS.sky=sky;WS.fog=F
   if(WS.uw){const k=Math.max(.22,light),c=[UWC[0]*k,UWC[1]*k,UWC[2]*k];gl.clearColor(c[0],c[1],c[2],1);gl.clear(gl.COLOR_BUFFER_BIT);WS.sky=c;WS.fog=FOG_UW;gl.uniform3fv(uSky,c);gl.uniform3fv(uFg,FOG_UW)}}
 // all the water near you, far chunks first, blended over what is already drawn (no depth writes, both sides of every face)
 // translucent things in the right order: the cloud deck at 150 is drawn before the water when you are under it, after it when you are above it; the top of the sky last
-function drawWater(){const above=P.y+1.6>151;if(!above)drawDeck();waterPass();if(above)drawDeck();drawTop()}
+function drawWater(){const t0=performance.now(),above=P.y+1.6>151;if(!above)drawDeck();waterPass();if(above)drawDeck();drawTop();WS.ms+=performance.now()-t0;WS.n++}
 const wOrd=[];
 function waterPass(){wOrd.length=0;
   for(let i=0;i<chunks.length;i++){const ch=chunks[i];if(!ch.wcount)continue;const dx=(i%NCX)*CS+8-P.x,dz=Math.floor(i/NCX)*CS+8-P.z,dd=dx*dx+dz*dz;if(dd>86*86)continue;wOrd.push([dd,ch])}
@@ -1603,7 +1603,7 @@ const seaBuf=gl.createBuffer();let seaN=0;
 // (lane 3a: the sea is drawn by the water pass too, deep and not see-through, so it ripples and sparkles like the lakes)
 function drawSea(){if(voidW||!WS.vp)return;if(!seaN){const y=WL+.88,a=[],R=420,q=(x0,z0,x1,z1)=>{for(const[x,z]of[[x0,z1],[x1,z1],[x1,z0],[x0,z1],[x1,z0],[x0,z0]])a.push(x,y,z,1,1,1,1,1)};
     q(-R,-R,W+R,0);q(-R,D,W+R,D+R);q(-R,0,0,D);q(W,0,W+R,D);seaN=a.length/8;gl.bindBuffer(gl.ARRAY_BUFFER,seaBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW)}
-  useWater(true);gl.bindBuffer(gl.ARRAY_BUFFER,seaBuf);bindAttr();gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,seaN);gl.enable(gl.CULL_FACE);doneWater()}
+  const t0=performance.now();useWater(true);gl.bindBuffer(gl.ARRAY_BUFFER,seaBuf);bindAttr();gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,seaN);gl.enable(gl.CULL_FACE);doneWater();WS.ms+=performance.now()-t0}
 // with the eye inside solid ground, show the inside of the ground (a deep earthy dark), never the world seen through from below
 function eyeInGround(){const b=getBlock(Math.floor(P.x),Math.floor(P.y+1.6+P.lift),Math.floor(P.z));return b!==AIR&&OPAQUE[b]&&!PLANT[b]&&!SHAPE[b]}
 function drawShadows(){if(!shN||!AOON)return;gl.bindBuffer(gl.ARRAY_BUFFER,shBuf);gl.bufferData(gl.ARRAY_BUFFER,shA.subarray(0,shN),gl.DYNAMIC_DRAW);bindAttr();

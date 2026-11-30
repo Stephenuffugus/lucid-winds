@@ -15,14 +15,14 @@ for (const [label, url, simple] of [['before_0.3', OLD, 0], ['after', URL, 0], [
   if (!url) continue;
   const [ctx, pg, errs] = await newpage(b, 390, 844); await pg.p.evaluateOnNewDocument(INIT);
   await pg.p.goto(url, { waitUntil: 'load', timeout: 120000 }); await pg.p.waitForFunction('window.__dbg&&__dbg.ready&&!__dbg.coverUp', { timeout: 60000 }).catch(() => {});
-  await pg.evaluate(`()=>Promise.resolve(__dbg.newKind('creative')).then(()=>1)`); await sleep(500);
+  // the first launch makes a Creative world; with Math.random seeded the same, its seed (and so its land) is the same in both versions
   await pg.p.waitForFunction('window.__dbg&&__dbg.ready&&!__dbg.coverUp', { timeout: 60000 }).catch(() => {});
   const lake = await pg.evaluate(LAKE);
   if (simple) await pg.evaluate('()=>__dbg.look.setSimple(1)');
   await pg.wait_game(3000); // let every chunk build
   const cdp = await pg.p.createCDPSession(); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-  await pg.evaluate('()=>{window.__ft.length=0}'); await pg.wait_game(6000);
-  const r = await pg.evaluate(`()=>{const f=window.__ft.slice().sort((a,b)=>a-b),q=p=>+f[Math.min(f.length-1,Math.floor(f.length*p))].toFixed(2);return {frames:f.length,median:q(.5),p90:q(.9),max:q(.999)}}`);
+  await pg.evaluate('()=>{window.__ft.length=0;const w=__dbg.water;if(w){w.WS.ms=0;w.WS.n=0}}'); await pg.wait_game(6000);
+  const r = await pg.evaluate(`()=>{const f=window.__ft.slice().sort((a,b)=>a-b),q=p=>+f[Math.min(f.length-1,Math.floor(f.length*p))].toFixed(2),w=__dbg.water;return {frames:f.length,median:q(.5),p90:q(.9),max:q(.999),waterMsPerFrame:w?+(w.WS.ms/Math.max(1,w.WS.n)).toFixed(2):null}}`);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   await pg.screenshot({ path: '/tmp/diggy-3a/shots/perf_' + label + '.png' });
   out[label] = Object.assign({ lake: lake.n, at: [lake.x, lake.z] }, r); console.log(label, JSON.stringify(out[label]), errs.join('|').slice(0, 300));
