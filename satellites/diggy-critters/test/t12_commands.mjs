@@ -20,7 +20,12 @@ const YARD = `()=>{const d=__dbg;d.setMode(0);d.P.fly=false;const x=40,z=40,y=d.
 const wheel = '()=>{const w=__dbg.cmd.wheel;return w?{ks:w.ks,n:document.querySelectorAll("#cwheel .cwb").length}:null}';
 const btnAt = k => `()=>{const e=document.querySelector('#cwheel .cwb[data-c="${k}"]');if(!e)return null;const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,r.width]}`;
 async function tapCrit(pg) { await pg.evaluate('()=>{C.timer=Math.max(C.timer,2)}'); const s = await pg.evaluate('()=>__dbg.scr(C.x,C.y+.45,C.z)'); await tap(pg, s[0], s[1]); return s }
-async function command(pg, k) { await tapCrit(pg); const w = await pg.evaluate(wheel); const p = await pg.evaluate(btnAt(k)); if (!p) return { w, p }; await tap(pg, p[0], p[1]); return { w, p, after: await pg.evaluate(wheel) } }
+// tap the critter, wait for the wheel to finish popping in, tap the picture; one more try if the tap met the critter mid-hop
+async function command(pg, k) { let w = null, p = null;
+  for (let i = 0; i < 2 && !p; i++) { if (i) await pg.wait_game(1200); await tapCrit(pg);
+    try { await pg.p.waitForFunction('!!__dbg.cmd.wheel', { timeout: 3000 }) } catch (e) {} await sleep(250);
+    w = await pg.evaluate(wheel); p = await pg.evaluate(btnAt(k)) }
+  if (!p) return { w, p }; await tap(pg, p[0], p[1]); return { w, p, after: await pg.evaluate(wheel) } }
 
 if (!only || only === 'cmd') {
   const [ctx, pg, errs] = await fresh();
