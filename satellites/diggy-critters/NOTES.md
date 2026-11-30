@@ -238,3 +238,10 @@ Loop script `/tmp/diggy-scratch/miss.mjs`: each scene set up 30 times on fresh r
 ## 1. Before shots
 `tools/look/views.mjs <tag>` takes the same ten views every run (Math.random is seeded before the page loads, so the world, villages and critters are the same): village, tree line, horizon from the highest natural ground, a 5 deep pit looking up, the first crystal cave, five critters in front of the first house, a trader from the front, night in the village (Survival), and two worst angles (inside the ground under the village, the east edge of the world). It then measures script time per frame at 4x CPU throttle (Survival, village with every animal bunched in view, and the whole world from the highest hill) and the time to rebuild all 64 chunks. It needs the checkout served on port 8947. `tools/look/sheet.py` montages tags side by side.
 Before, 4x throttle: village median 2.2 ms (p95 8.8, worst 12.7), whole world 6.3 ms (p95 13.7, worst 14.8), chunk rebuild median 5.1 ms (max 25, all 64 in 439 ms).
+
+## 2. Light
+- Ambient occlusion per vertex at mesh time: for each face corner the two side cells and the corner cell in front of the face; four levels (0.42, 0.62, 0.82, 1); the quad is split along the brighter diagonal so it does not streak. Water and glowing blocks get none.
+- A sun from the east and a little south: each face has its own tint (top warm 1.04/1.01/0.94, sun side 0.93/0.88/0.79, shade side cool 0.63/0.67/0.80, bottom 0.5/0.52/0.62). Creatures use the same tints, so they sit in the same light.
+- Soft blob shadows under every walking critter, trader and pet within 40 blocks: two overlapping black discs at a fifth opacity, smaller and lighter as the critter hops up.
+- A colour grade in the fragment shader: saturation x1.08, a slight warm tilt, a touch of contrast; at night a cool blue tilt instead of plain grey dimming.
+- Speed at 4x (noisy box, other builders running): village 2.2 -> 4.6 ms median, whole world 6.3 -> 8.8 ms, chunk rebuild median 5.1 -> 7.3 ms. Over the 2 ms line; measured again as an A/B in one session in part 8.

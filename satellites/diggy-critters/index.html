@@ -567,13 +567,13 @@ if(!gl){$('card').innerHTML='<h1>Uh oh</h1><p>This device could not start 3D gra
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o}
 const prog=gl.createProgram();
 gl.attachShader(prog,sh(gl.VERTEX_SHADER,'attribute vec3 p;attribute vec2 t;attribute vec3 c;uniform mat4 m;varying vec2 vT;varying vec3 vC;varying float vD;void main(){gl_Position=m*vec4(p,1.0);vT=t;vC=c;vD=gl_Position.w;}'));
-gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D s;uniform vec3 sky;uniform float light;uniform vec3 fg;varying vec2 vT;varying vec3 vC;varying float vD;void main(){vec4 tx=texture2D(s,vT);if(tx.a<0.5)discard;float em=step(1.5,vC.r);vec3 k=tx.rgb*(vC-2.0*em)*mix(light,1.0,em);float f=max(fg.z,clamp((vD-fg.x)*fg.y,0.0,1.0));gl_FragColor=vec4(mix(k,sky,f),1.0);}'));
+gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D s;uniform vec3 sky;uniform float light;uniform vec3 fg;uniform vec2 gr;varying vec2 vT;varying vec3 vC;varying float vD;void main(){vec4 tx=texture2D(s,vT);if(tx.a<0.5)discard;float em=step(1.5,vC.r);vec3 k=tx.rgb*(vC-2.0*em)*mix(light,1.0,em);float nt=clamp((1.0-light)*2.6,0.0,1.0)*(1.0-em)*gr.x;k*=mix(vec3(1.0),vec3(0.8,0.9,1.28),nt);float l=dot(k,vec3(0.299,0.587,0.114));k=mix(k,clamp(mix(vec3(l),k,1.08)*vec3(1.02,1.0,0.97),0.0,1.0)*1.03-0.015,gr.x);float f=max(fg.z,clamp((vD-fg.x)*fg.y,0.0,1.0));gl_FragColor=vec4(mix(k,sky,f),gr.y*(1.0-f*f));}'));
 gl.linkProgram(prog);gl.useProgram(prog);
 const aP=gl.getAttribLocation(prog,'p'),aT=gl.getAttribLocation(prog,'t'),aC=gl.getAttribLocation(prog,'c');
-const uM=gl.getUniformLocation(prog,'m'),uSky=gl.getUniformLocation(prog,'sky'),uL=gl.getUniformLocation(prog,'light'),uFg=gl.getUniformLocation(prog,'fg');
+const uM=gl.getUniformLocation(prog,'m'),uSky=gl.getUniformLocation(prog,'sky'),uL=gl.getUniformLocation(prog,'light'),uFg=gl.getUniformLocation(prog,'fg'),uGr=gl.getUniformLocation(prog,'gr');
 const FOG_WORLD=[38,1/34,0];
 gl.enableVertexAttribArray(aP);gl.enableVertexAttribArray(aT);gl.enableVertexAttribArray(aC);
-gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);
+gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.uniform2f(uGr,1,1);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
 function bindAttr(){gl.vertexAttribPointer(aP,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(aT,2,gl.FLOAT,false,32,12);gl.vertexAttribPointer(aC,3,gl.FLOAT,false,32,20)}
 
 // ---------- texture atlas (painted in code) ----------
@@ -781,11 +781,18 @@ const FACES=[
  {d:[0,0,1],c:[[0,0,1],[1,0,1],[1,1,1],[0,1,1]],s:.65},
  {d:[0,0,-1],c:[[1,0,0],[0,0,0],[0,1,0],[1,1,0]],s:.65}];
 const ORD=[0,1,2,0,2,3],ORD2=[0,2,1,0,3,2],EPS=0.0015;
+// THE LOOK (30 Nov): every face is tinted by where the sun is (east and a little south): warm and bright on top and the sun side, cool on the shade side
+const FT=[[.93,.88,.79],[.63,.67,.8],[1.04,1.01,.94],[.5,.52,.62],[.82,.8,.79],[.7,.72,.83]];
+// ambient occlusion per vertex: for each face and corner, the side, side and corner cells in the layer in front of the face
+const ORDF=[0,1,3,1,2,3],AOL=[.42,.62,.82,1],AOV=[1,1,1,1];let AOON=1;
+const AOO=FACES.map(F=>{const d=F.d,ax=[0,1,2].filter(i=>!d[i]);return F.c.map(p=>{const e=(i,sg)=>{const v=d.slice();v[i]+=sg;return v},sa=p[ax[0]]?1:-1,sb=p[ax[1]]?1:-1,s1=e(ax[0],sa),s2=e(ax[1],sb),c=s1.slice();c[ax[1]]+=sb;return[...s1,...s2,...c]})});
 const XQ=[[[.08,0,.08],[.92,0,.92],[.92,1,.92],[.08,1,.08]],[[.08,0,.92],[.92,0,.08],[.92,1,.08],[.08,1,.92]]];
 const chunks=[];
 for(let i=0;i<NCX*NCZ;i++)chunks.push({buf:gl.createBuffer(),count:0,dirty:true});
 const TU=1/8,TV=1/16,EU=.0015,EV=.00075;
 let cb=new Float32Array(1<<19),cbN=0;
+function cv8c(x,y,z,u,v,r,g,b){if(cbN+8>cb.length){const nb=new Float32Array(cb.length*2);nb.set(cb);cb=nb}
+  cb[cbN++]=x;cb[cbN++]=y;cb[cbN++]=z;cb[cbN++]=u;cb[cbN++]=v;cb[cbN++]=r;cb[cbN++]=g;cb[cbN++]=b}
 function cv8(x,y,z,u,v,r){if(cbN+8>cb.length){const nb=new Float32Array(cb.length*2);nb.set(cb);cb=nb}
   cb[cbN++]=x;cb[cbN++]=y;cb[cbN++]=z;cb[cbN++]=u;cb[cbN++]=v;cb[cbN++]=r;cb[cbN++]=r;cb[cbN++]=r}
 // a sub-box of a block cell; faces on the cell boundary are culled against opaque neighbours
@@ -794,9 +801,9 @@ function boxFaces(x,y,z,x0,y0,z0,x1,y1,z1,tl,em){
     const onEdge=(d[0]===1&&x1===1)||(d[0]===-1&&x0===0)||(d[1]===1&&y1===1)||(d[1]===-1&&y0===0)||(d[2]===1&&z1===1)||(d[2]===-1&&z0===0);
     if(onEdge){const nx=x+d[0],ny=y+d[1],nz=z+d[2];if(ny<H&&(ny<0||nx<0||nz<0||nx>=W||nz>=D||OPAQUE[world[(ny*D+nz)*W+nx]]))continue}
     const t=f===2?tl[0]:f===3?tl[2]:tl[1],tx=t%8,ty=t>>3,u0=tx*TU+EU,u1=(tx+1)*TU-EU,vt=ty*TV+EV,vb=(ty+1)*TV-EV;
-    const side=f!==2&&f!==3,vTop=side?vt+(1-y1)*(vb-vt):vt,vBot=side?vt+(1-y0)*(vb-vt):vb,s=em?3:F.s*lit(x+(onEdge?d[0]:0),y+(onEdge?d[1]:0),z+(onEdge?d[2]:0)),c=F.c;
+    const side=f!==2&&f!==3,vTop=side?vt+(1-y1)*(vb-vt):vt,vBot=side?vt+(1-y0)*(vb-vt):vb,s=em?3:lit(x+(onEdge?d[0]:0),y+(onEdge?d[1]:0),z+(onEdge?d[2]:0)),c=F.c,T=em?[1,1,1]:FT[f];
     for(let j=0;j<6;j++){const k=ORD[j],p=c[k];
-      cv8(x+x0+p[0]*(x1-x0),y+y0+p[1]*(y1-y0),z+z0+p[2]*(z1-z0),(k===1||k===2)?u1:u0,k>=2?vTop:vBot,s)}}
+      cv8c(x+x0+p[0]*(x1-x0),y+y0+p[1]*(y1-y0),z+z0+p[2]*(z1-z0),(k===1||k===2)?u1:u0,k>=2?vTop:vBot,s*T[0],s*T[1],s*T[2])}}
 }
 // simple light, baked when a chunk is built: the sky lights what is under open sky (leaves let it through), caves and rooms get
 // gently dimmer the deeper they are (never below about half), and lamps and crystals glow onto the faces near them
@@ -809,6 +816,7 @@ function lit(nx,ny,nz){const tx=nx-lX0+1,tz=nz-lZ0+1,t=(tx>=0&&tz>=0&&tx<18&&tz<
   for(let i=0;i<lampL.length;i+=3){const dx=lampL[i]-nx-.5,dy=lampL[i+1]-ny-.5,dz=lampL[i+2]-nz-.5;if(dx>6.5||dx<-6.5||dz>6.5||dz<-6.5||dy>6.5||dy<-6.5)continue;
     const d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d<6.5){L+=(1-d/6.5)*.5;if(L>=1.15)return 1.15}}
   return L>1.15?1.15:L}
+const occ=(x,y,z)=>y<0||y>=H||x<0||z<0||x>=W||z>=D?0:OPAQUE[world[(y*D+z)*W+x]];
 function buildChunk(cx,cz){
   cbN=0;const x0=cx*CS,z0=cz*CS;lX0=x0;lZ0=z0;lampL=[];
   for(let z=-1;z<=16;z++)for(let x=-1;x<=16;x++){const wx=x0+x,wz=z0+z;let y=0;if(wx>=0&&wz>=0&&wx<W&&wz<D){y=H-1;while(y>0){const b=world[(y*D+wz)*W+wx];if(OPAQUE[b]&&b!==LEAF&&b!==PINE)break;y--}}TOPL[(z+1)*18+x+1]=y}
@@ -819,7 +827,7 @@ function buildChunk(cx,cz){
     const b=world[(y*D+z)*W+x];if(b===AIR)continue;
     const tl=TILES[b];
     if(PLANT[b]){const t=tl[1],tx=t%8,ty=t>>3,u0=tx*TU+EU,u1=(tx+1)*TU-EU,v0=ty*TV+EV,v1=(ty+1)*TV-EV;
-      const pl=.92*lit(x,y,z);for(const q of XQ)for(const o of[ORD,ORD2])for(let j=0;j<6;j++){const k=o[j],p=q[k];cv8(x+p[0],y+p[1],z+p[2],(k===1||k===2)?u1:u0,k>=2?v0:v1,pl)}
+      const pl=.92*lit(x,y,z),pb=pl*(AOON&&OPAQUE[getBlock(x,y-1,z)]?1:.9);for(const q of XQ)for(const o of[ORD,ORD2])for(let j=0;j<6;j++){const k=o[j],p=q[k],m=p[1]?pl:pb*.78;cv8c(x+p[0],y+p[1],z+p[2],(k===1||k===2)?u1:u0,k>=2?v0:v1,m*1.02,m,m*.9)}
       continue}
     const shp=SHAPE[b];
     if(shp===5)continue;
@@ -838,9 +846,12 @@ function buildChunk(cx,cz){
       if(ny>=H)nb=AIR;else if(ny<0||nx<0||nz<0||nx>=W||nz>=D)continue;else nb=world[(ny*D+nz)*W+nx];
       if(OPAQUE[nb]||nb===b)continue;
       let t=f===2?tl[0]:f===3?tl[2]:tl[1];if(f===2&&GVAR[b]){let q=Math.imul(x,73856093)^Math.imul(z,19349663)^Math.imul(y,83492791);q=Math.imul(q^(q>>>13),1274126177);t=GVAR[b][(q>>>24)&3]}const tx=t%8,ty=t>>3;
-      const u0=tx*TU+EU,u1=(tx+1)*TU-EU,v0=ty*TV+EV,v1=(ty+1)*TV-EV,s=em?3:F.s*lit(nx,ny,nz),c=F.c;
-      for(let j=0;j<6;j++){const k=ORD[j],p=c[k];
-        cv8(x+p[0],y+p[1]-(p[1]?low:0),z+p[2],(k===1||k===2)?u1:u0,k>=2?v0:v1,s)}
+      const u0=tx*TU+EU,u1=(tx+1)*TU-EU,v0=ty*TV+EV,v1=(ty+1)*TV-EV,s=em?3:lit(nx,ny,nz),c=F.c,T=FT[f];let o=ORD;
+      if(AOON&&!em&&b!==WATER){const A=AOO[f];for(let k=0;k<4;k++){const q=A[k],s1=occ(x+q[0],y+q[1],z+q[2]),s2=occ(x+q[3],y+q[4],z+q[5]);AOV[k]=AOL[s1&&s2?0:3-s1-s2-occ(x+q[6],y+q[7],z+q[8])]}
+        if(AOV[0]+AOV[2]<AOV[1]+AOV[3])o=ORDF}else AOV[0]=AOV[1]=AOV[2]=AOV[3]=1;
+      for(let j=0;j<6;j++){const k=o[j],p=c[k],m=s*AOV[k];
+        if(em)cv8(x+p[0],y+p[1]-(p[1]?low:0),z+p[2],(k===1||k===2)?u1:u0,k>=2?v0:v1,3);
+        else cv8c(x+p[0],y+p[1]-(p[1]?low:0),z+p[2],(k===1||k===2)?u1:u0,k>=2?v0:v1,m*T[0],m*T[1],m*T[2])}
     }
   }
   const ch=chunks[cz*NCX+cx];
@@ -1083,10 +1094,10 @@ function dv(x,y,z,r,g,b){if(dynN+8>dyn.length){const nb=new Float32Array(dyn.len
 let BEYE=[0,0,0];
 function box(a,sh_,ch_,x0,y0,z0,sx,sy,sz,c,fo){
   const em=c[0]>1.5,mx=x0+sx/2,mz=z0+sz/2,bx=a.x+mx*ch_+mz*sh_-BEYE[0],by=a.yy+y0+sy/2-BEYE[1],bz=a.z-mx*sh_+mz*ch_-BEYE[2];
-  for(let f=fo===undefined?0:fo;f<(fo===undefined?6:fo+1);f++){const F=FACES[f],s=em?1:F.s,cc=F.c,dd=F.d;
+  for(let f=fo===undefined?0:fo;f<(fo===undefined?6:fo+1);f++){const F=FACES[f],T=em?[1,1,1]:FT[f],cc=F.c,dd=F.d;
     if(fo===undefined&&(dd[0]*ch_+dd[2]*sh_)*bx+dd[1]*by+(dd[2]*ch_-dd[0]*sh_)*bz>=0)continue;
     for(let j=0;j<6;j++){const p=cc[ORD[j]],lx=x0+p[0]*sx,ly=y0+p[1]*sy,lz=z0+p[2]*sz;
-      dv(a.x+lx*ch_+lz*sh_,a.yy+ly,a.z-lx*sh_+lz*ch_,c[0]*s,c[1]*s,c[2]*s)}}
+      dv(a.x+lx*ch_+lz*sh_,a.yy+ly,a.z-lx*sh_+lz*ch_,c[0]*T[0],c[1]*T[1],c[2]*T[2])}}
 }
 // axis-aligned cube (particles)
 function cube(x,y,z,h,c){const em=c[0]>1.5;
@@ -1142,7 +1153,16 @@ function drawAnimal(a){
     else if(jb===2){B(-hs/2+.02,hy+hs,hz+.02,hs-.04,.08,hs-.04,WHT);B(-hs/2-.02,hy+hs+.08,hz-.02,hs+.04,.2,hs+.04,WHT)}
     else{B(-hs/2-.12,hy+hs,hz-.12,hs+.24,.04,hs+.24,STRAW);B(-hs/2+.05,hy+hs+.04,hz+.05,hs-.1,.12,hs-.1,STRAW);B(-hs/2+.04,hy+hs+.04,hz+.04,hs-.08,.04,hs-.08,[.86,.3,.32])}}
 }
-const dynBuf=gl.createBuffer();
+const dynBuf=gl.createBuffer(),shBuf=gl.createBuffer();let shA=new Float32Array(1<<14),shN=0;
+function shadowDisc(x,y,z,r){const SEG=10;for(const rr of[r,r*.6]){if(shN+SEG*24>shA.length){const nb=new Float32Array(shA.length*2);nb.set(shA);shA=nb}
+  for(let i=0;i<SEG;i++){const a0=i/SEG*6.2832,a1=(i+1)/SEG*6.2832;for(const[px,pz]of[[0,0],[Math.cos(a1),Math.sin(a1)],[Math.cos(a0),Math.sin(a0)]]){shA[shN++]=x+px*rr;shA[shN++]=y;shA[shN++]=z+pz*rr;shA[shN++]=UW;shA[shN++]=VW;shA[shN++]=0;shA[shN++]=0;shA[shN++]=0}}}}
+function shadowOf(a){const s=a.sp;if(s.swim||s===BFLY||a===P.ride)return;const fx=Math.floor(a.x),fz=Math.floor(a.z);let fy=Math.floor(a.y+.05),k=0;
+  while(k<6&&!solidAt(fx,fy-1,fz)){fy--;k++}if(k>=6)return;const h=a.y-fy,r=Math.max(.26,Math.max(s.bw,s.bl)*.62)*(1-Math.min(.5,h*.15));shadowDisc(a.x,fy+.015,a.z,r)}
+function drawShadows(){if(!shN||!AOON)return;gl.bindBuffer(gl.ARRAY_BUFFER,shBuf);gl.bufferData(gl.ARRAY_BUFFER,shA.subarray(0,shN),gl.DYNAMIC_DRAW);bindAttr();
+  gl.enable(gl.BLEND);gl.depthMask(false);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-4);
+  // black, at a fifth opacity: the outer and inner discs overlap, so the middle is darker and the rim soft
+  gl.uniform2f(uGr,0,.2);gl.drawArrays(gl.TRIANGLES,0,shN/8);
+  gl.uniform2f(uGr,1,1);gl.disable(gl.POLYGON_OFFSET_FILL);gl.depthMask(true);gl.disable(gl.BLEND)}
 
 // ---------- camera math ----------
 function fwd(){const cp=Math.cos(P.pitch);return[Math.sin(P.yaw)*cp,Math.sin(P.pitch),-Math.cos(P.yaw)*cp]}
@@ -2660,8 +2680,9 @@ function frame(now){
     if(flat&&(dx*f[0]+dz*f[2])/fl<-14)continue;
     if(ch.dirty&&built<4&&(built===0?!pops||performance.now()-pt0<3:performance.now()-pt0<6)){const b0=performance.now();buildChunk(cx,cz);built++;const bt=performance.now()-b0;perf.bn++;perf.bsum+=bt;if(bt>perf.bmax)perf.bmax=bt}
     if(!ch.count)continue;gl.bindBuffer(gl.ARRAY_BUFFER,ch.buf);bindAttr();gl.drawArrays(gl.TRIANGLES,0,ch.count)}
-  dynN=0;BEYE=[P.x,P.y+1.6+P.lift,P.z];
-  for(const a of animals){const dx=a.x-P.x,dz=a.z-P.z,dd=dx*dx+dz*dz;if(dd>62*62)continue;if(flat&&dd>9&&(dx*f[0]+dz*f[2])/fl<-3)continue;a.near=dd<18*18;drawAnimal(a)}
+  dynN=0;shN=0;BEYE=[P.x,P.y+1.6+P.lift,P.z];
+  for(const a of animals){const dx=a.x-P.x,dz=a.z-P.z,dd=dx*dx+dz*dz;if(dd>62*62)continue;if(flat&&dd>9&&(dx*f[0]+dz*f[2])/fl<-3)continue;a.near=dd<18*18;drawAnimal(a);if(dd<40*40)shadowOf(a)}
+  drawShadows();
   drawParts();drawWeather();drawCoins();if(Net.on)drawPlayers(dt,VP);
   const tri=dynN/8;
   const fin=look&&look.moved<14&&!paused,o=[P.x,P.y+1.6+P.lift,P.z],hit=raycast(o,fin?dirAt(look.x,look.y):f,6);
