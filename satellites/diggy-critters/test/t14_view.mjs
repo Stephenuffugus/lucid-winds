@@ -84,7 +84,7 @@ if (!only || only === 'room') {
   await pg.evaluate(`()=>{const d=__dbg,[x,y,z]=Y;for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++)for(let dy=0;dy<=3;dy++){const wall=Math.abs(dx)===2||Math.abs(dz)===2||dy===3;d.setBlock(x+dx,y+dy,z+dz,wall?d.B.STONE:0)}
     d.view.setView(1,0);d.view.VIEW.d=14}`);
   await pg.wait_game(800);
-  const bad = await pg.evaluate(`async()=>{const d=__dbg,out=[];for(let i=0;i<24;i++){d.P.yaw=i*.2618;d.P.pitch=[-1.2,-.6,-.1,.4][i%4];
+  const bad = await pg.evaluate(`()=>{const d=__dbg,out=[];for(let i=0;i<24;i++){d.P.yaw=i*.2618;d.P.pitch=[-1.2,-.6,-.1,.4][i%4];
       for(let k=0;k<12;k++)d.view.camUpdate(.05);const e=d.view.EYE;
       const pts=[[0,0,0],[.06,0,0],[-.06,0,0],[0,.06,0],[0,-.06,0],[0,0,.06],[0,0,-.06]];if(pts.some(o=>d.view.camSolid(e[0]+o[0],e[1]+o[1],e[2]+o[2])))out.push([i,e.map(v=>+v.toFixed(2))]);
       if(Math.hypot(e[0]-d.P.x,e[2]-d.P.z)>1.95||e[1]>Y[1]+3)out.push(['outside',i,e])}return out}`);
