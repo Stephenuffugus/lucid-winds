@@ -567,7 +567,7 @@ if(!gl){$('card').innerHTML='<h1>Uh oh</h1><p>This device could not start 3D gra
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o}
 const prog=gl.createProgram();
 gl.attachShader(prog,sh(gl.VERTEX_SHADER,'attribute vec3 p;attribute vec2 t;attribute vec3 c;uniform mat4 m;varying vec2 vT;varying vec3 vC;varying float vD;void main(){gl_Position=m*vec4(p,1.0);vT=t;vC=c;vD=gl_Position.w;}'));
-gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D s;uniform vec3 sky;uniform float light;uniform vec3 fg;uniform vec2 gr;varying vec2 vT;varying vec3 vC;varying float vD;void main(){vec4 tx=texture2D(s,vT,-1.6);if(tx.a<0.5)discard;float em=step(1.5,vC.r);vec3 k=tx.rgb*(vC-2.0*em)*mix(light,1.0,em);float nt=clamp((1.0-light)*2.6,0.0,1.0)*(1.0-em)*gr.x;k*=mix(vec3(1.0),vec3(0.8,0.9,1.28),nt);float l=dot(k,vec3(0.299,0.587,0.114));k=mix(k,clamp(mix(vec3(l),k,1.08)*vec3(1.02,1.0,0.97),0.0,1.0)*1.03-0.015,gr.x);float f=max(fg.z,clamp((vD-fg.x)*fg.y,0.0,1.0));gl_FragColor=vec4(mix(k,sky,f),gr.y*(1.0-f*f));}'));
+gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D s;uniform sampler2D sm;uniform vec3 sky;uniform float light;uniform vec3 fg;uniform vec2 gr;varying vec2 vT;varying vec3 vC;varying float vD;void main(){vec4 tx=mix(texture2D(s,vT),texture2D(sm,vT,-.5),clamp((vD-12.0)/14.0,0.0,1.0));if(tx.a<0.5)discard;float em=step(1.5,vC.r);vec3 k=tx.rgb*(vC-2.0*em)*mix(light,1.0,em);float nt=clamp((1.0-light)*2.6,0.0,1.0)*(1.0-em)*gr.x;k*=mix(vec3(1.0),vec3(0.8,0.9,1.28),nt);float l=dot(k,vec3(0.299,0.587,0.114));k=mix(k,clamp(mix(vec3(l),k,1.08)*vec3(1.02,1.0,0.97),0.0,1.0)*1.03-0.015,gr.x);float f=max(fg.z,clamp((vD-fg.x)*fg.y,0.0,1.0));gl_FragColor=vec4(mix(k,sky,f),gr.y*(1.0-f*f));}'));
 gl.linkProgram(prog);gl.useProgram(prog);
 const aP=gl.getAttribLocation(prog,'p'),aT=gl.getAttribLocation(prog,'t'),aC=gl.getAttribLocation(prog,'c');
 const uM=gl.getUniformLocation(prog,'m'),uSky=gl.getUniformLocation(prog,'sky'),uL=gl.getUniformLocation(prog,'light'),uFg=gl.getUniformLocation(prog,'fg'),uGr=gl.getUniformLocation(prog,'gr');
@@ -786,16 +786,20 @@ for(let t=0;t<128;t++){let r=0,g=0,b=0,k=0;const ox=(t%8)*16,oy=(t>>3)*16;
   for(let y=0;y<16;y++)for(let x=0;x<16;x++){const i=((oy+y)*AW+ox+x)*4;if(atlasPx[i+3]>127){r+=atlasPx[i];g+=atlasPx[i+1];b+=atlasPx[i+2];k++}}
   TCOL.push(k?[r/k/255,g/k/255,b/k/255]:[1,1,1])}
 const blockCol=b=>b>0&&TILES[b]?TCOL[TILES[b][1]]:[1,1,1];
-const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
-// the GPU copy of the atlas: every 16 px tile sits in a 32 px cell with its edge pixels repeated 8 px out (a gutter), so mipmaps do not bleed between tiles
+// the GPU copies of the atlas: every 16 px tile sits in a 32 px cell with its edge pixels repeated 8 px out (a gutter), so mipmaps do not bleed between tiles.
+// Two copies: crisp (nearest, no mipmaps) for the near world and mipmapped for the far world; the shader blends from one to the other between 12 and 26 blocks
 const PAW=AW*2,PAH=AH*2,padPx=new Uint8Array(PAW*PAH*4);
+const mkTex=(unit,mip)=>{const t=gl.createTexture();gl.activeTexture(unit);gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.NEAREST_MIPMAP_LINEAR:gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  if(mip)try{const an=gl.getExtension('EXT_texture_filter_anisotropic')||gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))}catch(e){}
+  return t};
+const texM=mkTex(gl.TEXTURE1,1),tex=mkTex(gl.TEXTURE0,0);
 function uploadAtlas(){for(let t=0;t<128;t++){const ox=(t%8)*16,oy=(t>>3)*16,px=(t%8)*32+8,py=(t>>3)*32+8;
     for(let y=-8;y<24;y++){const sy=y<0?0:y>15?15:y;for(let x=-8;x<24;x++){const sx=x<0?0:x>15?15:x,a=((oy+sy)*AW+ox+sx)*4,b=((py+y)*PAW+px+x)*4;padPx[b]=atlasPx[a];padPx[b+1]=atlasPx[a+1];padPx[b+2]=atlasPx[a+2];padPx[b+3]=atlasPx[a+3]}}}
-  gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,PAW,PAH,0,gl.RGBA,gl.UNSIGNED_BYTE,padPx);gl.generateMipmap(gl.TEXTURE_2D)}
-uploadAtlas();
-gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
-try{const an=gl.getExtension('EXT_texture_filter_anisotropic')||gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))}catch(e){}
-gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texM);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,PAW,PAH,0,gl.RGBA,gl.UNSIGNED_BYTE,padPx);gl.generateMipmap(gl.TEXTURE_2D);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,PAW,PAH,0,gl.RGBA,gl.UNSIGNED_BYTE,padPx)}
+uploadAtlas();gl.uniform1i(gl.getUniformLocation(prog,'s'),0);gl.uniform1i(gl.getUniformLocation(prog,'sm'),1);
 let atlasURL=atlas.toDataURL();
 
 // ---------- meshing ----------
@@ -1088,6 +1092,7 @@ function stepAnimal(a,dt){
     else if(dd>3){if(a.timer<=0||a.follow!==1){a.heading=Math.atan2(dx,dz);a.timer=.35}a.follow=1;a.moving=true;sp*=dd>6?2.3:1.5}
     else{if(a.follow){a.follow=0;a.moving=false;a.timer=1}if(a.timer<=0){a.moving=Math.random()<.3;a.timer=1+Math.random()*2;if(a.moving)a.heading=Math.random()*6.283}}}
   else if(a.timer<=0){a.moving=Math.random()<.65;a.timer=1+Math.random()*3;if(a.moving)a.heading=Math.random()*6.283}
+  if(a.sp===VILLAGER&&!a.pet){const dx=P.x-a.x,dz=P.z-a.z;if(dx*dx+dz*dz<16){a.moving=false;a.timer=Math.max(a.timer,.6);let dh=Math.atan2(dx,dz)-a.heading;dh=Math.atan2(Math.sin(dh),Math.cos(dh));a.heading+=dh*Math.min(1,dt*5)}}
   const bx=Math.floor(a.x),bz=Math.floor(a.z),fy=Math.floor(a.y+.05);
   const wet=getBlock(bx,Math.floor(a.y+.2),bz)===WATER;
   if(a.moving){
@@ -1119,8 +1124,9 @@ function dv(x,y,z,r,g,b){if(dynN+8>dyn.length){const nb=new Float32Array(dyn.len
   dyn[dynN++]=x;dyn[dynN++]=y;dyn[dynN++]=z;dyn[dynN++]=UW;dyn[dynN++]=VW;dyn[dynN++]=r;dyn[dynN++]=g;dyn[dynN++]=b}
 // fo: draw only that one face (flat decals like eyes and cheeks need just their front: 6 vertices instead of 36)
 // faces turned away from the eye are skipped (about half of every creature), so less goes to the GPU each frame
-let BEYE=[0,0,0];
+let BEYE=[0,0,0],SQX=1,SQY=1;
 function box(a,sh_,ch_,x0,y0,z0,sx,sy,sz,c,fo){
+  if(SQY!==1){x0*=SQX;z0*=SQX;sx*=SQX;sz*=SQX;y0*=SQY;sy*=SQY}
   const em=c[0]>1.5,mx=x0+sx/2,mz=z0+sz/2,bx=a.x+mx*ch_+mz*sh_-BEYE[0],by=a.yy+y0+sy/2-BEYE[1],bz=a.z-mx*sh_+mz*ch_-BEYE[2];
   for(let f=fo===undefined?0:fo;f<(fo===undefined?6:fo+1);f++){const F=FACES[f],T=em?[1,1,1]:FT[f],cc=F.c,dd=F.d;
     if(fo===undefined&&(dd[0]*ch_+dd[2]*sh_)*bx+dd[1]*by+(dd[2]*ch_-dd[0]*sh_)*bz>=0)continue;
@@ -1133,53 +1139,80 @@ function cube(x,y,z,h,c){const em=c[0]>1.5;
 const BLK=[.06,.06,.08],WHT=[.97,.97,.95],GLOW=[3,2.95,2.3],HEART=[2.98,2.3,2.45],CHEEK=[1,.6,.68],STRAW=[.95,.82,.46];
 let nowS=0;
 function drawAnimal(a){
-  const s=a.sp,sh_=Math.sin(a.heading),ch_=Math.cos(a.heading),body=a.col||s.body;
-  a.yy=a.y+(a.moving&&a.ground&&!s.hop?Math.abs(Math.sin(a.ph))*.05:0)-(a.sit&&!a.moving?s.leg*.6:0);if(s.float)a.yy+=.28+Math.sin(nowS*2.2+a.ph)*.07;
-  const B=(x,y,z,w,h,l,c)=>box(a,sh_,ch_,x,y,z,w,h,l,c),F=(x,y,z,w,h,l,c)=>box(a,sh_,ch_,x,y,z,w,h,l,c,4);
-  if(s===FISH){const w=Math.sin(a.ph*1.6)*.05;B(-.06,0,-.19,.12,.2,.38,body);B(-.02+w,.03,-.33,.04,.14,.14,a.col2);B(-.07,.12,.1,.02,.04,.04,BLK);B(.05,.12,.1,.02,.04,.04,BLK);return}
-  if(s===BFLY){const f=.04+.2*Math.abs(Math.cos(a.ph*2.2));B(-.025,0,-.09,.05,.05,.18,BLK);B(.025,.02,-.08,f,.02,.16,body);B(-.025-f,.02,-.08,f,.02,.16,body);return}
-  if(a.pet&&a!==P.ride){const hy=s.leg+s.bh+(s.up?s.hs:s.hs*.55)+.22+Math.sin(nowS*3+a.ph)*.04;
+  const s=a.sp,body=a.col||s.body;
+  // THE LOOK (30 Nov): critters walk with a bob and swinging legs, squash when they land, stretch when they jump,
+  // bounce for joy when tapped, blink, wag, and turn their heads to look at you when you are near
+  if(a.ground&&!a.wasG)a.landT=nowS;a.wasG=a.ground;
+  const calm=calmOn(),live=AOON&&!calm,land=live&&a.landT?Math.max(0,1-(nowS-a.landT)/.22):0,joy=a.joy?Math.max(0,1-(nowS-a.joy)/.7):0;
+  let st=live&&!a.ground&&!s.float?Math.max(-.1,Math.min(.14,a.vy*.025)):0;st-=land*.22;if(joy>0)st+=Math.sin(joy*12.5)*.12*joy*(live?1:.3);
+  SQY=1+st;SQX=1-st*.5;
+  // a look toward the player (head only), when she is near and the critter is not busy
+  const pdx=P.x-a.x,pdz=P.z-a.z,pd=pdx*pdx+pdz*pdz;let ht=0;
+  if(pd<49&&!a.hostile&&a!==P.ride&&!s.swim&&!s.flyer){ht=Math.atan2(pdx,pdz)-a.heading;ht=Math.atan2(Math.sin(ht),Math.cos(ht));ht=Math.max(-1,Math.min(1,ht))}
+  a.hd=(a.hd||0)+(ht-(a.hd||0))*.12;
+  const sh_=Math.sin(a.heading),ch_=Math.cos(a.heading);
+  const walk=a.moving&&a.ground&&!s.hop,bob=walk?Math.abs(Math.sin(a.ph))*.07:0;
+  a.yy=a.y+bob-(a.sit&&!a.moving?s.leg*.6:0)+(joy>0?Math.abs(Math.sin(joy*Math.PI*1.5))*.32*joy:0);if(s.float)a.yy+=.28+Math.sin(nowS*2.2+a.ph)*.07;
+  const sway=walk&&s.two?Math.sin(a.ph)*.03:0;
+  const B=(x,y,z,w,h,l,c)=>box(a,sh_,ch_,x+sway,y,z,w,h,l,c),F=(x,y,z,w,h,l,c)=>box(a,sh_,ch_,x+sway,y,z,w,h,l,c,4);
+  if(s===FISH){const w=Math.sin(a.ph*1.6)*.05;B(-.06,0,-.19,.12,.2,.38,body);B(-.02+w,.03,-.33,.04,.14,.14,a.col2);B(-.07,.12,.1,.02,.04,.04,BLK);B(.05,.12,.1,.02,.04,.04,BLK);SQX=SQY=1;return}
+  if(s===BFLY){const f=.04+.2*Math.abs(Math.cos(a.ph*2.2));B(-.025,0,-.09,.05,.05,.18,BLK);B(.025,.02,-.08,f,.02,.16,body);B(-.025-f,.02,-.08,f,.02,.16,body);SQX=SQY=1;return}
+  if(a.pet&&a!==P.ride){const hy=s.leg+s.bh+(s.up?s.hs*1.5:s.hs*.85)+.22+Math.sin(nowS*3+a.ph)*.04;
     B(-.09,hy+.06,-.04,.08,.08,.08,HEART);B(.01,hy+.06,-.04,.08,.08,.08,HEART);B(-.05,hy,-.04,.1,.08,.08,HEART);B(-.02,hy-.05,-.04,.04,.06,.08,HEART)}
-  if(s.custom){drawCustom(a,s,B);return}
+  if(s.custom){drawCustom(a,s,B);SQX=SQY=1;return}
   if(s===GLOOP){const fl=a.kb>0?[.9,.5,.9]:body;B(-.31,0,-.31,.62,.5,.62,fl);B(-.22,.5,-.22,.44,.14,.44,fl);
-    B(-.2,.26,.31,.13,.15,.02,GLOW);B(.07,.26,.31,.13,.15,.02,GLOW);return}
-  const lw=Math.min(.14,s.bw*.3),lx=s.bw/2-lw/2,lz=s.bl/2-lw/2-.03;
-  for(const x of[-lx,lx])for(const z of(s.two?[0]:[-lz,lz]))B(x-lw/2,0,z-lw/2,lw,s.leg,lw,s.legc);
+    B(-.2,.26,.31,.13,.15,.02,GLOW);B(.07,.26,.31,.13,.15,.02,GLOW);SQX=SQY=1;return}
+  // legs: diagonal pairs swing forward and back while walking
+  const lw=Math.min(.14,s.bw*.3),lx=s.bw/2-lw/2,lz=s.bl/2-lw/2-.03;let li=0;
+  for(const x of[-lx,lx])for(const z of(s.two?[0]:[-lz,lz])){const ph=a.ph+(li++%3===0?0:Math.PI),sw=walk?Math.sin(ph)*lw*.9:0,lift=walk?Math.max(0,Math.cos(ph))*.05:0;B(x-lw/2,lift,z-lw/2+sw,lw,s.leg-lift,lw,s.legc)}
   B(-s.bw/2,s.leg,-s.bl/2,s.bw,s.bh,s.bl,body);B(-s.bw/2+.05,s.leg+s.bh,-s.bl/2+.05,s.bw-.1,.04,s.bl-.1,body);
-  // Diggy critters have big round heads, so they read as cuddly toys
-  const hs=s.hs*1.32,hz=s.up?-hs/2:s.bl/2-.12,hy=s.up?s.leg+s.bh-.04:s.leg+s.bh-hs*.4;
-  B(-hs/2,hy,hz,hs,hs,hs,s.head);B(-hs/2+.025,hy-.025,hz+.025,hs-.05,hs+.05,hs-.05,s.head);
-  // the critter face: white eyes, dark pupils, a shine, pink cheeks
-  {const ew=hs*.2,ey=hy+hs*.48,fz=hz+hs,near=a.near!==false;for(const sx of[-1,1]){const ex=sx*hs*.21-ew/2;if(!near){F(ex+ew*.2,ey+ew*.05,fz,ew*.62,ew*.85,.004,BLK);continue}
-    F(ex,ey,fz,ew,ew*1.25,.004,WHT);F(ex+ew*.2,ey+ew*.05,fz+.004,ew*.62,ew*.85,.004,BLK);F(ex+ew*.48,ey+ew*.55,fz+.008,ew*.24,ew*.24,.004,WHT);if(s.n!=='Penguin')F(sx*hs*.33-ew*.5,ey-ew*.95,fz,ew,ew*.42,.004,CHEEK)}}
-  if(s.n==='Pig'){B(-hs*.18,hy+hs*.12,hz+hs,hs*.36,hs*.24,.05,[.9,.5,.6]);for(const sx of[-1,1])B(sx*hs*.3-hs*.1,hy+hs,hz+hs*.35,hs*.2,hs*.16,hs*.14,[.92,.55,.62]);
-    B(-.03,s.leg+s.bh*.6,-s.bl/2-.06,.06,.06,.06,[.9,.5,.6]);B(.01,s.leg+s.bh*.6+.05,-s.bl/2-.1,.06,.06,.06,[.9,.5,.6])}
-  else if(s.n==='Chicken'){B(-.05,hy+hs*.25,hz+hs,.1,.06,.1,[1,.7,.1]);B(-.03,hy+hs,hz+hs*.3,.06,.07,hs*.5,[.9,.15,.15])}
-  else if(s.n==='Fox'){B(-.08,s.leg+s.bh*.4,-s.bl/2-.3,.16,.16,.3,s.body);B(-.09,s.leg+s.bh*.4-.01,-s.bl/2-.42,.18,.18,.12,WHT);
-    B(-hs/2,hy+hs,hz+hs*.3,hs*.28,hs*.3,.08,s.legc);B(hs/2-hs*.28,hy+hs,hz+hs*.3,hs*.28,hs*.3,.08,s.legc)}
-  else if(s.n==='Cow'){B(-hs/2-.04,hy+hs*.8,hz+hs*.4,.08,.16,.08,WHT);B(hs/2-.04,hy+hs*.8,hz+hs*.4,.08,.16,.08,WHT);B(-hs*.3,hy+hs*.04,hz+hs,hs*.6,hs*.26,.04,[.95,.7,.7]);
-    B(-s.bw/2-.006,s.leg+s.bh*.3,-.15,s.bw+.012,s.bh*.71,.38,[.92,.64,.34])}
-  else if(s.n==='Sheep'){B(-s.bw/2+.06,s.leg+s.bh,-s.bl/2+.08,s.bw-.12,.08,s.bl-.16,body);for(const sx of[-1,1])B(sx*hs*.42-.05,hy+hs*.62,hz+hs*.4,.1,.07,.14,s.legc)}
-  else if(s.n==='Blorp'){B(-.03,s.leg+s.bh,-.03,.06,.25,.06,s.legc);B(-.07,s.leg+s.bh+.25,-.07,.14,.14,.14,[1,.85,.2])}
-  else if(s.n==='Bunny'){B(-hs*.4,hy+hs,hz+hs*.3,hs*.25,hs*.9,.06,s.head);B(hs*.15,hy+hs,hz+hs*.3,hs*.25,hs*.9,.06,s.head);B(-.06,s.leg+s.bh*.5,-s.bl/2-.08,.12,.12,.1,WHT)}
-  else if(s.n==='Penguin'){B(-s.bw/2+.06,s.leg+.04,s.bl/2,s.bw-.12,s.bh-.1,.02,WHT);B(-.05,hy+hs*.2,hz+hs,.1,.06,.09,[1,.65,.1]);
-    B(-s.bw/2-.06,s.leg+.1,-.08,.06,.34,.16,body);B(s.bw/2,s.leg+.1,-.08,.06,.34,.16,body)}
+  // big round heads, so they read as cuddly toys; the head turns about the back of the neck
+  const vil=s===VILLAGER,hs=s.hs*(vil?1.4:1.6),hz=s.up?-hs/2:s.bl/2-.16,hy=s.up?s.leg+s.bh-.04:s.leg+s.bh-hs*.45;
+  const hd=a.hd||0,hh=a.heading+hd,shh=Math.sin(hh),chh=Math.cos(hh),HA={x:a.x+hz*SQX*sh_,yy:a.yy,z:a.z+hz*SQX*ch_};
+  const H=(x,y,z,w,h,l,c,fo)=>box(HA,shh,chh,x+sway,y,z-hz,w,h,l,c,fo),HF=(x,y,z,w,h,l,c)=>H(x,y,z,w,h,l,c,4);
+  H(-hs/2,hy,hz,hs,hs,hs,s.head);H(-hs/2+.03,hy-.03,hz+.03,hs-.06,hs+.06,hs-.06,s.head);
+  // the face: big eyes with a dark pupil and a shine that blink now and then, eyes on the sides too, pink cheeks
+  {const ew=hs*.25,eh=ew*1.3,ey=hy+hs*.44,fz=hz+hs,near=a.near!==false,bl=((nowS+a.id*.77)%3.9)<.13;
+    for(const sx of[-1,1]){const ex=sx*hs*.22-ew/2;
+      if(!near){HF(ex+ew*.2,ey+ew*.05,fz,ew*.62,eh*.7,.004,BLK);continue}
+      if(bl){HF(ex,ey+eh*.35,fz,ew,eh*.18,.004,BLK)}
+      else{HF(ex,ey,fz,ew,eh,.004,WHT);HF(ex+ew*.18,ey+ew*.06,fz+.004,ew*.66,eh*.72,.004,BLK);HF(ex+ew*.5,ey+eh*.56,fz+.008,ew*.26,ew*.26,.004,WHT)}
+      if(s.n!=='Penguin')HF(sx*hs*.34-ew*.5,ey-ew*.85,fz,ew,ew*.42,.004,CHEEK);
+      // the side of the head: a small eye near the front, so a critter seen side on still has a face
+      const sxx=sx>0?hs/2:-hs/2-.004;if(bl)H(sxx,ey+eh*.35,fz-ew*1.3,.004,eh*.18,ew*.8,BLK,sx>0?0:1);else{H(sxx,ey,fz-ew*1.3,.004,eh*.8,ew*.8,WHT,sx>0?0:1);H(sxx+(sx>0?.004:-.004),ey+ew*.05,fz-ew*.9,.004,eh*.55,ew*.4,BLK,sx>0?0:1)}}}
+  const wag=live?Math.sin(nowS*7+a.ph):0,ear=live?Math.sin(nowS*2.3+a.ph*1.7):0;
+  if(s.n==='Pig'){H(-hs*.18,hy+hs*.1,hz+hs,hs*.36,hs*.24,.05,[.9,.5,.6]);for(const sx of[-1,1])H(sx*hs*.3-hs*.1,hy+hs,hz+hs*.35,hs*.2,hs*.16*(1+ear*.25),hs*.14,[.92,.55,.62]);
+    B(-.03+wag*.03,s.leg+s.bh*.6,-s.bl/2-.06,.06,.06,.06,[.9,.5,.6]);B(.01+wag*.04,s.leg+s.bh*.6+.05,-s.bl/2-.1,.06,.06,.06,[.9,.5,.6])}
+  else if(s.n==='Chicken'){H(-.05,hy+hs*.22,hz+hs,.1,.06,.1,[1,.7,.1]);H(-.03,hy+hs,hz+hs*.3,.06,.07+ear*.015,hs*.5,[.9,.15,.15])}
+  else if(s.n==='Fox'){B(-.08+wag*.07,s.leg+s.bh*.4,-s.bl/2-.3,.16,.16,.3,s.body);B(-.09+wag*.1,s.leg+s.bh*.4-.01,-s.bl/2-.42,.18,.18,.12,WHT);
+    H(-hs/2,hy+hs,hz+hs*.3,hs*.28,hs*.3*(1+ear*.12),.08,s.legc);H(hs/2-hs*.28,hy+hs,hz+hs*.3,hs*.28,hs*.3*(1-ear*.12),.08,s.legc)}
+  else if(s.n==='Cow'){H(-hs/2-.04,hy+hs*.8,hz+hs*.4,.08,.16,.08,WHT);H(hs/2-.04,hy+hs*.8,hz+hs*.4,.08,.16,.08,WHT);H(-hs*.3,hy+hs*.04,hz+hs,hs*.6,hs*.26,.04,[.95,.7,.7]);
+    B(-s.bw/2-.006,s.leg+s.bh*.3,-.15,s.bw+.012,s.bh*.71,.38,[.92,.64,.34]);B(-.02+wag*.04,s.leg+s.bh*.2,-s.bl/2-.04,.04,s.bh*.6,.04,s.legc)}
+  else if(s.n==='Sheep'){B(-s.bw/2+.06,s.leg+s.bh,-s.bl/2+.08,s.bw-.12,.08,s.bl-.16,body);H(-hs/2+.02,hy+hs-.02,hz+.06,hs-.04,.1,hs*.5,body);for(const sx of[-1,1])H(sx*hs*.42-.05+sx*ear*.02,hy+hs*.6,hz+hs*.4,.1,.07,.14,s.legc)}
+  else if(s.n==='Blorp'){H(-.03,hy+hs,hz+hs*.45,.06,.25,.06,s.legc);H(-.07+ear*.03,hy+hs+.25,hz+hs*.45-.04,.14,.14,.14,[1,.85,.2])}
+  else if(s.n==='Bunny'){H(-hs*.4,hy+hs,hz+hs*.3,hs*.25,hs*(1+ear*.1),.06,s.head);H(hs*.15,hy+hs,hz+hs*.3,hs*.25,hs*(1-ear*.1),.06,s.head);
+    H(-hs*.36,hy+hs*1.1,hz+hs*.3+.06,hs*.15,hs*.7,.005,[1,.75,.8]);H(hs*.19,hy+hs*1.1,hz+hs*.3+.06,hs*.15,hs*.7,.005,[1,.75,.8]);B(-.06+wag*.02,s.leg+s.bh*.5,-s.bl/2-.08,.12,.12,.1,WHT)}
+  else if(s.n==='Penguin'){B(-s.bw/2+.06,s.leg+.04,s.bl/2,s.bw-.12,s.bh-.1,.02,WHT);H(-.05,hy+hs*.2,hz+hs,.1,.06,.09,[1,.65,.1]);
+    const fl=walk?Math.sin(a.ph)*.04:0;B(-s.bw/2-.06,s.leg+.1+fl,-.08,.06,.34,.16,body);B(s.bw/2,s.leg+.1-fl,-.08,.06,.34,.16,body)}
   // a feature no farm animal has, so every wild critter is a cousin of the invented ones
   const LF=[.46,.82,.36],PM=[1,.94,.86];
-  if(s.n==='Pig'){B(-.015,hy+hs,hz+hs*.45,.03,.08,.03,LF);B(-.02,hy+hs+.07,hz+hs*.3,.18,.03,.12,LF)}
-  else if(s.n==='Cow'){for(const sx of[-1,1]){B(sx*hs*.22-.015,hy+hs,hz+hs*.35,.03,.2,.03,BLK);B(sx*hs*.22-.045,hy+hs+.2,hz+hs*.35-.03,.09,.09,.09,[.96,.6,.72])}}
-  else if(s.n==='Sheep'||s.n==='Chicken'){const r=s.n==='Sheep'?.18:.2;B(-r/2,s.leg+s.bh*.5,-s.bl/2-r*.8,r,r,r,PM)}
+  if(s.n==='Pig'){H(-.015,hy+hs,hz+hs*.45,.03,.08,.03,LF);H(-.02,hy+hs+.07,hz+hs*.3,.18,.03,.12,LF)}
+  else if(s.n==='Cow'){for(const sx of[-1,1]){H(sx*hs*.22-.015,hy+hs,hz+hs*.35,.03,.2,.03,BLK);H(sx*hs*.22-.045+ear*.015,hy+hs+.2,hz+hs*.35-.03,.09,.09,.09,[.96,.6,.72])}}
+  else if(s.n==='Sheep'||s.n==='Chicken'){const r=s.n==='Sheep'?.18:.2;B(-r/2+wag*.04,s.leg+s.bh*.5,-s.bl/2-r*.8,r,r,r,PM)}
   else if(s.n==='Fox'||s.n==='Bunny'){for(const f of[-.3,0,.3])F(-s.bw*.18,s.leg+s.bh+.002,f*s.bl-.05,s.bw*.36,.012,.1,PM)}
-  else if(s.n==='Frog'){B(-.02,hy+hs,hz+hs*.4,.03,.06,.03,LF);B(-.1,hy+hs+.05,hz+hs*.25,.2,.03,.14,LF)}
-  else if(s.n==='Penguin'){B(-hs/2+.02,hy+hs,hz+.02,hs-.04,.08,hs-.04,[.92,.36,.4]);B(-.05,hy+hs+.08,hz+hs/2-.05,.1,.1,.1,PM)}
-  if(s.n==='Villager'){for(const sx of[-1,1])B(sx*(hs/2+.03)-.06,hy+hs*.62,hz+hs*.35,.12,.14,.1,s.head);B(-.05,s.leg+.18,-s.bl/2-.14,.1,.1,.16,s.head);
-    {const fz=hz+hs,MZ=[1,.93,.82];for(const sx of[-1,1]){B(sx*hs*.36-.07,hy+hs+.04,hz+hs*.3,.14,.2,.1,s.head);B(sx*hs*.36-.04,hy+hs+.08,hz+hs*.3+.1,.08,.12,.005,[1,.7,.75]);
-      F(sx>0?hs*.24:-hs*.24-hs*.22,hy+hs*.2,fz+.01,hs*.22,.014,.004,BLK);F(sx>0?hs*.24:-hs*.24-hs*.22,hy+hs*.12,fz+.01,hs*.2,.014,.004,BLK)}
-     F(-hs*.2,hy+hs*.06,fz+.002,hs*.4,hs*.28,.004,MZ);B(-.035,hy+hs*.22,fz,.07,.05,.04,[.45,.25,.3])} // the trader, a critter too: little arms, a white apron, and a wide straw sun hat with a red band
-    B(-s.bw/2-.09,s.leg+s.bh-.4,-.06,.09,.34,.12,body);B(s.bw/2,s.leg+s.bh-.4,-.06,.09,.34,.12,body);B(-s.bw/2+.06,s.leg+.06,s.bl/2,s.bw-.12,s.bh-.2,.02,WHT);
-    const jb=tjob(a);if(jb===1){B(-hs/2-.03,hy+hs,hz-.03,hs+.06,.14,hs+.06,[1,.82,.2]);B(-hs/2+.06,hy+hs+.14,hz+.06,hs-.12,.06,hs-.12,[1,.82,.2]);B(-hs/2+.05,hy+hs-.01,hz+hs-.02,hs-.1,.04,.12,[1,.82,.2])}
-    else if(jb===2){B(-hs/2+.02,hy+hs,hz+.02,hs-.04,.08,hs-.04,WHT);B(-hs/2-.02,hy+hs+.08,hz-.02,hs+.04,.2,hs+.04,WHT)}
-    else{B(-hs/2-.12,hy+hs,hz-.12,hs+.24,.04,hs+.24,STRAW);B(-hs/2+.05,hy+hs+.04,hz+.05,hs-.1,.12,hs-.1,STRAW);B(-hs/2+.04,hy+hs+.04,hz+.04,hs-.08,.04,hs-.08,[.86,.3,.32])}}
+  else if(s.n==='Frog'){H(-.02,hy+hs,hz+hs*.4,.03,.06,.03,LF);H(-.1,hy+hs+.05,hz+hs*.25,.2,.03,.14,LF)}
+  else if(s.n==='Penguin'){H(-hs/2+.02,hy+hs,hz+.02,hs-.04,.08,hs-.04,[.92,.36,.4]);H(-.05,hy+hs+.08,hz+hs/2-.05,.1,.1+ear*.02,.1,PM)}
+  if(vil){for(const sx of[-1,1])H(sx*(hs/2+.03)-.06,hy+hs*.62,hz+hs*.35,.12,.14,.1,s.head);
+    // the trader from behind: a striped critter tail that sways and a patch of fur on the back of the head
+    B(-.05+wag*.05,s.leg+.18,-s.bl/2-.14,.1,.1,.16,s.head);B(-.04+wag*.08,s.leg+.24,-s.bl/2-.28,.08,.08,.14,[.98,.95,.88]);H(-hs*.3,hy+hs*.25,hz-.006,hs*.6,hs*.5,.006,[1,.93,.82]);
+    {const fz=hz+hs,MZ=[1,.93,.82];for(const sx of[-1,1]){H(sx*hs*.36-.07,hy+hs+.04,hz+hs*.3,.14,.2*(1+ear*.1),.1,s.head);H(sx*hs*.36-.04,hy+hs+.08,hz+hs*.3+.1,.08,.12,.005,[1,.7,.75]);
+      HF(sx>0?hs*.24:-hs*.24-hs*.22,hy+hs*.2,fz+.01,hs*.22,.014,.004,BLK);HF(sx>0?hs*.24:-hs*.24-hs*.22,hy+hs*.12,fz+.01,hs*.2,.014,.004,BLK)}
+     HF(-hs*.2,hy+hs*.06,fz+.002,hs*.4,hs*.28,.004,MZ);H(-.035,hy+hs*.22,fz,.07,.05,.04,[.45,.25,.3])} // the trader, a critter too: little arms, a white apron, and a wide straw sun hat with a red band
+    const aw=walk?Math.sin(a.ph)*.05:0;B(-s.bw/2-.09,s.leg+s.bh-.4,-.06+aw,.09,.34,.12,body);B(s.bw/2,s.leg+s.bh-.4,-.06-aw,.09,.34,.12,body);B(-s.bw/2+.06,s.leg+.06,s.bl/2,s.bw-.12,s.bh-.2,.02,WHT);
+    const jb=tjob(a);if(jb===1){H(-hs/2-.03,hy+hs,hz-.03,hs+.06,.14,hs+.06,[1,.82,.2]);H(-hs/2+.06,hy+hs+.14,hz+.06,hs-.12,.06,hs-.12,[1,.82,.2]);H(-hs/2+.05,hy+hs-.01,hz+hs-.02,hs-.1,.04,.12,[1,.82,.2])}
+    else if(jb===2){H(-hs/2+.02,hy+hs,hz+.02,hs-.04,.08,hs-.04,WHT);H(-hs/2-.02,hy+hs+.08,hz-.02,hs+.04,.2,hs+.04,WHT)}
+    else{H(-hs/2-.12,hy+hs,hz-.12,hs+.24,.04,hs+.24,STRAW);H(-hs/2+.05,hy+hs+.04,hz+.05,hs-.1,.12,hs-.1,STRAW);H(-hs/2+.04,hy+hs+.04,hz+.04,hs-.08,.04,hs-.08,[.86,.3,.32])}}
+  SQX=SQY=1;
 }
 const dynBuf=gl.createBuffer(),shBuf=gl.createBuffer();let shA=new Float32Array(1<<14),shN=0;
 function shadowDisc(x,y,z,r){const SEG=10;for(const rr of[r,r*.6]){if(shN+SEG*24>shA.length){const nb=new Float32Array(shA.length*2);nb.set(shA);shA=nb}
@@ -1428,7 +1461,7 @@ function tapCreature(a){
   if(!a.hi&&a.sp!==VILLAGER){a.hi=true;bump('pet')}
   if(a.sp.swim){a.flee=1.4;a.heading=Math.atan2(a.x-P.x,a.z-P.z);toast(a.sp.e+' '+a.sp.say);blip(520,.08,'sine');return}
   if(a.sp.flyer){a.heading=Math.atan2(a.x-P.x,a.z-P.z);a.y+=.5;a.timer=1.2;toast(a.sp.e+' '+a.sp.say);blip(1040,.08,'sine');return}
-  if(a.ground)a.vy=5.5;a.moving=false;a.timer=1.4;
+  if(a.ground)a.vy=5.5;a.moving=false;a.timer=1.4;a.joy=nowS;
   if(a.sp===VILLAGER){a.heading=Math.atan2(P.x-a.x,P.z-a.z);
     if(mode===1){blip(660,.1,'triangle');shopJob=tjob(a);openPanel('shop');return}
     toast('🧑‍🌾 '+HELLO[Math.floor(Math.random()*HELLO.length)])}

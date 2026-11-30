@@ -260,3 +260,13 @@ Before, 4x throttle: village median 2.2 ms (p95 8.8, worst 12.7), whole world 6.
 - The toy bevel is now two steps: a light top edge (x1.17 + 12, then x1.06), a shaded bottom edge (x0.76, then x0.9), quieter sides, darker rounded corners. Ground tops get a quarter of it, a faint seam so a field reads as blocks without a loud grid.
 - The palette stays the 28 colours; the saturation lift comes from the shader grade (x1.08), so Paint a Block (its own 16 colours) and the minimap (average tile colours, worked out from the atlas) follow automatically.
 - Mipmap bias -1.6 after looking: at -1 the ground near the feet went soft on this box (SwiftShader has no anisotropic filtering).
+
+## 5. Critters and traders
+- Heads are bigger (1.6x the species head size, traders 1.4x) and turn on the neck toward the player when she is within 7 blocks (the body keeps walking its own way).
+- Eyes are bigger (a quarter of the head), with a pupil and a shine, and blink every four seconds or so (each critter on its own beat). A small eye on each side of the head, so a critter seen side on still has a face.
+- Walking: diagonal legs swing and lift, the body bobs, two-legged critters sway; penguins flap. Hops and jumps stretch in the air and squash on landing. Tapping a critter gives a happy bounce with a squash.
+- Ears twitch (pig, fox, bunny with pink insides, sheep, trader), tails wag (pig, fox, cow, sheep, chicken, bunny, trader).
+- Traders: a critter tail with a cream tip and a cream patch on the back of the head, so from behind they are still critters; within 4 blocks they stop and turn to face the player. Arms swing as they walk.
+- Babies: the game has none, so none were made.
+- Calm, prefers-reduced-motion and the simple look turn off the squash, wag and twitch (walking and blinking stay: they are how a critter reads as alive, and they are small).
+- Also in this commit: the close ground went soft on SwiftShader even with a mipmap bias, so the GPU keeps two copies of the atlas, crisp without mipmaps for the near world and mipmapped for the far world, blended between 12 and 26 blocks.
