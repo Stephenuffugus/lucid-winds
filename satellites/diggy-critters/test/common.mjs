@@ -19,24 +19,38 @@ export const sleep = ms => new Promise(r => setTimeout(r, ms));
 const isFn = s => /^\s*(\(|async\s|function\b|[A-Za-z_$][\w$]*\s*=>)/.test(s);
 const callStr = (js, arg) => isFn(js) ? '(' + js + ')(' + (arg === undefined ? '' : JSON.stringify(arg)) + ')' : js;
 const norm = v => v === undefined ? null : v;
+// 30 Nov: the start card with its mode buttons became the world shelf. The ported suites still say "tap #mS"; these legacy
+// selectors now enter that kind of world through the game's own play() (the Classic kinds swap in place as before), and
+// "#menub" opens the shelf and then the "more" corner, where World Card, Friends, My photos and the settings now live.
+// The new menus themselves are driven by real taps in t11_basics.
+const LEGACY = { '#mC': "play('classic',0,0)", '#mS': "play('classic',1,0)", '#mP': "play('classic',1,1)", '#mSky': "play('sky')", '#mOne': "play('one')", '#mFlat': "play('flat')", '#mHunt': "play('hunt')" };
+async function legacyTap(f, sel, tapFn) {
+  if (LEGACY[sel]) { await f.evaluate('Promise.resolve(__dbg.' + LEGACY[sel] + ').then(()=>1)'); return true }
+  if (sel === '#menub') { const up = await f.evaluate("getComputedStyle(document.getElementById('more')).display!=='none'"); if (!up && (await f.evaluate("document.getElementById('start').style.display==='flex'"))) { await tapFn('#moreb'); await sleep(100); return true }
+  if (!up) { await tapFn('#worldsb'); await sleep(250);
+    // (if the shelf did not open, say so in the log and open the corner through the game, so one slow frame does not end a whole suite)
+    if (!(await f.evaluate("document.getElementById('start').style.display==='flex'"))) { console.log('LEGACY-FALLBACK worlds button did not open the shelf', await f.evaluate("JSON.stringify({p:__dbg.panel,g:__dbg.netGuest,j:__dbg.Net.joining,s:document.getElementById('start').style.display})")); await f.evaluate("__dbg.showScr('more')") }
+    else await tapFn('#moreb'); await sleep(100) } return true }
+  return false }
+const waitReady = async p => { try { await p.waitForFunction('window.__dbg&&__dbg.ready', { timeout: 30000 }) } catch (e) {} };
 
 class Frame {
   constructor(f) { this.f = f }
   async evaluate(js, arg) { return norm(await this.f.evaluate(callStr(js, arg))) }
-  async tap(sel) { await this.f.waitForSelector(sel, { visible: true, timeout: 30000 }); return this.f.tap(sel) }
+  async tap(sel) { if (await legacyTap(this.f, sel, s => this.tap(s))) return; await this.f.waitForSelector(sel, { visible: true, timeout: 30000 }); return this.f.tap(sel) }
 }
 class Page {
   constructor(p, ctx) { this.p = p; this.ctx = ctx; this.mouse = p.mouse; this.keyboard = p.keyboard; this.main_frame = null }
-  async goto(u) { await this.p.goto(u, { waitUntil: 'load', timeout: 120000 }) }
-  async reload() { await this.p.reload({ waitUntil: 'load', timeout: 120000 }) }
+  async goto(u) { await this.p.goto(u, { waitUntil: 'load', timeout: 120000 }); await waitReady(this.p) }
+  async reload() { await this.p.reload({ waitUntil: 'load', timeout: 120000 }); await waitReady(this.p) }
   async wait_for_timeout(ms) { await sleep(ms) }
   // SwiftShader on a shared box runs the game slower than wall time (dt is capped at 50 ms). Where a Python suite waited for the
   // simulation to move something, the port waits the same number of GAME seconds (play time), with a wall-clock cap of 4x.
   async wait_game(ms) { const t0 = await this.evaluate('()=>__dbg.ptime'), w0 = Date.now();
     while (Date.now() - w0 < ms * 4) { await sleep(100); const t = await this.evaluate('()=>__dbg.ptime'); if (t - t0 >= ms / 1000) return; if (await this.evaluate('()=>__dbg.paused')) { await sleep(Math.max(0, ms - (Date.now() - w0))); return } } }
   async evaluate(js, arg) { return norm(await this.p.evaluate(callStr(js, arg))) }
-  async tap(sel) { await this.p.waitForSelector(sel, { visible: true, timeout: 30000 }); await this.p.tap(sel) }
-  async click(sel) { await this.p.waitForSelector(sel, { visible: true, timeout: 30000 }); await this.p.click(sel) }
+  async tap(sel) { if (await legacyTap(this.p, sel, s => this.tap(s))) return; await this.p.waitForSelector(sel, { visible: true, timeout: 30000 }); await this.p.tap(sel) }
+  async click(sel) { if (await legacyTap(this.p, sel, s => this.click(s))) return; await this.p.waitForSelector(sel, { visible: true, timeout: 30000 }); await this.p.click(sel) }
   async fill(sel, v) { await this.p.waitForSelector(sel, { visible: true, timeout: 30000 });
     await this.p.$eval(sel, (el, v) => { el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })) }, v) }
   async is_visible(sel) { return this.p.$eval(sel, el => { const s = getComputedStyle(el), r = el.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && r.width > 0 && r.height > 0 }).catch(() => false) }

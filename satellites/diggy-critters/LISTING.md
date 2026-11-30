@@ -9,4 +9,4 @@ Dig, build and farm in a bright blocky world full of critters. Invent your own a
 
 **Tags:** building, creatures, cozy
 
-Designed by Penny.
+Designed by a young designer.

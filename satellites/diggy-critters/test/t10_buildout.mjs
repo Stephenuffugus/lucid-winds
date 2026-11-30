@@ -190,7 +190,7 @@ if (want('friends')) {
       "const E=window.EventSource;window.EventSource=function(u){window.__es.push(String(u).slice(-30));return new E(u)};";
     const cA = await new_context(b, { viewport: { width: 390, height: 780 }, has_touch: true, is_mobile: true }); await cA.add_init_script(INIT);
     const [, A, eA] = await newpage(b, 390, 780, cA); await A.goto(URL); await A.wait_for_timeout(1200);
-    await A.tap('#mF'); await A.wait_for_timeout(300); await A.tap('[data-n=host]'); await A.wait_for_timeout(1500);
+    await A.tap('#menub'); await A.wait_for_timeout(200); await A.tap('#mF'); await A.wait_for_timeout(300); await A.tap('[data-n=host]'); await A.wait_for_timeout(1500);
     let r = await A.evaluate('()=>({on:__dbg.Net.on,kind:__dbg.Net.tr&&__dbg.Net.tr.kind,auth:__dbg.Net.tr&&__dbg.Net.tr.auth})');
     ok('friends_signed_in_with_a_token', r.on && r.kind === 'fire' && r.auth === '?auth=tok1', r);
     await A.wait_for_timeout(9000);

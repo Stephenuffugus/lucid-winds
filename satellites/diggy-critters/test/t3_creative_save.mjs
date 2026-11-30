@@ -53,9 +53,9 @@ const st = await pg.evaluate(`()=>{const d=__dbg;d.setMode(1);d.P.fly=false;cons
     const gx=Math.floor(d.P.x),gz=Math.floor(d.P.z)-2,gy=d.topSolid(gx,gz);d.setBlock(gx,gy,gz,d.B.FARM);d.setBlock(gx,gy+1,gz,d.B.CARROT1);d.crops[(gy+1)*d.D*d.W+gz*d.W+gx]=d.ptime;
     d.saveNow();return {gems:d.gems,x:d.P.x,y:d.P.y,z:d.P.z,yaw:d.P.yaw,pets:d.pets.length,goals:Object.keys(d.goals).length,seed:d.seed,crop:[gx,gy+1,gz],sp:a.sp.n}}`);
 await pg.wait_for_timeout(500);
-console.log('before reload', JSON.stringify(await pg.evaluate('()=>[__dbg.P.x,__dbg.P.y,__dbg.P.z,__dbg.hp,JSON.parse(localStorage.getItem("diggy3")).P]')));
+console.log('before reload', JSON.stringify(await pg.evaluate('()=>[__dbg.P.x,__dbg.P.y,__dbg.P.z,__dbg.hp,__dbg.mem[__dbg.wid].P]')));
 await pg.reload(); await pg.wait_for_timeout(1500);
-console.log('saved after reload', JSON.stringify(await pg.evaluate('()=>JSON.parse(localStorage.getItem("diggy3")).P')));
+console.log('saved after reload', JSON.stringify(await pg.evaluate('()=>__dbg.buildSave().P')));
 const [cx, cy, cz] = st.crop;
 const r = await pg.evaluate(`()=>{const d=__dbg;return {x:d.P.x,y:d.P.y,z:d.P.z,yaw:d.P.yaw,pets:d.pets.length,petsp:d.pets.map(a=>a.sp.n),goals:Object.keys(d.goals).length,seed:d.seed,mode:d.mode,plank:d.inv[d.B.PLANK],seeds:d.items[-6],gems:d.gems,tier:d.tier,
     crop:d.getBlock(${cx},${cy},${cz}),crops:Object.keys(d.crops).length,sets:d.sets}}`);
@@ -70,10 +70,10 @@ await pg.tap('#mS'); await pg.wait_for_timeout(1200);
 await pg.screenshot({ path: S + 'e4_after_reload.png' });
 const g = await pg.evaluate(`()=>{__dbg.addTime(85);return __dbg.getBlock(${cx},${cy},${cz})}`);
 ok('crop_grows_after_reload', g === 59, g);
-await pg.tap('#menub'); await pg.wait_for_timeout(200);
-await pg.tap('#newb'); await pg.wait_for_timeout(150); await pg.tap('#newb'); await pg.wait_for_timeout(600);
+// 30 Nov: "Start over" is gone (nothing destructive within reach); a new world of the same kind is made instead and the old one stays on the shelf
+await pg.evaluate('()=>__dbg.newWorld()'); await pg.wait_for_timeout(600);
 const nw = await pg.evaluate('()=>{const d=__dbg;return {seed:d.seed,goals:Object.keys(d.goals).length,pets:d.pets.length,gems:d.gems,tier:d.tier,diffs:d.diffN,crops:Object.keys(d.crops).length}}');
-ok('new_world', nw.seed !== st.seed && nw.goals === 0 && nw.pets === 0 && nw.gems === 0 && nw.tier === 0 && nw.crops === 0, nw);
+ok('new_world', (await pg.evaluate('()=>__dbg.worlds.length')) === 2 && nw.seed !== st.seed && nw.goals === 0 && nw.pets === 0 && nw.gems === 0 && nw.tier === 0 && nw.crops === 0, nw);
 await pg.tap('#mC'); await pg.wait_for_timeout(1500);
 await pg.screenshot({ path: S + 'e5_newworld.png' });
 await pg.reload(); await pg.wait_for_timeout(1200);
