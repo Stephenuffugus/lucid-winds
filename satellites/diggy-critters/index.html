@@ -231,6 +231,12 @@ body.hero #cbadges,body.hero #cwheel{display:none!important}
 #dial{touch-action:none;width:160px;height:160px}#dial svg{display:block}#dial.lk svg{filter:grayscale(.65)}#dial.nope{animation:nope .3s}
 @keyframes nope{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 body.hero #skyb,body.hero #viewb,body.hero #skywrap{display:none!important}
+/* lane 3b: the View button and the zoom buttons of the stepped-back view */
+.zb{position:fixed;top:152px;width:64px;height:64px;border-radius:50%;border:3px solid rgba(255,255,255,.8);background:rgba(0,0,0,.35);padding:0;display:none;align-items:center;justify-content:center;z-index:4}
+#zin{left:84px}#zout{left:158px}
+body.sb .zb{display:flex}body.sb #cross{display:none}
+#viewb.top{background:rgba(255,216,74,.6)}
+body.hero .zb{display:none!important}
 @media (hover:hover) and (pointer:fine){.pc{display:list-item}.ph{display:none}.rb,#pad{display:none!important}}
 </style>
 </head>
@@ -241,7 +247,7 @@ body.hero #skyb,body.hero #viewb,body.hero #skywrap{display:none!important}
 <div id="stats"></div>
 <div id="tops"><button id="frb" class="tb">😀</button><button id="goalb" class="tb">⭐</button><button id="craftb" class="tb">🔨</button><button id="makeb" class="tb">✨</button><button id="worldsb" class="tb" aria-label="My worlds">🌍</button></div>
 <canvas id="map" width="128" height="128"></canvas>
-<div id="tags"></div><div id="cbadges"></div><div id="cwheel"></div><div id="skytint"></div><button id="skyb" aria-label="Sky"></button><div id="skywrap"><div id="skysheet"></div></div>
+<div id="tags"></div><div id="cbadges"></div><div id="cwheel"></div><div id="skytint"></div><button id="skyb" aria-label="Sky"></button><button id="viewb" aria-label="View"></button><button id="zin" class="zb" aria-label="Closer"></button><button id="zout" class="zb" aria-label="Farther"></button><div id="skywrap"><div id="skysheet"></div></div>
 <div id="toast"></div>
 <div id="pad"><div></div></div>
 <div id="ring"><div id="nub"></div></div>
@@ -1371,7 +1377,7 @@ function drawAnimal(a){
   SQY=1+st;SQX=1-st*.5;
   // a look toward the player (head only), when she is near and the critter is not busy
   const pdx=P.x-a.x,pdz=P.z-a.z,pd=pdx*pdx+pdz*pdz;let ht=0;
-  if((pd<49||(a.sit&&pd<400))&&!a.hostile&&a!==P.ride&&!s.swim&&!s.flyer){ht=Math.atan2(pdx,pdz)-a.heading;ht=Math.atan2(Math.sin(ht),Math.cos(ht));ht=Math.max(-1,Math.min(1,ht))}
+  if((pd<49||(a.sit&&pd<400))&&!a.hostile&&a!==P.ride&&!a.me&&!s.swim&&!s.flyer){ht=Math.atan2(pdx,pdz)-a.heading;ht=Math.atan2(Math.sin(ht),Math.cos(ht));ht=Math.max(-1,Math.min(1,ht))}
   a.hd=(a.hd||0)+(ht-(a.hd||0))*.12;
   const sh_=Math.sin(a.heading),ch_=Math.cos(a.heading);
   const walk=a.moving&&a.ground&&!s.hop,bob=walk?Math.abs(Math.sin(a.ph))*.07:0;
@@ -1459,7 +1465,7 @@ function drawSea(){if(voidW)return;if(!seaN){const y=WL+.88,c=blockCol(WATER).ma
     q(-R,-R,W+R,0);q(-R,D,W+R,D+R);q(-R,0,0,D);q(W,0,W+R,D);seaN=a.length/8;gl.bindBuffer(gl.ARRAY_BUFFER,seaBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW)}
   gl.bindBuffer(gl.ARRAY_BUFFER,seaBuf);bindAttr();gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,seaN);gl.enable(gl.CULL_FACE)}
 // with the eye inside solid ground, show the inside of the ground (a deep earthy dark), never the world seen through from below
-function eyeInGround(){const b=getBlock(Math.floor(P.x),Math.floor(P.y+1.6+P.lift),Math.floor(P.z));return b!==AIR&&OPAQUE[b]&&!PLANT[b]&&!SHAPE[b]}
+function eyeInGround(){if(VIEW.on)return false;const b=getBlock(Math.floor(P.x),Math.floor(P.y+1.6+P.lift),Math.floor(P.z));return b!==AIR&&OPAQUE[b]&&!PLANT[b]&&!SHAPE[b]}
 function drawShadows(){if(!shN||!AOON)return;gl.bindBuffer(gl.ARRAY_BUFFER,shBuf);gl.bufferData(gl.ARRAY_BUFFER,shA.subarray(0,shN),gl.DYNAMIC_DRAW);bindAttr();
   gl.enable(gl.BLEND);gl.depthMask(false);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-4);
   // black, at a fifth opacity: the outer and inner discs overlap, so the middle is darker and the rim soft
@@ -1470,7 +1476,7 @@ function drawShadows(){if(!shN||!AOON)return;gl.bindBuffer(gl.ARRAY_BUFFER,shBuf
 function fwd(){const cp=Math.cos(P.pitch);return[Math.sin(P.yaw)*cp,Math.sin(P.pitch),-Math.cos(P.yaw)*cp]}
 function viewProj(asp,eye){
   const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),sp=Math.sin(P.pitch),cp=Math.cos(P.pitch);
-  const r=[cy,0,sy],u=[-sy*sp,cp,cy*sp],f=[sy*cp,sp,-cy*cp],nt=nowS-JU.nudge,e=eye||[P.x,P.y+1.6+P.lift-(nt<.14?Math.sin(nt/.14*Math.PI)*.035:0),P.z];
+  const r=[cy,0,sy],u=[-sy*sp,cp,cy*sp],f=[sy*cp,sp,-cy*cp],nt=nowS-JU.nudge,e=eye||(VIEW.on?EYE:[P.x,P.y+1.6+P.lift-(nt<.14?Math.sin(nt/.14*Math.PI)*.035:0),P.z]);
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const V=[r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r,e),-dot(u,e),dot(f,e),1];
   const fo=1/Math.tan((asp<1?80:70)*Math.PI/360),nr=.08,fr=140;
@@ -1485,7 +1491,7 @@ function raycast(o,d,max){
   const st=[d[0]>0?1:-1,d[1]>0?1:-1,d[2]>0?1:-1];
   const td=[Math.abs(1/d[0]),Math.abs(1/d[1]),Math.abs(1/d[2])];
   const tm=[d[0]===0?Infinity:(d[0]>0?x+1-o[0]:o[0]-x)*td[0],d[1]===0?Infinity:(d[1]>0?y+1-o[1]:o[1]-y)*td[1],d[2]===0?Infinity:(d[2]>0?z+1-o[2]:o[2]-z)*td[2]];
-  for(let i=0;i<64;i++){
+  for(let i=0;i<160;i++){
     const px=x,py=y,pz=z;let t;
     if(tm[0]<tm[1]&&tm[0]<tm[2]){t=tm[0];x+=st[0];tm[0]+=td[0]}
     else if(tm[1]<tm[2]){t=tm[1];y+=st[1];tm[1]+=td[1]}
@@ -1804,9 +1810,9 @@ function dirAt(sx,sy){
   const d=[sy_*cp+cy*nx-sy_*sp*ny,sp+cp*ny,-cy*cp+sy_*nx+cy*sp*ny],l=Math.hypot(d[0],d[1],d[2]);return[d[0]/l,d[1]/l,d[2]/l]}
 function act(place,rep,dir){
   // a critter standing in tall grass or flowers can still be tapped through them
-  const o=[P.x,P.y+1.6+P.lift,P.z],d=dir||fwd(),hit=raycast(o,d,6);let an=animalHit(o,d,hit?(PLANT[getBlock(hit.x,hit.y,hit.z)]&&!isCrop(getBlock(hit.x,hit.y,hit.z))?hit.t+1.2:hit.t):6);
+  const o=eyeAt(),d=dir||fwd(),RCH=REACH(),hit=raycast(o,d,RCH);let an=animalHit(o,d,hit?(PLANT[getBlock(hit.x,hit.y,hit.z)]&&!isCrop(getBlock(hit.x,hit.y,hit.z))?hit.t+1.2:hit.t):RCH);
   // holding food: a butterfly or fish fluttering through the line does not take the tap meant for the animal behind it
-  {const it0=selB<0?ITEMS[selB]:null;if(place&&it0&&(it0.food>0||selB===-5)&&an&&!an.hostile&&!(SPECIES.includes(an.sp)||an.sp.custom)){const fa=animalHit(o,d,hit?hit.t:6,q=>!q.hostile&&(SPECIES.includes(q.sp)||!!q.sp.custom));if(fa)an=fa}}
+  {const it0=selB<0?ITEMS[selB]:null;if(place&&it0&&(it0.food>0||selB===-5)&&an&&!an.hostile&&!(SPECIES.includes(an.sp)||an.sp.custom)){const fa=animalHit(o,d,hit?hit.t:RCH,q=>!q.hostile&&(SPECIES.includes(q.sp)||!!q.sp.custom));if(fa)an=fa}}
   if(an&&rep&&an.pet&&hit)an=null; // holding to dig reaches past your pet
   if(an&&G.world==='one'&&selB===0&&hit&&hit.x===OBX&&hit.y===OBY&&hit.z===OBZ)an=null; // nothing gets between you and the magic block
   if(an){
@@ -2031,10 +2037,11 @@ cv.addEventListener('touchstart',e=>{e.preventDefault();
   for(const t of e.changedTouches){
     const ts=e.timeStamp,now0=performance.now(); // ts: the event's own clock, only compared with another event's; now0: the frame clock
     if(!joy&&!pend&&(sets.left?t.clientX>innerWidth*.55:t.clientX<innerWidth*.45)&&t.clientY>innerHeight*.4){const p={id:t.identifier,sx:t.clientX,sy:t.clientY,t0:now0,ts0:ts};p.tm=setTimeout(()=>{if(pend===p)stickOn()},STICK_HOLD);pend=p}
-    else if(!look)look={id:t.identifier,x:t.clientX,y:t.clientY,moved:0,t0:now0,ts0:ts,last:0,fired:false}}
+    else if(!look)look={id:t.identifier,x:t.clientX,y:t.clientY,moved:0,t0:now0,ts0:ts,last:0,fired:false};else if(VIEW.on&&!pinch)pinchStart(t)}
 },{passive:false});
 cv.addEventListener('touchmove',e=>{e.preventDefault();
   for(const t of e.changedTouches){
+    if(pinch&&(t.identifier===pinch.id||(look&&t.identifier===look.id))){if(t.identifier===pinch.id){pinch.x=t.clientX;pinch.y=t.clientY}else{look.x=t.clientX;look.y=t.clientY}pinchMove();continue}
     if(pend&&t.identifier===pend.id&&Math.hypot(t.clientX-pend.sx,t.clientY-pend.sy)>=STICK_MOVE)stickOn(true);
     if(joy&&t.identifier===joy.id&&!joy.moved&&Math.hypot(t.clientX-joy.sx,t.clientY-joy.sy)>=STICK_MOVE)joy.moved=true;
     if(joy&&t.identifier===joy.id){let dx=(t.clientX-joy.sx)/45,dy=(t.clientY-joy.sy)/45;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}
@@ -2044,11 +2051,12 @@ cv.addEventListener('touchmove',e=>{e.preventDefault();
 },{passive:false});
 function tEnd(e){e.preventDefault();
   for(const t of e.changedTouches){
+    if(pinch&&t.identifier===pinch.id){pinch=null;continue}
     const te=e.timeStamp;
     if(pend&&t.identifier===pend.id){const p=pend;pend=null;clearTimeout(p.tm);if(e.type==='touchend'&&!paused)act(selB!==0,false,dirAt(p.sx,p.sy))}
     // a touch that never moved and ended within the hold time is a tap, even if a slow frame had already raised the stick
     else if(joy&&t.identifier===joy.id){const q=joy;joy=null;inp.mx=inp.mf=0;ring.style.display='none';padEl.style.opacity='';if(e.type==='touchend'&&!q.moved&&te-q.ts0<STICK_HOLD&&!paused)act(selB!==0,false,dirAt(q.sx,q.sy))}
-    else if(look&&t.identifier===look.id){if(e.type==='touchend'&&look.moved<14&&te-look.ts0<400&&!look.fired)act(selB!==0,false,dirAt(look.x,look.y));look=null;progEl.style.left=progEl.style.top=''}}}
+    else if(look&&t.identifier===look.id){if(e.type==='touchend'&&look.moved<14&&te-look.ts0<400&&!look.fired)act(selB!==0,false,dirAt(look.x,look.y));look=null;pinch=null;progEl.style.left=progEl.style.top=''}}}
 cv.addEventListener('touchend',tEnd,{passive:false});cv.addEventListener('touchcancel',tEnd,{passive:false});
 function holdBtn(el,key){
   const on=e=>{e.preventDefault();inp[key]=true;el.classList.add('dn')},off=e=>{e.preventDefault();inp[key]=false;el.classList.remove('dn')};
@@ -2126,7 +2134,7 @@ function enterWorld(){
   coinScan();run.on=false;run.arm=false;run.got.clear();
   spawn(true);
   // restore the saved spot (only if it is still a free, sensible place)
-  skyLoad(saved.sky);closeSky();
+  skyLoad(saved.sky);closeSky();viewLoad(saved.view);
   const s=saved.P;let back=false;
   if(s&&isFinite(s.x)&&isFinite(s.y)&&isFinite(s.z)&&s.x>0&&s.z>0&&s.x<W&&s.z<D&&s.y>0&&s.y<H+4&&!hits(s.x,s.y,s.z)){
     P.x=s.x;P.y=s.y;P.z=s.z;P.yaw=+s.yaw||0;P.pitch=Math.max(-1.5,Math.min(1.5,+s.pitch||0));P.fallTop=P.y;back=true}
@@ -2269,7 +2277,7 @@ function resize(){const dpr=Math.min(window.devicePixelRatio||1,1.5);cv.width=Ma
 function layoutHud(){const s=$('stats');if(s)s.style.maxWidth=Math.max(110,innerWidth-$('tops').offsetWidth-30)+'px';layMap()}
 addEventListener('resize',()=>{resize();layMap()});resize();
 
-saveHook=o=>{o.sky={on:skyS.on,run:skyS.run,wx:skyS.wx,th:skyS.th};o.P={x:+P.x.toFixed(3),y:+P.y.toFixed(3),z:+P.z.toFixed(3),yaw:+P.yaw.toFixed(3),pitch:+P.pitch.toFixed(3)};
+saveHook=o=>{o.view={on:VIEW.on,d:+VIEW.d.toFixed(2),top:VIEW.top};o.sky={on:skyS.on,run:skyS.run,wx:skyS.wx,th:skyS.th};o.P={x:+P.x.toFixed(3),y:+P.y.toFixed(3),z:+P.z.toFixed(3),yaw:+P.yaw.toFixed(3),pitch:+P.pitch.toFixed(3)};
   o.pets=animals.filter(a=>a.pet||a.kept).map(a=>{const p={s:SPECIES.indexOf(a.sp),x:+a.x.toFixed(2),y:+a.y.toFixed(2),z:+a.z.toFixed(2)};if(!a.pet)p.w=1;if(a.cmd)p.cm=a.cmd;if(a.atHome)p.ah=1;if(a.home)p.hm=a.home.map(v=>+(+v).toFixed(2));if(a.nest)p.n=a.nest;if(a.sp.custom)p.c=a.sp.code;if(a.job)p.j=a.job;if(a.stay)p.st=1;if(a.nm>=0)p.nm=a.nm;if(a.sit)p.si=1;return p})};
 addEventListener('pagehide',saveNow);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
@@ -3270,6 +3278,58 @@ $('skywrap').addEventListener('click',e=>{if(e.target.id==='skywrap'){closeSky()
   else if(s.slice(0,2)==='th'){skyS.th=+s.slice(2);const t=THEMES[skyS.th];applyTheme();skyS.wx=t.wx;if(!skyLocked()){skyS.on=1;skyS.run=0;tod=t.tod}}
   blip(620,.05,'triangle');skyDirty=1;drawSky2()});
 $('skywrap').addEventListener('touchstart',e=>{if(e.target.id==='skywrap'){e.preventDefault();closeSky()}},{passive:false});
+// ---------- step back to see what you built (30 Nov, lane 3b) ----------
+// VIEW: on (step back), d (how far back, 2.5 to 14), top (the "big picture" notch: straight down from high up). Saved with each world;
+// a new world and a first launch start in "my eyes". The camera looks along the player's own yaw and pitch, so taps keep using dirAt();
+// only the eye moves: behind and above, pulled in when a wall or the ground is in the way, never inside a block.
+const VMIN=2.5,VMAX=14,TOPD=28;
+let VIEW={on:0,d:6,top:0},EYE=[0,0,0],camDist=0,vwPitch=-.35;
+const PFIG={id:-7,sp:VILLAGER,x:0,y:0,z:0,heading:0,moving:false,ground:true,ph:0,me:true,col:[.95,.5,.68],vy:0};
+function eyeAt(){return VIEW.on?EYE.slice():[P.x,P.y+1.6+P.lift,P.z]}
+const REACH=()=>VIEW.on?camDist+6.5:6;
+const camSolid=(x,y,z)=>{const b=getBlock(Math.floor(x),Math.floor(y),Math.floor(z));return b!==AIR&&b!==WATER&&OPAQUE[b]&&!PLANT[b]};
+// is a camera at distance t along the back ray clear of blocks (the point and a small box around it)?
+function camClear(h,b,t){const x=h[0]+b[0]*t,y=h[1]+b[1]*t,z=h[2]+b[2]*t,r=.22;
+  return!(camSolid(x,y,z)||camSolid(x+r,y,z)||camSolid(x-r,y,z)||camSolid(x,y+r,z)||camSolid(x,y-r,z)||camSolid(x,y,z+r)||camSolid(x,y,z-r))}
+function camUpdate(dt){
+  if(!VIEW.on){camDist=0;return}
+  if(VIEW.top)P.pitch=-1.52;else P.pitch=Math.max(-1.3,Math.min(.5,P.pitch));
+  const want=VIEW.top?TOPD:VIEW.d,h=[P.x,P.y+1.5+P.lift,P.z],f=fwd(),b=[-f[0],-f[1],-f[2]];
+  // walk out along the back ray; the first blocked step is the limit (so a wall between you and the camera always wins)
+  let lim=want;for(let t=.3;t<=want+.001;t+=.2)if(!camClear(h,b,t)){lim=Math.max(.3,t-.35);break}
+  camDist=lim<camDist?lim:camDist+(lim-camDist)*Math.min(1,dt*4);
+  while(camDist>.3&&!camClear(h,b,camDist))camDist-=.1;
+  EYE=[h[0]+b[0]*camDist,h[1]+b[1]*camDist,h[2]+b[2]*camDist]}
+function drawMe(){if(!VIEW.on||camDist<1.1)return;const a=PFIG;a.x=P.x;a.y=P.y+P.lift;a.z=P.z;a.heading=Math.PI-P.yaw;a.ground=P.ground;a.vy=P.vy||0;
+  a.moving=!!(inp.mx||inp.mf||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD);a.ph+=a.moving?.15:0;drawAnimal(a);shadowOf(a)}
+const VWI={
+ back:'<circle cx="24" cy="15" r="8" fill="#f0a8c0" stroke="#3b2a1a" stroke-width="2.5"/><rect x="16" y="23" width="16" height="14" rx="4" fill="#e86f9a" stroke="#3b2a1a" stroke-width="2.5"/><g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M4 12V4h8M44 12V4h-8M4 36v8h8M44 36v8h-8"/></g><g fill="none" stroke="#3b2a1a" stroke-width="2" stroke-linecap="round"><path d="M4 12V4h8M44 12V4h-8M4 36v8h8M44 36v8h-8"/></g>',
+ eye:'<path d="M3 24Q24 4 45 24Q24 44 3 24z" fill="#fff" stroke="#3b2a1a" stroke-width="3"/><circle cx="24" cy="24" r="9" fill="#4a90d9"/><circle cx="24" cy="24" r="4.5" fill="#1b2150"/><circle cx="27" cy="21" r="2" fill="#fff"/>',
+ up:'<rect x="6" y="20" width="36" height="22" rx="3" fill="#9ad16b" stroke="#3b2a1a" stroke-width="2.5"/><rect x="12" y="26" width="10" height="10" fill="#d08a45"/><rect x="26" y="28" width="9" height="8" fill="#f4d58d"/><path d="M24 17V4M17 10l7-7 7 7" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 17V4M17 10l7-7 7 7" fill="none" stroke="#3b2a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+ zin:'<circle cx="24" cy="24" r="17" fill="#fff" stroke="#3b2a1a" stroke-width="3.5"/><path d="M24 15v18M15 24h18" stroke="#2f9e44" stroke-width="5" stroke-linecap="round"/>',
+ zout:'<circle cx="24" cy="24" r="17" fill="#fff" stroke="#3b2a1a" stroke-width="3.5"/><path d="M15 24h18" stroke="#e8553d" stroke-width="5" stroke-linecap="round"/>'};
+const vwI=(k,s)=>'<svg viewBox="0 0 48 48" width="'+s+'" height="'+s+'" aria-hidden="true">'+VWI[k]+'</svg>';
+function vwPaint(){document.body.classList.toggle('sb',!!VIEW.on);$('viewb').innerHTML=vwI(VIEW.top?'back':VIEW.on?'eye':'back',46);$('viewb').classList.toggle('top',!!VIEW.top);
+  $('zout').style.visibility=VIEW.top?'hidden':''}
+function setView(on,top){const was=VIEW.on;VIEW.on=on?1:0;
+  if(top&&!VIEW.top){vwPitch=P.pitch;VIEW.top=1}else if(!top&&VIEW.top){VIEW.top=0;P.pitch=Math.max(-1.1,vwPitch)}
+  if(VIEW.on&&!was){camDist=Math.min(camDist,1);P.pitch=Math.min(P.pitch,-.3)}
+  if(!VIEW.on){VIEW.top=0;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch))}
+  vwPaint();saveSoon()}
+function zoomBy(k){if(!VIEW.on)return;if(VIEW.top){if(k<1)setView(1,0);return}
+  const n=VIEW.d*k;if(n>VMAX+.01){if(VIEW.d>=VMAX-.01){setView(1,1);blip(520,.06,'triangle');return}VIEW.d=VMAX}else VIEW.d=Math.max(VMIN,n);saveSoon()}
+function viewLoad(o){VIEW={on:0,d:6,top:0};if(o&&typeof o==='object'){VIEW.on=o.on?1:0;VIEW.d=Math.max(VMIN,Math.min(VMAX,+o.d||6));VIEW.top=VIEW.on&&o.top?1:0}camDist=0;vwPitch=-.35;vwPaint()}
+$('viewb').addEventListener('click',()=>{if(VIEW.top)setView(1,0);else setView(!VIEW.on,0);blip(VIEW.on?640:480,.06,'triangle')});
+$('zin').innerHTML=vwI('zin',40);$('zout').innerHTML=vwI('zout',40);
+$('zin').addEventListener('click',()=>zoomBy(1/1.4));$('zout').addEventListener('click',()=>zoomBy(1.4));
+vwPaint();
+// two fingers in the stepped-back view: spread to come closer, pinch to step farther (past the far end: the big picture)
+let pinch=null;
+function pinchStart(t){if(!look)return;pinch={id:t.identifier,x:t.clientX,y:t.clientY,d0:Math.max(24,Math.hypot(t.clientX-look.x,t.clientY-look.y)),v0:VIEW.d,top:VIEW.top};look.moved+=99}
+function pinchMove(){if(!pinch||!look)return;const d=Math.max(10,Math.hypot(pinch.x-look.x,pinch.y-look.y)),k=pinch.d0/d;
+  if(pinch.top){if(k<.72){setView(1,0);pinch.top=0;pinch.v0=VMAX;pinch.d0=d}return}
+  const n=pinch.v0*k;if(n>VMAX*1.3){VIEW.d=VMAX;setView(1,1);pinch.top=1;pinch.d0=d;return}VIEW.d=Math.max(VMIN,Math.min(VMAX,n))}
+cv.addEventListener('wheel',e=>{if(!VIEW.on)return;e.preventDefault();zoomBy(e.deltaY>0?1.15:1/1.15)},{passive:false});
 // ---------- loop ----------
 const DAY=HOR,NIGHT=[.03,.05,.14];
 const stats=$('stats'),wetEl=$('wet');let lastT=performance.now(),statK='',obT=0,regenT=0,gloopT=3,cropT=0,placeT=0,autoT=0,mapT=9;
@@ -3316,25 +3376,25 @@ function frame(now){
   if(panelKind==='maker')drawPreview();
   gl.viewport(0,0,cv.width,cv.height);gl.clearColor(sky[0],sky[1],sky[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.uniform3fv(uSky,sky);gl.uniform1f(uL,light);gl.uniform2f(uGr,AOON,1);
-  const asp=cv.width/cv.height,VP=viewProj(asp);
+  camUpdate(dt);const asp=cv.width/cv.height,VP=viewProj(asp);
   drawSky(asp,VP);
   const f=fwd(),fl=Math.hypot(f[0],f[2])||1,flat=Math.abs(P.pitch)<1;
   let built=0,nearDirty=0;
   for(let cz=0;cz<NCZ;cz++)for(let cx=0;cx<NCX;cx++){const ch=chunks[cz*NCX+cx];
     const dx=cx*CS+8-P.x,dz=cz*CS+8-P.z;
     if(dx*dx+dz*dz>86*86)continue;
-    if(flat&&(dx*f[0]+dz*f[2])/fl<-14)continue;
+    if(flat&&(dx*f[0]+dz*f[2])/fl<-14-camDist)continue;
     if(ch.dirty&&built<4&&(built===0?!pops||performance.now()-pt0<3:performance.now()-pt0<6)){const b0=performance.now();buildChunk(cx,cz);built++;const bt=performance.now()-b0;perf.bn++;perf.bsum+=bt;if(bt>perf.bmax)perf.bmax=bt}
     if(ch.dirty&&dx*dx+dz*dz<48*48)nearDirty++;
     if(!ch.count)continue;gl.bindBuffer(gl.ARRAY_BUFFER,ch.buf);bindAttr();gl.drawArrays(gl.TRIANGLES,0,ch.count)}
   drawSea();
   if(coverUp&&booted&&((!nearDirty&&!mapDirty)||performance.now()-coverT0>8000))coverOff();
-  dynN=0;shN=0;BEYE=[P.x,P.y+1.6+P.lift,P.z];
-  for(const a of animals){const dx=a.x-P.x,dz=a.z-P.z,dd=dx*dx+dz*dz;if(dd>62*62)continue;if(flat&&dd>9&&(dx*f[0]+dz*f[2])/fl<-3)continue;a.near=dd<18*18;drawAnimal(a);if(dd<40*40)shadowOf(a)}
-  drawShadows();cmdFrame();
+  dynN=0;shN=0;BEYE=eyeAt();
+  for(const a of animals){const dx=a.x-P.x,dz=a.z-P.z,dd=dx*dx+dz*dz;if(dd>62*62)continue;if(flat&&dd>9&&(dx*f[0]+dz*f[2])/fl<-3-camDist)continue;a.near=dd<18*18;drawAnimal(a);if(dd<40*40)shadowOf(a)}
+  drawMe();drawShadows();cmdFrame();
   drawParts();drawJuice();drawWeather();drawCoins();if(Net.on)drawPlayers(dt,VP);
   const tri=dynN/8;
-  const fin=look&&look.moved<14&&!paused,o=[P.x,P.y+1.6+P.lift,P.z],hit=raycast(o,fin?dirAt(look.x,look.y):f,6);
+  const fin=look&&look.moved<14&&!paused,o=eyeAt(),hit=VIEW.on&&!fin?null:raycast(o,fin?dirAt(look.x,look.y):f,REACH());
   if(dig&&(now-dig.t>DIG_KEEP||getBlock(dig.x,dig.y,dig.z)!==dig.b)){dig=null;setProg(0)}
   if(digMem.size>8)for(const[k,m]of digMem)if(now-m.t>DIG_KEEP)digMem.delete(k);
   if(dig){const vx=dig.x+.5,vy=dig.y+.5,vz=dig.z+.5,cw=VP[3]*vx+VP[7]*vy+VP[11]*vz+VP[15];
@@ -3386,7 +3446,7 @@ for(const ev of['pointerdown','touchstart','keydown'])addEventListener(ev,()=>{i
 // (bump SW_V together with SHELL_VERSION in sw.js on every change)
 const SW_V='20261130t';
 try{if(/^https?:$/.test(location.protocol)&&window.top===window&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v='+SW_V).catch(()=>{})}catch(e){}
-window.__dbg={sky:{get S(){return skyS},openSky,closeSky,skyLoad,applyTheme,THEMES,skyOn,skyLocked,get wx(){return wx}},cmd:{CMD,setCmd,openWheel,closeWheel,get wheel(){return WHEEL},cmdKey,followers,get acted(){return actedYet},goalQ:()=>goalQ.length},RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wcDraft(){return wcDraft},set wcDraft(v){wcDraft=v},P,inp,act,getBlock,setBlock,heights,biome,W,D,H,WL,B:{CB0,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,SPRING,GCHEST,CLOUD,AIR,GRASS,DIRT,STONE,SAND,WOOD,LEAF,COAL,GOLD,GEM,ROCK,PLANK,WATER,LAMP,COBBLE,SBRICK,GLASS,CHEST,TALLG,SNOWG,BEDB,RED,
+window.__dbg={view:{get VIEW(){return VIEW},setView,zoomBy,viewLoad,get EYE(){return EYE},get camDist(){return camDist},camSolid,camUpdate},sky:{get S(){return skyS},openSky,closeSky,skyLoad,applyTheme,THEMES,skyOn,skyLocked,get wx(){return wx}},cmd:{CMD,setCmd,openWheel,closeWheel,get wheel(){return WHEEL},cmdKey,followers,get acted(){return actedYet},goalQ:()=>goalQ.length},RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wcDraft(){return wcDraft},set wcDraft(v){wcDraft=v},P,inp,act,getBlock,setBlock,heights,biome,W,D,H,WL,B:{CB0,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,SPRING,GCHEST,CLOUD,AIR,GRASS,DIRT,STONE,SAND,WOOD,LEAF,COAL,GOLD,GEM,ROCK,PLANK,WATER,LAMP,COBBLE,SBRICK,GLASS,CHEST,TALLG,SNOWG,BEDB,RED,
     DOOR,DOORO,LADDER,FENCE,CRYSTAL,CRYSP,HAY,MBRICK,SANDB,CGLASS,CARPET,SLAB,SHELF2,MELON,CAKE,BOOM,FARM,WHEAT1,WHEAT2,WHEAT3,CARROT1,CARROT2,CARROT3,PETBED,KEEP,NOTE0},
   get animals(){return animals},get villages(){return villages},get caves(){return caves},get tower(){return tower},
   get hp(){return hp},set hp(v){hp=v},setTod(t){tod=t},get tod(){return tod},get light(){return light},setSel(b){selB=b;renderHot()},get sel(){return selB},
