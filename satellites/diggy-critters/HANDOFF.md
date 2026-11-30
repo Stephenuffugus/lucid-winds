@@ -4,7 +4,7 @@ For the next Claude Code session (GitHub Codespace). Read this, then `index.html
 
 ## What it is
 
-Diggy Critters is a kid-friendly, off-brand voxel dig-and-build game. The designer is a child named Penny. It's a **single self-contained file**, `index.html` (about 145 KB, about 1,900 lines): vanilla HTML/CSS/JS with raw WebGL 1. It uses no libraries and no build step, and it makes no AI/API calls. It makes no network requests unless a player opens or joins a friends room (see "Friends").
+Diggy Critters is a kid-friendly, off-brand voxel dig-and-build game. The designer is a child. It's a **single self-contained file**, `index.html` (about 145 KB, about 1,900 lines): vanilla HTML/CSS/JS with raw WebGL 1. It uses no libraries and no build step, and it makes no AI/API calls. It makes no network requests unless a player opens or joins a friends room (see "Friends").
 
 It has **seven ways to play** (Creative, Survival, Peaceful, Sky Island, One Block, Flat Builder, Treasure Hunt) and **play with friends** by room code. Read "Game modes" and "Friends" below before touching either. All textures are painted in code into an atlas. It's mobile-first (left-thumb joystick, drag to look, tap to dig/place, hold to repeat) and also has desktop mouse/keyboard controls.
 
@@ -160,6 +160,9 @@ The atlas is 128×256 px: 8 columns × 16 rows of 16 px tiles. `TILES[id] = [top
 
 `-1` apple, `-2` bread, `-3` carrot, `-4` melon slice, `-5` wheat, `-6` wheat seeds, `-7` carrot seeds, `-8` critter cookie (pet treat). Defined in `ITEMS` (`food` hearts, `plant` crop block, `badge` hotbar corner icon). Hotbar order is set by `ITEM_ORDER`. Counts live in `items` (keys are the negative numbers as strings). Treasure 💎 is the `gems` number (recipe/shop kind `'g'`).
 
+### Saves since 30 Nov 2026 (read this first)
+Worlds now live in IndexedDB (`diggy-critters`: stores `worlds`, `snaps`, `meta`), several per kind, each with its last three snapshots; blocks are packed as `Uint32` (`index*256+id`). The old `diggy3*` keys below are read once by `migrate()` and never written or deleted. Settings, critters, painted blocks, stickers, the keepsake chest and photos stay in localStorage as before. See NOTES.md, round three, part D. The start card is gone: see part C (My worlds shelf, the "+" page, the "more" corner).
+
 ### Save schema (one JSON object per game: `diggy3`, `diggy3_sky`, `diggy3_one`, `diggy3_flat`, `diggy3_hunt`)
 
 ```
@@ -267,7 +270,7 @@ Note: SwiftShader runs at a low frame rate and `dt` is capped at 50 ms, so game 
 0. **Friends, for real**: follow `FRIENDS-SETUP.md`, then test two phones on your own site with a real Firebase project. Add token refresh, and consider owner hand-over. In the Claude artifact, open it on two devices and try a room.
 1. Real-device performance pass (iOS Safari, mid-range Android): time `buildChunk`, consider greedy meshing for top faces, `Int16` vertex packing, and capping per-frame `dyn` size. Check battery and heat.
 2. Simple light: darker caves with crystals/lamps giving falloff (per-vertex light baked at mesh time).
-3. Openable chests with a small storage UI (instead of loot-on-dig); a "Penny's chest" for keeping favourites.
+3. Openable chests with a small storage UI (instead of loot-on-dig); a keepsake chest for keeping favourites.
 4. Pet tricks: sit/stay toggle by tapping while holding nothing, preset pet names (pick from a list, no text input), and pet beds.
 5. More structures: a beach shipwreck, desert sand temple, snowy igloo (each with a chest and a goal).
 6. Villager professions (farmer, builder, baker) with different shops. Let players sell crops for 💎.

@@ -2,21 +2,21 @@
 
 A cozy blocky dig-and-build game for phones and computers. Dig, build, farm, craft better pickaxes, trade with villagers, make pet friends, and build together with friends by room code.
 
-**Designed by Penny.**
+**Designed by a young designer.**
 
 ## Ways to play
 
-Pick one on the start card. Creative, Survival and Peaceful share one world. Every other mode keeps its own world, so nothing gets mixed up.
+The game opens straight into a world. The first time, that is a new Creative world; after that, the last world played, exactly where it was left. The 🌍 button opens **My worlds**: a picture of every world, and a big **+** that shows these kinds to start a new one (as many of each as you like):
 
 - **🎨 Creative**: every block, dig in one tap, and you can fly.
 - **❤️ Survival**: collect blocks, craft (🔨), trade treasure 💎 with villagers, farm, and watch out for Gloops at night. If you run out of hearts you faint and wake up safe.
 - **🌼 Peaceful**: Survival with no Gloops at all.
 - **☁️ Sky Island**: you start on a tiny island in the sky. Open the starter chest, dig the Stone Spring ⛲ (it never runs out), and build bridges to four other islands. If you fall, you float back home with all your stuff.
-- **🧊 One Block**: one magic block that comes back every time you dig it. It changes through eight phases (Meadow, Forest, Stone, Snow, Desert, Deep Ores, Crystal, Everything) and sometimes pops out chests, animals and a trader.
-- **📐 Flat Builder**: a huge flat world with every block, for building.
+- **🧊 One Block**: one magic block that comes back every time you dig it. You start on a little cloud next to it. It changes through eight phases (Meadow, Forest, Stone, Snow, Desert, Deep Ores, Crystal, Everything) and sometimes pops out chests, animals and a trader.
+- **📐 Flat Builder**: a huge flat world with every block, for building. It starts with a small platform, a tree and two critters.
 - **🗺️ Treasure Hunt**: find 10 golden chests hidden around a fresh world. Follow the 🔥 hot and ❄️ cold hint and try to beat your best time.
-- **🃏 World Card**: make up your own kind of world. Pick the land (hills, flat, sky island, one magic block), creative or survival, moon jumps, always sunny or always starry, how many critters, zoomy walking, the flat ground and a start gift. Every World Card world has a 14-letter share code that gives a friend the same rules and the same land.
-- **👫 Friends**: start a room and share the 5-letter code, or type a friend's code. Everyone builds in the room owner's world. There is no typed chat, only friendly emotes 😀. See "Friends" below.
+- **🃏 World Card** (in the ⋯ corner of My worlds): make up your own kind of world. Pick the land (hills, flat, sky island, one magic block), creative or survival, moon jumps, always sunny or always starry, how many critters, zoomy walking, the flat ground and a start gift. Every World Card world has a 14-letter share code that gives a friend the same rules and the same land.
+- **👫 Friends** (in the ⋯ corner): start a room and share the 5-letter code, or type a friend's code. Everyone builds in the room owner's world. There is no typed chat, only friendly emotes 😀. See "Friends" below.
 
 ## Make your own (the ✨ button)
 
@@ -32,7 +32,7 @@ Friends in your room see your critters, painted blocks and courses. Everything i
 
 ## Controls
 
-**Phone:** left thumb walks, drag to look. Tap to dig (⛏️) or place the block you picked. Hold to keep digging or placing. Use the JUMP button (plus FLY, UP and DOWN in creative).
+**Phone:** left thumb walks, drag to look. Tap to dig (⛏️) or place the block you picked. A block that needs several hits can be tapped several times. Hold to keep digging or placing. Use the JUMP button (plus FLY, UP and DOWN in creative).
 **Computer:** WASD to walk, Space to jump, F to fly (creative), Shift to fly down. Left click digs, right click places or uses. Keys 1–9 pick a slot, C crafts, G shows goals, Esc closes a panel.
 
 Tips:
@@ -43,7 +43,8 @@ Tips:
 - Tap a 🎉 Boom Block for a confetti pop that clears a little round hole.
 - Sleep in a bed at night. Check ⭐ Goals for things to try (each mode has its own list). Each one gives 5 💎.
 - The minimap (top right) shows villages, the Sky Tower, your pets, your friends and you. Tap it to make it bigger.
-- The menu has look speed, sound on/off, a gentle music toggle (off by default), and "Start over" for the world you are in.
+- The ⋯ corner of My worlds has look speed, sound, a gentle music toggle (off by default), big buttons, left hand and calm, and for grown-ups: Save a copy (a world to a file), Bring a copy back, and the sleeping shelf. There is no "Start over": hold a world's picture for two seconds to put it to sleep; it can be woken for seven days.
+- Worlds save by themselves all the time (a small green tick shows it). If saving ever stops working, an orange "!" appears and the game keeps trying.
 
 ## Friends
 
