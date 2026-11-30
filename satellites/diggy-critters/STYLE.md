@@ -1,8 +1,15 @@
-# Diggy Critters: the look (THE TOY BOX)
+# Diggy Critters: the look (SUNLIT TOY BLOCKS, 30 Nov)
 
-1. **Painted wooden toys and felt.** Every block is one flat painted colour with at most two other tones in big shapes (no pixel noise, no speckle), and a toy-block bevel: a lighter top and left edge, a darker bottom and right edge and darker corners. Ground tops are a calm carpet with no bevel, in four variants (plain, plain, a daisy or shell, a tuft) picked from each block's position. The grass block wears a felt cap over half its side, scalloped four pixels wide with a row of stitches.
-2. **Everyone is a critter.** Big round heads, shiny eyes with a glint, pink cheeks, and one storybook feature each (a leaf on the pig, antennae on the cow, pom tails, a ring of spots, a beanie on the penguin). Traders are critter folk with round ears and a tail, in a straw hat, hard hat or chef hat; friends are kids in critter hoods. Trees are pom-poms on pale trunks.
-3. **A soft storybook sky.** Cream at the horizon, light blue above, a round sun and moon, clouds as round puffs with a faint pink underside, a rainbow after rain; corner marks instead of a wire box; nothing sharp, dark or scary.
+1. **Toys on a sunny table.** Bright, clean, a little chunky; rich because of light and care, never because of noise. Never noisy dirt under a green top, speckled ores or slab clouds.
+2. **Light does the work.** A sun from the east: tops warm and bright, the sun side warm, the shade side cool blue-grey; every corner where blocks meet is shaded (ambient occlusion baked per vertex); soft round shadows under every critter.
+3. **Painted blocks.** Each tile is a flat palette colour with at most two other tones in big soft shapes: pebbles and dots are ovals with a darker lip under them (never a plus sign). A two-step toy bevel: a light top edge, a shaded bottom edge, rounded dark corners; ground tops get only a faint seam.
+4. **No stamping.** Ground tops have four variants, stone three, dirt and leaves two, chosen per block and face. Trees are pom-poms: leaves are rows of round bumps lit on the upper left.
+5. **A storybook sky that changes with the day.** Clear blue with a pale horizon and a soft sun with a halo; peach at dusk and dawn; a deep blue night with stars and a moon in which everything is still readable, and lamps glow with warm halos. Clouds are round puffs.
+6. **Soft distance.** Fog is the colour of the horizon and starts far out, so distance melts into the sky. Beyond the land a calm sea runs to the horizon; under sky islands, a bank of cloud.
+7. **A gentle grade.** Saturation a little up, a slight warm tilt by day, a cool blue tilt by night.
+8. **Everyone is a critter.** Big round heads that turn to look at you, big shiny eyes that blink (with small eyes on the sides of the head), pink cheeks, one storybook feature each; traders are critter folk with a tail, who turn to face you.
+9. **Critters move like toys.** Legs swing, bodies bob, hops stretch and land with a squash, tails wag, ears twitch, a tap gets a happy bounce. Digging shakes the block and breaks it into chips of its own colour; a placed block pops in.
+10. **Calm and the simple look.** Calm (and prefers-reduced-motion) turns off the squash, wag, shake and pop; the Simple look switch also turns off corner shading, shadows, halos and the grade for slow phones.
 
 ## The palette (every tile is painted from these; bevel rims are each colour's own lighter and darker shade)
 

@@ -567,7 +567,7 @@ if(!gl){$('card').innerHTML='<h1>Uh oh</h1><p>This device could not start 3D gra
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o}
 const prog=gl.createProgram();
 gl.attachShader(prog,sh(gl.VERTEX_SHADER,'attribute vec3 p;attribute vec2 t;attribute vec3 c;uniform mat4 m;varying vec2 vT;varying vec3 vC;varying float vD;void main(){gl_Position=m*vec4(p,1.0);vT=t;vC=c;vD=gl_Position.w;}'));
-gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D s;uniform sampler2D sm;uniform vec3 sky;uniform float light;uniform vec3 fg;uniform vec2 gr;varying vec2 vT;varying vec3 vC;varying float vD;void main(){vec4 tx=mix(texture2D(s,vT),texture2D(sm,vT,-.5),clamp((vD-12.0)/14.0,0.0,1.0));if(tx.a<0.5)discard;float em=step(1.5,vC.r);vec3 k=tx.rgb*(vC-2.0*em)*mix(light,1.0,em);float nt=clamp((1.0-light)*2.6,0.0,1.0)*(1.0-em)*gr.x;k*=mix(vec3(1.0),vec3(0.8,0.9,1.28),nt);float l=dot(k,vec3(0.299,0.587,0.114));k=mix(k,clamp(mix(vec3(l),k,1.08)*vec3(1.02,1.0,0.97),0.0,1.0)*1.03-0.015,gr.x);float f=max(fg.z,clamp((vD-fg.x)*fg.y,0.0,1.0));gl_FragColor=vec4(mix(k,sky,f),gr.y*(1.0-f*f));}'));
+gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D s;uniform sampler2D sm;uniform vec3 sky;uniform float light;uniform vec3 fg;uniform vec2 gr;varying vec2 vT;varying vec3 vC;varying float vD;void main(){vec4 tx=gr.x>0.5?mix(texture2D(s,vT),texture2D(sm,vT,-.5),clamp((vD-12.0)/14.0,0.0,1.0)):texture2D(s,vT);if(tx.a<0.5)discard;float em=step(1.5,vC.r);vec3 k=tx.rgb*(vC-2.0*em)*mix(light,1.0,em);float nt=clamp((1.0-light)*2.6,0.0,1.0)*(1.0-em)*gr.x;k*=mix(vec3(1.0),vec3(0.8,0.9,1.28),nt);float l=dot(k,vec3(0.299,0.587,0.114));k=mix(k,clamp(mix(vec3(l),k,1.08)*vec3(1.02,1.0,0.97),0.0,1.0)*1.03-0.015,gr.x);float f=max(fg.z,clamp((vD-fg.x)*fg.y,0.0,1.0));gl_FragColor=vec4(mix(k,sky,f),gr.y*(1.0-f*f));}'));
 gl.linkProgram(prog);gl.useProgram(prog);
 const aP=gl.getAttribLocation(prog,'p'),aT=gl.getAttribLocation(prog,'t'),aC=gl.getAttribLocation(prog,'c');
 const uM=gl.getUniformLocation(prog,'m'),uSky=gl.getUniformLocation(prog,'sky'),uL=gl.getUniformLocation(prog,'light'),uFg=gl.getUniformLocation(prog,'fg'),uGr=gl.getUniformLocation(prog,'gr');
@@ -1143,7 +1143,7 @@ function drawAnimal(a){
   // THE LOOK (30 Nov): critters walk with a bob and swinging legs, squash when they land, stretch when they jump,
   // bounce for joy when tapped, blink, wag, and turn their heads to look at you when you are near
   if(a.ground&&!a.wasG)a.landT=nowS;a.wasG=a.ground;
-  const calm=calmOn(),live=AOON&&!calm,land=live&&a.landT?Math.max(0,1-(nowS-a.landT)/.22):0,joy=a.joy?Math.max(0,1-(nowS-a.joy)/.7):0;
+  const calm=calmNow(),live=AOON&&!calm,land=live&&a.landT?Math.max(0,1-(nowS-a.landT)/.22):0,joy=a.joy?Math.max(0,1-(nowS-a.joy)/.7):0;
   let st=live&&!a.ground&&!s.float?Math.max(-.1,Math.min(.14,a.vy*.025)):0;st-=land*.22;if(joy>0)st+=Math.sin(joy*12.5)*.12*joy*(live?1:.3);
   SQY=1+st;SQX=1-st*.5;
   // a look toward the player (head only), when she is near and the critter is not busy
@@ -1225,10 +1225,10 @@ function drawHalos(){const nk=Math.max(0,Math.min(1,(.92-light)/.22));if(nk<=0||
   for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){const c=chunkLamps(pcx+dx,pcz+dz);for(let i=0;i<c.length;i+=3){const ex=c[i]-P.x,ey=c[i+1]-P.y-1.6,ez=c[i+2]-P.z,dd=ex*ex+ey*ey+ez*ez;if(dd<36*36)L.push([dd,c[i],c[i+1],c[i+2]])}}
   if(!L.length)return;L.sort((a,b)=>a[0]-b[0]);const n=Math.min(96,L.length),sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),sp=Math.sin(P.pitch),cp=Math.cos(P.pitch),rx=cy,rz=sy,ux=-sy*sp,uy=cp,uz=cy*sp;
   const u0=EU,u1=TU-EU,v0=15*TV+EV,v1=16*TV-EV;let k=0;
-  for(let i=0;i<n;i++){const[,x,y,z]=L[i],h=1.5;for(const[a,b,u,v]of[[-1,-1,u0,v1],[1,-1,u1,v1],[1,1,u1,v0],[-1,-1,u0,v1],[1,1,u1,v0],[-1,1,u0,v0]]){
+  for(let i=0;i<n;i++){const[,lx,ly,lz]=L[i],h=2.1,ex=P.x-lx,ey=P.y+1.6-ly,ez=P.z-lz,el=Math.hypot(ex,ey,ez)||1,pull=Math.min(.85,el*.5),x=lx+ex/el*pull,y=ly+ey/el*pull,z=lz+ez/el*pull;for(const[a,b,u,v]of[[-1,-1,u0,v1],[1,-1,u1,v1],[1,1,u1,v0],[-1,-1,u0,v1],[1,1,u1,v0],[-1,1,u0,v0]]){
     haA[k++]=x+(rx*a+ux*b)*h;haA[k++]=y+uy*b*h;haA[k++]=z+(rz*a+uz*b)*h;haA[k++]=u;haA[k++]=v;haA[k++]=3;haA[k++]=2.78;haA[k++]=2.45}}
   gl.bindBuffer(gl.ARRAY_BUFFER,haBuf);gl.bufferData(gl.ARRAY_BUFFER,haA.subarray(0,k),gl.DYNAMIC_DRAW);bindAttr();
-  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.uniform2f(uGr,1,.55*nk);gl.drawArrays(gl.TRIANGLES,0,k/8);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.uniform2f(uGr,1,.7*nk);gl.drawArrays(gl.TRIANGLES,0,k/8);
   gl.uniform2f(uGr,AOON,1);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.CULL_FACE);gl.depthMask(true);gl.disable(gl.BLEND)}
 // THE LOOK (30 Nov): no void. Around the world a soft sea runs out to the horizon (the fog melts it into the sky); sky worlds have a bank of cloud below instead (the sky dome)
 const seaBuf=gl.createBuffer();let seaN=0;
@@ -1976,7 +1976,10 @@ function skyCols(lk){const th=(tod-.275)*6.2832,c=Math.cos(th);sunD=[-Math.sin(t
   for(let b=0;b<BANDS.length-1;b++)for(let k=0;k<SEG;k++){const a0=k/SEG*6.2832,a1=(k+1)/SEG*6.2832,e0=BANDS[b],e1=BANDS[b+1];
     for(const[an,e]of[[a0,e0],[a1,e0],[a1,e1],[a0,e0],[a1,e1],[a0,e1]]){const p=P(an,e);a.push(p[0]*100,p[1]*100,p[2]*100,UW,VW,p[0],p[1],p[2])}}
   domeN=a.length/8;domeA=new Float32Array(a)})();
-function paintDome(){const A=domeA,lo=voidW?[.97,.96,1]:SEA,lb=voidW?1:.5+.5*dayK,gl2=duskK*.6,gd=dayK*(1-duskK)*.4;
+let domeKey='';
+// calmOn() asks matchMedia every time; the look asks many times a frame, so it keeps the answer for a second
+let calmC=false,calmT=-9;const calmNow=()=>{if(nowS-calmT>1||nowS<calmT){calmT=nowS;calmC=calmOn()}return calmC};
+function paintDome(){const key=[dayK,duskK,sunD[0],sunD[1],voidW?1:0].map(v=>Math.round(v*60)).join();if(key===domeKey){gl.bindBuffer(gl.ARRAY_BUFFER,domeBuf);return}domeKey=key;const A=domeA,lo=voidW?[.97,.96,1]:SEA,lb=voidW?1:.5+.5*dayK,gl2=duskK*.6,gd=dayK*(1-duskK)*.4;
   for(let i=0;i<domeN;i++){const o=i*8,x=A[o]/100,y=A[o+1]/100,z=A[o+2]/100,t=Math.pow(Math.max(0,Math.min(1,y/.62)),.65),g=Math.max(0,x*sunD[0]+y*sunD[1]+z*sunD[2]),g4=g*g*g*g,g32=Math.pow(g,40);
     for(let j=0;j<3;j++){let c=skyH[j]+(skyZ[j]-skyH[j])*t;if(y<0)c+=(lo[j]*lb-c)*Math.min(1,-y*3)*.55;c+=[1,.62,.4][j]*gl2*g4*(y>-.1?1:0)+[.35,.3,.18][j]*gd*g32;A[o+5+j]=2+Math.min(1,c)}}
   gl.bindBuffer(gl.ARRAY_BUFFER,domeBuf);gl.bufferData(gl.ARRAY_BUFFER,A,gl.DYNAMIC_DRAW)}
@@ -2038,7 +2041,7 @@ function drawParts(){const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),sp=Math.sin(P.p
 // a placed block pops in, and in Survival a little copy of what you dug arcs down toward your bar. Small, capped, and off under Calm
 // (which follows prefers-reduced-motion) and the simple look.
 const JU={shake:null,pops:[],arcs:[],nudge:-9,lastN:0,lastD:null,k:1}; // k stretches the effects in time, only for screenshots
-const juiceOn=()=>AOON&&!calmOn();
+const juiceOn=()=>AOON&&!calmNow();
 function dvt(x,y,z,u,v,r,g,b){if(dynN+8>dyn.length){const nb=new Float32Array(dyn.length*2);nb.set(dyn.subarray(0,dynN));dyn=nb}
   dyn[dynN++]=x;dyn[dynN++]=y;dyn[dynN++]=z;dyn[dynN++]=u;dyn[dynN++]=v;dyn[dynN++]=r;dyn[dynN++]=g;dyn[dynN++]=b}
 // a textured block of any size, centred on cx,cy,cz (used for the shake, the pop and the arc)
@@ -2831,7 +2834,7 @@ enterWorld();
 requestAnimationFrame(frame);
 // works offline once it has been opened: a service worker, only on a real web address and never inside an iframe
 // (bump SW_V together with SHELL_VERSION in sw.js on every change)
-const SW_V='20261129e';
+const SW_V='20261130look';
 try{if(/^https?:$/.test(location.protocol)&&window.top===window&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v='+SW_V).catch(()=>{})}catch(e){}
 window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wcDraft(){return wcDraft},set wcDraft(v){wcDraft=v},P,inp,act,getBlock,setBlock,heights,biome,W,D,H,WL,B:{CB0,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,SPRING,GCHEST,CLOUD,AIR,GRASS,DIRT,STONE,SAND,WOOD,LEAF,COAL,GOLD,GEM,ROCK,PLANK,WATER,LAMP,COBBLE,SBRICK,GLASS,CHEST,TALLG,SNOWG,BEDB,RED,
     DOOR,DOORO,LADDER,FENCE,CRYSTAL,CRYSP,HAY,MBRICK,SANDB,CGLASS,CARPET,SLAB,SHELF2,MELON,CAKE,BOOM,FARM,WHEAT1,WHEAT2,WHEAT3,CARROT1,CARROT2,CARROT3,PETBED,KEEP,NOTE0},
@@ -2847,7 +2850,11 @@ window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wc
   get hunt(){return hunt},get huntSpots(){return huntSpots},huntCount,get skyIsl(){return skyIsl},get home(){return home},get voidW(){return voidW},get peace(){return peace},get netGuest(){return netGuest},done,
 get seed(){return seed},get stick(){return stick},hero(on){document.body.classList.toggle('hero',!!on)},clouds:()=>CLC.map(c=>[c[0]+(nowS*.7)%CLOUDP-64,c[1],c[2]]),netEv,animalHit,get photos(){return photos},TJOBS,get shopJob(){return shopJob},set shopJob(v){shopJob=v},tune,get keep(){return keep},PETNAMES,wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
 // THE LOOK: the simple look (no corner shading, shadows, halos, grade or effects) for slow phones, and a test hook
-function setSimpleLook(v){AOON=v?0:1;for(const c of chunks)c.dirty=true}
+function setSimpleLook(v){const on=v?0:1;if(on===AOON)return;AOON=on;for(const c of chunks)c.dirty=true}
+// the switch sits next to the Look button in Settings and is remembered with the other settings
+try{const sb=$('sensb');if(sb&&!$('simpb')){const b=document.createElement('button');b.id='simpb';sb.after(b);const up=()=>{b.textContent='🪶 Simple look: '+(sets.simple?'On':'Off')};up();
+  b.addEventListener('click',()=>{sets.simple=sets.simple?0:1;setSimpleLook(sets.simple);up();saveSets()})}}catch(e){}
+if(sets.simple)setSimpleLook(1);
 window.__dbg.look={setSimple:setSimpleLook,get on(){return AOON},JU,eyeInGround};
 })();
 </script>
