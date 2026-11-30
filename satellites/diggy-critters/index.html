@@ -1996,13 +1996,13 @@ function pickSlot(b){
 // ---------- input: touch ----------
 let joy=null,look=null,pend=null;const ring=$('ring'),nub=$('nub'),padEl=$('pad');
 const STICK_MOVE=10,STICK_HOLD=400; // 400 ms: a small child's tap can last 300 ms, and a tap must never turn into the stick
-function stickOn(moved){const p=pend;pend=null;if(!p)return;clearTimeout(p.tm);joy={id:p.id,sx:p.sx,sy:p.sy,t0:p.t0,moved:!!moved};ring.style.display='block';ring.style.left=p.sx+'px';ring.style.top=p.sy+'px';nub.style.transform='';padEl.style.opacity='0'}
+function stickOn(moved){const p=pend;pend=null;if(!p)return;clearTimeout(p.tm);joy={id:p.id,sx:p.sx,sy:p.sy,ts0:p.ts0,moved:!!moved};ring.style.display='block';ring.style.left=p.sx+'px';ring.style.top=p.sy+'px';nub.style.transform='';padEl.style.opacity='0'}
 const SENS=[.5,.75,1,1.35,1.8],SENSN=['Very slow','Slow','Normal','Fast','Very fast'];
 cv.addEventListener('touchstart',e=>{e.preventDefault();
   for(const t of e.changedTouches){
-    const ts=e.timeStamp||performance.now();
-    if(!joy&&!pend&&(sets.left?t.clientX>innerWidth*.55:t.clientX<innerWidth*.45)&&t.clientY>innerHeight*.4){const p={id:t.identifier,sx:t.clientX,sy:t.clientY,t0:ts};p.tm=setTimeout(()=>{if(pend===p)stickOn()},STICK_HOLD);pend=p}
-    else if(!look)look={id:t.identifier,x:t.clientX,y:t.clientY,moved:0,t0:ts,last:0,fired:false}}
+    const ts=e.timeStamp,now0=performance.now(); // ts: the event's own clock, only compared with another event's; now0: the frame clock
+    if(!joy&&!pend&&(sets.left?t.clientX>innerWidth*.55:t.clientX<innerWidth*.45)&&t.clientY>innerHeight*.4){const p={id:t.identifier,sx:t.clientX,sy:t.clientY,t0:now0,ts0:ts};p.tm=setTimeout(()=>{if(pend===p)stickOn()},STICK_HOLD);pend=p}
+    else if(!look)look={id:t.identifier,x:t.clientX,y:t.clientY,moved:0,t0:now0,ts0:ts,last:0,fired:false}}
 },{passive:false});
 cv.addEventListener('touchmove',e=>{e.preventDefault();
   for(const t of e.changedTouches){
@@ -2015,11 +2015,11 @@ cv.addEventListener('touchmove',e=>{e.preventDefault();
 },{passive:false});
 function tEnd(e){e.preventDefault();
   for(const t of e.changedTouches){
-    const te=e.timeStamp||performance.now();
+    const te=e.timeStamp;
     if(pend&&t.identifier===pend.id){const p=pend;pend=null;clearTimeout(p.tm);if(e.type==='touchend'&&!paused)act(selB!==0,false,dirAt(p.sx,p.sy))}
     // a touch that never moved and ended within the hold time is a tap, even if a slow frame had already raised the stick
-    else if(joy&&t.identifier===joy.id){const q=joy;joy=null;inp.mx=inp.mf=0;ring.style.display='none';padEl.style.opacity='';if(e.type==='touchend'&&!q.moved&&te-q.t0<STICK_HOLD&&!paused)act(selB!==0,false,dirAt(q.sx,q.sy))}
-    else if(look&&t.identifier===look.id){if(e.type==='touchend'&&look.moved<14&&te-look.t0<400&&!look.fired)act(selB!==0,false,dirAt(look.x,look.y));look=null;progEl.style.left=progEl.style.top=''}}}
+    else if(joy&&t.identifier===joy.id){const q=joy;joy=null;inp.mx=inp.mf=0;ring.style.display='none';padEl.style.opacity='';if(e.type==='touchend'&&!q.moved&&te-q.ts0<STICK_HOLD&&!paused)act(selB!==0,false,dirAt(q.sx,q.sy))}
+    else if(look&&t.identifier===look.id){if(e.type==='touchend'&&look.moved<14&&te-look.ts0<400&&!look.fired)act(selB!==0,false,dirAt(look.x,look.y));look=null;progEl.style.left=progEl.style.top=''}}}
 cv.addEventListener('touchend',tEnd,{passive:false});cv.addEventListener('touchcancel',tEnd,{passive:false});
 function holdBtn(el,key){
   const on=e=>{e.preventDefault();inp[key]=true;el.classList.add('dn')},off=e=>{e.preventDefault();inp[key]=false;el.classList.remove('dn')};
