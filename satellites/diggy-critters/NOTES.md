@@ -294,3 +294,18 @@ Full run: t1 screenshots, no errors; t2 28/28; t3 23/23; t5 1/1; t6 37/37; t7 52
 - t8 visitor_sees_owner_painted_blocks failed once; painting eight tiles re-uploaded the padded atlas eight times, so the upload is now batched (one per burst). Rerun: 53/53.
 - t10 sticker book failed once: that world had no reachable chicken (the found list stopped at Pig, Cow, Sheep, Villager). Rerun of the book part: 6/6. Not a look change; left as a known flake.
 - Lamp halos are pulled 0.85 toward the eye and 2.1 wide, after the first night shot showed them hidden inside the lamp block.
+
+## 9. After shots (sheets in /tmp/diggy-look/sheets/: 1_before_after_views.png, 2_before_after_trader_night_worst.png, 3_juice.png)
+Would an 8 year old say it got better, pair by pair:
+- Village: yes, a little. The sky is a real blue and corners are shaded, but from eye level it is still mostly flat green blocks.
+- Tree line: yes. The leaves read as bushy pom-poms instead of plus signs, and the sheep has a big face and a shadow.
+- Horizon: yes. Blue sky, soft distance, the daisies are round; the faint seams on the grass make the field read as blocks.
+- Pit: a little. The warmer earth and pebbles help; corner shading at the rim shows but is subtle.
+- Cave: barely. The stone has pebbles instead of crosses and the corners darken, but it is the same busy room.
+- Critters: yes. The bunny has a big face, pink ears and a shadow; the chicken has a face.
+- Trader: mixed. She now turns to face you and has a face, but in this shot she walked close and her head is cut off by the frame.
+- Night: yes. A deep blue night instead of a black blob, the lamp glows, things still read.
+- Under the floor: yes. A dark earthy screen instead of the world floating in the sky.
+- Edge of the world: yes, the clearest win. A sea to the horizon and a soft sun instead of a cream void and an egg-yolk sun.
+Final speed run (4x, noisy box): village 6.8 ms median, whole world 15.1 ms, chunk rebuild median 7.6 ms (before, same script, quieter box: 2.2, 6.3, 5.1; the back-to-back A/B in part 8 is the fairer number, about +3 ms).
+Still poor: eye-level frames are still dominated by big flat blocks; water is untouched (next lane); the trader shot frames badly; the cost is over the 2 ms line and has not been measured on a phone.
