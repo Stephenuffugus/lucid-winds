@@ -3144,7 +3144,9 @@ function folCatchUp(a){for(let k=0;k<8;k++){const an=k*.785+P.yaw+Math.PI,x=P.x+
 function followStep(a,dt){
   const L=followers(),i=L.indexOf(a),ld=i>0?L[i-1]:null,pd=Math.hypot(P.x-a.x,P.z-a.z);
   if(pd>22||Math.abs(P.y-a.y)>10){if(P.ground&&!P.fly){petTeleport(a);return 1}if(pd>26&&folCatchUp(a))return 1}
-  const tx=ld?ld.x:P.x,tz=ld?ld.z:P.z,gap=ld?1.3:2.2,dx=tx-a.x,dz=tz-a.z,d=Math.hypot(dx,dz);
+  // each one aims a little to the left or right of the one in front, so the line zigzags and every face shows
+  let tx=ld?ld.x:P.x,tz=ld?ld.z:P.z;if(ld){const ex=tx-a.x,ez=tz-a.z,el=Math.hypot(ex,ez)||1,o=i%2?.45:-.45;tx+=-ez/el*o;tz+=ex/el*o}
+  const gap=ld?1.3:2.2,dx=tx-a.x,dz=tz-a.z,d=Math.hypot(dx,dz);
   let m=1;
   if(d>gap){if(a.timer<=0||!a.follow){a.heading=Math.atan2(dx,dz);a.timer=.25}a.follow=1;a.moving=true;m=d>gap+5?2.4:d>gap+1.5?1.7:1.15}
   else{a.follow=0;a.moving=false;a.timer=.4;let dh=Math.atan2(P.x-a.x,P.z-a.z)-a.heading;dh=Math.atan2(Math.sin(dh),Math.cos(dh));a.heading+=dh*Math.min(1,dt*4)}

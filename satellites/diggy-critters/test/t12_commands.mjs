@@ -115,8 +115,9 @@ if (!only || only === 'ten') {
   await pg.evaluate('()=>{const d=__dbg,L=d.cmd.followers();for(const a of d.animals)if(a.kept&&!L.includes(a)){a.x+=40}}'); await pg.wait_game(2500);
   // walk a few steps so the three line up behind, then turn round to look at them
   await pg.evaluate('()=>{const d=__dbg;d.P.yaw=Math.PI/2;window.walk=setInterval(()=>{d.inp.mf=1},50)}'); await pg.wait_game(2500); await pg.evaluate('()=>{clearInterval(walk);__dbg.inp.mf=0}'); await pg.wait_game(1500);
-  await pg.evaluate('()=>{const d=__dbg,L=d.cmd.followers();let x=0,z=0;for(const a of L){x+=a.x;z+=a.z}x/=L.length;z/=L.length;d.P.yaw=Math.atan2(x-d.P.x,-(z-d.P.z));d.P.pitch=-.42}'); await pg.wait_game(300);
-  await pg.screenshot({ path: S + 'c3_three_following.png' });
+  // seen from a step back and above, so the line shows (from the player's own eyes it lines up behind the first one)
+  await pg.evaluate('()=>{const d=__dbg,L=d.cmd.followers();let x=0,z=0;for(const a of L){x+=a.x;z+=a.z}x/=L.length;z/=L.length;d.P.yaw=Math.atan2(x-d.P.x,-(z-d.P.z))+.5;d.view.setView(1,0);d.view.VIEW.d=6;d.P.pitch=-.75}'); await pg.wait_game(1200);
+  await pg.screenshot({ path: S + 'c3_three_following.png' }); await pg.evaluate('()=>__dbg.view.setView(0,0)');
   ok('no_page_errors_ten', errs.length === 0, errs);
   await ctx.close();
 }
