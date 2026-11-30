@@ -25,7 +25,7 @@ if (!only || only === 'tap') {
     for(let dz=-6;dz<=6;dz++)for(let dx=-6;dx<=6;dx++)for(let dy=0;dy<6;dy++)d.setBlock(x+dx,y+dy,z+dz,0);
     stand(x,y,z);d.P.yaw=0;d.P.pitch=-.15;d.setSel(0);d.tier=0;
     // pick a cell 3 to 4 ahead whose middle lands well off the crosshair and away from every button
-    window.find=(ok)=>{for(let dz=-3;dz>=-5;dz--)for(let dx=-3;dx<=3;dx++)for(let dy=-1;dy<=2;dy++){const s=d.scr(x+dx+.5,y+dy+.5,z+dz+.5);if(s&&ok(s))return {x:x+dx,y:y+dy,z:z+dz}}return null};
+    window.find=(ok)=>{for(let dz=-3;dz>=-5;dz--)for(let dx=-3;dx<=3;dx++)for(let dy=0;dy<=2;dy++){const s=d.scr(x+dx+.5,y+dy+.5,z+dz+.5);if(s&&ok(s))return {x:x+dx,y:y+dy,z:z+dz}}return null};
     const btn=s=>[...document.querySelectorAll('button,#pad')].some(e=>{const r=e.getBoundingClientRect();return r.width&&s[0]>r.left-20&&s[0]<r.right+20&&s[1]>r.top-20&&s[1]<r.bottom+20});
     window.T=find(s=>Math.hypot(s[0]-innerWidth/2,s[1]-innerHeight/2)>100&&s[0]>40&&s[0]<innerWidth-40&&s[1]>160&&s[1]<innerHeight-200&&!btn(s));
     d.setBlock(T.x,T.y,T.z,B.STONE);return [x,y,z]}`;
@@ -72,12 +72,41 @@ if (!only || only === 'tap') {
   // One Block: the magic block is dug by plain taps from its opening view
   const [c2, p2, e2] = await fresh();
   await enterKind(p2, 'one'); await p2.wait_for_timeout(600);
+  r = await p2.evaluate('()=>{const d=__dbg,h=d.raycast([d.P.x,d.P.y+1.6,d.P.z],d.fwd(),6);return {h:h&&[h.x,h.y,h.z],OB:d.OB,ob:d.ob,clear:d.viewClear(d.P.x,d.P.y,d.P.z,d.P.yaw,d.P.pitch)}}');
+  ok('one_block_under_aim', r.h && r.h.join() === r.OB.join() && r.clear, r);
   let taps = 0;
   for (; taps < 30; taps++) { const q = await p2.evaluate('()=>{const d=__dbg;return d.scr(d.OB[0]+.5,d.OB[1]+.75,d.OB[2]+.5)}'); await tap(p2, q[0], q[1]); if (await p2.evaluate('()=>__dbg.ob') > 0) { taps++; break } }
   r = await p2.evaluate('()=>__dbg.ob');
   ok('one_block_dug_by_taps', r >= 1 && taps <= 12, { ob: r, taps });
   ok('no_page_errors_one', e2.length === 0, e2);
   await c2.close();
+}
+
+if (!only || only === 'views') {
+  const shots = [];
+  for (const kind of ['creative', 'survival', 'peaceful', 'sky', 'one', 'flat', 'hunt']) {
+    const [ctx, pg, errs] = await fresh();
+    await enterKind(pg, kind); await pg.wait_for_timeout(1500);
+    const r = await pg.evaluate(`()=>{const d=__dbg,P=d.P,eye=[P.x,P.y+1.6,P.z];
+      const inView=(x,y,z,m,sl)=>{const s=d.scr(x,y,z);return !!s&&s[0]>(m||10)&&s[0]<innerWidth-(m||10)&&s[1]>(m||10)&&s[1]<innerHeight-90&&d.seesPoint(eye[0],eye[1],eye[2],x,y,z,sl||1.3)};
+      const crit=d.animals.filter(a=>!a.hostile&&Math.hypot(a.x-P.x,a.z-P.z)<16&&inView(a.x,a.y+.6,a.z,20)).map(a=>a.sp.n);
+      let land=null;const w=d.game;
+      if(w==='classic'||w==='hunt'){const v=d.villages[0];land=v&&inView(v.x+.5,d.heights[v.z*d.W+v.x]+3.5,v.z+.5,20,2.5)}
+      else if(w==='sky'){land=d.skyIsl.some(s=>inView(s.x+.5,s.y+1.5,s.z+.5,20))}
+      else if(w==='one'){const h=d.raycast(eye,d.fwd(),6);land=!!h&&[h.x,h.y,h.z].join()===d.OB.join()}
+      else if(w==='flat'){land=inView(63.5,33.5,58.5,20)}
+      return {w,clear:d.viewClear(P.x,P.y,P.z,P.yaw,P.pitch),crit,land,pos:[+P.x.toFixed(1),+P.y.toFixed(1),+P.z.toFixed(1),+P.yaw.toFixed(2),+P.pitch.toFixed(2)]}}`);
+    const needCrit = kind !== 'one' && kind !== 'sky';
+    ok('first_view_' + kind, r.clear && r.land && (!needCrit || r.crit.length >= 1), r);
+    const f = S + 'b_first_' + kind + '.png'; await pg.screenshot({ path: f }); shots.push([kind, f]);
+    ok('no_page_errors_' + kind, errs.length === 0, errs);
+    await ctx.close();
+  }
+  // a contact sheet of the seven first frames
+  const [cs, sp] = await newpage(b, 7 * 280, 640);
+  const { readFileSync } = await import('fs');
+  await sp.set_content('<body style="margin:0;background:#222;display:flex;gap:4px;font:16px sans-serif;color:#fff">' + shots.map(([k, f]) => '<div><div style="height:24px">' + k + '</div><img style="width:276px" src="data:image/png;base64,' + readFileSync(f).toString('base64') + '"></div>').join('') + '</body>');
+  await sp.screenshot({ path: S + 'b_first_views_sheet.png' }); await cs.close();
 }
 
 await b.close();

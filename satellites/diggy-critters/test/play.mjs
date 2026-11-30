@@ -38,7 +38,8 @@ const hunt = await pg.evaluate(`()=>{const d=__dbg,sp=d.huntSpots.slice();let x=
 M.treasureHunt = hunt; ok('treasure_hunt_finished', hunt.found === 10 && hunt.fin === 1, hunt);
 // ---------- 3. One Block into its second phase ----------
 await pg.tap('#menub'); await pg.wait_for_timeout(200); await pg.tap('#mOne'); await pg.wait_for_timeout(1200);
-const one = await pg.evaluate(`()=>{const d=__dbg;d.setSel(0);let taps=0;const t0=d.ptime;while(d.obPhase()<1&&taps<400){const[x,y,z]=d.OB;d.P.pitch=-1.55;d.act(false,taps>0);taps++}
+// 30 Nov: new One Block worlds start on a cloud porch; the block is dug from there, aimed at like a child would
+const one = await pg.evaluate(`()=>{const d=__dbg;d.setSel(0);let taps=0;const t0=d.ptime;while(d.obPhase()<1&&taps<400){const[x,y,z]=d.OB;const dx=x+.5-d.P.x,dy=y+.5-(d.P.y+1.6),dz=z+.5-d.P.z;d.P.yaw=Math.atan2(dx,-dz);d.P.pitch=Math.atan2(dy,Math.hypot(dx,dz));d.act(false,taps>0);taps++}
   let blocks=0;for(const k in d.inv)blocks+=d.inv[k];return {phase:d.PHASES[d.obPhase()].n,ob:d.ob,taps,blocks,gems:d.gems,animals:d.animals.length}}`);
 M.oneBlock = one; ok('one_block_second_phase', one.phase === 'Forest' && one.ob === 40, one);
 // ---------- 4. a faint and a safe wake-up (falls in Survival) ----------
