@@ -1,17 +1,14 @@
 # Diggy Critters lane 3a (water and the tall sky): where the work stands
 
-Branch diggy-3a-nov30 in /tmp/lw-diggy-3a, cut from 0.3 (1d2105f4f). Scratch /tmp/diggy-3a/ (shots in /tmp/diggy-3a/shots/, look script /tmp/diggy-3a/shots.mjs).
+Branch diggy-3a-nov30 in /tmp/lw-diggy-3a, cut from 0.3 (1d2105f4f). Scratch /tmp/diggy-3a/ (shots /tmp/diggy-3a/shots/, look scripts shots.mjs and tallshots.mjs, http server for t13 on 8981 serving /tmp/diggy-3a/www with old/ = 0.3 and new/ = this folder; pid in /tmp/diggy-3a/http.pid).
 
-## Done (in code, syntax clean)
-- Part 1.1 see-through water pass (own shader, ripples, sun sparkle, depth colour; the edge sea uses it too); under-water view (water colour fog, light from above)
-- Part 1.2 floating, DIVE button (the DOWN button), climb-out
-- Part 1.3 placing on water, under water, Bucket item (-9), Water and Lily pad blocks in the creative bar
-- Part 1.4 flat world pond + sea bay (new worlds only, world version 3), Sky Island oasis pool, fish in every body of water
-- test/t12_water.mjs written
+## Done in code (syntax clean), see NOTES.md "Lane 3a"
+- Part 1 water: pass, floating + DIVE, building on water, bucket, lily pads, flat pond + bay, oasis, fish everywhere
+- Part 2 tall sky: sections to 2048, saves (hi buffer), fly speed, pillar helper, altitude fog/far/sky, cloud deck, day stars, ring + star pig
+- cache 20261130w3a
 
 ## Half done
-- browser look and t12 run: waiting on the shared browser queue
+- browser runs: t12_water (second run after test fixes), perf_water, tallshots, t13_tall were queued behind other builders (the shared lock was busy 40+ minutes)
 
 ## Next
-- Part 1.5 speed measurement across the biggest lake at 4x throttle
-- Part 2 (tall sky): sparse 16x16x16 sections above y=64 (plan in NOTES.md "Lane 3a")
+- read their results, fix, run test/run_all.sh, shots at 390x844, report
