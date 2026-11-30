@@ -124,7 +124,7 @@ await ev(pg, '()=>{const d=__dbg;d.spawn();d.setTod(.72)}');
 await pg.wait_game(9000);
 const gl = await ev(pg, '()=>__dbg.animals.filter(a=>a.hostile).length');
 await pg.screenshot({ path: S + 'd8_night_gloop.png' });
-await ev(pg, '()=>{__dbg.setTod(.2)}'); await pg.wait_for_timeout(600);
+await ev(pg, '()=>{__dbg.setTod(.2)}'); await pg.wait_game(600);
 const gl2 = await ev(pg, '()=>__dbg.animals.filter(a=>a.hostile).length');
 ok('gloops_night_only', gl > 0 && gl2 === 0, [gl, gl2]);
 await unpanel(pg);
