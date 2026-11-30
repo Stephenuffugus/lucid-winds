@@ -6,9 +6,9 @@
 <title>Diggy Critters</title>
 <meta name="description" content="A cozy dig-and-build game with critters you can invent.">
 <meta name="theme-color" content="#2f9fe0">
-<link rel="manifest" href="./manifest.webmanifest?v=20261130b">
-<link rel="icon" href="./icon-192.png?v=20261130b">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261130b">
+<link rel="manifest" href="./manifest.webmanifest?v=20261130c">
+<link rel="icon" href="./icon-192.png?v=20261130c">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261130c">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;touch-action:none;overscroll-behavior:none}
@@ -22,11 +22,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;font-family:ui
 #stats .hb i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ff9ec4,#f0507f);border-radius:9px}
 #stats .hb b{position:relative;display:block;font-size:12.5px;line-height:16px;padding-left:6px}
 #tops{position:fixed;right:10px;top:10px;display:flex;gap:6px}
-.tb{border:0;border-radius:10px;min-width:48px;height:48px;padding:0 10px;font:inherit;font-weight:800;font-size:15px;color:#fff;background:rgba(0,0,0,.45)}
+.tb{border:0;border-radius:12px;min-width:56px;height:56px;padding:0 10px;font:inherit;font-weight:800;font-size:15px;color:#fff;background:rgba(0,0,0,.45)}
 #craftb{display:none}
-#map{position:fixed;right:10px;top:62px;width:86px;height:86px;border:3px solid rgba(255,255,255,.85);border-radius:10px;image-rendering:pixelated;background:#123}
+#map{position:fixed;right:10px;top:80px;width:86px;height:86px;border:3px solid rgba(255,255,255,.85);border-radius:10px;image-rendering:pixelated;background:#123}
 #map.big{width:184px;height:184px}
-@media (orientation:landscape) and (max-height:540px){#map{top:10px;right:200px}#map.big{width:150px;height:150px}}
+@media (orientation:landscape) and (max-height:540px){#map{top:10px;right:200px}#map.big{width:150px;height:150px}#fly{right:112px;bottom:calc(110px + env(safe-area-inset-bottom))}body.left #fly{left:112px}}
 #toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);background:rgba(20,30,50,.82);color:#fff;font-weight:800;font-size:16px;padding:8px 16px;border-radius:14px;pointer-events:none;opacity:0;transition:opacity .25s;max-width:90vw;text-align:center;z-index:20}
 body.pan #toast{top:auto;bottom:calc(86px + env(safe-area-inset-bottom))}
 #panel{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,20,40,.45);z-index:12;padding:10px}
@@ -47,25 +47,24 @@ body.pan #toast{top:auto;bottom:calc(86px + env(safe-area-inset-bottom))}
 .slot.t1{background-color:#8a5a2e}.slot.t2{background-color:#5f6f80}.slot.t3{background-color:#b8901e}.slot.t4{background-color:#1f9fb0}
 #sets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 #sets button{flex:1 1 30%;min-height:48px;border:2px solid #3b2a1a;border-radius:10px;background:#fff;color:#3b2a1a;font:inherit;font-weight:800;font-size:13px;padding:4px}
-#hot{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));overflow-x:auto;background:rgba(0,0,0,.35);scrollbar-width:none;touch-action:pan-x}
+#hot{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px;padding:8px 10px;overflow-x:auto;background:rgba(0,0,0,.35);scrollbar-width:none;touch-action:pan-x}
 #hot::-webkit-scrollbar{display:none}
-.slot{position:relative;flex:0 0 auto;width:52px;height:52px;border-radius:50%;border:3px solid rgba(255,255,255,.55);background-color:#4a5a6e;image-rendering:pixelated;font-size:26px;line-height:46px;text-align:center;padding:0;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.slot{position:relative;flex:0 0 auto;width:64px;height:64px;border-radius:50%;border:3px solid rgba(255,255,255,.55);background-color:#4a5a6e;image-rendering:pixelated;font-size:31px;line-height:58px;text-align:center;padding:0;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.3)}
 .slot.on{border-color:#fff;box-shadow:0 0 0 4px #ffd84a,0 4px 0 rgba(0,0,0,.3);transform:translateY(-4px) scale(1.06)}
 .slot b{position:absolute;right:1px;bottom:-3px;background:rgba(20,30,50,.75);border-radius:8px;padding:0 4px;font:800 12px/1.2 system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 1px 0 #000}
-.rb{position:fixed;right:16px;width:70px;height:70px;border-radius:50%;border:3px solid rgba(255,255,255,.7);background:rgba(0,0,0,.3);color:#fff;font:inherit;font-weight:800;font-size:14px;padding:0}
+.rb{position:fixed;right:16px;width:80px;height:80px;border-radius:50%;border:3px solid rgba(255,255,255,.7);background:rgba(0,0,0,.3);color:#fff;font:inherit;font-weight:800;font-size:14px;padding:0}
 .rb.dn,.rb.act{background:rgba(255,255,255,.42)}
-#jump{bottom:calc(82px + env(safe-area-inset-bottom))}
-#down{bottom:calc(160px + env(safe-area-inset-bottom));display:none}
-#fly{bottom:calc(238px + env(safe-area-inset-bottom));width:56px;height:56px;right:23px;font-size:12px;display:none}
+#jump{bottom:calc(110px + env(safe-area-inset-bottom))}
+#down{bottom:calc(200px + env(safe-area-inset-bottom));display:none}
+#fly{bottom:calc(290px + env(safe-area-inset-bottom));width:72px;height:72px;right:20px;font-size:12px;display:none}
 #ring{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(0,0,0,.15);pointer-events:none;display:none}
-#pad{position:fixed;left:22px;bottom:calc(112px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;border:3px dashed rgba(255,255,255,.55);background:rgba(255,255,255,.12);pointer-events:none;transition:opacity .2s}
+#pad{position:fixed;left:22px;bottom:calc(122px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;border:3px dashed rgba(255,255,255,.55);background:rgba(255,255,255,.12);pointer-events:none;transition:opacity .2s}
 #pad div{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(255,255,255,.35)}
 body.left #pad{left:auto;right:22px}
 #nub{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.75)}
 #wet,#hurt{position:fixed;inset:0;pointer-events:none}
 #wet{background:rgba(30,90,220,.4);display:none}
 #hurt{background:rgba(230,30,30,.45);opacity:0;transition:opacity .35s}
-#start{position:fixed;inset:0;display:flex;background:linear-gradient(rgba(110,195,255,.93),rgba(191,232,255,.93) 60%,rgba(107,191,78,.95) 60%,rgba(79,154,58,.95));padding:14px;overflow:auto;touch-action:pan-y;z-index:14}
 #card{margin:auto;max-width:430px;width:100%;background:#fffdf5;border:4px solid #3b2a1a;border-radius:18px;padding:16px 18px;box-shadow:0 8px 0 #3b2a1a;color:#3b2a1a}
 #card h1{margin:0 0 2px;font-size:30px}
 #card p{margin:4px 0 10px;font-size:14px;line-height:1.4}
@@ -85,6 +84,7 @@ body.left #pad{left:auto;right:22px}
 #mFlat{background:#d08a1c;box-shadow:0 5px 0 #93600f}
 #mHunt{background:#c9472f;box-shadow:0 5px 0 #8a2c1b}
 #mF{background:#e0569b;box-shadow:0 5px 0 #a3336a}
+#photob{background:#d08a1c;box-shadow:0 5px 0 #93600f}
 #mCard{background:#1f9a8f;box-shadow:0 5px 0 #146b63}
 #tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .tag{position:absolute;left:0;top:0;white-space:nowrap;background:rgba(20,30,50,.72);color:#fff;font-weight:800;font-size:13px;padding:2px 8px;border-radius:9px;display:none}
@@ -95,7 +95,7 @@ body.left #pad{left:auto;right:22px}
 #codein{flex:1;min-width:0;height:48px;border:3px solid #3b2a1a;border-radius:10px;background:#fff;color:#3b2a1a;font:900 22px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:4px;text-align:center;text-transform:uppercase;-webkit-user-select:text;user-select:text;padding:0 4px}
 .go{height:48px;border:0;border-radius:10px;background:#3aa655;color:#fff;font:inherit;font-weight:900;font-size:16px;padding:0 16px;box-shadow:0 4px 0 #257339}
 #frb{display:none}
-#offb{bottom:calc(160px + env(safe-area-inset-bottom));display:none;font-size:12px;line-height:1.1}
+#offb{bottom:calc(200px + env(safe-area-inset-bottom));display:none;font-size:12px;line-height:1.1}
 .ml{display:inline}
 @media (max-width:520px){.ml{display:none}}
 #stats{white-space:normal}
@@ -117,15 +117,85 @@ body.left #pad{left:auto;right:22px}
 .sel{-webkit-user-select:text;user-select:text;letter-spacing:1px}
 #critin,#cardin{flex:1;min-width:0;height:48px;border:3px solid #3b2a1a;border-radius:10px;background:#fff;color:#3b2a1a;font:900 14px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;text-align:center;text-transform:uppercase;-webkit-user-select:text;user-select:text;padding:0 4px}
 .pc{display:none}
+/* ---- the shelf, the + page, more, help (30 Nov): big pictures, at most three main choices a screen ---- */
+.scr{position:fixed;inset:0;display:none;flex-direction:column;background:linear-gradient(#8fd0ff,#bfe6ff 55%,#9fdc7c 55%,#7ece52);padding:12px 16px calc(18px + env(safe-area-inset-bottom));z-index:14;color:#3b2a1a;overflow:hidden}
+.sbar{display:flex;align-items:center;gap:10px;flex:0 0 auto}.sbar .fill{flex:1}.ttl{font-size:30px;text-align:center}
+.bk{width:72px;height:72px;border:4px solid #3b2a1a;border-radius:20px;background:#3aa655;color:#fff;font:inherit;font-size:30px;box-shadow:0 5px 0 #3b2a1a;padding:0}
+.q{width:52px;height:52px;border:0;border-radius:16px;background:rgba(255,255,255,.55);color:#3b2a1a;font:inherit;font-weight:900;font-size:24px;padding:0}
+.grid{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;margin:12px auto;width:100%;max-width:440px}
+.wcard{position:relative;flex:1 1 0;min-height:0;max-height:230px;border:4px solid #3b2a1a;border-radius:20px;background:#fffdf5;box-shadow:0 6px 0 #3b2a1a;padding:0;overflow:hidden;font:inherit;color:#3b2a1a;touch-action:manipulation}
+.wcard img,.wcard svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.wcard.cur{border-color:#ffd84a;box-shadow:0 0 0 4px #3b2a1a,0 7px 0 #3b2a1a}
+.wcard .kb{position:absolute;left:8px;top:8px;width:46px;height:46px;border-radius:50%;background:#fffdf5;border:3px solid #3b2a1a;font-size:24px;line-height:40px;text-align:center}
+.wcard .bt{position:absolute;right:8px;top:8px;background:#fffdf5;border:3px solid #3b2a1a;border-radius:14px;padding:4px 10px;font-weight:900;font-size:16px}
+.wcard .hold{position:absolute;left:0;bottom:0;height:10px;width:0;background:#7a5cd6}
+.wcard.holding .hold{width:100%;transition:width 2s linear}
+.wcard.plus{background:rgba(255,255,253,.7);border-style:dashed}.wcard.plus i{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:#3aa655;border:4px solid #3b2a1a}.wcard.plus i:before,.wcard.plus i:after{content:"";position:absolute;left:50%;top:50%;background:#fff;border-radius:4px}.wcard.plus i:before{width:44px;height:10px;margin:-5px 0 0 -22px}.wcard.plus i:after{width:10px;height:44px;margin:-22px 0 0 -5px}
+.wcard.kind b{position:absolute;left:0;right:0;bottom:0;background:rgba(255,253,245,.92);font-size:22px;padding:6px 8px;border-top:3px solid #3b2a1a}
+.wcard.zz img,.wcard.zz svg{filter:saturate(.35) brightness(.85)}.wcard.zz:after{content:"💤";position:absolute;right:10px;top:6px;font-size:34px}
+.snav{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:6px}
+.nv{width:72px;height:64px;border:4px solid #3b2a1a;border-radius:18px;background:#fffdf5;color:#3b2a1a;font:inherit;font-size:26px;box-shadow:0 4px 0 #3b2a1a;padding:0}
+.dots{display:flex;gap:8px}.dots i{width:12px;height:12px;border-radius:50%;background:rgba(59,42,26,.25)}.dots i.on{background:#3b2a1a}
+.dev{margin:0;font-size:12px;text-align:center;color:#3b5a2a;flex:0 0 auto}
+.empty{font-size:60px;text-align:center;margin:auto}
+@media (orientation:landscape) and (max-height:540px){.grid{flex-direction:row;max-width:900px}.wcard{max-height:none}.scr{padding-top:8px}.bk{width:64px;height:64px}}
+#more{overflow:auto;touch-action:pan-y;display:none}
+#more #card{margin:auto;max-width:430px;width:100%;background:#fffdf5;border:4px solid #3b2a1a;border-radius:18px;padding:12px 14px;box-shadow:0 8px 0 #3b2a1a;color:#3b2a1a}
+#modes{display:grid;grid-template-columns:1fr;gap:10px;margin:12px 0}
+#modes .mode{margin:0;font-size:20px;padding:14px 14px;min-height:64px}
+.grown{margin:14px 0 4px;font-size:13px;font-weight:800;opacity:.7}
+#gsets{display:flex;flex-wrap:wrap;gap:6px}#gsets button{flex:1 1 30%;min-height:48px;border:2px dashed #3b2a1a;border-radius:10px;background:#fff;color:#3b2a1a;font:inherit;font-weight:800;font-size:13px;padding:4px}
+#confirm{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,20,40,.55);z-index:16;padding:16px}
+.cbox{width:100%;max-width:340px;background:#fffdf5;border:4px solid #3b2a1a;border-radius:20px;box-shadow:0 6px 0 #3b2a1a;padding:14px;text-align:center}
+#cpic{position:relative;height:150px;border-radius:14px;overflow:hidden;border:3px solid #3b2a1a}#cpic img,#cpic svg{width:100%;height:100%;object-fit:cover;display:block}
+.cbox .ttl{margin:8px 0}.crow{display:flex;gap:14px;justify-content:center}.cb{width:96px;height:72px;border:4px solid #3b2a1a;border-radius:18px;font-size:30px;box-shadow:0 4px 0 #3b2a1a;padding:0}.cb.no{background:#3aa655;color:#fff}.cb.yes{background:#d7cdf5}
+/* the four tiny looping demos behind the "?" (no words) */
+.demos{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px auto;width:100%;max-width:440px;align-content:center}
+.demo{position:relative;height:150px;border:4px solid #3b2a1a;border-radius:18px;background:#bfe6ff;overflow:hidden;box-shadow:0 5px 0 #3b2a1a}
+.demo i{position:absolute;display:block}
+.demo .blk{left:50%;top:38%;width:46px;height:46px;margin:-23px 0 0 -23px;background:#d69660;border:3px solid #3b2a1a;border-top:12px solid #7ece52;border-radius:6px}
+.hand{width:34px;height:46px;border-radius:17px 17px 12px 12px;background:#ffd9b8;border:3px solid #3b2a1a}
+.hand:before{content:"";position:absolute;left:4px;top:-20px;width:12px;height:28px;border-radius:7px;background:#ffd9b8;border:3px solid #3b2a1a;border-bottom:0}
+.demo .hand{left:50%;top:44%;margin-left:-8px}
+.d1 .blk{animation:dpop 2.4s infinite}.d1 .hand{animation:dtap 2.4s infinite}
+.d3 .blk{animation:dpop3 3s infinite}.d3 .hand{animation:dhold 3s infinite}.d3 .bar{left:28%;right:28%;top:10px;height:10px;border:2px solid #3b2a1a;border-radius:6px;background:linear-gradient(90deg,#ffd84a 50%,#fff 50%);background-size:200% 100%;animation:dbar 3s infinite}
+.d4 .slot{left:12px;bottom:12px;width:44px;height:44px;border-radius:50%;border:4px solid #ffd84a;background:#ea5a62}.d4 .blk.ghost{background:#ea5a62;border-top-color:#ea5a62;animation:dplace 2.6s infinite}.d4 .hand{animation:dtap4 2.6s infinite}
+.d2{background:#7ece52}.padc,.thumb{border-radius:50%}.d2 .padc{left:22px;bottom:16px;width:92px;height:92px;border:3px dashed #fff;background:rgba(255,255,255,.2)}
+.thumb{width:40px;height:40px;background:#ffd9b8;border:3px solid #3b2a1a}.d2 .thumb{left:46px;bottom:42px;animation:dthumb 2.4s infinite}
+@keyframes dtap{0%,30%{transform:translateY(14px)}40%{transform:translateY(0)}55%,100%{transform:translateY(14px)}}
+@keyframes dpop{0%,38%{opacity:1;transform:scale(1)}48%{opacity:0;transform:scale(1.4)}85%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:scale(1)}}
+@keyframes dhold{0%,10%{transform:translateY(14px)}18%,75%{transform:translateY(0)}85%,100%{transform:translateY(14px)}}
+@keyframes dbar{0%,18%{background-position:100% 0}70%{background-position:0 0}100%{background-position:0 0}}
+@keyframes dpop3{0%,70%{opacity:1;transform:scale(1)}78%{opacity:0;transform:scale(1.4)}95%{opacity:0}100%{opacity:1}}
+@keyframes dplace{0%,45%{opacity:0;transform:scale(.4)}55%,85%{opacity:1;transform:scale(1)}100%{opacity:0}}
+@keyframes dtap4{0%{transform:translate(-62px,58px)}25%{transform:translate(-62px,70px)}40%,48%{transform:translate(0,14px)}52%{transform:translate(0,0)}60%,100%{transform:translate(0,14px)}}
+@keyframes dthumb{0%,100%{transform:translate(0,0)}25%{transform:translate(0,-26px)}50%{transform:translate(24px,-6px)}75%{transform:translate(-22px,4px)}}
+/* the first-launch hint: drawn hand and thumb, no words, gone once she has dug and walked */
+#hint{position:fixed;inset:0;pointer-events:none;display:none;z-index:9}
+#hint .h1{position:absolute;left:50%;top:58%;width:0;height:0;transition:opacity .5s}#hint .h1:before{content:"";position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:4px solid rgba(255,255,255,.95);animation:hring 1.6s infinite}
+#hint .hand{position:absolute;left:-6px;top:6px;animation:htap 1.6s infinite}
+#hint .h2{position:absolute;left:80px;bottom:calc(170px + env(safe-area-inset-bottom));transition:opacity .5s}body.left #hint .h2{left:auto;right:80px}
+#hint .thumb{position:absolute;left:-20px;top:-20px;width:44px;height:44px;animation:hthumb 2.4s infinite}
+#hint.dug .h1,#hint.walked .h2{opacity:0}
+@keyframes htap{0%,35%{transform:translateY(10px)}45%{transform:translateY(-2px)}60%,100%{transform:translateY(10px)}}
+@keyframes hring{0%,40%{transform:scale(.4);opacity:0}50%{opacity:1}100%{transform:scale(1.3);opacity:0}}
+@keyframes hthumb{0%,100%{transform:translate(0,0)}25%{transform:translate(0,-30px)}50%{transform:translate(26px,-8px)}75%{transform:translate(-24px,4px)}}
+/* saved: a small green tick; not saved: an orange "!" that keeps trying (tap it to try now) */
+#savetick{position:fixed;left:50%;top:16px;margin-left:-19px;width:38px;height:38px;border-radius:50%;background:#3aa655;border:3px solid #fff;box-shadow:0 2px 0 rgba(0,0,0,.3);opacity:0;transform:scale(.6);transition:opacity .3s,transform .3s;pointer-events:none;z-index:8}
+#savetick:after{content:"";position:absolute;left:11px;top:5px;width:9px;height:16px;border:solid #fff;border-width:0 4px 4px 0;transform:rotate(45deg)}
+#savetick.on{opacity:1;transform:scale(1)}
+#savewarn{position:fixed;left:50%;top:12px;margin-left:-32px;width:64px;height:64px;border-radius:50%;background:#f8963f;border:4px solid #fff;color:#fff;font:900 34px/1 system-ui,sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.3);display:none;z-index:13;animation:wpulse 1.6s infinite}
+@keyframes wpulse{50%{transform:scale(1.1)}}
+#worldsb{min-width:64px;height:64px;font-size:28px;border-radius:16px;padding:0}
 /* bigger buttons for small hands */
-body.big .rb{width:88px;height:88px;font-size:17px}body.big #jump{bottom:calc(86px + env(safe-area-inset-bottom))}body.big #down,body.big #offb{bottom:calc(184px + env(safe-area-inset-bottom))}body.big #fly{width:70px;height:70px;bottom:calc(282px + env(safe-area-inset-bottom))}
-body.big .slot{width:62px;height:62px;font-size:31px;line-height:56px}body.big .tb{height:56px;min-width:56px;font-size:18px}body.big #map{top:72px}
+body.big .rb{width:92px;height:92px;font-size:17px}body.big #jump{bottom:calc(120px + env(safe-area-inset-bottom))}body.big #down,body.big #offb{bottom:calc(222px + env(safe-area-inset-bottom))}body.big #fly{width:80px;height:80px;bottom:calc(324px + env(safe-area-inset-bottom))}
+body.big .slot{width:76px;height:76px;font-size:36px;line-height:70px}body.big .tb{height:64px;min-width:64px;font-size:18px}body.big #worldsb{min-width:76px;height:76px}body.big #map{top:92px}body.big #pad{bottom:calc(134px + env(safe-area-inset-bottom))}
 /* left hand: the walking stick goes on the right, the jump and fly buttons on the left */
-body.left .rb{right:auto;left:16px}body.left #fly{left:23px}body.big.left #fly{left:25px}
+body.left .rb{right:auto;left:16px}body.left #fly{left:20px}body.big.left #fly{left:22px}
 /* calm: no sliding, no lifting, no flashing */
 body.calm *{transition:none!important;animation:none!important}body.calm .slot.on{transform:none}body.calm #hurt{display:none}
 /* picture mode for the arcade card: only through the test hook, never a visible control */
-body.hero #pad,body.hero #stats,body.hero #tops,body.hero #map,body.hero #hot,body.hero #cross,body.hero #toast,body.hero .rb,body.hero #ring,body.hero #prog,body.hero #tags,body.hero #wet,body.hero #hurt{display:none!important}
+body.hero #pad,body.hero #savetick,body.hero #savewarn,body.hero #hint,body.hero #stats,body.hero #tops,body.hero #map,body.hero #hot,body.hero #cross,body.hero #toast,body.hero .rb,body.hero #ring,body.hero #prog,body.hero #tags,body.hero #wet,body.hero #hurt{display:none!important}
 @media (hover:hover) and (pointer:fine){.pc{display:list-item}.ph{display:none}.rb,#pad{display:none!important}}
 </style>
 </head>
@@ -134,7 +204,7 @@ body.hero #pad,body.hero #stats,body.hero #tops,body.hero #map,body.hero #hot,bo
 <div id="wet"></div><div id="hurt"></div>
 <div id="cross"></div><div id="prog"><i></i></div>
 <div id="stats"></div>
-<div id="tops"><button id="frb" class="tb">😀</button><button id="goalb" class="tb">⭐</button><button id="craftb" class="tb">🔨</button><button id="makeb" class="tb">✨</button><button id="menub" class="tb">☰<span class="ml"> Menu</span></button></div>
+<div id="tops"><button id="frb" class="tb">😀</button><button id="goalb" class="tb">⭐</button><button id="craftb" class="tb">🔨</button><button id="makeb" class="tb">✨</button><button id="worldsb" class="tb" aria-label="My worlds">🌍</button></div>
 <canvas id="map" width="128" height="128"></canvas>
 <div id="tags"></div>
 <div id="toast"></div>
@@ -145,43 +215,36 @@ body.hero #pad,body.hero #stats,body.hero #tops,body.hero #map,body.hero #hot,bo
 <button id="offb" class="rb">HOP<br>OFF</button>
 <button id="jump" class="rb">JUMP</button>
 <div id="hot"></div>
-<div id="start"><div id="card">
-<h1>⛏️ Diggy Critters</h1>
-<p>Pick a way to play. Creative, Survival and Peaceful share one world. The others each keep their own.</p>
-<div id="modes">
-<button id="mC" class="mode">🎨 Creative<small>Every block, forever. You can fly!</small></button>
-<button id="mS" class="mode">❤️ Survival<small>Collect blocks. Gloops come out at night.</small></button>
-<button id="mP" class="mode">🌼 Peaceful<small>Survival with no Gloops at all.</small></button>
-<button id="mSky" class="mode">☁️ Sky Island<small>A tiny island in the sky. Build bridges!</small></button>
-<button id="mOne" class="mode">🧊 One Block<small>One magic block that never runs out.</small></button>
-<button id="mFlat" class="mode">📐 Flat Builder<small>A huge flat world, ready to build on.</small></button>
-<button id="mHunt" class="mode">🗺️ Treasure Hunt<small>Find 10 hidden chests.<span id="huntbest"></span></small></button>
-<button id="mCard" class="mode">🃏 World Card<small>Make up your own kind of world and its rules.</small></button>
-<button id="mF" class="mode">👫 Friends<small>Share a room code and build together.</small></button>
-</div>
-<ul>
-<li class="ph"><b>Left thumb</b> walks · <b>drag</b> looks around</li>
-<li class="ph"><b>Tap</b> to dig with ⛏️ or place your block · <b>hold</b> to keep going</li>
-<li class="pc"><b>WASD</b> walk · <b>Space</b> jump · <b>F</b> fly · <b>Shift</b> fly down</li>
-<li class="pc"><b>Left click</b> dig · <b>Right click</b> place · <b>1–9</b> pick</li>
-<li class="pc"><b>C</b> craft · <b>G</b> goals · <b>R</b> hop off a pet · <b>Esc</b> close a panel</li>
-<li>Tap animals and villagers to say hi. Feed an animal to make a pet friend, then tap your pet to ride it or give it a job. Sleep in a bed to skip the night.</li>
-<li>Plant seeds from tall grass, craft better pickaxes 🔨, and finish your ⭐ goals!</li>
-<li>In the sky worlds, pick a block and tap the ground under your feet to build a bridge forwards.</li>
-<li>Tap <b>✨</b> to invent your own critters, paint your own blocks, and build races for your friends.</li>
-</ul>
-<div id="sets"><button id="sensb">👀 Look: Normal</button><button id="sndb">🔊 Sound: On</button><button id="musb">🎵 Music: Off</button><button id="bigb">🔍 Big buttons: Off</button><button id="leftb">✋ Left hand: Off</button><button id="calmb">🌙 Calm: Off</button><button id="photob">📷 My photos</button></div>
-<button id="newb">🌍 Start this world over</button>
-<p id="devline" style="margin:8px 0 0;font-size:12px;text-align:center;color:#8a7a66"></p>
+<div id="start" class="scr"><div class="sbar"><button id="backb" class="bk" aria-label="Back to my world">▶️</button><span class="fill"></span><button id="helpb" class="q" aria-label="How to play">?</button><button id="moreb" class="q" aria-label="More">⋯</button></div>
+<div id="shelf" class="grid"></div>
+<div class="snav"><button id="shprev" class="nv" aria-label="Back">◀</button><span id="shdots" class="dots"></span><button id="shnext" class="nv" aria-label="More worlds">▶</button></div>
+<p id="devline" class="dev"></p></div>
+<div id="kinds" class="scr"><div class="sbar"><button id="kback" class="bk" aria-label="Back">◀</button><span class="fill"></span></div>
+<div id="kgrid" class="grid"></div>
+<div class="snav"><button id="kdprev" class="nv" aria-label="Back">◀</button><span id="kddots" class="dots"></span><button id="kdnext" class="nv" aria-label="More kinds">▶</button></div></div>
+<div id="sleepy" class="scr"><div class="sbar"><button id="sback" class="bk" aria-label="Back">◀</button><span class="fill ttl">💤</span></div>
+<div id="sgrid" class="grid"></div>
+<div class="snav"><button id="slprev" class="nv" aria-label="Back">◀</button><span id="sldots" class="dots"></span><button id="slnext" class="nv" aria-label="More">▶</button></div></div>
+<div id="help" class="scr"><div class="sbar"><button id="hback" class="bk" aria-label="Back">◀</button><span class="fill"></span></div>
+<div class="demos"><div class="demo d1"><i class="blk"></i><i class="hand"></i></div><div class="demo d2"><i class="padc"></i><i class="thumb"></i></div><div class="demo d3"><i class="blk"></i><i class="hand hold"></i><i class="bar"></i></div><div class="demo d4"><i class="slot"></i><i class="blk ghost"></i><i class="hand"></i></div></div></div>
+<div id="more" class="scr"><div id="card"><div class="sbar"><button id="mback" class="bk" aria-label="Back">◀</button><span class="fill"></span></div>
+<div id="modes"><button id="mCard" class="mode">🃏 World Card</button><button id="mF" class="mode">👫 Friends</button><button id="photob" class="mode">📷 My photos</button></div>
+<div id="sets"><button id="sensb">👀 Look: Normal</button><button id="sndb">🔊 Sound: On</button><button id="musb">🎵 Music: Off</button><button id="bigb">🔍 Big buttons: Off</button><button id="leftb">✋ Left hand: Off</button><button id="calmb">🌙 Calm: Off</button></div>
+<p class="grown">For grown-ups</p>
+<div id="gsets"><button id="copyb">💾 Save a copy</button><button id="bringb">📂 Bring a copy back</button><button id="sleepb">💤 Sleeping worlds</button></div>
+<input id="bringf" type="file" accept=".json,application/json" hidden>
 <p style="margin:4px 0 0;font-size:12px;text-align:center;opacity:.75"><span id="credit"></span><a href="./privacy.html" style="color:inherit;display:inline-block;min-height:48px;line-height:48px;padding:0 8px">For parents</a></p>
 </div></div>
+<div id="confirm"><div class="cbox"><div id="cpic"></div><p class="ttl">💤 ?</p><div class="crow"><button id="cno" class="cb no" aria-label="Keep it">✖</button><button id="cyes" class="cb yes" aria-label="Put it to sleep">💤</button></div></div></div>
+<div id="hint"><div class="h1"><i class="hand"></i></div><div class="h2"><i class="thumb"></i></div></div>
+<div id="savetick" aria-hidden="true"></div><button id="savewarn" aria-label="Saving did not work, tap to try again">!</button>
 <div id="panel"><div id="pcard"><div id="phead"><span id="ptitle"></span><button id="pclose">✖</button></div><div id="pbody"></div></div></div>
 <script>
 (()=>{'use strict';
 // ONE switch for the "In development" line on the start card: set IN_DEV to '' to hide it
-const VERSION='0.2 (29 Nov 2026)',IN_DEV='In development · version '+VERSION;
+const VERSION='0.3 (30 Nov 2026)',IN_DEV='In development · version '+VERSION;
 // ONE switch for the designer's credit on the start card: '' hides it (and then no name is in this file);
-// to show it, set SHOW_CREDIT to her credit line exactly as she had it (the words are written in NOTES.md, part "Credit")
+// to show it, set SHOW_CREDIT to the credit line the owner chooses (no name is written in any file)
 const SHOW_CREDIT='';
 const W=128,D=128,H=64,CS=16,WL=28,NCX=W/CS,NCZ=D/CS;
 const AIR=0,GRASS=1,DIRT=2,STONE=3,SAND=4,WOOD=5,LEAF=6,COAL=7,GOLD=8,GEM=9,ROCK=10,PLANK=11,BRICK=12,WATER=13,LAMP=14,RED=15,BLUE=16,PURP=17,
@@ -261,9 +324,8 @@ function applyCard(){
   RUL.g=q[2]===1?9:24;RUL.j=q[2]===1?7:q[2]===2?13:8;RUL.soft=q[2]?1:0;RUL.sky=q[3];RUL.crit=q[4];RUL.sp=q[5]?1.7:1;
   if(on){const c=GAMES.card;c.world=['normal','flat','sky','one'][q[0]];c.mode=q[1]?1:0;c.peace=q[1]===2?1:0;c.gtop=q[6]}
 }
-let game='classic';try{const g=store&&store.getItem(CURKEY);if(g&&GAMES[g])game=g}catch(e){}
-let G=GAMES[game],SAVEKEY=G.key,netGuest=false;
-function readSlot(key){try{const s=store?JSON.parse(store.getItem(key)||'null'):null;return s&&typeof s==='object'?s:{}}catch(e){return{}}}
+let game='classic';
+let G=GAMES[game],netGuest=false;
 let saved,seed,diffs,gems,mode,inv,items,hp,tod,tier,goals,gst,crops,ptime,peace,ob,hunt;
 function applySave(s){
   saved=s||{};
@@ -278,14 +340,84 @@ function applySave(s){
   if(saved.at){const away=(Date.now()-saved.at)/1000;if(away>0)ptime+=Math.min(300,away)}
   if(!saved.seed)gst.wv=2;
 }
-applySave(readSlot(SAVEKEY));
+applySave({});
 let sets={sens:2,snd:1,mus:0,big:0,left:0};try{const s=store&&JSON.parse(store.getItem(SETKEY)||'null');if(s)sets=Object.assign(sets,s)}catch(e){}
 function saveSets(){try{store&&store.setItem(SETKEY,JSON.stringify(sets))}catch(e){}}
-let saveT=0,saveHook=null;
-// a visitor in a friend's room never saves: their own worlds stay untouched
-function saveNow(){if(saveT){clearTimeout(saveT);saveT=0}if(netGuest)return;
-  try{const o={v:3,game,seed,diffs,gems,mode,inv,items,hp,tod,tier,goals,gst,crops,ptime,peace,ob,hunt,at:Date.now()};if(game==='card')o.wc=encCard(wc);if(saveHook)saveHook(o);store&&store.setItem(SAVEKEY,JSON.stringify(o))}catch(e){}}
-function saveSoon(){if(saveT||netGuest)return;saveT=setTimeout(saveNow,800)}
+let saveT=0,saveHook=null,dirtyTick=false;
+// ---------- the world shelf: every world is one record in IndexedDB with its last three snapshots (30 Nov) ----------
+// KINDS are the seven ways to play (plus World Card worlds). Several worlds of the same kind are allowed.
+const KINDS={creative:{g:'classic',m:0,p:0,e:'🎨',n:'Creative'},survival:{g:'classic',m:1,p:0,e:'❤️',n:'Survival'},peaceful:{g:'classic',m:1,p:1,e:'🌼',n:'Peaceful'},
+ sky:{g:'sky',e:'☁️',n:'Sky Island'},one:{g:'one',e:'🧊',n:'One Block'},flat:{g:'flat',e:'📐',n:'Flat Builder'},hunt:{g:'hunt',e:'🗺️',n:'Treasure Hunt'},card:{g:'card',e:'🃏',n:'World Card'}};
+const KIND_ORDER=['creative','survival','peaceful','sky','one','flat','hunt'];
+const kindOf=(g,m,p)=>g==='classic'?(m===0?'creative':p?'peaceful':'survival'):g;
+const SLEEP_DAYS=7,KEEP_SNAPS=3;
+let wid='',worlds=[],booted=false; // worlds: {id,kind,game,made,at,seq,thumb,sleep,wc}
+const mem={}; // the current world's last save, kept in memory (a visitor coming home from a room loads it from here)
+// blocks are stored as one Uint32 per changed block: index*256 + block id (index < 2^20, so it fits)
+function packDiffs(df){const ks=Object.keys(df),a=new Uint32Array(ks.length);let n=0;for(let j=0;j<ks.length;j++){const i=+ks[j],b=df[ks[j]];if(i>=0&&i<W*D*H&&b>=0&&b<256)a[n++]=i*256+b}return n===a.length?a:a.slice(0,n)}
+function unpackDiffs(a){const df={};for(let j=0;j<a.length;j++){const v=a[j];df[v>>>8]=v&255}return df}
+const DB={db:null,
+  open(){return new Promise(res=>{let r;try{if(!window.indexedDB){res(false);return}r=indexedDB.open('diggy-critters',1)}catch(e){res(false);return}
+    r.onupgradeneeded=()=>{const d=r.result;for(const s of['worlds','snaps','meta'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s)};
+    r.onsuccess=()=>{DB.db=r.result;res(true)};r.onerror=e=>{try{e.preventDefault()}catch(_){}res(false)};r.onblocked=()=>res(false)})},
+  // run fn inside one transaction; resolves with fn's return value once the transaction has committed
+  tx(stores,mode,fn){return new Promise((res,rej)=>{if(!DB.db){rej(new Error('no storage'));return}let t,out;
+    try{t=DB.db.transaction(stores,mode)}catch(e){rej(e);return}
+    t.oncomplete=()=>res(out);t.onerror=e=>{try{e.preventDefault()}catch(_){}};t.onabort=()=>rej(t.error||new Error('save stopped'));
+    try{out=fn(t)}catch(e){try{t.abort()}catch(_){}rej(e)}})},
+  all(store){return DB.tx([store],'readonly',t=>{const o={v:[]};const r=t.objectStore(store).getAll();r.onsuccess=()=>{o.v=r.result};return o}).then(o=>o.v)},
+  get(store,k){return DB.tx([store],'readonly',t=>{const o={v:undefined};const r=t.objectStore(store).get(k);r.onsuccess=()=>{o.v=r.result};return o}).then(o=>o.v)},
+  put(store,k,v){return DB.tx([store],'readwrite',t=>{t.objectStore(store).put(v,k)})},
+  snaps(id){const rg=IDBKeyRange.bound(id+'#',id+'#~');return DB.tx(['snaps'],'readonly',t=>{const o={k:[],v:[]},s=t.objectStore('snaps');const a=s.getAllKeys(rg),b=s.getAll(rg);a.onsuccess=()=>{o.k=a.result};b.onsuccess=()=>{o.v=b.result};return o})}
+};
+const snapKey=(id,seq)=>id+'#'+String(seq).padStart(9,'0');
+const metaOf=id=>worlds.find(w=>w.id===id);
+const awake=()=>worlds.filter(w=>!w.sleep).sort((a,b)=>b.at-a.at);
+const lastOf=k=>awake().find(w=>w.kind===k||(k==='card'&&w.game==='card'));
+function newId(){return 'w'+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36)}
+// a save object -> the record written to IndexedDB (and back); blocks as a binary buffer, everything else as today
+function toRec(o){const r=Object.assign({},o);delete r.diffs;r.blocks=packDiffs(o.diffs||{}).buffer;return r}
+function fromRec(r){if(!r||typeof r!=='object'||!(r.seed>0)||!(r.blocks instanceof ArrayBuffer)||r.blocks.byteLength%4)return null;
+  const o=Object.assign({},r);delete o.blocks;o.diffs=unpackDiffs(new Uint32Array(r.blocks));return o}
+// newest snapshot that reads back cleanly; an unreadable newest one falls back to the one before
+async function loadWorld(id){const s=await DB.snaps(id);for(let i=s.v.length-1;i>=0;i--){let o=null;try{o=fromRec(s.v[i])}catch(e){}if(o){if(i<s.v.length-1)console.log('diggy: world '+id+' came back from an older snapshot');return o}}return null}
+// ----- writing: batched, one write at a time, retried until it works; a picture shows how it went -----
+let wBusy=false,wNext=null,failN=0,retryT=0,saveErr='';
+function queueWrite(id,rec,tick){if(wBusy){wNext=[id,rec,tick||(wNext&&wNext[2])];return}wBusy=true;
+  writeSnap(id,rec).then(()=>{failN=0;saveErr='';saveShow(tick?'ok':'');askPersist()},e=>{failN++;saveErr=String(e&&e.name||e);if(!wNext)wNext=[id,rec,tick];saveShow('fail')})
+  .then(()=>{wBusy=false;if(!wNext)return;const n=wNext;wNext=null;if(failN){clearTimeout(retryT);retryT=setTimeout(()=>queueWrite(n[0],n[1],n[2]),Math.min(15000,1500*failN))}else queueWrite(n[0],n[1],n[2])})}
+function writeSnap(id,rec){const m=metaOf(id);if(!m)return Promise.resolve();if(!DB.db)return Promise.reject(new Error('no storage here'));
+  const seq=(m.seq|0)+1,meta=Object.assign({},m,{seq,at:rec.at||Date.now()});
+  return DB.tx(['worlds','snaps'],'readwrite',t=>{const ss=t.objectStore('snaps');ss.put(rec,snapKey(id,seq));if(seq>KEEP_SNAPS)ss.delete(IDBKeyRange.bound(id+'#',snapKey(id,seq-KEEP_SNAPS)));t.objectStore('worlds').put(meta,id)})
+   .then(()=>{m.seq=seq;m.at=meta.at})}
+function putMeta(m){if(!DB.db)return Promise.resolve();return DB.put('worlds',m.id,Object.assign({},m)).catch(()=>{})}
+function setCur(id){try{store&&store.setItem('diggywid',id)}catch(e){}if(DB.db)DB.put('meta','cur',id).catch(()=>{})}
+// ask the browser to keep our storage, once she has really built something (never at launch)
+let persistAsked=false;
+function askPersist(){if(persistAsked||sets.persist)return;if(!((gst.placed|0)>=20||Object.keys(diffs).length>=40))return;persistAsked=true;sets.persist=1;saveSets();
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(v=>{sets.persist=v?2:1;saveSets()},()=>{})}catch(e){}}
+// ----- moving old saves across: every diggy3* world becomes a shelf world, once; the old keys are left alone -----
+const OLDKEYS=[['diggy3','classic'],['diggy3_sky','sky'],['diggy3_one','one'],['diggy3_flat','flat'],['diggy3_hunt','hunt'],['diggy3_card','card']];
+async function migrate(){
+  if(!DB.db)return 0;let done=false;try{done=!!(await DB.get('meta','migrated'))}catch(e){}if(done)return 0;
+  let n=0,curOld='';try{curOld=store&&store.getItem(CURKEY)||''}catch(e){}let curId='';
+  for(const[k,g]of OLDKEYS){let o=null;try{o=store?JSON.parse(store.getItem(k)||'null'):null}catch(e){}
+    if(!o||typeof o!=='object'||!(o.seed>0))continue;
+    o.game=g;o.diffs=o.diffs&&typeof o.diffs==='object'?o.diffs:{};const kind=g==='classic'?kindOf(g,o.mode|0,o.peace?1:0):g;
+    const m={id:newId()+n,kind,game:g,made:o.at||Date.now(),at:o.at||Date.now(),seq:1,thumb:'',sleep:0,old:k};if(g==='card'&&o.wc)m.wc=o.wc;
+    await DB.tx(['worlds','snaps'],'readwrite',t=>{t.objectStore('snaps').put(toRec(o),snapKey(m.id,1));t.objectStore('worlds').put(m,m.id)});
+    worlds.push(m);n++;if(curOld===g)curId=m.id}
+  await DB.put('meta','migrated',{at:Date.now(),n});if(curId)await DB.put('meta','cur',curId);return n}
+
+const curKind=()=>kindOf(game,mode,peace);
+function buildSave(){const o={v:4,game,kind:curKind(),seed,diffs,gems,mode,inv,items,hp,tod,tier,goals,gst,crops,ptime,peace,ob,hunt,at:Date.now()};if(game==='card')o.wc=encCard(wc);if(saveHook)saveHook(o);return o}
+// a visitor in a friend's room never saves: their own worlds stay untouched. A save is built at once and written to IndexedDB in the background.
+function saveNow(){if(saveT){clearTimeout(saveT);saveT=0}if(netGuest||!wid||!booted)return;
+  const tick=dirtyTick;dirtyTick=false;let rec;
+  try{const o=buildSave();mem[wid]=o;const m=metaOf(wid);if(m){m.kind=o.kind;m.game=game;if(o.wc)m.wc=o.wc}rec=toRec(o)}catch(e){saveErr=String(e);saveShow('fail');return}
+  queueWrite(wid,rec,tick)}
+// soon after every change (batched); quiet=1 for the timed autosave, which shows no tick
+function saveSoon(quiet){if(!quiet)dirtyTick=true;if(saveT||netGuest)return;saveT=setTimeout(saveNow,800)}
 
 // ---------- world ----------
 const world=new Uint8Array(W*D*H),heights=new Int16Array(W*D),biome=new Uint8Array(W*D);
@@ -893,10 +1025,13 @@ function spawn(first){
     if(G.world==='one'&&home.pitch===undefined)P.pitch=-1.05; // older One Block worlds: look down at the magic block, not at empty sky
     // turn a little if something sits right in front of your face (the sky island's tree)
     // (or step out toward the edge you are looking over)
-    if(first&&home.yaw!==undefined&&!viewClear(P.x,P.y,P.z,P.yaw,P.pitch)){let ok=false;
-      for(let st=0;st<=3&&!ok;st++){const nx=hx+Math.round(Math.sin(home.yaw)*st),nz=hz-Math.round(Math.cos(home.yaw)*st),ny=Math.floor(P.y);
-        if(st&&(hits(nx,ny,nz)||!solidAt(Math.floor(nx),ny-1,Math.floor(nz))))continue;
-        for(const dy of[0,.25,-.25,.5,-.5,.8,-.8])if(viewClear(nx,P.y,nz,home.yaw+dy,P.pitch)){P.x=nx;P.z=nz;P.yaw=home.yaw+dy;ok=true;break}}}
+    if(first&&home.yaw!==undefined&&(!viewClear(P.x,P.y,P.z,P.yaw,P.pitch)||!islandSeen(P.x,P.y,P.z,P.yaw))){let ok=false;
+      // try facing each island in turn (the trader's first), stepping up to 4 blocks toward it
+      const yaws=[home.yaw,...skyIsl.map(s=>Math.atan2(s.x+.5-hx,-(s.z+.5-hz)))];
+      for(const yw of yaws){if(ok)break;
+        for(let st=0;st<=4&&!ok;st++){const nx=hx+Math.round(Math.sin(yw)*st),nz=hz-Math.round(Math.cos(yw)*st),ny=Math.floor(P.y);
+          if(st&&(hits(nx,ny,nz)||!solidAt(Math.floor(nx),ny-1,Math.floor(nz))))continue;
+          for(const dy of[0,.12,-.12,.25,-.25])if(viewClear(nx,P.y,nz,yw+dy,P.pitch)&&islandSeen(nx,P.y,nz,yw+dy)){P.x=nx;P.z=nz;P.yaw=yw+dy;ok=true;break}}}}
     return}
   let bx=W>>1,bz=D>>1,found=false;
   const v=villages[0];
@@ -913,24 +1048,29 @@ function spawn(first){
   P.x=bx+.5;P.z=bz+.5;P.y=(found?heights[bz*W+bx]:topSolid(bx,bz))+1.01;P.vy=0;P.fallTop=P.y;
   if(v&&!framed){P.yaw=Math.atan2(v.x+.5-P.x,-(v.z+.5-P.z));P.pitch=-.1}
 }
-// first views: a fan of 20 rays from the eye (about 41 degrees wide, from 13 below to 28 above the aim) meets nothing closer than 3 blocks
+// first views: a fan of 20 rays from the eye (about 41 degrees wide, from 13 below to 37 above the aim: nearly the top of a portrait screen) meets nothing closer than 3 blocks
 // (flowers and tall grass at your feet do not count: they are not a wall in your face)
 function viewClear(x,y,z,yaw,pitch,dist){const o=[x,y+1.6,z],mx=dist||3;
-  for(const dh of[-.36,-.18,0,.18,.36])for(const dv of[-.22,0,.22,.48]){const p=pitch+dv,yy=yaw+dh,cp=Math.cos(p),d=[Math.sin(yy)*cp,Math.sin(p),-Math.cos(yy)*cp];
+  for(const dh of[-.36,-.18,0,.18,.36])for(const dv of[-.22,0,.22,.48,.64]){const p=pitch+dv,yy=yaw+dh,cp=Math.cos(p),d=[Math.sin(yy)*cp,Math.sin(p),-Math.cos(yy)*cp];
     let t0=0;for(let k=0;k<4;k++){const h=raycast([o[0]+d[0]*t0,o[1]+d[1]*t0,o[2]+d[2]*t0],d,mx-t0);if(!h)break;{const hb=getBlock(h.x,h.y,h.z);if(!PLANT[hb]||isCrop(hb))return false}t0+=h.t+.02;if(t0>=mx)break}}
   return true}
+// in the sky worlds, an island must stay in the middle of the picture (within about 19 degrees of the aim) and in sight
+function islandSeen(x,y,z,yaw){if(!skyIsl.length)return true;return skyIsl.some(s=>{const dx=s.x+.5-x,dz=s.z+.5-z;let a=Math.atan2(dx,-dz)-yaw;a=Math.atan2(Math.sin(a),Math.cos(a));return Math.abs(a)<.33&&seesPoint(x,y+1.6,z,s.x+.5,s.y+1.5,s.z+.5,2.5)})}
+// where a world point lands on the screen (null when behind the eye)
+function scrPt(x,y,z){const VP=viewProj(cv.width/cv.height),cw=VP[3]*x+VP[7]*y+VP[11]*z+VP[15];if(cw<=0)return null;return[((VP[0]*x+VP[4]*y+VP[8]*z+VP[12])/cw*.5+.5)*innerWidth,(1-((VP[1]*x+VP[5]*y+VP[9]*z+VP[13])/cw*.5+.5))*innerHeight,cw]}
 // can the eye at (x,y,z) see the point (tx,ty,tz)? (slack: blocks this close to the point count as the point itself)
 function seesPoint(x,y,z,tx,ty,tz,slack){const dx=tx-x,dy=ty-y,dz=tz-z,l=Math.hypot(dx,dy,dz);if(l<.01)return true;const h=raycast([x,y,z],[dx/l,dy/l,dz/l],l);return!h||h.t>=l-(slack||1)}
 // on a fresh arrival, walk one or two critters into view a few steps in front of you, so the first frame has someone in it
 function frameCritters(){
   const land=animals.filter(a=>!a.pet&&!a.hostile&&(SPECIES.includes(a.sp)||a.sp.custom));if(!land.length)return 0;
   const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);let n=0;const want=home&&home.flat?2:1;
-  const asp=innerWidth/innerHeight,th=Math.tan((asp<1?80:70)*Math.PI/360)*asp,cand=[];for(let d=5;d<=11;d+=1.5)for(const k of[-.5,.5,.15,-.7,.7])cand.push([d,d*th*k]);
+  const asp=innerWidth/innerHeight,th=Math.tan((asp<1?80:70)*Math.PI/360)*asp,cand=[];for(let d=5;d<=12;d+=1)for(const k of[-.5,.5,.15,-.3,.3,-.7,.7])cand.push([d,d*th*k]);
   for(const[d,s]of cand){if(n>=want||n>=land.length)break;
     const x=Math.floor(P.x+sy*d+cy*s),z=Math.floor(P.z-cy*d+sy*s);if(x<2||z<2||x>=W-2||z>=D-2)continue;
     let y=topSolid(x,z);if(y<1||getBlock(x,y+1,z)===WATER)continue;if(SOLID[getBlock(x,y+1,z)]||SOLID[getBlock(x,y+2,z)])continue;
     const t=getBlock(x,y,z);if(!(SOLID[t]))continue;
-    if(!seesPoint(P.x,P.y+1.6,P.z,x+.5,y+1.5,z+.5,1.2))continue;
+    if(!seesPoint(P.x,P.y+1.6,P.z,x+.5,y+1.6,z+.5,1.2)||!seesPoint(P.x,P.y+1.6,P.z,x+.5,y+1.2,z+.5,1.2))continue;
+    {const s=scrPt(x+.5,y+1.6,z+.5);if(!s||s[0]<innerWidth*.12||s[0]>innerWidth*.88||s[1]<innerHeight*.2||s[1]>innerHeight-140)continue}
     const a=land[n++];a.x=x+.5;a.y=y+(HALF[t]?.5:1);a.z=z+.5;a.vy=0;a.heading=Math.atan2(P.x-a.x,P.z-a.z);a.moving=false;a.timer=8}
   return n}
 function hits(x,y,z){
@@ -1374,7 +1514,7 @@ function huntFound(x,y,z){
   if(n>=1)done('h1');if(n>=5)done('h5');
   if(n>=all&&!hunt.fin){hunt.fin=1;done('h10');if(hunt.t<600)done('fast');
     if(!netGuest&&(!sets.best||hunt.t<sets.best)){sets.best=Math.max(1,Math.floor(hunt.t));saveSets();updMenu()}
-    const tt=fmtT(hunt.t);setTimeout(()=>{toast('🏆 You found ALL the treasure in '+tt+'! Start a new hunt from the menu.');chime()},3600)}
+    const tt=fmtT(hunt.t);setTimeout(()=>{toast('🏆 You found ALL the treasure in '+tt+'! Start a new hunt with 🌍 and +.');chime()},3600)}
   saveSoon();
 }
 
@@ -1647,7 +1787,7 @@ function openPanel(kind){
   panelKind=kind;paused=true;try{document.exitPointerLock&&document.exitPointerLock()}catch(e){}
   joy=null;look=null;pend=null;md=null;inp.mx=inp.mf=0;padEl.style.opacity='';inp.jump=inp.down=false;ring.style.display='none';for(const k in keys)keys[k]=false;dig=null;setProg(0);
   panel.style.display='flex';document.body.classList.add('pan');pbody.scrollTop=0;drawPanel()}
-function closePanel(){panel.style.display='none';document.body.classList.remove('pan');panelKind=null;if($('start').style.display==='none')paused=false;saveSoon()}
+function closePanel(){panel.style.display='none';document.body.classList.remove('pan');panelKind=null;if(!menuUp())paused=false;saveSoon()}
 function drawPanel(){
   const st=pbody.scrollTop,keep={};let foc=null,h='';
   for(const el of pbody.querySelectorAll('input')){keep[el.id]=el.value;if(document.activeElement===el)foc=el.id}
@@ -1678,7 +1818,7 @@ function drawPanel(){
     const me=nickName(sets.nick);
     if(Net.on){
       h+='<p class="note">Room code</p><div class="code">'+Net.code+'</div>';
-      h+='<p class="note">'+(Net.host?'Tell your friends this code. They tap <b>👫 Friends</b> in the menu and type it in. Everyone builds in <b>your</b> '+G.n+'.':'You are visiting a friend. Your own worlds are safe and waiting for you.')+'</p>';
+      h+='<p class="note">'+(Net.host?'Tell your friends this code. They tap 🌍, then ⋯, then <b>👫 Friends</b>, and type it in. Everyone builds in <b>your</b> '+G.n+'.':'You are visiting a friend. Your own worlds are safe and waiting for you.')+'</p>';
       h+='<div class="rec full done"><span class="ic">🙂</span><span class="tx"><b>'+me+' (you)</b>'+(Net.host?'Room owner':'Visitor')+'</span></div>';
       for(const p of Net.pl.values())h+='<div class="rec full"><span class="ic">🙂</span><span class="tx"><b>'+nickName(p.nick)+'</b>'+(p.host?'Room owner':'Visitor')+'</span></div>';
       h+='<button class="rec full" data-n="leave"><span class="ic">🚪</span><span class="tx"><b>'+(Net.host?'Close the room':'Leave the room')+'</b>'+(Net.host?'Your friends go back to their own worlds':'Go back to your own world')+'</span></button>';
@@ -1789,7 +1929,7 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{
   if(e.target&&e.target.tagName==='INPUT'){if(e.code==='Enter'&&e.target.id==='codein')netJoin(e.target.value);else if(e.code==='Enter'&&e.target.id==='critin')makeAct('mkimp',0);else if(e.code==='Enter'&&e.target.id==='cardin')makeAct('wimp',0);else if(e.code==='Escape')closePanel();return}
   if(panelKind){if(e.code==='Escape'||e.code==='KeyC'||e.code==='KeyG')closePanel();return}
-  if($('start').style.display!=='none')return;
+  if(menuUp())return;
   keys[e.code]=true;if(e.code==='Space')e.preventDefault();if(e.code==='KeyF'&&!e.repeat&&mode===0)setFly(!P.fly);
   if(e.code==='KeyC'&&!e.repeat&&mode===1){keys[e.code]=false;openPanel('craft');return}
   if(e.code==='KeyG'&&!e.repeat){keys[e.code]=false;openPanel('goals');return}
@@ -1808,13 +1948,30 @@ function setMode(m){
 function audioOn(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac&&ac.state==='suspended'){const r=ac.resume();if(r&&r.catch)r.catch(()=>{})}}catch(e){}}
 const INTRO={sky:'☁️ Sky Island: open the chest, dig the Stone Spring ⛲ and build bridges!',one:'🧊 One Block: dig the magic block. It always comes back! Then pick a block and tap your feet to build outwards.',
  flat:'📐 Flat Builder: a whole flat world to build on!',card:'🃏 Your World Card world. Your rules!',hunt:'🗺️ Treasure Hunt: find 10 golden chests. Follow 🔥 hot and ❄️ cold!'};
-function startGame(m){setMode(m);$('start').style.display='none';if(panelKind)closePanel();paused=false;audioOn();
+function startGame(m,quiet){setMode(m);hideMenus();if(panelKind)closePanel();paused=false;if(quiet)return;
   toast(INTRO[game]||(m===0?'🎨 Creative mode: build anything!':peace?'🌼 Peaceful mode: no Gloops, just fun!':'❤️ Survival mode: collect blocks and stay safe!'))}
 // switching game saves the world you were in and loads the other one from its own slot
-function loadGame(id){
-  saveNow();game=id;G=GAMES[id];SAVEKEY=G.key;try{store&&store.setItem(CURKEY,id)}catch(e){}
-  applySave(readSlot(SAVEKEY));enterWorld();
-}
+// open a world from the shelf (its newest snapshot that reads back cleanly)
+async function openWorld(id,quiet){const m=metaOf(id);if(!m)return false;
+  if(wid&&wid!==id&&!netGuest)saveNow();
+  let o=mem[id]||null;if(!o){try{o=await loadWorld(id)}catch(e){o=null}}
+  if(!o){saveShow('fail');return false}
+  for(const k in mem)if(k!==id)delete mem[k];
+  wid=id;game=GAMES[o.game]?o.game:(GAMES[m.game]?m.game:'classic');G=GAMES[game];applySave(o);
+  m.sleep=0;m.at=Date.now();m.kind=curKind();setCur(id);
+  enterWorld();startGame(mode,true);thumbAt=performance.now()+2500;return true}
+// a brand new world of a kind (several of the same kind are fine); nothing is ever replaced
+function newKind(kind,opt){opt=opt||{};const k=KINDS[kind];if(!k||netGuest||Net.on||Net.joining)return false;
+  if(wid)saveNow();
+  const m={id:newId(),kind,game:k.g,made:Date.now(),at:Date.now(),seq:0,thumb:'',sleep:0};worlds.push(m);
+  for(const x in mem)delete mem[x];
+  wid=m.id;game=k.g;G=GAMES[game];
+  const s={};if(opt.seed)s.seed=opt.seed;if(game==='card')s.wc=encCard(opt.wc||[1,0,0,0,0,0,0,0]);
+  applySave(s);gst.wv=2;if(game==='classic'){mode=k.m;peace=k.p}
+  enterWorld();startGame(mode,opt.quiet);m.kind=curKind();if(game==='card')m.wc=encCard(wc);
+  setCur(m.id);dirtyTick=false;saveNow();thumbAt=performance.now()+2500;return true}
+// the old way in (rooms and the tests still use it): the latest world of that game, or a new one
+function loadGame(id){const w=awake().find(w=>w.game===id);if(w)return openWorld(w.id);newKind(id==='classic'?'creative':id);return Promise.resolve(true)}
 // build the world for the current game and state, and put the player and creatures into it
 function enterWorld(){
   GOALS=GOALSETS[game==='card'?{normal:'classic',flat:'flat',sky:'sky',one:'one'}[G.world]:game]||GOALSETS.classic;
@@ -1834,33 +1991,18 @@ function enterWorld(){
   setFly(false);setMode(mode);updGoalBtn();statK='';stickGoals();
 }
 function play(id,m,pc){
-  if(netGuest){$('start').style.display='none';if(panelKind)closePanel();paused=false;toast('You are visiting a friend. Tap 😀 and then Room to leave.');return}
+  if(netGuest){hideMenus();if(panelKind)closePanel();paused=false;toast('You are visiting a friend. Tap 😀 and then Room to leave.');return}
   if(Net.busy||Net.joining)return;
   if(Net.on&&id!==game){toast('Close your friends room before you switch worlds (😀, then Room).');return}
-  if(id!==game)loadGame(id);
-  if(id==='classic'){peace=pc?1:0;startGame(m)}else startGame(G.mode);
+  // Creative, Survival and Peaceful can still swap in place in a Classic world (a room owner switching rules)
+  if(id===game){if(id==='classic'){peace=pc?1:0;startGame(m);const w=metaOf(wid);if(w)w.kind=curKind();saveSoon()}else startGame(G.mode);return Promise.resolve(true)}
+  return Promise.resolve(loadGame(id)).then(()=>{if(id==='classic'&&game==='classic'){peace=pc?1:0;startGame(m);const w=metaOf(wid);if(w)w.kind=curKind();saveSoon()}});
 }
-$('mC').addEventListener('click',()=>play('classic',0,0));$('mS').addEventListener('click',()=>play('classic',1,0));$('mP').addEventListener('click',()=>play('classic',1,1));
-$('mSky').addEventListener('click',()=>play('sky'));$('mOne').addEventListener('click',()=>play('one'));$('mFlat').addEventListener('click',()=>play('flat'));$('mHunt').addEventListener('click',()=>play('hunt'));
-$('mCard').addEventListener('click',()=>{if(netGuest||Net.on||Net.joining||Net.busy){toast('Close your friends room first (😀, then Room).');return}$('start').style.display='none';audioOn();if(game!=='card')wcDraft=decCard(readSlot(GAMES.card.key).wc)||wc.slice();else wcDraft=wc.slice();openPanel('card')});
-$('mF').addEventListener('click',()=>{$('start').style.display='none';audioOn();netProbe();openPanel('friends')});
-$('menub').addEventListener('click',()=>{if(panelKind)closePanel();paused=true;try{document.exitPointerLock&&document.exitPointerLock()}catch(e){}updMenu();$('toast').style.opacity=0;$('start').style.display='flex'});
-const nb=$('newb');let nbT=0;
-nb.addEventListener('click',()=>{
-  if(Net.on||Net.joining){toast('Close your friends room first (😀, then Room).');return}
-  if(!nbT){nb.textContent='This erases '+G.n+'. Tap again to do it!';nbT=setTimeout(()=>{nbT=0;updMenu()},3000);return}
-  clearTimeout(nbT);nbT=setTimeout(()=>{nbT=0;updMenu()},2500);nb.textContent='✅ Fresh '+G.n+' ready! Now pick how to play.';
-  newWorld()});
-function newWorld(){
-  if(Net.on||Net.joining)return;
-  dismount(true);seed=(Math.random()*1e9|0)+1;diffs={};gems=0;inv={};items={'-1':0};hp=10;tod=.08;tier=game==='hunt'?4:0;goals={};gst={wv:2};crops={};ptime=0;ob=0;hunt={t:0,fin:0};boomQ=[];selB=0;saved={};inv={};applyCard();if(G.mode!==undefined)mode=G.mode;peace=game==='card'?(G.peace?1:0):peace;
-  gen();LAMPS.fill(null);chunks.forEach(c=>c.dirty=true);mapDirty=true;coinScan();run.on=false;run.arm=false;run.got.clear();spawn(true);spawnAnimals();frameCritters();renderHot();updGoalBtn();statK='';saveNow()}
-function updMenu(){
-  const cur=game==='classic'?(mode===0?'mC':peace?'mP':'mS'):{sky:'mSky',one:'mOne',flat:'mFlat',hunt:'mHunt',card:'mCard'}[game];
-  for(const id of['mC','mS','mP','mSky','mOne','mFlat','mHunt','mCard'])$(id).classList.toggle('cur',id===cur);
-  if(!nbT)nb.textContent='🌍 Start over: '+G.n;
-  $('huntbest').textContent=sets.best?' Best time '+fmtT(sets.best)+'.':'';
-}
+$('mCard').addEventListener('click',()=>{if(netGuest||Net.on||Net.joining||Net.busy){toast('Close your friends room first (😀, then Room).');return}hideMenus();audioOn();if(game!=='card'){const c=lastOf('card');wcDraft=(c&&decCard(c.wc))||wc.slice()}else wcDraft=wc.slice();openPanel('card')});
+$('mF').addEventListener('click',()=>{hideMenus();audioOn();netProbe();openPanel('friends')});
+// a fresh world of the kind you are in; the old one stays on the shelf (nothing is erased any more)
+function newWorld(){if(Net.on||Net.joining)return;newKind(curKind())}
+function updMenu(){if($('start').style.display==='flex')drawShelf()}
 function updSets(){$('bigb').textContent='🔍 Big buttons: '+(sets.big?'On':'Off');$('leftb').textContent='✋ Left hand: '+(sets.left?'On':'Off');$('calmb').textContent='🌙 Calm: '+(calmOn()?'On':'Off');$('sensb').textContent='👀 Look: '+SENSN[sets.sens];$('sndb').textContent=sets.snd?'🔊 Sound: On':'🔇 Sound: Off';$('musb').textContent=sets.mus?'🎵 Music: On':'🎵 Music: Off'}
 $('sensb').addEventListener('click',()=>{sets.sens=(sets.sens+1)%SENS.length;updSets();saveSets()});
 $('sndb').addEventListener('click',()=>{sets.snd=sets.snd?0:1;audioOn();updSets();saveSets();blip(660,.1,'triangle')});
@@ -1870,9 +2012,106 @@ const calmOn=()=>sets.calm!==undefined?!!sets.calm:(()=>{try{return matchMedia('
 function applyHands(){const c=document.body.classList;c.toggle('big',!!sets.big);c.toggle('left',!!sets.left);c.toggle('calm',calmOn());layoutHud()}
 $('bigb').addEventListener('click',()=>{sets.big=sets.big?0:1;updSets();saveSets();applyHands()});
 $('leftb').addEventListener('click',()=>{sets.left=sets.left?0:1;updSets();saveSets();applyHands()});
-$('photob').addEventListener('click',()=>{$('start').style.display='none';audioOn();openPanel('album')});
+$('photob').addEventListener('click',()=>{hideMenus();audioOn();openPanel('album')});
 $('calmb').addEventListener('click',()=>{sets.calm=calmOn()?0:1;updSets();saveSets();applyHands()});
 if(!(sets.sens>=0&&sets.sens<SENS.length))sets.sens=2;updSets();applyHands();
+
+// ---------- the first screen is the world: My worlds shelf, the + page, the "more" corner, the hint (30 Nov) ----------
+const scrEls=['start','kinds','more','help','sleepy'];
+const menuUp=()=>scrEls.some(id=>$(id).style.display==='flex');
+function hideMenus(){for(const id of scrEls)$(id).style.display='none';$('confirm').style.display='none'}
+function showScr(id){if(panelKind)closePanel();hideMenus();paused=true;try{document.exitPointerLock&&document.exitPointerLock()}catch(e){}$('toast').style.opacity=0;$(id).style.display='flex';
+  if(id==='start')drawShelf();else if(id==='kinds')drawKinds();else if(id==='sleepy')drawSleepy();else if(id==='more')updSets()}
+function backToPlay(){hideMenus();if(!panelKind)paused=false;audioOn()}
+// little pictures of each kind of world, drawn here (no images): sky, land, and one thing that says what the world is about
+function kindPic(k){
+  const sky='<rect width="160" height="100" fill="#bfe6ff"/><circle cx="132" cy="22" r="10" fill="#ffd84a"/>',hill='<path d="M0 70 Q40 48 80 66 T160 62 V100 H0Z" fill="#7ece52"/><path d="M0 84 H160 V100 H0Z" fill="#d69660"/>';
+  const house='<rect x="58" y="44" width="26" height="22" fill="#f6e2ba" stroke="#3b2a1a" stroke-width="2"/><path d="M54 46 L71 32 L88 46Z" fill="#a472e2" stroke="#3b2a1a" stroke-width="2"/><rect x="67" y="54" width="8" height="12" fill="#bc803e"/>';
+  const critter=(x,y,c)=>'<g transform="translate('+x+' '+y+')"><rect x="-9" y="-4" width="18" height="11" rx="4" fill="'+c+'" stroke="#3b2a1a" stroke-width="1.5"/><circle cx="-6" cy="-9" r="7" fill="'+c+'" stroke="#3b2a1a" stroke-width="1.5"/><circle cx="-8" cy="-10" r="1.6" fill="#463e5c"/><circle cx="-3" cy="-10" r="1.6" fill="#463e5c"/></g>';
+  const blk=(x,y,s,top,side)=>'<path d="M'+x+' '+y+' l'+s+' '+(-s/2)+' l'+s+' '+s/2+' l'+(-s)+' '+s/2+'Z" fill="'+top+'" stroke="#3b2a1a" stroke-width="1.5"/><path d="M'+x+' '+y+' v'+s+' l'+s+' '+s/2+' v'+(-s)+'Z" fill="'+side+'" stroke="#3b2a1a" stroke-width="1.5"/><path d="M'+(x+s)+' '+(y+s/2)+' v'+s+' l'+s+' '+(-s/2)+' v'+(-s)+'Z" fill="'+side+'" opacity=".8" stroke="#3b2a1a" stroke-width="1.5"/>';
+  const P={creative:sky+hill+house+blk(100,52,12,'#ea5a62','#c04048')+blk(122,58,10,'#628eec','#4a6ec0')+critter(30,70,'#f698c0'),
+   survival:'<rect width="160" height="100" fill="#3a4a7a"/><circle cx="130" cy="22" r="9" fill="#fff8ec"/><circle cx="20" cy="18" r="1.5" fill="#fff"/><circle cx="60" cy="12" r="1.5" fill="#fff"/>'+hill+house+'<path d="M112 50 c-8-10 -20 0 0 14 c20-14 8-24 0-14Z" fill="#f0507f" stroke="#3b2a1a" stroke-width="2"/>',
+   peaceful:sky+hill+'<g transform="translate(80 58)"><circle r="6" fill="#ffd84a"/>'+[0,1,2,3,4,5].map(i=>'<circle cx="'+(Math.cos(i*1.047)*10).toFixed(1)+'" cy="'+(Math.sin(i*1.047)*10).toFixed(1)+'" r="6" fill="#fff" stroke="#3b2a1a" stroke-width="1.2"/>').join('')+'<circle r="6" fill="#ffd84a" stroke="#3b2a1a" stroke-width="1.2"/></g>'+critter(124,74,'#f8ae5a')+critter(36,72,'#f698c0'),
+   sky:sky+'<ellipse cx="36" cy="80" rx="22" ry="7" fill="#fff"/><path d="M50 52 H110 L96 76 H64Z" fill="#a8a4c6" stroke="#3b2a1a" stroke-width="2"/><rect x="50" y="46" width="60" height="8" fill="#7ece52" stroke="#3b2a1a" stroke-width="2"/><rect x="66" y="26" width="5" height="20" fill="#f6e2ba"/><circle cx="68" cy="24" r="11" fill="#68be60" stroke="#3b2a1a" stroke-width="2"/>'+critter(96,44,'#f8ae5a'),
+   one:'<rect width="160" height="100" fill="#fdf1dc"/><circle cx="132" cy="22" r="10" fill="#ffd84a"/>'+blk(60,34,22,'#7ece52','#d69660')+'<path d="M62 22 l4-8 M80 16 v-9 M98 22 l-4-8" stroke="#f0b030" stroke-width="3" stroke-linecap="round"/>',
+   flat:sky+'<path d="M0 60 H160 V100 H0Z" fill="#7ece52"/><path d="M46 56 h44 l10 10 h-44Z" fill="#e8b05c" stroke="#3b2a1a" stroke-width="2"/><rect x="118" y="34" width="5" height="26" fill="#f6e2ba"/><circle cx="120" cy="30" r="13" fill="#68be60" stroke="#3b2a1a" stroke-width="2"/>'+critter(70,58,'#f698c0'),
+   hunt:sky+hill+'<rect x="56" y="48" width="48" height="30" rx="4" fill="#fccc46" stroke="#3b2a1a" stroke-width="2.5"/><path d="M56 58 h48" stroke="#3b2a1a" stroke-width="2.5"/><rect x="76" y="54" width="8" height="9" fill="#bc803e" stroke="#3b2a1a" stroke-width="1.5"/><path d="M24 30 l10 10 M34 30 l-10 10" stroke="#e8553d" stroke-width="4" stroke-linecap="round"/>',
+   card:sky+hill+'<rect x="58" y="22" width="44" height="58" rx="6" fill="#fffdf5" stroke="#3b2a1a" stroke-width="2.5"/><path d="M80 36 l5 10 11 1 -8 7 3 11 -11-6 -11 6 3-11 -8-7 11-1Z" fill="#1f9a8f"/>'};
+  return '<svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+(P[k]||P.creative)+'</svg>'}
+// ----- the shelf: big picture cards, three to a page -----
+let shPage=0,kdPage=0,slPage=0,holdT=0,holdEl=null,confirmId='';
+function pages(n){return Math.max(1,Math.ceil(n/3))}
+function navTo(prefix,page,n){const pp=pages(n);$(prefix+'prev').style.visibility=page>0?'visible':'hidden';$(prefix+'next').style.visibility=page<pp-1?'visible':'hidden';
+  $(prefix+'dots').innerHTML=pp>1?Array.from({length:pp},(_,i)=>'<i class="'+(i===page?'on':'')+'"></i>').join(''):''}
+function cardHTML(w,cls){const k=KINDS[w.kind]||KINDS.creative;
+  return '<button class="wcard'+(cls||'')+(w.id===wid?' cur':'')+'" data-w="'+w.id+'" aria-label="'+k.n+'">'+(w.thumb?'<img alt="" src="'+w.thumb+'">':kindPic(w.kind))+'<span class="kb">'+k.e+'</span>'+(w.kind==='hunt'&&sets.best?'<span class="bt">⏱ '+fmtT(sets.best)+'</span>':'')+'<span class="hold"></span></button>'}
+function drawShelf(){const list=awake(),items=[...list,null];shPage=Math.min(shPage,pages(items.length)-1);
+  $('shelf').innerHTML=items.slice(shPage*3,shPage*3+3).map(w=>w?cardHTML(w):'<button class="wcard plus" data-w="+" aria-label="New world"><i></i></button>').join('');navTo('sh',shPage,items.length)}
+function drawKinds(){kdPage=Math.min(kdPage,pages(KIND_ORDER.length)-1);
+  $('kgrid').innerHTML=KIND_ORDER.slice(kdPage*3,kdPage*3+3).map(k=>'<button class="wcard kind" data-k="'+k+'">'+kindPic(k)+'<b>'+KINDS[k].e+' '+KINDS[k].n+'</b></button>').join('');navTo('kd',kdPage,KIND_ORDER.length)}
+function drawSleepy(){const list=worlds.filter(w=>w.sleep).sort((a,b)=>b.sleep-a.sleep);slPage=Math.min(slPage,pages(list.length)-1);
+  $('sgrid').innerHTML=list.length?list.slice(slPage*3,slPage*3+3).map(w=>cardHTML(w,' zz')).join(''):'<p class="empty">💤</p>';navTo('sl',slPage,list.length)}
+async function goWorld(id){if(id===wid&&!netGuest){backToPlay();return}if(netGuest||Net.on||Net.joining||Net.busy){toast('Close your friends room first (😀, then Room).');return}
+  hideMenus();paused=true;const ok=await openWorld(id);if(!ok){toast('😢 That world would not open.');showScr('start')}}
+// a hold of two seconds on a world card asks to put it to sleep; a quick tap goes in
+function cardDown(e){const el=e.target.closest('.wcard');if(!el||!el.dataset.w||el.dataset.w==='+'||el.classList.contains('zz'))return;holdEl=el;el.classList.add('holding');clearTimeout(holdT);
+  holdT=setTimeout(()=>{if(holdEl!==el)return;holdEl=null;el.classList.remove('holding');askSleep(el.dataset.w)},2000)}
+function cardUp(){if(holdEl){holdEl.classList.remove('holding');holdEl=null}clearTimeout(holdT)}
+$('shelf').addEventListener('pointerdown',cardDown);for(const ev of['pointerup','pointercancel','pointerleave'])$('shelf').addEventListener(ev,cardUp);
+$('shelf').addEventListener('click',e=>{const el=e.target.closest('.wcard');if(!el||!el.dataset.w)return;if($('confirm').style.display==='flex')return;
+  if(el.dataset.w==='+'){kdPage=0;showScr('kinds');return}goWorld(el.dataset.w)});
+$('shelf').addEventListener('contextmenu',e=>e.preventDefault());
+function askSleep(id){const w=metaOf(id);if(!w)return;confirmId=id;$('cpic').innerHTML=w.thumb?'<img alt="" src="'+w.thumb+'">':kindPic(w.kind);$('confirm').style.display='flex'}
+$('cno').addEventListener('click',()=>{$('confirm').style.display='none';confirmId=''});
+$('cyes').addEventListener('click',()=>{const w=metaOf(confirmId);$('confirm').style.display='none';confirmId='';if(!w)return;
+  w.sleep=Date.now();putMeta(w);
+  // the world you were in went to sleep: go to another one (or make a fresh Creative world)
+  if(w.id===wid){const nx=awake()[0];if(nx)goWorld(nx.id);else{hideMenus();newKind('creative')}return}
+  drawShelf()});
+$('sgrid').addEventListener('click',e=>{const el=e.target.closest('.wcard');if(!el)return;const w=metaOf(el.dataset.w);if(!w)return;w.sleep=0;w.at=Date.now();putMeta(w);drawSleepy();toast('☀️')});
+$('kgrid').addEventListener('click',e=>{const el=e.target.closest('.wcard');if(!el)return;if(netGuest||Net.on||Net.joining||Net.busy){toast('Close your friends room first (😀, then Room).');return}hideMenus();newKind(el.dataset.k)});
+for(const[p,f]of[['sh',d=>{shPage+=d;drawShelf()}],['kd',d=>{kdPage+=d;drawKinds()}],['sl',d=>{slPage+=d;drawSleepy()}]]){$(p+'prev').addEventListener('click',()=>f(-1));$(p+'next').addEventListener('click',()=>f(1))}
+$('worldsb').addEventListener('click',()=>{thumbReq=true;shPage=0;showScr('start')});
+$('backb').addEventListener('click',backToPlay);$('kback').addEventListener('click',()=>showScr('start'));$('mback').addEventListener('click',()=>showScr('start'));
+$('hback').addEventListener('click',()=>showScr('start'));$('sback').addEventListener('click',()=>showScr('more'));
+$('moreb').addEventListener('click',()=>showScr('more'));$('helpb').addEventListener('click',()=>showScr('help'));$('sleepb').addEventListener('click',()=>{slPage=0;showScr('sleepy')});
+// ----- a live picture of each world, taken from the 3D view by itself -----
+let thumbReq=false,thumbAt=0;
+function takeThumb(){const m=metaOf(wid);if(!m||netGuest)return;try{const w=200,h=Math.round(w*cv.height/cv.width),c=document.createElement('canvas');c.width=w;c.height=Math.min(h,260);
+  c.getContext('2d').drawImage(cv,0,(cv.height-c.height*cv.width/w)/2,cv.width,c.height*cv.width/w,0,0,w,c.height);m.thumb=c.toDataURL('image/jpeg',.7);putMeta(m);if($('start').style.display==='flex')drawShelf()}catch(e){}}
+// ----- the saved tick and the warning: pictures, no words -----
+let tickT=0;
+function saveShow(s){const t=$('savetick'),w=$('savewarn');
+  if(s==='fail'){w.style.display='block';return}
+  w.style.display='none';if(s!=='ok')return;t.classList.remove('on');void t.offsetWidth;t.classList.add('on');clearTimeout(tickT);tickT=setTimeout(()=>t.classList.remove('on'),1400)}
+$('savewarn').addEventListener('click',()=>{clearTimeout(retryT);if(wNext){const n=wNext;wNext=null;queueWrite(n[0],n[1],n[2])}else saveNow()});
+// ----- the first-launch hint: a drawn hand taps a block, a drawn thumb moves on the pad; gone for good once she has dug and walked -----
+let hintOn=false,hintDug=0,hintWalk=0;
+function showHint(){if(sets.hint)return;hintOn=true;hintDug=gst.dug|0;hintWalk=0;$('hint').style.display='block'}
+function stepHint(dt){if(!hintOn)return;const h=$('hint');
+  if((gst.dug|0)>hintDug||(gst.placed|0)>0)h.classList.add('dug');
+  if(inp.mx||inp.mf||keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD)hintWalk+=dt;if(hintWalk>.6)h.classList.add('walked');
+  if(h.classList.contains('dug')&&h.classList.contains('walked')){hintOn=false;sets.hint=1;saveSets();setTimeout(()=>{h.style.display='none'},600)}}
+// ----- save a copy to a file, and bring one back -----
+const b64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+const unb64=s=>{const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u.buffer};
+function worldFile(o,m){const r=toRec(o);r.blocks=b64(r.blocks);return JSON.stringify({diggy:'world',v:1,kind:m?m.kind:kindOf(o.game,o.mode|0,o.peace?1:0),thumb:m&&m.thumb||'',save:r})}
+function readWorldFile(txt){let f;try{f=JSON.parse(txt)}catch(e){return null}
+  if(!f||f.diggy!=='world'||!f.save||typeof f.save.blocks!=='string'||!KINDS[f.kind])return null;
+  let o;try{const r=Object.assign({},f.save,{blocks:unb64(f.save.blocks)});o=fromRec(r)}catch(e){return null}
+  if(!o||!GAMES[o.game])return null;for(const k in o.diffs){const i=+k,b=o.diffs[k];if(!(i>=0&&i<W*D*H)||!(b>=0&&b<NB))return null}
+  return {kind:f.kind,save:o,thumb:typeof f.thumb==='string'&&f.thumb.startsWith('data:image/')?f.thumb:''}}
+async function saveCopy(){if(!wid||netGuest)return;saveNow();const m=metaOf(wid),o=mem[wid];if(!o)return;
+  const name='diggy-critters-'+(KINDS[m.kind]||KINDS.creative).n.toLowerCase().replace(/ /g,'-')+'-'+new Date().toISOString().slice(0,10)+'.json',txt=worldFile(o,m);
+  try{const file=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{const u=URL.createObjectURL(new Blob([txt],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('💾 ✅')}catch(e){toast('💾 😢')}}
+function bringCopy(txt){const f=readWorldFile(txt);if(!f){toast('📂 😢 That file is not a Diggy Critters world.');return false}
+  saveNow();const m={id:newId(),kind:f.kind,game:f.save.game,made:Date.now(),at:Date.now(),seq:0,thumb:f.thumb,sleep:0};if(f.save.wc)m.wc=f.save.wc;worlds.push(m);
+  mem[m.id]=f.save;hideMenus();openWorld(m.id).then(ok=>{if(ok){dirtyTick=true;saveNow();toast('📂 ✅')}});return true}
+$('copyb').addEventListener('click',saveCopy);
+$('bringb').addEventListener('click',()=>$('bringf').click());
+$('bringf').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>bringCopy(String(r.result||''));r.readAsText(f)});
+
 {const dl=$('devline');if(dl){dl.textContent=IN_DEV;dl.style.display=IN_DEV?'':'none'}const cr=$('credit');if(cr)cr.textContent=SHOW_CREDIT?SHOW_CREDIT+' · ':''}
 
 // on short wide screens the map sits beside the top buttons, however many are showing
@@ -2257,20 +2496,18 @@ let wcDraft=[1,0,0,0,0,0,0,0],wcArm=0;
 // start the World Card world from a card (and, with a share code, the very same land)
 function wcStart(q,sd){
   if(netGuest||Net.on||Net.joining)return;
-  saveNow();game='card';G=GAMES.card;SAVEKEY=G.key;try{store&&store.setItem(CURKEY,'card')}catch(e){}
-  wc=q.slice();saved={};applyCard();newWorld();if(sd){seed=sd;gen();chunks.forEach(c=>c.dirty=true);mapDirty=true;coinScan();spawn();spawnAnimals()}
-  enterWorld();saveNow();startGame(G.mode);
+  newKind('card',{wc:q,seed:sd||0});
 }
 function makePanels(){
   let h='';const rec=(act,ic,t1,t2,cls)=>'<button class="rec full'+(cls||'')+'" data-a="'+act+'"><span class="ic">'+ic+'</span><span class="tx"><b>'+t1+'</b>'+t2+'</span></button>';
   if(panelKind==='card'){
     $('ptitle').textContent='🃏 World Card';
-    const has=!!readSlot(GAMES.card.key).seed,q=wcDraft;
+    const cw=lastOf('card'),has=!!cw,q=wcDraft;
     h+='<p class="note">Pick the rules, then make the world. Tap a row to change it.</p>';
     WCF.forEach((f,i)=>{if(i===6&&q[0]!==1)return;h+='<button class="rec" data-a="wcyc:'+i+'"><span class="tx"><b>'+f.n+'</b>'+f.o[q[i]]+'</span></button>'});
     h+='<button class="rec full" data-a="wrand:0"><span class="ic">🎲</span><span class="tx"><b>Surprise me</b>Mix up all the rules</span></button>';
-    h+='<button class="rec full" data-a="wmake:0"><span class="ic">🌍</span><span class="tx"><b>'+(wcArm?'Tap again to make it!':'Make this world')+'</b>'+(has?'This replaces your World Card world':'A brand new world with these rules')+'</span></button>';
-    if(has)h+='<button class="rec full" data-a="wback:0"><span class="ic">▶️</span><span class="tx"><b>Keep playing my World Card world</b>'+WCF[0].o[(decCard(readSlot(GAMES.card.key).wc)||[1])[0]]+'</span></button>';
+    h+='<button class="rec full" data-a="wmake:0"><span class="ic">🌍</span><span class="tx"><b>Make this world</b>A brand new world with these rules</span></button>';
+    if(has)h+='<button class="rec full" data-a="wback:0"><span class="ic">▶️</span><span class="tx"><b>Keep playing my World Card world</b>'+WCF[0].o[(decCard(cw.wc)||[1])[0]]+'</span></button>';
     if(game==='card')h+='<p class="note">Share code for the world you are in: <b class="sel">'+fmtCode(encCard(wc)+encSeed(seed))+'</b><br>A friend who types it gets the same rules and the same land (not your buildings).</p>';
     h+='<div class="rec full joinrow"><span class="ic">🔑</span><input id="cardin" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="WORLD CODE" aria-label="World code"><button data-a="wimp:0" class="go">Get</button></div>';
   }else if(panelKind==='chest'){
@@ -2356,13 +2593,13 @@ function makePanels(){
 function makeAct(a,v){
   if(a==='wcyc'){if(WCF[v]){wcDraft[v]=(wcDraft[v]+1)%WCF[v].o.length;wcArm=0;drawPanel()}return}
   if(a==='wrand'){wcDraft=WCF.map(f=>Math.floor(Math.random()*f.o.length));wcArm=0;drawPanel();return}
-  if(a==='wmake'){const has=!!readSlot(GAMES.card.key).seed;if(has&&!wcArm){wcArm=1;drawPanel();return}wcArm=0;wcStart(wcDraft,0);return}
-  if(a==='wback'){wcArm=0;closePanel();play('card');return}
+  if(a==='wmake'){wcArm=0;closePanel();wcStart(wcDraft,0);return}
+  if(a==='wback'){wcArm=0;closePanel();const c=lastOf('card');if(c)goWorld(c.id);return}
   if(a==='wimp'){const el=$('cardin'),c=String(el?el.value:'').toUpperCase().split('').filter(ch=>C32W.includes(ch)).join(''),q=decCard(c),sd=c.length>=14?decSeed(c.slice(8,14)):0;
     if(!q||!sd){toast('That world code does not look right. Check the letters.');return}
     if(el)el.value='';wcDraft=q;wcArm=0;wcStart(q,sd);toast('🃏 Got it! Same rules, same land.');return}
   if(a==='obook'){openPanel('book');return}
-  if(a==='phsnap'){closePanel();$('start').style.display='none';paused=false;photoReq=true;return}
+  if(a==='phsnap'){closePanel();hideMenus();paused=false;photoReq=true;return}
   if(a==='phview'){if(photos[v]){photoView=v;openPanel('photo')}return}
   if(a==='phalbum'){openPanel('album');return}
   if(a==='phdel'){if(photos[v]){photos.splice(v,1);savePhotos();toast('🗑 Picture deleted.')}openPanel('album');return}
@@ -2507,7 +2744,7 @@ function netLeave(msg){
   const tr=Net.tr,wasGuest=netGuest;
   if(tr){try{if(Net.on)tr.send({t:'bye'});tr.close()}catch(e){}}
   Net.tr=null;Net.on=false;Net.host=false;Net.joining=false;Net.wait=null;Net.busy='';Net.pl.clear();Net.hi=[];Net.lo=[];Net.edits=[];clearTags();
-  if(wasGuest){const p=GAMES[Net.prev]?Net.prev:'classic';game=p;G=GAMES[p];SAVEKEY=G.key;applySave(readSlot(SAVEKEY));netGuest=false;if(Net.myBlk){cblk=Net.myBlk;Net.myBlk=null;applyBlkTiles()}enterWorld()}
+  if(wasGuest){const o=mem[wid]||{},p=GAMES[o.game]?o.game:GAMES[Net.prev]?Net.prev:'classic';game=p;G=GAMES[p];applySave(o);netGuest=false;if(Net.myBlk){cblk=Net.myBlk;Net.myBlk=null;applyBlkTiles()}enterWorld()}
   netUi();if(msg)toast(msg);
 }
 // the room owner sends the world as: who we are (seed, game) plus every block that was ever changed
@@ -2530,7 +2767,7 @@ function netEnterWorld(){
   Net.myBlk=cblk.slice();for(let i=0;i<8;i++)cblk[i]=w.tx&&w.tx[i]?decBlk(w.tx[i]):null;applyBlkTiles();Net.cs=[];
   Net.joining=false;Net.on=true;Net.busy='';Net.wait=null;Net.lastHost=performance.now();
   enterWorld();
-  if(panelKind)closePanel();$('start').style.display='none';paused=false;audioOn();netUi();
+  if(panelKind)closePanel();hideMenus();paused=false;audioOn();netUi();
   toast('👫 You joined room '+Net.code+'! Build together.');
 }
 function applyRemote(i,b){
@@ -2689,7 +2926,8 @@ function frame(now){
     ptime+=dt;
     cropT+=dt;if(cropT>1){cropT=0;growCrops()}
     placeT+=dt;if(placeT>.5){placeT=0;checkPlaces()}
-    autoT+=dt;if(autoT>6){autoT=0;saveSoon()}
+    autoT+=dt;if(autoT>6){autoT=0;saveSoon(1)}
+    stepHint(dt);
     // a Boom chain pops at most 3 blocks a frame, so a big chain never freezes a phone
     pops=0;for(let i=boomQ.length-1;i>=0;i--){const q=boomQ[i];q.t-=dt;if(q.t<=0&&pops<1){boomQ.splice(i,1);if(getBlock(q.x,q.y,q.z)===BOOM){boom(q.x,q.y,q.z);pops++}}}
     stepParts(dt);stepWeather(dt);
@@ -2741,14 +2979,31 @@ function frame(now){
   if(k!==statK){statK=k;stats.innerHTML='💎 '+gems+' &nbsp;📏 '+Math.floor(P.y)+(mode===1?' &nbsp;'+(night?'🌙':'☀️')+'<br><span class="hb"><i style="width:'+Math.max(0,Math.min(10,hp))*10+'%"></i><b>❤️ '+Math.max(0,hp)+' / 10</b></span>':'')+gi}
   mapT+=dt;if(mapT>.3){mapT=0;drawMap()}
   if(photoReq&&!paused&&!panelKind){photoReq=false;snapPhoto()}
+  if(booted&&!netGuest&&(thumbReq||(thumbAt&&now>thumbAt&&!paused&&!panelKind))){thumbReq=false;thumbAt=now+60000;takeThumb()}
   const pt=performance.now()-pt0;perf.n++;perf.sum+=pt;if(pt>perf.max)perf.max=pt;if(dynN>perf.dynMax)perf.dynMax=dynN;
   requestAnimationFrame(frame);
 }
-enterWorld();
+// boot: straight into the last world played, exactly where it was left; on a first launch, straight into a new Creative world
+let ready=false;
+async function boot(){
+  let ok=false;try{ok=await DB.open()}catch(e){}
+  if(ok){try{await migrate()}catch(e){console.log('diggy: could not bring old saves across',e&&e.name)}try{worlds=(await DB.all('worlds')).filter(w=>w&&w.id&&KINDS[w.kind])}catch(e){worlds=[]}}
+  else saveShow('fail');
+  // a world asleep for seven days is gone for good
+  const now=Date.now();for(const w of worlds.filter(w=>w.sleep&&now-w.sleep>SLEEP_DAYS*864e5)){worlds=worlds.filter(x=>x!==w);try{DB.tx(['worlds','snaps'],'readwrite',t=>{t.objectStore('worlds').delete(w.id);t.objectStore('snaps').delete(IDBKeyRange.bound(w.id+'#',w.id+'#~'))}).catch(()=>{})}catch(e){}}
+  let cur='';if(ok)try{cur=await DB.get('meta','cur')||''}catch(e){}if(!cur)try{cur=store&&store.getItem('diggywid')||''}catch(e){}
+  let m=metaOf(cur);if(!m||m.sleep)m=awake()[0];
+  booted=true;
+  if(!(m&&await openWorld(m.id,true)))newKind('creative',{quiet:true});
+  showHint();ready=true;
+}
 requestAnimationFrame(frame);
+boot();
+// sound starts on the first touch, never before
+for(const ev of['pointerdown','touchstart','keydown'])addEventListener(ev,()=>{if(!ac)audioOn()},{once:true,capture:true});
 // works offline once it has been opened: a service worker, only on a real web address and never inside an iframe
 // (bump SW_V together with SHELL_VERSION in sw.js on every change)
-const SW_V='20261130b';
+const SW_V='20261130c';
 try{if(/^https?:$/.test(location.protocol)&&window.top===window&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v='+SW_V).catch(()=>{})}catch(e){}
 window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wcDraft(){return wcDraft},set wcDraft(v){wcDraft=v},P,inp,act,getBlock,setBlock,heights,biome,W,D,H,WL,B:{CB0,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,SPRING,GCHEST,CLOUD,AIR,GRASS,DIRT,STONE,SAND,WOOD,LEAF,COAL,GOLD,GEM,ROCK,PLANK,WATER,LAMP,COBBLE,SBRICK,GLASS,CHEST,TALLG,SNOWG,BEDB,RED,
     DOOR,DOORO,LADDER,FENCE,CRYSTAL,CRYSP,HAY,MBRICK,SANDB,CGLASS,CARPET,SLAB,SHELF2,MELON,CAKE,BOOM,FARM,WHEAT1,WHEAT2,WHEAT3,CARROT1,CARROT2,CARROT3,PETBED,KEEP,NOTE0},
@@ -2762,7 +3017,7 @@ window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wc
   get game(){return game},GAMES,play,loadGame,Net,netHost,netJoin,netLeave,sendEmote,nickName,get ob(){return ob},set ob(v){ob=v},obAdvance,obPhase,PHASES,OB:[OBX,OBY,OBZ],
   get crits(){return crits},get cblk(){return cblk},makeAct,MKR,PNT,mk,ALLSP,GLOOP,mount,dismount,rideStats,JOBS,get PETP(){return PETP},spFromCode,encCrit,decCrit,hatch,run,coins,encBlk,decBlk,paintPx,get atlasURL(){return atlasURL},
   get hunt(){return hunt},get huntSpots(){return huntSpots},huntCount,get skyIsl(){return skyIsl},get home(){return home},get voidW(){return voidW},get peace(){return peace},get netGuest(){return netGuest},done,
-get seed(){return seed},get stick(){return stick},hero(on){document.body.classList.toggle('hero',!!on)},clouds:()=>CLC.map(c=>[c[0]+(nowS*.7)%CLOUDP-64,c[1],c[2]]),netEv,animalHit,get photos(){return photos},TJOBS,get shopJob(){return shopJob},set shopJob(v){shopJob=v},tune,get keep(){return keep},PETNAMES,wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length},dirAt,viewClear,seesPoint,frameCritters,
+get seed(){return seed},get stick(){return stick},hero(on){document.body.classList.toggle('hero',!!on)},clouds:()=>CLC.map(c=>[c[0]+(nowS*.7)%CLOUDP-64,c[1],c[2]]),netEv,animalHit,get photos(){return photos},TJOBS,get shopJob(){return shopJob},set shopJob(v){shopJob=v},tune,get keep(){return keep},PETNAMES,wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length},dirAt,get ready(){return ready},get wid(){return wid},get worlds(){return worlds},newKind,openWorld,goWorld,loadWorld,worldFile,readWorldFile,bringCopy,packDiffs,unpackDiffs,DB,buildSave,showScr,get saveErr(){return saveErr},get failN(){return failN},askSleep,get mem(){return mem},viewClear,seesPoint,frameCritters,
   scr(x,y,z){const VP=viewProj(cv.width/cv.height),cw=VP[3]*x+VP[7]*y+VP[11]*z+VP[15];if(cw<=0)return null;return[((VP[0]*x+VP[4]*y+VP[8]*z+VP[12])/cw*.5+.5)*innerWidth,(1-((VP[1]*x+VP[5]*y+VP[9]*z+VP[13])/cw*.5+.5))*innerHeight,cw]},get digMem(){return digMem.size}};
 })();
 </script>

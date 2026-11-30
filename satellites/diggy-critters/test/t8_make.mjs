@@ -9,7 +9,7 @@ const HELP = `()=>{const d=__dbg;
 }`;
 const menu = async (pg, btn) => {
   if (await pg.evaluate('()=>!!__dbg.panel')) { await pg.tap('#pclose'); await pg.wait_for_timeout(200) }
-  if (await pg.evaluate('()=>document.getElementById("start").style.display==="none"')) { await pg.tap('#menub'); await pg.wait_for_timeout(250) }
+  await pg.tap('#menub'); await pg.wait_for_timeout(250);
   await pg.tap(btn); await pg.wait_for_timeout(900) };
 const mock = await mockFirebase(PORT);
 try {

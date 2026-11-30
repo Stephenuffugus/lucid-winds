@@ -6,7 +6,7 @@ const FAKE_CLAUDE = readFileSync(GAME_DIR + '/test/fake_claude.js', 'utf8');
 const PORT = +(process.env.DIGGY_MOCK_PORT || 8947);
 const open_friends = async pg => {
   if (await pg.evaluate('()=>!!__dbg.panel')) { await pg.tap('#pclose'); await pg.wait_for_timeout(200) }
-  if (await pg.evaluate('()=>document.getElementById("start").style.display==="none"')) { await pg.tap('#menub'); await pg.wait_for_timeout(250) }
+  await pg.tap('#menub'); await pg.wait_for_timeout(250);
   await pg.tap('#mF'); await pg.wait_for_timeout(350) };
 const host = async pg => { await open_friends(pg); await pg.tap('[data-n=host]'); await pg.wait_for_timeout(700); return pg.evaluate('()=>__dbg.Net.code') };
 const join = async (pg, code, wait = 5000) => { await open_friends(pg); await pg.fill('#codein', code); await pg.tap('[data-n=join]'); await pg.wait_for_timeout(wait) };
@@ -116,14 +116,14 @@ try {
   await A.goto(URL); await B.goto(URL); await A.wait_for_timeout(1500);
   // (the visitor's own world gets its place goals ticked first: when the home spawn lands in snow, 'Visit the snowy land' paid +5 after coming home and its toast hid the one being checked)
   await B.evaluate('()=>{const d=__dbg;d.newWorld();d.gems=77;d.setBlock(5,60,5,d.B.GOLD);for(const k of ["snow","bottom","crystal","tower","wreck","temple","igloo"])d.goals[k]=1;d.saveNow()}');
-  const mine = await B.evaluate('()=>localStorage.getItem("diggy3")');
+  await B.wait_for_timeout(600); const mine = await B.evaluate('async ()=>JSON.stringify(await __dbg.loadWorld(__dbg.wid))');
   [code, base, seeds] = await pair(A, B, 'fire_', false);
   const k2 = await A.evaluate('()=>__dbg.Net.tr.kind'); ok('fire_transport_used', k2 === 'fire', k2);
   const tree = (await mock.tree('diggy/' + code)) || {};
   const sk = Object.keys(tree.s || {});
   ok('fire_database_layout', Object.keys(tree).every(k => k === 'm' || k === 's') && sk.some(k => k.endsWith('_p')) && sk.some(k => k.endsWith('_h')), [Object.keys(tree), sk]);
   await B.wait_for_timeout(1200);
-  const after = await B.evaluate('()=>localStorage.getItem("diggy3")');
+  const after = await B.evaluate('async ()=>JSON.stringify(await __dbg.loadWorld(__dbg.wid))');
   const strip = t => { const o = JSON.parse(t); for (const k of ['at', 'P', 'ptime']) delete o[k]; return o };
   ok('visitor_save_untouched', eq(strip(mine), strip(after)) && JSON.parse(after).gems === 77 && Object.keys(JSON.parse(after).diffs).length === 1, [mine.length, after.length]);
   const gb = await B.evaluate('()=>[__dbg.gems,__dbg.getBlock(5,60,5)]'); ok('visitor_starts_fresh_in_room', gb[0] < 20 && gb[1] === 0, gb);
@@ -134,7 +134,7 @@ try {
   [, C, errsC] = await newpage(b, 390, 780, cC); await C.goto(URL); await C.wait_for_timeout(1200); await join(C, code, 3000);
   e = await C.evaluate('()=>({err:__dbg.Net.err,on:__dbg.Net.on})'); ok('room_full_at_six', e.err.includes('full') && !e.on, e); await cC.close();
   await A.evaluate('()=>{for(let i=0;i<4;i++)__dbg.Net.pl.delete("fake"+i)}');
-  await A.evaluate('()=>__dbg.saveNow()'); const sa = await A.evaluate('([x,y,z])=>{const o=JSON.parse(localStorage.getItem("diggy3"));return o.diffs[(( (y+14)*__dbg.D+z)*__dbg.W+x)]}', base);
+  await A.evaluate('()=>__dbg.saveNow()'); await A.wait_for_timeout(600); const sa = await A.evaluate('async ([x,y,z])=>{const o=await __dbg.loadWorld(__dbg.wid);return o.diffs[(( (y+14)*__dbg.D+z)*__dbg.W+x)]}', base);
   ok('owner_world_keeps_visitor_blocks', sa === 9, sa);
   await A.evaluate('()=>{const t=__dbg.Net.tr;t.send=()=>{};t.state=()=>{};t.close=()=>{}}'); await B.wait_for_timeout(11500);
   r = await B.evaluate('()=>{const d=__dbg;return {guest:d.netGuest,on:d.Net.on,gems:d.gems,blk:d.getBlock(5,60,5),t:document.getElementById("toast").textContent}}');

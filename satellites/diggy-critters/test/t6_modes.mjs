@@ -10,12 +10,13 @@ const menu = async (pg, btn) => { await pg.tap('#menub'); await pg.wait_for_time
 const b = await browser(); const [ctx, pg, errs] = await newpage(b);
 await pg.goto(URL); await pg.wait_for_timeout(1300);
 await pg.screenshot({ path: S + 'm0_start.png' });
-const n = await pg.evaluate("()=>[...document.querySelectorAll('#modes .mode')].map(b=>{const r=b.getBoundingClientRect();return [b.id,Math.round(r.width),Math.round(r.height)]})");
-ok('mode_buttons', n.length === 9 && n.every(([_, w, h]) => w > 120 && h >= 44), n);
+// 30 Nov: the start card's nine mode buttons became the + page of the world shelf: seven kinds, three big tiles a page
+const n = await pg.evaluate("()=>{__dbg.showScr('kinds');const out=[];for(let p=0;p<3;p++){for(const b of document.querySelectorAll('#kgrid .wcard')){const r=b.getBoundingClientRect();out.push([b.dataset.k,Math.round(r.width),Math.round(r.height)])}document.getElementById('kdnext').click()}__dbg.showScr('start');document.getElementById('backb').click();return out}");
+ok('mode_buttons', n.length === 7 && n.every(([_, w, h]) => w > 200 && h >= 100), n);
 // ---------- Sky Island ----------
 await pg.tap('#mSky'); await pg.wait_for_timeout(1500); await pg.evaluate(HELP);
-let r = await pg.evaluate('()=>{const d=__dbg;return {g:d.game,mode:d.mode,voidW:d.voidW,y:d.P.y,ground:d.P.ground,isl:d.skyIsl.length,home:d.home,an:d.animals.map(a=>a.sp.n),below:d.getBlock(64,-3,64),cur:document.querySelector(".mode.cur").id}}');
-ok('sky_enter', r.g === 'sky' && r.mode === 1 && r.voidW && Math.abs(r.y - 31) < .2 && r.ground && r.isl === 4 && r.below === 0 && r.cur === 'mSky', r);
+let r = await pg.evaluate('()=>{const d=__dbg;return {g:d.game,mode:d.mode,voidW:d.voidW,y:d.P.y,ground:d.P.ground,isl:d.skyIsl.length,home:d.home,an:d.animals.map(a=>a.sp.n),below:d.getBlock(64,-3,64),cur:d.worlds.find(w=>w.id===d.wid).kind}}');
+ok('sky_enter', r.g === 'sky' && r.mode === 1 && r.voidW && Math.abs(r.y - 31) < .2 && r.ground && r.isl === 4 && r.below === 0 && r.cur === 'sky', r);
 ok('sky_has_trader', r.an.includes('Villager') && r.an.length <= 8, r.an);
 await pg.screenshot({ path: S + 'm1_sky.png' });
 await pg.evaluate('()=>{const d=__dbg;d.P.fly=false;stand(64,31,64);d.P.yaw+=1.57}'); await pg.wait_for_timeout(700); await pg.screenshot({ path: S + 'm1b_sky_turn.png' });
@@ -102,13 +103,13 @@ ok('hunt_finish', r.found === 10 && r.fin === 1 && r.best >= 1 && r.h10 === 1 &&
 await pg.wait_for_timeout(4200);
 let t = await pg.evaluate('()=>[document.getElementById("toast").textContent,document.getElementById("stats").innerText]'); ok('hunt_finish_toast', t[0].includes('ALL the treasure') && t[1].includes('🏆'), t);
 const t1 = await pg.evaluate('()=>__dbg.hunt.t'); await pg.wait_for_timeout(1200); const t2 = await pg.evaluate('()=>__dbg.hunt.t'); ok('hunt_timer_stops', t1 === t2, [t1, t2]);
-await pg.tap('#menub'); await pg.wait_for_timeout(300);
-t = await pg.evaluate('()=>document.getElementById("mHunt").textContent'); ok('hunt_best_on_menu', t.includes('Best time'), t);
+await pg.tap('#worldsb'); await pg.wait_for_timeout(300);
+t = await pg.evaluate('()=>[...document.querySelectorAll("#shelf .wcard")].map(e=>e.textContent).join("|")'); ok('hunt_best_on_menu', t.includes('⏱'), t);
 await pg.screenshot({ path: S + 'm10_menu_hunt.png' });
 // ---------- Peaceful (classic world) ----------
 await pg.tap('#mP'); await pg.wait_for_timeout(1500);
-r = await pg.evaluate('()=>{const d=__dbg;d.setTod(.72);return {g:d.game,mode:d.mode,peace:d.peace,cur:document.querySelector(".mode.cur").id,v:d.villages.length}}');
-ok('peaceful_enter', r.g === 'classic' && r.mode === 1 && r.peace === 1 && r.cur === 'mP' && r.v >= 1, r);
+r = await pg.evaluate('()=>{const d=__dbg;d.setTod(.72);return {g:d.game,mode:d.mode,peace:d.peace,cur:d.worlds.find(w=>w.id===d.wid).kind,v:d.villages.length}}');
+ok('peaceful_enter', r.g === 'classic' && r.mode === 1 && r.peace === 1 && r.cur === 'peaceful' && r.v >= 1, r);
 await pg.wait_game(13000);
 r = await pg.evaluate('()=>{const d=__dbg;return {light:d.light,host:d.animals.filter(a=>a.hostile).length}}'); ok('peaceful_no_gloops', r.light < .7 && r.host === 0, r);
 await pg.screenshot({ path: S + 'm11_peaceful_night.png' });
@@ -117,22 +118,25 @@ r = await pg.evaluate('()=>{const d=__dbg;d.setTod(.72);return [d.peace,d.mode]}
 const h = await pg.evaluate('()=>__dbg.animals.filter(a=>a.hostile).length'); ok('survival_still_has_gloops', eq(r, [0, 1]) && h >= 1, [r, h]);
 // ---------- separate save slots + reload ----------
 await pg.evaluate('()=>{__dbg.setTod(.1);__dbg.saveNow()}');
-const keys = await pg.evaluate('()=>Object.keys(localStorage).sort()');
-ok('save_slots', ['diggy3', 'diggy3_sky', 'diggy3_one', 'diggy3_flat', 'diggy3_hunt', 'diggycur'].every(k => keys.includes(k)), keys);
-const seeds = await pg.evaluate('()=>["diggy3","diggy3_sky","diggy3_one","diggy3_flat","diggy3_hunt"].map(k=>{const o=JSON.parse(localStorage.getItem(k));return [o.game,o.seed,o.mode,Object.keys(o.diffs).length]})');
+await pg.wait_for_timeout(600);
+// 30 Nov: worlds live on the shelf (IndexedDB), one record each
+const keys = await pg.evaluate('()=>__dbg.worlds.map(w=>w.game).sort()');
+ok('save_slots', ['classic', 'hunt', 'one', 'flat', 'sky'].every(k => keys.includes(k)) && keys.length === 5, keys);
+const seeds = await pg.evaluate('async ()=>{const out=[];for(const g of ["classic","sky","one","flat","hunt"]){const w=__dbg.worlds.find(w=>w.game===g);const o=await __dbg.loadWorld(w.id);out.push([o.game,o.seed,o.mode,Object.keys(o.diffs).length])}return out}');
 ok('slots_hold_own_worlds', eq(seeds.map(s => s[0]), ['classic', 'sky', 'one', 'flat', 'hunt']) && new Set(seeds.map(s => s[1])).size === 5, seeds);
 await menu(pg, '#mSky');
 r = await pg.evaluate('()=>{const d=__dbg,B=d.B;return {g:d.game,x:d.P.x,z:d.P.z,stone:d.inv[B.STONE],kit:d.goals.kit,spring:d.gst.spring,trader:d.goals.trader}}');
 ok('sky_state_kept_after_switching', r.g === 'sky' && Math.abs(r.x - 66.5) < .1 && Math.abs(r.z - 66.5) < .1 && r.stone > 5 && r.kit === 1 && r.spring === 40 && r.trader === 1, r);
 await pg.reload(); await pg.wait_for_timeout(1500);
-r = await pg.evaluate('()=>{const d=__dbg;return {g:d.game,x:d.P.x,voidW:d.voidW,cur:document.querySelector(".mode.cur").id,nb:document.getElementById("newb").textContent}}');
-ok('reload_returns_to_last_game', r.g === 'sky' && Math.abs(r.x - 66.5) < .1 && r.voidW && r.cur === 'mSky' && r.nb.includes('Sky Island'), r);
+r = await pg.evaluate('()=>{const d=__dbg;return {g:d.game,x:d.P.x,voidW:d.voidW,paused:d.paused,cur:d.worlds.find(w=>w.id===d.wid).kind}}');
+ok('reload_returns_to_last_game', r.g === 'sky' && Math.abs(r.x - 66.5) < .1 && r.voidW && !r.paused && r.cur === 'sky', r);
 await pg.tap('#mOne'); await pg.wait_for_timeout(1200);
 r = await pg.evaluate('()=>{const d=__dbg;return {ob:d.ob,blk:d.getBlock(...d.OB),vill:d.animals.filter(a=>a.sp.n==="Villager").length,plank:d.getBlock(65,30,64)}}');
 ok('one_block_state_after_reload', r.ob >= 76 && r.blk !== 0 && r.vill === 1 && r.plank === 11, r);
-await pg.tap('#menub'); await pg.wait_for_timeout(250); await pg.tap('#newb'); await pg.wait_for_timeout(200); await pg.tap('#newb'); await pg.wait_for_timeout(900);
-r = await pg.evaluate('()=>{const d=__dbg;const sky=JSON.parse(localStorage.getItem("diggy3_sky"));return {g:d.game,ob:d.ob,blk:d.getBlock(...d.OB),plank:d.getBlock(65,30,64),skykit:sky.goals.kit,an:d.animals.length}}');
-ok('start_over_resets_only_this_game', r.g === 'one' && r.ob === 0 && r.blk === 1 && r.plank === 0 && r.skykit === 1 && r.an === 0, r);
+// 30 Nov: "start over" is gone; a new One Block world sits beside the old one, and nothing else changes
+await pg.evaluate('()=>__dbg.newWorld()'); await pg.wait_for_timeout(900);
+r = await pg.evaluate('async ()=>{const d=__dbg;const sw=d.worlds.find(w=>w.game==="sky");const sky=await d.loadWorld(sw.id);const ones=d.worlds.filter(w=>w.game==="one");const old=await d.loadWorld(ones[0].id);return {g:d.game,ob:d.ob,blk:d.getBlock(...d.OB),plank:d.getBlock(65,30,64),skykit:sky.goals.kit,an:d.animals.length,ones:ones.length,oldob:old.ob}}');
+ok('start_over_resets_only_this_game', r.g === 'one' && r.ob === 0 && r.blk === 1 && r.plank === 0 && r.skykit === 1 && r.an === 0 && r.ones === 2 && r.oldob >= 76, r);
 await pg.set_viewport_size({ width: 780, height: 390 }); await pg.wait_for_timeout(500); await pg.screenshot({ path: S + 'm12_menu_landscape.png' });
 ok('no_errors', !errs.length, errs);
 end(); await b.close();
