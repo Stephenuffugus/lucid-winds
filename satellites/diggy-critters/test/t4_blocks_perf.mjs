@@ -54,7 +54,7 @@ const k2 = await pg2.evaluate('()=>__dbg.panel');
 await pg2.screenshot({ path: S + 'f4_desktop_goals.png' });
 await pg2.keyboard.press('Escape'); await pg2.wait_for_timeout(200);
 const y0 = await pg2.evaluate('()=>[__dbg.P.x,__dbg.P.z]');
-await pg2.keyboard.down('KeyW'); await pg2.wait_for_timeout(800); await pg2.keyboard.up('KeyW');
+await pg2.keyboard.down('KeyW'); await pg2.wait_game(800); await pg2.keyboard.up('KeyW'); // game time: a 1280x800 frame in software WebGL can take longer than the walk
 const y1 = await pg2.evaluate(`()=>[Math.hypot(__dbg.P.x-${y0[0]},__dbg.P.z-${y0[1]}),__dbg.panel,__dbg.paused]`);
 ok('desktop_keys', k1 === 'craft' && k2 === 'goals' && y1[1] == null && !y1[2] && y1[0] > 0.3, [k1, k2, y0, y1]);
 ok('desktop_no_errors', !e2.length, e2);

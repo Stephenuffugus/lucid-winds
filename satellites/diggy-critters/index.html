@@ -799,7 +799,7 @@ function uploadAtlas(){for(let t=0;t<128;t++){const ox=(t%8)*16,oy=(t>>3)*16,px=
     for(let y=-8;y<24;y++){const sy=y<0?0:y>15?15:y;for(let x=-8;x<24;x++){const sx=x<0?0:x>15?15:x,a=((oy+sy)*AW+ox+sx)*4,b=((py+y)*PAW+px+x)*4;padPx[b]=atlasPx[a];padPx[b+1]=atlasPx[a+1];padPx[b+2]=atlasPx[a+2];padPx[b+3]=atlasPx[a+3]}}}
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texM);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,PAW,PAH,0,gl.RGBA,gl.UNSIGNED_BYTE,padPx);gl.generateMipmap(gl.TEXTURE_2D);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,PAW,PAH,0,gl.RGBA,gl.UNSIGNED_BYTE,padPx)}
-uploadAtlas();gl.uniform1i(gl.getUniformLocation(prog,'s'),0);gl.uniform1i(gl.getUniformLocation(prog,'sm'),1);
+let upQ=0;uploadAtlas();gl.uniform1i(gl.getUniformLocation(prog,'s'),0);gl.uniform1i(gl.getUniformLocation(prog,'sm'),1);
 let atlasURL=atlas.toDataURL();
 
 // ---------- meshing ----------
@@ -2194,7 +2194,7 @@ const DEFBLK=new Uint8Array(256);for(let i=0;i<256;i++)DEFBLK[i]=(((i&15)>>2)+(i
 function setTile(t,px){
   const ox=(t%8)*16,oy=(t>>3)*16,buf=new Uint8Array(1024);let r=0,g=0,b=0;
   for(let i=0;i<256;i++){const c=PAL[px[i]&15],k=i*4,a=((oy+(i>>4))*AW+ox+(i&15))*4;buf[k]=atlasPx[a]=c[0];buf[k+1]=atlasPx[a+1]=c[1];buf[k+2]=atlasPx[a+2]=c[2];buf[k+3]=atlasPx[a+3]=255;r+=c[0];g+=c[1];b+=c[2]}
-  uploadAtlas();
+  if(!upQ){upQ=1;Promise.resolve().then(()=>{upQ=0;uploadAtlas()})} // eight tiles painted at once upload once
   const c2=atlas.getContext('2d'),im=c2.createImageData(16,16);im.data.set(buf);c2.putImageData(im,ox,oy);
   TCOL[t]=[r/65280,g/65280,b/65280]}
 function applyBlkTiles(quiet){for(let i=0;i<8;i++)setTile(79+i,cblk[i]||DEFBLK);atlasURL=atlas.toDataURL();for(const c of chunks)c.dirty=true;if(!quiet)renderHot()}
