@@ -2360,11 +2360,11 @@ function stepWeather(dt){
   wx.t-=dt;if(wx.t<=0){if(wx.k){const was=wx.k;wx.k=0;wx.t=150+Math.random()*150;if(was===1)wx.rb=28}else{wx.k=1;wx.t=35+Math.random()*35}}
   const want=wx.k?wxKind():0;wx.cur=want||wx.cur;wx.amt=Math.max(0,Math.min(1,wx.amt+(want?dt:-dt)/3));if(wx.rb>0)wx.rb-=dt}
 function drawWeather(){
-  wx.n=0;if(wx.amt<=.01||!wx.cur)return;if(wx.cur===3){drawBreeze();return}const snow=wx.cur===2,N=Math.round((snow?60:80)*wx.amt),sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
+  wx.n=0;if(wx.amt<=.01||!wx.cur)return;if(wx.cur===3){drawBreeze();return}const snow=wx.cur===2,N=Math.round((snow?(skyS.wx===3?120:60):80)*wx.amt),sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
   for(let i=0;i<N;i++){const x=P.x+((i*37.13)%18)-9,z=P.z+((i*91.71)%18)-9,sp=snow?1.6:9,span=14;let y=P.y+9-((nowS*sp+i*1.37)%span);
     const ix=Math.floor(x),iz=Math.floor(z);if(topSolid(ix,iz)>=y)continue;
     const xx=x+(snow?Math.sin(nowS*1.3+i)*.35:0);wx.n++;
-    const w=snow?.07:.018,h=snow?.07:.42,c=snow?[2.95,2.95,2.98]:[.62,.74,.95];
+    const w=snow?(skyS.wx===3?.1:.07):.018,h=snow?(skyS.wx===3?.1:.07):.42,c=snow?[2.95,2.95,2.98]:[.62,.74,.95];
     const q=(a,b)=>dv(xx+cy*a*w,y+b*h,z+sy*a*w,c[0],c[1],c[2]);q(-1,-1);q(1,-1);q(1,1);q(-1,-1);q(1,1);q(-1,1)}}
 // a rainbow: six soft bands of a big half circle far away to the north east (drawn with the sky, so no fog hides it)
 const rbBuf=gl.createBuffer();let rbN=0;
@@ -3221,9 +3221,9 @@ function skyWx(dt){if(!skyS.wx)return false;const k=skyS.wx,want=k===2?1:k===3?2
   wx.k=want;wx.t=60;if(want)wx.cur=want;wx.amt=Math.max(0,Math.min(1,wx.amt+(want?dt:-dt)/2));if(k===4)wx.rb=Math.max(wx.rb,10);else if(wx.rb>0)wx.rb-=dt*3;return true}
 // a breezy day: petals (or, on an autumn afternoon, leaves) drift across on the wind
 const PETC=[[2.95,2.55,2.75],[2.98,2.9,2.95],[2.95,2.75,2.4]],LEAFC=[[2.9,2.1,1.3],[2.75,1.6,1.1],[2.95,2.6,1.4]];
-function drawBreeze(){const N=Math.round(46*wx.amt),sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),C=skyS.th===4?LEAFC:PETC;
-  for(let i=0;i<N;i++){const span=22,x0=((i*41.3+nowS*2.6)%span)-11,z=P.z+((i*73.9)%18)-9,y=P.y+5.5-((nowS*.9+i*.77)%8)+Math.sin(nowS*2+i)*.3,x=P.x+x0;
-    if(topSolid(Math.floor(x),Math.floor(z))>=y)continue;wx.n++;const c=C[i%3],w=.085,f=Math.sin(nowS*5+i)*.8;
+function drawBreeze(){const N=Math.round(90*wx.amt),sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),C=skyS.th===4?LEAFC:PETC,fv=fwd(),ox=P.x+fv[0]*5,oz=P.z+fv[2]*5;
+  for(let i=0;i<N;i++){const span=20,x0=((i*41.3+nowS*2.6)%span)-10,z=oz+((i*73.9)%16)-8,y=P.y+5-((nowS*.9+i*.77)%7.5)+Math.sin(nowS*2+i)*.3,x=ox+x0;
+    if(topSolid(Math.floor(x),Math.floor(z))>=y)continue;wx.n++;const c=C[i%3],w=.12,f=Math.sin(nowS*5+i)*.8;
     const q=(a,b)=>dv(x+cy*a*w,y+b*w*f,z+sy*a*w,c[0],c[1],c[2]);q(-1,-1);q(1,-1);q(1,1);q(-1,-1);q(1,1);q(-1,1)}}
 // ---- the Sky sheet ----
 const SKYI={

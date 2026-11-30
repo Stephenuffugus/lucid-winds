@@ -12,7 +12,7 @@ const box = sel => `()=>{const e=document.querySelector(${JSON.stringify(sel)});
 const tapSel = async (pg, sel) => { const r = await pg.evaluate(box(sel)); if (!r) return null; await tap(pg, r[0], r[1]); return r };
 // a point on the dial for a time of day (noon at the top, night at the bottom)
 const dialPt = (r, t) => { const a = (t - .275) * Math.PI * 2, R = r[2] * 62 / 160; return [r[0] + Math.sin(a) * R, r[1] - Math.cos(a) * R] };
-const view = `()=>{const d=__dbg;d.P.yaw=.6;d.P.pitch=-.05}`;
+const view = `()=>{const d=__dbg;d.P.yaw=.6;d.P.pitch=.12}`;
 
 if (!only || only === 'dial') {
   const [ctx, pg, errs] = await fresh();
@@ -70,7 +70,8 @@ if (!only || only === 'wx') {
     await pg.screenshot({ path: S + 's6_weather' + k + '.png' });
     // frame time at 4x CPU throttle (the phone check)
     await c.send('Emulation.setCPUThrottlingRate', { rate: 4 }); await pg.evaluate('()=>__dbg.perf.reset()'); await pg.wait_game(1500);
-    st.ms = await pg.evaluate('()=>+(__dbg.perf.sum/Math.max(1,__dbg.perf.n)).toFixed(2)'); st.max = await pg.evaluate('()=>+__dbg.perf.max.toFixed(1)');
+    // the mean without the single slowest frame (one chunk build or collection would otherwise decide the number)
+    st.ms = await pg.evaluate('()=>+((__dbg.perf.sum-__dbg.perf.max)/Math.max(1,__dbg.perf.n-1)).toFixed(2)'); st.n = await pg.evaluate('()=>__dbg.perf.n'); st.max = await pg.evaluate('()=>+__dbg.perf.max.toFixed(1)');
     await c.send('Emulation.setCPUThrottlingRate', { rate: 1 }); res[k] = st }
   ok('each_weather_draws', res[1].amt === 0 && res[2].cur === 1 && res[2].amt > .9 && res[2].n > 20 && res[3].cur === 2 && res[3].n > 20 && res[4].rb && res[5].cur === 3 && res[5].n > 10, res);
   ok('weather_frame_time_4x', res[2].ms < Math.max(res[1].ms * 1.6, res[1].ms + 3) && res[3].ms < Math.max(res[1].ms * 1.6, res[1].ms + 3), res);
