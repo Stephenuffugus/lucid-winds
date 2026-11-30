@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b1424">
 <meta name="description" content="Fold paper into a wedge, snip it, and watch a snowflake open. Hang it in a winter window, print it, or send it to someone as a link.">
 <title>Snowfold</title>
-<link rel="manifest" href="./manifest.webmanifest?v=20261122b">
+<link rel="manifest" href="./manifest.webmanifest?v=20261130a">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <style>
@@ -20,6 +20,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 header{display:flex;align-items:center;gap:8px;padding:6px 10px 2px 12px;min-height:56px}
 .brand{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
 #logo{width:30px;height:30px;flex:none}
+.ttl{display:flex;flex-direction:column;min-width:0}
+#dev{font-size:12px;color:var(--dim);letter-spacing:.02em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 h1{margin:0;font-weight:400;font-size:21px;letter-spacing:.16em;font-variant:small-caps;white-space:nowrap;color:var(--frost)}
 h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:normal;font-size:17px;margin:0 .1em}
 .icon{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:transparent;display:grid;place-items:center;flex:none}
@@ -27,9 +29,26 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
 .pill{height:48px;padding:0 18px;border-radius:24px;border:1px solid var(--line);background:#16243d;font-size:16px;flex:none}
 #stage{flex:1;min-height:0;position:relative;touch-action:none}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
-#hint{position:absolute;left:12px;right:12px;bottom:6px;text-align:center;font-size:15px;line-height:1.35;color:var(--dim);pointer-events:none;transition:opacity .4s;text-shadow:0 1px 4px #0b1424}
+#hint{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);bottom:6px;text-align:center;font-size:15px;line-height:1.35;color:var(--frost);pointer-events:none;transition:opacity .4s;background:#0b1424cc;border-radius:14px;padding:4px 12px}
+#hint:empty{display:none}
 .tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:6px 8px calc(8px + var(--sb))}
 #winTools{grid-template-columns:1fr 1fr}
+#revTools{grid-template-columns:repeat(4,1fr)}
+#printImg{display:block;width:100%;max-width:420px;margin:0 auto 12px;background:#fff;border-radius:4px;-webkit-touch-callout:default}
+.fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.ft{background:#14223a;border:1px solid var(--line);border-radius:12px;padding:4px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px;line-height:1.15;min-height:48px}
+.ft canvas{width:100%;aspect-ratio:1;display:block}
+.ft.on{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber)}
+.ft.lock{opacity:.55}.ft small{color:var(--dim);font-size:12px}
+.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:8px;z-index:2}
+.zb{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:#14223ad9;display:grid;place-items:center;padding:0}
+.zb svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.zb:disabled{opacity:.35}
+.swr{display:flex;align-items:center;gap:12px;min-height:48px;margin-bottom:10px;width:100%;background:transparent;border:0;padding:0;text-align:left;font-size:16px}
+.swr .k{flex:none;width:52px;height:30px;border-radius:15px;background:#2b3d5c;position:relative;transition:background .2s}
+.swr .k:after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:var(--frost);transition:left .2s}
+.swr[aria-checked=true] .k{background:var(--amber)}.swr[aria-checked=true] .k:after{left:25px}
+.swr small{display:block;color:var(--dim);font-size:14px;margin-top:2px}
 .t{background:#14223a;border:1px solid var(--line);border-radius:12px;min-height:56px;font-size:14px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1}
 .t svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .t.go{background:var(--paper);color:var(--ink);border-color:var(--paper)}
@@ -67,8 +86,7 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
   #print h2{font-weight:400;font-size:18pt;margin:0 0 4mm}
   #print p{font-size:11pt;line-height:1.4;margin:0 0 3mm}
   #print .two{display:flex;gap:8mm;align-items:flex-end}
-  #print img.tpl{height:105mm}
-  #print img.fl{width:70mm}
+  #print img{width:100%;height:auto;display:block}
 }
 @media (max-height:680px){header{min-height:52px;padding-top:2px}.t{min-height:52px}#hint{font-size:14px}}
 </style>
@@ -76,24 +94,36 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
 <body>
 <div class="app" id="app">
   <header>
-    <div class="brand"><canvas id="logo" width="60" height="60" aria-hidden="true"></canvas><h1>Snow<i>fold</i></h1></div>
+    <div class="brand"><canvas id="logo" width="60" height="60" aria-hidden="true"></canvas><div class="ttl"><h1>Snow<i>fold</i></h1><div id="dev"></div></div></div>
     <button class="icon" id="mute" aria-label="Sound is on" title="Sound"></button>
     <button class="pill" id="swap">Window</button>
   </header>
   <main id="stage">
     <canvas id="cv" role="img" aria-label="Folded paper below, the open snowflake above. Drag across the paper to cut it."></canvas>
     <div id="hint"></div>
+    <div class="zoom" id="zoomBox">
+      <button class="zb" id="zIn" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="zb" id="zFit" aria-label="Show the whole paper"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+      <button class="zb" id="zOut" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    </div>
     <div class="gift hide" id="gift">
       <p id="giftText">Someone cut a snowflake for you.</p>
       <div class="btns" id="giftBtns"><button class="b go wide" id="gUnfold">Unfold it</button></div>
     </div>
   </main>
   <nav class="tools" id="cutTools">
-    <button class="t" id="bSize" aria-label="Scissors size"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.6"/><circle cx="6" cy="6" r="2.6"/><path d="M8.2 16.6 20 6M8.2 7.4 20 18"/></svg><span id="bSizeL">Medium</span></button>
+
     <button class="t" id="bUndo" disabled><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12h-2" transform="translate(0 -6)"/></svg>Undo</button>
-    <button class="t" id="bFresh"><svg viewBox="0 0 24 24"><path d="M12 3v18M12 3 7.5 21M12 3l4.5 18"/></svg>New sheet</button>
+    <button class="t" id="bRedo" disabled><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5"/><path d="M20 12H10a6 6 0 0 0 0 12h2" transform="translate(0 -6)"/></svg>Redo</button>
+    <button class="t" id="bSize" aria-label="Scissors size"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.6"/><circle cx="6" cy="6" r="2.6"/><path d="M8.2 16.6 20 6M8.2 7.4 20 18"/></svg><span id="bSizeL">Medium</span></button>
     <button class="t" id="bPaper"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M4.6 7.8l14.8 8.4M4.6 16.2l14.8-8.4"/></svg>Paper</button>
-    <button class="t go" id="bHang"><svg viewBox="0 0 24 24"><path d="M12 2v7"/><path d="M12 9l2.3 3.9 4.4.2-2.9 3.3 1.2 4.3L12 20.5l-4.9 2.2 1.2-4.3-2.9-3.3 4.4-.2z"/></svg>Hang it</button>
+    <button class="t go" id="bOpen"><svg viewBox="0 0 24 24"><path d="M12 21V8M12 21 6 6M12 21l6-15"/><path d="M4 13l-1.5-4M20 13l1.5-4"/></svg>Open it</button>
+  </nav>
+  <nav class="tools hide" id="revTools">
+    <button class="t" id="rBack"><svg viewBox="0 0 24 24"><path d="M12 21V6M12 21 8 5M12 21l4-16"/></svg>Fold it back</button>
+    <button class="t" id="rPng"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v3h16v-3"/></svg>Save picture</button>
+    <button class="t" id="rPrint"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 11l6 6M9 17l6-6"/></svg>Real paper</button>
+    <button class="t go" id="rHang"><svg viewBox="0 0 24 24"><path d="M12 2v7"/><path d="M12 9l2.3 3.9 4.4.2-2.9 3.3 1.2 4.3L12 20.5l-4.9 2.2 1.2-4.3-2.9-3.3 4.4-.2z"/></svg>Hang it</button>
   </nav>
   <nav class="tools hide" id="winTools">
     <button class="t" id="wCut"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.6"/><circle cx="6" cy="6" r="2.6"/><path d="M8.2 16.6 20 6M8.2 7.4 20 18"/></svg>Cut another</button>
@@ -103,11 +133,19 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
 
 <div class="veil hide" id="paperV"><div class="sheet" role="dialog" aria-label="Paper">
   <h2>Paper</h2>
+  <div class="btns" style="margin-bottom:14px"><button class="b go wide" id="bFresh">New sheet</button></div>
   <div class="row" id="swatches"></div>
-  <p>How many points. Your cuts carry over.</p>
-  <div class="row" id="folds"></div>
+
+  <button class="swr" id="peekSw" role="switch" aria-checked="false"><span class="k"></span><span>Peek<small>See the open snowflake while you cut</small></span></button>
+  <button class="swr" id="stillSw" role="switch" aria-checked="false"><span class="k"></span><span>Still<small>Less movement on screen</small></span></button>
   <div class="btns"><button class="b go wide" id="paperDone">Done</button></div>
   <p style="margin:12px 0 0;text-align:center"><a href="./privacy.html" style="color:var(--dim);display:inline-block;padding:12px">Privacy: nothing leaves your phone</a></p>
+</div></div>
+
+<div class="veil hide" id="foldV"><div class="sheet" role="dialog" aria-label="Choose a fold">
+  <h2>Choose a fold</h2>
+  <div class="fgrid" id="fgrid"></div>
+  <div class="btns"><button class="b quiet wide" id="foldClose">Keep this sheet</button></div>
 </div></div>
 
 <div class="veil hide" id="flakeV"><div class="sheet" role="dialog" aria-label="This snowflake">
@@ -117,7 +155,7 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
     <button class="b go wide" id="fLink">Send it as a link</button>
     <button class="b" id="fPng">Save picture</button>
     <button class="b" id="fNight">On a night window</button>
-    <button class="b" id="fPrint">Print to cut</button>
+    <button class="b" id="fPrint">Real paper</button>
     <button class="b" id="fEdit">Cut a copy</button>
     <button class="b" id="fTake">Take it down</button>
     <button class="b quiet" id="fClose">Close</button>
@@ -128,6 +166,12 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
   <img id="picImg" alt="Your snowflake">
   <p id="picText">Press and hold the picture to save it.</p>
   <div class="btns"><button class="b wide" id="picClose">Close</button></div>
+</div></div>
+
+<div class="veil hide" id="printV"><div class="sheet" role="dialog" aria-label="Make it with real paper">
+  <h2>Make it with real paper</h2>
+  <img id="printImg" alt="A page with the folds and the cut lines for this snowflake">
+  <div class="btns"><button class="b go" id="prPrint">Print</button><button class="b" id="prPng">Save picture</button><button class="b quiet wide" id="prClose">Close</button></div>
 </div></div>
 
 <div class="veil hide" id="linkV"><div class="sheet" role="dialog" aria-label="Link">
@@ -143,11 +187,17 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
 var PS = (function () {
   'use strict';
   var RAD = 500;                    // paper radius in cells
-  var FOLDS = [6, 8, 12];           // points on the finished flake
-  /* scissors half widths in cells: fine, medium, bold. The 12 point wedge is half as wide, so its blades are
-     narrower: with the 6 point widths a bold cut lost half the paper at once in 11 of 30 runs (test/play.mjs). */
-  var BRUSH = { 6: [5, 10, 18], 8: [5, 10, 16], 12: [4, 8, 13] };
-  function blade(g, b) { return BRUSH[g.n][b]; }
+  /* the folds, in the order a link stores them (append only: a link keeps the index). A number is the points on
+     the finished flake; 4 is a square folded in quarters; 'chain' is an accordion strip of five figures. */
+  var FOLDS = [6, 8, 12, 4, 5, 'chain'];
+  /* scissors half widths in cells: fine, medium, bold, then three finer blades that zoomed-in cuts use. The 12 point
+     wedge is half as wide, so its blades are narrower: with the 6 point widths a bold cut lost half the paper at once
+     in 11 of 30 runs (test/play.mjs). */
+  var BRUSH = { 6: [5, 10, 18, 3.5, 2.5, 1.6], 8: [5, 10, 16, 3.5, 2.5, 1.6], 12: [4, 8, 13, 3, 2, 1.4],
+    4: [6, 12, 22, 4, 2.8, 1.8], 5: [5, 10, 18, 3.5, 2.5, 1.6], chain: [4, 8, 14, 3, 2, 1.4] };
+  var NB = 6;
+  function blade(g, b) { return BRUSH[g.id][b]; }
+  var CHAIN = { k: 5, PW: 240, PH: 440 };
   var COLOURS = [
     { name: 'White', rgb: [246, 243, 236] },
     { name: 'Cream', rgb: [238, 226, 199] },
@@ -158,18 +208,32 @@ var PS = (function () {
   ];
   var LIM = { strokes: 400, pts: 2000, total: 20000, lo: -64, hi: RAD + 64, chars: 16000 };
 
-  /* The wedge: apex at the origin, fold A along +y, fold B at angle th from +y toward +x. */
-  function geo(n) {
-    var th = Math.PI / n;
-    var MW = Math.ceil(RAD * Math.sin(th)) + 2, MH = RAD + 1;
-    /* literal tangents: Math.tan may differ in the last bit between engines, and a shared link must cut the same */
-    var tanB = n === 6 ? 0.5773502691896257 : n === 8 ? 0.41421356237309503 : 0.2679491924311227;
-    return { n: n, th: th, MW: MW, MH: MH, RAD: RAD, tanB: tanB };
+  /* The wedge: apex at the origin, fold A along +y, fold B at angle th from +y toward +x. The square's quarter has
+     fold A up its left side and fold B along its foot. The chain's panel has fold A on its left, fold B on its right. */
+  /* literal tangents: Math.tan may differ in the last bit between engines, and a shared link must cut the same */
+  var TANS = { 6: 0.5773502691896257, 8: 0.41421356237309503, 12: 0.2679491924311227, 5: 0.7265425280053608 };
+  var GEOS = {};
+  function geo(id) {
+    if (GEOS[id]) return GEOS[id];
+    var g;
+    if (id === 'chain') g = { id: id, kind: 'chain', n: CHAIN.k, copies: CHAIN.k, PW: CHAIN.PW, PH: CHAIN.PH, MW: CHAIN.PW + 2, MH: CHAIN.PH + 1, th: 0 };
+    else if (id === 4) g = { id: 4, kind: 'square', n: 2, copies: 4, th: Math.PI / 2, MW: RAD + 2, MH: RAD + 1, tanB: Infinity };
+    else { var th = Math.PI / id; g = { id: id, kind: 'sector', n: id, copies: 2 * id, th: th, MW: Math.ceil(RAD * Math.sin(th)) + 2, MH: RAD + 1, tanB: TANS[id] }; }
+    g.RAD = RAD; g.TOP = g.MH - 1; g.deg = g.th * 180 / Math.PI; g.lin = g.kind === 'chain';
+    return (GEOS[id] = g);
   }
-  function inside(g, x, y) {         // a point is paper if it is inside the sector
+  function inside(g, x, y) {         // a point is paper if it is inside the wedge
     if (x < 0 || y < 0) return false;
+    if (g.kind === 'chain') return x <= g.PW && y <= g.PH;
+    if (g.kind === 'square') return x <= RAD && y <= RAD;
     if (x * x + y * y > RAD * RAD) return false;
     return x <= y * g.tanB + 1e-9;
+  }
+  /* within a cell of fold B */
+  function nearB(g, ci, cj) {
+    if (g.kind === 'chain') return ci + 1.5 > g.PW;
+    if (g.kind === 'square') return cj === 0;
+    return (ci + 1.5) > (cj + 0.5) * g.tanB;
   }
   function blank(g) {
     var m = new Uint8Array(g.MW * g.MH);
@@ -179,7 +243,7 @@ var PS = (function () {
   /* carve one stroke: every cell whose centre is within the blade half width of the path goes */
   var gone = 0;
   function carve(g, m, st) {
-    var r = BRUSH[g.n][st.b], p = st.p, r2 = r * r, n = p.length / 2;
+    var r = BRUSH[g.id][st.b], p = st.p, r2 = r * r, n = p.length / 2;
     gone = 0;
     for (var k = 0; k < n; k++) {
       var ax = p[k * 2], ay = p[k * 2 + 1];
@@ -218,13 +282,13 @@ var PS = (function () {
       while (sp) {
         var c = stack[--sp], cj = (c / W) | 0, ci = c - cj * W; area++;
         if (ci === 0) tA = true;
-        if (!tB && (ci + 1.5) > (cj + 0.5) * g.tanB) tB = true;   // within a cell of fold B
+        if (!tB && nearB(g, ci, cj)) tB = true;
         if (ci > 0 && m[c - 1] && !lab[c - 1]) { lab[c - 1] = id; stack[sp++] = c - 1; }
         if (ci < W - 1 && m[c + 1] && !lab[c + 1]) { lab[c + 1] = id; stack[sp++] = c + 1; }
         if (cj > 0 && m[c - W] && !lab[c - W]) { lab[c - W] = id; stack[sp++] = c - W; }
         if (cj < H - 1 && m[c + W] && !lab[c + W]) { lab[c + W] = id; stack[sp++] = c + W; }
       }
-      var piece = area * (tA && tB ? 2 * g.n : (tA || tB) ? 2 : 1);
+      var piece = area * (tA && tB ? g.copies : (tA || tB) ? 2 : 1);
       comps.push(piece);
       if (piece > bestSize) { bestSize = piece; best = id; }
     }
@@ -282,12 +346,12 @@ var PS = (function () {
     function byte() { if (i >= bytes.length) fail('short'); return bytes[i++]; }
     function vu() { var v = 0, sh = 0, b; do { if (sh > 14) fail('varint'); b = byte(); v |= (b & 127) << sh; sh += 7; } while (b & 128); return v; }
     function vz() { var u = vu(); return (u & 1) ? -((u + 1) / 2) : u / 2; }
-    var fi = byte(); if (fi > 2) fail('fold');
+    var fi = byte(); if (fi >= FOLDS.length) fail('fold');
     var col = byte(); if (col >= COLOURS.length) fail('colour');
     var ns = vu(); if (ns > LIM.strokes) fail('strokes');
     var strokes = [], total = 0;
     for (var s = 0; s < ns; s++) {
-      var b = byte(); if (b > 2) fail('brush');
+      var b = byte(); if (b >= NB) fail('brush');
       var n = vu(); if (n < 1 || n > LIM.pts) fail('points');
       total += n; if (total > LIM.total) fail('total');
       var p = new Array(n * 2), x = 0, y = 0;
@@ -330,22 +394,212 @@ var PS = (function () {
   function decodeRaw(code) { var c = parseCode(code); if (c.v !== '1') fail('version'); return sheetOf(c.bytes); }
   function sameSheet(a, b) { return encodeRaw(a) === encodeRaw(b); }
 
-  /* sample the folded paper anywhere on the open flake: x,y in wedge cells with the centre at 0,0 */
+  /* sample the folded paper anywhere on the open flake: x,y in wedge cells with the centre at 0,0 (the chain: x along
+     the strip from its left end, y up from its foot) */
   function foldPoint(g, x, y) {
+    if (g.lin) { var w = g.PW, t = ((x % (2 * w)) + 2 * w) % (2 * w); if (t > w) t = 2 * w - t; return [t, y]; }
     var r = Math.sqrt(x * x + y * y), f = Math.atan2(x, y), t2 = 2 * g.th;
     f = ((f % t2) + t2) % t2; if (f > g.th) f = t2 - f;
     return [r * Math.sin(f), r * Math.cos(f)];
   }
   function at(g, m, x, y) {
+    if (g.lin && (x < 0 || x > g.n * g.PW)) return 0;
     var q = foldPoint(g, x, y), i = Math.floor(q[0]), j = Math.floor(q[1]);
     if (i < 0) i = 0; if (i >= g.MW || j < 0 || j >= g.MH) return 0;
     return m[j * g.MW + i];
   }
 
+  /* How each fold is made, step by step from the open paper, so the reveal and the printed sheet tell the same story.
+     Angles are degrees clockwise from up on the open flake, where the mirror lines sit at every multiple of the wedge
+     angle; the chain is in cells along the strip. Every fold goes BEHIND, so the piece that is kept stays on top. */
+  var HOW = {
+    6: [{ k: 'half', keep: [0, 180] }, { k: 'thirds', keep: [60, 120] }, { k: 'half', keep: [60, 90] }],
+    8: [{ k: 'half', keep: [0, 180] }, { k: 'half', keep: [0, 90] }, { k: 'half', keep: [0, 45] }, { k: 'half', keep: [0, 22.5] }],
+    12: [{ k: 'half', keep: [0, 180] }, { k: 'thirds', keep: [60, 120] }, { k: 'half', keep: [60, 90] }, { k: 'half', keep: [60, 75] }],
+    4: [{ k: 'half', keep: [0, 180] }, { k: 'half', keep: [0, 90] }],
+    5: [{ k: 'half', keep: [0, 180] }, { k: 'pleat', keep: [0, 36] }],
+    chain: [{ k: 'pleat', keep: [0, CHAIN.PW] }]
+  };
+  function fullOf(g) { return g.lin ? [0, g.n * g.PW] : [0, 360]; }
+  /* the states the paper passes through, open first */
+  function states(g) { var s = [fullOf(g)]; HOW[g.id].forEach(function (h) { s.push(h.keep); }); return s; }
+  /* the unfolding, beat by beat: each beat opens one or two creases; a flap is the region src turned over the crease
+     at c (a ray from the centre, or a vertical line on the chain). 'to' is the open region after the beat. */
+  function beats(g) {
+    var steps = HOW[g.id], st = states(g), out = [];
+    for (var i = steps.length - 1; i >= 0; i--) {
+      var s = steps[i], kp = s.keep, prev = st[i];
+      if (s.k === 'half') out.push({ step: i, flaps: [{ c: kp[0] === prev[0] ? kp[1] : kp[0], src: kp }], from: kp, to: prev });
+      else if (s.k === 'thirds') out.push({ step: i, flaps: [{ c: kp[0], src: kp }, { c: kp[1], src: kp }], from: kp, to: prev });
+      else {
+        var w = kp[1] - kp[0], a = kp[0];
+        for (var j = 1; a + j * w < prev[1] - 1e-9; j++) out.push({ step: i, flaps: [{ c: a + j * w, src: [a + (j - 1) * w, a + j * w] }], from: [a, a + j * w], to: [a, a + (j + 1) * w] });
+      }
+    }
+    return out;
+  }
+  /* fold one point of the open paper by the steps as printed: each fold turns what lies past a crease over it */
+  function foldBySteps(g, v) {
+    HOW[g.id].forEach(function (s) {
+      var a = s.keep[0], b = s.keep[1], guard = 0;
+      while ((v < a - 1e-9 || v > b + 1e-9) && guard++ < 64) v = v > b ? 2 * b - v : 2 * a - v;
+    });
+    return v;
+  }
+
+  /* ---- the printable sheet: cut lines traced from the paper, drawn as SVG on an A4 page in millimetres ---- */
+  /* the boundary of the paper as closed loops (for the white fill) and, separately, the parts of it that are cuts
+     (where the neighbour is wedge that was cut away, not a fold and not the outer edge) */
+  function traceCuts(g, m) {
+    var W = g.MW, H = g.MH, edges = {}, n = 0;
+    function paper(i, j) { return i >= 0 && j >= 0 && i < W && j < H && m[j * W + i]; }
+    function inW(i, j) { return i >= 0 && j >= 0 && i < W && j < H && inside(g, i + 0.5, j + 0.5); }
+    function add(x1, y1, x2, y2, cut) { var k = x1 * 4096 + y1; (edges[k] || (edges[k] = [])).push([x2, y2, cut]); n++; }
+    for (var j = 0; j < H; j++) for (var i = 0; i < W; i++) {
+      if (!paper(i, j)) continue;
+      if (!paper(i, j - 1)) add(i, j, i + 1, j, inW(i, j - 1));
+      if (!paper(i + 1, j)) add(i + 1, j, i + 1, j + 1, inW(i + 1, j));
+      if (!paper(i, j + 1)) add(i + 1, j + 1, i, j + 1, inW(i, j + 1));
+      if (!paper(i - 1, j)) add(i, j + 1, i, j, inW(i - 1, j));
+    }
+    var loops = [], cuts = [];
+    for (var key in edges) {
+      while (edges[key].length) {
+        var sx = Math.floor(key / 4096), sy = key - sx * 4096, x = sx, y = sy, pts = [x, y], flags = [], guard = 0;
+        do {
+          var list = edges[x * 4096 + y]; if (!list || !list.length) break;
+          var e = list.pop(); x = e[0]; y = e[1]; pts.push(x, y); flags.push(e[2]);
+        } while ((x !== sx || y !== sy) && guard++ < 1e6);
+        loops.push(simplify(pts, 0.9));
+        // runs of cut edges become the lines to cut along
+        var run = null;
+        for (var f = 0; f < flags.length; f++) {
+          if (flags[f]) { if (!run) run = [pts[f * 2], pts[f * 2 + 1]]; run.push(pts[f * 2 + 2], pts[f * 2 + 3]); }
+          else if (run) { cuts.push(simplify(run, 0.9)); run = null; }
+        }
+        if (run) cuts.push(simplify(run, 0.9));
+      }
+    }
+    return { loops: loops, cuts: cuts };
+  }
+  /* the folds for the sheet: each step's sentence and the lines it folds on, from HOW */
+  var NOUN = { sector: 'circle', square: 'square', chain: 'strip' };
+  function foldSteps(g) {
+    var st = states(g), out = [];
+    HOW[g.id].forEach(function (h, i) {
+      var kp = h.keep, prev = st[i], n = i + 1, lines;
+      if (h.k === 'half') lines = i === 0 && !g.lin ? [kp[0], kp[1]] : [kp[0] === prev[0] ? kp[1] : kp[0]];
+      else if (h.k === 'thirds') lines = [kp[0], kp[1]];
+      else { lines = []; var w = kp[1] - kp[0]; for (var c = kp[0] + w; c < prev[1] - 1e-9; c += w) lines.push(c); }
+      var say = h.k === 'half' ? (i === 0 ? 'Fold in half on line ' + n + '. The blank half goes behind.' : 'Fold in half on line ' + n + ', the blank side behind.')
+        : h.k === 'thirds' ? 'Fold one side behind on a line ' + n + ', then the other side.'
+        : 'Fold back and forth on the lines ' + n + ', like a fan, the drawn part on top.';
+      out.push({ n: n, k: h.k, keep: kp, prev: prev, lines: lines, say: say });
+    });
+    return out;
+  }
+  function f1(v) { return (Math.round(v * 100) / 100).toString(); }
+  function wrap(t, w) { var out = [], line = ''; t.split(' ').forEach(function (wd) { if ((line + ' ' + wd).trim().length > w) { out.push(line); line = wd; } else line = (line + ' ' + wd).trim(); }); if (line) out.push(line); return out; }
+  /* region of the open paper as an SVG path in mm, centred at cx,cy with k mm per cell (sector, square: angles) */
+  function regionPath(g, I, cx, cy, k) {
+    if (g.lin) return 'M' + f1(cx + I[0] * k) + ' ' + f1(cy) + 'H' + f1(cx + I[1] * k) + 'V' + f1(cy - g.PH * k) + 'H' + f1(cx + I[0] * k) + 'Z';
+    if (I[1] - I[0] >= 360) {            // the whole sheet: its outline only, no line in to the centre
+      var R = RAD * k;
+      if (g.kind === 'square') return 'M' + f1(cx - R) + ' ' + f1(cy - R) + 'H' + f1(cx + R) + 'V' + f1(cy + R) + 'H' + f1(cx - R) + 'Z';
+      return 'M' + f1(cx - R) + ' ' + f1(cy) + 'A' + f1(R) + ' ' + f1(R) + ' 0 1 1 ' + f1(cx + R) + ' ' + f1(cy) + 'A' + f1(R) + ' ' + f1(R) + ' 0 1 1 ' + f1(cx - R) + ' ' + f1(cy) + 'Z';
+    }
+    var d = 'M' + f1(cx) + ' ' + f1(cy), steps = Math.max(2, Math.ceil((I[1] - I[0]) / 3));
+    for (var i = 0; i <= steps; i++) {
+      var a = (I[0] + (I[1] - I[0]) * i / steps) * Math.PI / 180, sa = Math.sin(a), ca = Math.cos(a);
+      var r = (g.kind === 'square' ? RAD / Math.max(Math.abs(sa), Math.abs(ca)) : RAD) * k;
+      d += 'L' + f1(cx + r * sa) + ' ' + f1(cy - r * ca);
+    }
+    return d + 'Z';
+  }
+  function linePath(g, c, cx, cy, k, ext) {
+    if (g.lin) return 'M' + f1(cx + c * k) + ' ' + f1(cy + ext) + 'V' + f1(cy - g.PH * k - ext);
+    var a = c * Math.PI / 180, sa = Math.sin(a), ca = Math.cos(a), r = (g.kind === 'square' ? RAD / Math.max(Math.abs(sa), Math.abs(ca)) : RAD) * k;
+    return 'M' + f1(cx) + ' ' + f1(cy) + 'L' + f1(cx + (r + ext) * sa) + ' ' + f1(cy - (r + ext) * ca);
+  }
+  function polyD(p) { var d = ''; for (var i = 0; i < p.length; i += 2) d += (i ? 'L' : 'M') + f1(p[i]) + ' ' + f1(p[i + 1]); return d; }
+  function printSVG(s, flakeUrl) {
+    var g = geo(s.fold), m = replay(g, s.strokes), tr = traceCuts(g, m), steps = foldSteps(g), fin = HOW[g.id][HOW[g.id].length - 1].keep;
+    var o = [], noun = NOUN[g.kind];
+    o.push('<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 210 297" font-family="Georgia, serif">');
+    o.push('<rect width="210" height="297" fill="#fff"/>');
+    o.push('<text x="14" y="18" font-size="7.2">Cut this snowflake from real paper</text>');
+    var thin = g.copies > 8 ? ' Thin paper cuts best.' : '';
+    o.push('<text x="14" y="25" font-size="3.6" fill="#444">' + (g.lin ? 'Folded, the strip is ' + g.copies + ' layers thick.' : 'Folded, the paper is ' + g.copies + ' layers thick.') + thin + ' A grown-up helps small hands with the scissors.</text>');
+    // the steps in a row of little pictures
+    var boxes = [{ say: 'Cut out the ' + noun + ' on its outer line.', draw: function (bx, by, bw) { return regionPath(g, fullOf(g), 0, 0, 1); } }];
+    steps.forEach(function (st) { boxes.push({ st: st, say: st.say }); });
+    boxes.push({ say: 'Cut away the grey on the drawn part, through every layer.', cut: true });
+    boxes.push({ say: g.lin ? 'Pull the ends apart, slowly.' : 'Open it, slowly.', open: true });
+    var nb = boxes.length, bw = 182 / nb, top = 31, dh = 24;
+    boxes.forEach(function (b, i) {
+      var bx = 14 + i * bw, mid = bx + bw / 2, cy = top + dh / 2, sz = Math.min(bw - 6, dh - 2);
+      // fit a region of the open paper into the box
+      function fitK(I) { return g.lin ? sz / ((I[1] - I[0]) * 1.0) : sz / (2 * RAD * (g.kind === 'square' ? 1.02 : 1)); }
+      if (b.st) {
+        var P0 = b.st.prev, k = g.lin ? Math.min(sz / (P0[1] - P0[0]), dh * 0.8 / g.PH) : fitK(P0), ox = g.lin ? mid - (P0[1] + P0[0]) / 2 * k : mid, oy = g.lin ? cy + g.PH * k / 2 : cy;
+        o.push('<path d="' + regionPath(g, P0, ox, oy, k) + '" fill="#d9d9d9" stroke="#555" stroke-width=".3"/>');
+        o.push('<path d="' + regionPath(g, b.st.keep, ox, oy, k) + '" fill="#fff" stroke="#555" stroke-width=".3"/>');
+        b.st.lines.forEach(function (c) { o.push('<path d="' + linePath(g, c, ox, oy, k, 0) + '" stroke="#000" stroke-width=".45" stroke-dasharray="1.2 .9" fill="none"/>'); });
+      } else if (b.cut) {
+        var kk = g.lin ? Math.min(sz / g.PW, dh * 0.85 / g.PH) : fitK(fin) * (g.kind === 'square' ? 1.7 : 1.9);
+        var cx2 = g.lin ? mid - g.PW * kk / 2 : mid, cy2 = g.lin ? cy + g.PH * kk / 2 : cy + dh * 0.42;
+        if (!g.lin) { var rot = -(fin[0] + (fin[1] - fin[0]) / 2); o.push('<g transform="rotate(' + f1(rot) + ' ' + f1(cx2) + ' ' + f1(cy2) + ')">'); }
+        o.push('<path d="' + regionPath(g, fin, cx2, cy2, kk) + '" fill="#d9d9d9" stroke="#555" stroke-width=".3"/>');
+        if (!g.lin) o.push('</g>');
+      } else if (b.open) {
+        if (flakeUrl) o.push('<image href="' + flakeUrl + '" x="' + f1(mid - sz / 2) + '" y="' + f1(cy - sz / 2) + '" width="' + f1(sz) + '" height="' + f1(sz) + '" preserveAspectRatio="xMidYMid meet"/>');
+      } else {
+        var F = fullOf(g), k3 = g.lin ? Math.min(sz / (F[1] - F[0]), dh * 0.8 / g.PH) : fitK(F), ox3 = g.lin ? mid - (F[1] / 2) * k3 : mid, oy3 = g.lin ? cy + g.PH * k3 / 2 : cy;
+        o.push('<path d="' + regionPath(g, F, ox3, oy3, k3) + '" fill="#fff" stroke="#000" stroke-width=".45"/>');
+      }
+      o.push('<text x="' + f1(bx + 1) + '" y="' + f1(top + dh + 5) + '" font-size="3.4" font-weight="bold">' + (i + 1) + '</text>');
+      wrap(b.say, Math.max(12, Math.floor(bw / 1.75))).forEach(function (ln, j) { o.push('<text x="' + f1(bx + 1) + '" y="' + f1(top + dh + 9.4 + j * 3.9) + '" font-size="3.1">' + ln + '</text>'); });
+    });
+    // the paper itself, to cut out: outline, creases with their numbers, the drawn part with the cut lines
+    var k, cx, cy, F = fullOf(g);
+    if (g.lin) { k = 186 / (g.n * g.PW); cx = 12; cy = 196; }
+    else { k = (g.kind === 'square' ? 64 : 72) / RAD; cx = 105; cy = 168; }
+    o.push('<path d="' + regionPath(g, F, cx, cy, k) + '" fill="#fff" stroke="#000" stroke-width=".6"/>');
+    // the drawn part: grey is what goes, white what stays, solid lines are the cuts
+    var t = g.lin ? 'translate(' + f1(cx + fin[0] * k) + ' ' + f1(cy) + ') scale(' + f1(k * 1000) / 1000 + ' ' + f1(-k * 1000) / 1000 + ')'
+      : 'translate(' + f1(cx) + ' ' + f1(cy) + ') rotate(' + f1(fin[0]) + ') scale(' + (k).toFixed(5) + ' ' + (-k).toFixed(5) + ')';
+    o.push('<g transform="' + t + '">');
+    var wedge = g.lin ? 'M0 0H' + g.PW + 'V' + g.PH + 'H0Z' : g.kind === 'square' ? 'M0 0H' + RAD + 'V' + RAD + 'H0Z'
+      : 'M0 0L0 ' + RAD + 'A' + RAD + ' ' + RAD + ' 0 0 1 ' + f1(RAD * Math.sin(g.th)) + ' ' + f1(RAD * Math.cos(g.th)) + 'Z';
+    o.push('<path d="' + wedge + '" fill="#bdbdbd"/>');
+    o.push('<path d="' + tr.loops.map(polyD).join('') + '" fill="#fff" fill-rule="evenodd"/>');
+    o.push('<path d="' + tr.cuts.map(polyD).join('') + '" fill="none" stroke="#000" stroke-width="' + (0.55 / k).toFixed(2) + '" stroke-linejoin="round"/>');
+    o.push('</g>');
+    // the creases, dashed, numbered at the edge
+    steps.forEach(function (st) {
+      st.lines.forEach(function (c, ci) {
+        o.push('<path d="' + linePath(g, c, cx, cy, k, 0) + '" stroke="#000" stroke-width=".35" stroke-dasharray="2 1.4" fill="none"/>');
+        var lx, ly;
+        if (g.lin) { lx = cx + c * k - 1.2; ly = cy + 5.5; }
+        else { var a = c * Math.PI / 180, sa = Math.sin(a), ca = Math.cos(a), r = (g.kind === 'square' ? RAD / Math.max(Math.abs(sa), Math.abs(ca)) : RAD) * k + 4.5; lx = cx + r * sa - 1.2; ly = cy - r * ca + 1.3; }
+        if (!(st.n === 1 && !g.lin && ci === 1)) o.push('<text x="' + f1(lx) + '" y="' + f1(ly) + '" font-size="3.6" font-weight="bold">' + st.n + '</text>');
+      });
+    });
+    var by = g.lin ? 216 : 252;
+    o.push('<text x="14" y="' + by + '" font-size="3.4">Solid lines: cut. Dashed lines: fold. Grey: cut away.</text>');
+    if (g.lin) o.push('<text x="14" y="' + (by + 5) + '" font-size="3.4">Keep some paper on both folded sides, or the figures will not hold hands.</text>');
+    else o.push('<text x="14" y="' + (by + 5) + '" font-size="3.4">Never cut all the way along a dashed line: the pieces would come apart.</text>');
+    if (flakeUrl) { o.push('<image href="' + flakeUrl + '" x="' + (g.lin ? 60 : 150) + '" y="' + (g.lin ? 228 : 236) + '" width="' + (g.lin ? 90 : 46) + '" height="' + (g.lin ? 40 : 46) + '" preserveAspectRatio="xMidYMid meet"/>'); }
+    o.push('<text x="196" y="289" font-size="3" fill="#777" text-anchor="end" font-style="italic">cut in Snowfold</text>');
+    o.push('</svg>');
+    return o.join('');
+  }
+
   return { RAD: RAD, FOLDS: FOLDS, BRUSH: BRUSH, blade: blade, COLOURS: COLOURS, LIM: LIM, geo: geo, inside: inside, blank: blank,
     carve: carve, carveSeg: carveSeg, islands: islands, replay: replay, area: area, simplify: simplify, clampI: clampI,
     bytesOf: bytesOf, sheetOf: sheetOf, b64: b64, unb64: unb64, encodeRaw: encodeRaw, decodeRaw: decodeRaw,
-    parseCode: parseCode, sameSheet: sameSheet, foldPoint: foldPoint, at: at };
+    parseCode: parseCode, sameSheet: sameSheet, foldPoint: foldPoint, at: at, NB: NB, CHAIN: CHAIN, HOW: HOW, fullOf: fullOf,
+    states: states, beats: beats, foldBySteps: foldBySteps, traceCuts: traceCuts, foldSteps: foldSteps, printSVG: printSVG };
 })();
 if (typeof module !== 'undefined') module.exports = PS;
 </script>
@@ -355,12 +609,13 @@ if (typeof module !== 'undefined') module.exports = PS;
 var $ = function (id) { return document.getElementById(id); };
 var cv = $('cv'), cx = cv.getContext('2d');
 var RAD = PS.RAD, P = 6;                       // texture padding in cells, mirrored past each fold
-var reduce = false;
-try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+var DEV_LINE = 'In development, 30 Nov';       // the one switch for the "unseen work" label: set to '' to remove
+var reduce = false, reduceOS = false;
+try { reduceOS = reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 var KEY = 'snowfold', MAXHUNG = 12, FIRST_TIP = 'Drag across the folded paper to cut it.';
 
 /* ---------------- saved state ---------------- */
-var save = { v: 1, draft: null, hung: [], mute: false, brush: 1, cuts: 0, taught: false };
+var save = { v: 1, draft: null, hung: [], mute: false, brush: 1, cuts: 0, taught: false, peek: false, flakes: 0, lastOpened: '' };
 var OLD_KEY = 'paper' + '-snow';               // the working title until 22 Nov; read once, moved, removed
 function load() {
   try { if (localStorage.getItem(KEY) === null && localStorage.getItem(OLD_KEY) !== null) { localStorage.setItem(KEY, localStorage.getItem(OLD_KEY)); localStorage.removeItem(OLD_KEY); } } catch (e) {}
@@ -371,7 +626,7 @@ function load() {
     try { PS.decodeRaw(h.c); return true; } catch (e) { return false; }
   }).slice(-MAXHUNG);
   if ([0, 1, 2].indexOf(save.brush) < 0) save.brush = 1;
-  save.mute = !!save.mute;
+  save.mute = !!save.mute; save.peek = !!save.peek; save.flakes = Math.max(0, save.flakes | 0);
 }
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
 /* the prototype (SIXFOLD) kept up to eight PNG data URLs under "sixfold"; they still hang, as pictures */
@@ -389,14 +644,19 @@ function loadLegacy() {
 function storeLegacy() { try { if (legacy.length) localStorage.setItem('sixfold', JSON.stringify(legacy.map(function (l) { return l.url; }))); else localStorage.removeItem('sixfold'); } catch (e) {} }
 
 /* ---------------- the sheet being cut ---------------- */
-var sheet = { fold: 6, col: 0, strokes: [] }, g, mask, base, T, undo = [];
+var sheet = { fold: 6, col: 0, strokes: [] }, g, mask, base, T, undo = [], redo = [], redoKept = null;
 function cloneSheet(s) { return { fold: s.fold, col: s.col, strokes: s.strokes.map(function (k) { return { b: k.b, p: k.p.slice() }; }) }; }
 function setSheet(s) {
+  /* the same fold keeps the zoom (undo, redo and a change of colour must not throw you back out) */
+  var z = (g && L.fit && PS.geo(s.fold) === g) ? { r: L.s / L.fit.s, dx: L.ax - L.fit.ax, dy: L.ay - L.fit.ay } : null;
   sheet = cloneSheet(s); g = PS.geo(sheet.fold); tremble = null;
   mask = PS.replay(g, sheet.strokes); base = mask.slice();
   T = makeTex(g, sheet.col); texAll(T, mask); flakeDirty = true; layout();
+  if (z && L.fit) { L.s = L.fit.s * z.r; L.ax = L.fit.ax + z.dx; L.ay = L.fit.ay + z.dy; zoomBtns(); }
 }
-function pushUndo() { undo.push(cloneSheet(sheet)); if (undo.length > 60) undo.shift(); $('bUndo').disabled = false; }
+/* every change keeps the sheet as it was; a new change forgets what Undo had taken back */
+function pushUndo() { undo.push(cloneSheet(sheet)); if (undo.length > 200) undo.shift(); redoKept = redo; redo = []; syncUndo(); }
+function syncUndo() { $('bUndo').disabled = !undo.length; $('bRedo').disabled = !redo.length; }
 function keepDraft() { save.draft = PS.encodeRaw(sheet); persist(); }
 
 /* ---------------- paper texture: the wedge plus a mirrored margin, so the open flake has no seams ---------------- */
@@ -414,27 +674,41 @@ function paperNoise(w, h) {
   return (noiseCache[k] = n);
 }
 function makeTex(g, col) {
-  var TW = g.MW + 2 * P, TH = RAD + 2 * P + 1, c = document.createElement('canvas'); c.width = TW; c.height = TH;
+  var TW = g.MW + 2 * P, TH = g.MH + 2 * P, c = document.createElement('canvas'); c.width = TW; c.height = TH;
   var d = document.createElement('canvas'); d.width = TW; d.height = TH;
   var wc = document.createElement('canvas'); wc.width = TW; wc.height = TH;
   var wd = document.createElement('canvas'); wd.width = TW; wd.height = TH;
   return { g: g, TW: TW, TH: TH, cv: c, wc: wc, wdk: wd, ctx: c.getContext('2d'), dk: d, dctx: d.getContext('2d'), img: c.getContext('2d').createImageData(TW, TH),
     dimg: d.getContext('2d').createImageData(TW, TH), raw: new Uint8Array(TW * TH), rgb: PS.COLOURS[col].rgb, noise: paperNoise(TW, TH) };
 }
+/* the paper just past a fold: the mirror image of the paper inside it, a few cells wide; past the outer edge, nothing */
+function marginAt(g, m, x, y) {
+  if (g.kind === 'sector') {
+    var f = Math.atan2(x, y), rr = Math.sqrt(x * x + y * y), dd = 0;
+    if (f < 0) dd = f < -1.5 ? rr : rr * Math.sin(-f); else if (f > g.th) dd = f - g.th > 1.5 ? rr : rr * Math.sin(f - g.th);
+    return dd > P ? 0 : PS.at(g, m, x, y);
+  }
+  if (g.kind === 'square') return (x < -P || y < -P || x > RAD || y > RAD) ? 0 : PS.at(g, m, x, y);
+  if (y < 0 || y > g.PH || x < -P || x > g.PW + P) return 0;
+  var q = PS.foldPoint(g, x, y), i = Math.floor(q[0]), j = Math.floor(q[1]);
+  return (i >= 0 && i < g.MW && j >= 0 && j < g.MH) ? m[j * g.MW + i] : 0;
+}
+/* the outline of the folded wedge, local cells to a canvas where local x,y lands at ox + x k, oy - y k */
+function wedgePath(c, g, ox, oy, k, grow) {
+  grow = grow || 0; c.beginPath();
+  if (g.kind === 'sector') { c.moveTo(ox, oy); c.arc(ox, oy, RAD * k + grow, -Math.PI / 2, -Math.PI / 2 + g.th); c.closePath(); }
+  else if (g.kind === 'square') c.rect(ox, oy - RAD * k - grow, RAD * k + grow, RAD * k + grow);
+  else c.rect(ox, oy - g.PH * k - grow, g.PW * k + grow, g.PH * k + grow);
+}
 function texRegion(T, m, x0, y0, x1, y1) {     // region in local cells; recompute texels, blur, write
-  var g = T.g, TW = T.TW, TH = T.TH, raw = T.raw;
+  var g = T.g, TW = T.TW, TH = T.TH, raw = T.raw, TOP = g.TOP;
   var a0 = Math.max(0, Math.floor(x0) + P - 1), a1 = Math.min(TW - 1, Math.ceil(x1) + P + 1);
-  var b0 = Math.max(0, RAD + P - Math.ceil(y1) - 1), b1 = Math.min(TH - 1, RAD + P - Math.floor(y0) + 1);
+  var b0 = Math.max(0, TOP + P - Math.ceil(y1) - 1), b1 = Math.min(TH - 1, TOP + P - Math.floor(y0) + 1);
   for (var ty = Math.max(0, b0 - 1); ty <= Math.min(TH - 1, b1 + 1); ty++) {
     for (var tx = Math.max(0, a0 - 1); tx <= Math.min(TW - 1, a1 + 1); tx++) {
-      var x = tx - P + 0.5, y = RAD + P - ty - 0.5, v;
-      if (x >= 0 && y >= 0 && x <= y * g.tanB) { var i = x | 0, j = y | 0; v = (j < g.MH && i < g.MW) ? m[j * g.MW + i] : 0; }
-      else {
-        // the margin is only a few cells wide: past it there is no paper at all
-        var f = Math.atan2(x, y), rr = Math.sqrt(x * x + y * y), dd = 0;
-        if (f < 0) dd = f < -1.5 ? rr : rr * Math.sin(-f); else if (f > g.th) dd = f - g.th > 1.5 ? rr : rr * Math.sin(f - g.th);
-        v = dd > P ? 0 : PS.at(g, m, x, y);
-      }
+      var x = tx - P + 0.5, y = TOP + P - ty - 0.5, v;
+      if (PS.inside(g, x, y)) { var i = x | 0, j = y | 0; v = (j < g.MH && i < g.MW) ? m[j * g.MW + i] : 0; }
+      else v = marginAt(g, m, x, y);
       raw[ty * TW + tx] = v;
     }
   }
@@ -459,71 +733,101 @@ function texRegion(T, m, x0, y0, x1, y1) {     // region in local cells; recompu
     // the wedge alone, without the mirrored margin, for the folded view
     [[T.wc, T.cv], [T.wdk, T.dk]].forEach(function (pair) {
       var w = pair[0].getContext('2d'); w.clearRect(0, 0, TW, TH); w.save();
-      w.beginPath(); w.moveTo(P, RAD + P); w.arc(P, RAD + P, RAD + 0.6, -Math.PI / 2, -Math.PI / 2 + g.th); w.closePath(); w.clip();
+      wedgePath(w, g, P, TOP + P, 1, 0.6); w.clip();
       w.drawImage(pair[1], 0, 0); w.restore();
     });
   }
 }
-function texAll(T, m) { texRegion(T, m, -P, -P, T.g.MW + P, RAD + P); }
+function texAll(T, m) { texRegion(T, m, -P, -P, T.g.MW + P, T.g.TOP + P); }
 function texDirty(T, m, bb) {                    // a cut near a fold also changes the mirrored margin
   var e = 2 * P + 3; texRegion(T, m, bb[0] - e, bb[1] - e, bb[2] + e, bb[3] + e);
 }
 
-/* ---------------- drawing a whole flake from a texture ---------------- */
+/* ---------------- drawing a whole flake from a texture ----------------
+   Sectors and the square: centred on x,y with radius rpx (the square's half side). The chain: centred on x,y, rpx is
+   half its length. */
+function chainK(g, rpx) { return rpx / (g.n * g.PW / 2); }
 function drawFlake(c, T, x, y, rpx, rot, opt) {
   var g = T.g, n = g.n, th = g.th, k = rpx / RAD, eps = 1.2 / Math.max(rpx, 1);
   opt = opt || {};
+  var src = opt.dark ? T.dk : T.cv;
+  if (g.lin) {
+    k = chainK(g, rpx);
+    var x0 = -rpx, yb = g.PH * k / 2, pw = g.PW * k;
+    for (var p = 0; p < n; p++) {
+      c.save(); c.translate(x, y); c.rotate(rot);
+      c.beginPath(); c.rect(x0 + p * pw - (p ? 0.6 : 0), -yb - 2, pw + (p < n - 1 ? 1.2 : 0), g.PH * k + 4); c.clip();
+      if (p & 1) { c.translate(x0 + (p + 1) * pw, yb); c.scale(-k, k); } else { c.translate(x0 + p * pw, yb); c.scale(k, k); }
+      c.drawImage(src, -P, -(g.TOP + P)); c.restore();
+    }
+    return;
+  }
+  var cr = rpx * (g.kind === 'square' ? 1.45 : 1.03);
   for (var f = 0; f < 2 * n; f++) {
     var odd = f & 1;
     c.save(); c.translate(x, y); c.rotate(rot + (odd ? (f + 1) * th : f * th));
     c.beginPath(); c.moveTo(0, 0);
-    if (odd) c.arc(0, 0, rpx * 1.03, -Math.PI / 2 - th - eps, -Math.PI / 2 + eps);
-    else c.arc(0, 0, rpx * 1.03, -Math.PI / 2 - eps, -Math.PI / 2 + th + eps);
+    if (odd) c.arc(0, 0, cr, -Math.PI / 2 - th - eps, -Math.PI / 2 + eps);
+    else c.arc(0, 0, cr, -Math.PI / 2 - eps, -Math.PI / 2 + th + eps);
     c.closePath(); c.clip();
     c.scale(odd ? -k : k, k);
-    c.drawImage(opt.dark ? T.dk : T.cv, -P, -(RAD + P));
+    c.drawImage(src, -P, -(g.TOP + P));
     c.restore();
   }
 }
-/* creases: the facets catch the light a little differently, and every fold leaves a line */
+/* creases: every fold leaves a line */
 function creases(c, g, x, y, rpx, rot, strength) {
   var n = g.n, th = g.th;
   c.save(); c.globalCompositeOperation = 'source-atop';
   var lw = Math.max(0.5, rpx / 340), off = lw * 0.9;
+  function line(ax, ay, bx, by, nx, ny) {
+    c.strokeStyle = 'rgba(40,50,80,' + (0.16 * strength) + ')';
+    c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,' + (0.5 * strength) + ')';
+    c.beginPath(); c.moveTo(ax + nx, ay + ny); c.lineTo(bx + nx, by + ny); c.stroke();
+  }
+  c.lineWidth = lw;
+  if (g.lin) {
+    var k = chainK(g, rpx), hh = g.PH * k / 2;
+    c.translate(x, y); c.rotate(rot);
+    for (var p = 1; p < n; p++) { var px = -rpx + p * g.PW * k, side = (p & 1) ? 1 : -1; line(px, -hh, px, hh, off * side, 0); }
+    c.restore(); return;
+  }
+  var L2 = rpx * (g.kind === 'square' ? 1.45 : 1.05);
   for (var f = 0; f < 2 * n; f++) {
-    var a0 = rot + f * th - Math.PI / 2, ca = Math.cos(a0), sa = Math.sin(a0), side = (f & 1) ? 1 : -1;
-    var nx = -sa * off * side, ny = ca * off * side, L2 = rpx * 1.05, r0 = rpx * 0.03;
+    var a0 = rot + f * th - Math.PI / 2, ca = Math.cos(a0), sa = Math.sin(a0), sd = (f & 1) ? 1 : -1;
     /* a crease is a groove: a shadow line and, beside it, the lit lip. Mountain and valley folds alternate, so the
        lit side alternates too. No shading of whole facets. */
-    c.lineWidth = lw;
-    c.strokeStyle = 'rgba(40,50,80,' + (0.16 * strength) + ')';
-    c.beginPath(); c.moveTo(x + ca * r0, y + sa * r0); c.lineTo(x + ca * L2, y + sa * L2); c.stroke();
-    c.strokeStyle = 'rgba(255,255,255,' + (0.5 * strength) + ')';
-    c.beginPath(); c.moveTo(x + ca * r0 + nx, y + sa * r0 + ny); c.lineTo(x + ca * L2 + nx, y + sa * L2 + ny); c.stroke();
+    var r0 = rpx * 0.03;
+    line(x + ca * r0, y + sa * r0, x + ca * L2, y + sa * L2, -sa * off * sd, ca * off * sd);
   }
   c.restore();
 }
-/* a flake as its own canvas, at any size: the share pictures, the window, the print */
+/* a flake as its own canvas, at any size: the share pictures, the window, the print, the reveal. ox, oy is where the
+   open paper's origin lands (the centre; the chain's left foot) and k its pixels per cell. */
 function renderFlake(s, rpx, opt) {
   opt = opt || {};
   var g2 = PS.geo(s.fold), m = opt.mask || PS.replay(g2, s.strokes), T2 = makeTex(g2, s.col);
   if (opt.rgb) T2.rgb = opt.rgb;
   texAll(T2, m);
-  var pad = Math.ceil(rpx * 0.04) + 2, c = document.createElement('canvas'); c.width = c.height = 2 * (rpx + pad);
+  var pad = Math.ceil(rpx * 0.04) + 2, c = document.createElement('canvas');
+  if (g2.lin) { var k = chainK(g2, rpx); c.width = 2 * (rpx + pad); c.height = Math.ceil(g2.PH * k) + 2 * pad; c.k = k; c.ox = pad; c.oy = c.height / 2 + g2.PH * k / 2; }
+  else { var e = g2.kind === 'square' ? rpx + pad : rpx + pad; c.width = c.height = 2 * e; c.k = rpx / RAD; c.ox = c.oy = e; }
   var x = c.getContext('2d');
-  drawFlake(x, T2, rpx + pad, rpx + pad, rpx, 0);
-  if (!opt.flat) creases(x, g2, rpx + pad, rpx + pad, rpx, 0, 1);
+  drawFlake(x, T2, c.width / 2, c.height / 2, rpx, 0);
+  if (!opt.flat) creases(x, g2, c.width / 2, c.height / 2, rpx, 0, 1);
   c.pad = pad; c.r = rpx; c.mask = m; c.g = g2;
   return c;
 }
-
 /* ---------------- sound: everything synthesised, nothing before the first touch ---------------- */
-var ac = null, master = null, noiseBuf = null;
+var ac = null, master = null, noiseBuf = null, meter = null, meterBuf = null, peak = 0;
+function readMeter() { if (!meter) return; meter.getFloatTimeDomainData(meterBuf); for (var i = 0; i < meterBuf.length; i++) { var a = Math.abs(meterBuf[i]); if (a > peak) peak = a; } }
 function audio() {
   if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
   try {
     ac = new (window.AudioContext || window.webkitAudioContext)();
     master = ac.createGain(); master.gain.value = save.mute ? 0 : 1; master.connect(ac.destination);
+    meter = ac.createAnalyser(); meter.fftSize = 1024; master.connect(meter); meterBuf = new Float32Array(meter.fftSize);
     noiseBuf = ac.createBuffer(1, ac.sampleRate * 1.2, ac.sampleRate);
     var d = noiseBuf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   } catch (e) { ac = null; }
@@ -537,15 +841,17 @@ function noise(t, dur, type, freq, q, vol, attack) {
   return gn;
 }
 var lastSnip = 0;
-function snip(speed) {
+/* a snip: the finer the blade, the higher and lighter it sounds (small scissors close on less paper) */
+function snip(speed, b) {
   vib(5);
   if (!ac || save.mute) return;
   var t = ac.currentTime; if (t - lastSnip < 0.055) return; lastSnip = t;
-  var v = Math.min(1, 0.45 + speed * 0.4);
-  noise(t, 0.035, 'bandpass', 4200 + Math.random() * 1600, 2.5, 0.22 * v);           // blades meeting
-  noise(t + 0.006, 0.06, 'highpass', 2600, 0.7, 0.09 * v);                            // the paper giving
-  var o = ac.createOscillator(), gn = ac.createGain();                                // the pivot tick
-  o.type = 'triangle'; o.frequency.value = 2300 + Math.random() * 400;
+  var fine = b === undefined ? 0 : [0.15, 0, -0.15, 0.35, 0.5, 0.65][b] || 0;
+  var v = Math.min(1, 0.45 + speed * 0.4) * (1 - fine * 0.5), up = 1 + fine * 0.6;
+  noise(t, 0.035, 'bandpass', (4200 + Math.random() * 1600) * up, 2.5, 0.22 * v);           // blades meeting
+  noise(t + 0.006, 0.06 * (1 - fine * 0.4), 'highpass', 2600 * up, 0.7, 0.09 * v);           // the paper giving
+  var o = ac.createOscillator(), gn = ac.createGain();                                        // the pivot tick
+  o.type = 'triangle'; o.frequency.value = (2300 + Math.random() * 400) * up;
   gn.gain.setValueAtTime(0.05 * v, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.018);
   o.connect(gn); gn.connect(master); o.start(t); o.stop(t + 0.03);
 }
@@ -562,6 +868,14 @@ function chime() {
     o.connect(gn); gn.connect(master); o.start(t); o.stop(t + 1.7);
   });
 }
+/* the reveal: each fold that opens is a long paper rustle, and it settles with a soft press of paper on paper */
+function beatSound(k) {
+  vib(6);
+  if (!ac || save.mute) return; var t = ac.currentTime;
+  for (var i = 0; i < 5; i++) noise(t + i * 0.07 + Math.random() * 0.03, 0.12 + Math.random() * 0.08, 'bandpass', 1100 + Math.random() * 1800, 0.8, 0.05 + Math.random() * 0.04, 0.02);
+  noise(t + 0.02, 0.4, 'lowpass', 900, 0.7, 0.04, 0.08);
+}
+function creaseSound() { if (!ac || save.mute) return; var t = ac.currentTime; noise(t, 0.09, 'lowpass', 420, 1, 0.12, 0.004); noise(t, 0.05, 'bandpass', 2400, 1.5, 0.03); }
 /* Chrome counts a touch as a user gesture only when it ends, so a buzz on the very first pointerdown is refused and
    logged. Nothing buzzes until the page has had one whole touch. */
 function vib(ms) {
@@ -580,19 +894,43 @@ function muteIcon() {
 
 /* ---------------- layout ---------------- */
 var W = 0, H = 0, dpr = 1, L = {}, view = 'cut', flakeCv = document.createElement('canvas'), flakeDirty = true;
+/* the folded wedge's outline in local cells (y up) */
+function wedgePts(g) {
+  if (g.kind === 'chain') return [[0, 0], [g.PW, 0], [g.PW, g.PH], [0, g.PH]];
+  if (g.kind === 'square') return [[0, 0], [0, RAD], [RAD, RAD], [RAD, 0]];
+  var p = [[0, 0]]; for (var i = 0; i <= 12; i++) { var a = g.th * i / 12; p.push([RAD * Math.sin(a), RAD * Math.cos(a)]); }
+  return p;
+}
+function wedgeHalf(g) { return g.lin ? 0 : g.th / 2; }
+var ZOOM_W = 56;                                 // room kept on the right for the zoom buttons
+var ZMAX = 6;                                    // up to six times the whole-paper view
 function layout() {
   var r = $('stage').getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2.5, window.devicePixelRatio || 1);
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  sceneCache = null; bgCache = null;
   if (!g) return;
-  var hintH = 44, fr = Math.min(W * 0.4, H * 0.215), half = g.th / 2;
-  var avail = H - (2 * fr + 22) - hintH - 8;
-  var s = Math.min(avail / RAD, (W - 36) / (2 * RAD * Math.sin(half)), 1.25);
-  L = { fx: W / 2, fy: fr + 12, fr: fr, s: s, ax: W / 2, ay: H - hintH - 4, c: Math.cos(half), sn: Math.sin(half) };
-  // when the wedge is short, let the flake grow into the spare room
-  var used = RAD * s, spare = avail - used;
-  if (spare > 20) { L.fr = Math.min(W * 0.44, fr + spare / 2); L.fy = L.fr + 12; L.ay = Math.min(H - hintH - 4, L.fy + L.fr + 22 + used); }
-  var sz = Math.ceil(2 * L.fr * 1.06 * dpr) + 4; flakeCv.width = flakeCv.height = sz; flakeDirty = true;
-  sceneCache = null;
+  var hintH = 44, half = wedgeHalf(g), c = Math.cos(half), sn = Math.sin(half);
+  var pts = wedgePts(g).map(function (p) { return [p[0] * c - p[1] * sn, p[1] * c + p[0] * sn]; });
+  var mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9;
+  pts.forEach(function (p) { mnx = Math.min(mnx, p[0]); mxx = Math.max(mxx, p[0]); mny = Math.min(mny, p[1]); mxy = Math.max(mxy, p[1]); });
+  var top = 14, fr = 0;
+  if (save.peek) { fr = Math.min(W * 0.4, H * 0.2); top = 2 * fr + 30; }
+  var bot = H - hintH - 6, left = 16, right = W - 16 - ZOOM_W;
+  /* room around the paper: a cut may start just off its edge (the first guide does) */
+  var mg = g.lin ? 30 : 46;
+  mnx -= mg; mxx += mg; mny -= mg * 0.5; mxy += mg;
+  var s = Math.min((bot - top) / (mxy - mny), (right - left) / (mxx - mnx), 1.7);
+  var ax = (left + right) / 2 - s * (mnx + mxx) / 2, ay = (top + bot) / 2 + s * (mny + mxy) / 2;
+  L = { fx: W / 2, fy: fr + 12, fr: fr, s: s, ax: ax, ay: ay, c: c, sn: sn, half: half };
+  L.fit = { s: s, ax: ax, ay: ay };
+  if (save.peek) {
+    // when the wedge is short, let the flake grow into the spare room
+    var spare = (bot - top) - (mxy - mny) * s;
+    if (spare > 20) { L.fr = Math.min(W * 0.44, fr + spare / 2); L.fy = L.fr + 12; }
+    var sz = Math.ceil(2 * L.fr * 1.06 * dpr) + 4; flakeCv.width = flakeCv.height = sz; flakeDirty = true;
+  }
+  if (rev) revLayout();
+  zoomBtns();
 }
 function toLocal(X, Y) { var dx = (X - L.ax) / L.s, dy = (L.ay - Y) / L.s; return [dx * L.c + dy * L.sn, dy * L.c - dx * L.sn]; }
 function toScreen(x, y) { return [L.ax + L.s * (x * L.c - y * L.sn), L.ay - L.s * (y * L.c + x * L.sn)]; }
@@ -603,26 +941,105 @@ function pointerXY(e) { var r = cv.getBoundingClientRect(); return [e.clientX - 
 cv.addEventListener('pointerdown', function (e) {
   audio();
   if (view === 'win') return;            // the window answers on click: a sheet opened on touch-down was closed by the same tap's click
+  if (view === 'reveal') { revTap(); return; }
   if (view !== 'cut' || gifting) return;
+  if (folding) { folding.t = folding.dur; }
+  /* two fingers zoom and move the paper; a cut never comes from them. A second finger that lands in the first
+     moments of a cut takes that cut back; once a pinch has begun, no cut starts until every finger is up */
+  /* the first finger of a new touch starts the count afresh: a lost pointerup must never lock the scissors */
+  if (e.isPrimary) { touches = {}; pinch = null; gestureLock = false; }
+  touches[e.pointerId] = pointerXY(e);
+  if (Object.keys(touches).length >= 2) {
+    if (drag && performance.now() - drag.t0 < 350) cancelDrag();
+    if (!drag) startPinch();
+    return;
+  }
+  if (gestureLock) return;
   var q = pointerXY(e);
   var p = toLocal(q[0], q[1]);
-  /* a touch on the open flake gives it a turn, unless it is near the paper: a cut may start just off the edge
-     (the guides do), and that must cut, not spin */
-  if (Math.hypot(q[0] - L.fx, q[1] - L.fy) < L.fr && !nearPaper(p)) { spinFlake(); return; }
+  /* with Peek on, a touch on the open flake gives it a turn, unless it is near the paper: a cut may start just off
+     the edge (the guides do), and that must cut, not spin */
+  if (save.peek && Math.hypot(q[0] - L.fx, q[1] - L.fy) < L.fr && !nearPaper(p)) { spinFlake(); return; }
   if (tremble) settleTremble();
   try { cv.setPointerCapture(e.pointerId); } catch (er) {}
   p = [PS.clampI(p[0]), PS.clampI(p[1])];
-  drag = { id: e.pointerId, pts: [p[0], p[1]], travel: 0, last: p, sx: q[0], sy: q[1], dir: -Math.PI / 2, t: performance.now(), open: 0 };
-  var bb = PS.carveSeg(g, mask, p[0], p[1], p[0], p[1], PS.blade(g, save.brush), PS.blade(g, save.brush) * PS.blade(g, save.brush));
+  drag = { id: e.pointerId, pts: [p[0], p[1]], travel: 0, last: p, sx: q[0], sy: q[1], dir: -Math.PI / 2, t: performance.now(), t0: performance.now(), open: 0, b: bladeNow() };
+  var rb = PS.blade(g, drag.b), bb = PS.carveSeg(g, mask, p[0], p[1], p[0], p[1], rb, rb * rb);
   texDirty(T, mask, bb); flakeDirty = true; snip(0.3);
 });
+/* the blade a new cut uses: the chosen size (step 3 makes it finer when zoomed in) */
+function bladeNow() {
+  var z = L.s / L.fit.s, b = save.brush; if (z < 1.3) return b;
+  /* zoomed in, the scissors get finer: the blade keeps about the same width on screen */
+  var want = PS.blade(g, b) / z, best = b, bd = 1e9;
+  for (var i = 0; i < PS.NB; i++) { var r = PS.blade(g, i); if (r > PS.blade(g, b)) continue; var d = Math.abs(Math.log(r / want)); if (d < bd) { bd = d; best = i; } }
+  return best;
+}
+var touches = {}, pinch = null, gestureLock = false;
+function startPinch() {
+  var ids = Object.keys(touches).slice(0, 2), a = touches[ids[0]], b = touches[ids[1]];
+  var mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  pinch = { ids: ids, d0: Math.max(10, Math.hypot(a[0] - b[0], a[1] - b[1])), s0: L.s, lp: toLocal(mid[0], mid[1]) };
+  gestureLock = true; zoomTween = null;
+}
+function movePinch() {
+  var a = touches[pinch.ids[0]], b = touches[pinch.ids[1]]; if (!a || !b) return;
+  var mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+  placeView(pinch.s0 * d / pinch.d0, pinch.lp, mid);
+}
+/* set the zoom so that the local point lp sits under the screen point at */
+function placeView(s, lp, at) {
+  s = Math.max(L.fit.s, Math.min(L.fit.s * ZMAX, s));
+  L.s = s; L.ax = at[0] - s * (lp[0] * L.c - lp[1] * L.sn); L.ay = at[1] + s * (lp[1] * L.c + lp[0] * L.sn);
+  if (s <= L.fit.s * 1.001) { L.ax = L.fit.ax; L.ay = L.fit.ay; }
+  zoomBtns();
+  if (s > L.fit.s * 1.3 && !save.zoomTold) { save.zoomTold = true; persist(); $('hint').textContent = 'Zoomed in, the scissors cut finer.'; }
+}
+var zoomTween = null;
+function zoomBy(f, at) {
+  at = at || [(W - ZOOM_W) / 2, H / 2];
+  var lp = toLocal(at[0], at[1]), from = { s: L.s, ax: L.ax, ay: L.ay };
+  placeView(L.s * f, lp, at); var to = { s: L.s, ax: L.ax, ay: L.ay };
+  L.s = from.s; L.ax = from.ax; L.ay = from.ay;
+  zoomTween = { from: from, to: to, t: 0 };
+}
+function fitView() { zoomTween = { from: { s: L.s, ax: L.ax, ay: L.ay }, to: { s: L.fit.s, ax: L.fit.ax, ay: L.fit.ay }, t: 0 }; }
+function stepZoom(dt) {
+  if (!zoomTween) return; var z = zoomTween; z.t += dt / (reduce ? 0.01 : 0.22); var u = ease(Math.min(1, z.t));
+  L.s = z.from.s * Math.pow(z.to.s / z.from.s, u); L.ax = z.from.ax + (z.to.ax - z.from.ax) * u; L.ay = z.from.ay + (z.to.ay - z.from.ay) * u;
+  if (z.t >= 1) zoomTween = null; zoomBtns();
+}
+function zoomBtns() {
+  if (!L.fit) return; var z = L.s / L.fit.s;
+  $('zIn').disabled = z >= ZMAX - 0.01; $('zOut').disabled = z <= 1.001; $('zFit').disabled = z <= 1.001;
+}
+$('zIn').onclick = function () { audio(); zoomBy(1.6); };
+$('zOut').onclick = function () { audio(); zoomBy(1 / 1.6); };
+$('zFit').onclick = function () { audio(); fitView(); };
+cv.addEventListener('wheel', function (e) {
+  if (view !== 'cut' || gifting) return; e.preventDefault();
+  zoomBy(Math.exp(-e.deltaY * 0.0015), pointerXY(e)); if (zoomTween) { zoomTween.t = 1; stepZoom(0); }
+}, { passive: false });
+function dropTouch(e) {
+  delete touches[e.pointerId];
+  if (pinch && (!touches[pinch.ids[0]] || !touches[pinch.ids[1]])) pinch = null;
+  if (!Object.keys(touches).length) gestureLock = false;
+}
 cv.addEventListener('pointermove', function (e) {
+  if (touches[e.pointerId]) touches[e.pointerId] = pointerXY(e);
+  if (pinch) { movePinch(); return; }
   if (!drag || e.pointerId !== drag.id) return;
   var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; if (!evs.length) evs = [e];
   for (var i = 0; i < evs.length; i++) moveTo(pointerXY(evs[i]));
 });
 function nearPaper(p) {                 // within 70 cells of the wedge, in wedge cells
-  var x = p[0], y = p[1], r = Math.hypot(x, y), a = Math.atan2(x, y), M = 70;
+  var x = p[0], y = p[1], M = 70;
+  if (g.kind !== 'sector') {
+    var wx = g.lin ? g.PW : RAD, wy = g.lin ? g.PH : RAD;
+    var dx = x < 0 ? -x : x > wx ? x - wx : 0, dy = y < 0 ? -y : y > wy ? y - wy : 0;
+    return Math.hypot(dx, dy) < M;
+  }
+  var r = Math.hypot(x, y), a = Math.atan2(x, y);
   if (r > RAD + M) return false;
   if (a >= 0 && a <= g.th) return true;
   var off = a < 0 ? -a : a - g.th; return r * Math.sin(Math.min(off, Math.PI / 2)) < M;
@@ -631,23 +1048,23 @@ function moveTo(q) {
   var p = toLocal(q[0], q[1]); p = [PS.clampI(p[0]), PS.clampI(p[1])];
   var l = drag.last, d = Math.hypot(p[0] - l[0], p[1] - l[1]);
   if (d < 1) return;
-  var r = PS.blade(g, save.brush), bb = PS.carveSeg(g, mask, l[0], l[1], p[0], p[1], r, r * r);
+  var r = PS.blade(g, drag.b), bb = PS.carveSeg(g, mask, l[0], l[1], p[0], p[1], r, r * r);
   texDirty(T, mask, bb); flakeDirty = true;
   drag.pts.push(p[0], p[1]); drag.last = p;
   var now = performance.now(), speed = d / Math.max(8, now - drag.t); drag.t = now;
   drag.dir = Math.atan2(q[1] - drag.sy, q[0] - drag.sx); drag.sx = q[0]; drag.sy = q[1];
-  var before = drag.travel; drag.travel += d;
-  if (Math.floor(drag.travel / 16) !== Math.floor(before / 16)) { snip(speed); drag.open = 1; }
+  var before = drag.travel; drag.travel += d * L.s;          // in screen pixels: a snip every 16 px of finger travel
+  if (Math.floor(drag.travel / 16) !== Math.floor(before / 16)) { snip(speed * L.s, drag.b); drag.open = 1; }
 }
 function endDrag(e) {
   if (!drag || (e && e.pointerId !== drag.id)) return;
-  var pts = PS.simplify(drag.pts, 0.8); drag = null;
+  var pts = PS.simplify(drag.pts, 0.8), b = drag.b; drag = null;
   pushUndo();
-  sheet.strokes.push({ b: save.brush, p: pts });
+  sheet.strokes.push({ b: b, p: pts });
   // the committed shape is the replayed shape, so a shared link cuts exactly what you saw
   mask = base.slice();
   var gone = PS.carve(g, mask, sheet.strokes[sheet.strokes.length - 1]);
-  if (!gone) { sheet.strokes.pop(); undo.pop(); $('bUndo').disabled = !undo.length; mask = base.slice(); texAll(T, mask); flakeDirty = true; return; }
+  if (!gone) { sheet.strokes.pop(); undo.pop(); redo = redoKept || []; syncUndo(); mask = base.slice(); texAll(T, mask); flakeDirty = true; return; }
   var before = PS.area(base), shown = mask.slice(), res = PS.islands(g, mask);
   base = mask.slice();
   if (res.dropped && res.dropped * 3 > before) {
@@ -656,12 +1073,16 @@ function endDrag(e) {
     tremble = { t: 0, dur: reduce ? 0.25 : 0.6, drop: res.drop };
     texAll(T, shown); flakeDirty = true; vib([8, 40, 8, 40, 8]); rustle(0.5);
     save.cuts = (save.cuts || 0) + 1; tip = sheet.strokes.length; keepDraft(); hintNow();
-    $('hint').textContent = 'A cut right across lets the middle fall away. Undo brings it back.';
+    $('hint').textContent = 'A cut right across drops the middle. Undo brings it back.';
     return;
   }
   if (res.dropped) dropPieces(res.drop);
   texAll(T, mask); flakeDirty = true;
   save.cuts = (save.cuts || 0) + 1; tip = sheet.strokes.length; keepDraft(); hintNow();
+}
+/* a cut given up (a second finger came down): the paper goes back to how it was, and nothing is kept */
+function cancelDrag() {
+  if (!drag) return; drag = null; mask = base.slice(); texAll(T, mask); flakeDirty = true;
 }
 var tremble = null;
 function settleTremble() {
@@ -669,7 +1090,7 @@ function settleTremble() {
   texAll(T, mask); flakeDirty = true; dropPieces(d);
 }
 cv.addEventListener('click', function (e) { if (view === 'win') winTap(pointerXY(e)); });
-cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('pointerup', function (e) { dropTouch(e); endDrag(e); }); cv.addEventListener('pointercancel', function (e) { dropTouch(e); endDrag(e); });
 
 /* a piece that comes loose falls off the paper */
 function dropPieces(drop) {
@@ -677,7 +1098,7 @@ function dropPieces(drop) {
   var x = c.getContext('2d'), im = x.createImageData(T.TW, T.TH), D = im.data, rgb = T.rgb, minx = 1e9, miny = 1e9, maxx = -1, maxy = -1;
   for (var j = 0; j < g.MH; j++) for (var i = 0; i < g.MW; i++) {
     if (!drop[j * g.MW + i]) continue;
-    var tx = i + P, ty = RAD + P - j - 1, o = (ty * T.TW + tx) * 4;
+    var tx = i + P, ty = g.TOP + P - j - 1, o = (ty * T.TW + tx) * 4;
     D[o] = rgb[0]; D[o + 1] = rgb[1]; D[o + 2] = rgb[2]; D[o + 3] = 255;
     if (i < minx) minx = i; if (i > maxx) maxx = i; if (j < miny) miny = j; if (j > maxy) maxy = j;
   }
@@ -700,8 +1121,8 @@ function cutBackdrop() {
   var lamp = x.createRadialGradient(W * 0.92, -H * 0.05, 0, W * 0.92, -H * 0.05, H * 0.75);
   lamp.addColorStop(0, 'rgba(240,180,106,.22)'); lamp.addColorStop(0.4, 'rgba(240,180,106,.06)'); lamp.addColorStop(1, 'rgba(240,180,106,0)');
   x.fillStyle = lamp; x.fillRect(0, 0, W, H);
-  // a table edge under the paper: a long soft pool of light
-  var pool = x.createRadialGradient(L.ax, L.ay, 4, L.ax, L.ay, Math.max(W, RAD * L.s) * 0.9);
+  // a table under the paper: a long soft pool of light
+  var pool = x.createRadialGradient(W / 2, H * 0.62, 4, W / 2, H * 0.62, Math.max(W, H) * 0.6);
   pool.addColorStop(0, 'rgba(160,185,220,.10)'); pool.addColorStop(1, 'rgba(160,185,220,0)');
   x.fillStyle = pool; x.fillRect(0, 0, W, H);
   bgCache = { w: cv.width, h: cv.height, c: c };
@@ -721,54 +1142,225 @@ function drawSnow(c, w, h, dt, n, bright) {
     c.beginPath(); c.arc(s.x * w, s.y * h, rr, 0, 6.3); c.fill();
   }
 }
+var peekFrames = 0;                       // frames the open flake was drawn while cutting (only ever with Peek on)
+/* the folded paper: a stack of layers, so its thickness shows at every cut */
+function drawFolded(c, shake) {
+  var layers = Math.min(5, Math.round(g.copies / 4) + 1);
+  c.save(); c.translate(L.ax + shake, L.ay); c.rotate(-L.half + shake * 0.003);
+  c.imageSmoothingQuality = 'high';
+  for (var k = layers; k >= 0; k--) {
+    c.save(); c.translate(k * 1.1, k * 1.5); c.scale(L.s, L.s);
+    if (k === layers) { c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 18; c.shadowOffsetY = 8; }
+    c.drawImage(k ? T.wdk : T.wc, -P, -(g.TOP + P)); c.restore();
+  }
+  c.restore();
+}
 function drawCut(now, dt) {
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(cutBackdrop(), 0, 0);
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   snowScale = 1; drawSnow(cx, W, H, dt, 46, null);
-  // the open flake, held up to the light
-  spin.a += spin.v * dt; spin.v *= Math.pow(0.25, dt);
-  var rot = spin.a + (reduce ? 0 : Math.sin(now / 5200) * 0.05);
   var shake = 0;
   if (tremble) { tremble.t += dt; if (tremble.t >= tremble.dur) settleTremble(); else shake = reduce ? 0 : Math.sin(tremble.t * 70) * (1.6 + 2.4 * tremble.t / tremble.dur); }
-  if (flakeDirty) {
-    var fx2 = flakeCv.getContext('2d'), half2 = flakeCv.width / 2;
-    fx2.setTransform(1, 0, 0, 1, 0, 0); fx2.clearRect(0, 0, flakeCv.width, flakeCv.height);
-    drawFlake(fx2, T, half2, half2, L.fr * dpr, 0); creases(fx2, g, half2, half2, L.fr * dpr, 0, 1); flakeDirty = false;
+  stepZoom(dt);
+  if (folding) { drawFoldIn(now, dt); return; }
+  if (save.peek) {
+    // Peek: the open flake, held up to the light, changing with every cut
+    spin.a += spin.v * dt; spin.v *= Math.pow(0.25, dt);
+    var rot = spin.a + (reduce ? 0 : Math.sin(now / 5200) * 0.05);
+    if (flakeDirty) {
+      var fx2 = flakeCv.getContext('2d'), half2 = flakeCv.width / 2;
+      fx2.setTransform(1, 0, 0, 1, 0, 0); fx2.clearRect(0, 0, flakeCv.width, flakeCv.height);
+      drawFlake(fx2, T, half2, half2, L.fr * dpr, 0); creases(fx2, g, half2, half2, L.fr * dpr, 0, 1); flakeDirty = false;
+    }
+    cx.save(); cx.translate(L.fx + shake * 0.6, L.fy); cx.rotate(g.lin ? 0 : rot + shake * 0.004);
+    cx.shadowColor = 'rgba(0,0,0,.5)'; cx.shadowBlur = 22; cx.shadowOffsetY = 12;
+    var fs = flakeCv.width / dpr; cx.drawImage(flakeCv, -fs / 2, -fs / 2, fs, fs);
+    cx.restore(); peekFrames++;
   }
-  cx.save(); cx.translate(L.fx + shake * 0.6, L.fy); cx.rotate(rot + shake * 0.004);
-  cx.shadowColor = 'rgba(0,0,0,.5)'; cx.shadowBlur = 22; cx.shadowOffsetY = 12;
-  var fs = flakeCv.width / dpr; cx.drawImage(flakeCv, -fs / 2, -fs / 2, fs, fs);
-  cx.restore();
-  // the folded paper: a stack of layers, so its thickness shows at every cut
-  var layers = Math.min(5, Math.round(g.n / 2) + 1);
-  cx.save(); cx.translate(L.ax + shake, L.ay); cx.rotate(-g.th / 2 + shake * 0.003);
-  for (var k = layers; k >= 0; k--) {
-    cx.save(); cx.translate(k * 1.1, k * 1.5); cx.scale(L.s, L.s);
-    if (k === layers) { cx.shadowColor = 'rgba(0,0,0,.6)'; cx.shadowBlur = 18; cx.shadowOffsetY = 8; }
-    cx.drawImage(k ? T.wdk : T.wc, -P, -(RAD + P)); cx.restore();
-  }
-  cx.restore();
+  drawFolded(cx, shake);
   // the folds, so a stranger knows which edges are folded
-  var A = toScreen(0, 0), B = toScreen(0, RAD * 0.98), Cc = toScreen(RAD * 0.98 * Math.sin(g.th), RAD * 0.98 * Math.cos(g.th));
-  cx.save(); cx.strokeStyle = 'rgba(30,45,80,.16)'; cx.lineWidth = 1;
-  cx.beginPath(); cx.moveTo(A[0], A[1]); cx.lineTo(B[0], B[1]); cx.moveTo(A[0], A[1]); cx.lineTo(Cc[0], Cc[1]); cx.stroke(); cx.restore();
+  var eA = g.lin ? [[0, 0], [0, g.PH]] : [[0, 0], [0, (g.kind === 'square' ? RAD : RAD * 0.98)]];
+  var eB = g.lin ? [[g.PW, 0], [g.PW, g.PH]] : [[0, 0], g.kind === 'square' ? [RAD, 0] : [RAD * 0.98 * Math.sin(g.th), RAD * 0.98 * Math.cos(g.th)]];
+  cx.save(); cx.strokeStyle = 'rgba(30,45,80,.16)'; cx.lineWidth = 1; cx.beginPath();
+  [eA, eB].forEach(function (e) { var a = toScreen(e[0][0], e[0][1]), b = toScreen(e[1][0], e[1][1]); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); });
+  cx.stroke(); cx.restore();
   // falling pieces
   for (var i = falling.length - 1; i >= 0; i--) {
     var f = falling[i]; f.t += dt;
     if (!reduce) { f.vy += 900 * dt / L.s * 0.4; f.y -= f.vy * dt; f.x += f.vx * dt; f.a += f.va * dt; }
     var pos = toScreen(f.x, f.y), al = Math.max(0, 1 - f.t / f.life);
     if (al <= 0) { falling.splice(i, 1); continue; }
-    cx.save(); cx.globalAlpha = al; cx.translate(pos[0], pos[1]); cx.rotate(-g.th / 2 + f.a); cx.scale(L.s, L.s);
-    cx.drawImage(f.c, -(f.x + P), -(RAD + P - f.y)); cx.restore();
+    cx.save(); cx.globalAlpha = al; cx.translate(pos[0], pos[1]); cx.rotate(-L.half + f.a); cx.scale(L.s, L.s);
+    cx.drawImage(f.c, -(f.x + P), -(g.TOP + P - f.y)); cx.restore();
   }
   if (drag) drawScissors(drag);
   else if (!gifting && !tremble && guideNow()) drawGuide(now, guideNow());
 }
-function sectorPath(c, r, th, grow) {   // the folded wedge, apex at 0,0, opening upward and to the right
-  c.beginPath(); c.moveTo(-grow * 0.3, grow);
-  c.arc(0, 0, r + 0.6, -Math.PI / 2 - 0.002, -Math.PI / 2 + th + 0.002);
-  c.lineTo(grow * 1.2, grow); c.closePath();
+
+/* ---------------- the fold-in: a fresh sheet folds itself into the wedge, so the wedge is known to be a folded sheet --- */
+var folding = null;
+function startFoldIn() {
+  if (reduce || gifting) { folding = null; return; }
+  var bs = PS.beats(g), img = renderFlake({ fold: sheet.fold, col: sheet.col, strokes: [] }, Math.round(Math.min(W, H) * 0.42 * dpr));
+  folding = { bs: bs, img: img, t: 0, per: 0.42, gap: 0.12 };
+  folding.dur = 0.35 + bs.length * (folding.per + folding.gap);
 }
+function drawFoldIn(now, dt) {
+  var f = folding, n = f.bs.length; f.t += dt;
+  if (f.t >= f.dur) { folding = null; drawFolded(cx, 0); return; }
+  var cams = revCams(g, f.bs, true), t = Math.max(0, f.t - 0.35), seg = f.per + f.gap;
+  var bi = Math.min(n - 1, Math.floor(t / seg)), u = Math.min(1, (t - bi * seg) / f.per);
+  // folding runs the unfolding backwards: the last beat of the reveal is the first fold
+  var k = n - 1 - bi, e = ease(u), b = f.bs[k];
+  var cam = lerpCam(cams[k + 1], cams[k], e);
+  paintBeat(cx, f.img, g, b, 1 - e, cam);
+}
+
+/* ---------------- the reveal: the paper opens one fold at a time ---------------- */
+var rev = null;
+function ease(u) { return u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; }
+/* an open region (a range of angles, or of cells along the chain) as a polygon in open cells, screen y down */
+function regionPts(g, I, grow) {
+  grow = grow || 1;
+  if (g.lin) return [[I[0], 0], [I[1], 0], [I[1], -g.PH], [I[0], -g.PH]];
+  var pts = [[0, 0]], a0 = I[0], a1 = I[1], n = Math.max(2, Math.ceil((a1 - a0) / 3));
+  for (var i = 0; i <= n; i++) {
+    var a = (a0 + (a1 - a0) * i / n) * Math.PI / 180, sa = Math.sin(a), ca = Math.cos(a);
+    var r = (g.kind === 'square' ? RAD / Math.max(Math.abs(sa), Math.abs(ca)) : RAD) * grow;
+    pts.push([r * sa, -r * ca]);
+  }
+  return pts;
+}
+function polyPath(c, pts) { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (var i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); }
+/* a camera: screen = (x, y) + s * rotate(rot) * open cells */
+function camFit(g, I, rot, box) {
+  var pts = regionPts(g, I), c = Math.cos(rot), sn = Math.sin(rot), mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9;
+  pts.forEach(function (p) { var x = p[0] * c - p[1] * sn, y = p[0] * sn + p[1] * c; mnx = Math.min(mnx, x); mxx = Math.max(mxx, x); mny = Math.min(mny, y); mxy = Math.max(mxy, y); });
+  var s = Math.min(box.w / (mxx - mnx), box.h / (mxy - mny), box.smax || 9);
+  return { x: box.x + box.w / 2 - s * (mnx + mxx) / 2, y: box.y + box.h / 2 - s * (mny + mxy) / 2, s: s, rot: rot };
+}
+function midRot(g, I) { return g.lin ? 0 : -((I[0] + I[1]) / 2) * Math.PI / 180; }
+/* the camera before each beat and after the last: the first matches the cut view exactly, so nothing jumps */
+function revCams(g, bs, fromFit) {
+  var F = fromFit ? L.fit : L, a0 = bs[0].from[0];
+  var cams = [{ x: F.ax, y: F.ay, s: F.s, rot: g.lin ? 0 : -(a0 * Math.PI / 180 + g.th / 2) }];
+  var box = { x: 18, y: 18, w: W - 36, h: H - 36 - 30 }, rot = cams[0].rot;
+  for (var i = 0; i < bs.length; i++) {
+    var to = bs[i].to, full = to[1] - to[0] >= (g.lin ? g.n * g.PW : 360) - 1e-6;
+    if (!full) rot = midRot(g, to);
+    var bx = full ? { x: 14, y: 14, w: W - 28, h: H - 28 - 34, smax: 9 } : box;
+    cams.push(camFit(g, to, rot, bx));
+  }
+  return cams;
+}
+function lerpCam(a, b, u) { return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, s: a.s * Math.pow(b.s / a.s, u), rot: a.rot + (b.rot - a.rot) * u }; }
+function camSet(c, cam) { c.setTransform(dpr, 0, 0, dpr, 0, 0); c.translate(cam.x, cam.y); c.rotate(cam.rot); c.scale(cam.s, cam.s); }
+function imgAt(c, img) { c.drawImage(img, -img.ox / img.k, -img.oy / img.k, img.width / img.k, img.height / img.k); }
+/* one beat at progress u (0 folded over, 1 open): the open region stays, each flap turns over its crease */
+function paintBeat(c, img, g, b, u, cam) {
+  var grow = g.kind === 'square' ? 1.02 : 1.03;
+  var k = Math.cos(Math.PI * u), lift = Math.sin(Math.PI * u);
+  var fls = b.flaps.map(function (fl) {
+    var d = g.lin ? [0, 1] : [Math.sin(fl.c * Math.PI / 180), -Math.cos(fl.c * Math.PI / 180)], n = [-d[1], d[0]];
+    return { P0: g.lin ? [fl.c, 0] : [0, 0], m: [d[0] * d[0] + k * n[0] * n[0], d[0] * d[1] + k * n[0] * n[1], d[1] * d[1] + k * n[1] * n[1]], src: regionPts(g, fl.src, grow) };
+  });
+  // a lifted flap's shadow falls on the table (drawn first, so it never darkens the paper still lying flat)
+  if (lift > 0.02) fls.forEach(function (f) {
+    c.save(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.translate(4 * lift, 12 * lift); c.translate(cam.x, cam.y); c.rotate(cam.rot); c.scale(cam.s, cam.s);
+    c.translate(f.P0[0], f.P0[1]); c.transform(f.m[0], f.m[1], f.m[1], f.m[2], 0, 0); c.translate(-f.P0[0], -f.P0[1]);
+    polyPath(c, f.src); c.fillStyle = 'rgba(0,0,0,' + (0.28 * lift).toFixed(3) + ')'; c.fill(); c.restore();
+  });
+  camSet(c, cam);
+  c.save(); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 20; c.shadowOffsetY = 10;
+  polyPath(c, regionPts(g, b.from, grow)); c.clip(); imgAt(c, img); c.restore();
+  fls.forEach(function (f) {
+    var P0 = f.P0, src = f.src;
+    c.save(); c.translate(P0[0], P0[1]); c.transform(f.m[0], f.m[1], f.m[1], f.m[2], 0, 0); c.translate(-P0[0], -P0[1]);
+    polyPath(c, src); c.clip(); imgAt(c, img);
+    // a turning flap catches less light; its far side is in its own shade
+    var sh = 0.32 * (1 - Math.abs(k)) + (k < 0 ? 0.06 : 0);
+    if (sh > 0.01) { c.fillStyle = 'rgba(20,30,52,' + sh.toFixed(3) + ')'; c.fillRect(-2000, -2000, 4000, 4000); }
+    c.restore();
+  });
+}
+function startReveal(opt) {
+  opt = opt || {};
+  if (tremble) settleTremble();
+  if (drag) endDrag();
+  var big = Math.round(Math.min(W, H - 34) * 0.48 * dpr * (g.lin ? 1.1 : 1));
+  var img = renderFlake(sheet, Math.max(120, big), { mask: mask });
+  var bs = PS.beats(g);
+  rev = { g: g, img: img, bs: bs, k: 0, t: 0, phase: 'intro', bits: [], gift: !!opt.gift, sheet: cloneSheet(sheet), code: PS.encodeRaw(sheet) };
+  rev.cams = revCams(g, bs, false);          // from the view as it is now, zoomed or not, so nothing jumps
+  view = 'reveal'; falling = [];
+  $('cutTools').classList.add('hide'); $('revTools').classList.remove('hide'); $('zoomBox').classList.add('hide');
+  Array.prototype.forEach.call($('revTools').querySelectorAll('button'), function (b) { b.disabled = true; });
+  $('hint').textContent = '';
+}
+function revLayout() {
+  if (!rev) return;
+  /* the first camera is the cut view's: but only once, at the start; after a resize everything is refitted */
+  rev.cams = revCams(rev.g, rev.bs, true);
+}
+var REV = { intro: 0.35, per: 0.8, gap: 0.38 };
+function revTiming() { var n = rev.bs.length, per = reduce ? 0.3 : n > 3 ? 0.62 : REV.per; return { per: per, gap: reduce ? 0.12 : n > 3 ? 0.28 : REV.gap, intro: reduce ? 0.1 : REV.intro }; }
+function revTap() { if (!rev || rev.phase === 'done') return; rev.hurry = true; }
+function drawReveal(now, dt) {
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(cutBackdrop(), 0, 0);
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0); snowScale = 1; drawSnow(cx, W, H, dt, 46, null);
+  var r = rev, tm = revTiming(), n = r.bs.length;
+  r.t += dt * (r.hurry ? 3 : 1);
+  if (r.phase === 'intro') { paintBeat(cx, r.img, r.g, r.bs[0], 0, r.cams[0]); if (r.t >= tm.intro) { r.phase = 'beat'; r.t = 0; beatSound(0); } }
+  else if (r.phase === 'beat') {
+    var u = Math.min(1, r.t / tm.per), e = ease(u);
+    paintBeat(cx, r.img, r.g, r.bs[r.k], e, lerpCam(r.cams[r.k], r.cams[r.k + 1], e));
+    if (u >= 1) { r.phase = 'gap'; r.t = 0; creaseSound(); }
+  } else if (r.phase === 'gap') {
+    paintBeat(cx, r.img, r.g, r.bs[r.k], 1, r.cams[r.k + 1]);
+    if (r.t >= (r.k === n - 1 ? 0.05 : tm.gap)) {
+      r.k++; r.t = 0;
+      if (r.k >= n) revDone(); else { r.phase = 'beat'; beatSound(r.k); }
+    }
+  }
+  if (r.phase === 'done') {
+    r.td = (r.td || 0) + dt;
+    var cam = r.cams[n], br = reduce ? 0 : Math.sin(r.td * 0.9) * 0.012;
+    cam = { x: cam.x, y: cam.y, s: cam.s * (1 + Math.min(1, r.td / 1.2) * 0.03), rot: cam.rot + br };
+    camSet(cx, cam); cx.save(); cx.shadowColor = 'rgba(0,0,0,.5)'; cx.shadowBlur = 24; cx.shadowOffsetY = 12; imgAt(cx, r.img); cx.restore();
+    // the loose bits, shaken out of the folds, drift down
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (var i = r.bits.length - 1; i >= 0; i--) {
+      var b = r.bits[i]; b.t += dt; if (b.t > b.life) { r.bits.splice(i, 1); continue; }
+      if (!reduce) { b.vy += 140 * dt; b.vy *= Math.pow(0.4, dt); b.y += b.vy * dt; b.x += Math.sin(b.t * 5 + b.p) * 30 * dt; b.a += b.va * dt; }
+      cx.save(); cx.globalAlpha = Math.min(1, (b.life - b.t) / 0.6); cx.translate(b.x, b.y); cx.rotate(b.a); cx.scale(1, Math.cos(b.t * 6 + b.p));
+      cx.fillStyle = b.col; cx.beginPath(); cx.moveTo(-b.w, -b.h); cx.lineTo(b.w, -b.h * 0.3); cx.lineTo(-b.w * 0.2, b.h); cx.closePath(); cx.fill(); cx.restore();
+    }
+  }
+}
+function revDone() {
+  var r = rev, n = r.bs.length, cam = r.cams[n], g2 = r.g, m = r.img.mask, rgb = PS.COLOURS[r.sheet.col].rgb;
+  r.phase = 'done'; r.td = 0;
+  /* bits: from just outside the paper where a cut was made, so they come from the real cuts */
+  var tries = 0, want = reduce ? 0 : 46, c = Math.cos(cam.rot), sn = Math.sin(cam.rot);
+  while (r.bits.length < want && tries++ < 4000) {
+    var x, y;
+    if (g2.lin) { x = Math.random() * g2.n * g2.PW; y = Math.random() * g2.PH; }
+    else { var a = Math.random() * 6.2832, rr = Math.sqrt(Math.random()) * RAD * (g2.kind === 'square' ? 1.4 : 1); x = rr * Math.sin(a); y = rr * Math.cos(a); }
+    if (!g2.lin && g2.kind === 'square' && (Math.abs(x) > RAD || Math.abs(y) > RAD)) continue;
+    if (!g2.lin && g2.kind !== 'square' && x * x + y * y > RAD * RAD) continue;
+    if (PS.at(g2, m, x, y)) continue;
+    var near = PS.at(g2, m, x + 8, y) || PS.at(g2, m, x - 8, y) || PS.at(g2, m, x, y + 8) || PS.at(g2, m, x, y - 8);
+    if (!near) continue;
+    var ox = x, oy = -y;                         // open cells, screen y down
+    r.bits.push({ x: cam.x + cam.s * (ox * c - oy * sn), y: cam.y + cam.s * (ox * sn + oy * c), vy: -20 - Math.random() * 30, a: Math.random() * 6, va: (Math.random() - 0.5) * 6, p: Math.random() * 6,
+      w: 1.5 + Math.random() * 3, h: 1.2 + Math.random() * 2.4, t: -Math.random() * 0.5, life: 1.6 + Math.random() * 1.2, col: 'rgb(' + rgb.join(',') + ')' });
+  }
+  chime(); vib([10, 60, 14]);
+  Array.prototype.forEach.call($('revTools').querySelectorAll('button'), function (b) { b.disabled = false; });
+  $('hint').textContent = r.gift ? 'Someone cut this for you. Hang it, or fold it back and cut more.' : 'Hang it in the window, or fold it back and cut more.';
+  finishedFlake(r.code);
+}
+function endReveal() { rev = null; view = 'cut'; $('revTools').classList.add('hide'); $('cutTools').classList.remove('hide'); hintNow(); }
 function drawScissors(d) {
   var p = toScreen(d.last[0], d.last[1]); d.open = Math.max(0, d.open - 0.12);
   var ang = 0.12 + 0.32 * d.open;
@@ -792,8 +1384,14 @@ var GUIDES = [
   [[-0.4, 330], [0.55, 290], [-0.4, 250]]        // the lace: a small notch into a folded side
 ];
 function guideNow() {
-  if (save.taught || gifting) return null;
-  var n = sheet.strokes.length; return n < 2 ? GUIDES[n] : null;
+  if (save.taught || gifting || g.kind !== 'sector') return null;
+  var n = sheet.strokes.length, gd = n < 2 ? GUIDES[n] : null;
+  if (!gd) return null;
+  /* a guide is only shown where there is still paper to follow it on: after a cut of one's own across the middle,
+     the notch guide would float in empty air */
+  var q = gd[1], a = q[0] * g.th, x = Math.round(q[1] * Math.sin(a)), y = Math.round(q[1] * Math.cos(a));
+  if (!PS.inside(g, x + 0.5, y + 0.5) || !mask[y * g.MW + x]) return null;
+  return gd;
 }
 function drawGuide(now, gd) {
   var pts = gd.map(function (q) { var a = q[0] * g.th; return toScreen(q[1] * Math.sin(a), q[1] * Math.cos(a)); });
@@ -1161,9 +1759,14 @@ function drawScene(c, w, h, t, items, opt) {
   drawSnow(c, w, h, opt.dt || 0, opt.snowN || 90, function (sx, sy) { var d = Math.hypot(sx - L0[0], sy - L0[1]) / (w * 0.45); return Math.max(0.18, 0.95 - d * 0.75); });
   c.drawImage(sc.frost, 0, 0, w, h);
   c.drawImage(sc.frame, 0, 0, w, h);
-  var spots = hangSpots(items.length, sc.G, h), hits = [];
-  items.forEach(function (it, i) {
-    var s = spots[i], v = hungFlakeView(it, s.r * (opt.px || 1));
+  var chains = [], flakes = [];
+  items.forEach(function (it, i) { (it.sheet && it.sheet.fold === 'chain' ? chains : flakes).push(i); });
+  /* with chains standing on the sill, the hung flakes keep to the glass above them */
+  var GF = sc.G;
+  if (chains.length) { GF = {}; for (var gk in sc.G) GF[gk] = sc.G[gk]; GF.gh = sc.G.gh - sc.G.gw * 0.8 * (440 / 1200) - sc.G.gw * 0.06; }
+  var spots = hangSpots(flakes.length, GF, h), hits = [];
+  flakes.forEach(function (i, fi) {
+    var it = items[i], s = spots[fi], v = hungFlakeView(it, s.r * (opt.px || 1));
     /* on its thread a flake turns a few degrees each way, and rocks a little in its own plane */
     var sway = reduce || opt.still ? 0.12 + s.ph * 0.03 : Math.sin(t / 2600 + s.ph) * 0.3, swing = reduce || opt.still ? 0 : Math.sin(t / 3400 + s.ph * 1.3) * 3;
     var rock = reduce ? 0 : opt.still ? (s.ph - 3) * 0.02 : Math.sin(t / 4100 + s.ph * 0.7) * 0.05;
@@ -1183,6 +1786,20 @@ function drawScene(c, w, h, t, items, opt) {
     if (selected === i && !opt.still) { c.strokeStyle = 'rgba(240,180,106,.7)'; c.setLineDash([3, 5]); c.lineWidth = 1.5; c.beginPath(); c.arc(fx, fy, s.r * 1.1, 0, 6.3); c.stroke(); c.setLineDash([]); }
     hits.push({ x: fx, y: fy, r: s.r, i: i });
   });
+  /* paper chains stand on the sill, the newest in front, older ones a little behind and higher */
+  var G = sc.G, base = G.gy + G.gh - 3, cw = G.gw * 0.4;
+  for (var ci = chains.length - 1; ci >= 0; ci--) {
+    var i2 = chains[ci], back = chains.length - 1 - ci, rpx = cw * (1 - back * 0.08);
+    var v2 = hungFlakeView(items[i2], rpx * (opt.px || 1)); if (!v2) continue;
+    var px = opt.px || 1, ww = v2.lit.width / px, hh = v2.lit.height / px, x0 = G.gx + G.gw / 2 + (back & 1 ? -1 : 1) * back * G.gw * 0.04, y0 = base - back * hh * 0.18 - hh / 2 + v2.lit.pad / px;
+    var sw2 = reduce || opt.still ? 0 : Math.sin(t / 3000 + ci) * 0.006;
+    c.save(); c.globalAlpha = 0.35; c.drawImage(v2.sh, x0 - ww / 2 + 6, y0 - hh / 2 + 4, ww, hh); c.restore();
+    c.save(); c.translate(x0, y0 + hh / 2); c.rotate(sw2); c.drawImage(v2.lit, -ww / 2, -hh, ww, hh);
+    if (back) { c.globalAlpha = Math.min(0.6, back * 0.25); c.drawImage(v2.dk, -ww / 2, -hh, ww, hh); }
+    c.restore();
+    if (selected === i2 && !opt.still) { c.strokeStyle = 'rgba(240,180,106,.7)'; c.setLineDash([3, 5]); c.lineWidth = 1.5; c.strokeRect(x0 - ww / 2, y0 - hh / 2, ww, hh); c.setLineDash([]); }
+    hits.push({ x: x0, y: y0, r: hh / 2, w: ww / 2, i: i2 });
+  }
   // warm lamp light spilling over the sill and the flakes
   var spill = c.createRadialGradient(L0[0], L0[1], 0, L0[0], L0[1], w * 0.9);
   spill.addColorStop(0, 'rgba(255,190,120,.10)'); spill.addColorStop(1, 'rgba(255,190,120,0)');
@@ -1211,7 +1828,10 @@ function drawWin(now, dt) {
   }
 }
 function winTap(q) {
-  for (var i = winHits.length - 1; i >= 0; i--) { var h = winHits[i]; if (Math.hypot(q[0] - h.x, q[1] - h.y) < h.r * 1.1) { selected = h.i; openFlake(hungItems()[h.i]); rustle(0.2); return; } }
+  for (var i = winHits.length - 1; i >= 0; i--) {
+    var h = winHits[i], hit = h.w ? Math.abs(q[0] - h.x) < h.w && Math.abs(q[1] - h.y) < h.r * 1.1 : Math.hypot(q[0] - h.x, q[1] - h.y) < h.r * 1.1;
+    if (hit) { selected = h.i; openFlake(hungItems()[h.i]); rustle(0.2); return; }
+  }
   selected = -1;
 }
 
@@ -1220,57 +1840,88 @@ function frame(now) {
   requestAnimationFrame(frame);
   var dt = Math.min(0.05, (now - (lastFrameT || now)) / 1000); lastFrameT = now;
   if (!W) return;
-  if (view === 'win') drawWin(now, dt); else drawCut(now, dt);
+  if (view === 'win') drawWin(now, dt); else if (view === 'reveal' && rev) drawReveal(now, dt); else drawCut(now, dt);
   if (gifting) giftStep(now, dt);
+  if (picker) drawPicker(now, dt);
+  if (meter) readMeter();
 }
 
 /* ---------------- hints: teach by doing ---------------- */
 function hintNow() {
-  var h = '', n = sheet.strokes.length, copies = 2 * sheet.fold;
+  var h = '', n = sheet.strokes.length, taught = save.taught || save.flakes > 0;
   if (view === 'win') h = save.hung.length + legacy.length ? 'Tap a snowflake to send it, print it or save it.' : '';
+  else if (view === 'reveal') h = $('hint').textContent;
   else if (gifting) h = '';
-  else if (guideNow() && !n) h = 'Follow the dashes, from the dot. Cutting off the corner makes the points.';
-  else if (guideNow()) h = 'Look up: one cut, ' + copies + ' times. Now the small notch into the fold, for lace.';
+  else if (guideNow() && !n) h = 'Cut along the dashes, from the dot.';
+  else if (guideNow()) h = 'Now the small notch into the fold.';
   else if (!n) h = FIRST_TIP;
-  else if (n === 1) h = 'Look up. One cut, ' + copies + ' times over.';
-  else if (n < 4) h = 'Cut in from the edges for points, or notch the folds for holes.';
-  else h = 'Hang it in the window when you like it.';
+  else if (!taught && n >= 2) h = 'Now open it.';
+  else if (n < 3) h = 'Cut in from the edges for points, or notch the folds for holes.';
+  else h = 'Open it when you are ready.';
   $('hint').textContent = h;
-  $('bHang').classList.toggle('glow', n >= 4 && view === 'cut');
+  $('zoomBox').classList.toggle('hide', view !== 'cut' || !!gifting);
+  $('bOpen').classList.toggle('glow', view === 'cut' && (taught ? n >= 4 : n >= 2));
+  $('bOpen').classList.toggle('go', n > 0);
 }
 
 /* ---------------- views and buttons ---------------- */
 function setView(v) {
+  if (rev && v !== 'reveal') { rev = null; $('revTools').classList.add('hide'); }
   view = v; selected = -1;
   $('cutTools').classList.toggle('hide', v !== 'cut'); $('winTools').classList.toggle('hide', v !== 'win');
   $('swap').textContent = v === 'cut' ? 'Window' : 'Cut';
   hintNow();
 }
-$('swap').onclick = function () { audio(); setView(view === 'cut' ? 'win' : 'cut'); rustle(0.3); };
-$('wCut').onclick = function () { setView('cut'); };
+$('swap').onclick = function () { audio(); setView(view === 'win' ? 'cut' : 'win'); rustle(0.3); };
+$('wCut').onclick = function () { audio(); if (unlockedN() > 1 && !sheet.strokes.length) openPicker(); else setView('cut'); };
 var SIZES = ['Fine', 'Medium', 'Bold'];
 $('bSize').onclick = function () { audio(); save.brush = (save.brush + 1) % 3; $('bSizeL').textContent = SIZES[save.brush]; snip(0.2); persist(); };
 $('bUndo').onclick = function () {
-  var s = undo.pop(); if (!s) return; $('bUndo').disabled = !undo.length;
+  audio(); var s = undo.pop(); if (!s) return;
+  redo.push(cloneSheet(sheet)); syncUndo(); falling = []; folding = null;
   setSheet(s); keepDraft(); hintNow(); rustle(0.15);
 };
-$('bFresh').onclick = function () {
-  audio(); if (!sheet.strokes.length) return;
-  learnt(); pushUndo(); setSheet({ fold: sheet.fold, col: sheet.col, strokes: [] }); keepDraft(); rustle(0.6); vib(12); hintNow();
-  $('hint').textContent = 'A fresh sheet. Undo brings the last one back.';
+$('bRedo').onclick = function () {
+  audio(); var s = redo.pop(); if (!s) return;
+  undo.push(cloneSheet(sheet)); syncUndo(); falling = []; folding = null;
+  setSheet(s); keepDraft(); hintNow(); snip(0.3);
 };
-$('bHang').onclick = function () {
+$('bFresh').onclick = function () {
   audio();
+  closeV('paperV');
+  if (unlockedN() > 1) { openPicker(); return; }
+  if (!sheet.strokes.length) return;
+  newSheet(sheet.fold);
+};
+$('bOpen').onclick = function () {
+  audio();
+  if (view !== 'cut' || gifting) return;
+  if (!sheet.strokes.length) { $('hint').textContent = 'Make a cut first. ' + FIRST_TIP; return; }
+  folding = null; startReveal();
+};
+/* a snowflake counts as finished the first time it is opened (opening the same one again does not count twice) */
+function finishedFlake(code) {
+  if (save.lastOpened === code) return;
+  var before = unlockedN();
+  save.lastOpened = code; save.flakes = (save.flakes || 0) + 1; persist();
+  if (unlockedN() > before) { newFold = UNLOCK[unlockedN() - 1]; $('hint').textContent = 'A new fold is ready: ' + FOLD_NAME[newFold].toLowerCase() + '.'; }
+}
+var newFold = null;
+$('rBack').onclick = function () { audio(); rustle(0.5); endReveal(); $('hint').textContent = 'Folded back up. Keep cutting, then open it again.'; };
+$('rPng').onclick = function () { audio(); if (!rev) return; var c = renderFlake(rev.sheet, 560); c.toBlob(function (b) { shareOrSave(b, 'snowfold.png'); }, 'image/png'); };
+$('rPrint').onclick = function () { audio(); if (rev) printSheet(rev.sheet); };
+$('rHang').onclick = function () { audio(); if (!rev) return; setView('cut'); hangIt(); };
+function hangIt() {
   if (!sheet.strokes.length) { $('hint').textContent = 'Make a cut first. ' + FIRST_TIP; return; }
   var code = PS.encodeRaw(sheet); save.taught = true;
   save.hung.push({ c: code, d: new Date().toISOString().slice(0, 10) });
   var full = save.hung.length + legacy.length > MAXHUNG;
   while (save.hung.length + legacy.length > MAXHUNG) { if (legacy.length) { legacy.shift(); storeLegacy(); } else save.hung.shift(); }
-  pushUndo(); setSheet({ fold: sheet.fold, col: sheet.col, strokes: [] }); undo = []; $('bUndo').disabled = true;
+  pushUndo(); setSheet({ fold: sheet.fold, col: sheet.col, strokes: [] }); undo = []; redo = []; syncUndo();
   keepDraft(); persist(); chime(); vib(15);
   setView('win');
   $('hint').textContent = full ? 'The window holds twelve, so the oldest came down. Tap one to send it.' : 'Hung. Tap it to send it to someone, print it or save it.';
-};
+}
 $('wPic').onclick = function () {
   audio(); var items = hungItems(); if (!items.length) { $('hint').textContent = 'Hang a snowflake first.'; return; }
   /* a big picture takes a few seconds on a slow phone: say so first, then draw */
@@ -1296,19 +1947,71 @@ function buildPaperSheet() {
     b.setAttribute('aria-label', c.name + ' paper'); b.onclick = function () { pushUndo(); sheet.col = i; setSheet(sheet); keepDraft(); buildPaperSheet(); rustle(0.2); };
     sw.appendChild(b);
   });
-  var fo = $('folds'); fo.innerHTML = '';
-  PS.FOLDS.forEach(function (n) {
-    var b = document.createElement('button'); b.className = 'fo' + (n === sheet.fold ? ' on' : ''); b.textContent = n + ' points';
-    b.onclick = function () { if (n === sheet.fold) return; pushUndo(); sheet.fold = n; setSheet(sheet); keepDraft(); buildPaperSheet(); rustle(0.4); hintNow(); };
-    fo.appendChild(b);
+}
+
+/* ---------------- the fold picker: each fold shown folding itself, nothing to read ---------------- */
+var UNLOCK = [6, 4, 'chain', 8, 5, 12];          // one more opens with each finished snowflake
+var FOLD_NAME = { 6: 'Six points', 8: 'Eight points', 12: 'Twelve points', 4: 'Four points', 5: 'Five-point star', chain: 'Paper chain' };
+function unlockedN() { return Math.min(UNLOCK.length, 1 + Math.max(save.flakes || 0, save.hung.length + legacy.length)); }
+function isOpen(id) { return UNLOCK.indexOf(id) < unlockedN(); }
+var picker = null;
+function openPicker() {
+  var grid = $('fgrid'); grid.innerHTML = ''; picker = { tiles: [], t: 0 };
+  UNLOCK.forEach(function (id, i) {
+    var b = document.createElement('button'), open = i < unlockedN();
+    b.className = 'ft' + (open ? '' : ' lock') + (id === sheet.fold ? ' on' : '');
+    var c = document.createElement('canvas'); b.appendChild(c);
+    var lab = document.createElement('span'); lab.textContent = FOLD_NAME[id]; b.appendChild(lab);
+    if (!open) { var sm = document.createElement('small'); var more = i + 1 - unlockedN(); sm.textContent = more === 1 ? 'after one more' : 'after ' + more + ' more'; b.appendChild(sm); b.setAttribute('aria-label', FOLD_NAME[id] + ', opens after ' + more + ' more snowflakes'); }
+    b.onclick = function () {
+      if (!open) { rustle(0.1); return; }
+      closeV('foldV'); picker = null; newSheet(id);
+    };
+    grid.appendChild(b);
+    picker.tiles.push({ id: id, c: c, open: open, ph: i * 0.37 });
+  });
+  openV('foldV');
+}
+$('foldClose').onclick = function () { closeV('foldV'); picker = null; };
+function newSheet(id) {
+  if (sheet.strokes.length) { learnt(); pushUndo(); }
+  setView('cut'); setSheet({ fold: id, col: sheet.col, strokes: [] }); L.s = L.fit.s; L.ax = L.fit.ax; L.ay = L.fit.ay; zoomBtns(); keepDraft(); rustle(0.6); vib(12); hintNow(); startFoldIn();
+  if (undo.length) $('hint').textContent = 'A fresh sheet. Undo brings the last one back.';
+}
+/* each tile loops: the open paper, folded fold by fold, held, then opened flat again */
+var tileImgs = {};
+function drawPicker(now, dt) {
+  if (!picker || $('foldV').classList.contains('hide')) { picker = null; return; }
+  picker.t += dt;
+  picker.tiles.forEach(function (tl) {
+    var c = tl.c, w = c.clientWidth, h = c.clientHeight; if (!w) return;
+    if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    var x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height);
+    var gg = PS.geo(tl.id), bs = PS.beats(gg), n = bs.length;
+    var img = tileImgs[tl.id] || (tileImgs[tl.id] = renderFlake({ fold: tl.id, col: tl.open ? 0 : 2, strokes: [] }, Math.round(w * 0.42 * dpr)));
+    var cams = tileCams(gg, bs, w, h), per = 0.5, cyc = 0.8 + n * per + 1.1;
+    var t = reduce ? 0.8 + n * per + 0.5 : (picker.t + tl.ph) % cyc, k, u;
+    if (t < 0.8) { k = 0; u = 1; } else if (t < 0.8 + n * per) { var q = (t - 0.8) / per, bi = Math.floor(q); k = n - 1 - bi; u = 1 - ease(q - bi); } else { k = 0; u = 0; }
+    var cam = u === 1 && k === 0 && t < 0.8 ? cams[n] : lerpCam(cams[k], cams[k + 1], ease(u));
+    if (t < 0.8) { cam = cams[n]; paintBeatOn(x, img, gg, bs[n - 1], 1, cam); }
+    else paintBeatOn(x, img, gg, bs[k], u, cam);
   });
 }
-$('bPaper').onclick = function () { audio(); buildPaperSheet(); openV('paperV'); };
+function tileCams(gg, bs, w, h) {
+  var box = { x: 6, y: 6, w: w - 12, h: h - 12 }, a0 = bs[0].from, rot = gg.lin ? 0 : -(a0[0] * Math.PI / 180 + gg.th / 2), cams = [camFit(gg, a0, rot, box)];
+  for (var i = 0; i < bs.length; i++) { var to = bs[i].to, full = to[1] - to[0] >= (gg.lin ? gg.n * gg.PW : 360) - 1e-6; if (!full) rot = midRot(gg, to); cams.push(camFit(gg, to, rot, box)); }
+  return cams;
+}
+function paintBeatOn(c, img, gg, b, u, cam) { var keep = cx; paintBeat(c, img, gg, b, u, cam); }
+$('bPaper').onclick = function () { audio(); buildPaperSheet(); peekSw(); openV('paperV'); };
+function peekSw() { $('peekSw').setAttribute('aria-checked', save.peek ? 'true' : 'false'); $('stillSw').setAttribute('aria-checked', save.still ? 'true' : 'false'); }
+$('stillSw').onclick = function () { save.still = !save.still; reduce = reduceOS || save.still; persist(); peekSw(); rustle(0.2); };
+$('peekSw').onclick = function () { save.peek = !save.peek; persist(); peekSw(); layout(); flakeDirty = true; rustle(0.2); };
 $('paperDone').onclick = function () { closeV('paperV'); };
 var openedAt = 0;
 function openV(id) { openedAt = performance.now(); $(id).classList.remove('hide'); var b = $(id).querySelector('button'); if (b) try { b.focus({ preventScroll: true }); } catch (e) {} }
 function closeV(id) { $(id).classList.add('hide'); }
-['paperV', 'flakeV', 'picV', 'linkV'].forEach(function (id) { $(id).addEventListener('click', function (e) { if (e.target === $(id) && performance.now() - openedAt > 400) closeV(id); }); });
+['paperV', 'flakeV', 'picV', 'linkV', 'foldV', 'printV'].forEach(function (id) { $(id).addEventListener('click', function (e) { if (e.target === $(id) && performance.now() - openedAt > 400) closeV(id); }); });
 
 /* ---------------- one flake: send, save, print ---------------- */
 var current = null;
@@ -1418,53 +2121,53 @@ $('linkCopy').onclick = function () {
 function selectLink() { try { var r = document.createRange(); r.selectNodeContents($('linkBox')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); } catch (e) {} }
 $('linkClose').onclick = function () { closeV('linkV'); };
 
-/* print: one page, black on white, the flake and a cut-out guide at full size */
-var FOLD_HOW = {
-  6: 'Cut a circle of thin paper 20 cm across. Fold it in half. Fold that into thirds, like a fan. Fold it in half once more.',
-  8: 'Cut a circle of thin paper 20 cm across. Fold it in half, in half again, in half again, and in half once more.',
-  12: 'Cut a circle of thin paper 20 cm across. Fold it in half. Fold that into thirds, like a fan. Then in half, and in half again.'
-};
+/* "Make it with real paper": a printable sheet drawn as SVG (the fold steps, the paper with its creases and the cut
+   lines on the drawn part), shown here, saved as a picture or printed */
+var printing = null;
 function printSheet(s) {
-  var g2 = PS.geo(s.fold), m = PS.replay(g2, s.strokes);
-  var fl = renderFlake(s, 600, { rgb: [20, 20, 20], mask: m, flat: true });
-  var pad = 40, sc = 1.2, wpx = Math.ceil(RAD * Math.sin(g2.th) * sc) + pad * 2, hpx = Math.ceil(RAD * sc) + pad * 2;
-  var t = document.createElement('canvas'); t.width = wpx; t.height = hpx; var x = t.getContext('2d');
-  x.fillStyle = '#fff'; x.fillRect(0, 0, wpx, hpx);
-  x.save(); x.translate(pad, pad + RAD * sc); x.scale(sc, -sc);
-  // the whole wedge in grey (what goes), the paper that stays in white
-  x.fillStyle = '#b8b8b8'; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, RAD, Math.PI / 2, Math.PI / 2 - g2.th, true); x.closePath(); x.fill();
-  x.fillStyle = '#fff';
-  for (var j = 0; j < g2.MH; j++) { var i = 0; while (i < g2.MW) { if (m[j * g2.MW + i]) { var s0 = i; while (i < g2.MW && m[j * g2.MW + i]) i++; x.fillRect(s0, j, i - s0, 1.05); } else i++; } }
-  x.strokeStyle = '#000'; x.lineWidth = 1.6 / sc; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, RAD, Math.PI / 2, Math.PI / 2 - g2.th, true); x.closePath(); x.stroke();
-  x.restore();
-  x.fillStyle = '#000'; x.font = '22px Georgia, serif';
-  x.save(); x.translate(pad - 12, pad + RAD * sc * 0.55); x.rotate(-Math.PI / 2); x.fillText('fold', 0, 0); x.restore();
-  x.fillText('centre', pad + 6, pad + RAD * sc + 28);
-  var P2 = $('print');
-  P2.innerHTML = '<h2>Snowfold: a snowflake to cut</h2><p>' + FOLD_HOW[s.fold] + ' Lay the folded paper on the guide with the point at the centre and the plain fold on the line marked fold. Cut away everything grey.</p>' +
-    '<div class="two"><img class="tpl" alt="Cutting guide"><img class="fl" alt="The finished snowflake"></div><p>Left: the guide, one fold. Right: how it opens.</p>';
-  var imgs = P2.querySelectorAll('img');
-  imgs[0].src = t.toDataURL('image/png');
-  var fc = document.createElement('canvas'); fc.width = fl.width; fc.height = fl.height; var fx = fc.getContext('2d'); fx.fillStyle = '#fff'; fx.fillRect(0, 0, fc.width, fc.height); fx.drawImage(fl, 0, 0);
-  imgs[1].src = fc.toDataURL('image/png');
-  setTimeout(function () { try { window.print(); } catch (e) {} }, 250);
+  var fl = renderFlake(s, 260, { rgb: [70, 74, 84], flat: true });
+  var fc = document.createElement('canvas'); fc.width = fl.width; fc.height = fl.height; fc.getContext('2d').drawImage(fl, 0, 0);
+  var svg = PS.printSVG(s, fc.toDataURL('image/png'));
+  if (printing && printing.url) try { URL.revokeObjectURL(printing.url); } catch (e) {}
+  var url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  printing = { svg: svg, url: url, sheet: s };
+  $('printImg').src = url; openV('printV');
 }
-
+function printPicture(cb) {
+  var img = new Image();
+  img.onload = function () {
+    var c = document.createElement('canvas'); c.width = 1240; c.height = 1754; var x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    c.toBlob(cb, 'image/png');
+  };
+  img.onerror = function () { cb(null); };
+  img.src = printing.url;
+}
+$('prPng').onclick = function () { if (!printing) return; $('prPng').disabled = true; printPicture(function (b) { $('prPng').disabled = false; if (b) { closeV('printV'); shareOrSave(b, 'snowfold-to-cut.png'); } }); };
+$('prPrint').onclick = function () {
+  if (!printing) return;
+  $('print').innerHTML = '<img alt="A snowflake to cut from real paper">'; $('print').firstChild.src = printing.url;
+  setTimeout(function () { try { window.print(); } catch (e) {} }, 250);
+};
+$('prClose').onclick = function () { closeV('printV'); };
 /* ---------------- a flake from a friend: the cuts replay, then the paper opens ---------------- */
 var gifting = null;
 function startGift(s) {
   gifting = { sheet: s, phase: 'wait', k: 0, t: 0 };
-  setSheet({ fold: s.fold, col: s.col, strokes: [] });
+  if (rev) { rev = null; $('revTools').classList.add('hide'); view = 'cut'; }
+  setSheet({ fold: s.fold, col: s.col, strokes: [] }); L.s = L.fit.s; L.ax = L.fit.ax; L.ay = L.fit.ay;
   $('gift').classList.remove('hide'); $('cutTools').classList.add('hide'); hintNow();
-  $('giftText').textContent = 'Someone cut a snowflake for you. It is still folded.';
+  $('giftText').textContent = 'Someone cut a snowflake for you. Watch it being cut, then it opens.';
+  $('giftBtns').innerHTML = '<button class="b go wide" id="gUnfold">Watch</button>'; $('giftBtns').classList.remove('hide');
+  $('gUnfold').onclick = giftGo;
 }
-$('gUnfold').onclick = function () {
+function giftGo() {
   audio(); if (!gifting) return;
   if (gifting.phase === 'done') return;
   gifting.phase = 'cut'; gifting.t = 0; gifting.k = 0; gifting.pi = 0;
-  $('giftText').textContent = ''; $('giftBtns').classList.add('hide');
+  $('giftText').textContent = ''; $('giftBtns').classList.add('hide'); $('gift').classList.add('hide');
   if (reduce) { setSheet(gifting.sheet); finishGift(); }
-};
+}
 /* the friend's cuts replay by the clock, not by the frame: about five seconds in all however slow the phone is */
 function giftStep(now, dt) {
   var gf = gifting; if (gf.phase !== 'cut') return;
@@ -1490,14 +2193,10 @@ function giftStep(now, dt) {
   }
   if (gf.k >= N) finishGift();
 }
+/* the friend's cuts are done: the paper opens the same way your own does */
 function finishGift() {
   var s = gifting.sheet; gifting.phase = 'done';
-  setSheet(s); spin.v += 3; chime(); rustle(0.8);
-  $('giftText').textContent = 'There it is. Hang it in your window, or cut one back.';
-  $('giftBtns').innerHTML = '<button class="b go" id="gHang">Hang it</button><button class="b" id="gOwn">Cut my own</button>';
-  $('giftBtns').classList.remove('hide');
-  $('gHang').onclick = function () { endGift(); $('bHang').onclick(); };
-  $('gOwn').onclick = function () { endGift(); setSheet({ fold: s.fold, col: s.col, strokes: [] }); keepDraft(); hintNow(); };
+  setSheet(s); endGift(); startReveal({ gift: true });
 }
 function endGift() {
   gifting = null; $('gift').classList.add('hide'); $('cutTools').classList.remove('hide');
@@ -1523,7 +2222,7 @@ function iconCanvas(size, maskable) {
 }
 
 /* ---------------- start ---------------- */
-load(); loadLegacy(); muteIcon(); $('bSizeL').textContent = SIZES[save.brush] || 'Medium';
+load(); loadLegacy(); muteIcon(); reduce = reduceOS || !!save.still; $('dev').textContent = DEV_LINE; $('dev').classList.toggle('hide', !DEV_LINE); $('bSizeL').textContent = SIZES[save.brush] || 'Medium';
 var start = { fold: 6, col: 0, strokes: [] };
 if (save.draft) { try { start = PS.decodeRaw(save.draft); } catch (e) {} }
 window.addEventListener('resize', function () { layout(); });
@@ -1532,6 +2231,7 @@ window.addEventListener('hashchange', function () {
   if (m) decodeAny(m[1]).then(function (s) { closeV('flakeV'); setView('cut'); startGift(s); }, function () { $('hint').textContent = 'That snowflake link is damaged.'; });
 });
 layout(); setSheet(start); drawLogo(); hintNow();
+if (!start.strokes.length && !/^#f=/.test(location.hash || '')) startFoldIn();
 var hm = /^#f=([A-Za-z0-9_-]{2,16000})$/.exec(location.hash || '');
 if (location.hash && location.hash.indexOf('#f=') === 0) {
   if (!hm) $('hint').textContent = 'That snowflake link is damaged. Here is a fresh sheet instead.';
@@ -1539,10 +2239,13 @@ if (location.hash && location.hash.indexOf('#f=') === 0) {
 }
 requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=20261122b').catch(function () {}); });
+  window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=20261130a').catch(function () {}); });
 }
 /* test hooks: read only views and helpers, no game state can be set through them */
-window.Snowfold = { sheet: function () { return cloneSheet(sheet); }, encode: encodeBest, decode: decodeAny, area: function () { return PS.area(mask); }, view: function () { return view; }, at: function (x, y) { var q = toScreen(x, y), r = cv.getBoundingClientRect(); return [q[0] + r.left, q[1] + r.top]; }, hung: function () { return save.hung.length + legacy.length; }, icon: function (n, m) { return iconCanvas(n, m).toDataURL('image/png'); },
+window.Snowfold = { sheet: function () { return cloneSheet(sheet); }, peak: function () { var p = peak; peak = 0; return { peak: p, ctx: !!ac }; }, zoom: function () { return L.s / L.fit.s; },
+  cellAt: function (X, Y) { var r = cv.getBoundingClientRect(), p = toLocal(X - r.left, Y - r.top), i = Math.floor(p[0]), j = Math.floor(p[1]); return { x: p[0], y: p[1], paper: PS.inside(g, i + 0.5, j + 0.5) ? mask[j * g.MW + i] : -1 }; },
+  maskSum: function () { var h = 0; for (var i = 0; i < mask.length; i++) h = (h * 31 + mask[i] * (i + 1)) >>> 0; return h; }, peekFrames: function () { return peekFrames; },
+  reveal: function () { return rev ? { phase: rev.phase, k: rev.k, n: rev.bs.length } : null; }, folding: function () { return !!folding; }, encode: encodeBest, decode: decodeAny, area: function () { return PS.area(mask); }, view: function () { return view; }, at: function (x, y) { var q = toScreen(x, y), r = cv.getBoundingClientRect(); return [q[0] + r.left, q[1] + r.top]; }, hung: function () { return save.hung.length + legacy.length; }, icon: function (n, m) { return iconCanvas(n, m).toDataURL('image/png'); },
   picture: function () { return windowPicture(hungItems()).toDataURL('image/png'); } };
 })();
 </script>
