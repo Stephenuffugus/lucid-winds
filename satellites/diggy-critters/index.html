@@ -214,7 +214,8 @@ body.hero #pad,body.hero #savetick,body.hero #savewarn,body.hero #hint,body.hero
 #cbadges{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:3}
 .cbg{position:absolute;left:0;top:0;width:40px;height:40px;box-sizing:border-box;border-radius:50%;background:rgba(255,253,245,.93);border:2px solid #3b2a1a;display:none;transform-origin:20px 20px}
 .cbg svg{display:block;margin:3px}
-body.hero #cbadges,body.hero #cwheel{display:none!important}
+#mebadge{position:fixed;left:0;top:0;width:30px;height:30px;pointer-events:none;display:none;z-index:3}
+body.hero #cbadges,body.hero #cwheel,body.hero #mebadge{display:none!important}
 /* lane 3b: the Sky button and sheet */
 #skyb,#viewb{position:fixed;left:10px;width:64px;height:64px;border-radius:16px;border:3px solid rgba(255,255,255,.8);background:rgba(0,0,0,.35);padding:0;display:flex;align-items:center;justify-content:center;z-index:4}
 #skyb{top:80px}#viewb{top:152px}
@@ -247,7 +248,7 @@ body.hero .zb{display:none!important}
 <div id="stats"></div>
 <div id="tops"><button id="frb" class="tb">😀</button><button id="goalb" class="tb">⭐</button><button id="craftb" class="tb">🔨</button><button id="makeb" class="tb">✨</button><button id="worldsb" class="tb" aria-label="My worlds">🌍</button></div>
 <canvas id="map" width="128" height="128"></canvas>
-<div id="tags"></div><div id="cbadges"></div><div id="cwheel"></div><div id="skytint"></div><button id="skyb" aria-label="Sky"></button><button id="viewb" aria-label="View"></button><button id="zin" class="zb" aria-label="Closer"></button><button id="zout" class="zb" aria-label="Farther"></button><div id="skywrap"><div id="skysheet"></div></div>
+<div id="tags"></div><div id="cbadges"></div><div id="mebadge"><svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true"><path d="M4 6h22L15 26z" fill="#f0507f" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></div><div id="cwheel"></div><div id="skytint"></div><button id="skyb" aria-label="Sky"></button><button id="viewb" aria-label="View"></button><button id="zin" class="zb" aria-label="Closer"></button><button id="zout" class="zb" aria-label="Farther"></button><div id="skywrap"><div id="skysheet"></div></div>
 <div id="toast"></div>
 <div id="pad"><div></div></div>
 <div id="ring"><div id="nub"></div></div>
@@ -3194,7 +3195,11 @@ function drawBadges(){let n=0;
       let el=BPOOL[n];if(!el){el=document.createElement('div');el.className='cbg';badgeEl.appendChild(el);BPOOL.push(el)}
       if(el.dataset.k!==k){el.dataset.k=k;el.innerHTML=svgI(k,30)}
       const sc=Math.max(.6,Math.min(1.1,9/q[2]));el.style.transform='translate('+(q[0]-20).toFixed(1)+'px,'+(q[1]-20).toFixed(1)+'px) scale('+sc.toFixed(2)+')';el.style.display='block';n++}}
-  for(let i=n;i<BPOOL.length;i++)if(BPOOL[i].style.display!=='none')BPOOL[i].style.display='none'}
+  for(let i=n;i<BPOOL.length;i++)if(BPOOL[i].style.display!=='none')BPOOL[i].style.display='none'
+  // stepped back far, a small pink arrow over her own head says "this is you"
+  const me=$('mebadge');let show=false;if(VIEW.on&&camDist>4.5&&!coverUp&&!panelKind&&!document.body.classList.contains('hero')){const q=scrPt(P.x,P.y+P.lift+2.25,P.z);
+    if(q){show=true;me.style.transform='translate('+(q[0]-15).toFixed(1)+'px,'+(q[1]-30).toFixed(1)+'px)'}}
+  if(me.style.display!==(show?'block':'none'))me.style.display=show?'block':'none'}
 // ---- a "Goal done" toast never comes before the first step or dig in a world: it waits for it ----
 let actedYet=true,actedAt=null,goalQ=[];
 function worldStartAct(){actedYet=false;actedAt=null;goalQ=[]}
