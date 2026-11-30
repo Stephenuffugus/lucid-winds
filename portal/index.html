@@ -295,7 +295,10 @@
   .badge.wip{color:var(--sun)}
   .badge.premium{background:linear-gradient(145deg,var(--sun),var(--sun2));color:#3a2600;font-weight:700;letter-spacing:.5px}
   .badge.soon{color:#cfd8cf;background:rgba(0,0,0,.62)}
-  .badge.beta{color:#bcd99a;background:rgba(0,0,0,.6)}
+  /* 29 Nov: the backing was .6 and busy lettering in a thumbnail (Tomato Man's
+     red title) showed through the words; a darker, blurred pill keeps them clean */
+  .badge.beta{color:#bcd99a;background:rgba(8,10,8,.8);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
   /* Coming-soon cards are real <button>s now (2026-06-29) — they were dead
      grayed thumbnails (pointer-events:none) that did nothing on tap, which
      read as broken. Reset the button chrome so they match the other cards,
@@ -1664,6 +1667,21 @@ window.swsDescTap = function(ev, el){
   }
   return true;
 };
+/* ── IN DEVELOPMENT MARK, open to everyone (29 Nov 2026) ──────────────────
+   Stephen, back after two weeks away: live work he has not reviewed yet
+   carries the IN DEVELOPMENT badge. This is the badge ONLY: the card still
+   opens for everyone, with no tester key and no gate, and it still sits on
+   every shelf and count it sat on before. beta:true is a different thing
+   (badge AND the tester gate) and is not touched by this list.
+   THE LIST: one card name per entry, exactly as the card shows it (the nm of
+   a satellite, the second slot of a garden row). Remove a name and its badge
+   goes. Dewball stays off the list (sold on Play; his call). */
+var DEV_MARK = ["Tofu", "Tomato Man", "Sunforge", "Sixfold", "Bloom Breaker",
+                "OriVex", "KILN", "SUMI"];
+function devMarked(g, isFeat){
+  return DEV_MARK.indexOf(isFeat ? g.nm : g[1]) >= 0;
+}
+window.swsDevMarked = devMarked;
 function card(g, isFeat){
   // Garden games with a 6th array slot are EXTERNAL apps (own origin) that
   // open in a new tab, not /play/ shells. 7th slot is their custom thumb.
@@ -1674,6 +1692,7 @@ function card(g, isFeat){
   var wip = !isFeat && g[4]==="wip";
   var soon = isFeat ? !!g.soon : g[4]==="soon";
   var beta = isFeat ? !!g.beta : g[4]==="beta";
+  var devmark = !beta && devMarked(g, isFeat);   /* badge only, never the gate */
   var hub = isFeat && g.hub;
   /* ⛔ 2026-08-16: PLAY NOW was on almost every card, which meant it said
      nothing except that this is a game, on a page made entirely of games. Two
@@ -1683,7 +1702,7 @@ function card(g, isFeat){
      premium, or the hub. The category chip does the rest. */
   var badge = hub ? '<span class="badge">HUB · 66 games</span>'
             : (soon ? '<span class="badge soon">COMING SOON</span>'
-            : (beta ? '<span class="badge beta">IN DEVELOPMENT</span>'
+            : ((beta || devmark) ? '<span class="badge beta">IN DEVELOPMENT</span>'
             : (isFeat ? (g.premium ? '<span class="badge premium">PREMIUM</span>' : '')
                       : (extUrl ? '' : (wip ? '<span class="badge wip">WIP</span>' : '')))));
   var shot;
@@ -2814,6 +2833,7 @@ document.addEventListener('click', function(e){
     var kindKey = feat ? g.cat : g[2];
     var kind = kindKey ? (CAT_LABEL[catGroupOf(kindKey)] || '') : '';
     var beta = feat ? !!g.beta : g[4] === 'beta';
+    if(!beta && devMarked(g, feat)) beta = true;   /* the chip only; play() has no gate of its own */
     var ext = !feat && !!g[5];
     var chips = (kind ? '<span class="gp-chip">' + esc(kind) + '</span>' : '') +
       (beta ? '<span class="gp-chip dev">In development</span>' : '') +
