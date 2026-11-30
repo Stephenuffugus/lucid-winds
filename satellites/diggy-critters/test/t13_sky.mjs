@@ -67,13 +67,15 @@ if (!only || only === 'wx') {
   const c = await pg.p.createCDPSession();
   const res = {};
   for (const k of [1, 2, 3, 4, 5]) {
-    await tapSel(pg, '#skyb'); await pg.wait_game(150); await tapSel(pg, `#skysheet [data-s="wx${k}"]`); await tap(pg, 200, 120); await pg.wait_game(2600);
+    await tapSel(pg, '#skyb'); await pg.wait_game(150); await tapSel(pg, `#skysheet [data-s="wx${k}"]`); await tap(pg, 200, 120); await pg.wait_game(1000);
+    // the weather fades in over 2 s of play: wait for it (on a busy box the game runs slower than the clock)
+    try { await pg.p.waitForFunction(k => { const w = __dbg.sky.wx; return (k === 1 || k === 4) ? w.amt < .02 : w.amt > .95 }, { timeout: 25000 }, k) } catch (e) {}
     const st = await pg.evaluate('()=>{const w=__dbg.sky.wx;return {k:__dbg.sky.S.wx,amt:+w.amt.toFixed(2),cur:w.cur,rb:w.rb>0,n:w.n}}');
     await pg.screenshot({ path: S + 's6_weather' + k + '.png' });
     // frame time at 4x CPU throttle (the phone check)
     await c.send('Emulation.setCPUThrottlingRate', { rate: 4 }); await pg.evaluate('()=>__dbg.perf.reset()'); await pg.wait_game(1500);
     // the mean without the single slowest frame (one chunk build or collection would otherwise decide the number)
-    st.ms = await pg.evaluate('()=>+((__dbg.perf.sum-__dbg.perf.max)/Math.max(1,__dbg.perf.n-1)).toFixed(2)'); st.n = await pg.evaluate('()=>__dbg.perf.n'); st.max = await pg.evaluate('()=>+__dbg.perf.max.toFixed(1)');
+    st.ms = await pg.evaluate('()=>+((__dbg.perf.sum-__dbg.perf.max)/Math.max(1,__dbg.perf.n-1)).toFixed(2)'); st.frames = await pg.evaluate('()=>__dbg.perf.n'); st.max = await pg.evaluate('()=>+__dbg.perf.max.toFixed(1)');
     await c.send('Emulation.setCPUThrottlingRate', { rate: 1 }); res[k] = st }
   ok('each_weather_draws', res[1].amt === 0 && res[2].cur === 1 && res[2].amt > .9 && res[2].n > 20 && res[3].cur === 2 && res[3].n > 20 && res[4].rb && res[5].cur === 3 && res[5].n > 10, res);
   ok('weather_frame_time_4x', res[2].ms < Math.max(res[1].ms * 1.6, res[1].ms + 3) && res[3].ms < Math.max(res[1].ms * 1.6, res[1].ms + 3), res);
