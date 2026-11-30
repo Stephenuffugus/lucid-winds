@@ -270,3 +270,10 @@ Before, 4x throttle: village median 2.2 ms (p95 8.8, worst 12.7), whole world 6.
 - Babies: the game has none, so none were made.
 - Calm, prefers-reduced-motion and the simple look turn off the squash, wag and twitch (walking and blinking stay: they are how a critter reads as alive, and they are small).
 - Also in this commit: the close ground went soft on SwiftShader even with a mipmap bias, so the GPU keeps two copies of the atlas, crisp without mipmaps for the near world and mipmapped for the far world, blended between 12 and 26 blocks.
+
+## 6. Juice
+- Each hit on a block being dug shakes it for 0.16 s (a textured copy 4% larger, jittered by up to 0.05).
+- A broken block bursts into 9 chips of its own colour (they were 7 smaller puffs) and the camera dips 3.5 cm for 0.14 s.
+- A placed block pops in (a copy that swells 22% tall and settles in 0.2 s). In Survival a small copy of a dug block arcs down toward the bar in 0.45 s.
+- Caps: one shake, four pops, six arcs at once, on top of the existing 180-particle pool. All of it is off under Calm (which follows prefers-reduced-motion) and the simple look; then a break is 5 small puffs as before.
+- Touches outside the look's own code, kept to single calls for the merge: `breakBlock` calls `juiceBreak` instead of `puff`, `act` calls `juicePlace` after placing, `viewProj` adds the dip to the eye.

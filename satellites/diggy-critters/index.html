@@ -1240,7 +1240,7 @@ function drawShadows(){if(!shN||!AOON)return;gl.bindBuffer(gl.ARRAY_BUFFER,shBuf
 function fwd(){const cp=Math.cos(P.pitch);return[Math.sin(P.yaw)*cp,Math.sin(P.pitch),-Math.cos(P.yaw)*cp]}
 function viewProj(asp,eye){
   const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),sp=Math.sin(P.pitch),cp=Math.cos(P.pitch);
-  const r=[cy,0,sy],u=[-sy*sp,cp,cy*sp],f=[sy*cp,sp,-cy*cp],e=eye||[P.x,P.y+1.6+P.lift,P.z];
+  const r=[cy,0,sy],u=[-sy*sp,cp,cy*sp],f=[sy*cp,sp,-cy*cp],nt=nowS-JU.nudge,e=eye||[P.x,P.y+1.6+P.lift-(nt<.14?Math.sin(nt/.14*Math.PI)*.035:0),P.z];
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const V=[r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r,e),-dot(u,e),dot(f,e),1];
   const fo=1/Math.tan((asp<1?80:70)*Math.PI/360),nr=.08,fr=140;
@@ -1520,7 +1520,7 @@ function breakBlock(x,y,z,hb){
     for(let yy=y0;yy<=y1;yy++)setBlock(x,yy,z,AIR)}
   else setBlock(x,y,z,AIR);
   if(G.world==='one'&&x===OBX&&y===OBY&&z===OBZ)obAdvance();
-  blip(140+Math.random()*60,.05);puff(x,y,z,blockCol(hb),7,3);
+  blip(140+Math.random()*60,.05);juiceBreak(x,y,z,hb);
   if(isCrop(hb)){delete crops[I(x,y,z)];cropDrops(hb)}
   if(hb!==FARM&&y+1<H&&PLANT[getBlock(x,y+1,z)]){const ab=getBlock(x,y+1,z);setBlock(x,y+1,z,AIR);if(isCrop(ab)){delete crops[I(x,y+1,z)];cropDrops(ab)}}
   else if(hb===FARM&&y+1<H&&isCrop(getBlock(x,y+1,z))){const ab=getBlock(x,y+1,z);setBlock(x,y+1,z,AIR);delete crops[I(x,y+1,z)];cropDrops(ab)}
@@ -1599,7 +1599,7 @@ function act(place,rep,dir){
       x=hit.x+(ax?Math.sign(sx):0);y=hit.y;z=hit.z+(ax?0:Math.sign(sz));
       if(x<0||z<0||x>=W||z>=D||getBlock(x,y,z)!==AIR)return}
     if(mode===1){if(!(inv[b]>0))return;inv[b]--}
-    setBlock(x,y,z,b);
+    setBlock(x,y,z,b);juicePlace(x,y,z,b);
     if(b===DOOR&&y+1<H&&getBlock(x,y+1,z)===AIR)setBlock(x,y+1,z,DOOR);
     if(b===CHEST)(gst.pc=gst.pc||{})[I(x,y,z)]=1;
     bump('placed');if(!gst['k'+b]){gst['k'+b]=1;bump('kinds')}if(b>=CB0&&b<CB0+8)done('paint');
@@ -2027,6 +2027,32 @@ function drawParts(){const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),sp=Math.sin(P.p
   for(const p of parts)if(p.t>0){const h=p.h*Math.min(1,p.t*3)*.6,c=p.c,em=c[0]>1.5,k=em?1:.92,r=c[0]*k,g=c[1]*k,b=c[2]*k;
     const q=(a,bb)=>dv(p.x+(rx*a+ux*bb)*h,p.y+uy*bb*h,p.z+(rz*a+uz*bb)*h,r,g,b);q(-1,-1);q(1,-1);q(1,1);q(-1,-1);q(1,1);q(-1,1)}}
 
+// ---------- THE LOOK (30 Nov): juice. A dug block shakes with each hit, breaks into chips of its own colour with a tiny camera nudge,
+// a placed block pops in, and in Survival a little copy of what you dug arcs down toward your bar. Small, capped, and off under Calm
+// (which follows prefers-reduced-motion) and the simple look.
+const JU={shake:null,pops:[],arcs:[],nudge:-9,lastN:0,lastD:null,k:1}; // k stretches the effects in time, only for screenshots
+const juiceOn=()=>AOON&&!calmOn();
+function dvt(x,y,z,u,v,r,g,b){if(dynN+8>dyn.length){const nb=new Float32Array(dyn.length*2);nb.set(dyn.subarray(0,dynN));dyn=nb}
+  dyn[dynN++]=x;dyn[dynN++]=y;dyn[dynN++]=z;dyn[dynN++]=u;dyn[dynN++]=v;dyn[dynN++]=r;dyn[dynN++]=g;dyn[dynN++]=b}
+// a textured block of any size, centred on cx,cy,cz (used for the shake, the pop and the arc)
+function tcube(cx,cy,cz,sx,sy,sz,b){const tl=TILES[b];if(!tl||PLANT[b]||SHAPE[b])return;
+  for(let f=0;f<6;f++){const F=FACES[f],t=f===2?tl[0]:f===3?tl[2]:tl[1],tx=t%8,ty=t>>3,u0=tx*TU+EU,u1=(tx+1)*TU-EU,v0=ty*TV+EV,v1=(ty+1)*TV-EV,T=EMIT[b]?[3,3,3]:FT[f];
+    for(let j=0;j<6;j++){const k=ORD[j],q=F.c[k];dvt(cx+(q[0]-.5)*sx,cy+(q[1]-.5)*sy,cz+(q[2]-.5)*sz,(k===1||k===2)?u1:u0,k>=2?v0:v1,T[0],T[1],T[2])}}}
+function juiceBreak(x,y,z,hb){
+  if(!juiceOn()){puff(x,y,z,blockCol(hb),5,2.4);return}
+  puff(x,y,z,blockCol(hb),9,3.6,false,.17);JU.nudge=nowS;JU.shake=null;
+  if(mode===1&&!PLANT[hb]&&JU.arcs.length<6)JU.arcs.push({x:x+.5,y:y+.5,z:z+.5,b:hb,t0:nowS})}
+function juicePlace(x,y,z,b){if(!juiceOn()||JU.pops.length>=4)return;JU.pops.push({x,y,z,b,t0:nowS})}
+function drawJuice(){
+  if(!juiceOn()){JU.pops.length=0;JU.arcs.length=0;return}
+  // a new hit on the block being dug starts a short shake
+  if(dig&&(dig!==JU.lastD||dig.n!==JU.lastN)&&dig.n>0)JU.shake={x:dig.x,y:dig.y,z:dig.z,t0:nowS};JU.lastD=dig;JU.lastN=dig?dig.n:0;
+  const sk=JU.shake;if(sk){const t=(nowS-sk.t0)/(.16*JU.k),b=getBlock(sk.x,sk.y,sk.z);if(t>=1||b===AIR)JU.shake=null;else{const a=(1-t)*.05,ox=Math.sin(nowS*90)*a,oz=Math.cos(nowS*77)*a;tcube(sk.x+.5+ox,sk.y+.5,sk.z+.5+oz,1.04,1.04,1.04,b)}}
+  for(let i=JU.pops.length-1;i>=0;i--){const q=JU.pops[i],t=(nowS-q.t0)/(.2*JU.k);if(t>=1||getBlock(q.x,q.y,q.z)!==q.b){JU.pops.splice(i,1);continue}
+    const sy=1.02+.22*Math.sin(t*Math.PI)*(1-t),sx=1.02+.1*(1-t);tcube(q.x+.5,q.y+.5-(1-sy)*.0,q.z+.5,sx,sy,sx,q.b)}
+  const fv=fwd(),sy_=Math.sin(P.yaw),cy_=Math.cos(P.yaw),ex=P.x+fv[0]*.7,ey=P.y+1.6+P.lift-.42,ez=P.z+fv[2]*.7;
+  for(let i=JU.arcs.length-1;i>=0;i--){const q=JU.arcs[i],t=(nowS-q.t0)/(.45*JU.k);if(t>=1){JU.arcs.splice(i,1);continue}
+    const e=t*t*(3-2*t),x=q.x+(ex-q.x)*e,z=q.z+(ez-q.z)*e,y=q.y+(ey-q.y)*e+Math.sin(t*Math.PI)*.8,h=.32*(1-t*.6);tcube(x,y,z,h,h,h,q.b)}}
 // ---------- minimap (top-down coloured heightmap, refreshed slowly) ----------
 const mapC=$('map'),mctx=mapC.getContext('2d'),mapBase=document.createElement('canvas');mapBase.width=W;mapBase.height=D;
 const mbctx=mapBase.getContext('2d'),mapImg=mbctx.createImageData(W,D);let mapDirty=true,mapBaseT=-9;
@@ -2765,7 +2791,7 @@ function frame(now){
   dynN=0;shN=0;BEYE=[P.x,P.y+1.6+P.lift,P.z];
   for(const a of animals){const dx=a.x-P.x,dz=a.z-P.z,dd=dx*dx+dz*dz;if(dd>62*62)continue;if(flat&&dd>9&&(dx*f[0]+dz*f[2])/fl<-3)continue;a.near=dd<18*18;drawAnimal(a);if(dd<40*40)shadowOf(a)}
   drawShadows();
-  drawParts();drawWeather();drawCoins();if(Net.on)drawPlayers(dt,VP);
+  drawParts();drawJuice();drawWeather();drawCoins();if(Net.on)drawPlayers(dt,VP);
   const tri=dynN/8;
   const fin=look&&look.moved<14&&!paused,o=[P.x,P.y+1.6+P.lift,P.z],hit=raycast(o,fin?dirAt(look.x,look.y):f,6);
   if(fin){progEl.style.left=look.x+'px';progEl.style.top=(look.y-44)+'px'}
@@ -2813,7 +2839,7 @@ window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wc
 get seed(){return seed},get stick(){return stick},hero(on){document.body.classList.toggle('hero',!!on)},clouds:()=>CLC.map(c=>[c[0]+(nowS*.7)%CLOUDP-64,c[1],c[2]]),netEv,animalHit,get photos(){return photos},TJOBS,get shopJob(){return shopJob},set shopJob(v){shopJob=v},tune,get keep(){return keep},PETNAMES,wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
 // THE LOOK: the simple look (no corner shading, shadows, halos, grade or effects) for slow phones, and a test hook
 function setSimpleLook(v){AOON=v?0:1;for(const c of chunks)c.dirty=true}
-window.__dbg.look={setSimple:setSimpleLook,get on(){return AOON}};
+window.__dbg.look={setSimple:setSimpleLook,get on(){return AOON},JU};
 })();
 </script>
 </body>
