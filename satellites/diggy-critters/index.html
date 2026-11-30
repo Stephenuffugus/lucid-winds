@@ -56,6 +56,7 @@ body.pan #toast{top:auto;bottom:calc(86px + env(safe-area-inset-bottom))}
 .rb.dn,.rb.act{background:rgba(255,255,255,.42)}
 #jump{bottom:calc(110px + env(safe-area-inset-bottom))}
 #down{bottom:calc(200px + env(safe-area-inset-bottom));display:none}
+#down.dive{background:rgba(30,120,190,.55);border-color:rgba(200,245,255,.9)}
 #fly{bottom:calc(290px + env(safe-area-inset-bottom));width:72px;height:72px;right:20px;font-size:12px;display:none}
 #ring{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(0,0,0,.15);pointer-events:none;display:none}
 #pad{position:fixed;left:22px;bottom:calc(122px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;border:3px dashed rgba(255,255,255,.55);background:rgba(255,255,255,.12);pointer-events:none;transition:opacity .2s}
@@ -63,7 +64,7 @@ body.pan #toast{top:auto;bottom:calc(86px + env(safe-area-inset-bottom))}
 body.left #pad{left:auto;right:22px}
 #nub{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.75)}
 #wet,#hurt{position:fixed;inset:0;pointer-events:none}
-#wet{background:rgba(30,90,220,.4);display:none}
+#wet{background:linear-gradient(to bottom,rgba(200,248,255,.32),rgba(120,210,230,.08) 45%,rgba(10,60,110,.28));display:none}
 #hurt{background:rgba(230,30,30,.45);opacity:0;transition:opacity .35s}
 #card{margin:auto;max-width:430px;width:100%;background:#fffdf5;border:4px solid #3b2a1a;border-radius:18px;padding:16px 18px;box-shadow:0 8px 0 #3b2a1a;color:#3b2a1a}
 #card h1{margin:0 0 2px;font-size:30px}
@@ -259,15 +260,15 @@ const W=128,D=128,H=64,CS=16,WL=28,NCX=W/CS,NCZ=D/CS;
 const AIR=0,GRASS=1,DIRT=2,STONE=3,SAND=4,WOOD=5,LEAF=6,COAL=7,GOLD=8,GEM=9,ROCK=10,PLANK=11,BRICK=12,WATER=13,LAMP=14,RED=15,BLUE=16,PURP=17,
  COBBLE=18,SBRICK=19,GLASS=20,ROOF=21,SHELF=22,CHEST=23,FLR=24,FLOWY=25,TALLG=26,SNOWG=27,ICE=28,CACTUS=29,PINE=30,BEDB=31,YEL=32,GRN=33,WHITE=34,PUMP=35,MUSH=36,
  DOOR=37,DOORO=38,LADDER=39,FENCE=40,CRYSTAL=41,CRYSP=42,HAY=43,MBRICK=44,SANDB=45,CGLASS=46,CARPET=47,SLAB=48,SHELF2=49,MELON=50,CAKE=51,BOOM=52,FARM=53,
- WHEAT1=54,WHEAT2=55,WHEAT3=56,CARROT1=57,CARROT2=58,CARROT3=59,SPRING=60,GCHEST=61,CLOUD=62,CB0=63,GSTART=71,GFIN=72,GCHECK=73,COIN=74,BOUNCY=75,OOPS=76,PETBED=77,KEEP=78,NOTE0=79,NB=87;
+ WHEAT1=54,WHEAT2=55,WHEAT3=56,CARROT1=57,CARROT2=58,CARROT3=59,SPRING=60,GCHEST=61,CLOUD=62,CB0=63,GSTART=71,GFIN=72,GCHECK=73,COIN=74,BOUNCY=75,OOPS=76,PETBED=77,KEEP=78,NOTE0=79,LILY=87,NB=88;
 // tiles: [top, side, bottom]  (atlas is 8 columns x 16 rows of 16px tiles)
 const TILES=[null,[0,1,2],[2,2,2],[3,3,3],[4,4,4],[6,5,6],[7,7,7],[8,8,8],[9,9,9],[10,10,10],[11,11,11],[12,12,12],[13,13,13],[14,14,14],[15,15,15],[17,17,17],[18,18,18],[19,19,19],
  [20,20,20],[21,21,21],[22,22,22],[23,23,23],[12,24,12],[26,41,26],[27,27,27],[28,28,28],[29,29,29],[30,31,2],[32,32,32],[34,33,34],[35,35,35],[36,37,12],[38,38,38],[39,39,39],[40,40,40],[44,43,44],[42,42,42],
  [12,45,12],[12,45,12],[46,46,46],[73,47,73],[48,48,48],[49,49,49],[50,51,50],[52,52,52],[53,54,53],[55,55,55],[56,56,56],[57,58,57],[12,59,12],[60,61,60],[62,63,12],[64,65,64],[66,2,2],
  [67,67,67],[68,68,68],[69,69,69],[70,70,70],[71,71,71],[72,72,72],[74,75,3],[77,76,77],[78,78,78],
- [79,79,79],[80,80,80],[81,81,81],[82,82,82],[83,83,83],[84,84,84],[85,85,85],[86,86,86],[87,94,94],[88,88,88],[89,94,94],[90,90,90],[91,92,92],[93,93,93],[95,95,95],[96,97,96],[98,98,98],[99,99,99],[100,100,100],[101,101,101],[102,102,102],[103,103,103],[104,104,104],[105,105,105]];
+ [79,79,79],[80,80,80],[81,81,81],[82,82,82],[83,83,83],[84,84,84],[85,85,85],[86,86,86],[87,94,94],[88,88,88],[89,94,94],[90,90,90],[91,92,92],[93,93,93],[95,95,95],[96,97,96],[98,98,98],[99,99,99],[100,100,100],[101,101,101],[102,102,102],[103,103,103],[104,104,104],[105,105,105],[117,117,117]];
 const PLACE=[GRASS,DIRT,STONE,COBBLE,SAND,WOOD,PLANK,BRICK,SBRICK,MBRICK,SANDB,SLAB,GLASS,CGLASS,ROOF,LEAF,PINE,LAMP,CRYSTAL,CRYSP,DOOR,LADDER,FENCE,SHELF,SHELF2,CHEST,BEDB,CARPET,HAY,
- RED,YEL,GRN,BLUE,PURP,WHITE,SNOWG,ICE,CACTUS,PUMP,MELON,CAKE,BOOM,CLOUD,SPRING,GSTART,GCHECK,GFIN,COIN,BOUNCY,OOPS,CB0,CB0+1,CB0+2,CB0+3,CB0+4,CB0+5,CB0+6,CB0+7,FLR,FLOWY,TALLG,MUSH,PETBED,KEEP,NOTE0,NOTE0+1,NOTE0+2,NOTE0+3,NOTE0+4,NOTE0+5,NOTE0+6,NOTE0+7];
+ RED,YEL,GRN,BLUE,PURP,WHITE,SNOWG,ICE,WATER,LILY,CACTUS,PUMP,MELON,CAKE,BOOM,CLOUD,SPRING,GSTART,GCHECK,GFIN,COIN,BOUNCY,OOPS,CB0,CB0+1,CB0+2,CB0+3,CB0+4,CB0+5,CB0+6,CB0+7,FLR,FLOWY,TALLG,MUSH,PETBED,KEEP,NOTE0,NOTE0+1,NOTE0+2,NOTE0+3,NOTE0+4,NOTE0+5,NOTE0+6,NOTE0+7];
 const NAMES={[GRASS]:'Grass',[DIRT]:'Dirt',[STONE]:'Stone',[COBBLE]:'Cobble',[SAND]:'Sand',[WOOD]:'Wood log',[PLANK]:'Planks',[BRICK]:'Bricks',[SBRICK]:'Stone bricks',[MBRICK]:'Mossy bricks',
  [SANDB]:'Sandstone',[SLAB]:'Step slab',[GLASS]:'Glass',[CGLASS]:'Rainbow glass',[ROOF]:'Roof tiles',[LEAF]:'Leaves',[PINE]:'Pine needles',[LAMP]:'Lamp',[CRYSTAL]:'Sky crystal',[CRYSP]:'Pink crystal',
  [DOOR]:'Door',[LADDER]:'Ladder',[FENCE]:'Fence',[SHELF]:'Bookshelf',[SHELF2]:'Jar shelf',[CHEST]:'Chest',[BEDB]:'Bed',[CARPET]:'Rug',[HAY]:'Hay bale',[RED]:'Red block',[YEL]:'Yellow block',
@@ -275,6 +276,7 @@ const NAMES={[GRASS]:'Grass',[DIRT]:'Dirt',[STONE]:'Stone',[COBBLE]:'Cobble',[SA
  [BOOM]:'Boom Block',[FLR]:'Red flower',[FLOWY]:'Yellow flower',[TALLG]:'Tall grass',[MUSH]:'Mushroom',[FARM]:'Farm dirt',[CLOUD]:'Cloud block',[SPRING]:'Stone Spring',[GCHEST]:'Treasure chest',
  [GSTART]:'Start block',[GFIN]:'Finish block',[GCHECK]:'Checkpoint',[COIN]:'Coin',[BOUNCY]:'Bouncy pad',[OOPS]:'Oops block',[PETBED]:'Pet bed',[KEEP]:'Keepsake chest'};
 for(let i=0;i<8;i++)NAMES[CB0+i]='My block '+(i+1);
+NAMES[WATER]='Water';NAMES[LILY]='Lily pad';
 const SOLFA=['Do','Re','Mi','Fa','So','La','Ti','high Do'],NOTEF=[261.63,293.66,329.63,349.23,392,440,493.88,523.25];
 for(let i=0;i<8;i++)NAMES[NOTE0+i]='Music block: '+SOLFA[i];
 const isNote=b=>b>=NOTE0&&b<NOTE0+8;
@@ -284,10 +286,11 @@ SOLID[AIR]=SOLID[WATER]=0;OPAQUE[AIR]=OPAQUE[WATER]=OPAQUE[GLASS]=0;
 // SHAPE: 1 half slab, 2 thin rug, 3 ladder panel, 4 open door panel
 SHAPE[SLAB]=1;SHAPE[CARPET]=2;SHAPE[PETBED]=2;SHAPE[LADDER]=3;SHAPE[DOORO]=4;SHAPE[COIN]=5; // 5 = not meshed, drawn as a spinning coin
 for(const b of[CARPET,LADDER,DOORO,COIN,PETBED])SOLID[b]=0;
-for(const b of[SLAB,CARPET,LADDER,DOORO,FENCE,CGLASS,COIN,PETBED])OPAQUE[b]=0;
+for(const b of[SLAB,CARPET,LADDER,DOORO,FENCE,CGLASS,COIN,PETBED,LILY])OPAQUE[b]=0;
+SHAPE[LILY]=6; // 6 = a lily pad: it lives in the top water cell, the water is drawn around it and you can stand on it
 EMIT[LAMP]=EMIT[CRYSTAL]=EMIT[CRYSP]=1;
 const HALF=SHAPE.map(s=>s===1?1:0);
-for(const b of[LEAF,PINE,HAY,CARPET,LADDER,CAKE,BOOM,CLOUD,GCHEST,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,PETBED])HARD[b]=1;
+for(const b of[LEAF,PINE,HAY,CARPET,LADDER,CAKE,BOOM,CLOUD,GCHEST,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,PETBED,LILY])HARD[b]=1;
 for(let i=0;i<8;i++)HARD[CB0+i]=2;
 for(let i=0;i<8;i++)HARD[NOTE0+i]=2;
 for(const b of[GRASS,DIRT,SAND,SNOWG,RED,BLUE,PURP,YEL,GRN,WHITE,CACTUS,GLASS,PUMP,LAMP,BEDB,ICE,DOOR,DOORO,FENCE,CGLASS,SHELF2,MELON,FARM])HARD[b]=2;
@@ -296,8 +299,10 @@ for(const b of[COAL,GOLD,GEM])HARD[b]=5;
 const isCrop=b=>b>=WHEAT1&&b<=CARROT3;
 // items (non-block things) use negative ids in inventory/hotbar
 const ITEMS={'-1':{n:'Apple',e:'🍎',food:3},'-2':{n:'Bread',e:'🍞',food:4},'-3':{n:'Carrot',e:'🥕',food:2},'-4':{n:'Melon slice',e:'🍉',food:2},
- '-5':{n:'Wheat',e:'🌾',food:0},'-6':{n:'Wheat seeds',e:'🌱',badge:'🌾',plant:WHEAT1},'-7':{n:'Carrot seeds',e:'🌱',badge:'🥕',plant:CARROT1},'-8':{n:'Critter cookie',e:'🍪',food:1,treat:1}};
-const ITEM_ORDER=[-1,-2,-3,-4,-8,-6,-7,-5];
+ '-5':{n:'Wheat',e:'🌾',food:0},'-6':{n:'Wheat seeds',e:'🌱',badge:'🌾',plant:WHEAT1},'-7':{n:'Carrot seeds',e:'🌱',badge:'🥕',plant:CARROT1},'-8':{n:'Critter cookie',e:'🍪',food:1,treat:1},
+ '-9':{n:'Bucket',e:'🪣',bucket:1,get badge(){return gst&&gst.bk?'💧':''}}};
+const ITEM_ORDER=[-1,-2,-3,-4,-8,-6,-7,-5,-9];
+const BUCKET=-9;
 const TIERS=[{n:'Starter pickaxe',s:''},{n:'Wood pickaxe',s:'W'},{n:'Stone pickaxe',s:'S'},{n:'Gold pickaxe',s:'G'},{n:'Gem pickaxe',s:'💎'}];
 const $=id=>document.getElementById(id);
 
@@ -347,7 +352,7 @@ function applySave(s){
   if(game==='hunt'&&!saved.seed)tier=4;
   // crops keep growing a little while you are away (capped at 5 minutes)
   if(saved.at){const away=(Date.now()-saved.at)/1000;if(away>0)ptime+=Math.min(300,away)}
-  if(!saved.seed)gst.wv=2;
+  if(!saved.seed)gst.wv=3; // world version: 2 = the inviting first views, 3 = water in the flat world and on Sky Island (lane 3a); older worlds keep their own land
 }
 applySave({});
 let sets={sens:2,snd:1,mus:0,big:0,left:0};try{const s=store&&JSON.parse(store.getItem(SETKEY)||'null');if(s)sets=Object.assign(sets,s)}catch(e){}
@@ -603,6 +608,10 @@ function genSky(){
   // sandy island
   [x,z]=at(2,24);blob(x,y-1,z,3.4,4,SAND,SAND,SANDB);
   world[I(x+1,y,z)]=CACTUS;world[I(x+1,y+1,z)]=CACTUS;world[I(x-1,y,z+1)]=CHEST;world[I(x-2,y,z-1)]=MELON;
+  // (lane 3a, new worlds) a little oasis pool on the sandy island, with a lily pad; only cells walled in by sand all round
+  if(gst.wv>=3){const pc=[[0,-1],[-1,-1],[0,-2],[-1,-2]],inP=(dx,dz)=>pc.some(p=>p[0]===dx&&p[1]===dz);
+    const okc=pc.filter(([dx,dz])=>SOLID[world[I(x+dx,y-2,z+dz)]]&&[[1,0],[-1,0],[0,1],[0,-1]].every(([a,b])=>inP(dx+a,dz+b)||SOLID[world[I(x+dx+a,y-1,z+dz+b)]])&&world[I(x+dx,y,z+dz)]===AIR);
+    for(const[dx,dz]of okc)world[I(x+dx,y-1,z+dz)]=WATER;if(okc.length>2)world[I(x+okc[0][0],y-1,z+okc[0][1])]=LILY}
   skyIsl.push({k:'desert',x,z,y:y-1});
   // snowy island with a little pine
   [x,z]=at(3,28);blob(x,y+2,z,3.4,4,SNOWG,DIRT,ICE);
@@ -635,6 +644,21 @@ function genFlat(){
     for(let dy=1;dy<=th;dy++)world[I(tx,30+dy,tz)]=WOOD;
     for(const[x,z,b]of[[59,59,FLR],[60,61,FLOWY],[66,61,FLR],[67,59,FLOWY],[58,57,TALLG],[66,57,TALLG]])world[I(x,31,z)]=b;
     home={x:63,y:31,z:67,yaw:0,pitch:-.12,flat:1}}
+  if(game==='flat'&&gst.wv>=3)flatWater();
+}
+// WATER IN THE FLAT WORLD (lane 3a, new worlds only): a round pond to the left of the start (its top level with the grass, sand round the edge, three lily pads)
+// and a sandy bay of sea to the west that joins the sea at the world's edge, with beach steps one block high, so you can always walk out
+function flatWater(){
+  const set=(x,y,z,b)=>{if(x>=0&&z>=0&&x<W&&z<D&&y>=0&&y<H)world[I(x,y,z)]=b};
+  const pcx=49,pcz=57;
+  for(let z=pcz-8;z<=pcz+8;z++)for(let x=pcx-9;x<=pcx+9;x++){const e=((x-pcx)/6.3)**2+((z-pcz)/5.2)**2+(hash(x,9,z)-.5)*.18;
+    if(e<1){const dep=e<.25?3:e<.6?2:1;for(let y=30;y>30-dep;y--)set(x,y,z,WATER);set(x,30-dep,z,SAND);heights[z*W+x]=30-dep}
+    else if(e<1.45){set(x,30,z,SAND);for(let y=31;y<34;y++)if(PLANT[world[I(x,y,z)]])set(x,y,z,AIR)}}
+  for(const[x,z]of[[pcx-2,pcz-1],[pcx+2,pcz+1],[pcx-1,pcz+2]])if(world[I(x,30,z)]===WATER)set(x,30,z,LILY);
+  for(let z=0;z<D;z++){const sx=34+4*Math.sin(z*.15)+2*Math.sin(z*.37+1)-Math.max(0,Math.abs(z-68)-34)*1.4;
+    for(let x=0;x<W;x++){const s=sx-x;if(s<=0)continue;
+      if(s>3){const dep=Math.min(6,1+Math.floor((s-3)/2.2));for(let y=30;y>28;y--)set(x,y,z,AIR);for(let y=28;y>28-dep;y--)set(x,y,z,WATER);set(x,28-dep,z,SAND);heights[z*W+x]=28-dep}
+      else{const top=s>2?28:s>1?29:30;for(let y=30;y>top;y--)set(x,y,z,AIR);for(let y=top;y>top-3;y--)set(x,y,z,SAND);heights[z*W+x]=top}}}
 }
 // Treasure Hunt: ten golden chests hidden around a normal world (tower, cave, houses, underwater, treetops, buried, and out in the open)
 function genHunt(){
@@ -729,6 +753,25 @@ const FOG_WORLD=[46,1/40,0];
 gl.enableVertexAttribArray(aP);gl.enableVertexAttribArray(aT);gl.enableVertexAttribArray(aC);
 gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.uniform2f(uGr,1,1);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
 function bindAttr(){gl.vertexAttribPointer(aP,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(aT,2,gl.FLOAT,false,32,12);gl.vertexAttribPointer(aC,3,gl.FLOAT,false,32,20)}
+// WATER (lane 3a, 30 Nov): its own see-through pass, drawn after everything solid. Same vertex layout as the blocks (so bindAttr works for both):
+// p = position, t = (how deep the water is under this face 0..1, kind: 1 top face, .5 a side corner on the surface that ripples with it, 0 still), c.r = baked light.
+// md = (fancy: ripples and sun sparkle, eye under water, opaque: the sea at the world's edge)
+const wprog=gl.createProgram();
+gl.attachShader(wprog,sh(gl.VERTEX_SHADER,'attribute vec3 p;attribute vec2 t;attribute vec3 c;uniform mat4 m;uniform float tv;uniform float wv;varying vec3 vP;varying vec2 vT;varying float vL;varying float vD;void main(){vec3 q=p;if(t.y>0.4&&wv>0.5)q.y+=0.03*sin(q.x*1.7+tv*1.3)*sin(q.z*1.3+tv*1.1);gl_Position=m*vec4(q,1.0);vP=q;vT=t;vL=c.r;vD=gl_Position.w;}'));
+gl.attachShader(wprog,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec3 sky;uniform float light;uniform vec3 fg;uniform vec3 eye;uniform float tm;uniform vec3 md;varying vec3 vP;varying vec2 vT;varying float vL;varying float vD;'+
+ 'void main(){float top=step(0.9,vT.y),dp=clamp(vT.x,0.0,1.0);vec3 col=mix(vec3(0.42,0.86,0.86),vec3(0.13,0.55,0.74),dp);vec3 v=normalize(eye-vP);vec3 n=vec3(0.0,1.0,0.0);float sp=0.0;'+
+ 'if(md.x>0.5&&top>0.5){float a=vP.x*2.1+tm*1.4,b=vP.z*1.7-tm*1.1,e=(vP.x+vP.z)*3.3+tm*2.3;n=normalize(vec3(0.09*cos(a)+0.05*cos(e),1.0,0.09*cos(b)+0.05*cos(e)));'+
+ 'vec3 h=normalize(normalize(vec3(0.55,0.75,0.3))+v);sp=pow(max(dot(n,h),0.0),120.0)*2.2;col+=vec3(0.05,0.06,0.05)*sin(a)*sin(b);}'+
+ 'float fr=top*pow(1.0-abs(dot(n,v)),3.0)*(1.0-md.y);col=mix(col,sky,fr*0.55);col*=light*mix(1.0,vL,0.8);col+=vec3(1.0,0.97,0.86)*sp*light*light*(1.0-md.y);'+
+ 'float al=top>0.5?mix(0.46,0.84,dp)+fr*0.3:mix(0.5,0.78,dp);if(md.y>0.5)al=top>0.5?0.62:0.4;if(md.y>0.5&&top>0.5)col=mix(col,vec3(0.75,0.95,1.0)*light,0.45);if(md.z>0.5)al=1.0;'+
+ 'float f=max(fg.z,clamp((vD-fg.x)*fg.y,0.0,1.0));gl_FragColor=vec4(mix(col,sky,f),mix(min(al,1.0),1.0,f));}'));
+gl.bindAttribLocation(wprog,aP,'p');gl.bindAttribLocation(wprog,aT,'t');gl.bindAttribLocation(wprog,aC,'c');gl.linkProgram(wprog);if(!gl.getProgramParameter(wprog,gl.LINK_STATUS))console.log('diggy: water program',gl.getProgramInfoLog(wprog));
+const WU={};for(const k of['m','sky','light','fg','eye','tm','md','tv','wv'])WU[k]=gl.getUniformLocation(wprog,k);
+// where the water pass is told what the frame looks like (set once a frame by waterEnv)
+const WS={vp:null,sky:[1,1,1],fog:null,uw:0},UWC=[.16,.52,.64],FOG_UW=[0,1/15,.12];
+function useWater(opaque){gl.useProgram(wprog);gl.uniformMatrix4fv(WU.m,false,WS.vp);gl.uniform3fv(WU.sky,WS.sky);gl.uniform1f(WU.light,light);gl.uniform3fv(WU.fg,WS.fog);
+  gl.uniform3f(WU.eye,P.x,P.y+1.6+P.lift,P.z);const tm=calmOn()?0:nowS%1000;gl.uniform1f(WU.tm,tm);gl.uniform1f(WU.tv,tm);gl.uniform1f(WU.wv,AOON);gl.uniform3f(WU.md,AOON,WS.uw,opaque?1:0)}
+function doneWater(){gl.useProgram(prog)}
 
 // ---------- texture atlas (painted in code) ----------
 const AW=128,AH=256,atlas=document.createElement('canvas');atlas.width=AW;atlas.height=AH;
@@ -919,6 +962,9 @@ let atlasPx;
   const scales=(off)=>(x,y)=>{for(let r=3;r>=0;r--){const cy=2+r*4.5;for(let k=-1;k<3;k++){const cx=k*8+((r%2)*4+off)%8+.5,dx=x+.5-cx,dy=y+.5-cy,dd=Math.hypot(dx,dy);
       if(dd<=3.4){if(dd>2.4&&dy>.3)return TP.grassD;if(dx+dy<-1.6&&dd<2.6)return TP.grassL;return TP.grass}}}return TP.grassD};
   T(7,scales(0));T(116,scales(7));
+  // (lane 3a) a lily pad: a round leaf with its notch, a lit upper-left rim, a darker lower rim and three veins; see-through around it
+  T(117,(x,y)=>{const dx=x+.5-8,dy=y+.5-8,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);if(r>7.3||(r>1.3&&Math.abs(a-.7)<.3))return[0,0,0,0];
+    if(r>6.1)return dx+dy>0?TP.grassD:TP.grassL;if(r<1.5||(r>2&&r<5.4&&Math.abs(Math.sin((a+.2)*1.5))<.1))return TP.grassD;return TP.grass});
   T(106,(x,y)=>(x>=3&&x<=4&&(y===4||y===5))||(x>=11&&x<=12&&(y===11||y===12))?TP.grassL:TP.grass);
   T(107,(x,y)=>ov(x,y,10,6,1.1,1.1)?TP.gold:ov(x,y,10,6,2.6,2.6)?TP.white:ov(x,y-1,10,6,2.6,2.6)?TP.grassD:TP.grass);
   T(109,(x,y)=>ov(x,y,6.5,9.5,2.2,1.5)?TP.pink:ov(x,y-1,6.5,9.5,2.2,1.5)?TP.sandD:TP.sand);
@@ -972,7 +1018,7 @@ const ORDF=[0,1,3,1,2,3],AOL=[.42,.62,.82,1],AOV=[1,1,1,1];let AOON=1;
 const AOO=FACES.map(F=>{const d=F.d,ax=[0,1,2].filter(i=>!d[i]);return F.c.map(p=>{const e=(i,sg)=>{const v=d.slice();v[i]+=sg;return v},sa=p[ax[0]]?1:-1,sb=p[ax[1]]?1:-1,s1=e(ax[0],sa),s2=e(ax[1],sb),c=s1.slice();c[ax[1]]+=sb;return[...s1,...s2,...c]})});
 const XQ=[[[.08,0,.08],[.92,0,.92],[.92,1,.92],[.08,1,.08]],[[.08,0,.92],[.92,0,.08],[.92,1,.08],[.08,1,.92]]];
 const chunks=[];
-for(let i=0;i<NCX*NCZ;i++)chunks.push({buf:gl.createBuffer(),count:0,dirty:true});
+for(let i=0;i<NCX*NCZ;i++)chunks.push({buf:gl.createBuffer(),count:0,dirty:true,wbuf:gl.createBuffer(),wcount:0});
 const TU=1/8,TV=1/16,EU=TU/4+.0002,EV=TV/4+.0001;
 let cb=new Float32Array(1<<19),cbN=0;
 function cv8c(x,y,z,u,v,r,g,b){if(cbN+8>cb.length){const nb=new Float32Array(cb.length*2);nb.set(cb);cb=nb}
@@ -1002,8 +1048,21 @@ function lit(nx,ny,nz){const tx=nx-lX0+1,tz=nz-lZ0+1,t=(tx>=0&&tz>=0&&tx<18&&tz<
     const d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d<6.5){L+=(1-d/6.5)*.5;if(L>=1.15)return 1.15}}
   return L>1.15?1.15:L}
 const occ=(x,y,z)=>y<0||y>=H||x<0||z<0||x>=W||z>=D?0:OPAQUE[world[(y*D+z)*W+x]];
+// water faces go to their own list (drawn later, see-through); the top of the water is .12 below the cell top, sides that reach the surface ripple with it
+let wb=new Float32Array(1<<15),wbN=0;
+const isWet=b=>b===WATER||b===LILY;
+function wv(x,y,z,dp,kind,s){if(wbN+8>wb.length){const nb=new Float32Array(wb.length*2);nb.set(wb);wb=nb}wb[wbN++]=x;wb[wbN++]=y;wb[wbN++]=z;wb[wbN++]=dp;wb[wbN++]=kind;wb[wbN++]=s;wb[wbN++]=s;wb[wbN++]=s}
+function waterFaces(x,y,z){
+  const surf=!(y+1<H&&isWet(world[((y+1)*D+z)*W+x])),low=surf?.12:0;
+  let n=0;while(n<8&&y-n>=0&&isWet(world[((y-n)*D+z)*W+x]))n++;const dp=Math.min(1,(n-.5)/5);
+  for(let f=0;f<6;f++){const F=FACES[f],nx=x+F.d[0],ny=y+F.d[1],nz=z+F.d[2];let nb;
+    if(ny>=H)nb=AIR;else if(ny<0)continue;else if(nx<0||nz<0||nx>=W||nz>=D){if(voidW||y<WL-1)continue;nb=AIR}else nb=world[(ny*D+nz)*W+nx];
+    if(OPAQUE[nb]||isWet(nb))continue;
+    const s=lit(nx,ny,nz),c=F.c;
+    for(let j=0;j<6;j++){const p=c[ORD[j]];wv(x+p[0],y+p[1]-(p[1]?low:0),z+p[2],f===2?dp:Math.min(dp,.5),f===2?1:(p[1]&&surf?.5:0),s)}}
+}
 function buildChunk(cx,cz){
-  cbN=0;const x0=cx*CS,z0=cz*CS;lX0=x0;lZ0=z0;lampL=[];
+  cbN=0;wbN=0;const x0=cx*CS,z0=cz*CS;lX0=x0;lZ0=z0;lampL=[];
   for(let z=-1;z<=16;z++)for(let x=-1;x<=16;x++){const wx=x0+x,wz=z0+z;let y=0;if(wx>=0&&wz>=0&&wx<W&&wz<D){y=H-1;while(y>0){const b=world[(y*D+wz)*W+wx];if(OPAQUE[b]&&b!==LEAF&&b!==PINE)break;y--}}TOPL[(z+1)*18+x+1]=y}
   for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const L=chunkLamps(cx+dx,cz+dz);for(let i=0;i<L.length;i+=3)if(L[i]>x0-7&&L[i]<x0+23&&L[i+2]>z0-7&&L[i+2]<z0+23)lampL.push(L[i],L[i+1],L[i+2])}
   // a field of hundreds of lamps would make every face slow: keep the 96 nearest the middle of the chunk (light is full there anyway)
@@ -1014,6 +1073,7 @@ function buildChunk(cx,cz){
     if(PLANT[b]){const t=tl[1],tx=t%8,ty=t>>3,u0=tx*TU+EU,u1=(tx+1)*TU-EU,v0=ty*TV+EV,v1=(ty+1)*TV-EV;
       const pl=.92*lit(x,y,z),pb=pl*(AOON&&OPAQUE[getBlock(x,y-1,z)]?1:.9);for(const q of XQ)for(const o of[ORD,ORD2])for(let j=0;j<6;j++){const k=o[j],p=q[k],m=p[1]?pl:pb*.78;cv8c(x+p[0],y+p[1],z+p[2],(k===1||k===2)?u1:u0,k>=2?v0:v1,m*1.02,m,m*.9)}
       continue}
+    if(isWet(b)){waterFaces(x,y,z);if(b===LILY)boxFaces(x,y,z,.04,.86,.04,.96,.9,.96,tl,0);continue}
     const shp=SHAPE[b];
     if(shp===5)continue;
     if(shp){
@@ -1043,7 +1103,20 @@ function buildChunk(cx,cz){
   const ch=chunks[cz*NCX+cx];
   gl.bindBuffer(gl.ARRAY_BUFFER,ch.buf);gl.bufferData(gl.ARRAY_BUFFER,cb.subarray(0,cbN),gl.DYNAMIC_DRAW);
   ch.count=cbN/8;ch.dirty=false;
+  if(wbN||ch.wcount){gl.bindBuffer(gl.ARRAY_BUFFER,ch.wbuf);gl.bufferData(gl.ARRAY_BUFFER,wb.subarray(0,wbN),gl.DYNAMIC_DRAW)}ch.wcount=wbN/8;
 }
+// once a frame, after the sky: what the water pass needs, and the look from under water (the water's own colour close around you, light from above)
+function waterEnv(VP,sky){WS.vp=VP;WS.sky=sky;WS.fog=FOG_WORLD;
+  WS.uw=getBlock(Math.floor(P.x),Math.floor(P.y+1.6+P.lift),Math.floor(P.z))===WATER?1:0;
+  if(WS.uw){const k=Math.max(.22,light),c=[UWC[0]*k,UWC[1]*k,UWC[2]*k];gl.clearColor(c[0],c[1],c[2],1);gl.clear(gl.COLOR_BUFFER_BIT);WS.sky=c;WS.fog=FOG_UW;gl.uniform3fv(uSky,c);gl.uniform3fv(uFg,FOG_UW)}}
+// all the water near you, far chunks first, blended over what is already drawn (no depth writes, both sides of every face)
+const wOrd=[];
+function drawWater(){wOrd.length=0;
+  for(let i=0;i<chunks.length;i++){const ch=chunks[i];if(!ch.wcount)continue;const dx=(i%NCX)*CS+8-P.x,dz=Math.floor(i/NCX)*CS+8-P.z,dd=dx*dx+dz*dz;if(dd>86*86)continue;wOrd.push([dd,ch])}
+  if(!wOrd.length)return;wOrd.sort((a,b)=>b[0]-a[0]);useWater(false);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);
+  for(const[,ch]of wOrd){gl.bindBuffer(gl.ARRAY_BUFFER,ch.wbuf);bindAttr();gl.drawArrays(gl.TRIANGLES,0,ch.wcount)}
+  gl.enable(gl.CULL_FACE);gl.depthMask(true);gl.disable(gl.BLEND);doneWater()}
 function dirtyAt(x,z){if(x<0||z<0||x>=W||z>=D)return;chunks[(z>>4)*NCX+(x>>4)].dirty=true}
 function setBlock(x,y,z,b){const i=I(x,y,z);if(EMIT[b]||EMIT[world[i]]){if(x>=0&&z>=0&&x<W&&z<D)LAMPS[(z>>4)*NCX+(x>>4)]=null}if(EMIT[b]||EMIT[world[i]])for(let dz=-6;dz<=6;dz+=6)for(let dx=-6;dx<=6;dx+=6)dirtyAt(x+dx,z+dz);world[i]=b;diffs[i]=b;mapDirty=true;if(b===COIN)coins.add(i);else coins.delete(i);if(Net.on&&!Net.applying)Net.edits.push(i,b);dirtyAt(x,z);dirtyAt(x-1,z);dirtyAt(x+1,z);dirtyAt(x,z-1);dirtyAt(x,z+1);saveSoon()}
 
@@ -1127,7 +1200,7 @@ function frameCritters(){
   return n}
 function hits(x,y,z){
   const x0=Math.floor(x-.3),x1=Math.floor(x+.3),y0=Math.floor(y),y1=Math.floor(y+1.79),z0=Math.floor(z-.3),z1=Math.floor(z+.3);
-  for(let yy=y0;yy<=y1;yy++)for(let zz=z0;zz<=z1;zz++)for(let xx=x0;xx<=x1;xx++){const b=getBlock(xx,yy,zz);if(SOLID[b]&&!(HALF[b]&&y>=yy+.5))return true}
+  for(let yy=y0;yy<=y1;yy++)for(let zz=z0;zz<=z1;zz++)for(let xx=x0;xx<=x1;xx++){const b=getBlock(xx,yy,zz);if(SOLID[b]&&!(HALF[b]&&y>=yy+.5)&&!(b===LILY&&y>=yy+.85))return true}
   // fences are 1.5 blocks tall for collision, so nobody hops over a railing by accident
   if(y<y0+.5)for(let zz=z0;zz<=z1;zz++)for(let xx=x0;xx<=x1;xx++)if(getBlock(xx,y0-1,zz)===FENCE)return true;
   return false}
@@ -1151,7 +1224,7 @@ function stepPlayer(dt){
   const mfh=ladNow&&mf<0?0:mf;
   const bodyWet=getBlock(fx,Math.floor(P.y+.9),fz)===WATER,feetWet=getBlock(fx,Math.floor(P.y+.1),fz)===WATER;
   const fly=P.fly&&mode===0;
-  const sp=fly?9:bodyWet?2.8:(P.ride?P.rs:4.4)*RUL.sp,sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
+  const sp=fly?9:bodyWet?3.4:(P.ride?P.rs:4.4)*RUL.sp,sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);P.swim=bodyWet&&!fly;
   const wx=(mx*cy+mfh*sy)*sp,wz=(mx*sy-mfh*cy)*sp;
   let blocked=false;P.mv=wx!==0||wz!==0;
   // small step-up lets you walk onto half slabs without jumping
@@ -1164,7 +1237,13 @@ function stepPlayer(dt){
   else if(lad){const up=jump||mf>.2;P.vy=up?3.4:(down||mf<-.2)?-3.2:-1.1;P.fallTop=P.y;
     // at the top of a ladder give a little hop so you can step off onto the floor
     if(up&&getBlock(fx,Math.floor(P.y+.1)+1,fz)!==LADDER&&!hits(P.x,P.y+1,P.z))P.vy=5.6}
-  else if(bodyWet){P.vy-=6*dt;if(P.vy<-3)P.vy=-3;if(jump||blocked)P.vy=3.8;P.fallTop=P.y}
+  // SWIMMING (lane 3a): you float by yourself with your eyes just above the surface; DIVE (held) takes you down and you rise again when you let go;
+  // JUMP lifts you out, and swimming into a bank climbs it (a one-block bank is always enough). No drowning, no air to watch.
+  else if(bodyWet){P.fallTop=P.y;let sy=Math.floor(P.y+.9);while(sy<H-1&&getBlock(fx,sy+1,fz)===WATER)sy++;const rest=sy+.88-1.32;
+    if(down)P.vy=Math.max(-3.2,P.vy-10*dt);
+    else{P.vy+=((rest-P.y)*12-P.vy*4.5)*dt;if(P.vy>3.2)P.vy=3.2;if(P.vy<-3.2)P.vy=-3.2}
+    if(jump&&P.y>rest-.35)P.vy=Math.max(P.vy,4.6);else if(jump)P.vy=Math.max(P.vy,3.2);
+    if(blocked)P.vy=Math.max(P.vy,3.8)}
   else{P.vy-=RUL.g*dt;if(P.vy<-24)P.vy=-24;if(P.ride&&P.rg&&P.vy<-2.2){P.vy=-2.2;P.fallTop=P.y} // a floaty or winged mount glides
    
     if(feetWet){if(blocked)P.vy=8.6;else if(jump&&P.vy<5)P.vy=5;P.fallTop=P.y}
@@ -1221,10 +1300,18 @@ function spawnAnimals(){
   }
   for(const v of villages)for(const hs of v.houses){const a=mk(VILLAGER,hs.dx+.5,topSolid(hs.dx,hs.dz-1)+1,hs.dz-.5);a.ci=Math.floor(Math.random()*5);tint(a);animals.push(a)}
   // fish in deeper water, butterflies over the grass
-  const deep=[],shallow=[];
-  for(let z=3;z<D-3;z++)for(let x=3;x<W-3;x++)if(getBlock(x,WL,z)===WATER)(getBlock(x,WL-1,z)===WATER?deep:shallow).push([x,z]);
-  for(let fish=0;fish<14&&deep.length+shallow.length;fish++){const L=deep.length&&(fish<10||!shallow.length)?deep:shallow,[x,z]=L.splice(Math.floor(Math.random()*L.length),1)[0];
-    const a=mk(FISH,x+.5,L===deep?WL-.85+Math.random()*.45:WL+.08+Math.random()*.3,z+.5);a.ci=fish%5;tint(a);animals.push(a)}
+  // (lane 3a) fish live in every body of water at any height: find the top water cell of every column, group them into ponds, lakes and seas,
+  // and give each body its share of fish (at least one), deeper water first
+  {const sy=new Int16Array(W*D).fill(-1),lab=new Int32Array(W*D).fill(-1),bodies=[];
+   for(let z=2;z<D-2;z++)for(let x=2;x<W-2;x++){let y=H-1;while(y>0&&world[I(x,y,z)]===AIR)y--;if(world[I(x,y,z)]===WATER)sy[z*W+x]=y}
+   for(let k=0;k<W*D;k++){if(sy[k]<0||lab[k]>=0)continue;const cells=[],st=[k];lab[k]=bodies.length;
+     while(st.length){const c=st.pop();cells.push(c);const cx=c%W,cz=(c-cx)/W;for(const n of[c+1,c-1,c+W,c-W]){const nx=n%W;if(n<0||n>=W*D||Math.abs(nx-cx)>1||sy[n]<0||lab[n]>=0||Math.abs(sy[n]-sy[c])>1)continue;lab[n]=bodies.length;st.push(n)}}
+     bodies.push(cells)}
+   const tot=bodies.reduce((a,b)=>a+b.length,0);let fish=0;bodies.sort((a,b)=>b.length-a.length);
+   for(const cells of bodies){if(fish>=18)break;let n=Math.max(1,Math.round(14*cells.length/Math.max(1,tot)));
+     const deep=cells.filter(c=>getBlock(c%W,sy[c]-1,(c-c%W)/W)===WATER),shallow=cells.filter(c=>getBlock(c%W,sy[c]-1,(c-c%W)/W)!==WATER);
+     while(n-->0&&fish<18&&deep.length+shallow.length){const L=deep.length?deep:shallow,c=L.splice(Math.floor(Math.random()*L.length),1)[0],x=c%W,z=(c-x)/W,y=sy[c];
+       const a=mk(FISH,x+.5,L===deep?y-.85+Math.random()*.45:y+.08+Math.random()*.3,z+.5);a.ci=fish%5;tint(a);animals.push(a);fish++}}}
   let bf=0;tries=0;
   while(bf<BFCAP[G.world]&&tries++<5000){const x=4+Math.floor(Math.random()*(W-8)),z=4+Math.floor(Math.random()*(D-8)),h=heights[z*W+x];
     if(getBlock(x,h,z)===GRASS&&getBlock(x,h+1,z)!==WATER){const a=mk(BFLY,x+.5,h+2.2,z+.5);a.hx=x+.5;a.hz=z+.5;a.ci=bf%4;tint(a);animals.push(a);bf++}}
@@ -1253,7 +1340,7 @@ function stepFish(a,dt){
   if(a.timer<=0){a.timer=1+Math.random()*3;a.heading+=(Math.random()-.5)*2.2;a.dy=(Math.random()-.5)*.6}
   const sp=a.sp.speed*(a.flee>0?2.6:1),nx=a.x+Math.sin(a.heading)*sp*dt,nz=a.z+Math.cos(a.heading)*sp*dt;let ny=a.y+a.dy*dt;
   const fx=Math.floor(nx+Math.sin(a.heading)*.25),fz=Math.floor(nz+Math.cos(a.heading)*.25);
-  if(getBlock(fx,Math.floor(ny+.05),fz)===WATER&&getBlock(fx,Math.floor(ny+.3),fz)===WATER&&ny+.3<WL+.8){a.x=nx;a.z=nz;a.y=ny}
+  if(getBlock(fx,Math.floor(ny+.05),fz)===WATER&&getBlock(fx,Math.floor(ny+.3),fz)===WATER&&(getBlock(fx,Math.floor(ny+.3)+1,fz)===WATER||ny+.3-Math.floor(ny+.3)<.8)){a.x=nx;a.z=nz;a.y=ny}
   else{a.heading+=Math.PI*(.6+Math.random()*.8);a.dy=-a.dy;a.timer=Math.max(a.timer,.4)}
 }
 function stepFlyer(a,dt){
@@ -1427,9 +1514,10 @@ function drawHalos(){const nk=Math.max(0,Math.min(1,(.92-light)/.22));if(nk<=0||
   gl.uniform2f(uGr,AOON,1);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.CULL_FACE);gl.depthMask(true);gl.disable(gl.BLEND)}
 // THE LOOK (30 Nov): no void. Around the world a soft sea runs out to the horizon (the fog melts it into the sky); sky worlds have a bank of cloud below instead (the sky dome)
 const seaBuf=gl.createBuffer();let seaN=0;
-function drawSea(){if(voidW)return;if(!seaN){const y=WL+.88,c=blockCol(WATER).map((v,i)=>v*[1.02,1.01,.97][i]),a=[],R=420,q=(x0,z0,x1,z1)=>{for(const[x,z]of[[x0,z1],[x1,z1],[x1,z0],[x0,z1],[x1,z0],[x0,z0]])a.push(x,y,z,UW,VW,c[0],c[1],c[2])};
+// (lane 3a: the sea is drawn by the water pass too, deep and not see-through, so it ripples and sparkles like the lakes)
+function drawSea(){if(voidW||!WS.vp)return;if(!seaN){const y=WL+.88,a=[],R=420,q=(x0,z0,x1,z1)=>{for(const[x,z]of[[x0,z1],[x1,z1],[x1,z0],[x0,z1],[x1,z0],[x0,z0]])a.push(x,y,z,1,1,1,1,1)};
     q(-R,-R,W+R,0);q(-R,D,W+R,D+R);q(-R,0,0,D);q(W,0,W+R,D);seaN=a.length/8;gl.bindBuffer(gl.ARRAY_BUFFER,seaBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW)}
-  gl.bindBuffer(gl.ARRAY_BUFFER,seaBuf);bindAttr();gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,seaN);gl.enable(gl.CULL_FACE)}
+  useWater(true);gl.bindBuffer(gl.ARRAY_BUFFER,seaBuf);bindAttr();gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,seaN);gl.enable(gl.CULL_FACE);doneWater()}
 // with the eye inside solid ground, show the inside of the ground (a deep earthy dark), never the world seen through from below
 function eyeInGround(){const b=getBlock(Math.floor(P.x),Math.floor(P.y+1.6+P.lift),Math.floor(P.z));return b!==AIR&&OPAQUE[b]&&!PLANT[b]&&!SHAPE[b]}
 function drawShadows(){if(!shN||!AOON)return;gl.bindBuffer(gl.ARRAY_BUFFER,shBuf);gl.bufferData(gl.ARRAY_BUFFER,shA.subarray(0,shN),gl.DYNAMIC_DRAW);bindAttr();
@@ -1452,7 +1540,8 @@ function viewProj(asp,eye){
   return o}
 
 // ---------- raycast ----------
-function raycast(o,d,max){
+// wat: the top of the water counts as something to point at (while holding a block or the bucket), so blocks go ON the water
+function raycast(o,d,max,wat){
   let x=Math.floor(o[0]),y=Math.floor(o[1]),z=Math.floor(o[2]);
   const st=[d[0]>0?1:-1,d[1]>0?1:-1,d[2]>0?1:-1];
   const td=[Math.abs(1/d[0]),Math.abs(1/d[1]),Math.abs(1/d[2])];
@@ -1466,6 +1555,7 @@ function raycast(o,d,max){
     if(x<0||z<0||y<0||x>=W||z>=D)return null;
     const b=getBlock(x,y,z);
     if(b!==AIR&&b!==WATER)return{x,y,z,px,py,pz,t};
+    if(wat&&b===WATER&&getBlock(x,y+1,z)!==WATER)return{x,y,z,px,py,pz,t,water:1};
   }
   return null}
 function animalHit(o,d,max,only){
@@ -1722,7 +1812,7 @@ function cropDrops(b){
 function breakBlock(x,y,z,hb){
   if(isDoor(hb)){let y0=y;while(y0>0&&isDoor(getBlock(x,y0-1,z)))y0--;let y1=y;while(y1<H-1&&isDoor(getBlock(x,y1+1,z)))y1++;
     for(let yy=y0;yy<=y1;yy++)setBlock(x,yy,z,AIR)}
-  else setBlock(x,y,z,AIR);
+  else setBlock(x,y,z,hb===LILY?WATER:AIR);
   if(G.world==='one'&&x===OBX&&y===OBY&&z===OBZ)obAdvance();
   blip(140+Math.random()*60,.05);juiceBreak(x,y,z,hb);
   if(isCrop(hb)){delete crops[I(x,y,z)];cropDrops(hb)}
@@ -1766,9 +1856,20 @@ function useItem(hit,hb){
     setBlock(gx,gy,gz,FARM);setBlock(gx,gy+1,gz,it.plant);crops[I(gx,gy+1,gz)]=ptime;
     puff(gx,gy+.6,gz,[.5,.36,.24],5,1.6);blip(400,.08,'triangle');
     toast('🌱 Planted! It will grow while you play.');renderHot();saveSoon();return}
+  if(it.bucket){bucketUse(hit);return}
   if(it.food>0){eat(id);return}
   toast(it.e+' '+it.n+': craft it into bread, cookies, cake or hay!');
 }
+// THE BUCKET (lane 3a): empty, it scoops one block of water; full, it pours one where you point. Poured water is STILL water in this version:
+// it fills its cell and stays (no flowing). A flow step would hang off pourWater() and setBlock's WATER writes later.
+function pourWater(x,y,z){setBlock(x,y,z,WATER)}
+function bucketUse(hit){
+  if(!gst.bk){if(!hit||!hit.water){toast('🪣 Point at water to fill your bucket.');return}
+    setBlock(hit.x,hit.y,hit.z,AIR);gst.bk=1;puff(hit.x,hit.y+.7,hit.z,[.5,.85,.95],6,1.6);blip(520,.08,'sine');toast('🪣 Your bucket is full. Point somewhere and tap to pour.')}
+  else{if(!hit){toast('🪣 Point at the ground to pour the water.');return}
+    const x=hit.px,y=hit.py,z=hit.pz;if(y<0||y>=H||x<0||z<0||x>=W||z>=D)return;const cur=getBlock(x,y,z);if(cur!==AIR&&!(PLANT[cur]&&!isCrop(cur)))return;
+    pourWater(x,y,z);gst.bk=0;puff(x,y+.7,z,[.5,.85,.95],6,1.6);blip(330,.1,'sine');done('pour')}
+  renderHot();saveSoon()}
 // the ray through a point on the screen: a tap acts on what the finger touched, not only on what is under the crosshair
 function dirAt(sx,sy){
   const asp=innerWidth/innerHeight,ty=Math.tan((asp<1?80:70)*Math.PI/360),nx=(sx/innerWidth*2-1)*ty*asp,ny=(1-sy/innerHeight*2)*ty;
@@ -1776,7 +1877,7 @@ function dirAt(sx,sy){
   const d=[sy_*cp+cy*nx-sy_*sp*ny,sp+cp*ny,-cy*cp+sy_*nx+cy*sp*ny],l=Math.hypot(d[0],d[1],d[2]);return[d[0]/l,d[1]/l,d[2]/l]}
 function act(place,rep,dir){
   // a critter standing in tall grass or flowers can still be tapped through them
-  const o=[P.x,P.y+1.6+P.lift,P.z],d=dir||fwd(),hit=raycast(o,d,6);let an=animalHit(o,d,hit?(PLANT[getBlock(hit.x,hit.y,hit.z)]&&!isCrop(getBlock(hit.x,hit.y,hit.z))?hit.t+1.2:hit.t):6);
+  const o=[P.x,P.y+1.6+P.lift,P.z],d=dir||fwd(),hit=raycast(o,d,6,place&&(selB>0||selB===BUCKET));let an=animalHit(o,d,hit?(PLANT[getBlock(hit.x,hit.y,hit.z)]&&!isCrop(getBlock(hit.x,hit.y,hit.z))?hit.t+1.2:hit.t):6);
   // holding food: a butterfly or fish fluttering through the line does not take the tap meant for the animal behind it
   {const it0=selB<0?ITEMS[selB]:null;if(place&&it0&&(it0.food>0||selB===-5)&&an&&!an.hostile&&!(SPECIES.includes(an.sp)||an.sp.custom)){const fa=animalHit(o,d,hit?hit.t:6,q=>!q.hostile&&(SPECIES.includes(q.sp)||!!q.sp.custom));if(fa)an=fa}}
   if(an&&rep&&an.pet&&hit)an=null; // holding to dig reaches past your pet
@@ -1791,7 +1892,8 @@ function act(place,rep,dir){
   const hb=getBlock(hit.x,hit.y,hit.z);
   if(place){
     const b=selB;if(b<=0)return;
-    let x=hit.px,y=hit.py,z=hit.pz;if(PLANT[hb]&&!isCrop(hb)){x=hit.x;y=hit.y;z=hit.z}
+    let x=hit.px,y=hit.py,z=hit.pz;if((PLANT[hb]&&!isCrop(hb))||(hit.water&&b!==WATER)){x=hit.x;y=hit.y;z=hit.z}
+    if(b===LILY&&!(getBlock(x,y,z)===WATER&&getBlock(x,y+1,z)!==WATER)){toast('Lily pads float on top of water.');return}
     if(y<0||y>=H||x<0||z<0||x>=W||z>=D){if(y>=H)toast('That is as high as the sky goes!');return}
     const cur=getBlock(x,y,z);if(SOLID[cur]||SHAPE[cur]||isCrop(cur))return;
     if(PLANT[b]||b===CARPET||b===PETBED){if(!solidAt(x,y-1,z))return}
@@ -1803,7 +1905,7 @@ function act(place,rep,dir){
       x=hit.x+(ax?Math.sign(sx):0);y=hit.y;z=hit.z+(ax?0:Math.sign(sz));
       if(x<0||z<0||x>=W||z>=D||getBlock(x,y,z)!==AIR)return}
     if(mode===1){if(!(inv[b]>0))return;inv[b]--}
-    setBlock(x,y,z,b);juicePlace(x,y,z,b);
+    setBlock(x,y,z,b);if(b!==WATER)juicePlace(x,y,z,b);
     if(b===DOOR&&y+1<H&&getBlock(x,y+1,z)===AIR)setBlock(x,y+1,z,DOOR);
     if(b===CHEST)(gst.pc=gst.pc||{})[I(x,y,z)]=1;
     bump('placed');if(!gst['k'+b]){gst['k'+b]=1;bump('kinds')}if(b>=CB0&&b<CB0+8)done('paint');
@@ -1851,7 +1953,7 @@ const RECIPES=[
  {o:PLANK,k:4,c:[[WOOD,1]]},
  {tool:1,c:[[PLANK,5]]},{tool:2,c:[[COBBLE,3],[PLANK,2]]},{tool:3,c:[['g',15],[PLANK,2]]},{tool:4,c:[['g',30],[CRYSTAL,2]]},
  {o:-2,k:1,c:[[-5,3]]},{o:-8,k:2,c:[[-5,1],[-3,1]]},{o:-8,k:2,c:[[-5,1],[-1,1]]},{o:CAKE,k:1,c:[[-5,3],[-1,1]]},
- {o:LADDER,k:4,c:[[PLANK,3]]},{o:DOOR,k:1,c:[[PLANK,3]]},{o:FENCE,k:3,c:[[PLANK,2],[WOOD,1]]},
+ {o:LADDER,k:4,c:[[PLANK,3]]},{o:BUCKET,k:1,c:[[COBBLE,3]]},{o:DOOR,k:1,c:[[PLANK,3]]},{o:FENCE,k:3,c:[[PLANK,2],[WOOD,1]]},
  {o:COBBLE,k:1,c:[[STONE,1]]},{o:SBRICK,k:4,c:[[STONE,4]]},{o:SLAB,k:6,c:[[COBBLE,3]]},{o:MBRICK,k:2,c:[[SBRICK,2],[LEAF,1]]},
  {o:GLASS,k:2,c:[[SAND,2]]},{o:SANDB,k:4,c:[[SAND,4]]},{o:CGLASS,k:2,c:[[GLASS,2],['g',1]]},{o:BRICK,k:2,c:[[DIRT,2],[SAND,1]]},
  {o:SHELF,k:1,c:[[PLANK,4]]},{o:SHELF2,k:1,c:[[PLANK,3],[GLASS,1]]},{o:HAY,k:1,c:[[-5,3]]},{o:BEDB,k:1,c:[[PLANK,3],[HAY,1]]},
@@ -1972,7 +2074,7 @@ $('makeb').addEventListener('click',()=>openPanel('make'));
 const hot=$('hot');let hotList=[];
 function renderHot(){
   const list=[0];
-  for(const id of ITEM_ORDER){if(mode===0){if(id===-3||id===-6||id===-7||id===-8)list.push(id)}else if(id===-1||icnt(id)>0)list.push(id)}
+  for(const id of ITEM_ORDER){if(mode===0){if(id===-3||id===-6||id===-7||id===-8||id===BUCKET)list.push(id)}else if(id===-1||icnt(id)>0)list.push(id)}
   for(const b of PLACE){if(b>=CB0&&b<CB0+8&&!cblk[b-CB0])continue;if(mode===0||inv[b]>0)list.push(b)}
   if(!list.includes(selB))selB=0;
   hotList=list;const sl=hot.scrollLeft;hot.innerHTML='';
@@ -2079,7 +2181,7 @@ function newKind(kind,opt){opt=opt||{};const k=KINDS[kind];if(!k||netGuest||Net.
   for(const x in mem)delete mem[x];
   wid=m.id;game=k.g;G=GAMES[game];
   const s={};if(opt.seed)s.seed=opt.seed;if(game==='card')s.wc=encCard(opt.wc||[1,0,0,0,0,0,0,0]);
-  applySave(s);gst.wv=2;if(game==='classic'){mode=k.m;peace=k.p}
+  applySave(s);gst.wv=3;if(game==='classic'){mode=k.m;peace=k.p}
   enterWorld();startGame(mode,opt.quiet);m.kind=curKind();if(game==='card')m.wc=encCard(wc);
   setCur(m.id);dirtyTick=false;saveNow();thumbAt=performance.now()+2500;return true}
 // the old way in (rooms and the tests still use it): the latest world of that game, or a new one
@@ -3098,7 +3200,7 @@ function frame(now){
   gl.viewport(0,0,cv.width,cv.height);gl.clearColor(sky[0],sky[1],sky[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.uniform3fv(uSky,sky);gl.uniform1f(uL,light);gl.uniform2f(uGr,AOON,1);
   const asp=cv.width/cv.height,VP=viewProj(asp);
-  drawSky(asp,VP);
+  drawSky(asp,VP);waterEnv(VP,sky);
   const f=fwd(),fl=Math.hypot(f[0],f[2])||1,flat=Math.abs(P.pitch)<1;
   let built=0,nearDirty=0;
   for(let cz=0;cz<NCZ;cz++)for(let cx=0;cx<NCX;cx++){const ch=chunks[cz*NCX+cx];
@@ -3115,7 +3217,7 @@ function frame(now){
   drawShadows();
   drawParts();drawJuice();drawWeather();drawCoins();if(Net.on)drawPlayers(dt,VP);
   const tri=dynN/8;
-  const fin=look&&look.moved<14&&!paused,o=[P.x,P.y+1.6+P.lift,P.z],hit=raycast(o,fin?dirAt(look.x,look.y):f,6);
+  const fin=look&&look.moved<14&&!paused,o=[P.x,P.y+1.6+P.lift,P.z],hit=raycast(o,fin?dirAt(look.x,look.y):f,6,selB>0||selB===BUCKET);
   if(dig&&(now-dig.t>DIG_KEEP||getBlock(dig.x,dig.y,dig.z)!==dig.b)){dig=null;setProg(0)}
   if(digMem.size>8)for(const[k,m]of digMem)if(now-m.t>DIG_KEEP)digMem.delete(k);
   if(dig){const vx=dig.x+.5,vy=dig.y+.5,vz=dig.z+.5,cw=VP[3]*vx+VP[7]*vy+VP[11]*vz+VP[15];
@@ -3127,10 +3229,13 @@ function frame(now){
       dv(cx,cy,cz,...W);dv(cx+sx*k,cy,cz,...W);dv(cx,cy,cz,...W);dv(cx,cy+sy*k,cz,...W);dv(cx,cy,cz,...W);dv(cx,cy,cz+sz*k,...W)}}
   if(dynN){gl.bindBuffer(gl.ARRAY_BUFFER,dynBuf);gl.bufferData(gl.ARRAY_BUFFER,dyn.subarray(0,dynN),gl.DYNAMIC_DRAW);bindAttr();
     if(tri)gl.drawArrays(gl.TRIANGLES,0,tri);if(dynN/8>tri)gl.drawArrays(gl.LINES,tri,dynN/8-tri)}
+  drawWater();
   drawHalos();
   if(eyeInGround()){gl.clearColor(.2,.15,.17,1);gl.clear(gl.COLOR_BUFFER_BIT)}
 
-  wetEl.style.display=getBlock(Math.floor(P.x),Math.floor(P.y+1.6+P.lift),Math.floor(P.z))===WATER?'block':'none';
+  wetEl.style.display=WS.uw?'block':'none';
+  // the DOWN button doubles as DIVE while you swim
+  {const dn=$('down'),fl=P.fly&&mode===0,want=fl||!!P.swim,lb=fl?'DOWN':'DIVE';if((dn.style.display==='block')!==want)dn.style.display=want?'block':'none';if(want&&dn.textContent!==lb){dn.textContent=lb;dn.classList.toggle('dive',!fl)}if(!want&&inp.down&&!fl)inp.down=false}
   let gi='';
   if(G.world==='one'){const pi=obPhase(),p=PHASES[pi],lo=pi?PHASES[pi-1].to:0;gi='<br>'+p.e+' '+p.n+' '+(p.to>1e8?ob:(ob-lo)+'/'+(p.to-lo))}
   else if(game==='hunt'&&huntSpots.length){const d=hunt.fin?-1:huntNear();
