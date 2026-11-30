@@ -967,12 +967,7 @@ function seesPoint(x,y,z,tx,ty,tz,slack){const dx=tx-x,dy=ty-y,dz=tz-z,l=Math.hy
 // on a fresh arrival, walk one or two critters into view a few steps in front of you, so the first frame has someone in it
 function frameCritters(){
   const land=animals.filter(a=>!a.pet&&!a.hostile&&(SPECIES.includes(a.sp)||a.sp.custom));if(!land.length)return 0;
-  const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);let n=0;const want=game==='sky'?0:home&&home.flat?2:1;
-  // nobody stands in the first few blocks of the opening view (a critter on the crosshair fills the screen and takes the first tap): step it aside or behind
-  for(const a of animals){if(a.pet||a.hostile)continue;const dx=a.x-P.x,dz=a.z-P.z,f=dx*sy-dz*cy,s=dx*cy+dz*sy;if(f<-1||f>6||Math.abs(s)>2.5)continue;
-    for(const[bf,bs]of[[-2.5,0],[-2,2],[-2,-2],[0,3.5],[0,-3.5],[-3.5,0]]){const x=Math.floor(P.x+sy*bf+cy*bs),z=Math.floor(P.z-cy*bf+sy*bs),y=topSolid(x,z);
-      if(y<1||Math.abs(y+1-P.y)>1.5||!SOLID[getBlock(x,y,z)]||getBlock(x,y+1,z)===WATER||SOLID[getBlock(x,y+1,z)]||SOLID[getBlock(x,y+2,z)])continue;
-      a.x=x+.5;a.z=z+.5;a.y=y+1;a.vy=0;a.moving=false;a.timer=8;break}}
+  const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);let n=0;const want=home&&home.flat?2:1;
   const asp=innerWidth/innerHeight,th=Math.tan((asp<1?80:70)*Math.PI/360)*asp,cand=[];for(let d=5;d<=11;d+=1.5)for(const k of[-.5,.5,.15,-.7,.7])cand.push([d,d*th*k]);
   for(const[d,s]of cand){if(n>=want||n>=land.length)break;
     const x=Math.floor(P.x+sy*d+cy*s),z=Math.floor(P.z-cy*d+sy*s);if(x<2||z<2||x>=W-2||z>=D-2)continue;
