@@ -1589,7 +1589,7 @@ function done(id){
   if(goals[id])return;const g=GOALS.find(q=>q.id===id);if(!g)return;
   goals[id]=1;gems+=5;updGoalBtn();saveSoon();
   {const show=()=>{toast('⭐ Goal done: '+g.n+'! +5 💎');chime()};if(actedYet)setTimeout(show,120);else goalQ.push(show)}
-  if(GOALS.every(q=>goals[q.id]))setTimeout(()=>{toast('🏆 You finished every goal! You are a super digger!');chime()},3200);
+  if(GOALS.every(q=>goals[q.id])){const all=()=>{toast('🏆 You finished every goal! You are a super digger!');chime()};if(actedYet)setTimeout(all,3200);else goalQ.push(all)}
   if(panelKind==='goals')drawPanel();
 }
 function updGoalBtn(){$('goalb').textContent='⭐ '+GOALS.filter(g=>goals[g.id]).length}
