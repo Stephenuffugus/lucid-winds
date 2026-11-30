@@ -331,6 +331,17 @@ svg.dg.n1{width:.279em}
 .pc-new{position:absolute;z-index:2;top:-7px;left:50%;transform:translateX(-50%);background:var(--sel);color:var(--ink);font-size:12px;font-weight:700;padding:2px 8px;box-shadow:0 0 0 2px #1a120c;pointer-events:none}
 .pcard:not(.fresh) .pc-new{display:none}
 @media (prefers-reduced-motion:reduce){.pc-inner{transition:none}.pc-front.shine::after,.pcard.fresh::before{animation:none}}
+#scrap .body.year{display:block;padding:8px 12px 24px}
+#scrap .ytitle{margin:4px 0 10px;font-size:17px;color:var(--text)}
+#scrap .ytop{display:flex;gap:12px;align-items:center;margin:0 0 12px}
+#scrap .yring{image-rendering:pixelated;flex:0 0 auto}
+#scrap .ynow p,#scrap .yline,#scrap .yturn{margin:0 0 8px;color:var(--text);font-size:15px;line-height:1.35}
+#scrap .ylbl{margin:12px 0 6px;color:var(--tile);font-size:15px}
+#scrap .yturns{display:grid;grid-template-columns:1fr 1fr;column-gap:12px;margin:0 0 6px}
+#scrap .yturns .ylbl{grid-column:1 / -1;margin-top:0}
+#scrap .yturn{display:flex;align-items:center;gap:8px}
+#scrap .yturn i{width:14px;height:14px;flex:0 0 auto;border:2px solid #1a120c}
+#scrap .body.year .cgrid{margin-top:18px}
 #scrap .sticker{width:calc(33.33% - 6px);background:var(--panel);border:3px solid #9c8a5c;padding:6px;display:flex;flex-direction:column;align-items:center;gap:4px}
 #scrap .sticker img{width:40px;height:40px;image-rendering:pixelated}
 #scrap .sticker span{color:var(--text);font-size:12px;text-align:center;line-height:1.2}
@@ -382,7 +393,7 @@ svg.dg.n1{width:.279em}
   <div class="row files"><button id="exportB"></button><button id="importB"></button></div>
   <div class="row files"><button id="clearW"></button></div>
   <div id="landBox"><p class="lbl" id="landLbl"></p><p class="lbl" id="landLead"></p><div class="row land"><button id="landB"></button></div></div>
-  <div id="yearBox"><p class="lbl" id="seasonsLead"></p><div class="row land"><button id="seasonsB"></button></div><p class="lbl" id="weatherLead"></p><div class="row land"><button id="weatherB"></button></div></div>
+  <div id="yearBox"><p class="lbl" id="seasonsLead"></p><div class="row land"><button id="seasonsB"></button></div><p class="lbl" id="weatherLead"></p><div class="row land"><button id="weatherB"></button></div><p class="lbl" id="awayLead"></p><div class="row land"><button id="awayB"></button></div></div>
   <p class="lbl" id="soundLbl"></p>
   <div class="row vol"><span id="sfxL"></span><input type="range" id="sfxR" min="0" max="100" step="5" aria-labelledby="sfxL"><b id="sfxV"></b></div>
   <div class="row vol"><span id="musicL"></span><input type="range" id="musicR" min="0" max="100" step="5" aria-labelledby="musicL"><b id="musicV"></b></div>
@@ -410,13 +421,13 @@ a blank page. main.js sets window.__twStarted once every module has loaded, and 
   setTimeout(show, 30000); // a slow phone on a slow line can take a while; main.js also takes the panel down when it starts
 })();
 </script>
-<script type="module" src="./20261108a/src/main.js" onerror="window.__twBootFail && window.__twBootFail()"></script>
+<script type="module" src="./20261130a/src/main.js" onerror="window.__twBootFail && window.__twBootFail()"></script>
 <!-- Offline play for the installed app: sw.js keeps one version's files (its head says how). tools/deploy-arcade.mjs
 writes the stamp into `stamp` below; the repo's copy has none, so a dev server installs no worker unless the URL says
 ?sw. ?nosw never installs one. -->
 <script>
 (function () {
-  var stamp = '20261108a', q = location.search;
+  var stamp = '20261130a', q = location.search;
   if (!('serviceWorker' in navigator) || /[?&]nosw\b/.test(q) || !/^https?:$/.test(location.protocol)) return;
   if (!stamp && !/[?&]sw\b/.test(q)) return;
   addEventListener('load', function () {
