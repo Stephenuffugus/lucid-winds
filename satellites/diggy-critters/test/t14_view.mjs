@@ -103,7 +103,7 @@ if (!only || only === 'keep') {
   const [ctx, pg, errs] = await fresh();
   await kind(pg, 'creative');
   // the village, stepped back far: the build seen whole, and the player's own figure
-  await pg.evaluate(`()=>{const d=__dbg,v=d.villages[0];if(!v)return;const x=v.x+10,z=v.z+10;d.P.x=x+.5;d.P.z=z+.5;d.P.y=d.topSolid(x,z)+1.01;d.P.vy=0;d.P.yaw=Math.atan2(v.x-x,-(v.z-z));d.P.pitch=-.42;d.view.setView(1,0);d.view.VIEW.d=12}`);
+  await pg.evaluate(`()=>{const d=__dbg,v=d.villages[0];if(!v)return;const x=v.x,z=v.z+7;d.P.x=x+.5;d.P.z=z+.5;d.P.y=d.topSolid(x,z)+1.01;d.P.vy=0;d.P.yaw=0;d.P.pitch=-.62;d.view.setView(1,0);d.P.pitch=-.62;d.view.VIEW.d=13}`);
   await pg.wait_game(2500); await pg.screenshot({ path: S + 'v1_village_step_back.png' });
   await pg.evaluate('()=>{__dbg.view.VIEW.d=4.5}'); await pg.wait_game(1500); await pg.screenshot({ path: S + 'v2_figure_close.png' });
   await pg.evaluate('()=>{__dbg.view.VIEW.d=9;__dbg.saveNow()}'); await pg.wait_for_timeout(700);

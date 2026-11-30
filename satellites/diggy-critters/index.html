@@ -3303,8 +3303,18 @@ function camUpdate(dt){
   camDist=lim<camDist?lim:camDist+(lim-camDist)*Math.min(1,dt*4);
   while(camDist>.3&&!camClear(h,b,camDist))camDist-=.1;
   EYE=[h[0]+b[0]*camDist,h[1]+b[1]*camDist,h[2]+b[2]*camDist]}
-function drawMe(){if(!VIEW.on||camDist<1.1)return;const a=PFIG;a.x=P.x;a.y=P.y+P.lift;a.z=P.z;a.heading=Math.PI-P.yaw;a.ground=P.ground;a.vy=P.vy||0;
-  a.moving=!!(inp.mx||inp.mf||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD);a.ph+=a.moving?.15:0;drawAnimal(a);shadowOf(a)}
+// the player, seen from behind: the same critter-hood figure friends see in a room (her own colour and hood ears)
+function drawMe(){if(!VIEW.on||camDist<1.4)return;const a=PFIG;a.x=P.x;a.y=P.y+P.lift;a.z=P.z;
+  const nk=Array.isArray(sets.nick)?sets.nick:[0,0],c=NICKC[(nk[0]|0)&7],mv=!!(inp.mx||inp.mf||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD);if(mv)a.ph+=.16;
+  const sw=mv?Math.sin(a.ph)*.12:0,h=Math.PI-P.yaw,sh_=Math.sin(h),ch_=Math.cos(h),o={x:P.x,z:P.z,yy:P.y+P.lift},B=(x,y,z,w,hh,l,cc)=>box(o,sh_,ch_,x,y,z,w,hh,l,cc);
+  const dk=[c[0]*.6,c[1]*.6,c[2]*.6],SK=[.96,.8,.66];
+  B(-.17,0,-.07+sw,.15,.48,.15,dk);B(.02,0,-.07-sw,.15,.48,.15,dk);
+  B(-.25,.46,-.15,.5,.56,.3,c);B(-.35,.54,-.07-sw,.1,.4,.14,c);B(.25,.54,-.07+sw,.1,.4,.14,c);
+  B(-.32,1.0,-.32,.64,.62,.64,c);B(-.23,1.06,.3,.46,.42,.03,SK);
+  B(-.15,1.25,.33,.09,.11,.02,BLK);B(.06,1.25,.33,.09,.11,.02,BLK);B(-.2,1.15,.33,.08,.04,.02,CHEEK);B(.12,1.15,.33,.08,.04,.02,CHEEK);B(-.06,1.13,.33,.12,.03,.02,[.7,.3,.3]);
+  const ek=(nk[1]|0)&7;for(const sx of[-1,1]){if(ek===0)B(sx*.18-.07,1.62,-.05,.14,.18,.1,c);else if(ek===1)B(sx*.14-.05,1.62,-.04,.1,.34,.08,c);else if(ek===3)B(sx*.17-.08,1.6,.1,.16,.12,.16,[.4,.8,.35]);
+    else if(ek===4)B(sx*.2-.07,1.6,0,.14,.1,.1,[.95,.6,.68]);else if(ek===5)B(sx*.32-.04,1.25,0,.08,.22,.12,WHT);else if(ek===6&&sx>0)B(-.03,1.62,0,.06,.22,.06,[1,.85,.2]);else if(ek===7&&sx>0)B(-.04,1.62,.05,.08,.1,.08,[1,.8,.2])}
+  shadowOf(a)}
 const VWI={
  back:'<circle cx="24" cy="15" r="8" fill="#f0a8c0" stroke="#3b2a1a" stroke-width="2.5"/><rect x="16" y="23" width="16" height="14" rx="4" fill="#e86f9a" stroke="#3b2a1a" stroke-width="2.5"/><g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M4 12V4h8M44 12V4h-8M4 36v8h8M44 36v8h-8"/></g><g fill="none" stroke="#3b2a1a" stroke-width="2" stroke-linecap="round"><path d="M4 12V4h8M44 12V4h-8M4 36v8h8M44 36v8h-8"/></g>',
  eye:'<path d="M3 24Q24 4 45 24Q24 44 3 24z" fill="#fff" stroke="#3b2a1a" stroke-width="3"/><circle cx="24" cy="24" r="9" fill="#4a90d9"/><circle cx="24" cy="24" r="4.5" fill="#1b2150"/><circle cx="27" cy="21" r="2" fill="#fff"/>',
