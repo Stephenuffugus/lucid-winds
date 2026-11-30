@@ -232,3 +232,80 @@ The game will soon be on a public site and the owner has not said yet whether a 
 Loop script `/tmp/diggy-scratch/miss.mjs`: each scene set up 30 times on fresh random worlds, recording on every miss the raycast hit, the creature `animalHit` chose, the nearest creature and its distance from the tap line, the selected slot, `P` and any open panel.
 - **t3 `creative_villager_chats`: 2 misses in 30.** In both, `animalHit` returned nothing and the villager sat exactly on the tap line (0.00 from it, 2.6 ahead), but the ray met a tree block first: pine needles 1.0 block from the eye in one, a tree trunk 0.09 from the eye in the other (the test had teleported the player into the trunk). The tap went to the tree, so no greeting, and the toast still showed an older goal. **It is the test's scene**: the player is put 2.5 blocks in front of a villager wherever that lands, and near some villages that spot is in or behind a tree. Round two's wider pom-pom canopies make it a little likelier. The game is right: needles in front of a trader do take a tap, and nobody can stand inside a trunk. **Fix in the test**: the setup clears tree blocks between the player and the villager; the condition is unchanged. After: 0 misses in 30; t3 23/23. No game change.
 - **t6 `sky_stone_spring`: 0 misses in 30**, the same scene (open the kit, then 120 digs at the Stone Spring) on 30 fresh Sky Island worlds. Not reproduced, so not proven, and since the loop records only on a miss, it has no record of what was in the line on these 30 runs. All it shows is that the scene alone, on fresh worlds, gave the spring 40 digs every time. Not ruled out: a creature in the line, or something earlier in the full t6 run that this loop does not replay. No game change.
+
+# Lane 2, THE LOOK (30 Nov)
+
+## 1. Before shots
+`tools/look/views.mjs <tag>` takes the same ten views every run (Math.random is seeded before the page loads, so the world, villages and critters are the same): village, tree line, horizon from the highest natural ground, a 5 deep pit looking up, the first crystal cave, five critters in front of the first house, a trader from the front, night in the village (Survival), and two worst angles (inside the ground under the village, the east edge of the world). It then measures script time per frame at 4x CPU throttle (Survival, village with every animal bunched in view, and the whole world from the highest hill) and the time to rebuild all 64 chunks. It needs the checkout served on port 8947. `tools/look/sheet.py` montages tags side by side.
+Before, 4x throttle: village median 2.2 ms (p95 8.8, worst 12.7), whole world 6.3 ms (p95 13.7, worst 14.8), chunk rebuild median 5.1 ms (max 25, all 64 in 439 ms).
+
+## 2. Light
+- Ambient occlusion per vertex at mesh time: for each face corner the two side cells and the corner cell in front of the face; four levels (0.42, 0.62, 0.82, 1); the quad is split along the brighter diagonal so it does not streak. Water and glowing blocks get none.
+- A sun from the east and a little south: each face has its own tint (top warm 1.04/1.01/0.94, sun side 0.93/0.88/0.79, shade side cool 0.63/0.67/0.80, bottom 0.5/0.52/0.62). Creatures use the same tints, so they sit in the same light.
+- Soft blob shadows under every walking critter, trader and pet within 40 blocks: two overlapping black discs at a fifth opacity, smaller and lighter as the critter hops up.
+- A colour grade in the fragment shader: saturation x1.08, a slight warm tilt, a touch of contrast; at night a cool blue tilt instead of plain grey dimming.
+- Speed at 4x (noisy box, other builders running): village 2.2 -> 4.6 ms median, whole world 6.3 -> 8.8 ms, chunk rebuild median 5.1 -> 7.3 ms. Over the 2 ms line; measured again as an A/B in one session in part 8.
+
+## 3. Sky and distance
+- The sky dome is repainted every frame from the time of day: a clear blue day with a pale horizon, a peach dusk and dawn glowing toward the sun, and a deep blue night (horizon 0.24/0.32/0.58) with stars in every mode that has a night. The fog and the clear colour are the horizon colour, so the distance melts into the sky instead of into cream.
+- The sun is a soft bright disc with a halo painted into the dome (the egg yolk with an orange ring is gone). Clouds stay round puffs; at night they are moonlit rather than a grey slab.
+- Fog pushed back: soft from 46 blocks, gone at 86 (it was 38 to 72).
+- Lamp halos at night: a warm glow billboard around up to 96 lamps and crystals within 36 blocks, added on top.
+- Mipmaps: the GPU copy of the atlas puts every tile in a 32 px cell with an 8 px gutter of its own edge pixels, mipmapped (nearest within a level, blended between levels, anisotropy 4 where the phone has it), with a -1 bias so close ground stays crisp. The 128x256 canvas, the icons and the average colours are unchanged; Paint a Block re-uploads the padded copy.
+- Speed at 4x: village 4.9 ms median, whole world 6.3 ms (noisy: another builder's suites were running; the A/B in part 8 is the fair number).
+
+## 4. Blocks
+- No plus-sign dots anywhere: every round shape is an oval on half-pixel centres (two or more pixels across) with a one-pixel darker lip under it, so it reads as a pebble sitting in the block rather than a cross.
+- Stone has three variants (3, 113, 114), dirt two (2, 115), leaves two (7, 116), picked per block and per face from the position, so a cliff or a field of one block no longer looks stamped. Leaves are rows of pom-pom bumps lit on the upper left (STYLE: trees are pom-poms). The daisy is a round flower; the shell and the snow sparkle are ovals.
+- The toy bevel is now two steps: a light top edge (x1.17 + 12, then x1.06), a shaded bottom edge (x0.76, then x0.9), quieter sides, darker rounded corners. Ground tops get a quarter of it, a faint seam so a field reads as blocks without a loud grid.
+- The palette stays the 28 colours; the saturation lift comes from the shader grade (x1.08), so Paint a Block (its own 16 colours) and the minimap (average tile colours, worked out from the atlas) follow automatically.
+- Mipmap bias -1.6 after looking: at -1 the ground near the feet went soft on this box (SwiftShader has no anisotropic filtering).
+
+## 5. Critters and traders
+- Heads are bigger (1.6x the species head size, traders 1.4x) and turn on the neck toward the player when she is within 7 blocks (the body keeps walking its own way).
+- Eyes are bigger (a quarter of the head), with a pupil and a shine, and blink every four seconds or so (each critter on its own beat). A small eye on each side of the head, so a critter seen side on still has a face.
+- Walking: diagonal legs swing and lift, the body bobs, two-legged critters sway; penguins flap. Hops and jumps stretch in the air and squash on landing. Tapping a critter gives a happy bounce with a squash.
+- Ears twitch (pig, fox, bunny with pink insides, sheep, trader), tails wag (pig, fox, cow, sheep, chicken, bunny, trader).
+- Traders: a critter tail with a cream tip and a cream patch on the back of the head, so from behind they are still critters; within 4 blocks they stop and turn to face the player. Arms swing as they walk.
+- Babies: the game has none, so none were made.
+- Calm, prefers-reduced-motion and the simple look turn off the squash, wag and twitch (walking and blinking stay: they are how a critter reads as alive, and they are small).
+- Also in this commit: the close ground went soft on SwiftShader even with a mipmap bias, so the GPU keeps two copies of the atlas, crisp without mipmaps for the near world and mipmapped for the far world, blended between 12 and 26 blocks.
+
+## 6. Juice
+- Each hit on a block being dug shakes it for 0.16 s (a textured copy 4% larger, jittered by up to 0.05).
+- A broken block bursts into 9 chips of its own colour (they were 7 smaller puffs) and the camera dips 3.5 cm for 0.14 s.
+- A placed block pops in (a copy that swells 22% tall and settles in 0.2 s). In Survival a small copy of a dug block arcs down toward the bar in 0.45 s.
+- Caps: one shake, four pops, six arcs at once, on top of the existing 180-particle pool. All of it is off under Calm (which follows prefers-reduced-motion) and the simple look; then a break is 5 small puffs as before.
+- Touches outside the look's own code, kept to single calls for the merge: `breakBlock` calls `juiceBreak` instead of `puff`, `act` calls `juicePlace` after placing, `viewProj` adds the dip to the eye.
+
+## 7. No void
+- A calm sea plane at water height runs from the world's edge 420 blocks out on every side; the fog melts it into the horizon. The land's edge faces are now drawn (down to just under the sea), so the edge reads as a coast, not a cut.
+- Below the horizon the sky dome is sea-tinted, so looking down past the edge never shows sky; in the sky worlds it is a white bank of cloud instead (no sea there).
+- With the eye inside solid ground the picture is a deep earthy dark (0.2/0.15/0.17), never the world seen through from below.
+
+## 8. Simple look, and speed
+- Decision: the Look button in Settings is the turning speed (Very slow to Very fast), not a graphics setting, so it keeps its job. A "Simple look" button is added right after it (created by the look code at start, so the settings markup is untouched for the merge), remembered with the other settings (`sets.simple`). On: no corner shading (the chunks rebuild without it), no blob shadows, no lamp halos, no colour grade or night tint, one texture fetch instead of two, and no juice or critter squash/wag. The sky, sea, painted blocks and critter faces stay.
+- Speed, measured as an A/B back to back on this crowded box (load 4 to 5, two cores, software WebGL), Survival village with every animal bunched in view, CPU throttled 4x, script time per frame (median): before 5.7 and 6.1 ms, after 9.2 and 8.7 ms, so about +3 ms. A CPU profile puts the JavaScript at about 7 ms per frame before and 9 to 10 after; the rest is the browser's own GL work, which on this box is software drawing (two texture fetches per pixel, the sea, the halos) leaking back into script time. Chunk rebuilds (all 64): median 5.1 to 7 ms per chunk in quiet runs (ambient occlusion: 3 lookups per corner). This is over the 2 ms line, said plainly; the simple look takes out the per-pixel and per-chunk costs but in this box's noise it did not measure faster. Not measured: a real phone and its GPU.
+- Fixes found by the profile: `calmOn()` asked matchMedia for every critter every frame (now cached for a second in the look code), and the sky dome was repainted every frame (now only when the sun has moved enough to show).
+
+## Suites at the end (logs in /tmp/diggy-look/suite/)
+Full run: t1 screenshots, no errors; t2 28/28; t3 23/23; t5 1/1; t6 37/37; t7 52/52; t9 21/21; offline 6/6; touch48 no small controls; play 6/6. Three needed a second look:
+- t4 desktop_keys: the desktop walk test held W for 800 ms of wall time; a 1280x800 frame in software WebGL now takes long enough that the walk was 0.22 blocks. The game is right; the test now waits 800 ms of game time (the suite's own `wait_game`). Rerun: 6/6.
+- t8 visitor_sees_owner_painted_blocks failed once; painting eight tiles re-uploaded the padded atlas eight times, so the upload is now batched (one per burst). Rerun: 53/53.
+- t10 sticker book failed once: that world had no reachable chicken (the found list stopped at Pig, Cow, Sheep, Villager). Rerun of the book part: 6/6. Not a look change; left as a known flake.
+- Lamp halos are pulled 0.85 toward the eye and 2.1 wide, after the first night shot showed them hidden inside the lamp block.
+
+## 9. After shots (sheets in /tmp/diggy-look/sheets/: 1_before_after_views.png, 2_before_after_trader_night_worst.png, 3_juice.png)
+Would an 8 year old say it got better, pair by pair:
+- Village: yes, a little. The sky is a real blue and corners are shaded, but from eye level it is still mostly flat green blocks.
+- Tree line: yes. The leaves read as bushy pom-poms instead of plus signs, and the sheep has a big face and a shadow.
+- Horizon: yes. Blue sky, soft distance, the daisies are round; the faint seams on the grass make the field read as blocks.
+- Pit: a little. The warmer earth and pebbles help; corner shading at the rim shows but is subtle.
+- Cave: barely. The stone has pebbles instead of crosses and the corners darken, but it is the same busy room.
+- Critters: yes. The bunny has a big face, pink ears and a shadow; the chicken has a face.
+- Trader: mixed. She now turns to face you and has a face, but in this shot she walked close and her head is cut off by the frame.
+- Night: yes. A deep blue night instead of a black blob, the lamp glows, things still read.
+- Under the floor: yes. A dark earthy screen instead of the world floating in the sky.
+- Edge of the world: yes, the clearest win. A sea to the horizon and a soft sun instead of a cream void and an egg-yolk sun.
+Final speed run (4x, noisy box): village 6.8 ms median, whole world 15.1 ms, chunk rebuild median 7.6 ms (before, same script, quieter box: 2.2, 6.3, 5.1; the back-to-back A/B in part 8 is the fairer number, about +3 ms).
+Still poor: eye-level frames are still dominated by big flat blocks; water is untouched (next lane); the trader shot frames badly; the cost is over the 2 ms line and has not been measured on a phone.
