@@ -45,3 +45,7 @@
 | ink | 70 62 92 | the coal lump, eyes |
 
 Exceptions, on purpose: rainbow glass and the Boom Block keep all their rainbow colours; the eight "My block" tiles are the player's own paintings.
+
+## Water and the tall sky (lane 3a, 30 Nov)
+11. **Water is glass you can see into.** Turquoise in the shallows, deeper blue where it is deep, the sand and the fish show through; a slow ripple and a small warm sparkle from the same sun as the blocks; the sea at the edge is the same water, only deep. Under water everything close is soft blue and the light comes from above.
+12. **The sky gets taller as you climb.** Above 150 the clouds are a round-puff floor below you, the blue deepens, the ground melts into the sky's colour (never a hard edge, never a void), and by 1,000 the stars are out even at noon. At the very top a slow rainbow ring and a pig made of stars.

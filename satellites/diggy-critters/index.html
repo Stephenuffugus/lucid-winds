@@ -257,6 +257,9 @@ const VERSION='0.3 (30 Nov 2026)',IN_DEV='In development · version '+VERSION;
 // to show it, set SHOW_CREDIT to the credit line the owner chooses (no name is written in any file)
 const SHOW_CREDIT='';
 const W=128,D=128,H=64,CS=16,WL=28,NCX=W/CS,NCZ=D/CS;
+// THE TALL SKY (lane 3a): you can build up to YMAX (2,048, so 2,000 blocks and more above the flat ground). Below H the world is the dense array as before;
+// above it, sparse 16 x 16 x 16 sections that exist only where something has been built (see SEC below).
+const YMAX=2048;
 const AIR=0,GRASS=1,DIRT=2,STONE=3,SAND=4,WOOD=5,LEAF=6,COAL=7,GOLD=8,GEM=9,ROCK=10,PLANK=11,BRICK=12,WATER=13,LAMP=14,RED=15,BLUE=16,PURP=17,
  COBBLE=18,SBRICK=19,GLASS=20,ROOF=21,SHELF=22,CHEST=23,FLR=24,FLOWY=25,TALLG=26,SNOWG=27,ICE=28,CACTUS=29,PINE=30,BEDB=31,YEL=32,GRN=33,WHITE=34,PUMP=35,MUSH=36,
  DOOR=37,DOORO=38,LADDER=39,FENCE=40,CRYSTAL=41,CRYSP=42,HAY=43,MBRICK=44,SANDB=45,CGLASS=46,CARPET=47,SLAB=48,SHELF2=49,MELON=50,CAKE=51,BOOM=52,FARM=53,
@@ -390,9 +393,12 @@ const awake=()=>worlds.filter(w=>!w.sleep).sort((a,b)=>b.at-a.at);
 const lastOf=k=>awake().find(w=>w.kind===k||(k==='card'&&w.game==='card'));
 function newId(){return 'w'+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36)}
 // a save object -> the record written to IndexedDB (and back); blocks as a binary buffer, everything else as today
-function toRec(o){const r=Object.assign({},o);delete r.diffs;r.blocks=packDiffs(o.diffs||{}).buffer;return r}
+function toRec(o){const r=Object.assign({},o);delete r.diffs;r.blocks=packDiffs(o.diffs||{}).buffer;const h=packHi(o.diffs||{});if(h.length)r.hi=h.buffer;return r}
+// (lane 3a) the tall sky's blocks: one Uint32 each, (index - W*D*H)*128 + block id; ids are below 128 and the index below 2^25, so it fits
+function packHi(df){const a=[];for(const k in df){const i=+k,b=df[k];if(i>=W*D*H&&i<W*D*YMAX&&b>=0&&b<128)a.push((i-W*D*H)*128+b)}return new Uint32Array(a)}
 function fromRec(r){if(!r||typeof r!=='object'||!(r.seed>0)||!(r.blocks instanceof ArrayBuffer)||r.blocks.byteLength%4)return null;
-  const o=Object.assign({},r);delete o.blocks;o.diffs=unpackDiffs(new Uint32Array(r.blocks));return o}
+  const o=Object.assign({},r);delete o.blocks;delete o.hi;o.diffs=unpackDiffs(new Uint32Array(r.blocks));
+  if(r.hi instanceof ArrayBuffer&&r.hi.byteLength%4===0){const a=new Uint32Array(r.hi);for(let j=0;j<a.length;j++){const v=a[j];o.diffs[W*D*H+Math.floor(v/128)]=v%128}}return o}
 // newest snapshot that reads back cleanly; an unreadable newest one falls back to the one before
 async function loadWorld(id){const s=await DB.snaps(id);for(let i=s.v.length-1;i>=0;i--){let o=null;try{o=fromRec(s.v[i])}catch(e){}if(o){if(i<s.v.length-1)console.log('diggy: world '+id+' came back from an older snapshot');return o}}return null}
 // ----- writing: batched, one write at a time, retried until it works; a picture shows how it went -----
@@ -437,13 +443,24 @@ function saveSoon(quiet){if(!quiet)dirtyTick=true;if(saveT||netGuest)return;save
 const world=new Uint8Array(W*D*H),heights=new Int16Array(W*D),biome=new Uint8Array(W*D);
 let villages=[],caves=[],places=[],tower=null,voidW=false,home=null,huntSpots=[],skyIsl=[];
 const I=(x,y,z)=>(y*D+z)*W+x;
-function getBlock(x,y,z){if(y>=H)return AIR;if(y<0)return voidW?AIR:ROCK;if(x<0||z<0||x>=W||z>=D)return ROCK;return world[(y*D+z)*W+x]}
+function getBlock(x,y,z){if(y>=H){if(y>=YMAX||x<0||z<0||x>=W||z>=D)return AIR;return hiGet(x,y,z)}if(y<0)return voidW?AIR:ROCK;if(x<0||z<0||x>=W||z>=D)return ROCK;return world[(y*D+z)*W+x]}
 const solidAt=(x,y,z)=>SOLID[getBlock(x,y,z)]===1;
 function hash(x,y,z){let n=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(z,1274126177)^seed;n=Math.imul(n^(n>>>13),1103515245);return((n^(n>>>16))>>>0)/4294967296}
 function vn(x,z){const xi=Math.floor(x),zi=Math.floor(z);let fx=x-xi,fz=z-zi;fx=fx*fx*(3-2*fx);fz=fz*fz*(3-2*fz);
   const a=hash(xi,7,zi),b=hash(xi+1,7,zi),c=hash(xi,7,zi+1),d=hash(xi+1,7,zi+1);return a+(b-a)*fx+(c-a)*fz+(a-b-c+d)*fx*fz}
 function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function topSolid(x,z){let y=H-1;while(y>0&&!solidAt(x,y,z))y--;return y}
+// THE TALL SKY: SEC maps a section key to a Uint8Array(4096) of its blocks (with .n = how many are not air; an emptied section is dropped);
+// SECM maps the same key to the section's mesh. key = ((y>>4)*NCZ+(z>>4))*NCX+(x>>4); a block's diff index is I(x,y,z) as below (it fits 25 bits).
+const SEC=new Map(),SECM=new Map(),WDH=W*D*H;
+const secKey=(x,y,z)=>((y>>4)*NCZ+(z>>4))*NCX+(x>>4),secLi=(x,y,z)=>((y&15)*16+(z&15))*16+(x&15);
+function hiGet(x,y,z){const s=SEC.get(secKey(x,y,z));return s?s[secLi(x,y,z)]:AIR}
+function hiSet(x,y,z,b){const k=secKey(x,y,z);let s=SEC.get(k);if(!s){if(b===AIR)return;s=new Uint8Array(4096);s.n=0;SEC.set(k,s);SECM.set(k,{k,cx:x>>4,sy:y>>4,cz:z>>4,buf:null,count:0,wbuf:null,wcount:0,dirty:true})}
+  const li=secLi(x,y,z),o=s[li];if(o===b)return;s[li]=b;s.n+=(b!==AIR?1:0)-(o!==AIR?1:0);
+  if(s.n<=0){SEC.delete(k);const m=SECM.get(k);if(m){if(m.buf)gl.deleteBuffer(m.buf);if(m.wbuf)gl.deleteBuffer(m.wbuf);SECM.delete(k)}}}
+const xyzOf=i=>{const y=Math.floor(i/(W*D)),r=i-y*W*D,z=Math.floor(r/W);return[r-z*W,y,z]};
+const hiAt=i=>{const c=xyzOf(i);return hiGet(c[0],c[1],c[2])};
+function secClear(){for(const m of SECM.values()){if(m.buf)gl.deleteBuffer(m.buf);if(m.wbuf)gl.deleteBuffer(m.wbuf)}SEC.clear();SECM.clear()}
 
 function buildHouse(cx,cz,w,d,R){
   let mn=99,mx=0;
@@ -470,11 +487,11 @@ function buildHouse(cx,cz,w,d,R){
   return{x:cx,z:cz,w,d,dx:mxx,dz:cz-1};
 }
 function gen(){
-  world.fill(0);villages=[];caves=[];places=[];tower=null;home=null;huntSpots=[];skyIsl=[];
+  world.fill(0);secClear();villages=[];caves=[];places=[];tower=null;home=null;huntSpots=[];skyIsl=[];
   voidW=G.world==='sky'||G.world==='one';
   if(G.world==='normal'){genNormal();if(game==='hunt')genHunt()}
   else{heights.fill(0);biome.fill(0);if(G.world==='sky')genSky();else if(G.world==='one')genOne();else genFlat()}
-  for(const k in diffs){const i=+k;if(i>=0&&i<world.length)world[i]=diffs[k]}
+  for(const k in diffs){const i=+k;if(i>=0&&i<world.length)world[i]=diffs[k];else if(i>=WDH&&i<W*D*YMAX){const c=xyzOf(i);hiSet(c[0],c[1],c[2],diffs[k])}}
   if(typeof LAMPS!=='undefined')LAMPS.fill(null);
 }
 function genNormal(){
@@ -759,11 +776,11 @@ function bindAttr(){gl.vertexAttribPointer(aP,3,gl.FLOAT,false,32,0);gl.vertexAt
 const wprog=gl.createProgram();
 gl.attachShader(wprog,sh(gl.VERTEX_SHADER,'attribute vec3 p;attribute vec2 t;attribute vec3 c;uniform mat4 m;uniform float tv;uniform float wv;varying vec3 vP;varying vec2 vT;varying float vL;varying float vD;void main(){vec3 q=p;if(t.y>0.4&&wv>0.5)q.y+=0.03*sin(q.x*1.7+tv*1.3)*sin(q.z*1.3+tv*1.1);gl_Position=m*vec4(q,1.0);vP=q;vT=t;vL=c.r;vD=gl_Position.w;}'));
 gl.attachShader(wprog,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec3 sky;uniform float light;uniform vec3 fg;uniform vec3 eye;uniform float tm;uniform vec3 md;varying vec3 vP;varying vec2 vT;varying float vL;varying float vD;'+
- 'void main(){float top=step(0.9,vT.y),dp=clamp(vT.x,0.0,1.0);vec3 col=mix(vec3(0.42,0.86,0.86),vec3(0.13,0.55,0.74),dp);vec3 v=normalize(eye-vP);vec3 n=vec3(0.0,1.0,0.0);float sp=0.0;'+
+ 'void main(){float top=step(0.9,vT.y),dp=clamp(vT.x,0.0,1.0);vec3 col=mix(vec3(0.26,0.8,0.84),vec3(0.08,0.46,0.7),dp);vec3 v=normalize(eye-vP);vec3 n=vec3(0.0,1.0,0.0);float sp=0.0;'+
  'if(md.x>0.5&&top>0.5){float a=vP.x*2.1+tm*1.4,b=vP.z*1.7-tm*1.1,e=(vP.x+vP.z)*3.3+tm*2.3;n=normalize(vec3(0.09*cos(a)+0.05*cos(e),1.0,0.09*cos(b)+0.05*cos(e)));'+
  'vec3 h=normalize(normalize(vec3(0.55,0.75,0.3))+v);sp=pow(max(dot(n,h),0.0),120.0)*2.2;col+=vec3(0.05,0.06,0.05)*sin(a)*sin(b);}'+
- 'float fr=top*pow(1.0-abs(dot(n,v)),3.0)*(1.0-md.y);col=mix(col,sky,fr*0.55);col*=light*mix(1.0,vL,0.8);col+=vec3(1.0,0.97,0.86)*sp*light*light*(1.0-md.y);'+
- 'float al=top>0.5?mix(0.46,0.84,dp)+fr*0.3:mix(0.5,0.78,dp);if(md.y>0.5)al=top>0.5?0.62:0.4;if(md.y>0.5&&top>0.5)col=mix(col,vec3(0.75,0.95,1.0)*light,0.45);if(md.z>0.5)al=1.0;'+
+ 'float fr=top*pow(1.0-abs(dot(n,v)),3.0)*(1.0-md.y);col=mix(col,sky,fr*0.35);col*=light*mix(1.0,vL,0.8);col+=vec3(1.0,0.97,0.86)*sp*light*light*(1.0-md.y);'+
+ 'float al=top>0.5?mix(0.6,0.88,dp)+fr*0.2:mix(0.6,0.82,dp);if(md.y>0.5)al=top>0.5?0.62:0.4;if(md.y>0.5&&top>0.5)col=mix(col,vec3(0.75,0.95,1.0)*light,0.45);if(md.z>0.5)al=1.0;'+
  'float f=max(fg.z,clamp((vD-fg.x)*fg.y,0.0,1.0));gl_FragColor=vec4(mix(col,sky,f),mix(min(al,1.0),1.0,f));}'));
 gl.bindAttribLocation(wprog,aP,'p');gl.bindAttribLocation(wprog,aT,'t');gl.bindAttribLocation(wprog,aC,'c');gl.linkProgram(wprog);if(!gl.getProgramParameter(wprog,gl.LINK_STATUS))console.log('diggy: water program',gl.getProgramInfoLog(wprog));
 const WU={};for(const k of['m','sky','light','fg','eye','tm','md','tv','wv'])WU[k]=gl.getUniformLocation(wprog,k);
@@ -1029,7 +1046,7 @@ function cv8(x,y,z,u,v,r){if(cbN+8>cb.length){const nb=new Float32Array(cb.lengt
 function boxFaces(x,y,z,x0,y0,z0,x1,y1,z1,tl,em){
   for(let f=0;f<6;f++){const F=FACES[f],d=F.d;
     const onEdge=(d[0]===1&&x1===1)||(d[0]===-1&&x0===0)||(d[1]===1&&y1===1)||(d[1]===-1&&y0===0)||(d[2]===1&&z1===1)||(d[2]===-1&&z0===0);
-    if(onEdge){const nx=x+d[0],ny=y+d[1],nz=z+d[2];if(ny<H&&(ny<0||nx<0||nz<0||nx>=W||nz>=D||OPAQUE[world[(ny*D+nz)*W+nx]]))continue}
+    if(onEdge){const nx=x+d[0],ny=y+d[1],nz=z+d[2];if(ny>=H?OPAQUE[getBlock(nx,ny,nz)]:(ny<0||nx<0||nz<0||nx>=W||nz>=D||OPAQUE[world[(ny*D+nz)*W+nx]]))continue}
     const t=f===2?tl[0]:f===3?tl[2]:tl[1],tx=t%8,ty=t>>3,u0=tx*TU+EU,u1=(tx+1)*TU-EU,vt=ty*TV+EV,vb=(ty+1)*TV-EV;
     const side=f!==2&&f!==3,vTop=side?vt+(1-y1)*(vb-vt):vt,vBot=side?vt+(1-y0)*(vb-vt):vb,s=em?3:lit(x+(onEdge?d[0]:0),y+(onEdge?d[1]:0),z+(onEdge?d[2]:0)),c=F.c,T=em?[1,1,1]:FT[f];
     for(let j=0;j<6;j++){const k=ORD[j],p=c[k];
@@ -1047,35 +1064,29 @@ function lit(nx,ny,nz){const tx=nx-lX0+1,tz=nz-lZ0+1,t=(tx>=0&&tz>=0&&tx<18&&tz<
   for(let i=0;i<lampL.length;i+=3){const dx=lampL[i]-nx-.5,dy=lampL[i+1]-ny-.5,dz=lampL[i+2]-nz-.5;if(dx>6.5||dx<-6.5||dz>6.5||dz<-6.5||dy>6.5||dy<-6.5)continue;
     const d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d<6.5){L+=(1-d/6.5)*.5;if(L>=1.15)return 1.15}}
   return L>1.15?1.15:L}
-const occ=(x,y,z)=>y<0||y>=H||x<0||z<0||x>=W||z>=D?0:OPAQUE[world[(y*D+z)*W+x]];
+const occ=(x,y,z)=>y<0||x<0||z<0||x>=W||z>=D?0:y>=H?OPAQUE[getBlock(x,y,z)]:OPAQUE[world[(y*D+z)*W+x]];
 // water faces go to their own list (drawn later, see-through); the top of the water is .12 below the cell top, sides that reach the surface ripple with it
 let wb=new Float32Array(1<<15),wbN=0;
 const isWet=b=>b===WATER||b===LILY;
 function wv(x,y,z,dp,kind,s){if(wbN+8>wb.length){const nb=new Float32Array(wb.length*2);nb.set(wb);wb=nb}wb[wbN++]=x;wb[wbN++]=y;wb[wbN++]=z;wb[wbN++]=dp;wb[wbN++]=kind;wb[wbN++]=s;wb[wbN++]=s;wb[wbN++]=s}
 function waterFaces(x,y,z){
-  const surf=!(y+1<H&&isWet(world[((y+1)*D+z)*W+x])),low=surf?.12:0;
-  let n=0;while(n<8&&y-n>=0&&isWet(world[((y-n)*D+z)*W+x]))n++;const dp=Math.min(1,(n-.5)/5);
+  const surf=!isWet(getBlock(x,y+1,z)),low=surf?.12:0;
+  let n=0;while(n<8&&y-n>=0&&isWet(getBlock(x,y-n,z)))n++;const dp=Math.min(1,(n-.5)/5);
   for(let f=0;f<6;f++){const F=FACES[f],nx=x+F.d[0],ny=y+F.d[1],nz=z+F.d[2];let nb;
-    if(ny>=H)nb=AIR;else if(ny<0)continue;else if(nx<0||nz<0||nx>=W||nz>=D){if(voidW||y<WL-1)continue;nb=AIR}else nb=world[(ny*D+nz)*W+nx];
+    if(ny>=H)nb=getBlock(nx,ny,nz);else if(ny<0)continue;else if(nx<0||nz<0||nx>=W||nz>=D){if(voidW||y<WL-1)continue;nb=AIR}else nb=world[(ny*D+nz)*W+nx];
     if(OPAQUE[nb]||isWet(nb))continue;
     const s=lit(nx,ny,nz),c=F.c;
     for(let j=0;j<6;j++){const p=c[ORD[j]];wv(x+p[0],y+p[1]-(p[1]?low:0),z+p[2],f===2?dp:Math.min(dp,.5),f===2?1:(p[1]&&surf?.5:0),s)}}
 }
-function buildChunk(cx,cz){
-  cbN=0;wbN=0;const x0=cx*CS,z0=cz*CS;lX0=x0;lZ0=z0;lampL=[];
-  for(let z=-1;z<=16;z++)for(let x=-1;x<=16;x++){const wx=x0+x,wz=z0+z;let y=0;if(wx>=0&&wz>=0&&wx<W&&wz<D){y=H-1;while(y>0){const b=world[(y*D+wz)*W+wx];if(OPAQUE[b]&&b!==LEAF&&b!==PINE)break;y--}}TOPL[(z+1)*18+x+1]=y}
-  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const L=chunkLamps(cx+dx,cz+dz);for(let i=0;i<L.length;i+=3)if(L[i]>x0-7&&L[i]<x0+23&&L[i+2]>z0-7&&L[i+2]<z0+23)lampL.push(L[i],L[i+1],L[i+2])}
-  // a field of hundreds of lamps would make every face slow: keep the 96 nearest the middle of the chunk (light is full there anyway)
-  if(lampL.length>96){const c=[];for(let i=0;i<lampL.length;i+=3)c.push([(lampL[i]-x0-8)**2+(lampL[i+2]-z0-8)**2,i]);c.sort((a,b)=>a[0]-b[0]);const n=[];for(let j=0;j<32;j++){const i=c[j][1];n.push(lampL[i],lampL[i+1],lampL[i+2])}lampL=n}
-  for(let y=0;y<H;y++)for(let z=z0;z<z0+CS;z++)for(let x=x0;x<x0+CS;x++){
-    const b=world[(y*D+z)*W+x];if(b===AIR)continue;
+// one block's faces (lane 3a: shared by the dense chunks and the tall sky's sections)
+function meshCell(x,y,z,b){
     const tl=TILES[b];
     if(PLANT[b]){const t=tl[1],tx=t%8,ty=t>>3,u0=tx*TU+EU,u1=(tx+1)*TU-EU,v0=ty*TV+EV,v1=(ty+1)*TV-EV;
       const pl=.92*lit(x,y,z),pb=pl*(AOON&&OPAQUE[getBlock(x,y-1,z)]?1:.9);for(const q of XQ)for(const o of[ORD,ORD2])for(let j=0;j<6;j++){const k=o[j],p=q[k],m=p[1]?pl:pb*.78;cv8c(x+p[0],y+p[1],z+p[2],(k===1||k===2)?u1:u0,k>=2?v0:v1,m*1.02,m,m*.9)}
-      continue}
-    if(isWet(b)){waterFaces(x,y,z);if(b===LILY)boxFaces(x,y,z,.04,.86,.04,.96,.9,.96,tl,0);continue}
+      return}
+    if(isWet(b)){waterFaces(x,y,z);if(b===LILY)boxFaces(x,y,z,.04,.86,.04,.96,.9,.96,tl,0);return}
     const shp=SHAPE[b];
-    if(shp===5)continue;
+    if(shp===5)return;
     if(shp){
       if(shp===1)boxFaces(x,y,z,0,0,0,1,.5,1,tl,0);
       else if(shp===2)boxFaces(x,y,z,0,0,0,1,.0625,1,tl,0);
@@ -1083,12 +1094,12 @@ function buildChunk(cx,cz){
         if(sz)boxFaces(x,y,z,0,0,.93,1,1,1,tl,0);else if(sx)boxFaces(x,y,z,.93,0,0,1,1,1,tl,0);else if(nx)boxFaces(x,y,z,0,0,0,.07,1,1,tl,0);else boxFaces(x,y,z,0,0,0,1,1,.07,tl,0)}
       else{const along=SOLID[getBlock(x-1,y,z)]||SOLID[getBlock(x+1,y,z)];
         if(along)boxFaces(x,y,z,0,0,0,.12,1,1,tl,0);else boxFaces(x,y,z,0,0,0,1,1,.12,tl,0)}
-      continue}
+      return}
     const low=b===WATER&&(y+1>=H||world[((y+1)*D+z)*W+x]!==WATER)?0.12:0,em=EMIT[b];
     for(let f=0;f<6;f++){
       const F=FACES[f],nx=x+F.d[0],ny=y+F.d[1],nz=z+F.d[2];
       let nb;
-      if(ny>=H)nb=AIR;else if(ny<0)continue;else if(nx<0||nz<0||nx>=W||nz>=D){if(voidW||y<WL-1)continue;nb=AIR}else nb=world[(ny*D+nz)*W+nx];
+      if(ny>=H)nb=getBlock(nx,ny,nz);else if(ny<0)continue;else if(nx<0||nz<0||nx>=W||nz>=D){if(voidW||y<WL-1)continue;nb=AIR}else nb=world[(ny*D+nz)*W+nx];
       if(OPAQUE[nb]||nb===b)continue;
       let t=f===2?tl[0]:f===3?tl[2]:tl[1];if(f===2&&GVAR[b]){let q=Math.imul(x,73856093)^Math.imul(z,19349663)^Math.imul(y,83492791);q=Math.imul(q^(q>>>13),1274126177);t=GVAR[b][(q>>>24)&3]}
       else if(GVS[b]){let q=Math.imul(x,73856093)^Math.imul(z,19349663)^Math.imul(y*7+f,83492791);q=Math.imul(q^(q>>>13),1274126177);t=GVS[b][(q>>>24)%GVS[b].length]}const tx=t%8,ty=t>>3;
@@ -1099,26 +1110,97 @@ function buildChunk(cx,cz){
         if(em)cv8(x+p[0],y+p[1]-(p[1]?low:0),z+p[2],(k===1||k===2)?u1:u0,k>=2?v0:v1,3);
         else cv8c(x+p[0],y+p[1]-(p[1]?low:0),z+p[2],(k===1||k===2)?u1:u0,k>=2?v0:v1,m*T[0],m*T[1],m*T[2])}
     }
-  }
+}
+function buildChunk(cx,cz){
+  cbN=0;wbN=0;const x0=cx*CS,z0=cz*CS;lX0=x0;lZ0=z0;lampL=[];
+  for(let z=-1;z<=16;z++)for(let x=-1;x<=16;x++){const wx=x0+x,wz=z0+z;let y=0;if(wx>=0&&wz>=0&&wx<W&&wz<D){y=H-1;while(y>0){const b=world[(y*D+wz)*W+wx];if(OPAQUE[b]&&b!==LEAF&&b!==PINE)break;y--}}TOPL[(z+1)*18+x+1]=y}
+  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const L=chunkLamps(cx+dx,cz+dz);for(let i=0;i<L.length;i+=3)if(L[i]>x0-7&&L[i]<x0+23&&L[i+2]>z0-7&&L[i+2]<z0+23)lampL.push(L[i],L[i+1],L[i+2])}
+  // a field of hundreds of lamps would make every face slow: keep the 96 nearest the middle of the chunk (light is full there anyway)
+  if(lampL.length>96){const c=[];for(let i=0;i<lampL.length;i+=3)c.push([(lampL[i]-x0-8)**2+(lampL[i+2]-z0-8)**2,i]);c.sort((a,b)=>a[0]-b[0]);const n=[];for(let j=0;j<32;j++){const i=c[j][1];n.push(lampL[i],lampL[i+1],lampL[i+2])}lampL=n}
+  for(let y=0;y<H;y++)for(let z=z0;z<z0+CS;z++)for(let x=x0;x<x0+CS;x++){
+    const b=world[(y*D+z)*W+x];if(b===AIR)continue;
+    meshCell(x,y,z,b)}
   const ch=chunks[cz*NCX+cx];
   gl.bindBuffer(gl.ARRAY_BUFFER,ch.buf);gl.bufferData(gl.ARRAY_BUFFER,cb.subarray(0,cbN),gl.DYNAMIC_DRAW);
   ch.count=cbN/8;ch.dirty=false;
   if(wbN||ch.wcount){gl.bindBuffer(gl.ARRAY_BUFFER,ch.wbuf);gl.bufferData(gl.ARRAY_BUFFER,wb.subarray(0,wbN),gl.DYNAMIC_DRAW)}ch.wcount=wbN/8;
 }
+// (lane 3a) a section of the tall sky: everything up there is under open sky (light 1, no lamp glow yet), corner shading as below
+function buildSec(m){cbN=0;wbN=0;const x0=m.cx*16,y0=m.sy*16,z0=m.cz*16,s=SEC.get(m.k);lX0=x0;lZ0=z0;lampL=[];TOPL.fill(-1);
+  if(s)for(let li=0;li<4096;li++){const b=s[li];if(b!==AIR)meshCell(x0+(li&15),y0+(li>>8),z0+((li>>4)&15),b)}
+  if(!m.buf)m.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);gl.bufferData(gl.ARRAY_BUFFER,cb.subarray(0,cbN),gl.DYNAMIC_DRAW);m.count=cbN/8;
+  if(wbN||m.wcount){if(!m.wbuf)m.wbuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.wbuf);gl.bufferData(gl.ARRAY_BUFFER,wb.subarray(0,wbN),gl.DYNAMIC_DRAW)}m.wcount=wbN/8;m.dirty=false;perf.sb++}
+function drawSections(pt0){if(!SECM.size)return;let built=0;const ey=P.y+1.6,lim=(FAR+14)*(FAR+14);
+  for(const m of SECM.values()){const dx=m.cx*16+8-P.x,dz=m.cz*16+8-P.z,dy=m.sy*16+8-ey;if(dx*dx+dz*dz>86*86||dx*dx+dy*dy+dz*dz>lim)continue;
+    if(m.dirty&&built<6&&(built===0||performance.now()-pt0<8)){buildSec(m);built++}
+    if(m.count){gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);bindAttr();gl.drawArrays(gl.TRIANGLES,0,m.count)}}}
+// THE TALL SKY, how it looks (lane 3a). skyAlt runs before anything is drawn: the far plane and the fog reach further the higher you are (the ground melts
+// away gently into the sky's colour), and above 150 the sky turns a deeper blue
+const DEEP=[.06,.15,.42];let altK=0;
+function skyAlt(sky){const y=P.y+1.6+P.lift,alt=Math.max(0,y-64),full=Math.min(600,86+alt*1.3);
+  FOG_WORLD[0]=Math.min(300,46+alt*.5);FOG_WORLD[1]=1/(full-FOG_WORLD[0]);FAR=Math.max(140,full+54);
+  altK=Math.max(0,Math.min(1,(y-150)/850));if(altK>0){const k=altK*.85,l=Math.max(.35,light);for(let i=0;i<3;i++)sky[i]=sky[i]*(1-k)+DEEP[i]*l*k}}
+// high up, the painted sky dome is washed with the deeper blue, and from about 500 up the stars come out even by day (all of them by 1,000)
+const IDM=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),hsBuf=gl.createBuffer();
+function highSky(VP,sky){const asp=cv.width/cv.height,a=[];
+  for(const[x,y]of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])a.push(x,y,.999,UW,VW,sky[0]+2,sky[1]+2,sky[2]+2);
+  gl.bindBuffer(gl.ARRAY_BUFFER,hsBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.DYNAMIC_DRAW);bindAttr();
+  gl.uniformMatrix4fv(uM,false,IDM);gl.uniform3f(uFg,1e5,0,0);gl.uniform2f(uGr,0,Math.min(1,altK*1.1));gl.enable(gl.BLEND);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,6);gl.disable(gl.BLEND);
+  const sk=Math.max(0,Math.min(1,(P.y-450)/550));
+  if(sk>0){const th=(tod-.275)*6.2832,c=Math.cos(th),s=Math.sin(th),Rz=new Float32Array([c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1]);
+    gl.uniformMatrix4fv(uM,false,mul4(viewProj(asp,[0,0,0]),Rz));gl.uniform2f(uGr,AOON,1);gl.uniform3f(uFg,1e5,0,1-sk);gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);bindAttr();gl.drawArrays(gl.TRIANGLES,0,skyStarN)}
+  gl.depthMask(true);gl.enable(gl.CULL_FACE);gl.uniform2f(uGr,AOON,1);gl.uniform3fv(uFg,FOG_WORLD);gl.uniformMatrix4fv(uM,false,VP)}
+// a deck of round cloud puffs at about 150 blocks: from above 150 the clouds are below you (they fade in from 105 up, so the ground view is unchanged)
+const deckBuf=gl.createBuffer();let deckN=0;
+function drawDeck(){const k=Math.max(0,Math.min(1,(P.y+1.6-105)/45));if(k<=0)return;
+  if(!deckN){const a=[],R=mul(77);for(let i=0;i<110;i++){const cx=64+(R()-.5)*1100,cz=64+(R()-.5)*1100,cy=147+R()*6;
+      for(let j=0;j<3;j++){const rx=9+R()*20,rz=rx*(.6+R()*.5),ox=(R()-.5)*rx,oz=(R()-.5)*rz,y=cy+j*1.1,sh=[.9,.96,1.02][j];
+        for(let q=0;q<14;q++){const a0=q/14*6.2832,a1=(q+1)/14*6.2832;
+          a.push(cx+ox,y,cz+oz,UW,VW,sh,sh,sh*1.03,cx+ox+Math.cos(a0)*rx,y,cz+oz+Math.sin(a0)*rz,UW,VW,sh,sh,sh*1.03,cx+ox+Math.cos(a1)*rx,y,cz+oz+Math.sin(a1)*rz,UW,VW,sh,sh,sh*1.03)}}}
+    deckN=a.length/8;gl.bindBuffer(gl.ARRAY_BUFFER,deckBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW)}
+  gl.bindBuffer(gl.ARRAY_BUFFER,deckBuf);bindAttr();gl.enable(gl.BLEND);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.uniform2f(uGr,AOON,.9*k);gl.drawArrays(gl.TRIANGLES,0,deckN);
+  gl.uniform2f(uGr,AOON,1);gl.enable(gl.CULL_FACE);gl.depthMask(true);gl.disable(gl.BLEND)}
+// the very top: a slowly turning rainbow ring floats one block above the top over the middle of the world (fly up through it), and high above it
+// the stars draw a critter's face that you can only see from up there (a pig: round face, two ears, a snout, two eyes)
+const topBuf=gl.createBuffer(),RAIN=[[1,.36,.42],[1,.62,.3],[1,.88,.34],[.46,.9,.46],[.4,.7,1],[.56,.5,1],[.86,.5,.95]];
+const PIGSTARS=(()=>{const a=[];for(let i=0;i<14;i++)a.push([Math.cos(i/14*6.2832),Math.sin(i/14*6.2832)]);a.push([-.95,1.35],[-.55,1.12],[.95,1.35],[.55,1.12],[-.4,.28],[.4,.28],[-.13,-.3],[.13,-.3]);
+  for(let i=0;i<8;i++)a.push([Math.cos(i/8*6.2832)*.4,-.3+Math.sin(i/8*6.2832)*.27]);return a})();
+function drawTop(){const k=Math.max(0,Math.min(1,(P.y-(YMAX-420))/300));if(k<=0)return;const a=[],cx=W/2,cz=D/2,cy=YMAX+1,sp=calmOn()?0:nowS*.25;
+  for(let b=0;b<7;b++){const r0=6+b*.6,r1=r0+.6,c=RAIN[b];for(let q=0;q<40;q++){const a0=q/40*6.2832+sp,a1=(q+1)/40*6.2832+sp,
+      p=[[Math.cos(a0)*r0,Math.sin(a0)*r0],[Math.cos(a0)*r1,Math.sin(a0)*r1],[Math.cos(a1)*r1,Math.sin(a1)*r1],[Math.cos(a1)*r0,Math.sin(a1)*r0]];
+    for(const j of[0,1,2,0,2,3])a.push(cx+p[j][0],cy,cz+p[j][1],UW,VW,2+c[0],2+c[1],2+c[2])}}
+  const sy=YMAX+260,sc=70,ss=2.6;for(const[u,v]of PIGSTARS){const x=cx+u*sc,z=cz-v*sc;for(const[du,dv]of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])a.push(x+du*ss,sy,z+dv*ss,UW,VW,2.98,2.95,2.7)}
+  gl.bindBuffer(gl.ARRAY_BUFFER,topBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.DYNAMIC_DRAW);bindAttr();
+  gl.enable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.uniform3f(uFg,1e5,0,0);gl.uniform2f(uGr,AOON,k);gl.drawArrays(gl.TRIANGLES,0,a.length/8);
+  gl.uniform2f(uGr,AOON,1);gl.uniform3fv(uFg,WS.fog||FOG_WORLD);gl.enable(gl.CULL_FACE);gl.disable(gl.BLEND)}
+// reaching the top, and flying up through the ring, each get a burst of stars and a few words (once per world for the top, every time for the ring)
+let topPrevY=0;
+function topCheck(){const y=P.y,dr=Math.hypot(P.x-W/2,P.z-D/2);
+  if(y>=YMAX-2&&!gst.top){gst.top=1;chime();toast('⭐ You reached the top of the sky, 2,000 blocks up. Look up at the stars.');for(let i=0;i<4;i++)puff(P.x+Math.sin(i)*2,y+1.5,P.z+Math.cos(i)*2,[2.95,2.8,2.2],6,2.2);saveSoon()}
+  if(topPrevY<YMAX+1&&y+1>=YMAX+1&&dr<6){gst.ring=(gst.ring|0)+1;chime();toast('🌈 You flew through the rainbow ring at the top of the sky.');for(let b=0;b<7;b++)puff(P.x+Math.cos(b)*3,YMAX+1,P.z+Math.sin(b)*3,RAIN[b].map(v=>v*2.9),5,2.6);saveSoon()}
+  topPrevY=y+1}
 // once a frame, after the sky: what the water pass needs, and the look from under water (the water's own colour close around you, light from above)
-function waterEnv(VP,sky){WS.vp=VP;WS.sky=sky;WS.fog=FOG_WORLD;
+function waterEnv(VP,sky){if(altK>0)highSky(VP,sky);WS.vp=VP;WS.sky=sky;WS.fog=FOG_WORLD;
   WS.uw=getBlock(Math.floor(P.x),Math.floor(P.y+1.6+P.lift),Math.floor(P.z))===WATER?1:0;
   if(WS.uw){const k=Math.max(.22,light),c=[UWC[0]*k,UWC[1]*k,UWC[2]*k];gl.clearColor(c[0],c[1],c[2],1);gl.clear(gl.COLOR_BUFFER_BIT);WS.sky=c;WS.fog=FOG_UW;gl.uniform3fv(uSky,c);gl.uniform3fv(uFg,FOG_UW)}}
 // all the water near you, far chunks first, blended over what is already drawn (no depth writes, both sides of every face)
+// translucent things in the right order: the cloud deck at 150 is drawn before the water when you are under it, after it when you are above it; the top of the sky last
+function drawWater(){const above=P.y+1.6>151;if(!above)drawDeck();waterPass();if(above)drawDeck();drawTop()}
 const wOrd=[];
-function drawWater(){wOrd.length=0;
+function waterPass(){wOrd.length=0;
   for(let i=0;i<chunks.length;i++){const ch=chunks[i];if(!ch.wcount)continue;const dx=(i%NCX)*CS+8-P.x,dz=Math.floor(i/NCX)*CS+8-P.z,dd=dx*dx+dz*dz;if(dd>86*86)continue;wOrd.push([dd,ch])}
+  for(const m of SECM.values()){if(!m.wcount)continue;const dx=m.cx*16+8-P.x,dz=m.cz*16+8-P.z,dy=m.sy*16+8-P.y,dd=dx*dx+dz*dz+dy*dy;if(dd>(FAR+14)*(FAR+14))continue;wOrd.push([dd,m])}
   if(!wOrd.length)return;wOrd.sort((a,b)=>b[0]-a[0]);useWater(false);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);
   for(const[,ch]of wOrd){gl.bindBuffer(gl.ARRAY_BUFFER,ch.wbuf);bindAttr();gl.drawArrays(gl.TRIANGLES,0,ch.wcount)}
   gl.enable(gl.CULL_FACE);gl.depthMask(true);gl.disable(gl.BLEND);doneWater()}
 function dirtyAt(x,z){if(x<0||z<0||x>=W||z>=D)return;chunks[(z>>4)*NCX+(x>>4)].dirty=true}
-function setBlock(x,y,z,b){const i=I(x,y,z);if(EMIT[b]||EMIT[world[i]]){if(x>=0&&z>=0&&x<W&&z<D)LAMPS[(z>>4)*NCX+(x>>4)]=null}if(EMIT[b]||EMIT[world[i]])for(let dz=-6;dz<=6;dz+=6)for(let dx=-6;dx<=6;dx+=6)dirtyAt(x+dx,z+dz);world[i]=b;diffs[i]=b;mapDirty=true;if(b===COIN)coins.add(i);else coins.delete(i);if(Net.on&&!Net.applying)Net.edits.push(i,b);dirtyAt(x,z);dirtyAt(x-1,z);dirtyAt(x+1,z);dirtyAt(x,z-1);dirtyAt(x,z+1);saveSoon()}
+// (lane 3a) a block in the tall sky: stored in its section; that section (and a neighbour when the block is on its edge) is meshed again
+function setHigh(x,y,z,b){if(y>=YMAX||x<0||z<0||x>=W||z>=D)return;const i=I(x,y,z);hiSet(x,y,z,b);diffs[i]=b;mapDirty=true;if(b===COIN)coins.add(i);else coins.delete(i);if(Net.on&&!Net.applying)Net.edits.push(i,b);
+  const lx=x&15,ly=y&15,lz=z&15;secDirty(x,y,z);if(lx===0)secDirty(x-1,y,z);if(lx===15)secDirty(x+1,y,z);if(lz===0)secDirty(x,y,z-1);if(lz===15)secDirty(x,y,z+1);if(ly===15)secDirty(x,y+1,z);
+  if(y===H)dirtyAt(x,z);else if(ly===0)secDirty(x,y-1,z);saveSoon()}
+function secDirty(x,y,z){if(x<0||z<0||x>=W||z>=D||y<H||y>=YMAX)return;const m=SECM.get(secKey(x,y,z));if(m)m.dirty=true}
+function setBlock(x,y,z,b){if(y>=H){setHigh(x,y,z,b);return}const i=I(x,y,z);if(EMIT[b]||EMIT[world[i]]){if(x>=0&&z>=0&&x<W&&z<D)LAMPS[(z>>4)*NCX+(x>>4)]=null}if(EMIT[b]||EMIT[world[i]])for(let dz=-6;dz<=6;dz+=6)for(let dx=-6;dx<=6;dx+=6)dirtyAt(x+dx,z+dz);world[i]=b;diffs[i]=b;mapDirty=true;if(b===COIN)coins.add(i);else coins.delete(i);if(Net.on&&!Net.applying)Net.edits.push(i,b);dirtyAt(x,z);dirtyAt(x-1,z);dirtyAt(x+1,z);dirtyAt(x,z-1);dirtyAt(x,z+1);saveSoon()}
 
 // ---------- sound + toast ----------
 let ac=null;
@@ -1214,6 +1296,8 @@ function hurt(n){
   if(hp<=0){hp=10;spawn();petsHome();toast(home?'😵 You fainted! You woke up safe at home.':'😵 You fainted! You woke up safe at the village.')}
   saveSoon();
 }
+// (lane 3a) flying up and down speeds up smoothly with height: 7 blocks a second near the ground, 120 at most (2,000 blocks in about half a minute)
+const flyV=y=>Math.min(120,7+.12*Math.max(0,y-40));
 function stepPlayer(dt){
   let mx=inp.mx,mf=inp.mf;
   if(keys.KeyW||keys.ArrowUp)mf+=1;if(keys.KeyS||keys.ArrowDown)mf-=1;if(keys.KeyD||keys.ArrowRight)mx+=1;if(keys.KeyA||keys.ArrowLeft)mx-=1;
@@ -1233,13 +1317,13 @@ function stepPlayer(dt){
   if(wz){const nz=P.z+wz*dt;if(!hits(P.x,P.y,nz))P.z=nz;else if(step(P.x,nz)){P.z=nz;P.y+=.5}else blocked=true}
   const jump=inp.jump||keys.Space,down=inp.down||keys.ShiftLeft||keys.ShiftRight;
   const lad=!fly&&onLadder(P.x,P.y,P.z);
-  if(fly){P.vy=(jump?7:0)-(down?7:0);P.fallTop=P.y}
+  if(fly){const vs=flyV(P.y);P.vy=(jump?vs:0)-(down?vs:0);P.fallTop=P.y}
   else if(lad){const up=jump||mf>.2;P.vy=up?3.4:(down||mf<-.2)?-3.2:-1.1;P.fallTop=P.y;
     // at the top of a ladder give a little hop so you can step off onto the floor
     if(up&&getBlock(fx,Math.floor(P.y+.1)+1,fz)!==LADDER&&!hits(P.x,P.y+1,P.z))P.vy=5.6}
   // SWIMMING (lane 3a): you float by yourself with your eyes just above the surface; DIVE (held) takes you down and you rise again when you let go;
   // JUMP lifts you out, and swimming into a bank climbs it (a one-block bank is always enough). No drowning, no air to watch.
-  else if(bodyWet){P.fallTop=P.y;let sy=Math.floor(P.y+.9);while(sy<H-1&&getBlock(fx,sy+1,fz)===WATER)sy++;const rest=sy+.88-1.32;
+  else if(bodyWet){P.fallTop=P.y;let sy=Math.floor(P.y+.9);while(sy<YMAX-1&&getBlock(fx,sy+1,fz)===WATER)sy++;const rest=sy+.88-1.32;
     if(down)P.vy=Math.max(-3.2,P.vy-10*dt);
     else{P.vy+=((rest-P.y)*12-P.vy*4.5)*dt;if(P.vy>3.2)P.vy=3.2;if(P.vy<-3.2)P.vy=-3.2}
     if(jump&&P.y>rest-.35)P.vy=Math.max(P.vy,4.6);else if(jump)P.vy=Math.max(P.vy,3.2);
@@ -1255,6 +1339,8 @@ function stepPlayer(dt){
   else{if(P.vy<0){let sn=Math.floor(ny)+.5;if(sn<ny||hits(P.x,sn,P.z))sn=Math.floor(ny)+1;if(!hits(P.x,sn,P.z))P.y=sn;P.ground=true;
       const drop=P.fallTop-P.y;P.fallTop=P.y;if(drop>4.5&&!feetWet&&!fly&&!P.safe&&!RUL.soft)hurt(Math.floor(drop-3.5));P.safe=false}
     P.vy=0}
+  if(P.y>YMAX+3){P.y=YMAX+3;if(P.vy>0)P.vy=0}
+  if(P.y>YMAX-430)topCheck();else topPrevY=P.y+1;
   if(P.y<-10&&!(run.on&&toCp('🏁 Oops! Back you go. Keep racing!'))){spawn();petsHome();if(voidW)toast('☁️ Whoops! You floated back home. You kept all your stuff.')}
 }
 
@@ -1528,12 +1614,13 @@ function drawShadows(){if(!shN||!AOON)return;gl.bindBuffer(gl.ARRAY_BUFFER,shBuf
 
 // ---------- camera math ----------
 function fwd(){const cp=Math.cos(P.pitch);return[Math.sin(P.yaw)*cp,Math.sin(P.pitch),-Math.cos(P.yaw)*cp]}
+let FAR=140; // (lane 3a) the far plane: 140 on the ground, further out high in the sky (skyAlt)
 function viewProj(asp,eye){
   const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),sp=Math.sin(P.pitch),cp=Math.cos(P.pitch);
   const r=[cy,0,sy],u=[-sy*sp,cp,cy*sp],f=[sy*cp,sp,-cy*cp],nt=nowS-JU.nudge,e=eye||[P.x,P.y+1.6+P.lift-(nt<.14?Math.sin(nt/.14*Math.PI)*.035:0),P.z];
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const V=[r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r,e),-dot(u,e),dot(f,e),1];
-  const fo=1/Math.tan((asp<1?80:70)*Math.PI/360),nr=.08,fr=140;
+  const fo=1/Math.tan((asp<1?80:70)*Math.PI/360),nr=.08,fr=FAR;
   const Pm=[fo/asp,0,0,0,0,fo,0,0,0,0,(fr+nr)/(nr-fr),-1,0,0,2*fr*nr/(nr-fr),0];
   const o=new Float32Array(16);
   for(let c=0;c<4;c++)for(let rr=0;rr<4;rr++){let s=0;for(let k=0;k<4;k++)s+=Pm[k*4+rr]*V[c*4+k];o[c*4+rr]=s}
@@ -1810,13 +1897,13 @@ function cropDrops(b){
   toast(wheat?'🌾 Wheat! Craft 3 wheat into bread.':'🥕 Crunchy carrots!');chime();done('harvest');
 }
 function breakBlock(x,y,z,hb){
-  if(isDoor(hb)){let y0=y;while(y0>0&&isDoor(getBlock(x,y0-1,z)))y0--;let y1=y;while(y1<H-1&&isDoor(getBlock(x,y1+1,z)))y1++;
+  if(isDoor(hb)){let y0=y;while(y0>0&&isDoor(getBlock(x,y0-1,z)))y0--;let y1=y;while(y1<YMAX-1&&isDoor(getBlock(x,y1+1,z)))y1++;
     for(let yy=y0;yy<=y1;yy++)setBlock(x,yy,z,AIR)}
   else setBlock(x,y,z,hb===LILY?WATER:AIR);
   if(G.world==='one'&&x===OBX&&y===OBY&&z===OBZ)obAdvance();
   blip(140+Math.random()*60,.05);juiceBreak(x,y,z,hb);
   if(isCrop(hb)){delete crops[I(x,y,z)];cropDrops(hb)}
-  if(hb!==FARM&&y+1<H&&PLANT[getBlock(x,y+1,z)]){const ab=getBlock(x,y+1,z);setBlock(x,y+1,z,AIR);if(isCrop(ab)){delete crops[I(x,y+1,z)];cropDrops(ab)}}
+  if(hb!==FARM&&y+1<YMAX&&PLANT[getBlock(x,y+1,z)]){const ab=getBlock(x,y+1,z);setBlock(x,y+1,z,AIR);if(isCrop(ab)){delete crops[I(x,y+1,z)];cropDrops(ab)}}
   else if(hb===FARM&&y+1<H&&isCrop(getBlock(x,y+1,z))){const ab=getBlock(x,y+1,z);setBlock(x,y+1,z,AIR);delete crops[I(x,y+1,z)];cropDrops(ab)}
   bump('dug');
   if(hb===GCHEST){huntFound(x,y,z);return}
@@ -1867,7 +1954,7 @@ function bucketUse(hit){
   if(!gst.bk){if(!hit||!hit.water){toast('🪣 Point at water to fill your bucket.');return}
     setBlock(hit.x,hit.y,hit.z,AIR);gst.bk=1;puff(hit.x,hit.y+.7,hit.z,[.5,.85,.95],6,1.6);blip(520,.08,'sine');toast('🪣 Your bucket is full. Point somewhere and tap to pour.')}
   else{if(!hit){toast('🪣 Point at the ground to pour the water.');return}
-    const x=hit.px,y=hit.py,z=hit.pz;if(y<0||y>=H||x<0||z<0||x>=W||z>=D)return;const cur=getBlock(x,y,z);if(cur!==AIR&&!(PLANT[cur]&&!isCrop(cur)))return;
+    const x=hit.px,y=hit.py,z=hit.pz;if(y<0||y>=YMAX||x<0||z<0||x>=W||z>=D)return;const cur=getBlock(x,y,z);if(cur!==AIR&&!(PLANT[cur]&&!isCrop(cur)))return;
     pourWater(x,y,z);gst.bk=0;puff(x,y+.7,z,[.5,.85,.95],6,1.6);blip(330,.1,'sine');done('pour')}
   renderHot();saveSoon()}
 // the ray through a point on the screen: a tap acts on what the finger touched, not only on what is under the crosshair
@@ -1894,19 +1981,22 @@ function act(place,rep,dir){
     const b=selB;if(b<=0)return;
     let x=hit.px,y=hit.py,z=hit.pz;if((PLANT[hb]&&!isCrop(hb))||(hit.water&&b!==WATER)){x=hit.x;y=hit.y;z=hit.z}
     if(b===LILY&&!(getBlock(x,y,z)===WATER&&getBlock(x,y+1,z)!==WATER)){toast('Lily pads float on top of water.');return}
-    if(y<0||y>=H||x<0||z<0||x>=W||z>=D){if(y>=H)toast('That is as high as the sky goes!');return}
+    if(y<0||y>=YMAX||x<0||z<0||x>=W||z>=D){if(y>=YMAX)toast('⭐ This is the very top of the sky, 2,000 blocks up. Nothing can go higher.');return}
     const cur=getBlock(x,y,z);if(SOLID[cur]||SHAPE[cur]||isCrop(cur))return;
     if(PLANT[b]||b===CARPET||b===PETBED){if(!solidAt(x,y-1,z))return}
     else if(b===LADDER){if(!(solidAt(x+1,y,z)||solidAt(x-1,y,z)||solidAt(x,y,z+1)||solidAt(x,y,z-1))){toast('🪜 Ladders need a wall to lean on.');return}}
     else if(SOLID[b]&&x<P.x+.3&&x+1>P.x-.3&&y<P.y+1.8&&y+1>P.y&&z<P.z+.3&&z+1>P.z-.3){
+      // (lane 3a) the pillar helper: looking down at the block under your own feet, you hop up one and the new block goes under you
+      if(P.pitch<-1.05&&hit.x===Math.floor(P.x)&&hit.z===Math.floor(P.z)&&hit.y===Math.floor(P.y+.01)-1&&hit.py===hit.y+1&&y+1<YMAX&&!hits(P.x,y+1,P.z)){P.y=y+1;P.vy=0;P.fallTop=P.y;P.ground=true}
       // bridge helper for the sky worlds: tap the block under your feet and the new block goes out in front of you
-      if(!voidW||hit.y>=P.y||hit.y<P.y-1.1)return;
+      else if(!voidW||hit.y>=P.y||hit.y<P.y-1.1)return;
+      else{
       const sx=Math.sin(P.yaw),sz=-Math.cos(P.yaw),ax=Math.abs(sx)>Math.abs(sz);
       x=hit.x+(ax?Math.sign(sx):0);y=hit.y;z=hit.z+(ax?0:Math.sign(sz));
-      if(x<0||z<0||x>=W||z>=D||getBlock(x,y,z)!==AIR)return}
+      if(x<0||z<0||x>=W||z>=D||getBlock(x,y,z)!==AIR)return}}
     if(mode===1){if(!(inv[b]>0))return;inv[b]--}
     setBlock(x,y,z,b);if(b!==WATER)juicePlace(x,y,z,b);
-    if(b===DOOR&&y+1<H&&getBlock(x,y+1,z)===AIR)setBlock(x,y+1,z,DOOR);
+    if(b===DOOR&&y+1<YMAX&&getBlock(x,y+1,z)===AIR)setBlock(x,y+1,z,DOOR);
     if(b===CHEST)(gst.pc=gst.pc||{})[I(x,y,z)]=1;
     bump('placed');if(!gst['k'+b]){gst['k'+b]=1;bump('kinds')}if(b>=CB0&&b<CB0+8)done('paint');
     blip(220,.06);if(mode===1)renderHot();
@@ -2200,7 +2290,7 @@ function enterWorld(){
   spawn(true);
   // restore the saved spot (only if it is still a free, sensible place)
   const s=saved.P;let back=false;
-  if(s&&isFinite(s.x)&&isFinite(s.y)&&isFinite(s.z)&&s.x>0&&s.z>0&&s.x<W&&s.z<D&&s.y>0&&s.y<H+4&&!hits(s.x,s.y,s.z)){
+  if(s&&isFinite(s.x)&&isFinite(s.y)&&isFinite(s.z)&&s.x>0&&s.z>0&&s.x<W&&s.z<D&&s.y>0&&s.y<YMAX+4&&!hits(s.x,s.y,s.z)){
     P.x=s.x;P.y=s.y;P.z=s.z;P.yaw=+s.yaw||0;P.pitch=Math.max(-1.5,Math.min(1.5,+s.pitch||0));P.fallTop=P.y;back=true}
   if(netGuest)animals=[];else{spawnAnimals();addPets(saved.pets);if(!back)frameCritters()}
   if(game==='card'&&!netGuest&&!gst.wgift){gst.wgift=1;const g=wc[7],add=(b,n)=>{inv[b]=(inv[b]||0)+n};
@@ -2318,7 +2408,7 @@ function worldFile(o,m){const r=toRec(o);r.blocks=b64(r.blocks);return JSON.stri
 function readWorldFile(txt){let f;try{f=JSON.parse(txt)}catch(e){return null}
   if(!f||f.diggy!=='world'||!f.save||typeof f.save.blocks!=='string'||!KINDS[f.kind])return null;
   let o;try{const r=Object.assign({},f.save,{blocks:unb64(f.save.blocks)});o=fromRec(r)}catch(e){return null}
-  if(!o||!GAMES[o.game])return null;for(const k in o.diffs){const i=+k,b=o.diffs[k];if(!(i>=0&&i<W*D*H)||!(b>=0&&b<NB))return null}
+  if(!o||!GAMES[o.game])return null;for(const k in o.diffs){const i=+k,b=o.diffs[k];if(!(i>=0&&i<W*D*YMAX)||!(b>=0&&b<NB))return null}
   return {kind:f.kind,save:o,thumb:typeof f.thumb==='string'&&f.thumb.startsWith('data:image/')?f.thumb:''}}
 async function saveCopy(){if(!wid||netGuest)return;saveNow();const m=metaOf(wid),o=mem[wid];if(!o)return;
   const name='diggy-critters-'+(KINDS[m.kind]||KINDS.creative).n.toLowerCase().replace(/ /g,'-')+'-'+new Date().toISOString().slice(0,10)+'.json',txt=worldFile(o,m);
@@ -2661,7 +2751,7 @@ const tune={cell:-1,n:0,t:0,last:0},run={on:false,arm:false,t:0,n:0,cp:null,cpk:
 const RKIT=[[GSTART,'Stand on it, then step off. The clock starts!'],[GCHECK,'Touch it to save your spot in the race.'],[GFIN,'Reach it to stop the clock. Confetti!'],
  [COIN,'Grab coins on the way. They come back for every race.'],[BOUNCY,'Boing! A really big jump.'],[OOPS,'Touch it and you go back to your last checkpoint.']];
 const fmtT1=s=>Math.floor(s/60)+':'+(s%60<10?'0':'')+(s%60).toFixed(1);
-function coinScan(){coins.clear();for(const k in diffs)if(diffs[k]===COIN&&world[+k]===COIN)coins.add(+k)}
+function coinScan(){coins.clear();for(const k in diffs)if(diffs[k]===COIN&&(+k<WDH?world[+k]:hiAt(+k))===COIN)coins.add(+k)}
 function toCp(msg){const c=run.cp||run.st;if(!c)return false;let y=c[1];while(y<H&&hits(c[0],y,c[2]))y++;
   P.x=c[0];P.y=y+.01;P.z=c[2];P.vy=0;P.fallTop=P.y;P.safe=true;toast(msg);blip(240,.14,'triangle');return true}
 function finishRun(){
@@ -3158,7 +3248,7 @@ function drawPlayers(dt,VP){
 const DAY=HOR,NIGHT=[.03,.05,.14];
 const stats=$('stats'),wetEl=$('wet');let lastT=performance.now(),statK='',obT=0,regenT=0,gloopT=3,cropT=0,placeT=0,autoT=0,mapT=9;
 // script time per frame and per chunk build, for the phone performance check (read through __dbg.perf)
-const perf={n:0,sum:0,max:0,dynMax:0,bn:0,bsum:0,bmax:0,reset(){this.n=this.sum=this.max=this.dynMax=this.bn=this.bsum=this.bmax=0}};
+const perf={n:0,sum:0,max:0,dynMax:0,bn:0,bsum:0,bmax:0,sb:0,reset(){this.n=this.sum=this.max=this.dynMax=this.bn=this.bsum=this.bmax=this.sb=0}};
 let pops=0;
 function frame(now){
   const pt0=performance.now();pops=0;
@@ -3195,6 +3285,7 @@ function frame(now){
   light=(mode===1||RUL.sky===2)?lightAt(tod):1;
   const lk=(light-.62)/.38,sky=skyCols(lk);
   if(wx.amt>0){const g=(sky[0]+sky[1]+sky[2])/3,m=.45*wx.amt;for(let i=0;i<3;i++)sky[i]=sky[i]*(1-m)+g*m;light*=1-.1*wx.amt}
+  skyAlt(sky);
 
   if(panelKind==='maker')drawPreview();
   gl.viewport(0,0,cv.width,cv.height);gl.clearColor(sky[0],sky[1],sky[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -3210,6 +3301,7 @@ function frame(now){
     if(ch.dirty&&built<4&&(built===0?!pops||performance.now()-pt0<3:performance.now()-pt0<6)){const b0=performance.now();buildChunk(cx,cz);built++;const bt=performance.now()-b0;perf.bn++;perf.bsum+=bt;if(bt>perf.bmax)perf.bmax=bt}
     if(ch.dirty&&dx*dx+dz*dz<48*48)nearDirty++;
     if(!ch.count)continue;gl.bindBuffer(gl.ARRAY_BUFFER,ch.buf);bindAttr();gl.drawArrays(gl.TRIANGLES,0,ch.count)}
+  drawSections(pt0);
   drawSea();
   if(coverUp&&booted&&((!nearDirty&&!mapDirty)||performance.now()-coverT0>8000))coverOff();
   dynN=0;shN=0;BEYE=[P.x,P.y+1.6+P.lift,P.z];
@@ -3293,6 +3385,9 @@ try{const sb=$('sensb');if(sb&&!$('simpb')){const b=document.createElement('butt
   b.addEventListener('click',()=>{sets.simple=sets.simple?0:1;setSimpleLook(sets.simple);up();saveSets()})}}catch(e){}
 if(sets.simple)setSimpleLook(1);
 window.__dbg.look={setSimple:setSimpleLook,get on(){return AOON},JU,eyeInGround};
+// (lane 3a) test hooks for water and the tall sky
+window.__dbg.tall={SEC,SECM,YMAX,flyV,hiGet,get FAR(){return FAR},get altK(){return altK}};window.__dbg.water={WS};
+Object.assign(window.__dbg.B,{LILY,BRICK,ICE,BUCKET}); // (lane 3a) blocks the water tests need
 })();
 </script>
 </body>

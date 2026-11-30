@@ -41,7 +41,7 @@ ok('dive_down_then_rise', deep < 33.2 && back > 35.95 && back < 36.6 && dv[2] >=
 await pg.screenshot({ path: S + 'w_swim_test.png' });
 // 4. swim into the one-block bank and you climb out onto it
 await pg.evaluate(`()=>{const d=__dbg;d.P.yaw=Math.PI/2;d.P.pitch=0;d.inp.mf=1}`);
-await pg.wait_game(3000);
+for (let i = 0; i < 30; i++) { await pg.wait_game(200); if (await pg.evaluate(`()=>__dbg.P.x>89.2`)) break }
 r = await pg.evaluate(`()=>{const d=__dbg;d.inp.mf=0;return {x:+d.P.x.toFixed(2),y:+d.P.y.toFixed(2),swim:!!d.P.swim}}`);
 ok('climbs_out_onto_bank', r.x > 88.5 && r.y >= 36.9 && !r.swim, r);
 
@@ -58,8 +58,8 @@ await pg.evaluate(`()=>{const d=__dbg,B=d.B;stand(83,32,46);d.P.vy=0;aim(83.5,31
 r = await pg.evaluate(`()=>[__dbg.getBlock(83,32,43),__dbg.getBlock(83,32,44),__dbg.B.BRICK]`);
 ok('block_placed_under_water', r[0] === r[2] || r[1] === r[2], r);
 // 7. the bucket: scoop a surface block of water, then pour it on dry ground; the bucket is in the creative bar, the Water block too
-await pg.evaluate(`()=>{const d=__dbg,B=d.B;stand(90,37,46);aim(87.5,35.95,46.5);d.setSel(-9);d.act(true)}`);
-r = await pg.evaluate(`()=>({cell:__dbg.getBlock(87,35,46),full:__dbg.gst.bk,inBar:__dbg.hotList.includes(-9)&&__dbg.hotList.includes(__dbg.B.WATER)&&__dbg.hotList.includes(__dbg.B.LILY)})`);
+await pg.evaluate(`()=>{const d=__dbg,B=d.B;stand(89,37,46);aim(86.5,35.95,46.5);d.setSel(-9);d.act(true)}`);
+r = await pg.evaluate(`()=>({cell:__dbg.getBlock(86,35,46),full:__dbg.gst.bk,inBar:__dbg.hotList.includes(-9)&&__dbg.hotList.includes(__dbg.B.WATER)&&__dbg.hotList.includes(__dbg.B.LILY)})`);
 ok('bucket_scoops', r.cell === 0 && r.full === 1 && r.inBar, r);
 await pg.evaluate(`()=>{const d=__dbg;aim(90.5,37,43.5);d.act(true)}`);
 r = await pg.evaluate(`()=>({cell:__dbg.getBlock(90,37,43),full:__dbg.gst.bk,W:__dbg.B.WATER})`);
@@ -78,7 +78,7 @@ await pg.evaluate(`()=>{const d=__dbg,B=d.B;stand(89,37,46);aim(91.5,37,44.5);d.
 r = await pg.evaluate(`()=>__dbg.getBlock(91,37,44)`);
 ok('lily_refused_on_ground', r === 0, r);
 // 9. the old flat world (world version 2) keeps its land exactly: no pond appears under an old build
-r = await pg.evaluate(`async()=>{const d=__dbg;d.gst.wv=2;d.enterWorld();await new Promise(r=>setTimeout(r,300));let w=0;for(let z=45;z<70;z++)for(let x=38;x<62;x++)if(d.getBlock(x,30,z)===d.B.WATER)w++;d.gst.wv=3;d.enterWorld();return w}`);
+r = await pg.evaluate(`async ()=>{const d=__dbg;d.gst.wv=2;d.enterWorld();await new Promise(r=>setTimeout(r,300));let w=0;for(let z=45;z<70;z++)for(let x=38;x<62;x++)if(d.getBlock(x,30,z)===d.B.WATER)w++;d.gst.wv=3;d.enterWorld();return w}`);
 ok('old_flat_world_untouched', r === 0, r);
 ok('no_page_errors', errs.length === 0, errs);
 await b.close(); end();
