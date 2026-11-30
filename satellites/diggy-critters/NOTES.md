@@ -277,3 +277,8 @@ Before, 4x throttle: village median 2.2 ms (p95 8.8, worst 12.7), whole world 6.
 - A placed block pops in (a copy that swells 22% tall and settles in 0.2 s). In Survival a small copy of a dug block arcs down toward the bar in 0.45 s.
 - Caps: one shake, four pops, six arcs at once, on top of the existing 180-particle pool. All of it is off under Calm (which follows prefers-reduced-motion) and the simple look; then a break is 5 small puffs as before.
 - Touches outside the look's own code, kept to single calls for the merge: `breakBlock` calls `juiceBreak` instead of `puff`, `act` calls `juicePlace` after placing, `viewProj` adds the dip to the eye.
+
+## 7. No void
+- A calm sea plane at water height runs from the world's edge 420 blocks out on every side; the fog melts it into the horizon. The land's edge faces are now drawn (down to just under the sea), so the edge reads as a coast, not a cut.
+- Below the horizon the sky dome is sea-tinted, so looking down past the edge never shows sky; in the sky worlds it is a white bank of cloud instead (no sea there).
+- With the eye inside solid ground the picture is a deep earthy dark (0.2/0.15/0.17), never the world seen through from below.

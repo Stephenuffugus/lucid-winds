@@ -1230,6 +1230,13 @@ function drawHalos(){const nk=Math.max(0,Math.min(1,(.92-light)/.22));if(nk<=0||
   gl.bindBuffer(gl.ARRAY_BUFFER,haBuf);gl.bufferData(gl.ARRAY_BUFFER,haA.subarray(0,k),gl.DYNAMIC_DRAW);bindAttr();
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.uniform2f(uGr,1,.55*nk);gl.drawArrays(gl.TRIANGLES,0,k/8);
   gl.uniform2f(uGr,AOON,1);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.CULL_FACE);gl.depthMask(true);gl.disable(gl.BLEND)}
+// THE LOOK (30 Nov): no void. Around the world a soft sea runs out to the horizon (the fog melts it into the sky); sky worlds have a bank of cloud below instead (the sky dome)
+const seaBuf=gl.createBuffer();let seaN=0;
+function drawSea(){if(voidW)return;if(!seaN){const y=WL+.88,c=blockCol(WATER).map((v,i)=>v*[1.02,1.01,.97][i]),a=[],R=420,q=(x0,z0,x1,z1)=>{for(const[x,z]of[[x0,z1],[x1,z1],[x1,z0],[x0,z1],[x1,z0],[x0,z0]])a.push(x,y,z,UW,VW,c[0],c[1],c[2])};
+    q(-R,-R,W+R,0);q(-R,D,W+R,D+R);q(-R,0,0,D);q(W,0,W+R,D);seaN=a.length/8;gl.bindBuffer(gl.ARRAY_BUFFER,seaBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW)}
+  gl.bindBuffer(gl.ARRAY_BUFFER,seaBuf);bindAttr();gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,seaN);gl.enable(gl.CULL_FACE)}
+// with the eye inside solid ground, show the inside of the ground (a deep earthy dark), never the world seen through from below
+function eyeInGround(){const b=getBlock(Math.floor(P.x),Math.floor(P.y+1.6+P.lift),Math.floor(P.z));return b!==AIR&&OPAQUE[b]&&!PLANT[b]&&!SHAPE[b]}
 function drawShadows(){if(!shN||!AOON)return;gl.bindBuffer(gl.ARRAY_BUFFER,shBuf);gl.bufferData(gl.ARRAY_BUFFER,shA.subarray(0,shN),gl.DYNAMIC_DRAW);bindAttr();
   gl.enable(gl.BLEND);gl.depthMask(false);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-4);
   // black, at a fifth opacity: the outer and inner discs overlap, so the middle is darker and the rim soft
@@ -2788,6 +2795,7 @@ function frame(now){
     if(flat&&(dx*f[0]+dz*f[2])/fl<-14)continue;
     if(ch.dirty&&built<4&&(built===0?!pops||performance.now()-pt0<3:performance.now()-pt0<6)){const b0=performance.now();buildChunk(cx,cz);built++;const bt=performance.now()-b0;perf.bn++;perf.bsum+=bt;if(bt>perf.bmax)perf.bmax=bt}
     if(!ch.count)continue;gl.bindBuffer(gl.ARRAY_BUFFER,ch.buf);bindAttr();gl.drawArrays(gl.TRIANGLES,0,ch.count)}
+  drawSea();
   dynN=0;shN=0;BEYE=[P.x,P.y+1.6+P.lift,P.z];
   for(const a of animals){const dx=a.x-P.x,dz=a.z-P.z,dd=dx*dx+dz*dz;if(dd>62*62)continue;if(flat&&dd>9&&(dx*f[0]+dz*f[2])/fl<-3)continue;a.near=dd<18*18;drawAnimal(a);if(dd<40*40)shadowOf(a)}
   drawShadows();
@@ -2803,6 +2811,7 @@ function frame(now){
   if(dynN){gl.bindBuffer(gl.ARRAY_BUFFER,dynBuf);gl.bufferData(gl.ARRAY_BUFFER,dyn.subarray(0,dynN),gl.DYNAMIC_DRAW);bindAttr();
     if(tri)gl.drawArrays(gl.TRIANGLES,0,tri);if(dynN/8>tri)gl.drawArrays(gl.LINES,tri,dynN/8-tri)}
   drawHalos();
+  if(eyeInGround()){gl.clearColor(.2,.15,.17,1);gl.clear(gl.COLOR_BUFFER_BIT)}
 
   wetEl.style.display=getBlock(Math.floor(P.x),Math.floor(P.y+1.6+P.lift),Math.floor(P.z))===WATER?'block':'none';
   let gi='';
@@ -2839,7 +2848,7 @@ window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wc
 get seed(){return seed},get stick(){return stick},hero(on){document.body.classList.toggle('hero',!!on)},clouds:()=>CLC.map(c=>[c[0]+(nowS*.7)%CLOUDP-64,c[1],c[2]]),netEv,animalHit,get photos(){return photos},TJOBS,get shopJob(){return shopJob},set shopJob(v){shopJob=v},tune,get keep(){return keep},PETNAMES,wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
 // THE LOOK: the simple look (no corner shading, shadows, halos, grade or effects) for slow phones, and a test hook
 function setSimpleLook(v){AOON=v?0:1;for(const c of chunks)c.dirty=true}
-window.__dbg.look={setSimple:setSimpleLook,get on(){return AOON},JU};
+window.__dbg.look={setSimple:setSimpleLook,get on(){return AOON},JU,eyeInGround};
 })();
 </script>
 </body>
