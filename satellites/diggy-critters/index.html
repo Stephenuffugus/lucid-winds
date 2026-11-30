@@ -6,9 +6,9 @@
 <title>Diggy Critters</title>
 <meta name="description" content="A cozy dig-and-build game with critters you can invent.">
 <meta name="theme-color" content="#2f9fe0">
-<link rel="manifest" href="./manifest.webmanifest?v=20261129e">
-<link rel="icon" href="./icon-192.png?v=20261129e">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261129e">
+<link rel="manifest" href="./manifest.webmanifest?v=20261130a">
+<link rel="icon" href="./icon-192.png?v=20261130a">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261130a">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;touch-action:none;overscroll-behavior:none}
@@ -58,6 +58,9 @@ body.pan #toast{top:auto;bottom:calc(86px + env(safe-area-inset-bottom))}
 #down{bottom:calc(160px + env(safe-area-inset-bottom));display:none}
 #fly{bottom:calc(238px + env(safe-area-inset-bottom));width:56px;height:56px;right:23px;font-size:12px;display:none}
 #ring{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(0,0,0,.15);pointer-events:none;display:none}
+#pad{position:fixed;left:22px;bottom:calc(112px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;border:3px dashed rgba(255,255,255,.55);background:rgba(255,255,255,.12);pointer-events:none;transition:opacity .2s}
+#pad div{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(255,255,255,.35)}
+body.left #pad{left:auto;right:22px}
 #nub{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.75)}
 #wet,#hurt{position:fixed;inset:0;pointer-events:none}
 #wet{background:rgba(30,90,220,.4);display:none}
@@ -122,8 +125,8 @@ body.left .rb{right:auto;left:16px}body.left #fly{left:23px}body.big.left #fly{l
 /* calm: no sliding, no lifting, no flashing */
 body.calm *{transition:none!important;animation:none!important}body.calm .slot.on{transform:none}body.calm #hurt{display:none}
 /* picture mode for the arcade card: only through the test hook, never a visible control */
-body.hero #stats,body.hero #tops,body.hero #map,body.hero #hot,body.hero #cross,body.hero #toast,body.hero .rb,body.hero #ring,body.hero #prog,body.hero #tags,body.hero #wet,body.hero #hurt{display:none!important}
-@media (hover:hover) and (pointer:fine){.pc{display:list-item}.ph{display:none}.rb{display:none!important}}
+body.hero #pad,body.hero #stats,body.hero #tops,body.hero #map,body.hero #hot,body.hero #cross,body.hero #toast,body.hero .rb,body.hero #ring,body.hero #prog,body.hero #tags,body.hero #wet,body.hero #hurt{display:none!important}
+@media (hover:hover) and (pointer:fine){.pc{display:list-item}.ph{display:none}.rb,#pad{display:none!important}}
 </style>
 </head>
 <body>
@@ -135,6 +138,7 @@ body.hero #stats,body.hero #tops,body.hero #map,body.hero #hot,body.hero #cross,
 <canvas id="map" width="128" height="128"></canvas>
 <div id="tags"></div>
 <div id="toast"></div>
+<div id="pad"><div></div></div>
 <div id="ring"><div id="nub"></div></div>
 <button id="fly" class="rb">FLY</button>
 <button id="down" class="rb">DOWN</button>
@@ -1334,6 +1338,8 @@ function huntFound(x,y,z){
 
 // ---------- actions ----------
 let selB=0,dig=null;
+// hits on each block are remembered for DIG_KEEP ms after the last hit on it, so taps anywhere on the screen add up (not only at the crosshair)
+const DIG_KEEP=2000,digMem=new Map();
 const progEl=$('prog'),progI=progEl.firstChild;
 function setProg(f){progEl.style.display=f>0?'block':'none';progI.style.width=Math.min(100,f*100)+'%'}
 const icnt=id=>items[id]||0;
@@ -1523,10 +1529,10 @@ function act(place,rep,dir){
     if(hb===BOOM){dig=null;setProg(0);boom(hit.x,hit.y,hit.z);return}
     if(mode===1){
       if(hb===BEDB&&light<.8){tod=.02;if(netGuest)Net.hi.push({t:'sleep'});toast('😴 You slept until morning!');done('sleep');saveSoon();return}
-      if(!dig||dig.x!==hit.x||dig.y!==hit.y||dig.z!==hit.z)dig={x:hit.x,y:hit.y,z:hit.z,n:0};
+      {const k=I(hit.x,hit.y,hit.z),t=performance.now();let m=digMem.get(k);if(!m||m.b!==hb||t-m.t>DIG_KEEP)m={x:hit.x,y:hit.y,z:hit.z,b:hb,n:0};m.t=t;digMem.set(k,m);dig=m}
       dig.n++;const need=needHits(hb);blip(130+dig.n*25,.04);
       if(dig.n<need){setProg(dig.n/need);puff(hit.x,hit.y,hit.z,blockCol(hb),2,1.5);return}
-      dig=null;setProg(0);
+      digMem.delete(I(hit.x,hit.y,hit.z));dig=null;setProg(0);
       if(hb===SPRING){springDrop(hit.x,hit.y,hit.z);return}
     }
     breakBlock(hit.x,hit.y,hit.z,hb);
@@ -1597,7 +1603,7 @@ let panelKind=null;
 const panel=$('panel'),pbody=$('pbody');
 function openPanel(kind){
   panelKind=kind;paused=true;try{document.exitPointerLock&&document.exitPointerLock()}catch(e){}
-  joy=null;look=null;md=null;inp.mx=inp.mf=0;inp.jump=inp.down=false;ring.style.display='none';for(const k in keys)keys[k]=false;dig=null;setProg(0);
+  joy=null;look=null;pend=null;md=null;inp.mx=inp.mf=0;padEl.style.opacity='';inp.jump=inp.down=false;ring.style.display='none';for(const k in keys)keys[k]=false;dig=null;setProg(0);
   panel.style.display='flex';document.body.classList.add('pan');pbody.scrollTop=0;drawPanel()}
 function closePanel(){panel.style.display='none';document.body.classList.remove('pan');panelKind=null;if($('start').style.display==='none')paused=false;saveSoon()}
 function drawPanel(){
@@ -1698,15 +1704,18 @@ function pickSlot(b){
 }
 
 // ---------- input: touch ----------
-let joy=null,look=null;const ring=$('ring'),nub=$('nub');
+let joy=null,look=null,pend=null;const ring=$('ring'),nub=$('nub'),padEl=$('pad');
+const STICK_MOVE=10,STICK_HOLD=260;
+function stickOn(){const p=pend;pend=null;if(!p)return;joy={id:p.id,sx:p.sx,sy:p.sy};ring.style.display='block';ring.style.left=p.sx+'px';ring.style.top=p.sy+'px';nub.style.transform='';padEl.style.opacity='0'}
 const SENS=[.5,.75,1,1.35,1.8],SENSN=['Very slow','Slow','Normal','Fast','Very fast'];
 cv.addEventListener('touchstart',e=>{e.preventDefault();
   for(const t of e.changedTouches){
-    if(!joy&&(sets.left?t.clientX>innerWidth*.55:t.clientX<innerWidth*.45)&&t.clientY>innerHeight*.4){joy={id:t.identifier,sx:t.clientX,sy:t.clientY};ring.style.display='block';ring.style.left=t.clientX+'px';ring.style.top=t.clientY+'px';nub.style.transform=''}
+    if(!joy&&!pend&&(sets.left?t.clientX>innerWidth*.55:t.clientX<innerWidth*.45)&&t.clientY>innerHeight*.4)pend={id:t.identifier,sx:t.clientX,sy:t.clientY,t0:performance.now()};
     else if(!look)look={id:t.identifier,x:t.clientX,y:t.clientY,moved:0,t0:performance.now(),last:0,fired:false}}
 },{passive:false});
 cv.addEventListener('touchmove',e=>{e.preventDefault();
   for(const t of e.changedTouches){
+    if(pend&&t.identifier===pend.id&&Math.hypot(t.clientX-pend.sx,t.clientY-pend.sy)>=STICK_MOVE)stickOn();
     if(joy&&t.identifier===joy.id){let dx=(t.clientX-joy.sx)/45,dy=(t.clientY-joy.sy)/45;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}
       inp.mx=dx;inp.mf=-dy;nub.style.transform='translate('+dx*32+'px,'+dy*32+'px)'}
     else if(look&&t.identifier===look.id){const dx=t.clientX-look.x,dy=t.clientY-look.y;look.x=t.clientX;look.y=t.clientY;look.moved+=Math.abs(dx)+Math.abs(dy);
@@ -1714,7 +1723,8 @@ cv.addEventListener('touchmove',e=>{e.preventDefault();
 },{passive:false});
 function tEnd(e){e.preventDefault();
   for(const t of e.changedTouches){
-    if(joy&&t.identifier===joy.id){joy=null;inp.mx=inp.mf=0;ring.style.display='none'}
+    if(pend&&t.identifier===pend.id){const p=pend;pend=null;if(e.type==='touchend'&&!paused)act(selB!==0,false,dirAt(p.sx,p.sy))}
+    else if(joy&&t.identifier===joy.id){joy=null;inp.mx=inp.mf=0;ring.style.display='none';padEl.style.opacity=''}
     else if(look&&t.identifier===look.id){if(e.type==='touchend'&&look.moved<14&&performance.now()-look.t0<400&&!look.fired)act(selB!==0,false,dirAt(look.x,look.y));look=null;progEl.style.left=progEl.style.top=''}}}
 cv.addEventListener('touchend',tEnd,{passive:false});cv.addEventListener('touchcancel',tEnd,{passive:false});
 function holdBtn(el,key){
@@ -1767,7 +1777,7 @@ function loadGame(id){
 function enterWorld(){
   GOALS=GOALSETS[game==='card'?{normal:'classic',flat:'flat',sky:'sky',one:'one'}[G.world]:game]||GOALSETS.classic;
   dismount(true);
-  gen();LAMPS.fill(null);chunks.forEach(c=>c.dirty=true);mapDirty=true;boomQ=[];selB=0;dig=null;setProg(0);for(const p of parts)p.t=0;
+  gen();LAMPS.fill(null);chunks.forEach(c=>c.dirty=true);mapDirty=true;boomQ=[];selB=0;dig=null;digMem.clear();setProg(0);for(const p of parts)p.t=0;
   coinScan();run.on=false;run.arm=false;run.got.clear();
   spawn();
   // restore the saved spot (only if it is still a free, sensible place)
@@ -2621,6 +2631,7 @@ function frame(now){
     stepCourse(dt);
     if(P.ride&&!animals.includes(P.ride))dismount(true);
     for(let i=animals.length-1;i>=0;i--)stepAnimal(animals[i],dt);
+    if(pend&&now-pend.t0>STICK_HOLD)stickOn();
     if(look&&look.moved<14&&now-look.t0>420&&now-look.last>230){act(selB!==0,true,dirAt(look.x,look.y));look.last=now;look.fired=true}
     if(md&&md.was&&locked()&&now-md.last>230){act(md.b===2,true);md.last=now}
     if(mode===1){
@@ -2665,8 +2676,11 @@ function frame(now){
   drawParts();drawWeather();drawCoins();if(Net.on)drawPlayers(dt,VP);
   const tri=dynN/8;
   const fin=look&&look.moved<14&&!paused,o=[P.x,P.y+1.6+P.lift,P.z],hit=raycast(o,fin?dirAt(look.x,look.y):f,6);
-  if(fin){progEl.style.left=look.x+'px';progEl.style.top=(look.y-44)+'px'}
-  if(dig&&(!hit||hit.x!==dig.x||hit.y!==dig.y||hit.z!==dig.z)){dig=null;setProg(0)}
+  if(dig&&(now-dig.t>DIG_KEEP||getBlock(dig.x,dig.y,dig.z)!==dig.b)){dig=null;setProg(0)}
+  if(digMem.size>8)for(const[k,m]of digMem)if(now-m.t>DIG_KEEP)digMem.delete(k);
+  if(dig){const vx=dig.x+.5,vy=dig.y+.5,vz=dig.z+.5,cw=VP[3]*vx+VP[7]*vy+VP[11]*vz+VP[15];
+    if(cw>.1){progEl.style.left=(((VP[0]*vx+VP[4]*vy+VP[8]*vz+VP[12])/cw*.5+.5)*innerWidth).toFixed(1)+'px';progEl.style.top=((1-((VP[1]*vx+VP[5]*vy+VP[9]*vz+VP[13])/cw*.5+.5))*innerHeight-34).toFixed(1)+'px'}}
+  else if(fin){progEl.style.left=look.x+'px';progEl.style.top=(look.y-44)+'px'}
   if(hit&&!document.body.classList.contains('hero')){const e=.004,x0=hit.x-e,y0=hit.y-e,z0=hit.z-e,x1=hit.x+1+e,y1=hit.y+1+e,z1=hit.z+1+e;
     // soft white corner marks: three short strokes at each corner of the block you point at
     const k=.24,W=[2.95,2.95,2.92];for(const cx of[x0,x1])for(const cy of[y0,y1])for(const cz of[z0,z1]){const sx=cx===x0?1:-1,sy=cy===y0?1:-1,sz=cz===z0?1:-1;
@@ -2692,7 +2706,7 @@ enterWorld();
 requestAnimationFrame(frame);
 // works offline once it has been opened: a service worker, only on a real web address and never inside an iframe
 // (bump SW_V together with SHELL_VERSION in sw.js on every change)
-const SW_V='20261129e';
+const SW_V='20261130a';
 try{if(/^https?:$/.test(location.protocol)&&window.top===window&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v='+SW_V).catch(()=>{})}catch(e){}
 window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wcDraft(){return wcDraft},set wcDraft(v){wcDraft=v},P,inp,act,getBlock,setBlock,heights,biome,W,D,H,WL,B:{CB0,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,SPRING,GCHEST,CLOUD,AIR,GRASS,DIRT,STONE,SAND,WOOD,LEAF,COAL,GOLD,GEM,ROCK,PLANK,WATER,LAMP,COBBLE,SBRICK,GLASS,CHEST,TALLG,SNOWG,BEDB,RED,
     DOOR,DOORO,LADDER,FENCE,CRYSTAL,CRYSP,HAY,MBRICK,SANDB,CGLASS,CARPET,SLAB,SHELF2,MELON,CAKE,BOOM,FARM,WHEAT1,WHEAT2,WHEAT3,CARROT1,CARROT2,CARROT3,PETBED,KEEP,NOTE0},
@@ -2706,7 +2720,8 @@ window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wc
   get game(){return game},GAMES,play,loadGame,Net,netHost,netJoin,netLeave,sendEmote,nickName,get ob(){return ob},set ob(v){ob=v},obAdvance,obPhase,PHASES,OB:[OBX,OBY,OBZ],
   get crits(){return crits},get cblk(){return cblk},makeAct,MKR,PNT,mk,ALLSP,GLOOP,mount,dismount,rideStats,JOBS,get PETP(){return PETP},spFromCode,encCrit,decCrit,hatch,run,coins,encBlk,decBlk,paintPx,get atlasURL(){return atlasURL},
   get hunt(){return hunt},get huntSpots(){return huntSpots},huntCount,get skyIsl(){return skyIsl},get home(){return home},get voidW(){return voidW},get peace(){return peace},get netGuest(){return netGuest},done,
-get seed(){return seed},get stick(){return stick},hero(on){document.body.classList.toggle('hero',!!on)},clouds:()=>CLC.map(c=>[c[0]+(nowS*.7)%CLOUDP-64,c[1],c[2]]),netEv,animalHit,get photos(){return photos},TJOBS,get shopJob(){return shopJob},set shopJob(v){shopJob=v},tune,get keep(){return keep},PETNAMES,wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
+get seed(){return seed},get stick(){return stick},hero(on){document.body.classList.toggle('hero',!!on)},clouds:()=>CLC.map(c=>[c[0]+(nowS*.7)%CLOUDP-64,c[1],c[2]]),netEv,animalHit,get photos(){return photos},TJOBS,get shopJob(){return shopJob},set shopJob(v){shopJob=v},tune,get keep(){return keep},PETNAMES,wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length},
+  scr(x,y,z){const VP=viewProj(cv.width/cv.height),cw=VP[3]*x+VP[7]*y+VP[11]*z+VP[15];if(cw<=0)return null;return[((VP[0]*x+VP[4]*y+VP[8]*z+VP[12])/cw*.5+.5)*innerWidth,(1-((VP[1]*x+VP[5]*y+VP[9]*z+VP[13])/cw*.5+.5))*innerHeight,cw]},get digMem(){return digMem.size}};
 })();
 </script>
 </body>
