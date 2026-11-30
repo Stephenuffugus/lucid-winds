@@ -130,7 +130,7 @@ ok('gloops_night_only', gl > 0 && gl2 === 0, [gl, gl2]);
 await unpanel(pg);
 // ---- sleep in bed at night
 await ev(pg, `()=>{const d=__dbg;arena();d.setTod(.75);const x=Math.floor(d.P.x),y=Math.floor(d.P.y),z=Math.floor(d.P.z)-2;d.setBlock(x,y,z,d.B.BEDB);d.setSel(0);aim(x,y,z);return 1}`);
-await pg.wait_for_timeout(200);
+await pg.wait_game(300);
 const sl = await ev(pg, `()=>{const d=__dbg;for(const a of d.pets){a.x=d.P.x;a.z=d.P.z+2.5}const x=Math.floor(d.P.x),y=Math.floor(d.P.y),z=Math.floor(d.P.z)-2;aim(x,y,z);d.act(false);return [d.tod,d.goals.sleep]}`);
 ok('sleep', sl[0] < .1 && sl[1] === 1, sl);
 await unpanel(pg);
