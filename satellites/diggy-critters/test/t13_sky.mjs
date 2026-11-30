@@ -28,7 +28,7 @@ if (!only || only === 'dial') {
   const tp = (type, x, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: Math.round(x), y: Math.round(y), id: 3 }] });
   let q = dialPt(r, .3); await tp('touchStart', q[0], q[1]); await sleep(80); const t0 = await pg.evaluate('()=>__dbg.tod');
   for (const t of [.35, .42, .5]) { q = dialPt(r, t); await tp('touchMove', q[0], q[1]); await sleep(80) }
-  await sleep(300); const t1 = await pg.evaluate('()=>__dbg.tod'); await tp('touchEnd'); await sleep(100);
+  try { await pg.p.waitForFunction('Math.abs(__dbg.tod-.5)<.03', { timeout: 4000 }) } catch (e) {} const t1 = await pg.evaluate('()=>__dbg.tod'); await tp('touchEnd'); await sleep(100);
   ok('dial_drag_moves_time', Math.abs(t0 - .3) < .03 && Math.abs(t1 - .5) < .03, { t0, t1 });
   await pg.screenshot({ path: S + 's1_sheet_sunset.png' });
   q = dialPt(r, .78); await tap(pg, q[0], q[1]); await pg.wait_game(400);
@@ -45,9 +45,11 @@ if (!only || only === 'dial') {
   await pg.evaluate(view); await pg.wait_game(300); await pg.screenshot({ path: S + 's3_night_after_reload.png' });
   // let time pass: the clock button; time moves in game time, then holds still again
   await tapSel(pg, '#skyb'); await pg.wait_game(200); await tapSel(pg, '#skysheet [data-s="run"]');
-  const a0 = await pg.evaluate('()=>__dbg.tod'); await pg.wait_game(3000); const a1 = await pg.evaluate('()=>__dbg.tod');
+  // (the clock runs a day in 300 s of play: compare with the play time that really passed, the box can be slower than the wait)
+  const a0 = await pg.evaluate('()=>[__dbg.tod,__dbg.ptime]'); await pg.wait_game(3000); const a1v = await pg.evaluate('()=>[__dbg.tod,__dbg.ptime]');
+  const a1 = a1v[0], want = (a1v[1] - a0[1]) / 300;
   await tapSel(pg, '#skysheet [data-s="run"]'); const b0 = await pg.evaluate('()=>__dbg.tod'); await pg.wait_game(2000); const b1 = await pg.evaluate('()=>__dbg.tod');
-  ok('time_passes_then_holds', a1 - a0 > .006 && Math.abs(b1 - b0) < 1e-6, { a0, a1, b0, b1 });
+  ok('time_passes_then_holds', want > .002 && Math.abs((a1 - a0[0]) - want) < want * .25 + .0005 && Math.abs(b1 - b0) < 1e-6, { a0, a1, want, b0, b1 });
   // every theme: sky, fog, light and weather change together; shot of each with the sheet closed
   const th = [];
   for (let i = 0; i < 5; i++) { await tapSel(pg, `#skysheet [data-s="th${i}"]`); await pg.wait_game(2600);
