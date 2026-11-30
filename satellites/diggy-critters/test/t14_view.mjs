@@ -12,7 +12,8 @@ const box = sel => `()=>{const e=document.querySelector(${JSON.stringify(sel)});
 const tapSel = async (pg, sel) => { const r = await pg.evaluate(box(sel)); if (!r) return null; await tap(pg, r[0], r[1]); return r };
 const YARD = `()=>{const d=__dbg;d.setMode(0);d.P.fly=false;const x=40,z=40,y=d.topSolid(x,z)+1;window.Y=[x,y,z];
   for(let dz=-16;dz<=16;dz++)for(let dx=-16;dx<=16;dx++){for(let dy=0;dy<12;dy++)d.setBlock(x+dx,y+dy,z+dz,0);d.setBlock(x+dx,y-1,z+dz,d.B.GRASS)}
-  for(const a of d.animals.slice())if(Math.hypot(a.x-x,a.z-z)<20)d.animals.splice(d.animals.indexOf(a),1);
+  // no wild critter may wander into the yard and take a tap meant for the test's own
+  for(const a of d.animals.slice())if(!a.pet&&!a.kept)d.animals.splice(d.animals.indexOf(a),1);
   d.P.x=x+.5;d.P.y=y;d.P.z=z+.5;d.P.vy=0;d.P.fallTop=y;d.P.yaw=0;d.P.pitch=-.5;
   const btn=s=>[...document.querySelectorAll('button,#pad,#hot,#map,#stats')].some(e=>{const r=e.getBoundingClientRect();return r.width&&getComputedStyle(e).display!=='none'&&s[0]>r.left-16&&s[0]<r.right+16&&s[1]>r.top-16&&s[1]<r.bottom+16});
   // a ground cell 3 to 7 ahead whose top face is on screen and away from every button

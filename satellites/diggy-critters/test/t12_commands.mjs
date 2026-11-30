@@ -13,7 +13,8 @@ async function fresh(w = 390, h = 844) { const [ctx, pg, errs] = await newpage(b
 const YARD = `()=>{const d=__dbg;d.setMode(0);d.P.fly=false;const x=40,z=40,y=d.topSolid(x,z)+1;window.Y=[x,y,z];
   for(let dz=-12;dz<=12;dz++)for(let dx=-12;dx<=12;dx++){for(let dy=0;dy<8;dy++)d.setBlock(x+dx,y+dy,z+dz,0);d.setBlock(x+dx,y-1,z+dz,d.B.GRASS)}
   d.P.x=x+.5;d.P.y=y;d.P.z=z+.5;d.P.vy=0;d.P.fallTop=y;d.P.yaw=0;d.P.pitch=-.35;
-  for(const a of d.animals.slice())if(!a.pet&&!a.kept&&Math.hypot(a.x-x,a.z-z)<16)d.animals.splice(d.animals.indexOf(a),1);
+  // no wild critter may wander into the yard and take a tap meant for the test's own
+  for(const a of d.animals.slice())if(!a.pet&&!a.kept)d.animals.splice(d.animals.indexOf(a),1);
   window.crit=(i,ox,oz)=>{const a=d.mk(d.SPECIES[i],x+.5+ox,y,z+.5+oz);a.timer=99;a.heading=Math.PI;d.animals.push(a);return a};
   window.C=crit(0,0,-3);return d.animals.indexOf(C)}`;
 const wheel = '()=>{const w=__dbg.cmd.wheel;return w?{ks:w.ks,n:document.querySelectorAll("#cwheel .cwb").length}:null}';
