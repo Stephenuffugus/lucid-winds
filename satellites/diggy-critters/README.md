@@ -38,6 +38,9 @@ Friends in your room see your critters, painted blocks and courses. Everything i
 Tips:
 - In the sky worlds, pick a block and tap the ground under your feet. The block goes out in front of you, so you can build a bridge without leaning over the edge.
 - Tap animals to say hi. Pick food (🍪 🥕 🍎 🌾) in your bar and tap an animal to make it your pet. Pets show a pink heart and follow you.
+- Tap a critter you have already said hi to (or any pet) for a ring of picture buttons: sit, stay here, follow me, go home, dance. Pets add ride, jobs and their name card. A small picture over a critter shows what it was told, and it remembers after a reload.
+- The sun-and-moon button (top left) opens the sky: turn the dial for morning, noon, sunset or night, let time pass or hold it still, pick the weather (clear, rain, snow, rainbow, a breezy day) or a theme (Sunny day, Candy sunset, Snowy morning, Starry night, Autumn leaves). In Survival the night comes by itself, so the dial is locked there.
+- The button under it steps back: the camera moves behind and above you so you can see what you built, and you can still dig and place by tapping. Pinch or use plus and minus to zoom; zoom all the way out for a view straight down. Each world remembers its sky and its view.
 - Tall grass hides seeds 🌱. Pick seeds and tap the top of grass or dirt to plant. Crops grow in 3 stages while you play. Craft 3 wheat into bread.
 - Tap a door to open or close it. Walk into a ladder and push forward to climb.
 - Tap a 🎉 Boom Block for a confetti pop that clears a little round hole.
