@@ -212,7 +212,7 @@ body.hero #pad,body.hero #savetick,body.hero #savewarn,body.hero #hint,body.hero
 .cwb:active{transform:translateY(3px);box-shadow:0 1px 0 #3b2a1a}
 @keyframes cwpop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 #cbadges{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:3}
-.cbg{position:absolute;left:0;top:0;width:34px;height:34px;box-sizing:border-box;border-radius:50%;background:rgba(255,253,245,.93);border:2px solid #3b2a1a;display:none;transform-origin:17px 17px}
+.cbg{position:absolute;left:0;top:0;width:40px;height:40px;box-sizing:border-box;border-radius:50%;background:rgba(255,253,245,.93);border:2px solid #3b2a1a;display:none;transform-origin:20px 20px}
 .cbg svg{display:block;margin:3px}
 body.hero #cbadges,body.hero #cwheel{display:none!important}
 /* lane 3b: the Sky button and sheet */
@@ -3190,8 +3190,8 @@ function drawBadges(){let n=0;
     for(const a of animals){if(n>=18)break;if(a.puppet||a===P.ride)continue;const k=cmdKey(a);if(!k)continue;const dx=a.x-P.x,dz=a.z-P.z;if(dx*dx+dz*dz>28*28)continue;
       const s=a.sp,top=(s.leg||.3)+(s.bh||.4)+(s.up?(s.hs||.4)*1.5:(s.hs||.4)*.85)+(a.pet?.62:.35),q=scrPt(a.x,(a.yy||a.y)+top,a.z);if(!q||q[0]<-20||q[1]<-20||q[0]>innerWidth+20||q[1]>innerHeight+20)continue;
       let el=BPOOL[n];if(!el){el=document.createElement('div');el.className='cbg';badgeEl.appendChild(el);BPOOL.push(el)}
-      if(el.dataset.k!==k){el.dataset.k=k;el.innerHTML=svgI(k,24)}
-      const sc=Math.max(.6,Math.min(1.1,9/q[2]));el.style.transform='translate('+(q[0]-17).toFixed(1)+'px,'+(q[1]-17).toFixed(1)+'px) scale('+sc.toFixed(2)+')';el.style.display='block';n++}}
+      if(el.dataset.k!==k){el.dataset.k=k;el.innerHTML=svgI(k,30)}
+      const sc=Math.max(.6,Math.min(1.1,9/q[2]));el.style.transform='translate('+(q[0]-20).toFixed(1)+'px,'+(q[1]-20).toFixed(1)+'px) scale('+sc.toFixed(2)+')';el.style.display='block';n++}}
   for(let i=n;i<BPOOL.length;i++)if(BPOOL[i].style.display!=='none')BPOOL[i].style.display='none'}
 // ---- a "Goal done" toast never comes before the first step or dig in a world: it waits for it ----
 let actedYet=true,actedAt=null,goalQ=[];

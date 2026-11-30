@@ -43,8 +43,8 @@ if (!only || only === 'cmd') {
   await pg.evaluate('()=>{__dbg.P.x-=5}'); await pg.wait_game(300);
   r = await pg.evaluate('()=>({cmd:C.cmd,sit:C.sit,k:__dbg.cmd.cmdKey(C),x:C.x,z:C.z,badge:[...document.querySelectorAll("#cbadges .cbg")].filter(e=>e.style.display==="block").length})');
   ok('sit_lasts', r.cmd === 1 && r.sit && r.k === 'sit' && Math.hypot(r.x - p0[0], r.z - p0[1]) < .05 && r.badge >= 1, r);
-  await pg.evaluate('()=>{__dbg.P.yaw=0}'); await pg.wait_game(300);
-  await pg.screenshot({ path: S + 'c2_sitting.png' });
+  await pg.evaluate('()=>{__dbg.P.yaw=0;__dbg.P.z+=3;__dbg.P.pitch=-.25}'); await pg.wait_game(300);
+  await pg.screenshot({ path: S + 'c2_sitting.png' }); await pg.evaluate('()=>{__dbg.P.z-=3;__dbg.P.pitch=-.35}'); await pg.wait_game(200);
   // STAY: stands, waits, does not wander
   await command(pg, 'stay'); await pg.evaluate('()=>{C.timer=0}'); await pg.wait_game(4000);
   r = await pg.evaluate('()=>({cmd:C.cmd,sit:C.sit,stay:C.stay,x:C.x,z:C.z})');
@@ -112,7 +112,9 @@ if (!only || only === 'ten') {
   ok('ten_followers_frame_time', ten.avg < Math.max(base.avg * 1.5, base.avg + 3), { base, ten });
   await pg.evaluate('()=>{const d=__dbg;d.P.yaw=-Math.PI/2+.25;d.P.pitch=-.3;const L=d.cmd.followers();for(const a of L.slice(3))d.cmd.setCmd(a,"stay")}'); await pg.wait_game(300);
   await pg.evaluate('()=>{const d=__dbg,L=d.cmd.followers();for(const a of d.animals)if(a.kept&&!L.includes(a)){a.x+=40}}'); await pg.wait_game(2500);
-  await pg.evaluate('()=>{const d=__dbg;d.P.yaw=-Math.PI/2+.35;d.P.pitch=-.32}'); await pg.wait_game(200);
+  // walk a few steps so the three line up behind, then turn round to look at them
+  await pg.evaluate('()=>{const d=__dbg;d.P.yaw=Math.PI/2;window.walk=setInterval(()=>{d.inp.mf=1},50)}'); await pg.wait_game(2500); await pg.evaluate('()=>{clearInterval(walk);__dbg.inp.mf=0}'); await pg.wait_game(1500);
+  await pg.evaluate('()=>{const d=__dbg,L=d.cmd.followers();let x=0,z=0;for(const a of L){x+=a.x;z+=a.z}x/=L.length;z/=L.length;d.P.yaw=Math.atan2(x-d.P.x,-(z-d.P.z));d.P.pitch=-.42}'); await pg.wait_game(300);
   await pg.screenshot({ path: S + 'c3_three_following.png' });
   ok('no_page_errors_ten', errs.length === 0, errs);
   await ctx.close();
