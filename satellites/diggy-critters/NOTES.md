@@ -245,3 +245,11 @@ Before, 4x throttle: village median 2.2 ms (p95 8.8, worst 12.7), whole world 6.
 - Soft blob shadows under every walking critter, trader and pet within 40 blocks: two overlapping black discs at a fifth opacity, smaller and lighter as the critter hops up.
 - A colour grade in the fragment shader: saturation x1.08, a slight warm tilt, a touch of contrast; at night a cool blue tilt instead of plain grey dimming.
 - Speed at 4x (noisy box, other builders running): village 2.2 -> 4.6 ms median, whole world 6.3 -> 8.8 ms, chunk rebuild median 5.1 -> 7.3 ms. Over the 2 ms line; measured again as an A/B in one session in part 8.
+
+## 3. Sky and distance
+- The sky dome is repainted every frame from the time of day: a clear blue day with a pale horizon, a peach dusk and dawn glowing toward the sun, and a deep blue night (horizon 0.24/0.32/0.58) with stars in every mode that has a night. The fog and the clear colour are the horizon colour, so the distance melts into the sky instead of into cream.
+- The sun is a soft bright disc with a halo painted into the dome (the egg yolk with an orange ring is gone). Clouds stay round puffs; at night they are moonlit rather than a grey slab.
+- Fog pushed back: soft from 46 blocks, gone at 86 (it was 38 to 72).
+- Lamp halos at night: a warm glow billboard around up to 96 lamps and crystals within 36 blocks, added on top.
+- Mipmaps: the GPU copy of the atlas puts every tile in a 32 px cell with an 8 px gutter of its own edge pixels, mipmapped (nearest within a level, blended between levels, anisotropy 4 where the phone has it), with a -1 bias so close ground stays crisp. The 128x256 canvas, the icons and the average colours are unchanged; Paint a Block re-uploads the padded copy.
+- Speed at 4x: village 4.9 ms median, whole world 6.3 ms (noisy: another builder's suites were running; the A/B in part 8 is the fair number).

@@ -567,11 +567,11 @@ if(!gl){$('card').innerHTML='<h1>Uh oh</h1><p>This device could not start 3D gra
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o}
 const prog=gl.createProgram();
 gl.attachShader(prog,sh(gl.VERTEX_SHADER,'attribute vec3 p;attribute vec2 t;attribute vec3 c;uniform mat4 m;varying vec2 vT;varying vec3 vC;varying float vD;void main(){gl_Position=m*vec4(p,1.0);vT=t;vC=c;vD=gl_Position.w;}'));
-gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D s;uniform vec3 sky;uniform float light;uniform vec3 fg;uniform vec2 gr;varying vec2 vT;varying vec3 vC;varying float vD;void main(){vec4 tx=texture2D(s,vT);if(tx.a<0.5)discard;float em=step(1.5,vC.r);vec3 k=tx.rgb*(vC-2.0*em)*mix(light,1.0,em);float nt=clamp((1.0-light)*2.6,0.0,1.0)*(1.0-em)*gr.x;k*=mix(vec3(1.0),vec3(0.8,0.9,1.28),nt);float l=dot(k,vec3(0.299,0.587,0.114));k=mix(k,clamp(mix(vec3(l),k,1.08)*vec3(1.02,1.0,0.97),0.0,1.0)*1.03-0.015,gr.x);float f=max(fg.z,clamp((vD-fg.x)*fg.y,0.0,1.0));gl_FragColor=vec4(mix(k,sky,f),gr.y*(1.0-f*f));}'));
+gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D s;uniform vec3 sky;uniform float light;uniform vec3 fg;uniform vec2 gr;varying vec2 vT;varying vec3 vC;varying float vD;void main(){vec4 tx=texture2D(s,vT,-1.0);if(tx.a<0.5)discard;float em=step(1.5,vC.r);vec3 k=tx.rgb*(vC-2.0*em)*mix(light,1.0,em);float nt=clamp((1.0-light)*2.6,0.0,1.0)*(1.0-em)*gr.x;k*=mix(vec3(1.0),vec3(0.8,0.9,1.28),nt);float l=dot(k,vec3(0.299,0.587,0.114));k=mix(k,clamp(mix(vec3(l),k,1.08)*vec3(1.02,1.0,0.97),0.0,1.0)*1.03-0.015,gr.x);float f=max(fg.z,clamp((vD-fg.x)*fg.y,0.0,1.0));gl_FragColor=vec4(mix(k,sky,f),gr.y*(1.0-f*f));}'));
 gl.linkProgram(prog);gl.useProgram(prog);
 const aP=gl.getAttribLocation(prog,'p'),aT=gl.getAttribLocation(prog,'t'),aC=gl.getAttribLocation(prog,'c');
 const uM=gl.getUniformLocation(prog,'m'),uSky=gl.getUniformLocation(prog,'sky'),uL=gl.getUniformLocation(prog,'light'),uFg=gl.getUniformLocation(prog,'fg'),uGr=gl.getUniformLocation(prog,'gr');
-const FOG_WORLD=[38,1/34,0];
+const FOG_WORLD=[46,1/40,0];
 gl.enableVertexAttribArray(aP);gl.enableVertexAttribArray(aT);gl.enableVertexAttribArray(aC);
 gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.uniform2f(uGr,1,1);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
 function bindAttr(){gl.vertexAttribPointer(aP,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(aT,2,gl.FLOAT,false,32,12);gl.vertexAttribPointer(aC,3,gl.FLOAT,false,32,20)}
@@ -758,6 +758,7 @@ let atlasPx;
     for(let k=0;k<256&&!cut;k++)if(d[((oy+(k>>4))*AW+ox+(k&15))*4+3]<255)cut=true;if(cut)continue;
     for(let y=0;y<16;y++)for(let x=0;x<16;x++){const k=((oy+y)*AW+ox+x)*4,corner=(x===0||x===15)&&(y===0||y===15);
       const m=corner||x===15||y===15?.8:(x===0||y===0)?1.16:0;if(m){d[k]=cl(d[k]*m+(m>1?14:0));d[k+1]=cl(d[k+1]*m+(m>1?14:0));d[k+2]=cl(d[k+2]*m+(m>1?14:0))}}}
+  tile(120,(x,y)=>{const v=Math.max(0,1-Math.hypot(x-7.5,y-7.5)/7.6);const g=255*v*v;return[g,g,g,255]});
   ctx.putImageData(img,0,0);atlasPx=new Uint8Array(d.buffer.slice(0));
 })();
 // average colour of every tile (for particles and the minimap)
@@ -767,8 +768,14 @@ for(let t=0;t<128;t++){let r=0,g=0,b=0,k=0;const ox=(t%8)*16,oy=(t>>3)*16;
   TCOL.push(k?[r/k/255,g/k/255,b/k/255]:[1,1,1])}
 const blockCol=b=>b>0&&TILES[b]?TCOL[TILES[b][1]]:[1,1,1];
 const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
-gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,AW,AH,0,gl.RGBA,gl.UNSIGNED_BYTE,atlasPx);
-gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+// the GPU copy of the atlas: every 16 px tile sits in a 32 px cell with its edge pixels repeated 8 px out (a gutter), so mipmaps do not bleed between tiles
+const PAW=AW*2,PAH=AH*2,padPx=new Uint8Array(PAW*PAH*4);
+function uploadAtlas(){for(let t=0;t<128;t++){const ox=(t%8)*16,oy=(t>>3)*16,px=(t%8)*32+8,py=(t>>3)*32+8;
+    for(let y=-8;y<24;y++){const sy=y<0?0:y>15?15:y;for(let x=-8;x<24;x++){const sx=x<0?0:x>15?15:x,a=((oy+sy)*AW+ox+sx)*4,b=((py+y)*PAW+px+x)*4;padPx[b]=atlasPx[a];padPx[b+1]=atlasPx[a+1];padPx[b+2]=atlasPx[a+2];padPx[b+3]=atlasPx[a+3]}}}
+  gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,PAW,PAH,0,gl.RGBA,gl.UNSIGNED_BYTE,padPx);gl.generateMipmap(gl.TEXTURE_2D)}
+uploadAtlas();
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+try{const an=gl.getExtension('EXT_texture_filter_anisotropic')||gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))}catch(e){}
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 let atlasURL=atlas.toDataURL();
 
@@ -789,7 +796,7 @@ const AOO=FACES.map(F=>{const d=F.d,ax=[0,1,2].filter(i=>!d[i]);return F.c.map(p
 const XQ=[[[.08,0,.08],[.92,0,.92],[.92,1,.92],[.08,1,.08]],[[.08,0,.92],[.92,0,.08],[.92,1,.08],[.08,1,.92]]];
 const chunks=[];
 for(let i=0;i<NCX*NCZ;i++)chunks.push({buf:gl.createBuffer(),count:0,dirty:true});
-const TU=1/8,TV=1/16,EU=.0015,EV=.00075;
+const TU=1/8,TV=1/16,EU=TU/4+.0002,EV=TV/4+.0001;
 let cb=new Float32Array(1<<19),cbN=0;
 function cv8c(x,y,z,u,v,r,g,b){if(cbN+8>cb.length){const nb=new Float32Array(cb.length*2);nb.set(cb);cb=nb}
   cb[cbN++]=x;cb[cbN++]=y;cb[cbN++]=z;cb[cbN++]=u;cb[cbN++]=v;cb[cbN++]=r;cb[cbN++]=g;cb[cbN++]=b}
@@ -843,7 +850,7 @@ function buildChunk(cx,cz){
     for(let f=0;f<6;f++){
       const F=FACES[f],nx=x+F.d[0],ny=y+F.d[1],nz=z+F.d[2];
       let nb;
-      if(ny>=H)nb=AIR;else if(ny<0||nx<0||nz<0||nx>=W||nz>=D)continue;else nb=world[(ny*D+nz)*W+nx];
+      if(ny>=H)nb=AIR;else if(ny<0)continue;else if(nx<0||nz<0||nx>=W||nz>=D){if(voidW||y<WL-1)continue;nb=AIR}else nb=world[(ny*D+nz)*W+nx];
       if(OPAQUE[nb]||nb===b)continue;
       let t=f===2?tl[0]:f===3?tl[2]:tl[1];if(f===2&&GVAR[b]){let q=Math.imul(x,73856093)^Math.imul(z,19349663)^Math.imul(y,83492791);q=Math.imul(q^(q>>>13),1274126177);t=GVAR[b][(q>>>24)&3]}const tx=t%8,ty=t>>3;
       const u0=tx*TU+EU,u1=(tx+1)*TU-EU,v0=ty*TV+EV,v1=(ty+1)*TV-EV,s=em?3:lit(nx,ny,nz),c=F.c,T=FT[f];let o=ORD;
@@ -1158,11 +1165,22 @@ function shadowDisc(x,y,z,r){const SEG=10;for(const rr of[r,r*.6]){if(shN+SEG*24
   for(let i=0;i<SEG;i++){const a0=i/SEG*6.2832,a1=(i+1)/SEG*6.2832;for(const[px,pz]of[[0,0],[Math.cos(a1),Math.sin(a1)],[Math.cos(a0),Math.sin(a0)]]){shA[shN++]=x+px*rr;shA[shN++]=y;shA[shN++]=z+pz*rr;shA[shN++]=UW;shA[shN++]=VW;shA[shN++]=0;shA[shN++]=0;shA[shN++]=0}}}}
 function shadowOf(a){const s=a.sp;if(s.swim||s===BFLY||a===P.ride)return;const fx=Math.floor(a.x),fz=Math.floor(a.z);let fy=Math.floor(a.y+.05),k=0;
   while(k<6&&!solidAt(fx,fy-1,fz)){fy--;k++}if(k>=6)return;const h=a.y-fy,r=Math.max(.26,Math.max(s.bw,s.bl)*.62)*(1-Math.min(.5,h*.15));shadowDisc(a.x,fy+.015,a.z,r)}
+// lamp halos at night: a warm glow around every lamp and crystal near you, added on top of the picture
+const haBuf=gl.createBuffer();let haA=new Float32Array(8*6*96);
+function drawHalos(){const nk=Math.max(0,Math.min(1,(.92-light)/.22));if(nk<=0||!AOON)return;const pcx=Math.floor(P.x/CS),pcz=Math.floor(P.z/CS),L=[];
+  for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){const c=chunkLamps(pcx+dx,pcz+dz);for(let i=0;i<c.length;i+=3){const ex=c[i]-P.x,ey=c[i+1]-P.y-1.6,ez=c[i+2]-P.z,dd=ex*ex+ey*ey+ez*ez;if(dd<36*36)L.push([dd,c[i],c[i+1],c[i+2]])}}
+  if(!L.length)return;L.sort((a,b)=>a[0]-b[0]);const n=Math.min(96,L.length),sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),sp=Math.sin(P.pitch),cp=Math.cos(P.pitch),rx=cy,rz=sy,ux=-sy*sp,uy=cp,uz=cy*sp;
+  const u0=EU,u1=TU-EU,v0=15*TV+EV,v1=16*TV-EV;let k=0;
+  for(let i=0;i<n;i++){const[,x,y,z]=L[i],h=1.5;for(const[a,b,u,v]of[[-1,-1,u0,v1],[1,-1,u1,v1],[1,1,u1,v0],[-1,-1,u0,v1],[1,1,u1,v0],[-1,1,u0,v0]]){
+    haA[k++]=x+(rx*a+ux*b)*h;haA[k++]=y+uy*b*h;haA[k++]=z+(rz*a+uz*b)*h;haA[k++]=u;haA[k++]=v;haA[k++]=3;haA[k++]=2.78;haA[k++]=2.45}}
+  gl.bindBuffer(gl.ARRAY_BUFFER,haBuf);gl.bufferData(gl.ARRAY_BUFFER,haA.subarray(0,k),gl.DYNAMIC_DRAW);bindAttr();
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.uniform2f(uGr,1,.55*nk);gl.drawArrays(gl.TRIANGLES,0,k/8);
+  gl.uniform2f(uGr,AOON,1);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.CULL_FACE);gl.depthMask(true);gl.disable(gl.BLEND)}
 function drawShadows(){if(!shN||!AOON)return;gl.bindBuffer(gl.ARRAY_BUFFER,shBuf);gl.bufferData(gl.ARRAY_BUFFER,shA.subarray(0,shN),gl.DYNAMIC_DRAW);bindAttr();
   gl.enable(gl.BLEND);gl.depthMask(false);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-4);
   // black, at a fifth opacity: the outer and inner discs overlap, so the middle is darker and the rim soft
   gl.uniform2f(uGr,0,.2);gl.drawArrays(gl.TRIANGLES,0,shN/8);
-  gl.uniform2f(uGr,1,1);gl.disable(gl.POLYGON_OFFSET_FILL);gl.depthMask(true);gl.disable(gl.BLEND)}
+  gl.uniform2f(uGr,AOON,1);gl.disable(gl.POLYGON_OFFSET_FILL);gl.depthMask(true);gl.disable(gl.BLEND)}
 
 // ---------- camera math ----------
 function fwd(){const cp=Math.cos(P.pitch);return[Math.sin(P.yaw)*cp,Math.sin(P.pitch),-Math.cos(P.yaw)*cp]}
@@ -1872,7 +1890,7 @@ const CLC=[],skyBuf=gl.createBuffer(),cloudBuf=gl.createBuffer();let skyStarN=0,
     let t1x=ny*uz-nz*uy,t1y=nz*ux-nx*uz,t1z=nx*uy-ny*ux;const tl=Math.hypot(t1x,t1y,t1z);t1x/=tl;t1y/=tl;t1z/=tl;const t2x=ny*t1z-nz*t1y,t2y=nz*t1x-nx*t1z,t2z=nx*t1y-ny*t1x;
     const P=k=>{const an=k/seg*6.2832,ca=Math.cos(an)*size,sa=Math.sin(an)*size;return[cx+t1x*ca+t2x*sa,cy+t1y*ca+t2y*sa,cz+t1z*ca+t2z*sa]};
     for(let k=0;k<seg;k++){const p0=P(k),p1=P(k+1);a.push(cx,cy,cz,UW,VW,c[0],c[1],c[2],p0[0],p0[1],p0[2],UW,VW,c[0],c[1],c[2],p1[0],p1[1],p1[2],UW,VW,c[0],c[1],c[2])}};
-  disk(0,100,0,12,[2.9,2.6,1.95],24);disk(0,100,.01,8.5,[3,2.95,2.5],24);sunN=a.length/8-skyStarN;
+  disk(0,100,0,7.5,[2.99,2.94,2.72],24);disk(0,100,.01,5.4,[3,2.99,2.9],24);sunN=a.length/8-skyStarN;
   disk(0,-100,0,6.5,[2.92,2.92,2.82],20);disk(2.2,-100,1.5,1.5,[2.7,2.7,2.68],12);disk(-1.8,-100,-2,1.1,[2.72,2.72,2.7],12);
   skyN=a.length/8;
   gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);
@@ -1886,19 +1904,29 @@ const CLC=[],skyBuf=gl.createBuffer(),cloudBuf=gl.createBuffer();let skyStarN=0,
   cloudN=c.length/8;
   gl.bindBuffer(gl.ARRAY_BUFFER,cloudBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(c),gl.STATIC_DRAW);
 })();
-const HOR=[1,.95,.86],ZEN=[.55,.8,1],domeBuf=gl.createBuffer();let domeN=0;
-(function(){const a=[],SEG=24,BANDS=[-25,-4,6,16,30,50,72,90].map(v=>v*Math.PI/180),col=e=>{const t=Math.pow(Math.max(0,Math.min(1,e/(Math.PI/3.2))),.7);return HOR.map((h,i)=>2+h+(ZEN[i]-h)*t)},P=(an,e)=>[Math.cos(e)*Math.sin(an)*100,Math.sin(e)*100,-Math.cos(e)*Math.cos(an)*100];
-  for(let b=0;b<BANDS.length-1;b++)for(let k=0;k<SEG;k++){const a0=k/SEG*6.2832,a1=(k+1)/SEG*6.2832,e0=BANDS[b],e1=BANDS[b+1],c0=col(e0),c1=col(e1);
-    for(const[an,e,c]of[[a0,e0,c0],[a1,e0,c0],[a1,e1,c1],[a0,e0,c0],[a1,e1,c1],[a0,e1,c1]]){const p=P(an,e);a.push(p[0],p[1],p[2],UW,VW,c[0],c[1],c[2])}}
-  domeN=a.length/8;gl.bindBuffer(gl.ARRAY_BUFFER,domeBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW)})();
+const HOR=[.84,.92,1],domeBuf=gl.createBuffer();let domeN=0,domeA=null;
+const SKN={h:[.24,.32,.58],z:[.08,.12,.32]},SKU={h:[1,.72,.56],z:[.46,.48,.78]},SKD={h:HOR,z:[.42,.68,.98]},SEA=[.42,.72,.84];
+let skyH=HOR.slice(),skyZ=SKD.z.slice(),sunD=[0,1,0],duskK=0,dayK=1;
+function skyCols(lk){const th=(tod-.275)*6.2832,c=Math.cos(th);sunD=[-Math.sin(th),c,0];dayK=Math.max(0,Math.min(1,lk));
+  duskK=(mode===1||RUL.sky)&&lk<1.01?Math.max(0,1-Math.abs(c+.03)/.26)*.85:0;
+  for(let i=0;i<3;i++){let h=SKN.h[i]+(SKD.h[i]-SKN.h[i])*dayK,z=SKN.z[i]+(SKD.z[i]-SKN.z[i])*dayK;skyH[i]=h+(SKU.h[i]-h)*duskK;skyZ[i]=z+(SKU.z[i]-z)*duskK}
+  return skyH.slice()}
+(function(){const a=[],SEG=24,BANDS=[-40,-12,-3,3,10,20,34,52,72,90].map(v=>v*Math.PI/180),P=(an,e)=>[Math.cos(e)*Math.sin(an),Math.sin(e),-Math.cos(e)*Math.cos(an)];
+  for(let b=0;b<BANDS.length-1;b++)for(let k=0;k<SEG;k++){const a0=k/SEG*6.2832,a1=(k+1)/SEG*6.2832,e0=BANDS[b],e1=BANDS[b+1];
+    for(const[an,e]of[[a0,e0],[a1,e0],[a1,e1],[a0,e0],[a1,e1],[a0,e1]]){const p=P(an,e);a.push(p[0]*100,p[1]*100,p[2]*100,UW,VW,p[0],p[1],p[2])}}
+  domeN=a.length/8;domeA=new Float32Array(a)})();
+function paintDome(){const A=domeA,lo=voidW?[.97,.96,1]:SEA,lb=voidW?1:.5+.5*dayK,gl2=duskK*.6,gd=dayK*(1-duskK)*.4;
+  for(let i=0;i<domeN;i++){const o=i*8,x=A[o]/100,y=A[o+1]/100,z=A[o+2]/100,t=Math.pow(Math.max(0,Math.min(1,y/.62)),.65),g=Math.max(0,x*sunD[0]+y*sunD[1]+z*sunD[2]),g4=g*g*g*g,g32=Math.pow(g,40);
+    for(let j=0;j<3;j++){let c=skyH[j]+(skyZ[j]-skyH[j])*t;if(y<0)c+=(lo[j]*lb-c)*Math.min(1,-y*3)*.55;c+=[1,.62,.4][j]*gl2*g4*(y>-.1?1:0)+[.35,.3,.18][j]*gd*g32;A[o+5+j]=2+Math.min(1,c)}}
+  gl.bindBuffer(gl.ARRAY_BUFFER,domeBuf);gl.bufferData(gl.ARRAY_BUFFER,A,gl.DYNAMIC_DRAW)}
 function drawSky(asp,VP){
   const th=(tod-.275)*6.2832,c=Math.cos(th),s=Math.sin(th);
   const Rz=new Float32Array([c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1]);
   gl.depthMask(false);gl.disable(gl.CULL_FACE);
-  gl.uniformMatrix4fv(uM,false,viewProj(asp,[0,0,0]));gl.uniform3f(uFg,1e5,0,1-Math.max(0,Math.min(1,(light-.62)/.38)));gl.bindBuffer(gl.ARRAY_BUFFER,domeBuf);bindAttr();gl.drawArrays(gl.TRIANGLES,0,domeN);
+  gl.uniformMatrix4fv(uM,false,viewProj(asp,[0,0,0]));gl.uniform3f(uFg,1e5,0,wx.amt*.4);paintDome();bindAttr();gl.drawArrays(gl.TRIANGLES,0,domeN);
   gl.uniformMatrix4fv(uM,false,mul4(viewProj(asp,[0,0,0]),Rz));
   gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);bindAttr();
-  const starA=mode===1?Math.max(0,Math.min(1,(.8-light)/.16)):0;
+  const starA=Math.max(0,Math.min(1,(.8-light)/.16))*(1-wx.amt);
   if(starA>0){gl.uniform3f(uFg,1e5,0,1-starA);gl.drawArrays(gl.TRIANGLES,0,skyStarN)}
   gl.uniform3f(uFg,1e5,0,0);
   if(c>-.12)gl.drawArrays(gl.TRIANGLES,skyStarN,sunN);
@@ -1906,7 +1934,7 @@ function drawSky(asp,VP){
   if(wx.rb>0&&light>.8&&!calmOn()){const f=Math.min(1,wx.rb/6,(28-wx.rb)/4);gl.disable(gl.CULL_FACE);gl.uniformMatrix4fv(uM,false,viewProj(asp,[0,0,0]));gl.uniform3f(uFg,1e5,0,1-.75*f);gl.bindBuffer(gl.ARRAY_BUFFER,rbBuf);bindAttr();gl.drawArrays(gl.TRIANGLES,0,rbN)}
   gl.enable(gl.CULL_FACE);gl.depthMask(true);
   // clouds: two copies of a 256-wide strip, slid along x
-  gl.uniform3f(uFg,70,1/75,0);gl.uniform1f(uL,.22+.78*Math.max(0,(light-.62)/.38));gl.bindBuffer(gl.ARRAY_BUFFER,cloudBuf);bindAttr();gl.disable(gl.CULL_FACE);
+  gl.uniform3f(uFg,70,1/75,duskK*.35);gl.uniform1f(uL,.5+.5*Math.max(0,(light-.62)/.38));gl.bindBuffer(gl.ARRAY_BUFFER,cloudBuf);bindAttr();gl.disable(gl.CULL_FACE);
   const off=(nowS*.7)%CLOUDP;
   for(const k of[0,-1]){const tx=off-64+k*CLOUDP,m=new Float32Array(VP);for(let r=0;r<4;r++)m[12+r]+=VP[r]*tx;gl.uniformMatrix4fv(uM,false,m);gl.drawArrays(gl.TRIANGLES,0,cloudN)}
   gl.enable(gl.CULL_FACE);gl.uniform3fv(uFg,FOG_WORLD);gl.uniform1f(uL,light);gl.uniformMatrix4fv(uM,false,VP);
@@ -2076,7 +2104,7 @@ const DEFBLK=new Uint8Array(256);for(let i=0;i<256;i++)DEFBLK[i]=(((i&15)>>2)+(i
 function setTile(t,px){
   const ox=(t%8)*16,oy=(t>>3)*16,buf=new Uint8Array(1024);let r=0,g=0,b=0;
   for(let i=0;i<256;i++){const c=PAL[px[i]&15],k=i*4,a=((oy+(i>>4))*AW+ox+(i&15))*4;buf[k]=atlasPx[a]=c[0];buf[k+1]=atlasPx[a+1]=c[1];buf[k+2]=atlasPx[a+2]=c[2];buf[k+3]=atlasPx[a+3]=255;r+=c[0];g+=c[1];b+=c[2]}
-  gl.bindTexture(gl.TEXTURE_2D,tex);gl.texSubImage2D(gl.TEXTURE_2D,0,ox,oy,16,16,gl.RGBA,gl.UNSIGNED_BYTE,buf);
+  uploadAtlas();
   const c2=atlas.getContext('2d'),im=c2.createImageData(16,16);im.data.set(buf);c2.putImageData(im,ox,oy);
   TCOL[t]=[r/65280,g/65280,b/65280]}
 function applyBlkTiles(quiet){for(let i=0;i<8;i++)setTile(79+i,cblk[i]||DEFBLK);atlasURL=atlas.toDataURL();for(const c of chunks)c.dirty=true;if(!quiet)renderHot()}
@@ -2664,12 +2692,12 @@ function frame(now){
   music();
   if(mode===0&&RUL.sky===2)tod=.78;
   light=(mode===1||RUL.sky===2)?lightAt(tod):1;
-  const lk=(light-.62)/.38,sky=[NIGHT[0]+(DAY[0]-NIGHT[0])*lk,NIGHT[1]+(DAY[1]-NIGHT[1])*lk,NIGHT[2]+(DAY[2]-NIGHT[2])*lk];
+  const lk=(light-.62)/.38,sky=skyCols(lk);
   if(wx.amt>0){const g=(sky[0]+sky[1]+sky[2])/3,m=.45*wx.amt;for(let i=0;i<3;i++)sky[i]=sky[i]*(1-m)+g*m;light*=1-.1*wx.amt}
 
   if(panelKind==='maker')drawPreview();
   gl.viewport(0,0,cv.width,cv.height);gl.clearColor(sky[0],sky[1],sky[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  gl.uniform3fv(uSky,sky);gl.uniform1f(uL,light);
+  gl.uniform3fv(uSky,sky);gl.uniform1f(uL,light);gl.uniform2f(uGr,AOON,1);
   const asp=cv.width/cv.height,VP=viewProj(asp);
   drawSky(asp,VP);
   const f=fwd(),fl=Math.hypot(f[0],f[2])||1,flat=Math.abs(P.pitch)<1;
@@ -2694,6 +2722,7 @@ function frame(now){
       dv(cx,cy,cz,...W);dv(cx+sx*k,cy,cz,...W);dv(cx,cy,cz,...W);dv(cx,cy+sy*k,cz,...W);dv(cx,cy,cz,...W);dv(cx,cy,cz+sz*k,...W)}}
   if(dynN){gl.bindBuffer(gl.ARRAY_BUFFER,dynBuf);gl.bufferData(gl.ARRAY_BUFFER,dyn.subarray(0,dynN),gl.DYNAMIC_DRAW);bindAttr();
     if(tri)gl.drawArrays(gl.TRIANGLES,0,tri);if(dynN/8>tri)gl.drawArrays(gl.LINES,tri,dynN/8-tri)}
+  drawHalos();
 
   wetEl.style.display=getBlock(Math.floor(P.x),Math.floor(P.y+1.6+P.lift),Math.floor(P.z))===WATER?'block':'none';
   let gi='';
@@ -2728,6 +2757,9 @@ window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wc
   get crits(){return crits},get cblk(){return cblk},makeAct,MKR,PNT,mk,ALLSP,GLOOP,mount,dismount,rideStats,JOBS,get PETP(){return PETP},spFromCode,encCrit,decCrit,hatch,run,coins,encBlk,decBlk,paintPx,get atlasURL(){return atlasURL},
   get hunt(){return hunt},get huntSpots(){return huntSpots},huntCount,get skyIsl(){return skyIsl},get home(){return home},get voidW(){return voidW},get peace(){return peace},get netGuest(){return netGuest},done,
 get seed(){return seed},get stick(){return stick},hero(on){document.body.classList.toggle('hero',!!on)},clouds:()=>CLC.map(c=>[c[0]+(nowS*.7)%CLOUDP-64,c[1],c[2]]),netEv,animalHit,get photos(){return photos},TJOBS,get shopJob(){return shopJob},set shopJob(v){shopJob=v},tune,get keep(){return keep},PETNAMES,wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
+// THE LOOK: the simple look (no corner shading, shadows, halos, grade or effects) for slow phones, and a test hook
+function setSimpleLook(v){AOON=v?0:1;for(const c of chunks)c.dirty=true}
+window.__dbg.look={setSimple:setSimpleLook,get on(){return AOON}};
 })();
 </script>
 </body>
