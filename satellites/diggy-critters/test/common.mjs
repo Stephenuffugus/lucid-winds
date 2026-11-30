@@ -32,7 +32,8 @@ async function legacyTap(f, sel, tapFn) {
     if (!(await f.evaluate("document.getElementById('start').style.display==='flex'"))) { console.log('LEGACY-FALLBACK worlds button did not open the shelf', await f.evaluate("JSON.stringify({p:__dbg.panel,g:__dbg.netGuest,j:__dbg.Net.joining,s:document.getElementById('start').style.display})")); await f.evaluate("__dbg.showScr('more')") }
     else await tapFn('#moreb'); await sleep(100) } return true }
   return false }
-const waitReady = async p => { try { await p.waitForFunction('window.__dbg&&__dbg.ready', { timeout: 30000 }) } catch (e) {} };
+// ready, and the first-frame cover lifted (it lifts once the near land is built, at most 8 s)
+const waitReady = async p => { try { await p.waitForFunction('window.__dbg&&__dbg.ready&&!__dbg.coverUp', { timeout: 30000 }) } catch (e) {} };
 
 class Frame {
   constructor(f) { this.f = f }
@@ -49,7 +50,8 @@ class Page {
   async wait_game(ms) { const t0 = await this.evaluate('()=>__dbg.ptime'), w0 = Date.now();
     while (Date.now() - w0 < ms * 4) { await sleep(100); const t = await this.evaluate('()=>__dbg.ptime'); if (t - t0 >= ms / 1000) return; if (await this.evaluate('()=>__dbg.paused')) { await sleep(Math.max(0, ms - (Date.now() - w0))); return } } }
   async evaluate(js, arg) { return norm(await this.p.evaluate(callStr(js, arg))) }
-  async tap(sel) { if (await legacyTap(this.p, sel, s => this.tap(s))) return; await this.p.waitForSelector(sel, { visible: true, timeout: 30000 }); await this.p.tap(sel) }
+  // the shelf redraws itself when a world's picture arrives; a tap that lands on the old card retries once on the new one
+  async tap(sel) { if (await legacyTap(this.p, sel, s => this.tap(s))) return; await this.p.waitForSelector(sel, { visible: true, timeout: 30000 }); try { await this.p.tap(sel) } catch (e) { if (!/detached/i.test(String(e))) throw e; await sleep(150); await this.p.tap(sel) } }
   async click(sel) { if (await legacyTap(this.p, sel, s => this.click(s))) return; await this.p.waitForSelector(sel, { visible: true, timeout: 30000 }); await this.p.click(sel) }
   async fill(sel, v) { await this.p.waitForSelector(sel, { visible: true, timeout: 30000 });
     await this.p.$eval(sel, (el, v) => { el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })) }, v) }

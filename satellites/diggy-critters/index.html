@@ -6,9 +6,9 @@
 <title>Diggy Critters</title>
 <meta name="description" content="A cozy dig-and-build game with critters you can invent.">
 <meta name="theme-color" content="#2f9fe0">
-<link rel="manifest" href="./manifest.webmanifest?v=20261130s">
-<link rel="icon" href="./icon-192.png?v=20261130s">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261130s">
+<link rel="manifest" href="./manifest.webmanifest?v=20261130t">
+<link rel="icon" href="./icon-192.png?v=20261130t">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261130t">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;touch-action:none;overscroll-behavior:none}
@@ -172,6 +172,14 @@ body.left #pad{left:auto;right:22px}
 @keyframes dthumb{0%,100%{transform:translate(0,0)}25%{transform:translate(0,-26px)}50%{transform:translate(24px,-6px)}75%{transform:translate(-22px,4px)}}
 /* the first-launch hint: drawn hand and thumb, no words, gone once she has dug and walked */
 #hint{position:fixed;inset:0;pointer-events:none;display:none;z-index:9}
+/* the first-frame cover: sky and a sleepy critter face while the land is built, then a 300 ms fade */
+#cover{position:fixed;inset:0;z-index:13;pointer-events:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(#8fd0ff,#bfe6ff 62%,#9fdc7c 62%,#7ece52);transition:opacity .3s}
+#cover.off{opacity:0}
+#cover .cf{position:relative;width:96px;height:84px;border-radius:18px;background:#f4a3b4;border:4px solid #3b2a1a;animation:cbob 2.4s ease-in-out infinite}
+#cover .cf:before,#cover .cf:after{content:'';position:absolute;top:24px;width:14px;height:18px;border-radius:4px;background:#2a1d14}#cover .cf:before{left:20px}#cover .cf:after{right:20px}
+#cover .cf i{position:absolute;left:30px;bottom:12px;width:36px;height:20px;border-radius:7px;background:#e07b93;border:3px solid #3b2a1a}
+@keyframes cbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@media (prefers-reduced-motion:reduce){#cover .cf{animation:none}}
 #hint .h1{position:absolute;left:50%;top:58%;width:0;height:0;transition:opacity .5s}#hint .h1:before{content:"";position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:4px solid rgba(255,255,255,.95);animation:hring 1.6s infinite}
 #hint .hand{position:absolute;left:-6px;top:6px;animation:htap 1.6s infinite}
 #hint .h2{position:absolute;left:80px;bottom:calc(170px + env(safe-area-inset-bottom));transition:opacity .5s}body.left #hint .h2{left:auto;right:80px}
@@ -236,6 +244,7 @@ body.hero #pad,body.hero #savetick,body.hero #savewarn,body.hero #hint,body.hero
 <p style="margin:4px 0 0;font-size:12px;text-align:center;opacity:.75"><span id="credit"></span><a href="./privacy.html" style="color:inherit;display:inline-block;min-height:48px;line-height:48px;padding:0 8px">For parents</a></p>
 </div></div>
 <div id="confirm"><div class="cbox"><div id="cpic"></div><p class="ttl">💤 ?</p><div class="crow"><button id="cno" class="cb no" aria-label="Keep it">✖</button><button id="cyes" class="cb yes" aria-label="Put it to sleep">💤</button></div></div></div>
+<div id="cover" aria-hidden="true"><div class="cf"><i></i></div></div>
 <div id="hint"><div class="h1"><i class="hand"></i></div><div class="h2"><i class="thumb"></i></div></div>
 <div id="savetick" aria-hidden="true"></div><button id="savewarn" aria-label="Saving did not work, tap to try again">!</button>
 <div id="panel"><div id="pcard"><div id="phead"><span id="ptitle"></span><button id="pclose">✖</button></div><div id="pbody"></div></div></div>
@@ -1987,16 +1996,18 @@ function pickSlot(b){
 // ---------- input: touch ----------
 let joy=null,look=null,pend=null;const ring=$('ring'),nub=$('nub'),padEl=$('pad');
 const STICK_MOVE=10,STICK_HOLD=400; // 400 ms: a small child's tap can last 300 ms, and a tap must never turn into the stick
-function stickOn(){const p=pend;pend=null;if(!p)return;joy={id:p.id,sx:p.sx,sy:p.sy};ring.style.display='block';ring.style.left=p.sx+'px';ring.style.top=p.sy+'px';nub.style.transform='';padEl.style.opacity='0'}
+function stickOn(moved){const p=pend;pend=null;if(!p)return;clearTimeout(p.tm);joy={id:p.id,sx:p.sx,sy:p.sy,t0:p.t0,moved:!!moved};ring.style.display='block';ring.style.left=p.sx+'px';ring.style.top=p.sy+'px';nub.style.transform='';padEl.style.opacity='0'}
 const SENS=[.5,.75,1,1.35,1.8],SENSN=['Very slow','Slow','Normal','Fast','Very fast'];
 cv.addEventListener('touchstart',e=>{e.preventDefault();
   for(const t of e.changedTouches){
-    if(!joy&&!pend&&(sets.left?t.clientX>innerWidth*.55:t.clientX<innerWidth*.45)&&t.clientY>innerHeight*.4)pend={id:t.identifier,sx:t.clientX,sy:t.clientY,t0:performance.now()};
-    else if(!look)look={id:t.identifier,x:t.clientX,y:t.clientY,moved:0,t0:performance.now(),last:0,fired:false}}
+    const ts=e.timeStamp||performance.now();
+    if(!joy&&!pend&&(sets.left?t.clientX>innerWidth*.55:t.clientX<innerWidth*.45)&&t.clientY>innerHeight*.4){const p={id:t.identifier,sx:t.clientX,sy:t.clientY,t0:ts};p.tm=setTimeout(()=>{if(pend===p)stickOn()},STICK_HOLD);pend=p}
+    else if(!look)look={id:t.identifier,x:t.clientX,y:t.clientY,moved:0,t0:ts,last:0,fired:false}}
 },{passive:false});
 cv.addEventListener('touchmove',e=>{e.preventDefault();
   for(const t of e.changedTouches){
-    if(pend&&t.identifier===pend.id&&Math.hypot(t.clientX-pend.sx,t.clientY-pend.sy)>=STICK_MOVE)stickOn();
+    if(pend&&t.identifier===pend.id&&Math.hypot(t.clientX-pend.sx,t.clientY-pend.sy)>=STICK_MOVE)stickOn(true);
+    if(joy&&t.identifier===joy.id&&!joy.moved&&Math.hypot(t.clientX-joy.sx,t.clientY-joy.sy)>=STICK_MOVE)joy.moved=true;
     if(joy&&t.identifier===joy.id){let dx=(t.clientX-joy.sx)/45,dy=(t.clientY-joy.sy)/45;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}
       inp.mx=dx;inp.mf=-dy;nub.style.transform='translate('+dx*32+'px,'+dy*32+'px)'}
     else if(look&&t.identifier===look.id){const dx=t.clientX-look.x,dy=t.clientY-look.y;look.x=t.clientX;look.y=t.clientY;look.moved+=Math.abs(dx)+Math.abs(dy);
@@ -2004,9 +2015,11 @@ cv.addEventListener('touchmove',e=>{e.preventDefault();
 },{passive:false});
 function tEnd(e){e.preventDefault();
   for(const t of e.changedTouches){
-    if(pend&&t.identifier===pend.id){const p=pend;pend=null;if(e.type==='touchend'&&!paused)act(selB!==0,false,dirAt(p.sx,p.sy))}
-    else if(joy&&t.identifier===joy.id){joy=null;inp.mx=inp.mf=0;ring.style.display='none';padEl.style.opacity=''}
-    else if(look&&t.identifier===look.id){if(e.type==='touchend'&&look.moved<14&&performance.now()-look.t0<400&&!look.fired)act(selB!==0,false,dirAt(look.x,look.y));look=null;progEl.style.left=progEl.style.top=''}}}
+    const te=e.timeStamp||performance.now();
+    if(pend&&t.identifier===pend.id){const p=pend;pend=null;clearTimeout(p.tm);if(e.type==='touchend'&&!paused)act(selB!==0,false,dirAt(p.sx,p.sy))}
+    // a touch that never moved and ended within the hold time is a tap, even if a slow frame had already raised the stick
+    else if(joy&&t.identifier===joy.id){const q=joy;joy=null;inp.mx=inp.mf=0;ring.style.display='none';padEl.style.opacity='';if(e.type==='touchend'&&!q.moved&&te-q.t0<STICK_HOLD&&!paused)act(selB!==0,false,dirAt(q.sx,q.sy))}
+    else if(look&&t.identifier===look.id){if(e.type==='touchend'&&look.moved<14&&te-look.t0<400&&!look.fired)act(selB!==0,false,dirAt(look.x,look.y));look=null;progEl.style.left=progEl.style.top=''}}}
 cv.addEventListener('touchend',tEnd,{passive:false});cv.addEventListener('touchcancel',tEnd,{passive:false});
 function holdBtn(el,key){
   const on=e=>{e.preventDefault();inp[key]=true;el.classList.add('dn')},off=e=>{e.preventDefault();inp[key]=false;el.classList.remove('dn')};
@@ -2072,7 +2085,12 @@ function newKind(kind,opt){opt=opt||{};const k=KINDS[kind];if(!k||netGuest||Net.
 // the old way in (rooms and the tests still use it): the latest world of that game, or a new one
 function loadGame(id){const w=awake().find(w=>w.game===id);if(w)return openWorld(w.id);newKind(id==='classic'?'creative':id);return Promise.resolve(true)}
 // build the world for the current game and state, and put the player and creatures into it
+let coverUp=true,coverT0=performance.now(),hintLater=false;
+function coverOn(){coverUp=true;coverT0=performance.now();const c=$('cover');c.classList.remove('off');c.style.display='flex'}
+function coverOff(){if(!coverUp)return;coverUp=false;const c=$('cover');c.classList.add('off');setTimeout(()=>{if(!coverUp)c.style.display='none'},320);
+  if(thumbAt)thumbAt=performance.now()+1500;if(hintLater){hintLater=false;showHint()}}
 function enterWorld(){
+  coverOn();
   GOALS=GOALSETS[game==='card'?{normal:'classic',flat:'flat',sky:'sky',one:'one'}[G.world]:game]||GOALSETS.classic;
   dismount(true);
   gen();LAMPS.fill(null);chunks.forEach(c=>c.dirty=true);mapDirty=true;boomQ=[];selB=0;dig=null;digMem.clear();setProg(0);for(const p of parts)p.t=0;
@@ -2176,7 +2194,7 @@ $('hback').addEventListener('click',()=>showScr('start'));$('sback').addEventLis
 $('moreb').addEventListener('click',()=>showScr('more'));$('helpb').addEventListener('click',()=>showScr('help'));$('sleepb').addEventListener('click',()=>{slPage=0;showScr('sleepy')});
 // ----- a live picture of each world, taken from the 3D view by itself -----
 let thumbReq=false,thumbAt=0;
-function takeThumb(){const m=metaOf(wid);if(!m||netGuest)return;try{const w=200,h=Math.round(w*cv.height/cv.width),c=document.createElement('canvas');c.width=w;c.height=Math.min(h,260);
+function takeThumb(){const m=metaOf(wid);if(!m||netGuest)return;if(coverUp||animals.some(a=>Math.hypot(a.x-P.x,a.y-P.y-1,a.z-P.z)<2.5)){thumbAt=performance.now()+1500;return}try{const w=200,h=Math.round(w*cv.height/cv.width),c=document.createElement('canvas');c.width=w;c.height=Math.min(h,260);
   c.getContext('2d').drawImage(cv,0,(cv.height-c.height*cv.width/w)/2,cv.width,c.height*cv.width/w,0,0,w,c.height);m.thumb=c.toDataURL('image/jpeg',.7);putMeta(m);if($('start').style.display==='flex')drawShelf()}catch(e){}}
 // ----- the saved tick and the warning: pictures, no words -----
 let tickT=0;
@@ -2186,7 +2204,7 @@ function saveShow(s){const t=$('savetick'),w=$('savewarn');
 $('savewarn').addEventListener('click',()=>{clearTimeout(retryT);if(wNext){const n=wNext;wNext=null;queueWrite(n[0],n[1],n[2])}else saveNow()});
 // ----- the first-launch hint: a drawn hand taps a block, a drawn thumb moves on the pad; gone for good once she has dug and walked -----
 let hintOn=false,hintDug=0,hintWalk=0;
-function showHint(){if(sets.hint)return;hintOn=true;hintDug=gst.dug|0;hintWalk=0;$('hint').style.display='block'}
+function showHint(){if(sets.hint)return;if(coverUp){hintLater=true;return}hintOn=true;hintDug=gst.dug|0;hintWalk=0;$('hint').style.display='block'}
 function stepHint(dt){if(!hintOn)return;const h=$('hint');
   if((gst.dug|0)>hintDug||(gst.placed|0)>0)h.classList.add('dug');
   if(inp.mx||inp.mf||keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD)hintWalk+=dt;if(hintWalk>.6)h.classList.add('walked');
@@ -3082,14 +3100,16 @@ function frame(now){
   const asp=cv.width/cv.height,VP=viewProj(asp);
   drawSky(asp,VP);
   const f=fwd(),fl=Math.hypot(f[0],f[2])||1,flat=Math.abs(P.pitch)<1;
-  let built=0;
+  let built=0,nearDirty=0;
   for(let cz=0;cz<NCZ;cz++)for(let cx=0;cx<NCX;cx++){const ch=chunks[cz*NCX+cx];
     const dx=cx*CS+8-P.x,dz=cz*CS+8-P.z;
     if(dx*dx+dz*dz>86*86)continue;
     if(flat&&(dx*f[0]+dz*f[2])/fl<-14)continue;
     if(ch.dirty&&built<4&&(built===0?!pops||performance.now()-pt0<3:performance.now()-pt0<6)){const b0=performance.now();buildChunk(cx,cz);built++;const bt=performance.now()-b0;perf.bn++;perf.bsum+=bt;if(bt>perf.bmax)perf.bmax=bt}
+    if(ch.dirty&&dx*dx+dz*dz<48*48)nearDirty++;
     if(!ch.count)continue;gl.bindBuffer(gl.ARRAY_BUFFER,ch.buf);bindAttr();gl.drawArrays(gl.TRIANGLES,0,ch.count)}
   drawSea();
+  if(coverUp&&booted&&((!nearDirty&&!mapDirty)||performance.now()-coverT0>8000))coverOff();
   dynN=0;shN=0;BEYE=[P.x,P.y+1.6+P.lift,P.z];
   for(const a of animals){const dx=a.x-P.x,dz=a.z-P.z,dd=dx*dx+dz*dz;if(dd>62*62)continue;if(flat&&dd>9&&(dx*f[0]+dz*f[2])/fl<-3)continue;a.near=dd<18*18;drawAnimal(a);if(dd<40*40)shadowOf(a)}
   drawShadows();
@@ -3145,7 +3165,7 @@ boot();
 for(const ev of['pointerdown','touchstart','keydown'])addEventListener(ev,()=>{if(!ac)audioOn()},{once:true,capture:true});
 // works offline once it has been opened: a service worker, only on a real web address and never inside an iframe
 // (bump SW_V together with SHELL_VERSION in sw.js on every change)
-const SW_V='20261130s';
+const SW_V='20261130t';
 try{if(/^https?:$/.test(location.protocol)&&window.top===window&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v='+SW_V).catch(()=>{})}catch(e){}
 window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wcDraft(){return wcDraft},set wcDraft(v){wcDraft=v},P,inp,act,getBlock,setBlock,heights,biome,W,D,H,WL,B:{CB0,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,SPRING,GCHEST,CLOUD,AIR,GRASS,DIRT,STONE,SAND,WOOD,LEAF,COAL,GOLD,GEM,ROCK,PLANK,WATER,LAMP,COBBLE,SBRICK,GLASS,CHEST,TALLG,SNOWG,BEDB,RED,
     DOOR,DOORO,LADDER,FENCE,CRYSTAL,CRYSP,HAY,MBRICK,SANDB,CGLASS,CARPET,SLAB,SHELF2,MELON,CAKE,BOOM,FARM,WHEAT1,WHEAT2,WHEAT3,CARROT1,CARROT2,CARROT3,PETBED,KEEP,NOTE0},
@@ -3159,7 +3179,7 @@ window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wc
   get game(){return game},GAMES,play,loadGame,Net,netHost,netJoin,netLeave,sendEmote,nickName,get ob(){return ob},set ob(v){ob=v},obAdvance,obPhase,PHASES,OB:[OBX,OBY,OBZ],
   get crits(){return crits},get cblk(){return cblk},makeAct,MKR,PNT,mk,ALLSP,GLOOP,mount,dismount,rideStats,JOBS,get PETP(){return PETP},spFromCode,encCrit,decCrit,hatch,run,coins,encBlk,decBlk,paintPx,get atlasURL(){return atlasURL},
   get hunt(){return hunt},get huntSpots(){return huntSpots},huntCount,get skyIsl(){return skyIsl},get home(){return home},get voidW(){return voidW},get peace(){return peace},get netGuest(){return netGuest},done,
-get seed(){return seed},get stick(){return stick},hero(on){document.body.classList.toggle('hero',!!on)},clouds:()=>CLC.map(c=>[c[0]+(nowS*.7)%CLOUDP-64,c[1],c[2]]),netEv,animalHit,get photos(){return photos},TJOBS,get shopJob(){return shopJob},set shopJob(v){shopJob=v},tune,get keep(){return keep},PETNAMES,wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length},dirAt,get ready(){return ready},get wid(){return wid},get worlds(){return worlds},newKind,openWorld,goWorld,loadWorld,worldFile,readWorldFile,bringCopy,packDiffs,unpackDiffs,DB,buildSave,showScr,get saveErr(){return saveErr},get failN(){return failN},askSleep,get mem(){return mem},viewClear,seesPoint,frameCritters,
+get seed(){return seed},get stick(){return stick},hero(on){document.body.classList.toggle('hero',!!on)},clouds:()=>CLC.map(c=>[c[0]+(nowS*.7)%CLOUDP-64,c[1],c[2]]),netEv,animalHit,get photos(){return photos},TJOBS,get shopJob(){return shopJob},set shopJob(v){shopJob=v},tune,get keep(){return keep},PETNAMES,wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length},dirAt,get ready(){return ready},get coverUp(){return coverUp},get wid(){return wid},get worlds(){return worlds},newKind,openWorld,goWorld,loadWorld,worldFile,readWorldFile,bringCopy,packDiffs,unpackDiffs,DB,buildSave,showScr,get saveErr(){return saveErr},get failN(){return failN},askSleep,get mem(){return mem},viewClear,seesPoint,frameCritters,
   scr(x,y,z){const VP=viewProj(cv.width/cv.height),cw=VP[3]*x+VP[7]*y+VP[11]*z+VP[15];if(cw<=0)return null;return[((VP[0]*x+VP[4]*y+VP[8]*z+VP[12])/cw*.5+.5)*innerWidth,(1-((VP[1]*x+VP[5]*y+VP[9]*z+VP[13])/cw*.5+.5))*innerHeight,cw]},get digMem(){return digMem.size}};
 // THE LOOK: the simple look (no corner shading, shadows, halos, grade or effects) for slow phones, and a test hook
 function setSimpleLook(v){const on=v?0:1;if(on===AOON)return;AOON=on;for(const c of chunks)c.dirty=true}
