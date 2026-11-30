@@ -45,7 +45,8 @@ await menu(pg, '#mOne'); await pg.evaluate(HELP);
 r = await pg.evaluate('()=>{const d=__dbg;return {g:d.game,y:d.P.y,ground:d.P.ground,ob:d.ob,blk:d.getBlock(...d.OB),an:d.animals.length,mode:d.mode}}');
 ok('one_enter', r.g === 'one' && Math.abs(r.y - 31) < .2 && r.ground && r.ob === 0 && r.blk === 1 && r.an === 0 && r.mode === 1, r);
 await pg.screenshot({ path: S + 'm4_one.png' });
-r = await pg.evaluate(`()=>{const d=__dbg,B=d.B,[x,y,z]=d.OB;d.P.pitch=-1.55;let air=0;const seen={};
+// 30 Nov: new One Block worlds start on a cloud porch 4 blocks from the block (looking at it); these checks stand on the block, as after bridging to it
+r = await pg.evaluate(`()=>{const d=__dbg,B=d.B,[x,y,z]=d.OB;stand(x,y+1,z);d.P.pitch=-1.55;let air=0;const seen={};
   for(let i=0;i<400&&d.ob<45;i++){d.act(false);const b=d.getBlock(x,y,z);if(b===0)air++;seen[b]=1}
   let tot=0;for(const k in d.inv)tot+=d.inv[k];return {ob:d.ob,air,kinds:Object.keys(seen).length,tot,phase:d.obPhase(),py:d.P.y,goal:d.goals.ob10,ph2:d.goals.ph2,stats:document.getElementById("stats").textContent}}`);
 ok('one_block_regrows', r.ob === 45 && r.air === 0 && r.kinds >= 4 && r.tot >= 25 && r.phase === 1 && Math.abs(r.py - 31) < .3 && r.goal === 1 && r.ph2 === 1, r);

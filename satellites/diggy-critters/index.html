@@ -6,9 +6,9 @@
 <title>Diggy Critters</title>
 <meta name="description" content="A cozy dig-and-build game with critters you can invent.">
 <meta name="theme-color" content="#2f9fe0">
-<link rel="manifest" href="./manifest.webmanifest?v=20261129e">
-<link rel="icon" href="./icon-192.png?v=20261129e">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261129e">
+<link rel="manifest" href="./manifest.webmanifest?v=20261130m">
+<link rel="icon" href="./icon-192.png?v=20261130m">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261130m">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;touch-action:none;overscroll-behavior:none}
@@ -58,6 +58,9 @@ body.pan #toast{top:auto;bottom:calc(86px + env(safe-area-inset-bottom))}
 #down{bottom:calc(160px + env(safe-area-inset-bottom));display:none}
 #fly{bottom:calc(238px + env(safe-area-inset-bottom));width:56px;height:56px;right:23px;font-size:12px;display:none}
 #ring{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(0,0,0,.15);pointer-events:none;display:none}
+#pad{position:fixed;left:22px;bottom:calc(112px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;border:3px dashed rgba(255,255,255,.55);background:rgba(255,255,255,.12);pointer-events:none;transition:opacity .2s}
+#pad div{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(255,255,255,.35)}
+body.left #pad{left:auto;right:22px}
 #nub{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.75)}
 #wet,#hurt{position:fixed;inset:0;pointer-events:none}
 #wet{background:rgba(30,90,220,.4);display:none}
@@ -122,8 +125,8 @@ body.left .rb{right:auto;left:16px}body.left #fly{left:23px}body.big.left #fly{l
 /* calm: no sliding, no lifting, no flashing */
 body.calm *{transition:none!important;animation:none!important}body.calm .slot.on{transform:none}body.calm #hurt{display:none}
 /* picture mode for the arcade card: only through the test hook, never a visible control */
-body.hero #stats,body.hero #tops,body.hero #map,body.hero #hot,body.hero #cross,body.hero #toast,body.hero .rb,body.hero #ring,body.hero #prog,body.hero #tags,body.hero #wet,body.hero #hurt{display:none!important}
-@media (hover:hover) and (pointer:fine){.pc{display:list-item}.ph{display:none}.rb{display:none!important}}
+body.hero #pad,body.hero #stats,body.hero #tops,body.hero #map,body.hero #hot,body.hero #cross,body.hero #toast,body.hero .rb,body.hero #ring,body.hero #prog,body.hero #tags,body.hero #wet,body.hero #hurt{display:none!important}
+@media (hover:hover) and (pointer:fine){.pc{display:list-item}.ph{display:none}.rb,#pad{display:none!important}}
 </style>
 </head>
 <body>
@@ -135,6 +138,7 @@ body.hero #stats,body.hero #tops,body.hero #map,body.hero #hot,body.hero #cross,
 <canvas id="map" width="128" height="128"></canvas>
 <div id="tags"></div>
 <div id="toast"></div>
+<div id="pad"><div></div></div>
 <div id="ring"><div id="nub"></div></div>
 <button id="fly" class="rb">FLY</button>
 <button id="down" class="rb">DOWN</button>
@@ -175,7 +179,7 @@ body.hero #stats,body.hero #tops,body.hero #map,body.hero #hot,body.hero #cross,
 <script>
 (()=>{'use strict';
 // ONE switch for the "In development" line on the start card: set IN_DEV to '' to hide it
-const VERSION='0.2 (29 Nov 2026)',IN_DEV='In development · version '+VERSION;
+const VERSION='0.2.1 (30 Nov 2026)',IN_DEV='In development · version '+VERSION;
 // ONE switch for the designer's credit on the start card: '' hides it (and then no name is in this file);
 // to show it, set SHOW_CREDIT to her credit line exactly as she had it (the words are written in NOTES.md, part "Credit")
 const SHOW_CREDIT='';
@@ -272,6 +276,7 @@ function applySave(s){
   if(game==='hunt'&&!saved.seed)tier=4;
   // crops keep growing a little while you are away (capped at 5 minutes)
   if(saved.at){const away=(Date.now()-saved.at)/1000;if(away>0)ptime+=Math.min(300,away)}
+  if(!saved.seed)gst.wv=2;
 }
 applySave(readSlot(SAVEKEY));
 let sets={sens:2,snd:1,mus:0,big:0,left:0};try{const s=store&&JSON.parse(store.getItem(SETKEY)||'null');if(s)sets=Object.assign(sets,s)}catch(e){}
@@ -471,6 +476,7 @@ function genSky(){
 }
 function genOne(){
   world[I(OBX,OBY,OBZ)]=GRASS;heights[OBZ*W+OBX]=OBY;home={x:OBX,y:OBY+1,z:OBZ};
+  if(gst.wv>=2){for(let dz=3;dz<=5;dz++)for(let dx=-1;dx<=1;dx++){world[I(OBX+dx,OBY,OBZ+dz)]=CLOUD;heights[(OBZ+dz)*W+OBX+dx]=OBY}home={x:OBX,y:OBY+1,z:OBZ+4,yaw:0,pitch:-.48}}
   // once the trader has popped out of the block, they come back every time you load
   if(gst.obv)villages.push({x:OBX,z:OBZ,houses:[{x:OBX,z:OBZ,w:1,d:1,dx:OBX,dz:OBZ+1}]});
 }
@@ -481,6 +487,13 @@ function genFlat(){
       if(b===STONE){const r=hash(x,y,z);if(r<0.014&&y<12)b=GEM;else if(r<0.035&&y<20)b=GOLD;else if(r<0.085)b=COAL}
       world[I(x,y,z)]=b}}
   home={x:64,y:31,z:64};
+  if(game==='flat'&&gst.wv>=2){
+    for(let z=56;z<=60;z++)for(let x=61;x<=65;x++)world[I(x,31,z)]=PLANK;
+    for(let z=57;z<=59;z++)for(let x=62;x<=64;x++)world[I(x,32,z)]=CARPET;
+    const tx=69,tz=55,th=4;for(let dy=-2;dy<=2;dy++)for(let dz=-3;dz<=3;dz++)for(let dx=-3;dx<=3;dx++){if(dx*dx+dz*dz+dy*dy*1.5>7.6)continue;world[I(tx+dx,30+th+dy,tz+dz)]=LEAF}
+    for(let dy=1;dy<=th;dy++)world[I(tx,30+dy,tz)]=WOOD;
+    for(const[x,z,b]of[[59,59,FLR],[60,61,FLOWY],[66,61,FLR],[67,59,FLOWY],[58,57,TALLG],[66,57,TALLG]])world[I(x,31,z)]=b;
+    home={x:63,y:31,z:67,yaw:0,pitch:-.12,flat:1}}
 }
 // Treasure Hunt: ten golden chests hidden around a normal world (tower, cave, houses, underwater, treetops, buried, and out in the open)
 function genHunt(){
@@ -913,23 +926,56 @@ function toast(s){const t=$('toast');t.textContent=s;t.style.opacity=1;clearTime
 
 // ---------- player ----------
 const P={x:W/2,y:45,z:D/2,vy:0,yaw:0,pitch:-.2,ground:false,fly:false,fallTop:0,lift:0,ride:null,rs:4.4,rj:8,rg:0,mv:false};
-function spawn(){
+function spawn(first){
   if(home){
     // islands in the sky: come back to the home spot (a patch of grass grows back if you dug it away)
     const hx=home.x+.5,hz=home.z+.5;let y=home.y;
     if(G.world==='sky'&&!solidAt(home.x,y-1,home.z)&&!solidAt(home.x,y-2,home.z)&&!solidAt(home.x,y-3,home.z))setBlock(home.x,y-1,home.z,GRASS);
     while(y<H-2&&hits(hx,y,hz))y++;
-    P.x=hx;P.z=hz;P.y=y+.01;P.vy=0;P.fallTop=P.y;P.safe=true;if(home.yaw!==undefined){P.yaw=home.yaw;P.pitch=-.1}
-    if(G.world==='one')P.pitch=-1.05; // look down at the magic block, not at empty sky
+    P.x=hx;P.z=hz;P.y=y+.01;P.vy=0;P.fallTop=P.y;P.safe=true;if(home.yaw!==undefined){P.yaw=home.yaw;P.pitch=home.pitch!==undefined?home.pitch:-.1}
+    if(G.world==='one'&&home.pitch===undefined)P.pitch=-1.05; // older One Block worlds: look down at the magic block, not at empty sky
+    // turn a little if something sits right in front of your face (the sky island's tree)
+    // (or step out toward the edge you are looking over)
+    if(first&&home.yaw!==undefined&&!viewClear(P.x,P.y,P.z,P.yaw,P.pitch)){let ok=false;
+      for(let st=0;st<=3&&!ok;st++){const nx=hx+Math.round(Math.sin(home.yaw)*st),nz=hz-Math.round(Math.cos(home.yaw)*st),ny=Math.floor(P.y);
+        if(st&&(hits(nx,ny,nz)||!solidAt(Math.floor(nx),ny-1,Math.floor(nz))))continue;
+        for(const dy of[0,.25,-.25,.5,-.5,.8,-.8])if(viewClear(nx,P.y,nz,home.yaw+dy,P.pitch)){P.x=nx;P.z=nz;P.yaw=home.yaw+dy;ok=true;break}}}
     return}
   let bx=W>>1,bz=D>>1,found=false;
   const v=villages[0];
   const natural=(x,z)=>{if(x<3||z<3||x>=W-3||z>=D-3)return false;const h=heights[z*W+x],t=world[I(x,h,z)];return h>WL&&(t===GRASS||t===SNOWG||t===SAND)&&!SOLID[world[I(x,h+1,z)]]&&!SOLID[world[I(x,h+2,z)]]};
-  if(v)for(let r=5;r<14&&!found;r++)for(let a=0;a<12;a++){const x=Math.round(v.x+Math.cos(a*.52)*r),z=Math.round(v.z+Math.sin(a*.52)*r);if(natural(x,z)){bx=x;bz=z;found=true;break}}
+  // first choice: a spot in the open with the village in sight and nothing within 3 blocks in front of your face
+  let framed=false;
+  if(v&&first){const vy=heights[v.z*W+v.x]+3.5;
+    for(const r of[11,12,13,14,15,16,17,18,19,10,9,8,7]){if(found)break;for(let a=0;a<24&&!found;a++){const x=Math.round(v.x+Math.cos(a*.2618)*r),z=Math.round(v.z+Math.sin(a*.2618)*r);if(!natural(x,z))continue;
+      const px=x+.5,pz=z+.5,py=heights[z*W+x]+1.01,yaw=Math.atan2(v.x+.5-px,-(v.z+.5-pz));
+      if(!viewClear(px,py,pz,yaw,-.12)||!seesPoint(px,py+1.6,pz,v.x+.5,vy,v.z+.5,2.5))continue;
+      bx=x;bz=z;found=framed=true;P.yaw=yaw;P.pitch=-.12}}}
+  if(v&&!found)for(let r=5;r<14&&!found;r++)for(let a=0;a<12;a++){const x=Math.round(v.x+Math.cos(a*.52)*r),z=Math.round(v.z+Math.sin(a*.52)*r);if(natural(x,z)){bx=x;bz=z;found=true;break}}
   if(!found)for(let i=0;i<600;i++){const x=(W>>1)+Math.round((hash(i,1,5)-.5)*Math.min(100,i)),z=(D>>1)+Math.round((hash(i,2,5)-.5)*Math.min(100,i));if(natural(x,z)){bx=x;bz=z;found=true;break}}
   P.x=bx+.5;P.z=bz+.5;P.y=(found?heights[bz*W+bx]:topSolid(bx,bz))+1.01;P.vy=0;P.fallTop=P.y;
-  if(v){P.yaw=Math.atan2(v.x+.5-P.x,-(v.z+.5-P.z));P.pitch=-.1}
+  if(v&&!framed){P.yaw=Math.atan2(v.x+.5-P.x,-(v.z+.5-P.z));P.pitch=-.1}
 }
+// first views: a fan of 20 rays from the eye (about 41 degrees wide, from 13 below to 28 above the aim) meets nothing closer than 3 blocks
+// (flowers and tall grass at your feet do not count: they are not a wall in your face)
+function viewClear(x,y,z,yaw,pitch,dist){const o=[x,y+1.6,z],mx=dist||3;
+  for(const dh of[-.36,-.18,0,.18,.36])for(const dv of[-.22,0,.22,.48]){const p=pitch+dv,yy=yaw+dh,cp=Math.cos(p),d=[Math.sin(yy)*cp,Math.sin(p),-Math.cos(yy)*cp];
+    let t0=0;for(let k=0;k<4;k++){const h=raycast([o[0]+d[0]*t0,o[1]+d[1]*t0,o[2]+d[2]*t0],d,mx-t0);if(!h)break;{const hb=getBlock(h.x,h.y,h.z);if(!PLANT[hb]||isCrop(hb))return false}t0+=h.t+.02;if(t0>=mx)break}}
+  return true}
+// can the eye at (x,y,z) see the point (tx,ty,tz)? (slack: blocks this close to the point count as the point itself)
+function seesPoint(x,y,z,tx,ty,tz,slack){const dx=tx-x,dy=ty-y,dz=tz-z,l=Math.hypot(dx,dy,dz);if(l<.01)return true;const h=raycast([x,y,z],[dx/l,dy/l,dz/l],l);return!h||h.t>=l-(slack||1)}
+// on a fresh arrival, walk one or two critters into view a few steps in front of you, so the first frame has someone in it
+function frameCritters(){
+  const land=animals.filter(a=>!a.pet&&!a.hostile&&(SPECIES.includes(a.sp)||a.sp.custom));if(!land.length)return 0;
+  const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);let n=0;const want=home&&home.flat?2:1;
+  const asp=innerWidth/innerHeight,th=Math.tan((asp<1?80:70)*Math.PI/360)*asp,cand=[];for(let d=5;d<=11;d+=1.5)for(const k of[-.5,.5,.15,-.7,.7])cand.push([d,d*th*k]);
+  for(const[d,s]of cand){if(n>=want||n>=land.length)break;
+    const x=Math.floor(P.x+sy*d+cy*s),z=Math.floor(P.z-cy*d+sy*s);if(x<2||z<2||x>=W-2||z>=D-2)continue;
+    let y=topSolid(x,z);if(y<1||getBlock(x,y+1,z)===WATER)continue;if(SOLID[getBlock(x,y+1,z)]||SOLID[getBlock(x,y+2,z)])continue;
+    const t=getBlock(x,y,z);if(!(SOLID[t]))continue;
+    if(!seesPoint(P.x,P.y+1.6,P.z,x+.5,y+1.5,z+.5,1.2))continue;
+    const a=land[n++];a.x=x+.5;a.y=y+(HALF[t]?.5:1);a.z=z+.5;a.vy=0;a.heading=Math.atan2(P.x-a.x,P.z-a.z);a.moving=false;a.timer=8}
+  return n}
 function hits(x,y,z){
   const x0=Math.floor(x-.3),x1=Math.floor(x+.3),y0=Math.floor(y),y1=Math.floor(y+1.79),z0=Math.floor(z-.3),z1=Math.floor(z+.3);
   for(let yy=y0;yy<=y1;yy++)for(let zz=z0;zz<=z1;zz++)for(let xx=x0;xx<=x1;xx++){const b=getBlock(xx,yy,zz);if(SOLID[b]&&!(HALF[b]&&y>=yy+.5))return true}
@@ -1433,6 +1479,8 @@ function huntFound(x,y,z){
 
 // ---------- actions ----------
 let selB=0,dig=null;
+// hits on each block are remembered for DIG_KEEP ms after the last hit on it, so taps anywhere on the screen add up (not only at the crosshair)
+const DIG_KEEP=2000,digMem=new Map();
 const progEl=$('prog'),progI=progEl.firstChild;
 function setProg(f){progEl.style.display=f>0?'block':'none';progI.style.width=Math.min(100,f*100)+'%'}
 const icnt=id=>items[id]||0;
@@ -1622,10 +1670,10 @@ function act(place,rep,dir){
     if(hb===BOOM){dig=null;setProg(0);boom(hit.x,hit.y,hit.z);return}
     if(mode===1){
       if(hb===BEDB&&light<.8){tod=.02;if(netGuest)Net.hi.push({t:'sleep'});toast('😴 You slept until morning!');done('sleep');saveSoon();return}
-      if(!dig||dig.x!==hit.x||dig.y!==hit.y||dig.z!==hit.z)dig={x:hit.x,y:hit.y,z:hit.z,n:0};
+      {const k=I(hit.x,hit.y,hit.z),t=performance.now();let m=digMem.get(k);if(!m||m.b!==hb||t-m.t>DIG_KEEP)m={x:hit.x,y:hit.y,z:hit.z,b:hb,n:0};m.t=t;digMem.set(k,m);dig=m}
       dig.n++;const need=needHits(hb);blip(130+dig.n*25,.04);
       if(dig.n<need){setProg(dig.n/need);puff(hit.x,hit.y,hit.z,blockCol(hb),2,1.5);return}
-      dig=null;setProg(0);
+      digMem.delete(I(hit.x,hit.y,hit.z));dig=null;setProg(0);
       if(hb===SPRING){springDrop(hit.x,hit.y,hit.z);return}
     }
     breakBlock(hit.x,hit.y,hit.z,hb);
@@ -1696,7 +1744,7 @@ let panelKind=null;
 const panel=$('panel'),pbody=$('pbody');
 function openPanel(kind){
   panelKind=kind;paused=true;try{document.exitPointerLock&&document.exitPointerLock()}catch(e){}
-  joy=null;look=null;md=null;inp.mx=inp.mf=0;inp.jump=inp.down=false;ring.style.display='none';for(const k in keys)keys[k]=false;dig=null;setProg(0);
+  joy=null;look=null;pend=null;md=null;inp.mx=inp.mf=0;padEl.style.opacity='';inp.jump=inp.down=false;ring.style.display='none';for(const k in keys)keys[k]=false;dig=null;setProg(0);
   panel.style.display='flex';document.body.classList.add('pan');pbody.scrollTop=0;drawPanel()}
 function closePanel(){panel.style.display='none';document.body.classList.remove('pan');panelKind=null;if($('start').style.display==='none')paused=false;saveSoon()}
 function drawPanel(){
@@ -1797,15 +1845,18 @@ function pickSlot(b){
 }
 
 // ---------- input: touch ----------
-let joy=null,look=null;const ring=$('ring'),nub=$('nub');
+let joy=null,look=null,pend=null;const ring=$('ring'),nub=$('nub'),padEl=$('pad');
+const STICK_MOVE=10,STICK_HOLD=400; // 400 ms: a small child's tap can last 300 ms, and a tap must never turn into the stick
+function stickOn(){const p=pend;pend=null;if(!p)return;joy={id:p.id,sx:p.sx,sy:p.sy};ring.style.display='block';ring.style.left=p.sx+'px';ring.style.top=p.sy+'px';nub.style.transform='';padEl.style.opacity='0'}
 const SENS=[.5,.75,1,1.35,1.8],SENSN=['Very slow','Slow','Normal','Fast','Very fast'];
 cv.addEventListener('touchstart',e=>{e.preventDefault();
   for(const t of e.changedTouches){
-    if(!joy&&(sets.left?t.clientX>innerWidth*.55:t.clientX<innerWidth*.45)&&t.clientY>innerHeight*.4){joy={id:t.identifier,sx:t.clientX,sy:t.clientY};ring.style.display='block';ring.style.left=t.clientX+'px';ring.style.top=t.clientY+'px';nub.style.transform=''}
+    if(!joy&&!pend&&(sets.left?t.clientX>innerWidth*.55:t.clientX<innerWidth*.45)&&t.clientY>innerHeight*.4)pend={id:t.identifier,sx:t.clientX,sy:t.clientY,t0:performance.now()};
     else if(!look)look={id:t.identifier,x:t.clientX,y:t.clientY,moved:0,t0:performance.now(),last:0,fired:false}}
 },{passive:false});
 cv.addEventListener('touchmove',e=>{e.preventDefault();
   for(const t of e.changedTouches){
+    if(pend&&t.identifier===pend.id&&Math.hypot(t.clientX-pend.sx,t.clientY-pend.sy)>=STICK_MOVE)stickOn();
     if(joy&&t.identifier===joy.id){let dx=(t.clientX-joy.sx)/45,dy=(t.clientY-joy.sy)/45;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}
       inp.mx=dx;inp.mf=-dy;nub.style.transform='translate('+dx*32+'px,'+dy*32+'px)'}
     else if(look&&t.identifier===look.id){const dx=t.clientX-look.x,dy=t.clientY-look.y;look.x=t.clientX;look.y=t.clientY;look.moved+=Math.abs(dx)+Math.abs(dy);
@@ -1813,7 +1864,8 @@ cv.addEventListener('touchmove',e=>{e.preventDefault();
 },{passive:false});
 function tEnd(e){e.preventDefault();
   for(const t of e.changedTouches){
-    if(joy&&t.identifier===joy.id){joy=null;inp.mx=inp.mf=0;ring.style.display='none'}
+    if(pend&&t.identifier===pend.id){const p=pend;pend=null;if(e.type==='touchend'&&!paused)act(selB!==0,false,dirAt(p.sx,p.sy))}
+    else if(joy&&t.identifier===joy.id){joy=null;inp.mx=inp.mf=0;ring.style.display='none';padEl.style.opacity=''}
     else if(look&&t.identifier===look.id){if(e.type==='touchend'&&look.moved<14&&performance.now()-look.t0<400&&!look.fired)act(selB!==0,false,dirAt(look.x,look.y));look=null;progEl.style.left=progEl.style.top=''}}}
 cv.addEventListener('touchend',tEnd,{passive:false});cv.addEventListener('touchcancel',tEnd,{passive:false});
 function holdBtn(el,key){
@@ -1853,7 +1905,7 @@ function setMode(m){
   dig=null;setProg(0);renderHot();updMenu();layoutHud();saveSoon();
 }
 function audioOn(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac&&ac.state==='suspended'){const r=ac.resume();if(r&&r.catch)r.catch(()=>{})}}catch(e){}}
-const INTRO={sky:'☁️ Sky Island: open the chest, dig the Stone Spring ⛲ and build bridges!',one:'🧊 One Block: dig the block under your feet. It always comes back! Then pick a block and tap your feet to build outwards.',
+const INTRO={sky:'☁️ Sky Island: open the chest, dig the Stone Spring ⛲ and build bridges!',one:'🧊 One Block: dig the magic block. It always comes back! Then pick a block and tap your feet to build outwards.',
  flat:'📐 Flat Builder: a whole flat world to build on!',card:'🃏 Your World Card world. Your rules!',hunt:'🗺️ Treasure Hunt: find 10 golden chests. Follow 🔥 hot and ❄️ cold!'};
 function startGame(m){setMode(m);$('start').style.display='none';if(panelKind)closePanel();paused=false;audioOn();
   toast(INTRO[game]||(m===0?'🎨 Creative mode: build anything!':peace?'🌼 Peaceful mode: no Gloops, just fun!':'❤️ Survival mode: collect blocks and stay safe!'))}
@@ -1866,14 +1918,14 @@ function loadGame(id){
 function enterWorld(){
   GOALS=GOALSETS[game==='card'?{normal:'classic',flat:'flat',sky:'sky',one:'one'}[G.world]:game]||GOALSETS.classic;
   dismount(true);
-  gen();LAMPS.fill(null);chunks.forEach(c=>c.dirty=true);mapDirty=true;boomQ=[];selB=0;dig=null;setProg(0);for(const p of parts)p.t=0;
+  gen();LAMPS.fill(null);chunks.forEach(c=>c.dirty=true);mapDirty=true;boomQ=[];selB=0;dig=null;digMem.clear();setProg(0);for(const p of parts)p.t=0;
   coinScan();run.on=false;run.arm=false;run.got.clear();
-  spawn();
+  spawn(true);
   // restore the saved spot (only if it is still a free, sensible place)
-  const s=saved.P;
+  const s=saved.P;let back=false;
   if(s&&isFinite(s.x)&&isFinite(s.y)&&isFinite(s.z)&&s.x>0&&s.z>0&&s.x<W&&s.z<D&&s.y>0&&s.y<H+4&&!hits(s.x,s.y,s.z)){
-    P.x=s.x;P.y=s.y;P.z=s.z;P.yaw=+s.yaw||0;P.pitch=Math.max(-1.5,Math.min(1.5,+s.pitch||0));P.fallTop=P.y}
-  if(netGuest)animals=[];else{spawnAnimals();addPets(saved.pets)}
+    P.x=s.x;P.y=s.y;P.z=s.z;P.yaw=+s.yaw||0;P.pitch=Math.max(-1.5,Math.min(1.5,+s.pitch||0));P.fallTop=P.y;back=true}
+  if(netGuest)animals=[];else{spawnAnimals();addPets(saved.pets);if(!back)frameCritters()}
   if(game==='card'&&!netGuest&&!gst.wgift){gst.wgift=1;const g=wc[7],add=(b,n)=>{inv[b]=(inv[b]||0)+n};
     if(g===1){add(PLANK,48);add(BRICK,32);add(GLASS,24);add(LAMP,8);add(LADDER,8)}
     else if(g===2){add(GSTART,1);add(GFIN,1);add(GCHECK,3);add(COIN,12);add(BOUNCY,8);add(OOPS,8);add(PLANK,32)}
@@ -1900,8 +1952,8 @@ nb.addEventListener('click',()=>{
   newWorld()});
 function newWorld(){
   if(Net.on||Net.joining)return;
-  dismount(true);seed=(Math.random()*1e9|0)+1;diffs={};gems=0;inv={};items={'-1':0};hp=10;tod=.08;tier=game==='hunt'?4:0;goals={};gst={};crops={};ptime=0;ob=0;hunt={t:0,fin:0};boomQ=[];selB=0;saved={};inv={};applyCard();if(G.mode!==undefined)mode=G.mode;peace=game==='card'?(G.peace?1:0):peace;
-  gen();LAMPS.fill(null);chunks.forEach(c=>c.dirty=true);mapDirty=true;coinScan();run.on=false;run.arm=false;run.got.clear();spawn();spawnAnimals();renderHot();updGoalBtn();statK='';saveNow()}
+  dismount(true);seed=(Math.random()*1e9|0)+1;diffs={};gems=0;inv={};items={'-1':0};hp=10;tod=.08;tier=game==='hunt'?4:0;goals={};gst={wv:2};crops={};ptime=0;ob=0;hunt={t:0,fin:0};boomQ=[];selB=0;saved={};inv={};applyCard();if(G.mode!==undefined)mode=G.mode;peace=game==='card'?(G.peace?1:0):peace;
+  gen();LAMPS.fill(null);chunks.forEach(c=>c.dirty=true);mapDirty=true;coinScan();run.on=false;run.arm=false;run.got.clear();spawn(true);spawnAnimals();frameCritters();renderHot();updGoalBtn();statK='';saveNow()}
 function updMenu(){
   const cur=game==='classic'?(mode===0?'mC':peace?'mP':'mS'):{sky:'mSky',one:'mOne',flat:'mFlat',hunt:'mHunt',card:'mCard'}[game];
   for(const id of['mC','mS','mP','mSky','mOne','mFlat','mHunt','mCard'])$(id).classList.toggle('cur',id===cur);
@@ -2601,7 +2653,7 @@ function netSendWorld(){
   const now=performance.now();if(now-Net.tw<3000)return;Net.tw=now;
   const flat=[];for(const k in diffs)flat.push(+k,diffs[k]);
   const parts=[];for(let i=0;i<flat.length;i+=1000)parts.push(pack(flat.slice(i,i+1000)));
-  const sid=rid();Net.hi.push({t:'w0',w:sid,game,wc:game==='card'?encCard(wc):'',seed,mode,peace,tod:+tod.toFixed(4),ob,obv:gst.obv?1:0,n:parts.length});
+  const sid=rid();Net.hi.push({t:'w0',w:sid,game,wc:game==='card'?encCard(wc):'',seed,mode,peace,tod:+tod.toFixed(4),ob,obv:gst.obv?1:0,wv:gst.wv|0,n:parts.length});
   for(let i=0;i<8;i++)if(cblk[i])Net.hi.push({t:'tx',i,k:encBlk(cblk[i])});
   parts.forEach((k,i)=>Net.lo.push({t:'w1',w:sid,i,k}));
 }
@@ -2610,7 +2662,7 @@ function netEnterWorld(){
   saveNow();Net.prev=game;netGuest=true;
   if(game==='card')Net.myWc=wc.slice();game=m.game;G=GAMES[game];if(game==='card')wc=decCard(m.wc)||[1,0,0,0,0,0,0,0];applyCard();
   seed=(+m.seed|0)||1;diffs={};for(const k of w.parts)unpack(k,(i,b)=>{diffs[i]=b});for(const k of w.pend)unpack(k,(i,b)=>{diffs[i]=b});
-  gems=0;inv={};items={'-1':0};hp=10;tod=Math.max(0,Math.min(.999,+m.tod||.08));tier=game==='hunt'?4:0;goals={};gst=m.obv?{obv:1}:{};crops={};ptime=0;
+  gems=0;inv={};items={'-1':0};hp=10;tod=Math.max(0,Math.min(.999,+m.tod||.08));tier=game==='hunt'?4:0;goals={};gst=m.obv?{obv:1}:{};if(m.wv>0)gst.wv=m.wv|0;crops={};ptime=0;
   peace=m.peace?1:0;ob=Math.max(0,m.ob|0);hunt={t:0,fin:0};saved={};mode=m.mode===1?1:0;if(G.mode!==undefined)mode=G.mode;
   // while visiting, the painted blocks are the room owner's; your own come back when you leave
   Net.myBlk=cblk.slice();for(let i=0;i<8;i++)cblk[i]=w.tx&&w.tx[i]?decBlk(w.tx[i]):null;applyBlkTiles();Net.cs=[];
@@ -2759,6 +2811,7 @@ function frame(now){
     stepCourse(dt);
     if(P.ride&&!animals.includes(P.ride))dismount(true);
     for(let i=animals.length-1;i>=0;i--)stepAnimal(animals[i],dt);
+    if(pend&&now-pend.t0>STICK_HOLD)stickOn();
     if(look&&look.moved<14&&now-look.t0>420&&now-look.last>230){act(selB!==0,true,dirAt(look.x,look.y));look.last=now;look.fired=true}
     if(md&&md.was&&locked()&&now-md.last>230){act(md.b===2,true);md.last=now}
     if(mode===1){
@@ -2805,8 +2858,11 @@ function frame(now){
   drawParts();drawJuice();drawWeather();drawCoins();if(Net.on)drawPlayers(dt,VP);
   const tri=dynN/8;
   const fin=look&&look.moved<14&&!paused,o=[P.x,P.y+1.6+P.lift,P.z],hit=raycast(o,fin?dirAt(look.x,look.y):f,6);
-  if(fin){progEl.style.left=look.x+'px';progEl.style.top=(look.y-44)+'px'}
-  if(dig&&(!hit||hit.x!==dig.x||hit.y!==dig.y||hit.z!==dig.z)){dig=null;setProg(0)}
+  if(dig&&(now-dig.t>DIG_KEEP||getBlock(dig.x,dig.y,dig.z)!==dig.b)){dig=null;setProg(0)}
+  if(digMem.size>8)for(const[k,m]of digMem)if(now-m.t>DIG_KEEP)digMem.delete(k);
+  if(dig){const vx=dig.x+.5,vy=dig.y+.5,vz=dig.z+.5,cw=VP[3]*vx+VP[7]*vy+VP[11]*vz+VP[15];
+    if(cw>.1){progEl.style.left=(((VP[0]*vx+VP[4]*vy+VP[8]*vz+VP[12])/cw*.5+.5)*innerWidth).toFixed(1)+'px';progEl.style.top=((1-((VP[1]*vx+VP[5]*vy+VP[9]*vz+VP[13])/cw*.5+.5))*innerHeight-34).toFixed(1)+'px'}}
+  else if(fin){progEl.style.left=look.x+'px';progEl.style.top=(look.y-44)+'px'}
   if(hit&&!document.body.classList.contains('hero')){const e=.004,x0=hit.x-e,y0=hit.y-e,z0=hit.z-e,x1=hit.x+1+e,y1=hit.y+1+e,z1=hit.z+1+e;
     // soft white corner marks: three short strokes at each corner of the block you point at
     const k=.24,W=[2.95,2.95,2.92];for(const cx of[x0,x1])for(const cy of[y0,y1])for(const cz of[z0,z1]){const sx=cx===x0?1:-1,sy=cy===y0?1:-1,sz=cz===z0?1:-1;
@@ -2834,7 +2890,7 @@ enterWorld();
 requestAnimationFrame(frame);
 // works offline once it has been opened: a service worker, only on a real web address and never inside an iframe
 // (bump SW_V together with SHELL_VERSION in sw.js on every change)
-const SW_V='20261130look';
+const SW_V='20261130m';
 try{if(/^https?:$/.test(location.protocol)&&window.top===window&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v='+SW_V).catch(()=>{})}catch(e){}
 window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wcDraft(){return wcDraft},set wcDraft(v){wcDraft=v},P,inp,act,getBlock,setBlock,heights,biome,W,D,H,WL,B:{CB0,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,SPRING,GCHEST,CLOUD,AIR,GRASS,DIRT,STONE,SAND,WOOD,LEAF,COAL,GOLD,GEM,ROCK,PLANK,WATER,LAMP,COBBLE,SBRICK,GLASS,CHEST,TALLG,SNOWG,BEDB,RED,
     DOOR,DOORO,LADDER,FENCE,CRYSTAL,CRYSP,HAY,MBRICK,SANDB,CGLASS,CARPET,SLAB,SHELF2,MELON,CAKE,BOOM,FARM,WHEAT1,WHEAT2,WHEAT3,CARROT1,CARROT2,CARROT3,PETBED,KEEP,NOTE0},
@@ -2848,7 +2904,8 @@ window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wc
   get game(){return game},GAMES,play,loadGame,Net,netHost,netJoin,netLeave,sendEmote,nickName,get ob(){return ob},set ob(v){ob=v},obAdvance,obPhase,PHASES,OB:[OBX,OBY,OBZ],
   get crits(){return crits},get cblk(){return cblk},makeAct,MKR,PNT,mk,ALLSP,GLOOP,mount,dismount,rideStats,JOBS,get PETP(){return PETP},spFromCode,encCrit,decCrit,hatch,run,coins,encBlk,decBlk,paintPx,get atlasURL(){return atlasURL},
   get hunt(){return hunt},get huntSpots(){return huntSpots},huntCount,get skyIsl(){return skyIsl},get home(){return home},get voidW(){return voidW},get peace(){return peace},get netGuest(){return netGuest},done,
-get seed(){return seed},get stick(){return stick},hero(on){document.body.classList.toggle('hero',!!on)},clouds:()=>CLC.map(c=>[c[0]+(nowS*.7)%CLOUDP-64,c[1],c[2]]),netEv,animalHit,get photos(){return photos},TJOBS,get shopJob(){return shopJob},set shopJob(v){shopJob=v},tune,get keep(){return keep},PETNAMES,wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length}};
+get seed(){return seed},get stick(){return stick},hero(on){document.body.classList.toggle('hero',!!on)},clouds:()=>CLC.map(c=>[c[0]+(nowS*.7)%CLOUDP-64,c[1],c[2]]),netEv,animalHit,get photos(){return photos},TJOBS,get shopJob(){return shopJob},set shopJob(v){shopJob=v},tune,get keep(){return keep},PETNAMES,wx,get places(){return places},lit,meet,BOOK,perf,buildChunk,get chunks(){return chunks},enterWorld,get diffN(){return Object.keys(diffs).length},dirAt,viewClear,seesPoint,frameCritters,
+  scr(x,y,z){const VP=viewProj(cv.width/cv.height),cw=VP[3]*x+VP[7]*y+VP[11]*z+VP[15];if(cw<=0)return null;return[((VP[0]*x+VP[4]*y+VP[8]*z+VP[12])/cw*.5+.5)*innerWidth,(1-((VP[1]*x+VP[5]*y+VP[9]*z+VP[13])/cw*.5+.5))*innerHeight,cw]},get digMem(){return digMem.size}};
 // THE LOOK: the simple look (no corner shading, shadows, halos, grade or effects) for slow phones, and a test hook
 function setSimpleLook(v){const on=v?0:1;if(on===AOON)return;AOON=on;for(const c of chunks)c.dirty=true}
 // the switch sits next to the Look button in Settings and is remembered with the other settings

@@ -65,7 +65,8 @@ r = await p2.evaluate('()=>{const d=__dbg;const w=d.animals.filter(a=>!a.pet&&!a
 ok('hills_card_only_my_critters', r.game === 'card' && r.mode === 0 && r.j === 13 && r.hills > 5 && r.cust >= 30, r);
 await p2.screenshot({ path: S + 'w4_hills_card.png' });
 await p2.evaluate('()=>{__dbg.wcStart([3,1,0,0,0,0,0,0],0)}'); await p2.wait_for_timeout(1500);
-r = await p2.evaluate('()=>{const d=__dbg;const x=Math.floor(d.P.x),y=Math.floor(d.P.y-.5),z=Math.floor(d.P.z);const b0=d.getBlock(x,y,z);d.setBlock(x,y,z,0);return {b0,x,y,z,ob:d.ob}}'); await p2.wait_game(900);
+// 30 Nov: a new one-block land starts on a cloud porch beside the block, so the magic block itself is removed here
+r = await p2.evaluate('()=>{const d=__dbg;const [x,y,z]=d.OB;const b0=d.getBlock(x,y,z);d.setBlock(x,y,z,0);return {b0,x,y,z,ob:d.ob}}'); await p2.wait_game(900);
 const r1 = await p2.evaluate('(q)=>({b:__dbg.getBlock(q.x,q.y,q.z),ob:__dbg.ob})', r);
 ok('one_block_card_block_comes_back', r.b0 > 0 && r1.b > 0 && r1.ob > r.ob, [r, r1]);
 ok('no_errors', !errs.length && !e2.length, [errs, e2]);

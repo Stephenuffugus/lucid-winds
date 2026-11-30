@@ -1,10 +1,11 @@
 // Part 6 + the request log: served over http (port 8946), the game (1) makes no request outside its own folder during a full play script,
 // opening Friends and starting a room included, and (2) reloads with the network cut off once the service worker has it.
-import { browser, newpage, suite, eq } from './common.mjs';
+import { browser, newpage, suite, eq, GAME_DIR } from './common.mjs';
+import { resolve } from 'path';
 import { spawn } from 'child_process';
 const { ok, end } = suite('offline_requests');
 const PORT = 8946, BASE = 'http://127.0.0.1:' + PORT + '/satellites/diggy-critters/';
-const srv = spawn('python3', ['-I', '-m', 'http.server', String(PORT), '--bind', '127.0.0.1', '--directory', '/tmp/lw-diggy'], { stdio: 'ignore' });
+const srv = spawn('python3', ['-I', '-m', 'http.server', String(PORT), '--bind', '127.0.0.1', '--directory', process.env.DIGGY_ROOT || resolve(GAME_DIR, '../..')], { stdio: 'ignore' });
 await new Promise(r => setTimeout(r, 1200));
 try {
   const b = await browser(); const [ctx, pg, errs] = await newpage(b, 390, 844);
