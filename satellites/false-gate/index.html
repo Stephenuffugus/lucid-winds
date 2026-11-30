@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050403">
+<meta name="description" content="Crack safes by feel, one night at a time. Turn the dial, listen for the knock, stop on the loudest and turn back to set the wheel.">
+<title>FALSE GATE</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--ink:#efe3c8;--dim:#a89a80;--brass:#c79a4a;--brass2:#f1cf86;--ember:#d0553a;--bg:#050403;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --cond:"Avenir Next Condensed","DIN Alternate","Roboto Condensed","Arial Narrow",sans-serif;
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--serif);overscroll-behavior:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:fixed;left:0;right:0;top:0;padding:calc(var(--sat) + 4px) 10px 0;display:flex;align-items:center;gap:8px;pointer-events:none;z-index:2}
+.hud>*{pointer-events:auto}
+.hud .lvl{font-family:var(--cond);font-weight:700;letter-spacing:.16em;font-size:15px;color:var(--dim);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud .lvl b{color:var(--ink);font-size:20px;letter-spacing:.1em;margin-right:6px}
+.cash{font-family:var(--cond);font-weight:700;font-size:20px;color:var(--brass2);letter-spacing:.04em}
+.alarms{display:flex;gap:5px;align-items:center}
+.alarms i{width:12px;height:12px;border-radius:50%;background:#2a1a14;border:1px solid #5a3a2a;display:block}
+.alarms i.on{background:radial-gradient(circle at 40% 35%,#ffb08a,#d0553a 55%,#6a1d10);border-color:#ff9a70;box-shadow:0 0 8px #d0553a}
+.icon{width:48px;height:48px;border:0;background:transparent;display:grid;place-items:center;border-radius:50%}
+.icon svg{width:24px;height:24px;stroke:var(--dim);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.icon:focus-visible,.btn:focus-visible,.tool:focus-visible{outline:2px solid var(--brass2);outline-offset:2px}
+.bottom{position:fixed;left:0;right:0;bottom:0;padding:0 14px calc(var(--sab) + 10px);z-index:2;pointer-events:none}
+.bottom>*{pointer-events:auto}
+#say{text-align:center;min-height:48px;font-size:16px;line-height:1.35;color:var(--ink);text-shadow:0 1px 2px #000;display:flex;align-items:center;justify-content:center;padding:0 6px}
+#say b{color:var(--brass2);font-weight:700}
+.row{display:flex;gap:8px;justify-content:center;margin-top:6px;min-height:48px}
+.btn{min-height:52px;padding:12px 14px;border-radius:8px;border:1px solid #8a6a32;font-family:var(--cond);font-weight:700;letter-spacing:.1em;font-size:17px;text-transform:uppercase;
+  background:linear-gradient(180deg,#e2b766,#b0813a 55%,#8c6428);color:#1d1407;box-shadow:inset 0 1px 0 #ffe3a3,0 2px 0 #3a2a10,0 6px 18px #0009}
+.btn.ghost{background:#120e0a;color:var(--ink);border-color:#4a3c28;box-shadow:inset 0 1px 0 #2a2218}
+.btn:active,.tool:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.45}
+.panel{position:fixed;inset:0;display:none;flex-direction:column;justify-content:flex-end;padding:calc(var(--sat) + 16px) 18px calc(var(--sab) + 16px);z-index:3;overflow-y:auto}
+.panel.on{display:flex}
+.panel .card{max-width:460px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:12px;background:linear-gradient(180deg,#0d0a07ee,#070504f4);border:1px solid #3a2e1e;border-radius:14px;padding:18px 16px;box-shadow:0 20px 60px #000}
+.panel h2{font-family:var(--cond);font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin:0;font-size:30px;color:var(--brass2);line-height:1.05}
+.panel p{margin:0;line-height:1.45;color:var(--dim);font-size:16px}
+.panel p b{color:var(--ink)}
+.tool{display:block;width:100%;text-align:left;min-height:60px;padding:10px 12px;border-radius:9px;border:1px solid #4a3c28;background:linear-gradient(180deg,#1b150e,#110d09);color:var(--ink)}
+.tool b{font-size:17px}.tool .c{float:right;font-family:var(--cond);font-weight:700;font-size:18px;color:var(--brass2)}
+.tool span{display:block;color:var(--dim);font-size:14px;margin-top:2px}
+.tool[disabled]{opacity:.42}
+.tool.mine{border-color:#7a5f30}
+.list{display:grid;gap:8px}
+.small{font-size:14px!important}
+#title .card{background:transparent;border:0;box-shadow:none;padding:0 0 4px}
+#title .lede{font-size:17px;color:var(--ink);text-align:center;line-height:1.4;text-shadow:0 1px 3px #000}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.links{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
+.links button,.links a{min-height:48px;padding:0 12px;background:none;border:0;color:var(--dim);font-size:14px;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;font-family:var(--serif)}
+#share{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;white-space:pre-wrap;background:#120e0a;border:1px solid #3a2e1e;border-radius:8px;padding:10px;color:var(--ink);user-select:text;-webkit-user-select:text}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){.btn:active,.tool:active{transform:none}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Safe door with a combination dial. Drag the dial to turn it."></canvas>
+
+<div class="hud hidden" id="hud">
+  <div class="lvl" id="lvl"></div>
+  <div class="alarms" id="alarms" aria-label="Alarms"><i></i><i></i><i></i></div>
+  <div class="cash" id="cash">$0</div>
+  <button class="icon" id="muteB" aria-label="Sound"></button>
+</div>
+
+<div class="bottom hidden" id="bottom">
+  <div id="say" aria-live="polite"></div>
+  <div class="row"><button class="btn ghost hidden" id="drillB">Drill</button></div>
+</div>
+
+<section class="panel on" id="title">
+  <div class="card">
+    <p class="lede">Open as many safes as you can before the watchman comes round.</p>
+    <div class="two">
+      <button class="btn" id="dailyB">Tonight</button>
+      <button class="btn ghost" id="anyB">Any night</button>
+    </div>
+    <p class="small" id="bestL" style="text-align:center"></p>
+    <div class="links">
+      <button id="muteT">Sound on</button><button id="buzzT">Buzz on</button><a href="privacy.html">Privacy</a>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="meet">
+  <div class="card">
+    <h2 id="meetT"></h2>
+    <p id="meetD"></p>
+    <button class="btn" id="meetB">To the dial</button>
+  </div>
+</section>
+
+<section class="panel" id="shop">
+  <div class="card">
+    <h2 id="lootT"></h2>
+    <p id="lootD"></p>
+    <p id="nextD"></p>
+    <div class="list" id="stock"></div>
+    <p class="small" id="owned"></p>
+    <button class="btn" id="nextB">Next safe</button>
+  </div>
+</section>
+
+<section class="panel" id="end">
+  <div class="card">
+    <h2 id="endT"></h2>
+    <p id="endD"></p>
+    <div id="share"></div>
+    <div class="two">
+      <button class="btn ghost" id="copyB">Copy</button>
+      <button class="btn" id="againB">Again</button>
+    </div>
+    <div class="links"><button id="homeB">Back to the door</button></div>
+  </div>
+</section>
+
+<script>
+/*CORE-START*/
+/* FALSE GATE core: no DOM in here. The page and test/play.mjs both run this exact text. */
+var FG = (function () {
+  'use strict';
+  var N = 40;
+  function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function hashStr(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function mod(a, n) { return ((a % n) + n) % n; }
+  function cd(a, b) { var d = Math.abs(a - b) % N; return Math.min(d, N - d); }
+  function ri(r, a, b) { return a + Math.floor(r() * (b - a + 1)); }
+  /* the number under the index for a dial position (positive = turned right, clockwise) */
+  function reading(pos) { return mod(-Math.round(pos), N); }
+  /* the number that comes next when turning in direction dir */
+  function nextNum(n, dir) { return mod(n - dir, N); }
+  function dirOf(w) { return w % 2 ? -1 : 1; }
+
+  var MAKERS = {
+    hobbs:   { key: 'hobbs',   name: 'Hobbs & Carrow',   line: 'Plain honest work. The loudest knock is the number.' },
+    mosely:  { key: 'mosely',  name: 'Mosely Ironworks', line: 'Mosely lies on the first wheel: it sets one number past the loudest knock.' },
+    greaves: { key: 'greaves', name: 'Greaves Patent',   line: 'A stiff Greaves dial holds, then jumps. Turn it slowly.' },
+    kestrel: { key: 'kestrel', name: 'Kestrel Safe Co.', line: 'Kestrel safes hardly make a sound. Watch the needle.' }
+  };
+  /* met in a fixed order so each is taught alone before they mix */
+  var ORDER = ['hobbs', 'hobbs', 'mosely', 'greaves', 'kestrel'];
+  var MIX = ['hobbs', 'mosely', 'greaves', 'kestrel'];
+
+  /* the whole difficulty curve. Tuned by test/play.mjs (see NOTES.md for the measured curve). */
+  /* one difficulty number per safe (x), fitted by test/play.mjs to a target curve for the simulated player
+     (about 95% on safe 1 falling to about 30% on safe 12, no step over 15 points). Everything hard is read from x:
+     the tell narrows, the two false gates grow louder, the stray noise rises. Wheels and time step up with the count. */
+  var X = [0, 0.05, 0.3, 0.1, 0.55, 0.6, 0.7, 0.76, 0.81, 0.86, 0.9, 0.82];
+  var CURVE = {
+    x:      function (L) { return L <= X.length ? X[L - 1] : Math.min(1.3, 0.92 + 0.06 * (L - X.length)); },  // past safe 12 it keeps climbing (safe 12 itself is eased for the fifth wheel)
+    wheels: function (L) { return L <= 3 ? 3 : L <= 11 ? 4 : 5; },
+    tw:     function (L) { return 3.3 - 2.0 * CURVE.x(L); },
+    decoys: function (L) { return L <= 2 ? 1 : 2; },
+    decoyStr: function (L, k) { return k ? 0.2 + 0.5 * CURVE.x(L) : 0.35 + 0.45 * CURVE.x(L); },
+    jitter: function (L) { return 0.05 + 0.12 * CURVE.x(L); },
+    time:   function (L, wheels) { return L <= 2 ? 45 : L === 3 ? 60 : 30 + wheels * 12; },
+    loot:   function (L) { return Math.round(35 + 14 * Math.pow(L, 1.5)); }  // later safes are worth more, so lasting longer is worth paying for
+  };
+  var MISS_PENALTY = 6;
+
+  /* tools: what they cost and what they change. Prices tuned in test/play.mjs. */
+  var TOOLS = {
+    steth:  { n: 'Stethoscope',  d: 'The knock starts building one number sooner.', c: 340 },
+    hands:  { n: 'Steady hands', d: 'Half the stray noise in every mechanism.', c: 380 },
+    book:   { n: 'Notebook',     d: 'Keeps the whole knock chart, numbers and all, on every safe.', c: 120 },
+    loose:  { n: 'Feeler gauge', d: 'One number off still sets a wheel.', c: 650 },
+    oil:    { n: 'Oil can',      d: 'Greaves dials turn freely. Only for Greaves.', c: 70, only: 'greaves' },
+    horn:   { n: 'Ear trumpet',  d: 'Kestrel safes knock out loud. Only for Kestrel.', c: 60, only: 'kestrel' },
+    drill:  { n: 'Drill bit',    d: 'One use: sets the wheel you are on. Carry two at most.', c: 180, rep: 1 },
+    bribe:  { n: 'Bribe',        d: 'The watchman forgets one alarm. He takes it once a night.', c: 260, rep: 1 }
+  };
+
+  function makeSafe(L, r) {
+    var maker = L <= ORDER.length ? ORDER[L - 1] : MIX[Math.floor(r() * MIX.length)];
+    var wheels = CURVE.wheels(L);
+    var tw = CURVE.tw(L);
+    var nf = CURVE.decoys(L);
+    var jit = CURVE.jitter(L) + (maker === 'greaves' ? 0.02 : 0);
+    var combo = [], fakes = [];
+    for (var i = 0; i < wheels; i++) {
+      var t, tries = 0, start = i ? combo[i - 1] : 0;
+      do { t = ri(r, 0, N - 1); tries++; }
+      while ((i ? cd(t, start) < 8 : (cd(t, 0) < 5 || (L === 1 && fwdDist(0, t, 1) > 14))) && tries < 200);
+      combo.push(t);
+      var f = [];
+      for (var k = 0; k < nf; k++) {
+        var x, tr = 0;
+        do { x = ri(r, 0, N - 1); tr++; } while ((cd(x, t) < Math.ceil(tw) * 2 + 3 || f.some(function (y) { return cd(x, y) < Math.ceil(tw) * 2 + 2; })) && tr < 80);
+        f.push(x);
+      }
+      fakes.push(f);
+    }
+    var time = CURVE.time(L, wheels);
+    var loot = Math.round(CURVE.loot(L) * (0.85 + r() * 0.3) / 5) * 5;
+    return {
+      L: L, maker: maker, wheels: wheels, tw: tw, jit: jit, combo: combo, fakes: fakes,
+      decoyStr: [CURVE.decoyStr(L, 0), CURVE.decoyStr(L, 1)], exact: L <= 2, time: time, loot: loot,
+      liar: maker === 'mosely', sticky: maker === 'greaves', silent: maker === 'kestrel',
+      no: ri(r, 11, 97), loose: false
+    };
+  }
+  /* what the player's tools do to a safe, applied when they walk up to it */
+  /* a general tool costs more for every general tool already in your bag (the maker's tools and the pocket things do not count):
+     buying everything is not a plan */
+  var ECON = { rise: 0.5, roll: 2 };
+  /* the tool roll has room for ECON.roll general tools; the maker's tools ride in the coat and do not count */
+  function room(k, tools) { var t = TOOLS[k]; return t.rep || t.only || held(tools) < ECON.roll; }
+  function held(tools) { var n = 0; for (var k in TOOLS) if (!TOOLS[k].rep && !TOOLS[k].only && tools && tools[k]) n++; return n; }
+  function price(k, tools) { var t = TOOLS[k]; return (t.rep || t.only) ? t.c : Math.round(t.c * (1 + ECON.rise * held(tools)) / 5) * 5; }
+  function applyTools(s, tools) {
+    var o = {}; for (var k in s) o[k] = s[k];
+    tools = tools || {};
+    if (tools.horn && s.silent) o.silent = false;
+    if (tools.steth) o.tw = s.tw + 1;
+    if (tools.hands) o.jit = s.jit * 0.5;
+    if (tools.oil) o.sticky = false;
+    if (tools.loose) o.loose = true;
+    return o;
+  }
+  /* numbers travelled from a to b turning in dir */
+  function fwdDist(a, b, dir) { return mod(dir > 0 ? a - b : b - a, N); }
+  /* where the loud peak of wheel w sits (Mosely's first wheel is offset) */
+  function peakOf(s, w) { return (s.liar && w === 0) ? mod(s.combo[w] + dirOf(w), N) : s.combo[w]; }
+  /* knock strength 0..1 of number n on wheel w; jr is the noise source */
+  function knock(s, w, n, jr) {
+    var f = function (d) { return Math.pow(Math.max(0, 1 - d / (s.tw + 1)), 1.5); };
+    var a = 0.12 + 0.88 * f(cd(n, peakOf(s, w)));
+    var fk = s.fakes[w];
+    for (var i = 0; i < fk.length; i++) a = Math.max(a, 0.12 + 0.88 * s.decoyStr[i] * f(cd(n, fk[i])));
+    a += (jr() - 0.5) * 2 * s.jit;
+    return Math.max(0.04, Math.min(1, a));
+  }
+
+  /* the dial's logic. pos is continuous (numbers). move() reports every number crossed and any wheel set. */
+  function newDial(s, pos) { return { s: s, w: 0, dir: 1, anchor: pos || 0, far: 0, pos: pos || 0, set: [], misses: 0, open: false }; }
+  function move(D, newPos, jr) {
+    var ev = [];
+    if (D.open) return ev;
+    var before = Math.round(D.pos), after = Math.round(newPos);
+    var travel = newPos - D.pos;
+    D.pos = newPos;
+    if (after !== before) {
+      var st = after > before ? 1 : -1;
+      for (var k = before + st; k !== after + st; k += st) {
+        var n = reading(k), fwd = st === D.dir;
+        var a = fwd ? knock(D.s, D.w, n, jr) : 0.08;
+        ev.push({ t: 'tick', n: n, a: a, fwd: fwd, exact: fwd && D.s.exact && n === D.s.combo[D.w] });
+      }
+    }
+    var prog = (D.pos - D.anchor) * D.dir;
+    if (prog > D.far) D.far = prog;
+    if (D.far >= 2.5 && D.far - prog >= 1.4) {
+      var num = reading(D.anchor + D.far * D.dir); // the number under the index at the furthest point reached
+      ev.push(commit(D, num));
+    } else if (D.far < 2.5 && prog < -1.4) {
+      D.anchor = D.pos; D.far = 0; ev.push({ t: 'wrongway' });
+    }
+    return ev;
+  }
+  function commit(D, num) {
+    var t = D.s.combo[D.w];
+    var ok = num === t || (D.s.loose && cd(num, t) === 1);
+    if (ok) {
+      D.set[D.w] = t; D.w++;
+      if (D.w >= D.s.wheels) { D.open = true; return { t: 'open', n: num }; }
+      D.dir = dirOf(D.w); D.anchor = D.pos; D.far = 0;
+      return { t: 'set', n: num };
+    }
+    D.misses++; D.anchor = D.pos; D.far = 0;
+    return { t: 'miss', n: num, penalty: MISS_PENALTY };
+  }
+  function drill(D) { return commit(D, D.s.combo[D.w]); }
+
+  function dayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function shopOffer(r, tools, k) {
+    var keys = Object.keys(TOOLS).filter(function (x) { return (TOOLS[x].rep || !tools[x]) && !(x === 'bribe' && tools.bribed) && !(x === 'drill' && tools.drill >= 2); });
+    for (var i = keys.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)); var tmp = keys[i]; keys[i] = keys[j]; keys[j] = tmp; }
+    return keys.slice(0, k || 3);
+  }
+  return { N: N, rng: rng, hashStr: hashStr, mod: mod, cd: cd, reading: reading, nextNum: nextNum, dirOf: dirOf, fwdDist: fwdDist,
+    MAKERS: MAKERS, ORDER: ORDER, CURVE: CURVE, X: X, TOOLS: TOOLS, price: price, held: held, room: room, ECON: ECON, makeSafe: makeSafe, applyTools: applyTools, peakOf: peakOf, knock: knock,
+    newDial: newDial, move: move, drill: drill, dayKey: dayKey, shopOffer: shopOffer, MISS_PENALTY: MISS_PENALTY, STRIKES: 3 };
+})();
+/*CORE-END*/
+</script>
+<script>
+(function () {
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+var N = FG.N;
+var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- save (device only) ---------- */
+var SAVE_KEY = 'false-gate-v1';
+var save = { best: 0, mute: false, buzz: true, daily: {}, nights: 0 };
+try { var raw = localStorage.getItem(SAVE_KEY); if (raw) { var o = JSON.parse(raw); for (var k in o) save[k] = o[k]; } } catch (e) {}
+function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+
+/* ---------- sound: everything synthesised, nothing before the first touch ---------- */
+var AU = (function () {
+  var ac = null, master, noise, comp;
+  function init() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    ac = new C();
+    comp = ac.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 4; comp.connect(ac.destination);
+    master = ac.createGain(); master.gain.value = save.mute ? 0 : 0.9; master.connect(comp);
+    noise = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
+    var d = noise.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  function setMute(m) { if (master) master.gain.setTargetAtTime(m ? 0 : 0.9, ac.currentTime, 0.02); }
+  function env(g, t, peak, a, dcy) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dcy); }
+  function nz(t, type, f, q, peak, a, dcy, dest) {
+    var s = ac.createBufferSource(); s.buffer = noise; s.playbackRate.value = 0.8 + Math.random() * 0.4;
+    var fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+    var g = ac.createGain(); env(g, t, peak, a, dcy);
+    s.connect(fl); fl.connect(g); g.connect(dest || master); s.start(t, Math.random() * 0.3); s.stop(t + a + dcy + 0.05);
+  }
+  function tone(t, type, f0, f1, peak, a, dcy) {
+    var o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + a + dcy);
+    var g = ac.createGain(); env(g, t, peak, a, dcy); o.connect(g); g.connect(master); o.start(t); o.stop(t + a + dcy + 0.05);
+  }
+  var lastTick = 0;
+  /* one number going past the index: a burst of noise through a resonant filter. The harder the knock,
+     the lower and longer it rings and the more body it has underneath. */
+  function tick(a, opt) {
+    if (!ac) return; opt = opt || {};
+    var t = Math.max(ac.currentTime, lastTick + 0.012); lastTick = t;
+    var vol = opt.silent ? 0.06 : 1;
+    if (!opt.fwd) { nz(t, 'bandpass', 3800, 3, 0.03 * vol, 0.001, 0.012); return; }
+    var aa = a * a;
+    nz(t, 'bandpass', 3400 - a * 2100, 3 + a * 9, (0.05 + aa * 0.75) * vol, 0.0012, 0.012 + a * 0.05);
+    nz(t, 'bandpass', 5200 - a * 900, 28, (0.01 + a * 0.12) * vol, 0.001, 0.03 + a * 0.09); // the machined ring
+    if (a > 0.3) tone(t, 'sine', 210 - a * 90, 70, aa * 0.5 * vol, 0.002, 0.04 + a * 0.08);   // the knock's body
+    if (opt.exact) { nz(t + 0.045, 'bandpass', 2600, 10, 0.5, 0.001, 0.04); tone(t + 0.045, 'triangle', 640, 420, 0.12, 0.002, 0.06); }
+  }
+  function set() { if (!ac) return; var t = ac.currentTime; nz(t, 'lowpass', 500, 1, 0.9, 0.002, 0.18); tone(t, 'sine', 110, 46, 0.8, 0.003, 0.22); nz(t + 0.01, 'bandpass', 2400, 14, 0.25, 0.001, 0.08); }
+  function miss() { if (!ac) return; var t = ac.currentTime; nz(t, 'bandpass', 380, 2, 0.5, 0.01, 0.32); tone(t, 'sawtooth', 120, 70, 0.12, 0.01, 0.3); }
+  function open() { if (!ac) return; var t = ac.currentTime; [0, 0.16, 0.3].forEach(function (d, i) { nz(t + d, 'lowpass', 700 - i * 120, 1.5, 0.9, 0.002, 0.16); tone(t + d, 'sine', 140 - i * 20, 50, 0.6, 0.003, 0.18); });
+    var o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(58, t + 0.5); o.frequency.linearRampToValueAtTime(44, t + 1.6);
+    var f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 380; f.Q.value = 6; var g = ac.createGain(); env(g, t + 0.5, 0.2, 0.15, 1.0); o.connect(f); f.connect(g); g.connect(master); o.start(t + 0.5); o.stop(t + 1.8); }
+  function whistle(far) { if (!ac) return; var t = ac.currentTime, v = far ? 0.05 : 0.14;
+    [[0, 1900], [0.32, 1600]].forEach(function (p) { var o = ac.createOscillator(); o.frequency.value = p[1]; var l = ac.createOscillator(); l.frequency.value = 28; var lg = ac.createGain(); lg.gain.value = 40; l.connect(lg); lg.connect(o.frequency);
+      var g = ac.createGain(); env(g, t + p[0], v, 0.02, 0.28); o.connect(g); g.connect(master); o.start(t + p[0]); l.start(t + p[0]); o.stop(t + p[0] + 0.35); l.stop(t + p[0] + 0.35); }); }
+  function steps() { if (!ac) return; var t = ac.currentTime + 0.7; for (var i = 0; i < 6; i++) nz(t + i * 0.42, 'lowpass', 220, 1, 0.25 + i * 0.08, 0.004, 0.12); }
+  function coin() { if (!ac) return; var t = ac.currentTime; tone(t, 'sine', 2400, 2300, 0.12, 0.002, 0.2); tone(t + 0.05, 'sine', 3150, 3000, 0.08, 0.002, 0.25); }
+  function heart() { if (!ac) return; var t = ac.currentTime; tone(t, 'sine', 62, 40, 0.35, 0.004, 0.12); tone(t + 0.16, 'sine', 58, 40, 0.22, 0.004, 0.12); }
+  function drill() { if (!ac) return; var t = ac.currentTime; var o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(180, t); o.frequency.linearRampToValueAtTime(420, t + 0.6);
+    var g = ac.createGain(); env(g, t, 0.12, 0.05, 0.6); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.7); nz(t, 'bandpass', 3000, 2, 0.12, 0.05, 0.6); }
+  return { init: init, setMute: setMute, tick: tick, set: set, miss: miss, open: open, whistle: whistle, steps: steps, coin: coin, heart: heart, drill: drill };
+})();
+function buzz(p) { if (!save.buzz) return; try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+
+/* ---------- run state ---------- */
+var mode = 'title';           // title | meet | safe | shop | end
+var run = null, S = null;     // the night, the safe at hand
+function newRun(daily) {
+  var seed = daily ? FG.hashStr('false-gate/' + FG.dayKey()) : (Math.random() * 4294967296) >>> 0;
+  run = { daily: daily, day: FG.dayKey(), seed: seed, L: 1, bank: 0, opened: 0, alarms: 0, tools: {}, met: {}, marks: [], next: null };
+  run.next = FG.makeSafe(1, FG.rng(seed + 977 * 1));
+  save.nights = (save.nights || 0) + 1; persist();
+  startSafe();
+}
+function startSafe() {
+  var base = run.next;
+  if (run.L === 1) { dial.pos = 0; dial.vel = 0; dial.target = 0; }
+  var safe = FG.applyTools(base, run.tools);
+  S = { safe: safe, D: FG.newDial(safe, dial.pos), left: safe.time, started: false, hist: [], histN: [], flash: 0, shake: 0, done: false, coach: run.L === 1 ? 0 : -1, lastHeart: 0, peakA: 0, wrongTicks: 0 };
+  /* the dial keeps where it was: the new safe's numbers read from wherever it stopped */
+  S.D.anchor = dial.pos; S.D.pos = dial.pos;
+  hud();
+  if (!run.met[safe.maker] && safe.maker !== 'hobbs') { run.met[safe.maker] = 1; showMeet(safe); }
+  else { run.met[safe.maker] = 1; show('safe'); sayDefault(); }
+}
+function showMeet(safe) {
+  var m = FG.MAKERS[safe.maker];
+  $('meetT').textContent = m.name;
+  $('meetD').innerHTML = m.line + (safe.maker === 'greaves' && run.tools.oil ? ' <b>Your oil can sees to that.</b>' : '');
+  show('meet');
+}
+function wheelWord(i) { return ['one', 'two', 'three', 'four', 'five'][i] || String(i + 1); }
+function dirWord(d) { return d > 0 ? '<b>right</b>' : '<b>left</b>'; }
+function sayDefault() {
+  var s = S.safe, D = S.D;
+  if (S.coach >= 0) return coach();
+  var extra = (s.liar && D.w === 0) ? ' Mosely: set one past the loudest.' : '';
+  say('Wheel ' + (D.w + 1) + ' of ' + s.wheels + '. Turn ' + dirWord(D.dir) + '.' + extra + (S.started ? '' : ' The clock starts when you touch the dial.'));
+}
+function say(html) { $('say').innerHTML = '<span>' + html + '</span>'; }
+
+/* the first safe teaches by doing, one line at a time */
+function coach() {
+  var D = S.D, c = S.coach;
+  if (c === 0) say('Put a finger on the dial and turn it ' + dirWord(D.dir) + ', the way the arrow points.');
+  else if (c === 1) say('Every number ticks. Near the right one the ticks <b>knock harder</b> and the needle jumps.');
+  else if (c === 2) say('Close. Go slowly. The right number <b>clicks twice</b>.');
+  else if (c === 3) say('That was it. Stop on it, then <b>turn back a little</b> to set the wheel.');
+  else if (c === 4) say('Went past. Keep turning ' + dirWord(D.dir) + ' all the way round and stop on it this time.');
+  else if (c === 5) say('Set. Wheel ' + wheelWord(D.w) + ' turns the other way: ' + dirWord(D.dir) + '.');
+}
+
+/* ---------- the dial: a heavy machined thing ---------- */
+var dial = { pos: 0, vel: 0, target: 0, grab: false, held: false, lastAng: 0, needle: 0, nv: 0, glint: 0 };
+var K = 340, C = 2 * Math.sqrt(340) * 0.82;
+function physics(dt) {
+  var sticky = mode === 'safe' && S && S.safe.sticky;
+  var steps = 4, h = dt / steps;
+  for (var i = 0; i < steps; i++) {
+    var p0 = dial.pos;
+    if (dial.grab) {
+      var diff = dial.target - dial.pos;
+      if (sticky && !dial.held && Math.abs(diff) < 0.62 && Math.abs(dial.vel) < 2.5) { dial.vel = 0; }
+      else {
+        if (sticky && Math.abs(diff) < 0.05) dial.held = false;
+        var k = sticky ? K * 2.2 : K;
+        dial.vel += (k * diff - C * dial.vel) * h;
+      }
+    } else {
+      dial.vel *= Math.exp(-(sticky ? 14 : 6.5) * h);
+      if (Math.abs(dial.vel) < 2.2) { dial.vel += (Math.round(dial.pos) - dial.pos) * 90 * h; dial.vel *= Math.exp(-9 * h); }
+    }
+    if (dial.vel > 32) dial.vel = 32; if (dial.vel < -32) dial.vel = -32;
+    dial.pos += dial.vel * h;
+    if (dial.pos !== p0) moved();
+  }
+}
+function moved() {
+  if (mode === 'title') { var b = Math.round(dial.lastRead === undefined ? dial.pos : dial.lastRead), a = Math.round(dial.pos); if (a !== b) { AU.tick(0.15 + Math.random() * 0.1, { fwd: true }); kickNeedle(0.15); } dial.lastRead = dial.pos; return; }
+  if (mode !== 'safe' || !S || S.done) return;
+  var ev = FG.move(S.D, dial.pos, Math.random);
+  for (var i = 0; i < ev.length; i++) onEvent(ev[i]);
+}
+function kickNeedle(a) {
+  if (RM) { dial.needle = Math.max(dial.needle, a); return; }
+  dial.nv += a * 26; // the needle is thrown; the spring brings it back
+}
+function onEvent(e) {
+  var s = S.safe, D = S.D;
+  if (e.t === 'tick') {
+    AU.tick(e.a, { fwd: e.fwd, exact: e.exact, silent: s.silent });
+    if (e.fwd) {
+      var k = s.silent ? 1.4 : 1;
+      buzz(Math.round((3 + e.a * e.a * 34) * k));
+      kickNeedle(e.a);
+      S.hist.push(e.a); S.histN.push(e.n); if (S.hist.length > 16) { S.hist.shift(); S.histN.shift(); }
+      S.peakA = e.a;
+      if (e.exact) S.flash = 1;
+      if (S.coach >= 0) {
+        if (S.coach === 0 && S.hist.length >= 3) { S.coach = 1; coach(); }
+        else if (S.coach === 1 && e.a > 0.55) { S.coach = 2; coach(); }
+        if (e.exact && S.coach <= 2) { S.coach = 3; coach(); S.passed = 0; }
+        else if (S.coach === 3) { S.passed = (S.passed || 0) + 1; if (S.passed >= 2) { S.coach = 4; coach(); } }
+      }
+    } else { buzz(2); kickNeedle(0.05); }
+  } else if (e.t === 'set') {
+    AU.set(); buzz([30, 40, 70]); S.hist = []; S.histN = []; S.setFlash = 1;
+    if (S.coach >= 0) { S.coach = D.w >= 2 ? -1 : 5; if (S.coach < 0) sayDefault(); else coach(); }
+    else sayDefault();
+    hud();
+  } else if (e.t === 'open') {
+    AU.open(); buzz([40, 50, 40, 50, 160]); S.done = true; S.hist = []; S.histN = [];
+    hud(); say('<b>Open.</b>');
+    setTimeout(cracked, 1300);
+  } else if (e.t === 'miss') {
+    AU.miss(); buzz(140); S.left -= e.penalty; S.shake = RM ? 0 : 1; S.hist = []; S.histN = [];
+    say('<b>' + e.n + '</b> did not take. Six seconds gone. Keep turning ' + dirWord(D.dir) + ' and come round again.');
+    if (S.coach >= 0) S.coach = 4;
+  } else if (e.t === 'wrongway') {
+    say('Other way. Wheel ' + wheelWord(D.w) + ' turns ' + dirWord(D.dir) + '.');
+  }
+}
+function cracked() {
+  var s = S.safe, bonus = Math.max(0, Math.round(S.left));
+  var total = s.loot + bonus;
+  run.bank += total; run.opened++; run.marks.push(1);
+  var loot = ['bearer bonds', 'a payroll in small notes', 'uncut stones in a sock', 'a ledger someone will pay for', 'gold sovereigns', 'deeds to half a street', 'a heavy necklace', 'old letters and one good watch', 'a tin of rare stamps', 'a pistol nobody will miss'];
+  $('lootT').textContent = '+$' + total.toLocaleString();
+  $('lootD').innerHTML = FG.MAKERS[s.maker].name + ' No. ' + s.no + ': ' + loot[(s.no + s.L) % loot.length] + '. $' + s.loot + ' inside, $' + bonus + ' for the seconds you did not need.';
+  afterSafe();
+}
+function timeout() {
+  S.done = true; run.alarms++; run.marks.push(0);
+  AU.whistle(run.alarms < 3); buzz([200, 120, 200]);
+  if (run.alarms >= 3) return caught();
+  $('lootT').textContent = 'Left it';
+  $('lootD').innerHTML = 'The watchman heard something. <b>' + run.alarms + ' of 3</b> alarms. It was ' + S.safe.combo.join(' · ') + '.';
+  afterSafe();
+}
+function afterSafe() {
+  run.L++;
+  run.next = FG.makeSafe(run.L, FG.rng(run.seed + 977 * run.L));
+  var r = FG.rng(run.seed + 31337 + run.L);
+  run.stock = FG.shopOffer(r, run.tools, 3);
+  var nx = run.next, m = FG.MAKERS[nx.maker];
+  $('nextD').innerHTML = 'Next door: <b>' + m.name + '</b>, ' + nx.wheels + ' wheels.' + (nx.wheels > S.safe.wheels ? ' One more wheel than this one.' : '');
+  drawShop(); hud();
+  setTimeout(function () { show('shop'); }, RM ? 0 : 150);
+}
+function drawShop() {
+  $('stock').innerHTML = run.stock.map(function (k) {
+    var t = FG.TOOLS[k], c = FG.price(k, run.tools), own = !t.rep && run.tools[k], cnt = t.rep && run.tools[k] ? ' (' + run.tools[k] + ')' : '';
+    var full = (k === 'bribe' && run.tools.bribed) || (k === 'drill' && run.tools.drill >= 2), noRoom = !own && !FG.room(k, run.tools);
+    var dis = run.bank < c || own || full || noRoom || (k === 'bribe' && run.alarms === 0);
+    var why = k === 'bribe' && run.tools.bribed ? ' Already paid tonight.' : k === 'bribe' && run.alarms === 0 ? ' Nothing to forget yet.' : k === 'drill' && run.tools.drill >= 2 ? ' Your pocket is full.' : noRoom ? ' Your roll is full.' : '';
+    var match = t.only && run.next && run.next.maker === t.only ? ' <i>Next door.</i>' : '';
+    return '<button class="tool' + (own ? ' mine' : '') + '" data-k="' + k + '"' + (dis ? ' disabled' : '') + '><span class="c">$' + c + '</span><b>' + t.n + (own ? ', yours' : cnt) + '</b><span>' + t.d + why + match + '</span></button>';
+  }).join('');
+  var o = Object.keys(run.tools).filter(function (k) { return run.tools[k] && FG.TOOLS[k]; }).map(function (k) { return FG.TOOLS[k].n + (FG.TOOLS[k].rep ? ' ×' + run.tools[k] : ''); });
+  var roll = FG.held(run.tools);
+  $('owned').innerHTML = 'In your pocket: <b>$' + run.bank.toLocaleString() + '</b>' + (o.length ? '. Tools: ' + o.join(', ') + '.' : '. You keep what you carry out, so every tool costs you score.') +
+    ' Your roll holds ' + FG.ECON.roll + ' tools' + (roll ? ' (' + roll + ' in it)' : '') + ', and each one makes the next dearer. Oil and the trumpet ride in your coat.';
+}
+function caught() {
+  S.done = true; AU.steps(); mode = 'end';
+  var best = save.best || 0, fresh = run.bank > best;
+  if (fresh) save.best = run.bank;
+  var text = shareText();
+  if (run.daily) { var d = save.daily[run.day]; if (!d || run.bank > d.bank) save.daily[run.day] = { bank: run.bank, opened: run.opened, text: text }; }
+  persist();
+  $('endT').textContent = run.opened ? 'Out the window' : 'Empty handed';
+  $('endD').innerHTML = 'The third alarm brings the watchman round the corner. You go out the window with <b>$' + run.bank.toLocaleString() + '</b> from <b>' + run.opened + '</b> ' + (run.opened === 1 ? 'safe' : 'safes') + '.' +
+    (fresh && run.bank ? ' <b>Your best night yet.</b>' : best ? ' Best night: $' + best.toLocaleString() + '.' : '');
+  $('share').textContent = text;
+  setTimeout(function () { show('end'); }, RM ? 200 : 1600);
+}
+function shareText() {
+  var d = new Date(), months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var head = run.daily ? 'FALSE GATE, the job of ' + d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear() : 'FALSE GATE, a night of my own';
+  return head + '\n' + run.marks.map(function (m) { return m ? '■' : '□'; }).join('') + '\n' + run.opened + ' safes open, $' + run.bank.toLocaleString() + ' carried out';
+}
+function hud() {
+  if (!run) return;
+  var s = S && S.safe;
+  $('lvl').innerHTML = '<b>SAFE ' + (S && !S.done ? s.L : run.L) + '</b>' + (run.daily ? 'TONIGHT' : '');
+  $('cash').textContent = '$' + run.bank.toLocaleString();
+  var lamps = $('alarms').children; for (var i = 0; i < 3; i++) lamps[i].className = i < run.alarms ? 'on' : '';
+  $('alarms').setAttribute('aria-label', run.alarms + ' of 3 alarms');
+  var dr = run.tools.drill || 0;
+  $('drillB').classList.toggle('hidden', !(dr > 0) || mode !== 'safe');
+  $('drillB').textContent = 'Drill this wheel (' + dr + ')';
+}
+function show(m) {
+  mode = m === 'meet' ? 'meet' : m;
+  ['title', 'meet', 'shop', 'end'].forEach(function (id) { $(id).classList.toggle('on', id === m); });
+  var inSafe = m === 'safe' || m === 'meet';
+  $('hud').classList.toggle('hidden', !(inSafe || m === 'shop'));
+  $('bottom').classList.toggle('hidden', m !== 'safe');
+  hud(); layout();
+  if (m === 'safe') sayDefault();
+}
+
+/* ---------- input ---------- */
+var cv = $('scene'), ctx = cv.getContext('2d');
+var W = 0, H = 0, DPR = 1, LY = {};
+function layout() {
+  W = innerWidth; H = innerHeight; DPR = Math.min(2.5, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  var sat = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
+  var hudH = 56 + sat, bottomH = mode === 'title' ? 250 : 118, meterH = mode === 'title' ? 0 : H < 700 ? 58 : 74;
+  var chartH = mode === 'title' ? 0 : H < 700 ? 46 : 60;
+  var plateY = hudH + 6, plateH = 36;
+  var wheelsY = plateY + plateH + 24;
+  var dialTop = wheelsY + 26;
+  var avail = (H - bottomH - 8) - dialTop;
+  var below = meterH + (chartH ? chartH + 8 : 0);
+  var R = Math.min(W * 0.43, (avail - below - 22) / 2.08);
+  var block = R * 2.08 + 22 + below, top = dialTop + Math.max(0, (avail - block) / 2);
+  var cy = top + R * 1.04, meterTop = cy + R * 1.04 + 22;
+  LY = { hudH: hudH, plateY: plateY, plateH: plateH, wheelsY: wheelsY, cx: W / 2, cy: cy, R: R, meterTop: meterTop, meterH: meterH, chartTop: meterTop + meterH + 8, chartH: chartH };
+  /* title screen: the dial sits higher and the plate carries the name */
+  if (mode === 'title' || mode === 'end') { }
+  brushed = null;
+}
+addEventListener('resize', layout);
+function angAt(x, y) { return Math.atan2(y - LY.cy, x - LY.cx); }
+cv.addEventListener('pointerdown', function (e) {
+  AU.init();
+  if (!(mode === 'safe' || mode === 'title')) return;
+  var dx = e.clientX - LY.cx, dy = e.clientY - LY.cy;
+  if (Math.sqrt(dx * dx + dy * dy) > LY.R * 1.35) return;
+  try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+  dial.grab = true; dial.held = false; dial.lastAng = angAt(e.clientX, e.clientY); dial.target = dial.pos;
+  if (mode === 'safe' && S && !S.started) { S.started = true; if (S.coach < 0) sayDefault(); }
+});
+cv.addEventListener('pointermove', function (e) {
+  if (!dial.grab) return;
+  var a = angAt(e.clientX, e.clientY), d = a - dial.lastAng;
+  if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
+  dial.lastAng = a; dial.target += d / (2 * Math.PI) * N;
+});
+function up() { dial.grab = false; }
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+addEventListener('keydown', function (e) {
+  if (mode !== 'safe' && mode !== 'title') return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    AU.init(); if (S && !S.started) S.started = true;
+    dial.vel = 0; dial.pos += 0; var step = e.key === 'ArrowRight' ? 1 : -1;
+    var target = Math.round(dial.pos) + step, from = dial.pos;
+    for (var i = 1; i <= 6; i++) { dial.pos = from + (target - from) * i / 6; moved(); }
+    e.preventDefault();
+  }
+});
+
+/* ---------- drawing: a night job by torchlight ---------- */
+var brushed = null, spun = null;
+function makeBrushed() {
+  var c = document.createElement('canvas'); c.width = Math.round(W * DPR); c.height = Math.round(H * DPR);
+  var g = c.getContext('2d'), w = c.width, h = c.height;
+  g.fillStyle = '#8f9397'; g.fillRect(0, 0, w, h);
+  var r = FG.rng(7);
+  /* brushed steel: many short fine strokes, low contrast, all one way */
+  for (var i = 0; i < h * 5; i++) {
+    var y = r() * h, l = 10 * DPR + r() * 140 * DPR, x = r() * w - l * 0.5;
+    var v = r() < 0.5 ? 255 : 20; g.fillStyle = 'rgba(' + v + ',' + v + ',' + (v + 4) + ',' + (0.02 + r() * 0.05) + ')';
+    g.fillRect(x, y, l, Math.max(1, DPR * 0.5));
+  }
+  /* the door's seams and rivets */
+  g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 2 * DPR;
+  var m = 10 * DPR; g.strokeRect(m, LY.hudH * DPR - 4 * DPR, w - 2 * m, h - LY.hudH * DPR - 4 * DPR - m);
+  g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1 * DPR; g.strokeRect(m + 2 * DPR, LY.hudH * DPR - 2 * DPR, w - 2 * m - 4 * DPR, h - LY.hudH * DPR - 8 * DPR - m);
+  var rv = [[m + 14 * DPR, LY.hudH * DPR + 10 * DPR], [w - m - 14 * DPR, LY.hudH * DPR + 10 * DPR], [m + 14 * DPR, h - m - 18 * DPR], [w - m - 14 * DPR, h - m - 18 * DPR]];
+  rv.forEach(function (p) { var gr = g.createRadialGradient(p[0] - 2 * DPR, p[1] - 2 * DPR, 1, p[0], p[1], 6 * DPR); gr.addColorStop(0, '#d8d4cc'); gr.addColorStop(1, '#3a3834'); g.fillStyle = gr; g.beginPath(); g.arc(p[0], p[1], 5.5 * DPR, 0, 7); g.fill(); });
+  brushed = c;
+}
+function makeSpun(R) {
+  var c = document.createElement('canvas'), sz = Math.ceil(R * 2 * DPR); c.width = c.height = sz;
+  var g = c.getContext('2d'), r = FG.rng(11), cc = sz / 2;
+  g.fillStyle = '#2a2826'; g.beginPath(); g.arc(cc, cc, cc, 0, 7); g.fill();
+  for (var i = 0; i < 260; i++) { var rr = r() * cc; var v = r() < 0.5 ? 255 : 0; g.strokeStyle = 'rgba(' + v + ',' + v + ',' + v + ',' + (0.025 + r() * 0.06) + ')'; g.lineWidth = DPR * (0.5 + r()); g.beginPath(); g.arc(cc, cc, rr, 0, 7); g.stroke(); }
+  spun = { c: c, R: R };
+}
+var torch = { x: 0, y: 0, t: 0 };
+function draw(now) {
+  var t = now / 1000;
+  if (!brushed) makeBrushed();
+  if (!spun || spun.R !== LY.R) makeSpun(LY.R);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
+  var sh = 0;
+  if (S && S.shake > 0) { sh = Math.sin(t * 70) * 6 * S.shake; S.shake = Math.max(0, S.shake - 0.06); }
+  ctx.drawImage(brushed, sh * DPR, 0);
+  ctx.setTransform(DPR, 0, 0, DPR, sh * DPR, 0);
+  /* the torch: held, so it drifts a little, unless motion is reduced */
+  var wob = RM ? 0 : 1;
+  torch.x = LY.cx - LY.R * 0.35 + wob * (Math.sin(t * 0.7) * 6 + Math.sin(t * 1.9) * 2);
+  torch.y = LY.cy - LY.R * 0.45 + wob * (Math.cos(t * 0.53) * 5 + Math.sin(t * 2.3) * 1.5);
+  var lightAng = Math.atan2(torch.y - LY.cy, torch.x - LY.cx);
+  drawPlate(lightAng);
+  drawWheels();
+  drawDial(t, lightAng);
+  drawClock();
+  /* the pool of warm light: everything is multiplied by it, so outside it the steel falls to black */
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'multiply';
+  var reach = Math.max(W * 1.05, H * 0.62) * DPR;
+  var g = ctx.createRadialGradient(torch.x * DPR, torch.y * DPR, LY.R * 0.15 * DPR, torch.x * DPR, torch.y * DPR, reach);
+  g.addColorStop(0, '#fff3dd'); g.addColorStop(0.22, '#f0c58c'); g.addColorStop(0.45, '#8a5a2c'); g.addColorStop(0.66, '#2a1709'); g.addColorStop(0.82, '#0a0503'); g.addColorStop(1, '#000');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.globalCompositeOperation = 'source-over';
+  /* things that give their own light sit above the darkness: the index flash and the needle's peak */
+  ctx.setTransform(DPR, 0, 0, DPR, sh * DPR, 0);
+  if (S && S.flash > 0.02 && mode === 'safe') { ctx.globalAlpha = S.flash; ctx.fillStyle = '#ffd36a'; ctx.beginPath(); ctx.arc(LY.cx, LY.cy - LY.R * 0.985, 7, 0, 7); ctx.fill(); ctx.globalAlpha = 1; S.flash *= 0.9; }
+  drawMeter(t);
+  drawSeconds();
+  if (mode === 'title') drawTitle();
+}
+function drawPlate(la) {
+  var s = S && S.safe, w = Math.min(W - 60, 300), x = LY.cx - w / 2, y = LY.plateY, h = LY.plateH;
+  var title = mode === 'title';
+  if (title) { w = Math.min(W - 40, 340); x = LY.cx - w / 2; h = LY.plateH + 34; y = LY.plateY + 6; }
+  var g = ctx.createLinearGradient(x, y, x + w, y + h);
+  g.addColorStop(0, '#6a4a1e'); g.addColorStop(0.3, '#d9ab5c'); g.addColorStop(0.5, '#f3d58e'); g.addColorStop(0.75, '#b58640'); g.addColorStop(1, '#5a3e18');
+  ctx.fillStyle = '#1a1208'; roundRect(x - 1, y + 2, w + 2, h, 4); ctx.fill();
+  ctx.fillStyle = g; roundRect(x, y, w, h, 4); ctx.fill();
+  ctx.strokeStyle = 'rgba(60,36,10,.8)'; ctx.lineWidth = 1; roundRect(x + 4, y + 4, w - 8, h - 8, 2); ctx.stroke();
+  [x + 9, x + w - 9].forEach(function (sx) { ctx.fillStyle = '#4a3212'; ctx.beginPath(); ctx.arc(sx, y + h / 2, 3, 0, 7); ctx.fill(); ctx.strokeStyle = '#f7dc9c'; ctx.beginPath(); ctx.moveTo(sx - 2, y + h / 2 - 1); ctx.lineTo(sx + 2, y + h / 2 + 1); ctx.stroke(); });
+  if (title) return;
+  var txt = s ? FG.MAKERS[s.maker].name.toUpperCase() : 'FALSE GATE';
+  var sub = s ? 'No. ' + s.no + (s.sticky ? '  ·  STIFF DIAL' : '') : '';
+  engrave(txt, LY.cx, y + h / 2 - (sub ? 6 : 0), '700 14px ' + cssVar('--cond'), 0.14);
+  if (sub) engrave(sub, LY.cx, y + h / 2 + 10, '600 12px ' + cssVar('--cond'), 0.14);
+}
+function engrave(txt, x, y, font, track) {
+  ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if ('letterSpacing' in ctx) ctx.letterSpacing = (track || 0) * 14 + 'px';
+  ctx.fillStyle = 'rgba(255,240,200,.55)'; ctx.fillText(txt, x + 0.8, y + 0.9);
+  ctx.fillStyle = '#2a1a06'; ctx.fillText(txt, x, y);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+}
+var cssCache = {};
+function cssVar(n) { return cssCache[n] || (cssCache[n] = getComputedStyle(document.documentElement).getPropertyValue(n)); }
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function drawWheels() {
+  if (!S || mode === 'title') return;
+  var s = S.safe, D = S.D, n = s.wheels, gap = 50, x0 = LY.cx - (n - 1) * gap / 2, y = LY.wheelsY;
+  for (var i = 0; i < n; i++) {
+    var x = x0 + i * gap, isSet = i < D.w, cur = i === D.w && !S.done;
+    var g = ctx.createRadialGradient(x - 6, y - 7, 2, x, y, 20);
+    if (isSet) { g.addColorStop(0, '#ffe7a8'); g.addColorStop(0.6, '#c69440'); g.addColorStop(1, '#5a3c14'); }
+    else { g.addColorStop(0, '#9a968e'); g.addColorStop(0.6, '#4a4740'); g.addColorStop(1, '#1c1a18'); }
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(x, y + 1.5, 18.5, 0, 7); ctx.fill();
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 18, 0, 7); ctx.fill();
+    if (cur) { ctx.strokeStyle = '#f1cf86'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 21.5, 0, 7); ctx.stroke(); }
+    ctx.font = '700 16px ' + cssVar('--cond'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (isSet) { ctx.fillStyle = '#3a2508'; ctx.fillText(D.set[i], x, y + 1); }
+    else if (cur) { arrowGlyph(x, y, FG.dirOf(i)); }
+    else { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill(); }
+  }
+}
+function arrowGlyph(x, y, dir) {
+  ctx.save(); ctx.translate(x, y); ctx.strokeStyle = '#efe3c8'; ctx.fillStyle = '#efe3c8'; ctx.lineWidth = 2.2;
+  var a0 = -Math.PI * 0.85, a1 = Math.PI * 0.35; if (dir < 0) { a0 = -Math.PI * 0.15; a1 = Math.PI * 0.65 + Math.PI * 0.0; }
+  ctx.beginPath(); if (dir > 0) ctx.arc(0, 0, 8, a0, a1); else ctx.arc(0, 0, 8, Math.PI - a1, Math.PI - a0, false); ctx.stroke();
+  var ea = dir > 0 ? a1 : Math.PI - a1; var ex = Math.cos(ea) * 8, ey = Math.sin(ea) * 8;
+  ctx.translate(ex, ey); ctx.rotate(ea + (dir > 0 ? Math.PI / 2 : -Math.PI / 2)); ctx.beginPath(); ctx.moveTo(5, 0); ctx.lineTo(-3, -4.5); ctx.lineTo(-3, 4.5); ctx.fill();
+  ctx.restore();
+}
+function drawDial(t, la) {
+  var R = LY.R, cx = LY.cx, cy = LY.cy;
+  /* bezel: a fixed steel ring with a chamfer that catches the torch */
+  ctx.save(); ctx.translate(cx, cy);
+  ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.beginPath(); ctx.arc(3, 6, R * 1.04, 0, 7); ctx.fill();
+  var bz = ctx.createLinearGradient(Math.cos(la) * R, Math.sin(la) * R, -Math.cos(la) * R, -Math.sin(la) * R);
+  bz.addColorStop(0, '#e9e2d4'); bz.addColorStop(0.45, '#6d6a64'); bz.addColorStop(1, '#1d1c1a');
+  ctx.fillStyle = bz; ctx.beginPath(); ctx.arc(0, 0, R * 1.02, 0, 7); ctx.fill();
+  ctx.fillStyle = '#0c0b0a'; ctx.beginPath(); ctx.arc(0, 0, R * 0.935, 0, 7); ctx.fill();
+  /* direction arc on the bezel */
+  if (mode === 'safe' && S && !S.done) {
+    var dir = S.D.dir, a0 = -Math.PI / 2 + dir * 0.28, a1 = -Math.PI / 2 + dir * 0.9;
+    var pulse = RM ? 0.8 : 0.6 + 0.3 * Math.sin(t * 3.4);
+    ctx.strokeStyle = 'rgba(241,207,134,' + pulse + ')'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, R * 0.978, Math.min(a0, a1), Math.max(a0, a1)); ctx.stroke();
+    ctx.save(); ctx.rotate(a1); ctx.translate(R * 0.978, 0); ctx.rotate(dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+    ctx.fillStyle = 'rgba(241,207,134,' + pulse + ')'; ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-5, -6); ctx.lineTo(-5, 6); ctx.fill(); ctx.restore();
+  }
+  /* the turning dial: spun steel, engraved numbers that glint where the torch catches them */
+  var rot = dial.pos * 2 * Math.PI / N;
+  ctx.save(); ctx.rotate(rot);
+  ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R * 0.9, 0, 7); ctx.clip();
+  ctx.drawImage(spun.c, -R, -R, R * 2, R * 2);
+  ctx.restore();
+  var rim = ctx.createLinearGradient(Math.cos(la - rot) * R, Math.sin(la - rot) * R, -Math.cos(la - rot) * R, -Math.sin(la - rot) * R);
+  rim.addColorStop(0, 'rgba(255,240,215,.75)'); rim.addColorStop(0.5, 'rgba(120,115,105,.2)'); rim.addColorStop(1, 'rgba(0,0,0,.6)');
+  ctx.strokeStyle = rim; ctx.lineWidth = R * 0.03; ctx.beginPath(); ctx.arc(0, 0, R * 0.885, 0, 7); ctx.stroke();
+  var fs = Math.max(12, R * 0.12);
+  for (var i = 0; i < N; i++) {
+    var ang = i * 2 * Math.PI / N - Math.PI / 2; // numbers run clockwise round the face, as on a real dial: the number under the index is FG.reading(pos)
+    var world = ang + rot;
+    var facing = Math.cos(world - la); // +1 toward the torch
+    var glint = Math.pow(Math.max(0, facing), 6);
+    ctx.save(); ctx.rotate(ang + Math.PI / 2);
+    var big = i % 5 === 0, len = big ? R * 0.11 : R * 0.06, wid = big ? 2.6 : 1.3;
+    ctx.fillStyle = '#060505'; ctx.fillRect(-wid / 2, -R * 0.875, wid, len);
+    ctx.fillStyle = 'rgba(255,236,200,' + (0.35 + 0.65 * glint) + ')'; ctx.fillRect(-wid / 2 + 0.6, -R * 0.875, wid * 0.45, len);
+    if (big) {
+      ctx.font = '700 ' + fs + 'px ' + cssVar('--cond'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      var ty = -R * 0.69;
+      ctx.fillStyle = '#050404'; ctx.fillText(i, 0, ty);
+      ctx.fillStyle = 'rgba(255,232,190,' + (0.42 + 0.58 * glint) + ')'; ctx.fillText(i, 0.7, ty + 0.8);
+    }
+    ctx.restore();
+  }
+  /* knurled knob */
+  var kr = R * 0.47;
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(2, 4, kr, 0, 7); ctx.fill();
+  var kg = ctx.createRadialGradient(Math.cos(la - rot) * kr * 0.5, Math.sin(la - rot) * kr * 0.5, kr * 0.1, 0, 0, kr);
+  kg.addColorStop(0, '#d8d2c6'); kg.addColorStop(0.6, '#5a5650'); kg.addColorStop(1, '#1a1917');
+  ctx.fillStyle = kg; ctx.beginPath(); ctx.arc(0, 0, kr, 0, 7); ctx.fill();
+  for (var j = 0; j < 48; j++) { var a = j * Math.PI / 24; ctx.strokeStyle = j % 2 ? 'rgba(0,0,0,.5)' : 'rgba(255,255,255,.18)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(Math.cos(a) * kr * 0.84, Math.sin(a) * kr * 0.84); ctx.lineTo(Math.cos(a) * kr, Math.sin(a) * kr); ctx.stroke(); }
+  var cg = ctx.createRadialGradient(0, 0, 0, 0, 0, kr * 0.8); cg.addColorStop(0, '#3a3834'); cg.addColorStop(1, '#141312');
+  ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, 0, kr * 0.78, 0, 7); ctx.fill();
+  ctx.fillStyle = '#c79a4a'; ctx.fillRect(-1.5, -kr * 0.74, 3, kr * 0.22);
+  ctx.restore();
+  /* index mark: a brass pointer at the top of the bezel */
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.moveTo(0, -R * 0.86); ctx.lineTo(-R * 0.055, -R * 1.0); ctx.lineTo(R * 0.055, -R * 1.0); ctx.fill();
+  ctx.fillStyle = '#e2b766'; ctx.beginPath(); ctx.moveTo(0, -R * 0.875); ctx.lineTo(-R * 0.045, -R * 0.995); ctx.lineTo(R * 0.045, -R * 0.995); ctx.fill();
+  /* the number under the index, in a small window on the knob */
+  if (mode === 'safe') {
+    var rd = FG.reading(dial.pos);
+    ctx.fillStyle = 'rgba(8,7,6,.92)'; roundRect(-R * 0.17, -R * 0.12, R * 0.34, R * 0.22, 4); ctx.fill();
+    ctx.strokeStyle = 'rgba(199,154,74,.6)'; ctx.lineWidth = 1; roundRect(-R * 0.17, -R * 0.12, R * 0.34, R * 0.22, 4); ctx.stroke();
+    ctx.font = '700 ' + Math.max(18, R * 0.17) + 'px ' + cssVar('--cond'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#efe3c8'; ctx.fillText(rd, 0, -R * 0.005);
+  }
+  ctx.restore();
+}
+/* the ear: a needle that is thrown by every knock. With sound and buzz off it carries the whole game. */
+function drawMeter(t) {
+  if (mode !== 'safe') return;
+  var book = mode === 'safe' && run && run.tools.book;
+  var mh = LY.meterH, mw = Math.min(170, mh * 2.1);
+  var mx = LY.cx, my = LY.meterTop + mh - 6;
+  var r = mw / 2 - 6;
+  ctx.fillStyle = '#000'; roundRect(mx - mw / 2, LY.meterTop, mw, mh, 8); ctx.fill();
+  var fg = ctx.createLinearGradient(0, LY.meterTop, 0, LY.meterTop + mh); fg.addColorStop(0, '#efe3c8'); fg.addColorStop(1, '#b9aa8a');
+  ctx.fillStyle = fg; roundRect(mx - mw / 2 + 3, LY.meterTop + 3, mw - 6, mh - 6, 6); ctx.fill();
+  ctx.strokeStyle = '#7a5a26'; ctx.lineWidth = 2; roundRect(mx - mw / 2 + 3, LY.meterTop + 3, mw - 6, mh - 6, 6); ctx.stroke();
+  /* scale */
+  for (var i = 0; i <= 10; i++) { var a = Math.PI + i / 10 * Math.PI; ctx.strokeStyle = i >= 8 ? '#9a2a14' : '#2a2016'; ctx.lineWidth = i % 5 ? 1 : 2; ctx.beginPath(); ctx.moveTo(mx + Math.cos(a) * r * 0.78, my + Math.sin(a) * r * 0.78); ctx.lineTo(mx + Math.cos(a) * r * (i % 5 ? 0.88 : 0.93), my + Math.sin(a) * r * (i % 5 ? 0.88 : 0.93)); ctx.stroke(); }
+  ctx.strokeStyle = '#9a2a14'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(mx, my, r * 0.83, Math.PI * 1.8, Math.PI * 2); ctx.stroke();
+  ctx.font = '700 10px ' + cssVar('--cond'); ctx.fillStyle = '#4a3a24'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.font = '700 12px ' + cssVar('--cond'); if (mh > 66) ctx.fillText('KNOCK', mx, my - r * 0.36);
+  var v = Math.max(0, Math.min(1.08, dial.needle));
+  var na = Math.PI + v * Math.PI;
+  ctx.strokeStyle = '#120c06'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + Math.cos(na) * r * 0.9, my + Math.sin(na) * r * 0.9); ctx.stroke();
+  ctx.fillStyle = '#7a5a26'; ctx.beginPath(); ctx.arc(mx, my, 5, 0, 7); ctx.fill();
+  drawChart();
+}
+/* the knock chart: one bar for each number passed in the turning direction, newest on the right.
+   Safes 1 to 3 (and with the Notebook): the last 16, each with its number, the tallest in brass under a small copy of
+   the dial's index, so it says without words "this is where to stop". From safe 4: only the last five, no numbers,
+   fading as they age, so the chart helps the eye but does not hand over the answer (see NOTES: it was worth up to 15
+   points of success to a player with the sound off). */
+function drawChart() {
+  if (!S || !LY.chartH) return;
+  var full = S.safe.L <= 3 || (run && run.tools.book);
+  var h = S.hist, ns = S.histN, n = full ? 16 : 5, ch = LY.chartH, top = LY.chartTop;
+  var cw = Math.min(W - 36, 336), x0 = LY.cx - cw / 2, labH = full ? 15 : 0;
+  ctx.fillStyle = '#000'; roundRect(x0 - 2, top - 1, cw + 4, ch + 3, 6); ctx.fill();
+  var pg = ctx.createLinearGradient(0, top, 0, top + ch); pg.addColorStop(0, '#e9dec3'); pg.addColorStop(1, '#cdbf9f');
+  ctx.fillStyle = pg; roundRect(x0, top, cw, ch, 5); ctx.fill();
+  ctx.strokeStyle = 'rgba(70,90,150,.28)'; ctx.lineWidth = 1;
+  for (var yy = top + 8; yy < top + ch - labH - 2; yy += 8) { ctx.beginPath(); ctx.moveTo(x0 + 5, yy + 0.5); ctx.lineTo(x0 + cw - 5, yy + 0.5); ctx.stroke(); }
+  var slot = (cw - 12) / 16, start = Math.max(0, h.length - n), base = top + ch - labH - 4, maxH = ch - labH - 14;
+  var tall = -1; if (full) for (var k = start; k < h.length; k++) if (tall < 0 || h[k] > h[tall]) tall = k;
+  for (var k2 = start; k2 < h.length; k2++) {
+    var pos = 16 - (h.length - k2), bx = x0 + 6 + pos * slot, bh = Math.max(2, h[k2] * maxH), age = h.length - 1 - k2;
+    ctx.globalAlpha = full ? 1 : Math.max(0.12, 1 - age * 0.22);
+    ctx.fillStyle = k2 === tall ? '#9a6a22' : '#2b2a33';
+    ctx.fillRect(bx + 2, base - bh, slot - 4, bh);
+    if (full) {
+      ctx.font = (k2 === tall ? '800 ' : '600 ') + '12px ' + cssVar('--cond'); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = k2 === tall ? '#5a3a0c' : 'rgba(40,36,30,.7)'; ctx.fillText(ns[k2], bx + slot / 2, top + ch - 3);
+    }
+    if (k2 === tall && h[k2] > 0.3) { ctx.fillStyle = '#b8862e'; ctx.beginPath(); ctx.moveTo(bx + slot / 2, base - bh - 2); ctx.lineTo(bx + slot / 2 - 5, base - bh - 9); ctx.lineTo(bx + slot / 2 + 5, base - bh - 9); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+}
+function drawSeconds() {
+  if (mode !== 'safe' || !S) return;
+  /* the seconds, beside the wheels, self lit (drawn above the darkness like the needle) */
+  var sec = Math.max(0, Math.ceil(S.left)), wx2 = LY.cx + (S.safe.wheels - 1) * 25 + 34;
+  if (wx2 + 40 < W) {
+    ctx.font = '700 18px ' + cssVar('--cond'); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(sec + 's', wx2 + 1, LY.wheelsY + 2);
+    ctx.fillStyle = S.left < 10 ? '#ff9a70' : S.started ? '#f1cf86' : 'rgba(239,227,200,.6)'; ctx.fillText(sec + 's', wx2, LY.wheelsY + 1);
+  }
+}
+function drawClock() {
+  if (mode !== 'safe' || !S) return;
+  var f = Math.max(0, S.left / S.safe.time), x0 = 22, x1 = W - 22, y = LY.hudH - 2;
+  ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+  ctx.strokeStyle = S.left < 10 ? '#d0553a' : '#c79a4a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + (x1 - x0) * f, y); ctx.stroke();
+}
+function drawTitle() {
+  /* the title is cut into the brass plate: drawn here so it never needs a font from anywhere */
+  var y = LY.plateY + 6 + (LY.plateH + 34) / 2;
+  var fs = Math.min(40, (Math.min(W - 40, 340) - 50) / 8.6);
+  ctx.font = '800 ' + fs + 'px ' + cssVar('--cond'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if ('letterSpacing' in ctx) ctx.letterSpacing = (fs * 0.16) + 'px';
+  ctx.fillStyle = 'rgba(255,236,190,.6)'; ctx.fillText('FALSE GATE', LY.cx + 1.2, y + 1.6);
+  ctx.fillStyle = '#2a1a06'; ctx.fillText('FALSE GATE', LY.cx, y);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+}
+
+/* ---------- the loop ---------- */
+var lastT = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  var dt = Math.min(0.05, (now - (lastT || now)) / 1000); lastT = now;
+  physics(dt);
+  /* needle spring */
+  if (RM) dial.needle *= Math.exp(-6 * dt);
+  else { dial.nv += (-180 * dial.needle - 14 * dial.nv) * dt; dial.needle += dial.nv * dt; if (dial.needle < 0) { dial.needle = 0; dial.nv = Math.abs(dial.nv) * 0.2; } }
+  if (mode === 'safe' && S && !S.done && S.started) {
+    S.left -= dt;
+    if (S.left < 10 && Math.floor(S.left) !== S.lastHeart && S.left > 0) { S.lastHeart = Math.floor(S.left); AU.heart(); }
+    if (S.left <= 0) { S.left = 0; timeout(); }
+  }
+  draw(now);
+}
+
+/* ---------- buttons ---------- */
+function icon() {
+  $('muteB').innerHTML = save.mute ? '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+  $('muteB').setAttribute('aria-label', save.mute ? 'Sound is off. Turn it on.' : 'Sound is on. Turn it off.');
+  $('muteT').textContent = save.mute ? 'Sound off' : 'Sound on';
+  $('buzzT').textContent = save.buzz ? 'Buzz on' : 'Buzz off';
+}
+function toggleMute() { AU.init(); save.mute = !save.mute; AU.setMute(save.mute); persist(); icon(); }
+$('muteB').onclick = toggleMute; $('muteT').onclick = toggleMute;
+$('buzzT').onclick = function () { save.buzz = !save.buzz; persist(); icon(); buzz(30); };
+$('dailyB').onclick = function () { AU.init(); newRun(true); };
+$('anyB').onclick = function () { AU.init(); newRun(false); };
+$('againB').onclick = function () { AU.init(); newRun(!!(run && run.daily)); };
+$('homeB').onclick = function () { S = null; show('title'); titleText(); };
+$('meetB').onclick = function () { show('safe'); };
+$('nextB').onclick = function () { AU.init(); startSafe(); };
+$('stock').onclick = function (e) {
+  var b = e.target.closest('button'); if (!b || b.disabled) return;
+  var k = b.dataset.k, c = FG.price(k, run.tools); if (run.bank < c || !FG.room(k, run.tools)) return;
+  run.bank -= c;
+  if (k === 'bribe') { run.alarms = Math.max(0, run.alarms - 1); run.tools.bribed = 1; } else run.tools[k] = (run.tools[k] || 0) + 1;
+  AU.coin(); buzz(15); drawShop(); hud();
+};
+$('drillB').onclick = function () {
+  if (mode !== 'safe' || !S || S.done || !(run.tools.drill > 0)) return;
+  run.tools.drill--; AU.drill(); buzz([60, 30, 60, 30, 60]); S.started = true;
+  onEvent(FG.drill(S.D)); hud();
+};
+$('copyB').onclick = function () {
+  var txt = $('share').textContent;
+  var ok = function () { $('copyB').textContent = 'Copied'; setTimeout(function () { $('copyB').textContent = 'Copy'; }, 1600); };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, function () { fallbackCopy(txt); ok(); }); else { fallbackCopy(txt); ok(); } } catch (e) { fallbackCopy(txt); ok(); }
+};
+function fallbackCopy(txt) { var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); }
+function titleText() {
+  var d = save.daily[FG.dayKey()];
+  var bits = [];
+  if (d) bits.push('Tonight so far: <b>$' + d.bank.toLocaleString() + '</b> from ' + d.opened + ' safes.');
+  if (save.best) bits.push('Best night: <b>$' + save.best.toLocaleString() + '</b>.');
+  $('bestL').innerHTML = bits.length ? bits.join(' ') : 'Tonight is the same building for everyone, all day.';
+}
+
+/* ---------- start ---------- */
+layout(); icon(); titleText();
+requestAnimationFrame(frame);
+if ('serviceWorker' in navigator && location.protocol !== 'file:') { addEventListener('load', function () { navigator.serviceWorker.register('sw.js?v=20261122b').catch(function () {}); }); }
+/* the icon is drawn by the same code as the game: the dial under the torch */
+window.__fgIcon = function (size, maskable) {
+  var keep = { ctx: ctx, W: W, H: H, DPR: DPR, LY: LY, spun: spun, mode: mode };
+  var c = document.createElement('canvas'); c.width = c.height = size;
+  ctx = c.getContext('2d'); W = H = size; DPR = 1; mode = 'icon'; spun = null;
+  LY = { cx: size / 2, cy: size / 2 + size * 0.02, R: size * (maskable ? 0.3 : 0.4) };
+  makeSpun(LY.R);
+  ctx.fillStyle = '#6f7276'; ctx.fillRect(0, 0, size, size);
+  var la = Math.atan2(-0.45, -0.35);
+  drawDial(0, la);
+  ctx.globalCompositeOperation = 'multiply';
+  var g = ctx.createRadialGradient(size * 0.36, size * 0.3, size * 0.05, size * 0.4, size * 0.36, size * 0.85);
+  g.addColorStop(0, '#fff3dd'); g.addColorStop(0.35, '#e8b878'); g.addColorStop(0.7, '#3a2210'); g.addColorStop(1, '#0a0503');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, size, size);
+  ctx.globalCompositeOperation = 'source-over';
+  var url = c.toDataURL('image/png');
+  ctx = keep.ctx; W = keep.W; H = keep.H; DPR = keep.DPR; LY = keep.LY; spun = keep.spun; mode = keep.mode;
+  return url;
+};
+/* for the test harness and the icon script: read only views of the state */
+window.__fg = { get mode() { return mode; }, get S() { return S; }, get run() { return run; }, dial: dial, LY: function () { return LY; }, layout: layout };
+})();
+</script>
+</body>
+</html>

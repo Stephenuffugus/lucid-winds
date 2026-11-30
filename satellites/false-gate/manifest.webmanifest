@@ -1,0 +1,17 @@
+{
+  "name": "FALSE GATE",
+  "short_name": "FALSE GATE",
+  "description": "Crack safes by feel, one night at a time. Turn the dial, listen for the knock, stop on the loudest and turn back to set the wheel.",
+  "id": "/satellites/false-gate/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050403",
+  "theme_color": "#050403",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

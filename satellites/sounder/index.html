@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SOUNDER · the telegraph operator</title>
+<meta name="description" content="Run the key at a small prairie station. Learn Morse by ear, one shift at a time, while a town's news comes down the line.">
+<meta name="theme-color" content="#2a1a10">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--paper:#f1e4c2;--paper2:#e8d6a8;--ink:#2a1d14;--pencil:#6d5d4a;--faint:#a8977a;--red:#9b3324;--brass:#d9a441;--oak:#6b4428;--good:#3f6a3a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#2a1a10;color:var(--ink);font-family:"American Typewriter","Courier New",Courier,monospace;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+.app{position:relative;z-index:1;max-width:520px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding:calc(6px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom))}
+.top{display:flex;gap:6px;align-items:center;min-height:48px}
+.top .sp{flex:1;min-width:0;text-align:center;color:#fff3d6;font-size:13px;letter-spacing:.08em;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#prog{font:italic 12px Georgia,"Times New Roman",serif;color:var(--pencil);text-align:left;letter-spacing:.03em;min-height:15px;margin-top:2px}
+#word .prev{flex-basis:100%;font-size:14px;color:var(--pencil);letter-spacing:.12em;margin-bottom:-2px}
+.tb{min-width:48px;min-height:48px;border-radius:10px;border:1px solid #fff3d655;background:#2a1a10aa;color:#fff3d6;font-size:14px;padding:0 10px;backdrop-filter:blur(2px)}
+.tb:active{transform:translateY(1px)}
+.win{height:9vh;min-height:30px;flex:0 1 auto}
+.form{background:var(--paper);border-radius:2px;padding:12px 14px 10px;box-shadow:0 10px 24px #0008,0 0 0 1px #0000001a;position:relative;
+  background-image:repeating-linear-gradient(transparent 0 33px,#b9a5784d 33px 34px)}
+.form .head{display:flex;justify-content:space-between;font-family:Georgia,"Times New Roman",serif;font-size:12px;letter-spacing:.14em;color:var(--red);border-bottom:2px solid var(--red);padding-bottom:4px;text-transform:uppercase}
+#kind{font-weight:700}
+#fromto{font-size:14px;color:var(--pencil);margin:6px 0 0;min-height:18px;line-height:1.3}
+#word{display:flex;gap:4px 22px;flex-wrap:wrap;margin:8px 0 2px;min-height:62px;align-items:flex-end}
+.L{min-width:30px;text-align:center}
+.L b{display:block;height:40px;line-height:44px;font-size:30px;border-bottom:2px solid var(--ink);padding:0 2px}
+.L.cur b{border-color:var(--red);color:var(--red)}
+.L.auto b{color:var(--faint);border-color:var(--faint)}
+.L.sp{min-width:14px}.L.sp b{border:0}
+.L small{display:block;height:20px;font-size:18px;line-height:20px;color:var(--red);letter-spacing:.08em;font-weight:700}
+#msg{min-height:22px;font-size:15px;color:var(--pencil);line-height:1.35}
+#stamp{position:absolute;right:14px;bottom:30px;border:3px solid var(--red);color:var(--red);font-family:Georgia,serif;font-weight:700;font-size:20px;letter-spacing:.14em;padding:0 10px;transform:rotate(-8deg) scale(0);opacity:.85;border-radius:4px;transition:transform .2s cubic-bezier(.2,2,.5,1)}
+#stamp.on{transform:rotate(-8deg) scale(1)}
+#tapeSlot{height:62px;margin:12px -12px 0;flex:0 0 auto}
+.bench{flex:1;display:flex;flex-direction:column;justify-content:flex-end;min-height:0;padding-top:8px}
+.hint{color:#fff3d6;font-size:14px;text-align:center;min-height:20px;text-shadow:0 1px 2px #000c;margin-bottom:6px;line-height:1.35}
+#pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.k{min-height:52px;border:0;border-radius:8px;background:linear-gradient(#f6ecd2,#e3d0a2);box-shadow:0 3px 0 #8d7446,0 5px 10px #0006;font-size:22px;color:var(--ink);padding:0;line-height:1.05}
+.k small{display:block;font-size:13px;color:var(--red);letter-spacing:.05em}
+.k.no{animation:no .35s}
+.k.glow{box-shadow:0 0 0 3px #ffd98a,0 3px 0 #8d7446,0 0 18px #ffd98a}
+@keyframes no{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.k:active{transform:translateY(2px);box-shadow:0 1px 0 #8d7446}
+.row2{display:flex;gap:8px;margin-top:8px}
+.btn{flex:1;min-height:50px;border-radius:10px;border:1px solid #fff3d666;background:#2a1a10cc;color:#fff3d6;font-size:15px;letter-spacing:.04em}
+.btn.main{background:linear-gradient(#e7b85a,#b5832f);color:#2a1a10;border:0;font-weight:700;box-shadow:0 3px 0 #6b4a14,0 6px 14px #0007}
+.btn:active{transform:translateY(1px)}
+#keyArea{height:min(36vh,250px);min-height:150px;position:relative;touch-action:none}
+#keyBtn{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0}
+#rx,#tx{display:none}#rx.on,#tx.on{display:block}
+.pagebtn{display:none}
+/* sheets */
+.sheet{position:fixed;inset:0;z-index:4;display:none;overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));background:#1c120bcc}
+.sheet.on{display:block}
+.paper{max-width:500px;margin:0 auto;background:var(--paper);border-radius:2px;padding:16px;box-shadow:0 14px 30px #000a;position:relative}
+.paper h2{font-family:Georgia,serif;font-size:13px;letter-spacing:.2em;color:var(--red);text-transform:uppercase;margin:0 0 8px;border-bottom:2px solid var(--red);padding-bottom:4px}
+.paper p{font-size:15px;line-height:1.5;margin:8px 0}
+#titlecv{width:100%;height:120px;display:block}
+/* the station's day book: blue rules every 24 px, a red margin, one dated entry per shift, every telegram copied in */
+.book{margin:4px -4px 10px;padding:0 0 0 34px;position:relative;background:repeating-linear-gradient(transparent 0 23px,#8fa6c2a8 23px 24px);background-color:#f6ecd0;
+  box-shadow:inset 0 0 0 1px #0000000f;line-height:24px}
+.book::before,.book::after{content:"";position:absolute;top:0;bottom:0;width:1px;background:#c25a4a;left:26px}.book::after{left:29px}
+.book .day{display:block;position:relative}
+.book button{position:relative;width:100%;min-height:48px;background:none;border:0;display:flex;align-items:flex-end;gap:8px;text-align:left;padding:0 4px 3px 0;font-size:14px;line-height:24px}
+.book button:disabled{cursor:default}
+.book .dt{font:italic 13px Georgia,"Times New Roman",serif;color:var(--pencil);min-width:94px}
+.book .l{flex:1;letter-spacing:.16em;font-weight:700;white-space:nowrap}
+.book .s{color:var(--good);font-size:13px;text-align:right;white-space:nowrap}
+.book .no{position:absolute;left:-34px;bottom:3px;width:24px;text-align:right;font-size:12px;color:var(--red)}
+.book .ent{display:flex;flex-wrap:wrap;gap:0 14px;font-size:13px;color:#24315a;letter-spacing:.06em;padding-bottom:24px}
+.book .ent span{white-space:nowrap}
+.book .ent svg{width:14px;height:12px;vertical-align:-1px;margin-left:3px}
+.book .ent i{font-style:normal;color:var(--faint)}
+.book .later{color:var(--faint)}
+.grid3{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chart{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px;margin:8px 0}
+.chart button{min-height:48px;background:none;border:0;border-bottom:1px dotted var(--faint);text-align:left;font-size:18px;padding:2px 2px;display:flex;justify-content:space-between;align-items:center}
+.chart button span{font-weight:700;color:var(--red);letter-spacing:.12em;font-size:22px}
+.wd{display:inline-flex;gap:6px;white-space:nowrap}
+#word.long{gap:2px 14px;max-height:34vh;overflow-y:auto}#word.long .L{min-width:20px}#word.long .L b{height:28px;line-height:32px;font-size:21px}#word.long .L small{height:4px}#word.long .wd{gap:4px}
+.chart button.dim{opacity:.45}
+.opt{display:flex;gap:6px;margin:6px 0}
+.opt button{flex:1;min-height:48px;border-radius:8px;border:1.5px solid var(--ink);background:none;font-size:14px}
+.opt button.on{background:var(--ink);color:var(--paper)}
+textarea{width:100%;min-height:96px;font:16px "Courier New",monospace;padding:8px;border:1.5px solid var(--ink);border-radius:4px;background:#fffaf0;color:var(--ink);user-select:text;-webkit-user-select:text}
+.dark{background:var(--ink);color:var(--paper);border:0}
+.story p{margin:6px 0 12px}
+.story b{display:block;font-size:16px;letter-spacing:.06em}
+.story small{color:var(--pencil);font-size:13px}
+.small{font-size:13px;color:var(--pencil);line-height:1.45}
+.small a{color:var(--red)}
+:focus-visible{outline:3px solid #ffd98a;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){#stamp{transition:none}.k.no{animation:none}}
+@media (max-height:700px){#rx.many .hint{display:none}#rx.many #pad{gap:5px}.win{height:2vh;min-height:4px}#word{min-height:50px}.L b{height:34px;line-height:38px;font-size:26px}#tapeSlot{height:52px;margin-top:8px}.k{min-height:48px}#keyArea{min-height:130px}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="app" id="app">
+  <div class="top"><button class="tb" id="logB" aria-label="The day book">Book</button><span class="sp"></span><button class="tb" id="cardB" aria-label="Code card">Code</button><button class="tb" id="muteB" aria-label="Sound on or off">Sound</button></div>
+  <div class="win"></div>
+  <div class="form">
+    <div class="head"><span id="kind">Willow Creek station</span><span id="no"></span></div>
+    <div id="fromto"></div>
+    <div id="word" aria-live="polite"></div>
+    <div id="msg" aria-live="polite"></div>
+    <div id="prog"></div>
+    <div id="stamp"></div>
+  </div>
+  <div id="tapeSlot" aria-hidden="true"></div>
+  <div class="bench">
+    <div id="rx">
+      <div class="hint" id="rxhint">Listen. Tap the letter you heard.</div>
+      <div id="pad"></div>
+      <div class="row2"><button class="btn" id="pageB" style="display:none">123</button><button class="btn" id="again">Hear it again</button></div>
+    </div>
+    <div id="tx">
+      <div class="hint" id="txhint">Short press, dot. Long press, dash. Pause to finish a letter.</div>
+      <div id="keyArea"><button id="keyBtn" aria-label="The telegraph key. Press and hold: short for a dot, long for a dash.">KEY</button></div>
+      <div class="row2" id="freeRow" style="display:none"><button class="btn" id="clearB">Clear</button><button class="btn" id="friendB2">Send to a friend</button></div>
+    </div>
+  </div>
+</div>
+
+<section class="sheet" id="logS" aria-label="The day book"><div class="paper">
+  <canvas id="titlecv" aria-label="SOUNDER" style="margin-bottom:10px"></canvas>
+  <p style="text-align:center;margin-top:0">You run the key at Willow Creek, a one room station on the prairie. News comes down the line in Morse code. Each shift brings new letters.</p>
+  <button class="btn main" id="goB" style="width:100%"></button>
+  <h2 style="margin-top:16px">The day book</h2>
+  <div class="book" id="shifts"></div>
+  <div class="grid3"><button class="btn dark" id="freeB">Free key</button><button class="btn dark" id="friendB">Send to a friend</button><button class="btn dark" id="storyB">The story so far</button><button class="btn dark" id="cardB2">Code card</button></div>
+  <p class="small" id="wages"></p>
+  <p class="small">Everything stays on this phone. <a href="privacy.html">Privacy</a></p>
+</div></section>
+
+<section class="sheet" id="cardS" role="dialog" aria-label="Card"><div class="paper"><div id="cardBody"></div><button class="btn main" id="cardClose" style="width:100%;margin-top:10px">Back to the key</button></div></section>
+
+<script src="morse.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const M = window.SOUNDER, C = M.CODE;
+const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pretty = c => c.replace(/\./g, '\u00b7').replace(/-/g, '\u2212');
+
+// ── save ──
+let P = { open: 0, done: {}, purse: 0, unit: 130, wpm: 15, snd: 'sounder', mute: false, story: {} };
+try {
+  // the game was called by an older name until 22 Nov; a phone that saw that build keeps its things (moved once)
+  const OLD = ['w', 'ire2'].join('');
+  if (localStorage.getItem('sounder2') == null && localStorage.getItem(OLD) != null) { localStorage.setItem('sounder2', localStorage.getItem(OLD)); localStorage.removeItem(OLD); }
+  Object.assign(P, JSON.parse(localStorage.getItem('sounder2') || '{}'));
+} catch (e) {}
+const save = () => { try { localStorage.setItem('sounder2', JSON.stringify(P)); } catch (e) {} };
+const fist = new M.Fist(P.unit);
+
+// ── sound: a sounder's two clicks (down, up) by default, or a tone; nothing before the first touch ──
+let ac = null, master = null, toneOsc = null, toneGain = null;
+const SND = M.SOUND;
+function connectOut(ctx) {
+  // the output chain, on the speaker or on an offline context (tools: SOUNDER_T.renderOffline)
+  const m = ctx.createGain(); m.gain.value = P.mute ? 0 : 1; m.connect(ctx.destination);
+  const o = ctx.createOscillator(); o.frequency.value = SND.tone.freq; const g = ctx.createGain(); g.gain.value = 0;
+  o.connect(g); g.connect(m); o.start();
+  return { ac: ctx, master: m, toneOsc: o, toneGain: g };
+}
+function wake() {
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  try { ({ ac, master, toneOsc, toneGain } = connectOut(new (window.AudioContext || window.webkitAudioContext)())); } catch (e) { ac = null; }
+}
+let nb = null;
+function noise() { if (nb && nb.sampleRate === ac.sampleRate) return nb; nb = ac.createBuffer(1, ac.sampleRate * 0.15, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return nb; }
+function clack(at, down) {
+  // the armature hitting its stop: a woody knock (down) and a lighter tick as it springs back (up)
+  if (!ac) return;
+  const t = at || ac.currentTime;
+  const s = ac.createBufferSource(); s.buffer = noise();
+  const S = down ? SND.down : SND.up;
+  const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = S.band; f.Q.value = S.q;
+  const g = ac.createGain(); g.gain.setValueAtTime(S.gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + S.decay);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + 0.08);
+  if (S.thump) {
+    const th = S.thump, o = ac.createOscillator(), og = ac.createGain(); o.frequency.setValueAtTime(th.from, t); o.frequency.exponentialRampToValueAtTime(th.to, t + 0.05);
+    og.gain.setValueAtTime(th.gain, t); og.gain.exponentialRampToValueAtTime(0.001, t + th.decay); o.connect(og); og.connect(master); o.start(t); o.stop(t + 0.08);
+  }
+}
+function elementOn(at) { if (!ac) return; if (P.snd === 'tone') { toneGain.gain.setTargetAtTime(SND.tone.gain, at || ac.currentTime, SND.tone.tc); } else clack(at, true); }
+function elementOff(at) { if (!ac) return; if (P.snd === 'tone') { toneGain.gain.setTargetAtTime(0, at || ac.currentTime, SND.tone.tc); } else clack(at, false); }
+function bell() {
+  if (!ac) return; const t = ac.currentTime;
+  [1, 2.4, 3.9].forEach((h, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 1320 * h; g.gain.setValueAtTime(0.12 / (i + 1), t); g.gain.exponentialRampToValueAtTime(0.0005, t + 1.2); o.connect(g); g.connect(master); o.start(t); o.stop(t + 1.3); });
+}
+function thump() { if (!ac) return; clack(ac.currentTime, true); clack(ac.currentTime + 0.09, true); }
+function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+function setMute() { $('muteB').textContent = P.mute ? 'Muted' : 'Sound'; $('muteB').setAttribute('aria-pressed', P.mute ? 'true' : 'false'); if (master) master.gain.value = P.mute ? 0 : 1; }
+$('muteB').addEventListener('click', () => { wake(); P.mute = !P.mute; save(); setMute(); });
+
+// ── the tape: everything keyed or copied prints on it, to scale ──
+let tapeT = 0, runUntil = 0, marks = [], labels = [], liveDown = null, tapeUnit = P.unit;
+function tapeAt(ms) { runUntil = Math.max(runUntil, tapeT + ms); }
+
+// playing a text on the sounder at character speed with long gaps (Farnsworth)
+let timers = [];
+const later = (f, ms) => { const t = setTimeout(f, ms); timers.push(t); return t; };
+function stopAll() { timers.forEach(clearTimeout); timers = []; if (ac && P.snd === 'tone') toneGain.gain.setTargetAtTime(0, ac.currentTime, 0.004); sounderDown = false; }
+let sounderDown = false;
+const effOf = wpm => wpm === 15 ? 6 : 5; // Farnsworth: brisk letters 15 wpm spaced to 6 overall, gentle 10 to 5
+function play(text, done) {
+  // the same event list test/sound.mjs measures: every element is the current going on, then off
+  const E = M.events(text, P.wpm, effOf(P.wpm));
+  if (!ac) { later(() => done && done(), 200); return; }
+  const t0 = ac.currentTime;
+  E.ev.forEach(e => {
+    if (e.on) elementOn(t0 + e.t); else elementOff(t0 + e.t);
+    later(() => { sounderDown = e.on; }, e.t * 1000);
+  });
+  later(() => done && done(), (E.total * 1000) - E.tm.charGap + 120);
+}
+// render a text through the game's own sound code into an offline context: the samples test/sound-browser.mjs checks
+async function renderOffline(text, mode, wpm) {
+  const keep = { ac, master, toneOsc, toneGain, snd: P.snd, wpm: P.wpm, mute: P.mute };
+  const E = M.events(text, wpm, effOf(wpm)), sr = 22050;
+  const ctx = new OfflineAudioContext(1, Math.ceil((E.total + 0.3) * sr), sr);
+  ({ ac, master, toneOsc, toneGain } = connectOut(ctx)); P.snd = mode; P.mute = false; master.gain.value = 1;
+  try { E.ev.forEach(e => { if (e.on) elementOn(e.t); else elementOff(e.t); }); }
+  finally { ({ ac, master, toneOsc, toneGain } = keep); P.snd = keep.snd; P.mute = keep.mute; }
+  const buf = await ctx.startRendering();
+  return { sr, data: Array.from(buf.getChannelData(0)), ev: E.ev, tm: E.tm };
+}
+// print a copied letter onto the tape at the sending speed, the register running just long enough to show it
+function printLetter(ch) {
+  const u = 1200 / P.wpm; let t = Math.max(tapeT, lastMarkEnd() + 3 * u);
+  const code = C[ch] || '';
+  const start = t;
+  for (const e of code) { const d = e === '.' ? u : 3 * u; marks.push({ a: t, b: t + d, u }); t += d + u; }
+  labels.push({ t: (start + t - u) / 2, ch });
+  tapeUnit = u; tapeAt(t - tapeT + 200);
+}
+let tear = null;
+function tearTape() {
+  // the operator tears the strip off at the register's mouth and spikes it: the old piece slides away, fresh paper behind
+  tear = { t0: performance.now(), marks: marks.slice(), labels: labels.slice(), at: tapeT, unit: tapeUnit };
+  marks = []; labels = [];
+  rip(); buzz(12);
+}
+function rip() {
+  if (!ac) return; const t = ac.currentTime;
+  const s = ac.createBufferSource(); s.buffer = noise();
+  const f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2600;
+  const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.28, t + 0.02);
+  for (let i = 1; i < 6; i++) g.gain.setValueAtTime(i % 2 ? 0.08 : 0.26, t + 0.02 + i * 0.018);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + 0.15);
+}
+function lastMarkEnd() { return marks.length ? marks[marks.length - 1].b : 0; }
+
+// ── shifts ──
+let run = null, job = null, page = 0;
+function startShift(n) {
+  wake(); stopAll();
+  const rnd = Math.random;
+  const words = M.wordsFor(n, 6, rnd);
+  const jobs = words.map((w, i) => ({ type: i % 2 ? 'tx' : 'rx', w }));
+  const st = M.STORY[n];
+  if (st) jobs.push({ type: 'rx', w: st.text, story: st });
+  run = { n, jobs, i: 0, pay: 0, firsts: 0, letters: 0, clean: 0, book: [] };
+  showIntro(n);
+}
+function showIntro(n) {
+  const add = M.SHIFTS[n].add.split('');
+  const intro = n === 0 ? '<p>Five letters to start. Tap each one to hear it. A dash is three dots long.</p>' :
+    n >= 11 ? '<p>Night shift. Numbers count their dots: 1 has one, 5 has five, 6 starts again with a dash.</p>' :
+    '<p>Two new letters on the line today. Tap them to hear them.</p>';
+  card('<h2>Shift ' + (n + 1) + (M.SHIFTS[n].name ? ' · ' + M.SHIFTS[n].name : '') + '</h2>' + intro +
+    '<div class="chart" style="grid-template-columns:repeat(' + Math.min(3, add.length) + ',minmax(0,1fr))">' +
+    add.map(c => '<button data-c="' + esc(c) + '">' + esc(c) + ' <span>' + pretty(C[c]) + '</span></button>').join('') + '</div>',
+    'Start the shift', () => { nextJob(); });
+  later(() => play(add[0]), 500);
+}
+function nextJob() {
+  stopAll();
+  if (run.free) return;
+  if (run.i >= run.jobs.length) return endShift();
+  const j = run.jobs[run.i];
+  // a telegram over 14 letters comes a line at a time (M.lines), the tape torn off between lines
+  const ls = M.lines(j.w);
+  job = { type: j.type, lines: ls, li: 0, w: ls[0], story: j.story || null, pos: 0, cur: '', miss: 0, lmiss: 0, hinted: {} };
+  setLine();
+  showProg();
+  $('no').textContent = 'No. ' + (100 + run.n * 10 + run.i);
+  $('stamp').classList.remove('on');
+  $('kind').textContent = job.type === 'rx' ? 'Incoming · take it down' : 'Outgoing · send it';
+  const st = job.story;
+  $('fromto').textContent = st ? 'From ' + st.from + ', to ' + st.to + '.' : (job.type === 'rx' ? 'Coming down the line.' : 'A customer at the window wants this sent.');
+  $('msg').textContent = '';
+  $('rx').classList.toggle('on', job.type === 'rx'); $('tx').classList.toggle('on', job.type === 'tx');
+  $('freeRow').style.display = 'none';
+  $('txhint').textContent = run.n === 0 && run.i < 3 ? 'Short press, dot. Long press, dash. Pause to finish a letter.' : 'Key each letter, then pause.';
+  page = 0; drawPad(); drawWord(); show('job');
+  if (job.type === 'rx') later(playCur, 700);
+}
+function setLine() {
+  // in a story telegram, letters you have not learned yet are written in for you
+  const k = M.known(run.n);
+  job.w = job.lines[job.li]; job.pos = 0; job.cur = ''; job.hinted = {};
+  job.auto = [...job.w].map(c => c !== ' ' && !k.includes(c));
+  skipAuto();
+}
+function showProg() {
+  // the shift and the place in it, pencilled at the foot of the form
+  $('prog').textContent = 'Shift ' + (run.n + 1) + ', telegram ' + (run.i + 1) + ' of ' + run.jobs.length +
+    (job.lines.length > 1 ? ', line ' + (job.li + 1) + ' of ' + job.lines.length : '');
+}
+function skipAuto() {
+  // move past spaces and written-in letters, writing them in as the sounder plays them
+  while (job.pos < job.w.length && (job.w[job.pos] === ' ' || job.auto[job.pos])) job.pos++;
+}
+function playCur() {
+  if (!job || job.type !== 'rx' || job.pos >= job.w.length) return;
+  stopAll();
+  play(job.w[job.pos]);
+}
+function drawWord() {
+  if (run && run.free) {
+    $('word').classList.remove('long');
+    $('word').innerHTML = '<div style="font-size:26px;letter-spacing:.1em;word-break:break-all;min-height:44px">' + esc(job.text || '') + '<span style="color:var(--red)">' + pretty(job.cur) + '</span></div>';
+    return;
+  }
+  const newL = M.SHIFTS[run.n].add;
+  // a story telegram is long: smaller letters, so the tape and the keys stay on screen at 360 by 640
+  $('word').classList.toggle('long', job.w.length > 14);
+  $('word').innerHTML = (job.done && job.done.length ? '<div class="prev">' + job.done.map(esc).join(' / ') + '</div>' : '') + '<span class="wd">' + [...job.w].map((c, i) => {
+    if (c === ' ') return '</span><span class="wd">';
+    const done = i < job.pos, cur = i === job.pos;
+    let hint = '';
+    if (job.type === 'tx' && cur) hint = job.cur ? pretty(job.cur) : ((run.n === 0 || job.hinted[i] || (newL.includes(c) && !run.seenNew?.[c])) ? pretty(C[c]) : '');
+    const shown = job.type === 'tx' || done || job.auto[i];
+    return '<div class="L' + (cur ? ' cur' : '') + (job.auto[i] ? ' auto' : '') + '"><b>' + (shown ? esc(c) : cur ? '?' : '') + '</b><small>' + hint + '</small></div>';
+  }).join('') + '</span>';
+}
+function drawPad() {
+  const k = M.known(run.n);
+  const letters = k.split('').filter(c => /[A-Z]/.test(c)).sort();
+  const other = k.split('').filter(c => !/[A-Z]/.test(c)).sort();
+  const two = other.length > 0;
+  $('pageB').style.display = two ? '' : 'none';
+  $('pageB').textContent = page ? 'ABC' : '123 . ?';
+  const set = two && page ? other : letters;
+  // a full keyboard on a short phone: the hint steps aside so the keys never climb onto the tape
+  $('rx').classList.toggle('many', letters.length > 18);
+  // after the first shift the keys show letters only: you learn the sound, not the dots
+  $('pad').innerHTML = set.map(c => '<button class="k" data-c="' + esc(c) + '" aria-label="' + (c === '.' ? 'full stop' : c === '?' ? 'question mark' : c) + '">' + esc(c) + (run.n === 0 ? '<small>' + pretty(C[c]) + '</small>' : '') + '</button>').join('');
+}
+$('pageB').addEventListener('click', () => { page = page ? 0 : 1; drawPad(); });
+$('pad').addEventListener('click', e => {
+  const b = e.target.closest('.k'); if (!b || !job || job.type !== 'rx' || job.pos >= job.w.length) return; wake();
+  const want = job.w[job.pos];
+  if (b.dataset.c === want) {
+    stopAll(); printLetter(want);
+    if (!job.lmiss) { run.firsts++; run.pay += 5; }
+    run.letters++; job.lmiss = 0;
+    job.pos++; skipAuto(); drawWord();
+    if (job.pos >= job.w.length) return finish();
+    later(playCur, 650);
+  } else {
+    job.miss++; job.lmiss++;
+    b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); buzz(30);
+    $('msg').textContent = job.lmiss >= 2 ? 'Listen once more. The right key is lit.' : 'Not that one. Listen again.';
+    if (job.lmiss >= 2) { const g = $('pad').querySelector('[data-c="' + cssq(want) + '"]'); if (g) g.classList.add('glow'); else { page = page ? 0 : 1; drawPad(); const g2 = $('pad').querySelector('[data-c="' + cssq(want) + '"]'); g2 && g2.classList.add('glow'); } }
+    later(playCur, 500);
+  }
+});
+$('again').addEventListener('click', () => { wake(); playCur(); });
+function finish() {
+  if (job.li < job.lines.length - 1) {
+    // more lines to come: tear the tape off, spike the strip, and start the next line
+    job.done = (job.done || []).concat([job.w]);
+    job.li++; tearTape(); later(() => { setLine(); showProg(); drawWord(); $('msg').textContent = ''; if (job.type === 'rx') later(playCur, 500); }, 700);
+    $('msg').textContent = 'Line done. The tape is torn off for the next.';
+    return;
+  }
+  const clean = job.miss === 0;
+  run.book.push({ w: M.plain(job.lines.join('|')), c: clean, t: job.type });
+  if (clean) { run.clean++; run.pay += 10; }
+  $('stamp').textContent = job.type === 'rx' ? 'RECEIVED' : 'SENT';
+  $('stamp').classList.add('on'); thump(); buzz([10, 40, 10]);
+  $('msg').textContent = clean ? 'Clean copy.' : 'Done.';
+  if (job.story) { P.story[run.n] = 1; save(); }
+  run.i++;
+  later(nextJob, job.story ? 2600 : 1500);
+}
+function endShift() {
+  const n = run.n, firstTime = !P.done[n];
+  const rec = P.done[n] || { clean: 0, best: 0 };
+  rec.best = Math.max(rec.best || 0, run.clean);
+  // the day book keeps the latest working of each shift: every telegram's words and whether the copy was clean
+  rec.book = run.book.map(b => [b.w.split(' ').slice(0, 3).join(' '), b.c ? 1 : 0, b.t === 'rx' ? 1 : 0]);
+  rec.when = Date.now();
+  P.done[n] = rec; P.purse += run.pay;
+  P.open = Math.max(P.open, Math.min(M.SHIFTS.length - 1, n + 1));
+  P.unit = Math.round(fist.unit); save();
+  const st = M.STORY[n];
+  const nextAdd = M.SHIFTS[n + 1] ? M.SHIFTS[n + 1].add.split('').join(' ') : '';
+  card('<h2>Shift ' + (n + 1) + ' closed</h2>' +
+    '<p>Telegrams: ' + run.jobs.length + '. Clean copies: ' + run.clean + ' of ' + run.jobs.length + '.<br>Wages: ' + run.pay + ' cents.</p>' +
+    (st ? '<p class="story"><small>Today on the line, from ' + esc(st.from) + ':</small><b>' + esc(M.plain(st.text)) + '</b></p>' : '') +
+    '<p>' + (n + 1 < M.SHIFTS.length ? 'Mr. Pruitt hangs up his coat. Next shift: <b>' + esc(nextAdd) + '</b>.' : 'That is the whole code, letters, numbers and all. The line is yours.') + '</p>' +
+    (n + 1 < M.SHIFTS.length ? '<button class="btn dark" id="toBook" style="width:100%;margin-top:4px">Close the day book for now</button>' : ''),
+    n + 1 < M.SHIFTS.length ? 'Next shift' : 'Back to the day book', () => { if (n + 1 < M.SHIFTS.length) startShift(n + 1); else showLog(); });
+  bell();
+}
+
+// ── the key ──
+let downAt = 0, gapT = null, wordT = null;
+function keyDown(e) {
+  if (e) e.preventDefault();
+  if (downAt || !job || job.type !== 'tx' || (!run.free && job.pos >= job.w.length)) return;
+  wake(); clearTimeout(gapT); clearTimeout(wordT);
+  downAt = performance.now(); liveDown = tapeT; tapeAt(10000);
+  elementOn(); keyPressed = true; buzz(2000);
+}
+function keyUp(e) {
+  if (e) e.preventDefault();
+  if (!downAt) return;
+  const d = performance.now() - downAt; downAt = 0;
+  marks.push({ a: liveDown, b: liveDown + d }); liveDown = null; runUntil = tapeT + 1200;
+  elementOff(); keyPressed = false; buzz(0);
+  const el = fist.press(d); tapeUnit = fist.unit;
+  job.cur += el; job.curStart = job.curStart == null ? marks[marks.length - 1].a : job.curStart;
+  drawWord();
+  gapT = setTimeout(letterEnd, fist.letterGap());
+}
+let keyPressed = false;
+function letterEnd() {
+  if (!job || !job.cur) return;
+  const got = M.REV[job.cur] || null, sent = job.cur;
+  labels.push({ t: (job.curStart + lastMarkEnd()) / 2, ch: got || '?' });
+  job.cur = ''; job.curStart = null;
+  if (run.free) {
+    job.text = ((job.text || '') + (got || '?')).slice(-60);
+    clearTimeout(wordT); wordT = setTimeout(() => { if (job && run && run.free && job.text && !job.text.endsWith(' ')) { job.text += ' '; drawWord(); } }, fist.wordGap());
+    drawWord(); return;
+  }
+  const want = job.w[job.pos];
+  if (got === want) {
+    if (!job.lmiss) { run.firsts++; run.pay += 5; }
+    run.letters++; job.lmiss = 0;
+    run.seenNew = run.seenNew || {}; run.seenNew[want] = 1;
+    job.pos++; skipAuto();
+    $('msg').textContent = '';
+    drawWord();
+    if (job.pos >= job.w.length) finish();
+  } else {
+    job.miss++; job.lmiss++; job.hinted[job.pos] = 1;
+    $('msg').textContent = (got ? 'That came out as ' + got + '. ' : 'That is not a letter yet. ') + want + ' goes ' + pretty(C[want]) + '.';
+    drawWord();
+  }
+}
+const kb = $('keyBtn');
+kb.addEventListener('pointerdown', e => { try { kb.setPointerCapture(e.pointerId); } catch (x) {} keyDown(e); });
+kb.addEventListener('pointerup', keyUp); kb.addEventListener('pointercancel', keyUp);
+kb.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+  if (e.repeat) return;
+  if ((e.code === 'Space' || e.code === 'Enter') && job && job.type === 'tx' && !anySheet()) { keyDown(e); return; }
+  if (job && job.type === 'rx' && !anySheet() && /^[a-z0-9.?]$/i.test(e.key)) {
+    const c = e.key.toUpperCase(); let b = $('pad').querySelector('[data-c="' + cssq(c) + '"]');
+    if (!b && $('pageB').style.display !== 'none') { page = page ? 0 : 1; drawPad(); b = $('pad').querySelector('[data-c="' + cssq(c) + '"]'); }
+    if (b) b.click();
+  }
+});
+document.addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'Enter') keyUp(e); });
+
+// ── free key and friends ──
+function freeKey() {
+  wake(); stopAll();
+  run = { free: true, n: M.SHIFTS.length - 1, jobs: [], i: 0 };
+  job = { type: 'tx', w: '', text: '', cur: '', pos: 0, hinted: {}, auto: [] };
+  $('prog').textContent = ''; $('no').textContent = '';
+  $('kind').textContent = 'Free key'; $('fromto').textContent = 'Nothing on the line. Key what you like, it reads your hand.';
+  $('msg').textContent = ''; $('stamp').classList.remove('on');
+  $('rx').classList.remove('on'); $('tx').classList.add('on'); $('freeRow').style.display = 'flex';
+  $('txhint').textContent = 'Pause a little for a new letter, longer for a new word.';
+  drawWord(); show('job');
+}
+$('clearB').addEventListener('click', () => { if (job) { job.text = ''; job.cur = ''; drawWord(); } });
+function friend(pre) {
+  card('<h2>Send to a friend</h2><p>Write a message and turn it into dots and dashes to copy. Or paste dots and dashes to read them.</p>' +
+    '<textarea id="fta" aria-label="Your message">' + esc(pre || '') + '</textarea>' +
+    '<div class="opt"><button id="fenc">Make code</button><button id="fdec">Read code</button></div>' +
+    '<div class="opt"><button id="fcopy">Copy</button><button id="fplay">Play it</button></div><p class="small" id="fout"></p>',
+    'Back', () => { if (run && run.free) show('job'); else showLog(); });
+}
+$('freeB').addEventListener('click', () => { hideSheets(); freeKey(); });
+$('friendB').addEventListener('click', () => { wake(); friend(''); });
+$('friendB2').addEventListener('click', () => { wake(); friend(job && job.text ? job.text.trim() : ''); });
+
+// ── cards ──
+let cardDone = null;
+function card(html, btn, done) {
+  $('cardBody').innerHTML = html; $('cardClose').textContent = btn; cardDone = done || null;
+  $('cardS').classList.add('on'); $('cardS').scrollTop = 0;
+}
+$('cardClose').addEventListener('click', () => {
+  wake(); stopAll(); $('cardS').classList.remove('on');
+  const f = cardDone; cardDone = null; if (f) f(); else if (job && job.type === 'rx' && !run.free) later(playCur, 400);
+});
+$('cardBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-c]');
+  if (b) { wake(); stopAll(); play(b.dataset.c); return; }
+  if (e.target.id === 'toBook') { $('cardS').classList.remove('on'); cardDone = null; showLog(); return; }
+  const o = e.target.closest('[data-o]');
+  if (o) { const [k, v] = o.dataset.o.split(':'); P[k] = k === 'wpm' ? +v : v; save(); codeCard(); return; }
+  const ta = $('fta');
+  if (e.target.id === 'fenc' && ta) { const s = ta.value.toUpperCase().replace(/[^A-Z0-9.? ]/g, ''); ta.value = M.encode(s); $('fout').textContent = 'Copy it and send it in any message. Spaces split letters, a slash splits words.'; }
+  if (e.target.id === 'fdec' && ta) { ta.value = M.decode(ta.value); $('fout').textContent = ''; }
+  if (e.target.id === 'fcopy' && ta) { const v = ta.value; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => { $('fout').textContent = 'Copied.'; }, () => { ta.select(); try { document.execCommand('copy'); $('fout').textContent = 'Copied.'; } catch (x) { $('fout').textContent = 'Select it and copy.'; } }); }
+  if (e.target.id === 'fplay' && ta) { wake(); stopAll(); const v = /^[\s.\-\/\u00b7\u2212]+$/.test(ta.value) ? M.decode(ta.value) : ta.value.toUpperCase(); play(v.replace(/[^A-Z0-9.? ]/g, '')); }
+});
+function codeCard() {
+  const k = M.known(Math.max(P.open, run && !run.free ? run.n : 0));
+  const all = Object.keys(C);
+  card('<h2>Code card</h2><p class="small">Tap any one to hear it. Looking here is fine: operators kept a card by the key for years.</p>' +
+    '<div class="chart">' + all.map(c => '<button data-c="' + esc(c) + '"' + (k.includes(c) ? '' : ' class="dim"') + '>' + esc(c) + ' <span>' + pretty(C[c]) + '</span></button>').join('') + '</div>' +
+    '<h2 style="margin-top:12px">Sound</h2><div class="opt"><button data-o="snd:sounder" class="' + (P.snd === 'sounder' ? 'on' : '') + '">Sounder clicks</button><button data-o="snd:tone" class="' + (P.snd === 'tone' ? 'on' : '') + '">Tone</button></div>' +
+    '<div class="opt"><button data-o="wpm:15" class="' + (P.wpm === 15 ? 'on' : '') + '">Brisk letters</button><button data-o="wpm:10" class="' + (P.wpm === 10 ? 'on' : '') + '">Gentle letters</button></div>' +
+    '<p class="small">Your hand: a dot of about ' + Math.round(fist.unit) + ' ms, so a dash of about ' + Math.round(fist.unit * 3) + ' ms. The game learns it from your own keying.</p>',
+    $('logS').classList.contains('on') ? 'Back to the day book' : 'Back to the key', cardDone);
+}
+$('cardB').addEventListener('click', () => { wake(); stopAll(); codeCard(); });
+$('cardB2').addEventListener('click', () => { wake(); codeCard(); });
+$('storyB').addEventListener('click', () => {
+  wake();
+  const got = M.STORY.map((s, i) => P.story[i] ? '<p><small>Shift ' + (i + 1) + ', from ' + esc(s.from) + ' to ' + esc(s.to) + '</small><b>' + esc(M.plain(s.text)) + '</b></p>' : '').join('');
+  card('<h2>The story so far</h2><div class="story">' + (got || '<p>Nothing yet. The first telegram comes at the end of shift 1.</p>') + '</div>', 'Back to the day book', showLog);
+});
+
+// ── the log ──
+function showLog() {
+  stopAll(); job = null; run = null;
+  // dated by shift: the first shift is a Monday in June 1890, one shift a day; the last two are night shifts
+  const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const dateOf = i => { const d = new Date(Date.UTC(1890, 5, 2 + Math.min(i, 11))); return DAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' June' + (i >= 11 ? ', night' : ''); };
+  const tick = '<svg viewBox="0 0 14 12" aria-label="clean"><path d="M1.5 6.5 L5 10 L12.5 1.5" fill="none" stroke="#9b3324" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  $('shifts').innerHTML = M.SHIFTS.map((s, i) => {
+    const d = P.done[i], later = i > P.open;
+    const head = '<button data-i="' + i + '"' + (later ? ' disabled' : '') + ' aria-label="Shift ' + (i + 1) + (later ? ', not yet' : '') + '">' +
+      '<span class="no">' + (i + 1) + '</span><span class="dt' + (later ? ' later' : '') + '">' + dateOf(i) + '</span>' +
+      '<span class="l' + (later ? ' later' : '') + '">' + esc(s.add.split('').join(' ')) + '</span><span class="s">' +
+      (d ? (d.best >= 7 ? 'all clean' : d.best + ' clean') : i === P.open ? 'today' : '') + '</span></button>';
+    const ent = d && d.book && d.book.length ? '<div class="ent">' + d.book.map(b => '<span>' + esc(b[0]) + (b[1] ? tick : '<i> \u00b7</i>') + '</span>').join('') + '</div>' : '';
+    return '<div class="day">' + head + ent + '</div>';
+  }).join('');
+  $('goB').textContent = P.done[P.open] ? 'Work shift ' + (P.open + 1) + ' again' : (P.open ? 'Start shift ' + (P.open + 1) : 'Start your first shift');
+  $('wages').textContent = P.purse ? 'Wages to date: $' + (P.purse / 100).toFixed(2) + '.' : '';
+  $('logS').classList.add('on'); drawTitle();
+}
+$('shifts').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b || b.disabled) return; hideSheets(); startShift(+b.dataset.i); });
+$('goB').addEventListener('click', () => { hideSheets(); startShift(P.open); });
+$('logB').addEventListener('click', () => { wake(); showLog(); });
+function show(id) { hideSheets(); }
+function hideSheets() { $('logS').classList.remove('on'); }
+function anySheet() { return $('logS').classList.contains('on') || $('cardS').classList.contains('on'); }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+function cssq(c) { return c.replace(/(["\\.?])/g, '\\$1'); }
+
+// ── the scene: the operator's desk at a small station, late afternoon ──
+const sc = $('scene'); let x = sc.getContext('2d');
+let W = 0, H = 0, dpr = 1, still = null;
+function resize() {
+  dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  sc.width = Math.round(W * dpr); sc.height = Math.round(H * dpr); still = null;
+}
+function rectOf(el) { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }
+function paintStill(tape) {
+  // the parts that do not move, painted once per layout
+  const c = document.createElement('canvas'); c.width = sc.width; c.height = sc.height;
+  const g = c.getContext('2d'); g.scale(dpr, dpr);
+  const deskY = tape.y - 18;
+  // wall: plank boards, warm and dim
+  g.fillStyle = '#3b2617'; g.fillRect(0, 0, W, deskY);
+  for (let px = -10; px < W; px += 46) { g.fillStyle = (px / 46) % 2 ? '#41291a' : '#3a2416'; g.fillRect(px, 0, 44, deskY); g.fillStyle = '#26170d'; g.fillRect(px + 44, 0, 2, deskY); }
+  // the window, high on the wall, the sun low in it
+  const wx = W * 0.08, ww = W * 0.84, wy = 4, wh = Math.max(110, deskY * 0.62);
+  const sky = g.createLinearGradient(0, wy, 0, wy + wh);
+  sky.addColorStop(0, '#7f97bb'); sky.addColorStop(0.55, '#e9b77b'); sky.addColorStop(0.8, '#f5cf8e'); sky.addColorStop(1, '#c98b54');
+  g.fillStyle = sky; g.fillRect(wx, wy, ww, wh);
+  const hz = wy + wh * 0.8;
+  // sun
+  const sun = g.createRadialGradient(wx + ww * 0.78, hz - wh * 0.08, 2, wx + ww * 0.78, hz - wh * 0.08, wh * 0.5);
+  sun.addColorStop(0, 'rgba(255,240,200,1)'); sun.addColorStop(0.08, 'rgba(255,226,160,.9)'); sun.addColorStop(0.3, 'rgba(255,200,120,.25)'); sun.addColorStop(1, 'rgba(255,200,120,0)');
+  g.save(); g.beginPath(); g.rect(wx, wy, ww, wh); g.clip();
+  g.fillStyle = sun; g.fillRect(wx, wy, ww, wh);
+  // prairie, far hills
+  g.fillStyle = '#9a7752'; g.beginPath(); g.moveTo(wx, hz);
+  for (let i = 0; i <= 20; i++) g.lineTo(wx + ww * i / 20, hz - 4 - Math.sin(i * 1.3) * 3 - Math.sin(i * 0.4) * 5);
+  g.lineTo(wx + ww, wy + wh); g.lineTo(wx, wy + wh); g.fill();
+  g.fillStyle = '#7a5a3b'; g.fillRect(wx, hz + 6, ww, wy + wh - hz);
+  // the line's poles, going off toward the horizon at the left
+  const vx = wx + ww * 0.12, vy = hz - 2;
+  let prev = null;
+  for (let k = 0; k < 7; k++) {
+    const f = Math.pow(0.62, k);
+    const px = vx + (wx + ww * 0.95 - vx) * f, base = vy + (wy + wh + 10 - vy) * f, top = base - (wh * 0.95) * f;
+    g.strokeStyle = '#3a2618'; g.lineWidth = Math.max(1, 7 * f); g.beginPath(); g.moveTo(px, base); g.lineTo(px, top); g.stroke();
+    g.lineWidth = Math.max(0.8, 4 * f); g.beginPath(); g.moveTo(px - 26 * f, top + 6 * f); g.lineTo(px + 26 * f, top + 6 * f); g.stroke();
+    const ins = [-20, -8, 8, 20].map(o => [px + o * f, top + 4 * f]);
+    if (prev) {
+      g.strokeStyle = 'rgba(40,26,16,.8)'; g.lineWidth = 0.8;
+      for (let i = 0; i < 4; i++) { const a = prev[i], b = ins[i]; g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 9 * f + 2, b[0], b[1]); g.stroke(); }
+    }
+    prev = ins;
+  }
+  g.restore();
+  // window frame and mullions
+  g.strokeStyle = '#6b4428'; g.lineWidth = 9; g.strokeRect(wx, wy, ww, wh);
+  g.lineWidth = 5; g.beginPath(); g.moveTo(wx + ww / 2, wy); g.lineTo(wx + ww / 2, wy + wh); g.moveTo(wx, wy + wh / 2); g.lineTo(wx + ww, wy + wh / 2); g.stroke();
+  g.fillStyle = '#7a4f2f'; g.fillRect(wx - 10, wy + wh + 2, ww + 20, 10);
+  // the desk: oak, grain running left to right, the window light lying across it
+  const dg = g.createLinearGradient(0, deskY, 0, H);
+  dg.addColorStop(0, '#8a5a34'); dg.addColorStop(1, '#4e301b');
+  g.fillStyle = dg; g.fillRect(0, deskY, W, H - deskY);
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 46; i++) {
+    const yy = deskY + rnd() * (H - deskY); g.strokeStyle = rnd() < 0.5 ? 'rgba(40,22,10,.25)' : 'rgba(255,210,150,.08)'; g.lineWidth = 1 + rnd() * 1.5;
+    g.beginPath(); g.moveTo(0, yy); for (let xx = 0; xx <= W; xx += 30) g.lineTo(xx, yy + Math.sin(xx / 60 + i) * 3); g.stroke();
+  }
+  g.fillStyle = '#2e1c10'; g.fillRect(0, deskY - 3, W, 5);
+  const lp = g.createLinearGradient(W * 0.2, deskY, W * 0.9, H);
+  lp.addColorStop(0, 'rgba(255,200,130,.20)'); lp.addColorStop(0.6, 'rgba(255,200,130,.06)'); lp.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = lp; g.beginPath(); g.moveTo(W * 0.25, deskY); g.lineTo(W * 1.05, deskY); g.lineTo(W * 0.9, H); g.lineTo(W * 0.05, H); g.closePath(); g.fill();
+  return c;
+}
+function drawTape(t, now) {
+  // the paper strip comes out of the register on the right and runs off the desk to the left
+  const y = t.y + 8, h = t.h - 16, rx = W - 64;
+  x.save();
+  x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 8; x.shadowOffsetY = 4;
+  x.fillStyle = '#f3e7c9'; x.fillRect(0, y, rx + 10, h);
+  x.restore();
+  const scale = 15 / tapeUnit; // px per ms: one dot is 15 px, whoever is keying
+  // the ruler: one tick per dot of the current hand, so a dash can be seen to be three
+  const off = (tapeT * scale) % 15;
+  x.fillStyle = 'rgba(155,51,36,.22)';
+  for (let px = rx - off; px > 0; px -= 15) x.fillRect(px, y + 3, 1, 5);
+  x.fillStyle = '#2a1d14';
+  const X = tt => rx - (tapeT - tt) * scale;
+  marks = marks.filter(m => X(m.b) > -20);
+  labels = labels.filter(l => X(l.t) > -20);
+  const all = liveDown != null ? marks.concat([{ a: liveDown, b: tapeT }]) : marks;
+  for (const m of all) {
+    if (m.a > tapeT) continue;
+    const a = X(m.a), b = X(Math.min(m.b, tapeT));
+    x.fillRect(a, y + h / 2 - 4, Math.max(3, b - a), 8);
+  }
+  x.fillStyle = '#6d5d4a'; x.font = '15px "Courier New",monospace'; x.textAlign = 'center';
+  for (const l of labels) { if (l.t <= tapeT) x.fillText(l.ch, X(l.t), y + h - 3); }
+  if (tear) {
+    const p = Math.min(1, (performance.now() - tear.t0) / (RM ? 1 : 520));
+    if (p >= 1) tear = null;
+    else {
+      // the torn piece: lifted, sliding off to the left, its right end ragged where it parted
+      const dx = -p * p * (W + 40), sc2 = 15 / tear.unit, TX = tt => rx - (tear.at - tt) * sc2 + dx;
+      x.save(); x.globalAlpha = 1 - p * 0.6; x.translate(0, -p * 10);
+      x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 10; x.shadowOffsetY = 6; x.fillStyle = '#f3e7c9';
+      x.beginPath(); x.moveTo(-10, y); x.lineTo(rx + dx, y);
+      for (let k = 0; k <= 8; k++) x.lineTo(rx + dx + (k % 2 ? -6 : 0) - k * 0.6, y + h * k / 8);
+      x.lineTo(-10, y + h); x.closePath(); x.fill(); x.shadowColor = 'transparent';
+      x.fillStyle = '#2a1d14';
+      for (const m of tear.marks) { const a = TX(m.a), b = TX(Math.min(m.b, tear.at)); if (b > -10) x.fillRect(a, y + h / 2 - 4, Math.max(3, b - a), 8); }
+      x.fillStyle = '#6d5d4a'; for (const l of tear.labels) x.fillText(l.ch, TX(l.t), y + h - 3);
+      x.restore();
+    }
+  }
+  // the register: a black iron box with brass trim and its paper roll
+  x.fillStyle = '#1d1510'; roundRect(rx - 4, t.y - 6, 70, t.h + 12, 6); x.fill();
+  x.fillStyle = '#d9a441'; x.fillRect(rx - 4, t.y - 6, 4, t.h + 12);
+  x.fillStyle = '#e8dcc0'; x.beginPath(); x.arc(rx + 34, t.y + t.h / 2, Math.min(20, t.h / 2 - 2), 0, Math.PI * 2); x.fill();
+  x.strokeStyle = '#a8977a'; x.lineWidth = 1; for (let r = 4; r < Math.min(20, t.h / 2 - 2); r += 3) { x.beginPath(); x.arc(rx + 34, t.y + t.h / 2, r, 0, Math.PI * 2); x.stroke(); }
+  x.save(); x.translate(rx + 34, t.y + t.h / 2); x.rotate(-tapeT * scale / 18); x.fillStyle = '#d9a441'; x.fillRect(-2, -6, 4, 12); x.restore();
+}
+function roundRect(a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+function drawKey(k) {
+  // the key seen from the operator's seat: a walnut base, the brass lever running away from you, the black knob nearest
+  const cx = k.x + k.w / 2, base = k.y + k.h * 0.12, bh = k.h * 0.8, bw = Math.min(k.w * 0.62, 240);
+  const pressed = keyPressed;
+  x.save();
+  x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 16; x.shadowOffsetY = 8;
+  x.fillStyle = '#3d2414';
+  x.beginPath(); x.moveTo(cx - bw * 0.36, base); x.lineTo(cx + bw * 0.36, base); x.lineTo(cx + bw / 2, base + bh); x.lineTo(cx - bw / 2, base + bh); x.closePath(); x.fill();
+  x.restore();
+  const wg = x.createLinearGradient(0, base, 0, base + bh); wg.addColorStop(0, '#5a3720'); wg.addColorStop(1, '#3a2213');
+  x.fillStyle = wg; x.beginPath(); x.moveTo(cx - bw * 0.36, base); x.lineTo(cx + bw * 0.36, base); x.lineTo(cx + bw / 2, base + bh); x.lineTo(cx - bw / 2, base + bh); x.closePath(); x.fill();
+  x.strokeStyle = 'rgba(255,200,140,.25)'; x.lineWidth = 1.5; x.stroke();
+  // brass pillars and the contact at the far end
+  const far = base + bh * 0.16, piv = base + bh * 0.5, knobY = base + bh * 0.78 + (pressed ? 7 : 0);
+  brassBlock(cx - bw * 0.2, piv - 10, 16, 22); brassBlock(cx + bw * 0.2 - 16, piv - 10, 16, 22);
+  x.fillStyle = '#c0c6cc'; x.beginPath(); x.arc(cx, far, 6, 0, Math.PI * 2); x.fill();
+  // the lever, foreshortened, dipping when pressed
+  const lg = x.createLinearGradient(cx - 12, 0, cx + 12, 0); lg.addColorStop(0, '#8a6420'); lg.addColorStop(0.5, '#f2d48a'); lg.addColorStop(1, '#8a6420');
+  x.fillStyle = lg;
+  x.beginPath(); x.moveTo(cx - 6, far - (pressed ? 0 : 4)); x.lineTo(cx + 6, far - (pressed ? 0 : 4)); x.lineTo(cx + 13, knobY); x.lineTo(cx - 13, knobY); x.closePath(); x.fill();
+  x.fillStyle = '#2c2c2c'; x.beginPath(); x.arc(cx, far - (pressed ? 0 : 4) + 2, 4, 0, Math.PI * 2); x.fill();
+  // the knob
+  const kr = Math.min(52, k.w * 0.15);
+  x.save(); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = pressed ? 6 : 14; x.shadowOffsetY = pressed ? 2 : 9;
+  const kg = x.createRadialGradient(cx - kr * 0.35, knobY - kr * 0.4, 2, cx, knobY, kr);
+  kg.addColorStop(0, '#6a6a6a'); kg.addColorStop(0.4, '#1f1f1f'); kg.addColorStop(1, '#050505');
+  x.fillStyle = kg; x.beginPath(); x.ellipse(cx, knobY, kr, kr * 0.8, 0, 0, Math.PI * 2); x.fill();
+  x.restore();
+  x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 2; x.beginPath(); x.ellipse(cx, knobY, kr * 0.78, kr * 0.6, 0, Math.PI * 1.1, Math.PI * 1.6); x.stroke();
+  if (!k.icon && (!run || (run.n === 0 && run.i < 2) || run.free)) { x.fillStyle = 'rgba(255,243,214,.75)'; x.font = '13px Georgia,serif'; x.textAlign = 'center'; x.fillText('press here', cx, knobY + kr + 16); }
+}
+function brassBlock(a, b, w, h) { const g = x.createLinearGradient(a, 0, a + w, 0); g.addColorStop(0, '#7a5518'); g.addColorStop(0.5, '#f0cf7e'); g.addColorStop(1, '#7a5518'); x.fillStyle = g; x.fillRect(a, b, w, h); }
+function drawDesk(t, hint, now) {
+  // the middle of the desk, the things an operator's desk had, none of them a button: the station clock at the
+  // shift's hour, the sounder (it clicks for what comes in and for what you send), the ink bottle and pen, and the
+  // message hook with the shift's finished telegrams spiked on it
+  const top = t.y + t.h + 6, bot = hint.y - 6, room = bot - top;
+  if (room < 56 || !job) return;
+  const rxOn = job.type === 'rx' && !(run && run.free);
+  const s = Math.max(0.5, Math.min(rxOn ? 1.25 : 1, room / 150, W / 430));
+  const base = bot - 10 * s;
+  // the light from the window falls left to right, so every shadow leans right and down
+  drawClock(W * 0.15, base, s, now);
+  drawSounder(W * 0.47, base, s * (rxOn ? 1 : 0.86));
+  drawInk(W * 0.74, base, s);
+  drawHook(W * 0.89, base, s);
+}
+function shiftMinutes() {
+  // day shifts open at eight in the morning, night shifts at nine at night; each telegram takes about fifty minutes
+  if (!run) return 8 * 60;
+  if (run.free) return 18 * 60 + 20;
+  const start = run.n >= 11 ? 21 * 60 : 8 * 60;
+  return start + run.i * 50 + (job && job.li ? job.li * 12 : 0);
+}
+let clockShown = null;
+function drawClock(cx, base, s, now) {
+  // a station clock on its bracket at the back of the desk: walnut case, cream enamel, blued hands
+  const want = shiftMinutes();
+  if (clockShown == null || RM) clockShown = want; else clockShown += (want - clockShown) * 0.06;
+  const r = 30 * s, cy = base - r - 14 * s;
+  x.save();
+  x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 10 * s; x.shadowOffsetX = 4 * s; x.shadowOffsetY = 5 * s;
+  x.fillStyle = '#4a2c18'; x.fillRect(cx - 9 * s, cy + r - 2 * s, 18 * s, base - cy - r + 2 * s); // the stand
+  x.fillRect(cx - 20 * s, base - 5 * s, 40 * s, 6 * s);
+  const cg = x.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.2, cx, cy, r * 1.15);
+  cg.addColorStop(0, '#7a4a28'); cg.addColorStop(1, '#3a2213');
+  x.fillStyle = cg; x.beginPath(); x.arc(cx, cy, r * 1.14, 0, Math.PI * 2); x.fill();
+  x.restore();
+  x.strokeStyle = '#d9a441'; x.lineWidth = Math.max(1, 1.6 * s); x.beginPath(); x.arc(cx, cy, r * 1.02, 0, Math.PI * 2); x.stroke();
+  const fg = x.createRadialGradient(cx - r * 0.3, cy - r * 0.35, 1, cx, cy, r);
+  fg.addColorStop(0, '#fbf3dc'); fg.addColorStop(1, '#e2d2a8');
+  x.fillStyle = fg; x.beginPath(); x.arc(cx, cy, r * 0.96, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = '#2a1d14';
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * Math.PI * 2, r1 = r * (i % 3 ? 0.84 : 0.76), r2 = r * 0.92;
+    x.lineWidth = Math.max(0.8, (i % 3 ? 1 : 2) * s);
+    x.beginPath(); x.moveTo(cx + Math.sin(a) * r1, cy - Math.cos(a) * r1); x.lineTo(cx + Math.sin(a) * r2, cy - Math.cos(a) * r2); x.stroke();
+  }
+  const m = clockShown, ha = (m / 60 % 12) / 12 * Math.PI * 2, ma = (m % 60) / 60 * Math.PI * 2;
+  x.strokeStyle = '#1f2f5a'; x.lineCap = 'round';
+  x.lineWidth = Math.max(1.4, 2.6 * s); x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.sin(ha) * r * 0.5, cy - Math.cos(ha) * r * 0.5); x.stroke();
+  x.lineWidth = Math.max(1, 1.6 * s); x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.sin(ma) * r * 0.78, cy - Math.cos(ma) * r * 0.78); x.stroke();
+  x.lineCap = 'butt';
+  x.fillStyle = '#1f2f5a'; x.beginPath(); x.arc(cx, cy, 2.2 * s, 0, Math.PI * 2); x.fill();
+  // glass: one soft highlight from the window
+  x.fillStyle = 'rgba(255,255,255,.18)'; x.beginPath(); x.ellipse(cx - r * 0.35, cy - r * 0.42, r * 0.38, r * 0.16, -0.6, 0, Math.PI * 2); x.fill();
+}
+function drawInk(cx, base, s) {
+  // a squat ink bottle, black ink seen through dark glass, and a dip pen resting across its neck
+  x.save();
+  x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 8 * s; x.shadowOffsetX = 4 * s; x.shadowOffsetY = 3 * s;
+  const w = 34 * s, h = 26 * s, y0 = base - h;
+  const g = x.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0);
+  g.addColorStop(0, '#0c1016'); g.addColorStop(0.3, '#2c3542'); g.addColorStop(0.55, '#10151d'); g.addColorStop(1, '#06080b');
+  x.fillStyle = g; roundRect(cx - w / 2, y0, w, h, 6 * s); x.fill();
+  x.restore();
+  x.fillStyle = '#1a2029'; x.fillRect(cx - 7 * s, y0 - 8 * s, 14 * s, 9 * s); // the neck
+  x.fillStyle = '#6b4a2a'; x.fillRect(cx - 8 * s, y0 - 11 * s, 16 * s, 4 * s);
+  x.fillStyle = 'rgba(255,230,190,.35)'; x.fillRect(cx - w / 2 + 4 * s, y0 + 4 * s, 3 * s, h - 9 * s);
+  // the paper label
+  x.fillStyle = '#d8c79c'; x.fillRect(cx - w / 2 + 9 * s, y0 + 8 * s, w - 16 * s, 10 * s);
+  x.fillStyle = '#9b3324'; x.fillRect(cx - w / 2 + 11 * s, y0 + 12 * s, w - 20 * s, 1.5 * s);
+  // the pen: a wooden holder with a steel nib, leaning on the neck
+  x.save(); x.translate(cx - 4 * s, y0 - 6 * s); x.rotate(-0.95);
+  x.fillStyle = '#8a5a34'; x.fillRect(0, -2 * s, 46 * s, 4 * s);
+  x.fillStyle = '#c0c6cc'; x.beginPath(); x.moveTo(46 * s, -2 * s); x.lineTo(56 * s, 0); x.lineTo(46 * s, 2 * s); x.fill();
+  x.restore();
+}
+function drawHook(cx, base, s) {
+  // the message hook: an iron foot, a steel spike, and every telegram finished this shift pushed down onto it
+  const n = run && !run.free ? run.i + (job && job.done ? job.done.length : 0) : 0;
+  const hgt = 64 * s, top = base - hgt;
+  x.save(); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 6 * s; x.shadowOffsetX = 3 * s; x.shadowOffsetY = 3 * s;
+  x.fillStyle = '#1d1510'; x.beginPath(); x.ellipse(cx, base - 3 * s, 20 * s, 6 * s, 0, 0, Math.PI * 2); x.fill();
+  x.restore();
+  x.fillStyle = '#3a2e26'; x.beginPath(); x.ellipse(cx, base - 5 * s, 18 * s, 5 * s, 0, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = '#aab0b6'; x.lineWidth = Math.max(1, 2 * s); x.beginPath(); x.moveTo(cx, base - 6 * s); x.lineTo(cx, top); x.stroke();
+  let ps = 1; const rr = () => (ps = (ps * 48271) % 2147483647) / 2147483647;
+  for (let i = 0; i < Math.min(n, 10); i++) {
+    const py = base - 9 * s - i * 4.6 * s, a = (rr() - 0.5) * 0.5, w = 40 * s, hh = 12 * s;
+    x.save(); x.translate(cx + (rr() - 0.5) * 6 * s, py); x.rotate(a);
+    x.fillStyle = i % 2 ? '#efe1bb' : '#e7d6a9'; x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 3; x.shadowOffsetY = 1;
+    x.fillRect(-w / 2, -hh / 2, w, hh); x.shadowColor = 'transparent';
+    x.fillStyle = 'rgba(42,29,20,.45)'; x.fillRect(-w / 2 + 4 * s, -1, w * 0.55, 1.2); // a line of copy
+    x.restore();
+  }
+  x.strokeStyle = '#d5dade'; x.lineWidth = Math.max(1, 2 * s); x.beginPath(); x.moveTo(cx, base - 9 * s - Math.min(n, 10) * 4.6 * s); x.lineTo(cx, top); x.stroke();
+}
+function drawSounder(cx, by, s) {
+  // two black coils on a walnut base and a brass bar across the top that snaps down on every dot and dash
+  x.save(); x.translate(cx, by - 26 * s); x.scale(s, s);
+  x.save(); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 14; x.shadowOffsetY = 6;
+  x.fillStyle = '#4a2c18'; x.fillRect(-90, 0, 180, 26); x.restore();
+  x.fillStyle = 'rgba(255,210,150,.15)'; x.fillRect(-90, 0, 180, 3);
+  for (const ox of [-34, 6]) { const g = x.createLinearGradient(ox, 0, ox + 28, 0); g.addColorStop(0, '#0d0d0d'); g.addColorStop(0.45, '#4a4a4a'); g.addColorStop(1, '#0d0d0d'); x.fillStyle = g; x.fillRect(ox, -46, 28, 46); }
+  brassBlock(-78, -78, 14, 78); brassBlock(54, -40, 12, 40);
+  const drop = (sounderDown || keyPressed) ? 7 : 0;
+  x.save(); x.translate(-71, -72); x.rotate(drop ? 0.07 : 0);
+  const bg = x.createLinearGradient(0, -6, 0, 6); bg.addColorStop(0, '#f2d48a'); bg.addColorStop(1, '#8a6420');
+  x.fillStyle = bg; x.fillRect(0, -6, 136, 12); x.restore();
+  x.fillStyle = '#c0c6cc'; x.beginPath(); x.arc(60, -44 + (drop ? 0 : -3), 4, 0, Math.PI * 2); x.fill();
+  x.restore();
+}
+let last = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(50, now - (last || now)); last = now;
+  if (tapeT < runUntil || liveDown != null) tapeT += dt;
+  if (!W) return;
+  const t = rectOf($('tapeSlot'));
+  const key = $('tx').classList.contains('on') ? rectOf($('keyArea')) : null;
+  const sig = Math.round(t.y) + ':' + W + ':' + H;
+  if (!still || still.sig !== sig) { still = { c: paintStill(t), sig }; }
+  x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(still.c, 0, 0);
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!$('logS').classList.contains('on')) {
+    drawTape(t, now);
+    if (key && key.h > 0) drawKey(key);
+    drawDesk(t, rectOf($('rx').classList.contains('on') ? $('rxhint') : $('txhint')), now);
+  }
+}
+function drawTitle() {
+  // the name as the register would print it: S O U N D E R in Morse on a strip of tape, the letters pencilled beneath
+  const c = $('titlecv'), r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
+  c.width = r.width * d; c.height = r.height * d;
+  const g = c.getContext('2d'); g.scale(d, d);
+  const w = r.width, h = r.height;
+  g.fillStyle = '#ead9ae'; g.fillRect(0, h * 0.18, w, h * 0.42);
+  g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(0, h * 0.6, w, 3);
+  const word = 'SOUNDER', u = Math.min(9, w / 70);
+  let total = 0; for (const ch of word) { for (const e of C[ch]) total += (e === '.' ? 1 : 3) + 1; total += 2; }
+  let px = (w - total * u) / 2;
+  g.textAlign = 'center';
+  for (const ch of word) {
+    const st = px;
+    for (const e of C[ch]) { const L = (e === '.' ? 1 : 3) * u; g.fillStyle = '#2a1d14'; g.fillRect(px, h * 0.39 - u * 0.7, L, u * 1.4); px += L + u; }
+    g.fillStyle = '#9b3324'; g.font = '700 ' + Math.round(h * 0.3) + 'px Georgia,"Times New Roman",serif';
+    g.fillText(ch, (st + px - u) / 2, h * 0.93);
+    px += 2 * u;
+  }
+}
+
+// ── start ──
+window.addEventListener('resize', () => { resize(); });
+resize(); setMute();
+requestAnimationFrame(frame);
+showLog();
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js?v=20261122b').catch(() => {}); });
+}
+// the app icon, drawn by the scene's own key and tape code (tools/icons.mjs calls this)
+window.SOUNDER_ICON = function (S, mask) {
+  const c = document.createElement('canvas'); c.width = c.height = S; const keep = x; x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, S); g.addColorStop(0, '#8a5a34'); g.addColorStop(1, '#3e2614');
+  x.fillStyle = g; if (mask) x.fillRect(0, 0, S, S); else { roundRect(0, 0, S, S, S * 0.22); x.fill(); }
+  const k = mask ? 0.8 : 1; x.translate(S / 2, S / 2); x.scale(k, k); x.translate(-S / 2, -S / 2);
+  // a strip of tape across the top with S printed on it, then the key
+  x.save(); x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = S * 0.03; x.fillStyle = '#f3e7c9'; x.fillRect(-S * 0.1, S * 0.12, S * 1.2, S * 0.17); x.restore();
+  const u = S * 0.055; let px = S * 0.2; x.fillStyle = '#2a1d14';
+  for (const e of '...') { const L = (e === '.' ? 1 : 3) * u; x.fillRect(px, S * 0.185, L, S * 0.035); px += L + u; }
+  const was = keyPressed; keyPressed = false;
+  drawKey({ x: S * 0.05, y: S * 0.27, w: S * 0.9, h: S * 0.66, icon: true });
+  keyPressed = was; x = keep; return c.toDataURL('image/png');
+};
+// read-only hooks for the play script and the look script
+window.SOUNDER_T = { renderOffline, get job() { return job; }, get run() { return run; }, fist, startShift, freeKey, P: () => P, keyDown, keyUp, letterEnd };
+</script>
+</body>
+</html>

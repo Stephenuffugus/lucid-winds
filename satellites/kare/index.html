@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120d0a">
+<meta name="description" content="A pocket dry garden. Rake the sand, set and turn stones, ring them with ripples, and change the light. The wind slowly takes it back, even while you are away.">
+<title>KARE</title>
+<link rel="manifest" href="./manifest.webmanifest?v=20261122b">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+:root{--bg:#120d0a;--wood:#2a1d14;--line:#4a3626;--ink:#efe6d6;--dim:#b3a28e;--acc:#d9a35a;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--serif);overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding:calc(4px + var(--st)) 8px calc(8px + var(--sb))}
+header{display:flex;align-items:center;gap:6px;min-height:54px;padding:0 2px 4px}
+h1{margin:0 auto 0 4px;font-weight:400;font-size:24px;letter-spacing:.42em;line-height:1;padding-bottom:7px;
+  background:repeating-linear-gradient(0deg,transparent 0 2px,#b3a28e66 2px 3px) bottom/100% 7px no-repeat}
+.icon{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:transparent;display:grid;place-items:center;flex:none}
+.icon svg,.t svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.pill{height:48px;padding:0 14px;border-radius:24px;border:1px solid var(--line);background:var(--wood);font-size:15px;flex:none;min-width:84px}
+#tray{flex:1;min-height:0;position:relative;touch-action:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.widths{display:flex;gap:6px;justify-content:center;margin:6px 0 0}
+.w{min-width:52px;height:44px;min-height:44px;border-radius:22px;border:1px solid var(--line);background:transparent;font-size:14px;padding:0 10px}
+.w.on{background:var(--ink);color:#1c130c;border-color:var(--ink)}
+.tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}
+.t{background:var(--wood);border:1px solid var(--line);border-radius:10px;min-height:56px;padding:4px 2px;font-size:14px;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.t.on{background:var(--ink);color:#1c130c;border-color:var(--ink)}
+.t:active,.pill:active{transform:translateY(1px)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#hint{text-align:center;color:var(--dim);font-size:14px;min-height:20px;margin-top:6px;line-height:1.3}
+.hide{display:none!important}
+.veil{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet{width:100%;max-width:560px;background:#1d1510;border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:14px 14px calc(14px + var(--sb))}
+.sheet p{margin:0 0 10px;color:var(--dim);font-size:15px;line-height:1.4}
+#picImg{display:block;max-width:100%;max-height:62vh;margin:0 auto 10px;border-radius:6px;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+.b{min-height:52px;width:100%;border-radius:10px;border:1px solid var(--line);background:var(--wood);font-size:16px}
+@media (max-height:680px){header{min-height:50px}.t{min-height:52px}.widths{margin-top:4px}#hint{font-size:13px;margin-top:4px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>KARE</h1>
+    <button class="pill" id="light" aria-label="Change the light">Dusk</button>
+    <button class="icon" id="pic" aria-label="Take a picture of the garden"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7l1.5-2.5h4L15.5 7"/><circle cx="12" cy="13.5" r="3.6"/></svg></button>
+    <button class="icon" id="mute" aria-label="Sound is on"></button>
+  </header>
+  <div id="tray"><canvas id="cv" role="img" aria-label="A raked sand garden. Drag to rake."></canvas></div>
+  <div class="widths" id="widths" role="group" aria-label="Rake width">
+    <button class="w" data-n="1">1 tine</button><button class="w" data-n="3">3</button><button class="w" data-n="5">5</button><button class="w" data-n="7">7</button>
+  </div>
+  <div class="tools">
+    <button class="t on" data-t="rake"><svg viewBox="0 0 24 24"><path d="M12 2v12M4 14h16M5 14v6M9 14v6M15 14v6M19 14v6"/></svg>Rake</button>
+    <button class="t" data-t="ring"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="10"/></svg>Ripple</button>
+    <button class="t" data-t="stone"><svg viewBox="0 0 24 24"><path d="M4 17c0-5 3-9 8-9s8 3 8 7c0 2-2 3-4 3H6c-1.2 0-2-.4-2-1z"/></svg>Stones</button>
+    <button class="t" data-t="hand"><svg viewBox="0 0 24 24"><path d="M7 13V6.5a1.5 1.5 0 0 1 3 0V12M10 11V4.5a1.5 1.5 0 0 1 3 0V11M13 11V5.5a1.5 1.5 0 0 1 3 0V12M16 12V8.5a1.5 1.5 0 0 1 3 0V15c0 4-3 6-6.5 6S7 19 5.5 16.5L4 14a1.6 1.6 0 0 1 2.6-1.8L7 13"/></svg>Smooth</button>
+    <button class="t" data-t="wind" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h8"/></svg><span id="windS">Wind</span></button>
+  </div>
+  <div id="hint"></div>
+</div>
+<div class="veil hide" id="picV"><div class="sheet" role="dialog" aria-label="Picture">
+  <img id="picImg" alt="Your garden">
+  <p id="picText">Press and hold the picture to save it.</p>
+  <button class="b" id="picClose">Close</button>
+  <p style="text-align:center;margin:10px 0 0"><a href="./privacy.html" style="color:var(--dim);display:inline-block;padding:12px">Privacy: nothing leaves your phone</a></p>
+</div></div>
+<script id="kare-core">
+/* KARE core: the sand, the rake, the wind, the save. No DOM, so node can test it. */
+var KC = (function () {
+  'use strict';
+  var GW = 200, GH = 360, SP = 4.6;          // grid, tine spacing in cells
+  function field() { return { H: new Float32Array(GW * GH), M: new Uint8Array(GW * GH) }; }
+  function groove(d) {                        // profile across one tine: valley at the tine, ridge between
+    var u = Math.min(1, d / (SP / 2));
+    return -0.95 + 1.45 * (0.5 - 0.5 * Math.cos(Math.PI * Math.pow(u, 0.85)));
+  }
+  /* one rake segment: the sand under the rake head is re-formed, the old pattern goes; a lip of
+     sand is pushed up at both outer edges. Behind the start the head pivots, so joins have no gap. */
+  function rake(F, ax, ay, bx, by, n) {
+    var dx = bx - ax, dy = by - ay, len = Math.sqrt(dx * dx + dy * dy); if (len < 0.01) return 0;
+    var ux = dx / len, uy = dy / len, half = (n - 1) / 2 * SP + SP / 2, lip = 2.2, R = half + lip;
+    var x0 = Math.max(0, Math.floor(Math.min(ax, bx) - R)), x1 = Math.min(GW - 1, Math.ceil(Math.max(ax, bx) + R));
+    var y0 = Math.max(0, Math.floor(Math.min(ay, by) - R)), y1 = Math.min(GH - 1, Math.ceil(Math.max(ay, by) + R));
+    var H = F.H, M = F.M, touched = 0;
+    for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) {
+      var i = y * GW + x; if (M[i]) continue;
+      var px = x + 0.5 - ax, py = y + 0.5 - ay, t = px * ux + py * uy, u = -px * uy + py * ux;
+      if (t > len || t < -1) continue;
+      var au = Math.abs(u);
+      if (au <= half) {
+        var ph = (u + (n - 1) / 2 * SP) / SP, d = Math.abs(ph - Math.round(ph)) * SP;
+        if (n === 1) d = au;
+        H[i] = H[i] * 0.12 + groove(d) * 0.88; touched++;
+      } else if (au <= R) {
+        var l = 0.55 * (1 - (au - half) / lip); if (H[i] < l) H[i] += (l - H[i]) * 0.7;
+      }
+    }
+    return touched;
+  }
+  /* rings round a stone: k grooves at radius r0 + k*SP */
+  function rings(F, sx, sy, r0, count) {
+    var R = r0 + count * SP, H = F.H, M = F.M;
+    for (var y = Math.max(0, Math.floor(sy - R - 3)); y <= Math.min(GH - 1, sy + R + 3); y++) for (var x = Math.max(0, Math.floor(sx - R - 3)); x <= Math.min(GW - 1, sx + R + 3); x++) {
+      var i = y * GW + x; if (M[i]) continue;
+      var r = Math.hypot(x + 0.5 - sx, y + 0.5 - sy) - r0;
+      if (r < -SP / 2) continue;
+      if (r <= count * SP - SP / 2) { var ph = r / SP, d = Math.abs(ph - Math.round(ph)) * SP; H[i] = H[i] * 0.1 + groove(d) * 0.9; }
+      else if (r <= count * SP - SP / 2 + 2.2) { var l = 0.5 * (1 - (r - (count * SP - SP / 2)) / 2.2); if (H[i] < l) H[i] += (l - H[i]) * 0.7; }
+    }
+  }
+  /* the end of a stroke: the tines come up over the last stretch, so the grooves grow shallow and close instead of
+     stopping at a wall. path = [x0,y0, x1,y1, ...] in cells, the head's own path; L = how far back the lift starts. */
+  function lift(F, path, n, L) {
+    var m = path.length / 2; if (m < 2) return 0;
+    var segs = [], acc = 0;
+    for (var k = m - 1; k > 0 && acc < L; k--) {          // walk back from the end
+      var bx = path[k * 2], by = path[k * 2 + 1], ax = path[k * 2 - 2], ay = path[k * 2 - 1], l = Math.hypot(bx - ax, by - ay);
+      if (l > 0.01) { segs.push([ax, ay, bx, by, acc, l]); acc += l; }
+    }
+    if (!segs.length) return 0;
+    var half = (n - 1) / 2 * SP + SP / 2 + 2.2, H = F.H, M = F.M, ex = path[(m - 1) * 2], ey = path[(m - 1) * 2 + 1], touched = 0;
+    var x0 = GW, x1 = 0, y0 = GH, y1 = 0;
+    segs.forEach(function (sg) { x0 = Math.min(x0, sg[0], sg[2]); x1 = Math.max(x1, sg[0], sg[2]); y0 = Math.min(y0, sg[1], sg[3]); y1 = Math.max(y1, sg[1], sg[3]); });
+    x0 = Math.max(0, Math.floor(x0 - half - 2)); x1 = Math.min(GW - 1, Math.ceil(x1 + half + 2)); y0 = Math.max(0, Math.floor(y0 - half - 2)); y1 = Math.min(GH - 1, Math.ceil(y1 + half + 2));
+    for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) {
+      var i = y * GW + x; if (M[i]) continue;
+      var best = 1e9, fromEnd = 0, ahead = 0;
+      for (var q = 0; q < segs.length; q++) {
+        var sg = segs[q], dx = sg[2] - sg[0], dy = sg[3] - sg[1], ll = sg[5], px = x + 0.5 - sg[0], py = y + 0.5 - sg[1];
+        var t = (px * dx + py * dy) / (ll * ll), tc = t < 0 ? 0 : t > 1 ? 1 : t, ux = px - tc * dx, uy = py - tc * dy, d = ux * ux + uy * uy;
+        if (d < best) { best = d; fromEnd = sg[4] + (1 - tc) * ll; ahead = q === 0 && t > 1 ? (t - 1) * ll : 0; }
+      }
+      if (best > half * half || ahead > 0.5) continue;
+      var f = fromEnd / L; if (f >= 1) continue;
+      var e = f * f * (3 - 2 * f), keep = 0.12 + 0.88 * e;      // the groove keeps this much of its depth
+      H[i] *= keep; touched++;
+    }
+    return touched;
+  }
+  function straight(F, n) {                   // the classic: lines raked across the whole garden
+    for (var y = SP / 2; y < GH; y += SP) for (var x = 0; x < GW; x++) {
+      var yy = y + Math.sin(x / GW * Math.PI * 2) * 0;
+      for (var dy = -3; dy <= 3; dy++) { var j = Math.round(yy) + dy; if (j < 0 || j >= GH) continue; var i = j * GW + x; if (F.M[i]) continue; var d = Math.abs(j + 0.5 - yy); if (d <= SP / 2) F.H[i] = groove(d); }
+    }
+  }
+  function smooth(F, cx, cy, R, k) {
+    var H = F.H;
+    for (var y = Math.max(1, Math.floor(cy - R)); y <= Math.min(GH - 2, Math.ceil(cy + R)); y++) for (var x = Math.max(1, Math.floor(cx - R)); x <= Math.min(GW - 2, Math.ceil(cx + R)); x++) {
+      var r = Math.hypot(x - cx, y - cy); if (r >= R) continue; var i = y * GW + x;
+      var avg = (H[i - 1] + H[i + 1] + H[i - GW] + H[i + GW]) / 4; H[i] += ((avg * 0.6) - H[i]) * k * (1 - r / R);
+    }
+  }
+  /* the wind: sand slumps (a diffusion step) and drifts a little downwind; deterministic */
+  function wind(F, passes, rate) {
+    var H = F.H, M = F.M, tmp = new Float32Array(H.length);
+    for (var p = 0; p < passes; p++) {
+      for (var y = 1; y < GH - 1; y++) for (var x = 1; x < GW - 1; x++) {
+        var i = y * GW + x; if (M[i]) { tmp[i] = H[i]; continue; }
+        var lap = H[i - 1] + H[i + 1] + H[i - GW] + H[i + GW] - 4 * H[i];
+        tmp[i] = (H[i] + lap * rate + (H[i - 1] - H[i]) * rate * 0.3) * 0.996;
+      }
+      for (var k = GW; k < H.length - GW; k++) if (k % GW && (k % GW) !== GW - 1) H[k] = tmp[k];
+    }
+  }
+  function relief(F) { var s = 0; for (var i = 0; i < F.H.length; i++) s += Math.abs(F.H[i]); return s / F.H.length; }
+  /* save: heights to 8 bits (steps of 0.01, far below what the light can show) */
+  function pack(F) { var b = new Uint8Array(F.H.length); for (var i = 0; i < b.length; i++) { var v = Math.round(F.H[i] * 100); b[i] = (v < -127 ? -127 : v > 127 ? 127 : v) + 128; } return b; }
+  function unpack(F, b) { if (!b || b.length !== F.H.length) return false; for (var i = 0; i < b.length; i++) F.H[i] = (b[i] - 128) / 100; return true; }
+  var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  function b64(bytes) { var s = ''; for (var i = 0; i < bytes.length; i += 3) { var a = bytes[i], b = bytes[i + 1], c = bytes[i + 2], v = a << 16 | (b || 0) << 8 | (c || 0); s += B64[v >> 18] + B64[v >> 12 & 63] + (i + 1 < bytes.length ? B64[v >> 6 & 63] : '=') + (i + 2 < bytes.length ? B64[v & 63] : '='); } return s; }
+  function unb64(s) { var clean = s.replace(/=+$/, ''), out = new Uint8Array(Math.floor(clean.length * 3 / 4)), o = 0, acc = 0, bits = 0; for (var i = 0; i < clean.length; i++) { var k = B64.indexOf(clean[i]); if (k < 0) return null; acc = acc << 6 | k; bits += 6; if (bits >= 8) { bits -= 8; out[o++] = acc >> bits & 255; } } return out.subarray(0, o); }
+  function rng(seed) { var a = seed | 0; return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  /* a stone: an irregular outline from its seed, turned by a */
+  function stoneShape(s) { var R = rng(s.seed), n = 10 + Math.floor(R() * 4), pts = []; for (var i = 0; i < n; i++) { var a = i / n * 6.2832, rr = s.r * (0.78 + R() * 0.3); pts.push([Math.cos(a) * rr, Math.sin(a) * rr * (0.72 + 0.2 * ((s.seed >> 3) % 3) / 2)]); } return pts; }
+  function stonePts(s) { var c = Math.cos(s.a), sn = Math.sin(s.a); return stoneShape(s).map(function (p) { return [s.x + p[0] * c - p[1] * sn, s.y + p[0] * sn + p[1] * c]; }); }
+  function inPoly(pts, x, y) { var c = false; for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) { var a = pts[i], b = pts[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+  /* stones and the moss round them mask the sand; the sand under a stone is flattened */
+  function remask(F, stones) {
+    F.M.fill(0);
+    stones.forEach(function (s) {
+      var pts = stonePts(s), R = s.r * 1.15 + (s.moss ? 3.2 : 0.8);
+      for (var y = Math.max(0, Math.floor(s.y - R)); y <= Math.min(GH - 1, s.y + R); y++) for (var x = Math.max(0, Math.floor(s.x - R)); x <= Math.min(GW - 1, s.x + R); x++) {
+        var inside = inPoly(pts, x + 0.5, y + 0.5);
+        var near = inside || (s.moss && mossAt(s, pts, x + 0.5, y + 0.5));
+        if (near) { F.M[y * GW + x] = 1; F.H[y * GW + x] = inside ? 0 : F.H[y * GW + x] * 0.3; }
+      }
+    });
+  }
+  function mossAt(s, pts, x, y) {             // a band of moss round the stone, ragged by its seed
+    var a = Math.atan2(y - s.y, x - s.x) - s.a, r = Math.hypot(x - s.x, y - s.y);
+    var edge = 0; for (var k = 0; k < pts.length; k++) edge = Math.max(edge, Math.hypot(pts[k][0] - s.x, pts[k][1] - s.y));
+    var rag = 2.2 + 1.2 * Math.sin(a * 3 + s.seed % 7) + 0.8 * Math.sin(a * 7 + s.seed % 5);
+    return r < edge * 0.92 + rag;
+  }
+  return { GW: GW, GH: GH, SP: SP, field: field, groove: groove, rake: rake, lift: lift, rings: rings, straight: straight, smooth: smooth, wind: wind, relief: relief,
+    pack: pack, unpack: unpack, b64: b64, unb64: unb64, rng: rng, stoneShape: stoneShape, stonePts: stonePts, inPoly: inPoly, remask: remask, mossAt: mossAt };
+})();
+if (typeof module !== 'undefined') module.exports = KC;
+</script>
+<script>
+(function () {
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+var cv = $('cv'), cx = cv.getContext('2d'), GW = KC.GW, GH = KC.GH, KEY = 'kare';
+var reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+var F = KC.field(), stones = [], leaves = [], tool = 'rake', tines = 5, windOn = false, lightI = 0, muted = false;
+var sand = document.createElement('canvas'); sand.width = GW; sand.height = GH; var sx = sand.getContext('2d'), img = sx.createImageData(GW, GH);
+var grain = new Float32Array(GW * GH); (function () { var R = KC.rng(5); for (var i = 0; i < grain.length; i++) grain[i] = (R() - 0.5); })();
+var shadowA = new Float32Array(GW * GH), dirty = true, shadowDirty = true;
+
+/* the light: elevation, direction, colour of the sun and of the sky that fills the shade */
+var LIGHTS = [
+  { n: 'Dusk', el: 8, az: 200, sun: [255, 182, 108], sky: [104, 112, 156], amb: 0.42, sand: [224, 206, 172] },
+  { n: 'Night', el: 24, az: 140, sun: [150, 172, 220], sky: [36, 44, 72], amb: 0.3, sand: [186, 186, 190] },
+  { n: 'Dawn', el: 11, az: -20, sun: [255, 214, 186], sky: [120, 122, 150], amb: 0.42, sand: [222, 208, 184] },
+  { n: 'Noon', el: 62, az: 250, sun: [255, 248, 232], sky: [150, 160, 176], amb: 0.55, sand: [226, 214, 190] }
+];
+var Lc = null;                                   // the light now, easing toward LIGHTS[lightI]
+function lerpLight(a, b, t) {
+  var o = {}; ['el', 'az', 'amb'].forEach(function (k) { o[k] = a[k] + (b[k] - a[k]) * t; });
+  ['sun', 'sky', 'sand'].forEach(function (k) { o[k] = a[k].map(function (v, i) { return v + (b[k][i] - v) * t; }); });
+  return o;
+}
+function lvec(L) { var e = L.el * Math.PI / 180, a = L.az * Math.PI / 180; return [Math.cos(e) * Math.cos(a), Math.sin(e) > 0 ? Math.cos(e) * Math.sin(a) : 0, Math.sin(e)]; }
+
+/* ---------------- render the sand ---------------- */
+var HS = 0.95;                                    // height of a groove in cells, for shading and shadows
+function buildStoneShadows(L) {
+  // long shadows: every stone swept away from the light, softened; at grid resolution
+  var c = document.createElement('canvas'); c.width = GW; c.height = GH; var x = c.getContext('2d');
+  var l = lvec(L), tanE = Math.tan(Math.max(4, L.el) * Math.PI / 180), d = Math.hypot(l[0], l[1]) || 1, dx = -l[0] / d, dy = -l[1] / d;
+  x.fillStyle = '#000';
+  stones.forEach(function (s) {
+    var len = Math.min(140, s.h / tanE), pts = KC.stonePts(s), steps = Math.ceil(len / 1.5);
+    for (var k = 0; k <= steps; k++) {
+      var f = k / steps, ox = dx * len * f, oy = dy * len * f, sh = 1 - f * 0.55;   // the top of a rounded stone narrows the far shadow
+      /* the penumbra widens and the shade thins with distance from the stone; each slice is light, they add up */
+      x.filter = 'blur(' + (0.6 + f * 3.2).toFixed(2) + 'px)'; x.globalAlpha = Math.max(0.02, (0.55 - f * 0.5)) * 0.5;
+      x.beginPath(); pts.forEach(function (p, i) { var px = s.x + (p[0] - s.x) * sh + ox, py = s.y + (p[1] - s.y) * sh + oy; if (i) x.lineTo(px, py); else x.moveTo(px, py); }); x.closePath(); x.fill();
+    }
+  });
+  leaves.forEach(function (lf) { x.globalAlpha = 0.5; x.beginPath(); x.ellipse(lf.x + dx * 1.6, lf.y + dy * 1.6, lf.s * 0.9, lf.s * 0.7, lf.a, 0, 6.3); x.fill(); });
+  var d2 = x.getImageData(0, 0, GW, GH).data;
+  for (var i = 0; i < shadowA.length; i++) shadowA[i] = d2[i * 4 + 3] / 255;
+  shadowDirty = false;
+}
+function renderSand(L, target, tw, th) {
+  if (shadowDirty) buildStoneShadows(L);
+  var l = lvec(L), H = F.H, M = F.M, D = img.data, tanE = Math.tan(Math.max(3, L.el) * Math.PI / 180);
+  var ld = Math.hypot(l[0], l[1]) || 1, stx = l[0] / ld, sty = l[1] / ld, steps = Math.min(16, Math.ceil(2.4 * HS / tanE));
+  for (var y = 0; y < GH; y++) for (var x = 0; x < GW; x++) {
+    var i = y * GW + x;
+    var hx = (H[y * GW + Math.min(GW - 1, x + 1)] - H[y * GW + Math.max(0, x - 1)]) * HS * 0.5, hy = (H[Math.min(GH - 1, y + 1) * GW + x] - H[Math.max(0, y - 1) * GW + x]) * HS * 0.5;
+    var inv = 1 / Math.sqrt(hx * hx + hy * hy + 1), dif = (-hx * l[0] - hy * l[1] + l[2]) * inv; if (dif < 0) dif = 0;
+    // self shadow: does the sand toward the sun rise above the ray?
+    var lit = 1, h0 = H[i] * HS;
+    for (var s = 1; s <= steps; s++) {
+      var qx = (x + stx * s) | 0, qy = (y + sty * s) | 0; if (qx < 0 || qy < 0 || qx >= GW || qy >= GH) break;
+      var rise = H[qy * GW + qx] * HS - h0 - s * tanE; if (rise > 0) { lit = Math.max(0.3, 1 - rise * 1.6); if (lit === 0.3) break; }
+    }
+    lit *= 1 - shadowA[i] * 0.72;
+    /* the sky light too follows the shape: a groove floor sees less sky than a ridge, so in a stone's shadow the
+       lines still read, softly */
+    var sky = 0.78 + 0.22 * inv + Math.max(-0.12, Math.min(0.12, H[i] * 0.1));
+    var direct = dif * lit / Math.max(0.12, l[2] + 0.1), g = grain[i] * 0.05 + H[i] * 0.03, o = i * 4;
+    for (var c = 0; c < 3; c++) {
+      var v = L.sand[c] / 255 * (L.sky[c] / 255 * L.amb * 1.5 * sky + L.sun[c] / 255 * direct * (1 - L.amb) * 0.8) + g;
+      D[o + c] = v * 255;
+    }
+    D[o + 3] = 255;
+  }
+  sx.putImageData(img, 0, 0);
+}
+
+/* ---------------- stones, moss and leaves, drawn at screen resolution ---------------- */
+function drawStone(c, s, k, L) {
+  var pts = KC.stonePts(s), l = lvec(L), R = KC.rng(s.seed * 7 + 1), tone = s.tone, n = pts.length;
+  var ll = Math.hypot(l[0], l[1]) || 1, lx = l[0] / ll, ly = l[1] / ll, cosE = Math.cos(L.el * Math.PI / 180), sinE = Math.sin(L.el * Math.PI / 180);
+  function col(f, sky) { return 'rgb(' + [0, 1, 2].map(function (i) { return Math.round(Math.min(255, tone[i] * (L.sky[i] / 255 * L.amb * sky + L.sun[i] / 255 * f))); }).join(',') + ')'; }
+  // the top plane: the outline drawn in and nudged up-light, as a rounded boulder's crown sits
+  var topS = 0.62 + 0.08 * ((s.seed >> 5) % 3), off = 0.12 * s.r, top = pts.map(function (p) { return [s.x + (p[0] - s.x) * topS + lx * off * 0.3, s.y + (p[1] - s.y) * topS + ly * off * 0.3]; });
+  function poly(P, sc) { c.beginPath(); P.forEach(function (p, i) { if (i) c.lineTo(p[0] * k, p[1] * k); else c.moveTo(p[0] * k, p[1] * k); }); c.closePath(); }
+  // contact shadow: soft and dark right at the foot, pushed away from the sun
+  c.save(); c.shadowColor = 'rgba(18,12,14,.7)'; c.shadowBlur = k * 2.2; c.shadowOffsetX = -lx * k * 0.8; c.shadowOffsetY = -ly * k * 0.8;
+  poly(pts); c.fillStyle = 'rgba(18,12,14,.6)'; c.fill(); c.restore();
+  // the sides, face by face: bright where they turn to the low sun, deep where they turn away
+  for (var i = 0; i < n; i++) {
+    var a = pts[i], b = pts[(i + 1) % n], ta = top[i], tb = top[(i + 1) % n];
+    var ex = b[0] - a[0], ey = b[1] - a[1], el = Math.hypot(ex, ey) || 1, nx = ey / el, ny = -ex / el;
+    if (nx * (a[0] - s.x) + ny * (a[1] - s.y) < 0) { nx = -nx; ny = -ny; }
+    var face = Math.max(0, nx * lx + ny * ly), f = face * cosE * 1.05 + sinE * 0.25;
+    c.beginPath(); c.moveTo(a[0] * k, a[1] * k); c.lineTo(b[0] * k, b[1] * k); c.lineTo(tb[0] * k, tb[1] * k); c.lineTo(ta[0] * k, ta[1] * k); c.closePath();
+    c.fillStyle = col(f, 1.7 + face * 0.3); c.fill(); c.strokeStyle = c.fillStyle; c.lineWidth = 0.6; c.stroke();
+  }
+  // the crown: lit by the sky and as much sun as the sun's height gives it, a soft roundness toward the light
+  poly(top); var tg = c.createLinearGradient((s.x + lx * s.r * topS) * k, (s.y + ly * s.r * topS) * k, (s.x - lx * s.r * topS) * k, (s.y - ly * s.r * topS) * k);
+  tg.addColorStop(0, col(sinE * 1.2 + cosE * 0.45, 1.5)); tg.addColorStop(1, col(sinE * 1.2 + cosE * 0.12, 1.4)); c.fillStyle = tg; c.fill();
+  c.save(); poly(pts); c.clip();
+  // granite: a speckle of feldspar and dark mica, and one or two quiet seams
+  for (var q = 0; q < s.r * 9; q++) { c.fillStyle = R() < 0.45 ? 'rgba(255,248,236,.13)' : 'rgba(10,8,8,.16)'; c.fillRect((s.x + (R() - 0.5) * 2 * s.r) * k, (s.y + (R() - 0.5) * 2 * s.r) * k, k * (0.2 + R() * 0.3), k * (0.2 + R() * 0.3)); }
+  c.strokeStyle = 'rgba(20,14,12,.18)'; c.lineWidth = k * 0.18; c.beginPath(); var sa = R() * 6.28; c.moveTo((s.x + Math.cos(sa) * s.r) * k, (s.y + Math.sin(sa) * s.r) * k); c.quadraticCurveTo((s.x + (R() - 0.5) * s.r * 0.6) * k, (s.y + (R() - 0.5) * s.r * 0.6) * k, (s.x - Math.cos(sa + 0.4) * s.r) * k, (s.y - Math.sin(sa + 0.4) * s.r) * k); c.stroke();
+  // where the moss holds the stone the rock stays wet and dark
+  if (s.moss) { poly(pts); c.strokeStyle = 'rgba(22,26,14,.55)'; c.lineWidth = k * 2.4; c.shadowColor = 'rgba(22,26,14,.5)'; c.shadowBlur = k * 1.5; c.stroke(); }
+  // a hairline of sun on the lit edge of the crown
+  c.shadowBlur = 0; c.strokeStyle = 'rgba(' + L.sun.map(Math.round).join(',') + ',' + (0.35 * cosE) + ')'; c.lineWidth = k * 0.3; c.beginPath();
+  for (i = 0; i < n; i++) { var p0 = top[i], p1 = top[(i + 1) % n], mxp = (p0[0] + p1[0]) / 2 - s.x, myp = (p0[1] + p1[1]) / 2 - s.y; if (mxp * lx + myp * ly > s.r * 0.25) { c.moveTo(p0[0] * k, p0[1] * k); c.lineTo(p1[0] * k, p1[1] * k); } }
+  c.stroke();
+  c.restore();
+}
+function drawMoss(c, s, k, L) {
+  if (!s.moss) return;
+  var pts = KC.stonePts(s), R = KC.rng(s.seed + 99), edge = 0, l = lvec(L), dl = 0.35 + 0.65 * Math.min(1, (L.el + 8) / 40);
+  pts.forEach(function (p) { edge = Math.max(edge, Math.hypot(p[0] - s.x, p[1] - s.y)); });
+  var n = Math.round(edge * 22);
+  for (var i = 0; i < n; i++) {
+    var a = R() * 6.2832, r = edge * (0.6 + R() * 0.6), x = s.x + Math.cos(a) * r, y = s.y + Math.sin(a) * r;
+    if (!KC.mossAt(s, pts, x, y)) continue;
+    var lightSide = (Math.cos(a) * l[0] + Math.sin(a) * l[1]) > 0 ? 1.15 : 0.8, g = 0.55 + R() * 0.45;
+    var col = [Math.round((62 + 34 * g) * lightSide * dl * (L.sun[0] / 255) * 1.3 + 10), Math.round((100 + 60 * g) * lightSide * dl * (L.sun[1] / 255) * 1.2 + 14), Math.round((38 + 18 * g) * lightSide * dl * 1.1 + 6)];
+    c.fillStyle = 'rgb(' + col.join(',') + ')'; c.beginPath(); c.arc(x * k, y * k, k * (0.55 + R() * 0.8), 0, 6.3); c.fill();
+  }
+}
+var LEAF_COL = [[178, 38, 28], [204, 70, 26], [214, 128, 40], [150, 30, 36]];
+/* a Japanese maple leaf in unit size: five pointed lobes with a tooth or two each, the stem from the base. Built once. */
+var LEAF_PATH = (function () {
+  var lobes = [[0, 1, 0.3], [0.95, 0.9, 0.28], [-0.95, 0.9, 0.28], [1.95, 0.62, 0.26], [-1.95, 0.62, 0.26]];   // angle from the tip, length, half width
+  lobes.sort(function (p, q) { return p[0] - q[0]; });
+  var pts = [], sin0 = 0.3;
+  function at(a, r) { pts.push([Math.sin(a) * r, -Math.cos(a) * r]); }
+  at(-2.75, 0.2);                                         // the base, beside the stem
+  lobes.forEach(function (lb, i) {
+    var a = lb[0], L = lb[1], w = lb[2];
+    at(a - w, L * 0.5); at(a - w * 0.55, L * 0.78); at(a - w * 0.42, L * 0.72); at(a - w * 0.2, L * 0.92);
+    at(a, L);
+    at(a + w * 0.2, L * 0.92); at(a + w * 0.42, L * 0.72); at(a + w * 0.55, L * 0.78); at(a + w, L * 0.5);
+    if (i < lobes.length - 1) at((a + lobes[i + 1][0]) / 2, sin0 + (i === 0 || i === 3 ? 0.02 : 0.08));
+  });
+  at(2.75, 0.2);
+  return { pts: pts, tips: lobes };
+})();
+function leafPath(c, s) { c.beginPath(); LEAF_PATH.pts.forEach(function (p, i) { if (i) c.lineTo(p[0] * s, p[1] * s); else c.moveTo(p[0] * s, p[1] * s); }); c.closePath(); }
+function drawLeaf(c, lf, k, L) {
+  var dl = 0.35 + 0.65 * Math.min(1, (L.el + 8) / 40), col = LEAF_COL[lf.kind % 4], s = lf.s * k * 1.05, l = lvec(L), ll = Math.hypot(l[0], l[1]) || 1;
+  function tint(v, j, f) { return Math.round(Math.min(255, v * (L.sky[j] / 255 * L.amb * 1.2 + L.sun[j] / 255 * dl * f) + 6)); }
+  c.save(); c.translate(lf.x * k, lf.y * k);
+  // the shadow it throws: lying almost flat, so close under it, a little away from the sun
+  c.save(); c.translate(-l[0] / ll * s * 0.16, -l[1] / ll * s * 0.16); c.rotate(lf.a); leafPath(c, s);
+  c.fillStyle = 'rgba(30,20,30,.32)'; c.shadowColor = 'rgba(30,20,30,.35)'; c.shadowBlur = s * 0.12; c.fill(); c.restore();
+  c.rotate(lf.a);
+  leafPath(c, s);
+  // lit from the sun's side: the leaf curls a little, so one half catches more light
+  var gx = (l[0] * Math.cos(-lf.a) - l[1] * Math.sin(-lf.a)) / ll, gy = (l[0] * Math.sin(-lf.a) + l[1] * Math.cos(-lf.a)) / ll;
+  var gr = c.createLinearGradient(gx * s, gy * s, -gx * s, -gy * s);
+  gr.addColorStop(0, 'rgb(' + col.map(function (v, j) { return tint(v, j, 1.35); }).join(',') + ')');
+  gr.addColorStop(1, 'rgb(' + col.map(function (v, j) { return tint(v, j, 0.75); }).join(',') + ')');
+  c.fillStyle = gr; c.fill();
+  c.strokeStyle = 'rgba(60,14,8,.35)'; c.lineWidth = Math.max(0.4, s * 0.025); c.stroke();
+  // veins from the stem to every tip, then the stem
+  c.strokeStyle = 'rgba(255,215,170,.28)'; c.lineWidth = Math.max(0.4, s * 0.035); c.beginPath();
+  LEAF_PATH.tips.forEach(function (lb) { c.moveTo(0, s * 0.12); c.lineTo(Math.sin(lb[0]) * lb[1] * s * 0.86, -Math.cos(lb[0]) * lb[1] * s * 0.86); }); c.stroke();
+  c.strokeStyle = 'rgb(' + col.map(function (v, j) { return Math.round(tint(v, j, 0.7) * 0.7); }).join(',') + ')'; c.lineWidth = Math.max(0.6, s * 0.06); c.lineCap = 'round';
+  c.beginPath(); c.moveTo(0, s * 0.12); c.quadraticCurveTo(s * 0.06, s * 0.6, s * 0.18, s * 0.95); c.stroke();
+  c.restore();
+}
+
+/* ---------------- layout and the frame ---------------- */
+var W = 0, Hh = 0, dpr = 1, box = { x: 0, y: 0, w: 0, h: 0, k: 1 }, frameC = null;
+function layout() {
+  var r = $('tray').getBoundingClientRect(); W = r.width; Hh = r.height; dpr = Math.min(2.5, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
+  var border = Math.max(12, Math.min(W, Hh) * 0.04), aw = W - 2 * border, ah = Hh - 2 * border, k = Math.min(aw / GW, ah / GH);
+  box = { k: k, w: GW * k, h: GH * k, border: border }; box.x = (W - box.w) / 2; box.y = (Hh - box.h) / 2;
+  frameC = null; dirty = true;
+}
+function buildFrame() {
+  // a low curb of dark cut stone round the gravel, and the earth wall beyond
+  var c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; var x = c.getContext('2d'); x.scale(dpr, dpr);
+  var L = Lc, dl = 0.3 + 0.7 * Math.min(1, (L.el + 8) / 40);
+  x.fillStyle = 'rgb(' + [34, 26, 21].map(function (v, i) { return Math.round(v * (0.7 + 0.5 * L.sun[i] / 255 * dl)); }).join(',') + ')'; x.fillRect(0, 0, W, Hh);
+  var R = KC.rng(3), b = box.border;
+  for (var i = 0; i < 900; i++) { x.fillStyle = 'rgba(' + (R() < 0.5 ? '255,230,200,' : '0,0,0,') + (R() * 0.07).toFixed(3) + ')'; x.fillRect(R() * W, R() * Hh, 1.5, 1.5); }
+  // curb stones: long blocks along each side
+  /* curb stones: cut granite, each its own grey, the top bevel on the sun's side lit, the joints dark */
+  var lv = lvec(L), lln = Math.hypot(lv[0], lv[1]) || 1, slx = lv[0] / lln, sly = lv[1] / lln;
+  function block(x0, y0, w, h) {
+    var t = 58 + R() * 22, warmS = L.sun, sh = 0.55 + 0.6 * dl;
+    function tone(f) { return 'rgb(' + [0, 1, 2].map(function (i) { return Math.round(Math.min(255, t * (0.9 + (i === 2 ? 0.08 : 0)) * (L.sky[i] / 255 * 0.8 + warmS[i] / 255 * f * sh))); }).join(',') + ')'; }
+    x.fillStyle = tone(0.35); x.fillRect(x0, y0, w, h);
+    var g = x.createLinearGradient(x0 + w / 2 + slx * w / 2, y0 + h / 2 + sly * h / 2, x0 + w / 2 - slx * w / 2, y0 + h / 2 - sly * h / 2);
+    g.addColorStop(0, 'rgba(255,230,200,' + (0.16 * dl).toFixed(3) + ')'); g.addColorStop(1, 'rgba(0,0,0,.18)'); x.fillStyle = g; x.fillRect(x0, y0, w, h);
+    for (var q = 0; q < w * h / 14; q++) { x.fillStyle = R() < 0.5 ? 'rgba(255,245,230,.07)' : 'rgba(0,0,0,.12)'; x.fillRect(x0 + R() * w, y0 + R() * h, 1, 1); }
+    x.fillStyle = 'rgba(255,225,190,' + (0.22 * dl).toFixed(3) + ')';                 // the lit arris
+    if (sly < 0) x.fillRect(x0 + 1, y0 + h - 1.6, w - 2, 1.2); else x.fillRect(x0 + 1, y0 + 0.4, w - 2, 1.2);
+    if (slx < 0) x.fillRect(x0 + w - 1.6, y0 + 1, 1.2, h - 2); else x.fillRect(x0 + 0.4, y0 + 1, 1.2, h - 2);
+    x.fillStyle = 'rgba(8,5,4,.7)'; x.fillRect(x0 + w - 1, y0, 1.2, h); x.fillRect(x0, y0 + h - 1, w, 1.2);
+  }
+  var cw = b * 0.62, X0 = box.x - cw, Y0 = box.y - cw, X1 = box.x + box.w, Y1 = box.y + box.h;
+  for (var px = X0; px < X1 + cw; ) { var w = 28 + R() * 30; block(px, Y0, Math.min(w, X1 + cw - px), cw); block(px, Y1, Math.min(w, X1 + cw - px), cw); px += w; }
+  for (var py = box.y; py < Y1; ) { var h = 28 + R() * 30; block(X0, py, cw, Math.min(h, Y1 - py)); block(X1, py, cw, Math.min(h, Y1 - py)); py += h; }
+  frameC = c;
+}
+
+/* ---------------- draw ---------------- */
+var lastT = 0, lightT = 1, lightFrom = null, ghost = 1;
+function draw(c, w, h, scale, opts) {
+  opts = opts || {};
+  var b = opts.box || box, L = Lc, k = b.k;
+  c.save(); c.translate(b.x, b.y);
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  c.drawImage(sand, 0, 0, b.w, b.h);
+  // fine grain at screen resolution, so up close it is sand and not a blur
+  if (grainPat) { c.globalAlpha = 0.5; c.globalCompositeOperation = 'overlay'; c.fillStyle = grainPat; c.fillRect(0, 0, b.w, b.h); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
+  stones.slice().sort(function (a, bb) { return a.y - bb.y; }).forEach(function (s) { drawMoss(c, s, k, L); });
+  stones.slice().sort(function (a, bb) { return a.y - bb.y; }).forEach(function (s) { drawStone(c, s, k, L); });
+  leaves.forEach(function (lf) { drawLeaf(c, lf, k, L); });
+  // the low sun's warmth falls off across the garden, and the corners go dark like a lens
+  var l = lvec(L), sxp = b.w / 2 + l[0] * b.w, syp = b.h / 2 + l[1] * b.h;
+  var warm = c.createRadialGradient(sxp, syp, 0, sxp, syp, Math.max(b.w, b.h) * 1.1);
+  warm.addColorStop(0, 'rgba(' + L.sun.map(Math.round).join(',') + ',' + (0.16 * (1 - L.amb)) + ')'); warm.addColorStop(1, 'rgba(0,0,0,0)');
+  c.globalCompositeOperation = 'soft-light'; c.fillStyle = warm; c.fillRect(0, 0, b.w, b.h); c.globalCompositeOperation = 'source-over';
+  var vg = c.createRadialGradient(b.w / 2, b.h / 2, Math.min(b.w, b.h) * 0.35, b.w / 2, b.h / 2, Math.hypot(b.w, b.h) * 0.62);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,6,4,.45)'); c.fillStyle = vg; c.fillRect(0, 0, b.w, b.h);
+  c.restore();
+}
+var grainPat = null;
+function makeGrain() {
+  var g = document.createElement('canvas'); g.width = g.height = 128; var x = g.getContext('2d'), im = x.createImageData(128, 128), R = KC.rng(77);
+  for (var i = 0; i < im.data.length; i += 4) { var v = 128 + (R() - 0.5) * 120; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+  x.putImageData(im, 0, 0); grainPat = cx.createPattern(g, 'repeat');
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  var dt = Math.min(0.05, (now - (lastT || now)) / 1000); lastT = now;
+  if (!W) return;
+  if (lightT < 1) { lightT = Math.min(1, lightT + dt / (reduce ? 0.01 : 1.4)); Lc = lerpLight(lightFrom, LIGHTS[lightI], lightT * lightT * (3 - 2 * lightT)); shadowDirty = true; dirty = true; frameC = null; }
+  if (windOn) windStep(dt);
+  if (ripples.length) rippleStep(now);
+  if (dirty) { renderSand(Lc, null); dirty = false; }
+  if (!frameC) buildFrame();
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(frameC, 0, 0);
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw(cx, W, Hh, dpr);
+  if (ghost && !reduce) drawGhost(now);
+  if (sel && tool === 'stone') { var s = sel, k = box.k; cx.strokeStyle = 'rgba(240,200,140,.75)'; cx.setLineDash([3, 5]); cx.lineWidth = 1.5; cx.beginPath(); cx.arc(box.x + s.x * k, box.y + s.y * k, s.r * k * 1.35, 0, 6.3); cx.stroke(); cx.setLineDash([]); }
+  dragSoundDecay(now);
+}
+function drawGhost(now) {
+  var t = (now % 3000) / 3000, y = box.y + box.h * 0.78, x0 = box.x + box.w * 0.12, x1 = box.x + box.w * 0.88, x = x0 + (x1 - x0) * Math.min(1, t * 1.25);
+  cx.save(); cx.globalAlpha = Math.min(1, (1 - t) * 3) * 0.85; cx.fillStyle = 'rgba(255,236,210,.9)'; cx.beginPath(); cx.arc(x, y, 10, 0, 6.3); cx.fill();
+  cx.strokeStyle = 'rgba(255,236,210,.6)'; cx.lineWidth = 2; cx.setLineDash([4, 6]); cx.beginPath(); cx.moveTo(x0, y); cx.lineTo(x, y); cx.stroke(); cx.restore();
+}
+
+/* ---------------- sound ---------------- */
+var ac = null, master = null, dragGain = null, dragF = null, lastMove = 0;
+function audio() {
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = muted ? 0 : 1; master.connect(ac.destination);
+    var b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0), last = 0;
+    for (var i = 0; i < d.length; i++) { var w = Math.random() * 2 - 1; last = (last + 0.05 * w) / 1.05; d[i] = last * 3 + w * 0.25; }   // brownish: sand, not hiss
+    var s = ac.createBufferSource(); s.buffer = b; s.loop = true;
+    dragF = ac.createBiquadFilter(); dragF.type = 'bandpass'; dragF.frequency.value = 900; dragF.Q.value = 0.6;
+    dragGain = ac.createGain(); dragGain.gain.value = 0; s.connect(dragF); dragF.connect(dragGain); dragGain.connect(master); s.start();
+  } catch (e) { ac = null; }
+}
+function dragSound(speed, kind) {
+  lastMove = performance.now(); if (!ac) return;
+  var t = ac.currentTime, v = Math.min(1, speed / 1.6);
+  dragGain.gain.setTargetAtTime((kind === 'hand' ? 0.16 : 0.3) * v, t, 0.04);
+  dragF.frequency.setTargetAtTime((kind === 'hand' ? 500 : 700) + v * 1500, t, 0.05);
+}
+function dragSoundDecay(now) { if (ac && dragGain && now - lastMove > 70) dragGain.gain.setTargetAtTime(0, ac.currentTime, 0.06); }
+function clack(big) {
+  vib(big ? 25 : 12); if (!ac) return; var t = ac.currentTime;
+  [0, 0.045].forEach(function (d, j) { var o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime((big ? 150 : 210) * (j ? 1.6 : 1), t + d); o.frequency.exponentialRampToValueAtTime(60, t + d + 0.12); g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(j ? 0.15 : 0.45, t + d + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.16); o.connect(g); g.connect(master); o.start(t + d); o.stop(t + d + 0.2); });
+}
+function swish(len) { if (!ac) return; var t = ac.currentTime; dragGain.gain.cancelScheduledValues(t); dragGain.gain.setTargetAtTime(0.18, t, 0.05); dragGain.gain.setTargetAtTime(0, t + len, 0.15); dragF.frequency.setTargetAtTime(1200, t, 0.1); }
+function vib(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+var SPK = '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>';
+function muteIcon() { $('mute').innerHTML = SPK + (muted ? '<path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>' : '<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>'); $('mute').setAttribute('aria-label', muted ? 'Sound is off' : 'Sound is on'); }
+
+/* ---------------- input ---------------- */
+var ptr = null, sel = null;
+function gpos(e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left - box.x) / box.k, (e.clientY - r.top - box.y) / box.k]; }
+function stoneAt(x, y, pad) { for (var i = stones.length - 1; i >= 0; i--) { var s = stones[i]; if (Math.hypot(x - s.x, y - s.y) < s.r * 1.1 + (pad || 0)) return s; } return null; }
+cv.addEventListener('pointerdown', function (e) {
+  audio(); try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+  var p = gpos(e), x = p[0], y = p[1]; ghost = 0;
+  if (tool === 'stone') {
+    var s = stoneAt(x, y, 4);
+    if (s) {
+      sel = s; var r = Math.hypot(x - s.x, y - s.y);
+      ptr = { mode: r > s.r * 0.55 ? 'turn' : 'move', s: s, x: x, y: y, a0: Math.atan2(y - s.y, x - s.x) - s.a, t0: performance.now(), moved: false, id: e.pointerId };
+      hint(ptr.mode === 'turn' ? 'Turning. Drag round the stone.' : 'Moving. Hold still on it to lift it out.');
+      liftTimer = setTimeout(function () { if (ptr && !ptr.moved) liftStone(ptr.s); }, 650);
+      return;
+    }
+    if (x < 4 || y < 4 || x > GW - 4 || y > GH - 4) return;
+    if (stones.length >= 7) { hint('Seven stones is plenty. Hold one still to lift it out.'); return; }
+    var R = KC.rng(Date.now() & 0xffff), ns = { x: x, y: y, r: 7 + Math.round(R() * 9), a: R() * 6.28, seed: (Math.random() * 1e9) | 0, moss: R() < 0.75 };
+    ns.h = ns.r * (0.7 + R() * 0.5); ns.tone = stoneTone(ns.seed);
+    stones.push(ns); sel = ns; KC.remask(F, stones); KC.smooth(F, x, y, ns.r + 5, 0.6); shadowDirty = dirty = true; clack(true); hint('Drag a stone to move it, or drag near its edge to turn it.'); keep();
+    return;
+  }
+  if (tool === 'ring') {
+    var st = stoneAt(x, y, 14) || nearestStone(x, y);
+    if (st) startRipple(st); else hint('Set a stone first, then tap it to ring it with ripples.');
+    return;
+  }
+  ptr = { mode: tool, x: x, y: y, rx: x, ry: y, t: performance.now(), id: e.pointerId, path: [x, y] };
+  if (tool === 'rake') vib(6);
+});
+cv.addEventListener('pointermove', function (e) {
+  if (!ptr || e.pointerId !== ptr.id) return;
+  var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; if (!evs.length) evs = [e];
+  for (var i = 0; i < evs.length; i++) moveTo(gpos(evs[i]));
+});
+function moveTo(p) {
+  var x = p[0], y = p[1], now = performance.now();
+  if (ptr.mode === 'move' || ptr.mode === 'turn') {
+    var s = ptr.s; if (Math.hypot(x - ptr.x, y - ptr.y) > 1.5) ptr.moved = true; if (!ptr.moved) return;
+    if (ptr.mode === 'move') { s.x = Math.max(s.r, Math.min(GW - s.r, x)); s.y = Math.max(s.r, Math.min(GH - s.r, y)); }
+    else s.a = Math.atan2(y - s.y, x - s.x) - ptr.a0;
+    KC.remask(F, stones); shadowDirty = dirty = true; dragSound(0.6, 'hand'); return;
+  }
+  if (ptr.mode === 'rake') {
+    // the rake has weight: its head follows the finger a step behind
+    var nx = ptr.rx + (x - ptr.rx) * 0.55, ny = ptr.ry + (y - ptr.ry) * 0.55, d = Math.hypot(nx - ptr.rx, ny - ptr.ry);
+    if (d < 0.6) return;
+    KC.rake(F, ptr.rx, ptr.ry, nx, ny, tines); ptr.rx = nx; ptr.ry = ny; dirty = true; ptr.path.push(nx, ny);
+    var sp = d / Math.max(4, now - ptr.t) * 16; ptr.t = now; dragSound(sp, 'rake');
+    pushLeaves(nx, ny, (tines - 1) / 2 * KC.SP + 3);
+  } else if (ptr.mode === 'hand') {
+    var d2 = Math.hypot(x - ptr.x, y - ptr.y); KC.smooth(F, x, y, 11, 0.5); pushLeaves(x, y, 9, x - ptr.x, y - ptr.y); ptr.x = x; ptr.y = y; dirty = true;
+    dragSound(d2 / Math.max(4, now - ptr.t) * 16, 'hand'); ptr.t = now;
+  }
+}
+var liftTimer = null, LIFT = 16;      // the tines come up over the last 16 cells: about a finger's width on a phone
+function endPtr(e) {
+  if (!ptr || (e && e.pointerId !== ptr.id)) return;
+  clearTimeout(liftTimer);
+  if (ptr.mode === 'rake') { if (KC.lift(F, ptr.path, tines, LIFT)) dirty = true; hintAfterRake(); }
+  if (ptr.mode === 'move' || ptr.mode === 'turn') { if (ptr.moved) clack(false); hint('Tap Ripple, then a stone, to ring it.'); }
+  ptr = null; keep();
+}
+cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
+function liftStone(s) {
+  var i = stones.indexOf(s); if (i < 0) return;
+  stones.splice(i, 1); sel = null; KC.remask(F, stones); KC.smooth(F, s.x, s.y, s.r + 4, 0.7); shadowDirty = dirty = true; clack(false); vib([10, 40, 10]); ptr = null;
+  hint('Lifted out. Tap the sand to set a new one.'); keep();
+}
+function nearestStone(x, y) { var best = null, bd = 1e9; stones.forEach(function (s) { var d = Math.hypot(x - s.x, y - s.y) - s.r; if (d < bd) { bd = d; best = s; } }); return bd < 40 ? best : null; }
+function stoneTone(seed) { var R = KC.rng(seed), t = 118 + R() * 40, warm = R() * 14; return [t + warm, t + warm * 0.5, t - 2]; }
+var ripples = [];
+function startRipple(s) {
+  var count = Math.max(2, Math.min(6, tines + 1));
+  ripples.push({ s: s, k: 0, n: count, t: performance.now() }); swish(0.15 * count + 0.2); vib(8);
+}
+function rippleStep(now) {
+  for (var i = ripples.length - 1; i >= 0; i--) {
+    var r = ripples[i], due = reduce ? r.n : Math.floor((now - r.t) / 140) + 1;
+    while (r.k < Math.min(due, r.n)) { r.k++; KC.rings(F, r.s.x, r.s.y, r.s.r * 1.2 + (r.s.moss ? 3.4 : 1.6), r.k); dirty = true; }
+    if (r.k >= r.n) { ripples.splice(i, 1); keep(); hint('Change the light at the top, or let the wind in.'); }
+  }
+}
+function pushLeaves(x, y, R, dx, dy) {
+  leaves.forEach(function (lf) { var d = Math.hypot(lf.x - x, lf.y - y); if (d < R + lf.s) { var a = Math.atan2(lf.y - y, lf.x - x); lf.x += Math.cos(a) * 1.2 + (dx || 0) * 0.5; lf.y += Math.sin(a) * 1.2 + (dy || 0) * 0.5; lf.a += 0.05; shadowDirty = true; } });
+  leaves = leaves.filter(function (lf) { return lf.x > -10 && lf.y > -10 && lf.x < GW + 10 && lf.y < GH + 10; });
+}
+
+/* ---------------- the wind ---------------- */
+var windAcc = 0, leafAcc = 0;
+function windStep(dt) {
+  windAcc += dt; leafAcc += dt;
+  if (windAcc > 1) { windAcc = 0; KC.wind(F, 1, 0.013); dirty = true; if (ac && !muted) swish(0.5); }
+  if (leafAcc > 6 && leaves.length < 9) { leafAcc = 0; addLeaf(-4, Math.random() * GH); }
+  leaves.forEach(function (lf) { if (lf.vx) { lf.x += lf.vx * dt; lf.a += lf.vx * dt * 0.05; lf.vx *= Math.pow(0.4, dt); if (lf.vx < 0.5) lf.vx = 0; shadowDirty = true; } });
+}
+function addLeaf(x, y) { leaves.push({ x: x, y: y, a: Math.random() * 6.28, s: 5.5 + Math.random() * 2, kind: (Math.random() * 4) | 0, vx: 20 + Math.random() * 30 }); shadowDirty = true; }
+
+/* ---------------- save: the height field at 8 bits, deflated where the browser can ---------------- */
+var keepTimer = null;
+function keep() { clearTimeout(keepTimer); keepTimer = setTimeout(saveNow, 900); }
+function saveNow() {
+  var raw = KC.pack(F), meta = { v: 1, t: Date.now(), gw: GW, gh: GH, light: lightI, tines: tines, muted: muted, wind: windOn,
+    stones: stones.map(function (s) { return [Math.round(s.x * 10) / 10, Math.round(s.y * 10) / 10, s.r, Math.round(s.a * 1000) / 1000, s.seed, s.moss ? 1 : 0, Math.round(s.h * 10) / 10]; }),
+    leaves: leaves.map(function (l) { return [Math.round(l.x * 10) / 10, Math.round(l.y * 10) / 10, Math.round(l.a * 100) / 100, Math.round(l.s * 10) / 10, l.kind]; }) };
+  var put = function (enc, data) { meta.enc = enc; meta.h = data; try { localStorage.setItem(KEY, JSON.stringify(meta)); } catch (e) {} };
+  if (window.CompressionStream) {
+    try { new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer().then(function (ab) { put('z', KC.b64(new Uint8Array(ab))); }, function () { put('r', KC.b64(raw)); }); return; } catch (e) {}
+  }
+  put('r', KC.b64(raw));
+}
+function loadSaved() {
+  var m = null; try { m = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  if (!m || m.v !== 1 || m.gw !== GW || m.gh !== GH || typeof m.h !== 'string') return Promise.resolve(false);
+  var bytes = KC.unb64(m.h); if (!bytes) return Promise.resolve(false);
+  var p = m.enc === 'z' ? (window.DecompressionStream ? new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer().then(function (ab) { return new Uint8Array(ab); }) : Promise.reject()) : Promise.resolve(bytes);
+  return p.then(function (b) {
+    if (!KC.unpack(F, b)) return false;
+    var num = function (v, lo, hi) { return typeof v === 'number' && isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo; };
+    stones = (Array.isArray(m.stones) ? m.stones : []).slice(0, 7).map(function (a) { var s = { x: num(a[0], 0, GW), y: num(a[1], 0, GH), r: num(a[2], 5, 18), a: num(a[3], -100, 100), seed: num(a[4], 0, 2e9) | 0, moss: !!a[5], h: num(a[6], 3, 25) }; s.tone = stoneTone(s.seed); return s; });
+    leaves = (Array.isArray(m.leaves) ? m.leaves : []).slice(0, 12).map(function (a) { return { x: num(a[0], -10, GW + 10), y: num(a[1], -10, GH + 10), a: num(a[2], -100, 100), s: num(a[3], 1, 8), kind: num(a[4], 0, 3) | 0, vx: 0 }; });
+    lightI = num(m.light, 0, LIGHTS.length - 1) | 0; tines = [1, 3, 5, 7].indexOf(m.tines) >= 0 ? m.tines : 5; muted = !!m.muted;
+    KC.remask(F, stones);
+    // the wind worked while you were away: one slump per half hour, at most a day's worth
+    var mins = Math.max(0, (Date.now() - num(m.t, 0, Date.now())) / 60000), passes = Math.min(24, Math.floor(mins / 30));
+    if (passes) KC.wind(F, passes, 0.013);
+    var fell = Math.min(5, Math.floor(mins / 180)); for (var i = 0; i < fell; i++) { var R = KC.rng(Math.floor(m.t / 1000) + i); leaves.push({ x: 10 + R() * (GW - 20), y: 10 + R() * (GH - 20), a: R() * 6.28, s: 5.5 + R() * 2, kind: (R() * 4) | 0, vx: 0 }); }
+    away = { mins: mins, passes: passes, fell: fell };
+    return true;
+  }).catch(function () { return false; });
+}
+var away = null;
+
+/* ---------------- the first garden: a real one ---------------- */
+function compose() {
+  F = KC.field();
+  stones = [
+    { x: GW * 0.34, y: GH * 0.3, r: 15, a: 0.4, seed: 11, moss: true, h: 15 },
+    { x: GW * 0.66, y: GH * 0.62, r: 11, a: 2.2, seed: 53, moss: true, h: 10 }
+  ];
+  stones.forEach(function (s) { s.tone = stoneTone(s.seed); });
+  KC.remask(F, stones); KC.straight(F);
+  KC.rings(F, stones[0].x, stones[0].y, stones[0].r * 1.15 + 3.4, 4);
+  KC.rings(F, stones[1].x, stones[1].y, stones[1].r * 1.2 + 3.4, 3);
+  // one bare patch near the foot: raked once long ago and let go, so the eye has somewhere to rest
+  var px = GW * 0.3, py = GH * 0.82, rx = GW * 0.2, ry = GH * 0.08;
+  for (var y = 0; y < GH; y++) for (var x = 0; x < GW; x++) {
+    var d = Math.hypot((x - px) / rx, (y - py) / ry); if (d >= 1) continue;
+    var e = d < 0.65 ? 1 : 1 - (d - 0.65) / 0.35; e = e * e * (3 - 2 * e); F.H[y * GW + x] *= 1 - e * 0.94;
+  }
+  leaves = [{ x: GW * 0.62, y: GH * 0.2, a: 0.6, s: 6.5, kind: 0, vx: 0 }, { x: GW * 0.26, y: GH * 0.8, a: 2.1, s: 6.2, kind: 2, vx: 0 }];
+  shadowDirty = dirty = true;
+}
+
+/* ---------------- picture ---------------- */
+function picture() {
+  audio();
+  var w = 1080, k = w / GW * 0.9, h = Math.round(GH * k / 0.9), c = document.createElement('canvas'); c.width = w; c.height = h;
+  var x = c.getContext('2d'), saved = { box: box, W: W, Hh: Hh, dpr: dpr, frameC: frameC, cw: cv.width, ch: cv.height };
+  // reuse the frame drawing at the picture's size
+  W = w; Hh = h; dpr = 1; var bw = w * 0.9; box = { k: bw / GW, w: bw, h: GH * bw / GW, border: w * 0.05 }; box.x = (w - box.w) / 2; box.y = (h - box.h) / 2;
+  cv.width = w; cv.height = h; buildFrame(); x.drawImage(frameC, 0, 0);
+  draw(x, w, h, 1, { box: box });
+  x.font = 'italic ' + Math.round(w * 0.022) + 'px ' + getComputedStyle(document.body).fontFamily; x.fillStyle = 'rgba(239,230,214,.55)'; x.textAlign = 'right';
+  x.fillText('KARE, ' + new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long' }) + ', ' + LIGHTS[lightI].n.toLowerCase(), w - box.border * 0.9, h - box.border * 0.25);
+  box = saved.box; W = saved.W; Hh = saved.Hh; dpr = saved.dpr; cv.width = saved.cw; cv.height = saved.ch; frameC = null;
+  c.toBlob(function (b) { shareOrSave(b, 'kare-garden.png'); }, 'image/png');
+}
+function shareOrSave(blob, name) {
+  if (!blob) return;
+  var done = function () {
+    try { var url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); $('picImg').src = url; $('picText').textContent = 'Saved to your downloads. If nothing saved, press and hold the picture.'; } catch (e) {}
+    $('picV').classList.remove('hide');
+  };
+  try { var file = new File([blob], name, { type: 'image/png' }); if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: 'KARE' }).catch(function (e) { if (!e || e.name !== 'AbortError') done(); }); return; } } catch (e) {}
+  done();
+}
+$('picClose').onclick = function () { $('picV').classList.add('hide'); };
+$('picV').addEventListener('click', function (e) { if (e.target === $('picV')) $('picV').classList.add('hide'); });
+
+/* the app icon, drawn by the same renderer: one mossy stone in its rings, at dusk */
+function iconCanvas(size, maskable) {
+  var keepF = F, keepS = stones, keepL = leaves, keepLc = Lc;
+  F = KC.field(); leaves = []; Lc = LIGHTS[0];
+  var st = { x: 100, y: 180, r: 13, a: 0.5, seed: 11, moss: true, h: 14 }; st.tone = stoneTone(st.seed); stones = [st];
+  KC.remask(F, stones); KC.straight(F); KC.rings(F, st.x, st.y, st.r * 1.2 + 3.4, 5); shadowDirty = true; renderSand(Lc);
+  var c = document.createElement('canvas'); c.width = c.height = size; var x = c.getContext('2d'), span = maskable ? 92 : 70, k = size / span;
+  x.imageSmoothingQuality = 'high'; x.drawImage(sand, st.x - span / 2 + 8, st.y - span / 2 + 4, span, span, 0, 0, size, size);
+  x.save(); x.translate(-(st.x - span / 2 + 8) * k, -(st.y - span / 2 + 4) * k); drawMoss(x, st, k, Lc); drawStone(x, st, k, Lc); x.restore();
+  var vg = x.createRadialGradient(size / 2, size / 2, size * 0.3, size / 2, size / 2, size * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,6,4,.5)'); x.fillStyle = vg; x.fillRect(0, 0, size, size);
+  F = keepF; stones = keepS; leaves = keepL; Lc = keepLc; shadowDirty = dirty = true;
+  return c;
+}
+
+/* ---------------- buttons and hints ---------------- */
+function hint(t) { $('hint').textContent = t; }
+var raked = 0;
+function hintAfterRake() { raked++; if (raked === 1) hint('Good. The light shows every groove. Try 1 or 7 tines.'); else if (raked === 3) hint('Stones: set one, then Ripple to ring it.'); }
+var HINTS = { rake: 'Drag across the sand to rake it.', ring: 'Tap a stone to ring it with ripples. Wider rakes, more rings.', stone: 'Tap the sand to set a stone. Drag it to move it, near its edge to turn it.', hand: 'Rub the sand flat, or brush a leaf aside.' };
+function syncWidths() { document.querySelectorAll('.w').forEach(function (b) { b.classList.toggle('on', +b.dataset.n === tines); }); $('widths').classList.toggle('hide', tool !== 'rake' && tool !== 'ring'); }
+document.querySelectorAll('.w').forEach(function (b) { b.onclick = function () { audio(); tines = +b.dataset.n; syncWidths(); vib(5); keep(); }; });
+document.querySelectorAll('.t').forEach(function (b) {
+  b.onclick = function () {
+    audio(); var t = b.dataset.t;
+    if (t === 'wind') { windOn = !windOn; b.classList.toggle('on', windOn); b.setAttribute('aria-pressed', windOn ? 'true' : 'false'); $('windS').textContent = windOn ? 'Blowing' : 'Wind'; hint(windOn ? 'The wind slowly takes it back, and brings leaves.' : HINTS[tool]); keep(); return; }
+    tool = t; sel = null; document.querySelectorAll('.t').forEach(function (x) { if (x.dataset.t !== 'wind') x.classList.toggle('on', x === b); });
+    hint(HINTS[t]); syncWidths();
+  };
+});
+$('light').onclick = function () { audio(); lightFrom = Lc; lightI = (lightI + 1) % LIGHTS.length; lightT = 0; $('light').textContent = LIGHTS[lightI].n; keep(); };
+$('mute').onclick = function () { audio(); muted = !muted; if (master) master.gain.value = muted ? 0 : 1; muteIcon(); keep(); };
+$('pic').onclick = picture;
+window.addEventListener('resize', function () { layout(); });
+document.addEventListener('visibilitychange', function () { if (document.hidden) saveNow(); });
+
+/* ---------------- start ---------------- */
+makeGrain(); layout();
+compose();
+loadSaved().then(function (ok) {
+  Lc = lerpLight(LIGHTS[lightI], LIGHTS[lightI], 0); $('light').textContent = LIGHTS[lightI].n;
+  $('tray').classList.remove('hide'); muteIcon(); syncWidths(); shadowDirty = dirty = true; frameC = null;
+  if (ok) { ghost = 0; hint(away && away.passes >= 4 ? 'The wind came through while you were away' + (away.fell ? ', and leaves fell.' : '.') : 'Your garden, as you left it.'); }
+  else hint(HINTS.rake);
+  if (windOn) { var wb = document.querySelector('[data-t=wind]'); wb.classList.add('on'); $('windS').textContent = 'Blowing'; }
+});
+Lc = lerpLight(LIGHTS[0], LIGHTS[0], 0);
+requestAnimationFrame(frame);
+if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=20261122b').catch(function () {}); });
+window.Kare = { relief: function () { return KC.relief(F); }, stones: function () { return stones.length; }, light: function () { return LIGHTS[lightI].n; }, at: function (x, y) { var r = cv.getBoundingClientRect(); return [r.left + box.x + x * box.k, r.top + box.y + y * box.k]; }, save: saveNow, icon: function (n, m) { return iconCanvas(n, m).toDataURL('image/png'); } };
+})();
+</script>
+</body>
+</html>

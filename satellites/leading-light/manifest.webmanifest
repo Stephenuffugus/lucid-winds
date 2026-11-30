@@ -1,0 +1,17 @@
+{
+  "name": "LEADING LIGHT",
+  "short_name": "Leading Light",
+  "description": "Keep the light. Ships come in at night through rocks nobody can see until your beam finds them.",
+  "id": "/satellites/leading-light/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#02050A",
+  "theme_color": "#02050A",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

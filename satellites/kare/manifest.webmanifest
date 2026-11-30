@@ -1,0 +1,17 @@
+{
+  "name": "KARE, a pocket dry garden",
+  "short_name": "KARE",
+  "description": "Rake the sand, set and turn stones, ring them with ripples, change the light. The wind slowly takes it back, even while you are away.",
+  "id": "/satellites/kare/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#120d0a",
+  "theme_color": "#120d0a",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

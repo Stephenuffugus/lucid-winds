@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>TEMPER</title>
+<meta name="description" content="A forge at night. Heat the bar, hammer it to the outline before it cools, quench it. Seven commissions and a rack of everything you have made.">
+<meta name="theme-color" content="#080605">
+<link rel="manifest" href="./manifest.webmanifest?v=20261122a">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261122a">
+<style>
+:root{--bg:#080605;--ink:#efe4d2;--dim:#a8988a;--line:#33281f;--panel:#15100c;--ember:#ff8a2a;--cherry:#c0301a;--good:#d9b46a;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--serif);overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{max-width:560px;margin:0 auto;height:100%;height:100dvh;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+header{display:flex;align-items:center;gap:4px;padding:4px 6px 0 14px;min-height:52px}
+.word{flex:1;margin:0;font-size:26px;font-weight:700;letter-spacing:.34em;line-height:1;
+  background:linear-gradient(180deg,#fff0c0 0%,#ffb340 38%,#e0581c 70%,#7a1c0c 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 6px rgba(255,120,40,.35))}
+#purse{font-size:17px;color:var(--good);min-width:40px;text-align:right;padding-right:4px;font-variant-numeric:oldstyle-nums}
+.ib{width:48px;height:48px;border:0;background:none;display:grid;place-items:center;border-radius:12px;color:var(--dim)}
+.ib svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ib:active{background:#ffffff10}
+#order{display:flex;align-items:baseline;gap:8px;padding:0 14px 4px;min-height:40px;flex-wrap:wrap}
+#order b{font-size:19px;font-weight:700;color:var(--ink)}
+#order span{font-size:14px;color:var(--dim)}
+#order i{font-style:normal;font-size:14px;color:var(--good)}
+#pips{margin-left:auto;display:flex;gap:5px}
+#pips u{display:block;width:8px;height:8px;border-radius:50%;border:1px solid #6a5848;text-decoration:none}
+#pips u.d{background:#6a5848}#pips u.g{background:var(--good);border-color:var(--good)}#pips u.c{border-color:var(--ember);box-shadow:0 0 6px var(--ember)}
+#stage{flex:1;min-height:0;position:relative;touch-action:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.meter{display:flex;align-items:center;gap:10px;padding:6px 16px 0;font-size:13px;color:var(--dim);letter-spacing:.12em}
+.meter i{flex:1;height:6px;border-radius:3px;background:#ffffff0d;overflow:hidden;position:relative}
+.meter i b{position:absolute;inset:0 auto 0 0;width:0;background:#8f7a62;transition:width .15s}
+.meter i s{position:absolute;top:-2px;bottom:-2px;width:2px;background:#6a5848}
+.meter em{font-style:normal;color:var(--ink);min-width:28px;text-align:right;font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:8px;padding:8px 10px 10px}
+.t{flex:1;min-height:64px;border-radius:14px;border:1px solid var(--line);background:var(--panel);font-size:17px;font-weight:700;letter-spacing:.04em;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:none;position:relative}
+.t small{font-weight:400;font-size:12px;color:var(--dim);letter-spacing:.06em}
+.t svg{width:30px;height:22px}
+.t:active{transform:translateY(1px)}
+.t[hidden]{display:none}
+#fire{flex:1.3;background:radial-gradient(120% 140% at 50% 120%,#5a1a08,#1d110b 70%);border-color:#6b2a10}
+#fire.on{background:radial-gradient(120% 140% at 50% 120%,#ffb040,#d0461a 55%,#5a1a08);color:#1d0c04;border-color:#ffb040}
+#fire.on small{color:#4a1c06}
+#upset.on{border-color:var(--ember);color:var(--ember)}
+.pulse{animation:pulse 1.3s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,140,50,0)}50%{box-shadow:0 0 0 3px rgba(255,140,50,.75),0 0 22px rgba(255,140,50,.45)}}
+:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
+/* sheets: result, rack, title */
+.sheet{position:fixed;inset:0;z-index:5;display:none;flex-direction:column;background:#0b0807f2;overflow-y:auto;
+  padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
+.sheet.on{display:flex}
+.sheet .in{max-width:520px;width:100%;margin:auto;display:flex;flex-direction:column;gap:10px}
+#photo{width:100%;aspect-ratio:16/9;border-radius:6px;display:block;box-shadow:0 10px 40px #000a}
+.gw{font-size:34px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;text-align:center;margin:6px 0 0;line-height:1.1}
+.gw.r3{color:#f3d48a;text-shadow:0 0 18px rgba(255,190,90,.35)}.gw.r2{color:var(--good)}.gw.r1{color:var(--ink)}.gw.r0{color:#b06048}
+.cap{text-align:center;color:var(--dim);font-size:16px;line-height:1.45;margin:0}
+.cap b{color:var(--ink);font-weight:700}
+.stats{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--dim);letter-spacing:.04em}
+.stats b{color:var(--ink);font-weight:400}
+.btns{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.big{min-height:56px;border-radius:14px;border:0;background:linear-gradient(180deg,#ffb54a,#e8641e);color:#1d0c04;font-size:19px;font-weight:700;letter-spacing:.08em}
+.alt{min-height:50px;border-radius:14px;border:1px solid var(--line);background:none;font-size:17px;color:var(--ink)}
+.row2{display:flex;gap:8px}.row2>*{flex:1}
+#marks{display:none;flex-direction:column;gap:8px;align-items:center}
+#marks.on{display:flex}
+#marks p{margin:0;color:var(--ink);font-size:17px;letter-spacing:.06em}
+#markgrid{display:grid;grid-template-columns:repeat(3,64px);gap:10px}
+#markgrid button{width:64px;height:64px;border-radius:12px;border:1px solid var(--line);background:#1c150f;padding:0}
+#markgrid canvas{width:64px;height:64px;display:block}
+/* the rack */
+.rhead{display:flex;align-items:center;justify-content:space-between}
+.rhead h2{margin:0;font-size:22px;letter-spacing:.24em;text-transform:uppercase;font-weight:700;color:var(--ink)}
+.lab{font-size:13px;letter-spacing:.2em;color:var(--dim);text-transform:uppercase;margin:8px 0 0}
+#book{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#book button{min-height:64px;border-radius:12px;border:1px solid var(--line);background:#16100c;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:6px 10px;text-align:left;gap:2px}
+#book button[disabled]{opacity:.38;cursor:default}
+#book b{font-size:15px;font-weight:700}#book small{font-size:12px;color:var(--dim)}
+.mks{display:flex;align-items:center;gap:5px;flex-basis:100%;justify-content:center}
+#book .mks{justify-content:flex-start;flex-basis:auto;flex-wrap:wrap}#book .mks small{flex-basis:100%;margin-top:2px}
+svg.mk{fill:none;stroke:#5a4a3c;stroke-width:1.2}svg.mk path{fill:#3a2e24;stroke:none}
+svg.mk.on{stroke:#d9b46a}svg.mk.on path{fill:#f0cf86}svg.mk.on circle{fill:#2a1e10}
+.parl{flex-basis:100%;text-align:center}.stats b.ok{color:#f0cf86}
+#book canvas{width:100%;height:16px;display:block}
+#wall{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:12px;border-radius:10px;
+  background:repeating-linear-gradient(90deg,#2a1d13 0 46px,#251a11 46px 48px),#2a1d13;box-shadow:inset 0 0 40px #000c}
+#wall button{border:0;background:none;padding:2px;min-height:56px;display:flex;flex-direction:column;align-items:center}
+#wall canvas{width:100%;height:46px;display:block}
+#wall small{font-size:12px;color:#d8c8b4;letter-spacing:.04em}
+.empty{color:var(--dim);font-size:15px;text-align:center;padding:16px;grid-column:1/-1}
+#title .in{align-items:center;text-align:center;gap:18px}
+#title .word{font-size:52px;flex:none;letter-spacing:.3em;margin-right:-.3em}
+#title canvas{width:220px;height:120px}
+#title .cap{max-width:300px}
+.foot{display:flex;justify-content:center;gap:14px;font-size:13px}
+.foot a{color:var(--dim);min-height:48px;display:inline-flex;align-items:center;padding:0 6px}
+@media (max-height:700px){header{min-height:48px}#order{min-height:34px}#order b{font-size:17px}.t{min-height:58px}.gw{font-size:28px}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none;box-shadow:0 0 0 2px rgba(255,140,50,.8)}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <h1 class="word">TEMPER</h1>
+  <span id="purse"></span>
+  <button class="ib" id="rackB" aria-label="The rack: everything you have made">
+    <svg viewBox="0 0 24 24"><path d="M3 5h18"/><path d="M7 5v14"/><path d="M12 5v9"/><path d="M17 5v12"/><path d="M5.5 19h3M10.5 14h3M15.5 17h3"/></svg></button>
+  <button class="ib" id="muteB" aria-label="Sound on or off">
+    <svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path id="mw1" d="M15.5 9a4 4 0 0 1 0 6"/><path id="mw2" d="M18 6.5a7.5 7.5 0 0 1 0 11"/><path id="mx" d="M16 9.5l5 5M21 9.5l-5 5" style="display:none"/></svg></button>
+</header>
+<div id="order"></div>
+<div id="stage"><canvas id="cv" aria-label="The forge and the anvil. Tap the bar to strike it."></canvas></div>
+<div class="meter"><span>SHAPE</span><i><b id="mB"></b><s style="left:50%"></s><s style="left:70%"></s><s style="left:86%"></s></i><em id="mT">0</em></div>
+<div class="tools">
+  <button class="t" id="fire" aria-label="Fire: hold to heat the bar">FIRE<small>hold</small></button>
+  <button class="t" id="ham" aria-label="Change hammer face"><svg id="hamIco" viewBox="0 0 30 22"></svg><small id="hamL">flat</small></button>
+  <button class="t" id="upset" hidden aria-label="Upset: stand the bar on end">UPSET<small>stand it up</small></button>
+  <button class="t" id="quench" aria-label="Quench: call it done">QUENCH<small>done</small></button>
+</div>
+</div>
+
+<div class="sheet" id="title"><div class="in">
+  <h1 class="word">TEMPER</h1>
+  <canvas id="tcv" width="440" height="240"></canvas>
+  <p class="cap">Seven commissions at a village forge. Heat the bar, hammer it to the outline, quench it.</p>
+  <button class="big" id="startB" style="min-width:240px">Light the forge</button>
+  <div class="foot"><a href="./privacy.html">Privacy</a></div>
+</div></div>
+
+<div class="sheet" id="res"><div class="in">
+  <canvas id="photo" width="960" height="540"></canvas>
+  <div id="marks"><p>Choose your maker's mark</p><div id="markgrid"></div></div>
+  <div id="resBody">
+    <div class="gw" id="gw"></div>
+    <p class="cap" id="cap1"></p>
+    <div class="stats" id="stats"></div>
+    <div class="btns">
+      <button class="big" id="nextB">Next commission</button>
+      <div class="row2"><button class="alt" id="againB">Forge it again</button><button class="alt" id="toRackB">The rack</button></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="sheet" id="rack"><div class="in">
+  <div class="rhead"><h2>The rack</h2><button class="ib" id="rackX" aria-label="Back to the forge"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p class="lab">Commissions</p>
+  <div id="book"></div>
+  <p class="lab">Everything you have made</p>
+  <div id="wall"></div>
+  <div class="foot"><a href="./privacy.html">Privacy</a></div>
+</div></div>
+
+<script src="./model.js?v=20261122b"></script>
+<script>
+(function () {
+'use strict';
+var M = window.TemperModel, N = M.N;
+var $ = function (id) { return document.getElementById(id); };
+var cv = $('cv'), cx = cv.getContext('2d');
+var REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+var STAMP = '20261122b';
+/* ?slow=8 stretches the blow's effects in time, for looking at them frame by frame on a slow machine; nothing else */
+var SLOW = Math.max(1, +((location.search.match(/slow=(\d+)/) || [])[1] || 1));
+
+/* ---------- saves ---------- */
+var P = { v: 2, i: 0, purse: 0, best: {}, lesson: false, mark: null, rack: [], mute: false, seen: {}, mast: {} };
+try { var raw = JSON.parse(localStorage.getItem('temper') || 'null'); if (raw) for (var k in raw) P[k] = raw[k]; } catch (e) {}
+if (!Array.isArray(P.rack)) P.rack = [];
+if (!P.mast || typeof P.mast !== 'object') P.mast = {};
+function save() { try { localStorage.setItem('temper', JSON.stringify(P)); } catch (e) {} }
+
+/* ---------- heat colour: black, dull red, cherry, orange, yellow, white ---------- */
+var HS = [[0, [46, 44, 46]], [0.28, [52, 30, 26]], [0.38, [104, 26, 16]], [0.5, [178, 34, 18]], [0.64, [232, 86, 26]],
+  [0.8, [255, 160, 46]], [0.93, [255, 214, 96]], [1.05, [255, 244, 200]], [1.25, [255, 255, 255]]];
+function heatRGB(T) {
+  if (T <= 0) return HS[0][1];
+  for (var i = 1; i < HS.length; i++) if (T <= HS[i][0]) {
+    var a = HS[i - 1], b = HS[i], t = (T - a[0]) / (b[0] - a[0]);
+    return [a[1][0] + (b[1][0] - a[1][0]) * t, a[1][1] + (b[1][1] - a[1][1]) * t, a[1][2] + (b[1][2] - a[1][2]) * t];
+  }
+  return [255, 255, 255];
+}
+function rgb(c, a) { return 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + (a == null ? 1 : a) + ')'; }
+
+/* ---------- state ---------- */
+var S = null, W = 0, H = 0, dpr = 1, U = 100, TH = 24, X0 = 20, AY = 300, FX = 200, FY = 100, FT = 400, FLY = 450;
+var ham = 0, firing = false, parts = [], steam = [], shake = 0, last = 0, started = false;
+
+function orderIndex() { return Math.min(P.i, M.ORDERS.length - 1); }
+function newPiece(oi, again) {
+  var o = M.ORDERS[oi];
+  S = { oi: oi, o: o, b: M.newBar(o), pose: 0, up: 0, upright: false, focus: null, done: false, quenchT: 0,
+    ghost: P.lesson ? (again ? 3 : (P.seen[o.key] ? 0 : 1)) : 99, lesson: !P.lesson && oi === 0,
+    step: 'heat', chalk: (!P.lesson && oi === 0) ? { from: 1, to: 1, t: 0 } : null, hamX: null, hamAnim: null, cracks: [], hot: 0, prevM: 0, shown: false };
+  /* a fresh bar goes into the fire where the work starts: the first proud place from the tongs out
+     (after that, the fire heats wherever the last blow fell, as a smith puts in the part being worked) */
+  var adv0 = M.advise(S.b, 0.06);
+  S.focus = S.lesson ? 0.12 : adv0 ? adv0.l : M.len(S.b) / 2;
+  S.L0 = M.len(S.b);
+  size();
+  P.seen[o.key] = 1;
+  firing = false; $('fire').classList.remove('on');
+  if (S.upright) toggleUpright(false);
+  $('upset').hidden = oi < M.UPSET_FROM && !P.best.__upset;
+  $('upset').classList.remove('on');
+  $('ham').hidden = S.lesson;
+  setHam(0);
+  renderOrder();
+  pulses();
+}
+function renderOrder() {
+  var o = S.o, pips = '';
+  for (var i = 0; i < M.ORDERS.length; i++) {
+    var bs = P.best[M.ORDERS[i].key];
+    pips += '<u class="' + (i === S.oi ? 'c ' : '') + (bs >= 70 ? 'g' : bs >= 50 ? 'd' : '') + '"></u>';
+  }
+  $('order').innerHTML = '<b>' + o.n + '</b><span>for ' + o.who + '</span><i>' + o.pay + 'd</i><span id="pips">' + pips + '</span>' +
+    (S.lesson ? '' : '<span style="flex-basis:100%;font-size:14px">' + o.tip + '</span>');
+  $('purse').textContent = P.purse ? P.purse + 'd' : '';
+}
+
+/* ---------- geometry ---------- */
+function size() {
+  var r = $('stage').getBoundingClientRect();
+  W = r.width; H = r.height; dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  var Lt = S ? S.b.Lt : 1.5;
+  U = Math.min(W * 0.86 / Math.max(1.25, Lt * 1.12), H * 0.4); TH = U * 0.2;
+  X0 = Math.max(W * 0.06, (W - Lt * U) / 2 - W * 0.04);
+  AY = H * 0.63; FX = W * 0.47; FY = H * 0.25;
+  FT = AY + H * 0.16;                                    /* the anvil's foot on the stump */
+  FLY = Math.min(H - 8, FT + Math.max(24, (H - FT) * 0.42)); /* the stump meets the floor */
+  buildCoals(); buildFloor();
+}
+var coals = [];
+function buildCoals() {
+  coals = []; var r = mulberry(7);
+  for (var k = 0; k < 70; k++) {
+    var a = r() * Math.PI, rr = Math.sqrt(r());
+    var pts = [], n = 5 + (r() * 3 | 0);
+    for (var j = 0; j < n; j++) pts.push([Math.cos(j / n * 6.283 + r() * 0.5), Math.sin(j / n * 6.283 + r() * 0.5) * 0.7, 0.7 + r() * 0.4]);
+    coals.push({ x: FX + Math.cos(a * 2) * W * 0.34 * rr, y: FY + 6 + (r() - 0.35) * 16, s: 5 + r() * 7, ph: r() * 6.28, front: r() < 0.6, pts: pts });
+  }
+  coals.sort(function (a, b) { return a.y - b.y; });
+}
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* where the bar's tong end sits on screen, between the anvil pose and the fire pose */
+function barOrigin() {
+  var t = ease(S.pose), L = M.len(S.b);
+  var ax = X0, ay = AY - TH / 2;
+  var fx = FX - S.focus * U, fy = FY + 5;
+  return [ax + (fx - ax) * t, ay + (fy - ay) * t - Math.sin(t * Math.PI) * H * 0.08];
+}
+function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+
+/* ---------- drawing the bar ---------- */
+function barPath(ctx, b, ox, oy, u, th, sq, append) {
+  var x = ox, i, xs = [], L = 0;
+  for (i = 0; i < N; i++) { if (sq && i === sq.ci) x += sq.px * 0.5; if (sq && i === sq.ci + 1) x += sq.px * 0.5; xs.push(x + b.w[i] * u / 2); x += b.w[i] * u; }
+  if (!append) ctx.beginPath();
+  ctx.moveTo(ox, oy - b.h[0] * th / 2);
+  for (i = 0; i < N; i++) ctx.lineTo(xs[i], oy - b.h[i] * th / 2);
+  ctx.lineTo(x, oy - b.h[N - 1] * th / 2 * 0.8);
+  ctx.lineTo(x, oy + b.h[N - 1] * th / 2 * 0.8);
+  for (i = N - 1; i >= 0; i--) ctx.lineTo(xs[i], oy + b.h[i] * th / 2);
+  ctx.lineTo(ox, oy + b.h[0] * th / 2);
+  ctx.closePath();
+  return xs;
+}
+/* the steel squirting out past the blow: the part beyond it overshoots, then settles where it really went */
+function squirt() {
+  var q = S.sq; if (!q || REDUCED) return null;
+  var k = (performance.now() - q.t) / 300 / SLOW; if (k >= 1) { S.sq = null; return null; }
+  return { ci: q.ci, px: q.g * 3 * Math.sin(Math.min(1, k * 2.2) * Math.PI) * (1 - k) };
+}
+function drawHotBar(ox, oy, glow) {
+  var b = S.b, L = M.len(b), sq = squirt(), xs = barPath(cx, b, ox, oy, U, TH, sq), i;
+  if (sq) L += sq.px / U;
+  var g = cx.createLinearGradient(ox, 0, ox + L * U, 0);
+  for (i = 0; i < N; i++) {
+    var T = b.T[i], c = heatRGB(T);
+    if (T < 0.3) { var lit = 0.25 * (1 - T / 0.3); c = [c[0] + 30 * lit, c[1] + 18 * lit, c[2] + 10 * lit]; } /* firelight on black steel */
+    g.addColorStop(Math.min(1, Math.max(0, (xs[i] - ox) / (L * U))), rgb(c));
+  }
+  if (glow && S.hot > 0.35) { cx.shadowColor = rgb(heatRGB(S.hot), 0.8); cx.shadowBlur = REDUCED ? 8 : 6 + 18 * (S.hot - 0.35); }
+  cx.fillStyle = g; cx.fill(); cx.shadowBlur = 0;
+  /* the top face catches light, the underside falls away */
+  var v = cx.createLinearGradient(0, oy - TH / 2, 0, oy + TH / 2);
+  v.addColorStop(0, 'rgba(255,255,255,.16)'); v.addColorStop(0.35, 'rgba(255,255,255,0)'); v.addColorStop(1, 'rgba(0,0,0,.35)');
+  cx.fillStyle = v; cx.fill();
+  cx.strokeStyle = 'rgba(0,0,0,.5)'; cx.lineWidth = 1; cx.stroke();
+  /* cracks */
+  cx.strokeStyle = 'rgba(10,6,4,.95)'; cx.lineWidth = 1.6;
+  for (i = 0; i < b.crackAt.length; i++) {
+    var px = ox + b.crackAt[i] * L * U, t = M.thickAt(b, b.crackAt[i] * L) * TH / 2;
+    cx.beginPath(); cx.moveTo(px - 2, oy - t); cx.lineTo(px + 2, oy - t * 0.3); cx.lineTo(px - 1, oy + t * 0.2); cx.lineTo(px + 1.5, oy + t * 0.6); cx.stroke();
+  }
+  return xs;
+}
+function drawOutline(ox, oy) {
+  var b = S.b, K = 70, k, u;
+  cx.save(); cx.setLineDash([5, 5]); cx.lineWidth = 1.6; cx.lineCap = 'round';
+  cx.beginPath();
+  for (k = 0; k <= K; k++) { u = k / K; cx[k ? 'lineTo' : 'moveTo'](ox + u * b.Lt * U, oy - b.o.f(u) * TH / 2); }
+  for (k = K; k >= 0; k--) { u = k / K; cx.lineTo(ox + u * b.Lt * U, oy + b.o.f(u) * TH / 2); }
+  cx.closePath();
+  cx.strokeStyle = 'rgba(0,0,0,.6)'; cx.lineDashOffset = 0; cx.lineWidth = 3; cx.stroke();
+  cx.strokeStyle = 'rgba(240,228,206,.85)'; cx.lineWidth = 1.5; cx.stroke();
+  cx.restore();
+}
+
+/* ---------- the forge ---------- */
+function drawForge(now) {
+  var blow = S && S.pose > 0.5 ? 1 : 0, flick = 0.85 + 0.15 * Math.sin(now / 90) * Math.sin(now / 37);
+  var heart = blow ? 1 : 0.55;
+  /* the glow on the back wall and everything */
+  var g = cx.createRadialGradient(FX, FY, 6, FX, FY, Math.max(W, H) * 0.75);
+  g.addColorStop(0, rgb([255, 150, 60], 0.55 * heart * flick)); g.addColorStop(0.18, rgb([200, 70, 24], 0.32 * heart));
+  g.addColorStop(0.5, 'rgba(60,20,8,.18)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+  /* bricks of the back wall, picked out only where the fire reaches */
+  cx.save(); cx.globalAlpha = 0.5;
+  var bh = 14, bw = 34;
+  for (var y = FY - 70; y < FY + 40; y += bh) {
+    var off = ((y / bh) | 0) % 2 ? bw / 2 : 0;
+    for (var x = W * 0.12 - off; x < W * 0.88; x += bw) {
+      var d = Math.hypot(x + bw / 2 - FX, y - FY) / (W * 0.45);
+      if (d > 1) continue;
+      cx.strokeStyle = rgb([120, 50, 24], (1 - d) * 0.6 * heart);
+      cx.strokeRect(x + 0.5, y + 0.5, bw - 1, bh - 1);
+    }
+  }
+  cx.restore();
+  /* the brick breast of the forge with its arched mouth; the fire lives inside */
+  var mx0 = W * 0.1, mx1 = W * 0.84, mtop = FY - H * 0.17, mh = H * 0.06;
+  cx.save();
+  cx.beginPath(); cx.rect(0, 0, W, FY + 14);
+  cx.moveTo(mx0, FY + 14); cx.lineTo(mx0, mtop + mh); cx.quadraticCurveTo((mx0 + mx1) / 2, mtop - mh, mx1, mtop + mh); cx.lineTo(mx1, FY + 14); cx.closePath();
+  cx.fillStyle = 'rgba(12,8,6,.86)'; cx.fill('evenodd');
+  cx.restore();
+  cx.save(); cx.strokeStyle = rgb([255, 150, 70], 0.4 * heart * flick); cx.lineWidth = 2;
+  cx.beginPath(); cx.moveTo(mx0, FY + 14); cx.lineTo(mx0, mtop + mh); cx.quadraticCurveTo((mx0 + mx1) / 2, mtop - mh, mx1, mtop + mh); cx.lineTo(mx1, FY + 14); cx.stroke();
+  /* voussoirs round the arch */
+  cx.strokeStyle = rgb([150, 60, 26], 0.35 * heart); cx.lineWidth = 1;
+  for (var k = 0; k <= 12; k++) { var t = k / 12, ax = (1 - t) * (1 - t) * mx0 + 2 * (1 - t) * t * (mx0 + mx1) / 2 + t * t * mx1, ay = (1 - t) * (1 - t) * (mtop + mh) + 2 * (1 - t) * t * (mtop - mh) + t * t * (mtop + mh);
+    cx.beginPath(); cx.moveTo(ax, ay); cx.lineTo(ax + (ax - (mx0 + mx1) / 2) * 0.06, ay - 14); cx.stroke(); }
+  cx.restore();
+  /* the hearth ledge */
+  cx.fillStyle = '#1a110c'; cx.fillRect(W * 0.06, FY + 14, W * 0.82, 30);
+  var lg = cx.createLinearGradient(0, FY + 14, 0, FY + 44);
+  lg.addColorStop(0, rgb([255, 120, 40], 0.4 * heart)); lg.addColorStop(0.3, 'rgba(80,30,12,.2)'); lg.addColorStop(1, 'rgba(0,0,0,.5)');
+  cx.fillStyle = lg; cx.fillRect(W * 0.06, FY + 14, W * 0.82, 30);
+  /* the bed of coals glowing from within */
+  var bgd = cx.createRadialGradient(FX, FY + 8, 4, FX, FY + 8, W * 0.36);
+  bgd.addColorStop(0, rgb([255, 190, 90], 0.75 * heart * flick)); bgd.addColorStop(0.5, rgb([200, 60, 20], 0.45 * heart)); bgd.addColorStop(1, 'rgba(60,10,4,0)');
+  cx.fillStyle = bgd; cx.beginPath(); cx.ellipse(FX, FY + 8, W * 0.36, 14, 0, 0, 6.29); cx.fill();
+  /* the bellows, right, its nozzle to the fire */
+  drawBellows(now);
+  /* back coals and flames */
+  drawCoals(now, false, heart);
+  drawFlames(now, heart);
+}
+function drawCoals(now, front, heart) {
+  for (var k = 0; k < coals.length; k++) {
+    var c = coals[k]; if (c.front !== front) continue;
+    var d = Math.abs(c.x - FX) / (W * 0.36), f = 0.6 + 0.4 * Math.sin(now / 300 + c.ph);
+    var T = (1 - d * 0.7) * heart * f;
+    cx.beginPath();
+    for (var j = 0; j < c.pts.length; j++) { var q = c.pts[j]; cx[j ? 'lineTo' : 'moveTo'](c.x + q[0] * c.s * q[2], c.y + q[1] * c.s * q[2]); }
+    cx.closePath();
+    var cg = cx.createLinearGradient(0, c.y - c.s, 0, c.y + c.s);
+    cg.addColorStop(0, rgb(heatRGB(0.2 + T * 0.35))); cg.addColorStop(1, rgb(heatRGB(0.4 + T * 0.62)));
+    cx.fillStyle = cg; cx.fill();
+    cx.strokeStyle = 'rgba(18,8,4,.75)'; cx.lineWidth = 1.2; cx.stroke();
+  }
+}
+function drawFlames(now, heart) {
+  if (REDUCED) now = 0;
+  cx.save(); cx.globalCompositeOperation = 'lighter';
+  for (var k = 0; k < 9; k++) {
+    var x = FX + (k - 4) * W * 0.06, hgt = (26 + 22 * heart) * (0.7 + 0.3 * Math.sin(now / (140 + k * 13) + k));
+    var sway = Math.sin(now / 210 + k * 1.7) * 6;
+    var g = cx.createLinearGradient(0, FY - hgt, 0, FY + 6);
+    g.addColorStop(0, 'rgba(255,120,30,0)'); g.addColorStop(0.5, rgb([255, 140, 40], 0.35 * heart)); g.addColorStop(1, rgb([255, 220, 120], 0.5 * heart));
+    cx.fillStyle = g;
+    cx.beginPath(); cx.moveTo(x - 10, FY + 6);
+    cx.quadraticCurveTo(x - 9 + sway, FY - hgt * 0.5, x + sway * 1.4, FY - hgt);
+    cx.quadraticCurveTo(x + 9 + sway, FY - hgt * 0.5, x + 10, FY + 6); cx.fill();
+  }
+  cx.restore();
+}
+var bellowsPh = 0;
+function drawBellows(now) {
+  var bx = W * 0.87, by = FY + 2, open = firing ? 0.5 + 0.5 * Math.cos(bellowsPh) : 1;
+  cx.save(); cx.translate(bx, by);
+  /* nozzle */
+  cx.strokeStyle = '#2a1f18'; cx.lineWidth = 5; cx.beginPath(); cx.moveTo(-8, 4); cx.lineTo(-W * 0.06, 8); cx.stroke();
+  /* lower board, leather, upper board hinged at the nozzle */
+  var ang = -0.12 - 0.32 * open;
+  cx.fillStyle = '#20150e'; cx.beginPath(); cx.moveTo(-6, 6); cx.lineTo(W * 0.1, 16); cx.lineTo(W * 0.1, 22); cx.lineTo(-6, 10); cx.fill();
+  cx.save(); cx.translate(-6, 4); cx.rotate(ang);
+  cx.fillStyle = '#2d1c12'; cx.fillRect(0, -4, W * 0.11, 5); cx.restore();
+  cx.fillStyle = '#3a2416';
+  var tx = -6 + Math.cos(ang) * W * 0.1, ty = 4 + Math.sin(ang) * W * 0.1;
+  cx.beginPath(); cx.moveTo(-4, 6); cx.lineTo(tx, ty + 3); cx.lineTo(W * 0.1, 16); cx.closePath(); cx.fill();
+  cx.strokeStyle = 'rgba(255,140,60,.18)'; cx.lineWidth = 1;
+  for (var k = 1; k < 4; k++) { var t = k / 4; cx.beginPath(); cx.moveTo(-4 + (tx + 4) * t, 6 + (ty - 3) * t); cx.lineTo(-4 + (W * 0.1 + 4) * t, 6 + 10 * t); cx.stroke(); }
+  cx.restore();
+}
+
+/* ---------- the smithy floor: flagstones in the fire's light, the slack tub, scale round the stump ---------- */
+var stones = [], litter = [];
+function floorTop() { return FT - Math.max(10, H * 0.035); }
+/* flagstones laid in floor coordinates and seen in perspective: rows grow toward the viewer, joints run to a point above the forge */
+function persp(y) { var top = floorTop(), vy = top - H * 0.55; return (y - vy) / (H - vy); }
+function buildFloor() {
+  var r = mulberry(23), top = floorTop(), y = top, hgt = Math.max(3, H * 0.008), row = 0;
+  stones = [];
+  while (y < H && row < 40) {
+    var off = r() * 70;
+    var X = -W * 0.6 - off;
+    while (X < W * 1.6) { var w = (50 + r() * 50) * (W / 390); stones.push({ X: X, y: y, w: w, h: hgt, v: r(), row: row }); X += w; }
+    y += hgt; hgt *= 1.33; row++;
+  }
+  litter = [];
+  var cxp = W * 0.46, spread = W * 0.3;
+  for (var k = 0; k < 90; k++) {
+    var a = r() * Math.PI * 2, d = Math.pow(r(), 0.7);
+    var pts = [], n = 4 + (r() * 3 | 0), sz = k % 9 === 0 ? 3 + r() * 3 : 1 + r() * 2.2;
+    for (var j = 0; j < n; j++) pts.push([Math.cos(j / n * 6.283 + r() * 0.6) * sz, Math.sin(j / n * 6.283 + r() * 0.6) * sz * 0.5]);
+    litter.push({ x: cxp + Math.cos(a) * spread * d, y: FLY + 2 + Math.sin(a) * Math.min(26, (H - FLY) * 0.5) * d * 0.9 + 2, pts: pts, clinker: k % 9 === 0, glow: k % 27 === 0, v: r() });
+  }
+}
+function drawFloor(now) {
+  var top = floorTop(), heart = S && S.pose > 0.5 ? 1 : 0.6;
+  /* the wall meets the floor in shadow */
+  cx.fillStyle = '#0a0706'; cx.fillRect(0, top - 4, W, H - top + 4);
+  var c0 = W / 2;
+  for (var k = 0; k < stones.length; k++) {
+    var st = stones[k], s0 = persp(st.y), s1 = persp(st.y + st.h);
+    var xa0 = c0 + (st.X - c0) * s0, xb0 = c0 + (st.X + st.w - c0) * s0, xa1 = c0 + (st.X - c0) * s1, xb1 = c0 + (st.X + st.w - c0) * s1;
+    if (xb1 < -4 || xa1 > W + 4) continue;
+    var mx = (xa0 + xb1) / 2, my = st.y + st.h / 2;
+    /* the fire is up and to the middle; near the hearth the stones are lit, away from it they sink to dark */
+    var d = Math.hypot((mx - FX) / (W * 0.8), (my - top) / (H * 0.5)), lit = Math.max(0, 1 - d) * heart;
+    var base = 13 + st.v * 7, rr = base + 62 * lit * lit, gg = base * 0.82 + 30 * lit * lit, bb = base * 0.72 + 16 * lit * lit;
+    var gap = Math.max(0.6, 1.6 * s1);
+    cx.fillStyle = rgb([rr, gg, bb]);
+    cx.beginPath(); cx.moveTo(xa0 + gap, st.y + gap * 0.5); cx.lineTo(xb0 - gap, st.y + gap * 0.5);
+    cx.lineTo(xb1 - gap, st.y + st.h - gap * 0.5); cx.lineTo(xa1 + gap, st.y + st.h - gap * 0.5); cx.closePath(); cx.fill();
+    /* the far edge of each stone catches the fire a little */
+    if (lit > 0.2 && st.h > 5) { cx.strokeStyle = rgb([255, 140, 70], 0.1 * lit); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(xa0 + gap + 1, st.y + gap); cx.lineTo(xb0 - gap - 1, st.y + gap); cx.stroke(); }
+  }
+  /* hot steel throws its own light on the floor */
+  if (S && S.hot > 0.4 && S.pose < 0.5) {
+    var o = barOrigin(), L = M.len(S.b), g = cx.createRadialGradient(o[0] + L * U / 2, FLY, 4, o[0] + L * U / 2, FLY, W * 0.45);
+    g.addColorStop(0, rgb(heatRGB(S.hot), 0.12 * Math.min(1, (S.hot - 0.4) * 2))); g.addColorStop(1, 'rgba(0,0,0,0)');
+    cx.save(); cx.globalCompositeOperation = 'lighter'; cx.fillStyle = g; cx.fillRect(0, top, W, H - top); cx.restore();
+  }
+  drawTub(now);
+  /* scale and clinker swept round the stump's foot; more with every blow of this piece */
+  var shown = 40 + Math.min(50, S ? S.b.blows : 0);
+  for (k = 0; k < Math.min(litter.length, shown); k++) {
+    var q = litter[k]; cx.beginPath();
+    for (var j = 0; j < q.pts.length; j++) cx[j ? 'lineTo' : 'moveTo'](q.x + q.pts[j][0], q.y + q.pts[j][1]);
+    cx.closePath();
+    cx.fillStyle = q.clinker ? '#1b1715' : rgb([40 + q.v * 30, 36 + q.v * 26, 36 + q.v * 26]); cx.fill();
+    if (q.glow) { cx.fillStyle = rgb([200, 60, 20], 0.35 + 0.2 * Math.sin(now / 500 + q.v * 9)); cx.fillRect(q.x - 1, q.y - 1, 2, 1.5); }
+    else if (!q.clinker && q.v > 0.6) { cx.fillStyle = 'rgba(190,170,150,.25)'; cx.fillRect(q.x - 1, q.y - 1, 1.5, 1); }
+  }
+  /* the room falls away to dark */
+  var fg = cx.createLinearGradient(0, FLY, 0, H);
+  fg.addColorStop(0, 'rgba(7,5,4,0)'); fg.addColorStop(1, 'rgba(7,5,4,.92)');
+  cx.fillStyle = fg; cx.fillRect(0, FLY, W, H - FLY);
+}
+/* the slack tub: staves, two hoops, black water with the fire in it */
+var ripple = 0;
+function drawTub(now) {
+  var tw = Math.min(W * 0.2, 90), th = Math.min(H * 0.11, tw * 0.8), tx = W * 0.03, base = Math.min(H - 4, FLY + (H - FLY) * 0.35), ty = base - th;
+  var ew = tw / 2, eh = tw * 0.13, mx = tx + ew;
+  cx.save();
+  /* body, slightly wider at the top */
+  cx.beginPath(); cx.moveTo(tx, ty); cx.lineTo(tx + 3, base); cx.ellipse(mx, base, ew - 3, eh * 0.9, 0, Math.PI, 0, true); cx.lineTo(tx + tw, ty); cx.closePath();
+  var g = cx.createLinearGradient(tx, 0, tx + tw, 0);
+  g.addColorStop(0, '#120c08'); g.addColorStop(0.55, '#3a2616'); g.addColorStop(1, '#170f0a');
+  cx.fillStyle = g; cx.fill();
+  cx.strokeStyle = 'rgba(0,0,0,.55)'; cx.lineWidth = 1;
+  for (var k = 1; k < 7; k++) { var f = k / 7, sx = tx + tw * f; cx.beginPath(); cx.moveTo(sx, ty + eh * Math.sin(f * Math.PI)); cx.lineTo(tx + 3 + (tw - 6) * f, base + eh * 0.9 * Math.sin(f * Math.PI)); cx.stroke(); }
+  /* hoops */
+  [0.28, 0.78].forEach(function (h) {
+    var y = ty + th * h, inset = 3 * h;
+    cx.strokeStyle = '#141416'; cx.lineWidth = 3.5; cx.beginPath(); cx.ellipse(mx, y, ew - inset, eh, 0, 0, Math.PI); cx.stroke();
+    cx.strokeStyle = 'rgba(255,150,80,.22)'; cx.lineWidth = 1; cx.beginPath(); cx.ellipse(mx, y - 1.5, ew - inset, eh, 0, 0.3, Math.PI * 0.75); cx.stroke();
+  });
+  /* rim and water */
+  cx.fillStyle = '#2c1d12'; cx.beginPath(); cx.ellipse(mx, ty, ew, eh, 0, 0, 6.29); cx.fill();
+  cx.fillStyle = '#06080a'; cx.beginPath(); cx.ellipse(mx, ty + 1, ew - 4, eh - 2.5, 0, 0, 6.29); cx.fill();
+  /* the fire caught in the water, wobbling */
+  cx.save(); cx.beginPath(); cx.ellipse(mx, ty + 1, ew - 4, eh - 2.5, 0, 0, 6.29); cx.clip();
+  var fl = REDUCED ? 0 : Math.sin(now / 260) * 2, gl = 0.5 + 0.25 * Math.sin(now / 140) * Math.sin(now / 57);
+  var rg = cx.createRadialGradient(mx + ew * 0.25 + fl, ty, 1, mx + ew * 0.25 + fl, ty, ew * 0.5);
+  rg.addColorStop(0, rgb([255, 170, 80], 0.55 * gl)); rg.addColorStop(1, 'rgba(255,120,40,0)');
+  cx.fillStyle = rg; cx.fillRect(tx, ty - eh, tw, eh * 2);
+  cx.strokeStyle = rgb([255, 200, 120], 0.6 * gl); cx.lineWidth = 1.2;
+  cx.beginPath(); cx.moveTo(mx + ew * 0.1 + fl, ty - 0.5); cx.lineTo(mx + ew * 0.42 + fl, ty - 0.5); cx.stroke();
+  if (ripple > 0) { ripple -= 0.016; var rr = (1 - ripple) * ew; cx.strokeStyle = 'rgba(220,210,200,' + ripple * 0.5 + ')'; cx.beginPath(); cx.ellipse(mx, ty + 1, rr, rr * eh / ew, 0, 0, 6.29); cx.stroke(); }
+  cx.restore();
+  cx.strokeStyle = 'rgba(255,160,90,.25)'; cx.lineWidth = 1; cx.beginPath(); cx.ellipse(mx, ty, ew, eh, 0, Math.PI * 1.05, Math.PI * 1.95); cx.stroke();
+  cx.restore();
+}
+/* the elm stump: bark in long fissures, two iron bands, the end grain under the anvil's foot */
+function drawStump() {
+  var sx = W * 0.27, sw = W * 0.38, top = FT - 4, bot = FLY + 4, flare = W * 0.025;
+  cx.save();
+  cx.beginPath(); cx.moveTo(sx, top); cx.lineTo(sx + sw, top);
+  cx.quadraticCurveTo(sx + sw - 2, (top + bot) / 2, sx + sw + flare, bot); cx.lineTo(sx - flare, bot);
+  cx.quadraticCurveTo(sx + 2, (top + bot) / 2, sx, top); cx.closePath();
+  var g = cx.createLinearGradient(sx - flare, 0, sx + sw + flare, 0);
+  g.addColorStop(0, '#0b0705'); g.addColorStop(0.3, '#2e1e13'); g.addColorStop(0.5, '#3a2818'); g.addColorStop(0.85, '#160e09'); g.addColorStop(1, '#080504');
+  cx.fillStyle = g; cx.fill();
+  cx.clip();
+  /* fissures */
+  var r = mulberry(5), k;
+  cx.lineCap = 'round';
+  for (k = 0; k < 16; k++) {
+    var x = sx - flare + r() * (sw + flare * 2), y = top + 4 + r() * (bot - top) * 0.3, len = (bot - top) * (0.4 + r() * 0.6);
+    cx.strokeStyle = 'rgba(0,0,0,' + (0.35 + r() * 0.3) + ')'; cx.lineWidth = 1 + r() * 1.6;
+    cx.beginPath(); cx.moveTo(x, y);
+    for (var t = 1; t <= 4; t++) cx.lineTo(x + (r() - 0.5) * 4 + (x - (sx + sw / 2)) * 0.03 * t, y + len * t / 4);
+    cx.stroke();
+    if (r() < 0.5) { cx.strokeStyle = 'rgba(150,100,60,.16)'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x + 2, y + 2); cx.lineTo(x + 2.5, y + len * 0.6); cx.stroke(); }
+  }
+  /* two iron bands */
+  [0.22, 0.72].forEach(function (h) {
+    var y = top + (bot - top) * h, bh = Math.max(4, (bot - top) * 0.07);
+    var bg = cx.createLinearGradient(0, y, 0, y + bh);
+    bg.addColorStop(0, '#3a3836'); bg.addColorStop(0.4, '#1d1c1c'); bg.addColorStop(1, '#0c0b0b');
+    cx.fillStyle = bg; cx.fillRect(sx - flare, y, sw + flare * 2, bh);
+    cx.fillStyle = 'rgba(255,150,80,.28)'; cx.fillRect(sx + sw * 0.08, y, sw * 0.6, 1);
+    for (var j = 0; j < 4; j++) { cx.fillStyle = '#4a4744'; cx.beginPath(); cx.arc(sx + sw * (0.12 + j * 0.25), y + bh / 2, 1.3, 0, 6.29); cx.fill(); }
+  });
+  cx.restore();
+  /* the end grain just showing round the anvil's foot */
+  cx.fillStyle = '#4a3220'; cx.beginPath(); cx.ellipse(sx + sw / 2, top + 1, sw / 2, 3, 0, 0, 6.29); cx.fill();
+  cx.strokeStyle = 'rgba(255,170,100,.3)'; cx.lineWidth = 1; cx.beginPath(); cx.ellipse(sx + sw / 2, top + 1, sw / 2, 3, 0, Math.PI, 0); cx.stroke();
+}
+
+/* ---------- the anvil on its stump ---------- */
+function drawAnvil() {
+  var a0 = W * 0.15, a1 = W * 0.75, fh = Math.max(12, H * 0.025), wx0 = W * 0.31, wx1 = W * 0.59;
+  var fy = AY + fh, wy = AY + H * 0.1, fty = FT;
+  drawStump();
+  /* body */
+  cx.beginPath();
+  cx.moveTo(a0, AY); cx.lineTo(a1, AY);
+  cx.bezierCurveTo(a1 + W * 0.1, AY, W * 0.9, AY + 2, W * 0.97, AY + fh * 0.4);       /* the horn */
+  cx.bezierCurveTo(W * 0.88, AY + fh * 1.8, a1 + W * 0.04, AY + fh * 2.6, a1 - W * 0.02, fy + fh * 1.4);
+  cx.quadraticCurveTo(wx1 + 6, wy - 10, wx1, wy);
+  cx.quadraticCurveTo(wx1 + 4, fty - 12, W * 0.66, fty);                                /* foot */
+  cx.lineTo(W * 0.24, fty);
+  cx.quadraticCurveTo(wx0 - 4, fty - 12, wx0, wy);
+  cx.quadraticCurveTo(wx0 - 6, wy - 12, a0 + W * 0.05, fy + fh * 0.6);
+  cx.lineTo(a0 - W * 0.06, fy); cx.lineTo(a0 - W * 0.06, AY + fh * 0.35);                /* the heel */
+  cx.closePath();
+  var bg = cx.createLinearGradient(0, AY, 0, fty);
+  bg.addColorStop(0, '#2a2a2e'); bg.addColorStop(0.15, '#151517'); bg.addColorStop(1, '#09090a');
+  cx.fillStyle = bg; cx.fill();
+  /* the face's front band and its edge catching the forge */
+  cx.fillStyle = 'rgba(255,255,255,.035)'; cx.fillRect(a0 - W * 0.06, AY, a1 - a0 + W * 0.06, fh);
+  cx.strokeStyle = 'rgba(255,160,90,.35)'; cx.lineWidth = 1.2;
+  cx.beginPath(); cx.moveTo(a0 - W * 0.06, AY + 0.5); cx.lineTo(a1, AY + 0.5); cx.bezierCurveTo(a1 + W * 0.1, AY + 0.5, W * 0.9, AY + 2.5, W * 0.97, AY + fh * 0.4); cx.stroke();
+  /* hardy and pritchel holes */
+  cx.fillStyle = '#050505'; cx.fillRect(a0 - W * 0.035, AY + 1, 7, 3); cx.fillRect(a0, AY + 1, 4, 3);
+  return { a0: a0, a1: a1, fh: fh };
+}
+/* light thrown by hot steel onto the anvil, the stump and the hammer */
+function steelLight(ox, oy) {
+  var b = S.b, c = M.centres(b);
+  cx.save(); cx.globalCompositeOperation = 'lighter';
+  for (var i = 0; i < N; i += 3) {
+    var T = b.T[i]; if (T < 0.36) continue;
+    var x = ox + c[i] * U, r = 30 + 70 * Math.min(1, T);
+    var g = cx.createRadialGradient(x, oy + TH * 0.6, 2, x, oy + TH * 0.6, r);
+    g.addColorStop(0, rgb(heatRGB(T), 0.16 * Math.min(1, (T - 0.36) * 2.2))); g.addColorStop(1, 'rgba(0,0,0,0)');
+    cx.fillStyle = g; cx.fillRect(x - r, oy - r, r * 2, r * 2);
+  }
+  cx.restore();
+}
+/* heat shimmer above steel that is hot enough to move */
+function shimmer(ox, oy, now) {
+  if (REDUCED) return;
+  var b = S.b, c = M.centres(b);
+  cx.save(); cx.lineWidth = 1;
+  for (var i = 1; i < N; i += 2) {
+    var T = b.T[i]; if (T < M.HEAT.dullBelow) continue;
+    var x = ox + c[i] * U, top = oy - b.h[i] * TH / 2 - 3, a = Math.min(0.22, (T - M.HEAT.dullBelow) * 0.5);
+    cx.strokeStyle = rgb(heatRGB(T), a);
+    cx.beginPath();
+    for (var k = 0; k < 6; k++) { var yy = top - k * 5, xx = x + Math.sin(now / 160 + i + k * 0.9) * 2.2; cx[k ? 'lineTo' : 'moveTo'](xx, yy); }
+    cx.stroke();
+  }
+  cx.restore();
+}
+
+/* ---------- the hammer: a cross peen, ash handle worn dark at the grip, a polished face ---------- */
+function hammerDims() { var hw = Math.max(16, 2 * M.HAMS[0].r * U * 0.95); return { hw: hw, hh: Math.max(TH * 1.9, hw * 1.25), pw: Math.max(5, hw * 0.24), hl: U * 0.95 }; }
+/* draws in the hammer's own frame: the striking end's centre at (0,0), the head rising up, the handle to the right */
+function hammerShape(ctx, hm, ghost, litT, alpha) {
+  var d = hammerDims(), hw = d.hw, hh = d.hh, pw = d.pw, hl = d.hl;
+  var fy = function (y) { return hm ? -hh - y : y; };      /* the peen down: mirror the head about its eye */
+  ctx.save(); ctx.globalAlpha = alpha;
+  /* the handle, from the eye out to the right, a little up */
+  var ey = fy(-hh * 0.52), ex = hw / 2 - 1, tx = ex + hl, ty = ey - hl * 0.08;
+  var nrm = function (t) { return t < 0.08 ? 3.6 : t < 0.55 ? 3.6 - (t - 0.08) * 2.2 : 2.6 + (t - 0.55) * 3.4; }; /* the neck thins, the grip swells */
+  ctx.beginPath();
+  for (var k = 0; k <= 12; k++) { var t = k / 12; ctx[k ? 'lineTo' : 'moveTo'](ex + (tx - ex) * t, ey + (ty - ey) * t - nrm(t)); }
+  for (k = 12; k >= 0; k--) { t = k / 12; ctx.lineTo(ex + (tx - ex) * t, ey + (ty - ey) * t + nrm(t)); }
+  ctx.closePath();
+  if (ghost) { ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(240,228,206,.8)'; ctx.lineWidth = 1.3; ctx.stroke(); ctx.setLineDash([]); }
+  else {
+    var hg = ctx.createLinearGradient(0, ey - 4, 0, ey + 4);
+    hg.addColorStop(0, '#b08a5c'); hg.addColorStop(0.35, '#7a5a38'); hg.addColorStop(1, '#2e1f12');
+    ctx.fillStyle = hg; ctx.fill();
+    /* ash grain, and the grip darkened by hands */
+    ctx.save(); ctx.clip();
+    ctx.strokeStyle = 'rgba(40,24,12,.45)'; ctx.lineWidth = 0.7;
+    for (k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(ex + hl * (0.05 + k * 0.13), ey - 2 + k * 1.3); ctx.lineTo(ex + hl * (0.45 + k * 0.12), ey - 2.6 + k * 1.3 - hl * 0.035); ctx.stroke(); }
+    var gx = ex + hl * 0.58, gg = ctx.createLinearGradient(gx, 0, tx, 0);
+    gg.addColorStop(0, 'rgba(30,18,10,0)'); gg.addColorStop(0.25, 'rgba(30,18,10,.55)'); gg.addColorStop(1, 'rgba(30,18,10,.7)');
+    ctx.fillStyle = gg; ctx.fillRect(gx, ty - 12, tx - gx + 4, (ey - ty) + 24);
+    ctx.strokeStyle = 'rgba(255,200,140,.28)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(gx + 6, ey - (gx - ex) * 0.08 - 2.2); ctx.lineTo(tx - 4, ty - 2.6); ctx.stroke(); /* the polish of a hand */
+    ctx.restore();
+  }
+  /* the head: a square face, cheeks, the eye, then the taper to the peen's rounded edge */
+  var P = [[-hw / 2 + 2.5, 0], [hw / 2 - 2.5, 0], [hw / 2, -3], [hw / 2, -hh * 0.62], [pw / 2 + 1, -hh + 2], [0, -hh], [-pw / 2 - 1, -hh + 2], [-hw / 2, -hh * 0.62], [-hw / 2, -3]];
+  ctx.beginPath(); P.forEach(function (q, i) { ctx[i ? 'lineTo' : 'moveTo'](q[0], fy(q[1])); }); ctx.closePath();
+  if (ghost) { ctx.strokeStyle = 'rgba(240,228,206,.9)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); return; }
+  var g = ctx.createLinearGradient(-hw / 2, 0, hw / 2, 0);
+  g.addColorStop(0, '#16171a'); g.addColorStop(0.35, '#42454c'); g.addColorStop(0.55, '#2c2e33'); g.addColorStop(1, '#101113');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.save(); ctx.clip();
+  /* the face, polished bright, holding the fire's colour; the peen's edge polished too */
+  var fh = hh * 0.13, f0 = fy(-fh), pg = ctx.createLinearGradient(0, f0, 0, fy(0));
+  pg.addColorStop(0, 'rgba(255,190,120,0)'); pg.addColorStop(0.5, 'rgba(255,196,130,.42)'); pg.addColorStop(1, 'rgba(255,236,200,.75)');
+  ctx.fillStyle = pg; ctx.fillRect(-hw / 2, Math.min(f0, fy(0)), hw, fh);
+  var p0 = fy(-hh + hh * 0.08); ctx.fillStyle = 'rgba(255,200,140,.3)'; ctx.fillRect(-pw, Math.min(p0, fy(-hh)), pw * 2, hh * 0.08);
+  /* the eye and its wedge, where the handle goes through */
+  ctx.fillStyle = '#4a3420'; ctx.fillRect(-hw * 0.12, ey - 3.4, hw * 0.24, 6.8);
+  ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(-hw * 0.02, ey - 3.4, 1, 6.8);
+  if (litT > 0.36) { /* lit from below by the hot steel */
+    var lg = ctx.createLinearGradient(0, fy(0), 0, fy(-hh));
+    lg.addColorStop(0, rgb(heatRGB(litT), 0.5)); lg.addColorStop(0.45, rgb(heatRGB(litT), 0.08)); lg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = lg; ctx.fillRect(-hw, -hh * 2, hw * 2, hh * 3);
+  }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(255,190,130,.3)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.restore();
+}
+function drawHammer(x, yFace, hm, alpha, ghost, litT) {
+  cx.save(); cx.translate(x, yFace); hammerShape(cx, hm, ghost, litT, alpha); cx.restore();
+}
+/* at rest the hammer lies on the flags in front of the stump, head to the right standing on its face's edge,
+   handle down to the floor on the left: out of the way of the forge and the work */
+function drawRestingHammer(alpha) {
+  if (alpha <= 0.01) return;
+  var d = hammerDims(), x = Math.min(W - d.hw * 0.9, W * 0.62 + d.hl * 0.55), y = FLY + (H - FLY) * 0.45;
+  var tilt = Math.atan2(d.hh * 0.5, d.hl);
+  cx.save(); cx.translate(x, y); cx.scale(-1, 1); cx.rotate(tilt);
+  cx.save(); cx.globalAlpha = 0.45 * alpha; cx.fillStyle = '#000'; cx.beginPath(); cx.ellipse(d.hl * 0.5, 2, d.hl * 0.6, 3.5, -tilt, 0, 6.29); cx.fill(); cx.restore();
+  hammerShape(cx, 0, false, 0, alpha);
+  cx.restore();
+}
+/* ---------- frame ---------- */
+function frame(now) {
+  requestAnimationFrame(frame);
+  var dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+  if (!S || !W) return;
+  var b = S.b;
+  /* poses */
+  var wantPose = firing ? 1 : 0;
+  S.pose += (wantPose - S.pose) * Math.min(1, dt * (REDUCED ? 30 : 7));
+  if (Math.abs(S.pose - wantPose) < 0.01) S.pose = wantPose;
+  var wantUp = S.upright ? 1 : 0; S.up += (wantUp - S.up) * Math.min(1, dt * 9);
+  if (firing) bellowsPh += dt * 6.5;
+  /* the steel */
+  if (!S.done && started) {
+    var burning = M.tick(b, dt, S.pose > 0.85, S.upright ? 0 : S.focus);
+    if (burning && S.pose > 0.5 && !REDUCED) for (var q = 0; q < burning.length; q += 2) if (Math.random() < 0.5) {
+      var o = barOrigin(), cc = M.centres(b)[burning[q]];
+      parts.push({ x: o[0] + cc * U, y: o[1], vx: (Math.random() - 0.5) * 5, vy: -Math.random() * 6 - 2, life: 1, c: '#fff', star: true });
+    }
+    if (burning && S.pose > 0.5) burnSound(dt);
+  }
+  if (S.done) { /* quench: the colour leaves in a breath */
+    S.quenchT += dt;
+    for (var i = 0; i < N; i++) b.T[i] *= Math.pow(0.04, dt);
+    if (now - S.quenchAt > 1700 && !S.shown) { S.shown = true; showResult(); }
+  }
+  var hot = 0; for (i = 0; i < N; i++) hot = Math.max(hot, b.T[i]); S.hot = hot;
+  var m = M.match(b), mp = Math.round(m * 100);
+  $('mB').style.width = mp + '%'; $('mT').textContent = mp;
+  $('mB').style.background = mp >= 86 ? '#f3d48a' : mp >= 70 ? '#d9b46a' : mp >= 50 ? '#a89070' : '#6e5a48';
+  lessonTick(m);
+
+  /* ---- scene ---- */
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cx.fillStyle = '#070504'; cx.fillRect(0, 0, W, H);
+  shake *= Math.pow(0.02, dt);
+  if (!REDUCED && shake > 0.2) cx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+  drawForge(now);
+  drawFloor(now);
+  var av = drawAnvil();
+  var o = barOrigin(), ox = o[0], oy = o[1];
+  var upT = ease(S.up);
+  /* the hammer leans on the stump unless it is in the smith's hand */
+  var inHand = S.hamAnim && !S.hamAnim.up ? Math.min(1, (now - S.hamAnim.t) / 120) : 0;
+  if (upT < 0.02) drawRestingHammer(1 - inHand);
+  if (S.pose < 0.3 && upT < 0.02) drawRuler(av, now);
+  /* a blow that rang wrong makes the whole piece shudder in the tongs */
+  if (S.shud) { var sk = (now - S.shud) / 340 / SLOW; if (sk >= 1) S.shud = 0; else if (!REDUCED) { ox += Math.sin(sk * Math.PI * 9) * 2.6 * (1 - sk); oy += Math.sin(sk * Math.PI * 7 + 1) * 1.2 * (1 - sk); } }
+  if (upT > 0.02) drawUpright(upT, av);
+  else {
+    if (S.pose < 0.5) steelLight(ox, oy);
+    drawHotBar(ox, oy, true);
+    drawTongs(ox, oy);
+    if (S.pose < 0.3) { drawOutline(ox, oy); shimmer(ox, oy, now); drawBlowMarks(now, ox, oy); }
+    if (S.pose > 0.5) { drawCoals(now, true, 1); }
+  }
+  /* chalk on the anvil's front: where the end was and where it is now */
+  /* (the lesson's chalk arrow is replaced by the ruler of ticks the tip passes: drawRuler) */
+  /* hammer */
+  if (S.pose < 0.3 && !S.done && upT < 0.02) drawHammers(now, ox, oy);
+  if (S.done) drawSteam(dt, ox, oy);
+  /* particles */
+  for (i = parts.length - 1; i >= 0; i--) {
+    var p = parts[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.32; p.life -= dt * (p.star ? 2.4 : 1.8);
+    if (p.life <= 0) { parts.splice(i, 1); continue; }
+    cx.globalAlpha = p.life; cx.fillStyle = p.c;
+    if (p.star) { cx.fillRect(p.x - 3, p.y - 0.6, 6, 1.2); cx.fillRect(p.x - 0.6, p.y - 3, 1.2, 6); }
+    else cx.fillRect(p.x, p.y, p.flake ? 3 : 2, p.flake ? 2 : 2);
+  }
+  cx.globalAlpha = 1;
+  /* the room is dark at its edges */
+  var vg = cx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.3, W / 2, H * 0.45, Math.max(W, H) * 0.75);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)'); cx.fillStyle = vg; cx.fillRect(0, 0, W, H);
+}
+function drawTongs(ox, oy) {
+  /* flat-jawed tongs: two jaws pressed on the top and bottom of the bar's end, crossing at a rivet, the reins down to the smith's hand */
+  var b = S.b, t = b.h[0] * TH / 2, jl = Math.max(14, TH * 0.9), px = ox - Math.max(10, TH * 0.55), py = oy;
+  var hot = S.hot > 0.4 && S.pose < 0.5 ? rgb(heatRGB(b.T[0]), 0.4) : 'rgba(255,150,80,.25)';
+  cx.save(); cx.lineCap = 'round'; cx.lineJoin = 'round';
+  var reins = [[ox - W * 0.3, oy + H * 0.2], [ox - W * 0.26, oy + H * 0.26]];
+  /* reins first, behind the jaws */
+  for (var j = 0; j < 2; j++) {
+    cx.strokeStyle = '#100b08'; cx.lineWidth = 5;
+    cx.beginPath(); cx.moveTo(px, py + (j ? 2 : -2)); cx.lineTo(reins[j][0], reins[j][1]); cx.stroke();
+    cx.strokeStyle = hot; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(px - 1, py + (j ? 0 : -4)); cx.lineTo(px + (reins[j][0] - px) * 0.4, py + (reins[j][1] - py) * 0.4 - 2); cx.stroke();
+  }
+  /* the jaws: bent over the bar's top and under its bottom, gripping */
+  [-1, 1].forEach(function (sg) {
+    var y = oy + sg * (t + 2.2);
+    cx.fillStyle = '#17110d';
+    cx.beginPath();
+    cx.moveTo(px, py + sg * 1);
+    cx.quadraticCurveTo(px + 3, y, ox + 2, y);
+    cx.lineTo(ox + jl, y); cx.lineTo(ox + jl + 2, y - sg * 2.2);      /* the jaw's lip bites the steel */
+    cx.lineTo(ox + jl - 2, y + sg * 2.6); cx.lineTo(ox + 1, y + sg * 3.2);
+    cx.quadraticCurveTo(px + 1, y + sg * 3.2, px - 2, py + sg * 4);
+    cx.closePath(); cx.fill();
+    cx.strokeStyle = sg < 0 ? hot : 'rgba(0,0,0,.6)'; cx.lineWidth = 1;
+    cx.beginPath(); cx.moveTo(ox + 2, y + sg * 3.2); cx.lineTo(ox + jl - 2, y + sg * 2.6); cx.stroke();
+  });
+  /* the rivet */
+  cx.fillStyle = '#2a2522'; cx.beginPath(); cx.arc(px, py, 3.4, 0, 6.29); cx.fill();
+  cx.fillStyle = 'rgba(255,170,110,.35)'; cx.beginPath(); cx.arc(px - 0.8, py - 0.8, 1.2, 0, 6.29); cx.fill();
+  cx.restore();
+}
+function drawUpright(t, av) {
+  /* the bar stood on its tong end on the face, hammer above */
+  var b = S.b, L = M.len(b), s = Math.min(1, (AY - FY - 60 - TH * 2.2) / (L * U)), cxp = W * 0.46;
+  cx.save(); cx.translate(cxp, AY); cx.rotate(-Math.PI / 2 * t); cx.scale(s, s);
+  drawHotBar(0, 0, true); cx.restore();
+  var topY = AY - L * U * s * t;
+  if (S.hamAnim && S.hamAnim.up) {
+    var k = (performance.now() - S.hamAnim.t) / 240; if (k > 1) S.hamAnim = null;
+    else { var y = topY - (k < 0.3 ? (1 - k / 0.3) * 40 : (k - 0.3) * 60); drawHammer(cxp, y, 0, 1, false, b.T[N - 1]); }
+  } else drawHammer(cxp, topY - 46, 0, 1, false, 0);
+}
+function drawHammers(now, ox, oy) {
+  var b = S.b, adv = ghostAdvice();
+  /* the ghost: where a careful smith would strike next */
+  if (adv) {
+    var gx = ox + adv.l * U, top = oy - M.thickAt(b, adv.l) * TH / 2;
+    var bob = REDUCED ? 0 : Math.abs(Math.sin(now / 420)) * 16;
+    var ok = M.heatAt(b, adv.l) >= M.HEAT.dullBelow + 0.04;
+    drawHammer(gx, top - 10 - bob, adv.hm, ok ? 0.75 : 0.25, true, 0);
+    if (ok && !REDUCED) { cx.strokeStyle = 'rgba(240,228,206,' + (0.5 - bob / 40) + ')'; cx.lineWidth = 1.5; cx.beginPath(); cx.ellipse(gx, top, 14 + bob, 4 + bob / 4, 0, 0, 6.29); cx.stroke(); }
+  }
+  /* the real hammer: it comes down, bounces off the steel, hangs a moment over the blow, and is set down */
+  var a = S.hamAnim;
+  if (a && !a.up) {
+    var dur = (a.kind === 'ok' ? 230 : 330) * SLOW, k = (now - a.t) / dur, hold = 520 * SLOW;
+    if (now - a.t > dur + hold + 160 * SLOW) { S.hamAnim = null; return; }
+    var face = oy - M.thickAt(b, a.l) * TH / 2, rest = face - TH * 1.5, y, al = 1;
+    if (k < 1) y = k < 0.25 ? rest + (face - rest) * (k / 0.25) * (k / 0.25) : face - (face - rest) * Math.sin((k - 0.25) / 0.75 * Math.PI / 2) * (a.kind === 'ok' ? 1 : 1.5);
+    else { y = face - (face - rest) * (a.kind === 'ok' ? 1 : 1.5); var f = (now - a.t - dur - hold) / 160 / SLOW; if (f > 0) al = 1 - f; }
+    drawHammer(a.x, y, ham, al, false, M.heatAt(b, a.l));
+  }
+}
+/* the smith's chalk on the anvil's face: a stroke where the bar ended as bought, and close ticks beyond it.
+   Each tick the tip passes flashes and stays bright, so every blow that drew the steel out is seen and counted */
+var TICK = 0.035;
+function drawRuler(av, now) {
+  var y0 = AY + 2, x0 = X0 + 1 * U, step = U * TICK, end = W * 0.74, tip = X0 + M.len(S.b) * U, passed = 0;
+  cx.save(); cx.lineCap = 'round';
+  cx.strokeStyle = 'rgba(242,232,214,.6)'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(x0 + 0.6, AY + av.fh - 1); cx.stroke();
+  for (var k = 1; x0 + k * step < end; k++) {
+    var x = x0 + k * step, big = k % 5 === 0, h = av.fh * (big ? 0.62 : 0.34), on = tip >= x;
+    if (on) passed = k;
+    var fl = on && S.tickT && S.tickK === k ? Math.max(0, 1 - (now - S.tickT) / 600) : 0;
+    cx.strokeStyle = on ? 'rgba(255,236,190,' + (0.75 + 0.25 * fl) + ')' : 'rgba(242,232,214,' + Math.max(0.12, 0.45 - k * 0.02) + ')';
+    cx.lineWidth = on ? 1.8 + fl * 1.5 : 1.2;
+    cx.beginPath(); cx.moveTo(x, y0); cx.lineTo(x + 0.4, y0 + h + fl * 5); cx.stroke();
+  }
+  cx.restore();
+  if (passed > (S.passed || 0) && S.b.blows) { S.tickT = now; S.tickK = passed; tickSound(); }
+  S.passed = passed;
+}
+/* what a blow did, seen at once: a bright line where the end of the bar moved to, a flash on the faces the
+   hammer spread, and on the first commission a ghost of the bar as it was before the blow, for a second */
+function drawBlowMarks(now, ox, oy) {
+  var f = S.flash; if (!f) return;
+  var age = (now - f.t) / 1000 / SLOW;
+  if (age > 1.1) { S.flash = null; return; }
+  cx.save();
+  if (f.prev) { /* first commission: the bar as it was, and the steel that moved filled in chalk */
+    var a = 1 - age / 1.1;
+    cx.beginPath(); barPath(cx, f.prev, ox, oy, U, TH, null, true); barPath(cx, S.b, ox, oy, U, TH, null, true);
+    cx.fillStyle = 'rgba(255,240,205,' + (0.85 * a) + ')'; cx.fill('evenodd');
+    barPath(cx, f.prev, ox, oy, U, TH);
+    cx.setLineDash([3, 3]); cx.strokeStyle = 'rgba(240,228,206,' + (0.6 * a) + ')'; cx.lineWidth = 1.2; cx.stroke(); cx.setLineDash([]);
+  }
+  if (f.kind === 'ok' && age < 0.45) {
+    var L = M.len(S.b), xe = ox + L * U, hx = ox + f.l * U, th = M.thickAt(S.b, f.l) * TH / 2;
+    var k = 1 - age / 0.45, run = Math.min(1, age / 0.22), gx = hx + (xe - hx) * run;
+    cx.globalCompositeOperation = 'lighter';
+    /* a glint runs from the blow out to the tip along both faces: this is the steel that moved */
+    var tt = M.thickAt(S.b, Math.min(L - 1e-6, (gx - ox) / U)) * TH / 2;
+    var gl = cx.createLinearGradient(gx - 40, 0, gx + 4, 0);
+    gl.addColorStop(0, 'rgba(255,230,170,0)'); gl.addColorStop(1, 'rgba(255,240,200,' + 0.95 * k + ')');
+    cx.strokeStyle = gl; cx.lineWidth = 2.2;
+    cx.beginPath(); cx.moveTo(Math.max(hx, gx - 40), oy - tt); cx.lineTo(gx, oy - tt); cx.moveTo(Math.max(hx, gx - 40), oy + tt); cx.lineTo(gx, oy + tt); cx.stroke();
+    /* the tip, pushed: a bright edge where the bar now ends */
+    var te = M.thickAt(S.b, L - 1e-6) * TH / 2 * 0.8;
+    cx.strokeStyle = 'rgba(255,236,180,' + 0.9 * k + ')'; cx.lineWidth = 2.5;
+    cx.beginPath(); cx.moveTo(xe + 1.5, oy - te - 4); cx.lineTo(xe + 1.5, oy + te + 4); cx.stroke();
+    /* the faces the hammer spread */
+    var r = M.HAMS[f.hm].r * U;
+    cx.lineWidth = 1.6; cx.strokeStyle = 'rgba(255,224,160,' + 0.6 * k + ')';
+    cx.beginPath(); cx.moveTo(hx - r, oy - th); cx.lineTo(hx + r, oy - th); cx.moveTo(hx - r, oy + th); cx.lineTo(hx + r, oy + th); cx.stroke();
+  }
+  if (f.kind === 'dull' && age < 0.45) { /* a grey flash: the steel would not move */
+    var kk = 1 - age / 0.45, rr = 8 + age * 70;
+    cx.strokeStyle = 'rgba(170,170,176,' + 0.8 * kk + ')'; cx.lineWidth = 2;
+    cx.beginPath(); cx.ellipse(ox + f.l * U, oy, rr, rr * 0.45, 0, 0, 6.29); cx.stroke();
+    var gg = cx.createRadialGradient(ox + f.l * U, oy, 0, ox + f.l * U, oy, 26);
+    gg.addColorStop(0, 'rgba(200,200,205,' + 0.55 * kk + ')'); gg.addColorStop(1, 'rgba(200,200,205,0)');
+    cx.fillStyle = gg; cx.fillRect(ox + f.l * U - 26, oy - 26, 52, 52);
+  }
+  cx.restore();
+}
+function drawChalk(now, av) {
+  var c = S.chalk, age = (now - c.t) / 1000, a = S.lesson ? 1 : Math.max(0, 1 - age / 3);
+  if (a <= 0) { S.chalk = null; return; }
+  var y = AY + av.fh * 0.5, x0 = X0 + c.from * U, x1 = X0 + M.len(S.b) * U, grow = Math.min(1, age / 0.5);
+  cx.save(); cx.globalAlpha = a * 0.9; cx.strokeStyle = '#f2e8d6'; cx.lineWidth = 2.5; cx.lineCap = 'round';
+  /* where the end was: a chalk line up the side of the steel's old end */
+  cx.beginPath(); cx.moveTo(x0, AY - TH * 0.7); cx.lineTo(x0 + 1, y + av.fh * 0.4); cx.stroke();
+  var xe = x0 + (x1 - x0) * grow;
+  if (xe - x0 > 3) {
+    cx.beginPath(); cx.moveTo(xe, y - av.fh * 0.4); cx.lineTo(xe - 1, y + av.fh * 0.4); cx.stroke();
+    cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x0 + 2, y); cx.lineTo(xe - 2, y); cx.moveTo(xe - 7, y - 4.5); cx.lineTo(xe - 2, y); cx.lineTo(xe - 7, y + 4.5); cx.stroke();
+  }
+  cx.restore();
+}
+function drawSteam(dt, ox, oy) {
+  var b = S.b, c = M.centres(b);
+  if (S.quenchT < 1.2) for (var i = 0; i < N; i += 2) if (Math.random() < (REDUCED ? 0.1 : 0.45) * (1 - S.quenchT / 1.2)) {
+    steam.push({ x: ox + c[i] * U + (Math.random() - 0.5) * 6, y: oy - b.h[i] * TH / 2, r: 4 + Math.random() * 6, vy: -(30 + Math.random() * 50), vx: (Math.random() - 0.5) * 14, life: 1 });
+  }
+  for (i = steam.length - 1; i >= 0; i--) {
+    var s = steam[i]; s.life -= dt * 0.75; if (s.life <= 0) { steam.splice(i, 1); continue; }
+    s.y += s.vy * dt; s.x += s.vx * dt + Math.sin(s.y / 18) * 0.4; s.r += dt * 22;
+    var g = cx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r);
+    g.addColorStop(0, 'rgba(225,215,205,' + 0.22 * s.life + ')'); g.addColorStop(1, 'rgba(225,215,205,0)');
+    cx.fillStyle = g; cx.fillRect(s.x - s.r, s.y - s.r, s.r * 2, s.r * 2);
+  }
+}
+
+/* ---------- the lesson: by doing, with no words ---------- */
+function ghostAdvice() {
+  if (!S || S.done || S.upright || S.ghost <= 0) return null;
+  return M.advise(S.b, S.lesson ? 0.05 : 0.06);
+}
+function lessonTick(m) {
+  if (!S.lesson || S.done) return;
+  var adv = M.advise(S.b, 0.05), at = adv ? adv.l : S.focus;
+  if (adv) S.focus = adv.l;
+  var cold = M.heatAt(S.b, at) < M.HEAT.dullBelow + 0.04;
+  var done = m >= 0.7 && (!adv || m >= 0.85);
+  var want = firing ? '' : done ? 'quench' : cold ? 'fire' : S.b.blows === 0 ? 'strike' : '';
+  if (want !== S.want) { S.want = want; pulses(); }
+}
+function pulses() {
+  var w = S && S.lesson ? S.want : '';
+  $('fire').classList.toggle('pulse', w === 'fire' || (S && S.lesson && S.b.blows === 0 && !firing && w !== 'strike'));
+  $('quench').classList.toggle('pulse', w === 'quench');
+}
+
+/* ---------- actions ---------- */
+function strikeAt(clientX, clientY) {
+  if (!S || S.done || firing || S.pose > 0.2 || !started) return;
+  audioInit();
+  if (S.upright) return upsetBlow();
+  var r = cv.getBoundingClientRect(), x = clientX - r.left, y = clientY - r.top;
+  if (y < FY + 40) return;
+  var o = barOrigin(), l = (x - o[0]) / U, L0 = M.len(S.b);
+  var prev = { h: Float64Array.from(S.b.h), w: Float64Array.from(S.b.w) };
+  var res = M.strike(S.b, l, ham);
+  S.hamX = x;
+  if (res.kind === 'anvil') { anvilClank(); S.hamAnim = { x: x, l: Math.max(0, Math.min(L0 - 1e-6, l)), t: performance.now(), kind: 'dull' }; buzz(8); return; }
+  var lc = Math.max(0, Math.min(L0 - 1e-6, l));
+  S.hamAnim = { x: x, l: lc, t: performance.now(), kind: res.kind };
+  S.focus = lc;
+  S.flash = { t: performance.now(), kind: res.kind, l: lc, hm: ham, oldL: L0, prev: S.oi === 0 && res.kind === 'ok' ? prev : null };
+  if (res.kind !== 'ok') S.shud = performance.now();
+  else if (res.grew > 0) S.sq = { t: performance.now(), ci: res.i, g: res.grew * U };
+  blowSound(res, ham);
+  var px = x, py = o[1] - res.h * TH / 2;
+  if (res.kind === 'ok') {
+    var n = REDUCED ? 4 : 6 + Math.round(14 * M.eff(res.T)), col = heatRGB(res.T + 0.12);
+    for (var k = 0; k < n; k++) parts.push({ x: px, y: py, vx: (Math.random() - 0.5) * 8, vy: -Math.random() * 6 - 1, life: 1, c: rgb(col) });
+    for (k = 0; k < 3; k++) parts.push({ x: px + (Math.random() - 0.5) * 20, y: py, vx: (Math.random() - 0.5) * 3, vy: -Math.random() * 2, life: 1, c: '#1a1210', flake: true });
+    shake = ham === 0 ? 3 : 2;
+    buzz(M.HAMS[ham].buzz);
+  } else if (res.kind === 'dull') {
+    shake = 1.5; buzz([10, 30, 10]);
+    for (k = 0; k < 7; k++) parts.push({ x: px + (Math.random() - 0.5) * 10, y: py, vx: (Math.random() - 0.5) * 3, vy: -Math.random() * 2.5, life: 1, c: '#8a8a90', flake: true });
+  } else { /* crack */
+    shake = 7; buzz([30, 40, 60]);
+    for (k = 0; k < 8; k++) parts.push({ x: px, y: py + 4, vx: (Math.random() - 0.5) * 4, vy: -Math.random() * 2, life: 1, c: '#2a2422', flake: true });
+  }
+  if (S.ghost > 0 && S.ghost < 99) S.ghost--;
+  if (S.lesson) {
+    if (S.b.blows <= 4) S.chalk = { from: S.L0, to: M.len(S.b), t: S.chalk ? S.chalk.t : performance.now() };
+    if (S.b.blows >= 4) { S.ghost = 0; }
+    else S.ghost = 99;
+  } else if (S.b.blows === 1 && P.lesson) {
+    S.chalk = { from: L0, to: M.len(S.b), t: performance.now() };
+  }
+  pulses();
+}
+function upsetBlow() {
+  var res = M.upset(S.b);
+  S.hamAnim = { up: true, t: performance.now() };
+  blowSound({ kind: res.kind, T: res.T, h: 1 }, 0, true);
+  if (res.kind === 'ok') { shake = 4; buzz(34); var o = barOrigin(); for (var k = 0; k < 8; k++) parts.push({ x: W * 0.46, y: AY - 4, vx: (Math.random() - 0.5) * 7, vy: -Math.random() * 4, life: 1, c: rgb(heatRGB(res.T + 0.1)) }); }
+  else if (res.kind === 'dull') { shake = 1.5; buzz([10, 30, 10]); }
+  else { shake = 7; buzz([30, 40, 60]); }
+}
+function toggleUpright(on) {
+  S.upright = on == null ? !S.upright : on;
+  $('upset').classList.toggle('on', S.upright);
+  $('ham').disabled = S.upright;
+  if (S.upright) P.best.__upset = 1;
+}
+function setHam(h) {
+  ham = h;
+  $('hamL').textContent = h ? 'peen' : 'flat';
+  $('hamIco').innerHTML = h
+    ? '<path d="M8 3h14l-3 6h-2l-3 10h-1L10 9H8z" fill="#8a8f98"/><path d="M15 9v12" stroke="#6a4a30" stroke-width="2"/>'
+    : '<path d="M6 3h18v4l-2 4H8L6 7z" fill="#8a8f98"/><path d="M15 11v10" stroke="#6a4a30" stroke-width="2"/>';
+}
+function fireOn(e) {
+  if (e) e.preventDefault();
+  if (!S || S.done || !started) return;
+  audioInit();
+  if (!firing) { firing = true; S.b.heats++; $('fire').classList.add('on'); bellowsSound(true); pulses(); }
+}
+function fireOff() {
+  if (!firing) return;
+  firing = false; $('fire').classList.remove('on'); bellowsSound(false); pulses();
+}
+function quench() {
+  if (!S || S.done || !started) return;
+  audioInit(); fireOff();
+  if (S.upright) toggleUpright(false);
+  S.done = true; S.quenchT = 0; S.quenchAt = performance.now(); steam = []; ripple = 1;
+  hiss(S.hot);
+  buzz([20, 60, 20]);
+  pulses();
+}
+
+/* ---------- mastery: three marks a commission, punched like a smith's stamps ---------- */
+var MK = [
+  { n: 'Good work', d: 'M3 9h14l-2 3h-3l1 4h3v2H5v-2h3l1-4H6.5C4 12 3 11 3 9z' },                     /* the anvil */
+  { n: 'within the heats', d: 'M10 2c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 1 1 1 2 2 3 1-2 1-4 1-7z' }, /* a flame */
+  { n: 'within the blows', d: 'M4 4h8v4H9v10H7V8H4z' }                                                  /* a hammer */
+];
+function markIcons(m, size) {
+  var h = '';
+  for (var i = 0; i < 3; i++) h += '<svg class="mk' + (m && m[i] ? ' on' : '') + '" viewBox="0 0 20 20" width="' + size + '" height="' + size + '" aria-label="' + MK[i].n + (m && m[i] ? ', earned' : ', not yet') + '"><circle cx="10" cy="10" r="9.2"/><path d="' + MK[i].d + '"/></svg>';
+  return h;
+}
+function recordMastery(key, b, g) {
+  var got = M.marks(b, g), m = P.mast[key] || { m: [false, false, false] }, fresh = [];
+  for (var i = 0; i < 3; i++) { if (got[i] && !m.m[i]) fresh.push(i); m.m[i] = m.m[i] || got[i]; }
+  if (g.sc >= 70) { m.h = Math.min(m.h || 999, b.heats); m.b = Math.min(m.b || 9999, b.blows); }
+  P.mast[key] = m;
+  return { got: got, fresh: fresh, all: m };
+}
+
+/* ---------- result: the piece on a plain board ---------- */
+function showResult() {
+  var g = M.grade(S.b), o = S.o, key = o.key, prev = P.best[key] || 0;
+  if (g.sc > prev) P.best[key] = g.sc;
+  if (g.pay) {
+    P.purse += g.pay;
+    var snap = M.snapshot(S.b);
+    P.rack.unshift({ k: key, sc: g.sc, g: g.g, L: snap.L, s: snap.s, d: Date.now() });
+    if (P.rack.length > 120) P.rack.length = 120;
+    if (S.oi === P.i && P.i < M.ORDERS.length) P.i++;
+  }
+  if (S.lesson && g.pay) P.lesson = true;
+  var ms = recordMastery(key, S.b, g), par = M.PAR[key];
+  save();
+  var piece = g.pay ? P.rack[0] : { k: key, sc: g.sc, g: g.g, L: M.snapshot(S.b).L, s: M.snapshot(S.b).s, scrap: true };
+  drawPhoto($('photo'), piece, g.pay ? P.mark : null);
+  $('gw').textContent = g.g; $('gw').className = 'gw r' + g.rank;
+  var who = o.who.charAt(0).toUpperCase() + o.who.slice(1);
+  $('cap1').innerHTML = '<b>' + o.n + '</b>. ' + (g.pay ? who + ' pays <b>' + g.pay + 'd</b>.' : 'Nobody pays for this one. It goes back in the scrap.');
+  var st = '<span>shape <b>' + Math.round(g.m * 100) + '</b></span><span>sound <b>' + Math.round(g.q * 100) + '</b></span>';
+  if (prev && g.pay) st += '<span>' + (g.sc > prev ? 'best yet, was <b>' + prev + '</b>' : 'best <b>' + prev + '</b>') + '</span>';
+  st += '<span class="parl"><b class="' + (ms.got[1] ? 'ok' : '') + '">' + S.b.heats + '</b> heats (par ' + par.h + '), <b class="' + (ms.got[2] ? 'ok' : '') + '">' + S.b.blows + '</b> blows (par ' + par.b + ')</span>';
+  st += '<span class="mks">' + markIcons(ms.got, 30) + '</span>';
+  if (ms.fresh.length) st += '<span class="parl">New mark' + (ms.fresh.length > 1 ? 's' : '') + ': ' + ms.fresh.map(function (i) { return MK[i].n; }).join(', ') + '.</span>';
+  else if (g.sc >= 70 && !(ms.all.m[1] && ms.all.m[2])) st += '<span class="parl">Fewer heats or fewer blows earn the other marks.</span>';
+  $('stats').innerHTML = st;
+  var allDone = P.i >= M.ORDERS.length;
+  $('nextB').style.display = g.pay ? '' : 'none';
+  $('nextB').textContent = allDone ? 'Choose a commission' : 'Next commission';
+  $('againB').textContent = g.pay ? 'Forge it again' : 'Try it again';
+  var needMark = g.pay && !P.mark;
+  $('marks').classList.toggle('on', needMark); $('resBody').style.display = needMark ? 'none' : '';
+  if (needMark) buildMarks(piece);
+  $('res').classList.add('on');
+  if (g.rank >= 2) setTimeout(function () { gradeBell(g.rank); }, 150);
+}
+function steelPiece(ctx, piece, x, y, u, th, mark) {
+  var L = piece.L, s = piece.s, n = s.length, k;
+  ctx.beginPath();
+  var px = function (k) { return x + (k + 0.5) / n * L * u; }, hh = function (k) { return s[k] / 99 * th / 2; };
+  ctx.moveTo(x, y - hh(0));
+  for (k = 0; k < n; k++) ctx.lineTo(px(k), y - hh(k));
+  ctx.lineTo(x + L * u, y - hh(n - 1) * 0.7); ctx.lineTo(x + L * u, y + hh(n - 1) * 0.7);
+  for (k = n - 1; k >= 0; k--) ctx.lineTo(px(k), y + hh(k));
+  ctx.lineTo(x, y + hh(0)); ctx.closePath();
+  var g = ctx.createLinearGradient(0, y - th / 2, 0, y + th / 2);
+  if (piece.scrap) { g.addColorStop(0, '#5a4a40'); g.addColorStop(1, '#2a2220'); }
+  else { g.addColorStop(0, '#9aa0a8'); g.addColorStop(0.4, '#5d6168'); g.addColorStop(0.55, '#3a3d42'); g.addColorStop(1, '#25272b'); }
+  ctx.fillStyle = g; ctx.fill();
+  ctx.save(); ctx.clip();
+  /* forge scale left in the hollows, brushed bright on the high spots */
+  ctx.globalAlpha = 0.35;
+  for (k = 0; k < 40; k++) { ctx.fillStyle = k % 3 ? '#1a1a1c' : '#b8bcc4'; ctx.fillRect(x + ((k * 97) % 100) / 100 * L * u, y - th / 2 + ((k * 53) % 100) / 100 * th, 3 + k % 4, 1); }
+  ctx.globalAlpha = 1; ctx.restore();
+  ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 1; ctx.stroke();
+  if (mark) {
+    var mk = Math.max(3, Math.min(n - 1, 4)), my = y, ms = Math.max(5, Math.min(hh(mk) * 1.2, th * 0.22));
+    drawMark(ctx, mark, x + (mk + 0.5) / n * L * u, my, ms, 'rgba(20,20,22,.8)', 'rgba(220,225,235,.35)');
+  }
+}
+function drawPhoto(c, piece, mark) {
+  var ctx = c.getContext('2d'), w = c.width, h = c.height;
+  /* a plain board: pale ash, lit from above */
+  var g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#d9cbb4'); g.addColorStop(1, '#a8967c');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  var r = mulberry(11);
+  ctx.strokeStyle = 'rgba(110,86,60,.14)'; ctx.lineWidth = 1.5;
+  for (var k = 0; k < 22; k++) {
+    var y0 = r() * h; ctx.beginPath(); ctx.moveTo(0, y0);
+    for (var x = 0; x <= w; x += 40) ctx.lineTo(x, y0 + Math.sin(x / 140 + k) * 6 + r() * 2);
+    ctx.stroke();
+  }
+  var lg = ctx.createRadialGradient(w / 2, h * 0.35, 40, w / 2, h * 0.5, w * 0.7);
+  lg.addColorStop(0, 'rgba(255,250,240,.25)'); lg.addColorStop(1, 'rgba(40,28,16,.35)');
+  ctx.fillStyle = lg; ctx.fillRect(0, 0, w, h);
+  var L = piece.L, u = Math.min(w * 0.82 / L, w * 0.42), th = u * 0.2, x0 = (w - L * u) / 2, y = h * 0.5;
+  /* soft shadow */
+  ctx.save(); ctx.filter = 'blur(10px)'; ctx.globalAlpha = 0.45; ctx.translate(6, 14);
+  steelPiece(ctx, { L: L, s: piece.s, scrap: true }, x0, y, u, th, null); ctx.restore();
+  ctx.filter = 'none';
+  steelPiece(ctx, piece, x0, y, u, th, mark);
+  /* the order's name, as a maker would chalk it on the board */
+  ctx.fillStyle = 'rgba(50,36,24,.7)'; ctx.font = 'italic ' + Math.round(h * 0.055) + 'px ' + getComputedStyle(document.body).fontFamily;
+  var o = M.ORDERS.filter(function (o) { return o.key === piece.k; })[0];
+  ctx.textAlign = 'left'; ctx.fillText(o ? o.n : '', w * 0.05, h * 0.92);
+  ctx.textAlign = 'right'; ctx.fillText(piece.sc + '', w * 0.95, h * 0.92);
+}
+
+/* ---------- touchmarks ---------- */
+var MARKS = ['star', 'moon', 'wheel', 'fish', 'cross', 'tri'];
+function drawMark(ctx, kind, x, y, s, fill, hi) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.beginPath();
+  var k, a;
+  if (kind === 'star') { for (k = 0; k < 10; k++) { a = -Math.PI / 2 + k * Math.PI / 5; var rr = k % 2 ? s * 0.42 : s; ctx[k ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); }
+  else if (kind === 'moon') { ctx.arc(0, 0, s, 0.5, Math.PI * 2 - 0.5); ctx.arc(s * 0.45, 0, s * 0.75, Math.PI * 2 - 0.9, 0.9, true); ctx.closePath(); }
+  else if (kind === 'wheel') { ctx.arc(0, 0, s, 0, 6.29); ctx.moveTo(s * 0.62, 0); ctx.arc(0, 0, s * 0.62, 0, 6.29, true);
+    for (k = 0; k < 3; k++) { a = k * Math.PI / 3; ctx.rect(-s * 0.12, -s * 0.7, s * 0.24, s * 1.4); ctx.rotate(Math.PI / 3); } }
+  else if (kind === 'fish') { ctx.moveTo(-s, -s * 0.55); ctx.quadraticCurveTo(0, -s * 1.1, s, 0); ctx.quadraticCurveTo(0, s * 1.1, -s, s * 0.55); ctx.lineTo(-s * 0.55, 0); ctx.closePath(); }
+  else if (kind === 'cross') { var t = s * 0.28; ctx.moveTo(-t, -s); ctx.lineTo(t, -s); ctx.lineTo(t, -t); ctx.lineTo(s, -t); ctx.lineTo(s, t); ctx.lineTo(t, t); ctx.lineTo(t, s); ctx.lineTo(-t, s); ctx.lineTo(-t, t); ctx.lineTo(-s, t); ctx.lineTo(-s, -t); ctx.lineTo(-t, -t); ctx.closePath(); }
+  else { ctx.moveTo(0, -s); ctx.lineTo(s * 0.95, s * 0.7); ctx.lineTo(-s * 0.95, s * 0.7); ctx.closePath(); ctx.moveTo(s * 0.25, s * 0.2); ctx.arc(0, s * 0.2, s * 0.25, 0, 6.29, true); }
+  if (hi) { ctx.save(); ctx.translate(0.8, 0.8); ctx.fillStyle = hi; ctx.fill('evenodd'); ctx.restore(); }
+  ctx.fillStyle = fill; ctx.fill('evenodd');
+  ctx.restore();
+}
+function buildMarks(piece) {
+  var grid = $('markgrid'); grid.innerHTML = '';
+  MARKS.forEach(function (m) {
+    var b = document.createElement('button'), c = document.createElement('canvas');
+    b.setAttribute('aria-label', 'Mark: ' + m);
+    c.width = 128; c.height = 128; var x = c.getContext('2d');
+    x.fillStyle = '#4a4d53'; x.fillRect(0, 0, 128, 128);
+    drawMark(x, m, 64, 64, 34, '#1a1b1e', 'rgba(220,225,235,.4)');
+    b.appendChild(c); grid.appendChild(b);
+    b.onclick = function () {
+      P.mark = m; save(); audioInit(); stampSound(); buzz(30);
+      drawPhoto($('photo'), piece, m);
+      $('marks').classList.remove('on'); $('resBody').style.display = '';
+    };
+  });
+}
+
+/* ---------- the rack ---------- */
+function openRack() {
+  var book = $('book'); book.innerHTML = '';
+  M.ORDERS.forEach(function (o, i) {
+    var b = document.createElement('button'), best = P.best[o.key];
+    b.disabled = i > P.i || (i === 0 && false);
+    var c = document.createElement('canvas'); c.width = 300; c.height = 32;
+    var x = c.getContext('2d'), bar = M.newBar(o);
+    var s = []; for (var k = 0; k < 40; k++) s.push(Math.round(o.f((k + 0.5) / 40) * 99));
+    steelPiece(x, { L: bar.Lt, s: s, scrap: !best }, 4, 16, 290 / 2.3, 28, null);
+    b.innerHTML = '<b>' + o.n + '</b>';
+    b.appendChild(c);
+    var sm = document.createElement('small'), ma = P.mast[o.key];
+    sm.textContent = best ? 'best ' + best + (best >= 86 ? ', a masterwork' : best >= 70 ? ', good work' : '') : (i > P.i ? 'not yet' : 'not yet made');
+    b.appendChild(sm);
+    if (i <= P.i) {
+      var mr = document.createElement('span'); mr.className = 'mks';
+      mr.innerHTML = markIcons(ma && ma.m, 22) + '<small>' + (ma && ma.h ? 'best ' + ma.h + ' heats, ' + ma.b + ' blows' : 'par ' + M.PAR[o.key].h + ' heats, ' + M.PAR[o.key].b + ' blows') + '</small>';
+      b.appendChild(mr);
+    }
+    b.onclick = function () { closeSheets(); newPiece(i); };
+    book.appendChild(b);
+  });
+  var wall = $('wall'); wall.innerHTML = '';
+  if (!P.rack.length) wall.innerHTML = '<div class="empty">Nothing yet. Pieces that pass hang here.</div>';
+  P.rack.slice(0, 60).forEach(function (p) {
+    var b = document.createElement('button'), c = document.createElement('canvas');
+    c.width = 320; c.height = 92;
+    var x = c.getContext('2d'), u = Math.min(300 / p.L, 140);
+    steelPiece(x, p, (320 - p.L * u) / 2, 46, u, Math.min(70, u * 0.2 * 1.6), P.mark);
+    var o = M.ORDERS.filter(function (o) { return o.key === p.k; })[0];
+    b.appendChild(c);
+    var sm = document.createElement('small'); sm.textContent = (o ? o.n : '') + ' · ' + p.sc; b.appendChild(sm);
+    b.onclick = function () { drawPhoto($('photo'), p, P.mark); $('gw').textContent = p.g; $('gw').className = 'gw r' + (p.sc >= 86 ? 3 : p.sc >= 70 ? 2 : 1);
+      $('cap1').innerHTML = '<b>' + (o ? o.n : '') + '</b>. Made ' + new Date(p.d).toLocaleDateString() + '.'; $('stats').innerHTML = '';
+      $('nextB').style.display = 'none'; $('againB').textContent = 'Back to the forge'; $('marks').classList.remove('on'); $('resBody').style.display = '';
+      $('rack').classList.remove('on'); $('res').classList.add('on'); S.viewing = true; };
+    wall.appendChild(b);
+  });
+  $('res').classList.remove('on');
+  $('rack').classList.add('on');
+}
+function closeSheets() { $('rack').classList.remove('on'); $('res').classList.remove('on'); }
+
+/* ---------- sound: all synthesised ---------- */
+var AC = null, master = null, NB = null, fireG = null, bellG = null, burnG = null;
+function audioInit() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = P.mute ? 0 : 0.9; master.connect(AC.destination);
+    NB = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
+    var d = NB.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    /* the fire's low breath, always there; the bellows on top of it when held */
+    fireG = loopNoise('lowpass', 260, 0.7, 0.05);
+    bellG = loopNoise('bandpass', 650, 0.8, 0);
+    burnG = loopNoise('highpass', 5000, 0.5, 0);
+  } catch (e) { AC = null; }
+}
+function loopNoise(type, f, q, g) {
+  var s = AC.createBufferSource(); s.buffer = NB; s.loop = true;
+  var fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+  var gn = AC.createGain(); gn.gain.value = g; s.connect(fl); fl.connect(gn); gn.connect(master); s.start();
+  return gn;
+}
+function noiseHit(t, type, f, q, g, dur) {
+  var s = AC.createBufferSource(); s.buffer = NB;
+  var fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+  var gn = AC.createGain(); gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  s.connect(fl); fl.connect(gn); gn.connect(master); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+}
+function partial(t, f, g, dur, type) {
+  var o = AC.createOscillator(), gn = AC.createGain(); o.type = type || 'sine'; o.frequency.value = f;
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(g, t + 0.004); gn.gain.exponentialRampToValueAtTime(0.0006, t + dur);
+  o.connect(gn); gn.connect(master); o.start(t); o.stop(t + dur + 0.05);
+}
+/* a blow: the steel's own ring rises in pitch as it cools and thins; the anvil rings under it */
+function blowSound(res, hm, upset) {
+  if (!AC) return;
+  var t = AC.currentTime, T = Math.max(0, Math.min(1.1, res.T || 0)), e = M.eff(T), h = res.h || 1;
+  var f0 = 380 + 560 * (1 - Math.min(1, T)) + 320 * (1 - h) + (hm ? 90 : 0);
+  if (res.kind === 'crack') {
+    noiseHit(t, 'highpass', 2400, 0.7, 0.55, 0.09);
+    partial(t, f0 * 1.9, 0.12, 0.25, 'square');
+    partial(t, 170, 0.25, 0.12);
+  } else if (res.kind === 'dull' && !upset) {
+    /* steel too cold to move: no soft give, a dead knock and a short sour ring that beats against itself */
+    noiseHit(t, 'bandpass', 700, 1.4, 0.4, 0.05);
+    partial(t, 150, 0.25, 0.06);
+    partial(t, f0 * 0.82, 0.09, 0.22, 'triangle'); partial(t, f0 * 0.82 * 1.07, 0.08, 0.22, 'triangle');
+    partial(t, f0 * 2.3, 0.03, 0.12);
+  } else {
+    var dull = res.kind === 'dull';
+    /* the soft thud of hot steel giving way */
+    noiseHit(t, 'lowpass', 240 + 1400 * (1 - e), 0.8, (upset ? 0.6 : 0.45) * (0.3 + e), 0.06 + 0.05 * e);
+    partial(t, upset ? 95 : 120, 0.35 * (0.3 + e), 0.09);
+    /* the ring: short and dark when hot, long and bright when not */
+    var rd = 0.1 + 0.7 * (1 - e) + (dull ? 0.3 : 0), rg = 0.05 + 0.2 * (1 - e) + (dull ? 0.12 : 0);
+    [[1, 1], [2.76, 0.45], [5.4, 0.2]].forEach(function (p) { partial(t, f0 * p[0], rg * p[1], rd / Math.sqrt(p[0])); });
+  }
+  /* the anvil's own voice */
+  [[1180, 0.05], [1795, 0.025], [2830, 0.015]].forEach(function (p) { partial(t + 0.003, p[0], p[1], 1.1); });
+}
+function tickSound() { if (!AC) return; var t = AC.currentTime + 0.05; partial(t, 2600, 0.012, 0.06); noiseHit(t, 'highpass', 4000, 0.7, 0.03, 0.03); }
+function anvilClank() { if (!AC) return; var t = AC.currentTime; [[1180, 0.12], [1795, 0.06], [2830, 0.04], [4100, 0.02]].forEach(function (p) { partial(t, p[0], p[1], 1.4); }); }
+function bellowsSound(on) { if (!AC) return; var t = AC.currentTime; bellG.gain.setTargetAtTime(on ? 0.16 : 0, t, 0.08); fireG.gain.setTargetAtTime(on ? 0.22 : 0.05, t, 0.3); }
+function burnSound(dt) { if (!AC) return; burnG.gain.setTargetAtTime(0.08, AC.currentTime, 0.05); burnG.gain.setTargetAtTime(0, AC.currentTime + 0.15, 0.1); }
+function hiss(T) {
+  if (!AC) return; var t = AC.currentTime, g = 0.25 + 0.4 * Math.min(1, T);
+  noiseHit(t, 'highpass', 2200, 0.5, g, 1.6);
+  noiseHit(t, 'bandpass', 900, 1.2, g * 0.5, 0.9);
+  for (var k = 0; k < 14; k++) partial(t + 0.1 + Math.random() * 1.2, 180 + Math.random() * 260, 0.04 * Math.min(1, T + 0.2), 0.05);
+}
+function stampSound() { if (!AC) return; var t = AC.currentTime; partial(t, 140, 0.4, 0.15); noiseHit(t, 'lowpass', 900, 0.7, 0.4, 0.08); partial(t, 2300, 0.05, 0.4); }
+function gradeBell(rank) { if (!AC) return; var t = AC.currentTime; [[523, 0.07], [784, 0.05], [1046, rank > 2 ? 0.05 : 0.02]].forEach(function (p, i) { partial(t + i * 0.11, p[0], p[1], 1.6); }); }
+function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+function setMute(m) {
+  P.mute = m; save();
+  if (master) master.gain.setTargetAtTime(m ? 0 : 0.9, AC.currentTime, 0.05);
+  $('mx').style.display = m ? '' : 'none'; $('mw1').style.display = $('mw2').style.display = m ? 'none' : '';
+  $('muteB').setAttribute('aria-pressed', m ? 'true' : 'false');
+}
+/* the fire's small crackle */
+setInterval(function () { if (AC && started && !P.mute && Math.random() < (firing ? 0.9 : 0.35)) noiseHit(AC.currentTime, 'highpass', 3000 + Math.random() * 3000, 1, 0.03 + Math.random() * 0.04, 0.02); }, 140);
+
+/* ---------- title card art: a bar glowing on a dark field ---------- */
+function drawTitleArt() {
+  var c = $('tcv'), x = c.getContext('2d'), w = c.width, h = c.height;
+  var g = x.createRadialGradient(w / 2, h * 0.62, 4, w / 2, h * 0.62, w * 0.6);
+  g.addColorStop(0, 'rgba(255,130,40,.45)'); g.addColorStop(0.4, 'rgba(120,30,10,.2)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+  var s = []; for (var k = 0; k < 40; k++) { var u = (k + 0.5) / 40; s.push(Math.round((u < 0.3 ? 0.34 : M.lerp(0.95, 0.1, Math.pow((u - 0.3) / 0.7, 1.4))) * 99)); }
+  var L = 2.2, uu = w * 0.82 / L, th = uu * 0.22, x0 = (w - L * uu) / 2, y0 = h * 0.6;
+  x.beginPath(); x.moveTo(x0, y0 - s[0] / 99 * th / 2);
+  for (k = 0; k < 40; k++) x.lineTo(x0 + (k + 0.5) / 40 * L * uu, y0 - s[k] / 99 * th / 2);
+  x.lineTo(x0 + L * uu, y0); for (k = 39; k >= 0; k--) x.lineTo(x0 + (k + 0.5) / 40 * L * uu, y0 + s[k] / 99 * th / 2); x.lineTo(x0, y0 + s[0] / 99 * th / 2); x.closePath();
+  var lg = x.createLinearGradient(x0, 0, x0 + L * uu, 0);
+  lg.addColorStop(0, rgb(heatRGB(0.25))); lg.addColorStop(0.35, rgb(heatRGB(0.5))); lg.addColorStop(0.7, rgb(heatRGB(0.85))); lg.addColorStop(1, rgb(heatRGB(1.0)));
+  x.shadowColor = 'rgba(255,150,50,.8)'; x.shadowBlur = 24; x.fillStyle = lg; x.fill(); x.shadowBlur = 0;
+  x.fillStyle = '#121214'; x.fillRect(w * 0.18, y0 + th * 0.5 + 1, w * 0.64, 10);
+}
+
+/* ---------- wiring ---------- */
+cv.addEventListener('pointerdown', function (e) { strikeAt(e.clientX, e.clientY); });
+var fb = $('fire');
+fb.addEventListener('pointerdown', function (e) { try { fb.setPointerCapture(e.pointerId); } catch (x) {} fireOn(e); });
+fb.addEventListener('pointerup', fireOff); fb.addEventListener('pointercancel', fireOff); fb.addEventListener('lostpointercapture', fireOff);
+fb.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+fb.addEventListener('keydown', function (e) { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) fireOn(e); });
+fb.addEventListener('keyup', fireOff);
+$('ham').onclick = function () { if (S && !S.upright) { setHam(1 - ham); audioInit(); if (AC) partial(AC.currentTime, 900, 0.04, 0.2); } };
+$('upset').onclick = function () { if (S && !S.done) { fireOff(); toggleUpright(); audioInit(); } };
+$('quench').onclick = quench;
+$('nextB').onclick = function () {
+  closeSheets();
+  if (P.i >= M.ORDERS.length) return openRack();
+  newPiece(orderIndex());
+};
+$('againB').onclick = function () { var v = S.viewing; closeSheets(); if (v) { S.viewing = false; if (!S.done) return; } newPiece(S.oi, true); };
+$('toRackB').onclick = openRack;
+$('rackB').onclick = function () { if (firing) return; openRack(); };
+$('rackX').onclick = function () { closeSheets(); if (S && S.done) newPiece(orderIndex()); };
+$('muteB').onclick = function () { audioInit(); setMute(!P.mute); };
+$('startB').onclick = function () { audioInit(); started = true; $('title').classList.remove('on'); };
+window.addEventListener('resize', size);
+document.addEventListener('visibilitychange', function () { if (document.hidden) { fireOff(); if (AC) AC.suspend(); } else if (AC && started) AC.resume(); });
+
+setMute(!!P.mute);
+size(); newPiece(orderIndex());
+drawTitleArt();
+$('title').classList.add('on');
+requestAnimationFrame(frame);
+window.TEMPER = { get S() { return S; }, P: P, M: M, strikeAt: strikeAt, fireOn: fireOn, fireOff: fireOff, quench: quench, geo: function () { return { U: U, TH: TH, X0: X0, AY: AY, FY: FY, W: W, H: H, origin: barOrigin() }; } };
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=' + STAMP).catch(function () {}); });
+}
+})();
+</script>
+</body>
+</html>

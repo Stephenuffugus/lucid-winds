@@ -1,0 +1,17 @@
+{
+  "name": "TEMPER",
+  "short_name": "TEMPER",
+  "description": "A forge at night. Heat the bar, hammer it to the outline before it cools, quench it. Seven commissions and a rack of everything you have made.",
+  "id": "/satellites/temper/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080605",
+  "theme_color": "#080605",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1424">
+<meta name="description" content="Fold paper into a wedge, snip it, and watch a snowflake open. Hang it in a winter window, print it, or send it to someone as a link.">
+<title>Snowfold</title>
+<link rel="manifest" href="./manifest.webmanifest?v=20261122b">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+:root{--ink:#0b1424;--deep:#121f36;--line:#2b3d5c;--frost:#e3ebf4;--dim:#9fb0c8;--amber:#f0b46a;--paper:#f6f3ec;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--frost);font-family:var(--serif);overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding-top:var(--st)}
+header{display:flex;align-items:center;gap:8px;padding:6px 10px 2px 12px;min-height:56px}
+.brand{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+#logo{width:30px;height:30px;flex:none}
+h1{margin:0;font-weight:400;font-size:21px;letter-spacing:.16em;font-variant:small-caps;white-space:nowrap;color:var(--frost)}
+h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:normal;font-size:17px;margin:0 .1em}
+.icon{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:transparent;display:grid;place-items:center;flex:none}
+.icon svg{width:22px;height:22px}
+.pill{height:48px;padding:0 18px;border-radius:24px;border:1px solid var(--line);background:#16243d;font-size:16px;flex:none}
+#stage{flex:1;min-height:0;position:relative;touch-action:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hint{position:absolute;left:12px;right:12px;bottom:6px;text-align:center;font-size:15px;line-height:1.35;color:var(--dim);pointer-events:none;transition:opacity .4s;text-shadow:0 1px 4px #0b1424}
+.tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:6px 8px calc(8px + var(--sb))}
+#winTools{grid-template-columns:1fr 1fr}
+.t{background:#14223a;border:1px solid var(--line);border-radius:12px;min-height:56px;font-size:14px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1}
+.t svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.t.go{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.t.glow{box-shadow:0 0 0 2px var(--amber),0 0 18px #f0b46a88}
+.t:active{transform:translateY(1px)}.t:disabled{opacity:.38}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.hide{display:none!important}
+/* sheets */
+.veil{position:fixed;inset:0;background:#050a14b0;display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet{width:100%;max-width:560px;background:#111d31;border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:14px 14px calc(14px + var(--sb));max-height:92%;overflow:auto}
+.sheet h2{margin:2px 0 10px;font-weight:400;font-size:19px;letter-spacing:.06em}
+.sheet p{margin:0 0 12px;color:var(--dim);font-size:15px;line-height:1.4}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.sw{width:48px;height:48px;border-radius:50%;border:2px solid transparent;padding:0}
+.sw.on{border-color:var(--amber);box-shadow:0 0 0 3px #111d31 inset}
+.fo{min-width:72px;height:48px;border-radius:24px;border:1px solid var(--line);background:#14223a;font-size:16px}
+.fo.on{background:var(--frost);color:var(--ink)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.b{min-height:52px;border-radius:12px;border:1px solid var(--line);background:#16243d;font-size:16px;padding:6px 8px}
+.b.go{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.b.wide{grid-column:1/-1}
+.b.quiet{background:transparent}
+#prev{display:block;margin:0 auto 12px;width:min(62vw,240px);height:min(62vw,240px)}
+#picImg{display:block;max-width:100%;max-height:60vh;margin:0 auto 10px;border-radius:8px;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+#linkBox{width:100%;min-height:48px;font:14px/1.3 ui-monospace,Menlo,monospace;background:#0b1424;color:var(--frost);border:1px solid var(--line);border-radius:10px;padding:10px;user-select:text;-webkit-user-select:text;margin-bottom:10px;word-break:break-all}
+.gift{position:absolute;left:0;right:0;bottom:0;padding:16px 16px 18px;text-align:center;background:linear-gradient(#0b142400,#0b1424 40%)}
+.gift p{margin:0 0 12px;font-size:17px;line-height:1.35}
+.gift .btns{max-width:420px;margin:0 auto}
+#print{display:none}
+@media print{
+  @page{margin:12mm}
+  html,body{background:#fff;color:#000;height:auto}
+  body>*{display:none!important}
+  #print{display:block!important;color:#000;font-family:Georgia,serif}
+  #print h2{font-weight:400;font-size:18pt;margin:0 0 4mm}
+  #print p{font-size:11pt;line-height:1.4;margin:0 0 3mm}
+  #print .two{display:flex;gap:8mm;align-items:flex-end}
+  #print img.tpl{height:105mm}
+  #print img.fl{width:70mm}
+}
+@media (max-height:680px){header{min-height:52px;padding-top:2px}.t{min-height:52px}#hint{font-size:14px}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <div class="brand"><canvas id="logo" width="60" height="60" aria-hidden="true"></canvas><h1>Snow<i>fold</i></h1></div>
+    <button class="icon" id="mute" aria-label="Sound is on" title="Sound"></button>
+    <button class="pill" id="swap">Window</button>
+  </header>
+  <main id="stage">
+    <canvas id="cv" role="img" aria-label="Folded paper below, the open snowflake above. Drag across the paper to cut it."></canvas>
+    <div id="hint"></div>
+    <div class="gift hide" id="gift">
+      <p id="giftText">Someone cut a snowflake for you.</p>
+      <div class="btns" id="giftBtns"><button class="b go wide" id="gUnfold">Unfold it</button></div>
+    </div>
+  </main>
+  <nav class="tools" id="cutTools">
+    <button class="t" id="bSize" aria-label="Scissors size"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.6"/><circle cx="6" cy="6" r="2.6"/><path d="M8.2 16.6 20 6M8.2 7.4 20 18"/></svg><span id="bSizeL">Medium</span></button>
+    <button class="t" id="bUndo" disabled><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12h-2" transform="translate(0 -6)"/></svg>Undo</button>
+    <button class="t" id="bFresh"><svg viewBox="0 0 24 24"><path d="M12 3v18M12 3 7.5 21M12 3l4.5 18"/></svg>New sheet</button>
+    <button class="t" id="bPaper"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M4.6 7.8l14.8 8.4M4.6 16.2l14.8-8.4"/></svg>Paper</button>
+    <button class="t go" id="bHang"><svg viewBox="0 0 24 24"><path d="M12 2v7"/><path d="M12 9l2.3 3.9 4.4.2-2.9 3.3 1.2 4.3L12 20.5l-4.9 2.2 1.2-4.3-2.9-3.3 4.4-.2z"/></svg>Hang it</button>
+  </nav>
+  <nav class="tools hide" id="winTools">
+    <button class="t" id="wCut"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.6"/><circle cx="6" cy="6" r="2.6"/><path d="M8.2 16.6 20 6M8.2 7.4 20 18"/></svg>Cut another</button>
+    <button class="t" id="wPic"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M12 5v14M3.5 12h17"/></svg>Window picture</button>
+  </nav>
+</div>
+
+<div class="veil hide" id="paperV"><div class="sheet" role="dialog" aria-label="Paper">
+  <h2>Paper</h2>
+  <div class="row" id="swatches"></div>
+  <p>How many points. Your cuts carry over.</p>
+  <div class="row" id="folds"></div>
+  <div class="btns"><button class="b go wide" id="paperDone">Done</button></div>
+  <p style="margin:12px 0 0;text-align:center"><a href="./privacy.html" style="color:var(--dim);display:inline-block;padding:12px">Privacy: nothing leaves your phone</a></p>
+</div></div>
+
+<div class="veil hide" id="flakeV"><div class="sheet" role="dialog" aria-label="This snowflake">
+  <canvas id="prev" width="480" height="480"></canvas>
+  <h2 id="flakeTitle">This snowflake</h2>
+  <div class="btns">
+    <button class="b go wide" id="fLink">Send it as a link</button>
+    <button class="b" id="fPng">Save picture</button>
+    <button class="b" id="fNight">On a night window</button>
+    <button class="b" id="fPrint">Print to cut</button>
+    <button class="b" id="fEdit">Cut a copy</button>
+    <button class="b" id="fTake">Take it down</button>
+    <button class="b quiet" id="fClose">Close</button>
+  </div>
+</div></div>
+
+<div class="veil hide" id="picV"><div class="sheet" role="dialog" aria-label="Picture">
+  <img id="picImg" alt="Your snowflake">
+  <p id="picText">Press and hold the picture to save it.</p>
+  <div class="btns"><button class="b wide" id="picClose">Close</button></div>
+</div></div>
+
+<div class="veil hide" id="linkV"><div class="sheet" role="dialog" aria-label="Link">
+  <h2>The link</h2>
+  <p id="linkText">Anyone who opens it watches your snowflake unfold.</p>
+  <div id="linkBox"></div>
+  <div class="btns"><button class="b go" id="linkCopy">Copy</button><button class="b" id="linkClose">Close</button></div>
+</div></div>
+
+<div id="print"></div>
+<script id="ps-core">
+/* SNOWFOLD core: the paper, the cuts, the pieces that fall, the link. No DOM here, so node can test it. */
+var PS = (function () {
+  'use strict';
+  var RAD = 500;                    // paper radius in cells
+  var FOLDS = [6, 8, 12];           // points on the finished flake
+  /* scissors half widths in cells: fine, medium, bold. The 12 point wedge is half as wide, so its blades are
+     narrower: with the 6 point widths a bold cut lost half the paper at once in 11 of 30 runs (test/play.mjs). */
+  var BRUSH = { 6: [5, 10, 18], 8: [5, 10, 16], 12: [4, 8, 13] };
+  function blade(g, b) { return BRUSH[g.n][b]; }
+  var COLOURS = [
+    { name: 'White', rgb: [246, 243, 236] },
+    { name: 'Cream', rgb: [238, 226, 199] },
+    { name: 'Frost', rgb: [206, 223, 238] },
+    { name: 'Rose', rgb: [240, 203, 206] },
+    { name: 'Sage', rgb: [203, 218, 192] },
+    { name: 'Gold', rgb: [222, 186, 112] }
+  ];
+  var LIM = { strokes: 400, pts: 2000, total: 20000, lo: -64, hi: RAD + 64, chars: 16000 };
+
+  /* The wedge: apex at the origin, fold A along +y, fold B at angle th from +y toward +x. */
+  function geo(n) {
+    var th = Math.PI / n;
+    var MW = Math.ceil(RAD * Math.sin(th)) + 2, MH = RAD + 1;
+    /* literal tangents: Math.tan may differ in the last bit between engines, and a shared link must cut the same */
+    var tanB = n === 6 ? 0.5773502691896257 : n === 8 ? 0.41421356237309503 : 0.2679491924311227;
+    return { n: n, th: th, MW: MW, MH: MH, RAD: RAD, tanB: tanB };
+  }
+  function inside(g, x, y) {         // a point is paper if it is inside the sector
+    if (x < 0 || y < 0) return false;
+    if (x * x + y * y > RAD * RAD) return false;
+    return x <= y * g.tanB + 1e-9;
+  }
+  function blank(g) {
+    var m = new Uint8Array(g.MW * g.MH);
+    for (var j = 0; j < g.MH; j++) for (var i = 0; i < g.MW; i++) if (inside(g, i + 0.5, j + 0.5)) m[j * g.MW + i] = 1;
+    return m;
+  }
+  /* carve one stroke: every cell whose centre is within the blade half width of the path goes */
+  var gone = 0;
+  function carve(g, m, st) {
+    var r = BRUSH[g.n][st.b], p = st.p, r2 = r * r, n = p.length / 2;
+    gone = 0;
+    for (var k = 0; k < n; k++) {
+      var ax = p[k * 2], ay = p[k * 2 + 1];
+      var bx = k + 1 < n ? p[k * 2 + 2] : ax, by = k + 1 < n ? p[k * 2 + 3] : ay;
+      if (k + 1 >= n && n > 1) break;
+      carveSeg(g, m, ax, ay, bx, by, r, r2);
+    }
+    return gone;
+  }
+  function carveSeg(g, m, ax, ay, bx, by, r, r2) {
+    var x0 = Math.max(0, Math.floor(Math.min(ax, bx) - r)), x1 = Math.min(g.MW - 1, Math.ceil(Math.max(ax, bx) + r));
+    var y0 = Math.max(0, Math.floor(Math.min(ay, by) - r)), y1 = Math.min(g.MH - 1, Math.ceil(Math.max(ay, by) + r));
+    var dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+    for (var j = y0; j <= y1; j++) {
+      for (var i = x0; i <= x1; i++) {
+        var cx = i + 0.5 - ax, cy = j + 0.5 - ay, t = L ? (cx * dx + cy * dy) / L : 0;
+        if (t < 0) t = 0; else if (t > 1) t = 1;
+        var ex = cx - t * dx, ey = cy - t * dy;
+        if (ex * ex + ey * ey <= r2 && m[j * g.MW + i]) { m[j * g.MW + i] = 0; gone++; }
+      }
+    }
+    return [x0, y0, x1, y1];
+  }
+  /* Real paper: after a cut, only the biggest piece stays in your hand. A piece's size on the open
+     flake depends on which folds it touches: both folds (or the centre) makes one ring of 2n copies,
+     one fold makes pairs, no fold makes 2n loose bits. Everything else drops. Returns the dropped cells. */
+  var buf = null, stk = null;
+  function islands(g, m) {
+    var W = g.MW, H = g.MH;
+    if (!buf || buf.length < W * H) { buf = new Int32Array(W * H); stk = new Int32Array(W * H); }
+    var lab = buf, stack = stk; lab.fill(0, 0, W * H);
+    var comps = [], best = -1, bestSize = -1, id = 0;
+    for (var s = 0; s < W * H; s++) {
+      if (!m[s] || lab[s]) continue;
+      id++; var sp = 0, area = 0, tA = false, tB = false; stack[sp++] = s; lab[s] = id;
+      while (sp) {
+        var c = stack[--sp], cj = (c / W) | 0, ci = c - cj * W; area++;
+        if (ci === 0) tA = true;
+        if (!tB && (ci + 1.5) > (cj + 0.5) * g.tanB) tB = true;   // within a cell of fold B
+        if (ci > 0 && m[c - 1] && !lab[c - 1]) { lab[c - 1] = id; stack[sp++] = c - 1; }
+        if (ci < W - 1 && m[c + 1] && !lab[c + 1]) { lab[c + 1] = id; stack[sp++] = c + 1; }
+        if (cj > 0 && m[c - W] && !lab[c - W]) { lab[c - W] = id; stack[sp++] = c - W; }
+        if (cj < H - 1 && m[c + W] && !lab[c + W]) { lab[c + W] = id; stack[sp++] = c + W; }
+      }
+      var piece = area * (tA && tB ? 2 * g.n : (tA || tB) ? 2 : 1);
+      comps.push(piece);
+      if (piece > bestSize) { bestSize = piece; best = id; }
+    }
+    var dropped = 0, drop = null;
+    if (comps.length > 1) {
+      drop = new Uint8Array(W * H);
+      for (var q = 0; q < W * H; q++) if (lab[q] && lab[q] !== best) { m[q] = 0; drop[q] = 1; dropped++; }
+    }
+    return { pieces: comps.length, dropped: dropped, drop: drop };
+  }
+  function replay(g, strokes) {
+    var m = blank(g);
+    for (var k = 0; k < strokes.length; k++) { if (carve(g, m, strokes[k])) islands(g, m); }
+    return m;
+  }
+  function area(m) { var a = 0; for (var i = 0; i < m.length; i++) a += m[i]; return a; }
+
+  /* Ramer Douglas Peucker on integer points; keeps first and last */
+  function simplify(p, tol) {
+    var n = p.length / 2; if (n <= 2) return p.slice();
+    var keep = new Uint8Array(n); keep[0] = keep[n - 1] = 1;
+    var st = [[0, n - 1]];
+    while (st.length) {
+      var se = st.pop(), a = se[0], b = se[1], ax = p[a * 2], ay = p[a * 2 + 1], bx = p[b * 2], by = p[b * 2 + 1];
+      var dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy), md = -1, mi = -1;
+      for (var i = a + 1; i < b; i++) {
+        var d = L ? Math.abs((p[i * 2] - ax) * dy - (p[i * 2 + 1] - ay) * dx) / L : Math.hypot(p[i * 2] - ax, p[i * 2 + 1] - ay);
+        if (d > md) { md = d; mi = i; }
+      }
+      if (md > tol) { keep[mi] = 1; st.push([a, mi], [mi, b]); }
+    }
+    var out = []; for (var k = 0; k < n; k++) if (keep[k]) out.push(p[k * 2], p[k * 2 + 1]);
+    return out;
+  }
+  function clampI(v) { v = Math.round(v); return v < LIM.lo ? LIM.lo : v > LIM.hi ? LIM.hi : v; }
+
+  /* ---- the link: bytes, then base64url. Version 1 = raw bytes, version 2 = deflated (done by the page) ---- */
+  function bytesOf(sheet) {
+    var out = [];
+    function vu(v) { do { var b = v & 127; v = v >>> 7; out.push(v ? b | 128 : b); } while (v); }
+    function vz(v) { vu(v < 0 ? (-v * 2 - 1) : v * 2); }
+    out.push(FOLDS.indexOf(sheet.fold), sheet.col | 0);
+    vu(sheet.strokes.length);
+    sheet.strokes.forEach(function (st) {
+      out.push(st.b); var n = st.p.length / 2; vu(n);
+      var px = 0, py = 0;
+      for (var i = 0; i < n; i++) { var x = st.p[i * 2], y = st.p[i * 2 + 1]; vz(x - px); vz(y - py); px = x; py = y; }
+    });
+    return new Uint8Array(out);
+  }
+  function fail(why) { var e = new Error(why); e.ps = true; throw e; }
+  function sheetOf(bytes) {
+    if (!bytes || !ArrayBuffer.isView(bytes) || bytes.BYTES_PER_ELEMENT !== 1 || bytes.length < 3 || bytes.length > 60000) fail('size');
+    var i = 0;
+    function byte() { if (i >= bytes.length) fail('short'); return bytes[i++]; }
+    function vu() { var v = 0, sh = 0, b; do { if (sh > 14) fail('varint'); b = byte(); v |= (b & 127) << sh; sh += 7; } while (b & 128); return v; }
+    function vz() { var u = vu(); return (u & 1) ? -((u + 1) / 2) : u / 2; }
+    var fi = byte(); if (fi > 2) fail('fold');
+    var col = byte(); if (col >= COLOURS.length) fail('colour');
+    var ns = vu(); if (ns > LIM.strokes) fail('strokes');
+    var strokes = [], total = 0;
+    for (var s = 0; s < ns; s++) {
+      var b = byte(); if (b > 2) fail('brush');
+      var n = vu(); if (n < 1 || n > LIM.pts) fail('points');
+      total += n; if (total > LIM.total) fail('total');
+      var p = new Array(n * 2), x = 0, y = 0;
+      for (var k = 0; k < n; k++) {
+        x += vz(); y += vz();
+        if (!isFinite(x) || !isFinite(y) || x < LIM.lo || x > LIM.hi || y < LIM.lo || y > LIM.hi) fail('range');
+        p[k * 2] = x; p[k * 2 + 1] = y;
+      }
+      strokes.push({ b: b, p: p });
+    }
+    if (i !== bytes.length) fail('trailing');
+    return { fold: FOLDS[fi], col: col, strokes: strokes };
+  }
+  var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  function b64(bytes) {
+    var s = '', i;
+    for (i = 0; i + 2 < bytes.length; i += 3) { var v = bytes[i] << 16 | bytes[i + 1] << 8 | bytes[i + 2]; s += B64[v >> 18] + B64[v >> 12 & 63] + B64[v >> 6 & 63] + B64[v & 63]; }
+    var r = bytes.length - i;
+    if (r === 1) { var a = bytes[i] << 16; s += B64[a >> 18] + B64[a >> 12 & 63]; }
+    else if (r === 2) { var c = bytes[i] << 16 | bytes[i + 1] << 8; s += B64[c >> 18] + B64[c >> 12 & 63] + B64[c >> 6 & 63]; }
+    return s;
+  }
+  function unb64(s) {
+    if (typeof s !== 'string' || !/^[A-Za-z0-9_-]*$/.test(s) || s.length % 4 === 1) fail('chars');
+    var out = new Uint8Array(Math.floor(s.length * 3 / 4)), o = 0, acc = 0, bits = 0;
+    for (var i = 0; i < s.length; i++) {
+      acc = acc << 6 | B64.indexOf(s[i]); bits += 6;
+      if (bits >= 8) { bits -= 8; out[o++] = acc >> bits & 255; }
+    }
+    return out.subarray(0, o);
+  }
+  /* code = version char + base64url */
+  function encodeRaw(sheet) { return '1' + b64(bytesOf(sheet)); }
+  /* split a code into its version and bytes; strict */
+  function parseCode(code) {
+    if (typeof code !== 'string' || code.length < 3 || code.length > LIM.chars) fail('length');
+    var v = code[0]; if (v !== '1' && v !== '2') fail('version');
+    return { v: v, bytes: unb64(code.slice(1)) };
+  }
+  function decodeRaw(code) { var c = parseCode(code); if (c.v !== '1') fail('version'); return sheetOf(c.bytes); }
+  function sameSheet(a, b) { return encodeRaw(a) === encodeRaw(b); }
+
+  /* sample the folded paper anywhere on the open flake: x,y in wedge cells with the centre at 0,0 */
+  function foldPoint(g, x, y) {
+    var r = Math.sqrt(x * x + y * y), f = Math.atan2(x, y), t2 = 2 * g.th;
+    f = ((f % t2) + t2) % t2; if (f > g.th) f = t2 - f;
+    return [r * Math.sin(f), r * Math.cos(f)];
+  }
+  function at(g, m, x, y) {
+    var q = foldPoint(g, x, y), i = Math.floor(q[0]), j = Math.floor(q[1]);
+    if (i < 0) i = 0; if (i >= g.MW || j < 0 || j >= g.MH) return 0;
+    return m[j * g.MW + i];
+  }
+
+  return { RAD: RAD, FOLDS: FOLDS, BRUSH: BRUSH, blade: blade, COLOURS: COLOURS, LIM: LIM, geo: geo, inside: inside, blank: blank,
+    carve: carve, carveSeg: carveSeg, islands: islands, replay: replay, area: area, simplify: simplify, clampI: clampI,
+    bytesOf: bytesOf, sheetOf: sheetOf, b64: b64, unb64: unb64, encodeRaw: encodeRaw, decodeRaw: decodeRaw,
+    parseCode: parseCode, sameSheet: sameSheet, foldPoint: foldPoint, at: at };
+})();
+if (typeof module !== 'undefined') module.exports = PS;
+</script>
+<script>
+(function () {
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+var cv = $('cv'), cx = cv.getContext('2d');
+var RAD = PS.RAD, P = 6;                       // texture padding in cells, mirrored past each fold
+var reduce = false;
+try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+var KEY = 'snowfold', MAXHUNG = 12, FIRST_TIP = 'Drag across the folded paper to cut it.';
+
+/* ---------------- saved state ---------------- */
+var save = { v: 1, draft: null, hung: [], mute: false, brush: 1, cuts: 0, taught: false };
+var OLD_KEY = 'paper' + '-snow';               // the working title until 22 Nov; read once, moved, removed
+function load() {
+  try { if (localStorage.getItem(KEY) === null && localStorage.getItem(OLD_KEY) !== null) { localStorage.setItem(KEY, localStorage.getItem(OLD_KEY)); localStorage.removeItem(OLD_KEY); } } catch (e) {}
+  try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) { for (var k in s) save[k] = s[k]; } } catch (e) {}
+  if (!Array.isArray(save.hung)) save.hung = [];
+  save.hung = save.hung.filter(function (h) {
+    if (!h || typeof h.c !== 'string' || h.c.length >= PS.LIM.chars) return false;
+    try { PS.decodeRaw(h.c); return true; } catch (e) { return false; }
+  }).slice(-MAXHUNG);
+  if ([0, 1, 2].indexOf(save.brush) < 0) save.brush = 1;
+  save.mute = !!save.mute;
+}
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
+/* the prototype (SIXFOLD) kept up to eight PNG data URLs under "sixfold"; they still hang, as pictures */
+var legacy = [];
+function loadLegacy() {
+  try {
+    var arr = JSON.parse(localStorage.getItem('sixfold') || '[]');
+    if (Array.isArray(arr)) arr.forEach(function (u) {
+      if (typeof u === 'string' && u.indexOf('data:image/png;base64,') === 0 && u.length < 3e6) {
+        var img = new Image(); img.src = u; legacy.push({ img: img, url: u });
+      }
+    });
+  } catch (e) {}
+}
+function storeLegacy() { try { if (legacy.length) localStorage.setItem('sixfold', JSON.stringify(legacy.map(function (l) { return l.url; }))); else localStorage.removeItem('sixfold'); } catch (e) {} }
+
+/* ---------------- the sheet being cut ---------------- */
+var sheet = { fold: 6, col: 0, strokes: [] }, g, mask, base, T, undo = [];
+function cloneSheet(s) { return { fold: s.fold, col: s.col, strokes: s.strokes.map(function (k) { return { b: k.b, p: k.p.slice() }; }) }; }
+function setSheet(s) {
+  sheet = cloneSheet(s); g = PS.geo(sheet.fold); tremble = null;
+  mask = PS.replay(g, sheet.strokes); base = mask.slice();
+  T = makeTex(g, sheet.col); texAll(T, mask); flakeDirty = true; layout();
+}
+function pushUndo() { undo.push(cloneSheet(sheet)); if (undo.length > 60) undo.shift(); $('bUndo').disabled = false; }
+function keepDraft() { save.draft = PS.encodeRaw(sheet); persist(); }
+
+/* ---------------- paper texture: the wedge plus a mirrored margin, so the open flake has no seams ---------------- */
+var noiseCache = {};
+function paperNoise(w, h) {
+  var k = w + 'x' + h; if (noiseCache[k]) return noiseCache[k];
+  var n = new Float32Array(w * h), s = 1234567;
+  function rnd() { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }
+  for (var i = 0; i < n.length; i++) n[i] = rnd() - 0.5;
+  // long soft fibres: a few streaks along random directions
+  for (var f = 0; f < (w * h) / 900; f++) {
+    var x = rnd() * w, y = rnd() * h, a = rnd() * 6.28, L = 8 + rnd() * 26, v = (rnd() - 0.5) * 1.6;
+    for (var t = 0; t < L; t++) { var px = (x + Math.cos(a) * t) | 0, py = (y + Math.sin(a) * t) | 0; if (px >= 0 && py >= 0 && px < w && py < h) n[py * w + px] += v; }
+  }
+  return (noiseCache[k] = n);
+}
+function makeTex(g, col) {
+  var TW = g.MW + 2 * P, TH = RAD + 2 * P + 1, c = document.createElement('canvas'); c.width = TW; c.height = TH;
+  var d = document.createElement('canvas'); d.width = TW; d.height = TH;
+  var wc = document.createElement('canvas'); wc.width = TW; wc.height = TH;
+  var wd = document.createElement('canvas'); wd.width = TW; wd.height = TH;
+  return { g: g, TW: TW, TH: TH, cv: c, wc: wc, wdk: wd, ctx: c.getContext('2d'), dk: d, dctx: d.getContext('2d'), img: c.getContext('2d').createImageData(TW, TH),
+    dimg: d.getContext('2d').createImageData(TW, TH), raw: new Uint8Array(TW * TH), rgb: PS.COLOURS[col].rgb, noise: paperNoise(TW, TH) };
+}
+function texRegion(T, m, x0, y0, x1, y1) {     // region in local cells; recompute texels, blur, write
+  var g = T.g, TW = T.TW, TH = T.TH, raw = T.raw;
+  var a0 = Math.max(0, Math.floor(x0) + P - 1), a1 = Math.min(TW - 1, Math.ceil(x1) + P + 1);
+  var b0 = Math.max(0, RAD + P - Math.ceil(y1) - 1), b1 = Math.min(TH - 1, RAD + P - Math.floor(y0) + 1);
+  for (var ty = Math.max(0, b0 - 1); ty <= Math.min(TH - 1, b1 + 1); ty++) {
+    for (var tx = Math.max(0, a0 - 1); tx <= Math.min(TW - 1, a1 + 1); tx++) {
+      var x = tx - P + 0.5, y = RAD + P - ty - 0.5, v;
+      if (x >= 0 && y >= 0 && x <= y * g.tanB) { var i = x | 0, j = y | 0; v = (j < g.MH && i < g.MW) ? m[j * g.MW + i] : 0; }
+      else {
+        // the margin is only a few cells wide: past it there is no paper at all
+        var f = Math.atan2(x, y), rr = Math.sqrt(x * x + y * y), dd = 0;
+        if (f < 0) dd = f < -1.5 ? rr : rr * Math.sin(-f); else if (f > g.th) dd = f - g.th > 1.5 ? rr : rr * Math.sin(f - g.th);
+        v = dd > P ? 0 : PS.at(g, m, x, y);
+      }
+      raw[ty * TW + tx] = v;
+    }
+  }
+  var D = T.img.data, DD = T.dimg.data, rgb = T.rgb, N = T.noise;
+  for (ty = b0; ty <= b1; ty++) {
+    for (tx = a0; tx <= a1; tx++) {
+      var s = 0;
+      for (var oy = -1; oy <= 1; oy++) {
+        var yy = ty + oy; if (yy < 0 || yy >= TH) continue;
+        var row = yy * TW, wy = oy ? 1 : 2;
+        s += wy * ((tx > 0 ? raw[row + tx - 1] : 0) + 2 * raw[row + tx] + (tx < TW - 1 ? raw[row + tx + 1] : 0));
+      }
+      var o = (ty * TW + tx) * 4, nz = N[ty * TW + tx], k = 1 + nz * 0.05;
+      var r = rgb[0] * k, gg = rgb[1] * k, b = rgb[2] * k, al = s * 255 / 16;
+      D[o] = r; D[o + 1] = gg; D[o + 2] = b; D[o + 3] = al;
+      DD[o] = r * 0.62; DD[o + 1] = gg * 0.64; DD[o + 2] = b * 0.72; DD[o + 3] = al;
+    }
+  }
+  if (a1 >= a0 && b1 >= b0) {
+    T.ctx.putImageData(T.img, 0, 0, a0, b0, a1 - a0 + 1, b1 - b0 + 1);
+    T.dctx.putImageData(T.dimg, 0, 0, a0, b0, a1 - a0 + 1, b1 - b0 + 1);
+    // the wedge alone, without the mirrored margin, for the folded view
+    [[T.wc, T.cv], [T.wdk, T.dk]].forEach(function (pair) {
+      var w = pair[0].getContext('2d'); w.clearRect(0, 0, TW, TH); w.save();
+      w.beginPath(); w.moveTo(P, RAD + P); w.arc(P, RAD + P, RAD + 0.6, -Math.PI / 2, -Math.PI / 2 + g.th); w.closePath(); w.clip();
+      w.drawImage(pair[1], 0, 0); w.restore();
+    });
+  }
+}
+function texAll(T, m) { texRegion(T, m, -P, -P, T.g.MW + P, RAD + P); }
+function texDirty(T, m, bb) {                    // a cut near a fold also changes the mirrored margin
+  var e = 2 * P + 3; texRegion(T, m, bb[0] - e, bb[1] - e, bb[2] + e, bb[3] + e);
+}
+
+/* ---------------- drawing a whole flake from a texture ---------------- */
+function drawFlake(c, T, x, y, rpx, rot, opt) {
+  var g = T.g, n = g.n, th = g.th, k = rpx / RAD, eps = 1.2 / Math.max(rpx, 1);
+  opt = opt || {};
+  for (var f = 0; f < 2 * n; f++) {
+    var odd = f & 1;
+    c.save(); c.translate(x, y); c.rotate(rot + (odd ? (f + 1) * th : f * th));
+    c.beginPath(); c.moveTo(0, 0);
+    if (odd) c.arc(0, 0, rpx * 1.03, -Math.PI / 2 - th - eps, -Math.PI / 2 + eps);
+    else c.arc(0, 0, rpx * 1.03, -Math.PI / 2 - eps, -Math.PI / 2 + th + eps);
+    c.closePath(); c.clip();
+    c.scale(odd ? -k : k, k);
+    c.drawImage(opt.dark ? T.dk : T.cv, -P, -(RAD + P));
+    c.restore();
+  }
+}
+/* creases: the facets catch the light a little differently, and every fold leaves a line */
+function creases(c, g, x, y, rpx, rot, strength) {
+  var n = g.n, th = g.th;
+  c.save(); c.globalCompositeOperation = 'source-atop';
+  var lw = Math.max(0.5, rpx / 340), off = lw * 0.9;
+  for (var f = 0; f < 2 * n; f++) {
+    var a0 = rot + f * th - Math.PI / 2, ca = Math.cos(a0), sa = Math.sin(a0), side = (f & 1) ? 1 : -1;
+    var nx = -sa * off * side, ny = ca * off * side, L2 = rpx * 1.05, r0 = rpx * 0.03;
+    /* a crease is a groove: a shadow line and, beside it, the lit lip. Mountain and valley folds alternate, so the
+       lit side alternates too. No shading of whole facets. */
+    c.lineWidth = lw;
+    c.strokeStyle = 'rgba(40,50,80,' + (0.16 * strength) + ')';
+    c.beginPath(); c.moveTo(x + ca * r0, y + sa * r0); c.lineTo(x + ca * L2, y + sa * L2); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,' + (0.5 * strength) + ')';
+    c.beginPath(); c.moveTo(x + ca * r0 + nx, y + sa * r0 + ny); c.lineTo(x + ca * L2 + nx, y + sa * L2 + ny); c.stroke();
+  }
+  c.restore();
+}
+/* a flake as its own canvas, at any size: the share pictures, the window, the print */
+function renderFlake(s, rpx, opt) {
+  opt = opt || {};
+  var g2 = PS.geo(s.fold), m = opt.mask || PS.replay(g2, s.strokes), T2 = makeTex(g2, s.col);
+  if (opt.rgb) T2.rgb = opt.rgb;
+  texAll(T2, m);
+  var pad = Math.ceil(rpx * 0.04) + 2, c = document.createElement('canvas'); c.width = c.height = 2 * (rpx + pad);
+  var x = c.getContext('2d');
+  drawFlake(x, T2, rpx + pad, rpx + pad, rpx, 0);
+  if (!opt.flat) creases(x, g2, rpx + pad, rpx + pad, rpx, 0, 1);
+  c.pad = pad; c.r = rpx; c.mask = m; c.g = g2;
+  return c;
+}
+
+/* ---------------- sound: everything synthesised, nothing before the first touch ---------------- */
+var ac = null, master = null, noiseBuf = null;
+function audio() {
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = save.mute ? 0 : 1; master.connect(ac.destination);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 1.2, ac.sampleRate);
+    var d = noiseBuf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  } catch (e) { ac = null; }
+}
+function noise(t, dur, type, freq, q, vol, attack) {
+  var s = ac.createBufferSource(), f = ac.createBiquadFilter(), gn = ac.createGain();
+  s.buffer = noiseBuf; s.playbackRate.value = 0.8 + Math.random() * 0.4;
+  f.type = type; f.frequency.value = freq; f.Q.value = q;
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + (attack || 0.002)); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(gn); gn.connect(master); s.start(t, Math.random() * 0.8); s.stop(t + dur + 0.02);
+  return gn;
+}
+var lastSnip = 0;
+function snip(speed) {
+  vib(5);
+  if (!ac || save.mute) return;
+  var t = ac.currentTime; if (t - lastSnip < 0.055) return; lastSnip = t;
+  var v = Math.min(1, 0.45 + speed * 0.4);
+  noise(t, 0.035, 'bandpass', 4200 + Math.random() * 1600, 2.5, 0.22 * v);           // blades meeting
+  noise(t + 0.006, 0.06, 'highpass', 2600, 0.7, 0.09 * v);                            // the paper giving
+  var o = ac.createOscillator(), gn = ac.createGain();                                // the pivot tick
+  o.type = 'triangle'; o.frequency.value = 2300 + Math.random() * 400;
+  gn.gain.setValueAtTime(0.05 * v, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.018);
+  o.connect(gn); gn.connect(master); o.start(t); o.stop(t + 0.03);
+}
+function rustle(len) {
+  if (!ac || save.mute) return; var t = ac.currentTime;
+  for (var i = 0; i < 6; i++) noise(t + i * len / 7 + Math.random() * 0.04, 0.09 + Math.random() * 0.08, 'bandpass', 1400 + Math.random() * 2200, 0.9, 0.06 + Math.random() * 0.05, 0.01);
+}
+function flutter() { if (!ac || save.mute) return; var t = ac.currentTime; noise(t, 0.05, 'bandpass', 900, 1.2, 0.08); for (var i = 1; i < 4; i++) noise(t + i * 0.09, 0.07, 'bandpass', 1800 + i * 300, 1, 0.03); }
+function chime() {
+  if (!ac || save.mute) return;
+  [1318.5, 1975.5, 2637].forEach(function (f, i) {
+    var t = ac.currentTime + i * 0.11, o = ac.createOscillator(), gn = ac.createGain();
+    o.frequency.value = f; gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.05, t + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+    o.connect(gn); gn.connect(master); o.start(t); o.stop(t + 1.7);
+  });
+}
+/* Chrome counts a touch as a user gesture only when it ends, so a buzz on the very first pointerdown is refused and
+   logged. Nothing buzzes until the page has had one whole touch. */
+function vib(ms) {
+  try {
+    var ua = navigator.userActivation; if (ua ? !ua.hasBeenActive : !touched) return;
+    if (navigator.vibrate) navigator.vibrate(ms);
+  } catch (e) {}
+}
+var touched = false;
+window.addEventListener('pointerup', function () { touched = true; }, true);
+var SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>';
+function muteIcon() {
+  $('mute').innerHTML = SPK + (save.mute ? '<path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>' : '<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>');
+  $('mute').setAttribute('aria-label', save.mute ? 'Sound is off' : 'Sound is on');
+}
+
+/* ---------------- layout ---------------- */
+var W = 0, H = 0, dpr = 1, L = {}, view = 'cut', flakeCv = document.createElement('canvas'), flakeDirty = true;
+function layout() {
+  var r = $('stage').getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2.5, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  if (!g) return;
+  var hintH = 44, fr = Math.min(W * 0.4, H * 0.215), half = g.th / 2;
+  var avail = H - (2 * fr + 22) - hintH - 8;
+  var s = Math.min(avail / RAD, (W - 36) / (2 * RAD * Math.sin(half)), 1.25);
+  L = { fx: W / 2, fy: fr + 12, fr: fr, s: s, ax: W / 2, ay: H - hintH - 4, c: Math.cos(half), sn: Math.sin(half) };
+  // when the wedge is short, let the flake grow into the spare room
+  var used = RAD * s, spare = avail - used;
+  if (spare > 20) { L.fr = Math.min(W * 0.44, fr + spare / 2); L.fy = L.fr + 12; L.ay = Math.min(H - hintH - 4, L.fy + L.fr + 22 + used); }
+  var sz = Math.ceil(2 * L.fr * 1.06 * dpr) + 4; flakeCv.width = flakeCv.height = sz; flakeDirty = true;
+  sceneCache = null;
+}
+function toLocal(X, Y) { var dx = (X - L.ax) / L.s, dy = (L.ay - Y) / L.s; return [dx * L.c + dy * L.sn, dy * L.c - dx * L.sn]; }
+function toScreen(x, y) { return [L.ax + L.s * (x * L.c - y * L.sn), L.ay - L.s * (y * L.c + x * L.sn)]; }
+
+/* ---------------- cutting ---------------- */
+var drag = null, falling = [], tip = 0, ghostT = 0, lastFrameT = 0;
+function pointerXY(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+cv.addEventListener('pointerdown', function (e) {
+  audio();
+  if (view === 'win') return;            // the window answers on click: a sheet opened on touch-down was closed by the same tap's click
+  if (view !== 'cut' || gifting) return;
+  var q = pointerXY(e);
+  var p = toLocal(q[0], q[1]);
+  /* a touch on the open flake gives it a turn, unless it is near the paper: a cut may start just off the edge
+     (the guides do), and that must cut, not spin */
+  if (Math.hypot(q[0] - L.fx, q[1] - L.fy) < L.fr && !nearPaper(p)) { spinFlake(); return; }
+  if (tremble) settleTremble();
+  try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+  p = [PS.clampI(p[0]), PS.clampI(p[1])];
+  drag = { id: e.pointerId, pts: [p[0], p[1]], travel: 0, last: p, sx: q[0], sy: q[1], dir: -Math.PI / 2, t: performance.now(), open: 0 };
+  var bb = PS.carveSeg(g, mask, p[0], p[1], p[0], p[1], PS.blade(g, save.brush), PS.blade(g, save.brush) * PS.blade(g, save.brush));
+  texDirty(T, mask, bb); flakeDirty = true; snip(0.3);
+});
+cv.addEventListener('pointermove', function (e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; if (!evs.length) evs = [e];
+  for (var i = 0; i < evs.length; i++) moveTo(pointerXY(evs[i]));
+});
+function nearPaper(p) {                 // within 70 cells of the wedge, in wedge cells
+  var x = p[0], y = p[1], r = Math.hypot(x, y), a = Math.atan2(x, y), M = 70;
+  if (r > RAD + M) return false;
+  if (a >= 0 && a <= g.th) return true;
+  var off = a < 0 ? -a : a - g.th; return r * Math.sin(Math.min(off, Math.PI / 2)) < M;
+}
+function moveTo(q) {
+  var p = toLocal(q[0], q[1]); p = [PS.clampI(p[0]), PS.clampI(p[1])];
+  var l = drag.last, d = Math.hypot(p[0] - l[0], p[1] - l[1]);
+  if (d < 1) return;
+  var r = PS.blade(g, save.brush), bb = PS.carveSeg(g, mask, l[0], l[1], p[0], p[1], r, r * r);
+  texDirty(T, mask, bb); flakeDirty = true;
+  drag.pts.push(p[0], p[1]); drag.last = p;
+  var now = performance.now(), speed = d / Math.max(8, now - drag.t); drag.t = now;
+  drag.dir = Math.atan2(q[1] - drag.sy, q[0] - drag.sx); drag.sx = q[0]; drag.sy = q[1];
+  var before = drag.travel; drag.travel += d;
+  if (Math.floor(drag.travel / 16) !== Math.floor(before / 16)) { snip(speed); drag.open = 1; }
+}
+function endDrag(e) {
+  if (!drag || (e && e.pointerId !== drag.id)) return;
+  var pts = PS.simplify(drag.pts, 0.8); drag = null;
+  pushUndo();
+  sheet.strokes.push({ b: save.brush, p: pts });
+  // the committed shape is the replayed shape, so a shared link cuts exactly what you saw
+  mask = base.slice();
+  var gone = PS.carve(g, mask, sheet.strokes[sheet.strokes.length - 1]);
+  if (!gone) { sheet.strokes.pop(); undo.pop(); $('bUndo').disabled = !undo.length; mask = base.slice(); texAll(T, mask); flakeDirty = true; return; }
+  var before = PS.area(base), shown = mask.slice(), res = PS.islands(g, mask);
+  base = mask.slice();
+  if (res.dropped && res.dropped * 3 > before) {
+    /* more than a third is about to go: the paper trembles first, then it falls. Nothing is asked or blocked;
+       Undo brings it back. The cut is already kept (base); only the picture waits. */
+    tremble = { t: 0, dur: reduce ? 0.25 : 0.6, drop: res.drop };
+    texAll(T, shown); flakeDirty = true; vib([8, 40, 8, 40, 8]); rustle(0.5);
+    save.cuts = (save.cuts || 0) + 1; tip = sheet.strokes.length; keepDraft(); hintNow();
+    $('hint').textContent = 'A cut right across lets the middle fall away. Undo brings it back.';
+    return;
+  }
+  if (res.dropped) dropPieces(res.drop);
+  texAll(T, mask); flakeDirty = true;
+  save.cuts = (save.cuts || 0) + 1; tip = sheet.strokes.length; keepDraft(); hintNow();
+}
+var tremble = null;
+function settleTremble() {
+  if (!tremble) return; var d = tremble.drop; tremble = null;
+  texAll(T, mask); flakeDirty = true; dropPieces(d);
+}
+cv.addEventListener('click', function (e) { if (view === 'win') winTap(pointerXY(e)); });
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+
+/* a piece that comes loose falls off the paper */
+function dropPieces(drop) {
+  var c = document.createElement('canvas'); c.width = T.TW; c.height = T.TH;
+  var x = c.getContext('2d'), im = x.createImageData(T.TW, T.TH), D = im.data, rgb = T.rgb, minx = 1e9, miny = 1e9, maxx = -1, maxy = -1;
+  for (var j = 0; j < g.MH; j++) for (var i = 0; i < g.MW; i++) {
+    if (!drop[j * g.MW + i]) continue;
+    var tx = i + P, ty = RAD + P - j - 1, o = (ty * T.TW + tx) * 4;
+    D[o] = rgb[0]; D[o + 1] = rgb[1]; D[o + 2] = rgb[2]; D[o + 3] = 255;
+    if (i < minx) minx = i; if (i > maxx) maxx = i; if (j < miny) miny = j; if (j > maxy) maxy = j;
+  }
+  x.putImageData(im, 0, 0);
+  var cxl = (minx + maxx) / 2, cyl = (miny + maxy) / 2;
+  falling.push({ c: c, x: cxl, y: cyl, vx: (Math.random() - 0.5) * 30, vy: 0, a: 0, va: (Math.random() - 0.5) * 3, t: 0, life: 1.6 });
+  flutter(); vib([4, 30, 4]);
+}
+function spinFlake() { spin.v += 2.2; rustle(0.25); }
+var spin = { a: 0, v: 0 };
+
+/* ---------------- the cut view ---------------- */
+var bgCache = null;
+function cutBackdrop() {
+  if (bgCache && bgCache.w === cv.width && bgCache.h === cv.height) return bgCache.c;
+  var c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; var x = c.getContext('2d');
+  x.scale(dpr, dpr);
+  var gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0c1628'); gr.addColorStop(0.6, '#101d33'); gr.addColorStop(1, '#16253f');
+  x.fillStyle = gr; x.fillRect(0, 0, W, H);
+  var lamp = x.createRadialGradient(W * 0.92, -H * 0.05, 0, W * 0.92, -H * 0.05, H * 0.75);
+  lamp.addColorStop(0, 'rgba(240,180,106,.22)'); lamp.addColorStop(0.4, 'rgba(240,180,106,.06)'); lamp.addColorStop(1, 'rgba(240,180,106,0)');
+  x.fillStyle = lamp; x.fillRect(0, 0, W, H);
+  // a table edge under the paper: a long soft pool of light
+  var pool = x.createRadialGradient(L.ax, L.ay, 4, L.ax, L.ay, Math.max(W, RAD * L.s) * 0.9);
+  pool.addColorStop(0, 'rgba(160,185,220,.10)'); pool.addColorStop(1, 'rgba(160,185,220,0)');
+  x.fillStyle = pool; x.fillRect(0, 0, W, H);
+  bgCache = { w: cv.width, h: cv.height, c: c };
+  return c;
+}
+var snow = [], snowScale = 1;
+function drawSnow(c, w, h, dt, n, bright) {
+  while (snow.length < n) snow.push({ x: Math.random(), y: Math.random(), z: 0.3 + Math.random() * 0.7, p: Math.random() * 6 });
+  for (var i = 0; i < n; i++) {
+    var s = snow[i];
+    if (!reduce) { s.y += dt * 0.025 * s.z; s.x += Math.sin(lastFrameT / 1600 + s.p) * dt * 0.004 * s.z; if (s.y > 1.02) { s.y = -0.02; s.x = Math.random(); } }
+    var a = bright ? bright(s.x * w, s.y * h) : 0.35, rr = (0.5 + s.z * 1.5) * snowScale;
+    if (bright && s.z > 0.9) {           // the nearest flakes are out of focus: bigger, softer, fainter
+      rr *= 2.6; var sg = c.createRadialGradient(s.x * w, s.y * h, 0, s.x * w, s.y * h, rr);
+      sg.addColorStop(0, 'rgba(235,242,255,' + (a * 0.5).toFixed(3) + ')'); sg.addColorStop(1, 'rgba(235,242,255,0)'); c.fillStyle = sg;
+    } else c.fillStyle = 'rgba(235,242,255,' + (a * s.z).toFixed(3) + ')';
+    c.beginPath(); c.arc(s.x * w, s.y * h, rr, 0, 6.3); c.fill();
+  }
+}
+function drawCut(now, dt) {
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(cutBackdrop(), 0, 0);
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  snowScale = 1; drawSnow(cx, W, H, dt, 46, null);
+  // the open flake, held up to the light
+  spin.a += spin.v * dt; spin.v *= Math.pow(0.25, dt);
+  var rot = spin.a + (reduce ? 0 : Math.sin(now / 5200) * 0.05);
+  var shake = 0;
+  if (tremble) { tremble.t += dt; if (tremble.t >= tremble.dur) settleTremble(); else shake = reduce ? 0 : Math.sin(tremble.t * 70) * (1.6 + 2.4 * tremble.t / tremble.dur); }
+  if (flakeDirty) {
+    var fx2 = flakeCv.getContext('2d'), half2 = flakeCv.width / 2;
+    fx2.setTransform(1, 0, 0, 1, 0, 0); fx2.clearRect(0, 0, flakeCv.width, flakeCv.height);
+    drawFlake(fx2, T, half2, half2, L.fr * dpr, 0); creases(fx2, g, half2, half2, L.fr * dpr, 0, 1); flakeDirty = false;
+  }
+  cx.save(); cx.translate(L.fx + shake * 0.6, L.fy); cx.rotate(rot + shake * 0.004);
+  cx.shadowColor = 'rgba(0,0,0,.5)'; cx.shadowBlur = 22; cx.shadowOffsetY = 12;
+  var fs = flakeCv.width / dpr; cx.drawImage(flakeCv, -fs / 2, -fs / 2, fs, fs);
+  cx.restore();
+  // the folded paper: a stack of layers, so its thickness shows at every cut
+  var layers = Math.min(5, Math.round(g.n / 2) + 1);
+  cx.save(); cx.translate(L.ax + shake, L.ay); cx.rotate(-g.th / 2 + shake * 0.003);
+  for (var k = layers; k >= 0; k--) {
+    cx.save(); cx.translate(k * 1.1, k * 1.5); cx.scale(L.s, L.s);
+    if (k === layers) { cx.shadowColor = 'rgba(0,0,0,.6)'; cx.shadowBlur = 18; cx.shadowOffsetY = 8; }
+    cx.drawImage(k ? T.wdk : T.wc, -P, -(RAD + P)); cx.restore();
+  }
+  cx.restore();
+  // the folds, so a stranger knows which edges are folded
+  var A = toScreen(0, 0), B = toScreen(0, RAD * 0.98), Cc = toScreen(RAD * 0.98 * Math.sin(g.th), RAD * 0.98 * Math.cos(g.th));
+  cx.save(); cx.strokeStyle = 'rgba(30,45,80,.16)'; cx.lineWidth = 1;
+  cx.beginPath(); cx.moveTo(A[0], A[1]); cx.lineTo(B[0], B[1]); cx.moveTo(A[0], A[1]); cx.lineTo(Cc[0], Cc[1]); cx.stroke(); cx.restore();
+  // falling pieces
+  for (var i = falling.length - 1; i >= 0; i--) {
+    var f = falling[i]; f.t += dt;
+    if (!reduce) { f.vy += 900 * dt / L.s * 0.4; f.y -= f.vy * dt; f.x += f.vx * dt; f.a += f.va * dt; }
+    var pos = toScreen(f.x, f.y), al = Math.max(0, 1 - f.t / f.life);
+    if (al <= 0) { falling.splice(i, 1); continue; }
+    cx.save(); cx.globalAlpha = al; cx.translate(pos[0], pos[1]); cx.rotate(-g.th / 2 + f.a); cx.scale(L.s, L.s);
+    cx.drawImage(f.c, -(f.x + P), -(RAD + P - f.y)); cx.restore();
+  }
+  if (drag) drawScissors(drag);
+  else if (!gifting && !tremble && guideNow()) drawGuide(now, guideNow());
+}
+function sectorPath(c, r, th, grow) {   // the folded wedge, apex at 0,0, opening upward and to the right
+  c.beginPath(); c.moveTo(-grow * 0.3, grow);
+  c.arc(0, 0, r + 0.6, -Math.PI / 2 - 0.002, -Math.PI / 2 + th + 0.002);
+  c.lineTo(grow * 1.2, grow); c.closePath();
+}
+function drawScissors(d) {
+  var p = toScreen(d.last[0], d.last[1]); d.open = Math.max(0, d.open - 0.12);
+  var ang = 0.12 + 0.32 * d.open;
+  cx.save(); cx.translate(p[0], p[1]); cx.rotate(d.dir + Math.PI);
+  cx.translate(-6, 0);
+  for (var s = -1; s <= 1; s += 2) {
+    cx.save(); cx.rotate(s * ang);
+    cx.fillStyle = '#c9d3df'; cx.strokeStyle = '#0b1424'; cx.lineWidth = 1;
+    cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(-34, -2.6 * s); cx.lineTo(-36, 0); cx.closePath(); cx.fill(); cx.stroke();
+    cx.beginPath(); cx.ellipse(-46, 6 * s, 7, 5, 0, 0, 6.3); cx.strokeStyle = '#e8b56f'; cx.lineWidth = 2.4; cx.stroke();
+    cx.restore();
+  }
+  cx.restore();
+}
+/* The first sheet teaches the two cuts that make a flake look like a flake, by doing. Each is a faint dashed line the
+   scissors can follow, shown once; after the first sheet (hung or set aside) they never come back. Points are in
+   wedge fractions (of the fold angle) and cells, so they fit 6, 8 and 12 points alike. Measured on all three
+   (node): the corner cut drops a quarter of the paper, the notch a further 6 per cent. */
+var GUIDES = [
+  [[0.15, 540], [0.6, 400], [1.4, 420]],         // the points: from the edge across the corner to the other fold
+  [[-0.4, 330], [0.55, 290], [-0.4, 250]]        // the lace: a small notch into a folded side
+];
+function guideNow() {
+  if (save.taught || gifting) return null;
+  var n = sheet.strokes.length; return n < 2 ? GUIDES[n] : null;
+}
+function drawGuide(now, gd) {
+  var pts = gd.map(function (q) { var a = q[0] * g.th; return toScreen(q[1] * Math.sin(a), q[1] * Math.cos(a)); });
+  var lens = [], tot = 0;
+  for (var i = 1; i < pts.length; i++) { var d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); lens.push(d); tot += d; }
+  cx.save(); cx.lineCap = 'round';
+  cx.strokeStyle = 'rgba(214,150,80,.8)'; cx.lineWidth = 2; cx.setLineDash([6, 7]); cx.lineDashOffset = reduce ? 0 : -now / 60;
+  cx.beginPath(); cx.moveTo(pts[0][0], pts[0][1]); for (i = 1; i < pts.length; i++) cx.lineTo(pts[i][0], pts[i][1]); cx.stroke();
+  cx.setLineDash([]);
+  // a small mark travels the line once every three seconds, so the eye knows where it starts and which way it goes
+  if (!reduce) {
+    var t = (now % 3000) / 3000, at = t * tot * 1.15, k = 0;
+    if (at < tot) {
+      while (k < lens.length - 1 && at > lens[k]) { at -= lens[k]; k++; }
+      var u = Math.min(1, at / lens[k]), mx = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * u, my = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * u;
+      cx.fillStyle = 'rgba(240,180,106,' + (0.85 * Math.min(1, (1 - t) * 4)).toFixed(3) + ')'; cx.beginPath(); cx.arc(mx, my, 6, 0, 6.3); cx.fill();
+    }
+  }
+  cx.fillStyle = 'rgba(240,180,106,.9)'; cx.beginPath(); cx.arc(pts[0][0], pts[0][1], 4, 0, 6.3); cx.fill();
+  cx.restore();
+}
+function learnt() { if (!save.taught) { save.taught = true; persist(); } }
+
+/* ---------------- the window: the look ---------------- */
+var sceneCache = null, hungViews = [], winHits = [], selected = -1;
+function rng(seed) { var s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function windowGeom(w, h) {
+  var fw = Math.max(14, w * 0.05), top = Math.max(16, h * 0.035), sill = Math.max(34, h * 0.075);
+  var gx = fw, gy = top + fw * 0.6, gw = w - 2 * fw, gh = h - gy - sill - fw * 0.6, mid = gy + gh * 0.56, bar = Math.max(8, w * 0.022);
+  return { fw: fw, top: top, sill: sill, gx: gx, gy: gy, gw: gw, gh: gh, mid: mid, bar: bar,
+    lamp: [gx + gw * 0.76, gy + gh * 0.3], lampBase: gy + gh * 0.95,
+    panes: [[gx, gy, gw / 2 - bar / 2, mid - gy - bar / 2], [gx + gw / 2 + bar / 2, gy, gw / 2 - bar / 2, mid - gy - bar / 2],
+      [gx, mid + bar / 2, gw / 2 - bar / 2, gy + gh - mid - bar / 2], [gx + gw / 2 + bar / 2, mid + bar / 2, gw / 2 - bar / 2, gy + gh - mid - bar / 2]] };
+}
+function mixc(a, b, k) { return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }
+function rgba(c, a) { return 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + (+a).toFixed(3) + ')'; }
+/* The street outside, drawn once per size. Everything is placed in fractions of the glass so the picture keeps its
+   composition at phone size and at export size: sky, a far row of roofs and firs, the houses across the street with
+   their windows set into their own walls, the street in snow with tyre tracks and footprints, a drift against a wall,
+   and one lamp on a post on this side of the street, its light pooled on the snow. */
+function buildScene(w, h, scale) {
+  var G = windowGeom(w, h), R = rng(20261122), u = Math.max(1, Math.min(w, h * 0.62) / 390);
+  function layer() { var c = document.createElement('canvas'); c.width = Math.round(w * scale); c.height = Math.round(h * scale); var x = c.getContext('2d'); x.scale(scale, scale); return [c, x]; }
+  function X(f) { return G.gx + G.gw * f; } function Y(f) { return G.gy + G.gh * f; }
+  var L0 = G.lamp, AMB = [255, 196, 128], baseY = Y(0.655);
+  function lampK(px, py, reach) { var d = Math.hypot(px - L0[0], (py - L0[1]) * 0.8) / (G.gw * (reach || 0.6)); return Math.max(0, 1 - d); }
+  var o = layer(), x = o[1];
+  // sky: deep at the top, the town's glow low down
+  var sky = x.createLinearGradient(0, G.gy, 0, baseY);
+  sky.addColorStop(0, '#04070f'); sky.addColorStop(0.45, '#0b1328'); sky.addColorStop(0.8, '#1d2240'); sky.addColorStop(1, '#3a3350');
+  x.fillStyle = sky; x.fillRect(0, 0, w, h);
+  for (var st = 0; st < 40; st++) { var sx = R() * w, sy = G.gy + R() * G.gh * 0.25; x.fillStyle = 'rgba(220,230,255,' + (0.15 + R() * 0.35).toFixed(2) + ')'; x.fillRect(sx, sy, 0.8 * u, 0.8 * u); }
+  // far row: roofs and firs in the haze, windows only inside their walls
+  var xx = X(-0.04);
+  while (xx < X(1.04)) {
+    var bw = G.gw * (0.1 + R() * 0.12), top = Y(0.46 + R() * 0.06);
+    if (R() < 0.3) {          // a fir
+      var fh = G.gh * (0.12 + R() * 0.08), cxf = xx + bw / 2;
+      for (var tier = 0; tier < 4; tier++) {
+        var ty0 = baseY - fh + fh * tier / 4.4, tw = bw * (0.22 + tier * 0.12);
+        x.fillStyle = '#101627'; x.beginPath(); x.moveTo(cxf, ty0); x.lineTo(cxf + tw, ty0 + fh * 0.3); x.lineTo(cxf - tw, ty0 + fh * 0.3); x.closePath(); x.fill();
+        x.fillStyle = 'rgba(190,205,230,.32)'; x.beginPath(); x.moveTo(cxf, ty0); x.lineTo(cxf + tw * 0.75, ty0 + fh * 0.22); x.lineTo(cxf - tw * 0.6, ty0 + fh * 0.2); x.closePath(); x.fill();
+      }
+      xx += bw * 0.7; continue;
+    }
+    var peakH = bw * (0.25 + R() * 0.2);
+    x.fillStyle = '#141a2d'; x.beginPath(); x.moveTo(xx, baseY); x.lineTo(xx, top); x.lineTo(xx + bw / 2, top - peakH); x.lineTo(xx + bw, top); x.lineTo(xx + bw, baseY); x.closePath(); x.fill();
+    x.strokeStyle = 'rgba(185,200,228,.42)'; x.lineWidth = 2.4 * u; x.lineJoin = 'round'; x.beginPath(); x.moveTo(xx - u, top + u); x.lineTo(xx + bw / 2, top - peakH); x.lineTo(xx + bw + u, top + u); x.stroke();
+    for (var wy = top + 8 * u; wy < baseY - 10 * u; wy += 15 * u) for (var wx = xx + 6 * u; wx < xx + bw - 9 * u; wx += 13 * u) if (R() < 0.22) { x.fillStyle = 'rgba(230,170,100,' + (0.35 + R() * 0.3).toFixed(2) + ')'; x.fillRect(wx, wy, 4 * u, 5.5 * u); }
+    xx += bw + 1;
+  }
+  // haze between the rows
+  var hz = x.createLinearGradient(0, Y(0.36), 0, baseY); hz.addColorStop(0, 'rgba(60,62,92,0)'); hz.addColorStop(1, 'rgba(70,66,96,.45)');
+  x.fillStyle = hz; x.fillRect(0, Y(0.36), w, baseY - Y(0.36));
+  // the houses across the street
+  var WALLS = [[44, 48, 70], [58, 44, 60], [40, 56, 66], [60, 52, 50], [46, 52, 74]];
+  var houses = [], hx = X(-0.06), hi = 0;
+  while (hx < X(1.06)) {
+    var hw = G.gw * (0.2 + R() * 0.1), wallH = G.gh * (0.15 + R() * 0.06), lane = Math.abs(hx + hw / 2 - L0[0]) < hw * 0.45 && R() < 2;
+    houses.push({ x: hx, w: hw, top: baseY - wallH, col: WALLS[hi++ % WALLS.length], gable: R() < 0.75, chim: R() < 0.5, door: R() < 0.6, seed: R() });
+    hx += hw + G.gw * (0.012 + R() * 0.03);
+  }
+  houses.forEach(function (hs, i) {
+    var x0 = hs.x, x1 = hs.x + hs.w, top = hs.top, Rh = rng(1000 + i * 77);
+    var k = lampK(hs.x + hs.w / 2, top, 0.75), wall = mixc(hs.col, [120, 95, 80], k * 0.45);
+    var wg = x.createLinearGradient(0, top, 0, baseY); wg.addColorStop(0, rgba(mixc(wall, [0, 0, 0], 0.25), 1)); wg.addColorStop(1, rgba(wall, 1));
+    x.fillStyle = wg; x.fillRect(x0, top, hs.w, baseY - top);
+    // clapboard
+    x.strokeStyle = 'rgba(0,0,0,.12)'; x.lineWidth = 0.7 * u; x.beginPath();
+    for (var cy = top + 5 * u; cy < baseY; cy += 5 * u) { x.moveTo(x0, cy); x.lineTo(x1, cy); } x.stroke();
+    // roof with an overhang, then its snow
+    var ov = hs.w * 0.05, rh = hs.gable ? hs.w * 0.36 : hs.w * 0.12, rt = top - rh;
+    x.fillStyle = '#0d111d'; x.beginPath();
+    if (hs.gable) { x.moveTo(x0 - ov, top + 2 * u); x.lineTo(x0 + hs.w / 2, rt); x.lineTo(x1 + ov, top + 2 * u); }
+    else { x.moveTo(x0 - ov, top + 2 * u); x.lineTo(x0 + ov, rt); x.lineTo(x1 - ov, rt); x.lineTo(x1 + ov, top + 2 * u); }
+    x.closePath(); x.fill();
+    if (hs.chim) { var chx = x0 + hs.w * (hs.gable ? 0.7 : 0.25), chw = hs.w * 0.07, chy = hs.gable ? top - rh * 0.55 : rt; x.fillStyle = '#121624'; x.fillRect(chx, chy - rh * 0.55, chw, rh * 0.6); x.fillStyle = 'rgba(225,233,246,.85)'; x.beginPath(); x.ellipse(chx + chw / 2, chy - rh * 0.55, chw * 0.62, 2.2 * u, 0, 0, 6.3); x.fill(); }
+    // a thick cap of snow on the roof: lit top, scalloped edge with a few icicles
+    var cap = 5.5 * u, pts = hs.gable ? [[x0 - ov, top + 2 * u], [x0 + hs.w / 2, rt], [x1 + ov, top + 2 * u]] : [[x0 - ov, top + 2 * u], [x0 + ov, rt], [x1 - ov, rt], [x1 + ov, top + 2 * u]];
+    x.fillStyle = rgba(mixc([200, 212, 234], AMB, k * 0.35), 0.95); x.beginPath(); x.moveTo(pts[0][0], pts[0][1] - cap * 0.2);
+    for (var q = 1; q < pts.length; q++) x.lineTo(pts[q][0], pts[q][1] - cap);
+    for (q = pts.length - 1; q >= 0; q--) { var px2 = pts[q][0], py2 = pts[q][1]; if (q < pts.length - 1) { var nx2 = pts[q + 1][0], ny2 = pts[q + 1][1], segs = 6; for (var sg = segs; sg >= 0; sg--) { var tt = sg / segs; x.lineTo(px2 + (nx2 - px2) * tt, py2 + (ny2 - py2) * tt + (sg % 2 ? 1.4 * u : 0)); } } else x.lineTo(px2, py2 + 1.5 * u); }
+    x.closePath(); x.fill();
+    x.strokeStyle = rgba(mixc([235, 242, 255], AMB, k * 0.5), 0.9); x.lineWidth = 1.2 * u; x.beginPath(); x.moveTo(pts[0][0], pts[0][1] - cap * 0.2); for (q = 1; q < pts.length; q++) x.lineTo(pts[q][0], pts[q][1] - cap); x.stroke();
+    x.fillStyle = 'rgba(215,228,245,.75)';
+    for (var ic = 0; ic < 5; ic++) { var ix = x0 - ov * 0.5 + Rh() * (hs.w + ov), il = (2 + Rh() * 6) * u; x.beginPath(); x.moveTo(ix - 1.1 * u, top + 2.5 * u); x.lineTo(ix + 1.1 * u, top + 2.5 * u); x.lineTo(ix, top + 2.5 * u + il); x.closePath(); x.fill(); }
+    // windows: set into this wall, two rows, framed, the lit ones warm with a cross and a curtain edge
+    var rows = 2, cols = Math.max(2, Math.round(hs.w / (G.gw * 0.075))), ww = G.gw * 0.04, wh = G.gh * 0.045;
+    var doorCol = hs.door ? (Rh() * cols) | 0 : -1;
+    for (var r2 = 0; r2 < rows; r2++) for (var c2 = 0; c2 < cols; c2++) {
+      var wx0 = x0 + hs.w * (c2 + 0.5) / cols - ww / 2, wy0 = top + (baseY - top) * (r2 ? 0.6 : 0.22);
+      if (wy0 + wh > baseY - 6 * u) continue;
+      if (r2 === 1 && c2 === doorCol) {         // a door instead, with a warm fanlight
+        var dh = baseY - wy0 + wh * 0.2, dy = baseY - dh;
+        x.fillStyle = '#121520'; x.fillRect(wx0 - u, dy, ww + 2 * u, dh);
+        x.fillStyle = 'rgba(245,190,110,.7)'; x.fillRect(wx0 + u, dy + 2 * u, ww - 2 * u, wh * 0.22);
+        continue;
+      }
+      var lit = Rh() < 0.55;
+      x.fillStyle = 'rgba(10,12,20,.85)'; x.fillRect(wx0 - 1.6 * u, wy0 - 1.6 * u, ww + 3.2 * u, wh + 3.2 * u);
+      if (lit) {
+        var ig = x.createRadialGradient(wx0 + ww * 0.5, wy0 + wh * 0.65, 0, wx0 + ww * 0.5, wy0 + wh * 0.6, ww);
+        ig.addColorStop(0, '#ffd99a'); ig.addColorStop(0.6, '#e9a35a'); ig.addColorStop(1, '#a8612d');
+        x.fillStyle = ig; x.fillRect(wx0, wy0, ww, wh);
+        if (Rh() < 0.6) { x.fillStyle = 'rgba(120,50,40,.55)'; x.fillRect(wx0, wy0, ww * 0.22, wh); }   // a curtain drawn to one side
+      } else {
+        var dg = x.createLinearGradient(wx0, wy0, wx0 + ww, wy0 + wh); dg.addColorStop(0, '#1b2336'); dg.addColorStop(0.5, '#2b3550'); dg.addColorStop(1, '#141a29');
+        x.fillStyle = dg; x.fillRect(wx0, wy0, ww, wh);
+      }
+      x.fillStyle = 'rgba(12,14,22,.9)'; x.fillRect(wx0 + ww / 2 - 0.7 * u, wy0, 1.4 * u, wh); x.fillRect(wx0, wy0 + wh * 0.45, ww, 1.4 * u);
+      x.fillStyle = 'rgba(222,232,246,.85)'; x.fillRect(wx0 - 2.4 * u, wy0 + wh + 1.2 * u, ww + 4.8 * u, 1.8 * u);   // snow on the sill
+      if (lit) { x.save(); x.globalCompositeOperation = 'lighter'; var sp = x.createRadialGradient(wx0 + ww / 2, wy0 + wh / 2, 0, wx0 + ww / 2, wy0 + wh / 2, ww * 1.6); sp.addColorStop(0, 'rgba(255,190,110,.18)'); sp.addColorStop(1, 'rgba(255,190,110,0)'); x.fillStyle = sp; x.fillRect(wx0 - ww * 1.6, wy0 - ww * 1.6, ww * 4.2, ww * 4.2); x.restore(); }
+    }
+    // the side of the house falls into shade away from the lamp
+    var sd = x.createLinearGradient(x0, 0, x1, 0), toward = (x0 + x1) / 2 < L0[0];
+    sd.addColorStop(0, toward ? 'rgba(0,0,0,.28)' : 'rgba(0,0,0,0)'); sd.addColorStop(1, toward ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,.28)');
+    x.fillStyle = sd; x.fillRect(x0, top, hs.w, baseY - top);
+  });
+  // the ground: snow, darker far, lit near the lamp
+  var gnd = x.createLinearGradient(0, baseY, 0, G.gy + G.gh);
+  gnd.addColorStop(0, '#46506e'); gnd.addColorStop(0.12, '#58627f'); gnd.addColorStop(0.5, '#4a5573'); gnd.addColorStop(1, '#5d6886');
+  x.fillStyle = gnd; x.fillRect(0, baseY, w, h - baseY);
+  // banks along the house fronts, and one drift heaped against a wall
+  x.fillStyle = '#6d7895'; x.beginPath(); x.moveTo(0, baseY + 4 * u);
+  for (var bx2 = 0; bx2 <= w; bx2 += 14 * u) x.quadraticCurveTo(bx2 + 7 * u, baseY - (2 + R() * 4) * u, bx2 + 14 * u, baseY + (2 + R() * 2) * u);
+  x.lineTo(w, baseY + 14 * u); x.lineTo(0, baseY + 14 * u); x.closePath(); x.fill();
+  var dh0 = houses[1] || houses[0], drx = dh0.x + dh0.w * 0.0, drw = dh0.w * 0.85, drh = G.gh * 0.055;
+  var dgr = x.createLinearGradient(0, baseY - drh, 0, baseY + 10 * u); dgr.addColorStop(0, '#c3cde2'); dgr.addColorStop(1, '#67728f');
+  x.fillStyle = dgr; x.beginPath(); x.moveTo(drx - drw * 0.25, baseY + 12 * u); x.bezierCurveTo(drx, baseY - drh * 0.2, drx + drw * 0.05, baseY - drh, drx + drw * 0.35, baseY - drh * 0.95);
+  x.bezierCurveTo(drx + drw * 0.7, baseY - drh * 0.85, drx + drw * 0.9, baseY - drh * 0.2, drx + drw * 1.25, baseY + 12 * u); x.closePath(); x.fill();
+  x.fillStyle = 'rgba(30,38,62,.35)'; x.beginPath(); x.moveTo(drx + drw * 0.75, baseY - drh * 0.6); x.bezierCurveTo(drx + drw * 0.9, baseY - drh * 0.15, drx + drw * 1.05, baseY + 4 * u, drx + drw * 1.25, baseY + 12 * u); x.lineTo(drx + drw * 0.95, baseY + 12 * u); x.closePath(); x.fill();
+  x.strokeStyle = 'rgba(240,245,255,.55)'; x.lineWidth = 1.2 * u; x.beginPath(); x.moveTo(drx + drw * 0.02, baseY - drh * 0.45); x.bezierCurveTo(drx + drw * 0.1, baseY - drh * 0.98, drx + drw * 0.5, baseY - drh * 1.0, drx + drw * 0.75, baseY - drh * 0.6); x.stroke();
+  // the street: packed snow with tyre tracks in perspective, the far pair finer
+  var str0 = Y(0.72), str1 = Y(0.86);
+  var sgr = x.createLinearGradient(0, str0, 0, str1); sgr.addColorStop(0, 'rgba(30,38,60,0)'); sgr.addColorStop(0.2, 'rgba(30,38,60,.22)'); sgr.addColorStop(0.8, 'rgba(30,38,60,.22)'); sgr.addColorStop(1, 'rgba(30,38,60,0)');
+  x.fillStyle = sgr; x.fillRect(0, str0, w, str1 - str0);
+  // wind ridges: long low crests catching a little light, the hollows behind them a shade darker
+  for (var rd = 0; rd < 7; rd++) {
+    var ry = Y(0.69 + rd * 0.042 + R() * 0.02), rx = X(-0.1 + R() * 0.6), rl = G.gw * (0.4 + R() * 0.5), rt2 = (1 + rd * 0.35) * u;
+    x.strokeStyle = 'rgba(210,222,245,' + (0.08 + R() * 0.06).toFixed(3) + ')'; x.lineWidth = rt2; x.beginPath(); x.moveTo(rx, ry); x.bezierCurveTo(rx + rl * 0.3, ry - 3 * rt2, rx + rl * 0.7, ry + 2 * rt2, rx + rl, ry - rt2); x.stroke();
+    x.strokeStyle = 'rgba(20,26,44,.10)'; x.lineWidth = rt2 * 2.4; x.beginPath(); x.moveTo(rx, ry + rt2 * 1.8); x.bezierCurveTo(rx + rl * 0.3, ry - rt2, rx + rl * 0.7, ry + 3.8 * rt2, rx + rl, ry + rt2 * 0.8); x.stroke();
+  }
+  // tyre tracks: two pairs, the far pair finer and closer together, wandering as a car does, a groove with a lit lip
+  [[0.75, 0.016, 0.7, 1.1], [0.83, 0.03, 1.2, -0.7]].forEach(function (tr) {
+    var wob = R() * 6.28, drift = tr[3];
+    for (var side = 0; side < 2; side++) {
+      var pts2 = [];
+      for (var px3 = -20; px3 <= w + 20; px3 += 9 * u) {
+        var fxp = (px3 - G.gx) / G.gw;
+        pts2.push([px3, Y(tr[0] + side * tr[1] + fxp * 0.012 * drift) + (Math.sin(px3 / (G.gw * 0.31) + wob) * 0.006 + Math.sin(px3 / (G.gw * 0.09) + wob * 2) * 0.0012) * G.gh]);
+      }
+      var tw = tr[2] * 3 * u;
+      for (var pass = 0; pass < 3; pass++) {
+        x.lineCap = 'round'; x.beginPath();
+        for (var q2 = 0; q2 < pts2.length; q2++) {
+          var dy2 = pass === 0 ? 0 : pass === 1 ? tw * 0.55 : -tw * 0.45;
+          if (q2 === 0 || (pass === 0 && R() < 0.04)) x.moveTo(pts2[q2][0], pts2[q2][1] + dy2); else x.lineTo(pts2[q2][0], pts2[q2][1] + dy2);
+        }
+        x.strokeStyle = pass === 0 ? 'rgba(20,26,44,.5)' : pass === 1 ? 'rgba(215,226,246,.32)' : 'rgba(215,226,246,.12)';
+        x.lineWidth = pass === 0 ? tw : tw * 0.35; x.stroke();
+      }
+    }
+  });
+  // our side of the street: a bank of snow along the bottom, nearest and brightest
+  var nb = Y(0.885);
+  var nbg = x.createLinearGradient(0, nb - 8 * u, 0, G.gy + G.gh); nbg.addColorStop(0, '#77839f'); nbg.addColorStop(0.25, '#66728f'); nbg.addColorStop(1, '#56617e');
+  x.fillStyle = nbg; x.beginPath(); x.moveTo(-10, G.gy + G.gh + 10);
+  for (var nx3 = -10, st3; nx3 <= w + 30; nx3 += st3) { st3 = (30 + R() * 70) * u; x.quadraticCurveTo(nx3 + st3 * (0.3 + R() * 0.4), nb - (2 + R() * 10) * u, nx3 + st3, nb + (R() * 5 - 1) * u); }
+  x.lineTo(w + 30, G.gy + G.gh + 10); x.closePath(); x.fill();
+  x.strokeStyle = 'rgba(225,234,250,.35)'; x.lineWidth = 1.2 * u; x.stroke();
+  // footprints from the lamp to the nearest door
+  var door = null; houses.forEach(function (hs) { if (hs.door && (!door || Math.abs(hs.x + hs.w / 2 - L0[0]) < Math.abs(door.x + door.w / 2 - L0[0]))) door = hs; });
+  var fx0 = L0[0] - G.gw * 0.04, fy0 = Y(0.93), fx1 = door ? door.x + door.w * 0.5 : X(0.5), fy1 = baseY + 10 * u;
+  for (var fp = 0; fp < 16; fp++) {
+    var t3 = fp / 15, pxf = fx0 + (fx1 - fx0) * t3 + ((fp & 1) ? 1 : -1) * 4 * u * (1 - t3 * 0.6), pyf = fy0 + (fy1 - fy0) * Math.pow(t3, 0.8), sz = (1 - t3 * 0.6) * 1.9 * u;
+    x.fillStyle = 'rgba(25,32,52,.5)'; x.beginPath(); x.ellipse(pxf, pyf, 3.2 * sz, 1.4 * sz, 0, 0, 6.3); x.fill();
+    x.fillStyle = 'rgba(210,220,240,.25)'; x.beginPath(); x.ellipse(pxf, pyf + 1.2 * sz, 3 * sz, 0.6 * sz, 0, 0, 6.3); x.fill();
+  }
+  // the pool of lamplight on the snow
+  var pb = G.lampBase;
+  x.save(); x.globalCompositeOperation = 'lighter';
+  x.translate(L0[0], pb - G.gh * 0.02); x.scale(1, 0.26);
+  var pool = x.createRadialGradient(0, 0, 0, 0, 0, G.gw * 0.5); pool.addColorStop(0, 'rgba(255,208,145,.75)'); pool.addColorStop(0.3, 'rgba(250,185,115,.36)'); pool.addColorStop(0.65, 'rgba(240,170,100,.1)'); pool.addColorStop(1, 'rgba(250,180,110,0)');
+  x.fillStyle = pool; x.fillRect(-G.gw, -G.gw, G.gw * 2, G.gw * 2); x.restore();
+  // a glitter of crystals in the light
+  for (var gl = 0; gl < 70; gl++) { var ga = R() * 6.28, gr = Math.sqrt(R()), gx2 = L0[0] + Math.cos(ga) * gr * G.gw * 0.33, gy2 = pb - G.gh * 0.02 + Math.sin(ga) * gr * G.gw * 0.08; if (gy2 < baseY) continue; x.fillStyle = 'rgba(255,240,215,' + (0.3 + R() * 0.6) * (1 - gr) + ')'; x.fillRect(gx2, gy2, 1.1 * u, 1.1 * u); }
+  // the lamp: iron post standing in its own little mound, a lantern with a snow cap
+  var pw0 = 3.4 * u, pw1 = 2.2 * u, headY = L0[1], lx = L0[0];
+  var pg = x.createLinearGradient(lx - pw0, 0, lx + pw0, 0); pg.addColorStop(0, '#05070c'); pg.addColorStop(0.35, '#232631'); pg.addColorStop(1, '#05070c');
+  x.fillStyle = pg; x.beginPath(); x.moveTo(lx - pw1, headY + 16 * u); x.lineTo(lx + pw1, headY + 16 * u); x.lineTo(lx + pw0, pb); x.lineTo(lx - pw0, pb); x.closePath(); x.fill();
+  var warm = x.createLinearGradient(0, headY, 0, headY + G.gh * 0.18); warm.addColorStop(0, 'rgba(255,190,110,.6)'); warm.addColorStop(1, 'rgba(255,190,110,0)');
+  x.fillStyle = warm; x.fillRect(lx - pw1, headY + 14 * u, pw1 * 2, G.gh * 0.18);
+  x.fillStyle = '#05070c'; x.fillRect(lx - 6 * u, pb - 10 * u, 12 * u, 10 * u); x.fillRect(lx - 4.5 * u, headY + 12 * u, 9 * u, 4 * u);
+  x.fillStyle = '#7c87a6'; x.beginPath(); x.ellipse(lx, pb, 16 * u, 4 * u, 0, 3.1416, 6.2832); x.fill();
+  x.fillStyle = 'rgba(255,214,160,.45)'; x.beginPath(); x.ellipse(lx, pb - 1.5 * u, 13 * u, 2.2 * u, 0, 3.1416, 6.2832); x.fill();
+  // lantern glass, frame, roof, snow cap, finial
+  x.fillStyle = '#fff2d0'; x.beginPath(); x.moveTo(lx - 6 * u, headY - 7 * u); x.lineTo(lx + 6 * u, headY - 7 * u); x.lineTo(lx + 4.5 * u, headY + 11 * u); x.lineTo(lx - 4.5 * u, headY + 11 * u); x.closePath(); x.fill();
+  x.strokeStyle = '#07090f'; x.lineWidth = 1.3 * u; x.stroke(); x.beginPath(); x.moveTo(lx, headY - 7 * u); x.lineTo(lx, headY + 11 * u); x.stroke();
+  x.fillStyle = '#07090f'; x.beginPath(); x.moveTo(lx - 9 * u, headY - 7 * u); x.lineTo(lx + 9 * u, headY - 7 * u); x.lineTo(lx, headY - 15 * u); x.closePath(); x.fill();
+  x.fillRect(lx - 0.8 * u, headY - 20 * u, 1.6 * u, 6 * u);
+  x.fillStyle = 'rgba(230,236,248,.95)'; x.beginPath(); x.moveTo(lx - 8 * u, headY - 7.5 * u); x.quadraticCurveTo(lx - 3 * u, headY - 15 * u, lx, headY - 15.5 * u); x.quadraticCurveTo(lx + 3 * u, headY - 15 * u, lx + 7 * u, headY - 8.5 * u); x.quadraticCurveTo(lx, headY - 11 * u, lx - 8 * u, headY - 7.5 * u); x.fill();
+  // its light: a soft halo in the snowy air and the warmth it throws on the walls
+  x.save(); x.globalCompositeOperation = 'lighter';
+  var lg = x.createRadialGradient(lx, headY + 2 * u, 0, lx, headY + 2 * u, G.gw * 0.5);
+  lg.addColorStop(0, 'rgba(255,236,200,.95)'); lg.addColorStop(0.025, 'rgba(255,214,150,.75)'); lg.addColorStop(0.1, 'rgba(240,170,90,.28)'); lg.addColorStop(0.4, 'rgba(200,130,70,.08)'); lg.addColorStop(1, 'rgba(200,130,70,0)');
+  x.fillStyle = lg; x.fillRect(0, 0, w, h);
+  var cone = x.createLinearGradient(0, headY, 0, pb); cone.addColorStop(0, 'rgba(255,205,140,.045)'); cone.addColorStop(1, 'rgba(255,205,140,0)');
+  x.fillStyle = cone; x.beginPath(); x.moveTo(lx - 5 * u, headY + 10 * u); x.lineTo(lx + 5 * u, headY + 10 * u); x.lineTo(lx + G.gw * 0.26, pb); x.lineTo(lx - G.gw * 0.26, pb); x.closePath(); x.fill();
+  for (var b = 0; b < 6; b++) { var bx = X(0.05 + R() * 0.5), by = baseY - G.gh * (0.01 + R() * 0.03), br = (3 + R() * 7) * u; var bg2 = x.createRadialGradient(bx, by, 0, bx, by, br); bg2.addColorStop(0, 'rgba(255,190,120,.22)'); bg2.addColorStop(1, 'rgba(255,190,120,0)'); x.fillStyle = bg2; x.fillRect(bx - br, by - br, br * 2, br * 2); }
+  x.restore();
+
+  // GLASS: ice ferns grown in from the corners and the lower edge of each pane, a breath of mist, a cold sheen
+  var f = layer(), y = f[1];
+  G.panes.forEach(function (p, pi) { frostPane(y, p, rng(77 + pi * 13), u, L0, G); });
+  var sheen = y.createLinearGradient(G.gx, G.gy, G.gx + G.gw, G.gy + G.gh); sheen.addColorStop(0, 'rgba(200,220,255,0)'); sheen.addColorStop(0.42, 'rgba(200,220,255,.04)'); sheen.addColorStop(0.47, 'rgba(200,220,255,0)');
+  y.fillStyle = sheen; y.fillRect(G.gx, G.gy, G.gw, G.gh);
+  // FRAME: painted wood, lit from the street on its inner edges, a deep sill
+  var fr = layer(), z = fr[1];
+  z.fillStyle = '#1d1915';
+  z.beginPath(); z.rect(0, 0, w, h); G.panes.forEach(function (p) { z.rect(p[0] + p[2], p[1], -p[2], p[3]); }); z.fill('evenodd');
+  var Rg = rng(5); z.save(); z.beginPath(); z.rect(0, 0, w, h); G.panes.forEach(function (p) { z.rect(p[0] + p[2], p[1], -p[2], p[3]); }); z.clip('evenodd');
+  z.strokeStyle = 'rgba(255,240,220,.03)'; z.lineWidth = 1;    // grain in the paint, on the wood only
+  for (var gi = 0; gi < 90; gi++) { var gy3 = Rg() * h; z.beginPath(); z.moveTo(0, gy3); z.bezierCurveTo(w * 0.3, gy3 + (Rg() - 0.5) * 6, w * 0.6, gy3 + (Rg() - 0.5) * 6, w, gy3 + (Rg() - 0.5) * 4); z.stroke(); }
+  z.restore();
+  G.panes.forEach(function (p) {
+    var k2 = lampK(p[0] + p[2] / 2, p[1] + p[3] / 2, 0.9);
+    z.save(); z.strokeStyle = 'rgba(255,214,160,' + (0.1 + 0.25 * k2).toFixed(3) + ')'; z.lineWidth = 2 * u; z.beginPath(); z.moveTo(p[0] - u, p[1] + p[3] + u); z.lineTo(p[0] + p[2] + u, p[1] + p[3] + u); z.lineTo(p[0] + p[2] + u, p[1] - u); z.stroke();
+    z.strokeStyle = 'rgba(0,0,0,.65)'; z.lineWidth = 3 * u; z.beginPath(); z.moveTo(p[0] - u, p[1] + p[3]); z.lineTo(p[0] - u, p[1] - u); z.lineTo(p[0] + p[2], p[1] - u); z.stroke(); z.restore();
+  });
+  var sy2 = h - G.sill;
+  var sg2 = z.createLinearGradient(0, sy2, 0, h); sg2.addColorStop(0, '#3d342b'); sg2.addColorStop(0.15, '#2a231d'); sg2.addColorStop(1, '#0e0b09');
+  z.fillStyle = sg2; z.fillRect(0, sy2, w, G.sill);
+  z.fillStyle = 'rgba(255,220,170,.22)'; z.fillRect(0, sy2, w, 1.5 * u);
+  var sl = z.createRadialGradient(G.lamp[0], sy2, 0, G.lamp[0], sy2, w * 0.55); sl.addColorStop(0, 'rgba(255,200,130,.2)'); sl.addColorStop(1, 'rgba(255,200,130,0)');
+  z.fillStyle = sl; z.fillRect(0, sy2, w, G.sill);
+  var rodY = G.gy + 6 * u;
+  z.fillStyle = '#6e5a3a'; z.fillRect(G.gx - 4, rodY - 2 * u, G.gw + 8, 4 * u); z.fillStyle = 'rgba(255,230,180,.45)'; z.fillRect(G.gx - 4, rodY - 2 * u, G.gw + 8, u);
+  var vg = z.createRadialGradient(w * 0.55, h * 0.45, Math.min(w, h) * 0.3, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.5)');
+  z.fillStyle = vg; z.fillRect(0, 0, w, h);
+  return { w: w, h: h, scale: scale, G: G, out: o[0], frost: f[0], frame: fr[0], rodY: rodY, u: u };
+}
+/* Ice ferns: each grows from a seed on the pane's edge by one rule (walk forward, bend a little, every few steps
+   put out a pair of barbs at about sixty degrees that grow by the same rule, smaller). Seeds crowd the corners and
+   the bottom edge, where the cold sits; the crystals nearest the lamp take its colour. */
+function frostPane(x, p, R, u, L0, G) {
+  var px = p[0], py = p[1], pw = p[2], ph = p[3], m = Math.min(pw, ph), low = py > G.gy + G.gh * 0.3, cold = low ? 1 : 0.8;
+  x.save(); x.beginPath(); x.rect(px, py, pw, ph); x.clip();
+  // mist where the glass is coldest: the bottom, then the corners
+  var mist = x.createLinearGradient(0, py + ph, 0, py + ph - m * 0.4); mist.addColorStop(0, 'rgba(215,228,245,.30)'); mist.addColorStop(1, 'rgba(215,228,245,0)');
+  x.fillStyle = mist; x.fillRect(px, py, pw, ph);
+  [[px, py + ph, 0.5], [px + pw, py + ph, 0.5], [px, py, 0.3], [px + pw, py, 0.3]].forEach(function (q) {
+    var cg = x.createRadialGradient(q[0], q[1], 0, q[0], q[1], m * q[2]); cg.addColorStop(0, 'rgba(225,236,250,.28)'); cg.addColorStop(1, 'rgba(225,236,250,0)'); x.fillStyle = cg; x.fillRect(px, py, pw, ph);
+  });
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  var FROST = [226, 236, 250], AMB = [255, 200, 135];
+  function grow(sx, sy, a, len, wdt, d, bend, paths) {
+    var step = 2.2 * u, n = Math.max(2, Math.round(len / step)), cx = sx, cy = sy, gap = (d ? 2.4 : 3.8) * u, next = gap * (0.6 + R() * 0.6), side = R() < 0.5 ? 1 : -1;
+    var path = paths[d] || (paths[d] = []); path.push(cx, cy, NaN);
+    for (var i = 1; i <= n; i++) {
+      a += bend; cx += Math.cos(a) * step; cy += Math.sin(a) * step; path.push(cx, cy, 0);
+      if (d < 2 && i * step > next) {
+        next += gap * (0.7 + R() * 0.6);
+        var left = (n - i) * step, bl = Math.min(left * 0.55 + 2 * u, len * (d ? 0.4 : 0.32)) * (0.6 + R() * 0.5);
+        var spread = 1.0 + (R() - 0.5) * 0.25;
+        grow(cx, cy, a - spread, bl, wdt * 0.6, d + 1, -bend * 0.5, paths); path.push(cx, cy, NaN);
+        if (R() < 0.85) { grow(cx, cy, a + spread, bl * (0.8 + R() * 0.3), wdt * 0.6, d + 1, -bend * 0.5, paths); path.push(cx, cy, NaN); }
+        side = -side;
+      }
+    }
+  }
+  function fern(sx, sy, a, len) {
+    var k = Math.max(0, 1 - Math.hypot(sx - L0[0], (sy - L0[1]) * 0.7) / (G.gw * 0.7)), col = mixc(FROST, AMB, Math.min(1, k * 1.2)), paths = [];
+    grow(sx, sy, a, len, 1, 0, (R() - 0.5) * 0.03, paths);
+    for (var d = 0; d < paths.length; d++) {
+      var pp = paths[d]; if (!pp) continue;
+      x.strokeStyle = rgba(col, [0.36, 0.25, 0.17][d] * (0.75 + k * 0.5) * cold); x.lineWidth = [1.15, 0.8, 0.55][d] * u;
+      x.beginPath();
+      for (var i = 0; i < pp.length; i += 3) { if (isNaN(pp[i + 2])) x.moveTo(pp[i], pp[i + 1]); else x.lineTo(pp[i], pp[i + 1]); }
+      x.stroke();
+    }
+  }
+  // the bottom edge: a dense hem, longest in the corners
+  for (var bx = px; bx < px + pw; bx += (7 + R() * 7) * u) {
+    var e = Math.min(bx - px, px + pw - bx) / pw, L = m * (low ? 0.07 + R() * 0.15 : 0.04 + R() * 0.08) * (1.5 - e * 1.6);
+    fern(bx, py + ph + 2, -Math.PI / 2 + (R() - 0.5) * 1.1 + (e < 0.2 ? (bx - px < pw / 2 ? 0.35 : -0.35) : 0), L);
+  }
+  // fans out of the corners
+  [[px, py + ph, -Math.PI / 4, 1], [px + pw, py + ph, -3 * Math.PI / 4, 1], [px, py, Math.PI / 4, 0.55], [px + pw, py, 3 * Math.PI / 4, 0.55]].forEach(function (c) {
+    var nf = c[3] > 0.6 ? (low ? 7 : 4) : 4;
+    for (var i = 0; i < nf; i++) fern(c[0], c[1], c[2] + (i / (nf - 1) - 0.5) * 1.3 + (R() - 0.5) * 0.15, m * c[3] * (0.22 + R() * 0.2));
+  });
+  // the sides: sparser, shorter, fading up the pane
+  for (var sy = py + ph; sy > py + ph * 0.25; sy -= (12 + R() * 14) * u) {
+    var up = (py + ph - sy) / ph, Ls = m * (0.05 + R() * 0.1) * (1 - up);
+    if (R() < 0.8) fern(px - 2, sy, (R() - 0.5) * 1.0 - 0.3, Ls);
+    if (R() < 0.8) fern(px + pw + 2, sy, Math.PI + (R() - 0.5) * 1.0 + 0.3, Ls);
+  }
+  for (var tx = px; tx < px + pw; tx += (22 + R() * 20) * u) fern(tx, py - 2, Math.PI / 2 + (R() - 0.5) * 1.0, m * (0.03 + R() * 0.06));
+  x.restore();
+}
+/* where each hung flake sits: threads of different lengths, spread across the rod */
+function hangSpots(n, G, h) {
+  var spots = [], cols = n <= 2 ? n : n <= 6 ? 3 : 4, rows = Math.ceil(n / cols), R = rng(9);
+  var rad = Math.min(G.gw / cols * 0.33, G.gh * 0.8 / Math.max(2, rows) * 0.36, G.gw * 0.3);
+  var band = G.gh * 0.86 - 18 - rad * 2.2;          // room for the threads to fall into
+  for (var i = 0; i < n; i++) {
+    var col = i % cols, row = Math.floor(i / cols), stagger = (col & 1) ? 0.5 : 0;
+    var x = G.gx + G.gw * (col + 0.5) / cols + (R() - 0.5) * G.gw * 0.04;
+    var y = G.gy + 18 + rad * 1.1 + ((row + stagger) / Math.max(1, rows - 0.5)) * band * (rows > 1 ? 1 : 0.35) + R() * rad * 0.4;
+    if (n === 1) { x = G.gx + G.gw * 0.33; y = G.gy + G.gh * 0.36; rad = Math.min(G.gw * 0.19, G.gh * 0.16); }
+    y = Math.min(y, G.gy + G.gh - rad * 1.05);
+    spots.push({ x: x, y: y, r: rad, ph: R() * 6.28 });
+  }
+  return spots;
+}
+function hungFlakeView(item, rpx) {               // cached canvases per hung flake: lit, shaded, shadow
+  var key = Math.round(rpx);
+  if (item.view && item.view.key === key) return item.view;
+  var lit;
+  if (item.img) {
+    if (!item.img.complete || !item.img.naturalWidth) return null;
+    lit = document.createElement('canvas'); lit.width = lit.height = key * 2 + 8; lit.pad = 4;
+    lit.getContext('2d').drawImage(item.img, 4, 4, key * 2, key * 2);
+  } else lit = renderFlake(item.sheet, key);
+  if (!item.img) {         // the lamp is outside and to the right: the paper glows warm on that side, cools away from it
+    var lx = lit.getContext('2d'), lgd = lx.createLinearGradient(lit.width, 0, 0, lit.height);
+    lgd.addColorStop(0, 'rgba(255,196,128,.22)'); lgd.addColorStop(0.5, 'rgba(255,220,180,.04)'); lgd.addColorStop(1, 'rgba(40,52,84,.16)');
+    lx.save(); lx.globalCompositeOperation = 'source-atop'; lx.fillStyle = lgd; lx.fillRect(0, 0, lit.width, lit.height); lx.restore();
+  }
+  var dk = document.createElement('canvas'); dk.width = lit.width; dk.height = lit.height; var dx = dk.getContext('2d');
+  dx.drawImage(lit, 0, 0); dx.globalCompositeOperation = 'source-atop'; dx.fillStyle = 'rgba(14,22,40,.62)'; dx.fillRect(0, 0, dk.width, dk.height);
+  var sh = document.createElement('canvas'); sh.width = lit.width; sh.height = lit.height; var sx = sh.getContext('2d');
+  sx.shadowColor = 'rgba(0,0,0,.55)'; sx.shadowBlur = Math.max(4, key * 0.06); sx.shadowOffsetX = 10000; sx.drawImage(lit, -10000, 0);
+  item.view = { key: key, lit: lit, sh: sh, dk: dk };
+  return item.view;
+}
+function drawScene(c, w, h, t, items, opt) {
+  opt = opt || {};
+  var sc = opt.cache;
+  c.drawImage(sc.out, 0, 0, w, h);
+  // snow outside, brighter in the lamp light
+  var L0 = sc.G.lamp;
+  snowScale = Math.max(1, Math.min(w, h * 0.62) / 390);
+  drawSnow(c, w, h, opt.dt || 0, opt.snowN || 90, function (sx, sy) { var d = Math.hypot(sx - L0[0], sy - L0[1]) / (w * 0.45); return Math.max(0.18, 0.95 - d * 0.75); });
+  c.drawImage(sc.frost, 0, 0, w, h);
+  c.drawImage(sc.frame, 0, 0, w, h);
+  var spots = hangSpots(items.length, sc.G, h), hits = [];
+  items.forEach(function (it, i) {
+    var s = spots[i], v = hungFlakeView(it, s.r * (opt.px || 1));
+    /* on its thread a flake turns a few degrees each way, and rocks a little in its own plane */
+    var sway = reduce || opt.still ? 0.12 + s.ph * 0.03 : Math.sin(t / 2600 + s.ph) * 0.3, swing = reduce || opt.still ? 0 : Math.sin(t / 3400 + s.ph * 1.3) * 3;
+    var rock = reduce ? 0 : opt.still ? (s.ph - 3) * 0.02 : Math.sin(t / 4100 + s.ph * 0.7) * 0.05;
+    var fx = s.x + swing, fy = s.y;
+    // thread
+    c.strokeStyle = 'rgba(235,228,212,.6)'; c.lineWidth = 0.8 * snowScale; c.beginPath(); c.moveTo(s.x, sc.rodY); c.lineTo(fx, fy - s.r * 0.97); c.stroke();
+    c.fillStyle = 'rgba(235,228,212,.7)'; c.beginPath(); c.arc(s.x, sc.rodY + snowScale, 1.6 * snowScale, 0, 6.3); c.fill();
+    if (!v) return;
+    var k = s.r / v.lit.r || 1, size = v.lit.width / (opt.px || 1), turn = Math.cos(sway), ins = 1 - turn;
+    // shadow on the glass behind, pushed away from the lamp
+    var su = sc.u || 1;
+    c.save(); c.globalAlpha = 0.4; c.translate(fx + (fx - L0[0]) * 0.025 + 5 * su, fy + 8 * su); c.rotate(rock); c.scale(turn, 1); c.drawImage(v.sh, -size / 2, -size / 2, size, size); c.restore();
+    c.save(); c.translate(fx, fy); c.rotate(rock); c.scale(Math.max(0.08, turn), 1); c.drawImage(v.lit, -size / 2, -size / 2, size, size);
+    // turned away from the lamp, the paper goes into shade
+    if (ins > 0.004) { c.globalAlpha = Math.min(0.75, ins * 3); c.drawImage(v.dk, -size / 2, -size / 2, size, size); }
+    c.restore();
+    if (selected === i && !opt.still) { c.strokeStyle = 'rgba(240,180,106,.7)'; c.setLineDash([3, 5]); c.lineWidth = 1.5; c.beginPath(); c.arc(fx, fy, s.r * 1.1, 0, 6.3); c.stroke(); c.setLineDash([]); }
+    hits.push({ x: fx, y: fy, r: s.r, i: i });
+  });
+  // warm lamp light spilling over the sill and the flakes
+  var spill = c.createRadialGradient(L0[0], L0[1], 0, L0[0], L0[1], w * 0.9);
+  spill.addColorStop(0, 'rgba(255,190,120,.10)'); spill.addColorStop(1, 'rgba(255,190,120,0)');
+  c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = spill; c.fillRect(0, 0, w, h); c.restore();
+  return hits;
+}
+function hungItems() {
+  var items = legacy.map(function (l) { return l.item || (l.item = { img: l.img, legacy: l }); });
+  save.hung.forEach(function (h, i) {
+    if (!hungViews[i] || hungViews[i].c !== h.c) {
+      var s = null; try { s = PS.decodeRaw(h.c); } catch (e) {}
+      hungViews[i] = { c: h.c, sheet: s };
+    }
+  });
+  hungViews.length = save.hung.length;
+  return items.concat(hungViews.filter(function (v) { return v.sheet; }));
+}
+function drawWin(now, dt) {
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!sceneCache || sceneCache.w !== W || sceneCache.h !== H) sceneCache = buildScene(W, H, dpr);
+  var items = hungItems();
+  winHits = drawScene(cx, W, H, now, items, { cache: sceneCache, dt: dt, px: dpr });
+  if (!items.length) {
+    cx.fillStyle = 'rgba(227,235,244,.85)'; cx.font = '17px ' + getComputedStyle(document.body).fontFamily; cx.textAlign = 'center';
+    cx.fillText('The window is empty.', W / 2, H * 0.36); cx.fillText('Cut a snowflake and hang it here.', W / 2, H * 0.36 + 26); cx.textAlign = 'left';
+  }
+}
+function winTap(q) {
+  for (var i = winHits.length - 1; i >= 0; i--) { var h = winHits[i]; if (Math.hypot(q[0] - h.x, q[1] - h.y) < h.r * 1.1) { selected = h.i; openFlake(hungItems()[h.i]); rustle(0.2); return; } }
+  selected = -1;
+}
+
+/* ---------------- the frame loop ---------------- */
+function frame(now) {
+  requestAnimationFrame(frame);
+  var dt = Math.min(0.05, (now - (lastFrameT || now)) / 1000); lastFrameT = now;
+  if (!W) return;
+  if (view === 'win') drawWin(now, dt); else drawCut(now, dt);
+  if (gifting) giftStep(now, dt);
+}
+
+/* ---------------- hints: teach by doing ---------------- */
+function hintNow() {
+  var h = '', n = sheet.strokes.length, copies = 2 * sheet.fold;
+  if (view === 'win') h = save.hung.length + legacy.length ? 'Tap a snowflake to send it, print it or save it.' : '';
+  else if (gifting) h = '';
+  else if (guideNow() && !n) h = 'Follow the dashes, from the dot. Cutting off the corner makes the points.';
+  else if (guideNow()) h = 'Look up: one cut, ' + copies + ' times. Now the small notch into the fold, for lace.';
+  else if (!n) h = FIRST_TIP;
+  else if (n === 1) h = 'Look up. One cut, ' + copies + ' times over.';
+  else if (n < 4) h = 'Cut in from the edges for points, or notch the folds for holes.';
+  else h = 'Hang it in the window when you like it.';
+  $('hint').textContent = h;
+  $('bHang').classList.toggle('glow', n >= 4 && view === 'cut');
+}
+
+/* ---------------- views and buttons ---------------- */
+function setView(v) {
+  view = v; selected = -1;
+  $('cutTools').classList.toggle('hide', v !== 'cut'); $('winTools').classList.toggle('hide', v !== 'win');
+  $('swap').textContent = v === 'cut' ? 'Window' : 'Cut';
+  hintNow();
+}
+$('swap').onclick = function () { audio(); setView(view === 'cut' ? 'win' : 'cut'); rustle(0.3); };
+$('wCut').onclick = function () { setView('cut'); };
+var SIZES = ['Fine', 'Medium', 'Bold'];
+$('bSize').onclick = function () { audio(); save.brush = (save.brush + 1) % 3; $('bSizeL').textContent = SIZES[save.brush]; snip(0.2); persist(); };
+$('bUndo').onclick = function () {
+  var s = undo.pop(); if (!s) return; $('bUndo').disabled = !undo.length;
+  setSheet(s); keepDraft(); hintNow(); rustle(0.15);
+};
+$('bFresh').onclick = function () {
+  audio(); if (!sheet.strokes.length) return;
+  learnt(); pushUndo(); setSheet({ fold: sheet.fold, col: sheet.col, strokes: [] }); keepDraft(); rustle(0.6); vib(12); hintNow();
+  $('hint').textContent = 'A fresh sheet. Undo brings the last one back.';
+};
+$('bHang').onclick = function () {
+  audio();
+  if (!sheet.strokes.length) { $('hint').textContent = 'Make a cut first. ' + FIRST_TIP; return; }
+  var code = PS.encodeRaw(sheet); save.taught = true;
+  save.hung.push({ c: code, d: new Date().toISOString().slice(0, 10) });
+  var full = save.hung.length + legacy.length > MAXHUNG;
+  while (save.hung.length + legacy.length > MAXHUNG) { if (legacy.length) { legacy.shift(); storeLegacy(); } else save.hung.shift(); }
+  pushUndo(); setSheet({ fold: sheet.fold, col: sheet.col, strokes: [] }); undo = []; $('bUndo').disabled = true;
+  keepDraft(); persist(); chime(); vib(15);
+  setView('win');
+  $('hint').textContent = full ? 'The window holds twelve, so the oldest came down. Tap one to send it.' : 'Hung. Tap it to send it to someone, print it or save it.';
+};
+$('wPic').onclick = function () {
+  audio(); var items = hungItems(); if (!items.length) { $('hint').textContent = 'Hang a snowflake first.'; return; }
+  /* a big picture takes a few seconds on a slow phone: say so first, then draw */
+  $('hint').textContent = 'Drawing the picture…'; $('wPic').disabled = true;
+  setTimeout(function () {
+    windowPicture(items).toBlob(function (b) { $('wPic').disabled = false; hintNow(); shareOrSave(b, 'snowfold-window.png'); }, 'image/png');
+  }, 60);
+};
+$('fTake').onclick = function () { takeDown(selected); };
+function takeDown(i) {
+  if (i < 0) return;
+  if (i < legacy.length) { legacy.splice(i, 1); storeLegacy(); }
+  else { save.hung.splice(i - legacy.length, 1); persist(); }
+  selected = -1; current = null; rustle(0.3); closeV('flakeV'); hintNow();
+}
+$('mute').onclick = function () { audio(); save.mute = !save.mute; if (master) master.gain.value = save.mute ? 0 : 1; muteIcon(); persist(); };
+
+/* paper sheet */
+function buildPaperSheet() {
+  var sw = $('swatches'); sw.innerHTML = '';
+  PS.COLOURS.forEach(function (c, i) {
+    var b = document.createElement('button'); b.className = 'sw' + (i === sheet.col ? ' on' : ''); b.style.background = 'rgb(' + c.rgb.join(',') + ')';
+    b.setAttribute('aria-label', c.name + ' paper'); b.onclick = function () { pushUndo(); sheet.col = i; setSheet(sheet); keepDraft(); buildPaperSheet(); rustle(0.2); };
+    sw.appendChild(b);
+  });
+  var fo = $('folds'); fo.innerHTML = '';
+  PS.FOLDS.forEach(function (n) {
+    var b = document.createElement('button'); b.className = 'fo' + (n === sheet.fold ? ' on' : ''); b.textContent = n + ' points';
+    b.onclick = function () { if (n === sheet.fold) return; pushUndo(); sheet.fold = n; setSheet(sheet); keepDraft(); buildPaperSheet(); rustle(0.4); hintNow(); };
+    fo.appendChild(b);
+  });
+}
+$('bPaper').onclick = function () { audio(); buildPaperSheet(); openV('paperV'); };
+$('paperDone').onclick = function () { closeV('paperV'); };
+var openedAt = 0;
+function openV(id) { openedAt = performance.now(); $(id).classList.remove('hide'); var b = $(id).querySelector('button'); if (b) try { b.focus({ preventScroll: true }); } catch (e) {} }
+function closeV(id) { $(id).classList.add('hide'); }
+['paperV', 'flakeV', 'picV', 'linkV'].forEach(function (id) { $(id).addEventListener('click', function (e) { if (e.target === $(id) && performance.now() - openedAt > 400) closeV(id); }); });
+
+/* ---------------- one flake: send, save, print ---------------- */
+var current = null;
+function openFlake(item) {
+  current = item;
+  var pc = $('prev'), x = pc.getContext('2d'); x.clearRect(0, 0, pc.width, pc.height);
+  var v = item.img ? null : renderFlake(item.sheet, 200);
+  if (v) { x.save(); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 18; x.shadowOffsetY = 8; x.drawImage(v, 240 - v.width / 2, 240 - v.height / 2); x.restore(); }
+  else x.drawImage(item.img, 40, 40, 400, 400);
+  var d = item.c && save.hung.filter(function (h) { return h.c === item.c; })[0];
+  $('flakeTitle').textContent = d && d.d ? 'Hung on ' + prettyDate(d.d) : 'An older snowflake';
+  ['fLink', 'fPrint', 'fEdit', 'fNight'].forEach(function (id) { $(id).classList.toggle('hide', !!item.img); });
+  openV('flakeV');
+}
+function prettyDate(s) { try { var d = new Date(s + 'T12:00:00'); return d.toLocaleDateString(undefined, { day: 'numeric', month: 'long' }); } catch (e) { return s; } }
+$('fClose').onclick = function () { closeV('flakeV'); selected = -1; };
+$('fPng').onclick = function () {
+  if (!current) return;
+  if (current.img) { fetch(current.legacy.url).then(function (r) { return r.blob(); }).then(function (b) { shareOrSave(b, 'snowfold.png'); }); return; }
+  var c = renderFlake(current.sheet, 560); c.toBlob(function (b) { shareOrSave(b, 'snowfold.png'); }, 'image/png');
+};
+$('fNight').onclick = function () { if (current && current.sheet) nightPicture(current.sheet); };
+$('fLink').onclick = function () { if (current && current.sheet) sendLink(current.sheet); };
+$('fPrint').onclick = function () { if (current && current.sheet) printSheet(current.sheet); };
+$('fEdit').onclick = function () {
+  if (!current || !current.sheet) return;
+  pushUndo(); setSheet(current.sheet); keepDraft(); closeV('flakeV'); setView('cut');
+  $('hint').textContent = 'A copy is on the table. Keep cutting, then hang it.';
+};
+function credit(x, w, h) {
+  x.save(); x.font = 'italic ' + Math.round(w * 0.024) + 'px ' + getComputedStyle(document.body).fontFamily; x.fillStyle = 'rgba(227,235,244,.55)'; x.textAlign = 'right';
+  x.fillText('cut in Snowfold', w - w * 0.06, h - h * 0.022); x.restore();
+}
+function windowPicture(items) {
+  var w = 1080, h = 1350, c = document.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d');
+  var cache = buildScene(w, h, 1), keep = snow, ks = selected; snow = []; selected = -1;
+  items.forEach(function (it) { it.view = null; });
+  var r = rng(4242), mr = Math.random; Math.random = r;      // the same snow every time for the same window
+  try { drawScene(x, w, h, 0, items, { cache: cache, still: true, snowN: 300 }); } finally { Math.random = mr; }
+  snow = keep; selected = ks; items.forEach(function (it) { it.view = null; });
+  credit(x, w, h);
+  return c;
+}
+function nightPicture(s) {
+  $('fNight').textContent = 'Drawing…';
+  setTimeout(function () { windowPicture([{ sheet: s }]).toBlob(function (b) { $('fNight').textContent = 'On a night window'; shareOrSave(b, 'snowfold-night.png'); }, 'image/png'); }, 60);
+}
+function shareOrSave(blob, name) {
+  if (!blob) return;
+  var done = function () {
+    try {
+      var url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      $('picImg').src = url; $('picText').textContent = 'Saved to your downloads. If nothing saved, press and hold the picture.';
+    } catch (e) { $('picText').textContent = 'Press and hold the picture to save it.'; }
+    openV('picV');
+  };
+  try {
+    var file = new File([blob], name, { type: 'image/png' });
+    if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: 'Snowfold' }).catch(function (e) { if (!e || e.name !== 'AbortError') done(); });
+      return;
+    }
+  } catch (e) {}
+  done();
+}
+$('picClose').onclick = function () { closeV('picV'); };
+
+/* the link: the cuts themselves, deflated where the browser can, base64url in the hash */
+function encodeBest(s) {
+  var raw = PS.bytesOf(s), plain = '1' + PS.b64(raw);
+  if (!window.CompressionStream) return Promise.resolve(plain);
+  try {
+    var st = new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    return new Response(st).arrayBuffer().then(function (ab) { var z = '2' + PS.b64(new Uint8Array(ab)); return z.length < plain.length ? z : plain; }, function () { return plain; });
+  } catch (e) { return Promise.resolve(plain); }
+}
+function decodeAny(code) {
+  try {
+    var c = PS.parseCode(code);
+    if (c.v === '1') return Promise.resolve(PS.sheetOf(c.bytes));
+    if (!window.DecompressionStream) return Promise.reject(new Error('This browser cannot open this link.'));
+    var reader = new Blob([c.bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), parts = [], total = 0;
+    return (function pump() {
+      return reader.read().then(function (r) {
+        if (r.done) { var out = new Uint8Array(total), o = 0; parts.forEach(function (p) { out.set(p, o); o += p.length; }); return PS.sheetOf(out); }
+        total += r.value.length; if (total > 60000) { reader.cancel(); throw new Error('too big'); }
+        parts.push(r.value); return pump();
+      });
+    })();
+  } catch (e) { return Promise.reject(e); }
+}
+function linkFor(code) { return location.origin + location.pathname + '#f=' + code; }
+function sendLink(s) {
+  encodeBest(s).then(function (code) {
+    var url = linkFor(code);
+    $('linkBox').textContent = url; $('linkText').textContent = 'Anyone who opens it watches your snowflake unfold. ' + url.length + ' characters.';
+    if (navigator.share) {
+      navigator.share({ title: 'A paper snowflake', text: 'I cut you a snowflake.', url: url }).catch(function (e) { if (!e || e.name !== 'AbortError') openV('linkV'); });
+    } else openV('linkV');
+  });
+}
+$('linkCopy').onclick = function () {
+  var t = $('linkBox').textContent;
+  var ok = function () { $('linkCopy').textContent = 'Copied'; setTimeout(function () { $('linkCopy').textContent = 'Copy'; }, 1500); };
+  try { navigator.clipboard.writeText(t).then(ok, function () { selectLink(); }); } catch (e) { selectLink(); }
+};
+function selectLink() { try { var r = document.createRange(); r.selectNodeContents($('linkBox')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); } catch (e) {} }
+$('linkClose').onclick = function () { closeV('linkV'); };
+
+/* print: one page, black on white, the flake and a cut-out guide at full size */
+var FOLD_HOW = {
+  6: 'Cut a circle of thin paper 20 cm across. Fold it in half. Fold that into thirds, like a fan. Fold it in half once more.',
+  8: 'Cut a circle of thin paper 20 cm across. Fold it in half, in half again, in half again, and in half once more.',
+  12: 'Cut a circle of thin paper 20 cm across. Fold it in half. Fold that into thirds, like a fan. Then in half, and in half again.'
+};
+function printSheet(s) {
+  var g2 = PS.geo(s.fold), m = PS.replay(g2, s.strokes);
+  var fl = renderFlake(s, 600, { rgb: [20, 20, 20], mask: m, flat: true });
+  var pad = 40, sc = 1.2, wpx = Math.ceil(RAD * Math.sin(g2.th) * sc) + pad * 2, hpx = Math.ceil(RAD * sc) + pad * 2;
+  var t = document.createElement('canvas'); t.width = wpx; t.height = hpx; var x = t.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, wpx, hpx);
+  x.save(); x.translate(pad, pad + RAD * sc); x.scale(sc, -sc);
+  // the whole wedge in grey (what goes), the paper that stays in white
+  x.fillStyle = '#b8b8b8'; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, RAD, Math.PI / 2, Math.PI / 2 - g2.th, true); x.closePath(); x.fill();
+  x.fillStyle = '#fff';
+  for (var j = 0; j < g2.MH; j++) { var i = 0; while (i < g2.MW) { if (m[j * g2.MW + i]) { var s0 = i; while (i < g2.MW && m[j * g2.MW + i]) i++; x.fillRect(s0, j, i - s0, 1.05); } else i++; } }
+  x.strokeStyle = '#000'; x.lineWidth = 1.6 / sc; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, RAD, Math.PI / 2, Math.PI / 2 - g2.th, true); x.closePath(); x.stroke();
+  x.restore();
+  x.fillStyle = '#000'; x.font = '22px Georgia, serif';
+  x.save(); x.translate(pad - 12, pad + RAD * sc * 0.55); x.rotate(-Math.PI / 2); x.fillText('fold', 0, 0); x.restore();
+  x.fillText('centre', pad + 6, pad + RAD * sc + 28);
+  var P2 = $('print');
+  P2.innerHTML = '<h2>Snowfold: a snowflake to cut</h2><p>' + FOLD_HOW[s.fold] + ' Lay the folded paper on the guide with the point at the centre and the plain fold on the line marked fold. Cut away everything grey.</p>' +
+    '<div class="two"><img class="tpl" alt="Cutting guide"><img class="fl" alt="The finished snowflake"></div><p>Left: the guide, one fold. Right: how it opens.</p>';
+  var imgs = P2.querySelectorAll('img');
+  imgs[0].src = t.toDataURL('image/png');
+  var fc = document.createElement('canvas'); fc.width = fl.width; fc.height = fl.height; var fx = fc.getContext('2d'); fx.fillStyle = '#fff'; fx.fillRect(0, 0, fc.width, fc.height); fx.drawImage(fl, 0, 0);
+  imgs[1].src = fc.toDataURL('image/png');
+  setTimeout(function () { try { window.print(); } catch (e) {} }, 250);
+}
+
+/* ---------------- a flake from a friend: the cuts replay, then the paper opens ---------------- */
+var gifting = null;
+function startGift(s) {
+  gifting = { sheet: s, phase: 'wait', k: 0, t: 0 };
+  setSheet({ fold: s.fold, col: s.col, strokes: [] });
+  $('gift').classList.remove('hide'); $('cutTools').classList.add('hide'); hintNow();
+  $('giftText').textContent = 'Someone cut a snowflake for you. It is still folded.';
+}
+$('gUnfold').onclick = function () {
+  audio(); if (!gifting) return;
+  if (gifting.phase === 'done') return;
+  gifting.phase = 'cut'; gifting.t = 0; gifting.k = 0; gifting.pi = 0;
+  $('giftText').textContent = ''; $('giftBtns').classList.add('hide');
+  if (reduce) { setSheet(gifting.sheet); finishGift(); }
+};
+/* the friend's cuts replay by the clock, not by the frame: about five seconds in all however slow the phone is */
+function giftStep(now, dt) {
+  var gf = gifting; if (gf.phase !== 'cut') return;
+  var N = gf.sheet.strokes.length, per = Math.max(0.18, Math.min(0.5, 5 / Math.max(1, N)));
+  gf.t += Math.min(0.5, (now - (gf.last || now)) / 1000); gf.last = now; gf.done = gf.done || 0;   // the frame loop caps dt; this clock must not
+  while (gf.k < N) {
+    var st = gf.sheet.strokes[gf.k], r = PS.blade(g, st.b), n = st.p.length / 2, segs = [], tot = 0;
+    for (var i = 1; i < n; i++) { var l = Math.hypot(st.p[i * 2] - st.p[i * 2 - 2], st.p[i * 2 + 1] - st.p[i * 2 - 1]); segs.push(l); tot += l; }
+    var want = Math.min(1, gf.t / per) * tot, acc = 0;
+    for (i = 0; i < segs.length && acc < want; i++) {          // carve the part of the path between done and want
+      var s0 = Math.max(gf.done, acc), s1 = Math.min(want, acc + segs[i]);
+      if (s1 > s0 && segs[i] > 0) {
+        var ax = st.p[i * 2], ay = st.p[i * 2 + 1], bx = st.p[i * 2 + 2], by = st.p[i * 2 + 3], u0 = (s0 - acc) / segs[i], u1 = (s1 - acc) / segs[i];
+        texDirty(T, mask, PS.carveSeg(g, mask, ax + (bx - ax) * u0, ay + (by - ay) * u0, ax + (bx - ax) * u1, ay + (by - ay) * u1, r, r * r));
+      }
+      acc += segs[i];
+    }
+    if (n === 1) texDirty(T, mask, PS.carveSeg(g, mask, st.p[0], st.p[1], st.p[0], st.p[1], r, r * r));
+    gf.done = want; flakeDirty = true;
+    if (gf.t < per) { snip(0.5); break; }
+    sheet.strokes.push(st); mask = base.slice(); PS.carve(g, mask, st); var res = PS.islands(g, mask); if (res.dropped) dropPieces(res.drop);
+    base = mask.slice(); texAll(T, mask); gf.k++; gf.t -= per; gf.done = 0;
+  }
+  if (gf.k >= N) finishGift();
+}
+function finishGift() {
+  var s = gifting.sheet; gifting.phase = 'done';
+  setSheet(s); spin.v += 3; chime(); rustle(0.8);
+  $('giftText').textContent = 'There it is. Hang it in your window, or cut one back.';
+  $('giftBtns').innerHTML = '<button class="b go" id="gHang">Hang it</button><button class="b" id="gOwn">Cut my own</button>';
+  $('giftBtns').classList.remove('hide');
+  $('gHang').onclick = function () { endGift(); $('bHang').onclick(); };
+  $('gOwn').onclick = function () { endGift(); setSheet({ fold: s.fold, col: s.col, strokes: [] }); keepDraft(); hintNow(); };
+}
+function endGift() {
+  gifting = null; $('gift').classList.add('hide'); $('cutTools').classList.remove('hide');
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+}
+
+/* ---------------- the logo: a real flake from the engine ---------------- */
+function drawLogo() {
+  var c = renderFlake(ICON_SHEET, 26), x = $('logo').getContext('2d'); x.clearRect(0, 0, 60, 60); x.drawImage(c, 30 - c.width / 2, 30 - c.height / 2);
+}
+
+/* the app icon, drawn by the same engine: a cut flake on the night, a warm light behind it */
+var ICON_SHEET = { fold: 6, col: 0, strokes: [{ b: 1, p: [60, 520, 120, 380, 205, 470] }, { b: 0, p: [-20, 330, 40, 300, -20, 260] }, { b: 1, p: [120, 300, 60, 220, 140, 170] }, { b: 0, p: [-20, 140, 50, 120, -20, 90] }, { b: 2, p: [300, 330, 210, 300] }] };
+function iconCanvas(size, maskable) {
+  var c = document.createElement('canvas'); c.width = c.height = size; var x = c.getContext('2d');
+  var bg = x.createLinearGradient(0, 0, 0, size); bg.addColorStop(0, '#0a1222'); bg.addColorStop(1, '#1a2a46'); x.fillStyle = bg; x.fillRect(0, 0, size, size);
+  var lg = x.createRadialGradient(size * 0.72, size * 0.28, 0, size * 0.72, size * 0.28, size * 0.7);
+  lg.addColorStop(0, 'rgba(255,214,150,.55)'); lg.addColorStop(0.3, 'rgba(240,170,90,.16)'); lg.addColorStop(1, 'rgba(240,170,90,0)'); x.fillStyle = lg; x.fillRect(0, 0, size, size);
+  var r = size * (maskable ? 0.3 : 0.38), f = renderFlake(ICON_SHEET, Math.round(r));
+  x.save(); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = size * 0.03; x.shadowOffsetY = size * 0.015;
+  x.drawImage(f, size / 2 - f.width / 2, size / 2 - f.height / 2); x.restore();
+  return c;
+}
+
+/* ---------------- start ---------------- */
+load(); loadLegacy(); muteIcon(); $('bSizeL').textContent = SIZES[save.brush] || 'Medium';
+var start = { fold: 6, col: 0, strokes: [] };
+if (save.draft) { try { start = PS.decodeRaw(save.draft); } catch (e) {} }
+window.addEventListener('resize', function () { layout(); });
+window.addEventListener('hashchange', function () {
+  var m = /^#f=([A-Za-z0-9_-]{2,16000})$/.exec(location.hash || '');
+  if (m) decodeAny(m[1]).then(function (s) { closeV('flakeV'); setView('cut'); startGift(s); }, function () { $('hint').textContent = 'That snowflake link is damaged.'; });
+});
+layout(); setSheet(start); drawLogo(); hintNow();
+var hm = /^#f=([A-Za-z0-9_-]{2,16000})$/.exec(location.hash || '');
+if (location.hash && location.hash.indexOf('#f=') === 0) {
+  if (!hm) $('hint').textContent = 'That snowflake link is damaged. Here is a fresh sheet instead.';
+  else decodeAny(hm[1]).then(startGift, function () { $('hint').textContent = 'That snowflake link is damaged. Here is a fresh sheet instead.'; try { history.replaceState(null, '', location.pathname); } catch (e) {} });
+}
+requestAnimationFrame(frame);
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=20261122b').catch(function () {}); });
+}
+/* test hooks: read only views and helpers, no game state can be set through them */
+window.Snowfold = { sheet: function () { return cloneSheet(sheet); }, encode: encodeBest, decode: decodeAny, area: function () { return PS.area(mask); }, view: function () { return view; }, at: function (x, y) { var q = toScreen(x, y), r = cv.getBoundingClientRect(); return [q[0] + r.left, q[1] + r.top]; }, hung: function () { return save.hung.length + legacy.length; }, icon: function (n, m) { return iconCanvas(n, m).toDataURL('image/png'); },
+  picture: function () { return windowPicture(hungItems()).toDataURL('image/png'); } };
+})();
+</script>
+</body>
+</html>

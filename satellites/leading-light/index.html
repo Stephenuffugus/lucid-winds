@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#02050a">
+<meta name="description" content="Keep the light. Ships come in at night through rocks nobody can see until your beam finds them.">
+<title>LEADING LIGHT</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--ink:#e9e4d6;--dim:#8f9aa3;--beam:#fff1c4;--lamp:#ffc66e;--wreck:#e0654a;--bg:#02050a;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--serif);overscroll-behavior:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+#sea{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(var(--sat) + 4px) 8px 0 14px;z-index:2;pointer-events:none;text-shadow:0 1px 3px #000}
+.hud>*{pointer-events:auto}
+.hud .night{flex:1;font-size:17px;letter-spacing:.06em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud .night small{color:var(--dim);font-size:14px;margin-left:6px}
+.hud .home{font-size:17px}.hud .home b{color:var(--lamp)}
+.hud .wrecks{display:flex;gap:4px}
+.hud .wrecks i{width:16px;height:8px;border-radius:0 0 8px 8px;border:1.5px solid #5d6670;display:block}
+.hud .wrecks i.on{background:var(--wreck);border-color:var(--wreck)}
+.icon{width:48px;height:48px;border:0;background:transparent;display:grid;place-items:center;border-radius:50%}
+.icon svg{width:24px;height:24px;stroke:var(--dim);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#say{position:fixed;left:0;right:0;top:calc(var(--sat) + 50px);height:46px;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 16px;font-size:16px;line-height:1.3;color:#d9d4c6;text-shadow:0 1px 3px #000;pointer-events:none;z-index:2}
+#hornB{position:fixed;right:14px;bottom:calc(var(--sab) + 14px);width:64px;height:64px;border-radius:50%;border:1.5px solid #6b7680;background:#0a1118d9;z-index:2;display:grid;place-items:center;font-size:12px;letter-spacing:.08em;color:var(--ink)}
+#hornB svg{position:absolute;inset:-3px;width:70px;height:70px;transform:rotate(-90deg)}
+#hornB[disabled]{color:var(--dim)}
+.panel{position:fixed;inset:0;display:none;flex-direction:column;justify-content:flex-end;padding:calc(var(--sat) + 16px) 18px calc(var(--sab) + 18px);z-index:3;overflow-y:auto}
+.panel.on{display:flex}
+.card{max-width:460px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:12px;background:linear-gradient(180deg,#07101aee,#03070cf5);border:1px solid #1f2c38;border-radius:14px;padding:18px 16px;box-shadow:0 20px 60px #000}
+.panel h2{margin:0;font-weight:600;font-size:30px;letter-spacing:.12em;color:var(--beam);text-transform:uppercase}
+.panel p{margin:0;font-size:17px;line-height:1.45;color:#b7bfc4}
+.panel p b{color:var(--ink)}
+.btn{min-height:54px;border-radius:27px;border:1px solid #d8c48a;background:linear-gradient(180deg,#fff1c4,#e6cf8e);color:#0b1118;font-weight:700;font-size:18px;letter-spacing:.1em;text-transform:uppercase;padding:12px 18px;box-shadow:0 0 24px #fff1c433}
+.btn.ghost{background:transparent;color:var(--ink);border-color:#3a4a58;box-shadow:none}
+.btn:focus-visible,.icon:focus-visible,#hornB:focus-visible,.links button:focus-visible{outline:2px solid var(--beam);outline-offset:3px}
+.links{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
+.links button,.links a{min-height:48px;padding:0 12px;background:none;border:0;color:var(--dim);font-size:15px;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;font-family:var(--serif)}
+#title{padding-bottom:calc(var(--sab) + min(100vw / 360 * 100, (100vh - 96px) / 640 * 100))}
+#title .card{background:transparent;border:0;box-shadow:none;padding:0}
+#title .lede{text-align:center;font-size:18px;color:var(--ink);text-shadow:0 1px 4px #000}
+.names{font-size:16px;color:#c9cfd2;line-height:1.6}
+.names span{display:block;break-inside:avoid}
+.names em{color:var(--dim);font-style:normal;font-size:13px}
+.names .unk{color:#3c4852}
+#ledger .card{max-height:calc(100vh - 40px);overflow-y:auto}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="sea" aria-label="The sea at night. Drag anywhere to swing the lighthouse beam."></canvas>
+<div class="hud hidden" id="hud">
+  <div class="night" id="nightL"></div>
+  <div class="home" id="homeL"></div>
+  <div class="wrecks" id="wrecksL" aria-label="Wrecks"><i></i><i></i><i></i></div>
+  <button class="icon" id="muteB" aria-label="Sound"></button>
+</div>
+<div id="say" class="hidden" aria-live="polite"></div>
+<button id="hornB" class="hidden" aria-label="Sound the foghorn: every ship slows for a few seconds"><svg viewBox="0 0 70 70"><circle cx="35" cy="35" r="33" fill="none" stroke="#fff1c4" stroke-width="2.5" stroke-dasharray="207" stroke-dashoffset="0" id="hornRing"/></svg>HORN</button>
+
+<section class="panel on" id="title">
+  <div class="card">
+    <p class="lede">Ships are coming in through rocks nobody can see. Only your light shows the way.</p>
+    <button class="btn" id="goB">Light the lamp</button>
+    <p id="bestL" style="text-align:center;font-size:15px"></p>
+    <div class="links"><button id="ledgerB">Harbour ledger</button><button id="muteT">Sound on</button><a href="privacy.html">Privacy</a></div>
+  </div>
+</section>
+<section class="panel" id="dawn">
+  <div class="card">
+    <h2 id="dawnT">Dawn</h2>
+    <p id="dawnD"></p>
+    <p id="dawnN"></p>
+    <button class="btn" id="nextB">Next night</button>
+  </div>
+</section>
+<section class="panel" id="end">
+  <div class="card">
+    <h2>The watch ends</h2>
+    <p id="endD"></p>
+    <button class="btn" id="againB">Stand another watch</button>
+    <div class="links"><button id="ledger2B">Harbour ledger</button><button id="homeB">Back</button></div>
+  </div>
+</section>
+<section class="panel" id="ledger">
+  <div class="card">
+    <h2>Harbour ledger</h2>
+    <p id="ledgerD"></p>
+    <div class="names" id="ledgerL"></div>
+    <button class="btn ghost" id="ledgerX">Close</button>
+  </div>
+</section>
+
+<script>
+/*CORE-START*/
+/* LEADING LIGHT core: the sea, the ships and the light. No DOM. The page and test/play.mjs run this exact text. */
+var KC = (function () {
+  'use strict';
+  var WW = 360, WH = 640;                 // the world: the page scales it to the screen
+  var LH = { x: 180, y: 600 }, MOUTH = { x: 180, y: 548 }, SHORE = 562;
+  var TURN = 2.7;                         // how fast the lamp can swing, radians a second: it has weight
+  var HALF = 0.15;                        // beam half angle
+  function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function wrap(a) { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; }
+  function hyp(x, y) { return Math.sqrt(x * x + y * y); }
+
+  /* ship kinds ask different things of the light */
+  var KINDS = {
+    sloop:  { name: 'sloop',  v: 22, turn: 1.0,  max: 3.4, len: 14, look: 0 },
+    cutter: { name: 'cutter', v: 36, turn: 1.5,  max: 2.2, len: 12, look: 0 },
+    barge:  { name: 'barge',  v: 13, turn: 0.42, max: 5.5, len: 26, look: 1.3 },  // needs 1.3 s in the beam to see fully
+    fleet:  { name: 'fishing boat', v: 19, turn: 1.1, max: 3.0, len: 9, look: 0 }
+  };
+  var NAMES = ['Mary Rose', 'Good Intent', 'Kittiwake', 'Brave Heart', 'Sea Holly', 'Morning Star', 'Providence', 'Curlew', 'Daisy Bell', 'Ellen Grey',
+    'Faithful', 'Gannet', 'Hope', 'Iris', 'Jenny Wren', 'Kestrel', 'Lark', 'Margaret Ann', 'Nell', 'Osprey', 'Plover', 'Queen of the Isles', 'Rosebud',
+    'Shearwater', 'Tern', 'Una', 'Venture', 'Willing Lass', 'Ann & Mary', 'Boy John', 'Comrades', 'Dove', 'Endeavour', 'Fisher Lad', 'Guillemot',
+    'Harvest Moon', 'Islander', 'Jasper', 'Kingfisher', 'Lily', 'Merlin', 'North Wind', 'Olive Branch', 'Petrel', 'Reliance', 'Silver Spray',
+    'Thrift', 'Unity', 'Valiant', 'White Heather', 'Young Fred', 'Zephyr', 'Ocean Gem', 'Primrose', 'Sea Breeze', 'Grace Darling', 'Speedwell',
+    'Coral', 'Snowdrop', 'Our Boys'];
+
+  function nightPlan(n) {
+    var p = {
+      n: n,
+      rocks: 0, ships: 0,
+      gap: Math.max(2.4, 6.0 - 0.5 * n),
+      storm: n === 6 || (n > 6 && n % 4 === 2),
+      fog: (n === 4 || (n > 6 && n % 3 === 1)) && !(n > 6 && n % 4 === 2),
+      err: Math.min(0.9, 0.42 + 0.05 * n),   // how far off the harbour a ship's blind heading is
+      kinds: ['sloop']
+    };
+    p.rocks = Math.min(13, 5 + n) - (p.fog ? 2 : 0);
+    p.ships = Math.min(16, 4 + 2 * n) - (p.fog ? 2 + Math.floor(n / 3) : 0);
+    if (p.fog) p.gap *= 1.4;   /* in fog the ships come in further apart: one at a time out of the murk */
+    if (n >= 2) p.kinds.push('cutter');
+    if (n >= 3) p.kinds.push('barge');
+    /* the fleets stay in harbour on a fog night until night 10: fog and fleets each get a night of their own first */
+    if (n >= 5 && !(p.fog && n < 10)) p.kinds.push('fleet');
+    return p;
+  }
+  function newWatch(seed) { return { seed: seed >>> 0, night: 0, wrecks: 0, home: 0, homeNames: [], t: 0, aim: -Math.PI / 2, want: -Math.PI / 2, horn: 0, hornCd: 0, over: false, nameIx: 0 }; }
+  function newNight(G, n) {
+    var r = rng(G.seed + n * 7919), p = nightPlan(n);
+    G.night = n; G.plan = p; G.r = rng(G.seed + n * 104729 + 13);
+    G.rocks = []; G.ships = []; G.ev = []; G.nightHome = 0; G.nightLost = 0; G.toSpawn = p.ships; G.spawnT = n === 1 ? 1.5 : 2.5; G.over = false;
+    G.flash = 0; G.nextFlash = 4 + r() * 4; G.done = false;
+    var tries = 0;
+    while (G.rocks.length < p.rocks && tries++ < 900) {
+      var rr = 11 + r() * 12, x = 26 + r() * (WW - 52), y = 70 + r() * 410;
+      if (hyp(x - MOUTH.x, y - MOUTH.y) < 120) continue;
+      var clash = false; for (var i = 0; i < G.rocks.length; i++) { var k = G.rocks[i]; if (hyp(k.x - x, k.y - y) < k.r + rr + 40) { clash = true; break; } }
+      if (clash) continue;
+      var pts = []; for (var j = 0; j < 10; j++) pts.push(0.72 + r() * 0.38);
+      G.rocks.push({ x: x, y: y, r: rr, pts: pts, seen: 0, lit: 0 });
+    }
+    /* the spawn schedule, worked out now so a night is the same whatever the player does */
+    G.sched = [];
+    var t = G.spawnT;
+    for (var s = 0; s < p.ships; s++) {
+      var kind = p.kinds[Math.floor(r() * p.kinds.length)];
+      if (n >= 3 && s === 2) kind = 'barge';
+      if (p.kinds.indexOf('fleet') >= 0 && s === 4) kind = 'fleet';
+      var side = r(), sx, sy;
+      if (side < 0.6) { sx = 30 + r() * (WW - 60); sy = -16; } else { sx = side < 0.8 ? -16 : WW + 16; sy = 20 + r() * 220; }
+      var to = Math.atan2(MOUTH.y - sy, MOUTH.x - sx);
+      var err = (r() < 0.5 ? -1 : 1) * (p.err * (0.55 + r() * 0.45));
+      G.sched.push({ t: t, kind: kind, x: sx, y: sy, a: to + err, vj: 0.9 + r() * 0.2 });
+      t += p.gap * (0.7 + r() * 0.6) + (kind === 'fleet' ? 2 : 0);
+    }
+    G.ev.push({ t: 'night', n: n });
+  }
+  function addShip(G, sp, dx, dy, da, group) {
+    var K = KINDS[sp.kind], name = NAMES[(G.seed + G.nameIx * 7) % NAMES.length]; G.nameIx++;
+    var sh = { x: sp.x + (dx || 0), y: sp.y + (dy || 0), a: sp.a + (da || 0), kind: sp.kind, K: K, v: K.v * sp.vj * (1 + G.night * 0.03), sight: 0, seen: 0, lit: false, name: name, group: group || 0, wake: [] };
+    G.ships.push(sh);
+  }
+  function inBeam(G, x, y, pad) {
+    var dx = x - LH.x, dy = y - LH.y, d = hyp(dx, dy);
+    if (d > G.range) return false;
+    return Math.abs(wrap(Math.atan2(dy, dx) - G.aim)) < HALF + (pad || 0) / Math.max(40, d);
+  }
+  function horn(G) { if (G.hornCd > 0) return false; G.hornCd = 14; G.horn = 4; G.ev.push({ t: 'horn' }); return true; }
+
+  /* one step of the night. G.want is where the player is pointing. */
+  function step(G, dt) {
+    var p = G.plan, i, j, s;
+    G.t += dt;
+    G.aim += Math.max(-TURN * dt, Math.min(TURN * dt, wrap(G.want - G.aim)));
+    if (G.aim > -0.03) G.aim = -0.03; if (G.aim < -Math.PI + 0.03) G.aim = -Math.PI + 0.03;
+    G.range = (p.fog ? 0.85 : 1.0) * 640;
+    if (G.hornCd > 0) G.hornCd -= dt; if (G.horn > 0) G.horn -= dt;
+    /* storm: lightning shows everything for a moment */
+    if (p.storm) { G.nextFlash -= dt; if (G.nextFlash <= 0) { G.flash = 1; G.nextFlash = 5 + G.r() * 5; G.ev.push({ t: 'flash' }); for (i = 0; i < G.rocks.length; i++) G.rocks[i].seen = 1; } }
+    if (G.flash > 0) G.flash = Math.max(0, G.flash - dt * 2.5);
+    for (i = 0; i < G.rocks.length; i++) { var rk = G.rocks[i]; rk.lit = inBeam(G, rk.x, rk.y, rk.r); if (rk.lit) rk.seen = 1; else rk.seen = Math.max(0, rk.seen - dt / (p.fog ? 3.5 : 5)); }
+    while (G.sched.length && G.sched[0].t <= G.t - G.t0) {
+      var sp = G.sched.shift();
+      if (sp.kind === 'fleet') { var gid = 1 + Math.floor(G.r() * 1e6); addShip(G, sp, 0, 0, 0, gid); addShip(G, sp, 14, -10, 0.06, gid); addShip(G, sp, -13, -12, -0.06, gid); }
+      else addShip(G, sp);
+      G.ev.push({ t: 'spawn', kind: sp.kind });
+    }
+    var drain = p.storm ? 1.6 : 1;
+    for (i = 0; i < G.ships.length; i++) {
+      s = G.ships[i]; var K = s.K;
+      s.lit = inBeam(G, s.x, s.y, K.len);
+      if (s.lit) { if (K.look) s.sight = Math.min(K.max, s.sight + dt * K.max / K.look); else s.sight = K.max; s.seen = 1; }
+      else { s.sight = Math.max(0, s.sight - dt * drain); s.seen = Math.max(0, s.seen - dt / 3); }
+      var spd = s.v * (G.horn > 0 ? 0.45 : 1);
+      if (s.sight > 0) {
+        var des = Math.atan2(MOUTH.y - s.y, MOUTH.x - s.x), steer = 0, hx = Math.cos(s.a), hy = Math.sin(s.a);
+        for (j = 0; j < G.rocks.length; j++) { var rc = G.rocks[j], rx = rc.x - s.x, ry = rc.y - s.y, dist = hyp(rx, ry) - rc.r, ah = rx * hx + ry * hy;
+          if (dist < 80 && ah > -5) { var cr = hx * ry - hy * rx; steer += (cr > 0 ? -1 : 1) * (1 - dist / 80) * 2.6; } }
+        for (j = 0; j < G.ships.length; j++) { var o = G.ships[j]; if (o === s || (o.group && o.group === s.group)) continue; var ox = o.x - s.x, oy = o.y - s.y, od = hyp(ox, oy), oa = ox * hx + oy * hy;
+          if (od < 64 && oa > 0) { var c2 = hx * oy - hy * ox; steer += (c2 > 0 ? -1 : 1) * (1 - od / 64) * 1.8; } }
+        var dA = wrap(des - s.a), turn = Math.max(-1, Math.min(1, dA * 1.5 + steer));
+        s.a += turn * K.turn * dt;
+      }
+      if (p.storm) s.x += 7 * dt * Math.sin(G.t * 0.21 + s.y * 0.01);
+      s.x += Math.cos(s.a) * spd * dt; s.y += Math.sin(s.a) * spd * dt;
+    }
+    /* what happens to them */
+    for (i = 0; i < G.ships.length; i++) {
+      s = G.ships[i]; if (s.gone) continue;
+      if (hyp(s.x - MOUTH.x, s.y - MOUTH.y) < 22) { s.gone = 'home'; G.home++; G.nightHome++; G.homeNames.push(s.name + '|' + s.kind); G.ev.push({ t: 'home', name: s.name, kind: s.kind, x: s.x, y: s.y }); continue; }
+      for (j = 0; j < G.rocks.length; j++) { var rr2 = G.rocks[j]; if (hyp(rr2.x - s.x, rr2.y - s.y) < rr2.r + 3) { rr2.seen = 1; wreck(G, s, 'rocks'); break; } }
+      if (s.gone) continue;
+      for (j = i + 1; j < G.ships.length; j++) { var b = G.ships[j]; if (b.gone || (b.group && b.group === s.group)) continue;
+        /* inside the pier heads ships come in together safely; out on the water they can run each other down */
+        if (hyp(s.x - MOUTH.x, s.y - MOUTH.y) > 70 && hyp(b.x - s.x, b.y - s.y) < (s.K.len + b.K.len) * 0.34) { wreck(G, s, 'collision'); wreck(G, b, 'collision'); break; } }
+      if (s.gone) continue;
+      if (s.y > SHORE) wreck(G, s, 'shore');
+      else if (s.x < -40 || s.x > WW + 40 || s.y < -70) wreck(G, s, 'lost');
+    }
+    G.ships = G.ships.filter(function (x) { return !x.gone; });
+    if (G.wrecks >= 3 && !G.over) { G.over = true; G.ev.push({ t: 'over' }); }
+    if (!G.over && !G.done && G.sched.length === 0 && G.ships.length === 0) { G.done = true; G.ev.push({ t: 'dawn', n: G.night }); }
+  }
+  function wreck(G, s, why) { if (s.gone) return; s.gone = why; G.wrecks++; G.nightLost++; G.ev.push({ t: 'wreck', why: why, name: s.name, kind: s.kind, x: s.x, y: s.y }); }
+  function startNight(G, n) { newNight(G, n); G.t0 = G.t; }
+  return { WW: WW, WH: WH, LH: LH, MOUTH: MOUTH, SHORE: SHORE, HALF: HALF, TURN: TURN, KINDS: KINDS, NAMES: NAMES, rng: rng, wrap: wrap,
+    nightPlan: nightPlan, newWatch: newWatch, startNight: startNight, step: step, inBeam: inBeam, horn: horn };
+})();
+/*CORE-END*/
+</script>
+<script>
+(function () {
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+var SAVE_KEY = 'leading-light-v1', OLD_KEY = 'kee' + 'per-v1'; /* the working title's key: moved once, so a phone that saw the old build keeps its ledger */
+var save = { best: 0, bestNight: 0, mute: false, ledger: {}, watches: 0 };
+try { if (!localStorage.getItem(SAVE_KEY) && localStorage.getItem(OLD_KEY)) { localStorage.setItem(SAVE_KEY, localStorage.getItem(OLD_KEY)); localStorage.removeItem(OLD_KEY); } } catch (e) {}
+try { var raw = localStorage.getItem(SAVE_KEY); if (raw) { var o = JSON.parse(raw); for (var k in o) save[k] = o[k]; } } catch (e) {}
+function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+
+/* ---------- sound: the sea, the bell, the horn; all synthesised, nothing before the first touch ---------- */
+var AU = (function () {
+  var ac = null, master, seaG, noise;
+  function init() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    ac = new C(); master = ac.createGain(); master.gain.value = save.mute ? 0 : 0.85; master.connect(ac.destination);
+    noise = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate);
+    var d = noise.getChannelData(0), l = 0; for (var i = 0; i < d.length; i++) { l = l * 0.985 + (Math.random() * 2 - 1) * 0.015; d[i] = l * 5; }
+    var s = ac.createBufferSource(); s.buffer = noise; s.loop = true;
+    var f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 700;
+    seaG = ac.createGain(); seaG.gain.value = 0.22;
+    var lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.11; lg.gain.value = 0.1; lfo.connect(lg); lg.connect(seaG.gain); lfo.start();
+    s.connect(f); f.connect(seaG); seaG.connect(master); s.start();
+  }
+  function setMute(m) { if (master) master.gain.setTargetAtTime(m ? 0 : 0.85, ac.currentTime, 0.03); }
+  function tone(f0, f1, type, peak, a, dcy, t0, dest) {
+    if (!ac) return; var t = ac.currentTime + (t0 || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + a + dcy);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dcy);
+    o.connect(g); g.connect(dest || master); o.start(t); o.stop(t + a + dcy + 0.05);
+  }
+  function nz(type, f, q, peak, a, dcy, t0) {
+    if (!ac) return; var t = ac.currentTime + (t0 || 0), s = ac.createBufferSource(); s.buffer = noise;
+    var fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; var g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dcy);
+    s.connect(fl); fl.connect(g); g.connect(master); s.start(t, Math.random() * 3); s.stop(t + a + dcy + 0.1);
+  }
+  /* a ship's bell: inharmonic partials, struck twice */
+  function bell() { [0, 0.42].forEach(function (d) { tone(880, 880, 'sine', 0.16, 0.003, 1.4, d); tone(2160, 2160, 'sine', 0.06, 0.003, 0.6, d); tone(1320, 1320, 'sine', 0.05, 0.003, 0.9, d); }); }
+  function crunch() { nz('lowpass', 420, 1, 0.9, 0.005, 0.5); tone(140, 40, 'sawtooth', 0.25, 0.01, 0.5); nz('bandpass', 1800, 1, 0.35, 0.05, 0.9, 0.12); }
+  /* a diaphone foghorn: the low "bee", then the grunt down */
+  function horn() {
+    if (!ac) return; var t = ac.currentTime, o = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
+    o.type = 'sawtooth'; o2.type = 'sawtooth'; o.frequency.setValueAtTime(180, t); o.frequency.setValueAtTime(180, t + 1.4); o.frequency.exponentialRampToValueAtTime(118, t + 1.9);
+    o2.frequency.setValueAtTime(181.5, t); o2.frequency.setValueAtTime(181.5, t + 1.4); o2.frequency.exponentialRampToValueAtTime(119, t + 1.9);
+    f.type = 'lowpass'; f.frequency.value = 520; f.Q.value = 3;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.15); g.gain.setValueAtTime(0.32, t + 1.7); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
+    o.connect(f); o2.connect(f); f.connect(g); g.connect(master); o.start(t); o2.start(t); o.stop(t + 2.5); o2.stop(t + 2.5);
+  }
+  function thunder() { nz('lowpass', 160, 0.7, 0.7, 0.08, 2.6, 0.3); nz('lowpass', 90, 0.7, 0.5, 0.4, 2.2, 0.6); }
+  function lit() { tone(1560, 1560, 'sine', 0.025, 0.004, 0.25); }
+  function swell(storm) { if (seaG) seaG.gain.setTargetAtTime(storm ? 0.42 : 0.22, ac.currentTime, 1); }
+  return { init: init, setMute: setMute, bell: bell, crunch: crunch, horn: horn, thunder: thunder, lit: lit, swell: swell };
+})();
+
+/* ---------- state ---------- */
+var mode = 'title', G = null, coachStep = -1, demoAim = -Math.PI / 2;
+var cv = $('sea'), ctx = cv.getContext('2d'), W = 0, H = 0, DPR = 1, S = 1, OX = 0, OY = 0, TOPB = 96;
+var swells = [], rain = [], splash = [], homes = [];
+function layout() {
+  W = innerWidth; H = innerHeight; DPR = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  /* the top band holds the HUD and the coach line, never the sea: the world is fitted below it, so no ship ever
+     sails under the words (ships come in from the band's lower edge as if from over the horizon) */
+  var sat = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
+  TOPB = sat + 96;
+  S = Math.min(W / KC.WW, (H - TOPB) / KC.WH); OX = (W - KC.WW * S) / 2; OY = H - KC.WH * S;
+  var r = KC.rng(5); swells = [];
+  for (var i = 0; i < 260; i++) swells.push({ x: r() * W, y: r() * H, l: 10 + r() * 26, p: r() * 6.28, s: 0.4 + r() * 0.8 });
+  rain = []; for (var j = 0; j < 220; j++) rain.push({ x: r() * W, y: r() * H, v: 500 + r() * 300 });
+}
+addEventListener('resize', layout);
+function sx(x) { return OX + x * S; } function sy(y) { return OY + y * S; }
+function wx(x) { return (x - OX) / S; } function wy(y) { return (y - OY) / S; }
+
+function startWatch() {
+  AU.init();
+  G = KC.newWatch((Math.random() * 4294967296) >>> 0);
+  save.watches = (save.watches || 0) + 1; persist();
+  coachStep = save.watches <= 2 ? 0 : -1;
+  var m = /[?&]night=(\d+)/.exec(location.search), first = m ? Math.max(1, Math.min(20, +m[1])) : 1;
+  if (first > 1) coachStep = -1;
+  beginNight(first);
+}
+function beginNight(n) {
+  KC.startNight(G, n);
+  AU.swell(G.plan.storm);
+  show('play');
+  if (coachStep === 0) say('Drag anywhere to swing the light onto the ship.');
+  else say(nightLine(G.plan));
+  setTimeout(function () { if (mode === 'play' && coachStep < 0) say(''); }, 3500);
+}
+function nightLine(p) {
+  if (p.storm) return 'A storm. Lit ships forget faster, and the wind pushes them.';
+  if (p.fog && p.n >= 5 && p.kinds.indexOf('fleet') < 0) return 'Fog again. The fishing fleets stay in harbour tonight.';
+  if (p.fog) return 'Fog. The beam reaches a little less far, and you forget the rocks sooner.';
+  if (p.n === 2) return 'Cutters tonight. Fast, and they forget the light quickly.';
+  if (p.n === 3) return 'A barge is coming. Hold the light on it: it needs a long look.';
+  if (p.n === 5) return 'A fishing fleet comes in together. One sweep can light them all.';
+  return 'Night ' + p.n + '. ' + p.ships + ' ships due.';
+}
+function say(t) { $('say').innerHTML = t; }
+function hud() {
+  if (!G) return;
+  var p = G.plan;
+  $('nightL').innerHTML = 'Night ' + G.night + (p.storm ? '<small>storm</small>' : p.fog ? '<small>fog</small>' : '');
+  $('homeL').innerHTML = '<b>' + G.home + '</b> home';
+  var w = $('wrecksL').children; for (var i = 0; i < 3; i++) w[i].className = i < G.wrecks ? 'on' : '';
+  $('wrecksL').setAttribute('aria-label', G.wrecks + ' of 3 wrecks');
+}
+function show(m) {
+  mode = m;
+  ['title', 'dawn', 'end', 'ledger'].forEach(function (id) { $(id).classList.toggle('on', id === m); });
+  var play = m === 'play';
+  $('hud').classList.toggle('hidden', !(play || m === 'dawn'));
+  $('say').classList.toggle('hidden', !play);
+  $('hornB').classList.toggle('hidden', !play);
+  hud();
+}
+function handle(e) {
+  if (e.t === 'home') {
+    AU.bell(); buzz(18);
+    homes.push({ x: e.x, y: e.y, t: 0, name: e.name });
+    var L = save.ledger[e.name] || { kind: e.kind, n: 0 }; L.n++; L.kind = e.kind; save.ledger[e.name] = L; persist();
+    if (coachStep === 1) { coachStep = 2; say('Home. Every lamp out there is a ship. Find the next one.'); setTimeout(function () { if (coachStep === 2) { coachStep = -1; say(''); } }, 4000); }
+    hud();
+  } else if (e.t === 'wreck') {
+    AU.crunch(); buzz(e.why === 'collision' ? [120, 60, 120] : 160);
+    splash.push({ x: e.x, y: e.y, t: 0 });
+    var why = { rocks: 'on the rocks', collision: 'in a collision', shore: 'on the shore', lost: 'lost at sea' }[e.why];
+    say('The <b>' + e.name + '</b>, ' + why + '.');
+    hud();
+  } else if (e.t === 'flash') { if (!RM) AU.thunder(); else AU.thunder(); }
+  else if (e.t === 'horn') { AU.horn(); buzz(300); }
+  else if (e.t === 'over') { setTimeout(endWatch, 1400); }
+  else if (e.t === 'dawn') { setTimeout(dawn, 900); }
+}
+function dawn() {
+  var n = G.night, next = KC.nightPlan(n + 1);
+  $('dawnT').textContent = 'Dawn, night ' + n;
+  var names = G.homeNames.slice(-G.nightHome).map(function (s) { return s.split('|')[0]; });
+  $('dawnD').innerHTML = '<b>' + G.nightHome + '</b> home' + (G.nightLost ? ', ' + G.nightLost + ' lost.' : ', and not a plank lost.') + (names.length ? ' In tonight: ' + names.slice(0, 8).join(', ') + (names.length > 8 ? ' and others' : '') + '.' : '');
+  $('dawnN').innerHTML = 'Tomorrow: ' + nightLine(next);
+  show('dawn');
+}
+function endWatch() {
+  var fresh = G.home > (save.best || 0);
+  if (fresh) save.best = G.home;
+  save.bestNight = Math.max(save.bestNight || 0, G.night);
+  persist();
+  var known = Object.keys(save.ledger).length;
+  $('endD').innerHTML = 'Three ships lost on night ' + G.night + '. You brought <b>' + G.home + '</b> home.' + (fresh && G.home ? ' <b>Your best watch.</b>' : save.best ? ' Best watch: ' + save.best + '.' : '') +
+    ' The ledger knows <b>' + known + '</b> of ' + KC.NAMES.length + ' ships.';
+  show('end');
+}
+function drawLedger() {
+  var known = Object.keys(save.ledger).length;
+  $('ledgerD').innerHTML = 'Every ship you bring home is written here. <b>' + known + '</b> of ' + KC.NAMES.length + ' known.';
+  var names = Object.keys(save.ledger).sort(function (a, b) { return save.ledger[b].n - save.ledger[a].n || (a < b ? -1 : 1); });
+  $('ledgerL').innerHTML = names.length ? names.map(function (n) { var L = save.ledger[n]; return '<span>' + n + ' <em>' + L.kind + ', home ' + L.n + (L.n === 1 ? ' time' : ' times') + '</em></span>'; }).join('') : '<span class="unk">No ship yet.</span>';
+  $('ledgerD').innerHTML += known < KC.NAMES.length ? ' ' + (KC.NAMES.length - known) + ' more sail these waters.' : ' Every ship on this coast knows your light.';
+}
+
+/* ---------- input: point anywhere, the lamp turns toward it with weight ---------- */
+function aimAt(e) { var x = wx(e.clientX), y = wy(e.clientY); var dy = Math.min(y, KC.LH.y - 6) - KC.LH.y; if (G) G.want = Math.atan2(dy, x - KC.LH.x); }
+var down = false;
+cv.addEventListener('pointerdown', function (e) { AU.init(); if (mode !== 'play') return; down = true; try { cv.setPointerCapture(e.pointerId); } catch (er) {} aimAt(e); });
+cv.addEventListener('pointermove', function (e) { if (mode === 'play' && (down || e.pointerType === 'mouse')) aimAt(e); });
+cv.addEventListener('pointerup', function () { down = false; }); cv.addEventListener('pointercancel', function () { down = false; });
+addEventListener('keydown', function (e) {
+  if (mode !== 'play' || !G) return;
+  if (e.key === 'ArrowLeft') { G.want = Math.max(-Math.PI + 0.03, G.want - 0.15); e.preventDefault(); }
+  if (e.key === 'ArrowRight') { G.want = Math.min(-0.03, G.want + 0.15); e.preventDefault(); }
+  if (e.key === ' ' || e.key === 'h') { KC.horn(G); e.preventDefault(); }
+});
+$('hornB').onclick = function () { AU.init(); if (G && mode === 'play') KC.horn(G); };
+
+
+/* ---------- the ships' hulls, seen from above, bow along +x ---------- */
+var HULL = { sloop: 18, cutter: 17, barge: 20, fleet: 16 };
+function hullPx(sh) { return HULL[sh.kind] * Math.max(0.9, Math.min(1.25, S)); }
+function drawHull(sh, px, py, Ls) {
+  var L = hullPx(sh), k = sh.kind;
+  Ls = 0.5 + 0.5 * Math.min(1, Ls * 1.4); /* a hull in the beam always reads, even at the far end of it */
+  var deck = 'rgba(' + Math.round(196 * Ls + 18) + ',' + Math.round(184 * Ls + 20) + ',' + Math.round(158 * Ls + 24) + ',1)';
+  var edge = 'rgba(10,14,20,' + (0.55 + 0.3 * Ls) + ')', sail = 'rgba(250,246,236,' + (0.9 * Ls) + ')', dark = 'rgba(26,28,32,' + Ls + ')';
+  ctx.save(); ctx.translate(px, py); ctx.rotate(sh.a); ctx.lineJoin = 'round';
+  ctx.beginPath();
+  if (k === 'barge') {
+    /* flat and square, a rounded bow, three hatches and a wheelhouse aft */
+    var bw = L * 0.42;
+    ctx.moveTo(-L * 0.5, -bw / 2); ctx.lineTo(L * 0.36, -bw / 2); ctx.quadraticCurveTo(L * 0.52, -bw / 2, L * 0.52, 0); ctx.quadraticCurveTo(L * 0.52, bw / 2, L * 0.36, bw / 2); ctx.lineTo(-L * 0.5, bw / 2); ctx.closePath();
+    ctx.fillStyle = deck; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = dark; for (var h = 0; h < 3; h++) ctx.fillRect(-L * 0.2 + h * L * 0.18, -bw * 0.3, L * 0.13, bw * 0.6);
+    ctx.fillStyle = sail; ctx.fillRect(-L * 0.46, -bw * 0.28, L * 0.14, bw * 0.56);
+  } else if (k === 'fleet') {
+    /* a short beamy boat: wheelhouse forward, a gantry aft and the net streaming behind */
+    var fw = L * 0.4;
+    ctx.moveTo(L * 0.5, 0); ctx.quadraticCurveTo(L * 0.3, -fw / 2, -L * 0.1, -fw / 2); ctx.lineTo(-L * 0.45, -fw * 0.42); ctx.lineTo(-L * 0.45, fw * 0.42); ctx.lineTo(-L * 0.1, fw / 2); ctx.quadraticCurveTo(L * 0.3, fw / 2, L * 0.5, 0); ctx.closePath();
+    ctx.fillStyle = deck; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = sail; ctx.fillRect(L * 0.02, -fw * 0.28, L * 0.2, fw * 0.56);
+    ctx.strokeStyle = dark; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-L * 0.38, -fw * 0.55); ctx.lineTo(-L * 0.38, fw * 0.55); ctx.stroke();
+    ctx.strokeStyle = 'rgba(230,226,210,' + (0.55 * Ls) + ')'; ctx.lineWidth = 0.8; ctx.setLineDash([1.5, 2]);
+    ctx.beginPath(); ctx.moveTo(-L * 0.4, -fw * 0.5); ctx.lineTo(-L * 1.05, -fw * 0.15); ctx.moveTo(-L * 0.4, fw * 0.5); ctx.lineTo(-L * 1.05, fw * 0.15); ctx.stroke(); ctx.setLineDash([]);
+  } else {
+    /* sloop and cutter: a sharp hull and sail; the cutter is slimmer, with a bowsprit and two sails */
+    var cut = k === 'cutter', w2 = L * (cut ? 0.25 : 0.32);
+    ctx.moveTo(L * 0.5, 0); ctx.quadraticCurveTo(L * 0.1, -w2 / 2 - L * 0.04, -L * 0.48, -w2 * 0.36); ctx.lineTo(-L * 0.48, w2 * 0.36); ctx.quadraticCurveTo(L * 0.1, w2 / 2 + L * 0.04, L * 0.5, 0); ctx.closePath();
+    ctx.fillStyle = deck; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke();
+    var mx = cut ? -L * 0.02 : L * 0.08;
+    /* the mainsail, sheeted out to one side: a pale curved wedge from the mast to the boom's end */
+    ctx.fillStyle = sail; ctx.beginPath(); ctx.moveTo(mx, 0); ctx.quadraticCurveTo(mx - L * 0.22, w2 * 0.9, -L * 0.5, w2 * 0.75); ctx.lineTo(mx - L * 0.08, w2 * 0.1); ctx.closePath(); ctx.fill();
+    if (cut) {
+      ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L * 0.5, 0); ctx.lineTo(L * 0.78, 0); ctx.stroke();
+      ctx.fillStyle = sail; ctx.beginPath(); ctx.moveTo(L * 0.74, 0); ctx.quadraticCurveTo(L * 0.4, w2 * 0.7, mx + L * 0.06, w2 * 0.35); ctx.lineTo(mx + L * 0.08, 0); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = dark; ctx.beginPath(); ctx.arc(mx, 0, 1.4, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ---------- drawing: the beam is the only light ---------- */
+/* the beam: on a canvas of its own, the distance falloff (radial) is cut by a smooth angular profile (conic, 40 steps
+   of a cosine edge), then a fixed grain of noise is laid over it so the dark end of the gradient does not band.
+   Browsers without conic gradients get the old nested wedges. In fog the light scatters: a shorter, milkier shaft
+   with a glow round it. */
+var beamC = null, beamX = null, grain = null;
+function drawBeam(lhx, lhy, R, aim, fog) {
+  if (!ctx.createConicGradient) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (var k = 0; k < 16; k++) { var half = KC.HALF * (0.5 + k * 0.065), g = ctx.createRadialGradient(lhx, lhy, 6, lhx, lhy, R), a0 = 0.04 - k * 0.002;
+      g.addColorStop(0, 'rgba(255,241,196,' + (a0 * 2.2) + ')'); g.addColorStop(0.3, 'rgba(255,236,180,' + a0 + ')'); g.addColorStop(1, 'rgba(255,230,170,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(lhx, lhy); ctx.arc(lhx, lhy, R, aim - half, aim + half); ctx.closePath(); ctx.fill(); }
+    ctx.restore(); return;
+  }
+  var cw = cv.width, ch = cv.height;
+  if (!beamC || beamC.width !== cw || beamC.height !== ch) { beamC = document.createElement('canvas'); beamC.width = cw; beamC.height = ch; beamX = beamC.getContext('2d'); }
+  if (!grain) { grain = document.createElement('canvas'); grain.width = grain.height = 96; var gx = grain.getContext('2d'), id = gx.createImageData(96, 96), r = KC.rng(77);
+    for (var i = 0; i < id.data.length; i += 4) { var v = Math.floor(r() * 255); id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; } gx.putImageData(id, 0, 0); }
+  var b = beamX; b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'source-over'; b.clearRect(0, 0, cw, ch);
+  b.setTransform(DPR, 0, 0, DPR, 0, 0);
+  var rad = b.createRadialGradient(lhx, lhy, 4, lhx, lhy, R * 1.04);
+  if (fog) { rad.addColorStop(0, 'rgba(255,244,214,.95)'); rad.addColorStop(0.25, 'rgba(240,236,220,.5)'); rad.addColorStop(0.6, 'rgba(220,222,215,.18)'); rad.addColorStop(1, 'rgba(210,214,210,0)'); }
+  else { rad.addColorStop(0, 'rgba(255,241,196,.85)'); rad.addColorStop(0.3, 'rgba(255,236,180,.38)'); rad.addColorStop(0.7, 'rgba(255,230,170,.12)'); rad.addColorStop(1, 'rgba(255,230,170,0)'); }
+  b.fillStyle = rad; b.fillRect(0, 0, W, H);
+  /* the angular profile: full in the middle, a cosine fall to nothing at 1.7 times the half angle (fog spreads it wider) */
+  var edge = KC.HALF * (fog ? 2.3 : 1.7), core = KC.HALF * 0.5, span = edge * 2, start = aim - edge;
+  var con = b.createConicGradient(start, lhx, lhy);
+  for (var j = 0; j <= 40; j++) {
+    var th = -edge + span * j / 40, d = Math.abs(th), a = d <= core ? 1 : 0.5 + 0.5 * Math.cos(Math.PI * (d - core) / (edge - core));
+    con.addColorStop(Math.min(1, span * j / 40 / (2 * Math.PI)), 'rgba(0,0,0,' + a.toFixed(4) + ')');
+  }
+  con.addColorStop(Math.min(1, span / (2 * Math.PI) + 0.0001), 'rgba(0,0,0,0)'); con.addColorStop(1, 'rgba(0,0,0,0)');
+  b.globalCompositeOperation = 'destination-in'; b.fillStyle = con; b.fillRect(0, 0, W, H);
+  /* the grain: a few levels of noise, only where there is light, so the gradient's steps break up */
+  b.globalCompositeOperation = 'source-atop'; b.globalAlpha = 0.035; b.setTransform(1, 0, 0, 1, 0, 0);
+  b.fillStyle = b.createPattern(grain, 'repeat'); b.fillRect(0, 0, cw, ch); b.globalAlpha = 1;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(beamC, 0, 0); ctx.restore();
+  if (fog) {
+    /* the halo the fog makes round the lantern */
+    var hg = ctx.createRadialGradient(lhx, lhy, 0, lhx, lhy, 150 * S); hg.addColorStop(0, 'rgba(230,228,215,.16)'); hg.addColorStop(1, 'rgba(230,228,215,0)');
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(lhx, lhy, 150 * S, 0, 7); ctx.fill(); ctx.restore();
+  }
+}
+
+function light(x, y) {
+  /* how much beam falls on a world point: soft at the edges of the cone, falling away with distance */
+  if (!G) return 0;
+  var dx = x - KC.LH.x, dy = y - KC.LH.y, d = Math.sqrt(dx * dx + dy * dy), range = G.range || 640;
+  if (d > range * 1.08) return 0;
+  var da = Math.abs(KC.wrap(Math.atan2(dy, dx) - G.aim)), edge = KC.HALF + 6 / Math.max(40, d);
+  var ang = da < edge * 0.7 ? 1 : da > edge * 1.35 ? 0 : 1 - (da - edge * 0.7) / (edge * 0.65);
+  var fall = Math.max(0, 1 - Math.pow(d / (range * 1.08), 2));
+  return ang * (0.25 + 0.75 * fall);
+}
+function draw(now) {
+  var t = now / 1000;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  var flash = G ? G.flash : 0;
+  ctx.fillStyle = '#02050a'; ctx.fillRect(0, 0, W, H);
+  if (mode === 'title' || !G) { demoAim = -Math.PI / 2 + Math.sin(t * 0.45) * 1.15; if (G) G.aim = demoAim; }
+  var aim = G ? G.aim : demoAim, range = G ? (G.range || 640) : 640;
+  var lhx = sx(KC.LH.x), lhy = sy(KC.LH.y), R = range * S;
+  var fakeG = G || { aim: demoAim, range: 640 };
+  var _G = G; if (!G) G = fakeG;
+  /* the swell: faint crests everywhere, bright only where the beam falls */
+  for (var i = 0; i < swells.length; i++) {
+    var s = swells[i], yy = s.y + (RM ? 0 : Math.sin(t * 0.5 * s.s + s.p) * 3), xx = s.x + (RM ? 0 : (t * 4 * s.s) % 40) - 20;
+    var L = light(wx(xx), wy(yy)) + flash * 0.4;
+    ctx.strokeStyle = 'rgba(190,210,230,' + (0.035 + L * 0.45) + ')'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(xx - s.l / 2, yy); ctx.quadraticCurveTo(xx, yy - 2.5, xx + s.l / 2, yy); ctx.stroke();
+  }
+  drawBeam(lhx, lhy, R, aim, G.plan && G.plan.fog);
+  /* fog: grey veils that glow only where the light passes through them */
+  if (G.plan && G.plan.fog) {
+    for (var f = 0; f < 14; f++) {
+      var fx = ((f * 97 + t * (6 + f % 3 * 3)) % (KC.WW + 200)) - 100, fy = 40 + (f * 53) % 480;
+      var Lf = light(fx, fy);
+      var fg = ctx.createRadialGradient(sx(fx), sy(fy), 0, sx(fx), sy(fy), 90 * S);
+      fg.addColorStop(0, 'rgba(200,206,210,' + (0.07 + Lf * 0.38) + ')'); fg.addColorStop(1, 'rgba(190,198,205,0)');
+      ctx.fillStyle = fg; ctx.save(); ctx.translate(sx(fx), sy(fy)); ctx.scale(1, 0.3); ctx.translate(-sx(fx), -sy(fy));
+      ctx.beginPath(); ctx.arc(sx(fx), sy(fy), 90 * S, 0, 7); ctx.fill(); ctx.restore();
+    }
+  }
+  if (_G) {
+    /* rocks: wet and glinting while lit, a fading memory after */
+    for (var r = 0; r < G.rocks.length; r++) {
+      var rk = G.rocks[r], Lr = Math.max(light(rk.x, rk.y), flash);
+      if (Lr <= 0.01 && rk.seen <= 0.01) continue;
+      ctx.save(); ctx.translate(sx(rk.x), sy(rk.y));
+      ctx.beginPath(); for (var q = 0; q < rk.pts.length; q++) { var an = q / rk.pts.length * 6.283; ctx[q ? 'lineTo' : 'moveTo'](Math.cos(an) * rk.r * rk.pts[q] * S, Math.sin(an) * rk.r * rk.pts[q] * S); } ctx.closePath();
+      if (Lr > 0.01) {
+        var away = Math.atan2(rk.y - KC.LH.y, rk.x - KC.LH.x);
+        var gr = ctx.createRadialGradient(-Math.cos(away) * rk.r * 0.5 * S, -Math.sin(away) * rk.r * 0.5 * S, 1, 0, 0, rk.r * 1.1 * S);
+        gr.addColorStop(0, 'rgba(150,160,166,' + Lr + ')'); gr.addColorStop(1, 'rgba(20,26,32,' + Lr + ')');
+        ctx.fillStyle = gr; ctx.fill();
+        ctx.strokeStyle = 'rgba(230,240,245,' + (0.25 * Lr) + ')'; ctx.lineWidth = 1.5; ctx.stroke();
+        /* the wet glints: bright points on the face toward the light, shimmering */
+        ctx.lineCap = 'round';
+        for (var gl = 0; gl < 4; gl++) {
+          var ga = away + Math.PI + (gl - 1.5) * 0.42, gd = rk.r * (0.7 + 0.08 * Math.sin(gl * 3.1 + r)) * S;
+          var tw = RM ? 0.7 : 0.45 + 0.55 * Math.max(0, Math.sin(t * 5 + gl * 2.3 + r * 1.7));
+          ctx.strokeStyle = 'rgba(255,250,235,' + (Lr * tw * 0.85) + ')'; ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.arc(0, 0, gd, ga - 0.16, ga + 0.16); ctx.stroke();
+        }
+        ctx.lineCap = 'butt';
+        /* surf where it meets the sea */
+        ctx.strokeStyle = 'rgba(220,235,245,' + (0.35 * Lr) + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, rk.r * 1.2 * S + (RM ? 0 : Math.sin(t * 2 + r) * 1.5), 0, 7); ctx.stroke();
+      } else {
+        ctx.strokeStyle = 'rgba(120,150,175,' + (rk.seen * 0.45) + ')'; ctx.setLineDash([3, 4]); ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]);
+      }
+      ctx.restore();
+    }
+    /* ships: a small warm lamp always; the hull only where the light falls */
+    for (var si = 0; si < G.ships.length; si++) {
+      var sh = G.ships[si], Ls = Math.max(light(sh.x, sh.y), flash * 0.8);
+      var px = sx(sh.x), py = sy(sh.y);
+      if (!RM && Math.random() < 0.3) { sh.wake.push({ x: sh.x, y: sh.y, t: 1 }); }
+      for (var wv = 0; wv < sh.wake.length; wv++) { var wk = sh.wake[wv]; wk.t -= 0.016; var Lw = light(wk.x, wk.y); if (Lw > 0.02) { ctx.fillStyle = 'rgba(220,235,245,' + (wk.t * Lw * 0.5) + ')'; ctx.fillRect(sx(wk.x) - 1, sy(wk.y) - 1, 2, 2); } }
+      sh.wake = sh.wake.filter(function (w) { return w.t > 0; });
+      if (Ls > 0.02) drawHull(sh, px, py, Ls);
+      /* the lamp: the only thing to see of a ship in the dark; it dims to a riding light once the hull is lit */
+      var lampA = 1 - 0.55 * Math.min(1, Ls * 1.6), lr = 7 * (0.7 + 0.3 * lampA);
+      var lg = ctx.createRadialGradient(px, py, 0, px, py, lr);
+      lg.addColorStop(0, 'rgba(255,214,140,' + (0.95 * lampA + 0.05) + ')'); lg.addColorStop(1, 'rgba(255,190,110,0)');
+      ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(px, py, lr, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffe2a8'; ctx.beginPath(); ctx.arc(px, py, 1.6, 0, 7); ctx.fill();
+      /* how long it will steer by itself: a thin ring that empties */
+      var fr = sh.sight / sh.K.max, rr = hullPx(sh) * 0.62 + 4;
+      if (fr > 0) { ctx.strokeStyle = 'rgba(255,214,140,' + (0.35 + fr * 0.5) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, rr, -Math.PI / 2, -Math.PI / 2 + fr * 6.283); ctx.stroke(); }
+      else { ctx.strokeStyle = 'rgba(224,101,74,' + (RM ? 0.7 : 0.45 + 0.35 * Math.sin(t * 8 + si)) + ')'; ctx.lineWidth = 1.5; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.arc(px, py, rr, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+    }
+    splash.forEach(function (p) { p.t += 0.016; ctx.strokeStyle = 'rgba(230,240,250,' + Math.max(0, 1 - p.t) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), p.t * 34 * S, 0, 7); ctx.stroke(); });
+    splash = splash.filter(function (p) { return p.t < 1; });
+    homes.forEach(function (p) { p.t += 0.016; ctx.fillStyle = 'rgba(255,226,168,' + Math.max(0, 1 - p.t / 2) + ')'; ctx.font = '14px ' + 'Georgia,serif'; ctx.textAlign = 'center'; ctx.fillText(p.name, sx(KC.MOUTH.x), sy(KC.MOUTH.y) - 30 - p.t * 14); });
+    homes = homes.filter(function (p) { return p.t < 2; });
+  }
+  /* storm: rain and the lightning */
+  if (G.plan && G.plan.storm) {
+    ctx.strokeStyle = 'rgba(180,195,210,.22)'; ctx.lineWidth = 1;
+    for (var rn = 0; rn < rain.length; rn++) { var d = rain[rn]; if (!RM) { d.y += d.v * 0.016; d.x -= d.v * 0.004; if (d.y > H) { d.y = -10; d.x = Math.random() * W * 1.2; } }
+      /* rain in the beam glitters: each streak is as bright as the light where it falls */
+      var Lrn = light(wx(d.x), wy(d.y));
+      ctx.strokeStyle = Lrn > 0.03 ? 'rgba(255,246,220,' + (0.22 + Lrn * 0.6) + ')' : 'rgba(180,195,210,.18)';
+      ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 3, d.y + 12); ctx.stroke(); }
+    if (flash > 0) { ctx.fillStyle = 'rgba(200,215,235,' + (flash * (RM ? 0.12 : 0.35)) + ')'; ctx.fillRect(0, 0, W, H); }
+  }
+  /* the shore, the harbour lights, the lighthouse */
+  ctx.fillStyle = '#05090e';
+  ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(0, sy(KC.SHORE + 4)); ctx.quadraticCurveTo(sx(70), sy(KC.SHORE - 8), sx(140), sy(KC.SHORE + 2)); ctx.lineTo(sx(150), sy(KC.MOUTH.y + 14));
+  ctx.lineTo(sx(210), sy(KC.MOUTH.y + 14)); ctx.lineTo(sx(220), sy(KC.SHORE + 2)); ctx.quadraticCurveTo(sx(290), sy(KC.SHORE - 8), W, sy(KC.SHORE + 4)); ctx.lineTo(W, H); ctx.fill();
+  ctx.strokeStyle = 'rgba(120,140,160,.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, sy(KC.SHORE + 4)); ctx.quadraticCurveTo(sx(70), sy(KC.SHORE - 8), sx(140), sy(KC.SHORE + 2)); ctx.moveTo(sx(220), sy(KC.SHORE + 2)); ctx.quadraticCurveTo(sx(290), sy(KC.SHORE - 8), W, sy(KC.SHORE + 4)); ctx.stroke();
+  /* pier heads: red to port, green to starboard, marking the mouth */
+  [[150, '#ff5a46'], [210, '#57d68a']].forEach(function (pl) { var x = sx(pl[0]), y = sy(KC.MOUTH.y + 10); var g2 = ctx.createRadialGradient(x, y, 0, x, y, 10); g2.addColorStop(0, pl[1]); g2.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(x, y, 10, 0, 7); ctx.fill(); });
+  for (var tl = 0; tl < 9; tl++) { var tx = (tl < 5 ? 12 + tl * 26 : 232 + (tl - 5) * 30) + (tl % 2) * 7, ty = KC.SHORE + 16 + (tl * 7) % 18; ctx.fillStyle = 'rgba(255,200,120,' + (0.3 + 0.25 * (RM ? 0.5 : Math.sin(t * 0.7 + tl * 2))) + ')'; ctx.fillRect(sx(tx), sy(ty), 2.5, 2.5); }
+  /* the tower, lit from its own lantern: white with one dark band */
+  var tg = ctx.createLinearGradient(lhx - 10 * S, 0, lhx + 10 * S, 0); tg.addColorStop(0, '#3a4048'); tg.addColorStop(0.45, '#c9c4b6'); tg.addColorStop(1, '#2a2f36');
+  ctx.fillStyle = tg; ctx.beginPath(); ctx.moveTo(lhx - 11 * S, lhy + 34 * S); ctx.lineTo(lhx - 7 * S, lhy - 2 * S); ctx.lineTo(lhx + 7 * S, lhy - 2 * S); ctx.lineTo(lhx + 11 * S, lhy + 34 * S); ctx.fill();
+  ctx.fillStyle = 'rgba(30,20,20,.75)'; ctx.fillRect(lhx - 9.2 * S, lhy + 12 * S, 18.4 * S, 6 * S);
+  ctx.fillStyle = '#1b2026'; ctx.fillRect(lhx - 9 * S, lhy - 4 * S, 18 * S, 3 * S);
+  var lg2 = ctx.createRadialGradient(lhx, lhy - 7 * S, 0, lhx, lhy - 7 * S, 22 * S); lg2.addColorStop(0, 'rgba(255,245,210,1)'); lg2.addColorStop(0.3, 'rgba(255,230,170,.45)'); lg2.addColorStop(1, 'rgba(255,230,170,0)');
+  ctx.fillStyle = lg2; ctx.beginPath(); ctx.arc(lhx, lhy - 7 * S, 22 * S, 0, 7); ctx.fill();
+  if (mode === 'title') drawTitle(t);
+  else if (mode !== 'icon') {
+    var band = ctx.createLinearGradient(0, 0, 0, TOPB + 16);
+    band.addColorStop(0, 'rgba(2,5,10,1)'); band.addColorStop((TOPB - 10) / (TOPB + 16), 'rgba(2,5,10,.97)'); band.addColorStop(1, 'rgba(2,5,10,0)');
+    ctx.fillStyle = band; ctx.fillRect(0, 0, W, TOPB + 16);
+  }
+  G = _G;
+}
+function drawTitle(t) {
+  /* LEADING LIGHT painted on the dark: the letters brighten as the beam passes over them */
+  var fs = Math.min(58, W / 8.2), y = Math.max(OY + 140 * S, 110), gap = fs * 0.2;
+  ctx.font = '600 ' + fs + 'px ' + getComputedStyle(document.body).getPropertyValue('--serif');
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  ['LEADING', 'LIGHT'].forEach(function (word, row) {
+    var total = 0, ws = [], ly = y + row * fs * 1.08;
+    for (var i = 0; i < word.length; i++) { ws.push(ctx.measureText(word[i]).width); total += ws[i] + (i ? gap : 0); }
+    var x0 = W / 2 - total / 2;
+    for (var j = 0; j < word.length; j++) {
+      var L = light(wx(x0 + ws[j] / 2), wy(ly));
+      ctx.fillStyle = 'rgba(233,228,214,' + (0.3 + 0.7 * Math.min(1, L * 1.5)) + ')';
+      ctx.fillText(word[j], x0, ly);
+      x0 += ws[j] + gap;
+    }
+  });
+  y += fs * 1.08;
+  ctx.font = '16px ' + getComputedStyle(document.body).getPropertyValue('--serif'); ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(200,205,210,.75)';
+  ctx.fillText('one light, many ships', W / 2, y + fs * 0.8);
+}
+
+/* ---------- loop ---------- */
+var lastT = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  var dt = Math.min(0.05, (now - (lastT || now)) / 1000); lastT = now;
+  if (mode === 'play' && G && !G.over) {
+    var sub = Math.ceil(dt / 0.02), h = dt / sub;
+    for (var i = 0; i < sub; i++) {
+      var litBefore = G.ships.map(function (s) { return s.lit; });
+      KC.step(G, h);
+      G.ships.forEach(function (s, ix) { if (s.lit && !litBefore[ix]) { AU.lit(); if (coachStep === 0) { coachStep = 1; say('Lit. A lit ship steers itself round the rocks for a few seconds. Bring it home.'); setTimeout(function () { if (coachStep === 1) say('Keep its ring full. When the ring runs out it sails blind.'); }, 5000); setTimeout(function () { if (coachStep === 1) { coachStep = -1; say(''); } }, 10000); } } });
+      for (var e = 0; e < G.ev.length; e++) handle(G.ev[e]);
+      G.ev.length = 0;
+    }
+    var hr = $('hornRing'), cd = Math.max(0, G.hornCd) / 14;
+    hr.setAttribute('stroke-dashoffset', String(207 * cd));
+    $('hornB').disabled = G.hornCd > 0;
+  }
+  draw(now);
+}
+
+/* ---------- buttons ---------- */
+function icon() {
+  $('muteB').innerHTML = save.mute ? '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+  $('muteB').setAttribute('aria-label', save.mute ? 'Sound is off. Turn it on.' : 'Sound is on. Turn it off.');
+  $('muteT').textContent = save.mute ? 'Sound off' : 'Sound on';
+}
+function toggleMute() { AU.init(); save.mute = !save.mute; AU.setMute(save.mute); persist(); icon(); }
+$('muteB').onclick = toggleMute; $('muteT').onclick = toggleMute;
+$('goB').onclick = startWatch; $('againB').onclick = startWatch;
+$('nextB').onclick = function () { AU.init(); beginNight(G.night + 1); };
+$('homeB').onclick = function () { G = null; show('title'); titleText(); };
+var ledgerFrom = 'title';
+$('ledgerB').onclick = function () { ledgerFrom = 'title'; drawLedger(); show('ledger'); };
+$('ledger2B').onclick = function () { ledgerFrom = 'end'; drawLedger(); show('ledger'); };
+$('ledgerX').onclick = function () { show(ledgerFrom); };
+function titleText() {
+  var known = Object.keys(save.ledger).length;
+  $('bestL').innerHTML = save.best ? 'Best watch: <b>' + save.best + '</b> ships home. The ledger knows ' + known + ' of ' + KC.NAMES.length + '.' : 'Three wrecks end the watch.';
+}
+layout(); icon(); titleText();
+requestAnimationFrame(frame);
+if ('serviceWorker' in navigator && location.protocol !== 'file:') { addEventListener('load', function () { navigator.serviceWorker.register('sw.js?v=20261122b').catch(function () {}); }); }
+window.__kp = { get mode() { return mode; }, get G() { return G; }, get view() { return { S: S, OX: OX, OY: OY, W: W, H: H }; } };
+window.__kpIcon = function (size, maskable) {
+  var keep = { ctx: ctx, W: W, H: H, DPR: DPR, S: S, OX: OX, OY: OY, G: G, mode: mode, swells: swells };
+  var c = document.createElement('canvas'); c.width = c.height = size; ctx = c.getContext('2d');
+  W = H = size; DPR = 1; mode = 'icon';
+  var sc = maskable ? 0.62 : 0.85; S = size / KC.WW * sc * 1.25; OX = (size - KC.WW * S) / 2; OY = size * (maskable ? 0.86 : 0.98) - KC.LH.y * S;
+  var r = KC.rng(9); swells = []; for (var i = 0; i < 90; i++) swells.push({ x: r() * size, y: r() * size, l: size / 30 + r() * size / 14, p: r() * 6, s: 1 });
+  G = null; demoAim = -Math.PI / 2 - 0.35;
+  var realRM = RM; RM = true;
+  draw(0);
+  RM = realRM;
+  var url = c.toDataURL('image/png');
+  ctx = keep.ctx; W = keep.W; H = keep.H; DPR = keep.DPR; S = keep.S; OX = keep.OX; OY = keep.OY; G = keep.G; mode = keep.mode; swells = keep.swells;
+  return url;
+};
+})();
+</script>
+</body>
+</html>
