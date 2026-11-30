@@ -222,11 +222,11 @@ body.hero #cbadges,body.hero #cwheel{display:none!important}
 #skywrap{position:fixed;inset:0;z-index:14;display:none}
 #skysheet{position:absolute;left:0;right:0;bottom:0;background:#fffdf5;border-top:4px solid #3b2a1a;border-radius:20px 20px 0 0;padding:12px 10px calc(14px + env(safe-area-inset-bottom));max-height:72%;overflow-y:auto;color:#3b2a1a}
 .skrow{display:flex;gap:10px;align-items:center;justify-content:center;margin-bottom:8px}
-.skrow.sc{justify-content:flex-start;overflow-x:auto;scrollbar-width:none;padding:4px 4px 8px}.skrow.sc::-webkit-scrollbar{display:none}
+.skrow.sc{flex-wrap:wrap;gap:5px;padding:4px 0 6px}
 .skcol{display:flex;flex-direction:column;gap:8px}
 .skb{flex:0 0 auto;width:64px;height:64px;border-radius:14px;border:3px solid #3b2a1a;background:#fff;box-shadow:0 4px 0 #3b2a1a;padding:0;display:flex;align-items:center;justify-content:center}
 .skb.on,.skt.on{background:#ffe98a;box-shadow:0 0 0 4px #ffd84a,0 4px 0 #3b2a1a}
-.skt{flex:0 0 auto;width:84px;min-height:90px;border-radius:14px;border:3px solid #3b2a1a;background:#fff;box-shadow:0 4px 0 #3b2a1a;padding:5px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit;color:#3b2a1a}
+.skt{flex:0 0 auto;width:64px;min-height:84px;border-radius:14px;border:3px solid #3b2a1a;background:#fff;box-shadow:0 4px 0 #3b2a1a;padding:5px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit;color:#3b2a1a}
 .skt svg{border-radius:8px;display:block}.skt b{font-size:12px;line-height:1.15;text-align:center}
 #dial{touch-action:none;width:160px;height:160px}#dial svg{display:block}#dial.lk svg{filter:grayscale(.65)}#dial.nope{animation:nope .3s}
 @keyframes nope{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
@@ -3207,7 +3207,7 @@ const THEMES=[
  {n:'Candy sunset',tod:.515,wx:1,tint:['#ff8fc8',.2],SKU:{h:[1,.6,.74],z:[.62,.44,.86]},SKD:{h:[1,.86,.92],z:[.6,.62,.98]}},
  {n:'Snowy morning',tod:.06,wx:3,tint:['#cfe6ff',.22],SKD:{h:[.93,.96,1],z:[.62,.74,.93]},SKU:{h:[1,.84,.8],z:[.6,.66,.9]}},
  {n:'Starry night',tod:.78,wx:1,tint:['#3a4cc0',.2],SKN:{h:[.2,.24,.52],z:[.05,.06,.24]}},
- {n:'Autumn afternoon',tod:.42,wx:5,tint:['#ffa040',.2],SKD:{h:[1,.84,.6],z:[.52,.62,.88]},SKU:{h:[1,.62,.4],z:[.5,.42,.7]}}];
+ {n:'Autumn leaves',tod:.42,wx:5,tint:['#ffa040',.2],SKD:{h:[1,.84,.6],z:[.52,.62,.88]},SKU:{h:[1,.62,.4],z:[.5,.42,.7]}}];
 let skyS={on:0,run:1,wx:0,th:0};
 const skyLocked=()=>mode===1||!!RUL.sky||netGuest||G.world==='one';
 const skyOn=()=>skyS.on&&!skyLocked();
@@ -3241,29 +3241,32 @@ const skyI=(k,s)=>'<svg viewBox="0 0 48 48" width="'+s+'" height="'+s+'" aria-hi
 // a tiny picture of the same hill under each theme's sky
 function themePic(i){const t=THEMES[i],d=t.SKD||SKY0.SKD,u=t.SKU||SKY0.SKU,n=t.SKN||SKY0.SKN,rgb=c=>'rgb('+c.map(v=>Math.round(Math.min(1,v)*255)).join(',')+')';
   const night=t.tod>.6&&t.tod<.9,dusk=Math.abs(t.tod-.525)<.06,top=night?n.z:dusk?u.z:d.z,bot=night?n.h:dusk?u.h:d.h,hill=i===2?'#eef4fa':i===4?'#c9a646':night?'#2f5a3a':'#6cbf4a';
-  return '<svg viewBox="0 0 64 44" width="64" height="44" aria-hidden="true"><defs><linearGradient id="tg'+i+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+rgb(top)+'"/><stop offset="1" stop-color="'+rgb(bot)+'"/></linearGradient></defs><rect width="64" height="44" fill="url(#tg'+i+')"/>'+
+  return '<svg viewBox="0 0 64 44" width="54" height="37" aria-hidden="true"><defs><linearGradient id="tg'+i+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+rgb(top)+'"/><stop offset="1" stop-color="'+rgb(bot)+'"/></linearGradient></defs><rect width="64" height="44" fill="url(#tg'+i+')"/>'+
    (night?'<circle cx="46" cy="12" r="6" fill="#f4f1d8"/><g fill="#fff"><circle cx="12" cy="8" r="1"/><circle cx="24" cy="14" r="1"/><circle cx="34" cy="6" r="1"/><circle cx="56" cy="24" r="1"/></g>':dusk?'<circle cx="44" cy="30" r="8" fill="#ffb070"/>':'<circle cx="46" cy="12" r="6" fill="#fff3b0"/>')+
    '<path d="M0 34Q18 20 34 30T64 28V44H0z" fill="'+hill+'"/>'+(i===2?'<g fill="#fff"><circle cx="10" cy="14" r="1.4"/><circle cx="22" cy="22" r="1.4"/><circle cx="54" cy="18" r="1.4"/></g>':'')+(i===4?'<g fill="#e8553d"><circle cx="16" cy="20" r="1.6"/><circle cx="30" cy="14" r="1.6"/></g>':'')+'</svg>'}
 // the dial: noon at the top, sunset on the right, night at the bottom, morning on the left; the knob is the sun or the moon
 const todAng=t=>(t-.275)*Math.PI*2,angTod=a=>((a/(Math.PI*2)+.275)%1+1)%1;
+function dialCtr(){const night=lightAt(tod)<.8;return skyLocked()?'<g transform="translate(56 54)">'+SKYI.lock+'</g>':'<g transform="translate(56 56)">'+(night?'<path d="M40 26a11 11 0 1 1-12-13 9 9 0 0 0 12 13z" fill="#cfd8ff" stroke="#6a78c8" stroke-width="2"/>':'<circle cx="24" cy="24" r="12" fill="#ffd34a"/>')+'</g>'}
 function dialSvg(){const L=skyLocked(),a=todAng(tod),R=62,kx=80+Math.sin(a)*R,ky=80-Math.cos(a)*R,night=lightAt(tod)<.8;
   return '<svg id="dialsv" viewBox="0 0 160 160" width="160" height="160"><defs><linearGradient id="dg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0ff"/><stop offset=".48" stop-color="#ffd9a8"/><stop offset=".56" stop-color="#5a5fae"/><stop offset="1" stop-color="#1b2150"/></linearGradient></defs>'+
    '<circle cx="80" cy="80" r="76" fill="url(#dg)" stroke="#3b2a1a" stroke-width="4"/><circle cx="80" cy="80" r="44" fill="#fffdf5" stroke="#3b2a1a" stroke-width="3"/>'+
    '<g transform="translate(64 2) scale(.66)">'+SKYI.w1+'</g><g transform="translate(66 128) scale(.6)"><path d="M40 26a11 11 0 1 1-12-13 9 9 0 0 0 12 13z" fill="#f4f1d8"/></g>'+
    '<circle cx="18" cy="84" r="7" fill="#ffe08a"/><rect x="8" y="84" width="20" height="8" fill="url(#dg)" opacity="0"/><path d="M8 86h20" stroke="#fff" stroke-width="2"/><circle cx="142" cy="84" r="7" fill="#ff9a5a"/><path d="M132 86h20" stroke="#fff" stroke-width="2"/>'+
-   (L?'<g transform="translate(56 54) scale(1)">'+SKYI.lock+'</g>':'<g transform="translate(56 56)">'+(night?'<path d="M40 26a11 11 0 1 1-12-13 9 9 0 0 0 12 13z" fill="#cfd8ff" stroke="#6a78c8" stroke-width="2"/>':'<circle cx="24" cy="24" r="12" fill="#ffd34a"/>')+'</g>')+
+   '<g id="dctr">'+dialCtr()+'</g>'+
    '<g id="knob"><circle cx="'+kx.toFixed(1)+'" cy="'+ky.toFixed(1)+'" r="15" fill="'+(night?'#e8ecff':'#ffd34a')+'" stroke="#3b2a1a" stroke-width="4"/></g></svg>'}
 function drawSky2(){const L=skyLocked(),el=$('skysheet');
   let h='<div class="skrow"><div id="dial" class="'+(L?'lk':'')+'">'+dialSvg()+'</div><div class="skcol">'+
-   '<button class="skb'+(skyS.run||L?' on':'')+'" data-s="run" aria-label="let time pass">'+skyI(skyS.run||L?'run':'hold',44)+'</button></div></div>';
-  h+='<div class="skrow sc">';for(let k=0;k<=5;k++)h+='<button class="skb'+(skyS.wx===k?' on':'')+'" data-s="wx'+k+'" aria-label="weather '+k+'">'+skyI('w'+k,40)+'</button>';h+='</div>';
+   '<button id="skrun" class="skb'+(skyS.run||L?' on':'')+'" data-s="run" aria-label="let time pass">'+skyI(skyS.run||L?'run':'hold',44)+'</button>'+
+   '<button class="skb'+(skyS.wx===0?' on':'')+'" data-s="wx0" aria-label="weather as the world likes">'+skyI('w0',40)+'</button></div></div>';
+  h+='<div class="skrow sc">';for(let k=1;k<=5;k++)h+='<button class="skb'+(skyS.wx===k?' on':'')+'" data-s="wx'+k+'" aria-label="weather '+k+'">'+skyI('w'+k,40)+'</button>';h+='</div>';
   h+='<div class="skrow sc">';THEMES.forEach((t,i)=>{h+='<button class="skt'+(skyS.th===i?' on':'')+'" data-s="th'+i+'">'+themePic(i)+'<b>'+t.n+'</b></button>'});h+='</div>';
   el.innerHTML=h;
   const d=$('dialsv');d.addEventListener('pointerdown',dialDown);d.addEventListener('pointermove',dialMove);d.addEventListener('pointerup',()=>{dialDrag=false});d.addEventListener('pointercancel',()=>{dialDrag=false})}
 let dialDrag=false;
 function dialSet(e){const r=$('dialsv').getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;if(Math.hypot(x,y)<10)return;
   if(!skyS.on)skyS.run=0;skyS.on=1;tod=angTod(Math.atan2(x,-y));const a=todAng(tod),R=62,night=lightAt(tod)<.8,k=document.querySelector('#knob circle');
-  if(k){k.setAttribute('cx',(80+Math.sin(a)*R).toFixed(1));k.setAttribute('cy',(80-Math.cos(a)*R).toFixed(1));k.setAttribute('fill',night?'#e8ecff':'#ffd34a')}skyDirty=1}
+  if(k){k.setAttribute('cx',(80+Math.sin(a)*R).toFixed(1));k.setAttribute('cy',(80-Math.cos(a)*R).toFixed(1));k.setAttribute('fill',night?'#e8ecff':'#ffd34a')}
+  const c=$('dctr');if(c)c.innerHTML=dialCtr();const rb=$('skrun');if(rb&&rb.classList.contains('on')!==!!skyS.run){rb.classList.toggle('on',!!skyS.run);rb.innerHTML=skyI(skyS.run?'run':'hold',44)}skyDirty=1}
 function dialDown(e){e.preventDefault();if(skyLocked()){const d=$('dial');d.classList.remove('nope');void d.offsetWidth;d.classList.add('nope');toast(mode===1?'🌙 In Survival the night comes by itself.':'🌙 This world keeps its own sky.');return}
   dialDrag=true;try{e.target.setPointerCapture&&$('dialsv').setPointerCapture(e.pointerId)}catch(err){}dialSet(e)}
 function dialMove(e){if(dialDrag)dialSet(e)}

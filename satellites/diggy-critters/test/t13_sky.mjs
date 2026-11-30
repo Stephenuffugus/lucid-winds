@@ -28,7 +28,7 @@ if (!only || only === 'dial') {
   const tp = (type, x, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: Math.round(x), y: Math.round(y), id: 3 }] });
   let q = dialPt(r, .3); await tp('touchStart', q[0], q[1]); await sleep(80); const t0 = await pg.evaluate('()=>__dbg.tod');
   for (const t of [.35, .42, .5]) { q = dialPt(r, t); await tp('touchMove', q[0], q[1]); await sleep(80) }
-  const t1 = await pg.evaluate('()=>__dbg.tod'); await tp('touchEnd'); await sleep(100);
+  await sleep(300); const t1 = await pg.evaluate('()=>__dbg.tod'); await tp('touchEnd'); await sleep(100);
   ok('dial_drag_moves_time', Math.abs(t0 - .3) < .03 && Math.abs(t1 - .5) < .03, { t0, t1 });
   await pg.screenshot({ path: S + 's1_sheet_sunset.png' });
   q = dialPt(r, .78); await tap(pg, q[0], q[1]); await pg.wait_game(400);

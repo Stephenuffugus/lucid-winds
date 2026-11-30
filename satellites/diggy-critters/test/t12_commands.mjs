@@ -27,8 +27,8 @@ if (!only || only === 'cmd') {
   // a wild critter says hi on the first tap and opens no wheel
   await tapCrit(pg); let w = await pg.evaluate(wheel);
   ok('first_tap_says_hi_only', w === null && await pg.evaluate('()=>C.hi===true'), w);
-  // the second tap opens the wheel: five picture buttons, each 64 px or more, nothing to read
-  await tapCrit(pg); w = await pg.evaluate(wheel);
+  // the second tap opens the wheel: five picture buttons, each 64 px or more, nothing to read (after the happy hop has landed)
+  await pg.wait_game(1200); await tapCrit(pg); w = await pg.evaluate(wheel);
   const sz = await pg.evaluate('()=>[...document.querySelectorAll("#cwheel .cwb")].map(e=>[e.getBoundingClientRect().width,e.textContent.trim().length,!!e.querySelector("svg")])');
   ok('second_tap_opens_wheel', w && w.n === 5 && w.ks.join() === 'sit,stay,fol,home,dance' && sz.every(q => q[0] >= 64 && q[1] === 0 && q[2]), { w, sz });
   await pg.screenshot({ path: S + 'c1_wheel.png' });
@@ -40,9 +40,10 @@ if (!only || only === 'cmd') {
   let r = await command(pg, 'sit');
   const p0 = await pg.evaluate('()=>[C.x,C.z]');
   await pg.evaluate('()=>{__dbg.P.x+=5}'); await pg.wait_game(2500);
+  await pg.evaluate('()=>{__dbg.P.x-=5}'); await pg.wait_game(300);
   r = await pg.evaluate('()=>({cmd:C.cmd,sit:C.sit,k:__dbg.cmd.cmdKey(C),x:C.x,z:C.z,badge:[...document.querySelectorAll("#cbadges .cbg")].filter(e=>e.style.display==="block").length})');
   ok('sit_lasts', r.cmd === 1 && r.sit && r.k === 'sit' && Math.hypot(r.x - p0[0], r.z - p0[1]) < .05 && r.badge >= 1, r);
-  await pg.evaluate('()=>{__dbg.P.x-=5;__dbg.P.yaw=0}'); await pg.wait_game(300);
+  await pg.evaluate('()=>{__dbg.P.yaw=0}'); await pg.wait_game(300);
   await pg.screenshot({ path: S + 'c2_sitting.png' });
   // STAY: stands, waits, does not wander
   await command(pg, 'stay'); await pg.evaluate('()=>{C.timer=0}'); await pg.wait_game(4000);
@@ -72,7 +73,7 @@ if (!only || only === 'cmd') {
   const r2 = await pg.evaluate('()=>({k:__dbg.cmd.cmdKey(C),cmd:C.cmd})');
   ok('dance_then_back', r === 'dance' && Math.abs(h1 - h0) > 2 && r2.k === 'home' && r2.cmd === 4, { r, h0, h1, r2 });
   // a pet gets the same wheel plus ride, jobs and its card; jobs opens four job pictures
-  await pg.evaluate('()=>{const a=crit(1,2,-3);a.hi=true;a.pet=true;window.PT=a}');
+  await pg.evaluate('()=>{const a=crit(1,1,-4);a.hi=true;a.pet=true;window.PT=a}'); await pg.wait_game(400);
   let s = await pg.evaluate('()=>__dbg.scr(PT.x,PT.y+.45,PT.z)'); await tap(pg, s[0], s[1]);
   w = await pg.evaluate(wheel);
   let jb = await pg.evaluate(btnAt('jobs')); if (jb) await tap(pg, jb[0], jb[1]);
@@ -105,6 +106,9 @@ if (!only || only === 'ten') {
   const r = await pg.evaluate(`()=>{const L=__dbg.cmd.followers();let close=9;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++)close=Math.min(close,Math.hypot(L[i].x-L[j].x,L[i].z-L[j].z));
     return {n:L.length,close,far:Math.max(...L.map(a=>Math.hypot(a.x-__dbg.P.x,a.z-__dbg.P.z))),badges:[...document.querySelectorAll("#cbadges .cbg")].filter(e=>e.style.display==="block").length}}`);
   ok('ten_followers_queue', r.n === 10 && r.close > .45 && r.far < 22, r);
+  await pg.evaluate('()=>{const d=__dbg,L=d.cmd.followers(),a=L[4];d.P.yaw=Math.atan2(a.x-d.P.x,-(a.z-d.P.z));d.P.pitch=-.3}'); await pg.wait_game(300);
+  const bd = await pg.evaluate('()=>[...document.querySelectorAll("#cbadges .cbg")].filter(e=>e.style.display==="block").length');
+  ok('follower_badges_show', bd >= 2, bd);
   ok('ten_followers_frame_time', ten.avg < Math.max(base.avg * 1.5, base.avg + 3), { base, ten });
   await pg.evaluate('()=>{const d=__dbg;d.P.yaw=-Math.PI/2+.25;d.P.pitch=-.3;const L=d.cmd.followers();for(const a of L.slice(3))d.cmd.setCmd(a,"stay")}'); await pg.wait_game(300);
   await pg.evaluate('()=>{const d=__dbg,L=d.cmd.followers();for(const a of d.animals)if(a.kept&&!L.includes(a)){a.x+=40}}'); await pg.wait_game(2500);
