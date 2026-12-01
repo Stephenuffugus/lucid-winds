@@ -18,12 +18,12 @@ let r0;
 if (OLD) {
   const [, pg, errs] = await newpage(b, 390, 844, ctx); await pg.p.goto(OLD, { waitUntil: 'load' }); await ready(pg);
   await pg.evaluate(`()=>Promise.resolve(__dbg.newKind('flat')).then(()=>1)`); await sleep(400); await ready(pg);
-  const before = await pg.evaluate(`async ()=>{const d=__dbg,B=d.B;for(let i=0;i<40;i++)d.setBlock(70+(i%8),31+Math.floor(i/8),60,B.BRICK);d.setBlock(70,63,62,B.GLASS);d.saveNow();await new Promise(r=>setTimeout(r,1500));
+  const before = await pg.evaluate(`async ()=>{const d=__dbg,B=d.B;for(let i=0;i<40;i++)d.setBlock(70+(i%8),31+Math.floor(i/8),60,12); /* 12 = bricks: 0.3's __dbg.B has no BRICK, so B.BRICK wrote undefined */d.setBlock(70,63,62,B.GLASS);d.saveNow();await new Promise(r=>setTimeout(r,1500));
     return {wid:d.wid,n:d.diffN,b:d.getBlock(73,33,60),top:d.getBlock(70,63,62),seed:d.seed}}`);
   await pg.close();
   const [, pn, errs2] = await newpage(b, 390, 844, ctx); await pn.p.goto(NEW, { waitUntil: 'load' }); await ready(pn);
   const after = await pn.evaluate(`()=>{const d=__dbg;return {wid:d.wid,n:d.diffN,b:d.getBlock(73,33,60),top:d.getBlock(70,63,62),seed:d.seed,pond:d.getBlock(49,30,57)}}`);
-  ok('old_world_loads_untouched', before.wid === after.wid && before.n === after.n && after.b === before.b && after.top === before.top && before.seed === after.seed && after.pond !== 13, { before, after });
+  ok('old_world_loads_untouched', before.wid === after.wid && before.n === after.n && before.b === 12 && after.b === before.b && after.top === before.top && before.seed === after.seed && after.pond !== 13, { before, after });
   await pn.close();
 }
 
