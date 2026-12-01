@@ -47,8 +47,8 @@ for (let i = 0; i < 40; i++) { await pg.wait_game(2000); const y = await pg.eval
 await pg.evaluate(`()=>{const d=__dbg;d.inp.down=false;document.getElementById('fly').click()}`);
 
 // 3. the pillar helper: holding a block and looking straight down, each tap puts a block under you and lifts you one
-r0 = await pg.evaluate(`()=>{const d=__dbg,B=d.B;d.P.x=30.5;d.P.z=100.5;d.P.y=31;d.P.vy=0;d.P.pitch=-1.45;d.setSel(B.PLANK);const y0=d.P.y;for(let i=0;i<6;i++)d.act(true);
-  let col=0;for(let y=31;y<37;y++)if(d.getBlock(30,y,100)===B.PLANK)col++;return {y0,y:d.P.y,col}}`);
+r0 = await pg.evaluate(`()=>{const d=__dbg,B=d.B;d.P.x=90.5;d.P.z=100.5;d.P.y=31;d.P.vy=0;d.P.pitch=-1.45;d.setSel(B.PLANK);const y0=d.P.y;for(let i=0;i<6;i++)d.act(true);
+  let col=0;for(let y=31;y<37;y++)if(d.getBlock(90,y,100)===B.PLANK)col++;return {y0,y:d.P.y,col}}`);
 ok('pillar_helper', r0.y === r0.y0 + 6 && r0.col === 6, r0);
 
 // 4. a tall build by script: a 2,000-high pillar, then a hollow 14 x 14 tower all the way up (over 100,000 blocks); memory and frame time at the ground, the middle and the top
@@ -73,7 +73,7 @@ numbers.save = r0;
 const nBefore = r0.n;
 await pg.reload(); await ready(pg);
 r0 = await pg.evaluate(`()=>{const d=__dbg,B=d.B,top=d.tall.YMAX-1;let n=0;for(let y=31;y<=top;y++)for(let i=0;i<14;i++)for(const[a,b]of[[i,0],[i,13],[0,i],[13,i]])n+=d.getBlock(56+a,y,56+b)!==0?1:0;
-  return {n:d.diffN,tower:n,top:d.getBlock(100,top,30),pillar:d.getBlock(30,35,100)===B.PLANK,sections:d.tall.SEC.size,y:+d.P.y.toFixed(0)}}`);
+  return {n:d.diffN,tower:n,top:d.getBlock(100,top,30),pillar:d.getBlock(90,35,100)===B.PLANK,sections:d.tall.SEC.size,y:+d.P.y.toFixed(0)}}`);
 // (the pillar is checked by pillar_helper; this check is only about the tall build)
 ok('tall_build_survives_reload', r0.n === nBefore && r0.tower >= 100000 && r0.top !== 0, Object.assign({ nBefore }, r0));
 numbers.memReloaded = await mem(pg);
