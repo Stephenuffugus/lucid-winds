@@ -81,8 +81,8 @@ if (!only || only === 'cmd') {
   await pg.wait_game(3000);
   const r2 = await pg.evaluate('()=>({k:__dbg.cmd.cmdKey(C),cmd:C.cmd})');
   ok('dance_then_back', r === 'dance' && Math.abs(h1 - h0) > 2 && r2.k === 'home' && r2.cmd === 4, { r, h0, h1, r2 });
-  // a pet gets the same wheel plus ride, jobs and its card; jobs opens four job pictures
-  await pg.evaluate('()=>{const a=crit(1,1,-4);a.hi=true;a.pet=true;window.PT=a}'); await pg.wait_game(400);
+  // a pet (told to stay, so it does not trot up to you between the look and the tap) gets the same wheel plus ride, jobs and its card; jobs opens four job pictures
+  await pg.evaluate('()=>{const a=crit(1,1,-4);a.hi=true;a.pet=true;a.cmd=2;a.stay=true;window.PT=a}'); await pg.wait_game(400);
   let s;
   for (let i = 0; i < 2; i++) { s = await pg.evaluate('()=>__dbg.scr(PT.x,PT.y+.45,PT.z)'); await tap(pg, s[0], s[1]);
     try { await pg.p.waitForFunction('!!__dbg.cmd.wheel', { timeout: 3000 }) } catch (e) {} if (await pg.evaluate(wheel)) break; console.log('RETRY pet tap', JSON.stringify(await pg.evaluate(`()=>({s:__dbg.scr(PT.x,PT.y+.45,PT.z),PT:[PT.x,PT.y,PT.z,PT.hi,PT.pet],C:[C.x,C.y,C.z],P:[__dbg.P.x,__dbg.P.y,__dbg.P.z,__dbg.P.yaw,__dbg.P.pitch],paused:__dbg.paused,panel:document.getElementById('panel').style.display,toast:document.getElementById('toast').textContent})`))); await pg.screenshot({ path: S + 'c9_pet_retry.png' }); await pg.wait_game(1200) }
