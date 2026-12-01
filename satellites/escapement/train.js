@@ -149,6 +149,239 @@
   }
 
   var api = { greedy: greedy, greedyRate: greedyRate, pairings: pairings, gcd: gcd, reduce: reduce, trainRatio: trainRatio, solve: solve, grade: grade, arborSpeeds: arborSpeeds, sum: sum };
+
+  /* ── THE CLOCK MODEL (rescue, 30 Nov) ──
+     A level is a broken clock: a chain of arbors from the motor (or the pendulum's escape wheel) to the hand
+     (or the bell's pin wheel). Spec strings, read left to right:
+       "10>?"        a 10 drives an empty place (one mesh)
+       "10>20=10>?"  "=" is two wheels on one arbor (the 20 and the 10 turn together)
+       "10>(?)>20"   "( )" is an optional idler: one wheel meshing both neighbours (it turns the hand round, not faster)
+       "E?:..."      arbor 0 carries an escape wheel let go by the pendulum: it turns 1/(2E) of a turn per beat
+       "...:P4"      the last arbor carries a pin wheel: the hammer strikes once per pin
+     "?" is an empty place, a number is a wheel fitted at the factory (it cannot come out).
+     want = [output, input]: hand turns per motor turn, per beat (E) or strikes per minute-hand turn (P). */
+  function parseSpec(spec) {
+    var esc = null, pins = null, body = spec;
+    var m = /^E(\?|\d+):?/.exec(body);
+    if (m) { esc = m[1]; body = body.slice(m[0].length); }
+    m = /:?P(\?|\d+)$/.exec(body);
+    if (m) { pins = m[1]; body = body.slice(0, body.length - m[0].length); }
+    var toks = body ? body.split('>') : [];
+    var val = function (v) { return v === '?' ? null : +v; };
+    var arbors = toks.map(function (tk, i) {
+      var a = {};
+      if (tk.charAt(0) === '(') { a.idle = val(tk.slice(1, -1)); a.opt = true; }
+      else if (tk.indexOf('=') >= 0) { var q = tk.split('='); a.in = val(q[0]); a.out = val(q[1]); }
+      else if (i === 0) a.out = val(tk);
+      else if (i === toks.length - 1) a.in = val(tk);
+      else a.idle = val(tk);
+      return a;
+    });
+    if (!arbors.length) arbors = [{}];
+    return { arbors: arbors, esc: esc === null ? undefined : val(esc), pins: pins === null ? undefined : val(pins) };
+  }
+  /* the places of a level, in chain order: {arbor, role, type, fixed, opt} */
+  function placesOf(L) {
+    var c = L.chain || (L.chain = parseSpec(L.spec)), out = [];
+    var add = function (arbor, role, type, v, opt) { out.push({ arbor: arbor, role: role, type: type, fixed: v === null ? null : v, opt: !!opt }); };
+    if (c.esc !== undefined) add(0, 'esc', 'esc', c.esc);
+    c.arbors.forEach(function (a, i) {
+      if ('in' in a) add(i, 'in', 'gear', a.in);
+      if ('idle' in a) add(i, 'idle', 'gear', a.idle, a.opt);
+      if ('out' in a) add(i, 'out', 'gear', a.out);
+    });
+    if (c.pins !== undefined) add(c.arbors.length - 1, 'pins', 'pins', c.pins);
+    return out;
+  }
+  /* bench items: 40 is a gear, "e30" an escape wheel of 30 teeth, "p4" a pin wheel with 4 pins */
+  function benchOf(L) {
+    return L.bench.map(function (b, k) {
+      var s = String(b), ty = s.charAt(0) === 'e' ? 'esc' : s.charAt(0) === 'p' ? 'pins' : 'gear';
+      return { k: k, t: +(ty === 'gear' ? s : s.slice(1)), type: ty };
+    });
+  }
+  /* what a fill does. fill[i] = teeth (or pins) in place i, or null. */
+  function evaluate(L, fill) {
+    var P = L.places || (L.places = placesOf(L));
+    var whole = true, i;
+    for (i = 0; i < P.length; i++) if (!P[i].opt && fill[i] == null) whole = false;
+    // the arbors in the train: an optional idler that is empty is not there at all
+    var ar = [], byArbor = {};
+    P.forEach(function (p, i) { (byArbor[p.arbor] = byArbor[p.arbor] || {})[p.role] = i; });
+    var n = L.chain.arbors.length;
+    for (i = 0; i < n; i++) { var b = byArbor[i] || {}; if (b.idle !== undefined && P[b.idle].opt && fill[b.idle] == null) continue; ar.push({ arbor: i, slots: b }); }
+    var num = 1, den = 1, meshes = 0, part = 1, partOk = true, partMeshes = 0;
+    if (byArbor[0] && byArbor[0].esc !== undefined) {
+      var E = fill[byArbor[0].esc];
+      if (E == null) partOk = false; else { den *= 2 * E; part /= 2 * E; }
+    }
+    var stages = [];
+    for (i = 0; i + 1 < ar.length; i++) {
+      var a = ar[i].slots, c = ar[i + 1].slots;
+      var di = a.out !== undefined ? a.out : a.idle, Di = c.in !== undefined ? c.in : c.idle;
+      var d = fill[di], D = fill[Di];
+      stages.push({ d: di, D: Di, idle: c.in === undefined, from: ar[i].arbor, to: ar[i + 1].arbor });
+      meshes++;
+      if (d == null || D == null) { partOk = false; continue; }
+      num *= d; den *= D;
+      if (partOk) { part *= d / D; partMeshes++; }
+    }
+    var last = ar.length ? ar[ar.length - 1].slots : {};
+    if (last.pins !== undefined) { var pp = fill[last.pins]; if (pp == null) partOk = false; else { num *= pp; if (partOk) part *= pp; } }
+    var sign = (L.motor || 1) * (meshes % 2 ? -1 : 1);
+    var r = whole ? reduce(num, den) : null;
+    var right = !!r && r[0] === L.want[0] && r[1] === L.want[1] && (!L.dir || sign > 0);
+    var rate = whole ? num / den : null;
+    return { whole: whole, r: r, rate: rate, rel: whole ? rate / (L.want[0] / L.want[1]) : null, sign: sign, right: right,
+      backwards: whole && !!L.dir && sign < 0, stages: stages, arbors: ar.map(function (x) { return x.arbor; }), meshes: meshes,
+      part: partMeshes ? part / (L.want[0] / L.want[1]) : null };
+  }
+  /* every way to finish a level from the bench (fixed wheels stay; an optional idler may stay empty).
+     Returns [{fill, placed}] with placed = how many wheels the player puts in. */
+  function solveLevel(L) {
+    var P = L.places || (L.places = placesOf(L)), B = benchOf(L), out = [], seen = {};
+    var fill = P.map(function (p) { return p.fixed; }), used = B.map(function () { return false; });
+    var open = []; P.forEach(function (p, i) { if (p.fixed === null) open.push(i); });
+    (function rec(k, placed) {
+      if (k === open.length) {
+        var e = evaluate(L, fill);
+        if (e.right) { var key = fill.join(','); if (!seen[key]) { seen[key] = 1; out.push({ fill: fill.slice(), placed: placed }); } }
+        return;
+      }
+      var pi = open[k], tried = {};
+      if (P[pi].opt) rec(k + 1, placed);
+      for (var b = 0; b < B.length; b++) {
+        if (used[b] || B[b].type !== P[pi].type || tried[B[b].t]) continue;
+        tried[B[b].t] = 1; used[b] = true; fill[pi] = B[b].t;
+        rec(k + 1, placed + 1);
+        used[b] = false; fill[pi] = null;
+      }
+    })(0, 0);
+    out.sort(function (a, b) { return a.placed - b.placed; });
+    return out;
+  }
+
+  /* THE BENCH: the game's rules as a small state machine, shared by the page and the node play test.
+     place(b): a bench wheel goes into the selected empty place of its kind (else the first empty one of its kind);
+       if the train is whole and wrong, it swaps with the wheel placed last.
+     A whole wrong train runs for a moment, then eject() takes the last wheel out by itself and keeps a marker
+     of what it did (too slow, too fast, backwards). After two wrong tries hintPlace() names the place to change. */
+  function newBench(L) {
+    var P = L.places || (L.places = placesOf(L));
+    var s = { L: L, P: P, B: benchOf(L), fill: P.map(function (p) { return p.fixed; }), src: P.map(function () { return -1; }),
+      sel: -1, last: -1, wrong: 0, tried: [], ev: null, phase: 'build', hint: -1, moves: 0 };
+    s.ev = evaluate(L, s.fill);
+    s.sel = firstEmpty(s, null);
+    return s;
+  }
+  function firstEmpty(s, type) {
+    // required places first, then optional idlers: an optional place is a choice, not a gap
+    for (var pass = 0; pass < 2; pass++)
+      for (var i = 0; i < s.P.length; i++) if (s.fill[i] == null && (!type || s.P[i].type === type) && (pass === 1 || !s.P[i].opt)) return i;
+    return -1;
+  }
+  function benchUsed(s, b) { return s.src.indexOf(b) >= 0; }
+  function settle(s) {
+    s.ev = evaluate(s.L, s.fill);
+    s.phase = s.ev.right ? 'right' : (s.ev.whole ? 'wrong' : 'build');
+    if (s.phase !== 'right' && (s.sel < 0 || s.fill[s.sel] != null)) s.sel = firstEmpty(s, null);
+    return s.ev;
+  }
+  function place(s, b) {
+    if (s.phase === 'right' || benchUsed(s, b)) return null;
+    var item = s.B[b], pi = -1;
+    if (s.sel >= 0 && s.fill[s.sel] == null && s.P[s.sel].type === item.type) pi = s.sel;
+    if (pi < 0) pi = firstEmpty(s, item.type);
+    var swapped = null;
+    if (pi < 0) {
+      // nowhere empty: a whole wrong train gives up the wheel placed last (if it is of this kind)
+      if (s.phase !== 'wrong' || s.last < 0 || s.P[s.last].type !== item.type) return null;
+      swapped = eject(s); pi = swapped.place;
+    }
+    s.fill[pi] = item.t; s.src[pi] = b; s.last = pi; s.moves++;
+    settle(s);
+    return { place: pi, ev: s.ev, swapped: swapped };
+  }
+  function take(s, pi) {
+    if (s.phase === 'right' || s.fill[pi] == null || s.P[pi].fixed !== null) return null;
+    var t = s.fill[pi]; s.fill[pi] = null; s.src[pi] = -1; s.sel = pi; s.moves++;
+    if (s.last === pi) s.last = -1;
+    settle(s); s.sel = pi;
+    return t;
+  }
+  function select(s, pi) { if (s.fill[pi] == null) s.sel = pi; }
+  /* the wrong train has had its moment: the last wheel comes out by itself, and its marker stays */
+  function eject(s) {
+    if (s.phase !== 'wrong') return null;
+    var ev = s.ev;
+    // right speed, wrong way round, and a place for a wheel between still empty: nothing comes out, the place is pointed at
+    if (ev.backwards && Math.abs(ev.rel - 1) < 1e-9) {
+      var o = -1; for (var q = 0; q < s.P.length; q++) if (s.P[q].opt && s.fill[q] == null) { o = q; break; }
+      if (o >= 0) { s.tried.push({ t: s.last >= 0 ? s.fill[s.last] : 0, type: 'gear', rel: 1, backwards: true, place: -1 }); s.wrong++; s.sel = o; s.hint = o; return { place: -1, kept: true }; }
+    }
+    var pi = s.last; if (pi < 0) return null;
+    var t = s.fill[pi];
+    s.tried.push({ t: t, type: s.P[pi].type, rel: ev.rel, backwards: ev.backwards, place: pi });
+    s.fill[pi] = null; s.src[pi] = -1; s.last = -1; s.wrong++;
+    settle(s); s.sel = pi;
+    if (s.wrong >= 2) s.hint = hintPlace(s);
+    return { place: pi, t: t };
+  }
+  /* the place to change: the answer nearest to what is fitted now; point at a place, never at a wheel */
+  function hintPlace(s) {
+    var sols = s.L.sols || (s.L.sols = solveLevel(s.L)), best = null;
+    sols.forEach(function (a) {
+      var wrongHere = [], needed = [];
+      for (var i = 0; i < s.P.length; i++) {
+        if (s.P[i].fixed !== null) continue;
+        if (s.fill[i] != null && s.fill[i] !== a.fill[i]) wrongHere.push(i);
+        if (s.fill[i] == null && a.fill[i] != null) needed.push(i);
+      }
+      var cost = wrongHere.length * 2 + needed.length;
+      if (!best || cost < best.cost) best = { cost: cost, at: wrongHere.length ? wrongHere[0] : needed[0] };
+    });
+    return best && best.at !== undefined ? best.at : -1;
+  }
+
+  api.parseSpec = parseSpec; api.placesOf = placesOf; api.benchOf = benchOf; api.evaluate = evaluate; api.solveLevel = solveLevel;
+  api.newBench = newBench; api.place = place; api.take = take; api.select = select; api.eject = eject; api.hintPlace = hintPlace; api.firstEmpty = firstEmpty;
+
+  /* what layout.js needs for the drawing: the meshes as [driver, driven] teeth (stand-ins for empty places),
+     which stage drives through an idler, and the escape wheel's drawn radius (in modules) */
+  var STAND = { out: 10, in: 30, idle: 16, esc: 30 };
+  function escRadius(E) { return 6 + E / 10; }
+  function layoutInput(L, fill) {
+    var ev = evaluate(L, fill), P = L.places;
+    var tooth = function (pi) { return fill[pi] != null ? fill[pi] : STAND[P[pi].role]; };
+    var st = ev.stages.map(function (g) { return [tooth(g.d), tooth(g.D)]; });
+    var idle = ev.stages.map(function (g, k) { return k > 0 && ev.stages[k - 1].idle; });
+    var escP = -1; P.forEach(function (p, i) { if (p.role === 'esc') escP = i; });
+    return { st: st, idle: idle, esc: escP >= 0 ? escRadius(tooth(escP)) : 0, ev: ev };
+  }
+  api.layoutInput = layoutInput; api.escRadius = escRadius; api.STAND = STAND;
+
+  /* the layout of a fill, with layout.js (Y). The pairs of a compound train may be fitted in another order when the
+     drawing needs it (a big wheel next to the motor would cover the motor's arbor), but only between stages whose
+     factory wheels are the same, so a fixed wheel never moves. Returns the layout; y.order != identity means the
+     page should call reorder() once the train is whole. */
+  function layoutFor(L, fill, Y) {
+    var li = layoutInput(L, fill), opts = { idle: li.idle, esc: li.esc };
+    var y = Y.layout(li.st, false, opts);
+    var st = li.ev.stages, P = L.places;
+    var same = function (a, b) { return P[st[a].d].fixed === P[st[b].d].fixed && P[st[a].D].fixed === P[st[b].D].fixed; };
+    if (y.order && y.order.some(function (k, j) { return k !== j && !same(k, j); })) y = Y.layout(li.st, true, opts);
+    y.ev = li.ev; y.st = li.st; y.idle = li.idle; y.esc = li.esc;
+    return y;
+  }
+  function reorder(s, order) {
+    var st = s.ev.stages, f = s.fill.slice(), r = s.src.slice();
+    order.forEach(function (k, j) {
+      s.fill[st[j].d] = f[st[k].d]; s.src[st[j].d] = r[st[k].d];
+      s.fill[st[j].D] = f[st[k].D]; s.src[st[j].D] = r[st[k].D];
+    });
+    s.last = -1; settle(s);
+  }
+  api.layoutFor = layoutFor; api.reorder = reorder;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ESC_TRAIN = api;
 })(this);

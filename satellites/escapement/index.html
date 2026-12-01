@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ESCAPEMENT · the clockmaker's bench</title>
-<meta name="description" content="Pick wheels from the bench to build real clock gear trains: the hour hand, the seconds, the day dial, the moon and a music box.">
+<meta name="description" content="Mend broken clocks by fitting the right wheel: the hand keeps time, the pendulum swings, the case closes. Five cases of clocks and a free bench.">
 <meta name="theme-color" content="#14201a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -15,98 +15,99 @@
 html,body{margin:0;height:100%;background:var(--mat);color:var(--cream);font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;overscroll-behavior:none}
 body{background:radial-gradient(120% 70% at 22% 0%,#2a3a2c 0%,var(--mat) 55%,#0c140f 100%)}
 button{font:inherit;color:inherit;cursor:pointer}
-.app{max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding:calc(6px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom))}
-header{display:flex;align-items:center;gap:6px;min-height:48px}
-.mark{font-weight:700;letter-spacing:.32em;font-size:17px;color:var(--brass);text-shadow:0 1px 0 #000,0 -1px 0 #f6dc9a33;flex:1;white-space:nowrap}
-.mark small{display:block;font-weight:400;letter-spacing:.14em;font-size:12px;color:var(--dim);text-shadow:none;margin-top:1px}
-.hb{min-width:48px;min-height:48px;border-radius:12px;border:1px solid #d2a64744;background:#0e1712aa;color:var(--cream);font-size:14px;padding:0 10px}
+.app{max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding:calc(4px + env(safe-area-inset-top)) 12px calc(4px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:6px;min-height:50px}
+.mark{font-weight:700;letter-spacing:.3em;font-size:16px;color:var(--brass);text-shadow:0 1px 0 #000;flex:1;min-width:0;white-space:nowrap;overflow:hidden}
+.mark small{display:block;font-weight:400;letter-spacing:.06em;font-size:13px;color:var(--dim);text-shadow:none;margin-top:2px;overflow:hidden;text-overflow:ellipsis}
+.hb{min-width:52px;min-height:48px;border-radius:12px;border:1px solid #d2a64744;background:#0e1712aa;color:var(--cream);font-size:14px;padding:0 10px}
 .hb:active{transform:translateY(1px)}
-#brief{margin:2px 2px 6px;font-size:17px;line-height:1.3;min-height:66px}
-#brief b{color:var(--brass);font-weight:700}
-#stage{flex:1;min-height:200px;position:relative;border-radius:18px;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff10,0 8px 24px #0008;touch-action:none}
+#line{margin:0 2px 6px;font-size:16px;line-height:1.3;min-height:21px;color:var(--cream)}
+#stage{flex:1;min-height:240px;position:relative;border-radius:18px;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff10,0 8px 24px #0008;touch-action:none}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.row{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:8px}
-.lab{font-size:12px;letter-spacing:.16em;color:var(--dim);text-transform:uppercase;text-align:center;margin-top:8px}
-.stg{display:flex;align-items:center;gap:2px;padding:3px 4px;border-radius:30px;background:#0b120ecc;box-shadow:inset 0 0 0 1px #d2a64733}
-.stg i{font-style:normal;color:var(--dim);font-size:13px;width:10px;text-align:center}
-.g{width:50px;height:50px;border-radius:50%;border:0;background:transparent center/contain no-repeat;position:relative;display:grid;place-items:center;padding:0;font-size:15px;font-weight:700;color:#2a1c06;text-shadow:0 1px 0 #f7e2a3}
-.g span{background:#f3dc9ccc;border-radius:8px;padding:0 4px;line-height:1.25}
-.g.steel{color:#1c232c;text-shadow:0 1px 0 #fff}
-.g.steel span{background:#e9eef3cc}
-.g.empty{background:none;box-shadow:inset 0 0 0 2px #a7ad9c66;color:var(--dim);text-shadow:none}
-.g.empty span{background:none}
-.g.sel{box-shadow:inset 0 0 0 2px var(--brass),0 0 0 3px #d2a64755}
-.g.empty.sel{animation:pulse 1.6s ease-in-out infinite}
-.g.hint{filter:drop-shadow(0 0 7px #ffd98a)}
-@keyframes pulse{50%{box-shadow:inset 0 0 0 2px var(--brass),0 0 0 7px #d2a64722}}
-.g:active{transform:scale(.95)}
-#tray{min-height:56px}
-#tray .none{color:var(--dim);font-size:14px}
-#foot{display:flex;gap:8px;margin-top:8px;align-items:stretch}
-#result{flex:1;font-size:14px;line-height:1.3;color:var(--dim);display:flex;align-items:center}
-#result b{color:var(--brass)}
-.big{min-height:52px;border-radius:14px;border:0;padding:0 18px;font-size:16px;font-weight:700;letter-spacing:.04em;background:linear-gradient(#e3bd62,#b48731);color:#241806;box-shadow:0 2px 0 #6b4a14,0 6px 14px #0007}
+#tray{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:8px;min-height:58px}
+.g{width:56px;height:56px;border-radius:50%;border:0;background:transparent center/contain no-repeat;position:relative;display:grid;place-items:center;padding:0;font-size:16px;font-weight:700;color:#2a1c06}
+.g span{background:#f3dc9ce6;border-radius:8px;padding:0 5px;line-height:1.25;box-shadow:0 1px 2px #0006}
+.g.steel span{background:#e9eef3ee;color:#1c232c}
+.g.pins span{background:#1d2b4fe6;color:#e8eefc}
+.g.escw span{background:#5a1420e6;color:#ffe9c8}
+.g.gone{background:none!important;box-shadow:inset 0 0 0 2px #a7ad9c33;pointer-events:none}
+.g.gone span{display:none}
+.g.wake{animation:bob 1.4s ease-in-out infinite}
+.g:active{transform:scale(.94)}
+.g.shake{animation:shake .35s}
+@keyframes bob{50%{transform:translateY(-4px);filter:drop-shadow(0 0 6px #ffd98a)}}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+#foot{display:flex;gap:8px;margin-top:8px;align-items:center;min-height:52px}
+#prog{flex:1;display:flex;gap:7px;align-items:center;font-size:13px;color:var(--dim);min-width:0}
+#prog i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #a7ad9c88;flex:none}
+#prog i.d{background:radial-gradient(circle at 40% 35%,#f1d58a,#b48731 70%,#6b4a14);box-shadow:none}
+#prog i.c{box-shadow:inset 0 0 0 2px var(--brass),0 0 0 3px #d2a64733}
+#prog b{color:var(--brass);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.big{min-height:52px;border-radius:14px;border:0;padding:0 20px;font-size:16px;font-weight:700;letter-spacing:.04em;background:linear-gradient(#e3bd62,#b48731);color:#241806;box-shadow:0 2px 0 #6b4a14,0 6px 14px #0007}
 .big.quiet{background:#0e1712;color:var(--cream);box-shadow:inset 0 0 0 1px #d2a64755}
-.big:disabled{display:none}
+.big[hidden]{display:none}
 .big:active{transform:translateY(1px)}
+#dev{font-size:12px;color:#8f957f;text-align:center;letter-spacing:.08em;min-height:15px}
 :focus-visible{outline:3px solid #ffd98a;outline-offset:2px}
-/* the book (home) and the finale */
+#finger{position:fixed;width:46px;height:52px;pointer-events:none;z-index:4;display:none;animation:poke 1.1s ease-in-out infinite;filter:drop-shadow(0 3px 4px #000a)}
+@keyframes poke{50%{transform:translateY(8px)}}
 .sheet{position:fixed;inset:0;display:none;flex-direction:column;background:radial-gradient(120% 60% at 20% 0%,#2a3a2c,#121c16 60%,#0a110d);z-index:5;overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom))}
 .sheet.on{display:flex}
 .sheet .inner{max-width:520px;width:100%;margin:0 auto}
-#titlecv{width:100%;height:170px;display:block}
-.chap{margin:14px 0 4px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.chap h2{margin:0;font-size:18px;color:var(--brass);letter-spacing:.06em}
+#titlecv{width:100%;height:150px;display:block}
+.chap{margin:16px 0 6px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.chap h2{margin:0;font-size:18px;color:var(--brass);letter-spacing:.04em}
 .chap span{font-size:13px;color:var(--dim)}
-.lvls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 12px;justify-items:center}
-.lv{width:52px;height:52px;border-radius:50%;border:0;background:#0d1611;box-shadow:inset 0 0 0 1.5px #a7ad9c55;color:var(--dim);font-size:13px;padding:0;position:relative}
+.lvls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 10px;justify-items:center}
+.lv{width:52px;height:52px;border-radius:50%;border:0;background:#0d1611;box-shadow:inset 0 0 0 1.5px #a7ad9c55;color:var(--dim);font-size:14px;padding:0;position:relative}
 .lv.done{background:radial-gradient(circle at 40% 35%,#f1d58a,#b48731 70%,#6b4a14);color:#241806;box-shadow:none;font-weight:700}
 .lv.star::after{content:"\2605";position:absolute;right:-2px;top:-4px;font-size:14px;color:#ffe4a0;text-shadow:0 0 4px #000}
 .lv.end{border-radius:12px}
+.lv.here{box-shadow:inset 0 0 0 2px var(--brass)}
 .lv:disabled{opacity:.35}
 .cab{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
 .cab button{min-height:64px;border-radius:12px;border:0;background:#0d1611;box-shadow:inset 0 0 0 1px #d2a64744;color:var(--cream);font-size:12px;padding:4px}
 .cab button:disabled{opacity:.3}
 .small{font-size:13px;color:var(--dim);line-height:1.45}
 .small a{color:var(--brass)}
-#fcv{width:100%;flex:1 1 0;height:0;min-height:220px;display:block}
+.idea{font-size:14px;color:var(--cream);margin:0 0 8px}
+#fcv{width:100%;flex:1 1 0;height:0;min-height:240px;display:block}
 #finale .inner{display:flex;flex-direction:column;flex:1 0 auto}
 #fname{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);text-align:center;margin:4px 0}
-#fsent{font-size:18px;line-height:1.4;text-align:center;margin:8px 4px}
-#fnote{font-size:13px;line-height:1.45;color:var(--dim);text-align:center;margin:0 6px 10px}
-@media (prefers-reduced-motion:reduce){.g.empty.sel{animation:none}}
-@media (max-height:700px){#brief{font-size:15px;min-height:40px}.mark{font-size:15px}.g{width:48px;height:48px}.row{margin-top:5px}.lab{display:none}#titlecv{height:130px}}
+#fsent{font-size:17px;line-height:1.4;text-align:center;margin:8px 4px}
+#fnote{font-size:14px;line-height:1.45;color:var(--brass);text-align:center;margin:0 6px 12px}
+@media (prefers-reduced-motion:reduce){.g.wake,#finger{animation:none}}
+@media (max-height:700px){#line{font-size:14px;margin-bottom:4px}.mark{font-size:15px}header{min-height:48px}#tray{margin-top:5px}#foot{margin-top:5px}#titlecv{height:120px}}
 </style>
 </head>
 <body>
 <div class="app" id="app">
   <header>
     <div class="mark">ESCAPEMENT<small id="where"></small></div>
-    <button class="hb" id="bookB" aria-label="The bench book: all levels">Book</button>
+    <button class="hb" id="bookB" aria-label="The book: every clock">Book</button>
     <button class="hb" id="muteB" aria-label="Sound on or off">Sound</button>
   </header>
-  <div id="brief" aria-live="polite"></div>
-  <div id="stage"><canvas id="cv" role="img" aria-label="The movement, the crank dial, and the hand dial: your hand over a pale one showing where it should be"></canvas></div>
-  <div class="lab">the train</div>
-  <div class="row" id="slots"></div>
-  <div class="lab">on the bench</div>
-  <div class="row" id="tray"></div>
-  <div id="foot"><div id="result"></div><button class="big quiet" id="again" disabled>Fewer teeth</button><button class="big" id="next" disabled>Next</button></div>
+  <div id="line" aria-live="polite"></div>
+  <div id="stage"><canvas id="cv" role="img" aria-label="A broken clock above its works. The pale hand keeps true time; the blue hand is the one your wheels drive."></canvas></div>
+  <div id="tray" aria-label="Wheels on the bench"></div>
+  <div id="foot"><div id="prog"></div><button class="big" id="next" hidden>Next clock</button></div>
+  <div id="dev"></div>
 </div>
+<svg id="finger" viewBox="0 0 46 52" aria-hidden="true"><path d="M20 50 C12 50 7 44 7 37 L7 27 C7 24 11 24 12 27 L12 31 L13 8 C13 4 19 4 19 8 L19 24 C19 21 25 21 25 24 L25 26 C25 23 31 23 31 26 L31 28 C31 25 37 25 37 28 L37 38 C37 45 32 50 26 50 Z" fill="#f1ead8" stroke="#3a2a10" stroke-width="2" stroke-linejoin="round" transform="rotate(180 23 26)"/></svg>
 
-<section class="sheet" id="book" aria-label="The bench book">
+<section class="sheet" id="book" aria-label="The book">
   <div class="inner">
     <canvas id="titlecv" aria-label="ESCAPEMENT"></canvas>
-    <p class="small" style="text-align:center;margin:0 0 6px">Pick wheels from the bench. Small wheels turning big ones slow things down. Pairs of wheels multiply.</p>
     <button class="big" id="goB" style="width:100%">Back to the bench</button>
     <div id="chapters"></div>
-    <div class="chap"><h2>The cabinet</h2><span>mechanisms you have built</span></div>
+    <div class="chap"><h2>The cabinet</h2><span>clocks you have finished</span></div>
     <div class="cab" id="cab"></div>
-    <p class="small" style="margin-top:18px">A star means you used the fewest teeth anyone can. Everything stays on this phone. <a href="privacy.html">Privacy</a></p>
+    <p class="small" style="margin-top:18px">A star on the free bench means the fewest teeth anyone can use. Everything stays on this phone. <a href="privacy.html">Privacy</a></p>
+    <p class="small" id="devB" style="text-align:center"></p>
   </div>
 </section>
 
-<section class="sheet" id="finale" aria-label="The finished mechanism">
+<section class="sheet" id="finale" aria-label="The finished clock">
   <div class="inner">
     <div id="fname"></div>
     <canvas id="fcv" aria-hidden="true"></canvas>
@@ -118,136 +119,176 @@ header{display:flex;align-items:center;gap:6px;min-height:48px}
 
 <script src="train.js"></script>
 <script src="levels.js"></script>
+<script src="cases.js"></script>
 <script src="layout.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-const T = window.ESC_TRAIN, LV = window.ESC_LEVELS, CH = window.ESC_CHAPTERS;
-const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const T = window.ESC_TRAIN, Y = window.ESC_LAYOUT, CASES = window.ESC_CASES, OLD = window.ESC_LEVELS, CH = window.ESC_CHAPTERS;
+const RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const DEV_LINE = 'In development · 3.0'; // the one switch: '' hides the line everywhere
+const VERSION = '20261130a';
+const TAU = Math.PI * 2;
+
+// ── the clocks: five cases, then the free bench (the 42 trains of 22 Nov, all places open) ──
+const LV = [];
+CASES.forEach((c, ci) => c.clocks.forEach((L, i) => LV.push(Object.assign({}, L, { ci, i, kind: L.kind || 'hand', clock: c.key, end: i === c.clocks.length - 1 }))));
+const NCASE = LV.length;
+OLD.forEach((o, i) => {
+  const parts = ['?']; for (let k = 1; k < o.n; k++) parts.push('?=?'); parts.push('?');
+  LV.push({ spec: parts.join('>'), bench: o.tray.slice(), want: o.t.slice(), motor: o.n % 2 ? -1 : 1, kind: 'hand', clock: 'bench',
+    free: true, fi: i, fc: o.ch, opt: o.opt, end: o.end, line: o.b.length <= 60 ? o.b.replace('crank', 'motor') : 'Make the hand keep time.' });
+});
+const FREE = LV.length - NCASE;
 
 // ── save ──
-let P = { lv: 0, done: {}, best: {}, mute: false, seen: {} };
-try { Object.assign(P, JSON.parse(localStorage.getItem('escapement2') || '{}')); } catch (e) {}
-const save = () => { try { localStorage.setItem('escapement2', JSON.stringify(P)); } catch (e) {} };
-const reach = () => { let k = 0; while (k < LV.length && P.done[k]) k++; return k; }; // first unsolved
+let P = { at: 0, done: {}, best: {}, mute: false, seen: {} };
+try { const raw = localStorage.getItem('escapement3'); if (raw) Object.assign(P, JSON.parse(raw));
+  else { const o = JSON.parse(localStorage.getItem('escapement2') || 'null'); // the bench of 22 Nov: its trains move to the free bench
+    if (o && o.done) { Object.keys(o.done).forEach(k => { P.done[NCASE + +k] = 1; }); Object.keys(o.best || {}).forEach(k => { P.best[NCASE + +k] = o.best[k]; }); P.mute = !!o.mute; } } } catch (e) {}
+const save = () => { try { localStorage.setItem('escapement3', JSON.stringify(P)); } catch (e) {} };
+const caseDone = ci => LV.every((l, g) => l.free || l.ci !== ci || P.done[g]);
+const freeOpen = () => caseDone(0);
+function unlocked(g) {
+  const l = LV[g]; if (!l) return false;
+  if (!l.free) return g === 0 || !!P.done[g - 1];
+  return freeOpen() && (g === NCASE || !!P.done[g - 1]);
+}
 
 // ── state ──
-let L, slots, tray, sel = 0, solved = false, wrongTries = 0, hintTeeth = null;
-let theta0 = 0, thetaRef = 0, completeAt = 0, lastTicks = [0, 0], tickUntil = 0;
-
-function load(i) {
-  P.lv = Math.max(0, Math.min(LV.length - 1, i)); save();
-  L = LV[P.lv];
-  slots = new Array(L.n * 2).fill(null);
-  tray = L.tray.map((t, k) => ({ t, k, used: false }));
-  sel = 0; solved = false; wrongTries = 0; hintTeeth = null; swapNote = false;
-  $('where').textContent = 'Chapter ' + (L.ch + 1) + ' · ' + CH[L.ch].name + ' · ' + (P.lv + 1) + ' of ' + LV.length;
-  setBrief();
-  ui(); relayout(true);
+let G = 0, L = null, S = null, gt = 0, live = null, lay = null, layTo = null, won = false;
+const WRONG_RUN = { hand: 2.4, esc: 2.8, strike: 3.4 }; // game seconds a wrong train runs before its last wheel comes out
+function inRate() { // motor turns per game second: the true hand goes round about once every four seconds
+  if (L.kind === 'strike') return 0.2;
+  return Math.max(0.02, Math.min(2.2, 0.25 * L.want[1] / L.want[0])) * (RM ? 0.6 : 1);
 }
-function setBrief() {
-  $('brief').innerHTML = esc(L.b) + '<br><b>' + esc(L.goal) + '</b>';
+const beatLen = () => (L.beat || 1) * 0.5 * (RM ? 1.4 : 1); // game seconds per beat of the pendulum
+
+function load(g) {
+  G = Math.max(0, Math.min(LV.length - 1, g)); P.at = G; save();
+  L = LV[G]; S = T.newBench(L); won = false;
+  live = { th: 0, th0: 0, your: 0, tru: 0, t0: gt, wholeAt: -1, beat0: 0, wrongAt: -1, rightAt: -1, door: 0, strikes: 0, sparks: [], hammer: -9,
+    tick: 0, lastBeat: -1, shake: null, gone: null, chimed: false, closed: false, tickAt: 0 };
+  $('where').textContent = L.free ? 'Free bench · ' + (L.fi + 1) + ' of ' + FREE : CASES[L.ci].name + ' · ' + (L.i + 1) + ' of ' + CASES[L.ci].clocks.length;
+  $('line').textContent = L.line;
+  $('next').hidden = true; $('tray').style.opacity = '';
+  renderBench(); renderFoot(); relayout(true);
 }
-function esc(s) { return String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]); }
 
-const drivers = () => Array.from({ length: L.n }, (_, i) => slots[i * 2] && slots[i * 2].t);
-const drivens = () => Array.from({ length: L.n }, (_, i) => slots[i * 2 + 1] && slots[i * 2 + 1].t);
-const ratio = () => T.trainRatio(drivers(), drivens());
-const isRight = r => r && r[0] === L.t[0] && r[1] === L.t[1];
-const teethUsed = () => slots.reduce((s, g) => s + (g ? g.t : 0), 0);
-
-function ui() {
-  const sl = $('slots');
-  sl.innerHTML = Array.from({ length: L.n }, (_, i) => {
-    const a = [0, 1].map(k => {
-      const id = i * 2 + k, s = slots[id];
-      const cls = 'g' + (s ? (s.t <= 12 ? ' steel' : '') : ' empty') + (id === sel && !solved ? ' sel' : '');
-      const bg = s ? ' style="background-image:url(' + chipURL(s.t) + ')"' : '';
-      return '<button class="' + cls + '" data-s="' + id + '"' + bg + ' aria-label="Pair ' + (i + 1) + ', ' + (k ? 'driven wheel' : 'driving wheel') + (s ? ', ' + s.t + ' teeth. Tap to take it out.' : ', empty') + '"><span>' + (s ? s.t : '') + '</span></button>';
-    });
-    return '<div class="stg">' + a[0] + '<i aria-hidden="true">&#9656;</i>' + a[1] + '</div>';
+// ── the bench row: every wheel keeps its spot, so a thumb finds it again ──
+function renderBench() {
+  const firstVisit = G === 0 && !P.done[0] && S.moves === 0;
+  $('tray').innerHTML = S.B.map(b => {
+    const gone = S.src.indexOf(b.k) >= 0;
+    const cls = 'g' + (b.type === 'esc' ? ' escw' : b.type === 'pins' ? ' pins' : b.t <= 12 && b.type === 'gear' ? ' steel' : '') + (gone ? ' gone' : '') + (!gone && firstVisit ? ' wake' : '');
+    const what = b.type === 'pins' ? 'Pin wheel with ' + b.t + ' pins' : b.type === 'esc' ? 'Escape wheel with ' + b.t + ' teeth' : 'Wheel with ' + b.t + ' teeth';
+    return '<button class="' + cls + '" data-k="' + b.k + '" style="background-image:url(' + chipURL(b.t, b.type) + ')" aria-label="' + what + '"' + (gone ? ' tabindex="-1" aria-hidden="true"' : '') + '><span>' + b.t + '</span></button>';
   }).join('');
-  const left = tray.filter(g => !g.used);
-  $('tray').innerHTML = left.length ? left.map(g =>
-    '<button class="g' + (g.t <= 12 ? ' steel' : '') + (hintTeeth === g.t && !solved ? ' hint' : '') + '" data-g="' + g.k + '" style="background-image:url(' + chipURL(g.t) + ')" aria-label="Wheel with ' + g.t + ' teeth"><span>' + g.t + '</span></button>').join('')
-    : '<span class="none">The bench is empty.</span>';
-  const r = ratio();
-  $('next').disabled = !solved;
-  $('again').disabled = !(solved && P.best[P.lv] > L.opt);
-  if (solved) {
-    const used = teethUsed(), best = P.best[P.lv], star = best === L.opt;
-    $('result').innerHTML = (star ? '<b>&#9733; ' + used + ' teeth.</b>&nbsp;The fewest anyone can.' :
-      used + ' teeth. <b>&#9734; ' + L.opt + '</b> is the fewest anyone can.');
-    $('next').textContent = L.end ? 'See it run' : 'Next';
-  } else if (r) {
-    $('result').textContent = swapNote ? 'The pairs swapped places so every pinion shows. Watch the hand: the pale one is where it should be.' : 'Watch the hand: the pale one is where it should be.';
+  placeFinger();
+}
+function placeFinger() {
+  const f = $('finger'), show = G === 0 && !P.done[0] && S.moves === 0 && !won;
+  if (!show) { f.style.display = 'none'; return; }
+  const b = $('tray').querySelector('.g:not(.gone)'); if (!b) { f.style.display = 'none'; return; }
+  const r = b.getBoundingClientRect();
+  f.style.display = 'block'; f.style.left = (r.left + r.width / 2 - 23) + 'px'; f.style.top = (r.top - 50) + 'px';
+}
+function renderFoot() {
+  const p = $('prog');
+  if (L.free) {
+    const best = P.best[G];
+    p.innerHTML = won ? (best === L.opt ? '<b>★ ' + best + ' teeth, the fewest anyone can.</b>' : '<b>' + best + ' teeth.</b>&nbsp;Fewest: ' + L.opt) : 'Free bench, ' + CH[L.fc].name.toLowerCase();
   } else {
-    $('result').textContent = slots.every(s => !s) ? 'Tap a wheel on the bench.' : '';
+    const n = CASES[L.ci].clocks.length, base = G - L.i;
+    let h = ''; for (let k = 0; k < n; k++) h += '<i class="' + (P.done[base + k] ? 'd' : '') + (k === L.i ? ' c' : '') + '"></i>';
+    if (won && L.end) h += '<b>&nbsp;' + CASES[L.ci].name + ' is mended.</b>';
+    p.innerHTML = h;
   }
 }
 
 $('tray').addEventListener('click', e => {
-  const b = e.target.closest('[data-g]'); if (!b || solved) return;
+  const b = e.target.closest('[data-k]'); if (!b || won) return;
   wake();
-  let s = sel; if (slots[s]) { s = slots.indexOf(null); if (s < 0) return; }
-  const g = tray[+b.dataset.g]; g.used = true; slots[s] = g;
+  const was = S.ev, r = T.place(S, +b.dataset.k);
+  if (!r) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); sfx.lift(); return; }
+  if (r.swapped) noteTried();
+  (live.fitAt = live.fitAt || {})[r.place] = gt;
   sfx.place(); buzz(8);
-  const nx = slots.indexOf(null); sel = nx < 0 ? s : nx;
-  changed();
+  changed(was);
 });
-$('slots').addEventListener('click', e => {
-  const b = e.target.closest('[data-s]'); if (!b || solved) return;
-  wake();
-  const s = +b.dataset.s;
-  if (slots[s]) { slots[s].used = false; slots[s] = null; sfx.lift(); buzz(5); }
-  sel = s; changed();
-});
-function changed() {
-  const r = ratio();
-  if (r) {
-    // the train is whole: both dials start from twelve together, so any drift you see is the ratio
-    thetaRef = theta0; completeAt = performance.now(); lastTicks = [0, 0]; tickUntil = completeAt + 9000;
-    if (isRight(r)) win();
-    else { wrongTries++; if (wrongTries >= 3 && hintTeeth === null) { const a = T.solve(L.tray, L.n, L.t)[0]; hintTeeth = a.drivers[0]; } }
+function noteTried() { sfx.lift(); }
+function changed(was) {
+  const ev = S.ev;
+  if (ev.whole) {
+    // the train is whole: both hands start from twelve together, so any gap you see is the train
+    live.your = 0; live.tru = 0; live.wholeAt = gt; live.beat0 = Math.floor((gt - live.t0) / beatLen()); live.strikes = 0; live.sparks = [];
+    live.th0 = live.th;
+    if (L.kind === 'strike') strike(0);
   }
-  ui(); relayout(false);
+  if (S.phase === 'wrong') live.wrongAt = gt;
+  if (S.phase === 'right') { live.rightAt = gt; markDone(); }
+  relayout(false);
+  if (ev.whole && layTo.order && layTo.order.some((k, j) => k !== j)) { T.reorder(S, layTo.order); relayout(false); }
+  renderBench(); renderFoot();
 }
-function win() {
-  solved = true;
-  const used = teethUsed();
-  const first = !P.done[P.lv];
-  P.done[P.lv] = 1;
-  P.best[P.lv] = Math.min(P.best[P.lv] || 1e9, used);
+function markDone() {
+  P.done[G] = 1;
+  if (L.free) { const used = S.fill.reduce((a, t, i) => a + (S.P[i].fixed === null && t ? t : 0), 0); P.best[G] = Math.min(P.best[G] || 1e9, used); }
   save();
-  $('brief').innerHTML = '<b>It runs.</b> ' + esc(L.goal);
-  sfx.chime(used === L.opt); buzz([12, 50, 18]);
 }
-$('next').addEventListener('click', () => {
-  wake();
-  if (L.end) return showFinale(L.ch, true);
-  load(P.lv + 1);
-});
-$('again').addEventListener('click', () => {
-  wake();
-  const i = P.lv; load(i);
-  $('brief').innerHTML = 'Same job, fewer teeth. The fewest anyone can is <b>' + L.opt + '</b>.<br><b>' + esc(L.goal) + '</b>';
-});
-
 // ── chips: the bench wheels, drawn by the same code as the movement ──
 const chipCache = {};
-function chipURL(t) {
-  if (chipCache[t]) return chipCache[t];
-  const S = 100, c = document.createElement('canvas'); c.width = c.height = S;
-  const x = c.getContext('2d');
-  // size on the bench hints at size in the movement: a 60 looks bigger than a 10
-  const scale = Math.min(1, 0.55 + t / 110);
-  const mm = (S * 0.48 * scale) / (t / 2 + 1);
-  x.translate(S / 2, S / 2);
-  drawWheelShape(x, t, mm, t <= 12 ? 'steel' : 'brass', 0);
-  chipCache[t] = c.toDataURL();
-  return chipCache[t];
+function chipURL(t, type) {
+  const key = type + t; if (chipCache[key]) return chipCache[key];
+  const S = 112, c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d'); x.translate(S / 2, S / 2);
+  if (type === 'esc') drawEscWheel(x, t, S * 0.46, 0, 0);
+  else if (type === 'pins') drawPinWheel(x, t, S * 0.36, 0);
+  else {
+    // size on the bench hints at size in the movement: a 60 looks bigger than a 10
+    const scale = Math.min(1, 0.55 + t / 110), mm = (S * 0.48 * scale) / (t / 2 + 1);
+    drawWheelShape(x, t, mm, t <= 12 ? 'steel' : 'brass', 0);
+  }
+  return (chipCache[key] = c.toDataURL());
 }
-
+// the escape wheel: club teeth, all leaning one way, brass with four crossings
+function drawEscWheel(x, n, R, rot, deep) {
+  x.save(); x.rotate(rot);
+  x.beginPath();
+  const step = TAU / n, rr = R * 0.8;
+  for (let i = 0; i < n; i++) {
+    const a = i * step;
+    const p = (r, o) => [Math.cos(a + o * step) * r, Math.sin(a + o * step) * r];
+    const q = [p(rr, 0), p(R, 0.42), p(R * 0.97, 0.62), p(rr, 0.78)];
+    if (i === 0) x.moveTo(q[0][0], q[0][1]);
+    q.forEach(v => x.lineTo(v[0], v[1]));
+    x.arc(0, 0, rr, a + 0.78 * step, a + step);
+  }
+  x.closePath();
+  const g = x.createRadialGradient(-R * 0.2, -R * 0.3, R * 0.1, 0, 0, R);
+  g.addColorStop(0, '#f2d78c'); g.addColorStop(0.7, '#c99a3c'); g.addColorStop(1, '#8c6420');
+  x.fillStyle = g; x.fill(); x.lineWidth = Math.max(0.6, R * 0.015); x.strokeStyle = '#5e420f'; x.stroke();
+  x.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 4; i++) { x.beginPath(); x.arc(0, 0, rr * 0.82, i * Math.PI / 2 + 0.2, (i + 1) * Math.PI / 2 - 0.2); x.arc(0, 0, R * 0.2, (i + 1) * Math.PI / 2 - 0.5, i * Math.PI / 2 + 0.5, true); x.closePath(); x.fill(); }
+  x.globalCompositeOperation = 'source-over';
+  if (deep) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(22,30,26,.3)'; x.fillRect(-R, -R, R * 2, R * 2); x.globalCompositeOperation = 'source-over'; }
+  x.restore();
+}
+// the pin wheel that lifts the hammer: a blued disc with steel pins standing on its rim
+function drawPinWheel(x, n, R, rot) {
+  x.save(); x.rotate(rot);
+  const g = x.createRadialGradient(-R * 0.3, -R * 0.35, 0, 0, 0, R);
+  g.addColorStop(0, '#7fa2e6'); g.addColorStop(0.55, '#2c4f9a'); g.addColorStop(1, '#16285a');
+  x.fillStyle = g; x.beginPath(); x.arc(0, 0, R, 0, TAU); x.fill();
+  x.lineWidth = Math.max(1, R * 0.05); x.strokeStyle = '#0b1430'; x.stroke();
+  for (let i = 0; i < n; i++) {
+    const a = i * TAU / n - Math.PI / 2, px = Math.cos(a) * R * 0.78, py = Math.sin(a) * R * 0.78, pr = Math.max(1.6, R * 0.13);
+    const pg = x.createRadialGradient(px - pr * 0.3, py - pr * 0.3, 0, px, py, pr);
+    pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.6, '#c9d0d8'); pg.addColorStop(1, '#5d6670');
+    x.fillStyle = pg; x.beginPath(); x.arc(px, py, pr, 0, TAU); x.fill();
+  }
+  x.restore();
+}
 // ── drawing a wheel: involute-looking teeth, counted exactly ──
 function toothPath(x, t, m) {
   const r = m * t / 2, ra = r + m * 0.95, rd = Math.max(m * 0.8, r - m * 1.2), P2 = Math.PI * 2 / t;
@@ -328,90 +369,102 @@ function wheelImage(t, m, kind, deep) {
 }
 
 // ── layout: arbors placed so no wheel covers a foreign arbor, the whole movement as large as the loupe allows ──
+
+// ── where things are on the stage: the clock above, the gauge, the works below ──
 const cv = $('cv'), cx = cv.getContext('2d');
-let W = 0, H = 0, dpr = 1, DIALH = 104;
-let lay = null, layTo = null, bgCanvas = null;
+let W = 0, H = 0, dpr = 1, bgCanvas = null;
+function geo() {
+  const band = Math.round(Math.max(128, Math.min(250, H * 0.37))), gH = 46;
+  return { band, gy: band, gH, wy: band + gH, wh: H - band - gH };
+}
 function stageSize() {
   const r = $('stage').getBoundingClientRect();
   W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1);
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-  DIALH = H < 300 ? 86 : 104;
-  bgCanvas = null; relayout(true);
-}
-function stageTeeth() {
-  // drawn teeth for each stage, with stand ins for empty slots
-  return Array.from({ length: L.n }, (_, i) => [slots[i * 2] ? slots[i * 2].t : 10, slots[i * 2 + 1] ? slots[i * 2 + 1].t : 30]);
+  bgCanvas = null; relayout(true); placeFinger();
 }
 function computeLayout() {
-  // layout.js keeps the three rules (no wheel over a foreign arbor, no touching on one level, every mesh in view);
-  // while the train is still being filled the player's order is kept
-  const st = stageTeeth(), whole = slots.every(Boolean);
-  const y = window.ESC_LAYOUT.layout(st, !whole);
-  const aw = W - 16, ah = H - DIALH - 12;
+  const y = T.layoutFor(L, S.fill, Y), g = geo();
   // a tooth must stay big enough to count; past this the movement is shown at its limit
-  y.s = Math.min(9, Math.min(aw, ah) / (2 * y.rad));
-  y.loose = !y.ok;
+  y.s = Math.min(9, Math.min(W - 16, g.wh - 10) / (2 * y.rad));
   return y;
 }
-let swapNote = false, swapAt = 0;
 function relayout(snap) {
   if (!L || !W) return;
   layTo = computeLayout();
-  if (layTo.order.some((k, j) => k !== j) && slots.every(Boolean)) {
-    // a watchmaker fits the pairs in the order that lets every wheel clear its neighbour's arbor: move them to match
-    slots = layTo.order.flatMap(k => [slots[k * 2], slots[k * 2 + 1]]);
-    swapNote = true; swapAt = performance.now(); ui();
-    layTo = computeLayout();
-  }
-  if (snap || !lay || RM || lay.ar.length !== layTo.ar.length) lay = clone(layTo);
-  lay.lv = layTo.lv.slice();
+  const keep = { ev: layTo.ev, st: layTo.st, idle: layTo.idle, esc: layTo.esc };
+  if (snap || !lay || RM || lay.ar.length !== layTo.ar.length) lay = JSON.parse(JSON.stringify({ ar: layTo.ar, s: layTo.s, rad: layTo.rad, ccx: layTo.ccx, ccy: layTo.ccy }));
+  Object.assign(lay, keep, { lv: layTo.lv.slice() });
   bgCanvas = null;
 }
-const clone = o => JSON.parse(JSON.stringify(o));
+function mvT() { const g = geo(); return { s: lay.s, rad: lay.rad, ox: W / 2, oy: g.wy + g.wh / 2 }; }
+function AP(mv, i, ox, oy, s) { // arbor i of the drawn layout on screen
+  ox = ox === undefined ? mv.ox : ox; oy = oy === undefined ? mv.oy : oy; s = s || mv.s;
+  return { x: ox + (lay.ar[i].x - lay.ccx) * s, y: oy + (lay.ar[i].y - lay.ccy) * s };
+}
+const pinR = () => (lay.st.length ? lay.st[lay.st.length - 1][1] / 2 * 0.62 : 6);
+/* a place on the plate: centre and radius on screen, or the mark between two wheels for an empty idler */
+function placeGeo(i) {
+  if (!lay || !S) return null;
+  const p = S.P[i], act = S.ev.arbors, mv = mvT();
+  const ai = act.indexOf(p.arbor);
+  if (ai < 0 || ai >= lay.ar.length) {
+    const a = act.indexOf(p.arbor - 1); if (a < 0 || a + 1 >= lay.ar.length) return null;
+    const A = AP(mv, a), B = AP(mv, a + 1), st = lay.st[a], f = st[0] / (st[0] + st[1]);
+    return { x: A.x + (B.x - A.x) * f, y: A.y + (B.y - A.y) * f, r: Math.max(22, 6 * mv.s), mark: true };
+  }
+  const c = AP(mv, ai), t = S.fill[i] != null ? S.fill[i] : T.STAND[p.role];
+  const r = p.role === 'esc' ? T.escRadius(t) * mv.s : p.role === 'pins' ? pinR() * mv.s : t / 2 * mv.s;
+  return { x: c.x, y: c.y, r };
+}
+function placeAt(x, y) {
+  let best = -1, br = 1e9;
+  for (let i = 0; i < S.P.length; i++) {
+    const g = placeGeo(i); if (!g) continue;
+    // nearest centre, measured in each place's own size: the mark for a wheel between sits on its neighbour's rim,
+    // and a pinion sits on its wheel's centre; ties go to the smaller
+    const d = Math.hypot(x - g.x, y - g.y), R = Math.max(g.r, 26); if (d > R) continue;
+    const score = d / R + g.r * 1e-4;
+    if (score < br) { best = i; br = score; }
+  }
+  return best;
+}
 
-// ── the bench: baize mat, a brushed plate, perlage, blued screws, one warm lamp ──
+// ── the bench mat, the plate, the wall behind the clock ──
 function makeBg() {
   const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
   const x = c.getContext('2d'); x.scale(dpr, dpr);
-  x.fillStyle = '#15241b'; x.fillRect(0, 0, W, H);
-  // baize: a fine felt of tiny flecks, the same every time
+  const g = geo();
+  // the wall the clock hangs on: dark panelling under the lamp
+  const wg = x.createLinearGradient(0, 0, 0, g.band); wg.addColorStop(0, '#22302a'); wg.addColorStop(1, '#17221c');
+  x.fillStyle = wg; x.fillRect(0, 0, W, g.band);
+  for (let px = 18; px < W; px += 46) { x.fillStyle = 'rgba(0,0,0,.12)'; x.fillRect(px, 0, 2, g.band); x.fillStyle = 'rgba(255,255,255,.025)'; x.fillRect(px + 2, 0, 1, g.band); }
+  // the gauge rail
+  x.fillStyle = '#0d1510'; x.fillRect(0, g.gy, W, g.gH);
+  x.fillStyle = 'rgba(210,166,71,.18)'; x.fillRect(0, g.gy, W, 1); x.fillRect(0, g.gy + g.gH - 1, W, 1);
+  // the works: baize under the movement
+  x.fillStyle = '#15241b'; x.fillRect(0, g.wy, W, g.wh);
   let s = 12345; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < W * H / 9; i++) { x.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.025)' : 'rgba(0,0,0,.06)'; x.fillRect(rnd() * W, rnd() * H, 1, 1); }
-  // the plate
-  const mv = mvTransform(layTo || lay);
-  if (mv) {
-    const R = mv.rad * mv.s, X = mv.ox, Y = mv.oy;
-    x.save();
-    x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 18; x.shadowOffsetY = 8;
-    x.beginPath(); x.arc(X, Y, R, 0, Math.PI * 2); x.fillStyle = '#aeb3b6'; x.fill();
-    x.restore();
-    x.save(); x.beginPath(); x.arc(X, Y, R - 4, 0, Math.PI * 2); x.clip();
-    const pg = x.createLinearGradient(X - R, Y - R, X + R, Y + R);
-    pg.addColorStop(0, '#d9dcdc'); pg.addColorStop(0.5, '#a9aeb1'); pg.addColorStop(1, '#878d91');
-    x.fillStyle = pg; x.fillRect(X - R, Y - R, 2 * R, 2 * R);
-    // perlage: overlapping circular grains, the watchmaker's finish
-    const step = Math.max(9, R / 9);
-    for (let yy = Y - R; yy < Y + R + step; yy += step * 0.8) for (let xx = X - R; xx < X + R + step; xx += step * 0.8) {
-      const gr = x.createRadialGradient(xx, yy, 0, xx, yy, step * 0.75);
-      gr.addColorStop(0, 'rgba(255,255,255,.16)'); gr.addColorStop(0.7, 'rgba(255,255,255,.03)'); gr.addColorStop(1, 'rgba(40,44,48,.10)');
-      x.fillStyle = gr; x.beginPath(); x.arc(xx, yy, step * 0.75, 0, Math.PI * 2); x.fill();
-    }
-    x.restore();
-    // bevelled edge
-    x.lineWidth = 4; x.strokeStyle = '#d9dddf'; x.beginPath(); x.arc(X, Y, R - 2, Math.PI * 0.9, Math.PI * 1.9); x.stroke();
-    x.strokeStyle = '#6f7477'; x.beginPath(); x.arc(X, Y, R - 2, Math.PI * 1.9, Math.PI * 2.9); x.stroke();
-    // blued screws on the rim
-    for (const a of [-2.3, -0.4, 1.35]) screw(x, X + Math.cos(a) * (R - 13), Y + Math.sin(a) * (R - 13), 6.5, a * 1.7);
-    // ghost rings for empty slots, engraved in the plate
-    const st = (layTo || lay);
-    for (let i = 0; i < L.n; i++) for (let k = 0; k < 2; k++) {
-      if (slots[i * 2 + k]) continue;
-      const p = st.ar[i + k], t = k ? 30 : 10;
-      const px = X + (p.x - st.ccx) * mv.s, py = Y + (p.y - st.ccy) * mv.s;
-      x.setLineDash([4, 4]); x.lineWidth = 1.4; x.strokeStyle = 'rgba(40,46,50,.55)';
-      x.beginPath(); x.arc(px, py, t / 2 * mv.s, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
-    }
+  for (let i = 0; i < W * g.wh / 9; i++) { x.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.025)' : 'rgba(0,0,0,.06)'; x.fillRect(rnd() * W, g.wy + rnd() * g.wh, 1, 1); }
+  const l = layTo || lay; if (!l) return c;
+  const mv = { s: l.s, ox: W / 2, oy: g.wy + g.wh / 2 }, R = l.rad * l.s, X = mv.ox, Yc = mv.oy;
+  x.save(); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 18; x.shadowOffsetY = 8;
+  x.beginPath(); x.arc(X, Yc, R, 0, TAU); x.fillStyle = '#aeb3b6'; x.fill(); x.restore();
+  x.save(); x.beginPath(); x.arc(X, Yc, R - 4, 0, TAU); x.clip();
+  const pg = x.createLinearGradient(X - R, Yc - R, X + R, Yc + R);
+  pg.addColorStop(0, '#d9dcdc'); pg.addColorStop(0.5, '#a9aeb1'); pg.addColorStop(1, '#878d91');
+  x.fillStyle = pg; x.fillRect(X - R, Yc - R, 2 * R, 2 * R);
+  // perlage: overlapping circular grains, the watchmaker's finish
+  const step = Math.max(9, R / 9);
+  for (let yy = Yc - R; yy < Yc + R + step; yy += step * 0.8) for (let xx = X - R; xx < X + R + step; xx += step * 0.8) {
+    const gr = x.createRadialGradient(xx, yy, 0, xx, yy, step * 0.75);
+    gr.addColorStop(0, 'rgba(255,255,255,.16)'); gr.addColorStop(0.7, 'rgba(255,255,255,.03)'); gr.addColorStop(1, 'rgba(40,44,48,.10)');
+    x.fillStyle = gr; x.beginPath(); x.arc(xx, yy, step * 0.75, 0, TAU); x.fill();
   }
+  x.restore();
+  x.lineWidth = 4; x.strokeStyle = '#d9dddf'; x.beginPath(); x.arc(X, Yc, R - 2, Math.PI * 0.9, Math.PI * 1.9); x.stroke();
+  x.strokeStyle = '#6f7477'; x.beginPath(); x.arc(X, Yc, R - 2, Math.PI * 1.9, Math.PI * 2.9); x.stroke();
+  for (const a of [-2.3, -0.4, 1.35]) screw(x, X + Math.cos(a) * (R - 13), Yc + Math.sin(a) * (R - 13), 6.5, a * 1.7);
   return c;
 }
 function screw(x, X, Y, r, a) {
@@ -429,216 +482,469 @@ function jewel(x, X, Y, r) {
   x.fillStyle = g; x.beginPath(); x.arc(X, Y, r, 0, Math.PI * 2); x.fill();
   x.fillStyle = '#20262c'; x.beginPath(); x.arc(X, Y, r * 0.3, 0, Math.PI * 2); x.fill();
 }
-function mvTransform(l) {
-  if (!l) return null;
-  return { s: l.s, rad: l.rad, ox: W / 2, oy: (H - DIALH) / 2 + 4 };
-}
-
-// ── angles of every arbor from the crank angle, teeth meshing exactly ──
-function arborAngles(th0, st, ar) {
-  const ang = [th0], phase = [0];
-  // phase[i] is the angle of arbor i's driven wheel; drivers on an arbor share the arbor angle
-  for (let i = 0; i < st.length; i++) {
-    const d = st[i][0], D = st[i][1];
-    const a = ar[i], b = ar[i + 1];
-    const phi = Math.atan2(b.y - a.y, b.x - a.x);
-    // driver tooth 0 at arbor angle; driven chosen so a tooth sits in the driver's gap at the contact point
-    ang.push(phi + Math.PI + Math.PI / D - (d / D) * (ang[i] - phi));
-  }
-  return ang;
-}
-
-// ── dials and ticks ──
-function marksPerRev() {
-  const wantRev = inputRev() * L.t[0] / L.t[1];
-  return Math.max(1, Math.min(60, Math.round(1.1 / wantRev)));
-}
-function inputRev() {
-  // the crank speed that shows the wanted hand at about a turn every four seconds
-  return Math.max(0.02, Math.min(2.2, 0.25 * L.t[1] / L.t[0])) * (RM ? 0.6 : 1);
-}
-
-let last = 0;
-function frame(now) {
-  requestAnimationFrame(frame);
-  if (!L || !W) return;
-  if ($('finale').classList.contains('on') || $('book').classList.contains('on')) return;
-  const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
-  theta0 += inputRev() * Math.PI * 2 * dt;
-  // ease the arbors toward their new places
-  if (layTo && lay) {
-    const k = Math.min(1, dt * 9);
-    lay.s += (layTo.s - lay.s) * k; lay.rad += (layTo.rad - lay.rad) * k;
-    lay.ccx += (layTo.ccx - lay.ccx) * k; lay.ccy += (layTo.ccy - lay.ccy) * k;
-    for (let i = 0; i < lay.ar.length; i++) { lay.ar[i].x += (layTo.ar[i].x - lay.ar[i].x) * k; lay.ar[i].y += (layTo.ar[i].y - lay.ar[i].y) * k; }
-  }
-  if (!bgCanvas) bgCanvas = makeBg();
-  cx.setTransform(1, 0, 0, 1, 0, 0);
-  cx.drawImage(bgCanvas, 0, 0);
-  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const mv = mvTransform(lay);
-  scene = { mv, st: stageTeeth(), ang: null };
-  const filled = Array.from({ length: L.n }, (_, i) => !!(slots[i * 2] && slots[i * 2 + 1]));
-  scene.whole = filled.every(Boolean);
-  // a broken train stops at the gap: arbors past it stand still
-  let chainTo = 0; while (chainTo < L.n && filled[chainTo]) chainTo++;
-  scene.chainTo = chainTo;
-  scene.ang = arborAngles(theta0, scene.st, lay.ar); scene.still = arborAngles(0, scene.st, lay.ar);
-  drawMovement(cx, mv.ox, mv.oy, mv.s);
-  const whole = scene.whole;
-  // the lamp: warm from the top left, the loupe darkening its edge
-  const lg = cx.createRadialGradient(W * 0.25, -H * 0.1, 10, W * 0.25, -H * 0.1, Math.max(W, H) * 1.1);
-  lg.addColorStop(0, 'rgba(255,214,150,.20)'); lg.addColorStop(0.5, 'rgba(255,200,120,.05)'); lg.addColorStop(1, 'rgba(0,0,0,.25)');
-  cx.fillStyle = lg; cx.fillRect(0, 0, W, H);
-  drawDials(now, whole);
-  if (swapAt && now - swapAt < 3500) {
-    // say once, on the stage, why the pairs just moved
-    const a = Math.min(1, (3500 - (now - swapAt)) / 500);
-    cx.save(); cx.globalAlpha = a; cx.font = '14px Georgia,serif'; cx.textAlign = 'center';
-    const msg = 'The pairs swapped places so every pinion shows.', tw = cx.measureText(msg).width + 20;
-    cx.fillStyle = 'rgba(10,16,12,.8)'; cx.fillRect(W / 2 - tw / 2, 8, tw, 26); cx.fillStyle = '#efe6cf'; cx.fillText(msg, W / 2, 26); cx.restore();
-  }
-  drawLoupe();
-}
-let scene = null;
-function drawMovement(x, ox, oy, s) {
-  // the wheels level by level, deepest first; every level throws its shadow on the ones under it
-  const st = scene.st, P2 = p => ({ x: ox + (p.x - lay.ccx) * s, y: oy + (p.y - lay.ccy) * s });
-  const lv = lay.lv || [], top = Math.max(0, ...lv);
-  const order = Array.from({ length: L.n }, (_, i) => i).sort((a, b) => (lv[a] || 0) - (lv[b] || 0));
-  for (const i of order) {
-    const h = lv[i] || 0, deep = top - h;
-    for (let k = 1; k >= 0; k--) {
-      const g = slots[i * 2 + k]; if (!g) continue;
-      const arb = i + k, p = P2(lay.ar[arb]);
-      // past a gap the wheels stand still, but still sit tooth in gap
-      const rot = arb <= scene.chainTo ? scene.ang[arb] : scene.still[arb];
-      const im = wheelImage(g.t, s, g.t <= 12 ? 'steel' : 'brass', deep);
-      x.save();
-      const lift = (h + 1) * s * 0.55; // the height of this level over the plate, in shadow length
-      x.shadowColor = 'rgba(0,0,0,' + (0.38 + 0.1 * h) + ')'; x.shadowBlur = 3 + lift * 0.9; x.shadowOffsetX = lift * 0.7; x.shadowOffsetY = lift;
-      x.translate(p.x, p.y); x.rotate(rot);
-      x.drawImage(im.c, -im.R, -im.R, im.R * 2, im.R * 2);
-      x.restore();
-    }
-  }
-  // arbors: jewels at every pivot, on top of everything (they hold the whole stack)
-  for (let a = 0; a <= L.n; a++) { const p = P2(lay.ar[a]); jewel(x, p.x, p.y, Math.max(2.6, Math.min(5, s * 1.2))); }
-  // the crank on arbor 0 and the blued hand on the last arbor
-  const p0 = P2(lay.ar[0]), rc = Math.max(18, (st[0][0] / 2) * s + 10);
-  x.save(); x.translate(p0.x, p0.y); x.rotate(theta0);
-  x.strokeStyle = '#2c4f9a'; x.lineWidth = 5; x.lineCap = 'round';
-  x.beginPath(); x.moveTo(0, 0); x.lineTo(rc, 0); x.stroke();
-  x.fillStyle = '#e8c66e'; x.beginPath(); x.arc(rc, 0, 6.5, 0, Math.PI * 2); x.fill(); x.strokeStyle = '#6b4a14'; x.lineWidth = 1; x.stroke();
-  x.restore();
-  if (scene.whole) {
-    const pn = P2(lay.ar[L.n]), rh = (st[L.n - 1][1] / 2) * s * 0.85;
-    x.save(); x.translate(pn.x, pn.y); x.rotate(scene.ang[L.n]);
-    hand(x, rh, 4);
-    x.restore();
-  }
-}
 function hand(x, len, w) {
   x.fillStyle = '#2c4f9a'; x.strokeStyle = '#10204a'; x.lineWidth = 0.8;
   x.beginPath(); x.moveTo(-len * 0.18, -w * 0.7); x.lineTo(len, -w * 0.25); x.lineTo(len + w, 0); x.lineTo(len, w * 0.25); x.lineTo(-len * 0.18, w * 0.7); x.closePath(); x.fill(); x.stroke();
   x.fillStyle = '#e2c46e'; x.beginPath(); x.arc(0, 0, w * 0.9, 0, Math.PI * 2); x.fill();
 }
-let flash = [0, 0];
-function drawDials(now, whole) {
-  const y = H - DIALH / 2 - 2, r = Math.min(DIALH / 2 - 16, W / 9);
-  const turns0 = (theta0 - thetaRef) / (Math.PI * 2);
-  const r0 = ratio();
-  const wantA = (theta0 - thetaRef) * L.t[0] / L.t[1];
-  const yourA = r0 ? (theta0 - thetaRef) * r0[0] / r0[1] : 0;
-  // ticks: each dial ticks as its hand passes a mark. Same marks on both, so the only difference is the ratio.
-  if (whole && r0) {
-    const M = marksPerRev(), step = Math.PI * 2 / M;
-    const kW = Math.floor(wantA / step), kY = Math.floor(yourA / step);
-    const tw = kW > lastTicks[0], ty = kY > lastTicks[1];
-    if (now < tickUntil) {
-      if (tw && ty) { sfx.tick(0, true); flash = [now, now]; }
-      else { if (tw) { sfx.tick(-1); flash[0] = now; } if (ty) { sfx.tick(1); flash[1] = now; } }
-    }
-    lastTicks = [kW, kY];
+
+// ── angles of every arbor from the motor's angle, teeth meshing exactly ──
+function arborAngles(th0, st, ar) {
+  const ang = [th0];
+  for (let i = 0; i < st.length; i++) {
+    const d = st[i][0], D = st[i][1], a = ar[i], b = ar[i + 1];
+    const phi = Math.atan2(b.y - a.y, b.x - a.x);
+    ang.push(phi + Math.PI + Math.PI / D - (d / D) * (ang[i] - phi));
   }
-  const right = isRight(r0);
-  cx.fillStyle = 'rgba(8,14,10,.55)'; cx.fillRect(0, H - DIALH - 4, W, DIALH + 4);
-  // two dials, and they speak without words: the crank on the left; on the right your hand in blue over a pale
-  // ghost of the hand as it should go. Right: the two lie as one and the ring turns gold. Wrong: they drift apart.
-  const yC = y - 6, rS = Math.min(DIALH / 2 - 18, W / 10), rB = Math.min(DIALH / 2 - 10, W / 7.5);
-  const XC = W * 0.25, XH = W * 0.64;
-  const dial = (X, r, glow, ring, ringW) => {
-    cx.save(); cx.shadowColor = glow ? 'rgba(255,220,140,.9)' : 'rgba(0,0,0,.5)'; cx.shadowBlur = glow ? 14 : 6;
-    cx.fillStyle = '#f1ead8'; cx.beginPath(); cx.arc(X, yC, r, 0, Math.PI * 2); cx.fill(); cx.restore();
-    cx.strokeStyle = ring; cx.lineWidth = ringW; cx.beginPath(); cx.arc(X, yC, r, 0, Math.PI * 2); cx.stroke();
-    cx.strokeStyle = '#3a3a33'; cx.lineWidth = 1;
-    for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; cx.beginPath(); cx.moveTo(X + Math.sin(a) * r * 0.78, yC - Math.cos(a) * r * 0.78); cx.lineTo(X + Math.sin(a) * r * 0.92, yC - Math.cos(a) * r * 0.92); cx.stroke(); }
-  };
-  dial(XC, rS, false, '#6d6a5e', 1.5);
-  cx.save(); cx.translate(XC, yC); cx.rotate(theta0 - thetaRef - Math.PI / 2); hand(cx, rS * 0.74, 3); cx.restore();
-  const glow = (flash[0] && now - flash[0] < 140) || (flash[1] && now - flash[1] < 140);
-  dial(XH, rB, glow, right && whole ? '#d2a647' : '#6d6a5e', right && whole ? 3.5 : 1.5);
-  // the ghost: where the hand should be
-  cx.save(); cx.translate(XH, yC); cx.rotate(wantA - Math.PI / 2); cx.globalAlpha = 0.34;
-  cx.fillStyle = '#7d8fb8'; cx.beginPath(); cx.moveTo(-rB * 0.12, -4); cx.lineTo(rB * 0.8, -1.6); cx.lineTo(rB * 0.86, 0); cx.lineTo(rB * 0.8, 1.6); cx.lineTo(-rB * 0.12, 4); cx.closePath(); cx.fill();
-  cx.restore();
-  if (whole && r0) { cx.save(); cx.translate(XH, yC); cx.rotate(yourA - Math.PI / 2); hand(cx, rB * 0.76, 3.4); cx.restore(); }
-  else { cx.fillStyle = '#e2c46e'; cx.beginPath(); cx.arc(XH, yC, 3, 0, Math.PI * 2); cx.fill(); }
-  cx.fillStyle = '#c9cdb9'; cx.font = '12px Georgia,serif'; cx.textAlign = 'center';
-  if (P.nums) {
-    cx.fillText('crank ' + fmtTurns(whole ? turns0 : 0), XC, yC + rS + 14);
-    cx.fillText('yours ' + (whole && r0 ? fmtTurns(turns0 * r0[0] / r0[1]) : '0.0') + '  \u00b7  wanted ' + fmtTurns(whole ? turns0 * L.t[0] / L.t[1] : 0), XH, yC + rB + 13);
+  return ang;
+}
+const ease = f => f < 0 ? 0 : f > 1 ? 1 : f * f * (3 - 2 * f);
+// the escapement lets the wheel go in quick steps: one beat, one jump
+function stepped(b) { const k = Math.floor(b), f = b - k; return k + ease(Math.min(1, f * 7)); }
+
+// ── one step of game time ──
+function step(dt) {
+  gt += dt;
+  if (lay && layTo) {
+    const k = Math.min(1, dt * 9);
+    lay.s += (layTo.s - lay.s) * k; lay.rad += (layTo.rad - lay.rad) * k; lay.ccx += (layTo.ccx - lay.ccx) * k; lay.ccy += (layTo.ccy - lay.ccy) * k;
+    for (let i = 0; i < lay.ar.length; i++) { lay.ar[i].x += (layTo.ar[i].x - lay.ar[i].x) * k; lay.ar[i].y += (layTo.ar[i].y - lay.ar[i].y) * k; }
+  }
+  const ev = S.ev, right = S.phase === 'right';
+  // the doors over the works: open as a clock arrives, close once it keeps time
+  const tR = right ? gt - live.rightAt : -1;
+  const doorTo = tR >= 1.5 ? 0 : 1;
+  live.door += Math.sign(doorTo - live.door) * Math.min(Math.abs(doorTo - live.door), dt / (doorTo ? 0.6 : 0.7));
+  live.zoom = tR >= 2.2 ? ease((tR - 2.2) / 0.7) : 0;
+  if (tR >= 2.2 && !live.closed) { live.closed = true; sfx.door(); buzz([10, 40, 16]); }
+  if (tR >= 2.9 && !won) { won = true; $('tray').style.opacity = '0.35';
+    if (!L.end) $('line').textContent = 'Next: ' + LV[G + 1].line; $('next').hidden = false; $('next').textContent = L.end ? (L.free ? 'See it run' : 'See the clock') : 'Next clock'; renderFoot(); renderBench(); }
+  // the pendulum: it hangs still until the clock keeps time (in the regulator it is the motor, so it always swings)
+  const swing = L.kind === 'esc' || right;
+  live.amp = (live.amp || 0) + ((swing ? 1 : 0) - (live.amp || 0)) * Math.min(1, dt * 3);
+  const beats = (gt - live.t0) / beatLen(), bk = Math.floor(beats);
+  live.pend = live.amp * Math.sin(Math.PI * beats) * 0.16;
+  if (bk !== live.lastBeat) { live.lastBeat = bk; if (swing && live.amp > 0.3) sfx.tick(bk % 2 ? -1 : 1, true); }
+  // the motor
+  if (L.kind === 'esc') {
+    const ep = S.P.findIndex(p => p.role === 'esc'), E = S.fill[ep];
+    live.th = E ? -stepped(beats) * TAU / (2 * E) : live.th;
+    const since = stepped(beats) - (live.wholeAt >= 0 ? live.beat0 : Math.floor((live.t0 - live.t0) / beatLen()));
+    live.tru = since * TAU * L.want[0] / L.want[1];
+    if (ev.whole) live.your = since * TAU * ev.rate;
   } else {
-    cx.fillText('crank', XC, yC + rS + 14);
-    if (!P.numsSeen) { cx.textAlign = 'right'; cx.fillStyle = '#8f957f'; cx.fillText('tap for numbers', W - 8, H - 8); }
+    live.th += inRate() * (L.motor || 1) * TAU * dt;
+    if (L.kind === 'strike') {
+      if (ev.whole) {
+        const n = Math.floor(Math.abs(live.th - live.th0) / TAU * ev.rate + 1e-9);
+        if (n > live.strikes) { live.strikes = n; strike(Math.abs(live.th)); }
+      }
+    } else {
+      live.tru += inRate() * TAU * dt * L.want[0] / L.want[1];
+      if (ev.whole) {
+        live.your += inRate() * TAU * dt * ev.rate * ev.sign;
+        // the ticking follows your hand: a racing hand chatters, a crawling one barely ticks
+        const m = Math.floor(Math.abs(live.your) / (TAU / 12));
+        if (m !== live.tick) { live.tick = m; if (!right && gt - live.tickAt > 0.07) { live.tickAt = gt; sfx.tick(m % 2 ? -1 : 1, false); } }
+      }
+    }
+  }
+  // a wrong train has its moment, then its last wheel comes out by itself
+  if (S.phase === 'wrong' && live.wrongAt >= 0 && gt - live.wrongAt > WRONG_RUN[L.kind]) {
+    live.wrongAt = -1;
+    const r = T.eject(S);
+    if (r && r.place >= 0) { live.gone = { t: r.t, place: r.place, at: gt }; sfx.lift(); buzz(15); changed(null); }
+  }
+  if (right && !live.chimed && tR > 0.15) { live.chimed = true; sfx.chime(true); buzz([12, 50, 18]); }
+}
+function strike(a) {
+  live.sparks.push({ a, at: gt }); if (live.sparks.length > 12) live.sparks.shift();
+  live.hammer = gt; sfx.bell();
+}
+
+// ── drawing ──
+let last = 0, scene = null;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!L || !W) return;
+  if ($('finale').classList.contains('on') || $('book').classList.contains('on')) { last = now; return; }
+  const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+  step(dt);
+  draw();
+}
+function draw() {
+  if (!bgCanvas) bgCanvas = makeBg();
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(bgCanvas, 0, 0);
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const g = geo(), mv = mvT();
+  const st = lay.st;
+  const chainOk = S.ev.stages.map(sg => S.fill[sg.d] != null && S.fill[sg.D] != null);
+  let chainTo = 0; while (chainTo < chainOk.length && chainOk[chainTo]) chainTo++;
+  const motorOn = L.kind !== 'esc' || S.fill[S.P.findIndex(p => p.role === 'esc')] != null;
+  scene = { st, chainTo: motorOn ? chainTo : -1, ang: arborAngles(live.th, st, lay.ar), still: arborAngles(0, st, lay.ar) };
+  cx.save(); cx.beginPath(); cx.rect(0, g.wy, W, g.wh); cx.clip();
+  drawWorks(cx, mv.ox, mv.oy, mv.s);
+  drawPlaces(cx);
+  drawDoors(cx, g);
+  cx.restore();
+  // the lamp: warm from the top left
+  const lg = cx.createRadialGradient(W * 0.25, -H * 0.1, 10, W * 0.25, -H * 0.1, Math.max(W, H) * 1.1);
+  lg.addColorStop(0, 'rgba(255,214,150,.18)'); lg.addColorStop(0.5, 'rgba(255,200,120,.04)'); lg.addColorStop(1, 'rgba(0,0,0,.22)');
+  cx.fillStyle = lg; cx.fillRect(0, 0, W, H);
+  if (live.zoom < 1) drawGauge(cx, g, 1 - live.zoom);
+  // the clock: in its band while you work; when it keeps time it comes forward and fills the stage
+  const z = live.zoom, band = { x: 0, y: 4, w: W, h: g.band - 8 }, full = { x: 10, y: 14, w: W - 20, h: H - 80 };
+  const rr = { x: band.x + (full.x - band.x) * z, y: band.y + (full.y - band.y) * z, w: band.w + (full.w - band.w) * z, h: band.h + (full.h - band.h) * z };
+  if (z > 0) { cx.fillStyle = 'rgba(9,14,11,' + (0.82 * z) + ')'; cx.fillRect(0, 0, W, H); }
+  drawClock(cx, L.clock, rr, clockState());
+  if (z > 0.6) {
+    cx.save(); cx.globalAlpha = (z - 0.6) / 0.4; cx.textAlign = 'center';
+    cx.fillStyle = '#d2a647'; cx.font = '700 19px "Iowan Old Style",Palatino,Georgia,serif';
+    cx.fillText(L.free ? 'It keeps time.' : CASES[L.ci].name + (L.end ? '' : ', ' + (L.i + 1) + ' of ' + CASES[L.ci].clocks.length), W / 2, H - 46);
+    cx.fillStyle = '#efe6cf'; cx.font = '16px "Iowan Old Style",Palatino,Georgia,serif';
+    cx.fillText(L.kind === 'strike' ? 'It strikes true.' : L.kind === 'esc' ? 'It beats true.' : 'It keeps time.', W / 2, H - 22);
+    cx.restore();
+  }
+  drawLoupe();
+}
+function clockState() {
+  const ev = S.ev;
+  const o = { tru: live.tru, your: live.your, whole: ev.whole, right: S.phase === 'right', pend: live.pend, kind: L.kind,
+    pendLen: L.kind === 'esc' ? (L.beat || 1) * (L.beat || 1) : 0.6, backwards: ev.backwards, t: gt };
+  if (L.kind === 'strike') {
+    o.minute = Math.abs(live.th); o.sparks = live.sparks; o.bell = Math.max(0, 1 - (gt - live.hammer) / 0.5);
+    const per = L.want[1] / L.want[0]; o.marks = []; for (let a = 0; a < 0.999; a += per) o.marks.push(a * TAU);
+  }
+  return o;
+}
+
+/* the works: escape wheel under everything, then the wheels level by level (deepest first, each throwing its
+   shadow down), jewels on every arbor, the motor's spring, the hand or the pin wheel on the last arbor */
+function drawWorks(x, ox, oy, s) {
+  const st = scene.st, lv = lay.lv || [], top = Math.max(0, ...lv), mv = mvT();
+  const P2 = i => AP(mv, i, ox, oy, s);
+  const rotOf = arb => arb <= scene.chainTo ? scene.ang[arb] : scene.still[arb];
+  const ep = S.P.findIndex(p => p.role === 'esc');
+  if (ep >= 0 && S.fill[ep] != null) {
+    const p = P2(0), E = S.fill[ep], R = T.escRadius(E) * s;
+    x.save(); x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = 4; x.shadowOffsetY = 3; x.translate(p.x, p.y);
+    drawEscWheel(x, E, R, live.th, top > 0); x.restore();
+    if (S.P[ep].fixed !== null) screw(x, p.x, p.y - R * 0.45, Math.max(3, s * 0.8), 0.6);
+  }
+  const ev = S.ev;
+  const order = st.map((_, i) => i).sort((a, b) => (lv[a] || 0) - (lv[b] || 0));
+  for (const i of order) {
+    const h = lv[i] || 0, deep = top - h, sg = ev.stages[i]; if (!sg) continue;
+    for (const k of [1, 0]) {
+      if (k === 0 && sg.idle && i > 0) continue; // an idler is drawn once, as the wheel it is
+      const pi = k ? sg.D : sg.d; if (S.fill[pi] == null) continue;
+      const arb = i + k, p = P2(arb), t = S.fill[pi];
+      const im = wheelImage(t, s, t <= 12 ? 'steel' : 'brass', deep);
+      x.save();
+      const lift = (h + 1) * s * 0.55;
+      x.shadowColor = 'rgba(0,0,0,' + (0.38 + 0.1 * h) + ')'; x.shadowBlur = 3 + lift * 0.9; x.shadowOffsetX = lift * 0.7; x.shadowOffsetY = lift;
+      // a wheel just fitted settles into place
+      const g0 = live.fitAt && live.fitAt[pi] ? Math.min(1, (gt - live.fitAt[pi]) / 0.25) : 1;
+      x.translate(p.x, p.y); x.rotate(rotOf(arb)); if (g0 < 1) x.scale(1.15 - 0.15 * g0, 1.15 - 0.15 * g0);
+      x.drawImage(im.c, -im.R, -im.R, im.R * 2, im.R * 2);
+      x.restore();
+      if (S.P[pi].fixed !== null) { // fitted at the factory: a blued screw holds it
+        const a = rotOf(arb) + 0.8, rr = Math.max(t / 2 * s * 0.45, 4);
+        screw(x, p.x + Math.cos(a) * rr * (t > 12 ? 1 : 0), p.y + Math.sin(a) * rr * (t > 12 ? 1 : 0), Math.max(2.6, Math.min(5, s * 0.7)), a);
+      }
+    }
+  }
+  const nA = lay.ar.length;
+  for (let a = 0; a < nA; a++) { const p = P2(a); jewel(x, p.x, p.y, Math.max(2.6, Math.min(5, s * 1.2))); }
+  // the motor: a blued mainspring coiled on the first arbor, turning with it
+  const p0 = P2(0);
+  if (L.kind !== 'esc') {
+    x.save(); x.translate(p0.x, p0.y); x.rotate(live.th); x.strokeStyle = '#3b63b8'; x.lineWidth = 1.6; x.beginPath();
+    const rs = Math.max(7, Math.min(14, 3.2 * s));
+    for (let k = 0; k <= 60; k++) { const a = k / 60 * TAU * 2.2, r = rs * (0.3 + 0.7 * k / 60); k ? x.lineTo(Math.cos(a) * r, Math.sin(a) * r) : x.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    x.stroke(); x.restore();
+  } else drawAnchor(x, p0, s, ep >= 0 && S.fill[ep] != null ? T.escRadius(S.fill[ep]) * s : 8 * s);
+  const pn = P2(nA - 1);
+  const pp = S.P.findIndex(p => p.role === 'pins');
+  if (pp >= 0) {
+    if (S.fill[pp] != null) {
+      const r = pinR() * s;
+      x.save(); x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 5; x.shadowOffsetY = 4; x.translate(pn.x, pn.y);
+      drawPinWheel(x, S.fill[pp], r, nA - 1 <= scene.chainTo ? scene.ang[nA - 1] : 0); x.restore();
+      jewel(x, pn.x, pn.y, Math.max(2.6, Math.min(5, s * 1.2)));
+      if (S.P[pp].fixed !== null) screw(x, pn.x + r * 0.35, pn.y + r * 0.35, Math.max(2.6, s * 0.7), 1);
+      // the hammer rests on the rim and jumps when a pin lets it go
+      const hk = Math.max(0, 1 - (gt - live.hammer) / 0.3);
+      x.save(); x.translate(pn.x + r * 1.05, pn.y - r * 0.9); x.rotate(-0.5 + hk * 0.6);
+      x.strokeStyle = '#5d6670'; x.lineWidth = Math.max(2, s * 0.5); x.lineCap = 'round'; x.beginPath(); x.moveTo(0, 0); x.lineTo(r * 0.9, -r * 0.2); x.stroke();
+      x.fillStyle = '#2c4f9a'; x.beginPath(); x.arc(r * 0.95, -r * 0.22, Math.max(3, s * 1.1), 0, TAU); x.fill(); x.restore();
+    }
+  } else if (S.ev.whole) {
+    const rh = Math.max(12, (st.length ? st[st.length - 1][1] / 2 : 6) * s * 0.85);
+    x.save(); x.translate(pn.x, pn.y); x.rotate(L.kind === 'esc' ? live.your - Math.PI / 2 : scene.ang[nA - 1]); hand(x, rh, 4); x.restore();
   }
 }
-function fmtTurns(n) { if (n < 0) n = 0; return n >= 100 ? Math.floor(n) : (Math.floor(n * 10) / 10).toFixed(1); }
+// the anchor that rocks with the pendulum and lets the escape wheel go a tooth at a time
+function drawAnchor(x, p0, s, R) {
+  const py = p0.y - R * 1.35, sw = live.pend * 0.9;
+  x.save(); x.translate(p0.x, py); x.rotate(sw);
+  x.strokeStyle = '#c9d0d8'; x.lineWidth = Math.max(2.5, R * 0.09); x.lineCap = 'round'; x.lineJoin = 'round';
+  x.beginPath(); x.moveTo(-R * 0.62, R * 0.62); x.lineTo(-R * 0.45, R * 0.12); x.lineTo(0, -R * 0.06); x.lineTo(R * 0.45, R * 0.12); x.lineTo(R * 0.62, R * 0.62); x.stroke();
+  x.fillStyle = '#b0182f'; for (const sd of [-1, 1]) { x.beginPath(); x.arc(sd * R * 0.62, R * 0.62, Math.max(2, R * 0.06), 0, TAU); x.fill(); }
+  x.restore(); jewel(x, p0.x, py, Math.max(2.4, s * 0.9));
+}
+// the empty places: engraved rings, the one to fill next glowing; the hint's drawn hand; a wheel that just came out
+function drawPlaces(x) {
+  const pulse = 0.5 + 0.5 * Math.sin(gt * 4.2);
+  for (let i = 0; i < S.P.length; i++) {
+    if (S.fill[i] != null || S.phase === 'right') continue;
+    const g = placeGeo(i); if (!g) continue;
+    const sel = i === S.sel, r = g.mark ? 9 : g.r;
+    x.save();
+    if (sel) { x.shadowColor = 'rgba(255,217,138,.95)'; x.shadowBlur = 10 + 8 * pulse; }
+    x.setLineDash(g.mark ? [] : [5, 4]); x.lineWidth = sel ? 2.6 : 1.5; x.strokeStyle = sel ? 'rgba(255,214,120,' + (0.65 + 0.35 * pulse) + ')' : 'rgba(40,46,50,.6)';
+    x.beginPath(); x.arc(g.x, g.y, Math.max(6, r), 0, TAU); x.stroke(); x.setLineDash([]);
+    if (g.mark) { x.lineWidth = 2.4; x.beginPath(); x.moveTo(g.x - 5, g.y); x.lineTo(g.x + 5, g.y); x.moveTo(g.x, g.y - 5); x.lineTo(g.x, g.y + 5); x.stroke(); }
+    x.restore();
+  }
+  if (S.hint >= 0 && S.phase !== 'right' && live.wrongAt < 0) {
+    const g = placeGeo(S.hint); if (g) drawPointer(x, g.x + Math.max(10, g.r * 0.5), g.y + Math.max(10, g.r * 0.5), 0.4 + 0.6 * pulse);
+  }
+  if (live.gone && gt - live.gone.at < 0.8) { // the wheel that came out rises and fades toward the bench
+    const g = placeGeo(live.gone.place), k = (gt - live.gone.at) / 0.8;
+    if (g) { x.save(); x.globalAlpha = 1 - k; x.fillStyle = '#ffd98a'; x.font = '700 18px Georgia,serif'; x.textAlign = 'center'; x.fillText(String(live.gone.t), g.x, g.y + 40 * k + 6); x.restore(); }
+  }
+}
+// a drawn hand pointing at a place: points at the place, never at the answer
+function drawPointer(x, X, Yc, a) {
+  x.save(); x.translate(X, Yc); x.rotate(-0.75); x.globalAlpha = Math.min(1, 0.45 + a * 0.55);
+  x.scale(0.8, 0.8);
+  x.fillStyle = '#f1ead8'; x.strokeStyle = '#3a2a10'; x.lineWidth = 2; x.lineJoin = 'round';
+  x.beginPath(); x.moveTo(-3, -6); x.lineTo(-3, -30); x.quadraticCurveTo(0, -35, 3, -30); x.lineTo(3, -12);
+  x.lineTo(9, -12); x.lineTo(9, -8); x.lineTo(14, -8); x.lineTo(14, -4); x.lineTo(18, -4); x.quadraticCurveTo(20, 10, 10, 16); x.lineTo(-6, 16); x.quadraticCurveTo(-12, 8, -12, -2); x.lineTo(-3, -6); x.closePath();
+  x.fill(); x.stroke(); x.restore();
+}
+function drawDoors(x, g) {
+  const d = live.door; if (d >= 0.999) return;
+  const half = W / 2 * (1 - d);
+  for (const side of [-1, 1]) {
+    const x0 = side < 0 ? 0 : W - half;
+    const wg = x.createLinearGradient(x0, 0, x0 + half, 0);
+    wg.addColorStop(0, '#5a3418'); wg.addColorStop(0.5, '#7a4a22'); wg.addColorStop(1, '#4a2a12');
+    x.fillStyle = wg; x.fillRect(x0, g.wy, half, g.wh);
+    x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = 1;
+    for (let k = 0; k < 9; k++) { const yy = g.wy + (k + 0.5) * g.wh / 9; x.beginPath(); x.moveTo(x0 + 4, yy + Math.sin(k) * 3); x.bezierCurveTo(x0 + half * 0.3, yy - 4, x0 + half * 0.7, yy + 5, x0 + half - 4, yy); x.stroke(); }
+    x.strokeStyle = '#c9963d'; x.lineWidth = 2; x.strokeRect(x0 + 8, g.wy + 10, Math.max(0, half - 16), g.wh - 20);
+    if (half > 20) { const kx = side < 0 ? x0 + half - 14 : x0 + 14; x.fillStyle = '#e3bd62'; x.beginPath(); x.arc(kx, g.wy + g.wh / 2, 5, 0, TAU); x.fill(); }
+  }
+}
 
-// ── the loupe: press and hold the movement to look closer and count teeth ──
-let loupe = null;
+// ── the clocks themselves, drawn in code: the thing you are mending, wrong at the start and right at the end ──
+const EXT = { kitchen: [1.25, 2.6, 1.3], mantel: [1.42, 1.5, 2.05], tower: [2.2, 1.95, 1.5], regulator: [1.62, 4.05, 1.24], striker: [2.15, 1.75, 1.45], bench: [1.12, 1.8, 1.25] };
+function fitClock(kind, r) {
+  const e = EXT[kind], R = Math.min(r.h / (e[0] + e[1]), r.w / (2 * e[2])) * 0.96;
+  return { R, X: r.x + r.w / 2, Y: r.y + (r.h - (e[0] + e[1]) * R) / 2 + e[0] * R };
+}
+function woodPath(x, path, tone, X0, X1) {
+  x.save(); path(); const g = x.createLinearGradient(X0, 0, X1, 0);
+  g.addColorStop(0, shade(tone, -0.35)); g.addColorStop(0.45, shade(tone, 0.12)); g.addColorStop(1, shade(tone, -0.45));
+  x.fillStyle = g; x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 14; x.shadowOffsetY = 6; x.fill(); x.restore();
+  x.save(); path(); x.clip(); x.strokeStyle = 'rgba(0,0,0,.16)'; x.lineWidth = 1;
+  for (let k = X0; k < X1; k += 5) { x.beginPath(); x.moveTo(k, -2000); x.bezierCurveTo(k + 3, 0, k - 3, 400, k + 1, 2000); x.stroke(); }
+  x.restore();
+}
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f));
+  return 'rgb(' + c.join(',') + ')';
+}
+function glassWindow(x, wx, wy, ww, wh, inner) {
+  x.save(); x.beginPath(); x.moveTo(wx, wy + wh); x.lineTo(wx, wy + ww / 2); x.arc(wx + ww / 2, wy + ww / 2, ww / 2, Math.PI, 0); x.lineTo(wx + ww, wy + wh); x.closePath();
+  x.fillStyle = '#120d08'; x.fill(); x.save(); x.clip(); inner();
+  const gl = x.createLinearGradient(wx, wy, wx + ww, wy + wh); gl.addColorStop(0, 'rgba(255,240,210,.14)'); gl.addColorStop(0.5, 'rgba(255,240,210,0)'); x.fillStyle = gl; x.fillRect(wx, wy, ww, wh);
+  x.restore(); x.lineWidth = 2; x.strokeStyle = '#c9963d'; x.stroke(); x.restore();
+}
+function pendulum(x, px, py, len, ang, bob) {
+  x.save(); x.translate(px, py); x.rotate(ang);
+  x.strokeStyle = '#b9a06a'; x.lineWidth = Math.max(1.5, bob * 0.18); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, len); x.stroke();
+  const g = x.createRadialGradient(-bob * 0.35, len - bob * 0.35, 0, 0, len, bob);
+  g.addColorStop(0, '#fff0b8'); g.addColorStop(0.5, '#d2a647'); g.addColorStop(1, '#7a5418');
+  x.fillStyle = g; x.beginPath(); x.arc(0, len, bob, 0, TAU); x.fill(); x.restore();
+}
+function poly(x, X, Yc, r, n, rot) { x.beginPath(); for (let k = 0; k < n; k++) { const a = rot + k * TAU / n; k ? x.lineTo(X + Math.cos(a) * r, Yc + Math.sin(a) * r) : x.moveTo(X + Math.cos(a) * r, Yc + Math.sin(a) * r); } x.closePath(); }
+function dial(x, X, Yc, R, kind, o) {
+  x.save(); x.shadowColor = o.right ? 'rgba(255,220,140,.9)' : 'rgba(0,0,0,.5)'; x.shadowBlur = o.right ? 18 : 8;
+  const fg = x.createRadialGradient(X - R * 0.3, Yc - R * 0.3, 0, X, Yc, R); fg.addColorStop(0, '#fbf5e4'); fg.addColorStop(1, '#e4d9bd');
+  x.fillStyle = fg; x.beginPath(); x.arc(X, Yc, R, 0, TAU); x.fill(); x.restore();
+  x.strokeStyle = o.right ? '#f0c860' : '#b48a3a'; x.lineWidth = Math.max(2, R * 0.06); x.beginPath(); x.arc(X, Yc, R, 0, TAU); x.stroke();
+  x.strokeStyle = '#3a3a33';
+  for (let k = 0; k < 60; k++) { const a = k / 60 * TAU, big = k % 5 === 0; x.lineWidth = big ? Math.max(1.4, R * 0.03) : 0.8; x.beginPath(); x.moveTo(X + Math.sin(a) * R * (big ? 0.82 : 0.87), Yc - Math.cos(a) * R * (big ? 0.82 : 0.87)); x.lineTo(X + Math.sin(a) * R * 0.92, Yc - Math.cos(a) * R * 0.92); x.stroke(); }
+  if (kind !== 'bench' && R > 26) {
+    const nums = kind === 'tower' ? ['XII', 'III', 'VI', 'IX'] : ['12', '3', '6', '9'];
+    x.fillStyle = '#2a2a24'; x.font = Math.round(Math.max(11, R * 0.19)) + 'px "Iowan Old Style",Palatino,Georgia,serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    nums.forEach((s, k) => { const a = k * Math.PI / 2; x.fillText(s, X + Math.sin(a) * R * 0.66, Yc - Math.cos(a) * R * 0.66 + 1); });
+    x.textBaseline = 'alphabetic';
+  }
+}
+function ghostHand(x, X, Yc, R, a) {
+  x.save(); x.translate(X, Yc); x.rotate(a - Math.PI / 2); x.globalAlpha = 0.42; x.fillStyle = '#8b9bc0';
+  x.beginPath(); x.moveTo(-R * 0.14, -R * 0.06); x.lineTo(R * 0.8, -R * 0.025); x.lineTo(R * 0.87, 0); x.lineTo(R * 0.8, R * 0.025); x.lineTo(-R * 0.14, R * 0.06); x.closePath(); x.fill(); x.restore();
+}
+function drawClock(x, kind, r, o) {
+  const { R, X, Y: Yc } = fitClock(kind, r);
+  x.save();
+  const pend = (px, py, len, bob) => pendulum(x, px, py, len, o.pend || 0, bob);
+  if (kind === 'kitchen') {
+    // a schoolhouse clock: octagon bezel, drop box with a window, a short pendulum
+    woodPath(x, () => { x.beginPath(); x.moveTo(X - R * 0.66, Yc + R * 0.6); x.lineTo(X + R * 0.66, Yc + R * 0.6); x.lineTo(X + R * 0.52, Yc + R * 2.58); x.quadraticCurveTo(X, Yc + R * 2.72, X - R * 0.52, Yc + R * 2.58); x.closePath(); }, '#8a5528', X - R * 0.7, X + R * 0.7);
+    glassWindow(x, X - R * 0.3, Yc + R * 1.28, R * 0.6, R * 1.08, () => pend(X, Yc + R * 0.9, R * 1.25, R * 0.16));
+    woodPath(x, () => poly(x, X, Yc, R * 1.25, 8, Math.PI / 8), '#93592a', X - R * 1.3, X + R * 1.3);
+  } else if (kind === 'mantel') {
+    woodPath(x, () => { x.beginPath(); x.moveTo(X - R * 2.02, Yc + R * 1.32); x.lineTo(X - R * 2.02, Yc + R * 0.82); x.quadraticCurveTo(X - R * 1.95, Yc + R * 0.12, X - R * 1.15, Yc + R * 0.02);
+      x.arc(X, Yc, R * 1.38, Math.PI + 0.2, -0.2); x.quadraticCurveTo(X + R * 1.95, Yc + R * 0.12, X + R * 2.02, Yc + R * 0.82); x.lineTo(X + R * 2.02, Yc + R * 1.32); x.closePath(); }, '#5e2f17', X - R * 2.05, X + R * 2.05);
+    x.fillStyle = '#c9963d'; x.fillRect(X - R * 2.05, Yc + R * 1.32, R * 4.1, R * 0.1);
+    for (const sd of [-1, 1]) { x.beginPath(); x.arc(X + sd * R * 1.75, Yc + R * 1.47, R * 0.08, 0, TAU); x.fill(); }
+    x.save(); x.beginPath(); x.arc(X, Yc + R * 1.1, R * 0.2, 0, TAU); x.fillStyle = '#120d08'; x.fill(); x.clip(); pend(X, Yc + R * 0.55, R * 0.55, R * 0.12); x.restore();
+    x.strokeStyle = '#c9963d'; x.lineWidth = 2; x.beginPath(); x.arc(X, Yc + R * 1.1, R * 0.2, 0, TAU); x.stroke();
+  } else if (kind === 'tower') {
+    x.save(); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 14; x.fillStyle = '#7d7466'; x.fillRect(X - R * 1.48, Yc - R * 1.4, R * 2.96, R * 3.33); x.restore();
+    x.strokeStyle = 'rgba(30,26,20,.35)'; x.lineWidth = 1;
+    for (let k = 0; k < 8; k++) { const yy = Yc - R * 1.4 + k * R * 0.42; x.beginPath(); x.moveTo(X - R * 1.48, yy); x.lineTo(X + R * 1.48, yy); x.stroke();
+      for (let j = (k % 2) * 0.35; j < 3; j += 0.7) { x.beginPath(); x.moveTo(X - R * 1.48 + j * R, yy); x.lineTo(X - R * 1.48 + j * R, yy + R * 0.42); x.stroke(); } }
+    x.fillStyle = '#3c4a5c'; x.beginPath(); x.moveTo(X - R * 1.7, Yc - R * 1.38); x.lineTo(X, Yc - R * 2.2); x.lineTo(X + R * 1.7, Yc - R * 1.38); x.closePath(); x.fill();
+    glassWindow(x, X - R * 0.28, Yc + R * 1.15, R * 0.56, R * 0.7, () => pend(X, Yc + R * 0.7, R * 0.95, R * 0.13));
+    x.fillStyle = '#c9a24a'; x.beginPath(); x.arc(X, Yc, R * 1.12, 0, TAU); x.fill();
+  } else if (kind === 'regulator') {
+    woodPath(x, () => { x.beginPath(); x.moveTo(X - R * 1.22, Yc + R * 4.0); x.lineTo(X - R * 1.22, Yc - R * 1.2); x.lineTo(X - R * 1.38, Yc - R * 1.2); x.lineTo(X, Yc - R * 1.62); x.lineTo(X + R * 1.38, Yc - R * 1.2); x.lineTo(X + R * 1.22, Yc - R * 1.2); x.lineTo(X + R * 1.22, Yc + R * 4.0); x.closePath(); }, '#4a2412', X - R * 1.4, X + R * 1.4);
+    // the long window: a seconds pendulum is long, a half-second one a quarter as long (length goes with the beat squared)
+    const len = R * 2.35 * Math.max(0.3, o.pendLen || 1);
+    glassWindow(x, X - R * 0.78, Yc + R * 1.12, R * 1.56, R * 2.75, () => pend(X, Yc + R * 1.0, len, R * 0.24));
+  } else if (kind === 'striker') {
+    // a bracket clock: a bell on top, a brass handle, the hammer
+    woodPath(x, () => { x.beginPath(); x.moveTo(X - R * 1.42, Yc + R * 1.72); x.lineTo(X - R * 1.42, Yc - R * 1.05); x.quadraticCurveTo(X - R * 1.42, Yc - R * 1.42, X - R * 1.0, Yc - R * 1.42); x.lineTo(X + R * 1.0, Yc - R * 1.42); x.quadraticCurveTo(X + R * 1.42, Yc - R * 1.42, X + R * 1.42, Yc - R * 1.05); x.lineTo(X + R * 1.42, Yc + R * 1.72); x.closePath(); }, '#2a1a12', X - R * 1.45, X + R * 1.45);
+    x.strokeStyle = '#d2a647'; x.lineWidth = Math.max(2, R * 0.06); x.beginPath(); x.arc(X, Yc - R * 1.42, R * 0.7, Math.PI, 0); x.stroke();
+    const bell = o.bell || 0;
+    x.save(); x.translate(X, Yc - R * 1.62);
+    const bg = x.createRadialGradient(-R * 0.2, -R * 0.2, 0, 0, 0, R * 0.55); bg.addColorStop(0, bell ? '#fff3c4' : '#f1d58a'); bg.addColorStop(1, '#8c6420');
+    x.fillStyle = bg; x.beginPath(); x.arc(0, R * 0.12, R * 0.46, Math.PI, 0); x.lineTo(R * 0.46, R * 0.18); x.lineTo(-R * 0.46, R * 0.18); x.closePath(); x.fill();
+    if (bell > 0) { x.strokeStyle = 'rgba(255,220,140,' + bell + ')'; x.lineWidth = 2; for (let k = 1; k <= 2; k++) { x.beginPath(); x.arc(0, 0, R * (0.5 + 0.22 * k * (1 - bell * 0.5)), Math.PI * 1.15, Math.PI * 1.85); x.stroke(); } }
+    x.save(); x.translate(R * 0.75, R * 0.25); x.rotate(-0.35 - bell * 0.5); x.strokeStyle = '#5d6670'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(0, 0); x.lineTo(-R * 0.3, -R * 0.12); x.stroke();
+    x.fillStyle = '#2c4f9a'; x.beginPath(); x.arc(-R * 0.3, -R * 0.12, R * 0.07, 0, TAU); x.fill(); x.restore();
+    x.restore();
+    x.save(); x.beginPath(); x.arc(X, Yc + R * 1.33, R * 0.22, 0, TAU); x.fillStyle = '#120d08'; x.fill(); x.clip(); pend(X, Yc + R * 0.8, R * 0.55, R * 0.12); x.restore();
+    x.strokeStyle = '#c9963d'; x.lineWidth = 2; x.beginPath(); x.arc(X, Yc + R * 1.33, R * 0.22, 0, TAU); x.stroke();
+  } else { // the free bench: a test dial on a stand
+    woodPath(x, () => { x.beginPath(); x.moveTo(X - R * 0.25, Yc + R * 0.9); x.lineTo(X + R * 0.25, Yc + R * 0.9); x.lineTo(X + R * 0.3, Yc + R * 1.55); x.lineTo(X - R * 0.3, Yc + R * 1.55); x.closePath(); }, '#6b3e1c', X - R * 0.3, X + R * 0.3);
+    woodPath(x, () => { x.beginPath(); x.rect(X - R * 1.1, Yc + R * 1.55, R * 2.2, R * 0.22); }, '#6b3e1c', X - R * 1.1, X + R * 1.1);
+    x.fillStyle = '#c9a24a'; x.beginPath(); x.arc(X, Yc, R * 1.08, 0, TAU); x.fill();
+  }
+  dial(x, X, Yc, R, kind, o);
+  if (o.kind === 'strike') {
+    // where the bell should ring: small gold bells on the rim; your strikes leave sparks where the hand was
+    for (const a of o.marks) { const bx = X + Math.sin(a) * R * 0.74, by = Yc - Math.cos(a) * R * 0.74; bellMark(x, bx, by, Math.max(5, R * 0.1)); }
+    for (const sp of o.sparks || []) {
+      const age = (o.t - sp.at); if (age > 4) continue;
+      const hit = o.marks.some(a => Math.abs(((sp.a - a) % TAU + TAU + Math.PI) % TAU - Math.PI) < 0.08);
+      const bx = X + Math.sin(sp.a) * R * 0.96, by = Yc - Math.cos(sp.a) * R * 0.96;
+      x.save(); x.globalAlpha = Math.max(0, 1 - age / 4); x.fillStyle = hit ? '#ffd25a' : '#e0603a';
+      x.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, rr = k % 2 ? R * 0.05 : R * 0.13; k ? x.lineTo(bx + Math.cos(a) * rr, by + Math.sin(a) * rr) : x.moveTo(bx + Math.cos(a) * rr, by + Math.sin(a) * rr); } x.closePath(); x.fill(); x.restore();
+    }
+    x.save(); x.translate(X, Yc); x.rotate(o.minute - Math.PI / 2); hand(x, R * 0.8, Math.max(3, R * 0.07)); x.restore();
+  } else {
+    if (o.whole && !o.right) { // the gap between the true hand and yours, shaded: it is what you are closing
+      const a0 = o.tru - Math.PI / 2, a1 = o.your - Math.PI / 2, d = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
+      x.save(); x.fillStyle = 'rgba(210,110,80,.22)'; x.beginPath(); x.moveTo(X, Yc); x.arc(X, Yc, R * 0.7, a0, a0 + d, d < 0); x.closePath(); x.fill(); x.restore();
+    }
+    if (o.hour !== undefined) { x.save(); x.translate(X, Yc); x.rotate(o.hour - Math.PI / 2); hand(x, R * 0.5, Math.max(4, R * 0.1)); x.restore(); }
+    ghostHand(x, X, Yc, R, o.tru);
+    x.save(); x.translate(X, Yc); x.rotate(o.your - Math.PI / 2); hand(x, R * 0.78, Math.max(3, R * 0.07)); x.restore();
+    if (o.backwards) { // the hand runs the wrong way: a red arrow says so without a word
+      x.save(); x.strokeStyle = 'rgba(200,60,50,.85)'; x.lineWidth = Math.max(2, R * 0.05); x.beginPath(); x.arc(X, Yc, R * 1.0, -1.9, -1.2); x.stroke();
+      const a = -1.9, ax = X + Math.cos(a) * R, ay = Yc + Math.sin(a) * R; x.fillStyle = 'rgba(200,60,50,.9)'; x.beginPath(); x.moveTo(ax - 6, ay - 2); x.lineTo(ax + 3, ay - 7); x.lineTo(ax + 2, ay + 5); x.closePath(); x.fill(); x.restore();
+    }
+  }
+  x.restore();
+}
+function bellMark(x, X, Yc, r) {
+  x.fillStyle = '#c9963d'; x.beginPath(); x.moveTo(X - r, Yc + r * 0.7); x.quadraticCurveTo(X - r * 0.8, Yc - r, X, Yc - r); x.quadraticCurveTo(X + r * 0.8, Yc - r, X + r, Yc + r * 0.7); x.closePath(); x.fill();
+  x.beginPath(); x.arc(X, Yc + r * 0.85, r * 0.25, 0, TAU); x.fill();
+}
+
+/* the gauge: how far the clock is from right. Slower to the left, faster to the right, right in the middle.
+   Every wheel you tried leaves its number where it put the hand. */
+function gaugeX(rel, x0, x1) { const v = Math.max(-1, Math.min(1, Math.log2(rel) / 3)); return (x0 + x1) / 2 + v * (x1 - x0) / 2; }
+function drawGauge(x, g, a) {
+  const x0 = 34, x1 = W - 34, y = g.gy + 17;
+  x.save(); x.globalAlpha = a;
+  x.strokeStyle = '#5b6150'; x.lineWidth = 3; x.lineCap = 'round'; x.beginPath(); x.moveTo(x0, y); x.lineTo(x1, y); x.stroke();
+  for (let k = -3; k <= 3; k++) { const px = (x0 + x1) / 2 + k / 3 * (x1 - x0) / 2; x.lineWidth = 1.2; x.beginPath(); x.moveTo(px, y - 5); x.lineTo(px, y + 5); x.stroke(); }
+  const mx = (x0 + x1) / 2, right = S.phase === 'right';
+  x.fillStyle = right ? '#ffd98a' : '#d2a647'; x.beginPath(); x.moveTo(mx, y - 8); x.lineTo(mx + 7, y); x.lineTo(mx, y + 8); x.lineTo(mx - 7, y); x.closePath(); x.fill();
+  x.font = '12px "Iowan Old Style",Palatino,Georgia,serif'; x.fillStyle = '#a7ad9c';
+  x.textAlign = 'left'; x.fillText(L.kind === 'strike' ? 'fewer' : 'slower', 6, g.gy + g.gH - 6);
+  x.textAlign = 'right'; x.fillText(L.kind === 'strike' ? 'more' : 'faster', W - 6, g.gy + g.gH - 6);
+  // what each wrong wheel did
+  x.textAlign = 'center';
+  for (const tr of S.tried.slice(-6)) {
+    const px = tr.backwards ? mx : gaugeX(tr.rel, x0, x1);
+    x.fillStyle = tr.backwards ? '#e07060' : '#c98a6a'; x.beginPath(); x.arc(px, y, 3.5, 0, TAU); x.fill();
+    x.fillText(String(tr.t), px, g.gy + g.gH - 6);
+  }
+  // the needle: solid when the train is whole, dashed for the pairs fitted so far, resting on its stop when the hand stands still
+  const ev = S.ev; let nx, dash = false, col = '#7fa2e6';
+  if (ev.whole) { nx = gaugeX(ev.rel, x0, x1); if (ev.backwards) col = '#e07060'; if (right) col = '#ffd98a'; }
+  else if (ev.part) { nx = gaugeX(ev.part, x0, x1); dash = true; }
+  else { nx = x0 - 14; col = '#8f957f'; }
+  x.strokeStyle = col; x.fillStyle = col; x.lineWidth = 3; x.setLineDash(dash ? [3, 3] : []);
+  x.beginPath(); x.moveTo(nx, y - 13); x.lineTo(nx, y + 9); x.stroke(); x.setLineDash([]);
+  x.beginPath(); x.moveTo(nx - 6, y - 15); x.lineTo(nx + 6, y - 15); x.lineTo(nx, y - 8); x.closePath(); x.fill();
+  x.restore();
+}
+
+// ── the loupe: press and hold the works to look closer and count teeth ──
+let loupe = null, down = null;
 $('stage').addEventListener('pointerdown', e => {
-  wake(); const r = cv.getBoundingClientRect(), y = e.clientY - r.top;
-  if (y > H - DIALH - 4) { P.nums = !P.nums; P.numsSeen = 1; save(); return; } // the dials: the numbers are one tap away
-  loupe = { x: e.clientX - r.left, y };
+  wake(); const r = cv.getBoundingClientRect();
+  down = { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now(), moved: 0 };
 });
-$('stage').addEventListener('pointermove', e => { if (!loupe) return; const r = cv.getBoundingClientRect(); loupe.x = e.clientX - r.left; loupe.y = e.clientY - r.top; });
-['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('stage').addEventListener(ev, () => { loupe = null; }));
+$('stage').addEventListener('pointermove', e => {
+  if (!down) return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  down.moved = Math.max(down.moved, Math.hypot(x - down.x, y - down.y));
+  if (loupe) { loupe.x = x; loupe.y = y; }
+});
+setInterval(() => { if (down && !loupe && performance.now() - down.t > 280 && down.y > geo().wy && !won) loupe = { x: down.x, y: down.y }; }, 60);
+['pointerup', 'pointercancel'].forEach(ev => $('stage').addEventListener(ev, e => {
+  const d = down; down = null;
+  if (loupe) { loupe = null; return; }
+  if (ev === 'pointerup' && d && d.moved < 14 && performance.now() - d.t < 400) tapStage(d.x, d.y);
+}));
+$('stage').addEventListener('pointerleave', () => { down = null; loupe = null; });
+function tapStage(x, y) {
+  if (won || S.phase === 'right' || y < geo().wy) return;
+  const i = placeAt(x, y); if (i < 0) return;
+  if (S.fill[i] == null) { T.select(S, i); sfx.lift(); return; }
+  if (S.P[i].fixed !== null) { sfx.lift(); buzz(6); return; } // fitted at the factory, held by a screw
+  const was = S.ev; T.take(S, i); sfx.lift(); buzz(5); changed(was);
+}
 function drawLoupe() {
-  if (!loupe || loupe.y > H - DIALH || !scene) return;
-  // the movement drawn again at two and a half times, so a 6 leaf pinion can be counted leaf by leaf
-  const R = Math.min(96, W * 0.25), Z = 2.5, mv = scene.mv;
-  const X = Math.max(R + 4, Math.min(W - R - 4, loupe.x)), Y = Math.max(R + 4, loupe.y - R - 30);
+  if (!loupe || !scene) return;
+  const R = Math.min(96, W * 0.25), Z = 2.5, mv = mvT();
+  const X = Math.max(R + 4, Math.min(W - R - 4, loupe.x)), Yl = Math.max(R + 4, loupe.y - R - 30);
   cx.save(); cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  cx.beginPath(); cx.arc(X, Y, R, 0, Math.PI * 2); cx.clip();
-  // the plate and mat under the glass, magnified with it
+  cx.beginPath(); cx.arc(X, Yl, R, 0, TAU); cx.clip();
   const sw = R * 2 / Z;
-  cx.drawImage(bgCanvas, (loupe.x - sw / 2) * dpr, (loupe.y - sw / 2) * dpr, sw * dpr, sw * dpr, X - R, Y - R, R * 2, R * 2);
-  drawMovement(cx, X + (mv.ox - loupe.x) * Z, Y + (mv.oy - loupe.y) * Z, mv.s * Z);
-  // the glass: a soft lamp reflection and a darker edge
-  const gl = cx.createRadialGradient(X - R * 0.35, Y - R * 0.45, R * 0.05, X, Y, R);
+  cx.drawImage(bgCanvas, (loupe.x - sw / 2) * dpr, (loupe.y - sw / 2) * dpr, sw * dpr, sw * dpr, X - R, Yl - R, R * 2, R * 2);
+  drawWorks(cx, X + (mv.ox - loupe.x) * Z, Yl + (mv.oy - loupe.y) * Z, mv.s * Z);
+  const gl = cx.createRadialGradient(X - R * 0.35, Yl - R * 0.45, R * 0.05, X, Yl, R);
   gl.addColorStop(0, 'rgba(255,240,210,.16)'); gl.addColorStop(0.6, 'rgba(255,240,210,0)'); gl.addColorStop(1, 'rgba(0,0,0,.35)');
-  cx.fillStyle = gl; cx.fillRect(X - R, Y - R, R * 2, R * 2);
+  cx.fillStyle = gl; cx.fillRect(X - R, Yl - R, R * 2, R * 2);
   cx.restore();
   cx.save(); cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  cx.lineWidth = 7; cx.strokeStyle = '#151515'; cx.beginPath(); cx.arc(X, Y, R + 1, 0, Math.PI * 2); cx.stroke();
-  cx.lineWidth = 2; cx.strokeStyle = '#d2a647'; cx.beginPath(); cx.arc(X, Y, R + 5, 0, Math.PI * 2); cx.stroke();
-  // name the wheel under the finger
-  const w = wheelAt(loupe.x, loupe.y);
-  if (w) { cx.fillStyle = 'rgba(10,14,12,.82)'; cx.fillRect(X - 48, Y + R - 28, 96, 24); cx.fillStyle = '#f1ead8'; cx.font = '15px Georgia,serif'; cx.textAlign = 'center'; cx.fillText(w + ' teeth', X, Y + R - 11); }
+  cx.lineWidth = 7; cx.strokeStyle = '#151515'; cx.beginPath(); cx.arc(X, Yl, R + 1, 0, TAU); cx.stroke();
+  cx.lineWidth = 2; cx.strokeStyle = '#d2a647'; cx.beginPath(); cx.arc(X, Yl, R + 5, 0, TAU); cx.stroke();
+  const i = placeAt(loupe.x, loupe.y);
+  if (i >= 0 && S.fill[i] != null) { const w = S.fill[i] + (S.P[i].type === 'pins' ? ' pins' : ' teeth'); cx.fillStyle = 'rgba(10,14,12,.82)'; cx.fillRect(X - 50, Yl + R - 28, 100, 24); cx.fillStyle = '#f1ead8'; cx.font = '15px Georgia,serif'; cx.textAlign = 'center'; cx.fillText(w, X, Yl + R - 11); }
   cx.restore();
 }
-function wheelAt(x, y) {
-  const mv = mvTransform(lay); let hit = null;
-  for (let i = 0; i < L.n; i++) for (let k = 0; k < 2; k++) {
-    const g = slots[i * 2 + k]; if (!g) continue;
-    const p = lay.ar[i + k], px = mv.ox + (p.x - lay.ccx) * mv.s, py = mv.oy + (p.y - lay.ccy) * mv.s;
-    const h = (lay.lv && lay.lv[i]) || 0;
-    if (Math.hypot(x - px, y - py) < (g.t / 2 + 1) * mv.s && (!hit || h > hit.h || (h === hit.h && g.t < hit.t))) hit = { t: g.t, h }; // the wheel on top wins
-  }
-  return hit && hit.t;
-}
-
 // ── sound: all synthesized, nothing before the first touch ──
 let ac = null, master = null;
 function wake() {
@@ -672,35 +978,53 @@ function ping(freq, gain, len, delay) {
 const sfx = {
   place() { click(3200, 0.5, 0.05); click(1400, 0.35, 0.08); },
   lift() { click(900, 0.3, 0.06); },
-  tick(side, both) {
-    // wanted ticks low on the left, yours high on the right; when they agree, one fuller tock in the middle
-    if (both) { click(1700, 0.9, 0.07, 0); click(4200, 0.4, 0.03, 0); }
-    else if (side < 0) click(1500, 0.6, 0.05, -0.6);
-    else click(2600, 0.6, 0.05, 0.6);
+  // the clock's own voice: tick high, tock low; when the clock is right one fuller tock
+  tick(side, steady) {
+    if (steady) { side < 0 ? click(1700, 0.7, 0.07, 0) : click(2300, 0.55, 0.05, 0); return; }
+    click(side < 0 ? 2600 : 3100, 0.45, 0.04, 0);
   },
   chime(star) { ping(880, 0.22, 2.2); ping(1318, 0.16, 2, 0.18); if (star) ping(1760, 0.12, 2, 0.36); },
+  bell() { ping(659.25, 0.26, 2.4); ping(987.8, 0.08, 1.6, 0.01); },
+  door() { click(220, 0.8, 0.12); click(600, 0.4, 0.06); },
   pluck(f) { ping(f, 0.18, 1.1); }
 };
 function buzz(p) { try { if (navigator.vibrate && !P.mute) navigator.vibrate(p); } catch (e) {} }
 function setMute() { $('muteB').textContent = P.mute ? 'Muted' : 'Sound'; $('muteB').setAttribute('aria-pressed', P.mute ? 'true' : 'false'); if (master) master.gain.value = P.mute ? 0 : 0.9; }
 $('muteB').addEventListener('click', () => { wake(); P.mute = !P.mute; save(); setMute(); });
+$('next').addEventListener('click', () => {
+  wake();
+  if (L.end) return showFinale(L.free ? -1 - L.fc : L.ci, true);
+  load(G + 1);
+});
 
 // ── the book ──
-function showBook() {
-  const reachable = reach();
-  $('chapters').innerHTML = CH.map((c, ci) => {
-    const ids = LV.map((l, i) => l.ch === ci ? i : -1).filter(i => i >= 0);
-    const stars = ids.filter(i => P.done[i] && P.best[i] === LV[i].opt).length;
-    return '<div class="chap"><h2>' + (ci + 1) + '. ' + esc(c.name) + '</h2><span>' + stars + ' of ' + ids.length + ' stars</span></div>' +
-      '<div class="lvls">' + ids.map(i => '<button class="lv' + (P.done[i] ? ' done' : '') + (P.done[i] && P.best[i] === LV[i].opt ? ' star' : '') + (LV[i].end ? ' end' : '') + '" data-l="' + i + '"' + (i > reachable ? ' disabled' : '') + ' aria-label="Level ' + (i + 1) + (P.done[i] ? ', built' : '') + '">' + (i + 1) + '</button>').join('') + '</div>';
-  }).join('');
-  $('cab').innerHTML = CH.map((c, ci) => '<button data-c="' + ci + '"' + (P.seen[ci] ? '' : ' disabled') + '>' + esc(c.name.replace(/^The /, '')) + '</button>').join('');
-  $('book').classList.add('on'); drawTitle();
+function lvBtn(g, label) {
+  const l = LV[g], star = l.free && P.done[g] && P.best[g] === l.opt;
+  return '<button class="lv' + (P.done[g] ? ' done' : '') + (star ? ' star' : '') + (l.end ? ' end' : '') + (g === G ? ' here' : '') + '" data-l="' + g + '"' + (unlocked(g) ? '' : ' disabled') + ' aria-label="' + (l.free ? 'Free bench ' : 'Clock ') + label + (P.done[g] ? ', mended' : '') + '">' + label + '</button>';
 }
+function showBook() {
+  let h = '';
+  CASES.forEach((c, ci) => {
+    const ids = LV.map((l, g) => !l.free && l.ci === ci ? g : -1).filter(g => g >= 0);
+    h += '<div class="chap"><h2>' + (ci + 1) + '. ' + esc(c.name) + '</h2><span>' + ids.filter(g => P.done[g]).length + ' of ' + ids.length + '</span></div>' +
+      '<p class="idea">' + esc(c.idea) + '</p><div class="lvls">' + ids.map((g, k) => lvBtn(g, k + 1)).join('') + '</div>';
+  });
+  h += '<div class="chap"><h2>The free bench</h2><span>' + (freeOpen() ? Object.keys(P.done).filter(k => +k >= NCASE).length + ' of ' + FREE : 'opens after the kitchen clock') + '</span></div>';
+  if (freeOpen()) CH.forEach((c, fc) => {
+    const ids = LV.map((l, g) => l.free && l.fc === fc ? g : -1).filter(g => g >= 0);
+    h += '<p class="idea">' + esc(c.name) + '</p><div class="lvls">' + ids.map(g => lvBtn(g, LV[g].fi + 1)).join('') + '</div>';
+  });
+  $('chapters').innerHTML = h;
+  $('cab').innerHTML = CASES.map((c, ci) => '<button data-c="' + ci + '"' + (P.seen['c' + ci] ? '' : ' disabled') + '>' + esc(c.name.replace(/^The /, '')) + '</button>').join('') +
+    CH.map((c, fc) => '<button data-c="' + (-1 - fc) + '"' + (P.seen[fc] ? '' : ' disabled') + '>' + esc(c.name.replace(/^The /, '')) + '</button>').join('');
+  $('devB').textContent = DEV_LINE;
+  $('book').classList.add('on'); drawTitle(); $('finger').style.display = 'none';
+}
+function esc(s) { return String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]); }
 $('chapters').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (!b) return; wake(); $('book').classList.remove('on'); load(+b.dataset.l); });
 $('cab').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; wake(); $('book').classList.remove('on'); showFinale(+b.dataset.c, false); });
 $('bookB').addEventListener('click', () => { wake(); showBook(); });
-$('goB').addEventListener('click', () => { wake(); $('book').classList.remove('on'); });
+$('goB').addEventListener('click', () => { wake(); $('book').classList.remove('on'); placeFinger(); });
 function drawTitle() {
   const c = $('titlecv'), r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
   c.width = r.width * d; c.height = r.height * d;
@@ -739,39 +1063,12 @@ function drawEscapeWheel(x, R, rot) {
   for (let i = 0; i < 4; i++) { x.beginPath(); x.arc(0, 0, R * 0.6, i * Math.PI / 2 + 0.15, (i + 1) * Math.PI / 2 - 0.15); x.arc(0, 0, R * 0.2, (i + 1) * Math.PI / 2 - 0.4, i * Math.PI / 2 + 0.4, true); x.closePath(); x.fill(); }
   x.restore();
 }
-
-// ── the finale: the mechanism just built, running, with one sentence ──
-let fin = null;
-function showFinale(ci, fresh) {
-  const c = CH[ci];
-  fin = { ci, t0: performance.now(), lastNote: -1 };
-  if (fresh) { P.seen[ci] = 1; save(); sfx.chime(true); buzz([20, 60, 20, 60, 40]); }
-  $('fname').textContent = 'Chapter ' + (ci + 1) + ' · ' + c.name;
-  $('fsent').textContent = c.sentence;
-  $('fnote').textContent = c.note || '';
-  $('fdone').textContent = fresh && ci < CH.length - 1 ? 'On to chapter ' + (ci + 2) : 'Back to the bench';
-  $('fdone').dataset.fresh = fresh ? '1' : '';
-  $('finale').classList.add('on');
-}
-$('fdone').addEventListener('click', () => {
-  wake(); $('finale').classList.remove('on');
-  if ($('fdone').dataset.fresh && P.lv + 1 < LV.length) load(P.lv + 1);
-  else if ($('fdone').dataset.fresh) showBook();
-  fin = null;
-});
 // The finale's own speeds come straight from the chapter's ratio, so the picture cannot say one thing and run another.
 window.ESC_FINALE_SPEEDS = function (ci) { const r = CH[ci].ratio; return { input: 1, output: r[0] / r[1] }; };
-function finaleFrame(now) {
-  requestAnimationFrame(finaleFrame);
-  if (!fin || !$('finale').classList.contains('on')) return;
-  const c = $('fcv'), r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
-  if (c.width !== Math.round(r.width * d) || c.height !== Math.round(r.height * d)) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); }
-  const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0);
-  const w = r.width, h = r.height, t = (now - fin.t0) / 1000 * (RM ? 0.5 : 1);
-  x.clearRect(0, 0, w, h);
+function oldMech(x, w, h, t, ci) {
   const R = Math.min(w, h) * 0.42, X = w / 2, Y = h / 2;
-  const sp = window.ESC_FINALE_SPEEDS(fin.ci);
-  const mech = CH[fin.ci].mech;
+  const sp = window.ESC_FINALE_SPEEDS(ci);
+  const mech = CH[ci].mech;
   // lamp pool
   const lg = x.createRadialGradient(X - R * 0.3, Y - R * 0.6, 10, X, Y, R * 1.6);
   lg.addColorStop(0, 'rgba(255,214,150,.16)'); lg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = lg; x.fillRect(0, 0, w, h);
@@ -871,27 +1168,83 @@ function face(x, X, Y, R) {
 }
 function counter(x, X, Y, s) { x.fillStyle = '#c9cdb9'; x.font = '14px Georgia,serif'; x.textAlign = 'center'; x.fillText(s, X, Y); }
 
+// ── the finale: the finished clock, large and running, with one sentence ──
+let fin = null;
+function showFinale(ci, fresh) {
+  // ci >= 0: a case's clock. ci < 0: a free bench chapter's mechanism (-1 - chapter)
+  fin = { ci, t0: performance.now(), lastNote: -1, lastHour: 0, strikesLeft: 0, nextStrike: 0, lastBeat: -1 };
+  const isCase = ci >= 0;
+  if (fresh) { P.seen[isCase ? 'c' + ci : -1 - ci] = 1; save(); sfx.chime(true); buzz([20, 60, 20, 60, 40]); }
+  let note = '', done = 'Back to the bench';
+  if (isCase) {
+    const c = CASES[ci];
+    $('fname').textContent = 'Case ' + (ci + 1) + ' · ' + c.name;
+    $('fsent').textContent = c.sentence;
+    if (ci + 1 < CASES.length) { note = 'Next: ' + CASES[ci + 1].name.toLowerCase() + '. ' + CASES[ci + 1].idea; if (fresh) done = 'On to ' + CASES[ci + 1].name.toLowerCase(); }
+    else note = 'Every case is mended. The free bench has 42 more trains.';
+    if (ci === 0 && fresh) note += ' The free bench is open in the book.';
+  } else {
+    const c = CH[-1 - ci];
+    $('fname').textContent = 'Free bench · ' + c.name;
+    $('fsent').textContent = c.sentence; note = c.note || '';
+    if (fresh && -1 - ci < CH.length - 1) done = 'On to ' + CH[-ci].name.toLowerCase();
+  }
+  $('fnote').textContent = note;
+  $('fdone').textContent = done;
+  $('fdone').dataset.fresh = fresh ? '1' : '';
+  $('finale').classList.add('on'); $('finger').style.display = 'none';
+}
+$('fdone').addEventListener('click', () => {
+  wake(); $('finale').classList.remove('on');
+  if ($('fdone').dataset.fresh && G + 1 < LV.length && unlocked(G + 1) && (LV[G].free || !LV[G + 1].free)) load(G + 1);
+  else if ($('fdone').dataset.fresh) showBook();
+  fin = null; placeFinger();
+});
+function finaleFrame(now) {
+  requestAnimationFrame(finaleFrame);
+  if (!fin || !$('finale').classList.contains('on')) return;
+  const c = $('fcv'), r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
+  if (c.width !== Math.round(r.width * d) || c.height !== Math.round(r.height * d)) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); }
+  const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0);
+  const w = r.width, h = r.height, t = (now - fin.t0) / 1000 * (RM ? 0.5 : 1);
+  x.clearRect(0, 0, w, h);
+  if (fin.ci < 0) return oldMech(x, w, h, t, -1 - fin.ci);
+  const lg = x.createRadialGradient(w * 0.4, h * 0.2, 10, w / 2, h / 2, Math.max(w, h)); lg.addColorStop(0, 'rgba(255,214,150,.16)'); lg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = lg; x.fillRect(0, 0, w, h);
+  const key = CASES[fin.ci].key, kind = key === 'regulator' ? 'esc' : key === 'striker' ? 'strike' : 'hand';
+  // the clock keeps time at a glance: the minute hand goes round every 6 s, the pendulum beats steadily
+  const beat = key === 'regulator' ? 0.5 : 0.5, bk = Math.floor(t / beat);
+  const o = { right: true, pend: 0.16 * Math.sin(Math.PI * t / beat), kind, t, pendLen: 1 };
+  if (bk !== fin.lastBeat) { fin.lastBeat = bk; sfx.tick(bk % 2 ? -1 : 1, true); }
+  if (kind === 'esc') { o.tru = o.your = stepped(t / beat) * TAU / 60; }
+  else if (kind === 'strike') {
+    // on the hour it strikes the hour: one blow at one o'clock, two at two, round to twelve
+    const turns = t / 6, hour = Math.floor(turns) % 12 + 1;
+    o.minute = turns * TAU; o.marks = [0]; o.sparks = [];
+    if (Math.floor(turns) !== fin.lastHour) { fin.lastHour = Math.floor(turns); fin.strikesLeft = hour; fin.nextStrike = t; fin.hourShown = hour; }
+    if (fin.strikesLeft > 0 && t >= fin.nextStrike) { fin.strikesLeft--; fin.nextStrike = t + 0.55; fin.hammer = t; sfx.bell(); }
+    o.bell = Math.max(0, 1 - (t - (fin.hammer || -9)) / 0.5);
+  } else { o.tru = o.your = t / 6 * TAU; o.hour = o.tru / 12 + 1.2; }
+  drawClock(x, key, { x: 8, y: 8, w: w - 16, h: h - 16 }, o);
+  if (kind === 'strike' && fin.hourShown) { x.fillStyle = '#c9cdb9'; x.font = '14px Georgia,serif'; x.textAlign = 'center'; x.fillText(fin.hourShown + ' o’clock', w / 2, h - 6); }
+}
+
 // ── start ──
 window.addEventListener('resize', () => { stageSize(); });
-// the stage also changes size when the brief above it grows or shrinks: re-measure, or the canvas is stretched
 if (window.ResizeObserver) { let rw = 0, rh = 0; new ResizeObserver(es => { const r = es[0].contentRect; if (Math.abs(r.width - rw) > 0.5 || Math.abs(r.height - rh) > 0.5) { rw = r.width; rh = r.height; stageSize(); } }).observe($('stage')); }
+$('dev').textContent = DEV_LINE;
 setMute();
-load(P.lv || 0);
+load(unlocked(P.at) ? P.at : 0);
 stageSize();
 requestAnimationFrame(frame);
 requestAnimationFrame(finaleFrame);
-if (!Object.keys(P.done).length) { /* a first visit opens straight onto level 1: the bench teaches */ }
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js?v=20261122b').catch(() => {}); });
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js?v=' + VERSION).catch(() => {}); });
 }
-// test hooks: read only
-window.ESC = { get L() { return L; }, get slots() { return slots; }, get solved() { return solved; }, load, ratio, P: () => P,
-  // fill the train with the solver's fewest-teeth answer (used by the look script and play test)
-  fillBest() { const a = T.solve(L.tray, L.n, L.t)[0]; const pick = t => tray.find(g => !g.used && g.t === t);
-    a.drivers.forEach((t, i) => { const g = pick(t); g.used = true; slots[i * 2] = g; });
-    a.drivens.forEach((t, i) => { const g = pick(t); g.used = true; slots[i * 2 + 1] = g; }); changed(); },
-  get loupe() { return loupe; }, wheelAt: (x, y) => wheelAt(x, y), mv: () => mvTransform(lay), lay: () => lay,
-  layout: () => ({ s: layTo.s, loose: layTo.loose, lv: layTo.lv, order: layTo.order, ar: layTo.ar, ok: layTo.ok, ccx: layTo.ccx, ccy: layTo.ccy, dialH: DIALH }) };
+// test hooks: read the game, never steer it (the play scripts touch the screen like a person)
+window.ESC = { get gt() { return gt; }, get G() { return G; }, get L() { return L; }, get S() { return S; }, get won() { return won; }, LV, NCASE, P: () => P, load,
+  placeXY(i) { const g = placeGeo(i), r = cv.getBoundingClientRect(); return g && { x: r.left + g.x, y: r.top + g.y, r: g.r }; },
+  chipXY(k) { const b = $('tray').querySelector('[data-k="' + k + '"]'); if (!b) return null; const q = b.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2, gone: b.classList.contains('gone') }; },
+  get door() { return live.door; }, get zoom() { return live.zoom; }, get loupe() { return loupe; } };
 </script>
 </body>
 </html>

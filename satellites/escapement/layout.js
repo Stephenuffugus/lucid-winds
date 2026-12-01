@@ -24,10 +24,13 @@
     return [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
   }
   /* levels for a train st = [[d, D], ...]: on arbor k the smaller of D(k-1) and d(k) is on top */
-  function levels(st) {
+  var OPT = {}; // the current call's extras: idle (stage k's driver is stage k-1's driven wheel), esc (escape wheel radius on arbor 0)
+  function levels(st, idle) {
+    idle = idle || OPT.idle || [];
     var n = st.length, lv = [0];
     // up[k] = +1 if stage k must sit above stage k-1, -1 if below, 0 if equal sizes (either)
     for (var k = 1; k < n; k++) {
+      if (idle[k]) { lv.push(lv[k - 1]); continue; } // an idler is one wheel: both its meshes on one level
       var below = st[k - 1][1], next = st[k][0];
       var rel = next < below ? 1 : next > below ? -1 : 1;
       lv.push(lv[k - 1] + rel);
@@ -35,18 +38,20 @@
     // squash to as few levels as the chain allows: alternate where the direction changes
     var min = Math.min.apply(null, lv);
     lv = lv.map(function (v) { return v - min; });
-    if (n === 3 && lv[1] !== lv[0] && lv[2] !== lv[1] && (lv[1] - lv[0]) * (lv[2] - lv[1]) < 0) {
+    if (n === 3 && !idle[1] && !idle[2] && lv[1] !== lv[0] && lv[2] !== lv[1] && (lv[1] - lv[0]) * (lv[2] - lv[1]) < 0) {
       // up then down (or down then up): stages 0 and 2 can share a level
       var hi = lv[1] > lv[0] ? 1 : 0; lv = [1 - hi, hi, 1 - hi];
     }
     return lv;
   }
   function wheelsOf(st, ar, lv) {
-    var wh = [];
+    var wh = [], idle = OPT.idle || [];
     for (var i = 0; i < st.length; i++) {
-      wh.push({ a: i, t: st[i][0], stage: i, lv: lv[i], mate: i + 1 });
-      wh.push({ a: i + 1, t: st[i][1], stage: i, lv: lv[i], mate: i });
+      if (idle[i]) wh[wh.length - 1].mates.push(i + 1); // the idler meshes forward too
+      else wh.push({ a: i, t: st[i][0], stage: i, lv: lv[i], mates: [i + 1] });
+      wh.push({ a: i + 1, t: st[i][1], stage: i, lv: lv[i], mates: [i] });
     }
+    if (OPT.esc) wh.push({ a: 0, t: OPT.esc * 2, stage: -1, lv: -1, mates: [] }); // the escape wheel, under everything
     return wh;
   }
   /* the three checks; returns null when they all pass, else what failed */
@@ -55,12 +60,12 @@
     for (i = 0; i < wh.length; i++) {
       var w = wh[i], p = ar[w.a];
       for (b = 0; b < ar.length; b++) {
-        if (b === w.a || b === w.mate) continue;
+        if (b === w.a || w.mates.indexOf(b) >= 0) continue;
         if (Math.hypot(ar[b].x - p.x, ar[b].y - p.y) < tip(w.t) + ARBOR) return 'A: the ' + w.t + ' covers arbor ' + b;
       }
       for (j = i + 1; j < wh.length; j++) {
         var v = wh[j];
-        if (v.lv !== w.lv || v.stage === w.stage) continue;
+        if (v.lv !== w.lv || w.mates.indexOf(v.a) >= 0) continue;
         if (v.a === w.a) return 'B: two wheels on one arbor at one level';
         if (Math.hypot(ar[v.a].x - p.x, ar[v.a].y - p.y) < tip(w.t) + tip(v.t) + GAP) return 'B: the ' + w.t + ' touches the ' + v.t;
       }
@@ -90,7 +95,9 @@
       var p = ar[i + k], R = tip(st[i][k]) + 0.3;
       x0 = Math.min(x0, p.x - R); x1 = Math.max(x1, p.x + R); y0 = Math.min(y0, p.y - R); y1 = Math.max(y1, p.y + R);
     }
+    if (OPT.esc || !st.length) { var re = (OPT.esc || 6) + TIP + 0.3; x0 = Math.min(x0, ar[0].x - re); x1 = Math.max(x1, ar[0].x + re); y0 = Math.min(y0, ar[0].y - re); y1 = Math.max(y1, ar[0].y + re); }
     var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rad = 0;
+    if (OPT.esc || !st.length) rad = Math.max(rad, Math.hypot(ar[0].x - cx, ar[0].y - cy) + (OPT.esc || 6) + TIP + 0.3);
     for (i = 0; i < st.length; i++) for (k = 0; k < 2; k++) { var q = ar[i + k]; rad = Math.max(rad, Math.hypot(q.x - cx, q.y - cy) + tip(st[i][k]) + 0.3); }
     return { ccx: cx, ccy: cy, rad: rad + 3 };
   }
@@ -104,7 +111,8 @@
       var f = frame(st, ar);
       if (!best || f.rad < best.rad - 1e-9) best = { ar: ar, ccx: f.ccx, ccy: f.ccy, rad: f.rad, angs: angs };
     };
-    if (n === 1) consider([0]);
+    if (n === 0) consider([]);
+    else if (n === 1) consider([0]);
     else if (n === 2) for (var a = 0; a < 48; a++) consider([0, a * step]);
     else for (var b = 0; b < 48; b++) for (var c = 0; c < 48; c++) consider([0, b * step, c * step]);
     return best;
@@ -117,9 +125,14 @@
     return l;
   }
   /* layout(st): {ar, ccx, ccy, rad, lv, order, ok}. ok false = no order passes; the compact fallback overlaps. */
-  function layout(st, fixed) {
+  function layout(st, fixed, opts) {
     // fixed: keep the player's order (used while the train is still being filled), relaxing C before overlapping
-    var n = st.length, ps = fixed ? [perms(n)[0]] : perms(n);
+    // opts: {idle: [..], esc: radius}. A train with an idler or an escape wheel keeps its order: its pairs are not free to move
+    OPT = opts || {};
+    var n = st.length;
+    if (n === 0) { var f0 = frame(st, [{ x: 0, y: 0 }]); return { ar: [{ x: 0, y: 0 }], ccx: f0.ccx, ccy: f0.ccy, rad: f0.rad, lv: [], order: [], ok: true }; }
+    if ((OPT.idle && OPT.idle.some(Boolean)) || OPT.esc) fixed = true;
+    var ps = fixed ? [perms(n)[0]] : perms(n);
     for (var i = 0; i < ps.length; i++) {
       var o = ps[i], s2 = o.map(function (k) { return st[k]; }), lv = levels(s2);
       var b = bestOf(s2, lv);

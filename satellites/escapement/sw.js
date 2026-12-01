@@ -12,7 +12,7 @@
    Bump SHELL_VERSION on every deploy, AND the ?v= on the registration in
    index.html in lockstep — this host edge-pins bare sw.js URLs for 7 days. */
 
-const SHELL_VERSION = "escapement-shell-20261122b";
+const SHELL_VERSION = "escapement-shell-20261130a";
 const SFX_CACHE     = "escapement-unused-v1"; // no recorded audio: every sound is synthesised
 const NAV_TIMEOUT_MS = 8000;
 
@@ -21,6 +21,7 @@ const SHELL_ASSETS = [
   "./index.html",
   "./train.js",
   "./levels.js",
+  "./cases.js",
   "./layout.js",
   "./privacy.html",
   "./manifest.webmanifest",
