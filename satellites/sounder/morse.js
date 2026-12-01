@@ -202,6 +202,111 @@
     return buf;
   }
 
+  /* Reading what a learner MEANT. When the game knows which letter is being sent, it does not ask the presses to hit a
+     clock: it asks whether their SHAPE is the letter's. The letter is judged as soon as it has as many presses as the
+     letter has elements (so a slow hand's pauses never cut it short), and:
+     - a letter with both dots and dashes is right when every press meant as a dash is clearly longer than every press
+       meant as a dot (by the level's ratio), wherever the hand's own speed sits;
+     - a letter of dots only (E I S H 5) is right when no press is longer than hiDot of the hand's dot;
+     - a letter of dashes only (T M O 0) is right when no press is shorter than loDash of the hand's dot.
+     LEVELS run from forgiving (the first day) to an operator's ear; the player climbs them only by sending cleanly
+     (test/play.mjs measures how much error each level forgives). */
+  var LEVELS = [
+    { name: 'first day', ratio: 1.25, hiDot: 2.6, loDash: 1.4 },
+    { name: 'steady', ratio: 1.5, hiDot: 2.3, loDash: 1.7 },
+    { name: 'operator', ratio: 1.8, hiDot: 2.0, loDash: 2.0 }
+  ];
+  function judge(presses, want, unit, lv) {
+    var code = CODE[want] || '', L = LEVELS[Math.max(0, Math.min(LEVELS.length - 1, lv || 0))], i;
+    // what a plain reader makes of it, for showing the player and for a wrong count
+    var th = unit * 2, made = presses.map(function (ms) { return ms < th ? '.' : '-'; }).join('');
+    if (presses.length !== code.length) return { ok: false, made: made, got: REV[made] || null };
+    var dots = [], dashes = [];
+    for (i = 0; i < code.length; i++) (code[i] === '.' ? dots : dashes).push(presses[i]);
+    var ok;
+    if (dots.length && dashes.length) ok = Math.min.apply(null, dashes) >= L.ratio * Math.max.apply(null, dots);
+    else if (dots.length) ok = Math.max.apply(null, dots) <= L.hiDot * unit;
+    else ok = Math.min.apply(null, dashes) >= L.loDash * unit;
+    if (ok) return { ok: true, made: code, got: want };
+    // wrong: say what the shape looked like. For a mixed letter, sort its presses into short and long around their
+    // own middle, so a dash that came out too short shows as a dot.
+    if (dots.length && dashes.length) {
+      var lg = presses.map(Math.log), mid = (Math.min.apply(null, lg) + Math.max.apply(null, lg)) / 2;
+      made = presses.map(function (ms) { return Math.log(ms) < mid ? '.' : '-'; }).join('');
+      if (made === code) made = presses.map(function (ms) { return ms < th ? '.' : '-'; }).join('');
+    } else if (dots.length) made = presses.map(function (ms) { return ms <= L.hiDot * unit ? '.' : '-'; }).join('');
+    else made = presses.map(function (ms) { return ms >= L.loDash * unit ? '-' : '.'; }).join('');
+    if (made === code) made = code.split('').map(function (c) { return c === '.' ? '-' : '.'; }).join('');
+    return { ok: false, made: made, got: REV[made] || null };
+  }
+  /* The fist learns from presses whose meaning is known (a letter judged right): the dot estimate stays honest. */
+  Fist.prototype.learn = function (ms, el) {
+    this.hist.push(ms); if (this.hist.length > 24) this.hist.shift();
+    this.units = (this.units || []).concat([el === '.' ? ms : ms / 3]).slice(-10);
+    var s = this.units.slice().sort(function (a, b) { return a - b; });
+    this.unit = Math.max(45, Math.min(450, s[Math.floor(s.length / 2)]));
+  };
+  /* How the game climbs. Twenty letters remembered; 18 right first time moves up a level, 12 or fewer moves down. */
+  var RX_SPEEDS = [{ wpm: 10, eff: 5 }, { wpm: 13, eff: 6 }, { wpm: 15, eff: 7 }, { wpm: 18, eff: 9 }];
+  function climb(hist, lv, top) {
+    if (hist.length < 20) return { lv: lv, hist: hist };
+    var good = hist.filter(Boolean).length;
+    if (good >= 18 && lv < top) return { lv: lv + 1, hist: [], moved: 1 };
+    if (good <= 12 && lv > 0) return { lv: lv - 1, hist: [], moved: -1 };
+    return { lv: lv, hist: hist };
+  }
+  /* The first day: a line test (E, then T), three messages to send, then receiving taught a letter, two letters, a
+     word. Each new letter is used in a word at once. Three choices on the receiving pad. */
+  var FIRST_DAY = [
+    { type: 'tx', w: 'E', teach: 'E', to: 'Red Butte', why: 'Red Butte is listening. Test the line.' },
+    { type: 'tx', w: 'T', teach: 'T', to: 'Red Butte', why: 'Now hold the key down.' },
+    { type: 'tx', w: 'TEA', teach: 'A', to: 'the store at Red Butte', why: 'The hotel has run out of tea.' },
+    { type: 'tx', w: 'AT TEN', teach: 'N', to: 'Dr. Ames at Red Butte', why: 'He asks when the train leaves.' },
+    { type: 'tx', w: 'AT NOON', teach: 'O', to: 'Dr. Ames at Red Butte', why: 'The train is running late.' },
+    { type: 'rx', w: 'T', choose: 3, from: 'Red Butte', why: 'Now listen. A letter is coming in.' },
+    { type: 'rx', w: 'AN', choose: 3, from: 'Red Butte', why: 'Two letters this time.' },
+    { type: 'rx', w: 'NO TEA', choose: 3, from: 'the store at Red Butte', why: 'The store answers the hotel.' }
+  ];
+  /* Three choices for receiving: the right letter and two known ones, the first unlike it in sound, the second like. */
+  function choices(want, knownSet, n, rnd) {
+    rnd = rnd || Math.random;
+    var pool = knownSet.split('').filter(function (c) { return c !== want && /[A-Z0-9.?]/.test(c); });
+    for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+    var out = [want].concat(pool.slice(0, (n || 3) - 1));
+    for (i = out.length - 1; i > 0; i--) { j = Math.floor(rnd() * (i + 1)); t = out[i]; out[i] = out[j]; out[j] = t; }
+    return out;
+  }
+
+  /* The sender: the key's presses gathered into letters. The page and test/play.mjs both drive this same object, so
+     what the test measures is what the player gets. want = the letter the form asks for (null on the free key). */
+  function Sender(fist, lv) { this.fist = fist; this.lv = lv || 0; this.presses = []; }
+  // as the presses come in, what they look like so far (for the pencilled dots under the letter)
+  Sender.prototype.sofar = function () { var th = this.fist.threshold(); return this.presses.map(function (ms) { return ms < th ? '.' : '-'; }).join(''); };
+  // a press ended: a result when the letter is complete (as many presses as the letter has elements), else null
+  Sender.prototype.up = function (ms, want) {
+    this.presses.push(ms);
+    if (want && CODE[want] && this.presses.length >= CODE[want].length) return this.end(want);
+    return null;
+  };
+  // how long a pause ends a letter that is still short of its count. With a known letter that is a long, kind wait
+  // (a pause to think never cuts a letter); on the free key it is the fist's own letter gap.
+  Sender.prototype.gap = function (want) { return want ? Math.max(650, this.fist.unit * 4.5) : this.fist.letterGap(); };
+  Sender.prototype.end = function (want) {
+    var p = this.presses, f = this.fist, r;
+    this.presses = [];
+    if (!p.length) return null;
+    if (want) {
+      r = judge(p, want, f.unit, this.lv);
+      if (r.ok) for (var i = 0; i < p.length; i++) f.learn(p[i], CODE[want][i]);
+      else p.forEach(function (ms) { f.press(ms); });
+    } else {
+      var made = p.map(function (ms) { return f.press(ms); }).join('');
+      r = { ok: !!REV[made], made: made, got: REV[made] || null };
+    }
+    r.presses = p;
+    return r;
+  };
+
   function encode(text) {
     return String(text).toUpperCase().split(/\s+/).filter(Boolean).map(function (w) {
       return w.split('').map(function (c) { return CODE[c] || ''; }).filter(Boolean).join(' ');
@@ -214,7 +319,8 @@
   }
 
   var api = { CODE: CODE, REV: REV, SHIFTS: SHIFTS, BANK: BANK, STORY: STORY, known: known, wordsFor: wordsFor, timing: timing,
-    schedule: schedule, Fist: Fist, lines: lines, plain: plain, letters: letters, LINE_MAX: LINE_MAX, SOUND: SOUND, events: events, synth: synth, encode: encode, decode: decode };
+    schedule: schedule, Fist: Fist, lines: lines, plain: plain, letters: letters, LINE_MAX: LINE_MAX, SOUND: SOUND, events: events, synth: synth, encode: encode, decode: decode,
+    LEVELS: LEVELS, judge: judge, climb: climb, RX_SPEEDS: RX_SPEEDS, FIRST_DAY: FIRST_DAY, choices: choices, Sender: Sender };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SOUNDER = api;
 })(this);

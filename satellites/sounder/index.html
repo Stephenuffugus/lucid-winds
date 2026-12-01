@@ -22,7 +22,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 #word .prev{flex-basis:100%;font-size:14px;color:var(--pencil);letter-spacing:.12em;margin-bottom:-2px}
 .tb{min-width:48px;min-height:48px;border-radius:10px;border:1px solid #fff3d655;background:#2a1a10aa;color:#fff3d6;font-size:14px;padding:0 10px;backdrop-filter:blur(2px)}
 .tb:active{transform:translateY(1px)}
-.win{height:9vh;min-height:30px;flex:0 1 auto}
+.win{height:100px;flex:0 0 auto;margin:0 0 8px}
+#devl{font-size:12px;opacity:.75;letter-spacing:.04em}
+#pad.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#pad.three .k{min-height:66px;font-size:30px}#pad.three .k small{font-size:16px}
+.k.out{opacity:.35}
+.big{font:700 44px Georgia,"Times New Roman",serif;letter-spacing:.14em;text-align:center;margin:6px 0 2px;color:var(--ink)}
+.tapeimg{display:block;width:100%;height:56px;margin:6px 0}
 .form{background:var(--paper);border-radius:2px;padding:12px 14px 10px;box-shadow:0 10px 24px #0008,0 0 0 1px #0000001a;position:relative;
   background-image:repeating-linear-gradient(transparent 0 33px,#b9a5784d 33px 34px)}
 .form .head{display:flex;justify-content:space-between;font-family:Georgia,"Times New Roman",serif;font-size:12px;letter-spacing:.14em;color:var(--red);border-bottom:2px solid var(--red);padding-bottom:4px;text-transform:uppercase}
@@ -52,9 +57,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .btn{flex:1;min-height:50px;border-radius:10px;border:1px solid #fff3d666;background:#2a1a10cc;color:#fff3d6;font-size:15px;letter-spacing:.04em}
 .btn.main{background:linear-gradient(#e7b85a,#b5832f);color:#2a1a10;border:0;font-weight:700;box-shadow:0 3px 0 #6b4a14,0 6px 14px #0007}
 .btn:active{transform:translateY(1px)}
-#keyArea{height:min(36vh,250px);min-height:150px;position:relative;touch-action:none}
+#keyArea{flex:1 1 auto;height:auto;max-height:250px;min-height:104px;position:relative;touch-action:none}
 #keyBtn{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0}
-#rx,#tx{display:none}#rx.on,#tx.on{display:block}
+#rx,#tx{display:none}#rx.on{display:block}#tx.on{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;justify-content:flex-end}
 .pagebtn{display:none}
 /* sheets */
 .sheet{position:fixed;inset:0;z-index:4;display:none;overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));background:#1c120bcc}
@@ -72,7 +77,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .book button:disabled{cursor:default}
 .book .dt{font:italic 13px Georgia,"Times New Roman",serif;color:var(--pencil);min-width:94px}
 .book .l{flex:1;letter-spacing:.16em;font-weight:700;white-space:nowrap}
-.book .s{color:var(--good);font-size:13px;text-align:right;white-space:nowrap}
+.book .s{color:var(--good);font-size:12px;padding-right:4px;text-align:right;white-space:nowrap}
 .book .no{position:absolute;left:-34px;bottom:3px;width:24px;text-align:right;font-size:12px;color:var(--red)}
 .book .ent{display:flex;flex-wrap:wrap;gap:0 14px;font-size:13px;color:#24315a;letter-spacing:.06em;padding-bottom:24px}
 .book .ent span{white-space:nowrap}
@@ -98,13 +103,13 @@ textarea{width:100%;min-height:96px;font:16px "Courier New",monospace;padding:8p
 .small a{color:var(--red)}
 :focus-visible{outline:3px solid #ffd98a;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){#stamp{transition:none}.k.no{animation:none}}
-@media (max-height:700px){#rx.many .hint{display:none}#rx.many #pad{gap:5px}.win{height:2vh;min-height:4px}#word{min-height:50px}.L b{height:34px;line-height:38px;font-size:26px}#tapeSlot{height:52px;margin-top:8px}.k{min-height:48px}#keyArea{min-height:130px}}
+@media (max-height:700px){#rx.many .hint{display:none}#rx.many #pad{gap:5px}.win{height:70px;margin:0 0 4px}.app.many .win{height:34px}#word{min-height:50px}.L b{height:34px;line-height:38px;font-size:26px}#tapeSlot{height:52px;margin-top:8px}.k{min-height:48px}#keyArea{min-height:96px}}
 </style>
 </head>
 <body>
 <canvas id="scene" aria-hidden="true"></canvas>
 <div class="app" id="app">
-  <div class="top"><button class="tb" id="logB" aria-label="The day book">Book</button><span class="sp"></span><button class="tb" id="cardB" aria-label="Code card">Code</button><button class="tb" id="muteB" aria-label="Sound on or off">Sound</button></div>
+  <div class="top"><button class="tb" id="logB" aria-label="The day book">Book</button><span class="sp" id="devl"></span><button class="tb" id="cardB" aria-label="Code card">Code</button><button class="tb" id="muteB" aria-label="Sound on or off">Sound</button></div>
   <div class="win"></div>
   <div class="form">
     <div class="head"><span id="kind">Willow Creek station</span><span id="no"></span></div>
@@ -149,9 +154,14 @@ const $ = id => document.getElementById(id);
 const M = window.SOUNDER, C = M.CODE;
 const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pretty = c => c.replace(/\./g, '\u00b7').replace(/-/g, '\u2212');
+// the one switch for the quiet "In development" line in the top bar (set to '' when the game is released)
+const DEV_LINE = 'In development';
+// a letter's shape in words a newcomer can act on: "a tap, then a hold", "three holds"
+const NUMW = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
+const shapeWords = c => { const w = [...c].map(e => e === '.' ? 'tap' : 'hold'); if (!w.length) return 'nothing'; if (w.every(v => v === w[0])) return NUMW[w.length] + ' ' + w[0] + (w.length > 1 ? 's' : ''); return w.map(v => 'a ' + v).join(', ').replace(/, (a \w+)$/, ', then $1'); };
 
 // ── save ──
-let P = { open: 0, done: {}, purse: 0, unit: 130, wpm: 15, snd: 'sounder', mute: false, story: {} };
+let P = { open: 0, done: {}, purse: 0, unit: 130, wpm: 15, snd: 'sounder', mute: false, story: {}, rxl: 0, rxh: [], txl: 0, txh: [] };
 try {
   // the game was called by an older name until 22 Nov; a phone that saw that build keeps its things (moved once)
   const OLD = ['w', 'ire2'].join('');
@@ -160,6 +170,7 @@ try {
 } catch (e) {}
 const save = () => { try { localStorage.setItem('sounder2', JSON.stringify(P)); } catch (e) {} };
 const fist = new M.Fist(P.unit);
+const sender = new M.Sender(fist, 0);
 
 // ── sound: a sounder's two clicks (down, up) by default, or a tone; nothing before the first touch ──
 let ac = null, master = null, toneOsc = null, toneGain = null;
@@ -211,17 +222,30 @@ let timers = [];
 const later = (f, ms) => { const t = setTimeout(f, ms); timers.push(t); return t; };
 function stopAll() { timers.forEach(clearTimeout); timers = []; if (ac && P.snd === 'tone') toneGain.gain.setTargetAtTime(0, ac.currentTime, 0.004); sounderDown = false; }
 let sounderDown = false;
-const effOf = wpm => wpm === 15 ? 6 : 5; // Farnsworth: brisk letters 15 wpm spaced to 6 overall, gentle 10 to 5
-function play(text, done) {
-  // the same event list test/sound.mjs measures: every element is the current going on, then off
-  const E = M.events(text, P.wpm, effOf(P.wpm));
-  if (!ac) { later(() => done && done(), 200); return; }
-  const t0 = ac.currentTime;
-  E.ev.forEach(e => {
-    if (e.on) elementOn(t0 + e.t); else elementOff(t0 + e.t);
-    later(() => { sounderDown = e.on; }, e.t * 1000);
-  });
-  later(() => done && done(), (E.total * 1000) - E.tm.charGap + 120);
+const effOf = wpm => wpm === 15 ? 6 : 5; // Farnsworth: brisk letters 15 wpm spaced to 6 overall, gentle 10 to 5 (sound tests)
+// receiving speed: gentle on the first day, then it climbs only as the player's copy gets cleaner (M.climb)
+const rxSpeed = () => run && !run.free && run.n === 0 ? M.RX_SPEEDS[0] : M.RX_SPEEDS[Math.min(M.RX_SPEEDS.length - 1, P.rxl || 0)];
+// ── the line to Red Butte: what you key runs down the wire as you key it, what comes in runs the other way ──
+const WIRE_MS = 900; // the time a mark takes to cross the picture (a picture of the line: real current is near instant)
+let wire = [], liveSeg = null, lastOff = 0;
+let far = { text: [], mood: 'wait', until: 0, pend: [] };
+function play(text, done, line) {
+  // the same event list test/sound.mjs measures: every element is the current going on, then off. With line set the
+  // letter comes from Red Butte: it runs along the wire, then clicks on the sounder and prints on the tape as it lands,
+  // so a player with the sound off sees every dot and dash.
+  const sp = rxSpeed(), E = M.events(text, sp.wpm, sp.eff), lead = line ? WIRE_MS : 0, now = performance.now();
+  if (line) {
+    let on = null; const t0 = tapeT + lead, first = marks.length;
+    E.ev.forEach(e => { if (e.on) on = e.t; else { marks.push({ a: t0 + on * 1000, b: t0 + e.t * 1000 }); wire.push({ a: now + on * 1000, b: now + e.t * 1000, dir: -1 }); } });
+    job.heard = { a: marks[first] ? marks[first].a : t0, b: lastMarkEnd() };
+    tapeUnit = E.tm.unit; tapeAt(lead + E.total * 1000 + 300);
+    far.keyUntil = now + E.total * 1000;
+  }
+  E.ev.forEach(e => later(() => { sounderDown = e.on; }, lead + e.t * 1000));
+  later(() => done && done(), lead + (E.total * 1000) - E.tm.charGap + 120);
+  if (!ac) return;
+  const t0 = ac.currentTime + lead / 1000;
+  E.ev.forEach(e => { if (e.on) elementOn(t0 + e.t); else elementOff(t0 + e.t); });
 }
 // render a text through the game's own sound code into an offline context: the samples test/sound-browser.mjs checks
 async function renderOffline(text, mode, wpm) {
@@ -263,21 +287,28 @@ function lastMarkEnd() { return marks.length ? marks[marks.length - 1].b : 0; }
 
 // ── shifts ──
 let run = null, job = null, page = 0;
-function startShift(n) {
-  wake(); stopAll();
+function startShift(n, quiet) {
+  if (!quiet) wake(); stopAll();
   const rnd = Math.random;
-  const words = M.wordsFor(n, 6, rnd);
-  const jobs = words.map((w, i) => ({ type: i % 2 ? 'tx' : 'rx', w }));
   const st = M.STORY[n];
-  if (st) jobs.push({ type: 'rx', w: st.text, story: st });
+  let jobs;
+  if (n === 0) {
+    // the first day: no chart, no card. The key is on screen and Red Butte is waiting: E, T, then three messages to
+    // send, then receiving taught a letter, two letters, a word, with three choices on the pad
+    jobs = M.FIRST_DAY.map(j => Object.assign({}, j));
+    if (st) jobs.push({ type: 'rx', w: st.text, story: st, choose: 3 });
+  } else {
+    jobs = M.wordsFor(n, 6, rnd).map((w, i) => ({ type: i % 2 ? 'rx' : 'tx', w }));
+    if (st) jobs.push({ type: 'rx', w: st.text, story: st });
+  }
   run = { n, jobs, i: 0, pay: 0, firsts: 0, letters: 0, clean: 0, book: [] };
-  showIntro(n);
+  if (n === 0) nextJob(); else showIntro(n);
 }
 function showIntro(n) {
   const add = M.SHIFTS[n].add.split('');
   const intro = n === 0 ? '<p>Five letters to start. Tap each one to hear it. A dash is three dots long.</p>' :
     n >= 11 ? '<p>Night shift. Numbers count their dots: 1 has one, 5 has five, 6 starts again with a dash.</p>' :
-    '<p>Two new letters on the line today. Tap them to hear them.</p>';
+    '<p>Two new letters on the line today. Tap each one to hear it. You will send them in a word straight away.</p>';
   card('<h2>Shift ' + (n + 1) + (M.SHIFTS[n].name ? ' · ' + M.SHIFTS[n].name : '') + '</h2>' + intro +
     '<div class="chart" style="grid-template-columns:repeat(' + Math.min(3, add.length) + ',minmax(0,1fr))">' +
     add.map(c => '<button data-c="' + esc(c) + '">' + esc(c) + ' <span>' + pretty(C[c]) + '</span></button>').join('') + '</div>',
@@ -291,18 +322,19 @@ function nextJob() {
   const j = run.jobs[run.i];
   // a telegram over 14 letters comes a line at a time (M.lines), the tape torn off between lines
   const ls = M.lines(j.w);
-  job = { type: j.type, lines: ls, li: 0, w: ls[0], story: j.story || null, pos: 0, cur: '', miss: 0, lmiss: 0, hinted: {} };
+  job = { type: j.type, lines: ls, li: 0, w: ls[0], story: j.story || null, pos: 0, cur: '', miss: 0, lmiss: 0, hinted: {}, choose: j.choose || 0, opts: {}, teach: j.teach || '', keyed: [] };
+  far.text = []; far.mood = 'wait'; far.pend = []; job.t0 = performance.now();
   setLine();
   showProg();
   $('no').textContent = 'No. ' + (100 + run.n * 10 + run.i);
   $('stamp').classList.remove('on');
-  $('kind').textContent = job.type === 'rx' ? 'Incoming · take it down' : 'Outgoing · send it';
+  $('kind').textContent = job.type === 'rx' ? 'Incoming \u00b7 take it down' : 'Outgoing \u00b7 to Red Butte';
   const st = job.story;
-  $('fromto').textContent = st ? 'From ' + st.from + ', to ' + st.to + '.' : (job.type === 'rx' ? 'Coming down the line.' : 'A customer at the window wants this sent.');
+  $('fromto').textContent = st ? 'From ' + st.from + ', to ' + st.to + '.' : j.why ? j.why : (job.type === 'rx' ? 'Coming down the line from Red Butte.' : 'A customer at the window wants this sent.');
   $('msg').textContent = '';
   $('rx').classList.toggle('on', job.type === 'rx'); $('tx').classList.toggle('on', job.type === 'tx');
   $('freeRow').style.display = 'none';
-  $('txhint').textContent = run.n === 0 && run.i < 3 ? 'Short press, dot. Long press, dash. Pause to finish a letter.' : 'Key each letter, then pause.';
+  setHints();
   page = 0; drawPad(); drawWord(); show('job');
   if (job.type === 'rx') later(playCur, 700);
 }
@@ -312,6 +344,15 @@ function setLine() {
   job.w = job.lines[job.li]; job.pos = 0; job.cur = ''; job.hinted = {};
   job.auto = [...job.w].map(c => c !== ' ' && !k.includes(c));
   skipAuto();
+}
+// the one instruction line above the key or the pad: what to do with the letter in front of you
+function setHints() {
+  if (!job || run.free) return;
+  const c = job.w[job.pos];
+  if (job.type === 'tx') {
+    $('txhint').textContent = !c ? '' : c === 'E' && run.n === 0 && run.i === 0 ? 'Tap the key once.' : c === 'T' && run.n === 0 && run.i === 1 ? 'Hold the key down, then let go.' :
+      run.n === 0 || (job.teach && c === job.teach) || job.hinted[job.pos] ? c + ' is ' + shapeWords(C[c]) + '.' : 'Key the letter in red.';
+  } else $('rxhint').textContent = job.choose ? 'Watch the tape. Pick the letter.' : 'Listen. Tap the letter you heard.';
 }
 function showProg() {
   // the shift and the place in it, pencilled at the foot of the form
@@ -325,7 +366,17 @@ function skipAuto() {
 function playCur() {
   if (!job || job.type !== 'rx' || job.pos >= job.w.length) return;
   stopAll();
-  play(job.w[job.pos]);
+  play(job.w[job.pos], null, true);
+}
+function rxClimb(first) {
+  const c = M.climb((P.rxh || []).concat([first ? 1 : 0]).slice(-20), P.rxl || 0, M.RX_SPEEDS.length - 1);
+  P.rxh = c.hist; P.rxl = c.lv; save();
+  if (c.moved) $('msg').textContent = c.moved > 0 ? 'Your copy is clean. The line speeds up a little.' : 'The line slows down a little while you find your ear.';
+}
+function txClimb(first) {
+  const c = M.climb((P.txh || []).concat([first ? 1 : 0]).slice(-20), P.txl || 0, M.LEVELS.length - 1);
+  P.txh = c.hist; P.txl = c.lv; save();
+  if (c.moved) $('msg').textContent = c.moved > 0 ? 'Your sending is clean. The key now listens a little closer.' : 'The key listens more kindly again for a while.';
 }
 function drawWord() {
   if (run && run.free) {
@@ -341,9 +392,11 @@ function drawWord() {
     const done = i < job.pos, cur = i === job.pos;
     let hint = '';
     if (job.type === 'tx' && cur) hint = job.cur ? pretty(job.cur) : ((run.n === 0 || job.hinted[i] || (newL.includes(c) && !run.seenNew?.[c])) ? pretty(C[c]) : '');
+    if (job.type === 'rx' && cur && job.choose && run.n === 0 && job.lmiss >= 2) hint = pretty(C[c]);
     const shown = job.type === 'tx' || done || job.auto[i];
     return '<div class="L' + (cur ? ' cur' : '') + (job.auto[i] ? ' auto' : '') + '"><b>' + (shown ? esc(c) : cur ? '?' : '') + '</b><small>' + hint + '</small></div>';
   }).join('') + '</span>';
+  setHints();
 }
 function drawPad() {
   const k = M.known(run.n);
@@ -352,7 +405,14 @@ function drawPad() {
   const two = other.length > 0;
   $('pageB').style.display = two ? '' : 'none';
   $('pageB').textContent = page ? 'ABC' : '123 . ?';
-  const set = two && page ? other : letters;
+  let set = two && page ? other : letters;
+  $('pad').classList.toggle('three', !!(job && job.choose));
+  $('app').classList.toggle('many', letters.length > 18 && !(job && job.choose));
+  if (job && job.choose && job.pos < job.w.length) {
+    // three choices for the letter coming in: the right one and two the player knows
+    const p = job.pos; job.opts[p] = job.opts[p] || M.choices(job.w[p], k, job.choose); set = job.opts[p];
+    $('pageB').style.display = 'none';
+  }
   // a full keyboard on a short phone: the hint steps aside so the keys never climb onto the tape
   $('rx').classList.toggle('many', letters.length > 18);
   // after the first shift the keys show letters only: you learn the sound, not the dots
@@ -363,16 +423,20 @@ $('pad').addEventListener('click', e => {
   const b = e.target.closest('.k'); if (!b || !job || job.type !== 'rx' || job.pos >= job.w.length) return; wake();
   const want = job.w[job.pos];
   if (b.dataset.c === want) {
-    stopAll(); printLetter(want);
+    stopAll();
+    if (job.heard) labels.push({ t: (job.heard.a + job.heard.b) / 2, ch: want }); else printLetter(want);
+    if (run.n > 0) rxClimb(!job.lmiss);
     if (!job.lmiss) { run.firsts++; run.pay += 5; }
     run.letters++; job.lmiss = 0;
-    job.pos++; skipAuto(); drawWord();
+    job.pos++; skipAuto(); drawWord(); job.heard = null;
     if (job.pos >= job.w.length) return finish();
-    later(playCur, 650);
+    drawPad(); later(playCur, 650);
   } else {
     job.miss++; job.lmiss++;
     b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); buzz(30);
-    $('msg').textContent = job.lmiss >= 2 ? 'Listen once more. The right key is lit.' : 'Not that one. Listen again.';
+    if (job.choose) b.classList.add('out');
+    // say what the wrong key would have looked like on the tape, against what came in
+    $('msg').textContent = job.lmiss >= 2 ? 'Listen once more. The right key is lit.' : b.dataset.c + ' is ' + shapeWords(C[b.dataset.c]) + '. Look at the tape and listen again.';
     if (job.lmiss >= 2) { const g = $('pad').querySelector('[data-c="' + cssq(want) + '"]'); if (g) g.classList.add('glow'); else { page = page ? 0 : 1; drawPad(); const g2 = $('pad').querySelector('[data-c="' + cssq(want) + '"]'); g2 && g2.classList.add('glow'); } }
     later(playCur, 500);
   }
@@ -391,10 +455,36 @@ function finish() {
   if (clean) { run.clean++; run.pay += 10; }
   $('stamp').textContent = job.type === 'rx' ? 'RECEIVED' : 'SENT';
   $('stamp').classList.add('on'); thump(); buzz([10, 40, 10]);
-  $('msg').textContent = clean ? 'Clean copy.' : 'Done.';
   if (job.story) { P.story[run.n] = 1; save(); }
   run.i++;
+  if (job.type === 'tx') {
+    // the far end: the last letter is still on the wire; when it lands, Red Butte's operator waves
+    const last = far.pend[far.pend.length - 1], wait = last ? Math.max(0, last.at - performance.now()) : 0;
+    if (last) last.done = true;
+    const word = M.plain(job.lines.join('|'));
+    $('msg').textContent = 'On its way down the wire.';
+    later(() => { $('msg').textContent = word + ' reached Red Butte.'; }, wait);
+    if (run.n === 0 && run.i === 3) later(() => firstWin(word, job.keyed), wait + 1500);
+    else later(nextJob, wait + (job.story ? 2600 : 1700));
+    return;
+  }
+  $('msg').textContent = clean ? 'Clean copy. Every letter right first time.' : 'Taken down.';
   later(nextJob, job.story ? 2600 : 1500);
+}
+// the first message through: shown large, with the strip of tape the player's own hand made
+function firstWin(word, keyed) {
+  card('<h2>It got through</h2><p class="big">' + esc(word) + '</p><p>Red Butte took it down. This is the tape your hand made:</p>' + tapeSvg(keyed) +
+    '<p>Next: the doctor\'s train. One new letter, N.</p>', 'Next message', () => nextJob());
+  bell();
+}
+function tapeSvg(keyed) {
+  if (!keyed || !keyed.length) return '';
+  // pauses longer than a letter gap are closed up, so the strip reads as the code and not as the thinking
+  const dot = Math.min(...keyed.map(m => m.b - m.a)), maxGap = dot * 3; let t = 0, prev = null;
+  keyed = keyed.map(m => { if (prev) t += Math.min(maxGap, m.a - prev.b); const o = { a: t, b: t + m.b - m.a }; t = o.b; prev = m; return o; });
+  const a0 = 0, end = t, span = Math.max(1, end - a0), W0 = 460, k = (W0 - 20) / span;
+  return '<svg class="tapeimg" viewBox="0 0 ' + W0 + ' 56" preserveAspectRatio="none" aria-label="your tape"><rect x="0" y="8" width="' + W0 + '" height="40" fill="#f3e7c9" stroke="#c9b68a"/>' +
+    keyed.map(m => '<rect x="' + (10 + (m.a - a0) * k).toFixed(1) + '" y="24" width="' + Math.max(4, (m.b - m.a) * k).toFixed(1) + '" height="8" fill="#2a1d14"/>').join('') + '</svg>';
 }
 function endShift() {
   const n = run.n, firstTime = !P.done[n];
@@ -402,16 +492,20 @@ function endShift() {
   rec.best = Math.max(rec.best || 0, run.clean);
   // the day book keeps the latest working of each shift: every telegram's words and whether the copy was clean
   rec.book = run.book.map(b => [b.w.split(' ').slice(0, 3).join(' '), b.c ? 1 : 0, b.t === 'rx' ? 1 : 0]);
-  rec.when = Date.now();
+  rec.when = Date.now(); rec.of = run.jobs.length;
   P.done[n] = rec; P.purse += run.pay;
   P.open = Math.max(P.open, Math.min(M.SHIFTS.length - 1, n + 1));
   P.unit = Math.round(fist.unit); save();
   const st = M.STORY[n];
-  const nextAdd = M.SHIFTS[n + 1] ? M.SHIFTS[n + 1].add.split('').join(' ') : '';
-  card('<h2>Shift ' + (n + 1) + ' closed</h2>' +
-    '<p>Telegrams: ' + run.jobs.length + '. Clean copies: ' + run.clean + ' of ' + run.jobs.length + '.<br>Wages: ' + run.pay + ' cents.</p>' +
+  const nextAdd = M.SHIFTS[n + 1] ? M.SHIFTS[n + 1].add.split('').join(' and ') : '';
+  // what the next shift lets you say: two short words that use its new letters
+  const nx = M.SHIFTS[n + 1] ? M.SHIFTS[n + 1].add : '', nb = M.BANK[n + 1] || [];
+  const sample = nb.filter(w => w.length <= 6 && [...nx].filter(c => /[A-Z]/.test(c)).every(c => w.includes(c))).concat(nb.filter(w => w.length <= 6)).filter((w, i, a) => a.indexOf(w) === i).slice(0, 2);
+  card((n === 0 ? '<h2>First day done</h2><p>Three messages got through to Red Butte, and you took their answer down. Clean copies: ' + run.clean + ' of ' + run.jobs.length + '. Wages: ' + run.pay + ' cents.</p>' :
+    '<h2>Shift ' + (n + 1) + ' closed</h2>' +
+    '<p>Telegrams: ' + run.jobs.length + '. Clean copies: ' + run.clean + ' of ' + run.jobs.length + '.<br>Wages: ' + run.pay + ' cents.</p>') +
     (st ? '<p class="story"><small>Today on the line, from ' + esc(st.from) + ':</small><b>' + esc(M.plain(st.text)) + '</b></p>' : '') +
-    '<p>' + (n + 1 < M.SHIFTS.length ? 'Mr. Pruitt hangs up his coat. Next shift: <b>' + esc(nextAdd) + '</b>.' : 'That is the whole code, letters, numbers and all. The line is yours.') + '</p>' +
+    '<p>' + (n + 1 < M.SHIFTS.length ? 'Mr. Pruitt hangs up his coat. Next shift: <b>' + esc(nextAdd) + '</b>' + (sample.length ? ', and then you can send ' + sample.map(esc).join(' and ') : '') + '.' : 'That is the whole code, letters, numbers and all. The line is yours.') + '</p>' +
     (n + 1 < M.SHIFTS.length ? '<button class="btn dark" id="toBook" style="width:100%;margin-top:4px">Close the day book for now</button>' : ''),
     n + 1 < M.SHIFTS.length ? 'Next shift' : 'Back to the day book', () => { if (n + 1 < M.SHIFTS.length) startShift(n + 1); else showLog(); });
   bell();
@@ -421,35 +515,48 @@ function endShift() {
 let downAt = 0, gapT = null, wordT = null;
 function keyDown(e) {
   if (e) e.preventDefault();
-  if (downAt || !job || job.type !== 'tx' || (!run.free && job.pos >= job.w.length)) return;
+  if (downAt || !job || job.type !== 'tx' || (!run.free && job.pos >= job.w.length) || anySheet()) return;
   wake(); clearTimeout(gapT); clearTimeout(wordT);
   downAt = performance.now(); liveDown = tapeT; tapeAt(10000);
+  liveSeg = { a: downAt, b: null, dir: 1 }; wire.push(liveSeg);
   elementOn(); keyPressed = true; buzz(2000);
 }
 function keyUp(e) {
   if (e) e.preventDefault();
   if (!downAt) return;
-  const d = performance.now() - downAt; downAt = 0;
+  const now = performance.now(), d = now - downAt; downAt = 0;
   marks.push({ a: liveDown, b: liveDown + d }); liveDown = null; runUntil = tapeT + 1200;
+  if (liveSeg) { liveSeg.b = now; liveSeg = null; } lastOff = now;
   elementOff(); keyPressed = false; buzz(0);
-  const el = fist.press(d); tapeUnit = fist.unit;
-  job.cur += el; job.curStart = job.curStart == null ? marks[marks.length - 1].a : job.curStart;
+  if (!job) return;
+  job.curStart = job.curStart == null ? marks[marks.length - 1].a : job.curStart;
+  if (!run.free) job.keyed.push({ a: now - d, b: now });
+  const want = run.free ? null : job.w[job.pos];
+  // the first day is forgiving; after it the key listens as closely as the player's own clean sending has earned
+  sender.lv = run.free || run.n === 0 ? 0 : (P.txl || 0);
+  const res = sender.up(d, want);
+  job.cur = sender.sofar(); tapeUnit = fist.unit;
   drawWord();
-  gapT = setTimeout(letterEnd, fist.letterGap());
+  clearTimeout(gapT);
+  if (res) letterDone(res, want); else gapT = setTimeout(() => letterDone(sender.end(want), want), sender.gap(want));
 }
-let keyPressed = false;
-function letterEnd() {
-  if (!job || !job.cur) return;
-  const got = M.REV[job.cur] || null, sent = job.cur;
+let keyPressed = false, ghosts = [];
+function letterEnd() { clearTimeout(gapT); if (job) { const want = run && !run.free ? job.w[job.pos] : null; letterDone(sender.end(want), want); } }
+function letterDone(res, want) {
+  if (!res || !job || !run) return;
+  const got = res.ok && want ? want : res.got;
   labels.push({ t: (job.curStart + lastMarkEnd()) / 2, ch: got || '?' });
+  // under the strip, the true rhythm of the letter asked for, at the player's own pace, against what they made
+  if (!run.free && want && (run.n === 0 || !res.ok)) ghosts.push({ a: job.curStart, code: C[want], u: fist.unit, ok: res.ok });
   job.cur = ''; job.curStart = null;
+  if (!run.free) far.pend.push({ ch: (job.pos > 0 && job.w[job.pos - 1] === ' ' && far.text.length + far.pend.length ? ' ' : '') + (got || '?'), ok: res.ok, at: lastOff + WIRE_MS });
   if (run.free) {
     job.text = ((job.text || '') + (got || '?')).slice(-60);
     clearTimeout(wordT); wordT = setTimeout(() => { if (job && run && run.free && job.text && !job.text.endsWith(' ')) { job.text += ' '; drawWord(); } }, fist.wordGap());
     drawWord(); return;
   }
-  const want = job.w[job.pos];
-  if (got === want) {
+  if (run.n > 0) txClimb(res.ok && !job.lmiss);
+  if (res.ok) {
     if (!job.lmiss) { run.firsts++; run.pay += 5; }
     run.letters++; job.lmiss = 0;
     run.seenNew = run.seenNew || {}; run.seenNew[want] = 1;
@@ -459,7 +566,9 @@ function letterEnd() {
     if (job.pos >= job.w.length) finish();
   } else {
     job.miss++; job.lmiss++; job.hinted[job.pos] = 1;
-    $('msg').textContent = (got ? 'That came out as ' + got + '. ' : 'That is not a letter yet. ') + want + ' goes ' + pretty(C[want]) + '.';
+    if (res.presses) job.keyed.splice(Math.max(0, job.keyed.length - res.presses.length)); // the first-win tape keeps the letters that went through
+    // what went wrong, in the shape of the presses: the red marks on the tape show the letter as it should be
+    $('msg').textContent = 'That was ' + shapeWords(res.made) + (got ? ': ' + got : '') + '. The red line on the tape is ' + want + '.';
     drawWord();
   }
 }
@@ -526,11 +635,12 @@ $('cardBody').addEventListener('click', e => {
 });
 function codeCard() {
   const k = M.known(Math.max(P.open, run && !run.free ? run.n : 0));
-  const all = Object.keys(C);
-  card('<h2>Code card</h2><p class="small">Tap any one to hear it. Looking here is fine: operators kept a card by the key for years.</p>' +
-    '<div class="chart">' + all.map(c => '<button data-c="' + esc(c) + '"' + (k.includes(c) ? '' : ' class="dim"') + '>' + esc(c) + ' <span>' + pretty(C[c]) + '</span></button>').join('') + '</div>' +
+  const all = Object.keys(C).filter(c => k.includes(c)), more = Object.keys(C).length - all.length;
+  card('<h2>Your letters</h2><p class="small">Tap one to hear it. Looking here is fine: learners kept a card by the key.</p>' +
+    '<div class="chart">' + all.map(c => '<button data-c="' + esc(c) + '">' + esc(c) + ' <span>' + pretty(C[c]) + '</span></button>').join('') + '</div>' +
+    (more ? '<p class="small">' + more + ' more to come, a few each shift.</p>' : '') +
     '<h2 style="margin-top:12px">Sound</h2><div class="opt"><button data-o="snd:sounder" class="' + (P.snd === 'sounder' ? 'on' : '') + '">Sounder clicks</button><button data-o="snd:tone" class="' + (P.snd === 'tone' ? 'on' : '') + '">Tone</button></div>' +
-    '<div class="opt"><button data-o="wpm:15" class="' + (P.wpm === 15 ? 'on' : '') + '">Brisk letters</button><button data-o="wpm:10" class="' + (P.wpm === 10 ? 'on' : '') + '">Gentle letters</button></div>' +
+    '<p class="small">Letters come in at ' + rxSpeed().wpm + ' words a minute; the line speeds up only when your copy is clean. The key listens at "' + M.LEVELS[P.txl || 0].name + '" and grows stricter only as your sending does.</p>' +
     '<p class="small">Your hand: a dot of about ' + Math.round(fist.unit) + ' ms, so a dash of about ' + Math.round(fist.unit * 3) + ' ms. The game learns it from your own keying.</p>',
     $('logS').classList.contains('on') ? 'Back to the day book' : 'Back to the key', cardDone);
 }
@@ -554,7 +664,7 @@ function showLog() {
     const head = '<button data-i="' + i + '"' + (later ? ' disabled' : '') + ' aria-label="Shift ' + (i + 1) + (later ? ', not yet' : '') + '">' +
       '<span class="no">' + (i + 1) + '</span><span class="dt' + (later ? ' later' : '') + '">' + dateOf(i) + '</span>' +
       '<span class="l' + (later ? ' later' : '') + '">' + esc(s.add.split('').join(' ')) + '</span><span class="s">' +
-      (d ? (d.best >= 7 ? 'all clean' : d.best + ' clean') : i === P.open ? 'today' : '') + '</span></button>';
+      (d ? (d.best >= (d.of || 7) ? 'all clean' : d.best + ' clean') : i === P.open ? 'today' : '') + '</span></button>';
     const ent = d && d.book && d.book.length ? '<div class="ent">' + d.book.map(b => '<span>' + esc(b[0]) + (b[1] ? tick : '<i> \u00b7</i>') + '</span>').join('') + '</div>' : '';
     return '<div class="day">' + head + ent + '</div>';
   }).join('');
@@ -567,6 +677,7 @@ $('goB').addEventListener('click', () => { hideSheets(); startShift(P.open); });
 $('logB').addEventListener('click', () => { wake(); showLog(); });
 function show(id) { hideSheets(); }
 function hideSheets() { $('logS').classList.remove('on'); }
+function cardOpen() { return $('cardS').classList.contains('on'); }
 function anySheet() { return $('logS').classList.contains('on') || $('cardS').classList.contains('on'); }
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
 function cssq(c) { return c.replace(/(["\\.?])/g, '\\$1'); }
@@ -660,6 +771,13 @@ function drawTape(t, now) {
     const a = X(m.a), b = X(Math.min(m.b, tapeT));
     x.fillRect(a, y + h / 2 - 4, Math.max(3, b - a), 8);
   }
+  // the true rhythm of the letter asked for, a thin line above what was keyed: green when the shape was right, red when not
+  ghosts = ghosts.filter(g => X(g.a) + 40 * 15 > 0);
+  for (const g of ghosts) {
+    if (g.a > tapeT) continue;
+    let t0 = g.a; x.fillStyle = g.ok ? 'rgba(63,106,58,.75)' : 'rgba(155,51,36,.9)';
+    for (const e of g.code) { const d = (e === '.' ? 1 : 3) * g.u; const a = X(t0), b = X(t0 + d); x.fillRect(a, y + h / 2 - 12, Math.max(3, b - a), 4); t0 += d + g.u; }
+  }
   x.fillStyle = '#6d5d4a'; x.font = '15px "Courier New",monospace'; x.textAlign = 'center';
   for (const l of labels) { if (l.t <= tapeT) x.fillText(l.ch, X(l.t), y + h - 3); }
   if (tear) {
@@ -716,7 +834,126 @@ function drawKey(k) {
   x.fillStyle = kg; x.beginPath(); x.ellipse(cx, knobY, kr, kr * 0.8, 0, 0, Math.PI * 2); x.fill();
   x.restore();
   x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 2; x.beginPath(); x.ellipse(cx, knobY, kr * 0.78, kr * 0.6, 0, Math.PI * 1.1, Math.PI * 1.6); x.stroke();
-  if (!k.icon && (!run || (run.n === 0 && run.i < 2) || run.free)) { x.fillStyle = 'rgba(255,243,214,.75)'; x.font = '13px Georgia,serif'; x.textAlign = 'center'; x.fillText('press here', cx, knobY + kr + 16); }
+  if (k.icon) return;
+  const now = performance.now();
+  // while held on the first day: a ring fills round the knob, gold once the press is long enough to be a dash
+  if (pressed && downAt && run && (run.n === 0 || run.free)) {
+    const held = now - downAt, full = fist.unit * 3, dash = held >= fist.unit * M.LEVELS[0].loDash;
+    x.strokeStyle = dash ? '#ffd98a' : 'rgba(255,243,214,.8)'; x.lineWidth = 5;
+    x.beginPath(); x.ellipse(cx, knobY, kr + 9, kr * 0.8 + 9, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, held / full)); x.stroke();
+    x.fillStyle = '#fff3d6'; x.font = '14px Georgia,serif'; x.textAlign = 'center'; x.fillText(dash ? 'dash' : 'dot', cx, knobY - kr * 0.8 - 16);
+  }
+  // the one thing to touch: a slow glow round the knob and a drawn hand, until the first letter is sent
+  // and again whenever a first-day player has stood still at the key for eight seconds
+  if (!pressed && job && run && job.type === 'tx' && ((run.n === 0 && run.i < 2 && job.pos === 0) || (run.n === 0 && job.pos < job.w.length && !cardOpen() && now - Math.max(lastOff, job.t0 || 0) > 8000) || (run.free && !job.text && !job.cur))) {
+    const p = RM ? 1 : (Math.sin(now / 320) + 1) / 2;
+    x.strokeStyle = 'rgba(255,217,138,' + (0.35 + 0.5 * p) + ')'; x.lineWidth = 4;
+    x.beginPath(); x.ellipse(cx, knobY, kr + 8 + 6 * p, kr * 0.8 + 8 + 6 * p, 0, 0, Math.PI * 2); x.stroke();
+    drawHand(cx + kr * 0.75, knobY + kr * 0.35 + (RM ? 0 : 6 * p), Math.min(1.2, kr / 40));
+  }
+}
+function drawHand(hx, hy, s) {
+  // a pointing hand, cream with an ink outline, its finger on the knob
+  x.save(); x.translate(hx, hy); x.rotate(-0.7); x.scale(s, s);
+  x.fillStyle = '#f6e7c8'; x.strokeStyle = '#2a1d14'; x.lineWidth = 2.2; x.lineJoin = 'round';
+  x.beginPath(); x.moveTo(-6, 0); x.lineTo(-6, -30); x.arc(0, -30, 6, Math.PI, 0); x.lineTo(6, -4);
+  x.lineTo(13, -6); x.arc(16, -2, 4, -Math.PI / 2, Math.PI / 2); x.lineTo(19, 4); x.arc(21, 7, 3.5, -Math.PI / 2, Math.PI / 2);
+  x.lineTo(20, 12); x.quadraticCurveTo(20, 30, 4, 32); x.lineTo(-6, 32); x.quadraticCurveTo(-18, 28, -16, 12); x.lineTo(-12, 2); x.closePath();
+  x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 8; x.shadowOffsetY = 4; x.fill(); x.shadowColor = 'transparent'; x.stroke();
+  x.beginPath(); x.moveTo(6, -4); x.lineTo(7, 10); x.moveTo(14, 2); x.lineTo(14, 12); x.stroke();
+  x.restore();
+}
+// ── the line: Willow Creek on the left (you), Red Butte on the right, the wire between, the operator there waiting ──
+function wireAt(u, L) {
+  // a point on the wire, u from 0 (here) to 1 (Red Butte), sagging between the poles
+  const spans = L.poles + 1, sp = Math.min(spans - 1, Math.floor(u * spans)), v = u * spans - sp;
+  return [L.x0 + (L.x1 - L.x0) * u, L.y + L.sag * 4 * v * (1 - v)];
+}
+function drawLine(r, now) {
+  if (r.h < 24 || r.w < 200) return;
+  const compact = r.h < 60, s = Math.min(1.15, r.h / 100);
+  x.save();
+  roundRect(r.x, r.y, r.w, r.h, 8); x.clip();
+  const sky = x.createLinearGradient(0, r.y, 0, r.y + r.h); sky.addColorStop(0, '#8ea6c4'); sky.addColorStop(0.7, '#efc58d'); sky.addColorStop(1, '#d9a36a');
+  x.fillStyle = sky; x.fillRect(r.x, r.y, r.w, r.h);
+  const gy = r.y + r.h - (compact ? 6 : 22 * s);
+  x.fillStyle = '#8c6a45'; x.fillRect(r.x, gy, r.w, r.y + r.h - gy);
+  x.fillStyle = 'rgba(60,40,24,.35)'; x.fillRect(r.x, gy, r.w, 2);
+  const lx = r.x + 30 * s + 6, fx = r.x + r.w - 44 * s - 6;
+  const L = { x0: lx + 16 * s, x1: fx - 20 * s, y: gy - (compact ? 22 : 44 * s), sag: 5 * s, poles: Math.max(2, Math.round(r.w / 110)) };
+  // poles
+  for (let k = 1; k <= L.poles; k++) { const [px, py] = wireAt(k / (L.poles + 1), L); x.fillStyle = '#4a2f1c'; x.fillRect(px - 1.5 * s, py - 3, 3 * s, gy - py + 3); x.fillRect(px - 9 * s, py - 3, 18 * s, 2.5 * s); }
+  // the wire
+  x.strokeStyle = 'rgba(42,29,20,.85)'; x.lineWidth = 1.4; x.beginPath();
+  for (let i = 0; i <= 80; i++) { const [px, py] = wireAt(i / 80, L); i ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke();
+  // the stations
+  station(lx, gy, s, false); station(fx, gy, s, true);
+  // what is on the wire right now: every dot and dash as a bright mark, at its own length, running along it
+  const live = [];
+  wire = wire.filter(g => { const back = g.b == null ? 0 : (now - g.b) / WIRE_MS; return back < 1.02; });
+  x.lineCap = 'round';
+  for (const g of wire) {
+    let f = (now - g.a) / WIRE_MS, b = g.b == null ? 0 : (now - g.b) / WIRE_MS;
+    if (f <= 0) continue; f = Math.min(1, f); b = Math.max(0, b);
+    if (b >= f) continue;
+    const u0 = g.dir > 0 ? b : 1 - f, u1 = g.dir > 0 ? f : 1 - b;
+    x.strokeStyle = '#fff6c8'; x.shadowColor = '#ffd98a'; x.shadowBlur = 10; x.lineWidth = 4;
+    x.beginPath(); for (let i = 0; i <= 8; i++) { const [px, py] = wireAt(u0 + (u1 - u0) * i / 8, L); i ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke();
+    if (g.dir > 0) live.push(g);
+  }
+  x.shadowBlur = 0; x.lineCap = 'butt';
+  // the far end's mood: listening while marks run toward it, a nod or a puzzled look as letters land, a wave at the end
+  while (far.pend.length && far.pend[0].at <= now) {
+    const l = far.pend.shift();
+    if (l.ok) far.text = far.text.filter(t => t.ok); // Red Butte strikes the wrong letter once the right one lands
+    far.text.push(l);
+    far.mood = l.done ? 'happy' : l.ok ? 'nod' : 'puzzled'; far.until = now + (l.done ? 2600 : l.ok ? 500 : 1800);
+    if (!l.ok) buzz(20);
+  }
+  if (now > far.until) far.mood = live.length ? 'listen' : far.keyUntil > now ? 'keying' : 'wait';
+  person(fx - 30 * s, gy, s, now);
+  // Red Butte's slip: the letters that have landed there, a wrong one in red
+  if (far.text.length && job && job.type === 'tx') {
+    const txt = far.text.map(l => l.ch).join(''), fs = compact ? 13 : 16;
+    x.font = '700 ' + fs + 'px "Courier New",monospace'; const tw = x.measureText(txt).width + 14;
+    const sx = Math.min(r.x + r.w - tw - 4, fx - tw / 2), sy = r.y + 4;
+    x.fillStyle = '#f6ecd0'; x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 4; x.fillRect(sx, sy, tw, fs + 8); x.shadowBlur = 0;
+    let px = sx + 7; x.textAlign = 'left';
+    for (const l of far.text) { x.fillStyle = l.ok ? '#2a1d14' : '#9b3324'; x.fillText(l.ch, px, sy + fs + 1); px += x.measureText(l.ch).width; }
+  }
+  if (!compact) {
+    x.font = '12px Georgia,serif'; x.fillStyle = '#2a1d14'; x.textAlign = 'left'; x.fillText('Willow Creek (you)', r.x + 6, r.y + r.h - 6);
+    x.textAlign = 'right'; x.fillText('Red Butte', r.x + r.w - 6, r.y + r.h - 6);
+  }
+  x.restore();
+  x.strokeStyle = 'rgba(42,29,20,.6)'; x.lineWidth = 2; roundRect(r.x, r.y, r.w, r.h, 8); x.stroke();
+}
+function station(cx, gy, s, isFar) {
+  // a board and batten station house with a lit window
+  const w = 38 * s, h = 30 * s;
+  x.fillStyle = isFar ? '#7a4f2f' : '#6b4428'; x.fillRect(cx - w / 2, gy - h, w, h);
+  x.fillStyle = '#3a2416'; x.beginPath(); x.moveTo(cx - w / 2 - 4 * s, gy - h); x.lineTo(cx, gy - h - 14 * s); x.lineTo(cx + w / 2 + 4 * s, gy - h); x.closePath(); x.fill();
+  x.fillStyle = '#ffd98a'; x.fillRect(cx - 7 * s, gy - h + 8 * s, 14 * s, 10 * s);
+  x.fillStyle = '#2a1d14'; x.fillRect(cx - 0.5, gy - h + 8 * s, 1, 10 * s);
+}
+function person(px, gy, s, now) {
+  // the operator at Red Butte, standing by the door: waits, leans in to listen, nods, looks puzzled, waves
+  const m = far.mood, k = s * 1.05;
+  const bob = m === 'nod' ? Math.sin((far.until - now) / 80) * 2 * k : 0, lean = m === 'listen' ? -3 * k : 0;
+  const hx = px + lean, hy = gy - 40 * k + bob;
+  x.strokeStyle = '#2a1d14'; x.lineWidth = 3 * k; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(px - 3 * k, gy); x.lineTo(px - 2 * k, gy - 14 * k); x.moveTo(px + 3 * k, gy); x.lineTo(px + 2 * k, gy - 14 * k); x.stroke();
+  x.fillStyle = '#2f3a52'; roundRect(px - 7 * k, gy - 32 * k, 14 * k, 19 * k, 4 * k); x.fill();
+  // arms
+  x.strokeStyle = '#2f3a52'; x.lineWidth = 3.4 * k; x.beginPath();
+  if (m === 'happy') { const w = Math.sin(now / 120) * 4 * k; x.moveTo(px + 6 * k, gy - 29 * k); x.lineTo(px + 13 * k + w, gy - 46 * k); x.moveTo(px - 6 * k, gy - 29 * k); x.lineTo(px - 13 * k - w, gy - 46 * k); }
+  else if (m === 'keying') { const d = sounderDown ? 3 * k : 0; x.moveTo(px - 6 * k, gy - 29 * k); x.lineTo(px - 14 * k, gy - 20 * k + d); x.moveTo(px + 6 * k, gy - 29 * k); x.lineTo(px + 8 * k, gy - 16 * k); }
+  else if (m === 'puzzled') { x.moveTo(px - 6 * k, gy - 29 * k); x.lineTo(px - 9 * k, gy - 16 * k); x.moveTo(px + 6 * k, gy - 29 * k); x.lineTo(px + 7 * k, gy - 38 * k); }
+  else { x.moveTo(px - 6 * k, gy - 29 * k); x.lineTo(px - 8 * k, gy - 16 * k); x.moveTo(px + 6 * k, gy - 29 * k); x.lineTo(px + 8 * k, gy - 16 * k); }
+  x.stroke(); x.lineCap = 'butt';
+  x.fillStyle = '#e8bf94'; x.beginPath(); x.arc(hx, hy, 6.5 * k, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#3a2416'; x.fillRect(hx - 8 * k, hy - 7 * k, 16 * k, 3 * k); x.fillRect(hx - 5 * k, hy - 12 * k, 10 * k, 6 * k); // a hat
+  if (m === 'puzzled') { x.fillStyle = '#9b3324'; x.font = '700 ' + Math.round(18 * k) + 'px Georgia,serif'; x.textAlign = 'center'; x.fillText('?', hx + 12 * k, hy - 10 * k); }
 }
 function brassBlock(a, b, w, h) { const g = x.createLinearGradient(a, 0, a + w, 0); g.addColorStop(0, '#7a5518'); g.addColorStop(0.5, '#f0cf7e'); g.addColorStop(1, '#7a5518'); x.fillStyle = g; x.fillRect(a, b, w, h); }
 function drawDesk(t, hint, now) {
@@ -845,6 +1082,7 @@ function frame(now) {
   if (!$('logS').classList.contains('on')) {
     drawTape(t, now);
     if (key && key.h > 0) drawKey(key);
+    if (job || run) drawLine(rectOf(document.querySelector('.win')), now);
     drawDesk(t, rectOf($('rx').classList.contains('on') ? $('rxhint') : $('txhint')), now);
   }
 }
@@ -872,10 +1110,12 @@ function drawTitle() {
 // ── start ──
 window.addEventListener('resize', () => { resize(); });
 resize(); setMute();
+$('devl').textContent = DEV_LINE;
 requestAnimationFrame(frame);
-showLog();
+// a new phone opens on the key with Red Butte waiting; a returning player opens on the day book
+if (!P.done[0] && !P.open) startShift(0, true); else showLog();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js?v=20261122b').catch(() => {}); });
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js?v=20261130a').catch(() => {}); });
 }
 // the app icon, drawn by the scene's own key and tape code (tools/icons.mjs calls this)
 window.SOUNDER_ICON = function (S, mask) {
@@ -892,7 +1132,7 @@ window.SOUNDER_ICON = function (S, mask) {
   keyPressed = was; x = keep; return c.toDataURL('image/png');
 };
 // read-only hooks for the play script and the look script
-window.SOUNDER_T = { renderOffline, get job() { return job; }, get run() { return run; }, fist, startShift, freeKey, P: () => P, keyDown, keyUp, letterEnd };
+window.SOUNDER_T = { renderOffline, get job() { return job; }, get run() { return run; }, get far() { return far; }, fist, startShift, freeKey, P: () => P, keyDown, keyUp, letterEnd };
 </script>
 </body>
 </html>
