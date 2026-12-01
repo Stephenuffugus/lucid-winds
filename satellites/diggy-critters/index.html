@@ -6,9 +6,9 @@
 <title>Diggy Critters</title>
 <meta name="description" content="A cozy dig-and-build game with critters you can invent.">
 <meta name="theme-color" content="#2f9fe0">
-<link rel="manifest" href="./manifest.webmanifest?v=20261130t">
-<link rel="icon" href="./icon-192.png?v=20261130t">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261130t">
+<link rel="manifest" href="./manifest.webmanifest?v=20261201d16">
+<link rel="icon" href="./icon-192.png?v=20261201d16">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261201d16">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;touch-action:none;overscroll-behavior:none}
@@ -56,6 +56,7 @@ body.pan #toast{top:auto;bottom:calc(86px + env(safe-area-inset-bottom))}
 .rb.dn,.rb.act{background:rgba(255,255,255,.42)}
 #jump{bottom:calc(110px + env(safe-area-inset-bottom))}
 #down{bottom:calc(200px + env(safe-area-inset-bottom));display:none}
+#down.dive{background:rgba(30,120,190,.55);border-color:rgba(200,245,255,.9)}
 #fly{bottom:calc(290px + env(safe-area-inset-bottom));width:72px;height:72px;right:20px;font-size:12px;display:none}
 #ring{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(0,0,0,.15);pointer-events:none;display:none}
 #pad{position:fixed;left:22px;bottom:calc(122px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;border:3px dashed rgba(255,255,255,.55);background:rgba(255,255,255,.12);pointer-events:none;transition:opacity .2s}
@@ -63,7 +64,7 @@ body.pan #toast{top:auto;bottom:calc(86px + env(safe-area-inset-bottom))}
 body.left #pad{left:auto;right:22px}
 #nub{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.75)}
 #wet,#hurt{position:fixed;inset:0;pointer-events:none}
-#wet{background:rgba(30,90,220,.4);display:none}
+#wet{background:linear-gradient(to bottom,rgba(200,248,255,.32),rgba(120,210,230,.08) 45%,rgba(10,60,110,.28));display:none}
 #hurt{background:rgba(230,30,30,.45);opacity:0;transition:opacity .35s}
 #card{margin:auto;max-width:430px;width:100%;background:#fffdf5;border:4px solid #3b2a1a;border-radius:18px;padding:16px 18px;box-shadow:0 8px 0 #3b2a1a;color:#3b2a1a}
 #card h1{margin:0 0 2px;font-size:30px}
@@ -189,7 +190,7 @@ body.left #pad{left:auto;right:22px}
 @keyframes hring{0%,40%{transform:scale(.4);opacity:0}50%{opacity:1}100%{transform:scale(1.3);opacity:0}}
 @keyframes hthumb{0%,100%{transform:translate(0,0)}25%{transform:translate(0,-30px)}50%{transform:translate(26px,-8px)}75%{transform:translate(-24px,4px)}}
 /* saved: a small green tick; not saved: an orange "!" that keeps trying (tap it to try now) */
-#savetick{position:fixed;left:50%;top:16px;margin-left:-19px;width:38px;height:38px;border-radius:50%;background:#3aa655;border:3px solid #fff;box-shadow:0 2px 0 rgba(0,0,0,.3);opacity:0;transform:scale(.6);transition:opacity .3s,transform .3s;pointer-events:none;z-index:8}
+#savetick{position:fixed;left:50%;top:86px;margin-left:-19px;width:38px;height:38px;border-radius:50%;background:#3aa655;border:3px solid #fff;box-shadow:0 2px 0 rgba(0,0,0,.3);opacity:0;transform:scale(.6);transition:opacity .3s,transform .3s;pointer-events:none;z-index:8}
 #savetick:after{content:"";position:absolute;left:11px;top:5px;width:9px;height:16px;border:solid #fff;border-width:0 4px 4px 0;transform:rotate(45deg)}
 #savetick.on{opacity:1;transform:scale(1)}
 #savewarn{position:fixed;left:50%;top:12px;margin-left:-32px;width:64px;height:64px;border-radius:50%;background:#f8963f;border:4px solid #fff;color:#fff;font:900 34px/1 system-ui,sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.3);display:none;z-index:13;animation:wpulse 1.6s infinite}
@@ -204,6 +205,40 @@ body.left .rb{right:auto;left:16px}body.left #fly{left:20px}body.big.left #fly{l
 body.calm *{transition:none!important;animation:none!important}body.calm .slot.on{transform:none}body.calm #hurt{display:none}
 /* picture mode for the arcade card: only through the test hook, never a visible control */
 body.hero #pad,body.hero #savetick,body.hero #savewarn,body.hero #hint,body.hero #stats,body.hero #tops,body.hero #map,body.hero #hot,body.hero #cross,body.hero #toast,body.hero .rb,body.hero #ring,body.hero #prog,body.hero #tags,body.hero #wet,body.hero #hurt{display:none!important}
+/* lane 3b: the critter wheel and the command badges */
+#cwheel{position:fixed;inset:0;z-index:15;display:none;background:rgba(10,20,40,.14)}
+.cwring{position:absolute;border-radius:50%;border:3px dashed rgba(255,255,255,.75);pointer-events:none}
+.cwb{position:absolute;width:68px;height:68px;border-radius:50%;border:3px solid #3b2a1a;background:#fffdf5;box-shadow:0 4px 0 #3b2a1a;padding:0;display:flex;align-items:center;justify-content:center;animation:cwpop .16s ease-out both}
+.cwb.on{background:#ffe98a;box-shadow:0 0 0 4px #ffd84a,0 4px 0 #3b2a1a}
+.cwb:active{transform:translateY(3px);box-shadow:0 1px 0 #3b2a1a}
+@keyframes cwpop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+#cbadges{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:3}
+.cbg{position:absolute;left:0;top:0;width:40px;height:40px;box-sizing:border-box;border-radius:50%;background:rgba(255,253,245,.93);border:2px solid #3b2a1a;display:none;transform-origin:20px 20px}
+.cbg svg{display:block;margin:3px}
+#mebadge{position:fixed;left:0;top:0;width:30px;height:30px;pointer-events:none;display:none;z-index:3}
+body.hero #cbadges,body.hero #cwheel,body.hero #mebadge{display:none!important}
+/* lane 3b: the Sky button and sheet */
+#skyb,#viewb{position:fixed;left:10px;width:64px;height:64px;border-radius:16px;border:3px solid rgba(255,255,255,.8);background:rgba(0,0,0,.35);padding:0;display:flex;align-items:center;justify-content:center;z-index:4}
+#skyb{top:80px}#viewb{top:152px}
+#skytint{position:fixed;inset:0;pointer-events:none;mix-blend-mode:soft-light;display:none;z-index:1}
+#skywrap{position:fixed;inset:0;z-index:14;display:none}
+#skysheet{position:absolute;left:0;right:0;bottom:0;background:#fffdf5;border-top:4px solid #3b2a1a;border-radius:20px 20px 0 0;padding:12px 10px calc(14px + env(safe-area-inset-bottom));max-height:72%;overflow-y:auto;color:#3b2a1a}
+.skrow{display:flex;gap:10px;align-items:center;justify-content:center;margin-bottom:8px}
+.skrow.sc{flex-wrap:wrap;gap:5px;padding:4px 0 6px}
+.skcol{display:flex;flex-direction:column;gap:8px}
+.skb{flex:0 0 auto;width:64px;height:64px;border-radius:14px;border:3px solid #3b2a1a;background:#fff;box-shadow:0 4px 0 #3b2a1a;padding:0;display:flex;align-items:center;justify-content:center}
+.skb.on,.skt.on{background:#ffe98a;box-shadow:0 0 0 4px #ffd84a,0 4px 0 #3b2a1a}
+.skt{flex:0 0 auto;width:64px;min-height:84px;border-radius:14px;border:3px solid #3b2a1a;background:#fff;box-shadow:0 4px 0 #3b2a1a;padding:5px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit;color:#3b2a1a}
+.skt svg{border-radius:8px;display:block}.skt b{font-size:12px;line-height:1.15;text-align:center}
+#dial{touch-action:none;width:160px;height:160px}#dial svg{display:block}#dial.lk svg{filter:grayscale(.65)}#dial.nope{animation:nope .3s}
+@keyframes nope{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+body.hero #skyb,body.hero #viewb,body.hero #skywrap{display:none!important}
+/* lane 3b: the View button and the zoom buttons of the stepped-back view */
+.zb{position:fixed;top:152px;width:64px;height:64px;border-radius:50%;border:3px solid rgba(255,255,255,.8);background:rgba(0,0,0,.35);padding:0;display:none;align-items:center;justify-content:center;z-index:4}
+#zin{left:84px}#zout{left:158px}
+body.sb .zb{display:flex}body.sb #cross{display:none}
+#viewb.top{background:rgba(255,216,74,.6)}
+body.hero .zb{display:none!important}
 @media (hover:hover) and (pointer:fine){.pc{display:list-item}.ph{display:none}.rb,#pad{display:none!important}}
 </style>
 </head>
@@ -214,7 +249,7 @@ body.hero #pad,body.hero #savetick,body.hero #savewarn,body.hero #hint,body.hero
 <div id="stats"></div>
 <div id="tops"><button id="frb" class="tb">😀</button><button id="goalb" class="tb">⭐</button><button id="craftb" class="tb">🔨</button><button id="makeb" class="tb">✨</button><button id="worldsb" class="tb" aria-label="My worlds">🌍</button></div>
 <canvas id="map" width="128" height="128"></canvas>
-<div id="tags"></div>
+<div id="tags"></div><div id="cbadges"></div><div id="mebadge"><svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true"><path d="M4 6h22L15 26z" fill="#f0507f" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></div><div id="cwheel"></div><div id="skytint"></div><button id="skyb" aria-label="Sky"></button><button id="viewb" aria-label="View"></button><button id="zin" class="zb" aria-label="Closer"></button><button id="zout" class="zb" aria-label="Farther"></button><div id="skywrap"><div id="skysheet"></div></div>
 <div id="toast"></div>
 <div id="pad"><div></div></div>
 <div id="ring"><div id="nub"></div></div>
@@ -251,23 +286,26 @@ body.hero #pad,body.hero #savetick,body.hero #savewarn,body.hero #hint,body.hero
 <script>
 (()=>{'use strict';
 // ONE switch for the "In development" line on the start card: set IN_DEV to '' to hide it
-const VERSION='0.3 (30 Nov 2026)',IN_DEV='In development · version '+VERSION;
+const VERSION='0.4 (1 Dec 2026)',IN_DEV='In development · version '+VERSION;
 // ONE switch for the designer's credit on the start card: '' hides it (and then no name is in this file);
 // to show it, set SHOW_CREDIT to the credit line the owner chooses (no name is written in any file)
 const SHOW_CREDIT='';
 const W=128,D=128,H=64,CS=16,WL=28,NCX=W/CS,NCZ=D/CS;
+// THE TALL SKY (lane 3a): you can build up to YMAX (2,048, so 2,000 blocks and more above the flat ground). Below H the world is the dense array as before;
+// above it, sparse 16 x 16 x 16 sections that exist only where something has been built (see SEC below).
+const YMAX=2048;
 const AIR=0,GRASS=1,DIRT=2,STONE=3,SAND=4,WOOD=5,LEAF=6,COAL=7,GOLD=8,GEM=9,ROCK=10,PLANK=11,BRICK=12,WATER=13,LAMP=14,RED=15,BLUE=16,PURP=17,
  COBBLE=18,SBRICK=19,GLASS=20,ROOF=21,SHELF=22,CHEST=23,FLR=24,FLOWY=25,TALLG=26,SNOWG=27,ICE=28,CACTUS=29,PINE=30,BEDB=31,YEL=32,GRN=33,WHITE=34,PUMP=35,MUSH=36,
  DOOR=37,DOORO=38,LADDER=39,FENCE=40,CRYSTAL=41,CRYSP=42,HAY=43,MBRICK=44,SANDB=45,CGLASS=46,CARPET=47,SLAB=48,SHELF2=49,MELON=50,CAKE=51,BOOM=52,FARM=53,
- WHEAT1=54,WHEAT2=55,WHEAT3=56,CARROT1=57,CARROT2=58,CARROT3=59,SPRING=60,GCHEST=61,CLOUD=62,CB0=63,GSTART=71,GFIN=72,GCHECK=73,COIN=74,BOUNCY=75,OOPS=76,PETBED=77,KEEP=78,NOTE0=79,NB=87;
+ WHEAT1=54,WHEAT2=55,WHEAT3=56,CARROT1=57,CARROT2=58,CARROT3=59,SPRING=60,GCHEST=61,CLOUD=62,CB0=63,GSTART=71,GFIN=72,GCHECK=73,COIN=74,BOUNCY=75,OOPS=76,PETBED=77,KEEP=78,NOTE0=79,LILY=87,NB=88;
 // tiles: [top, side, bottom]  (atlas is 8 columns x 16 rows of 16px tiles)
 const TILES=[null,[0,1,2],[2,2,2],[3,3,3],[4,4,4],[6,5,6],[7,7,7],[8,8,8],[9,9,9],[10,10,10],[11,11,11],[12,12,12],[13,13,13],[14,14,14],[15,15,15],[17,17,17],[18,18,18],[19,19,19],
  [20,20,20],[21,21,21],[22,22,22],[23,23,23],[12,24,12],[26,41,26],[27,27,27],[28,28,28],[29,29,29],[30,31,2],[32,32,32],[34,33,34],[35,35,35],[36,37,12],[38,38,38],[39,39,39],[40,40,40],[44,43,44],[42,42,42],
  [12,45,12],[12,45,12],[46,46,46],[73,47,73],[48,48,48],[49,49,49],[50,51,50],[52,52,52],[53,54,53],[55,55,55],[56,56,56],[57,58,57],[12,59,12],[60,61,60],[62,63,12],[64,65,64],[66,2,2],
  [67,67,67],[68,68,68],[69,69,69],[70,70,70],[71,71,71],[72,72,72],[74,75,3],[77,76,77],[78,78,78],
- [79,79,79],[80,80,80],[81,81,81],[82,82,82],[83,83,83],[84,84,84],[85,85,85],[86,86,86],[87,94,94],[88,88,88],[89,94,94],[90,90,90],[91,92,92],[93,93,93],[95,95,95],[96,97,96],[98,98,98],[99,99,99],[100,100,100],[101,101,101],[102,102,102],[103,103,103],[104,104,104],[105,105,105]];
+ [79,79,79],[80,80,80],[81,81,81],[82,82,82],[83,83,83],[84,84,84],[85,85,85],[86,86,86],[87,94,94],[88,88,88],[89,94,94],[90,90,90],[91,92,92],[93,93,93],[95,95,95],[96,97,96],[98,98,98],[99,99,99],[100,100,100],[101,101,101],[102,102,102],[103,103,103],[104,104,104],[105,105,105],[117,117,117]];
 const PLACE=[GRASS,DIRT,STONE,COBBLE,SAND,WOOD,PLANK,BRICK,SBRICK,MBRICK,SANDB,SLAB,GLASS,CGLASS,ROOF,LEAF,PINE,LAMP,CRYSTAL,CRYSP,DOOR,LADDER,FENCE,SHELF,SHELF2,CHEST,BEDB,CARPET,HAY,
- RED,YEL,GRN,BLUE,PURP,WHITE,SNOWG,ICE,CACTUS,PUMP,MELON,CAKE,BOOM,CLOUD,SPRING,GSTART,GCHECK,GFIN,COIN,BOUNCY,OOPS,CB0,CB0+1,CB0+2,CB0+3,CB0+4,CB0+5,CB0+6,CB0+7,FLR,FLOWY,TALLG,MUSH,PETBED,KEEP,NOTE0,NOTE0+1,NOTE0+2,NOTE0+3,NOTE0+4,NOTE0+5,NOTE0+6,NOTE0+7];
+ RED,YEL,GRN,BLUE,PURP,WHITE,SNOWG,ICE,WATER,LILY,CACTUS,PUMP,MELON,CAKE,BOOM,CLOUD,SPRING,GSTART,GCHECK,GFIN,COIN,BOUNCY,OOPS,CB0,CB0+1,CB0+2,CB0+3,CB0+4,CB0+5,CB0+6,CB0+7,FLR,FLOWY,TALLG,MUSH,PETBED,KEEP,NOTE0,NOTE0+1,NOTE0+2,NOTE0+3,NOTE0+4,NOTE0+5,NOTE0+6,NOTE0+7];
 const NAMES={[GRASS]:'Grass',[DIRT]:'Dirt',[STONE]:'Stone',[COBBLE]:'Cobble',[SAND]:'Sand',[WOOD]:'Wood log',[PLANK]:'Planks',[BRICK]:'Bricks',[SBRICK]:'Stone bricks',[MBRICK]:'Mossy bricks',
  [SANDB]:'Sandstone',[SLAB]:'Step slab',[GLASS]:'Glass',[CGLASS]:'Rainbow glass',[ROOF]:'Roof tiles',[LEAF]:'Leaves',[PINE]:'Pine needles',[LAMP]:'Lamp',[CRYSTAL]:'Sky crystal',[CRYSP]:'Pink crystal',
  [DOOR]:'Door',[LADDER]:'Ladder',[FENCE]:'Fence',[SHELF]:'Bookshelf',[SHELF2]:'Jar shelf',[CHEST]:'Chest',[BEDB]:'Bed',[CARPET]:'Rug',[HAY]:'Hay bale',[RED]:'Red block',[YEL]:'Yellow block',
@@ -275,6 +313,7 @@ const NAMES={[GRASS]:'Grass',[DIRT]:'Dirt',[STONE]:'Stone',[COBBLE]:'Cobble',[SA
  [BOOM]:'Boom Block',[FLR]:'Red flower',[FLOWY]:'Yellow flower',[TALLG]:'Tall grass',[MUSH]:'Mushroom',[FARM]:'Farm dirt',[CLOUD]:'Cloud block',[SPRING]:'Stone Spring',[GCHEST]:'Treasure chest',
  [GSTART]:'Start block',[GFIN]:'Finish block',[GCHECK]:'Checkpoint',[COIN]:'Coin',[BOUNCY]:'Bouncy pad',[OOPS]:'Oops block',[PETBED]:'Pet bed',[KEEP]:'Keepsake chest'};
 for(let i=0;i<8;i++)NAMES[CB0+i]='My block '+(i+1);
+NAMES[WATER]='Water';NAMES[LILY]='Lily pad';
 const SOLFA=['Do','Re','Mi','Fa','So','La','Ti','high Do'],NOTEF=[261.63,293.66,329.63,349.23,392,440,493.88,523.25];
 for(let i=0;i<8;i++)NAMES[NOTE0+i]='Music block: '+SOLFA[i];
 const isNote=b=>b>=NOTE0&&b<NOTE0+8;
@@ -284,10 +323,11 @@ SOLID[AIR]=SOLID[WATER]=0;OPAQUE[AIR]=OPAQUE[WATER]=OPAQUE[GLASS]=0;
 // SHAPE: 1 half slab, 2 thin rug, 3 ladder panel, 4 open door panel
 SHAPE[SLAB]=1;SHAPE[CARPET]=2;SHAPE[PETBED]=2;SHAPE[LADDER]=3;SHAPE[DOORO]=4;SHAPE[COIN]=5; // 5 = not meshed, drawn as a spinning coin
 for(const b of[CARPET,LADDER,DOORO,COIN,PETBED])SOLID[b]=0;
-for(const b of[SLAB,CARPET,LADDER,DOORO,FENCE,CGLASS,COIN,PETBED])OPAQUE[b]=0;
+for(const b of[SLAB,CARPET,LADDER,DOORO,FENCE,CGLASS,COIN,PETBED,LILY])OPAQUE[b]=0;
+SHAPE[LILY]=6; // 6 = a lily pad: it lives in the top water cell, the water is drawn around it and you can stand on it
 EMIT[LAMP]=EMIT[CRYSTAL]=EMIT[CRYSP]=1;
 const HALF=SHAPE.map(s=>s===1?1:0);
-for(const b of[LEAF,PINE,HAY,CARPET,LADDER,CAKE,BOOM,CLOUD,GCHEST,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,PETBED])HARD[b]=1;
+for(const b of[LEAF,PINE,HAY,CARPET,LADDER,CAKE,BOOM,CLOUD,GCHEST,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,PETBED,LILY])HARD[b]=1;
 for(let i=0;i<8;i++)HARD[CB0+i]=2;
 for(let i=0;i<8;i++)HARD[NOTE0+i]=2;
 for(const b of[GRASS,DIRT,SAND,SNOWG,RED,BLUE,PURP,YEL,GRN,WHITE,CACTUS,GLASS,PUMP,LAMP,BEDB,ICE,DOOR,DOORO,FENCE,CGLASS,SHELF2,MELON,FARM])HARD[b]=2;
@@ -296,8 +336,10 @@ for(const b of[COAL,GOLD,GEM])HARD[b]=5;
 const isCrop=b=>b>=WHEAT1&&b<=CARROT3;
 // items (non-block things) use negative ids in inventory/hotbar
 const ITEMS={'-1':{n:'Apple',e:'🍎',food:3},'-2':{n:'Bread',e:'🍞',food:4},'-3':{n:'Carrot',e:'🥕',food:2},'-4':{n:'Melon slice',e:'🍉',food:2},
- '-5':{n:'Wheat',e:'🌾',food:0},'-6':{n:'Wheat seeds',e:'🌱',badge:'🌾',plant:WHEAT1},'-7':{n:'Carrot seeds',e:'🌱',badge:'🥕',plant:CARROT1},'-8':{n:'Critter cookie',e:'🍪',food:1,treat:1}};
-const ITEM_ORDER=[-1,-2,-3,-4,-8,-6,-7,-5];
+ '-5':{n:'Wheat',e:'🌾',food:0},'-6':{n:'Wheat seeds',e:'🌱',badge:'🌾',plant:WHEAT1},'-7':{n:'Carrot seeds',e:'🌱',badge:'🥕',plant:CARROT1},'-8':{n:'Critter cookie',e:'🍪',food:1,treat:1},
+ '-9':{n:'Bucket',e:'🪣',bucket:1,get badge(){return gst&&gst.bk?'💧':''}}};
+const ITEM_ORDER=[-1,-2,-3,-4,-8,-6,-7,-5,-9];
+const BUCKET=-9;
 const TIERS=[{n:'Starter pickaxe',s:''},{n:'Wood pickaxe',s:'W'},{n:'Stone pickaxe',s:'S'},{n:'Gold pickaxe',s:'G'},{n:'Gem pickaxe',s:'💎'}];
 const $=id=>document.getElementById(id);
 
@@ -347,7 +389,7 @@ function applySave(s){
   if(game==='hunt'&&!saved.seed)tier=4;
   // crops keep growing a little while you are away (capped at 5 minutes)
   if(saved.at){const away=(Date.now()-saved.at)/1000;if(away>0)ptime+=Math.min(300,away)}
-  if(!saved.seed)gst.wv=2;
+  if(!saved.seed)gst.wv=3; // world version: 2 = the inviting first views, 3 = water in the flat world and on Sky Island (lane 3a); older worlds keep their own land
 }
 applySave({});
 let sets={sens:2,snd:1,mus:0,big:0,left:0};try{const s=store&&JSON.parse(store.getItem(SETKEY)||'null');if(s)sets=Object.assign(sets,s)}catch(e){}
@@ -385,9 +427,12 @@ const awake=()=>worlds.filter(w=>!w.sleep).sort((a,b)=>b.at-a.at);
 const lastOf=k=>awake().find(w=>w.kind===k||(k==='card'&&w.game==='card'));
 function newId(){return 'w'+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36)}
 // a save object -> the record written to IndexedDB (and back); blocks as a binary buffer, everything else as today
-function toRec(o){const r=Object.assign({},o);delete r.diffs;r.blocks=packDiffs(o.diffs||{}).buffer;return r}
+function toRec(o){const r=Object.assign({},o);delete r.diffs;r.blocks=packDiffs(o.diffs||{}).buffer;const h=packHi(o.diffs||{});if(h.length)r.hi=h.buffer;return r}
+// (lane 3a) the tall sky's blocks: one Uint32 each, (index - W*D*H)*128 + block id; ids are below 128 and the index below 2^25, so it fits
+function packHi(df){const a=[];for(const k in df){const i=+k,b=df[k];if(i>=W*D*H&&i<W*D*YMAX&&b>=0&&b<128)a.push((i-W*D*H)*128+b)}return new Uint32Array(a)}
 function fromRec(r){if(!r||typeof r!=='object'||!(r.seed>0)||!(r.blocks instanceof ArrayBuffer)||r.blocks.byteLength%4)return null;
-  const o=Object.assign({},r);delete o.blocks;o.diffs=unpackDiffs(new Uint32Array(r.blocks));return o}
+  const o=Object.assign({},r);delete o.blocks;delete o.hi;o.diffs=unpackDiffs(new Uint32Array(r.blocks));
+  if(r.hi instanceof ArrayBuffer&&r.hi.byteLength%4===0){const a=new Uint32Array(r.hi);for(let j=0;j<a.length;j++){const v=a[j];o.diffs[W*D*H+Math.floor(v/128)]=v%128}}return o}
 // newest snapshot that reads back cleanly; an unreadable newest one falls back to the one before
 async function loadWorld(id){const s=await DB.snaps(id);for(let i=s.v.length-1;i>=0;i--){let o=null;try{o=fromRec(s.v[i])}catch(e){}if(o){if(i<s.v.length-1)console.log('diggy: world '+id+' came back from an older snapshot');return o}}return null}
 // ----- writing: batched, one write at a time, retried until it works; a picture shows how it went -----
@@ -432,13 +477,24 @@ function saveSoon(quiet){if(!quiet)dirtyTick=true;if(saveT||netGuest)return;save
 const world=new Uint8Array(W*D*H),heights=new Int16Array(W*D),biome=new Uint8Array(W*D);
 let villages=[],caves=[],places=[],tower=null,voidW=false,home=null,huntSpots=[],skyIsl=[];
 const I=(x,y,z)=>(y*D+z)*W+x;
-function getBlock(x,y,z){if(y>=H)return AIR;if(y<0)return voidW?AIR:ROCK;if(x<0||z<0||x>=W||z>=D)return ROCK;return world[(y*D+z)*W+x]}
+function getBlock(x,y,z){if(y>=H){if(y>=YMAX||x<0||z<0||x>=W||z>=D)return AIR;return hiGet(x,y,z)}if(y<0)return voidW?AIR:ROCK;if(x<0||z<0||x>=W||z>=D)return ROCK;return world[(y*D+z)*W+x]}
 const solidAt=(x,y,z)=>SOLID[getBlock(x,y,z)]===1;
 function hash(x,y,z){let n=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(z,1274126177)^seed;n=Math.imul(n^(n>>>13),1103515245);return((n^(n>>>16))>>>0)/4294967296}
 function vn(x,z){const xi=Math.floor(x),zi=Math.floor(z);let fx=x-xi,fz=z-zi;fx=fx*fx*(3-2*fx);fz=fz*fz*(3-2*fz);
   const a=hash(xi,7,zi),b=hash(xi+1,7,zi),c=hash(xi,7,zi+1),d=hash(xi+1,7,zi+1);return a+(b-a)*fx+(c-a)*fz+(a-b-c+d)*fx*fz}
 function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function topSolid(x,z){let y=H-1;while(y>0&&!solidAt(x,y,z))y--;return y}
+// THE TALL SKY: SEC maps a section key to a Uint8Array(4096) of its blocks (with .n = how many are not air; an emptied section is dropped);
+// SECM maps the same key to the section's mesh. key = ((y>>4)*NCZ+(z>>4))*NCX+(x>>4); a block's diff index is I(x,y,z) as below (it fits 25 bits).
+const SEC=new Map(),SECM=new Map(),WDH=W*D*H;
+const secKey=(x,y,z)=>((y>>4)*NCZ+(z>>4))*NCX+(x>>4),secLi=(x,y,z)=>((y&15)*16+(z&15))*16+(x&15);
+function hiGet(x,y,z){const s=SEC.get(secKey(x,y,z));return s?s[secLi(x,y,z)]:AIR}
+function hiSet(x,y,z,b){const k=secKey(x,y,z);let s=SEC.get(k);if(!s){if(b===AIR)return;s=new Uint8Array(4096);s.n=0;SEC.set(k,s);SECM.set(k,{k,cx:x>>4,sy:y>>4,cz:z>>4,buf:null,count:0,wbuf:null,wcount:0,dirty:true})}
+  const li=secLi(x,y,z),o=s[li];if(o===b)return;s[li]=b;s.n+=(b!==AIR?1:0)-(o!==AIR?1:0);
+  if(s.n<=0){SEC.delete(k);const m=SECM.get(k);if(m){if(m.buf)gl.deleteBuffer(m.buf);if(m.wbuf)gl.deleteBuffer(m.wbuf);SECM.delete(k)}}}
+const xyzOf=i=>{const y=Math.floor(i/(W*D)),r=i-y*W*D,z=Math.floor(r/W);return[r-z*W,y,z]};
+const hiAt=i=>{const c=xyzOf(i);return hiGet(c[0],c[1],c[2])};
+function secClear(){for(const m of SECM.values()){if(m.buf)gl.deleteBuffer(m.buf);if(m.wbuf)gl.deleteBuffer(m.wbuf)}SEC.clear();SECM.clear()}
 
 function buildHouse(cx,cz,w,d,R){
   let mn=99,mx=0;
@@ -465,11 +521,11 @@ function buildHouse(cx,cz,w,d,R){
   return{x:cx,z:cz,w,d,dx:mxx,dz:cz-1};
 }
 function gen(){
-  world.fill(0);villages=[];caves=[];places=[];tower=null;home=null;huntSpots=[];skyIsl=[];
+  world.fill(0);secClear();villages=[];caves=[];places=[];tower=null;home=null;huntSpots=[];skyIsl=[];
   voidW=G.world==='sky'||G.world==='one';
   if(G.world==='normal'){genNormal();if(game==='hunt')genHunt()}
   else{heights.fill(0);biome.fill(0);if(G.world==='sky')genSky();else if(G.world==='one')genOne();else genFlat()}
-  for(const k in diffs){const i=+k;if(i>=0&&i<world.length)world[i]=diffs[k]}
+  for(const k in diffs){const i=+k;if(i>=0&&i<world.length)world[i]=diffs[k];else if(i>=WDH&&i<W*D*YMAX){const c=xyzOf(i);hiSet(c[0],c[1],c[2],diffs[k])}}
   if(typeof LAMPS!=='undefined')LAMPS.fill(null);
 }
 function genNormal(){
@@ -603,6 +659,10 @@ function genSky(){
   // sandy island
   [x,z]=at(2,24);blob(x,y-1,z,3.4,4,SAND,SAND,SANDB);
   world[I(x+1,y,z)]=CACTUS;world[I(x+1,y+1,z)]=CACTUS;world[I(x-1,y,z+1)]=CHEST;world[I(x-2,y,z-1)]=MELON;
+  // (lane 3a, new worlds) a little oasis pool on the sandy island, with a lily pad; only cells walled in by sand all round
+  if(gst.wv>=3){const pc=[[0,-1],[-1,-1],[0,-2],[-1,-2]],inP=(dx,dz)=>pc.some(p=>p[0]===dx&&p[1]===dz);
+    const okc=pc.filter(([dx,dz])=>SOLID[world[I(x+dx,y-2,z+dz)]]&&[[1,0],[-1,0],[0,1],[0,-1]].every(([a,b])=>inP(dx+a,dz+b)||SOLID[world[I(x+dx+a,y-1,z+dz+b)]])&&world[I(x+dx,y,z+dz)]===AIR);
+    for(const[dx,dz]of okc)world[I(x+dx,y-1,z+dz)]=WATER;if(okc.length>2)world[I(x+okc[0][0],y-1,z+okc[0][1])]=LILY}
   skyIsl.push({k:'desert',x,z,y:y-1});
   // snowy island with a little pine
   [x,z]=at(3,28);blob(x,y+2,z,3.4,4,SNOWG,DIRT,ICE);
@@ -635,6 +695,21 @@ function genFlat(){
     for(let dy=1;dy<=th;dy++)world[I(tx,30+dy,tz)]=WOOD;
     for(const[x,z,b]of[[59,59,FLR],[60,61,FLOWY],[66,61,FLR],[67,59,FLOWY],[58,57,TALLG],[66,57,TALLG]])world[I(x,31,z)]=b;
     home={x:63,y:31,z:67,yaw:0,pitch:-.12,flat:1}}
+  if(game==='flat'&&gst.wv>=3)flatWater();
+}
+// WATER IN THE FLAT WORLD (lane 3a, new worlds only): a round pond to the left of the start (its top level with the grass, sand round the edge, three lily pads)
+// and a sandy bay of sea to the west that joins the sea at the world's edge, with beach steps one block high, so you can always walk out
+function flatWater(){
+  const set=(x,y,z,b)=>{if(x>=0&&z>=0&&x<W&&z<D&&y>=0&&y<H)world[I(x,y,z)]=b};
+  const pcx=49,pcz=57;
+  for(let z=pcz-8;z<=pcz+8;z++)for(let x=pcx-9;x<=pcx+9;x++){const e=((x-pcx)/6.3)**2+((z-pcz)/5.2)**2+(hash(x,9,z)-.5)*.18;
+    if(e<1){const dep=e<.25?3:e<.6?2:1;for(let y=30;y>30-dep;y--)set(x,y,z,WATER);set(x,30-dep,z,SAND);heights[z*W+x]=30-dep}
+    else if(e<1.45){set(x,30,z,SAND);for(let y=31;y<34;y++)if(PLANT[world[I(x,y,z)]])set(x,y,z,AIR)}}
+  for(const[x,z]of[[pcx-2,pcz-1],[pcx+2,pcz+1],[pcx-1,pcz+2]])if(world[I(x,30,z)]===WATER)set(x,30,z,LILY);
+  for(let z=0;z<D;z++){const sx=34+4*Math.sin(z*.15)+2*Math.sin(z*.37+1)-Math.max(0,Math.abs(z-68)-34)*1.4;
+    for(let x=0;x<W;x++){const s=sx-x;if(s<=0)continue;
+      if(s>3){const dep=Math.min(6,1+Math.floor((s-3)/2.2));for(let y=30;y>28;y--)set(x,y,z,AIR);for(let y=28;y>28-dep;y--)set(x,y,z,WATER);set(x,28-dep,z,SAND);heights[z*W+x]=28-dep}
+      else{const top=s>2?28:s>1?29:30;for(let y=30;y>top;y--)set(x,y,z,AIR);for(let y=top;y>top-3;y--)set(x,y,z,SAND);heights[z*W+x]=top}}}
 }
 // Treasure Hunt: ten golden chests hidden around a normal world (tower, cave, houses, underwater, treetops, buried, and out in the open)
 function genHunt(){
@@ -729,6 +804,25 @@ const FOG_WORLD=[46,1/40,0];
 gl.enableVertexAttribArray(aP);gl.enableVertexAttribArray(aT);gl.enableVertexAttribArray(aC);
 gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.uniform2f(uGr,1,1);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
 function bindAttr(){gl.vertexAttribPointer(aP,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(aT,2,gl.FLOAT,false,32,12);gl.vertexAttribPointer(aC,3,gl.FLOAT,false,32,20)}
+// WATER (lane 3a, 30 Nov): its own see-through pass, drawn after everything solid. Same vertex layout as the blocks (so bindAttr works for both):
+// p = position, t = (how deep the water is under this face 0..1, kind: 1 top face, .5 a side corner on the surface that ripples with it, 0 still), c.r = baked light.
+// md = (fancy: ripples and sun sparkle, eye under water, opaque: the sea at the world's edge)
+const wprog=gl.createProgram();
+gl.attachShader(wprog,sh(gl.VERTEX_SHADER,'attribute vec3 p;attribute vec2 t;attribute vec3 c;uniform mat4 m;uniform float tv;uniform float wv;varying vec3 vP;varying vec2 vT;varying float vL;varying float vD;void main(){vec3 q=p;if(t.y>0.4&&wv>0.5)q.y+=0.03*sin(q.x*1.7+tv*1.3)*sin(q.z*1.3+tv*1.1);gl_Position=m*vec4(q,1.0);vP=q;vT=t;vL=c.r;vD=gl_Position.w;}'));
+gl.attachShader(wprog,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec3 sky;uniform float light;uniform vec3 fg;uniform vec3 eye;uniform float tm;uniform vec3 md;varying vec3 vP;varying vec2 vT;varying float vL;varying float vD;'+
+ 'void main(){float top=step(0.9,vT.y),dp=clamp(vT.x,0.0,1.0);vec3 col=mix(vec3(0.26,0.8,0.84),vec3(0.08,0.46,0.7),dp);vec3 v=normalize(eye-vP);vec3 n=vec3(0.0,1.0,0.0);float sp=0.0;'+
+ 'if(md.x>0.5&&top>0.5){float a=vP.x*2.1+tm*1.4,b=vP.z*1.7-tm*1.1,e=(vP.x+vP.z)*3.3+tm*2.3;n=normalize(vec3(0.09*cos(a)+0.05*cos(e),1.0,0.09*cos(b)+0.05*cos(e)));'+
+ 'vec3 h=normalize(normalize(vec3(0.55,0.75,0.3))+v);sp=pow(max(dot(n,h),0.0),120.0)*2.2;col+=vec3(0.05,0.06,0.05)*sin(a)*sin(b);}'+
+ 'float fr=top*pow(1.0-abs(dot(n,v)),3.0)*(1.0-md.y);col=mix(col,sky,fr*0.35);col*=light*mix(1.0,vL,0.8);col+=vec3(1.0,0.97,0.86)*sp*light*light*(1.0-md.y);'+
+ 'float al=top>0.5?mix(0.6,0.88,dp)+fr*0.2:mix(0.6,0.82,dp);if(md.y>0.5)al=top>0.5?0.62:0.4;if(md.y>0.5&&top>0.5)col=mix(col,vec3(0.75,0.95,1.0)*light,0.45);if(md.z>0.5)al=1.0;'+
+ 'float f=max(fg.z,clamp((vD-fg.x)*fg.y,0.0,1.0));gl_FragColor=vec4(mix(col,sky,f),mix(min(al,1.0),1.0,f));}'));
+gl.bindAttribLocation(wprog,aP,'p');gl.bindAttribLocation(wprog,aT,'t');gl.bindAttribLocation(wprog,aC,'c');gl.linkProgram(wprog);if(!gl.getProgramParameter(wprog,gl.LINK_STATUS))console.log('diggy: water program',gl.getProgramInfoLog(wprog));
+const WU={};for(const k of['m','sky','light','fg','eye','tm','md','tv','wv'])WU[k]=gl.getUniformLocation(wprog,k);
+// where the water pass is told what the frame looks like (set once a frame by waterEnv)
+const WS={vp:null,sky:[1,1,1],fog:null,uw:0,ms:0,n:0},UWC=[.16,.52,.64],FOG_UW=[0,1/15,.12];
+function useWater(opaque){gl.useProgram(wprog);gl.uniformMatrix4fv(WU.m,false,WS.vp);gl.uniform3fv(WU.sky,WS.sky);gl.uniform1f(WU.light,light);gl.uniform3fv(WU.fg,WS.fog);
+  {const e=eyeAt();gl.uniform3f(WU.eye,e[0],e[1],e[2])}const tm=calmNow()?0:nowS%1000;gl.uniform1f(WU.tm,tm);gl.uniform1f(WU.tv,tm);gl.uniform1f(WU.wv,AOON);gl.uniform3f(WU.md,AOON,WS.uw,opaque?1:0)}
+function doneWater(){gl.useProgram(prog)}
 
 // ---------- texture atlas (painted in code) ----------
 const AW=128,AH=256,atlas=document.createElement('canvas');atlas.width=AW;atlas.height=AH;
@@ -919,6 +1013,9 @@ let atlasPx;
   const scales=(off)=>(x,y)=>{for(let r=3;r>=0;r--){const cy=2+r*4.5;for(let k=-1;k<3;k++){const cx=k*8+((r%2)*4+off)%8+.5,dx=x+.5-cx,dy=y+.5-cy,dd=Math.hypot(dx,dy);
       if(dd<=3.4){if(dd>2.4&&dy>.3)return TP.grassD;if(dx+dy<-1.6&&dd<2.6)return TP.grassL;return TP.grass}}}return TP.grassD};
   T(7,scales(0));T(116,scales(7));
+  // (lane 3a) a lily pad: a round leaf with its notch, a lit upper-left rim, a darker lower rim and three veins; see-through around it
+  T(117,(x,y)=>{const dx=x+.5-8,dy=y+.5-8,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);if(r>7.3||(r>1.3&&Math.abs(a-.7)<.3))return[0,0,0,0];
+    if(r>6.1)return dx+dy>0?TP.grassD:TP.grassL;if(r<1.5||(r>2&&r<5.4&&Math.abs(Math.sin((a+.2)*1.5))<.1))return TP.grassD;return TP.grass});
   T(106,(x,y)=>(x>=3&&x<=4&&(y===4||y===5))||(x>=11&&x<=12&&(y===11||y===12))?TP.grassL:TP.grass);
   T(107,(x,y)=>ov(x,y,10,6,1.1,1.1)?TP.gold:ov(x,y,10,6,2.6,2.6)?TP.white:ov(x,y-1,10,6,2.6,2.6)?TP.grassD:TP.grass);
   T(109,(x,y)=>ov(x,y,6.5,9.5,2.2,1.5)?TP.pink:ov(x,y-1,6.5,9.5,2.2,1.5)?TP.sandD:TP.sand);
@@ -972,7 +1069,7 @@ const ORDF=[0,1,3,1,2,3],AOL=[.42,.62,.82,1],AOV=[1,1,1,1];let AOON=1;
 const AOO=FACES.map(F=>{const d=F.d,ax=[0,1,2].filter(i=>!d[i]);return F.c.map(p=>{const e=(i,sg)=>{const v=d.slice();v[i]+=sg;return v},sa=p[ax[0]]?1:-1,sb=p[ax[1]]?1:-1,s1=e(ax[0],sa),s2=e(ax[1],sb),c=s1.slice();c[ax[1]]+=sb;return[...s1,...s2,...c]})});
 const XQ=[[[.08,0,.08],[.92,0,.92],[.92,1,.92],[.08,1,.08]],[[.08,0,.92],[.92,0,.08],[.92,1,.08],[.08,1,.92]]];
 const chunks=[];
-for(let i=0;i<NCX*NCZ;i++)chunks.push({buf:gl.createBuffer(),count:0,dirty:true});
+for(let i=0;i<NCX*NCZ;i++)chunks.push({buf:gl.createBuffer(),count:0,dirty:true,wbuf:gl.createBuffer(),wcount:0});
 const TU=1/8,TV=1/16,EU=TU/4+.0002,EV=TV/4+.0001;
 let cb=new Float32Array(1<<19),cbN=0;
 function cv8c(x,y,z,u,v,r,g,b){if(cbN+8>cb.length){const nb=new Float32Array(cb.length*2);nb.set(cb);cb=nb}
@@ -983,7 +1080,7 @@ function cv8(x,y,z,u,v,r){if(cbN+8>cb.length){const nb=new Float32Array(cb.lengt
 function boxFaces(x,y,z,x0,y0,z0,x1,y1,z1,tl,em){
   for(let f=0;f<6;f++){const F=FACES[f],d=F.d;
     const onEdge=(d[0]===1&&x1===1)||(d[0]===-1&&x0===0)||(d[1]===1&&y1===1)||(d[1]===-1&&y0===0)||(d[2]===1&&z1===1)||(d[2]===-1&&z0===0);
-    if(onEdge){const nx=x+d[0],ny=y+d[1],nz=z+d[2];if(ny<H&&(ny<0||nx<0||nz<0||nx>=W||nz>=D||OPAQUE[world[(ny*D+nz)*W+nx]]))continue}
+    if(onEdge){const nx=x+d[0],ny=y+d[1],nz=z+d[2];if(ny>=H?OPAQUE[getBlock(nx,ny,nz)]:(ny<0||nx<0||nz<0||nx>=W||nz>=D||OPAQUE[world[(ny*D+nz)*W+nx]]))continue}
     const t=f===2?tl[0]:f===3?tl[2]:tl[1],tx=t%8,ty=t>>3,u0=tx*TU+EU,u1=(tx+1)*TU-EU,vt=ty*TV+EV,vb=(ty+1)*TV-EV;
     const side=f!==2&&f!==3,vTop=side?vt+(1-y1)*(vb-vt):vt,vBot=side?vt+(1-y0)*(vb-vt):vb,s=em?3:lit(x+(onEdge?d[0]:0),y+(onEdge?d[1]:0),z+(onEdge?d[2]:0)),c=F.c,T=em?[1,1,1]:FT[f];
     for(let j=0;j<6;j++){const k=ORD[j],p=c[k];
@@ -1001,21 +1098,29 @@ function lit(nx,ny,nz){const tx=nx-lX0+1,tz=nz-lZ0+1,t=(tx>=0&&tz>=0&&tx<18&&tz<
   for(let i=0;i<lampL.length;i+=3){const dx=lampL[i]-nx-.5,dy=lampL[i+1]-ny-.5,dz=lampL[i+2]-nz-.5;if(dx>6.5||dx<-6.5||dz>6.5||dz<-6.5||dy>6.5||dy<-6.5)continue;
     const d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d<6.5){L+=(1-d/6.5)*.5;if(L>=1.15)return 1.15}}
   return L>1.15?1.15:L}
-const occ=(x,y,z)=>y<0||y>=H||x<0||z<0||x>=W||z>=D?0:OPAQUE[world[(y*D+z)*W+x]];
-function buildChunk(cx,cz){
-  cbN=0;const x0=cx*CS,z0=cz*CS;lX0=x0;lZ0=z0;lampL=[];
-  for(let z=-1;z<=16;z++)for(let x=-1;x<=16;x++){const wx=x0+x,wz=z0+z;let y=0;if(wx>=0&&wz>=0&&wx<W&&wz<D){y=H-1;while(y>0){const b=world[(y*D+wz)*W+wx];if(OPAQUE[b]&&b!==LEAF&&b!==PINE)break;y--}}TOPL[(z+1)*18+x+1]=y}
-  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const L=chunkLamps(cx+dx,cz+dz);for(let i=0;i<L.length;i+=3)if(L[i]>x0-7&&L[i]<x0+23&&L[i+2]>z0-7&&L[i+2]<z0+23)lampL.push(L[i],L[i+1],L[i+2])}
-  // a field of hundreds of lamps would make every face slow: keep the 96 nearest the middle of the chunk (light is full there anyway)
-  if(lampL.length>96){const c=[];for(let i=0;i<lampL.length;i+=3)c.push([(lampL[i]-x0-8)**2+(lampL[i+2]-z0-8)**2,i]);c.sort((a,b)=>a[0]-b[0]);const n=[];for(let j=0;j<32;j++){const i=c[j][1];n.push(lampL[i],lampL[i+1],lampL[i+2])}lampL=n}
-  for(let y=0;y<H;y++)for(let z=z0;z<z0+CS;z++)for(let x=x0;x<x0+CS;x++){
-    const b=world[(y*D+z)*W+x];if(b===AIR)continue;
+const occ=(x,y,z)=>y<0||x<0||z<0||x>=W||z>=D?0:y>=H?OPAQUE[getBlock(x,y,z)]:OPAQUE[world[(y*D+z)*W+x]];
+// water faces go to their own list (drawn later, see-through); the top of the water is .12 below the cell top, sides that reach the surface ripple with it
+let wb=new Float32Array(1<<15),wbN=0;
+const isWet=b=>b===WATER||b===LILY;
+function wv(x,y,z,dp,kind,s){if(wbN+8>wb.length){const nb=new Float32Array(wb.length*2);nb.set(wb);wb=nb}wb[wbN++]=x;wb[wbN++]=y;wb[wbN++]=z;wb[wbN++]=dp;wb[wbN++]=kind;wb[wbN++]=s;wb[wbN++]=s;wb[wbN++]=s}
+function waterFaces(x,y,z){
+  const surf=!isWet(getBlock(x,y+1,z)),low=surf?.12:0;
+  let n=0;while(n<8&&y-n>=0&&isWet(getBlock(x,y-n,z)))n++;const dp=Math.min(1,(n-.5)/5);
+  for(let f=0;f<6;f++){const F=FACES[f],nx=x+F.d[0],ny=y+F.d[1],nz=z+F.d[2];let nb;
+    if(ny>=H)nb=getBlock(nx,ny,nz);else if(ny<0)continue;else if(nx<0||nz<0||nx>=W||nz>=D){if(voidW||y<WL-1)continue;nb=AIR}else nb=world[(ny*D+nz)*W+nx];
+    if(OPAQUE[nb]||isWet(nb))continue;
+    const s=lit(nx,ny,nz),c=F.c;
+    for(let j=0;j<6;j++){const p=c[ORD[j]];wv(x+p[0],y+p[1]-(p[1]?low:0),z+p[2],f===2?dp:Math.min(dp,.5),f===2?1:(p[1]&&surf?.5:0),s)}}
+}
+// one block's faces (lane 3a: shared by the dense chunks and the tall sky's sections)
+function meshCell(x,y,z,b){
     const tl=TILES[b];
     if(PLANT[b]){const t=tl[1],tx=t%8,ty=t>>3,u0=tx*TU+EU,u1=(tx+1)*TU-EU,v0=ty*TV+EV,v1=(ty+1)*TV-EV;
       const pl=.92*lit(x,y,z),pb=pl*(AOON&&OPAQUE[getBlock(x,y-1,z)]?1:.9);for(const q of XQ)for(const o of[ORD,ORD2])for(let j=0;j<6;j++){const k=o[j],p=q[k],m=p[1]?pl:pb*.78;cv8c(x+p[0],y+p[1],z+p[2],(k===1||k===2)?u1:u0,k>=2?v0:v1,m*1.02,m,m*.9)}
-      continue}
+      return}
+    if(isWet(b)){waterFaces(x,y,z);if(b===LILY)boxFaces(x,y,z,.04,.86,.04,.96,.9,.96,tl,0);return}
     const shp=SHAPE[b];
-    if(shp===5)continue;
+    if(shp===5)return;
     if(shp){
       if(shp===1)boxFaces(x,y,z,0,0,0,1,.5,1,tl,0);
       else if(shp===2)boxFaces(x,y,z,0,0,0,1,.0625,1,tl,0);
@@ -1023,12 +1128,12 @@ function buildChunk(cx,cz){
         if(sz)boxFaces(x,y,z,0,0,.93,1,1,1,tl,0);else if(sx)boxFaces(x,y,z,.93,0,0,1,1,1,tl,0);else if(nx)boxFaces(x,y,z,0,0,0,.07,1,1,tl,0);else boxFaces(x,y,z,0,0,0,1,1,.07,tl,0)}
       else{const along=SOLID[getBlock(x-1,y,z)]||SOLID[getBlock(x+1,y,z)];
         if(along)boxFaces(x,y,z,0,0,0,.12,1,1,tl,0);else boxFaces(x,y,z,0,0,0,1,1,.12,tl,0)}
-      continue}
+      return}
     const low=b===WATER&&(y+1>=H||world[((y+1)*D+z)*W+x]!==WATER)?0.12:0,em=EMIT[b];
     for(let f=0;f<6;f++){
       const F=FACES[f],nx=x+F.d[0],ny=y+F.d[1],nz=z+F.d[2];
       let nb;
-      if(ny>=H)nb=AIR;else if(ny<0)continue;else if(nx<0||nz<0||nx>=W||nz>=D){if(voidW||y<WL-1)continue;nb=AIR}else nb=world[(ny*D+nz)*W+nx];
+      if(ny>=H)nb=getBlock(nx,ny,nz);else if(ny<0)continue;else if(nx<0||nz<0||nx>=W||nz>=D){if(voidW||y<WL-1)continue;nb=AIR}else nb=world[(ny*D+nz)*W+nx];
       if(OPAQUE[nb]||nb===b)continue;
       let t=f===2?tl[0]:f===3?tl[2]:tl[1];if(f===2&&GVAR[b]){let q=Math.imul(x,73856093)^Math.imul(z,19349663)^Math.imul(y,83492791);q=Math.imul(q^(q>>>13),1274126177);t=GVAR[b][(q>>>24)&3]}
       else if(GVS[b]){let q=Math.imul(x,73856093)^Math.imul(z,19349663)^Math.imul(y*7+f,83492791);q=Math.imul(q^(q>>>13),1274126177);t=GVS[b][(q>>>24)%GVS[b].length]}const tx=t%8,ty=t>>3;
@@ -1039,13 +1144,98 @@ function buildChunk(cx,cz){
         if(em)cv8(x+p[0],y+p[1]-(p[1]?low:0),z+p[2],(k===1||k===2)?u1:u0,k>=2?v0:v1,3);
         else cv8c(x+p[0],y+p[1]-(p[1]?low:0),z+p[2],(k===1||k===2)?u1:u0,k>=2?v0:v1,m*T[0],m*T[1],m*T[2])}
     }
-  }
+}
+function buildChunk(cx,cz){
+  cbN=0;wbN=0;const x0=cx*CS,z0=cz*CS;lX0=x0;lZ0=z0;lampL=[];
+  for(let z=-1;z<=16;z++)for(let x=-1;x<=16;x++){const wx=x0+x,wz=z0+z;let y=0;if(wx>=0&&wz>=0&&wx<W&&wz<D){y=H-1;while(y>0){const b=world[(y*D+wz)*W+wx];if(OPAQUE[b]&&b!==LEAF&&b!==PINE)break;y--}}TOPL[(z+1)*18+x+1]=y}
+  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const L=chunkLamps(cx+dx,cz+dz);for(let i=0;i<L.length;i+=3)if(L[i]>x0-7&&L[i]<x0+23&&L[i+2]>z0-7&&L[i+2]<z0+23)lampL.push(L[i],L[i+1],L[i+2])}
+  // a field of hundreds of lamps would make every face slow: keep the 96 nearest the middle of the chunk (light is full there anyway)
+  if(lampL.length>96){const c=[];for(let i=0;i<lampL.length;i+=3)c.push([(lampL[i]-x0-8)**2+(lampL[i+2]-z0-8)**2,i]);c.sort((a,b)=>a[0]-b[0]);const n=[];for(let j=0;j<32;j++){const i=c[j][1];n.push(lampL[i],lampL[i+1],lampL[i+2])}lampL=n}
+  for(let y=0;y<H;y++)for(let z=z0;z<z0+CS;z++)for(let x=x0;x<x0+CS;x++){
+    const b=world[(y*D+z)*W+x];if(b===AIR)continue;
+    meshCell(x,y,z,b)}
   const ch=chunks[cz*NCX+cx];
   gl.bindBuffer(gl.ARRAY_BUFFER,ch.buf);gl.bufferData(gl.ARRAY_BUFFER,cb.subarray(0,cbN),gl.DYNAMIC_DRAW);
   ch.count=cbN/8;ch.dirty=false;
+  if(wbN||ch.wcount){gl.bindBuffer(gl.ARRAY_BUFFER,ch.wbuf);gl.bufferData(gl.ARRAY_BUFFER,wb.subarray(0,wbN),gl.DYNAMIC_DRAW)}ch.wcount=wbN/8;
 }
+// (lane 3a) a section of the tall sky: everything up there is under open sky (light 1, no lamp glow yet), corner shading as below
+function buildSec(m){cbN=0;wbN=0;const x0=m.cx*16,y0=m.sy*16,z0=m.cz*16,s=SEC.get(m.k);lX0=x0;lZ0=z0;lampL=[];TOPL.fill(-1);
+  if(s)for(let li=0;li<4096;li++){const b=s[li];if(b!==AIR)meshCell(x0+(li&15),y0+(li>>8),z0+((li>>4)&15),b)}
+  if(!m.buf)m.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);gl.bufferData(gl.ARRAY_BUFFER,cb.subarray(0,cbN),gl.DYNAMIC_DRAW);m.count=cbN/8;
+  if(wbN||m.wcount){if(!m.wbuf)m.wbuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.wbuf);gl.bufferData(gl.ARRAY_BUFFER,wb.subarray(0,wbN),gl.DYNAMIC_DRAW)}m.wcount=wbN/8;m.dirty=false;perf.sb++}
+function drawSections(pt0){if(!SECM.size)return;let built=0;const ey=P.y+1.6,lim=(FAR+14)*(FAR+14);
+  for(const m of SECM.values()){const dx=m.cx*16+8-P.x,dz=m.cz*16+8-P.z,dy=m.sy*16+8-ey;if(dx*dx+dz*dz>86*86||dx*dx+dy*dy+dz*dz>lim)continue;
+    if(m.dirty&&built<6&&(built===0||performance.now()-pt0<8)){buildSec(m);built++}
+    if(m.count){gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);bindAttr();gl.drawArrays(gl.TRIANGLES,0,m.count)}}}
+// THE TALL SKY, how it looks (lane 3a). skyAlt runs before anything is drawn: the far plane and the fog reach further the higher you are (the ground melts
+// away gently into the sky's colour), and above 150 the sky turns a deeper blue
+const DEEP=[.06,.15,.42];let altK=0;
+function skyAlt(sky){const y=eyeAt()[1],alt=Math.max(0,y-64),full=Math.min(600,86+alt*1.3);
+  FOG_WORLD[0]=Math.min(300,46+alt*.5);FOG_WORLD[1]=1/(full-FOG_WORLD[0]);FAR=Math.max(140,full+54);
+  altK=Math.max(0,Math.min(1,(y-150)/850));if(altK>0){const k=altK*.85,l=Math.max(.35,light);for(let i=0;i<3;i++)sky[i]=sky[i]*(1-k)+DEEP[i]*l*k}}
+// high up, the painted sky dome is washed with the deeper blue, and from about 500 up the stars come out even by day (all of them by 1,000)
+const IDM=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),hsBuf=gl.createBuffer();
+function highSky(VP,sky){const asp=cv.width/cv.height,a=[];
+  for(const[x,y]of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])a.push(x,y,.999,UW,VW,sky[0]+2,sky[1]+2,sky[2]+2);
+  gl.bindBuffer(gl.ARRAY_BUFFER,hsBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.DYNAMIC_DRAW);bindAttr();
+  gl.uniformMatrix4fv(uM,false,IDM);gl.uniform3f(uFg,1e5,0,0);gl.uniform2f(uGr,0,Math.min(1,altK*1.1));gl.enable(gl.BLEND);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,6);gl.disable(gl.BLEND);
+  const sk=Math.max(0,Math.min(1,(P.y-450)/550));
+  if(sk>0){const th=(tod-.275)*6.2832,c=Math.cos(th),s=Math.sin(th),Rz=new Float32Array([c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1]);
+    gl.uniformMatrix4fv(uM,false,mul4(viewProj(asp,[0,0,0]),Rz));gl.uniform2f(uGr,AOON,1);gl.uniform3f(uFg,1e5,0,1-sk);gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);bindAttr();gl.drawArrays(gl.TRIANGLES,0,skyStarN)}
+  gl.depthMask(true);gl.enable(gl.CULL_FACE);gl.uniform2f(uGr,AOON,1);gl.uniform3fv(uFg,FOG_WORLD);gl.uniformMatrix4fv(uM,false,VP)}
+// a deck of round cloud puffs at about 150 blocks: from above 150 the clouds are below you (they fade in from 105 up, so the ground view is unchanged)
+const deckBuf=gl.createBuffer();let deckN=0;
+function drawDeck(){const k=Math.max(0,Math.min(1,(P.y+1.6-105)/45));if(k<=0)return;
+  if(!deckN){const a=[],R=mul(77);for(let i=0;i<110;i++){const cx=64+(R()-.5)*1100,cz=64+(R()-.5)*1100,cy=147+R()*6;
+      for(let j=0;j<3;j++){const rx=9+R()*20,rz=rx*(.6+R()*.5),ox=(R()-.5)*rx,oz=(R()-.5)*rz,y=cy+j*1.1,sh=[.9,.96,1.02][j];
+        for(let q=0;q<14;q++){const a0=q/14*6.2832,a1=(q+1)/14*6.2832;
+          a.push(cx+ox,y,cz+oz,UW,VW,sh,sh,sh*1.03,cx+ox+Math.cos(a0)*rx,y,cz+oz+Math.sin(a0)*rz,UW,VW,sh,sh,sh*1.03,cx+ox+Math.cos(a1)*rx,y,cz+oz+Math.sin(a1)*rz,UW,VW,sh,sh,sh*1.03)}}}
+    deckN=a.length/8;gl.bindBuffer(gl.ARRAY_BUFFER,deckBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW)}
+  gl.bindBuffer(gl.ARRAY_BUFFER,deckBuf);bindAttr();gl.enable(gl.BLEND);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.uniform2f(uGr,AOON,.9*k);gl.drawArrays(gl.TRIANGLES,0,deckN);
+  gl.uniform2f(uGr,AOON,1);gl.enable(gl.CULL_FACE);gl.depthMask(true);gl.disable(gl.BLEND)}
+// the very top: a slowly turning rainbow ring floats one block above the top over the middle of the world (fly up through it), and high above it
+// the stars draw a critter's face that you can only see from up there (a pig: round face, two ears, a snout, two eyes)
+const topBuf=gl.createBuffer(),RAIN=[[1,.36,.42],[1,.62,.3],[1,.88,.34],[.46,.9,.46],[.4,.7,1],[.56,.5,1],[.86,.5,.95]];
+const PIGSTARS=(()=>{const a=[];for(let i=0;i<14;i++)a.push([Math.cos(i/14*6.2832),Math.sin(i/14*6.2832)]);a.push([-.95,1.35],[-.55,1.12],[.95,1.35],[.55,1.12],[-.4,.28],[.4,.28],[-.13,-.3],[.13,-.3]);
+  for(let i=0;i<8;i++)a.push([Math.cos(i/8*6.2832)*.4,-.3+Math.sin(i/8*6.2832)*.27]);return a})();
+function drawTop(){const k=Math.max(0,Math.min(1,(P.y-(YMAX-420))/300));if(k<=0)return;const a=[],cx=W/2,cz=D/2,cy=YMAX+1,sp=calmNow()?0:nowS*.25;
+  for(let b=0;b<7;b++){const r0=6+b*.6,r1=r0+.6,c=RAIN[b];for(let q=0;q<40;q++){const a0=q/40*6.2832+sp,a1=(q+1)/40*6.2832+sp,
+      p=[[Math.cos(a0)*r0,Math.sin(a0)*r0],[Math.cos(a0)*r1,Math.sin(a0)*r1],[Math.cos(a1)*r1,Math.sin(a1)*r1],[Math.cos(a1)*r0,Math.sin(a1)*r0]];
+    for(const j of[0,1,2,0,2,3])a.push(cx+p[j][0],cy,cz+p[j][1],UW,VW,2+c[0],2+c[1],2+c[2])}}
+  const sy=YMAX+260,sc=70,ss=2.6;for(const[u,v]of PIGSTARS){const x=cx+u*sc,z=cz-v*sc;for(const[du,dv]of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])a.push(x+du*ss,sy,z+dv*ss,UW,VW,2.98,2.95,2.7)}
+  gl.bindBuffer(gl.ARRAY_BUFFER,topBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.DYNAMIC_DRAW);bindAttr();
+  gl.enable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.uniform3f(uFg,1e5,0,0);gl.uniform2f(uGr,AOON,k);gl.drawArrays(gl.TRIANGLES,0,a.length/8);
+  gl.uniform2f(uGr,AOON,1);gl.uniform3fv(uFg,WS.fog||FOG_WORLD);gl.enable(gl.CULL_FACE);gl.disable(gl.BLEND)}
+// reaching the top, and flying up through the ring, each get a burst of stars and a few words (once per world for the top, every time for the ring)
+let topPrevY=0;
+function topCheck(){const y=P.y,dr=Math.hypot(P.x-W/2,P.z-D/2);
+  if(y>=YMAX-2&&!gst.top){gst.top=1;chime();toast('⭐ You reached the top of the sky, 2,000 blocks up. Look up at the stars.');for(let i=0;i<4;i++)puff(P.x+Math.sin(i)*2,y+1.5,P.z+Math.cos(i)*2,[2.95,2.8,2.2],6,2.2);saveSoon()}
+  if(topPrevY<YMAX+1&&y+1>=YMAX+1&&dr<6){gst.ring=(gst.ring|0)+1;chime();toast('🌈 You flew through the rainbow ring at the top of the sky.');for(let b=0;b<7;b++)puff(P.x+Math.cos(b)*3,YMAX+1,P.z+Math.sin(b)*3,RAIN[b].map(v=>v*2.9),5,2.6);saveSoon()}
+  topPrevY=y+1}
+// once a frame, after the sky: what the water pass needs, and the look from under water (the water's own colour close around you, light from above)
+function waterEnv(VP,sky){if(altK>0)highSky(VP,sky);WS.vp=VP;WS.sky=sky;WS.fog=FOG_WORLD;
+  {const e=eyeAt();WS.uw=getBlock(Math.floor(e[0]),Math.floor(e[1]),Math.floor(e[2]))===WATER?1:0}
+  if(WS.uw){const k=Math.max(.22,light),c=[UWC[0]*k,UWC[1]*k,UWC[2]*k];gl.clearColor(c[0],c[1],c[2],1);gl.clear(gl.COLOR_BUFFER_BIT);WS.sky=c;WS.fog=FOG_UW;gl.uniform3fv(uSky,c);gl.uniform3fv(uFg,FOG_UW)}}
+// all the water near you, far chunks first, blended over what is already drawn (no depth writes, both sides of every face)
+// translucent things in the right order: the cloud deck at 150 is drawn before the water when you are under it, after it when you are above it; the top of the sky last
+function drawWater(){const t0=performance.now(),above=P.y+1.6>151;if(!above)drawDeck();waterPass();if(above)drawDeck();drawTop();WS.ms+=performance.now()-t0;WS.n++}
+const wOrd=[];
+function waterPass(){wOrd.length=0;
+  for(let i=0;i<chunks.length;i++){const ch=chunks[i];if(!ch.wcount)continue;const dx=(i%NCX)*CS+8-P.x,dz=Math.floor(i/NCX)*CS+8-P.z,dd=dx*dx+dz*dz;if(dd>86*86)continue;wOrd.push([dd,ch])}
+  for(const m of SECM.values()){if(!m.wcount)continue;const dx=m.cx*16+8-P.x,dz=m.cz*16+8-P.z,dy=m.sy*16+8-P.y,dd=dx*dx+dz*dz+dy*dy;if(dd>(FAR+14)*(FAR+14))continue;wOrd.push([dd,m])}
+  if(!wOrd.length)return;wOrd.sort((a,b)=>b[0]-a[0]);useWater(false);
+  // (1 Dec) Simple look, eye above water: only the faces turned toward you (like the blocks), half the see-through drawing; under water both sides as before
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);if(AOON||WS.uw)gl.disable(gl.CULL_FACE);
+  for(const[,ch]of wOrd){gl.bindBuffer(gl.ARRAY_BUFFER,ch.wbuf);bindAttr();gl.drawArrays(gl.TRIANGLES,0,ch.wcount)}
+  gl.enable(gl.CULL_FACE);gl.depthMask(true);gl.disable(gl.BLEND);doneWater()}
 function dirtyAt(x,z){if(x<0||z<0||x>=W||z>=D)return;chunks[(z>>4)*NCX+(x>>4)].dirty=true}
-function setBlock(x,y,z,b){const i=I(x,y,z);if(EMIT[b]||EMIT[world[i]]){if(x>=0&&z>=0&&x<W&&z<D)LAMPS[(z>>4)*NCX+(x>>4)]=null}if(EMIT[b]||EMIT[world[i]])for(let dz=-6;dz<=6;dz+=6)for(let dx=-6;dx<=6;dx+=6)dirtyAt(x+dx,z+dz);world[i]=b;diffs[i]=b;mapDirty=true;if(b===COIN)coins.add(i);else coins.delete(i);if(Net.on&&!Net.applying)Net.edits.push(i,b);dirtyAt(x,z);dirtyAt(x-1,z);dirtyAt(x+1,z);dirtyAt(x,z-1);dirtyAt(x,z+1);saveSoon()}
+// (lane 3a) a block in the tall sky: stored in its section; that section (and a neighbour when the block is on its edge) is meshed again
+function setHigh(x,y,z,b){if(y>=YMAX||x<0||z<0||x>=W||z>=D)return;const i=I(x,y,z);hiSet(x,y,z,b);diffs[i]=b;mapDirty=true;if(b===COIN)coins.add(i);else coins.delete(i);if(Net.on&&!Net.applying)Net.edits.push(i,b);
+  const lx=x&15,ly=y&15,lz=z&15;secDirty(x,y,z);if(lx===0)secDirty(x-1,y,z);if(lx===15)secDirty(x+1,y,z);if(lz===0)secDirty(x,y,z-1);if(lz===15)secDirty(x,y,z+1);if(ly===15)secDirty(x,y+1,z);
+  if(y===H)dirtyAt(x,z);else if(ly===0)secDirty(x,y-1,z);saveSoon()}
+function secDirty(x,y,z){if(x<0||z<0||x>=W||z>=D||y<H||y>=YMAX)return;const m=SECM.get(secKey(x,y,z));if(m)m.dirty=true}
+function setBlock(x,y,z,b){if(y>=H){setHigh(x,y,z,b);return}const i=I(x,y,z);if(EMIT[b]||EMIT[world[i]]){if(x>=0&&z>=0&&x<W&&z<D)LAMPS[(z>>4)*NCX+(x>>4)]=null}if(EMIT[b]||EMIT[world[i]])for(let dz=-6;dz<=6;dz+=6)for(let dx=-6;dx<=6;dx+=6)dirtyAt(x+dx,z+dz);world[i]=b;diffs[i]=b;mapDirty=true;if(b===COIN)coins.add(i);else coins.delete(i);if(Net.on&&!Net.applying)Net.edits.push(i,b);dirtyAt(x,z);dirtyAt(x-1,z);dirtyAt(x+1,z);dirtyAt(x,z-1);dirtyAt(x,z+1);saveSoon()}
 
 // ---------- sound + toast ----------
 let ac=null;
@@ -1127,7 +1317,7 @@ function frameCritters(){
   return n}
 function hits(x,y,z){
   const x0=Math.floor(x-.3),x1=Math.floor(x+.3),y0=Math.floor(y),y1=Math.floor(y+1.79),z0=Math.floor(z-.3),z1=Math.floor(z+.3);
-  for(let yy=y0;yy<=y1;yy++)for(let zz=z0;zz<=z1;zz++)for(let xx=x0;xx<=x1;xx++){const b=getBlock(xx,yy,zz);if(SOLID[b]&&!(HALF[b]&&y>=yy+.5))return true}
+  for(let yy=y0;yy<=y1;yy++)for(let zz=z0;zz<=z1;zz++)for(let xx=x0;xx<=x1;xx++){const b=getBlock(xx,yy,zz);if(SOLID[b]&&!(HALF[b]&&y>=yy+.5)&&!(b===LILY&&y>=yy+.85))return true}
   // fences are 1.5 blocks tall for collision, so nobody hops over a railing by accident
   if(y<y0+.5)for(let zz=z0;zz<=z1;zz++)for(let xx=x0;xx<=x1;xx++)if(getBlock(xx,y0-1,zz)===FENCE)return true;
   return false}
@@ -1141,6 +1331,8 @@ function hurt(n){
   if(hp<=0){hp=10;spawn();petsHome();toast(home?'😵 You fainted! You woke up safe at home.':'😵 You fainted! You woke up safe at the village.')}
   saveSoon();
 }
+// (lane 3a) flying up and down speeds up smoothly with height: 7 blocks a second near the ground, 120 at most (2,000 blocks in about half a minute)
+const flyV=y=>Math.min(120,7+.12*Math.max(0,y-40));
 function stepPlayer(dt){
   let mx=inp.mx,mf=inp.mf;
   if(keys.KeyW||keys.ArrowUp)mf+=1;if(keys.KeyS||keys.ArrowDown)mf-=1;if(keys.KeyD||keys.ArrowRight)mx+=1;if(keys.KeyA||keys.ArrowLeft)mx-=1;
@@ -1151,7 +1343,7 @@ function stepPlayer(dt){
   const mfh=ladNow&&mf<0?0:mf;
   const bodyWet=getBlock(fx,Math.floor(P.y+.9),fz)===WATER,feetWet=getBlock(fx,Math.floor(P.y+.1),fz)===WATER;
   const fly=P.fly&&mode===0;
-  const sp=fly?9:bodyWet?2.8:(P.ride?P.rs:4.4)*RUL.sp,sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
+  const sp=fly?9:bodyWet?3.4:(P.ride?P.rs:4.4)*RUL.sp,sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);P.swim=bodyWet&&!fly;
   const wx=(mx*cy+mfh*sy)*sp,wz=(mx*sy-mfh*cy)*sp;
   let blocked=false;P.mv=wx!==0||wz!==0;
   // small step-up lets you walk onto half slabs without jumping
@@ -1160,11 +1352,17 @@ function stepPlayer(dt){
   if(wz){const nz=P.z+wz*dt;if(!hits(P.x,P.y,nz))P.z=nz;else if(step(P.x,nz)){P.z=nz;P.y+=.5}else blocked=true}
   const jump=inp.jump||keys.Space,down=inp.down||keys.ShiftLeft||keys.ShiftRight;
   const lad=!fly&&onLadder(P.x,P.y,P.z);
-  if(fly){P.vy=(jump?7:0)-(down?7:0);P.fallTop=P.y}
+  if(fly){const vs=flyV(P.y);P.vy=(jump?vs:0)-(down?vs:0);P.fallTop=P.y}
   else if(lad){const up=jump||mf>.2;P.vy=up?3.4:(down||mf<-.2)?-3.2:-1.1;P.fallTop=P.y;
     // at the top of a ladder give a little hop so you can step off onto the floor
     if(up&&getBlock(fx,Math.floor(P.y+.1)+1,fz)!==LADDER&&!hits(P.x,P.y+1,P.z))P.vy=5.6}
-  else if(bodyWet){P.vy-=6*dt;if(P.vy<-3)P.vy=-3;if(jump||blocked)P.vy=3.8;P.fallTop=P.y}
+  // SWIMMING (lane 3a): you float by yourself with your eyes just above the surface; DIVE (held) takes you down and you rise again when you let go;
+  // JUMP lifts you out, and swimming into a bank climbs it (a one-block bank is always enough). No drowning, no air to watch.
+  else if(bodyWet){P.fallTop=P.y;let sy=Math.floor(P.y+.9);while(sy<YMAX-1&&getBlock(fx,sy+1,fz)===WATER)sy++;const rest=sy+.88-1.32;
+    if(down)P.vy=Math.max(-3.2,P.vy-10*dt);
+    else{P.vy+=((rest-P.y)*12-P.vy*4.5)*dt;if(P.vy>3.2)P.vy=3.2;if(P.vy<-3.2)P.vy=-3.2}
+    if(jump&&P.y>rest-.35)P.vy=Math.max(P.vy,4.6);else if(jump)P.vy=Math.max(P.vy,3.2);
+    if(blocked)P.vy=Math.max(P.vy,3.8)}
   else{P.vy-=RUL.g*dt;if(P.vy<-24)P.vy=-24;if(P.ride&&P.rg&&P.vy<-2.2){P.vy=-2.2;P.fallTop=P.y} // a floaty or winged mount glides
    
     if(feetWet){if(blocked)P.vy=8.6;else if(jump&&P.vy<5)P.vy=5;P.fallTop=P.y}
@@ -1176,6 +1374,8 @@ function stepPlayer(dt){
   else{if(P.vy<0){let sn=Math.floor(ny)+.5;if(sn<ny||hits(P.x,sn,P.z))sn=Math.floor(ny)+1;if(!hits(P.x,sn,P.z))P.y=sn;P.ground=true;
       const drop=P.fallTop-P.y;P.fallTop=P.y;if(drop>4.5&&!feetWet&&!fly&&!P.safe&&!RUL.soft)hurt(Math.floor(drop-3.5));P.safe=false}
     P.vy=0}
+  if(P.y>YMAX+3){P.y=YMAX+3;if(P.vy>0)P.vy=0}
+  if(P.y>YMAX-430)topCheck();else topPrevY=P.y+1;
   if(P.y<-10&&!(run.on&&toCp('🏁 Oops! Back you go. Keep racing!'))){spawn();petsHome();if(voidW)toast('☁️ Whoops! You floated back home. You kept all your stuff.')}
 }
 
@@ -1221,20 +1421,31 @@ function spawnAnimals(){
   }
   for(const v of villages)for(const hs of v.houses){const a=mk(VILLAGER,hs.dx+.5,topSolid(hs.dx,hs.dz-1)+1,hs.dz-.5);a.ci=Math.floor(Math.random()*5);tint(a);animals.push(a)}
   // fish in deeper water, butterflies over the grass
-  const deep=[],shallow=[];
-  for(let z=3;z<D-3;z++)for(let x=3;x<W-3;x++)if(getBlock(x,WL,z)===WATER)(getBlock(x,WL-1,z)===WATER?deep:shallow).push([x,z]);
-  for(let fish=0;fish<14&&deep.length+shallow.length;fish++){const L=deep.length&&(fish<10||!shallow.length)?deep:shallow,[x,z]=L.splice(Math.floor(Math.random()*L.length),1)[0];
-    const a=mk(FISH,x+.5,L===deep?WL-.85+Math.random()*.45:WL+.08+Math.random()*.3,z+.5);a.ci=fish%5;tint(a);animals.push(a)}
+  // (lane 3a) fish live in every body of water at any height: find the top water cell of every column, group them into ponds, lakes and seas,
+  // and give each body its share of fish (at least one), deeper water first
+  {const sy=new Int16Array(W*D).fill(-1),lab=new Int32Array(W*D).fill(-1),bodies=[];
+   for(let z=2;z<D-2;z++)for(let x=2;x<W-2;x++){let y=H-1;while(y>0&&world[I(x,y,z)]===AIR)y--;if(world[I(x,y,z)]===WATER)sy[z*W+x]=y}
+   for(let k=0;k<W*D;k++){if(sy[k]<0||lab[k]>=0)continue;const cells=[],st=[k];lab[k]=bodies.length;
+     while(st.length){const c=st.pop();cells.push(c);const cx=c%W,cz=(c-cx)/W;for(const n of[c+1,c-1,c+W,c-W]){const nx=n%W;if(n<0||n>=W*D||Math.abs(nx-cx)>1||sy[n]<0||lab[n]>=0||Math.abs(sy[n]-sy[c])>1)continue;lab[n]=bodies.length;st.push(n)}}
+     bodies.push(cells)}
+   const tot=bodies.reduce((a,b)=>a+b.length,0);let fish=0;bodies.sort((a,b)=>b.length-a.length);
+   for(const cells of bodies){if(fish>=18)break;let n=Math.max(1,Math.min(Math.floor(cells.length/6),Math.round(14*cells.length/Math.max(1,tot))));
+     const deep=cells.filter(c=>getBlock(c%W,sy[c]-1,(c-c%W)/W)===WATER),shallow=cells.filter(c=>getBlock(c%W,sy[c]-1,(c-c%W)/W)!==WATER);
+     while(n-->0&&fish<18&&deep.length+shallow.length){const L=deep.length?deep:shallow,c=L.splice(Math.floor(Math.random()*L.length),1)[0],x=c%W,z=(c-x)/W,y=sy[c];
+       const a=mk(FISH,x+.5,L===deep?y-.85+Math.random()*.45:y+.08+Math.random()*.3,z+.5);a.ci=fish%5;tint(a);animals.push(a);fish++}}}
   let bf=0;tries=0;
   while(bf<BFCAP[G.world]&&tries++<5000){const x=4+Math.floor(Math.random()*(W-8)),z=4+Math.floor(Math.random()*(D-8)),h=heights[z*W+x];
     if(getBlock(x,h,z)===GRASS&&getBlock(x,h+1,z)!==WATER){const a=mk(BFLY,x+.5,h+2.2,z+.5);a.hx=x+.5;a.hz=z+.5;a.ci=bf%4;tint(a);animals.push(a);bf++}}
 }
 function addPets(list){if(!Array.isArray(list))return;for(const p of list){const sp=p.c?spFromCode(p.c):SPECIES[p.s];if(!sp||!isFinite(p.x)||!isFinite(p.y)||!isFinite(p.z))continue;
-  const a=mk(sp,Math.max(1,Math.min(W-1,p.x)),Math.max(1,Math.min(H-2,p.y)),Math.max(1,Math.min(D-1,p.z)));a.pet=true;a.hi=true;a.job=(p.j>0&&p.j<JOBS.length)?p.j|0:0;a.stay=!!p.st;a.nm=(p.nm>=0&&p.nm<PETNAMES.length)?p.nm|0:-1;a.sit=!!p.si;animals.push(a)}}
+  const a=mk(sp,Math.max(1,Math.min(W-1,p.x)),Math.max(1,Math.min(YMAX-2,p.y)),Math.max(1,Math.min(D-1,p.z)));a.pet=!p.w;a.kept=!!p.w;a.hi=true;a.job=(!p.w&&p.j>0&&p.j<JOBS.length)?p.j|0:0;a.stay=!!p.st;a.nm=(p.nm>=0&&p.nm<PETNAMES.length)?p.nm|0:-1;a.sit=!!p.si;
+    // the command it was told (older saves: sit and stay flags only)
+    const okV=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);a.cmd=(p.cm>=1&&p.cm<=4)?p.cm|0:a.sit?CMD.SIT:a.stay?CMD.STAY:0;if(a.kept&&!a.cmd)a.cmd=CMD.STAY;a.atHome=!!p.ah;if(okV(p.hm))a.home=p.hm.slice();if(okV(p.n))a.nest=p.n.slice();
+    if(a.cmd===CMD.HOME&&!a.home)a.home=nestOf(a).slice();if(a.cmd===CMD.SIT){a.sit=true;a.stay=true}else if(a.cmd===CMD.STAY){a.stay=true;a.sit=false}else if(a.cmd===CMD.FOL){a.stay=false;a.sit=false}animals.push(a)}}
 function petTeleport(a){
   for(let k=0;k<8;k++){const an=k*.785+P.yaw+Math.PI,x=P.x+Math.sin(an)*1.6,z=P.z-Math.cos(an)*1.6,y=Math.floor(P.y+.01);
-    if(!solidAt(Math.floor(x),y,Math.floor(z))&&!solidAt(Math.floor(x),y+1,Math.floor(z))&&x>1&&z>1&&x<W-1&&z<D-1){a.x=x;a.z=z;a.y=y;a.vy=0;return}}
-  a.x=P.x;a.z=P.z;a.y=P.y;a.vy=0}
+    if(!solidAt(Math.floor(x),y,Math.floor(z))&&!solidAt(Math.floor(x),y+1,Math.floor(z))&&(y<H||solidAt(Math.floor(x),y-1,Math.floor(z)))&&x>1&&z>1&&x<W-1&&z<D-1){a.x=x;a.z=z;a.y=y;a.vy=0;return}}
+  if(P.y<H||solidAt(Math.floor(P.x),Math.floor(P.y+.01)-1,Math.floor(P.z))){a.x=P.x;a.z=P.z;a.y=P.y;a.vy=0}}
 // a pet sent to bed walks to the pet bed and sits down on it
 function goBed(a,dt){const b=a.bed;if(getBlock(b.x,b.y,b.z)!==PETBED){a.bed=null;return false}const dx=b.x+.5-a.x,dz=b.z+.5-a.z,d=Math.hypot(dx,dz);
   if(d>.75){a.heading=Math.atan2(dx,dz);a.moving=true;a.timer=.5;a.bedT=(a.bedT||0)+dt;if(a.bedT>20){a.x=b.x+.5;a.z=b.z+.5;a.y=b.y}return true}
@@ -1253,7 +1464,7 @@ function stepFish(a,dt){
   if(a.timer<=0){a.timer=1+Math.random()*3;a.heading+=(Math.random()-.5)*2.2;a.dy=(Math.random()-.5)*.6}
   const sp=a.sp.speed*(a.flee>0?2.6:1),nx=a.x+Math.sin(a.heading)*sp*dt,nz=a.z+Math.cos(a.heading)*sp*dt;let ny=a.y+a.dy*dt;
   const fx=Math.floor(nx+Math.sin(a.heading)*.25),fz=Math.floor(nz+Math.cos(a.heading)*.25);
-  if(getBlock(fx,Math.floor(ny+.05),fz)===WATER&&getBlock(fx,Math.floor(ny+.3),fz)===WATER&&ny+.3<WL+.8){a.x=nx;a.z=nz;a.y=ny}
+  if(getBlock(fx,Math.floor(ny+.05),fz)===WATER&&getBlock(fx,Math.floor(ny+.3),fz)===WATER&&(getBlock(fx,Math.floor(ny+.3)+1,fz)===WATER||ny+.3-Math.floor(ny+.3)<.8)){a.x=nx;a.z=nz;a.y=ny}
   else{a.heading+=Math.PI*(.6+Math.random()*.8);a.dy=-a.dy;a.timer=Math.max(a.timer,.4)}
 }
 function stepFlyer(a,dt){
@@ -1279,13 +1490,11 @@ function stepAnimal(a,dt){
   if(a.hostile){const dx=P.x-a.x,dz=P.z-a.z,dd=Math.hypot(dx,dz);a.heading=Math.atan2(dx,dz);a.moving=dd>.7;a.timer=1;
     if(a.kb>0){a.kb-=dt;a.heading+=Math.PI;sp=5;a.moving=true}
     else if(dd<.95&&Math.abs(P.y-a.y)<1.7&&a.cool<=0){hurt(1);a.cool=1.3}}
-  else if(a.pet&&(jm=petJob(a,dt))){sp*=jm}
+  else if((jm=cmdStep(a,dt))>=0){sp*=jm}
+  else if(a.pet&&!a.stay&&(jm=petJob(a,dt))){sp*=jm}
   else if(a.pet&&a.bed&&goBed(a,dt)){}
   else if(a.pet&&a.stay){if(a.timer<=0){a.moving=false;a.timer=2}}
-  else if(a.pet){const dx=P.x-a.x,dz=P.z-a.z,dd=Math.hypot(dx,dz);
-    if((dd>22||Math.abs(P.y-a.y)>10)&&P.ground&&!P.fly)petTeleport(a);
-    else if(dd>3){if(a.timer<=0||a.follow!==1){a.heading=Math.atan2(dx,dz);a.timer=.35}a.follow=1;a.moving=true;sp*=dd>6?2.3:1.5}
-    else{if(a.follow){a.follow=0;a.moving=false;a.timer=1}if(a.timer<=0){a.moving=Math.random()<.3;a.timer=1+Math.random()*2;if(a.moving)a.heading=Math.random()*6.283}}}
+  else if(a.pet){sp*=followStep(a,dt)}
   else if(a.timer<=0){a.moving=Math.random()<.65;a.timer=1+Math.random()*3;if(a.moving)a.heading=Math.random()*6.283}
   if(a.sp===VILLAGER&&!a.pet){const dx=P.x-a.x,dz=P.z-a.z;if(dx*dx+dz*dz<16){a.moving=false;a.timer=Math.max(a.timer,.6);let dh=Math.atan2(dx,dz)-a.heading;dh=Math.atan2(Math.sin(dh),Math.cos(dh));a.heading+=dh*Math.min(1,dt*5)}}
   const bx=Math.floor(a.x),bz=Math.floor(a.z),fy=Math.floor(a.y+.05);
@@ -1298,7 +1507,7 @@ function stepAnimal(a,dt){
     else if(SOLID[ahead]){
       if(ahead!==FENCE&&!solidAt(fx,fy+1,fz)&&!solidAt(bx,fy+1,bz)&&!(a.sp.up&&solidAt(fx,fy+2,fz))){if(a.ground||wet)a.vy=6.8}
       else if(!a.hostile){a.heading+=2+Math.random()*2;a.timer=Math.max(a.timer,.6)}
-    }else if(!wet&&!a.hostile&&!a.pet&&(ahead===WATER||getBlock(fx,fy-1,fz)===WATER)){a.heading+=2.5+Math.random()}
+    }else if(!wet&&!a.hostile&&!a.pet&&a.cmd!==CMD.FOL&&(ahead===WATER||getBlock(fx,fy-1,fz)===WATER)){a.heading+=2.5+Math.random()}
     // on sky islands nobody walks off the edge
     else if(voidW&&!a.hostile&&!solidAt(fx,fy-1,fz)&&!solidAt(fx,fy-2,fz)&&!solidAt(fx,fy-3,fz)&&!solidAt(fx,fy-4,fz)){a.heading+=2.5+Math.random();a.timer=Math.max(a.timer,.5)}
     else{a.x=nx;a.z=nz;if(a.sp.hop&&a.ground)a.vy=5}
@@ -1343,7 +1552,7 @@ function drawAnimal(a){
   SQY=1+st;SQX=1-st*.5;
   // a look toward the player (head only), when she is near and the critter is not busy
   const pdx=P.x-a.x,pdz=P.z-a.z,pd=pdx*pdx+pdz*pdz;let ht=0;
-  if(pd<49&&!a.hostile&&a!==P.ride&&!s.swim&&!s.flyer){ht=Math.atan2(pdx,pdz)-a.heading;ht=Math.atan2(Math.sin(ht),Math.cos(ht));ht=Math.max(-1,Math.min(1,ht))}
+  if((pd<49||(a.sit&&pd<400))&&!a.hostile&&a!==P.ride&&!a.me&&!s.swim&&!s.flyer){ht=Math.atan2(pdx,pdz)-a.heading;ht=Math.atan2(Math.sin(ht),Math.cos(ht));ht=Math.max(-1,Math.min(1,ht))}
   a.hd=(a.hd||0)+(ht-(a.hd||0))*.12;
   const sh_=Math.sin(a.heading),ch_=Math.cos(a.heading);
   const walk=a.moving&&a.ground&&!s.hop,bob=walk?Math.abs(Math.sin(a.ph))*.07:0;
@@ -1427,11 +1636,12 @@ function drawHalos(){const nk=Math.max(0,Math.min(1,(.92-light)/.22));if(nk<=0||
   gl.uniform2f(uGr,AOON,1);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.CULL_FACE);gl.depthMask(true);gl.disable(gl.BLEND)}
 // THE LOOK (30 Nov): no void. Around the world a soft sea runs out to the horizon (the fog melts it into the sky); sky worlds have a bank of cloud below instead (the sky dome)
 const seaBuf=gl.createBuffer();let seaN=0;
-function drawSea(){if(voidW)return;if(!seaN){const y=WL+.88,c=blockCol(WATER).map((v,i)=>v*[1.02,1.01,.97][i]),a=[],R=420,q=(x0,z0,x1,z1)=>{for(const[x,z]of[[x0,z1],[x1,z1],[x1,z0],[x0,z1],[x1,z0],[x0,z0]])a.push(x,y,z,UW,VW,c[0],c[1],c[2])};
+// (lane 3a: the sea is drawn by the water pass too, deep and not see-through, so it ripples and sparkles like the lakes)
+function drawSea(){if(voidW||!WS.vp)return;if(!seaN){const y=WL+.88,a=[],R=420,q=(x0,z0,x1,z1)=>{for(const[x,z]of[[x0,z1],[x1,z1],[x1,z0],[x0,z1],[x1,z0],[x0,z0]])a.push(x,y,z,1,1,1,1,1)};
     q(-R,-R,W+R,0);q(-R,D,W+R,D+R);q(-R,0,0,D);q(W,0,W+R,D);seaN=a.length/8;gl.bindBuffer(gl.ARRAY_BUFFER,seaBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW)}
-  gl.bindBuffer(gl.ARRAY_BUFFER,seaBuf);bindAttr();gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,seaN);gl.enable(gl.CULL_FACE)}
+  const t0=performance.now();useWater(true);gl.bindBuffer(gl.ARRAY_BUFFER,seaBuf);bindAttr();gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,seaN);gl.enable(gl.CULL_FACE);doneWater();WS.ms+=performance.now()-t0}
 // with the eye inside solid ground, show the inside of the ground (a deep earthy dark), never the world seen through from below
-function eyeInGround(){const b=getBlock(Math.floor(P.x),Math.floor(P.y+1.6+P.lift),Math.floor(P.z));return b!==AIR&&OPAQUE[b]&&!PLANT[b]&&!SHAPE[b]}
+function eyeInGround(){if(VIEW.on)return false;const b=getBlock(Math.floor(P.x),Math.floor(P.y+1.6+P.lift),Math.floor(P.z));return b!==AIR&&OPAQUE[b]&&!PLANT[b]&&!SHAPE[b]}
 function drawShadows(){if(!shN||!AOON)return;gl.bindBuffer(gl.ARRAY_BUFFER,shBuf);gl.bufferData(gl.ARRAY_BUFFER,shA.subarray(0,shN),gl.DYNAMIC_DRAW);bindAttr();
   gl.enable(gl.BLEND);gl.depthMask(false);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-4);
   // black, at a fifth opacity: the outer and inner discs overlap, so the middle is darker and the rim soft
@@ -1440,24 +1650,26 @@ function drawShadows(){if(!shN||!AOON)return;gl.bindBuffer(gl.ARRAY_BUFFER,shBuf
 
 // ---------- camera math ----------
 function fwd(){const cp=Math.cos(P.pitch);return[Math.sin(P.yaw)*cp,Math.sin(P.pitch),-Math.cos(P.yaw)*cp]}
+let FAR=140; // (lane 3a) the far plane: 140 on the ground, further out high in the sky (skyAlt)
 function viewProj(asp,eye){
   const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),sp=Math.sin(P.pitch),cp=Math.cos(P.pitch);
-  const r=[cy,0,sy],u=[-sy*sp,cp,cy*sp],f=[sy*cp,sp,-cy*cp],nt=nowS-JU.nudge,e=eye||[P.x,P.y+1.6+P.lift-(nt<.14?Math.sin(nt/.14*Math.PI)*.035:0),P.z];
+  const r=[cy,0,sy],u=[-sy*sp,cp,cy*sp],f=[sy*cp,sp,-cy*cp],nt=nowS-JU.nudge,e=eye||(VIEW.on?EYE:[P.x,P.y+1.6+P.lift-(nt<.14?Math.sin(nt/.14*Math.PI)*.035:0),P.z]);
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const V=[r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r,e),-dot(u,e),dot(f,e),1];
-  const fo=1/Math.tan((asp<1?80:70)*Math.PI/360),nr=.08,fr=140;
+  const fo=1/Math.tan((asp<1?80:70)*Math.PI/360),nr=.08,fr=FAR;
   const Pm=[fo/asp,0,0,0,0,fo,0,0,0,0,(fr+nr)/(nr-fr),-1,0,0,2*fr*nr/(nr-fr),0];
   const o=new Float32Array(16);
   for(let c=0;c<4;c++)for(let rr=0;rr<4;rr++){let s=0;for(let k=0;k<4;k++)s+=Pm[k*4+rr]*V[c*4+k];o[c*4+rr]=s}
   return o}
 
 // ---------- raycast ----------
-function raycast(o,d,max){
+// wat: the top of the water counts as something to point at (while holding a block or the bucket), so blocks go ON the water
+function raycast(o,d,max,wat){
   let x=Math.floor(o[0]),y=Math.floor(o[1]),z=Math.floor(o[2]);
   const st=[d[0]>0?1:-1,d[1]>0?1:-1,d[2]>0?1:-1];
   const td=[Math.abs(1/d[0]),Math.abs(1/d[1]),Math.abs(1/d[2])];
   const tm=[d[0]===0?Infinity:(d[0]>0?x+1-o[0]:o[0]-x)*td[0],d[1]===0?Infinity:(d[1]>0?y+1-o[1]:o[1]-y)*td[1],d[2]===0?Infinity:(d[2]>0?z+1-o[2]:o[2]-z)*td[2]];
-  for(let i=0;i<64;i++){
+  for(let i=0;i<160;i++){
     const px=x,py=y,pz=z;let t;
     if(tm[0]<tm[1]&&tm[0]<tm[2]){t=tm[0];x+=st[0];tm[0]+=td[0]}
     else if(tm[1]<tm[2]){t=tm[1];y+=st[1];tm[1]+=td[1]}
@@ -1466,6 +1678,7 @@ function raycast(o,d,max){
     if(x<0||z<0||y<0||x>=W||z>=D)return null;
     const b=getBlock(x,y,z);
     if(b!==AIR&&b!==WATER)return{x,y,z,px,py,pz,t};
+    if(wat&&b===WATER&&getBlock(x,y+1,z)!==WATER)return{x,y,z,px,py,pz,t,water:1};
   }
   return null}
 function animalHit(o,d,max,only){
@@ -1554,8 +1767,8 @@ function bump(st,n){gst[st]=(gst[st]||0)+(n||1);for(const g of GOALS)if(g.st===s
 function done(id){
   if(goals[id])return;const g=GOALS.find(q=>q.id===id);if(!g)return;
   goals[id]=1;gems+=5;updGoalBtn();saveSoon();
-  setTimeout(()=>{toast('⭐ Goal done: '+g.n+'! +5 💎');chime()},120);
-  if(GOALS.every(q=>goals[q.id]))setTimeout(()=>{toast('🏆 You finished every goal! You are a super digger!');chime()},3200);
+  {const show=()=>{toast('⭐ Goal done: '+g.n+'! +5 💎');chime()};if(actedYet)setTimeout(show,120);else goalQ.push(show)}
+  if(GOALS.every(q=>goals[q.id])){const all=()=>{toast('🏆 You finished every goal! You are a super digger!');chime()};if(actedYet)setTimeout(all,3200);else goalQ.push(all)}
   if(panelKind==='goals')drawPanel();
 }
 function updGoalBtn(){$('goalb').textContent='⭐ '+GOALS.filter(g=>goals[g.id]).length}
@@ -1657,19 +1870,19 @@ function meet(a,from){const k=stickKey(a);if(!k)return;const o=stick[k],isNew=!o
   stickGoals()}
 function stickGoals(){const n=Object.keys(stick).length;if(n>=5)done('stk5');if(n>=12)done('stk12');if(BOOK.every(([k])=>stick[k]))done('stkall')}
 function hearts(a){puff(a.x-.5,a.y+.4,a.z-.5,HEART,8,2.2,false,.1)}
-function tapCreature(a){
+function tapCreature(a){const wasHi=!!a.hi;
   if(a.puppet&&Net.on)Net.hi.push({t:'tap',id:a.id});
   meet(a);
   if(a.hostile){a.hp--;a.kb=.35;if(a.ground)a.vy=5;blip(300,.08);
     if(a.hp<=0){animals.splice(animals.indexOf(a),1);gems+=2;puff(a.x-.5,a.y,a.z-.5,[.62,.36,.9],10,3);toast('💨 Poof! +2 treasure');saveSoon()}return}
-  if(!a.hi&&a.sp!==VILLAGER){a.hi=true;bump('pet')}
+  if(!a.hi&&a.sp!==VILLAGER){a.hi=true;nestOf(a);bump('pet')}
   if(a.sp.swim){a.flee=1.4;a.heading=Math.atan2(a.x-P.x,a.z-P.z);toast(a.sp.e+' '+a.sp.say);blip(520,.08,'sine');return}
   if(a.sp.flyer){a.heading=Math.atan2(a.x-P.x,a.z-P.z);a.y+=.5;a.timer=1.2;toast(a.sp.e+' '+a.sp.say);blip(1040,.08,'sine');return}
   if(a.ground)a.vy=5.5;a.moving=false;a.timer=1.4;a.joy=nowS;
   if(a.sp===VILLAGER){a.heading=Math.atan2(P.x-a.x,P.z-a.z);
     if(mode===1){blip(660,.1,'triangle');shopJob=tjob(a);openPanel('shop');return}
     toast('🧑‍🌾 '+HELLO[Math.floor(Math.random()*HELLO.length)])}
-  else{toast((a.sp.custom?'✨ '+(a.pet?petName(a):a.sp.n)+': ':a.sp.e+' '+(a.pet&&a.nm>=0?PETNAMES[a.nm]+': ':''))+a.sp.say+(a.pet?' 💖':''));if(a.pet)hearts(a);if(a.pet&&!a.puppet){PETP=a;openPanel('pet')}if(a.sp.custom){critSound(a.sp);return}}
+  else{toast((a.sp.custom?'✨ '+(a.pet?petName(a):a.sp.n)+': ':a.sp.e+' '+(a.pet&&a.nm>=0?PETNAMES[a.nm]+': ':''))+a.sp.say+(a.pet?' 💖':''));if(a.pet)hearts(a);if(wasHi&&canCommand(a))openWheel(a);if(a.sp.custom){critSound(a.sp);return}}
   blip(660,.1,'triangle');setTimeout(()=>blip(880,.12,'triangle'),90);
 }
 function feed(a,id){
@@ -1678,7 +1891,7 @@ function feed(a,id){
   if(a.pet){if(mode===1)items[id]--;toast(a.sp.e+' Yum yum! Your pet loves you!');hearts(a);chime();renderHot();saveSoon();return}
   if(animals.filter(q=>q.pet).length>=MAXPETS){toast('You already have '+MAXPETS+' pet friends!');return}
   if(mode===1)items[id]--;
-  a.pet=true;a.hi=true;a.timer=0;a.moving=false;if(a.ground)a.vy=5;
+  a.pet=true;a.hi=true;a.timer=0;a.moving=false;if(a.ground)a.vy=5;a.kept=false;a.cmd=0;a.sit=false;a.stay=false;a.home=null;a.nest=null;nestOf(a);
   toast('💖 The '+a.sp.n.toLowerCase()+' is your pet now! It will follow you.');hearts(a);chime();done('tame');renderHot();saveSoon();
 }
 function toggleDoor(x,y,z){
@@ -1720,13 +1933,13 @@ function cropDrops(b){
   toast(wheat?'🌾 Wheat! Craft 3 wheat into bread.':'🥕 Crunchy carrots!');chime();done('harvest');
 }
 function breakBlock(x,y,z,hb){
-  if(isDoor(hb)){let y0=y;while(y0>0&&isDoor(getBlock(x,y0-1,z)))y0--;let y1=y;while(y1<H-1&&isDoor(getBlock(x,y1+1,z)))y1++;
+  if(isDoor(hb)){let y0=y;while(y0>0&&isDoor(getBlock(x,y0-1,z)))y0--;let y1=y;while(y1<YMAX-1&&isDoor(getBlock(x,y1+1,z)))y1++;
     for(let yy=y0;yy<=y1;yy++)setBlock(x,yy,z,AIR)}
-  else setBlock(x,y,z,AIR);
+  else setBlock(x,y,z,hb===LILY?WATER:AIR);
   if(G.world==='one'&&x===OBX&&y===OBY&&z===OBZ)obAdvance();
   blip(140+Math.random()*60,.05);juiceBreak(x,y,z,hb);
   if(isCrop(hb)){delete crops[I(x,y,z)];cropDrops(hb)}
-  if(hb!==FARM&&y+1<H&&PLANT[getBlock(x,y+1,z)]){const ab=getBlock(x,y+1,z);setBlock(x,y+1,z,AIR);if(isCrop(ab)){delete crops[I(x,y+1,z)];cropDrops(ab)}}
+  if(hb!==FARM&&y+1<YMAX&&PLANT[getBlock(x,y+1,z)]){const ab=getBlock(x,y+1,z);setBlock(x,y+1,z,AIR);if(isCrop(ab)){delete crops[I(x,y+1,z)];cropDrops(ab)}}
   else if(hb===FARM&&y+1<H&&isCrop(getBlock(x,y+1,z))){const ab=getBlock(x,y+1,z);setBlock(x,y+1,z,AIR);delete crops[I(x,y+1,z)];cropDrops(ab)}
   bump('dug');
   if(hb===GCHEST){huntFound(x,y,z);return}
@@ -1766,9 +1979,20 @@ function useItem(hit,hb){
     setBlock(gx,gy,gz,FARM);setBlock(gx,gy+1,gz,it.plant);crops[I(gx,gy+1,gz)]=ptime;
     puff(gx,gy+.6,gz,[.5,.36,.24],5,1.6);blip(400,.08,'triangle');
     toast('🌱 Planted! It will grow while you play.');renderHot();saveSoon();return}
+  if(it.bucket){bucketUse(hit);return}
   if(it.food>0){eat(id);return}
   toast(it.e+' '+it.n+': craft it into bread, cookies, cake or hay!');
 }
+// THE BUCKET (lane 3a): empty, it scoops one block of water; full, it pours one where you point. Poured water is STILL water in this version:
+// it fills its cell and stays (no flowing). A flow step would hang off pourWater() and setBlock's WATER writes later.
+function pourWater(x,y,z){setBlock(x,y,z,WATER)}
+function bucketUse(hit){
+  if(!gst.bk){if(!hit||!hit.water){toast('🪣 Point at water to fill your bucket.');return}
+    setBlock(hit.x,hit.y,hit.z,AIR);gst.bk=1;puff(hit.x,hit.y+.7,hit.z,[.5,.85,.95],6,1.6);blip(520,.08,'sine');toast('🪣 Your bucket is full. Point somewhere and tap to pour.')}
+  else{if(!hit){toast('🪣 Point at the ground to pour the water.');return}
+    const x=hit.px,y=hit.py,z=hit.pz;if(y<0||y>=YMAX||x<0||z<0||x>=W||z>=D)return;const cur=getBlock(x,y,z);if(cur!==AIR&&!(PLANT[cur]&&!isCrop(cur)))return;
+    pourWater(x,y,z);gst.bk=0;puff(x,y+.7,z,[.5,.85,.95],6,1.6);blip(330,.1,'sine');done('pour')}
+  renderHot();saveSoon()}
 // the ray through a point on the screen: a tap acts on what the finger touched, not only on what is under the crosshair
 function dirAt(sx,sy){
   const asp=innerWidth/innerHeight,ty=Math.tan((asp<1?80:70)*Math.PI/360),nx=(sx/innerWidth*2-1)*ty*asp,ny=(1-sy/innerHeight*2)*ty;
@@ -1776,35 +2000,41 @@ function dirAt(sx,sy){
   const d=[sy_*cp+cy*nx-sy_*sp*ny,sp+cp*ny,-cy*cp+sy_*nx+cy*sp*ny],l=Math.hypot(d[0],d[1],d[2]);return[d[0]/l,d[1]/l,d[2]/l]}
 function act(place,rep,dir){
   // a critter standing in tall grass or flowers can still be tapped through them
-  const o=[P.x,P.y+1.6+P.lift,P.z],d=dir||fwd(),hit=raycast(o,d,6);let an=animalHit(o,d,hit?(PLANT[getBlock(hit.x,hit.y,hit.z)]&&!isCrop(getBlock(hit.x,hit.y,hit.z))?hit.t+1.2:hit.t):6);
+  const o=eyeAt(),d=dir||fwd(),RCH=REACH(),hit=raycast(o,d,RCH,place&&(selB>0||selB===BUCKET));let an=animalHit(o,d,hit?(PLANT[getBlock(hit.x,hit.y,hit.z)]&&!isCrop(getBlock(hit.x,hit.y,hit.z))?hit.t+1.2:hit.t):RCH);
   // holding food: a butterfly or fish fluttering through the line does not take the tap meant for the animal behind it
-  {const it0=selB<0?ITEMS[selB]:null;if(place&&it0&&(it0.food>0||selB===-5)&&an&&!an.hostile&&!(SPECIES.includes(an.sp)||an.sp.custom)){const fa=animalHit(o,d,hit?hit.t:6,q=>!q.hostile&&(SPECIES.includes(q.sp)||!!q.sp.custom));if(fa)an=fa}}
+  {const it0=selB<0?ITEMS[selB]:null;if(place&&it0&&(it0.food>0||selB===-5)&&an&&!an.hostile&&!(SPECIES.includes(an.sp)||an.sp.custom)){const fa=animalHit(o,d,hit?hit.t:RCH,q=>!q.hostile&&(SPECIES.includes(q.sp)||!!q.sp.custom));if(fa)an=fa}}
   if(an&&rep&&an.pet&&hit)an=null; // holding to dig reaches past your pet
   if(an&&G.world==='one'&&selB===0&&hit&&hit.x===OBX&&hit.y===OBY&&hit.z===OBZ)an=null; // nothing gets between you and the magic block
   if(an){
-    if(rep&&!an.hostile)return;
+    // holding a finger on a friendly critter opens its wheel too (and a tap that a slow frame turned into a hold still reaches it)
+    if(rep&&!an.hostile){if(!WHEEL&&an.hi&&canCommand(an))openWheel(an);return}
     const it=selB<0?ITEMS[selB]:null;
     if(it&&place&&(it.food>0||selB===-5)&&!an.hostile&&(SPECIES.includes(an.sp)||an.sp.custom)){if(an.puppet){toast('Only the room owner can feed the animals here.');return}feed(an,selB);return}
     tapCreature(an);return}
   if(place&&selB<0){if(!rep)useItem(hit,hit?getBlock(hit.x,hit.y,hit.z):AIR);return}
   if(!hit)return;
+  markActed();
   const hb=getBlock(hit.x,hit.y,hit.z);
   if(place){
     const b=selB;if(b<=0)return;
-    let x=hit.px,y=hit.py,z=hit.pz;if(PLANT[hb]&&!isCrop(hb)){x=hit.x;y=hit.y;z=hit.z}
-    if(y<0||y>=H||x<0||z<0||x>=W||z>=D){if(y>=H)toast('That is as high as the sky goes!');return}
+    let x=hit.px,y=hit.py,z=hit.pz;if((PLANT[hb]&&!isCrop(hb))||(hit.water&&b!==WATER)){x=hit.x;y=hit.y;z=hit.z}
+    if(b===LILY&&!(getBlock(x,y,z)===WATER&&getBlock(x,y+1,z)!==WATER)){toast('Lily pads float on top of water.');return}
+    if(y<0||y>=YMAX||x<0||z<0||x>=W||z>=D){if(y>=YMAX)toast('⭐ This is the very top of the sky, 2,000 blocks up. Nothing can go higher.');return}
     const cur=getBlock(x,y,z);if(SOLID[cur]||SHAPE[cur]||isCrop(cur))return;
     if(PLANT[b]||b===CARPET||b===PETBED){if(!solidAt(x,y-1,z))return}
     else if(b===LADDER){if(!(solidAt(x+1,y,z)||solidAt(x-1,y,z)||solidAt(x,y,z+1)||solidAt(x,y,z-1))){toast('🪜 Ladders need a wall to lean on.');return}}
     else if(SOLID[b]&&x<P.x+.3&&x+1>P.x-.3&&y<P.y+1.8&&y+1>P.y&&z<P.z+.3&&z+1>P.z-.3){
+      // (lane 3a) the pillar helper: looking down at the block under your own feet, you hop up one and the new block goes under you
+      if(!voidW&&P.pitch<-1.05&&hit.x===Math.floor(P.x)&&hit.z===Math.floor(P.z)&&hit.y===Math.floor(P.y+.01)-1&&hit.py===hit.y+1&&y+1<YMAX&&!hits(P.x,y+1,P.z)){P.y=y+1;P.vy=0;P.fallTop=P.y;P.ground=true}
       // bridge helper for the sky worlds: tap the block under your feet and the new block goes out in front of you
-      if(!voidW||hit.y>=P.y||hit.y<P.y-1.1)return;
+      else if(!voidW||hit.y>=P.y||hit.y<P.y-1.1)return;
+      else{
       const sx=Math.sin(P.yaw),sz=-Math.cos(P.yaw),ax=Math.abs(sx)>Math.abs(sz);
       x=hit.x+(ax?Math.sign(sx):0);y=hit.y;z=hit.z+(ax?0:Math.sign(sz));
-      if(x<0||z<0||x>=W||z>=D||getBlock(x,y,z)!==AIR)return}
+      if(x<0||z<0||x>=W||z>=D||getBlock(x,y,z)!==AIR)return}}
     if(mode===1){if(!(inv[b]>0))return;inv[b]--}
-    setBlock(x,y,z,b);juicePlace(x,y,z,b);
-    if(b===DOOR&&y+1<H&&getBlock(x,y+1,z)===AIR)setBlock(x,y+1,z,DOOR);
+    setBlock(x,y,z,b);if(b!==WATER)juicePlace(x,y,z,b);
+    if(b===DOOR&&y+1<YMAX&&getBlock(x,y+1,z)===AIR)setBlock(x,y+1,z,DOOR);
     if(b===CHEST)(gst.pc=gst.pc||{})[I(x,y,z)]=1;
     bump('placed');if(!gst['k'+b]){gst['k'+b]=1;bump('kinds')}if(b>=CB0&&b<CB0+8)done('paint');
     blip(220,.06);if(mode===1)renderHot();
@@ -1851,7 +2081,7 @@ const RECIPES=[
  {o:PLANK,k:4,c:[[WOOD,1]]},
  {tool:1,c:[[PLANK,5]]},{tool:2,c:[[COBBLE,3],[PLANK,2]]},{tool:3,c:[['g',15],[PLANK,2]]},{tool:4,c:[['g',30],[CRYSTAL,2]]},
  {o:-2,k:1,c:[[-5,3]]},{o:-8,k:2,c:[[-5,1],[-3,1]]},{o:-8,k:2,c:[[-5,1],[-1,1]]},{o:CAKE,k:1,c:[[-5,3],[-1,1]]},
- {o:LADDER,k:4,c:[[PLANK,3]]},{o:DOOR,k:1,c:[[PLANK,3]]},{o:FENCE,k:3,c:[[PLANK,2],[WOOD,1]]},
+ {o:LADDER,k:4,c:[[PLANK,3]]},{o:BUCKET,k:1,c:[[COBBLE,3]]},{o:DOOR,k:1,c:[[PLANK,3]]},{o:FENCE,k:3,c:[[PLANK,2],[WOOD,1]]},
  {o:COBBLE,k:1,c:[[STONE,1]]},{o:SBRICK,k:4,c:[[STONE,4]]},{o:SLAB,k:6,c:[[COBBLE,3]]},{o:MBRICK,k:2,c:[[SBRICK,2],[LEAF,1]]},
  {o:GLASS,k:2,c:[[SAND,2]]},{o:SANDB,k:4,c:[[SAND,4]]},{o:CGLASS,k:2,c:[[GLASS,2],['g',1]]},{o:BRICK,k:2,c:[[DIRT,2],[SAND,1]]},
  {o:SHELF,k:1,c:[[PLANK,4]]},{o:SHELF2,k:1,c:[[PLANK,3],[GLASS,1]]},{o:HAY,k:1,c:[[-5,3]]},{o:BEDB,k:1,c:[[PLANK,3],[HAY,1]]},
@@ -1972,7 +2202,7 @@ $('makeb').addEventListener('click',()=>openPanel('make'));
 const hot=$('hot');let hotList=[];
 function renderHot(){
   const list=[0];
-  for(const id of ITEM_ORDER){if(mode===0){if(id===-3||id===-6||id===-7||id===-8)list.push(id)}else if(id===-1||icnt(id)>0)list.push(id)}
+  for(const id of ITEM_ORDER){if(mode===0){if(id===-3||id===-6||id===-7||id===-8||id===BUCKET)list.push(id)}else if(id===-1||icnt(id)>0)list.push(id)}
   for(const b of PLACE){if(b>=CB0&&b<CB0+8&&!cblk[b-CB0])continue;if(mode===0||inv[b]>0)list.push(b)}
   if(!list.includes(selB))selB=0;
   hotList=list;const sl=hot.scrollLeft;hot.innerHTML='';
@@ -2002,10 +2232,11 @@ cv.addEventListener('touchstart',e=>{e.preventDefault();
   for(const t of e.changedTouches){
     const ts=e.timeStamp,now0=performance.now(); // ts: the event's own clock, only compared with another event's; now0: the frame clock
     if(!joy&&!pend&&(sets.left?t.clientX>innerWidth*.55:t.clientX<innerWidth*.45)&&t.clientY>innerHeight*.4){const p={id:t.identifier,sx:t.clientX,sy:t.clientY,t0:now0,ts0:ts};p.tm=setTimeout(()=>{if(pend===p)stickOn()},STICK_HOLD);pend=p}
-    else if(!look)look={id:t.identifier,x:t.clientX,y:t.clientY,moved:0,t0:now0,ts0:ts,last:0,fired:false}}
+    else if(!look)look={id:t.identifier,x:t.clientX,y:t.clientY,moved:0,t0:now0,ts0:ts,last:0,fired:false};else if(VIEW.on&&!pinch)pinchStart(t)}
 },{passive:false});
 cv.addEventListener('touchmove',e=>{e.preventDefault();
   for(const t of e.changedTouches){
+    if(pinch&&(t.identifier===pinch.id||(look&&t.identifier===look.id))){if(t.identifier===pinch.id){pinch.x=t.clientX;pinch.y=t.clientY}else{look.x=t.clientX;look.y=t.clientY}pinchMove();continue}
     if(pend&&t.identifier===pend.id&&Math.hypot(t.clientX-pend.sx,t.clientY-pend.sy)>=STICK_MOVE)stickOn(true);
     if(joy&&t.identifier===joy.id&&!joy.moved&&Math.hypot(t.clientX-joy.sx,t.clientY-joy.sy)>=STICK_MOVE)joy.moved=true;
     if(joy&&t.identifier===joy.id){let dx=(t.clientX-joy.sx)/45,dy=(t.clientY-joy.sy)/45;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}
@@ -2015,11 +2246,14 @@ cv.addEventListener('touchmove',e=>{e.preventDefault();
 },{passive:false});
 function tEnd(e){e.preventDefault();
   for(const t of e.changedTouches){
+    if(pinch&&t.identifier===pinch.id){pinch=null;continue}
     const te=e.timeStamp;
     if(pend&&t.identifier===pend.id){const p=pend;pend=null;clearTimeout(p.tm);if(e.type==='touchend'&&!paused)act(selB!==0,false,dirAt(p.sx,p.sy))}
     // a touch that never moved and ended within the hold time is a tap, even if a slow frame had already raised the stick
     else if(joy&&t.identifier===joy.id){const q=joy;joy=null;inp.mx=inp.mf=0;ring.style.display='none';padEl.style.opacity='';if(e.type==='touchend'&&!q.moved&&te-q.ts0<STICK_HOLD&&!paused)act(selB!==0,false,dirAt(q.sx,q.sy))}
-    else if(look&&t.identifier===look.id){if(e.type==='touchend'&&look.moved<14&&te-look.ts0<400&&!look.fired)act(selB!==0,false,dirAt(look.x,look.y));look=null;progEl.style.left=progEl.style.top=''}}}
+    // (1 Dec) a still touch that ends before any hold fired is ALWAYS a tap. It used to need te-ts0<400 too, so a still touch of 400 ms or a little more that ended
+    // before a frame had counted 420 ms (a slow tap from a small hand, or a long frame on a slow phone) did nothing at all
+    else if(look&&t.identifier===look.id){if(e.type==='touchend'&&look.moved<14&&!look.fired)act(selB!==0,false,dirAt(look.x,look.y));look=null;pinch=null;progEl.style.left=progEl.style.top=''}}}
 cv.addEventListener('touchend',tEnd,{passive:false});cv.addEventListener('touchcancel',tEnd,{passive:false});
 function holdBtn(el,key){
   const on=e=>{e.preventDefault();inp[key]=true;el.classList.add('dn')},off=e=>{e.preventDefault();inp[key]=false;el.classList.remove('dn')};
@@ -2079,7 +2313,7 @@ function newKind(kind,opt){opt=opt||{};const k=KINDS[kind];if(!k||netGuest||Net.
   for(const x in mem)delete mem[x];
   wid=m.id;game=k.g;G=GAMES[game];
   const s={};if(opt.seed)s.seed=opt.seed;if(game==='card')s.wc=encCard(opt.wc||[1,0,0,0,0,0,0,0]);
-  applySave(s);gst.wv=2;if(game==='classic'){mode=k.m;peace=k.p}
+  applySave(s);gst.wv=3;if(game==='classic'){mode=k.m;peace=k.p}
   enterWorld();startGame(mode,opt.quiet);m.kind=curKind();if(game==='card')m.wc=encCard(wc);
   setCur(m.id);dirtyTick=false;saveNow();thumbAt=performance.now()+2500;return true}
 // the old way in (rooms and the tests still use it): the latest world of that game, or a new one
@@ -2090,15 +2324,16 @@ function coverOn(){coverUp=true;coverT0=performance.now();const c=$('cover');c.c
 function coverOff(){if(!coverUp)return;coverUp=false;const c=$('cover');c.classList.add('off');setTimeout(()=>{if(!coverUp)c.style.display='none'},320);
   if(thumbAt)thumbAt=performance.now()+1500;if(hintLater){hintLater=false;showHint()}}
 function enterWorld(){
-  coverOn();
+  coverOn();worldStartAct();closeWheel();
   GOALS=GOALSETS[game==='card'?{normal:'classic',flat:'flat',sky:'sky',one:'one'}[G.world]:game]||GOALSETS.classic;
   dismount(true);
   gen();LAMPS.fill(null);chunks.forEach(c=>c.dirty=true);mapDirty=true;boomQ=[];selB=0;dig=null;digMem.clear();setProg(0);for(const p of parts)p.t=0;
   coinScan();run.on=false;run.arm=false;run.got.clear();
   spawn(true);
   // restore the saved spot (only if it is still a free, sensible place)
+  skyLoad(saved.sky);closeSky();viewLoad(saved.view);
   const s=saved.P;let back=false;
-  if(s&&isFinite(s.x)&&isFinite(s.y)&&isFinite(s.z)&&s.x>0&&s.z>0&&s.x<W&&s.z<D&&s.y>0&&s.y<H+4&&!hits(s.x,s.y,s.z)){
+  if(s&&isFinite(s.x)&&isFinite(s.y)&&isFinite(s.z)&&s.x>0&&s.z>0&&s.x<W&&s.z<D&&s.y>0&&s.y<YMAX+4&&!hits(s.x,s.y,s.z)){
     P.x=s.x;P.y=s.y;P.z=s.z;P.yaw=+s.yaw||0;P.pitch=Math.max(-1.5,Math.min(1.5,+s.pitch||0));P.fallTop=P.y;back=true}
   if(netGuest)animals=[];else{spawnAnimals();addPets(saved.pets);if(!back)frameCritters()}
   if(game==='card'&&!netGuest&&!gst.wgift){gst.wgift=1;const g=wc[7],add=(b,n)=>{inv[b]=(inv[b]||0)+n};
@@ -2130,7 +2365,7 @@ function applyHands(){const c=document.body.classList;c.toggle('big',!!sets.big)
 $('bigb').addEventListener('click',()=>{sets.big=sets.big?0:1;updSets();saveSets();applyHands()});
 $('leftb').addEventListener('click',()=>{sets.left=sets.left?0:1;updSets();saveSets();applyHands()});
 $('photob').addEventListener('click',()=>{hideMenus();audioOn();openPanel('album')});
-$('calmb').addEventListener('click',()=>{sets.calm=calmOn()?0:1;updSets();saveSets();applyHands()});
+$('calmb').addEventListener('click',()=>{sets.calm=calmOn()?0:1;calmT=-9;updSets();saveSets();applyHands()});
 if(!(sets.sens>=0&&sets.sens<SENS.length))sets.sens=2;updSets();applyHands();
 
 // ---------- the first screen is the world: My worlds shelf, the + page, the "more" corner, the hint (30 Nov) ----------
@@ -2204,8 +2439,18 @@ function saveShow(s){const t=$('savetick'),w=$('savewarn');
 $('savewarn').addEventListener('click',()=>{clearTimeout(retryT);if(wNext){const n=wNext;wNext=null;queueWrite(n[0],n[1],n[2])}else saveNow()});
 // ----- the first-launch hint: a drawn hand taps a block, a drawn thumb moves on the pad; gone for good once she has dug and walked -----
 let hintOn=false,hintDug=0,hintWalk=0;
-function showHint(){if(sets.hint)return;if(coverUp){hintLater=true;return}hintOn=true;hintDug=gst.dug|0;hintWalk=0;$('hint').style.display='block'}
-function stepHint(dt){if(!hintOn)return;const h=$('hint');
+function showHint(){if(sets.hint)return;if(coverUp){hintLater=true;return}hintOn=true;hintDug=gst.dug|0;hintWalk=0;$('hint').style.display='block';hintT=0;placeHint()}
+// (1 Dec, round 2) the tapping hand goes on a block, beside or below the critters in view, never over one: the first spot of a short list whose whole
+// footprint (the ring and the hand under it) misses every critter on screen and whose middle points at a block in reach
+let hintT=0,hintAt=null;
+function placeHint(){const h1=document.querySelector('#hint .h1');if(!h1)return;const R=[];
+  for(const a of animals){if(a.hostile||Math.hypot(a.x-P.x,a.z-P.z)>28)continue;const t=scrPt(a.x,a.y+1.25,a.z),b=scrPt(a.x,a.y,a.z);if(!t||!b)continue;
+    const hh=Math.abs(b[1]-t[1]),hw=hh*.6+8;R.push([b[0]-hw,t[1]-8,b[0]+hw,b[1]+8])}
+  const hit=(x,y)=>R.some(r=>x+38>r[0]&&x-38<r[2]&&y+60>r[1]&&y-38<r[3]),W_=innerWidth,H_=innerHeight;
+  const C=[[.5,.58],[.5,.68],[.3,.6],[.7,.6],[.3,.5],[.7,.5],[.5,.48],[.5,.76]];let pick=null,fall=null;
+  for(const[fx,fy]of C){const x=W_*fx,y=H_*fy;if(hit(x,y))continue;if(!fall)fall=[x,y];const d=dirAt(x,y),o=eyeAt(),hb=raycast(o,d,REACH());if(hb&&!animalHit(o,d,hb.t)){pick=[x,y];break}}
+  const at=pick||fall||[W_*.5,H_*.58];if(!hintAt||Math.abs(hintAt[0]-at[0])>1||Math.abs(hintAt[1]-at[1])>1){hintAt=at;h1.style.left=at[0].toFixed(0)+'px';h1.style.top=at[1].toFixed(0)+'px'}}
+function stepHint(dt){if(!hintOn)return;const h=$('hint');hintT+=dt;if(hintT>.5&&!h.classList.contains('dug')){hintT=0;placeHint()}
   if((gst.dug|0)>hintDug||(gst.placed|0)>0)h.classList.add('dug');
   if(inp.mx||inp.mf||keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD)hintWalk+=dt;if(hintWalk>.6)h.classList.add('walked');
   if(h.classList.contains('dug')&&h.classList.contains('walked')){hintOn=false;sets.hint=1;saveSets();setTimeout(()=>{h.style.display='none'},600)}}
@@ -2216,7 +2461,7 @@ function worldFile(o,m){const r=toRec(o);r.blocks=b64(r.blocks);return JSON.stri
 function readWorldFile(txt){let f;try{f=JSON.parse(txt)}catch(e){return null}
   if(!f||f.diggy!=='world'||!f.save||typeof f.save.blocks!=='string'||!KINDS[f.kind])return null;
   let o;try{const r=Object.assign({},f.save,{blocks:unb64(f.save.blocks)});o=fromRec(r)}catch(e){return null}
-  if(!o||!GAMES[o.game])return null;for(const k in o.diffs){const i=+k,b=o.diffs[k];if(!(i>=0&&i<W*D*H)||!(b>=0&&b<NB))return null}
+  if(!o||!GAMES[o.game])return null;for(const k in o.diffs){const i=+k,b=o.diffs[k];if(!(i>=0&&i<W*D*YMAX)||!(b>=0&&b<NB))return null}
   return {kind:f.kind,save:o,thumb:typeof f.thumb==='string'&&f.thumb.startsWith('data:image/')?f.thumb:''}}
 async function saveCopy(){if(!wid||netGuest)return;saveNow();const m=metaOf(wid),o=mem[wid];if(!o)return;
   const name='diggy-critters-'+(KINDS[m.kind]||KINDS.creative).n.toLowerCase().replace(/ /g,'-')+'-'+new Date().toISOString().slice(0,10)+'.json',txt=worldFile(o,m);
@@ -2239,8 +2484,8 @@ function resize(){const dpr=Math.min(window.devicePixelRatio||1,1.5);cv.width=Ma
 function layoutHud(){const s=$('stats');if(s)s.style.maxWidth=Math.max(110,innerWidth-$('tops').offsetWidth-30)+'px';layMap()}
 addEventListener('resize',()=>{resize();layMap()});resize();
 
-saveHook=o=>{o.P={x:+P.x.toFixed(3),y:+P.y.toFixed(3),z:+P.z.toFixed(3),yaw:+P.yaw.toFixed(3),pitch:+P.pitch.toFixed(3)};
-  o.pets=animals.filter(a=>a.pet).map(a=>{const p={s:SPECIES.indexOf(a.sp),x:+a.x.toFixed(2),y:+a.y.toFixed(2),z:+a.z.toFixed(2)};if(a.sp.custom)p.c=a.sp.code;if(a.job)p.j=a.job;if(a.stay)p.st=1;if(a.nm>=0)p.nm=a.nm;if(a.sit)p.si=1;return p})};
+saveHook=o=>{o.view={on:VIEW.on,d:+VIEW.d.toFixed(2),top:VIEW.top};o.sky={on:skyS.on,run:skyS.run,wx:skyS.wx,th:skyS.th};o.P={x:+P.x.toFixed(3),y:+P.y.toFixed(3),z:+P.z.toFixed(3),yaw:+P.yaw.toFixed(3),pitch:+P.pitch.toFixed(3)};
+  o.pets=animals.filter(a=>a.pet||a.kept).map(a=>{const p={s:SPECIES.indexOf(a.sp),x:+a.x.toFixed(2),y:+a.y.toFixed(2),z:+a.z.toFixed(2)};if(!a.pet)p.w=1;if(a.cmd)p.cm=a.cmd;if(a.atHome)p.ah=1;if(a.home)p.hm=a.home.map(v=>+(+v).toFixed(2));if(a.nest)p.n=a.nest;if(a.sp.custom)p.c=a.sp.code;if(a.job)p.j=a.job;if(a.stay)p.st=1;if(a.nm>=0)p.nm=a.nm;if(a.sit)p.si=1;return p})};
 addEventListener('pagehide',saveNow);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
 
@@ -2278,7 +2523,7 @@ const HOR=[.84,.92,1],domeBuf=gl.createBuffer();let domeN=0,domeA=null;
 const SKN={h:[.24,.32,.58],z:[.08,.12,.32]},SKU={h:[1,.72,.56],z:[.46,.48,.78]},SKD={h:HOR,z:[.42,.68,.98]},SEA=[.42,.72,.84];
 let skyH=HOR.slice(),skyZ=SKD.z.slice(),sunD=[0,1,0],duskK=0,dayK=1;
 function skyCols(lk){const th=(tod-.275)*6.2832,c=Math.cos(th);sunD=[-Math.sin(th),c,0];dayK=Math.max(0,Math.min(1,lk));
-  duskK=(mode===1||RUL.sky)&&lk<1.01?Math.max(0,1-Math.abs(c+.03)/.26)*.85:0;
+  duskK=(mode===1||RUL.sky||skyOn())&&lk<1.01?Math.max(0,1-Math.abs(c+.03)/.26)*.85:0;
   for(let i=0;i<3;i++){let h=SKN.h[i]+(SKD.h[i]-SKN.h[i])*dayK,z=SKN.z[i]+(SKD.z[i]-SKN.z[i])*dayK;skyH[i]=h+(SKU.h[i]-h)*duskK;skyZ[i]=z+(SKU.z[i]-z)*duskK}
   return skyH.slice()}
 (function(){const a=[],SEG=24,BANDS=[-40,-12,-3,3,10,20,34,52,72,90].map(v=>v*Math.PI/180),P=(an,e)=>[Math.cos(e)*Math.sin(an),Math.sin(e),-Math.cos(e)*Math.cos(an)];
@@ -2286,7 +2531,7 @@ function skyCols(lk){const th=(tod-.275)*6.2832,c=Math.cos(th);sunD=[-Math.sin(t
     for(const[an,e]of[[a0,e0],[a1,e0],[a1,e1],[a0,e0],[a1,e1],[a0,e1]]){const p=P(an,e);a.push(p[0]*100,p[1]*100,p[2]*100,UW,VW,p[0],p[1],p[2])}}
   domeN=a.length/8;domeA=new Float32Array(a)})();
 let domeKey='';
-// calmOn() asks matchMedia every time; the look asks many times a frame, so it keeps the answer for a second
+// calmOn() asks matchMedia every time; the look asks many times a frame, so it keeps the answer for a second (1 Dec: the water shader, the top of the sky, the weather and puff now use it too; matchMedia was the third largest change in a 0.4 village profile)
 let calmC=false,calmT=-9;const calmNow=()=>{if(nowS-calmT>1||nowS<calmT){calmT=nowS;calmC=calmOn()}return calmC};
 function paintDome(){const key=[dayK,duskK,sunD[0],sunD[1],voidW?1:0].map(v=>Math.round(v*60)).join();if(key===domeKey){gl.bindBuffer(gl.ARRAY_BUFFER,domeBuf);return}domeKey=key;const A=domeA,lo=voidW?[.97,.96,1]:SEA,lb=voidW?1:.5+.5*dayK,gl2=duskK*.6,gd=dayK*(1-duskK)*.4;
   for(let i=0;i<domeN;i++){const o=i*8,x=A[o]/100,y=A[o+1]/100,z=A[o+2]/100,t=Math.pow(Math.max(0,Math.min(1,y/.62)),.65),g=Math.max(0,x*sunD[0]+y*sunD[1]+z*sunD[2]),g4=g*g*g*g,g32=Math.pow(g,40);
@@ -2296,7 +2541,7 @@ function drawSky(asp,VP){
   const th=(tod-.275)*6.2832,c=Math.cos(th),s=Math.sin(th);
   const Rz=new Float32Array([c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1]);
   gl.depthMask(false);gl.disable(gl.CULL_FACE);
-  gl.uniformMatrix4fv(uM,false,viewProj(asp,[0,0,0]));gl.uniform3f(uFg,1e5,0,wx.amt*.4);paintDome();bindAttr();gl.drawArrays(gl.TRIANGLES,0,domeN);
+  gl.uniformMatrix4fv(uM,false,viewProj(asp,[0,0,0]));gl.uniform3f(uFg,1e5,0,wx.amt*(wx.cur===1?.85:.4));paintDome();bindAttr();gl.drawArrays(gl.TRIANGLES,0,domeN);
   gl.uniformMatrix4fv(uM,false,mul4(viewProj(asp,[0,0,0]),Rz));
   gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);bindAttr();
   const starA=Math.max(0,Math.min(1,(.8-light)/.16))*(1-wx.amt);
@@ -2304,10 +2549,10 @@ function drawSky(asp,VP){
   gl.uniform3f(uFg,1e5,0,0);
   if(c>-.12)gl.drawArrays(gl.TRIANGLES,skyStarN,sunN);
   if(c<.12&&(mode===1||light<.8))gl.drawArrays(gl.TRIANGLES,skyStarN+sunN,skyN-skyStarN-sunN);
-  if(wx.rb>0&&light>.8&&!calmOn()){const f=Math.min(1,wx.rb/6,(28-wx.rb)/4);gl.disable(gl.CULL_FACE);gl.uniformMatrix4fv(uM,false,viewProj(asp,[0,0,0]));gl.uniform3f(uFg,1e5,0,1-.75*f);gl.bindBuffer(gl.ARRAY_BUFFER,rbBuf);bindAttr();gl.drawArrays(gl.TRIANGLES,0,rbN)}
+  if(wx.rb>0&&light>.8&&!calmNow()){const f=Math.min(1,wx.rb/6,(28-wx.rb)/4);gl.disable(gl.CULL_FACE);gl.uniformMatrix4fv(uM,false,viewProj(asp,[0,0,0]));gl.uniform3f(uFg,1e5,0,1-.75*f);gl.bindBuffer(gl.ARRAY_BUFFER,rbBuf);bindAttr();gl.drawArrays(gl.TRIANGLES,0,rbN)}
   gl.enable(gl.CULL_FACE);gl.depthMask(true);
   // clouds: two copies of a 256-wide strip, slid along x
-  gl.uniform3f(uFg,70,1/75,duskK*.35);gl.uniform1f(uL,.5+.5*Math.max(0,(light-.62)/.38));gl.bindBuffer(gl.ARRAY_BUFFER,cloudBuf);bindAttr();gl.disable(gl.CULL_FACE);
+  {const rk=wx.cur===1?wx.amt*(1-altK):0;gl.uniform3f(uFg,70,1/75,Math.max(duskK*.35,rk*.5));gl.uniform1f(uL,(.5+.5*Math.max(0,(light-.62)/.38))*(1-.38*rk))}gl.bindBuffer(gl.ARRAY_BUFFER,cloudBuf);bindAttr();gl.disable(gl.CULL_FACE);
   const off=(nowS*.7)%CLOUDP;
   for(const k of[0,-1]){const tx=off-64+k*CLOUDP,m=new Float32Array(VP);for(let r=0;r<4;r++)m[12+r]+=VP[r]*tx;gl.uniformMatrix4fv(uM,false,m);gl.drawArrays(gl.TRIANGLES,0,cloudN)}
   gl.enable(gl.CULL_FACE);gl.uniform3fv(uFg,FOG_WORLD);gl.uniform1f(uL,light);gl.uniformMatrix4fv(uM,false,VP);
@@ -2317,16 +2562,26 @@ function drawSky(asp,VP){
 const wx={k:0,t:60+Math.random()*120,amt:0,rb:0,n:0};
 function wxKind(){const fx=Math.floor(P.x),fz=Math.floor(P.z);if(fx<0||fz<0||fx>=W||fz>=D)return 1;const b=biome[fz*W+fx];return b===1?2:b===2?0:1}
 function stepWeather(dt){
-  if(calmOn()||G.world==='one'){wx.k=0;wx.amt=0;wx.rb=0;return}
+  if(calmNow()||G.world==='one'){wx.k=0;wx.amt=0;wx.rb=0;return}
+  if(skyWx(dt))return;
   wx.t-=dt;if(wx.t<=0){if(wx.k){const was=wx.k;wx.k=0;wx.t=150+Math.random()*150;if(was===1)wx.rb=28}else{wx.k=1;wx.t=35+Math.random()*35}}
   const want=wx.k?wxKind():0;wx.cur=want||wx.cur;wx.amt=Math.max(0,Math.min(1,wx.amt+(want?dt:-dt)/3));if(wx.rb>0)wx.rb-=dt}
+// (1 Dec, round 2) on-screen size cap for weather bits: CSS px a world unit covers at distance 1 from the eye (same lens as viewProj)
+// the ground height of a column for the weather, remembered for 0.3 s (a drop asked topSolid, a 30-block scan, for every drop every frame)
+const WXTOP=new Map();let wxTopT=-9;function wxTop(ix,iz){if(nowS-wxTopT>.3||nowS<wxTopT){WXTOP.clear();wxTopT=nowS}const k=ix*4096+iz;let t=WXTOP.get(k);if(t===undefined){t=topSolid(ix,iz);WXTOP.set(k,t)}return t}
+const WXCAP=8;function pxU(){const asp=cv.width/cv.height;return innerHeight*.5/Math.tan((asp<1?80:70)*Math.PI/360)}
 function drawWeather(){
-  wx.n=0;if(wx.amt<=.01||!wx.cur)return;const snow=wx.cur===2,N=Math.round((snow?60:80)*wx.amt),sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
-  for(let i=0;i<N;i++){const x=P.x+((i*37.13)%18)-9,z=P.z+((i*91.71)%18)-9,sp=snow?1.6:9,span=14;let y=P.y+9-((nowS*sp+i*1.37)%span);
-    const ix=Math.floor(x),iz=Math.floor(z);if(topSolid(ix,iz)>=y)continue;
+  wx.n=0;wx.mx=0;if(wx.amt<=.01||!wx.cur||P.y+1.6>151)return;if(wx.cur===3){drawBreeze();return}const PU=pxU(),snow=wx.cur===2,N=Math.round((snow?(skyS.wx===3?120:60):180)*wx.amt),sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
+  for(let i=0;i<N;i++){const x=P.x+((i*37.13)%18)-9,z=P.z+((i*91.71)%18)-9,sp=snow?1.6:14,span=14;let y=P.y+9-((nowS*sp+i*1.37)%span);
+    const ix=Math.floor(x),iz=Math.floor(z);if(wxTop(ix,iz)>=y)continue;
+    // (1 Dec) nothing closer than 1.6 blocks to the eye: a flake or drop that near filled the screen as a big white square or a bar
+    {const ex=x-BEYE[0],ey=y-BEYE[1],ez=z-BEYE[2];if(ex*ex+ey*ey+ez*ez<2.6)continue}
     const xx=x+(snow?Math.sin(nowS*1.3+i)*.35:0);wx.n++;
-    const w=snow?.07:.018,h=snow?.07:.42,c=snow?[2.95,2.95,2.98]:[.62,.74,.95];
-    const q=(a,b)=>dv(xx+cy*a*w,y+b*h,z+sy*a*w,c[0],c[1],c[2]);q(-1,-1);q(1,-1);q(1,1);q(-1,-1);q(1,1);q(-1,1)}}
+    // (1 Dec, round 2) rain is pale, long and wide enough to read in one still frame, against the sky and against the ground
+    // a flake is never wider on screen than WXCAP px (a near one is drawn smaller, so it never reads as a white block); a drop never wider than 3 px
+    const dE=Math.hypot(xx-BEYE[0],y-BEYE[1],z-BEYE[2]),cap=(snow?WXCAP:3)*.5*dE/PU,w0=snow?(skyS.wx===3?.1:.07):.034,w=Math.min(w0,cap),h=snow?w:.85,c=snow?[2.95,2.95,2.98]:[2.78,2.86,2.97];
+    {const px=2*w*PU/dE;if(px>wx.mx)wx.mx=px}
+    const ax=cy*w,az=sy*w,r=c[0],g=c[1],bb=c[2];dv(xx-ax,y-h,z-az,r,g,bb);dv(xx+ax,y-h,z+az,r,g,bb);dv(xx+ax,y+h,z+az,r,g,bb);dv(xx-ax,y-h,z-az,r,g,bb);dv(xx+ax,y+h,z+az,r,g,bb);dv(xx-ax,y+h,z-az,r,g,bb)}}
 // a rainbow: six soft bands of a big half circle far away to the north east (drawn with the sky, so no fog hides it)
 const rbBuf=gl.createBuffer();let rbN=0;
 (function(){const a=[],RB2=[[2.95,2.45,2.5],[2.95,2.7,2.35],[2.95,2.92,2.4],[2.45,2.9,2.5],[2.4,2.65,2.95],[2.7,2.45,2.95]],dx=.62,dz=-.78;
@@ -2337,7 +2592,7 @@ const rbBuf=gl.createBuffer();let rbN=0;
 // ---------- particles (pooled) ----------
 const parts=[];for(let i=0;i<180;i++)parts.push({t:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,c:null,h:.1,g:14});
 let partI=0;const CONF=[[2.95,2.3,2.35],[2.95,2.7,2.2],[2.95,2.95,2.3],[2.4,2.9,2.4],[2.3,2.55,2.95],[2.7,2.4,2.95]];
-function puff(x,y,z,col,n,spd,conf,hh){if(conf&&calmOn()){n=Math.min(n,5);spd=Math.min(spd,2)}for(let k=0;k<n;k++){const p=parts[partI];partI=(partI+1)%parts.length;
+function puff(x,y,z,col,n,spd,conf,hh){if(conf&&calmNow()){n=Math.min(n,5);spd=Math.min(spd,2)}for(let k=0;k<n;k++){const p=parts[partI];partI=(partI+1)%parts.length;
   p.x=x+.2+Math.random()*.6;p.y=y+.2+Math.random()*.6;p.z=z+.2+Math.random()*.6;p.vx=(Math.random()-.5)*spd;p.vy=Math.random()*spd*.8+1;p.vz=(Math.random()-.5)*spd;
   p.t=.45+Math.random()*.45;p.c=conf?CONF[k%6]:col;p.h=hh||(conf?.15:.12);p.g=conf?5:hh?-1:14}}
 function stepParts(dt){for(const p of parts){if(p.t<=0)continue;p.t-=dt;p.vy-=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt}}
@@ -2559,7 +2814,7 @@ const tune={cell:-1,n:0,t:0,last:0},run={on:false,arm:false,t:0,n:0,cp:null,cpk:
 const RKIT=[[GSTART,'Stand on it, then step off. The clock starts!'],[GCHECK,'Touch it to save your spot in the race.'],[GFIN,'Reach it to stop the clock. Confetti!'],
  [COIN,'Grab coins on the way. They come back for every race.'],[BOUNCY,'Boing! A really big jump.'],[OOPS,'Touch it and you go back to your last checkpoint.']];
 const fmtT1=s=>Math.floor(s/60)+':'+(s%60<10?'0':'')+(s%60).toFixed(1);
-function coinScan(){coins.clear();for(const k in diffs)if(diffs[k]===COIN&&world[+k]===COIN)coins.add(+k)}
+function coinScan(){coins.clear();for(const k in diffs)if(diffs[k]===COIN&&(+k<WDH?world[+k]:hiAt(+k))===COIN)coins.add(+k)}
 function toCp(msg){const c=run.cp||run.st;if(!c)return false;let y=c[1];while(y<H&&hits(c[0],y,c[2]))y++;
   P.x=c[0];P.y=y+.01;P.z=c[2];P.vy=0;P.fallTop=P.y;P.safe=true;toast(msg);blip(240,.14,'triangle');return true}
 function finishRun(){
@@ -2782,12 +3037,12 @@ function makeAct(a,v){
     const p=PETP;if(!p||!p.pet||!animals.includes(p)){closePanel();return}
     if(a==='tride'){closePanel();if(P.ride===p)dismount();else mount(p)}
     else if(a==='tname'){p.nm=((p.nm>=0?p.nm:Math.floor(Math.random()*PETNAMES.length)-1)+1)%PETNAMES.length;toast('🏷️ Hello, '+PETNAMES[p.nm]+'!');saveSoon();drawPanel()}
-    else if(a==='tsit'){p.sit=!p.sit;p.stay=p.sit;p.bed=null;p.tg=null;p.moving=false;if(p.sit&&P.ride===p)dismount(true);toast(p.sit?'🐾 '+petName(p)+' sits. Good pet!':'🐾 '+petName(p)+' will follow you.');saveSoon();drawPanel()}
+    else if(a==='tsit'){setCmd(p,p.sit?'fol':'sit');toast(p.sit?'🐾 '+petName(p)+' sits. Good pet!':'🐾 '+petName(p)+' will follow you.');saveSoon();drawPanel()}
     else if(a==='tbed'){let best=null,bd=31*31;const cx=Math.floor(p.x),cy=Math.floor(p.y),cz=Math.floor(p.z);for(let dy=-4;dy<=4;dy++)for(let dz=-30;dz<=30;dz++)for(let dx=-30;dx<=30;dx++)if(getBlock(cx+dx,cy+dy,cz+dz)===PETBED){const d=dx*dx+dz*dz+dy*dy;if(d<bd){bd=d;best={x:cx+dx,y:cy+dy,z:cz+dz}}}
-      if(!best){toast('🛏️ There is no pet bed nearby. Craft one with 🔨: 1 hay + 1 planks.');return}if(P.ride===p)dismount(true);p.bed=best;p.sit=false;p.stay=false;p.bedT=0;closePanel();toast('🛏️ '+petName(p)+' is going to bed.');saveSoon()}
-    else if(a==='tstay'){p.stay=!p.stay;p.tg=null;if(!p.stay)p.sit=false;if(p.stay&&P.ride===p)dismount(true);toast(p.stay?'🧍 '+p.sp.n+' will wait here.':'🐾 '+p.sp.n+' will follow you.');saveSoon();drawPanel()}
+      if(!best){toast('🛏️ There is no pet bed nearby. Craft one with 🔨: 1 hay + 1 planks.');return}if(P.ride===p)dismount(true);p.cmd=0;p.home=null;p.bed=best;p.sit=false;p.stay=false;p.bedT=0;closePanel();toast('🛏️ '+petName(p)+' is going to bed.');saveSoon()}
+    else if(a==='tstay'){setCmd(p,p.stay?'fol':'stay');toast(p.stay?'🧍 '+p.sp.n+' will wait here.':'🐾 '+p.sp.n+' will follow you.');saveSoon();drawPanel()}
     else if(a==='tjob'){if(v>=0&&v<JOBS.length){p.job=v;p.tg=null;p.jt=0;p.ign=-1;toast(JOBS[v].e+' '+p.sp.n+': '+JOBS[v].n+'!');saveSoon();drawPanel()}}
-    else if(a==='tbye'){if(P.ride===p)dismount(true);p.pet=false;p.job=0;p.stay=false;p.tg=null;closePanel();toast('👋 Bye bye, '+p.sp.n+'! It lives wild here now.');saveSoon()}}
+    else if(a==='tbye'){if(P.ride===p)dismount(true);p.pet=false;p.kept=false;p.cmd=0;p.sit=false;p.home=null;p.job=0;p.stay=false;p.tg=null;closePanel();toast('👋 Bye bye, '+p.sp.n+'! It lives wild here now.');saveSoon()}}
   else if(a[0]==='p'){
     if(netGuest)return;const cur=()=>(cblk[PNT.slot]||DEFBLK).slice();
     if(a==='pslot'){if(v>=0&&v<8){PNT.slot=v;PNT.undo=null;drawPanel()}}
@@ -3052,11 +3307,287 @@ function drawPlayers(dt,VP){
   for(;ti<tagPool.length;ti++)tagPool[ti].style.display='none';
 }
 
+// ---------- telling critters what to do (30 Nov, lane 3b): a wheel of picture buttons, commands that last, a badge that shows them ----------
+// a.cmd: 0 nothing told (a pet follows, a wild critter wanders), 1 sit, 2 stay, 3 follow, 4 go home. Dance is a short loop on top (a.dance).
+// A wild critter you have greeted can be told too; once told it is a "kept" friend that is saved with the world (at most 12 of them).
+const CMD={SIT:1,STAY:2,FOL:3,HOME:4},MAXKEPT=12;
+const ICO={
+ sit:'<rect x="12" y="5" width="6" height="38" rx="2" fill="#a0612b"/><rect x="12" y="22" width="25" height="6" rx="2" fill="#d08a45"/><rect x="31" y="26" width="6" height="17" rx="2" fill="#a0612b"/>',
+ stay:'<g fill="#f6c89a" stroke="#8a5a2e" stroke-width="2.2" stroke-linejoin="round"><rect x="12" y="20" width="24" height="23" rx="9"/><rect x="12" y="9" width="5.6" height="18" rx="2.8"/><rect x="18.6" y="5" width="5.6" height="20" rx="2.8"/><rect x="25.2" y="6" width="5.6" height="19" rx="2.8"/><rect x="31.6" y="10" width="5.2" height="16" rx="2.6"/><rect x="4" y="25" width="15" height="5.6" rx="2.8" transform="rotate(-35 11 28)"/></g><path d="M16 33q8 4 16 0" stroke="#d99a6a" stroke-width="2" fill="none"/>',
+ fol:'<g fill="#6b4a2b"><ellipse cx="15" cy="35" rx="6" ry="7"/><circle cx="8" cy="26" r="2.7"/><circle cx="13.5" cy="23" r="2.7"/><circle cx="20" cy="24" r="2.7"/><ellipse cx="33" cy="20" rx="6" ry="7"/><circle cx="26" cy="11" r="2.7"/><circle cx="31.5" cy="8" r="2.7"/><circle cx="38" cy="9" r="2.7"/></g>',
+ home:'<path d="M5 25L24 8l19 17z" fill="#e8553d"/><rect x="10" y="24" width="28" height="19" fill="#f4d58d"/><rect x="20" y="30" width="8" height="13" fill="#8a5a2e"/>',
+ dance:'<g fill="#7a4fd0"><circle cx="14" cy="36" r="6"/><circle cx="34" cy="32" r="6"/><rect x="16" y="10" width="4" height="27"/><rect x="36" y="6" width="4" height="27"/><path d="M16 10l24-4v7l-24 4z"/></g>',
+ ride:'<rect x="6" y="19" width="31" height="14" rx="5" fill="#f0a8c0"/><rect x="31" y="11" width="13" height="13" rx="4" fill="#f0a8c0"/><rect x="9" y="31" width="5" height="11" fill="#d9879f"/><rect x="28" y="31" width="5" height="11" fill="#d9879f"/><path d="M12 20q9-10 18 0z" fill="#8a5a2e"/><circle cx="40" cy="16" r="2" fill="#222"/>',
+ jobs:'<rect x="5" y="17" width="38" height="23" rx="3" fill="#e8553d"/><path d="M17 17v-6h14v6" fill="none" stroke="#6b4a2b" stroke-width="4"/><rect x="5" y="25" width="38" height="4" fill="#a3301e"/>',
+ more:'<path d="M7 13h24l11 11-11 11H7z" fill="#f4d58d" stroke="#8a5a2e" stroke-width="3" stroke-linejoin="round"/><circle cx="30" cy="24" r="3" fill="#8a5a2e"/>',
+ back:'<path d="M30 9L14 24l16 15" fill="none" stroke="#3b2a1a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
+ j0:'<path d="M24 41C8 29 5 18 13 12c5-3.5 9.5-.5 11 4 1.5-4.5 6-7.5 11-4 8 6 5 17-11 29z" fill="#f0507f"/>',
+ j1:'<path d="M24 5l16 6v11c0 10-7 17.5-16 21C15 39.5 8 32 8 22V11z" fill="#4a90d9"/><path d="M24 11v27M14 20h20" stroke="#fff" stroke-width="3.5"/>',
+ j2:'<circle cx="20" cy="20" r="12" fill="#cdeeff" stroke="#3b2a1a" stroke-width="4"/><path d="M15 21l5-7 5 7-5 5z" fill="#1fb0c4"/><path d="M29 29l12 12" stroke="#3b2a1a" stroke-width="6" stroke-linecap="round"/>',
+ j3:'<path d="M24 45V13" stroke="#a07818" stroke-width="3"/><g fill="#e5b83a"><ellipse cx="24" cy="9" rx="3.5" ry="6"/><ellipse cx="18" cy="18" rx="3" ry="5.5" transform="rotate(-30 18 18)"/><ellipse cx="30" cy="18" rx="3" ry="5.5" transform="rotate(30 30 18)"/><ellipse cx="18" cy="28" rx="3" ry="5.5" transform="rotate(-30 18 28)"/><ellipse cx="30" cy="28" rx="3" ry="5.5" transform="rotate(30 30 28)"/></g>'};
+const svgI=(k,s)=>'<svg viewBox="0 0 48 48" width="'+s+'" height="'+s+'" aria-hidden="true">'+ICO[k]+'</svg>';
+const CMDK=['','sit','stay','fol','home'];
+function canCommand(a){return!!a&&!a.puppet&&!a.hostile&&a.sp!==VILLAGER&&a.sp!==GLOOP&&!a.sp.swim&&!a.sp.flyer&&(a.pet||a.hi)&&animals.includes(a)}
+function nestOf(a){if(!a.nest)a.nest=[+a.x.toFixed(2),Math.floor(a.y),+a.z.toFixed(2)];return a.nest}
+function setCmd(a,c){
+  if(!canCommand(a))return false;
+  if(!a.pet&&!a.kept){if(animals.filter(q=>q.kept&&!q.pet).length>=MAXKEPT){toast('💖 '+MAXKEPT+' critter friends already. Tame one with food to make it a pet.');return false}a.kept=true;nestOf(a)}
+  if(c==='dance'){a.dance=nowS+3.2;a.moving=false;a.joy=nowS;blip(660,.08,'triangle');setTimeout(()=>blip(880,.08,'triangle'),140);setTimeout(()=>blip(990,.1,'triangle'),280);saveSoon();return true}
+  if(P.ride===a&&c!=='fol')dismount(true);
+  a.bed=null;a.bedT=0;a.tg=null;a.home=null;a.atHome=false;a.dance=0;a.moving=false;a.timer=.6;
+  if(c==='sit'){a.cmd=CMD.SIT;a.sit=true;a.stay=true}
+  else if(c==='stay'){a.cmd=CMD.STAY;a.sit=false;a.stay=true}
+  else if(c==='fol'){a.cmd=CMD.FOL;a.sit=false;a.stay=false}
+  else if(c==='home'){a.cmd=CMD.HOME;a.sit=false;a.stay=false;a.homeT=0;
+    // its own pet bed if one is near, otherwise the place it was tamed or first greeted
+    let best=null,bd=31*31;if(a.pet){const cx=Math.floor(a.x),cy=Math.floor(a.y),cz=Math.floor(a.z);for(let dy=-4;dy<=4;dy++)for(let dz=-30;dz<=30;dz++)for(let dx=-30;dx<=30;dx++)if(getBlock(cx+dx,cy+dy,cz+dz)===PETBED){const d=dx*dx+dz*dz+dy*dy;if(d<bd){bd=d;best=[cx+dx+.5,cy+dy,cz+dz+.5]}}}
+    a.home=best||nestOf(a).slice()}
+  else return false;
+  a.joy=nowS;if(a.ground)a.vy=4;blip(c==='sit'?440:c==='stay'?520:c==='home'?600:700,.09,'triangle');saveSoon();return true}
+function cmdKey(a){if(a.dance>nowS)return'dance';if(a.cmd===CMD.HOME)return'home';if(a.sit&&(a.cmd||a.pet))return'sit';if(a.stay&&(a.cmd||a.pet))return'stay';if(a.cmd===CMD.FOL)return'fol';return''}
+// walking home: straight there, hopping up single steps like any critter; a long trip that gets stuck pops home after 25 s
+function goHome(a,dt){const h=a.home;if(!h){a.atHome=true;return false}const dx=h[0]-a.x,dz=h[2]-a.z,d=Math.hypot(dx,dz);
+  if(d>.7){a.heading=Math.atan2(dx,dz);a.moving=true;a.timer=.5;a.homeT=(a.homeT||0)+dt;if(a.homeT>25){a.x=h[0];a.z=h[2];a.y=Math.max(h[1],topSolid(Math.floor(h[0]),Math.floor(h[2]))+1);a.vy=0;a.homeT=0}return true}
+  a.atHome=true;a.moving=false;a.sit=true;a.stay=true;a.homeT=0;return false}
+// followers queue: the first follows you, each next one follows the one in front, so ten never pile into one spot
+let folL=[],folT=-1;
+const isFol=a=>a!==P.ride&&!a.puppet&&!a.hostile&&!a.stay&&!a.bed&&a.cmd!==CMD.HOME&&(a.pet||a.cmd===CMD.FOL)&&!(a.dance>nowS);
+// (1 Dec, round 2) the way she is walking (not the way she looks): the fan of followers stays behind her path, so when she turns round she sees them all
+let folF=null,folPX=0,folPZ=0;
+function followers(){if(folT!==nowS){folT=nowS;folL=animals.filter(isFol).sort((p,q)=>p.id-q.id);
+  const mx=P.x-folPX,mz=P.z-folPZ,ml=Math.hypot(mx,mz);folPX=P.x;folPZ=P.z;
+  if(!folF||ml>3)folF=[Math.sin(P.yaw),-Math.cos(P.yaw)];else if(ml>.01){const k=Math.min(1,ml*.8);let fx=folF[0]+(mx/ml-folF[0])*k,fz=folF[1]+(mz/ml-folF[1])*k;const l=Math.hypot(fx,fz)||1;folF=[fx/l,fz/l]}}return folL}
+// a follower's place in the fan: middle, left, right 3 behind her and 1 apart (narrow enough that a portrait phone, turned round, shows all three),
+// then a second row 1.6 further back, shifted half a place
+function folSlot(i){const row=Math.floor(i/3),col=i%3,lat=[0,-1,1][col]+(row%2?.5:0),back=3+row*1.6,f=folF||[Math.sin(P.yaw),-Math.cos(P.yaw)];
+  return [P.x-f[0]*back-f[1]*lat,P.z-f[1]*back+f[0]*lat]}
+// far behind while you fly: it pops up on the ground under you (never in the air, never inside a block)
+function folCatchUp(a){for(let k=0;k<8;k++){const an=k*.785+P.yaw+Math.PI,x=P.x+Math.sin(an)*1.8,z=P.z-Math.cos(an)*1.8,ix=Math.floor(x),iz=Math.floor(z);
+    if(ix<1||iz<1||ix>=W-1||iz>=D-1)continue;const g=topSolid(ix,iz);if(g<=0||g>P.y+1)continue;if(solidAt(ix,g+1,iz)||solidAt(ix,g+2,iz))continue;a.x=x;a.z=z;a.y=g+1;a.vy=0;return true}
+  return false}
+function followStep(a,dt){
+  const L=followers(),i=L.indexOf(a),ld=i>0?L[i-1]:null,pd=Math.hypot(P.x-a.x,P.z-a.z);
+  if(pd>22||Math.abs(P.y-a.y)>10){if(P.ground&&!P.fly){petTeleport(a);return 1}if(pd>26&&folCatchUp(a))return 1}
+  // (1 Dec, round 2) each one walks to its own place in a fan behind her (left, middle, right, then a second row), so all of them can be seen;
+  // if that place is inside a wall or over a drop, it follows the one in front as before
+  let [tx,tz]=folSlot(i),gap=.4;{const ix=Math.floor(tx),iz=Math.floor(tz),fy=Math.floor(a.y+.05);
+    const ok=ix>0&&iz>0&&ix<W-1&&iz<D-1&&!solidAt(ix,fy,iz)&&!solidAt(ix,fy+1,iz)&&(solidAt(ix,fy-1,iz)||solidAt(ix,fy-2,iz)||getBlock(ix,Math.floor(a.y+.2),iz)===WATER||getBlock(ix,fy-1,iz)===WATER);
+    if(!ok){tx=ld?ld.x:P.x;tz=ld?ld.z:P.z;gap=ld?1.3:2.2}}
+  const dx=tx-a.x,dz=tz-a.z,d=Math.hypot(dx,dz);
+  let m=1;
+  if(d>gap){if(a.timer<=0||!a.follow||d<1.5){a.heading=Math.atan2(dx,dz);a.timer=.25}a.follow=1;a.moving=true;m=d>gap+5?2.4:d>gap+1.5?1.7:Math.max(.5,Math.min(1.15,d))}
+  else{a.follow=0;a.moving=false;a.timer=.4;let dh=Math.atan2(P.x-a.x,P.z-a.z)-a.heading;dh=Math.atan2(Math.sin(dh),Math.cos(dh));a.heading+=dh*Math.min(1,dt*4)}
+  // a gentle nudge apart from any follower standing in the same spot
+  for(const q of L){if(q===a)continue;const ex=a.x-q.x,ez=a.z-q.z,e2=ex*ex+ez*ez;if(e2<.5625&&e2>1e-6){const e=Math.sqrt(e2),k=(.75-e)*.5,nx=a.x+ex/e*k,nz=a.z+ez/e*k;if(!solidAt(Math.floor(nx),Math.floor(a.y+.05),Math.floor(nz))){a.x=nx;a.z=nz}}}
+  return m}
+// one step of a critter that has been told something; returns -1 when nothing applies (the old behaviour runs), else a speed multiplier
+function cmdStep(a,dt){
+  if(WHEEL&&WHEEL.a===a){a.moving=false;a.timer=.5;return 1}
+  if(a.dance>nowS){a.moving=false;a.timer=.3;a.heading+=dt*7;if(a.ground&&((nowS*2.5)%1)<dt*2.5)a.vy=4.6;return 1}
+  if(a.cmd===CMD.HOME&&!a.atHome&&!a.bed){goHome(a,dt);return a.moving?1.6:1}
+  if(!a.pet&&a.cmd){if(a.stay){if(a.timer<=0){a.moving=false;a.timer=2}if(a.sit||a.cmd===CMD.HOME){let dh=Math.atan2(P.x-a.x,P.z-a.z)-a.heading;dh=Math.atan2(Math.sin(dh),Math.cos(dh));a.heading+=dh*Math.min(1,dt*2)}return 1}
+    if(a.cmd===CMD.FOL)return followStep(a,dt)}
+  return-1}
+// ---- the wheel ----
+let WHEEL=null;const wheelEl=$('cwheel');
+function openWheel(a,jobs){
+  if(!canCommand(a))return;const s=scrPt(a.x,a.y+.6,a.z),w=innerWidth,h=innerHeight;
+  let cx=s?s[0]:w/2,cy=s?s[1]:h/2;const R=Math.min(112,(Math.min(w,h)-80)/2);cx=Math.max(R+40,Math.min(w-R-40,cx));cy=Math.max(R+60,Math.min(h-R-110,cy));
+  const ks=jobs?['j0','j1','j2','j3','back']:['sit','stay','fol','home','dance'].concat(a.pet?['ride','jobs','more']:[]);
+  const cur=jobs?'j'+(a.job|0):cmdKey(a)||(a.pet&&!P.ride?'':'');
+  WHEEL={a,jobs:!!jobs,cx,cy,ks};
+  let hh='<div class="cwring" style="left:'+(cx-R)+'px;top:'+(cy-R)+'px;width:'+2*R+'px;height:'+2*R+'px"></div>';
+  ks.forEach((k,i)=>{const an=-Math.PI/2+i/ks.length*Math.PI*2,x=cx+Math.cos(an)*R,y=cy+Math.sin(an)*R,on=k===cur||(k==='ride'&&P.ride===a);
+    hh+='<button class="cwb'+(on?' on':'')+'" data-c="'+k+'" aria-label="'+k+'" style="left:'+(x-34)+'px;top:'+(y-34)+'px">'+svgI(k,44)+'</button>'});
+  wheelEl.innerHTML=hh;wheelEl.style.display='block';blip(760,.05,'sine')}
+function closeWheel(){if(!WHEEL)return;WHEEL=null;wheelEl.style.display='none';wheelEl.innerHTML=''}
+wheelEl.addEventListener('click',e=>{const b=e.target.closest('.cwb');const W0=WHEEL;if(!b||!W0){closeWheel();return}
+  const k=b.dataset.c,a=W0.a;if(!animals.includes(a)){closeWheel();return}
+  if(k==='jobs'){openWheel(a,true);return}
+  if(k==='back'){openWheel(a,false);return}
+  if(k[0]==='j'&&k.length===2){const v=+k[1];if(v>=0&&v<JOBS.length&&a.pet){a.job=v;a.tg=null;a.jt=0;a.ign=-1;if(a.stay||a.cmd===CMD.HOME)setCmd(a,'fol');toast(JOBS[v].e+' '+petName(a)+': '+JOBS[v].n);saveSoon()}closeWheel();return}
+  closeWheel();
+  if(k==='ride'){if(P.ride===a)dismount();else{a.cmd=0;a.sit=false;a.stay=false;a.home=null;mount(a)}return}
+  if(k==='more'){PETP=a;openPanel('pet');return}
+  setCmd(a,k)});
+// the wheel's backdrop takes the "tap elsewhere" so it never digs; a touch that starts on it closes it
+wheelEl.addEventListener('touchstart',e=>{if(!e.target.closest('.cwb')){e.preventDefault();closeWheel()}},{passive:false});
+// ---- badges: a small picture over every critter that was told something ----
+const badgeEl=$('cbadges'),BPOOL=[];
+function drawBadges(){let n=0;
+  if(!document.body.classList.contains('hero')&&!coverUp&&!panelKind){
+    for(const a of animals){if(n>=18)break;if(a.puppet||a===P.ride)continue;const k=cmdKey(a);if(!k)continue;const dx=a.x-P.x,dz=a.z-P.z;if(dx*dx+dz*dz>28*28)continue;
+      const s=a.sp,top=(s.leg||.3)+(s.bh||.4)+(s.up?(s.hs||.4)*1.5:(s.hs||.4)*.85)+(a.pet?.62:.35),q=scrPt(a.x,(a.yy||a.y)+top,a.z);if(!q||q[0]<-20||q[1]<-20||q[0]>innerWidth+20||q[1]>innerHeight+20)continue;
+      let el=BPOOL[n];if(!el){el=document.createElement('div');el.className='cbg';badgeEl.appendChild(el);BPOOL.push(el)}
+      if(el.dataset.k!==k){el.dataset.k=k;el.innerHTML=svgI(k,30)}
+      const sc=Math.max(.6,Math.min(1.1,9/q[2]));el.style.transform='translate('+(q[0]-20).toFixed(1)+'px,'+(q[1]-20).toFixed(1)+'px) scale('+sc.toFixed(2)+')';el.style.display='block';n++}}
+  for(let i=n;i<BPOOL.length;i++)if(BPOOL[i].style.display!=='none')BPOOL[i].style.display='none'
+  // stepped back far, a small pink arrow over her own head says "this is you"
+  const me=$('mebadge');let show=false;if(VIEW.on&&camDist>4.5&&!coverUp&&!panelKind&&!document.body.classList.contains('hero')){const q=scrPt(P.x,P.y+P.lift+2.25,P.z);
+    if(q){show=true;me.style.transform='translate('+(q[0]-15).toFixed(1)+'px,'+(q[1]-30).toFixed(1)+'px)'}}
+  if(me.style.display!==(show?'block':'none'))me.style.display=show?'block':'none'}
+// ---- a "Goal done" toast never comes before the first step or dig in a world: it waits for it ----
+let actedYet=true,actedAt=null,goalQ=[];
+function worldStartAct(){actedYet=false;actedAt=null;goalQ=[]}
+function markActed(){if(actedYet)return;actedYet=true;const q=goalQ;goalQ=[];q.forEach((f,i)=>setTimeout(f,400+i*2300))}
+function cmdFrame(){if(!actedYet){if(!actedAt){if(!coverUp&&!paused)actedAt=[P.x,P.y,P.z]}else if(Math.hypot(P.x-actedAt[0],P.z-actedAt[2])>.8||Math.abs(P.y-actedAt[1])>2.5)markActed()}drawBadges()}
+// ---------- choose the sky (30 Nov, lane 3b): a dial for the time of day, let time pass or hold still, weather tiles, themes ----------
+// skyS is saved with each world: on (a time was chosen, so Creative has a real day and night), run (time passes), wx (0 as the world
+// likes, 1 clear, 2 rain, 3 snow, 4 rainbow, 5 breezy), th (theme). Survival and World Card sky rules keep their own clock: the dial is locked.
+const SKY0={SKN:{h:SKN.h.slice(),z:SKN.z.slice()},SKU:{h:SKU.h.slice(),z:SKU.z.slice()},SKD:{h:SKD.h.slice(),z:SKD.z.slice()}};
+const THEMES=[
+ {n:'Sunny day',tod:.2,wx:1,tint:null},
+ {n:'Candy sunset',tod:.515,wx:1,tint:['#ff8fc8',.2],SKU:{h:[1,.6,.74],z:[.62,.44,.86]},SKD:{h:[1,.86,.92],z:[.6,.62,.98]}},
+ {n:'Snowy morning',tod:.06,wx:3,tint:['#cfe6ff',.22],SKD:{h:[.93,.96,1],z:[.62,.74,.93]},SKU:{h:[1,.84,.8],z:[.6,.66,.9]}},
+ {n:'Starry night',tod:.78,wx:1,tint:['#3a4cc0',.2],SKN:{h:[.2,.24,.52],z:[.05,.06,.24]}},
+ {n:'Autumn leaves',tod:.42,wx:5,tint:['#ffa040',.2],SKD:{h:[1,.84,.6],z:[.52,.62,.88]},SKU:{h:[1,.62,.4],z:[.5,.42,.7]}}];
+let skyS={on:0,run:1,wx:0,th:0};
+const skyLocked=()=>mode===1||!!RUL.sky||netGuest||G.world==='one';
+const skyOn=()=>skyS.on&&!skyLocked();
+function applyTheme(){const t=THEMES[skyS.th]||THEMES[0];
+  for(const k of['SKN','SKU','SKD']){const src=t[k]||SKY0[k],dst=k==='SKN'?SKN:k==='SKU'?SKU:SKD;for(let i=0;i<3;i++){dst.h[i]=src.h[i];dst.z[i]=src.z[i]}}
+  domeKey='';const el=$('skytint');if(t.tint){el.style.background=t.tint[0];el.style.opacity=t.tint[1];el.style.display='block'}else el.style.display='none'}
+function skyLoad(o){skyS={on:0,run:1,wx:0,th:0};if(o&&typeof o==='object'){skyS.on=o.on?1:0;skyS.run=o.run===0?0:1;skyS.wx=(o.wx>=0&&o.wx<=5)?o.wx|0:0;skyS.th=(o.th>=0&&o.th<THEMES.length)?o.th|0:0}applyTheme();wx.amt=0;wx.rb=0}
+function skyStep(dt){if(skyOn()&&skyS.run)tod=(tod+dt/300)%1}
+// the weather she chose; returns true when it has taken over from the world's own weather
+function skyWx(dt){if(!skyS.wx)return false;const k=skyS.wx,want=k===2?1:k===3?2:k===5?3:0;
+  wx.k=want;wx.t=60;if(want)wx.cur=want;wx.amt=Math.max(0,Math.min(1,wx.amt+(want?dt:-dt)/2));if(k===4)wx.rb=Math.max(wx.rb,10);else if(wx.rb>0)wx.rb-=dt*3;return true}
+// a breezy day: petals (or, on an autumn afternoon, leaves) drift across on the wind
+const PETC=[[2.95,2.55,2.75],[2.98,2.9,2.95],[2.95,2.75,2.4]],LEAFC=[[2.95,2.5,2.12],[2.95,2.76,2.2],[2.74,2.3,2.1],[2.52,2.33,2.17]]; // (round 2) orange, gold, rust, brown (2 + the colour: drawn unlit)
+function drawBreeze(){const PU=pxU(),N=Math.round(90*wx.amt),sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),C=skyS.th===4?LEAFC:PETC,fv=fwd(),ox=P.x+fv[0]*5,oz=P.z+fv[2]*5;
+  for(let i=0;i<N;i++){const span=20,x0=((i*41.3+nowS*2.6)%span)-10,z=oz+((i*73.9)%16)-8,y=P.y+5-((nowS*.9+i*.77)%7.5)+Math.sin(nowS*2+i)*.3,x=ox+x0;
+    if(wxTop(Math.floor(x),Math.floor(z))>=y)continue;{const ex=x-BEYE[0],ey=y-BEYE[1],ez=z-BEYE[2];if(ex*ex+ey*ey+ez*ez<4)continue}wx.n++;
+    // (1 Dec, round 2) a small squarish leaf or petal that tumbles (turns in its plane and squashes to no less than 0.6 of its width: never a flat bar),
+    // never wider than WXCAP px on screen
+    const c=C[i%C.length],dE=Math.hypot(x-BEYE[0],y-BEYE[1],z-BEYE[2]),w=Math.min(.1,WXCAP*.5*dE/PU),r=nowS*(1.6+(i%5)*.35)+i,cr=Math.cos(r),sr=Math.sin(r),sq=.6+.4*Math.abs(Math.sin(nowS*2.3+i*1.7));
+    {const px=2*w*PU/dE;if(px>wx.mx)wx.mx=px}
+    const q=(a,b)=>{const u=(a*cr-b*sr)*w,v=(a*sr+b*cr)*w*sq;dv(x+cy*u,y+v,z+sy*u,c[0],c[1],c[2])};q(-1,-1);q(1,-1);q(1,1);q(-1,-1);q(1,1);q(-1,1)}}
+// ---- the Sky sheet ----
+const SKYI={
+ sky:'<circle cx="18" cy="20" r="10" fill="#ffd34a"/><g stroke="#ffb020" stroke-width="3" stroke-linecap="round"><path d="M18 4v3M18 33v3M2 20h3M31 20h3M7 9l2 2M27 29l2 2M7 31l2-2"/></g><path d="M40 26a11 11 0 1 1-12-13 9 9 0 0 0 12 13z" fill="#cfd8ff" stroke="#6a78c8" stroke-width="2"/>',
+ run:'<circle cx="24" cy="24" r="17" fill="#fff" stroke="#3b2a1a" stroke-width="3.5"/><path d="M24 13v11l8 5" fill="none" stroke="#3b2a1a" stroke-width="3.5" stroke-linecap="round"/><path d="M38 8l6 2-2 6" fill="none" stroke="#2f9e44" stroke-width="3" stroke-linecap="round"/>',
+ hold:'<circle cx="24" cy="24" r="17" fill="#fff" stroke="#3b2a1a" stroke-width="3.5"/><rect x="17" y="15" width="5" height="18" rx="1.5" fill="#3b2a1a"/><rect x="26" y="15" width="5" height="18" rx="1.5" fill="#3b2a1a"/>',
+ w0:'<circle cx="24" cy="24" r="16" fill="none" stroke="#3b2a1a" stroke-width="3" stroke-dasharray="5 4"/><path d="M17 26l5 5 9-12" fill="none" stroke="#2f9e44" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
+ w1:'<circle cx="24" cy="24" r="11" fill="#ffd34a"/><g stroke="#ffb020" stroke-width="3.5" stroke-linecap="round"><path d="M24 4v5M24 39v5M4 24h5M39 24h5M10 10l3.5 3.5M34.5 34.5L38 38M10 38l3.5-3.5M34.5 13.5L38 10"/></g>',
+ w2:'<path d="M12 26a8 8 0 0 1 1-16 11 11 0 0 1 21 2 7 7 0 0 1 2 14z" fill="#9fb4cc"/><g stroke="#3d7bd9" stroke-width="3" stroke-linecap="round"><path d="M15 31l-3 7M24 31l-3 7M33 31l-3 7"/></g>',
+ w3:'<path d="M12 24a8 8 0 0 1 1-16 11 11 0 0 1 21 2 7 7 0 0 1 2 14z" fill="#c3d2e2"/><g fill="#fff" stroke="#7a9cc4" stroke-width="1.5"><circle cx="14" cy="34" r="3.5"/><circle cx="25" cy="39" r="3.5"/><circle cx="35" cy="32" r="3.5"/></g>',
+ w4:'<g fill="none" stroke-width="4"><path d="M6 38a18 18 0 0 1 36 0" stroke="#e8553d"/><path d="M10.5 38a13.5 13.5 0 0 1 27 0" stroke="#ffd34a"/><path d="M15 38a9 9 0 0 1 18 0" stroke="#4caf50"/><path d="M19.5 38a4.5 4.5 0 0 1 9 0" stroke="#3d7bd9"/></g>',
+ w5:'<path d="M4 16h22a5 5 0 1 0-5-5M4 25h32a5 5 0 1 1-5 5M4 34h16" fill="none" stroke="#7a9cc4" stroke-width="3" stroke-linecap="round"/><ellipse cx="38" cy="15" rx="4" ry="2.5" fill="#f58fb8" transform="rotate(-30 38 15)"/><ellipse cx="30" cy="40" rx="4" ry="2.5" fill="#ffb020" transform="rotate(20 30 40)"/>',
+ lock:'<rect x="12" y="21" width="24" height="19" rx="4" fill="#b8901e"/><path d="M17 21v-5a7 7 0 0 1 14 0v5" fill="none" stroke="#7a5a10" stroke-width="4"/>'};
+const skyI=(k,s)=>'<svg viewBox="0 0 48 48" width="'+s+'" height="'+s+'" aria-hidden="true">'+SKYI[k]+'</svg>';
+// a tiny picture of the same hill under each theme's sky
+function themePic(i){const t=THEMES[i],d=t.SKD||SKY0.SKD,u=t.SKU||SKY0.SKU,n=t.SKN||SKY0.SKN,rgb=c=>'rgb('+c.map(v=>Math.round(Math.min(1,v)*255)).join(',')+')';
+  const night=t.tod>.6&&t.tod<.9,dusk=Math.abs(t.tod-.525)<.06,top=night?n.z:dusk?u.z:d.z,bot=night?n.h:dusk?u.h:d.h,hill=i===2?'#eef4fa':i===4?'#c9a646':night?'#2f5a3a':'#6cbf4a';
+  return '<svg viewBox="0 0 64 44" width="54" height="37" aria-hidden="true"><defs><linearGradient id="tg'+i+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+rgb(top)+'"/><stop offset="1" stop-color="'+rgb(bot)+'"/></linearGradient></defs><rect width="64" height="44" fill="url(#tg'+i+')"/>'+
+   (night?'<circle cx="46" cy="12" r="6" fill="#f4f1d8"/><g fill="#fff"><circle cx="12" cy="8" r="1"/><circle cx="24" cy="14" r="1"/><circle cx="34" cy="6" r="1"/><circle cx="56" cy="24" r="1"/></g>':dusk?'<circle cx="44" cy="30" r="8" fill="#ffb070"/>':'<circle cx="46" cy="12" r="6" fill="#fff3b0"/>')+
+   '<path d="M0 34Q18 20 34 30T64 28V44H0z" fill="'+hill+'"/>'+(i===2?'<g fill="#fff"><circle cx="10" cy="14" r="1.4"/><circle cx="22" cy="22" r="1.4"/><circle cx="54" cy="18" r="1.4"/></g>':'')+(i===4?'<g fill="#e8553d"><circle cx="16" cy="20" r="1.6"/><circle cx="30" cy="14" r="1.6"/></g>':'')+'</svg>'}
+// the dial: noon at the top, sunset on the right, night at the bottom, morning on the left; the knob is the sun or the moon
+const todAng=t=>(t-.275)*Math.PI*2,angTod=a=>((a/(Math.PI*2)+.275)%1+1)%1;
+function dialCtr(){const night=lightAt(tod)<.8;return skyLocked()?'<g transform="translate(56 54)">'+SKYI.lock+'</g>':'<g transform="translate(56 56)">'+(night?'<path d="M40 26a11 11 0 1 1-12-13 9 9 0 0 0 12 13z" fill="#cfd8ff" stroke="#6a78c8" stroke-width="2"/>':'<circle cx="24" cy="24" r="12" fill="#ffd34a"/>')+'</g>'}
+function dialSvg(){const L=skyLocked(),a=todAng(tod),R=62,kx=80+Math.sin(a)*R,ky=80-Math.cos(a)*R,night=lightAt(tod)<.8;
+  return '<svg id="dialsv" viewBox="0 0 160 160" width="160" height="160"><defs><linearGradient id="dg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0ff"/><stop offset=".48" stop-color="#ffd9a8"/><stop offset=".56" stop-color="#5a5fae"/><stop offset="1" stop-color="#1b2150"/></linearGradient></defs>'+
+   '<circle cx="80" cy="80" r="76" fill="url(#dg)" stroke="#3b2a1a" stroke-width="4"/><circle cx="80" cy="80" r="44" fill="#fffdf5" stroke="#3b2a1a" stroke-width="3"/>'+
+   '<g transform="translate(64 2) scale(.66)">'+SKYI.w1+'</g><g transform="translate(66 128) scale(.6)"><path d="M40 26a11 11 0 1 1-12-13 9 9 0 0 0 12 13z" fill="#f4f1d8"/></g>'+
+   '<circle cx="18" cy="84" r="7" fill="#ffe08a"/><rect x="8" y="84" width="20" height="8" fill="url(#dg)" opacity="0"/><path d="M8 86h20" stroke="#fff" stroke-width="2"/><circle cx="142" cy="84" r="7" fill="#ff9a5a"/><path d="M132 86h20" stroke="#fff" stroke-width="2"/>'+
+   '<g id="dctr">'+dialCtr()+'</g>'+
+   '<g id="knob"><circle cx="'+kx.toFixed(1)+'" cy="'+ky.toFixed(1)+'" r="15" fill="'+(night?'#e8ecff':'#ffd34a')+'" stroke="#3b2a1a" stroke-width="4"/></g></svg>'}
+function drawSky2(){const L=skyLocked(),el=$('skysheet');
+  let h='<div class="skrow"><div id="dial" class="'+(L?'lk':'')+'">'+dialSvg()+'</div><div class="skcol">'+
+   '<button id="skrun" class="skb'+(skyS.run||L?' on':'')+'" data-s="run" aria-label="let time pass">'+skyI(skyS.run||L?'run':'hold',44)+'</button>'+
+   '<button class="skb'+(skyS.wx===0?' on':'')+'" data-s="wx0" aria-label="weather as the world likes">'+skyI('w0',40)+'</button></div></div>';
+  h+='<div class="skrow sc">';for(let k=1;k<=5;k++)h+='<button class="skb'+(skyS.wx===k?' on':'')+'" data-s="wx'+k+'" aria-label="weather '+k+'">'+skyI('w'+k,40)+'</button>';h+='</div>';
+  h+='<div class="skrow sc">';THEMES.forEach((t,i)=>{h+='<button class="skt'+(skyS.th===i?' on':'')+'" data-s="th'+i+'">'+themePic(i)+'<b>'+t.n+'</b></button>'});h+='</div>';
+  el.innerHTML=h;
+  const d=$('dialsv');d.addEventListener('pointerdown',dialDown);d.addEventListener('pointermove',dialMove);d.addEventListener('pointerup',()=>{dialDrag=false});d.addEventListener('pointercancel',()=>{dialDrag=false})}
+let dialDrag=false;
+function dialSet(e){const r=$('dialsv').getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;if(Math.hypot(x,y)<10)return;
+  if(!skyS.on)skyS.run=0;skyS.on=1;tod=angTod(Math.atan2(x,-y));const a=todAng(tod),R=62,night=lightAt(tod)<.8,k=document.querySelector('#knob circle');
+  if(k){k.setAttribute('cx',(80+Math.sin(a)*R).toFixed(1));k.setAttribute('cy',(80-Math.cos(a)*R).toFixed(1));k.setAttribute('fill',night?'#e8ecff':'#ffd34a')}
+  const c=$('dctr');if(c)c.innerHTML=dialCtr();const rb=$('skrun');if(rb&&rb.classList.contains('on')!==!!skyS.run){rb.classList.toggle('on',!!skyS.run);rb.innerHTML=skyI(skyS.run?'run':'hold',44)}skyDirty=1}
+function dialDown(e){e.preventDefault();if(skyLocked()){const d=$('dial');d.classList.remove('nope');void d.offsetWidth;d.classList.add('nope');toast(mode===1?'🌙 In Survival the night comes by itself.':'🌙 This world keeps its own sky.');return}
+  dialDrag=true;try{e.target.setPointerCapture&&$('dialsv').setPointerCapture(e.pointerId)}catch(err){}dialSet(e)}
+function dialMove(e){if(dialDrag)dialSet(e)}
+let skyDirty=0;
+function openSky(){if(skyUp())return closeSky();closeWheel();drawSky2();$('skywrap').style.display='block';blip(700,.05,'sine')}
+function closeSky(){$('skywrap').style.display='none';if(skyDirty){skyDirty=0;saveSoon()}}
+const skyUp=()=>$('skywrap').style.display==='block';
+$('skyb').innerHTML=skyI('sky',46);$('skyb').addEventListener('click',openSky);
+$('skywrap').addEventListener('click',e=>{if(e.target.id==='skywrap'){closeSky();return}const b=e.target.closest('[data-s]');if(!b)return;const s=b.dataset.s;
+  if(s==='run'){if(skyLocked()){toast('🌙 In Survival the night comes by itself.');return}skyS.run=skyS.run?0:1;if(skyS.run)skyS.on=1}
+  else if(s.slice(0,2)==='wx'){skyS.wx=+s.slice(2);if(skyS.wx===4&&!skyLocked()&&lightAt(tod)<.9){skyS.on=1;tod=.2}}
+  else if(s.slice(0,2)==='th'){skyS.th=+s.slice(2);const t=THEMES[skyS.th];applyTheme();skyS.wx=t.wx;if(!skyLocked()){skyS.on=1;skyS.run=0;tod=t.tod}}
+  blip(620,.05,'triangle');skyDirty=1;drawSky2()});
+$('skywrap').addEventListener('touchstart',e=>{if(e.target.id==='skywrap'){e.preventDefault();closeSky()}},{passive:false});
+// ---------- step back to see what you built (30 Nov, lane 3b) ----------
+// VIEW: on (step back), d (how far back, 2.5 to 14), top (the "big picture" notch: straight down from high up). Saved with each world;
+// a new world and a first launch start in "my eyes". The camera looks along the player's own yaw and pitch, so taps keep using dirAt();
+// only the eye moves: behind and above, pulled in when a wall or the ground is in the way, never inside a block.
+const VMIN=2.5,VMAX=14,TOPD=28;
+let VIEW={on:0,d:6,top:0},EYE=[0,0,0],camDist=0,vwPitch=-.35;
+const PFIG={id:-7,sp:VILLAGER,x:0,y:0,z:0,heading:0,moving:false,ground:true,ph:0,me:true,col:[.95,.5,.68],vy:0};
+function eyeAt(){return VIEW.on?EYE.slice():[P.x,P.y+1.6+P.lift,P.z]}
+const REACH=()=>VIEW.on?camDist+6.5:6;
+const camSolid=(x,y,z)=>{const b=getBlock(Math.floor(x),Math.floor(y),Math.floor(z));return b!==AIR&&b!==WATER&&OPAQUE[b]&&!PLANT[b]};
+// is a camera at distance t along the back ray clear of blocks (the point and a small box around it)?
+function camClear(h,b,t){const x=h[0]+b[0]*t,y=h[1]+b[1]*t,z=h[2]+b[2]*t,r=.22;
+  return!(camSolid(x,y,z)||camSolid(x+r,y,z)||camSolid(x-r,y,z)||camSolid(x,y+r,z)||camSolid(x,y-r,z)||camSolid(x,y,z+r)||camSolid(x,y,z-r))}
+function camUpdate(dt){
+  if(!VIEW.on){camDist=0;return}
+  if(VIEW.top)P.pitch=-1.52;else P.pitch=Math.max(-1.3,Math.min(.5,P.pitch));
+  const want=VIEW.top?TOPD:VIEW.d,h=[P.x,P.y+1.5+P.lift,P.z],f=fwd(),b=[-f[0],-f[1],-f[2]];
+  // walk out along the back ray; the first blocked step is the limit (so a wall between you and the camera always wins)
+  let lim=want;for(let t=.3;t<=want+.001;t+=.2)if(!camClear(h,b,t)){lim=Math.max(.3,t-.35);break}
+  // (1 Dec) less than 2.2 blocks of room behind you (a small room, a tunnel): see through your own eyes until there is room again,
+  // instead of a camera squeezed against your back with a giant figure (or only the wall) filling the screen
+  if(lim<2.2&&!VIEW.top)lim=0;
+  camDist=lim<camDist?lim:camDist+(lim-camDist)*Math.min(1,dt*4);
+  while(camDist>.3&&!camClear(h,b,camDist))camDist-=.1;
+  EYE=[h[0]+b[0]*camDist,h[1]+b[1]*camDist,h[2]+b[2]*camDist]}
+// the player, seen from behind: the same critter-hood figure friends see in a room (her own colour and hood ears)
+function drawMe(){if(!VIEW.on||camDist<2.2)return;const a=PFIG;a.x=P.x;a.y=P.y+P.lift;a.z=P.z;
+  const nk=Array.isArray(sets.nick)?sets.nick:[0,0],c=NICKC[(nk[0]|0)&7],mv=!!(inp.mx||inp.mf||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD);if(mv)a.ph+=.16;
+  const sw=mv?Math.sin(a.ph)*.12:0,h=Math.PI-P.yaw,sh_=Math.sin(h),ch_=Math.cos(h),o={x:P.x,z:P.z,yy:P.y+P.lift},B=(x,y,z,w,hh,l,cc)=>box(o,sh_,ch_,x,y,z,w,hh,l,cc);
+  const dk=[c[0]*.6,c[1]*.6,c[2]*.6],SK=[.96,.8,.66];
+  B(-.17,0,-.07+sw,.15,.48,.15,dk);B(.02,0,-.07-sw,.15,.48,.15,dk);
+  B(-.25,.46,-.15,.5,.56,.3,c);B(-.35,.54,-.07-sw,.1,.4,.14,c);B(.25,.54,-.07+sw,.1,.4,.14,c);
+  B(-.32,1.0,-.32,.64,.62,.64,c);B(-.23,1.06,.3,.46,.42,.03,SK);
+  B(-.15,1.25,.33,.09,.11,.02,BLK);B(.06,1.25,.33,.09,.11,.02,BLK);B(-.2,1.15,.33,.08,.04,.02,CHEEK);B(.12,1.15,.33,.08,.04,.02,CHEEK);B(-.06,1.13,.33,.12,.03,.02,[.7,.3,.3]);
+  const ek=(nk[1]|0)&7;for(const sx of[-1,1]){if(ek===0)B(sx*.18-.07,1.62,-.05,.14,.18,.1,c);else if(ek===1)B(sx*.14-.05,1.62,-.04,.1,.34,.08,c);else if(ek===3)B(sx*.17-.08,1.6,.1,.16,.12,.16,[.4,.8,.35]);
+    else if(ek===4)B(sx*.2-.07,1.6,0,.14,.1,.1,[.95,.6,.68]);else if(ek===5)B(sx*.32-.04,1.25,0,.08,.22,.12,WHT);else if(ek===6&&sx>0)B(-.03,1.62,0,.06,.22,.06,[1,.85,.2]);else if(ek===7&&sx>0)B(-.04,1.62,.05,.08,.1,.08,[1,.8,.2])}
+  shadowOf(a)}
+const VWI={
+ back:'<circle cx="24" cy="15" r="8" fill="#f0a8c0" stroke="#3b2a1a" stroke-width="2.5"/><rect x="16" y="23" width="16" height="14" rx="4" fill="#e86f9a" stroke="#3b2a1a" stroke-width="2.5"/><g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M4 12V4h8M44 12V4h-8M4 36v8h8M44 36v8h-8"/></g><g fill="none" stroke="#3b2a1a" stroke-width="2" stroke-linecap="round"><path d="M4 12V4h8M44 12V4h-8M4 36v8h8M44 36v8h-8"/></g>',
+ eye:'<path d="M3 24Q24 4 45 24Q24 44 3 24z" fill="#fff" stroke="#3b2a1a" stroke-width="3"/><circle cx="24" cy="24" r="9" fill="#4a90d9"/><circle cx="24" cy="24" r="4.5" fill="#1b2150"/><circle cx="27" cy="21" r="2" fill="#fff"/>',
+ up:'<rect x="6" y="20" width="36" height="22" rx="3" fill="#9ad16b" stroke="#3b2a1a" stroke-width="2.5"/><rect x="12" y="26" width="10" height="10" fill="#d08a45"/><rect x="26" y="28" width="9" height="8" fill="#f4d58d"/><path d="M24 17V4M17 10l7-7 7 7" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 17V4M17 10l7-7 7 7" fill="none" stroke="#3b2a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+ zin:'<circle cx="24" cy="24" r="17" fill="#fff" stroke="#3b2a1a" stroke-width="3.5"/><path d="M24 15v18M15 24h18" stroke="#2f9e44" stroke-width="5" stroke-linecap="round"/>',
+ zout:'<circle cx="24" cy="24" r="17" fill="#fff" stroke="#3b2a1a" stroke-width="3.5"/><path d="M15 24h18" stroke="#e8553d" stroke-width="5" stroke-linecap="round"/>'};
+const vwI=(k,s)=>'<svg viewBox="0 0 48 48" width="'+s+'" height="'+s+'" aria-hidden="true">'+VWI[k]+'</svg>';
+function vwPaint(){document.body.classList.toggle('sb',!!VIEW.on);$('viewb').innerHTML=vwI(VIEW.top?'back':VIEW.on?'eye':'back',46);$('viewb').classList.toggle('top',!!VIEW.top);
+  $('zout').style.visibility=VIEW.top?'hidden':''}
+function setView(on,top){const was=VIEW.on;VIEW.on=on?1:0;
+  if(top&&!VIEW.top){vwPitch=P.pitch;VIEW.top=1}else if(!top&&VIEW.top){VIEW.top=0;P.pitch=Math.max(-1.1,vwPitch)}
+  if(VIEW.on&&!was){camDist=Math.min(camDist,1);P.pitch=Math.min(P.pitch,-.3)}
+  if(!VIEW.on){VIEW.top=0;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch))}
+  vwPaint();saveSoon()}
+function zoomBy(k){if(!VIEW.on)return;if(VIEW.top){if(k<1)setView(1,0);return}
+  const n=VIEW.d*k;if(n>VMAX+.01){if(VIEW.d>=VMAX-.01){setView(1,1);blip(520,.06,'triangle');return}VIEW.d=VMAX}else VIEW.d=Math.max(VMIN,n);saveSoon()}
+function viewLoad(o){VIEW={on:0,d:6,top:0};if(o&&typeof o==='object'){VIEW.on=o.on?1:0;VIEW.d=Math.max(VMIN,Math.min(VMAX,+o.d||6));VIEW.top=VIEW.on&&o.top?1:0}camDist=0;vwPitch=-.35;vwPaint()}
+$('viewb').addEventListener('click',()=>{if(VIEW.top)setView(1,0);else setView(!VIEW.on,0);blip(VIEW.on?640:480,.06,'triangle')});
+$('zin').innerHTML=vwI('zin',40);$('zout').innerHTML=vwI('zout',40);
+$('zin').addEventListener('click',()=>zoomBy(1/1.4));$('zout').addEventListener('click',()=>zoomBy(1.4));
+vwPaint();
+// two fingers in the stepped-back view: spread to come closer, pinch to step farther (past the far end: the big picture)
+let pinch=null;
+function pinchStart(t){if(!look)return;pinch={id:t.identifier,x:t.clientX,y:t.clientY,d0:Math.max(24,Math.hypot(t.clientX-look.x,t.clientY-look.y)),v0:VIEW.d,top:VIEW.top};look.moved+=99}
+function pinchMove(){if(!pinch||!look)return;const d=Math.max(10,Math.hypot(pinch.x-look.x,pinch.y-look.y)),k=pinch.d0/d;
+  if(pinch.top){if(k<.72){setView(1,0);pinch.top=0;pinch.v0=VMAX;pinch.d0=d}return}
+  const n=pinch.v0*k;if(n>VMAX*1.3){VIEW.d=VMAX;setView(1,1);pinch.top=1;pinch.d0=d;return}VIEW.d=Math.max(VMIN,Math.min(VMAX,n))}
+cv.addEventListener('wheel',e=>{if(!VIEW.on)return;e.preventDefault();zoomBy(e.deltaY>0?1.15:1/1.15)},{passive:false});
 // ---------- loop ----------
 const DAY=HOR,NIGHT=[.03,.05,.14];
 const stats=$('stats'),wetEl=$('wet');let lastT=performance.now(),statK='',obT=0,regenT=0,gloopT=3,cropT=0,placeT=0,autoT=0,mapT=9;
 // script time per frame and per chunk build, for the phone performance check (read through __dbg.perf)
-const perf={n:0,sum:0,max:0,dynMax:0,bn:0,bsum:0,bmax:0,reset(){this.n=this.sum=this.max=this.dynMax=this.bn=this.bsum=this.bmax=0}};
+const perf={n:0,sum:0,max:0,dynMax:0,bn:0,bsum:0,bmax:0,sb:0,reset(){this.n=this.sum=this.max=this.dynMax=this.bn=this.bsum=this.bmax=this.sb=0}};
 let pops=0;
 function frame(now){
   const pt0=performance.now();pops=0;
@@ -3067,7 +3598,8 @@ function frame(now){
     if(P.ride&&!animals.includes(P.ride))dismount(true);
     for(let i=animals.length-1;i>=0;i--)stepAnimal(animals[i],dt);
     if(pend&&now-pend.t0>STICK_HOLD)stickOn();
-    if(look&&look.moved<14&&now-look.t0>420&&now-look.last>230){act(selB!==0,true,dirAt(look.x,look.y));look.last=now;look.fired=true}
+    // (1 Dec) the first hold waits one more frame once it is due, so a touchend that arrived during a long frame is handled first (input runs between frames) and stays a tap
+    if(look&&look.moved<14&&now-look.t0>420&&now-look.last>230){if(!look.fired&&!look.arm)look.arm=1;else{act(selB!==0,true,dirAt(look.x,look.y));look.last=now;look.fired=true}}
     if(md&&md.was&&locked()&&now-md.last>230){act(md.b===2,true);md.last=now}
     if(mode===1){
       tod=RUL.sky===1?.2:RUL.sky===2?.78:(tod+dt/(RUL.sky===3?80:300))%1;
@@ -3079,6 +3611,7 @@ function frame(now){
     }
     if(game==='hunt'&&!hunt.fin&&huntSpots.length)hunt.t+=dt;
     if(G.world==='one'){obT+=dt;if(obT>.25){obT=0;if(!netGuest&&getBlock(OBX,OBY,OBZ)===AIR)obAdvance(true)}}
+    skyStep(dt);
     ptime+=dt;
     cropT+=dt;if(cropT>1){cropT=0;growCrops()}
     placeT+=dt;if(placeT>.5){placeT=0;checkPlaces()}
@@ -3090,32 +3623,35 @@ function frame(now){
   }
   music();
   if(mode===0&&RUL.sky===2)tod=.78;
-  light=(mode===1||RUL.sky===2)?lightAt(tod):1;
+  light=(mode===1||RUL.sky===2||skyOn())?lightAt(tod):1;
   const lk=(light-.62)/.38,sky=skyCols(lk);
-  if(wx.amt>0){const g=(sky[0]+sky[1]+sky[2])/3,m=.45*wx.amt;for(let i=0;i<3;i++)sky[i]=sky[i]*(1-m)+g*m;light*=1-.1*wx.amt}
+  // (0.4) the chosen weather's grey wash (breezy days have none), then the tall sky's altitude blue over whatever skyCols gave (theme colours included): one sky colour for both lanes
+  if(wx.amt>0&&wx.cur!==3){const g=(sky[0]+sky[1]+sky[2])/3,rn=wx.cur===1,m=(rn?.8:.45)*wx.amt*(1-altK),gg=rn?g*.78:g;for(let i=0;i<3;i++)sky[i]=sky[i]*(1-m)+gg*m;light*=1-(rn?.16:.1)*wx.amt}
+  skyAlt(sky);
 
   if(panelKind==='maker')drawPreview();
   gl.viewport(0,0,cv.width,cv.height);gl.clearColor(sky[0],sky[1],sky[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.uniform3fv(uSky,sky);gl.uniform1f(uL,light);gl.uniform2f(uGr,AOON,1);
-  const asp=cv.width/cv.height,VP=viewProj(asp);
-  drawSky(asp,VP);
+  camUpdate(dt);const asp=cv.width/cv.height,VP=viewProj(asp);
+  drawSky(asp,VP);waterEnv(VP,sky);
   const f=fwd(),fl=Math.hypot(f[0],f[2])||1,flat=Math.abs(P.pitch)<1;
   let built=0,nearDirty=0;
   for(let cz=0;cz<NCZ;cz++)for(let cx=0;cx<NCX;cx++){const ch=chunks[cz*NCX+cx];
     const dx=cx*CS+8-P.x,dz=cz*CS+8-P.z;
     if(dx*dx+dz*dz>86*86)continue;
-    if(flat&&(dx*f[0]+dz*f[2])/fl<-14)continue;
+    if(flat&&(dx*f[0]+dz*f[2])/fl<-14-camDist)continue;
     if(ch.dirty&&built<4&&(built===0?!pops||performance.now()-pt0<3:performance.now()-pt0<6)){const b0=performance.now();buildChunk(cx,cz);built++;const bt=performance.now()-b0;perf.bn++;perf.bsum+=bt;if(bt>perf.bmax)perf.bmax=bt}
     if(ch.dirty&&dx*dx+dz*dz<48*48)nearDirty++;
     if(!ch.count)continue;gl.bindBuffer(gl.ARRAY_BUFFER,ch.buf);bindAttr();gl.drawArrays(gl.TRIANGLES,0,ch.count)}
+  drawSections(pt0);
   drawSea();
   if(coverUp&&booted&&((!nearDirty&&!mapDirty)||performance.now()-coverT0>8000))coverOff();
-  dynN=0;shN=0;BEYE=[P.x,P.y+1.6+P.lift,P.z];
-  for(const a of animals){const dx=a.x-P.x,dz=a.z-P.z,dd=dx*dx+dz*dz;if(dd>62*62)continue;if(flat&&dd>9&&(dx*f[0]+dz*f[2])/fl<-3)continue;a.near=dd<18*18;drawAnimal(a);if(dd<40*40)shadowOf(a)}
-  drawShadows();
+  dynN=0;shN=0;BEYE=eyeAt();
+  for(const a of animals){const dx=a.x-P.x,dz=a.z-P.z,dd=dx*dx+dz*dz;if(dd>62*62)continue;if(flat&&dd>9&&(dx*f[0]+dz*f[2])/fl<-3-camDist)continue;a.near=dd<18*18;drawAnimal(a);if(dd<40*40)shadowOf(a)}
+  drawMe();drawShadows();cmdFrame();
   drawParts();drawJuice();drawWeather();drawCoins();if(Net.on)drawPlayers(dt,VP);
   const tri=dynN/8;
-  const fin=look&&look.moved<14&&!paused,o=[P.x,P.y+1.6+P.lift,P.z],hit=raycast(o,fin?dirAt(look.x,look.y):f,6);
+  const fin=look&&look.moved<14&&!paused,o=eyeAt(),hit=VIEW.on&&!fin?null:raycast(o,fin?dirAt(look.x,look.y):f,REACH(),selB>0||selB===BUCKET);
   if(dig&&(now-dig.t>DIG_KEEP||getBlock(dig.x,dig.y,dig.z)!==dig.b)){dig=null;setProg(0)}
   if(digMem.size>8)for(const[k,m]of digMem)if(now-m.t>DIG_KEEP)digMem.delete(k);
   if(dig){const vx=dig.x+.5,vy=dig.y+.5,vz=dig.z+.5,cw=VP[3]*vx+VP[7]*vy+VP[11]*vz+VP[15];
@@ -3127,10 +3663,13 @@ function frame(now){
       dv(cx,cy,cz,...W);dv(cx+sx*k,cy,cz,...W);dv(cx,cy,cz,...W);dv(cx,cy+sy*k,cz,...W);dv(cx,cy,cz,...W);dv(cx,cy,cz+sz*k,...W)}}
   if(dynN){gl.bindBuffer(gl.ARRAY_BUFFER,dynBuf);gl.bufferData(gl.ARRAY_BUFFER,dyn.subarray(0,dynN),gl.DYNAMIC_DRAW);bindAttr();
     if(tri)gl.drawArrays(gl.TRIANGLES,0,tri);if(dynN/8>tri)gl.drawArrays(gl.LINES,tri,dynN/8-tri)}
+  drawWater();
   drawHalos();
   if(eyeInGround()){gl.clearColor(.2,.15,.17,1);gl.clear(gl.COLOR_BUFFER_BIT)}
 
-  wetEl.style.display=getBlock(Math.floor(P.x),Math.floor(P.y+1.6+P.lift),Math.floor(P.z))===WATER?'block':'none';
+  wetEl.style.display=WS.uw?'block':'none';
+  // the DOWN button doubles as DIVE while you swim
+  {const dn=$('down'),fl=P.fly&&mode===0,want=fl||!!P.swim,lb=fl?'DOWN':'DIVE';if((dn.style.display==='block')!==want)dn.style.display=want?'block':'none';if(want&&dn.textContent!==lb){dn.textContent=lb;dn.classList.toggle('dive',!fl)}if(!want&&inp.down&&!fl)inp.down=false}
   let gi='';
   if(G.world==='one'){const pi=obPhase(),p=PHASES[pi],lo=pi?PHASES[pi-1].to:0;gi='<br>'+p.e+' '+p.n+' '+(p.to>1e8?ob:(ob-lo)+'/'+(p.to-lo))}
   else if(game==='hunt'&&huntSpots.length){const d=hunt.fin?-1:huntNear();
@@ -3165,9 +3704,9 @@ boot();
 for(const ev of['pointerdown','touchstart','keydown'])addEventListener(ev,()=>{if(!ac)audioOn()},{once:true,capture:true});
 // works offline once it has been opened: a service worker, only on a real web address and never inside an iframe
 // (bump SW_V together with SHELL_VERSION in sw.js on every change)
-const SW_V='20261130t';
+const SW_V='20261201d16';
 try{if(/^https?:$/.test(location.protocol)&&window.top===window&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v='+SW_V).catch(()=>{})}catch(e){}
-window.__dbg={RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wcDraft(){return wcDraft},set wcDraft(v){wcDraft=v},P,inp,act,getBlock,setBlock,heights,biome,W,D,H,WL,B:{CB0,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,SPRING,GCHEST,CLOUD,AIR,GRASS,DIRT,STONE,SAND,WOOD,LEAF,COAL,GOLD,GEM,ROCK,PLANK,WATER,LAMP,COBBLE,SBRICK,GLASS,CHEST,TALLG,SNOWG,BEDB,RED,
+window.__dbg={view:{get VIEW(){return VIEW},setView,zoomBy,viewLoad,get EYE(){return EYE},get camDist(){return camDist},camSolid,camUpdate},sky:{get S(){return skyS},openSky,closeSky,skyLoad,applyTheme,THEMES,skyOn,skyLocked,get wx(){return wx}},cmd:{CMD,setCmd,openWheel,closeWheel,get wheel(){return WHEEL},cmdKey,followers,get acted(){return actedYet},goalQ:()=>goalQ.length},RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wcDraft(){return wcDraft},set wcDraft(v){wcDraft=v},P,inp,act,getBlock,setBlock,heights,biome,W,D,H,WL,B:{CB0,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,SPRING,GCHEST,CLOUD,AIR,GRASS,DIRT,STONE,SAND,WOOD,LEAF,COAL,GOLD,GEM,ROCK,PLANK,WATER,LAMP,COBBLE,SBRICK,GLASS,CHEST,TALLG,SNOWG,BEDB,RED,
     DOOR,DOORO,LADDER,FENCE,CRYSTAL,CRYSP,HAY,MBRICK,SANDB,CGLASS,CARPET,SLAB,SHELF2,MELON,CAKE,BOOM,FARM,WHEAT1,WHEAT2,WHEAT3,CARROT1,CARROT2,CARROT3,PETBED,KEEP,NOTE0},
   get animals(){return animals},get villages(){return villages},get caves(){return caves},get tower(){return tower},
   get hp(){return hp},set hp(v){hp=v},setTod(t){tod=t},get tod(){return tod},get light(){return light},setSel(b){selB=b;renderHot()},get sel(){return selB},
@@ -3188,6 +3727,9 @@ try{const sb=$('sensb');if(sb&&!$('simpb')){const b=document.createElement('butt
   b.addEventListener('click',()=>{sets.simple=sets.simple?0:1;setSimpleLook(sets.simple);up();saveSets()})}}catch(e){}
 if(sets.simple)setSimpleLook(1);
 window.__dbg.look={setSimple:setSimpleLook,get on(){return AOON},JU,eyeInGround};
+// (lane 3a) test hooks for water and the tall sky
+window.__dbg.tall={SEC,SECM,YMAX,flyV,hiGet,get FAR(){return FAR},get altK(){return altK}};window.__dbg.water={WS};
+Object.assign(window.__dbg.B,{LILY,BRICK,ICE,BUCKET}); // (lane 3a) blocks the water tests need
 })();
 </script>
 </body>
