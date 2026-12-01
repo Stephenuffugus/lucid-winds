@@ -1,7 +1,7 @@
 {
   "name": "WAGGLE",
   "short_name": "WAGGLE",
-  "description": "Read the honeybee waggle dance and send the foragers to the flowers. Choose the liveliest dancer and keep the hive through the winter.",
+  "description": "A honeybee dances to tell her sisters where the flowers are. Read her dance, send the foragers, fill the honey store before winter.",
   "id": "/satellites/waggle/",
   "start_url": "./",
   "scope": "./",
