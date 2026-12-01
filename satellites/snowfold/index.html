@@ -2,11 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script id="sf-name">
+/* THE NAME, in one place. The page title, the wordmark, the share text, the picture credits, the print sheet and the
+   file names all read this block. The manifest, sw.js and privacy.html cannot run script: RENAME.md says what to touch
+   there, and test/play.mjs fails until they agree with it. */
+var SF_NAME = {
+  name: 'Snowfold',                       // the title everywhere
+  mark: ['Snow', 'fold'],                 // the wordmark: the first part in small caps, the second in amber italic
+  shareTitle: 'A paper snowflake',        // the title on the phone's share sheet
+  shareText: 'I cut you a snowflake.',    // the line sent with a link
+  file: 'snowfold'                        // saved pictures: snowfold.png, snowfold-window.png, ...
+};
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1424">
 <meta name="description" content="Fold paper into a wedge, snip it, and watch a snowflake open. Hang it in a winter window, print it, or send it to someone as a link.">
 <title>Snowfold</title>
-<link rel="manifest" href="./manifest.webmanifest?v=20261130a">
+<link rel="manifest" href="./manifest.webmanifest?v=20261201a">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <style>
@@ -32,7 +44,7 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
 #hint{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);bottom:6px;text-align:center;font-size:15px;line-height:1.35;color:var(--frost);pointer-events:none;transition:opacity .4s;background:#0b1424cc;border-radius:14px;padding:4px 12px}
 #hint:empty{display:none}
 .tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:6px 8px calc(8px + var(--sb))}
-#winTools{grid-template-columns:1fr 1fr}
+#winTools{grid-template-columns:repeat(4,1fr)}#albTools{grid-template-columns:1fr 1fr}
 #revTools{grid-template-columns:repeat(4,1fr)}
 #printImg{display:block;width:100%;max-width:420px;margin:0 auto 12px;background:#fff;border-radius:4px;-webkit-touch-callout:default}
 .fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
@@ -70,8 +82,8 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
 .b{min-height:52px;border-radius:12px;border:1px solid var(--line);background:#16243d;font-size:16px;padding:6px 8px}
 .b.go{background:var(--paper);color:var(--ink);border-color:var(--paper)}
 .b.wide{grid-column:1/-1}
-.b.quiet{background:transparent}
-#prev{display:block;margin:0 auto 12px;width:min(62vw,240px);height:min(62vw,240px)}
+.b.quiet{background:transparent}#fDel{color:var(--dim)}
+#prev{display:block;margin:0 auto 12px;width:min(62vw,240px,30vh);height:min(62vw,240px,30vh)}
 #picImg{display:block;max-width:100%;max-height:60vh;margin:0 auto 10px;border-radius:8px;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
 #linkBox{width:100%;min-height:48px;font:14px/1.3 ui-monospace,Menlo,monospace;background:#0b1424;color:var(--frost);border:1px solid var(--line);border-radius:10px;padding:10px;user-select:text;-webkit-user-select:text;margin-bottom:10px;word-break:break-all}
 .gift{position:absolute;left:0;right:0;bottom:0;padding:16px 16px 18px;text-align:center;background:linear-gradient(#0b142400,#0b1424 40%)}
@@ -88,13 +100,50 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
   #print .two{display:flex;gap:8mm;align-items:flex-end}
   #print img{width:100%;height:auto;display:block}
 }
+/* the album: a scrap-book of every flake ever hung, on the same night as the table */
+.album{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px 12px 24px;z-index:3;touch-action:pan-y;
+  background:radial-gradient(110% 50% at 92% -6%,#f0b46a26,#f0b46a00 60%),linear-gradient(#0c1628,#101d33 60%,#16253f)}
+.ahead{display:flex;align-items:baseline;gap:10px;margin:0 2px 2px}
+.ahead h2{margin:0;font-weight:400;font-size:21px;letter-spacing:.14em;font-variant:small-caps;color:var(--frost)}
+.ahead span{color:var(--dim);font-size:14px}
+.aline{margin:2px 2px 12px;color:var(--frost);font-size:15px;line-height:1.35;min-height:1em}
+.aline:empty{display:none}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:14px 10px;padding-top:6px}
+.ac{position:relative;aspect-ratio:1/1.16;border-radius:4px;border:0;padding:0;background:linear-gradient(160deg,#16264a,#0d1830 70%);box-shadow:0 7px 14px #0009,inset 0 0 0 1px #ffffff10;display:flex;flex-direction:column;align-items:center;overflow:visible;min-height:48px}
+.ac img{width:90%;aspect-ratio:1;margin-top:5%;display:block;pointer-events:none}
+.ac .dt{font-size:12px;font-style:italic;color:var(--dim);margin-top:auto;margin-bottom:5px;line-height:1.1}
+.ac:after{content:"";position:absolute;inset:-3px;pointer-events:none;border-radius:5px;
+  background:linear-gradient(135deg,#d9d2c2 0 7px,#0000 7.5px) top left/16px 16px no-repeat,linear-gradient(-45deg,#d9d2c2 0 7px,#0000 7.5px) bottom right/16px 16px no-repeat;opacity:.75}
+.ac.win:before{content:"";position:absolute;left:50%;top:0;height:9%;border-left:1px solid #ebe4d4c0}
+.ac.win .dt{color:var(--amber);font-style:normal}
+.ac.pick{box-shadow:0 7px 14px #0009,0 0 0 2px var(--amber)}
+.aempty{color:var(--dim);font-size:16px;line-height:1.45;text-align:center;margin:18% 12px 0}
+#store{position:absolute;left:8px;right:64px;top:8px;z-index:6;background:#3b1d1ee8;border:1px solid #a0524a;border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.35;color:var(--frost)}
+/* the December street: a card for the window just opened */
+.day{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:18px 16px 16px;background:linear-gradient(#0b142400,#0b1424 16px);text-align:left;box-shadow:0 -10px 18px #0b1424cc}
+.day .in{max-width:440px;margin:0 auto}
+.dnum{margin:0;font-size:15px;letter-spacing:.14em;font-variant:small-caps;color:var(--amber)}
+.wish{margin:4px 0 8px;font-size:19px;line-height:1.3;font-style:italic;color:var(--frost)}
+.dgift{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:15px;line-height:1.35;color:var(--dim)}
+.gsw{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center}
+.gsw.frame{border-radius:4px;background:transparent!important;border:6px solid}
+.gsw svg{width:30px;height:30px;stroke:var(--frost);fill:none;stroke-width:1.6}
+.day .btns{gap:8px}
+#strTools{grid-template-columns:1fr 1fr 1fr}
+.t .dot{position:absolute;margin:-30px 0 0 34px;width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.t{position:relative}
+.rowL{margin:4px 0 6px;color:var(--dim);font-size:14px}
+.sw.frame{border-radius:8px;border:7px solid;background:#1a2a46!important}
+.sw.frame.on{box-shadow:0 0 0 2px var(--amber)}
+#flakeSub{margin:-6px 0 12px;color:var(--dim);font-size:14px}
+#delAsk p{color:var(--frost);font-size:16px}
 @media (max-height:680px){header{min-height:52px;padding-top:2px}.t{min-height:52px}#hint{font-size:14px}}
 </style>
 </head>
 <body>
 <div class="app" id="app">
   <header>
-    <div class="brand"><canvas id="logo" width="60" height="60" aria-hidden="true"></canvas><div class="ttl"><h1>Snow<i>fold</i></h1><div id="dev"></div></div></div>
+    <div class="brand"><canvas id="logo" width="60" height="60" aria-hidden="true"></canvas><div class="ttl"><h1 id="mark">Snow<i>fold</i></h1><div id="dev"></div></div></div>
     <button class="icon" id="mute" aria-label="Sound is on" title="Sound"></button>
     <button class="pill" id="swap">Window</button>
   </header>
@@ -106,6 +155,22 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
       <button class="zb" id="zFit" aria-label="Show the whole paper"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
       <button class="zb" id="zOut" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
     </div>
+    <div class="album hide" id="album" role="region" aria-label="Album">
+      <div class="ahead"><h2>Album</h2><span id="albumCount"></span></div>
+      <p class="aline" id="albumLine"></p>
+      <div class="agrid" id="agrid"></div>
+      <p class="aempty hide" id="albumEmpty">No snowflakes yet. Every one you hang is kept here, newest first.</p>
+    </div>
+    <div id="store" class="hide" role="status"></div>
+    <div class="day hide" id="dayCard" role="dialog" aria-label="A window on the street"><div class="in">
+      <p class="dnum" id="dayNum">Window 1</p>
+      <p class="wish" id="dayWish"></p>
+      <p class="dgift"><span class="gsw" id="daySw"></span><span id="dayGiftT"></span></p>
+      <div class="btns" id="dayBtns">
+        <button class="b go" id="dPick">Choose a snowflake</button><button class="b" id="dCut">Cut one for it</button>
+        <button class="b quiet wide" id="dClose">Not now</button>
+      </div>
+    </div></div>
     <div class="gift hide" id="gift">
       <p id="giftText">Someone cut a snowflake for you.</p>
       <div class="btns" id="giftBtns"><button class="b go wide" id="gUnfold">Unfold it</button></div>
@@ -127,7 +192,18 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
   </nav>
   <nav class="tools hide" id="winTools">
     <button class="t" id="wCut"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.6"/><circle cx="6" cy="6" r="2.6"/><path d="M8.2 16.6 20 6M8.2 7.4 20 18"/></svg>Cut another</button>
-    <button class="t" id="wPic"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M12 5v14M3.5 12h17"/></svg>Window picture</button>
+    <button class="t" id="wStreet"><svg viewBox="0 0 24 24"><path d="M3 21V9l4.5-4L12 9v12M12 21V7l4.5-4L21 7v14M2 21h20"/><path d="M6 12h3v3H6zM15 10h3v3h-3zM15 16h3v3h-3z"/></svg>Street<span class="dot hide" id="wStreetDot"></span></button>
+    <button class="t" id="wAlbum"><svg viewBox="0 0 24 24"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h12"/><path d="M12 7v5M9.8 8.2l4.4 2.6M9.8 10.8l4.4-2.6"/></svg>Album</button>
+    <button class="t" id="wPic"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M12 5v14M3.5 12h17"/></svg>Picture</button>
+  </nav>
+  <nav class="tools hide" id="strTools">
+    <button class="t" id="sWin"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M12 5v14M3.5 12h17"/></svg>Window</button>
+    <button class="t" id="sAlbum"><svg viewBox="0 0 24 24"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h12"/><path d="M12 7v5M9.8 8.2l4.4 2.6M9.8 10.8l4.4-2.6"/></svg>Album</button>
+    <button class="t" id="sPic"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v3h16v-3"/></svg>Street picture</button>
+  </nav>
+  <nav class="tools hide" id="albTools">
+    <button class="t" id="aWin"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M12 5v14M3.5 12h17"/></svg>Window</button>
+    <button class="t" id="aCut"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.6"/><circle cx="6" cy="6" r="2.6"/><path d="M8.2 16.6 20 6M8.2 7.4 20 18"/></svg>Cut another</button>
   </nav>
 </div>
 
@@ -135,6 +211,8 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
   <h2>Paper</h2>
   <div class="btns" style="margin-bottom:14px"><button class="b go wide" id="bFresh">New sheet</button></div>
   <div class="row" id="swatches"></div>
+  <p class="rowL hide" id="framesL">Window frame</p>
+  <div class="row hide" id="frames"></div>
 
   <button class="swr" id="peekSw" role="switch" aria-checked="false"><span class="k"></span><span>Peek<small>See the open snowflake while you cut</small></span></button>
   <button class="swr" id="stillSw" role="switch" aria-checked="false"><span class="k"></span><span>Still<small>Less movement on screen</small></span></button>
@@ -151,14 +229,21 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
 <div class="veil hide" id="flakeV"><div class="sheet" role="dialog" aria-label="This snowflake">
   <canvas id="prev" width="480" height="480"></canvas>
   <h2 id="flakeTitle">This snowflake</h2>
-  <div class="btns">
+  <p id="flakeSub"></p>
+  <div class="btns" id="flakeBtns">
     <button class="b go wide" id="fLink">Send it as a link</button>
     <button class="b" id="fPng">Save picture</button>
-    <button class="b" id="fNight">On a night window</button>
+    <button class="b" id="fHang">Hang it in the window</button>
+    <button class="b" id="fAgain">Open it again</button>
     <button class="b" id="fPrint">Real paper</button>
+    <button class="b" id="fNight">On a night window</button>
     <button class="b" id="fEdit">Cut a copy</button>
-    <button class="b" id="fTake">Take it down</button>
+    <button class="b quiet" id="fDel">Take it out of the album</button>
     <button class="b quiet" id="fClose">Close</button>
+  </div>
+  <div class="hide" id="delAsk">
+    <p>Take this snowflake out of the album? It cannot come back.</p>
+    <div class="btns"><button class="b" id="delYes">Take it out</button><button class="b go" id="delNo">Keep it</button></div>
   </div>
 </div></div>
 
@@ -195,7 +280,24 @@ var PS = (function () {
      in 11 of 30 runs (test/play.mjs). */
   var BRUSH = { 6: [5, 10, 18, 3.5, 2.5, 1.6], 8: [5, 10, 16, 3.5, 2.5, 1.6], 12: [4, 8, 13, 3, 2, 1.4],
     4: [6, 12, 22, 4, 2.8, 1.8], 5: [5, 10, 18, 3.5, 2.5, 1.6], chain: [4, 8, 14, 3, 2, 1.4] };
-  var NB = 6;
+  /* blades 6 and 7, gifts from the December street: pinking shears (a zigzag edge) and scallop scissors (a row of
+     little arcs). The blade carves a thin band along the path pushed sideways by the edge's own wave, measured along
+     the cut. Plain arithmetic only (no Math.sin), so a link cuts the same edge in every browser. */
+  var EDGE = { 6: { kind: 'zig', amp: 6, per: 15, r: 2.4 }, 7: { kind: 'scal', amp: 8, per: 22, r: 2.4 } };
+  for (var bk in BRUSH) { BRUSH[bk].push(EDGE[6].r, EDGE[7].r); }
+  var NB = 8;
+  function edgeWalker(ed) {
+    var s = 0, lx = null, ly = 0;
+    function off(ss) { var t = ss / ed.per; t -= Math.floor(t); return ed.kind === 'zig' ? ed.amp * (1 - 4 * Math.abs(t - 0.5)) : ed.amp * (4 * t * (1 - t)) - ed.amp * 0.5; }
+    return function (x, y) {
+      var out = [];
+      if (lx === null) { lx = x; ly = y; out.push(x, y); return out; }
+      var dx = x - lx, dy = y - ly, L = Math.sqrt(dx * dx + dy * dy); if (!L) return out;
+      var nx = -dy / L, ny = dx / L, n = Math.max(1, Math.ceil(L / 1.5));
+      for (var i = 1; i <= n; i++) { var u = i / n, f = off(s + L * u); out.push(lx + dx * u + nx * f, ly + dy * u + ny * f); }
+      s += L; lx = x; ly = y; return out;
+    };
+  }
   function blade(g, b) { return BRUSH[g.id][b]; }
   var CHAIN = { k: 5, PW: 240, PH: 440 };
   var COLOURS = [
@@ -204,7 +306,21 @@ var PS = (function () {
     { name: 'Frost', rgb: [206, 223, 238] },
     { name: 'Rose', rgb: [240, 203, 206] },
     { name: 'Sage', rgb: [203, 218, 192] },
-    { name: 'Gold', rgb: [222, 186, 112] }
+    { name: 'Gold', rgb: [222, 186, 112] },
+    /* the December street's papers, appended (a link keeps the index) */
+    { name: 'Lilac', rgb: [214, 200, 234] },
+    { name: 'Mint', rgb: [196, 228, 212] },
+    { name: 'Coral', rgb: [240, 178, 160] },
+    { name: 'Butter', rgb: [244, 228, 168] },
+    { name: 'Sky', rgb: [172, 202, 238] },
+    { name: 'Kraft', rgb: [198, 162, 120] },
+    { name: 'Holly red', rgb: [200, 72, 66] },
+    { name: 'Silver', rgb: [198, 202, 210] },
+    { name: 'Fir', rgb: [88, 138, 104] },
+    { name: 'Peach', rgb: [246, 208, 174] },
+    { name: 'Night blue', rgb: [104, 128, 190] },
+    { name: 'Plum', rgb: [168, 108, 150] },
+    { name: 'Candle', rgb: [252, 218, 150] }
   ];
   var LIM = { strokes: 400, pts: 2000, total: 20000, lo: -64, hi: RAD + 64, chars: 16000 };
 
@@ -244,6 +360,7 @@ var PS = (function () {
   var gone = 0;
   function carve(g, m, st) {
     var r = BRUSH[g.id][st.b], p = st.p, r2 = r * r, n = p.length / 2;
+    if (EDGE[st.b]) { var wk = edgeWalker(EDGE[st.b]), q = []; for (var w = 0; w < n; w++) q.push.apply(q, wk(p[w * 2], p[w * 2 + 1])); p = q; n = p.length / 2; }
     gone = 0;
     for (var k = 0; k < n; k++) {
       var ax = p[k * 2], ay = p[k * 2 + 1];
@@ -590,12 +707,12 @@ var PS = (function () {
     if (g.lin) o.push('<text x="14" y="' + (by + 5) + '" font-size="3.4">Keep some paper on both folded sides, or the figures will not hold hands.</text>');
     else o.push('<text x="14" y="' + (by + 5) + '" font-size="3.4">Never cut all the way along a dashed line: the pieces would come apart.</text>');
     if (flakeUrl) { o.push('<image href="' + flakeUrl + '" x="' + (g.lin ? 60 : 150) + '" y="' + (g.lin ? 228 : 236) + '" width="' + (g.lin ? 90 : 46) + '" height="' + (g.lin ? 40 : 46) + '" preserveAspectRatio="xMidYMid meet"/>'); }
-    o.push('<text x="196" y="289" font-size="3" fill="#777" text-anchor="end" font-style="italic">cut in Snowfold</text>');
+    o.push('<text x="196" y="289" font-size="3" fill="#777" text-anchor="end" font-style="italic">cut in ' + (typeof SF_NAME !== 'undefined' ? SF_NAME.name : 'Snowfold') + '</text>');
     o.push('</svg>');
     return o.join('');
   }
 
-  return { RAD: RAD, FOLDS: FOLDS, BRUSH: BRUSH, blade: blade, COLOURS: COLOURS, LIM: LIM, geo: geo, inside: inside, blank: blank,
+  return { RAD: RAD, FOLDS: FOLDS, BRUSH: BRUSH, EDGE: EDGE, edgeWalker: edgeWalker, blade: blade, COLOURS: COLOURS, LIM: LIM, geo: geo, inside: inside, blank: blank,
     carve: carve, carveSeg: carveSeg, islands: islands, replay: replay, area: area, simplify: simplify, clampI: clampI,
     bytesOf: bytesOf, sheetOf: sheetOf, b64: b64, unb64: unb64, encodeRaw: encodeRaw, decodeRaw: decodeRaw,
     parseCode: parseCode, sameSheet: sameSheet, foldPoint: foldPoint, at: at, NB: NB, CHAIN: CHAIN, HOW: HOW, fullOf: fullOf,
@@ -609,26 +726,118 @@ if (typeof module !== 'undefined') module.exports = PS;
 var $ = function (id) { return document.getElementById(id); };
 var cv = $('cv'), cx = cv.getContext('2d');
 var RAD = PS.RAD, P = 6;                       // texture padding in cells, mirrored past each fold
-var DEV_LINE = 'In development, 30 Nov';       // the one switch for the "unseen work" label: set to '' to remove
+var DEV_LINE = 'In development, 1 Dec';       // the one switch for the "unseen work" label: set to '' to remove
 var reduce = false, reduceOS = false;
 try { reduceOS = reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 var KEY = 'snowfold', MAXHUNG = 12, FIRST_TIP = 'Drag across the folded paper to cut it.';
 
 /* ---------------- saved state ---------------- */
-var save = { v: 1, draft: null, hung: [], mute: false, brush: 1, cuts: 0, taught: false, peek: false, flakes: 0, lastOpened: '' };
+/* save.album keeps EVERY flake ever hung, oldest first: { c: link code, d: day hung, w: 0, or its place in the window
+   (higher is newer) }. A picture from the first version is { lg: key into the old "sixfold" list, d, w }. save.hung is
+   still written (the window's flakes, oldest first) so the live build reads this save the same if it is ever put back. */
+var save = { v: 1, draft: null, hung: [], album: null, mute: false, brush: 1, cuts: 0, taught: false, peek: false, flakes: 0, lastOpened: '' };
 var OLD_KEY = 'paper' + '-snow';               // the working title until 22 Nov; read once, moved, removed
 function load() {
   try { if (localStorage.getItem(KEY) === null && localStorage.getItem(OLD_KEY) !== null) { localStorage.setItem(KEY, localStorage.getItem(OLD_KEY)); localStorage.removeItem(OLD_KEY); } } catch (e) {}
   try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) { for (var k in s) save[k] = s[k]; } } catch (e) {}
   if (!Array.isArray(save.hung)) save.hung = [];
-  save.hung = save.hung.filter(function (h) {
-    if (!h || typeof h.c !== 'string' || h.c.length >= PS.LIM.chars) return false;
-    try { PS.decodeRaw(h.c); return true; } catch (e) { return false; }
-  }).slice(-MAXHUNG);
-  if ([0, 1, 2].indexOf(save.brush) < 0) save.brush = 1;
+  if (!Array.isArray(save.album)) save.album = [];
+  /* nothing is ever thrown away here: an entry that cannot be read is kept as it is and only left out of the pictures */
+  save.album = save.album.filter(function (a) { return a && typeof a === 'object' && (typeof a.c === 'string' || typeof a.lg === 'string'); });
+  save.album.forEach(function (a) { a.w = Math.max(0, +a.w || 0); if (typeof a.d !== 'string') a.d = ''; });
+  /* every flake in the window of an older build (or of the live build, if it was ever put back) joins the album */
+  save.hung.forEach(function (h) {
+    if (!h || typeof h.c !== 'string') return;
+    var a = entryByCode(h.c);
+    if (!a) save.album.push({ c: h.c, d: typeof h.d === 'string' ? h.d : '', w: nextW() });
+  });
+  streetState(); save.frame = save.frame | 0; if (!hasFrame(save.frame)) save.frame = 0;
+  if (blades().indexOf(save.brush) < 0) save.brush = 1;
   save.mute = !!save.mute; save.peek = !!save.peek; save.flakes = Math.max(0, save.flakes | 0);
 }
-function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
+/* A save that fails leaves the last good save in place (setItem writes all or nothing) and says so in plain words; what
+   is in memory is kept and the next change tries again. */
+var storeErr = '';
+function persist() {
+  save.hung = windowEntries().filter(function (a) { return a.c; }).map(function (a) { return { c: a.c, d: a.d }; });
+  var why = '';
+  try { localStorage.setItem(KEY, JSON.stringify(save)); }
+  catch (e) {
+    why = (e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014)) ? 'full' : 'off';
+  }
+  if (why !== storeErr) {
+    storeErr = why;
+    $('store').textContent = why === 'full' ? 'This phone has no room left to save. Everything saved before is safe; the newest change is not saved yet. Taking a snowflake out of the album makes room.'
+      : why ? 'This browser is not letting the game save, so new snowflakes last only until it closes.' : '';
+    $('store').classList.toggle('hide', !why);
+  }
+  return !why;
+}
+/* ---------------- the December street: twenty-four windows, one a day ---------------- */
+/* Each window gives a gift and holds a wish. Papers are indexes into PS.COLOURS, frames into FRAMES, blades into PS.BRUSH. */
+var FRAMES = [{ name: 'Dark wood', col: '#1d1915' }, { name: 'Holly red', col: '#4e1817' }, { name: 'Fir green', col: '#1b3124' }, { name: 'Snow white', col: '#bdb8ad' },
+  { name: 'Sky blue', col: '#26405f' }, { name: 'Birch', col: '#7d6f59' }, { name: 'Plum', col: '#3a1f33' }, { name: 'Oak', col: '#4a3220' }, { name: 'Slate', col: '#2b3036' }, { name: 'Gold leaf', col: '#6b5422' }];
+var DAYS = [
+  { p: 6, w: 'Something with a star in the middle.' },
+  { f: 1, w: 'The laciest one you can.' },
+  { p: 7, w: 'A chain of people holding hands.' },
+  { p: 8, w: 'One with round holes, like bubbles in ice.' },
+  { b: 6, w: 'Points as sharp as icicles.' },
+  { f: 2, w: 'Something plain and small. I like plain.' },
+  { p: 9, w: 'A heart somewhere in it, for my sister.' },
+  { p: 10, w: 'One that looks like a flower.' },
+  { f: 3, w: 'Twelve points, if your scissors can manage.' },
+  { p: 11, w: 'A snowflake with a hole right through the middle.' },
+  { p: 12, w: 'Something a cat would bat at.' },
+  { f: 4, w: 'The first one you ever cut, again.' },
+  { b: 7, w: 'Curly cuts, nothing straight.' },
+  { p: 13, w: 'One for the baker, who is up at four.' },
+  { f: 5, w: 'Something that looks like frost on a pane.' },
+  { p: 14, w: 'Little trees all the way round.' },
+  { p: 15, w: 'One with plenty of paper left. I like it sturdy.' },
+  { f: 6, w: 'Make it on coloured paper.' },
+  { p: 16, w: 'One for my grandfather. He used to cut them.' },
+  { f: 7, w: 'Something for a long night.' },
+  { p: 17, w: 'The biggest holes the paper will allow.' },
+  { f: 8, w: 'One that would look good with a candle behind it.' },
+  { p: 18, w: 'A wish for snow tomorrow.' },
+  { f: 9, w: 'Your best one. Hang it here, at the end of the street.' }
+];
+var BLADE_NAME = { 6: 'Pinking shears', 7: 'Scallop scissors' };
+function streetState() { var s = save.street; if (!s || typeof s !== 'object') s = save.street = {}; s.open = Math.max(0, Math.min(24, s.open | 0)); if (!s.lit || typeof s.lit !== 'object') s.lit = {}; return s; }
+function gifts() { return DAYS.slice(0, streetState().open); }
+function hasPaper(i) { return i < 6 || gifts().some(function (d) { return d.p === i; }); }
+function hasFrame(i) { return i === 0 || gifts().some(function (d) { return d.f === i; }); }
+function blades() { var b = [0, 1, 2]; gifts().forEach(function (d) { if (d.b) b.push(d.b); }); return b; }
+/* how many windows may be open by now: in December the calendar (a window a day, up to the 24th); in any month, the
+   player's own days of play; whichever is further, so nothing already reached is ever taken back */
+function nowDate() { return new Date(); }
+function streetAvail() { var d = nowDate(), cal = d.getMonth() === 11 ? Math.min(24, d.getDate()) : 0; return Math.min(24, Math.max(cal, save.playDays | 0, streetState().open)); }
+function litCount() { var s = streetState(), n = 0; for (var d = 1; d <= 24; d++) if (s.lit[d]) n++; return n; }
+function dayState(d) {
+  var s = streetState();
+  if (s.lit[d]) return 'lit';
+  if (d <= s.open) return 'opened';
+  if (d === s.open + 1 && d <= streetAvail()) return 'next';
+  if (d <= streetAvail()) return 'ready';
+  return 'later';
+}
+function countPlayDay() { var t = today(); if (save.lastDay !== t) { save.lastDay = t; save.playDays = (save.playDays | 0) + 1; } }
+
+/* ---------------- the album: every flake hung, kept ---------------- */
+function entryByCode(c) { for (var i = 0; i < save.album.length; i++) if (save.album[i].c === c) return save.album[i]; return null; }
+function nextW() { var m = 0; save.album.forEach(function (a) { if (a.w > m) m = a.w; }); return m + 1; }
+function windowEntries() { return save.album.filter(function (a) { return a.w > 0 && (a.c || legacyOf(a)); }).sort(function (a, b) { return a.w - b.w; }); }
+/* hang an album entry in the window; the window holds twelve, so the one that has been up longest goes back to the album */
+function putInWindow(a) {
+  a.w = nextW(); var down = 0, win = windowEntries();
+  while (win.length > MAXHUNG) { win.shift().w = 0; down++; }
+  return down;
+}
+function legacyKey(u) { var h = 5381; for (var i = 0; i < u.length; i += 97) h = ((h * 33) ^ u.charCodeAt(i)) >>> 0; return 'L' + u.length.toString(36) + h.toString(36); }
+function legacyOf(a) { if (!a.lg) return null; for (var i = 0; i < legacy.length; i++) if (legacy[i].key === a.lg) return legacy[i]; return null; }
+var sheetCache = {};
+function sheetOfCode(c) { if (!(c in sheetCache)) { var s = null; try { s = PS.decodeRaw(c); } catch (e) {} sheetCache[c] = s; } return sheetCache[c]; }
 /* the prototype (SIXFOLD) kept up to eight PNG data URLs under "sixfold"; they still hang, as pictures */
 var legacy = [];
 function loadLegacy() {
@@ -636,10 +845,18 @@ function loadLegacy() {
     var arr = JSON.parse(localStorage.getItem('sixfold') || '[]');
     if (Array.isArray(arr)) arr.forEach(function (u) {
       if (typeof u === 'string' && u.indexOf('data:image/png;base64,') === 0 && u.length < 3e6) {
-        var img = new Image(); img.src = u; legacy.push({ img: img, url: u });
+        var img = new Image(); img.src = u; legacy.push({ img: img, url: u, key: legacyKey(u) });
       }
     });
   } catch (e) {}
+}
+/* the first version's pictures join the album too, oldest of all; they hung in the window, so they stay up */
+function legacyToAlbum() {
+  legacy.forEach(function (l, i) {
+    for (var k = 0; k < save.album.length; k++) if (save.album[k].lg === l.key) return;
+    save.album.splice(i, 0, { lg: l.key, d: '', w: 0 });
+    save.album[i].w = 0.001 * (i + 1);           /* before every other flake in the window */
+  });
 }
 function storeLegacy() { try { if (legacy.length) localStorage.setItem('sixfold', JSON.stringify(legacy.map(function (l) { return l.url; }))); else localStorage.removeItem('sixfold'); } catch (e) {} }
 
@@ -727,6 +944,7 @@ function texRegion(T, m, x0, y0, x1, y1) {     // region in local cells; recompu
       DD[o] = r * 0.62; DD[o + 1] = gg * 0.64; DD[o + 2] = b * 0.72; DD[o + 3] = al;
     }
   }
+  T.ver = (T.ver || 0) + 1;
   if (a1 >= a0 && b1 >= b0) {
     T.ctx.putImageData(T.img, 0, 0, a0, b0, a1 - a0 + 1, b1 - b0 + 1);
     T.dctx.putImageData(T.dimg, 0, 0, a0, b0, a1 - a0 + 1, b1 - b0 + 1);
@@ -738,9 +956,150 @@ function texRegion(T, m, x0, y0, x1, y1) {     // region in local cells; recompu
     });
   }
 }
-function texAll(T, m) { texRegion(T, m, -P, -P, T.g.MW + P, T.g.TOP + P); }
-function texDirty(T, m, bb) {                    // a cut near a fold also changes the mirrored margin
-  var e = 2 * P + 3; texRegion(T, m, bb[0] - e, bb[1] - e, bb[2] + e, bb[3] + e);
+function texAll(T, m) { texRegion(T, m, -P, -P, T.g.MW + P, T.g.TOP + P); crispMark(T, null); }
+/* CRISP PAPER. The paper stays 500 cells; what is drawn need not be. Every device pixel of the target asks how much of
+   it is paper: the cells (T.raw, which holds the mirrored margin past each fold too) are sampled bilinearly at the pixel's
+   own position, and the edge is the 0.5 line of that field, one pixel wide, so stairs become straight lines and curves
+   stay curves at any zoom. Fibre comes from the same noise as the texture. The pixel at (i, j) of the rectangle
+   x0, y0, w, h reads texel u = A i + B j + E, v = C i + D j + F (texel centres at whole numbers + 0.5). */
+function crispFill(T, img, dimg, x0, y0, w, h, A, B, C, D, E, F, cut) {
+  cut = cut || 0.5;
+  /* the field is the cells smoothed by a quadratic B-spline (3 x 3 cells around the pixel): smooth to its first
+     derivative, so a curve stays a curve and a staircase of cells reads as the straight edge it stands for; a line of
+     paper one cell wide still rises to 0.75, so fine lace is never lost */
+  var raw = T.raw, TW = T.TW, TH = T.TH, N = T.noise, rgb = T.rgb, out = img.data, dk = dimg ? dimg.data : null, IW = img.width;
+  /* never so soft that empty cells get a trace of paper, or solid paper loses a little */
+  var cpp = Math.sqrt(Math.abs(A * D - B * C)), inv = Math.max(0.52 / Math.min(cut, 1 - cut), 1 / Math.max(0.01, cpp * 0.75));
+  function cell(i, j) { return i < 0 || j < 0 || i >= TW || j >= TH ? 0 : raw[j * TW + i]; }
+  for (var j = 0; j < h; j++) {
+    var u = A * 0.5 + B * (j + 0.5) + E - 0.5, v = C * 0.5 + D * (j + 0.5) + F - 0.5, o = ((y0 + j) * IW + x0) * 4;
+    for (var i = 0; i < w; i++, u += A, v += C, o += 4) {
+      var iu = Math.round(u), iv = Math.round(v);
+      if (iu < -2 || iv < -2 || iu > TW + 1 || iv > TH + 1) { out[o + 3] = 0; if (dk) dk[o + 3] = 0; continue; }
+      var tu = u - iu, tv = v - iv;
+      var ua = 0.5 * (0.5 - tu) * (0.5 - tu), ub = 0.75 - tu * tu, uc = 0.5 * (0.5 + tu) * (0.5 + tu);
+      var va = 0.5 * (0.5 - tv) * (0.5 - tv), vb = 0.75 - tv * tv, vc = 0.5 * (0.5 + tv) * (0.5 + tv), val;
+      if (iu > 0 && iv > 0 && iu < TW - 1 && iv < TH - 1) {
+        var r0 = (iv - 1) * TW + iu, r1 = r0 + TW, r2 = r1 + TW;
+        val = va * (ua * raw[r0 - 1] + ub * raw[r0] + uc * raw[r0 + 1]) + vb * (ua * raw[r1 - 1] + ub * raw[r1] + uc * raw[r1 + 1]) + vc * (ua * raw[r2 - 1] + ub * raw[r2] + uc * raw[r2 + 1]);
+      } else {
+        val = va * (ua * cell(iu - 1, iv - 1) + ub * cell(iu, iv - 1) + uc * cell(iu + 1, iv - 1)) + vb * (ua * cell(iu - 1, iv) + ub * cell(iu, iv) + uc * cell(iu + 1, iv)) + vc * (ua * cell(iu - 1, iv + 1) + ub * cell(iu, iv + 1) + uc * cell(iu + 1, iv + 1));
+      }
+      var al = (val - cut) * inv + 0.5; al = al < 0 ? 0 : al > 1 ? 1 : al;
+      if (!al) { out[o + 3] = 0; if (dk) dk[o + 3] = 0; continue; }
+      /* fibre: the same noise as the texture, blended between cells so it never shows as squares */
+      var fu = u - Math.floor(u), fv = v - Math.floor(v), nu = Math.floor(u), nv = Math.floor(v);
+      nu = nu < 0 ? 0 : nu > TW - 2 ? TW - 2 : nu; nv = nv < 0 ? 0 : nv > TH - 2 ? TH - 2 : nv;
+      var ni = nv * TW + nu, nz = (N[ni] * (1 - fu) + N[ni + 1] * fu) * (1 - fv) + (N[ni + TW] * (1 - fu) + N[ni + TW + 1] * fu) * fv, k = 1 + nz * 0.05;
+      out[o] = rgb[0] * k; out[o + 1] = rgb[1] * k; out[o + 2] = rgb[2] * k; out[o + 3] = al * 255;
+      if (dk) { dk[o] = rgb[0] * k * 0.62; dk[o + 1] = rgb[1] * k * 0.64; dk[o + 2] = rgb[2] * k * 0.72; dk[o + 3] = al * 255; }
+    }
+  }
+}
+/* the whole texture (wedge and margin) drawn crisp at k pixels per cell, for the opened flake and saved pictures */
+function crispTex(T, k, strokes) {
+  var w = Math.ceil(T.TW * k), h = Math.ceil(T.TH * k), c = document.createElement('canvas'); c.width = w; c.height = h;
+  var x = c.getContext('2d'), im = x.createImageData(w, h);
+  crispFill(T, im, null, 0, 0, w, h, 1 / k, 0, 0, 1 / k, 0, 0, strokes ? CUT_EDGE : 0.5);
+  x.putImageData(im, 0, 0); c.k = k;
+  if (strokes) { x.setTransform(k, 0, 0, k, 0, 0); x.translate(P, T.g.TOP + P); x.scale(1, -1); cutVec(x, T.g, strokes); }
+  return c;
+}
+/* THE CUTS AS DRAWN LINES. The cells hold the paper to about a cell; the strokes hold every cut exactly. So the paper is
+   drawn from the cells grown by about a third of a cell (CUT_EDGE below 0.5), which keeps the pieces that fell away
+   gone, and every cut is then taken out of it as the blade's own shape: a line as wide as the blade with round ends,
+   along the very points the link keeps (the edged blades along their wave). A cut's edge is then as smooth as the
+   finger made it, at any zoom; a piece that fell is bounded by cuts, so its edge is a drawn line too. The strokes are
+   also taken out mirrored past both folds, where the margin is only there to meet the next facet. Drawn in paper cells,
+   so the caller sets the transform. */
+var CUT_EDGE = 0.22;
+function strokePts(st) {
+  if (!PS.EDGE[st.b]) return st.p;
+  var wk = PS.edgeWalker(PS.EDGE[st.b]), q = []; for (var i = 0; i < st.p.length; i += 2) q.push.apply(q, wk(st.p[i], st.p[i + 1])); return q;
+}
+function cutVec(c, g2, strokes) {
+  /* where each copy may act: the strokes themselves only on the wedge (past a fold they cut air, not paper), their
+     mirror images only past that fold, in the margin that meets the next facet */
+  var BIG = 5000, regions;
+  function half(ax, ay, bx, by) { return function () { var nx = by, ny = -bx; c.moveTo(ax - bx * BIG, ay - by * BIG); c.lineTo(ax + bx * BIG, ay + by * BIG); c.lineTo(ax + bx * BIG + nx * BIG, ay + by * BIG + ny * BIG); c.lineTo(ax - bx * BIG + nx * BIG, ay - by * BIG + ny * BIG); c.closePath(); }; }
+  /* half(a, d): the side to the right of the line through a along d (right = (dy, -dx)) */
+  if (g2.kind === 'sector') {
+    var sb = Math.sin(g2.th), cb = Math.cos(g2.th), f = Math.PI / 2 - g2.th, c2 = Math.cos(2 * f), s2 = Math.sin(2 * f);
+    regions = [[[1, 0, 0, 1, 0, 0], [half(0, 0, 0, 1), half(0, 0, -sb, -cb)]], [[-1, 0, 0, 1, 0, 0], [half(0, 0, 0, -1)]], [[c2, s2, s2, -c2, 0, 0], [half(0, 0, sb, cb)]]];
+  } else if (g2.kind === 'square') regions = [[[1, 0, 0, 1, 0, 0], [half(0, 0, 0, 1), half(0, 0, -1, 0)]], [[-1, 0, 0, 1, 0, 0], [half(0, 0, 0, -1)]], [[1, 0, 0, -1, 0, 0], [half(0, 0, 1, 0)]]];
+  else regions = [[[1, 0, 0, 1, 0, 0], [half(0, 0, 0, 1), half(g2.PW, 0, 0, -1)]], [[-1, 0, 0, 1, 0, 0], [half(0, 0, 0, -1)]], [[-1, 0, 0, 1, 2 * g2.PW, 0], [half(g2.PW, 0, 0, 1)]]];
+  c.save(); c.globalCompositeOperation = 'destination-out'; c.strokeStyle = '#000'; c.fillStyle = '#000'; c.lineCap = 'round'; c.lineJoin = 'round';
+  regions.forEach(function (rg) {
+    c.save();
+    rg[1].forEach(function (hp) { c.beginPath(); hp(); c.clip(); });
+    var m = rg[0]; c.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
+    for (var s = 0; s < strokes.length; s++) {
+      var st = strokes[s], p = strokePts(st), r = PS.blade(g2, st.b), n = p.length / 2;
+      c.lineWidth = 2 * r; c.beginPath();
+      if (n === 1) { c.arc(p[0], p[1], r, 0, 6.2832); c.fill(); continue; }
+      /* through the midpoints, so a curve drawn as short straight pieces is drawn as the curve (the corners move in by
+         well under the third of a cell that the paper was grown by) */
+      c.moveTo(p[0], p[1]);
+      if (n === 2 || PS.EDGE[st.b]) for (var i = 1; i < n; i++) c.lineTo(p[i * 2], p[i * 2 + 1]);
+      else { for (i = 1; i < n - 1; i++) c.quadraticCurveTo(p[i * 2], p[i * 2 + 1], (p[i * 2] + p[i * 2 + 2]) / 2, (p[i * 2 + 1] + p[i * 2 + 3]) / 2); c.lineTo(p[n * 2 - 2], p[n * 2 - 1]); }
+      c.stroke();
+    }
+    c.restore();
+  });
+  c.restore();
+}
+/* the strokes the cut view's paper shows right now: the sheet's, and the one under the finger */
+function liveStrokes() { var s = sheet.strokes; return drag && drag.pts.length >= 2 ? s.concat([{ b: drag.b, p: drag.pts }]) : s; }
+/* the cut view keeps a crisp copy of the folded paper at the screen's own pixels: redrawn whole when the view moves,
+   and only where a cut changed it while cutting */
+var crisp = null;
+function crispMark(T2, bb) {
+  if (!crisp || T2 !== T) return;
+  if (!bb) { crisp.key = ''; return; }
+  var pts = [toScreen(bb[0] - 2, bb[1] - 2), toScreen(bb[2] + 3, bb[1] - 2), toScreen(bb[0] - 2, bb[3] + 3), toScreen(bb[2] + 3, bb[3] + 3)], r = crisp.dirty || [1e9, 1e9, -1e9, -1e9];
+  pts.forEach(function (p) { r[0] = Math.min(r[0], p[0] * dpr - 3); r[1] = Math.min(r[1], p[1] * dpr - 3); r[2] = Math.max(r[2], p[0] * dpr + 3); r[3] = Math.max(r[3], p[1] * dpr + 3); });
+  crisp.dirty = r;
+}
+function crispReady() {
+  if (!g || !T || zoomTween || pinch || folding) return false;
+  var key = [cv.width, cv.height, L.s, L.ax, L.ay, L.half, dpr, sheet.fold, sheet.col].join(',');
+  if (!crisp || crisp.c.width !== cv.width || crisp.c.height !== cv.height) {
+    crisp = { c: document.createElement('canvas'), d: document.createElement('canvas'), key: '', dirty: null };
+    crisp.c.width = crisp.d.width = cv.width; crisp.c.height = crisp.d.height = cv.height;
+    crisp.x = crisp.c.getContext('2d'); crisp.dx = crisp.d.getContext('2d');
+  }
+  if (crisp.key !== key || crisp.T !== T) {
+    var pts = wedgePts(g).map(function (p) { return toScreen(p[0], p[1]); }), r = [1e9, 1e9, -1e9, -1e9];
+    pts.forEach(function (p) { r[0] = Math.min(r[0], p[0] * dpr); r[1] = Math.min(r[1], p[1] * dpr); r[2] = Math.max(r[2], p[0] * dpr); r[3] = Math.max(r[3], p[1] * dpr); });
+    var pad = (P + 2) * L.s * dpr;
+    crisp.x.clearRect(0, 0, cv.width, cv.height); crisp.dx.clearRect(0, 0, cv.width, cv.height);
+    crisp.key = key; crisp.T = T; crisp.dirty = [r[0] - pad, r[1] - pad, r[2] + pad, r[3] + pad];
+  }
+  if (crisp.dirty) {
+    var d = crisp.dirty, x0 = Math.max(0, Math.floor(d[0])), y0 = Math.max(0, Math.floor(d[1])), x1 = Math.min(cv.width, Math.ceil(d[2])), y1 = Math.min(cv.height, Math.ceil(d[3]));
+    crisp.dirty = null;
+    if (x1 > x0 && y1 > y0) {
+      var w = x1 - x0, h = y1 - y0, im = crisp.x.createImageData(w, h), dm = crisp.dx.createImageData(w, h);
+      /* device pixel -> local cells (toLocal) -> texel: u = x + P, v = TOP + P - y */
+      var q0 = toLocal(x0 / dpr, y0 / dpr), qx = toLocal((x0 + 1) / dpr, y0 / dpr), qy = toLocal(x0 / dpr, (y0 + 1) / dpr);
+      var A = qx[0] - q0[0], C = -(qx[1] - q0[1]), B = qy[0] - q0[0], D = -(qy[1] - q0[1]), E = q0[0] + P, F = g.TOP + P - q0[1];
+      crispFill(T, im, dm, 0, 0, w, h, A, B, C, D, E, F, gifting ? 0.5 : CUT_EDGE);
+      crisp.x.putImageData(im, x0, y0); crisp.dx.putImageData(dm, x0, y0);
+      /* the folded view shows the wedge alone: the mirrored margin is only there to be sampled at the folds */
+      [crisp.x, crisp.dx].forEach(function (q) {
+        q.save(); q.beginPath(); q.rect(x0, y0, w, h); q.clip(); q.globalCompositeOperation = 'destination-in';
+        q.setTransform(dpr, 0, 0, dpr, 0, 0); q.translate(L.ax, L.ay); q.rotate(-L.half); wedgePath(q, g, 0, 0, L.s, 0.6 * L.s); q.fillStyle = '#000'; q.fill(); q.restore();
+        if (!gifting) { q.save(); q.beginPath(); q.rect(x0, y0, w, h); q.clip(); q.setTransform(dpr, 0, 0, dpr, 0, 0); q.translate(L.ax, L.ay); q.rotate(-L.half); q.scale(L.s, -L.s); cutVec(q, g, liveStrokes()); q.restore(); }
+      });
+    }
+  }
+  return true;
+}
+function texDirty(T2, m, bb) {                    // a cut near a fold also changes the mirrored margin
+  var e = 2 * P + 3; texRegion(T2, m, bb[0] - e, bb[1] - e, bb[2] + e, bb[3] + e);
+  /* the margin past a fold mirrors the wedge, so the crisp copy is redrawn on both sides of the fold too: simplest is
+     the cut's own box plus its mirror images, which for a box touching a fold is the box itself grown by the margin */
+  crispMark(T2, [bb[0] - e, bb[1] - e, bb[2] + e, bb[3] + e]);
 }
 
 /* ---------------- drawing a whole flake from a texture ----------------
@@ -750,7 +1109,10 @@ function chainK(g, rpx) { return rpx / (g.n * g.PW / 2); }
 function drawFlake(c, T, x, y, rpx, rot, opt) {
   var g = T.g, n = g.n, th = g.th, k = rpx / RAD, eps = 1.2 / Math.max(rpx, 1);
   opt = opt || {};
-  var src = opt.dark ? T.dk : T.cv;
+  var src = opt.dark ? T.dk : T.cv, sk = opt.crisp ? opt.crisp.k : 1;
+  /* draw the texture so that texel (u, v) lands at local (u - P, TOP + P - v), from a source of sk pixels per texel */
+  function put() { c.drawImage(src, 0, 0, src.width, src.height, -P, -(g.TOP + P), src.width / sk, src.height / sk); }
+  if (opt.crisp) src = opt.crisp;
   if (g.lin) {
     k = chainK(g, rpx);
     var x0 = -rpx, yb = g.PH * k / 2, pw = g.PW * k;
@@ -758,7 +1120,7 @@ function drawFlake(c, T, x, y, rpx, rot, opt) {
       c.save(); c.translate(x, y); c.rotate(rot);
       c.beginPath(); c.rect(x0 + p * pw - (p ? 0.6 : 0), -yb - 2, pw + (p < n - 1 ? 1.2 : 0), g.PH * k + 4); c.clip();
       if (p & 1) { c.translate(x0 + (p + 1) * pw, yb); c.scale(-k, k); } else { c.translate(x0 + p * pw, yb); c.scale(k, k); }
-      c.drawImage(src, -P, -(g.TOP + P)); c.restore();
+      put(); c.restore();
     }
     return;
   }
@@ -771,7 +1133,7 @@ function drawFlake(c, T, x, y, rpx, rot, opt) {
     else c.arc(0, 0, cr, -Math.PI / 2 - eps, -Math.PI / 2 + th + eps);
     c.closePath(); c.clip();
     c.scale(odd ? -k : k, k);
-    c.drawImage(src, -P, -(g.TOP + P));
+    put();
     c.restore();
   }
 }
@@ -813,8 +1175,10 @@ function renderFlake(s, rpx, opt) {
   var pad = Math.ceil(rpx * 0.04) + 2, c = document.createElement('canvas');
   if (g2.lin) { var k = chainK(g2, rpx); c.width = 2 * (rpx + pad); c.height = Math.ceil(g2.PH * k) + 2 * pad; c.k = k; c.ox = pad; c.oy = c.height / 2 + g2.PH * k / 2; }
   else { var e = g2.kind === 'square' ? rpx + pad : rpx + pad; c.width = c.height = 2 * e; c.k = rpx / RAD; c.ox = c.oy = e; }
-  var x = c.getContext('2d');
-  drawFlake(x, T2, c.width / 2, c.height / 2, rpx, 0);
+  var x = c.getContext('2d'), kk = g2.lin ? chainK(g2, rpx) : rpx / RAD;
+  x.imageSmoothingQuality = 'high';
+  /* big enough to see a cell: drawn from a crisp texture at its own scale (a little over, so rotation keeps it sharp) */
+  drawFlake(x, T2, c.width / 2, c.height / 2, rpx, 0, kk >= 0.55 ? { crisp: crispTex(T2, Math.min(4, kk * 1.25), opt.mask && opt.mask !== mask ? null : s.strokes) } : null);
   if (!opt.flat) creases(x, g2, c.width / 2, c.height / 2, rpx, 0, 1);
   c.pad = pad; c.r = rpx; c.mask = m; c.g = g2;
   return c;
@@ -940,7 +1304,7 @@ var drag = null, falling = [], tip = 0, ghostT = 0, lastFrameT = 0;
 function pointerXY(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
 cv.addEventListener('pointerdown', function (e) {
   audio();
-  if (view === 'win') return;            // the window answers on click: a sheet opened on touch-down was closed by the same tap's click
+  if (view === 'win' || view === 'street' || view === 'album') return;            // the window answers on click: a sheet opened on touch-down was closed by the same tap's click
   if (view === 'reveal') { revTap(); return; }
   if (view !== 'cut' || gifting) return;
   if (folding) { folding.t = folding.dur; }
@@ -965,11 +1329,12 @@ cv.addEventListener('pointerdown', function (e) {
   p = [PS.clampI(p[0]), PS.clampI(p[1])];
   drag = { id: e.pointerId, pts: [p[0], p[1]], travel: 0, last: p, sx: q[0], sy: q[1], dir: -Math.PI / 2, t: performance.now(), t0: performance.now(), open: 0, b: bladeNow() };
   var rb = PS.blade(g, drag.b), bb = PS.carveSeg(g, mask, p[0], p[1], p[0], p[1], rb, rb * rb);
+  if (PS.EDGE[drag.b]) { drag.walk = PS.edgeWalker(PS.EDGE[drag.b]); drag.wl = drag.walk(p[0], p[1]); }
   texDirty(T, mask, bb); flakeDirty = true; snip(0.3);
 });
 /* the blade a new cut uses: the chosen size (step 3 makes it finer when zoomed in) */
 function bladeNow() {
-  var z = L.s / L.fit.s, b = save.brush; if (z < 1.3) return b;
+  var z = L.s / L.fit.s, b = save.brush; if (z < 1.3 || PS.EDGE[b]) return b;
   /* zoomed in, the scissors get finer: the blade keeps about the same width on screen */
   var want = PS.blade(g, b) / z, best = b, bd = 1e9;
   for (var i = 0; i < PS.NB; i++) { var r = PS.blade(g, i); if (r > PS.blade(g, b)) continue; var d = Math.abs(Math.log(r / want)); if (d < bd) { bd = d; best = i; } }
@@ -1048,7 +1413,12 @@ function moveTo(q) {
   var p = toLocal(q[0], q[1]); p = [PS.clampI(p[0]), PS.clampI(p[1])];
   var l = drag.last, d = Math.hypot(p[0] - l[0], p[1] - l[1]);
   if (d < 1) return;
-  var r = PS.blade(g, drag.b), bb = PS.carveSeg(g, mask, l[0], l[1], p[0], p[1], r, r * r);
+  var r = PS.blade(g, drag.b), bb;
+  if (drag.walk) {
+    var w = drag.walk(p[0], p[1]), lx = drag.wl[0], ly = drag.wl[1]; bb = [1e9, 1e9, -1e9, -1e9];
+    for (var wi = 0; wi < w.length; wi += 2) { var b2 = PS.carveSeg(g, mask, lx, ly, w[wi], w[wi + 1], r, r * r); bb = [Math.min(bb[0], b2[0]), Math.min(bb[1], b2[1]), Math.max(bb[2], b2[2]), Math.max(bb[3], b2[3])]; lx = w[wi]; ly = w[wi + 1]; }
+    drag.wl = [lx, ly]; if (!w.length) bb = [l[0], l[1], l[0], l[1]];
+  } else bb = PS.carveSeg(g, mask, l[0], l[1], p[0], p[1], r, r * r);
   texDirty(T, mask, bb); flakeDirty = true;
   drag.pts.push(p[0], p[1]); drag.last = p;
   var now = performance.now(), speed = d / Math.max(8, now - drag.t); drag.t = now;
@@ -1089,7 +1459,7 @@ function settleTremble() {
   if (!tremble) return; var d = tremble.drop; tremble = null;
   texAll(T, mask); flakeDirty = true; dropPieces(d);
 }
-cv.addEventListener('click', function (e) { if (view === 'win') winTap(pointerXY(e)); });
+cv.addEventListener('click', function (e) { if (view === 'win') winTap(pointerXY(e)); else if (view === 'street') streetTap(pointerXY(e)); });
 cv.addEventListener('pointerup', function (e) { dropTouch(e); endDrag(e); }); cv.addEventListener('pointercancel', function (e) { dropTouch(e); endDrag(e); });
 
 /* a piece that comes loose falls off the paper */
@@ -1142,10 +1512,19 @@ function drawSnow(c, w, h, dt, n, bright) {
     c.beginPath(); c.arc(s.x * w, s.y * h, rr, 0, 6.3); c.fill();
   }
 }
-var peekFrames = 0;                       // frames the open flake was drawn while cutting (only ever with Peek on)
+var peekFrames = 0, crispFrames = 0;                       // frames the open flake was drawn while cutting (only ever with Peek on)
 /* the folded paper: a stack of layers, so its thickness shows at every cut */
 function drawFolded(c, shake) {
   var layers = Math.min(5, Math.round(g.copies / 4) + 1);
+  if (crispReady()) {
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+    for (var q = layers; q >= 1; q--) {
+      c.save(); if (q === layers) { c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 18 * dpr; c.shadowOffsetY = 8 * dpr; }
+      c.drawImage(crisp.d, Math.round((q * 1.1 + shake) * dpr), Math.round(q * 1.5 * dpr)); c.restore();
+    }
+    c.drawImage(crisp.c, Math.round(shake * dpr), 0); c.restore(); crispFrames++;
+    return;
+  }
   c.save(); c.translate(L.ax + shake, L.ay); c.rotate(-L.half + shake * 0.003);
   c.imageSmoothingQuality = 'high';
   for (var k = layers; k >= 0; k--) {
@@ -1162,6 +1541,7 @@ function drawCut(now, dt) {
   var shake = 0;
   if (tremble) { tremble.t += dt; if (tremble.t >= tremble.dur) settleTremble(); else shake = reduce ? 0 : Math.sin(tremble.t * 70) * (1.6 + 2.4 * tremble.t / tremble.dur); }
   stepZoom(dt);
+  if (revAfterZoom && !zoomTween) { revAfterZoom = false; if (sheet.strokes.length && view === 'cut') { startReveal(); return; } }
   if (folding) { drawFoldIn(now, dt); return; }
   if (save.peek) {
     // Peek: the open flake, held up to the light, changing with every cut
@@ -1256,6 +1636,8 @@ function revCams(g, bs, fromFit) {
 function lerpCam(a, b, u) { return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, s: a.s * Math.pow(b.s / a.s, u), rot: a.rot + (b.rot - a.rot) * u }; }
 function camSet(c, cam) { c.setTransform(dpr, 0, 0, dpr, 0, 0); c.translate(cam.x, cam.y); c.rotate(cam.rot); c.scale(cam.s, cam.s); }
 function imgAt(c, img) { c.drawImage(img, -img.ox / img.k, -img.oy / img.k, img.width / img.k, img.height / img.k); }
+/* the sharper picture while the camera is close, the lighter one once it is far */
+function revImg(r, cam) { return r.hi && cam.s * dpr > r.img.k * 1.25 ? r.hi : r.img; }
 /* one beat at progress u (0 folded over, 1 open): the open region stays, each flap turns over its crease */
 function paintBeat(c, img, g, b, u, cam) {
   var grow = g.kind === 'square' ? 1.02 : 1.03;
@@ -1288,9 +1670,10 @@ function startReveal(opt) {
   if (tremble) settleTremble();
   if (drag) endDrag();
   var big = Math.round(Math.min(W, H - 34) * 0.48 * dpr * (g.lin ? 1.1 : 1));
-  var img = renderFlake(sheet, Math.max(120, big), { mask: mask });
+  var img = renderFlake(sheet, Math.max(120, big), { mask: mask }), hi = null, want = L.fit.s * dpr;
+  if (want > img.k * 1.3) hi = renderFlake(sheet, Math.round(Math.min(1.4, want) * (g.lin ? g.n * g.PW / 2 : RAD)), { mask: mask });
   var bs = PS.beats(g);
-  rev = { g: g, img: img, bs: bs, k: 0, t: 0, phase: 'intro', bits: [], gift: !!opt.gift, sheet: cloneSheet(sheet), code: PS.encodeRaw(sheet) };
+  rev = { g: g, img: img, bs: bs, k: 0, t: 0, phase: 'intro', bits: [], hi: hi, gift: !!opt.gift, again: !!opt.again, sheet: cloneSheet(sheet), code: PS.encodeRaw(sheet) };
   rev.cams = revCams(g, bs, false);          // from the view as it is now, zoomed or not, so nothing jumps
   view = 'reveal'; falling = [];
   $('cutTools').classList.add('hide'); $('revTools').classList.remove('hide'); $('zoomBox').classList.add('hide');
@@ -1310,13 +1693,14 @@ function drawReveal(now, dt) {
   cx.setTransform(dpr, 0, 0, dpr, 0, 0); snowScale = 1; drawSnow(cx, W, H, dt, 46, null);
   var r = rev, tm = revTiming(), n = r.bs.length;
   r.t += dt * (r.hurry ? 3 : 1);
-  if (r.phase === 'intro') { paintBeat(cx, r.img, r.g, r.bs[0], 0, r.cams[0]); if (r.t >= tm.intro) { r.phase = 'beat'; r.t = 0; beatSound(0); } }
+  cx.imageSmoothingQuality = 'high';
+  if (r.phase === 'intro') { paintBeat(cx, revImg(r, r.cams[0]), r.g, r.bs[0], 0, r.cams[0]); if (r.t >= tm.intro) { r.phase = 'beat'; r.t = 0; beatSound(0); } }
   else if (r.phase === 'beat') {
     var u = Math.min(1, r.t / tm.per), e = ease(u);
-    paintBeat(cx, r.img, r.g, r.bs[r.k], e, lerpCam(r.cams[r.k], r.cams[r.k + 1], e));
+    var cm = lerpCam(r.cams[r.k], r.cams[r.k + 1], e); paintBeat(cx, revImg(r, cm), r.g, r.bs[r.k], e, cm);
     if (u >= 1) { r.phase = 'gap'; r.t = 0; creaseSound(); }
   } else if (r.phase === 'gap') {
-    paintBeat(cx, r.img, r.g, r.bs[r.k], 1, r.cams[r.k + 1]);
+    paintBeat(cx, revImg(r, r.cams[r.k + 1]), r.g, r.bs[r.k], 1, r.cams[r.k + 1]);
     if (r.t >= (r.k === n - 1 ? 0.05 : tm.gap)) {
       r.k++; r.t = 0;
       if (r.k >= n) revDone(); else { r.phase = 'beat'; beatSound(r.k); }
@@ -1357,8 +1741,10 @@ function revDone() {
   }
   chime(); vib([10, 60, 14]);
   Array.prototype.forEach.call($('revTools').querySelectorAll('button'), function (b) { b.disabled = false; });
-  $('hint').textContent = r.gift ? 'Someone cut this for you. Hang it, or fold it back and cut more.' : 'Hang it in the window, or fold it back and cut more.';
-  finishedFlake(r.code);
+  var pk = streetState().pick;
+  $('hint').textContent = r.gift ? 'Someone cut this for you. Hang it, or fold it back and cut more.' : pk && !streetState().lit[pk] ? 'Hang it to light window ' + pk + ' on the street.' : 'Hang it in the window, or fold it back and cut more.';
+  var nf = r.again ? '' : finishedFlake(r.code);
+  if (nf) $('hint').textContent = pk && !streetState().lit[pk] && !r.gift ? 'Hang it to light window ' + pk + '. ' + nf : nf;
 }
 function endReveal() { rev = null; view = 'cut'; $('revTools').classList.add('hide'); $('cutTools').classList.remove('hide'); hintNow(); }
 function drawScissors(d) {
@@ -1630,7 +2016,7 @@ function buildScene(w, h, scale) {
   y.fillStyle = sheen; y.fillRect(G.gx, G.gy, G.gw, G.gh);
   // FRAME: painted wood, lit from the street on its inner edges, a deep sill
   var fr = layer(), z = fr[1];
-  z.fillStyle = '#1d1915';
+  z.fillStyle = (FRAMES[save.frame] || FRAMES[0]).col;
   z.beginPath(); z.rect(0, 0, w, h); G.panes.forEach(function (p) { z.rect(p[0] + p[2], p[1], -p[2], p[3]); }); z.fill('evenodd');
   var Rg = rng(5); z.save(); z.beginPath(); z.rect(0, 0, w, h); G.panes.forEach(function (p) { z.rect(p[0] + p[2], p[1], -p[2], p[3]); }); z.clip('evenodd');
   z.strokeStyle = 'rgba(255,240,220,.03)'; z.lineWidth = 1;    // grain in the paint, on the wood only
@@ -1806,17 +2192,18 @@ function drawScene(c, w, h, t, items, opt) {
   c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = spill; c.fillRect(0, 0, w, h); c.restore();
   return hits;
 }
-function hungItems() {
-  var items = legacy.map(function (l) { return l.item || (l.item = { img: l.img, legacy: l }); });
-  save.hung.forEach(function (h, i) {
-    if (!hungViews[i] || hungViews[i].c !== h.c) {
-      var s = null; try { s = PS.decodeRaw(h.c); } catch (e) {}
-      hungViews[i] = { c: h.c, sheet: s };
-    }
-  });
-  hungViews.length = save.hung.length;
-  return items.concat(hungViews.filter(function (v) { return v.sheet; }));
+var itemMap = typeof WeakMap === 'function' ? new WeakMap() : null;
+/* the thing drawn for an album entry (cached views live here, never in the save) */
+function itemOf(a) {
+  var it = itemMap && itemMap.get(a);
+  if (!it) {
+    var l = legacyOf(a);
+    it = l ? { img: l.img, legacy: l, e: a } : { c: a.c, sheet: a.c ? sheetOfCode(a.c) : null, e: a };
+    if (itemMap) itemMap.set(a, it);
+  }
+  return it;
 }
+function hungItems() { return windowEntries().map(itemOf).filter(function (it) { return it.sheet || it.img; }); }
 function drawWin(now, dt) {
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (!sceneCache || sceneCache.w !== W || sceneCache.h !== H) sceneCache = buildScene(W, H, dpr);
@@ -1824,23 +2211,251 @@ function drawWin(now, dt) {
   winHits = drawScene(cx, W, H, now, items, { cache: sceneCache, dt: dt, px: dpr });
   if (!items.length) {
     cx.fillStyle = 'rgba(227,235,244,.85)'; cx.font = '17px ' + getComputedStyle(document.body).fontFamily; cx.textAlign = 'center';
-    cx.fillText('The window is empty.', W / 2, H * 0.36); cx.fillText('Cut a snowflake and hang it here.', W / 2, H * 0.36 + 26); cx.textAlign = 'left';
+    cx.fillText('The window is empty.', W / 2, H * 0.36); cx.fillText(save.album.length ? 'Hang one from the album.' : 'Cut a snowflake and hang it here.', W / 2, H * 0.36 + 26); cx.textAlign = 'left';
   }
 }
+function drawAlbumBack(now, dt) { cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(cutBackdrop(), 0, 0); }
 function winTap(q) {
   for (var i = winHits.length - 1; i >= 0; i--) {
     var h = winHits[i], hit = h.w ? Math.abs(q[0] - h.x) < h.w && Math.abs(q[1] - h.y) < h.r * 1.1 : Math.hypot(q[0] - h.x, q[1] - h.y) < h.r * 1.1;
-    if (hit) { selected = h.i; openFlake(hungItems()[h.i]); rustle(0.2); return; }
+    if (hit) { selected = h.i; openFlake(hungItems()[h.i], 'win'); rustle(0.2); return; }
   }
   selected = -1;
 }
 
+/* ---------------- the album view: newest first; pictures drawn a few at a time, only those near the screen ---------------- */
+var albumMode = null, albumDirty = true, thumbs = {}, thumbQ = [], thumbBusy = false, albumObs = null;
+function openAlbum(mode) {
+  albumMode = mode || null; setView('album'); albumMode = mode || null;
+  $('albumLine').textContent = albumMode ? albumMode.line : '';
+  albumDirty = true; drawAlbum(); $('album').scrollTop = 0;
+}
+function drawAlbum() {
+  var list = save.album.filter(function (a) { return (a.c && sheetOfCode(a.c)) || legacyOf(a); }).reverse();
+  var inWin = list.filter(function (a) { return a.w > 0; }).length;
+  $('albumCount').textContent = list.length ? list.length + (list.length === 1 ? ' snowflake' : ' snowflakes') + ', ' + inWin + ' in the window' : '';
+  $('albumEmpty').classList.toggle('hide', !!list.length);
+  var grid = $('agrid');
+  if (!albumDirty && grid.childNodes.length === list.length) return;
+  albumDirty = false; grid.innerHTML = '';
+  if (albumObs) albumObs.disconnect();
+  albumObs = typeof IntersectionObserver === 'function' ? new IntersectionObserver(function (ents) {
+    ents.forEach(function (en) { if (en.isIntersecting) { wantThumb(en.target); albumObs.unobserve(en.target); } });
+  }, { root: $('album'), rootMargin: '400px 0px' }) : null;
+  list.forEach(function (a) {
+    var b = document.createElement('button'), im = document.createElement('img'), dt = document.createElement('span');
+    b.className = 'ac' + (a.w > 0 ? ' win' : ''); im.alt = ''; dt.className = 'dt';
+    dt.textContent = (a.d ? shortDate(a.d) : 'first version') + (a.w > 0 ? ' \u00b7 window' : '');
+    b.setAttribute('aria-label', 'Snowflake' + (a.d ? ' hung on ' + prettyDate(a.d) : '') + (a.w > 0 ? ', in the window' : ''));
+    b.appendChild(im); b.appendChild(dt); b._a = a;
+    b.onclick = function () { albumTap(a); };
+    grid.appendChild(b);
+    if (albumObs) albumObs.observe(b); else wantThumb(b);
+  });
+}
+function shortDate(s) { try { return new Date(s + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); } catch (e) { return s; } }
+function albumTap(a) {
+  var it = itemOf(a); rustle(0.2);
+  if (albumMode && albumMode.pick) { if (it.sheet) albumMode.pick(a, it); else $('albumLine').textContent = 'That picture is from the first version and cannot be hung there. Choose another.'; return; }
+  openFlake(it, 'album');
+}
+function wantThumb(b) { var a = b._a, k = a.c || a.lg; if (thumbs[k]) { b.firstChild.src = thumbs[k]; return; } thumbQ.push(b); pumpThumbs(); }
+function pumpThumbs() {
+  if (thumbBusy) return; thumbBusy = true;
+  setTimeout(function step() {
+    var t0 = performance.now();
+    while (thumbQ.length && performance.now() - t0 < 24) {
+      var b = thumbQ.shift(), a = b._a, k = a.c || a.lg;
+      if (!thumbs[k]) thumbs[k] = thumbOf(a);
+      if (thumbs[k]) b.firstChild.src = thumbs[k];
+    }
+    if (thumbQ.length && view === 'album') setTimeout(step, 16); else thumbBusy = false;
+  }, 0);
+}
+/* a small picture of one flake, the paper's own colour on clear ground, with its shadow */
+function thumbOf(a) {
+  var S = 200, c = document.createElement('canvas'); c.width = c.height = S; var x = c.getContext('2d');
+  var it = itemOf(a);
+  x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 8; x.shadowOffsetY = 4;
+  if (it.img) { if (it.img.complete && it.img.naturalWidth) x.drawImage(it.img, 8, 8, S - 16, S - 16); else { x.restore(); return null; } }
+  else { var f = renderFlake(it.sheet, it.sheet.fold === 'chain' ? 92 : 88); x.drawImage(f, S / 2 - f.width / 2, S / 2 - f.height / 2); }
+  x.restore();
+  try { return c.toDataURL('image/png'); } catch (e) { return null; }
+}
+
+/* ---------------- the street view ---------------- */
+var streetHits = [], streetImgs = {}, glowDay = 0, glowT = 0;
+function streetGeom(w, h) {
+  var u = w / 390, m = 10 * u, gap = 6 * u, top = Math.max(46 * u, h * 0.085), ground = Math.max(66 * u, h * 0.11);
+  var hw = (w - 2 * m - 3 * gap) / 4, roof = hw * 0.4, body = h - top - roof - ground, fl = body / 6;
+  /* each floor holds its window and, under the sill, its number with room to spare: the bottom row's numbers must
+     clear the snow bank by a visible margin on screen and in the saved picture */
+  var nfs = Math.max(12, Math.round(12 * u)), numH = 7 * u + nfs + 12 * u;
+  var ww = Math.min(hw * 0.6, fl * 0.62 * 1.1, 70 * u), wh = Math.min(fl * 0.62, ww * 1.25, fl - numH - 6 * u);
+  return { u: u, m: m, gap: gap, top: top, roof: roof, ground: ground, hw: hw, fl: fl, ww: ww, wh: wh, nfs: nfs, numH: numH, bodyTop: top + roof, base: h - ground, snowTop: h - ground - 5 * u };
+}
+function dayCell(G, d) {
+  var i = d - 1, col = i % 4, row = Math.floor(i / 4), x0 = G.m + col * (G.hw + G.gap), y0 = G.bodyTop + row * G.fl;
+  var cxw = x0 + G.hw / 2, cyw = y0 + (G.fl - G.wh - G.numH) / 2 + G.wh / 2;
+  return { x0: x0, y0: y0, w: G.hw, h: G.fl, wx: cxw - G.ww / 2, wy: cyw - G.wh / 2, cx: cxw, cy: cyw };
+}
+var HOUSE = [[58, 46, 52], [44, 52, 70], [62, 54, 44], [46, 58, 58]];
+/* the lit flake in its window: seen from the street, the paper is a dark lace against the warm room */
+function streetFlake(code, px) {
+  var k = code + '@' + Math.round(px); if (streetImgs[k]) return streetImgs[k];
+  var s = sheetOfCode(code); if (!s) return null;
+  var f = renderFlake(s, Math.round(px), { flat: true }), c = document.createElement('canvas'); c.width = f.width; c.height = f.height;
+  var x = c.getContext('2d'); x.shadowColor = 'rgba(30,10,0,.75)'; x.shadowBlur = Math.max(2, px * 0.08); x.drawImage(f, 0, 0); x.shadowColor = 'transparent';
+  x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(255,214,160,.18)'; x.fillRect(0, 0, c.width, c.height);
+  return (streetImgs[k] = c);
+}
+function drawStreet(c, w, h, t, opt) {
+  opt = opt || {}; var G = streetGeom(w, h), u = G.u, R = rng(1224), font = getComputedStyle(document.body).fontFamily;
+  var sky = c.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#050913'); sky.addColorStop(0.6, '#0e1730'); sky.addColorStop(1, '#22284a');
+  c.fillStyle = sky; c.fillRect(0, 0, w, h);
+  for (var st = 0; st < 60; st++) { c.fillStyle = 'rgba(220,230,255,' + (0.12 + R() * 0.4).toFixed(2) + ')'; c.fillRect(R() * w, R() * G.bodyTop, 0.9 * u, 0.9 * u); }
+  // the line at the top: what this is and how far along it is
+  var lit = litCount();
+  c.fillStyle = 'rgba(227,235,244,.92)'; c.font = Math.round(17 * u) + 'px ' + font; c.textBaseline = 'middle'; c.textAlign = 'left';
+  c.fillText('December street', G.m + 2 * u, G.top * 0.45);
+  c.textAlign = 'right'; c.fillStyle = lit ? 'rgba(240,180,106,.95)' : 'rgba(159,176,200,.95)'; c.font = Math.round(15 * u) + 'px ' + font;
+  c.fillText(lit + ' of 24 lit', w - G.m - 2 * u, G.top * 0.45); c.textAlign = 'left';
+  var hits = [];
+  for (var hs = 0; hs < 4; hs++) {
+    var x0 = G.m + hs * (G.hw + G.gap), col = HOUSE[hs], Rh = rng(50 + hs * 7);
+    var wg = c.createLinearGradient(0, G.bodyTop, 0, G.base); wg.addColorStop(0, rgba(mixc(col, [0, 0, 0], 0.3), 1)); wg.addColorStop(1, rgba(col, 1));
+    c.fillStyle = wg; c.fillRect(x0, G.bodyTop, G.hw, G.base - G.bodyTop);
+    c.strokeStyle = 'rgba(0,0,0,.13)'; c.lineWidth = 0.7 * u; c.beginPath(); for (var cy = G.bodyTop + 6 * u; cy < G.base; cy += 6 * u) { c.moveTo(x0, cy); c.lineTo(x0 + G.hw, cy); } c.stroke();
+    // a gable roof, snow on it, a chimney on two of them
+    var ov = G.hw * 0.06, rt = G.top + (hs & 1 ? G.roof * 0.12 : 0);
+    c.fillStyle = '#0d111d'; c.beginPath(); c.moveTo(x0 - ov, G.bodyTop + 2 * u); c.lineTo(x0 + G.hw / 2, rt); c.lineTo(x0 + G.hw + ov, G.bodyTop + 2 * u); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(214,224,242,.95)'; c.beginPath(); c.moveTo(x0 - ov, G.bodyTop - 2 * u); c.lineTo(x0 + G.hw / 2, rt - 4 * u); c.lineTo(x0 + G.hw + ov, G.bodyTop - 2 * u); c.lineTo(x0 + G.hw + ov, G.bodyTop + 2 * u); c.lineTo(x0 + G.hw / 2, rt + 2 * u); c.lineTo(x0 - ov, G.bodyTop + 2 * u); c.closePath(); c.fill();
+    if (hs === 1 || hs === 2) {               // a chimney standing on the roof, its cap of snow
+      var chx = x0 + G.hw * (hs === 1 ? 0.66 : 0.22), chw = G.hw * 0.1, chTop = rt + G.roof * 0.12, chBot = rt + G.roof * (hs === 1 ? 0.62 : 0.55);
+      c.fillStyle = '#1a1e2c'; c.fillRect(chx, chTop, chw, chBot - chTop); c.fillStyle = 'rgba(225,233,246,.92)'; c.beginPath(); c.ellipse(chx + chw / 2, chTop, chw * 0.7, 2.6 * u, 0, 0, 6.3); c.fill();
+    }
+    var sd = c.createLinearGradient(x0, 0, x0 + G.hw, 0); sd.addColorStop(0, 'rgba(0,0,0,0)'); sd.addColorStop(1, 'rgba(0,0,0,.22)'); c.fillStyle = sd; c.fillRect(x0, G.bodyTop, G.hw, G.base - G.bodyTop);
+  }
+  // the windows
+  for (var d = 1; d <= 24; d++) {
+    var cl = dayCell(G, d), s = opt.allLit ? 'lit' : dayState(d), code = streetState().lit[d];
+    var wx = cl.wx, wy = cl.wy, ww = G.ww, wh = G.wh;
+    c.fillStyle = 'rgba(8,10,16,.9)'; c.fillRect(wx - 2.5 * u, wy - 2.5 * u, ww + 5 * u, wh + 5 * u);
+    if (s === 'lit' || s === 'opened') {
+      var warm = s === 'lit' ? 1 : 0.45, ig = c.createRadialGradient(cl.cx, wy + wh * 0.7, 0, cl.cx, wy + wh * 0.6, ww * 0.9);
+      ig.addColorStop(0, rgba([240, 170, 92], warm)); ig.addColorStop(0.55, rgba([176, 96, 46], warm)); ig.addColorStop(1, rgba([84, 40, 22], warm));
+      c.fillStyle = '#1a1410'; c.fillRect(wx, wy, ww, wh); c.fillStyle = ig; c.fillRect(wx, wy, ww, wh);
+      if (glowDay === d && glowT > 0) { c.fillStyle = 'rgba(255,240,200,' + (glowT * 0.7).toFixed(3) + ')'; c.fillRect(wx, wy, ww, wh); }
+      // curtains tied back
+      c.fillStyle = 'rgba(110,40,34,.75)'; c.beginPath(); c.moveTo(wx, wy); c.lineTo(wx + ww * 0.2, wy); c.quadraticCurveTo(wx + ww * 0.06, wy + wh * 0.5, wx + ww * 0.14, wy + wh); c.lineTo(wx, wy + wh); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(wx + ww, wy); c.lineTo(wx + ww * 0.8, wy); c.quadraticCurveTo(wx + ww * 0.94, wy + wh * 0.5, wx + ww * 0.86, wy + wh); c.lineTo(wx + ww, wy + wh); c.closePath(); c.fill();
+      /* the flake hangs inside the pane with a margin all round, whatever its shape: a round flake, a square, a strip */
+      var bw = ww * 0.74, bh = wh * 0.7, fcy = cl.cy + wh * 0.06, im = s === 'lit' && code ? streetFlake(code, Math.min(bw, bh) * 0.5 * (opt.px || dpr)) : null, dw = 0, dh = Math.min(ww, wh) * 0.8;
+      if (im) { var px2 = opt.px || dpr, iw = im.width / px2, ih = im.height / px2, fk = Math.min(bw / iw, bh / ih); dw = iw * fk; dh = ih * fk; }
+      c.strokeStyle = 'rgba(60,32,20,.7)'; c.lineWidth = 0.8 * u; c.beginPath(); c.moveTo(cl.cx, wy); c.lineTo(cl.cx, fcy - dh / 2 + (im ? dh * 0.04 : 0)); c.stroke();
+      if (im) c.drawImage(im, cl.cx - dw / 2, fcy - dh / 2, dw, dh);
+      if (s === 'lit') { c.save(); c.globalCompositeOperation = 'lighter'; var sp = c.createRadialGradient(cl.cx, cl.cy, 0, cl.cx, cl.cy, ww * 1.3); sp.addColorStop(0, 'rgba(255,190,110,.2)'); sp.addColorStop(1, 'rgba(255,190,110,0)'); c.fillStyle = sp; c.fillRect(cl.cx - ww * 1.3, cl.cy - ww * 1.3, ww * 2.6, ww * 2.6); c.restore(); }
+    } else {
+      var dg = c.createLinearGradient(wx, wy, wx + ww, wy + wh); dg.addColorStop(0, '#141b2c'); dg.addColorStop(0.5, '#222b44'); dg.addColorStop(1, '#0f1422');
+      c.fillStyle = dg; c.fillRect(wx, wy, ww, wh);
+      if (s === 'later') { c.fillStyle = 'rgba(20,24,36,.9)'; c.fillRect(wx, wy, ww * 0.49, wh); c.fillRect(wx + ww * 0.51, wy, ww * 0.49, wh); c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = u; for (var sl = 1; sl < 6; sl++) { c.beginPath(); c.moveTo(wx, wy + wh * sl / 6); c.lineTo(wx + ww, wy + wh * sl / 6); c.stroke(); } }
+    }
+    c.fillStyle = 'rgba(10,12,20,.9)'; c.fillRect(cl.cx - 0.8 * u, wy, 1.6 * u, wh); c.fillRect(wx, wy + wh * 0.45, ww, 1.6 * u);
+    c.fillStyle = 'rgba(222,232,246,.88)'; c.fillRect(wx - 4 * u, wy + wh + 2.5 * u, ww + 8 * u, 2.6 * u);
+    if (s === 'next' || s === 'ready') {         // waiting: an amber rim that breathes, brightest on the one to open now
+      var pulse = s === 'next' ? (reduce || opt.still ? 0.8 : 0.55 + 0.45 * Math.sin(t / 380)) : 0.35;
+      c.save(); c.strokeStyle = 'rgba(240,180,106,' + pulse.toFixed(3) + ')'; c.lineWidth = (s === 'next' ? 2.6 : 1.4) * u; c.shadowColor = '#f0b46a'; c.shadowBlur = (s === 'next' ? 14 : 4) * u * pulse;
+      c.strokeRect(wx - 4 * u, wy - 4 * u, ww + 8 * u, wh + 8 * u); c.restore();
+      if (s === 'next') {                         // a ribbon bow on the one to open now
+        var bx = cl.cx, by = wy + wh * 0.45; c.fillStyle = 'rgba(200,60,56,.95)'; c.fillRect(bx - 1.6 * u, wy, 3.2 * u, wh); c.fillRect(wx, by - 1.6 * u, ww, 3.2 * u);
+        c.beginPath(); c.ellipse(bx - 5 * u, by - 2 * u, 5 * u, 3 * u, -0.5, 0, 6.3); c.ellipse(bx + 5 * u, by - 2 * u, 5 * u, 3 * u, 0.5, 0, 6.3); c.fill();
+      }
+    }
+    // the number on a small plate under the sill
+    var nfs = G.nfs; c.font = (s === 'next' ? 'bold ' : '') + nfs + 'px ' + font; c.textAlign = 'center'; c.textBaseline = 'top';
+    c.fillStyle = s === 'later' ? 'rgba(159,176,200,.55)' : s === 'next' || s === 'ready' ? 'rgba(240,180,106,1)' : 'rgba(235,228,212,.92)';
+    c.fillText(String(d), cl.cx, wy + wh + 7 * u); c.textAlign = 'left';
+    hits.push({ d: d, x0: cl.x0, y0: cl.y0, w: cl.w, h: cl.h });
+  }
+  // snow on the ground, footprints along the street
+  var gy = G.base; var gr = c.createLinearGradient(0, gy, 0, h); gr.addColorStop(0, '#8b97b3'); gr.addColorStop(1, '#5d6886'); c.fillStyle = gr;
+  c.beginPath(); c.moveTo(0, gy + 3 * u); for (var bx2 = 0; bx2 <= w; bx2 += 16 * u) c.quadraticCurveTo(bx2 + 8 * u, gy - (2 + R() * 3) * u, bx2 + 16 * u, gy + 2 * u); c.lineTo(w, h); c.lineTo(0, h); c.closePath(); c.fill();
+  for (var fp = 0; fp < 22; fp++) { c.fillStyle = 'rgba(40,48,72,.45)'; c.beginPath(); c.ellipse(G.m + fp * (w - 2 * G.m) / 21, gy + (G.ground * 0.42) + ((fp & 1) ? 3 : -2) * u, 3 * u, 1.3 * u, 0, 0, 6.3); c.fill(); }
+  return hits;
+}
+function drawStreetView(now, dt) {
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (glowT > 0) glowT = Math.max(0, glowT - dt / 1.2);
+  streetHits = drawStreet(cx, W, H, now, { px: dpr });
+  snowScale = 1; drawSnow(cx, W, H, dt, 60, null);
+}
+function streetHint() {
+  var s = streetState(), lit = litCount(), nd = s.open + 1;
+  if (lit >= 24) return 'Every window is lit. Save the whole street as a picture.';
+  for (var d = 1; d <= s.open; d++) if (!s.lit[d]) return 'Window ' + d + ' is waiting for a snowflake. Tap it.';
+  if (dayState(nd) === 'next') return 'Window ' + nd + ' is waiting. Tap it to open it.';
+  return nowDate().getMonth() === 11 && nd <= 24 ? 'Window ' + nd + ' opens tomorrow.' : 'Window ' + nd + ' opens on your next day of play.';
+}
+function streetTap(q) {
+  for (var i = 0; i < streetHits.length; i++) {
+    var hb = streetHits[i]; if (q[0] < hb.x0 || q[0] > hb.x0 + hb.w || q[1] < hb.y0 || q[1] > hb.y0 + hb.h) continue;
+    var d = hb.d, s = dayState(d), st = streetState();
+    if (s === 'next') { st.open = d; persist(); rustle(0.5); chime(); vib(12); glowDay = d; glowT = 1; dayCard(d, true); }
+    else if (s === 'opened' || s === 'lit') { rustle(0.2); dayCard(d, false); }
+    else if (s === 'ready') { $('hint').textContent = 'Open window ' + (st.open + 1) + ' first. They open in order.'; rustle(0.1); }
+    else { $('hint').textContent = streetHint(); rustle(0.1); }
+    return;
+  }
+}
+var dayNow = 0;
+/* the card for a window: who lives there wants something; the gift; then choose a flake or cut one */
+function dayCard(d, fresh) {
+  /* nothing behind an open card may read as text: the line under the street waits until the card closes */
+  dayNow = d; $('dayCard').classList.toggle('hide', !d); $('hint').style.visibility = d ? 'hidden' : ''; if (!d) return;
+  var D = DAYS[d - 1], st = streetState(), lit = st.lit[d], sw = $('daySw'), gt = '';
+  $('dayNum').textContent = 'Window ' + d; $('dayWish').textContent = '\u201c' + D.w + '\u201d';
+  sw.className = 'gsw'; sw.innerHTML = ''; sw.style.background = ''; sw.style.borderColor = '';
+  if (D.p) { sw.style.background = 'rgb(' + PS.COLOURS[D.p].rgb.join(',') + ')'; gt = PS.COLOURS[D.p].name + ' paper. It is in the Paper sheet now.'; }
+  else if (D.f) { sw.className = 'gsw frame'; sw.style.borderColor = FRAMES[D.f].col; gt = 'A ' + FRAMES[D.f].name.toLowerCase() + ' window frame. Your window has it now.'; if (fresh) { save.frame = D.f; sceneCache = null; persist(); } }
+  else if (D.b) { sw.innerHTML = D.b === 6 ? '<svg viewBox="0 0 30 30"><path d="M3 18l4-6 4 6 4-6 4 6 4-6 4 6"/></svg>' : '<svg viewBox="0 0 30 30"><path d="M3 15a4 4 0 0 0 8 0a4 4 0 0 0 8 0a4 4 0 0 0 8 0"/></svg>'; gt = BLADE_NAME[D.b] + '. Tap the scissors on the table to use them.'; }
+  $('dayGiftT').textContent = (fresh ? 'A present for you: ' : 'Its present: ') + gt.charAt(0).toLowerCase() + gt.slice(1);
+  if (lit) $('dayGiftT').textContent = 'Lit for good with your snowflake.';
+  $('dPick').textContent = lit ? 'See it large' : 'Choose a snowflake';
+  $('dPick').classList.toggle('hide', !lit && !save.album.some(function (a) { return a.c && sheetOfCode(a.c); }));
+  $('dCut').classList.toggle('hide', !!lit); $('dCut').classList.toggle('wide', $('dPick').classList.contains('hide')); $('dPick').classList.toggle('wide', !!lit);
+  try { $(lit || !$('dPick').classList.contains('hide') ? 'dPick' : 'dCut').focus({ preventScroll: true }); } catch (e) {}
+}
+$('dClose').onclick = function () { dayCard(0); hintNow(); };
+$('dPick').onclick = function () {
+  var d = dayNow, st = streetState(); if (!d) return;
+  if (st.lit[d]) { var c = st.lit[d], a = entryByCode(c); openFlake(a ? itemOf(a) : { c: c, sheet: sheetOfCode(c), e: { c: c, d: '', w: 0, temp: true } }, 'street'); return; }
+  openAlbum({ line: 'Choose a snowflake for window ' + d + '.', pick: function (a) { st.lit[d] = a.c; persist(); chime(); vib(15); lightUp(d); } });
+};
+$('dCut').onclick = function () {
+  var d = dayNow; if (!d) return; streetState().pick = d; persist(); dayCard(0);
+  if (unlockedN() > 1 && !sheet.strokes.length) { setView('cut'); openPicker(); } else setView('cut');
+  $('hint').textContent = 'For window ' + d + ': \u201c' + DAYS[d - 1].w + '\u201d';
+};
+function lightUp(d) {
+  setView('street'); glowDay = d; glowT = 1;
+  $('hint').textContent = litCount() >= 24 ? 'Every window is lit. Save the whole street as a picture.' : 'Window ' + d + ' is lit for good. The snowflake is in the album too.';
+}
+function streetPicture() {
+  /* tall like the phone's own street (9:16), so the windows keep their shape with the numbers clear under them */
+  var w = 1080, h = 1920, c = document.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d');
+  var keep = snow; snow = []; var r = rng(2412), mr = Math.random; Math.random = r;
+  try { drawStreet(x, w, h, 0, { px: 1, still: true }); snowScale = w / 390; drawSnow(x, w, h, 0, 160, null); } finally { Math.random = mr; snow = keep; }
+  /* last of all, after the snow, in dark ink on the snow bank: readable, quiet */
+  credit(x, w, h, 'rgba(30,38,62,.78)'); return c;
+}
+
 /* ---------------- the frame loop ---------------- */
+var frames = 0;
 function frame(now) {
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); frames++;
   var dt = Math.min(0.05, (now - (lastFrameT || now)) / 1000); lastFrameT = now;
   if (!W) return;
-  if (view === 'win') drawWin(now, dt); else if (view === 'reveal' && rev) drawReveal(now, dt); else drawCut(now, dt);
+  if (view === 'win') drawWin(now, dt); else if (view === 'album') drawAlbumBack(now, dt); else if (view === 'street') drawStreetView(now, dt); else if (view === 'reveal' && rev) drawReveal(now, dt); else drawCut(now, dt);
   if (gifting) giftStep(now, dt);
   if (picker) drawPicker(now, dt);
   if (meter) readMeter();
@@ -1849,7 +2464,9 @@ function frame(now) {
 /* ---------------- hints: teach by doing ---------------- */
 function hintNow() {
   var h = '', n = sheet.strokes.length, taught = save.taught || save.flakes > 0;
-  if (view === 'win') h = save.hung.length + legacy.length ? 'Tap a snowflake to send it, print it or save it.' : '';
+  if (view === 'win') h = hungItems().length ? 'Tap a snowflake to send it, print it or save it.' : '';
+  else if (view === 'album') h = '';
+  else if (view === 'street') h = streetHint();
   else if (view === 'reveal') h = $('hint').textContent;
   else if (gifting) h = '';
   else if (guideNow() && !n) h = 'Cut along the dashes, from the dot.';
@@ -1862,6 +2479,8 @@ function hintNow() {
   $('zoomBox').classList.toggle('hide', view !== 'cut' || !!gifting);
   $('bOpen').classList.toggle('glow', view === 'cut' && (taught ? n >= 4 : n >= 2));
   $('bOpen').classList.toggle('go', n > 0);
+  var wait = dayState(streetState().open + 1) === 'next' || (streetState().open && !streetState().lit[streetState().open]);
+  $('wStreet').classList.toggle('glow', !!wait); $('wStreetDot').classList.toggle('hide', !wait);
 }
 
 /* ---------------- views and buttons ---------------- */
@@ -1869,13 +2488,27 @@ function setView(v) {
   if (rev && v !== 'reveal') { rev = null; $('revTools').classList.add('hide'); }
   view = v; selected = -1;
   $('cutTools').classList.toggle('hide', v !== 'cut'); $('winTools').classList.toggle('hide', v !== 'win');
-  $('swap').textContent = v === 'cut' ? 'Window' : 'Cut';
+  $('albTools').classList.toggle('hide', v !== 'album'); $('album').classList.toggle('hide', v !== 'album');
+  $('strTools').classList.toggle('hide', v !== 'street'); if (v !== 'street') dayCard(0);
+  if (v !== 'album') albumMode = null;
+  $('swap').textContent = v === 'win' ? 'Cut' : 'Window';
   hintNow();
 }
 $('swap').onclick = function () { audio(); setView(view === 'win' ? 'cut' : 'win'); rustle(0.3); };
+$('wAlbum').onclick = function () { audio(); openAlbum(); rustle(0.3); };
+$('wStreet').onclick = function () { audio(); setView('street'); rustle(0.3); };
+$('sWin').onclick = function () { audio(); setView('win'); rustle(0.3); };
+$('sAlbum').onclick = function () { audio(); openAlbum(); rustle(0.3); };
+$('sPic').onclick = function () {
+  audio(); if (litCount() < 24) { $('hint').textContent = 'Light all twenty-four windows, and the whole street becomes one picture.'; return; }
+  $('hint').textContent = 'Drawing the picture\u2026'; $('sPic').disabled = true;
+  setTimeout(function () { streetPicture().toBlob(function (b) { $('sPic').disabled = false; hintNow(); shareOrSave(b, SF_NAME.file + '-street.png'); }, 'image/png'); }, 60);
+};
+$('aWin').onclick = function () { audio(); setView('win'); rustle(0.3); };
+$('aCut').onclick = function () { audio(); $('wCut').onclick(); };
 $('wCut').onclick = function () { audio(); if (unlockedN() > 1 && !sheet.strokes.length) openPicker(); else setView('cut'); };
-var SIZES = ['Fine', 'Medium', 'Bold'];
-$('bSize').onclick = function () { audio(); save.brush = (save.brush + 1) % 3; $('bSizeL').textContent = SIZES[save.brush]; snip(0.2); persist(); };
+var SIZES = ['Fine', 'Medium', 'Bold', '', '', '', 'Zigzag', 'Scallop'];
+$('bSize').onclick = function () { audio(); var bs = blades(); save.brush = bs[(bs.indexOf(save.brush) + 1) % bs.length]; $('bSizeL').textContent = SIZES[save.brush]; snip(0.2, save.brush); persist(); };
 $('bUndo').onclick = function () {
   audio(); var s = undo.pop(); if (!s) return;
   redo.push(cloneSheet(sheet)); syncUndo(); falling = []; folding = null;
@@ -1897,62 +2530,97 @@ $('bOpen').onclick = function () {
   audio();
   if (view !== 'cut' || gifting) return;
   if (!sheet.strokes.length) { $('hint').textContent = 'Make a cut first. ' + FIRST_TIP; return; }
-  folding = null; startReveal();
+  folding = null;
+  /* zoomed in, the paper first eases back to the whole view, so the opening starts sharp and where the eye expects */
+  if (L.s > L.fit.s * 1.01) { fitView(); revAfterZoom = true; return; }
+  startReveal();
 };
+var revAfterZoom = false;
 /* a snowflake counts as finished the first time it is opened (opening the same one again does not count twice) */
 function finishedFlake(code) {
-  if (save.lastOpened === code) return;
+  if (save.lastOpened === code) return '';
   var before = unlockedN();
   save.lastOpened = code; save.flakes = (save.flakes || 0) + 1; persist();
-  if (unlockedN() > before) { newFold = UNLOCK[unlockedN() - 1]; $('hint').textContent = 'A new fold is ready: ' + FOLD_NAME[newFold].toLowerCase() + '.'; }
+  if (unlockedN() > before) { newFold = UNLOCK[unlockedN() - 1]; return 'A new fold is ready: ' + FOLD_NAME[newFold].toLowerCase() + '.'; }
+  return '';
 }
 var newFold = null;
 $('rBack').onclick = function () { audio(); rustle(0.5); endReveal(); $('hint').textContent = 'Folded back up. Keep cutting, then open it again.'; };
-$('rPng').onclick = function () { audio(); if (!rev) return; var c = renderFlake(rev.sheet, 560); c.toBlob(function (b) { shareOrSave(b, 'snowfold.png'); }, 'image/png'); };
+$('rPng').onclick = function () { audio(); if (!rev) return; var c = renderFlake(rev.sheet, 560); c.toBlob(function (b) { shareOrSave(b, SF_NAME.file + '.png'); }, 'image/png'); };
 $('rPrint').onclick = function () { audio(); if (rev) printSheet(rev.sheet); };
 $('rHang').onclick = function () { audio(); if (!rev) return; setView('cut'); hangIt(); };
+function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+/* a hung flake goes into the album for good and up in the window; the same flake hung twice is one album entry */
+function keepFlake(code) {
+  var a = entryByCode(code);
+  if (a) { save.album.splice(save.album.indexOf(a), 1); a.d = today(); }
+  else a = { c: code, d: today(), w: 0 };
+  save.album.push(a);
+  return a;
+}
 function hangIt() {
   if (!sheet.strokes.length) { $('hint').textContent = 'Make a cut first. ' + FIRST_TIP; return; }
   var code = PS.encodeRaw(sheet); save.taught = true;
-  save.hung.push({ c: code, d: new Date().toISOString().slice(0, 10) });
-  var full = save.hung.length + legacy.length > MAXHUNG;
-  while (save.hung.length + legacy.length > MAXHUNG) { if (legacy.length) { legacy.shift(); storeLegacy(); } else save.hung.shift(); }
+  var st = streetState(), forDay = st.pick && st.pick <= st.open && !st.lit[st.pick] ? st.pick : 0;
+  if (forDay) {
+    putInWindow(keepFlake(code)); st.lit[forDay] = code; st.pick = 0;
+    pushUndo(); setSheet({ fold: sheet.fold, col: sheet.col, strokes: [] }); undo = []; redo = []; syncUndo();
+    keepDraft(); persist(); chime(); vib(15); lightUp(forDay); return;
+  }
+  var down = putInWindow(keepFlake(code));
   pushUndo(); setSheet({ fold: sheet.fold, col: sheet.col, strokes: [] }); undo = []; redo = []; syncUndo();
-  keepDraft(); persist(); chime(); vib(15);
+  keepDraft(); var kept = persist(); chime(); vib(15);
   setView('win');
-  $('hint').textContent = full ? 'The window holds twelve, so the oldest came down. Tap one to send it.' : 'Hung. Tap it to send it to someone, print it or save it.';
+  $('hint').textContent = !kept ? 'Hung, but not saved: see the line at the top.' : down ? 'The window holds twelve, so the oldest went back into the album.' : 'Hung, and kept in the album. Tap it to send it, print it or save it.';
 }
 $('wPic').onclick = function () {
   audio(); var items = hungItems(); if (!items.length) { $('hint').textContent = 'Hang a snowflake first.'; return; }
   /* a big picture takes a few seconds on a slow phone: say so first, then draw */
   $('hint').textContent = 'Drawing the picture…'; $('wPic').disabled = true;
   setTimeout(function () {
-    windowPicture(items).toBlob(function (b) { $('wPic').disabled = false; hintNow(); shareOrSave(b, 'snowfold-window.png'); }, 'image/png');
+    windowPicture(items).toBlob(function (b) { $('wPic').disabled = false; hintNow(); shareOrSave(b, SF_NAME.file + '-window.png'); }, 'image/png');
   }, 60);
 };
-$('fTake').onclick = function () { takeDown(selected); };
-function takeDown(i) {
-  if (i < 0) return;
-  if (i < legacy.length) { legacy.splice(i, 1); storeLegacy(); }
-  else { save.hung.splice(i - legacy.length, 1); persist(); }
-  selected = -1; current = null; rustle(0.3); closeV('flakeV'); hintNow();
-}
+/* in or out of the window: nothing is lost either way, the album keeps it */
+$('fHang').onclick = function () {
+  if (!current) return; var a = current.e, down = 0;
+  if (a.w > 0) { a.w = 0; selected = -1; $('hint').textContent = 'Taken out of the window. It stays in the album.'; }
+  else { down = putInWindow(a); $('hint').textContent = down ? 'Hung. The window holds twelve, so the oldest went back into the album.' : 'Hung in the window.'; }
+  persist(); rustle(0.3); flakeButtons(); albumDirty = true; if (view === 'album') drawAlbum();
+};
+$('fDel').onclick = function () { $('flakeBtns').classList.add('hide'); $('delAsk').classList.remove('hide'); try { $('delNo').focus({ preventScroll: true }); } catch (e) {} };
+$('delNo').onclick = function () { $('delAsk').classList.add('hide'); $('flakeBtns').classList.remove('hide'); };
+$('delYes').onclick = function () {
+  if (!current) return; var a = current.e, i = save.album.indexOf(a);
+  if (i >= 0) save.album.splice(i, 1);
+  var l = legacyOf(a); if (l) { legacy.splice(legacy.indexOf(l), 1); storeLegacy(); }
+  persist(); selected = -1; current = null; rustle(0.3); closeV('flakeV'); albumDirty = true; if (view === 'album') drawAlbum(); hintNow();
+};
 $('mute').onclick = function () { audio(); save.mute = !save.mute; if (master) master.gain.value = save.mute ? 0 : 1; muteIcon(); persist(); };
 
 /* paper sheet */
 function buildPaperSheet() {
   var sw = $('swatches'); sw.innerHTML = '';
   PS.COLOURS.forEach(function (c, i) {
+    if (!hasPaper(i) && i !== sheet.col) return;
     var b = document.createElement('button'); b.className = 'sw' + (i === sheet.col ? ' on' : ''); b.style.background = 'rgb(' + c.rgb.join(',') + ')';
     b.setAttribute('aria-label', c.name + ' paper'); b.onclick = function () { pushUndo(); sheet.col = i; setSheet(sheet); keepDraft(); buildPaperSheet(); rustle(0.2); };
     sw.appendChild(b);
+  });
+  var fr = $('frames'), any = FRAMES.some(function (f, i) { return i && hasFrame(i); }); fr.innerHTML = '';
+  $('frames').classList.toggle('hide', !any); $('framesL').classList.toggle('hide', !any);
+  FRAMES.forEach(function (f, i) {
+    if (!hasFrame(i)) return;
+    var b = document.createElement('button'); b.className = 'sw frame' + (i === save.frame ? ' on' : ''); b.style.borderColor = f.col;
+    b.setAttribute('aria-label', f.name + ' window frame'); b.onclick = function () { save.frame = i; sceneCache = null; persist(); buildPaperSheet(); rustle(0.2); };
+    fr.appendChild(b);
   });
 }
 
 /* ---------------- the fold picker: each fold shown folding itself, nothing to read ---------------- */
 var UNLOCK = [6, 4, 'chain', 8, 5, 12];          // one more opens with each finished snowflake
 var FOLD_NAME = { 6: 'Six points', 8: 'Eight points', 12: 'Twelve points', 4: 'Four points', 5: 'Five-point star', chain: 'Paper chain' };
-function unlockedN() { return Math.min(UNLOCK.length, 1 + Math.max(save.flakes || 0, save.hung.length + legacy.length)); }
+function unlockedN() { return Math.min(UNLOCK.length, 1 + Math.max(save.flakes || 0, save.album.length)); }
 function isOpen(id) { return UNLOCK.indexOf(id) < unlockedN(); }
 var picker = null;
 function openPicker() {
@@ -2014,24 +2682,38 @@ function closeV(id) { $(id).classList.add('hide'); }
 ['paperV', 'flakeV', 'picV', 'linkV', 'foldV', 'printV'].forEach(function (id) { $(id).addEventListener('click', function (e) { if (e.target === $(id) && performance.now() - openedAt > 400) closeV(id); }); });
 
 /* ---------------- one flake: send, save, print ---------------- */
-var current = null;
-function openFlake(item) {
-  current = item;
+var current = null, currentFrom = '';
+function openFlake(item, from) {
+  current = item; currentFrom = from || '';
+  $('delAsk').classList.add('hide'); $('flakeBtns').classList.remove('hide');
   var pc = $('prev'), x = pc.getContext('2d'); x.clearRect(0, 0, pc.width, pc.height);
   var v = item.img ? null : renderFlake(item.sheet, 200);
   if (v) { x.save(); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 18; x.shadowOffsetY = 8; x.drawImage(v, 240 - v.width / 2, 240 - v.height / 2); x.restore(); }
   else x.drawImage(item.img, 40, 40, 400, 400);
-  var d = item.c && save.hung.filter(function (h) { return h.c === item.c; })[0];
-  $('flakeTitle').textContent = d && d.d ? 'Hung on ' + prettyDate(d.d) : 'An older snowflake';
-  ['fLink', 'fPrint', 'fEdit', 'fNight'].forEach(function (id) { $(id).classList.toggle('hide', !!item.img); });
+  var d = item.e && item.e.d;
+  $('flakeTitle').textContent = d ? 'Hung on ' + prettyDate(d) : 'An older snowflake';
+  ['fLink', 'fPrint', 'fEdit', 'fNight', 'fAgain'].forEach(function (id) { $(id).classList.toggle('hide', !!item.img); });
+  flakeButtons();
   openV('flakeV');
 }
+function flakeButtons() {
+  if (!current) return; var inWin = current.e.w > 0;
+  $('fHang').classList.toggle('hide', !!current.e.temp); $('fDel').classList.toggle('hide', !!current.e.temp);
+  $('fHang').textContent = inWin ? 'Take it out of the window' : 'Hang it in the window';
+  $('flakeSub').textContent = current.e.temp ? 'On the street.' : inWin ? 'In the window, and kept in the album.' : 'Kept in the album.';
+}
+$('fAgain').onclick = function () {
+  if (!current || !current.sheet) return; var s = current.sheet;
+  closeV('flakeV'); setView('cut');
+  if (sheet.strokes.length) pushUndo();
+  folding = null; setSheet(s); keepDraft(); startReveal({ again: true });
+};
 function prettyDate(s) { try { var d = new Date(s + 'T12:00:00'); return d.toLocaleDateString(undefined, { day: 'numeric', month: 'long' }); } catch (e) { return s; } }
 $('fClose').onclick = function () { closeV('flakeV'); selected = -1; };
 $('fPng').onclick = function () {
   if (!current) return;
-  if (current.img) { fetch(current.legacy.url).then(function (r) { return r.blob(); }).then(function (b) { shareOrSave(b, 'snowfold.png'); }); return; }
-  var c = renderFlake(current.sheet, 560); c.toBlob(function (b) { shareOrSave(b, 'snowfold.png'); }, 'image/png');
+  if (current.img) { fetch(current.legacy.url).then(function (r) { return r.blob(); }).then(function (b) { shareOrSave(b, SF_NAME.file + '.png'); }); return; }
+  var c = renderFlake(current.sheet, 560); c.toBlob(function (b) { shareOrSave(b, SF_NAME.file + '.png'); }, 'image/png');
 };
 $('fNight').onclick = function () { if (current && current.sheet) nightPicture(current.sheet); };
 $('fLink').onclick = function () { if (current && current.sheet) sendLink(current.sheet); };
@@ -2041,9 +2723,9 @@ $('fEdit').onclick = function () {
   pushUndo(); setSheet(current.sheet); keepDraft(); closeV('flakeV'); setView('cut');
   $('hint').textContent = 'A copy is on the table. Keep cutting, then hang it.';
 };
-function credit(x, w, h) {
-  x.save(); x.font = 'italic ' + Math.round(w * 0.024) + 'px ' + getComputedStyle(document.body).fontFamily; x.fillStyle = 'rgba(227,235,244,.55)'; x.textAlign = 'right';
-  x.fillText('cut in Snowfold', w - w * 0.06, h - h * 0.022); x.restore();
+function credit(x, w, h, ink) {
+  x.save(); x.font = 'italic ' + Math.round(w * 0.024) + 'px ' + getComputedStyle(document.body).fontFamily; x.fillStyle = ink || 'rgba(227,235,244,.55)'; x.textAlign = 'right';
+  x.fillText('cut in ' + SF_NAME.name, w - w * 0.06, h - h * 0.022); x.restore();
 }
 function windowPicture(items) {
   var w = 1080, h = 1350, c = document.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d');
@@ -2057,25 +2739,36 @@ function windowPicture(items) {
 }
 function nightPicture(s) {
   $('fNight').textContent = 'Drawing…';
-  setTimeout(function () { windowPicture([{ sheet: s }]).toBlob(function (b) { $('fNight').textContent = 'On a night window'; shareOrSave(b, 'snowfold-night.png'); }, 'image/png'); }, 60);
+  setTimeout(function () { windowPicture([{ sheet: s }]).toBlob(function (b) { $('fNight').textContent = 'On a night window'; shareOrSave(b, SF_NAME.file + '-night.png'); }, 'image/png'); }, 60);
 }
-function shareOrSave(blob, name) {
+/* SHARING THAT CANNOT DEAD-END. Inside an Android app wrapper the share sheet and printing may be missing or refused.
+   A picture goes to the phone's share sheet when there is one; if there is none, or it says no, the picture is saved
+   as a download AND shown here to press and hold, and one line says which of those happened. */
+function shareOrSave(blob, name, why) {
   if (!blob) return;
-  var done = function () {
-    try {
-      var url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-      $('picImg').src = url; $('picText').textContent = 'Saved to your downloads. If nothing saved, press and hold the picture.';
-    } catch (e) { $('picText').textContent = 'Press and hold the picture to save it.'; }
+  var done = function (refused) {
+    var url = '';
+    try { url = URL.createObjectURL(blob); $('picImg').src = url; } catch (e) {}
+    var saved = false;
+    try { var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); saved = !!url; } catch (e) {}
+    $('picText').textContent = (why || (refused ? 'The phone would not open its share sheet, so ' : '')) +
+      (saved ? (why || refused ? 'the picture went to your downloads. ' : 'Saved to your downloads. ') + 'If it is not there, press and hold the picture to save it.' : 'Press and hold the picture to save it.');
     openV('picV');
   };
   try {
     var file = new File([blob], name, { type: 'image/png' });
-    if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: 'Snowfold' }).catch(function (e) { if (!e || e.name !== 'AbortError') done(); });
+    if (!why && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: SF_NAME.name }).catch(function (e) { if (!e || e.name !== 'AbortError') done(true); });
       return;
     }
-  } catch (e) {}
-  done();
+  } catch (e) { done(true); return; }
+  done(false);
+}
+/* the link on the clipboard: the clipboard API, else the old copy command on a hidden box; true when it worked */
+function copyText(t) {
+  function old() { try { var ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); var r = document.execCommand && document.execCommand('copy'); ta.remove(); return !!r; } catch (e) { return false; } }
+  try { if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(function () { return true; }, function () { return old(); }); } catch (e) {}
+  return Promise.resolve(old());
 }
 $('picClose').onclick = function () { closeV('picV'); };
 
@@ -2108,15 +2801,28 @@ function sendLink(s) {
   encodeBest(s).then(function (code) {
     var url = linkFor(code);
     $('linkBox').textContent = url; $('linkText').textContent = 'Anyone who opens it watches your snowflake unfold. ' + url.length + ' characters.';
-    if (navigator.share) {
-      navigator.share({ title: 'A paper snowflake', text: 'I cut you a snowflake.', url: url }).catch(function (e) { if (!e || e.name !== 'AbortError') openV('linkV'); });
-    } else openV('linkV');
+    /* no share sheet, or it says no: the link is copied at once and the sheet says so; if even that fails, the link is
+       shown selected, to press and hold */
+    var fallback = function (refused) {
+      copyText(url).then(function (okc) {
+        $('linkText').textContent = okc ? 'Copied. Paste it into a message to send it. Anyone who opens it watches your snowflake unfold.'
+          : (refused ? 'The phone would not share it. ' : '') + 'Press and hold the link below and choose Copy.';
+        $('linkCopy').textContent = okc ? 'Copied' : 'Copy';
+        openV('linkV'); if (!okc) selectLink();
+      });
+    };
+    try {
+      if (navigator.share) navigator.share({ title: SF_NAME.shareTitle, text: SF_NAME.shareText, url: url }).catch(function (e) { if (!e || e.name !== 'AbortError') fallback(true); });
+      else fallback(false);
+    } catch (e) { fallback(true); }
   });
 }
 $('linkCopy').onclick = function () {
   var t = $('linkBox').textContent;
-  var ok = function () { $('linkCopy').textContent = 'Copied'; setTimeout(function () { $('linkCopy').textContent = 'Copy'; }, 1500); };
-  try { navigator.clipboard.writeText(t).then(ok, function () { selectLink(); }); } catch (e) { selectLink(); }
+  copyText(t).then(function (okc) {
+    if (okc) { $('linkCopy').textContent = 'Copied'; $('linkText').textContent = 'Copied. Paste it into a message to send it.'; setTimeout(function () { $('linkCopy').textContent = 'Copy'; }, 1500); }
+    else { $('linkText').textContent = 'This phone would not copy it. Press and hold the link and choose Copy.'; selectLink(); }
+  });
 };
 function selectLink() { try { var r = document.createRange(); r.selectNodeContents($('linkBox')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); } catch (e) {} }
 $('linkClose').onclick = function () { closeV('linkV'); };
@@ -2125,7 +2831,7 @@ $('linkClose').onclick = function () { closeV('linkV'); };
    lines on the drawn part), shown here, saved as a picture or printed */
 var printing = null;
 function printSheet(s) {
-  var fl = renderFlake(s, 260, { rgb: [70, 74, 84], flat: true });
+  var fl = renderFlake(s, 420, { rgb: [70, 74, 84], flat: true });
   var fc = document.createElement('canvas'); fc.width = fl.width; fc.height = fl.height; fc.getContext('2d').drawImage(fl, 0, 0);
   var svg = PS.printSVG(s, fc.toDataURL('image/png'));
   if (printing && printing.url) try { URL.revokeObjectURL(printing.url); } catch (e) {}
@@ -2143,11 +2849,24 @@ function printPicture(cb) {
   img.onerror = function () { cb(null); };
   img.src = printing.url;
 }
-$('prPng').onclick = function () { if (!printing) return; $('prPng').disabled = true; printPicture(function (b) { $('prPng').disabled = false; if (b) { closeV('printV'); shareOrSave(b, 'snowfold-to-cut.png'); } }); };
+$('prPng').onclick = function () { if (!printing) return; $('prPng').disabled = true; printPicture(function (b) { $('prPng').disabled = false; if (b) { closeV('printV'); shareOrSave(b, SF_NAME.file + '-to-cut.png'); } }); };
+/* Print: if the browser has no print, refuses it, or never starts it (no beforeprint inside two seconds), the sheet is
+   saved as a picture instead and one line says so: it can be printed from the phone's photos */
+var printStarted = false;
+window.addEventListener('beforeprint', function () { printStarted = true; });
+function printAsPicture() {
+  printPicture(function (b) { if (b) { closeV('printV'); shareOrSave(b, SF_NAME.file + '-to-cut.png', 'This phone cannot print from here, so '); } });
+}
 $('prPrint').onclick = function () {
   if (!printing) return;
   $('print').innerHTML = '<img alt="A snowflake to cut from real paper">'; $('print').firstChild.src = printing.url;
-  setTimeout(function () { try { window.print(); } catch (e) {} }, 250);
+  if (typeof window.print !== 'function') { printAsPicture(); return; }
+  setTimeout(function () {
+    printStarted = false; var threw = false;
+    try { window.print(); } catch (e) { threw = true; }
+    if (threw) { printAsPicture(); return; }
+    if (!printStarted) setTimeout(function () { if (!printStarted) printAsPicture(); }, 2000);
+  }, 250);
 };
 $('prClose').onclick = function () { closeV('printV'); };
 /* ---------------- a flake from a friend: the cuts replay, then the paper opens ---------------- */
@@ -2205,24 +2924,29 @@ function endGift() {
 
 /* ---------------- the logo: a real flake from the engine ---------------- */
 function drawLogo() {
-  var c = renderFlake(ICON_SHEET, 26), x = $('logo').getContext('2d'); x.clearRect(0, 0, 60, 60); x.drawImage(c, 30 - c.width / 2, 30 - c.height / 2);
+  var c = renderFlake(ICON_SHEET, 28, { flat: true }), x = $('logo').getContext('2d'); x.clearRect(0, 0, 60, 60); x.drawImage(c, 30 - c.width / 2, 30 - c.height / 2);
 }
 
-/* the app icon, drawn by the same engine: a cut flake on the night, a warm light behind it */
-var ICON_SHEET = { fold: 6, col: 0, strokes: [{ b: 1, p: [60, 520, 120, 380, 205, 470] }, { b: 0, p: [-20, 330, 40, 300, -20, 260] }, { b: 1, p: [120, 300, 60, 220, 140, 170] }, { b: 0, p: [-20, 140, 50, 120, -20, 90] }, { b: 2, p: [300, 330, 210, 300] }] };
+/* the app icon and the title mark, drawn by the same engine: a true six-point flake from two cuts. The first runs from
+   past fold B up the edge of the arm, round one side branch and out to a point at the rim, so everything between the
+   arms falls away and each arm keeps a pair of branches and a pointed tip; the second is a small notch on fold A that
+   opens a ring in the hub. Bold enough to read at 24 px (the old icon, twelve blunt teeth, read as a gear). */
+var ICON_SHEET = { fold: 6, col: 0, strokes: [{ b: 1, p: [150, 170, 80, 200, 80, 224, 84, 224, 212, 305, 207, 355, 173, 390, 80, 340, 80, 440, -25, 510] }, { b: 1, p: [-20, 115, 22, 90, -20, 65] }] };
 function iconCanvas(size, maskable) {
   var c = document.createElement('canvas'); c.width = c.height = size; var x = c.getContext('2d');
   var bg = x.createLinearGradient(0, 0, 0, size); bg.addColorStop(0, '#0a1222'); bg.addColorStop(1, '#1a2a46'); x.fillStyle = bg; x.fillRect(0, 0, size, size);
   var lg = x.createRadialGradient(size * 0.72, size * 0.28, 0, size * 0.72, size * 0.28, size * 0.7);
   lg.addColorStop(0, 'rgba(255,214,150,.55)'); lg.addColorStop(0.3, 'rgba(240,170,90,.16)'); lg.addColorStop(1, 'rgba(240,170,90,0)'); x.fillStyle = lg; x.fillRect(0, 0, size, size);
-  var r = size * (maskable ? 0.3 : 0.38), f = renderFlake(ICON_SHEET, Math.round(r));
+  var r = size * (maskable ? 0.31 : 0.4), f = renderFlake(ICON_SHEET, Math.round(r), { flat: size < 128 });
   x.save(); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = size * 0.03; x.shadowOffsetY = size * 0.015;
   x.drawImage(f, size / 2 - f.width / 2, size / 2 - f.height / 2); x.restore();
   return c;
 }
 
 /* ---------------- start ---------------- */
-load(); loadLegacy(); muteIcon(); reduce = reduceOS || !!save.still; $('dev').textContent = DEV_LINE; $('dev').classList.toggle('hide', !DEV_LINE); $('bSizeL').textContent = SIZES[save.brush] || 'Medium';
+document.title = SF_NAME.name;
+(function () { var h = $('mark'); h.textContent = SF_NAME.mark[0]; if (SF_NAME.mark[1]) { var i = document.createElement('i'); i.textContent = SF_NAME.mark[1]; h.appendChild(i); } h.setAttribute('aria-label', SF_NAME.name); })();
+load(); loadLegacy(); legacyToAlbum(); countPlayDay(); persist(); muteIcon(); reduce = reduceOS || !!save.still; $('dev').textContent = DEV_LINE; $('dev').classList.toggle('hide', !DEV_LINE); $('bSizeL').textContent = SIZES[save.brush] || 'Medium';
 var start = { fold: 6, col: 0, strokes: [] };
 if (save.draft) { try { start = PS.decodeRaw(save.draft); } catch (e) {} }
 window.addEventListener('resize', function () { layout(); });
@@ -2239,14 +2963,23 @@ if (location.hash && location.hash.indexOf('#f=') === 0) {
 }
 requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=20261130a').catch(function () {}); });
+  window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=20261201b').catch(function () {}); });
 }
 /* test hooks: read only views and helpers, no game state can be set through them */
 window.Snowfold = { sheet: function () { return cloneSheet(sheet); }, peak: function () { var p = peak; peak = 0; return { peak: p, ctx: !!ac }; }, zoom: function () { return L.s / L.fit.s; },
   cellAt: function (X, Y) { var r = cv.getBoundingClientRect(), p = toLocal(X - r.left, Y - r.top), i = Math.floor(p[0]), j = Math.floor(p[1]); return { x: p[0], y: p[1], paper: PS.inside(g, i + 0.5, j + 0.5) ? mask[j * g.MW + i] : -1 }; },
   maskSum: function () { var h = 0; for (var i = 0; i < mask.length; i++) h = (h * 31 + mask[i] * (i + 1)) >>> 0; return h; }, peekFrames: function () { return peekFrames; },
-  reveal: function () { return rev ? { phase: rev.phase, k: rev.k, n: rev.bs.length } : null; }, folding: function () { return !!folding; }, encode: encodeBest, decode: decodeAny, area: function () { return PS.area(mask); }, view: function () { return view; }, at: function (x, y) { var q = toScreen(x, y), r = cv.getBoundingClientRect(); return [q[0] + r.left, q[1] + r.top]; }, hung: function () { return save.hung.length + legacy.length; }, icon: function (n, m) { return iconCanvas(n, m).toDataURL('image/png'); },
+  reveal: function () { return rev ? { phase: rev.phase, k: rev.k, n: rev.bs.length } : null; }, folding: function () { return !!folding; }, encode: encodeBest, decode: decodeAny, area: function () { return PS.area(mask); }, view: function () { return view; }, at: function (x, y) { var q = toScreen(x, y), r = cv.getBoundingClientRect(); return [q[0] + r.left, q[1] + r.top]; }, hung: function () { return hungItems().length; },
+  album: function () { return { n: save.album.length, codes: save.album.map(function (a) { return a.c || a.lg; }), win: windowEntries().map(function (a) { return a.c || a.lg; }), err: storeErr }; }, icon: function (n, m) { return iconCanvas(n, m).toDataURL('image/png'); },
   picture: function () { return windowPicture(hungItems()).toDataURL('image/png'); } };
+window.Snowfold.crispFrames = function () { return crispFrames; };
+window.Snowfold.frames = function () { return frames; };
+/* the bottom row's number boxes against the top of the snow bank, for any size (the screen's, or the picture's 1080 x 1920) */
+window.Snowfold.streetLabels = function (w, h) { var G = streetGeom(w || W, h || H); return { snowTop: G.snowTop, labels: [21, 22, 23, 24].map(function (d) { var c = dayCell(G, d), t = c.wy + G.wh + 7 * G.u; return { d: d, top: t, bottom: t + G.nfs }; }) }; };
+window.Snowfold.street = function () { var s = streetState(); return { open: s.open, lit: Object.keys(s.lit).length, avail: streetAvail(), pick: s.pick || 0, states: DAYS.map(function (x, i) { return dayState(i + 1); }), frame: save.frame, brush: save.brush, playDays: save.playDays }; };
+window.Snowfold.streetHit = function (d) { var G = streetGeom(W, H), c = dayCell(G, d), r = cv.getBoundingClientRect(); return [r.left + c.cx, r.top + c.cy]; };
+/* one write hook, for the test page only (?test=1): hang a sheet through the same path the Hang it button takes */
+if (/[?&]test=1(&|$)/.test(location.search)) window.Snowfold.testHang = function (s) { setSheet(s); hangIt(); return save.album.length; };
 })();
 </script>
 </body>
