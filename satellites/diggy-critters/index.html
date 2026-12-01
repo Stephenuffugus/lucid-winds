@@ -1817,7 +1817,8 @@ function act(place,rep,dir){
   if(an&&rep&&an.pet&&hit)an=null; // holding to dig reaches past your pet
   if(an&&G.world==='one'&&selB===0&&hit&&hit.x===OBX&&hit.y===OBY&&hit.z===OBZ)an=null; // nothing gets between you and the magic block
   if(an){
-    if(rep&&!an.hostile)return;
+    // holding a finger on a friendly critter opens its wheel too (and a tap that a slow frame turned into a hold still reaches it)
+    if(rep&&!an.hostile){if(!WHEEL&&an.hi&&canCommand(an))openWheel(an);return}
     const it=selB<0?ITEMS[selB]:null;
     if(it&&place&&(it.food>0||selB===-5)&&!an.hostile&&(SPECIES.includes(an.sp)||an.sp.custom)){if(an.puppet){toast('Only the room owner can feed the animals here.');return}feed(an,selB);return}
     tapCreature(an);return}
