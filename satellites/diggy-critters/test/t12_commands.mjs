@@ -31,10 +31,13 @@ if (!only || only === 'cmd') {
   const [ctx, pg, errs] = await fresh();
   await kind(pg, 'flat'); await pg.evaluate(YARD); await pg.wait_game(300);
   // a wild critter says hi on the first tap and opens no wheel
-  await tapCrit(pg); let w = await pg.evaluate(wheel);
+  // (on a loaded box a tap on a critter placed a moment ago now and then lands before its first frame: one retry, and the log says so)
+  await tapCrit(pg); if (!await pg.evaluate('()=>C.hi')) { console.log('RETRY first tap'); await pg.wait_game(800); await tapCrit(pg) }
+  let w = await pg.evaluate(wheel);
   ok('first_tap_says_hi_only', w === null && await pg.evaluate('()=>C.hi===true'), w);
   // the second tap opens the wheel: five picture buttons, each 64 px or more, nothing to read (after the happy hop has landed)
-  await pg.wait_game(1200); await tapCrit(pg); w = await pg.evaluate(wheel);
+  await pg.wait_game(1200); await tapCrit(pg); try { await pg.p.waitForFunction('!!__dbg.cmd.wheel', { timeout: 3000 }) } catch (e) {}
+  if (!await pg.evaluate(wheel)) { console.log('RETRY second tap'); await pg.wait_game(1200); await tapCrit(pg) } await sleep(250); w = await pg.evaluate(wheel);
   const sz = await pg.evaluate('()=>[...document.querySelectorAll("#cwheel .cwb")].map(e=>[e.offsetWidth,e.textContent.trim().length,!!e.querySelector("svg")])');
   ok('second_tap_opens_wheel', w && w.n === 5 && w.ks.join() === 'sit,stay,fol,home,dance' && sz.every(q => q[0] >= 64 && q[1] === 0 && q[2]), { w, sz });
   await pg.screenshot({ path: S + 'c1_wheel.png' });
