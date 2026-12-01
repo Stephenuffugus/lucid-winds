@@ -85,7 +85,7 @@ if (!only || only === 'cmd') {
   await pg.evaluate('()=>{const a=crit(1,1,-4);a.hi=true;a.pet=true;window.PT=a}'); await pg.wait_game(400);
   let s;
   for (let i = 0; i < 2; i++) { s = await pg.evaluate('()=>__dbg.scr(PT.x,PT.y+.45,PT.z)'); await tap(pg, s[0], s[1]);
-    try { await pg.p.waitForFunction('!!__dbg.cmd.wheel', { timeout: 3000 }) } catch (e) {} if (await pg.evaluate(wheel)) break; console.log('RETRY pet tap'); await pg.wait_game(1200) }
+    try { await pg.p.waitForFunction('!!__dbg.cmd.wheel', { timeout: 3000 }) } catch (e) {} if (await pg.evaluate(wheel)) break; console.log('RETRY pet tap', JSON.stringify(await pg.evaluate(`()=>({s:__dbg.scr(PT.x,PT.y+.45,PT.z),PT:[PT.x,PT.y,PT.z,PT.hi,PT.pet],C:[C.x,C.y,C.z],P:[__dbg.P.x,__dbg.P.y,__dbg.P.z,__dbg.P.yaw,__dbg.P.pitch],paused:__dbg.paused,panel:document.getElementById('panel').style.display,toast:document.getElementById('toast').textContent})`))); await pg.screenshot({ path: S + 'c9_pet_retry.png' }); await pg.wait_game(1200) }
   await sleep(250); w = await pg.evaluate(wheel);
   let jb = await pg.evaluate(btnAt('jobs')); if (jb) await tap(pg, jb[0], jb[1]);
   const wj = await pg.evaluate(wheel);
