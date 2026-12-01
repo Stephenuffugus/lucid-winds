@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f2e5c9">
+<title>Sunstray</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style id="art-css"></style>
+<link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
+<link rel="stylesheet" href="src/game.css">
+</head>
+<body>
+<div id="cover"><div class="cover-in"><div class="cover-title">Sunstray</div><div class="cover-sub">a sunny house for cats</div><div class="cover-dev" id="dev-line"></div></div></div>
+<div id="app">
+  <div id="room"><canvas id="room-bg"></canvas><div id="furn"></div><div id="cats"></div><div id="fx"></div>
+    <div id="top"><button id="ring" aria-label="Sunbeams"><canvas id="ring-c"></canvas></button><div id="hint"></div><button id="mute" aria-label="Sound"></button></div>
+    <button id="basket-btn" hidden></button>
+  </div>
+  <div id="sheet" hidden></div>
+  <div id="map-tab" hidden></div>
+  <nav id="tabs" hidden>
+    <button data-tab="home"></button><button data-tab="cats"></button><button data-tab="pair"></button><button data-tab="door"></button><button data-tab="map"></button>
+  </nav>
+  <div id="overlay" hidden></div>
+</div>
+<script src="engine/src/genome.js"></script><script src="engine/src/pheno.js"></script><script src="engine/src/age.js"></script><script src="engine/src/family.js"></script>
+<script src="engine/src/odds.js"></script><script src="engine/src/carried.js"></script><script src="engine/src/world.js"></script><script src="engine/src/voice.js"></script>
+<script src="src/engine-name.js"></script>
+<script src="art/sunart.js"></script>
+<script src="src/rules.js"></script><script src="src/notebook.js"></script><script src="src/save.js"></script><script src="src/voice.js"></script>
+<script src="vendor/maplibre/maplibre-gl.js"></script>
+<script src="src/mvt.js"></script><script src="src/street.js"></script><script src="src/map-style.js"></script><script src="src/map-tiles.js"></script><script src="src/map.js"></script>
+<script src="src/game.js"></script>
+</body></html>
