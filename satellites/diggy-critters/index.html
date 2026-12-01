@@ -3153,7 +3153,7 @@ function followStep(a,dt){
   if(d>gap){if(a.timer<=0||!a.follow){a.heading=Math.atan2(dx,dz);a.timer=.25}a.follow=1;a.moving=true;m=d>gap+5?2.4:d>gap+1.5?1.7:1.15}
   else{a.follow=0;a.moving=false;a.timer=.4;let dh=Math.atan2(P.x-a.x,P.z-a.z)-a.heading;dh=Math.atan2(Math.sin(dh),Math.cos(dh));a.heading+=dh*Math.min(1,dt*4)}
   // a gentle nudge apart from any follower standing in the same spot
-  for(const q of L){if(q===a)continue;const ex=a.x-q.x,ez=a.z-q.z,e2=ex*ex+ez*ez;if(e2<.36&&e2>1e-6){const e=Math.sqrt(e2),k=(.6-e)*.5,nx=a.x+ex/e*k,nz=a.z+ez/e*k;if(!solidAt(Math.floor(nx),Math.floor(a.y+.05),Math.floor(nz))){a.x=nx;a.z=nz}}}
+  for(const q of L){if(q===a)continue;const ex=a.x-q.x,ez=a.z-q.z,e2=ex*ex+ez*ez;if(e2<.5625&&e2>1e-6){const e=Math.sqrt(e2),k=(.75-e)*.5,nx=a.x+ex/e*k,nz=a.z+ez/e*k;if(!solidAt(Math.floor(nx),Math.floor(a.y+.05),Math.floor(nz))){a.x=nx;a.z=nz}}}
   return m}
 // one step of a critter that has been told something; returns -1 when nothing applies (the old behaviour runs), else a speed multiplier
 function cmdStep(a,dt){
