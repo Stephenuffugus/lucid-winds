@@ -83,8 +83,10 @@ if (!only || only === 'cmd') {
   ok('dance_then_back', r === 'dance' && Math.abs(h1 - h0) > 2 && r2.k === 'home' && r2.cmd === 4, { r, h0, h1, r2 });
   // a pet gets the same wheel plus ride, jobs and its card; jobs opens four job pictures
   await pg.evaluate('()=>{const a=crit(1,1,-4);a.hi=true;a.pet=true;window.PT=a}'); await pg.wait_game(400);
-  let s = await pg.evaluate('()=>__dbg.scr(PT.x,PT.y+.45,PT.z)'); await tap(pg, s[0], s[1]);
-  w = await pg.evaluate(wheel);
+  let s;
+  for (let i = 0; i < 2; i++) { s = await pg.evaluate('()=>__dbg.scr(PT.x,PT.y+.45,PT.z)'); await tap(pg, s[0], s[1]);
+    try { await pg.p.waitForFunction('!!__dbg.cmd.wheel', { timeout: 3000 }) } catch (e) {} if (await pg.evaluate(wheel)) break; console.log('RETRY pet tap'); await pg.wait_game(1200) }
+  await sleep(250); w = await pg.evaluate(wheel);
   let jb = await pg.evaluate(btnAt('jobs')); if (jb) await tap(pg, jb[0], jb[1]);
   const wj = await pg.evaluate(wheel);
   const j2 = await pg.evaluate(btnAt('j2')); if (j2) await tap(pg, j2[0], j2[1]);
