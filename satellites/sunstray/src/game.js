@@ -38,7 +38,20 @@
     return out; }
   function warmSpot(i) { return warmSpots(i + 1)[i]; }
   /* a free place on the floor for a cat that is not napping: away from the warm spots in use and from where other cats are or are going */
-  function freeFloor(self, x, y) { for (var id in agents) { var o = agents[id]; if (id === self || o.stray) continue; if (clash(x, y, o.x, o.y) || (o.tx !== null && o.tx !== undefined && clash(x, y, o.tx, o.ty))) return false; } return true; }
+  /* round 5: a kitten may tuck against a grown cat's back or side, never over its head. headSide: the side of the sprite the
+     head is on (a curled cat's head is drawn at its left, every other pose looks right; flip mirrors it) */
+  function headSide(o) { return (o.pose === 'curl' ? -1 : 1) * (o.flip ? -1 : 1); }
+  function isKit(id) { var c = st && (st.cats[id] || (agents[id] && agents[id].cat)); return !!c && R.stage(c, now()) === 'kitten'; }
+  function kitBad(x, y, o, ox, oy) { var dx = x - ox, dy = y - oy; if (Math.abs(dy) >= SPOT_H) return false;
+    if (Math.abs(dx) < SPOT_W * .5) return true;                                   /* on its body */
+    return dx * headSide(o) > 0 && Math.abs(dx) < SPOT_W * 1.05; }                   /* at its head */
+  function freeFloor(self, x, y) { var kit = isKit(self); for (var id in agents) { var o = agents[id]; if (id === self || o.stray) continue;
+      var ok = kit && !isKit(id) ? !kitBad(x, y, o, o.x, o.y) && !(o.tx !== null && o.tx !== undefined && kitBad(x, y, o, o.tx, o.ty))
+        : kit || isKit(id) ? !(Math.abs(x - o.x) < SPOT_W * .55 && Math.abs(y - o.y) < SPOT_H * .6) && !(o.tx !== null && o.tx !== undefined && Math.abs(x - o.tx) < SPOT_W * .55 && Math.abs(y - o.ty) < SPOT_H * .6)
+        : !(clash(x, y, o.x, o.y) || (o.tx !== null && o.tx !== undefined && clash(x, y, o.tx, o.ty)));
+      if (!ok) return false; } return true; }
+  /* a tuck spot against a grown cat's back */
+  function tuckBy(o, i) { var b = floorBox(), sd = -headSide(o); return { x: Math.max(b.x0, Math.min(b.x1, o.x + sd * (SPOT_W * .62 + (i || 0) * 34))), y: Math.max(b.y0, Math.min(b.y1, o.y + 8 + ((i || 0) % 2) * 16)) }; }
   function pickFloor(self, fx, fy) { var b = floorBox(), best = null; for (var k = 0; k < 12; k++) { var x = fx(), y = fy(); x = Math.max(b.x0, Math.min(b.x1, x)); y = Math.max(b.y0, Math.min(b.y1, y)); if (freeFloor(self, x, y)) return { x: x, y: y }; if (!best) best = { x: x, y: y }; } return best; }
   function floorBox() { return { x0: 30, x1: VW - 30, y0: roomInfo.floorY + 40, y1: roomH() - 30 }; }
   var KIT_H = {};   /* per cat and age bucket: the h that makes a kitten's sitting sprite at least MIN_KIT_H tall */
@@ -82,14 +95,18 @@
     a.el.classList.remove('window');
     if (a.script) return;
     var naps = R.nappers(st, now()).filter(function (id) { return st.cats[id] && (st.cats[id].room || 'front') === viewRoom; }), ni = naps.indexOf(a.id), stage = R.stage(cat, now());
-    if (ni >= 0 && !a.finger) { var p = warmSpots(naps.length)[ni]; a.nap = true; if (Math.hypot(a.x - p.x, a.y - p.y) > 6) { a.tx = p.x; a.ty = p.y; a.pose = 'walk'; } else { a.tx = null; a.pose = st.step === 'pair' ? 'sit34' : 'curl'; } return; }
+    if (ni >= 0 && !a.finger) { var p = warmSpots(naps.length)[ni];
+      for (var kid in agents) { var ka = agents[kid]; if (kid === a.id || ka.stray || !isKit(kid) || ka.tx !== null && ka.tx !== undefined) continue;   /* a kitten in the way of a napper moves off first */
+        if (kitBad(ka.x, ka.y, a, p.x, p.y)) { var kp2 = pickFloor(kid, function () { return p.x + (Math.random() - .5) * 300; }, function () { return p.y + (Math.random() - .5) * 140; }); ka.tx = kp2.x; ka.ty = kp2.y; ka.pose = 'walk'; ka.speed = 70; } } a.nap = true; if (Math.hypot(a.x - p.x, a.y - p.y) > 6) { a.tx = p.x; a.ty = p.y; a.pose = 'walk'; } else { a.tx = null; a.pose = st.step === 'pair' ? 'sit34' : 'curl'; } return; }
     a.nap = false;
     if (t < a.until && a.tx === null) return;
     if (a.tx !== null) return;
     var b = floorBox(), r = Math.random(), bold = R.boldOf(cat, now());
     if (a.finger && bold >= 3) { a.tx = a.finger.x; a.ty = a.finger.y; a.pose = 'walk'; a.finger = null; return; }
     if (a.finger) { a.flip = a.finger.x < a.x; a.finger = null; a.pose = 'sit34'; a.until = t + 2500; return; }
+    if (stage === 'kitten' && !freeFloor(a.id, a.x, a.y) && a.tx === null) { var mv = pickFloor(a.id, function () { return a.x + (Math.random() - .5) * 260; }, function () { return a.y + (Math.random() - .5) * 120; }); a.tx = mv.x; a.ty = mv.y; a.pose = 'walk'; a.speed = 70; return; }   /* never left lying over a head */
     if (stage === 'kitten') { var m = agents[cat.dam]; var cx = m ? m.x : (b.x0 + b.x1) / 2, cy = m ? m.y + 20 : (b.y0 + b.y1) / 2;
+      if (m && r < .3) { var tk = tuckBy(m, Math.floor(Math.random() * 3)); if (freeFloor(a.id, tk.x, tk.y)) { a.tx = tk.x; a.ty = tk.y; a.pose = 'walk'; a.speed = 70; return; } }   /* tuck against her back */
       if (r < .6) { var kp = pickFloor(a.id, function () { return cx + (Math.random() - .5) * 220; }, function () { return cy + (Math.random() - .5) * 110; }); a.tx = kp.x; a.ty = kp.y; a.pose = 'walk'; a.speed = 70; }
       else { a.pose = Math.random() < .5 ? 'sit34' : 'loaf'; a.until = t + 1200 + Math.random() * 2500; } return; }
     if (r < .35) { var fp = pickFloor(a.id, function () { return b.x0 + Math.random() * (b.x1 - b.x0); }, function () { return b.y0 + Math.random() * (b.y1 - b.y0); }); a.tx = fp.x; a.ty = fp.y; a.pose = 'walk'; a.speed = 38; }
@@ -250,7 +267,7 @@
   function afterLitter(L) {
     st.step = 'home'; R.placeCats(st); save(); $('#tabs').hidden = false; $('#room').classList.add('tabbed'); drawRoom(true);
     for (var id in agents) agents[id].script = false;
-    var q = agents[L.dam]; L.kittens.forEach(function (id, i) { var cat = st.cats[id]; if (cat.home !== 'room') return; var a = agentFor(cat); a.x = (q ? q.x : VW / 2) + (i - 1.5) * 24; a.y = (q ? q.y : 600) + 16; a.pose = 'walk'; });
+    var q = agents[L.dam]; L.kittens.forEach(function (id, i) { var cat = st.cats[id]; if (cat.home !== 'room') return; var a = agentFor(cat), tk = q ? tuckBy(q, i) : { x: VW / 2 + (i - 1.5) * 50, y: 600 }; a.x = tk.x; a.y = tk.y; if (!freeFloor(a.id, a.x, a.y)) { var f2 = pickFloor(a.id, function () { return tk.x + (Math.random() - .5) * 200; }, function () { return tk.y + (Math.random() - .5) * 90; }); a.x = f2.x; a.y = f2.y; } a.pose = 'sit34'; });
     refresh();
     setTimeout(function () { R.tickRequests(st, now()); save(); noteUnderDoor(); }, 1600);
   }
@@ -438,6 +455,6 @@
   var GAME = { state: function () { return st; }, now: now, save: save, drawRing: function () { drawRing(true); }, refresh: function () { refresh(); },
     overlay: function () { var o = $('#overlay'); o.hidden = false; o.onclick = null; o.innerHTML = ''; o.scrollTop = 0; return o; }, closeOverlay: function () { var o = $('#overlay'); o.hidden = true; o.innerHTML = ''; } };
   W.SS = { state: function () { return st; }, room: function () { return roomInfo; }, advance: function (h) { OFF += h * 36e5; roomHour = -1; tick(); refresh(); }, now: now, agents: agents, showTab: showTab };
-  if (!W.SUNSTRAY_PREVIEW && 'serviceWorker' in navigator && location.protocol !== 'file:' && !/[?&]nosw=1/.test(location.search)) navigator.serviceWorker.register('sw.js?v=6').catch(function () { });
+  if (!W.SUNSTRAY_PREVIEW && 'serviceWorker' in navigator && location.protocol !== 'file:' && !/[?&]nosw=1/.test(location.search)) navigator.serviceWorker.register('sw.js?v=7').catch(function () { });
   W.addEventListener('load', boot);
 })(window);

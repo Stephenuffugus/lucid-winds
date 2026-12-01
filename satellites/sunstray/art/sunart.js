@@ -644,14 +644,15 @@
      and curl; eye colour, size, shape and tilt; nose size and shape; muzzle length; whisker count and length. */
   function headProfile(M, out, cx, cy, r, rotA, eyes, opt) {
     opt = opt || {}; var F = M.F, kf = M.kf, kit = M.kit, b = M.body.build, tom = M.sex === 'M';
-    var rx = r * (1.0 + .06 * b * (1 - kf) + (tom ? .05 * (1 - kf) : 0)) * (1 + .08 * M.fluff), ry = r * (.9 + .05 * kf);
+    r *= 1.09 - .15 * kf;   /* round 5: the same visual weight as the front head (a seen-from-the-side skull is narrower); a kitten's a little less, so it is no helmet */
+    var rx = r * (1.0 + .06 * b * (1 - kf) + (tom ? .05 * (1 - kf) : 0)) * (1 + .08 * M.fluff), ry = r * (.9 + .02 * kf);
     var cR = Math.cos(rotA || 0), sR = Math.sin(rotA || 0);
     function H(x, y) { return [cx + x * cR - y * sR, cy + x * sR + y * cR]; }
     function HP(pts) { return pts.map(function (q) { return H(q[0], q[1]); }); }
     /* the coat reads the head as if seen from the front: the back of the skull is the far side of the cheek (hx 1), the
        nose the middle of the face (hx 0) */
     var hmap = function (X, Y, o) { var x = X - cx, y = Y - cy, xx = x * cR + y * sR, yy = -x * sR + y * cR; o[0] = cl((1 - xx / rx) / 2, 0, 1); o[1] = yy / ry; return o; };
-    var mz = (F.muzzle / 6) * (1 - .55 * kf), ns = F.noseShape / 4, nsz = F.noseSize / 4, jb = (tom ? .05 * (1 - kf) : 0) + .04 * b;
+    var mz = Math.max(.24 + .1 * kf, (F.muzzle / 6) * (1 - .35 * kf)), ns = F.noseShape / 4,   /* even a kitten has a small muzzle in profile */ nsz = F.noseSize / 4, jb = (tom ? .05 * (1 - kf) : 0) + .04 * b;
     var fr = rx * (.9 + .22 * mz);                     // the nose tip, forward of the skull by the muzzle's length
     // ears: the far one first (behind everything), the near one after the skull so its base overlaps it
     var es = F.earSize / 6, et = F.earSet / 4, tip = F.earTip / 4, tf = M.body.tufts;
@@ -673,9 +674,9 @@
     coatPiece(out, HP(eF.q), 'ear', constMap(-.6, -1.1), { shade: .14, tag: 'ear' });
     if (M.fluff > .45 && !kit && !opt.noRuff) coatPiece(out, HP(P.ellipse(-.25 * rx, .62 * ry, rx * .95, ry * .62, -.2, 24)), 'chest', constMap(.05, .95), { fringe: M.fluff * .13, comb: [0, 1], tag: 'ruff' });
     // the skull: back, crown, forehead, the stop, the bridge, the nose tip, the lip, chin, jaw, throat
-    var stop = .78 - .1 * kf;
+    var stop = .78 - .03 * kf;
     var ctrl = [[-.95 * rx, .05 * ry], [-.74 * rx, -.7 * ry], [-.12 * rx, -1.0 * ry], [.48 * rx, -.84 * ry], [stop * rx, -.44 * ry], [fr - .07 * rx, -.04 * ry], [fr, .18 * ry],
-      [fr - .04 * rx, .34 * ry], [fr - .12 * rx, .5 * ry], [(.66 + .1 * mz + jb) * rx, (.72 + .05 * mz) * ry], [.3 * rx, (.86 + .04 * mz) * ry], [-.28 * rx, .8 * ry], [-.82 * rx, .5 * ry]];
+      [fr - .04 * rx, .34 * ry], [fr - .12 * rx, .5 * ry], [(.66 + .1 * mz + jb) * rx, (.74 + .05 * mz) * ry], [(.52 + .06 * kf) * rx, (.84 + .05 * mz) * ry], [.28 * rx, (.86 + .04 * mz) * ry], [-.28 * rx, .8 * ry], [-.82 * rx, .5 * ry]];
     coatPiece(out, HP(P.spline(ctrl, 5)), 'head', hmap, { fringe: M.fluff * .08, tag: 'head' });
     coatPiece(out, HP(eN.q), 'ear', constMap(.6, -1.1), { tag: 'ear' });
     if (eN.inner) flatPiece(out, HP(eN.inner), M.L.earIn, { sh: .5, small: true });
@@ -686,7 +687,7 @@
       flatPiece(out, HP(P.tube([bb0, tt0], function (t) { return .035 * r * (1 - t * .8); })), P.shade(M.L.white, -.02), { sh: .3, small: true }); }
     // the eye: one, almond from the side; size, shape, tilt and colour from the genes; the lid is the mood
     var lift = M.L.dark ? .07 : 0, esz = F.eyeSize / 4, shp = F.eyeShape / 4 * (1 - .7 * kf), etl = F.eyeTilt / 4 * (1 - .6 * kf);
-    var re = Math.max(r * (.2 + .08 * esz) * (1 + .22 * kf), 2.9 / (_.curK || 99)), ex = rx * (.4 + .06 * mz) - .02 * rx * kf, ey = -.14 * ry + .08 * ry * kf;
+    var re = Math.max(r * (.2 + .08 * esz) * (1 + .16 * kf), 2.9 / (_.curK || 99)), ex = rx * (.4 + .06 * mz) - .13 * rx * kf, ey = -.14 * ry + .08 * ry * kf;
     if (!M.ap.eyes.open) eyes = 'closed';
     if (kit && eyes !== 'closed' && eyes !== 'sleepy') eyes = 'round';
     var lid = { open: .05, round: .02, oval: .1, slit: .2, sleepy: .44, closed: 1 }[eyes]; if (lid === undefined) lid = .08;
@@ -696,7 +697,7 @@
     function shape(sx, sy, ox, oy, n) { var o = []; n = n || 22; for (var i = 0; i < n; i++) { var t = i / n * TAU, c = Math.cos(t), s = Math.sin(t), pt = c > 0 ? 1 + .18 * c * (1 - shp * .5) : 1; o.push(E(ox + c * rxe * sx * pt, oy + s * rye * sy * (1 - .38 * shp * c * c))); } return o; }
     var here = coatHex(M, 'head', .3, ey / ry - .25), rim = P.lum(here) < .35 ? P.shade(here, -.45) : P.mix(here, INK, .55);
     if (eyes !== 'closed') {
-      flatPiece(out, shape(1.2, 1.22, 0, 0), rim, { sh: .5, small: true, face: true, tag: 'eye' });
+      flatPiece(out, shape(1.2 - .08 * kf, 1.22 - .08 * kf, 0, 0), rim, { sh: .5, small: true, face: true, tag: 'eye' });
       flatPiece(out, shape(1, 1, 0, 0), ec, { sh: .3, small: true, face: true, tag: 'eye' });
       flatPiece(out, shape(.62, .5, rxe * .1, rye * .32), P.shade(ec, .3), { sh: 0, small: true, face: true });
       var pw = pupilW * rxe * .85, phh = rye * (pupilW > .55 ? pupilW * 1.08 : .9), pp = [];
@@ -714,7 +715,7 @@
       flatPiece(out, cs, M.L.dark ? P.shade(M.L.base, .35) : INK, { sh: .2, small: true, face: true }); }
     // muzzle: the whisker pad, the chin, the nose leather at the tip, the mouth line
     var chinHex = P.shade(coatHex(M, 'head', .1, .85), lift), padHex = P.shade(coatHex(M, 'head', .15, .45), .08 + lift);
-    flatPiece(out, HP(P.ellipse((.64 + .1 * mz + jb) * rx, (.7 + .05 * mz) * ry, r * .16, r * (.08 + .03 * mz), .25, 14)), P.shade(chinHex, -.05), { sh: .6, small: true, face: true, tag: 'chin' });
+    flatPiece(out, HP(P.ellipse((.64 + .1 * mz + jb) * rx, (.72 + .05 * mz) * ry, r * (.16 + .03 * kf), r * (.08 + .03 * mz + .02 * kf), .25, 14)), P.shade(chinHex, -.09), { sh: .6, small: true, face: true, tag: 'chin' });
     var pdx = fr - .2 * rx, pdy = .4 * ry, prx = r * (.19 + .04 * mz) * (1 - .15 * kf), pry = r * (.11 + .04 * mz) * (1 - .15 * kf);
     flatPiece(out, HP(P.ellipse(pdx, pdy, prx, pry, .15, 16)), padHex, { sh: .7, small: true, face: true });
     var nw = r * (.09 + .07 * nsz) * (1 - .2 * kf), nh = r * (.1 + .05 * nsz + .03 * ns) * (1 - .2 * kf);

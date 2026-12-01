@@ -25,7 +25,8 @@
     PAVEMENT_M: 9,                // a pavement spot sits this far beside a small street's centre line
     SMALL_CLEAR_M: 4.5,           // never this close to the centre line of a small street (half its carriageway and the kerb)
     SERVICE_CLEAR_M: 3.5,         //   (a service road or lane is narrower)
-    JUNCTION_M: 15,               // never this close to where two streets meet at an angle (a junction or a sharp corner)
+    JUNCTION_M: 15,
+    PATCH_CLEAR_PX: 50,           // a sun patch and a stray's paper spot keep this far apart on screen at the walking zoom (16)               // never this close to where two streets meet at an angle (a junction or a sharp corner)
   };
   const RAD = Math.PI / 180, M_LAT = 110574, mLon = lat => 111320 * Math.cos(lat * RAD);
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -240,12 +241,29 @@
     for (let j = 0; j < 40; j++) { const c = S.newCat(S.sha256('SS/street/firstcat|' + salt + '|' + j), { freqOf: freqOf(p), src: 'stray' }); if (S.pheno(c).traits.bold >= 3 || j === 39) { c.cell = I.cell; return c; } } }
 
   /* ================= sun patches ================= */
-  function blockPatches(block, day, info) {
+  /* metres that PATCH_CLEAR_PX make at zoom 16 at this latitude (512 px tiles) */
+  function patchClearM(lat) { return CFG.PATCH_CLEAR_PX * 40075016.7 * Math.cos(lat * RAD) / (512 * 65536); }
+  /* avoid: points ({ lat, lon }) a patch must keep clear of (the strays standing now); a patch keeps its id and moves on */
+  function blockPatches(block, day, info, avoid) {
     if (!info.spots.length) return []; const n = (CFG.PATCHES[info.kind.kind] || 1) + (info.kind.square ? 1 : 0), out = [], used = new Set();
-    const pref = info.spots.filter(s => s.on === 'green' || s.on === 'square'), pool = pref.length >= n ? pref : info.spots;
-    for (let i = 0; i < n * 3 && out.length < n; i++) { const h = S.hash32('SS/street/patch|' + block + '|' + day + '|' + i), s = pool[h % pool.length]; if (used.has(s.i)) continue; used.add(s.i);
+    const pref = info.spots.filter(s => s.on === 'green' || s.on === 'square'), pool = pref.length >= n ? pref : info.spots, cm = avoid && avoid.length ? patchClearM(info.spots[0].lat) : 0;
+    for (let i = 0; i < n * 6 && out.length < n; i++) { const h = S.hash32('SS/street/patch|' + block + '|' + day + '|' + i), s = pool[h % pool.length]; if (used.has(s.i)) continue; used.add(s.i);
+      if (cm && avoid.some(a => dist(a.lat, a.lon, s.lat, s.lon) < cm)) continue;
       out.push({ id: block + '|' + day + '|' + out.length, block, spot: s.i, lat: s.lat, lon: s.lon, on: s.on, beams: 1 + (h >>> 8) % 3 }); }
     return out;
+  }
+
+  /* ================= the first meeting: no look-alike beside the gift (round 5) =================
+     When the stray standing nearest the first-walk cat has her coat colour and pattern, a different cat of the same block's
+     pool stands there instead (same spot, same block, its own key): the first impression is "every cat is one of a kind". */
+  const lookOf = c => { const L = S.layersOf(S.pheno(c)); return L.colour + '|' + L.pattern; };
+  function unlikeNearest(list, gift, salt) {
+    if (!gift || !gift.cat) return { list, swapped: null }; const g = lookOf(gift.cat); let near = null;
+    for (const s of list) { if (s.id === gift.id || s.first || s.met || s.colony) continue; const d = dist(gift.lat, gift.lon, s.lat, s.lon); if (!near || d < near.d) near = { s, d }; }
+    if (!near || lookOf(near.s.cat) !== g) return { list, swapped: null };
+    const o = near.s; let cat = null; for (let k = 1; k <= 24 && !cat; k++) { const c = strayCat((o.h || o.block + '|' + o.slotId) + '|unlike' + k, o.cell, o.kind, salt || ''); if (lookOf(c) !== g) cat = c; }
+    if (!cat) return { list, swapped: null };
+    const n2 = Object.assign({}, o, { id: cat.id, cat, unlike: true }); return { list: list.map(x => x === o ? n2 : x), swapped: { from: o.id, to: cat.id } };
   }
 
   /* ================= the gathering ================= */
@@ -374,5 +392,5 @@
     const dt = (last.t - first.t) / 1000; if (dt < 2) return rep; return Math.max(rep, dist(first.lat, first.lon, last.lat, last.lon) / dt * 3.6); }
 
   return { CFG, normFeature, partsOf, FeatureSet, inArea, blockAt, blockInfo, blocksAround, blockSpots, blockKind, KIND_WORDS, KIND_PLACE, dist, bearing, sunTimes, slotAt, dayKey, weekKey,
-    strayCat, blockRoll, blockStray, floorPick, strayField, firstWalkSpot, firstWalkCat, blockPatches, areaOf, areaBlocks, areaAt, gatheringBlock, gathering, farWords, placeName, labels, genesMissing, fieldNotes, knownCat, plainSources, reachM, speedKmh, GENE_WORDS };
+    strayCat, blockRoll, blockStray, floorPick, strayField, firstWalkSpot, firstWalkCat, blockPatches, patchClearM, unlikeNearest, lookOf, areaOf, areaBlocks, areaAt, gatheringBlock, gathering, farWords, placeName, labels, genesMissing, fieldNotes, knownCat, plainSources, reachM, speedKmh, GENE_WORDS };
 });

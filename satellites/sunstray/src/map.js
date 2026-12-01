@@ -147,8 +147,9 @@
     gather = ST.gathering(area, ST.weekKey(now()), ainf, s.salt);
     if (gather) { gather.name = gatherName(gather); gather.cats.forEach(function (cat, i) { if (owned(cat.id) || list.some(function (x) { return x.id === cat.id; })) return; var pl = gather.places[i];
       list.push({ id: cat.id, cat: cat, cell: gather.cell, block: gather.block, spot: pl.spot, lat: pl.lat, lon: pl.lon, kind: gather.kind, pose: ['loaf', 'sit', 'curl', 'sit34'][i % 4], colony: gather.week }); }); }
+    var gift = list.filter(function (x) { return x.first; })[0]; if (gift && R.ECON.FIRST_WALK_GIFT && !s.street.giftUsed) list = ST.unlikeNearest(list, gift, s.salt).list;   /* no look-alike beside the first-walk cat */
     field = list;
-    patches = []; if (slot.sunUp) { var day = R.dayKey(now()); for (var pb in near) ST.blockPatches(pb, day, near[pb]).forEach(function (p) { if (!R.patchTaken(s, p.id, now())) patches.push(p); }); }
+    patches = []; if (slot.sunUp) { var day = R.dayKey(now()); for (var pb in near) ST.blockPatches(pb, day, near[pb], list).forEach(function (p) { if (!R.patchTaken(s, p.id, now())) patches.push(p); }); }
     drawMarkers(); drawLabels(); topLine(missing);
     if (walk.pos && !s.street.first) tryFirstWalk();
     var cellNow = walk.pos ? E.cellAt(walk.pos.lat, walk.pos.lon) : null;
@@ -211,7 +212,7 @@
   /* ===== the chrome: the part of the map no marker may sit under (banner, buttons, credit, edges) ===== */
   function safeBox() { var W0 = root.clientWidth, H0 = root.clientHeight, top = $('.map-top'), bot = $('.map-bottom .sa-btn'), cr = $('.map-credit'), rr = root.getBoundingClientRect();
     var t = top ? top.getBoundingClientRect().bottom - rr.top + 6 : 100, b = H0 - 8; if (bot && bot.offsetParent) b = Math.min(b, bot.getBoundingClientRect().top - rr.top - 6); if (cr) b = Math.min(b, cr.getBoundingClientRect().top - rr.top - 4);
-    var card = $('.map-card'); if (card && !card.hidden) b = Math.min(b, card.getBoundingClientRect().top - rr.top - 6);
+    var card = $('.map-card'); if (card && !card.hidden) b = Math.min(b, (card.offsetParent === root ? card.offsetTop : card.getBoundingClientRect().top - rr.top) - 6);   /* offsetTop = where the card will REST; its rise is a transform, and on a slow phone it is still rising when the cat is placed */
     return { l: 12, r: W0 - 12, t: t, b: b }; }
   function applyPadding() { if (!map) return; var B = safeBox(); map.setPadding({ top: B.t, bottom: root.clientHeight - B.b, left: 12, right: 12 }); }
   /* a marker is shown only when its whole box is inside the safe box */
@@ -227,7 +228,7 @@
       fl.el.style.visibility = r.top - rr.top >= B.t && r.bottom - rr.top <= B.b && r.left - rr.left + sh >= B.l - 1 && r.right - rr.left + sh <= B.r + 1 ? 'visible' : 'hidden';
       if (mk.me) { var a = mk.me.el.getBoundingClientRect(), f = fl.el.getBoundingClientRect(); if (a.right > f.left && a.left < f.right && a.bottom > f.top && a.top < f.bottom) {   /* the flag yields: its ribbon goes to the side of the pole away from the walker */
         var want = map.project([walk.pos.lon, walk.pos.lat]).x > map.project([gather.lon, gather.lat]).x ? 'left' : 'right'; if (want !== fl.side) { fl.m.remove(); mk.flag = null; makeFlag(want); } } } }
-    pointers(B); }
+    pointers(B); if (slot && mode === 'map') topLine(); }   /* the banner counts what is on screen now */
   /* paper pointers at the edge for what the banner talks about, when it is off the visible map */
   function pointers(B) {
     var box = $('.map-pointers'); box.innerHTML = ''; var cd = $('.map-card'); if (!map || mode !== 'map' || map.getZoom() < 14.5 || (cd && !cd.hidden)) return; /* with a card open the card says where */ var from = walk.pos || (function () { var c = map.getCenter(); return { lat: c.lat, lon: c.lng }; })(), items = [];
@@ -337,7 +338,7 @@
     if (mode === 'point') return; if (map.getZoom() < 14.5) return line('Come closer to see the cats.');
     if (!fs.all.length && missing) return line('The map needs a signal to draw the streets.');
     var n = field.length, sw = SLOTW[slot.slot] || '';
-    var bb = map.getBounds(), inView = field.filter(function (x) { return bb.contains([x.lon, x.lat]); }).length, cap = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
+    var SBx = safeBox(), inView = Object.keys(mk.stray).filter(function (id) { return fits(mk.stray[id].m, SBx); }).length,   /* the cats the player can see: on the map and not under the chrome */ cap = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
     if (!walk.on) return line(inView ? cap((inView === 1 ? 'one cat is out near here ' : (NUMW[inView] || inView) + ' cats are out near here ') + sw + '.') : n ? 'Cats are out nearby ' + sw + '. Drag the map to find them.' : 'The cats are hiding just now.');
     if (!walk.pos) return line('Finding you...');
     if (tooFast()) return line('Too fast: cats only meet walkers.');
@@ -444,5 +445,5 @@
       root.querySelectorAll('.map-cat,.map-sun,.map-flag,.map-label').forEach(function (e) { if (e.style.visibility === 'hidden') return; var r = (e.classList.contains('map-flag') ? e.firstChild : e).getBoundingClientRect();   /* a flag is drawn where its leaning ribbon is */ if (!r.width) return; var x0 = r.left - rr.left, x1 = r.right - rr.left, y0 = r.top - rr.top, y1 = r.bottom - rr.top;
         if (x0 < B.l - 1 || x1 > B.r + 1 || y0 < B.t - 1 || y1 > B.b + 1) bad.push(e.className); });
       return { bad: bad, pointers: [].map.call(root.querySelectorAll('.map-pointer span'), function (x) { return x.textContent; }) }; },
-    _show: function (id) { var s = field.filter(function (x) { return x.id === id; })[0]; if (s) showCard(s); return !!s; }, _patch: function (id) { var p = patches.filter(function (x) { return x.id === id; })[0]; if (p) tapPatch(p); return !!p; } };
+    _safe: function () { return safeBox(); }, _show: function (id) { var s = field.filter(function (x) { return x.id === id; })[0]; if (s) showCard(s); return !!s; }, _patch: function (id) { var p = patches.filter(function (x) { return x.id === id; })[0]; if (p) tapPatch(p); return !!p; } };
 })(window);
