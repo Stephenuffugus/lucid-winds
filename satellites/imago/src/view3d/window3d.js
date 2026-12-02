@@ -38,7 +38,7 @@ export function makeWindow3D(root, before) {
   // ?q=0.5 fixes the sharpness (for stills and tests); without it the window adjusts itself to stay smooth
   const fixed = +(new URLSearchParams(location.search).get('q') || 0);
   const holdShot = +(new URLSearchParams(location.search).get('shot') || 0);
-  let scale = fixed || 0.8, cssW = 0, cssH = 0, slow = 0, fast = 0, lastT = 0, frames = 0, crawl = 0, off = false;
+  let scale = fixed || 0.55, cssW = 0, cssH = 0, slow = 0, fast = 0, lastT = 0, frames = 0, crawl = 0, off = false;
 
   const formOf = (t) => (t.fix && FIXT[t.fix.kind]) || FORM[t.fam] || 1;
   // a Thing on legs wears the body of what it was before it had them
@@ -81,7 +81,7 @@ export function makeWindow3D(root, before) {
     if (!fixed && slow > 24 && scale > 0.3) { scale = Math.max(0.3, scale * 0.86); slow = 0; }
     // a phone that cannot hold it even at its softest gets the flat window back, for good this visit
     if (!fixed) { crawl = scale <= 0.3 && dt > 140 ? crawl + 1 : 0; if (crawl > 45) { off = true; cv.style.display = 'none'; return; } }
-    if (!fixed && fast > 300 && scale < 1) { scale = Math.min(1, scale * 1.08); fast = 0; }
+    if (!fixed && fast > 90 && scale < 1) { scale = Math.min(1, scale * 1.1); fast = 0; }
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const W = Math.max(2, Math.round(cssW * scale * Math.min(dpr, 1.5))), H = Math.max(2, Math.round(cssH * scale * Math.min(dpr, 1.5)));
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
