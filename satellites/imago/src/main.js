@@ -42,7 +42,7 @@ function resize() {
   canvas.style.width = r.width + 'px'; canvas.style.height = r.height + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   L = layout(r.width, r.height);
-  again.style.top = (L.toolY + (L.tray - 48) / 2) + 'px';
+  again.style.top = (L.footY + (L.H - L.footY - 48) / 2) + 'px'; // the bottom strip, under every slot (round three)
 }
 
 const api = {
@@ -114,7 +114,7 @@ function frame(now) {
   }
   updateTeach(now);
   again.style.display = S.over ? 'block' : 'none';
-  const V = { now, alpha: Math.min(1, acc / TICK_MS), prev, anim: A, drag, teach, footLine: S.over ? 'Dawn' : DEV_LINE };
+  const V = { now, alpha: Math.min(1, acc / TICK_MS), prev, anim: A, drag, teach, footLine: S.over ? '' : DEV_LINE };
   drawScene(ctx, S, L, V);
   stats.frames++;
   requestAnimationFrame(frame);

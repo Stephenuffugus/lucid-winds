@@ -1,5 +1,6 @@
 // ENGINEERING section 5. From the top: window, sill, table, shelf row, tool row, one line of words.
-export const FOOT = 24;
+// the bottom strip holds the one line of words, and at dawn the 48 px Again button with a 4 px margin (round three)
+export const FOOT = 56;
 // round two: the window is a plain under a sky. An Usher is drawn FIG_W cells wide at its depth scale; the sky strip above the
 // far row is as tall as the tallest far figure (an Usher with three inside, ~2.25 of its widths tall), so nothing far is cut off.
 export const FIG_W = 0.85, DEPTH = 0.38;

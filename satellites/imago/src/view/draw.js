@@ -263,13 +263,29 @@ export function drawScene(ctx, S, L, V) {
   ctx.strokeStyle = 'rgba(39,36,44,0.16)';
   for (let c = 1; c < COLS; c++) { ctx.beginPath(); ctx.moveTo(c * cw, L.tableTop); ctx.lineTo(c * cw, L.tableBottom); ctx.stroke(); }
   for (let r = 1; r < ROWS; r++) { ctx.beginPath(); ctx.moveTo(0, L.tableTop + r * ch); ctx.lineTo(W, L.tableTop + r * ch); ctx.stroke(); }
-  // ground fixtures (Doormat) in both views
-  for (let c = 0; c < 56; c++) if (S.ter[c].k === 'fix') {
-    for (const where of ['table', 'window']) {
-      const [x, y, w, h] = cellRect(L, c, where);
-      ctx.fillStyle = where === 'table' ? 'rgba(231,185,67,0.55)' : 'rgba(231,185,67,0.4)'; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
-      ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + w / 2, y + h / 2); ctx.lineTo(x + w / 2, y + h * 0.25); ctx.moveTo(x + w / 2, y + h / 2); ctx.lineTo(x + w * 0.68, y + h / 2); ctx.stroke();
+  // ground fixtures: Yesterday's Doormat (round three). Window: one flat yolk mat lying on the ground across its cells, a low
+  // parallelogram with an ink rim and a fringe at each end. Table: a square mat tile in each cell. Both carry two clock hands.
+  const mats = {};
+  for (let c = 0; c < 56; c++) if (S.ter[c].k === 'fix') { const id = S.ter[c].id; (mats[id] = mats[id] || []).push(c); }
+  for (const id in mats) {
+    const cells = mats[id];
+    for (const c of cells) {
+      const [x, y, w, h] = cellRect(L, c, 'table');
+      const m = Math.min(w, h) - 8, mx = x + (w - m) / 2, my = y + (h - m) / 2;
+      ctx.fillStyle = YOLK; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.fillRect(mx, my, m, m); ctx.strokeRect(mx, my, m, m);
+      ctx.lineWidth = 1; ctx.beginPath();
+      for (let k = 1; k < 6; k++) { const fx = mx + m * k / 6; ctx.moveTo(fx, my); ctx.lineTo(fx, my - 3); ctx.moveTo(fx, my + m); ctx.lineTo(fx, my + m + 3); }
+      ctx.stroke();
+      clockHands(ctx, mx + m / 2, my + m / 2, m * 0.3);
     }
+    const [x0, y0, , h0] = cellRect(L, cells[0], 'window'), [x1, , w1] = cellRect(L, cells[cells.length - 1], 'window');
+    const left = x0 + 4, right = x1 + w1 - 4, bot = y0 + h0 * 0.9, top = y0 + h0 * 0.55, sk = (bot - top) * 0.9;
+    ctx.beginPath(); ctx.moveTo(left, bot); ctx.lineTo(right, bot); ctx.lineTo(right + sk, top); ctx.lineTo(left + sk, top); ctx.closePath();
+    ctx.fillStyle = YOLK; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.lineWidth = 1; ctx.beginPath();
+    for (let k = 0; k <= 4; k++) { const q = k / 4, ly = lerp(bot, top, q), lx = lerp(left, left + sk, q), rx = lerp(right, right + sk, q); ctx.moveTo(lx, ly); ctx.lineTo(lx - 4, ly); ctx.moveTo(rx, ly); ctx.lineTo(rx + 4, ly); }
+    ctx.stroke();
+    clockHands(ctx, (left + right + sk) / 2, (top + bot) / 2 + 2, Math.max(6, (bot - top) * 0.9), 0.5);
   }
   const items = [];
   for (const id of S.thingIds) {
@@ -351,9 +367,15 @@ export function drawScene(ctx, S, L, V) {
   drawTeach(ctx, S, L, V);
   // the one line of words, below the trays
   ctx.fillStyle = 'rgba(242,229,199,0.55)'; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(V.footLine, W / 2, L.footY + 12);
+  if (V.footLine) ctx.fillText(V.footLine, W / 2, L.footY + (L.H - L.footY) / 2);
 }
 
+// two tiny clock hands from (x, y): a long one to twelve, a short one to three; `flat` squashes the long one onto the ground
+function clockHands(ctx, x, y, r, flat) {
+  ctx.save(); ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.2, r * 0.22);
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - r * (flat || 1)); ctx.moveTo(x, y); ctx.lineTo(x + r * 0.7, y); ctx.stroke();
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x, y, Math.max(1, r * 0.15), 0, 7); ctx.fill(); ctx.restore();
+}
 function slotCentre(L, kind, i) { return [i * L.cw + L.cw / 2, (kind === 'shelf' ? L.shelfY : L.toolY) + L.tray / 2]; }
 function drawFlight(ctx, S, L, V, t, f) {
   const p = Math.max(0, Math.min(1, (S.tick + V.alpha - (f.land - 12)) / 12));
@@ -402,7 +424,14 @@ function drawGuests(ctx, S, L, V) {
     ctx.save(); ctx.translate(x, y); ctx.scale(1 + beat * 0.06, 1 + beat * 0.06); drawForm(ctx, t, 0, 0, s, 0); ctx.restore();
     if (beat > 0.6) { ctx.strokeStyle = PAPER; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + s * 0.35, y - s * 0.5); ctx.lineTo(x + s * 0.5, y - s * 0.6); ctx.moveTo(x + s * 0.36, y - s * 0.38); ctx.lineTo(x + s * 0.54, y - s * 0.38); ctx.stroke(); }
   }
-  if (S.guests.length > 3) for (let k = 0; k < Math.min(6, S.guests.length - 3); k++) { ctx.fillStyle = PAPER; ctx.beginPath(); ctx.arc(5.2 * L.cw + k * 7, y - 6, 2.5, 0, 7); ctx.fill(); }
+  // more than three waiting: the count of the rest in a small paper tab, ink on paper (round three)
+  if (S.guests.length > 3) {
+    const txt = '+' + (S.guests.length - 3);
+    ctx.font = '600 15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const tw = Math.max(26, ctx.measureText(txt).width + 12), th = 22, tx = 5.5 * L.cw - tw / 2, ty = y - th - 4;
+    ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.fillRect(tx, ty, tw, th); ctx.strokeRect(tx, ty, tw, th);
+    ctx.fillStyle = INK; ctx.fillText(txt, tx + tw / 2, ty + th / 2 + 1);
+  }
 }
 function knockLean(knock, ms) {
   let t = 0;
@@ -483,7 +512,7 @@ function drawTeach(ctx, S, L, V) {
     const e = q * q * (3 - 2 * q);
     const a = p < 0.1 ? p / 0.1 : p > 0.85 ? (1 - p) / 0.15 : 1;
     hand(ctx, lerp(sx, tx, e), lerp(sy, ty, e), a * 0.85, p > 0.15 && p < 0.8 ? 1 : 0);
-    if (q > 0.05 && q < 1) { ctx.save(); ctx.globalAlpha = a * 0.6; drawForm(ctx, { fam: 'Tuber', lineage: [['Tuber', '']], traits: [], mark: -1, fix: null }, lerp(sx, tx, e), lerp(sy, ty, e) - 50, 20, 0); ctx.restore(); }
+    if (q > 0.05 && q < 1) { ctx.save(); ctx.globalAlpha = a * 0.6; drawForm(ctx, { fam: 'Tuber', lineage: [['Tuber', '']], traits: [], mark: -1, fix: null }, lerp(sx, tx, e) + 1, lerp(sy, ty, e) + 9, 20, 0); ctx.restore(); }
   }
   if (T.finger) { const p = T.finger.p; const k = Math.sin(p * Math.PI * 2); hand(ctx, L.house.x + L.house.w * 1.7, L.sy - 2 + (k > 0 ? 0 : -k * 8), 0.9, k > 0 ? 1 : 0); }
 }

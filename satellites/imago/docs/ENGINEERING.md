@@ -161,9 +161,11 @@ Rooting (soil after 30 ticks). The others are recorded on the Thing and shown, w
 
 ## 5. The screen (`layout.js`, `project.js`)
 
+Ruling, round three: the mirror is proportional (window rows `wch` shorter than table rows `ch`) and that is accepted for now; `FIG_W` in `layout.js` stays the one switch.
+
 Portrait. From the top: the window, the sill band, the table, the shelf row, the tool row. Let `W` and `H` be the canvas size in
 CSS pixels after safe areas.
-- `tray = clamp(52, W/7, 64)` for each of the two tray rows. `sill = 30`. `view = (H - 2*tray - sill) / 2`. `cw = W/7`, `ch = view/8`.
+- `tray = clamp(52, W/7, 64)` for each of the two tray rows. `sill = 30`. `view = (H - 2*tray - sill - FOOT) / 2`, `FOOT = 56` (the one line of words; at dawn the 48 px Again button). `cw = W/7`, `ch = view/8`.
 - The sill's middle is at `sy = view + sill/2`.
 - **Table:** `(x, z)` draws at `(x/U*cw, sy + sill/2 + z/U*ch)`. Far is the bottom of the table.
 - **Window:** `(x, z)` draws at `(x/U*cw, sy - sill/2 - z/U*wch)`. Far is the top. A Thing stands on that point, drawn upright,

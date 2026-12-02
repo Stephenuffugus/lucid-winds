@@ -170,3 +170,21 @@ night one. That is the director's and the owner's call.
 3. The window is now shorter in depth than the table (decision 8): the mirror the handoff promises is proportional, not equal.
    It reads fine in the shots, but it is a change to a promise and the director should rule on it. Also: the Again button covers
    tool slots 5 and 6 at dawn, and the hand's ghost potato floats above the fingertip instead of in it.
+
+## Round three (director's rulings, builder three, 2 Dec)
+1. The nine-in-ten target is withdrawn; no rule changed. The proportional mirror is accepted (one line at the top of ENGINEERING 5).
+2. Night one has seven Ushers (`src/sim/nights/n1.js`): 20 s col 3 110 s; 75/1/80; 100/5/75; 122/2/70; 142/4/65; 160/3/62; 172/1/56.
+   All reach the house by 228 s (the Sleeper is sat on by all seven). `node test/sim.mjs` 18 passed; fuzz not run (only n1 changed).
+3. The bottom strip `FOOT` grew 24 to 56 px so the 48 px Again button ("Dawn. Again", full width less 12 px) covers no slot. The
+   play area is 16 px shorter for it (view 225 px at 360x640, 309 at 390x844).
+
+### The bots, night one, seven Ushers (`node tools/bots.mjs 5`; every seed identical)
+| Bot | throws | Ushers emptied | sat on the shelf | homecomings | shelf at dawn | an Usher to throw at |
+| --- | --- | --- | --- | --- | --- | --- |
+| Spammer | 21 | 7 of 7 | 0 | 7 | 7 of 7 | 12 of 160 checks |
+| Gardener | 17 | 7 of 7 | 0 | 17 | 7 of 7 | 9 of 147 |
+| Newcomer (the script's policy in node) | 20 | 7 of 7 | 0 | 25 | 7 of 7 | 19 of 121 |
+| Sleeper | 0 | 0 of 7 | 7 | 0 | 0 | - |
+| Sleeper that wakes to throw at the roof | 21 | 7 of 7 | 7 | 0 | 0 | - |
+Targets that stay: Gardener never sat on (met), Sleeper sat on at least twice (met, 7). Still: an Usher lives seconds once found,
+so "something to throw at" rose only from 12 to 19 checks in 121 for the Newcomer; the Spammer still ends with a full shelf.
