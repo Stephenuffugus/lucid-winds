@@ -407,3 +407,13 @@ touch it, and guests' moods, tells, the no-path warning and folds have NO pictur
 - Night one's first homecomer is a Spare Room now (decision 13); the first-night proof test was changed to say so.
 - Parcels past 12 visitors and dusk tokens never come back, because there is no next night yet.
 - The Fish and Plant guests' mischief, Gentle and Rude, the other Bent tools: STUBS.
+
+## Fuzz (2 Dec, 21:07 UTC)
+`node test/fuzz.mjs` 1000 seeds (now the default), new mix: `point` among the random commands, every 5th seed 14 extra Ushers (past
+12), every 7th seed three Bones on row 1 (the house walled off). First run: 999 passed, seed 730 failed "container #28 holds
+container #43": a Spare Room holding a passenger sat down as a Sitter, and before the end-of-tick spill a Hollow walker picked it up,
+passenger and all. Fixed (a Thing holding a passenger is never picked up) with a sim test; second run 1000 seeds, 0 failed, 883 s.
+Events seen over the 1000 nights: bored 2127, tell 31, mischief 30, walked back 1944, pickup 2837, release 1213, copy 1293, warn 210,
+fold 152, walker no-path 8, turn 501, bent 277, swap 1058, unpack 3. **Never reached by the fuzz: point, tuck (the Spare Room's
+mischief), the Tuber's sack and its Legged potato**: the night's one rudeness is nearly always spent first by an Egg. Those are
+proven only by the sim tests (M3.1) and, for tuck, by the bots (Spammer and Gardener).

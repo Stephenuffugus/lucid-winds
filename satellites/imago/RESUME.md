@@ -19,7 +19,7 @@ Decisions and numbers: NOTES, "M3: a crowded minute". `node test/sim.mjs` grows 
       arrivals past 12 visitors wait in `S.visitorParcels`; Nest/Tree counts live on the Thing (`produced`); `contacts.split()`
       spends and shares the brood budget for the first split.
 - - [x] `tools/crowded.mjs` (ledger in NOTES), bots with moods (table in NOTES), play.mjs flat 36/36, Bent shelf shot opened.
-- [ ] fuzz 1000 (running at the time of writing; result below when known).
+- [x] `node test/fuzz.mjs` (1000 seeds by default, about 15 minutes): 0 failed after one fix (seed 730). `node test/sim.mjs` 36/36.
 
 # Sound (2 Dec 2026, late; branch `imago-sound`, the sound builder)
 `src/audio/score.js` (pure: D dorian, family homes, contact steps, motifs from the knock, `plan`) and `src/audio/sound.js` (Web Audio
