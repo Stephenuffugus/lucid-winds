@@ -330,6 +330,15 @@ export function drawScene(ctx, S, L, V) {
   for (let c = 0; c < 56; c++) if (S.ter[c].k === 'fix') { const id = S.ter[c].id; (mats[id] = mats[id] || []).push(c); }
   for (const id in mats) {
     const cells = mats[id];
+    if (S.things[id].fix.effect === 'chalk') {
+      // a Chalk Line: a white chalk stroke along its cells, on the table and in the flat window
+      ctx.save(); ctx.strokeStyle = '#F7F3EA'; ctx.lineCap = 'round'; ctx.setLineDash([7, 3]);
+      for (const where of (V.win3d ? ['table'] : ['table', 'window'])) {
+        const [x0, y0, , h0] = cellRect(L, cells[0], where), [x1, , w1] = cellRect(L, cells[cells.length - 1], where);
+        ctx.lineWidth = where === 'table' ? 4 : 3; ctx.beginPath(); ctx.moveTo(x0 + 6, y0 + h0 * 0.62); ctx.lineTo(x1 + w1 - 6, y0 + h0 * 0.58); ctx.stroke();
+      }
+      ctx.restore(); continue;
+    }
     for (const c of cells) {
       const [x, y, w, h] = cellRect(L, c, 'table');
       const m = Math.min(w, h) - 8, mx = x + (w - m) / 2, my = y + (h - m) / 2;

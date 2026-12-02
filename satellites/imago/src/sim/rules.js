@@ -57,7 +57,8 @@ export const BECOME = {
   Bone: {
     Soil: { op: 'fixture', name: 'Rib Fence', fix: { layer: 'occ', blocks: true, dur: -1, span: 3 } },
     Time: { op: 'fixture', name: 'The Previous Version', fix: { layer: 'ter', blocks: false, dur: 0, span: 1, effect: 'copy' } },
-    Water: stub('Coral', 'M3'), Light: stub('Chalk Line', 'M4'), Wind: stub('The Whistling Finger', 'M5'), Press: stub('Salt', 'M3'),
+    Water: stub('Coral', 'M3'), Light: { op: 'fixture', name: 'Chalk Line', fix: { layer: 'ter', blocks: false, dur: 600, span: 3, effect: 'chalk' } }, // a walker that touches it follows it to the end (movers.js)
+    Wind: stub('The Whistling Finger', 'M5'), Press: stub('Salt', 'M3'),
   },
 };
 // Everything the handoff names that M1 records but does not do.
@@ -65,7 +66,7 @@ export const STUBS = [];
 for (const f of FAMS) for (const c of Object.keys(BECOME[f])) if (BECOME[f][c].op === 'stub') STUBS.push(f + '/' + c + ': ' + BECOME[f][c].name + ' (' + BECOME[f][c].ms + ')');
 STUBS.push('Walker/Soil: Sitter when pinned by the finger (M6); built for a parked Walker (a guest that walked back)');
 STUBS.push('Traits Slick, Shadowed, Many, Loud, Glass: recorded and shown, no effect (M6); Hollow is built (M3)');
-STUBS.push('Light rows not built in M4 (time ran out, in the brief\'s order): Bone Chalk Line, Plant The Long Wrist, Walker Shadow Twin. Yolk Sun (Egg Press) is not a light source yet');
+STUBS.push('Light rows not built in M4 (time ran out, in the brief\'s order): Plant The Long Wrist, Walker Shadow Twin. Yolk Sun (Egg Press) is not a light source yet');
 STUBS.push('Nights 3 to 7 have no cast of their own (the Twins and the Finger, the Tide and the Glass, the Weather, the Creditor and the Appetite, the Landlord): they play night two\'s schedule again (nights/index.js). Tools past the Lamp are not given');
 STUBS.push('Dawn: permanent fixtures cannot be packed into tokens yet; Bent tools cannot be straightened in the sink');
 STUBS.push('Guest mischief of a Fish with legs (drinks the glass) and a Plant with legs (the flower box): need the glass and a second night; for now they walk back and rest');

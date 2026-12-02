@@ -124,6 +124,7 @@ export function moveStep(S) {
     if (t.traits.indexOf('Heavy') >= 0) sp = Math.trunc(sp / 2);
     if (slowed(S, t)) sp = Math.trunc(sp / 2);
     if (S.tick < t.turnUntil) { walkAway(S, t, sp); pickup(S, t); continue; }
+    if (t.follow || chalkTouch(S, t)) { if (followChalk(S, t, sp)) { pickup(S, t); continue; } }
     if (moveMover(S, t, sp, t.traits.indexOf('Slick') >= 0)) arriveHome(S, t);
     else {
       if (t.stuck && !t.noPath) ev(S, { t: 'noPath', id: t.id });
@@ -198,4 +199,33 @@ function walkAway(S, t, sp) {
   const c = cellAt(t.x, z);
   if (c !== cellAt(t.x, t.z) && blocked(S, c)) return;
   t.z = z;
+}
+
+// The Chalk Line (Bone + Light): a walker that touches it follows it to the end, not home: along its row to the line's end cell
+// farther from the door's column (ties: the higher column), then home again. Once per walker per line.
+const chalkOf = (S, cell) => { const g = S.ter[cell]; return g.k === 'fix' && S.things[g.id].fix && S.things[g.id].fix.effect === 'chalk' ? S.things[g.id] : null; };
+function chalkTouch(S, t) {
+  const line = chalkOf(S, cellAt(t.x, t.z));
+  if (!line || t.chalked.indexOf(line.id) >= 0) return false;
+  t.chalked.push(line.id);
+  const cs = line.fix.cells, a = colOf(cs[0]), b = colOf(cs[cs.length - 1]);
+  const end = Math.abs(a - 3) > Math.abs(b - 3) ? a : b;
+  t.follow = { id: line.id, x: cx(end), z: cz(rowOf(cs[0])) };
+  t.tx = -1; t.tz = -1;
+  ev(S, { t: 'follow', id: t.id, line: line.id, to: cellOf(end, rowOf(cs[0])) });
+  return true;
+}
+// true while it is following; false (and the leash let go) at the end, when the line is gone, or before a blocking fixture
+function followChalk(S, t, sp) {
+  const f = t.follow, line = S.things[f.id];
+  if (!line.fix || line.fix.effect !== 'chalk') { t.follow = null; return false; }
+  let budget = sp;
+  if (t.z !== f.z) { const d = Math.min(budget, Math.abs(f.z - t.z)); t.z += f.z > t.z ? d : -d; budget -= d; }
+  if (budget > 0 && t.x !== f.x) {
+    const d = Math.min(budget, Math.abs(f.x - t.x)), nx = t.x + (f.x > t.x ? d : -d);
+    if (cellAt(nx, t.z) !== cellAt(t.x, t.z) && blocked(S, cellAt(nx, t.z))) { t.follow = null; t.tx = -1; t.tz = -1; return false; }
+    t.x = nx;
+  }
+  if (t.x === f.x && t.z === f.z) { t.follow = null; t.tx = -1; t.tz = -1; ev(S, { t: 'chalkEnd', id: t.id, line: f.id }); }
+  return true;
 }

@@ -2,22 +2,22 @@
 import { CELLS } from '../src/sim/fixed.js';
 export function invariants(S) {
   const seen = new Map();
-  const own = (id, where) => { if (seen.has(id)) throw new Error(`#${id} owned twice: ${seen.get(id)} and ${where} at tick ${S.tick}`); seen.set(id, where); };
+  const own = (id, where, n) => { if (seen.has(id)) throw new Error(`#${id} owned twice: ${seen.get(id)} and ${where} ${n === undefined ? '' : n} at tick ${S.tick}`); seen.set(id, where); }; // no string is built unless it fails
   for (let c = 0; c < CELLS; c++) {
     const id = S.occ[c];
     if (!id) continue;
     const t = S.things[id];
     if (!t || t.owner.k !== 'world') throw new Error(`cell ${c} holds #${id} not in the world`);
     if (t.fix) { if (t.fix.layer !== 'occ' || t.fix.cells.indexOf(c) < 0) throw new Error(`cell ${c} wrongly holds fixture #${id}`); if (c === t.fix.cells[0]) own(id, 'fixture'); }
-    else { if (t.cell !== c || t.mode !== 'rest') throw new Error(`cell ${c} holds #${id} which is ${t.mode} at ${t.cell}`); own(id, 'cell ' + c); }
+    else { if (t.cell !== c || t.mode !== 'rest') throw new Error(`cell ${c} holds #${id} which is ${t.mode} at ${t.cell}`); own(id, 'cell', c); }
   }
   for (let c = 0; c < CELLS; c++) if (S.ter[c].k === 'fix') { const t = S.things[S.ter[c].id]; if (!t.fix || t.fix.layer !== 'ter') throw new Error(`terrain ${c} points at a non-fixture`); if (c === t.fix.cells[0]) own(t.id, 'ter fixture'); }
-  for (let i = 0; i < S.shelf.length; i++) if (S.shelf[i]) { const t = S.things[S.shelf[i]]; if (t.owner.k !== 'shelf' || t.owner.at !== i) throw new Error('shelf owner mismatch'); own(t.id, 'shelf ' + i); }
+  for (let i = 0; i < S.shelf.length; i++) if (S.shelf[i]) { const t = S.things[S.shelf[i]]; if (t.owner.k !== 'shelf' || t.owner.at !== i) throw new Error('shelf owner mismatch'); own(t.id, 'shelf', i); }
   if (S.jar) own(S.jar, 'jar');
   for (const id of S.guests) { if (S.things[id].owner.k !== 'guest') throw new Error('guest owner'); own(id, 'guest'); }
   for (const f of S.flights) { if (S.things[f.id].owner.k !== 'flight') throw new Error('flight owner'); own(f.id, 'flight'); }
   for (const id of S.parcels) { if (S.things[id].owner.k !== 'parcel') throw new Error('parcel owner'); own(id, 'parcel'); }
-  for (const vid of S.visitorIds) for (const id of S.visitors[vid].stack) { const o = S.things[id].owner; if (o.k !== 'in' || o.at !== vid) throw new Error('stack owner'); own(id, 'in ' + vid); }
+  for (const vid of S.visitorIds) for (const id of S.visitors[vid].stack) { const o = S.things[id].owner; if (o.k !== 'in' || o.at !== vid) throw new Error('stack owner'); own(id, 'in visitor', vid); }
   // containers: a passenger is in exactly one container, and no container holds a container
   for (const id of S.thingIds) {
     const c = S.things[id];
@@ -27,7 +27,7 @@ export function invariants(S) {
       if (!t || t.owner.k !== 'in' || t.owner.at !== id) throw new Error(`passenger #${p} of #${id} has owner ${t && JSON.stringify(t.owner)}`);
       if (t.pay.length) throw new Error(`container #${id} holds container #${p}`);
       if (t.variant === 'The Spare Room') throw new Error(`a Spare Room #${p} inside #${id}`);
-      own(p, 'in thing ' + id);
+      own(p, 'in thing', id);
     }
   }
   for (const id of S.thingIds) {
@@ -35,9 +35,10 @@ export function invariants(S) {
     if (t.owner.k === 'in' && !S.visitors[t.owner.at] && !S.things[t.owner.at]) throw new Error(`#${id} inside nothing`);
     if (t.owner.k === 'world' && t.mode === 'walk') own(id, 'walking');
     if (!seen.has(id)) throw new Error(`#${id} (${t.fam}, owner ${JSON.stringify(t.owner)}, mode ${t.mode}) is nowhere at tick ${S.tick}`);
-    for (const k of ['x', 'z', 'age', 'gen', 'epTicks']) if (!Number.isInteger(t[k])) throw new Error(`#${id}.${k} = ${t[k]}`);
-    if (t.traits.length > 3) throw new Error('too many traits');
-    if (new Set(t.traits).size !== t.traits.length) throw new Error('a trait twice');
+    if (!(Number.isInteger(t.x) && Number.isInteger(t.z) && Number.isInteger(t.age) && Number.isInteger(t.gen) && Number.isInteger(t.epTicks))) for (const k of ['x', 'z', 'age', 'gen', 'epTicks']) if (!Number.isInteger(t[k])) throw new Error(`#${id}.${k} = ${t[k]}`);
+    const tr = t.traits;
+    if (tr.length > 3) throw new Error('too many traits');
+    if ((tr.length > 1 && tr[0] === tr[1]) || (tr.length > 2 && (tr[0] === tr[2] || tr[1] === tr[2]))) throw new Error('a trait twice');
   }
   if (seen.size !== S.thingIds.length || S.thingIds.length !== S.stats.born) throw new Error('count mismatch');
   for (let i = 1; i < S.thingIds.length; i++) if (S.thingIds[i] <= S.thingIds[i - 1]) throw new Error('thingIds not ascending');

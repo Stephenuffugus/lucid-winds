@@ -807,5 +807,20 @@ t('M4.5 save and resume keep the sequence: the night, the sky, the draft, the la
   eq(resume('not json', 78).seed, 78);
 });
 
+t('M4.2 Bone in light: a Chalk Line three cells long for 20 s; a walker that touches it follows it to the far end, then goes home', () => {
+  const S = night2();
+  const b = put(S, 'Bone', 2, 3);
+  apply(S, { k: 'lamp', cell: cellOf(2, 3) }); watch(S, 1);
+  eq([b.fix && b.fix.kind, b.fix && b.fix.cells], ['Chalk Line', [cellOf(1, 3), cellOf(2, 3), cellOf(3, 3)]]);
+  eq(S.occ[cellOf(2, 3)], 0, 'it lies on the ground: a Thing may stand on it');
+  apply(S, { k: 'lamp', cell: 55 });
+  const w = put(S, 'Walker', 2, 6); w.settle = 0; w.age = -5000;
+  watch(S, 400);
+  const fo = evs.find((e) => e.t === 'follow' && e.id === w.id); ok(fo, 'it followed the line'); eq(fo.to, cellOf(1, 3), 'to the end farther from the door');
+  ok(evs.some((e) => e.t === 'chalkEnd' && e.id === w.id), 'reached the end');
+  eq(evs.filter((e) => e.t === 'follow' && e.id === w.id).length, 1, 'once per line');
+  until(S, () => b.fix === null, 700); eq(b.fam, 'Bone', 'after 20 s it is a Bone again');
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
