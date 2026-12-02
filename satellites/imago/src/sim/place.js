@@ -1,16 +1,18 @@
 import { COLS, ROWS, cellOf, colOf, rowOf, cx, cz, clamp } from './fixed.js';
-import { SETTLE } from './rules.js';
+import { SETTLE, MAX_THINGS } from './rules.js';
+import { activeCount } from './world.js';
 // The intended cell, then outward by Chebyshev distance, ties by row then column. -1: the board is full.
-export function findCell(S, intended) {
+// `skip`: a cell never chosen; `row0`: only the row next to the sill (the Bone's rattle)
+export function findCell(S, intended, skip = -1, row0 = false) {
   const r0 = rowOf(intended), c0 = colOf(intended);
   for (let d = 0; d < 8; d++) {
     for (let r = r0 - d; r <= r0 + d; r++) {
-      if (r < 0 || r >= ROWS) continue;
+      if (r < 0 || r >= ROWS || (row0 && r !== 0)) continue;
       for (let c = c0 - d; c <= c0 + d; c++) {
         if (c < 0 || c >= COLS) continue;
         if (Math.max(Math.abs(r - r0), Math.abs(c - c0)) !== d) continue;
         const cell = cellOf(c, r);
-        if (S.occ[cell] === 0) return cell;
+        if (S.occ[cell] === 0 && cell !== skip) return cell;
       }
     }
   }
@@ -47,4 +49,17 @@ export function parcelStep(S) {
     if (cell >= 0) { restAt(S, t, cell, true); S.events.push({ t: 'unparcel', id, cell }); } else keep.push(id);
   }
   S.parcels = keep;
+}
+// A Thing arriving on the plain (laid, born, released, a guest walking back). Past 64 active Things it waits as a parcel
+// until dusk (handoff 4.10), counted; otherwise the placement rule.
+export function arrive(S, t, intended) {
+  if (activeCount(S) >= MAX_THINGS) { duskParcel(S, t, intended, 'full'); return -1; }
+  return placeOrParcel(S, t, intended, true);
+}
+export function duskParcel(S, t, at, why) {
+  t.owner = { k: 'parcel', at, dusk: true, why };
+  t.mode = 'wait'; t.cell = -1; t.tx = -1; t.tz = -1;
+  S.parcels.push(t.id);
+  S.parcels.sort((a, b) => a - b);
+  S.events.push({ t: 'parcel', id: t.id, why, tick: S.tick });
 }

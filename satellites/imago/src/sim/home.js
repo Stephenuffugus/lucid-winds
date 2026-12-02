@@ -1,11 +1,10 @@
 // The door, the guests, the latch, the shelf.
 import { ADMIT_EVERY } from './rules.js';
 import { ev } from './world.js';
+import { joinGuests } from './guests.js';
 
 export function arriveHome(S, t) {
-  t.owner = { k: 'guest' };
-  t.mode = 'wait'; t.cell = -1; t.tx = -1; t.tz = -1;
-  S.guests.push(t.id);
+  joinGuests(S, t);
   ev(S, { t: 'knock', id: t.id, knock: t.knock });
 }
 export const freeSlot = (S) => S.shelf.indexOf(0);
@@ -19,6 +18,7 @@ export function admitStep(S) {
   S.guests.splice(S.guests.indexOf(id), 1);
   const t = S.things[id];
   t.owner = { k: 'shelf', at: slot };
+  t.gTell = null;
   t.gen++;
   S.shelf[slot] = id;
   S.admitAt = S.tick + ADMIT_EVERY;

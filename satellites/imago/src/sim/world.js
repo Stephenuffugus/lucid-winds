@@ -10,6 +10,7 @@ export function newWorld(seed, night = 1) {
     occ: new Array(CELLS).fill(0), ter: Array.from({ length: CELLS }, () => ({ k: 'soil' })),
     visitors: {}, visitorIds: [],
     shelf: new Array(7).fill(0), jar: 0, guests: [], latchOpen: false, admitAt: 0, admitNext: 0,
+    setting: 'proper', rude: 0, rudeMax: 1, sackLegs: null,
     tools: { sack: { sat: [] }, shelf: { sat: [] } }, throwReadyAt: 0, flights: [], parcels: [],
     schedule: N1.map((e) => ({ tick: e.tick, type: e.type, col: e.col, cross: e.cross })),
     events: [], log: { tonight: [], last: [] }, brood: {},
@@ -33,7 +34,7 @@ export function newThing(S, fam, o = {}) {
     root: o.root || id, owner: o.owner || { k: 'world' },
     x: 0, z: 0, cell: -1, mode: 'wait', age: 0, agedOut: false, ep: 0, epTicks: 0, epStart: -1,
     latch: { soil: false, water: false, light: false, gust: false }, fix: null, pay: [], settle: 0,
-    changedAt: -1, slowUntil: 0, tx: -1, tz: -1,
+    changedAt: -1, slowUntil: 0, tx: -1, tz: -1, parked: false, gArr: 0, gTell: null,
   };
   S.things[id] = t;
   S.thingIds.push(id);

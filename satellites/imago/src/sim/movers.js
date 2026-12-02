@@ -72,7 +72,7 @@ export function moveStep(S) {
   for (const id of S.thingIds) {
     const t = S.things[id];
     if (t.owner.k !== 'world') continue;
-    if (t.mode === 'rest' && !t.fix && hasLegs(t) && S.tick >= t.settle) {
+    if (t.mode === 'rest' && !t.fix && !t.parked && hasLegs(t) && S.tick >= t.settle) {
       S.occ[t.cell] = 0; t.cell = -1; t.mode = 'walk'; t.tx = -1; t.tz = -1;
       ev(S, { t: 'walk', id: t.id });
     }
@@ -87,6 +87,7 @@ export function moveStep(S) {
     const v = S.visitors[vid];
     if (v.state !== 'walk') continue;
     let sp = v.speed;
+    if (S.tick < (v.rushUntil || 0)) sp *= 2;
     if (slowed(S, v)) sp = Math.trunc(sp / 2);
     if (moveMover(S, v, sp, false)) {
       v.state = 'sit';

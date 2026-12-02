@@ -10,7 +10,7 @@ function morphTo(S, t, fam, variant, contact) {
   if (fam !== from) addTrait(t, LEAVES[from]);
   t.fam = fam; t.variant = variant || '';
   t.lineage.push([fam, t.variant]);
-  t.age = 0; t.agedOut = false;
+  t.age = 0; t.agedOut = false; t.parked = false;
   t.changedAt = S.tick;
   ev(S, { t: 'become', id: t.id, from, to: fam, variant: t.variant, contact });
 }
@@ -24,7 +24,8 @@ function anchor(S, t) {
   return cell;
 }
 
-function makeFixture(S, t, row, contact) {
+// `avoid`: a cell the fixture never spreads onto (the door, for a mischief fence)
+export function makeFixture(S, t, row, contact, avoid = -1) {
   const f = row.fix;
   // a ground fixture needs bare soil under it; until then the becoming waits (null = try again next tick)
   if (f.layer === 'ter' && t.mode === 'rest' && S.ter[t.cell].k !== 'soil') return null;
@@ -38,6 +39,7 @@ function makeFixture(S, t, row, contact) {
       const c = c0 + dc;
       if (c < 0 || c >= COLS) continue;
       const n = cellOf(c, r0);
+      if (n === avoid) continue;
       if (f.layer === 'occ' ? S.occ[n] === 0 : S.ter[n].k === 'soil') cells.push(n);
     }
   }
@@ -45,7 +47,7 @@ function makeFixture(S, t, row, contact) {
   const until = f.dur > 0 ? S.tick + f.dur : f.dur < 0 ? PHASE.dawn : 0;
   t.fix = { kind: row.name, layer: f.layer, blocks: f.blocks, cells, until, ret: f.produce && f.produce.then ? f.produce.then : t.fam,
     effect: f.effect || '', produce: f.produce ? { fam: f.produce.fam, every: f.produce.every, max: f.produce.max, made: 0, nextAt: S.tick + f.produce.every } : null };
-  t.mode = 'fixture';
+  t.mode = 'fixture'; t.parked = false;
   if (f.layer === 'occ') for (const n of cells) S.occ[n] = t.id;
   else { S.occ[cell] = 0; for (const n of cells) S.ter[n] = { k: 'fix', id: t.id }; }
   if (f.blocks) S.fieldDirty = true;
@@ -79,7 +81,11 @@ export function become(S, t, contact) {
   const row = BECOME[t.fam] && BECOME[t.fam][contact];
   if (!row || row.op === 'never') return false;
   if (row.op === 'stub') { ev(S, { t: 'stub', id: t.id, contact, name: row.name }); return false; }
-  if (row.op === 'morph') { morphTo(S, t, row.to, row.variant, contact); return true; }
+  if (row.op === 'morph') {
+    if (row.to === t.fam && (row.variant || '') === t.variant) return false; // already that form (a Spare Room ageing again)
+    morphTo(S, t, row.to, row.variant, contact); return true;
+  }
+  if (row.op === 'sitter') { if (!t.parked) return false; morphTo(S, t, row.to, row.variant, contact); return true; }
   if (row.op === 'fixture') return makeFixture(S, t, row, contact);
   if (row.op === 'hatch') {
     const others = FAMS.filter((f) => f !== 'Egg');

@@ -1,3 +1,11 @@
+# M3, a crowded minute (builder of M3, 2 Dec 2026, late; brief `docs/briefs/M3-a-crowded-minute.md`)
+Decisions and numbers: NOTES, "M3: a crowded minute". `node test/sim.mjs` grows an "M3.n" section per part.
+- [x] 1. Guests have moods (`src/sim/guests.js`): Polite 600, Bored 450, a 60 tick tell, mischief once, walk back parked; one big
+      rudeness a night (Proper). Egg, Bone, Tuber, Spare Room, Hollow unpack built; Fish and Plant with legs in STUBS. Walker+Soil
+      parked = Sitter. `{k:"point", slot}` during a Spare Room tell (the pointer sends it on a shelf tap).
+- [ ] 2. Containers. - [ ] 3. The Previous Version. - [ ] 4. The no-path rule. - [ ] 5. The husk signpost.
+- [ ] 6. The Bent shelf. - [ ] 7. Finding things. - [ ] 8. Growth limits. - [ ] fuzz 1000, crowded.mjs, bots.
+
 # Sound (2 Dec 2026, late; branch `imago-sound`, the sound builder)
 `src/audio/score.js` (pure: D dorian, family homes, contact steps, motifs from the knock, `plan`) and `src/audio/sound.js` (Web Audio
 voices, the limiter, the speaker in the bottom strip). Hooks: four lines in `src/main.js` marked `// sound`. Nothing sounds before the

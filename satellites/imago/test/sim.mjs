@@ -5,6 +5,7 @@ import { newThing } from '../src/sim/world.js';
 import { restAt } from '../src/sim/place.js';
 import { spawn } from '../src/sim/visitors.js';
 import { invariants } from './invariants.mjs';
+import { joinGuests, moodOf } from '../src/sim/guests.js';
 
 let pass = 0, fail = 0;
 function t(name, fn) {
@@ -258,6 +259,87 @@ t('every unbuilt becoming is listed in STUBS and changes nothing', () => {
   const before = JSON.stringify(w.lineage);
   step(S);
   eq(JSON.stringify(w.lineage), before); ok(S.events.some((e) => e.t === 'stub' && e.name === 'The Spare Room'));
+});
+
+// ---- M3 part 1: guests have moods ----
+const guest = (S, fam, o) => { const g = newThing(S, fam, o); joinGuests(S, g); return g; };
+const fullShelf = (S, fam = 'Fish') => { for (let i = 0; i < S.shelf.length; i++) if (!S.shelf[i]) { const x = newThing(S, fam, { owner: { k: 'shelf', at: i } }); S.shelf[i] = x.id; } };
+
+t('M3.1 a guest is Polite 20 s, Bored 15 s, then (a plain Walker has no mischief) walks back, parked, and sits down as a Sitter', () => {
+  const S = quiet();
+  const w = guest(S, 'Walker');
+  watch(S, 599); eq(moodOf(S, w), 'polite');
+  watch(S, 2); eq(moodOf(S, w), 'bored'); ok(evs.some((e) => e.t === 'bored' && e.id === w.id));
+  watch(S, 450);
+  eq(w.owner.k, 'world'); eq(w.cell, 3, 'it rests on the door cell'); ok(w.parked, 'parked'); eq(S.guests, []); eq(S.rude, 0, 'no rudeness spent');
+  watch(S, 61);
+  eq([w.fam, w.variant], ['Plant', 'Sitter'], 'Walker + Soil, parked: a Sitter'); ok(w.traits.indexOf('Legged') >= 0, 'leaving Walker it keeps its legs');
+});
+
+t('M3.1 an Egg guest hatches on the sill (Something Else) and joins the queue again as a Polite guest; one rudeness a night', () => {
+  const S = quiet();
+  const a = guest(S, 'Fish', { traits: ['Legged'] });
+  const e = guest(S, 'Egg', { traits: ['Legged'] });
+  watch(S, 30); const b = guest(S, 'Egg', { traits: ['Legged'] });
+  watch(S, 1021);
+  eq(a.owner.k, 'world', 'the Fish with legs walks back (its mischief needs the glass)'); ok(a.parked);
+  const tell = evs.find((x) => x.t === 'tell'); eq(tell && tell.id, e.id, 'the Egg starts its tell at 35 s');
+  watch(S, 60);
+  ok(evs.some((x) => x.t === 'mischief' && x.id === e.id && x.kind === 'hatch'));
+  ok(e.fam !== 'Egg' && e.lineage[e.lineage.length - 1][1] === 'Something Else', 'hatched: ' + nameOf(e));
+  eq(e.owner.k, 'guest'); eq(S.guests[S.guests.length - 1], e.id, 'at the back of the queue'); eq(moodOf(S, e), 'polite');
+  eq(S.rude, 1);
+  watch(S, 40);
+  eq(b.owner.k, 'world', 'the second Egg runs out of patience after the night\'s rudeness: it only walks back'); ok(!evs.some((x) => x.t === 'tell'));
+});
+
+t('M3.1 a Bone with legs rattles: the nearest visitor rushes for 3 s; it settles as a Rib Fence in row 0, off the door', () => {
+  const S = quiet();
+  spawn(S, { type: 'Usher', col: 3 });
+  const v = S.visitors[S.visitorIds[0]];
+  const b = guest(S, 'Bone', { traits: ['Legged'] });
+  watch(S, 1050);
+  watch(S, 61);
+  ok(evs.some((x) => x.t === 'rush' && x.visitor === v.id));
+  const z1 = v.z; watch(S, 10); eq(z1 - v.z, 2 * 10 * v.speed, 'double speed while rushed');
+  eq(b.fix && b.fix.kind, 'Rib Fence'); ok(b.fix.cells.every((c) => c < 7 && c !== 3), 'row 0, never the door cell: ' + b.fix.cells);
+  watch(S, 90); const z2 = v.z; watch(S, 10); eq(z2 - v.z, 10 * v.speed, 'then its own speed');
+});
+
+t('M3.1 a Tuber with legs wears the sack: one of the next five potatoes is born Legged, and walks home', () => {
+  const S = quiet();
+  const p = guest(S, 'Tuber', { traits: ['Legged'] });
+  watch(S, 1111);
+  ok(S.sackLegs && S.sackLegs.by === p.id, 'the souvenir is recorded'); const n = S.sackLegs.left; ok(n >= 1 && n <= 5);
+  eq(p.owner.k, 'world'); ok(p.parked);
+  const born = [];
+  for (let i = 0; i < 5; i++) { ok(apply(S, { k: 'throw', from: 'sack', cell: 40 + i })); born.push(S.flights[S.flights.length - 1].id); watch(S, 24); }
+  const legged = born.filter((id) => S.things[id].traits.indexOf('Legged') >= 0);
+  eq(legged, [born[n - 1]], 'exactly the one it said'); eq(S.sackLegs, null);
+});
+
+t('M3.1 an empty Spare Room lets itself in to a full shelf, points, changes its mind on a tap, and holds its passenger', () => {
+  const S = quiet();
+  fullShelf(S);
+  const r = guest(S, 'Walker', { variant: 'The Spare Room' });
+  watch(S, 1051);
+  const tell = evs.find((x) => x.t === 'tell'); eq(tell.kind, 'room'); eq(tell.slot, 0, 'it points at the first shelf Thing');
+  eq(check(S, { k: 'point', slot: 9 }), false);
+  ok(apply(S, { k: 'point', slot: 4 }), 'a tap on another shelf Thing changes its mind');
+  const p = S.things[S.shelf[4]];
+  watch(S, 60);
+  eq(S.shelf[4], r.id, 'it sits in that Thing\'s slot'); eq(r.pay, [p.id]); eq(p.owner, { k: 'in', at: r.id }); eq(r.gen, 2);
+  eq(check(S, { k: 'point', slot: 2 }), false, 'no tell, no point');
+});
+
+t('M3.1 anything Hollow at a full shelf unpacks on the sill: its payload joins the queue as a Polite guest', () => {
+  const S = quiet();
+  fullShelf(S);
+  const h = guest(S, 'Fish', { traits: ['Legged', 'Hollow'] });
+  const q = newThing(S, 'Tuber', { owner: { k: 'in', at: h.id } }); h.pay = [q.id];
+  watch(S, 1111);
+  ok(evs.some((x) => x.t === 'mischief' && x.kind === 'unpack'));
+  eq(h.pay, []); eq(q.owner.k, 'guest'); eq(S.guests, [q.id]); eq(h.owner.k, 'world');
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

@@ -7,7 +7,9 @@ export const SOIL = 60, SOIL_EGG = 180, SOIL_ROOTING = 30;
 export const FLIGHT = 12, RECOVERY = 24, LAY_COOLDOWN = 18, SETTLE = 15;
 // USHER is only the fallback for an arrival line without its own crossing time (old saves, fuzz lines)
 export const WALK = 1311, USHER = 103, ADMIT_EVERY = 30, VINE_SLOW = 60;
-export const MAX_THINGS = 64, BROOD = 12;
+export const MAX_THINGS = 64, BROOD = 12, MAX_VISITORS = 12;
+// guests (handoff 7): Polite 20 s, Bored 15 s, a 2 s tell; Bone's rattle sends a visitor at the house for 3 s
+export const POLITE = 600, BORED = 450, TELL = 60, RUSH = 90;
 export const PHASE = { dusk: 0, visit: 600, small: 5400, dawn: 6900, end: 7200 };
 export const VISITORS = { Usher: { stack: ['Fish', 'Fish', 'Egg'], want: 'shelf', speed: USHER, width: 1 } };
 
@@ -30,7 +32,7 @@ export const BECOME = {
   },
   Walker: {
     Time: stub('The Spare Room', 'M3'),
-    Soil: { op: 'never', note: 'Sitter: only if pinned (M6)' },
+    Soil: { op: 'sitter', to: 'Plant', variant: 'Sitter' }, // only when parked (a guest that walked back) or pinned (M6)
     Water: stub('Trouser Fish', 'M3'), Light: stub('Shadow Twin', 'M4'), Wind: stub('Tumbler', 'M5'), Press: stub('Egg (folded)', 'M3'),
   },
   Egg: {
@@ -47,10 +49,11 @@ export const BECOME = {
 // Everything the handoff names that M1 records but does not do.
 export const STUBS = [];
 for (const f of FAMS) for (const c of Object.keys(BECOME[f])) if (BECOME[f][c].op === 'stub') STUBS.push(f + '/' + c + ': ' + BECOME[f][c].name + ' (' + BECOME[f][c].ms + ')');
-STUBS.push('Walker/Soil: Sitter, only when pinned (M6): never fires in M1');
+STUBS.push('Walker/Soil: Sitter when pinned by the finger (M6); built for a parked Walker (a guest that walked back)');
 STUBS.push('Traits Slick, Hollow, Shadowed, Many, Loud, Glass: recorded and shown, no effect (M3/M6)');
 STUBS.push('Husks: an emptied Usher stands as a signpost with no effect (M3)');
-STUBS.push('Guest moods (Polite, Bored, mischief): guests wait politely for ever (M3)');
+STUBS.push('Guest mischief of a Fish with legs (drinks the glass) and a Plant with legs (the flower box): need the glass and a second night; for now they walk back and rest');
+STUBS.push('Guest settings Gentle and Rude: only Proper is built (one big rudeness a night)');
 STUBS.push('Generation footprints are built; Set Down, tools, jar, chimney, the sky of yesterday: not in M1');
 STUBS.push('No-path squeeze: a mover with no path walks straight through (M3)');
 STUBS.push('Parcels: a Thing with no free cell waits as a parcel and is placed automatically when a cell frees (M3 unpacks at dusk)');

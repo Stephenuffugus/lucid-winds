@@ -65,6 +65,8 @@ export function attachPointer(canvas, api) {
     if (Math.abs(y - L.sy) <= 24) { api.command({ k: 'latch', open: !S.latchOpen }); return; }
     const src = sourceAt(L, S, x, y);
     if (src === 'sack') { api.inspect({ sack: true }); return; }
+    // a Spare Room's tell is running: a tap on a shelf Thing changes its mind
+    if (src !== null && src !== 'sack' && api.command({ k: 'point', slot: src })) return;
     if (src !== null) { api.inspect({ thing: S.shelf[src] }); return; }
     if (y >= L.shelfY && y < L.shelfY + L.tray && S.tools.shelf.sat.length) { api.inspect({ visitor: S.tools.shelf.sat[0] }); return; }
     const where = y < L.sy ? 'window' : 'table';

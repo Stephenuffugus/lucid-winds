@@ -2,18 +2,22 @@
 import { CELLS } from './fixed.js';
 import { FLIGHT, RECOVERY, PHASE, MAX_THINGS } from './rules.js';
 import { newThing, activeCount, ev } from './world.js';
+import { pointable } from './guests.js';
+// the guest whose Spare Room tell is running (the first, in order of arrival)
+export function roomTelling(S) { for (const id of S.guests) { const g = S.things[id]; if (g.gTell && g.gTell.kind === 'room' && S.tick < g.gTell.at) return g; } return null; }
 
 const okCell = (c) => Number.isInteger(c) && c >= 0 && c < CELLS;
 export function check(S, cmd) {
   if (!cmd || S.over) return false;
   if (cmd.k === 'latch') return typeof cmd.open === 'boolean';
   if (cmd.k === 'admit') return S.guests.indexOf(cmd.id) >= 0;
+  if (cmd.k === 'point') return Number.isInteger(cmd.slot) && cmd.slot >= 0 && cmd.slot < S.shelf.length && !!roomTelling(S) && pointable(S, cmd.slot);
   if (cmd.k !== 'throw') return false;
   if (S.tick < S.throwReadyAt) return false;
   if (S.tick + FLIGHT >= PHASE.dawn) return false;
   if (!cmd.roof && !okCell(cmd.cell)) return false;
   if (cmd.from === 'sack') return activeCount(S) < MAX_THINGS;
-  if (!Number.isInteger(cmd.from) || cmd.from < 0 || cmd.from > 6) return false;
+  if (!Number.isInteger(cmd.from) || cmd.from < 0 || cmd.from >= S.shelf.length) return false;
   if (S.tools.shelf.sat.length) return false;
   return S.shelf[cmd.from] !== 0;
 }
@@ -21,12 +25,17 @@ export function apply(S, cmd) {
   if (!check(S, cmd)) return false;
   if (cmd.k === 'latch') { S.latchOpen = cmd.open; if (cmd.open && S.admitAt < S.tick) S.admitAt = S.tick; ev(S, { t: 'latch', open: cmd.open }); }
   else if (cmd.k === 'admit') { S.admitNext = cmd.id; }
+  else if (cmd.k === 'point') { const g = roomTelling(S); g.gTell.slot = cmd.slot; ev(S, { t: 'point', id: g.id, slot: cmd.slot }); }
   else {
     let t;
-    if (cmd.from === 'sack') t = newThing(S, 'Tuber');
+    if (cmd.from === 'sack') {
+      t = newThing(S, 'Tuber');
+      // the Tuber guest's souvenir: one of the next five potatoes is born Legged
+      if (S.sackLegs) { S.sackLegs.left--; if (S.sackLegs.left === 0) { t.traits = ['Legged']; S.sackLegs = null; ev(S, { t: 'leggedPotato', id: t.id }); } }
+    }
     else { t = S.things[S.shelf[cmd.from]]; S.shelf[cmd.from] = 0; }
     t.owner = { k: 'flight', at: S.tick + FLIGHT };
-    t.mode = 'fly'; t.cell = -1;
+    t.mode = 'fly'; t.cell = -1; t.parked = false;
     const f = { id: t.id, from: cmd.from, land: S.tick + FLIGHT };
     if (cmd.roof) f.roof = true; else f.cell = cmd.cell;
     S.flights.push(f);
@@ -36,7 +45,7 @@ export function apply(S, cmd) {
     ev(S, { t: 'throw', id: t.id, from: cmd.from, cell: cmd.roof ? -1 : cmd.cell, roof: !!cmd.roof, land: f.land });
   }
   const rec = { tick: S.tick, k: cmd.k };
-  for (const key of ['from', 'cell', 'roof', 'open', 'id']) if (cmd[key] !== undefined) rec[key] = cmd[key];
+  for (const key of ['from', 'cell', 'roof', 'open', 'id', 'slot']) if (cmd[key] !== undefined) rec[key] = cmd[key];
   S.log.tonight.push(rec);
   return true;
 }

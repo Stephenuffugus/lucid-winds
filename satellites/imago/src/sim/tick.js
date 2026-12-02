@@ -5,6 +5,7 @@ import { apply } from './commands.js';
 import { spawnStep } from './visitors.js';
 import { landFlights } from './impact.js';
 import { admitStep } from './home.js';
+import { guestStep } from './guests.js';
 import { soilStep, ageStep, fixtureStep } from './contacts.js';
 import { moveStep } from './movers.js';
 import { parcelStep } from './place.js';
@@ -20,6 +21,7 @@ export function step(S, cmds) {
     spawnStep(S);
     landFlights(S);
     admitStep(S);
+    guestStep(S);
     soilStep(S);
     ageStep(S);
     moveStep(S);

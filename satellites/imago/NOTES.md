@@ -292,3 +292,28 @@ AudioWorklet on the master output:
   band below it, as the dev line does.
 - The first knock cycle after a guest arrives can start mid-motif (the picture's cycle is a clock, not the arrival).
 - No separate sliders, no captions for warning sounds (handoff accessibility list); no squatter or warning sounds beyond a thud.
+
+
+# M3: a crowded minute (builder of M3, 2 Dec 2026, late)
+
+## Decisions the builder made (where the handoff was silent)
+1. Guest clock: a guest's `gArr` is the tick it joined the queue. Bored from +600, out of patience at +1050; a mischief guest then
+   shows its tell for 60 ticks and acts at +1110. The night's one big rudeness is spent when the TELL starts, so two guests running
+   out of patience together cannot both be rude. Guests can be let in during the tell (that stops the mischief).
+2. Only real mischief spends the rudeness. A guest with no mischief (a plain Walker: the handoff's table has no row for it; a Fish or
+   Plant with legs, stubs) walks back at +1050 without a tell.
+3. "Walks back onto the plain and rests": it is placed by the placement rule from the door cell (row 0, column 3), with a fresh
+   resting episode, and is **parked**: a parked Thing does not walk even with legs. Parking ends when it changes form (or is
+   thrown). So a parked Walker sits down as a Sitter (Plant) on Soil, and, leaving Walker, keeps Legged and walks home again later.
+4. Which mischief, in this order: holding a passenger at a full shelf, unpack; an empty Spare Room, let itself in; then by family
+   (Egg hatch, Bone rattle, Tuber sack). A Spare Room facing a sat-on shelf only walks back.
+5. Egg: hatches by its own Time row (the hatch stream, the one allowed dice) and goes to the BACK of the queue with a fresh Polite clock.
+6. Bone: "the nearest visitor walks toward the house for 3 s" is read as: the walking visitor nearest the door (Manhattan, ties by
+   id) walks at double speed for 90 ticks (they always walk toward the house). The Rib Fence settles in row 0 by the placement rule
+   from the door cell but never on or over the door cell itself, so a mischief can never wall the house off.
+7. Tuber: which of the next five potatoes has legs is fixed, not rolled: the (1 + id mod 5)th sack throw from now. The sack's inspect
+   panel says it (part 7).
+8. Spare Room: it takes the slot of the Thing it tucks inside itself, so a full shelf stays full and nothing is lost. Default point
+   is the lowest slot holding a Thing that is not itself a container; `point` must name such a slot during the tell. With nothing to
+   point at it takes a free slot, else walks back.
+9. Hollow unpack: the payload joins the back of the queue (Polite); the Hollow Thing then walks back like any guest.
