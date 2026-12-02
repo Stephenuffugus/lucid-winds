@@ -1,7 +1,7 @@
-/* SNOWFOLD service worker: offline shell, single app file (pattern of satellites/wardian).
+/* SNIP-A-FLAKE service worker: offline shell, single app file (pattern of satellites/wardian).
 
    Host law (learned the hard way across this fleet):
-   - caches.keys() is ORIGIN-wide. Only ever delete snowfold-* caches, or
+   - caches.keys() is ORIGIN-wide. Only ever delete this game's own caches (the prefix below), or
      this worker wipes PadLab and every other satellite on lucidwinds.com.
    - Every fetch path must settle with a REAL Response. Never
      respondWith(undefined), never leave a navigation hanging on a dead fetch,
@@ -12,7 +12,7 @@
    Bump SHELL_VERSION on every deploy, AND the ?v= on the registration in
    index.html in lockstep — this host edge-pins bare sw.js URLs for 7 days. */
 
-const SHELL_VERSION = "snowfold-shell-20261201c";
+const SHELL_VERSION = "snowfold-shell-20261202j";
 const SFX_CACHE     = "snowfold-unused-v1"; // no recorded audio: every sound is synthesised
 const NAV_TIMEOUT_MS = 8000;
 
@@ -60,8 +60,8 @@ function offlineFallback() {
   return new Response(
     "<!DOCTYPE html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>" +
     "<body style='background:#0b1424;color:#e3ebf4;font-family:system-ui;display:flex;align-items:center;" +
-    "justify-content:center;height:100vh;margin:0;text-align:center'><div><h1 style='color:#f0b46a'>SNOWFOLD</h1>" +
-    "<p>Snowfold could not load.<br>Check your connection and reload.</p></div></body>",
+    "justify-content:center;height:100vh;margin:0;text-align:center'><div><h1 style='color:#f0b46a'>SNIP-A-FLAKE</h1>" +
+    "<p>Snip-A-Flake could not load.<br>Check your connection and reload.</p></div></body>",
     { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } }
   );
 }

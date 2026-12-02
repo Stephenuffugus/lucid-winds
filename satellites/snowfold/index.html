@@ -7,18 +7,18 @@
    file names all read this block. The manifest, sw.js and privacy.html cannot run script: RENAME.md says what to touch
    there, and test/play.mjs fails until they agree with it. */
 var SF_NAME = {
-  name: 'Snowfold',                       // the title everywhere
-  mark: ['Snow', 'fold'],                 // the wordmark: the first part in small caps, the second in amber italic
-  shareTitle: 'A paper snowflake',        // the title on the phone's share sheet
-  shareText: 'I cut you a snowflake.',    // the line sent with a link
-  file: 'snowfold'                        // saved pictures: snowfold.png, snowfold-window.png, ...
+  name: 'Snip-A-Flake',                   // the title everywhere
+  mark: ['Snip-A-', 'Flake'],             // the wordmark: the first part in small caps, the second in amber italic
+  shareTitle: 'A paper snowflake for you', // the title on the phone's share sheet
+  shareText: 'I cut you a paper snowflake. Open the link to watch it unfold.', // the line sent with a link
+  file: 'snip-a-flake'                    // saved pictures: snip-a-flake.png, snip-a-flake-window.png, ...
 };
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1424">
 <meta name="description" content="Fold paper into a wedge, snip it, and watch a snowflake open. Hang it in a winter window, print it, or send it to someone as a link.">
-<title>Snowfold</title>
-<link rel="manifest" href="./manifest.webmanifest?v=20261201a">
+<title>Snip-A-Flake</title>
+<link rel="manifest" href="./manifest.webmanifest?v=20261202j">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <style>
@@ -35,7 +35,7 @@ header{display:flex;align-items:center;gap:8px;padding:6px 10px 2px 12px;min-hei
 .ttl{display:flex;flex-direction:column;min-width:0}
 #dev{font-size:12px;color:var(--dim);letter-spacing:.02em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 h1{margin:0;font-weight:400;font-size:21px;letter-spacing:.16em;font-variant:small-caps;white-space:nowrap;color:var(--frost)}
-h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:normal;font-size:17px;margin:0 .1em}
+h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:normal;font-size:17px;margin:0 .1em 0 -.12em}
 .icon{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:transparent;display:grid;place-items:center;flex:none}
 .icon svg{width:22px;height:22px}
 .pill{height:48px;padding:0 18px;border-radius:24px;border:1px solid var(--line);background:#16243d;font-size:16px;flex:none}
@@ -76,6 +76,15 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .sw{width:48px;height:48px;border-radius:50%;border:2px solid transparent;padding:0}
 .sw.on{border-color:var(--amber);box-shadow:0 0 0 3px #111d31 inset}
+.szg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}
+.sz{background:#14223a;border:1px solid var(--line);border-radius:12px;padding:5px 3px 7px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px;line-height:1.1;min-height:48px}
+.sz canvas{width:100%;height:46px;display:block;border-radius:7px}
+.sz.on{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber)}
+.sz small{color:var(--dim);font-size:12px}
+/* the Scissors button: the scissors, and beside them the chosen size as a little cut */
+.szi{display:flex;align-items:center;gap:3px}
+#bSizeC{width:28px;height:18px;display:block;border-radius:3px}
+#sizePrev{position:fixed;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;display:none}
 .fo{min-width:72px;height:48px;border-radius:24px;border:1px solid var(--line);background:#14223a;font-size:16px}
 .fo.on{background:var(--frost);color:var(--ink)}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -143,7 +152,7 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
 <body>
 <div class="app" id="app">
   <header>
-    <div class="brand"><canvas id="logo" width="60" height="60" aria-hidden="true"></canvas><div class="ttl"><h1 id="mark">Snow<i>fold</i></h1><div id="dev"></div></div></div>
+    <div class="brand"><canvas id="logo" width="60" height="60" aria-hidden="true"></canvas><div class="ttl"><h1 id="mark">Snip-A-<i>Flake</i></h1><div id="dev"></div></div></div>
     <button class="icon" id="mute" aria-label="Sound is on" title="Sound"></button>
     <button class="pill" id="swap">Window</button>
   </header>
@@ -180,7 +189,7 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
 
     <button class="t" id="bUndo" disabled><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12h-2" transform="translate(0 -6)"/></svg>Undo</button>
     <button class="t" id="bRedo" disabled><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5"/><path d="M20 12H10a6 6 0 0 0 0 12h2" transform="translate(0 -6)"/></svg>Redo</button>
-    <button class="t" id="bSize" aria-label="Scissors size"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.6"/><circle cx="6" cy="6" r="2.6"/><path d="M8.2 16.6 20 6M8.2 7.4 20 18"/></svg><span id="bSizeL">Medium</span></button>
+    <button class="t" id="bSize" aria-label="Scissors"><span class="szi"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.6"/><circle cx="6" cy="6" r="2.6"/><path d="M8.2 16.6 20 6M8.2 7.4 20 18"/></svg><canvas id="bSizeC" aria-hidden="true"></canvas></span><span id="bSizeL">Fine</span></button>
     <button class="t" id="bPaper"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M4.6 7.8l14.8 8.4M4.6 16.2l14.8-8.4"/></svg>Paper</button>
     <button class="t go" id="bOpen"><svg viewBox="0 0 24 24"><path d="M12 21V8M12 21 6 6M12 21l6-15"/><path d="M4 13l-1.5-4M20 13l1.5-4"/></svg>Open it</button>
   </nav>
@@ -218,6 +227,15 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
   <button class="swr" id="stillSw" role="switch" aria-checked="false"><span class="k"></span><span>Still<small>Less movement on screen</small></span></button>
   <div class="btns"><button class="b go wide" id="paperDone">Done</button></div>
   <p style="margin:12px 0 0;text-align:center"><a href="./privacy.html" style="color:var(--dim);display:inline-block;padding:12px">Privacy: nothing leaves your phone</a></p>
+</div></div>
+
+<canvas id="sizePrev" aria-hidden="true"></canvas>
+<div class="veil hide" id="sizeV"><div class="sheet" role="dialog" aria-label="Scissors">
+  <h2>Scissors</h2>
+  <p>Tap a size to use it and see its true width on the paper above.</p>
+  <div class="szg" id="szPlain"></div>
+  <div class="szg hide" id="szEdged"></div>
+  <div class="btns"><button class="b go wide" id="sizeClose">Done</button></div>
 </div></div>
 
 <div class="veil hide" id="foldV"><div class="sheet" role="dialog" aria-label="Choose a fold">
@@ -268,7 +286,7 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
 
 <div id="print"></div>
 <script id="ps-core">
-/* SNOWFOLD core: the paper, the cuts, the pieces that fall, the link. No DOM here, so node can test it. */
+/* SNIP-A-FLAKE core: the paper, the cuts, the pieces that fall, the link. No DOM here, so node can test it. */
 var PS = (function () {
   'use strict';
   var RAD = 500;                    // paper radius in cells
@@ -358,8 +376,79 @@ var PS = (function () {
   }
   /* carve one stroke: every cell whose centre is within the blade half width of the path goes */
   var gone = 0;
+  /* FINE CUTS (2 Dec). A stroke with f set keeps its points in sixteenths of a cell and is joined by a smooth curve, a
+     centripetal Catmull-Rom spline through the kept points, sampled every half cell or less. Strokes without f are the
+     old kind (whole cells, straight pieces) and replay exactly as before. One function (path) gives the centre line to
+     the paper (carve), to the drawn edge (cutVec), to the gift replay and to the edged blades' wave, so they cannot
+     disagree. Plain + - * / and Math.sqrt only: a link cuts the same paper in every browser. */
+  var FQ = 16, FSTEP = 0.5;
+  function crSeg(p, i, n, out) {
+    /* the curve from point i to point i+1, its far end pushed onto out; the ends use a mirrored neighbour */
+    var x1 = p[i * 2], y1 = p[i * 2 + 1], x2 = p[i * 2 + 2], y2 = p[i * 2 + 3];
+    var x0 = i > 0 ? p[i * 2 - 2] : 2 * x1 - x2, y0 = i > 0 ? p[i * 2 - 1] : 2 * y1 - y2;
+    var x3 = i + 2 < n ? p[i * 2 + 4] : 2 * x2 - x1, y3 = i + 2 < n ? p[i * 2 + 5] : 2 * y2 - y1;
+    function kn(ax, ay, bx, by) { var d = Math.sqrt(Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay))); return d < 1e-4 ? 1e-4 : d; }
+    var t1 = kn(x0, y0, x1, y1), t2 = t1 + kn(x1, y1, x2, y2), t3 = t2 + kn(x2, y2, x3, y3);
+    var dx = x2 - x1, dy = y2 - y1, L = Math.sqrt(dx * dx + dy * dy), k = Math.ceil(L / FSTEP); if (k < 1) k = 1;
+    for (var j = 1; j <= k; j++) {
+      if (j === k) { out.push(x2, y2); break; }
+      var t = t1 + (t2 - t1) * j / k;
+      var a1x = ((t1 - t) * x0 + t * x1) / t1, a1y = ((t1 - t) * y0 + t * y1) / t1;
+      var a2x = ((t2 - t) * x1 + (t - t1) * x2) / (t2 - t1), a2y = ((t2 - t) * y1 + (t - t1) * y2) / (t2 - t1);
+      var a3x = ((t3 - t) * x2 + (t - t2) * x3) / (t3 - t2), a3y = ((t3 - t) * y2 + (t - t2) * y3) / (t3 - t2);
+      var b1x = ((t2 - t) * a1x + t * a2x) / t2, b1y = ((t2 - t) * a1y + t * a2y) / t2;
+      var b2x = ((t3 - t) * a2x + (t - t1) * a3x) / (t3 - t1), b2y = ((t3 - t) * a2y + (t - t1) * a3y) / (t3 - t1);
+      out.push(((t2 - t) * b1x + (t - t1) * b2x) / (t2 - t1), ((t2 - t) * b1y + (t - t1) * b2y) / (t2 - t1));
+    }
+  }
+  /* the centre line a stroke cuts along: the old kind as kept, a fine one as its curve */
+  function path(st) {
+    if (!st.f || st.p.length <= 4) return st.p;
+    if (st._pp && st._pp.src === st.p) return st._pp.pts;
+    var p = st.p, n = p.length / 2, out = [p[0], p[1]];
+    for (var i = 0; i + 1 < n; i++) crSeg(p, i, n, out);
+    try { Object.defineProperty(st, '_pp', { value: { src: p, pts: out }, enumerable: false, configurable: true, writable: true }); } catch (e) {}
+    return out;
+  }
+  /* the page's side of a fine cut: from the finger's points (cells, unrounded) keep as few points as let the curve
+     through them stay within tol cells of the finger's path, both ways. Points are sixteenths of a cell. */
+  function fitFine(raw, tol) {
+    var q = [], i, n;
+    for (i = 0; i < raw.length; i += 2) {
+      var x = Math.round(raw[i] * FQ) / FQ, y = Math.round(raw[i + 1] * FQ) / FQ;
+      x = x < LIM.lo ? LIM.lo : x > LIM.hi ? LIM.hi : x; y = y < LIM.lo ? LIM.lo : y > LIM.hi ? LIM.hi : y;
+      q.push(x, y);
+    }
+    n = q.length / 2; if (n <= 2) return n === 2 && q[0] === q[2] && q[1] === q[3] ? q.slice(0, 2) : q;
+    function dSeg(px, py, ax, ay, bx, by) { var dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = L ? ((px - ax) * dx + (py - ay) * dy) / L : 0; t = t < 0 ? 0 : t > 1 ? 1 : t; var ex = px - ax - t * dx, ey = py - ay - t * dy; return Math.sqrt(ex * ex + ey * ey); }
+    function dPoly(px, py, a, lo, hi) { var m = 1e9; if (hi === lo) return Math.sqrt((px - a[lo * 2]) * (px - a[lo * 2]) + (py - a[lo * 2 + 1]) * (py - a[lo * 2 + 1])); for (var k = lo; k < hi; k++) { var d = dSeg(px, py, a[k * 2], a[k * 2 + 1], a[k * 2 + 2], a[k * 2 + 3]); if (d < m) m = d; } return m; }
+    var keep = new Uint8Array(n), kq = simplifyIdx(raw, tol); for (i = 0; i < kq.length; i++) keep[kq[i]] = 1;
+    for (var round = 0; round < 40; round++) {
+      var idx = []; for (i = 0; i < n; i++) if (keep[i]) idx.push(i);
+      var kp = []; idx.forEach(function (j) { kp.push(q[j * 2], q[j * 2 + 1]); });
+      var added = 0;
+      for (var s = 0; s + 1 < idx.length; s++) {
+        var a = idx[s], b = idx[s + 1]; if (b - a < 2) continue;
+        var seg = [kp[s * 2], kp[s * 2 + 1]]; crSeg(kp, s, idx.length, seg);
+        var worst = -1, wi = -1, ns = seg.length / 2;
+        for (var r = a + 1; r < b; r++) { var d1 = dPoly(raw[r * 2], raw[r * 2 + 1], seg, 0, ns - 1); if (d1 > worst) { worst = d1; wi = r; } }
+        for (var u = 1; u < ns - 1; u++) { var d2 = dPoly(seg[u * 2], seg[u * 2 + 1], raw, a, b); if (d2 > worst) { worst = d2; wi = -2 - u; } }
+        if (worst > tol) {
+          if (wi < 0) { /* the curve strays from the path between points: keep the path point nearest that stray */
+            var su = -2 - wi, sx = seg[su * 2], sy = seg[su * 2 + 1], bd = 1e9; wi = a + 1;
+            for (r = a + 1; r < b; r++) { var dd = (q[r * 2] - sx) * (q[r * 2] - sx) + (q[r * 2 + 1] - sy) * (q[r * 2 + 1] - sy); if (dd < bd) { bd = dd; wi = r; } }
+          }
+          keep[wi] = 1; added++;
+        }
+      }
+      if (!added) break;
+    }
+    var out = [];
+    for (i = 0; i < n; i++) if (keep[i] && !(out.length && out[out.length - 2] === q[i * 2] && out[out.length - 1] === q[i * 2 + 1])) out.push(q[i * 2], q[i * 2 + 1]);
+    return out;
+  }
   function carve(g, m, st) {
-    var r = BRUSH[g.id][st.b], p = st.p, r2 = r * r, n = p.length / 2;
+    var r = BRUSH[g.id][st.b], p = path(st), r2 = r * r, n = p.length / 2;
     if (EDGE[st.b]) { var wk = edgeWalker(EDGE[st.b]), q = []; for (var w = 0; w < n; w++) q.push.apply(q, wk(p[w * 2], p[w * 2 + 1])); p = q; n = p.length / 2; }
     gone = 0;
     for (var k = 0; k < n; k++) {
@@ -425,7 +514,12 @@ var PS = (function () {
 
   /* Ramer Douglas Peucker on integer points; keeps first and last */
   function simplify(p, tol) {
-    var n = p.length / 2; if (n <= 2) return p.slice();
+    var k = simplifyIdx(p, tol), out = [];
+    for (var i = 0; i < k.length; i++) out.push(p[k[i] * 2], p[k[i] * 2 + 1]);
+    return out;
+  }
+  function simplifyIdx(p, tol) {
+    var n = p.length / 2; if (n <= 2) { var all = []; for (var a0 = 0; a0 < n; a0++) all.push(a0); return all; }
     var keep = new Uint8Array(n); keep[0] = keep[n - 1] = 1;
     var st = [[0, n - 1]];
     while (st.length) {
@@ -437,7 +531,7 @@ var PS = (function () {
       }
       if (md > tol) { keep[mi] = 1; st.push([a, mi], [mi, b]); }
     }
-    var out = []; for (var k = 0; k < n; k++) if (keep[k]) out.push(p[k * 2], p[k * 2 + 1]);
+    var out = []; for (var k = 0; k < n; k++) if (keep[k]) out.push(k);
     return out;
   }
   function clampI(v) { v = Math.round(v); return v < LIM.lo ? LIM.lo : v > LIM.hi ? LIM.hi : v; }
@@ -450,9 +544,10 @@ var PS = (function () {
     out.push(FOLDS.indexOf(sheet.fold), sheet.col | 0);
     vu(sheet.strokes.length);
     sheet.strokes.forEach(function (st) {
-      out.push(st.b); var n = st.p.length / 2; vu(n);
+      /* a fine stroke: blade | 16, points in sixteenths of a cell */
+      var f = st.f ? FQ : 1; out.push(st.f ? st.b | 16 : st.b); var n = st.p.length / 2; vu(n);
       var px = 0, py = 0;
-      for (var i = 0; i < n; i++) { var x = st.p[i * 2], y = st.p[i * 2 + 1]; vz(x - px); vz(y - py); px = x; py = y; }
+      for (var i = 0; i < n; i++) { var x = Math.round(st.p[i * 2] * f), y = Math.round(st.p[i * 2 + 1] * f); vz(x - px); vz(y - py); px = x; py = y; }
     });
     return new Uint8Array(out);
   }
@@ -461,23 +556,23 @@ var PS = (function () {
     if (!bytes || !ArrayBuffer.isView(bytes) || bytes.BYTES_PER_ELEMENT !== 1 || bytes.length < 3 || bytes.length > 60000) fail('size');
     var i = 0;
     function byte() { if (i >= bytes.length) fail('short'); return bytes[i++]; }
-    function vu() { var v = 0, sh = 0, b; do { if (sh > 14) fail('varint'); b = byte(); v |= (b & 127) << sh; sh += 7; } while (b & 128); return v; }
+    function vu() { var v = 0, sh = 0, b; do { if (sh > 21) fail('varint'); b = byte(); v |= (b & 127) << sh; sh += 7; } while (b & 128); return v; }
     function vz() { var u = vu(); return (u & 1) ? -((u + 1) / 2) : u / 2; }
     var fi = byte(); if (fi >= FOLDS.length) fail('fold');
     var col = byte(); if (col >= COLOURS.length) fail('colour');
     var ns = vu(); if (ns > LIM.strokes) fail('strokes');
     var strokes = [], total = 0;
     for (var s = 0; s < ns; s++) {
-      var b = byte(); if (b >= NB) fail('brush');
+      var b = byte(), fine = b & 16; b = b & ~16; if (b >= NB) fail('brush');
       var n = vu(); if (n < 1 || n > LIM.pts) fail('points');
       total += n; if (total > LIM.total) fail('total');
-      var p = new Array(n * 2), x = 0, y = 0;
+      var p = new Array(n * 2), x = 0, y = 0, q = fine ? FQ : 1;
       for (var k = 0; k < n; k++) {
         x += vz(); y += vz();
-        if (!isFinite(x) || !isFinite(y) || x < LIM.lo || x > LIM.hi || y < LIM.lo || y > LIM.hi) fail('range');
-        p[k * 2] = x; p[k * 2 + 1] = y;
+        if (!isFinite(x) || !isFinite(y) || x < LIM.lo * q || x > LIM.hi * q || y < LIM.lo * q || y > LIM.hi * q) fail('range');
+        p[k * 2] = x / q; p[k * 2 + 1] = y / q;
       }
-      strokes.push({ b: b, p: p });
+      strokes.push(fine ? { b: b, p: p, f: 1 } : { b: b, p: p });
     }
     if (i !== bytes.length) fail('trailing');
     return { fold: FOLDS[fi], col: col, strokes: strokes };
@@ -707,13 +802,13 @@ var PS = (function () {
     if (g.lin) o.push('<text x="14" y="' + (by + 5) + '" font-size="3.4">Keep some paper on both folded sides, or the figures will not hold hands.</text>');
     else o.push('<text x="14" y="' + (by + 5) + '" font-size="3.4">Never cut all the way along a dashed line: the pieces would come apart.</text>');
     if (flakeUrl) { o.push('<image href="' + flakeUrl + '" x="' + (g.lin ? 60 : 150) + '" y="' + (g.lin ? 228 : 236) + '" width="' + (g.lin ? 90 : 46) + '" height="' + (g.lin ? 40 : 46) + '" preserveAspectRatio="xMidYMid meet"/>'); }
-    o.push('<text x="196" y="289" font-size="3" fill="#777" text-anchor="end" font-style="italic">cut in ' + (typeof SF_NAME !== 'undefined' ? SF_NAME.name : 'Snowfold') + '</text>');
+    o.push('<text x="196" y="289" font-size="3" fill="#777" text-anchor="end" font-style="italic">cut in ' + (typeof SF_NAME !== 'undefined' ? SF_NAME.name : 'Snip-A-Flake') + '</text>');
     o.push('</svg>');
     return o.join('');
   }
 
   return { RAD: RAD, FOLDS: FOLDS, BRUSH: BRUSH, EDGE: EDGE, edgeWalker: edgeWalker, blade: blade, COLOURS: COLOURS, LIM: LIM, geo: geo, inside: inside, blank: blank,
-    carve: carve, carveSeg: carveSeg, islands: islands, replay: replay, area: area, simplify: simplify, clampI: clampI,
+    carve: carve, carveSeg: carveSeg, islands: islands, replay: replay, area: area, simplify: simplify, clampI: clampI, path: path, fitFine: fitFine, FQ: FQ,
     bytesOf: bytesOf, sheetOf: sheetOf, b64: b64, unb64: unb64, encodeRaw: encodeRaw, decodeRaw: decodeRaw,
     parseCode: parseCode, sameSheet: sameSheet, foldPoint: foldPoint, at: at, NB: NB, CHAIN: CHAIN, HOW: HOW, fullOf: fullOf,
     states: states, beats: beats, foldBySteps: foldBySteps, traceCuts: traceCuts, foldSteps: foldSteps, printSVG: printSVG };
@@ -726,7 +821,7 @@ if (typeof module !== 'undefined') module.exports = PS;
 var $ = function (id) { return document.getElementById(id); };
 var cv = $('cv'), cx = cv.getContext('2d');
 var RAD = PS.RAD, P = 6;                       // texture padding in cells, mirrored past each fold
-var DEV_LINE = 'In development, 1 Dec';       // the one switch for the "unseen work" label: set to '' to remove
+var DEV_LINE = '';       // the one switch for the "unseen work" label: set to '' to remove
 var reduce = false, reduceOS = false;
 try { reduceOS = reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 var KEY = 'snowfold', MAXHUNG = 12, FIRST_TIP = 'Drag across the folded paper to cut it.';
@@ -735,7 +830,7 @@ var KEY = 'snowfold', MAXHUNG = 12, FIRST_TIP = 'Drag across the folded paper to
 /* save.album keeps EVERY flake ever hung, oldest first: { c: link code, d: day hung, w: 0, or its place in the window
    (higher is newer) }. A picture from the first version is { lg: key into the old "sixfold" list, d, w }. save.hung is
    still written (the window's flakes, oldest first) so the live build reads this save the same if it is ever put back. */
-var save = { v: 1, draft: null, hung: [], album: null, mute: false, brush: 1, cuts: 0, taught: false, peek: false, flakes: 0, lastOpened: '' };
+var save = { v: 1, draft: null, hung: [], album: null, mute: false, brush: 0, cuts: 0, taught: false, peek: false, flakes: 0, lastOpened: '' };
 var OLD_KEY = 'paper' + '-snow';               // the working title until 22 Nov; read once, moved, removed
 function load() {
   try { if (localStorage.getItem(KEY) === null && localStorage.getItem(OLD_KEY) !== null) { localStorage.setItem(KEY, localStorage.getItem(OLD_KEY)); localStorage.removeItem(OLD_KEY); } } catch (e) {}
@@ -752,7 +847,7 @@ function load() {
     if (!a) save.album.push({ c: h.c, d: typeof h.d === 'string' ? h.d : '', w: nextW() });
   });
   streetState(); save.frame = save.frame | 0; if (!hasFrame(save.frame)) save.frame = 0;
-  if (blades().indexOf(save.brush) < 0) save.brush = 1;
+  if (blades().indexOf(save.brush) < 0) save.brush = 0;
   save.mute = !!save.mute; save.peek = !!save.peek; save.flakes = Math.max(0, save.flakes | 0);
 }
 /* A save that fails leaves the last good save in place (setItem writes all or nothing) and says so in plain words; what
@@ -808,7 +903,9 @@ function streetState() { var s = save.street; if (!s || typeof s !== 'object') s
 function gifts() { return DAYS.slice(0, streetState().open); }
 function hasPaper(i) { return i < 6 || gifts().some(function (d) { return d.p === i; }); }
 function hasFrame(i) { return i === 0 || gifts().some(function (d) { return d.f === i; }); }
-function blades() { var b = [0, 1, 2]; gifts().forEach(function (d) { if (d.b) b.push(d.b); }); return b; }
+/* the plain scissors, thin to bold (blade indexes: Hair 5, Thin 4, Fine 0, Medium 1, Bold 2; 3 stays valid in old links
+   but is not offered), then the edged ones the street has given */
+function blades() { var b = [5, 4, 0, 1, 2]; gifts().forEach(function (d) { if (d.b) b.push(d.b); }); return b; }
 /* how many windows may be open by now: in December the calendar (a window a day, up to the 24th); in any month, the
    player's own days of play; whichever is further, so nothing already reached is ever taken back */
 function nowDate() { return new Date(); }
@@ -862,7 +959,7 @@ function storeLegacy() { try { if (legacy.length) localStorage.setItem('sixfold'
 
 /* ---------------- the sheet being cut ---------------- */
 var sheet = { fold: 6, col: 0, strokes: [] }, g, mask, base, T, undo = [], redo = [], redoKept = null;
-function cloneSheet(s) { return { fold: s.fold, col: s.col, strokes: s.strokes.map(function (k) { return { b: k.b, p: k.p.slice() }; }) }; }
+function cloneSheet(s) { return { fold: s.fold, col: s.col, strokes: s.strokes.map(function (k) { return k.f ? { b: k.b, p: k.p.slice(), f: 1 } : { b: k.b, p: k.p.slice() }; }) }; }
 function setSheet(s) {
   /* the same fold keeps the zoom (undo, redo and a change of colour must not throw you back out) */
   var z = (g && L.fit && PS.geo(s.fold) === g) ? { r: L.s / L.fit.s, dx: L.ax - L.fit.ax, dy: L.ay - L.fit.ay } : null;
@@ -1014,8 +1111,8 @@ function crispTex(T, k, strokes) {
    so the caller sets the transform. */
 var CUT_EDGE = 0.22;
 function strokePts(st) {
-  if (!PS.EDGE[st.b]) return st.p;
-  var wk = PS.edgeWalker(PS.EDGE[st.b]), q = []; for (var i = 0; i < st.p.length; i += 2) q.push.apply(q, wk(st.p[i], st.p[i + 1])); return q;
+  var c = PS.path(st); if (!PS.EDGE[st.b]) return c;
+  var wk = PS.edgeWalker(PS.EDGE[st.b]), q = []; for (var i = 0; i < c.length; i += 2) q.push.apply(q, wk(c[i], c[i + 1])); return q;
 }
 function cutVec(c, g2, strokes) {
   /* where each copy may act: the strokes themselves only on the wedge (past a fold they cut air, not paper), their
@@ -1040,7 +1137,8 @@ function cutVec(c, g2, strokes) {
       /* through the midpoints, so a curve drawn as short straight pieces is drawn as the curve (the corners move in by
          well under the third of a cell that the paper was grown by) */
       c.moveTo(p[0], p[1]);
-      if (n === 2 || PS.EDGE[st.b]) for (var i = 1; i < n; i++) c.lineTo(p[i * 2], p[i * 2 + 1]);
+      /* a fine cut's path is already its curve, sampled every half cell: drawn through its points */
+      if (n === 2 || PS.EDGE[st.b] || st.f) for (var i = 1; i < n; i++) c.lineTo(p[i * 2], p[i * 2 + 1]);
       else { for (i = 1; i < n - 1; i++) c.quadraticCurveTo(p[i * 2], p[i * 2 + 1], (p[i * 2] + p[i * 2 + 2]) / 2, (p[i * 2 + 1] + p[i * 2 + 3]) / 2); c.lineTo(p[n * 2 - 2], p[n * 2 - 1]); }
       c.stroke();
     }
@@ -1050,6 +1148,12 @@ function cutVec(c, g2, strokes) {
 }
 /* the strokes the cut view's paper shows right now: the sheet's, and the one under the finger */
 function liveStrokes() { var s = sheet.strokes; return drag && drag.pts.length >= 2 ? s.concat([{ b: drag.b, p: drag.pts }]) : s; }
+/* where a fine cut's points are kept to: within this many screen pixels of the finger's path at the zoom it was cut at.
+   0.25 followed every tremble of a finger (a finger's own noise is about half a pixel) and made links over twice as long;
+   at 1 px corners stay corners, curves stay smooth at 6x and a typical flake's link is about 1.5 times the old integer one
+   (measured 2 Dec, NOTES: the FIT_PX table). A tuning constant only: a link cut with any value opens everywhere. */
+var FIT_PX = 1.0, MOVE_PX = 0.5;
+function clampF(v) { return v < PS.LIM.lo ? PS.LIM.lo : v > PS.LIM.hi ? PS.LIM.hi : v; }
 /* the cut view keeps a crisp copy of the folded paper at the screen's own pixels: redrawn whole when the view moves,
    and only where a cut changed it while cutting */
 var crisp = null;
@@ -1064,15 +1168,16 @@ function crispReady() {
   if (!g || !T || zoomTween || pinch || folding) return false;
   var key = [cv.width, cv.height, L.s, L.ax, L.ay, L.half, dpr, sheet.fold, sheet.col].join(',');
   if (!crisp || crisp.c.width !== cv.width || crisp.c.height !== cv.height) {
-    crisp = { c: document.createElement('canvas'), d: document.createElement('canvas'), key: '', dirty: null };
-    crisp.c.width = crisp.d.width = cv.width; crisp.c.height = crisp.d.height = cv.height;
-    crisp.x = crisp.c.getContext('2d'); crisp.dx = crisp.d.getContext('2d');
+    crisp = { c: document.createElement('canvas'), d: document.createElement('canvas'), e: document.createElement('canvas'), key: '', dirty: null };
+    crisp.c.width = crisp.d.width = crisp.e.width = cv.width; crisp.c.height = crisp.d.height = crisp.e.height = cv.height;
+    crisp.x = crisp.c.getContext('2d'); crisp.dx = crisp.d.getContext('2d'); crisp.ex = crisp.e.getContext('2d');
   }
   if (crisp.key !== key || crisp.T !== T) {
     var pts = wedgePts(g).map(function (p) { return toScreen(p[0], p[1]); }), r = [1e9, 1e9, -1e9, -1e9];
     pts.forEach(function (p) { r[0] = Math.min(r[0], p[0] * dpr); r[1] = Math.min(r[1], p[1] * dpr); r[2] = Math.max(r[2], p[0] * dpr); r[3] = Math.max(r[3], p[1] * dpr); });
     var pad = (P + 2) * L.s * dpr;
-    crisp.x.clearRect(0, 0, cv.width, cv.height); crisp.dx.clearRect(0, 0, cv.width, cv.height);
+    crisp.x.clearRect(0, 0, cv.width, cv.height); crisp.dx.clearRect(0, 0, cv.width, cv.height); crisp.ex.clearRect(0, 0, cv.width, cv.height);
+    crisp.offs = wallOffsets();
     crisp.key = key; crisp.T = T; crisp.dirty = [r[0] - pad, r[1] - pad, r[2] + pad, r[3] + pad];
   }
   if (crisp.dirty) {
@@ -1091,9 +1196,38 @@ function crispReady() {
         q.setTransform(dpr, 0, 0, dpr, 0, 0); q.translate(L.ax, L.ay); q.rotate(-L.half); wedgePath(q, g, 0, 0, L.s, 0.6 * L.s); q.fillStyle = '#000'; q.fill(); q.restore();
         if (!gifting) { q.save(); q.beginPath(); q.rect(x0, y0, w, h); q.clip(); q.setTransform(dpr, 0, 0, dpr, 0, 0); q.translate(L.ax, L.ay); q.rotate(-L.half); q.scale(L.s, -L.s); cutVec(q, g, liveStrokes()); q.restore(); }
       });
+      crispWall(x0, y0, x1, y1);
     }
   }
   return true;
+}
+/* THE PAPER'S THICKNESS. The folded stack shows under every cut as a darker wall. It was drawn as a few copies of the
+   dark paper, each a layer's step (1.1, 1.5 px) further down: wherever the paper narrows to a point (a cut that meets a
+   hole, a corner of the wedge) every copy showed its own point, and the wall read as a comb. Now the wall is one
+   continuous shape: the dark paper drawn at every whole device pixel along the same span, into its own canvas, redrawn
+   whole when the view moves and only around a cut while cutting. The span and the colours are the same as before. */
+function wallOffsets() {
+  var layers = Math.min(5, Math.round(g.copies / 4) + 1), dx = 1.1 * dpr, dy = 1.5 * dpr, o = [], seen = {};
+  var n = Math.max(1, Math.ceil(Math.max(dx, dy) * (layers - 1)));
+  for (var i = n; i >= 0; i--) {
+    var t = 1 + (layers - 1) * i / n, ox = Math.round(t * dx), oy = Math.round(t * dy), k = ox + ',' + oy;
+    if (!seen[k]) { seen[k] = 1; o.push([ox, oy]); }
+  }
+  return o;                                      /* the deepest first; the last is the first layer's step */
+}
+function crispWall(x0, y0, x1, y1) {
+  var o = crisp.offs, mx = 0, my = 0, i;
+  for (i = 0; i < o.length; i++) { if (o[i][0] > mx) mx = o[i][0]; if (o[i][1] > my) my = o[i][1]; }
+  /* the wall at (x, y) is the dark paper at (x - ox, y - oy): a change in x0..x1 reaches the wall up to the deepest step on */
+  var a = Math.max(0, x0), b = Math.max(0, y0), c = Math.min(cv.width, x1 + mx), d = Math.min(cv.height, y1 + my);
+  if (c <= a || d <= b) return;
+  var e = crisp.ex; e.clearRect(a, b, c - a, d - b);
+  for (i = 0; i < o.length; i++) {
+    var sx = a - o[i][0], sy = b - o[i][1], w = c - a, h = d - b, tx = a, ty = b;
+    if (sx < 0) { w += sx; tx -= sx; sx = 0; } if (sy < 0) { h += sy; ty -= sy; sy = 0; }
+    if (sx + w > cv.width) w = cv.width - sx; if (sy + h > cv.height) h = cv.height - sy;
+    if (w > 0 && h > 0) e.drawImage(crisp.d, sx, sy, w, h, tx, ty, w, h);
+  }
 }
 function texDirty(T2, m, bb) {                    // a cut near a fold also changes the mirrored margin
   var e = 2 * P + 3; texRegion(T2, m, bb[0] - e, bb[1] - e, bb[2] + e, bb[3] + e);
@@ -1325,21 +1459,20 @@ cv.addEventListener('pointerdown', function (e) {
      the edge (the guides do), and that must cut, not spin */
   if (save.peek && Math.hypot(q[0] - L.fx, q[1] - L.fy) < L.fr && !nearPaper(p)) { spinFlake(); return; }
   if (tremble) settleTremble();
+  /* a full flake takes no more cuts (a link holds 400, and its points and bytes are bounded too): the touch cuts nothing
+     and says so, so no cut is ever made that the link would drop. The hint warns from twenty cuts before. */
+  if (sheetFull()) { $('hint').textContent = FULL_LINE; vib([6, 40, 6]); return; }
   try { cv.setPointerCapture(e.pointerId); } catch (er) {}
-  p = [PS.clampI(p[0]), PS.clampI(p[1])];
-  drag = { id: e.pointerId, pts: [p[0], p[1]], travel: 0, last: p, sx: q[0], sy: q[1], dir: -Math.PI / 2, t: performance.now(), t0: performance.now(), open: 0, b: bladeNow() };
+  p = [clampF(p[0]), clampF(p[1])];
+  drag = { id: e.pointerId, pts: [p[0], p[1]], travel: 0, last: p, sx: q[0], sy: q[1], dir: -Math.PI / 2, t: performance.now(), t0: performance.now(), open: 0, b: bladeNow(), zs: L.s };          /* zs: the zoom the cut is made at, which its fit is true to */
   var rb = PS.blade(g, drag.b), bb = PS.carveSeg(g, mask, p[0], p[1], p[0], p[1], rb, rb * rb);
   if (PS.EDGE[drag.b]) { drag.walk = PS.edgeWalker(PS.EDGE[drag.b]); drag.wl = drag.walk(p[0], p[1]); }
   texDirty(T, mask, bb); flakeDirty = true; snip(0.3);
 });
 /* the blade a new cut uses: the chosen size (step 3 makes it finer when zoomed in) */
-function bladeNow() {
-  var z = L.s / L.fit.s, b = save.brush; if (z < 1.3 || PS.EDGE[b]) return b;
-  /* zoomed in, the scissors get finer: the blade keeps about the same width on screen */
-  var want = PS.blade(g, b) / z, best = b, bd = 1e9;
-  for (var i = 0; i < PS.NB; i++) { var r = PS.blade(g, i); if (r > PS.blade(g, b)) continue; var d = Math.abs(Math.log(r / want)); if (d < bd) { bd = d; best = i; } }
-  return best;
-}
+/* THE SIZE IS TRUE ON THE PAPER (2 Dec, the owner's ask): the chosen scissors cut the same width at every zoom; zoom only
+   changes how closely you look. Thinner cuts are chosen in the Scissors sheet (Hair and Thin). */
+function bladeNow() { return save.brush; }
 var touches = {}, pinch = null, gestureLock = false;
 function startPinch() {
   var ids = Object.keys(touches).slice(0, 2), a = touches[ids[0]], b = touches[ids[1]];
@@ -1358,7 +1491,7 @@ function placeView(s, lp, at) {
   L.s = s; L.ax = at[0] - s * (lp[0] * L.c - lp[1] * L.sn); L.ay = at[1] + s * (lp[1] * L.c + lp[0] * L.sn);
   if (s <= L.fit.s * 1.001) { L.ax = L.fit.ax; L.ay = L.fit.ay; }
   zoomBtns();
-  if (s > L.fit.s * 1.3 && !save.zoomTold) { save.zoomTold = true; persist(); $('hint').textContent = 'Zoomed in, the scissors cut finer.'; }
+  if (s > L.fit.s * 1.3 && !save.zoomTold) { save.zoomTold = true; persist(); $('hint').textContent = 'Zoomed in to look closer. The scissors cut just as wide; thinner ones are under Scissors.'; }
 }
 var zoomTween = null;
 function zoomBy(f, at) {
@@ -1374,8 +1507,10 @@ function stepZoom(dt) {
   L.s = z.from.s * Math.pow(z.to.s / z.from.s, u); L.ax = z.from.ax + (z.to.ax - z.from.ax) * u; L.ay = z.from.ay + (z.to.ay - z.from.ay) * u;
   if (z.t >= 1) zoomTween = null; zoomBtns();
 }
+var sizeBtnKey = '';
 function zoomBtns() {
   if (!L.fit) return; var z = L.s / L.fit.s;
+  var sk = L.fit.s.toFixed(3) + ',' + sheet.col + ',' + sheet.fold + ',' + save.brush; if (sk !== sizeBtnKey) { sizeBtnKey = sk; sizeButton(); }
   $('zIn').disabled = z >= ZMAX - 0.01; $('zOut').disabled = z <= 1.001; $('zFit').disabled = z <= 1.001;
 }
 $('zIn').onclick = function () { audio(); zoomBy(1.6); };
@@ -1416,9 +1551,9 @@ function nearPaper(p) {                 // within 70 cells of the wedge, in wedg
   var off = a < 0 ? -a : a - g.th; return r * Math.sin(Math.min(off, Math.PI / 2)) < M;
 }
 function moveTo(q) {
-  var p = toLocal(q[0], q[1]); p = [PS.clampI(p[0]), PS.clampI(p[1])];
+  var p = toLocal(q[0], q[1]); p = [clampF(p[0]), clampF(p[1])];
   var l = drag.last, d = Math.hypot(p[0] - l[0], p[1] - l[1]);
-  if (d < 1) return;
+  if (d * L.s < MOVE_PX) return;
   var r = PS.blade(g, drag.b), bb;
   if (drag.walk) {
     var w = drag.walk(p[0], p[1]), lx = drag.wl[0], ly = drag.wl[1]; bb = [1e9, 1e9, -1e9, -1e9];
@@ -1432,11 +1567,23 @@ function moveTo(q) {
   var before = drag.travel; drag.travel += d * L.s;          // in screen pixels: a snip every 16 px of finger travel
   if (Math.floor(drag.travel / 16) !== Math.floor(before / 16)) { snip(speed * L.s, drag.b); drag.open = 1; }
 }
+/* the points a fine cut keeps: the fewest that let its curve stay within FIT_PX screen pixels of the finger's path. A cut
+   so long that it would pass the link's limits (2000 points a cut, 20000 a sheet, 60000 bytes) is kept a little looser */
+function fineFit(raw, b, zs) {
+  var tol = Math.max(0.01, FIT_PX / (zs || L.s)), used = 0, i;
+  for (i = 0; i < sheet.strokes.length; i++) used += sheet.strokes[i].p.length / 2;
+  var room = Math.min(PS.LIM.pts, PS.LIM.total - used - 1), pts = PS.fitFine(raw, tol);
+  for (var k = 0; k < 12 && pts.length / 2 > Math.max(2, room); k++) { tol *= 2; pts = PS.fitFine(raw, tol); }
+  /* and the link: 12000 bytes is a 16000 character link even where it cannot be deflated */
+  function bytes() { return PS.bytesOf({ fold: sheet.fold, col: sheet.col, strokes: sheet.strokes.concat([{ b: b, p: pts, f: 1 }]) }).length; }
+  for (k = 0; k < 8 && tol < 0.8 && bytes() > 12000; k++) { tol *= 2; pts = PS.fitFine(raw, tol); }
+  return pts;
+}
 function endDrag(e) {
   if (!drag || (e && e.pointerId !== drag.id)) return;
-  var pts = PS.simplify(drag.pts, 0.8), b = drag.b; drag = null;
+  var b = drag.b, pts = fineFit(drag.pts, b, drag.zs); drag = null;
   pushUndo();
-  sheet.strokes.push({ b: b, p: pts });
+  sheet.strokes.push({ b: b, p: pts, f: 1 });
   // the committed shape is the replayed shape, so a shared link cuts exactly what you saw
   mask = base.slice();
   var gone = PS.carve(g, mask, sheet.strokes[sheet.strokes.length - 1]);
@@ -1524,10 +1671,9 @@ function drawFolded(c, shake) {
   var layers = Math.min(5, Math.round(g.copies / 4) + 1);
   if (crispReady()) {
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
-    for (var q = layers; q >= 1; q--) {
-      c.save(); if (q === layers) { c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 18 * dpr; c.shadowOffsetY = 8 * dpr; }
-      c.drawImage(crisp.d, Math.round((q * 1.1 + shake) * dpr), Math.round(q * 1.5 * dpr)); c.restore();
-    }
+    /* the wall (the dark paper's layers as one shape, see crispWall), its shadow on the table, then the top sheet */
+    c.save(); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 18 * dpr; c.shadowOffsetY = 8 * dpr;
+    c.drawImage(crisp.e, Math.round(shake * dpr), 0); c.restore();
     c.drawImage(crisp.c, Math.round(shake * dpr), 0); c.restore(); crispFrames++;
     return;
   }
@@ -2514,8 +2660,14 @@ function frame(now) {
 }
 
 /* ---------------- hints: teach by doing ---------------- */
+/* how full the sheet is against what a link can carry: cuts, points, and bytes (with room kept for one more long cut) */
+var FULL_LINE = 'This flake holds all the cuts it can. Open it, or Undo a cut to change one.';
+function sheetFull() {
+  var used = 0; for (var i = 0; i < sheet.strokes.length; i++) used += sheet.strokes[i].p.length / 2;
+  return sheet.strokes.length >= PS.LIM.strokes || used > PS.LIM.total - 200 || PS.bytesOf(sheet).length > 11000;
+}
 function hintNow() {
-  var h = '', n = sheet.strokes.length, taught = save.taught || save.flakes > 0;
+  var h = '', n = sheet.strokes.length, taught = save.taught || save.flakes > 0, left = PS.LIM.strokes - n;
   if (view === 'win') h = hungItems().length ? 'Tap a snowflake to send it, print it or save it.' : '';
   else if (view === 'album') h = '';
   else if (view === 'street') h = streetHint();
@@ -2523,6 +2675,8 @@ function hintNow() {
   else if (gifting) h = '';
   else if (guideNow() && !n) h = 'Cut along the dashes, from the dot.';
   else if (guideNow()) h = 'Now the small notch into the fold.';
+  else if (n && sheetFull()) h = FULL_LINE;
+  else if (left <= 20) h = left === 1 ? 'Room for one more cut on this flake.' : 'Room for ' + left + ' more cuts on this flake.';
   else if (!n) h = FIRST_TIP;
   else if (!taught && n >= 2) h = 'Now open it.';
   else if (n < 3) h = 'Cut in from the edges for points, or notch the folds for holes.';
@@ -2559,8 +2713,120 @@ $('sPic').onclick = function () {
 $('aWin').onclick = function () { audio(); setView('win'); rustle(0.3); };
 $('aCut').onclick = function () { audio(); $('wCut').onclick(); };
 $('wCut').onclick = function () { audio(); if (unlockedN() > 1 && !sheet.strokes.length) openPicker(); else setView('cut'); };
-var SIZES = ['Fine', 'Medium', 'Bold', '', '', '', 'Zigzag', 'Scallop'];
-$('bSize').onclick = function () { audio(); var bs = blades(); save.brush = bs[(bs.indexOf(save.brush) + 1) % bs.length]; $('bSizeL').textContent = SIZES[save.brush]; snip(0.2, save.brush); persist(); };
+var SIZES = ['Fine', 'Medium', 'Bold', 'Fine', 'Thin', 'Hair', 'Zigzag', 'Scallop'];
+/* a cut of blade b drawn the size it will be on the paper at the current zoom: the paper in its own colour, the cut
+   showing the dark of the table through it, along a gentle curve (edged blades along their own wave) */
+function drawCutTile(c, b, w, h, sc, wd) {
+  if (!w || !h || !g) return false;
+  var k = dpr || 1; c.width = Math.round(w * k); c.height = Math.round(h * k);
+  var s = sc || L.s || 1, r = PS.blade(g, b); if (wd) s = wd / (2 * r);
+  var cap = 2 * r * s > h * 0.62; if (cap) s = h * 0.62 / (2 * r);
+  var x = c.getContext('2d'), col = PS.COLOURS[sheet.col].rgb, pts = [], i;
+  x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, w, h);
+  x.fillStyle = 'rgb(' + col.join(',') + ')'; x.fillRect(0, 0, w, h);
+  var amp = PS.EDGE[b] ? 0.03 : 0.16, x0 = PS.EDGE[b] ? 0.04 : 0.12;
+  for (i = 0; i <= 32; i++) { var u = i / 32; pts.push((w * x0 + w * (1 - 2 * x0) * u) / s, (h * 0.5 + Math.sin(u * Math.PI * 2) * h * amp) / s); }
+  if (PS.EDGE[b]) { var wk = PS.edgeWalker(PS.EDGE[b]), q = []; for (i = 0; i < pts.length; i += 2) q.push.apply(q, wk(pts[i], pts[i + 1])); pts = q; }
+  x.save(); x.scale(s, s); x.globalCompositeOperation = 'destination-out'; x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = 2 * r;
+  x.beginPath(); x.moveTo(pts[0], pts[1]); for (i = 2; i < pts.length; i += 2) x.lineTo(pts[i], pts[i + 1]); x.stroke(); x.restore();
+  x.save(); x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#0b1424'; x.fillRect(0, 0, w, h); x.restore();
+  return cap;
+}
+function sizeButton() { $('bSizeL').textContent = SIZES[save.brush] || 'Fine'; var c = $('bSizeC'); drawCutTile(c, save.brush, c.clientWidth || 28, c.clientHeight || 18, L.fit ? L.fit.s : 0); }
+/* the width each tile draws its cut at, in CSS px: a ladder, so the five plain sizes are five clearly different widths in
+   their true order (to scale, Hair and Thin were one hairline). The true width is shown on the paper (drawSizePreview).
+   The edged blades sit between Thin and Fine, as their blade does. */
+var TILE_W = { 5: 1.2, 4: 3, 0: 6, 1: 11, 2: 18, 6: 4.5, 7: 4.5 };
+/* THE TRUE SIZE, ON THE PAPER: while the sheet is open, one sample cut of the chosen size is drawn at the current zoom on
+   the paper above the sheet, marked as a preview (a dashed amber outline). It is a picture on its own canvas: the sheet,
+   the paper and the undo list never see it. */
+var lastPrev = null;
+function drawSizePreview() {
+  var c = $('sizePrev'), vw = window.innerWidth, vh = window.innerHeight, k = dpr || 1;
+  if ($('sizeV').classList.contains('hide') || !g || view !== 'cut') { c.style.display = 'none'; return; }
+  c.style.display = 'block'; if (c.width !== Math.round(vw * k) || c.height !== Math.round(vh * k)) { c.width = Math.round(vw * k); c.height = Math.round(vh * k); }
+  var x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, vw, vh);
+  var top = $('sizeV').querySelector('.sheet').getBoundingClientRect().top, rc = cv.getBoundingClientRect();
+  var LH = 24, y0 = Math.max(rc.top + 8, 0), y1 = Math.min(top - 8, rc.bottom); if (y1 - y0 < 40 + LH) return;
+  var zb = $('zoomBox').classList.contains('hide') ? null : $('zoomBox').getBoundingClientRect();
+  var r = PS.blade(g, save.brush) * L.s, edge = PS.EDGE[save.brush], ew = edge ? edge.amp * L.s : 0, R = r + ew + 4;
+  /* a place is good when it is on the paper, below the label's line, above the sheet and clear of the zoom buttons */
+  function free(px, py, m) {
+    if (py - m < y0 + LH || py + m > y1 || px - m < 4 || px + m > vw - 4) return false;
+    if (zb && px + m > zb.left - 6 && px - m < zb.right + 6 && py + m > zb.top - 6 && py - m < zb.bottom + 6) return false;
+    for (var a = 0; a < 8; a++) { var q = toLocal(px + Math.cos(a * 0.785) * m - rc.left, py + Math.sin(a * 0.785) * m - rc.top); if (!PS.inside(g, q[0], q[1])) return false; }
+    var q0 = toLocal(px - rc.left, py - rc.top); return PS.inside(g, q0[0], q0[1]);
+  }
+  function sample(cx0, cy0, len, amp) { var o = []; for (var j = 0; j <= 40; j++) { var u = j / 40; o.push(cx0 - len / 2 + len * u, cy0 + Math.sin(u * Math.PI * 2) * amp); } return o; }
+  function fits(o, m) { for (var j = 0; j < o.length; j += 2) if (!free(o[j], o[j + 1], m)) return false; return true; }
+  /* the longest sample (and its wave, which shrinks as the blade grows) that fits somewhere in the band */
+  var pts = null, part = false, cyv, cxv, len, amp, ty, tx;
+  for (len = Math.min(rc.width * 0.5, 150); len >= 0 && !pts; len -= Math.max(4, len * 0.12)) {
+    amp = Math.max(0, Math.min(14, (y1 - y0) * 0.15, len * 0.12) - r * 0.25);
+    for (ty = 0; ty <= 12 && !pts; ty++) for (tx = 0; tx <= 22 && !pts; tx++) for (var sg = -1; sg <= 1 && !pts; sg += 2) {
+      cyv = (y0 + LH + y1) / 2 + (ty & 1 ? -1 : 1) * Math.ceil(ty / 2) * (y1 - y0) / 14; cxv = rc.left + rc.width / 2 + sg * tx * rc.width / 46;
+      var o = sample(cxv, cyv, len, amp); if (fits(o, R)) pts = o;
+    }
+    if (len < 4) break;
+  }
+  if (!pts) {
+    /* wider than any free space: a short piece of it at its true width, cut off at the paper's edge, and said so */
+    part = true; amp = 0; len = 0;
+    for (ty = 0; ty <= 12 && !pts; ty++) for (tx = 0; tx <= 22 && !pts; tx++) for (sg = -1; sg <= 1 && !pts; sg += 2) {
+      cyv = (y0 + LH + y1) / 2 + (ty & 1 ? -1 : 1) * Math.ceil(ty / 2) * (y1 - y0) / 14; cxv = rc.left + rc.width / 2 + sg * tx * rc.width / 46;
+      if (free(cxv, cyv, 6)) pts = sample(cxv, cyv, Math.min(rc.width * 0.3, 90), 0);
+    }
+    if (!pts) pts = sample(rc.left + rc.width / 2, (y0 + LH + y1) / 2, 60, 0);
+  }
+  if (edge) {                          // the wave, in paper cells, drawn at the zoom
+    var wk = PS.edgeWalker(edge), q2 = [];
+    for (i = 0; i < pts.length; i += 2) q2.push.apply(q2, wk(pts[i] / L.s, pts[i + 1] / L.s));
+    pts = q2.map(function (v) { return v * L.s; });
+  }
+  var i, mny = 1e9, mxy = -1e9, mnx = 1e9, mxx = -1e9; for (i = 0; i < pts.length; i += 2) { mny = Math.min(mny, pts[i + 1]); mxy = Math.max(mxy, pts[i + 1]); mnx = Math.min(mnx, pts[i]); mxx = Math.max(mxx, pts[i]); }
+  function path() { x.beginPath(); x.moveTo(pts[0], pts[1]); for (var j = 2; j < pts.length; j += 2) x.lineTo(pts[j], pts[j + 1]); }
+  x.save();
+  /* drawn only on the visible paper below the label's line and clear of the zoom buttons */
+  x.beginPath(); x.rect(0, y0 + LH, vw, y1 - y0 - LH);
+  if (zb) { x.rect(zb.right + 6, zb.top - 6, -(zb.width + 12), zb.height + 12); }
+  x.clip(); x.save(); x.translate(rc.left, rc.top); x.translate(L.ax, L.ay); x.rotate(-L.half); wedgePath(x, g, 0, 0, L.s, 0); x.restore(); x.clip();
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  path(); x.strokeStyle = '#f0b46a'; x.lineWidth = 2 * r + 5; x.setLineDash([5, 4]); x.stroke(); x.setLineDash([]);
+  path(); x.strokeStyle = '#0b1424'; x.lineWidth = Math.max(1, 2 * r); x.stroke();
+  x.restore();
+  /* the label on its own dark tab, on the line above everything the sample may cover: it never touches the outline */
+  var name = (SIZES[save.brush] || '').toLowerCase(), txt = part ? 'Part of a ' + name + ' cut: wider than this' : 'Preview: ' + name + ' at this zoom';
+  x.save(); x.font = '14px Georgia, serif'; var tw = x.measureText(txt).width + 16, lx = Math.max(4, Math.min(vw - 4 - tw, (mnx + mxx) / 2 - tw / 2));
+  if (zb && lx + tw > zb.left - 6 && lx < zb.right + 6 && y0 + LH > zb.top - 6 && y0 < zb.bottom + 6) lx = Math.max(4, zb.left - 6 - tw);
+  x.fillStyle = 'rgba(11,20,36,.82)'; x.beginPath(); if (x.roundRect) x.roundRect(lx, y0 + 1, tw, LH - 4, 8); else x.rect(lx, y0 + 1, tw, LH - 4); x.fill();
+  x.fillStyle = '#f0b46a'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(txt, lx + 8, y0 + 1 + (LH - 4) / 2);
+  x.restore();
+  lastPrev = { part: part, len: len, r: r, label: [lx, y0 + 1, tw, LH - 4], box: [mnx - r - 3, mny - r - 3, mxx + r + 3, mxy + r + 3], zb: zb ? [zb.left, zb.top, zb.right, zb.bottom] : null, band: [y0, y1] };
+}
+function openSizes() {
+  var plain = $('szPlain'), edged = $('szEdged'), tiles = []; plain.innerHTML = ''; edged.innerHTML = '';
+  blades().forEach(function (b) {
+    var e = document.createElement('button'); e.className = 'sz' + (b === save.brush ? ' on' : ''); e.setAttribute('data-b', b);
+    e.setAttribute('aria-label', SIZES[b] + ' scissors'); var c = document.createElement('canvas'); e.appendChild(c);
+    var lab = document.createElement('span'); lab.textContent = SIZES[b]; e.appendChild(lab);
+    e.onclick = function () {
+      if (b === save.brush && e.classList.contains('on')) { closeV('sizeV'); return; }      // a second tap keeps it
+      save.brush = b; persist(); sizeButton(); snip(0.2, b);
+      [].forEach.call(document.querySelectorAll('#sizeV .sz'), function (o) { o.classList.toggle('on', o === e); });
+      drawSizePreview();
+    };
+    (PS.EDGE[b] ? edged : plain).appendChild(e); tiles.push([c, b, lab]);
+  });
+  edged.classList.toggle('hide', !edged.children.length);
+  openV('sizeV');
+  tiles.forEach(function (t) { drawCutTile(t[0], t[1], t[0].clientWidth, t[0].clientHeight, 0, TILE_W[t[1]] || 6); });
+  drawSizePreview();
+}
+$('bSize').onclick = function () { audio(); openSizes(); };
+$('sizeClose').onclick = function () { closeV('sizeV'); };
+/* the preview goes with the sheet, however it closes (Done, a second tap, the dim outside) */
+new MutationObserver(function () { drawSizePreview(); }).observe($('sizeV'), { attributes: true, attributeFilter: ['class'] });
+window.addEventListener('resize', function () { drawSizePreview(); });
 $('bUndo').onclick = function () {
   audio(); var s = undo.pop(); if (!s) return;
   redo.push(cloneSheet(sheet)); syncUndo(); falling = []; folding = null;
@@ -2731,7 +2997,7 @@ $('paperDone').onclick = function () { closeV('paperV'); };
 var openedAt = 0;
 function openV(id) { openedAt = performance.now(); $(id).classList.remove('hide'); var b = $(id).querySelector('button'); if (b) try { b.focus({ preventScroll: true }); } catch (e) {} }
 function closeV(id) { $(id).classList.add('hide'); }
-['paperV', 'flakeV', 'picV', 'linkV', 'foldV', 'printV'].forEach(function (id) { $(id).addEventListener('click', function (e) { if (e.target === $(id) && performance.now() - openedAt > 400) closeV(id); }); });
+['paperV', 'flakeV', 'picV', 'linkV', 'foldV', 'printV', 'sizeV'].forEach(function (id) { $(id).addEventListener('click', function (e) { if (e.target === $(id) && performance.now() - openedAt > 400) closeV(id); }); });
 
 /* ---------------- one flake: send, save, print ---------------- */
 var current = null, currentFrom = '';
@@ -2950,18 +3216,18 @@ function giftStep(now, dt) {
   var N = gf.sheet.strokes.length, per = Math.max(0.18, Math.min(0.5, 5 / Math.max(1, N)));
   gf.t += Math.min(0.5, (now - (gf.last || now)) / 1000); gf.last = now; gf.done = gf.done || 0;   // the frame loop caps dt; this clock must not
   while (gf.k < N) {
-    var st = gf.sheet.strokes[gf.k], r = PS.blade(g, st.b), n = st.p.length / 2, segs = [], tot = 0;
-    for (var i = 1; i < n; i++) { var l = Math.hypot(st.p[i * 2] - st.p[i * 2 - 2], st.p[i * 2 + 1] - st.p[i * 2 - 1]); segs.push(l); tot += l; }
+    var st = gf.sheet.strokes[gf.k], sp = PS.path(st), r = PS.blade(g, st.b), n = sp.length / 2, segs = [], tot = 0;
+    for (var i = 1; i < n; i++) { var l = Math.hypot(sp[i * 2] - sp[i * 2 - 2], sp[i * 2 + 1] - sp[i * 2 - 1]); segs.push(l); tot += l; }
     var want = Math.min(1, gf.t / per) * tot, acc = 0;
     for (i = 0; i < segs.length && acc < want; i++) {          // carve the part of the path between done and want
       var s0 = Math.max(gf.done, acc), s1 = Math.min(want, acc + segs[i]);
       if (s1 > s0 && segs[i] > 0) {
-        var ax = st.p[i * 2], ay = st.p[i * 2 + 1], bx = st.p[i * 2 + 2], by = st.p[i * 2 + 3], u0 = (s0 - acc) / segs[i], u1 = (s1 - acc) / segs[i];
+        var ax = sp[i * 2], ay = sp[i * 2 + 1], bx = sp[i * 2 + 2], by = sp[i * 2 + 3], u0 = (s0 - acc) / segs[i], u1 = (s1 - acc) / segs[i];
         texDirty(T, mask, PS.carveSeg(g, mask, ax + (bx - ax) * u0, ay + (by - ay) * u0, ax + (bx - ax) * u1, ay + (by - ay) * u1, r, r * r));
       }
       acc += segs[i];
     }
-    if (n === 1) texDirty(T, mask, PS.carveSeg(g, mask, st.p[0], st.p[1], st.p[0], st.p[1], r, r * r));
+    if (n === 1) texDirty(T, mask, PS.carveSeg(g, mask, sp[0], sp[1], sp[0], sp[1], r, r * r));
     gf.done = want; flakeDirty = true;
     if (gf.t < per) { snip(0.5); break; }
     sheet.strokes.push(st); mask = base.slice(); PS.carve(g, mask, st); var res = PS.islands(g, mask); if (res.dropped) dropPieces(res.drop);
@@ -3003,7 +3269,7 @@ function iconCanvas(size, maskable) {
 /* ---------------- start ---------------- */
 document.title = SF_NAME.name;
 (function () { var h = $('mark'); h.textContent = SF_NAME.mark[0]; if (SF_NAME.mark[1]) { var i = document.createElement('i'); i.textContent = SF_NAME.mark[1]; h.appendChild(i); } h.setAttribute('aria-label', SF_NAME.name); })();
-load(); loadLegacy(); legacyToAlbum(); countPlayDay(); persist(); muteIcon(); reduce = reduceOS || !!save.still; $('dev').textContent = DEV_LINE; $('dev').classList.toggle('hide', !DEV_LINE); $('bSizeL').textContent = SIZES[save.brush] || 'Medium';
+load(); loadLegacy(); legacyToAlbum(); countPlayDay(); persist(); muteIcon(); reduce = reduceOS || !!save.still; $('dev').textContent = DEV_LINE; $('dev').classList.toggle('hide', !DEV_LINE); sizeButton();
 var start = { fold: 6, col: 0, strokes: [] };
 if (save.draft) { try { start = PS.decodeRaw(save.draft); } catch (e) {} }
 window.addEventListener('resize', function () { layout(); });
@@ -3020,7 +3286,7 @@ if (location.hash && location.hash.indexOf('#f=') === 0) {
 }
 requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=20261201c').catch(function () {}); });
+  window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=20261202j').catch(function () {}); });
 }
 /* test hooks: read only views and helpers, no game state can be set through them */
 window.Snowfold = { sheet: function () { return cloneSheet(sheet); }, peak: function () { var p = peak; peak = 0; return { peak: p, ctx: !!ac }; }, zoom: function () { return L.s / L.fit.s; },
@@ -3030,6 +3296,7 @@ window.Snowfold = { sheet: function () { return cloneSheet(sheet); }, peak: func
   album: function () { return { n: save.album.length, codes: save.album.map(function (a) { return a.c || a.lg; }), win: windowEntries().map(function (a) { return a.c || a.lg; }), err: storeErr }; }, icon: function (n, m) { return iconCanvas(n, m).toDataURL('image/png'); },
   picture: function () { return windowPicture(hungItems()).toDataURL('image/png'); } };
 window.Snowfold.crispFrames = function () { return crispFrames; };
+window.Snowfold.sizePrev = function () { return lastPrev; };
 window.Snowfold.frames = function () { return frames; };
 /* the bottom row's number boxes against the top of the snow bank, for any size (the screen's, or the picture's 1080 x 1920) */
 window.Snowfold.streetLabels = function (w, h) { var G = streetGeom(w || W, h || H, !!w); return { snowTop: G.snowTop, labels: [21, 22, 23, 24].map(function (d) { var c = dayCell(G, d); return { d: d, top: c.plate, bottom: c.plate + G.nfs + 2 * G.u }; }) }; };

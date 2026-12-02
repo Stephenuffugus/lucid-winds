@@ -1,6 +1,6 @@
 {
-  "name": "Snowfold",
-  "short_name": "Snowfold",
+  "name": "Snip-A-Flake",
+  "short_name": "Snip-A-Flake",
   "description": "Fold paper into a wedge, snip it, and watch a snowflake open. Hang it in a winter window, print it to cut for real, or send it to someone as a link.",
   "id": "/satellites/snowfold/",
   "start_url": "./",
