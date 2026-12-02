@@ -317,3 +317,15 @@ AudioWorklet on the master output:
    is the lowest slot holding a Thing that is not itself a container; `point` must name such a slot during the tell. With nothing to
    point at it takes a free slot, else walks back.
 9. Hollow unpack: the payload joins the back of the queue (Polite); the Hollow Thing then walks back like any guest.
+10. Hollow gets a passenger the way the Spare Room does: a WALKING Hollow Thing (it needs legs) with a free slot picks up the resting
+    Thing on the cell it walks over. The handoff gives Hollow a slot but no way to fill it; this is the simplest one, and it is what
+    gives night one a real path to the "Hollow at a full shelf" mischief. Neither picks up a fixture or another container (a Spare
+    Room, or anything Hollow), so no container is ever inside a container.
+11. A passenger is let out by the placement rule from the container's landing cell, after the lays and the bounce (roof throw: from
+    the door cell). A container that stops being one (a Spare Room that sits down as a Sitter, a Hollow trait pushed out, a container
+    turned fixture) lets its passenger out at the end of that tick, from its own cell.
+12. A Spare Room that ages again does nothing (it is already that form). Its name with traits drops "The": "Heavy Spare Room".
+13. **Night one's canon changed under this rule, said plainly:** the first homecomer of the first-night proof becomes a Walker at
+    tick 1272 and walks; Walker + Time (720 ticks, walking counts, ENGINEERING 3.4) fires at 1992, 30 ticks before it knocks. So the
+    first Thing home on night one is now The Spare Room, not a Walker. Not changed by me: the lever is the Walker's age delay or
+    "walking does not age"; the director's call.

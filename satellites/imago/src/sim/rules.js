@@ -31,7 +31,7 @@ export const BECOME = {
     Water: stub('Bloom', 'M3'), Light: stub('The Long Wrist', 'M4'), Wind: stub('Forwarding Addresses', 'M5'), Press: stub('Welcome Tongue', 'M3'),
   },
   Walker: {
-    Time: stub('The Spare Room', 'M3'),
+    Time: { op: 'morph', to: 'Walker', variant: 'The Spare Room' }, // a container: one passenger (containers.js)
     Soil: { op: 'sitter', to: 'Plant', variant: 'Sitter' }, // only when parked (a guest that walked back) or pinned (M6)
     Water: stub('Trouser Fish', 'M3'), Light: stub('Shadow Twin', 'M4'), Wind: stub('Tumbler', 'M5'), Press: stub('Egg (folded)', 'M3'),
   },
@@ -50,7 +50,7 @@ export const BECOME = {
 export const STUBS = [];
 for (const f of FAMS) for (const c of Object.keys(BECOME[f])) if (BECOME[f][c].op === 'stub') STUBS.push(f + '/' + c + ': ' + BECOME[f][c].name + ' (' + BECOME[f][c].ms + ')');
 STUBS.push('Walker/Soil: Sitter when pinned by the finger (M6); built for a parked Walker (a guest that walked back)');
-STUBS.push('Traits Slick, Hollow, Shadowed, Many, Loud, Glass: recorded and shown, no effect (M3/M6)');
+STUBS.push('Traits Slick, Shadowed, Many, Loud, Glass: recorded and shown, no effect (M6); Hollow is built (M3)');
 STUBS.push('Husks: an emptied Usher stands as a signpost with no effect (M3)');
 STUBS.push('Guest mischief of a Fish with legs (drinks the glass) and a Plant with legs (the flower box): need the glass and a second night; for now they walk back and rest');
 STUBS.push('Guest settings Gentle and Rude: only Proper is built (one big rudeness a night)');

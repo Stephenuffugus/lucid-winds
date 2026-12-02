@@ -2,7 +2,8 @@
 import { COLS, ROWS, colOf, rowOf, cellOf, cellAt, DOOR_CELL } from './fixed.js';
 import { LEAVES, LAY_COOLDOWN, VISITORS } from './rules.js';
 import { ev } from './world.js';
-import { findCell, restAt, placeOrParcel, rowBehind } from './place.js';
+import { findCell, restAt, placeOrParcel, rowBehind, arrive } from './place.js';
+import { release } from './containers.js';
 
 export function footprint(gen, cell) {
   const c0 = colOf(cell), r0 = rowOf(cell), out = [];
@@ -68,6 +69,7 @@ export function landFlights(S) {
       for (const vid of sitters) { S.stats.hits++; lay(S, S.visitors[vid], t, DOOR_CELL); }
       const at = placeOrParcel(S, t, DOOR_CELL, true);
       ev(S, { t: 'land', id: t.id, cell: at, roof: true, hits: sitters });
+      release(S, t, DOOR_CELL, 'impact');
       continue;
     }
     const fp = footprint(t.gen, f.cell);
@@ -80,5 +82,6 @@ export function landFlights(S) {
     for (const vid of hits) { S.stats.hits++; const v = S.visitors[vid]; lay(S, v, t, rowBehind(cellAt(v.x, v.z))); }
     const at = placeOrParcel(S, t, hits.length ? rowBehind(f.cell) : f.cell, true);
     ev(S, { t: 'land', id: t.id, cell: at, target: f.cell, hits });
+    release(S, t, at >= 0 ? at : f.cell, 'impact');
   }
 }

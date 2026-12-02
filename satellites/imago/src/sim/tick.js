@@ -9,6 +9,7 @@ import { guestStep } from './guests.js';
 import { soilStep, ageStep, fixtureStep } from './contacts.js';
 import { moveStep } from './movers.js';
 import { parcelStep } from './place.js';
+import { spillStep } from './containers.js';
 import { phaseOf, dawn } from './night.js';
 
 export function step(S, cmds) {
@@ -27,6 +28,7 @@ export function step(S, cmds) {
     moveStep(S);
     fixtureStep(S);
     parcelStep(S);
+    spillStep(S);
   }
   S.tick++;
   if (S.tick >= NIGHT) { S.over = true; S.events.push({ t: 'over' }); }

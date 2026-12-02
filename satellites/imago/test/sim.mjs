@@ -6,6 +6,7 @@ import { restAt } from '../src/sim/place.js';
 import { spawn } from '../src/sim/visitors.js';
 import { invariants } from './invariants.mjs';
 import { joinGuests, moodOf } from '../src/sim/guests.js';
+import { become } from '../src/sim/contacts.js';
 
 let pass = 0, fail = 0;
 function t(name, fn) {
@@ -57,7 +58,7 @@ t('first-night proof, scripted (first-fish.json)', () => {
   eq(usher.stack.length, 0, 'the Usher is empty');
   eq(usher.state, 'husk', 'and stands as a husk');
   eq(S.things[lays2[0].thing].traits, ['Legged'], 'a Walker striker leaves Legged on what is laid');
-  eq(formsOf(fish), ['Fish', 'Fishplant', 'Walker'], 'its forms');
+  eq(formsOf(fish), ['Fish', 'Fishplant', 'Walker', 'The Spare Room'], 'its forms (M3: its 24 s as a Walker run out 30 ticks before it knocks)');
 });
 
 t('the homecomer is Heavy Slick Rooting, 2nd generation', () => {
@@ -65,7 +66,7 @@ t('the homecomer is Heavy Slick Rooting, 2nd generation', () => {
   run(S, [{ tick: 900, k: 'throw', from: 'sack', cell: 45 }, { tick: 1500, k: 'latch', open: true }], 2100);
   const th = S.things[S.shelf[0]];
   eq(th.traits, ['Heavy', 'Slick', 'Rooting']);
-  eq(nameOf(th), 'Heavy Slick Rooting Walker, 2nd generation');
+  eq(nameOf(th), 'Heavy Slick Rooting Spare Room, 2nd generation');
 });
 
 t('Soil fires once per resting episode; a fresh rest makes a Tree, which lays Eggs', () => {
@@ -255,10 +256,10 @@ t('save in the middle, load, finish: the same hash as the unbroken night', () =>
 t('every unbuilt becoming is listed in STUBS and changes nothing', () => {
   ok(STUBS.length >= 20, 'stubs listed: ' + STUBS.length);
   const S = quiet();
-  const w = put(S, 'Walker', 0, 7); w.age = 719;
-  const before = JSON.stringify(w.lineage);
-  step(S);
-  eq(JSON.stringify(w.lineage), before); ok(S.events.some((e) => e.t === 'stub' && e.name === 'The Spare Room'));
+  const w = put(S, 'Walker', 0, 7);
+  const before = JSON.stringify(w);
+  S.events = []; eq(become(S, w, 'Water'), false);
+  eq(JSON.stringify(w), before); ok(S.events.some((e) => e.t === 'stub' && e.name === 'Trouser Fish'));
 });
 
 // ---- M3 part 1: guests have moods ----
@@ -340,6 +341,48 @@ t('M3.1 anything Hollow at a full shelf unpacks on the sill: its payload joins t
   watch(S, 1111);
   ok(evs.some((x) => x.t === 'mischief' && x.kind === 'unpack'));
   eq(h.pay, []); eq(q.owner.k, 'guest'); eq(S.guests, [q.id]); eq(h.owner.k, 'world');
+});
+
+// ---- M3 part 2: containers ----
+t('M3.2 Walker + Time is The Spare Room: it picks up the next resting Thing whole, carries it home, and lets it out on impact', () => {
+  const S = quiet();
+  const f = put(S, 'Fish', 3, 3, { traits: ['Sharp'] }); f.latch.soil = true; f.agedOut = true;
+  const w = put(S, 'Walker', 3, 6); w.age = 719;
+  watch(S, 1);
+  eq(w.variant, 'The Spare Room'); eq(w.fam, 'Walker'); eq(w.traits, [], 'same family: no trait');
+  ok(until(S, () => w.pay.length > 0, 600), 'it meets the Fish');
+  eq(f.owner, { k: 'in', at: w.id }); eq(f.traits, ['Sharp'], 'carried whole'); eq(S.occ[cellOf(3, 3)], 0);
+  ok(until(S, () => w.owner.k === 'guest', 600), 'home with its passenger');
+  apply(S, { k: 'latch', open: true }); watch(S, 1);
+  eq(w.owner.k, 'shelf'); eq(f.owner, { k: 'in', at: w.id }, 'the passenger stays inside on the shelf');
+  watch(S, 30);
+  ok(apply(S, { k: 'throw', from: w.owner.at, cell: cellOf(1, 4) }));
+  watch(S, 13);
+  eq(w.cell, cellOf(1, 4)); eq(f.owner.k, 'world'); eq(w.pay, []);
+  ok(evs.some((e) => e.t === 'release' && e.passenger === f.id && e.why === 'impact'));
+  eq(Math.max(Math.abs(f.cell % 7 - 1), Math.abs(Math.trunc(f.cell / 7) - 4)), 1, 'by the placement rule, next to it');
+});
+
+t('M3.2 Hollow: one payload slot, released on impact (a roof throw too); no container inside a container', () => {
+  const S = quiet();
+  const h = newThing(S, 'Bone', { traits: ['Hollow'], owner: { k: 'shelf', at: 0 } }); S.shelf[0] = h.id;
+  const q = newThing(S, 'Egg', { owner: { k: 'in', at: h.id } }); h.pay = [q.id];
+  ok(apply(S, { k: 'throw', from: 0, roof: true })); watch(S, 13);
+  eq(q.owner.k, 'world'); eq(Math.trunc(q.cell / 7), 0, 'out at the sill');
+  const room = put(S, 'Walker', 5, 6, { variant: 'The Spare Room' });
+  const hol = put(S, 'Fish', 5, 3, { traits: ['Hollow'] }); hol.latch.soil = true; hol.agedOut = true;
+  const plain = put(S, 'Fish', 5, 2); plain.latch.soil = true; plain.agedOut = true;
+  ok(until(S, () => room.pay.length > 0, 900));
+  eq(room.pay, [plain.id], 'it walked over the Hollow Fish and took the plain one'); eq(hol.owner.k, 'world');
+});
+
+t('M3.2 a container that stops being one lets its passenger out (a Spare Room sits down as a Sitter)', () => {
+  const S = quiet();
+  const r = put(S, 'Walker', 2, 2, { variant: 'The Spare Room' }); r.parked = true;
+  const p = newThing(S, 'Tuber', { owner: { k: 'in', at: r.id } }); r.pay = [p.id];
+  watch(S, 61);
+  eq(r.variant, 'Sitter'); eq(r.pay, []); eq(p.owner.k, 'world');
+  ok(evs.some((e) => e.t === 'release' && e.why === 'spill'));
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

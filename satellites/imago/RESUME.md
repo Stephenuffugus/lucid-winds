@@ -3,7 +3,10 @@ Decisions and numbers: NOTES, "M3: a crowded minute". `node test/sim.mjs` grows 
 - [x] 1. Guests have moods (`src/sim/guests.js`): Polite 600, Bored 450, a 60 tick tell, mischief once, walk back parked; one big
       rudeness a night (Proper). Egg, Bone, Tuber, Spare Room, Hollow unpack built; Fish and Plant with legs in STUBS. Walker+Soil
       parked = Sitter. `{k:"point", slot}` during a Spare Room tell (the pointer sends it on a shelf tap).
-- [ ] 2. Containers. - [ ] 3. The Previous Version. - [ ] 4. The no-path rule. - [ ] 5. The husk signpost.
+- [x] 2. Containers (`src/sim/containers.js`): Walker+Time = The Spare Room; Spare Room and Hollow carry one passenger (owner `in`
+      at the container's id), pick up the resting Thing they walk over, release it on impact or when they stop being containers.
+      NOTE: night one's first homecomer now becomes a Spare Room 30 ticks before it knocks (its 24 s as a Walker run out on the walk).
+- [ ] 3. The Previous Version. - [ ] 4. The no-path rule. - [ ] 5. The husk signpost.
 - [ ] 6. The Bent shelf. - [ ] 7. Finding things. - [ ] 8. Growth limits. - [ ] fuzz 1000, crowded.mjs, bots.
 
 # Sound (2 Dec 2026, late; branch `imago-sound`, the sound builder)

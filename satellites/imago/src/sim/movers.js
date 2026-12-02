@@ -4,6 +4,7 @@ import { WALK, VINE_SLOW } from './rules.js';
 import { hasLegs, ev } from './world.js';
 import { placeOrParcel } from './place.js';
 import { arriveHome } from './home.js';
+import { pickup } from './containers.js';
 
 const INF = 9999;
 const blocked = (S, cell) => { const id = S.occ[cell]; return id !== 0 && !!S.things[id].fix && S.things[id].fix.blocks; };
@@ -82,6 +83,7 @@ export function moveStep(S) {
     if (t.traits.indexOf('Heavy') >= 0) sp = Math.trunc(sp / 2);
     if (slowed(S, t)) sp = Math.trunc(sp / 2);
     if (moveMover(S, t, sp, t.traits.indexOf('Slick') >= 0)) arriveHome(S, t);
+    else pickup(S, t);
   }
   for (const vid of S.visitorIds) {
     const v = S.visitors[vid];

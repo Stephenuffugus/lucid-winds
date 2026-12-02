@@ -11,7 +11,8 @@ export function ordinal(n) {
 }
 export function nameOf(t) {
   const pre = t.traits.length ? t.traits.join(' ') + ' ' : '';
-  return pre + formName(t) + ', ' + ordinal(t.gen) + ' generation';
+  const form = pre && formName(t).indexOf('The ') === 0 ? formName(t).slice(4) : formName(t); // "Heavy Spare Room", not "Heavy The Spare Room"
+  return pre + form + ', ' + ordinal(t.gen) + ' generation';
 }
 export function formsOf(t) {
   const out = [];
