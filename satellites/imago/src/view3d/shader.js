@@ -10,6 +10,9 @@ uniform vec2 uRes; uniform float uTime; uniform vec4 uPhase;
 uniform vec4 uCellA[56]; uniform vec4 uCellB[56];
 uniform vec4 uMovA[24]; uniform vec4 uMovB[24]; uniform vec4 uMovC[24]; uniform int uMovN;
 uniform vec4 uRing[4]; uniform vec4 uAim;
+uniform vec4 uVP;    // the rectangle being drawn, in buffer pixels: the whole window, or the round close shot
+uniform vec4 uPort;  // the close shot of a guest at the glass: on, body form, eye seed, glance (0 at you, 1 down at the sack)
+uniform vec4 uPort2; // knock lean, seconds since it came, leg length, grow (0 to 1)
 out vec4 fragColor;
 #define PI 3.14159265
 float hash1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -41,7 +44,7 @@ vec3 house(vec3 p,vec3 n){vec3 l=vec3(0.,11.,-10.)-p;float dl=length(l);l/=dl;
 vec3 eyeOf(float c){
   if(c<1.5)return vec3(-.15,2.15,-1.95);     // Tuber
   if(c<2.5)return vec3(1.85,.98,-.3);        // Fish
-  if(c<3.5)return vec3(1.15,.92,-.8);        // Plant
+  if(c<3.5)return vec3(1.55,.95,-.55);       // Plant
   if(c<5.5)return vec3(0.,1.95,-1.12);       // Egg
   if(c<6.5)return vec3(0.,2.42,-1.3);        // Bone
   if(c<10.5)return vec3(-.15,1.65,-1.95);    // Potato Vine
@@ -324,9 +327,65 @@ void eyeMat(float c,vec3 q,float seed,vec3 lookFrom,inout vec3 alb,inout float s
   alb=mix(skin,mix(eye,skin*.8,lid),inside);alb=mix(alb,skin*.4,rim);
   if(lid<.5&&inside>.5){spec=1.1;gloss=140.;sss=0.;}
 }
+// ---------- the close shot: a guest at the glass, lit by your own window ----------
+float mapP(vec3 p){
+  vec3 q=p;q.xz*=rot(1.5708);
+  float code=uPort.y,L=uPort2.z;
+  float hipX=code>2.5&&code<3.5?.99:0.;
+  vec3 b=q-vec3(0.,L,0.);b.xy*=rot(-uPort2.x*.13);
+  float body=F(code,b,0.);
+  float lg=legs(q,hipX,L,0.,0.).x;
+  gQ=b;gAux=lg<body?3.:0.;
+  return smin(body,lg,.12)*.85;
+}
+void portrait(vec2 uv){
+  float r=length(uv);
+  if(r>1.)discard;
+  float code=uPort.y,L=uPort2.z;
+  vec3 E=eyeOf(code);
+  vec3 ew=vec3(E.z,L+E.y,-E.x);
+  vec3 ro=ew+normalize(vec3(ew.x*.9,.1,-1.))*5.6;
+  vec3 tg=vec3(ew.x*.6,L+E.y*.9+.35,0.);
+  vec3 fw=normalize(tg-ro),rt=normalize(cross(vec3(0.,1.,0.),fw)),up=cross(fw,rt);
+  vec3 rd=normalize(uv.x*rt+uv.y*up+2.1*fw);
+  float t=2.;bool hit=false;
+  for(int i=0;i<72;i++){float h=mapP(ro+rd*t);if(h<.004){hit=true;break;}t+=h;if(t>26.)break;}
+  vec3 col;
+  if(hit){
+    vec3 p=ro+rd*t;mapP(p);vec3 q=gQ;float aux=gAux;
+    vec2 e=vec2(1.,-1.)*.004;
+    vec3 n=normalize(e.xyy*mapP(p+e.xyy)+e.yyx*mapP(p+e.yyx)+e.yxy*mapP(p+e.yxy)+e.xxx*mapP(p+e.xxx));
+    vec3 alb;float spec,gloss,sss;
+    if(aux>2.5){alb=mix(vec3(.1,.08,.08),vec3(.5,.4,.28),smoothstep(-2.4,-.1,q.y));spec=.4;gloss=40.;sss=0.;}
+    else{formMat(code,q,n,0.,alb,spec,gloss,sss);
+      vec3 camL=vec3(-ro.z,ro.y-L,ro.x);
+      camL=mix(camL,E+vec3(3.,-9.,2.),uPort.w);
+      eyeMat(code,q,uPort.z,camL,alb,spec,gloss,sss);}
+    vec3 kl=normalize(ro+vec3(1.5,3.5,0.)-p);                       // the light of your room
+    float kd=clamp((dot(n,kl)+sss*.5)/(1.+sss*.5),0.,1.);
+    vec3 warm=mix(vec3(1.5,1.02,.6),vec3(1.75,1.08,.5),uPhase.x);
+    col=alb*(warm*kd*1.25+AMB*1.3+SUNC*max(dot(n,SUN),0.)*.5);
+    col+=SUNC*.55*pow(1.-max(dot(n,-rd),0.),2.5)*smoothstep(-.2,.6,dot(n,normalize(vec3(-.4,.3,.85))));  // the night behind it
+    col+=warm*pow(max(dot(n,normalize(kl-rd)),0.),gloss)*spec;
+  }else{
+    col=rd.y>-.02?sky(rd):mix(vec3(.3,.28,.3),vec3(.12,.16,.3),uPhase.x)*(1.+.5*smoothstep(-.5,-.02,rd.y));
+    col=mix(col,vec3(.9,.6,.3)*.35,smoothstep(-.02,-.5,rd.y)*.5*uPhase.x);
+  }
+  col=col/(1.+col*.55)*1.28;
+  col=pow(clamp(col,0.,1.),vec3(.4545));
+  col=mix(col,col*col*(3.-2.*col),.42);
+  col*=1.-.35*smoothstep(.55,.95,r);
+  // the glass, and the frame of the peephole
+  col+=vec3(.5,.6,.7)*.06*smoothstep(.02,0.,abs(uv.x+uv.y*.6-.35))+vec3(.5,.6,.7)*.04*smoothstep(.015,0.,abs(uv.x+uv.y*.6-.5));
+  float rim=smoothstep(.915,.93,r);
+  vec3 wood=vec3(.16,.1,.07)+vec3(.3,.18,.08)*smoothstep(.975,.95,r)*smoothstep(.93,.95,r);
+  col=mix(col,wood,rim);
+  fragColor=vec4(col,1.);
+}
 void main(){
   light();
-  vec2 uv=(gl_FragCoord.xy*2.-uRes)/uRes.y;
+  vec2 uv=((gl_FragCoord.xy-uVP.xy)*2.-uVP.zw)/uVP.w;
+  if(uPort.x>.5){portrait(uv);return;}
   vec3 ro=vec3(0.,30.,-40.);
   vec3 fw=vec3(0.,-.2334,.9724),rt=vec3(1.,0.,0.),up=cross(fw,rt);
   vec3 rd=normalize(uv.x*rt+uv.y*up+2.675*fw);

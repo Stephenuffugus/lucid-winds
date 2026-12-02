@@ -229,3 +229,9 @@ the 3D window on, the suite's real drag at the Usher missed on this box, because
 and the Usher walks on between touch events; a separate real touch drag with the 3D window on (sack to the middle of the table)
 aimed cell 24, threw once and the potato landed there, and scripted gardener nights through `__imago.cmd` laid 21 and brought 19
 home with no page error. So on this box the suite proves the rules on the flat window and a few direct checks prove the 3D one.
+- **The close shot at the glass (added 20:30 UTC):** the first time each Thing comes home, a round inset at the bottom of the
+  window shows it close, lit warm by the room against the blue night, for 3.6 s: it looks at you, down at the sack (1.1 to
+  2.7 s), at you again, and leans on each beat of its knock. Second pass of the same shader (`uPort`, `uPort2`, `uVP`; scissor
+  and viewport), so it costs nothing when not showing. `?shot=1300` holds it at that age for stills. Seen at 0.6 s and 1.3 s:
+  the bulb, its eye, the leaves cut by the rim, the egg moon behind. Weak: the eye is small in the circle; the iris colour is
+  hard to see when it glances down; only the body and legs are in it, no hat or traits yet.

@@ -26,13 +26,17 @@ export function makeWindow3D(root, before) {
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const u = (n) => gl.getUniformLocation(pr, n);
-  const UN = { res: u('uRes'), time: u('uTime'), phase: u('uPhase'), cellA: u('uCellA'), cellB: u('uCellB'), movA: u('uMovA'), movB: u('uMovB'), movC: u('uMovC'), movN: u('uMovN'), ring: u('uRing'), aim: u('uAim') };
+  const UN = { res: u('uRes'), time: u('uTime'), phase: u('uPhase'), cellA: u('uCellA'), cellB: u('uCellB'), movA: u('uMovA'), movB: u('uMovB'), movC: u('uMovC'), movN: u('uMovN'), ring: u('uRing'), aim: u('uAim'), vp: u('uVP'), port: u('uPort'), port2: u('uPort2') };
   const cellA = new Float32Array(56 * 4), cellB = new Float32Array(56 * 4);
   const movA = new Float32Array(MAXM * 4), movB = new Float32Array(MAXM * 4), movC = new Float32Array(MAXM * 4), ring = new Float32Array(16);
   const becoming = new Map();   // thing id -> { from: form code, t0 }
   const heading = new Map();    // thing id -> yaw, kept while it stands still
+  const seenHome = new Set();   // Things that have had their close shot at the glass
+  let shot = null;              // { id, t0 } while a close shot is showing
+  const SHOT_MS = 3600;
   // ?q=0.5 fixes the sharpness (for stills and tests); without it the window adjusts itself to stay smooth
   const fixed = +(new URLSearchParams(location.search).get('q') || 0);
+  const holdShot = +(new URLSearchParams(location.search).get('shot') || 0);
   let scale = fixed || 0.8, cssW = 0, cssH = 0, slow = 0, fast = 0, lastT = 0, frames = 0, crawl = 0, off = false;
 
   const formOf = (t) => (t.fix && FIXT[t.fix.kind]) || FORM[t.fam] || 1;
@@ -143,13 +147,31 @@ export function makeWindow3D(root, before) {
     const aim = d && d.active && d.cell >= 0 ? [((d.cell % 7) + 0.5 - 3.5) * 8, (Math.trunc(d.cell / 7) + 0.5) * 8, 1, 0] : [0, 0, 0, 0];
     const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const tk = S.tick + V.alpha;
-    gl.uniform2f(UN.res, W, H); gl.uniform1f(UN.time, now / 1000); gl.uniform4f(UN.phase, sm(240, 900, tk), sm(6700, 7150, tk), 0, 0);
+    gl.uniform2f(UN.res, W, H); gl.uniform4f(UN.vp, 0, 0, W, H); gl.uniform4f(UN.port, 0, 0, 0, 0); gl.uniform1f(UN.time, now / 1000); gl.uniform4f(UN.phase, sm(240, 900, tk), sm(6700, 7150, tk), 0, 0);
     gl.uniform4fv(UN.cellA, cellA); gl.uniform4fv(UN.cellB, cellB);
     gl.uniform4fv(UN.movA, movA); gl.uniform4fv(UN.movB, movB); gl.uniform4fv(UN.movC, movC); gl.uniform1i(UN.movN, n);
     gl.uniform4fv(UN.ring, ring); gl.uniform4f(UN.aim, aim[0], aim[1], aim[2], aim[3]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // the first time a Thing comes home: a close shot at the glass. It looks at you, down at the sack, at you again.
+    const g0 = S.guests.length ? S.things[S.guests[0]] : null;
+    if (!shot && g0 && !seenHome.has(g0.id)) { seenHome.add(g0.id); shot = { id: g0.id, t0: now }; }
+    if (holdShot && g0) shot = { id: g0.id, t0: now - holdShot }; // ?shot=1300 holds the close shot at that age, for stills
+    if (shot) {
+      const t = S.things[shot.id], age = now - shot.t0;
+      if (!t || age > SHOT_MS || S.guests.indexOf(shot.id) < 0 && age > 600) shot = null;
+      else {
+        const grow = Math.min(1, age / 260) * Math.min(1, (SHOT_MS - age) / 300), ease = grow * grow * (3 - 2 * grow);
+        const D = Math.round(Math.min(W * 0.46, H * 0.7) * (0.3 + 0.7 * ease)), x0 = Math.round(W / 2 - D / 2), y0 = Math.round(H * 0.02);
+        const glance = sm(1100, 1500, age) * (1 - sm(2300, 2700, age));
+        gl.enable(gl.SCISSOR_TEST); gl.scissor(x0, y0, D, D); gl.viewport(x0, y0, D, D);
+        gl.uniform4f(UN.vp, x0, y0, D, D); gl.uniform4f(UN.port, 1, bodyOf(t), seedOf(t), glance);
+        gl.uniform4f(UN.port2, knock(t.knock, (now + t.id * 977) % 3600), age / 1000, 3.0, ease);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.disable(gl.SCISSOR_TEST); gl.viewport(0, 0, W, H);
+      }
+    }
     frames++;
   }
   function knock(k, ms) { let t = 0; for (const c of (k || 'LSS')) { const dd = c === 'L' ? 380 : 180; if (ms < t + dd) { const q = (ms - t) / dd; return q < 0.5 ? Math.sin(q * Math.PI * 2) : 0; } t += dd + 60; } return 0; }
-  return { feed, resize, render, project, cellPoint, canvas: cv, isOff: () => off, stats: () => ({ scale, frames, w: cv.width, h: cv.height, off }) };
+  return { feed, resize, render, project, cellPoint, canvas: cv, isOff: () => off, shot: () => shot, reshoot: (id) => { seenHome.delete(id); }, stats: () => ({ scale, frames, w: cv.width, h: cv.height, off }) };
 }
