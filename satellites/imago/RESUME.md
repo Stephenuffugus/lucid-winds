@@ -12,7 +12,10 @@ Decisions and numbers: NOTES, "M3: a crowded minute". `node test/sim.mjs` grows 
       into a dormant token (owner `parcel`, `dusk:true`, back at the next dusk by the parcel rule). A walker with no path waits (`noPath`).
 - [x] 5. The husk signpost (`movers.js` `signposts`): a walker within half a cell (Chebyshev) of a husk walks away from the house
       for 90 ticks, once per walker per husk (`turned`).
-- [ ] 6. The Bent shelf. - [ ] 7. Finding things. - [ ] 8. Growth limits. - [ ] fuzz 1000, crowded.mjs, bots.
+- [x] 6. The Bent shelf (`impact.js` `bendShelf`, `bentStep`): an eviction from the shelf bends it: `S.shelf` grows to 8,
+      `S.tools.shelf.cycle {i, at}` swaps slot i and i+1 (round the eight) every 600 ticks. Flat trays: the eighth slot hangs in the
+      tool row's column 5; the next swap shows as a gold hook between the two slots and a bar under each that fills.
+- [x] 7. Finding things: `whereOf` (`names.js`) in the inspect panel; a container names its passenger; the sack names the Legged potato. - [ ] 8. Growth limits. - [ ] fuzz 1000, crowded.mjs, bots.
 
 # Sound (2 Dec 2026, late; branch `imago-sound`, the sound builder)
 `src/audio/score.js` (pure: D dorian, family homes, contact steps, motifs from the knock, `plan`) and `src/audio/sound.js` (Web Audio

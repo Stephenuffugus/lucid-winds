@@ -5,7 +5,7 @@ export { newWorld, hasLegs, activeCount } from './world.js';
 export { step, run } from './tick.js';
 export { check, apply } from './commands.js';
 export { save, load, hash } from './save.js';
-export { nameOf, formName, formsOf, ordinal } from './names.js';
+export { nameOf, formName, formsOf, ordinal, whereOf } from './names.js';
 export { footprint, visitorCells } from './impact.js';
 export { roomTelling } from './commands.js';
 export { moodOf } from './guests.js';

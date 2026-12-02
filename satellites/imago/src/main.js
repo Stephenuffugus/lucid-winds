@@ -3,7 +3,7 @@ import * as sim from './sim/index.js';
 import { layout } from './view/layout.js';
 import { drawScene } from './view/draw.js';
 import { makeAnim, feed, shake } from './view/anim.js';
-import { makePanel, linesForThing, linesForVisitor } from './view/panel.js';
+import { makePanel, linesForThing, linesForVisitor, linesForSack } from './view/panel.js';
 import { attachPointer } from './input/pointer.js';
 import * as project from './view/project.js';
 import { makeWindow3D } from './view3d/window3d.js';
@@ -60,8 +60,8 @@ const api = {
   panelOpen: () => panel.open,
   closePanel: () => panel.hide(),
   inspect(o) {
-    if (o.sack) panel.show(L, ['The potato sack', 'It never runs out.', 'Drag a potato onto the table.']);
-    else if (o.thing) panel.show(L, linesForThing(S.things[o.thing]));
+    if (o.sack) panel.show(L, linesForSack(S));
+    else if (o.thing) panel.show(L, linesForThing(S.things[o.thing], S));
     else if (o.visitor) panel.show(L, linesForVisitor(S, S.visitors[o.visitor]));
   },
 };

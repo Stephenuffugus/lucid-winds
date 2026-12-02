@@ -342,3 +342,14 @@ AudioWorklet on the master output:
 18. Signpost: "within half a cell" is Chebyshev distance from the husk's point at most U/2. Turned, the walker walks straight away
     from the house along its column at its own speed (Heavy and vines still slow it), stopping at the far edge or before a blocking
     fixture; it can pick up a passenger on the way. Then it carries on home by the field. It remembers each husk that turned it.
+19. The Bent shelf bends on the first eviction from the shelf (a dawn that ends a sitting is not an eviction). The cycle runs from
+    then on, sat on or not, swapping empty slots too (a step is a step, so it stays predictable). A drag that started from a slot
+    whose contents swap mid-drag throws whatever is in that slot on release: not guarded.
+20. **How the next move is shown (flat trays):** the two slots of the next swap each carry a gold bar along their bottom that fills
+    over the 20 s, and a gold hook arcs from one slot's top to the other's, brightening as it comes. The eighth slot is drawn as a
+    piece of shelf board in the tool row's column 5 (until now an empty dashed outline), hung from the shelf by a bent bracket, so
+    the seven slots stay on their columns. The 3D window does not draw the shelf. A Spare Room's tell rings the slot it points at.
+21. Words for "where": inside the Usher (", sitting on the shelf" if it sits); inside the Spare Room on the shelf / on the plain /
+    , walking home; waiting at the glass (polite | bored | up to something); waiting for a free cell; folded away until dusk;
+    waiting until dusk: the plain is full; in the air; on the shelf, slot n; walking home; turned round by a signpost; waiting for a
+    way home; resting after its visit. A Thing simply resting gets no line.

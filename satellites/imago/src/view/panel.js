@@ -1,5 +1,5 @@
 // The inspect panel: words live over the trays, never over the play area.
-import { nameOf, formsOf } from '../sim/index.js';
+import { nameOf, formsOf, whereOf } from '../sim/index.js';
 const SHOWN = { Tuber: 'Potato' };
 export function makePanel(root) {
   const el = document.createElement('div');
@@ -21,14 +21,24 @@ export function makePanel(root) {
   el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); api.hide(); });
   return api;
 }
-export function linesForThing(t) {
+export function linesForThing(t, S) {
   const out = [nameOf(t)];
+  const where = S ? whereOf(S, t) : '';
+  if (where) out.push(where.charAt(0).toUpperCase() + where.slice(1) + '.');
+  if (S && t.pay && t.pay.length) out.push('Carrying ' + nameOf(S.things[t.pay[0]]) + '.');
   out.push(t.traits.length ? 'Traits: ' + t.traits.join(', ') : 'No traits yet');
   out.push('Has been: ' + formsOf(t).join(', then '));
   return out;
 }
 export function linesForVisitor(S, v) {
-  if (v.state === 'husk') return ['The Usher, emptied', 'It stands where it stopped.'];
+  if (v.state === 'husk') return ['The Usher, emptied', 'A signpost: a walker that passes it turns round once.'];
   const inside = v.stack.map((id) => SHOWN[S.things[id].fam] || S.things[id].fam);
   return ['The Usher', 'It wants the shelf.', inside.length ? 'Carrying ' + inside.length + ': ' + inside.join(', ') : 'Carrying nothing'];
+}
+// the sack's panel: what it does, and the Tuber guest's souvenir if one is waiting
+export function linesForSack(S) {
+  const out = ['The potato sack', 'It never runs out.', 'Drag a potato onto the table.'];
+  if (S.sackLegs) { const n = S.sackLegs.left; out.push(n === 1 ? 'The next potato has legs.' : 'The ' + ['', '', '2nd', '3rd', '4th', '5th'][n] + ' potato from now has legs.'); }
+  if (S.parcels.length) { const n = S.parcels.filter((id) => S.things[id].owner.dusk).length; if (n) out.push(n + ' waiting until dusk.'); }
+  return out;
 }

@@ -8,6 +8,9 @@ import { invariants } from './invariants.mjs';
 import { joinGuests, moodOf } from '../src/sim/guests.js';
 import { become, makeFixture } from '../src/sim/contacts.js';
 import { BECOME } from '../src/sim/rules.js';
+import { bentStep } from '../src/sim/impact.js';
+import { whereOf } from '../src/sim/names.js';
+import { linesForThing, linesForSack } from '../src/view/panel.js';
 
 let pass = 0, fail = 0;
 function t(name, fn) {
@@ -452,6 +455,43 @@ t('M3.5 an emptied Usher is a signpost: a walker passing within half a cell turn
   watch(S, 900);
   eq(w.owner.k, 'guest', 'then it carries on home, past the signpost again');
   eq(evs.filter((e) => e.t === 'turn').length, 0, 'once per walker per husk'); eq(w.turned, [v.id]);
+});
+
+// ---- M3 part 6: the Bent shelf ----
+t('M3.6 a sat-on shelf comes back Bent: an eighth slot, swaps with the next slot every 20 s, saved', () => {
+  const S = newWorld(7); S.schedule = [{ tick: 0, type: 'Usher', col: 3 }];
+  const a = newThing(S, 'Fish', { owner: { k: 'shelf', at: 0 } }); S.shelf[0] = a.id;
+  ok(until(S, (S) => S.tools.shelf.sat.length === 1, 6000));
+  for (let i = 0; i < 6 && S.tools.shelf.sat.length; i++) { apply(S, { k: 'throw', from: 'sack', roof: true }); watch(S, 25); }
+  eq(S.tools.shelf.sat, []); eq(S.tools.shelf.bent, true); eq(S.shelf.length, 8);
+  const at0 = S.tools.shelf.cycle.at;
+  const b = newThing(S, 'Egg', { owner: { k: 'shelf', at: 7 } }); S.shelf[7] = b.id;
+  ok(check(S, { k: 'throw', from: 7, cell: 20 }), 'the eighth slot throws');
+  while (S.tick <= at0) { step(S); invariants(S); }
+  eq(S.shelf[0], 0); eq(S.shelf[1], a.id, 'slot 0 and 1 traded places'); eq(a.owner.at, 1);
+  const str = save(S); const L = load(str); eq(L.tools.shelf.bent, true); eq(L.shelf.length, 8);
+  for (let k = 0; k < 7; k++) { S.tick = S.tools.shelf.cycle.at; bentStep(S); invariants(S); }
+  eq(S.shelf[0], a.id, 'riding the cycle, it goes round all eight and slot 7 trades with slot 0'); eq(S.shelf[6], b.id);
+});
+
+// ---- M3 part 7: finding things ----
+t('M3.7 the inspect panel says where a Thing is whenever it is not simply resting; a container names its passenger', () => {
+  const S = quiet(); S.tick = 600;
+  spawn(S, { type: 'Usher', col: 3 });
+  const v = S.visitors[S.visitorIds[0]];
+  eq(whereOf(S, S.things[v.stack[0]]), 'inside the Usher');
+  const r = newThing(S, 'Walker', { variant: 'The Spare Room', owner: { k: 'shelf', at: 2 } }); S.shelf[2] = r.id;
+  const p = newThing(S, 'Fish', { traits: ['Slick'], owner: { k: 'in', at: r.id } }); r.pay = [p.id];
+  eq(whereOf(S, p), 'inside the Spare Room on the shelf');
+  ok(linesForThing(r, S).indexOf('Carrying Slick Fish, 1st generation.') >= 0, 'tapping the container names its passenger: ' + linesForThing(r, S));
+  const g = guest(S, 'Fish', { traits: ['Legged'] });
+  eq(whereOf(S, g), 'waiting at the glass (polite)'); S.tick += 700; eq(whereOf(S, g), 'waiting at the glass (bored)'); S.tick -= 700;
+  const q = newThing(S, 'Bone'); q.owner = { k: 'parcel', at: 3 }; q.mode = 'wait'; S.parcels.push(q.id);
+  eq(whereOf(S, q), 'waiting for a free cell');
+  q.owner = { k: 'parcel', at: 3, dusk: true, why: 'folded' }; eq(whereOf(S, q), 'folded away until dusk');
+  const rest = put(S, 'Egg', 0, 7); eq(whereOf(S, rest), '', 'simply resting: nothing to say');
+  eq(linesForThing(rest, S).length, 3);
+  S.sackLegs = { by: 1, left: 3 }; ok(linesForSack(S).indexOf('The 3rd potato from now has legs.') >= 0, 'the sack says which');
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);
