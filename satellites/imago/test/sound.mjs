@@ -124,6 +124,91 @@ try {
   ok(m1.orders === m0.orders && m1.state === 'suspended' && m1.gain === 0 && m1.pk === 0, `mute silences everything (context ${m1.state}, ${m1.orders - m0.orders} new orders, master ${m1.gain}, peak since ${m1.pk})`);
   await page.reload({ waitUntil: 'load' });
   ok(await G(() => window.__imagoSound.muted()), 'the mute is remembered after a reload');
+
+  // 9. night two and three (second sound pass), on a fresh page
+  {
+    const p2 = await browser.newPage();
+    await p2.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    p2.on('pageerror', (e) => errors.push(String(e)));
+    await p2.evaluateOnNewDocument(() => { try { localStorage.removeItem('imago.mute.v1'); } catch (_) {} });
+    const H = (fn, ...a) => p2.evaluate(fn, ...a);
+    await p2.goto(BASE + 'index.html?new&seed=1&speed=4&flat=1&soundlog', { waitUntil: 'load' });
+    // night one in a jump, a potato from the sack every 300 ticks (so night two has hands), silent: no touch yet
+    await H(() => { const I = window.__imago; for (let i = 0; i < 25 && !I.state().over; i++) { I.skip(300); I.cmd({ k: 'throw', from: 'sack', cell: (i * 5 + 3) % 56 }); } I.skip(8000); });
+    ok(await H(() => window.__imago.state().over && !window.__imagoSound.graph()), 'night one over in a jump, still silent');
+    // the lamp check below also proves the Next night button reached night two
+    await H(() => document.getElementById('next').click()); // the page's own Next night button (a command cannot run on a finished night)
+    // throw a few more (night three's echoes) and walk up to the first Moth Choir; lamp in its column, four rows down
+    await H(() => { const I = window.__imago; for (let i = 0; i < 4; i++) { I.skip(300); I.cmd({ k: 'throw', from: 'sack', cell: (i * 9 + 7) % 56 }); } I.skip(1440 - I.state().tick); });
+    ok(await H(() => window.__imago.cmd({ k: 'lamp', cell: 4 * 7 + 2 })), 'night two: the lamp set down at column 2, row 4');
+    const L2 = await H(() => window.__imago.layout());
+    await p2.touchscreen.tap(L2.W / 2, L2.footY + 28);
+    await p2.waitForFunction(() => { const g = window.__imagoSound.graph(); return g && g.ac.state === 'running'; }, { timeout: 20000, polling: 100 });
+    // the recorder on the output and a meter on the choir bus, sampled every frame with the choir's solid flag
+    await H(async () => {
+      const g = window.__imagoSound.graph(), ac = g.ac;
+      const code = `class Rec extends AudioWorkletProcessor { constructor() { super(); this.pk = 0; this.n = 0; this.t = 0; }
+        process(ins) { const x = ins[0] && ins[0][0]; if (!x) return true; for (let i = 0; i < x.length; i++) { const a = Math.abs(x[i]); if (a > this.pk) this.pk = a; }
+          this.n += x.length; if (this.n >= 2048) { this.port.postMessage({ t: currentTime, pk: this.pk }); this.n = 0; this.pk = 0; } return true; } }
+        registerProcessor('rec2', Rec);`;
+      await ac.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'application/javascript' })));
+      const w = new AudioWorkletNode(ac, 'rec2'), z = ac.createGain(); z.gain.value = 0;
+      window.__pk = []; w.port.onmessage = (e) => window.__pk.push(e.data);
+      g.out.connect(w); w.connect(z); z.connect(ac.destination);
+      window.__ch = []; const td = new Float32Array(2048), fd = new Float32Array(1024);
+      const loop = () => {
+        const S = window.__imago.state(), m = S.visitorIds.map((id) => S.visitors[id]).find((v) => v.kind === 'moths' && v.state === 'walk');
+        g.meter.getFloatTimeDomainData(td); g.meter.getFloatFrequencyData(fd);
+        let e = 0; for (const x of td) e += x * x; let num = 0, den = 0; for (let k = 1; k < fd.length; k++) { const p = Math.pow(10, fd[k] / 10); num += p * k * ac.sampleRate / 2048; den += p; }
+        window.__ch.push({ perf: performance.now(), tick: S.tick, solid: m ? !!m.solid : null, rms: Math.sqrt(e / td.length), cen: den ? num / den : 0 });
+        if (!S.over) requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    });
+    // let the Moth Choir walk into the light and on to the lamp (polled from here: the page's frames carry on meanwhile)
+    const until = async (fn, ms) => { for (let w = 0; w < ms / 500; w++) { if (await H(fn)) return true; await new Promise((r) => setTimeout(r, 500)); } return false; };
+    await until(() => { const c = window.__ch; const i = c.findIndex((x) => x.solid); return i >= 0 && c.slice(i).some((x) => x.solid === false || x.solid === null) && c.length > i + 30; }, 120000);
+    await new Promise((r) => setTimeout(r, 1500));
+    const C = await H(() => {
+      const c = window.__ch, on = c.findIndex((x) => x.solid), off = c.findIndex((x, i) => i > on && x.solid !== true);
+      const stat = (a, b) => { const s = c.filter((x) => x.perf >= a && x.perf < b); return { rms: s.reduce((q, x) => q + x.rms, 0) / (s.length || 1), cen: s.reduce((q, x) => q + x.cen, 0) / (s.length || 1) }; };
+      const T = c[on].perf, U = c[off].perf, dark = stat(T - 600, T - 50), lit = stat(T + 300, Math.min(U, T + 900)), after = stat(U + 400, U + 900);
+      const mid = (a, b) => (a + b) / 2;
+      const up = c.find((x) => x.perf >= T && x.rms >= mid(dark.rms, lit.rms) && x.cen >= mid(dark.cen, lit.cen));
+      const down = c.find((x) => x.perf >= U && x.rms <= mid(after.rms, lit.rms));
+      return { dark, lit, after, upMs: up ? up.perf - T : -1, downMs: down ? down.perf - U : -1, litFrames: off - on, leftAs: c[off].solid };
+    });
+    console.log('     choir: dark ' + JSON.stringify(C.dark) + ' lit ' + JSON.stringify(C.lit) + ' after ' + JSON.stringify(C.after) + '; up in ' + C.upMs.toFixed(0) + ' ms, down in ' + C.downMs.toFixed(0) + ' ms (' + C.litFrames + ' lit frames, then solid=' + C.leftAs + ')');
+    ok(C.lit.rms > 2 * C.dark.rms && C.lit.cen > 1.2 * C.dark.cen, 'the Moth Choir is louder and brighter in the light');
+    ok(C.upMs >= 0 && C.upMs <= 250, `its level and brightness step up within 250 ms of solid (${C.upMs.toFixed(0)} ms)`);
+    ok(C.downMs >= 0 && C.downMs <= 250, `and step down within 250 ms of leaving the light (${C.downMs.toFixed(0)} ms)`);
+    // on to night three; a crowded minute with throws every 2 s; the hands' swells against their falls
+    await H(() => { window.__imago.skip(8000); document.getElementById('next').click(); });
+    const pk0 = await H(() => window.__pk.length);
+    const t3 = await H(() => window.__imago.state().tick);
+    for (let k = 0; k < 30; k++) {
+      await p2.waitForFunction((n) => window.__imago.state().tick >= n, { timeout: 60000, polling: 'raf' }, t3 + k * 60);
+      await H((c) => window.__imago.cmd({ k: 'throw', from: 'sack', cell: c }), (k * 11 + 4) % 56);
+    }
+    await p2.waitForFunction((n) => window.__imago.state().tick >= n, { timeout: 60000, polling: 'raf' }, t3 + 1800);
+    const N = await H((from) => {
+      const S = window.__imagoSound, pk = Math.max(0, ...window.__pk.slice(from).map((x) => x.pk));
+      const sw = S.debug.swells, errs = [];
+      for (const f of sw.filter((x) => x.voice === 'fall' && x.peakAt)) errs.push((f.peakAt - f.at) * 1000); // where the swell's peak finally stood, against the fall's own time
+      return { pk, errs, swells: sw.filter((x) => x.voice === 'swell').length, joins: sw.filter((x) => x.voice === 'swellJoin').length, voices: S.debug.log.reduce((m, o) => { m[o.voice] = (m[o.voice] || 0) + 1; return m; }, {}), most: Math.max(0, S.live.swells.size) };
+    }, pk0);
+    console.log('     night three: peak ' + N.pk.toFixed(3) + '; swells ' + N.swells + ', joins ' + N.joins + '; peak minus fall (ms): ' + N.errs.map((x) => x.toFixed(0)).join(' ') + '\n     voices ' + JSON.stringify(N.voices));
+    ok(N.errs.length >= 1 && N.errs.every((x) => Math.abs(x) <= 50), `every hand's swell peaks within 50 ms of its fall (${N.errs.length} falls)`);
+    ok(N.pk > 0.01 && N.pk < 0.85, `the whole mix stays under 0.85 through a crowded minute of night three (${N.pk.toFixed(3)})`);
+    const r2 = await H(() => window.__imagoSound.muteRect());
+    await p2.touchscreen.tap(r2.x + r2.w / 2, r2.y + r2.h / 2);
+    const q0 = await H(() => window.__pk.length);
+    const tq = await H(() => window.__imago.state().tick);
+    await p2.waitForFunction((n) => window.__imago.state().tick >= n, { timeout: 60000, polling: 'raf' }, tq + 240);
+    const q = await H((from) => ({ state: window.__imagoSound.graph().ac.state, pk: Math.max(0, ...window.__pk.slice(from + 2).map((x) => x.pk)) }), q0);
+    ok(q.state === 'suspended' && q.pk === 0, `mute silences the choirs, the hum and the hands too (context ${q.state}, peak ${q.pk})`);
+    await p2.close();
+  }
   ok(errors.length === 0, 'no page error' + (errors.length ? ': ' + errors.join(' | ') : ''));
 } finally { await browser.close(); }
 console.log(`\n${pass} passed, ${fail} failed`);

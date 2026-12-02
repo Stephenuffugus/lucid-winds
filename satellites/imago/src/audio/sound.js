@@ -209,19 +209,19 @@ export function playOrder(G, o, t, live) {
 
 // Yesterday's hand: breath drawn in above the roof. The level rises as a square curve and peaks on the fall's time (t + dur),
 // then lets go: a rehearsal fades into nothing, a real one drops fast under the fall. A join stretches the newest swell.
-const SWELL_SHAPE = (() => { const c = new Float32Array(64); for (let i = 0; i < 64; i++) c[i] = Math.pow(i / 63, 2.2); return c; })();
-function swellEnv(g, t, from, peak, dur, airy) {
-  g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(from, t);
-  const c = new Float32Array(64); for (let i = 0; i < 64; i++) c[i] = from + (peak - from) * SWELL_SHAPE[i];
-  g.gain.setValueCurveAtTime(c, t, Math.max(0.05, dur));
-  g.gain.setTargetAtTime(0, t + dur, airy ? 0.25 : 0.05);
+function swellEnv(g, t, from, peak, dur, airy, join) {
+  // an exponential rise (it hurries at the end, like a breath drawn in) peaking at t + dur; ramps, never curves, so a join that
+  // cuts a running swell (cancelAndHold) can never collide with it
+  if (join && g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(t); else { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(from, 1e-4), t); }
+  g.gain.exponentialRampToValueAtTime(peak, t + Math.max(0.05, dur));
+  g.gain.setTargetAtTime(0, t + Math.max(0.05, dur), airy ? 0.25 : 0.05);
 }
 function swell(G, o, t, live) {
   const ac = G.ac;
   if (o.voice === 'swellJoin') {
     const s = live.swells.get(o.key); if (!s) return t;
     const now = Math.max(t, ac.currentTime), from = Math.min(s.peak, Math.max(0, s.g.gain.value));
-    swellEnv(s.g, now, from, s.peak, Math.max(0.05, s.peakAt - now + (o.extra || 0)), s.airy);
+    swellEnv(s.g, now, from, s.peak, Math.max(0.05, s.peakAt - now + (o.extra || 0)), s.airy, true);
     s.peakAt = now + Math.max(0.05, s.peakAt - now + (o.extra || 0));
     for (const x of s.src) x.stop(s.peakAt + 2);
     return s.peakAt;
@@ -233,7 +233,7 @@ function swell(G, o, t, live) {
   const src = [n];
   if (!o.airy) { const s = osc(ac, 'sine', hz(o.note), t, t + o.dur + 2), sg = ac.createGain(); sg.gain.value = 0.35; s.connect(sg); sg.connect(g); src.push(s); }
   for (const x of src) x.stop(t + o.dur + 2);
-  swellEnv(g, t, 0, o.gain, o.dur, o.airy);
+  swellEnv(g, t, 1e-4, o.gain, o.dur, o.airy);
   live.swells.set(o.key, { g, peak: o.gain, peakAt: t + o.dur, airy: o.airy, src });
   for (const [k, s] of live.swells) if (s.peakAt < t - 3) live.swells.delete(k);
   return t + o.dur;
@@ -258,7 +258,7 @@ function choirNode(G, v) {
     const lfo = osc(ac, 'sine', 0.3 + i * 0.13, t, t + 3600), lg = ac.createGain(); lg.gain.value = 0; lfo.connect(lg); lg.connect(o.detune);
     voices.push({ o, vg, dg, fg, lg, lfo });
   }
-  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 1.2;
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 650; bp.Q.value = 0.9; // breath, low and soft: the light is what brightens it
   const n = noise(ac); n.start(t); n.stop(t + 3600); const bg = ac.createGain(); bg.gain.value = 0; n.connect(bp); bp.connect(bg); bg.connect(level);
   return { level, pan, voices, n, bg, solid: null, n0: -1 };
 }
@@ -266,7 +266,7 @@ function choirSet(G, c, cv, first) {
   const ac = G.ac, t = ac.currentTime, tc = first ? 0.01 : 0.035; // 0.035 s: 99% of the way in about 160 ms
   c.level.gain.setTargetAtTime(1, t, tc);
   if (c.pan) c.pan.pan.setTargetAtTime(cv.pan, t, 0.2);
-  c.bg.gain.setTargetAtTime(cv.breath * 0.05, t, tc);
+  c.bg.gain.setTargetAtTime(cv.breath * 0.03, t, tc);
   for (let i = 0; i < 4; i++) {
     const v = c.voices[i], on = i < cv.notes.length;
     if (on) v.o.frequency.setTargetAtTime(hz(cv.notes[i]), t, first ? 0.001 : 0.08);
@@ -325,8 +325,8 @@ export function makeSound(opts = {}) {
   if (opts.log === undefined && typeof location !== 'undefined') opts.log = /[?&]soundlog/.test(location.search);
   let G = null, mem = { notes: {} }, S = null, L = null;
   let muted = store(MUTE_KEY) === '1';
-  const live = { drones: new Map(), mel: [], dropped: 0, swells: new Map(), choirs: new Map(), hum: null, lanterns: new Map() };
-  let tickMs = TICK_MS, lastFeed = 0;
+  const live = { drones: new Map(), mel: [], dropped: 0, swells: new Map(), choirs: new Map(), hum: null, lanterns: new Map(), falls: new Set() };
+  let tickMs = TICK_MS, lastFeed = null;
   const knocked = new Set(); // guest:cycle:beat already scheduled
   const dbg = { orders: 0, taps: [], firstSoundAt: -1, log: [], swells: [], choir: [] };
   const audible = () => G && !muted && G.ac.state === 'running' && !(typeof document !== 'undefined' && document.hidden);
@@ -381,7 +381,9 @@ export function makeSound(opts = {}) {
       S = St;
       const r = plan(events, St, St.tick, mem); mem = r.mem;
       // the real length of a tick (a scripted ?speed=k run is quicker): swells are timed in ticks and must end on the fall
-      if (lastFeed && now - lastFeed < 200) tickMs = tickMs * 0.9 + (now - lastFeed) * 0.1; lastFeed = now;
+      // (ticks come in bursts of several per frame, so the rate is taken over the last second, not tick to tick)
+      if (!lastFeed || now - lastFeed > 1000 || St.tick < lastFeed.tick) lastFeed = { now, tick: St.tick };
+      else if (now - lastFeed.now > 600 && St.tick > lastFeed.tick) { tickMs = Math.max(TICK_MS / 8, Math.min(TICK_MS * 1.5, (now - lastFeed.now) / (St.tick - lastFeed.tick))); lastFeed = { now, tick: St.tick }; }
       if (!audible()) return;
       const t0 = Math.max(G.ac.currentTime + 0.005, toAudio(now));
       for (const o of r.orders) {
@@ -389,7 +391,16 @@ export function makeSound(opts = {}) {
         play(o, t0 + o.at);
         if (o.voice === 'swell' || o.voice === 'swellJoin') dbg.swells.push({ voice: o.voice, key: o.key, tick: St.tick, fallTick: St.tick + o.ticks, peakAt: live.swells.get(o.key) && live.swells.get(o.key).peakAt });
       }
-      if (events) for (const e of events) if (e.t === 'echo' || e.t === 'land' && e.echo) dbg.swells.push({ voice: 'fall', tick: St.tick, at: t0 });
+      // keep each swell aimed at its fall as the ticks really come (a busy frame slows them, a scripted run speeds them)
+      for (const o of r.orders) if (o.ticks) { const sw = live.swells.get(o.key); if (sw) sw.fallTick = St.tick + o.ticks; }
+      for (const [, sw] of live.swells) {
+        if (!(sw.fallTick >= St.tick) || sw.peakAt < t0 - 0.01) continue;
+        const want = t0 + (sw.fallTick - St.tick) * tickMs / 1000;
+        if (Math.abs(want - sw.peakAt) > 0.015) { const from = Math.min(sw.peak, Math.max(1e-4, sw.g.gain.value)); swellEnv(sw.g, t0, from, sw.peak, Math.max(0.02, want - t0), sw.airy, true); sw.peakAt = t0 + Math.max(0.02, want - t0); }
+      }
+      // the tick each swell was timed to peak on, when it really comes (the test compares the two)
+      for (const o of r.orders) if (o.ticks) live.falls.add(St.tick + o.ticks);
+      if (live.falls.has(St.tick)) { live.falls.delete(St.tick); let pk = null; for (const [, sw] of live.swells) if (sw.fallTick === St.tick) pk = sw.peakAt; dbg.swells.push({ voice: 'fall', tick: St.tick, at: t0, peakAt: pk }); if (dbg.swells.length > 400) dbg.swells.splice(0, 200); }
     },
     // each frame: the guests the picture shows knocking knock with their motifs, on the picture's beats
     frame(St, now, Lx) {

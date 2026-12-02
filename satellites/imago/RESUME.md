@@ -1,3 +1,24 @@
+# Sound, second pass (the sound builder, 2 Dec 2026, about 23:00 UTC; brief by message)
+Decisions in `src/audio/score.js` (pure), voices and the frame-by-frame continuous parts in `src/audio/sound.js`. No change to `main.js`.
+- [x] 1. Moth Choir: one sawtooth voice per Egg still carried, D4 A4 F4 E5 (`CHOIR`), each lay removes the newest. Dark: lowpass 500 Hz
+      plus a soft breath (noise at 650 Hz), 22 cents of slow drift, 0.016 per voice. Lit (`v.solid`): three "ah" formants (700/1150/2600),
+      in tune, 0.05 per voice; time constant 35 ms. Panned by column (+-0.8); all choirs together capped at 1.6 choirs' level.
+      Emptied (`husk` of a moths visitor): open D-A-D and one glass note (A5). Measured: rms x2.6, centroid 500 -> 735 Hz, up in 83-105 ms, down in about 50 ms.
+- [x] 2. Lamp: pull-chain click (two band-passed ticks) on every `lamp` event; hum A3 (a fifth over the D2 drone) at 0.018 while on the
+      board and not sat on; Bent: 30 cents flat. Lantern Fish: a faint glass tone (0.012) while each floats, three at most.
+- [x] 3. Yesterday's hand: `hand` -> a noise swell (rehearsal: airy band-pass 900->2400 Hz, 0.05, fades out; real: dark low-pass + D2 sine,
+      0.08, drops 50 ms after the fall). Exponential rise, re-aimed every tick at the fall's tick (tick rate is measured over 1 s).
+      At most 2 swells (`MAX_HANDS`); a later fall joins the newest. `echo` -> the Thing's family voice an octave down through a 650 Hz
+      low-pass, its knock motif at 1.5x the length. Measured (scheduled peak vs fall, speed 4): 21 falls, worst +20 ms.
+- [x] 4. Light: Watcher five rising plucks 55 ms apart; Lantern Fish a glide up an octave into glass; Chalk Line three dry scratches;
+      Shadow Twin the Walker doubled an octave down on each step while the twin lives; Egg hatched by light two bright bells (D6, A6).
+- [x] 5. `night` -> n soft low bells (D3/A3 alternating, 1.2 s apart).
+- Proof: `node test/score.mjs` 14/14 (8 new). `flock /tmp/batch-browser.lock node test/sound.mjs` (server on 8995) 26/26
+  (18 first pass + 8 new: night two by jump, lamp, choir up 99 ms / down 34 ms, falls within 20 ms, peak 0.775, mute). Mix ceiling lowered 0.88 -> 0.84 (soft clip); night three's crowded minute peaked 0.76-0.81.
+- Weak / unheard: nobody has listened. The swell test checks where the peak was scheduled, not an onset in the recording. The choir
+  in light is still quiet (rms 0.021 at the bus); the echo knock was not isolated in the recording. A `skip(n)` while the sound is
+  awake plays a burst (test hook only). The browser run never hit the swell cap (no joins); only score.mjs proves it. Two choirs at once and the Bent hum were not run in the browser.
+
 # M4, yesterday arrives (builder of M4, 2 Dec 2026, late; brief by message, NOTES "M4: yesterday arrives")
 `node test/sim.mjs` grows an "M4.n" section per part.
 - [x] 0. The woken Sleeper's 5 sittings traced: its own roof vines slow the last Ushers (NOTES, two lines). No code.
