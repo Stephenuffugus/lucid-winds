@@ -6,9 +6,9 @@
 <title>Diggy Critters</title>
 <meta name="description" content="A cozy dig-and-build game with critters you can invent.">
 <meta name="theme-color" content="#2f9fe0">
-<link rel="manifest" href="./manifest.webmanifest?v=20261202a01">
-<link rel="icon" href="./icon-192.png?v=20261202a01">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261202a01">
+<link rel="manifest" href="./manifest.webmanifest?v=20261202b04">
+<link rel="icon" href="./icon-192.png?v=20261202b04">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261202b04">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;touch-action:none;overscroll-behavior:none}
@@ -240,6 +240,18 @@ body.sb .zb{display:flex}body.sb #cross{display:none}
 #viewb.top{background:rgba(255,216,74,.6)}
 body.hero .zb{display:none!important}
 @media (hover:hover) and (pointer:fine){.pc{display:list-item}.ph{display:none}.rb,#pad{display:none!important}}
+#sxpop{position:fixed;left:50%;top:236px;z-index:8;display:flex;align-items:center;gap:3px;padding:7px 12px;background:#fff6d8;border:3px solid #b8901e;border-radius:18px;transform:translate(-50%,-40px) scale(.5);opacity:0;pointer-events:none;transition:transform .4s cubic-bezier(.3,1.6,.5,1),opacity .3s;box-shadow:0 0 0 5px rgba(255,214,90,.45),0 4px 0 rgba(59,42,26,.25)}
+#sxpop.go{opacity:1;transform:translate(-50%,0) scale(1)}#sxpop .sxst{background:none}
+.sxp{width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;background:#fff;border-radius:10px;overflow:hidden}.sxp img{width:100%!important;height:100%!important;transform:scale(1.75) translateY(4%)}
+.sxplus{font:900 20px/1 system-ui,sans-serif;color:#8a5a2e;margin:0 1px}.sxn{font:800 16px system-ui,sans-serif;color:#6b4a12;margin-left:6px;white-space:nowrap}
+#owlb{position:fixed;z-index:6;display:none;align-items:center;gap:3px;padding:7px 10px;background:#fbf6ff;border:3px solid #5c3a8f;border-radius:24px;transform:translate(-50%,-100%);pointer-events:none;box-shadow:0 3px 0 rgba(59,42,26,.25)}
+#owlb i{position:absolute;display:block;background:#fbf6ff;border:3px solid #5c3a8f;border-radius:50%}#owlb .o1{width:16px;height:16px;left:50%;bottom:-20px;margin-left:-4px}#owlb .o2{width:10px;height:10px;left:50%;bottom:-32px;margin-left:2px}
+.sxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.sxc{position:relative;display:flex;align-items:center;justify-content:center;gap:2px;min-height:78px;padding:6px;border-radius:16px;border:3px solid #3b2a1a;background:#3a3150}
+.sxc.dark .sxp{opacity:.82}.sxc.dark .sxplus{color:#d8cce8}.sxc.found{background:linear-gradient(#fff3c4,#f6d27a);border-color:#b8901e;box-shadow:0 3px 0 #b8901e}
+.sxbadge{position:absolute;right:-8px;top:-10px;line-height:0}.sxc.new{animation:sxshine 1.1s ease-out 2}
+@keyframes sxshine{0%{box-shadow:0 0 0 0 rgba(255,220,100,.95);transform:scale(.9)}45%{transform:scale(1.07)}100%{box-shadow:0 0 0 16px rgba(255,220,100,0);transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.sxc.new{animation:none}#sxpop{transition:opacity .3s}}
 #wishb,#awayb{position:fixed;z-index:6;display:none;gap:6px;padding:6px 8px;background:#fffaf0;border:3px solid #3b2a1a;border-radius:16px;transform:translate(-50%,-100%);pointer-events:none;box-shadow:0 3px 0 rgba(59,42,26,.25)}
 #wishb:after,#awayb:after{content:'';position:absolute;left:50%;bottom:-11px;margin-left:-8px;border:8px solid transparent;border-top-color:#3b2a1a;border-bottom:0}
 #wishb .wp,#awayb .wp{position:relative;width:48px;height:48px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:#fff}
@@ -293,7 +305,7 @@ body.hero .zb{display:none!important}
 <script>
 (()=>{'use strict';
 // ONE switch for the "In development" line on the start card: set IN_DEV to '' to hide it
-const VERSION='0.5 (1 Dec 2026)',IN_DEV='In development · version '+VERSION;
+const VERSION='0.6 (2 Dec 2026)',IN_DEV='In development · version '+VERSION;
 // ONE switch for the designer's credit on the start card: '' hides it (and then no name is in this file);
 // to show it, set SHOW_CREDIT to the credit line the owner chooses (no name is written in any file)
 const SHOW_CREDIT='';
@@ -1357,6 +1369,8 @@ function stepPlayer(dt){
   const sp=fly?9:bodyWet?3.4:(P.ride?P.rs:4.4)*RUL.sp,sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);P.swim=bodyWet&&!fly;
   const wx=(mx*cy+mfh*sy)*sp,wz=(mx*sy-mfh*cy)*sp;
   let blocked=false;P.mv=wx!==0||wz!==0;
+  if(feetWet!==!!P.inW){P.inW=feetWet;if(feetWet&&!fly)sxEv('pwater')}
+  if(P.slide){const q=P.slide;q.t-=dt;const nx=P.x+q.vx*dt,nz=P.z+q.vz*dt;if(q.t<=0||hits(nx,P.y,nz))P.slide=null;else{P.x=nx;P.z=nz}}
   // small step-up lets you walk onto half slabs without jumping
   const step=(nx,nz)=>P.ground&&!fly&&!hits(nx,P.y+.5,nz)&&!hits(P.x,P.y+.5,P.z);
   if(wx){const nx=P.x+wx*dt;if(!hits(nx,P.y,P.z))P.x=nx;else if(step(nx,P.z)){P.x=nx;P.y+=.5}else blocked=true}
@@ -1379,7 +1393,7 @@ function stepPlayer(dt){
     if(feetWet){if(blocked)P.vy=8.6;else if(jump&&P.vy<5)P.vy=5;P.fallTop=P.y}
     else if(P.ground&&(jump||blocked)){
       const m=Math.hypot(wx,wz)||1;
-      if(jump||(!hits(P.x,P.y+1.05,P.z)&&!hits(P.x+wx/m*.45,P.y+1.05,P.z+wz/m*.45)))P.vy=P.ride?Math.max(P.rj,RUL.j):RUL.j}}
+      if(jump||(!hits(P.x,P.y+1.05,P.z)&&!hits(P.x+wx/m*.45,P.y+1.05,P.z+wz/m*.45))){P.vy=P.ride?Math.max(P.rj,RUL.j):RUL.j;if(jump)sxEv('jump')}}}
   const ny=P.y+P.vy*dt;
   if(!hits(P.x,ny,P.z)){P.y=ny;P.ground=false;if(P.y>P.fallTop)P.fallTop=P.y}
   else{if(P.vy<0){let sn=Math.floor(ny)+.5;if(sn<ny||hits(P.x,sn,P.z))sn=Math.floor(ny)+1;if(!hits(P.x,sn,P.z))P.y=sn;P.ground=true;
@@ -1473,6 +1487,8 @@ function goBed(a,dt){const b=a.bed;if(getBlock(b.x,b.y,b.z)!==PETBED){a.bed=null
   a.bed=null;a.bedT=0;a.moving=false;a.sit=true;a.stay=true;a.x=b.x+.5;a.z=b.z+.5;toast('🛏️ '+petName(a)+' is cosy in the pet bed.');return false}
 function petsHome(){for(const a of animals)if(a.pet&&!a.stay&&a!==P.ride)petTeleport(a)}
 function stepFish(a,dt){
+  if(a.sx&&a.sx.k==='swimring'){if(sxC>a.sx.t||!WS.uw)a.sx=null;else{a.ph+=dt*6;const an=a.sx.a0+(sxC-a.sx.t0)*1.1,tx=P.x+Math.sin(an)*1.6,tz=P.z+Math.cos(an)*1.6,ty=P.y+1.2,nx=a.x+(tx-a.x)*Math.min(1,dt*2),nz=a.z+(tz-a.z)*Math.min(1,dt*2),ny=a.y+(ty-a.y)*Math.min(1,dt*2);
+    if(getBlock(Math.floor(nx),Math.floor(ny),Math.floor(nz))===WATER){a.heading=Math.atan2(nx-a.x,nz-a.z);a.x=nx;a.z=nz;a.y=ny}a.moving=true;if(Math.random()<dt*2)spark(a.x,a.y+.2,a.z,0,.8,0,[2.6,2.9,3],.8,.06,-.5);return}}
   a.timer-=dt;a.ph+=dt*6;a.flee-=dt;
   const bx=Math.floor(a.x),bz=Math.floor(a.z);
   if(getBlock(bx,Math.floor(a.y+.1),bz)!==WATER){
@@ -1491,12 +1507,12 @@ function stepFish(a,dt){
 function stepFlyer(a,dt){
   a.timer-=dt;a.ph+=dt*6;a.moving=true;
   if(a.timer<=0){a.timer=.5+Math.random()*1.4;a.heading+=(Math.random()-.5)*2.6}
-  const hx=a.hx-a.x,hz=a.hz-a.z;if(hx*hx+hz*hz>70)a.heading=Math.atan2(hx,hz);
+  const hx=a.hx-a.x,hz=a.hz-a.z;if(hx*hx+hz*hz>(a.hy!==undefined?6:70))a.heading=Math.atan2(hx,hz);
   const sp=a.sp.speed,nx=a.x+Math.sin(a.heading)*sp*dt,nz=a.z+Math.cos(a.heading)*sp*dt,gx=Math.floor(nx),gz=Math.floor(nz);
   if(gx<1||gz<1||gx>=W-1||gz>=D-1||solidAt(gx,Math.floor(a.y),gz)){a.heading+=Math.PI;a.y+=dt}
   else{a.x=nx;a.z=nz}
   let g=heights[Math.floor(a.z)*W+Math.floor(a.x)];while(g<H-2&&solidAt(Math.floor(a.x),g+1,Math.floor(a.z)))g++;
-  const ty=Math.max(g,WL)+1.5+Math.sin(a.ph*.35)*.6;a.y+=(ty-a.y)*Math.min(1,dt*1.5);
+  const ty=(a.hy!==undefined?a.hy:Math.max(g,WL)+1.5)+Math.sin(a.ph*.35)*.6;a.y+=(ty-a.y)*Math.min(1,dt*1.5);
 }
 function stepAnimal(a,dt){
   // in a friend's room the animals are puppets that follow the room owner's game
@@ -1511,6 +1527,7 @@ function stepAnimal(a,dt){
   if(a.hostile){const dx=P.x-a.x,dz=P.z-a.z,dd=Math.hypot(dx,dz);a.heading=Math.atan2(dx,dz);a.moving=dd>.7;a.timer=1;
     if(a.kb>0){a.kb-=dt;a.heading+=Math.PI;sp=5;a.moving=true}
     else if(dd<.95&&Math.abs(P.y-a.y)<1.7&&a.cool<=0){hurt(1);a.cool=1.3}}
+  else if(a.sx&&(jm=sxStep(a,dt))>=0){sp*=jm}
   else if(a.visit){visitStep(a,dt)}
   else if((jm=cmdStep(a,dt))>=0){sp*=jm}
   else if(a.res&&(jm=resStep(a,dt))>=0){sp*=jm||1}
@@ -1538,7 +1555,7 @@ function stepAnimal(a,dt){
   if(wet&&a.vy<1.5)a.vy+=30*dt;else a.vy-=20*dt;
   if(a.vy<-20)a.vy=-20;
   const ny=a.y+a.vy*dt,cx=Math.floor(a.x),cz=Math.floor(a.z);
-  if(a.vy<=0&&solidAt(cx,Math.floor(ny),cz)){a.y=Math.floor(ny)+1;a.vy=0;a.ground=true}
+  if(a.vy<=0&&solidAt(cx,Math.floor(ny),cz)){a.y=Math.floor(ny)+1;a.vy=0;a.ground=true;const ck=cx+cz*W+a.y*W*D;if(ck!==a.ck){a.ck=ck;if(SXON.step)sxEv('step',{a,b:getBlock(cx,a.y-1,cz)})}}
   else if(a.vy>0&&solidAt(cx,Math.floor(ny+.6),cz)){a.vy=0}
   else{a.y=ny;a.ground=false}
   a.ph+=dt*(a.moving?9:0);
@@ -1547,12 +1564,28 @@ function stepAnimal(a,dt){
 const UW=.5/8,VW=2.5/16;
 // per-frame dynamic geometry (creatures, particles, outline) goes into one growing typed array
 let dyn=new Float32Array(1<<17),dynN=0;
+// (2 Dec, director's look) a belly-sliding penguin lies forward on its front. While PIT is on, every vertex written is tipped forward
+// about that critter's feet. box() and vq() hand over to boxT and vqT (the same loops through dvT, no face skipping), so the
+// chunky model, the block model, its cap and a party hat all tip together and nothing else pays for it.
+let PIT=0,PITX=0,PITY=0,PITZ=0,PITS=0,PITC=1,PITL=.2,PITB=.42;const PITSN=Math.sin(1.32),PITCS=Math.cos(1.32);
+function pitOn(a){if(!(a.sx&&a.sx.k==='slide'))return false;const v=a.toy||a.sp.vox;PIT=1;PITX=a.x;PITY=a.y;PITZ=a.z;PITS=Math.sin(a.heading);PITC=Math.cos(a.heading);PITL=v?.24:.2;PITB=v?.55:.42;return true}
+// the tipped copy of dv, used only by boxT and vqT below, so dv itself stays as small as it was
+function dvT(x,y,z,r,g,b){const rx=x-PITX,ry=y-PITY,rz=z-PITZ,fw=rx*PITS+rz*PITC,ox=rx-fw*PITS,oz=rz-fw*PITC,f2=ry*PITSN+fw*PITCS-PITB;
+  dv(PITX+ox+f2*PITS,PITY+ry*PITCS-fw*PITSN+PITL,PITZ+oz+f2*PITC,r,g,b)}
 function dv(x,y,z,r,g,b){if(dynN+8>dyn.length){const nb=new Float32Array(dyn.length*2);nb.set(dyn.subarray(0,dynN));dyn=nb}
   dyn[dynN++]=x;dyn[dynN++]=y;dyn[dynN++]=z;dyn[dynN++]=UW;dyn[dynN++]=VW;dyn[dynN++]=r;dyn[dynN++]=g;dyn[dynN++]=b}
 // fo: draw only that one face (flat decals like eyes and cheeks need just their front: 6 vertices instead of 36)
 // faces turned away from the eye are skipped (about half of every creature), so less goes to the GPU each frame
 let BEYE=[0,0,0],SQX=1,SQY=1;
+function boxT(a,sh_,ch_,x0,y0,z0,sx,sy,sz,c,fo){
+  if(SQY!==1){x0*=SQX;z0*=SQX;sx*=SQX;sz*=SQX;y0*=SQY;sy*=SQY}
+  const em=c[0]>1.5;
+  for(let f=fo===undefined?0:fo;f<(fo===undefined?6:fo+1);f++){const F=FACES[f],T=em?[1,1,1]:FT[f],cc=F.c;
+    for(let j=0;j<6;j++){const p=cc[ORD[j]],lx=x0+p[0]*sx,ly=y0+p[1]*sy,lz=z0+p[2]*sz;
+      dvT(a.x+lx*ch_+lz*sh_,a.yy+ly,a.z-lx*sh_+lz*ch_,c[0]*T[0],c[1]*T[1],c[2]*T[2])}}
+}
 function box(a,sh_,ch_,x0,y0,z0,sx,sy,sz,c,fo){
+  if(PIT){boxT(a,sh_,ch_,x0,y0,z0,sx,sy,sz,c,fo);return}
   if(SQY!==1){x0*=SQX;z0*=SQX;sx*=SQX;sz*=SQX;y0*=SQY;sy*=SQY}
   const em=c[0]>1.5,mx=x0+sx/2,mz=z0+sz/2,bx=a.x+mx*ch_+mz*sh_-BEYE[0],by=a.yy+y0+sy/2-BEYE[1],bz=a.z-mx*sh_+mz*ch_-BEYE[2];
   for(let f=fo===undefined?0:fo;f<(fo===undefined?6:fo+1);f++){const F=FACES[f],T=em?[1,1,1]:FT[f],cc=F.c,dd=F.d;
@@ -1598,7 +1631,11 @@ function voxModel(key,n){const id=key+n;if(VOXM[id]!==undefined)return VOXM[id];
   return VOXM[id]=M}
 // draw one block critter: the whole model goes through one small matrix (squash, sit tilt, dance wiggle, heading)
 let VM=[1,0,0,0,1,0,0,0,1],VT=[0,0,0];
-function vq(x0,y0,z0,sx,sy,sz,c,f){const F=FACES[f],d=F.d,m=VM,T=FT[f],em=c[0]>1.5;
+function vqT(x0,y0,z0,sx,sy,sz,c,f){const F=FACES[f],m=VM,T=FT[f],em=c[0]>1.5;
+  const r=em?c[0]:c[0]*T[0],gg=em?c[1]:c[1]*T[1],b=em?c[2]:c[2]*T[2],cc=F.c;
+  for(let j=0;j<6;j++){const p=cc[ORD[j]],lx=x0+p[0]*sx,ly=y0+p[1]*sy,lz=z0+p[2]*sz;
+    dvT(m[0]*lx+m[1]*ly+m[2]*lz+VT[0],m[3]*lx+m[4]*ly+m[5]*lz+VT[1],m[6]*lx+m[7]*ly+m[8]*lz+VT[2],r,gg,b)}}
+function vq(x0,y0,z0,sx,sy,sz,c,f){if(PIT){vqT(x0,y0,z0,sx,sy,sz,c,f);return}const F=FACES[f],d=F.d,m=VM,T=FT[f],em=c[0]>1.5;
   const nx=m[0]*d[0]+m[1]*d[1]+m[2]*d[2],ny=m[3]*d[0]+m[4]*d[1]+m[5]*d[2],nz=m[6]*d[0]+m[7]*d[1]+m[8]*d[2];
   const mx=x0+sx/2,my=y0+sy/2,mz=z0+sz/2;
   if(nx*(m[0]*mx+m[1]*my+m[2]*mz+VT[0]-BEYE[0])+ny*(m[3]*mx+m[4]*my+m[5]*mz+VT[1]-BEYE[1])+nz*(m[6]*mx+m[7]*my+m[8]*mz+VT[2]-BEYE[2])>=0)return;
@@ -1613,7 +1650,7 @@ function voxCrit(a,key,live,joy){
   const cs=M.cs,Hh=M.Y*cs,walk=a.moving&&(a.ground||a.sp.swim||a.sp.flyer),t=nowS;
   // the hop walk: a little jump each step, squashed as it lands and stretched in the air
   let hop=0,sq=0,pitch=0,roll=0,yaw=0;
-  if(walk&&!a.sp.swim&&!a.sp.flyer&&a.ground){const ph=Math.abs(Math.sin(a.ph*.75));hop=ph*.11*Math.min(1,Hh);if(live)sq=ph>.5?(ph-.5)*.16:-(0.5-ph)*.22}
+  if(walk&&!PIT&&!a.sp.swim&&!a.sp.flyer&&a.ground){const ph=Math.abs(Math.sin(a.ph*.75));hop=ph*.11*Math.min(1,Hh);if(live)sq=ph>.5?(ph-.5)*.16:-(0.5-ph)*.22}
   if(a.sit&&!a.moving){pitch=-.3;sq-=.06}
   if(a.dance>t&&live){roll=Math.sin(t*11)*.28;yaw=Math.sin(t*5.5)*.35;hop+=Math.abs(Math.sin(t*11))*.06}
   if(a.sp.swim&&live){roll=Math.sin(a.ph*.8)*.08;yaw=Math.sin(a.ph*1.6)*.12}
@@ -1652,17 +1689,19 @@ const VC=[0,0,0];
 const voxSp=k=>SPECIES.find(q=>q.vox===k)||ALLSP.find(q=>VOXSP[q.n]===k)||null;
 // toy cousins: about one in six of a kind that has a block model turns up as its toy
 function maybeToy(a){const k=VOXSP[a.sp.n];if(k&&VOXSHIP.includes(k)&&!a.sp.custom&&Math.random()<1/6&&voxModel(k,16))a.toy=k;return a}
-function drawAnimal(a){
+function drawAnimal(a){if(pitOn(a)){try{drawAnimal1(a)}finally{PIT=0}}else drawAnimal1(a)}
+function drawAnimal1(a){
+  if(a.sx&&a.sx.k==='ball'){sxBall(a);return}
   const s=a.sp,body=a.col||s.body;
   // THE LOOK (30 Nov): critters walk with a bob and swinging legs, squash when they land, stretch when they jump,
   // bounce for joy when tapped, blink, wag, and turn their heads to look at you when you are near
   if(a.ground&&!a.wasG)a.landT=nowS;a.wasG=a.ground;
   const calm=calmNow(),live=AOON&&!calm,land=live&&a.landT?Math.max(0,1-(nowS-a.landT)/.22):0,joy=a.joy?Math.max(0,1-(nowS-a.joy)/.7):0;
   let st=live&&!a.ground&&!s.float?Math.max(-.1,Math.min(.14,a.vy*.025)):0;st-=land*.22;if(joy>0)st+=Math.sin(joy*12.5)*.12*joy*(live?1:.3);
-  SQY=1+st;SQX=1-st*.5;
+  SQY=1+st;SQX=1-st*.5;if(a.puffT>nowS){SQX*=1.25;SQY*=1.18}
   // a look toward the player (head only), when she is near and the critter is not busy
   const pdx=P.x-a.x,pdz=P.z-a.z,pd=pdx*pdx+pdz*pdz;let ht=0;
-  if((pd<49||(a.sit&&pd<400))&&!a.hostile&&a!==P.ride&&!a.me&&!s.swim&&!s.flyer){ht=Math.atan2(pdx,pdz)-a.heading;ht=Math.atan2(Math.sin(ht),Math.cos(ht));ht=Math.max(-1,Math.min(1,ht))}
+  if((pd<49||(a.sit&&pd<400))&&!a.hostile&&a!==P.ride&&!a.me&&!s.swim&&!s.flyer&&!PIT){ht=Math.atan2(pdx,pdz)-a.heading;ht=Math.atan2(Math.sin(ht),Math.cos(ht));ht=Math.max(-1,Math.min(1,ht))}
   a.hd=(a.hd||0)+(ht-(a.hd||0))*.12;
   const sh_=Math.sin(a.heading),ch_=Math.cos(a.heading);
   const walk=a.moving&&a.ground&&!s.hop,bob=walk?Math.abs(Math.sin(a.ph))*.07:0;
@@ -1989,8 +2028,9 @@ function meet(a,from){
   if(isNew){const inf=stickInfo(k);setTimeout(()=>{toast('📒 New sticker: '+(inf?inf.n:'a critter')+'!');chime()},260)}
   stickGoals()}
 function stickGoals(){const n=Object.keys(stick).length;if(n>=5)done('stk5');if(n>=12)done('stk12');if(BOOK.every(([k])=>stick[k]))done('stkall')}
-function hearts(a){puff(a.x-.5,a.y+.4,a.z-.5,HEART,8,2.2,false,.1)}
+function hearts(a){puff(a.x-.5,a.y+.4,a.z-.5,HEART,8,2.2,false,.1,3)}
 function tapCreature(a){const wasHi=!!a.hi;
+  if(a.tapT&&nowS-a.tapT<.6&&!a.hostile&&sxEv('tap2',{a})){a.tapT=0;clearTimeout(sxWheelT);closeWheel();return}a.tapT=nowS;const owlNew=owlTap(a);if(sxEv('tap',{a}))return;
   if(a.puppet&&Net.on)Net.hi.push({t:'tap',id:a.id});
   meet(a);
   if(a.hostile){a.hp--;a.kb=.35;if(a.ground)a.vy=5;blip(300,.08);
@@ -2002,7 +2042,7 @@ function tapCreature(a){const wasHi=!!a.hi;
   if(a.sp===VILLAGER){a.heading=Math.atan2(P.x-a.x,P.z-a.z);
     if(mode===1){blip(660,.1,'triangle');shopJob=tjob(a);openPanel('shop');return}
     toast('🧑‍🌾 '+HELLO[Math.floor(Math.random()*HELLO.length)])}
-  else{toast((a.sp.custom?'✨ '+(a.pet?petName(a):a.sp.n)+': ':a.sp.e+' '+(a.pet&&a.nm>=0?PETNAMES[a.nm]+': ':''))+a.sp.say+(a.pet?' 💖':''));if(a.pet)hearts(a);if(wasHi&&canCommand(a))openWheel(a);if(a.sp.custom){critSound(a.sp);return}}
+  else{toast((a.sp.custom?'✨ '+(a.pet?petName(a):a.sp.n)+': ':a.sp.e+' '+(a.pet&&a.nm>=0?PETNAMES[a.nm]+': ':''))+a.sp.say+(a.pet?' 💖':''));if(a.pet)hearts(a);if(wasHi&&canCommand(a)&&!owlNew){if(SECRETS.some(q=>q.on.includes('tap2')&&q.id==='hedgeball')&&sxKind(a)==='Hedgehog'){clearTimeout(sxWheelT);sxWheelT=setTimeout(()=>{if(animals.includes(a)&&!a.sx&&!panelKind)openWheel(a)},450)}else openWheel(a)}if(a.sp.custom){critSound(a.sp);return}}
   blip(660,.1,'triangle');setTimeout(()=>blip(880,.12,'triangle'),90);
 }
 function feed(a,id){
@@ -2061,7 +2101,7 @@ function breakBlock(x,y,z,hb){
   if(isCrop(hb)){delete crops[I(x,y,z)];cropDrops(hb)}
   if(hb!==FARM&&y+1<YMAX&&PLANT[getBlock(x,y+1,z)]){const ab=getBlock(x,y+1,z);setBlock(x,y+1,z,AIR);if(isCrop(ab)){delete crops[I(x,y+1,z)];cropDrops(ab)}}
   else if(hb===FARM&&y+1<H&&isCrop(getBlock(x,y+1,z))){const ab=getBlock(x,y+1,z);setBlock(x,y+1,z,AIR);delete crops[I(x,y+1,z)];cropDrops(ab)}
-  bump('dug');
+  bump('dug');sxEv('dig',{x,y,z,b:hb});
   if(hb===GCHEST){huntFound(x,y,z);return}
   if(hb===COAL){gems+=1;toast('Coal! +1')}
   else if(hb===GOLD){gems+=3;toast('✨ Gold! +3');blip(990,.15,'triangle')}
@@ -2129,7 +2169,8 @@ function act(place,rep,dir){
     // holding a finger on a friendly critter opens its wheel too (and a tap that a slow frame turned into a hold still reaches it)
     if(rep&&!an.hostile){if(!WHEEL&&an.hi&&canCommand(an))openWheel(an);return}
     const it=selB<0?ITEMS[selB]:null;
-    if(it&&place&&(it.food>0||selB===-5)&&!an.hostile&&(SPECIES.includes(an.sp)||an.sp.custom)){if(an.puppet){toast('Only the room owner can feed the animals here.');return}feed(an,selB);return}
+    if(it&&place&&(it.food>0||selB===-5)&&!an.hostile&&(SPECIES.includes(an.sp)||an.sp.custom)){if(an.puppet){toast('Only the room owner can feed the animals here.');return}sxEv('give',{a:an,id:selB});feed(an,selB);return}
+    if(it&&place&&!an.hostile&&!an.puppet&&sxEv('give',{a:an,id:selB}))return;
     tapCreature(an);return}
   if(place&&selB<0){if(!rep)useItem(hit,hit?getBlock(hit.x,hit.y,hit.z):AIR);return}
   if(!hit)return;
@@ -2158,14 +2199,15 @@ function act(place,rep,dir){
     if(b===CHEST)(gst.pc=gst.pc||{})[I(x,y,z)]=1;
     bump('placed');if(!gst['k'+b]){gst['k'+b]=1;bump('kinds')}if(b>=CB0&&b<CB0+8)done('paint');
     blip(220,.06);if(mode===1)renderHot();
+    sxEv('place',{x,y,z,b,was:cur});
   }else{
     if(hb===ROCK){toast('Too hard! This is the bottom of the world.');blip(90,.1);return}
     if(!rep&&isDoor(hb)){toggleDoor(hit.x,hit.y,hit.z);return}
-    if(!rep&&isNote(hb)){audioOn();ding(hb-NOTE0);puff(hit.x,hit.y+.6,hit.z,[2.95,2.8,2.4],4,1.4,false,.06);toast('🎵 '+SOLFA[hb-NOTE0]+'! Hold to dig it.');return}
+    if(!rep&&isNote(hb)){audioOn();ding(hb-NOTE0);sxEv('note',{i:hb-NOTE0,x:hit.x,y:hit.y,z:hit.z});puff(hit.x,hit.y+.6,hit.z,[2.95,2.8,2.4],4,1.4,false,.06);toast('🎵 '+SOLFA[hb-NOTE0]+'! Hold to dig it.');return}
     {const ci=I(hit.x,hit.y,hit.z),mine=hb===KEEP||(hb===CHEST&&placedChest(ci));
      if(mine&&!rep){if(netGuest&&hb===KEEP){toast('💝 Your keepsake chest is waiting at home.');return}chestAt={i:ci,keep:hb===KEEP};openPanel('chest');return}
      if(hb===CHEST&&placedChest(ci)&&boxCount(chestBox({i:ci}))>0){dig=null;setProg(0);toast('📦 Take your things out of the chest first!');return}}
-    if(!rep&&hb===CAKE){eatCake(hit.x,hit.y,hit.z);return}
+    if(!rep&&hb===CAKE){if(sxEv('use',{x:hit.x,y:hit.y,z:hit.z,b:hb}))return;eatCake(hit.x,hit.y,hit.z);return}
     if(hb===BOOM){dig=null;setProg(0);boom(hit.x,hit.y,hit.z);return}
     if(mode===1){
       if(hb===BEDB&&light<.8){tod=.02;if(netGuest)Net.hi.push({t:'sleep'});toast('😴 You slept until morning!');done('sleep');saveSoon();return}
@@ -2192,7 +2234,7 @@ function chestMove(id,into){const c=chestAt;if(!c||mode!==1)return;const bx=ches
 // ---------- photo album: a few small pictures of your worlds, kept on this device only (nothing is downloaded or sent) ----------
 const MAXPH=6;let photos=[],photoReq=false,photoView=-1;try{const k=store&&JSON.parse(store.getItem('diggyphoto')||'null');if(Array.isArray(k))photos=k.filter(p=>p&&typeof p.d==='string'&&p.d.startsWith('data:image/jpeg')).slice(0,MAXPH)}catch(e){}
 function savePhotos(){try{if(!store)return false;store.setItem('diggyphoto',JSON.stringify(photos));return true}catch(e){return false}}
-function snapPhoto(){const w=240,h=Math.round(w*cv.height/cv.width),c=document.createElement('canvas');c.width=w;c.height=h;
+function snapPhoto(){try{sxEv('photo')}catch(e){}const w=240,h=Math.round(w*cv.height/cv.width),c=document.createElement('canvas');c.width=w;c.height=h;
   try{c.getContext('2d').drawImage(cv,0,0,w,h);const d=c.toDataURL('image/jpeg',.72);if(photos.length>=MAXPH){toast('📷 Your album is full ('+MAXPH+'). Delete one first.');return}
     photos.unshift({d,t:Date.now()});if(!savePhotos()){photos.shift();toast('📷 There is no room on this device to keep pictures.');return}
     chime();puff(P.x-.5,P.y+1.2,P.z-.5,[2.95,2.95,2.95],8,2,false,.06);toast('📷 Click! The picture is in your album.')}catch(e){toast('📷 Pictures do not work here.')}}
@@ -2322,7 +2364,7 @@ $('makeb').addEventListener('click',()=>openPanel('make'));
 const hot=$('hot');let hotList=[];
 function renderHot(){
   const list=[0];
-  for(const id of ITEM_ORDER){if(mode===0){if(id===-3||id===-6||id===-7||id===-8||id===BUCKET)list.push(id)}else if(id===-1||icnt(id)>0)list.push(id)}
+  for(const id of ITEM_ORDER){if(mode===0){if(id===-3||id===-4||id===-10||id===-6||id===-7||id===-8||id===BUCKET)list.push(id)}else if(id===-1||icnt(id)>0)list.push(id)}
   for(const b of PLACE){if(b>=CB0&&b<CB0+8&&!cblk[b-CB0])continue;if(mode===0||inv[b]>0)list.push(b)}
   if(!list.includes(selB))selB=0;
   hotList=list;const sl=hot.scrollLeft;hot.innerHTML='';
@@ -2455,7 +2497,7 @@ function enterWorld(){
   const s=saved.P;let back=false;
   if(s&&isFinite(s.x)&&isFinite(s.y)&&isFinite(s.z)&&s.x>0&&s.z>0&&s.x<W&&s.z<D&&s.y>0&&s.y<YMAX+4&&!hits(s.x,s.y,s.z)){
     P.x=s.x;P.y=s.y;P.z=s.z;P.yaw=+s.yaw||0;P.pitch=Math.max(-1.5,Math.min(1.5,+s.pitch||0));P.fallTop=P.y;back=true}
-  if(netGuest)animals=[];else{spawnAnimals();addPets(saved.pets);homeLoad(saved.home,saved.at);if(!back)frameCritters()}
+  sxReset();if(netGuest)animals=[];else{spawnAnimals();addPets(saved.pets);homeLoad(saved.home,saved.at);if(!back)frameCritters()}
   if(game==='card'&&!netGuest&&!gst.wgift){gst.wgift=1;const g=wc[7],add=(b,n)=>{inv[b]=(inv[b]||0)+n};
     if(g===1){add(PLANK,48);add(BRICK,32);add(GLASS,24);add(LAMP,8);add(LADDER,8)}
     else if(g===2){add(GSTART,1);add(GFIN,1);add(GCHECK,3);add(COIN,12);add(BOUNCY,8);add(OOPS,8);add(PLANK,32)}
@@ -2713,14 +2755,22 @@ const rbBuf=gl.createBuffer();let rbN=0;
 // ---------- particles (pooled) ----------
 const parts=[];for(let i=0;i<180;i++)parts.push({t:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,c:null,h:.1,g:14});
 let partI=0;const CONF=[[2.95,2.3,2.35],[2.95,2.7,2.2],[2.95,2.95,2.3],[2.4,2.9,2.4],[2.3,2.55,2.95],[2.7,2.4,2.95]];
-function puff(x,y,z,col,n,spd,conf,hh){if(conf&&calmNow()){n=Math.min(n,5);spd=Math.min(spd,2)}for(let k=0;k<n;k++){const p=parts[partI];partI=(partI+1)%parts.length;
+function puff(x,y,z,col,n,spd,conf,hh,sh){if(conf&&calmNow()){n=Math.min(n,5);spd=Math.min(spd,2)}for(let k=0;k<n;k++){const p=parts[partI];partI=(partI+1)%parts.length;
   p.x=x+.2+Math.random()*.6;p.y=y+.2+Math.random()*.6;p.z=z+.2+Math.random()*.6;p.vx=(Math.random()-.5)*spd;p.vy=Math.random()*spd*.8+1;p.vz=(Math.random()-.5)*spd;
-  p.t=.45+Math.random()*.45;p.c=conf?CONF[k%6]:col;p.h=hh||(conf?.15:.12);p.g=conf?5:hh?-1:14}}
+  p.t=.45+Math.random()*.45;p.c=conf?CONF[k%6]:col;p.h=hh||(conf?.15:.12);p.g=conf?5:hh?-1:14;p.s=sh||0}}
 function stepParts(dt){for(const p of parts){if(p.t<=0)continue;p.t-=dt;p.vy-=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt}}
 // particles are little squares that always face you (6 vertices each instead of a 36 vertex cube)
-function drawParts(){const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),sp=Math.sin(P.pitch),cp=Math.cos(P.pitch),rx=cy,rz=sy,ux=-sy*sp,uy=cp,uz=cy*sp;
-  for(const p of parts)if(p.t>0){const h=p.h*Math.min(1,p.t*3)*.6,c=p.c,em=c[0]>1.5,k=em?1:.92,r=c[0]*k,g=c[1]*k,b=c[2]*k;
-    const q=(a,bb)=>dv(p.x+(rx*a+ux*bb)*h,p.y+uy*bb*h,p.z+(rz*a+uz*bb)*h,r,g,b);q(-1,-1);q(1,-1);q(1,1);q(-1,-1);q(1,1);q(-1,1)}}
+// 0.6 second pass: a particle closer than 1.6 blocks to the eye is not drawn (up close a square reads as a flat tile floating in the sky,
+// director's look item 7), and a particle with s===1 is drawn as a music note (a round-ish head, a stem, a flag) instead of a square (item 9)
+function drawParts(){const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),sp=Math.sin(P.pitch),cp=Math.cos(P.pitch),rx=cy,rz=sy,ux=-sy*sp,uy=cp,uz=cy*sp,E=eyeAt();
+  for(const p of parts)if(p.t>0){const ex=p.x-E[0],ey=p.y-E[1],ez=p.z-E[2],e2=ex*ex+ey*ey+ez*ez;if(e2<2.56)continue;
+    const h=p.h*Math.min(1,p.t*3)*.6,c=p.c,em=c[0]>1.5,k=em?1:.92,r=c[0]*k,g=c[1]*k,b=c[2]*k;
+    const R=(a0,b0,a1,b1)=>{const q=(a,bb)=>dv(p.x+(rx*a+ux*bb)*h,p.y+uy*bb*h,p.z+(rz*a+uz*bb)*h,r,g,b);q(a0,b0);q(a1,b0);q(a1,b1);q(a0,b0);q(a1,b1);q(a0,b1)};
+    if(p.s===1){R(-1.3,-1.6,.1,-.6);R(-1.1,-1.8,-.1,-.4);R(-.25,-1,.15,1.9);R(.15,1.1,1.1,1.9);R(.15,.5,.7,1.1)}
+    else if(p.s===3){R(-.9,.25,-.12,1);R(.12,.25,.9,1);R(-1,-.2,1,.62);R(-.62,-.62,.62,-.2);R(-.25,-1,.25,-.62)}
+    else if(em){const T=(a0,b0,a1,b1,a2,b2)=>{for(const[a,bb]of[[a0,b0],[a1,b1],[a2,b2]])dv(p.x+(rx*a+ux*bb)*h,p.y+uy*bb*h,p.z+(rz*a+uz*bb)*h,r,g,b)};
+      T(0,1.7,-.3,0,.3,0);T(0,-1.7,.3,0,-.3,0);T(1.7,0,0,.3,0,-.3);T(-1.7,0,0,-.3,0,.3)}
+    else R(-1,-1,1,1)}}
 
 // ---------- THE LOOK (30 Nov): juice. A dug block shakes with each hit, breaks into chips of its own colour with a tiny camera nudge,
 // a placed block pops in, and in Survival a little copy of what you dug arcs down toward your bar. Small, capped, and off under Calm
@@ -2956,9 +3006,11 @@ function finishRun(){
   toast('🏁 Finished in '+fmtT1(t)+(coins.size?' with '+run.n+' 🪙':'')+(nb?'! New best time!':'! Your best is '+fmtT1(best)+'.'));
   done('race');if(Net.on)Net.hi.push({t:'fin',s:Math.round(t*10),c:run.n});saveSoon();
 }
+let sxPS=-1;
 function stepCourse(dt){
   const now=performance.now(),fx=Math.floor(P.x),fz=Math.floor(P.z),by=Math.floor(P.y-.05),under=P.ground&&!P.fly?getBlock(fx,by,fz):AIR;
-  if(isNote(under)){const k=I(fx,by,fz);if(k!==tune.cell){tune.cell=k;ding(under-NOTE0);puff(fx,by+.6,fz,[2.95,2.8,2.4],3,1.2,false,.06);
+  if(P.ground&&!P.fly){const k=I(fx,by,fz);if(k!==sxPS){sxPS=k;sxEv('pstep',{b:under,x:fx,y:by,z:fz})}}
+  if(isNote(under)){const k=I(fx,by,fz);if(k!==tune.cell){tune.cell=k;ding(under-NOTE0);sxEv('note',{i:under-NOTE0,x:fx,y:by,z:fz});puff(fx,by+.6,fz,[2.95,2.8,2.4],3,1.2,false,.06);
     if(now-tune.t<1600&&under!==tune.last)tune.n++;else tune.n=1;tune.t=now;tune.last=under;if(tune.n>=5)done('tune')}}else if(P.ground)tune.cell=-1;
   if(under===BOUNCY){P.vy=13.5;P.ground=false;P.fallTop=P.y;P.safe=true;blip(260,.1,'triangle');setTimeout(()=>blip(520,.12,'triangle'),70);puff(fx,by+.6,fz,[.95,.45,.7],5,2)}
   if(under===GSTART&&!run.arm&&(!run.on||run.t>1)){run.arm=true;run.on=false;run.st=[fx+.5,by+1,fz+.5];run.cp=null;run.cpk=-1;run.n=0;run.t=0;run.got.clear();
@@ -3075,12 +3127,16 @@ function makePanels(){
   }else if(panelKind==='book'){
     const cs=Object.keys(stick).filter(k=>k[0]==='c'),got=BOOK.filter(([k])=>stick[k]).length;
     $('ptitle').textContent='📒 Sticker book';
+    h+='<button class="rec full sxopen" data-a="osec:0"><span class="ic" style="width:48px;height:48px">'+sxPic('star',44)+'</span><span class="tx"><b>✨ '+sxCount()+' / '+SECRETS.length+'</b></span></button>';
     h+='<p class="note"><b>'+got+' of '+BOOK.length+'</b> critters of the world, and <b>'+cs.length+'</b> invented critters. Tap a critter in the game to say hi and get its sticker.</p>';
     BOOK.forEach(([k,where],i)=>{const inf=stickInfo(k),has=!!stick[k];h+='<button class="rec stk'+(has?' done':' no')+'" data-a="bpage:'+i+'"><span class="ic">'+(has?inf.e:'❓')+'</span><span class="tx"><b>'+(has?inf.n:'???')+'</b>'+(has?'Met '+stick[k].n+(stick[k].n===1?' time':' times'):where)+'</span></button>'});
     {const TY=VOXTOYS(),tg=TY.filter(q=>stick['t:'+q.k]).length;h+='<p class="note"><b>Toy cousins '+tg+' of '+TY.length+'</b></p>';
       TY.forEach((q,i)=>{const k='t:'+q.k,has=!!stick[k],inf=stickInfo(k);h+='<button class="rec stk'+(has?' done':' no')+'" data-a="bpage:'+(200+i)+'"><span class="ic">'+(has?inf.e:'❓')+'</span><span class="tx"><b>'+(has?inf.n:'???')+'</b>'+(has?'Met '+stick[k].n+(stick[k].n===1?' time':' times'):'A rare toy')+'</span></button>'})}
     {const ms=Object.keys(stick).filter(k=>k[0]==='m');if(ms.length){h+='<p class="note"><b>Moved in</b></p>';ms.forEach(k=>{const inf=stickInfo(k);if(inf)h+='<div class="rec stk done"><span class="ic">'+inf.e+'</span><span class="tx"><b>'+inf.n+'</b></span></div>'})}}
     if(cs.length){h+='<p class="note"><b>Invented critters</b></p>';cs.forEach((k,i)=>{const inf=stickInfo(k);if(inf)h+='<button class="rec stk done" data-a="bpage:'+(100+i)+'"><span class="ic">✨</span><span class="tx"><b>'+inf.n+'</b>'+({mine:'Made by you',friend:'Made by a friend',wild:'Met in the wild'}[stick[k].o]||'Invented')+'</span></button>'})}
+  }else if(panelKind==='secrets'){
+    $('ptitle').textContent='✨ '+sxCount()+' / '+SECRETS.length;h+=sxPage();
+    h+='<button class="rec full" data-a="obook:0"><span class="ic">📒</span><span class="tx"><b>Back to the book</b></span></button>';
   }else if(panelKind==='bpage'){
     const k=bookPage,inf=stickInfo(k)||{e:'❓',n:'???',say:''},st=stick[k],bi=BOOK.findIndex(q=>q[0]===k);
     $('ptitle').textContent='📒 '+(st?inf.n:'???');
@@ -3146,6 +3202,7 @@ function makeAct(a,v){
     if(!q||!sd){toast('That world code does not look right. Check the letters.');return}
     if(el)el.value='';wcDraft=q;wcArm=0;wcStart(q,sd);toast('🃏 Got it! Same rules, same land.');return}
   if(a==='obook'){openPanel('book');return}
+  if(a==='osec'){openPanel('secrets');return}
   if(a==='phsnap'){closePanel();hideMenus();paused=false;photoReq=true;return}
   if(a==='phview'){if(photos[v]){photoView=v;openPanel('photo')}return}
   if(a==='phalbum'){openPanel('album');return}
@@ -3893,6 +3950,463 @@ function awayBubble(dt){let el=$('awayb');if(!el){el=document.createElement('div
   const k=best.id+best.news;if(el.dataset.k!==k){el.dataset.k=k;const pic='<span class="wp"><svg viewBox="0 0 48 48" width="44" height="44">'+WISHI[JOBPIC[best.news]]+'</svg></span>';el.innerHTML=pic.repeat(Math.min(3,best.newsN||1))}
   el.style.display='flex';const hw=el.offsetWidth/2+6;el.style.left=Math.round(Math.max(hw,Math.min(innerWidth-hw,p[0])))+'px';el.style.top=Math.round(Math.max(el.offsetHeight+6,p[1]))+'px'}
 
+// ---------- 0.6 THE SECRET WORLD (2 Dec 2026): small surprises a child finds by playing; each found one is kept as a sticker ----------
+// ONE table (SECRETS). Each entry: id; on (the trigger events it listens to); when(e) (returns a context when the secret happens, else null);
+// then (effect verbs from SXV, in order; [verb,arg] for an argument); clue (two or three of the game's own pictures, a plus between them).
+// Adding a secret is adding one entry; a new verb only when a new kind of thing happens.
+// TRIGGERS are events, never per-frame scans: place and dig (a block placed or dug: the pattern is checked only around that block);
+// give (food given to a critter); tap and tap2 (a critter tapped; tapped twice quickly); note (a music block played, walked or tapped);
+// step (a critter steps onto a new block); pstep (she steps onto a new block); pwater (she walks into water); jump (she jumps);
+// night and morning (the light crossing); wx (the weather turning); look (a slow once-a-second look at where she stands and what is near).
+// Found secrets live on the device for every world, like the sticker book (localStorage 'diggysecret', a new key; nothing renamed).
+let sxFound={};try{const k=store&&JSON.parse(store.getItem('diggysecret')||'null');if(k&&typeof k==='object')sxFound=k}catch(e){}
+const sxSave=()=>{try{store&&store.setItem('diggysecret',JSON.stringify(sxFound))}catch(e){}};
+const sxKind=a=>a&&a.sp&&!a.sp.custom?a.sp.n:'';
+const sxCrit=a=>!!a&&!a.hostile&&!a.puppet&&!a.visit&&a.sp!==VILLAGER&&a.sp!==GLOOP&&!a.sp.swim&&!a.sp.flyer&&a!==P.ride;
+function sxNear(x,y,z,r,f){const o=[];for(const a of animals){if(!sxCrit(a))continue;const dx=a.x-x,dz=a.z-z;if(dx*dx+dz*dz>r*r||Math.abs(a.y-y)>3.5)continue;if(!f||f(a))o.push(a)}return o}
+const sxFlower=b=>b===FLR||b===FLOWY,sxCrys=b=>b===CRYSTAL||b===CRYSP;
+const SXR8=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]],SXA4=[[1,0],[-1,0],[0,1],[0,-1]];
+const sxRing=(x,y,z,f)=>SXR8.every(([dx,dz])=>f(getBlock(x+dx,y,z+dz)));
+const sxNight=()=>light<.75,sxRain=()=>wx.cur===1&&wx.amt>.4,sxWindy=()=>wx.amt>.4&&wx.cur>=1&&wx.cur<=3;
+const sxKey=(x,y,z)=>x+','+y+','+z;
+// running state (per world, not saved unless said)
+const sxCool={},sxLog=[];let sxC=0,sxStill2=0,sxScale=[],sxTop=0,sxCloud={n:0,t:-9};let sxT=0,sxNS=null,sxWS=null,sxStill=0,sxLP=null,sxNotes=[],sxJ={n:0,t:-9},sxFx=[],sxPopT=0,owlB=null,sxWheelT=0,sxDbl=null;
+const sxRings=new Map(),sxStairs=new Map(),sxLit=new Set();
+function sxReset(){sxNS=null;sxWS=null;sxStill=0;sxLP=null;sxNotes=[];sxJ={n:0,t:-9};sxFx=[];sxRings.clear();sxStairs.clear();sxLit.clear();owlB=null;P.slide=null;for(const k in sxCool)delete sxCool[k]}
+// ---- the effect verbs ----
+const sxAs=c=>(c.as||(c.a?[c.a]:[])).filter(a=>animals.includes(a));
+function sxAt(c){if(c.x!==undefined)return[c.x+.5,c.y,c.z+.5];const a=sxAs(c)[0];return a?[a.x,a.y,a.z]:[P.x,P.y,P.z]}
+function sxAct(a,k,t,o){a.sx=Object.assign({k,t:sxC+t,t0:sxC},o||{});a.moving=false;a.dance=0;a.timer=.5}
+function spark(x,y,z,vx,vy,vz,c,t,h,g,sh){const p=parts[partI];partI=(partI+1)%parts.length;p.x=x;p.y=y;p.z=z;p.vx=vx;p.vy=vy;p.vz=vz;p.t=t;p.c=c;p.h=h;p.g=g;p.s=sh||0}
+const SXTUNE={party:[[523,0],[659,.12],[784,.24],[1047,.36],[784,.54],[1047,.66,.6]],lull:[[392,0,.7],[330,.55,.7],[262,1.1,1],[294,1.75,.7],[262,2.3,1.4]],
+ dance:[[523,0],[659,.15],[784,.3],[659,.45],[880,.6],[784,.75],[1047,.9,.5]],quack:[[440,0,.12],[440,.16,.12],[523,.36,.2]],whee:[[523,0,.2],[784,.08,.2],[1047,.16,.2],[1319,.24,.5]],
+ twinkle:[[1047,0,.5],[1568,.3,.5],[1319,.6,.5],[1760,.9,.8]],splash:[[330,0,.12],[440,.1,.12],[554,.2,.12],[659,.3,.3]],hoot:[[392,0,.45],[330,.5,.7]],
+ roll:[[294,0,.15],[330,.15,.15],[392,.3,.15],[523,2.9,.3]],chime:[[1319,0,1.2],[1568,.28,1.2],[1760,.56,1.2],[2093,.84,1.6]],
+ wish:[[784,0,.3],[988,.15,.3],[1175,.3,.3],[1568,.5,.9]],egg:[[659,0,.15],[880,.12,.3]],oink:[[330,0,.15],[294,.2,.15],[330,.6,.15],[294,.8,.15]],cluck:[[784,0,.08],[698,.12,.08],[784,.24,.08],[880,.4,.2]],snore:[[147,0,1.2],[220,.6,1.2],[147,1.8,1.2],[220,2.4,1.2]],moo:[[392,0,.5],[392,.55,.5],[262,1.1,1]],bloop:[[392,0,.15],[523,.35,.15],[659,.7,.2]],cheer:[[880,0,.12],[1175,.15,.12],[880,.4,.12],[1175,.55,.25]],giggle:[[660,0,.08],[740,.1,.08],[660,.2,.08],[784,.3,.08],[880,.4,.2]],croak:[[196,0,.25],[247,.3,.25],[294,.6,.4]],honk:[[440,0,.18],[554,.2,.3]],morning:[[523,0,.3],[659,.25,.3],[784,.5,.3],[1047,.75,.7]],find:[[1047,0,.25],[1319,.12,.25],[1568,.24,.25],[2093,.4,.7]],stars:[[1568,0,.8],[2093,.2,1.2]]};
+function sxTune(k){try{if(!ac||!sets.snd||ac.state!=='running')return;const t=ac.currentTime+.02;for(const[f,d,l]of SXTUNE[k]||[])note(f,t+d,l||.3,.06,'triangle')}catch(e){}}
+const FFC=[2.6,2.95,1.4],NOTEC=[[2.95,2.4,2.6],[2.5,2.7,2.95],[2.95,2.85,2.3],[2.4,2.95,2.5]];
+function sxBfly(x,y,z,n,hy){let have=animals.filter(a=>a.sxb).length;for(let i=0;i<n&&have<6;i++,have++){const b=mk(BFLY,x+(Math.random()-.5)*3,y+1.5+Math.random(),z+(Math.random()-.5)*3);b.hx=x;b.hz=z;b.ci=i%4;tint(b);b.sxb=1;if(hy!==undefined)b.hy=hy;animals.push(b)}}
+// a place on the ground in front of her where a critter can stand and she can see it (second pass: only in air or a plant, so the night owl
+// is never put inside a lamp, where it glowed as a hard square: director's look item 8)
+function sxSpot(){const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);for(const d of[5,6,4,7,8,3])for(const s of[0,-2,2,-3.5,3.5]){const x=Math.floor(P.x+sy*d+cy*s),z=Math.floor(P.z-cy*d+sy*s);if(x<2||z<2||x>=W-2||z>=D-2)continue;
+    const y=topSolid(x,z);if(y<1||Math.abs(y+1-P.y)>4||(getBlock(x,y+1,z)!==AIR&&!PLANT[getBlock(x,y+1,z)])||SOLID[getBlock(x,y+2,z)]||!SOLID[getBlock(x,y,z)])continue;return[x,y+1,z]}return null}
+function sxBloom(c,n){const p=sxAt(c),cx=Math.floor(p[0]),cy=Math.floor(p[1]),cz=Math.floor(p[2]);let k=0;
+  for(let t=0;t<60&&k<n;t++){const x=cx+Math.floor(Math.random()*7)-3,z=cz+Math.floor(Math.random()*7)-3;for(let y=cy+2;y>=cy-3;y--){const b=getBlock(x,y,z);if(b===AIR)continue;
+      if((b===GRASS||b===DIRT||b===SNOWG)&&getBlock(x,y+1,z)===AIR){setBlock(x,y+1,z,Math.random()<.5?FLR:FLOWY);puff(x,y+1.2,z,[2.95,2.6,2.7],4,2,false,.07);k++}break}}
+  return k}
+const SXV={
+ spin:c=>sxAs(c).forEach(a=>{sxAct(a,'spin',2.6);a.joy=nowS}),
+ hop:(c,t)=>sxAs(c).forEach(a=>sxAct(a,'hop',t||3.2)),
+ dance:c=>sxAs(c).forEach(a=>{a.sx=null;a.dance=nowS+3.4;a.joy=nowS}),
+ nap:(c,t)=>sxAs(c).forEach(a=>{sxAct(a,'nap',t||14);a.yawn=sxC}),
+ ball:c=>sxAs(c).forEach(a=>sxAct(a,'ball',4.4,{h:sxDownhill(a)})),
+ slide:c=>sxAs(c).forEach(a=>{if(a.sx&&a.sx.k==='slide')return;sxAct(a,'slide',3.6,{h:a.heading,px:a.x,pz:a.z});a.vy=0}),
+ pslide:()=>{const f=fwd(),l=Math.hypot(f[0],f[2])||1;P.slide={vx:f[0]/l*7.5,vz:f[2]/l*7.5,t:1.6}},
+ parade:c=>{const L=sxAs(c).sort((p,q)=>Math.hypot(p.x-P.x,p.z-P.z)-Math.hypot(q.x-P.x,q.z-P.z));L.forEach((a,i)=>sxAct(a,'parade',30,{lead:i?L[i-1]:null}))},
+ melon:c=>sxAs(c).forEach(a=>{const h=a.heading;sxAct(a,'melon',4.6,{mx:a.x+Math.sin(h)*.6,mz:a.z+Math.cos(h)*.6,h})}),
+ hat:c=>sxAs(c).forEach(a=>{a.hat=1}),
+ wearflower:c=>sxAs(c).forEach(a=>{a.wf=1}),
+ confetti:c=>{const p=sxAt(c);puff(p[0]-.5,p[1]+.6,p[2]-.5,null,34,5,true)},
+ sparkle:c=>{const p=sxAt(c);puff(p[0]-.5,p[1]+.3,p[2]-.5,[2.95,2.8,2.2],14,2.4,false,.07)},
+ splash:()=>{for(let i=0;i<5;i++)puff(P.x-.5+Math.sin(i*1.3)*.9,Math.floor(P.y)-.2,P.z-.5+Math.cos(i*1.3)*.9,[.55,.86,.96],7,3.4)},
+ notes:(c,t)=>{sxFx.push({k:'notes',t:sxC+(t||10),as:sxAs(c)})},
+ fireflies:c=>{if(sxLit.has(c.key))return;sxLit.add(c.key);sxFx.push({k:'ff',x:c.x,y:c.y,z:c.z,key:c.key})},
+ butterflies:(c,n)=>{const p=sxAt(c);sxBfly(p[0],p[1],p[2],n||3)},
+ visitor:()=>{const s=sxSpot();if(!s)return;const sp=SPECIES[[0,1,2,3,4,5,7,8,10,11][Math.floor(Math.random()*10)]],a=maybeToy(mk(sp,s[0]+.5,s[1],s[2]+.5));a.heading=Math.atan2(P.x-a.x,P.z-a.z);a.timer=3;animals.push(a);hopIn(a)},
+ bloom:(c,n)=>{sxBloom(c,n||6)},
+ tune:(c,k)=>sxTune(k),
+ rainbow:()=>{wx.rb=Math.max(wx.rb,28)},
+ stars:(c,n)=>{sxFx.push({k:'stars',t:sxC+7,n:n||3,nx:sxC+.3,S:[]})},
+ gift:(c,n)=>{gems+=n||1;saveSoon()},
+ lay:c=>{const E=gst.eggs=gst.eggs||[];for(const p of c.spots)if(!E.some(e=>e[0]===p[0]&&e[1]===p[1]&&e[2]===p[2]))E.push(p);saveSoon()},
+ take:c=>{gst.eggs=gst.eggs.filter(e=>e!==c.egg);gems+=1;toast('🥚 +1 💎');puff(c.egg[0],c.egg[1]+.2,c.egg[2],[1,.95,.8],8,2,false,.08);saveSoon()},
+ sink:c=>{setBlock(c.x,c.y,c.z,WATER);puff(c.x,c.y+.4,c.z,[2.6,2.9,2.95],12,2.2,false,.08)},
+ wish:c=>{const o=['bloom','visitor'];if(light>.8&&!calmNow())o.push('rainbow');const k=o[Math.floor(Math.random()*o.length)];c.wish=k;SXV[k](c,7);sxTune('wish')},
+ hoot:c=>sxAs(c).forEach(a=>{a.joy=nowS;if(a.ground)a.vy=4;sxTune('hoot')})};
+// which way a curled hedgehog rolls: downhill if there is one, else away from her
+function sxDownhill(a){const x=Math.floor(a.x),z=Math.floor(a.z),y0=topSolid(x,z);let best=null,bd=0;
+  for(const[dx,dz]of SXA4){const d=y0-topSolid(x+dx*2,z+dz*2);if(d>bd&&d<=3){bd=d;best=Math.atan2(dx,dz)}}
+  return best!==null?best:Math.atan2(a.x-P.x,a.z-P.z)}
+// ---- a critter acting a secret out: one step; returns a speed multiplier, or -1 when nothing applies ----
+function sxStep(a,dt){const s=a.sx;if(sxC>s.t){sxEnd(a);return -1}const k=s.k;a.timer=.5;
+  if(k==='spin'){a.moving=false;a.heading+=dt*8;if(a.ground&&a.vy<=0)a.vy=4.4;return 1}
+  if(k==='hop'){a.moving=false;let dh=Math.atan2(P.x-a.x,P.z-a.z)-a.heading;dh=Math.atan2(Math.sin(dh),Math.cos(dh));a.heading+=dh*Math.min(1,dt*4);if(a.ground&&a.vy<=0)a.vy=5.4;return 1}
+  if(k==='nap'){a.moving=false;a.sleep=sxC-s.t0>1.2;a.sit=true;if(a.sleep&&sxC-(s.z||0)>1.4){s.z=sxC;spark(a.x,a.y+critH(a)+.15,a.z,.15,.35,0,[2.3,2.5,2.95],1.6,.1,0)}return 1}
+  if(k==='ball'){const e=sxC-s.t0;s.r=(s.r||0)+dt*(e<3?10:0);if(e<3){a.moving=true;a.heading=s.h;return 2.3*(1-e/3.8)}a.moving=false;return 1}
+  if(k==='slide'){const mv=Math.hypot(a.x-s.px,a.z-s.pz);s.px=a.x;s.pz=a.z;const u=getBlock(Math.floor(a.x),Math.floor(a.y-.05),Math.floor(a.z));
+    if(sxC-s.t0>.35&&mv<.004){sxEnd(a);return -1}
+    if(u!==ICE&&a.ground){s.off=(s.off||0)+dt;if(s.off>.5){sxEnd(a);return -1}}else s.off=0;
+    a.moving=true;a.heading=s.h;if(sxC-(s.pt||0)>.1){s.pt=sxC;puff(a.x-.5,a.y-.3,a.z-.5,[2.5,2.75,2.95],1,.6,false,.06)}return 4.4}
+  if(k==='parade'){const ld=s.lead&&animals.includes(s.lead)&&s.lead.sx&&s.lead.sx.k==='parade'?s.lead:null,tx=ld?ld.x:P.x,tz=ld?ld.z:P.z,gap=ld?1.05:2,dx=tx-a.x,dz=tz-a.z,d=Math.hypot(dx,dz);
+    if(d>24){sxEnd(a);return -1}
+    if(d>gap){a.heading=Math.atan2(dx,dz);a.moving=true;return d>gap+3?2.2:d>gap+1?1.5:.9}
+    a.moving=false;return 1}
+  if(k==='goto'){const dx=s.tx-a.x,dz=s.tz-a.z,d=Math.hypot(dx,dz);if(d>.4&&sxC-s.t0<12){a.heading=Math.atan2(dx,dz);a.moving=true;return 1.4}
+    a.moving=false;a.sit=sxC-s.t0>15;a.heading=Math.atan2(s.fx-a.x,s.fz-a.z);if(!a.sit&&a.ground&&((sxC*2)%1)<dt*2)a.vy=2.2;return 1}
+  if(k==='wiggle'){a.moving=false;a.sit=true;a.heading+=Math.sin(sxC*14)*dt*6;if(a.ground&&((sxC*1.6)%1)<dt*1.6)a.vy=3;return 1}
+  if(k==='read'){a.moving=false;a.sit=true;a.heading=Math.atan2(s.fx-a.x,s.fz-a.z)+Math.sin(sxC*1.3)*.25;if(sxC-(s.z||0)>.9){s.z=sxC;spark(a.x,a.y+critH(a)+.1,a.z,(Math.random()-.5)*.3,.45,(Math.random()-.5)*.3,[2.95,2.85,2.3],1.4,.08,0)}return 1}
+  if(k==='bounce'){a.moving=false;if(a.ground&&a.vy<=0&&(s.n|0)<3){s.n=(s.n|0)+1;a.vy=10;blip(392*Math.pow(2,s.n*4/12),.14,'triangle')}if((s.n|0)>=3&&a.ground&&!s.done){s.done=1;puff(a.x-.5,a.y,a.z-.5,[2.95,2.8,2.2],8,2,false,.07)}return 1}
+  if(k==='tumble'){const e=sxC-s.t0;a.moving=false;if(e<.6){a.heading+=dt*11;if(a.ground&&!s.h){s.h=1;a.vy=3}}else{a.sit=true;if(sxC-(s.z||0)>.5){s.z=sxC;spark(a.x+Math.sin(sxC*5)*.3,a.y+critH(a)+.2,a.z+Math.cos(sxC*5)*.3,0,.2,0,[3,2.9,2.2],.5,.09,0)}}return 1}
+  if(k==='sit'){a.moving=false;a.sit=true;let dh=Math.atan2(P.x-a.x,P.z-a.z)-a.heading;dh=Math.atan2(Math.sin(dh),Math.cos(dh));a.heading+=dh*Math.min(1,dt*2);return 1}
+  if(k==='ring'){const e=sxC-s.t0;if(e<3.4){const an=s.a0+e*2.2,tx=s.cx+Math.sin(an)*1.6,tz=s.cz+Math.cos(an)*1.6,dx=tx-a.x,dz=tz-a.z;a.heading=Math.atan2(dx,dz);a.moving=Math.hypot(dx,dz)>.25;return 1.6}
+    if(!s.hb){s.hb=1;a.joy=nowS;if(a.ground)a.vy=5;hearts(a)}a.moving=false;a.sit=true;const o=s.end;if(o&&animals.includes(o))a.heading=Math.atan2(o.x-a.x,o.z-a.z);return 1}
+  if(k==='melon'){const e=sxC-s.t0;
+    if(e<3.4){const ang=s.h+e*1.4,nx=s.mx+Math.sin(ang)*dt*.9,nz=s.mz+Math.cos(ang)*dt*.9;if(!solidAt(Math.floor(nx),Math.floor(a.y+.1),Math.floor(nz))){s.mx=nx;s.mz=nz}s.r=(s.r||0)+dt*5;
+      const dx=s.mx-a.x,dz=s.mz-a.z,d=Math.hypot(dx,dz);a.heading=Math.atan2(dx,dz);a.moving=d>.55;return .8}
+    if(!s.ate){s.ate=1;a.joy=nowS;puff(s.mx-.5,a.y+.1,s.mz-.5,[.95,.42,.45],9,2.2);blip(500,.08,'triangle');setTimeout(()=>blip(620,.08,'triangle'),120)}
+    a.moving=false;return 1}
+  return -1}
+function sxEnd(a){const s=a.sx;a.sx=null;if(!s)return;a.moving=false;a.timer=.6;
+  if(s.k==='nap'||s.k==='sit'||s.k==='ring'||s.k==='goto'||s.k==='wiggle'||s.k==='read'||s.k==='tumble'){a.sleep=false;a.sit=!!(a.cmd===CMD.SIT||a.res&&a.atHome)}
+  else if(s.k==='ball'){a.joy=nowS}
+  else if(s.k==='melon'){const x=Math.floor(a.x),z=Math.floor(a.z);let y=Math.floor(a.y+.05);while(y>1&&getBlock(x,y-1,z)===AIR)y--;
+    if(getBlock(x,y,z)===AIR&&SOIL(getBlock(x,y-1,z))){setBlock(x,y,z,Math.random()<.5?FLR:FLOWY);puff(x,y+.2,z,[2.95,2.5,2.7],8,2.2,false,.07);sxTune('egg')}}}
+// ---- the table ----
+// pictures for the clues: '@key' a critter's own picture (the sticker book's), '#id' a block from the atlas, any other word a drawn picture
+const SECRETS=[
+ // 1. BIRTHDAY: a cake placed within two blocks of a pet or a critter that lives here
+ {id:'birthday',on:['place'],when:e=>{if(e.b!==CAKE)return null;const as=sxNear(e.x+.5,e.y,e.z+.5,2.6,a=>a.pet||!!a.res);return as.length?{as,x:e.x,y:e.y,z:e.z}:null},
+  then:['spin','hat','confetti',['tune','party']],clue:['#'+CAKE,'@pig','heart']},
+ // 2. LULLABY: three music blocks in a row, played low to high next to a critter, at night: it yawns and naps under floating notes
+ {id:'lullaby',on:['note'],when:e=>sxTriad(e,true),then:['nap','notes',['tune','lull']],clue:['notes3','moon']},
+ // 3. MORNING DANCE: the same tune by day: the critters near dance
+ {id:'daydance',on:['note'],when:e=>sxTriad(e,false),then:['dance',['tune','dance'],'sparkle'],clue:['notes3','sun']},
+ // 4. DUCK PARADE: walk into water with a duck following you: every duck near lines up and swims after you
+ {id:'parade',on:['pwater'],when:()=>{if(!animals.some(a=>sxKind(a)==='Duck'&&isFol(a)))return null;const as=sxNear(P.x,P.y,P.z,16,a=>sxKind(a)==='Duck');return as.length?{as}:null},
+  then:['parade',['tune','quack'],'splash'],clue:['@duck','water'],cool:30},
+ // 5. PENGUIN SLIDE: a penguin stepping onto ice belly-slides; riding one, she slides too
+ {id:'slide',on:['step','pstep'],when:e=>e.a?(sxKind(e.a)==='Penguin'&&e.b===ICE&&!e.a.sx&&!e.a.pet&&!e.a.stay?{a:e.a}:null):(e.b===ICE&&P.ride&&sxKind(P.ride)==='Penguin'?{p:1}:null),
+  then:[['tune','whee'],'slidego'],clue:['@penguin','#'+ICE],cool:1.5},
+ // 6. HEN HOUSE: hay beside a chicken's bed: each morning an egg lies there; she picks it up (1 treasure)
+ {id:'henhouse',on:['morning','look'],when:e=>e.on==='morning'?sxLay():sxEggNear(),then:['henact'],clue:['@chicken','#'+HAY],cool:.5},
+ // 7. FIREFLY RING: a lamp inside a ring of eight flowers, at night: fireflies gather and the ring glows until morning
+ {id:'fireflies',on:['place','night','look'],when:e=>sxRingWhen(e),then:['fireflies',['tune','twinkle']],clue:['#'+LAMP,'ring'],cool:.5},
+ // 8. PUDDLE JUMP: five jumps in a row in the rain: splashes, and the critters near jump too
+ {id:'puddle',on:['jump'],when:()=>{const t=sxC;sxJ.n=t-sxJ.t<2.4?sxJ.n+1:1;sxJ.t=t;if(sxJ.n<5||!sxRain()||wxTop(Math.floor(P.x),Math.floor(P.z))>=P.y+1)return null;sxJ.n=0;return{as:sxNear(P.x,P.y,P.z,10)}},
+  then:['splash','hop',['tune','splash']],clue:['rain','up']},
+ // 9. STARGAZER: stand still on high ground at night beside an owl: shooting stars, and the owl hoots a little tune
+ {id:'stargazer',on:['look'],when:()=>{if(!sxNight()||sxStill<3||!P.ground||P.fly)return null;const as=sxNear(P.x,P.y,P.z,5,a=>sxKind(a)==='Owl');if(!as.length||!sxHigh())return null;return{as}},
+  then:['stars','hoot'],clue:['@owl','hill','moon'],cool:25},
+ // 10. HEDGEHOG BALL: tap a hedgehog twice quickly: it curls up, rolls a little way (downhill if it can), then peeks out
+ {id:'hedgeball',on:['tap2'],when:e=>sxKind(e.a)==='Hedgehog'&&!(e.a.sx&&e.a.sx.k==='ball')?{a:e.a}:null,then:['ball',['tune','roll']],clue:['@hedgehog','tap2'],cool:1},
+ // 11. WIND CHIME: three crystal blocks in a rising stair, on a windy day (a breezy sky, or the wind of a shower): a chime and butterflies
+ {id:'windchime',on:['place','wx'],when:e=>sxStairWhen(e),then:[['tune','chime'],'sparkle',['butterflies',3]],clue:['stair','wind'],cool:20},
+ // 12. MELON ROLL: give a pig a melon (a slice from the bag, or a melon block set down next to it): it rolls it about, eats it, a flower pops up
+ {id:'melon',on:['give','place'],when:e=>{if(e.on==='give')return sxKind(e.a)==='Pig'&&e.id===-4?{a:e.a}:null;if(e.b!==MELON)return null;
+    const a=sxNear(e.x+.5,e.y,e.z+.5,1.9,q=>sxKind(q)==='Pig')[0];if(!a)return null;setBlock(e.x,e.y,e.z,AIR);return{a}},
+  then:['melon',['tune','roll']],clue:['#'+MELON,'@pig'],cool:2},
+ // 13. WISHING WELL: a one-block pool ringed by cobble; drop a crystal in: a wish (a flower shower, a visiting critter or a rainbow)
+ {id:'well',on:['place'],when:e=>sxCrys(e.b)&&e.was===WATER&&sxRing(e.x,e.y,e.z,b=>b===COBBLE)?{x:e.x,y:e.y,z:e.z}:null,then:['sink','sparkle','wish'],clue:['#'+CRYSTAL,'well']},
+ // ---- batch 2 (from the catalogue, DIGGY-SECRET-BIBLE.md batch 1) ----
+ // CARROT HOP: a carrot given to a bunny: three big hops, orange sparkles, and a carrot seed back (Survival)
+ {id:'carrothop',on:['give'],when:e=>sxKind(e.a)==='Bunny'&&e.id===-3?{a:e.a}:null,then:[['hop',2.2],'sparkorange','seedback',['tune','whee']],clue:['carrot','@bunny']},
+ // MORNING SONG: night turns to morning with three or more critters near: each hops and calls in turn, nearest first, then a good-morning tune
+ {id:'dawn',on:['morning'],when:()=>{const as=sxNear(P.x,P.y,P.z,12).sort((p,q)=>Math.hypot(p.x-P.x,p.z-P.z)-Math.hypot(q.x-P.x,q.z-P.z));return as.length>=3?{as:as.slice(0,8)}:null},
+  then:['chorus'],clue:['sun','@chicken','@cow'],cool:20},
+ // THE WHOLE RAINBOW SCALE: all eight music blocks walked or tapped in order, Do to high Do: a rainbow, sparkles, the critters near dance
+ {id:'scale',on:['note'],when:e=>{const L=sxScale;if(L.length&&sxC-L[L.length-1].t>1.8)L.length=0;L.push({i:e.i,t:sxC});if(L.length>8)L.shift();
+    if(L.length<8||!L.every((q,k)=>q.i===k))return null;L.length=0;return{as:sxNear(P.x,P.y,P.z,8),x:Math.floor(P.x),y:Math.floor(P.y),z:Math.floor(P.z)}},
+  then:['rainbownow','dance','sparkle',['tune','dance']],clue:['notes8','rainbow']},
+ // TOP OF THE TOWER: three seconds on the top floor of the Sky Tower: butterflies spiral up round it by day, shooting stars by night
+ {id:'towertop',on:['look'],when:()=>{const t=tower;if(!t||Math.floor(P.y+.01)!==t.top||P.x<t.x||P.x>t.x+5||P.z<t.z||P.z>t.z+5){sxTop=0;return null}sxTop++;return sxTop>=3?{x:t.x+2,y:t.top,z:t.z+2}:null},
+  then:['skygift',['tune','twinkle'],'sparkle'],clue:['tower','bfly'],cool:60},
+ // FROG ON A LILY PAD: a frog hops onto a lily pad: it sits and croaks a little song, and a fish near jumps out and back
+ {id:'lilysong',on:['step'],when:e=>sxKind(e.a)==='Frog'&&e.b===LILY&&!e.a.sx?{a:e.a}:null,then:[['sit',5],['tune','croak'],'fishhop'],clue:['@frog','#'+LILY],cool:8},
+ // SITTING CIRCLE: three or more critters told to sit, all close by her, and she keeps still four seconds: they sway together, hearts
+ {id:'circle',on:['look'],when:()=>{if(sxStill<4)return null;const as=sxNear(P.x,P.y,P.z,3.2,a=>a.sit&&(a.cmd===CMD.SIT||a.pet)&&!a.sx);return as.length>=3?{as}:null},
+  then:['dance','hearts',['tune','lull']],clue:['sit','sit','heart'],cool:20},
+ // ---- batch 3 (the catalogue's batch 2) ----
+ // BUTTERFLY PATH: a flower placed finishes a straight row of six or more flowers: three butterflies come along it, the flowers sparkle in a wave
+ {id:'flowerpath',on:['place'],when:e=>{if(!sxFlower(e.b))return null;for(const[dx,dz]of[[1,0],[0,1]]){let a=0,b=0;while(a<12&&sxFlower(getBlock(e.x-dx*(a+1),e.y,e.z-dz*(a+1))))a++;while(b<12&&sxFlower(getBlock(e.x+dx*(b+1),e.y,e.z+dz*(b+1))))b++;
+    if(a+b+1>=6)return{x:e.x,y:e.y,z:e.z,row:[e.x-dx*a,e.z-dz*a,e.x+dx*b,e.z+dz*b]}}return null},
+  then:['wave',['butterflies',3],['tune','twinkle']],clue:['row','bfly'],cool:8},
+ // TAG IN THE MEADOW: by day a fox and a bunny meet: they run a little ring together, taking turns in front, then sit side by side with a heart
+ {id:'tag',on:['look'],when:()=>{if(sxNight())return null;const F=sxNear(P.x,P.y,P.z,20,a=>sxKind(a)==='Fox'&&!a.sx&&!a.sit&&!a.stay);if(!F.length)return null;
+    for(const f of F){const b=sxNear(f.x,f.y,f.z,3,a=>sxKind(a)==='Bunny'&&!a.sx&&!a.sit&&!a.stay)[0];if(b)return{as:[b,f],x:Math.floor((f.x+b.x)/2),y:Math.floor(f.y),z:Math.floor((f.z+b.z)/2)}}return null},
+  then:['tagring',['tune','dance']],clue:['@fox','@bunny','heart'],cool:40},
+ // CLOUD PIANO: five cloud blocks walked over in a row: each plays a soft note on the way, the fifth brings a rainbow and white sparkles
+ {id:'cloudpiano',on:['pstep'],when:e=>{if(e.b!==CLOUD){if(e.b!==AIR)sxCloud.n=0;return null}sxCloud.n=sxC-sxCloud.t<1.8?sxCloud.n+1:1;sxCloud.t=sxC;
+    try{if(ac&&sets.snd)note(523.25*Math.pow(2,[0,2,4,7,9,12][Math.min(5,sxCloud.n-1)]/12),ac.currentTime+.01,.6,.05,'sine')}catch(er){}
+    if(sxCloud.n<5)return null;sxCloud.n=0;return{x:e.x,y:e.y+1,z:e.z}},
+  then:['rainbownow','sparkwhite'],clue:['#'+CLOUD,'up','rainbow'],cool:6},
+ // FISH FOR A PENGUIN: a fish given to a penguin: it spins with its flippers out in a flurry of snow sparkles, a happy honk
+ {id:'penguinfish',on:['give'],when:e=>sxKind(e.a)==='Penguin'&&e.id===-10?{a:e.a}:null,then:['spin','sparkwhite',['tune','honk']],clue:['fish','@penguin']},
+ // SNOW DANCE: a snow shower starts with a penguin near her: every penguin near dances, then they waddle after her in a line
+ {id:'snowdance',on:['wx'],when:e=>{if(e.k!==2)return null;const as=sxNear(P.x,P.y,P.z,10,a=>sxKind(a)==='Penguin');return as.length?{as}:null},then:['dance','conga',['tune','dance']],clue:['snow','@penguin'],cool:30},
+ // OWL SINGS IT BACK: three music notes played near an owl: it turns and hoots the same three notes back
+ {id:'owlecho',on:['note'],when:e=>{const h=sxNotes;if(h.length<3)return null;const[p,,r]=h;if(r.t-p.t>2.6)return null;const o=sxNear(e.x+.5,e.y+1,e.z+.5,4.5,a=>sxKind(a)==='Owl')[0];if(!o)return null;
+    const n=h.map(q=>q.i);sxNotes=[];return{a:o,n}},then:['echo'],clue:['music','@owl'],cool:4},
+ // ---- batch 4 (the catalogue's batch 3) ----
+ // HAY PICNIC: a hay bale finishes a two by two square of hay: the cows and sheep near walk over, nibble, and sit round it
+ {id:'haypicnic',on:['place'],when:e=>{if(e.b!==HAY)return null;for(const[ox,oz]of[[0,0],[-1,0],[0,-1],[-1,-1]]){const x=e.x+ox,z=e.z+oz;if([[0,0],[1,0],[0,1],[1,1]].every(([dx,dz])=>getBlock(x+dx,e.y,z+dz)===HAY)){
+      const as=sxNear(x+1,e.y,z+1,12,a=>sxKind(a)==='Cow'||sxKind(a)==='Sheep');return as.length?{as,x,y:e.y,z,sq:1}:null}}return null},
+  then:['picnic',['tune','morning']],clue:['hay4','@cow'],cool:10},
+ // PIG IN A PUDDLE: a pig steps into water one block deep: it rolls about, splashes and oinks
+ {id:'pigsplash',on:['look'],when:()=>{for(const a of sxNear(P.x,P.y,P.z,16,q=>sxKind(q)==='Pig'&&!q.sx)){const x=Math.floor(a.x),y=Math.floor(a.y+.05),z=Math.floor(a.z);if(getBlock(x,y,z)===WATER&&getBlock(x,y+1,z)!==WATER&&SOLID[getBlock(x,y-1,z)])return{a}}return null},
+  then:['wiggle','sparkblue',['tune','oink']],clue:['@pig','puddle'],cool:8},
+ // RAINBOW RIDE: riding a pet while a rainbow is in the sky: a rainbow trail behind its feet for as long as the rainbow lasts
+ {id:'rainbowride',on:['look'],when:()=>P.ride&&wx.rb>2&&light>.8&&!calmNow()?{a:P.ride}:null,then:['rtrail',['tune','whee']],clue:['rainbow','ride'],cool:30},
+ // A GUEST IN THE IGLOO: inside the igloo at night: a penguin waddles in and sits by her until morning
+ {id:'igloo',on:['look'],when:()=>{if(!sxNight())return null;const g=places.find(q=>q.k==='igloo');if(!g||Math.hypot(P.x-g.x-.5,P.z-g.z-.5)>2.6||Math.abs(P.y-g.y)>2)return null;
+    return animals.some(a=>a.pgv)?null:{x:g.x,y:g.y,z:g.z}},then:['iglooguest',['tune','honk']],clue:['igloo','moon','@penguin'],cool:20},
+ // CHICKEN CALL: seeds given to a chicken: it pecks, and every chicken near comes running and follows her in a line (the seeds are not used up)
+ {id:'chickencall',on:['give'],when:e=>{if(sxKind(e.a)!=='Chicken'||(e.id!==-6&&e.id!==-7))return null;return{as:sxNear(P.x,P.y,P.z,12,a=>sxKind(a)==='Chicken'),a:e.a}},
+  then:['peck','parade',['tune','cluck']],clue:['seeds','@chicken','@chicken'],cool:10,eat:1},
+ // SLEEPOVER: at night two critters that moved in, asleep on critter beds side by side: one heart over both, a snore in two voices, a gift in both baskets
+ {id:'sleepover',on:['look'],when:()=>{if(!sxNight())return null;const R=animals.filter(a=>a.res&&a.sleep&&Math.hypot(a.x-P.x,a.z-P.z)<16);
+    for(const a of R)for(const b of R)if(a!==b&&a.res[1]===b.res[1]&&Math.abs(a.res[0]-b.res[0])+Math.abs(a.res[2]-b.res[2])===1)return{as:[a,b]};return null},
+  then:['hearts',['tune','snore'],'baskets'],clue:['beds2','moon','heart'],cool:90},
+ // ---- batch 5 (the catalogue's batch 4) ----
+ // CAKE FOR EVERYONE: tap a cake with three or more critters near: party hats for all, a dance, confetti; the cake stays
+ {id:'cakeshare',on:['use'],when:e=>{if(e.b!==CAKE)return null;const as=sxNear(e.x+.5,e.y,e.z+.5,5);return as.length>=3?{as,x:e.x,y:e.y,z:e.z}:null},then:['hat','dance','confetti',['tune','party']],clue:['#'+CAKE,'@pig','@cow'],cool:6},
+ // WATCHING THE SUNSET: at sunset a sitting critter near her watches the sun go down with a heart, then naps
+ {id:'sunset',on:['look'],when:()=>{if(!(tod>.55&&tod<.64)||!(mode===1||skyOn()))return null;const as=sxNear(P.x,P.y,P.z,4,a=>a.sit&&!a.sx);return as.length?{as}:null},
+  then:['hearts',['nap',20],['tune','lull']],clue:['sunset','sit'],cool:60},
+ // CRYSTAL CAVE SINGS: underground beside three or more crystals: each lights up in turn with a glassy note
+ {id:'cavesing',on:['look'],when:()=>{const x=Math.floor(P.x),y=Math.floor(P.y),z=Math.floor(P.z);if(x<0||z<0||x>=W||z>=D||y>=heights[z*W+x]-2)return null;const L=[];
+    for(let dy=-3;dy<=4;dy++)for(let dz=-4;dz<=4;dz++)for(let dx=-4;dx<=4;dx++)if(sxCrys(getBlock(x+dx,y+dy,z+dz)))L.push([x+dx,y+dy,z+dz]);return L.length>=3?{cs:L.slice(0,8),x,y,z}:null},
+  then:['crysring'],clue:['#'+CRYSTAL,'#'+LADDER],cool:120},
+ // FISH FOLLOW: under water, keeping still three seconds with fish near: they swim round her with bubbles
+ {id:'fishfollow',on:['look'],when:()=>{if(sxStill2<3||!WS.uw)return null;const fs=animals.filter(a=>a.sp===FISH&&Math.hypot(a.x-P.x,a.z-P.z)<7&&Math.abs(a.y-P.y-1)<4);return fs.length?{as:fs}:null},
+  then:['fishring',['tune','twinkle']],clue:['fish','water','still'],cool:20},
+ // COW SONG: So, So, Do played near a cow: it moos in tune, sways, and a flower pops up at its feet
+ {id:'cowsong',on:['note'],when:e=>{const h=sxNotes;if(h.length<3)return null;const[p,q,r]=h;if(p.i!==4||q.i!==4||r.i!==0||r.t-p.t>4)return null;const c=sxNear(e.x+.5,e.y+1,e.z+.5,4.5,a=>sxKind(a)==='Cow')[0];if(!c)return null;sxNotes=[];return{a:c}},
+  then:['dance',['tune','moo'],'footflower'],clue:['music','music','@cow'],cool:4},
+ // WOOLLY WARMTH: a sheep steps onto snowy grass or ice: its wool puffs up big for a minute, a happy shake, white sparkles
+ {id:'woolly',on:['step'],when:e=>sxKind(e.a)==='Sheep'&&(e.b===SNOWG||e.b===ICE)&&!(e.a.puffT>nowS)?{a:e.a}:null,then:['woolpuff','sparkwhite'],clue:['@sheep','snow'],cool:3},
+ // ---- batch 6 (from the catalogue's batches 5 and 8) ----
+ // OWL READING LIGHT: at night an owl near a bookshelf with a lamp beside it: it turns to the shelf and nods as if reading, little stars float up
+ {id:'owlread',on:['look'],when:()=>{if(!sxNight())return null;for(const a of sxNear(P.x,P.y,P.z,8,q=>sxKind(q)==='Owl'&&!q.sx)){const x=Math.floor(a.x),y=Math.floor(a.y),z=Math.floor(a.z);
+      for(let dy=-1;dy<=2;dy++)for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){const b=getBlock(x+dx,y+dy,z+dz);if(b!==SHELF&&b!==SHELF2)continue;
+        for(let ey=-1;ey<=1;ey++)for(let ez=-2;ez<=2;ez++)for(let ex=-2;ex<=2;ex++)if(getBlock(x+dx+ex,y+dy+ey,z+dz+ez)===LAMP)return{a,sx:x+dx,sz:z+dz}}}return null},
+  then:['read',['tune','hoot']],clue:['@owl','#'+SHELF,'#'+LAMP],cool:30},
+ // BOUNCE TOGETHER: a critter walks onto a bouncy pad: three big bounces, its sound rising at the top of each
+ {id:'bounce',on:['step'],when:e=>e.b===BOUNCY&&!e.a.sx?{a:e.a}:null,then:['boing'],clue:['@frog','#'+BOUNCY],cool:2},
+ // BLORP BUBBLES: a critter cookie given to a Blorp that is already a friend: it hops and blows purple bubbles that pop
+ {id:'blorp',on:['give'],when:e=>sxKind(e.a)==='Blorp'&&e.id===-8&&(e.a.hi||e.a.pet)?{a:e.a}:null,then:[['hop',2],'bubbles',['tune','bloop']],clue:['cookie','blorp']},
+ // SHIPWRECK FRIEND: at sunset on the shipwreck: a duck paddles up and quacks hello
+ {id:'wreck',on:['look'],when:()=>{if(!(tod>.53&&tod<.66)||!(mode===1||skyOn()))return null;const g=places.find(q=>q.k==='wreck');if(!g||Math.hypot(P.x-g.x-.5,P.z-g.z-.5)>5||Math.abs(P.y-g.y)>4)return null;return{x:g.x,y:g.y,z:g.z}},
+  then:['duckhi',['tune','quack']],clue:['boat','sunset','@duck'],cool:120},
+ // RAIN MAKES FLOWERS: a rain shower ends while she is by a flower: new flowers pop up all around
+ {id:'blossom',on:['wx'],when:e=>{if(e.was!==1||e.k!==0)return null;const x=Math.floor(P.x),y=Math.floor(P.y),z=Math.floor(P.z);for(let dy=-2;dy<=2;dy++)for(let dz=-5;dz<=5;dz++)for(let dx=-5;dx<=5;dx++)if(sxFlower(getBlock(x+dx,y+dy,z+dz)))return{x,y,z};return null},
+  then:[['bloom',6],['tune','twinkle']],clue:['rain','flower'],cool:30},
+ // DIGGER'S CHEER: a sparkle gem dug up with a pet near: the pet dances and calls twice, teal sparkles
+ {id:'gemcheer',on:['dig'],when:e=>{if(e.b!==GEM)return null;const as=sxNear(e.x+.5,e.y,e.z+.5,8,a=>a.pet);return as.length?{as,x:e.x,y:e.y,z:e.z}:null},then:['dance','sparkteal',['tune','cheer']],clue:['#'+GEM,'heart'],cool:4},
+ // ---- batch 7 (from the catalogue's batches 6 to 8) ----
+ // LEAF PILE: on a breezy day (or with the autumn leaves sky) a hedgehog walks under a tree or by leaves: it burrows and wiggles in a puff of leaves
+ {id:'leafpile',on:['step'],when:e=>{const a=e.a;if(sxKind(a)!=='Hedgehog'||a.sx||!(wx.cur===3&&wx.amt>.4||skyS.th===4))return null;const x=Math.floor(a.x),y=Math.floor(a.y),z=Math.floor(a.z);
+    for(let dy=0;dy<7;dy++)for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++)if(getBlock(x+dx,y+dy,z+dz)===LEAF)return{a};return null},then:['wiggle','sparkleaf',['tune','roll']],clue:['@hedgehog','#'+LEAF,'wind'],cool:10},
+ // NIGHT LIGHTS: night falls with three or more lamps near her: they light up one after another, a soft ding each
+ {id:'nightlights',on:['night'],when:()=>{const L=[],x0=Math.floor(P.x),y0=Math.floor(P.y),z0=Math.floor(P.z);for(let dy=-4;dy<=5;dy++)for(let dz=-10;dz<=10;dz++)for(let dx=-10;dx<=10;dx++)if(getBlock(x0+dx,y0+dy,z0+dz)===LAMP)L.push([x0+dx,y0+dy,z0+dz]);
+    return L.length>=3?{cs:L.sort((p,q)=>Math.hypot(p[0]-x0,p[2]-z0)-Math.hypot(q[0]-x0,q[2]-z0)).slice(0,10)}:null},then:['lampwave'],clue:['#'+LAMP,'#'+LAMP,'moon'],cool:30},
+ // THE STAR PIG WAVES: at the very top of the sky with a pet pig: the pig made of stars and her pig both oink, and stars fall past her
+ {id:'starpig',on:['look'],when:()=>{if(P.y<YMAX-4)return null;const pig=(P.ride&&sxKind(P.ride)==='Pig')?P.ride:animals.find(a=>a.pet&&sxKind(a)==='Pig'&&Math.hypot(a.x-P.x,a.z-P.z)<10&&Math.abs(a.y-P.y)<6);return pig?{a:pig}:null},
+  then:['stars',['tune','oink'],'hoot'],clue:['@pig','star','up'],cool:30},
+ // RAINBOW HOPSCOTCH: a coloured block finishes a flat row red, yellow, green, blue, purple, white (either way): it lights up like a running light, critters near hop
+ {id:'hopscotch',on:['place'],when:e=>{const k=SXHOP.indexOf(e.b);if(k<0)return null;for(const[dx,dz]of SXA4){const x0=e.x-dx*k,z0=e.z-dz*k;if(SXHOP.every((b,i)=>getBlock(x0+dx*i,e.y,z0+dz*i)===b))return{row:SXHOP.map((b,i)=>[x0+dx*i,e.y,z0+dz*i]),as:sxNear(e.x+.5,e.y+1,e.z+.5,8),x:e.x,y:e.y,z:e.z}}return null},
+  then:['runlight',['hop',2.4]],clue:['#'+RED,'#'+YEL,'#'+BLUE],cool:6},
+ // NAP IN THE HAY: a sheep or cow told to sit by a hay bale falls asleep at once, snoring softly
+ {id:'haynap',on:['look'],when:()=>{for(const a of sxNear(P.x,P.y,P.z,12,q=>(sxKind(q)==='Sheep'||sxKind(q)==='Cow')&&q.cmd===CMD.SIT&&!q.sx)){const x=Math.floor(a.x),y=Math.floor(a.y),z=Math.floor(a.z);
+      for(let dy=-1;dy<=0;dy++)for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++)if(getBlock(x+dx,y+dy,z+dz)===HAY)return{a}}return null},then:[['nap',25],['tune','snore']],clue:['@sheep','#'+HAY,'zzz'],cool:30},
+ // OOPS!: a critter walks onto an oops block: a little tumble, it sits up surprised with stars over its head and giggles
+ {id:'oops',on:['step'],when:e=>e.b===OOPS&&!e.a.sx?{a:e.a}:null,then:['tumble',['tune','giggle']],clue:['#'+OOPS,'@pig'],cool:3},
+ // ---- batch 8 (new triggers: a photo, a tap on a sleeper, a gift to a trader) ----
+ // SAY CHEESE: a picture taken with critters near her: they all hop and look at her for the photo
+ {id:'cheese',on:['photo'],when:()=>{const as=sxNear(P.x,P.y,P.z,7);return as.length?{as}:null},then:[['hop',1.6],['tune','cheer']],clue:['camera','@pig'],cool:5},
+ // SWEET DREAMS: tap a critter asleep on its bed at night: it murmurs, turns over, and a little dream of stars floats up
+ {id:'dreams',on:['tap'],when:e=>e.a&&e.a.sleep&&e.a.res&&sxNight()?{a:e.a}:null,then:['dream',['tune','lull']],clue:['zzz','tap2'],cool:4},
+ // THE BAKER'S TREAT: a critter cookie given to a trader: a happy hop, and a cake appears on the ground beside you
+ {id:'tradertreat',on:['give'],when:e=>e.a&&e.a.sp===VILLAGER&&e.id===-8?{a:e.a}:null,then:[['hop',1.6],'cakegift',['tune','party']],clue:['cookie','trader'],cool:120}];
+
+SXV.sparkorange=c=>{const p=sxAt(c);puff(p[0]-.5,p[1]+.3,p[2]-.5,[2.95,2.1,1.2],12,2.4,false,.07)};
+SXV.sparkwhite=c=>{const p=sxAt(c);puff(p[0]-.5,p[1]+.3,p[2]-.5,[3,3,3],16,2.6,false,.07)};
+SXV.seedback=()=>{if(mode===1){addItem(-7,1);renderHot()}};
+SXV.chorus=c=>{sxAs(c).forEach((a,i)=>setTimeout(()=>{if(!animals.includes(a))return;a.joy=nowS;if(a.ground)a.vy=5;blip(392*Math.pow(2,(i%5)*2/12),.12,'triangle')},i*400));setTimeout(()=>sxTune('morning'),sxAs(c).length*400+200)};
+SXV.rainbownow=()=>{wx.rb=Math.max(wx.rb,28)};
+SXV.skygift=c=>{if(sxNight())SXV.stars(c,3);else{const p=sxAt(c);sxBfly(p[0],p[1]-1.2,p[2],5,p[1]+.8)}};
+SXV.sit=(c,t)=>sxAs(c).forEach(a=>sxAct(a,'sit',t||5));
+SXV.fishhop=c=>{const p=sxAt(c);const f=animals.filter(q=>q.sp===FISH&&Math.hypot(q.x-p[0],q.z-p[2])<8).sort((q,r)=>Math.hypot(q.x-p[0],q.z-p[2])-Math.hypot(r.x-p[0],r.z-p[2]))[0];if(f){f.y+=1.1;f.vy=3.2;f.timer=1}};
+SXV.hearts=c=>sxAs(c).forEach(a=>hearts(a));
+SXV.wave=c=>{const r=c.row,dx=Math.sign(r[2]-r[0]),dz=Math.sign(r[3]-r[1]),n=Math.max(Math.abs(r[2]-r[0]),Math.abs(r[3]-r[1]))+1;for(let i=0;i<n;i++)setTimeout(()=>puff(r[0]+dx*i,c.y+.4,r[1]+dz*i,[2.95,2.6,2.75],4,1.6,false,.07),i*160)};
+SXV.tagring=c=>{const[b,f]=sxAs(c);if(!b||!f)return;const cx=(b.x+f.x)/2,cz=(b.z+f.z)/2;sxAct(b,'ring',4.4,{cx,cz,a0:0,end:f});sxAct(f,'ring',4.4,{cx,cz,a0:Math.PI,end:b})};
+SXV.conga=c=>{const as=sxAs(c);setTimeout(()=>SXV.parade({as:as.filter(a=>animals.includes(a))}),3500)};
+SXV.echo=c=>{const a=c.a;a.heading=Math.atan2(P.x-a.x,P.z-a.z);c.n.forEach((i,k)=>setTimeout(()=>{if(!animals.includes(a))return;a.joy=nowS;try{if(ac&&sets.snd)note(NOTEF[i]/2,ac.currentTime+.01,.5,.07,'sine')}catch(er){}},700+k*550))};
+
+SXV.picnic=c=>{const L=sxAs(c),n=L.length;L.forEach((a,i)=>{const an=i/Math.max(1,n)*6.283,tx=c.x+1+Math.sin(an)*2.2,tz=c.z+1+Math.cos(an)*2.2;sxAct(a,'goto',22,{tx,tz,fx:c.x+1,fz:c.z+1})})};
+SXV.sparkblue=c=>{const p=sxAt(c);puff(p[0]-.5,p[1]+.2,p[2]-.5,[.55,.86,.96],14,3)};
+SXV.wiggle=c=>sxAs(c).forEach(a=>sxAct(a,'wiggle',2.8));
+SXV.rtrail=c=>{sxFx.push({k:'rtrail',t:sxC+60})};
+SXV.iglooguest=c=>{const g=places.find(q=>q.k==='igloo');if(!g)return;for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=g.x+dx,z=g.z+dz;if(!SOLID[getBlock(x,g.y,z)]&&!SOLID[getBlock(x,g.y+1,z)]){const a=mk(SPECIES[8],x+.5,g.y,z+.5);a.pgv=1;a.heading=Math.atan2(P.x-a.x,P.z-a.z);animals.push(a);sxAct(a,'sit',3600);hopIn(a);return}}};
+SXV.peck=c=>{const a=c.a;if(a){a.joy=nowS;[0,250,500].forEach(t=>setTimeout(()=>{if(a.ground)a.vy=2.5},t))}};
+SXV.baskets=c=>sxAs(c).forEach(a=>{if(!JOBOF[a.sp.n]||JOBOF[a.sp.n]==='garden')return;if(!a.bk||getBlock(a.bk[0],a.bk[1],a.bk[2])!==AIR)a.bk=basketSpot(a.res);if(a.bk)a.bask=Math.min(BASKCAP,(a.bask|0)+1)});
+SXV.crysring=c=>{c.cs.forEach((q,i)=>setTimeout(()=>{const E=eyeAt(),ex=E[0]-q[0]-.5,ey=E[1]-q[1]-.5,ez=E[2]-q[2]-.5,el=Math.hypot(ex,ey,ez)||1,fx=q[0]+.5+ex/el*.85,fy=q[1]+.5+ey/el*.85,fz=q[2]+.5+ez/el*.85;spark(fx,fy,fz,0,.15,0,[2.95,2.9,3],1.1,.42,0);puff(fx-.5,fy-.5,fz-.5,[2.6,2.8,3],8,1.8,false,.1);try{if(ac&&sets.snd)note(NOTEF[i%8]*2,ac.currentTime+.01,.6,.05,'sine')}catch(er){}},i*300))};
+SXV.fishring=c=>sxAs(c).forEach((a,i)=>{a.sx={k:'swimring',t:sxC+12,t0:sxC,a0:i*2.1}});
+SXV.footflower=c=>{const a=c.a,x=Math.floor(a.x+Math.sin(a.heading)),y=Math.floor(a.y+.05),z=Math.floor(a.z+Math.cos(a.heading));if(getBlock(x,y,z)===AIR&&SOIL(getBlock(x,y-1,z))){setBlock(x,y,z,FLR);puff(x,y+.2,z,[2.95,2.5,2.7],6,2,false,.07)}};
+SXV.woolpuff=c=>sxAs(c).forEach(a=>{a.puffT=nowS+60;a.joy=nowS;if(a.ground)a.vy=4});
+
+const SXHOP=[RED,YEL,GRN,BLUE,PURP,WHITE];
+SXV.read=c=>{const a=c.a;sxAct(a,'read',8,{fx:c.sx+.5,fz:c.sz+.5})};
+SXV.boing=c=>sxAs(c).forEach(a=>sxAct(a,'bounce',2.6));
+SXV.bubbles=c=>{const p=sxAt(c);for(let i=0;i<3;i++)setTimeout(()=>{spark(p[0]+(Math.random()-.5)*.6,p[1]+.8,p[2]+(Math.random()-.5)*.6,(Math.random()-.5)*.4,.7,(Math.random()-.5)*.4,[2.5,1.8,2.95],1.6,.28,-.1);try{if(ac&&sets.snd)note(523*Math.pow(2,i*4/12),ac.currentTime+1.2,.2,.05,'sine')}catch(er){}},i*350)};
+SXV.duckhi=c=>{const a=sxNear(c.x+.5,c.y,c.z+.5,10,q=>sxKind(q)==='Duck')[0];if(a){a.heading=Math.atan2(P.x-a.x,P.z-a.z);sxAct(a,'hop',2)}else{const s=sxSpot(),D=SPECIES.find(q=>q.n==='Duck');if(s&&D){const d=maybeToy(mk(D,s[0]+.5,s[1],s[2]+.5));d.heading=Math.atan2(P.x-d.x,P.z-d.z);d.timer=3;animals.push(d);hopIn(d);sxAct(d,'hop',2)}}};
+SXV.sparkteal=c=>{const p=sxAt(c);puff(p[0]-.5,p[1]+.3,p[2]-.5,[1.2,2.8,2.6],14,2.6,false,.07)};
+SXV.sparkleaf=c=>{const p=sxAt(c);puff(p[0]-.5,p[1]+.2,p[2]-.5,[.4,.8,.35],8,2.4);puff(p[0]-.5,p[1]+.2,p[2]-.5,[.95,.55,.2],6,2.4)};
+SXV.lampwave=c=>c.cs.forEach((q,i)=>setTimeout(()=>{for(let j=0;j<10;j++){const t=j/10*6.283;spark(q[0]+.5+Math.sin(t)*.62,q[1]+.3+(j%3)*.18,q[2]+.5+Math.cos(t)*.62,Math.sin(t)*.35,.5+(j%2)*.25,Math.cos(t)*.35,[3,2.9,2.3],1.1,.09,0)}/* 0.6 second pass: a ring of small sparkles rising round the lamp, not one hard 1-block square (director's look item 8) */try{if(ac&&sets.snd)note(784*Math.pow(2,(i%5)*2/12),ac.currentTime+.01,.5,.05,'sine')}catch(er){}},i*450));
+SXV.runlight=c=>c.row.forEach((q,i)=>setTimeout(()=>{spark(q[0]+.5,q[1]+1.1,q[2]+.5,0,.5,0,[3,3,2.6],.7,.5,0);try{if(ac&&sets.snd)note(NOTEF[Math.min(7,i)],ac.currentTime+.01,.4,.06,'triangle')}catch(er){}},i*220));
+SXV.tumble=c=>sxAs(c).forEach(a=>{sxAct(a,'tumble',2.8);a.joy=nowS});
+
+SXV.dream=c=>{const a=c.a;a.heading+=Math.PI;for(let i=0;i<5;i++)spark(a.x+(Math.random()-.5)*.4,a.y+critH(a)+.2+i*.05,a.z+(Math.random()-.5)*.4,(Math.random()-.5)*.2,.5+i*.08,(Math.random()-.5)*.2,[2.95,2.9,2.3],1.8,.09,0)};
+SXV.cakegift=()=>{if(mode===1){if(!(icnt(-8)>0))return;items[-8]--;renderHot()}const s=sxSpot();if(!s)return;const[x,y,z]=s;if(getBlock(x,y,z)===AIR){setBlock(x,y,z,CAKE);juicePlace(x,y,z,CAKE);puff(x,y+.3,z,[2.95,2.8,2.2],10,2.2,false,.07)}};
+// the two verbs that read their context to choose what to do
+SXV.slidego=c=>{if(c.p)SXV.pslide(c);else SXV.slide(c)};
+SXV.henact=c=>{if(c.lay)SXV.lay(c);else{SXV.take(c);sxTune('egg')}};
+const SXON={};for(const s of SECRETS)for(const o of s.on)(SXON[o]=SXON[o]||[]).push(s);
+// three music blocks in a straight row, played one after the other low to high within four seconds, a critter within four blocks
+function sxTriad(e,night){if(night){sxNotes.push({i:e.i,x:e.x,y:e.y,z:e.z,t:sxC});if(sxNotes.length>3)sxNotes.shift()}
+  const h=sxNotes;if(h.length<3||sxNight()!==night)return null;const[p,q,r]=h;if(r.t-p.t>4||!(p.i<q.i&&q.i<r.i)||p.y!==q.y||q.y!==r.y)return null;
+  const dx=q.x-p.x,dz=q.z-p.z;if(Math.abs(dx)+Math.abs(dz)!==1||r.x-q.x!==dx||r.z-q.z!==dz)return null;
+  const as=sxNear(q.x+.5,q.y+1,q.z+.5,4.5);if(!as.length)return null;sxNotes=[];return{as,x:q.x,y:q.y+1,z:q.z}}
+// standing high: at least four blocks over the ground six blocks away on three of four sides
+function sxHigh(){const x=Math.floor(P.x),z=Math.floor(P.z),y=Math.floor(P.y+.01)-1;let n=0;for(const[dx,dz]of SXA4)if(y-topSolid(x+dx*6,z+dz*6)>=4)n++;return n>=3}
+// a chicken's bed: its critter bed, or a pet bed or critter bed it is standing on
+function sxHenBed(a){if(a.res)return a.res;const x=Math.floor(a.x),y=Math.floor(a.y+.05),z=Math.floor(a.z),b=getBlock(x,y,z);return b===PETBED||b===CBED?[x,y,z]:null}
+function sxLay(){const spots=[];for(const a of animals){if(sxKind(a)!=='Chicken'||a.puppet)continue;const b=sxHenBed(a);if(!b)continue;let hay=false;
+    for(let dy=-1;dy<=1&&!hay;dy++)for(let dz=-2;dz<=2&&!hay;dz++)for(let dx=-2;dx<=2;dx++)if(getBlock(b[0]+dx,b[1]+dy,b[2]+dz)===HAY){hay=true;break}
+    if(!hay)continue;for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const x=b[0]+dx,y=b[1],z=b[2]+dz;if(getBlock(x,y,z)===AIR&&SOLID[getBlock(x,y-1,z)]){spots.push([x,y,z]);break}}}
+  return spots.length?{lay:1,spots,nofind:1}:null}
+function sxEggNear(){const E=gst.eggs;if(!E||!E.length)return null;for(const e of E)if(Math.hypot(e[0]+.5-P.x,e[2]+.5-P.z)<1.5&&Math.abs(e[1]-P.y)<2)return{egg:e,x:e[0],y:e[1],z:e[2]};return null}
+// the firefly ring: found from the lamp or any flower of the ring as it is placed; remembered until night if placed by day
+function sxRingAt(x,y,z){const b=getBlock(x,y,z);if(b===LAMP)return sxRing(x,y,z,sxFlower)?[x,y,z]:null;if(!sxFlower(b))return null;
+  for(const[dx,dz]of SXR8)if(getBlock(x+dx,y,z+dz)===LAMP&&sxRing(x+dx,y,z+dz,sxFlower))return[x+dx,y,z+dz];return null}
+function sxRingWhen(e){
+  if(e.on==='place'){const r=sxRingAt(e.x,e.y,e.z);if(!r)return null;const k=sxKey(...r);sxRings.set(k,r);if(!sxNight())return null;return sxLitWhen(r)}
+  if(e.on==='night'){const x0=Math.floor(P.x),y0=Math.floor(P.y),z0=Math.floor(P.z);for(let dy=-4;dy<=4;dy++)for(let dz=-12;dz<=12;dz++)for(let dx=-12;dx<=12;dx++)if(getBlock(x0+dx,y0+dy,z0+dz)===LAMP&&sxRing(x0+dx,y0+dy,z0+dz,sxFlower))sxRings.set(sxKey(x0+dx,y0+dy,z0+dz),[x0+dx,y0+dy,z0+dz])}
+  if(!sxNight())return null;
+  for(const[k,r]of sxRings){if(getBlock(r[0],r[1],r[2])!==LAMP||!sxRing(r[0],r[1],r[2],sxFlower)){sxRings.delete(k);continue}const c=sxLitWhen(r);if(c)return c}
+  return null}
+function sxLitWhen(r){const k=sxKey(...r);if(sxLit.has(k)||Math.hypot(r[0]+.5-P.x,r[2]+.5-P.z)>24)return null;return{x:r[0],y:r[1],z:r[2],key:k}}
+// the wind chime: three crystals, each one up and one along from the last (any of the four ways), found from any of the three as it is placed
+function sxStairAt(x,y,z){if(!sxCrys(getBlock(x,y,z)))return null;for(const[dx,dz]of SXA4)for(let i=0;i<3;i++){const bx=x-dx*i,by=y-i,bz=z-dz*i;
+    if(sxCrys(getBlock(bx,by,bz))&&sxCrys(getBlock(bx+dx,by+1,bz+dz))&&sxCrys(getBlock(bx+dx*2,by+2,bz+dz*2)))return[bx+dx,by+1,bz+dz]}return null}
+function sxStairWhen(e){
+  if(e.on==='place'){if(!sxCrys(e.b))return null;const s=sxStairAt(e.x,e.y,e.z);if(!s)return null;sxStairs.set(sxKey(...s),s);return sxWindy()?{x:s[0],y:s[1],z:s[2]}:null}
+  if(!sxWindy())return null;
+  const x0=Math.floor(P.x),y0=Math.floor(P.y),z0=Math.floor(P.z);for(let dy=-4;dy<=6;dy++)for(let dz=-10;dz<=10;dz++)for(let dx=-10;dx<=10;dx++){const s=sxCrys(getBlock(x0+dx,y0+dy,z0+dz))&&sxStairAt(x0+dx,y0+dy,z0+dz);if(s)sxStairs.set(sxKey(...s),s)}
+  for(const[k,s]of sxStairs){if(!sxStairAt(s[0],s[1],s[2])){sxStairs.delete(k);continue}if(Math.hypot(s[0]+.5-P.x,s[2]+.5-P.z)<24)return{x:s[0],y:s[1],z:s[2]}}
+  return null}
+// ---- the engine ----
+function sxFire(s,c){if(sxC-(sxCool[s.id]===undefined?-1e9:sxCool[s.id])<(s.cool||3))return false;sxCool[s.id]=sxC;
+  for(const v of s.then){const k=Array.isArray(v)?v[0]:v;try{SXV[k](c,Array.isArray(v)?v[1]:undefined)}catch(er){}}
+  if(!c.nofind){sxLog.push(s.id);if(sxLog.length>2000)sxLog.shift();if(!sxFound[s.id]){sxFound[s.id]={t:Date.now()};sxSave();sxNew(s)}}
+  return true}
+function sxEv(on,e){const L=SXON[on];if(!L||netGuest||!booted)return false;e=e||{};e.on=on;let hit=false;for(const s of L){let c=null;try{c=s.when(e)}catch(er){c=null}if(c&&sxFire(s,c===true?e:c))hit=true}return hit}
+// once a frame: the running effects; once a second: night and morning, the weather, standing still, and the slow look
+function sxTick(dt){sxC+=dt;if(sxFx.length)sxFxStep(dt);if(P.slide&&!P.ride)P.slide=null;sxT+=dt;if(sxT<1)return;sxT=0;if(netGuest)return;
+  const nt=sxNight();if(sxNS===null)sxNS=nt;else if(nt!==sxNS){sxNS=nt;owlVisit(nt);sxEv(nt?'night':'morning')}
+  const wk=wx.amt>.4?wx.cur|0:0;if(sxWS===null)sxWS=wk;else if(wk!==sxWS){const was=sxWS;sxWS=wk;sxEv('wx',{k:wk,was})}
+  const mv=sxLP?Math.hypot(P.x-sxLP[0],P.z-sxLP[2])+Math.abs(P.y-sxLP[1]):9;sxLP=[P.x,P.y,P.z];sxStill=mv<.2&&P.ground?sxStill+1:0;sxStill2=mv<.3?sxStill2+1:0;
+  sxEv('look')}
+function sxFxStep(dt){for(let i=sxFx.length-1;i>=0;i--){const f=sxFx[i];
+  if(f.k==='ff'){if(light>.8||getBlock(f.x,f.y,f.z)!==LAMP){sxFx.splice(i,1);sxLit.delete(f.key);continue}if(Math.hypot(f.x+.5-P.x,f.z+.5-P.z)>48)continue;
+    f.c=(f.c||0)+dt;while(f.c>.08){f.c-=.08;const an=Math.random()*6.283,r=.8+Math.random()*2.2;spark(f.x+.5+Math.sin(an)*r,f.y+.4+Math.random()*2.4,f.z+.5+Math.cos(an)*r,(Math.random()-.5)*.5,.1+Math.random()*.25,(Math.random()-.5)*.5,FFC,1.1+Math.random()*1.1,.075,-.04)}
+    f.g=(f.g||0)+dt;if(f.g>.22){f.g=0;const q=SXR8[Math.floor(Math.random()*8)];spark(f.x+q[0]+.5,f.y+.35,f.z+q[1]+.5,0,.25,0,[2.95,2.7,2.4],.9,.13,0)}continue}
+  if(sxC>f.t){sxFx.splice(i,1);continue}
+  if(f.k==='rtrail'){if(!P.ride||wx.rb<=0){sxFx.splice(i,1);continue}f.c=(f.c||0)+dt;if(f.c>.05&&P.mv){f.c=0;const c=RAIN[Math.floor(sxC*8)%RAIN.length];spark(P.x+(Math.random()-.5)*.4,P.y+.1,P.z+(Math.random()-.5)*.4,0,.3,0,c.map(v=>v*2.9),1.4,.12,0)}continue}
+  if(f.k==='notes'){f.c=(f.c||0)+dt;if(f.c>.4){f.c=0;for(const a of f.as){if(!animals.includes(a))continue;spark(a.x+(Math.random()-.5)*.5,a.y+critH(a)+.25,a.z+(Math.random()-.5)*.5,(Math.random()-.5)*.25,.55,(Math.random()-.5)*.25,NOTEC[Math.floor(Math.random()*4)],1.7,.16,0,1)}}}
+  else if(f.k==='stars'){if(f.n>0&&sxC>f.nx){f.n--;f.nx=sxC+1.2+Math.random()*1.3;const an=P.yaw+(Math.random()-.5)*1.4,d=34,dir=Math.random()<.5?1:-1,sx=Math.sin(an),sz=-Math.cos(an);
+      f.S.push({x:P.x+sx*d-sz*dir*14,y:P.y+22+Math.random()*8,z:P.z+sz*d+sx*dir*14,vx:sz*dir*24,vy:-5,vz:-sx*dir*24,t:sxC+.9});if(f.S.length===1)sxTune('stars')}
+    for(let j=f.S.length-1;j>=0;j--){const q=f.S[j];if(sxC>q.t){f.S.splice(j,1);continue}q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;spark(q.x,q.y,q.z,0,0,0,[3,2.95,2.5],.5,.42,0);spark(q.x,q.y,q.z,0,0,0,[3,3,3],.08,.7,0)}}}}
+// ---- what a secret wears or holds, drawn after its critter; eggs by the hen's bed ----
+function sxHead(a){const s=a.sp,m=a.toy||s.vox;if(m){const q=voxModel(m,16);return q?[q.Y*q.cs,.04]:[critH(a),0]}if(s.custom)return[critH(a),0];
+  const hs=s.hs*(s===VILLAGER?1.4:1.6),hz=s.up?-hs/2:s.bl/2-.16,hy=s.up?s.leg+s.bh-.04:s.leg+s.bh-hs*.45;return[hy+hs,hz+hs/2]}
+const PHAT=[[.98,.45,.68],[1,.86,.3],[.45,.8,.95]];
+function sxDraw(){
+  if(gst.eggs)for(const e of gst.eggs){const o={x:e[0]+.5,yy:e[1],z:e[2]+.5},C=[1,.97,.9];box(o,0,1,-.09,0,-.11,.18,.2,.22,C);box(o,0,1,-.065,.2,-.08,.13,.06,.16,C);box(o,0,1,-.12,0,-.14,.24,.04,.28,[.92,.78,.44])}
+  for(const a of animals){const s=a.sx;if(!a.hat&&!a.wf&&!(s&&s.k==='melon'))continue;if(a.sleep)a.hat=0;
+    const sh_=Math.sin(a.heading),ch_=Math.cos(a.heading),o={x:a.x,yy:a.yy!==undefined?a.yy:a.y,z:a.z},[ty,tz]=sxHead(a),pt=pitOn(a);
+    if(a.hat){box(o,sh_,ch_,-.13,ty,tz-.13,.26,.1,.26,PHAT[0]);box(o,sh_,ch_,-.095,ty+.1,tz-.095,.19,.1,.19,PHAT[1]);box(o,sh_,ch_,-.06,ty+.2,tz-.06,.12,.1,.12,PHAT[2]);box(o,sh_,ch_,-.045,ty+.3,tz-.045,.09,.09,.09,[3,2.95,2.7])}
+    if(a.wf){box(o,sh_,ch_,.06,ty-.06,tz-.05,.14,.14,.1,[.95,.35,.5]);box(o,sh_,ch_,.1,ty-.02,tz+.05,.06,.06,.01,[1,.85,.25])}
+    if(pt)PIT=0;
+    if(s&&s.k==='melon'&&!s.ate){const r=s.r||0,m={x:s.mx,yy:a.y,z:s.mz};box(m,Math.sin(r),Math.cos(r),-.17,0,-.17,.34,.32,.34,[.36,.72,.32]);box(m,Math.sin(r),Math.cos(r),-.05,-.003,-.175,.1,.326,.35,[.2,.5,.22])}}}
+// the hedgehog curled into a ball (drawn instead of the hedgehog while it rolls and peeks)
+const SXSP=[[-.16,.46,-.14,.1],[.12,.46,-.12,.12],[-.14,.46,.12,.11],[.13,.46,.14,.1],[0,.48,0,.13],[-.27,.3,-.12,.08],[.27,.3,.1,.08],[-.1,.32,-.28,.08],[.12,.3,-.28,.09],[-.27,.12,.14,.07],[.27,.12,-.14,.07],[0,.14,-.3,.07]];
+function sxBall(a){const s=a.sx,r=s.r||0,sh_=Math.sin(r),ch_=Math.cos(r),o={x:a.x,yy:a.y,z:a.z},Bc=[.42,.26,.16],Bl=[.62,.42,.26];a.yy=a.y;
+  box(o,sh_,ch_,-.24,.02,-.2,.48,.4,.4,Bc);box(o,sh_,ch_,-.2,0,-.24,.4,.46,.48,Bc);box(o,sh_,ch_,-.2,.04,-.2,.4,.48,.4,Bl);
+  for(const[x,y,z]of[[-.26,.2,-.05],[.22,.24,.02],[-.04,.47,-.08],[-.08,.2,.24],[.02,.3,-.27]])box(o,sh_,ch_,x,y,z,.06,.06,.06,[.85,.7,.5]);
+  // 0.6 second pass (director's look item 10): spines that stick out all round, pale with dark tips, so even from a few blocks back the ball
+  // is spiky and not a crate; the nose peeks out as soon as the roll stops
+  for(let i=0;i<SXSP.length;i++){const[x,y,z,L]=SXSP[i];box(o,sh_,ch_,x-.035,y,z-.035,.07,L,.07,i%2?[.78,.62,.42]:[.3,.18,.1]);box(o,sh_,ch_,x-.02,y+L,z-.02,.04,.05,.04,[.16,.1,.06])}
+  if(sxC-s.t0>2.6){const h2=a.heading,sh2=Math.sin(h2),ch2=Math.cos(h2),q={x:a.x,yy:a.y,z:a.z};box(q,sh2,ch2,-.12,.18,.23,.24,.14,.03,[.85,.55,.3]);box(q,sh2,ch2,-.09,.23,.26,.05,.06,.004,BLK);box(q,sh2,ch2,.04,.23,.26,.05,.06,.004,BLK);box(q,sh2,ch2,-.025,.17,.265,.05,.04,.01,BLK)}}
+// ---- the pictures ----
+const SXP={
+ moon:'<circle cx="24" cy="24" r="20" fill="#27306a"/><path d="M28 8a16 16 0 1 0 12 26A13 13 0 0 1 28 8z" fill="#ffe9a0"/><circle cx="13" cy="14" r="1.6" fill="#fff"/><circle cx="36" cy="10" r="1.3" fill="#fff"/>',
+ sun:'<circle cx="24" cy="24" r="10" fill="#fccc46" stroke="#e09a1a" stroke-width="2.5"/><g stroke="#f0a020" stroke-width="4" stroke-linecap="round"><path d="M24 3v6M24 39v6M3 24h6M39 24h6M9 9l4 4M35 35l4 4M9 39l4-4M35 13l4-4"/></g>',
+ rain:'<path d="M12 22a9 9 0 0 1 17-5 7 7 0 0 1 10 7H12z" fill="#b8c4d8" stroke="#6a7a96" stroke-width="2.2"/><g fill="#40a6e4"><path d="M15 30l-3 7a2.5 2.5 0 0 0 5 0z"/><path d="M26 30l-3 7a2.5 2.5 0 0 0 5 0z"/><path d="M37 30l-3 7a2.5 2.5 0 0 0 5 0z"/><path d="M20 39l-2 5a2 2 0 0 0 4 0z"/><path d="M32 39l-2 5a2 2 0 0 0 4 0z"/></g>',
+ wind:'<g fill="none" stroke="#5aa0d0" stroke-width="4" stroke-linecap="round"><path d="M4 16h24a6 6 0 1 0-6-6"/><path d="M4 26h32a6 6 0 1 1-6 6"/><path d="M4 36h16"/></g><circle cx="40" cy="14" r="3" fill="#f698c0"/><circle cx="42" cy="38" r="2.5" fill="#fccc46"/>',
+ up:'<g fill="#3cb46e" stroke="#1e7a44" stroke-width="2" stroke-linejoin="round"><path d="M24 3l11 12h-7v6h-8v-6h-7z"/><path d="M24 24l11 12h-7v8h-8v-8h-7z"/></g>',
+ tap2:'<path d="M20 44V20a3.5 3.5 0 0 1 7 0v10l9 2a4 4 0 0 1 3 5l-2 7z" fill="#f6c89a" stroke="#8a5a2e" stroke-width="2.4" stroke-linejoin="round"/><g fill="none" stroke="#e8553d" stroke-width="2.6"><circle cx="23.5" cy="13" r="6"/><circle cx="23.5" cy="13" r="11"/></g>',
+ hill:'<path d="M2 44L18 14l10 14 6-8 12 24z" fill="#68be60" stroke="#3f8a3a" stroke-width="2.5" stroke-linejoin="round"/><circle cx="18" cy="12" r="4" fill="#e8553d"/><path d="M18 16v-4" stroke="#8a5a2e" stroke-width="2"/>',
+ heart:'<path d="M24 41C8 29 5 18 13 12c5-3.5 9.5-.5 11 4 1.5-4.5 6-7.5 11-4 8 6 5 17-11 29z" fill="#f0507f"/>',
+ notes3:'<rect x="2" y="30" width="14" height="14" rx="2.5" fill="#ea5a62" stroke="#3b2a1a" stroke-width="1.6"/><path d="M10.68 40.92v-7.0" stroke="#fff" stroke-width="1.4000000000000001"/><ellipse cx="8.719999999999999" cy="40.92" rx="2.24" ry="1.68" fill="#fff"/><rect x="17" y="17" width="14" height="14" rx="2.5" fill="#fccc46" stroke="#3b2a1a" stroke-width="1.6"/><path d="M25.68 27.92v-7.0" stroke="#fff" stroke-width="1.4000000000000001"/><ellipse cx="23.72" cy="27.92" rx="2.24" ry="1.68" fill="#fff"/><rect x="32" y="4" width="14" height="14" rx="2.5" fill="#3cb6ac" stroke="#3b2a1a" stroke-width="1.6"/><path d="M40.68 14.92v-7.0" stroke="#fff" stroke-width="1.4000000000000001"/><ellipse cx="38.72" cy="14.92" rx="2.24" ry="1.68" fill="#fff"/>',
+ ring:'<g fill="#f0507f">'+[0,1,2,3,4,5,6,7].map(i=>{const an=i/8*6.283,x=24+Math.sin(an)*17,y=24-Math.cos(an)*17;return'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="4.2"/>'}).join('')+'</g>'+[0,1,2,3,4,5,6,7].map(i=>{const an=i/8*6.283,x=24+Math.sin(an)*17,y=24-Math.cos(an)*17;return'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="1.6" fill="#fccc46"/>'}).join('')+'<rect x="18" y="16" width="12" height="15" rx="3" fill="#fccc46" stroke="#a07818" stroke-width="2"/>',
+ well:'<rect x="4" y="4" width="40" height="40" rx="3" fill="#a8a4c4" stroke="#6a6690" stroke-width="2.5"/><g stroke="#6a6690" stroke-width="2"><path d="M4 17h40M4 31h40M17 4v13M31 4v13M17 31v13M31 31v13"/></g><rect x="17" y="17" width="14" height="14" fill="#40c6d4" stroke="#1f7f99" stroke-width="2"/><path d="M20 21q4-3 8 0" stroke="#bdf2f5" stroke-width="2" fill="none"/>',
+ stair:'<g stroke="#5c3a8f" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="30" width="13" height="13" fill="#9fd8f5"/><rect x="17" y="17" width="13" height="13" fill="#f698c0"/><rect x="31" y="4" width="13" height="13" fill="#9fd8f5"/></g><g fill="#fff"><path d="M6 33l3 0 0 3z"/><path d="M20 20l3 0 0 3z"/><path d="M34 7l3 0 0 3z"/></g>',
+ carrot:'<path d="M14 40l20-22 4 4-22 20q-4 1-2-2z" fill="#f89640" stroke="#a85a1e" stroke-width="2.2" stroke-linejoin="round"/><path d="M34 18l4-12M36 20l9-7M35 19l9 0" stroke="#3f9a3a" stroke-width="4" stroke-linecap="round"/><path d="M20 34l4 1M25 29l3 1" stroke="#a85a1e" stroke-width="2"/>',
+ notes8:'<rect x="1.0" y="37.0" width="8" height="8" rx="2.5" fill="#ea5a62" stroke="#3b2a1a" stroke-width="1.6"/><path d="M5.96 43.24v-4.0" stroke="#fff" stroke-width="1.2"/><ellipse cx="4.84" cy="43.24" rx="1.28" ry="0.96" fill="#fff"/><rect x="6.7" y="32.4" width="8" height="8" rx="2.5" fill="#f89640" stroke="#3b2a1a" stroke-width="1.6"/><path d="M11.66 38.64v-4.0" stroke="#fff" stroke-width="1.2"/><ellipse cx="10.54" cy="38.64" rx="1.28" ry="0.96" fill="#fff"/><rect x="12.4" y="27.8" width="8" height="8" rx="2.5" fill="#fccc46" stroke="#3b2a1a" stroke-width="1.6"/><path d="M17.36 34.04v-4.0" stroke="#fff" stroke-width="1.2"/><ellipse cx="16.240000000000002" cy="34.04" rx="1.28" ry="0.96" fill="#fff"/><rect x="18.1" y="23.200000000000003" width="8" height="8" rx="2.5" fill="#7ece52" stroke="#3b2a1a" stroke-width="1.6"/><path d="M23.060000000000002 29.440000000000005v-4.0" stroke="#fff" stroke-width="1.2"/><ellipse cx="21.94" cy="29.440000000000005" rx="1.28" ry="0.96" fill="#fff"/><rect x="23.8" y="18.6" width="8" height="8" rx="2.5" fill="#3cb6ac" stroke="#3b2a1a" stroke-width="1.6"/><path d="M28.76 24.840000000000003v-4.0" stroke="#fff" stroke-width="1.2"/><ellipse cx="27.64" cy="24.840000000000003" rx="1.28" ry="0.96" fill="#fff"/><rect x="29.5" y="14.0" width="8" height="8" rx="2.5" fill="#628eec" stroke="#3b2a1a" stroke-width="1.6"/><path d="M34.46 20.240000000000002v-4.0" stroke="#fff" stroke-width="1.2"/><ellipse cx="33.34" cy="20.240000000000002" rx="1.28" ry="0.96" fill="#fff"/><rect x="35.2" y="9.400000000000002" width="8" height="8" rx="2.5" fill="#a472e2" stroke="#3b2a1a" stroke-width="1.6"/><path d="M40.160000000000004 15.640000000000002v-4.0" stroke="#fff" stroke-width="1.2"/><ellipse cx="39.040000000000006" cy="15.640000000000002" rx="1.28" ry="0.96" fill="#fff"/><rect x="40.9" y="4.800000000000004" width="8" height="8" rx="2.5" fill="#f698c0" stroke="#3b2a1a" stroke-width="1.6"/><path d="M45.86 11.040000000000004v-4.0" stroke="#fff" stroke-width="1.2"/><ellipse cx="44.739999999999995" cy="11.040000000000004" rx="1.28" ry="0.96" fill="#fff"/>',
+ rainbow:['#ea5a62','#f89640','#fccc46','#7ece52','#628eec','#a472e2'].map((c,i)=>'<path d="M'+(4+i*3)+' 40a'+(20-i*3)+' '+(20-i*3)+' 0 0 1 '+(40-i*6)+' 0" fill="none" stroke="'+c+'" stroke-width="3.2"/>').join(''),
+ tower:'<rect x="15" y="12" width="18" height="33" fill="#a8a4c4" stroke="#6a6690" stroke-width="2.2"/><path d="M15 22h18M15 32h18" stroke="#ea5a62" stroke-width="3"/><rect x="13" y="8" width="22" height="5" fill="#d8a85c" stroke="#8a5a2e" stroke-width="2"/><circle cx="14" cy="5" r="2.6" fill="#fccc46"/><circle cx="34" cy="5" r="2.6" fill="#fccc46"/><rect x="21" y="36" width="6" height="9" fill="#8a5a2e"/>',
+ bfly:'<g stroke="#3b2a1a" stroke-width="2"><path d="M24 24C14 8 4 12 7 22s13 6 17 2z" fill="#f698c0"/><path d="M24 24C34 8 44 12 41 22s-13 6-17 2z" fill="#f698c0"/><path d="M24 25c-8 4-12 14-6 15s7-8 6-15z" fill="#fccc46"/><path d="M24 25c8 4 12 14 6 15s-7-8-6-15z" fill="#fccc46"/></g><rect x="22.5" y="16" width="3" height="20" rx="1.5" fill="#3b2a1a"/>',
+ sit:ICO.sit,music:WISHI.music,fish:WISHI.fish,snow:WISHI.snow,
+ row:[0,1,2,3,4,5].map(i=>'<g><path d="M'+(4+i*8)+' 44V34" stroke="#3f9a3a" stroke-width="2.4"/><circle cx="'+(4+i*8)+'" cy="30" r="4" fill="'+(i%2?'#fccc46':'#f0507f')+'"/></g>').join('')+'<path d="M2 45h44" stroke="#7ece52" stroke-width="3"/>',
+ hay4:'<g fill="#f2c94c" stroke="#a07818" stroke-width="2"><rect x="4" y="4" width="19" height="19"/><rect x="25" y="4" width="19" height="19"/><rect x="4" y="25" width="19" height="19"/><rect x="25" y="25" width="19" height="19"/></g><path d="M8 10h11M29 10h11M8 31h11M29 31h11" stroke="#c8962a" stroke-width="2"/>',
+ puddle:'<ellipse cx="24" cy="34" rx="21" ry="9" fill="#40c6d4" stroke="#1f7f99" stroke-width="2.5"/><path d="M14 31q5-3 10 0" stroke="#bdf2f5" stroke-width="2.4" fill="none"/><g fill="#40c6d4"><circle cx="12" cy="16" r="3"/><circle cx="34" cy="12" r="2.6"/><circle cx="24" cy="8" r="2"/></g>',
+ ride:ICO.ride,
+ igloo:'<path d="M4 42a20 20 0 0 1 40 0z" fill="#fff8ec" stroke="#628eec" stroke-width="2.5"/><path d="M10 30h28M7 36h34M18 22h12" stroke="#b8c8ee" stroke-width="2"/><path d="M19 42v-8a5 5 0 0 1 10 0v8z" fill="#3b4a7a"/>',
+ seeds:'<g fill="#a5d66a" stroke="#4a8a2a" stroke-width="1.8"><ellipse cx="14" cy="30" rx="4" ry="6" transform="rotate(-25 14 30)"/><ellipse cx="26" cy="24" rx="4" ry="6"/><ellipse cx="36" cy="32" rx="4" ry="6" transform="rotate(25 36 32)"/><ellipse cx="22" cy="38" rx="4" ry="6" transform="rotate(60 22 38)"/></g><path d="M26 18q2-8 8-10" stroke="#3f9a3a" stroke-width="3" fill="none"/>',
+ beds2:'<g stroke="#8a5a2e" stroke-width="2"><rect x="2" y="22" width="21" height="16" rx="3" fill="#628eec"/><rect x="25" y="22" width="21" height="16" rx="3" fill="#628eec"/><rect x="4" y="18" width="9" height="8" rx="3" fill="#fff6e0"/><rect x="27" y="18" width="9" height="8" rx="3" fill="#fff6e0"/></g>',
+ sunset:'<rect x="0" y="0" width="48" height="48" rx="8" fill="#f6b08a"/><circle cx="24" cy="32" r="11" fill="#fccc46"/><rect x="0" y="32" width="48" height="16" fill="#7ece52"/><path d="M0 32h48" stroke="#3f8a3a" stroke-width="2"/>',
+ still:'<circle cx="24" cy="12" r="6" fill="#f6c89a" stroke="#8a5a2e" stroke-width="2"/><rect x="17" y="19" width="14" height="16" rx="4" fill="#f0507f"/><rect x="18" y="34" width="5" height="10" fill="#3b4a7a"/><rect x="25" y="34" width="5" height="10" fill="#3b4a7a"/><g stroke="#3b2a1a" stroke-width="2.5" stroke-linecap="round"><path d="M5 24h6M37 24h6"/></g>',
+ cookie:WISHI.cookie,flower:WISHI.flower,
+ blorp:'<rect x="9" y="16" width="30" height="26" rx="8" fill="#a472e2" stroke="#5c3a8f" stroke-width="2.4"/><circle cx="18" cy="27" r="4" fill="#fff"/><circle cx="30" cy="27" r="4" fill="#fff"/><circle cx="18" cy="28" r="2" fill="#2a2230"/><circle cx="30" cy="28" r="2" fill="#2a2230"/><path d="M24 16V7" stroke="#5c3a8f" stroke-width="3"/><circle cx="24" cy="6" r="4" fill="#fccc46"/>',
+ boat:'<path d="M4 32h40l-6 10H10z" fill="#c98a45" stroke="#8a5a2e" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 6v26" stroke="#8a5a2e" stroke-width="3"/><path d="M26 8l14 20H26z" fill="#fff" stroke="#8a8aa0" stroke-width="2"/><path d="M2 44q6-4 11 0t11 0 11 0 11 0" stroke="#40c6d4" stroke-width="3" fill="none"/>',
+ zzz:'<g fill="none" stroke="#628eec" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"><path d="M6 32h12L6 44h12"/><path d="M22 18h9l-9 10h9"/><path d="M34 6h7l-7 8h7"/></g>',
+ camera:'<rect x="4" y="14" width="40" height="28" rx="5" fill="#628eec" stroke="#2c4fa0" stroke-width="2.4"/><rect x="15" y="8" width="14" height="8" rx="2" fill="#2c4fa0"/><circle cx="24" cy="28" r="9" fill="#fff" stroke="#2c4fa0" stroke-width="2.4"/><circle cx="24" cy="28" r="4.5" fill="#3b2a1a"/><circle cx="37" cy="20" r="2.4" fill="#fccc46"/>',
+ trader:'@trader',
+ star:'<path d="M24 3l6 13 14 2-10 10 3 15-13-7-13 7 3-15L4 18l14-2z" fill="#fccc46" stroke="#b8901e" stroke-width="2.4" stroke-linejoin="round"/>',
+ water:WISHI.water};
+function sxPic(k,px){if(k==='trader')k='@trader';if(k[0]==='@')return voxImg(k.slice(1),px);if(k[0]==='#'){const b=+k.slice(1);return'<span style="display:block;width:'+px+'px;height:'+px+'px;border-radius:8px;box-shadow:inset 0 0 0 2px rgba(59,42,26,.35);'+tileBg(iconTile(b),px)+'"></span>'}
+  return'<svg viewBox="0 0 48 48" width="'+px+'" height="'+px+'" aria-hidden="true">'+(SXP[k]||WISHI[k]||'')+'</svg>'}
+const sxClue=(s,px)=>s.clue.map(k=>'<span class="sxp">'+sxPic(k,px)+'</span>').join('<b class="sxplus">+</b>');
+const sxCount=()=>SECRETS.filter(s=>sxFound[s.id]).length;
+// the moment one is found: a little card with its clue and a star drops in, a jingle, and the count as numerals
+function sxNew(s){let el=$('sxpop');if(!el){el=document.createElement('div');el.id='sxpop';el.setAttribute('aria-hidden','true');document.body.appendChild(el)}
+  el.innerHTML='<span class="sxp sxst">'+sxPic('star',40)+'</span>'+sxClue(s,40)+'<b class="sxn">'+sxCount()+' / '+SECRETS.length+'</b>';
+  el.classList.remove('go');void el.offsetWidth;el.classList.add('go');clearTimeout(sxPopT);sxPopT=setTimeout(()=>el.classList.remove('go'),4600);
+  setTimeout(()=>sxTune('find'),250);puff(P.x-.5+Math.sin(P.yaw)*1.5,P.y+1.4,P.z-.5-Math.cos(P.yaw)*1.5,[2.95,2.8,2.2],12,2.6,false,.07)}
+// ---- THE OWL KNOWS: once a play day (a calendar day she plays on), tapping an owl shows the clue of one secret not yet found ----
+const sxDay=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+let sxOwl={};try{const k=store&&JSON.parse(store.getItem('diggyowl')||'null');if(k&&typeof k==='object')sxOwl=k}catch(e){}
+function owlTap(a){if(sxKind(a)!=='Owl'||netGuest)return false;const d=sxDay();
+  if(sxOwl.d!==d){const s=SECRETS.find(q=>!sxFound[q.id]);sxOwl={d,id:s?s.id:''};try{store&&store.setItem('diggyowl',JSON.stringify(sxOwl))}catch(e){}}
+  const s=SECRETS.find(q=>q.id===sxOwl.id&&!sxFound[q.id]);const fresh=!owlB||owlB.a!==a||sxC>owlB.t;owlB={a,id:s?s.id:'',t:sxC+7};sxTune('hoot');return fresh}
+function owlBubble(){let el=$('owlb');if(!owlB){if(el&&el.style.display!=='none')el.style.display='none';return}
+  if(!el){el=document.createElement('div');el.id='owlb';el.setAttribute('aria-hidden','true');document.body.appendChild(el)}
+  const a=owlB.a;if(sxC>owlB.t||!animals.includes(a)||paused||panelKind){el.style.display='none';if(sxC>owlB.t||!animals.includes(a))owlB=null;return}
+  const p=scrPt(a.x,a.y+critH(a)+.45,a.z);if(!p||p[2]<0){el.style.display='none';return}
+  const s=SECRETS.find(q=>q.id===owlB.id),k=owlB.id||'done';if(el.dataset.k!==k){el.dataset.k=k;el.innerHTML=(s?sxClue(s,44):'<span class="sxp">'+sxPic('star',44)+'</span><span class="sxp">'+sxPic('heart',44)+'</span>')+'<i class="o1"></i><i class="o2"></i>'}
+  el.style.display='flex';const hw=el.offsetWidth/2+6;el.style.left=Math.round(Math.max(hw,Math.min(innerWidth-hw,p[0])))+'px';el.style.top=Math.round(Math.max(el.offsetHeight+30,p[1]-18))+'px'}
+// no owl in this world: after her first secret, one comes to visit at night, and flies off in the morning
+function owlVisit(night){if(netGuest||G.world==='one')return;
+  if(!night){for(const a of animals.filter(q=>q.owlv)){puff(a.x-.5,a.y+.5,a.z-.5,[.9,.8,.7],8,2);animals.splice(animals.indexOf(a),1)}return}
+  if(!sxCount()||animals.some(a=>sxKind(a)==='Owl'))return;const s=sxSpot();if(!s)return;const a=mk(SPECIES[9],s[0]+.5,s[1],s[2]+.5);a.owlv=1;a.heading=Math.atan2(P.x-a.x,P.z-a.z);a.timer=4;animals.push(a);hopIn(a);sxTune('hoot')}
+// ---- the Secrets page, in the sticker book: every secret a dark card with its picture clue until found, then a gold sticker with a star ----
+function sxPage(){let h='<div class="sxgrid full">'; // one count only: the page title says n / 52 (director's look item 4)
+let fresh=0;
+  for(const s of SECRETS){const f=sxFound[s.id],nw=f&&!f.s;if(nw){f.s=1;fresh++}
+    h+='<div class="sxc'+(f?' found':' dark')+(nw?' new':'')+'" data-sx="'+s.id+'">'+sxClue(s,40)+(f?'<span class="sxbadge">'+sxPic('star',26)+'</span>':'')+'</div>'}
+  if(fresh){sxSave();setTimeout(()=>{chime();sxTune('find')},200)}
+  return h+'</div>'}
+
 function frame(now){
   const pt0=performance.now();pops=0;
   let dt=Math.min(.05,(now-lastT)/1000);lastT=now;nowS=now/1000;
@@ -3924,7 +4438,7 @@ function frame(now){
     stepHint(dt);
     // a Boom chain pops at most 3 blocks a frame, so a big chain never freezes a phone
     pops=0;for(let i=boomQ.length-1;i>=0;i--){const q=boomQ[i];q.t-=dt;if(q.t<=0&&pops<1){boomQ.splice(i,1);if(getBlock(q.x,q.y,q.z)===BOOM){boom(q.x,q.y,q.z);pops++}}}
-    stepParts(dt);stepWeather(dt);
+    stepParts(dt);stepWeather(dt);try{sxTick(dt)}catch(e){}
   }
   music();
   if(mode===0&&RUL.sky===2)tod=.78;
@@ -3953,8 +4467,8 @@ function frame(now){
   if(coverUp&&booted&&((!nearDirty&&!mapDirty)||performance.now()-coverT0>8000))coverOff();
   dynN=0;shN=0;BEYE=eyeAt();
   for(const a of animals){const dx=a.x-P.x,dz=a.z-P.z,dd=dx*dx+dz*dz;if(dd>62*62)continue;if(flat&&dd>9&&(dx*f[0]+dz*f[2])/fl<-3-camDist)continue;a.near=dd<18*18;drawAnimal(a);if(dd<40*40)shadowOf(a)}
-  try{drawBaskets()}catch(e){}
-  drawMe();drawShadows();cmdFrame();
+  try{drawBaskets();sxDraw()}catch(e){}
+  drawMe();drawShadows();cmdFrame();try{owlBubble()}catch(e){}
   drawParts();drawJuice();drawWeather();drawCoins();if(Net.on)drawPlayers(dt,VP);
   const tri=dynN/8;
   const fin=look&&look.moved<14&&!paused,o=eyeAt(),hit=VIEW.on&&!fin?null:raycast(o,fin?dirAt(look.x,look.y):f,REACH(),selB>0||selB===BUCKET);
@@ -4010,7 +4524,7 @@ boot();
 for(const ev of['pointerdown','touchstart','keydown'])addEventListener(ev,()=>{if(!ac)audioOn()},{once:true,capture:true});
 // works offline once it has been opened: a service worker, only on a real web address and never inside an iframe
 // (bump SW_V together with SHELL_VERSION in sw.js on every change)
-const SW_V='20261202a01';
+const SW_V='20261202b04';
 try{if(/^https?:$/.test(location.protocol)&&window.top===window&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v='+SW_V).catch(()=>{})}catch(e){}
 window.__dbg={view:{get VIEW(){return VIEW},setView,zoomBy,viewLoad,get EYE(){return EYE},get camDist(){return camDist},camSolid,camUpdate},sky:{get S(){return skyS},openSky,closeSky,skyLoad,applyTheme,THEMES,skyOn,skyLocked,get wx(){return wx}},cmd:{CMD,setCmd,openWheel,closeWheel,get wheel(){return WHEEL},cmdKey,followers,get acted(){return actedYet},goalQ:()=>goalQ.length},RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wcDraft(){return wcDraft},set wcDraft(v){wcDraft=v},P,inp,act,getBlock,setBlock,heights,biome,W,D,H,WL,B:{CB0,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,SPRING,GCHEST,CLOUD,AIR,GRASS,DIRT,STONE,SAND,WOOD,LEAF,COAL,GOLD,GEM,ROCK,PLANK,WATER,LAMP,COBBLE,SBRICK,GLASS,CHEST,TALLG,SNOWG,BEDB,RED,
     DOOR,DOORO,LADDER,FENCE,CRYSTAL,CRYSP,HAY,MBRICK,SANDB,CGLASS,CARPET,SLAB,SHELF2,MELON,CAKE,BOOM,FARM,WHEAT1,WHEAT2,WHEAT3,CARROT1,CARROT2,CARROT3,PETBED,CBED,KEEP,NOTE0,FLR,FLOWY,BRICK,PINE,ICE,LILY},
@@ -4034,6 +4548,7 @@ try{const sb=$('sensb');if(sb&&!$('simpb')){const b=document.createElement('butt
 if(sets.simple)setSimpleLook(1);
 window.__dbg.homes={scrPt,critH,PLACE,doJob,awayJobs,JOBOF,get gems(){return gems},get visitor(){return visitor},set visitor(v){visitor=v},newVisitor,wishAt,WISHES,homeSave,homeLoad,HOMEGAP,CBED,get log(){return homeLog},moveIn,bedsNear,get t(){return homeT},set t(v){homeT=v}};
 window.__dbg.vox={VOXSHIP,spOf:voxSp,VOXD,model:voxModel,crit:voxCrit,maybeToy,newKindAt,get pics(){return VOXPIC},VOXSP,VOXNM};
+window.__dbg.sx={SECRETS,SXV,SXON,sxEv,get found(){return sxFound},set found(v){sxFound=v},log:sxLog,get fx(){return sxFx},rings:sxRings,stairs:sxStairs,lit:sxLit,get owl(){return owlB},get owlDay(){return sxOwl},set owlDay(v){sxOwl=v},owlTap,owlVisit,sxCount,get still(){return sxStill},set still(v){sxStill=v},sxHigh,get notes(){return sxNotes},reset:sxReset,cool:sxCool,get T(){return sxT},set T(v){sxT=v},get J(){return sxJ},tapCreature,get eggs(){return gst.eggs},critH};
 window.__dbg.look={setSimple:setSimpleLook,get on(){return AOON},JU,eyeInGround};
 // (lane 3a) test hooks for water and the tall sky
 window.__dbg.tall={SEC,SECM,YMAX,flyV,hiGet,get FAR(){return FAR},get altK(){return altK}};window.__dbg.water={WS};
