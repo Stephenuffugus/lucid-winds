@@ -199,6 +199,8 @@ CSS pixels after safe areas.
 
 ## 7. Drawing in M1 (`draw.js`): plain, but already in the game's voice
 
+**2 Dec, later:** the owner chose a 3D look. `docs/ART.md` is now the target; this section describes only the rules prototype's drawing.
+
 Kitchen palette: paper `#F2E5C7`, ink `#27242C`, vermilion `#CF593E`, pond `#397B78`, yolk `#E7B943`. Flat shapes, ink outline,
 one hard long shadow each in the window. No gradients on creatures, no emoji, no text on the play area.
 - Six families as six silhouettes that cannot be confused at 20 px: Tuber (a lumpy oval with two eye dots), Fish (a fish), Plant
