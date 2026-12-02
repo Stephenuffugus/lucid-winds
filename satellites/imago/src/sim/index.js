@@ -1,0 +1,9 @@
+// One door into the simulation for the page and the tools.
+export * from './fixed.js';
+export * from './rules.js';
+export { newWorld, hasLegs, activeCount } from './world.js';
+export { step, run } from './tick.js';
+export { check, apply } from './commands.js';
+export { save, load, hash } from './save.js';
+export { nameOf, formName, formsOf, ordinal } from './names.js';
+export { footprint, visitorCells } from './impact.js';

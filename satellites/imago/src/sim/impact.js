@@ -1,0 +1,84 @@
+// Step 1: flights landing, footprints, laying, bouncing, the roof.
+import { COLS, ROWS, colOf, rowOf, cellOf, cellAt, DOOR_CELL } from './fixed.js';
+import { LEAVES, LAY_COOLDOWN, VISITORS } from './rules.js';
+import { ev } from './world.js';
+import { findCell, restAt, placeOrParcel, rowBehind } from './place.js';
+
+export function footprint(gen, cell) {
+  const c0 = colOf(cell), r0 = rowOf(cell), out = [];
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+    if (gen <= 2 && (dr || dc)) continue;
+    if (gen <= 5 && dr && dc) continue;
+    const r = r0 + dr, c = c0 + dc;
+    if (r >= 0 && r < ROWS && c >= 0 && c < COLS) out.push(cellOf(c, r));
+  }
+  return out.sort((a, b) => a - b);
+}
+export function visitorCells(v) {
+  const w = (VISITORS[v.type] && VISITORS[v.type].width) || 1;
+  const c = cellAt(v.x, v.z), out = [c];
+  if (w >= 3) { if (colOf(c) > 0) out.push(c - 1); if (colOf(c) < COLS - 1) out.push(c + 1); }
+  return out;
+}
+
+export function lay(S, v, striker, intended) {
+  if (S.tick < v.layAt || !v.stack.length) return 0;
+  const n = striker.traits.indexOf('Heavy') >= 0 ? 2 : 1;
+  const sharp = striker.traits.indexOf('Sharp') >= 0;
+  let laid = 0;
+  for (let i = 0; i < n && v.stack.length; i++) {
+    const cell = findCell(S, intended);
+    if (cell < 0) break; // no room: it stays inside, nothing is lost
+    const id = sharp ? v.stack.pop() : v.stack.shift();
+    const t = S.things[id];
+    t.traits = [LEAVES[striker.fam]];
+    restAt(S, t, cell, true);
+    laid++;
+    S.stats.lays++;
+    ev(S, { t: 'lay', visitor: v.id, thing: id, cell, by: striker.id });
+  }
+  if (laid) { v.layAt = S.tick + LAY_COOLDOWN; v.size = v.stack.length; }
+  if (!v.stack.length) {
+    if (v.state === 'sit') {
+      v.state = 'gone';
+      const sat = S.tools[v.want].sat;
+      sat.splice(sat.indexOf(v.id), 1);
+      S.stats.evicted++;
+      ev(S, { t: 'evicted', visitor: v.id });
+    } else {
+      v.state = 'husk';
+      ev(S, { t: 'husk', visitor: v.id });
+    }
+    S.stats.emptied++;
+  }
+  return laid;
+}
+
+export function landFlights(S) {
+  if (!S.flights.length) return;
+  const now = S.flights.filter((f) => f.land === S.tick).sort((a, b) => a.id - b.id);
+  if (!now.length) return;
+  S.flights = S.flights.filter((f) => f.land !== S.tick);
+  for (const f of now) {
+    const t = S.things[f.id];
+    if (f.roof) {
+      const sitters = [];
+      for (const tool of Object.keys(S.tools)) for (const vid of S.tools[tool].sat) sitters.push(vid);
+      sitters.sort((a, b) => a - b);
+      for (const vid of sitters) { S.stats.hits++; lay(S, S.visitors[vid], t, DOOR_CELL); }
+      const at = placeOrParcel(S, t, DOOR_CELL, true);
+      ev(S, { t: 'land', id: t.id, cell: at, roof: true, hits: sitters });
+      continue;
+    }
+    const fp = footprint(t.gen, f.cell);
+    const hits = [];
+    for (const vid of S.visitorIds) {
+      const v = S.visitors[vid];
+      if (v.state !== 'walk') continue;
+      if (visitorCells(v).some((c) => fp.indexOf(c) >= 0)) hits.push(vid);
+    }
+    for (const vid of hits) { S.stats.hits++; const v = S.visitors[vid]; lay(S, v, t, rowBehind(cellAt(v.x, v.z))); }
+    const at = placeOrParcel(S, t, hits.length ? rowBehind(f.cell) : f.cell, true);
+    ev(S, { t: 'land', id: t.id, cell: at, target: f.cell, hits });
+  }
+}

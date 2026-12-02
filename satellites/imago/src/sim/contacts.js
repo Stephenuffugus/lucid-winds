@@ -1,0 +1,139 @@
+// Becomings (rules.js rows), Soil episodes, natural ageing, fixture timers and producers.
+import { COLS, colOf, rowOf, cellOf, cellAt } from './fixed.js';
+import { BECOME, LEAVES, AGE, SOIL, SOIL_EGG, SOIL_ROOTING, PHASE, FAMS, RARE } from './rules.js';
+import { addTrait, ev, newThing } from './world.js';
+import { findCell, restAt, placeOrParcel } from './place.js';
+import { draw } from './rng.js';
+
+function morphTo(S, t, fam, variant, contact) {
+  const from = t.fam;
+  if (fam !== from) addTrait(t, LEAVES[from]);
+  t.fam = fam; t.variant = variant || '';
+  t.lineage.push([fam, t.variant]);
+  t.age = 0; t.agedOut = false;
+  t.changedAt = S.tick;
+  ev(S, { t: 'become', id: t.id, from, to: fam, variant: t.variant, contact });
+}
+
+// A walking Thing that must become a fixture stops on the nearest free cell first.
+function anchor(S, t) {
+  if (t.mode === 'rest') return t.cell;
+  const cell = findCell(S, cellAt(t.x, t.z));
+  if (cell < 0) return -1;
+  restAt(S, t, cell, false);
+  return cell;
+}
+
+function makeFixture(S, t, row, contact) {
+  const cell = anchor(S, t);
+  if (cell < 0) return false;
+  const f = row.fix, c0 = colOf(cell), r0 = rowOf(cell);
+  const cells = [cell];
+  if (f.span === 3) {
+    for (const dc of [-1, 1]) {
+      const c = c0 + dc;
+      if (c < 0 || c >= COLS) continue;
+      const n = cellOf(c, r0);
+      if (f.layer === 'occ' ? S.occ[n] === 0 : S.ter[n].k === 'soil') cells.push(n);
+    }
+  }
+  cells.sort((a, b) => a - b);
+  const until = f.dur > 0 ? S.tick + f.dur : f.dur < 0 ? PHASE.dawn : 0;
+  t.fix = { kind: row.name, layer: f.layer, blocks: f.blocks, cells, until, ret: f.produce && f.produce.then ? f.produce.then : t.fam,
+    effect: f.effect || '', produce: f.produce ? { fam: f.produce.fam, every: f.produce.every, max: f.produce.max, made: 0, nextAt: S.tick + f.produce.every } : null };
+  t.mode = 'fixture';
+  if (f.layer === 'occ') for (const n of cells) S.occ[n] = t.id;
+  else { S.occ[cell] = 0; for (const n of cells) S.ter[n] = { k: 'fix', id: t.id }; }
+  if (f.blocks) S.fieldDirty = true;
+  t.lineage.push([t.fam, row.name]);
+  t.age = 0; t.agedOut = false; t.changedAt = S.tick;
+  ev(S, { t: 'become', id: t.id, from: t.fam, to: row.name, fixture: true, contact });
+  return true;
+}
+
+// End a fixture: it curls back into its return form on its own cell, or the nearest.
+export function unfix(S, t) {
+  const f = t.fix;
+  for (const n of f.cells) {
+    if (f.layer === 'occ' && S.occ[n] === t.id) S.occ[n] = 0;
+    if (f.layer === 'ter' && S.ter[n].k === 'fix' && S.ter[n].id === t.id) S.ter[n] = { k: 'soil' };
+  }
+  if (f.blocks) S.fieldDirty = true;
+  const from = f.kind;
+  t.fix = null;
+  t.mode = 'rest';
+  if (f.ret !== t.fam) { addTrait(t, LEAVES[t.fam]); t.fam = f.ret; t.variant = ''; }
+  t.lineage.push([t.fam, '']);
+  t.age = 0; t.agedOut = false; t.changedAt = S.tick;
+  const home = t.cell;
+  if (S.occ[home] === 0) restAt(S, t, home, false); else placeOrParcel(S, t, home, true);
+  ev(S, { t: 'become', id: t.id, from, to: t.fam, contact: 'return' });
+}
+
+// Apply BECOME[fam][contact]. True if the Thing changed form.
+export function become(S, t, contact) {
+  const row = BECOME[t.fam] && BECOME[t.fam][contact];
+  if (!row || row.op === 'never') return false;
+  if (row.op === 'stub') { ev(S, { t: 'stub', id: t.id, contact, name: row.name }); return false; }
+  if (row.op === 'morph') { morphTo(S, t, row.to, row.variant, contact); return true; }
+  if (row.op === 'fixture') return makeFixture(S, t, row, contact);
+  if (row.op === 'hatch') {
+    const others = FAMS.filter((f) => f !== 'Egg');
+    const fam = others[draw(S, 'hatch', others.length)];
+    const rare = RARE[draw(S, 'hatch', RARE.length)];
+    morphTo(S, t, fam, '', contact);
+    t.lineage[t.lineage.length - 1][1] = 'Something Else';
+    addTrait(t, rare);
+    return true;
+  }
+  return false;
+}
+
+const onDoormat = (S, t) => t.mode === 'rest' && S.ter[t.cell].k === 'fix' && S.things[S.ter[t.cell].id].fix.effect === 'age2';
+
+// Step 4: soil fires once a resting episode, after the family's delay on bare soil.
+export function soilStep(S) {
+  for (const id of S.thingIds) {
+    const t = S.things[id];
+    if (t.owner.k !== 'world' || t.mode !== 'rest' || t.latch.soil || t.changedAt === S.tick || t.epStart === S.tick) continue;
+    if (S.ter[t.cell].k !== 'soil') continue;
+    t.epTicks++;
+    const delay = t.traits.indexOf('Rooting') >= 0 ? SOIL_ROOTING : t.fam === 'Egg' ? SOIL_EGG : SOIL;
+    if (t.epTicks >= delay) { t.latch.soil = true; become(S, t, 'Soil'); }
+  }
+}
+
+// Step 5: natural ageing. Walking counts. Fixtures, shelf, guests and visitors' insides do not.
+export function ageStep(S) {
+  for (const id of S.thingIds) {
+    const t = S.things[id];
+    if (t.owner.k !== 'world' || t.fix || (t.mode !== 'rest' && t.mode !== 'walk')) continue;
+    if (t.changedAt === S.tick) continue;
+    t.age += onDoormat(S, t) ? 2 : 1;
+    if (!t.agedOut && t.age >= AGE[t.fam]) { if (!become(S, t, 'Time')) t.agedOut = true; }
+  }
+}
+
+// Step 7: fixture timers and producers.
+export function fixtureStep(S) {
+  for (const id of S.thingIds) {
+    const t = S.things[id];
+    if (!t.fix) continue;
+    const f = t.fix;
+    if (f.until > 0 && S.tick >= f.until) { unfix(S, t); continue; }
+    const p = f.produce;
+    if (!p || p.made >= p.max || S.tick < p.nextAt) continue;
+    if (S.brood[t.root] <= 0) { p.made++; p.nextAt = S.tick + p.every; ev(S, { t: 'brood', id: t.id }); }
+    else {
+      const cell = findCell(S, f.cells[0]);
+      if (cell < 0) continue; // no room: try again next tick
+      const child = newThing(S, p.fam, { root: t.root, parents: [t.id] });
+      if (p.fam === 'Walker') child.lineage = [['Egg', ''], ['Walker', '']];
+      S.brood[t.root]--;
+      restAt(S, child, cell, true);
+      p.made++; p.nextAt = S.tick + p.every;
+      ev(S, { t: 'born', id: child.id, by: t.id, cell });
+    }
+    if (p.made >= p.max && f.ret !== t.fam) unfix(S, t); // a Nest folds into Bone after its three
+  }
+}

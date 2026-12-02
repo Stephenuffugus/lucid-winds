@@ -1,0 +1,38 @@
+// One tick, in the handoff's order (ENGINEERING 3.3).
+import { NIGHT } from './fixed.js';
+import { PHASE } from './rules.js';
+import { apply } from './commands.js';
+import { spawnStep } from './visitors.js';
+import { landFlights } from './impact.js';
+import { admitStep } from './home.js';
+import { soilStep, ageStep, fixtureStep } from './contacts.js';
+import { moveStep } from './movers.js';
+import { parcelStep } from './place.js';
+import { phaseOf, dawn } from './night.js';
+
+export function step(S, cmds) {
+  if (S.over) return;
+  S.events = [];
+  if (cmds) for (const c of cmds) apply(S, c);
+  S.phase = phaseOf(S.tick);
+  if (S.tick === PHASE.dawn) dawn(S);
+  if (S.phase !== 'dawn') {
+    spawnStep(S);
+    landFlights(S);
+    admitStep(S);
+    soilStep(S);
+    ageStep(S);
+    moveStep(S);
+    fixtureStep(S);
+    parcelStep(S);
+  }
+  S.tick++;
+  if (S.tick >= NIGHT) { S.over = true; S.events.push({ t: 'over' }); }
+}
+// Play a whole command list ({tick, ...cmd}) up to a tick.
+export function run(S, commands, until) {
+  const byTick = new Map();
+  for (const c of commands) { if (!byTick.has(c.tick)) byTick.set(c.tick, []); byTick.get(c.tick).push(c); }
+  while (S.tick < until && !S.over) step(S, byTick.get(S.tick));
+  return S;
+}

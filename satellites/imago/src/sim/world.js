@@ -1,0 +1,57 @@
+import { CELLS, fnv } from './fixed.js';
+import { seedStreams } from './rng.js';
+import { N1 } from './nights/n1.js';
+import { BROOD } from './rules.js';
+
+export function newWorld(seed, night = 1) {
+  return {
+    schema: 1, rules: 'w1.0', seed: seed >>> 0, tick: 0, night, attempt: 1, phase: 'dusk', over: false,
+    rng: seedStreams(seed), nextId: 1, things: {}, thingIds: [],
+    occ: new Array(CELLS).fill(0), ter: Array.from({ length: CELLS }, () => ({ k: 'soil' })),
+    visitors: {}, visitorIds: [],
+    shelf: new Array(7).fill(0), jar: 0, guests: [], latchOpen: false, admitAt: 0, admitNext: 0,
+    tools: { sack: { sat: [] }, shelf: { sat: [] } }, throwReadyAt: 0, flights: [], parcels: [],
+    schedule: N1.map((e) => ({ tick: e.tick, type: e.type, col: e.col })),
+    events: [], log: { tonight: [], last: [] }, brood: {},
+    stats: { born: 0, throws: 0, roofThrows: 0, hits: 0, lays: 0, homecomings: 0, emptied: 0, sat: 0, evicted: 0 },
+    field: null, fieldDirty: true,
+  };
+}
+export function markOf(S, id) { return fnv('m' + S.seed + ':' + id) % 12; }
+export function knockOf(S, id) {
+  const h = fnv('k' + S.seed + ':' + id);
+  const n = 3 + (h % 3);
+  const k = [];
+  for (let i = 0; i < n; i++) k.push(((h >>> (4 + i)) & 1) ? 'L' : 'S');
+  return k.join('');
+}
+export function newThing(S, fam, o = {}) {
+  const id = S.nextId++;
+  const t = {
+    id, fam, variant: o.variant || '', mark: markOf(S, id), knock: knockOf(S, id), gen: o.gen || 1,
+    traits: o.traits ? o.traits.slice() : [], lineage: [[fam, o.variant || '']], parents: o.parents || [], echoOf: 0,
+    root: o.root || id, owner: o.owner || { k: 'world' },
+    x: 0, z: 0, cell: -1, mode: 'wait', age: 0, agedOut: false, ep: 0, epTicks: 0, epStart: -1,
+    latch: { soil: false, water: false, light: false, gust: false }, fix: null, pay: [], settle: 0,
+    changedAt: -1, slowUntil: 0, tx: -1, tz: -1,
+  };
+  S.things[id] = t;
+  S.thingIds.push(id);
+  S.stats.born++;
+  if (S.brood[t.root] === undefined) S.brood[t.root] = BROOD;
+  return t;
+}
+export const hasLegs = (t) => t.fam === 'Walker' || t.traits.indexOf('Legged') >= 0;
+export function addTrait(t, tr) {
+  if (!tr || t.traits.indexOf(tr) >= 0) return;
+  t.traits.push(tr);
+  if (t.traits.length > 3) t.traits.shift();
+}
+export function ev(S, e) { e.tick = S.tick; S.events.push(e); }
+// how many Things are on the plain or on their way to it (the 64 cap)
+export function activeCount(S) {
+  let n = 0;
+  for (const id of S.thingIds) { const k = S.things[id].owner.k; if (k === 'world' || k === 'flight' || k === 'parcel') n++; }
+  return n;
+}
+export function liveVisitors(S) { return S.visitorIds.filter((id) => S.visitors[id].state === 'walk'); }

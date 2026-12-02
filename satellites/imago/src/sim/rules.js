@@ -1,0 +1,55 @@
+// The rule data. Every number here is a starting value (ENGINEERING 3.4).
+export const FAMS = ['Tuber', 'Fish', 'Plant', 'Walker', 'Egg', 'Bone'];
+export const LEAVES = { Tuber: 'Heavy', Fish: 'Slick', Plant: 'Rooting', Walker: 'Legged', Egg: 'Hollow', Bone: 'Sharp' };
+export const RARE = ['Shadowed', 'Many', 'Loud', 'Glass'];
+export const AGE = { Tuber: 900, Fish: 540, Plant: 300, Walker: 720, Egg: 600, Bone: 1350 };
+export const SOIL = 60, SOIL_EGG = 180, SOIL_ROOTING = 30;
+export const FLIGHT = 12, RECOVERY = 24, LAY_COOLDOWN = 18, SETTLE = 15;
+export const WALK = 1311, USHER = 103, ADMIT_EVERY = 30, VINE_SLOW = 60;
+export const MAX_THINGS = 64, BROOD = 12;
+export const PHASE = { dusk: 0, visit: 600, small: 5400, dawn: 6900, end: 7200 };
+export const VISITORS = { Usher: { stack: ['Fish', 'Fish', 'Egg'], want: 'shelf', speed: USHER, width: 1 } };
+
+const stub = (name, ms) => ({ op: 'stub', name, ms });
+export const BECOME = {
+  Tuber: {
+    Soil: { op: 'fixture', name: 'Potato Vine', fix: { layer: 'occ', blocks: false, dur: 600, span: 1, effect: 'slow' } },
+    Time: { op: 'fixture', name: "Yesterday's Doormat", fix: { layer: 'ter', blocks: false, dur: 720, span: 3, effect: 'age2' } },
+    Water: stub("Potato's Breath", 'M3'), Light: stub('Watcher', 'M3'), Wind: stub('Rolling Spud', 'M5'), Press: stub('The Apology', 'M3'),
+  },
+  Fish: {
+    Soil: { op: 'morph', to: 'Plant', variant: 'Fishplant' },
+    Time: { op: 'morph', to: 'Bone', variant: 'Bones' },
+    Water: stub('Fish in a Coat', 'M3'), Light: stub('Lantern Fish', 'M3'), Wind: stub('Flying Fish', 'M5'), Press: stub('Three Little Excuses', 'M3'),
+  },
+  Plant: {
+    Time: { op: 'morph', to: 'Walker', variant: '' },
+    Soil: { op: 'fixture', name: 'Tree', fix: { layer: 'occ', blocks: true, dur: 0, span: 1, produce: { fam: 'Egg', every: 600, max: 3 } } },
+    Water: stub('Bloom', 'M3'), Light: stub('The Long Wrist', 'M4'), Wind: stub('Forwarding Addresses', 'M5'), Press: stub('Welcome Tongue', 'M3'),
+  },
+  Walker: {
+    Time: stub('The Spare Room', 'M3'),
+    Soil: { op: 'never', note: 'Sitter: only if pinned (M6)' },
+    Water: stub('Trouser Fish', 'M3'), Light: stub('Shadow Twin', 'M4'), Wind: stub('Tumbler', 'M5'), Press: stub('Egg (folded)', 'M3'),
+  },
+  Egg: {
+    Soil: { op: 'fixture', name: 'Nest', fix: { layer: 'occ', blocks: false, dur: 0, span: 1, produce: { fam: 'Walker', every: 360, max: 3, then: 'Bone' } } },
+    Time: { op: 'hatch' },
+    Water: stub('Lifeboat Egg', 'M3'), Light: stub('Walker (hatched on purpose)', 'M3'), Wind: stub('Runaway Button', 'M5'), Press: stub('Yolk Sun', 'M3'),
+  },
+  Bone: {
+    Soil: { op: 'fixture', name: 'Rib Fence', fix: { layer: 'occ', blocks: true, dur: -1, span: 3 } },
+    Time: stub('The Previous Version', 'M3'),
+    Water: stub('Coral', 'M3'), Light: stub('Chalk Line', 'M4'), Wind: stub('The Whistling Finger', 'M5'), Press: stub('Salt', 'M3'),
+  },
+};
+// Everything the handoff names that M1 records but does not do.
+export const STUBS = [];
+for (const f of FAMS) for (const c of Object.keys(BECOME[f])) if (BECOME[f][c].op === 'stub') STUBS.push(f + '/' + c + ': ' + BECOME[f][c].name + ' (' + BECOME[f][c].ms + ')');
+STUBS.push('Walker/Soil: Sitter, only when pinned (M6): never fires in M1');
+STUBS.push('Traits Slick, Hollow, Shadowed, Many, Loud, Glass: recorded and shown, no effect (M3/M6)');
+STUBS.push('Husks: an emptied Usher stands as a signpost with no effect (M3)');
+STUBS.push('Guest moods (Polite, Bored, mischief): guests wait politely for ever (M3)');
+STUBS.push('Generation footprints are built; Set Down, tools, jar, chimney, the sky of yesterday: not in M1');
+STUBS.push('No-path squeeze: a mover with no path walks straight through (M3)');
+STUBS.push('Parcels: a Thing with no free cell waits as a parcel and is placed automatically when a cell frees (M3 unpacks at dusk)');

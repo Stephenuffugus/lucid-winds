@@ -1,0 +1,20 @@
+# IMAGO M1: builder's notes
+
+## Decisions the builder made (where the documents were silent)
+1. A fixture keeps its family. A Thing gains a trait only when its family really changes (Fish -> Plant gives Slick; Tuber -> Potato Vine gives nothing; Nest -> Bone gives Hollow).
+2. A lay or bounce aimed past the far row is clamped to the far row, then the placement rule runs.
+3. Placement ties "by row then column" are read as ascending row (toward the house), then ascending column.
+4. Soil counts whole ticks after landing: a Thing that lands on tick t fires Soil on t + 60 (the landing tick is not a resting tick).
+5. A returning fixture (Vine, Doormat, Rib Fence, Nest folding) does not start a fresh resting episode, so it cannot chain into Soil again.
+6. A roof throw's Thing rolls off the roof and rests at the door cell (row 0, column 3) by the placement rule, after what the sitters lay.
+7. A Thing with no free cell waits as a parcel (owner `parcel`, at its intended cell) and is placed automatically on the first tick a cell frees. A lay with no room does not happen: the Thing stays inside the visitor.
+8. A sack throw is refused when 64 Things are on the plain, in flight or in parcels (the handoff's cap).
+9. Throws are refused when they would land in dawn (tick + 12 >= 6900). Latch commands work all night.
+10. From dawn (6900) to the end of the night (7200) the world is still: one Time step, timed fixtures curl up, visitors become dormant and the shelf is freed, then nothing moves.
+11. Movers walk cell centre to cell centre over a 4-neighbour distance field from the door, preferring straight toward the house, then toward the door's column. A mover with no path (or a Slick one) walks straight.
+12. An Usher emptied on the plain becomes a husk that stands where it was, with no effect (the signpost is M3).
+13. A Nest's small Walker is drawn as an Egg on legs (lineage Egg, Walker). Producers spend the root's brood budget of 12; with none left a producer skips that turn.
+14. A walking Thing that becomes a fixture (a Legged Tuber turning into a Doormat) stops on the nearest free cell first. A walking Thing that loses its legs rests where it is.
+15. Ushers are hittable from the moment they appear at the far edge (they count as being in the far row).
+16. Egg Time ("Something Else") picks one of the five other families and one of four rare traits from the hatch stream.
+17. Shown name of the Tuber family is "Potato".
