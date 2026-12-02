@@ -58,9 +58,11 @@ export function makeWindow3D(root, before) {
   const sizeOf = (t) => (t.fix && t.fix.kind === 'Rib Fence' ? 1 : BIG * Math.min(1.08, 1 + 0.03 * ((t.gen || 1) - 1)));
   const seedOf = (t) => ((t.mark | 0) % 12 + 0.5) / 12;
 
+  const hands = []; // yesterday's hands reaching in: { cell, at (the tick its throw falls), rehearsal, roof, night }
   function feed(S, events, now) {
     for (const e of events) {
       if (e.t === 'lay' && e.thing) born.set(e.thing, now);
+      if (e.t === 'hand') { hands.push({ cell: e.cell, at: e.at, rehearsal: !!e.rehearsal, roof: !!e.roof, night: S.night }); if (hands.length > 8) hands.shift(); }
       if (e.t !== 'become') continue;
       const from = FIXT[e.from] || FORM[e.from];
       if (from) becoming.set(e.id, { from, t0: now });
@@ -119,6 +121,11 @@ export function makeWindow3D(root, before) {
     const at = (key, x, z) => { const p = V.prev.get(key); return p ? [p[0] + (x - p[0]) * V.alpha, p[1] + (z - p[1]) * V.alpha] : [x, z]; };
     for (const vid of S.visitorIds) {
       const v = S.visitors[vid];
+      if (v.kind === 'moths') { // The Moth Choir: a cloud, thin in the dark, solid with its Eggs showing where light falls
+        if (v.state === 'walk') { const [x, z] = at('v' + vid, v.x, v.z); put(wx(x), 0, wz(z), BIG, 5, v.stack.length, v.solid ? 1 : 0, 0, 0, 0, 0, 0); }
+        else if (v.state === 'husk') put(wx(v.x), 0, wz(v.z), BIG, 3, 0, 0, 0, 0, 0, 0, 0);
+        continue;
+      }
       if (v.state === 'walk') { const [x, z] = at('v' + vid, v.x, v.z); put(wx(x), 0, wz(z), BIG, 2, Math.max(1, v.stack.length), 0, 0, 0, (64 - wz(z)) / (6 * BIG), 0, 0); }
       else if (v.state === 'husk') put(wx(v.x), 0, wz(v.z), BIG, 3, 0, 0, 0, 0, 0, 0, 0);
     }
@@ -158,6 +165,21 @@ export function makeWindow3D(root, before) {
     const lit = (x, z, shape, k) => { if (ln < 6) { light.set([x, z, shape, k], ln * 4); ln++; } };
     const cx = (cell) => ((cell % 7) + 0.5 - 3.5) * 8, cz = (cell) => (Math.trunc(cell / 7) + 0.5) * 8;
     let hand = [0, 0, 0, 0];
+    if (S.lamp && S.lamp.cell >= 0) lit(cx(S.lamp.cell), cz(S.lamp.cell), S.lamp.bent ? 2 : 1, 1);
+    for (const id of S.thingIds) { const t = S.things[id]; if (t.fix && t.fix.kind === 'Lantern Fish' && t.fix.cells && t.fix.cells.length) lit(cx(t.fix.cells[0]), cz(t.fix.cells[0]), 4, 0.8); }
+    for (const vid of S.visitorIds) { const v = S.visitors[vid]; if (v.kind === 'moths' && v.state === 'husk') lit(wx(v.x), wz(v.z), 3, 0.9); }
+    const tk0 = S.tick + V.alpha;
+    for (let i = hands.length - 1; i >= 0; i--) {
+      const h = hands[i], p = (tk0 - (h.at - 60)) / 60;
+      if (h.night !== S.night || p > 1.45) { hands.splice(i, 1); continue; }
+      if (p < 0 || hand[3]) continue;
+      const hx = h.roof ? 0 : cx(h.cell), hz = h.roof ? -3 : cz(h.cell);
+      hand = [hx, hz, p, h.rehearsal ? 0.45 : 1];
+      if (!h.rehearsal && p > 0.5 && p < 1) { // the throw itself, let go of for the last of the reach
+        const e = (S.sky || []).find((e) => e.tick === h.at && e.cell === h.cell);
+        if (e && e.snap) { const q = (p - 0.5) / 0.5; put(hx, 44 * (1 - q * q), hz, sizeOf(e.snap), 4, bodyOf(e.snap), 0, 0, seedOf(e.snap), q * 4, 0, 0); }
+      }
+    }
     if (dbg.lights) for (const l of dbg.lights) lit(l[0], l[1], l[2], l[3]);
     if (dbg.hand) hand = dbg.hand;
     if (dbg.moths) for (const m of dbg.moths) put(m[0], 0, m[1], BIG, 5, m[2], m[3], 0, 0, 0, 0, 0);
