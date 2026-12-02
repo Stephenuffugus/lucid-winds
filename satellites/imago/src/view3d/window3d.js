@@ -60,7 +60,9 @@ export function makeWindow3D(root, before) {
   const seedOf = (t) => ((t.mark | 0) % 12 + 0.5) / 12;
 
   const hands = []; // yesterday's hands reaching in: { cell, at (the tick its throw falls), rehearsal, roof, night }
+  let fedAt = 0; // the newest clock a tick handed us: a frame's own clock can run behind it, and must never draw the past
   function feed(S, events, now) {
+    if (now > fedAt) fedAt = now;
     for (const e of events) {
       if (e.t === 'lay' && e.thing) born.set(e.thing, now);
       if (e.t === 'hand') { hands.push({ cell: e.cell, at: e.at, rehearsal: !!e.rehearsal, roof: !!e.roof, night: S.night }); if (hands.length > 8) hands.shift(); }
@@ -84,7 +86,7 @@ export function makeWindow3D(root, before) {
   const cellPoint = (cell) => project(((cell % 7) + 0.5 - 3.5) * 8, 0, (Math.trunc(cell / 7) + 0.5) * 8);
 
   function render(S, L, V) {
-    const now = V.now, dt = now - (lastT || now); lastT = now;
+    const now = Math.max(V.now, fedAt), dt = Math.max(0, now - (lastT || now)); lastT = now;
     // keep it smooth: give up sharpness before smoothness
     if (dt > 45) { slow++; fast = 0; } else if (dt < 22) { fast++; slow = 0; }
     if (!fixed && slow > 24 && scale > 0.3) { scale = Math.max(0.3, scale * 0.86); slow = 0; }
@@ -104,10 +106,10 @@ export function makeWindow3D(root, before) {
         if (t && t.owner.k === 'world' && t.mode !== 'walk') {
           const code = formOf(t); let from = code, k = 1;
           const b = becoming.get(id);
-          if (b) { const p = (now - b.t0) / BECOME_MS; if (p >= 1) becoming.delete(id); else { from = b.from; k = p * p * (3 - 2 * p); } }
+          if (b) { const p = Math.max(0, (now - b.t0) / BECOME_MS); if (p >= 1) becoming.delete(id); else { from = b.from; k = p * p * (3 - 2 * p); } }
           cellA[o] = code; cellA[o + 1] = from; cellA[o + 2] = k; cellA[o + 3] = seedOf(t);
           let grow = 1; const bt = born.get(id);
-          if (bt !== undefined) { const p = (now - bt) / 520; if (p >= 1) born.delete(id); else grow = 0.25 + 0.75 * (1 - Math.pow(1 - p, 3)) + 0.12 * Math.sin(p * Math.PI) ; }
+          if (bt !== undefined) { const p = Math.max(0, (now - bt) / 520); if (p >= 1) born.delete(id); else grow = 0.25 + 0.75 * (1 - Math.pow(1 - p, 3)) + 0.12 * Math.sin(p * Math.PI) ; }
           cellB[o] = sizeOf(t) * grow; cellB[o + 1] = t.fix && t.fix.produce ? Math.max(0, t.fix.produce.max - t.fix.produce.made) : 0;
         }
       }
@@ -204,7 +206,7 @@ export function makeWindow3D(root, before) {
     if (!shot && g0 && !seenHome.has(g0.id)) { seenHome.add(g0.id); shot = { id: g0.id, t0: now }; }
     if (holdShot && g0) shot = { id: g0.id, t0: now - holdShot }; // ?shot=1300 holds the close shot at that age, for stills
     if (shot) {
-      const t = S.things[shot.id], age = now - shot.t0;
+      const t = S.things[shot.id], age = Math.max(0, now - shot.t0);
       if (!t || age > SHOT_MS || S.guests.indexOf(shot.id) < 0 && age > 600) shot = null;
       else {
         const grow = Math.min(1, age / 260) * Math.min(1, (SHOT_MS - age) / 300), ease = grow * grow * (3 - 2 * grow);
