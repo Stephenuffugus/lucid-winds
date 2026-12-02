@@ -6,9 +6,9 @@
 <title>Diggy Critters</title>
 <meta name="description" content="A cozy dig-and-build game with critters you can invent.">
 <meta name="theme-color" content="#2f9fe0">
-<link rel="manifest" href="./manifest.webmanifest?v=20261201e03">
-<link rel="icon" href="./icon-192.png?v=20261201e03">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261201e03">
+<link rel="manifest" href="./manifest.webmanifest?v=20261202a01">
+<link rel="icon" href="./icon-192.png?v=20261202a01">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261202a01">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;touch-action:none;overscroll-behavior:none}
@@ -3822,15 +3822,25 @@ function homeStep(dt){if(netGuest){wishBubble();return}
     if(bs.length){bs.sort((p,q)=>Math.hypot(p[0]-visitor.x,p[2]-visitor.z)-Math.hypot(q[0]-visitor.x,q[2]-visitor.z));visitor.insp={bed:bs[0],walk:true,t:12};visitor.miss=null;visitor.tick=visitor.wish.map(()=>0)}}
   else if(homeScan>1.5)homeScan=0;
   if(dt>0){jobsStep(dt);basketStep()}
-  wishBubble();awayBubble(dt);nameSigns()}
-// a little wooden name sign over each bed that has a critter living in it (the three nearest on screen)
+  nameSigns();wishBubble();awayBubble(dt);offSigns($('wishb'));offSigns($('awayb'))}
+// a picture bubble never covers a name sign (0.5b): it stacks above the sign, or below it when the screen top leaves no room
+function offSigns(el){const sg=$('bedsigns');if(!el||!sg||el.style.display!=='flex')return;let r=el.getBoundingClientRect();
+  for(const d of sg.children){if(d.style.display!=='block')continue;const q=d.getBoundingClientRect();
+    if(r.right<=q.left-2||r.left>=q.right+2||r.bottom+11<=q.top-2||r.top>=q.bottom+2)continue;
+    el.style.top=Math.round(q.top-14>=r.height+6?q.top-14:q.bottom+4+r.height)+'px';r=el.getBoundingClientRect()}}
+// how tall a critter stands: the top of its head above its feet
+function critH(a){const m=a.toy||a.sp.vox;if(m){const q=voxModel(m,16);return q.Y*q.cs}return a.sp.leg+a.sp.bh+a.sp.hs*1.2}
+// a little wooden name sign on each bed that has a critter living in it (the three nearest on screen): just over the critter's head
+// while it is on its bed (asleep or awake; over its command badge if it has one), sitting on the bed itself while it is out pottering
 function nameSigns(){let el=$('bedsigns');if(!el){el=document.createElement('div');el.id='bedsigns';el.setAttribute('aria-hidden','true');document.body.appendChild(el)}
   if(paused||panelKind){el.style.display='none';return}el.style.display='';
   const L=animals.filter(a=>a.res&&Math.hypot(a.res[0]+.5-P.x,a.res[2]+.5-P.z)<14).sort((p,q)=>Math.hypot(p.res[0]-P.x,p.res[2]-P.z)-Math.hypot(q.res[0]-P.x,q.res[2]-P.z)).slice(0,3);
   while(el.children.length<3){const d=document.createElement('span');d.className='bsign';el.appendChild(d)}
-  for(let i=0;i<3;i++){const d=el.children[i],a=L[i],p=a&&scrPt(a.res[0]+.5,a.res[1]+(a.sleep?1:1.6)+.25,a.res[2]+.5);
+  for(let i=0;i<3;i++){const d=el.children[i],a=L[i],b=a&&a.res,on=a&&Math.hypot(a.x-b[0]-.5,a.z-b[2]-.5)<.7&&Math.abs(a.y-b[1])<.6,
+      p=a&&scrPt(b[0]+.5,on?a.y+critH(a)+.12:b[1]+.3,b[2]+.5);
+    if(p&&on&&cmdKey(a)){const s=a.sp,q=scrPt(a.x,a.y+(s.leg||.3)+(s.bh||.4)+(s.up?(s.hs||.4)*1.5:(s.hs||.4)*.85)+.35,a.z);if(q)p[1]=Math.min(p[1],q[1]-20*Math.max(.6,Math.min(1.1,9/q[2]))-2)}
     if(!p||p[0]<0||p[0]>innerWidth||p[1]<60||p[1]>innerHeight-80){d.style.display='none';continue}
-    const t=petName(a);if(d.textContent!==t)d.textContent=t;d.style.display='block';d.style.left=Math.round(p[0])+'px';d.style.top=Math.round(p[1])+'px'}}
+    const t=petName(a);if(d.textContent!==t){d.textContent=t;d._w=0}d.style.display='block';const hw=(d._w||(d._w=d.offsetWidth))/2+4;d.style.left=Math.round(Math.max(hw,Math.min(innerWidth-hw,p[0])))+'px';d.style.top=Math.round(p[1])+'px'}}
 const HOMEGAP={first:45,next:150};
 function homeSave(){const v=visitor&&animals.includes(visitor)?visitor:null;
   return{v:v?{s:SPECIES.indexOf(v.sp),x:+v.x.toFixed(2),y:+v.y.toFixed(2),z:+v.z.toFixed(2),ty:v.toy||undefined,wb:v.waitBed||undefined}:null,
@@ -4000,7 +4010,7 @@ boot();
 for(const ev of['pointerdown','touchstart','keydown'])addEventListener(ev,()=>{if(!ac)audioOn()},{once:true,capture:true});
 // works offline once it has been opened: a service worker, only on a real web address and never inside an iframe
 // (bump SW_V together with SHELL_VERSION in sw.js on every change)
-const SW_V='20261201e03';
+const SW_V='20261202a01';
 try{if(/^https?:$/.test(location.protocol)&&window.top===window&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v='+SW_V).catch(()=>{})}catch(e){}
 window.__dbg={view:{get VIEW(){return VIEW},setView,zoomBy,viewLoad,get EYE(){return EYE},get camDist(){return camDist},camSolid,camUpdate},sky:{get S(){return skyS},openSky,closeSky,skyLoad,applyTheme,THEMES,skyOn,skyLocked,get wx(){return wx}},cmd:{CMD,setCmd,openWheel,closeWheel,get wheel(){return WHEEL},cmdKey,followers,get acted(){return actedYet},goalQ:()=>goalQ.length},RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wcDraft(){return wcDraft},set wcDraft(v){wcDraft=v},P,inp,act,getBlock,setBlock,heights,biome,W,D,H,WL,B:{CB0,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,SPRING,GCHEST,CLOUD,AIR,GRASS,DIRT,STONE,SAND,WOOD,LEAF,COAL,GOLD,GEM,ROCK,PLANK,WATER,LAMP,COBBLE,SBRICK,GLASS,CHEST,TALLG,SNOWG,BEDB,RED,
     DOOR,DOORO,LADDER,FENCE,CRYSTAL,CRYSP,HAY,MBRICK,SANDB,CGLASS,CARPET,SLAB,SHELF2,MELON,CAKE,BOOM,FARM,WHEAT1,WHEAT2,WHEAT3,CARROT1,CARROT2,CARROT3,PETBED,CBED,KEEP,NOTE0,FLR,FLOWY,BRICK,PINE,ICE,LILY},
@@ -4022,7 +4032,7 @@ function setSimpleLook(v){const on=v?0:1;if(on===AOON)return;AOON=on;for(const c
 try{const sb=$('sensb');if(sb&&!$('simpb')){const b=document.createElement('button');b.id='simpb';sb.after(b);const up=()=>{b.textContent='🪶 Simple look: '+(sets.simple?'On':'Off')};up();
   b.addEventListener('click',()=>{sets.simple=sets.simple?0:1;setSimpleLook(sets.simple);up();saveSets()})}}catch(e){}
 if(sets.simple)setSimpleLook(1);
-window.__dbg.homes={PLACE,doJob,awayJobs,JOBOF,get gems(){return gems},get visitor(){return visitor},set visitor(v){visitor=v},newVisitor,wishAt,WISHES,homeSave,homeLoad,HOMEGAP,CBED,get log(){return homeLog},moveIn,bedsNear,get t(){return homeT},set t(v){homeT=v}};
+window.__dbg.homes={scrPt,critH,PLACE,doJob,awayJobs,JOBOF,get gems(){return gems},get visitor(){return visitor},set visitor(v){visitor=v},newVisitor,wishAt,WISHES,homeSave,homeLoad,HOMEGAP,CBED,get log(){return homeLog},moveIn,bedsNear,get t(){return homeT},set t(v){homeT=v}};
 window.__dbg.vox={VOXSHIP,spOf:voxSp,VOXD,model:voxModel,crit:voxCrit,maybeToy,newKindAt,get pics(){return VOXPIC},VOXSP,VOXNM};
 window.__dbg.look={setSimple:setSimpleLook,get on(){return AOON},JU,eyeInGround};
 // (lane 3a) test hooks for water and the tall sky
