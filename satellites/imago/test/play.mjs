@@ -73,15 +73,15 @@ try {
     // ---- the two views agree for every Thing ----
     const agree = await G(() => {
       const I = window.__imago, S = I.state(), L = I.layout(), P = I.project; let bad = 0, n = 0;
-      const chk = (x, z) => { const [wx, wy] = P.windowXY(L, x, z), [tx, ty] = P.tableXY(L, x, z); n++; if (Math.abs(wx - tx) > 1e-6 || Math.abs((L.sy - L.sill / 2 - wy) - (ty - (L.sy + L.sill / 2))) > 1e-6) bad++; };
+      const chk = (x, z) => { const [wx, wy] = P.windowXY(L, x, z), [tx, ty] = P.tableXY(L, x, z); n++; if (Math.abs(wx - tx) > 1e-6 || Math.abs((L.sy - L.sill / 2 - wy) / L.wch - (ty - (L.sy + L.sill / 2)) / L.ch) > 1e-6) bad++; };
       for (const id of S.thingIds) { const t = S.things[id]; if (t.owner.k === 'world') chk(t.x, t.z); }
       for (const id of S.visitorIds) chk(S.visitors[id].x, S.visitors[id].z);
       return { bad, n };
     });
-    ok(agree.n >= 3 && agree.bad === 0, `${tag} window x equals table x and the two depths match (${agree.n} checked)`);
+    ok(agree.n >= 3 && agree.bad === 0, `${tag} window x equals table x and the two depths match row for row (${agree.n} checked)`);
 
     // ---- mid-night: a guest knocking (a node-made save, loaded by the page) ----
-    const S2 = run(newWorld(1), [{ tick: 900, k: 'throw', from: 'sack', cell: 52 }], 2012);
+    const S2 = run(newWorld(1), [{ tick: 900, k: 'throw', from: 'sack', cell: 45 }], 2012);
     // leave the game first (it saves on the way out), then plant the save from a quiet page of the same folder
     await page.goto(BASE + 'NOTES.md', { waitUntil: 'load' });
     await G((s) => localStorage.setItem('imago.save.v1', s), save(S2));
@@ -123,6 +123,36 @@ try {
 
     ok(errors.length === 0, `${tag} no page error ${errors.slice(0, 3).join(' | ')}`);
     ok(outside.length === 0, `${tag} no request outside the game's folder ${outside.slice(0, 3).join(' ')}`);
+    await page.close();
+  }
+  // ---- a private page in a sandboxed frame: storage throws. A whole night must still play, and Again starts night one ----
+  for (const [w, h, how] of [[390, 844, 'setItem'], [360, 640, 'getter']]) {
+    const tag = `${w}x${h} storage ${how} throws:`;
+    const page = await browser.newPage();
+    await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.evaluateOnNewDocument((how) => {
+      if (how === 'setItem') Storage.prototype.setItem = function () { throw new DOMException('quota', 'QuotaExceededError'); };
+      else Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('denied', 'SecurityError'); } });
+    }, how);
+    const G = (fn, ...a) => page.evaluate(fn, ...a);
+    await page.goto(BASE + 'index.html?new&seed=5&speed=8', { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__imago && window.__imago.state().tick > 30, { polling: 'raf', timeout: 60000 });
+    const l = await G(() => window.__imago.layout());
+    await page.touchscreen.touchStart(l.cw / 2, l.toolY + l.tray / 2);
+    for (let i = 1; i <= 8; i++) await page.touchscreen.touchMove(l.cw / 2 + (3 * l.cw) * i / 8, l.toolY + (l.tableTop + 3.5 * l.ch + 56 - l.toolY) * i / 8);
+    await page.touchscreen.touchEnd();
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); // the page saves when hidden: must not break
+    await page.waitForFunction(() => window.__imago.state().over, { polling: 'raf', timeout: 300000 });
+    const end = await G(() => ({ thrown: window.__imago.state().stats.throws, again: getComputedStyle(document.getElementById('again')).display }));
+    ok(end.thrown >= 1 && end.again === 'block', `${tag} a whole night plays to dawn (${end.thrown} thrown), Again shows`);
+    const seed0 = await G(() => window.__imago.state().seed);
+    await page.tap('#again');
+    await page.waitForFunction(() => window.__imago.state().tick > 3, { polling: 'raf', timeout: 60000 });
+    const fresh = await G(() => { const S = window.__imago.state(); return { night: S.night, over: S.over, tick: S.tick, seed: S.seed, things: S.thingIds.length }; });
+    ok(fresh.night === 1 && !fresh.over && fresh.tick < 600 && fresh.seed !== seed0 && fresh.things === 0, `${tag} Again starts night one afresh (${JSON.stringify(fresh)})`);
+    ok(errors.length === 0, `${tag} no page error ${errors.slice(0, 3).join(' | ')}`);
     await page.close();
   }
 } finally { await browser.close(); }
