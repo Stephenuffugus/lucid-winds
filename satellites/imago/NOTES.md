@@ -430,3 +430,10 @@ proven only by the sim tests (M3.1) and, for tuck, by the bots (Spammer and Gard
 
 **What I saw in the staged shots** (`/tmp/imago-r1/stage-*.png`, a Spare Room, a Walker, a Previous Version and three guests set by hand near the glass): the drawer reads at once on a potato and in the close shot; on a Plant body out on the board it is a speck, so past the second row a Spare Room and a Walker look alike; the slab reads as a pale slab, its scratches do not read as a copy of anything; the Fish at the glass leans nose down; the potato's eye is small beside its drawer.
 
+
+
+# M4: yesterday arrives (builder of M4, 2 Dec 2026, late; brief `docs/briefs/M4-yesterday-arrives.md`)
+
+## Part 0: the woken Sleeper sat on 5 times, not 7 (traced, `/tmp/imago-m4/trace0.mjs`, seed 1 at WALK 1638: now 6 of 7)
+A fair result, not a bug: the woken Sleeper's own roof potatoes land on the door cell, root into Potato Vines and halve every visitor crossing them
+(the last Usher spent 414 of its 1680 ticks slowed, plus 61 waiting to squeeze a Rib Fence); it ends 0.3 cells from the door at dawn.
