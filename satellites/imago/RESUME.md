@@ -1,3 +1,12 @@
+# Where IMAGO stands (the director, 2 Dec 2026, 23:20 UTC). Read this first.
+Branch `imago-dec02`, never pushed. Published as a private page from this folder (index.html + everything under src/).
+- **Built:** M1 (night one), sound (two passes), M3 (a crowded minute), M4 (nights one to three on one plain, the Lamp, the Moth Choir, the echo log), the ruling "everything comes home" (potatoes roll to the sack at dawn; an echo always falls; a throw is never refused), the 3D window for all of it (`src/view3d/`: forms, The Spare Room's drawer, the lamp's pool and beam, moths, Lantern Fish, the Watcher, a streetlamp, yesterday's hand).
+- **Proved on the last commit:** `node test/sim.mjs` 59, `node test/score.mjs` 14, `node test/fuzz.mjs 6` clean (150 seeds x 3 nights before the merge), `IMAGO_QS='&flat=1' node test/play.mjs` 44, `BASE=... node test/sound.mjs` 26. All browser tests run on the flat window: the 3D window is too slow on this machine's software renderer to drive by touch.
+- **Stubs:** nights 3 to 7 replay night 2's cast (the Twins, the Finger and the rest are M6); The Long Wrist; Water, Wind and Press rows; the dawn packing screen.
+- **Open, the owner's to rule:** the plain sits at its 64 cap from night two for anyone who throws (NOTES, "The director after M4c": three levers); night one is too easy; perspective against the handoff's exact mirror; the name.
+- **Seen and not fixed in 3D:** tall Things in the two rows nearest the glass hide the board behind them; a crowded night three (twenty Things on legs) draws about three times slower than night one, so a phone that copes with night one may drop to the flat window by night three; the hand reads as a long shadow rather than a hand when the plain is cluttered.
+- **Next:** his word on a real phone (frame rate first), then M5 (phone controls: tap-tap, cancel, previews, pause) or M2's polish of one chain, as he chooses; `test/invariants.mjs` should take the sack check that sim.mjs and fuzz.mjs each wrap around it.
+
 # Sound, second pass (the sound builder, 2 Dec 2026, about 23:00 UTC; brief by message)
 Decisions in `src/audio/score.js` (pure), voices and the frame-by-frame continuous parts in `src/audio/sound.js`. No change to `main.js`.
 - [x] 1. Moth Choir: one sawtooth voice per Egg still carried, D4 A4 F4 E5 (`CHOIR`), each lay removes the newest. Dark: lowpass 500 Hz
