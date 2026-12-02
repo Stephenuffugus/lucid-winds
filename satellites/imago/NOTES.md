@@ -80,3 +80,21 @@ Stephen and the director, and night one is the tutorial, where a generous night 
 The Sleeper: all three Ushers reach the house and sit (after the n1 fix and decision 25). Woken, it empties a sitter with two roof
 throws each time and wins the shelf back; the second and third sit together at 6549 and 6573, and it evicts one of them before the
 last allowed throw (6887). So the Sleeper loses the shelf, wins it back through the roof, and dawn ends the rest.
+
+## The final browser run (15:44 UTC) and what I saw
+`test/play.mjs` after every page change: 29 passed, 1 failed. The failure is the test's own: Chrome asked for `/favicon.ico` while on the
+`NOTES.md` page the test visits to plant a save. The game page has a `data:` icon and made no outside or failing request. The test now
+ignores console errors from that page; it has NOT been run again since that one-line change.
+Shots, `/tmp/imago-m1/shots/` (390x844 and 360x640): `1-first-second`, `2-guest-knocking`, `3-shelf-after-homecoming`, `4-inspect`,
+`5-after-second-throw`. Newcomer nights: `/tmp/imago-m1/newcomer/` (390x844) and `/tmp/imago-m1/newcomer360/` (360x640).
+What I saw: the knocking Fishplant-Walker stands large at the glass, the sill glows gold, and the ghost hand now reads as a pointing hand
+with its fingertip on the sill. After the throw back, the window shows the emptied Usher's signpost, a Legged Fish and a Legged Egg
+walking home, and the landing ring. Things still wrong:
+1. The Ushers' table miniatures are thin stick figures about 25 px tall at 360x640; hard to find, and drawn upright, not seen from above.
+2. The window's lower half is empty for most of the night: visitors walk 160 s at the far edge, so the show is in its top fifth.
+3. A small Walker from a Nest is an Egg on legs, a white oval that looks like an egg, not like something coming home.
+4. In the window a husk signpost and a walker in the same column overlap and are hard to tell apart.
+5. After about 110 s night one is over in practice: the 360x640 newcomer had a Thing on the shelf and no Usher to throw at in 83 of
+   its checks, with the shelf full and three guests waiting at the glass at dawn.
+Second newcomer run at 360x640 on the final n1: hand at 20.0 s, the Usher hit at 25.1 s, first knock at 62.5 s with two Ushers on the
+plain, throw back at 65.6 s, 14 homecomings, all three emptied, no page errors.
