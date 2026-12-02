@@ -94,6 +94,7 @@ function drawFixtureUpright(ctx, o, s) {
 }
 // twelve small vermilion glyphs; the same one on every form of a Thing
 export function markGlyph(ctx, k, x, y, s) {
+  if (k < 0) return;
   const r = Math.max(1.6, s * 0.07);
   ctx.save(); ctx.translate(x, y); ctx.strokeStyle = VERM; ctx.fillStyle = VERM; ctx.lineWidth = Math.max(1, r * 0.5); ctx.lineCap = 'round';
   ctx.beginPath();
@@ -134,3 +135,245 @@ export function drawUsher(ctx, v, x, y, s, phase, wobble, husk) {
   ctx.restore();
 }
 export const tint = TINT;
+
+// ---------- the whole screen ----------
+import { becomeP, wobbleOf, glowOf, stubOf, shakeOf } from './anim.js';
+const lerp = (a, b, p) => a + (b - a) * p;
+function posOf(V, id, x, z) {
+  const p = V.prev.get(id);
+  if (!p) return [x, z];
+  return [lerp(p[0], x, V.alpha), lerp(p[1], z, V.alpha)];
+}
+function anchorXZ(S, t) {
+  if (t.fix) { const cs = t.fix.cells; const mid = cs[Math.trunc(cs.length / 2)]; return [(mid % 7) * U + U / 2, Math.trunc(mid / 7) * U + U / 2]; }
+  return [t.x, t.z];
+}
+// draw a Thing, cross-fading from its old form while it becomes
+function thingAt(ctx, V, t, x, y, s, phase) {
+  const b = becomeP(V.anim, t.id, V.now);
+  if (b) {
+    const q = b.p;
+    ctx.save(); ctx.globalAlpha = 1 - q; ctx.translate(x, y); ctx.scale(1 + 0.2 * q, 1 - 0.35 * q); drawForm(ctx, b.old, 0, 0, s, phase); ctx.restore();
+    ctx.save(); ctx.globalAlpha = q; ctx.translate(x, y); ctx.scale(1.2 - 0.2 * q, 0.65 + 0.35 * q); drawForm(ctx, t, 0, 0, s, phase); ctx.restore();
+  } else drawForm(ctx, t, x, y, s, phase);
+  const st = stubOf(V.anim, t.id, V.now);
+  if (st) { ctx.save(); ctx.globalAlpha = st * 0.8; ctx.strokeStyle = PAPER; ctx.setLineDash([2, 3]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y - s * 0.4, s * (0.6 + (1 - st) * 0.3), 0, 7); ctx.stroke(); ctx.restore(); }
+}
+function shadow(ctx, x, y, s) {
+  ctx.save(); ctx.fillStyle = 'rgba(20,18,26,0.38)'; ctx.beginPath();
+  ctx.moveTo(x - s * 0.25, y); ctx.lineTo(x + s * 0.25, y); ctx.lineTo(x + s * 0.95, y - s * 0.12); ctx.lineTo(x + s * 0.55, y - s * 0.12); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+export function drawScene(ctx, S, L, V) {
+  const { W, H, cw, ch, sy, sill, view } = L;
+  ctx.clearRect(0, 0, W, H);
+  // window: the plain at night, deeper rows darker; at dawn it warms
+  const g = ctx.createLinearGradient(0, 0, 0, view);
+  const dawn = S.phase === 'dawn';
+  g.addColorStop(0, dawn ? '#9C8C70' : '#3C4A4E'); g.addColorStop(1, dawn ? '#7E8A66' : '#5C786E');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, view);
+  ctx.strokeStyle = 'rgba(242,229,199,0.07)'; ctx.lineWidth = 1;
+  for (let r = 1; r < ROWS; r++) { const y = sy - sill / 2 - r * ch; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  // table: paper with a fine grid
+  ctx.fillStyle = PAPER; ctx.fillRect(0, L.tableTop, W, view);
+  ctx.strokeStyle = 'rgba(39,36,44,0.16)';
+  for (let c = 1; c < COLS; c++) { ctx.beginPath(); ctx.moveTo(c * cw, L.tableTop); ctx.lineTo(c * cw, L.tableBottom); ctx.stroke(); }
+  for (let r = 1; r < ROWS; r++) { ctx.beginPath(); ctx.moveTo(0, L.tableTop + r * ch); ctx.lineTo(W, L.tableTop + r * ch); ctx.stroke(); }
+  // ground fixtures (Doormat) in both views
+  for (let c = 0; c < 56; c++) if (S.ter[c].k === 'fix') {
+    for (const where of ['table', 'window']) {
+      const [x, y, w, h] = cellRect(L, c, where);
+      ctx.fillStyle = where === 'table' ? 'rgba(231,185,67,0.55)' : 'rgba(231,185,67,0.4)'; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+      ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + w / 2, y + h / 2); ctx.lineTo(x + w / 2, y + h * 0.25); ctx.moveTo(x + w / 2, y + h / 2); ctx.lineTo(x + w * 0.68, y + h / 2); ctx.stroke();
+    }
+  }
+  const items = [];
+  for (const id of S.thingIds) {
+    const t = S.things[id];
+    if (t.owner.k === 'world') {
+      if (t.fix && t.fix.layer === 'ter') continue;
+      const [x0, z0] = anchorXZ(S, t);
+      const [x, z] = t.mode === 'walk' ? posOf(V, id, x0, z0) : [x0, z0];
+      items.push({ k: 't', t, x, z });
+    } else if (t.owner.k === 'flight') items.push({ k: 'f', t, f: S.flights.find((f) => f.id === id) });
+  }
+  for (const vid of S.visitorIds) {
+    const v = S.visitors[vid];
+    if (v.state !== 'walk' && v.state !== 'husk') continue;
+    const [x, z] = posOf(V, 'v' + vid, v.x, v.z);
+    items.push({ k: 'v', v, x, z });
+  }
+  // window, far first
+  items.sort((a, b) => (b.z || 0) - (a.z || 0));
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, view); ctx.clip();
+  for (const it of items) {
+    if (it.k === 'f') continue;
+    const [px, py] = windowXY(L, it.x, Math.min(it.z, 8 * U));
+    const sc = depthScale(it.z);
+    if (it.k === 'v') {
+      const s = cw * 0.95 * sc;
+      shadow(ctx, px, py, s * 1.4);
+      drawUsher(ctx, it.v, px, py, s, it.v.state === 'walk' ? it.z / U * 6 : 0, wobbleOf(V.anim, it.v.id, V.now), it.v.state === 'husk');
+    } else {
+      const s = cw * 0.62 * sc * (it.t.fix && it.t.fix.kind === 'Rib Fence' ? 2.4 : 1);
+      shadow(ctx, px, py, s);
+      thingAt(ctx, V, it.t, px, py, s, it.t.mode === 'walk' ? (it.t.x + it.t.z) / U * 7 : 0);
+    }
+  }
+  ctx.restore();
+  // table miniatures
+  for (const it of items) {
+    if (it.k === 'f') continue;
+    const [px, py0] = tableXY(L, it.x, Math.min(it.z, 8 * U - 1));
+    const s = Math.min(cw, ch) * 0.78, py = py0 + s * 0.42;
+    if (it.k === 'v') drawUsher(ctx, it.v, px, py + s * 0.1, s * 0.62, 0, wobbleOf(V.anim, it.v.id, V.now), it.v.state === 'husk');
+    else thingAt(ctx, V, it.t, px, py, s * (it.t.fix && it.t.fix.kind === 'Rib Fence' ? 2.2 : 1), it.t.mode === 'walk' ? (it.t.x + it.t.z) / U * 7 : 0);
+  }
+  // landing rings
+  for (const r of V.anim.rings) {
+    const p = (V.now - r.t0) / 600;
+    for (const where of ['table', 'window']) {
+      const [x, y, w, h] = cellRect(L, r.cell, where);
+      ctx.save(); ctx.globalAlpha = (1 - p) * (r.soft ? 0.5 : 0.9); ctx.strokeStyle = r.soft ? PAPER : VERM; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * (where === 'table' ? 0.5 : 0.8), w * (0.25 + p * 0.4), h * (0.2 + p * 0.3), 0, 0, 7); ctx.stroke(); ctx.restore();
+    }
+  }
+  drawSill(ctx, S, L, V);
+  drawGuests(ctx, S, L, V);
+  drawTrays(ctx, S, L, V);
+  // flights over everything: falling from the sky in the window, arcing from the tray on the table
+  for (const it of items) if (it.k === 'f' && it.f) drawFlight(ctx, S, L, V, it.t, it.f);
+  drawAim(ctx, S, L, V);
+  drawTeach(ctx, S, L, V);
+  // the one line of words, below the trays
+  ctx.fillStyle = 'rgba(242,229,199,0.55)'; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(V.footLine, W / 2, L.footY + 12);
+}
+
+function slotCentre(L, kind, i) { return [i * L.cw + L.cw / 2, (kind === 'shelf' ? L.shelfY : L.toolY) + L.tray / 2]; }
+function drawFlight(ctx, S, L, V, t, f) {
+  const p = Math.max(0, Math.min(1, (S.tick + V.alpha - (f.land - 12)) / 12));
+  const s = Math.min(L.cw, L.ch) * 0.78;
+  let tx, tyT, tyW, sc = 1;
+  if (f.roof) { tx = L.house.x + L.house.w / 2; tyT = L.sy; tyW = L.sy - L.sill / 2; }
+  else { const c = f.cell % 7, r = Math.trunc(f.cell / 7); tx = (c + 0.5) * L.cw; tyT = L.tableTop + (r + 0.5) * L.ch; tyW = L.sy - L.sill / 2 - (r + 0.5) * L.ch; sc = depthScale((r + 0.5) * U); }
+  const [sx, syy] = slotCentre(L, f.from === 'sack' ? 'tool' : 'shelf', f.from === 'sack' ? 0 : f.from);
+  // table: an arc from the tray, its shadow already on the target
+  ctx.save(); ctx.globalAlpha = 0.25 + 0.5 * p; ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(tx, tyT + s * 0.3, s * 0.3 * (0.4 + 0.6 * p), s * 0.12, 0, 0, 7); ctx.fill(); ctx.restore();
+  drawForm(ctx, t, lerp(sx, tx, p), lerp(syy, tyT + s * 0.4, p) - Math.sin(p * Math.PI) * L.ch * 2, s, 0);
+  // window: it falls out of the sky onto the same column
+  const ws = L.cw * 0.62 * sc;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, L.W, L.view + L.sill); ctx.clip();
+  ctx.globalAlpha = 0.2 + 0.4 * p; ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(tx, tyW, ws * 0.35 * (0.3 + 0.7 * p), ws * 0.1, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+  drawForm(ctx, t, tx, tyW - (1 - p) * (1 - p) * L.view, ws, 0);
+  ctx.restore();
+}
+function drawSill(ctx, S, L, V) {
+  const { W, sy, sill, house } = L;
+  const y0 = sy - sill / 2;
+  ctx.fillStyle = '#7B5236'; ctx.fillRect(0, y0, W, sill);
+  ctx.fillStyle = '#5E3D28'; ctx.fillRect(0, y0, W, 3); ctx.fillRect(0, y0 + sill - 3, W, 3);
+  const waiting = S.guests.length > 0 && !S.latchOpen;
+  if (waiting) { const k = 0.35 + 0.25 * Math.sin(V.now / 250); ctx.fillStyle = `rgba(231,185,67,${k})`; ctx.fillRect(0, y0 + 3, W, sill - 6); }
+  if (S.latchOpen) { ctx.fillStyle = 'rgba(231,185,67,0.85)'; ctx.fillRect(0, y0 + sill / 2 - 2, W, 4); }
+  // the model house over column 3: roof, walls, a window that is shut or open
+  const hx = house.x + house.w * 0.18, hw = house.w * 0.64, hy = y0 + 4, hh = sill - 8;
+  ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+  ctx.fillRect(hx, hy + hh * 0.35, hw, hh * 0.65); ctx.strokeRect(hx, hy + hh * 0.35, hw, hh * 0.65);
+  ctx.fillStyle = VERM; ctx.beginPath(); ctx.moveTo(hx - 4, hy + hh * 0.4); ctx.lineTo(hx + hw / 2, hy - 2); ctx.lineTo(hx + hw + 4, hy + hh * 0.4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  const wx = hx + hw / 2 - 5, wy = hy + hh * 0.5, ww = 10, wh = hh * 0.42;
+  ctx.fillStyle = S.latchOpen ? YOLK : INK; ctx.fillRect(wx, wy, ww, wh);
+  if (!S.latchOpen) { ctx.strokeStyle = YOLK; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(wx, wy + wh / 2); ctx.lineTo(wx + ww, wy + wh / 2); ctx.stroke(); }
+  else { ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx - 5, wy + 2); ctx.lineTo(wx - 5, wy + wh + 2); ctx.lineTo(wx, wy + wh); ctx.moveTo(wx + ww, wy); ctx.lineTo(wx + ww + 5, wy + 2); ctx.lineTo(wx + ww + 5, wy + wh + 2); ctx.lineTo(wx + ww, wy + wh); ctx.stroke(); }
+}
+function drawGuests(ctx, S, L, V) {
+  const order = [3, 2, 4];
+  const y = L.sy - L.sill / 2 - 2;
+  for (let i = Math.min(3, S.guests.length) - 1; i >= 0; i--) {
+    const t = S.things[S.guests[i]];
+    // the knock: its own rhythm, a lean toward the glass for each tap, then a rest
+    const beat = knockLean(t.knock, (V.now + t.id * 977) % 3600);
+    const s = L.cw * 1.15 * (i ? 0.85 : 1);
+    const x = (order[i] + 0.5) * L.cw;
+    ctx.save(); ctx.translate(x, y); ctx.scale(1 + beat * 0.06, 1 + beat * 0.06); drawForm(ctx, t, 0, 0, s, 0); ctx.restore();
+    if (beat > 0.6) { ctx.strokeStyle = PAPER; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + s * 0.35, y - s * 0.5); ctx.lineTo(x + s * 0.5, y - s * 0.6); ctx.moveTo(x + s * 0.36, y - s * 0.38); ctx.lineTo(x + s * 0.54, y - s * 0.38); ctx.stroke(); }
+  }
+  if (S.guests.length > 3) for (let k = 0; k < Math.min(6, S.guests.length - 3); k++) { ctx.fillStyle = PAPER; ctx.beginPath(); ctx.arc(5.2 * L.cw + k * 7, y - 6, 2.5, 0, 7); ctx.fill(); }
+}
+function knockLean(knock, ms) {
+  let t = 0;
+  for (const c of knock) { const d = c === 'L' ? 380 : 180; if (ms < t + d) { const q = (ms - t) / d; return q < 0.5 ? Math.sin(q * Math.PI * 2) : 0; } t += d + 60; }
+  return 0;
+}
+function drawTrays(ctx, S, L, V) {
+  const { W, cw, tray, shelfY, toolY } = L;
+  ctx.fillStyle = '#3A2F2A'; ctx.fillRect(0, shelfY, W, tray * 2 + 30);
+  ctx.fillStyle = '#5E3D28'; ctx.fillRect(0, shelfY + tray - 5, W, 5);
+  const sat = S.tools.shelf.sat.length > 0;
+  for (let i = 0; i < 7; i++) {
+    const dx = shakeOf(V.anim, 'shelf', i, V.now);
+    const x = i * cw + dx, y = shelfY;
+    const glow = glowOf(V.anim, i, V.now);
+    if (glow) { ctx.fillStyle = `rgba(231,185,67,${0.6 * glow})`; ctx.fillRect(x + 3, y + 3, cw - 6, tray - 10); }
+    ctx.strokeStyle = 'rgba(242,229,199,0.22)'; ctx.lineWidth = 1; ctx.strokeRect(x + 3.5, y + 3.5, cw - 7, tray - 12);
+    const id = S.shelf[i];
+    if (id && !(V.drag && V.drag.active && V.drag.from === i)) { const s = Math.min(cw, tray) * 0.62; drawForm(ctx, S.things[id], x + cw / 2, y + tray - 12, s, 0); }
+  }
+  // tool row: the sack in slot 0, five empty outlines, the jar's outline in slot 6
+  for (let i = 0; i < 7; i++) {
+    const x = i * cw, y = toolY;
+    ctx.setLineDash(i ? [4, 4] : []); ctx.strokeStyle = i ? 'rgba(242,229,199,0.18)' : 'rgba(242,229,199,0.35)'; ctx.lineWidth = 1;
+    ctx.strokeRect(x + 3.5, y + 3.5, cw - 7, tray - 7); ctx.setLineDash([]);
+  }
+  const dx = shakeOf(V.anim, 'tool', 0, V.now);
+  drawSack(ctx, cw / 2 + dx, toolY + tray / 2, Math.min(cw, tray) * 0.8, S, L);
+  if (sat) for (const vid of S.tools.shelf.sat) { const v = S.visitors[vid]; ctx.save(); ctx.fillStyle = 'rgba(20,18,26,0.45)'; ctx.fillRect(0, shelfY, W, tray); ctx.restore(); drawUsher(ctx, v, 3.5 * cw, shelfY + tray - 2, tray * 0.62, 0, wobbleOf(V.anim, vid, V.now), false); }
+}
+function drawSack(ctx, x, y, s, S) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.beginPath(); ctx.moveTo(-0.32 * s, 0.4 * s); ctx.quadraticCurveTo(-0.45 * s, -0.1 * s, -0.2 * s, -0.25 * s); ctx.lineTo(0.2 * s, -0.25 * s); ctx.quadraticCurveTo(0.45 * s, -0.1 * s, 0.32 * s, 0.4 * s); ctx.closePath();
+  ctx.fillStyle = '#B79C72'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
+  lumpy(ctx, 0.02 * s, -0.3 * s, 0.17 * s, 0.11 * s); ctx.fillStyle = TINT.Tuber; ctx.fill(); ctx.stroke();
+  // recovery: a ring that closes as the sack is ready again
+  const left = S.throwReadyAt - S.tick;
+  if (left > 0) { ctx.strokeStyle = 'rgba(242,229,199,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0.05 * s, 0.52 * s, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - left / 24)); ctx.stroke(); }
+  ctx.restore();
+}
+function drawAim(ctx, S, L, V) {
+  const d = V.drag;
+  if (!d || !d.active) return;
+  ctx.save();
+  if (d.cell >= 0) {
+    const [tx, ty, tw, th] = cellRect(L, d.cell, 'table'), [wx, wy, ww, wh] = cellRect(L, d.cell, 'window');
+    ctx.strokeStyle = VERM; ctx.lineWidth = 2.5; ctx.strokeRect(tx + 1, ty + 1, tw - 2, th - 2); ctx.strokeRect(wx + 1, wy + 1, ww - 2, wh - 2);
+    ctx.strokeStyle = 'rgba(207,89,62,0.45)'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(tx + tw / 2, ty); ctx.lineTo(wx + ww / 2, wy + wh); ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (d.roof) { const h = L.house; ctx.strokeStyle = VERM; ctx.lineWidth = 2.5; ctx.strokeRect(h.x + 2, h.y - 9, h.w - 4, h.h + 18); }
+  // the aim puck, 56 px above the thumb, carrying what will be thrown
+  ctx.globalAlpha = 0.95; ctx.fillStyle = 'rgba(242,229,199,0.85)'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(d.puckX, d.puckY, 16, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(d.puckX, d.puckY + 16); ctx.lineTo(d.px, d.py - 18); ctx.strokeStyle = 'rgba(39,36,44,0.4)'; ctx.stroke();
+  const o = d.thing || { fam: 'Tuber', lineage: [['Tuber', '']], traits: [], mark: -1, fix: null };
+  drawForm(ctx, o, d.puckX, d.puckY + 9, 22, 0);
+  ctx.restore();
+}
+// teaching without words: a ghost hand, a ghost finger
+function hand(ctx, x, y, alpha, press) {
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y);
+  ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.ellipse(0, 0, 7, 11 - press * 2, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(6, 20, 13, 12, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+function drawTeach(ctx, S, L, V) {
+  const T = V.teach;
+  if (T.hand) {
+    const p = T.hand.p, [sx, sy] = slotCentre(L, 'tool', 0), [tx, ty] = T.hand.to;
+    const q = Math.min(1, Math.max(0, (p - 0.15) / 0.6));
+    const e = q * q * (3 - 2 * q);
+    const a = p < 0.1 ? p / 0.1 : p > 0.85 ? (1 - p) / 0.15 : 1;
+    hand(ctx, lerp(sx, tx, e), lerp(sy, ty, e) + 6, a * 0.8, p > 0.15 && p < 0.8 ? 1 : 0);
+    if (q > 0.05 && q < 1) { ctx.save(); ctx.globalAlpha = a * 0.6; drawForm(ctx, { fam: 'Tuber', lineage: [['Tuber', '']], traits: [], mark: -1, fix: null }, lerp(sx, tx, e), lerp(sy, ty, e) - 50, 20, 0); ctx.restore(); }
+  }
+  if (T.finger) { const p = T.finger.p; const k = Math.sin(p * Math.PI * 2); hand(ctx, L.house.x + L.house.w * 1.7, L.sy - 4 + (k > 0 ? 0 : -k * 8), 0.85, k > 0 ? 1 : 0); }
+}

@@ -1,0 +1,119 @@
+// The loop: real time -> ticks, commands in, a picture out. Aim time lives here and nowhere else.
+import * as sim from './sim/index.js';
+import { layout } from './view/layout.js';
+import { drawScene } from './view/draw.js';
+import { makeAnim, feed, shake } from './view/anim.js';
+import { makePanel, linesForThing, linesForVisitor } from './view/panel.js';
+import { attachPointer } from './input/pointer.js';
+import * as project from './view/project.js';
+const { tableXY } = project;
+
+export const DEV_LINE = 'In development, M1';
+const SAVE_KEY = 'imago.save.v1';
+const TICK_MS = 1000 / 30;
+const AIM_SPEED = 1 / 3;
+// ?speed=k plays faster for scripted test runs only (1 to 8); it changes how fast ticks come, never what a tick is
+const SPEED = Math.max(1, Math.min(8, +(new URLSearchParams(location.search).get('speed') || 1)));
+
+const root = document.getElementById('game');
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const again = document.getElementById('again');
+const panel = makePanel(root);
+let L = null, S = null, A = makeAnim(), pending = [], dragging = false, acc = 0, last = 0;
+const prev = new Map();
+const teach = { hand: null, finger: null, nextHandAt: 0, fingerUntilOpened: true };
+const stats = { frames: 0, ticksRun: 0 };
+
+function fresh(seed) { const W = sim.newWorld(seed); return W; }
+function boot() {
+  const qs = new URLSearchParams(location.search);
+  let s = null;
+  if (!qs.has('new')) { try { const raw = localStorage.getItem(SAVE_KEY); if (raw) s = sim.load(raw); } catch (_) { s = null; } }
+  if (!s || s.schema !== 1 || s.over) s = fresh(+(qs.get('seed') || 0) || ((Date.now() / 1000) >>> 0));
+  S = s;
+}
+function persist() { try { localStorage.setItem(SAVE_KEY, sim.save(S)); } catch (_) {} }
+
+function resize() {
+  const r = root.getBoundingClientRect();
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+  canvas.style.width = r.width + 'px'; canvas.style.height = r.height + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  L = layout(r.width, r.height);
+  again.style.top = (L.toolY + (L.tray - 48) / 2) + 'px';
+}
+
+const api = {
+  layout: () => L,
+  state: () => S,
+  command(cmd) { if (!sim.check(S, cmd)) return false; pending.push(cmd); return true; },
+  refuse(from) { shake(A, from === 'sack' ? 'tool' : 'shelf', from === 'sack' ? 0 : from, performance.now()); },
+  setDragging(v) { dragging = v; },
+  panelOpen: () => panel.open,
+  closePanel: () => panel.hide(),
+  inspect(o) {
+    if (o.sack) panel.show(L, ['The potato sack', 'It never runs out.', 'Drag a potato onto the table.']);
+    else if (o.thing) panel.show(L, linesForThing(S.things[o.thing]));
+    else if (o.visitor) panel.show(L, linesForVisitor(S, S.visitors[o.visitor]));
+  },
+};
+const drag = attachPointer(canvas, api);
+
+function runTick() {
+  for (const id of S.thingIds) { const t = S.things[id]; if (t.owner.k === 'world' && t.mode === 'walk') prev.set(id, [t.x, t.z]); else prev.delete(id); }
+  for (const vid of S.visitorIds) { const v = S.visitors[vid]; prev.set('v' + vid, [v.x, v.z]); }
+  const cmds = pending; pending = [];
+  const wasPhase = S.phase;
+  sim.step(S, cmds);
+  stats.ticksRun++;
+  feed(A, S, S.events, performance.now());
+  if (S.tick === 1 || (S.phase === 'dawn' && wasPhase !== 'dawn') || S.over) persist();
+}
+
+function updateTeach(now) {
+  // the ghost hand: from second 6 until the first throw, every 8 seconds, toward the Usher (or where it will come)
+  if (S.stats.throws === 0 && S.tick >= 180 && !dragging) {
+    if (!teach.hand && now >= teach.nextHandAt) teach.hand = { t0: now, p: 0 };
+  }
+  if (teach.hand) {
+    teach.hand.p = (now - teach.hand.t0) / 2600;
+    const v = S.visitorIds.map((id) => S.visitors[id]).find((v) => v.state === 'walk');
+    const [x, y] = v ? tableXY(L, v.x, Math.min(v.z, 8 * 65536 - 1)) : tableXY(L, 3.5 * 65536, 7.5 * 65536);
+    teach.hand.to = [x, y + (v ? Math.min(L.cw, L.ch) * 0.4 : 0)];
+    if (teach.hand.p >= 1 || S.stats.throws > 0) { teach.hand = null; teach.nextHandAt = now + 5400; }
+  }
+  // the ghost finger on the sill: a guest knocks and the latch has never been opened
+  const everOpened = S.log.tonight.some((c) => c.k === 'latch' && c.open);
+  if (S.guests.length && !S.latchOpen && !everOpened) { if (!teach.finger) teach.finger = { t0: now, p: 0 }; teach.finger.p = ((now - teach.finger.t0) % 1400) / 1400; }
+  else teach.finger = null;
+}
+
+function frame(now) {
+  const dt = Math.min(100, now - (last || now)); last = now;
+  if (!S.over) {
+    acc += dt * SPEED * (dragging ? AIM_SPEED : 1);
+    let n = 0;
+    while (acc >= TICK_MS && n < 6 * SPEED) { runTick(); acc -= TICK_MS; n++; }
+    if (n === 6 * SPEED) acc = 0;
+  }
+  updateTeach(now);
+  again.style.display = S.over ? 'block' : 'none';
+  const V = { now, alpha: Math.min(1, acc / TICK_MS), prev, anim: A, drag, teach, footLine: S.over ? 'Dawn' : DEV_LINE };
+  drawScene(ctx, S, L, V);
+  stats.frames++;
+  requestAnimationFrame(frame);
+}
+
+again.addEventListener('click', () => { S = fresh((S.seed + 1) >>> 0); A = makeAnim(); prev.clear(); pending = []; acc = 0; teach.nextHandAt = 0; persist(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); else last = performance.now(); });
+window.addEventListener('pagehide', persist);
+window.addEventListener('resize', resize);
+
+boot();
+resize();
+requestAnimationFrame(frame);
+
+// for the one browser test: read-only views of the game, no way to change it except commands
+window.__imago = { state: () => S, layout: () => L, stats, drag, dragging: () => dragging, aimSpeed: AIM_SPEED, DEV_LINE, sim, project, panel: () => panel.open, teach };

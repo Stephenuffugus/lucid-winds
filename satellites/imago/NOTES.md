@@ -19,3 +19,9 @@
 16. Egg Time ("Something Else") picks one of the five other families and one of four rare traits from the hatch stream.
 17. Shown name of the Tuber family is "Potato".
 18. A ground fixture (Doormat) forms only on bare soil. A Tuber that comes of age on another Doormat waits, and becomes one on the first tick it stands on bare soil. A walking Thing whose fixture cannot find a cell also waits.
+19. The layout keeps a 24 px strip below the tool row for the one line of words, so `view = (H - 2*tray - sill - 24) / 2`.
+20. The latch's tap zone is the sill band widened to 48 px (24 px each side of the sill's middle).
+21. Tapping a knocking guest lets that guest in (it opens the latch if shut and names the guest). A stranger taps the thing that knocks.
+22. The inspect panel opens over the trays, never over the play area; any tap closes it.
+23. The ghost hand starts at second 6 even before the Usher arrives; it then aims at the far row of column 3, where the Usher will come.
+24. `?speed=k` (1 to 8) exists only so scripted browser runs are quicker; it changes how many ticks a real second holds, never what a tick does.
