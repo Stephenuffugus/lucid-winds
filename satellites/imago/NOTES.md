@@ -48,6 +48,17 @@ Wrong, in order of harm:
 6. Test bug, not game bug: the page saved over my injected save as it unloaded, so "resumes a saved night" failed. Fixed in the test.
 Not fixed: the window is mostly empty sky-less plain while the action is in its top fifth; Ushers drawn upright on the table do not read as miniatures seen from above; a Tuber under an Usher on the table is hidden by it.
 
+2. Decision 25 (visitors enter in the middle of the far row) and decision 23 (the ghost hand waits for an Usher and repeats until a lay):
+   the first newcomer run followed the hand at 6 s onto an empty far row, the hand never came back, and the Usher then arrived invisible
+   (its feet on the top edge of the window, its miniature under the Potato Vine). The newcomer laid nothing all night.
+3. `n1.js` again: (600, col 3), (1300, col 2), (2100, col 3). Why: in the second newcomer run all three Ushers were empty by about 110 s
+   and the player held a full shelf with nothing to throw at for the rest of the night (82 checks of 82 after that). 2100 is the latest a
+   column 3 Usher can start and still reach the house; the first minute now has one Usher for its first 43 s.
+   Second newcomer run, before this change (390x844, speed 3): ghost hand at 20.0 s with one Usher on the plain; the potato thrown where
+   the hand pointed hit the Usher at 25.1 s; first knock at 62.6 s with all three Ushers still on the plain (rows 5.5, 6.3, 7.4); ghost
+   finger shown; tapping where it tapped let the Walker in; first throw back at 65.8 s; 14 homecomings; all three Ushers emptied;
+   shelf full at dawn with three guests still waiting at the glass; no page errors.
+
 ## Part 6: the bots on night one (`node tools/bots.mjs 5`, seeds 1 to 5, identical every seed because night one rolls no dice that matter)
 | Bot | throws | Ushers emptied | sat on the shelf | homecomings | shelf at dawn |
 | --- | --- | --- | --- | --- | --- |
