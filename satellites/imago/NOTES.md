@@ -25,3 +25,9 @@
 22. The inspect panel opens over the trays, never over the play area; any tap closes it.
 23. The ghost hand starts at second 6 even before the Usher arrives; it then aims at the far row of column 3, where the Usher will come.
 24. `?speed=k` (1 to 8) exists only so scripted browser runs are quicker; it changes how many ticks a real second holds, never what a tick does.
+
+## Tuning (part 5 and 6): every change and why
+1. `n1.js`: the second and third Ushers moved from (1350, column 1) and (1800, column 5) to (1140, column 2) and (1800, column 3).
+   Why: the bots showed that at the Usher's 103 units a tick only a column 3 Usher can reach the house before dawn; from columns 1 or 5
+   the walk is 10 cells (6363 ticks). The handoff says every visitor is timed so it can reach the house by 230 s. Now all three can (the
+   Sleeper is sat on three times). The cost: two Ushers inside the first minute (20 s and 38 s) instead of one.
