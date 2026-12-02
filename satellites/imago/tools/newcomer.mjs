@@ -38,7 +38,7 @@ try {
     if (st.tick >= 4500 && !shotsTaken.mid) { shotsTaken.mid = 1; await shot('06-second-150'); }
   }
   // 1. the hand comes at second 4 and drags a potato to the middle of the table: do what it did
-  await page.waitForFunction(() => { const h = window.__imago.teach.hand; return h && h.p > 0.3; }, { timeout: 120000, polling: 'raf' });
+  await page.waitForFunction(() => { const h = window.__imago.teach.hand; return h && h.p > 0.6; }, { timeout: 120000, polling: 'raf' });
   const handAt = await G(() => window.__imago.teach.hand.t0);
   await shot('01-second-5');
   const hc = await G(() => window.__imago.teach.hand.cell);
@@ -47,7 +47,7 @@ try {
   const p0 = cellPt(hc);
   await drag(sack, [p0[0], p0[1] + 56]);
   const first = await G(() => { const S = window.__imago.state(); return { tick: S.tick, log: S.log.tonight.slice() }; });
-  notes.push(`first throw at ${sec(first.tick)} to cell ${first.log[0] && first.log[0].cell}`);
+  notes.push(`first throw at ${sec(first.tick)}`);
   // 2. watch; whenever the hand comes back, do what it shows, until something is laid
   let followed = 0;
   for (let guard = 0; guard < 400; guard++) {

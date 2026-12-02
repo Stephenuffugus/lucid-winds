@@ -166,8 +166,13 @@ CSS pixels after safe areas.
 - `tray = clamp(52, W/7, 64)` for each of the two tray rows. `sill = 30`. `view = (H - 2*tray - sill) / 2`. `cw = W/7`, `ch = view/8`.
 - The sill's middle is at `sy = view + sill/2`.
 - **Table:** `(x, z)` draws at `(x/U*cw, sy + sill/2 + z/U*ch)`. Far is the bottom of the table.
-- **Window:** `(x, z)` draws at `(x/U*cw, sy - sill/2 - z/U*ch)`. Far is the top. A Thing stands on that point, drawn upright,
-  scaled `1 - 0.5*z/(8U)`. Draw far Things first.
+- **Window:** `(x, z)` draws at `(x/U*cw, sy - sill/2 - z/U*wch)`. Far is the top. A Thing stands on that point, drawn upright,
+  scaled `1 - 0.38*z/(8U)`. Draw far Things first (a husk counts as half a row farther, so it stands behind the living in its row).
+  Round two: above the far row a strip of sky as tall as the tallest far figure (an Usher with three inside); the plain is the rest,
+  so `wch = (view - sky)/8` is shorter than the table's `ch`. Depths in the two views are in the same proportion, not equal.
+- **Table:** a toy model seen from above. Every Thing is a counter (paper disc, thick ink rim, family glyph, mark, feet if legged),
+  `min(0.7cw, 0.92ch)` across; a visitor is a larger lilac disc with a pip for each Thing inside; a fixture is a square tile in its
+  family's tint over its cells (blocking: thicker rim). A counter under a visitor shows its rim.
 - So a Thing in the window is always straight above its miniature, and one function pair does both views. Nothing else may place things.
 - The model house sits on the sill band over column 3: it is the drop target for the roof and the tap target for the latch
   (the whole sill band is the latch; the house is where roof throws land).

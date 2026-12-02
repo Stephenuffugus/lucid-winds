@@ -78,7 +78,7 @@ export function nearestMover(L, S, x, y, where, radius) {
   let best = null, bd = radius;
   const consider = (wx, wz, obj, lift) => {
     const [px, py] = where === 'window' ? windowXY(L, wx, Math.min(wz, 8 * U)) : tableXY(L, wx, Math.min(wz, 8 * U - 1));
-    const cy = where === 'window' ? py - lift * depthScale(wz) : py + Math.min(L.cw, L.ch) * 0.1;
+    const cy = where === 'window' ? py - lift * depthScale(wz) : py;
     const d = Math.hypot(px - x, cy - y);
     if (d < bd) { bd = d; best = obj; }
   };

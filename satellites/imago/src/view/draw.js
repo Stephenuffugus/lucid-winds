@@ -1,6 +1,7 @@
 // M1's plain renderer. Reads the state and the animations; changes nothing.
 import { U, COLS, ROWS, FAMS, hasLegs } from '../sim/index.js';
 import { tableXY, windowXY, depthScale, cellRect } from './project.js';
+import { FIG_W } from './layout.js';
 
 export const PAPER = '#F2E5C7', INK = '#27242C', VERM = '#CF593E', POND = '#397B78', YOLK = '#E7B943';
 const TINT = { Tuber: '#C9973F', Fish: POND, Plant: '#5E8C4A', Walker: '#8C7A9A', Egg: '#F7EFDC', Bone: '#DCD2BC' };
@@ -61,15 +62,23 @@ export function drawForm(ctx, o, x, y, s, phase) {
   const fill = legged ? TINT[o.lineage[0][0]] : TINT[o.fam];
   if (o.fix) drawFixtureUpright(ctx, o, s);
   else if (legged) {
+    const bob = phase ? -Math.abs(Math.sin(phase)) * 0.09 * s : 0; // a step lifts the body
+    ctx.translate(0, bob);
     legs(ctx, s, phase || 0);
     ctx.save(); ctx.translate(0, -0.3 * s); ctx.scale(0.8, 0.8);
     const f = o.fam === 'Walker' ? baseFam(o) : o.fam;
     FORMS[f](ctx, s, fill, o.variant || (o.lineage[o.lineage.length - 2] || [])[1]);
+    if (f === 'Egg') { // alive and going somewhere: a crack, two eyes looking ahead
+      ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.2, s * 0.045); ctx.lineJoin = 'round'; ctx.beginPath();
+      ctx.moveTo(-0.24 * s, -0.42 * s); ctx.lineTo(-0.12 * s, -0.5 * s); ctx.lineTo(-0.03 * s, -0.41 * s); ctx.lineTo(0.07 * s, -0.5 * s); ctx.lineTo(0.17 * s, -0.42 * s); ctx.lineTo(0.25 * s, -0.48 * s); ctx.stroke();
+      ctx.fillStyle = INK; for (const ex of [-0.09, 0.09]) { ctx.beginPath(); ctx.arc(ex * s, -0.3 * s, Math.max(1.3, 0.05 * s), 0, 7); ctx.fill(); }
+    }
     markGlyph(ctx, o.mark, 0.14 * s, -0.42 * s, s); ctx.restore();
   } else { FORMS[o.fam](ctx, s, fill, o.variant); markGlyph(ctx, o.mark, 0.14 * s, -0.42 * s, s); }
   ctx.restore();
 }
 function drawFixtureUpright(ctx, o, s) {
+  // (also the glyph on a table tile)
   const k = o.fix.kind;
   if (k === 'Potato Vine') {
     ctx.lineWidth = Math.max(1.5, s * 0.07); ctx.strokeStyle = INK; ctx.fillStyle = '#5E8C4A';
@@ -114,6 +123,59 @@ export function markGlyph(ctx, k, x, y, s) {
   }
   ctx.restore();
 }
+// ---------- the table: a toy model seen from above (round two) ----------
+// each family's silhouette as a bold glyph centred on (0,0): the upright form shifted so its middle is the centre
+const GLYPH_MID = { Tuber: 0.3, Fish: 0.3, Plant: 0.45, Walker: 0.4, Egg: 0.36, Bone: 0.44 };
+export const pieceSize = (L) => Math.min(0.7 * L.cw, 0.92 * L.ch);
+export const visitorPieceSize = (L) => Math.min(0.92 * L.cw, 1.2 * L.ch);
+function glyph(ctx, fam, d, fill, variant) {
+  const s = d * 0.62;
+  ctx.save(); ctx.translate(0, GLYPH_MID[fam] * s); FORMS[fam](ctx, s, fill, variant); ctx.restore();
+}
+// a counter: paper disc, thick ink rim, the family glyph, the mark, two feet at the rim if it has legs
+export function drawCounter(ctx, o, x, y, d) {
+  if (o.fix) return drawTile(ctx, o, x, y, d);
+  ctx.save(); ctx.translate(x, y);
+  const legged = o.fam === 'Walker' || (o.traits && o.traits.indexOf('Legged') >= 0);
+  const r = d / 2, lw = Math.max(2.2, d * 0.1);
+  if (legged) { ctx.fillStyle = INK; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * r * 0.42, r * 0.92, r * 0.2, r * 0.13, 0, 0, 7); ctx.fill(); } }
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fillStyle = '#FBF5E6'; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.stroke();
+  const f = o.fam === 'Walker' ? baseFam(o) : o.fam;
+  const fill = legged ? TINT[o.lineage[0][0]] : TINT[o.fam];
+  glyph(ctx, f, d, fill, o.variant || (o.fam === 'Walker' ? (o.lineage[o.lineage.length - 2] || [])[1] : ''));
+  if (o.mark >= 0) markGlyph(ctx, o.mark, r * 0.62, -r * 0.62, d * 0.9);
+  ctx.restore();
+}
+// a fixture: a square tile in its family's tint across the cells it takes; a blocking one has a thicker rim
+export function drawTile(ctx, o, x, y, d, cw) {
+  const span = o.fix.cells ? o.fix.cells.length : 1, k = o.fix.kind;
+  const blocks = k === 'Tree' || k === 'Rib Fence';
+  const h = d * 1.05, w = span > 1 && cw ? (span - 1) * cw + h : h;
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = TINT[o.fam] || PAPER; ctx.strokeStyle = INK; ctx.lineWidth = blocks ? Math.max(3.2, d * 0.15) : Math.max(1.8, d * 0.07);
+  ctx.beginPath(); ctx.rect(-w / 2, -h / 2, w, h); ctx.fill(); ctx.stroke();
+  // what grows there, small and bold, in ink on the tint
+  ctx.save(); ctx.translate(0, h * 0.36); drawFixtureUpright(ctx, Object.assign({}, o, { mark: -1 }), h * 0.72, true); ctx.restore();
+  if (o.mark >= 0) markGlyph(ctx, o.mark, w / 2 - h * 0.16, -h / 2 + h * 0.16, d * 0.85);
+  ctx.restore();
+}
+// a visitor: a larger lilac disc with one pip for each Thing still inside, two eyes toward the house
+export function drawVisitorPiece(ctx, v, x, y, d, wobble) {
+  ctx.save(); ctx.translate(x, y + Math.sin(wobble * 20) * wobble * 2);
+  const r = d / 2;
+  if (v.state === 'husk') {
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.62, 0, 7); ctx.fillStyle = '#E4DCCB'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.setLineDash([3, 2]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-r * 0.1, r * 0.35); ctx.lineTo(-r * 0.1, -r * 0.35); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-r * 0.1, -r * 0.35); ctx.lineTo(r * 0.3, -r * 0.3); ctx.lineTo(r * 0.38, -r * 0.2); ctx.lineTo(r * 0.3, -r * 0.1); ctx.lineTo(-r * 0.1, -r * 0.12); ctx.stroke();
+    ctx.restore(); return;
+  }
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fillStyle = '#B9A8C9'; ctx.fill(); ctx.lineWidth = Math.max(2.5, d * 0.1); ctx.strokeStyle = INK; ctx.stroke();
+  ctx.fillStyle = INK; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * r * 0.28, -r * 0.55, Math.max(1.4, r * 0.1), 0, 7); ctx.fill(); }
+  const n = v.stack.length, pr = Math.max(2.6, r * 0.2), gap = pr * 2.5;
+  for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc((i - (n - 1) / 2) * gap, r * 0.12, pr, 0, 7); ctx.fillStyle = PAPER; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.stroke(); }
+  ctx.restore();
+}
 // ---------- the Usher ----------
 export function drawUsher(ctx, v, x, y, s, phase, wobble, husk) {
   ctx.save(); ctx.translate(x, y);
@@ -121,7 +183,7 @@ export function drawUsher(ctx, v, x, y, s, phase, wobble, husk) {
   if (husk) {
     ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, s * 0.08); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -1.3 * s); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-0.05 * s, -1.2 * s); ctx.lineTo(0.45 * s, -1.15 * s); ctx.lineTo(0.55 * s, -1.05 * s); ctx.lineTo(0.45 * s, -0.95 * s); ctx.lineTo(-0.05 * s, -0.98 * s); ctx.closePath();
-    fillStroke(ctx, TINT.Bone, lw); ctx.restore(); return;
+    fillStroke(ctx, '#EEE7D6', lw); ctx.restore(); return;
   }
   const sw = Math.sin(phase) * 0.12 * s;
   ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, s * 0.06); ctx.lineCap = 'round';
@@ -149,13 +211,14 @@ function anchorXZ(S, t) {
   return [t.x, t.z];
 }
 // draw a Thing, cross-fading from its old form while it becomes
-function thingAt(ctx, V, t, x, y, s, phase) {
+function thingAt(ctx, V, t, x, y, s, phase, piece) {
   const b = becomeP(V.anim, t.id, V.now);
+  const draw = piece ? (o, px, py) => (o.fix ? drawTile(ctx, o, px, py, s, piece) : drawCounter(ctx, o, px, py, s)) : (o, px, py) => drawForm(ctx, o, px, py, s, phase);
   if (b) {
     const q = b.p;
-    ctx.save(); ctx.globalAlpha = 1 - q; ctx.translate(x, y); ctx.scale(1 + 0.2 * q, 1 - 0.35 * q); drawForm(ctx, b.old, 0, 0, s, phase); ctx.restore();
-    ctx.save(); ctx.globalAlpha = q; ctx.translate(x, y); ctx.scale(1.2 - 0.2 * q, 0.65 + 0.35 * q); drawForm(ctx, t, 0, 0, s, phase); ctx.restore();
-  } else drawForm(ctx, t, x, y, s, phase);
+    ctx.save(); ctx.globalAlpha = 1 - q; ctx.translate(x, y); ctx.scale(1 + 0.2 * q, 1 - 0.35 * q); draw(b.old, 0, 0); ctx.restore();
+    ctx.save(); ctx.globalAlpha = q; ctx.translate(x, y); ctx.scale(1.2 - 0.2 * q, 0.65 + 0.35 * q); draw(t, 0, 0); ctx.restore();
+  } else draw(t, x, y);
   const st = stubOf(V.anim, t.id, V.now);
   if (st) { ctx.save(); ctx.globalAlpha = st * 0.8; ctx.strokeStyle = PAPER; ctx.setLineDash([2, 3]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y - s * 0.4, s * (0.6 + (1 - st) * 0.3), 0, 7); ctx.stroke(); ctx.restore(); }
 }
@@ -167,24 +230,34 @@ function shadow(ctx, x, y, s) {
 // The window's light: a warm dusk that becomes night over the first 20 s, night, then dawn's warmth.
 const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 export function mix(a, b, p) { const A = hex(a), B = hex(b); return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * p)).join(',') + ')'; }
-export const LIGHT = { dusk: ['#B9805E', '#8E8466'], night: ['#3C4A4E', '#5C786E'], dawn: ['#9C8C70', '#7E8A66'] };
+// sky top, sky at the horizon, ground far, ground near
+export const LIGHT = {
+  dusk: ['#9C6B57', '#E0A478', '#9A8670', '#B19C80'],
+  night: ['#1F2731', '#33414A', '#5F6D6B', '#7E8B80'],
+  dawn: ['#B08E74', '#E6C493', '#8F9277', '#A6A78A'],
+};
 function skyOf(S, V) {
   if (S.phase === 'dawn') return LIGHT.dawn;
   if (S.tick >= 600) return LIGHT.night;
   const p = Math.min(1, (S.tick + V.alpha) / 600), e = p * p * (3 - 2 * p);
-  return [mix(LIGHT.dusk[0], LIGHT.night[0], e), mix(LIGHT.dusk[1], LIGHT.night[1], e)];
+  return LIGHT.dusk.map((c, i) => mix(c, LIGHT.night[i], e));
 }
 
 export function drawScene(ctx, S, L, V) {
   const { W, H, cw, ch, sy, sill, view } = L;
   ctx.clearRect(0, 0, W, H);
   // window: the plain at night, deeper rows darker; at dawn it warms
-  const g = ctx.createLinearGradient(0, 0, 0, view);
-  const [top, bottom] = skyOf(S, V);
-  g.addColorStop(0, top); g.addColorStop(1, bottom);
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, view);
-  ctx.strokeStyle = 'rgba(242,229,199,0.07)'; ctx.lineWidth = 1;
-  for (let r = 1; r < ROWS; r++) { const y = sy - sill / 2 - r * ch; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  // the window: a strip of sky above the far row, then the plain (lighter than the sky, darker and cooler than the table)
+  const light = skyOf(S, V), hz = L.skyH;
+  const g = ctx.createLinearGradient(0, 0, 0, hz);
+  g.addColorStop(0, light[0]); g.addColorStop(1, light[1]);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, hz + 1);
+  const gg = ctx.createLinearGradient(0, hz, 0, view);
+  gg.addColorStop(0, light[2]); gg.addColorStop(1, light[3]);
+  ctx.fillStyle = gg; ctx.fillRect(0, hz, W, view - hz);
+  ctx.strokeStyle = 'rgba(39,36,44,0.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, hz); ctx.lineTo(W, hz); ctx.stroke();
+  ctx.strokeStyle = 'rgba(39,36,44,0.12)'; ctx.lineWidth = 1;
+  for (let r = 1; r < ROWS; r++) { const y = sy - sill / 2 - r * L.wch; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
   // table: paper with a fine grid
   ctx.fillStyle = PAPER; ctx.fillRect(0, L.tableTop, W, view);
   ctx.strokeStyle = 'rgba(39,36,44,0.16)';
@@ -215,7 +288,9 @@ export function drawScene(ctx, S, L, V) {
     items.push({ k: 'v', v, x, z });
   }
   // window, far first
-  items.sort((a, b) => (b.z || 0) - (a.z || 0) || (a.k === 'v') - (b.k === 'v'));
+  const husk = (it) => it.k === 'v' && it.v.state === 'husk';
+  const backZ = (it) => (it.z || 0) + (husk(it) ? U / 2 : 0); // a husk stands behind the living things of its row
+  items.sort((a, b) => backZ(b) - backZ(a) || (a.k === 'v') - (b.k === 'v'));
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, view); ctx.clip();
   for (const it of items) {
     if (it.k === 'f') continue;
@@ -223,11 +298,13 @@ export function drawScene(ctx, S, L, V) {
     const sc = depthScale(it.z);
     // nothing may stick out of the top of the window: a far figure is held to the room above its feet
     if (it.k === 'v') {
-      const want = cw * 0.95 * sc, s = Math.min(want, Math.max(want * 0.35, (py - 2) / 1.95));
+      const s = cw * FIG_W * sc;
+      if (husk(it)) { ctx.save(); ctx.globalAlpha = 0.5; }
       shadow(ctx, px, py, s * 1.4);
-      drawUsher(ctx, it.v, px, py, s, it.v.state === 'walk' ? it.z / U * 6 : 0, wobbleOf(V.anim, it.v.id, V.now), it.v.state === 'husk');
+      drawUsher(ctx, it.v, px, py, s, it.v.state === 'walk' ? it.z / U * 6 : 0, wobbleOf(V.anim, it.v.id, V.now), husk(it));
+      if (husk(it)) ctx.restore();
     } else {
-      const want = cw * 0.62 * sc * (it.t.fix && it.t.fix.kind === 'Rib Fence' ? 2.4 : 1), s = Math.min(want, Math.max(want * 0.5, (py - 2) / 0.95));
+      const s = cw * 0.62 * sc * (it.t.fix && it.t.fix.kind === 'Rib Fence' ? 2.4 : 1);
       shadow(ctx, px, py, s);
       thingAt(ctx, V, it.t, px, py, s, it.t.mode === 'walk' ? (it.t.x + it.t.z) / U * 7 : 0);
     }
@@ -235,15 +312,26 @@ export function drawScene(ctx, S, L, V) {
   ctx.restore();
   // table miniatures, each drawn inside its cell and never over the trays
   ctx.save(); ctx.beginPath(); ctx.rect(0, L.tableTop, W, view); ctx.clip();
-  // on the table, resting Things first and visitors over them, so an Usher is never hidden under what it stands on
-  const tableItems = items.filter((it) => it.k === 't').concat(items.filter((it) => it.k === 'v'));
-  for (const it of tableItems) {
-    if (it.k === 'f') continue;
-    const [px, py0] = tableXY(L, it.x, Math.min(it.z, 8 * U - U / 2));
-    const s = Math.min(cw, ch * 1.15) * 0.78, py = py0 + ch * 0.4;
-    if (it.k === 'v') drawUsher(ctx, it.v, px, py0 + ch * 0.45, ch * 0.46, 0, wobbleOf(V.anim, it.v.id, V.now), it.v.state === 'husk');
-    else thingAt(ctx, V, it.t, px, py, s * (it.t.fix && it.t.fix.kind === 'Rib Fence' ? 2.2 : 1), it.t.mode === 'walk' ? (it.t.x + it.t.z) / U * 7 : 0);
+  // on the table: tiles, then counters, then visitors' discs over them. A counter under a visitor slides toward the far side
+  // of its cell so its rim peeks out from under the disc.
+  const d = pieceSize(L), dv = visitorPieceSize(L);
+  const vis = items.filter((it) => it.k === 'v' && it.v.state === 'walk');
+  const things = items.filter((it) => it.k === 't').sort((a, b) => (b.t.fix ? 1 : 0) - (a.t.fix ? 1 : 0));
+  // husks are landmarks: drawn first, under whatever rests on or near them
+  for (const it of items) if (it.k === 'v' && it.v.state === 'husk') { const [px, py] = tableXY(L, it.x, Math.min(it.z, 8 * U - U / 2)); drawVisitorPiece(ctx, it.v, px, py, dv, 0); }
+  for (const it of things) {
+    let [px, py] = tableXY(L, it.x, Math.min(it.z, 8 * U - U / 2));
+    if (!it.t.fix) for (const vv of vis) {
+      const [vx, vy] = tableXY(L, vv.x, Math.min(vv.z, 8 * U - U / 2));
+      const dx = px - vx, dy = py - vy;
+      if (Math.abs(dx) < dv * 0.5 && Math.abs(dy) < dv * 0.5) {
+        const need = dv / 2 - d / 2 + d * 0.32; // how far the counter's centre must sit from the disc's to show a rim
+        if (dy >= 0 || Math.abs(dy) < 1) py = Math.max(py, vy + need); else py = Math.min(py, vy - need);
+      }
+    }
+    thingAt(ctx, V, it.t, px, py, d, 0, cw);
   }
+  for (const it of vis) { const [px, py] = tableXY(L, it.x, Math.min(it.z, 8 * U - U / 2)); drawVisitorPiece(ctx, it.v, px, py, dv, wobbleOf(V.anim, it.v.id, V.now)); }
   ctx.restore();
   // landing rings
   for (const r of V.anim.rings) {
@@ -272,11 +360,11 @@ function drawFlight(ctx, S, L, V, t, f) {
   const s = Math.min(L.cw, L.ch) * 0.78;
   let tx, tyT, tyW, sc = 1;
   if (f.roof) { tx = L.house.x + L.house.w / 2; tyT = L.sy; tyW = L.sy - L.sill / 2; }
-  else { const c = f.cell % 7, r = Math.trunc(f.cell / 7); tx = (c + 0.5) * L.cw; tyT = L.tableTop + (r + 0.5) * L.ch; tyW = L.sy - L.sill / 2 - (r + 0.5) * L.ch; sc = depthScale((r + 0.5) * U); }
+  else { const c = f.cell % 7, r = Math.trunc(f.cell / 7); tx = (c + 0.5) * L.cw; tyT = L.tableTop + (r + 0.5) * L.ch; tyW = L.sy - L.sill / 2 - (r + 0.5) * L.wch; sc = depthScale((r + 0.5) * U); }
   const [sx, syy] = slotCentre(L, f.from === 'sack' ? 'tool' : 'shelf', f.from === 'sack' ? 0 : f.from);
   // table: an arc from the tray, its shadow already on the target
-  ctx.save(); ctx.globalAlpha = 0.25 + 0.5 * p; ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(tx, tyT + s * 0.3, s * 0.3 * (0.4 + 0.6 * p), s * 0.12, 0, 0, 7); ctx.fill(); ctx.restore();
-  drawForm(ctx, t, lerp(sx, tx, p), lerp(syy, tyT + s * 0.4, p) - Math.sin(p * Math.PI) * L.ch * 2, s, 0);
+  ctx.save(); ctx.globalAlpha = 0.25 + 0.5 * p; ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(tx, tyT + 2, s * 0.32 * (0.4 + 0.6 * p), s * 0.2, 0, 0, 7); ctx.fill(); ctx.restore();
+  drawCounter(ctx, t, lerp(sx, tx, p), lerp(syy, tyT, p) - Math.sin(p * Math.PI) * L.ch * 2, pieceSize(L) * (1 + 0.35 * Math.sin(p * Math.PI)));
   // window: it falls out of the sky onto the same column
   const ws = L.cw * 0.62 * sc;
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, L.W, L.view + L.sill); ctx.clip();

@@ -41,6 +41,23 @@
    Untouched, they sit at about 130, 160, 195 and 225 s. The scripted first-fish night aims at cells 45 and 31 now (the Usher is faster).
    `tools/bots.mjs` gained a Newcomer bot (the newcomer script's policy in node) and the target measure (see part 6).
 
+### Parts 2 to 5: decisions builder two made
+5. The ghost hand counts game ticks (78 ticks a pass, a new pass 240 ticks after the last began), never wall time, so aim time and
+   `?speed` cannot change what it teaches. It hides while the player drags. It aims at the cell the visitor will be in 16 ticks later
+   (the 12 tick flight plus a beat to let go): the same cell the newcomer script and the bots use.
+6. The finger on the sill also stops once anything has come home (not only once the latch was opened), so it is the first guest only.
+7. Table pieces: a counter is `min(0.7 cw, 0.92 ch)` across (27.7 px at 360x640, 39 px at 390x844); a visitor's disc
+   `min(0.92 cw, 1.2 ch)`. A counter under a visitor's disc slides toward the far edge of its cell (or the near edge, if the visitor is
+   farther) until a third of it shows. The visitor disc has two eye dots on the house side, so it reads as facing home. A husk on the
+   table is a pale dashed disc with a small signpost. A fixture tile spans its cells (a Rib Fence is one long tile) and carries the old
+   upright fixture drawing small inside it.
+8. The window's sky strip breaks "depth projects to EQUAL distances on either side of the sill". It cannot be had otherwise: the window
+   and table are the same height, and an Usher in the far row needs about 55 px above its feet. The window's rows are now `wch`, the
+   table's `ch` (35.6 against 42.4 px at 390x844; 23.2 against 30.1 at 360x640): the same proportion everywhere, x still shared, so a
+   Thing is still straight above its piece and the order of depths is the same. ENGINEERING 5 says so; `test/play.mjs` checks it row
+   for row. The director may prefer a smaller Usher and a thinner sky: the lever is `FIG_W` in `layout.js`.
+9. The far figure squeeze (decision 25's companion fix) is gone: with the sky strip nothing is cut off, so nothing is squeezed.
+
 ## Part 4: the browser run and what I saw (2 Dec, 15:20 UTC)
 `test/play.mjs` once at 390x844 and 360x640: 23 passed, 5 failed. Shots in `/tmp/imago-m1/shots/`.
 - `*-1-first-second.png`: the empty night plain over a blank paper table, the house on the sill, an empty shelf, the sack. Quiet, readable, and EMPTY: nothing on screen says "drag the sack" until the ghost hand at 6 s.
