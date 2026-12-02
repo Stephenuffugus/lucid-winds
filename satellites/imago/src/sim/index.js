@@ -9,3 +9,4 @@ export { nameOf, formName, formsOf, ordinal, whereOf } from './names.js';
 export { footprint, visitorCells } from './impact.js';
 export { roomTelling } from './commands.js';
 export { moodOf } from './guests.js';
+export { litAt, litMap, lampCells } from './light.js';

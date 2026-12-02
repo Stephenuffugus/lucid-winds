@@ -11,7 +11,7 @@ export function newWorld(seed, night = 1) {
     visitors: {}, visitorIds: [],
     shelf: new Array(7).fill(0), jar: 0, guests: [], latchOpen: false, admitAt: 0, admitNext: 0,
     setting: 'proper', rude: 0, rudeMax: 1, sackLegs: null,
-    tools: { sack: { sat: [] }, shelf: { sat: [], bent: false, cycle: null } }, throwReadyAt: 0, flights: [], parcels: [], visitorParcels: [],
+    tools: { sack: { sat: [] }, shelf: { sat: [], bent: false, cycle: null }, lamp: { sat: [] } }, lamp: { cell: -1, bent: false, movedAt: -1 }, throwReadyAt: 0, flights: [], parcels: [], visitorParcels: [],
     schedule: scheduleFor(night),
     events: [], log: { tonight: [], last: [] }, brood: {},
     stats: { born: 0, throws: 0, roofThrows: 0, hits: 0, lays: 0, homecomings: 0, emptied: 0, sat: 0, evicted: 0 },

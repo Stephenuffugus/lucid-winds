@@ -585,5 +585,111 @@ t('M4.1 the week: next only after dawn, the same plain, ids go on, guests wait, 
   eq(S.night, 7); toEnd(S); ok(!check(S, { k: 'next' }), 'no eighth night');
 });
 
+import { litAt, lampCells } from '../src/sim/index.js';
+const night2 = (seed = 1) => { const S = newWorld(seed, 2); S.schedule = []; return S; };
+const usherAt = (S, type, c, r) => { spawn(S, { type, col: c, cross: 0 }); const v = S.visitors[S.visitorIds[S.visitorIds.length - 1]]; v.x = c * U + U / 2; v.z = r * U + U / 2; v.speed = 0; return v; };
+
+t('M4.2 the lamp: night two only; a 3x3 patch clipped at the edges; moved, not copied; Bent lights the row; one litAt', () => {
+  const S1 = quiet(); ok(!check(S1, { k: 'lamp', cell: 20 }), 'no lamp on night one');
+  const S = night2(); eq(S.lamp.cell, -1); eq(lampCells(S), []);
+  ok(apply(S, { k: 'lamp', cell: cellOf(3, 3) })); eq(lampCells(S).length, 9); ok(litAt(S, cellOf(4, 4)) && !litAt(S, cellOf(5, 3)));
+  ok(apply(S, { k: 'lamp', cell: 0 })); eq(lampCells(S), [0, 1, 7, 8], 'clipped at the corner'); ok(!litAt(S, cellOf(3, 3)), 'moved, not copied');
+  ok(apply(S, { k: 'lamp', cell: 55 })); eq(lampCells(S), [47, 48, 54, 55]);
+  S.lamp.bent = true; ok(apply(S, { k: 'lamp', cell: cellOf(2, 4) })); eq(lampCells(S), [28, 29, 30, 31, 32, 33, 34], 'Bent: the full row');
+  ok(!S.log.tonight.some((c) => c.k === 'throw'), 'the lamp is no throw');
+});
+
+t('M4.2 Light fires once per exposure: an Egg hatches on purpose (a Walker, its traits kept); a Lantern Fish lights five cells for 20 s', () => {
+  const S = night2();
+  const e = put(S, 'Egg', 1, 4, { traits: ['Heavy', 'Sharp'] });
+  const f = put(S, 'Fish', 5, 4);
+  apply(S, { k: 'lamp', cell: cellOf(1, 4) });
+  watch(S, 1);
+  eq([e.fam, e.traits], ['Walker', ['Heavy', 'Sharp', 'Hollow']], 'hatched with all its traits (and Egg\'s own as it leaves Egg)');
+  eq(evs.filter((x) => x.t === 'become' && x.contact === 'Light').length, 1);
+  apply(S, { k: 'lamp', cell: cellOf(5, 4) });
+  watch(S, 1);
+  eq(f.fix && f.fix.kind, 'Lantern Fish');
+  ok(litAt(S, cellOf(5, 4)) && litAt(S, cellOf(5, 6) - 0) === false && litAt(S, cellOf(6, 4)));
+  apply(S, { k: 'lamp', cell: cellOf(0, 0) });
+  ok(litAt(S, cellOf(5, 5)) && litAt(S, cellOf(4, 4)) && litAt(S, cellOf(5, 3)) && !litAt(S, cellOf(4, 5)), 'its own cell and the four beside it');
+  watch(S, 600);
+  eq([f.fam, f.fix], ['Fish', null], 'after 20 s it curls back into a Fish');
+  ok(!litAt(S, cellOf(5, 5)));
+  const w = put(S, 'Tuber', 3, 6), u = put(S, 'Tuber', 2, 6);
+  apply(S, { k: 'lamp', cell: cellOf(3, 6) }); watch(S, 2);
+  eq([w.variant, u.variant], ['Watcher', 'Watcher']);
+  eq(evs.filter((x) => x.t === 'become' && x.contact === 'Light').length, 2, 'once, not every tick');
+});
+
+t('M4.2 a fresh deliberate use is a new contact; leaving the light clears the latch; a Watcher shows the stacks in its row', () => {
+  const S = night2();
+  const f = put(S, 'Fish', 2, 2);
+  apply(S, { k: 'lamp', cell: cellOf(2, 2) }); watch(S, 601);
+  eq([f.fam, f.fix, f.latch.light], ['Fish', null, true], 'back to a Fish under the lamp: already lit, no second contact');
+  watch(S, 30); eq(f.fix, null);
+  apply(S, { k: 'lamp', cell: cellOf(2, 3) }); watch(S, 1);
+  eq(f.fix && f.fix.kind, 'Lantern Fish', 'moving the lamp is a fresh use');
+  const S2 = night2();
+  const w = put(S2, 'Tuber', 0, 5, { variant: 'Watcher' });
+  const v = usherAt(S2, 'Usher', 4, 5), v2 = usherAt(S2, 'Usher', 4, 6);
+  watch(S2, 1); eq([v.seen, v2.seen], [w.id, 0]);
+});
+
+t('M4.3 the Moth Choir: Egg x4, solid only where light falls; a throw in the dark passes through and still lands on the cell', () => {
+  const S = night2();
+  const m = usherAt(S, 'Moth Choir', 3, 5);
+  eq([m.kind, m.want, m.stack.map((id) => S.things[id].fam)], ['moths', 'lamp', ['Egg', 'Egg', 'Egg', 'Egg']]);
+  watch(S, 1); eq(m.solid, false);
+  apply(S, { k: 'throw', from: 'sack', cell: cellOf(3, 5) });
+  watch(S, 13);
+  eq(m.stack.length, 4, 'no lay in the dark'); ok(evs.some((x) => x.t === 'through' && x.visitor === m.id));
+  const land = evs.find((x) => x.t === 'land'); eq(land.cell, cellOf(3, 5), 'it lands on the cell');
+  apply(S, { k: 'lamp', cell: cellOf(3, 6) }); watch(S, 30); eq(m.solid, true);
+  apply(S, { k: 'throw', from: 'sack', cell: cellOf(3, 5) }); watch(S, 13);
+  eq(m.stack.length, 3, 'in the light it lays');
+});
+
+t('M4.3 the Moth Choir walks toward the lamp\'s column, else to the door; it squats on the lamp; evicted, the lamp comes back Bent', () => {
+  const S = night2();
+  apply(S, { k: 'lamp', cell: cellOf(6, 4) });
+  spawn(S, { type: 'Moth Choir', col: 1, cross: 1500 });
+  const m = S.visitors[S.visitorIds[0]];
+  let firstRow0 = -1;
+  until(S, () => { const r = Math.trunc(m.z / U); if (firstRow0 < 0 && r === 0) firstRow0 = Math.trunc(m.x / U); return m.state === 'sit'; }, 1600);
+  eq(firstRow0, 6, 'reached row 0 in the lamp\'s column'); eq(m.state, 'sit'); eq(S.tools.lamp.sat, [m.id]);
+  ok(S.tick - 1 <= 1500 + 1, 'in time'); eq(lampCells(S), [], 'a sat-on lamp lights nothing');
+  ok(!check(S, { k: 'lamp', cell: 3 }), 'the lamp cannot be moved while sat on');
+  for (let i = 0; i < 10 && m.state === 'sit'; i++) { apply(S, { k: 'throw', from: 'sack', roof: true }); watch(S, 25); }
+  eq(m.state, 'gone'); eq(S.lamp.bent, true); eq(lampCells(S), [28, 29, 30, 31, 32, 33, 34], 'Bent: a full row');
+  const S2 = night2();
+  spawn(S2, { type: 'Moth Choir', col: 1, cross: 1500 });
+  const m2 = S2.visitors[S2.visitorIds[0]]; let col0 = -1;
+  until(S2, () => { if (col0 < 0 && Math.trunc(m2.z / U) === 0) col0 = Math.trunc(m2.x / U); return m2.state === 'sit'; }, 1600);
+  eq([col0, m2.state], [1, 'sit'], 'no lamp: to the door, down its own column');
+});
+
+t('M4.3 night two: three Ushers and three Moth Choirs, every one can reach the house by 230 s wherever the lamp is', () => {
+  const lines = scheduleFor(2);
+  eq(lines.filter((e) => e.type === 'Usher').length, 3); eq(lines.filter((e) => e.type === 'Moth Choir').length, 3);
+  for (const lampCol of [-1, 0, 6]) {
+    const S = newWorld(1, 2);
+    if (lampCol >= 0) apply(S, { k: 'lamp', cell: cellOf(lampCol, 4) });
+    while (S.tick < 6900) step(S);
+    eq(S.visitorIds.map((v) => S.visitors[v].state), ['sit', 'sit', 'sit', 'sit', 'sit', 'sit'], 'lamp column ' + lampCol);
+  }
+});
+
+t('M4.3 a Moth Choir\'s husk is a streetlamp: it lights its cell for good', () => {
+  const S = night2();
+  const m = usherAt(S, 'Moth Choir', 2, 4);
+  apply(S, { k: 'lamp', cell: cellOf(2, 4) }); watch(S, 1);
+  for (let i = 0; i < 6 && m.state === 'walk'; i++) { apply(S, { k: 'throw', from: 'sack', cell: cellOf(2, 4) }); watch(S, 25); }
+  eq(m.state, 'husk');
+  apply(S, { k: 'lamp', cell: 55 }); watch(S, 1);
+  ok(litAt(S, cellOf(2, 4)) && !litAt(S, cellOf(2, 3)), 'its cell only');
+  while (!S.over) step(S); step(S, [{ k: 'next' }]); ok(litAt(S, cellOf(2, 4)), 'and the next night');
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

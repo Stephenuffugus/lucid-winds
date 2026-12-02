@@ -1,6 +1,7 @@
 // The only inputs. check() never changes anything; apply() logs what it accepts.
 import { CELLS } from './fixed.js';
-import { FLIGHT, RECOVERY, PHASE, MAX_THINGS } from './rules.js';
+import { FLIGHT, RECOVERY, PHASE, MAX_THINGS, LAMP_NIGHT } from './rules.js';
+import { placeLamp } from './light.js';
 import { newThing, activeCount, ev } from './world.js';
 import { pointable } from './guests.js';
 import { canNext, nextNight } from './night.js';
@@ -15,6 +16,7 @@ export function check(S, cmd) {
   if (cmd.k === 'latch') return typeof cmd.open === 'boolean';
   if (cmd.k === 'admit') return S.guests.indexOf(cmd.id) >= 0;
   if (cmd.k === 'point') return Number.isInteger(cmd.slot) && cmd.slot >= 0 && cmd.slot < S.shelf.length && !!roomTelling(S) && pointable(S, cmd.slot);
+  if (cmd.k === 'lamp') return S.night >= LAMP_NIGHT && okCell(cmd.cell) && !S.tools.lamp.sat.length && S.tick < PHASE.dawn;
   if (cmd.k !== 'throw') return false;
   if (S.tick < S.throwReadyAt) return false;
   if (S.tick + FLIGHT >= PHASE.dawn) return false;
@@ -28,6 +30,7 @@ export function apply(S, cmd) {
   if (!check(S, cmd)) return false;
   if (cmd.k === 'next') { nextNight(S); S.log.tonight.push({ tick: 0, k: 'next' }); return true; }
   if (cmd.k === 'latch') { S.latchOpen = cmd.open; if (cmd.open && S.admitAt < S.tick) S.admitAt = S.tick; ev(S, { t: 'latch', open: cmd.open }); }
+  else if (cmd.k === 'lamp') placeLamp(S, cmd.cell);
   else if (cmd.k === 'admit') { S.admitNext = cmd.id; }
   else if (cmd.k === 'point') { const g = roomTelling(S); g.gTell.slot = cmd.slot; ev(S, { t: 'point', id: g.id, slot: cmd.slot }); }
   else {

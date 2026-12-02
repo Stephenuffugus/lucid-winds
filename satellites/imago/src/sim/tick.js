@@ -11,6 +11,7 @@ import { moveStep } from './movers.js';
 import { parcelStep } from './place.js';
 import { spillStep } from './containers.js';
 import { phaseOf, dawn } from './night.js';
+import { lightStep } from './light.js';
 
 export function step(S, cmds) {
   if (S.over) { // only {k:"next"} is heard after dawn; it starts the next night and that call ticks nothing
@@ -29,6 +30,7 @@ export function step(S, cmds) {
     bentStep(S);
     guestStep(S);
     copyStep(S);
+    lightStep(S);
     soilStep(S);
     ageStep(S);
     moveStep(S);

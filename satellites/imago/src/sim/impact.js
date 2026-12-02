@@ -4,6 +4,7 @@ import { LEAVES, LAY_COOLDOWN, VISITORS, BENT_EVERY, MAX_THINGS } from './rules.
 import { ev, activeCount } from './world.js';
 import { findCell, restAt, placeOrParcel, rowBehind, arrive, duskParcel } from './place.js';
 import { release } from './containers.js';
+import { bendLamp, litMap } from './light.js';
 
 export function footprint(gen, cell) {
   const c0 = colOf(cell), r0 = rowOf(cell), out = [];
@@ -49,6 +50,7 @@ export function lay(S, v, striker, intended) {
       S.stats.evicted++;
       ev(S, { t: 'evicted', visitor: v.id });
       if (v.want === 'shelf') bendShelf(S);
+      if (v.want === 'lamp') bendLamp(S);
     } else {
       v.state = 'husk';
       ev(S, { t: 'husk', visitor: v.id });
@@ -77,9 +79,11 @@ export function landFlights(S) {
     }
     const fp = footprint(t.gen, f.cell);
     const hits = [];
+    const lit = litMap(S);
     for (const vid of S.visitorIds) {
       const v = S.visitors[vid];
       if (v.state !== 'walk') continue;
+      if (v.kind === 'moths' && !lit[cellAt(v.x, v.z)]) { ev(S, { t: 'through', visitor: v.id, id: t.id }); continue; } // dark: a throw passes through
       if (visitorCells(v).some((c) => fp.indexOf(c) >= 0)) hits.push(vid);
     }
     for (const vid of hits) { S.stats.hits++; const v = S.visitors[vid]; lay(S, v, t, rowBehind(cellAt(v.x, v.z))); }

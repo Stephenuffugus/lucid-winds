@@ -19,9 +19,12 @@ export function spawn(S, e) {
   const def = VISITORS[e.type];
   const id = S.nextId++;
   const x = cx(e.col), z = 8 * U - U / 2;
-  const speed = e.cross > 0 ? speedFor(pathLength(S, x, z), e.cross) : def.speed;
+  // a Moth Choir walks to the lamp's column first, wherever the lamp is: timed on its longest such walk (col to an edge column,
+  // back along row 0 to the door), so it can reach the house in `cross` ticks wherever the lamp is put
+  const len = def.kind === 'moths' ? (Math.max(e.col, 6 - e.col) + 3 + 7) * U + U / 2 : pathLength(S, x, z);
+  const speed = e.cross > 0 ? speedFor(len, e.cross) : def.speed;
   const v = { id, type: e.type, stack: [], want: def.want, x, z, col: e.col, speed, cross: e.cross || 0,
-    state: 'walk', layAt: 0, size: 0, slowUntil: 0, tx: -1, tz: -1, born: S.tick };
+    kind: def.kind, solid: def.kind !== 'moths', seen: 0, state: 'walk', layAt: 0, size: 0, slowUntil: 0, tx: -1, tz: -1, born: S.tick };
   S.visitors[id] = v;
   S.visitorIds.push(id);
   for (const fam of def.stack) v.stack.push(newThing(S, fam, { owner: { k: 'in', at: id } }).id);

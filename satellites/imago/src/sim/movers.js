@@ -12,11 +12,13 @@ import { pickup } from './containers.js';
 const INF = 9999;
 const blocked = (S, cell) => { const id = S.occ[cell]; return id !== 0 && !!S.things[id].fix && S.things[id].fix.blocks; };
 
-export function buildField(S) {
+export function buildField(S) { S.field = fieldTo(S, DOOR_CELL); S.fieldDirty = false; }
+// a distance field to any cell over cells not blocked (the door's, or a Moth Choir's target in row 0 under the lamp)
+function fieldTo(S, targets) {
   const d = new Array(CELLS).fill(INF);
-  if (!blocked(S, DOOR_CELL)) {
-    d[DOOR_CELL] = 0;
-    const q = [DOOR_CELL];
+  const q = [];
+  for (const target of [].concat(targets)) if (!blocked(S, target)) { d[target] = 0; q.push(target); }
+  {
     for (let i = 0; i < q.length; i++) {
       const cell = q[i], c = colOf(cell), r = rowOf(cell);
       for (const [dc, dr] of [[0, 1], [-1, 0], [1, 0], [0, -1]]) {
@@ -27,24 +29,40 @@ export function buildField(S) {
       }
     }
   }
-  S.field = d; S.fieldDirty = false;
+  return d;
+}
+// A Moth Choir walks toward the lamp's column: while it is outside that column and above row 0, and the lamp is on the board, it
+// follows a field to the nearest cell of the lamp's column; in the column (then straight down it), in row 0, or with no lamp (or no
+// way to the column), it follows the door's field. Derived, never saved.
+let mothCache = { field: null, target: -1, d: null };
+function moverField(S, m) {
+  if (m.kind !== 'moths' || !S.lamp || S.lamp.cell < 0) return S.field;
+  const cell = cellAt(m.x, m.z);
+  const target = colOf(S.lamp.cell);
+  if (rowOf(cell) === 0 || colOf(cell) === target) return S.field;
+  if (mothCache.field !== S.field || mothCache.target !== target) {
+    const col = []; for (let r = 0; r < ROWS; r++) col.push(cellOf(target, r));
+    mothCache = { field: S.field, target, d: fieldTo(S, col) };
+  }
+  return mothCache.d[cell] < INF ? mothCache.d : S.field;
 }
 
 const greedyOf = (cell) => { const c = colOf(cell), r = rowOf(cell), toward = c < 3 ? 1 : c > 3 ? -1 : 0; return r > 0 ? cellOf(c, r - 1) : cellOf(c + toward, r); };
 // The next cell toward the door, or -1: no path (the no-path rule, handoff 4.11). A mover standing on a cell that a blocking
 // fixture now covers steps off it onto the neighbour nearest the door. A Slick mover walks straight (it slides past fixtures).
-function nextCell(S, cell, slick) {
+function nextCell(S, cell, slick, F) {
+  F = F || S.field;
   const c = colOf(cell), r = rowOf(cell), toward = c < 3 ? 1 : c > 3 ? -1 : 0;
   if (slick) return greedyOf(cell);
   const cands = [[c, r - 1], [c + (toward || -1), r], [c - (toward || -1), r], [c, r + 1]];
-  const d = S.field[cell];
+  const d = F[cell];
   if (d >= INF) {
     if (!blocked(S, cell)) return -1;
     let best = -1;
-    for (const [cc, rr] of cands) if (inBoard(cc, rr) && S.field[cellOf(cc, rr)] < INF && (best < 0 || S.field[cellOf(cc, rr)] < S.field[best])) best = cellOf(cc, rr);
+    for (const [cc, rr] of cands) if (inBoard(cc, rr) && F[cellOf(cc, rr)] < INF && (best < 0 || F[cellOf(cc, rr)] < F[best])) best = cellOf(cc, rr);
     return best;
   }
-  for (const [cc, rr] of cands) if (inBoard(cc, rr) && S.field[cellOf(cc, rr)] === d - 1) return cellOf(cc, rr);
+  for (const [cc, rr] of cands) if (inBoard(cc, rr) && F[cellOf(cc, rr)] === d - 1) return cellOf(cc, rr);
   return greedyOf(cell);
 }
 // The blocking fixture a visitor squeezes through: the first one on its straight route to the door (there always is one when it
@@ -68,7 +86,7 @@ function moveMover(S, m, speed, slick) {
       else if (m.z !== ccz) { m.tx = m.x; m.tz = ccz; }
       else if (cell === DOOR_CELL) { m.tx = DOOR_X; m.tz = 0; }
       else {
-        const n = nextCell(S, cell, slick);
+        const n = nextCell(S, cell, slick, moverField(S, m));
         if (n < 0) { m.stuck = true; return false; }
         m.tx = cx(colOf(n)); m.tz = cz(rowOf(n));
       }

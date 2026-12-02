@@ -2,6 +2,10 @@
 `node test/sim.mjs` grows an "M4.n" section per part.
 - [x] 0. The woken Sleeper's 5 sittings traced: its own roof vines slow the last Ushers (NOTES, two lines). No code.
 - [x] 1. The week (`night.js` `nextNight`, `nights/index.js` `scheduleFor`): `{k:"next"}` after dawn, nights 1 to 7 on the same plain.
+- [x] 2. The Lamp and Light (`src/sim/light.js`: `litAt`, `litMap`, `lampCells`, `lightStep`): `{k:"lamp", cell}` from night 2; Light
+      once per exposure; Egg (hatches on purpose), Tuber (Watcher: `v.seen`), Fish (Lantern Fish) built.
+- [x] 3. The Moth Choir (`rules.js` VISITORS, `movers.js` `moverField`): solid only in light (`v.solid`), walks to the lamp's column,
+      squats on the lamp, Bent lamp lights a row, husk is a streetlamp. Night 2: three Ushers, three Moth Choirs (`nights/n2.js`).
 
 **2 Dec 2026, 21:40 UTC (the director):** M3 is in (all eight parts, sim 36/36, fuzz 1000 clean before the speed change and 150 after). `WALK` is 1638 so the first homecomer is a Walker. The 3D window draws The Spare Room (a drawer in its belly), The Previous Version (a pale slab) and guests' moods. Next: the pictures M3 still lacks in 3D (tell, warning, fold, the turn at a husk), then the second night.
 
