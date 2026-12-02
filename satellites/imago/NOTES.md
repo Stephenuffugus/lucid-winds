@@ -514,18 +514,18 @@ night 2: tick  cell  from   what was thrown (#id)                 | night 3: tic
          120   24    sack   Potato, gen 1 (#34)                   |         120   24    held: 64 Things already on the plain
          630   52    shelf  Legged Slick Bones, gen 3 (#16)       |         630   52    held: 64 Things already on the plain
          675   52    shelf  Legged Hollow Shadowed Fish, gen 2 (#3|         675   52    held: 64 Things already on the plain
-         720   52    shelf  Sharp Slick Rooting Walker, gen 2 (#29|         720   52    held: 64 Things already on the plain
-         1530  51    shelf  Hollow Slick Rooting Walker, gen 2 (#2|         1530  51    Hollow Shadowed Slick Walker, 2nd generation (#145, of #28), hit 1, 1 laid
-         1575  51    shelf  Walker, gen 2 (#40)                   |         1575  51    Hollow Shadowed Slick Walker, 2nd generation (#146, of #40), hit 1, 1 laid
-         1620  51    shelf  Legged Slick Bones, gen 4 (#16)       |         1620  51    Legged Slick Bones, 4th generation (#147, of #16), hit 1, 1 laid
-         1665  51    shelf  Legged Hollow Shadowed Fish, gen 3 (#3|         1665  51    Legged Hollow Shadowed Lantern Fish, 3rd generation (#148, of #30), hit 1, 1 laid
-         2745  50    shelf  Legged Egg, gen 2 (#39)               |         2745  50    Legged Egg, 2nd generation (#155, of #39), hit 1, 1 laid
-         2790  50    shelf  Slick Rooting Spare Room, gen 2 (#20) |         2790  50    Hollow Shadowed Slick Spare Room, 2nd generation (#156, of #20), hit 1, 1 laid
+         1665  51    shelf  Legged Hollow Shadowed Fish, gen 3 (#3|         1665  51    held: 64 Things already on the plain
+         2745  50    shelf  Legged Egg, gen 2 (#39)               |         2745  50    held: 64 Things already on the plain
+         2790  50    shelf  Slick Rooting Spare Room, gen 2 (#20) |         2790  50    held: 64 Things already on the plain
+         2835  50    shelf  Hollow Slick Rooting Spare Room, gen 3|         2835  50    held: 64 Things already on the plain
+         3330  54    shelf  Slick Hollow Walker, gen 2 (#50)      |         3330  54    Slick Hollow Walker, 2nd generation (#156, of #50), hit 1, 1 laid
+         3375  54    shelf  Slick Rooting Legged Sitter, gen 3 (#2|         3375  54    Slick Rooting Legged Sitter, 3rd generation (#157, of #29), hit 1, 1 laid
+         3420  53    shelf  Legged Slick Bones, gen 5 (#16)       |         3420  53    Slick Bones, 5th generation (#158, of #16), hit 1, 1 laid
 ```
 Every night-3 fall sits on the tick and the cell of a night-2 throw, as a new id with `echo of` the original. Held lines are the
-64 cap (decision 18): on this run 9 of 23 echoes fell and 14 were held. A fall can differ from its snapshot because it lands on
-tonight's board: #145 landed on a Previous Version in row 7 and copied its traits the same tick; #148 landed in the lamp's light and
-became a Lantern Fish.
+64 cap (decision 18): on this run 12 of 23 echoes fell and 11 were held (the first eleven, while the plain was full). A fall can differ
+from its snapshot because it lands on tonight's board: #158 lost Legged and #174 became a Watcher (a Previous Version copied traits
+onto it, the lamp lit it) in the same tick it landed; #165 landed in the lamp's light and became a Lantern Fish.
 
 ## The bots across three nights (`node tools/week.mjs 3`, seeds 1 to 3, mean; every thrower also uses the lamp on nights 2 and 3)
 | Bot | night | throws | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (held at 64) | lays by echoes | most Things active |
@@ -539,7 +539,7 @@ became a Lantern Fish.
 | Gardener, spams night 2 | 2 | 20 | 5.3 | 0.7 | 0.7 | 7 of 7 | 1 | - | - | 64 |
 | Gardener, spams night 2 | 3 | 18.7 | 6 | 0 | 16.7 | 7 of 7 | 2.7 | 0 (20) | 0 | 69 |
 | Newcomer | 2 | 22.7 | 6 | 0 | 21.7 | 7 of 7 | 7.7 | - | - | 57 |
-| Newcomer | 3 | 22.7 | 6 | 0 | 23 | 7 of 7 | 1.3 | 8.3 (14.3) | 7.7 | 67 |
+| Newcomer | 3 | 22 | 6 | 0 | 22.3 | 7 of 7 | 1.7 | 10.3 (12.3) | 8.7 | 68 |
 | Sleeper | 1 / 2 / 3 | 0 | 0 | 7 / 6 / 6 | 0 | 0 | 0 | 0 | 0 | 0 |
 (The "spams night 2" Gardener's night 1 is the Gardener's. Night 2 visitors are six: three Ushers, three Moth Choirs.)
 
@@ -549,7 +549,7 @@ it cannot throw at all (0 throws), is sat on 4.7 times, and none of its 12 recor
 Gardener who spams only night 2 records 20 throws and gets 0 echoes on night 3 (all held), against 6 falls and 4 lays for the Gardener
 who gardened. So "a panicked night is tomorrow's potato storm" does not happen here: the panicked night fills the plain and the storm
 never comes. **The design question this raises, for the director:** the 64 cap is binding for every player by night 3 (most active
-Things 57 to 70 for every thrower), and it swallows most of the sky (the Newcomer: 8 of 22 fell). Options: echoes do not count
+Things 57 to 70 for every thrower), and it swallows much of the sky (the Newcomer: 10 of 23 fell). Options: echoes do not count
 against the cap; potatoes that become Doormats curl back into nothing at dawn; or a held echo waits as a dusk parcel. Not changed.
 Also seen: the Spammer and Gardener empty only 3 to 6 of night 2's six visitors; the Moth Choirs are hard to hit (solid only in the
 lamp's patch, and the bots move the lamp onto them every half second, which also steers them).

@@ -13,6 +13,10 @@
       panel); the lit wash on table and flat window; the Moth Choir as a cloud of small wings (faint in the dark, solid in light),
       its husk a streetlamp; the hand of the room above crossing the flat window; "Next night" beside "Again" at dawn (not after 7).
 - [x] 5. Save schema 2 (`world.js` `SCHEMA`, `save.js` `resume`): night, sky, draft, lamp, Bent lamp ride in the save; schema 1 starts a new week.
+- Tools: `node tools/echo.mjs [seed] [bot]` (night 2's throws beside night 3's falls), `node tools/week.mjs [seeds]` (the bots
+  across three nights). Proof: `node test/sim.mjs` 53/53; play (flat) 44/44; fuzz: see the last line of NOTES ("Fuzz, M4").
+- Open for the director: the 64 cap swallows most of the sky by night 3 (NOTES, the bots); the flat pictures of the hand, the lit
+  patch and the Moth Choir are weak (NOTES, Browser); the 3D window knows none of M4 ("For the 3D window").
 
 **2 Dec 2026, 21:40 UTC (the director):** M3 is in (all eight parts, sim 36/36, fuzz 1000 clean before the speed change and 150 after). `WALK` is 1638 so the first homecomer is a Walker. The 3D window draws The Spare Room (a drawer in its belly), The Previous Version (a pale slab) and guests' moods. Next: the pictures M3 still lacks in 3D (tell, warning, fold, the turn at a husk), then the second night.
 
