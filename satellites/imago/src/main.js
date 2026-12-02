@@ -131,9 +131,17 @@ function frame(now) {
   nextBtn.style.display = canNext ? 'block' : 'none';
   again.style.right = canNext ? 'calc(50% + 4px)' : '12px'; // at dawn: Next night beside Again (after night seven, only Again)
   const V = { now, alpha: Math.min(1, acc / TICK_MS), prev, anim: A, drag, teach, footLine: S.over ? '' : DEV_LINE, win3d: win && !win.isOff() ? win : null };
-  if (V.win3d) win.render(S, L, V);
-  drawScene(ctx, S, L, V);
-  sound.frame(S, now, L); sound.draw(ctx, S, L); // sound: guests knock on the picture's beats; the speaker
+  // A picture that fails must never stop the night: an error in drawing is noted (window.__imagoDrawErrors), the canvas is set
+  // straight again, and the next frame is asked for whatever happened. (2 Dec: one negative radius froze night three.)
+  try {
+    if (V.win3d) win.render(S, L, V);
+    drawScene(ctx, S, L, V);
+    sound.frame(S, now, L); sound.draw(ctx, S, L); // sound: guests knock on the picture's beats; the speaker
+  } catch (err) {
+    const list = (window.__imagoDrawErrors = window.__imagoDrawErrors || []);
+    if (list.length < 5) { list.push(String(err && err.message || err)); console.error('draw: ' + (err && err.stack || err)); }
+    try { resize(); } catch (_) {}
+  }
   stats.frames++;
   requestAnimationFrame(frame);
 }

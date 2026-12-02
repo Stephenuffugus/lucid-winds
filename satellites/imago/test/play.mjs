@@ -156,6 +156,7 @@ try {
 
     ok(errors.length === 0, `${tag} no page error ${errors.slice(0, 3).join(' | ')}`);
     ok(outside.length === 0, `${tag} no request outside the game's folder ${outside.slice(0, 3).join(' ')}`);
+    { const de = await page.evaluate(() => window.__imagoDrawErrors || []); ok(de.length === 0, `${tag} no drawing error was swallowed ${de.slice(0, 2).join(' | ')}`); }
     await page.close();
   }
   // ---- a private page in a sandboxed frame: storage throws. A whole night must still play, and Again starts night one ----

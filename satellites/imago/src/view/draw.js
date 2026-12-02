@@ -438,7 +438,7 @@ export function drawScene(ctx, S, L, V) {
   if (!V.win3d) for (const h of V.anim.hands) drawSkyHand(ctx, S, L, V, h);
   // landing rings
   for (const r of V.anim.rings) {
-    const p = (V.now - r.t0) / 600;
+    const p = Math.max(0, Math.min(1, (V.now - r.t0) / 600)); // a frame's clock can run behind the tick that made the ring: never a negative radius
     for (const where of (V.win3d ? ['table'] : ['table', 'window'])) {
       const [x, y, w, h] = cellRect(L, r.cell, where);
       ctx.save(); ctx.globalAlpha = (1 - p) * (r.soft ? 0.5 : 0.9); ctx.strokeStyle = r.soft ? PAPER : VERM; ctx.lineWidth = 2;
