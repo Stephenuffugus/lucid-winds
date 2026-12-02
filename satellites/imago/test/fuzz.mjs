@@ -48,7 +48,8 @@ function night(seed, cmdsIn) {
 const N = +(process.argv[2] || 1000);
 let bad = 0, homes = 0, things = 0, lays = 0, sat = 0;
 const t0 = process.hrtime.bigint();
-for (let seed = 1; seed <= N; seed++) {
+const FROM = +(process.argv[3] || 1); // node test/fuzz.mjs 1 730 : just seed 730
+for (let seed = FROM; seed < FROM + N; seed++) {
   try {
     const a = night(seed);
     const h = hash(a.S);

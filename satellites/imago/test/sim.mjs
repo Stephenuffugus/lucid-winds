@@ -532,5 +532,15 @@ t('M3.8 a Nest and a Tree keep their caps even when folded and made again; split
   invariants(S3);
 });
 
+t('M3.2 (fuzz seed 730) a Thing that stopped being a container this tick, passenger still inside, is never picked up', () => {
+  const S = quiet();
+  const r = put(S, 'Walker', 3, 3, { variant: 'The Spare Room' }); r.parked = true;
+  const p = newThing(S, 'Tuber', { owner: { k: 'in', at: r.id } }); r.pay = [p.id];
+  const h = put(S, 'Walker', 3, 6, { traits: ['Hollow'] });
+  r.epTicks = 0; // it sits down (Sitter) on the very tick the Hollow walker reaches its cell
+  let n = 0; while (S.tick < 400) { step(S); invariants(S); if (S.events.some((e) => e.t === 'become' && e.id === r.id)) n++; }
+  eq(n, 1); ok(h.pay.indexOf(r.id) < 0);
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

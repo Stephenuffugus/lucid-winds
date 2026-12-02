@@ -10,7 +10,8 @@ export function pickup(S, t) {
   const id = S.occ[cellAt(t.x, t.z)];
   if (!id || id === t.id) return;
   const p = S.things[id];
-  if (p.fix || p.mode !== 'rest' || p.owner.k !== 'world' || isContainer(p)) return;
+  // never a container, nor a Thing still holding a passenger (one that just stopped being a container spills at the end of the tick)
+  if (p.fix || p.mode !== 'rest' || p.owner.k !== 'world' || isContainer(p) || p.pay.length) return;
   S.occ[p.cell] = 0;
   p.owner = { k: 'in', at: t.id };
   p.mode = 'wait'; p.cell = -1; p.tx = -1; p.tz = -1; p.parked = false;
