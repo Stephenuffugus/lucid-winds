@@ -47,6 +47,8 @@ export function parcelStep(S) {
     const t = S.things[id];
     // dormant tokens and arrivals past the caps wait for dusk, then come back by the same rule
     if (t.owner.dusk && S.tick >= PHASE.visit) { keep.push(id); continue; }
+    // and only while the plain holds fewer than 64 active Things (handoff 4.10): the rest wait for the next dusk (M4)
+    if (t.owner.dusk && activeCount(S) >= MAX_THINGS) { keep.push(id); continue; }
     const cell = findCell(S, t.owner.at);
     if (cell >= 0) { restAt(S, t, cell, true); S.events.push({ t: 'unparcel', id, cell }); } else keep.push(id);
   }

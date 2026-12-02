@@ -1,5 +1,5 @@
 // Phases and dawn (handoff section 8).
-import { PHASE } from './rules.js';
+import { PHASE, BROOD } from './rules.js';
 import { NIGHT } from './fixed.js';
 import { scheduleFor, WEEK } from './nights/index.js';
 import { commitSky } from './echo.js';
@@ -46,6 +46,7 @@ export function nextNight(S) {
       if (t.fix.ret === t.fam) { p.made = 0; t.produced = 0; } // a Tree drops three a night; a Nest's three are three in all
     }
   }
+  for (const r of Object.keys(S.brood)) S.brood[r] = BROOD; // a brood budget is 12 extra descendants per night (handoff 4.10)
   const cy = S.tools.shelf.cycle;
   if (cy) cy.at = Math.max(0, back(cy.at));
   S.events = [];

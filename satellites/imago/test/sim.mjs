@@ -822,5 +822,20 @@ t('M4.2 Bone in light: a Chalk Line three cells long for 20 s; a walker that tou
   until(S, () => b.fix === null, 700); eq(b.fam, 'Bone', 'after 20 s it is a Bone again');
 });
 
+t('M4.1 at dusk waiting parcels come back only while fewer than 64 Things are active; a brood budget is per night', () => {
+  const S = quiet();
+  const ps = []; for (let i = 0; i < 6; i++) { const p = newThing(S, 'Bone'); p.owner = { k: 'parcel', at: 30, dusk: true, why: 'full' }; p.mode = 'wait'; S.parcels.push(p.id); ps.push(p); }
+  for (let i = 0; i < 61; i++) { const th = newThing(S, 'Bone'); th.owner = { k: 'in', at: 0 }; } // stand-ins that are not active
+  while (!S.over) step(S);
+  for (let i = 0; i < 61; i++) { const th = S.things[ps[5].id + 1 + i]; th.owner = { k: 'parcel', at: 0, dusk: true, why: 'full' }; th.mode = 'wait'; S.parcels.push(th.id); }
+  S.parcels.sort((a, b) => a - b);
+  const pa = put(S, 'Plant', 0, 0); S.brood[pa.root] = 0;
+  step(S, [{ k: 'next' }]); S.schedule = [];
+  eq(S.brood[pa.root], 12, 'the budget is 12 again');
+  step(S); step(S);
+  ok(activeCount(S) <= 64, 'no more than 64 active after dusk unpacking (' + activeCount(S) + ')');
+  ok(S.parcels.length > 0, 'the rest wait for the next dusk');
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
