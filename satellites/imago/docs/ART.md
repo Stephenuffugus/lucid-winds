@@ -45,6 +45,8 @@ The cost is the phone's graphics chip: every pixel does real work. The study dra
 stay smooth. The game renderer (below) must do better than the study.
 
 ## 5. From study to game: renderer R1
+**Status, 2 Dec evening:** a first R1 is built and wired to night one (`src/view3d/`, NOTES "R1"): the window is 3D, the table is still the flat board. The cell-by-cell marching below is in; cached far pictures and the 3D table are not.
+
 - **Only what a ray can meet.** The plain is a 7 by 8 grid. For each ray the renderer evaluates only the Things in the cells that
   ray crosses, and visitors by their bounds. Far rows are small on screen and may be drawn from cached pictures.
 - **One forms library.** Each family and variant is a function `form(p, pose)`; a Thing mid-becoming is `mix(formA, formB, k)` with

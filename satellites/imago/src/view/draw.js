@@ -249,6 +249,7 @@ export function drawScene(ctx, S, L, V) {
   // window: the plain at night, deeper rows darker; at dawn it warms
   // the window: a strip of sky above the far row, then the plain (lighter than the sky, darker and cooler than the table)
   const light = skyOf(S, V), hz = L.skyH;
+  if (!V.win3d) {
   const g = ctx.createLinearGradient(0, 0, 0, hz);
   g.addColorStop(0, light[0]); g.addColorStop(1, light[1]);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, hz + 1);
@@ -258,6 +259,7 @@ export function drawScene(ctx, S, L, V) {
   ctx.strokeStyle = 'rgba(39,36,44,0.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, hz); ctx.lineTo(W, hz); ctx.stroke();
   ctx.strokeStyle = 'rgba(39,36,44,0.12)'; ctx.lineWidth = 1;
   for (let r = 1; r < ROWS; r++) { const y = sy - sill / 2 - r * L.wch; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  }
   // table: paper with a fine grid
   ctx.fillStyle = PAPER; ctx.fillRect(0, L.tableTop, W, view);
   ctx.strokeStyle = 'rgba(39,36,44,0.16)';
@@ -278,6 +280,7 @@ export function drawScene(ctx, S, L, V) {
       ctx.stroke();
       clockHands(ctx, mx + m / 2, my + m / 2, m * 0.34);
     }
+    if (V.win3d) continue;
     const [x0, y0, , h0] = cellRect(L, cells[0], 'window'), [x1, , w1] = cellRect(L, cells[cells.length - 1], 'window');
     const left = x0 + 4, right = x1 + w1 - 4, bot = y0 + h0 * 0.9, top = y0 + h0 * 0.55, sk = (bot - top) * 0.9;
     ctx.beginPath(); ctx.moveTo(left, bot); ctx.lineTo(right, bot); ctx.lineTo(right + sk, top); ctx.lineTo(left + sk, top); ctx.closePath();
@@ -309,7 +312,7 @@ export function drawScene(ctx, S, L, V) {
   items.sort((a, b) => backZ(b) - backZ(a) || (a.k === 'v') - (b.k === 'v'));
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, view); ctx.clip();
   for (const it of items) {
-    if (it.k === 'f') continue;
+    if (it.k === 'f' || V.win3d) continue;
     const [px, py] = windowXY(L, it.x, Math.min(it.z, 8 * U));
     const sc = depthScale(it.z);
     // nothing may stick out of the top of the window: a far figure is held to the room above its feet
@@ -352,7 +355,7 @@ export function drawScene(ctx, S, L, V) {
   // landing rings
   for (const r of V.anim.rings) {
     const p = (V.now - r.t0) / 600;
-    for (const where of ['table', 'window']) {
+    for (const where of (V.win3d ? ['table'] : ['table', 'window'])) {
       const [x, y, w, h] = cellRect(L, r.cell, where);
       ctx.save(); ctx.globalAlpha = (1 - p) * (r.soft ? 0.5 : 0.9); ctx.strokeStyle = r.soft ? PAPER : VERM; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * (where === 'table' ? 0.5 : 0.8), w * (0.25 + p * 0.4), h * (0.2 + p * 0.3), 0, 0, 7); ctx.stroke(); ctx.restore();
@@ -392,6 +395,7 @@ function drawFlight(ctx, S, L, V, t, f) {
   ctx.save(); ctx.globalAlpha = 0.25 + 0.5 * p; ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(tx, tyT + 2, s * 0.32 * (0.4 + 0.6 * p), s * 0.2, 0, 0, 7); ctx.fill(); ctx.restore();
   drawCounter(ctx, t, lerp(sx, tx, p), lerp(syy, tyT, p) - Math.sin(p * Math.PI) * L.ch * 2, pieceSize(L) * (1 + 0.35 * Math.sin(p * Math.PI)));
   // window: it falls out of the sky onto the same column
+  if (V.win3d) return;
   const ws = L.cw * 0.62 * sc;
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, L.W, L.view + L.sill); ctx.clip();
   ctx.globalAlpha = 0.2 + 0.4 * p; ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(tx, tyW, ws * 0.35 * (0.3 + 0.7 * p), ws * 0.1, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
@@ -420,6 +424,7 @@ function drawGuests(ctx, S, L, V) {
   const order = [3, 2, 4];
   const y = L.sy - L.sill / 2 - 2;
   for (let i = Math.min(3, S.guests.length) - 1; i >= 0; i--) {
+    if (V.win3d) break;
     const t = S.things[S.guests[i]];
     // the knock: its own rhythm, a lean toward the glass for each tap, then a rest
     const beat = knockLean(t.knock, (V.now + t.id * 977) % 3600);
@@ -429,8 +434,8 @@ function drawGuests(ctx, S, L, V) {
     if (beat > 0.6) { ctx.strokeStyle = PAPER; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + s * 0.35, y - s * 0.5); ctx.lineTo(x + s * 0.5, y - s * 0.6); ctx.moveTo(x + s * 0.36, y - s * 0.38); ctx.lineTo(x + s * 0.54, y - s * 0.38); ctx.stroke(); }
   }
   // more than three waiting: the count of the rest in a small paper tab, ink on paper (round three)
-  if (S.guests.length > 3) {
-    const txt = '+' + (S.guests.length - 3);
+  if (S.guests.length > (V.win3d ? 5 : 3)) {
+    const txt = '+' + (S.guests.length - (V.win3d ? 5 : 3));
     ctx.font = '600 15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const tw = Math.max(26, ctx.measureText(txt).width + 12), th = 22, tx = 5.5 * L.cw - tw / 2, ty = y - th - 4;
     ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.fillRect(tx, ty, tw, th); ctx.strokeRect(tx, ty, tw, th);
@@ -482,8 +487,9 @@ function drawAim(ctx, S, L, V) {
   ctx.save();
   if (d.cell >= 0) {
     const [tx, ty, tw, th] = cellRect(L, d.cell, 'table'), [wx, wy, ww, wh] = cellRect(L, d.cell, 'window');
-    ctx.strokeStyle = VERM; ctx.lineWidth = 2.5; ctx.strokeRect(tx + 1, ty + 1, tw - 2, th - 2); ctx.strokeRect(wx + 1, wy + 1, ww - 2, wh - 2);
-    ctx.strokeStyle = 'rgba(207,89,62,0.45)'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(tx + tw / 2, ty); ctx.lineTo(wx + ww / 2, wy + wh); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = VERM; ctx.lineWidth = 2.5; ctx.strokeRect(tx + 1, ty + 1, tw - 2, th - 2); if (!V.win3d) ctx.strokeRect(wx + 1, wy + 1, ww - 2, wh - 2);
+    const wp = V.win3d ? V.win3d.cellPoint(d.cell) : [wx + ww / 2, wy + wh];
+    ctx.strokeStyle = 'rgba(207,89,62,0.55)'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(tx + tw / 2, ty); ctx.lineTo(wp[0], wp[1]); ctx.stroke(); ctx.setLineDash([]);
   }
   if (d.roof) { const h = L.house; ctx.strokeStyle = VERM; ctx.lineWidth = 2.5; ctx.strokeRect(h.x + 2, h.y - 9, h.w - 4, h.h + 18); }
   // the aim puck, 56 px above the thumb, carrying what will be thrown

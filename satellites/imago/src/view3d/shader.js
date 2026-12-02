@@ -1,0 +1,416 @@
+// The window in the new look (docs/ART.md): every form is a signed distance field, marched per pixel.
+// The plain is the simulation's 7 by 8 board at 8 metres a cell: x from -28 to 28, z from 0 (the sill) to 64 (the far row).
+// Resting Things come in per cell (uCellA, uCellB); everything that moves comes in as a short list of movers.
+// A becoming is a blend of two forms, so nothing pops.
+export const VERT = '#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+export const CAM = { ro: [0, 30, -40], pitch: -0.2356, focal: 2.675 }; // the same numbers as in main() below
+export const FRAG = `#version 300 es
+precision highp float;
+uniform vec2 uRes; uniform float uTime; uniform vec4 uPhase;
+uniform vec4 uCellA[56]; uniform vec4 uCellB[56];
+uniform vec4 uMovA[24]; uniform vec4 uMovB[24]; uniform vec4 uMovC[24]; uniform int uMovN;
+uniform vec4 uRing[4]; uniform vec4 uAim;
+out vec4 fragColor;
+#define PI 3.14159265
+float hash1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash1(i),hash1(i+vec2(1,0)),f.x),mix(hash1(i+vec2(0,1)),hash1(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vnoise(p);p=p*2.03+vec2(17.1,9.2);a*=.5;}return s;}
+float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+float sdCap(vec3 p,vec3 a,vec3 b,float ra,float rb){vec3 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-mix(ra,rb,h);}
+float sdEll(vec3 p,vec3 r){float k0=length(p/r),k1=length(p/(r*r));return k0*(k0-1.)/max(k1,1e-4);}
+float sdBox(vec3 p,vec3 b){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.);}
+float sdCyl(vec3 p,float h,float r){vec2 d=abs(vec2(length(p.xz),p.y))-vec2(r,h);return min(max(d.x,d.y),0.)+length(max(d,0.));}
+float sdTorus(vec3 p,float R,float r){return length(vec2(length(p.xy)-R,p.z))-r;}
+
+// ---------- the light: dusk, then the night, then dawn ----------
+vec3 SUN,SUNC,AMB;
+void light(){
+  float n=uPhase.x,d=uPhase.y;
+  vec3 dir=mix(vec3(.86,.19,-.47),vec3(-.58,.36,-.73),n);
+  dir=mix(dir,vec3(-.8,.2,-.3),d);
+  SUN=normalize(dir);
+  SUNC=mix(vec3(1.55,1.02,.58),vec3(.46,.62,1.1),n);
+  SUNC=mix(SUNC,vec3(1.5,.98,.72),d);
+  AMB=mix(vec3(.15,.25,.36),vec3(.075,.125,.27),n);
+  AMB=mix(AMB,vec3(.3,.27,.3),d);
+}
+vec3 house(vec3 p,vec3 n){vec3 l=vec3(0.,11.,-10.)-p;float dl=length(l);l/=dl;
+  return vec3(1.7,1.05,.42)*max(dot(n,l),0.)/(1.+dl*dl/520.)*uPhase.x*(1.-uPhase.y);}
+// ---------- the forms: local space, y = 0 is the ground, -z faces the window ----------
+vec3 eyeOf(float c){
+  if(c<1.5)return vec3(-.15,2.15,-1.95);     // Tuber
+  if(c<2.5)return vec3(1.85,.98,-.3);        // Fish
+  if(c<3.5)return vec3(1.15,.92,-.8);        // Plant
+  if(c<5.5)return vec3(0.,1.95,-1.12);       // Egg
+  if(c<6.5)return vec3(0.,2.42,-1.3);        // Bone
+  if(c<10.5)return vec3(-.15,1.65,-1.95);    // Potato Vine
+  if(c<11.5)return vec3(1.55,.62,-1.05);     // Nest
+  if(c<12.5)return vec3(0.,2.95,-.1);        // Rib Fence
+  return vec3(0.,3.,-1.);
+}
+float fTuber(vec3 q){q.y-=1.75;q.xz*=rot(.5);float d=sdEll(q,vec3(2.7,1.8,2.1));
+  d=smin(d,length(q-vec3(1.5,.6,.4))-1.2,.85);d=smin(d,length(q-vec3(-1.6,-.15,.5))-1.35,.9);return d;}
+float fFish(vec3 q){vec3 f=q-vec3(.15,.78,0.);float d=sdEll(f,vec3(2.2,.72,.5));
+  d=smin(d,sdEll(f-vec3(-2.42,.04,0.),vec3(.6,.86,.07)),.24);d=smin(d,sdEll(f-vec3(.1,.76,0.),vec3(1.,.4,.06)),.16);return d;}
+float fPlant(vec3 q){q.x+=.45;float d=sdEll(q-vec3(1.44,.74,0.),vec3(.9,.74,.84));
+  d=smin(d,sdCap(q,vec3(1.44,1.24,0.),vec3(1.12,3.56,0.),.17,.1),.28);
+  vec3 a=q-vec3(1.12,3.56,0.);vec3 l1=a;l1.xy*=rot(-.6);l1.xz*=rot(.5);vec3 l2=a;l2.xy*=rot(.78);l2.xz*=rot(-.35);
+  d=smin(d,sdEll(l1-vec3(1.6,0.,0.),vec3(1.64,.1,.7)),.14);d=smin(d,sdEll(l2-vec3(-1.48,0.,0.),vec3(1.52,.1,.64)),.14);
+  vec3 tl=q-vec3(-1.,.4,0.);tl.xy*=rot(-.22);d=smin(d,sdEll(tl,vec3(1.56,.1,.6)),.24);return d;}
+float fEgg(vec3 q){q.y-=1.42;float k=q.y>0.?1.9:1.42;return sdEll(q,vec3(1.18,k,1.18));}
+float fBone(vec3 q){float d=1e9;
+  for(int i=0;i<3;i++){float fi=float(i);vec3 r=q-vec3(0.,0.,(fi-1.)*1.25);float R=1.75-abs(fi-1.)*.2;
+    float t=sdTorus(vec3(r.x,r.y*.82,r.z),R,.15);t=max(t,-(r.y+.1));d=min(d,t);}
+  return smin(d,sdCap(q,vec3(0.,2.12,-1.6),vec3(0.,2.1,1.6),.2,.2),.3);}
+float fVine(vec3 q){float d=fTuber(q+vec3(0.,.55,0.));
+  for(int i=0;i<3;i++){float fi=float(i);vec3 r=q-vec3(-1.5+fi*1.5,.0,.6-fi*.5);r.xz*=rot(fi*1.1);
+    float t=sdTorus(vec3(r.x,r.y,r.z),1.25,.11);t=max(t,-r.y);d=smin(d,t,.2);
+    d=smin(d,sdEll(r-vec3(1.25,.45,0.),vec3(.2,.5,.42)),.12);}
+  return d;}
+float fNest(vec3 q,float eggs){vec3 r=q-vec3(0.,.55,0.);
+  float d=length(vec2(length(r.xz)-1.75,r.y*1.25))-.55;d+=.06*sin(atan(r.z,r.x)*17.+r.y*9.);
+  for(int i=0;i<3;i++){if(float(i)>=eggs)break;float a=float(i)*2.1+.4;d=min(d,sdEll(r-vec3(cos(a)*.62,.2,sin(a)*.62),vec3(.48,.64,.48)));}
+  return d*.85;}
+float fFence(vec3 q){float d=1e9;
+  for(int i=0;i<3;i++){vec3 r=q-vec3((float(i)-1.)*2.66,0.,0.);float t=sdTorus(vec3(r.x,r.y*.42,r.z),1.15,.15);t=max(t,-(r.y+.1));d=min(d,t);}
+  return smin(d,sdCap(q,vec3(-4.,2.78,0.),vec3(4.,2.78,0.),.17,.17),.3);}
+float fTree(vec3 q){float d=sdCap(q,vec3(0.),vec3(.2,3.2,0.),.4,.25);
+  d=smin(d,sdEll(q-vec3(.2,4.6,0.),vec3(2.1,1.9,2.)),.5);return d;}
+float F(float c,vec3 q,float aux){
+  float d;
+  if(c<1.5)d=fTuber(q);else if(c<2.5)d=fFish(q);else if(c<3.5)d=fPlant(q);else if(c<5.5)d=fEgg(q);
+  else if(c<6.5)d=fBone(q);else if(c<10.5)d=fVine(q);else if(c<11.5)d=fNest(q,aux);else if(c<12.5)d=fFence(q);else d=fTree(q);
+  return smin(d,length(q-eyeOf(c))-.2,.1);
+}
+// ---------- what the last map() call found nearest ----------
+float gA,gB,gK,gSeed,gAux,gKind;vec3 gQ;float gS,gD; // gD: distance to the nearest real surface (a cell wall is not one)
+vec2 legs(vec3 q,float hipX,float L,float ph,float walk){ // returns distance of two stilt legs under a body; forward is +x
+  float d=1e9;
+  for(int s=0;s<2;s++){float sg=s==0?-1.:1.;
+    float ps=fract(ph+(s==0?0.:.5)),off=0.,lift=0.;
+    if(walk>.5){if(ps<.6)off=.85-1.7*(ps/.6);else{float u=(ps-.6)/.4;off=-.85+1.7*u;lift=.6*sin(PI*u);}}
+    vec3 hip=vec3(hipX,L,sg*.3),foot=vec3(hipX+off,lift+.07,sg*.54);
+    vec3 hf=foot-hip;float LL=max(.6,length(hf)*.52),dl=min(length(hf),2.*LL-.01);vec3 dir=normalize(hf);
+    vec3 mid=hip+dir*dl*.5,fw=vec3(1.,.1,0.),n=normalize(fw-dir*dot(fw,dir));
+    vec3 knee=mid+n*sqrt(max(LL*LL-dl*dl*.25,0.));
+    float l=min(sdCap(q,hip,knee,.11,.076),sdCap(q,knee,foot,.076,.054));
+    l=smin(l,length(q-knee)-.13,.08);l=min(l,sdEll(q-(foot+vec3(.14,-.02,0.)),vec3(.3,.06,.18)));
+    d=min(d,l);}
+  return vec2(d,0.);
+}
+float usher(vec3 p,float ph,float n,out float part){
+  float H=9.4+.13*sin(ph*4.*PI);vec3 hc=vec3(0.,H,0.);float d=1e9;part=0.;
+  for(int s=0;s<2;s++){float sg=s==0?-1.:1.;
+    float ps=fract(ph+(s==0?0.:.5)),off,lift=0.;
+    if(ps<.6)off=-1.8+3.6*(ps/.6);else{float u=(ps-.6)/.4;off=1.8-3.6*u;lift=1.25*sin(PI*u);}
+    vec3 hip=hc+vec3(sg*.5,-.1,0.),foot=vec3(sg*.72,lift+.1,off);
+    vec3 hf=foot-hip;float L=5.15,dl=min(length(hf),2.*L-.02);vec3 dir=normalize(hf);
+    vec3 mid=hip+dir*dl*.5,fw=vec3(0.,.15,-1.),nn=normalize(fw-dir*dot(fw,dir));
+    vec3 knee=mid+nn*sqrt(max(L*L-dl*dl*.25,0.));
+    float l=min(sdCap(p,hip,knee,.2,.115),sdCap(p,knee,foot,.115,.06));
+    l=smin(l,length(p-knee)-.19,.12);l=smin(l,sdEll(p-(foot+vec3(0.,-.03,-.16)),vec3(.26,.085,.42)),.08);
+    d=min(d,l);}
+  vec3 q=p-hc;q.xy*=rot(.045*sin(ph*2.*PI));
+  // one bulge for each Thing it still carries
+  float top=.95;float b=sdEll(q-vec3(0.,.95,0.),vec3(1.22,1.18,1.02));
+  if(n>1.5){b=smin(b,sdEll(q-vec3(.14,2.5,.06),vec3(1.02,.98,.9)),.42);top=2.5;}
+  if(n>2.5){b=smin(b,sdEll(q-vec3(-.1,3.8,0.),vec3(.8,.82,.72)),.38);top=3.8;}
+  if(n>3.5){b=smin(b,sdEll(q-vec3(.08,4.95,0.),vec3(.7,.72,.64)),.34);top=4.95;}
+  b=smin(b,sdCap(q,vec3(-.03,top+.7,0.),vec3(0.,top+1.3,-.12),.17,.13),.3);
+  b=smin(b,length(q-vec3(0.,top+1.62,-.16))-.43,.1);
+  b=smin(b,sdCap(q,vec3(0.,top+1.58,-.45),vec3(0.,top+1.4,-1.35),.1,.018),.09);
+  b=smin(b,sdCap(q,vec3(.8,top-.05,0.),vec3(1.15,top-1.05,-1.3),.14,.065),.22);
+  d=smin(d,b,.16);
+  float cap=sdCyl(q-vec3(0.,top+2.06,-.14),.11,.31);
+  float sw=.25*sin(ph*2.*PI+1.);
+  cap=min(cap,sdCap(q,vec3(.42,.35,.72),vec3(.3+sw*.3,-2.9,1.05+sw),.24,.03));
+  cap=min(cap,sdCap(q,vec3(-.42,.35,.72),vec3(-.34+sw*.25,-2.5,1.2+sw*.8),.24,.03));
+  if(cap<d){d=cap;part=1.;}
+  float lan=length(q-vec3(1.15,top-1.6,-1.35))-.23;
+  if(lan<d){d=lan;part=2.;}
+  return d;
+}
+float huskD(vec3 p,out float part){part=0.;
+  float d=sdCap(p,vec3(-.9,0.,.3),vec3(0.,7.2,0.),.12,.09);d=min(d,sdCap(p,vec3(.9,0.,-.3),vec3(0.,7.2,0.),.12,.09));
+  vec3 q=p-vec3(0.,7.6,0.);float bx=sdBox(q,vec3(.75,.5,.6))-.05;bx=max(bx,-sdBox(q-vec3(0.,.12,-.2),vec3(.62,.42,.6)));
+  d=min(d,bx);
+  float fl=sdBox(p-vec3(.95,8.6,0.),vec3(.7,.3,.03));fl=min(fl,sdCap(p,vec3(0.,8.,0.),vec3(.25,9.,0.),.05,.05));
+  if(fl<d){d=fl;part=1.;}
+  return d;
+}
+float map(vec3 p){
+  float d=1e9;
+  // movers
+  for(int i=0;i<24;i++){if(i>=uMovN)break;
+    vec4 A=uMovA[i],B=uMovB[i],C=uMovC[i];float s=A.w;
+    float kind=B.x;float R,hh;
+    if(kind<1.5){R=4.5*s;hh=(C.z+5.6)*s;}else if(kind<2.5){R=2.9*s;hh=17.8*s;}else if(kind<3.5){R=1.8*s;hh=9.8*s;}else{R=4.*s;hh=4.6*s;}
+    vec3 rel=p-A.xyz;float bd=max(length(rel.xz)-R,rel.y-hh);
+    if(bd>.6){d=min(d,bd);continue;}
+    vec3 q=(p-A.xyz)/s;float dd,part=0.;
+    if(kind<1.5){ // a body on legs, facing where it goes
+      q.xz*=rot(C.w);
+      float hipX=B.y>2.5&&B.y<3.5?.99:0.;
+      vec3 b=q-vec3(0.,C.z,0.);
+      float bodyA=F(B.y,b,0.);
+      float body=B.w>0.&&B.w<1.?mix(bodyA,F(B.z,b,0.),B.w):bodyA;
+      float lg=C.z>.05?legs(q,hipX,C.z,C.y,step(.001,abs(C.y))).x:1e9;
+      dd=smin(body,lg,.12);part=lg<body?3.:0.;
+      dd*=s*.85;
+      if(dd<d){d=dd;gKind=1.;gA=B.y;gB=B.z;gK=B.w;gSeed=C.x;gQ=b;gS=s;gAux=part;}
+    }else if(kind<2.5){
+      dd=usher(q,C.y,B.y,part)*s;
+      if(dd<d){d=dd;gKind=2.;gAux=part;gQ=q;gSeed=C.x;}
+    }else if(kind<3.5){
+      dd=huskD(q,part)*s;
+      if(dd<d){d=dd;gKind=3.;gAux=part;gQ=q;}
+    }else{
+      q.xy*=rot(C.y);
+      dd=F(B.y,q,0.)*s*.85;
+      if(dd<d){d=dd;gKind=1.;gA=B.y;gB=B.y;gK=0.;gSeed=C.x;gQ=q;gS=s;gAux=0.;}
+    }
+  }
+  // resting Things, one cell at a time
+  gD=d;
+  if(p.y>10.)return min(d,p.y-9.5);
+  if(p.x<-28.||p.x>28.||p.z<0.||p.z>64.){
+    vec3 c=vec3(clamp(p.x,-28.,28.),min(p.y,9.5),clamp(p.z,0.,64.));return min(d,length(p-c)+.08);}
+  vec2 ci=floor(vec2(p.x+28.,p.z)/8.);ci=clamp(ci,vec2(0.),vec2(6.,7.));
+  int idx=int(ci.y)*7+int(ci.x);
+  vec4 A=uCellA[idx],B=uCellB[idx];
+  vec3 q=p-vec3((ci.x+.5)*8.-28.,0.,(ci.y+.5)*8.);
+  vec2 e=4.-abs(q.xz);float wall=min(e.x,e.y)+.2;
+  if(A.x>.5){
+    float s=B.x;vec3 l=q/s;
+    float fa=F(A.x,l,B.y);
+    float dd=A.z>0.&&A.z<1.?mix(F(A.y,l,B.y),fa,A.z):fa;
+    // while it changes it runs like something poured
+    float pour=A.z>0.&&A.z<1.?sin(A.z*PI):0.;
+    dd+=.07*pour*sin(l.x*4.+uTime*5.)*sin(l.y*5.-uTime*4.)*sin(l.z*4.5+uTime*3.)-.05*pour;
+    dd*=s*.85;
+    if(dd<d){d=dd;gKind=0.;gA=A.x;gB=A.y;gK=A.z;gSeed=A.w;gQ=l;gS=s;gAux=B.y;}
+  }
+  gD=d;
+  return min(d,wall);
+}
+vec3 calcN(vec3 p,float t){vec2 e=vec2(1.,-1.)*.0007*max(t,6.);
+  return normalize(e.xyy*map(p+e.xyy)+e.yyx*map(p+e.yyx)+e.yxy*map(p+e.yxy)+e.xxx*map(p+e.xxx));}
+float shadow(vec3 ro,vec3 rd){float res=1.,t=.2;
+  for(int i=0;i<44;i++){vec3 p=ro+rd*t;float h=map(p);
+    // a cell wall is not a thing: only real surfaces darken
+    res=min(res,12.*gD/t);
+    t+=clamp(h,.14,7.);if(res<.01||t>100.||p.y>22.)break;}
+  return clamp(res,0.,1.);}
+// ---------- the sky ----------
+vec3 sky(vec3 rd){
+  float y=max(rd.y,0.),n=uPhase.x,dw=uPhase.y;
+  float az=dot(normalize(rd.xz+1e-4),normalize(vec2(.86,-.47)));
+  vec3 hor=mix(vec3(.96,.62,.34),vec3(1.2,.74,.33),smoothstep(-.2,1.,az));
+  vec3 c=mix(hor,vec3(.17,.46,.5),smoothstep(0.,.3,pow(y,.75)));
+  c=mix(c,vec3(.02,.06,.2),smoothstep(.1,.72,y));
+  // night: indigo with a pale band low down
+  vec3 nc=mix(vec3(.2,.3,.44),vec3(.035,.07,.2),smoothstep(0.,.22,pow(y,.7)));
+  nc=mix(nc,vec3(.012,.02,.075),smoothstep(.14,.6,y));
+  vec2 sp=rd.xz/(y+.12)*38.;vec2 si=floor(sp);float st=hash1(si);
+  float star=step(.965,st)*smoothstep(.34,.0,length(fract(sp)-.5-.3*(vec2(hash1(si+3.),hash1(si+7.))-.5)));
+  nc+=vec3(.9,.9,1.)*star*(.5+.5*sin(uTime*2.+st*40.))*smoothstep(.02,.15,y);
+  c=mix(c,nc,n);
+  // dawn: rose low, pale blue above
+  vec3 dc=mix(vec3(1.15,.72,.55),vec3(.5,.62,.78),smoothstep(0.,.34,pow(y,.8)));
+  c=mix(c,dc,dw);
+  // long clouds
+  vec2 cp=rd.xz/(y+.09);
+  float cl=fbm(cp*vec2(.45,1.5)+vec2(uTime*.006,3.))*.9+fbm(cp*vec2(1.4,4.2)+7.)*.25;
+  float band=smoothstep(.03,.14,y)*(1.-smoothstep(.3,.55,y));
+  float k=smoothstep(.5,.72,cl)*band;
+  vec3 cc=mix(vec3(.98,.5,.33),vec3(.36,.3,.42),smoothstep(.06,.4,y));
+  cc=mix(cc,vec3(.16,.2,.32),n);cc=mix(cc,vec3(1.1,.75,.7),dw);
+  c=mix(c,cc,k*.8);
+  // the egg that is the moon
+  vec3 md=normalize(vec3(.3,.085,.95));
+  vec3 mr=normalize(cross(md,vec3(0.,1.,0.))),mu=cross(mr,md);
+  vec2 mq=vec2(dot(rd,mr),dot(rd,mu))/dot(rd,md);mq*=rot(.35);
+  float my=mq.y>0.?1.42:1.08;float me=length(mq/vec2(.034,.034*my));
+  float mm=smoothstep(1.03,.96,me)*step(0.,dot(rd,md));
+  vec3 mc=mix(vec3(1.05,1.,.88),vec3(.72,.72,.7),smoothstep(-.3,.9,mq.x/.034+mq.y/.045*.4));
+  c=mix(c,mc*(.75+.45*n),mm*.95);
+  c+=vec3(.8,.82,.9)*.07*n*exp(-me*me*.1)*step(0.,dot(rd,md));
+  return c;
+}
+// ---------- the ground ----------
+vec3 ground(vec3 p,float t,out vec3 n){
+  vec2 x=p.xz;
+  float big=fbm(x*.035),fine=fbm(x*1.2);
+  vec3 a=mix(vec3(.66,.47,.27),vec3(.83,.66,.42),big);
+  a*=.88+.24*fine*exp(-t*.012);
+  float rp=sin(x.y*1.6+3.*vnoise(x*.2)+x.x*.2)*.5+.5;
+  float near=exp(-t*.014);
+  n=normalize(vec3(.04*cos(x.y*1.6+3.*vnoise(x*.2))*near,1.,.09*cos(x.y*1.6+3.*vnoise(x*.2)+x.x*.2)*near));
+  a*=1.-.1*rp*near;
+  vec2 g=vec2(x.x+28.,x.y)/8.;
+  if(g.x>-.02&&g.x<7.02&&g.y>-.02&&g.y<8.02){
+    // the table's seven by eight, ruled faintly into the land
+    vec2 f=abs(fract(g+.5)-.5)*8.;float w=.05+t*.0014;
+    float ln=1.-smoothstep(w,w*2.2,min(f.x,f.y));a*=1.-.22*ln;
+    vec2 ci=clamp(floor(g),vec2(0.),vec2(6.,7.));int idx=int(ci.y)*7+int(ci.x);
+    vec4 B=uCellB[idx];
+    if(B.z>.5){ // Yesterday's Doormat lies here: a mat with an hour ring and two hands
+      vec2 q=(fract(g)-.5)*8.;float m=max(abs(q.x),abs(q.y));
+      float inside=1.-smoothstep(3.3,3.42,m);
+      vec3 mat_=mix(vec3(.80,.62,.25),vec3(.9,.76,.4),fbm(q*1.2+ci*3.));
+      mat_*=.93+.07*sin(q.x*14.)*sin(q.y*14.);
+      float r=length(q),an=atan(q.x,-q.y);
+      float ring=smoothstep(.14,.05,abs(r-2.5));
+      float tk=smoothstep(.22,.08,abs(fract(an/(2.*PI)*12.+.5)-.5)*r*.52)*smoothstep(.5,.34,abs(r-2.08));
+      float h1=an-(-uTime*.02+.9+B.w*6.),h2=an-(-uTime*.24+2.4+B.w*9.);
+      float hand1=smoothstep(.12,.05,abs(sin(h1)*r))*step(0.,cos(h1))*smoothstep(1.5,1.38,r);
+      float hand2=smoothstep(.09,.035,abs(sin(h2)*r))*step(0.,cos(h2))*smoothstep(2.15,2.02,r);
+      mat_=mix(mat_,vec3(.13,.09,.08),max(max(ring,tk),max(hand1,hand2))*.9);
+      mat_=mix(mat_,vec3(.52,.2,.13),smoothstep(3.02,3.14,m));
+      a=mix(a,mat_,inside);
+    }
+  }
+  // where the thumb is aiming
+  if(uAim.z>.5){vec2 q=x-uAim.xy;float m=max(abs(q.x),abs(q.y));
+    float rim=smoothstep(.22,.08,abs(m-3.8));float fill=1.-smoothstep(3.7,3.8,m);
+    a=mix(a,vec3(.95,.33,.2),rim*.9);a=mix(a,a*vec3(1.25,1.05,.95)+vec3(.08,.02,0.),fill*.35*(.7+.3*sin(uTime*6.)));}
+  // small stones with long shadows
+  vec2 cs=x/2.6;vec2 ci2=floor(cs),cf=fract(cs)-.5;float hh=hash1(ci2);
+  if(hh>.6&&t<140.){vec2 o=(vec2(hash1(ci2+3.1),hash1(ci2+7.7))-.5)*.35;float r=.07+.16*hash1(ci2+1.3)*hash1(ci2+5.9);
+    vec2 d=(cf-o)*2.6;float st=smoothstep(r,r*.7,length(d));
+    vec2 sd=normalize(-SUN.xz);float pr=clamp(dot(d,sd),0.,r*5.5);float sh=smoothstep(r*.9,r*.4,length(d-sd*pr))*(1.-pr/(r*6.));
+    a=mix(a,a*.45,sh*.8*(1.-st));a=mix(a,vec3(.5,.4,.3)*(.7+.6*hh),st);}
+  return a;
+}
+// ---------- what things are made of ----------
+vec3 irisOf(float seed){float h=seed*12.;
+  vec3 c=h<1.?vec3(.8,.24,.13):h<2.?vec3(.9,.7,.18):h<3.?vec3(.16,.5,.48):h<4.?vec3(.5,.36,.62):h<5.?vec3(.2,.32,.7):h<6.?vec3(.86,.45,.6):
+    h<7.?vec3(.32,.6,.25):h<8.?vec3(.95,.5,.15):h<9.?vec3(.1,.1,.12):h<10.?vec3(.7,.75,.8):h<11.?vec3(.55,.2,.45):vec3(.75,.6,.4);
+  return c;}
+void formMat(float c,vec3 q,vec3 n,float aux,out vec3 alb,out float spec,out float gloss,out float sss){
+  spec=.12;gloss=18.;sss=.2;
+  if(c<1.5||(c>9.5&&c<10.5)){ // potato skin; a vine keeps it and grows green
+    alb=mix(vec3(.60,.42,.24),vec3(.75,.58,.36),fbm(q.xy*.65+q.z*.35));alb*=.86+.2*smoothstep(.45,.6,vnoise(q.xy*4.5+q.z*2.5));sss=.35;
+    if(c>9.5){float lf=smoothstep(.9,1.4,q.y)+smoothstep(2.6,3.3,length(q.xz));alb=mix(alb,vec3(.2,.48,.3),clamp(lf,0.,1.));spec=.3;gloss=30.;}
+  }else if(c<2.5){float back=smoothstep(-.2,.7,q.y-.66);
+    vec2 sc=vec2(q.x*4.5,q.y*6.5);sc.x+=.5*mod(floor(sc.y),2.);vec2 sf=fract(sc)-vec2(.5,.2);
+    float arc=smoothstep(.5,.42,length(sf))*smoothstep(.3,.4,length(sf));
+    alb=mix(vec3(.82,.86,.84),vec3(.12,.37,.38),back);alb+=vec3(.5,.25,.3)*arc*.16;alb*=.92+.1*arc;spec=.85;gloss=70.;sss=.15;
+  }else if(c<3.5){vec2 sc=vec2(q.x*4.5,q.y*6.5);sc.x+=.5*mod(floor(sc.y),2.);vec2 sf=fract(sc)-vec2(.5,.2);
+    float arc=smoothstep(.5,.42,length(sf))*smoothstep(.3,.4,length(sf));
+    float bulbk=smoothstep(1.9,1.2,q.y)*smoothstep(.4,1.,q.x+.6);
+    vec3 leafc=mix(vec3(.09,.33,.29),vec3(.26,.56,.44),smoothstep(-.3,.7,n.y));leafc+=vec3(.25,.3,.2)*arc*.12;
+    vec3 bulbc=mix(vec3(.80,.76,.62),vec3(.62,.5,.36),fbm(q.xy*3.+q.z*2.));
+    alb=mix(leafc,bulbc,bulbk);spec=.45;gloss=36.;sss=.5;
+  }else if(c<5.5){alb=vec3(.95,.93,.88);spec=.45;gloss=60.;sss=.6;
+  }else if(c<6.5||(c>11.5&&c<12.5)){alb=vec3(.86,.82,.72)*(.9+.14*fbm(q.xy*1.5+q.z));spec=.3;gloss=30.;sss=.3;
+  }else if(c<11.5){float tw=fbm(vec2(atan(q.z,q.x)*6.,q.y*8.));alb=mix(vec3(.3,.2,.12),vec3(.55,.4,.24),tw);
+    if(length(q.xz)<1.25&&q.y>.5)alb=vec3(.95,.93,.88);spec=.2;gloss=20.;
+  }else{alb=q.y>3.?vec3(.16,.4,.3):vec3(.3,.2,.13);}
+}
+void eyeMat(float c,vec3 q,float seed,vec3 lookFrom,inout vec3 alb,inout float spec,inout float gloss,inout float sss){
+  vec3 E=eyeOf(c);float de=length(q-E);
+  if(de>.3)return;
+  vec3 look=normalize(lookFrom-E);
+  vec3 pp=E+look*.19;float dp=length(q-pp);
+  vec3 eye=vec3(.95,.93,.87);
+  eye=mix(eye,irisOf(seed),smoothstep(.15,.132,dp));
+  eye=mix(eye,vec3(.03,.02,.03),smoothstep(.08,.066,dp));
+  float lid=step(.955,fract(uTime*.21+seed*7.3));
+  float rim=smoothstep(.21,.24,de)*(1.-smoothstep(.27,.3,de));
+  float inside=1.-smoothstep(.2,.225,de);
+  vec3 skin=alb;
+  alb=mix(skin,mix(eye,skin*.8,lid),inside);alb=mix(alb,skin*.4,rim);
+  if(lid<.5&&inside>.5){spec=1.1;gloss=140.;sss=0.;}
+}
+void main(){
+  light();
+  vec2 uv=(gl_FragCoord.xy*2.-uRes)/uRes.y;
+  vec3 ro=vec3(0.,30.,-40.);
+  vec3 fw=vec3(0.,-.2334,.9724),rt=vec3(1.,0.,0.),up=cross(fw,rt);
+  vec3 rd=normalize(uv.x*rt+uv.y*up+2.675*fw);
+  float tg=rd.y<0.?-ro.y/rd.y:1e5;
+  // where anything can be: the board's low box and each mover's sphere
+  float tmin=1e5,tmax=0.;
+  {vec3 inv=1./rd,t0=(vec3(-28.4,0.,-.4)-ro)*inv,t1=(vec3(28.4,9.6,64.4)-ro)*inv;vec3 a=min(t0,t1),b=max(t0,t1);
+    float tn=max(max(a.x,a.y),a.z),tf=min(min(b.x,b.y),b.z);if(tf>max(tn,0.)){tmin=min(tmin,max(tn,0.));tmax=max(tmax,tf);}}
+  for(int i=0;i<24;i++){if(i>=uMovN)break;vec4 A=uMovA[i],B=uMovB[i],C=uMovC[i];float s=A.w,R,cy;
+    if(B.x<1.5){R=(C.z*.5+3.9)*s;cy=(C.z*.5+2.2)*s;}else if(B.x<2.5){R=9.9*s;cy=7.8*s;}else if(B.x<3.5){R=5.2*s;cy=4.6*s;}else{R=3.9*s;cy=1.9*s;}
+    vec3 oc=ro-(A.xyz+vec3(0.,cy,0.));float b=dot(oc,rd),c=dot(oc,oc)-R*R,dsc=b*b-c;
+    if(dsc>0.){float sq=sqrt(dsc);float ta=-b-sq,tb=-b+sq;if(tb>0.){tmin=min(tmin,max(ta,0.));tmax=max(tmax,tb);}}}
+  float lim=min(tmax,tg),t=tmin;bool hit=false;float h=0.;
+  if(tmin<lim){for(int i=0;i<104;i++){h=map(ro+rd*t);if(gD<.0011*t){hit=true;break;}t+=max(h*.9,.03);if(t>lim)break;}}
+  vec3 col;float dist;
+  vec3 haze=mix(mix(vec3(.93,.62,.36),vec3(.16,.22,.36),uPhase.x),vec3(1.05,.7,.56),uPhase.y);
+  if(hit){
+    vec3 p=ro+rd*t;map(p);
+    float kind=gKind,fa=gA,fb=gB,fk=gK,seed=gSeed,aux=gAux,sc=gS;vec3 q=gQ;
+    vec3 n=calcN(p,t);
+    vec3 alb=vec3(.7),emi=vec3(0.);float spec=.2,gloss=20.,sss=.2;
+    if(kind<1.5){
+      if(kind>.5&&aux>2.5){alb=mix(vec3(.1,.08,.08),vec3(.5,.4,.28),smoothstep(-2.4,-.1,q.y));spec=.4;gloss=40.;sss=0.;}
+      else{
+        formMat(fa,q,n,aux,alb,spec,gloss,sss);
+        if(fk>0.&&fk<1.){vec3 a2;float s2,g2,ss2;formMat(fb,q,n,aux,a2,s2,g2,ss2);
+          if(kind<.5){alb=mix(a2,alb,fk);spec=mix(s2,spec,fk);gloss=mix(g2,gloss,fk);sss=mix(ss2,sss,fk);}
+          else{alb=mix(alb,a2,fk);spec=mix(spec,s2,fk);gloss=mix(gloss,g2,fk);sss=mix(sss,ss2,fk);}}
+        eyeMat(fa,q,seed,vec3(0.,6.,-30.)/max(sc,.2),alb,spec,gloss,sss);
+      }
+    }else if(kind<2.5){
+      if(aux<.5){alb=vec3(.74,.67,.78)*(.9+.14*fbm(q.xy*2.+q.z));spec=.35;gloss=38.;sss=.25;}
+      else if(aux<1.5){alb=vec3(.74,.17,.10);spec=.3;gloss=26.;}
+      else{alb=vec3(1.,.8,.3);emi=vec3(2.6,1.7,.5);}
+    }else{
+      if(aux<.5){alb=vec3(.6,.55,.62)*(.85+.2*fbm(q.xy*2.));spec=.2;gloss=20.;}else{alb=vec3(.7,.2,.12);}
+    }
+    float sh=shadow(p+n*.05,SUN);
+    float nl=dot(n,SUN);float dif=clamp((nl+sss*.5)/(1.+sss*.5),0.,1.);
+    float ao=.55+.45*smoothstep(0.,2.4,p.y);
+    vec3 skyc=mix(AMB*.8,AMB*1.5,n.y*.5+.5);
+    vec3 bounce=vec3(.5,.34,.18)*clamp(-n.y*.6+.45,0.,1.)*.5*(1.-.6*uPhase.x);
+    col=alb*(SUNC*dif*sh+skyc*ao+bounce*ao+house(p,n)*1.2);
+    for(int i=0;i<24;i++){if(i>=uMovN)break;if(uMovB[i].x>1.5&&uMovB[i].x<2.5){vec3 lp=uMovA[i].xyz+vec3(1.15,9.4+uMovB[i].y*1.35-2.2,-1.35)*uMovA[i].w;vec3 l=lp-p;float dl=length(l);l/=dl;
+      col+=alb*vec3(2.4,1.5,.45)*max(dot(n,l),0.)/(1.+.3*dl*dl)*1.6;}}
+    vec3 hv=normalize(SUN-rd);
+    col+=SUNC*pow(max(dot(n,hv),0.),gloss)*spec*sh+sky(reflect(rd,n))*pow(1.-max(dot(n,-rd),0.),4.)*spec*.5;
+    col+=alb*SUNC*sss*.2*pow(clamp(1.-abs(dot(n,rd)),0.,1.),2.)*sh;
+    col+=emi;dist=t;
+  }else if(rd.y<0.){
+    vec3 p=ro+rd*tg;vec3 n;
+    vec3 alb=ground(p,tg,n);
+    float sh=shadow(p+vec3(0.,.04,0.),SUN);
+    float nl=max(dot(n,SUN),0.);
+    alb=mix(alb,vec3(.7,.69,.7)*(.8+.4*dot(alb,vec3(.33))),.22*uPhase.x*(1.-uPhase.y));
+    col=alb*(SUNC*nl*sh*mix(3.4,1.35,uPhase.x*(1.-uPhase.y))+AMB*1.05+house(p,n)*2.4);
+    for(int i=0;i<24;i++){if(i>=uMovN)break;if(uMovB[i].x>1.5&&uMovB[i].x<2.5){vec3 lp=uMovA[i].xyz+vec3(1.15,9.4+uMovB[i].y*1.35-2.2,-1.35)*uMovA[i].w;vec3 l=lp-p;float dl=length(l);
+      col+=alb*vec3(2.4,1.5,.45)*max(l.y/dl,0.)/(1.+.012*dl*dl)*1.3;}}
+    for(int i=0;i<4;i++){vec4 r=uRing[i];if(r.z>0.&&r.z<1.){float rr=length(p.xz-r.xy);float ring=smoothstep(1.1,0.,abs(rr-(1.6+r.z*5.5)))*(1.-r.z);
+      col=mix(col,r.w>.5?vec3(1.,.9,.7):vec3(1.,.55,.35),ring*.5);}}
+    dist=tg;
+  }else{col=sky(rd);dist=1e5;
+    // far away: a napkin folded into a mountain range, and a spoon standing in the sand
+    float a=atan(rd.x,rd.z);
+    float env=smoothstep(-.44,-.34,a)*(1.-smoothstep(-.14,-.05,a));
+    float f1=abs(fract(a*9.+.3)-.5)*2.,f2=abs(fract(a*23.+.1)-.5)*2.;
+    float hgt=(.012+.034*f1+.011*f2)*env;
+    vec3 dim=mix(vec3(1.),vec3(.34,.42,.7),uPhase.x*(1.-uPhase.y));
+    if(rd.y<hgt){float lit=step(0.,(fract(a*9.+.3)-.5));float l2=step(0.,(fract(a*23.+.1)-.5));
+      vec3 cf=mix(vec3(.42,.36,.5),vec3(1.05,.8,.58),lit*.75+l2*.25)*dim;
+      cf*=.82+.18*smoothstep(0.,hgt,rd.y);col=mix(cf,haze,.5);}
+    {vec2 q=vec2(a-.1,rd.y);float sp=max(abs(q.x)-.0035,q.y-.06);
+      sp=min(sp,length((q-vec2(0.,.078))/vec2(.017,.024))-1.);
+      if(sp<0.)col=mix(vec3(.7,.72,.76)*dim*(1.-.5*smoothstep(-.4,.4,q.x/.017)),haze,.45);}
+  }
+  if(dist<9e4){float f=1.-exp(-dist*.0032);col=mix(col,haze*.92,f*f*.9+f*.04);}
+  for(int i=0;i<24;i++){if(i>=uMovN)break;if(uMovB[i].x>1.5&&uMovB[i].x<2.5){vec3 lp=uMovA[i].xyz+vec3(1.15,9.4+uMovB[i].y*1.35-2.2,-1.35)*uMovA[i].w;vec3 oc=lp-ro;float tc=dot(oc,rd);
+    if(tc>0.&&tc<dist){float d2=dot(oc,oc)-tc*tc;col+=vec3(1.5,.9,.3)*.5*exp(-d2*1.4)+vec3(1.2,.6,.2)*.05*exp(-d2*.08);}}}
+  col=col/(1.+col*.55)*1.28;
+  col=pow(col,vec3(.95,1.,1.07));
+  col*=1.-.2*dot(uv*vec2(.5,.55),uv*vec2(.5,.55));
+  col=pow(clamp(col,0.,1.),vec3(.4545));
+  col=mix(col,col*col*(3.-2.*col),.42);
+  col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,1.2);
+  col+=(hash1(gl_FragCoord.xy+fract(uTime)*71.)-.5)*.02;
+  fragColor=vec4(col,1.);
+}`;

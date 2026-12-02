@@ -6,6 +6,7 @@ import { makeAnim, feed, shake } from './view/anim.js';
 import { makePanel, linesForThing, linesForVisitor } from './view/panel.js';
 import { attachPointer } from './input/pointer.js';
 import * as project from './view/project.js';
+import { makeWindow3D } from './view3d/window3d.js';
 const { tableXY } = project;
 
 export const DEV_LINE = 'In development, M1';
@@ -20,6 +21,9 @@ const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 const again = document.getElementById('again');
 const panel = makePanel(root);
+// the window in the new 3D look (docs/ART.md). ?flat keeps the plain 2D window; so does a browser without WebGL 2.
+const QS0 = new URLSearchParams(location.search);
+const win = QS0.has('flat') || location.hash === '#flat' ? null : makeWindow3D(root, canvas);
 let L = null, S = null, A = makeAnim(), pending = [], dragging = false, acc = 0, last = 0;
 const prev = new Map();
 const teach = { hand: null, finger: null, nextHandAt: 0, fingerUntilOpened: true };
@@ -43,6 +47,7 @@ function resize() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   L = layout(r.width, r.height);
   again.style.top = (L.footY + (L.H - L.footY - 48) / 2) + 'px'; // the bottom strip, under every slot (round three)
+  if (win) win.resize(L);
 }
 
 const api = {
@@ -69,6 +74,7 @@ function runTick() {
   sim.step(S, cmds);
   stats.ticksRun++;
   feed(A, S, S.events, performance.now());
+  if (win) win.feed(S, S.events, performance.now());
   if (S.tick === 1 || (S.phase === 'dawn' && wasPhase !== 'dawn') || S.over) persist();
 }
 
@@ -114,7 +120,8 @@ function frame(now) {
   }
   updateTeach(now);
   again.style.display = S.over ? 'block' : 'none';
-  const V = { now, alpha: Math.min(1, acc / TICK_MS), prev, anim: A, drag, teach, footLine: S.over ? '' : DEV_LINE };
+  const V = { now, alpha: Math.min(1, acc / TICK_MS), prev, anim: A, drag, teach, footLine: S.over ? '' : DEV_LINE, win3d: win && !win.isOff() ? win : null };
+  if (V.win3d) win.render(S, L, V);
   drawScene(ctx, S, L, V);
   stats.frames++;
   requestAnimationFrame(frame);
@@ -130,4 +137,4 @@ resize();
 requestAnimationFrame(frame);
 
 // for the one browser test: read-only views of the game, no way to change it except commands
-window.__imago = { state: () => S, layout: () => L, stats, drag, dragging: () => dragging, aimSpeed: AIM_SPEED, DEV_LINE, sim, project, panel: () => panel.open, teach };
+window.__imago = { win, cmd: (c) => api.command(c), skip: (n) => { for (let i = 0; i < n && !S.over; i++) runTick(); }, state: () => S, layout: () => L, stats, drag, dragging: () => dragging, aimSpeed: AIM_SPEED, DEV_LINE, sim, project, panel: () => panel.open, teach };

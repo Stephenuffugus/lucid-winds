@@ -5,6 +5,8 @@ import { newWorld, run, save } from '../src/sim/index.js';
 const require = createRequire('/workspaces/sws-tools/package.json');
 const puppeteer = require('puppeteer');
 const BASE = 'http://127.0.0.1:8991/';
+// the 3D window is slow on a machine with no graphics chip: IMAGO_QS='&flat=1' runs this suite on the flat window (the rules and the touch code are the same)
+const QS = process.env.IMAGO_QS || '&q=0.25';
 const OUT = process.env.SHOTS || '/tmp/imago-m1/shots';
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
 let pass = 0, fail = 0;
@@ -34,7 +36,7 @@ try {
     }
 
     // ---- the first second, a fresh night ----
-    await page.goto(BASE + 'index.html?new&seed=1&speed=4', { waitUntil: 'load' });
+    await page.goto(BASE + 'index.html?new&seed=1&speed=4' + QS, { waitUntil: 'load' });
     await untilTick(() => window.__imago && window.__imago.state().tick >= 8);
     if (!ONLY || ONLY.includes('1')) await shot('1-first-second');
     ok(await G(() => window.__imago.DEV_LINE === 'In development, M1'), `${tag} the dev line comes from one constant`);
@@ -85,7 +87,7 @@ try {
     // leave the game first (it saves on the way out), then plant the save from a quiet page of the same folder
     await page.goto(BASE + 'NOTES.md', { waitUntil: 'load' });
     await G((s) => localStorage.setItem('imago.save.v1', s), save(S2));
-    await page.goto(BASE + 'index.html?speed=1', { waitUntil: 'load' });
+    await page.goto(BASE + 'index.html?speed=1' + QS, { waitUntil: 'load' });
     await page.waitForFunction(() => window.__imago && window.__imago.state(), { polling: 'raf' });
     ok(await G(() => window.__imago.state().tick >= 2012), `${tag} the page resumes a saved night`);
     await untilTick(() => window.__imago.state().guests.length > 0);
@@ -137,7 +139,7 @@ try {
       else Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('denied', 'SecurityError'); } });
     }, how);
     const G = (fn, ...a) => page.evaluate(fn, ...a);
-    await page.goto(BASE + 'index.html?new&seed=5&speed=8', { waitUntil: 'load' });
+    await page.goto(BASE + 'index.html?new&seed=5&speed=8' + QS, { waitUntil: 'load' });
     await page.waitForFunction(() => window.__imago && window.__imago.state().tick > 30, { polling: 'raf', timeout: 60000 });
     const l = await G(() => window.__imago.layout());
     await page.touchscreen.touchStart(l.cw / 2, l.toolY + l.tray / 2);

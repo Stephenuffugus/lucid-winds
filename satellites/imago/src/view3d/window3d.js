@@ -1,0 +1,155 @@
+// The window in 3D (docs/ART.md, renderer R1). It reads the simulation and the animation state and draws; it changes nothing.
+// A canvas of its own sits under the 2D canvas, which leaves the window's part of the screen clear when this is on.
+import { VERT, FRAG, CAM } from './shader.js';
+import { U } from '../sim/fixed.js';
+
+const FORM = { Tuber: 1, Fish: 2, Plant: 3, Walker: 3, Egg: 5, Bone: 6 };
+const FIXT = { 'Potato Vine': 10, Nest: 11, 'Rib Fence': 12, Tree: 13 };
+const BECOME_MS = 950, MAXM = 24;
+const wx = (x) => (x / U - 3.5) * 8, wz = (z) => z / U * 8;
+
+export function makeWindow3D(root, before) {
+  const cv = document.createElement('canvas');
+  cv.id = 'w';
+  cv.style.cssText = 'position:absolute;left:0;top:0;display:block;pointer-events:none';
+  root.insertBefore(cv, before);
+  const gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+  if (!gl) { cv.remove(); return null; }
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('shader: ' + gl.getShaderInfoLog(s)); return s; };
+  let pr;
+  try {
+    pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(pr));
+  } catch (e) { console.error(String(e.message || e)); window.__imagoShaderError = String(e.message || e); cv.remove(); return null; }
+  gl.useProgram(pr);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const u = (n) => gl.getUniformLocation(pr, n);
+  const UN = { res: u('uRes'), time: u('uTime'), phase: u('uPhase'), cellA: u('uCellA'), cellB: u('uCellB'), movA: u('uMovA'), movB: u('uMovB'), movC: u('uMovC'), movN: u('uMovN'), ring: u('uRing'), aim: u('uAim') };
+  const cellA = new Float32Array(56 * 4), cellB = new Float32Array(56 * 4);
+  const movA = new Float32Array(MAXM * 4), movB = new Float32Array(MAXM * 4), movC = new Float32Array(MAXM * 4), ring = new Float32Array(16);
+  const becoming = new Map();   // thing id -> { from: form code, t0 }
+  const heading = new Map();    // thing id -> yaw, kept while it stands still
+  // ?q=0.5 fixes the sharpness (for stills and tests); without it the window adjusts itself to stay smooth
+  const fixed = +(new URLSearchParams(location.search).get('q') || 0);
+  let scale = fixed || 0.8, cssW = 0, cssH = 0, slow = 0, fast = 0, lastT = 0, frames = 0, crawl = 0, off = false;
+
+  const formOf = (t) => (t.fix && FIXT[t.fix.kind]) || FORM[t.fam] || 1;
+  // a Thing on legs wears the body of what it was before it had them
+  function bodyOf(t) {
+    if (t.fam !== 'Walker') return FORM[t.fam] || 1;
+    for (let i = t.lineage.length - 1; i >= 0; i--) { const f = t.lineage[i][0] || t.lineage[i]; if (f !== 'Walker' && FORM[f]) return FORM[f] === 3 ? 3 : FORM[f]; }
+    return 3;
+  }
+  // everything out there is big: a potato the size of a house
+  const BIG = 1.3;
+  const sizeOf = (t) => (t.fix && t.fix.kind === 'Rib Fence' ? 1 : BIG * Math.min(1.08, 1 + 0.03 * ((t.gen || 1) - 1)));
+  const seedOf = (t) => ((t.mark | 0) % 12 + 0.5) / 12;
+
+  function feed(S, events, now) {
+    for (const e of events) {
+      if (e.t !== 'become') continue;
+      const from = FIXT[e.from] || FORM[e.from];
+      if (from) becoming.set(e.id, { from, t0: now });
+    }
+  }
+  function resize(L) {
+    cssW = L.W; cssH = Math.round(L.sy - L.sill / 2);
+    cv.style.width = cssW + 'px'; cv.style.height = cssH + 'px';
+  }
+  // world point -> css pixel in the window (the same camera as the shader)
+  function project(x, y, z) {
+    const c = Math.cos(CAM.pitch), s = Math.sin(CAM.pitch);
+    const dx = x - CAM.ro[0], dy = y - CAM.ro[1], dz = z - CAM.ro[2];
+    const depth = dy * s + dz * c, upc = dy * c - dz * s;
+    const ux = dx / depth * CAM.focal, uy = upc / depth * CAM.focal;
+    return [cssW / 2 + ux * cssH / 2, cssH / 2 - uy * cssH / 2, depth];
+  }
+  const cellPoint = (cell) => project(((cell % 7) + 0.5 - 3.5) * 8, 0, (Math.trunc(cell / 7) + 0.5) * 8);
+
+  function render(S, L, V) {
+    const now = V.now, dt = now - (lastT || now); lastT = now;
+    // keep it smooth: give up sharpness before smoothness
+    if (dt > 45) { slow++; fast = 0; } else if (dt < 22) { fast++; slow = 0; }
+    if (!fixed && slow > 24 && scale > 0.3) { scale = Math.max(0.3, scale * 0.86); slow = 0; }
+    // a phone that cannot hold it even at its softest gets the flat window back, for good this visit
+    if (!fixed) { crawl = scale <= 0.3 && dt > 140 ? crawl + 1 : 0; if (crawl > 45) { off = true; cv.style.display = 'none'; return; } }
+    if (!fixed && fast > 300 && scale < 1) { scale = Math.min(1, scale * 1.08); fast = 0; }
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.max(2, Math.round(cssW * scale * Math.min(dpr, 1.5))), H = Math.max(2, Math.round(cssH * scale * Math.min(dpr, 1.5)));
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    gl.viewport(0, 0, W, H);
+    // ---- cells ----
+    cellA.fill(0); cellB.fill(0);
+    for (let c = 0; c < 56; c++) {
+      const id = S.occ[c], o = c * 4;
+      if (id) {
+        const t = S.things[id];
+        if (t && t.owner.k === 'world' && t.mode !== 'walk') {
+          const code = formOf(t); let from = code, k = 1;
+          const b = becoming.get(id);
+          if (b) { const p = (now - b.t0) / BECOME_MS; if (p >= 1) becoming.delete(id); else { from = b.from; k = p * p * (3 - 2 * p); } }
+          cellA[o] = code; cellA[o + 1] = from; cellA[o + 2] = k; cellA[o + 3] = seedOf(t);
+          cellB[o] = sizeOf(t); cellB[o + 1] = t.fix && t.fix.produce ? Math.max(0, t.fix.produce.max - t.fix.produce.made) : 0;
+        }
+      }
+      const ter = S.ter[c];
+      if (ter && ter.k === 'fix') { cellB[o + 2] = 1; const tt = S.things[ter.id]; cellB[o + 3] = tt ? seedOf(tt) : 0; }
+    }
+    // ---- movers ----
+    let n = 0;
+    const put = (x, y, z, s, kind, a, b, k, seed, ph, leg, aux) => { if (n >= MAXM) return; const o = n * 4;
+      movA[o] = x; movA[o + 1] = y; movA[o + 2] = z; movA[o + 3] = s; movB[o] = kind; movB[o + 1] = a; movB[o + 2] = b; movB[o + 3] = k;
+      movC[o] = seed; movC[o + 1] = ph; movC[o + 2] = leg; movC[o + 3] = aux; n++; };
+    const at = (key, x, z) => { const p = V.prev.get(key); return p ? [p[0] + (x - p[0]) * V.alpha, p[1] + (z - p[1]) * V.alpha] : [x, z]; };
+    for (const vid of S.visitorIds) {
+      const v = S.visitors[vid];
+      if (v.state === 'walk') { const [x, z] = at('v' + vid, v.x, v.z); put(wx(x), 0, wz(z), BIG, 2, Math.max(1, v.stack.length), 0, 0, 0, (64 - wz(z)) / (6 * BIG), 0, 0); }
+      else if (v.state === 'husk') put(wx(v.x), 0, wz(v.z), BIG, 3, 0, 0, 0, 0, 0, 0, 0);
+    }
+    for (const f of S.flights) {
+      const t = S.things[f.id]; if (!t) continue;
+      const p = Math.max(0, Math.min(1, (S.tick + V.alpha - (f.land - 12)) / 12));
+      const tx = f.roof ? 0 : ((f.cell % 7) + 0.5 - 3.5) * 8, tz = f.roof ? -3 : (Math.trunc(f.cell / 7) + 0.5) * 8;
+      const x = tx * p, z = -9 + (tz + 9) * p, y = 3 + (1 - p) * 0 + Math.sin(Math.PI * p) * (10 + tz * 0.22) - 3 * p;
+      put(x, Math.max(0, y), z, (0.35 + 0.65 * p) * sizeOf(t), 4, bodyOf(t), 0, 0, seedOf(t), p * 5, 0, 0);
+    }
+    const gcount = Math.min(5, S.guests.length);
+    for (let i = 0; i < gcount; i++) {
+      const t = S.things[S.guests[i]]; if (!t) continue;
+      const order = [0, -1, 1, -2, 2][i];
+      const beat = knock(t.knock, (now + t.id * 977) % 3600);
+      put(order * 7.4, beat * 0.5, 1.2 - Math.abs(order) * 0.6, sizeOf(t) * (i ? 0.92 : 1), 1, bodyOf(t), 0, 0, seedOf(t), 0, 3.0 + beat * 0.3, Math.PI / 2);
+    }
+    const walkers = [];
+    for (const id of S.thingIds) { const t = S.things[id]; if (t.owner.k === 'world' && t.mode === 'walk') walkers.push(t); }
+    walkers.sort((a, b) => a.z - b.z || a.id - b.id);
+    for (const t of walkers) {
+      const [x, z] = at(t.id, t.x, t.z); const p = V.prev.get(t.id);
+      let yaw = heading.get(t.id); if (yaw === undefined) yaw = Math.PI / 2;
+      if (p && (Math.abs(t.x - p[0]) + Math.abs(t.z - p[1])) > 8) { const hx = t.x - p[0], hz = t.z - p[1], l = Math.hypot(hx, hz); yaw = Math.atan2(-hz / l, hx / l); heading.set(t.id, yaw); }
+      const body = bodyOf(t); let b2 = body, k = 0;
+      const bc = becoming.get(t.id);
+      if (bc) { const q = (now - bc.t0) / BECOME_MS; if (q >= 1) becoming.delete(t.id); else { b2 = body; k = 0; } }
+      const small = t.lineage && t.lineage.length && (t.lineage[0][0] || t.lineage[0]) === 'Egg' && t.fam === 'Walker' && (t.gen || 1) === 1 && t.lineage.length <= 2;
+      put(wx(x), 0, wz(z), sizeOf(t) * (small ? 0.62 : 1), 1, body, b2, k, seedOf(t), (t.x + t.z) / U * 2.4 + 0.01, small ? 2.0 : 3.0, yaw);
+    }
+    for (const id of [...heading.keys()]) if (!S.things[id] || S.things[id].mode !== 'walk') heading.delete(id);
+    // ---- rings, aim, light ----
+    ring.fill(0);
+    V.anim.rings.slice(-4).forEach((r, i) => { const o = i * 4; ring[o] = ((r.cell % 7) + 0.5 - 3.5) * 8; ring[o + 1] = (Math.trunc(r.cell / 7) + 0.5) * 8; ring[o + 2] = Math.max(0.001, (now - r.t0) / 600); ring[o + 3] = r.soft ? 1 : 0; });
+    const d = V.drag;
+    const aim = d && d.active && d.cell >= 0 ? [((d.cell % 7) + 0.5 - 3.5) * 8, (Math.trunc(d.cell / 7) + 0.5) * 8, 1, 0] : [0, 0, 0, 0];
+    const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const tk = S.tick + V.alpha;
+    gl.uniform2f(UN.res, W, H); gl.uniform1f(UN.time, now / 1000); gl.uniform4f(UN.phase, sm(240, 900, tk), sm(6700, 7150, tk), 0, 0);
+    gl.uniform4fv(UN.cellA, cellA); gl.uniform4fv(UN.cellB, cellB);
+    gl.uniform4fv(UN.movA, movA); gl.uniform4fv(UN.movB, movB); gl.uniform4fv(UN.movC, movC); gl.uniform1i(UN.movN, n);
+    gl.uniform4fv(UN.ring, ring); gl.uniform4f(UN.aim, aim[0], aim[1], aim[2], aim[3]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    frames++;
+  }
+  function knock(k, ms) { let t = 0; for (const c of (k || 'LSS')) { const dd = c === 'L' ? 380 : 180; if (ms < t + dd) { const q = (ms - t) / dd; return q < 0.5 ? Math.sin(q * Math.PI * 2) : 0; } t += dd + 60; } return 0; }
+  return { feed, resize, render, project, cellPoint, canvas: cv, isOff: () => off, stats: () => ({ scale, frames, w: cv.width, h: cv.height, off }) };
+}

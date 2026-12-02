@@ -1,3 +1,16 @@
+# IMAGO: where the work stands (2 Dec 2026, evening)
+
+**The window is 3D now (renderer R1, first version, by the director).** The owner chose a clean, dreamlike 3D look that day
+(`docs/ART.md`). `src/view3d/shader.js` draws the plain, the sky and every form as signed distance fields; `src/view3d/window3d.js`
+feeds it the simulation each frame (resting Things per cell, everything that moves as a short list) and nothing else changed:
+the rules, the table, the trays and the touch code are the flat build's. `#flat` (or `?flat`) on the address gives the flat
+window back; a browser without WebGL 2, or a phone that cannot hold the 3D window even at its softest, gets it by itself.
+- Look at it: serve this folder on 8991, then `node /tmp/imago-r1/quick.mjs <out> <q> '[[tick,"name"],...]'` (scratch; it jumps
+  through a night with the page's own `__imago.skip` hook and shoots). `?q=0.5` fixes the window's sharpness.
+- Look studies (not the game): `look/study1.html`, `look/study2.html`.
+- Not done in R1: the guest's close shot at the glass; the table as a 3D toy; a lay shown as a drawer opening; the roof throw's
+  own picture; sound. The mirror in 3D is true perspective, so a Thing is straight above its counter only in the middle column.
+
 # IMAGO: where the work stands
 
 Branch `imago-dec02`, never pushed, never deployed, in no hub. Design: `docs/HANDOFF_v1.0.md`; engineering: `docs/ENGINEERING.md`;

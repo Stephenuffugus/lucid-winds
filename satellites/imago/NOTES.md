@@ -203,3 +203,29 @@ no page errors; an Usher to throw at with a Thing on the shelf in 48 of 115 chec
    more Things than seven slots hold; the newcomer throws back as fast as it can and still drowns.
 2. In the window the mat's dial is small and a Thing standing on the mat hides it; in the far row the mat is a 6 px yolk line.
 3. Second 150: on the table a column of five counters slid against each other reads as a pile, not as pieces in cells.
+
+
+## R1, the 3D window (the director, 2 Dec 2026, evening)
+What was built: `src/view3d/` (shader.js, window3d.js), hooks in main.js (render, feed, the `skip` and `cmd` test hooks), and
+`V.win3d` switches in draw.js so the 2D layer leaves the window clear and keeps the sill, table, trays, aim puck and hints.
+- **Forms** (shader.js, one function each, 8 m cells, everything 1.3 times "house sized"): Tuber, Fish, Plant, Egg, Bone;
+  Potato Vine, Nest (its eggs count down), Rib Fence, Tree; the Usher on stilts with one bulge for each Thing inside and a
+  lantern; the husk as two stilts, an empty drawer and a flag; any body on stilt legs for walkers and guests; Yesterday's Doormat
+  as a mat with an hour ring on the ground. Every Thing keeps an eye whose iris colour is its mark (12 colours).
+- **A becoming is a blend** of the old and new form over 0.95 s with a pouring wobble (`becoming` map fed from the `become` events).
+- **Marching:** resting Things are bounded by their own cell, so a ray evaluates one cell at a time and steps cell to cell;
+  movers are bounded by spheres. `gD` is the distance to a real surface; the cell wall is only a stepping limit.
+- **Light:** dusk, then a blue night lit from behind the window with the house's own warm light on the near plain, then dawn;
+  the Ushers' lanterns light what is near them. Far cliffs, a far spoon and the egg moon are painted on the sky.
+- **Camera:** from above and behind the house, 41 degrees tall; the board's far edge is at about 44 % of the window's height and
+  the horizon at 83 %. The nearest half row is under the bottom edge; guests stand there with their heads in view.
+What I SAW (software renderer on the build box, 390 by 844, full sharpness; shots were in /tmp/imago-r1/q1): the dusk plain
+with the ruled seven by eight; at night an Usher with its lantern, laid Things, a plant on legs walking home with a long shadow,
+husks with red flags, egg-walkers, the house light pooling at the bottom. Wrong: figures are small (40 to 60 px tall) because
+the action happens in the far rows; a Potato Vine reads as a teal mound, not a vine; the 2D sill band looks flat against it;
+a fish laid far away is a small teal shape. NOT seen: any phone. The frame rate on a real graphics chip is unknown.
+Proof (2 Dec, about 20:15 UTC): `node test/sim.mjs` 18 of 18. `test/play.mjs` on the flat window (`IMAGO_QS='&flat=1'`) 36 of 36. With
+the 3D window on, the suite's real drag at the Usher missed on this box, because software drawing gives about one frame a second
+and the Usher walks on between touch events; a separate real touch drag with the 3D window on (sack to the middle of the table)
+aimed cell 24, threw once and the potato landed there, and scripted gardener nights through `__imago.cmd` laid 21 and brought 19
+home with no page error. So on this box the suite proves the rules on the flat window and a few direct checks prove the 3D one.
