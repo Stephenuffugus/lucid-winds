@@ -27,9 +27,10 @@ export function makeWindow3D(root, before) {
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const u = (n) => gl.getUniformLocation(pr, n);
-  const UN = { res: u('uRes'), time: u('uTime'), phase: u('uPhase'), cellA: u('uCellA'), cellB: u('uCellB'), movA: u('uMovA'), movB: u('uMovB'), movC: u('uMovC'), movN: u('uMovN'), ring: u('uRing'), aim: u('uAim'), vp: u('uVP'), port: u('uPort'), port2: u('uPort2') };
+  const UN = { res: u('uRes'), time: u('uTime'), phase: u('uPhase'), cellA: u('uCellA'), cellB: u('uCellB'), movA: u('uMovA'), movB: u('uMovB'), movC: u('uMovC'), movN: u('uMovN'), ring: u('uRing'), aim: u('uAim'), vp: u('uVP'), port: u('uPort'), port2: u('uPort2'), light: u('uLight'), hand: u('uHand') };
   const cellA = new Float32Array(56 * 4), cellB = new Float32Array(56 * 4);
-  const movA = new Float32Array(MAXM * 4), movB = new Float32Array(MAXM * 4), movC = new Float32Array(MAXM * 4), ring = new Float32Array(16);
+  const movA = new Float32Array(MAXM * 4), movB = new Float32Array(MAXM * 4), movC = new Float32Array(MAXM * 4), ring = new Float32Array(16), light = new Float32Array(24);
+  const dbg = { lights: null, hand: null, moths: null }; // set by hand for stills: lights [[x,z,shape,strength]], hand [x,z,along,strength], moths [[x,z,carried,solid]]
   const becoming = new Map();   // thing id -> { from: form code, t0 }
   const heading = new Map();    // thing id -> yaw, kept while it stands still
   const born = new Map();       // thing id -> when it was laid or made: it swells into being, it never pops
@@ -152,6 +153,14 @@ export function makeWindow3D(root, before) {
       put(wx(x), 0, wz(z), sizeOf(t) * (small ? 0.62 : 1), 1, body, b2, k, seedOf(t), (t.x + t.z) / U * 2.4 + 0.01, small ? 2.0 : 3.0, yaw);
     }
     for (const id of [...heading.keys()]) if (!S.things[id] || S.things[id].mode !== 'walk') heading.delete(id);
+    // ---- pools of light and yesterday's hand ----
+    light.fill(0); let ln = 0;
+    const lit = (x, z, shape, k) => { if (ln < 6) { light.set([x, z, shape, k], ln * 4); ln++; } };
+    const cx = (cell) => ((cell % 7) + 0.5 - 3.5) * 8, cz = (cell) => (Math.trunc(cell / 7) + 0.5) * 8;
+    let hand = [0, 0, 0, 0];
+    if (dbg.lights) for (const l of dbg.lights) lit(l[0], l[1], l[2], l[3]);
+    if (dbg.hand) hand = dbg.hand;
+    if (dbg.moths) for (const m of dbg.moths) put(m[0], 0, m[1], BIG, 5, m[2], m[3], 0, 0, 0, 0, 0);
     // ---- rings, aim, light ----
     ring.fill(0);
     V.anim.rings.slice(-4).forEach((r, i) => { const o = i * 4; ring[o] = ((r.cell % 7) + 0.5 - 3.5) * 8; ring[o + 1] = (Math.trunc(r.cell / 7) + 0.5) * 8; ring[o + 2] = Math.max(0.001, (now - r.t0) / 600); ring[o + 3] = r.soft ? 1 : 0; });
@@ -163,6 +172,7 @@ export function makeWindow3D(root, before) {
     gl.uniform4fv(UN.cellA, cellA); gl.uniform4fv(UN.cellB, cellB);
     gl.uniform4fv(UN.movA, movA); gl.uniform4fv(UN.movB, movB); gl.uniform4fv(UN.movC, movC); gl.uniform1i(UN.movN, n);
     gl.uniform4fv(UN.ring, ring); gl.uniform4f(UN.aim, aim[0], aim[1], aim[2], aim[3]);
+    gl.uniform4fv(UN.light, light); gl.uniform4f(UN.hand, hand[0], hand[1], hand[2], hand[3]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     // the first time a Thing comes home: a close shot at the glass. It looks at you, down at the sack, at you again.
     const g0 = S.guests.length ? S.things[S.guests[0]] : null;
@@ -185,5 +195,5 @@ export function makeWindow3D(root, before) {
     frames++;
   }
   function knock(k, ms) { let t = 0; for (const c of (k || 'LSS')) { const dd = c === 'L' ? 380 : 180; if (ms < t + dd) { const q = (ms - t) / dd; return q < 0.5 ? Math.sin(q * Math.PI * 2) : 0; } t += dd + 60; } return 0; }
-  return { feed, resize, render, project, cellPoint, canvas: cv, isOff: () => off, shot: () => shot, reshoot: (id) => { seenHome.delete(id); }, stats: () => ({ scale, frames, w: cv.width, h: cv.height, off }) };
+  return { feed, resize, render, project, cellPoint, canvas: cv, isOff: () => off, shot: () => shot, reshoot: (id) => { seenHome.delete(id); }, stats: () => ({ scale, frames, w: cv.width, h: cv.height, off }), debug: dbg };
 }
