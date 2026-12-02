@@ -277,7 +277,7 @@ float handD(vec2 q){ // a hand seen from below: fingers toward -y, the arm trail
 float handShade(vec2 x){ // how dark yesterday's hand makes this spot of ground
   if(uHand.w<.01)return 0.;
   float p=uHand.z,e=smoothstep(0.,1.,clamp(p,0.,1.));
-  vec2 u=normalize(vec2(.3,1.)),v=vec2(u.y,-u.x);
+  vec2 u=normalize(vec2(-.5,1.)),v=vec2(u.y,-u.x); // it reaches in from the far left, across the long shadows, not along them
   vec2 c=uHand.xy+u*92.*(1.-e);
   vec2 r=x-c;vec2 q=vec2(dot(r,v),dot(r,u)/1.6)+vec2(0.,2.); // drawn long, the way a low light draws a shadow, so it still reads as a hand from the window
   float lift=smoothstep(1.,1.4,p);
@@ -560,8 +560,8 @@ void main(){
     float sh=shadow(p+vec3(0.,.04,0.),SUN);
     float nl=max(dot(n,SUN),0.);
     alb=mix(alb,vec3(.7,.69,.7)*(.8+.4*dot(alb,vec3(.33))),.22*uPhase.x*(1.-uPhase.y));
-    float hs=1.-.62*handShade(p.xz);
-    col=alb*((SUNC*nl*sh*mix(3.4,1.35,uPhase.x*(1.-uPhase.y))+AMB*1.05)*hs+house(p,n)*2.4*mix(1.,hs,.5)+pools(p,n)*1.2*hs);
+    float hs=1.-.74*handShade(p.xz);
+    col=alb*((SUNC*nl*sh*mix(3.4,1.35,uPhase.x*(1.-uPhase.y))+AMB*1.05)*hs+house(p,n)*2.4*mix(1.,hs,.8)+pools(p,n)*1.2*hs);
     for(int i=0;i<24;i++){if(i>=uMovN)break;if(uMovB[i].x>1.5&&uMovB[i].x<2.5){vec3 lp=uMovA[i].xyz+vec3(1.15,9.4+uMovB[i].y*1.35-2.2,-1.35)*uMovA[i].w;vec3 l=lp-p;float dl=length(l);
       col+=alb*vec3(2.4,1.5,.45)*max(l.y/dl,0.)/(1.+.012*dl*dl)*1.3;}}
     for(int i=0;i<4;i++){vec4 r=uRing[i];if(r.z>0.&&r.z<1.){float rr=length(p.xz-r.xy);float ring=smoothstep(1.1,0.,abs(rr-(1.6+r.z*5.5)))*(1.-r.z);
