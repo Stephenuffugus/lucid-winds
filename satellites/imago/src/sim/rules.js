@@ -9,6 +9,7 @@ export const FLIGHT = 12, RECOVERY = 24, LAY_COOLDOWN = 18, SETTLE = 15;
 export const WALK = 1311, USHER = 103, ADMIT_EVERY = 30, VINE_SLOW = 60;
 export const MAX_THINGS = 64, BROOD = 12, MAX_VISITORS = 12;
 // guests (handoff 7): Polite 20 s, Bored 15 s, a 2 s tell; Bone's rattle sends a visitor at the house for 3 s
+export const NO_PATH_WAIT = 60; // the no-path rule's warning (handoff 4.11: 2 s)
 export const POLITE = 600, BORED = 450, TELL = 60, RUSH = 90;
 export const PHASE = { dusk: 0, visit: 600, small: 5400, dawn: 6900, end: 7200 };
 export const VISITORS = { Usher: { stack: ['Fish', 'Fish', 'Egg'], want: 'shelf', speed: USHER, width: 1 } };
@@ -55,5 +56,4 @@ STUBS.push('Husks: an emptied Usher stands as a signpost with no effect (M3)');
 STUBS.push('Guest mischief of a Fish with legs (drinks the glass) and a Plant with legs (the flower box): need the glass and a second night; for now they walk back and rest');
 STUBS.push('Guest settings Gentle and Rude: only Proper is built (one big rudeness a night)');
 STUBS.push('Generation footprints are built; Set Down, tools, jar, chimney, the sky of yesterday: not in M1');
-STUBS.push('No-path squeeze: a mover with no path walks straight through (M3)');
 STUBS.push('Parcels: a Thing with no free cell waits as a parcel and is placed automatically when a cell frees (M3 unpacks at dusk)');

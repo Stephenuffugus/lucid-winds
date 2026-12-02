@@ -332,3 +332,10 @@ AudioWorklet on the master output:
 14. The Previous Version copies the traits the fixture's Thing carries (a Bone fixture with no traits copies "no traits"): the
     copy replaces the resting Thing's traits outright. It fires on the first tick of the episode, in step 4 before Soil, and never
     for a walker passing over. It forms only on bare soil, like the Doormat. Packing permanent fixtures at dawn is still not built.
+15. No path: the marked fixture is the first blocking fixture on the visitor's straight route to the door (down its column, then
+    along row 0). If the house is still cut off after one fold, it warns again and folds the next: one at a time, 2 s each.
+16. A folded fixture curls back into its return form (a Rib Fence is a Bone again, a Tree a Plant) and waits as a parcel marked
+    `dusk`. Parcels marked `dusk` (tokens, and arrivals past the 64 cap) are placed by the old parcel rule only during dusk (ticks 0
+    to 599), so nothing folded tonight comes back tonight. The night chain does not exist yet, so in practice they wait to the end.
+17. A mover standing on a cell that a blocking fixture has just covered steps off onto the neighbour nearest the door. A Slick
+    mover still walks straight through blocking fixtures (it was so in M1; the handoff's Slick).

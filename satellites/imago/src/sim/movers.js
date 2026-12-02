@@ -2,7 +2,9 @@
 import { U, COLS, ROWS, CELLS, cellOf, colOf, rowOf, cx, cz, cellAt, DOOR_X, DOOR_CELL, inBoard } from './fixed.js';
 import { WALK, VINE_SLOW } from './rules.js';
 import { hasLegs, ev } from './world.js';
-import { placeOrParcel } from './place.js';
+import { placeOrParcel, duskParcel } from './place.js';
+import { unfix } from './contacts.js';
+import { NO_PATH_WAIT } from './rules.js';
 import { arriveHome } from './home.js';
 import { pickup } from './containers.js';
 
@@ -27,20 +29,36 @@ export function buildField(S) {
   S.field = d; S.fieldDirty = false;
 }
 
+const greedyOf = (cell) => { const c = colOf(cell), r = rowOf(cell), toward = c < 3 ? 1 : c > 3 ? -1 : 0; return r > 0 ? cellOf(c, r - 1) : cellOf(c + toward, r); };
+// The next cell toward the door, or -1: no path (the no-path rule, handoff 4.11). A mover standing on a cell that a blocking
+// fixture now covers steps off it onto the neighbour nearest the door. A Slick mover walks straight (it slides past fixtures).
 function nextCell(S, cell, slick) {
   const c = colOf(cell), r = rowOf(cell), toward = c < 3 ? 1 : c > 3 ? -1 : 0;
-  const greedy = r > 0 ? cellOf(c, r - 1) : cellOf(c + toward, r);
-  const d = S.field[cell];
-  if (slick || d >= INF) return greedy;
+  if (slick) return greedyOf(cell);
   const cands = [[c, r - 1], [c + (toward || -1), r], [c - (toward || -1), r], [c, r + 1]];
+  const d = S.field[cell];
+  if (d >= INF) {
+    if (!blocked(S, cell)) return -1;
+    let best = -1;
+    for (const [cc, rr] of cands) if (inBoard(cc, rr) && S.field[cellOf(cc, rr)] < INF && (best < 0 || S.field[cellOf(cc, rr)] < S.field[best])) best = cellOf(cc, rr);
+    return best;
+  }
   for (const [cc, rr] of cands) if (inBoard(cc, rr) && S.field[cellOf(cc, rr)] === d - 1) return cellOf(cc, rr);
-  return greedy;
+  return greedyOf(cell);
+}
+// The blocking fixture a visitor squeezes through: the first one on its straight route to the door (there always is one when it
+// has no path, or the straight route would be a path).
+export function squeezeTarget(S, cell) {
+  let c = cell;
+  for (let guard = 0; guard < 20 && c !== DOOR_CELL; guard++) { c = greedyOf(c); if (blocked(S, c)) return S.occ[c]; }
+  return blocked(S, cell) ? S.occ[cell] : 0;
 }
 
 const atDoor = (m) => m.x === DOOR_X && m.z === 0;
 // Move up to `speed` units, axis by axis. True when it reaches the door.
 function moveMover(S, m, speed, slick) {
   let budget = speed;
+  m.stuck = false;
   for (let guard = 0; budget > 0 && guard < 8; guard++) {
     if (m.tx < 0) {
       if (atDoor(m)) return true;
@@ -48,7 +66,11 @@ function moveMover(S, m, speed, slick) {
       if (m.x !== ccx) { m.tx = ccx; m.tz = m.z; }
       else if (m.z !== ccz) { m.tx = m.x; m.tz = ccz; }
       else if (cell === DOOR_CELL) { m.tx = DOOR_X; m.tz = 0; }
-      else { const n = nextCell(S, cell, slick); m.tx = cx(colOf(n)); m.tz = cz(rowOf(n)); }
+      else {
+        const n = nextCell(S, cell, slick);
+        if (n < 0) { m.stuck = true; return false; }
+        m.tx = cx(colOf(n)); m.tz = cz(rowOf(n));
+      }
     }
     const d = Math.abs(m.tx - m.x) + Math.abs(m.tz - m.z);
     if (d <= budget) { m.x = m.tx; m.z = m.tz; m.tx = -1; m.tz = -1; budget -= d; if (atDoor(m)) return true; }
@@ -83,7 +105,11 @@ export function moveStep(S) {
     if (t.traits.indexOf('Heavy') >= 0) sp = Math.trunc(sp / 2);
     if (slowed(S, t)) sp = Math.trunc(sp / 2);
     if (moveMover(S, t, sp, t.traits.indexOf('Slick') >= 0)) arriveHome(S, t);
-    else pickup(S, t);
+    else {
+      if (t.stuck && !t.noPath) ev(S, { t: 'noPath', id: t.id });
+      t.noPath = t.stuck; // a walker with no path waits where it is (it never walks through)
+      pickup(S, t);
+    }
   }
   for (const vid of S.visitorIds) {
     const v = S.visitors[vid];
@@ -91,7 +117,9 @@ export function moveStep(S) {
     let sp = v.speed;
     if (S.tick < (v.rushUntil || 0)) sp *= 2;
     if (slowed(S, v)) sp = Math.trunc(sp / 2);
-    if (moveMover(S, v, sp, false)) {
+    const home = moveMover(S, v, sp, false);
+    if (!home) { squeezeStep(S, v); continue; }
+    {
       v.state = 'sit';
       S.tools[v.want].sat.push(v.id);
       S.tools[v.want].sat.sort((a, b) => a - b);
@@ -99,4 +127,32 @@ export function moveStep(S) {
       ev(S, { t: 'sit', visitor: v.id, tool: v.want });
     }
   }
+}
+
+// A visitor with no path waits NO_PATH_WAIT ticks with a warning naming one blocking fixture, then squeezes through it: the
+// fixture folds into a dormant token (a parcel held until dusk). The player cannot wall the house off.
+function squeezeStep(S, v) {
+  if (!v.stuck) { v.squeeze = null; return; }
+  if (v.squeeze && (!S.things[v.squeeze.id].fix || !S.things[v.squeeze.id].fix.blocks)) v.squeeze = null;
+  if (!v.squeeze) {
+    const id = squeezeTarget(S, cellAt(v.x, v.z));
+    if (!id) return;
+    v.squeeze = { id, at: S.tick + NO_PATH_WAIT };
+    ev(S, { t: 'warn', visitor: v.id, fixture: id, at: v.squeeze.at });
+    return;
+  }
+  if (S.tick < v.squeeze.at) return;
+  const t = S.things[v.squeeze.id];
+  v.squeeze = null;
+  fold(S, t, v.id);
+}
+export function fold(S, t, by) {
+  const kind = t.fix.kind, at = t.fix.cells[0];
+  unfix(S, t);
+  if (t.owner.k === 'world') { if (t.mode === 'rest' && S.occ[t.cell] === t.id) S.occ[t.cell] = 0; }
+  else if (t.owner.k === 'parcel') S.parcels.splice(S.parcels.indexOf(t.id), 1);
+  t.folded = kind;
+  duskParcel(S, t, at, 'folded');
+  S.fieldDirty = true;
+  ev(S, { t: 'fold', id: t.id, kind, by });
 }

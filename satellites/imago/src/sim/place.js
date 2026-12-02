@@ -1,5 +1,5 @@
 import { COLS, ROWS, cellOf, colOf, rowOf, cx, cz, clamp } from './fixed.js';
-import { SETTLE, MAX_THINGS } from './rules.js';
+import { SETTLE, MAX_THINGS, PHASE } from './rules.js';
 import { activeCount } from './world.js';
 // The intended cell, then outward by Chebyshev distance, ties by row then column. -1: the board is full.
 // `skip`: a cell never chosen; `row0`: only the row next to the sill (the Bone's rattle)
@@ -45,6 +45,8 @@ export function parcelStep(S) {
   const keep = [];
   for (const id of S.parcels) {
     const t = S.things[id];
+    // dormant tokens and arrivals past the caps wait for dusk, then come back by the same rule
+    if (t.owner.dusk && S.tick >= PHASE.visit) { keep.push(id); continue; }
     const cell = findCell(S, t.owner.at);
     if (cell >= 0) { restAt(S, t, cell, true); S.events.push({ t: 'unparcel', id, cell }); } else keep.push(id);
   }

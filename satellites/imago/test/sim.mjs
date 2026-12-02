@@ -6,7 +6,8 @@ import { restAt } from '../src/sim/place.js';
 import { spawn } from '../src/sim/visitors.js';
 import { invariants } from './invariants.mjs';
 import { joinGuests, moodOf } from '../src/sim/guests.js';
-import { become } from '../src/sim/contacts.js';
+import { become, makeFixture } from '../src/sim/contacts.js';
+import { BECOME } from '../src/sim/rules.js';
 
 let pass = 0, fail = 0;
 function t(name, fn) {
@@ -365,7 +366,7 @@ t('M3.2 Walker + Time is The Spare Room: it picks up the next resting Thing whol
 
 t('M3.2 Hollow: one payload slot, released on impact (a roof throw too); no container inside a container', () => {
   const S = quiet();
-  const h = newThing(S, 'Bone', { traits: ['Hollow'], owner: { k: 'shelf', at: 0 } }); S.shelf[0] = h.id;
+  const h = newThing(S, 'Fish', { traits: ['Hollow'], owner: { k: 'shelf', at: 0 } }); S.shelf[0] = h.id;
   const q = newThing(S, 'Egg', { owner: { k: 'in', at: h.id } }); h.pay = [q.id];
   ok(apply(S, { k: 'throw', from: 0, roof: true })); watch(S, 13);
   eq(q.owner.k, 'world'); eq(Math.trunc(q.cell / 7), 0, 'out at the sill');
@@ -398,6 +399,42 @@ t('M3.3 Bone + Time is The Previous Version: a permanent ground fixture; a Thing
   f.traits = ['Sharp']; watch(S, 5); eq(f.traits, ['Sharp'], 'once per resting episode');
   S.occ[f.cell] = 0; restAt(S, f, b.cell, true); watch(S, 1); eq(f.traits, ['Slick', 'Hollow'], 'a fresh rest copies again');
   watch(S, 7000); eq(b.fix && b.fix.kind, 'The Previous Version', 'still there after dawn');
+});
+
+// ---- M3 part 4: the no-path rule ----
+const wallRow = (S, r) => { const out = []; for (let c = 0; c < 7; c++) { const p = put(S, 'Plant', c, r); makeFixture(S, p, BECOME.Plant.Soil, 'test'); out.push(p); } return out; };
+t('M3.4 no path: a walker waits (never walks through); a visitor warns for 2 s, folds one marked blocker into a token, goes home', () => {
+  const S = quiet(); S.tick = 600; // the visit (dusk would hand tokens straight back)
+  const wall = wallRow(S, 2);
+  const w = put(S, 'Walker', 3, 5, { traits: ['Heavy'] });
+  watch(S, 400);
+  eq(w.owner.k, 'world'); ok(w.noPath, 'it waits'); ok(Math.trunc(w.z / U) >= 3, 'on its side of the wall');
+  ok(evs.some((e) => e.t === 'noPath' && e.id === w.id));
+  spawn(S, { type: 'Usher', col: 3, cross: 900 });
+  const v = S.visitors[S.visitorIds[S.visitorIds.length - 1]];
+  ok(until(S, () => S.events.some((e) => e.t === 'warn'), 3000), 'a warning');
+  const warn = S.events.find((e) => e.t === 'warn');
+  eq(warn.fixture, wall[3].id, 'it marks the Tree straight ahead'); eq(warn.at, S.tick - 1 + 60);
+  const z = v.z; watch(S, 59); eq(v.z, z, 'it waits 2 s'); eq(wall[3].fix && wall[3].fix.kind, 'Tree');
+  watch(S, 1);
+  ok(evs.some((e) => e.t === 'fold' && e.id === wall[3].id));
+  eq(wall[3].owner, { k: 'parcel', at: cellOf(3, 2), dusk: true, why: 'folded' }, 'a dormant token until dusk'); eq(wall[3].fix, null);
+  ok(until(S, () => v.state === 'sit', 3000), 'the visitor reaches the house');
+  ok(w.owner.k === 'guest' || w.owner.k === 'shelf', 'and the walker got home through the gap');
+  eq(wall.filter((p) => p.fix).length, 6, 'one fixture folded, no more');
+  watch(S, 7200); eq(wall[3].owner.k, 'parcel', 'still folded away at the end of the night (it returns at dusk)');
+});
+
+t('M3.4 a Slick walker slides past; a walker standing where a fence forms steps off it', () => {
+  const S = quiet();
+  wallRow(S, 2);
+  const w = put(S, 'Walker', 1, 4, { traits: ['Slick'] });
+  ok(until(S, () => w.owner.k === 'guest', 900), 'Slick gets home through the wall');
+  const S2 = quiet();
+  const w2 = put(S2, 'Walker', 3, 4);
+  ok(until(S2, () => w2.mode === 'walk' && w2.z < cellOf(0, 4) * 0 + 4 * U + U / 2 - 1000, 200));
+  const under = cellAt(w2.x, w2.z); const tr = put(S2, 'Plant', under % 7, Math.trunc(under / 7)); makeFixture(S2, tr, BECOME.Plant.Soil, 'test');
+  ok(until(S2, () => w2.owner.k === 'guest', 900), 'it steps off the new Tree and gets home');
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

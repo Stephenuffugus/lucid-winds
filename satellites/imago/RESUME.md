@@ -8,7 +8,9 @@ Decisions and numbers: NOTES, "M3: a crowded minute". `node test/sim.mjs` grows 
       NOTE: night one's first homecomer now becomes a Spare Room 30 ticks before it knocks (its 24 s as a Walker run out on the walk).
 - [x] 3. The Previous Version (Bone+Time): permanent `ter` fixture; `copyStep` (step 4, before Soil) copies its traits onto a
       Thing resting on it, once per resting episode (`copyEp`).
-- [ ] 4. The no-path rule. - [ ] 5. The husk signpost.
+- [x] 4. The no-path rule (`movers.js`): a visitor with no path warns (`warn` event names the fixture), waits 60 ticks, folds it
+      into a dormant token (owner `parcel`, `dusk:true`, back at the next dusk by the parcel rule). A walker with no path waits (`noPath`).
+- [ ] 5. The husk signpost.
 - [ ] 6. The Bent shelf. - [ ] 7. Finding things. - [ ] 8. Growth limits. - [ ] fuzz 1000, crowded.mjs, bots.
 
 # Sound (2 Dec 2026, late; branch `imago-sound`, the sound builder)
