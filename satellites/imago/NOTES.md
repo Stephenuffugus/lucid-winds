@@ -23,7 +23,8 @@
 20. The latch's tap zone is the sill band widened to 48 px (24 px each side of the sill's middle).
 21. Tapping a knocking guest lets that guest in (it opens the latch if shut and names the guest). A stranger taps the thing that knocks.
 22. The inspect panel opens over the trays, never over the play area; any tap closes it.
-23. The ghost hand starts at second 6 even before the Usher arrives; it then aims at the far row of column 3, where the Usher will come.
+23. The ghost hand waits for an Usher on the plain (from second 6 at the earliest) and repeats every 8 seconds until something has been LAID, not merely thrown. The first newcomer run followed a hand that pointed at an empty far row before the Usher came, threw there, and was never shown again.
+25. Visitors enter standing in the middle of the far row (z = 7.5 cells), not on its far edge: on the far edge their feet are on the top of the window and they were invisible for the first ten seconds of their walk.
 24. `?speed=k` (1 to 8) exists only so scripted browser runs are quicker; it changes how many ticks a real second holds, never what a tick does.
 
 ## Tuning (part 5 and 6): every change and why
@@ -46,3 +47,25 @@ Wrong, in order of harm:
 5. A favicon 404 counted as a page error. Fixed (`data:` icon).
 6. Test bug, not game bug: the page saved over my injected save as it unloaded, so "resumes a saved night" failed. Fixed in the test.
 Not fixed: the window is mostly empty sky-less plain while the action is in its top fifth; Ushers drawn upright on the table do not read as miniatures seen from above; a Tuber under an Usher on the table is hidden by it.
+
+## Part 6: the bots on night one (`node tools/bots.mjs 5`, seeds 1 to 5, identical every seed because night one rolls no dice that matter)
+| Bot | throws | Ushers emptied | sat on the shelf | homecomings | shelf at dawn |
+| --- | --- | --- | --- | --- | --- |
+| Spammer (a potato at the nearest Usher whenever ready; latch open) | 9 | 3 of 3 | 0 | 7 | 7 of 7 |
+| Gardener (one potato per Usher, latch open, oldest shelf Thing first) | 7 | 3 of 3 | 0 | 11 | 7 of 7 |
+| Sleeper | 0 | 0 of 3 | 3 | 0 | 0 |
+| Sleeper that wakes when sat on and throws potatoes at the roof | 7 | 2 of 3 | 3 | 0 | 0 |
+
+Said plainly: **on night one the Spammer does as well as the Gardener.** Both end the night with a full shelf; the Gardener has more
+homecomings (11 against 7) only because it throws its homecomers back and they come home again. The targets in ENGINEERING 11
+(Gardener 3 to 6, Spammer under 2) are missed both ways: there are more homecomings than guessed, and spamming costs nothing.
+Why: a potato leaves Heavy on what is laid, so every potato hit empties two of an Usher's three Things, and every laid Egg sits on
+soil, becomes a Nest and sends three small Walkers home. Nine potatoes are enough to empty night one completely; the Spammer stops
+because there is nothing left to throw at, not because of the recovery.
+**I did not lengthen the throw recovery.** The handoff's remedy (the 0.8 s recovery) is not what binds: the Spammer made 9 throws in
+a 240 second night. A longer recovery would change nothing here. What would: more or fuller visitors on night one, a cost to a missed
+potato (a wasted potato already becomes a Potato Vine, which helps), or the shelf's cap of seven mattering. That is a design call for
+Stephen and the director, and night one is the tutorial, where a generous night may be right.
+The Sleeper: all three Ushers reach the house and sit (after the n1 fix and decision 25). Woken, it empties a sitter with two roof
+throws each time and wins the shelf back; the second and third sit together at 6549 and 6573, and it evicts one of them before the
+last allowed throw (6887). So the Sleeper loses the shelf, wins it back through the roof, and dawn ends the rest.

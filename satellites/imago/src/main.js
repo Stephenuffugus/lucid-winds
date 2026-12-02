@@ -74,7 +74,9 @@ function runTick() {
 
 function updateTeach(now) {
   // the ghost hand: from second 6 until the first throw, every 8 seconds, toward the Usher (or where it will come)
-  if (S.stats.throws === 0 && S.tick >= 180 && !dragging) {
+  // (decision 23) it waits for an Usher on the plain, and keeps coming until something has been laid
+  const usherOut = S.visitorIds.some((id) => S.visitors[id].state === 'walk');
+  if (S.stats.lays === 0 && usherOut && S.tick >= 180 && !dragging) {
     if (!teach.hand && now >= teach.nextHandAt) teach.hand = { t0: now, p: 0 };
   }
   if (teach.hand) {
@@ -82,7 +84,7 @@ function updateTeach(now) {
     const v = S.visitorIds.map((id) => S.visitors[id]).find((v) => v.state === 'walk');
     const [x, y] = v ? tableXY(L, v.x, Math.min(v.z, 8 * 65536 - 1)) : tableXY(L, 3.5 * 65536, 7.5 * 65536);
     teach.hand.to = [x, y + (v ? Math.min(L.cw, L.ch) * 0.4 : 0)];
-    if (teach.hand.p >= 1 || S.stats.throws > 0) { teach.hand = null; teach.nextHandAt = now + 5400; }
+    if (teach.hand.p >= 1 || S.stats.lays > 0 || dragging) { teach.hand = null; teach.nextHandAt = now + 5400; }
   }
   // the ghost finger on the sill: a guest knocks and the latch has never been opened
   const everOpened = S.log.tonight.some((c) => c.k === 'latch' && c.open);

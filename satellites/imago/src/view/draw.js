@@ -204,7 +204,7 @@ export function drawScene(ctx, S, L, V) {
     items.push({ k: 'v', v, x, z });
   }
   // window, far first
-  items.sort((a, b) => (b.z || 0) - (a.z || 0));
+  items.sort((a, b) => (b.z || 0) - (a.z || 0) || (a.k === 'v') - (b.k === 'v'));
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, view); ctx.clip();
   for (const it of items) {
     if (it.k === 'f') continue;
@@ -224,7 +224,9 @@ export function drawScene(ctx, S, L, V) {
   ctx.restore();
   // table miniatures, each drawn inside its cell and never over the trays
   ctx.save(); ctx.beginPath(); ctx.rect(0, L.tableTop, W, view); ctx.clip();
-  for (const it of items) {
+  // on the table, resting Things first and visitors over them, so an Usher is never hidden under what it stands on
+  const tableItems = items.filter((it) => it.k === 't').concat(items.filter((it) => it.k === 'v'));
+  for (const it of tableItems) {
     if (it.k === 'f') continue;
     const [px, py0] = tableXY(L, it.x, Math.min(it.z, 8 * U - U / 2));
     const s = Math.min(cw, ch * 1.15) * 0.78, py = py0 + ch * 0.4;

@@ -42,7 +42,7 @@ try {
   const first = await G(() => { const S = window.__imago.state(); return { tick: S.tick, log: S.log.tonight.slice() }; });
   notes.push(`first throw at ${sec(first.tick)} to cell ${first.log[0] && first.log[0].cell}`);
   // 2. watch: throw at the Usher once it is on the plain, if nothing has been laid yet
-  for (let tries = 0; tries < 6; tries++) {
+  for (let tries = 0; tries < 40; tries++) {
     const st = await G(() => { const I = window.__imago, S = I.state(); const v = S.visitorIds.map((i) => S.visitors[i]).find((v) => v.state === 'walk'); return { lays: S.stats.lays, v: v ? I.sim.cellAt(v.x, v.z) : -1, tick: S.tick }; });
     if (st.lays > 0) break;
     if (st.v < 0) { await waitTick(st.tick + 30); continue; }
