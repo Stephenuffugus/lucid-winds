@@ -6,7 +6,10 @@ export const AGE = { Tuber: 900, Fish: 540, Plant: 300, Walker: 720, Egg: 600, B
 export const SOIL = 60, SOIL_EGG = 180, SOIL_ROOTING = 30;
 export const FLIGHT = 12, RECOVERY = 24, LAY_COOLDOWN = 18, SETTLE = 15;
 // USHER is only the fallback for an arrival line without its own crossing time (old saves, fuzz lines)
-export const WALK = 1311, USHER = 103, ADMIT_EVERY = 30, VINE_SLOW = 60;
+// WALK was 1311 (0.6 cell a second). A Thing laid by a potato is born Heavy and walks at half speed, so from the far rows it took
+// more than a Walker's 24 s to get home and night one's first homecomer arrived as The Spare Room. The handoff's first-night
+// proof has a Walker knock. 1638 (0.75) gets a Heavy walker home from the far row in about 20 s. (the director, 2 Dec)
+export const WALK = 1638, USHER = 103, ADMIT_EVERY = 30, VINE_SLOW = 60;
 export const MAX_THINGS = 64, BROOD = 12, MAX_VISITORS = 12;
 // guests (handoff 7): Polite 20 s, Bored 15 s, a 2 s tell; Bone's rattle sends a visitor at the house for 3 s
 export const BENT_EVERY = 600; // a Bent shelf: one swap of neighbouring slots every 20 s

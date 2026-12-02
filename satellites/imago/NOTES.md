@@ -417,3 +417,16 @@ Events seen over the 1000 nights: bored 2127, tell 31, mischief 30, walked back 
 fold 152, walker no-path 8, turn 501, bent 277, swap 1058, unpack 3. **Never reached by the fuzz: point, tuck (the Spare Room's
 mischief), the Tuber's sack and its Legged potato**: the night's one rudeness is nearly always spent first by an Egg. Those are
 proven only by the sim tests (M3.1) and, for tuck, by the bots (Spammer and Gardener).
+
+## After M3, the director's pass (2 Dec 2026, 21:40 UTC)
+
+**The first homecomer is a Walker again.** The M3 builder found that night one's first Thing home had become The Spare Room: a Thing laid by a potato is born Heavy, walks at half speed, and from the far rows took more than a Walker's 24 s to reach the door. The handoff's first-night proof has a Walker knock. `WALK` went from 1311 to 1638 (0.6 to 0.75 of a cell a second); the proof test now checks that the door, if it ever grows, grows after the first homecoming. sim 36/36, fuzz 150 seeds clean after the change (the builder's 1000 were before it), play 36/36 on the flat window. The bots' table in this file was measured at 1311: the shelf at dawn is still 7 for every thrower at 1638; the rest was not measured again.
+
+**The 3D window knows the new Things.**
+- **The Spare Room** keeps a wooden drawer in its belly with a brass knob (form code + .25: pulled out, it is empty; + .4: pushed home, a raised panel with a keyhole, it holds someone). It works on every body a Walker can wear; on a Bone it hangs under the spine.
+- **The Previous Version** is a pale stone slab let into the ground with what it copied scratched on it (`uCellB.z` = 2; Yesterday's Doormat stays 1).
+- **Guests show their mood**: a bored one shifts and bobs, one that is up to something shakes and hops. A Tuber, an Egg and a Bone now turn their eye side to lead (the legs keep striding forward), so guests at the glass look in at you; a Fish and a Plant stand three quarters on.
+- Not drawn in 3D yet: the tell's target, the no-path warning and squeeze, a folded fixture, a husk turning a walker round, and the Bent shelf (that one lives on the trays).
+
+**What I saw in the staged shots** (`/tmp/imago-r1/stage-*.png`, a Spare Room, a Walker, a Previous Version and three guests set by hand near the glass): the drawer reads at once on a potato and in the close shot; on a Plant body out on the board it is a speck, so past the second row a Spare Room and a Walker look alike; the slab reads as a pale slab, its scratches do not read as a copy of anything; the Fish at the glass leans nose down; the potato's eye is small beside its drawer.
+

@@ -80,11 +80,28 @@ float fFence(vec3 q){float d=1e9;
   return smin(d,sdCap(q,vec3(-4.,2.78,0.),vec3(4.,2.78,0.),.17,.17),.3);}
 float fTree(vec3 q){float d=sdCap(q,vec3(0.),vec3(.2,3.2,0.),.4,.25);
   d=smin(d,sdEll(q-vec3(.2,4.6,0.),vec3(2.1,1.9,2.)),.5);return d;}
+vec3 bellyOf(float c){ // a point on the skin of the side that faces the glass when the Thing stands at rest
+  if(c<1.5)return vec3(.6,1.62,-2.1);    // Tuber
+  if(c<2.5)return vec3(-.2,.78,-.5);     // Fish
+  if(c<3.5)return vec3(.7,.6,-.84);      // Plant: its bulb
+  if(c<5.5)return vec3(0.,1.05,-1.12);   // Egg
+  return vec3(0.,1.66,-1.2);             // Bone: slung under the near end of the spine
+}
+// The Spare Room keeps a drawer in its belly (.25 on the form code: pulled out, it is empty; .4: pushed home, it holds someone).
+float drawerD(float c,vec3 q,float body,float dr){
+  vec3 A=bellyOf(c);float s=c<1.5?1.5:c<2.5?.7:c<3.5?.78:1.;vec3 o=(q-A)/s;
+  float d=1e9;
+  if(c<5.5)d=max(body-.05,max(max(abs(o.x)-.46,abs(o.y)-.27),o.z-.5)*s);  // a raised panel that follows the skin
+  if(dr<.32||c>5.5){float bx=sdBox(o-vec3(0.,0.,.05),vec3(.43,.24,.62))-.03;d=min(d,min(bx,length(o-vec3(0.,0.,-.66))-.09)*s);}
+  return d;
+}
 float F(float c,vec3 q,float aux){
-  float d;
+  float d;float dr=fract(c+.01);c=floor(c+.01);
   if(c<1.5)d=fTuber(q);else if(c<2.5)d=fFish(q);else if(c<3.5)d=fPlant(q);else if(c<5.5)d=fEgg(q);
   else if(c<6.5)d=fBone(q);else if(c<10.5)d=fVine(q);else if(c<11.5)d=fNest(q,aux);else if(c<12.5)d=fFence(q);else d=fTree(q);
-  return smin(d,length(q-eyeOf(c))-.2,.1);
+  d=smin(d,length(q-eyeOf(c))-.2,.1);
+  if(dr>.1&&c<6.5)d=min(d,drawerD(c,q,d,dr));
+  return d;
 }
 // ---------- what the last map() call found nearest ----------
 float gA,gB,gK,gSeed,gAux,gKind;vec3 gQ;float gS,gD; // gD: distance to the nearest real surface (a cell wall is not one)
@@ -154,8 +171,9 @@ float map(vec3 p){
     vec3 q=(p-A.xyz)/s;float dd,part=0.;
     if(kind<1.5){ // a body on legs, facing where it goes
       q.xz*=rot(C.w);
-      float hipX=B.y>2.5&&B.y<3.5?.99:0.;
+      float hipX=B.y>2.5&&B.y<3.75?.99:0.;
       vec3 b=q-vec3(0.,C.z,0.);
+      float fb=floor(B.y+.01);if(fb<1.5||fb>4.5)b.xz=vec2(b.z,-b.x); // a Tuber, an Egg and a Bone carry their eye on the side: turn the body so the eye leads (the legs keep striding forward)
       float bodyA=F(B.y,b,0.);
       float body=B.w>0.&&B.w<1.?mix(bodyA,F(B.z,b,0.),B.w):bodyA;
       float lg=C.z>.05?legs(q,hipX,C.z,C.y,step(.001,abs(C.y))).x:1e9;
@@ -258,7 +276,7 @@ vec3 ground(vec3 p,float t,out vec3 n){
     float ln=1.-smoothstep(w,w*2.2,min(f.x,f.y));a*=1.-.22*ln;
     vec2 ci=clamp(floor(g),vec2(0.),vec2(6.,7.));int idx=int(ci.y)*7+int(ci.x);
     vec4 B=uCellB[idx];
-    if(B.z>.5){ // Yesterday's Doormat lies here: a mat with an hour ring and two hands
+    if(B.z>.5&&B.z<1.5){ // Yesterday's Doormat lies here: a mat with an hour ring and two hands
       vec2 q=(fract(g)-.5)*8.;float m=max(abs(q.x),abs(q.y));
       float inside=1.-smoothstep(3.3,3.42,m);
       vec3 mat_=mix(vec3(.80,.62,.25),vec3(.9,.76,.4),fbm(q*1.2+ci*3.));
@@ -272,6 +290,17 @@ vec3 ground(vec3 p,float t,out vec3 n){
       mat_=mix(mat_,vec3(.13,.09,.08),max(max(ring,tk),max(hand1,hand2))*.9);
       mat_=mix(mat_,vec3(.52,.2,.13),smoothstep(3.02,3.14,m));
       a=mix(a,mat_,inside);
+    }else if(B.z>1.5){
+      vec2 q=(fract(g)-.5)*8.;float m=max(abs(q.x),abs(q.y));
+      float inside=1.-smoothstep(3.2,3.35,m);
+      vec3 st=vec3(.82,.78,.7)*(.9+.12*fbm(q*.9+ci*5.));
+      float fishL=smoothstep(.16,.06,abs(length((q-vec2(-.9,.9))/vec2(1.5,.55))-1.));
+      float plantL=smoothstep(.16,.06,abs(length(q-vec2(1.2,-.3))-.75))+smoothstep(.14,.05,abs(q.x-1.2))*step(-.3,-q.y+0.)*step(q.y,-.3+0.)*0.+smoothstep(.14,.05,abs(q.x-1.2))*step(.45,q.y)*step(q.y,2.3);
+      float legsL=smoothstep(.12,.05,abs(abs(q.x+1.3)-.35))*step(-2.6,q.y)*step(q.y,-.8);
+      float eyeL=smoothstep(.12,.05,abs(length(q-vec2(1.2,-.3))-.28));
+      st*=1.-.42*clamp(fishL+plantL+legsL+eyeL,0.,1.);
+      st*=.92+.1*smoothstep(3.2,2.6,m);
+      a=mix(a,st,inside);
     }
   }
   // where the thumb is aiming
@@ -292,7 +321,28 @@ vec3 irisOf(float seed){float h=seed*12.;
     h<7.?vec3(.32,.6,.25):h<8.?vec3(.95,.5,.15):h<9.?vec3(.1,.1,.12):h<10.?vec3(.7,.75,.8):h<11.?vec3(.55,.2,.45):vec3(.75,.6,.4);
   return c;}
 void formMat(float c,vec3 q,vec3 n,float aux,out vec3 alb,out float spec,out float gloss,out float sss){
-  spec=.12;gloss=18.;sss=.2;
+  spec=.12;gloss=18.;sss=.2;float dr=fract(c+.01);c=floor(c+.01);
+  if(dr>.1&&c<6.5){
+    vec3 A=bellyOf(c);float s=c<1.5?1.5:c<2.5?.7:c<3.5?.78:1.;vec3 o=(q-A)/s;
+    bool open=dr<.32||c>5.5;
+    if(open&&length(o-vec3(0.,0.,-.66))<.12){alb=vec3(.86,.64,.24);spec=.9;gloss=70.;sss=0.;return;}  // the brass knob
+    float e=max(abs(o.x)-.46,abs(o.y)-.27);
+    bool onBox=open&&sdBox(o-vec3(0.,0.,.05),vec3(.43,.24,.62))<.07;
+    bool onPanel=c<5.5&&e<0.&&o.z<.5;
+    if(onBox||onPanel){
+      float g=fbm(vec2(o.x*2.5,o.y*22.)+c*7.);
+      alb=mix(vec3(.34,.19,.09),vec3(.6,.38,.19),g);
+      if(onBox){
+        if(n.y>.7&&max(abs(o.x)-.33,abs(o.z-.05)-.5)<0.){alb=vec3(.03,.022,.028);spec=0.;gloss=4.;sss=0.;return;}  // the hollow, seen from above
+        else if(o.z<-.55&&max(abs(o.x)-.33,abs(o.y)-.14)>0.)alb*=.72;                   // the front's frame
+      }else{
+        alb*=.3+.7*smoothstep(0.,-.07,e);                                              // a dark seam round the panel
+        if(length(o.xy-vec2(0.,-.02))<.06)alb=vec3(.9,.68,.26);                        // a brass keyhole plate
+        if(length(o.xy-vec2(0.,-.02))<.025)alb=vec3(.03);
+      }
+      spec=.35;gloss=34.;sss=0.;return;
+    }
+  }
   if(c<1.5||(c>9.5&&c<10.5)){ // potato skin; a vine keeps it and grows green
     alb=mix(vec3(.60,.42,.24),vec3(.75,.58,.36),fbm(q.xy*.65+q.z*.35));alb*=.86+.2*smoothstep(.45,.6,vnoise(q.xy*4.5+q.z*2.5));sss=.35;
     if(c>9.5){float lf=smoothstep(.06,.2,fTuber(q+vec3(0.,.55,0.)));alb=mix(alb,mix(vec3(.16,.42,.26),vec3(.36,.62,.34),smoothstep(0.,1.6,q.y)),lf);spec=mix(spec,.35,lf);gloss=mix(gloss,34.,lf);}
@@ -313,7 +363,7 @@ void formMat(float c,vec3 q,vec3 n,float aux,out vec3 alb,out float spec,out flo
   }else{alb=q.y>3.?vec3(.16,.4,.3):vec3(.3,.2,.13);}
 }
 void eyeMat(float c,vec3 q,float seed,vec3 lookFrom,inout vec3 alb,inout float spec,inout float gloss,inout float sss){
-  vec3 E=eyeOf(c);float de=length(q-E);
+  c=floor(c+.01);vec3 E=eyeOf(c);float de=length(q-E);
   if(de>.3)return;
   vec3 look=normalize(lookFrom-E);
   vec3 pp=E+look*.19;float dp=length(q-pp);
@@ -331,7 +381,7 @@ void eyeMat(float c,vec3 q,float seed,vec3 lookFrom,inout vec3 alb,inout float s
 float mapP(vec3 p){
   vec3 q=p;q.xz*=rot(1.5708);
   float code=uPort.y,L=uPort2.z;
-  float hipX=code>2.5&&code<3.5?.99:0.;
+  float hipX=code>2.5&&code<3.75?.99:0.;
   vec3 b=q-vec3(0.,L,0.);b.xy*=rot(-uPort2.x*.13);
   float body=F(code,b,0.);
   float lg=legs(q,hipX,L,0.,0.).x;

@@ -1,3 +1,5 @@
+**2 Dec 2026, 21:40 UTC (the director):** M3 is in (all eight parts, sim 36/36, fuzz 1000 clean before the speed change and 150 after). `WALK` is 1638 so the first homecomer is a Walker. The 3D window draws The Spare Room (a drawer in its belly), The Previous Version (a pale slab) and guests' moods. Next: the pictures M3 still lacks in 3D (tell, warning, fold, the turn at a husk), then the second night.
+
 # M3, a crowded minute (builder of M3, 2 Dec 2026, late; brief `docs/briefs/M3-a-crowded-minute.md`)
 Decisions and numbers: NOTES, "M3: a crowded minute". `node test/sim.mjs` grows an "M3.n" section per part.
 - [x] 1. Guests have moods (`src/sim/guests.js`): Polite 600, Bored 450, a 60 tick tell, mischief once, walk back parked; one big

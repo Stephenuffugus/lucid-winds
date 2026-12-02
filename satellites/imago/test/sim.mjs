@@ -63,7 +63,11 @@ t('first-night proof, scripted (first-fish.json)', () => {
   eq(usher.stack.length, 0, 'the Usher is empty');
   eq(usher.state, 'husk', 'and stands as a husk');
   eq(S.things[lays2[0].thing].traits, ['Legged'], 'a Walker striker leaves Legged on what is laid');
-  eq(formsOf(fish), ['Fish', 'Fishplant', 'Walker', 'The Spare Room'], 'its forms (M3: its 24 s as a Walker run out 30 ticks before it knocks)');
+  // it comes home a Walker, as the handoff's first-night proof says; thrown again and walking a second time it may grow its door
+  const firstHome = seen.find((e) => e.t === 'home' && e.id === fish.id);
+  const door = seen.find((e) => e.t === 'become' && e.id === fish.id && JSON.stringify(e).indexOf('Spare Room') >= 0);
+  ok(!door || door.tick > firstHome.tick, 'it is still a Walker when it first comes home (the door, if any, grows later: ' + (door ? door.tick : 'never') + ' after ' + firstHome.tick + ')');
+  eq(formsOf(fish).slice(0, 3), ['Fish', 'Fishplant', 'Walker'], 'its first three forms');
 });
 
 t('the homecomer is Heavy Slick Rooting, 2nd generation', () => {
@@ -71,7 +75,7 @@ t('the homecomer is Heavy Slick Rooting, 2nd generation', () => {
   run(S, [{ tick: 900, k: 'throw', from: 'sack', cell: 45 }, { tick: 1500, k: 'latch', open: true }], 2100);
   const th = S.things[S.shelf[0]];
   eq(th.traits, ['Heavy', 'Slick', 'Rooting']);
-  eq(nameOf(th), 'Heavy Slick Rooting Spare Room, 2nd generation');
+  eq(nameOf(th), 'Heavy Slick Rooting Walker, 2nd generation');
 });
 
 t('Soil fires once per resting episode; a fresh rest makes a Tree, which lays Eggs', () => {

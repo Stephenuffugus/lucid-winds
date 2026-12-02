@@ -2,6 +2,7 @@
 // A canvas of its own sits under the 2D canvas, which leaves the window's part of the screen clear when this is on.
 import { VERT, FRAG, CAM } from './shader.js';
 import { U } from '../sim/fixed.js';
+import { moodOf } from '../sim/guests.js';
 
 const FORM = { Tuber: 1, Fish: 2, Plant: 3, Walker: 3, Egg: 5, Bone: 6 };
 const FIXT = { 'Potato Vine': 10, Nest: 11, 'Rib Fence': 12, Tree: 13 };
@@ -40,12 +41,16 @@ export function makeWindow3D(root, before) {
   const holdShot = +(new URLSearchParams(location.search).get('shot') || 0);
   let scale = fixed || 0.55, cssW = 0, cssH = 0, slow = 0, fast = 0, lastT = 0, frames = 0, crawl = 0, off = false;
 
-  const formOf = (t) => (t.fix && FIXT[t.fix.kind]) || FORM[t.fam] || 1;
+  // The Spare Room keeps a drawer in its belly: pulled out while it is empty (.25), pushed home once it holds someone (.4)
+  // at the glass a Fish and a Plant stand three quarters on, so their length reads; the rest look straight in, leaning a little to the middle
+  const three = (body, order) => { const f = Math.floor(body + 0.01); return f === 2 || f === 3 ? (order > 0 ? 0.7 : -0.7) : -0.12 * order; };
+  const door = (t) => (t.variant === 'The Spare Room' ? (t.pay && t.pay.length ? 0.4 : 0.25) : 0);
+  const formOf = (t) => (t.fix && FIXT[t.fix.kind]) || (FORM[t.fam] || 1) + door(t);
   // a Thing on legs wears the body of what it was before it had them
   function bodyOf(t) {
-    if (t.fam !== 'Walker') return FORM[t.fam] || 1;
-    for (let i = t.lineage.length - 1; i >= 0; i--) { const f = t.lineage[i][0] || t.lineage[i]; if (f !== 'Walker' && FORM[f]) return FORM[f] === 3 ? 3 : FORM[f]; }
-    return 3;
+    if (t.fam !== 'Walker') return (FORM[t.fam] || 1) + door(t);
+    for (let i = t.lineage.length - 1; i >= 0; i--) { const f = t.lineage[i][0] || t.lineage[i]; if (f !== 'Walker' && FORM[f]) return FORM[f] + door(t); }
+    return 3 + door(t);
   }
   // everything out there is big: a potato the size of a house
   const BIG = 1.3;
@@ -103,7 +108,7 @@ export function makeWindow3D(root, before) {
         }
       }
       const ter = S.ter[c];
-      if (ter && ter.k === 'fix') { cellB[o + 2] = 1; const tt = S.things[ter.id]; cellB[o + 3] = tt ? seedOf(tt) : 0; }
+      if (ter && ter.k === 'fix') { const tt = S.things[ter.id]; cellB[o + 2] = tt && tt.fix && tt.fix.kind === 'The Previous Version' ? 2 : 1; cellB[o + 3] = tt ? seedOf(tt) : 0; }
     }
     // ---- movers ----
     let n = 0;
@@ -128,7 +133,10 @@ export function makeWindow3D(root, before) {
       const t = S.things[S.guests[i]]; if (!t) continue;
       const order = [0, -1, 1, -2, 2][i];
       const beat = knock(t.knock, (now + t.id * 977) % 3600);
-      put(order * 7.4, beat * 0.5, 1.2 - Math.abs(order) * 0.6, sizeOf(t) * (i ? 0.92 : 1), 1, bodyOf(t), 0, 0, seedOf(t), 0, 3.0 + beat * 0.3, Math.PI / 2);
+      let mood = 'polite'; try { mood = moodOf(S, t); } catch (_) {}
+      const fid = mood === 'bored' ? Math.sin(now / 90 + t.id) * 0.22 : mood === 'up' ? Math.sin(now / 28 + t.id) * 0.3 : 0;
+      const hop = mood === 'up' ? Math.abs(Math.sin(now / 70)) * 0.9 : mood === 'bored' ? Math.abs(Math.sin(now / 260 + t.id)) * 0.35 : 0;
+      put(order * 7.4 + fid * 0.6, beat * 0.5 + hop, 1.2 - Math.abs(order) * 0.6, sizeOf(t) * (i ? 0.92 : 1), 1, bodyOf(t), 0, 0, seedOf(t), 0, 3.0 + beat * 0.3, Math.PI / 2 + three(bodyOf(t), order) + fid);
     }
     const walkers = [];
     for (const id of S.thingIds) { const t = S.things[id]; if (t.owner.k === 'world' && t.mode === 'walk') walkers.push(t); }
