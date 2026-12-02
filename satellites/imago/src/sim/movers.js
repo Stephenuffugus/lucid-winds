@@ -4,7 +4,8 @@ import { WALK, VINE_SLOW } from './rules.js';
 import { hasLegs, ev } from './world.js';
 import { placeOrParcel, duskParcel } from './place.js';
 import { unfix } from './contacts.js';
-import { NO_PATH_WAIT } from './rules.js';
+import { NO_PATH_WAIT, TURN } from './rules.js';
+import { HALF } from './fixed.js';
 import { arriveHome } from './home.js';
 import { pickup } from './containers.js';
 
@@ -104,11 +105,13 @@ export function moveStep(S) {
     let sp = WALK;
     if (t.traits.indexOf('Heavy') >= 0) sp = Math.trunc(sp / 2);
     if (slowed(S, t)) sp = Math.trunc(sp / 2);
+    if (S.tick < t.turnUntil) { walkAway(S, t, sp); pickup(S, t); continue; }
     if (moveMover(S, t, sp, t.traits.indexOf('Slick') >= 0)) arriveHome(S, t);
     else {
       if (t.stuck && !t.noPath) ev(S, { t: 'noPath', id: t.id });
       t.noPath = t.stuck; // a walker with no path waits where it is (it never walks through)
       pickup(S, t);
+      signposts(S, t);
     }
   }
   for (const vid of S.visitorIds) {
@@ -155,4 +158,26 @@ export function fold(S, t, by) {
   duskParcel(S, t, at, 'folded');
   S.fieldDirty = true;
   ev(S, { t: 'fold', id: t.id, kind, by });
+}
+
+// The Usher's husk is a signpost: a walker that passes within half a cell of it turns round once (walks away from the house for
+// TURN ticks, then carries on home). Once per walker per husk.
+function signposts(S, t) {
+  for (const vid of S.visitorIds) {
+    const v = S.visitors[vid];
+    if (v.state !== 'husk' || t.turned.indexOf(vid) >= 0) continue;
+    if (Math.max(Math.abs(v.x - t.x), Math.abs(v.z - t.z)) > HALF) continue;
+    t.turned.push(vid);
+    t.turnUntil = S.tick + TURN;
+    t.tx = -1; t.tz = -1;
+    ev(S, { t: 'turn', id: t.id, husk: vid, until: t.turnUntil });
+    return;
+  }
+}
+// straight away from the house, along its column; it stops at the far edge or before a blocking fixture
+function walkAway(S, t, sp) {
+  const z = Math.min(t.z + sp, ROWS * U - HALF);
+  const c = cellAt(t.x, z);
+  if (c !== cellAt(t.x, t.z) && blocked(S, c)) return;
+  t.z = z;
 }

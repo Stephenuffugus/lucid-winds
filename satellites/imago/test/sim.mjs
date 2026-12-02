@@ -437,5 +437,22 @@ t('M3.4 a Slick walker slides past; a walker standing where a fence forms steps 
   ok(until(S2, () => w2.owner.k === 'guest', 900), 'it steps off the new Tree and gets home');
 });
 
+// ---- M3 part 5: the husk signpost ----
+t('M3.5 an emptied Usher is a signpost: a walker passing within half a cell turns round once for 3 s, then goes home', () => {
+  const S = quiet();
+  spawn(S, { type: 'Usher', col: 3 });
+  const v = S.visitors[S.visitorIds[0]];
+  v.stack.forEach((id) => { S.things[id].owner = { k: 'jar' }; }); S.jar = v.stack[0]; // (only to empty it for the test:)
+  for (const id of v.stack.slice(1)) { const x = S.things[id]; x.owner = { k: 'world' }; restAt(S, x, cellOf(id % 2 ? 0 : 6, 7), true); x.agedOut = true; x.latch.soil = true; }
+  v.stack = []; v.state = 'husk'; v.x = 3 * U + U / 2; v.z = 4 * U + U / 2;
+  const w = put(S, 'Walker', 3, 6);
+  ok(until(S, () => S.events.some((e) => e.t === 'turn'), 400), 'it turns');
+  const zTurn = w.z; watch(S, 90);
+  ok(w.z > zTurn, 'it walked away from the house for 3 s'); eq(w.turned, [v.id]);
+  watch(S, 900);
+  eq(w.owner.k, 'guest', 'then it carries on home, past the signpost again');
+  eq(evs.filter((e) => e.t === 'turn').length, 0, 'once per walker per husk'); eq(w.turned, [v.id]);
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

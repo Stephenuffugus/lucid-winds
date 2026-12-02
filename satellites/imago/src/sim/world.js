@@ -34,7 +34,7 @@ export function newThing(S, fam, o = {}) {
     root: o.root || id, owner: o.owner || { k: 'world' },
     x: 0, z: 0, cell: -1, mode: 'wait', age: 0, agedOut: false, ep: 0, epTicks: 0, epStart: -1,
     latch: { soil: false, water: false, light: false, gust: false }, fix: null, pay: [], settle: 0,
-    changedAt: -1, slowUntil: 0, tx: -1, tz: -1, parked: false, gArr: 0, gTell: null, copyEp: -1,
+    changedAt: -1, slowUntil: 0, tx: -1, tz: -1, parked: false, gArr: 0, gTell: null, copyEp: -1, turned: [], turnUntil: 0,
   };
   S.things[id] = t;
   S.thingIds.push(id);

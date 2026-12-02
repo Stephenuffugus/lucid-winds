@@ -9,6 +9,7 @@ export const FLIGHT = 12, RECOVERY = 24, LAY_COOLDOWN = 18, SETTLE = 15;
 export const WALK = 1311, USHER = 103, ADMIT_EVERY = 30, VINE_SLOW = 60;
 export const MAX_THINGS = 64, BROOD = 12, MAX_VISITORS = 12;
 // guests (handoff 7): Polite 20 s, Bored 15 s, a 2 s tell; Bone's rattle sends a visitor at the house for 3 s
+export const TURN = 90; // a husk signpost turns a passing walker away from the house for 3 s, once per walker per husk
 export const NO_PATH_WAIT = 60; // the no-path rule's warning (handoff 4.11: 2 s)
 export const POLITE = 600, BORED = 450, TELL = 60, RUSH = 90;
 export const PHASE = { dusk: 0, visit: 600, small: 5400, dawn: 6900, end: 7200 };

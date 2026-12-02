@@ -339,3 +339,6 @@ AudioWorklet on the master output:
     to 599), so nothing folded tonight comes back tonight. The night chain does not exist yet, so in practice they wait to the end.
 17. A mover standing on a cell that a blocking fixture has just covered steps off onto the neighbour nearest the door. A Slick
     mover still walks straight through blocking fixtures (it was so in M1; the handoff's Slick).
+18. Signpost: "within half a cell" is Chebyshev distance from the husk's point at most U/2. Turned, the walker walks straight away
+    from the house along its column at its own speed (Heavy and vines still slow it), stopping at the far edge or before a blocking
+    fixture; it can pick up a passenger on the way. Then it carries on home by the field. It remembers each husk that turned it.
