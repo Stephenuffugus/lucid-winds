@@ -55,6 +55,7 @@ export function play(name, seed, opts = {}) {
   // the round-two target: each second from the first homecoming to 215 s, with a Thing on the shelf, is there an Usher
   // on the plain with something left in it to throw at?
   const cover = { checks: 0, ok: 0 };
+  const m3 = { mischief: 0, back: 0, bored: 0, kinds: {} };
   while (!S.over) {
     if (S.stats.homecomings > 0 && S.tick < 6450 && S.tick % 30 === 0 && S.shelf.some(Boolean)) {
       cover.checks++;
@@ -64,9 +65,10 @@ export function play(name, seed, opts = {}) {
     // the Sleeper, woken once the Usher sits: can it win the shelf back through the roof?
     if (name === 'Sleeper' && opts.wake && sitters(S)) { if (firstSit < 0) firstSit = S.tick; cmds = check(S, { k: 'throw', from: 'sack', roof: true }) ? [{ k: 'throw', from: 'sack', roof: true }] : []; }
     step(S, cmds);
+    for (const e of S.events) { if (e.t === 'mischief') { m3.mischief++; m3.kinds[e.kind] = (m3.kinds[e.kind] || 0) + 1; } if (e.t === 'leave') m3.back++; if (e.t === 'bored') m3.bored++; }
   }
   const shelf = S.shelf.filter(Boolean).map((id) => nameOf(S.things[id]));
-  return { S, shelf, firstSit, cover };
+  return { S, shelf, firstSit, cover, m3 };
 }
 
 if (import.meta.url === 'file://' + process.argv[1]) {
@@ -74,12 +76,13 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   for (const [name, opts] of [['Spammer', {}], ['Gardener', {}], ['Newcomer', {}], ['Sleeper', {}], ['Sleeper', { wake: true }]]) {
     const rows = [];
     for (let seed = 1; seed <= N; seed++) {
-      const { S, shelf, firstSit, cover } = play(name, seed, opts);
+      const { S, shelf, firstSit, cover, m3 } = play(name, seed, opts);
       const visitors = S.visitorIds.length, emptied = S.stats.emptied;
-      rows.push({ seed, throws: S.stats.throws, emptied: `${emptied}/${visitors}`, sat: S.stats.sat, evicted: S.stats.evicted, home: S.stats.homecomings, shelf: shelf.length, things: S.thingIds.length, firstSit, cover: cover.checks ? `${cover.ok}/${cover.checks}` : '-', toolSat: S.stats.sat });
+      rows.push({ seed, throws: S.stats.throws, emptied: `${emptied}/${visitors}`, sat: S.stats.sat, evicted: S.stats.evicted, home: S.stats.homecomings, shelf: shelf.length, things: S.thingIds.length, firstSit, cover: cover.checks ? `${cover.ok}/${cover.checks}` : '-', toolSat: S.stats.sat, mischief: m3.mischief, back: m3.back, bored: m3.bored, guests: S.guests.length, slots: S.shelf.length, kinds: JSON.stringify(m3.kinds) });
       if (seed === 1) console.log(`${name}${opts.wake ? ' (wakes to throw at the roof)' : ''}, seed 1, shelf at dawn: ${shelf.join(' | ') || 'empty'}`);
     }
     const avg = (k) => (rows.reduce((a, r) => a + r[k], 0) / rows.length).toFixed(1);
     console.log(`  ${name}${opts.wake ? '+wake' : ''}: throws ${avg('throws')}, emptied ${rows.map((r) => r.emptied).join(' ')}, sat ${avg('sat')}, evicted ${avg('evicted')}, homecomings ${avg('home')} (${rows.map((r) => r.home).join(',')}), shelf at dawn ${avg('shelf')}, Usher to throw at ${rows.map((r) => r.cover).join(' ')}`);
+    console.log(`    M3: bored ${avg('bored')}, mischief ${avg('mischief')} ${rows[0].kinds}, walked back ${avg('back')}, guests at the glass at dawn ${avg('guests')}, shelf slots ${avg('slots')}`);
   }
 }

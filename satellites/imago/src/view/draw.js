@@ -73,7 +73,15 @@ export function drawForm(ctx, o, x, y, s, phase) {
       ctx.moveTo(-0.24 * s, -0.42 * s); ctx.lineTo(-0.12 * s, -0.5 * s); ctx.lineTo(-0.03 * s, -0.41 * s); ctx.lineTo(0.07 * s, -0.5 * s); ctx.lineTo(0.17 * s, -0.42 * s); ctx.lineTo(0.25 * s, -0.48 * s); ctx.stroke();
       ctx.fillStyle = INK; for (const ex of [-0.09, 0.09]) { ctx.beginPath(); ctx.arc(ex * s, -0.3 * s, Math.max(1.3, 0.05 * s), 0, 7); ctx.fill(); }
     }
-    markGlyph(ctx, o.mark, 0.14 * s, -0.42 * s, s); ctx.restore();
+    markGlyph(ctx, o.mark, 0.14 * s, -0.42 * s, s);
+    if (o.variant === 'The Spare Room') { // a hinged door in its belly; a passenger shows as a face in the door's window
+      const dw = 0.26 * s, dh = 0.34 * s, dx0 = -dw / 2, dy0 = -0.36 * s;
+      ctx.fillStyle = '#7A5634'; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.2, s * 0.04);
+      ctx.fillRect(dx0, dy0, dw, dh); ctx.strokeRect(dx0, dy0, dw, dh);
+      ctx.fillStyle = o.pay && o.pay.length ? '#F2E5C7' : '#2A2220'; ctx.fillRect(dx0 + dw * 0.25, dy0 + dh * 0.15, dw * 0.5, dh * 0.3);
+      ctx.fillStyle = '#E7B943'; ctx.beginPath(); ctx.arc(dx0 + dw * 0.8, dy0 + dh * 0.6, Math.max(1, s * 0.025), 0, 7); ctx.fill();
+    }
+    ctx.restore();
   } else { FORMS[o.fam](ctx, s, fill, o.variant); markGlyph(ctx, o.mark, 0.14 * s, -0.42 * s, s); }
   ctx.restore();
 }
@@ -487,9 +495,9 @@ function drawTrays(ctx, S, L, V) {
   if (cy) {
     const p = Math.max(0, Math.min(1, 1 - (cy.at - S.tick - V.alpha) / 600));
     const a = cy.i, b = (cy.i + 1) % S.shelf.length;
-    for (const i of [a, b]) { const [bx, by] = slotBox(L, i); ctx.fillStyle = 'rgba(231,185,67,0.25)'; ctx.fillRect(bx + 6, by + tray - 16, cw - 12, 4); ctx.fillStyle = '#E7B943'; ctx.fillRect(bx + 6, by + tray - 16, (cw - 12) * p, 4); }
+    for (const i of [a, b]) { const [bx, by] = slotBox(L, i); ctx.fillStyle = 'rgba(20,16,14,0.8)'; ctx.fillRect(bx + 5, by + tray - 18, cw - 10, 8); ctx.fillStyle = 'rgba(231,185,67,0.35)'; ctx.fillRect(bx + 6, by + tray - 17, cw - 12, 6); ctx.fillStyle = '#F2C84B'; ctx.fillRect(bx + 6, by + tray - 17, (cw - 12) * p, 6); }
     const [ax, ay] = slotCentre(L, 'shelf', a), [qx, qy] = slotCentre(L, 'shelf', b);
-    ctx.strokeStyle = `rgba(231,185,67,${0.4 + 0.6 * p})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ax, ay - tray * 0.42); ctx.quadraticCurveTo((ax + qx) / 2, Math.min(ay, qy) - tray * 0.62, qx, qy - tray * 0.42); ctx.stroke();
+    ctx.strokeStyle = `rgba(242,200,75,${0.5 + 0.5 * p})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ax, ay - tray * 0.42); ctx.quadraticCurveTo((ax + qx) / 2, Math.min(ay, qy) - tray * 0.62, qx, qy - tray * 0.42); ctx.stroke();
   }
   const dx = shakeOf(V.anim, 'tool', 0, V.now);
   drawSack(ctx, cw / 2 + dx, toolY + tray / 2, Math.min(cw, tray) * 0.8, S, L);
