@@ -1,3 +1,9 @@
+# Sound (2 Dec 2026, late; branch `imago-sound`, the sound builder)
+`src/audio/score.js` (pure: D dorian, family homes, contact steps, motifs from the knock, `plan`) and `src/audio/sound.js` (Web Audio
+voices, the limiter, the speaker in the bottom strip). Hooks: four lines in `src/main.js` marked `// sound`. Nothing sounds before the
+first touch; mute remembered; hidden page suspends. `node test/score.mjs` 6/6; `flock /tmp/batch-browser.lock node test/sound.mjs`
+(server on 8995) 18/18. Numbers and what is weak in NOTES ("Sound, first version"). Nobody has heard it yet.
+
 # IMAGO: where the work stands (2 Dec 2026, evening)
 
 **The window is 3D now (renderer R1, first version, by the director).** The owner chose a clean, dreamlike 3D look that day
