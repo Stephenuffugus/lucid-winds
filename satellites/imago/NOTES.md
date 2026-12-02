@@ -229,3 +229,59 @@ the 3D window on, the suite's real drag at the Usher missed on this box, because
 and the Usher walks on between touch events; a separate real touch drag with the 3D window on (sack to the middle of the table)
 aimed cell 24, threw once and the potato landed there, and scripted gardener nights through `__imago.cmd` laid 21 and brought 19
 home with no page error. So on this box the suite proves the rules on the flat window and a few direct checks prove the 3D one.
+
+## Sound, first version (builder of the sound, 2 Dec 2026, evening; branch `imago-sound`)
+Nobody has heard any of this. Every voice is a synthesised stand-in for the owner to replace or direct; no audio files.
+
+**Where it lives.** `src/audio/score.js` decides what sounds (pure, runs in node). `src/audio/sound.js` plays it (Web Audio) and
+draws the speaker. Four marked lines in `src/main.js` (see RESUME). Sound reads the state and the events and writes nothing back.
+
+**Decisions.**
+- **Mode: D dorian** (D E F G A B C) for the Kitchen. Minor enough for a strange night, and the raised sixth (B) keeps a climbing
+  chain from sounding sad, which suits "nothing dies, only changes". Notes are mode degrees from D4.
+- **Family homes** (degrees from D4): Tuber -7 (D3, played two octaves lower as a thump), Walker 0 (D4), Plant 2 (F4), Bone 3 (G4),
+  Fish 4 (A4, played an octave up as glass), Egg 7 (D5). Registers are apart on purpose so the six voices do not mask each other.
+- **Contacts are steps of the mode above the Thing's current note:** Soil +2, Water +1, Light +4, Wind +3, Time +1, Press -1.
+  A return (a fixture curling up) goes back to the family's home. A chain folds down an octave past 10 steps above home.
+  Night one's proof chain: the Fish laid at A4, Soil to C5 (Plant), Time to D5 (Walker): A, C, D, a rising phrase.
+- Each Thing's current note is the score's own memory (`plan` returns a new one), kept even while muted so a chain stays a tune.
+- **Motif:** one note per beat of `thing.knock` (L long, S short, the picture's 380/180 ms and 60 ms gaps); pitches from an FNV hash
+  of the id and knock, steps of -2 to +3 in the mode, never the same note twice running. 200 Things: 196 distinct, 0.02% equal pairs.
+- **Timing:** a quiet transient at once; the pitched voice on the next sixteenth if that is within 60 ms, else at once. The grid
+  is 84 bpm plus 9 per walking visitor, at most 120 (tempo follows pressure).
+- **Cap:** at most six melodic orders a tick (by importance: the home motif, then becomings and lays, then stubs and steps), same
+  voice and note in one tick grouped into one, a little louder. `sound.js` also drops a melodic voice while six are sounding.
+- **Knocks** follow the guests list, not the knock event: the first three guests (the ones the flat window draws) tap their motif
+  on the TOP of each lean of the picture's `knockLean` (a quarter into each beat: 95 ms into an L, 45 ms into an S), every 3600 ms
+  shifted by id x 977 ms, mapped to audio time through `getOutputTimestamp`. Drones duck to 0.3 under each tap.
+- Crossing the sill: the motif's notes sorted low to high, an octave up, 130 ms apart. Dawn: drones hush, one held chord D3 A3 E4 G4 A4.
+- Visitor: a low D2 drone from its arrival; emptied (husk or evicted) it glides up a fifth and fades.
+- Output: master 0.7, a compressor (-8 dB, 20:1, 2 ms) and a tanh soft clip that can never pass 0.88.
+- Nothing before the first touch (the context is made on the first pointerdown; pointerup and touchend retry the resume for phones
+  that grant it only on release). Mute in `localStorage imago.mute.v1`, in try/catch; muting suspends the context. Hidden page:
+  suspended. The speaker: a 48 px target at the right end of the bottom strip, hidden while Again shows; its touch goes no further.
+
+**Proof (2 Dec).** `node test/score.mjs` 6/6. `node test/sim.mjs` 18/18 (no sim file touched). `flock ... node test/sound.mjs`
+(server on 8995, `&flat=1`, seed 1, speed 2): 18/18, no page error. A potato at the Usher, the homecomer knocking with the latch
+shut for 300 ticks, latch opened, it lands on the shelf and is thrown back (two lays, the Usher emptied). Recorded 30.3 s from an
+AudioWorklet on the master output:
+- peak **0.773** (under 0.9);
+- voices played: tick 9, thud 5, fish 2, plant 1, tuber 3, walker 4, tap 6, drone 1, motif 3, egg 1, resolve 1; the live cap dropped 1;
+- each voice rendered alone offline at the note it played, share of energy in its band: tuber 100% (30-220 Hz), fish 100%
+  (500-4000), plant 88% (200-1400), walker 99% (400-3000), egg 100% (500-6000), tap 100% (450-6000); bone (not triggered that
+  night, rendered separately at G4) 99.9% (250-1000);
+- knock: 6 picture beats (read from draw.js's own function), 6 taps scheduled (worst 0.4 ms off); onsets heard in the recording
+  5 to 6 ms after the beats (worst 6.2 ms, limit 30). The first run used a ScriptProcessor recorder and read about 100 ms late:
+  that was the recorder's own buffering, not the sound;
+- before the first touch, with a visitor on the plain: no audio graph, 0 orders;
+- mute: context suspended, master 0, 0 new orders, peak 0 in every block recorded after; remembered after a reload.
+- Looked at (`/tmp/imago-sound/390-on.png`, `360-muted.png`, `360-dawn.png`): the speaker sits right of the dev line and
+  covers nothing; muted it shows a cross; at dawn it is gone and Again has the strip.
+
+**Weak, or unheard.**
+- Nobody has listened. The patches were tuned by numbers only; the plant's bow and the bone's breath are the likeliest to sound cheap.
+- The 3D window draws up to five guests; the sound knocks for the first three only.
+- The speaker glyph is small (about 18 px in its 48 px target) and pale, and sits on the edge between the brown strip and the dark
+  band below it, as the dev line does.
+- The first knock cycle after a guest arrives can start mid-motif (the picture's cycle is a clock, not the arrival).
+- No separate sliders, no captions for warning sounds (handoff accessibility list); no squatter or warning sounds beyond a thud.

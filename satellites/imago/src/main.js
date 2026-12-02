@@ -7,6 +7,7 @@ import { makePanel, linesForThing, linesForVisitor } from './view/panel.js';
 import { attachPointer } from './input/pointer.js';
 import * as project from './view/project.js';
 import { makeWindow3D } from './view3d/window3d.js';
+import { makeSound } from './audio/sound.js'; // sound (imago-sound branch)
 const { tableXY } = project;
 
 export const DEV_LINE = 'In development, M1';
@@ -64,6 +65,7 @@ const api = {
     else if (o.visitor) panel.show(L, linesForVisitor(S, S.visitors[o.visitor]));
   },
 };
+const sound = makeSound({ canvas }); sound.attach(window, () => S, () => L); window.__imagoSound = sound; // sound: wakes on the first touch, the speaker
 const drag = attachPointer(canvas, api);
 
 function runTick() {
@@ -75,6 +77,7 @@ function runTick() {
   stats.ticksRun++;
   feed(A, S, S.events, performance.now());
   if (win) win.feed(S, S.events, performance.now());
+  sound.feed(S, S.events, performance.now()); // sound: this tick's events
   if (S.tick === 1 || (S.phase === 'dawn' && wasPhase !== 'dawn') || S.over) persist();
 }
 
@@ -123,6 +126,7 @@ function frame(now) {
   const V = { now, alpha: Math.min(1, acc / TICK_MS), prev, anim: A, drag, teach, footLine: S.over ? '' : DEV_LINE, win3d: win && !win.isOff() ? win : null };
   if (V.win3d) win.render(S, L, V);
   drawScene(ctx, S, L, V);
+  sound.frame(S, now, L); sound.draw(ctx, S, L); // sound: guests knock on the picture's beats; the speaker
   stats.frames++;
   requestAnimationFrame(frame);
 }
