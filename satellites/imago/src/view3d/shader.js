@@ -295,7 +295,7 @@ void formMat(float c,vec3 q,vec3 n,float aux,out vec3 alb,out float spec,out flo
   spec=.12;gloss=18.;sss=.2;
   if(c<1.5||(c>9.5&&c<10.5)){ // potato skin; a vine keeps it and grows green
     alb=mix(vec3(.60,.42,.24),vec3(.75,.58,.36),fbm(q.xy*.65+q.z*.35));alb*=.86+.2*smoothstep(.45,.6,vnoise(q.xy*4.5+q.z*2.5));sss=.35;
-    if(c>9.5){float lf=smoothstep(.9,1.4,q.y)+smoothstep(2.6,3.3,length(q.xz));alb=mix(alb,vec3(.2,.48,.3),clamp(lf,0.,1.));spec=.3;gloss=30.;}
+    if(c>9.5){float lf=smoothstep(.06,.2,fTuber(q+vec3(0.,.55,0.)));alb=mix(alb,mix(vec3(.16,.42,.26),vec3(.36,.62,.34),smoothstep(0.,1.6,q.y)),lf);spec=mix(spec,.35,lf);gloss=mix(gloss,34.,lf);}
   }else if(c<2.5){float back=smoothstep(-.2,.7,q.y-.66);
     vec2 sc=vec2(q.x*4.5,q.y*6.5);sc.x+=.5*mod(floor(sc.y),2.);vec2 sf=fract(sc)-vec2(.5,.2);
     float arc=smoothstep(.5,.42,length(sf))*smoothstep(.3,.4,length(sf));

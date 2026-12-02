@@ -31,6 +31,7 @@ export function makeWindow3D(root, before) {
   const movA = new Float32Array(MAXM * 4), movB = new Float32Array(MAXM * 4), movC = new Float32Array(MAXM * 4), ring = new Float32Array(16);
   const becoming = new Map();   // thing id -> { from: form code, t0 }
   const heading = new Map();    // thing id -> yaw, kept while it stands still
+  const born = new Map();       // thing id -> when it was laid or made: it swells into being, it never pops
   const seenHome = new Set();   // Things that have had their close shot at the glass
   let shot = null;              // { id, t0 } while a close shot is showing
   const SHOT_MS = 3600;
@@ -53,6 +54,7 @@ export function makeWindow3D(root, before) {
 
   function feed(S, events, now) {
     for (const e of events) {
+      if (e.t === 'lay' && e.thing) born.set(e.thing, now);
       if (e.t !== 'become') continue;
       const from = FIXT[e.from] || FORM[e.from];
       if (from) becoming.set(e.id, { from, t0: now });
@@ -95,7 +97,9 @@ export function makeWindow3D(root, before) {
           const b = becoming.get(id);
           if (b) { const p = (now - b.t0) / BECOME_MS; if (p >= 1) becoming.delete(id); else { from = b.from; k = p * p * (3 - 2 * p); } }
           cellA[o] = code; cellA[o + 1] = from; cellA[o + 2] = k; cellA[o + 3] = seedOf(t);
-          cellB[o] = sizeOf(t); cellB[o + 1] = t.fix && t.fix.produce ? Math.max(0, t.fix.produce.max - t.fix.produce.made) : 0;
+          let grow = 1; const bt = born.get(id);
+          if (bt !== undefined) { const p = (now - bt) / 520; if (p >= 1) born.delete(id); else grow = 0.25 + 0.75 * (1 - Math.pow(1 - p, 3)) + 0.12 * Math.sin(p * Math.PI) ; }
+          cellB[o] = sizeOf(t) * grow; cellB[o + 1] = t.fix && t.fix.produce ? Math.max(0, t.fix.produce.max - t.fix.produce.made) : 0;
         }
       }
       const ter = S.ter[c];
