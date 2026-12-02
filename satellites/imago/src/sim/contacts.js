@@ -25,9 +25,13 @@ function anchor(S, t) {
 }
 
 function makeFixture(S, t, row, contact) {
+  const f = row.fix;
+  // a ground fixture needs bare soil under it; until then the becoming waits (null = try again next tick)
+  if (f.layer === 'ter' && t.mode === 'rest' && S.ter[t.cell].k !== 'soil') return null;
   const cell = anchor(S, t);
-  if (cell < 0) return false;
-  const f = row.fix, c0 = colOf(cell), r0 = rowOf(cell);
+  if (cell < 0) return null;
+  if (f.layer === 'ter' && S.ter[cell].k !== 'soil') return null;
+  const c0 = colOf(cell), r0 = rowOf(cell);
   const cells = [cell];
   if (f.span === 3) {
     for (const dc of [-1, 1]) {
@@ -110,7 +114,7 @@ export function ageStep(S) {
     if (t.owner.k !== 'world' || t.fix || (t.mode !== 'rest' && t.mode !== 'walk')) continue;
     if (t.changedAt === S.tick) continue;
     t.age += onDoormat(S, t) ? 2 : 1;
-    if (!t.agedOut && t.age >= AGE[t.fam]) { if (!become(S, t, 'Time')) t.agedOut = true; }
+    if (!t.agedOut && t.age >= AGE[t.fam]) { if (become(S, t, 'Time') === false) t.agedOut = true; }
   }
 }
 

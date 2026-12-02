@@ -18,3 +18,4 @@
 15. Ushers are hittable from the moment they appear at the far edge (they count as being in the far row).
 16. Egg Time ("Something Else") picks one of the five other families and one of four rare traits from the hatch stream.
 17. Shown name of the Tuber family is "Potato".
+18. A ground fixture (Doormat) forms only on bare soil. A Tuber that comes of age on another Doormat waits, and becomes one on the first tick it stands on bare soil. A walking Thing whose fixture cannot find a cell also waits.
