@@ -2,8 +2,7 @@
 // (S.draft); at dawn the draft is committed as tomorrow's sky (S.sky). Night 2 rehearses (a hand, nothing falls); from night 3
 // each entry falls again: a NEW Thing from the snapshot, on the same cell at the same tick, three cells wide.
 import { COLS, colOf, rowOf, cellOf } from './fixed.js';
-import { MAX_THINGS } from './rules.js';
-import { newThing, ev, activeCount } from './world.js';
+import { newThing, ev } from './world.js';
 
 export const HAND_BEFORE = 60;   // the hand-shaped shadow crosses the window 2 s before
 export const SKY_LAST = 6840;    // the last throw that counts for tomorrow's sky is at 228 s (handoff 8)
@@ -34,7 +33,7 @@ export function skyStep(S) {
     const e = S.sky[i];
     if (e.tick - HAND_BEFORE === S.tick) ev(S, { t: 'hand', cell: e.cell, roof: e.roof, at: e.tick, rehearsal: S.night < ECHO_NIGHT });
     if (S.night < ECHO_NIGHT || e.tick !== S.tick) continue;
-    if (activeCount(S) >= MAX_THINGS) { ev(S, { t: 'echoHeld', of: e.throwId, cell: e.cell }); continue; } // the 64 cap (handoff 4.10)
+    // an echo always falls at its second, whatever the count (it is weather); at the cap it waits as a dusk parcel after its impact
     const s = e.snap;
     const t = newThing(S, s.fam, { variant: s.variant, traits: s.traits, gen: s.gen });
     t.lineage = s.lineage.map((l) => l.slice());

@@ -3,15 +3,16 @@ import { seedStreams } from './rng.js';
 import { scheduleFor } from './nights/index.js';
 import { BROOD } from './rules.js';
 
-// schema 2 (M4): the week, the lamp, the sky and tonight's draft. A save of any other schema starts a new week.
-export const SCHEMA = 2;
+// schema 2 (M4): the week, the lamp, the sky and tonight's draft. Schema 3 (2 Dec): the sack holds the potatoes that rolled home
+// (S.sack, ids oldest first) and how many came home at the last dawn (S.sackHome). A save of any other schema starts a new week.
+export const SCHEMA = 3;
 export function newWorld(seed, night = 1) {
   return {
     schema: SCHEMA, rules: 'w1.0', seed: seed >>> 0, tick: 0, night, attempt: 1, phase: 'dusk', over: false,
     rng: seedStreams(seed), nextId: 1, things: {}, thingIds: [],
     occ: new Array(CELLS).fill(0), ter: Array.from({ length: CELLS }, () => ({ k: 'soil' })),
     visitors: {}, visitorIds: [],
-    shelf: new Array(7).fill(0), jar: 0, guests: [], latchOpen: false, admitAt: 0, admitNext: 0,
+    shelf: new Array(7).fill(0), jar: 0, sack: [], sackHome: 0, guests: [], latchOpen: false, admitAt: 0, admitNext: 0,
     setting: 'proper', rude: 0, rudeMax: 1, sackLegs: null,
     tools: { sack: { sat: [] }, shelf: { sat: [], bent: false, cycle: null }, lamp: { sat: [] } }, lamp: { cell: -1, bent: false, movedAt: -1 }, throwReadyAt: 0, flights: [], parcels: [], visitorParcels: [],
     schedule: scheduleFor(night),

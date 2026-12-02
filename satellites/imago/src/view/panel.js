@@ -42,6 +42,7 @@ export function linesForVisitor(S, v) {
 export function linesForSack(S) {
   const out = ['The potato sack', 'It never runs out.', 'Drag a potato onto the table.'];
   if (S.sackLegs) { const n = S.sackLegs.left; out.push(n === 1 ? 'The next potato has legs.' : 'The ' + ['', '', '2nd', '3rd', '4th', '5th'][n] + ' potato from now has legs.'); }
+  if (S.sackHome) out.push(S.sackHome === 1 ? '1 potato came home last night.' : S.sackHome + ' potatoes came home last night.');
   if (S.parcels.length) { const n = S.parcels.filter((id) => S.things[id].owner.dusk).length; if (n) out.push(n + ' waiting until dusk.'); }
   return out;
 }

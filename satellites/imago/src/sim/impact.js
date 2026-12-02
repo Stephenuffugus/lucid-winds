@@ -61,6 +61,12 @@ export function lay(S, v, striker, intended) {
   return laid;
 }
 
+// After its impact a thrown Thing or an echo rests by the placement rule; if the plain is already at the cap (64 others active)
+// it waits as a dusk parcel instead (2 Dec ruling: a throw is never refused and an echo always falls; only the resting waits).
+function settle(S, t, intended) {
+  if (activeCount(S) - 1 >= MAX_THINGS) { duskParcel(S, t, intended, 'full'); return -1; }
+  return placeOrParcel(S, t, intended, true);
+}
 export function landFlights(S) {
   if (!S.flights.length) return;
   const now = S.flights.filter((f) => f.land === S.tick).sort((a, b) => a.id - b.id);
@@ -73,7 +79,7 @@ export function landFlights(S) {
       for (const tool of Object.keys(S.tools)) for (const vid of S.tools[tool].sat) sitters.push(vid);
       sitters.sort((a, b) => a - b);
       for (const vid of sitters) { S.stats.hits++; lay(S, S.visitors[vid], t, DOOR_CELL); }
-      const at = placeOrParcel(S, t, DOOR_CELL, true);
+      const at = settle(S, t, DOOR_CELL);
       ev(S, { t: 'land', id: t.id, cell: at, roof: true, hits: sitters, echo: !!f.echo });
       release(S, t, DOOR_CELL, 'impact');
       continue;
@@ -88,7 +94,7 @@ export function landFlights(S) {
       if (visitorCells(v).some((c) => fp.indexOf(c) >= 0)) hits.push(vid);
     }
     for (const vid of hits) { S.stats.hits++; const v = S.visitors[vid]; lay(S, v, t, rowBehind(cellAt(v.x, v.z))); }
-    const at = placeOrParcel(S, t, hits.length ? rowBehind(f.cell) : f.cell, true);
+    const at = settle(S, t, hits.length ? rowBehind(f.cell) : f.cell);
     ev(S, { t: 'land', id: t.id, cell: at, target: f.cell, hits, echo: !!f.echo });
     release(S, t, at >= 0 ? at : f.cell, 'impact');
   }

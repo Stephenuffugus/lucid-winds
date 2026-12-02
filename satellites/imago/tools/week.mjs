@@ -2,6 +2,8 @@
 // On night 2 and 3 every throwing bot also uses the lamp: it puts it on the cell of the nearest Moth Choir (so it is solid
 // there) and throws at the roof whenever anything sits on any tool.
 import { newWorld, step, check, cellAt, FLIGHT } from '../src/sim/index.js';
+import { activeCount } from '../src/sim/world.js';
+import { formName } from '../src/sim/names.js';
 import { BOTS } from './bots.mjs';
 
 const walking = (S) => S.visitorIds.map((id) => S.visitors[id]).filter((v) => v.state === 'walk');
@@ -22,7 +24,7 @@ const PLAN = {
   Newcomer: [BOTS.Newcomer, BOTS.Newcomer, BOTS.Newcomer],
   Sleeper: [BOTS.Sleeper, BOTS.Sleeper, BOTS.Sleeper],
 };
-export function week(name, seed) {
+export function week(name, seed, forms) {
   const S = newWorld(seed);
   const rows = [];
   for (let n = 1; n <= 3; n++) {
@@ -30,33 +32,49 @@ export function week(name, seed) {
     const pol = name === 'Sleeper' ? PLAN[name][n - 1] : withLamp(PLAN[name][n - 1]);
     const mem = { hit: {} };
     const s0 = Object.assign({}, S.stats);
-    const r = { night: n, echoes: 0, held: 0, echoLays: 0, hands: 0, peak: 0 };
+    const r = { night: n, echoes: 0, held: 0, echoLays: 0, hands: 0, peak: 0, echoParcel: 0, echoEmptied: 0, refused: 0, dusk: 0, rolled: 0, parcelThrows: 0 };
     while (!S.over) {
-      const cmds = pol(S, mem).filter(Boolean).filter((c) => check(S, c));
+      const want = pol(S, mem).filter(Boolean);
+      const cmds = want.filter((c) => check(S, c));
+      // a throw refused although the arm is ready, the night not ending and no tool sat on: only the 64 cap could do that
+      for (const c of want) if (c.k === 'throw' && cmds.indexOf(c) < 0 && S.tick >= S.throwReadyAt && S.tick + FLIGHT < 6900 && (c.from === 'sack' || !S.tools.shelf.sat.length) && (c.from === 'sack' || S.shelf[c.from])) r.refused++;
       step(S, cmds);
       for (const e of S.events) {
         if (e.t === 'echo') r.echoes++; if (e.t === 'echoHeld') r.held++; if (e.t === 'hand') r.hands++;
-        if (e.t === 'lay' && S.things[e.by] && S.things[e.by].echoOf) r.echoLays++;
+        if (e.t === 'lay' && S.things[e.by] && S.things[e.by].echoOf) { r.echoLays++; if (!S.visitors[e.visitor].stack.length) r.echoEmptied++; }
+        if (e.t === 'land' && e.cell < 0 && S.things[e.id].owner.dusk) { if (e.echo) r.echoParcel++; else r.parcelThrows++; }
       }
+      if (S.tick === 600) r.dusk = activeCount(S);
+      if (forms && n === 3 && S.tick === 600) forms(S);
       let act = 0; for (const id of S.thingIds) { const o = S.things[id].owner.k; if (o === 'world' || o === 'flight') act++; } if (act > r.peak) r.peak = act;
     }
     for (const k of ['throws', 'lays', 'homecomings', 'emptied', 'sat', 'evicted']) r[k] = S.stats[k] - s0[k];
     r.visitors = S.visitorIds.filter((v) => S.visitors[v].born !== undefined).length;
     r.shelf = S.shelf.filter(Boolean).length; r.slots = S.shelf.length; r.guests = S.guests.length; r.bentLamp = S.lamp.bent ? 1 : 0;
-    r.drafted = S.sky.length;
+    r.drafted = S.sky.length; r.rolled = S.sackHome; r.sack = S.sack.length;
     rows.push(r);
   }
   return rows;
 }
 if (import.meta.url === 'file://' + process.argv[1]) {
   const N = +(process.argv[2] || 3);
-  console.log('| Bot | night | throws (counted for tomorrow) | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (held at 64) | lays by echoes | most Things on the plain |');
-  console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+  if (process.argv[3]) { // node tools/week.mjs 1 Spammer : the forms of everything active at night three's dusk (tick 600), seed N
+    week(process.argv[3], N, (S) => {
+      const n = {};
+      for (const id of S.thingIds) { const t = S.things[id], o = t.owner.k; if (o !== 'world' && o !== 'flight' && !(o === 'parcel' && !t.owner.dusk)) continue; const k = t.fam + ' / ' + formName(t) + (t.traits.length ? ' [' + t.traits.join(' ') + ']' : '') + (t.mode === 'walk' ? ' walking' : ''); n[k] = (n[k] || 0) + 1; }
+      console.log(activeCount(S) + ' active at night 3 dusk; sack ' + S.sack.length + '; dusk parcels ' + S.parcels.filter((id) => S.things[id].owner.dusk).length);
+      for (const [k, v] of Object.entries(n).sort((a, b) => b[1] - a[1])) console.log(String(v).padStart(3) + '  ' + k);
+    });
+    process.exit(0);
+  }
+  console.log('| Bot | night | throws (counted for tomorrow) | refused for the cap | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (became parcels) | lays by echoes (visitors emptied) | throws that became parcels | potatoes rolled home at dawn (in the sack) | active at dusk | most Things active |');
+  console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
   for (const name of Object.keys(PLAN)) {
     const all = []; for (let seed = 1; seed <= N; seed++) all.push(week(name, seed));
     for (let n = 0; n < 3; n++) {
       const avg = (k) => (all.reduce((a, w) => a + w[n][k], 0) / N).toFixed(1).replace(/\.0$/, '');
-      console.log(`| ${name} | ${n + 1} | ${avg('throws')} (${avg('drafted')}) | ${avg('emptied')} | ${avg('sat')} | ${avg('homecomings')} | ${avg('shelf')} of ${avg('slots')} | ${avg('guests')} | ${n === 2 ? avg('echoes') + ' (' + avg('held') + ')' : '-'} | ${n === 2 ? avg('echoLays') : '-'} | ${avg('peak')} |`);
+      const e3 = n === 2;
+      console.log(`| ${name} | ${n + 1} | ${avg('throws')} (${avg('drafted')}) | ${avg('refused')} | ${avg('emptied')} | ${avg('sat')} | ${avg('homecomings')} | ${avg('shelf')} of ${avg('slots')} | ${avg('guests')} | ${e3 ? avg('echoes') + ' (' + avg('echoParcel') + ')' : '-'} | ${e3 ? avg('echoLays') + ' (' + avg('echoEmptied') + ')' : '-'} | ${avg('parcelThrows')} | ${avg('rolled')} (${avg('sack')}) | ${avg('dusk')} | ${avg('peak')} |`);
     }
   }
 }

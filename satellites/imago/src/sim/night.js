@@ -9,11 +9,27 @@ import { ev } from './world.js';
 export function phaseOf(tick) {
   return tick >= PHASE.dawn ? 'dawn' : tick >= PHASE.small ? 'small' : tick >= PHASE.visit ? 'visit' : 'dusk';
 }
-// Dawn: everything outside gets exactly one Time step; timed fixtures curl up; visitors become dormant tokens.
+// A plain potato resting on the plain rolls home to the sack at dawn (the director's ruling, 2 Dec: "everything comes home, even
+// the potatoes"): Tuber, no variant, no traits, carrying nothing, not a fixture.
+export const rollsHome = (t) => t.owner.k === 'world' && t.mode === 'rest' && !t.fix && t.fam === 'Tuber' && !t.variant && !t.traits.length && !t.pay.length;
+export function toSack(S, t) {
+  if (t.cell >= 0 && S.occ[t.cell] === t.id) S.occ[t.cell] = 0;
+  t.owner = { k: 'sack' };
+  t.mode = 'wait'; t.cell = -1; t.tx = -1; t.tz = -1; t.parked = false; t.follow = null;
+  t.latch = { soil: false, water: false, light: false, gust: false }; // as a fresh rest will have them when it comes out
+  S.sack.push(t.id);
+  S.sack.sort((a, b) => a - b); // oldest (lowest id) first
+}
+// Dawn: timed fixtures curl up; then the plain potatoes roll home; then everything still outside gets exactly one Time step;
+// visitors become dormant tokens.
 export function dawn(S) {
+  for (const id of S.thingIds) { const t = S.things[id]; if (t.fix && t.fix.until > 0) unfix(S, t); }
+  let home = 0;
+  for (const id of S.thingIds) { const t = S.things[id]; if (rollsHome(t)) { toSack(S, t); home++; } }
+  S.sackHome = home;
+  if (home) ev(S, { t: 'rollHome', n: home });
   const outside = S.thingIds.filter((id) => { const t = S.things[id]; return t.owner.k === 'world' && !t.fix; });
   for (const id of outside) become(S, S.things[id], 'Time');
-  for (const id of S.thingIds) { const t = S.things[id]; if (t.fix && t.fix.until > 0) unfix(S, t); }
   for (const vid of S.visitorIds) {
     const v = S.visitors[vid];
     if (v.state === 'walk' || v.state === 'sit') v.state = 'dormant';

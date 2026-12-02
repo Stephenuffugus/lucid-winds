@@ -1,9 +1,9 @@
 // The only inputs. check() never changes anything; apply() logs what it accepts.
 import { CELLS } from './fixed.js';
-import { FLIGHT, RECOVERY, PHASE, MAX_THINGS, LAMP_NIGHT } from './rules.js';
+import { FLIGHT, RECOVERY, PHASE, LAMP_NIGHT } from './rules.js';
 import { placeLamp } from './light.js';
 import { record } from './echo.js';
-import { newThing, activeCount, ev } from './world.js';
+import { newThing, ev } from './world.js';
 import { pointable } from './guests.js';
 import { canNext, nextNight } from './night.js';
 // the guest whose Spare Room tell is running (the first, in order of arrival)
@@ -22,7 +22,7 @@ export function check(S, cmd) {
   if (S.tick < S.throwReadyAt) return false;
   if (S.tick + FLIGHT >= PHASE.dawn) return false;
   if (!cmd.roof && !okCell(cmd.cell)) return false;
-  if (cmd.from === 'sack') return activeCount(S) < MAX_THINGS;
+  if (cmd.from === 'sack') return true; // never refused for the 64 cap: past it the potato waits as a dusk parcel after its impact
   if (!Number.isInteger(cmd.from) || cmd.from < 0 || cmd.from >= S.shelf.length) return false;
   if (S.tools.shelf.sat.length) return false;
   return S.shelf[cmd.from] !== 0;
@@ -37,7 +37,8 @@ export function apply(S, cmd) {
   else {
     let t;
     if (cmd.from === 'sack') {
-      t = newThing(S, 'Tuber');
+      // the oldest potato that rolled home comes out first (same id, same mark); only an empty sack makes a new one
+      if (S.sack.length) { t = S.things[S.sack.shift()]; ev(S, { t: 'sackOut', id: t.id }); } else t = newThing(S, 'Tuber');
       // the Tuber guest's souvenir: one of the next five potatoes is born Legged
       if (S.sackLegs) { S.sackLegs.left--; if (S.sackLegs.left === 0) { t.traits = ['Legged']; S.sackLegs = null; ev(S, { t: 'leggedPotato', id: t.id }); } }
     }

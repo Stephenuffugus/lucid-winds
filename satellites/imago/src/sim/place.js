@@ -43,14 +43,15 @@ export function placeOrParcel(S, t, intended, fresh = true) {
 export function parcelStep(S) {
   if (!S.parcels.length) return;
   const keep = [];
+  let act = -1; // the active count, taken once per tick and kept up to date here (a dusk parcel placed becomes active)
   for (const id of S.parcels) {
     const t = S.things[id];
     // dormant tokens and arrivals past the caps wait for dusk, then come back by the same rule
     if (t.owner.dusk && S.tick >= PHASE.visit) { keep.push(id); continue; }
     // and only while the plain holds fewer than 64 active Things (handoff 4.10): the rest wait for the next dusk (M4)
-    if (t.owner.dusk && activeCount(S) >= MAX_THINGS) { keep.push(id); continue; }
+    if (t.owner.dusk) { if (act < 0) act = activeCount(S); if (act >= MAX_THINGS) { keep.push(id); continue; } }
     const cell = findCell(S, t.owner.at);
-    if (cell >= 0) { restAt(S, t, cell, true); S.events.push({ t: 'unparcel', id, cell }); } else keep.push(id);
+    if (cell >= 0) { if (t.owner.dusk) act++; restAt(S, t, cell, true); S.events.push({ t: 'unparcel', id, cell }); } else keep.push(id);
   }
   S.parcels = keep;
 }

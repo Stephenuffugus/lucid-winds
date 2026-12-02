@@ -585,3 +585,92 @@ load, finish: same hash): **300 seeds, 0 failed, 864 s**, run once on the final 
 Seen: echo 330 (falls checked), echoHeld 2627, hand 21857, through 4799, lamp 30444. The fuzz throws at random much faster than any
 player, so its plains are full by night 3 and nearly nine echoes in ten are held: real falls are proven mostly by M4.4 and the bots.
 An earlier 300-seed run was stopped twice, on purpose, to fix the dusk cap and to add Shadow Twin; it had shown no failure.
+
+# Everything comes home (the director's ruling, 2 Dec)
+Built by the rules builder, 2 Dec, late. (1) At dawn, after timed fixtures curl up and before the Time step, every plain potato
+resting on the plain (Tuber, no variant, no traits, carrying nothing, not a fixture) rolls home: owner `{k:"sack"}`, kept in
+`S.sack` (ids, oldest first); `S.sackHome` is how many came home at the last dawn (event `rollHome`). A throw from the sack hands
+out the oldest of them (event `sackOut`, same id, mark, knock, lineage, generation) before it makes a new potato. (2) An echo
+always falls at its second: `echoHeld` is gone. (3) A throw is never refused for the cap. In both, the impact happens (visitors
+lay, roofs are hit, passengers get out); then, if 64 OTHER Things are active, the thrown Thing or echo waits as a dusk parcel
+(`why:"full"`) instead of resting. Save schema 3 (`sack`, `sackHome`); schema 2 saves start a new week. The sack's panel says
+"12 potatoes came home last night."; `whereOf` says "in the potato sack".
+Proof: `node test/sim.mjs` **59/59** (R.1 three tests, R.2, R.3, R.5, and the old "the 64 cap refuses a sack throw" turned into
+"the 64 cap never refuses a throw"; M3.8 now counts 3 dusk parcels, the thrown Fish among them).
+
+## Decisions the builder made
+1. **"Oldest" is the lowest id** (the Thing made first), not the one that came home first. The sack is kept sorted.
+2. **What a potato keeps in the sack:** everything that makes it a Thing (id, mark, knock, generation, lineage, age, root). Its
+   place is cleared (cell, walking target, `follow`, parked) and all four latches are cleared (Soil, Water, Light, Gust), so it
+   comes out as a fresh rest would have it; landing gives it a fresh episode as any throw does. Its generation is kept, so a
+   potato that came home through the door (gen 2+) keeps its wider footprint when it is thrown again.
+3. **Only a potato RESTING in the world rolls.** One in the air at dawn is impossible (no throw lands after 6900), one waiting as a
+   parcel (dusk or not) does not roll: it is not on the plain. One walking cannot be plain (it would have legs).
+4. **"At the cap" when it lands** = 64 active Things NOT counting the lander itself (a flight already counts as active). The
+   placement rule still applies below the cap (no free cell: an ordinary parcel, as before).
+5. **The sackOut potato and the Tuber guest's souvenir:** the countdown counts potatoes from the sack, old or new; the Legged one
+   may be an old potato (it gains Legged and so will never roll home again).
+6. **`test/invariants.mjs` is not mine to change**, so `test/sim.mjs` and `test/fuzz.mjs` wrap it: every id in `S.sack` once,
+   owned `sack`, off the plain; no Thing owned `sack` outside it; then the shared invariants over everything else (a sack potato
+   that were also on a cell, shelf or flight fails there, its owner being wrong). Worth folding into invariants.mjs later.
+7. `parcelStep` now takes the active count once per tick (it was once per dusk parcel; with throws never refused the parcels
+   pile up). Same behaviour.
+
+## The bots across three nights again (`node tools/week.mjs 3`, seeds 1 to 3, mean; every thrower uses the lamp on nights 2 and 3)
+"Refused for the cap": a throw the bot wanted while its arm was ready, the night not ending and no tool sat on. "Active at dusk":
+at tick 600 of that night, after the dusk parcels came back. "Rolled home": at the dawn that ends that night (in the sack after it).
+| Bot | night | throws (counted) | refused for the cap | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (became parcels) | lays by echoes (visitors emptied) | throws that became parcels | potatoes rolled home at dawn (in the sack) | active at dusk | most Things active |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spammer | 1 | 21 (21) | 0 | 7 | 0 | 8 | 7 of 7 | 5.3 | - | - | 0 | 18.7 (18.7) | 0 | 46.3 |
+| Spammer | 2 | 25 (25) | 0 | 6 | 0 | 0.7 | 7 of 7 | 0 | - | - | 14.7 | 2 (2) | 42.7 | 65 |
+| Spammer | 3 | 23 (23) | 0 | 6 | 0 | 0 | 7 of 7 | 0 | 25 (25) | 21 (6) | 22.7 | 0 (0) | 64 | 65 |
+| Gardener | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 |
+| Gardener | 2 | 22 (22) | 0 | 6 | 0 | 16.7 | 7 of 7 | 9 | - | - | 2.7 | 0 (1) | 10.3 | 64.7 |
+| Gardener | 3 | 18 (18) | 0 | 6 | 0.7 | 4.3 | 0 of 7 | 0 | 22 (22) | 19.7 (6.7) | 17.3 | 0 (0) | 64 | 65 |
+| Gardener, spams night 2 | 2 | 25 (25) | 0 | 6 | 0 | 0.7 | 7 of 7 | 1.3 | - | - | 7 | 1 (1) | 10.3 | 65 |
+| Gardener, spams night 2 | 3 | 15.7 (15.7) | 0 | 6 | 0 | 2.7 | 0 of 7 | 0 | 25 (25) | 21 (6) | 15 | 0 (0) | 64 | 65 |
+| Newcomer | 1 | 20 (20) | 0 | 7 | 0 | 25 | 7 of 7 | 7.7 | - | - | 0 | 2 (2) | 1 | 11 |
+| Newcomer | 2 | 23.3 (23.3) | 0 | 6 | 0 | 22.3 | 7 of 7 | 15.3 | - | - | 0 | 0.7 (1.7) | 4.7 | 47.7 |
+| Newcomer | 3 | 22 (22) | 0 | 6 | 0 | 21.3 | 7 of 7 | 8.3 | 23.3 (13.7) | 18 (3.7) | 6.7 | 0.7 (1.3) | 51.3 | 65 |
+| Sleeper | 1 / 2 / 3 | 0 | 0 | 0 | 7 / 6 / 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+(The "spams night 2" Gardener's night 1 is the Gardener's. "Most Things active" counts the plain and the air, so a few throws in
+flight show as 65. Beside M4's table: the Spammer throws 23 on night 3 instead of 0, echoes fall 25 of 25 instead of 0 of 12.)
+
+**Said plainly.**
+- **Does a panicked night two now make night three a potato storm?** Yes, on the visitors. The Gardener who spams night 2 records
+  25 throws and all 25 fall on night 3 (M4: 0 of 20). They make visitors lay 21 times, and an echo's lay is the one that empties 6 visitors (all
+  6 emptied that night). But they do nothing to the plain: the plain is already at 64 at night 3's dusk, so every one of the 25 echoes
+  does its impact and then waits as a dusk parcel. The plain after is the plain before, plus 40 to 80 Things waiting for dusk.
+- **Does a careful night two give free artillery?** Yes, and about as much: the Gardener's 22 throws fall as 22 echoes, 19.7 lays,
+  6.7 visitors emptied by echoes. The Newcomer's 23 fall, 18 lays; 14 of its 23 wait as parcels. So the storm is now the same
+  size whatever night two was like; panicking only buys a bigger storm by the number of throws (25 against 22).
+- **Is anyone ever unable to throw?** No. 0 refused for the cap, for every style on every night (M4: the Spammer threw 0 on
+  night 3). The cost moved: on night 3 a thrower's own throws become parcels too (Spammer 22.7 of 23, Gardener 17.3 of 18), so
+  what the Gardener throws from the shelf does not walk home that night (homecomings 4.3, shelf 0 of 7 at dawn).
+- **Most Things active, per style per night:** Spammer 46 / 65 / 65; Gardener 19 / 65 / 65; Gardener who spams night 2
+  19 / 65 / 65; Newcomer 11 / 48 / 65; Sleeper 0 / 0 / 0. Active at dusk on night 3: 64 for every thrower but the Newcomer (51).
+
+## Still at the cap on night three: what fills the plain (`node tools/week.mjs 1 Spammer`, seed 1, night 3, tick 600)
+64 active, sack 2, 54 dusk parcels:
+18 Walker / The Spare Room (walking) · 15 Bone / The Previous Version [Hollow] · 6 The Previous Version [Heavy Slick] ·
+5 The Previous Version [Heavy Hollow] · 3 Yesterday's Doormat · 3 Tree [Legged] · 2 Watcher · 2 Bones · 2 Spare Room [Legged
+Rooting] · 1 Tree · 2 Potato with traits · 1 Doormat with traits · 2 Bones · 1 Nest · 1 Egg.
+The "Gardener, spams night 2" bot (seed 1) the same way: 22 Previous Versions, 7 Doormats, 6 Watchers, 11 Trees, 7 Spare Rooms.
+**Finding: it is no longer the potatoes** (2 plain potatoes came home on night 2 for the Spammer, 0 to 1 for the others: what a
+thrower's potatoes become is mostly NOT plain; they gather Heavy, Slick, Hollow from what they touch). **It is what the visitors
+lay, aged one Time step at dawn.** Laid Things carry a trait (the striker's), so none of them is ever "plain"; at dawn each takes
+its Time step: a Bone becomes The Previous Version, which is PERMANENT (dur 0, it never curls up), so every Bone laid on any
+night stays on the plain for the rest of the week (26 of the Spammer's 64 and 22 of the other print's: a third). Walkers
+become Spare Rooms and walk home (18 of 64 at dusk: these are on their way out). Plants become Trees (three seedlings a night).
+**One proposed rule (not built): The Previous Version lies in the ground and does not count toward the 64** (nor does any
+terrain fixture: Doormat, Chalk Line). It blocks nothing and holds no cell, so the cap, which is about the plain being too full to
+play on, should not count it. With the Spammer's print that frees about 30 of 64 at night 3's dusk.
+Also seen: a plain potato that waits as a dusk parcel at dawn does not roll home (decision 3), and potatoes thrown into a full
+plain are exactly that; with the proposed rule fewer will be.
+
+## Fuzz after the ruling (2 Dec, 22:54 UTC)
+`node test/fuzz.mjs 150`, once, on the final code: **150 seeds, 0 failed, 1469 s** (three nights a seed; the invariants with the
+sack as an owner after every tick; every entry of night 2's sky must fall on night 3, any `echoHeld` fails the seed; replay and
+save/load give the same hash). 74515 Things made, 6944 lays, 4612 homecomings. Seen: echo 19732 (all of night 2's entries fell),
+rollHome 314, sackOut 9094, parcel 68604. About twice as slow a seed as M4's run: throws are no longer refused, so twice the Things
+are made and most of them wait as dusk parcels (the fuzz throws far faster than a player).
