@@ -6,7 +6,8 @@ import { restAt } from '../src/sim/place.js';
 import { spawn } from '../src/sim/visitors.js';
 import { invariants } from './invariants.mjs';
 import { joinGuests, moodOf } from '../src/sim/guests.js';
-import { become, makeFixture } from '../src/sim/contacts.js';
+import { become, makeFixture, split } from '../src/sim/contacts.js';
+import { activeCount } from '../src/sim/world.js';
 import { BECOME } from '../src/sim/rules.js';
 import { bentStep } from '../src/sim/impact.js';
 import { whereOf } from '../src/sim/names.js';
@@ -492,6 +493,43 @@ t('M3.7 the inspect panel says where a Thing is whenever it is not simply restin
   const rest = put(S, 'Egg', 0, 7); eq(whereOf(S, rest), '', 'simply resting: nothing to say');
   eq(linesForThing(rest, S).length, 3);
   S.sackLegs = { by: 1, left: 3 }; ok(linesForSack(S).indexOf('The 3rd potato from now has legs.') >= 0, 'the sack says which');
+});
+
+// ---- M3 part 8: growth limits ----
+t('M3.8 past 64 Things a lay waits as a parcel until dusk (counted on the sack); past 12 visitors an arrival waits with a count', () => {
+  const S = quiet(); S.tick = 600;
+  for (let i = 0; i < 49; i++) { const x = put(S, 'Bone', i % 7, Math.trunc(i / 7)); x.latch.soil = true; x.agedOut = true; }
+  for (let i = 0; i < 15; i++) { const x = newThing(S, 'Fish', { owner: { k: 'parcel', at: 0 } }); x.mode = 'wait'; S.parcels.push(x.id); }
+  eq(activeCount(S), 64);
+  spawn(S, { type: 'Usher', col: 3 });
+  const v = S.visitors[S.visitorIds[0]];
+  const s0 = newThing(S, 'Fish', { owner: { k: 'shelf', at: 0 } }); S.shelf[0] = s0.id; S.things[s0.id].traits = ['Heavy'];
+  ok(apply(S, { k: 'throw', from: 0, cell: cellAt(v.x, v.z) }));
+  watch(S, 13);
+  const laid = evs.filter((e) => e.t === 'lay'); eq(laid.length, 2, 'it still lays: nothing stays stuck inside');
+  ok(laid.every((e) => S.things[e.thing].owner.dusk && S.things[e.thing].owner.why === 'full'), 'they wait until dusk');
+  ok(linesForSack(S).indexOf('2 waiting until dusk.') >= 0, 'with a count: ' + linesForSack(S));
+  const S2 = quiet(); S2.tick = 600;
+  for (let i = 0; i < 14; i++) S2.schedule.push({ tick: 601, type: 'Usher', col: i % 7, cross: 3000 });
+  watch(S2, 2);
+  eq(S2.visitorIds.length, 12); eq(S2.visitorParcels.length, 2);
+});
+
+t('M3.8 a Nest and a Tree keep their caps even when folded and made again; splits spend and share the brood budget', () => {
+  const S = quiet(); S.tick = 600;
+  const tr = put(S, 'Plant', 3, 5); makeFixture(S, tr, BECOME.Plant.Soil, 'test');
+  watch(S, 1201); eq(tr.produced, 2);
+  S.occ[tr.fix.cells[0]] = 0; tr.fix = null; restAt(S, tr, cellOf(3, 5), true); makeFixture(S, tr, BECOME.Plant.Soil, 'test');
+  watch(S, 2400);
+  eq(evs.filter((e) => e.t === 'born' && e.by === tr.id).length, 1, 'only one more Egg: three a night');
+  const S3 = quiet();
+  const pa = put(S3, 'Plant', 2, 2);
+  S3.brood[pa.root] = 4;
+  const kids = split(S3, pa, 'Plant', 3);
+  eq(kids.length, 3); eq(S3.brood[pa.root], 1); ok(kids.every((k) => k.root === pa.root), 'children share the root budget');
+  const more = split(S3, kids[0], 'Plant', 3);
+  eq(more.length, 1, 'a child\'s split spends the same budget'); eq(S3.brood[pa.root], 0);
+  invariants(S3);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

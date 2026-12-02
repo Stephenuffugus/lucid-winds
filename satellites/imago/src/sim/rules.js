@@ -59,4 +59,5 @@ STUBS.push('Guest mischief of a Fish with legs (drinks the glass) and a Plant wi
 STUBS.push('Bent tools: only the Bent shelf is built; straightening a Bent tool in the sink at dawn, and offering it first, are not');
 STUBS.push('Guest settings Gentle and Rude: only Proper is built (one big rudeness a night)');
 STUBS.push('Generation footprints are built; Set Down, tools, jar, chimney, the sky of yesterday: not in M1');
-STUBS.push('Parcels: a Thing with no free cell waits as a parcel and is placed automatically when a cell frees (M3 unpacks at dusk)');
+STUBS.push('Parcels: a Thing with no free cell waits and is placed when a cell frees; tokens and arrivals past 64 Things wait for dusk (the parcel rule, during dusk). Visitors past 12 wait in S.visitorParcels: unpacking them at the next dusk needs the night chain (not built). The player does not unpack by hand yet');
+STUBS.push('Splits (Forwarding Addresses, Three Little Excuses, Fish in a Coat, Many): not built; contacts.split() spends and shares the brood budget for the first one');

@@ -353,3 +353,11 @@ AudioWorklet on the master output:
     , walking home; waiting at the glass (polite | bored | up to something); waiting for a free cell; folded away until dusk;
     waiting until dusk: the plain is full; in the air; on the shelf, slot n; walking home; turned round by a signpost; waiting for a
     way home; resting after its visit. A Thing simply resting gets no line.
+22. "Active Things" (the 64) are those on the plain, in the air, or waiting for a free cell. Tokens and arrivals parked for dusk do
+    not count, so they cannot keep the sack refused. A lay past 64 still happens (the visitor shrinks): the laid Thing goes straight
+    to a dusk parcel. A Nest or Tree birth past 64 is born into a dusk parcel. Visitors past 12 live (walking or sitting) wait as
+    plain records in `S.visitorParcels` (count in the event); unpacking them at dusk waits for the night chain.
+23. A Tree's "three a night" and a Nest's "three in total" are counted on the Thing (`produced`), so folding a Tree and growing it
+    again does not reset its count. There is no next night yet, so the Tree's nightly reset is not written.
+24. `split(S, parent, fam, n)`: each child costs one from the parent's root budget; children keep that root, so splits of splits
+    share it; with the budget spent the split stops and says `brood`.

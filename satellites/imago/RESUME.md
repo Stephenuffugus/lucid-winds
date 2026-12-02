@@ -15,7 +15,10 @@ Decisions and numbers: NOTES, "M3: a crowded minute". `node test/sim.mjs` grows 
 - [x] 6. The Bent shelf (`impact.js` `bendShelf`, `bentStep`): an eviction from the shelf bends it: `S.shelf` grows to 8,
       `S.tools.shelf.cycle {i, at}` swaps slot i and i+1 (round the eight) every 600 ticks. Flat trays: the eighth slot hangs in the
       tool row's column 5; the next swap shows as a gold hook between the two slots and a bar under each that fills.
-- [x] 7. Finding things: `whereOf` (`names.js`) in the inspect panel; a container names its passenger; the sack names the Legged potato. - [ ] 8. Growth limits. - [ ] fuzz 1000, crowded.mjs, bots.
+- [x] 7. Finding things: `whereOf` (`names.js`) in the inspect panel; a container names its passenger; the sack names the Legged potato. - [x] 8. Growth limits: lays, births and arrivals past 64 active Things wait as `dusk` parcels (counted on the sack's panel);
+      arrivals past 12 visitors wait in `S.visitorParcels`; Nest/Tree counts live on the Thing (`produced`); `contacts.split()`
+      spends and shares the brood budget for the first split.
+- - [ ] fuzz 1000, crowded.mjs, bots.
 
 # Sound (2 Dec 2026, late; branch `imago-sound`, the sound builder)
 `src/audio/score.js` (pure: D dorian, family homes, contact steps, motifs from the knock, `plan`) and `src/audio/sound.js` (Web Audio

@@ -1,5 +1,5 @@
 import { U, cx, cellAt, DOOR_X } from './fixed.js';
-import { VISITORS } from './rules.js';
+import { VISITORS, MAX_VISITORS } from './rules.js';
 import { newThing, ev } from './world.js';
 import { buildField } from './movers.js';
 
@@ -28,6 +28,12 @@ export function spawn(S, e) {
   v.size = v.stack.length;
   ev(S, { t: 'arrive', visitor: id, col: e.col });
 }
+// Past 12 visitors on the plain (walking or sitting), an arrival waits as a parcel with a count, unpacked at dusk (handoff 4.10).
 export function spawnStep(S) {
-  for (const e of S.schedule) if (e.tick === S.tick) spawn(S, e);
+  for (const e of S.schedule) {
+    if (e.tick !== S.tick) continue;
+    const live = S.visitorIds.filter((id) => S.visitors[id].state === 'walk' || S.visitors[id].state === 'sit').length;
+    if (live >= MAX_VISITORS) { S.visitorParcels.push({ type: e.type, col: e.col, cross: e.cross || 0 }); ev(S, { t: 'visitorParcel', count: S.visitorParcels.length }); }
+    else spawn(S, e);
+  }
 }

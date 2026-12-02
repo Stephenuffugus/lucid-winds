@@ -11,7 +11,7 @@ export function newWorld(seed, night = 1) {
     visitors: {}, visitorIds: [],
     shelf: new Array(7).fill(0), jar: 0, guests: [], latchOpen: false, admitAt: 0, admitNext: 0,
     setting: 'proper', rude: 0, rudeMax: 1, sackLegs: null,
-    tools: { sack: { sat: [] }, shelf: { sat: [], bent: false, cycle: null } }, throwReadyAt: 0, flights: [], parcels: [],
+    tools: { sack: { sat: [] }, shelf: { sat: [], bent: false, cycle: null } }, throwReadyAt: 0, flights: [], parcels: [], visitorParcels: [],
     schedule: N1.map((e) => ({ tick: e.tick, type: e.type, col: e.col, cross: e.cross })),
     events: [], log: { tonight: [], last: [] }, brood: {},
     stats: { born: 0, throws: 0, roofThrows: 0, hits: 0, lays: 0, homecomings: 0, emptied: 0, sat: 0, evicted: 0 },
@@ -52,7 +52,7 @@ export function ev(S, e) { e.tick = S.tick; S.events.push(e); }
 // how many Things are on the plain or on their way to it (the 64 cap)
 export function activeCount(S) {
   let n = 0;
-  for (const id of S.thingIds) { const k = S.things[id].owner.k; if (k === 'world' || k === 'flight' || k === 'parcel') n++; }
+  for (const id of S.thingIds) { const o = S.things[id].owner; if (o.k === 'world' || o.k === 'flight' || (o.k === 'parcel' && !o.dusk)) n++; } // tokens and dusk arrivals are not active
   return n;
 }
 export function liveVisitors(S) { return S.visitorIds.filter((id) => S.visitors[id].state === 'walk'); }

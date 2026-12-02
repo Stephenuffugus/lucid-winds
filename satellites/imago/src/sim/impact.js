@@ -1,8 +1,8 @@
 // Step 1: flights landing, footprints, laying, bouncing, the roof.
 import { COLS, ROWS, colOf, rowOf, cellOf, cellAt, DOOR_CELL } from './fixed.js';
-import { LEAVES, LAY_COOLDOWN, VISITORS, BENT_EVERY } from './rules.js';
-import { ev } from './world.js';
-import { findCell, restAt, placeOrParcel, rowBehind, arrive } from './place.js';
+import { LEAVES, LAY_COOLDOWN, VISITORS, BENT_EVERY, MAX_THINGS } from './rules.js';
+import { ev, activeCount } from './world.js';
+import { findCell, restAt, placeOrParcel, rowBehind, arrive, duskParcel } from './place.js';
 import { release } from './containers.js';
 
 export function footprint(gen, cell) {
@@ -28,12 +28,14 @@ export function lay(S, v, striker, intended) {
   const sharp = striker.traits.indexOf('Sharp') >= 0;
   let laid = 0;
   for (let i = 0; i < n && v.stack.length; i++) {
-    const cell = findCell(S, intended);
-    if (cell < 0) break; // no room: it stays inside, nothing is lost
+    const full = activeCount(S) >= MAX_THINGS;
+    const cell = full ? -1 : findCell(S, intended);
+    if (cell < 0 && !full) break; // no room: it stays inside, nothing is lost
     const id = sharp ? v.stack.pop() : v.stack.shift();
     const t = S.things[id];
     t.traits = [LEAVES[striker.fam]];
-    restAt(S, t, cell, true);
+    if (full) duskParcel(S, t, intended, 'full'); // past 64 Things: it waits as a parcel until dusk (handoff 4.10)
+    else restAt(S, t, cell, true);
     laid++;
     S.stats.lays++;
     ev(S, { t: 'lay', visitor: v.id, thing: id, cell, by: striker.id });

@@ -1,8 +1,8 @@
 // Becomings (rules.js rows), Soil episodes, natural ageing, fixture timers and producers.
 import { COLS, colOf, rowOf, cellOf, cellAt } from './fixed.js';
-import { BECOME, LEAVES, AGE, SOIL, SOIL_EGG, SOIL_ROOTING, PHASE, FAMS, RARE } from './rules.js';
-import { addTrait, ev, newThing } from './world.js';
-import { findCell, restAt, placeOrParcel } from './place.js';
+import { BECOME, LEAVES, AGE, SOIL, SOIL_EGG, SOIL_ROOTING, PHASE, FAMS, RARE, MAX_THINGS } from './rules.js';
+import { addTrait, ev, newThing, activeCount } from './world.js';
+import { findCell, restAt, placeOrParcel, arrive, duskParcel } from './place.js';
 import { draw } from './rng.js';
 
 function morphTo(S, t, fam, variant, contact) {
@@ -46,7 +46,7 @@ export function makeFixture(S, t, row, contact, avoid = -1) {
   cells.sort((a, b) => a - b);
   const until = f.dur > 0 ? S.tick + f.dur : f.dur < 0 ? PHASE.dawn : 0;
   t.fix = { kind: row.name, layer: f.layer, blocks: f.blocks, cells, until, ret: f.produce && f.produce.then ? f.produce.then : t.fam,
-    effect: f.effect || '', produce: f.produce ? { fam: f.produce.fam, every: f.produce.every, max: f.produce.max, made: 0, nextAt: S.tick + f.produce.every } : null };
+    effect: f.effect || '', produce: f.produce ? { fam: f.produce.fam, every: f.produce.every, max: f.produce.max, made: t.produced || 0, nextAt: S.tick + f.produce.every } : null };
   t.mode = 'fixture'; t.parked = false;
   if (f.layer === 'occ') for (const n of cells) S.occ[n] = t.id;
   else { S.occ[cell] = 0; for (const n of cells) S.ter[n] = { k: 'fix', id: t.id }; }
@@ -147,17 +147,33 @@ export function fixtureStep(S) {
     if (f.until > 0 && S.tick >= f.until) { unfix(S, t); continue; }
     const p = f.produce;
     if (!p || p.made >= p.max || S.tick < p.nextAt) continue;
-    if (S.brood[t.root] <= 0) { p.made++; p.nextAt = S.tick + p.every; ev(S, { t: 'brood', id: t.id }); }
+    if (S.brood[t.root] <= 0) { p.made++; t.produced = p.made; p.nextAt = S.tick + p.every; ev(S, { t: 'brood', id: t.id }); }
     else {
-      const cell = findCell(S, f.cells[0]);
-      if (cell < 0) continue; // no room: try again next tick
+      const full = activeCount(S) >= MAX_THINGS;
+      const cell = full ? -1 : findCell(S, f.cells[0]);
+      if (cell < 0 && !full) continue; // no room: try again next tick
       const child = newThing(S, p.fam, { root: t.root, parents: [t.id] });
       if (p.fam === 'Walker') child.lineage = [['Egg', ''], ['Walker', '']];
       S.brood[t.root]--;
-      restAt(S, child, cell, true);
-      p.made++; p.nextAt = S.tick + p.every;
+      if (full) duskParcel(S, child, f.cells[0], 'full'); else restAt(S, child, cell, true);
+      p.made++; t.produced = p.made; p.nextAt = S.tick + p.every;
       ev(S, { t: 'born', id: child.id, by: t.id, cell });
     }
     if (p.made >= p.max && f.ret !== t.fam) unfix(S, t); // a Nest folds into Bone after its three
   }
+}
+
+// A split (Forwarding Addresses, Three Little Excuses, Fish in a Coat, Many: none is built yet, they need tools). The first split
+// that arrives calls this: up to n children of family `fam`, each spending one from the root's brood budget (shared: children keep
+// the parent's root), each placed by the placement rule from the parent's cell. Returns the children made.
+export function split(S, parent, fam, n) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    if (S.brood[parent.root] <= 0) { ev(S, { t: 'brood', id: parent.id }); break; }
+    S.brood[parent.root]--;
+    const child = newThing(S, fam, { root: parent.root, parents: [parent.id] });
+    arrive(S, child, parent.cell >= 0 ? parent.cell : 0);
+    out.push(child);
+  }
+  return out;
 }
