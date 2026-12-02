@@ -6,7 +6,7 @@ import { BOTS } from './bots.mjs';
 
 const walking = (S) => S.visitorIds.map((id) => S.visitors[id]).filter((v) => v.state === 'walk');
 const anySat = (S) => Object.keys(S.tools).some((k) => S.tools[k].sat.length);
-function withLamp(policy) {
+export function withLamp(policy) {
   return (S, mem) => {
     if (anySat(S)) return [{ k: 'throw', from: 'sack', roof: true }];
     const out = [];

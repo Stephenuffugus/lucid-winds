@@ -39,7 +39,7 @@ try {
     await page.goto(BASE + 'index.html?new&seed=1&speed=4' + QS, { waitUntil: 'load' });
     await untilTick(() => window.__imago && window.__imago.state().tick >= 8);
     if (!ONLY || ONLY.includes('1')) await shot('1-first-second');
-    ok(await G(() => window.__imago.DEV_LINE === 'In development, M1'), `${tag} the dev line comes from one constant`);
+    ok(await G(() => window.__imago.DEV_LINE === 'In development, M4'), `${tag} the dev line comes from one constant`);
 
     // ---- free running speed, measured in ticks ----
     const rate = async (n) => G(async (n) => { const I = window.__imago; const t0 = I.state().tick, m0 = performance.now(); await new Promise((res) => { const f = () => (I.state().tick >= t0 + n ? res() : requestAnimationFrame(f)); f(); }); return (performance.now() - m0) / (I.state().tick - t0); }, n);
@@ -122,6 +122,37 @@ try {
     const lays = await G(() => window.__imago.state().stats.lays);
     ok(lays >= 3, `${tag} thrown again it makes the Usher lay two (lays ${lays})`);
     if (!ONLY || ONLY.includes('5')) await shot('5-after-second-throw');
+
+    // ---- M4: at dawn "Next night" leads to night two on the same plain; the lamp token drags to a cell ----
+    await G(() => window.__imago.skip(8000));
+    await untilTick(() => window.__imago.state().over);
+    const btns = await G(() => ['again', 'next'].map((id) => { const b = document.getElementById(id).getBoundingClientRect(); return [getComputedStyle(document.getElementById(id)).display, Math.round(b.width), Math.round(b.height), Math.round(b.left)]; }));
+    ok(btns[0][0] === 'block' && btns[1][0] === 'block' && btns[1][2] >= 48 && btns[0][1] >= 48 && btns[1][3] > btns[0][3], `${tag} at dawn Next night stands beside Again, 48 px (${JSON.stringify(btns)})`);
+    const nb = await G(() => { const r = document.getElementById('next').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    const plain = () => G(() => { const S = window.__imago.state(); return { night: S.night, tick: S.tick, over: S.over, n: S.thingIds.length, shelf: S.shelf.join(','),
+      rest: S.thingIds.filter((id) => S.things[id].owner.k === 'world' && S.things[id].mode !== 'walk').map((id) => id + '@' + (S.things[id].fix ? S.things[id].fix.cells.join('+') : S.things[id].cell)).join(' ') }; });
+    const p1 = await plain();
+    await page.touchscreen.tap(nb[0], nb[1]);
+    await untilTick(() => window.__imago.state().night === 2);
+    const p2 = await plain();
+    ok(p2.night === 2 && !p2.over && p2.tick < 600 && p2.n === p1.n && p2.shelf === p1.shelf, `${tag} Next night leads to night 2 with every Thing and the shelf kept (${p1.n} Things, tick ${p2.tick})`);
+    const kept = p1.rest.split(' ').filter((x) => p2.rest.split(' ').indexOf(x) >= 0).length;
+    ok(kept >= p1.rest.split(' ').length - 3, `${tag} the plain is intact: ${kept} of ${p1.rest.split(' ').length} resting Things on the same cells a moment later`);
+    const lampTo = 30;
+    l = await L();
+    const [lx, ly] = cellCentreTable(l, lampTo);
+    await dragTo([1.5 * l.cw, l.toolY + l.tray / 2], [lx, ly + 56], 12);
+    await page.touchscreen.touchEnd();
+    await untilTick((c) => window.__imago.state().lamp.cell === c, lampTo, 20000);
+    ok(true, `${tag} the lamp token dragged from the tray to cell ${lampTo}`);
+    // night two's first Moth Choir, the lamp on it, and a hand of the room above if one is due
+    await G(() => window.__imago.skip(1620 - window.__imago.state().tick));
+    await G(() => { const I = window.__imago, S = I.state(); const m = S.visitorIds.map((v) => S.visitors[v]).find((v) => v.kind === 'moths' && v.state === 'walk'); if (m) I.cmd({ k: 'lamp', cell: I.sim.cellAt(m.x, m.z - 65536) }); });
+    const due = await G(() => { const S = window.__imago.state(); const e = S.sky.find((x) => x.tick - 40 > S.tick + 5); return e ? e.tick - 40 : S.tick + 30; });
+    await G((n) => window.__imago.skip(n - window.__imago.state().tick), due);
+    const look = await G(() => { const S = window.__imago.state(); return { tick: S.tick, lamp: S.lamp.cell, moths: S.visitorIds.filter((v) => S.visitors[v].kind === 'moths').map((v) => S.visitors[v].solid), hands: S.sky.filter((e) => e.tick - 60 <= S.tick && S.tick <= e.tick).length }; });
+    await shot('6-night2-lamp');
+    console.log('     night two shot: ' + JSON.stringify(look));
 
     ok(errors.length === 0, `${tag} no page error ${errors.slice(0, 3).join(' | ')}`);
     ok(outside.length === 0, `${tag} no request outside the game's folder ${outside.slice(0, 3).join(' ')}`);

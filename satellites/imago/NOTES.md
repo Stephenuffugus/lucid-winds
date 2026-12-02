@@ -437,3 +437,119 @@ proven only by the sim tests (M3.1) and, for tuck, by the bots (Spammer and Gard
 ## Part 0: the woken Sleeper sat on 5 times, not 7 (traced, `/tmp/imago-m4/trace0.mjs`, seed 1 at WALK 1638: now 6 of 7)
 A fair result, not a bug: the woken Sleeper's own roof potatoes land on the door cell, root into Potato Vines and halve every visitor crossing them
 (the last Usher spent 414 of its 1680 ticks slowed, plus 61 waiting to squeeze a Rib Fence); it ends 0.3 cells from the door at dawn.
+
+## Decisions the builder made (where the handoff was silent)
+1. **The week.** `{k:"next"}` is heard only once the night is over (tick 7200) and night < 7; the call that applies it ticks nothing.
+   The tick starts again at 0; every timer kept as a tick (settle, slow, turn, a producer's next drop, the Bent shelf's next swap) is
+   moved back by 7200 so it means the same thing. Guests who waited outside start the new dusk Polite (`gArr` 0, no tell). The night's
+   one rudeness is spent afresh. Ids never restart.
+2. **Dormant visitors do not return** (the brief's ruling; the handoff is silent). They stay in `S.visitors` as `dormant`, with their
+   Things still inside them (owner `in`), so nothing is lost; they are never drawn. Arrivals that waited past 12 visitors
+   (`S.visitorParcels`) are dropped at the next night: no Thing was ever made for them.
+3. A **folded fixture** comes back at dusk as its return form (a Rib Fence as a Bone) to its first cell if free, else the nearest by
+   the placement rule (M3 decision 16 unchanged), and becomes a fixture again by its own contacts.
+4. **Dusk unpacking respects the 64.** Dusk parcels come back only while fewer than 64 Things are active; the rest wait for the next
+   dusk (handoff 4.10 "arrivals wait as parcels"). Without this, night three of the week bots held 127 Things on the plain.
+5. **Brood budgets are per night** (handoff 4.10: "12 extra descendants per night"): reset to 12 at `next`. A Tree's three a night
+   reset too; a Nest's three are three in total (handoff 5), so its count carries.
+6. **The lamp** is a tool token: `{k:"lamp", cell}` from night 2 on, any cell, any phase but dawn, never while sat on. It is not a
+   throw and is never recorded. Where the lamp stands is `S.lamp.cell` (-1 before the first placement). A sat-on lamp lights nothing.
+   Evicted, it stays on its cell, Bent. Dawn ending a sitting does not bend it (as the shelf, M3 decision 19).
+7. **Light fires like Soil**, once per exposure: a Thing on the plain (resting or walking, not a fixture) standing on a lit cell fires
+   its Light row; leaving light clears the latch; becoming does not. Moving the lamp is a fresh deliberate use: everything in the new
+   patch gets a new contact even if it was lit. A Thing that already changed this tick fires the next tick. Lantern Fish light
+   computed at the start of the step, so a new Lantern lights its neighbours from the next tick (no chain inside one tick).
+8. **Egg + Light** ("hatches on purpose, with all its traits") keeps every trait and, as every family change does (M1 decision 1),
+   gains Egg's own trait Hollow on leaving Egg. So a lamp-hatched Walker is a container. Say if "all its traits" should mean "and no new one".
+9. **The Watcher** shows a visitor's stack when a resting Watcher (Tuber variant) is in the visitor's row: `v.seen` = the Watcher's id.
+10. **Lantern Fish**: an `occ` fixture (not blocking) for 600 ticks, lights its cell and the four beside it, returns Fish.
+11. **Chalk Line**: a `ter` fixture three cells along its row (like the Rib Fence's span), 600 ticks, returns Bone. A walking Thing
+    that touches it (any Thing with legs, not visitors) follows it along the row to the end farther from the door's column (ties:
+    the higher column), then goes home; once per walker per line; it lets go before a blocking fixture or when the line ends.
+12. **The Moth Choir's walk.** "Toward the lamp's column": outside that column and above row 0 it follows a distance field to the
+    nearest cell of the lamp's column; in the column it walks down it and along row 0 to the door (the door field). No lamp on the
+    board: the door field. It squats on arrival at the door.
+13. **The Moth Choir's timing.** A lamp can move, so its speed is set for its LONGEST possible walk: to the far edge column and back
+    along row 0 (`(max(col, 6-col) + 3 + 7) cells + half`). Every line can then reach the house by 230 s wherever the lamp is (a test
+    checks lamp nowhere, column 0, column 6). Cost: with the lamp near its own column it arrives well early.
+14. **Solid only where light falls.** A Moth Choir standing on an unlit cell is not hit by a throw (or an echo): an event `through`,
+    the Thing lands on the cell as if nobody were there. Its `v.solid` is set each tick for the views.
+15. **The echo log.** An entry is written when a throw command is accepted, before the Thing leaves its slot: `{throwId, tick, cell
+    (-1 roof), roof, source "shelf"|"sack", snap}`; `snap` is family, variant, traits, generation, lineage, mark and knock. A passenger
+    is not in the snapshot (it would be a second copy of a Thing that exists). Only throws at tick 6840 (228 s) or earlier count
+    (handoff 8: "the last throw that counts for tomorrow's sky is at 228"); later throws still happen, unrecorded.
+16. **Committed at dawn** (tick 6900): `S.sky = S.draft; S.draft = []`. Night 2 reads night 1's sky (hands only); night 3 reads
+    night 2's, and so on: nights 4 to 7 echo the night before them the same way.
+17. **The echo's fall** is made and lands in the same tick as the recorded tick (step 1, before other flights), so "same second" is
+    exact; the throw it copies landed 12 ticks after its own recorded tick. An echo keeps the original's mark and knock (the view
+    fades it because `echoOf` is set). It is an impact: it lays, it bounces, it lets a passenger out, it is hit-through by moths in
+    the dark. A roof echo is an impact on every squatter and rests at the door cell.
+18. **An echo that cannot fall does not happen.** When 64 Things are already active it is not made at all (event `echoHeld`); no
+    Thing exists, so nothing is lost. This is the simplest reading of "past that, arrivals wait" that does not hand the player a
+    free Thing outside any impact. It matters a lot, see the bots.
+19. **Save schema 2.** The save is the whole state, so the night, the sky, the draft, the lamp and the Bent lamp ride in it. A save of
+    another schema (or a broken one) starts a new week (`resume`); a save at the end of night 7 starts a new week too.
+20. **Flat views.** No clock face exists in the flat build, so "the night's number by the clock" is "Night n" at the left of the
+    bottom strip. The lamp token lives in the tool row's column 1 from night 2 (the Bent shelf's eighth slot is column 5). The hand
+    of the room above is a dark palm with four fingers and a thumb that slides across the flat window from the upper left to the
+    target over the 60 ticks, fainter on a rehearsal night; its shadow grows on the target cell.
+
+## For the 3D window (state and events the views can read without recomputing rules)
+- `S.night` (1 to 7). `S.over` at 7200; then `{k:"next"}` starts the next night; event `night {n}` on that call.
+- `S.lamp = {cell, bent, movedAt}`: `cell` -1 when not on the board. `S.tools.lamp.sat` = ids of Moth Choirs sitting on it (it
+  lights nothing then). `lampCells(S)` and `litMap(S)` / `litAt(S, cell)` from `src/sim/index.js` (lamp, Lantern Fish, streetlamp husks).
+- A visitor's `kind`: `'usher'` or `'moths'`. For moths `v.solid` (true only on a lit cell this tick). `v.seen` = id of a Watcher in its
+  row (show the stack inside), else 0. A Moth Choir husk (`state 'husk'`, `kind 'moths'`) is a streetlamp.
+- Events: `hand {cell, roof, at, rehearsal}` 60 ticks before an entry (cell -1 for a roof throw); `echo {id, of, cell, roof}` the tick an
+  echo falls (then the usual `land` with `echo: true`); `echoHeld {of, cell}`; `through {visitor, id}`; `lamp {cell, bent}`;
+  `bent {tool: 'lamp'}`; `follow {id, line, to}` and `chalkEnd` (Chalk Line); `become` with `contact: 'Light'`.
+- A Thing with `echoOf` > 0 is an echo (draw its mark faded). Fixtures: `fix.effect` `'light'` (Lantern Fish, floats), `'chalk'`
+  (Chalk Line, a `ter` fixture three cells along a row).
+- The 3D window was not touched and was not looked at. It does not know the Moth Choir (it will draw it as whatever it draws for an
+  unknown visitor type), the lamp, the lit cells, the hand or the Chalk Line.
+
+## The echo proof (`node tools/echo.mjs 1`: seed 1, the Newcomer bot with the lamp, three nights; ten lines of 23)
+```
+night 2: tick  cell  from   what was thrown (#id)                 | night 3: tick  cell  what fell (#id, echo of)
+         120   24    sack   Potato, gen 1 (#34)                   |         120   24    held: 64 Things already on the plain
+         630   52    shelf  Legged Slick Bones, gen 3 (#16)       |         630   52    held: 64 Things already on the plain
+         675   52    shelf  Legged Hollow Shadowed Fish, gen 2 (#3|         675   52    held: 64 Things already on the plain
+         720   52    shelf  Sharp Slick Rooting Walker, gen 2 (#29|         720   52    held: 64 Things already on the plain
+         1530  51    shelf  Hollow Slick Rooting Walker, gen 2 (#2|         1530  51    Hollow Shadowed Slick Walker, 2nd generation (#145, of #28), hit 1, 1 laid
+         1575  51    shelf  Walker, gen 2 (#40)                   |         1575  51    Hollow Shadowed Slick Walker, 2nd generation (#146, of #40), hit 1, 1 laid
+         1620  51    shelf  Legged Slick Bones, gen 4 (#16)       |         1620  51    Legged Slick Bones, 4th generation (#147, of #16), hit 1, 1 laid
+         1665  51    shelf  Legged Hollow Shadowed Fish, gen 3 (#3|         1665  51    Legged Hollow Shadowed Lantern Fish, 3rd generation (#148, of #30), hit 1, 1 laid
+         2745  50    shelf  Legged Egg, gen 2 (#39)               |         2745  50    Legged Egg, 2nd generation (#155, of #39), hit 1, 1 laid
+         2790  50    shelf  Slick Rooting Spare Room, gen 2 (#20) |         2790  50    Hollow Shadowed Slick Spare Room, 2nd generation (#156, of #20), hit 1, 1 laid
+```
+Every night-3 fall sits on the tick and the cell of a night-2 throw, as a new id with `echo of` the original. Held lines are the
+64 cap (decision 18): on this run 9 of 23 echoes fell and 14 were held. A fall can differ from its snapshot because it lands on
+tonight's board: #145 landed on a Previous Version in row 7 and copied its traits the same tick; #148 landed in the lamp's light and
+became a Lantern Fish.
+
+## The bots across three nights (`node tools/week.mjs 3`, seeds 1 to 3, mean; every thrower also uses the lamp on nights 2 and 3)
+| Bot | night | throws | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (held at 64) | lays by echoes | most Things active |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spammer | 1 | 21 | 7 | 0 | 8 | 7 of 7 | 5.3 | - | - | 46 |
+| Spammer | 2 | 12.3 | 3 | 2.3 | 0.7 | 7 of 7 | 0 | - | - | 64 |
+| Spammer | 3 | 0 | 0 | 4.7 | 0 | 7 of 7 | 0 | 0 (12.3) | 0 | 64 |
+| Gardener | 1 | 17 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 19 |
+| Gardener | 2 | 21.3 | 6 | 0 | 16.3 | 3.7 of 7 | 0 | - | - | 70 |
+| Gardener | 3 | 21.3 | 6 | 0 | 20.7 | 7 of 7 | 8 | 6 (15.3) | 4 | 68 |
+| Gardener, spams night 2 | 2 | 20 | 5.3 | 0.7 | 0.7 | 7 of 7 | 1 | - | - | 64 |
+| Gardener, spams night 2 | 3 | 18.7 | 6 | 0 | 16.7 | 7 of 7 | 2.7 | 0 (20) | 0 | 69 |
+| Newcomer | 2 | 22.7 | 6 | 0 | 21.7 | 7 of 7 | 7.7 | - | - | 57 |
+| Newcomer | 3 | 22.7 | 6 | 0 | 23 | 7 of 7 | 1.3 | 8.3 (14.3) | 7.7 | 67 |
+| Sleeper | 1 / 2 / 3 | 0 | 0 | 7 / 6 / 6 | 0 | 0 | 0 | 0 | 0 | 0 |
+(The "spams night 2" Gardener's night 1 is the Gardener's. Night 2 visitors are six: three Ushers, three Moth Choirs.)
+
+**Said plainly: throwing potatoes as fast as possible on night 2 makes night 3 harder, not easier.** Every potato stays on the plain
+(a Vine, then a potato, then a Doormat), so the Spammer reaches the 64 cap during night 2; from then the sack is refused, and on night 3
+it cannot throw at all (0 throws), is sat on 4.7 times, and none of its 12 recorded throws falls: the sky is held by the same cap. A
+Gardener who spams only night 2 records 20 throws and gets 0 echoes on night 3 (all held), against 6 falls and 4 lays for the Gardener
+who gardened. So "a panicked night is tomorrow's potato storm" does not happen here: the panicked night fills the plain and the storm
+never comes. **The design question this raises, for the director:** the 64 cap is binding for every player by night 3 (most active
+Things 57 to 70 for every thrower), and it swallows most of the sky (the Newcomer: 8 of 22 fell). Options: echoes do not count
+against the cap; potatoes that become Doormats curl back into nothing at dawn; or a held echo waits as a dusk parcel. Not changed.
+Also seen: the Spammer and Gardener empty only 3 to 6 of night 2's six visitors; the Moth Choirs are hard to hit (solid only in the
+lamp's patch, and the bots move the lamp onto them every half second, which also steers them).
