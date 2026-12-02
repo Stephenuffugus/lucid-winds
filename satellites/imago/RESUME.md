@@ -19,7 +19,7 @@ Start `python3 -m http.server 8991 --bind 127.0.0.1` from this folder OUTSIDE th
 
 ## Round two (director's rulings, brief by message 2 Dec, builder two)
 - [x] 1. Visitors carry their own crossing time (`cross` in each arrival line); night one: 20 s/110 s, 80/80, 125/70, 165/60. sim 18/18.
-- [ ] 2. The ghost hand teaches the first throw at 4 s (table centre), then the first lay; dusk sky.
+- [x] 2. The ghost hand (in ticks) teaches the first throw at 4 s (table centre), then the first lay at visitors 8 s in; dusk sky 0 to 20 s. Newcomer script follows the new hand.
 - [ ] 3. The table as a toy model: counters, visitor discs with pips, fixture tiles.
 - [ ] 4. The window: ground, horizon, sky strip; gentler depth scale; husks paler; the Nest's small Walker alive.
 - [ ] 5. Ready for a private page: storage in try/catch, no viewport-fit, nothing outside, Again starts night one.

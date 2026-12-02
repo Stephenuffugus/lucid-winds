@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 const require = createRequire('/workspaces/sws-tools/package.json');
 const puppeteer = require('puppeteer');
 const BASE = 'http://127.0.0.1:8991/index.html';
-const OUT = process.env.SHOTS || '/tmp/imago-m1/newcomer';
+const OUT = process.env.SHOTS || '/tmp/imago-m1b/newcomer';
 const W = +(process.env.W || 390), H = +(process.env.H || 844), SPEED = +(process.env.SPEED || 3);
 const log = (...a) => console.log(...a);
 const browser = await puppeteer.launch({ args: ['--no-sandbox', '--disable-gpu'], protocolTimeout: 180000, timeout: 120000 });
@@ -27,62 +27,83 @@ try {
   }
   await page.goto(`${BASE}?new&seed=3&speed=${SPEED}`, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__imago && window.__imago.state().tick > 3, { polling: 'raf' });
-  await shot('00-first-second');
-  // 1. the first minute: what moves, when does the ghost hand come
-  await page.waitForFunction(() => !!window.__imago.teach.hand, { timeout: 120000, polling: 'raf' });
-  const handAt = await tick();
-  notes.push(`ghost hand first at ${sec(handAt)}; visitors on the plain then: ${await G(() => window.__imago.state().visitorIds.length)}`);
-  await page.waitForFunction(() => window.__imago.teach.hand && window.__imago.teach.hand.p > 0.55, { polling: 'raf' });
-  await shot('01-ghost-hand');
-  // follow the hand: put the potato where the hand put it
-  const to = await G(() => window.__imago.teach.hand.to);
   const L = await G(() => window.__imago.layout());
   const sack = [L.cw / 2, L.toolY + L.tray / 2];
-  await drag(sack, [to[0], to[1] + 56]);
+  const cellPt = (cell) => [(cell % 7 + 0.5) * L.cw, L.tableTop + (Math.trunc(cell / 7) + 0.5) * L.ch];
+  // shots the brief asks for, taken by a watcher between moves: second 150 (mid night) and the first Potato Vine
+  const shotsTaken = {};
+  async function watchShots() {
+    const st = await G(() => { const S = window.__imago.state(); return { tick: S.tick, vine: S.thingIds.some((i) => S.things[i].fix && S.things[i].fix.kind === 'Potato Vine') }; });
+    if (st.vine && !shotsTaken.vine) { shotsTaken.vine = 1; await shot('02-first-vine'); notes.push(`first Potato Vine seen at ${sec(st.tick)}`); }
+    if (st.tick >= 4500 && !shotsTaken.mid) { shotsTaken.mid = 1; await shot('06-second-150'); }
+  }
+  // 1. the hand comes at second 4 and drags a potato to the middle of the table: do what it did
+  await page.waitForFunction(() => { const h = window.__imago.teach.hand; return h && h.p > 0.3; }, { timeout: 120000, polling: 'raf' });
+  const handAt = await G(() => window.__imago.teach.hand.t0);
+  await shot('01-second-5');
+  const hc = await G(() => window.__imago.teach.hand.cell);
+  notes.push(`ghost hand first at ${sec(handAt)}, pointing at cell ${hc}; visitors on the plain: ${await G(() => window.__imago.state().visitorIds.length)}`);
+  await page.waitForFunction(() => { const h = window.__imago.teach.hand; return !h || h.p > 0.8; }, { polling: 'raf' });
+  const p0 = cellPt(hc);
+  await drag(sack, [p0[0], p0[1] + 56]);
   const first = await G(() => { const S = window.__imago.state(); return { tick: S.tick, log: S.log.tonight.slice() }; });
   notes.push(`first throw at ${sec(first.tick)} to cell ${first.log[0] && first.log[0].cell}`);
-  // 2. watch: throw at the Usher once it is on the plain, if nothing has been laid yet
-  for (let tries = 0; tries < 40; tries++) {
-    const st = await G(() => { const I = window.__imago, S = I.state(); const v = S.visitorIds.map((i) => S.visitors[i]).find((v) => v.state === 'walk'); return { lays: S.stats.lays, v: v ? I.sim.cellAt(v.x, v.z) : -1, tick: S.tick }; });
-    if (st.lays > 0) break;
-    if (st.v < 0) { await waitTick(st.tick + 30); continue; }
-    const c = st.v % 7, r = Math.trunc(st.v / 7);
-    await drag(sack, [(c + 0.5) * L.cw, L.tableTop + (r + 0.5) * L.ch + 56]);
-    notes.push(`threw at the Usher (cell ${st.v}) at ${sec(st.tick)}`);
-    await waitTick(st.tick + 40);
+  // 2. watch; whenever the hand comes back, do what it shows, until something is laid
+  let followed = 0;
+  for (let guard = 0; guard < 400; guard++) {
+    await watchShots();
+    const st = await G(() => { const I = window.__imago, S = I.state(), h = I.teach.hand; return { lays: S.stats.lays, tick: S.tick, h: h ? { p: h.p, cell: h.cell, t0: h.t0 } : null, over: S.over }; });
+    if (st.lays > 0 || st.over) break;
+    if (!st.h || st.h.p < 0.6) { await waitTick(st.tick + 6); continue; }
+    const pt = cellPt(st.h.cell);
+    await drag(sack, [pt[0], pt[1] + 56]);
+    followed++;
+    notes.push(`followed the hand (cell ${st.h.cell}, shown at ${sec(st.h.t0)}) at ${sec(st.tick)}`);
+    await waitTick(st.tick + 20);
   }
   const fishAt = await tick();
-  await shot('02-fish-laid');
-  // 3. wait for the knock; look at the screen for the ghost finger; tap where it taps
-  await page.waitForFunction(() => window.__imago.state().guests.length > 0 || window.__imago.state().over, { timeout: 300000, polling: 'raf' });
+  await waitTick(fishAt + 8);
+  await shot('03-first-lay');
+  notes.push(`first lay at ${sec(fishAt)} after following the hand ${followed} time(s)`);
+  // 3. wait for the knock; tap where the ghost finger taps
+  for (let guard = 0; guard < 2000; guard++) {
+    await watchShots();
+    const g = await G(() => window.__imago.state().guests.length > 0 || window.__imago.state().over);
+    if (g) break;
+    await waitTick((await tick()) + 15);
+  }
   const knockAt = await tick();
   const scene = await G(() => { const I = window.__imago, S = I.state(); const us = S.visitorIds.map((i) => S.visitors[i]).filter((v) => v.state === 'walk').map((v) => (v.z / 65536).toFixed(1)); return { us, finger: !!I.teach.finger }; });
-  notes.push(`first knock at ${sec(knockAt)} (${sec(knockAt - fishAt)} after the Fish); Ushers on the plain at rows ${scene.us.join(', ') || 'none'}; ghost finger: ${scene.finger}`);
-  await waitTick(knockAt + 45);
-  await shot('03-knock');
+  notes.push(`first knock at ${sec(knockAt)} (${sec(knockAt - fishAt)} after the first lay); Ushers on the plain at rows ${scene.us.join(', ') || 'none'}; ghost finger: ${scene.finger}`);
+  await waitTick(knockAt + 30);
+  await shot('04-first-knock');
   await page.touchscreen.tap(L.house.x + L.house.w * 1.7, L.sy - 4); // where the ghost finger taps
   await page.waitForFunction(() => window.__imago.state().shelf.some(Boolean), { timeout: 60000, polling: 'raf' });
   const homeAt = await tick();
   await waitTick(homeAt + 10);
-  await shot('04-home');
-  // 4. throw what came home at the nearest Usher, again and again, until dawn
-  let throwsBack = 0, noTarget = 0;
+  await shot('05-shelf-home');
+  notes.push(`first homecoming at ${sec(homeAt)}`);
+  // 4. throw what came home at the nearest Usher, again and again, until dawn. The target count is checked every second
+  //    by the clock of the game (from the first homecoming to 215 s, with a Thing on the shelf: is there an Usher to throw at?)
+  let throwsBack = 0, checks = 0, okChecks = 0, lastCheck = Math.ceil(homeAt / 30) * 30;
   while (!(await G(() => window.__imago.state().over))) {
-    const st = await G(() => { const I = window.__imago, S = I.state(); const vs = S.visitorIds.map((i) => S.visitors[i]).filter((v) => v.state === 'walk' && v.stack.length).sort((a, b) => a.z - b.z); const slot = S.shelf.findIndex(Boolean); return { tick: S.tick, v: vs[0] ? I.sim.cellAt(vs[0].x, Math.max(0, vs[0].z - 103 * 12)) : -1, slot, ready: S.tick >= S.throwReadyAt, sat: S.tools.shelf.sat.length, phase: S.phase, guests: S.guests.length, latch: S.latchOpen }; });
+    await watchShots();
+    const st = await G(() => { const I = window.__imago, S = I.state(); const vs = S.visitorIds.map((i) => S.visitors[i]).filter((v) => v.state === 'walk' && v.stack.length).sort((a, b) => a.z - b.z); const slot = S.shelf.findIndex(Boolean); return { tick: S.tick, v: vs[0] ? I.sim.cellAt(vs[0].x, Math.max(0, vs[0].z - vs[0].speed * 16)) : -1, slot, ready: S.tick >= S.throwReadyAt, sat: S.tools.shelf.sat.length, phase: S.phase, guests: S.guests.length, latch: S.latchOpen }; });
+    while (lastCheck <= st.tick && lastCheck < 6450) { if (st.slot >= 0) { checks++; if (st.v >= 0) okChecks++; } lastCheck += 30; }
     if (st.phase === 'dawn') break;
-    if (st.sat) { await drag(sack, [L.house.x + L.house.w / 2, L.sy + 56]); notes.push(`the Usher sat on the shelf; roof throw at ${sec(st.tick)}`); await waitTick(st.tick + 30); continue; }
+    if (st.sat) { await drag(sack, [L.house.x + L.house.w / 2, L.sy + 56]); notes.push(`an Usher sat on the shelf; roof throw at ${sec(st.tick)}`); await waitTick(st.tick + 30); continue; }
     if (st.slot >= 0 && st.v >= 0 && st.ready) {
-      const c = st.v % 7, r = Math.trunc(st.v / 7);
-      await drag([(st.slot + 0.5) * L.cw, L.shelfY + L.tray / 2], [(c + 0.5) * L.cw, L.tableTop + (r + 0.5) * L.ch + 56]);
+      const pt = cellPt(st.v);
+      await drag([(st.slot + 0.5) * L.cw, L.shelfY + L.tray / 2], [pt[0], pt[1] + 56]);
       throwsBack++;
-      if (throwsBack === 1) { const t = await tick(); await waitTick(t + 16); await shot('05-thrown-back'); notes.push(`first throw back at ${sec(t)}`); }
-    } else if (st.slot >= 0 && st.v < 0) noTarget++;
+      if (throwsBack === 1) notes.push(`first throw back at ${sec(await tick())}`);
+    }
     await waitTick(st.tick + 45);
   }
   await waitTick(7199);
-  await shot('06-dawn');
+  await shot('07-dawn');
   const end = await G(() => { const S = window.__imago.state(); return { stats: S.stats, shelf: S.shelf.filter(Boolean).length, guests: S.guests.length, visitors: S.visitorIds.map((i) => S.visitors[i].state) }; });
-  notes.push(`throws back ${throwsBack}; checks with a Thing on the shelf and no Usher to throw at: ${noTarget}`);
+  notes.push(`throws back ${throwsBack}; from the first homecoming to 215 s, checks with a Thing on the shelf and an Usher to throw at: ${okChecks} of ${checks}`);
   notes.push(`end: ${JSON.stringify(end)}`);
   notes.push(`page errors: ${errors.length} ${errors.slice(0, 2).join(' | ')}`);
 } finally { await browser.close(); }

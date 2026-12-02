@@ -164,13 +164,24 @@ function shadow(ctx, x, y, s) {
   ctx.moveTo(x - s * 0.25, y); ctx.lineTo(x + s * 0.25, y); ctx.lineTo(x + s * 0.95, y - s * 0.12); ctx.lineTo(x + s * 0.55, y - s * 0.12); ctx.closePath(); ctx.fill(); ctx.restore();
 }
 
+// The window's light: a warm dusk that becomes night over the first 20 s, night, then dawn's warmth.
+const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+export function mix(a, b, p) { const A = hex(a), B = hex(b); return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * p)).join(',') + ')'; }
+export const LIGHT = { dusk: ['#B9805E', '#8E8466'], night: ['#3C4A4E', '#5C786E'], dawn: ['#9C8C70', '#7E8A66'] };
+function skyOf(S, V) {
+  if (S.phase === 'dawn') return LIGHT.dawn;
+  if (S.tick >= 600) return LIGHT.night;
+  const p = Math.min(1, (S.tick + V.alpha) / 600), e = p * p * (3 - 2 * p);
+  return [mix(LIGHT.dusk[0], LIGHT.night[0], e), mix(LIGHT.dusk[1], LIGHT.night[1], e)];
+}
+
 export function drawScene(ctx, S, L, V) {
   const { W, H, cw, ch, sy, sill, view } = L;
   ctx.clearRect(0, 0, W, H);
   // window: the plain at night, deeper rows darker; at dawn it warms
   const g = ctx.createLinearGradient(0, 0, 0, view);
-  const dawn = S.phase === 'dawn';
-  g.addColorStop(0, dawn ? '#9C8C70' : '#3C4A4E'); g.addColorStop(1, dawn ? '#7E8A66' : '#5C786E');
+  const [top, bottom] = skyOf(S, V);
+  g.addColorStop(0, top); g.addColorStop(1, bottom);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, view);
   ctx.strokeStyle = 'rgba(242,229,199,0.07)'; ctx.lineWidth = 1;
   for (let r = 1; r < ROWS; r++) { const y = sy - sill / 2 - r * ch; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }

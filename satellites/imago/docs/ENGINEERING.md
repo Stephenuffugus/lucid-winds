@@ -201,8 +201,10 @@ one hard long shadow each in the window. No gradients on creatures, no emoji, no
 - A visitor shows one bulge for each Thing still inside. The Usher is tall on two stilt legs.
 - A becoming is never a pop: M1 cross-fades the two silhouettes over 12 frames with a squash. (The painted flow is M2's job.)
 - A guest at the window is drawn large, close to the glass, tapping its own rhythm: the knock is 3 to 5 taps, long or short, from the id hash.
-- Teaching without words: if nothing has been thrown by second 6, a ghost hand drags from the sack to the Usher's miniature, and
-  repeats every 8 seconds until the first throw. When the first guest knocks, the sill glows and a ghost finger taps it.
+- Teaching without words (round two, counted in ticks): from second 4 until the first throw, every 8 s, a ghost hand drags a
+  potato from the sack to the middle of the table (column 3, row 3); a potato on bare soil is a Potato Vine 2 s later. Once a visitor
+  has been on the plain 8 s and nothing has been laid, every 8 s it drags to where that visitor's piece will be when the throw lands,
+  until the first lay; then never again. During dusk the window's sky goes from warm dusk to night. When the first guest knocks, the sill glows and a ghost finger taps it.
   When the first Thing lands on the shelf, its slot glows once. At most one short line of words on the whole screen, below the trays.
 
 ## 8. Tests (the Testing Law: node for every step, the browser once)

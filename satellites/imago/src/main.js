@@ -72,22 +72,34 @@ function runTick() {
   if (S.tick === 1 || (S.phase === 'dawn' && wasPhase !== 'dawn') || S.over) persist();
 }
 
+// Teaching without words (round two). All of it counts game ticks, never wall time, and none of it touches the simulation.
+// 1. From second 4 until the first throw, every 8 s: the hand drags a potato from the sack to the middle of the table.
+// 2. Once a visitor has been on the plain for 8 s and nothing has been laid tonight, every 8 s: the hand drags a potato to
+//    where that visitor's piece will be when the throw lands. After the first lay the hand never comes back.
+// 3. The first guest knocks with the latch never opened: the sill glows and a finger taps it.
+const HAND_TICKS = 78, HAND_EVERY = 240, HAND_FIRST = 120, LEAD = sim.FLIGHT + 4;
+function handCell() {
+  if (S.stats.lays > 0 || S.phase === 'dawn') return -1;
+  const v = S.visitorIds.map((id) => S.visitors[id]).filter((v) => v.state === 'walk' && v.stack.length && S.tick - (v.born || 0) >= 240)
+    .sort((a, b) => a.z - b.z || a.id - b.id)[0];
+  if (v) return sim.cellAt(v.x, Math.max(0, v.z - v.speed * LEAD));
+  if (S.stats.throws === 0 && S.tick >= HAND_FIRST) return 24; // column 3, row 3
+  return -1;
+}
 function updateTeach(now) {
-  // the ghost hand: from second 6 until the first throw, every 8 seconds, toward the Usher (or where it will come)
-  // (decision 23) it waits for an Usher on the plain, and keeps coming until something has been laid
-  const usherOut = S.visitorIds.some((id) => S.visitors[id].state === 'walk');
-  if (S.stats.lays === 0 && usherOut && S.tick >= 180 && !dragging) {
-    if (!teach.hand && now >= teach.nextHandAt) teach.hand = { t0: now, p: 0 };
-  }
+  let cell = handCell();
+  if (!teach.hand && cell >= 0 && !dragging && S.tick >= teach.nextHandAt) teach.hand = { t0: S.tick, p: 0, to: null, cell };
   if (teach.hand) {
-    teach.hand.p = (now - teach.hand.t0) / 2600;
-    const v = S.visitorIds.map((id) => S.visitors[id]).find((v) => v.state === 'walk');
-    const [x, y] = v ? tableXY(L, v.x, Math.min(v.z, 8 * 65536 - 1)) : tableXY(L, 3.5 * 65536, 7.5 * 65536);
-    teach.hand.to = [x, y + (v ? Math.min(L.cw, L.ch) * 0.4 : 0)];
-    if (teach.hand.p >= 1 || S.stats.lays > 0 || dragging) { teach.hand = null; teach.nextHandAt = now + 5400; }
+    if (cell < 0 || dragging) { teach.nextHandAt = teach.hand.t0 + HAND_EVERY; teach.hand = null; }
+    else {
+      teach.hand.cell = cell;
+      teach.hand.p = (S.tick + Math.min(1, acc / TICK_MS) - teach.hand.t0) / HAND_TICKS;
+      teach.hand.to = [(cell % 7 + 0.5) * L.cw, L.tableTop + (Math.trunc(cell / 7) + 0.5) * L.ch];
+      if (teach.hand.p >= 1) { teach.nextHandAt = teach.hand.t0 + HAND_EVERY; teach.hand = null; }
+    }
   }
-  // the ghost finger on the sill: a guest knocks and the latch has never been opened
-  const everOpened = S.log.tonight.some((c) => c.k === 'latch' && c.open);
+  // the ghost finger on the sill: the first guest knocks and the latch has never been opened
+  const everOpened = S.log.tonight.some((c) => c.k === 'latch' && c.open) || S.stats.homecomings > 0;
   if (S.guests.length && !S.latchOpen && !everOpened) { if (!teach.finger) teach.finger = { t0: now, p: 0 }; teach.finger.p = ((now - teach.finger.t0) % 1400) / 1400; }
   else teach.finger = null;
 }
@@ -108,7 +120,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-again.addEventListener('click', () => { S = fresh((S.seed + 1) >>> 0); A = makeAnim(); prev.clear(); pending = []; acc = 0; teach.nextHandAt = 0; persist(); });
+again.addEventListener('click', () => { S = fresh((S.seed + 1) >>> 0); A = makeAnim(); prev.clear(); pending = []; acc = 0; teach.nextHandAt = 0; teach.hand = null; teach.finger = null; persist(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); else last = performance.now(); });
 window.addEventListener('pagehide', persist);
 window.addEventListener('resize', resize);
