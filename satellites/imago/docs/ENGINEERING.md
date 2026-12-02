@@ -99,7 +99,13 @@ The view animates from events. The simulation never waits for an animation.
   them (Yesterday's Doormat, Chalk Line, Salt, The Previous Version). Either way the fixture IS the Thing: same id, mark, lineage.
 - **Walkers** move at 1311 units a tick (0.6 cell a second), Heavy at half. They follow a distance field from the door over cells
   that are not blocked (`movers.js`, rebuilt when a blocking fixture appears or goes). 15 ticks of settling after landing first.
-- **The Usher** moves at 103 units a tick (the plain in about 170 seconds), straight down its column, round blockers by the same field.
+- **Visitors' speed comes from the night.** Each arrival line is `{ tick, type, col, cross }`: `cross` is the ticks from entering
+  (the middle of the far row) to reaching the door along its path. At spawn the simulation measures that path (the distance field's
+  cell count times U, plus the half cell from row 0's centre to the door) and gives the visitor the whole-number speed
+  `ceil(length / cross)`, so it arrives in at most `cross` ticks if nothing slows it. Visitors walk straight down their column, round
+  blockers by the same field. Every line is timed so `tick + cross` is at most 6900 (the house by 230 s). Night one: Ushers at 20 s
+  (column 3, 110 s), 80 s (column 1, 80 s), 125 s (column 5, 70 s), 165 s (column 2, 60 s). A line without `cross` falls back to
+  103 units a tick (old saves and the fuzz only).
 - **At the door** a Thing with legs joins `guests` (owner `guest`). With the latch open one guest is let in every 30 ticks, first
   come first, unless a command names one. It takes the lowest free shelf slot, generation plus one. A full shelf: it waits.
 - **A visitor at the door** sits on the tool it wants (M1: the Usher on the shelf). A sat-on shelf cannot be thrown from and takes

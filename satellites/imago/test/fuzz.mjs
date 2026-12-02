@@ -7,7 +7,7 @@ function rng(seed) { let a = seed | 0; return (n) => { a = (a + 0x6D2B79F5) | 0;
 function night(seed, cmdsIn) {
   const R = rng(seed * 7919 + 1);
   const S = newWorld(seed);
-  if (seed % 2) for (let i = 0, n = 1 + R(6); i < n; i++) S.schedule.push({ tick: 600 + R(1800), type: 'Usher', col: R(7) });
+  if (seed % 2) for (let i = 0, n = 1 + R(6); i < n; i++) S.schedule.push({ tick: 600 + R(1800), type: 'Usher', col: R(7), cross: R(2) ? 900 + R(3000) : 0 });
   const cmds = cmdsIn || [];
   const byTick = new Map();
   if (cmdsIn) for (const c of cmdsIn) { if (!byTick.has(c.tick)) byTick.set(c.tick, []); byTick.get(c.tick).push(c); }

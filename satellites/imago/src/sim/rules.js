@@ -5,6 +5,7 @@ export const RARE = ['Shadowed', 'Many', 'Loud', 'Glass'];
 export const AGE = { Tuber: 900, Fish: 540, Plant: 300, Walker: 720, Egg: 600, Bone: 1350 };
 export const SOIL = 60, SOIL_EGG = 180, SOIL_ROOTING = 30;
 export const FLIGHT = 12, RECOVERY = 24, LAY_COOLDOWN = 18, SETTLE = 15;
+// USHER is only the fallback for an arrival line without its own crossing time (old saves, fuzz lines)
 export const WALK = 1311, USHER = 103, ADMIT_EVERY = 30, VINE_SLOW = 60;
 export const MAX_THINGS = 64, BROOD = 12;
 export const PHASE = { dusk: 0, visit: 600, small: 5400, dawn: 6900, end: 7200 };

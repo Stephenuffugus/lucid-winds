@@ -17,6 +17,14 @@ the M1 brief came by message (parts 1 to 6 below). Builder's decisions, what was
 Start `python3 -m http.server 8991 --bind 127.0.0.1` from this folder OUTSIDE the lock (save its pid), then
 `flock /tmp/batch-browser.lock node test/play.mjs` or `... node tools/newcomer.mjs` (W, H, SPEED, SHOTS env). Stop the server by its pid.
 
+## Round two (director's rulings, brief by message 2 Dec, builder two)
+- [x] 1. Visitors carry their own crossing time (`cross` in each arrival line); night one: 20 s/110 s, 80/80, 125/70, 165/60. sim 18/18.
+- [ ] 2. The ghost hand teaches the first throw at 4 s (table centre), then the first lay; dusk sky.
+- [ ] 3. The table as a toy model: counters, visitor discs with pips, fixture tiles.
+- [ ] 4. The window: ground, horizon, sky strip; gentler depth scale; husks paler; the Nest's small Walker alive.
+- [ ] 5. Ready for a private page: storage in try/catch, no viewport-fit, nothing outside, Again starts night one.
+- [ ] 6. Proof: fuzz, bots, newcomer at two sizes with sheets in /tmp/imago-m1b/, play.mjs once.
+
 ## Next (not M1)
 The open design question from the bots: on night one spamming potatoes fills the shelf as well as gardening does (NOTES, part 6).
 M2 is the polished chain (mark, knock with sound, homecoming close shot, painted becoming) and the shell (sw.js, manifest, icons, privacy).

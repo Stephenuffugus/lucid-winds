@@ -61,7 +61,7 @@ t('first-night proof, scripted (first-fish.json)', () => {
 
 t('the homecomer is Heavy Slick Rooting, 2nd generation', () => {
   const S = newWorld(1);
-  run(S, [{ tick: 900, k: 'throw', from: 'sack', cell: 52 }, { tick: 1500, k: 'latch', open: true }], 2100);
+  run(S, [{ tick: 900, k: 'throw', from: 'sack', cell: 45 }, { tick: 1500, k: 'latch', open: true }], 2100);
   const th = S.things[S.shelf[0]];
   eq(th.traits, ['Heavy', 'Slick', 'Rooting']);
   eq(nameOf(th), 'Heavy Slick Rooting Walker, 2nd generation');

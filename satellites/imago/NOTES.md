@@ -33,6 +33,14 @@
    the walk is 10 cells (6363 ticks). The handoff says every visitor is timed so it can reach the house by 230 s. Now all three can (the
    Sleeper is sat on three times). The cost: two Ushers inside the first minute (20 s and 38 s) instead of one.
 
+## Round two (the director's rulings after M1), builder two
+### Part 1: crossing times
+4. Round two: an arrival line carries `cross` (ticks from entering to the door); `visitors.js` measures the path with the distance
+   field and gives the whole-number speed `ceil(length / cross)`. Night one is the director's four lines unchanged: Ushers at 20 s
+   (column 3, 110 s, speed 149), 80 s (column 1, 80 s, speed 260), 125 s (column 5, 70 s, speed 297), 165 s (column 2, 60 s, speed 310).
+   Untouched, they sit at about 130, 160, 195 and 225 s. The scripted first-fish night aims at cells 45 and 31 now (the Usher is faster).
+   `tools/bots.mjs` gained a Newcomer bot (the newcomer script's policy in node) and the target measure (see part 6).
+
 ## Part 4: the browser run and what I saw (2 Dec, 15:20 UTC)
 `test/play.mjs` once at 390x844 and 360x640: 23 passed, 5 failed. Shots in `/tmp/imago-m1/shots/`.
 - `*-1-first-second.png`: the empty night plain over a blank paper table, the house on the sill, an empty shelf, the sack. Quiet, readable, and EMPTY: nothing on screen says "drag the sack" until the ghost hand at 6 s.

@@ -30,33 +30,56 @@ export const BOTS = {
     return out;
   },
   Sleeper() { return []; },
+  // the newcomer script's policy in node (tools/newcomer.mjs plays the same by touch): a potato at the middle of the table
+  // when the first hand comes (4 s), potatoes at the Usher until the first lay, opens the latch at the first knock, then every
+  // 1.5 s throws the first shelf Thing at the nearest Usher, or the sack at the roof when one sits.
+  Newcomer(S, mem) {
+    const out = [];
+    if (S.tick === 120) return [{ k: 'throw', from: 'sack', cell: 24 }];
+    if (S.tick % 45 !== 0) return out;
+    if (S.guests.length && !S.latchOpen) out.push({ k: 'latch', open: true });
+    if (sitters(S)) { out.push({ k: 'throw', from: 'sack', roof: true }); return out; }
+    const v = walking(S).filter((x) => x.stack.length).sort((a, b) => a.z - b.z)[0];
+    if (!v) return out;
+    if (S.stats.lays === 0) { if (S.tick - v.born >= 240) out.push({ k: 'throw', from: 'sack', cell: landingCell(v) }); return out; }
+    const slot = S.shelf.findIndex(Boolean);
+    if (slot >= 0) out.push({ k: 'throw', from: slot, cell: landingCell(v) });
+    return out;
+  },
 };
 
 export function play(name, seed, opts = {}) {
   const S = newWorld(seed);
   const mem = { hit: {} };
   let evictTicks = 0, firstSit = -1;
+  // the round-two target: each second from the first homecoming to 215 s, with a Thing on the shelf, is there an Usher
+  // on the plain with something left in it to throw at?
+  const cover = { checks: 0, ok: 0 };
   while (!S.over) {
+    if (S.stats.homecomings > 0 && S.tick < 6450 && S.tick % 30 === 0 && S.shelf.some(Boolean)) {
+      cover.checks++;
+      if (walking(S).some((v) => v.stack.length > 0)) cover.ok++;
+    }
     let cmds = BOTS[name](S, mem).filter(Boolean).filter((c) => check(S, c));
     // the Sleeper, woken once the Usher sits: can it win the shelf back through the roof?
     if (name === 'Sleeper' && opts.wake && sitters(S)) { if (firstSit < 0) firstSit = S.tick; cmds = check(S, { k: 'throw', from: 'sack', roof: true }) ? [{ k: 'throw', from: 'sack', roof: true }] : []; }
     step(S, cmds);
   }
   const shelf = S.shelf.filter(Boolean).map((id) => nameOf(S.things[id]));
-  return { S, shelf, firstSit };
+  return { S, shelf, firstSit, cover };
 }
 
 if (import.meta.url === 'file://' + process.argv[1]) {
   const N = +(process.argv[2] || 5);
-  for (const [name, opts] of [['Spammer', {}], ['Gardener', {}], ['Sleeper', {}], ['Sleeper', { wake: true }]]) {
+  for (const [name, opts] of [['Spammer', {}], ['Gardener', {}], ['Newcomer', {}], ['Sleeper', {}], ['Sleeper', { wake: true }]]) {
     const rows = [];
     for (let seed = 1; seed <= N; seed++) {
-      const { S, shelf, firstSit } = play(name, seed, opts);
+      const { S, shelf, firstSit, cover } = play(name, seed, opts);
       const visitors = S.visitorIds.length, emptied = S.stats.emptied;
-      rows.push({ seed, throws: S.stats.throws, emptied: `${emptied}/${visitors}`, sat: S.stats.sat, evicted: S.stats.evicted, home: S.stats.homecomings, shelf: shelf.length, things: S.thingIds.length, firstSit });
+      rows.push({ seed, throws: S.stats.throws, emptied: `${emptied}/${visitors}`, sat: S.stats.sat, evicted: S.stats.evicted, home: S.stats.homecomings, shelf: shelf.length, things: S.thingIds.length, firstSit, cover: cover.checks ? `${cover.ok}/${cover.checks}` : '-', toolSat: S.stats.sat });
       if (seed === 1) console.log(`${name}${opts.wake ? ' (wakes to throw at the roof)' : ''}, seed 1, shelf at dawn: ${shelf.join(' | ') || 'empty'}`);
     }
     const avg = (k) => (rows.reduce((a, r) => a + r[k], 0) / rows.length).toFixed(1);
-    console.log(`  ${name}${opts.wake ? '+wake' : ''}: throws ${avg('throws')}, emptied ${rows.map((r) => r.emptied).join(' ')}, sat ${avg('sat')}, evicted ${avg('evicted')}, homecomings ${avg('home')} (${rows.map((r) => r.home).join(',')}), shelf at dawn ${avg('shelf')}`);
+    console.log(`  ${name}${opts.wake ? '+wake' : ''}: throws ${avg('throws')}, emptied ${rows.map((r) => r.emptied).join(' ')}, sat ${avg('sat')}, evicted ${avg('evicted')}, homecomings ${avg('home')} (${rows.map((r) => r.home).join(',')}), shelf at dawn ${avg('shelf')}, Usher to throw at ${rows.map((r) => r.cover).join(' ')}`);
   }
 }
