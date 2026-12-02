@@ -14,7 +14,7 @@
       its husk a streetlamp; the hand of the room above crossing the flat window; "Next night" beside "Again" at dawn (not after 7).
 - [x] 5. Save schema 2 (`world.js` `SCHEMA`, `save.js` `resume`): night, sky, draft, lamp, Bent lamp ride in the save; schema 1 starts a new week.
 - Tools: `node tools/echo.mjs [seed] [bot]` (night 2's throws beside night 3's falls), `node tools/week.mjs [seeds]` (the bots
-  across three nights). Proof: `node test/sim.mjs` 53/53; play (flat) 44/44; fuzz: see the last line of NOTES ("Fuzz, M4").
+  across three nights). Proof: `node test/sim.mjs` 53/53; play (flat) 44/44; `node test/fuzz.mjs` 300 seeds x 3 nights, 0 failed (864 s).
 - Open for the director: the 64 cap swallows most of the sky by night 3 (NOTES, the bots); the flat pictures of the hand, the lit
   patch and the Moth Choir are weak (NOTES, Browser); the 3D window knows none of M4 ("For the 3D window").
 

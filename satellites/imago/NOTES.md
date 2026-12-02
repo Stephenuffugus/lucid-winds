@@ -576,3 +576,12 @@ due). What is wrong in it:
    singing cloud. On the table its disc is the Usher's disc with four pips; nothing says moth.
 4. The lamp in the window is small (about 25 px) next to the Usher, and its glow is lost in the wash.
 The 3D window was not run or looked at (the brief keeps it to the director).
+
+## Fuzz, M4 (2 Dec, 22:18 UTC)
+`node test/fuzz.mjs` (300 seeds by default now; each seed plays THREE nights, `next` at each dawn, `lamp` and refused `next` in the
+random mix; the old invariants after every tick of the first and the resumed run; every night-3 fall must match a night-2 entry by
+tick, cell and original id; no entry falls twice; every entry either falls or is held; save at a random tick of a random night,
+load, finish: same hash): **300 seeds, 0 failed, 864 s**, run once on the final code. 42795 Things made, 3127 lays, 4118 homecomings.
+Seen: echo 330 (falls checked), echoHeld 2627, hand 21857, through 4799, lamp 30444. The fuzz throws at random much faster than any
+player, so its plains are full by night 3 and nearly nine echoes in ten are held: real falls are proven mostly by M4.4 and the bots.
+An earlier 300-seed run was stopped twice, on purpose, to fix the dusk cap and to add Shadow Twin; it had shown no failure.
