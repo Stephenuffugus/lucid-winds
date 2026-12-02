@@ -276,7 +276,7 @@ export function drawScene(ctx, S, L, V) {
       ctx.lineWidth = 1; ctx.beginPath();
       for (let k = 1; k < 6; k++) { const fx = mx + m * k / 6; ctx.moveTo(fx, my); ctx.lineTo(fx, my - 3); ctx.moveTo(fx, my + m); ctx.lineTo(fx, my + m + 3); }
       ctx.stroke();
-      clockHands(ctx, mx + m / 2, my + m / 2, m * 0.3);
+      clockHands(ctx, mx + m / 2, my + m / 2, m * 0.34);
     }
     const [x0, y0, , h0] = cellRect(L, cells[0], 'window'), [x1, , w1] = cellRect(L, cells[cells.length - 1], 'window');
     const left = x0 + 4, right = x1 + w1 - 4, bot = y0 + h0 * 0.9, top = y0 + h0 * 0.55, sk = (bot - top) * 0.9;
@@ -285,7 +285,7 @@ export function drawScene(ctx, S, L, V) {
     ctx.lineWidth = 1; ctx.beginPath();
     for (let k = 0; k <= 4; k++) { const q = k / 4, ly = lerp(bot, top, q), lx = lerp(left, left + sk, q), rx = lerp(right, right + sk, q); ctx.moveTo(lx, ly); ctx.lineTo(lx - 4, ly); ctx.moveTo(rx, ly); ctx.lineTo(rx + 4, ly); }
     ctx.stroke();
-    clockHands(ctx, (left + right + sk) / 2, (top + bot) / 2 + 2, Math.max(6, (bot - top) * 0.9), 0.5);
+    clockHands(ctx, (left + right + sk) / 2, (top + bot) / 2, Math.max(6, (bot - top) * 0.95), 0.42);
   }
   const items = [];
   for (const id of S.thingIds) {
@@ -370,11 +370,15 @@ export function drawScene(ctx, S, L, V) {
   if (V.footLine) ctx.fillText(V.footLine, W / 2, L.footY + (L.H - L.footY) / 2);
 }
 
-// two tiny clock hands from (x, y): a long one to twelve, a short one to three; `flat` squashes the long one onto the ground
+// two tiny clock hands on a small paper dial (ten past ten, so they never read as a letter); `flat` squashes the dial onto the ground
 function clockHands(ctx, x, y, r, flat) {
-  ctx.save(); ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.2, r * 0.22);
-  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - r * (flat || 1)); ctx.moveTo(x, y); ctx.lineTo(x + r * 0.7, y); ctx.stroke();
-  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x, y, Math.max(1, r * 0.15), 0, 7); ctx.fill(); ctx.restore();
+  const f = flat || 1;
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, f);
+  ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.2 / f; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.3, r * 0.2) / f; ctx.beginPath();
+  ctx.moveTo(0, 0); ctx.lineTo(r * 0.72 * Math.cos(-0.52), r * 0.72 * Math.sin(-0.52)); // long hand toward two
+  ctx.moveTo(0, 0); ctx.lineTo(r * 0.5 * Math.cos(-2.6), r * 0.5 * Math.sin(-2.6)); ctx.stroke(); // short hand toward ten
+  ctx.restore();
 }
 function slotCentre(L, kind, i) { return [i * L.cw + L.cw / 2, (kind === 'shelf' ? L.shelfY : L.toolY) + L.tray / 2]; }
 function drawFlight(ctx, S, L, V, t, f) {

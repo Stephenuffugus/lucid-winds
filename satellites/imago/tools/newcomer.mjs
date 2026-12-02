@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 const require = createRequire('/workspaces/sws-tools/package.json');
 const puppeteer = require('puppeteer');
 const BASE = 'http://127.0.0.1:8991/index.html';
-const OUT = process.env.SHOTS || '/tmp/imago-m1b/newcomer';
+const OUT = process.env.SHOTS || '/tmp/imago-m1c/newcomer';
 const W = +(process.env.W || 390), H = +(process.env.H || 844), SPEED = +(process.env.SPEED || 3);
 const log = (...a) => console.log(...a);
 const browser = await puppeteer.launch({ args: ['--no-sandbox', '--disable-gpu'], protocolTimeout: 180000, timeout: 120000 });
@@ -30,11 +30,11 @@ try {
   const L = await G(() => window.__imago.layout());
   const sack = [L.cw / 2, L.toolY + L.tray / 2];
   const cellPt = (cell) => [(cell % 7 + 0.5) * L.cw, L.tableTop + (Math.trunc(cell / 7) + 0.5) * L.ch];
-  // shots the brief asks for, taken by a watcher between moves: second 150 (mid night) and the first Potato Vine
+  // shots the brief asks for, taken by a watcher between moves: second 150 (mid night) and the first Doormat on the plain
   const shotsTaken = {};
   async function watchShots() {
-    const st = await G(() => { const S = window.__imago.state(); return { tick: S.tick, vine: S.thingIds.some((i) => S.things[i].fix && S.things[i].fix.kind === 'Potato Vine') }; });
-    if (st.vine && !shotsTaken.vine) { shotsTaken.vine = 1; await shot('02-first-vine'); notes.push(`first Potato Vine seen at ${sec(st.tick)}`); }
+    const st = await G(() => { const S = window.__imago.state(); return { tick: S.tick, mat: S.ter.some((c) => c.k === 'fix') }; });
+    if (st.mat && !shotsTaken.mat) { shotsTaken.mat = 1; await shot('05-doormat'); notes.push(`first Doormat on the plain at ${sec(st.tick)}`); }
     if (st.tick >= 4500 && !shotsTaken.mid) { shotsTaken.mid = 1; await shot('06-second-150'); }
   }
   // 1. the hand comes at second 4 and drags a potato to the middle of the table: do what it did
@@ -81,7 +81,6 @@ try {
   await page.waitForFunction(() => window.__imago.state().shelf.some(Boolean), { timeout: 60000, polling: 'raf' });
   const homeAt = await tick();
   await waitTick(homeAt + 10);
-  await shot('05-shelf-home');
   notes.push(`first homecoming at ${sec(homeAt)}`);
   // 4. throw what came home at the nearest Usher, again and again, until dawn. The target count is checked every second
   //    by the clock of the game (from the first homecoming to 215 s, with a Thing on the shelf: is there an Usher to throw at?)

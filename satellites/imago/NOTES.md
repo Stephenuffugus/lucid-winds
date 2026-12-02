@@ -188,3 +188,18 @@ night one. That is the director's and the owner's call.
 | Sleeper that wakes to throw at the roof | 21 | 7 of 7 | 7 | 0 | 0 | - |
 Targets that stay: Gardener never sat on (met), Sleeper sat on at least twice (met, 7). Still: an Usher lives seconds once found,
 so "something to throw at" rose only from 12 to 19 checks in 121 for the Newcomer; the Spammer still ends with a full shelf.
+
+### Round three: the newcomer night by touch at 390x844 and what I saw (`/tmp/imago-m1c/newcomer-sheet-390x844.png`)
+Hand at 4.0 s, first throw 6.6 s, first lay 30.8 s, first Doormat 59.4 s, first knock 68.0 s, 21 throws back, all seven emptied,
+no page errors; an Usher to throw at with a Thing on the shelf in 48 of 115 checks (was 25 of 122 with four Ushers).
+`test/play.mjs` once at the end: 36 passed, 0 failed. `node test/sim.mjs` 18 passed.
+1. Second 5: the ghost potato sits in the hand's fingertip all the way up; it reads as carried. It is small (20 px).
+2. The Doormat: in the window a thin flat yolk mat lying across three cells, ink rim, a fringe at each end, a small dial with two
+   hands; on the table three square yolk mat tiles with fringes and a dial each. First try (hands at twelve and three, no dial)
+   read as the letter L again, so the hands now sit on a paper dial at ten past ten.
+3. Dawn: "Dawn. Again" fills the bottom strip under the tool row, no slot covered; the count tab "+15" is ink on paper, readable.
+### Still wrong
+1. Pace, the other way now: at dawn 15 guests wait at the glass and the shelf has been full since about 150 s. Seven Ushers make
+   more Things than seven slots hold; the newcomer throws back as fast as it can and still drowns.
+2. In the window the mat's dial is small and a Thing standing on the mat hides it; in the far row the mat is a 6 px yolk line.
+3. Second 150: on the table a column of five counters slid against each other reads as a pile, not as pieces in cells.

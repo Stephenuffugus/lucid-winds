@@ -25,6 +25,14 @@ Start `python3 -m http.server 8991 --bind 127.0.0.1` from this folder OUTSIDE th
 - [x] 5. Ready for a private page: storage in try/catch (already), no viewport-fit, no sw, nothing outside; play.mjs plays a night with storage throwing and taps Again.
 - [x] 6. Proof: fuzz 200/0, sim 18/18, play 36/0, bots and newcomer at two sizes (sheets in /tmp/imago-m1b/). Nine-in-ten NOT met (NOTES).
 
+## Round three (director's rulings, brief by message 2 Dec, builder three)
+- [x] 1. Nine-in-ten withdrawn; proportional mirror accepted (top of ENGINEERING 5). No rule changed.
+- [x] 2. Night one has seven Ushers (n1.js); all reach the house by 228 s. Bots: Gardener never sat on, Sleeper sat on 7 (NOTES).
+- [x] 3. Yesterday's Doormat is a flat mat in the window and square mat tiles on the table, each with a two-handed dial.
+- [x] 4. `FOOT` 24 to 56: "Dawn. Again" is a full-width 48 px button in the bottom strip, covering no slot.
+- [x] 5. The ghost potato sits at the hand's fingertip. 6. More than three guests: a "+n" paper tab, 15 px ink.
+- [x] Proof: sim 18/18, play 36/0, newcomer at 390x844 (sheet `/tmp/imago-m1c/newcomer-sheet-390x844.png`). Fuzz not run (only n1 in sim).
+
 ## Next (not M1)
 The open design question from the bots: on night one spamming potatoes fills the shelf as well as gardening does (NOTES, part 6).
 M2 is the polished chain (mark, knock with sound, homecoming close shot, painted becoming) and the shell (sw.js, manifest, icons, privacy).
