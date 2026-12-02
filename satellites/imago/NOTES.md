@@ -559,3 +559,20 @@ lamp's patch, and the bots move the lamp onto them every half second, which also
     owns nothing) stands up in the mirrored column (6 - its column) at the Walker's row and walks toward the house at Walker speed.
     A walking visitor whose cell it meets stops for 90 ticks (`v.lookUntil`, event `look`), once per shadow. One shadow per Walker
     at a time. Flat view: a dark standing silhouette in the window, a dark disc on the table. For the 3D window: `S.shadows`.
+
+## Browser (2 Dec, about 22:05 UTC)
+`IMAGO_QS='&flat=1' node test/play.mjs` once: **44 passed, 0 failed** (36 old + per size: Next night beside Again at 48 px; Next
+night leads to night 2 with every Thing and the shelf kept; the plain intact a moment later; the lamp token dragged from the tray to a
+cell). Shots in `/tmp/imago-m4/shots/`. The "plain intact" check is weak at seed 1: only one Thing was resting at dawn (the rest
+were on the shelf, at the glass or inside dormant visitors), so it compared 1 of 1. The sim test M4.1 is the real proof.
+Opened `/tmp/imago-m4/shots/390x844-6-night2-lamp.png` (night 2, tick 2061, lamp on cell 37, one Moth Choir lit, one rehearsal hand
+due). What is wrong in it:
+1. The hand of the room above is a dark blob cut by the top-left corner of the window, a third of the way along its path; it does
+   not yet read as a hand reaching for a cell, and on a rehearsal night it is faint enough to miss. Its shadow on the target is not
+   visible at this moment.
+2. The lit patch in the window is a flat pale rectangle laid over three rows, so it reads as a card floating on the plain, not light
+   on the ground; on the table the wash is so faint on the paper that the patch is hard to find.
+3. The Moth Choir in the window is a small pile of white wing pairs, about the size of a potato: it reads as seeds or rice, not a
+   singing cloud. On the table its disc is the Usher's disc with four pips; nothing says moth.
+4. The lamp in the window is small (about 25 px) next to the Usher, and its glow is lost in the wash.
+The 3D window was not run or looked at (the brief keeps it to the director).
