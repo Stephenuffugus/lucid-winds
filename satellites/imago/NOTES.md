@@ -329,3 +329,6 @@ AudioWorklet on the master output:
     tick 1272 and walks; Walker + Time (720 ticks, walking counts, ENGINEERING 3.4) fires at 1992, 30 ticks before it knocks. So the
     first Thing home on night one is now The Spare Room, not a Walker. Not changed by me: the lever is the Walker's age delay or
     "walking does not age"; the director's call.
+14. The Previous Version copies the traits the fixture's Thing carries (a Bone fixture with no traits copies "no traits"): the
+    copy replaces the resting Thing's traits outright. It fires on the first tick of the episode, in step 4 before Soil, and never
+    for a walker passing over. It forms only on bare soil, like the Doormat. Packing permanent fixtures at dawn is still not built.

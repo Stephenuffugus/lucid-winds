@@ -385,5 +385,20 @@ t('M3.2 a container that stops being one lets its passenger out (a Spare Room si
   ok(evs.some((e) => e.t === 'release' && e.why === 'spill'));
 });
 
+// ---- M3 part 3: The Previous Version ----
+t('M3.3 Bone + Time is The Previous Version: a permanent ground fixture; a Thing resting on it copies its traits once an episode', () => {
+  const S = quiet();
+  const b = put(S, 'Bone', 2, 4, { traits: ['Slick', 'Hollow'] }); b.latch.soil = true; b.age = 1349;
+  watch(S, 1);
+  eq(b.fix && b.fix.kind, 'The Previous Version'); eq(b.fix.layer, 'ter'); eq(b.fix.until, 0, 'permanent'); eq(S.occ[b.cell], 0, 'others can rest on it');
+  const f = put(S, 'Fish', 2, 4, { traits: ['Heavy', 'Legged'] }); f.parked = true;
+  const before = { fam: f.fam, gen: f.gen, mark: f.mark, lineage: JSON.stringify(f.lineage) };
+  watch(S, 1);
+  eq(f.traits, ['Slick', 'Hollow'], 'its traits, copied'); eq({ fam: f.fam, gen: f.gen, mark: f.mark, lineage: JSON.stringify(f.lineage) }, before, 'and nothing else');
+  f.traits = ['Sharp']; watch(S, 5); eq(f.traits, ['Sharp'], 'once per resting episode');
+  S.occ[f.cell] = 0; restAt(S, f, b.cell, true); watch(S, 1); eq(f.traits, ['Slick', 'Hollow'], 'a fresh rest copies again');
+  watch(S, 7000); eq(b.fix && b.fix.kind, 'The Previous Version', 'still there after dawn');
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

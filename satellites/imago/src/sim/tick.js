@@ -6,7 +6,7 @@ import { spawnStep } from './visitors.js';
 import { landFlights } from './impact.js';
 import { admitStep } from './home.js';
 import { guestStep } from './guests.js';
-import { soilStep, ageStep, fixtureStep } from './contacts.js';
+import { soilStep, ageStep, fixtureStep, copyStep } from './contacts.js';
 import { moveStep } from './movers.js';
 import { parcelStep } from './place.js';
 import { spillStep } from './containers.js';
@@ -23,6 +23,7 @@ export function step(S, cmds) {
     landFlights(S);
     admitStep(S);
     guestStep(S);
+    copyStep(S);
     soilStep(S);
     ageStep(S);
     moveStep(S);

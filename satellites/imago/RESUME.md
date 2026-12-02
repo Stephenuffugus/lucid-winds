@@ -6,7 +6,9 @@ Decisions and numbers: NOTES, "M3: a crowded minute". `node test/sim.mjs` grows 
 - [x] 2. Containers (`src/sim/containers.js`): Walker+Time = The Spare Room; Spare Room and Hollow carry one passenger (owner `in`
       at the container's id), pick up the resting Thing they walk over, release it on impact or when they stop being containers.
       NOTE: night one's first homecomer now becomes a Spare Room 30 ticks before it knocks (its 24 s as a Walker run out on the walk).
-- [ ] 3. The Previous Version. - [ ] 4. The no-path rule. - [ ] 5. The husk signpost.
+- [x] 3. The Previous Version (Bone+Time): permanent `ter` fixture; `copyStep` (step 4, before Soil) copies its traits onto a
+      Thing resting on it, once per resting episode (`copyEp`).
+- [ ] 4. The no-path rule. - [ ] 5. The husk signpost.
 - [ ] 6. The Bent shelf. - [ ] 7. Finding things. - [ ] 8. Growth limits. - [ ] fuzz 1000, crowded.mjs, bots.
 
 # Sound (2 Dec 2026, late; branch `imago-sound`, the sound builder)

@@ -101,6 +101,20 @@ export function become(S, t, contact) {
 
 const onDoormat = (S, t) => t.mode === 'rest' && S.ter[t.cell].k === 'fix' && S.things[S.ter[t.cell].id].fix.effect === 'age2';
 
+// Step 4: The Previous Version: a Thing set down or coming to rest on it copies its traits (and nothing else), once an episode.
+export function copyStep(S) {
+  for (const id of S.thingIds) {
+    const t = S.things[id];
+    if (t.owner.k !== 'world' || t.mode !== 'rest' || t.fix || t.copyEp === t.ep) continue;
+    const g = S.ter[t.cell];
+    if (g.k !== 'fix') continue;
+    const pv = S.things[g.id];
+    if (pv.fix.effect !== 'copy') continue;
+    t.copyEp = t.ep;
+    t.traits = pv.traits.slice();
+    ev(S, { t: 'copy', id: t.id, from: pv.id, traits: t.traits.slice() });
+  }
+}
 // Step 4: soil fires once a resting episode, after the family's delay on bare soil.
 export function soilStep(S) {
   for (const id of S.thingIds) {

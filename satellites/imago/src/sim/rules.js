@@ -42,7 +42,7 @@ export const BECOME = {
   },
   Bone: {
     Soil: { op: 'fixture', name: 'Rib Fence', fix: { layer: 'occ', blocks: true, dur: -1, span: 3 } },
-    Time: stub('The Previous Version', 'M3'),
+    Time: { op: 'fixture', name: 'The Previous Version', fix: { layer: 'ter', blocks: false, dur: 0, span: 1, effect: 'copy' } },
     Water: stub('Coral', 'M3'), Light: stub('Chalk Line', 'M4'), Wind: stub('The Whistling Finger', 'M5'), Press: stub('Salt', 'M3'),
   },
 };
