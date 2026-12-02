@@ -553,3 +553,9 @@ Things 57 to 70 for every thrower), and it swallows most of the sky (the Newcome
 against the cap; potatoes that become Doormats curl back into nothing at dawn; or a held echo waits as a dusk parcel. Not changed.
 Also seen: the Spammer and Gardener empty only 3 to 6 of night 2's six visitors; the Moth Choirs are hard to hit (solid only in the
 lamp's patch, and the bots move the lamp onto them every half second, which also steers them).
+
+### Shadow Twin (built last)
+21. **Walker + Light = Shadow Twin** (8 s): the Walker does not change; its shadow (`S.shadows`: `{of, x, z, until, met}`, not a Thing,
+    owns nothing) stands up in the mirrored column (6 - its column) at the Walker's row and walks toward the house at Walker speed.
+    A walking visitor whose cell it meets stops for 90 ticks (`v.lookUntil`, event `look`), once per shadow. One shadow per Walker
+    at a time. Flat view: a dark standing silhouette in the window, a dark disc on the table. For the 3D window: `S.shadows`.

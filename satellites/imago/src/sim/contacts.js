@@ -85,6 +85,14 @@ export function become(S, t, contact) {
     if (row.to === t.fam && (row.variant || '') === t.variant) return false; // already that form (a Spare Room ageing again)
     morphTo(S, t, row.to, row.variant, contact); return true;
   }
+  if (row.op === 'shadow') {
+    // Shadow Twin: the Walker stays as it is; its shadow stands up in the mirrored column for 8 s (one at a time)
+    if (S.shadows.some((s) => s.of === t.id)) return false;
+    const x = (COLS - 1 - colOf(cellAt(t.x, t.z))) * 65536 + 32768;
+    S.shadows.push({ of: t.id, x, z: t.z, until: S.tick + row.dur, look: row.look, met: [] });
+    ev(S, { t: 'shadow', id: t.id, x, z: t.z, until: S.tick + row.dur });
+    return false;
+  }
   if (row.op === 'sitter') { if (!t.parked) return false; morphTo(S, t, row.to, row.variant, contact); return true; }
   if (row.op === 'fixture') return makeFixture(S, t, row, contact);
   if (row.op === 'hatch') {

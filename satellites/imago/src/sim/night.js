@@ -34,7 +34,7 @@ export function nextNight(S) {
   S.schedule = scheduleFor(S.night);
   S.visitorParcels = [];
   S.throwReadyAt = 0; S.admitAt = 0; S.admitNext = 0; S.rude = 0;
-  S.flights = [];
+  S.flights = []; S.shadows = [];
   S.log.last = S.log.tonight; S.log.tonight = [];
   for (const id of S.thingIds) {
     const t = S.things[id];

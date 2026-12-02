@@ -837,5 +837,19 @@ t('M4.1 at dusk waiting parcels come back only while fewer than 64 Things are ac
   ok(S.parcels.length > 0, 'the rest wait for the next dusk');
 });
 
+t('M4.2 Walker in light: a Shadow Twin walks the mirrored column for 8 s; a visitor that meets it stops to look for 3 s, once', () => {
+  const S = night2();
+  const w = put(S, 'Walker', 1, 5); w.settle = 99999; // it stays put for the test
+  const v = usherAt(S, 'Usher', 5, 3); v.speed = 200;
+  apply(S, { k: 'lamp', cell: cellOf(1, 5) }); watch(S, 1);
+  eq(w.fam, 'Walker', 'the Walker itself does not change');
+  eq(S.shadows.length, 1); eq(Math.trunc(S.shadows[0].x / U), 5, 'the mirrored column');
+  watch(S, 80);
+  const look = evs.find((e) => e.t === 'look' && e.visitor === v.id); ok(look, 'the Usher stopped to look');
+  const z0 = v.z; watch(S, 60); eq(v.z, z0, 'standing still while it looks');
+  watch(S, 200); ok(v.z < z0, 'then walks on');
+  eq(S.shadows.length, 0, 'gone after 8 s'); eq(evs.filter((e) => e.t === 'look').length, 0, 'once per shadow');
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

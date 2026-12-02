@@ -133,9 +133,11 @@ export function moveStep(S) {
       signposts(S, t);
     }
   }
+  shadowStep(S);
   for (const vid of S.visitorIds) {
     const v = S.visitors[vid];
     if (v.state !== 'walk') continue;
+    if (S.tick < (v.lookUntil || 0)) continue; // stopped to look at a Shadow Twin
     let sp = v.speed;
     if (S.tick < (v.rushUntil || 0)) sp *= 2;
     if (slowed(S, v)) sp = Math.trunc(sp / 2);
@@ -228,4 +230,25 @@ function followChalk(S, t, sp) {
   }
   if (t.x === f.x && t.z === f.z) { t.follow = null; t.tx = -1; t.tz = -1; ev(S, { t: 'chalkEnd', id: t.id, line: f.id }); }
   return true;
+}
+
+// Shadow Twins: each walks toward the house down its mirrored column at Walker speed for its 8 s; every visitor whose cell it
+// meets stops to look for 3 s, once per shadow.
+function shadowStep(S) {
+  if (!S.shadows.length) return;
+  const keep = [];
+  for (const s of S.shadows) {
+    if (S.tick >= s.until) { ev(S, { t: 'shadowGone', of: s.of }); continue; }
+    s.z = Math.max(HALF, s.z - WALK);
+    const cell = cellAt(s.x, s.z);
+    for (const vid of S.visitorIds) {
+      const v = S.visitors[vid];
+      if (v.state !== 'walk' || s.met.indexOf(vid) >= 0 || cellAt(v.x, v.z) !== cell) continue;
+      s.met.push(vid);
+      v.lookUntil = S.tick + s.look;
+      ev(S, { t: 'look', visitor: vid, shadow: s.of, until: v.lookUntil });
+    }
+    keep.push(s);
+  }
+  S.shadows = keep;
 }

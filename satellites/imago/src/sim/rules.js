@@ -46,7 +46,8 @@ export const BECOME = {
   Walker: {
     Time: { op: 'morph', to: 'Walker', variant: 'The Spare Room' }, // a container: one passenger (containers.js)
     Soil: { op: 'sitter', to: 'Plant', variant: 'Sitter' }, // only when parked (a guest that walked back) or pinned (M6)
-    Water: stub('Trouser Fish', 'M3'), Light: stub('Shadow Twin', 'M4'), Wind: stub('Tumbler', 'M5'), Press: stub('Egg (folded)', 'M3'),
+    Water: stub('Trouser Fish', 'M3'), Light: { op: 'shadow', name: 'Shadow Twin', dur: 240, look: 90 }, // a decoy: its shadow walks the mirrored column (movers.js)
+    Wind: stub('Tumbler', 'M5'), Press: stub('Egg (folded)', 'M3'),
   },
   Egg: {
     Soil: { op: 'fixture', name: 'Nest', fix: { layer: 'occ', blocks: false, dur: 0, span: 1, produce: { fam: 'Walker', every: 360, max: 3, then: 'Bone' } } },
@@ -66,7 +67,7 @@ export const STUBS = [];
 for (const f of FAMS) for (const c of Object.keys(BECOME[f])) if (BECOME[f][c].op === 'stub') STUBS.push(f + '/' + c + ': ' + BECOME[f][c].name + ' (' + BECOME[f][c].ms + ')');
 STUBS.push('Walker/Soil: Sitter when pinned by the finger (M6); built for a parked Walker (a guest that walked back)');
 STUBS.push('Traits Slick, Shadowed, Many, Loud, Glass: recorded and shown, no effect (M6); Hollow is built (M3)');
-STUBS.push('Light rows not built in M4 (time ran out, in the brief\'s order): Plant The Long Wrist, Walker Shadow Twin. Yolk Sun (Egg Press) is not a light source yet');
+STUBS.push('Light rows not built in M4 (time ran out, in the brief\'s order): Plant The Long Wrist. Yolk Sun (Egg Press) is not a light source yet');
 STUBS.push('Nights 3 to 7 have no cast of their own (the Twins and the Finger, the Tide and the Glass, the Weather, the Creditor and the Appetite, the Landlord): they play night two\'s schedule again (nights/index.js). Tools past the Lamp are not given');
 STUBS.push('Dawn: permanent fixtures cannot be packed into tokens yet; Bent tools cannot be straightened in the sink');
 STUBS.push('Guest mischief of a Fish with legs (drinks the glass) and a Plant with legs (the flower box): need the glass and a second night; for now they walk back and rest');

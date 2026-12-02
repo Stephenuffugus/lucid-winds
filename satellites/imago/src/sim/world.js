@@ -15,7 +15,7 @@ export function newWorld(seed, night = 1) {
     setting: 'proper', rude: 0, rudeMax: 1, sackLegs: null,
     tools: { sack: { sat: [] }, shelf: { sat: [], bent: false, cycle: null }, lamp: { sat: [] } }, lamp: { cell: -1, bent: false, movedAt: -1 }, throwReadyAt: 0, flights: [], parcels: [], visitorParcels: [],
     schedule: scheduleFor(night),
-    events: [], log: { tonight: [], last: [] }, sky: [], draft: [], brood: {},
+    events: [], log: { tonight: [], last: [] }, sky: [], draft: [], shadows: [], brood: {},
     stats: { born: 0, throws: 0, roofThrows: 0, hits: 0, lays: 0, homecomings: 0, emptied: 0, sat: 0, evicted: 0 },
     field: null, fieldDirty: true,
   };

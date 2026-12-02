@@ -427,6 +427,13 @@ export function drawScene(ctx, S, L, V) {
   }
   ctx.restore();
   if (!V.win3d && S.lamp && S.lamp.cell >= 0) { const c = S.lamp.cell, [px, py] = windowXY(L, (c % 7 + 0.8) * U, (Math.trunc(c / 7) + 0.3) * U); drawLamp(ctx, px, py, L.cw * 0.7 * depthScale((Math.trunc(c / 7) + 0.3) * U), !S.tools.lamp.sat.length, S.lamp.bent); }
+  // Shadow Twins: a dark standing shadow of a Walker in the mirrored column (flat window), a dark disc on the table
+  for (const sh of (S.shadows || [])) {
+    ctx.save(); ctx.globalAlpha = 0.45; ctx.fillStyle = '#14161C';
+    const [tx, ty] = tableXY(L, sh.x, Math.min(sh.z, 8 * U - U / 2)); ctx.beginPath(); ctx.arc(tx, ty, pieceSize(L) * 0.45, 0, 7); ctx.fill();
+    if (!V.win3d) { const [px, py] = windowXY(L, sh.x, sh.z), s = cw * 0.62 * depthScale(sh.z); ctx.beginPath(); ctx.ellipse(px, py - s * 0.55, s * 0.28, s * 0.5, 0, 0, 7); ctx.fill(); ctx.fillRect(px - s * 0.2, py - s * 0.1, s * 0.08, s * 0.1); ctx.fillRect(px + s * 0.12, py - s * 0.1, s * 0.08, s * 0.1); }
+    ctx.restore();
+  }
   // the hand of the room above (rehearsal on night two, before a real echo from night three)
   if (!V.win3d) for (const h of V.anim.hands) drawSkyHand(ctx, S, L, V, h);
   // landing rings

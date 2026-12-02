@@ -3,8 +3,8 @@
 - [x] 0. The woken Sleeper's 5 sittings traced: its own roof vines slow the last Ushers (NOTES, two lines). No code.
 - [x] 1. The week (`night.js` `nextNight`, `nights/index.js` `scheduleFor`): `{k:"next"}` after dawn, nights 1 to 7 on the same plain.
 - [x] 2. The Lamp and Light (`src/sim/light.js`: `litAt`, `litMap`, `lampCells`, `lightStep`): `{k:"lamp", cell}` from night 2; Light
-      once per exposure; Egg (hatches on purpose), Tuber (Watcher: `v.seen`), Fish (Lantern Fish), Bone (Chalk Line) built;
-      The Long Wrist and Shadow Twin in STUBS.
+      once per exposure; Egg (hatches on purpose), Tuber (Watcher: `v.seen`), Fish (Lantern Fish), Bone (Chalk Line), Walker (Shadow Twin:
+      `S.shadows`) built; The Long Wrist in STUBS.
 - [x] 3. The Moth Choir (`rules.js` VISITORS, `movers.js` `moverField`): solid only in light (`v.solid`), walks to the lamp's column,
       squats on the lamp, Bent lamp lights a row, husk is a streetlamp. Night 2: three Ushers, three Moth Choirs (`nights/n2.js`).
 - [x] 4. The echo log (`src/sim/echo.js`): `S.draft` written by throws, committed at dawn into `S.sky`; night 2 `hand` rehearsals,
