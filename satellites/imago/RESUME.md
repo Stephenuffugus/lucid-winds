@@ -18,7 +18,8 @@ Decisions and numbers: NOTES, "M3: a crowded minute". `node test/sim.mjs` grows 
 - [x] 7. Finding things: `whereOf` (`names.js`) in the inspect panel; a container names its passenger; the sack names the Legged potato. - [x] 8. Growth limits: lays, births and arrivals past 64 active Things wait as `dusk` parcels (counted on the sack's panel);
       arrivals past 12 visitors wait in `S.visitorParcels`; Nest/Tree counts live on the Thing (`produced`); `contacts.split()`
       spends and shares the brood budget for the first split.
-- - [ ] fuzz 1000, crowded.mjs, bots.
+- - [x] `tools/crowded.mjs` (ledger in NOTES), bots with moods (table in NOTES), play.mjs flat 36/36, Bent shelf shot opened.
+- [ ] fuzz 1000 (running at the time of writing; result below when known).
 
 # Sound (2 Dec 2026, late; branch `imago-sound`, the sound builder)
 `src/audio/score.js` (pure: D dorian, family homes, contact steps, motifs from the knock, `plan`) and `src/audio/sound.js` (Web Audio

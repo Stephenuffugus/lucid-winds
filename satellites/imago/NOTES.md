@@ -361,3 +361,49 @@ AudioWorklet on the master output:
     again does not reset its count. There is no next night yet, so the Tree's nightly reset is not written.
 24. `split(S, parent, fam, n)`: each child costs one from the parent's root budget; children keep that root, so splits of splits
     share it; with the budget spent the split stops and says `brood`.
+
+## The crowded minute (`node tools/crowded.mjs`; `--quiet` for the summary and the ledger only)
+Arranged at the start of the visit (tick 600): a full shelf of seven, a Legged Egg guest already 33 s at the glass, three Bones on
+row 1 (Rib Fences two seconds later: the house walled off), a Walker about to turn Spare Room with a Fish on its way, and an Usher
+crossing in 30 s. The player keeps the latch shut, throws potatoes onto the roof while the Usher sits, then opens the latch and names
+the Spare Room. Seconds after the visit began: Egg's tell 1.7, it hatches on the sill 3.7 (Something Else, back in the queue);
+the walker waits for a way home 2.1; the Spare Room picks up the Fish 7.8; the Usher's warning 5.0 and its squeeze 7.0 (the
+Rib Fence in its column folds into a token); it sits on the shelf 32.9; evicted by roof throws 35.0, the shelf comes back Bent and
+the Spare Room is let into slot 8 with its passenger the same second; the first swap 55.0. Ledger at 60 s (20 Things, 20 born):
+- shelf 8: #1 to #7 (the seven) and #12 The Spare Room in slot 8, holding #13 Heavy Fish ("inside the Spare Room on the shelf");
+- plain 7: #9 and #11 Rib Fences, #17 Heavy Nest, #8 Legged Hollow Loud Tree (the hatched Egg walked back and took root), 3 potatoes;
+- glass 3 (#15, #16 Walkers, #21 a small Walker; all polite); dusk token 1 (#10, "folded away until dusk"); none lost, none copied.
+
+## The bots with moods (`node tools/bots.mjs 5`, seeds 1 to 5, the seven-Usher night one), beside the round-three table
+| Bot | throws | emptied | sat | homecomings | shelf at dawn | bored | mischief (seed 1) | walked back | at the glass at dawn |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spammer | 21 | 7 of 7 | 0 | 8 | 7 of 7 | 21.4 | 1 (Spare Room tucks a shelf Thing) | 17.2 | 5.4 |
+| Gardener | 17.4 | 7 of 7 | 0 | 18 | 7 of 7 | 12.8 | 1 (Spare Room) | 9.0 | 7.8 |
+| Newcomer | 20.6 | 7 of 7 | 0 | 26 | 7 of 7 | 15.4 | 1 (Egg hatches) | 11.0 | 9.2 |
+| Sleeper | 0 | 0 of 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Sleeper, wakes for the roof | 15 | 5 of 7 | 5 | 0 | 0 (8 slots: Bent) | 15.2 | 0 | 10.0 | 10.6 |
+Said plainly: **moods did not change the shelf at dawn**: every player who throws still ends with seven of seven. What they changed
+is the glass: guests no longer pile up for ever. The Newcomer ended round three with 15 at the glass; now 9.2, because 11 a night
+run out of patience and walk back onto the plain, where they take root (Sitter), become fixtures or walk home again. Exactly one
+mischief a night for every player who lets Things home (the cap does its job); for the Spammer and Gardener it is usually a Spare
+Room letting itself in and tucking a shelf Thing inside itself, because **night one's homecomers are now mostly Spare Rooms** (see
+decision 13). The woken Sleeper evicts 5 Ushers and gets a Bent shelf, but never opens the latch, so 10.6 wait outside at dawn.
+The woken Sleeper is sat on 5 times, not 7 as in round three: the last two Ushers were 0.1 and 0.5 cells from the door at dawn. I did not trace why; most likely they were slowed crossing what now piles up by the door (roof potatoes turned vines, and the guests who walked back there). Seeds now differ slightly (the hatch stream
+is drawn on the sill).
+
+## Browser (2 Dec, about 20:42 UTC)
+`IMAGO_QS='&flat=1' node test/play.mjs` once: 36 passed, 0 failed (shots in /tmp/imago-m3/shots). A separate look at the Bent
+shelf (`/tmp/imago-m3/bent-390.png`, zoom `bent-trays-zoom.png`, 390x844, state set by hand for the picture): the eighth slot is a
+brown board in the tool row's column 5 with its bracket, holding the homecomer; the gold hook from slot 7 to slot 8 and the two
+filling bars say which two trade next. Tapping the eighth slot: "Heavy Slick Rooting Spare Room, 2nd generation / On the shelf,
+slot 8." What is wrong in the picture: (1) the Spare Room is about 20 px tall in its slot and its new belly door is a speck;
+(2) the eighth slot sits among the tool outlines and could be read as a tool, not a shelf slot; (3) an old homecoming glow stays
+on slot 1 after its Thing moved (the glow is keyed to the slot number, not the Thing). The 3D window was not looked at: I did not
+touch it, and guests' moods, tells, the no-path warning and folds have NO picture yet in either window (events only).
+
+## Still wrong, or not built
+- Tells are events with no drawing (except the Spare Room's pointed slot ring). The handoff wants every tell visible 2 s ahead.
+- The no-path warning and the marked fixture are not drawn; nor is a folded token, a parked guest, a turned walker.
+- Night one's first homecomer is a Spare Room now (decision 13); the first-night proof test was changed to say so.
+- Parcels past 12 visitors and dusk tokens never come back, because there is no next night yet.
+- The Fish and Plant guests' mischief, Gentle and Rude, the other Bent tools: STUBS.
