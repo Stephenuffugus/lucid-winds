@@ -123,3 +123,50 @@ walking home, and the landing ring. Things still wrong:
    its checks, with the shelf full and three guests waiting at the glass at dawn.
 Second newcomer run at 360x640 on the final n1: hand at 20.0 s, the Usher hit at 25.1 s, first knock at 62.5 s with two Ushers on the
 plain, throw back at 65.6 s, 14 homecomings, all three emptied, no page errors.
+
+## Round two, part 6: the proof (2 Dec, builder two)
+`node test/sim.mjs` 18 passed. `node test/fuzz.mjs 200` 200 seeds, 0 failed (fuzz now also draws random crossing times).
+`test/play.mjs` once at the end: 36 passed, 0 failed (adds: a whole night with `localStorage.setItem` throwing, and one with the
+`localStorage` getter itself throwing, as a sandboxed frame does; Again then starts night one afresh). No page error, no outside request.
+
+### The bots, night one, new lines (`node tools/bots.mjs 5`; every seed identical), beside the old table above
+| Bot | throws | Ushers emptied | sat on the shelf | homecomings | shelf at dawn | an Usher to throw at (target 9 in 10) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Spammer | 12 | 4 of 4 | 0 | 7 | 7 of 7 | 6 of 160 checks |
+| Gardener | 9 | 4 of 4 | 0 | 12 | 7 of 7 | 4 of 147 |
+| Newcomer (the script's policy in node) | 12 | 4 of 4 | 0 | 17 | 7 of 7 | 12 of 124 |
+| Sleeper | 0 | 0 of 4 | 4 | 0 | 0 | - |
+| Sleeper that wakes to throw at the roof | 9 | 3 of 4 | 3 | 0 | 0 | - |
+Said plainly: **spamming potatoes is still as good as gardening on night one** (both end with a full shelf of seven). No rule changed.
+
+### The target is NOT met, and no arrival lines can meet it
+Gardener ends with no tool sat on: met. Sleeper sat on at least twice: met (4). Nine checks in ten with an Usher to throw at: **not met**.
+Newcomer by touch: 25 of 122 checks at 390x844, 20 of 122 at 360x640. Why: any player who throws at an Usher empties it in two
+throws (a potato leaves Heavy, Heavy lays two), so each Usher lives 1 to 5 s once the player has something to throw. Coverage is then
+about (number of Ushers x 4 s) / 145 s, whatever the crossing times. I tried n1 with an Usher every 15, 12, 10 and 8 s from 70 s
+(9 to 15 Ushers): the Newcomer bot reaches 21, 27, 36 and 46 per cent, and the board fills (the Spammer makes 141 Things). Kept the
+director's four lines as given. What would meet it is a rule, not a timetable: fuller Ushers, a lay of one, or Heavy not doubling on
+night one. That is the director's and the owner's call.
+
+### What I saw in the shots (`/tmp/imago-m1b/newcomer-sheet-390x844.png`, `newcomer-sheet-360x640.png`; singles in `newcomer/`,
+`newcomer360/`; play shots in `shots/`)
+1. Second 5: warm dusk sky over a dusk-brown plain, the hand dragging up from the sack toward the middle of the table with a potato.
+   It reads as "drag from here". The potato rides 50 px above the fingertip, so it is not obvious the hand is carrying it.
+2. First Potato Vine (9.7 s): the potato counter cross-fading into a tile in column 3, the vine in the window. Small but clear.
+3. First lay (31 s): the lilac Usher disc in the far row with two pips, the Fish counter's rim peeking out under it, the missed
+   potato beside it; in the window the Usher stands whole under the sky strip, nothing cut off.
+4. First knock (68.5 s): the Fishplant-Walker large at the glass, the sill glowing, the finger tapping; the Usher halfway down with
+   the Doormat's three tiles in front of it.
+5. Shelf after homecoming: the Walker in slot 0, the slot gold, the latch line open. Good.
+6. Second 150: three signpost husks (pale, behind), two Fishplant-Walkers walking home, a small egg-walker with its crack and eyes,
+   a Nest tile, six on the shelf. Busy but readable at 360x640; counters are 27.7 px there.
+7. Dawn: warm sky, shelf full, seven guests at the glass (three drawn, four dots), the Again button.
+
+### The three worst things still wrong
+1. The night's pace: after each Usher is emptied (seconds after it arrives) there is nothing to throw at; 80 per cent of the checks
+   after the first homecoming have a full or filling shelf and an empty plain, and seven guests wait outside at dawn.
+2. Yesterday's Doormat is still drawn the first builder's way: flat yellow boxes standing upright in the window, and an "L" on the
+   table that says nothing. It is the one Thing that is not yet a piece or a tile.
+3. The window is now shorter in depth than the table (decision 8): the mirror the handoff promises is proportional, not equal.
+   It reads fine in the shots, but it is a change to a promise and the director should rule on it. Also: the Again button covers
+   tool slots 5 and 6 at dawn, and the hand's ghost potato floats above the fingertip instead of in it.

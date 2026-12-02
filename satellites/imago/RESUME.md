@@ -23,7 +23,7 @@ Start `python3 -m http.server 8991 --bind 127.0.0.1` from this folder OUTSIDE th
 - [x] 3. The table as a toy model: counters, visitor discs with pips, fixture tiles, husks under. (Committed with 4: same file.)
 - [x] 4. The window: ground, horizon, sky strip (window rows `wch` < table rows `ch`, NOTES decision 8); scale 1-0.38z; husks paler and behind; egg walkers with crack, eyes, bob.
 - [x] 5. Ready for a private page: storage in try/catch (already), no viewport-fit, no sw, nothing outside; play.mjs plays a night with storage throwing and taps Again.
-- [ ] 6. Proof: fuzz, bots, newcomer at two sizes with sheets in /tmp/imago-m1b/, play.mjs once.
+- [x] 6. Proof: fuzz 200/0, sim 18/18, play 36/0, bots and newcomer at two sizes (sheets in /tmp/imago-m1b/). Nine-in-ten NOT met (NOTES).
 
 ## Next (not M1)
 The open design question from the bots: on night one spamming potatoes fills the shelf as well as gardening does (NOTES, part 6).
