@@ -546,5 +546,44 @@ t('M3.2 (fuzz seed 730) a Thing that stopped being a container this tick, passen
   eq(n, 1); ok(h.pay.indexOf(r.id) < 0);
 });
 
+
+// ---------------- M4: yesterday arrives ----------------
+import { scheduleFor } from '../src/sim/nights/index.js';
+import { fold } from '../src/sim/movers.js';
+const toEnd = (S, cmds) => { while (!S.over) { step(S, cmds && cmds(S)); invariants(S); } };
+
+t('M4.1 the week: next only after dawn, the same plain, ids go on, guests wait, tokens come back at dusk, dormant visitors stay', () => {
+  const S = newWorld(3);
+  ok(!check(S, { k: 'next' }), 'next is refused while the night runs');
+  const tr = put(S, 'Plant', 0, 6); makeFixture(S, tr, BECOME.Plant.Soil, 'test');
+  const nest = put(S, 'Egg', 5, 6); makeFixture(S, nest, BECOME.Egg.Soil, 'test');
+  const fence = put(S, 'Bone', 6, 2); makeFixture(S, fence, BECOME.Bone.Soil, 'test');
+  const home0 = fence.fix.cells[0]; fold(S, fence, 0); eq(fence.owner.dusk, true); eq(fence.owner.at, home0);
+  const g = put(S, 'Walker', 0, 0); S.occ[g.cell] = 0; joinGuests(S, g);
+  toEnd(S);
+  eq(fence.owner.k, 'parcel', 'a folded token waits through night one');
+  ok(S.visitorIds.some((v) => S.visitors[v].state === 'dormant'), 'some visitor walked offstage dormant');
+  const dormant = S.visitorIds.filter((v) => S.visitors[v].state === 'dormant');
+  const nextId = S.nextId, things = S.thingIds.length, made = tr.produced;
+  ok(made >= 1, 'the Tree dropped Eggs on night one');
+  ok(!check(S, { k: 'throw', from: 'sack', cell: 10 }), 'nothing else is heard after dawn');
+  step(S, [{ k: 'next' }]); invariants(S);
+  eq([S.night, S.tick, S.over, S.phase], [2, 0, false, 'dusk']);
+  eq(S.events.map((e) => e.t), ['night']);
+  eq(S.schedule, scheduleFor(2));
+  eq(S.thingIds.length, things, 'every Thing carried over'); eq(S.nextId, nextId);
+  eq(S.guests.indexOf(g.id) >= 0 || g.owner.k !== 'guest', true);
+  if (g.owner.k === 'guest') eq(moodOf(S, g), 'polite');
+  eq([tr.fix.kind, tr.produced], ['Tree', 0], 'a Tree drops three a night'); ok(nest.produced === undefined || nest.produced >= 0);
+  watch(S, 601);
+  eq(fence.owner.k, 'world', 'the folded token came back during dusk'); ok(fence.cell === home0 || (S.occ[home0] !== 0 && Math.abs(fence.cell - home0) <= 1), 'to its own cell, else the nearest');
+  ok(dormant.every((v) => S.visitors[v].state === 'dormant'), 'dormant visitors do not return');
+  const fresh = S.visitorIds.filter((v) => S.visitors[v].born === 600 && S.visitors[v].state !== 'dormant');
+  eq(fresh.length, 1, 'night two\'s first arrival at 20 s'); ok(Math.min(...fresh) >= nextId, 'ids never restart');
+  toEnd(S); step(S, [{ k: 'next' }]); eq(S.night, 3);
+  for (let n = 3; n < 7; n++) { toEnd(S); step(S, [{ k: 'next' }]); }
+  eq(S.night, 7); toEnd(S); ok(!check(S, { k: 'next' }), 'no eighth night');
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

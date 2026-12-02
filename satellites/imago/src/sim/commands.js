@@ -3,12 +3,15 @@ import { CELLS } from './fixed.js';
 import { FLIGHT, RECOVERY, PHASE, MAX_THINGS } from './rules.js';
 import { newThing, activeCount, ev } from './world.js';
 import { pointable } from './guests.js';
+import { canNext, nextNight } from './night.js';
 // the guest whose Spare Room tell is running (the first, in order of arrival)
 export function roomTelling(S) { for (const id of S.guests) { const g = S.things[id]; if (g.gTell && g.gTell.kind === 'room' && S.tick < g.gTell.at) return g; } return null; }
 
 const okCell = (c) => Number.isInteger(c) && c >= 0 && c < CELLS;
 export function check(S, cmd) {
-  if (!cmd || S.over) return false;
+  if (!cmd) return false;
+  if (cmd.k === 'next') return canNext(S);
+  if (S.over) return false;
   if (cmd.k === 'latch') return typeof cmd.open === 'boolean';
   if (cmd.k === 'admit') return S.guests.indexOf(cmd.id) >= 0;
   if (cmd.k === 'point') return Number.isInteger(cmd.slot) && cmd.slot >= 0 && cmd.slot < S.shelf.length && !!roomTelling(S) && pointable(S, cmd.slot);
@@ -23,6 +26,7 @@ export function check(S, cmd) {
 }
 export function apply(S, cmd) {
   if (!check(S, cmd)) return false;
+  if (cmd.k === 'next') { nextNight(S); S.log.tonight.push({ tick: 0, k: 'next' }); return true; }
   if (cmd.k === 'latch') { S.latchOpen = cmd.open; if (cmd.open && S.admitAt < S.tick) S.admitAt = S.tick; ev(S, { t: 'latch', open: cmd.open }); }
   else if (cmd.k === 'admit') { S.admitNext = cmd.id; }
   else if (cmd.k === 'point') { const g = roomTelling(S); g.gTell.slot = cmd.slot; ev(S, { t: 'point', id: g.id, slot: cmd.slot }); }

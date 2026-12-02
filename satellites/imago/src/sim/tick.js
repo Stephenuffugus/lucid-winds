@@ -13,7 +13,11 @@ import { spillStep } from './containers.js';
 import { phaseOf, dawn } from './night.js';
 
 export function step(S, cmds) {
-  if (S.over) return;
+  if (S.over) { // only {k:"next"} is heard after dawn; it starts the next night and that call ticks nothing
+    S.events = [];
+    if (cmds) for (const c of cmds) if (c.k === 'next') apply(S, c);
+    return;
+  }
   S.events = [];
   if (cmds) for (const c of cmds) apply(S, c);
   S.phase = phaseOf(S.tick);
