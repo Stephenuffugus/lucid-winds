@@ -39,6 +39,7 @@ export function whereOf(S, t) {
   }
   if (o.k === 'parcel') return o.why === 'folded' ? 'folded away until dusk' : o.dusk ? 'waiting until dusk: the plain is full' : 'waiting for a free cell';
   if (o.k === 'flight') return 'in the air';
+  if (o.k === 'sack') return 'in the potato sack';
   if (o.k === 'shelf') return 'on the shelf, slot ' + (o.at + 1);
   if (o.k === 'jar') return 'in the jar';
   if (t.mode === 'walk') {

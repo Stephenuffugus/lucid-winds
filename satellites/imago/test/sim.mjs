@@ -4,7 +4,20 @@ import { newWorld, step, run, apply, check, save, load, hash, nameOf, formsOf, c
 import { newThing } from '../src/sim/world.js';
 import { restAt } from '../src/sim/place.js';
 import { spawn } from '../src/sim/visitors.js';
-import { invariants } from './invariants.mjs';
+import { invariants as baseInvariants } from './invariants.mjs';
+// The sack is an owner (2 Dec): each potato in S.sack is there once, owned {k:"sack"}, off the plain; then the shared invariants run
+// over everything else (a sack potato that were also on a cell, a shelf or in a flight would fail there: its owner is not theirs).
+function invariants(S) {
+  const inSack = new Set();
+  for (const id of S.sack) {
+    const t = S.things[id];
+    if (!t || t.owner.k !== 'sack' || t.mode !== 'wait' || t.cell !== -1) throw new Error('#' + id + ' in the sack is not owned by it at tick ' + S.tick);
+    if (inSack.has(id)) throw new Error('#' + id + ' in the sack twice');
+    inSack.add(id);
+  }
+  for (const id of S.thingIds) if (S.things[id].owner.k === 'sack' && !inSack.has(id)) throw new Error('#' + id + ' owned by the sack but not in it');
+  baseInvariants(inSack.size ? Object.assign({}, S, { thingIds: S.thingIds.filter((id) => !inSack.has(id)), stats: Object.assign({}, S.stats, { born: S.stats.born - inSack.size }) }) : S);
+}
 import { joinGuests, moodOf } from '../src/sim/guests.js';
 import { become, makeFixture, split } from '../src/sim/contacts.js';
 import { activeCount } from '../src/sim/world.js';
@@ -179,11 +192,13 @@ t('a full board: lays stay inside, the striker waits as a parcel, nothing lost',
   eq(S.things[pid].owner.k, 'world'); eq(S.things[pid].cell, 0);
 });
 
-t('the 64 cap refuses a sack throw', () => {
+t('the 64 cap never refuses a throw (2 Dec ruling: being unable to throw is a lock-up)', () => {
   const S = quiet();
   for (let i = 0; i < 56; i++) put(S, 'Bone', i % 7, Math.trunc(i / 7));
   for (let i = 0; i < 8; i++) { const x = newThing(S, 'Fish', { owner: { k: 'parcel', at: 0 } }); S.parcels.push(x.id); }
-  eq(check(S, { k: 'throw', from: 'sack', cell: 3 }), false);
+  eq(check(S, { k: 'throw', from: 'sack', cell: 3 }), true, 'at 64');
+  for (let i = 0; i < 40; i++) { const x = newThing(S, 'Fish', { owner: { k: 'parcel', at: 0 } }); S.parcels.push(x.id); }
+  eq(check(S, { k: 'throw', from: 'sack', roof: true }), true, 'at 104');
 });
 
 t('the Usher sits on the shelf; the shelf refuses; roof throws knock it off', () => {
@@ -512,7 +527,7 @@ t('M3.8 past 64 Things a lay waits as a parcel until dusk (counted on the sack);
   watch(S, 13);
   const laid = evs.filter((e) => e.t === 'lay'); eq(laid.length, 2, 'it still lays: nothing stays stuck inside');
   ok(laid.every((e) => S.things[e.thing].owner.dusk && S.things[e.thing].owner.why === 'full'), 'they wait until dusk');
-  ok(linesForSack(S).indexOf('2 waiting until dusk.') >= 0, 'with a count: ' + linesForSack(S));
+  ok(linesForSack(S).indexOf('3 waiting until dusk.') >= 0, 'with a count: ' + linesForSack(S));
   const S2 = quiet(); S2.tick = 600;
   for (let i = 0; i < 14; i++) S2.schedule.push({ tick: 601, type: 'Usher', col: i % 7, cross: 3000 });
   watch(S2, 2);
@@ -801,9 +816,9 @@ t('M4.5 save and resume keep the sequence: the night, the sky, the draft, the la
     play(C);
     eq(hash(C), h, 'saved on night ' + night + ' at ' + tick);
   }
-  eq(A.schema, SCHEMA); eq(SCHEMA, 2);
+  eq(A.schema, SCHEMA); eq(SCHEMA, 3);
   const old = JSON.parse(save(newWorld(9))); old.schema = 1; old.night = 1; old.tick = 3000;
-  const R = resume(JSON.stringify(old), 77); eq([R.schema, R.seed, R.night, R.tick], [2, 77, 1, 0], 'an older save starts a new week');
+  const R = resume(JSON.stringify(old), 77); eq([R.schema, R.seed, R.night, R.tick], [3, 77, 1, 0], 'an older save starts a new week');
   eq(resume('not json', 78).seed, 78);
 });
 
@@ -849,6 +864,94 @@ t('M4.2 Walker in light: a Shadow Twin walks the mirrored column for 8 s; a visi
   const z0 = v.z; watch(S, 60); eq(v.z, z0, 'standing still while it looks');
   watch(S, 200); ok(v.z < z0, 'then walks on');
   eq(S.shadows.length, 0, 'gone after 8 s'); eq(evs.filter((e) => e.t === 'look').length, 0, 'once per shadow');
+});
+
+// ---- Everything comes home (the director's ruling, 2 Dec) ----
+const fullPlain = (S) => { // 56 resting Bones that will not change, and 8 parcels waiting for a cell: 64 active
+  for (let i = 0; i < 56; i++) { const x = put(S, 'Bone', i % 7, Math.trunc(i / 7)); x.latch.soil = true; x.agedOut = true; x.age = -99999; }
+  for (let i = 0; i < 8; i++) { const x = newThing(S, 'Fish', { owner: { k: 'parcel', at: 0 } }); x.mode = 'wait'; S.parcels.push(x.id); }
+  eq(activeCount(S), 64);
+};
+t('R.1 at dawn the plain potatoes roll home: which do and which do not', () => {
+  const S = quiet(); S.tick = 6880;
+  const plain = put(S, 'Tuber', 0, 3), old = put(S, 'Tuber', 1, 3, { gen: 4 }); old.lineage.push(['Tuber', 'Watcher'], ['Tuber', '']);
+  const watcher = put(S, 'Tuber', 2, 3, { variant: 'Watcher' }), legged = put(S, 'Tuber', 3, 3, { traits: ['Legged'] });
+  const heavy = put(S, 'Tuber', 4, 3, { traits: ['Heavy'] }), bone = put(S, 'Bone', 5, 6); // away from the Doormats the Heavy and Legged potatoes become
+  for (const x of [plain, old, watcher, legged, heavy, bone]) { x.latch.soil = true; x.settle = 99999; }
+  const shelfed = newThing(S, 'Tuber', { owner: { k: 'shelf', at: 0 } }); S.shelf[0] = shelfed.id;
+  ok(apply(S, { k: 'throw', from: 'sack', cell: 50 })); const flying = S.things[S.flights[0].id]; // lands at 6892: rests at dawn, rolls
+  watch(S, 30);
+  eq(evs.find((e) => e.t === 'rollHome').n, 3);
+  eq(S.sack, [plain.id, old.id, flying.id], 'the plain potatoes, oldest first (a potato that was a Watcher once rolls too)');
+  for (const x of [plain, old, flying]) { eq([x.owner.k, x.cell, x.mode, x.fam], ['sack', -1, 'wait', 'Tuber']); ok(S.occ.indexOf(x.id) < 0, 'off the plain'); }
+  eq(old.gen, 4, 'a real Thing: it keeps its generation and lineage'); eq(old.lineage.length, 3);
+  for (const x of [watcher, legged, heavy, bone]) eq(x.owner.k, 'world', x.fam + ' ' + x.variant + ' ' + x.traits + ' stays out');
+  eq(bone.lineage.length, 2, 'the Bone still had its Time step');
+  eq(S.shelf[0], shelfed.id, 'a potato on the shelf is home already');
+  eq(linesForSack(S).indexOf('3 potatoes came home last night.') >= 0, true, linesForSack(S).join(' / '));
+  eq(whereOf(S, plain), 'in the potato sack');
+});
+t('R.1 the order at dawn: a Vine curls up into a potato that rolls home before the Time step (no Doormat is made of it)', () => {
+  const S = quiet(); S.tick = 6880;
+  const v = put(S, 'Tuber', 3, 3); become(S, v, 'Soil');
+  eq(v.fix && v.fix.kind, 'Potato Vine'); ok(v.fix.until > 7200, 'it would outlast the night');
+  watch(S, 30);
+  eq([v.owner.k, v.fix, v.fam, v.variant, v.traits], ['sack', null, 'Tuber', '', []], 'curled up, then rolled home');
+  eq(S.ter.filter((x) => x.k === 'fix').length, 0, 'no Doormat on the plain');
+  const d = put(S, 'Tuber', 1, 1); become(S, d, 'Time'); ok(d.fix && d.fix.kind === "Yesterday's Doormat");
+});
+t('R.1 a throw from the sack hands out the oldest potato first, its id and mark kept; an empty sack makes a new one', () => {
+  const S = quiet(); S.tick = 6880;
+  const a = put(S, 'Tuber', 0, 3), b = put(S, 'Tuber', 1, 3); a.latch.soil = true; b.latch.soil = true; a.settle = b.settle = 99999;
+  watch(S, 30); eq(S.sack, [a.id, b.id]);
+  while (!S.over) step(S);
+  step(S, [{ k: 'next' }]); S.schedule = [];
+  eq(S.sack, [a.id, b.id], 'the sack carries into the next night');
+  S.tick = 700; const n0 = S.stats.born;
+  ok(apply(S, { k: 'throw', from: 'sack', cell: cellOf(3, 4) })); eq(S.flights[0].id, a.id, 'the oldest first'); eq(S.draft[0].throwId, a.id);
+  eq(S.draft[0].snap.mark, a.mark, 'its own mark');
+  watch(S, 13); eq([a.owner.k, a.cell, a.mode, a.latch.soil, a.epStart], ['world', cellOf(3, 4), 'rest', false, 712], 'it rests as fresh');
+  S.throwReadyAt = 0; ok(apply(S, { k: 'throw', from: 'sack', cell: 40 })); eq(S.flights[0].id, b.id);
+  S.throwReadyAt = 0; ok(apply(S, { k: 'throw', from: 'sack', cell: 41 })); eq(S.stats.born, n0 + 1, 'the sack empty: a new potato');
+  eq(S.sack, []);
+});
+t('R.2 an echo at the cap still falls, a visitor it lands on lays, and the echo waits as a dusk parcel; no echo is held', () => {
+  const S = newWorld(1, 3); S.schedule = [];
+  S.sky = [{ throwId: 999, tick: 700, cell: cellOf(3, 5), roof: false, source: 'sack', snap: { fam: 'Tuber', variant: '', traits: [], gen: 1, lineage: [['Tuber', '']], mark: 3, knock: 'LSL' } }];
+  S.tick = 690; fullPlain(S);
+  const v = usherAt(S, 'Usher', 3, 5);
+  watch(S, 11);
+  const e = evs.find((x) => x.t === 'echo'); ok(e, 'the echo fell at the cap'); eq(e.tick, 700);
+  eq(evs.filter((x) => x.t === 'echoHeld').length, 0);
+  eq(v.stack.length, 2, 'the visitor laid');
+  const E = S.things[e.id]; eq([E.owner.k, E.owner.dusk, E.owner.why], ['parcel', true, 'full'], 'the echo waits until dusk');
+  const laid = evs.filter((x) => x.t === 'lay'); ok(laid.every((x) => S.things[x.thing].owner.dusk), 'and so does what was laid');
+  eq(activeCount(S), 64, 'the plain still holds 64');
+});
+t('R.3 a throw at the cap (sack, shelf or roof) is accepted, does its impact, and the Thing waits as a dusk parcel', () => {
+  const S = quiet(); S.tick = 690; fullPlain(S);
+  const v = usherAt(S, 'Usher', 2, 4);
+  ok(apply(S, { k: 'throw', from: 'sack', cell: cellOf(2, 4) }), 'from the sack');
+  const p = S.flights[0].id;
+  watch(S, 13);
+  eq(v.stack.length, 2, 'it hit: the visitor laid'); eq([S.things[p].owner.k, S.things[p].owner.dusk], ['parcel', true]);
+  const sh = newThing(S, 'Fish', { owner: { k: 'shelf', at: 0 } }); S.shelf[0] = sh.id; S.throwReadyAt = 0;
+  const v2 = usherAt(S, 'Usher', 5, 4);
+  ok(apply(S, { k: 'throw', from: 0, cell: cellOf(5, 4) }), 'from the shelf'); watch(S, 13);
+  eq(v2.stack.length, 2, 'the second visitor laid'); eq(sh.owner.dusk, true);
+  S.throwReadyAt = 0; ok(apply(S, { k: 'throw', from: 'sack', roof: true }), 'at the roof'); watch(S, 13);
+  eq(activeCount(S), 64);
+  while (!S.over) step(S);
+  step(S, [{ k: 'next' }]); S.schedule = []; watch(S, 2);
+  ok(activeCount(S) <= 64, 'at dusk the parcels come back only up to the cap');
+});
+t('R.5 the save keeps the sack (schema 3): the same potatoes, in order, and the same week after', () => {
+  const S = quiet(); S.tick = 6880; for (let c = 0; c < 4; c++) { const x = put(S, 'Tuber', c, 2); x.latch.soil = true; x.settle = 99999; }
+  watch(S, 30); while (!S.over) step(S); step(S, [{ k: 'next' }]); S.schedule = [];
+  S.tick = 700; apply(S, { k: 'throw', from: 'sack', cell: 30 });
+  const C = resume(save(S), 5); eq([C.sack, C.sackHome], [S.sack, S.sackHome]); eq(C.sack.length, 3);
+  for (const X of [S, C]) { while (!X.over) step(X); }
+  eq(hash(C), hash(S));
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);
