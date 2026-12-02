@@ -5,7 +5,7 @@ import { U } from '../sim/fixed.js';
 import { moodOf } from '../sim/guests.js';
 
 const FORM = { Tuber: 1, Fish: 2, Plant: 3, Walker: 3, Egg: 5, Bone: 6 };
-const FIXT = { 'Potato Vine': 10, Nest: 11, 'Rib Fence': 12, Tree: 13 };
+const FIXT = { 'Potato Vine': 10, Nest: 11, 'Rib Fence': 12, Tree: 13, 'Lantern Fish': 14 };
 const BECOME_MS = 950, MAXM = 24;
 const wx = (x) => (x / U - 3.5) * 8, wz = (z) => z / U * 8;
 
@@ -27,9 +27,10 @@ export function makeWindow3D(root, before) {
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const u = (n) => gl.getUniformLocation(pr, n);
-  const UN = { res: u('uRes'), time: u('uTime'), phase: u('uPhase'), cellA: u('uCellA'), cellB: u('uCellB'), movA: u('uMovA'), movB: u('uMovB'), movC: u('uMovC'), movN: u('uMovN'), ring: u('uRing'), aim: u('uAim'), vp: u('uVP'), port: u('uPort'), port2: u('uPort2') };
+  const UN = { res: u('uRes'), time: u('uTime'), phase: u('uPhase'), cellA: u('uCellA'), cellB: u('uCellB'), movA: u('uMovA'), movB: u('uMovB'), movC: u('uMovC'), movN: u('uMovN'), ring: u('uRing'), aim: u('uAim'), vp: u('uVP'), port: u('uPort'), port2: u('uPort2'), light: u('uLight'), hand: u('uHand') };
   const cellA = new Float32Array(56 * 4), cellB = new Float32Array(56 * 4);
-  const movA = new Float32Array(MAXM * 4), movB = new Float32Array(MAXM * 4), movC = new Float32Array(MAXM * 4), ring = new Float32Array(16);
+  const movA = new Float32Array(MAXM * 4), movB = new Float32Array(MAXM * 4), movC = new Float32Array(MAXM * 4), ring = new Float32Array(16), light = new Float32Array(24);
+  const dbg = { lights: null, hand: null, moths: null, cells: null, husks: null }; // set by hand for stills: lights [[x,z,shape,strength]], hand [x,z,along,strength], moths [[x,z,carried,solid]]
   const becoming = new Map();   // thing id -> { from: form code, t0 }
   const heading = new Map();    // thing id -> yaw, kept while it stands still
   const born = new Map();       // thing id -> when it was laid or made: it swells into being, it never pops
@@ -42,13 +43,14 @@ export function makeWindow3D(root, before) {
   let scale = fixed || 0.55, cssW = 0, cssH = 0, slow = 0, fast = 0, lastT = 0, frames = 0, crawl = 0, off = false;
 
   // The Spare Room keeps a drawer in its belly: pulled out while it is empty (.25), pushed home once it holds someone (.4)
-  // at the glass a Fish and a Plant stand three quarters on, so their length reads; the rest look straight in, leaning a little to the middle
-  const three = (body, order) => { const f = Math.floor(body + 0.01); return f === 2 || f === 3 ? (order > 0 ? 0.7 : -0.7) : -0.12 * order; };
+  // at the glass a Fish and a Plant stand side on (their eye is on the near flank, and end on they read as a streak); the rest look straight in, leaning a little to the middle
+  const three = (body, order) => { const f = Math.floor(body + 0.01); return f === 2 || f === 3 ? -Math.PI / 2 + 0.3 : -0.12 * order; };
   const door = (t) => (t.variant === 'The Spare Room' ? (t.pay && t.pay.length ? 0.4 : 0.25) : 0);
-  const formOf = (t) => (t.fix && FIXT[t.fix.kind]) || (FORM[t.fam] || 1) + door(t);
+  const watch = (t) => (t.fam === 'Tuber' && t.variant === 'Watcher' ? 0.7 : 0); // the Watcher: a potato with all its eyes open
+  const formOf = (t) => (t.fix && FIXT[t.fix.kind]) || (FORM[t.fam] || 1) + door(t) + watch(t);
   // a Thing on legs wears the body of what it was before it had them
   function bodyOf(t) {
-    if (t.fam !== 'Walker') return (FORM[t.fam] || 1) + door(t);
+    if (t.fam !== 'Walker') return (FORM[t.fam] || 1) + door(t) + watch(t);
     for (let i = t.lineage.length - 1; i >= 0; i--) { const f = t.lineage[i][0] || t.lineage[i]; if (f !== 'Walker' && FORM[f]) return FORM[f] + door(t); }
     return 3 + door(t);
   }
@@ -57,9 +59,11 @@ export function makeWindow3D(root, before) {
   const sizeOf = (t) => (t.fix && t.fix.kind === 'Rib Fence' ? 1 : BIG * Math.min(1.08, 1 + 0.03 * ((t.gen || 1) - 1)));
   const seedOf = (t) => ((t.mark | 0) % 12 + 0.5) / 12;
 
+  const hands = []; // yesterday's hands reaching in: { cell, at (the tick its throw falls), rehearsal, roof, night }
   function feed(S, events, now) {
     for (const e of events) {
       if (e.t === 'lay' && e.thing) born.set(e.thing, now);
+      if (e.t === 'hand') { hands.push({ cell: e.cell, at: e.at, rehearsal: !!e.rehearsal, roof: !!e.roof, night: S.night }); if (hands.length > 8) hands.shift(); }
       if (e.t !== 'become') continue;
       const from = FIXT[e.from] || FORM[e.from];
       if (from) becoming.set(e.id, { from, t0: now });
@@ -110,6 +114,7 @@ export function makeWindow3D(root, before) {
       const ter = S.ter[c];
       if (ter && ter.k === 'fix') { const tt = S.things[ter.id]; cellB[o + 2] = tt && tt.fix && tt.fix.kind === 'The Previous Version' ? 2 : 1; cellB[o + 3] = tt ? seedOf(tt) : 0; }
     }
+    if (dbg.cells) for (const [c, code, size] of dbg.cells) { const o = c * 4; cellA[o] = code; cellA[o + 1] = code; cellA[o + 2] = 0; cellA[o + 3] = 0.4; cellB[o] = size || BIG; }
     // ---- movers ----
     let n = 0;
     const put = (x, y, z, s, kind, a, b, k, seed, ph, leg, aux) => { if (n >= MAXM) return; const o = n * 4;
@@ -118,6 +123,11 @@ export function makeWindow3D(root, before) {
     const at = (key, x, z) => { const p = V.prev.get(key); return p ? [p[0] + (x - p[0]) * V.alpha, p[1] + (z - p[1]) * V.alpha] : [x, z]; };
     for (const vid of S.visitorIds) {
       const v = S.visitors[vid];
+      if (v.kind === 'moths') { // The Moth Choir: a cloud, thin in the dark, solid with its Eggs showing where light falls
+        if (v.state === 'walk') { const [x, z] = at('v' + vid, v.x, v.z); put(wx(x), 0, wz(z), BIG, 5, v.stack.length, v.solid ? 1 : 0, 0, 0, 0, 0, 0); }
+        else if (v.state === 'husk') put(wx(v.x), 0, wz(v.z), BIG, 3, 1, 0, 0, 0, 0, 0, 0); // its husk is a streetlamp
+        continue;
+      }
       if (v.state === 'walk') { const [x, z] = at('v' + vid, v.x, v.z); put(wx(x), 0, wz(z), BIG, 2, Math.max(1, v.stack.length), 0, 0, 0, (64 - wz(z)) / (6 * BIG), 0, 0); }
       else if (v.state === 'husk') put(wx(v.x), 0, wz(v.z), BIG, 3, 0, 0, 0, 0, 0, 0, 0);
     }
@@ -152,6 +162,30 @@ export function makeWindow3D(root, before) {
       put(wx(x), 0, wz(z), sizeOf(t) * (small ? 0.62 : 1), 1, body, b2, k, seedOf(t), (t.x + t.z) / U * 2.4 + 0.01, small ? 2.0 : 3.0, yaw);
     }
     for (const id of [...heading.keys()]) if (!S.things[id] || S.things[id].mode !== 'walk') heading.delete(id);
+    // ---- pools of light and yesterday's hand ----
+    light.fill(0); let ln = 0;
+    const lit = (x, z, shape, k) => { if (ln < 6) { light.set([x, z, shape, k], ln * 4); ln++; } };
+    const cx = (cell) => ((cell % 7) + 0.5 - 3.5) * 8, cz = (cell) => (Math.trunc(cell / 7) + 0.5) * 8;
+    let hand = [0, 0, 0, 0];
+    if (S.lamp && S.lamp.cell >= 0) lit(cx(S.lamp.cell), cz(S.lamp.cell), S.lamp.bent ? 2 : 1, 1);
+    for (const id of S.thingIds) { const t = S.things[id]; if (t.fix && t.fix.kind === 'Lantern Fish' && t.fix.cells && t.fix.cells.length) lit(cx(t.fix.cells[0]), cz(t.fix.cells[0]), 4, 0.8); }
+    for (const vid of S.visitorIds) { const v = S.visitors[vid]; if (v.kind === 'moths' && v.state === 'husk') lit(wx(v.x), wz(v.z), 3, 0.9); }
+    const tk0 = S.tick + V.alpha;
+    for (let i = hands.length - 1; i >= 0; i--) {
+      const h = hands[i], p = (tk0 - (h.at - 60)) / 60;
+      if (h.night !== S.night || p > 1.45) { hands.splice(i, 1); continue; }
+      if (p < 0 || hand[3]) continue;
+      const hx = h.roof ? 0 : cx(h.cell), hz = h.roof ? -3 : cz(h.cell);
+      hand = [hx, hz, p, h.rehearsal ? 0.45 : 1];
+      if (!h.rehearsal && p > 0.5 && p < 1) { // the throw itself, let go of for the last of the reach
+        const e = (S.sky || []).find((e) => e.tick === h.at && e.cell === h.cell);
+        if (e && e.snap) { const q = (p - 0.5) / 0.5; put(hx, 44 * (1 - q * q), hz, sizeOf(e.snap), 4, bodyOf(e.snap), 0, 0, seedOf(e.snap), q * 4, 0, 0); }
+      }
+    }
+    if (dbg.lights) for (const l of dbg.lights) lit(l[0], l[1], l[2], l[3]);
+    if (dbg.hand) hand = dbg.hand;
+    if (dbg.moths) for (const m of dbg.moths) put(m[0], 0, m[1], BIG, 5, m[2], m[3], 0, 0, 0, 0, 0);
+    if (dbg.husks) for (const h of dbg.husks) put(h[0], 0, h[1], BIG, 3, h[2], 0, 0, 0, 0, 0, 0);
     // ---- rings, aim, light ----
     ring.fill(0);
     V.anim.rings.slice(-4).forEach((r, i) => { const o = i * 4; ring[o] = ((r.cell % 7) + 0.5 - 3.5) * 8; ring[o + 1] = (Math.trunc(r.cell / 7) + 0.5) * 8; ring[o + 2] = Math.max(0.001, (now - r.t0) / 600); ring[o + 3] = r.soft ? 1 : 0; });
@@ -163,6 +197,7 @@ export function makeWindow3D(root, before) {
     gl.uniform4fv(UN.cellA, cellA); gl.uniform4fv(UN.cellB, cellB);
     gl.uniform4fv(UN.movA, movA); gl.uniform4fv(UN.movB, movB); gl.uniform4fv(UN.movC, movC); gl.uniform1i(UN.movN, n);
     gl.uniform4fv(UN.ring, ring); gl.uniform4f(UN.aim, aim[0], aim[1], aim[2], aim[3]);
+    gl.uniform4fv(UN.light, light); gl.uniform4f(UN.hand, hand[0], hand[1], hand[2], hand[3]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     // the first time a Thing comes home: a close shot at the glass. It looks at you, down at the sack, at you again.
     const g0 = S.guests.length ? S.things[S.guests[0]] : null;
@@ -185,5 +220,5 @@ export function makeWindow3D(root, before) {
     frames++;
   }
   function knock(k, ms) { let t = 0; for (const c of (k || 'LSS')) { const dd = c === 'L' ? 380 : 180; if (ms < t + dd) { const q = (ms - t) / dd; return q < 0.5 ? Math.sin(q * Math.PI * 2) : 0; } t += dd + 60; } return 0; }
-  return { feed, resize, render, project, cellPoint, canvas: cv, isOff: () => off, shot: () => shot, reshoot: (id) => { seenHome.delete(id); }, stats: () => ({ scale, frames, w: cv.width, h: cv.height, off }) };
+  return { feed, resize, render, project, cellPoint, canvas: cv, isOff: () => off, shot: () => shot, reshoot: (id) => { seenHome.delete(id); }, stats: () => ({ scale, frames, w: cv.width, h: cv.height, off }), debug: dbg };
 }
