@@ -1,5 +1,5 @@
 // M1's plain renderer. Reads the state and the animations; changes nothing.
-import { U, COLS, ROWS, FAMS, hasLegs } from '../sim/index.js';
+import { U, COLS, ROWS, FAMS, hasLegs, litMap } from '../sim/index.js';
 import { tableXY, windowXY, depthScale, cellRect } from './project.js';
 import { FIG_W } from './layout.js';
 
@@ -171,6 +171,7 @@ export function drawTile(ctx, o, x, y, d, cw) {
 export function drawVisitorPiece(ctx, v, x, y, d, wobble) {
   ctx.save(); ctx.translate(x, y + Math.sin(wobble * 20) * wobble * 2);
   const r = d / 2;
+  if (v.state === 'husk' && v.kind === 'moths') { ctx.restore(); drawLamp(ctx, x, y + d * 0.3, d * 0.8, true, false); return; }
   if (v.state === 'husk') {
     ctx.globalAlpha = 0.85;
     ctx.beginPath(); ctx.arc(0, 0, r * 0.62, 0, 7); ctx.fillStyle = '#E4DCCB'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.setLineDash([3, 2]); ctx.stroke(); ctx.setLineDash([]);
@@ -205,6 +206,49 @@ export function drawUsher(ctx, v, x, y, s, phase, wobble, husk) {
   ctx.restore();
 }
 export const tint = TINT;
+// ---------- M4: the lamp, the Moth Choir, the hand from the room above ----------
+// a lamp: a thin post and a round glass head; `on` lights the glass
+export function drawLamp(ctx, x, y, s, on, bent) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, s * 0.07); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -0.7 * s); if (bent) ctx.quadraticCurveTo(0, -0.95 * s, 0.22 * s, -0.92 * s); ctx.stroke();
+  const hx = bent ? 0.24 * s : 0, hy = bent ? -0.84 * s : -0.86 * s;
+  if (on) { ctx.fillStyle = 'rgba(255,236,170,0.35)'; ctx.beginPath(); ctx.arc(hx, hy, 0.42 * s, 0, 7); ctx.fill(); }
+  ctx.beginPath(); ctx.arc(hx, hy, 0.17 * s, 0, 7); fillStroke(ctx, on ? '#FFE7A0' : '#BDB39C', Math.max(1, s * 0.05));
+  ctx.beginPath(); ctx.moveTo(-0.16 * s, 0); ctx.lineTo(0.16 * s, 0); ctx.stroke();
+  ctx.restore();
+}
+// the Moth Choir (a placeholder): a loose cloud of small wings, one more for each Thing inside; faint in the dark, solid in light
+export function drawMoths(ctx, v, x, y, s, phase, husk) {
+  if (husk) { drawLamp(ctx, x, y, s * 1.3, true, false); return; } // its husk is a streetlamp
+  ctx.save(); ctx.translate(x, y);
+  ctx.globalAlpha *= v.solid ? 1 : 0.32;
+  const n = 5 + v.stack.length;
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.4 + phase * 0.7, r = 0.18 * s + (i % 3) * 0.1 * s;
+    const mx = Math.cos(a) * r, my = -0.9 * s + Math.sin(a * 1.3) * r * 0.7;
+    ctx.beginPath(); ctx.ellipse(mx - 0.06 * s, my, 0.08 * s, 0.05 * s, -0.5, 0, 7); ctx.ellipse(mx + 0.06 * s, my, 0.08 * s, 0.05 * s, 0.5, 0, 7);
+    fillStroke(ctx, v.solid ? '#D9CDB4' : '#A9A3B6', Math.max(1, s * 0.035));
+  }
+  ctx.restore();
+}
+// the underside of the hand in the room above, crossing the window toward the cell it will drop on (2 s, before each recorded throw)
+function drawSkyHand(ctx, S, L, V, h) {
+  const p = Math.max(0, Math.min(1, (S.tick + V.alpha - h.from) / (h.at - h.from)));
+  const c = h.roof ? 3 : h.cell % 7, r = h.roof ? 0 : Math.trunc(h.cell / 7);
+  const tx = (c + 0.5) * L.cw, ty = L.sy - L.sill / 2 - (r + 0.5) * L.wch;
+  const x = lerp(-L.cw * 1.5, tx, p), y = lerp(L.skyH * 0.3, ty - L.wch, p);
+  const s = L.cw * 1.6;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, L.W, L.view); ctx.clip();
+  ctx.globalAlpha = (h.rehearsal ? 0.22 : 0.4) * Math.min(1, p * 4, (1 - p) * 6 + 0.3);
+  ctx.fillStyle = '#0E0F14'; ctx.translate(x, y);
+  ctx.beginPath(); ctx.ellipse(0, 0, s * 0.42, s * 0.34, 0, 0, 7); ctx.fill(); // the palm
+  for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(-s * 0.27 + i * s * 0.18, -s * 0.48, s * 0.07, s * 0.22, 0, 0, 7); ctx.fill(); }
+  ctx.beginPath(); ctx.ellipse(s * 0.46, -s * 0.05, s * 0.22, s * 0.07, -0.5, 0, 7); ctx.fill(); // the thumb
+  ctx.restore();
+  // its shadow falling on the target cell
+  ctx.save(); ctx.globalAlpha = 0.25 * p; ctx.fillStyle = '#0E0F14'; ctx.beginPath(); ctx.ellipse(tx, ty + L.wch * 0.3, L.cw * 0.6 * p + 4, L.wch * 0.25, 0, 0, 7); ctx.fill(); ctx.restore();
+}
 
 // ---------- the whole screen ----------
 import { becomeP, wobbleOf, glowOf, stubOf, shakeOf } from './anim.js';
@@ -273,6 +317,13 @@ export function drawScene(ctx, S, L, V) {
   ctx.strokeStyle = 'rgba(39,36,44,0.16)';
   for (let c = 1; c < COLS; c++) { ctx.beginPath(); ctx.moveTo(c * cw, L.tableTop); ctx.lineTo(c * cw, L.tableBottom); ctx.stroke(); }
   for (let r = 1; r < ROWS; r++) { ctx.beginPath(); ctx.moveTo(0, L.tableTop + r * ch); ctx.lineTo(W, L.tableTop + r * ch); ctx.stroke(); }
+  // light: a pale wash on every lit cell, in the window and on the table (M4)
+  const lit = litMap(S);
+  ctx.fillStyle = 'rgba(255,238,175,0.32)';
+  for (let c = 0; c < 56; c++) if (lit[c]) {
+    const [x, y, w, h] = cellRect(L, c, 'table'); ctx.fillRect(x, y, w, h);
+    if (!V.win3d) { const [wx, wy, ww, wh] = cellRect(L, c, 'window'); ctx.fillRect(wx, wy, ww, wh); }
+  }
   // ground fixtures: Yesterday's Doormat (round three). Window: one flat yolk mat lying on the ground across its cells, a low
   // parallelogram with an ink rim and a fringe at each end. Table: a square mat tile in each cell. Both carry two clock hands.
   const mats = {};
@@ -328,7 +379,8 @@ export function drawScene(ctx, S, L, V) {
       const s = cw * FIG_W * sc;
       if (husk(it)) { ctx.save(); ctx.globalAlpha = 0.5; }
       shadow(ctx, px, py, s * 1.4);
-      drawUsher(ctx, it.v, px, py, s, it.v.state === 'walk' ? it.z / U * 6 : 0, wobbleOf(V.anim, it.v.id, V.now), husk(it));
+      if (it.v.kind === 'moths') drawMoths(ctx, it.v, px, py, s, V.now / 300 + it.v.id, husk(it));
+      else drawUsher(ctx, it.v, px, py, s, it.v.state === 'walk' ? it.z / U * 6 : 0, wobbleOf(V.anim, it.v.id, V.now), husk(it));
       if (husk(it)) ctx.restore();
     } else {
       const s = cw * 0.62 * sc * (it.t.fix && it.t.fix.kind === 'Rib Fence' ? 2.4 : 1);
@@ -358,8 +410,16 @@ export function drawScene(ctx, S, L, V) {
     }
     thingAt(ctx, V, it.t, px, py, d, 0, cw);
   }
-  for (const it of vis) { const [px, py] = tableXY(L, it.x, Math.min(it.z, 8 * U - U / 2)); drawVisitorPiece(ctx, it.v, px, py, dv, wobbleOf(V.anim, it.v.id, V.now)); }
+  for (const it of vis) { const [px, py] = tableXY(L, it.x, Math.min(it.z, 8 * U - U / 2)); ctx.save(); if (it.v.kind === 'moths' && !it.v.solid) ctx.globalAlpha = 0.35; drawVisitorPiece(ctx, it.v, px, py, dv, wobbleOf(V.anim, it.v.id, V.now)); ctx.restore(); }
+  // the lamp where it stands: on the table and in the window
+  if (S.lamp && S.lamp.cell >= 0 && !(V.drag && V.drag.active && V.drag.from === 'lamp')) {
+    const on = !S.tools.lamp.sat.length, [x, y, w, h] = cellRect(L, S.lamp.cell, 'table');
+    drawLamp(ctx, x + w * 0.8, y + h * 0.85, h * 0.75, on, S.lamp.bent);
+  }
   ctx.restore();
+  if (!V.win3d && S.lamp && S.lamp.cell >= 0) { const c = S.lamp.cell, [px, py] = windowXY(L, (c % 7 + 0.8) * U, (Math.trunc(c / 7) + 0.3) * U); drawLamp(ctx, px, py, L.cw * 0.7 * depthScale((Math.trunc(c / 7) + 0.3) * U), !S.tools.lamp.sat.length, S.lamp.bent); }
+  // the hand of the room above (rehearsal on night two, before a real echo from night three)
+  if (!V.win3d) for (const h of V.anim.hands) drawSkyHand(ctx, S, L, V, h);
   // landing rings
   for (const r of V.anim.rings) {
     const p = (V.now - r.t0) / 600;
@@ -379,6 +439,8 @@ export function drawScene(ctx, S, L, V) {
   // the one line of words, below the trays
   ctx.fillStyle = 'rgba(242,229,199,0.55)'; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (V.footLine) ctx.fillText(V.footLine, W / 2, L.footY + (L.H - L.footY) / 2);
+  // the night's number (the flat build has no clock face: it sits at the left of the bottom strip, and on the sky)
+  if (!S.over) { ctx.fillStyle = 'rgba(242,229,199,0.8)'; ctx.font = '600 13px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('Night ' + S.night, 12, L.footY + (L.H - L.footY) / 2); }
 }
 
 // two tiny clock hands on a small paper dial (ten past ten, so they never read as a letter); `flat` squashes the dial onto the ground
@@ -392,7 +454,7 @@ function clockHands(ctx, x, y, r, flat) {
   ctx.restore();
 }
 // a Bent shelf's eighth slot is drawn in the tool row's column 5 (an empty outline before), so the seven keep their columns
-export const EIGHTH_COL = 5;
+export const EIGHTH_COL = 5, LAMP_COL = 1;
 function slotBox(L, i) { return i === 7 ? [EIGHTH_COL * L.cw, L.toolY] : [i * L.cw, L.shelfY]; }
 function slotCentre(L, kind, i) { if (kind === 'shelf' && i === 7) return [EIGHTH_COL * L.cw + L.cw / 2, L.toolY + L.tray / 2]; return [i * L.cw + L.cw / 2, (kind === 'shelf' ? L.shelfY : L.toolY) + L.tray / 2]; }
 function drawFlight(ctx, S, L, V, t, f) {
@@ -499,6 +561,13 @@ function drawTrays(ctx, S, L, V) {
     const [ax, ay] = slotCentre(L, 'shelf', a), [qx, qy] = slotCentre(L, 'shelf', b);
     ctx.strokeStyle = `rgba(242,200,75,${0.5 + 0.5 * p})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ax, ay - tray * 0.42); ctx.quadraticCurveTo((ax + qx) / 2, Math.min(ay, qy) - tray * 0.62, qx, qy - tray * 0.42); ctx.stroke();
   }
+  if (S.night >= 2) {
+    // the lamp token in the tool row's column 1: lit when it stands on the board, dark under a sitting Moth Choir
+    const lx = LAMP_COL * cw, sat = S.tools.lamp.sat.length > 0;
+    ctx.fillStyle = 'rgba(242,229,199,0.08)'; ctx.fillRect(lx + 4, toolY + 4, cw - 8, tray - 8);
+    drawLamp(ctx, lx + cw / 2, toolY + tray - 8, tray * 0.7, S.lamp.cell >= 0 && !sat, S.lamp.bent);
+    if (sat) { ctx.fillStyle = 'rgba(20,18,26,0.55)'; ctx.fillRect(lx + 3, toolY + 3, cw - 6, tray - 6); drawMoths(ctx, S.visitors[S.tools.lamp.sat[0]], lx + cw / 2, toolY + tray, tray * 0.6, V.now / 300, false); }
+  }
   const dx = shakeOf(V.anim, 'tool', 0, V.now);
   drawSack(ctx, cw / 2 + dx, toolY + tray / 2, Math.min(cw, tray) * 0.8, S, L);
   if (sat) for (const vid of S.tools.shelf.sat) { const v = S.visitors[vid]; ctx.save(); ctx.fillStyle = 'rgba(20,18,26,0.45)'; ctx.fillRect(0, shelfY, W, tray); ctx.restore(); drawUsher(ctx, v, 3.5 * cw, shelfY + tray - 2, tray * 0.62, 0, wobbleOf(V.anim, vid, V.now), false); }
@@ -528,8 +597,20 @@ function drawAim(ctx, S, L, V) {
   ctx.globalAlpha = 0.95; ctx.fillStyle = 'rgba(242,229,199,0.85)'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.arc(d.puckX, d.puckY, 16, 0, 7); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(d.puckX, d.puckY + 16); ctx.lineTo(d.px, d.py - 18); ctx.strokeStyle = 'rgba(39,36,44,0.4)'; ctx.stroke();
+  if (d.from === 'lamp') {
+    drawLamp(ctx, d.puckX, d.puckY + 12, 26, true, S.lamp.bent);
+    // the patch it will light, previewed on the table (a 3x3 patch, or the whole row when Bent)
+    if (d.cell >= 0) {
+      ctx.fillStyle = 'rgba(255,238,175,0.25)'; const r = Math.trunc(d.cell / 7), c = d.cell % 7;
+      for (let rr = r - 1; rr <= r + 1; rr++) for (let cc = 0; cc < 7; cc++) {
+        if (rr < 0 || rr > 7 || (S.lamp.bent ? rr !== r : Math.abs(cc - c) > 1)) continue;
+        const [x, y, w, h] = cellRect(L, rr * 7 + cc, 'table'); ctx.fillRect(x, y, w, h);
+      }
+    }
+  } else {
   const o = d.thing || { fam: 'Tuber', lineage: [['Tuber', '']], traits: [], mark: -1, fix: null };
   drawForm(ctx, o, d.puckX, d.puckY + 9, 22, 0);
+  }
   ctx.restore();
 }
 // teaching without words: a ghost hand, a ghost finger

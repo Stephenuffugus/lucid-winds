@@ -31,9 +31,12 @@ export function linesForThing(t, S) {
   return out;
 }
 export function linesForVisitor(S, v) {
-  if (v.state === 'husk') return ['The Usher, emptied', 'A signpost: a walker that passes it turns round once.'];
+  const moths = v.kind === 'moths';
+  if (v.state === 'husk') return moths ? ['The Moth Choir, emptied', 'A streetlamp: it lights its cell for good.'] : ['The Usher, emptied', 'A signpost: a walker that passes it turns round once.'];
   const inside = v.stack.map((id) => SHOWN[S.things[id].fam] || S.things[id].fam);
-  return ['The Usher', 'It wants the shelf.', inside.length ? 'Carrying ' + inside.length + ': ' + inside.join(', ') : 'Carrying nothing'];
+  const out = moths ? ['The Moth Choir', 'It wants the lamp. Only solid where light falls.'] : ['The Usher', 'It wants the shelf.'];
+  out.push(inside.length ? 'Carrying ' + inside.length + ': ' + inside.join(', ') : 'Carrying nothing');
+  return out;
 }
 // the sack's panel: what it does, and the Tuber guest's souvenir if one is waiting
 export function linesForSack(S) {

@@ -10,7 +10,7 @@ import { makeWindow3D } from './view3d/window3d.js';
 import { makeSound } from './audio/sound.js'; // sound (imago-sound branch)
 const { tableXY } = project;
 
-export const DEV_LINE = 'In development, M1';
+export const DEV_LINE = 'In development, M4';
 const SAVE_KEY = 'imago.save.v1';
 const TICK_MS = 1000 / 30;
 const AIM_SPEED = 1 / 3;
@@ -21,6 +21,7 @@ const root = document.getElementById('game');
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 const again = document.getElementById('again');
+const nextBtn = document.getElementById('next');
 const panel = makePanel(root);
 // the window in the new 3D look (docs/ART.md). ?flat keeps the plain 2D window; so does a browser without WebGL 2.
 const QS0 = new URLSearchParams(location.search);
@@ -48,6 +49,7 @@ function resize() {
   canvas.style.width = r.width + 'px'; canvas.style.height = r.height + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   L = layout(r.width, r.height);
+  nextBtn.style.top = (L.footY + (L.H - L.footY - 48) / 2) + 'px';
   again.style.top = (L.footY + (L.H - L.footY - 48) / 2) + 'px'; // the bottom strip, under every slot (round three)
   if (win) win.resize(L);
 }
@@ -62,6 +64,7 @@ const api = {
   closePanel: () => panel.hide(),
   inspect(o) {
     if (o.sack) panel.show(L, linesForSack(S));
+    else if (o.lamp) panel.show(L, ['The lamp', S.lamp.bent ? 'Bent: it lights a whole row.' : 'It lights the cells around it.', S.tools.lamp.sat.length ? 'The Moth Choir is sitting on it.' : 'Drag it onto the table.']);
     else if (o.thing) panel.show(L, linesForThing(S.things[o.thing], S));
     else if (o.visitor) panel.show(L, linesForVisitor(S, S.visitors[o.visitor]));
   },
@@ -124,6 +127,9 @@ function frame(now) {
   }
   updateTeach(now);
   again.style.display = S.over ? 'block' : 'none';
+  const canNext = S.over && S.night < 7;
+  nextBtn.style.display = canNext ? 'block' : 'none';
+  again.style.right = canNext ? 'calc(50% + 4px)' : '12px'; // at dawn: Next night beside Again (after night seven, only Again)
   const V = { now, alpha: Math.min(1, acc / TICK_MS), prev, anim: A, drag, teach, footLine: S.over ? '' : DEV_LINE, win3d: win && !win.isOff() ? win : null };
   if (V.win3d) win.render(S, L, V);
   drawScene(ctx, S, L, V);
@@ -132,6 +138,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+nextBtn.addEventListener('click', () => { if (!sim.check(S, { k: 'next' })) return; pending = [{ k: 'next' }]; runTick(); prev.clear(); acc = 0; teach.hand = null; teach.finger = null; persist(); });
 again.addEventListener('click', () => { S = fresh((S.seed + 1) >>> 0); A = makeAnim(); prev.clear(); pending = []; acc = 0; teach.nextHandAt = 0; teach.hand = null; teach.finger = null; persist(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); else last = performance.now(); });
 window.addEventListener('pagehide', persist);
