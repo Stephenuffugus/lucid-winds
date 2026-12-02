@@ -6,9 +6,9 @@
 <title>Diggy Critters</title>
 <meta name="description" content="A cozy dig-and-build game with critters you can invent.">
 <meta name="theme-color" content="#2f9fe0">
-<link rel="manifest" href="./manifest.webmanifest?v=20261201d16">
-<link rel="icon" href="./icon-192.png?v=20261201d16">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261201d16">
+<link rel="manifest" href="./manifest.webmanifest?v=20261201e03">
+<link rel="icon" href="./icon-192.png?v=20261201e03">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261201e03">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;touch-action:none;overscroll-behavior:none}
@@ -240,6 +240,13 @@ body.sb .zb{display:flex}body.sb #cross{display:none}
 #viewb.top{background:rgba(255,216,74,.6)}
 body.hero .zb{display:none!important}
 @media (hover:hover) and (pointer:fine){.pc{display:list-item}.ph{display:none}.rb,#pad{display:none!important}}
+#wishb,#awayb{position:fixed;z-index:6;display:none;gap:6px;padding:6px 8px;background:#fffaf0;border:3px solid #3b2a1a;border-radius:16px;transform:translate(-50%,-100%);pointer-events:none;box-shadow:0 3px 0 rgba(59,42,26,.25)}
+#wishb:after,#awayb:after{content:'';position:absolute;left:50%;bottom:-11px;margin-left:-8px;border:8px solid transparent;border-top-color:#3b2a1a;border-bottom:0}
+#wishb .wp,#awayb .wp{position:relative;width:48px;height:48px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:#fff}
+#wishb .wp.ok{background:#e4f8e8}#wishb .tk{position:absolute;right:-6px;top:-6px;line-height:0}
+#wishb .wp.miss{animation:wmiss 1s ease-in-out infinite}#bedsigns .bsign{position:fixed;z-index:5;display:none;transform:translate(-50%,-100%);pointer-events:none;padding:2px 9px;font:700 13px/1.3 system-ui,sans-serif;color:#4a2c12;background:#e8b05c;border:2px solid #8a5a2e;border-radius:6px;box-shadow:0 2px 0 rgba(59,42,26,.3);white-space:nowrap}
+@keyframes wmiss{50%{transform:scale(1.14)}}
+@media (prefers-reduced-motion:reduce){#wishb .wp.miss{animation:none;outline:3px solid #e8553d}}
 </style>
 </head>
 <body>
@@ -286,7 +293,7 @@ body.hero .zb{display:none!important}
 <script>
 (()=>{'use strict';
 // ONE switch for the "In development" line on the start card: set IN_DEV to '' to hide it
-const VERSION='0.4 (1 Dec 2026)',IN_DEV='In development · version '+VERSION;
+const VERSION='0.5 (1 Dec 2026)',IN_DEV='In development · version '+VERSION;
 // ONE switch for the designer's credit on the start card: '' hides it (and then no name is in this file);
 // to show it, set SHOW_CREDIT to the credit line the owner chooses (no name is written in any file)
 const SHOW_CREDIT='';
@@ -297,21 +304,21 @@ const YMAX=2048;
 const AIR=0,GRASS=1,DIRT=2,STONE=3,SAND=4,WOOD=5,LEAF=6,COAL=7,GOLD=8,GEM=9,ROCK=10,PLANK=11,BRICK=12,WATER=13,LAMP=14,RED=15,BLUE=16,PURP=17,
  COBBLE=18,SBRICK=19,GLASS=20,ROOF=21,SHELF=22,CHEST=23,FLR=24,FLOWY=25,TALLG=26,SNOWG=27,ICE=28,CACTUS=29,PINE=30,BEDB=31,YEL=32,GRN=33,WHITE=34,PUMP=35,MUSH=36,
  DOOR=37,DOORO=38,LADDER=39,FENCE=40,CRYSTAL=41,CRYSP=42,HAY=43,MBRICK=44,SANDB=45,CGLASS=46,CARPET=47,SLAB=48,SHELF2=49,MELON=50,CAKE=51,BOOM=52,FARM=53,
- WHEAT1=54,WHEAT2=55,WHEAT3=56,CARROT1=57,CARROT2=58,CARROT3=59,SPRING=60,GCHEST=61,CLOUD=62,CB0=63,GSTART=71,GFIN=72,GCHECK=73,COIN=74,BOUNCY=75,OOPS=76,PETBED=77,KEEP=78,NOTE0=79,LILY=87,NB=88;
+ WHEAT1=54,WHEAT2=55,WHEAT3=56,CARROT1=57,CARROT2=58,CARROT3=59,SPRING=60,GCHEST=61,CLOUD=62,CB0=63,GSTART=71,GFIN=72,GCHECK=73,COIN=74,BOUNCY=75,OOPS=76,PETBED=77,KEEP=78,NOTE0=79,LILY=87,CBED=88,NB=89;
 // tiles: [top, side, bottom]  (atlas is 8 columns x 16 rows of 16px tiles)
 const TILES=[null,[0,1,2],[2,2,2],[3,3,3],[4,4,4],[6,5,6],[7,7,7],[8,8,8],[9,9,9],[10,10,10],[11,11,11],[12,12,12],[13,13,13],[14,14,14],[15,15,15],[17,17,17],[18,18,18],[19,19,19],
  [20,20,20],[21,21,21],[22,22,22],[23,23,23],[12,24,12],[26,41,26],[27,27,27],[28,28,28],[29,29,29],[30,31,2],[32,32,32],[34,33,34],[35,35,35],[36,37,12],[38,38,38],[39,39,39],[40,40,40],[44,43,44],[42,42,42],
  [12,45,12],[12,45,12],[46,46,46],[73,47,73],[48,48,48],[49,49,49],[50,51,50],[52,52,52],[53,54,53],[55,55,55],[56,56,56],[57,58,57],[12,59,12],[60,61,60],[62,63,12],[64,65,64],[66,2,2],
  [67,67,67],[68,68,68],[69,69,69],[70,70,70],[71,71,71],[72,72,72],[74,75,3],[77,76,77],[78,78,78],
- [79,79,79],[80,80,80],[81,81,81],[82,82,82],[83,83,83],[84,84,84],[85,85,85],[86,86,86],[87,94,94],[88,88,88],[89,94,94],[90,90,90],[91,92,92],[93,93,93],[95,95,95],[96,97,96],[98,98,98],[99,99,99],[100,100,100],[101,101,101],[102,102,102],[103,103,103],[104,104,104],[105,105,105],[117,117,117]];
+ [79,79,79],[80,80,80],[81,81,81],[82,82,82],[83,83,83],[84,84,84],[85,85,85],[86,86,86],[87,94,94],[88,88,88],[89,94,94],[90,90,90],[91,92,92],[93,93,93],[95,95,95],[96,97,96],[98,98,98],[99,99,99],[100,100,100],[101,101,101],[102,102,102],[103,103,103],[104,104,104],[105,105,105],[117,117,117],[118,119,119]];
 const PLACE=[GRASS,DIRT,STONE,COBBLE,SAND,WOOD,PLANK,BRICK,SBRICK,MBRICK,SANDB,SLAB,GLASS,CGLASS,ROOF,LEAF,PINE,LAMP,CRYSTAL,CRYSP,DOOR,LADDER,FENCE,SHELF,SHELF2,CHEST,BEDB,CARPET,HAY,
- RED,YEL,GRN,BLUE,PURP,WHITE,SNOWG,ICE,WATER,LILY,CACTUS,PUMP,MELON,CAKE,BOOM,CLOUD,SPRING,GSTART,GCHECK,GFIN,COIN,BOUNCY,OOPS,CB0,CB0+1,CB0+2,CB0+3,CB0+4,CB0+5,CB0+6,CB0+7,FLR,FLOWY,TALLG,MUSH,PETBED,KEEP,NOTE0,NOTE0+1,NOTE0+2,NOTE0+3,NOTE0+4,NOTE0+5,NOTE0+6,NOTE0+7];
+ RED,YEL,GRN,BLUE,PURP,WHITE,SNOWG,ICE,WATER,LILY,CACTUS,PUMP,MELON,CAKE,BOOM,CLOUD,SPRING,GSTART,GCHECK,GFIN,COIN,BOUNCY,OOPS,CB0,CB0+1,CB0+2,CB0+3,CB0+4,CB0+5,CB0+6,CB0+7,FLR,FLOWY,TALLG,MUSH,PETBED,CBED,KEEP,NOTE0,NOTE0+1,NOTE0+2,NOTE0+3,NOTE0+4,NOTE0+5,NOTE0+6,NOTE0+7];
 const NAMES={[GRASS]:'Grass',[DIRT]:'Dirt',[STONE]:'Stone',[COBBLE]:'Cobble',[SAND]:'Sand',[WOOD]:'Wood log',[PLANK]:'Planks',[BRICK]:'Bricks',[SBRICK]:'Stone bricks',[MBRICK]:'Mossy bricks',
  [SANDB]:'Sandstone',[SLAB]:'Step slab',[GLASS]:'Glass',[CGLASS]:'Rainbow glass',[ROOF]:'Roof tiles',[LEAF]:'Leaves',[PINE]:'Pine needles',[LAMP]:'Lamp',[CRYSTAL]:'Sky crystal',[CRYSP]:'Pink crystal',
  [DOOR]:'Door',[LADDER]:'Ladder',[FENCE]:'Fence',[SHELF]:'Bookshelf',[SHELF2]:'Jar shelf',[CHEST]:'Chest',[BEDB]:'Bed',[CARPET]:'Rug',[HAY]:'Hay bale',[RED]:'Red block',[YEL]:'Yellow block',
  [GRN]:'Green block',[BLUE]:'Blue block',[PURP]:'Purple block',[WHITE]:'White block',[SNOWG]:'Snowy grass',[ICE]:'Ice',[CACTUS]:'Cactus',[PUMP]:'Pumpkin',[MELON]:'Melon',[CAKE]:'Cake',
  [BOOM]:'Boom Block',[FLR]:'Red flower',[FLOWY]:'Yellow flower',[TALLG]:'Tall grass',[MUSH]:'Mushroom',[FARM]:'Farm dirt',[CLOUD]:'Cloud block',[SPRING]:'Stone Spring',[GCHEST]:'Treasure chest',
- [GSTART]:'Start block',[GFIN]:'Finish block',[GCHECK]:'Checkpoint',[COIN]:'Coin',[BOUNCY]:'Bouncy pad',[OOPS]:'Oops block',[PETBED]:'Pet bed',[KEEP]:'Keepsake chest'};
+ [GSTART]:'Start block',[GFIN]:'Finish block',[GCHECK]:'Checkpoint',[COIN]:'Coin',[BOUNCY]:'Bouncy pad',[OOPS]:'Oops block',[PETBED]:'Pet bed',[CBED]:'Critter bed',[KEEP]:'Keepsake chest'};
 for(let i=0;i<8;i++)NAMES[CB0+i]='My block '+(i+1);
 NAMES[WATER]='Water';NAMES[LILY]='Lily pad';
 const SOLFA=['Do','Re','Mi','Fa','So','La','Ti','high Do'],NOTEF=[261.63,293.66,329.63,349.23,392,440,493.88,523.25];
@@ -321,13 +328,13 @@ const SOLID=new Uint8Array(NB).fill(1),OPAQUE=new Uint8Array(NB).fill(1),PLANT=n
 for(const b of[FLR,FLOWY,TALLG,MUSH,WHEAT1,WHEAT2,WHEAT3,CARROT1,CARROT2,CARROT3]){PLANT[b]=1;SOLID[b]=0;OPAQUE[b]=0;HARD[b]=1}
 SOLID[AIR]=SOLID[WATER]=0;OPAQUE[AIR]=OPAQUE[WATER]=OPAQUE[GLASS]=0;
 // SHAPE: 1 half slab, 2 thin rug, 3 ladder panel, 4 open door panel
-SHAPE[SLAB]=1;SHAPE[CARPET]=2;SHAPE[PETBED]=2;SHAPE[LADDER]=3;SHAPE[DOORO]=4;SHAPE[COIN]=5; // 5 = not meshed, drawn as a spinning coin
-for(const b of[CARPET,LADDER,DOORO,COIN,PETBED])SOLID[b]=0;
-for(const b of[SLAB,CARPET,LADDER,DOORO,FENCE,CGLASS,COIN,PETBED,LILY])OPAQUE[b]=0;
+SHAPE[SLAB]=1;SHAPE[CARPET]=2;SHAPE[PETBED]=2;SHAPE[CBED]=2;SHAPE[LADDER]=3;SHAPE[DOORO]=4;SHAPE[COIN]=5; // 5 = not meshed, drawn as a spinning coin
+for(const b of[CARPET,LADDER,DOORO,COIN,PETBED,CBED])SOLID[b]=0;
+for(const b of[SLAB,CARPET,LADDER,DOORO,FENCE,CGLASS,COIN,PETBED,CBED,LILY])OPAQUE[b]=0;
 SHAPE[LILY]=6; // 6 = a lily pad: it lives in the top water cell, the water is drawn around it and you can stand on it
 EMIT[LAMP]=EMIT[CRYSTAL]=EMIT[CRYSP]=1;
 const HALF=SHAPE.map(s=>s===1?1:0);
-for(const b of[LEAF,PINE,HAY,CARPET,LADDER,CAKE,BOOM,CLOUD,GCHEST,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,PETBED,LILY])HARD[b]=1;
+for(const b of[LEAF,PINE,HAY,CARPET,LADDER,CAKE,BOOM,CLOUD,GCHEST,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,PETBED,CBED,LILY])HARD[b]=1;
 for(let i=0;i<8;i++)HARD[CB0+i]=2;
 for(let i=0;i<8;i++)HARD[NOTE0+i]=2;
 for(const b of[GRASS,DIRT,SAND,SNOWG,RED,BLUE,PURP,YEL,GRN,WHITE,CACTUS,GLASS,PUMP,LAMP,BEDB,ICE,DOOR,DOORO,FENCE,CGLASS,SHELF2,MELON,FARM])HARD[b]=2;
@@ -337,8 +344,8 @@ const isCrop=b=>b>=WHEAT1&&b<=CARROT3;
 // items (non-block things) use negative ids in inventory/hotbar
 const ITEMS={'-1':{n:'Apple',e:'🍎',food:3},'-2':{n:'Bread',e:'🍞',food:4},'-3':{n:'Carrot',e:'🥕',food:2},'-4':{n:'Melon slice',e:'🍉',food:2},
  '-5':{n:'Wheat',e:'🌾',food:0},'-6':{n:'Wheat seeds',e:'🌱',badge:'🌾',plant:WHEAT1},'-7':{n:'Carrot seeds',e:'🌱',badge:'🥕',plant:CARROT1},'-8':{n:'Critter cookie',e:'🍪',food:1,treat:1},
- '-9':{n:'Bucket',e:'🪣',bucket:1,get badge(){return gst&&gst.bk?'💧':''}}};
-const ITEM_ORDER=[-1,-2,-3,-4,-8,-6,-7,-5,-9];
+ '-10':{n:'Fish',e:'🐟',food:2},'-9':{n:'Bucket',e:'🪣',bucket:1,get badge(){return gst&&gst.bk?'💧':''}}};
+const ITEM_ORDER=[-1,-2,-3,-4,-10,-8,-6,-7,-5,-9];
 const BUCKET=-9;
 const TIERS=[{n:'Starter pickaxe',s:''},{n:'Wood pickaxe',s:'W'},{n:'Stone pickaxe',s:'S'},{n:'Gold pickaxe',s:'G'},{n:'Gem pickaxe',s:'💎'}];
 const $=id=>document.getElementById(id);
@@ -953,6 +960,10 @@ let atlasPx;
   for(let i=0;i<8;i++)tile(98+i,(x,y)=>{const head=Math.hypot(x-6,(y-10.5)*1.2)<2.2,stem=x>=7&&x<=8&&y>=3&&y<=10,flag=y>=3&&y<=4&&x>=8&&x<=11;return head||stem||flag?[255,255,250]:bord(x,y)?MB[i].map(v=>v*.7):n(MB[i],10)});
   // pet bed: a round cushion with a paw print
   tile(95,(x,y)=>{const r=Math.hypot(x-7.5,y-7.5),paw=Math.hypot(x-7.5,y-9)<2.2||[[4.6,5.4],[7.5,4.2],[10.4,5.4]].some(p=>Math.hypot(x-p[0],y-p[1])<1.2);return r>7.6?[150,96,60]:r>6.2?n([196,120,150],8):paw?[226,112,150]:n([252,206,222],6)});
+  // (0.5) the critter bed: a blue blanket with a cream pillow at the head, from above; its side is the honey wood frame
+  tile(118,(x,y)=>{if(x===0||x===15||y===0||y===15)return[188,128,62];if(y>=2&&y<=5&&x>=3&&x<=12)return(y===5||x===3||x===12)?[222,206,170]:[255,248,232];
+    if(y>=7)return(y===7)?[70,104,200]:((x+y)%4<2?[98,142,236]:[120,162,246]);return[232,176,92]});
+  tile(119,(x,y)=>y<=3?[98,142,236]:y===4?[70,104,200]:(y>=13||x===0||x===15)?[188,128,62]:[232,176,92]);
   // ===== THE TOY BOX: one storybook palette, flat painted shapes, no pixel noise (29 Nov, round two) =====
   const TP={grass:[126,206,82],grassL:[170,230,112],grassD:[88,166,74],earth:[214,150,96],earthL:[236,184,132],earthD:[172,108,74],
     stone:[170,164,198],stoneL:[200,196,224],stoneD:[128,122,164],honey:[232,176,92],honeyD:[188,128,62],pale:[246,226,186],
@@ -1389,7 +1400,11 @@ const SPECIES=[
  {n:'Frog',e:'🐸',say:'Ribbit!',bw:.34,bh:.2,bl:.36,leg:.08,hs:.24,body:[.35,.75,.3],head:[.4,.8,.33],legc:[.3,.65,.25],speed:1.2,hop:1},
  {n:'Blorp',e:'👾',say:'Blorp blorp!',bw:.55,bh:.5,bl:.55,leg:.12,hs:.3,body:[.62,.36,.9],head:[.7,.45,.95],legc:[.45,.25,.7],speed:.8,hop:1},
  {n:'Bunny',e:'🐰',say:'Sniff sniff!',bw:.26,bh:.24,bl:.4,leg:.1,hs:.22,body:[.86,.8,.72],head:[.9,.85,.78],legc:[.8,.74,.66],speed:1.6,hop:1},
- {n:'Penguin',e:'🐧',say:'Honk!',bw:.34,bh:.5,bl:.3,leg:.08,hs:.28,body:[.12,.13,.18],head:[.12,.13,.18],legc:[.95,.6,.1],speed:.8,two:1,up:1}];
+ {n:'Penguin',e:'🐧',say:'Honk!',bw:.34,bh:.5,bl:.3,leg:.08,hs:.28,body:[.12,.13,.18],head:[.12,.13,.18],legc:[.95,.6,.1],speed:.8,two:1,up:1},
+ // 0.5: kinds that live only as block critters (bought models): the owl under the trees, the duck by the water, the hedgehog in the meadow
+ {n:'Owl',e:'🦉',say:'Hoo hoo!',bw:.4,bh:.5,bl:.3,leg:.08,hs:.3,body:[.45,.22,.15],head:[.45,.22,.15],legc:[1,.5,.1],speed:.8,vox:'owl'},
+ {n:'Duck',e:'🦆',say:'Quack quack!',bw:.36,bh:.32,bl:.45,leg:.12,hs:.24,body:[.99,.8,.24],head:[.99,.8,.24],legc:[1,.55,.1],speed:1,vox:'duck',paddle:1},
+ {n:'Hedgehog',e:'🦔',say:'Snuffle snuffle!',bw:.38,bh:.28,bl:.6,leg:.06,hs:.22,body:[.42,.26,.16],head:[.85,.55,.3],legc:[.3,.2,.15],speed:.9,vox:'hedgehog'}];
 const VILLAGER={n:'Villager',e:'🧑‍🌾',bw:.42,bh:.6,bl:.26,leg:.6,hs:.38,body:[.3,.5,.8],head:[.97,.8,.56],legc:[.3,.25,.2],speed:1,two:1,up:1};
 const GLOOP={n:'Gloop',e:'👻',bw:.62,bh:.55,bl:.62,leg:.04,hs:0,body:[.24,.1,.34],head:[0,0,0],legc:[.16,.06,.24],speed:2.2,hop:1};
 const FISH={n:'Fish',e:'🐟',say:'Blub blub!',bw:.12,bh:.2,bl:.38,leg:0,hs:0,body:[.95,.55,.2],speed:1.1,swim:1};
@@ -1401,7 +1416,7 @@ const MAXPETS=6;
 const PETNAMES=['Pudding','Buttons','Sprinkles','Biscuit','Noodle','Pickle','Muffin','Pebble','Sunny','Bubbles','Waffles','Peanut','Daisy','Ziggy','Coco','Jellybean','Marshmallow','Tofu','Pip','Clover','Snowball','Rusty','Honey','Mochi'];
 const petName=a=>a.nm>=0&&a.nm<PETNAMES.length?PETNAMES[a.nm]:a.sp.n;
 let animals=[],anId=0;
-const ALLSP=[...SPECIES,VILLAGER,GLOOP,FISH,BFLY];
+const ALLSP=[...SPECIES.slice(0,9),VILLAGER,GLOOP,FISH,BFLY,...SPECIES.slice(9)];
 const ANCAP={normal:34,sky:3,one:0,flat:14},BFCAP={normal:10,sky:2,one:0,flat:6};
 const ROBES=[[.3,.5,.8],[.75,.3,.3],[.3,.65,.4],[.7,.55,.2],[.55,.35,.7]];
 // colours come from a small index (a.ci) so friends in a room see the same villager, fish and butterfly colours
@@ -1416,10 +1431,11 @@ function spawnAnimals(){
     let sp;
     if(t===SNOWG)sp=SPECIES[[8,8,4,7][animals.length%4]];else if(t===GRASS||(game==='card'&&G.world==='flat'&&SOLID[t]))sp=SPECIES[animals.length%8];else continue;
     // critters you saved in the Critter Maker also live wild in your worlds
+    if(t===GRASS){const nk=newKindAt(x,h,z);if(nk)sp=nk}
     if(crits.length&&(RUL.crit===3||Math.random()<.2))sp=spFromCode(crits[Math.floor(Math.random()*crits.length)])||sp;
-    animals.push(mk(sp,x+.5,h+1,z+.5));
+    animals.push(maybeToy(mk(sp,x+.5,h+1,z+.5)));
   }
-  for(const v of villages)for(const hs of v.houses){const a=mk(VILLAGER,hs.dx+.5,topSolid(hs.dx,hs.dz-1)+1,hs.dz-.5);a.ci=Math.floor(Math.random()*5);tint(a);animals.push(a)}
+  for(const v of villages)for(const hs of v.houses){const a=mk(VILLAGER,hs.dx+.5,topSolid(hs.dx,hs.dz-1)+1,hs.dz-.5);a.ci=Math.floor(Math.random()*5);tint(a);animals.push(maybeToy(a))}
   // fish in deeper water, butterflies over the grass
   // (lane 3a) fish live in every body of water at any height: find the top water cell of every column, group them into ponds, lakes and seas,
   // and give each body its share of fish (at least one), deeper water first
@@ -1432,13 +1448,18 @@ function spawnAnimals(){
    for(const cells of bodies){if(fish>=18)break;let n=Math.max(1,Math.min(Math.floor(cells.length/6),Math.round(14*cells.length/Math.max(1,tot))));
      const deep=cells.filter(c=>getBlock(c%W,sy[c]-1,(c-c%W)/W)===WATER),shallow=cells.filter(c=>getBlock(c%W,sy[c]-1,(c-c%W)/W)!==WATER);
      while(n-->0&&fish<18&&deep.length+shallow.length){const L=deep.length?deep:shallow,c=L.splice(Math.floor(Math.random()*L.length),1)[0],x=c%W,z=(c-x)/W,y=sy[c];
-       const a=mk(FISH,x+.5,L===deep?y-.85+Math.random()*.45:y+.08+Math.random()*.3,z+.5);a.ci=fish%5;tint(a);animals.push(a);fish++}}}
+       const a=mk(FISH,x+.5,L===deep?y-.85+Math.random()*.45:y+.08+Math.random()*.3,z+.5);a.ci=fish%5;tint(a);animals.push(maybeToy(a));fish++}}}
   let bf=0;tries=0;
   while(bf<BFCAP[G.world]&&tries++<5000){const x=4+Math.floor(Math.random()*(W-8)),z=4+Math.floor(Math.random()*(D-8)),h=heights[z*W+x];
-    if(getBlock(x,h,z)===GRASS&&getBlock(x,h+1,z)!==WATER){const a=mk(BFLY,x+.5,h+2.2,z+.5);a.hx=x+.5;a.hz=z+.5;a.ci=bf%4;tint(a);animals.push(a);bf++}}
+    if(getBlock(x,h,z)===GRASS&&getBlock(x,h+1,z)!==WATER){const a=mk(BFLY,x+.5,h+2.2,z+.5);a.hx=x+.5;a.hz=z+.5;a.ci=bf%4;tint(a);animals.push(maybeToy(a));bf++}}
 }
+// where the new kinds live: a duck on the grass by water, an owl under a tree, now and then a hedgehog in the meadow
+function newKindAt(x,h,z){let wet=false;for(let dz=-2;dz<=2&&!wet;dz++)for(let dx=-2;dx<=2;dx++)if(getBlock(x+dx,h,z+dz)===WATER){wet=true;break}
+  if(wet&&Math.random()<.35)return SPECIES[10];
+  for(let y=h+2;y<h+10;y++)if(getBlock(x,y,z)===LEAF){return Math.random()<.3?SPECIES[9]:null}
+  return Math.random()<.05?SPECIES[11]:null}
 function addPets(list){if(!Array.isArray(list))return;for(const p of list){const sp=p.c?spFromCode(p.c):SPECIES[p.s];if(!sp||!isFinite(p.x)||!isFinite(p.y)||!isFinite(p.z))continue;
-  const a=mk(sp,Math.max(1,Math.min(W-1,p.x)),Math.max(1,Math.min(YMAX-2,p.y)),Math.max(1,Math.min(D-1,p.z)));a.pet=!p.w;a.kept=!!p.w;a.hi=true;a.job=(!p.w&&p.j>0&&p.j<JOBS.length)?p.j|0:0;a.stay=!!p.st;a.nm=(p.nm>=0&&p.nm<PETNAMES.length)?p.nm|0:-1;a.sit=!!p.si;
+  const a=mk(sp,Math.max(1,Math.min(W-1,p.x)),Math.max(1,Math.min(YMAX-2,p.y)),Math.max(1,Math.min(D-1,p.z)));a.pet=!p.w;a.kept=!!p.w;a.hi=true;a.job=(!p.w&&p.j>0&&p.j<JOBS.length)?p.j|0:0;a.stay=!!p.st;a.nm=(p.nm>=0&&p.nm<PETNAMES.length)?p.nm|0:-1;a.sit=!!p.si;if(typeof p.ty==='string'&&VOXNM[p.ty]&&VOXSP[sp.n]===p.ty)a.toy=p.ty;
     // the command it was told (older saves: sit and stay flags only)
     const okV=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);a.cmd=(p.cm>=1&&p.cm<=4)?p.cm|0:a.sit?CMD.SIT:a.stay?CMD.STAY:0;if(a.kept&&!a.cmd)a.cmd=CMD.STAY;a.atHome=!!p.ah;if(okV(p.hm))a.home=p.hm.slice();if(okV(p.n))a.nest=p.n.slice();
     if(a.cmd===CMD.HOME&&!a.home)a.home=nestOf(a).slice();if(a.cmd===CMD.SIT){a.sit=true;a.stay=true}else if(a.cmd===CMD.STAY){a.stay=true;a.sit=false}else if(a.cmd===CMD.FOL){a.stay=false;a.sit=false}animals.push(a)}}
@@ -1490,7 +1511,9 @@ function stepAnimal(a,dt){
   if(a.hostile){const dx=P.x-a.x,dz=P.z-a.z,dd=Math.hypot(dx,dz);a.heading=Math.atan2(dx,dz);a.moving=dd>.7;a.timer=1;
     if(a.kb>0){a.kb-=dt;a.heading+=Math.PI;sp=5;a.moving=true}
     else if(dd<.95&&Math.abs(P.y-a.y)<1.7&&a.cool<=0){hurt(1);a.cool=1.3}}
+  else if(a.visit){visitStep(a,dt)}
   else if((jm=cmdStep(a,dt))>=0){sp*=jm}
+  else if(a.res&&(jm=resStep(a,dt))>=0){sp*=jm||1}
   else if(a.pet&&!a.stay&&(jm=petJob(a,dt))){sp*=jm}
   else if(a.pet&&a.bed&&goBed(a,dt)){}
   else if(a.pet&&a.stay){if(a.timer<=0){a.moving=false;a.timer=2}}
@@ -1507,7 +1530,7 @@ function stepAnimal(a,dt){
     else if(SOLID[ahead]){
       if(ahead!==FENCE&&!solidAt(fx,fy+1,fz)&&!solidAt(bx,fy+1,bz)&&!(a.sp.up&&solidAt(fx,fy+2,fz))){if(a.ground||wet)a.vy=6.8}
       else if(!a.hostile){a.heading+=2+Math.random()*2;a.timer=Math.max(a.timer,.6)}
-    }else if(!wet&&!a.hostile&&!a.pet&&a.cmd!==CMD.FOL&&(ahead===WATER||getBlock(fx,fy-1,fz)===WATER)){a.heading+=2.5+Math.random()}
+    }else if(!wet&&!a.hostile&&!a.pet&&!a.sp.paddle&&a.cmd!==CMD.FOL&&(ahead===WATER||getBlock(fx,fy-1,fz)===WATER)){a.heading+=2.5+Math.random()}
     // on sky islands nobody walks off the edge
     else if(voidW&&!a.hostile&&!solidAt(fx,fy-1,fz)&&!solidAt(fx,fy-2,fz)&&!solidAt(fx,fy-3,fz)&&!solidAt(fx,fy-4,fz)){a.heading+=2.5+Math.random();a.timer=Math.max(a.timer,.5)}
     else{a.x=nx;a.z=nz;if(a.sp.hop&&a.ground)a.vy=5}
@@ -1542,6 +1565,93 @@ function cube(x,y,z,h,c){const em=c[0]>1.5;
   for(let f=0;f<6;f++){const F=FACES[f],s=em?1:F.s,cc=F.c;for(let j=0;j<6;j++){const p=cc[ORD[j]];dv(x+(p[0]-.5)*h,y+(p[1]-.5)*h,z+(p[2]-.5)*h,c[0]*s,c[1]*s,c[2]*s)}}}
 const BLK=[.06,.06,.08],WHT=[.97,.97,.95],GLOW=[3,2.95,2.3],HEART=[2.98,2.3,2.45],CHEEK=[1,.6,.68],STRAW=[.95,.82,.46];
 let nowS=0;
+/*VOX-BEGIN*/const VOXD=[{"k":"pig","m16":{"s":[7,16,14],"p":"f88c9a6fbf0c100a096f452bf8407290d514533012f68896","r":"FcUAxQFxAHDEFnDEAHDEAcUAxRsWHQAdAeEA4RbhAOEBHQAdGxYdAB0B4QDhFuEA4QEdAB0bDyABHeMA5AHkARzjARzjAeQBHeMAIBsIIAEg4AAg4ADlAOUA5QDlAOUAIAEgASACHhAgASDgACDgAOUA5QDlAOUA5QAgASABIAKOAx4DHOECIAEg4AAg4ADlAOUA5BwA5QDlACABIAEdjRwCHI0D4B0DHOECIAEg4AAg4ADlAOUA5QDlAOUh4CIBHAAcFyAB5AHkAeQB5AHkAeQB4BziAB3jHOCMAozgGwgeAiAB5AHkAeQBIAcc4ALgHeAC4BwbDh/gAeQB5AHkAR/gGxsJHgLkAh4D4gMeGxsKHgPiAx4D4gMeGxsR4ADgBDgFOAXgGxsaOBsbGwWoBKg4qASoGxA=","f":{"ye":7,"ex":[1.82,5.18],"ez":[12,12],"ew":1.54,"w":7,"cx":3.5,"mz":14,"muz":true}},"m12":{"s":[5,12,10],"p":"f88c9a70bd0c150f0f603416f8487692da1bac6768f68897","r":"CcRwAHEAcABxCXEAcRgdABziAOEFHADgAOAcABzgABwAHBAeAOgc7iAOJOAf7yAAHgEeAuABJPQgAMUcAY4BHOAcAB3gIeAf7yUAHOAcCuAe5R/qHeEcjBwAHIwPHgDuAB4FHAIcFB3gAR4B4gEeGwMc4BwBHgHiAhwbCjgbE6oCqBU=","f":{"ye":6,"ex":[1.3,3.7],"ez":[9,9],"ew":1.1,"w":5,"cx":2.5,"mz":10,"muz":false}}},{"k":"cow","m16":{"s":[11,16,22],"p":"e5d4bb925027ceb093eddec7723516f9b1a7bc88569f5a30","r":"GwZyAHIDxRwAxgPGAFQdGxsYxRwAcMQcA8UcAMYDxgDGGxsbEnIAcgMeAHEcA3AdAHAdGxsYcBxwAB4DcRwAcgPFcABwxRsbGxJxVABUcQNxHABxHANxHABwHRsbGHAdAB4DcgBxHANyAHIbGxo5EXBVAFVwAx4AcRwDcgBwHRsbGB1wAB4DcRwAcRwEcQByGxsOyAXFOMUPcB0AcBxwAx4AHgNyAHAccBsbGHAccABwHQNxHAByBHEAchsbDsgFxTjFD3EecQPGcwN1xANUcxxwBHQFOHLgBThy4AVUclQFcxwExHQcA3VUA3YDcI1wjXAbGxsSOHTgA+YDPeADWRwEcxwF5AU74AU7xAVzHATlHANZ4APJVAOOcI1wGxsbEuFy4QPmAz3gA+UcAyIDPVQD5gNZcAM9HAPlHANZ4APJVAONcowcGxsbEuA4cjjgAyHEAyIDdRwDPVQDPeADPeADPeADdRwDyRwDyVQDdVQDdgR0BXQFdAWsBawFrBsAqgUcdMQDWeADyeADIgM94APmA+YD5gPlHAMhVANZ4AMhVAN2BHQFcxwFdAWsBawFrAaqBhyqxAUdVBxUBCHEAz3gAz3gAyHgA1kcA+YD5gPmA3UcAz3gA+YD5VQEcxwFcxwFcxwFcxwFcxwFqRypBawGqgYcVRxUEFYccAVUHlQFVRxVBRxXBR3gHQUc4hwFHOJUBRxU4B0FIAUc4hwFHOIcBVgFcxwFcxwFcxwFcxwGcRwbGxsbGxsOIAVzHAQhcAJwIXEDcBxxHBsbGxsbGxsHVBxUHQNwInAAcLAcAiAbGxsbGxsbEcUdcMUDxRxwHMUbGxsbGxsbG8UCxQPFAsUbEQ==","f":{"ye":10,"ex":[4.3,6.7],"ez":[22,22],"ew":1.1,"w":5,"cx":5.5,"mz":22,"muz":false}},"m12":{"s":[8,12,16],"p":"e8d7bf98552cf9b2a8eedfc9c89b74dcc9b0bb8654d1ad90","r":"EHUBHMQccMQcAhwBHBsGqB2oHQFwxB3EHALEAcQbFnUBHahxHAIcARwbBh1xHQFxHHEcAnABcBsJxAtwjOCNcAEecRwCHAEcGwYfqBwBcRxxHAJwAXAbB8cKcRxyASEBdBwCcwNzA3MDcwJ0HAF0HAJwAXAbB8cKOHOoAckBkMQCHsQDOwPijANyHALkjAHkHAI4cTgbFjlxOMQByDgBPBwCHwNy4ANyjANyHAI9AeUCOHE4GxBVA+BzHAGsHAHkHAE9AT0BPQHIHAGQHAGQ4AJzA3MDcwNXA1cEVQSqjAKsxAHIOAEgxAE9AT0BPQEhATyMAazgAnIcA3IcA3IcA3JUA1cDHFWMAxzgqOADqowDqwOo4KkDqTioA6k4qAOpOBwDqR0DqDoDjuADchwDchwDcwQdBVUFqRsbFKgeA3IcAXCsHHAAVHAccBxUGxsbFsSqAahVqB1UqHAcxByoHhsbGxsAxQHFGA==","f":{"ye":9,"ex":[2.08,5.92],"ez":[14,14],"ew":1.76,"w":8,"cx":4.0,"mz":16,"muz":true}}},{"k":"sheep","m16":{"s":[10,16,15],"p":"f9ede434363a8f857c242629e3d4c7525051b4a599efe3da","r":"GwTEqFSoBccbG8VVBcRVjBsbCVQ4VKgFVMWoGxtXBahUxKgbGwk7BTsbG3I4BXE4cBsbCTpwBXA6Gxs4cDkFcTkbGwk4cTgFOHA5Gxs5cDgFOxsb4YwcBOQcA+SMA43gjFSMA+CO4QPgj+AD4I7hA4/hA+UDkQTiHBsKjAThjOEcA+SMA+SMA+UDIQPkHAMgjAPlA+SMA5DgA5DgBOAc4RCNBuCMVBwE5BwDIQPlAyEDIQPkHAPlAyEDIOAD5QOQHAQ4VOCoEB0G4wUgAyDgA+UD5IwD5BwDkBwDIQPkHAMg4AMhA+UEOFTEOBvgBeAc4wPlA5DgA+UDIQPlA+UDkOAD5QMg4APgOnAcBRyMGweM4BziA+QcA+QcA+UD5BwDkOAD5QPlA5AcAyDgA4zgHIwc4BsaHOIF4B2MBRyM4QXhHQUc4YwFHOAdBRzgjOAF4hwFHuAF4hwFOKjgcBsbGxsD4ByM4AXiHAQfcAVyOAU4jagbGxsV4owF4wOTA3I4BThwjHAbGxsVHOIF4wKVAnE4qBsbGxsNHOAdBeIcBxwN","f":{"ye":11,"ex":[4.0,6.0],"ez":[14,14],"ew":1.0,"w":4,"cx":5.0,"mz":14,"muz":false}},"m12":{"s":[8,12,11],"p":"e4cab32c2e31f9ede5746d68414244efe3daa3978de4d7ce","r":"EXHEcAQdGwjGHBsHxDlwBHEbCIw4cIwbBzsEORsIOxsHOIw5BDoE4BzgBOID4wThBDiNOBvhqQPiqAOrA+KoA6pUA+KoA1cDVwOpVQwdBKrgA6sDVwOrAqxUAqsDqwOrA+BUqFQM4MQEqlQDqwOrA6sCWKgCqwOq4APjqALFVBwT4KhU4AOrA1aoA6sDqwOqVAPiqAOrA4xUqIwb4FSpA+Co4FQD4ajgA1ThVAPgqVQDqlQDqlQDqFWoBYwbGwVUqFQDVuADqjgEHIw4GxsF4AQcVgEjAow4jBsbC+CpVAMcqRwJ","f":{"ye":8,"ex":[3.0,5.0],"ez":[10,10],"ew":1.0,"w":4,"cx":4.0,"mz":10,"muz":false}}},{"k":"chicken","m16":{"s":[8,16,14],"p":"090b0bf5f5f3dd0909fd9a08e95c08dd2424f59d1fcaa097","r":"GxRxAXEBcQFxAXEBcQFyAHEbGxlxAXEBcQFxGxsbDXEBcQFxAXEbFzkFOQU5EjkDO3ABcTpwAXE6AzsDORsGOQU5BDsCPQA+xFNKAag8EzkFOQQ7Aj0AU1IBPRM5BTkEOwI9AFNTAD0TOQU5BDsCPQBTSwA9AjsUOQU5BTkbCDsDOwM7AzsDOxQ5BTkFORsQOwM7AzsDOxsbGzsDOwM7AzsbGxs7AzsDOwM7BDkbGxQ7AzsDOwM7BHEFcDgbGww7AzsDOwM7BHEbGxVVBahUBahUBVUbGxsBVQVVBVUFVRI=","f":{"ye":11,"ex":[3.0,5.0],"ez":[13,12],"ew":1.0,"w":4,"cx":4.0,"mz":12,"muz":false}},"m12":{"s":[6,12,10],"p":"fd9a08f5f5f3df0b0af7f6f5fde9c2aaaaa8fb9b15e7a23e","r":"GB3gHAEfARzEHQEdxBwbCRwBHAEcARwajDgDOQc4AzkcARyMOBwBHDiMAzgTOQI7ATsAcE5wOoxwAHMIOQI6AjsAT3UAcwg5AjsBOwBPdQBzCDkDORQ6cAE7AY44AXMIOQM5FTkCOgKNOANxGws5AzkDOQNxGws5AzkDqQPgHAMdGwU4cAM4cANxA3CMGxFVA1UDVQc=","f":{"ye":8,"ex":[2.0,4.0],"ez":[9,10],"ew":1.0,"w":2,"cx":3.0,"mz":9,"muz":false}}},{"k":"fox","m16":{"s":[6,16,18],"p":"fdb87afe6f091a1110facc98f88531fca058994b18fd6c07","r":"GFcBVxsIWABYAVQbElXgVAHEVMUbCFbFAFbEVAiMOAJwHQJwOBwa4wE7ATsbAjrgOAA8B3CMHAJxHAJyGwTgOgE44DkbAuA7ADwBcBxwAnEcAnEcA3EbBOA44QE64Bk7ADwBcjgBcRwCcRwCchsE4jgAPAA8ATsBOwE7ATsAPAA8ADwBcRwCcRwbCuMAO+AAPAA8ATrgATsBOwA8ADwAPAFxHAJyGwrjADwAPAA8ATsBOuABOwDjOAA8ADwBcRwbEOMAPAA8ADwBOwE7ATsAPAA8ADwBchU5AjjhAuIBOeA44EPgPQA54DgBOwE7ATsAOamMADwAPBo5A+EC4gHlReA6GwKqjAE64AE7GuEC4gHlPOBA4DkbAqqMATsBOwE6GwPkRuA6GwOpAjsBOowBOhsJ4QHhjQGoHBsOqB0COYwCOYwbCeEBOOCMOAE4HBsUjByoAziMGwngA+A4AzgbGxwO","f":{"ye":13,"ex":[1.5,3.5],"ez":[16,16],"ew":1.0,"w":3,"cx":2.5,"mz":16,"muz":false}},"m12":{"s":[5,12,14],"p":"fe6d070e0809facc98ec721afe6f0afc974c191212fdb778","r":"D8YBxhTHAMcLVOARHgFwjRQccB0AjwFw4AJU4AJVEhwCHgEeDx8AHowBVOACVQJVFh4BHYwPHowBVYwBVOACVRYdcAAejAAejAEeAR4AHowAHowAjwFV4BoeAB8AHwEeAR4AHowAHwCPAVUbHgAejAAfAR2MAR2MAB8AHwCMVHCMEB0CHQE4HgAfkByPAY4BjgGpjAGpHAGOEYwCHQJxOAAfjCCNHIwQqgGNHAGOFR0BHY0ekByNFOGMAY1wGXAcAIwcqIwAHOAZ4QKMqBocAoxwAqgbA+AL","f":{"ye":8,"ex":[1.5,3.5],"ez":[12,12],"ew":1.0,"w":3,"cx":2.5,"mz":12,"muz":false}}},{"k":"frog","m16":{"s":[10,16,15],"p":"398d1ce3e5e494a660d2bc0c1314154e4f4f3c9021211e24","r":"CRzGARzGHsQBHsQeAx3EHgMdxBsLHcQDxh3EAx3EHcQDHMgDxhsBHMUDxh3EAx3EHcQDxh3EA8YbCx3EA8YdxAMdxB3EAx3HA8YbARzFA8YdxAPGHgPGGwQfDB3EAxzFHcQDyQPGGwsczCTEI8UBIMQDIMQDIMQDIFQCHXPFAB3EAx3EHMUDHMUbFRzMJMQjxQEgxAMgxAMgxAMgxAIixAAedcQdxAMcxRsOxwLEWcRUxBxbxCPFASDEAyDEAyDEAyDEARzMJMQedcQAHQMdGwQcyANZA1jEAyDEAyDEAyDEAyDEAyDEAc0kzgAdchzFGwTJAyDEAyDEAyDEAyDEAyDEAyDEAyDEAc0kxCBzxAAcxHEAHMUbBccEIMQDIMQDIMQDIMQDIMQDIMQDIMQCywEixAEddMQBHFQAcAFUxBsPxwTJAyDEAyDEAyDEAyDEAyDEAiLEASLEAlZxxANVcAZUCFQbFMkDIMQDIMQDIMQCywEixAEixAEixAEgxgEhxQLEH8QExhwbECDEAyEDIMQCIsQBIsQBIsQBIsQBIsQBIsQCIMQDHMUdxBsbEBzKASLEASLEASLEASLEASLEAskDyRsbEMsBIsQBHsQexAEixAEixAEixAIexgPEHcQcxBsbGwk5ATkCOgHFOAE6ATobGxsbCjkBOQI4qIwBOKg4AToBOKg4GwI=","f":{"ye":12,"ex":[3.08,6.92],"ez":[15,15],"ew":1.76,"w":8,"cx":5.0,"mz":15,"muz":false}},"m12":{"s":[8,12,12],"p":"398d1d141516e8e9e9d1bc0d90a462cad4ca3c9021484948","r":"BxzFARzFHcQBHcQdxAEdxBcdxAHGHcQBHcQcxQEcxRccxQHGHcQBHcQdxAHGFx3EARzFHcQBHcQcxQEcxRccyiLEACDEAh8DH8QCHHHEAR3EARzFHMUBHMUbA8sixAAgxAIexAMexAIgxAAec8QcxQEcxRnHApEAHJHEAR7EAx7EAx7EAcsixB5zxADFAcQcEscDHsQDHsQDHsQDHsQDHsQByyLEAB1yxAHFAcUaxwMexAMexAMexAMexALJASDEAR1yxAGNGwrHAx7EAx7EAskBIMQBIMQBIMQBIMQCHxsHxB3EAx8CyQEgxAEgxAEgxAEgxAEgxAIcxhsOyQEgxAEgxAEgxAEgxAEgxAIcxhsOyQEhASEBWQFYjAEgxAIfGxsCVDgBOFQBOOBV4FQBqDirEA==","f":{"ye":8,"ex":[2.56,5.44],"ez":[12,12],"ew":1.32,"w":6,"cx":4.0,"mz":11,"muz":false}}},{"k":"bunny","m16":{"s":[8,16,4],"p":"ee4356f4e5cf17130f60584ac19389de5c687d6d5bde3a4f","r":"ADhwOXA4ATjEOXEBPQE4xDlwOAE5ATkBPQE9ATkBOQI6Az0BPQo7Aj0BPQI7AzsCPQA/ATsDOwFHATsDOwI9AT0COwI9AT0BPQE9AT0BPQE9AT0BPQE9AT0BOIw5jDgBPQE9AT0BPQE9AT0BPQE9CT0BPRE5ATkBOQE5EDjhAeE4AB0BHRA44DgBOOA4AKg4ATiMCA==","f":{"ye":11,"ex":[2.56,5.44],"ez":[4,4],"ew":1.32,"w":6,"cx":4.0,"mz":4,"muz":false}},"m12":{"s":[6,12,3],"p":"e5394df6e8d31f1b17837265f3e3cce8d8c5f5e5d0ee4457","r":"AIzEjMQBjMSNAccBOYzEAY7EBzjGAY7EAccBjMYAdTjGOKgAjMYAkMQAxwGMxgGOxAGMxKjEAYzGAY7EAYw5xAGMxgGOxAGMOcQBOcUBOsQBxDoGqDmoOQuoO6gLOOA54DgF","f":{"ye":8,"ex":[2.0,4.0],"ez":[3,3],"ew":1.0,"w":4,"cx":3.0,"mz":3,"muz":false}}},{"k":"penguin","m16":{"s":[12,16,9],"p":"090909f5f5f55f6061fe7b098d8d8fcbc5c2df8f454f5051","r":"GHMBcwFzAXMBcwFzAXMBcwFzAXMbVOJU4AWRBHLgjnADco9wA3KPcANyj3ADcgFyGwBW4FUEIwMjAagAIwA5ACMAOAEcPRwbDOBV4FUEIwEcQR1BHUEfPR4bClXhVOAEIwE3IwAdPR0bC1XgVgQjAiUAMwAdPR0bC1kEIwIlACcAJQEdPR0bC1ThVgQjAiUBJQElAhw9HBsMVeFVBCMDIwIlASUCHTsdGwwcVeBUHAUhBCMDIwMjBBw7HAepGwQfBiEFIQUhBSEGHwipGw8hBSEFIQUhBR2pHRsZIQUhBSEFIQUcOxwHcQlwGwQhBSEFIQUhBRyrHAdxCXEJcRMhBSEFIQUhBRw7HAdxCXEJcRMhBSEFIQUhBRw6qBwbCg==","f":{"ye":14,"ex":[4.56,7.44],"ez":[6,6],"ew":1.32,"w":6,"cx":6.0,"mz":9,"muz":true}},"m12":{"s":[9,12,7],"p":"090909fe7b09f5f5f5707173575859999b9ce1944dd5d4d2","r":"CTpwqDkBOnA6ATpwOgE6ADoBOgA6C5ADq3ADIAMgA1gVkAMgARxaHVod4FgdE5ACIgAtAKhYHBSQAiIALQAcWBwUcI5wAiIALQAcWBwUjnEDIAIiASICWBUgAyADIANYA1TiVBsCIAMgA1gDVeBVGwIgAyADWANU4lQFOAc4DiADIANYA1gEOgU6DSADIAMgAxxWHBM=","f":{"ye":8,"ex":[3.3,5.7],"ez":[5,5],"ew":1.1,"w":5,"cx":4.5,"mz":5,"muz":false}}},{"k":"owl","m16":{"s":[9,16,6],"p":"743727fdf50ef7d7a9fd770a8143339a4e19fd7e0ae7de30","r":"CsUAxQPEcADFAcVwxADEcMQAxHDEcADEccQBcQBwxHETxQHEB3AbC6jEAMUHcBWpHI0BHI1wqRwAHKgAkACMAXOMA4xwqHAcAxyNHQOPHIwAjCKMIowcACMAkQKMHFYcAx2MHIwcAJIcAJMlACMAHFgDHY4cAJIcADYAWQMejB0CIIwAHJIuAFkcApAcAiCMAMSRHAAsARxYHAIdjhwCIQGRHACRHAEjAR1WjBwCjAeNHYwCIQKQHAIcjhyMBXAFHAeMHYwcApECIQIcOxwFcAWMB40cjQIhApECHDjiOAU4HAQcB48cAiECIIwCHDkcORUdjB0CHYweAo0fjAIcjB2MGwEcjAKNAR0CHIwS","f":{"ye":11,"ex":[2.56,5.44],"ez":[5,5],"ew":1.32,"w":6,"cx":4.0,"mz":6,"muz":false}},"m12":{"s":[7,12,5],"p":"703221fd7a0af7d7a98447357a3c2c0c0b0cd57120f9f314","r":"BzkAOQA6ADkAOgA6ATgAOgg4BTgAORDEjHABcI3gOMSMAI06HACMxTiMAoxwjAKNcgB2kgAgjACMVowBjHCMcQB1I5IAVxwBjHEcjACQcACRdowAV3ABHI5wAZAAmBwAVxwBcI0ccAEfjAGPHAAgcAEcjFQdCHKNASABHOEcjAM4CnKMcAEfjAHgHowD4BwJcByMHIwBHXEcAYwfFhyMAHEO","f":{"ye":8,"ex":[2.3,4.7],"ez":[4,4],"ew":1.1,"w":5,"cx":3.5,"mz":5,"muz":false}}},{"k":"duck","m16":{"s":[11,16,13],"p":"fdce3c0b0a09f76a07f36f0afecc38726021ec8a1d241b0e","r":"GxsAcANxAXFUcAFwVHEAcFYBcFVwAHBWAXBVcABwVXABVwBWBFQbGxhwA3EBclQBcwByVAFzAHBWAVZwGxsbEXACcgHEcFQCcVQBxFUCcVQBxFUDVRsbDY8dBCEEIQTEH3AEHYweBCEEIBsVkQSRBCCMBCCMBCEEIQQgjAQhBCEEIRsJkQQgjAQgjAQgjAQgjAQgjACNASCMAB0BIQAdASEAHQEhAB0bBpAFkQQgjAQgjAQgjAQhjRwBJAEkASQBIQAdGxGQBZEEIIwEIIwEIY0CIwIjAiMCIxsbAZAFkQQgjAQhjAMiAyIDIgMiGxsOjwUckASQHQMiAyIDIgMiGxsbCI8GHwYfBh4bGxsWjwYejAYfBh4bGxsLjwUfjAUgBSAFIAYfBlcGVwZXGxaPBSAFIAUgBSAGchwGcwZzBnMbFo8FH4wFIAUgBSAGHxsbG48FIAUgBSAFIAYfGwg=","f":{"ye":14,"ex":[4.0,6.0],"ez":[10,10],"ew":1.0,"w":4,"cx":5.0,"mz":13,"muz":true}},"m12":{"s":[8,12,10],"p":"fecc380a0908f76a07f36e0afece3cbda356f08a1bf3730a","r":"GwRxAXEAcFUAcFRwAFYAcFUAVgBWGxVxAXEAxVQAcVQAxFUBVRsGHgOQAo9wAnGNcAKPHAOOGyACjxwCjxwCjxwCjxwCkAKQApASIAKPHAKPHAKPHAKQHQCSAJIAkACMGCACjxwCjxwCkByMAJIAkgCRGwUgAo8cApEBkQGRAZAbDowejAKQApACkAKQGxceBI4EjhsYHgQejAOPA8aMA3BVBFYEVhsAHgSPA48DqowD4TgE4gTiGwAeA5ACkAKQA44S","f":{"ye":10,"ex":[3.0,5.0],"ez":[10,7],"ew":1.0,"w":4,"cx":4.0,"mz":10,"muz":false}}},{"k":"hedgehog","m16":{"s":[11,16,27],"p":"36251ed9853a5f3518aa8b66b0601b2e1d168a5326c57733","r":"GxsUjKnEAsQdxIwcxFQCjB2MVMRUjAKNxIwbGxSMxFSMAo3EjR2MAsQdkALEjhsbGxsbBVQGjlQCklQCksQCjxsbFI8CkwKTAo8bGxsRHFYRdAV0BXQCj3OSdZBzjgJ0BXQFdAV0BXQFdAV0Ao9zknWPdI4EcBsbGwAfBh8GHFYF5gM+A+Q4AqeQAj0BNx3EMwE9AqeQAnUDj+BwjAOP4IzgA+A4jeA5BR4HHhsDHAYfBh8F5TgD5gM+AaeQAT4BVCNUxDGxHKglAT4Bp5AB5gNaHALljAM+BDvgBY/gBjoIHQgdBzlUBsZUBeQ5ATcgACQBJAEkAOgcALEcsTc3JqglACUB5gM+BOQF4wc6CB0HqRwH4VQGxlQFPeABJagmsSYAsBwAJQEkASQANyuxHLEnsRyoJQHmAz4EPAXkBjoIHQioHAgcB8bgBeQ4AjGxHAAkASQBJAEkAa8cALEcsRyxHLEcsTKxL+ADPgU6BzoHOhEgBSAFIAU8AxzlHQA3ILEcsTKxHLEcsTchsRyxJgAjjAM+GxsDqByoHQWpHagFOY0cAyQAsRyxHLEcsRyxHLEcsSexHLEcsRyxMKgBJACvOAKu4AM+GxsDHQgdAB0FHQAdBCICrxwBsAAmsRwAsACwHACwHACxJ7EcsRyxJ7AcAKkjAByo5cQDPeAbGxkdAB0FqBwAqBwEIKgErgKvHAGvHAEkAa8cAa8cASQBrxwBsBwArxwBsAGvHAEkARyuHAEcACCoHAEcAMgF4I8bGxsJqQCoHAQgBSAFIgIjqAEjqAGqyBwBI6gBJAEjqAGwASOoAagAIgGwARwArRwCrgMdqB4EqBwAHagbGxsWHQUcqhwGqhwFrB0DHawDrgQcAKocA60cAyIDrRwDrRwDIgSsHAOtHAMhqASoAagGHAEdGxsbGxBUHAmoBhwAHQaoAKgcCKgcBhwDHAOpAKgcqQOtHAapBa0cAxytBqkFHKscBB2oHRsbGxsbGwYcCB0IHROpCKgcEqkcCKgcEx0bGxsS","f":{"ye":6,"ex":[3.82,7.18],"ez":[26,26],"ew":1.54,"w":7,"cx":5.5,"mz":27,"muz":false}},"m12":{"s":[8,12,20],"p":"2f1e17d9853ac67833a98b67b1601a37251e663b1b965928","r":"GwuNxAGP4MQB4KiN4IwBjhsDjMQDjqjgAYyo4I4BjeAbGwlzA3MBjnKQc49yjQFzA3MDcwNzAY1zkHOPcY4bFaoExjgDVjgDVjgBo60cwKMAxHQBVYxWAVWMVDkDqQWpDKoEHlQCPAJXOAGgOACMyVTEryKwADwBmwCuAFjgATxUAlcDVDoEqQUcqATiOANXAa8iqCK4Iqgiw7PEADxUAT0CjlQDVDoEqQWpBOI4AzsBHK4iqCKoIqgiqCKoIqgiqCK4Pqg+AT0CVDlUA1Q6C6sDHwNWOAGvIsO0I78+qD3gAVQ8GqsDHqgDqwEcriuvIqgiqCKwIrAiqCKoADxUAjsbB6sDHwKrHKgBIKgAIqgirxyvIrAiqCKuHAAcrQLjGxerAx2oA6keqAEhqAAc4h2oACEBIKgBIagAIagixAAgqAEdqBypAagcqhsbBagEqB0EHACpAqgfqAMdAKgBIQGtAageqBwBIKgCHwKsA6gbGxsDqQUdDKgdBKgcqAUdBagcBhwEHKkbFg==","f":{"ye":6,"ex":[1.82,5.18],"ez":[18,18],"ew":1.54,"w":7,"cx":3.5,"mz":20,"muz":true}}},{"k":"trader","m16":{"s":[11,16,9],"p":"df671bfdcb75fce3c9fafaf6ef8b44692b11e15b09fccf87","r":"GwbFAMUFxQDFBcUAxQXFAMUbGwTFAMUFxQDFBcUAxRsNxByMHAUcjcQcBYwHyAXIBcgbDccFxqgcjAJYBcgFx4wFx4wFOHHEHBsQxQJYAcQCyAXHjAPLAsVzxRsQxQFYAcUByAXIA8sCxXTEGxRXAsUBxwXKA8oEcxsWVwbIBMoDygRUchsWVwXJBMoEyAbEcMQbF+DE4AbIBMkFHMcIxBsWxuAGyAXIBcgFxVTFGxXIBcgFyAXIBcRyxBsAOeAF5QTmAuAAyOEB4ADIAOADyAXFcMUbFTwDPwJAAUAB4T3gAuCO4gThjOEbADoGPAU8BXMcBjobGwY5CDoGxDkcxBsI","f":{"ye":10,"ex":[3.3,5.7],"ez":[7,7],"ew":1.1,"w":5,"cx":4.5,"mz":7,"muz":false}},"m12":{"s":[8,12,7],"p":"b24c11fdcd7dfbeedee25b09f18e47472624db7532130d14","r":"EHMDcwNzFsSMBI0DcwNzA3MVcwIdccQBclQDcowDcVSMGHAGcBwAVwNzAnFWcAFwA3AXcBwAOFYBdgFxjXEbBnBVcAF2AnBUjHEbBnAcVHADdAJzGwdzA3MDcxsHcwNzA3MDcFRxDDoCPQE9AT4APQJxHHA4EzkEOwM8AT0BPQI7FDkFOQRxHFQS","f":{"ye":8,"ex":[2.0,4.0],"ez":[6,6],"ew":1.0,"w":4,"cx":3.0,"mz":5,"muz":false}}},{"k":"fish","m16":{"s":[15,16,33],"p":"f5b46bf5830bf5e1c51a1210f7a64ff7be7df59736f58b1c","r":"GxsbGxsbGxsbBuAE4AfE4ALgjAfEBMQbGxsbGxsbGxsbGxsbGxsbGDkCOAg4xOAA4DkHOMTgAODEOAfFAsUHOOACxOAbGxsbGxsbGxsbGxsCPAk8CTvgCeA4AeAJO+AJOuA4CTwKOAA44Ak5xeAJOOMIOcQ4xOAJOMbgCTwJPBsbGxsBOeQHPeAHPeAbGxsbD1WrCK0cB60cB60cB6riHAetHAetHAetHAeo4TocB60cB60cB60cB60cCDwJPAk8CTwbGxs55Ac9HAc9HAc9HAc94BsbGw2oVKsIrRwHrRwHrRwHrRwHrRwHrRwHrRwHrRwHrRwHrRwHrRwHrRwIPAk8CTwJPAk8CTwbGTnkBz3gBz0cBz0cBz0cBz0cBz3gCDwIPYwHPRwHPcQHrRwHrRwHrRwHrRwHrRwHrRwHrRwHrRwHrRwDRRxFjEUcO5GoOwQ8CTwJPAk8CTwJPAk8CTwXOeQHPgc9HAc9HAc9HAc9HAc9HAc9HAc9HAc9HAc9HAetHAetHAetHAetHAetHAetHAetHAetHARB4gBFHEUcRRxBqDsEPAk8CTwJPAk8CTwJPAk8CTwJOOMIPgc9HAc9HAc9HAc9HAc9HAc9HAc9HAc9HAc9HAetHAetHAetHAetHAetHAetHAetHAetHARB4gBFHEUcRRxBqDsEPAk8CTwJPAk8CTwJPAk8CTwJOOMIPgc9HAc9HAc9HAc9HAc9HAc9HAc9HAc9HAc9HAetHAetHAetHAetHAetHAetHAetHAetHAetHAMcsR2ojMOoHDuSOeEEPAk8CHYHdgd0OAk8CTwJPAk7CTnkBz4HPgc+Bz4HPRwHPRwHPRwHPRwHPRwHPRwHrRwHrRwHrRwHrRwHrRwHrRwHrRwHrRwHrRwHrRwHrRwHrRwHrRwIPAk8CHYHdgd2CDwJPBsKOeQHPgc+Bz4HPgc+BzwcOAc4IQc4IQc7Hgc9HAetHAetHAetHAetHAetHAetHAetHAetHAetHAetHAetHAetHAetHAg8CTwJPAk8CTwJOxsaOeQHPgc+Bz4HPgc+GxkeCyAIrRwHrRwHrRwHrRwHrRwHrRwHrRwHrRwHrRwHrRwHrRwHrRwHIagIPAk8CTwJPBsbGznkBz4HPgc+GxsbGwCoVKsIrRwHrRwHrRwHrRwHrRwHrRwHrRwHrRwHrRwHrRwHIgciCDwJPBsbGxsBPOEHPhsbGxsbA1SrCK0cB60cB60cB60cB60cB60cB60cB60cB60cB6wdB6wdB6jgOuAcCDwbGxsbGxsbGxsbGxsbB1QMVRwKVxwIrRwIqxwKqRwMqBsbGxsbGxsbGxsbGxsbC1QMVRwKqh0IrRwIqxwKqRwMqBsbGxsbEA==","f":{"ye":8,"ex":[6.3,8.7],"ez":[33,33],"ew":1.1,"w":5,"cx":7.5,"mz":33,"muz":false}},"m12":{"s":[11,12,25],"p":"f6b771f68309f59939f58d20f7a752201813f48411f4d0a5","r":"GxsbGxsEOHACOQNVAlQ4BFQCVBsbGxsbGxsbGwY4cAA5BThyOAU4VABwOAXEVsQGxhsbEDjGcAU4xwXIGxsE5AUcxOEcBRzFHQUcxXEFcMVxBRzFVBwFccUcBXMcBXHFVAUgBTwFOMY4BsYbFjjEcgU7HAU7HAU4xwU4xTjEGwrjxAUgBSAFIAVYBVgFH1QFc4wFIAUgBTwFPAU8BTnFOAbGGwA4xHIFO8QFOxwFOxwFOxwFOMcFxxwFOMYcBTscBSAFIAUgBY9UBR9UBR9UAjjMHDjMHEICPAU8BTwFPAY6B8YHOMQ4BjjEcgU7xAU7HAU7HAU7HAU7HAU7HAU7HAU7HAUgBSAFIAWPHAWQBSACP3DEHEEcQgI8BTwFPAU8BjoHOcQHOgbFcgU7xAU7HAU7HAU7HAU7HAU7HAU7HAU7HAUgBSAFIAWQBZAFkAI3IAI8BTwFPAU8BjoHOgc6BjjEcgU7xAU7xAU7xAU7HAU4HwU7HAU7HAU7HAUgBSAFH4wFIAWPHAWPHAUgBSAFIAU8BTwFPAU8BjobADjEcgU7xAU7xAU7xAU8EFQeVAVUHlQFOxwFIAUgBSAFjxwFjxwFjxwFIAUgBSAFPAU8BTwGOhsLOMRyBTvEBTwbGwTjHAUf4AUgBSAFIAWPHAWPHAUgBSAFIAU8BjobGwU4xhsbGwogBSAFIAUfOAU7cAXjHAUgBTtUBSAbGxsbGxsbFOAI4RwGIAUgBh4bGxsH","f":{"ye":6,"ex":[4.3,6.7],"ez":[25,25],"ew":1.1,"w":5,"cx":5.5,"mz":25,"muz":false}}},{"k":"butterfly","m16":{"s":[21,16,2],"p":"422d1ffdbd0dfc7885f1d5c07652237b7564f8b26af9bb22","r":"AlYI4VQFVghWBVbFBODEVgVWxOAE4MRWBVVyOB44clUFVQHgOB7hAVUFVzkeOVcGVAI4HjgCVAdVcDjEOBw4xDhwVQdUAx4DVAdVxDjEjBzgxDjEVQdUAx4DVAdWxYwc4ThWB1XEOR45xFUFO3A6HIw5cDsEOag6HuA8BDqoOowcO6g6AzkEHgXgAjuocDocO6g64AI4BR4FOAI6qToeOqk6ATgDOeAe4DkDOAA8cDgBHgFwjD4AOeECHALhOQA44DsDHQAdA+A74gzjBxwCHBsHHQIdGwUdBIwcDIwEjAY=","f":null},"m12":{"s":[16,12,2],"p":"422d1ffdbd0cfc7786f0d5bdf7bc7a786246f5a250fabc1e","r":"AVXEBeBVA1XEBcRVA1WMcDgB4HBWBFXE4AHgxFUFVXA4HThwVQVUATgdOAFUBVVwjB2McFUFVAIdAlQFVTiMHYw4VQVUjDgAHQBwjFQEOXA5HTlwOQPgOMQ5HTngOOACOqg5HTmoOgI4Ax0DOAI6jDkdOYw6ATgDOB04AzgAO4w4AB0AOIw74DgAOOEAHQDhOuE5Ah8C4DjjCeIFHAEcGhwDHAmoA6gE","f":null}}];/*VOX-END*/
+// ---------- 0.5: block critters. Bodies are bought block models sampled into voxels (VOXD, packed by tools/vox_pack.py);
+// faces are the game's own, drawn by rule where the packer found the head (see NOTES "Block critters"). No jointed legs:
+// they hop (squash, stretch, bob), wiggle to dance and tilt back to sit. 16 cells tall up close, 12 far off and in the Simple look.
+const VOXH={pig:1.3,cow:1.55,sheep:1.4,chicken:1,fox:1.2,frog:.72,bunny:1.15,penguin:1.25,owl:1.1,duck:1,hedgehog:.8,trader:1.9,fish:.32,butterfly:.36};
+const VOXSP={Pig:'pig',Cow:'cow',Sheep:'sheep',Chicken:'chicken',Fox:'fox',Frog:'frog',Bunny:'bunny',Penguin:'penguin',Villager:'trader',Fish:'fish',Butterfly:'butterfly'};
+const VOXNM={pig:'Toy Pig',cow:'Toy Cow',sheep:'Toy Sheep',chicken:'Toy Chicken',fox:'Toy Fox',frog:'Toy Frog',bunny:'Toy Bunny',penguin:'Toy Penguin',owl:'Toy Owl',duck:'Toy Duck',hedgehog:'Toy Hedgehog',trader:'Toy Trader',fish:'Toy Fish',butterfly:'Toy Butterfly'};
+// the sheet's verdict (NOTES "Part A verdicts"): only these turn up in the game; the others stay packed so one word here brings one back
+const VOXSHIP=['pig','cow','chicken','penguin','owl','duck','hedgehog','trader'];
+const VOXTOYS=()=>VOXD.filter(q=>VOXSHIP.includes(q.k)&&Object.values(VOXSP).includes(q.k));
+const VOXM={};
+function voxModel(key,n){const id=key+n;if(VOXM[id]!==undefined)return VOXM[id];
+  const e=VOXD.find(q=>q.k===key),m=e&&e['m'+n];if(!m)return VOXM[id]=null;
+  const X=m.s[0],Y=m.s[1],Z=m.s[2],pal=[];for(let i=0;i<m.p.length;i+=6)pal.push([0,2,4].map(j=>parseInt(m.p.substr(i+j,2),16)/255));
+  const g=new Uint8Array(X*Y*Z),b=atob(m.r);let p=0;for(let i=0;i<b.length;i++){const c=b.charCodeAt(i),v=Math.floor(c/28),l=c%28+1;g.fill(v,p,Math.min(g.length,p+l));p+=l}
+  const at=(x,y,z)=>x<0||y<0||z<0||x>=X||y>=Y||z>=Z?0:g[(y*Z+z)*X+x],S=[X,Y,Z],cs=(VOXH[key]||1)/(key==='fish'?Z*.62:Y),q=[];
+  // exposed faces, merged into rectangles of one colour per slice (greedy), each kept as a one-cell-thick box and its face
+  for(let f=0;f<6;f++){const d=FACES[f].d,A=d[0]?0:d[1]?1:2,U=A===0?2:0,Vv=A===1?2:1,sg=d[A];
+    for(let s=0;s<S[A];s++){const mk=new Int16Array(S[U]*S[Vv]);
+      for(let v=0;v<S[Vv];v++)for(let u=0;u<S[U];u++){const c=[0,0,0];c[A]=s;c[U]=u;c[Vv]=v;const k=at(c[0],c[1],c[2]);if(!k)continue;c[A]+=sg;if(!at(c[0],c[1],c[2]))mk[v*S[U]+u]=k}
+      for(let v=0;v<S[Vv];v++)for(let u=0;u<S[U];){const k=mk[v*S[U]+u];if(!k){u++;continue}let w=1;while(u+w<S[U]&&mk[v*S[U]+u+w]===k)w++;
+        let h=1;grow:while(v+h<S[Vv]){for(let i=0;i<w;i++)if(mk[(v+h)*S[U]+u+i]!==k)break grow;h++}
+        for(let j=0;j<h;j++)for(let i=0;i<w;i++)mk[(v+j)*S[U]+u+i]=0;
+        const o=[0,0,0],sz=[1,1,1];o[A]=s;o[U]=u;o[Vv]=v;sz[U]=w;sz[Vv]=h;const c=pal[k-1];
+        q.push(f,(o[0]-X/2)*cs,o[1]*cs,(o[2]-Z/2)*cs,sz[0]*cs,sz[1]*cs,sz[2]*cs,c[0],c[1],c[2]);u+=w}}}
+  const M={X,Y,Z,cs,q:new Float32Array(q),n:q.length/10,f:m.f,key,at};
+  // a fish's eyes go on the sides of its head: the widest cells of the eye row a fifth of the way back from the nose
+  // every other critter gets a small eye on each side of its head too (as the hand-made ones have), two cells behind the face
+  if(key!=='fish'&&m.f){const ye=m.f.ye,zE=Math.max(0,Math.round(Math.min(m.f.ez[0],m.f.ez[1]))-2);let x0=X,x1=-1;for(let x=0;x<X;x++)if(at(x,ye,zE)){x0=Math.min(x0,x);x1=Math.max(x1,x)}if(x1>=0)M.side=[x0,x1+1,zE+.5]}
+  if(key==='fish'&&m.f){const zE=Math.round(Z*.8),ye=m.f.ye;let x0=X,x1=-1;for(let x=0;x<X;x++)if(at(x,ye,zE)){x0=Math.min(x0,x);x1=Math.max(x1,x)}M.side=[x0,x1+1,zE]}
+  return VOXM[id]=M}
+// draw one block critter: the whole model goes through one small matrix (squash, sit tilt, dance wiggle, heading)
+let VM=[1,0,0,0,1,0,0,0,1],VT=[0,0,0];
+function vq(x0,y0,z0,sx,sy,sz,c,f){const F=FACES[f],d=F.d,m=VM,T=FT[f],em=c[0]>1.5;
+  const nx=m[0]*d[0]+m[1]*d[1]+m[2]*d[2],ny=m[3]*d[0]+m[4]*d[1]+m[5]*d[2],nz=m[6]*d[0]+m[7]*d[1]+m[8]*d[2];
+  const mx=x0+sx/2,my=y0+sy/2,mz=z0+sz/2;
+  if(nx*(m[0]*mx+m[1]*my+m[2]*mz+VT[0]-BEYE[0])+ny*(m[3]*mx+m[4]*my+m[5]*mz+VT[1]-BEYE[1])+nz*(m[6]*mx+m[7]*my+m[8]*mz+VT[2]-BEYE[2])>=0)return;
+  const r=em?c[0]:c[0]*T[0],gg=em?c[1]:c[1]*T[1],b=em?c[2]:c[2]*T[2],cc=F.c;
+  for(let j=0;j<6;j++){const p=cc[ORD[j]],lx=x0+p[0]*sx,ly=y0+p[1]*sy,lz=z0+p[2]*sz;
+    dv(m[0]*lx+m[1]*ly+m[2]*lz+VT[0],m[3]*lx+m[4]*ly+m[5]*lz+VT[1],m[6]*lx+m[7]*ly+m[8]*lz+VT[2],r,gg,b)}}
+const mm3=(a,b)=>[a[0]*b[0]+a[1]*b[3]+a[2]*b[6],a[0]*b[1]+a[1]*b[4]+a[2]*b[7],a[0]*b[2]+a[1]*b[5]+a[2]*b[8],a[3]*b[0]+a[4]*b[3]+a[5]*b[6],a[3]*b[1]+a[4]*b[4]+a[5]*b[7],a[3]*b[2]+a[4]*b[5]+a[5]*b[8],a[6]*b[0]+a[7]*b[3]+a[8]*b[6],a[6]*b[1]+a[7]*b[4]+a[8]*b[7],a[6]*b[2]+a[7]*b[5]+a[8]*b[8]];
+const BEAK={chicken:[1,.7,.1],duck:[1,.62,.12],owl:[1,.66,.14],penguin:[1,.65,.1]};
+function voxCrit(a,key,live,joy){
+  // (speed) the big model only within 14 blocks of her (counted in 3D, so the sky high above a village does not pay for it); no face decals beyond 24
+  const q3=a.pic?0:(a.x-P.x)**2+(a.y-P.y)**2+(a.z-P.z)**2,lod=(a.near===false||!AOON||q3>196)?12:16,M=voxModel(key,lod)||voxModel(key,16);if(!M)return false;
+  const cs=M.cs,Hh=M.Y*cs,walk=a.moving&&(a.ground||a.sp.swim||a.sp.flyer),t=nowS;
+  // the hop walk: a little jump each step, squashed as it lands and stretched in the air
+  let hop=0,sq=0,pitch=0,roll=0,yaw=0;
+  if(walk&&!a.sp.swim&&!a.sp.flyer&&a.ground){const ph=Math.abs(Math.sin(a.ph*.75));hop=ph*.11*Math.min(1,Hh);if(live)sq=ph>.5?(ph-.5)*.16:-(0.5-ph)*.22}
+  if(a.sit&&!a.moving){pitch=-.3;sq-=.06}
+  if(a.dance>t&&live){roll=Math.sin(t*11)*.28;yaw=Math.sin(t*5.5)*.35;hop+=Math.abs(Math.sin(t*11))*.06}
+  if(a.sp.swim&&live){roll=Math.sin(a.ph*.8)*.08;yaw=Math.sin(a.ph*1.6)*.12}
+  const SY=SQY*(1+sq),SX=SQX*(1-sq*.5);
+  let yy=a.y+hop+(joy>0?Math.abs(Math.sin(joy*Math.PI*1.5))*.32*joy:0);
+  if(a.sp.flyer)yy+=Math.sin(nowS*2.2+a.ph)*.05;
+  a.yy=yy;
+  const hh=a.heading+yaw,sh=Math.sin(hh),ch=Math.cos(hh),cp=Math.cos(pitch),sp=Math.sin(pitch),cr=Math.cos(roll),sr=Math.sin(roll);
+  // heading (about y) * roll (about z) * pitch (about x) * squash
+  let m=[ch,0,sh,0,1,0,-sh,0,ch];m=mm3(m,[cr,-sr,0,sr,cr,0,0,0,1]);m=mm3(m,[1,0,0,0,cp,-sp,0,sp,cp]);
+  // a butterfly's model stands up like a sign: lay it flat (its head points the way it flies) and flap by folding the wings
+  if(key==='butterfly'){const fl=live?.22+.78*Math.abs(Math.cos(a.ph*2.2)):1;m=mm3(m,[fl,0,0,0,0,-1,0,1,0]);VT=[a.x,yy+.05,a.z];
+    VM=m;const q=M.q;for(let i=0;i<q.length;i+=10){VC[0]=q[i+7];VC[1]=q[i+8];VC[2]=q[i+9];vq(q[i+1],q[i+2]-Hh/2,q[i+3]+.02,q[i+4],q[i+5],q[i+6],VC,q[i])}return true}
+  m=mm3(m,[SX,0,0,0,SY,0,0,0,SX]);VM=m;VT=[a.x,yy,a.z];
+  const q=M.q;for(let i=0;i<q.length;i+=10){VC[0]=q[i+7];VC[1]=q[i+8];VC[2]=q[i+9];vq(q[i+1],q[i+2],q[i+3],q[i+4],q[i+5],q[i+6],VC,q[i])}
+  // the face, in the game's own style: big eyes with a dark pupil and a shine that blink, pink cheeks, and the kind's beak, snout or nose
+  const f=M.f;if(!f||q3>576)return true;const X2=M.X/2,Z2=M.Z/2,bl=a.sleep||((t+a.id*.77)%3.9)<.13,near=a.near!==false;
+  if(key==='fish'&&M.side){const s=M.side,ew=Math.max(1.4,M.Y*.11)*cs,ey=(f.ye+.1)*cs,ez=(s[2]-Z2)*cs;
+    for(const sx of[-1,1]){const x=sx>0?(s[1]-X2)*cs:(s[0]-X2)*cs-.004,fo=sx>0?0:1;vq(x,ey,ez-ew/2,.004,ew,ew,WHT,fo);vq(x+sx*.004,ey+ew*.12,ez-ew*.28,.004,ew*.66,ew*.56,BLK,fo)}return true}
+  const w=f.w,ewc=Math.max(2,w*.36),ew=ewc*cs,eh=ew*1.3,ey=(f.ye+.5)*cs-eh*.45,zEye=Math.max(f.ez[0],f.ez[1]),eoff=Math.max(ewc*.68,w*.25);
+  for(let i=0;i<2;i++){const sx=i?1:-1,ex=(f.cx+sx*eoff-X2)*cs-ew/2,ez=(f.ez[i]-Z2)*cs+.003;
+    if(!near){vq(ex+ew*.2,ey+ew*.05,ez,ew*.62,eh*.7,.004,BLK,4);continue}
+    if(bl)vq(ex,ey+eh*.35,ez,ew,eh*.18,.004,BLK,4);
+    else{vq(ex,ey,ez,ew,eh,.004,WHT,4);vq(ex+ew*.18,ey+ew*.06,ez+.004,ew*.66,eh*.72,.004,BLK,4);vq(ex+ew*.5,ey+eh*.56,ez+.008,ew*.26,ew*.26,.004,WHT,4)}
+    if(key!=='penguin'&&key!=='owl')vq(ex+sx*ew*.55,ey-ew*.5,ez,ew,ew*.42,.004,CHEEK,4)}
+  if(M.side&&near){const s=M.side,se=ew*.72,sz=(s[2]-Z2)*cs;for(const sx of[-1,1]){const x=sx>0?(s[1]-X2)*cs:(s[0]-X2)*cs-.004,fo=sx>0?0:1;
+    if(bl)vq(x,ey+eh*.35,sz-se/2,.004,eh*.16,se,BLK,fo);else{vq(x,ey,sz-se/2,.004,se*1.2,se,WHT,fo);vq(x+sx*.004,ey+se*.12,sz-se*.25,.004,se*.8,se*.5,BLK,fo)}}}
+  const cx=(f.cx-X2)*cs,zf=(zEye-Z2)*cs+.003,wc=w*cs;
+  if(f.muz&&key==='pig'){const nz=(f.mz-Z2)*cs+.003,ny=(f.ye-1.6)*cs;for(const sx of[-1,1])vq(cx+sx*cs*.9-cs*.35,ny,nz,cs*.7,cs*.8,.004,[.55,.22,.3],4)}
+  if(!f.muz){if(BEAK[key]){const bw=Math.max(cs*1.2,wc*.32),bh=Math.max(cs*.8,wc*.17);vq(cx-bw/2,ey-bh*.9,zf,bw,bh,Math.max(cs,wc*.22),BEAK[key],4);vq(cx-bw/2,ey-bh*.9,zf,bw,bh,Math.max(cs,wc*.22),BEAK[key],2);vq(cx-bw/2,ey-bh*.9,zf,bw,bh,Math.max(cs,wc*.22),BEAK[key],3)}
+    else if(key==='pig'){const bw=wc*.4,bh=wc*.26;vq(cx-bw/2,ey-bh*1.05,zf,bw,bh,cs*.8,[.9,.5,.6],4);vq(cx-bw/2,ey-bh*1.05,zf,bw,bh,cs*.8,[.9,.5,.6],2);vq(cx-bw*.3,ey-bh*.7,zf+cs*.8+.003,bw*.15,bh*.4,.004,[.55,.25,.32],4);vq(cx+bw*.15,ey-bh*.7,zf+cs*.8+.003,bw*.15,bh*.4,.004,[.55,.25,.32],4)}
+    else if(key==='cow')vq(cx-wc*.3,ey-wc*.3,zf,wc*.6,wc*.26,.004,[.95,.7,.7],4);
+    else if(key!=='frog')vq(cx-Math.max(cs*.7,wc*.08),ey-Math.max(cs*.5,wc*.08),zf,Math.max(cs*1.4,wc*.16),Math.max(cs*.9,wc*.11),.004,[.3,.18,.2],4)}
+  return true}
+const VC=[0,0,0];
+const voxSp=k=>SPECIES.find(q=>q.vox===k)||ALLSP.find(q=>VOXSP[q.n]===k)||null;
+// toy cousins: about one in six of a kind that has a block model turns up as its toy
+function maybeToy(a){const k=VOXSP[a.sp.n];if(k&&VOXSHIP.includes(k)&&!a.sp.custom&&Math.random()<1/6&&voxModel(k,16))a.toy=k;return a}
 function drawAnimal(a){
   const s=a.sp,body=a.col||s.body;
   // THE LOOK (30 Nov): critters walk with a bob and swinging legs, squash when they land, stretch when they jump,
@@ -1559,6 +1669,10 @@ function drawAnimal(a){
   a.yy=a.y+bob-(a.sit&&!a.moving?s.leg*.6:0)+(joy>0?Math.abs(Math.sin(joy*Math.PI*1.5))*.32*joy:0);if(s.float)a.yy+=.28+Math.sin(nowS*2.2+a.ph)*.07;
   const sway=walk&&s.two?Math.sin(a.ph)*.03:0;
   const B=(x,y,z,w,h,l,c)=>box(a,sh_,ch_,x+sway,y,z,w,h,l,c),F=(x,y,z,w,h,l,c)=>box(a,sh_,ch_,x+sway,y,z,w,h,l,c,4);
+  {const vk=a.toy||s.vox;if(vk){SQX=SQY=1;const ok=voxCrit(a,vk,live,joy);SQX=SQY=1;if(ok){
+    if(a.pet&&a!==P.ride){const hy=(voxModel(vk,16)?voxModel(vk,16).Y*voxModel(vk,16).cs:1)+.18+Math.sin(nowS*3+a.ph)*.04,B2=(x,y,z,w,h,l,c)=>box(a,sh_,ch_,x,y,z,w,h,l,c);
+      B2(-.09,hy+.06,-.04,.08,.08,.08,HEART);B2(.01,hy+.06,-.04,.08,.08,.08,HEART);B2(-.05,hy,-.04,.1,.08,.08,HEART);B2(-.02,hy-.05,-.04,.04,.06,.08,HEART)}
+    return}}}
   if(s===FISH){const w=Math.sin(a.ph*1.6)*.05;B(-.06,0,-.19,.12,.2,.38,body);B(-.02+w,.03,-.33,.04,.14,.14,a.col2);B(-.07,.12,.1,.02,.04,.04,BLK);B(.05,.12,.1,.02,.04,.04,BLK);SQX=SQY=1;return}
   if(s===BFLY){const f=.04+.2*Math.abs(Math.cos(a.ph*2.2));B(-.025,0,-.09,.05,.05,.18,BLK);B(.025,.02,-.08,f,.02,.16,body);B(-.025-f,.02,-.08,f,.02,.16,body);SQX=SQY=1;return}
   if(a.pet&&a!==P.ride){const hy=s.leg+s.bh+(s.up?s.hs*1.5:s.hs*.85)+.22+Math.sin(nowS*3+a.ph)*.04;
@@ -1576,7 +1690,7 @@ function drawAnimal(a){
   const H=(x,y,z,w,h,l,c,fo)=>box(HA,shh,chh,x+sway,y,z-hz,w,h,l,c,fo),HF=(x,y,z,w,h,l,c)=>H(x,y,z,w,h,l,c,4);
   H(-hs/2,hy,hz,hs,hs,hs,s.head);H(-hs/2+.03,hy-.03,hz+.03,hs-.06,hs+.06,hs-.06,s.head);
   // the face: big eyes with a dark pupil and a shine that blink now and then, eyes on the sides too, pink cheeks
-  {const ew=hs*.25,eh=ew*1.3,ey=hy+hs*.44,fz=hz+hs,near=a.near!==false,bl=((nowS+a.id*.77)%3.9)<.13;
+  {const ew=hs*.25,eh=ew*1.3,ey=hy+hs*.44,fz=hz+hs,near=a.near!==false,bl=a.sleep||((nowS+a.id*.77)%3.9)<.13;
     for(const sx of[-1,1]){const ex=sx*hs*.22-ew/2;
       if(!near){HF(ex+ew*.2,ey+ew*.05,fz,ew*.62,eh*.7,.004,BLK);continue}
       if(bl){HF(ex,ey+eh*.35,fz,ew,eh*.18,.004,BLK)}
@@ -1858,12 +1972,18 @@ function loot(){
 }
 // ---------- sticker book: every critter you said hi to, kept on this device for all your worlds ----------
 const BOOK=[['s0','Grassy hills'],['s1','Grassy hills'],['s2','Grassy hills'],['s3','Grassy hills'],['s4','Grassy hills and snowy land'],['s5','Grassy hills'],['s6','Grassy hills'],['s7','Grassy hills and snowy land'],['s8','Snowy land'],
+ ['s9','Under the trees'],['s10','Grass by lakes and ponds'],['s11','Grassy meadows'],
  ['v','Villages and the trader island'],['g','Out at night, in Survival'],['f','Lakes and the sea'],['b','Over the grass and flowers']];
 let stick={};try{const k=store&&JSON.parse(store.getItem('diggystick')||'null');if(k&&typeof k==='object')stick=k}catch(e){}
-function stickKey(a){const s=a.sp;if(s.custom)return'c:'+s.code;const i=SPECIES.indexOf(s);return i>=0?'s'+i:s===VILLAGER?'v':s===GLOOP?'g':s===FISH?'f':s===BFLY?'b':null}
-function stickInfo(k){if(k[0]==='c'){const sp=spFromCode(k.slice(2));return sp?{e:'✨',n:sp.n,say:sp.say}:null}const i=k[0]==='s'?+k.slice(1):-1,sp=i>=0?SPECIES[i]:{v:VILLAGER,g:GLOOP,f:FISH,b:BFLY}[k];
+function stickKey(a){const s=a.sp;if(s.custom)return'c:'+s.code;if(a.toy)return't:'+a.toy;const i=SPECIES.indexOf(s);return i>=0?'s'+i:s===VILLAGER?'v':s===GLOOP?'g':s===FISH?'f':s===BFLY?'b':null}
+function stickInfo(k){if(k[0]==='m'){const sp=SPECIES[+k.slice(2)];return sp?{e:sp.e,n:sp.n+' moved in',say:sp.say}:null}
+  if(k[0]==='t'){const t=k.slice(2),sp=voxSp(t);return VOXNM[t]?{e:voxImg(t,44),big:voxImg(t,80),n:VOXNM[t],say:sp?sp.say:'Hello!'}:null}
+  if(k[0]==='c'){const sp=spFromCode(k.slice(2));return sp?{e:'✨',n:sp.n,say:sp.say}:null}const i=k[0]==='s'?+k.slice(1):-1,sp=i>=0?SPECIES[i]:{v:VILLAGER,g:GLOOP,f:FISH,b:BFLY}[k];
   return sp?{e:sp.e,n:k==='v'?'Trader':sp.n,say:k==='v'?'Welcome, friend!':k==='g'?'Glorp!':sp.say}:null}
-function meet(a,from){const k=stickKey(a);if(!k)return;const o=stick[k],isNew=!o;
+function meet(a,from){
+  // (0.5) a toy cousin counts as meeting its kind too, and has its own sticker as well
+  if(a.toy&&!a.sp.vox){const t=a.toy;a.toy=null;meet(a,from);a.toy=t}
+  const k=stickKey(a);if(!k)return;const o=stick[k],isNew=!o;
   stick[k]={n:(o&&o.n||0)+1,o:o&&o.o||(k[0]==='c'?(from||(crits.includes(k.slice(2))?'mine':a.puppet?'friend':'wild')):'')};
   try{store&&store.setItem('diggystick',JSON.stringify(stick))}catch(e){}
   if(isNew){const inf=stickInfo(k);setTimeout(()=>{toast('📒 New sticker: '+(inf?inf.n:'a critter')+'!');chime()},260)}
@@ -2021,7 +2141,7 @@ function act(place,rep,dir){
     if(b===LILY&&!(getBlock(x,y,z)===WATER&&getBlock(x,y+1,z)!==WATER)){toast('Lily pads float on top of water.');return}
     if(y<0||y>=YMAX||x<0||z<0||x>=W||z>=D){if(y>=YMAX)toast('⭐ This is the very top of the sky, 2,000 blocks up. Nothing can go higher.');return}
     const cur=getBlock(x,y,z);if(SOLID[cur]||SHAPE[cur]||isCrop(cur))return;
-    if(PLANT[b]||b===CARPET||b===PETBED){if(!solidAt(x,y-1,z))return}
+    if(PLANT[b]||b===CARPET||b===PETBED||b===CBED){if(!solidAt(x,y-1,z))return}
     else if(b===LADDER){if(!(solidAt(x+1,y,z)||solidAt(x-1,y,z)||solidAt(x,y,z+1)||solidAt(x,y,z-1))){toast('🪜 Ladders need a wall to lean on.');return}}
     else if(SOLID[b]&&x<P.x+.3&&x+1>P.x-.3&&y<P.y+1.8&&y+1>P.y&&z<P.z+.3&&z+1>P.z-.3){
       // (lane 3a) the pillar helper: looking down at the block under your own feet, you hop up one and the new block goes under you
@@ -2091,7 +2211,7 @@ const RECIPES=[
 for(let i=0;i<8;i++)RECIPES.push({o:CB0+i,k:4,c:[[STONE,2],['g',1]],cb:i});
 const SHOP=[{o:-1,k:3,p:2},{o:-6,k:4,p:2},{o:-7,k:4,p:2},{o:-8,k:2,p:3},{o:-2,k:2,p:3},{o:PLANK,k:8,p:3},{o:GLASS,k:4,p:3},{o:LADDER,k:6,p:3},
  {o:LAMP,k:2,p:4},{o:CGLASS,k:4,p:4},{o:BOOM,k:2,p:4},{o:CAKE,k:1,p:5},{o:BEDB,k:1,p:6},{o:CRYSTAL,k:2,p:8},
- {o:BRICK,k:8,p:3},{o:DOOR,k:1,p:2},{o:SBRICK,k:8,p:3},{o:FENCE,k:6,p:3},{o:HAY,k:2,p:2},{o:PETBED,k:1,p:3},{o:NOTE0,k:4,p:3},{o:NOTE0+4,k:4,p:3}];
+ {o:BRICK,k:8,p:3},{o:DOOR,k:1,p:2},{o:SBRICK,k:8,p:3},{o:FENCE,k:6,p:3},{o:HAY,k:2,p:2},{o:PETBED,k:1,p:3},{o:CBED,k:1,p:3},{o:NOTE0,k:4,p:3},{o:NOTE0+4,k:4,p:3}];
 // three kinds of trader, each with their own shop (everyone sells critter cookies); the farmer also buys your crops
 const TJOBS=[{n:'Farmer',e:'🌾',shop:[1,2,0,3,18,19],hi:'Fresh seeds and treats! I buy crops too.'},{n:'Builder',e:'🔨',shop:[5,6,14,16,7,15,17,8,9,10,12,13,20,21,3],hi:'Everything you need to build!'},{n:'Baker',e:'🍞',shop:[4,11,0,3],hi:'Warm bread and yummy cake!'}];
 const SELL=[{i:-5,n:3,p:1},{i:-3,n:3,p:1},{i:-4,n:4,p:1},{i:PUMP,n:1,p:1},{i:MELON,n:1,p:2}];
@@ -2335,7 +2455,7 @@ function enterWorld(){
   const s=saved.P;let back=false;
   if(s&&isFinite(s.x)&&isFinite(s.y)&&isFinite(s.z)&&s.x>0&&s.z>0&&s.x<W&&s.z<D&&s.y>0&&s.y<YMAX+4&&!hits(s.x,s.y,s.z)){
     P.x=s.x;P.y=s.y;P.z=s.z;P.yaw=+s.yaw||0;P.pitch=Math.max(-1.5,Math.min(1.5,+s.pitch||0));P.fallTop=P.y;back=true}
-  if(netGuest)animals=[];else{spawnAnimals();addPets(saved.pets);if(!back)frameCritters()}
+  if(netGuest)animals=[];else{spawnAnimals();addPets(saved.pets);homeLoad(saved.home,saved.at);if(!back)frameCritters()}
   if(game==='card'&&!netGuest&&!gst.wgift){gst.wgift=1;const g=wc[7],add=(b,n)=>{inv[b]=(inv[b]||0)+n};
     if(g===1){add(PLANK,48);add(BRICK,32);add(GLASS,24);add(LAMP,8);add(LADDER,8)}
     else if(g===2){add(GSTART,1);add(GFIN,1);add(GCHECK,3);add(COIN,12);add(BOUNCY,8);add(OOPS,8);add(PLANK,32)}
@@ -2485,7 +2605,8 @@ function layoutHud(){const s=$('stats');if(s)s.style.maxWidth=Math.max(110,inner
 addEventListener('resize',()=>{resize();layMap()});resize();
 
 saveHook=o=>{o.view={on:VIEW.on,d:+VIEW.d.toFixed(2),top:VIEW.top};o.sky={on:skyS.on,run:skyS.run,wx:skyS.wx,th:skyS.th};o.P={x:+P.x.toFixed(3),y:+P.y.toFixed(3),z:+P.z.toFixed(3),yaw:+P.yaw.toFixed(3),pitch:+P.pitch.toFixed(3)};
-  o.pets=animals.filter(a=>a.pet||a.kept).map(a=>{const p={s:SPECIES.indexOf(a.sp),x:+a.x.toFixed(2),y:+a.y.toFixed(2),z:+a.z.toFixed(2)};if(!a.pet)p.w=1;if(a.cmd)p.cm=a.cmd;if(a.atHome)p.ah=1;if(a.home)p.hm=a.home.map(v=>+(+v).toFixed(2));if(a.nest)p.n=a.nest;if(a.sp.custom)p.c=a.sp.code;if(a.job)p.j=a.job;if(a.stay)p.st=1;if(a.nm>=0)p.nm=a.nm;if(a.sit)p.si=1;return p})};
+  o.home=homeSave();
+  o.pets=animals.filter(a=>(a.pet||a.kept)&&!a.res).map(a=>{const p={s:SPECIES.indexOf(a.sp),x:+a.x.toFixed(2),y:+a.y.toFixed(2),z:+a.z.toFixed(2)};if(!a.pet)p.w=1;if(a.cmd)p.cm=a.cmd;if(a.atHome)p.ah=1;if(a.home)p.hm=a.home.map(v=>+(+v).toFixed(2));if(a.nest)p.n=a.nest;if(a.sp.custom)p.c=a.sp.code;if(a.job)p.j=a.job;if(a.stay)p.st=1;if(a.nm>=0)p.nm=a.nm;if(a.sit)p.si=1;if(a.toy)p.ty=a.toy;return p})};
 addEventListener('pagehide',saveNow);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
 
@@ -2790,6 +2911,18 @@ function drawPreview(){
   gl.bindBuffer(gl.ARRAY_BUFFER,dynBuf);gl.bufferData(gl.ARRAY_BUFFER,dyn.subarray(0,dynN),gl.DYNAMIC_DRAW);bindAttr();gl.drawArrays(gl.TRIANGLES,0,dynN/8);
   try{pc.getContext('2d').drawImage(cv,0,cv.height-S,S,S,0,0,pc.width,pc.height)}catch(e){}
 }
+// 0.5: a picture of each block critter for its sticker, drawn by the game (one a frame, a few seconds after the start)
+const VOXPIC={};let voxPicI=0;
+function voxPicStep(){const S=128;if(voxPicI>=VOXD.length||cv.width<S||cv.height<S)return;const key=VOXD[voxPicI++].k,M=voxModel(key,16);if(!M)return;
+  gl.viewport(0,0,S,S);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,S,S);gl.clearColor(1,.95,.82,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.SCISSOR_TEST);
+  const h=key==='butterfly'?.2:M.Y*M.cs,r=Math.max(h*1.25,M.Z*M.cs*1.05,M.X*M.cs*1.15)+.25,yw=P.yaw,pt=P.pitch;
+  P.yaw=0;P.pitch=-.32;const m=viewProj(1,[0,h*.5+r*.33,r]);P.yaw=yw;P.pitch=pt;
+  gl.uniformMatrix4fv(uM,false,m);gl.uniform1f(uL,1);gl.uniform3f(uFg,1e5,0,0);gl.uniform3f(uSky,1,.95,.82);
+  dynN=0;BEYE=[0,h*.5+r*.33,r];const sp=voxSp(key);
+  voxCrit({x:0,y:0,z:0,yy:0,heading:.62,ph:0,moving:false,ground:true,sp,id:7,near:true,pic:true},key,false,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,dynBuf);gl.bufferData(gl.ARRAY_BUFFER,dyn.subarray(0,dynN),gl.DYNAMIC_DRAW);bindAttr();gl.drawArrays(gl.TRIANGLES,0,dynN/8);
+  try{const c=document.createElement('canvas');c.width=c.height=96;c.getContext('2d').drawImage(cv,0,cv.height-S,S,S,0,0,96,96);VOXPIC[key]=c.toDataURL('image/png')}catch(e){}}
+const voxImg=(k,s)=>VOXPIC[k]?'<img src="'+VOXPIC[k]+'" width="'+s+'" height="'+s+'" alt="" style="border-radius:10px;display:block">':'<svg viewBox="0 0 48 48" width="'+s+'" height="'+s+'" aria-hidden="true"><rect x="10" y="12" width="28" height="26" rx="4" fill="#f4d58d" stroke="#8a5a2e" stroke-width="3"/></svg>';
 // --- Paint a Block ---
 const PNT={slot:0,col:0,tool:0,undo:null,down:false,ch:false,lx:-1,ly:-1};
 function redrawPcv(){const c=$('pcv');if(!c)return;const x=c.getContext('2d'),im=x.createImageData(16,16),px=cblk[PNT.slot]||DEFBLK;
@@ -2944,11 +3077,14 @@ function makePanels(){
     $('ptitle').textContent='📒 Sticker book';
     h+='<p class="note"><b>'+got+' of '+BOOK.length+'</b> critters of the world, and <b>'+cs.length+'</b> invented critters. Tap a critter in the game to say hi and get its sticker.</p>';
     BOOK.forEach(([k,where],i)=>{const inf=stickInfo(k),has=!!stick[k];h+='<button class="rec stk'+(has?' done':' no')+'" data-a="bpage:'+i+'"><span class="ic">'+(has?inf.e:'❓')+'</span><span class="tx"><b>'+(has?inf.n:'???')+'</b>'+(has?'Met '+stick[k].n+(stick[k].n===1?' time':' times'):where)+'</span></button>'});
+    {const TY=VOXTOYS(),tg=TY.filter(q=>stick['t:'+q.k]).length;h+='<p class="note"><b>Toy cousins '+tg+' of '+TY.length+'</b></p>';
+      TY.forEach((q,i)=>{const k='t:'+q.k,has=!!stick[k],inf=stickInfo(k);h+='<button class="rec stk'+(has?' done':' no')+'" data-a="bpage:'+(200+i)+'"><span class="ic">'+(has?inf.e:'❓')+'</span><span class="tx"><b>'+(has?inf.n:'???')+'</b>'+(has?'Met '+stick[k].n+(stick[k].n===1?' time':' times'):'A rare toy')+'</span></button>'})}
+    {const ms=Object.keys(stick).filter(k=>k[0]==='m');if(ms.length){h+='<p class="note"><b>Moved in</b></p>';ms.forEach(k=>{const inf=stickInfo(k);if(inf)h+='<div class="rec stk done"><span class="ic">'+inf.e+'</span><span class="tx"><b>'+inf.n+'</b></span></div>'})}}
     if(cs.length){h+='<p class="note"><b>Invented critters</b></p>';cs.forEach((k,i)=>{const inf=stickInfo(k);if(inf)h+='<button class="rec stk done" data-a="bpage:'+(100+i)+'"><span class="ic">✨</span><span class="tx"><b>'+inf.n+'</b>'+({mine:'Made by you',friend:'Made by a friend',wild:'Met in the wild'}[stick[k].o]||'Invented')+'</span></button>'})}
   }else if(panelKind==='bpage'){
     const k=bookPage,inf=stickInfo(k)||{e:'❓',n:'???',say:''},st=stick[k],bi=BOOK.findIndex(q=>q[0]===k);
     $('ptitle').textContent='📒 '+(st?inf.n:'???');
-    h+='<div class="rec full'+(st?' done':' no')+'" style="min-height:120px"><span class="ic" style="font-size:64px;flex-basis:80px;width:80px;height:80px;line-height:80px">'+(st?inf.e:'❓')+'</span><span class="tx"><b style="font-size:22px">'+(st?inf.n:'Not met yet')+'</b>'+(st?'Says “'+inf.say+'”':'')+'</span></div>';
+    h+='<div class="rec full'+(st?' done':' no')+'" style="min-height:120px"><span class="ic" style="font-size:64px;flex-basis:80px;width:80px;height:80px;line-height:80px">'+(st?(inf.big||inf.e):'❓')+'</span><span class="tx"><b style="font-size:22px">'+(st?inf.n:'Not met yet')+'</b>'+(st?'Says “'+inf.say+'”':'')+'</span></div>';
     if(bi>=0)h+='<p class="note">🏡 Lives: <b>'+BOOK[bi][1]+'</b></p>';
     if(st)h+='<p class="note">👋 You said hi <b>'+st.n+'</b> '+(st.n===1?'time':'times')+'.</p>';
     if(k[0]==='c'&&st)h+='<p class="note">'+({mine:'You made this critter!',friend:'A friend made this critter.',wild:'You met this critter in the wild.'}[st.o]||'')+'<br>Critter code: <b class="sel">'+fmtCode(k.slice(2))+'</b></p>';
@@ -3016,7 +3152,7 @@ function makeAct(a,v){
   if(a==='phdel'){if(photos[v]){photos.splice(v,1);savePhotos();toast('🗑 Picture deleted.')}openPanel('album');return}
   if(a==='sell'){sell(v);return}
   if(a==='cin'||a==='cout'){chestMove(v,a==='cin');return}
-  if(a==='bpage'){const cs=Object.keys(stick).filter(k=>k[0]==='c');bookPage=v>=100?cs[v-100]:BOOK[v]&&BOOK[v][0];if(bookPage)openPanel('bpage');return}
+  if(a==='bpage'){const cs=Object.keys(stick).filter(k=>k[0]==='c');bookPage=v>=200?(VOXTOYS()[v-200]&&'t:'+VOXTOYS()[v-200].k):v>=100?cs[v-100]:BOOK[v]&&BOOK[v][0];if(bookPage)openPanel('bpage');return}
   if(a==='omaker'){mkrUpd();openPanel('maker')}
   else if(a==='opaint')openPanel('paint');
   else if(a==='orace')openPanel('race');
@@ -3327,7 +3463,7 @@ const ICO={
  j3:'<path d="M24 45V13" stroke="#a07818" stroke-width="3"/><g fill="#e5b83a"><ellipse cx="24" cy="9" rx="3.5" ry="6"/><ellipse cx="18" cy="18" rx="3" ry="5.5" transform="rotate(-30 18 18)"/><ellipse cx="30" cy="18" rx="3" ry="5.5" transform="rotate(30 30 18)"/><ellipse cx="18" cy="28" rx="3" ry="5.5" transform="rotate(-30 18 28)"/><ellipse cx="30" cy="28" rx="3" ry="5.5" transform="rotate(30 30 28)"/></g>'};
 const svgI=(k,s)=>'<svg viewBox="0 0 48 48" width="'+s+'" height="'+s+'" aria-hidden="true">'+ICO[k]+'</svg>';
 const CMDK=['','sit','stay','fol','home'];
-function canCommand(a){return!!a&&!a.puppet&&!a.hostile&&a.sp!==VILLAGER&&a.sp!==GLOOP&&!a.sp.swim&&!a.sp.flyer&&(a.pet||a.hi)&&animals.includes(a)}
+function canCommand(a){return!!a&&!a.visit&&!a.puppet&&!a.hostile&&a.sp!==VILLAGER&&a.sp!==GLOOP&&!a.sp.swim&&!a.sp.flyer&&(a.pet||a.hi)&&animals.includes(a)}
 function nestOf(a){if(!a.nest)a.nest=[+a.x.toFixed(2),Math.floor(a.y),+a.z.toFixed(2)];return a.nest}
 function setCmd(a,c){
   if(!canCommand(a))return false;
@@ -3589,9 +3725,168 @@ const stats=$('stats'),wetEl=$('wet');let lastT=performance.now(),statK='',obT=0
 // script time per frame and per chunk build, for the phone performance check (read through __dbg.perf)
 const perf={n:0,sum:0,max:0,dynMax:0,bn:0,bsum:0,bmax:0,sb:0,reset(){this.n=this.sum=this.max=this.dynMax=this.bn=this.bsum=this.bmax=this.sb=0}};
 let pops=0;
+// ---------- 0.5 Part B: critters move in. A visitor shows a picture wish; the child places a critter bed where the wishes are met;
+// the visitor walks over, looks at each wish in turn (a tick pops on each picture), and moves in. Pictures only, nothing taken away.
+const WISHI={
+ water:'<path d="M24 5C17 16 11 23 11 30a13 13 0 0 0 26 0c0-7-6-14-13-25z" fill="#40c6d4" stroke="#1f7f99" stroke-width="2.5"/><ellipse cx="19" cy="30" rx="3" ry="5" fill="#bdf2f5"/>',
+ flower:'<path d="M24 44V26" stroke="#3f9a3a" stroke-width="4"/><path d="M24 36q-9-2-11-9q8 0 11 6" fill="#5cbf4c"/><g fill="#f0507f"><circle cx="24" cy="10" r="6"/><circle cx="33" cy="17" r="6"/><circle cx="30" cy="27" r="6"/><circle cx="18" cy="27" r="6"/><circle cx="15" cy="17" r="6"/></g><circle cx="24" cy="19" r="5" fill="#fccc46"/>',
+ roof:'<path d="M3 24L24 6l21 18z" fill="#a472e2" stroke="#5c3a8f" stroke-width="2.5" stroke-linejoin="round"/><rect x="10" y="24" width="28" height="18" fill="#f6e2ba" stroke="#8a5a2e" stroke-width="2.5"/><rect x="20" y="30" width="8" height="12" fill="#c98a45"/>',
+ light:'<circle cx="24" cy="20" r="15" fill="#ffe9a0" opacity=".7"/><rect x="16" y="11" width="16" height="20" rx="4" fill="#fccc46" stroke="#a07818" stroke-width="2.5"/><rect x="19" y="31" width="10" height="9" fill="#8a5a2e"/>',
+ tree:'<rect x="20" y="28" width="8" height="16" fill="#b07a40"/><circle cx="24" cy="18" r="13" fill="#68be60"/><circle cx="17" cy="23" r="8" fill="#58a64a"/><circle cx="31" cy="23" r="8" fill="#58a64a"/><circle cx="20" cy="13" r="4" fill="#aae670"/>',
+ high:'<rect x="17" y="30" width="14" height="14" fill="#d69660" stroke="#8a5a2e" stroke-width="2"/><rect x="17" y="17" width="14" height="13" fill="#d69660" stroke="#8a5a2e" stroke-width="2"/><path d="M24 2l9 10h-6v4h-6v-4h-6z" fill="#628eec" stroke="#2c4fa0" stroke-width="2" stroke-linejoin="round"/>',
+ sand:'<path d="M3 42q21-30 42 0z" fill="#fad0a8" stroke="#c98a5a" stroke-width="2.5"/><path d="M18 36q4-7 9-1q-4 3-9 1z" fill="#f698c0"/>',
+ snow:'<g stroke="#628eec" stroke-width="4" stroke-linecap="round"><path d="M24 4v40M7 14l34 20M7 34l34-20"/></g><circle cx="24" cy="24" r="5" fill="#fff" stroke="#628eec" stroke-width="3"/>',
+ music:'<circle cx="15" cy="37" r="7" fill="#e8553d"/><circle cx="35" cy="33" r="7" fill="#e8553d"/><rect x="18" y="9" width="4" height="28" fill="#e8553d"/><rect x="38" y="5" width="4" height="28" fill="#e8553d"/><path d="M18 9l24-4v7l-24 4z" fill="#e8553d"/>'};
+// each kind always wishes for the same things, so the child learns them
+const WISHES={Pig:['water','flower'],Cow:['tree','flower'],Sheep:['flower','roof'],Chicken:['roof','tree'],Fox:['tree','roof'],Frog:['water','flower'],
+ Blorp:['music','light','high'],Bunny:['flower','tree'],Penguin:['snow','water'],Owl:['tree','high','light'],Duck:['water','sand'],Hedgehog:['tree','flower']};
+const HOMECAP=8,WISHR=5;
+let visitor=null,homeT=0,homeScan=0;const homeLog={};
+const inBox=(b,f)=>{for(let dy=-3;dy<=4;dy++)for(let dz=-WISHR;dz<=WISHR;dz++)for(let dx=-WISHR;dx<=WISHR;dx++){const t=getBlock(b[0]+dx,b[1]+dy,b[2]+dz);if(f(t))return[b[0]+dx,b[1]+dy,b[2]+dz]}return null};
+// where each wish is met near a bed (the block the visitor looks at), or null
+function wishAt(w,b){
+  if(w==='water')return inBox(b,t=>t===WATER||t===LILY);
+  if(w==='flower')return inBox(b,t=>t===FLR||t===FLOWY);
+  if(w==='light')return inBox(b,t=>EMIT[t]===1);
+  if(w==='tree')return inBox(b,t=>t===WOOD||t===LEAF||t===PINE);
+  if(w==='sand')return inBox(b,t=>t===SAND||t===SANDB);
+  if(w==='snow')return inBox(b,t=>t===SNOWG||t===ICE||t===WHITE);
+  if(w==='music')return inBox(b,isNote);
+  if(w==='roof'){for(let k=2;k<=6;k++)if(SOLID[getBlock(b[0],b[1]+k,b[2])])return[b[0],b[1]+k,b[2]];return null}
+  if(w==='high'){const g=heights[b[2]*W+b[0]]|0;return b[1]-g>=5||(voidW&&b[1]>=8)?[b[0],b[1]-1,b[2]]:null}
+  return null}
+function bedsNear(x,y,z,r){const out=[],cx=Math.floor(x),cy=Math.floor(y),cz=Math.floor(z);for(let dy=-6;dy<=6;dy++)for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++)if(getBlock(cx+dx,cy+dy,cz+dz)===CBED)out.push([cx+dx,cy+dy,cz+dz]);
+  return out.filter(b=>!animals.some(a=>a.res&&a.res[0]===b[0]&&a.res[1]===b[1]&&a.res[2]===b[2]))}
+// the bubble over the visitor: the wished pictures, each with a tick once it is seen near the bed
+function wishBubble(){let el=$('wishb');if(!el){el=document.createElement('div');el.id='wishb';el.setAttribute('aria-hidden','true');document.body.appendChild(el)}
+  const v=visitor;if(!v||!animals.includes(v)||paused||panelKind){el.style.display='none';return}
+  const H=v.toy||v.sp.vox?(voxModel(v.toy||v.sp.vox,16).Y*voxModel(v.toy||v.sp.vox,16).cs):(v.sp.leg+v.sp.bh+v.sp.hs*1.2),p=scrPt(v.x,v.y+H+.35,v.z),dd=Math.hypot(v.x-P.x,v.z-P.z);
+  if(!p||dd>26||p[0]<-40||p[0]>innerWidth+40||p[1]<20||p[1]>innerHeight){el.style.display='none';return}
+  const key=v.wish.join()+'|'+v.tick.join()+'|'+(v.miss||'');if(el.dataset.k!==key){el.dataset.k=key;
+    el.innerHTML=v.wish.map((w,i)=>'<span class="wp'+(v.tick[i]?' ok':'')+(v.miss===w?' miss':'')+'" data-w="'+w+'"><svg viewBox="0 0 48 48" width="44" height="44">'+WISHI[w]+'</svg>'+(v.tick[i]?'<b class="tk"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="11" fill="#3cb46e"/><path d="M6 12.5l4 4 8-9" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></b>':'')+'</span>').join('')}
+  el.style.display='flex';const hw=el.offsetWidth/2+6;el.style.left=Math.round(Math.max(hw,Math.min(innerWidth-hw,p[0])))+'px';el.style.top=Math.round(Math.max(el.offsetHeight+6,p[1]))+'px'}
+// a visitor comes now and then: never in a friend's room, never with eight critters already moved in, never in an empty world
+function newVisitor(want){
+  if(netGuest||game==='one'||animals.filter(a=>a.res).length>=HOMECAP)return null;
+  const here=new Set(animals.filter(a=>a.res).map(a=>a.sp.n)),kinds=SPECIES.filter(s=>WISHES[s.n]),fresh=kinds.filter(s=>!here.has(s.n)),sp=want||(fresh.length?fresh:kinds)[Math.floor(Math.random()*(fresh.length?fresh:kinds).length)];
+  const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
+  for(const d of[8,9,7,10,11,6,12])for(const s of[-2.5,2.5,0,-4,4]){const x=Math.floor(P.x+sy*d+cy*s),z=Math.floor(P.z-cy*d+sy*s);if(x<2||z<2||x>=W-2||z>=D-2)continue;
+    const y=topSolid(x,z);if(y<1||Math.abs(y+1-P.y)>4||getBlock(x,y+1,z)===WATER||SOLID[getBlock(x,y+1,z)]||SOLID[getBlock(x,y+2,z)]||!SOLID[getBlock(x,y,z)])continue;
+    if(!seesPoint(P.x,P.y+1.6,P.z,x+.5,y+1.5,z+.5,1.2))continue;
+    const a=maybeToy(mk(sp,x+.5,y+1,z+.5));a.visit=1;a.wish=WISHES[sp.n].slice();a.tick=a.wish.map(()=>0);a.heading=Math.atan2(P.x-a.x,P.z-a.z);a.moving=false;a.timer=99;a.hi=true;
+    animals.push(a);hopIn(a);return a}
+  return null}
+function hopIn(a){puff(a.x-.5,a.y+.2,a.z-.5,[1,.95,.7],6,1.6,false,.08);blip(523,.08,'triangle');setTimeout(()=>blip(659,.1,'triangle'),110)}
+// the visitor's own step: wait facing her, or walk to a bed and look at each wish in turn
+function visitStep(a,dt){
+  if(a.insp){const I=a.insp;I.t-=dt;
+    if(I.walk){const b=I.bed,dx=b[0]+.5-a.x,dz=b[2]+.5-a.z,d=Math.hypot(dx,dz);if(getBlock(b[0],b[1],b[2])!==CBED){a.insp=null;return 0}
+      if(d>.6&&I.t>0){a.heading=Math.atan2(dx,dz);a.moving=true;a.timer=.5;return 1}
+      a.x=b[0]+.5;a.z=b[2]+.5;a.y=b[1];a.vy=0;a.moving=false;I.walk=false;I.i=0;I.t=.9;return 0}
+    a.moving=false;
+    if(I.i<a.wish.length){const w=a.wish[I.i],at=wishAt(w,I.bed);if(at)a.heading=Math.atan2(at[0]+.5-a.x,at[2]+.5-a.z);
+      if(I.t<=0){if(at){a.tick[I.i]=1;blip(784+I.i*120,.09,'triangle');puff(a.x-.5,a.y+1.2,a.z-.5,[.4,.9,.5],4,1.2,false,.06)}else{a.tick[I.i]=0;a.miss=a.miss||w}I.i++;I.t=.9}
+      return 0}
+    // all looked at
+    const bed=I.bed;a.insp=null;
+    if(a.tick.every(Boolean))moveIn(a,bed);
+    else{a.waitBed=bed;a.seen=a.wish.map(w=>!!wishAt(w,bed)).join();a.heading=Math.atan2(P.x-a.x,P.z-a.z);blip(330,.12,'triangle')}
+    return 0}
+  a.moving=false;a.timer=9;
+  // waiting at a bed that was not quite right: look again when something near it changes
+  if(a.waitBed){const b=a.waitBed;if(getBlock(b[0],b[1],b[2])!==CBED){a.waitBed=null;a.miss=null;a.tick=a.wish.map(()=>0)}
+    else if((a.wT=(a.wT||0)+dt)>1.2){a.wT=0;if(a.wish.map(w=>!!wishAt(w,b)).join()!==a.seen){a.miss=null;a.insp={bed:b,walk:true,t:6}}}
+    return 0}
+  const dx=P.x-a.x,dz=P.z-a.z;if(dx*dx+dz*dz<400){let dh=Math.atan2(dx,dz)-a.heading;dh=Math.atan2(Math.sin(dh),Math.cos(dh));a.heading+=dh*Math.min(1,dt*3)}
+  return 0}
+function moveIn(a,bed){a.visit=0;a.wish=null;a.miss=null;a.waitBed=null;a.res=bed.slice();a.kept=true;a.hi=true;a.nest=[bed[0]+.5,bed[1],bed[2]+.5];a.cmd=0;a.stay=false;a.sit=true;
+  if(a.nm===undefined||a.nm<0)a.nm=Math.floor(Math.random()*PETNAMES.length);if(visitor===a)visitor=null;
+  hearts(a);puff(a.x-.5,a.y+.6,a.z-.5,[1,.85,.3],14,2.6,true,.1);chime();[523,659,784,1047].forEach((f,i)=>setTimeout(()=>blip(f,.14,'triangle'),i*120));
+  const k='m:'+SPECIES.indexOf(a.sp),o=stick[k];stick[k]={n:(o&&o.n||0)+1,o:''};try{store&&store.setItem('diggystick',JSON.stringify(stick))}catch(e){}
+  homeLog.last={k:a.sp.n,at:Date.now()};toast('🏡 '+petName(a)+' moved in.');homeT=0;saveSoon()}
+// home life: asleep on its bed at night, pottering near it by day; "go home" (the wheel) walks it to the bed
+function resStep(a,dt){const b=a.res;if(getBlock(b[0],b[1],b[2])!==CBED){a.res=null;a.kept=true;a.cmd=CMD.STAY;a.stay=true;return -1}
+  const night=light<.75,dx=b[0]+.5-a.x,dz=b[2]+.5-a.z,d=Math.hypot(dx,dz);
+  if(night){if(d>.6){a.heading=Math.atan2(dx,dz);a.moving=true;a.sit=false;a.timer=.5;a.slT=(a.slT||0)+dt;if(a.slT>25){a.x=b[0]+.5;a.z=b[2]+.5;a.y=b[1]}return 1}
+    a.slT=0;a.x=b[0]+.5;a.z=b[2]+.5;a.moving=false;a.sit=true;a.sleep=true;return 0}
+  a.sleep=false;
+  if(d>6){a.heading=Math.atan2(dx,dz);a.moving=true;a.sit=false;a.timer=1;return 1}
+  if(a.timer<=0){a.moving=Math.random()<.55;a.sit=!a.moving&&Math.random()<.3;a.timer=1.5+Math.random()*3;if(a.moving)a.heading=d>3?Math.atan2(dx,dz)+(Math.random()-.5):Math.random()*6.283}
+  return a.moving?.8:0}
+// once a frame: count down to the next visitor, keep the bubble on the visitor, send the visitor to a new bed
+function homeStep(dt){if(netGuest){wishBubble();return}
+  homeT+=dt;homeScan+=dt;
+  if(visitor&&!animals.includes(visitor))visitor=null;
+  if(!visitor&&homeT>(HOMEGAP.first&&!homeLog.any?HOMEGAP.first:HOMEGAP.next)){homeT=0;visitor=newVisitor();if(visitor){homeLog.any=1;if(mode===1&&!homeLog.gift&&!inv[CBED]){homeLog.gift=1;inv[CBED]=1;toast('🛏️ A critter bed for your pocket.')}}}
+  if(visitor&&!visitor.insp&&!visitor.waitBed&&homeScan>1.5){homeScan=0;const bs=bedsNear(visitor.x,visitor.y,visitor.z,24);
+    if(bs.length){bs.sort((p,q)=>Math.hypot(p[0]-visitor.x,p[2]-visitor.z)-Math.hypot(q[0]-visitor.x,q[2]-visitor.z));visitor.insp={bed:bs[0],walk:true,t:12};visitor.miss=null;visitor.tick=visitor.wish.map(()=>0)}}
+  else if(homeScan>1.5)homeScan=0;
+  if(dt>0){jobsStep(dt);basketStep()}
+  wishBubble();awayBubble(dt);nameSigns()}
+// a little wooden name sign over each bed that has a critter living in it (the three nearest on screen)
+function nameSigns(){let el=$('bedsigns');if(!el){el=document.createElement('div');el.id='bedsigns';el.setAttribute('aria-hidden','true');document.body.appendChild(el)}
+  if(paused||panelKind){el.style.display='none';return}el.style.display='';
+  const L=animals.filter(a=>a.res&&Math.hypot(a.res[0]+.5-P.x,a.res[2]+.5-P.z)<14).sort((p,q)=>Math.hypot(p.res[0]-P.x,p.res[2]-P.z)-Math.hypot(q.res[0]-P.x,q.res[2]-P.z)).slice(0,3);
+  while(el.children.length<3){const d=document.createElement('span');d.className='bsign';el.appendChild(d)}
+  for(let i=0;i<3;i++){const d=el.children[i],a=L[i],p=a&&scrPt(a.res[0]+.5,a.res[1]+(a.sleep?1:1.6)+.25,a.res[2]+.5);
+    if(!p||p[0]<0||p[0]>innerWidth||p[1]<60||p[1]>innerHeight-80){d.style.display='none';continue}
+    const t=petName(a);if(d.textContent!==t)d.textContent=t;d.style.display='block';d.style.left=Math.round(p[0])+'px';d.style.top=Math.round(p[1])+'px'}}
+const HOMEGAP={first:45,next:150};
+function homeSave(){const v=visitor&&animals.includes(visitor)?visitor:null;
+  return{v:v?{s:SPECIES.indexOf(v.sp),x:+v.x.toFixed(2),y:+v.y.toFixed(2),z:+v.z.toFixed(2),ty:v.toy||undefined,wb:v.waitBed||undefined}:null,
+    r:animals.filter(a=>a.res).map(a=>({s:SPECIES.indexOf(a.sp),b:a.res,nm:a.nm,ty:a.toy||undefined,x:+a.x.toFixed(2),y:+a.y.toFixed(2),z:+a.z.toFixed(2),mk:a.made|0,bs:a.bask|0,bk:a.bk||undefined,jt:Math.round(a.jobT||0)})),g:homeLog.gift?1:0,a:homeLog.any?1:0}}
+function homeLoad(h,at){visitor=null;homeT=0;homeLog.gift=0;homeLog.any=0;if(!h||typeof h!=='object')return;homeLog.gift=h.g?1:0;homeLog.any=h.a?1:0;
+  const ok=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
+  if(Array.isArray(h.r))for(const r of h.r){const sp=SPECIES[r.s];if(!sp||!WISHES[sp.n]||!ok(r.b)||![r.x,r.y,r.z].every(Number.isFinite))continue;
+    const a=mk(sp,r.x,Math.min(YMAX-2,r.y),r.z);a.res=r.b.slice();a.kept=true;a.hi=true;a.nest=[r.b[0]+.5,r.b[1],r.b[2]+.5];a.nm=(r.nm>=0&&r.nm<PETNAMES.length)?r.nm|0:0;
+    if(typeof r.ty==='string'&&VOXSP[sp.n]===r.ty)a.toy=r.ty;a.made=Math.max(0,Math.min(FLOWCAP,r.mk|0));a.bask=Math.max(0,Math.min(BASKCAP,r.bs|0));if(ok(r.bk))a.bk=r.bk.slice();a.jobT=Math.max(0,Math.min(JOBT,+r.jt||0));animals.push(a)}
+  homeLog.away=0;if(Number.isFinite(at))homeLog.away=awayJobs(Date.now()-at);
+  const v=h.v;if(v&&SPECIES[v.s]&&WISHES[SPECIES[v.s].n]&&[v.x,v.y,v.z].every(Number.isFinite)){const sp=SPECIES[v.s],a=mk(sp,v.x,v.y,v.z);if(typeof v.ty==='string'&&VOXSP[sp.n]===v.ty)a.toy=v.ty;
+    a.visit=1;a.wish=WISHES[sp.n].slice();a.tick=a.wish.map(()=>0);a.hi=true;a.timer=99;if(ok(v.wb))a.waitBed=v.wb;a.seen='';animals.push(a);visitor=a}}
+// ---------- B4: one small job per kind, near its own bed only, never touching a block she placed (it only fills empty air), capped ----------
+// B5: while you were away: on loading a world after an hour or more, each critter did its job once per hour away (at most eight hours,
+// within the caps); up to three show a picture of what they did as she walks up, and the basket holds what they made. Nothing runs while closed.
+const JOBOF={Bunny:'garden',Hedgehog:'garden',Cow:'garden',Sheep:'garden',Pig:'dig',Fox:'dig',Blorp:'dig',Penguin:'fish',Duck:'fish',Frog:'fish',Chicken:'bake',Owl:'bake'};
+const JOBT=240,BASKCAP=3,FLOWCAP=4,FISHI=-10;
+WISHI.gem='<path d="M8 18l8-10h16l8 10-16 24z" fill="#3cb6ac" stroke="#1d6f69" stroke-width="2.5" stroke-linejoin="round"/><path d="M8 18h32M16 8l8 10 8-10M24 18v24" stroke="#1d6f69" stroke-width="2" fill="none"/><path d="M14 16l4-5" stroke="#bff5ef" stroke-width="3" stroke-linecap="round"/>';
+WISHI.fish='<path d="M6 24c8-12 24-12 32 0-8 12-24 12-32 0z" fill="#f89640" stroke="#a85a1e" stroke-width="2.5"/><path d="M36 24l9-8v16z" fill="#f89640" stroke="#a85a1e" stroke-width="2.5" stroke-linejoin="round"/><circle cx="15" cy="22" r="2.5" fill="#2a2230"/>';
+WISHI.cookie='<circle cx="24" cy="24" r="17" fill="#d99a5a" stroke="#8a5a2e" stroke-width="2.5"/><g fill="#5a3418"><circle cx="17" cy="18" r="3"/><circle cx="29" cy="16" r="2.5"/><circle cx="30" cy="29" r="3"/><circle cx="19" cy="31" r="2.5"/><circle cx="24" cy="24" r="2"/></g>';
+const JOBPIC={garden:'flower',dig:'gem',fish:'fish',bake:'cookie'};
+// a basket beside the bed: the first free side with ground under it
+function basketSpot(b){for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1]]){const x=b[0]+dx,y=b[1],z=b[2]+dz;if(getBlock(x,y,z)===AIR&&SOLID[getBlock(x,y-1,z)])return[x,y,z]}return null}
+// one job, done now; returns true if it did something
+function doJob(a){const j=JOBOF[a.sp.n],b=a.res;if(!j||!b)return false;
+  if(j==='garden'){if((a.made|0)>=FLOWCAP)return false;let near=0;for(let dz=-4;dz<=4;dz++)for(let dx=-4;dx<=4;dx++)for(let dy=-2;dy<=2;dy++){const t=getBlock(b[0]+dx,b[1]+dy,b[2]+dz);if(t===FLR||t===FLOWY)near++}if(near>=6)return false;
+    for(let k=0;k<24;k++){const x=b[0]+Math.floor(Math.random()*9)-4,z=b[2]+Math.floor(Math.random()*9)-4;if(x===b[0]&&z===b[2])continue;
+      for(let y=b[1]+2;y>=b[1]-2;y--){const t=getBlock(x,y,z);if(t===AIR)continue;if((t===GRASS||t===DIRT||t===SNOWG)&&getBlock(x,y+1,z)===AIR&&!(a.bk&&a.bk[0]===x&&a.bk[2]===z)){setBlock(x,y+1,z,Math.random()<.5?FLR:FLOWY);a.made=(a.made|0)+1;return true}break}}
+    return false}
+  if(!a.bk||getBlock(a.bk[0],a.bk[1],a.bk[2])!==AIR)a.bk=basketSpot(b);if(!a.bk)return false;
+  a.bask=a.bask||0;if(a.bask>=BASKCAP)return false;a.bask++;return true}
+function jobsStep(dt){if(light<.75)return;for(const a of animals){if(!a.res||!JOBOF[a.sp.n])continue;a.jobT=(a.jobT||0)+dt;if(a.jobT>=JOBT){a.jobT=0;if(doJob(a)&&Math.hypot(a.x-P.x,a.z-P.z)<20){a.jobFx=nowS}}}}
+// the basket: drawn beside the bed with what is in it; she collects it by walking up to it
+function drawBaskets(){for(const a of animals){if(!a.res||!a.bk||!a.bask)continue;const[x,y,z]=a.bk,o={x:x+.5,yy:y,z:z+.5},W2=[.72,.5,.28],j=JOBOF[a.sp.n];
+  box(o,0,1,-.22,0,-.22,.44,.2,.44,W2);box(o,0,1,-.24,.16,-.24,.48,.05,.48,[.85,.62,.36]);
+  for(let i=0;i<a.bask;i++){const px=-.12+i*.11,c=j==='dig'?[.24,.72,.68]:j==='fish'?[.97,.59,.25]:[.85,.6,.35];box(o,0,1,px-.05,.2,-.06+(i%2)*.06,.1,.08+(j==='fish'?0:.02),j==='fish'?.16:.1,c)}}}
+function basketStep(){for(const a of animals){if(!a.res||!a.bk||!a.bask)continue;const[x,y,z]=a.bk;if(Math.hypot(x+.5-P.x,z+.5-P.z)>1.4||Math.abs(y-P.y)>2)continue;
+  const j=JOBOF[a.sp.n],n=a.bask;a.bask=0;if(j==='dig'){gems+=n;toast('💎 +'+n)}else if(j==='fish'){addItem(FISHI,n);toast('🐟 +'+n)}else{addItem(-8,n);toast('🍪 +'+n)}
+  chime();puff(x,y+.3,z,[1,.9,.5],8,2,true,.08);saveSoon()}}
+// what each critter did while she was away, worked out once as the world loads
+function awayJobs(ms){if(!(ms>=3600e3))return 0;const hrs=Math.min(8,Math.floor(ms/3600e3));let shown=0;
+  for(const a of animals){if(!a.res||!JOBOF[a.sp.n])continue;let did=0;for(let i=0;i<hrs;i++)if(doJob(a))did++;if(did&&shown<3){a.news=JOBOF[a.sp.n];a.newsN=did;shown++}}
+  return shown}
+function awayBubble(dt){let el=$('awayb');if(!el){el=document.createElement('div');el.id='awayb';el.setAttribute('aria-hidden','true');document.body.appendChild(el)}
+  let best=null,bd=49;for(const a of animals){if(!a.news)continue;const d=(a.x-P.x)**2+(a.z-P.z)**2;if(d<bd){bd=d;best=a}}
+  if(!best||paused||panelKind){el.style.display='none';return}
+  const H=best.toy||best.sp.vox?(voxModel(best.toy||best.sp.vox,16).Y*voxModel(best.toy||best.sp.vox,16).cs):(best.sp.leg+best.sp.bh+best.sp.hs*1.2),p=scrPt(best.x,best.y+H+.35,best.z);
+  if(!p){el.style.display='none';return}
+  best.newsT=(best.newsT||0)+dt;if(best.newsT>5){best.news=null;el.style.display='none';return}
+  const k=best.id+best.news;if(el.dataset.k!==k){el.dataset.k=k;const pic='<span class="wp"><svg viewBox="0 0 48 48" width="44" height="44">'+WISHI[JOBPIC[best.news]]+'</svg></span>';el.innerHTML=pic.repeat(Math.min(3,best.newsN||1))}
+  el.style.display='flex';const hw=el.offsetWidth/2+6;el.style.left=Math.round(Math.max(hw,Math.min(innerWidth-hw,p[0])))+'px';el.style.top=Math.round(Math.max(el.offsetHeight+6,p[1]))+'px'}
+
 function frame(now){
   const pt0=performance.now();pops=0;
   let dt=Math.min(.05,(now-lastT)/1000);lastT=now;nowS=now/1000;
+  try{homeStep(paused?0:dt)}catch(e){}
   if(!paused){
     const n=Math.max(1,Math.ceil(dt/.017));for(let i=0;i<n;i++)stepPlayer(dt/n);
     stepCourse(dt);
@@ -3629,7 +3924,7 @@ function frame(now){
   if(wx.amt>0&&wx.cur!==3){const g=(sky[0]+sky[1]+sky[2])/3,rn=wx.cur===1,m=(rn?.8:.45)*wx.amt*(1-altK),gg=rn?g*.78:g;for(let i=0;i<3;i++)sky[i]=sky[i]*(1-m)+gg*m;light*=1-(rn?.16:.1)*wx.amt}
   skyAlt(sky);
 
-  if(panelKind==='maker')drawPreview();
+  if(panelKind==='maker')drawPreview();else if(voxPicI<VOXD.length&&nowS>2)voxPicStep();
   gl.viewport(0,0,cv.width,cv.height);gl.clearColor(sky[0],sky[1],sky[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.uniform3fv(uSky,sky);gl.uniform1f(uL,light);gl.uniform2f(uGr,AOON,1);
   camUpdate(dt);const asp=cv.width/cv.height,VP=viewProj(asp);
@@ -3648,6 +3943,7 @@ function frame(now){
   if(coverUp&&booted&&((!nearDirty&&!mapDirty)||performance.now()-coverT0>8000))coverOff();
   dynN=0;shN=0;BEYE=eyeAt();
   for(const a of animals){const dx=a.x-P.x,dz=a.z-P.z,dd=dx*dx+dz*dz;if(dd>62*62)continue;if(flat&&dd>9&&(dx*f[0]+dz*f[2])/fl<-3-camDist)continue;a.near=dd<18*18;drawAnimal(a);if(dd<40*40)shadowOf(a)}
+  try{drawBaskets()}catch(e){}
   drawMe();drawShadows();cmdFrame();
   drawParts();drawJuice();drawWeather();drawCoins();if(Net.on)drawPlayers(dt,VP);
   const tri=dynN/8;
@@ -3704,10 +4000,10 @@ boot();
 for(const ev of['pointerdown','touchstart','keydown'])addEventListener(ev,()=>{if(!ac)audioOn()},{once:true,capture:true});
 // works offline once it has been opened: a service worker, only on a real web address and never inside an iframe
 // (bump SW_V together with SHELL_VERSION in sw.js on every change)
-const SW_V='20261201d16';
+const SW_V='20261201e03';
 try{if(/^https?:$/.test(location.protocol)&&window.top===window&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v='+SW_V).catch(()=>{})}catch(e){}
 window.__dbg={view:{get VIEW(){return VIEW},setView,zoomBy,viewLoad,get EYE(){return EYE},get camDist(){return camDist},camSolid,camUpdate},sky:{get S(){return skyS},openSky,closeSky,skyLoad,applyTheme,THEMES,skyOn,skyLocked,get wx(){return wx}},cmd:{CMD,setCmd,openWheel,closeWheel,get wheel(){return WHEEL},cmdKey,followers,get acted(){return actedYet},goalQ:()=>goalQ.length},RUL,WCF,encCard,decCard,encSeed,wcStart,get wc(){return wc},get wcDraft(){return wcDraft},set wcDraft(v){wcDraft=v},P,inp,act,getBlock,setBlock,heights,biome,W,D,H,WL,B:{CB0,GSTART,GFIN,GCHECK,COIN,BOUNCY,OOPS,SPRING,GCHEST,CLOUD,AIR,GRASS,DIRT,STONE,SAND,WOOD,LEAF,COAL,GOLD,GEM,ROCK,PLANK,WATER,LAMP,COBBLE,SBRICK,GLASS,CHEST,TALLG,SNOWG,BEDB,RED,
-    DOOR,DOORO,LADDER,FENCE,CRYSTAL,CRYSP,HAY,MBRICK,SANDB,CGLASS,CARPET,SLAB,SHELF2,MELON,CAKE,BOOM,FARM,WHEAT1,WHEAT2,WHEAT3,CARROT1,CARROT2,CARROT3,PETBED,KEEP,NOTE0},
+    DOOR,DOORO,LADDER,FENCE,CRYSTAL,CRYSP,HAY,MBRICK,SANDB,CGLASS,CARPET,SLAB,SHELF2,MELON,CAKE,BOOM,FARM,WHEAT1,WHEAT2,WHEAT3,CARROT1,CARROT2,CARROT3,PETBED,CBED,KEEP,NOTE0,FLR,FLOWY,BRICK,PINE,ICE,LILY},
   get animals(){return animals},get villages(){return villages},get caves(){return caves},get tower(){return tower},
   get hp(){return hp},set hp(v){hp=v},setTod(t){tod=t},get tod(){return tod},get light(){return light},setSel(b){selB=b;renderHot()},get sel(){return selB},
   get inv(){return inv},get items(){return items},get gems(){return gems},set gems(v){gems=v},get tier(){return tier},set tier(v){tier=v;renderHot()},
@@ -3726,6 +4022,8 @@ function setSimpleLook(v){const on=v?0:1;if(on===AOON)return;AOON=on;for(const c
 try{const sb=$('sensb');if(sb&&!$('simpb')){const b=document.createElement('button');b.id='simpb';sb.after(b);const up=()=>{b.textContent='🪶 Simple look: '+(sets.simple?'On':'Off')};up();
   b.addEventListener('click',()=>{sets.simple=sets.simple?0:1;setSimpleLook(sets.simple);up();saveSets()})}}catch(e){}
 if(sets.simple)setSimpleLook(1);
+window.__dbg.homes={PLACE,doJob,awayJobs,JOBOF,get gems(){return gems},get visitor(){return visitor},set visitor(v){visitor=v},newVisitor,wishAt,WISHES,homeSave,homeLoad,HOMEGAP,CBED,get log(){return homeLog},moveIn,bedsNear,get t(){return homeT},set t(v){homeT=v}};
+window.__dbg.vox={VOXSHIP,spOf:voxSp,VOXD,model:voxModel,crit:voxCrit,maybeToy,newKindAt,get pics(){return VOXPIC},VOXSP,VOXNM};
 window.__dbg.look={setSimple:setSimpleLook,get on(){return AOON},JU,eyeInGround};
 // (lane 3a) test hooks for water and the tall sky
 window.__dbg.tall={SEC,SECM,YMAX,flyV,hiGet,get FAR(){return FAR},get altK(){return altK}};window.__dbg.water={WS};
