@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Snip-A-Flake · Privacy Policy</title>
 <meta name="description" content="Snip-A-Flake lives on your phone. It collects nothing about you and keeps nothing about you anywhere else.">
@@ -59,11 +60,11 @@ device.</p>
 <h2>The website it sits on</h2>
 <p>The game's files come from lucidwinds.com, which is hosted by Hostinger and delivered through Cloudflare. Like any
 web server, they keep ordinary access logs of each file request: the internet address it came from, the time, the
-file asked for and the browser's name. Cloudflare also adds its own small visit counter (Cloudflare Web Analytics) to
-every page of the site, which counts page loads and how fast they were; Cloudflare describes it as using no cookies and
-not following visitors from site to site. Cloudflare may also ask the browser to report when a file fails to load
-(network error reports). All of this belongs to the website, not the game: the game sends none of it anything, and the
-studio can switch the counter off for the whole site.</p>
+file asked for and the browser's name. Cloudflare also offers the site a small visit counter (Cloudflare Web Analytics)
+that it adds to pages as they are delivered. This game's pages refuse it: they carry a rule that lets nothing load from,
+and nothing be sent to, any address but the game's own, so the counter never runs here. Cloudflare may also ask the
+browser to report when a file fails to load (network error reports). The logs and those reports belong to the website,
+not the game: the game sends none of them anything.</p>
 
 <h2>Permissions</h2>
 <p>None. No location, camera, microphone or contacts. On phones that support it, a cut gives a short vibration.</p>
