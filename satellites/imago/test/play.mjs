@@ -82,8 +82,11 @@ try {
 
     // ---- mid-night: a guest knocking (a node-made save, loaded by the page) ----
     const S2 = run(newWorld(1), [{ tick: 900, k: 'throw', from: 'sack', cell: 52 }], 2012);
+    // leave the game first (it saves on the way out), then plant the save from a quiet page of the same folder
+    await page.goto(BASE + 'NOTES.md', { waitUntil: 'load' });
     await G((s) => localStorage.setItem('imago.save.v1', s), save(S2));
     await page.goto(BASE + 'index.html?speed=1', { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__imago && window.__imago.state(), { polling: 'raf' });
     ok(await G(() => window.__imago.state().tick >= 2012), `${tag} the page resumes a saved night`);
     await untilTick(() => window.__imago.state().guests.length > 0);
     const tk = await G(() => window.__imago.state().tick);
@@ -106,6 +109,7 @@ try {
     const text = await G(() => document.getElementById('panel').textContent);
     ok(/2nd generation/.test(text), `${tag} the panel names it: ${text.slice(0, 60)}`);
     await page.touchscreen.tap(l.W / 2, l.toolY + 10);
+    ok(!(await G(() => window.__imago.panel())), `${tag} a tap on the panel closes it`);
     // throw the homecomer back at the Usher
     const vcell = await G(() => { const I = window.__imago, S = I.state(), v = S.visitors[S.visitorIds[0]]; return I.sim.cellAt(v.x, v.z); });
     const [vx, vy] = cellCentreTable(l, vcell);

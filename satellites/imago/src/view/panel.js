@@ -6,7 +6,7 @@ export function makePanel(root) {
   el.id = 'panel';
   el.setAttribute('role', 'dialog');
   root.appendChild(el);
-  return {
+  const api = {
     el,
     open: false,
     show(L, lines) {
@@ -17,6 +17,9 @@ export function makePanel(root) {
     },
     hide() { el.style.display = 'none'; this.open = false; },
   };
+  // a tap on the panel itself closes it, so the trays underneath come back at once
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); api.hide(); });
+  return api;
 }
 export function linesForThing(t) {
   const out = [nameOf(t)];

@@ -31,3 +31,18 @@
    Why: the bots showed that at the Usher's 103 units a tick only a column 3 Usher can reach the house before dawn; from columns 1 or 5
    the walk is 10 cells (6363 ticks). The handoff says every visitor is timed so it can reach the house by 230 s. Now all three can (the
    Sleeper is sat on three times). The cost: two Ushers inside the first minute (20 s and 38 s) instead of one.
+
+## Part 4: the browser run and what I saw (2 Dec, 15:20 UTC)
+`test/play.mjs` once at 390x844 and 360x640: 23 passed, 5 failed. Shots in `/tmp/imago-m1/shots/`.
+- `*-1-first-second.png`: the empty night plain over a blank paper table, the house on the sill, an empty shelf, the sack. Quiet, readable, and EMPTY: nothing on screen says "drag the sack" until the ghost hand at 6 s.
+- `*-2-guest-knocking.png`: the Fishplant-Walker stands large at the glass over the house; a second Usher is coming down column 2. The ghost finger beside the house read as a snowman (two paper ovals), not a hand.
+- `*-3-shelf-after-homecoming.png`: the Walker on slot 0 with its slot glowing, the latch open (gold line through the sill, the house window open). Good.
+- `*-4-inspect.png` / `*-5`: the panel over the trays names it "Heavy Slick Rooting Walker, 2nd generation", traits, "Has been: Fish, then Fishplant, then Walker". Good words.
+Wrong, in order of harm:
+1. BUG: a tap on the open panel went to the panel, not the game, so the panel could not be closed by tapping it and the next drag from the shelf did nothing (the "lays two" failure). Fixed: a tap on the panel closes it.
+2. Ushers in the far rows are cut off by the top of the window (only legs and bulges show), and that is where they spend most of the night. Fixed: a far figure is held to the room above its feet, so it grows as it comes.
+3. Far-row miniatures on the table hang over the shelf row (an Usher's legs on the slots). Fixed: miniatures sit inside their cells, clipped to the table.
+4. The ghost finger was two ovals. Fixed: a pointing hand with its fingertip on the target.
+5. A favicon 404 counted as a page error. Fixed (`data:` icon).
+6. Test bug, not game bug: the page saved over my injected save as it unloaded, so "resumes a saved night" failed. Fixed in the test.
+Not fixed: the window is mostly empty sky-less plain while the action is in its top fifth; Ushers drawn upright on the table do not read as miniatures seen from above; a Tuber under an Usher on the table is hidden by it.

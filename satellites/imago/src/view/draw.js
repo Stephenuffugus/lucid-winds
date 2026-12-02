@@ -210,25 +210,28 @@ export function drawScene(ctx, S, L, V) {
     if (it.k === 'f') continue;
     const [px, py] = windowXY(L, it.x, Math.min(it.z, 8 * U));
     const sc = depthScale(it.z);
+    // nothing may stick out of the top of the window: a far figure is held to the room above its feet
     if (it.k === 'v') {
-      const s = cw * 0.95 * sc;
+      const want = cw * 0.95 * sc, s = Math.min(want, Math.max(want * 0.35, (py - 2) / 1.95));
       shadow(ctx, px, py, s * 1.4);
       drawUsher(ctx, it.v, px, py, s, it.v.state === 'walk' ? it.z / U * 6 : 0, wobbleOf(V.anim, it.v.id, V.now), it.v.state === 'husk');
     } else {
-      const s = cw * 0.62 * sc * (it.t.fix && it.t.fix.kind === 'Rib Fence' ? 2.4 : 1);
+      const want = cw * 0.62 * sc * (it.t.fix && it.t.fix.kind === 'Rib Fence' ? 2.4 : 1), s = Math.min(want, Math.max(want * 0.5, (py - 2) / 0.95));
       shadow(ctx, px, py, s);
       thingAt(ctx, V, it.t, px, py, s, it.t.mode === 'walk' ? (it.t.x + it.t.z) / U * 7 : 0);
     }
   }
   ctx.restore();
-  // table miniatures
+  // table miniatures, each drawn inside its cell and never over the trays
+  ctx.save(); ctx.beginPath(); ctx.rect(0, L.tableTop, W, view); ctx.clip();
   for (const it of items) {
     if (it.k === 'f') continue;
-    const [px, py0] = tableXY(L, it.x, Math.min(it.z, 8 * U - 1));
-    const s = Math.min(cw, ch) * 0.78, py = py0 + s * 0.42;
-    if (it.k === 'v') drawUsher(ctx, it.v, px, py + s * 0.1, s * 0.62, 0, wobbleOf(V.anim, it.v.id, V.now), it.v.state === 'husk');
+    const [px, py0] = tableXY(L, it.x, Math.min(it.z, 8 * U - U / 2));
+    const s = Math.min(cw, ch * 1.15) * 0.78, py = py0 + ch * 0.4;
+    if (it.k === 'v') drawUsher(ctx, it.v, px, py0 + ch * 0.45, ch * 0.46, 0, wobbleOf(V.anim, it.v.id, V.now), it.v.state === 'husk');
     else thingAt(ctx, V, it.t, px, py, s * (it.t.fix && it.t.fix.kind === 'Rib Fence' ? 2.2 : 1), it.t.mode === 'walk' ? (it.t.x + it.t.z) / U * 7 : 0);
   }
+  ctx.restore();
   // landing rings
   for (const r of V.anim.rings) {
     const p = (V.now - r.t0) / 600;
@@ -358,11 +361,17 @@ function drawAim(ctx, S, L, V) {
   ctx.restore();
 }
 // teaching without words: a ghost hand, a ghost finger
+// a pointing hand whose fingertip is at (x, y)
 function hand(ctx, x, y, alpha, press) {
-  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y);
-  ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.ellipse(0, 0, 7, 11 - press * 2, 0, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(6, 20, 13, 12, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y + press * 3);
+  ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-5, 4); ctx.arc(0, 4, 5, Math.PI, 0); // fingertip
+  ctx.lineTo(5, 20); ctx.lineTo(9, 18); ctx.arc(11.5, 20, 3, Math.PI, 0); ctx.lineTo(14, 21); ctx.arc(16.5, 23, 3, Math.PI, 0);
+  ctx.lineTo(19, 34); ctx.quadraticCurveTo(18, 44, 8, 46); ctx.lineTo(-2, 46); ctx.quadraticCurveTo(-10, 42, -11, 32);
+  ctx.lineTo(-14, 24); ctx.quadraticCurveTo(-14, 20, -10, 22); ctx.lineTo(-5, 28); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  if (press) { ctx.strokeStyle = PAPER; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -3, 9, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
   ctx.restore();
 }
 function drawTeach(ctx, S, L, V) {
@@ -372,8 +381,8 @@ function drawTeach(ctx, S, L, V) {
     const q = Math.min(1, Math.max(0, (p - 0.15) / 0.6));
     const e = q * q * (3 - 2 * q);
     const a = p < 0.1 ? p / 0.1 : p > 0.85 ? (1 - p) / 0.15 : 1;
-    hand(ctx, lerp(sx, tx, e), lerp(sy, ty, e) + 6, a * 0.8, p > 0.15 && p < 0.8 ? 1 : 0);
+    hand(ctx, lerp(sx, tx, e), lerp(sy, ty, e), a * 0.85, p > 0.15 && p < 0.8 ? 1 : 0);
     if (q > 0.05 && q < 1) { ctx.save(); ctx.globalAlpha = a * 0.6; drawForm(ctx, { fam: 'Tuber', lineage: [['Tuber', '']], traits: [], mark: -1, fix: null }, lerp(sx, tx, e), lerp(sy, ty, e) - 50, 20, 0); ctx.restore(); }
   }
-  if (T.finger) { const p = T.finger.p; const k = Math.sin(p * Math.PI * 2); hand(ctx, L.house.x + L.house.w * 1.7, L.sy - 4 + (k > 0 ? 0 : -k * 8), 0.85, k > 0 ? 1 : 0); }
+  if (T.finger) { const p = T.finger.p; const k = Math.sin(p * Math.PI * 2); hand(ctx, L.house.x + L.house.w * 1.7, L.sy - 2 + (k > 0 ? 0 : -k * 8), 0.9, k > 0 ? 1 : 0); }
 }
