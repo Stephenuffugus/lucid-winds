@@ -667,3 +667,10 @@ terrain fixture: Doormat, Chalk Line). It blocks nothing and holds no cell, so t
 play on, should not count it. With the Spammer's print that frees about 30 of 64 at night 3's dusk.
 Also seen: a plain potato that waits as a dusk parcel at dawn does not roll home (decision 3), and potatoes thrown into a full
 plain are exactly that; with the proposed rule fewer will be.
+
+## Fuzz after the ruling (2 Dec, 22:54 UTC)
+`node test/fuzz.mjs 150`, once, on the final code: **150 seeds, 0 failed, 1469 s** (three nights a seed; the invariants with the
+sack as an owner after every tick; every entry of night 2's sky must fall on night 3, any `echoHeld` fails the seed; replay and
+save/load give the same hash). 74515 Things made, 6944 lays, 4612 homecomings. Seen: echo 19732 (all of night 2's entries fell),
+rollHome 314, sackOut 9094, parcel 68604. About twice as slow a seed as M4's run: throws are no longer refused, so twice the Things
+are made and most of them wait as dusk parcels (the fuzz throws far faster than a player).
