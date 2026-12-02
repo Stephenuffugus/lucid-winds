@@ -43,8 +43,8 @@ export function makeWindow3D(root, before) {
   let scale = fixed || 0.55, cssW = 0, cssH = 0, slow = 0, fast = 0, lastT = 0, frames = 0, crawl = 0, off = false;
 
   // The Spare Room keeps a drawer in its belly: pulled out while it is empty (.25), pushed home once it holds someone (.4)
-  // at the glass a Fish and a Plant stand three quarters on, so their length reads; the rest look straight in, leaning a little to the middle
-  const three = (body, order) => { const f = Math.floor(body + 0.01); return f === 2 || f === 3 ? (order > 0 ? 0.7 : -0.7) : -0.12 * order; };
+  // at the glass a Fish and a Plant stand side on (their eye is on the near flank, and end on they read as a streak); the rest look straight in, leaning a little to the middle
+  const three = (body, order) => { const f = Math.floor(body + 0.01); return f === 2 || f === 3 ? -Math.PI / 2 + 0.3 : -0.12 * order; };
   const door = (t) => (t.variant === 'The Spare Room' ? (t.pay && t.pay.length ? 0.4 : 0.25) : 0);
   const watch = (t) => (t.fam === 'Tuber' && t.variant === 'Watcher' ? 0.7 : 0); // the Watcher: a potato with all its eyes open
   const formOf = (t) => (t.fix && FIXT[t.fix.kind]) || (FORM[t.fam] || 1) + door(t) + watch(t);
