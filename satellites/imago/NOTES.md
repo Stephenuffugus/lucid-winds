@@ -674,3 +674,12 @@ sack as an owner after every tick; every entry of night 2's sky must fall on nig
 save/load give the same hash). 74515 Things made, 6944 lays, 4612 homecomings. Seen: echo 19732 (all of night 2's entries fell),
 rollHome 314, sackOut 9094, parcel 68604. About twice as slow a seed as M4's run: throws are no longer refused, so twice the Things
 are made and most of them wait as dusk parcels (the fuzz throws far faster than a player).
+
+## The director after M4c (2 Dec 2026, 23:00 UTC): what the ruling did, and one rule tried and taken back
+
+**The ruling works as ruled.** Nobody is refused a throw, every echo falls at its second and does its work (a panicked night two is a storm for the visitors: 25 falls, about 20 lays, six visitors emptied by echoes), a careful night gives nearly as much, and the first dawn sweeps 18 potatoes home for a Spammer. The handoff's own valve is now what happens at the cap: the Thing does its impact and waits as a parcel until dusk (4.10).
+
+**Tried and taken back: "ground does not count toward the 64".** The builder proposed it (a third of a thrower's 64 on night three is Previous Versions that visitors' Bones became at dawn). I built it and ran `tools/week.mjs 2`: the count of Things on the plain went from 65 to about 100, because 64 bodies then stand on 56 cells with about 36 ground fixtures under them. Counting the ground had been keeping the bodies near 38, which is a plain you can read. Reverted; not committed.
+
+**What is still true, and is the owner's to rule with a phone in his hand:** nothing in this game ever leaves the world (that is its first law), each night adds about 21 Things laid by visitors and one new Thing for every echo, the shelf holds seven, and so from night two on the plain sits at its cap for anyone who throws and the surplus piles up as parcels. Three levers, none built: (a) a lower cap for bodies (about 40 on 56 cells) with the parcel count shown plainly; (b) an echo that is not picked up by anything (no soil taken, no visitor hit) melts back into the sky at dawn, since it was a copy to begin with; (c) the dawn packing the handoff describes (4.10, 8), made the default for whatever the player did not touch all night. My order of preference is (b), then (a); (c) is a screen of its own.
+
