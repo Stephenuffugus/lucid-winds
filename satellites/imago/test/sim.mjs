@@ -777,5 +777,35 @@ t('M4.4 an echo that comes home and is thrown is an ordinary throw, recorded onc
   eq(S.draft[S.draft.length - 1].snap.gen, 3, 'snapshot at the moment of the throw');
 });
 
+import { resume, SCHEMA } from '../src/sim/index.js';
+t('M4.5 save and resume keep the sequence: the night, the sky, the draft, the lamp and its Bent state; an older save starts a new week', () => {
+  const cmds = { 1: [[700, { k: 'throw', from: 'sack', cell: 24 }], [2000, { k: 'throw', from: 'sack', cell: 10 }]],
+    2: [[30, { k: 'lamp', cell: 31 }], [900, { k: 'throw', from: 'sack', cell: 33 }], [1500, { k: 'throw', from: 'sack', roof: true }], [3000, { k: 'lamp', cell: 12 }]],
+    3: [[800, { k: 'throw', from: 'sack', cell: 45 }]] };
+  const play = (S, from) => {
+    for (let n = S.night; n <= 3; n++) {
+      if (S.over) { step(S, [{ k: 'next' }]); }
+      const at = new Map(); for (const [tk, c] of (cmds[S.night] || [])) at.set(tk, [c]);
+      while (!S.over) { step(S, at.get(S.tick)); if (from && from(S)) return S; }
+    }
+    return S;
+  };
+  const A = newWorld(5); A.lamp.bent = true; play(A);
+  const h = hash(A);
+  for (const [night, tick] of [[2, 950], [2, 6950], [3, 600], [3, 701]]) {
+    const B = newWorld(5); B.lamp.bent = true;
+    play(B, (S) => S.night === night && S.tick === tick);
+    const str = save(B);
+    const C = resume(str, 77);
+    eq([C.night, C.tick, C.sky.length, C.draft.length, C.lamp.cell, C.lamp.bent], [B.night, B.tick, B.sky.length, B.draft.length, B.lamp.cell, true]);
+    play(C);
+    eq(hash(C), h, 'saved on night ' + night + ' at ' + tick);
+  }
+  eq(A.schema, SCHEMA); eq(SCHEMA, 2);
+  const old = JSON.parse(save(newWorld(9))); old.schema = 1; old.night = 1; old.tick = 3000;
+  const R = resume(JSON.stringify(old), 77); eq([R.schema, R.seed, R.night, R.tick], [2, 77, 1, 0], 'an older save starts a new week');
+  eq(resume('not json', 78).seed, 78);
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

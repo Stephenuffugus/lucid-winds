@@ -8,6 +8,7 @@
       squats on the lamp, Bent lamp lights a row, husk is a streetlamp. Night 2: three Ushers, three Moth Choirs (`nights/n2.js`).
 - [x] 4. The echo log (`src/sim/echo.js`): `S.draft` written by throws, committed at dawn into `S.sky`; night 2 `hand` rehearsals,
       night 3+ echoes (new id, `echoOf`, three wide). Every bullet of the contract is an M4.4 test.
+- [x] 5. Save schema 2 (`world.js` `SCHEMA`, `save.js` `resume`): night, sky, draft, lamp, Bent lamp ride in the save; schema 1 starts a new week.
 
 **2 Dec 2026, 21:40 UTC (the director):** M3 is in (all eight parts, sim 36/36, fuzz 1000 clean before the speed change and 150 after). `WALK` is 1638 so the first homecomer is a Walker. The 3D window draws The Spare Room (a drawer in its belly), The Previous Version (a pale slab) and guests' moods. Next: the pictures M3 still lacks in 3D (tell, warning, fold, the turn at a husk), then the second night.
 

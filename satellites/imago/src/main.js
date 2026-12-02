@@ -35,7 +35,8 @@ function boot() {
   const qs = new URLSearchParams(location.search);
   let s = null;
   if (!qs.has('new')) { try { const raw = localStorage.getItem(SAVE_KEY); if (raw) s = sim.load(raw); } catch (_) { s = null; } }
-  if (!s || s.schema !== 1 || s.over) s = fresh(+(qs.get('seed') || 0) || ((Date.now() / 1000) >>> 0));
+  // an older save (schema 1, one night only) starts a new week; a save at the end of the week starts again
+  if (!s || s.schema !== sim.SCHEMA || (s.over && s.night >= 7)) s = fresh(+(qs.get('seed') || 0) || ((Date.now() / 1000) >>> 0));
   S = s;
 }
 function persist() { try { localStorage.setItem(SAVE_KEY, sim.save(S)); } catch (_) {} }

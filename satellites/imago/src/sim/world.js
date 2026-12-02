@@ -3,9 +3,11 @@ import { seedStreams } from './rng.js';
 import { scheduleFor } from './nights/index.js';
 import { BROOD } from './rules.js';
 
+// schema 2 (M4): the week, the lamp, the sky and tonight's draft. A save of any other schema starts a new week.
+export const SCHEMA = 2;
 export function newWorld(seed, night = 1) {
   return {
-    schema: 1, rules: 'w1.0', seed: seed >>> 0, tick: 0, night, attempt: 1, phase: 'dusk', over: false,
+    schema: SCHEMA, rules: 'w1.0', seed: seed >>> 0, tick: 0, night, attempt: 1, phase: 'dusk', over: false,
     rng: seedStreams(seed), nextId: 1, things: {}, thingIds: [],
     occ: new Array(CELLS).fill(0), ter: Array.from({ length: CELLS }, () => ({ k: 'soil' })),
     visitors: {}, visitorIds: [],
