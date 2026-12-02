@@ -2,6 +2,7 @@
 import { PHASE } from './rules.js';
 import { NIGHT } from './fixed.js';
 import { scheduleFor, WEEK } from './nights/index.js';
+import { commitSky } from './echo.js';
 import { become, unfix } from './contacts.js';
 import { ev } from './world.js';
 
@@ -18,6 +19,7 @@ export function dawn(S) {
     if (v.state === 'walk' || v.state === 'sit') v.state = 'dormant';
   }
   for (const tool of Object.keys(S.tools)) S.tools[tool].sat = [];
+  commitSky(S);
   ev(S, { t: 'dawn' });
 }
 

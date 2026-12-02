@@ -71,6 +71,6 @@ STUBS.push('Dawn: permanent fixtures cannot be packed into tokens yet; Bent tool
 STUBS.push('Guest mischief of a Fish with legs (drinks the glass) and a Plant with legs (the flower box): need the glass and a second night; for now they walk back and rest');
 STUBS.push('Bent tools: only the Bent shelf and the Bent lamp are built; straightening a Bent tool in the sink at dawn, and offering it first, are not');
 STUBS.push('Guest settings Gentle and Rude: only Proper is built (one big rudeness a night)');
-STUBS.push('Generation footprints are built; Set Down, tools, jar, chimney, the sky of yesterday: not in M1');
+STUBS.push('Generation footprints are built; Set Down, the glass, breath, clock, finger, jar, chimney: not built. The Upper Room (echoes) is built (M4); a lost night\'s attempt is not, so nothing is ever left out of the sky for it');
 STUBS.push('Parcels: a Thing with no free cell waits and is placed when a cell frees; tokens and arrivals past 64 Things wait for dusk (the parcel rule, during dusk). Visitors past 12 wait in S.visitorParcels and are dropped at the next night (no Thing is made for them, so nothing is lost; NOTES). The player does not unpack by hand yet');
 STUBS.push('Splits (Forwarding Addresses, Three Little Excuses, Fish in a Coat, Many): not built; contacts.split() spends and shares the brood budget for the first one');

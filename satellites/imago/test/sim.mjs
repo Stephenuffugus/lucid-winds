@@ -691,5 +691,91 @@ t('M4.3 a Moth Choir\'s husk is a streetlamp: it lights its cell for good', () =
   while (!S.over) step(S); step(S, [{ k: 'next' }]); ok(litAt(S, cellOf(2, 4)), 'and the next night');
 });
 
+import { echoFootprint } from '../src/sim/index.js';
+// a quiet week: no visitors on any night; `plan[night]` = [[tick, cmd], ...]
+function week(nights, plan, seed = 1) {
+  const S = quiet(seed); const seen = [];
+  for (let n = 1; n <= nights; n++) {
+    if (n > 1) { step(S, [{ k: 'next' }]); S.schedule = []; }
+    const at = new Map(); for (const [tk, c] of (plan[n] || [])) { if (!at.has(tk)) at.set(tk, []); at.get(tk).push(c); }
+    while (!S.over) { step(S, at.get(S.tick)); invariants(S); for (const e of S.events) seen.push(Object.assign({ night: n }, e)); }
+  }
+  return { S, seen };
+}
+const N1PLAN = [[700, { k: 'throw', from: 'sack', cell: cellOf(3, 4) }], [1000, { k: 'throw', from: 'sack', cell: cellOf(0, 6) }],
+  [1300, { k: 'latch', open: true }], [1400, { k: 'throw', from: 'sack', roof: true }], [6850, { k: 'throw', from: 'sack', cell: 20 }]];
+
+t('M4.4 night two rehearses night one: a hand 60 ticks before each recorded throw, rehearsal true, and nothing falls', () => {
+  const { S, seen } = week(2, { 1: N1PLAN });
+  const hands = seen.filter((e) => e.night === 2 && e.t === 'hand');
+  eq(hands.map((h) => [h.tick, h.cell, h.at, h.rehearsal]), [[640, cellOf(3, 4), 700, true], [940, cellOf(0, 6), 1000, true], [1340, -1, 1400, true]]);
+  eq(seen.filter((e) => e.night === 2 && (e.t === 'echo' || e.t === 'land')).length, 0, 'nothing falls on night two');
+  eq(S.sky.length, 0, 'night two threw nothing: night three\'s sky is empty');
+});
+
+t('M4.4 the echo log: what is recorded (throws from shelf or sack onto plain or roof, tick, cell, source, snapshot), and what is not', () => {
+  const S = quiet();
+  S.tick = 700; const sh = put(S, 'Fish', 2, 2, { traits: ['Slick'] }); S.occ[sh.cell] = 0; sh.owner = { k: 'shelf', at: 0 }; S.shelf[0] = sh.id;
+  ok(apply(S, { k: 'latch', open: true })); ok(apply(S, { k: 'throw', from: 0, cell: 30 }));
+  ok(!apply(S, { k: 'throw', from: 'sack', cell: 31 }), 'refused in the recovery: not recorded');
+  S.tick = 800; ok(apply(S, { k: 'throw', from: 'sack', roof: true }));
+  S.tick = 6841; S.throwReadyAt = 0; ok(apply(S, { k: 'throw', from: 'sack', cell: 3 }), 'still allowed at 228.03 s...');
+  eq(S.draft.map((e) => [e.tick, e.cell, e.roof, e.source, e.throwId]), [[700, 30, false, 'shelf', sh.id], [800, -1, true, 'sack', sh.id + 1]], '...but counts for no sky');
+  eq(S.draft[0].snap.fam, 'Fish'); eq(S.draft[0].snap.traits, ['Slick']); eq(S.draft[0].snap.gen, 1); eq(S.draft[0].snap.mark, sh.mark);
+  const S2 = newWorld(2, 2); S2.schedule = [];
+  for (const c of [{ k: 'lamp', cell: 10 }, { k: 'latch', open: true }, { k: 'admit', id: 1 }, { k: 'point', slot: 0 }]) apply(S2, c);
+  watch(S2, 7200);
+  eq(S2.draft.length + S2.sky.length, 0, 'the lamp, a latch, an admit, a refused point, everything that happened by itself: nothing');
+});
+
+t('M4.4 from night three echoes are real: same cell, same tick, a new id, echoOf, the original untouched, a hand 60 before', () => {
+  const plan2 = [[700, { k: 'throw', from: 'sack', cell: cellOf(3, 5) }], [1000, { k: 'throw', from: 'sack', cell: cellOf(6, 2) }], [1300, { k: 'throw', from: 'sack', roof: true }]];
+  const S = quiet(); for (let n = 1; n < 2; n++) { while (!S.over) step(S); step(S, [{ k: 'next' }]); S.schedule = []; }
+  const at = new Map(plan2.map(([k, c]) => [k, [c]]));
+  while (!S.over) step(S, at.get(S.tick));
+  const sky = S.sky.slice(); eq(sky.map((e) => [e.tick, e.cell]), [[700, cellOf(3, 5)], [1000, cellOf(6, 2)], [1300, -1]]);
+  const orig = S.things[sky[0].throwId];
+  step(S, [{ k: 'next' }]); S.schedule = [];
+  eq(S.sky.length, 3, 'the sky carries into night three');
+  watch(S, 700);
+  const bare = (o) => JSON.stringify(Object.assign({}, o, { age: 0 })); // it may age by itself in the same tick
+  const before = bare(orig);
+  const hands = evs.filter((e) => e.t === 'hand'); eq(hands.map((h) => [h.tick, h.cell, h.rehearsal]), [[640, cellOf(3, 5), false]]);
+  watch(S, 1);
+  const echo = evs.find((e) => e.t === 'echo'); ok(echo, 'an echo fell');
+  eq([echo.tick, echo.cell, echo.of], [700, cellOf(3, 5), orig.id]);
+  const E = S.things[echo.id]; ok(E.id > orig.id && E.id !== orig.id, 'its own id'); eq(E.echoOf, orig.id);
+  eq([E.fam, E.mark, E.knock], ['Tuber', orig.mark, orig.knock]);
+  eq(bare(orig), before, 'the original is untouched wherever it is');
+  const land = evs.find((e) => e.t === 'land' && e.id === E.id); eq([land.tick, land.target, land.echo], [700, cellOf(3, 5), true], 'it lands on the cell (and rests by the placement rule: the original holds that cell)');
+  watch(S, 7200 - S.tick);
+  const echoes = evs.filter((e) => e.t === 'echo'); eq(echoes.map((e) => [e.tick, e.cell]), [[1000, cellOf(6, 2)], [1300, -1]]);
+  eq(S.sky.length, 0, 'echoes do not echo: an echo\'s fall is never recorded');
+});
+
+t('M4.4 an echo is three cells wide, centred, clipped at both edges, whatever its generation; a visitor it lands on lays', () => {
+  eq(echoFootprint(cellOf(3, 4)), [cellOf(2, 4), cellOf(3, 4), cellOf(4, 4)]);
+  eq(echoFootprint(cellOf(0, 4)), [cellOf(0, 4), cellOf(1, 4)]); eq(echoFootprint(cellOf(6, 7)), [cellOf(5, 7), cellOf(6, 7)]);
+  for (const [col, hitCol] of [[0, 1], [6, 5], [3, 4], [3, 2]]) {
+    const S = newWorld(1, 3); S.schedule = [];
+    S.sky = [{ throwId: 999, tick: 700, cell: cellOf(col, 5), roof: false, source: 'shelf', snap: { fam: 'Fish', variant: '', traits: [], gen: 7, lineage: [['Fish', '']], mark: 3, knock: 'LSL' } }];
+    S.tick = 690; const v = usherAt(S, 'Usher', hitCol, 5); const far = usherAt(S, 'Usher', col <= 3 && hitCol > col ? hitCol + 1 : hitCol - 1, 5);
+    watch(S, 11);
+    eq([v.stack.length, far.stack.length], [2, 3], 'col ' + col + ': the neighbour lays, two cells away does not (gen 7 would cover more)');
+  }
+});
+
+t('M4.4 an echo that comes home and is thrown is an ordinary throw, recorded once', () => {
+  const S = newWorld(1, 3); S.schedule = [];
+  S.sky = [{ throwId: 999, tick: 700, cell: cellOf(3, 3), roof: false, source: 'sack', snap: { fam: 'Walker', variant: '', traits: ['Legged'], gen: 2, lineage: [['Walker', '']], mark: 3, knock: 'LSL' } }];
+  apply(S, { k: 'latch', open: true });
+  watch(S, 701); const E = S.things[evs.find((e) => e.t === 'echo').id];
+  until(S, () => E.owner.k === 'shelf', 3000);
+  eq(E.owner.k, 'shelf', 'it walked home and came in');
+  const n = S.draft.length; ok(apply(S, { k: 'throw', from: E.owner.at, cell: 40 }));
+  eq(S.draft.length, n + 1); eq(S.draft.filter((e) => e.throwId === E.id).length, 1);
+  eq(S.draft[S.draft.length - 1].snap.gen, 3, 'snapshot at the moment of the throw');
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

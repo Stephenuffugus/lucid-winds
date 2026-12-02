@@ -2,6 +2,7 @@
 import { CELLS } from './fixed.js';
 import { FLIGHT, RECOVERY, PHASE, MAX_THINGS, LAMP_NIGHT } from './rules.js';
 import { placeLamp } from './light.js';
+import { record } from './echo.js';
 import { newThing, activeCount, ev } from './world.js';
 import { pointable } from './guests.js';
 import { canNext, nextNight } from './night.js';
@@ -41,6 +42,7 @@ export function apply(S, cmd) {
       if (S.sackLegs) { S.sackLegs.left--; if (S.sackLegs.left === 0) { t.traits = ['Legged']; S.sackLegs = null; ev(S, { t: 'leggedPotato', id: t.id }); } }
     }
     else { t = S.things[S.shelf[cmd.from]]; S.shelf[cmd.from] = 0; }
+    record(S, t, cmd); // the Upper Room's log (echo.js)
     t.owner = { k: 'flight', at: S.tick + FLIGHT };
     t.mode = 'fly'; t.cell = -1; t.parked = false;
     const f = { id: t.id, from: cmd.from, land: S.tick + FLIGHT };
