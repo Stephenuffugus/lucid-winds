@@ -383,7 +383,10 @@ function clockHands(ctx, x, y, r, flat) {
   ctx.moveTo(0, 0); ctx.lineTo(r * 0.5 * Math.cos(-2.6), r * 0.5 * Math.sin(-2.6)); ctx.stroke(); // short hand toward ten
   ctx.restore();
 }
-function slotCentre(L, kind, i) { return [i * L.cw + L.cw / 2, (kind === 'shelf' ? L.shelfY : L.toolY) + L.tray / 2]; }
+// a Bent shelf's eighth slot is drawn in the tool row's column 5 (an empty outline before), so the seven keep their columns
+export const EIGHTH_COL = 5;
+function slotBox(L, i) { return i === 7 ? [EIGHTH_COL * L.cw, L.toolY] : [i * L.cw, L.shelfY]; }
+function slotCentre(L, kind, i) { if (kind === 'shelf' && i === 7) return [EIGHTH_COL * L.cw + L.cw / 2, L.toolY + L.tray / 2]; return [i * L.cw + L.cw / 2, (kind === 'shelf' ? L.shelfY : L.toolY) + L.tray / 2]; }
 function drawFlight(ctx, S, L, V, t, f) {
   const p = Math.max(0, Math.min(1, (S.tick + V.alpha - (f.land - 12)) / 12));
   const s = Math.min(L.cw, L.ch) * 0.78;
@@ -452,20 +455,41 @@ function drawTrays(ctx, S, L, V) {
   ctx.fillStyle = '#3A2F2A'; ctx.fillRect(0, shelfY, W, tray * 2 + 30);
   ctx.fillStyle = '#5E3D28'; ctx.fillRect(0, shelfY + tray - 5, W, 5);
   const sat = S.tools.shelf.sat.length > 0;
+  const bent = S.shelf.length > 7;
   for (let i = 0; i < 7; i++) {
+    const x = i * cw, y = toolY;
+    if (bent && i === EIGHTH_COL) continue;
+    ctx.setLineDash(i ? [4, 4] : []); ctx.strokeStyle = i ? 'rgba(242,229,199,0.18)' : 'rgba(242,229,199,0.35)'; ctx.lineWidth = 1;
+    ctx.strokeRect(x + 3.5, y + 3.5, cw - 7, tray - 7); ctx.setLineDash([]);
+  }
+  if (bent) {
+    // the eighth slot: a piece of shelf board hung below on a bent bracket
+    const x = EIGHTH_COL * cw, y = toolY;
+    ctx.fillStyle = '#4A3A30'; ctx.fillRect(x + 2, y + 2, cw - 4, tray - 4);
+    ctx.fillStyle = '#5E3D28'; ctx.fillRect(x + 2, y + tray - 7, cw - 4, 5);
+    ctx.strokeStyle = '#8A6A48'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + cw / 2, shelfY + tray - 2); ctx.lineTo(x + cw / 2 + 6, y + 6); ctx.lineTo(x + cw / 2, y + 12); ctx.stroke();
+  }
+  const telling = S.guests.map((id) => S.things[id]).find((g) => g.gTell && g.gTell.kind === 'room');
+  for (let i = 0; i < S.shelf.length; i++) {
     const dx = shakeOf(V.anim, 'shelf', i, V.now);
-    const x = i * cw + dx, y = shelfY;
+    const [bx, by] = slotBox(L, i);
+    const x = bx + dx, y = by;
     const glow = glowOf(V.anim, i, V.now);
     if (glow) { ctx.fillStyle = `rgba(231,185,67,${0.6 * glow})`; ctx.fillRect(x + 3, y + 3, cw - 6, tray - 10); }
     ctx.strokeStyle = 'rgba(242,229,199,0.22)'; ctx.lineWidth = 1; ctx.strokeRect(x + 3.5, y + 3.5, cw - 7, tray - 12);
     const id = S.shelf[i];
     if (id && !(V.drag && V.drag.active && V.drag.from === i)) { const s = Math.min(cw, tray) * 0.62; drawForm(ctx, S.things[id], x + cw / 2, y + tray - 12, s, 0); }
   }
-  // tool row: the sack in slot 0, five empty outlines, the jar's outline in slot 6
-  for (let i = 0; i < 7; i++) {
-    const x = i * cw, y = toolY;
-    ctx.setLineDash(i ? [4, 4] : []); ctx.strokeStyle = i ? 'rgba(242,229,199,0.18)' : 'rgba(242,229,199,0.35)'; ctx.lineWidth = 1;
-    ctx.strokeRect(x + 3.5, y + 3.5, cw - 7, tray - 7); ctx.setLineDash([]);
+  // a Spare Room's tell: the slot it points at, ringed in its warning colour
+  if (telling && telling.gTell.slot >= 0) { const [bx, by] = slotBox(L, telling.gTell.slot); ctx.strokeStyle = '#E7B943'; ctx.lineWidth = 3; ctx.setLineDash([6, 4]); ctx.strokeRect(bx + 2, by + 2, cw - 4, tray - 8); ctx.setLineDash([]); }
+  // a Bent shelf's next move: both slots get a gold bar along the bottom that fills as the swap comes, and a hook between them
+  const cy = S.tools.shelf.cycle;
+  if (cy) {
+    const p = Math.max(0, Math.min(1, 1 - (cy.at - S.tick - V.alpha) / 600));
+    const a = cy.i, b = (cy.i + 1) % S.shelf.length;
+    for (const i of [a, b]) { const [bx, by] = slotBox(L, i); ctx.fillStyle = 'rgba(231,185,67,0.25)'; ctx.fillRect(bx + 6, by + tray - 16, cw - 12, 4); ctx.fillStyle = '#E7B943'; ctx.fillRect(bx + 6, by + tray - 16, (cw - 12) * p, 4); }
+    const [ax, ay] = slotCentre(L, 'shelf', a), [qx, qy] = slotCentre(L, 'shelf', b);
+    ctx.strokeStyle = `rgba(231,185,67,${0.4 + 0.6 * p})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ax, ay - tray * 0.42); ctx.quadraticCurveTo((ax + qx) / 2, Math.min(ay, qy) - tray * 0.62, qx, qy - tray * 0.42); ctx.stroke();
   }
   const dx = shakeOf(V.anim, 'tool', 0, V.now);
   drawSack(ctx, cw / 2 + dx, toolY + tray / 2, Math.min(cw, tray) * 0.8, S, L);

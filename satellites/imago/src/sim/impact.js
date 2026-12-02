@@ -1,6 +1,6 @@
 // Step 1: flights landing, footprints, laying, bouncing, the roof.
 import { COLS, ROWS, colOf, rowOf, cellOf, cellAt, DOOR_CELL } from './fixed.js';
-import { LEAVES, LAY_COOLDOWN, VISITORS } from './rules.js';
+import { LEAVES, LAY_COOLDOWN, VISITORS, BENT_EVERY } from './rules.js';
 import { ev } from './world.js';
 import { findCell, restAt, placeOrParcel, rowBehind, arrive } from './place.js';
 import { release } from './containers.js';
@@ -46,6 +46,7 @@ export function lay(S, v, striker, intended) {
       sat.splice(sat.indexOf(v.id), 1);
       S.stats.evicted++;
       ev(S, { t: 'evicted', visitor: v.id });
+      if (v.want === 'shelf') bendShelf(S);
     } else {
       v.state = 'husk';
       ev(S, { t: 'husk', visitor: v.id });
@@ -84,4 +85,26 @@ export function landFlights(S) {
     ev(S, { t: 'land', id: t.id, cell: at, target: f.cell, hits });
     release(S, t, at >= 0 ? at : f.cell, 'impact');
   }
+}
+
+// A sat-on shelf comes back Bent (handoff 7): an eighth slot, and a fixed visible cycle: every BENT_EVERY ticks the contents of
+// slot i and slot i+1 (round the eight) trade places, i advancing by one. `S.tools.shelf.cycle` says the next move and when.
+export function bendShelf(S) {
+  const sh = S.tools.shelf;
+  if (sh.bent) return;
+  sh.bent = true;
+  S.shelf.push(0);
+  sh.cycle = { i: 0, at: S.tick + BENT_EVERY };
+  ev(S, { t: 'bent', tool: 'shelf', slots: S.shelf.length, next: sh.cycle.at });
+}
+export function bentStep(S) {
+  const cy = S.tools.shelf.cycle;
+  if (!cy || S.tick < cy.at) return;
+  const n = S.shelf.length, a = cy.i, b = (cy.i + 1) % n;
+  const ia = S.shelf[a], ib = S.shelf[b];
+  S.shelf[a] = ib; S.shelf[b] = ia;
+  if (ib) S.things[ib].owner = { k: 'shelf', at: a };
+  if (ia) S.things[ia].owner = { k: 'shelf', at: b };
+  ev(S, { t: 'swap', a, b });
+  cy.i = b; cy.at = S.tick + BENT_EVERY;
 }

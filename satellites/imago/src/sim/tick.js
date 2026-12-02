@@ -3,7 +3,7 @@ import { NIGHT } from './fixed.js';
 import { PHASE } from './rules.js';
 import { apply } from './commands.js';
 import { spawnStep } from './visitors.js';
-import { landFlights } from './impact.js';
+import { landFlights, bentStep } from './impact.js';
 import { admitStep } from './home.js';
 import { guestStep } from './guests.js';
 import { soilStep, ageStep, fixtureStep, copyStep } from './contacts.js';
@@ -22,6 +22,7 @@ export function step(S, cmds) {
     spawnStep(S);
     landFlights(S);
     admitStep(S);
+    bentStep(S);
     guestStep(S);
     copyStep(S);
     soilStep(S);

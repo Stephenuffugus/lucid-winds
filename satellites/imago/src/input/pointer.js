@@ -10,6 +10,8 @@ export function attachPointer(canvas, api) {
   function sourceAt(L, S, x, y) {
     if (y >= L.toolY && y < L.toolY + L.tray && x < L.cw) return 'sack';
     if (y >= L.shelfY && y < L.shelfY + L.tray) { const i = Math.floor(x / L.cw); if (i >= 0 && i < 7 && S.shelf[i]) return i; }
+    // a Bent shelf's eighth slot hangs in the tool row's column 5
+    if (S.shelf.length > 7 && y >= L.toolY && y < L.toolY + L.tray && Math.floor(x / L.cw) === 5 && S.shelf[7]) return 7;
     return null;
   }
   function aim(L, x, y) {
