@@ -698,9 +698,9 @@ void matOf(float kind,float fa,float fb,float fk,float seed,float aux,float sc,v
   { // the room's own things (only the table's pieces know them)
     if(aux<.5){float wv=sin(q.x*46.+q.z*14.)*sin(q.y*46.);alb=mix(vec3(.38,.29,.18),vec3(.56,.45,.29),.5+.3*wv)*(.8+.3*fbm(q.xy*1.2+q.z));
       float st=smoothstep(.08,.04,abs(q.y-3.05))+smoothstep(.2,.15,abs(q.y-2.55));alb=mix(alb,vec3(.6,.17,.1),clamp(st,0.,1.)*.75);   // two red stripes, as on a grain sack
-      if(q.y>5.05&&length(q.xz)<1.)alb*=.22;spec=.05;gloss=8.;sss=.35;}
+      if(q.y>6.45&&length(q.xz-vec2(.07*q.y,0.))<.95)alb*=.22;spec=.05;gloss=8.;sss=.35;}
     else if(aux<1.5){alb=vec3(.86,.78,.58);spec=.1;gloss=10.;}
-    else if(aux<2.5){vec3 l=(q-vec3(.2,4.55,-.25))/.46;alb=mix(vec3(.60,.42,.24),vec3(.75,.58,.36),fbm(l.xy*.65+l.z*.35));alb*=.86+.2*smoothstep(.45,.6,vnoise(l.xy*4.5+l.z*2.5));sss=.35;
+    else if(aux<2.5){vec3 l=(q-vec3(.05+.07*q.y,5.85,-.1))/.33;alb=mix(vec3(.60,.42,.24),vec3(.75,.58,.36),fbm(l.xy*.65+l.z*.35));alb*=.86+.2*smoothstep(.45,.6,vnoise(l.xy*4.5+l.z*2.5));sss=.35;
       vec3 E=vec3(-.2,2.5,-1.86);float de=length(l-E);if(de<.42){alb=vec3(.95,.93,.87);if(length(l-E-vec3(.05,.1,-.1))<.26)alb=vec3(.16,.5,.48);if(length(l-E-vec3(.05,.1,-.14))<.13)alb=vec3(.03);spec=1.;gloss=120.;}else if(de<.5)alb*=.45;}
     else if(aux<3.5){alb=vec3(.56,.4,.15);spec=.9;gloss=50.;sss=0.;}
     else if(aux<4.5){float lit=uBake.z;bool inner=dot(n.xz,q.xz)<0.;alb=mix(vec3(.6,.54,.4),vec3(.84,.7,.44),lit);alb*=.86+.14*sin(atan(q.z,q.x)*40.);emi=lit*(inner?vec3(1.5,1.1,.5):vec3(.42,.27,.1))*(.86+.14*sin(atan(q.z,q.x)*40.));spec=.15;gloss=14.;sss=.7;}
@@ -758,17 +758,19 @@ void matOf(float kind,float fa,float fb,float fk,float seed,float aux,float sc,v
 float propD(vec3 p,out float part){
   float sel=uBake.y,d=1e9;part=0.;
   if(sel<1.5){ // the sack: burlap, lumpy with potatoes, rolled open at the neck, tied with twine, and one potato looking out
-    float b=sdEll(p-vec3(0.,2.35,0.),vec3(2.75,2.55,2.35));
-    b+=.13*sin(p.x*2.1+1.)*sin(p.y*2.4)*sin(p.z*2.2+.5);
+    vec3 s=p;s.x-=.07*p.y*smoothstep(2.5,6.5,p.y);                      // it slouches a little to one side
+    float b=sdEll(s-vec3(0.,2.3,0.),vec3(2.45,2.6,2.15));
+    b+=.13*sin(s.x*2.1+1.)*sin(s.y*2.4)*sin(s.z*2.2+.5);
     b=max(b,-p.y);
-    b=smin(b,sdCap(p,vec3(0.,4.1,0.),vec3(0.,5.,0.),1.3,1.1),.7);
-    b=smin(b,length(vec2(length(p.xz)-1.12,p.y-5.3))-.27,.25);
-    b=max(b,-(length(p-vec3(0.,5.8,0.))-.95));
+    b=smin(b,sdCap(s,vec3(0.,4.3,0.),vec3(0.,5.8,0.),.95,.76),.8);       // gathered in to a neck
+    float an=atan(s.z,s.x);
+    b=smin(b,length(vec2(length(s.xz)-1.12-.1*sin(an*7.),s.y-6.55))-.3,.45);   // and open again in a ruffle
+    b=max(b,-(length(s-vec3(0.,7.05,0.))-.92));
     d=b*.8;
-    float tw=length(vec2(length(p.xz)-1.33,p.y-4.2))-.1;
-    for(int i=0;i<2;i++){float sg=i==0?-1.:1.;vec3 k=p-vec3(sg*.5,4.02,-1.45);k.xy*=rot(sg*.5);tw=min(tw,sdTorus(k,.36,.075));}
+    float tw=length(vec2(length(s.xz)-.92,s.y-5.05))-.1;
+    for(int i=0;i<2;i++){float sg=i==0?-1.:1.;vec3 k=s-vec3(sg*.42,4.88,-1.02);k.xy*=rot(sg*.5);tw=min(tw,sdTorus(k,.32,.07));}
     if(tw<d){d=tw;part=1.;}
-    float po=min(fTuber((p-vec3(.2,4.55,-.25))/.46)*.46,fTuber((p-vec3(-.55,4.6,.45))/.34)*.34);
+    float po=fTuber((s-vec3(.05,5.85,-.1))/.33)*.33;
     if(po<d){d=po;part=2.;}
   }else if(sel<2.5){ // the lamp: a brass foot and stem, a paper shade open at the top, a pull chain
     vec3 q=p;if(uBake2.z>.5)q.xy*=rot(-.24*smoothstep(.6,5.,q.y));

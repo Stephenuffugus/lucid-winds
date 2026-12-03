@@ -1,4 +1,4 @@
-# Where IMAGO stands (the director, 3 Dec 2026, 07:40 UTC). Read this first.
+# Where IMAGO stands (the director, 3 Dec 2026, 14:50 UTC). Read this first.
 Branch `imago-dec02`, never pushed. A test page of it is live at https://lucidwinds.com/satellites/imago/ (unlisted, noindex), put
 there by `lw-drafts/deploy-imago-test-page.sh` from the commit in `lw-drafts/imago/BUILD-PIN` (index.html + everything under src/).
 - **Built:** M1 (night one), sound (two passes), M3 (a crowded minute), M4 (nights one to three, the Lamp, the Moth Choir, the echo
@@ -15,6 +15,8 @@ there by `lw-drafts/deploy-imago-test-page.sh` from the commit in `lw-drafts/ima
   `node test/sim.mjs` 59; `IMAGO_QS='&flat=1' node test/play.mjs` (the count is in NOTES' last
   line of "The whole screen in one look"); every shader program compiles in a browser (`glcheck.mjs`). All touch tests run on the
   flat window: the 3D window is about one frame in ten seconds on this machine's software renderer.
+- **Sound, third pass (3 Dec, branch `imago-sound34`, merged):** nights three and four make sound (the Finger, Press and Water
+  rows, The Twins, the Glass and rain, The Tide). score 24, sound.mjs 26 + 15 (`SKIP34=1` and `ONLY34=1` halves). Nobody has heard it.
 - **Not known:** the frame rate on a real phone, and what a real thumb's miss rate is. Both are on the pause sheet: one
   screenshot of it from the owner's phone answers both.
 - **Stubs:** nights 4 to 7 replay night 3's cast (M6a gave night 3 the Finger and the Twins); The Long Wrist; Water and Wind

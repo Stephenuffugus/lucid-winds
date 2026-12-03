@@ -1192,7 +1192,7 @@ Every thrower empties all 9 visitors; the Sleeper has both Tides sitting in the 
 - **The dev line** says "In development, 3 Dec" (it said M6b): the date is what tells the owner which build his phone holds.
 - **Seen in stills** (`lw-drafts/imago/look/dec03b-*.png`): the raincoat and the lifeboat read at once in the window; the glass
   reads as glass and the lamp as a lamp in the tool row; the house stands on the sill. Wrong: the trousers are too thin to see in
-  the window (they show on the table and in a peephole); the sack reads as a round pot until its two potatoes are noticed; the
+  the window (they show on the table and in a peephole); the sack read as a round pot (reshaped after that still: taller, a tied neck with a bow, a ruffled open mouth, one potato looking out; `dec03b-sack-lamp-glass.png`); the
   house's roof is paler than the vermilion of the rest; the "+12" tag is still a flat label on the 3D picture.
 - **Proof:** eleven programs compile (`glcheck.mjs`), play.mjs (flat) 102 passed 0 failed, the robot finger drag 4.7% / 0.7% and
   tap 0%, a real night four draws with no shader or drawing error.
