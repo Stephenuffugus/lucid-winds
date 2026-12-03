@@ -1,7 +1,7 @@
 // The sound: Web Audio voices that play the orders score.js plans. Stand-in synthesised voices; the owner directs the music.
 // Nothing sounds before the first touch; a remembered mute; everything stops while the page is hidden. Sound never
 // changes the game: this file reads the state and the events and writes nothing back.
-import { plan, motifOf, knockHits, hz, midiOf, KNOCK, MELODIC, MAX_MELODIC, TICK_MS, choirVoice, lampHum } from './score.js';
+import { plan, motifOf, knockHits, hz, midiOf, KNOCK, MELODIC, MAX_MELODIC, TICK_MS, choirVoice, lampHum, twinDrone, droneLevel, tideVoice, rainBed, RAIN, suns, breaths, captives } from './score.js';
 
 const MUTE_KEY = 'imago.mute.v1';
 export const MUTE = 48; // the touch target, px
@@ -12,7 +12,7 @@ const KNOCKERS = 3;     // the guests the picture shows knocking
 function env(ac, t, a, peak, d, out) {
   const g = ac.createGain();
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setTargetAtTime(0, t + a, d / 4);
-  g.connect(out); return g;
+  if (out) g.connect(out); return g;
 }
 let noiseBuf = null;
 function noise(ac) {
@@ -147,6 +147,158 @@ export const VOICES = {
     [[0.5, 0.6, 3], [1, 1, 2.4], [2.0, 0.35, 1.4], [2.4, 0.25, 1], [3.0, 0.15, 0.7]].forEach(([r, a, d]) => osc(ac, 'sine', f * r, t, end).connect(env(ac, t, 0.006, gain * a * 0.7, d, out)));
     return end;
   },
+  // ---- nights three and four (third sound pass). Each takes (ac, out, t, f, dur, gain, o); o.to is a glide's target note ----
+  // the Finger: a padded sine falling a fourth, a slow attack (no click), felt more than heard; a soft low puff under it
+  thump(ac, out, t, f, dur, gain, o) {
+    const f2 = hz(o && o.to ? o.to : 38), dry = o && o.dry, end = t + dur + (dry ? 0.25 : 0.6);
+    const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.03); g.gain.setTargetAtTime(0, t + 0.06, dry ? 0.07 : 0.16); g.connect(out);
+    const a = osc(ac, 'sine', f, t, end); a.frequency.exponentialRampToValueAtTime(f2, t + dur); a.connect(g);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; lp.Q.value = 0.5; const hg = ac.createGain(); hg.gain.value = 0.35; lp.connect(hg); hg.connect(g);
+    const b = osc(ac, 'triangle', f * 2, t, end); b.frequency.exponentialRampToValueAtTime(f2 * 2, t + dur); b.connect(lp); // the harmonic a phone speaker can play
+    if (!dry) { const n = noise(ac), nl = ac.createBiquadFilter(); nl.type = 'lowpass'; nl.frequency.value = 180; n.connect(nl); nl.connect(env(ac, t, 0.03, gain * 0.5, 0.25, out)); n.start(t); n.stop(t + 0.35); }
+    return end;
+  },
+  // the ground answers: a short creak, a slow pulse train rung through a narrow band at the note
+  creak(ac, out, t, f, dur, gain) {
+    const end = t + dur + 0.1, p = osc(ac, 'sawtooth', 26, t, end); p.frequency.linearRampToValueAtTime(38, t + dur);
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 14; const k = ac.createGain(); k.gain.value = 6;
+    p.connect(bp); bp.connect(k);
+    const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.02); g.gain.setValueAtTime(gain, t + dur * 0.6); g.gain.setTargetAtTime(0, t + dur * 0.6, 0.04); k.connect(g); g.connect(out);
+    return end;
+  },
+  // the finger ready again: one very quiet knuckle on wood
+  knuckle(ac, out, t, f, dur, gain) {
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 4;
+    const n = noise(ac); n.connect(bp); bp.connect(env(ac, t, 0.001, gain, 0.025, out)); n.start(t); n.stop(t + 0.03);
+    osc(ac, 'sine', 620, t, t + 0.08).connect(env(ac, t, 0.001, gain * 0.6, 0.04, out));
+    return t + 0.08;
+  },
+  // a glide down to o.to (the walker folding into an egg)
+  fold(ac, out, t, f, dur, gain, o) {
+    const end = t + dur + 0.2, g = env(ac, t, 0.02, gain, dur, out), a = osc(ac, 'triangle', f, t, end);
+    a.frequency.exponentialRampToValueAtTime(hz(o && o.to ? o.to : 62), t + dur); a.connect(g);
+    return end;
+  },
+  // the egg's round tone: a pure bell with no metal in it
+  round(ac, out, t, f, dur, gain) {
+    const end = t + dur + 0.6;
+    osc(ac, 'sine', f, t, end).connect(env(ac, t, 0.008, gain, dur, out));
+    osc(ac, 'sine', f * 2, t, end).connect(env(ac, t, 0.008, gain * 0.18, dur * 0.4, out));
+    return end;
+  },
+  // Yolk Sun: a slow warm bloom
+  sun(ac, out, t, f, dur, gain) {
+    const end = t + dur + 1.5, g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.6); g.gain.setTargetAtTime(0, t + dur, 0.4); g.connect(out);
+    osc(ac, 'sine', f, t, end).connect(g); const tg = ac.createGain(); tg.gain.value = 0.4; osc(ac, 'triangle', f * 1.002, t, end).connect(tg); tg.connect(g);
+    return end;
+  },
+  // Salt: one crystalline grain
+  grain(ac, out, t, f, dur, gain) {
+    const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 5000;
+    const n = noise(ac); n.connect(hp); hp.connect(env(ac, t, 0.0005, gain * 0.6, 0.012, out)); n.start(t); n.stop(t + 0.02);
+    osc(ac, 'sine', f * 4, t, t + 0.1).connect(env(ac, t, 0.0005, gain, 0.035, out));
+    osc(ac, 'sine', f * 4 * 2.76, t, t + 0.06).connect(env(ac, t, 0.0005, gain * 0.3, 0.015, out));
+    return t + 0.1;
+  },
+  // Welcome Tongue: a wet slide up
+  slide(ac, out, t, f, dur, gain, o) {
+    const end = t + dur + 0.15, g = env(ac, t, 0.02, gain, dur, out), a = osc(ac, 'sine', f, t, end);
+    a.frequency.exponentialRampToValueAtTime(hz(o && o.to ? o.to : 65), t + dur); a.connect(g);
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 3; bp.frequency.setValueAtTime(400, t); bp.frequency.exponentialRampToValueAtTime(1400, t + dur);
+    const n = noise(ac); n.connect(bp); bp.connect(env(ac, t, 0.02, gain * 0.5, dur, out)); n.start(t); n.stop(end);
+    return end;
+  },
+  // and a small pop
+  pop(ac, out, t, f, dur, gain) {
+    const a = osc(ac, 'sine', f * 3, t, t + 0.09); a.frequency.exponentialRampToValueAtTime(f * 1.5, t + 0.03); a.connect(env(ac, t, 0.001, gain, 0.03, out));
+    return t + 0.09;
+  },
+  // a soft sung syllable falling a little (The Apology's "sor-ry"; a held visitor; a visitor smelling a Bloom when o.breathy)
+  sigh(ac, out, t, f, dur, gain, o) {
+    const end = t + dur + 0.3, lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(4000, f * 5); lp.Q.value = 0.7;
+    const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.04); g.gain.setTargetAtTime(0, t + dur * 0.7, dur * 0.25); lp.connect(g); g.connect(out);
+    const a = osc(ac, 'triangle', f, t, end); a.frequency.setValueAtTime(f * 1.015, t); a.frequency.exponentialRampToValueAtTime(f * 0.985, t + dur); a.connect(lp);
+    if (o && o.breathy) { const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 0.8; const n = noise(ac); n.connect(bp); const ng = ac.createGain(); ng.gain.value = 1.5; bp.connect(ng); ng.connect(g); n.start(t); n.stop(end); }
+    return end;
+  },
+  // a small voice (each of the Excuses)
+  small(ac, out, t, f, dur, gain) {
+    const end = t + dur + 0.2, lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = f * 4;
+    lp.connect(env(ac, t, 0.006, gain, dur, out)); const a = osc(ac, 'square', f, t, end); a.frequency.setValueAtTime(f * 0.97, t); a.frequency.exponentialRampToValueAtTime(f, t + 0.04); a.connect(lp);
+    return end;
+  },
+  // a twin's voice: one sung tone, half of a person
+  twin(ac, out, t, f, dur, gain) {
+    const end = t + dur + 0.35, lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = f * 3; lp.Q.value = 1;
+    const g = env(ac, t, 0.025, gain, dur + 0.15, out); lp.connect(g);
+    osc(ac, 'sawtooth', f, t, end).connect(lp); const s = ac.createGain(); s.gain.value = 0.6; osc(ac, 'sine', f, t, end).connect(s); s.connect(g);
+    return end;
+  },
+  // a quick intake of breath
+  intake(ac, out, t, f, dur, gain) {
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(700, t); bp.frequency.exponentialRampToValueAtTime(2300, t + dur);
+    const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + dur * 0.85); g.gain.setTargetAtTime(0, t + dur * 0.85, 0.02); bp.connect(g); g.connect(out);
+    const n = noise(ac); n.connect(bp); n.start(t); n.stop(t + dur + 0.1);
+    return t + dur + 0.1;
+  },
+  // the arch: a soft whoosh crossing from o.pan to o.to
+  whoosh(ac, out, t, f, dur, gain, o) {
+    const end = t + dur + 0.1, bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.9;
+    bp.frequency.setValueAtTime(500, t); bp.frequency.exponentialRampToValueAtTime(1500, t + dur / 2); bp.frequency.exponentialRampToValueAtTime(600, t + dur);
+    const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + dur / 2); g.gain.linearRampToValueAtTime(0, t + dur);
+    const n = noise(ac); n.connect(bp); bp.connect(g); n.start(t); n.stop(end);
+    if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.setValueAtTime(o && o.pan || 0, t); p.pan.linearRampToValueAtTime(o && o.to || 0, t + dur); g.connect(p); p.connect(out); } else g.connect(out);
+    return end;
+  },
+  // a glass tipped: a short liquid glide with a glug in it
+  pour(ac, out, t, f, dur, gain) {
+    const end = t + dur + 0.2, g = env(ac, t, 0.01, gain, dur, out), a = osc(ac, 'sine', f * 0.7, t, end); a.frequency.exponentialRampToValueAtTime(f * 1.4, t + dur);
+    const am = ac.createGain(); am.gain.value = 0.5; const l = osc(ac, 'sine', 22, t, end), lg = ac.createGain(); lg.gain.value = 0.5; l.connect(lg); lg.connect(am.gain);
+    a.connect(am); am.connect(g);
+    return end;
+  },
+  // a swallow: a short dull drop in pitch
+  gulp(ac, out, t, f, dur, gain) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(env(ac, t, 0.006, gain, 0.08, out));
+    const a = osc(ac, 'sine', f, t, t + 0.2); a.frequency.exponentialRampToValueAtTime(f * 0.55, t + 0.1); a.connect(lp);
+    return t + 0.2;
+  },
+  // the Lifeboat Egg: the egg's round tone, rocking slowly
+  rock(ac, out, t, f, dur, gain) {
+    const end = t + dur + 0.6, g = env(ac, t, 0.01, gain, dur, null), trem = ac.createGain(); trem.gain.value = 0.6;
+    const l = osc(ac, 'sine', 1.6, t, end), lg = ac.createGain(); lg.gain.value = 0.4; l.connect(lg); lg.connect(trem.gain);
+    osc(ac, 'sine', f, t, end).connect(g); g.connect(trem); trem.connect(out);
+    return end;
+  },
+  // Bloom: a soft opening chord tone; with o.breath, a breathy top above it
+  bloom(ac, out, t, f, dur, gain, o) {
+    const end = t + dur + 1, g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.35); g.gain.setTargetAtTime(0, t + dur * 0.6, 0.35); g.connect(out);
+    osc(ac, 'triangle', f, t, end).connect(g); const s = ac.createGain(); s.gain.value = 0.5; osc(ac, 'sine', f * 2, t, end).connect(s); s.connect(g);
+    if (o && o.breath) { const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f * 8; bp.Q.value = 2; const n = noise(ac), ng = ac.createGain(); ng.gain.value = 1.2; n.connect(bp); bp.connect(ng); ng.connect(g); n.start(t); n.stop(end); }
+    return end;
+  },
+  // Potato's Breath: a long low exhale (darkening noise) on the potato's D3
+  exhale(ac, out, t, f, dur, gain) {
+    const end = t + dur + 0.6, lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.6; lp.frequency.setValueAtTime(1600, t); lp.frequency.exponentialRampToValueAtTime(260, t + dur);
+    const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.2); g.gain.setTargetAtTime(0, t + dur * 0.6, dur * 0.25); g.connect(out);
+    const n = noise(ac); n.connect(lp); lp.connect(g); n.start(t); n.stop(end);
+    const s = ac.createGain(); s.gain.value = 0.35; osc(ac, 'sine', f, t, end).connect(s); s.connect(g);
+    return end;
+  },
+  // Coral: a brittle glassy tick
+  coral(ac, out, t, f, dur, gain) {
+    osc(ac, 'sine', f * 2, t, t + 0.12).connect(env(ac, t, 0.0005, gain, 0.05, out));
+    osc(ac, 'sine', f * 2 * 2.76, t, t + 0.08).connect(env(ac, t, 0.0005, gain * 0.5, 0.02, out));
+    return t + 0.12;
+  },
+  // a coat: a rustle of cloth (four soft scuffs)
+  rustle(ac, out, t, f, dur, gain) {
+    for (let i = 0; i < 4; i++) {
+      const s = t + i * dur / 4.5, bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2200 + (i % 2) * 900; bp.Q.value = 1.1;
+      const n = noise(ac); n.connect(bp); bp.connect(env(ac, s, 0.01, gain * (i % 2 ? 0.7 : 1), 0.05, out)); n.start(s); n.stop(s + 0.08);
+    }
+    return t + dur + 0.05;
+  },
 };
 export const BANDS = { tuber: [30, 220], fish: [500, 4000], plant: [200, 1400], walker: [400, 3000], egg: [500, 6000], bone: [250, 1000], tap: [450, 6000] };
 
@@ -174,12 +326,15 @@ export function playOrder(G, o, t, live) {
   if (o.voice === 'drone') {
     if (live.drones.has(o.key)) return t;
     const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.gain, t + 1.5);
-    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320; lp.connect(g); g.connect(G.drones);
-    const f = hz(o.note), a = osc(ac, 'sawtooth', f, t, t + 3600), b = osc(ac, 'sawtooth', f * 1.004, t, t + 3600), s = osc(ac, 'sine', f / 2, t, t + 3600);
+    const duck = ac.createGain(); g.connect(duck); duck.connect(G.drones);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320; lp.connect(g);
+    const f = hz(o.note), a = osc(ac, 'sawtooth', f, t, t + 3600), b = osc(ac, 'sawtooth', o.twin ? f : f * 1.004, t, t + 3600), s = osc(ac, 'sine', f / 2, t, t + 3600);
     a.connect(lp); b.connect(lp); s.connect(g);
-    live.drones.set(o.key, { g, oscs: [a, b, s] });
+    live.drones.set(o.key, { g, duck, oscs: [a, b, s], f, twin: !!o.twin, beat: 0 });
     return t;
   }
+  if (o.voice === 'tide') return tideNode(G, o, t, live);
+  if (o.voice === 'pond') return pond(G, o, t, live);
   if (o.voice === 'resolve' || o.voice === 'hush') {
     const keys = o.voice === 'hush' ? [...live.drones.keys()] : [o.key];
     for (const k of keys) {
@@ -199,7 +354,9 @@ export function playOrder(G, o, t, live) {
     if (live.mel.length >= MAX_MELODIC) { live.dropped++; return t; } // never more than six melodic voices sounding at once
   }
   const f = o.voice === 'thud' ? o.note : hz(o.note);
-  const end = v(ac, o.dull && G.dull ? G.dull : G.mel, t, f, o.dur, o.gain);
+  let dest = o.dull && G.dull ? G.dull : G.mel;
+  if (o.pan && o.voice !== 'whoosh' && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = o.pan; p.connect(dest); dest = p; }
+  const end = v(ac, dest, t, f, o.dur, o.gain, o);
   if (melodic) live.mel.push(end);
   if (o.voice === 'tap') { // drones duck under knocks
     const dg = G.drones.gain; dg.cancelScheduledValues(t); dg.setTargetAtTime(0.3, t, 0.01); dg.setTargetAtTime(1, t + 0.25, 0.15);
@@ -237,6 +394,102 @@ function swell(G, o, t, live) {
   live.swells.set(o.key, { g, peak: o.gain, peakAt: t + o.dur, airy: o.airy, src });
   for (const [k, s] of live.swells) if (s.peakAt < t - 3) live.swells.delete(k);
   return t + o.dur;
+}
+
+// The Tide: a low wash of water swelling and falling every four seconds, the notes of what it carries faint inside.
+function tideNode(G, o, t, live) {
+  const ac = G.ac;
+  if (live.drones.has(o.key)) return t;
+  const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 2);
+  const duck = ac.createGain(); g.connect(duck);
+  const pan = ac.createStereoPanner ? ac.createStereoPanner() : null; if (pan) { duck.connect(pan); pan.connect(G.drones); } else duck.connect(G.drones);
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380; lp.Q.value = 0.4;
+  const swell = ac.createGain(); swell.gain.value = o.gain * 0.55; // 0.55 +- 0.45 of the wash level
+  const lfo = osc(ac, 'sine', 1 / 4, t, t + 3600), lg = ac.createGain(); lg.gain.value = o.gain * 0.45; lfo.connect(lg); lg.connect(swell.gain);
+  const n = noise(ac); n.connect(lp); lp.connect(swell); swell.connect(g); n.start(t); n.stop(t + 3600);
+  const lfo2 = ac.createGain(); lfo2.gain.value = 140; lfo.connect(lfo2); lfo2.connect(lp.frequency); // the wash brightens as it swells
+  const inner = ac.createBiquadFilter(); inner.type = 'lowpass'; inner.frequency.value = 700; inner.connect(g);
+  const notes = [];
+  for (let i = 0; i < 4; i++) { const x = osc(ac, 'triangle', 220, t, t + 3600), xg = ac.createGain(); xg.gain.value = 0; x.connect(xg); xg.connect(inner); notes.push({ x, xg }); }
+  live.drones.set(o.key, { g, duck, pan, oscs: [lfo, n].concat(notes.map((q) => q.x)), notes, lp, tide: o.tide, n0: '' });
+  return t;
+}
+// emptied: the wash runs out (closes and falls) into a still low D that fades: the pond
+function pond(G, o, t, live) {
+  const ac = G.ac, d = live.drones.get(o.key);
+  if (d) {
+    live.drones.delete(o.key);
+    d.lp.frequency.cancelScheduledValues(t); d.lp.frequency.setValueAtTime(d.lp.frequency.value, t); d.lp.frequency.exponentialRampToValueAtTime(90, t + 1.2);
+    d.g.gain.cancelScheduledValues(t); d.g.gain.setValueAtTime(d.g.gain.value, t); d.g.gain.setTargetAtTime(0, t + 0.3, 0.35);
+    for (const x of d.oscs) x.stop(t + 3);
+  }
+  const f = hz(o.note) * 2, g = ac.createGain(); g.gain.setValueAtTime(0, t + 0.6); g.gain.linearRampToValueAtTime(o.gain, t + 1.2); g.gain.setTargetAtTime(0, t + 1.6, o.dur / 4); g.connect(G.drones);
+  osc(ac, 'sine', f, t, t + o.dur + 3).connect(g); const tg = ac.createGain(); tg.gain.value = 0.2; osc(ac, 'triangle', f * 2, t, t + o.dur + 3).connect(tg); tg.connect(g);
+  return t + o.dur;
+}
+// rain: soft noise and small drops, one bed for every rain at once
+let dropBuf = null;
+function drops(ac) {
+  if (!dropBuf || dropBuf.sampleRate !== ac.sampleRate) {
+    const sr = ac.sampleRate; dropBuf = ac.createBuffer(1, sr * 2, sr); const d = dropBuf.getChannelData(0); let s = 777;
+    const rnd = () => { s = (Math.imul(s, 1103515245) + 12345) >>> 0; return s / 4294967296; };
+    for (let k = 0; k < 110; k++) { // 55 drops a second
+      const at = Math.floor(rnd() * (d.length - sr * 0.02)), f = 1500 + rnd() * 3500, a = 0.2 + rnd() * 0.8, len = Math.floor(sr * (0.004 + rnd() * 0.008));
+      for (let i = 0; i < len; i++) d[at + i] += a * Math.sin(2 * Math.PI * f * (1 + i / len * 0.3) * i / sr) * Math.exp(-i / (len / 4));
+    }
+  }
+  const n = ac.createBufferSource(); n.buffer = dropBuf; n.loop = true; return n;
+}
+function rainNode(G) {
+  const ac = G.ac, t = ac.currentTime, level = ac.createGain(); level.gain.value = 0;
+  const pan = ac.createStereoPanner ? ac.createStereoPanner() : null; if (pan) { level.connect(pan); pan.connect(G.drones); } else level.connect(G.drones);
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 0.5; const bg = ac.createGain(); bg.gain.value = 0.35;
+  const n = noise(ac); n.connect(bp); bp.connect(bg); bg.connect(level); n.start(t);
+  const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1200; const dr = drops(ac); dr.connect(hp); hp.connect(level); dr.start(t);
+  return { level, pan, src: [n, dr], on: false };
+}
+// a small held tone in the drone bus (a Yolk Sun's third, a captive's muffled hum, a breath's hiss)
+function holdNode(G, kind, notes, gain, pan) {
+  const ac = G.ac, t = ac.currentTime, g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + (kind === 'sun' ? 2.5 : 0.8));
+  const p = pan !== undefined && ac.createStereoPanner ? ac.createStereoPanner() : null; if (p) { p.pan.value = pan; g.connect(p); p.connect(G.drones); } else g.connect(G.drones);
+  const src = [];
+  if (kind === 'breath') { const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 5200; bp.Q.value = 0.8; const n = noise(ac); n.connect(bp); bp.connect(g); n.start(t); src.push(n); }
+  else {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = kind === 'captive' ? 300 : 1800; lp.connect(g);
+    for (const m of notes) { const o = osc(ac, kind === 'captive' ? 'triangle' : 'sine', hz(m), t, t + 3600); o.connect(lp); src.push(o); }
+  }
+  return { g, src };
+}
+function holdEnd(G, h, tc) { const t = G.ac.currentTime; h.g.gain.cancelScheduledValues(t); h.g.gain.setTargetAtTime(0, t, tc || 0.4); for (const x of h.src) x.stop(t + 3); }
+function keep(G, map, list, kind) {
+  const seen = new Set();
+  for (const x of list) { seen.add(x.id); if (!map.has(x.id)) map.set(x.id, holdNode(G, kind, x.notes || [x.note], x.gain, x.pan)); }
+  for (const [id, h] of map) if (!seen.has(id)) { holdEnd(G, h, kind === 'sun' ? 0.6 : 0.4); map.delete(id); }
+}
+// nights three and four, frame by frame: the twins' beating fifth and captives, The Apology's hold, the Tide's carried notes, rain
+function continuous34(G, S, live, dbg) {
+  const ac = G.ac, t = ac.currentTime;
+  for (const [key, d] of live.drones) {
+    const v = S.visitors[+key.slice(1)]; if (!v) continue;
+    const lv = droneLevel(v, S.tick);
+    if (d.lvl !== lv) { d.duck.gain.setTargetAtTime(lv, t, 0.08); d.lvl = lv; }
+    if (d.twin) { const b = twinDrone(v, S).beat; if (b !== d.beat) { d.oscs[1].frequency.setTargetAtTime(d.f + b, t, 0.3); d.beat = b; } }
+    if (d.notes) {
+      const tv = tideVoice(v, S), sig = tv.notes.join(',');
+      if (d.pan && Math.abs((d.px || 0) - tv.pan) > 0.05) { d.pan.pan.setTargetAtTime(tv.pan, t, 0.3); d.px = tv.pan; }
+      if (sig !== d.n0) { d.notes.forEach((q, i) => { const on = i < tv.notes.length; if (on) q.x.frequency.setTargetAtTime(hz(tv.notes[i]), t, 0.05); q.xg.gain.setTargetAtTime(on ? tv.noteGain : 0, t, 0.3); }); d.n0 = sig; }
+    }
+  }
+  const rb = rainBed(S);
+  if (rb.on && !live.rain) live.rain = rainNode(G);
+  if (live.rain && rb.on !== live.rain.on) {
+    live.rain.level.gain.cancelScheduledValues(t); live.rain.level.gain.setTargetAtTime(rb.on ? rb.gain : 0, t, rb.on ? 0.06 : RAIN.fade);
+    live.rain.on = rb.on; dbg.rain.push({ on: rb.on, at: t, perf: performance.now(), tick: S.tick });
+  }
+  if (live.rain && live.rain.pan && rb.on) live.rain.pan.pan.setTargetAtTime(rb.pan, t, 0.2);
+  keep(G, live.suns, suns(S), 'sun');
+  keep(G, live.breaths, breaths(S), 'breath');
+  keep(G, live.captives, captives(S), 'captive');
 }
 
 // The continuous voices of night two, kept alive frame by frame from the state: Moth Choirs, the lamp's hum, Lantern Fish.
@@ -281,6 +534,7 @@ function choirEnd(G, c) {
 }
 function continuous(G, S, live, dbg) {
   const ac = G.ac, t = ac.currentTime;
+  continuous34(G, S, live, dbg);
   // the Moth Choirs
   const moths = S.over ? [] : S.visitorIds.map((id) => S.visitors[id]).filter((v) => v && v.kind === 'moths' && v.state === 'walk');
   const seen = new Set();
@@ -325,10 +579,10 @@ export function makeSound(opts = {}) {
   if (opts.log === undefined && typeof location !== 'undefined') opts.log = /[?&]soundlog/.test(location.search);
   let G = null, mem = { notes: {} }, S = null, L = null;
   let muted = store(MUTE_KEY) === '1';
-  const live = { drones: new Map(), mel: [], dropped: 0, swells: new Map(), choirs: new Map(), hum: null, lanterns: new Map(), falls: new Set() };
+  const live = { drones: new Map(), mel: [], dropped: 0, swells: new Map(), choirs: new Map(), hum: null, lanterns: new Map(), falls: new Set(), rain: null, suns: new Map(), breaths: new Map(), captives: new Map() };
   let tickMs = TICK_MS, lastFeed = null;
   const knocked = new Set(); // guest:cycle:beat already scheduled
-  const dbg = { orders: 0, taps: [], firstSoundAt: -1, log: [], swells: [], choir: [] };
+  const dbg = { orders: 0, taps: [], firstSoundAt: -1, log: [], swells: [], choir: [], rain: [] };
   const audible = () => G && !muted && G.ac.state === 'running' && !(typeof document !== 'undefined' && document.hidden);
   // perf ms -> audio s, through the output's own clock when the browser offers it
   function toAudio(ms) {
