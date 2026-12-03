@@ -294,6 +294,81 @@ AudioWorklet on the master output:
 - No separate sliders, no captions for warning sounds (handoff accessibility list); no squatter or warning sounds beyond a thud.
 
 
+## Sound, third pass (the sound builder, 3 Dec 2026, 13:33 to 14:40 UTC; branch `imago-sound34`)
+Nights three and four. Every decision in `src/audio/score.js` (pure, node-tested), every voice in `src/audio/sound.js`. No change to
+`main.js` and nothing in the sim or the views. Nobody has heard any of it.
+
+**Decisions.**
+- **"Ends on the new Thing's home note"** is read literally: the last onset of every Press and Water becoming is the new family's
+  home (Walker to Egg and the Excuses D5, Yolk Sun D5, Salt G4, Tongue F4, Apology D3, Trouser Fish A4, Lifeboat D5, Bloom F4,
+  Breath D3, Coral G4, Coat A4), and the score's memory note for the Thing is set to that home, so the next contact steps from it.
+- **The Finger** (`fingerOrders`): `thump` a sine G2 to D2 over 0.33 s, 30 ms attack (no click), 0.34, with a triangle an octave up
+  through 260 Hz (what a phone speaker can play) and a 180 Hz puff. 120 ms later `creak` (a 26 to 38 Hz pulse train rung through a
+  Q14 band at the pressed family's home note, the family BEFORE the press), 0.09. Changed nothing: the thump at 0.26, 0.23 s, no
+  puff, no creak. `knuckle` 0.035 on the tick the finger is ready again (only after a press this session heard).
+  Press becomings start 0.2 s after the press, after the creak.
+- **Press rows** (`pressBecoming`): fold = the walker's steps, a triangle gliding D6 to D5, a round sine D5 (0.16); Yolk Sun = F#5
+  then D5 slow (0.6 s attack), a major third (chromatic: the sun is the one bright thing in the dorian night) and while each shines
+  a faint hum of the same third (0.008, `suns`, two at most); Salt = five grains (a 5 kHz tick and a sine at 4x the note), 45 ms
+  apart, panned over its cells, the last on G4; Tongue = a sine F3 to F4 with a wet band sweep, then a pop; The Apology = F3 D3,
+  F3 D3 at half level (0.13 then 0.07); the Excuses = B4 C5 D5, small square voices through a low-pass, panned -0.6, 0, 0.6.
+- **The Twins**: a twin's phrase is four degrees hashed from the pair's lower id; the left twin plays it, the right twin plays the
+  negated degrees (upside down around D4) one beat (four sixteenths) later. Their drone: left D2, right A2, a bare fifth; the A is
+  0.4 Hz sharp (it beats) while both halves walk or sit, in tune once one is emptied. `reach` = a noise intake (700 to 2300 Hz)
+  and the first phrase note with the note two degrees up; a reach by a twin whose twin reached within 30 ticks is the ANSWER:
+  the same pair mirrored (falling). `reachNone` = the intake alone. `letGo` = the pair falling. Captive: its family's home an
+  octave down, a triangle through 300 Hz, 0.02, in the drone bus. `arch`: a band-passed whoosh panned from the column left to the
+  column landed. `hold`: the held visitor's drone through a duck node at 0.5 until `heldUntil` (any visitor), plus one low sigh.
+- **The Glass**: `pour` a sine gliding up with a 22 Hz glug, 0.07. Rain is ONE bed for every rain falling (`rainBed`): band-passed
+  noise and a looped buffer of 55 synthesised drops a second, 0.024 (0.03 first: the knock stood only 9.4 dB over it), panned to the mean of the rains' columns; two rains never
+  double it. It fades with a 0.1 s time constant on the frame that sees no rain. Ting (glass, D6, 0.025) on the tick the glass is
+  full again after a pour (not for a Bent glass). `drink`: three swallows A4 G4 F4, 0.26 s apart.
+- **Water rows**: Trouser Fish = a glide, then plucks G4 A4; Lifeboat = round D5 with a 1.6 Hz tremolo, `drift` a small creak,
+  `pickup` (boat) A4 then D5 "aboard"; Bloom = C5 A4 F4 opening downwards (soft, a breathy band on the top), `smell` one breathy
+  sigh; Potato's Breath = a 1.6 s exhale (noise low-pass 1600 to 260 Hz over a D3 sine), then the cloud's hiss (0.006, two at
+  most); Coral = a glassy tick at G4 (played two octaves up), `coralGrow` a degree higher for each cell, `coralLay` a tiny glass
+  note; Fish in a Coat = a rustle and a muffled fish (through the dull bus); `uncoat` a rustle and a fish voice, one per Fish as the
+  sim lets them out; the coat off = a rustle. `glassFish` a fish ping.
+- **The Tide** (`tideVoice`): noise through a 380 Hz low-pass, its level swinging 0.1 to 1 of 0.05 every 4 s (the low-pass opens
+  with it), panned to its middle column; one faint triangle (0.007) per family it carries, through 700 Hz; a family leaves when its
+  last one is laid. Husk: the wash closes to 90 Hz and fades in about a second while a still D3 (sine with a soft octave) swells in
+  and fades over about 3 s: the pond. All of it on the drone bus, so it ducks under knocks.
+- **Bed vs knocks**: everything continuous that is new (rain, the Tide, suns, breaths, captives) goes through the drone bus, which
+  already ducks to 0.3 under every knock tap.
+- **Fixed on the way**: the Moth Choir's pan read the visitor's fixed-point x as a column, so every choir sat hard left or right;
+  `panOf` reads both.
+
+**Proof (3 Dec, 14:00 to 14:13 UTC, final code).** `node test/score.mjs` 24/24 (10 new). `test/sound.mjs` (server on 8995, flat
+window, real graph) now runs in two holds of the lock: `SKIP34=1` (the first two passes) 26/26 and `ONLY34=1` (new section 10) 15/15,
+no page error. Section 10, seed 1, speed 2: nights one and two by jump (silent, no graph); a Walker, an Egg and six Bones/Plants put
+on the plain by the test (`world.js newThing` + `place.js restAt` in the page: the plain is empty on night three otherwise).
+- press the Walker: walker D4, fold D6 to D5, round D5, thump, creak D4; the knuckle once at readyAt; press the Egg: sun F#5 D5,
+  thump, creak D5. The thump is scheduled 39 to 47 ms after the tick that pressed (that is the output latency of the context;
+  from the COMMAND it is 44 to 63 ms, because a command waits for the next frame's tick, which is the game's and not the sound's);
+- a crowded minute of night three (a throw every 2 s at the twins first, a press every 8 s): the Twins reached (1 intake, 10 twin
+  notes), whooshes 9, grains 15; peak **0.75 to 0.77** over four runs;
+- night four: the first Tide's water sounds; a pour two rows in front of it; a knock played through the live graph while it rains
+  and the Tide walks, against the drone bus recorded raw (×0.7 for the master): **+20.2 dB before it, +20.1 under it, +26.5
+  after** in 450-6000 Hz (an earlier run with rain at 0.03 read 9.4 dB before: the bed varies with the Tide's swell, which is why
+  the rain came down);
+- rain bed 0.0035 rms while it falls, under 3% of that **345 to 385 ms** after the rain ends;
+- a crowded minute of night four (throws every 2 s, a pour whenever the glass is full): peak **0.745 to 0.786**;
+- mute: context suspended, peak 0.
+
+**Weak, or unheard.**
+- Nobody has listened. Likeliest to sound cheap: the creak (a pulse train through a band), the Excuses' square voices, the Tide's
+  wash (plain low-passed noise; it may read as wind, not water).
+- The thump's fundamental (98 to 73 Hz) is below what a phone speaker plays; on a phone only its octave triangle and puff are heard.
+  On headphones it may be too big. Listen to it first.
+- Not reached by the browser run: drink, glassFish, coat/uncoat as a pair, drift, pickup aboard, smell, coralLay, The Apology
+  holding a visitor, two suns or two breaths at once, two rains at once (all are proved in node only). The Twins' answer (a second
+  reach within 30 ticks) and letGo were not seen in the browser run either.
+- The knock check uses one knock played by the test, not a guest's own knock: no homecomer knocked during the rain.
+- Potato's Breath is common on night four (11 to 16 exhales a crowded minute; the Tide wets many Tubers): 1.6 s each, 0.09. If
+  night four sounds like sighing, this is the lever.
+- `skip(n)` while awake still plays a burst (the test uses it once, to end night three).
+
+
 # M3: a crowded minute (builder of M3, 2 Dec 2026, late)
 
 ## Decisions the builder made (where the handoff was silent)
