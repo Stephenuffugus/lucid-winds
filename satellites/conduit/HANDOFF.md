@@ -13,6 +13,38 @@ the way.
 `index.html` is a complete, playable prototype in one file, no build step,
 canvas 2D, touch first. It runs from `file://`, GitHub Pages, or anywhere.
 
+## 2026-12-03, the ten second rule (first minute only)
+
+Judged cold at 390 x 844 by real touch from a cleared save: a paragraph on the title, then six
+open sites in jargon, then a dark room with PULSE PEEK TAP FLOW and no goal on screen. A stranger
+could not say what the game was for. Scored fail on all four counts, the worst of the top four.
+
+Changed, and only for Intake Bay until it is cleared once (`conduit.coach1`, its own key; the
+save and `conduit.save` are untouched):
+- **Enter the site** on a save that has never run a site goes straight into Intake Bay. The list
+  is for a player who has been here. `test/drive.js` sets the coach key when a script wants
+  another site, so the suites still enter site-02 the way they did.
+- **The coach**: one line above the buttons, a gold edge on the one button or a pulsing ring on
+  the one box to touch, an edge arrow when it is off screen, and five dots that fill: FLOW, the
+  socket, the crane, the guard down, the gold door. The exit is filled gold and says EXIT.
+- **Tap the ringed box near enough**: while coaching, a tap within 30 px (or a tile and a half)
+  of the socket or the crane counts as on it. In portrait a tile is about 11 px.
+- **FLOW runs time at a tenth**, so a powered crane never met the guard while the player stayed
+  in FLOW (measured: 60 s and the guard had walked four tiles). The coach says "Tap FLOW again so
+  time runs" after the crane is wired. This was the stall that failed the first clumsy runs.
+- While the coach speaks, the toasts and "FLOW needs you still and unseen" wait, so there is one
+  line on screen.
+
+Proof: `node test/clumsy.js 5 390 844 <url> 1` and `... 6` (ten clumsy runs, 20 to 30 percent off
+in place and time, thinking pauses, 25 degrees off when walking) clear Intake Bay in 33 to 41 s.
+`node test/smoke.js` 577 passed. `test/controls.js` 57 passed (run from a scratch copy with
+`headless: "new"`: this box has no chrome-headless-shell, so the suites that ask for "shell"
+cannot launch here as written). An old save made by the live code (Intake Bay won by touch) loads
+with its site done, no coach, and the raw save unchanged.
+
+Still wrong: the title is still a paragraph; the guard is not marked as the target; at 0 s the
+exit is off screen until FLOW is tapped (about 3 s in).
+
 ## How to check it, in order
 
 ```

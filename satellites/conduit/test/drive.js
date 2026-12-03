@@ -29,6 +29,10 @@ async function open(vw, vh, extraQuery) {
 // list, and a site's own button starts it. Shared, because a test that rolls its
 // own entry stops entering the moment the entry changes.
 async function enterSite(page, levelId) {
+  // Since 2026-12-03 a first visit goes from the title straight into Intake Bay
+  // with its coach. A script that wants another site says it has been here before.
+  if ((levelId || "site-02") !== "site-01")
+    await page.evaluate(() => { try { localStorage.setItem("conduit.coach1", "1"); } catch (e) {} });
   const go = await page.evaluate(() => {
     const b = document.getElementById("go"); if (!b) return null;
     const r = b.getBoundingClientRect();

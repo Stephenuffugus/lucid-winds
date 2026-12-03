@@ -9,9 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ASTERISM">
-<link rel="manifest" href="./manifest.webmanifest?v=20261123m">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261123m">
-<link rel="icon" href="./icon-192.png?v=20261123m">
+<link rel="manifest" href="./manifest.webmanifest?v=20261203a">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261203a">
+<link rel="icon" href="./icon-192.png?v=20261203a">
 <link rel="canonical" href="https://lucidwinds.com/satellites/asterism/">
 <style>
 /*  ASTERISM
@@ -163,7 +163,7 @@ input:focus{outline:1px solid var(--gold)}
 .fail{color:#ff8080}.pass{color:#9be36b}
 @media (prefers-reduced-motion:reduce){*{transition-duration:1ms!important}}
 </style>
-<script src="/music-unlocks.js?v=20261123m" defer></script>
+<script src="/music-unlocks.js?v=20261203a" defer></script>
 </head>
 <body>
 <h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0">ASTERISM</h1>
@@ -2164,6 +2164,35 @@ function paint() {
   drawShower(CTX);
   if (G.shown) drawConstellation(CTX, G.shown.s, G.shown.e, null, 0.75);
   if (G.draw.hips.length) drawConstellation(CTX, G.draw.hips, G.draw.edges, G.draw.born, 1, G.draw.pulse);
+  drawFirstStar(CTX);
+}
+/* 2026-12-03, the ten second rule. After GOT IT the sky said nothing about
+   where to start, and by day it holds a dozen faint points. Until the first
+   shape is kept, a gold ring breathes around one bright star near the middle:
+   the one thing to touch. It remembers itself under its own key. */
+var FIRST_KEY = 'asterism_first_star';
+function firstStarDone() {
+  if (G.firstDone) return true;
+  try { if (localStorage.getItem(FIRST_KEY) === '1') return (G.firstDone = true); } catch (e) {}
+  if (G.save && G.save.entries && G.save.entries.length) return (G.firstDone = true);
+  return false;
+}
+function drawFirstStar(g) {
+  if (G.draw.hips.length || !G.visible || firstStarDone()) return;
+  var i, v, best = null, bestM = 99;
+  for (i = 0; i < G.visible.length; i++) {
+    v = G.visible[i];
+    if (v.alt < 5 || v.p !== undefined) continue;
+    if (v.x < CSSW * 0.18 || v.x > CSSW * 0.82 || v.y < CSSH * 0.16 || v.y > CSSH * 0.6) continue;
+    if (v.mag < bestM) { bestM = v.mag; best = v; }
+  }
+  if (!best) return;
+  var t = G.nowFrame / 1000, pulse = G.motion ? 0.5 + 0.5 * Math.sin(t * 3) : 0.7;
+  g.save();
+  g.strokeStyle = '#E8C97A'; g.lineWidth = 1.5;
+  g.globalAlpha = 0.35 + 0.5 * pulse;
+  g.beginPath(); g.arc(best.x, best.y, 14 + 8 * pulse, 0, 6.2832); g.stroke();
+  g.restore();
 }
 
 /* ========================= 7. DRAW ========================= */
@@ -3214,7 +3243,7 @@ function suitePurity(T, src) {
 // ---- TEST_EXPORT_END ----
 
 /* ========================= 13. BOOT ========================= */
-var STAMP = '20261123m';
+var STAMP = '20261203a';
 var G = {
   cat: null, place: null, whenMs: 0, mode: 'tonight',
   view: { alt: 55, az: 180, fov: CONFIG.FOV_DEFAULT },
@@ -3264,7 +3293,9 @@ function fmtWhen(ms, lon) {
 }
 function refreshChip() {
   $('placeName').textContent = G.place.name;
-  $('placeTime').textContent = (G.mode === 'tonight' ? 'tonight, ' : '') + fmtWhen(G.whenMs, G.place.lon) +
+  /* "tonight, about 11:58 am" read as a mistake by day; the sky is still the real one */
+  var up = G.mode === 'tonight' && sunAlt(jd(G.whenMs), G.place.lat, G.place.lon) > CONFIG.SUN_DUSK;
+  $('placeTime').textContent = (G.mode === 'tonight' ? (up ? 'now, ' : 'tonight, ') : '') + fmtWhen(G.whenMs, G.place.lon) +
     (G.mode === 'birth' ? ', ' + new Date(G.whenMs).toISOString().slice(0, 10) : '');
 }
 
@@ -3747,6 +3778,7 @@ function wire() {
   tap('btnMythKeep', function () {
     var e = G.pending;
     G.save = SAVE.write(function (s) { s.entries.push(e); });
+    try { localStorage.setItem(FIRST_KEY, '1'); } catch (err) {} G.firstDone = true;
     clearDraw();
     G.shown = e;
     showSheet(null);

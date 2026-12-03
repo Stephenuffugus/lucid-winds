@@ -1761,6 +1761,7 @@ function tickDevices(dt){
 }
 
 function win(){
+  if(S.level==="site-01") coachMarkDone();
   const m=totalMass()+S.player.residue;
   const econ=+(m-S.stats.startMass).toFixed(1);
   const raw={ ghost:S.site.peak, tiles:S.stats.tilesLaid, economy:econ,
@@ -2065,7 +2066,10 @@ function draw(){
   { const [px,py]=w2s(S.exfil.x,S.exfil.y);
     const done=S.targets.every(id=>S.enemies.find(e=>e.id===id).state==="dead");
     ctx.strokeStyle=done?"#E0A73C":"rgba(224,167,60,.3)"; ctx.lineWidth=2;
-    ctx.strokeRect(px+2,py+2,s-4,s-4); }
+    ctx.strokeRect(px+2,py+2,s-4,s-4);
+    if(COACH_ON && S.level==="site-01"){
+      ctx.fillStyle=done?"#E0A73C":"rgba(224,167,60,.55)"; ctx.fillRect(px+4,py+4,s-8,s-8);
+      txt("EXIT", px+s/2, py-5, CFG.ui.fontTile, 700, "#E0A73C", "center"); } }
 
   // vision cones
   for(const e of S.enemies){ if(e.state==="dead") continue;
@@ -2420,6 +2424,77 @@ function drawScrim(y, h, dir){
   g.addColorStop(1,"rgba(5,6,10,0)");
   ctx.fillStyle=g; ctx.fillRect(0,y,VW,h);
 }
+// ── first site coach (2026-12-03, the ten second rule) ─────────────────────
+// Intake Bay only, until it is cleared once. One line above the buttons, a
+// pulsing ring on the one thing to touch next, and five dots that fill as the
+// player gets closer: FLOW, socket, crane, the guard down, the gold door. The
+// memory is its own key; the save and its key are untouched.
+const COACH_KEY="conduit.coach1";
+let COACH_ON=false;
+function coachDone(){
+  try{ if(STORE.getItem(COACH_KEY)==="1") return true; }catch(e){}
+  const sv=readSave(); return !!(sv.sites && sv.sites["site-01"] && sv.sites["site-01"].done);
+}
+function coachMarkDone(){ try{ STORE.setItem(COACH_KEY,"1"); }catch(e){} }
+function coachArm(){ COACH_ON = !!S && S.level==="site-01" && !coachDone(); }
+function coachStep(){
+  if(!COACH_ON || !S || S.level!=="site-01" || S.result) return null;
+  const guard=S.enemies.find(e=>e.id==="sentry-1");
+  const crane=S.devices.find(d=>d.id==="crn-1");
+  const sock=S.sources.find(s=>s.id==="sock-1");
+  if(guard && guard.state==="dead"){
+    if(S.mode==="flow") return { n:4, line:"Guard down. Tap FLOW to walk.", btn:"flow" };
+    return { n:4, line:"Now go to the gold door.", tile:[S.exfil.x,S.exfil.y] };
+  }
+  // FLOW runs time at a tenth, so the guard only reaches the crane once you leave it
+  if(crane && crane.on && S.mode==="flow") return { n:3, line:"Tap FLOW again so time runs.", btn:"flow" };
+  if(crane && crane.on) return { n:3, line:"Wait. The crane drops on the guard.", tile:crane.drop };
+  if(S.mode!=="flow") return { n:0, line:"Tap FLOW to see the whole site.", btn:"flow" };
+  if(!S.autoFrom) return { n:1, line:"Tap the socket. It is your power.", tile:[sock.x,sock.y] };
+  return { n:2, line:"Now tap the crane.", tile:[crane.x,crane.y] };
+}
+function drawCoach(lineY){
+  const c=coachStep(); if(!c) return false;
+  const u=CFG.ui, t=(typeof performance!=="undefined"?performance.now():0)/1000;
+  const pulse=0.5+0.5*Math.sin(t*5);
+  let cx, cy, rad;
+  if(c.btn){ const bt=btns.find(b=>b.id===c.btn); if(!bt) return false;
+    cx=bt.x+bt.w/2; cy=bt.y+bt.h/2; rad=Math.max(bt.w,bt.h)/2+4+pulse*6; }
+  else { [cx,cy]=w2s(c.tile[0]+0.5,c.tile[1]+0.5); rad=16+pulse*8; }
+  const top=hudBandH(), bb=bottomBtns(), botY=bb.length?Math.min(...bb.map(x=>x.y)):VH;
+  const onScreen = cx>8 && cx<VW-8 && cy>top && cy<(c.btn?VH:botY);
+  ctx.save();
+  if(onScreen && c.btn){
+    // a button glows along its own edge, so the ring never covers its neighbour
+    const bt=btns.find(b=>b.id===c.btn), g=2+pulse*3;
+    ctx.strokeStyle="rgba(224,167,60,"+(0.55+0.45*pulse).toFixed(2)+")"; ctx.lineWidth=3;
+    rr(bt.x-g,bt.y-g,bt.w+2*g,bt.h+2*g,9); ctx.stroke();
+  } else if(onScreen){
+    ctx.strokeStyle="rgba(224,167,60,"+(0.55+0.45*pulse).toFixed(2)+")"; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.arc(cx,cy,rad,0,Math.PI*2); ctx.stroke();
+    // a chevron above the ring, pointing down at it
+    const ay=cy-rad-10-pulse*6;
+    ctx.fillStyle="#E0A73C"; ctx.beginPath();
+    ctx.moveTo(cx,ay); ctx.lineTo(cx-9,ay-12); ctx.lineTo(cx+9,ay-12); ctx.closePath(); ctx.fill();
+  } else {
+    // off screen: an arrow on the edge of the play area, pointing at it
+    const mx=VW/2, my=(top+botY)/2, a=Math.atan2(cy-my, cx-mx);
+    const ex=Math.max(28,Math.min(VW-28, mx+Math.cos(a)*VW)), ey=Math.max(top+28,Math.min(botY-28, my+Math.sin(a)*VH));
+    ctx.translate(ex,ey); ctx.rotate(a);
+    ctx.fillStyle="rgba(224,167,60,"+(0.6+0.4*pulse).toFixed(2)+")";
+    ctx.beginPath(); ctx.moveTo(14,0); ctx.lineTo(-10,-11); ctx.lineTo(-4,0); ctx.lineTo(-10,11); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  // the measure: five dots, one per stage, filled as they are done
+  const left=SAFE.l+u.pad, dotY=lineY-6;
+  for(let i=0;i<5;i++){
+    ctx.beginPath(); ctx.arc(left+5+i*14, dotY, 4.5, 0, Math.PI*2);
+    if(i<c.n){ ctx.fillStyle="#E0A73C"; ctx.fill(); }
+    else { ctx.strokeStyle=i===c.n?"#E0A73C":"rgba(140,150,180,.5)"; ctx.lineWidth=1.5; ctx.stroke(); }
+  }
+  txt(c.line, left+5*14+8, lineY, u.fontLabel, 600, "#E8D3A6");
+  return true;
+}
 function drawHUD(){
   const u=CFG.ui, pad=u.pad, b=blob();
   const left=SAFE.l+pad, top=SAFE.t+pad, right=VW-SAFE.r-pad, bottom=VH-SAFE.b-pad;
@@ -2453,7 +2528,7 @@ function drawHUD(){
              : blob().mass>CFG.peek.minMass;
     drawButton(bt, on);
   }
-  if(S.mode==="prowl" && !canFlow()){
+  if(S.mode==="prowl" && !canFlow() && !coachStep()){
     const f=btns[1], lefty=SET.hand==="left";
     txt("FLOW needs you still and unseen", lefty?f.x:f.x+f.w, btns[2].y-9,
         u.fontHud, 400, "#5F687C", lefty?"left":"right");
@@ -2513,13 +2588,16 @@ function drawHUD(){
   // Above the control block, never under it. bottom-26 put the toast inside the
   // buttons at every phone size.
   const msgY = Math.min(bottom-4, (bb.length?Math.min(...bb.map(x=>x.y)):VH) - 12);
+  const coachUp = coachStep() ? 22 : 0;
+  if(coachUp) drawCoach(msgY);
   if(S.draft)
     txt("route "+(S.draft.path.length-1)+" tiles  ·  costs "+S.draft.cost.toFixed(1)
       +"  ·  leaves "+(blob().mass-S.draft.cost).toFixed(0),
-      left, msgY, u.fontLabel, 600, "#C9D2E4");
+      left, msgY-coachUp, u.fontLabel, 600, "#C9D2E4");
 
-  if(S.toastT>0)
-    txt(S.toast, left, S.draft?msgY-20:msgY, u.fontLabel, 600,
+  // while the coach speaks it is the one line; the toasts wait for the second visit
+  if(S.toastT>0 && !coachUp)
+    txt(S.toast, left, (S.draft?msgY-20:msgY)-coachUp, u.fontLabel, 600,
         "rgba(201,210,228,"+Math.min(1,S.toastT).toFixed(2)+")");
 
   if(CFG.debugLedger && S.ledger.leak>1e-6){
@@ -2940,7 +3018,12 @@ function onDown(px,py){
     heldBtn=bt.id;
     return; }
   if(S.mode==="flow"){
-    const [wx,wy]=s2w(px,py); const tx=wx|0, ty=wy|0;
+    const [wx,wy]=s2w(px,py); let tx=wx|0, ty=wy|0;
+    // while the first site coaches, a tap near the ringed box counts as on it:
+    // in portrait a tile is a dozen pixels and a thumb is not
+    const cs=coachStep();
+    if(cs && cs.tile && cs.n<3){ const [qx,qy]=w2s(cs.tile[0]+0.5,cs.tile[1]+0.5);
+      if(Math.hypot(px-qx,py-qy)<=Math.max(30,cam.s*1.5)){ tx=cs.tile[0]; ty=cs.tile[1]; } }
     const dv=deviceAt(tx,ty), src=sourceAt(tx,ty);
     if(dv||src){ S.inspect = dv||src; }                 // tap a box, learn what it is
     if(dv && S.autoFrom){                               // second half of tap to tap
@@ -3111,7 +3194,7 @@ function enterPlay(){
   document.getElementById("overlay").classList.add("hide");
   startLoop();
 }
-function startLevel(id){ newGame(id); resize(); enterPlay(); loadMusic(id); }
+function startLevel(id){ newGame(id); coachArm(); resize(); enterPlay(); loadMusic(id); }
 
 // ── boot ─────────────────────────────────────────────────────────────────────
 let last=0, looping=false, perf={ update:0, draw:0, frame:0 };
@@ -3162,7 +3245,9 @@ if(typeof document!=="undefined" && CAN){
     startLevel(BOOT_SITE);
     if(BOOT_DUMP){ try{ localStorage.setItem('conduit_site_dump', JSON.stringify(dumpSite())); }catch(e){} }
   }
-  document.getElementById("go").addEventListener("click", openSites);
+  document.getElementById("go").addEventListener("click", ()=>{
+    const sv=readSave(); let ran=false; for(const k in (sv.sites||{})) if(sv.sites[k]) ran=true;
+    if(!ran && !coachDone()) startLevel("site-01"); else openSites(); });
   document.getElementById("sitesclose").addEventListener("click",()=>{
     document.getElementById("sites").classList.add("hide");
     if(!looping) document.getElementById("overlay").classList.remove("hide"); });
@@ -3195,6 +3280,7 @@ if(typeof globalThis!=="undefined") globalThis.CONDUIT={
   get fx(){ return FX; }, ferroBlob, fieldTarget, updateFX, get perf(){ return perf; },
   AUD, updateAudio, buzz, loadMusic,
   get cam(){ return cam; }, w2s, s2w,
+  coachStep, coachDone,
 };
 </script>
 <script>

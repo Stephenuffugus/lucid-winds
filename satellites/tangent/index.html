@@ -965,7 +965,14 @@ function coachTick(dt,pr){
 /* ---------------- run control ---------------- */
 /* One place decides which strip of controls is showing, so the camera can
    remeasure the band every time that changes. */
+/* 2026-12-03: a tap on Launch swaps this strip in the same pointer event, and the
+   click that follows the tap lands on whatever is under the finger by then, which
+   was "Rebuild deck". Every tapped launch threw its own run away on a phone. The
+   strip notes when it changed so a button can refuse a click that was not meant
+   for it. */
+let uiShownAt=0;
 function showUI(which){
+  uiShownAt=performance.now();
   $("buildui").classList.toggle("hide", which!=="build");
   $("spinui" ).classList.toggle("hide", which!=="spin");
   $("flyui"  ).classList.toggle("hide", which!=="fly");
@@ -2049,7 +2056,7 @@ function init(){
   $("spinbtn").onclick=()=>{ sfx.boot(); startSpin(); };
   $("clearbtn").onclick=()=>{parts=[];ghost=null;ghostIdle=null;refreshHUD();sfx.click(false);};
   $("retrybtn").onclick=backToBuild;
-  $("abortbtn").onclick=backToBuild;
+  $("abortbtn").onclick=()=>{ if(performance.now()-uiShownAt<500) return; backToBuild(); };
   $("lvpick").onclick=openLevels;
   $("lvclose").onclick=()=>modal(null);
   $("setopen").onclick=openSettings;

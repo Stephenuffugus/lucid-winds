@@ -333,3 +333,13 @@ motion swapped for Saturn's, Venus's inclination doubled, the ring term dropped,
 star allowed to be the planet, the wanderer line never pushed, and Kepler solved for the wrong
 sign; in the browser with the planets twinkling, Mars in Jupiter's cream, a planet unpickable,
 and one image from the network.
+
+## 2026-12-03, the ten second rule (first minute only)
+
+**Until the first shape is kept, a gold ring breathes around one bright star near the middle of the sky.**
+Why: judged cold at 390 x 844 by real touch, Asterism passed on the measure (lines, star names, ONE and DONE) and on the minute (a myth kept in 12 s at night), but after GOT IT nothing on the sky said where to start, and by day the sky holds a dozen faint points. The ring is the one thing to touch. It goes once a shape is in the almanac (its own key `asterism_first_star`; a save that already has entries never shows it). The save `lw_asterism_v1` is untouched.
+
+**The chip says "now, about 11:58 am" when the sun is up, "tonight" only after dusk.**
+Why: "tonight, about 11:58 am" read as a mistake.
+
+Stamp 20261123m to 20261203a. `test/clumsy.mjs` (taps 20 to 30 percent of the pick reach off and late, noon and night skies) keeps a shape in about 18 s, ten of ten. Still wrong: at night the ringed star can be a dim one, because the brightest often sits outside the middle band; the four line card is still words, not a picture of a finished shape.

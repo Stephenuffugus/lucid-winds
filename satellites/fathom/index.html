@@ -9,9 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="FATHOM">
-<link rel="manifest" href="./manifest.webmanifest?v=20261123m">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261123m">
-<link rel="icon" href="./icon-192.png?v=20261123m">
+<link rel="manifest" href="./manifest.webmanifest?v=20261203a">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261203a">
+<link rel="icon" href="./icon-192.png?v=20261203a">
 <link rel="canonical" href="https://lucidwinds.com/satellites/fathom/">
 <style>
 /*  FATHOM
@@ -147,7 +147,7 @@ html,body{margin:0;padding:0;height:100%;background:#000;color:var(--cream);
 .fail{color:#ff8080}.pass{color:#9be36b}
 @media (prefers-reduced-motion:reduce){*{transition-duration:1ms!important}}
 </style>
-<script src="/music-unlocks.js?v=20261123m" defer></script>
+<script src="/music-unlocks.js?v=20261203a" defer></script>
 </head>
 <body>
 <h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0">FATHOM</h1>
@@ -1728,9 +1728,79 @@ function draw(st, G) {
     CTX.arc(G.joy.cx + G.joy.dx * C.JOY_R, G.joy.cy + G.joy.dy * C.JOY_R, C.JOY_KNOB, 0, 6.2832);
     CTX.stroke();
   }
+  drawGuide(st, G);
   CTX.globalAlpha = 1;
 }
 
+/* ---- the first cave's guide (2026-12-03, the ten second rule) ----
+   Cave one only. A stranger read the black screen as "nothing to do": the
+   crystal sat three screens below the start and nothing said it was there.
+   Now the crystal glows wherever it is on screen, a warm arrow beside you
+   points along the way to it, and the top of the screen counts the steps left,
+   so every move shows whether you are closer. Before the first throw a ring
+   pulses where to tap; that teaching remembers itself under its own key, and
+   the save is not touched. */
+var GUIDE_KEY = 'lw_fathom_coach1';
+function guideSeen() { try { return localStorage.getItem(GUIDE_KEY) === '1'; } catch (e) { return false; } }
+function guideMarkSeen() { try { localStorage.setItem(GUIDE_KEY, '1'); } catch (e) {} }
+function guideOn(G) { return !!G.st && G.mode === 'campaign' && G.level === 0 && !G.st.over; }
+/* the shortest walk from where you stand, recomputed only when your tile changes */
+function guidePath(st, G) {
+  var T = CONFIG.TILE, tx = Math.floor(st.p.x / T), ty = Math.floor(st.p.y / T);
+  var ex = Math.floor(st.exit.x / T), ey = Math.floor(st.exit.y / T), key = tx + ',' + ty;
+  if (!G.guide || G.guide.st !== st || G.guide.key !== key) {
+    G.guide = { st: st, key: key, path: bfsPath(st.grid, tx, ty, ex, ey) || [[ex, ey]] };
+  }
+  return G.guide.path;
+}
+function guideTick(G) {
+  if (!guideOn(G)) { if (G.guideLabel) { G.guideLabel = ''; $('depthTag').textContent = ''; } return; }
+  var st = G.st, path = guidePath(st, G), steps = Math.max(0, path.length - 1);
+  var label = steps + (steps === 1 ? ' STEP' : ' STEPS') + ' TO GO';
+  if (label !== G.guideLabel) { G.guideLabel = label; $('depthTag').textContent = label; wakeHud(); }
+  if (guideSeen()) return;
+  var thrown = st.stones < CONFIG.STONES[0] || st.ripples.length > 0;
+  var T = CONFIG.TILE, moved = distOf(st.p.x, st.p.y, G.guideStart.x, G.guideStart.y) > T * 2;
+  var want = !thrown ? 'Tap the dark to throw a stone.'
+           : !moved ? 'Drag to move. Follow the gold arrow.' : '';
+  if (want !== G.guideHint) {
+    G.guideHint = want;
+    if (want) hintLine(want, 600000); else { hintLine('', 0); guideMarkSeen(); }
+  }
+}
+function drawGuide(st, G) {
+  if (!guideOn(G)) return;
+  var T = CONFIG.TILE, now = performance.now(), pulse = 0.5 + 0.5 * Math.sin(now / 260);
+  var path = guidePath(st, G), mx = sx(st.p.x), my = sy(st.p.y);
+  /* the crystal, wherever it is on screen: the goal is always shown */
+  var ex = sx(st.exit.x), ey = sy(st.exit.y), r = 9 * SCALE;
+  if (ex > -20 && ex < CSSW + 20 && ey > -20 && ey < CSSH + 20) {
+    CTX.globalAlpha = 0.35 + 0.45 * pulse; CTX.strokeStyle = PAL.warm; CTX.lineWidth = 2;
+    CTX.beginPath();
+    CTX.moveTo(ex, ey - r); CTX.lineTo(ex + r * 0.62, ey); CTX.lineTo(ex, ey + r); CTX.lineTo(ex - r * 0.62, ey);
+    CTX.closePath(); CTX.stroke();
+    CTX.globalAlpha = 0.15 + 0.2 * pulse; CTX.beginPath(); CTX.arc(ex, ey, r * 1.9, 0, 6.2832); CTX.stroke();
+  }
+  /* the arrow: toward a point a few steps along the way, never through rock */
+  var look = path[Math.min(4, path.length - 1)];
+  var lx = sx((look[0] + 0.5) * T), ly = sy((look[1] + 0.5) * T);
+  if (path.length <= 2) { lx = ex; ly = ey; }
+  var ang = Math.atan2(ly - my, lx - mx), d = 34 + pulse * 6;
+  CTX.save();
+  CTX.translate(mx + Math.cos(ang) * d, my + Math.sin(ang) * d); CTX.rotate(ang);
+  CTX.globalAlpha = 0.6 + 0.4 * pulse; CTX.fillStyle = PAL.warm;
+  CTX.beginPath(); CTX.moveTo(11, 0); CTX.lineTo(-7, -8); CTX.lineTo(-3, 0); CTX.lineTo(-7, 8); CTX.closePath(); CTX.fill();
+  CTX.restore();
+  /* before the first throw, a ring where to tap: out along the way, in the dark */
+  if (!guideSeen() && st.stones >= CONFIG.STONES[0] && st.ripples.length === 0) {
+    var rx = mx + Math.cos(ang) * 130, ry = my + Math.sin(ang) * 130;
+    rx = Math.max(40, Math.min(CSSW - 40, rx)); ry = Math.max(80, Math.min(CSSH - 160, ry));
+    CTX.globalAlpha = 0.35 + 0.5 * pulse; CTX.strokeStyle = PAL.warm; CTX.lineWidth = 2;
+    CTX.beginPath(); CTX.arc(rx, ry, 18 + pulse * 10, 0, 6.2832); CTX.stroke();
+    CTX.globalAlpha = 0.9; CTX.beginPath(); CTX.arc(rx, ry, 3, 0, 6.2832); CTX.fillStyle = PAL.warm; CTX.fill();
+  }
+  CTX.globalAlpha = 1;
+}
 /* the word, drawn as strokes, with the game's own ring behind it */
 function drawTitle(t) {
   var cv = document.getElementById('titleArt');
@@ -2780,7 +2850,7 @@ function suitePurity(T, src) {
 // ---- TEST_EXPORT_END ----
 
 /* ========================= 11. BOOT ========================= */
-var STAMP = '20261123m';
+var STAMP = '20261203a';
 var G = {
   screen: 'title', st: null, mode: 'campaign', level: 0, depth: 1,
   keys: {}, joy: null, reticle: null, pendingThrow: null, pendingHum: false,
@@ -2873,6 +2943,7 @@ function beginRun() {
     : LEVELS[G.level].hint;
   hintLine(hint, 2500);
   $('depthTag').textContent = G.mode === 'deep' ? ('DEPTH ' + G.depth) : '';
+  G.guide = null; G.guideLabel = ''; G.guideHint = null; G.guideStart = { x: G.st.p.x, y: G.st.p.y };
   G.humPulsed = false; $('btnHum').classList.remove('pulse', 'nudge');
   instBegin(G.st);
   updateHud();
@@ -2994,6 +3065,7 @@ function frame(ts) {
     AUDIO.updateLurkers(G.st, CAM.x);
     AUDIO.ambient(dtMs / 1000, G.ambientRng);
     updateHud();
+    guideTick(G);
     instRender();
     if (G.hintUntil && ts > G.hintUntil) { $('hint').classList.remove('on'); G.hintUntil = 0; }
     if (G.frames - G.hudTouched > CONFIG.HUD_DIM_MS / 16.7) $('hud').classList.add('dim');

@@ -212,3 +212,13 @@ failed image load beside neighbours that all carry a scene.
   one line in a box that clipped at its edge, and on a phone "refused", "hums" and how the attempt ended were cut
   off (p5-instrument-mid). It sits under PAUSE now, at the full width, and the gate compares the scroll box with
   the client box at 375 and at 320.
+
+## 2026-12-03, the ten second rule (first minute only)
+
+**Cave one now shows its goal: the crystal glows wherever it is on screen, a warm arrow beside you points along the way to it, and the top of the screen counts the steps left ("50 STEPS TO GO").**
+Why: judged cold at 390 x 844 by real touch from a cleared save, the cave opened black with one dot and a half bright line that left after 2.5 s. The crystal sat three screens below the start and nothing said it existed; after thirty seconds a stranger had spent three stones in a room of fading corners with no idea which way. Goal shown: fail. Getting closer: fail. The arrow points at a tile four steps along the shortest walk, never through rock, and the count is that walk's length, so it moves with every step. Cave one only, every visit: it is the tutorial cave, and the other four keep the dark as designed.
+
+**Before the first throw a warm ring pulses out along the way, and the hint line stays until it is done: "Tap the dark to throw a stone.", then "Drag to move. Follow the gold arrow." until you have walked two tiles.**
+Why: the one thing to touch is the dark itself, which nothing pointed at. This teaching remembers itself under its own key, `lw_fathom_coach1`; the save (`lw_fathom_v1`) is not touched. Stamp 20261123m to 20261203a in the page and sw.js.
+
+Proof: `test/clumsy.mjs` (taps 20 to 30 percent off and late, steering 25 degrees off the arrow, the thumb lifted every few seconds, a throw now and then) clears cave one in about 32 s, ten of ten. Still wrong: the hint line is half bright as before; the arrow is small next to the player dot; failure in cave one cannot happen (no lurkers), so "failure teaches" was not touched.
