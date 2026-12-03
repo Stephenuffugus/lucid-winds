@@ -72,6 +72,15 @@ try {
   // 6. the left twin emptied: an arch; a walker about to go through it
   await G(() => { const m = window.__m6, S = m.S, [A] = S.visitorIds.map((id) => S.visitors[id]); const s = S.things[S.jar]; S.tick += 40; m.lay(S, A, s, 6 * 7 + 1); m.walker(1, 6); });
   await shot('6-arch');
+  // 7. a twin sitting on the window latch; 8. an Usher held by The Apology
+  await G(() => {
+    const m = window.__m6, S = m.S, [, B] = S.visitorIds.map((id) => S.visitors[id]);
+    B.state = 'sit'; S.tools.latch.sat = [B.id];
+    m.put('Tuber', 3, 4); m.press(31);
+    const W = m.W; const V = window.__imago.sim; S.tick += 1;
+  });
+  await G(async () => { const m = window.__m6, S = m.S, Vm = await import('./src/sim/visitors.js'); Vm.spawn(S, { type: 'Usher', col: 3, cross: 0 }); const u = S.visitors[S.visitorIds[S.visitorIds.length - 1]]; u.z = 4 * 65536 + 32768; u.speed = 0; const g = S.ter[31]; if (g.k === 'fix') { S.things[g.id].fix.caught = u.id; S.things[g.id].fix.until = S.tick + 120; u.heldUntil = S.tick + 120; } });
+  await shot('7-twin-on-latch-and-apology-holding');
   const de = await G(() => window.__imagoDrawErrors || []);
   console.log('page errors: ' + JSON.stringify(errors) + ' draw errors: ' + JSON.stringify(de));
 } finally { await browser.close(); }

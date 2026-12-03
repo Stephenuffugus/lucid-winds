@@ -920,6 +920,17 @@ function drawReaches(ctx, S, L, V) {
 // the twin sitting on the window latch: a small figure on the sill, over the latch
 function drawLatchSitter(ctx, S, L, V) {
   const sat = S.tools.latch ? S.tools.latch.sat : [];
-  sat.forEach((vid, i) => drawTwin(ctx, S, S.visitors[vid], L.W / 2 + (i ? 18 : -18), L.sy + 2, L.cw * 0.55, 0, wobbleOf(V.anim, vid, V.now), false));
+  // beside the model house, not over it: the first twin to its left, the second to its right
+  sat.forEach((vid, i) => drawTwin(ctx, S, S.visitors[vid], i ? L.house.x + L.house.w + 12 : L.house.x - 12, L.sy + 2, L.cw * 0.55, 0, wobbleOf(V.anim, vid, V.now), false));
 }
-export function drawM6a(ctx, S, L, V) { drawReaches(ctx, S, L, V); drawPresses(ctx, S, L, V); }
+// a visitor held by The Apology: on the table its disc covers the hands, so two small clasped hands are drawn over its rim
+function drawHeld(ctx, S, L, V) {
+  const d = Math.min(L.cw, L.ch);
+  for (const vid of S.visitorIds) {
+    const v = S.visitors[vid];
+    if (v.state !== 'walk' || !(v.heldUntil > S.tick)) continue;
+    const [px, py] = tableXY(L, v.x, Math.min(v.z, 8 * U - U / 2)), s = d * 0.22, y = py + d * 0.42;
+    for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(px + sd * s * 0.32, y, s * 0.42, s * 0.62, sd * 0.35, 0, 7); fillStroke(ctx, SKIN, 1.5); }
+  }
+}
+export function drawM6a(ctx, S, L, V) { drawReaches(ctx, S, L, V); drawHeld(ctx, S, L, V); drawPresses(ctx, S, L, V); }

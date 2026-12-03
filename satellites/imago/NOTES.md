@@ -925,4 +925,7 @@ handoff says (yesterday falls where it fell), but it removes the "free artillery
   fires at once, as the brief says), so the arm points at nothing; the left twin's laid Plant sits right under its disc on the table.
 - **6 the arch:** an arch with an arrow through it, on the table and in the window. Wrong: the arrow pointed right even for the
   right-hand twin (fixed after the shot to point to the mirrored side: node-checked, NOT re-shot or seen); in the window a walker in front overlaps the arch.
-- Not shot: a twin sitting on the latch (drawn on the sill; seen only in code), the Bent latch, a held visitor on The Apology.
+- **7 a twin on the latch, an Usher held by The Apology:** first shot: the twin stood over the model house, and on the table the
+  Usher's disc hid The Apology completely (no tell of the hold). Fixed and reshot: the twin stands beside the house; a held
+  visitor shows two small clasped hands over its disc's rim. Still wrong: those hands are small and crowd the stack pips.
+- Not shot: the Bent latch (it looks the same as the latch: no drawing of its own yet).
