@@ -1210,3 +1210,6 @@ Every thrower empties all 9 visitors; the Sleeper has both Tides sitting in the 
 - **Seen** (`dec03b-first-five-seconds.png`): the figure on the horizon, the gold square, the cream hand carrying a potato up the
   board. Wrong: the potato in the hand is the flat drawing; the first throw the hand teaches lands in the visitor's own column.
 - **Proof:** play.mjs (flat) 102 passed 0 failed after these changes.
+- **After that look (15:10 UTC):** the hand carries the baked potato, not the flat drawing; the count of guests still waiting
+  is a small brass plate screwed to the frame (`dec03b-brass-tag.png`, `dec03b-hand-with-potato.png`). play.mjs (flat) 102 passed
+  0 failed on this code.

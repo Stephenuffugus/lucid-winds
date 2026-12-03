@@ -571,9 +571,20 @@ function drawGuests(ctx, S, L, V) {
   if (S.guests.length > 3) {
     const txt = '+' + (S.guests.length - 3);
     ctx.font = '600 15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const tw = Math.max(26, ctx.measureText(txt).width + 12), th = 22, tx = 5.5 * L.cw - tw / 2, ty = y - th - 4;
+    const tw = Math.max(26, ctx.measureText(txt).width + (V.win3d && V.win3d.mini ? 18 : 12)), th = 22, tx = 5.5 * L.cw - tw / 2, ty = y - th - 4;
+    if (V.win3d && V.win3d.mini) { // the 3D look: a small brass plate screwed to the frame, its number engraved
+      const g = ctx.createLinearGradient(0, ty, 0, ty + th); g.addColorStop(0, '#D9B463'); g.addColorStop(0.5, '#B58A3A'); g.addColorStop(1, '#8A6527');
+      ctx.fillStyle = 'rgba(10,6,3,0.45)'; ctx.beginPath(); ctx.rect(tx + 1, ty + 2, tw, th); ctx.fill();
+      ctx.fillStyle = g; ctx.beginPath(); ctx.rect(tx, ty, tw, th); ctx.fill();
+      ctx.strokeStyle = 'rgba(60,38,12,0.9)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,240,200,0.55)'; ctx.fillRect(tx + 4, ty + 1.5, tw - 8, 1);
+      ctx.fillStyle = 'rgba(50,30,10,0.8)'; for (const sx of [tx + 3.5, tx + tw - 3.5]) { ctx.beginPath(); ctx.arc(sx, ty + th / 2, 1.1, 0, 7); ctx.fill(); }
+      ctx.fillStyle = 'rgba(255,236,190,0.5)'; ctx.fillText(txt, tx + tw / 2, ty + th / 2 + 2);
+      ctx.fillStyle = '#2E1C0A'; ctx.fillText(txt, tx + tw / 2, ty + th / 2 + 1);
+    } else {
     ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.fillRect(tx, ty, tw, th); ctx.strokeRect(tx, ty, tw, th);
     ctx.fillStyle = INK; ctx.fillText(txt, tx + tw / 2, ty + th / 2 + 1);
+    }
   }
 }
 function knockLean(knock, ms) {
@@ -710,7 +721,7 @@ function drawTeach(ctx, S, L, V) {
     const e = q * q * (3 - 2 * q);
     const a = p < 0.1 ? p / 0.1 : p > 0.85 ? (1 - p) / 0.15 : 1;
     hand(ctx, lerp(sx, tx, e), lerp(sy, ty, e), a * 0.85, p > 0.15 && p < 0.8 ? 1 : 0);
-    if (q > 0.05 && q < 1) { ctx.save(); ctx.globalAlpha = a * 0.6; drawForm(ctx, { fam: 'Tuber', lineage: [['Tuber', '']], traits: [], mark: -1, fix: null }, lerp(sx, tx, e) + 1, lerp(sy, ty, e) + 9, 20, 0); ctx.restore(); }
+    if (q > 0.05 && q < 1) { const pot = { fam: 'Tuber', lineage: [['Tuber', '']], traits: [], mark: -1, fix: null }; ctx.save(); ctx.globalAlpha = a * (TOYWIN ? 0.95 : 0.6); if (!(TOYWIN && drawSlotPiece(ctx, TOYWIN, pot, lerp(sx, tx, e) + 1, lerp(sy, ty, e) + 3, 26, 22))) drawForm(ctx, pot, lerp(sx, tx, e) + 1, lerp(sy, ty, e) + 9, 20, 0); ctx.restore(); }
   }
   if (T.finger) { const p = T.finger.p; const k = Math.sin(p * Math.PI * 2); hand(ctx, L.house.x + L.house.w * 1.7, L.sy - 2 + (k > 0 ? 0 : -k * 8), 0.9, k > 0 ? 1 : 0); }
 }
