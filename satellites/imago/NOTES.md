@@ -1651,3 +1651,31 @@ says whole or not at all. What I decided, so the next builder starts from here:
   (`addTrait` Legged). New work: the Umbrella (reverse the next gust that crosses it), the Comb (three homecomers to one column),
   the Sleeping Saucer (a cell asleep 6 s), the Glove (a homecomer safe 8 s), the Doorknob (a way through one fence 8 s) and the
   Smallest Table (one Thing safe from the environment until dusk). Schema 9 for the hearth and the object.
+
+## What I saw in my own stills (`/home/codespace/lw-drafts/imago/n7/`, 412x915, flat window, opened one by one)
+- **1 the Landlord:** in the window a plum terrace of seven gables across the whole width on ten legs, twelve lit windows, a door
+  with two eyes in the middle; the Plant and Fish in its row stand in front of its legs (first shot: they were hidden behind it;
+  fixed by drawing it behind its own row). On the table a plum bar over the far half of row 5 with twelve small windows; the
+  counters in its row show their top halves. Wrong: in the window it is so tall that what rests in the rows **behind** it is hidden
+  (a laid Bone at row 6 cannot be seen there, only on the table); the bar's windows on the table are tiny and read as dots.
+- **2 seen it:** a "seen it" bubble over the square of the bounce in both views, and one window gone dark for the lay. Reads.
+  Wrong: in the window the bubble sits over the Landlord's own windows; nothing marks which forms it felt except the panel.
+- **3 its panel:** title, three short lines and what it carries (first shot: the words ran off the bottom of the screen; shortened,
+  reshot, fits). Wrong: "Carrying 11" is a long list a child will not read.
+- **4 the door:** the door stands open with light at column 3 among twelve laid Things in rows 5 to 7. Wrong: on the table the door
+  tile is half covered by the Egg resting on the same square.
+- **5 the week's card:** the open door, "The week is over." and the walk out in three lines, the homecomings and the oldest Thing
+  kept; one gold button, **A new week**. Wrong: the card covers the plain the player just won on; there is no walk, only words.
+- **6 the turned room:** the room on its side, the words, **Night 7 again** gold and **A new week** paper (first shot: the other way
+  round; fixed). Wrong: the room on its side is a crude picture (a tilted box); the plain under the card is empty because this
+  scene was played with nobody throwing.
+
+## Proof (night seven, 3 Dec 2026)
+- `node test/sim.mjs` 152 passed, 0 failed (143 before; 9 new N7 cases: the row and the lay behind in the impact column, each form
+  once per row and forgetting, the fixed crossing and the turn, the door and the week's end, Night 7 again, the save (schema 8), the
+  schedule and a whole week with nobody playing, words and cards, timed fixtures after a turn). `node test/score.mjs` 24 passed.
+- `ONLY_N7=1 ONLY_SIZE=412x915 IMAGO_QS='&flat=1' BASE=http://127.0.0.1:9001/ node test/play.mjs`: 12 passed, 0 failed (the Landlord
+  met by a potato by tap, a bounce, a Fish by drag, its panel by a tap on its row, a save and return in the middle, the turn and its
+  buttons, Night 7 again, the door, the week over, A new week); the same at 390x844: 12 passed. `ONLY_SIZE=390x844 ...` (the whole
+  earlier suite): 84 passed, 0 failed, cut by the four minute cap inside its last section (the 360x640 storage check, 3 cases not reached).
+- `tools/week.mjs 3`: seven nights (above). Stills: `tools/n7shots.mjs` into `lw-drafts/imago/n7/`.

@@ -5,8 +5,9 @@
   dropped; `{k:"again"}` plays night seven again from the board as it stood. `weekEnd(S)`: the week's card (door / turned) with
   **A new week** and **Night 7 again**. `nights/n7.js` (the Landlord + one of every visitor), SCHEMA 8, coach line, flat pictures, panel words.
 - **Not built:** the whole lost night (a scene as a Thing, Appendix C, the three-squatter countdown), Week 2, the 3D Landlord.
-  The chimney: see below (part 4).
-- **Proved:** `node test/sim.mjs` 151 (143 before); score 24; play.mjs `ONLY_N7=1 ONLY_SIZE=412x915` 12 passed. Bots: NOTES "Night seven".
+  **The chimney: not built** (whole or not at all; its gesture and plan are decided in NOTES "The chimney: not built").
+- **Proved:** `node test/sim.mjs` 152 (143 before); score 24; play.mjs `ONLY_N7=1` 12 passed at 412x915 and 390x844; the earlier suite at
+  390x844 84 passed, 0 failed (cut by the 4 min cap in its last section); fuzz: see NOTES "Proof (night seven)". Stills in `lw-drafts/imago/n7/`.
 - **Read first:** NOTES "Night seven" (decisions 1 to 8, "For the 3D window (night seven)", the bots' table).
 
 # Night six (the night-six builder, 3 Dec 2026, from 19:08 UTC). Branch `imago-n6`, never pushed.
