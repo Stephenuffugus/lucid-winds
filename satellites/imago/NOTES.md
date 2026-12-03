@@ -1603,7 +1603,7 @@ times (1.7 Things); the clock as a habit is untested by these bots, as the glass
 - `S.tools.table.sat` (the Landlord sitting, only within the tick it turns the room); `S.turned = {visitor, tick, attempt, squat}`
   (null otherwise); `S.attempt`. `sim.weekEnd(S)`, `sim.weekTally(S)`, `sim.canAgain(S)`.
 - Events: `seen {visitor, id, form, col}`, `felt {visitor, form, n}`, `forget {visitor, row}`, `sit {tool:'table'}`,
-  `turn {visitor, squat}`, `land` with `turned: true` (came down at the turn), `again {n, attempt}`.
+  `roomTurn {visitor, squat}`, `land` with `turned: true` (came down at the turn), `again {n, attempt}`.
 - New forms: the Landlord (a terrace on legs as wide as the plain), its door (husk), the week's card (door / room on its side). The
   3D window was not touched: there the Landlord shows as the Usher fallback and the card is drawn by the flat layer over it.
 

@@ -47,7 +47,7 @@ export function turnRoom(S, v) {
   for (const vid of S.visitorIds) { const w = S.visitors[vid]; if (w.state === 'walk' || w.state === 'sit') w.state = 'dormant'; }
   for (const tool of Object.keys(S.tools)) S.tools[tool].sat = [];
   S.draft = [];
-  ev(S, { t: 'turn', visitor: v.id, squat });
+  ev(S, { t: 'roomTurn', visitor: v.id, squat }); // not 'turn': that is a signpost turning a walker
 }
 // The end of the week, derived (never saved): null before the last night is over; 'turned' when the room turned (night seven may
 // be tried again from there); 'door' when a Landlord was emptied; 'dawn' when the week ended with no Landlord met (old saves, fuzz).
