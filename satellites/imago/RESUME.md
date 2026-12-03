@@ -11,7 +11,7 @@ there by `lw-drafts/deploy-imago-test-page.sh` from the commit in `lw-drafts/ima
   flat window: the 3D window is about one frame in ten seconds on this machine's software renderer.
 - **Not known:** the frame rate on a real phone, and what a real thumb's miss rate is. Both are on the pause sheet: one
   screenshot of it from the owner's phone answers both.
-- **Stubs:** nights 3 to 7 replay night 2's cast (the Twins, the Finger and the rest are M6); The Long Wrist; Water, Wind and Press
+- **Stubs:** nights 4 to 7 replay night 3's cast (M6a gave night 3 the Finger and the Twins); The Long Wrist; Water and Wind
   rows; the dawn packing screen.
 - **Open, the owner's to rule:** the plain sits at its 64 cap from night two for anyone who throws (NOTES, "The director after
   M4c": three levers); night one is too easy; perspective against the handoff's exact mirror; the name.
@@ -20,6 +20,17 @@ there by `lw-drafts/deploy-imago-test-page.sh` from the commit in `lw-drafts/ima
   measured on a phone).
 - **Next:** his phone's numbers, then either speed (if the 3D window is choppy: draw the far plain less often, cap the walkers
   marched) or M6's cast. M2's polish of one chain is still owed.
+
+# M6a, night three proper (the M6a builder, 3 Dec 2026, 05:10 to 07:20 UTC). Branch `imago-m6a`, never pushed.
+- **Built:** the Finger (`{k:"press", cell}`, `src/sim/finger.js`; token in the tool row's column 2, by tap or drag like the lamp,
+  stays in hand after a press); all six Press rows as real operations (Walker folds to Egg, Yolk Sun, Salt, Welcome Tongue,
+  The Apology, Three Little Excuses); The Twins whole (reach, answer within 30 ticks, captive, arch, squatting on the latch, the
+  Bent latch); night three's own schedule (`nights/n3.js`, nights 4 to 7 replay it); flat pictures and panel words; SCHEMA 4.
+- **Not built:** the Bent finger (nothing sits on the finger in week one). The 3D window shows twins as Ushers and the new
+  fixtures as plain forms: NOTES, "For the 3D window (M6a)", lists every new piece of state and event.
+- **Proved:** see NOTES "M6a, night three proper" for the counts (sim, score, fuzz, play, stills).
+- **Read first:** NOTES "M6a" (decisions 1 to 13; the bots' table: the finger made the Gardener's night three worse, and night
+  three's own cast means night two's echoes now mostly miss: 3 lays by echoes where there were 20).
 
 # M5, phone controls (the M5 builder, 3 Dec 2026, by 04:50 UTC). Branch `imago-m5` (from imago-dec02's 490538d4a), never pushed.
 - **Built:** the lift rule (a resting finger that rolls as it lifts throws where it rested); tap to aim (tap the sack, a shelf Thing or the lamp: it is IN HAND; touch a square: aim under the finger; lift: throw; the sack stays in hand); previews from a stepped copy of the night (footprint, resting tick, where carrying visitors will be at the landing, the lamp's light); pause (button left of the speaker, sheet, "Stop the night while I aim", sound switch; hiding the page pauses); saves every 150 ticks and a paused return mid-night; the diary on the phone (`imago.diary.v1`) on the pause sheet with the picture line; one clock for a frame's ticks; the sack check in `test/invariants.mjs`.

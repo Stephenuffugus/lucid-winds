@@ -814,3 +814,63 @@ Second round (04:09, the final code, `tools/m5shots.mjs`; the minute of play is 
 - **Cost of looking, for next time:** on this machine a crowded frame is about a minute at half sharpness; a still job that
   bakes fifty pieces one a frame ran 45 minutes and held the browser lock the builder needed. `win.debug.fast` bakes all waiting
   pieces at once and `__imago.freeze(true)` holds the night still: with both a crowded still is about five minutes.
+
+# M6a, night three proper (the builder, 3 Dec 2026, 05:10 to 07:20 UTC)
+
+## What was built
+- **The Finger** (`src/sim/finger.js`, `{k:"press", cell}`): night three on, not sat on, 60 tick recovery, touches the resting Thing
+  (not a fixture, not one on Salt), else the walker nearest the cell's middle (ties: lower id). A press that touches nothing is
+  REFUSED by `check()` (so the page shakes the token and no recovery is spent; nothing is logged). Not written to the sky, no flight,
+  `S.stats.presses` counts them; the diary is untouched (it counts `throw` only).
+- **Press, six rows** (rules.js BECOME, real operations): Walker `fold`; Egg Yolk Sun (occ fixture, `effect 'sun'`, until dawn);
+  Bone Salt (ter fixture, `span 5`, `effect 'salt'`, until dawn); Plant Welcome Tongue (ter, 480, `effect 'fast'`); Tuber The Apology
+  (ter, permanent until used, `effect 'hold'`); Fish `excuses` (contacts.split()). No Press stub is left.
+- **The Twins** (visitors.js, impact.js, movers.js): one schedule line makes the pair; reach, hold, answer, let go; the arch;
+  sitting on the latch (`S.tools.latch`); the Bent latch (one guest every 120 ticks while open). Built whole.
+- **Night three's schedule** (`nights/n3.js`): 3 Ushers, 2 Moth Choirs, 2 pairs of Twins (40 s and 120 s); nights 4 to 7 replay it.
+- **Flat pictures and words**: finger token (tool row column 2, recovery ring, shakes on refusal), the fingertip (333 ms, table and
+  flat window), Yolk Sun, Salt, Welcome Tongue, The Apology, the Twins (mirrored thin figures, captive bulge ringed vermilion, a
+  dashed reach arm for 20 ticks), the arch, a twin drawn on the sill when it sits on the latch; panel lines for each.
+- **The save**: SCHEMA 4. Proved in `M6a.6` (saved string equals `save(resume(str))`; 600 ticks hash-equal).
+
+## Decisions where the brief and the handoff were silent
+1. The window as a tool is called `latch` in the rules (`S.tools.latch`, `want: 'latch'`): the rules suite forbids the word
+   `window` in `src/sim/`. While a twin sits on it the latch cannot be opened or closed AND nobody is admitted (a squatter puts its
+   tool out of use, handoff 7).
+2. The Bent latch: the normal latch already admits by itself every 30 ticks while open; Bent makes that every 120 (a revolving flap).
+3. A twin line in column 3 makes the pair in columns 2 and 4. Both twins walk at the speed of the longer of their two walks.
+   Each twin paths on its own (they are mirrored at the start; a fixture on one side breaks the mirror).
+4. The twins' reach: Chebyshev distance up to 3 from the twin's cell, nearest first, ties by lower id; only resting, non-fixture Things.
+   A twin already holding a captive does not reach again. A twin can reach while sitting on the latch too.
+5. The answer: a twin hit within 30 ticks of its twin's last hit lays from its OWN stack (not the captive) and lets the captive go
+   at its cell (`letGo`). Otherwise the captive is first out at its next lay, and keeps its traits (it is let go, not laid).
+   Both twins in one footprint: the lower id lays first and the other reaches; then the other lays at once as the answer and lets go.
+6. Walker → Egg keeps its traits exactly (no `Legged` is added, though leaving Walker normally adds it): otherwise the folded Egg
+   would walk straight home again. A Walker that already had `Legged` (a former Sitter) keeps it and so does walk on as an Egg.
+7. A press on a Thing whose becoming cannot happen (a Plant or Tuber or Bone resting on a ground fixture such as a Doormat: the new
+   ground fixtures need bare soil) is accepted, spends the recovery and changes nothing (`press {changed: false}`).
+8. Salt: Slick walkers also refuse it (Slick slides past fixtures, Salt is ground). A walker inside a Salt patch when it appears steps
+   off to the nearest unsalted neighbour. Things resting on Salt skip the dawn Time step even though the Salt curls up first.
+9. Yolk Sun and Salt curl back at dawn BEFORE the dawn Time step, so the Egg then hatches and the Bone becomes The Previous Version,
+   by the rules as they are (Rib Fence already behaved so).
+10. The Apology stays until a visitor steps on it, across nights. Moth Choirs are held too (they "step on" it whether lit or not).
+11. Three Little Excuses: the Fish (now an Egg, gaining Slick by the trait rule) and two new Eggs whose lineage is
+    `[Egg, 'Three Little Excuses']`.
+12. The Twins' husk is an arch, not a signpost (the Usher signpost loop skipped `kind 'twins'`). NOT changed: a Moth Choir's husk
+    (a streetlamp) also acts as a signpost today, because `signposts()` never checked the kind. Left as found; the director's call.
+13. The Bent finger is not built: nothing in week one sits on the finger (the handoff's Thimble is in the pool). In STUBS.
+
+## For the 3D window (M6a)
+- `S.finger = {readyAt, cell, at, id}`: the next tick a press is allowed; the last press's cell, tick and Thing. `S.tools.finger.sat`
+  (always empty in week one). Event `press {cell, id, changed}`: draw the fingertip coming down on `cell` for a third of a second.
+- New fixtures, by `t.fix.kind` / `t.fix.effect`: `'Yolk Sun'` / `'sun'` (occ layer, one cell, lights it: `litMap` already knows);
+  `'Salt'` / `'salt'` (ter layer, up to five cells in a plus, `t.cell` is the middle); `'Welcome Tongue'` / `'fast'` (ter, one cell);
+  `'The Apology'` / `'hold'` (ter, one cell; `fix.caught` = the visitor id it holds, then `fix.until` is when it lets go).
+- A visitor's `kind` may be `'twins'`: `v.twin` (the other's id), `v.captive` (id of the held Thing, also `v.stack[0]`; 0 if none),
+  `v.hitAt`, `v.reachUntil` (draw the reach until this tick), `v.reachFrom` (the cell it took the captive from), `v.heldUntil`
+  (The Apology holds it; any visitor). Husk of a twin: an arch. Mirror the figure when `v.x` is right of the middle column.
+- `S.tools.latch.sat` (twins sitting on the window latch), `S.tools.latch.bent`. Events: `reach {visitor, id, cell, done}`,
+  `reachNone {visitor}`, `letGo {visitor, id, cell}`, `arch {id, arch, from, to}` (a walker jumps to the mirrored column),
+  `hold {visitor, id, until}`, `excuses {id, kids}`, `bent {tool: 'latch'}`, `become` with `contact: 'Press'`.
+- A Thing's `arched` (arch ids it has gone through). The 3D window was not touched: twins show as Ushers there, the new fixtures as
+  their family's plain form.

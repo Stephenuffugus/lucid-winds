@@ -99,7 +99,8 @@ function drawFixtureUpright(ctx, o, s) {
     ctx.beginPath(); ctx.ellipse(0, -0.25 * s, 0.14 * s, 0.2 * s, 0, 0, 7); fillStroke(ctx, TINT.Egg, 1);
     ctx.beginPath(); ctx.moveTo(-0.42 * s, -0.22 * s); ctx.quadraticCurveTo(0, 0.12 * s, 0.42 * s, -0.22 * s); ctx.lineTo(0.3 * s, -0.05 * s); ctx.lineTo(-0.3 * s, -0.05 * s); ctx.closePath();
     fillStroke(ctx, '#9A7B55', Math.max(1, s * 0.05));
-  } else if (k === 'Rib Fence') {
+  } else if (k === 'Yolk Sun') drawYolkSun(ctx, s);
+  else if (k === 'Rib Fence') {
     ctx.lineCap = 'round';
     for (const [lw, col] of [[Math.max(3, s * 0.14), INK], [Math.max(1.5, s * 0.08), TINT.Bone]]) {
       ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.beginPath();
@@ -171,6 +172,7 @@ export function drawTile(ctx, o, x, y, d, cw) {
 export function drawVisitorPiece(ctx, v, x, y, d, wobble) {
   ctx.save(); ctx.translate(x, y + Math.sin(wobble * 20) * wobble * 2);
   const r = d / 2;
+  if (v.kind === 'twins') { ctx.restore(); drawTwinPiece(ctx, S0, v, x, y, d, wobble); return; }
   if (v.state === 'husk' && v.kind === 'moths') { ctx.restore(); drawLamp(ctx, x, y + d * 0.3, d * 0.8, true, false); return; }
   if (v.state === 'husk') {
     ctx.globalAlpha = 0.85;
@@ -296,7 +298,9 @@ function skyOf(S, V) {
   return LIGHT.dusk.map((c, i) => mix(c, LIGHT.night[i], e));
 }
 
+let S0 = null; // the night being drawn, for drawVisitorPiece's twins (its signature has no state)
 export function drawScene(ctx, S, L, V) {
+  S0 = S;
   const { W, H, cw, ch, sy, sill, view } = L;
   ctx.clearRect(0, 0, W, H);
   // window: the plain at night, deeper rows darker; at dawn it warms
@@ -335,6 +339,7 @@ export function drawScene(ctx, S, L, V) {
   for (let c = 0; c < 56; c++) if (S.ter[c].k === 'fix') { const id = S.ter[c].id; (mats[id] = mats[id] || []).push(c); }
   for (const id in mats) {
     const cells = mats[id];
+    if (drawGroundM6a(ctx, S, L, V, id, cells, toy)) continue; // M6a: Salt, Welcome Tongue, The Apology
     if (S.things[id].fix.effect === 'chalk') {
       // a Chalk Line: a white chalk stroke along its cells, on the table and in the flat window
       ctx.save(); ctx.strokeStyle = toy ? 'rgba(244,240,228,0.5)' : '#F7F3EA'; ctx.lineCap = 'round'; ctx.setLineDash(toy ? [5, 4] : [7, 3]);
@@ -395,7 +400,8 @@ export function drawScene(ctx, S, L, V) {
       const s = cw * FIG_W * sc;
       if (husk(it)) { ctx.save(); ctx.globalAlpha = 0.5; }
       shadow(ctx, px, py, s * 1.4);
-      if (it.v.kind === 'moths') drawMoths(ctx, it.v, px, py, s, V.now / 300 + it.v.id, husk(it));
+      if (it.v.kind === 'twins') drawTwin(ctx, S, it.v, px, py, s, it.v.state === 'walk' ? it.z / U * 6 : 0, wobbleOf(V.anim, it.v.id, V.now), husk(it));
+      else if (it.v.kind === 'moths') drawMoths(ctx, it.v, px, py, s, V.now / 300 + it.v.id, husk(it));
       else drawUsher(ctx, it.v, px, py, s, it.v.state === 'walk' ? it.z / U * 6 : 0, wobbleOf(V.anim, it.v.id, V.now), husk(it));
       if (husk(it)) ctx.restore();
     } else {
@@ -458,9 +464,12 @@ export function drawScene(ctx, S, L, V) {
       ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * (where === 'table' ? 0.5 : 0.8), w * (0.25 + p * 0.4), h * (0.2 + p * 0.3), 0, 0, 7); ctx.stroke(); ctx.restore();
     }
   }
+  drawM6a(ctx, S, L, V);
   drawSill(ctx, S, L, V);
+  drawLatchSitter(ctx, S, L, V);
   drawGuests(ctx, S, L, V);
   drawTrays(ctx, S, L, V);
+  drawFingerToken(ctx, S, L, V);
   // flights over everything: falling from the sky in the window, arcing from the tray on the table
   for (const it of items) if (it.k === 'f' && it.f) drawFlight(ctx, S, L, V, it.t, it.f);
   drawAim(ctx, S, L, V);
@@ -650,7 +659,8 @@ function drawAim(ctx, S, L, V) {
   ctx.globalAlpha = 0.95; ctx.fillStyle = 'rgba(242,229,199,0.85)'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.arc(d.puckX, d.puckY, 16, 0, 7); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(d.puckX, d.puckY + 16); ctx.lineTo(d.px, d.py - 18); ctx.strokeStyle = 'rgba(39,36,44,0.4)'; ctx.stroke();
-  if (d.from === 'lamp') {
+  if (d.from === 'finger') drawFingertip(ctx, d.puckX, d.puckY + 14, 14);
+  else if (d.from === 'lamp') {
     drawLamp(ctx, d.puckX, d.puckY + 12, 26, true, S.lamp.bent);
   } else {
   const o = d.thing || { fam: 'Tuber', lineage: [['Tuber', '']], traits: [], mark: -1, fix: null };
@@ -708,6 +718,10 @@ function heldTicks(ctx, L) {
 // where each carrying visitor will be at the landing; for the lamp, the cells it will light
 function drawPreview(ctx, S, L, V, p) {
   const wheres = V.win3d ? ['table'] : ['table', 'window'];
+  if (p.press && p.press.length) { // the finger: the one square
+    for (const c of p.press) for (const w of wheres) { const [x, y, ww, hh] = cellRect(L, c, w); ctx.fillStyle = 'rgba(233,201,166,0.35)'; ctx.fillRect(x, y, ww, hh); }
+    return;
+  }
   if (p.lamp.length) {
     ctx.fillStyle = 'rgba(255,238,175,0.3)';
     for (const c of p.lamp) for (const w of wheres) { const [x, y, ww, hh] = cellRect(L, c, w); ctx.fillRect(x, y, ww, hh); }
@@ -760,3 +774,149 @@ function drawStrip(ctx, S, L, V) {
   }
   ctx.restore();
 }
+
+// ---------- M6a: the finger, the Press forms, the Twins (flat pictures) ----------
+const FINGER_COL = 2, SKIN = '#E9C9A6';
+// a fingertip, nail up, its tip at (0,0) pointing down; s is its width
+export function drawFingertip(ctx, x, y, s, alpha) {
+  ctx.save(); ctx.globalAlpha = alpha === undefined ? 1 : alpha; ctx.translate(x, y);
+  ctx.beginPath(); ctx.moveTo(-s / 2, -s * 2.2); ctx.lineTo(-s / 2, -s * 0.5); ctx.arc(0, -s * 0.5, s / 2, Math.PI, 0, true); ctx.lineTo(s / 2, -s * 2.2); ctx.closePath();
+  fillStroke(ctx, SKIN, Math.max(1.5, s * 0.08));
+  ctx.beginPath(); ctx.ellipse(0, -s * 0.72, s * 0.28, s * 0.36, 0, 0, 7); fillStroke(ctx, '#F6E6D6', 1);
+  ctx.strokeStyle = 'rgba(39,36,44,0.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-s * 0.3, -s * 1.55); ctx.quadraticCurveTo(0, -s * 1.45, s * 0.3, -s * 1.55); ctx.stroke();
+  ctx.restore();
+}
+// the token in the tool row's column 2: a fingertip on a pad; lifted in hand; a ring that closes over its 60 tick recovery
+function drawFingerToken(ctx, S, L, V) {
+  if (S.night < 3) return;
+  const { cw, tray, toolY } = L, dx = shakeOf(V.anim, 'tool', FINGER_COL, V.now);
+  const x = FINGER_COL * cw + dx, lift = V.hold === 'finger' ? 6 : 0, y = toolY - lift;
+  ctx.fillStyle = 'rgba(242,229,199,0.08)'; ctx.fillRect(x + 4, y + 4, cw - 8, tray - 8);
+  if (lift) heldRing(ctx, x, y, cw, tray);
+  const busy = !(V.drag && V.drag.active && V.drag.from === 'finger');
+  if (busy) drawFingertip(ctx, x + cw / 2, y + tray - 10, Math.min(cw, tray) * 0.3);
+  const left = S.finger.readyAt - S.tick;
+  if (left > 0) { ctx.strokeStyle = 'rgba(242,229,199,0.75)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x + cw / 2, y + tray / 2, Math.min(cw, tray) * 0.42, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - left / 60)); ctx.stroke(); }
+  if (S.tools.finger.sat.length) { ctx.fillStyle = 'rgba(20,18,26,0.55)'; ctx.fillRect(x + 3, y + 3, cw - 6, tray - 6); }
+}
+// a press landing: the fingertip comes down on the square for a third of a second (table, and the flat window)
+function drawPresses(ctx, S, L, V) {
+  for (const r of (V.anim.presses || [])) {
+    const p = Math.max(0, Math.min(1, (V.now - r.t0) / 333));
+    const down = p < 0.5 ? p * 2 : 1, a = p < 0.7 ? 1 : (1 - p) / 0.3;
+    for (const where of (V.win3d ? ['table'] : ['table', 'window'])) {
+      const [x, y, w, h] = cellRect(L, r.cell, where), s = Math.min(w, h) * (where === 'table' ? 0.55 : 0.9);
+      const ty = y + h * 0.75, from = ty - h * 1.2;
+      ctx.save(); ctx.globalAlpha = 0.35 * a; ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(x + w / 2, ty, s * 0.5 * down, s * 0.18 * down, 0, 0, 7); ctx.fill(); ctx.restore();
+      drawFingertip(ctx, x + w / 2, lerp(from, ty, down), s, a);
+    }
+  }
+}
+// Yolk Sun: a cracked shell low down, the yolk risen above it with short rays
+function drawYolkSun(ctx, s) {
+  ctx.beginPath(); ctx.moveTo(-0.26 * s, -0.2 * s); ctx.quadraticCurveTo(-0.26 * s, 0, 0, 0); ctx.quadraticCurveTo(0.26 * s, 0, 0.26 * s, -0.2 * s);
+  ctx.lineTo(0.15 * s, -0.12 * s); ctx.lineTo(0.06 * s, -0.22 * s); ctx.lineTo(-0.05 * s, -0.12 * s); ctx.lineTo(-0.15 * s, -0.22 * s); ctx.closePath(); fillStroke(ctx, TINT.Egg, Math.max(1, s * 0.05));
+  ctx.strokeStyle = '#F2C84B'; ctx.lineWidth = Math.max(1.5, s * 0.05); ctx.beginPath();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.moveTo(Math.cos(a) * 0.26 * s, -0.62 * s + Math.sin(a) * 0.26 * s); ctx.lineTo(Math.cos(a) * 0.36 * s, -0.62 * s + Math.sin(a) * 0.36 * s); }
+  ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -0.62 * s, 0.19 * s, 0, 7); fillStroke(ctx, YOLK, Math.max(1, s * 0.05));
+}
+// the three new ground fixtures, on the table (a tile per cell) and lying on the ground in the flat window. True if drawn.
+function drawGroundM6a(ctx, S, L, V, id, cells, toy) {
+  const t = S.things[id], e = t.fix.effect;
+  if (e !== 'salt' && e !== 'fast' && e !== 'hold') return false;
+  for (const where of (V.win3d ? ['table'] : ['table', 'window'])) for (const c of cells) {
+    const [x, y, w, h] = cellRect(L, c, where), m = Math.min(w, h);
+    const cx = x + w / 2, cy = y + h * (where === 'table' ? 0.5 : 0.72);
+    ctx.save();
+    if (e === 'salt') {
+      // Salt: a white crust with grey crystals; its middle cell (the Bone) a little whiter
+      ctx.fillStyle = c === t.cell ? 'rgba(250,250,246,0.95)' : 'rgba(240,240,234,0.85)'; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+      ctx.strokeStyle = 'rgba(39,36,44,0.45)'; ctx.lineWidth = 1; ctx.strokeRect(x + 2.5, y + 2.5, w - 5, h - 5);
+      ctx.fillStyle = '#A9AAB2';
+      for (let k = 0; k < 7; k++) { const px = x + 5 + ((k * 37 + c * 13) % 100) / 100 * (w - 10), py = y + 5 + ((k * 61 + c * 7) % 100) / 100 * (h - 10), r = 1.4 + (k % 3); ctx.fillRect(px - r / 2, py - r / 2, r, r); }
+    } else if (e === 'fast') {
+      // Welcome Tongue: a long pink tongue rolled out toward the house, a crease down its middle
+      const tw = m * 0.34, tl = h * (where === 'table' ? 0.8 : 0.5);
+      ctx.beginPath(); ctx.moveTo(cx - tw, cy + tl / 2); ctx.lineTo(cx - tw, cy - tl / 2 + tw); ctx.arc(cx, cy - tl / 2 + tw, tw, Math.PI, 0); ctx.lineTo(cx + tw, cy + tl / 2); ctx.closePath();
+      fillStroke(ctx, '#E58A8F', 1.5);
+      ctx.strokeStyle = 'rgba(39,36,44,0.6)'; ctx.beginPath(); ctx.moveTo(cx, cy + tl / 2 - 2); ctx.lineTo(cx, cy - tl / 2 + tw * 0.8); ctx.stroke();
+      ctx.fillStyle = '#5E8C4A'; ctx.beginPath(); ctx.ellipse(cx, cy + tl / 2, tw * 1.3, tw * 0.35, 0, 0, 7); ctx.fill();
+    } else {
+      // The Apology: two clasped hands, very sorry; a sweat drop; once it has caught a visitor the drop is gone and it holds on
+      const s = m * (where === 'table' ? 0.36 : 0.32);
+      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(cx + sd * s * 0.32, cy, s * 0.42, s * 0.62, sd * 0.35, 0, 7); fillStroke(ctx, SKIN, 1.5); }
+      ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.beginPath(); for (let k = -1; k <= 1; k++) { ctx.moveTo(cx - s * 0.25, cy + k * s * 0.22); ctx.lineTo(cx + s * 0.25, cy + k * s * 0.22); } ctx.stroke();
+      if (!t.fix.caught) { ctx.fillStyle = '#8FC3E0'; ctx.beginPath(); ctx.arc(cx + s * 0.85, cy - s * 0.55, s * 0.13, 0, 7); ctx.fill(); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
+  if (t.fix.cells.indexOf(t.cell) >= 0 && t.mark >= 0) { const [x, y, w] = cellRect(L, t.cell, 'table'); markGlyph(ctx, t.mark, x + w - 9, y + 9, Math.min(w, L.ch) * 0.5); }
+  return true;
+}
+// a twin, in the window: a thin tall figure, one arm raised; the right-hand twin is the mirror image of the left. Bulges down its
+// side, one per Thing inside; a captive's bulge is ringed in vermilion. Reaching: the arm stretches toward the cell it took from.
+export function drawTwin(ctx, S, v, x, y, s, phase, wobble, husk) {
+  ctx.save(); ctx.translate(x, y);
+  const m = (v.x >> 16) > 3 ? -1 : 1, lw = Math.max(1, s * 0.05);
+  if (husk) { ctx.restore(); drawArch(ctx, x, y, s); return; }
+  ctx.scale(m, 1);
+  const sw = Math.sin(phase) * 0.1 * s, by = -1.0 * s + Math.sin(wobble * 20) * wobble * 0.1 * s;
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, s * 0.06); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-0.06 * s, -0.7 * s); ctx.lineTo(-0.12 * s + sw, 0); ctx.moveTo(0.06 * s, -0.7 * s); ctx.lineTo(0.12 * s - sw, 0); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, by, 0.14 * s, 0.4 * s, 0, 0, 7); fillStroke(ctx, '#C7B6D6', lw);
+  ctx.beginPath(); ctx.arc(0, by - 0.52 * s, 0.11 * s, 0, 7); fillStroke(ctx, '#C7B6D6', lw);
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(0.04 * s, by - 0.54 * s, 0.022 * s + 0.6, 0, 7); ctx.fill();
+  const reaching = v.reachUntil > S.tick;
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.2, s * 0.045); ctx.beginPath(); ctx.moveTo(0.1 * s, by - 0.25 * s);
+  if (reaching) ctx.lineTo(0.75 * s, by - 0.1 * s); else ctx.lineTo(0.3 * s, by - 0.7 * s);
+  ctx.stroke();
+  const n = v.stack.length;
+  for (let i = 0; i < n; i++) {
+    ctx.beginPath(); ctx.arc(-0.16 * s, by - 0.25 * s + i * 0.2 * s, 0.08 * s, 0, 7); fillStroke(ctx, '#C7B6D6', lw);
+    if (v.stack[i] === v.captive) { ctx.strokeStyle = VERM; ctx.lineWidth = Math.max(1.5, s * 0.05); ctx.stroke(); }
+  }
+  ctx.restore();
+}
+// an arch: two posts and a curve, the way through drawn as a dark gap
+export function drawArch(ctx, x, y, s) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.beginPath(); ctx.moveTo(-0.4 * s, 0); ctx.lineTo(-0.4 * s, -0.7 * s); ctx.arc(0, -0.7 * s, 0.4 * s, Math.PI, 0); ctx.lineTo(0.4 * s, 0); ctx.lineTo(0.24 * s, 0); ctx.lineTo(0.24 * s, -0.7 * s);
+  ctx.arc(0, -0.7 * s, 0.24 * s, 0, Math.PI, true); ctx.lineTo(-0.24 * s, 0); ctx.closePath();
+  fillStroke(ctx, '#C7B6D6', Math.max(1.2, s * 0.05));
+  ctx.strokeStyle = 'rgba(39,36,44,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-0.12 * s, -0.25 * s); ctx.lineTo(0.12 * s, -0.25 * s); ctx.lineTo(0.05 * s, -0.3 * s); ctx.moveTo(0.12 * s, -0.25 * s); ctx.lineTo(0.05 * s, -0.2 * s); ctx.stroke();
+  ctx.restore();
+}
+// a twin on the table: a narrow lilac lozenge, mirrored eyes, a pip per Thing inside (the captive's ringed); its husk an arch
+export function drawTwinPiece(ctx, S, v, x, y, d, wobble) {
+  if (v.state === 'husk') { drawArch(ctx, x, y + d * 0.35, d * 0.75); return; }
+  ctx.save(); ctx.translate(x, y + Math.sin(wobble * 20) * wobble * 2);
+  const w = d * 0.32, h = d * 0.5, m = (v.x >> 16) > 3 ? -1 : 1;
+  ctx.beginPath(); ctx.ellipse(0, 0, w, h, 0, 0, 7); ctx.fillStyle = '#C7B6D6'; ctx.fill(); ctx.lineWidth = Math.max(2.5, d * 0.09); ctx.strokeStyle = INK; ctx.stroke();
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(m * w * 0.3, -h * 0.55, Math.max(1.4, d * 0.05), 0, 7); ctx.fill();
+  const n = v.stack.length, pr = Math.max(2.4, d * 0.08);
+  for (let i = 0; i < n; i++) {
+    ctx.beginPath(); ctx.arc(0, -h * 0.2 + i * pr * 2.4, pr, 0, 7); ctx.fillStyle = PAPER; ctx.fill();
+    ctx.lineWidth = v.stack[i] === v.captive ? 2.5 : 1.5; ctx.strokeStyle = v.stack[i] === v.captive ? VERM : INK; ctx.stroke();
+  }
+  ctx.restore();
+}
+// the reach (at least 20 ticks): a dashed vermilion arm from the twin to the cell it took its captive from
+function drawReaches(ctx, S, L, V) {
+  for (const vid of S.visitorIds) {
+    const v = S.visitors[vid];
+    if (v.kind !== 'twins' || !(v.reachUntil > S.tick) || v.reachFrom < 0) continue;
+    for (const where of (V.win3d ? ['table'] : ['table', 'window'])) {
+      const [x, y, w, h] = cellRect(L, v.reachFrom, where);
+      const [vx, vy] = where === 'table' ? tableXY(L, v.x, Math.min(v.z, 8 * U - U / 2)) : windowXY(L, v.x, v.z);
+      ctx.save(); ctx.strokeStyle = VERM; ctx.lineWidth = 3; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(vx, vy - (where === 'window' ? 20 : 0)); ctx.lineTo(x + w / 2, y + h / 2); ctx.stroke();
+      ctx.setLineDash([]); ctx.strokeRect(x + 3, y + 3, w - 6, h - 6); ctx.restore();
+    }
+  }
+}
+// the twin sitting on the window latch: a small figure on the sill, over the latch
+function drawLatchSitter(ctx, S, L, V) {
+  const sat = S.tools.latch ? S.tools.latch.sat : [];
+  sat.forEach((vid, i) => drawTwin(ctx, S, S.visitors[vid], L.W / 2 + (i ? 18 : -18), L.sy + 2, L.cw * 0.55, 0, wobbleOf(V.anim, vid, V.now), false));
+}
+export function drawM6a(ctx, S, L, V) { drawReaches(ctx, S, L, V); drawPresses(ctx, S, L, V); }

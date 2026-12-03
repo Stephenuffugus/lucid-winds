@@ -17,10 +17,21 @@ export function withLamp(policy) {
     return out.concat(policy(S, mem));
   };
 }
+// M6a: the Gardener's finger. From night three, when the shelf is full and guests are waiting, it folds the walking Walker
+// nearest the house back into an Egg (one fewer at a full door). It presses nothing else: no Salt, no Tongue, no Apology.
+export function withFinger(policy) {
+  return (S, mem) => {
+    const out = policy(S, mem);
+    if (process.env.NOFINGER || S.night < 3 || S.tick < S.finger.readyAt || S.shelf.indexOf(0) >= 0 || !S.guests.length) return out;
+    const w = S.thingIds.map((id) => S.things[id]).filter((t) => t.owner.k === 'world' && t.mode === 'walk' && t.fam === 'Walker').sort((a, b) => a.z - b.z || a.id - b.id)[0];
+    if (w) out.push({ k: 'press', cell: cellAt(w.x, w.z) });
+    return out;
+  };
+}
 const PLAN = {
   Spammer: [BOTS.Spammer, BOTS.Spammer, BOTS.Spammer],
-  Gardener: [BOTS.Gardener, BOTS.Gardener, BOTS.Gardener],
-  'Gardener, spams night 2': [BOTS.Gardener, BOTS.Spammer, BOTS.Gardener],
+  Gardener: [BOTS.Gardener, BOTS.Gardener, withFinger(BOTS.Gardener)],
+  'Gardener, spams night 2': [BOTS.Gardener, BOTS.Spammer, withFinger(BOTS.Gardener)],
   Newcomer: [BOTS.Newcomer, BOTS.Newcomer, BOTS.Newcomer],
   Sleeper: [BOTS.Sleeper, BOTS.Sleeper, BOTS.Sleeper],
 };
@@ -48,7 +59,7 @@ export function week(name, seed, forms) {
       if (forms && n === 3 && S.tick === 600) forms(S);
       let act = 0; for (const id of S.thingIds) { const o = S.things[id].owner.k; if (o === 'world' || o === 'flight') act++; } if (act > r.peak) r.peak = act;
     }
-    for (const k of ['throws', 'lays', 'homecomings', 'emptied', 'sat', 'evicted']) r[k] = S.stats[k] - s0[k];
+    for (const k of ['throws', 'lays', 'homecomings', 'emptied', 'sat', 'evicted', 'presses']) r[k] = (S.stats[k] || 0) - (s0[k] || 0);
     r.visitors = S.visitorIds.filter((v) => S.visitors[v].born !== undefined).length;
     r.shelf = S.shelf.filter(Boolean).length; r.slots = S.shelf.length; r.guests = S.guests.length; r.bentLamp = S.lamp.bent ? 1 : 0;
     r.drafted = S.sky.length; r.rolled = S.sackHome; r.sack = S.sack.length;
@@ -67,14 +78,14 @@ if (import.meta.url === 'file://' + process.argv[1]) {
     });
     process.exit(0);
   }
-  console.log('| Bot | night | throws (counted for tomorrow) | refused for the cap | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (became parcels) | lays by echoes (visitors emptied) | throws that became parcels | potatoes rolled home at dawn (in the sack) | active at dusk | most Things active |');
-  console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+  console.log('| Bot | night | throws (counted for tomorrow) | refused for the cap | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (became parcels) | lays by echoes (visitors emptied) | throws that became parcels | potatoes rolled home at dawn (in the sack) | active at dusk | most Things active | presses |');
+  console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
   for (const name of Object.keys(PLAN)) {
     const all = []; for (let seed = 1; seed <= N; seed++) all.push(week(name, seed));
     for (let n = 0; n < 3; n++) {
       const avg = (k) => (all.reduce((a, w) => a + w[n][k], 0) / N).toFixed(1).replace(/\.0$/, '');
       const e3 = n === 2;
-      console.log(`| ${name} | ${n + 1} | ${avg('throws')} (${avg('drafted')}) | ${avg('refused')} | ${avg('emptied')} | ${avg('sat')} | ${avg('homecomings')} | ${avg('shelf')} of ${avg('slots')} | ${avg('guests')} | ${e3 ? avg('echoes') + ' (' + avg('echoParcel') + ')' : '-'} | ${e3 ? avg('echoLays') + ' (' + avg('echoEmptied') + ')' : '-'} | ${avg('parcelThrows')} | ${avg('rolled')} (${avg('sack')}) | ${avg('dusk')} | ${avg('peak')} |`);
+      console.log(`| ${name} | ${n + 1} | ${avg('throws')} (${avg('drafted')}) | ${avg('refused')} | ${avg('emptied')} | ${avg('sat')} | ${avg('homecomings')} | ${avg('shelf')} of ${avg('slots')} | ${avg('guests')} | ${e3 ? avg('echoes') + ' (' + avg('echoParcel') + ')' : '-'} | ${e3 ? avg('echoLays') + ' (' + avg('echoEmptied') + ')' : '-'} | ${avg('parcelThrows')} | ${avg('rolled')} (${avg('sack')}) | ${avg('dusk')} | ${avg('peak')} | ${avg('presses')} |`);
     }
   }
 }

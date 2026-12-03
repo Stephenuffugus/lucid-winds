@@ -4,7 +4,7 @@ import { layout } from './view/layout.js';
 import { drawScene } from './view/draw.js';
 import { makeAnim, feed, shake } from './view/anim.js';
 import { makePanel, linesForThing, linesForVisitor, linesForSack } from './view/panel.js';
-import { attachPointer } from './input/pointer.js';
+import { attachPointer, FINGER_COL } from './input/pointer.js';
 import { makeDiary } from './input/diary.js';
 import { makeSheet, pauseRect } from './input/sheet.js';
 import * as project from './view/project.js';
@@ -12,7 +12,7 @@ import { makeWindow3D } from './view3d/window3d.js';
 import { makeSound } from './audio/sound.js'; // sound (imago-sound branch)
 const { tableXY } = project;
 
-export const DEV_LINE = 'In development, M5';
+export const DEV_LINE = 'In development, M6a';
 const PREFS_KEY = 'imago.prefs.v1';
 const SAVE_EVERY = 150; // ticks: a night closed in the middle comes back at most five seconds earlier
 const SAVE_KEY = 'imago.save.v1';
@@ -39,7 +39,7 @@ let paused = false, frozen = false; // frozen: a test hook holds the night still
 const prefs = (() => { try { return Object.assign({ stillAim: false }, JSON.parse(localStorage.getItem(PREFS_KEY) || '{}')); } catch (_) { return { stillAim: false }; } })();
 function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (_) {} }
 const fps = { times: [] }; // frame times over the last two seconds
-let pv = { key: '', foot: [], rest: -1, rings: [], lamp: [], hits: [] };
+let pv = { key: '', foot: [], rest: -1, rings: [], lamp: [], hits: [], press: [] };
 
 function fresh(seed) { const W = sim.newWorld(seed); return W; }
 function boot() {
@@ -76,13 +76,14 @@ const api = {
   pick3d: (x, y, r) => (win && !win.isOff() ? win.pick(S, x, y, r) : undefined), // what a tap in the 3D window touches (undefined: the flat window is showing)
   pauseRect: () => (S.over ? null : pauseRect(L)),
   pause() { pause(); },
-  refuse(from) { shake(A, from === 'sack' ? 'tool' : 'shelf', from === 'sack' ? 0 : from, performance.now()); },
+  refuse(from) { if (from === 'finger') shake(A, 'tool', FINGER_COL, performance.now()); else shake(A, from === 'sack' ? 'tool' : 'shelf', from === 'sack' ? 0 : from, performance.now()); },
   setDragging(v) { dragging = v; },
   panelOpen: () => panel.open,
   closePanel: () => panel.hide(),
   inspect(o) {
     if (o.sack) panel.show(L, linesForSack(S));
     else if (o.lamp) panel.show(L, ['The lamp', S.lamp.bent ? 'Bent: it lights a whole row.' : 'It lights the cells around it.', S.tools.lamp.sat.length ? 'The Moth Choir is sitting on it.' : 'Drag it onto the table.']);
+    else if (o.finger) panel.show(L, ['The finger', 'It presses a square. What rests there changes.', S.tick < S.finger.readyAt ? 'Resting a moment.' : 'Tap it, then tap a square.']);
     else if (o.thing) panel.show(L, linesForThing(S.things[o.thing], S));
     else if (o.visitor) panel.show(L, linesForVisitor(S, S.visitors[o.visitor]));
   },
@@ -167,6 +168,7 @@ function footLine() {
   const h = drag.heldFrom(S);
   if (h === 'sack') return 'A potato: tap a square';
   if (h === 'lamp') return 'The lamp: tap a square';
+  if (h === 'finger') return 'The finger: tap a square';
   if (h !== null) return sim.nameOf(S.things[S.shelf[h]]) + ': tap a square';
   return DEV_LINE ? DEV_LINE + ' · ' + pictureLine(true) : '';
 }
@@ -178,7 +180,8 @@ function preview() {
   if (!d.active || (d.cell < 0 && !d.roof) || S.over) { d.foot = []; pv.key = ''; return null; }
   const key = S.night + '|' + S.tick + '|' + d.cell + '|' + d.roof + '|' + d.from;
   if (key === pv.key) return pv;
-  pv = { key, foot: [], rest: -1, rings: [], lamp: [], hits: [] };
+  pv = { key, foot: [], rest: -1, rings: [], lamp: [], hits: [], press: [] };
+  if (d.from === 'finger') { pv.press = [d.cell]; d.foot = pv.press; return pv; } // the one square
   if (d.from === 'lamp') {
     pv.lamp = sim.lampCells({ lamp: { cell: d.cell, bent: S.lamp.bent }, tools: { lamp: { sat: [] } } });
     d.foot = pv.lamp; return pv;
