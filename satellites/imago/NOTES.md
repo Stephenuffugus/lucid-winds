@@ -453,8 +453,8 @@ and 6). `test/sound.mjs` (server on 9010, flat window, real graph), two new hold
 - Proved in node only, never seen in the browser: the whistle holding a drone on one note (`droneHeld`, `dbg.held`), the gust's hit
   ruffling a drone, `sail`, a Bent breath's sour turn, `sorry` and the backwards tocks, `insideOut`, `wellBack`, `eyesOpen`, the
   Bent sack's rattle, The Weather's tell in the page, two gusts at once on the live graph.
-- The gust's 50 ms is met with no margin on a loaded box (see above). The only lever left inside the sound is none: the event
-  arrives in the frame; scheduling earlier than the audio clock is impossible.
+- The gust's 50 ms is met with no margin on a loaded box (see above). The sound has no lever left: the event arrives with the frame,
+  and nothing can be scheduled before the audio clock's own now.
 - A Thing with a long Wind chain lands with its home note every time: on a windy night every landing of a family plays the same
   note (by the brief: "ends on the home note"). If night five sounds samey, let a landing keep the Thing's chain note instead.
 
