@@ -33,6 +33,14 @@ export function changedAtEnd(hist) {
   return false;
 }
 
+// Snap with memory, as it is, with one guard (M5): the memory may only hold a NEIGHBOUR of the square under the point. On a fast
+// drag the few sampled points often fall in a row's outer quarter, and the bare memory then kept a square passed far back on the
+// path (the robot finger at 360x640: meant square 9, thrown at 49).
+export function snapNear(prev, f) {
+  const c = snapCell(prev, f);
+  if (!f || c < 0 || c === prev && prev >= 0 && Math.max(Math.abs(prev % 7 - Math.floor(f[0])), Math.abs(Math.trunc(prev / 7) - Math.floor(f[1]))) > 1) return snapCell(-1, f);
+  return c;
+}
 export function attachPointer(canvas, api) {
   // `held`: what is in hand ('sack', 'lamp' or {id} of a shelf Thing, followed by its id round a Bent shelf); `way`: 'drag' or 'tap'
   const D = { active: false, down: null, from: null, thing: null, px: 0, py: 0, puckX: 0, puckY: 0, cell: -1, roof: false, foot: [],
@@ -73,7 +81,7 @@ export function attachPointer(canvas, api) {
   function aim(L, x, y, t) {
     D.px = x; D.py = y; D.puckX = x; D.puckY = D.way === 'tap' ? y : y - PUCK;
     D.roof = D.from !== 'lamp' && onHouse(L, D.puckX, D.puckY, D.way === 'tap');
-    D.cell = D.roof ? -1 : snapCell(D.cell, tableCellF(L, D.puckX, D.puckY));
+    D.cell = D.roof ? -1 : snapNear(D.cell, tableCellF(L, D.puckX, D.puckY));
     D.hist.push({ t, x, y, cell: D.cell, roof: D.roof });
     if (D.hist.length > 64) D.hist.splice(0, D.hist.length - 64);
   }
