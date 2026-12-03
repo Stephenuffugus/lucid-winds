@@ -68,6 +68,9 @@ const CSS = `
 .hint.on { opacity: 1; transform: translate(-50%, 0); pointer-events: none; }
 .hint.on .hint-go { pointer-events: auto; }
 .hint.sticky { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 16px; }
+/* a line about the Odd Bin sits to the right, clear of the bin it names (the first Load's end, 3 Dec) */
+.hint.aside { left: auto; right: 10px; max-width: min(56vw, 230px); transform: translate(0, -8px); text-align: left; }
+.hint.aside.on { transform: translate(0, 0); }
 .hint-go { min-height: 48px; min-width: 128px; padding: 10px 22px; border-radius: 14px; border: none; font: inherit; font-weight: 800; font-size: .95rem; background: var(--butter); color: var(--ink); cursor: pointer; }
 .jarchip { padding: 6px 10px 6px 6px; gap: 3px; }
 .jarchip svg { width: 24px; height: 24px; }
@@ -328,6 +331,11 @@ const CSS = `
 .dock .row4 svg { width: 26px; height: 26px; }
 .dock .badge { background: var(--clay); color: #fff; border-radius: 10px; padding: 0 6px; font-size: .7rem; margin-left: 2px; }
 .howto li { margin: 8px 0; line-height: 1.4; }
+.howpic { display: block; width: 100%; max-width: 320px; height: auto; margin: 0 auto 6px; }
+/* the first launch: Open the dryer breathes and glows until the first Load (save.profile.seenHowTo) */
+.dock .play.beckon { animation: beckon 1.8s ease-in-out infinite; }
+@keyframes beckon { 0%, 100% { box-shadow: 0 5px 0 #c9b690, 0 10px 24px rgba(0,0,0,.35), 0 0 0 0 rgba(242,213,142,0); } 50% { box-shadow: 0 5px 0 #c9b690, 0 10px 24px rgba(0,0,0,.35), 0 0 0 9px rgba(242,213,142,.75); transform: scale(1.025); } }
+.calm .dock .play.beckon { animation: none; box-shadow: 0 5px 0 #c9b690, 0 10px 24px rgba(0,0,0,.35), 0 0 0 6px rgba(242,213,142,.75); }
 .howto svg { width: 30px; height: 30px; vertical-align: middle; margin-right: 6px; }
 .sharecard { width: 100%; border-radius: 16px; box-shadow: 0 4px 12px var(--shadow); }
 textarea.io { width: 100%; min-height: 90px; border-radius: 12px; border: 2px solid #e2d6bf; padding: 10px; font: 12px/1.3 ui-monospace, monospace; }
@@ -592,6 +600,7 @@ export class UI {
       h.appendChild(b);
     }
     h.classList.toggle('sticky', sticky);
+    h.classList.toggle('aside', !!opts.aside);
     h.classList.add('on');
     clearTimeout(this.hintTimer);
     this.hintTimer = 0;
@@ -834,8 +843,9 @@ export class UI {
 
   // ---------- how to play (shown before the first Load; studio standard) ----------
   // dismiss: the sheet can be closed without starting (onCancel runs); the first launch and the pause menu both allow it
-  howTo(onDone, label = 'Start my first Load', { dismiss = true, onCancel = null } = {}) {
-    const body = this.openSheet('How to play', `
+  howTo(onDone, label = 'Start my first Load', { dismiss = true, onCancel = null, picture = false } = {}) {
+    // THE FIRST MINUTE (3 Dec 2026): the very first time the dryer opens, the goal is drawn above the words
+    const body = this.openSheet('How to play', `${picture ? '<svg class="howpic" viewBox="0 0 300 92" role="img" aria-label="Two matching socks roll into a ball, and the ball goes in the basket"><g transform="translate(4 16)"><path d="M6 2H26V36L40 46C46 50 44 60 36 60H18C10 60 6 54 6 46Z" fill="#fbf5e9" stroke="#4a3a2c" stroke-width="2.5" stroke-linejoin="round"/><rect x="7.5" y="3.5" width="17" height="7" fill="#8fa58a"/><rect x="7.5" y="17" width="17" height="5" fill="#d08a5c"/><rect x="7.5" y="27" width="17" height="5" fill="#d08a5c"/></g><g transform="translate(52 16)"><path d="M6 2H26V36L40 46C46 50 44 60 36 60H18C10 60 6 54 6 46Z" fill="#fbf5e9" stroke="#4a3a2c" stroke-width="2.5" stroke-linejoin="round"/><rect x="7.5" y="3.5" width="17" height="7" fill="#8fa58a"/><rect x="7.5" y="17" width="17" height="5" fill="#d08a5c"/><rect x="7.5" y="27" width="17" height="5" fill="#d08a5c"/></g><path d="M102 52h18m-6-6 6 6-6 6" fill="none" stroke="#4a3a2c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="148" cy="52" r="19" fill="#fbf5e9" stroke="#4a3a2c" stroke-width="2.5"/><path d="M131 46c10 4 24 4 34 0M131 58c10-4 24-4 34 0" fill="none" stroke="#d08a5c" stroke-width="4"/><path d="M134 40c8 3 20 3 28 0" fill="none" stroke="#8fa58a" stroke-width="4"/><path d="M176 52h18m-6-6 6 6-6 6" fill="none" stroke="#4a3a2c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="252" cy="44" r="15" fill="#fbf5e9" stroke="#4a3a2c" stroke-width="2.5"/><path d="M239 40c8 3 18 3 26 0" fill="none" stroke="#d08a5c" stroke-width="3.5"/><path d="M212 50H292L283 88H221Z" fill="#c99a62" stroke="#4a3a2c" stroke-width="2.5" stroke-linejoin="round"/><path d="M216 62H288M219 75H285M236 50 238 88M252 50V88M268 50 266 88" stroke="#a87a48" stroke-width="2"/><path d="M240 24l3-7m9 4v-8m9 11 4-6" stroke="#d6a43a" stroke-width="2.5" stroke-linecap="round"/></svg>' : ''}
       <p class="lead">The dryer just finished. Every sock on the table has a twin somewhere in the pile, except a few odd ones.</p>
       <ol class="howto">
         <li><b>Find a pair.</b> Tap a sock to pick it up, then tap its twin. They roll into a ball.</li>
@@ -845,7 +855,7 @@ export class UI {
         <li><b>Drag</b> a sock to dig through the pile, and swipe with two fingers (or tap the arrows button) to spread it out.</li>
       </ol>
       <p><b>Laundry Day</b> has no timer and nothing to fail. Misses stay on the table and cost nothing.</p>
-      <div class="btnrow"><button class="btn" id="howGo">${esc(label)}</button></div>
+      <div class="btnrow${picture ? ' actions' : ''}"><button class="btn" id="howGo">${esc(label)}</button></div>
     `, { center: false, dismiss, onClose: (user) => { if (user && onCancel) onCancel(); } });
     body.querySelector('#howGo').addEventListener('click', () => { this.closeSheet(); onDone(); });
   }

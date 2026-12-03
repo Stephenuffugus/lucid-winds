@@ -393,6 +393,10 @@ html[data-map="day"] #hud,html[data-map="paper"] #hud{background:linear-gradient
   background:#170b0eee;border:1px solid var(--blood);font-size:11px;line-height:1.4;color:#ffd9d5;
   transform:translateY(-8px);opacity:0;pointer-events:none;transition:.3s}
 #breaking.on{transform:none;opacity:1}
+/* THE FIRST VISIT (3 Dec 2026, the ten second rule): in portrait Open for business sat 1230px down an 844px screen,
+   under the premise and three mode cards, with nothing pointing at it. On a first visit only (no run, no record, no
+   briefing done) it stays pinned at the bottom of the menu, the way landscape already keeps it. */
+#menu.firstvisit #startBtn{position:sticky;bottom:0;z-index:2;box-shadow:0 -10px 20px #05070bd9}
 #breaking b{color:var(--blood);letter-spacing:.14em;font-size:9px}
 #breakX{position:absolute;right:2px;top:2px;bottom:2px;width:34px;border-radius:8px;
   color:#ffd9d5;opacity:.75;font-size:12px;background:transparent}
@@ -2208,6 +2212,7 @@ function syncOverlayTops(){
 let rotHintShown=false,rotTO=null;
 function maybeRotHint(){
   const e=$('rotHint');if(!e||rotHintShown)return;
+  if(!lsGet('ftw_guide_done')&&!tipsOff()&&(typeof G==='undefined'||G.on||!tutSeen))return;   /* the briefing speaks first (3 Dec) */
   if(innerHeight>innerWidth&&innerWidth<760){
     rotHintShown=true;e.classList.add('on');
     clearTimeout(rotTO);rotTO=setTimeout(()=>e.classList.remove('on'),9000);
@@ -5253,7 +5258,8 @@ function endGuide(){
   /* finishing OR skipping the tour counts as having had it, across sessions */
   if(G.on){try{lsSet('ftw_guide_done','1');}catch(e){}}
   G.on=false;$('guide').classList.remove('on');
-  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('tut'));}
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('tut'));
+  if(S&&!S.over)maybeRotHint();}
 function guideEvent(kind,id){
   if(!G.on)return;
   const st=G.list[G.step];
@@ -5460,7 +5466,9 @@ function bootGame(resumed){
        time this account ever opens this mode (Aug 25: "I'm sick of it
        popping up") - after that it is a ticker line */
     const bk='brief_'+S.modeKey;
-    pushNews(S,modeBriefing(S),seen(bk)?'':'crit');
+    /* a first run with the briefing about to start: the brief goes to the ticker, so no banner covers step 1 (3 Dec) */
+    const briefFirst=!resumed&&!lsGet('ftw_guide_done')&&!tipsOff();
+    pushNews(S,modeBriefing(S),briefFirst?'':(seen(bk)?'':'crit'));
     markSeen(bk);
   }
   $('speeds').innerHTML=[0,1,2,3].map(n=>
@@ -5611,6 +5619,7 @@ document.addEventListener('click',function(e){
   if(b&&!b.disabled)sfx('ui_tap');
 },true);
 $('muteBtn').onclick=()=>{sfxSetMuted(!SFX.muted);};
+if(!lsGet('ftw_run')&&!lsGet('ftw_recs')&&!lsGet('ftw_guide_done'))$('menu').classList.add('firstvisit');
 $('startBtn').onclick=()=>{
   if(peekRun()){
     const c=$('modalCard');
@@ -5703,7 +5712,7 @@ window._sbCapEarn=function(n,tag){
   /* offline shell: registered here so the whole game (art and sfx included)
      works offline after one session. Bump ?v= with sw.js SHELL_VERSION. */
   if('serviceWorker' in navigator){
-    try{ navigator.serviceWorker.register('sw.js?v=20260917a'); }catch(e){}
+    try{ navigator.serviceWorker.register('sw.js?v=20261203a'); }catch(e){}
   }
   if(framed){
     try{ parent.postMessage({sws:'ready'},'*'); }catch(e){}

@@ -103,6 +103,9 @@ h2.sc-h{font-size:30px; color:var(--sage); font-weight:800; margin-bottom:4px}
 .objbox .ob-lbl{font-size:13px; letter-spacing:3px; text-transform:uppercase; color:var(--gold); font-weight:800; margin-bottom:6px}
 .objbox .ob-txt{font-size:20px; line-height:1.45; color:var(--cream); font-weight:600}
 .objbox .ob-txt b{color:var(--sage)}
+/* THE FIRST MINUTE (3 Dec 2026): on the first run the how to opens with a drawn example of a matching seam */
+.howpic{display:none;width:200px;max-width:70%;height:auto;margin:6px auto 2px}
+#s-how.first .howpic{display:block}
 .helprow{display:flex; gap:14px; align-items:flex-start; margin:16px 0; font-size:20px; line-height:1.5; color:var(--cream); font-weight:500}
 .helprow .hi{font-size:18px; font-weight:800; width:36px; height:36px; line-height:34px; text-align:center; flex:none; color:var(--sage); background:#18220f; border:1px solid #4a6b30; border-radius:50%}
 .win-stat{display:flex; justify-content:space-between; width:100%; max-width:320px; margin:6px auto;
@@ -182,6 +185,7 @@ h2.sc-h{font-size:30px; color:var(--sage); font-weight:800; margin-bottom:4px}
   <!-- HOW -->
   <div class="screen" id="s-how"><div class="pad"><div class="vmid">
     <h2 class="sc-h">How to play</h2>
+    <svg class="howpic" viewBox="0 0 140 74" role="img" aria-label="Two tiles side by side: the touching edges both show 4, so the seam glows green"><path d="M8 6L68 6L38 36Z" fill="#a8cf8a" stroke="#1a2412" stroke-width="1.5"/><path d="M68 6L68 66L38 36Z" fill="#9fb8e0" stroke="#1a2412" stroke-width="1.5"/><path d="M68 66L8 66L38 36Z" fill="#f0c75e" stroke="#1a2412" stroke-width="1.5"/><path d="M8 66L8 6L38 36Z" fill="#b79ad8" stroke="#1a2412" stroke-width="1.5"/><text x="38" y="20" text-anchor="middle" font-size="15" font-weight="800" fill="#1a2412" font-family="system-ui,sans-serif">1</text><text x="57" y="41" text-anchor="middle" font-size="15" font-weight="800" fill="#1a2412" font-family="system-ui,sans-serif">4</text><text x="38" y="60" text-anchor="middle" font-size="15" font-weight="800" fill="#1a2412" font-family="system-ui,sans-serif">2</text><text x="19" y="41" text-anchor="middle" font-size="15" font-weight="800" fill="#1a2412" font-family="system-ui,sans-serif">5</text><path d="M72 6L132 6L102 36Z" fill="#f0c75e" stroke="#1a2412" stroke-width="1.5"/><path d="M132 6L132 66L102 36Z" fill="#a8cf8a" stroke="#1a2412" stroke-width="1.5"/><path d="M132 66L72 66L102 36Z" fill="#b79ad8" stroke="#1a2412" stroke-width="1.5"/><path d="M72 66L72 6L102 36Z" fill="#9fb8e0" stroke="#1a2412" stroke-width="1.5"/><text x="102" y="20" text-anchor="middle" font-size="15" font-weight="800" fill="#1a2412" font-family="system-ui,sans-serif">2</text><text x="121" y="41" text-anchor="middle" font-size="15" font-weight="800" fill="#1a2412" font-family="system-ui,sans-serif">1</text><text x="102" y="60" text-anchor="middle" font-size="15" font-weight="800" fill="#1a2412" font-family="system-ui,sans-serif">5</text><text x="83" y="41" text-anchor="middle" font-size="15" font-weight="800" fill="#1a2412" font-family="system-ui,sans-serif">4</text><rect x="66" y="4" width="10" height="64" rx="3" fill="#6fd16a" opacity=".85"/></svg>
     <div class="objbox"><div class="ob-lbl">Objective</div><div class="ob-txt">Fill every cell of the bed so <b>each seam between two tiles shows a matching number</b>. No red seams left means the bed is solved.</div></div>
     <div class="helprow"><div class="hi">1</div><div>Each tile is split into four triangles, and each triangle holds a number from 0 to 9. The numbers are also color-coded.</div></div>
     <div class="helprow"><div class="hi">2</div><div>Drag tiles from the tray into the bed. Two tiles may sit side by side only if the numbers on their <b>touching edges match</b>.</div></div>
@@ -571,7 +575,7 @@ function render(){
   ctx.fillStyle='#5c6350'; ctx.font='800 22px system-ui';
   ctx.fillText(P.solved?fmtTime(P.t):(P.intro?fmtTime(0):fmtTime(Date.now()-P.startT)), VW-18, 34);
   ctx.fillStyle='#8a9178'; ctx.font='600 13px system-ui';
-  ctx.fillText('nudges '+P.hints, VW-18, 58);
+  ctx.fillText(P.first ? ('seams '+seamsMatched()+' of '+(2*P.n*(P.n-1))) : ('nudges '+P.hints), VW-18, 58);
 
   // ---- the bed plate: a quilt square under the slots, so the empty bed sits on something ----
   var i, n=P.n;
@@ -601,6 +605,7 @@ function render(){
   if(P.intro) drawDeal(introAge());
   else for(i=0;i<P.tray.length;i++){ if(!P.tray[i]) continue; var Ts=traySlotRect(i); drawTile(ctx, Ts.x+2, Ts.y+2, Ts.s-4, P.tray[i], 1, null); }
 
+  drawFirstHand();
   // ---- dragged tile ----
   if(drag){ var s=LAY.cell; drawTile(ctx, drag.x-s/2, drag.y-s/2, s, drag.tile, 0.94, null); }
 
@@ -708,7 +713,7 @@ function drawDeal(age){
 }
 
 /* ============================ animation loop (runs only when needed) ================================= */
-function needAnim(){ return parts.length>0||!!(P&&P.intro); }
+function needAnim(){ return parts.length>0||!!(P&&P.intro)||!!(P&&P.first&&!P.first.touched&&!P.solved); }
 function startAnim(){ if(!animating){ animating=true; lastTs=0; animId=requestAnimationFrame(tick); } }
 var lastTs=0;
 function tick(ts){
@@ -733,6 +738,7 @@ function onDown(e){
   if(curScreen!==null || !P || P.solved) return;
   e.preventDefault();
   var p=evPos(e);
+  if(P.first) P.first.touched=true;
   // pick from board?
   var bi=hitBoard(p.x,p.y);
   if(bi>=0 && P.board[bi] && !P.board[bi].locked){
@@ -854,7 +860,8 @@ function winPuzzle(){
   var streakN=P.mode.daily?bumpStreak():streakNow();
   // best time (hint-free solves only; daily replays excluded, see above)
   var best=loadBest(), bk=bestKey(P.mode), prev=best[bk], isBest=false;
-  if(P.hints===0 && !dailyDone){ if(prev==null || P.t<prev){ best[bk]=P.t; isBest=true; LS.set(K.best, JSON.stringify(best)); } }
+  /* the first bed (four corners placed for her) sets no record a full bed could never fairly beat (3 Dec) */
+  if(P.hints===0 && !dailyDone && !P.first){ if(prev==null || P.t<prev){ best[bk]=P.t; isBest=true; LS.set(K.best, JSON.stringify(best)); } }
   // sunbeam reward
   var base={3:3,4:5,5:8,6:12}[n]||3;
   if(P.mode.daily) base+=4;
@@ -899,7 +906,7 @@ function sharePetalvex(){
 }
 
 /* ============================ flow ================================= */
-function startMode(key){
+function startMode(key, first){
   var mode=modeByKey(key);
   var seed=null, day=0;
   if(mode.daily){ day=dayStamp(); seed=day*11 + mode.n; }  /* per-day AND per-size: each difficulty is its own shared daily */
@@ -908,6 +915,7 @@ function startMode(key){
      claim the day it belongs to, not hand out a second claim on the new day */
   P.day=day;
   P.themeIdx = mode.daily ? (((seed%8)+8)%8) : (_pvThemeN++ % 8);
+  if(first) firstBed();
   parts=[]; drag=null;
   show(null); // canvas gameplay (no DOM screen)
   introBegin();
@@ -920,6 +928,26 @@ function startMode(key){
    screen already has a separate "Choose bed" button for the size picker; making both buttons open
    the picker would leave two controls doing one job, and "New bed" already means "deal me another
    one like that" for the four ordinary modes. */
+/* THE FIRST BED (3 Dec 2026, the ten second rule): the four corners are already folded into place (locked, and not
+   counted as nudges), a drawn hand shows the first drag, and the corner of the HUD counts matched seams. Five tiles
+   are left, each next to a placed one, so the green and red seams lead a new player to the answer. */
+function firstBed(){ var n=P.n, corners=[0,n-1,n*(n-1),n*n-1], i, k;
+  for(k=0;k<corners.length;k++){ for(i=0;i<P.tray.length;i++){ var t=P.tray[i]; if(t&&t.sol===corners[k]){ P.tray[i]=null; t.locked=true; P.board[corners[k]]=t; break; } } }
+  P.first={ touched:false, t0:perfNow() }; startAnim(); }
+function seamsMatched(){ var n=P.n, m=0, i; for(i=0;i<n*n;i++){ var st=seamFor(i); if(!st) continue; if(st.right==='match') m++; if(st.bottom==='match') m++; } return m; }
+/* the drawn hand: it carries a ghost of the tile meant for the top middle cell from its tray slot to that cell, again and
+   again, until the first touch */
+function drawFirstHand(){ if(!P||!P.first||P.first.touched||P.intro||P.solved) return; var ti=-1, i;
+  for(i=0;i<P.tray.length;i++){ if(P.tray[i]&&P.tray[i].sol===1){ ti=i; break; } } if(ti<0) return;
+  var A=traySlotRect(ti), B=cellRect(1), u=motionOn()?((perfNow()-P.first.t0)%2400)/2400:0.5, e=u<0.15?0:(u>0.8?1:(u-0.15)/0.65); e=e*e*(3-2*e);
+  var x=A.x+A.s/2+(B.x+B.s/2-A.x-A.s/2)*e, y=A.y+A.s/2+(B.y+B.s/2-A.y-A.s/2)*e, s=LAY.cell*0.8;
+  ctx.save(); ctx.globalAlpha=0.55; drawTile(ctx, x-s/2, y-s/2, s, P.tray[ti], 0.94, null); ctx.restore();
+  ctx.save(); ctx.translate(x+s*0.12, y+s*0.08); ctx.scale(1.25,1.25);
+  ctx.fillStyle='#f3ead8'; ctx.strokeStyle='#1a2412'; ctx.lineWidth=2.2; ctx.lineJoin='round';
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0,-2); ctx.bezierCurveTo(0,-6,7,-6,7,-2); ctx.lineTo(7,16); ctx.lineTo(10,15);
+  ctx.bezierCurveTo(13,14,16,16,16,19); ctx.lineTo(18,18); ctx.bezierCurveTo(21,17,24,19,24,22); ctx.lineTo(26,21.5); ctx.bezierCurveTo(29,21,31,23,31,26);
+  ctx.lineTo(32,34); ctx.bezierCurveTo(33,42,29,48,23,52); ctx.lineTo(9,52); ctx.lineTo(-4,36); ctx.bezierCurveTo(-6,33,-5,30,-2,29); ctx.bezierCurveTo(0,28,2,29,3,31); ctx.lineTo(3,24); ctx.lineTo(0,0); ctx.closePath();
+  ctx.fill(); ctx.stroke(); ctx.restore(); }
 function freshKey(mode){
   if(!mode) return 's4';
   if(!mode.daily) return mode.key;
@@ -1076,7 +1104,8 @@ function boot(){
   document.addEventListener('gesturestart',function(e){ e.preventDefault(); });
 
   buildControlBar();
-  tap('b-play', function(){ toModes(); });
+  /* a first visit (nothing solved, first bed not yet dealt): Play deals the small bed at once, set up to be won */
+  tap('b-play', function(){ if(solvedCount()===0 && LS.get('pvx_first')!=='1'){ LS.set('pvx_first','1'); $('s-how').classList.remove('first'); startMode('s3', true); return; } toModes(); });
   tap('b-how', function(){ _howFrom='s-title'; show('s-how'); });
   tap('b-set', function(){ buildSkinRow(); show('s-set'); });
   tap('b-exit', function(){ if(window.SWS_EXIT) SWS_EXIT(); });
@@ -1084,7 +1113,7 @@ function boot(){
   if(window.SWS_IN_TWA){ var _ex=$('b-exit'); if(_ex)_ex.style.display='none'; var _in=$('b-install'); if(_in)_in.style.display='none'; var _pv=$('set-privacy'); if(_pv)_pv.style.display=''; }   /* the Play app */
   // ---- add to home screen (button stays useful even if beforeinstallprompt never fires) ----
   (function(){ var b=$('b-install'); if(!b)return;
-    if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=7').catch(function(){}); }catch(e){} }
+    if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=8').catch(function(){}); }catch(e){} }
     function standalone(){ return !!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||!!window.navigator.standalone; }
     if(standalone()){ b.style.display='none'; return; }
     var deferred=null; window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); deferred=e; });
@@ -1112,7 +1141,7 @@ function boot(){
 
   $('buildstamp').textContent='OriVex '+BUILD;
   // first-run: bounce to how-to once
-  if(!LS.get(K.seen)){ LS.set(K.seen,'1'); show('s-how'); }   // first run: actually show the how-to
+  if(!LS.get(K.seen)){ LS.set(K.seen,'1'); $('s-how').classList.add('first'); show('s-how'); }   // first run: actually show the how-to (with its picture)
   render();
 }
 

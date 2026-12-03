@@ -453,6 +453,7 @@ export class App {
     g.hooks.mismatch = () => { if (g.session.mode === 'laundry' && !this.save.seen.mismatchHint) { this.save.seen.mismatchHint = true; ui.hint('Not quite twins. Look at the cuff, the heel and the pattern.'); } };
     g.hooks.flip = () => { if (!this.save.seen.flipped) { this.save.seen.flipped = true; this.store.save(); } };
     g.hooks.binned = (e, r) => {
+      if (g.firstLoad && g.session && g.session.oddLeft() === 0) ui.retireHint('oddEnd');
       const s = g.render.project(g.physics.pose(e.id) || { x: -0.27, y: 0.1, z: -0.74 });
       if (r.reunion) { A.hush(); A.play('reunion'); ui.popup('Reunion', s.x, s.y - 30); }
       else ui.popup('Odd Bin', s.x, s.y - 20);
@@ -477,6 +478,8 @@ export class App {
         if (g.session.mode === 'laundry' && !this.save.seen.missHint) { this.save.seen.missHint = true; ui.hint('Missed balls stay on the table. Tap one to pick it up, then flick it again or tap the basket.', 0, { sticky: true, id: 'miss' }); }
       }
       this._beds();
+      // the first Load only: every pair is in and odd socks are all that is left, so say where they go
+      if (made && g.firstLoad && g.session.pairsLeft() === 0 && g.session.oddLeft() > 0) ui.hint(g.session.oddLeft() === 1 ? 'This one has no twin. Tap it, then tap the Odd Bin.' : 'These have no twin. Tap one, then tap the Odd Bin.', 8000, { exact: true, aside: true, id: 'oddEnd' });
     };
   }
 
@@ -638,7 +641,7 @@ export class App {
   openDryer() {
     const s = this.save;
     if (!s.profile.seenHowTo) {
-      this.ui.howTo(() => { s.profile.seenHowTo = true; this.store.save(); this.start({ mode: 'laundry', size: 'small' }); }, 'Start my first Load', { onCancel: () => this.showRoom() });
+      this.ui.howTo(() => { s.profile.seenHowTo = true; this.store.save(); this.start({ mode: 'laundry', size: 'small' }); }, 'Start my first Load', { onCancel: () => this.showRoom(), picture: true });
       return;
     }
     const unlocked = sizesUnlocked(s, this.data.clothesline);
@@ -684,6 +687,9 @@ export class App {
       this.ui.rushHow(pick.daily ? 'daily' : pick.sub || 'timed', () => { s.seen[howKey] = true; this.store.save(); this.start(pick); }, () => this.openDryer());
       return null;
     }
+    // THE FIRST LOAD (3 Dec 2026, the ten second rule): until a player has finished one Load, the twin of the sock in
+    // her hand glows (the Knows the drawer comfort, lent for that Load). Laundry Day only; never Rush or the Daily.
+    g.firstLoad = pick.mode === 'laundry' && !pick.daily && !((s.stats || {}).loads > 0);
     this.lastPick = pick;
     rememberPick(s.profile, pick);   // her size and her mood, for the next time the door opens (phase 0.4)
     s.lastLoad = null;               // the folded laundry on the dryer top is put away as the next Load begins (phase 8)
@@ -747,6 +753,9 @@ export class App {
     opts.arrival = dryerArrival(dryer && dryer.look);
     if (!opts.load && !pick.daily) {
       if (loads === 'bigger') opts.sizeCount = (SIZES[opts.size] || 20) + 5;
+      // THE FIRST LOAD is a small one (3 Dec 2026): four pairs and one odd sock, so a clumsy first round is won in a
+      // minute (measured: about 16 game s to reach the table, then about 7.5 a pair; five pairs ended at 52 to 53 s)
+      if (g.firstLoad) { opts.sizeCount = 4; opts.oddMax = 1; }
       if (loads === 'portal' && s.lore.includes(8)) {
         const third = this.data.heroes.find((h) => h.source === 'portal');
         if (third) opts.portalHero = third.id;

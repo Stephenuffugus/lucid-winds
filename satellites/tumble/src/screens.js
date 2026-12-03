@@ -109,6 +109,7 @@ export class Screens {
     this.ui.$('roomTitle').hidden = !on;
     this.ui.$('roomWallet').hidden = !on;
     this.ui.$('dock').hidden = !on;
+    this.ui.$('dockPlay').classList.toggle('beckon', !!on && !(this.app.save.profile || {}).seenHowTo);
     this.spots.hidden = !on;
     if (on) {
       this.g.state = 'room';

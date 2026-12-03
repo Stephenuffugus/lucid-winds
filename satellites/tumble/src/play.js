@@ -492,7 +492,7 @@ export class Play {
     // Knows the drawer: the real twin glows faintly (DESIGN 9.4)
     if (this.g.comfort('knowsTheDrawer')) {
       const mate = this.S.mateOf(e.id);
-      if (mate !== null) { const me = this.T.ents.get(mate); if (me) me.hintGlow = 0.35; }
+      if (mate !== null) { const me = this.T.ents.get(mate); if (me) me.hintGlow = this.g.firstLoad ? 1 : 0.35; }
     }
   }
 

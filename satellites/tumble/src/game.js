@@ -113,6 +113,7 @@ export class Game {
   comfort(key) {
     if (key === 'warmHands' && this.settings.warmHands) return true;
     if (FIND_COMFORTS.has(key) && (this.mode === 'rush' || this.isDaily)) return false;
+    if (key === 'knowsTheDrawer' && this.firstLoad && this.mode !== 'rush' && !this.isDaily) return true;
     return this.comforts.has(key);
   }
   // how big the sock in her hand is drawn. Warm hands is the peg; A CLOSER LOOK is the tape measure's comfort
@@ -151,6 +152,7 @@ export class Game {
       foundHeroes: opts.foundHeroes || null, recentHeroes: opts.recentHeroes || [],   // the deck (24 Sep): unfound heroes first, the last eight rest
       patternFirst: this.settings.patternFirst,
       sizeCount: opts.sizeCount,
+      oddMax: opts.oddMax,
       portalHero: opts.portalHero,
     });
     load.mode = opts.mode || load.mode;

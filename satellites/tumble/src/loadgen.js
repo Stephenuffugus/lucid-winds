@@ -159,7 +159,7 @@ export function heelDistinct(spec, a, b) {
   return true;
 }
 
-// opts: { seed, mode, size, tier, oddBin: [{ sockSeed }], heroes: [hero defs owned], patternFirst, sizeCount, gen }
+// opts: { seed, mode, size, tier, oddBin: [{ sockSeed }], heroes: [hero defs owned], patternFirst, sizeCount, gen, oddMax }
 // `gen` is the generator version the Load's new seeds are minted at (DESIGN-T2 5.1): this build's MINT_GEN unless
 // the caller says otherwise, which the Daily does, so one date is one Load on every device.
 export function generateLoad(opts) {
@@ -336,6 +336,7 @@ export function generateLoad(opts) {
   // Any odd sock whose twin already waits in the Bin is a Reunion, however it got into the Load.
   const odd = [];
   let nOdd = 1 + Math.floor(rand() * 3);
+  if (opts.oddMax) nOdd = Math.min(nOdd, opts.oddMax);   // the first Load (app.js): the draw is made either way, so the stream is the same
   const binSeeds = new Set((opts.oddBin || []).map((b) => b && b.sockSeed).filter(Boolean));
   const bin = [...binSeeds].filter((s) => !keys.has(specKey(decode(s))));
   // THE REUNION IS THE SEED'S OWN (DESIGN-T2 phase 8, tomorrow): whether this Load brings a mate home, where, and which,

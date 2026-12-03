@@ -243,6 +243,22 @@ if(!inTWA){
   /* H1 D21: while the review is up the handles hide; a bright color parks the pad handle on the pad's top edge, half
      of it above the sheet */
   html[data-hues="review"] .handle{visibility:hidden}
+  /* THE FIRST GAME (3 Dec 2026, the ten second rule): a new player's first Daily shows how close YOURS is with a bar
+     that moves with every drag, and a drawn hand points at the hue strip until the first touch. Both only appear on a
+     first visit (hues_coach); a returning player never sees them. */
+  .coachbar{display:none;align-items:center;gap:10px;margin:12px 16px 0;font-family:var(--mono);font-size:12px;color:var(--ink-dim);letter-spacing:.04em}
+  .coachbar.on{display:flex}
+  .cb-track{position:relative;flex:1;height:12px;border-radius:6px;background:var(--line);overflow:visible}
+  .cb-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:6px;background:var(--warn);transition:width .12s,background .2s}
+  .cb-fill.ok{background:var(--good)}
+  .cb-line{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:1px;background:var(--ink)}
+  .cb-pct{min-width:44px;text-align:right;font-weight:700;color:var(--ink)}
+  .coachhand{position:absolute;width:46px;height:52px;pointer-events:none;z-index:5;display:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))}
+  .coachhand.on{display:block;animation:coachslide 2.4s ease-in-out infinite}
+  @keyframes coachslide{0%,100%{transform:translateX(-46px)}50%{transform:translateX(46px)}}
+  @media (prefers-reduced-motion:reduce){.coachhand.on{animation:none}}
+  html[data-hues="review"] .coachhand{display:none}
+  @media (max-height:720px){.coachbar{margin-top:8px}.coachhand{width:36px;height:41px}}
   .lock{margin-top:0;padding:17px;border-radius:16px;font-size:15px;font-weight:700;letter-spacing:.16em;
     text-transform:uppercase;background:var(--ink);color:#0a0a0c;transition:transform .1s,opacity .2s}
   .lock:active{transform:scale(.98)}.lock:disabled{opacity:.4}
@@ -397,9 +413,11 @@ if(!inTWA){
       <div class="cell"><div class="clabel">Target</div><div class="frame bd-hairline" id="targetFrame"><div class="swatch" id="targetSwatch"></div></div></div>
       <div class="cell"><div class="clabel">Yours</div><div class="frame bd-hairline" id="yoursFrame"><div class="swatch" id="yoursSwatch"></div></div></div>
     </div>
-    <div class="controls">
+    <div class="coachbar" id="coachBar" aria-hidden="true"><span>match</span><div class="cb-track"><div class="cb-fill" id="cbFill"></div><div class="cb-line" id="cbLine"></div></div><span class="cb-pct" id="cbPct">0%</span></div>
+    <div class="controls" style="position:relative">
       <div class="pad" id="pad"><div class="handle" id="padHandle"></div></div>
       <div class="strip" id="strip"><div class="handle" id="stripHandle"></div></div>
+      <svg class="coachhand" id="coachHand" viewBox="0 0 46 52" aria-hidden="true"><path d="M19 4c0-2.2 1.8-4 4-4s4 1.8 4 4v17l2-.6c2.2-.6 4.2.8 4.6 2.8l.4 1.4 1.6-.4c2.1-.5 4 .8 4.5 2.8l.3 1.2c2-.3 3.8 1 4.2 3l1.2 6.4c1 5.4-1.2 10.8-5.6 13.8L37 52H17l-6.8-10.6-7.4-11.2c-1.2-1.8-.7-4.2 1.1-5.4 1.7-1.2 4-.8 5.3.8L15 31V4z" fill="#f3f1ec" stroke="#0a0a0c" stroke-width="2" stroke-linejoin="round"/></svg>
     </div>
     <div class="spacer"></div>
     <button class="lock" id="lockBtn">Lock it in</button>
@@ -705,6 +723,14 @@ function applyEquippedBorder(){const id=equipped();applyBorderTo(targetFrame,id)
 
 /* ===== game ===== */
 let G=null;
+/* the first game coach: a first visit only (no rules seen, no coach seen, no daily or endless on record) */
+let coachLeft=Store.g("hues_rules")!=="1"&&Store.g("hues_coach")!=="1"&&!Store.g(K.dLast)&&!Store.g(K.hi);
+const coachBar=$("coachBar"),cbFill=$("cbFill"),cbLine=$("cbLine"),cbPct=$("cbPct"),coachHand=$("coachHand");
+function coachHandAt(){const c=strip.parentNode.getBoundingClientRect(),r=strip.getBoundingClientRect();
+  coachHand.style.left=(r.left-c.left+r.width/2-coachHand.getBoundingClientRect().width/2)+"px";coachHand.style.top=(r.bottom-c.top-12)+"px";}
+function coachTouched(){if(!G||!G.coachWait)return;G.coachWait=false;coachHand.classList.remove("on");startTimer(G.cur.time);}
+function renderCoach(){if(!G||!G.coach)return;const dE=dEofHSV(G.guess,G.cur.target),pct=matchPct(dE),ok=dE<=G.cur.tol;
+  cbFill.style.width=pct+"%";cbFill.classList.toggle("ok",ok);cbPct.textContent=pct+"%";cbLine.style.left=matchPct(G.cur.tol)+"%";}
 function startGame(mode){ac(); /* resume audio on user gesture */
   let rng,rounds,lives,label,diff=Store.g(K.diff)||"normal",vseed;
   if(mode==="daily"){rng=mulberry32(dailySeed());rounds=CONFIG.roundsPerSet;lives=Infinity;label="DAILY #"+dailyNumber();diff="normal";}
@@ -712,6 +738,8 @@ function startGame(mode){ac(); /* resume audio on user gesture */
   else{rng=()=>Math.random();rounds=Infinity;lives=CONFIG.lives;label="ENDLESS · "+diff.toUpperCase();}
   G={mode,rng,rounds,lives,label,diff,score:0,level:0,idx:0,cur:null,guess:{h:0,s:0,v:0},locked:false,raf:0,endT:0,dur:0,lastSec:999,
      tiers:[],history:[],coinsRun:0,bestBeaten:false,pendingDead:false,pendingDone:false,lastRound:null,versus:mode==="versus"?{player:1,p1:0,seed:vseed}:null};
+  G.coach=coachLeft;if(coachLeft){coachLeft=false;Store.s("hues_coach","1");}
+  coachBar.classList.toggle("on",!!G.coach);
   applyEquippedBorder();show("game");nextRound();}
 function nextRound(){
   G.cur=makeRound(G.rng,G.level,G.diff);G.guess={...G.cur.start};G.locked=false;G.idx++;
@@ -720,7 +748,11 @@ function nextRound(){
   timeNum.classList.remove("danger");
   renderHUD();
   targetSwatch.style.background=rgbStr(hsv2rgb(G.cur.target.h,G.cur.target.s,G.cur.target.v));
-  renderControls();renderYours();startTimer(G.cur.time);}
+  renderControls();renderYours();
+  G.coachWait=!!(G.coach&&G.idx===1);
+  if(G.coachWait){cancelAnimationFrame(G.raf);G.dur=G.cur.time*1000;G.endT=0;timerBar.style.transform="scaleX(1)";timerBar.style.background="var(--ink)";
+    timeNum.style.color="var(--ink)";timeNum.textContent=G.cur.time.toFixed(1);coachHand.classList.add("on");coachHandAt();}
+  else{coachHand.classList.remove("on");startTimer(G.cur.time);}}
 function renderHUD(){
   $("scoreVal").textContent=G.score.toLocaleString();$("modeLabel").textContent=G.label;
   if(G.rounds===Infinity){
@@ -741,14 +773,14 @@ function renderControls(){pad.style.backgroundColor=`hsl(${G.guess.h},100%,50%)`
   padHandle.style.left=(G.guess.s*100)+"%";padHandle.style.top=((1-G.guess.v)*100)+"%";
   padHandle.style.background=rgbStr(hsv2rgb(G.guess.h,G.guess.s,G.guess.v));
   stripHandle.style.left=(G.guess.h/360*100)+"%";stripHandle.style.background=`hsl(${G.guess.h},100%,50%)`;}
-function renderYours(){yoursSwatch.style.background=rgbStr(hsv2rgb(G.guess.h,G.guess.s,G.guess.v));}
+function renderYours(){yoursSwatch.style.background=rgbStr(hsv2rgb(G.guess.h,G.guess.s,G.guess.v));renderCoach();}
 
 /* a tap on LOCK IT IN within 300 ms of letting go of the pad or the strip is a thumb that slipped, not a lock (his 18 Oct note) */
 let lastDragEnd=0;
 function bindDrag(el,onMove){let active=false;
   const handle=e=>{const r=el.getBoundingClientRect();
     onMove(Math.min(Math.max((e.clientX-r.left)/r.width,0),1),Math.min(Math.max((e.clientY-r.top)/r.height,0),1));};
-  el.addEventListener("pointerdown",e=>{if(G&&G.locked)return;active=true;el.setPointerCapture(e.pointerId);handle(e);e.preventDefault();});
+  el.addEventListener("pointerdown",e=>{if(G&&G.locked)return;coachTouched();active=true;el.setPointerCapture(e.pointerId);handle(e);e.preventDefault();});
   el.addEventListener("pointermove",e=>{if(active)handle(e);});
   el.addEventListener("pointerup",()=>{if(active)lastDragEnd=performance.now();active=false;});el.addEventListener("pointercancel",()=>active=false);}
 bindDrag(pad,(x,y)=>{G.guess.s=x;G.guess.v=1-y;padHandle.style.left=(x*100)+"%";padHandle.style.top=(y*100)+"%";
@@ -772,7 +804,8 @@ const SQ=["⬛","🟨","🟩"];const tierFor=dE=>dE<=CONFIG.tiers.gold?2:dE<=CON
 function lockGuess(timeout){if(G.locked)return;G.locked=true;cancelAnimationFrame(G.raf);lockBtn.disabled=true;
   HUES_PLAYED=true;   /* H1 D01: the next return to the menu is a break where a new song may be shown */
   timeNum.classList.remove("danger");
-  const dE=dEofHSV(G.guess,G.cur.target),left=Math.max(0,(G.endT-performance.now())/1000);
+  if(G.coachWait){G.coachWait=false;coachHand.classList.remove("on");}
+  const dE=dEofHSV(G.guess,G.cur.target),left=G.endT?Math.max(0,(G.endT-performance.now())/1000):0;
   const S=CONFIG.score,tol=G.cur.tol,acc=Math.max(0,1-dE/tol),speed=left/G.cur.time,passed=dE<=tol;
   const fine=Math.max(S.fineFloor,tol*S.fineFactor);
   let base=Math.round(acc*acc*S.baseWeight),lockB=0,precB=0,spdB=0;
@@ -1133,7 +1166,7 @@ window._sbCapEarn=function(n,tag){
   // in the portal so it's easy to find; the tap gives the right instructions.)
   var ib=document.getElementById('installLink');
   if(ib){
-    if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261021b').catch(function(){}); /* Hues' own worker (sw.js), bump both stamps together */ }catch(e){} }
+    if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261203a').catch(function(){}); /* Hues' own worker (sw.js), bump both stamps together */ }catch(e){} }
     var standalone=!!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||!!window.navigator.standalone;
     if(standalone||window.SWS_IN_TWA){ ib.style.display='none'; } /* the Play app is already installed */
     else{
