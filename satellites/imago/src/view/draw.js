@@ -1,5 +1,5 @@
 // M1's plain renderer. Reads the state and the animations; changes nothing.
-import { U, COLS, ROWS, FAMS, hasLegs, litMap } from '../sim/index.js';
+import { U, COLS, ROWS, FAMS, hasLegs, litMap, wetMap, rainCells, cellAt } from '../sim/index.js';
 import { tableXY, windowXY, depthScale, cellRect } from './project.js';
 import { FIG_W } from './layout.js';
 
@@ -81,8 +81,9 @@ export function drawForm(ctx, o, x, y, s, phase) {
       ctx.fillStyle = o.pay && o.pay.length ? '#F2E5C7' : '#2A2220'; ctx.fillRect(dx0 + dw * 0.25, dy0 + dh * 0.15, dw * 0.5, dh * 0.3);
       ctx.fillStyle = '#E7B943'; ctx.beginPath(); ctx.arc(dx0 + dw * 0.8, dy0 + dh * 0.6, Math.max(1, s * 0.025), 0, 7); ctx.fill();
     }
+    drawVariantM6b(ctx, o, s); // M6b: trousers, a coat
     ctx.restore();
-  } else { FORMS[o.fam](ctx, s, fill, o.variant); markGlyph(ctx, o.mark, 0.14 * s, -0.42 * s, s); }
+  } else { FORMS[o.fam](ctx, s, fill, o.variant); drawVariantM6b(ctx, o, s); markGlyph(ctx, o.mark, 0.14 * s, -0.42 * s, s); }
   ctx.restore();
 }
 function drawFixtureUpright(ctx, o, s) {
@@ -99,7 +100,9 @@ function drawFixtureUpright(ctx, o, s) {
     ctx.beginPath(); ctx.ellipse(0, -0.25 * s, 0.14 * s, 0.2 * s, 0, 0, 7); fillStroke(ctx, TINT.Egg, 1);
     ctx.beginPath(); ctx.moveTo(-0.42 * s, -0.22 * s); ctx.quadraticCurveTo(0, 0.12 * s, 0.42 * s, -0.22 * s); ctx.lineTo(0.3 * s, -0.05 * s); ctx.lineTo(-0.3 * s, -0.05 * s); ctx.closePath();
     fillStroke(ctx, '#9A7B55', Math.max(1, s * 0.05));
-  } else if (k === 'Rib Fence') {
+  } else if (k === 'Yolk Sun') drawYolkSun(ctx, s);
+  else if (drawFixtureM6b(ctx, o, s)) { /* M6b: Bloom, Potato's Breath */ }
+  else if (k === 'Rib Fence') {
     ctx.lineCap = 'round';
     for (const [lw, col] of [[Math.max(3, s * 0.14), INK], [Math.max(1.5, s * 0.08), TINT.Bone]]) {
       ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.beginPath();
@@ -151,6 +154,7 @@ export function drawCounter(ctx, o, x, y, d) {
   const f = o.fam === 'Walker' ? baseFam(o) : o.fam;
   const fill = legged ? TINT[o.lineage[0][0]] : TINT[o.fam];
   glyph(ctx, f, d, fill, o.variant || (o.fam === 'Walker' ? (o.lineage[o.lineage.length - 2] || [])[1] : ''));
+  if (o.variant) { ctx.save(); ctx.translate(0, GLYPH_MID[f] * d * 0.62); drawVariantM6b(ctx, o, d * 0.62); ctx.restore(); } // M6b: trousers, a boat, a coat
   if (o.mark >= 0) markGlyph(ctx, o.mark, r * 0.62, -r * 0.62, d * 0.9);
   ctx.restore();
 }
@@ -171,6 +175,9 @@ export function drawTile(ctx, o, x, y, d, cw) {
 export function drawVisitorPiece(ctx, v, x, y, d, wobble) {
   ctx.save(); ctx.translate(x, y + Math.sin(wobble * 20) * wobble * 2);
   const r = d / 2;
+  if (v.kind === 'twins') { ctx.restore(); drawTwinPiece(ctx, S0, v, x, y, d, wobble); return; }
+  if (v.kind === 'weather') { ctx.restore(); drawWeatherPiece(ctx, S0, v, x, y, d, wobble); return; } // night five
+  if (v.kind === 'tide') { ctx.restore(); if (v.state !== 'husk') drawTidePiece(ctx, v, x, y, d, wobble, d / 0.92); return; } // M6b: its husk is the pond (drawWater)
   if (v.state === 'husk' && v.kind === 'moths') { ctx.restore(); drawLamp(ctx, x, y + d * 0.3, d * 0.8, true, false); return; }
   if (v.state === 'husk') {
     ctx.globalAlpha = 0.85;
@@ -208,6 +215,8 @@ export function drawUsher(ctx, v, x, y, s, phase, wobble, husk) {
 export const tint = TINT;
 // ---------- M4: the lamp, the Moth Choir, the hand from the room above ----------
 // a lamp: a thin post and a round glass head; `on` lights the glass
+// the lamp as the room's own thing: the baked brass lamp in the 3D look, the flat one otherwise
+function lampAt(ctx, x, y, s, on, bent) { if (!(TOYWIN && drawProp(ctx, TOYWIN, 2, x, y + s * 0.05, s * 0.95, s * 1.12, on ? 1 : 0, bent))) drawLamp(ctx, x, y, s, on, bent); }
 export function drawLamp(ctx, x, y, s, on, bent) {
   ctx.save(); ctx.translate(x, y);
   ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, s * 0.07); ctx.lineCap = 'round';
@@ -252,6 +261,7 @@ function drawSkyHand(ctx, S, L, V, h) {
 
 // ---------- the whole screen ----------
 import { becomeP, wobbleOf, glowOf, stubOf, shakeOf } from './anim.js';
+import { drawBoard, drawPieces, drawSlotPiece, drawFinger, drawProp, drawVisitorSlot, LIT } from './table3d.js'; // the table in the 3D look: a wooden board and baked pieces
 const lerp = (a, b, p) => a + (b - a) * p;
 function posOf(V, id, x, z) {
   const p = V.prev.get(id);
@@ -295,7 +305,10 @@ function skyOf(S, V) {
   return LIGHT.dusk.map((c, i) => mix(c, LIGHT.night[i], e));
 }
 
+let TOYWIN = null; // the 3D window while its look is on: flat drawings ask it for the baked piece instead
+let S0 = null; // the night being drawn, for drawVisitorPiece's twins (its signature has no state)
 export function drawScene(ctx, S, L, V) {
+  S0 = S; TOYWIN = V.win3d && V.win3d.mini ? V.win3d : null;
   const { W, H, cw, ch, sy, sill, view } = L;
   ctx.clearRect(0, 0, W, H);
   // window: the plain at night, deeper rows darker; at dawn it warms
@@ -312,27 +325,35 @@ export function drawScene(ctx, S, L, V) {
   ctx.strokeStyle = 'rgba(39,36,44,0.12)'; ctx.lineWidth = 1;
   for (let r = 1; r < ROWS; r++) { const y = sy - sill / 2 - r * L.wch; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
   }
-  // table: paper with a fine grid
+  // table: paper with a fine grid (in the 3D look: a dark wooden board inlaid with the squares)
+  const toy = !!(V.win3d && V.win3d.mini);
+  if (toy) drawBoard(ctx, L);
+  else {
   ctx.fillStyle = PAPER; ctx.fillRect(0, L.tableTop, W, view);
   ctx.strokeStyle = 'rgba(39,36,44,0.16)';
   for (let c = 1; c < COLS; c++) { ctx.beginPath(); ctx.moveTo(c * cw, L.tableTop); ctx.lineTo(c * cw, L.tableBottom); ctx.stroke(); }
   for (let r = 1; r < ROWS; r++) { ctx.beginPath(); ctx.moveTo(0, L.tableTop + r * ch); ctx.lineTo(W, L.tableTop + r * ch); ctx.stroke(); }
+  }
   // light: a pale wash on every lit cell, in the window and on the table (M4)
   const lit = litMap(S);
-  ctx.fillStyle = 'rgba(255,238,175,0.32)';
+  ctx.fillStyle = toy ? LIT : 'rgba(255,238,175,0.32)';
   for (let c = 0; c < 56; c++) if (lit[c]) {
     const [x, y, w, h] = cellRect(L, c, 'table'); ctx.fillRect(x, y, w, h);
     if (!V.win3d) { const [wx, wy, ww, wh] = cellRect(L, c, 'window'); ctx.fillRect(wx, wy, ww, wh); }
   }
+  drawWater(ctx, S, L, V); // M6b: wet cells, rain, ponds
   // ground fixtures: Yesterday's Doormat (round three). Window: one flat yolk mat lying on the ground across its cells, a low
   // parallelogram with an ink rim and a fringe at each end. Table: a square mat tile in each cell. Both carry two clock hands.
   const mats = {};
   for (let c = 0; c < 56; c++) if (S.ter[c].k === 'fix') { const id = S.ter[c].id; (mats[id] = mats[id] || []).push(c); }
   for (const id in mats) {
     const cells = mats[id];
+    if (drawGroundM6a(ctx, S, L, V, id, cells, toy)) continue; // M6a: Salt, Welcome Tongue, The Apology
+    if (drawPreviousVersion(ctx, S, L, V, id, cells, toy)) continue; // it was drawn as a Doormat, clock and all (seen in a still, 3 Dec)
+    if (drawGroundM6b(ctx, S, L, V, id, cells)) continue; // M6b: Coral
     if (S.things[id].fix.effect === 'chalk') {
       // a Chalk Line: a white chalk stroke along its cells, on the table and in the flat window
-      ctx.save(); ctx.strokeStyle = '#F7F3EA'; ctx.lineCap = 'round'; ctx.setLineDash([7, 3]);
+      ctx.save(); ctx.strokeStyle = toy ? 'rgba(244,240,228,0.5)' : '#F7F3EA'; ctx.lineCap = 'round'; ctx.setLineDash(toy ? [5, 4] : [7, 3]);
       for (const where of (V.win3d ? ['table'] : ['table', 'window'])) {
         const [x0, y0, , h0] = cellRect(L, cells[0], where), [x1, , w1] = cellRect(L, cells[cells.length - 1], where);
         ctx.lineWidth = where === 'table' ? 4 : 3; ctx.beginPath(); ctx.moveTo(x0 + 6, y0 + h0 * 0.62); ctx.lineTo(x1 + w1 - 6, y0 + h0 * 0.58); ctx.stroke();
@@ -342,7 +363,9 @@ export function drawScene(ctx, S, L, V) {
     for (const c of cells) {
       const [x, y, w, h] = cellRect(L, c, 'table');
       const m = Math.min(w, h) - 8, mx = x + (w - m) / 2, my = y + (h - m) / 2;
-      ctx.fillStyle = YOLK; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.fillRect(mx, my, m, m); ctx.strokeRect(mx, my, m, m);
+      // on the dark board the mat is woven straw with a dark edge, not a bright paper square
+      ctx.fillStyle = toy ? '#B48C44' : YOLK; ctx.strokeStyle = toy ? '#4A3118' : INK; ctx.lineWidth = 1.5; ctx.fillRect(mx, my, m, m); ctx.strokeRect(mx, my, m, m);
+      if (toy) { ctx.save(); ctx.strokeStyle = 'rgba(74,49,24,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); for (let k = 1; k < 5; k++) { const fy = my + m * k / 5; ctx.moveTo(mx + 2, fy); ctx.lineTo(mx + m - 2, fy); } ctx.stroke(); ctx.restore(); }
       ctx.lineWidth = 1; ctx.beginPath();
       for (let k = 1; k < 6; k++) { const fx = mx + m * k / 6; ctx.moveTo(fx, my); ctx.lineTo(fx, my - 3); ctx.moveTo(fx, my + m); ctx.lineTo(fx, my + m + 3); }
       ctx.stroke();
@@ -364,7 +387,7 @@ export function drawScene(ctx, S, L, V) {
     if (t.owner.k === 'world') {
       if (t.fix && t.fix.layer === 'ter') continue;
       const [x0, z0] = anchorXZ(S, t);
-      const [x, z] = t.mode === 'walk' ? posOf(V, id, x0, z0) : [x0, z0];
+      const [x, z] = t.mode === 'walk' || t.mode === 'glide' ? posOf(V, id, x0, z0) : [x0, z0]; // night five: a blown Thing glides
       items.push({ k: 't', t, x, z });
     } else if (t.owner.k === 'flight') items.push({ k: 'f', t, f: S.flights.find((f) => f.id === id) });
   }
@@ -387,8 +410,11 @@ export function drawScene(ctx, S, L, V) {
     if (it.k === 'v') {
       const s = cw * FIG_W * sc;
       if (husk(it)) { ctx.save(); ctx.globalAlpha = 0.5; }
-      shadow(ctx, px, py, s * 1.4);
-      if (it.v.kind === 'moths') drawMoths(ctx, it.v, px, py, s, V.now / 300 + it.v.id, husk(it));
+      if (!(it.v.kind === 'tide' && husk(it))) shadow(ctx, px, py, s * (it.v.kind === 'tide' ? 2.6 : 1.4)); // a pond has no shadow
+      if (it.v.kind === 'twins') drawTwin(ctx, S, it.v, px, py, s, it.v.state === 'walk' ? it.z / U * 6 : 0, wobbleOf(V.anim, it.v.id, V.now), husk(it));
+      else if (it.v.kind === 'tide') { if (!husk(it)) drawTide(ctx, it.v, px, py, s, wobbleOf(V.anim, it.v.id, V.now), cw * sc); } // M6b
+      else if (it.v.kind === 'weather') drawWeather(ctx, it.v, px, py, s, V.now / 200, wobbleOf(V.anim, it.v.id, V.now), husk(it), S); // night five
+      else if (it.v.kind === 'moths') drawMoths(ctx, it.v, px, py, s, V.now / 300 + it.v.id, husk(it));
       else drawUsher(ctx, it.v, px, py, s, it.v.state === 'walk' ? it.z / U * 6 : 0, wobbleOf(V.anim, it.v.id, V.now), husk(it));
       if (husk(it)) ctx.restore();
     } else {
@@ -405,6 +431,11 @@ export function drawScene(ctx, S, L, V) {
   const d = pieceSize(L), dv = visitorPieceSize(L);
   const vis = items.filter((it) => it.k === 'v' && it.v.state === 'walk');
   const things = items.filter((it) => it.k === 't').sort((a, b) => (b.t.fix ? 1 : 0) - (a.t.fix ? 1 : 0));
+  if (toy) drawPieces(ctx, S, L, V, items, {
+    thing: (it, px, py) => thingAt(ctx, V, it.t, px, py, d, 0, cw),
+    visitor: (it, px, py) => drawVisitorPiece(ctx, it.v, px, py, dv, 0),
+  });
+  else {
   // husks are landmarks: drawn first, under whatever rests on or near them
   for (const it of items) if (it.k === 'v' && it.v.state === 'husk') { const [px, py] = tableXY(L, it.x, Math.min(it.z, 8 * U - U / 2)); drawVisitorPiece(ctx, it.v, px, py, dv, 0); }
   for (const it of things) {
@@ -420,10 +451,11 @@ export function drawScene(ctx, S, L, V) {
     thingAt(ctx, V, it.t, px, py, d, 0, cw);
   }
   for (const it of vis) { const [px, py] = tableXY(L, it.x, Math.min(it.z, 8 * U - U / 2)); ctx.save(); if (it.v.kind === 'moths' && !it.v.solid) ctx.globalAlpha = 0.35; drawVisitorPiece(ctx, it.v, px, py, dv, wobbleOf(V.anim, it.v.id, V.now)); ctx.restore(); }
+  }
   // the lamp where it stands: on the table and in the window
   if (S.lamp && S.lamp.cell >= 0 && !(V.drag && V.drag.active && V.drag.from === 'lamp')) {
     const on = !S.tools.lamp.sat.length, [x, y, w, h] = cellRect(L, S.lamp.cell, 'table');
-    drawLamp(ctx, x + w * 0.8, y + h * 0.85, h * 0.75, on, S.lamp.bent);
+    lampAt(ctx, x + w * 0.8, y + h * 0.85, h * 0.75, on, S.lamp.bent);
   }
   ctx.restore();
   if (!V.win3d && S.lamp && S.lamp.cell >= 0) { const c = S.lamp.cell, [px, py] = windowXY(L, (c % 7 + 0.8) * U, (Math.trunc(c / 7) + 0.3) * U); drawLamp(ctx, px, py, L.cw * 0.7 * depthScale((Math.trunc(c / 7) + 0.3) * U), !S.tools.lamp.sat.length, S.lamp.bent); }
@@ -445,18 +477,25 @@ export function drawScene(ctx, S, L, V) {
       ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * (where === 'table' ? 0.5 : 0.8), w * (0.25 + p * 0.4), h * (0.2 + p * 0.3), 0, 0, 7); ctx.stroke(); ctx.restore();
     }
   }
+  drawM6a(ctx, S, L, V);
+  drawM6b(ctx, S, L, V);
+  drawN5(ctx, S, L, V); // night five: gusts, whistles, the weathervane's marker
   drawSill(ctx, S, L, V);
+  drawLatchSitter(ctx, S, L, V);
   drawGuests(ctx, S, L, V);
   drawTrays(ctx, S, L, V);
+  drawFingerToken(ctx, S, L, V);
+  drawGlassToken(ctx, S, L, V);
+  drawBreathToken(ctx, S, L, V);
   // flights over everything: falling from the sky in the window, arcing from the tray on the table
   for (const it of items) if (it.k === 'f' && it.f) drawFlight(ctx, S, L, V, it.t, it.f);
   drawAim(ctx, S, L, V);
   drawTeach(ctx, S, L, V);
   // the one line of words, below the trays
-  ctx.fillStyle = 'rgba(242,229,199,0.55)'; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  if (V.footLine) ctx.fillText(V.footLine, W / 2, L.footY + (L.H - L.footY) / 2);
+  drawStrip(ctx, S, L, V);
   // the night's number (the flat build has no clock face: it sits at the left of the bottom strip, and on the sky)
-  if (!S.over) { ctx.fillStyle = 'rgba(242,229,199,0.8)'; ctx.font = '600 13px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('Night ' + S.night, 12, L.footY + (L.H - L.footY) / 2); }
+  if (!V.coach) lastCoach = null;
+  if (!S.over && !V.coach) { ctx.fillStyle = 'rgba(242,229,199,0.8)'; ctx.font = '600 13px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('Night ' + S.night, 12, L.footY + (L.H - L.footY) / 2); }
 }
 
 // two tiny clock hands on a small paper dial (ten past ten, so they never read as a letter); `flat` squashes the dial onto the ground
@@ -482,7 +521,10 @@ function drawFlight(ctx, S, L, V, t, f) {
   const [sx, syy] = slotCentre(L, f.from === 'sack' ? 'tool' : 'shelf', f.from === 'sack' ? 0 : f.from);
   // table: an arc from the tray, its shadow already on the target
   ctx.save(); ctx.globalAlpha = 0.25 + 0.5 * p; ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(tx, tyT + 2, s * 0.32 * (0.4 + 0.6 * p), s * 0.2, 0, 0, 7); ctx.fill(); ctx.restore();
-  drawCounter(ctx, t, lerp(sx, tx, p), lerp(syy, tyT, p) - Math.sin(p * Math.PI) * L.ch * 2, pieceSize(L) * (1 + 0.35 * Math.sin(p * Math.PI)));
+  { // in the 3D look what flies over the table is the piece itself, not a paper counter
+    const fx = lerp(sx, tx, p), fy = lerp(syy, tyT, p) - Math.sin(p * Math.PI) * L.ch * 2, fs = pieceSize(L) * (1 + 0.35 * Math.sin(p * Math.PI));
+    if (!(V.win3d && V.win3d.mini && drawSlotPiece(ctx, V.win3d, t, fx, fy + fs * 0.45, fs * 1.25, fs * 1.25))) drawCounter(ctx, t, fx, fy, fs);
+  }
   // window: it falls out of the sky onto the same column
   if (V.win3d) return;
   const ws = L.cw * 0.62 * sc;
@@ -494,12 +536,20 @@ function drawFlight(ctx, S, L, V, t, f) {
 function drawSill(ctx, S, L, V) {
   const { W, sy, sill, house } = L;
   const y0 = sy - sill / 2;
+  if (V.win3d && V.win3d.mini) { // the 3D look: a wooden sill whose lip catches the room's lamp, a shadow where the table meets it
+    const g = ctx.createLinearGradient(0, y0, 0, y0 + sill); g.addColorStop(0, '#93683D'); g.addColorStop(0.22, '#7A5431'); g.addColorStop(1, '#4C321E');
+    ctx.fillStyle = g; ctx.fillRect(0, y0, W, sill);
+    ctx.fillStyle = 'rgba(255,226,170,0.42)'; ctx.fillRect(0, y0, W, 1.5);
+    ctx.fillStyle = 'rgba(12,6,3,0.5)'; ctx.fillRect(0, y0 + sill - 2.5, W, 2.5);
+  } else {
   ctx.fillStyle = '#7B5236'; ctx.fillRect(0, y0, W, sill);
   ctx.fillStyle = '#5E3D28'; ctx.fillRect(0, y0, W, 3); ctx.fillRect(0, y0 + sill - 3, W, 3);
+  }
   const waiting = S.guests.length > 0 && !S.latchOpen;
   if (waiting) { const k = 0.35 + 0.25 * Math.sin(V.now / 250); ctx.fillStyle = `rgba(231,185,67,${k})`; ctx.fillRect(0, y0 + 3, W, sill - 6); }
   if (S.latchOpen) { ctx.fillStyle = 'rgba(231,185,67,0.85)'; ctx.fillRect(0, y0 + sill / 2 - 2, W, 4); }
   // the model house over column 3: roof, walls, a window that is shut or open
+  if (TOYWIN && drawProp(ctx, TOYWIN, 4, house.x + house.w / 2, y0 + sill - 1, house.w * 0.74, sill * 1.2, S.latchOpen ? 1 : 0, false)) return; // the 3D look: a small house of its own, its window lit while the latch is open
   const hx = house.x + house.w * 0.18, hw = house.w * 0.64, hy = y0 + 4, hh = sill - 8;
   ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
   ctx.fillRect(hx, hy + hh * 0.35, hw, hh * 0.65); ctx.strokeRect(hx, hy + hh * 0.35, hw, hh * 0.65);
@@ -513,7 +563,7 @@ function drawGuests(ctx, S, L, V) {
   const order = [3, 2, 4];
   const y = L.sy - L.sill / 2 - 2;
   for (let i = Math.min(3, S.guests.length) - 1; i >= 0; i--) {
-    if (V.win3d) break;
+    if (V.win3d && V.win3d.peep()) break; // the 3D window shows them in peepholes of its own (if that small program could not be built, they are drawn here, flat)
     const t = S.things[S.guests[i]];
     // the knock: its own rhythm, a lean toward the glass for each tap, then a rest
     const beat = knockLean(t.knock, (V.now + t.id * 977) % 3600);
@@ -523,12 +573,23 @@ function drawGuests(ctx, S, L, V) {
     if (beat > 0.6) { ctx.strokeStyle = PAPER; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + s * 0.35, y - s * 0.5); ctx.lineTo(x + s * 0.5, y - s * 0.6); ctx.moveTo(x + s * 0.36, y - s * 0.38); ctx.lineTo(x + s * 0.54, y - s * 0.38); ctx.stroke(); }
   }
   // more than three waiting: the count of the rest in a small paper tab, ink on paper (round three)
-  if (S.guests.length > (V.win3d ? 5 : 3)) {
-    const txt = '+' + (S.guests.length - (V.win3d ? 5 : 3));
+  if (S.guests.length > 3) {
+    const txt = '+' + (S.guests.length - 3);
     ctx.font = '600 15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const tw = Math.max(26, ctx.measureText(txt).width + 12), th = 22, tx = 5.5 * L.cw - tw / 2, ty = y - th - 4;
+    const tw = Math.max(26, ctx.measureText(txt).width + (V.win3d && V.win3d.mini ? 18 : 12)), th = 22, tx = 5.5 * L.cw - tw / 2, ty = y - th - 4;
+    if (V.win3d && V.win3d.mini) { // the 3D look: a small brass plate screwed to the frame, its number engraved
+      const g = ctx.createLinearGradient(0, ty, 0, ty + th); g.addColorStop(0, '#D9B463'); g.addColorStop(0.5, '#B58A3A'); g.addColorStop(1, '#8A6527');
+      ctx.fillStyle = 'rgba(10,6,3,0.45)'; ctx.beginPath(); ctx.rect(tx + 1, ty + 2, tw, th); ctx.fill();
+      ctx.fillStyle = g; ctx.beginPath(); ctx.rect(tx, ty, tw, th); ctx.fill();
+      ctx.strokeStyle = 'rgba(60,38,12,0.9)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,240,200,0.55)'; ctx.fillRect(tx + 4, ty + 1.5, tw - 8, 1);
+      ctx.fillStyle = 'rgba(50,30,10,0.8)'; for (const sx of [tx + 3.5, tx + tw - 3.5]) { ctx.beginPath(); ctx.arc(sx, ty + th / 2, 1.1, 0, 7); ctx.fill(); }
+      ctx.fillStyle = 'rgba(255,236,190,0.5)'; ctx.fillText(txt, tx + tw / 2, ty + th / 2 + 2);
+      ctx.fillStyle = '#2E1C0A'; ctx.fillText(txt, tx + tw / 2, ty + th / 2 + 1);
+    } else {
     ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.fillRect(tx, ty, tw, th); ctx.strokeRect(tx, ty, tw, th);
     ctx.fillStyle = INK; ctx.fillText(txt, tx + tw / 2, ty + th / 2 + 1);
+    }
   }
 }
 function knockLean(knock, ms) {
@@ -538,8 +599,17 @@ function knockLean(knock, ms) {
 }
 function drawTrays(ctx, S, L, V) {
   const { W, cw, tray, shelfY, toolY } = L;
+  const toy = !!(V.win3d && V.win3d.mini);
+  if (toy) { // the 3D look: the shelf is a dark niche in the same wood as the table, its board catching the lamp
+    const g = ctx.createLinearGradient(0, shelfY, 0, shelfY + tray); g.addColorStop(0, '#1E140E'); g.addColorStop(1, '#2E2017');
+    ctx.fillStyle = '#2A1D15'; ctx.fillRect(0, shelfY, W, tray * 2 + 30);
+    ctx.fillStyle = g; ctx.fillRect(0, shelfY, W, tray - 5);
+    const b = ctx.createLinearGradient(0, shelfY + tray - 6, 0, shelfY + tray); b.addColorStop(0, '#8A6038'); b.addColorStop(1, '#4C321E');
+    ctx.fillStyle = b; ctx.fillRect(0, shelfY + tray - 6, W, 6);
+  } else {
   ctx.fillStyle = '#3A2F2A'; ctx.fillRect(0, shelfY, W, tray * 2 + 30);
   ctx.fillStyle = '#5E3D28'; ctx.fillRect(0, shelfY + tray - 5, W, 5);
+  }
   const sat = S.tools.shelf.sat.length > 0;
   const bent = S.shelf.length > 7;
   for (let i = 0; i < 7; i++) {
@@ -559,12 +629,13 @@ function drawTrays(ctx, S, L, V) {
   for (let i = 0; i < S.shelf.length; i++) {
     const dx = shakeOf(V.anim, 'shelf', i, V.now);
     const [bx, by] = slotBox(L, i);
-    const x = bx + dx, y = by;
+    const held = V.hold === i, x = bx + dx, y = by - (held ? 6 : 0);
+    if (held) heldRing(ctx, x, y, cw, tray);
     const glow = glowOf(V.anim, i, V.now);
     if (glow) { ctx.fillStyle = `rgba(231,185,67,${0.6 * glow})`; ctx.fillRect(x + 3, y + 3, cw - 6, tray - 10); }
     ctx.strokeStyle = 'rgba(242,229,199,0.22)'; ctx.lineWidth = 1; ctx.strokeRect(x + 3.5, y + 3.5, cw - 7, tray - 12);
     const id = S.shelf[i];
-    if (id && !(V.drag && V.drag.active && V.drag.from === i)) { const s = Math.min(cw, tray) * 0.62; drawForm(ctx, S.things[id], x + cw / 2, y + tray - 12, s, 0); }
+    if (id && !(V.drag && V.drag.active && V.drag.from === i)) { const s = Math.min(cw, tray) * 0.62; if (!(toy && drawSlotPiece(ctx, V.win3d, S.things[id], x + cw / 2, y + tray - 9, cw * 0.84, tray * 0.76))) drawForm(ctx, S.things[id], x + cw / 2, y + tray - 12, s, 0); }
   }
   // a Spare Room's tell: the slot it points at, ringed in its warning colour
   if (telling && telling.gTell.slot >= 0) { const [bx, by] = slotBox(L, telling.gTell.slot); ctx.strokeStyle = '#E7B943'; ctx.lineWidth = 3; ctx.setLineDash([6, 4]); ctx.strokeRect(bx + 2, by + 2, cw - 4, tray - 8); ctx.setLineDash([]); }
@@ -579,20 +650,27 @@ function drawTrays(ctx, S, L, V) {
   }
   if (S.night >= 2) {
     // the lamp token in the tool row's column 1: lit when it stands on the board, dark under a sitting Moth Choir
-    const lx = LAMP_COL * cw, sat = S.tools.lamp.sat.length > 0;
-    ctx.fillStyle = 'rgba(242,229,199,0.08)'; ctx.fillRect(lx + 4, toolY + 4, cw - 8, tray - 8);
-    drawLamp(ctx, lx + cw / 2, toolY + tray - 8, tray * 0.7, S.lamp.cell >= 0 && !sat, S.lamp.bent);
+    const lx = LAMP_COL * cw, sat = S.tools.lamp.sat.length > 0, lift = V.hold === 'lamp' ? 6 : 0;
+    ctx.fillStyle = 'rgba(242,229,199,0.08)'; ctx.fillRect(lx + 4, toolY + 4 - lift, cw - 8, tray - 8);
+    if (lift) heldRing(ctx, lx, toolY - lift, cw, tray);
+    newTool(ctx, S, L, V, LAMP_COL, 2);
+    lampAt(ctx, lx + cw / 2, toolY + tray - 8 - lift, tray * 0.7, S.lamp.cell >= 0 && !sat, S.lamp.bent);
     if (sat) { ctx.fillStyle = 'rgba(20,18,26,0.55)'; ctx.fillRect(lx + 3, toolY + 3, cw - 6, tray - 6); drawMoths(ctx, S.visitors[S.tools.lamp.sat[0]], lx + cw / 2, toolY + tray, tray * 0.6, V.now / 300, false); }
   }
+  // night one, until the first throw: the sack's own square glows, the way a new tool's does, so the one thing to touch is plain
+  if (S.night === 1 && S.stats.throws === 0 && !S.over && V.hold !== 'sack') { const k = 0.2 + 0.16 * Math.sin(V.now / 260); ctx.save(); ctx.fillStyle = `rgba(231,185,67,${k})`; ctx.fillRect(3, toolY + 3, cw - 6, tray - 6); ctx.strokeStyle = 'rgba(231,185,67,0.85)'; ctx.lineWidth = 2; ctx.strokeRect(3.5, toolY + 3.5, cw - 7, tray - 7); ctx.restore(); }
   const dx = shakeOf(V.anim, 'tool', 0, V.now);
-  drawSack(ctx, cw / 2 + dx, toolY + tray / 2, Math.min(cw, tray) * 0.8, S, L);
+  if (V.hold === 'sack') heldRing(ctx, dx, toolY - 6, cw, tray);
+  drawSack(ctx, cw / 2 + dx, toolY + tray / 2 - (V.hold === 'sack' ? 6 : 0), Math.min(cw, tray) * 0.8, S, L);
   if (sat) for (const vid of S.tools.shelf.sat) { const v = S.visitors[vid]; ctx.save(); ctx.fillStyle = 'rgba(20,18,26,0.45)'; ctx.fillRect(0, shelfY, W, tray); ctx.restore(); drawUsher(ctx, v, 3.5 * cw, shelfY + tray - 2, tray * 0.62, 0, wobbleOf(V.anim, vid, V.now), false); }
 }
 function drawSack(ctx, x, y, s, S) {
   ctx.save(); ctx.translate(x, y);
+  if (!(TOYWIN && drawProp(ctx, TOYWIN, 1, 0, 0.5 * s, s * 1.04, s * 1.12))) {
   ctx.beginPath(); ctx.moveTo(-0.32 * s, 0.4 * s); ctx.quadraticCurveTo(-0.45 * s, -0.1 * s, -0.2 * s, -0.25 * s); ctx.lineTo(0.2 * s, -0.25 * s); ctx.quadraticCurveTo(0.45 * s, -0.1 * s, 0.32 * s, 0.4 * s); ctx.closePath();
   ctx.fillStyle = '#B79C72'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
   lumpy(ctx, 0.02 * s, -0.3 * s, 0.17 * s, 0.11 * s); ctx.fillStyle = TINT.Tuber; ctx.fill(); ctx.stroke();
+  }
   // recovery: a ring that closes as the sack is ready again
   const left = S.throwReadyAt - S.tick;
   if (left > 0) { ctx.strokeStyle = 'rgba(242,229,199,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0.05 * s, 0.52 * s, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - left / 24)); ctx.stroke(); }
@@ -600,8 +678,10 @@ function drawSack(ctx, x, y, s, S) {
 }
 function drawAim(ctx, S, L, V) {
   const d = V.drag;
+  if (V.hold !== null && V.hold !== undefined && !(d && d.active)) heldTicks(ctx, L);
   if (!d || !d.active) return;
   ctx.save();
+  if (V.preview) drawPreview(ctx, S, L, V, V.preview);
   if (d.cell >= 0) {
     const [tx, ty, tw, th] = cellRect(L, d.cell, 'table'), [wx, wy, ww, wh] = cellRect(L, d.cell, 'window');
     ctx.strokeStyle = VERM; ctx.lineWidth = 2.5; ctx.strokeRect(tx + 1, ty + 1, tw - 2, th - 2); if (!V.win3d) ctx.strokeRect(wx + 1, wy + 1, ww - 2, wh - 2);
@@ -609,23 +689,19 @@ function drawAim(ctx, S, L, V) {
     ctx.strokeStyle = 'rgba(207,89,62,0.55)'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(tx + tw / 2, ty); ctx.lineTo(wp[0], wp[1]); ctx.stroke(); ctx.setLineDash([]);
   }
   if (d.roof) { const h = L.house; ctx.strokeStyle = VERM; ctx.lineWidth = 2.5; ctx.strokeRect(h.x + 2, h.y - 9, h.w - 4, h.h + 18); }
+  if (d.way === 'tap') { ctx.restore(); return; } // aiming by tap: the square is under the finger, no puck
   // the aim puck, 56 px above the thumb, carrying what will be thrown
   ctx.globalAlpha = 0.95; ctx.fillStyle = 'rgba(242,229,199,0.85)'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.arc(d.puckX, d.puckY, 16, 0, 7); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(d.puckX, d.puckY + 16); ctx.lineTo(d.px, d.py - 18); ctx.strokeStyle = 'rgba(39,36,44,0.4)'; ctx.stroke();
-  if (d.from === 'lamp') {
-    drawLamp(ctx, d.puckX, d.puckY + 12, 26, true, S.lamp.bent);
-    // the patch it will light, previewed on the table (a 3x3 patch, or the whole row when Bent)
-    if (d.cell >= 0) {
-      ctx.fillStyle = 'rgba(255,238,175,0.25)'; const r = Math.trunc(d.cell / 7), c = d.cell % 7;
-      for (let rr = r - 1; rr <= r + 1; rr++) for (let cc = 0; cc < 7; cc++) {
-        if (rr < 0 || rr > 7 || (S.lamp.bent ? rr !== r : Math.abs(cc - c) > 1)) continue;
-        const [x, y, w, h] = cellRect(L, rr * 7 + cc, 'table'); ctx.fillRect(x, y, w, h);
-      }
-    }
+  if (d.from === 'finger') drawFingertip(ctx, d.puckX, d.puckY + 14, 14);
+  else if (d.from === 'glass') glassAt(ctx, d.puckX, d.puckY + 11, 26, 1, S.glass.bent);
+  else if (d.from === 'breath') breathAt(ctx, d.puckX - 3, d.puckY + 12, 30, S.breath.bent);
+  else if (d.from === 'lamp') {
+    lampAt(ctx, d.puckX, d.puckY + 12, 26, true, S.lamp.bent);
   } else {
   const o = d.thing || { fam: 'Tuber', lineage: [['Tuber', '']], traits: [], mark: -1, fix: null };
-  drawForm(ctx, o, d.puckX, d.puckY + 9, 22, 0);
+  if (!(V.win3d && V.win3d.mini && drawSlotPiece(ctx, V.win3d, o, d.puckX, d.puckY + 11, 28, 24))) drawForm(ctx, o, d.puckX, d.puckY + 9, 22, 0);
   }
   ctx.restore();
 }
@@ -651,7 +727,729 @@ function drawTeach(ctx, S, L, V) {
     const e = q * q * (3 - 2 * q);
     const a = p < 0.1 ? p / 0.1 : p > 0.85 ? (1 - p) / 0.15 : 1;
     hand(ctx, lerp(sx, tx, e), lerp(sy, ty, e), a * 0.85, p > 0.15 && p < 0.8 ? 1 : 0);
-    if (q > 0.05 && q < 1) { ctx.save(); ctx.globalAlpha = a * 0.6; drawForm(ctx, { fam: 'Tuber', lineage: [['Tuber', '']], traits: [], mark: -1, fix: null }, lerp(sx, tx, e) + 1, lerp(sy, ty, e) + 9, 20, 0); ctx.restore(); }
+    if (q > 0.05 && q < 1) { const pot = { fam: 'Tuber', lineage: [['Tuber', '']], traits: [], mark: -1, fix: null }; ctx.save(); ctx.globalAlpha = a * (TOYWIN ? 0.95 : 0.6); if (!(TOYWIN && drawSlotPiece(ctx, TOYWIN, pot, lerp(sx, tx, e) + 1, lerp(sy, ty, e) + 3, 26, 22))) drawForm(ctx, pot, lerp(sx, tx, e) + 1, lerp(sy, ty, e) + 9, 20, 0); ctx.restore(); }
   }
   if (T.finger) { const p = T.finger.p; const k = Math.sin(p * Math.PI * 2); hand(ctx, L.house.x + L.house.w * 1.7, L.sy - 2 + (k > 0 ? 0 : -k * 8), 0.9, k > 0 ? 1 : 0); }
 }
+
+// ---- M5: what is held, the previews, the bottom strip ----
+// a held source: lifted 6 px inside a vermilion ring
+function heldRing(ctx, x, y, cw, tray) {
+  ctx.save(); ctx.fillStyle = 'rgba(207,89,62,0.18)'; ctx.fillRect(x + 2, y + 2, cw - 4, tray - 4);
+  ctx.strokeStyle = VERM; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x + 2.5, y + 2.5, cw - 5, tray - 5, 8) : ctx.rect(x + 2.5, y + 2.5, cw - 5, tray - 5); ctx.stroke(); ctx.restore();
+}
+// something in hand: every table square shows small corner ticks (a shape, not only a colour)
+function heldTicks(ctx, L) {
+  ctx.save(); ctx.strokeStyle = 'rgba(207,89,62,0.75)'; ctx.lineWidth = 1.5; ctx.beginPath();
+  const k = Math.min(L.cw, L.ch) * 0.16;
+  for (let c = 0; c < 56; c++) {
+    const [x, y, w, h] = cellRect(L, c, 'table'), a = 3;
+    ctx.moveTo(x + a, y + a + k); ctx.lineTo(x + a, y + a); ctx.lineTo(x + a + k, y + a);
+    ctx.moveTo(x + w - a - k, y + a); ctx.lineTo(x + w - a, y + a); ctx.lineTo(x + w - a, y + a + k);
+    ctx.moveTo(x + a, y + h - a - k); ctx.lineTo(x + a, y + h - a); ctx.lineTo(x + a + k, y + h - a);
+    ctx.moveTo(x + w - a - k, y + h - a); ctx.lineTo(x + w - a, y + h - a); ctx.lineTo(x + w - a, y + h - a - k);
+  }
+  ctx.stroke(); ctx.restore();
+}
+// the rules' own answer, drawn: the footprint (table and flat window), where it comes to rest (a small tick), and a faint ring
+// where each carrying visitor will be at the landing; for the lamp, the cells it will light
+function drawPreview(ctx, S, L, V, p) {
+  const wheres = V.win3d ? ['table'] : ['table', 'window'];
+  if (p.press && p.press.length) { // the finger: the one square
+    for (const c of p.press) for (const w of wheres) { const [x, y, ww, hh] = cellRect(L, c, w); ctx.fillStyle = 'rgba(233,201,166,0.35)'; ctx.fillRect(x, y, ww, hh); }
+    return;
+  }
+  if (p.gust && p.gust.length) { drawGustPreview(ctx, S, L, V, p); return; } // night five: the breath's line
+  if (p.pour && p.pour.length) { // the glass: the cells it will rain on
+    for (const c of p.pour) for (const w of wheres) { const [x, y, ww, hh] = cellRect(L, c, w); ctx.fillStyle = 'rgba(95,168,200,0.35)'; ctx.fillRect(x, y, ww, hh); ctx.strokeStyle = 'rgba(95,168,200,0.8)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.strokeRect(x + 3, y + 3, ww - 6, hh - 6); ctx.setLineDash([]); }
+    return;
+  }
+  if (p.lamp.length) {
+    ctx.fillStyle = 'rgba(255,238,175,0.3)';
+    for (const c of p.lamp) for (const w of wheres) { const [x, y, ww, hh] = cellRect(L, c, w); ctx.fillRect(x, y, ww, hh); }
+    return;
+  }
+  for (const c of p.foot) for (const w of wheres) {
+    const [x, y, ww, hh] = cellRect(L, c, w);
+    ctx.fillStyle = 'rgba(207,89,62,0.16)'; ctx.fillRect(x, y, ww, hh);
+    ctx.strokeStyle = 'rgba(207,89,62,0.6)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.strokeRect(x + 3, y + 3, ww - 6, hh - 6); ctx.setLineDash([]);
+  }
+  for (const c of p.rings) {
+    const [x, y, w, h] = cellRect(L, c, 'table');
+    // paper under ink, so the ring shows on the paper and on a visitor's dark disc alike
+    ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, w * 0.4, h * 0.4, 0, 0, 7);
+    ctx.strokeStyle = 'rgba(242,229,199,0.85)'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.strokeStyle = 'rgba(39,36,44,0.7)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (p.rest >= 0 && p.rest !== V.drag.cell) {
+    const [x, y, w, h] = cellRect(L, p.rest, 'table'), cx = x + w / 2, cy = y + h / 2, k = Math.min(w, h) * 0.18;
+    // where it will come to rest: a small ring with a dot (it was a check mark, which read as "correct"); pale on the dark board
+    ctx.strokeStyle = V.win3d && V.win3d.mini ? PAPER : INK; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, k * 0.9, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(cx, cy, 2, 0, 7); ctx.fill();
+  }
+}
+// the bottom strip: the one line of words (two lines if it cannot fit between the night's number and the pause button) and
+// the pause button, two bars, left of the speaker
+// The coach line (first night, and the new tool's dusk): an instruction, not a caption. Cream, weight 600, on a soft dark pill,
+// up to two lines, across the strip from its left edge to the pause button (the night's number gives way while it shows).
+let lastCoach = null;
+export function coachBox() { return lastCoach; }
+function coachFit(ctx, text, room) {
+  for (const px of [14, 13, 12, 11]) {
+    ctx.font = '600 ' + px + 'px system-ui, sans-serif';
+    if (ctx.measureText(text).width <= room) return { px, lines: [text] };
+    const w = text.split(' '); let a = '', i = 0;
+    // break after a full stop when the first sentence fits, else at the last word that fits
+    const dot = text.indexOf('. ');
+    if (dot > 0 && ctx.measureText(text.slice(0, dot + 1)).width <= room && ctx.measureText(text.slice(dot + 2)).width <= room) return { px, lines: [text.slice(0, dot + 1), text.slice(dot + 2)] };
+    while (i < w.length && ctx.measureText(a + (a ? ' ' : '') + w[i]).width <= room) a += (a ? ' ' : '') + w[i++];
+    const b = w.slice(i).join(' ');
+    if (a && ctx.measureText(b).width <= room) return { px, lines: [a, b] };
+  }
+  return { px: 11, lines: [text] };
+}
+function drawCoach(ctx, S, L, V) {
+  const x0 = 6, x1 = (V.pauseRect ? V.pauseRect.x : L.W) - 4, padX = 10;
+  const fit = coachFit(ctx, V.coach, x1 - x0 - 2 * padX), lh = fit.px + 4;
+  ctx.font = '600 ' + fit.px + 'px system-ui, sans-serif';
+  const textW = Math.max(...fit.lines.map((t) => ctx.measureText(t).width));
+  const pw = Math.min(x1 - x0, textW + 2 * padX), ph = fit.lines.length * lh + 12;
+  const px = x0, py = L.footY + (L.H - L.footY - ph) / 2;
+  ctx.fillStyle = 'rgba(20,16,14,0.78)'; ctx.strokeStyle = 'rgba(242,229,199,0.22)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(px, py, pw, ph, ph / 2 > 18 ? 14 : ph / 2) : ctx.rect(px, py, pw, ph); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#F2E5C7'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  fit.lines.forEach((t, i) => ctx.fillText(t, px + padX, py + 6 + lh * (i + 0.5)));
+  lastCoach = { text: V.coach, lines: fit.lines, px: fit.px, pill: [px, py, pw, ph], textW, room: x1 - x0 - 2 * padX, strip: [L.footY, L.H] };
+}
+function drawStrip(ctx, S, L, V) {
+  const W = L.W, mid = L.footY + (L.H - L.footY) / 2;
+  ctx.save();
+  if (V.coach) drawCoach(ctx, S, L, V);
+  else if (V.footLine) {
+    ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = V.hold !== null && V.hold !== undefined ? 'rgba(242,229,199,0.95)' : 'rgba(242,229,199,0.55)';
+    const x0 = S.over ? 12 : 70, x1 = V.pauseRect ? V.pauseRect.x - 4 : W - 12, room = x1 - x0, cx = (x0 + x1) / 2;
+    if (ctx.measureText(V.footLine).width <= room) ctx.fillText(V.footLine, cx, mid);
+    else {
+      // two lines: break at the first " · ", else at ": ", else at the last word that still fits
+      const t = V.footLine;
+      let a = t, b = '';
+      const cut = t.indexOf(' · ') > 0 ? [t.indexOf(' · '), 3] : t.indexOf(': ') > 0 ? [t.indexOf(': ') + 1, 1] : null;
+      if (cut && ctx.measureText(t.slice(0, cut[0])).width <= room) { a = t.slice(0, cut[0]); b = t.slice(cut[0] + cut[1]); }
+      else { const w = t.split(' '); a = ''; let i = 0; while (i < w.length && ctx.measureText(a + (a ? ' ' : '') + w[i]).width <= room) a += (a ? ' ' : '') + w[i++]; b = w.slice(i).join(' '); }
+      ctx.fillText(a, cx, mid - 8, room); if (b) ctx.fillText(b, cx, mid + 8, room);
+    }
+  }
+  const r = V.pauseRect;
+  if (r) {
+    ctx.fillStyle = 'rgba(242,229,199,0.55)';
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    ctx.fillRect(cx - 7, cy - 8, 4.5, 16); ctx.fillRect(cx + 2.5, cy - 8, 4.5, 16);
+  }
+  ctx.restore();
+}
+
+// ---------- M6a: the finger, the Press forms, the Twins (flat pictures) ----------
+const FINGER_COL = 2, SKIN = '#E9C9A6';
+// a fingertip, nail up, its tip at (0,0) pointing down; s is its width
+export function drawFingertip(ctx, x, y, s, alpha) {
+  if (TOYWIN && drawFinger(ctx, TOYWIN, x, y, s * 1.25, alpha)) return; // the 3D look: the same fingertip the window shows
+  ctx.save(); ctx.globalAlpha = alpha === undefined ? 1 : alpha; ctx.translate(x, y);
+  ctx.beginPath(); ctx.moveTo(-s / 2, -s * 2.2); ctx.lineTo(-s / 2, -s * 0.5); ctx.arc(0, -s * 0.5, s / 2, Math.PI, 0, true); ctx.lineTo(s / 2, -s * 2.2); ctx.closePath();
+  fillStroke(ctx, SKIN, Math.max(1.5, s * 0.08));
+  ctx.beginPath(); ctx.ellipse(0, -s * 0.72, s * 0.28, s * 0.36, 0, 0, 7); fillStroke(ctx, '#F6E6D6', 1);
+  ctx.strokeStyle = 'rgba(39,36,44,0.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-s * 0.3, -s * 1.55); ctx.quadraticCurveTo(0, -s * 1.45, s * 0.3, -s * 1.55); ctx.stroke();
+  ctx.restore();
+}
+// the token in the tool row's column 2: a fingertip on a pad; lifted in hand; a ring that closes over its 60 tick recovery
+function drawFingerToken(ctx, S, L, V) {
+  if (S.night < 3) return;
+  newTool(ctx, S, L, V, FINGER_COL, 3);
+  const { cw, tray, toolY } = L, dx = shakeOf(V.anim, 'tool', FINGER_COL, V.now);
+  const x = FINGER_COL * cw + dx, lift = V.hold === 'finger' ? 6 : 0, y = toolY - lift;
+  ctx.fillStyle = 'rgba(242,229,199,0.08)'; ctx.fillRect(x + 4, y + 4, cw - 8, tray - 8);
+  if (lift) heldRing(ctx, x, y, cw, tray);
+  const busy = !(V.drag && V.drag.active && V.drag.from === 'finger');
+  if (busy) drawFingertip(ctx, x + cw / 2, y + tray - 10, Math.min(cw, tray) * 0.3);
+  const left = S.finger.readyAt - S.tick;
+  if (left > 0) { ctx.strokeStyle = 'rgba(242,229,199,0.75)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x + cw / 2, y + tray / 2, Math.min(cw, tray) * 0.42, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - left / 60)); ctx.stroke(); }
+  if (S.tools.finger.sat.length) { ctx.fillStyle = 'rgba(20,18,26,0.55)'; ctx.fillRect(x + 3, y + 3, cw - 6, tray - 6); }
+}
+// a press landing: the fingertip comes down on the square for a third of a second (table, and the flat window)
+function drawPresses(ctx, S, L, V) {
+  for (const r of (V.anim.presses || [])) {
+    const p = Math.max(0, Math.min(1, (V.now - r.t0) / 333));
+    const down = p < 0.5 ? p * 2 : 1, a = p < 0.7 ? 1 : (1 - p) / 0.3;
+    for (const where of (V.win3d ? ['table'] : ['table', 'window'])) {
+      const [x, y, w, h] = cellRect(L, r.cell, where), s = Math.min(w, h) * (where === 'table' ? 0.55 : 0.9);
+      const ty = y + h * 0.75, from = ty - h * 1.2;
+      ctx.save(); ctx.globalAlpha = 0.35 * a; ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(x + w / 2, ty, s * 0.5 * down, s * 0.18 * down, 0, 0, 7); ctx.fill(); ctx.restore();
+      drawFingertip(ctx, x + w / 2, lerp(from, ty, down), s, a);
+    }
+  }
+}
+// Yolk Sun: a cracked shell low down, the yolk risen above it with short rays
+function drawYolkSun(ctx, s) {
+  ctx.beginPath(); ctx.moveTo(-0.26 * s, -0.2 * s); ctx.quadraticCurveTo(-0.26 * s, 0, 0, 0); ctx.quadraticCurveTo(0.26 * s, 0, 0.26 * s, -0.2 * s);
+  ctx.lineTo(0.15 * s, -0.12 * s); ctx.lineTo(0.06 * s, -0.22 * s); ctx.lineTo(-0.05 * s, -0.12 * s); ctx.lineTo(-0.15 * s, -0.22 * s); ctx.closePath(); fillStroke(ctx, TINT.Egg, Math.max(1, s * 0.05));
+  ctx.strokeStyle = '#F2C84B'; ctx.lineWidth = Math.max(1.5, s * 0.05); ctx.beginPath();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.moveTo(Math.cos(a) * 0.26 * s, -0.62 * s + Math.sin(a) * 0.26 * s); ctx.lineTo(Math.cos(a) * 0.36 * s, -0.62 * s + Math.sin(a) * 0.36 * s); }
+  ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -0.62 * s, 0.19 * s, 0, 7); fillStroke(ctx, YOLK, Math.max(1, s * 0.05));
+}
+// the three new ground fixtures, on the table (a tile per cell) and lying on the ground in the flat window. True if drawn.
+function drawGroundM6a(ctx, S, L, V, id, cells, toy) {
+  const t = S.things[id], e = t.fix.effect;
+  if (e !== 'salt' && e !== 'fast' && e !== 'hold') return false;
+  if (toy && e !== 'salt') return true; // in the 3D look The Apology and Welcome Tongue are baked pieces (table3d.js)
+  for (const where of (V.win3d ? ['table'] : ['table', 'window'])) for (const c of cells) {
+    const [x, y, w, h] = cellRect(L, c, where), m = Math.min(w, h);
+    const cx = x + w / 2, cy = y + h * (where === 'table' ? 0.5 : 0.72);
+    ctx.save();
+    if (e === 'salt') {
+      // Salt: a white crust with grey crystals; its middle cell (the Bone) a little whiter
+      ctx.fillStyle = c === t.cell ? 'rgba(250,250,246,0.95)' : 'rgba(240,240,234,0.85)'; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+      ctx.strokeStyle = 'rgba(39,36,44,0.45)'; ctx.lineWidth = 1; ctx.strokeRect(x + 2.5, y + 2.5, w - 5, h - 5);
+      ctx.fillStyle = '#A9AAB2';
+      for (let k = 0; k < 7; k++) { const px = x + 5 + ((k * 37 + c * 13) % 100) / 100 * (w - 10), py = y + 5 + ((k * 61 + c * 7) % 100) / 100 * (h - 10), r = 1.4 + (k % 3); ctx.fillRect(px - r / 2, py - r / 2, r, r); }
+    } else if (e === 'fast') {
+      // Welcome Tongue: a mouth low in the cell with a long pink tongue lolling out of it toward the house, spoon-wide at the tip,
+      // a crease down its middle (it was a round-topped slab and read as a gravestone)
+      const tw = m * 0.2, tl = h * (where === 'table' ? 0.62 : 0.42), my = cy + tl * 0.45, ty = my - tl;
+      ctx.beginPath(); ctx.ellipse(cx, my, tw * 1.9, tw * 0.75, 0, 0, 7); fillStroke(ctx, '#5A2430', 1.5);
+      ctx.beginPath(); ctx.moveTo(cx - tw * 0.9, my); ctx.bezierCurveTo(cx - tw * 0.9, my - tl * 0.5, cx - tw * 1.6, ty + tw * 0.4, cx - tw * 0.9, ty);
+      ctx.quadraticCurveTo(cx, ty - tw * 0.9, cx + tw * 0.9, ty); ctx.bezierCurveTo(cx + tw * 1.6, ty + tw * 0.4, cx + tw * 0.9, my - tl * 0.5, cx + tw * 0.9, my); ctx.closePath();
+      fillStroke(ctx, '#E58A8F', 1.5);
+      ctx.strokeStyle = 'rgba(39,36,44,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx, my - 2); ctx.lineTo(cx, ty + tw * 0.3); ctx.stroke();
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(cx, my + tw * 0.1, tw * 1.9, tw * 0.75, 0, 0.15, Math.PI - 0.15); ctx.stroke(); // the lower lip over the tongue's root
+    } else {
+      // The Apology: two clasped hands, very sorry; a sweat drop; once it has caught a visitor the drop is gone and it holds on
+      const s = m * (where === 'table' ? 0.36 : 0.32);
+      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(cx + sd * s * 0.32, cy, s * 0.42, s * 0.62, sd * 0.35, 0, 7); fillStroke(ctx, SKIN, 1.5); }
+      ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.beginPath(); for (let k = -1; k <= 1; k++) { ctx.moveTo(cx - s * 0.25, cy + k * s * 0.22); ctx.lineTo(cx + s * 0.25, cy + k * s * 0.22); } ctx.stroke();
+      if (!t.fix.caught) { ctx.fillStyle = '#8FC3E0'; ctx.beginPath(); ctx.arc(cx + s * 0.85, cy - s * 0.55, s * 0.13, 0, 7); ctx.fill(); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
+  if (t.fix.cells.indexOf(t.cell) >= 0 && t.mark >= 0) { const [x, y, w] = cellRect(L, t.cell, 'table'); markGlyph(ctx, t.mark, x + w - 9, y + 9, Math.min(w, L.ch) * 0.5); }
+  return true;
+}
+// a twin, in the window: a thin tall figure, one arm raised; the right-hand twin is the mirror image of the left. Bulges down its
+// side, one per Thing inside; a captive's bulge is ringed in vermilion. Reaching: the arm stretches toward the cell it took from.
+export function drawTwin(ctx, S, v, x, y, s, phase, wobble, husk) {
+  ctx.save(); ctx.translate(x, y);
+  const m = (v.x >> 16) > 3 ? -1 : 1, lw = Math.max(1, s * 0.05);
+  if (husk) { ctx.restore(); drawArch(ctx, x, y, s, m); return; }
+  ctx.scale(m, 1);
+  const sw = Math.sin(phase) * 0.1 * s, by = -1.0 * s + Math.sin(wobble * 20) * wobble * 0.1 * s;
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, s * 0.06); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-0.06 * s, -0.7 * s); ctx.lineTo(-0.12 * s + sw, 0); ctx.moveTo(0.06 * s, -0.7 * s); ctx.lineTo(0.12 * s - sw, 0); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, by, 0.14 * s, 0.4 * s, 0, 0, 7); fillStroke(ctx, '#C7B6D6', lw);
+  ctx.beginPath(); ctx.arc(0, by - 0.52 * s, 0.11 * s, 0, 7); fillStroke(ctx, '#C7B6D6', lw);
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(0.04 * s, by - 0.54 * s, 0.022 * s + 0.6, 0, 7); ctx.fill();
+  const reaching = v.reachUntil > S.tick;
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.2, s * 0.045); ctx.beginPath(); ctx.moveTo(0.1 * s, by - 0.25 * s);
+  if (reaching) ctx.lineTo(0.75 * s, by - 0.1 * s); else ctx.lineTo(0.3 * s, by - 0.7 * s);
+  ctx.stroke();
+  const n = v.stack.length;
+  for (let i = 0; i < n; i++) {
+    ctx.beginPath(); ctx.arc(-0.16 * s, by - 0.25 * s + i * 0.2 * s, 0.08 * s, 0, 7); fillStroke(ctx, '#C7B6D6', lw);
+    if (v.stack[i] === v.captive) { ctx.strokeStyle = VERM; ctx.lineWidth = Math.max(1.5, s * 0.05); ctx.stroke(); }
+  }
+  ctx.restore();
+}
+// an arch: two posts and a curve, the way through drawn as a dark gap
+export function drawArch(ctx, x, y, s, dir) { // dir: 1 the way through leads right, -1 left (to the mirrored column)
+  ctx.save(); ctx.translate(x, y);
+  ctx.beginPath(); ctx.moveTo(-0.4 * s, 0); ctx.lineTo(-0.4 * s, -0.7 * s); ctx.arc(0, -0.7 * s, 0.4 * s, Math.PI, 0); ctx.lineTo(0.4 * s, 0); ctx.lineTo(0.24 * s, 0); ctx.lineTo(0.24 * s, -0.7 * s);
+  ctx.arc(0, -0.7 * s, 0.24 * s, 0, Math.PI, true); ctx.lineTo(-0.24 * s, 0); ctx.closePath();
+  fillStroke(ctx, '#C7B6D6', Math.max(1.2, s * 0.05));
+  ctx.strokeStyle = 'rgba(39,36,44,0.6)'; ctx.lineWidth = 1; const q = dir < 0 ? -1 : 1; ctx.beginPath(); ctx.moveTo(-0.12 * s * q, -0.25 * s); ctx.lineTo(0.12 * s * q, -0.25 * s); ctx.lineTo(0.05 * s * q, -0.3 * s); ctx.moveTo(0.12 * s * q, -0.25 * s); ctx.lineTo(0.05 * s * q, -0.2 * s); ctx.stroke();
+  ctx.restore();
+}
+// a twin on the table: a narrow lilac lozenge, mirrored eyes, a pip per Thing inside (the captive's ringed); its husk an arch
+export function drawTwinPiece(ctx, S, v, x, y, d, wobble) {
+  if (v.state === 'husk') { drawArch(ctx, x, y + d * 0.35, d * 0.75, (v.x >> 16) > 3 ? -1 : (v.x >> 16) < 3 ? 1 : 0); return; }
+  ctx.save(); ctx.translate(x, y + Math.sin(wobble * 20) * wobble * 2);
+  const w = d * 0.32, h = d * 0.5, m = (v.x >> 16) > 3 ? -1 : 1;
+  ctx.beginPath(); ctx.ellipse(0, 0, w, h, 0, 0, 7); ctx.fillStyle = '#C7B6D6'; ctx.fill(); ctx.lineWidth = Math.max(2.5, d * 0.09); ctx.strokeStyle = INK; ctx.stroke();
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(m * w * 0.3, -h * 0.55, Math.max(1.4, d * 0.05), 0, 7); ctx.fill();
+  const n = v.stack.length, pr = Math.max(2.4, d * 0.08);
+  for (let i = 0; i < n; i++) {
+    ctx.beginPath(); ctx.arc(0, -h * 0.2 + i * pr * 2.4, pr, 0, 7); ctx.fillStyle = PAPER; ctx.fill();
+    ctx.lineWidth = v.stack[i] === v.captive ? 2.5 : 1.5; ctx.strokeStyle = v.stack[i] === v.captive ? VERM : INK; ctx.stroke();
+  }
+  ctx.restore();
+}
+// the reach (at least 20 ticks): a dashed vermilion arm from the twin to the cell it took its captive from
+function drawReaches(ctx, S, L, V) {
+  for (const vid of S.visitorIds) {
+    const v = S.visitors[vid];
+    if (v.kind !== 'twins' || !(v.reachUntil > S.tick) || v.reachFrom < 0) continue;
+    for (const where of (V.win3d ? ['table'] : ['table', 'window'])) {
+      const [x, y, w, h] = cellRect(L, v.reachFrom, where);
+      const [vx, vy] = where === 'table' ? tableXY(L, v.x, Math.min(v.z, 8 * U - U / 2)) : windowXY(L, v.x, v.z);
+      ctx.save(); ctx.strokeStyle = VERM; ctx.lineWidth = 3; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(vx, vy - (where === 'window' ? 20 : 0)); ctx.lineTo(x + w / 2, y + h / 2); ctx.stroke();
+      ctx.setLineDash([]); ctx.strokeRect(x + 3, y + 3, w - 6, h - 6); ctx.restore();
+    }
+  }
+}
+// the twin sitting on the window latch: a small figure on the sill, over the latch
+function drawLatchSitter(ctx, S, L, V) {
+  const sat = S.tools.latch ? S.tools.latch.sat : [];
+  // beside the model house, not over it: the first twin to its left, the second to its right
+  sat.forEach((vid, i) => drawTwin(ctx, S, S.visitors[vid], i ? L.house.x + L.house.w + 12 : L.house.x - 12, L.sy + 2, L.cw * 0.55, 0, wobbleOf(V.anim, vid, V.now), false));
+}
+// a visitor held by The Apology: on the table its disc covers the hands, so two small clasped hands are drawn over its rim
+function drawHeld(ctx, S, L, V) {
+  const d = Math.min(L.cw, L.ch);
+  for (const vid of S.visitorIds) {
+    const v = S.visitors[vid];
+    if (v.state !== 'walk' || !(v.heldUntil > S.tick)) continue;
+    const [px, py] = tableXY(L, v.x, Math.min(v.z, 8 * U - U / 2)), s = d * 0.22, y = py + d * 0.42;
+    for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(px + sd * s * 0.32, y, s * 0.42, s * 0.62, sd * 0.35, 0, 7); fillStroke(ctx, SKIN, 1.5); }
+  }
+}
+export function drawM6a(ctx, S, L, V) { drawReaches(ctx, S, L, V); drawHeld(ctx, S, L, V); drawPresses(ctx, S, L, V); }
+
+// The Previous Version (Bone + Time): a pale slab lying on the ground with the outline of a creature scratched into it. It
+// copies its traits onto what rests on it; it is not a mat and has no clock.
+function drawPreviousVersion(ctx, S, L, V, id, cells, toy) {
+  const t = S.things[id];
+  if (!t.fix || t.fix.kind !== 'The Previous Version') return false;
+  for (const where of (V.win3d ? ['table'] : ['table', 'window'])) for (const c of cells) {
+    const [x, y, w, h] = cellRect(L, c, where);
+    ctx.save();
+    if (where === 'table') {
+      const m = Math.min(w, h) - 8, mx = x + (w - m) / 2, my = y + (h - m) / 2;
+      // on the wooden board it is a pale stone let into the wood, not a paper card: a night-four table holds a dozen of them (seen in a still, 3 Dec)
+      ctx.fillStyle = toy ? 'rgba(216,208,190,0.2)' : '#DDD6C6'; ctx.strokeStyle = toy ? 'rgba(226,216,194,0.5)' : INK; ctx.lineWidth = toy ? 1.2 : 1.5;
+      ctx.fillRect(mx, my, m, m); ctx.strokeRect(mx, my, m, m);
+      ctx.strokeStyle = toy ? 'rgba(232,224,204,0.42)' : 'rgba(39,36,44,0.45)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.ellipse(mx + m * 0.5, my + m * 0.42, m * 0.26, m * 0.14, -0.2, 0, 7);
+      ctx.moveTo(mx + m * 0.42, my + m * 0.58); ctx.lineTo(mx + m * 0.4, my + m * 0.8); ctx.moveTo(mx + m * 0.58, my + m * 0.56); ctx.lineTo(mx + m * 0.6, my + m * 0.8); ctx.stroke();
+    } else {
+      const left = x + 5, right = x + w - 5, bot = y + h * 0.9, top = y + h * 0.58, sk = (bot - top) * 0.9;
+      ctx.beginPath(); ctx.moveTo(left, bot); ctx.lineTo(right, bot); ctx.lineTo(right + sk, top); ctx.lineTo(left + sk, top); ctx.closePath();
+      ctx.fillStyle = '#DDD6C6'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    ctx.restore();
+  }
+  return true;
+}
+// ---------- M6b: the glass, rain, wet ground, the Water forms, The Tide (flat pictures) ----------
+const GLASS_COL = 3, WATER = '#5FA8C8', WET = 'rgba(70,140,190,0.26)';
+// a drinking glass, its water at `level` (0 to 1); a Bent glass leans and drips
+// the glass as the room's own thing: the baked tumbler in the 3D look (its water in quarters), the flat one otherwise
+function glassAt(ctx, x, y, s, level, bent) { if (!(TOYWIN && drawProp(ctx, TOYWIN, 3, x, y + s * 0.06, s * 0.82, s * 1.02, Math.round(Math.max(0, Math.min(1, level)) * 4) / 4, bent))) drawGlass(ctx, x, y, s, level, bent); }
+export function drawGlass(ctx, x, y, s, level, bent) {
+  ctx.save(); ctx.translate(x, y); if (bent) ctx.rotate(-0.22);
+  const tw = s * 0.36, bw = s * 0.27, h = s * 0.9;
+  const lw = bw + (tw - bw) * level, wy = -h * level;
+  if (level > 0) { ctx.beginPath(); ctx.moveTo(-bw, 0); ctx.lineTo(bw, 0); ctx.lineTo(lw, wy); ctx.lineTo(-lw, wy); ctx.closePath(); ctx.fillStyle = WATER; ctx.fill(); }
+  ctx.beginPath(); ctx.moveTo(-tw, -h); ctx.lineTo(-bw, 0); ctx.lineTo(bw, 0); ctx.lineTo(tw, -h);
+  ctx.strokeStyle = PAPER; ctx.lineWidth = Math.max(1.5, s * 0.05); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-tw * 0.7, -h * 0.85); ctx.lineTo(-bw * 0.7, -h * 0.15); ctx.stroke();
+  if (bent) { ctx.fillStyle = WATER; ctx.beginPath(); ctx.ellipse(tw * 1.1, -h * 0.75, s * 0.05, s * 0.08, 0, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+// the token in the tool row's column 3: the glass, its water rising back over the 240 tick refill; lifted in hand
+function drawGlassToken(ctx, S, L, V) {
+  if (S.night < 4) return;
+  newTool(ctx, S, L, V, GLASS_COL, 4);
+  const { cw, tray, toolY } = L, dx = shakeOf(V.anim, 'tool', GLASS_COL, V.now);
+  const x = GLASS_COL * cw + dx, lift = V.hold === 'glass' ? 6 : 0, y = toolY - lift;
+  ctx.fillStyle = 'rgba(242,229,199,0.08)'; ctx.fillRect(x + 4, y + 4, cw - 8, tray - 8);
+  if (lift) heldRing(ctx, x, y, cw, tray);
+  const G = S.glass, level = G.bent ? 1 : S.tick >= G.readyAt ? 1 : Math.max(0, 1 - (G.readyAt - S.tick) / 240);
+  const away = V.drag && V.drag.active && V.drag.from === 'glass';
+  if (!away) glassAt(ctx, x + cw / 2, y + tray - 8, Math.min(cw, tray) * 0.78, level, G.bent);
+  if (G.drunk) { ctx.fillStyle = POND; ctx.font = '600 10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('a fish drank it', x + cw / 2, y + 11); }
+  if (S.tools.glass.sat.length) { ctx.fillStyle = 'rgba(20,18,26,0.55)'; ctx.fillRect(x + 3, y + 3, cw - 6, tray - 6); }
+}
+// wet cells: a blue wash; rain: falling streaks over its cells; a pond: a dark round pool on its cell (table and flat window)
+function drawWater(ctx, S, L, V) {
+  const m = wetMap(S), toy = !!(V.win3d && V.win3d.mini);
+  for (let c = 0; c < 56; c++) if (m[c]) for (const where of (V.win3d ? ['table'] : ['table', 'window'])) {
+    const [x, y, w, h] = cellRect(L, c, where); ctx.fillStyle = toy ? 'rgba(90,160,210,0.22)' : WET; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+  }
+  for (const vid of S.visitorIds) {
+    const v = S.visitors[vid];
+    if (v.kind !== 'tide' || v.state !== 'husk') continue;
+    const c = cellAt(v.x, v.z);
+    for (const where of (V.win3d ? ['table'] : ['table', 'window'])) {
+      const [x, y, w, h] = cellRect(L, c, where), cy = y + h * (where === 'table' ? 0.5 : 0.7);
+      ctx.beginPath(); ctx.ellipse(x + w / 2, cy, w * 0.42, h * (where === 'table' ? 0.38 : 0.28), 0, 0, 7); fillStroke(ctx, '#2F6E8C', 1.5);
+      ctx.strokeStyle = 'rgba(220,240,250,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x + w / 2, cy, w * 0.22, h * 0.1, 0, 0, 7); ctx.stroke();
+    }
+  }
+  const t = V.now / 1000;
+  for (const r of S.rains) {
+    if (S.tick < r.at || S.tick >= r.until) continue;
+    for (const where of (V.win3d ? ['table'] : ['table', 'window'])) for (const c of r.cells) {
+      const [x, y, w, h] = cellRect(L, c, where);
+      ctx.save(); ctx.beginPath(); ctx.rect(x, where === 'table' ? y : y - h * 1.5, w, where === 'table' ? h : h * 2.5); ctx.clip();
+      ctx.strokeStyle = 'rgba(200,230,250,0.85)'; ctx.lineWidth = 1.5; ctx.beginPath();
+      const hh = where === 'table' ? h : h * 2.5, y0 = where === 'table' ? y : y - h * 1.5;
+      for (let k = 0; k < 6; k++) { const px = x + ((k * 29 + c * 11) % 100) / 100 * w, py = y0 + (((k * 47 + c * 5) % 100) / 100 + t * 2.2) % 1 * hh; ctx.moveTo(px, py); ctx.lineTo(px - 2, py + 7); }
+      ctx.stroke(); ctx.restore();
+    }
+  }
+}
+// Potato's Breath: a grey cloud with a face over its 3x3 (table and flat window)
+function drawBreaths(ctx, S, L, V) {
+  for (const id of S.thingIds) {
+    const t = S.things[id];
+    if (!t.fix || t.fix.effect !== 'breath') continue;
+    for (const where of (V.win3d ? ['table'] : ['table', 'window'])) {
+      const cells = rainCells(t.fix.cells[0], false);
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (const c of cells) { const [x, y, w, h] = cellRect(L, c, where); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); }
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 - (where === 'window' ? (y1 - y0) * 0.2 : 0);
+      ctx.save(); ctx.globalAlpha = 0.6; ctx.fillStyle = '#D8D8DE';
+      for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * (x1 - x0) * 0.3, cy + Math.sin(a) * (y1 - y0) * 0.28, Math.min(x1 - x0, y1 - y0) * 0.22, 0, 7); ctx.fill(); }
+      if (where === 'table') { ctx.restore(); continue; } // on the table the tile shows the potato; the face is the window's
+      ctx.globalAlpha = 0.85; ctx.fillStyle = INK; const r = Math.min(x1 - x0, y1 - y0);
+      for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(cx + sx * r * 0.1, cy - r * 0.05, Math.max(1.5, r * 0.025), 0, 7); ctx.fill(); }
+      ctx.beginPath(); ctx.ellipse(cx, cy + r * 0.08, r * 0.05, r * 0.035, 0, 0, 7); ctx.fill(); // its mouth, breathing out
+      ctx.restore();
+    }
+  }
+}
+// Coral: pink branching ground on each of its cells (table, flat window). True if drawn.
+function drawGroundM6b(ctx, S, L, V, id, cells) {
+  const t = S.things[id];
+  if (t.fix.effect !== 'coral') return false;
+  if (V.win3d && V.win3d.mini) return true; // in the 3D look Coral is a baked piece on each of its squares (table3d.js)
+  for (const where of (V.win3d ? ['table'] : ['table', 'window'])) for (const c of cells) {
+    const [x, y, w, h] = cellRect(L, c, where), cx = x + w / 2, by = y + h * (where === 'table' ? 0.82 : 0.85), s = Math.min(w, h) * (where === 'table' ? 0.7 : 0.9);
+    ctx.save(); ctx.fillStyle = 'rgba(232,120,110,0.25)'; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+    ctx.lineCap = 'round';
+    for (const [lw, col] of [[Math.max(4, s * 0.14), INK], [Math.max(2.5, s * 0.09), '#E8786E']]) {
+      ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.beginPath();
+      ctx.moveTo(cx, by); ctx.lineTo(cx, by - s * 0.45); ctx.moveTo(cx, by - s * 0.25); ctx.lineTo(cx - s * 0.25, by - s * 0.5);
+      ctx.moveTo(cx, by - s * 0.3); ctx.lineTo(cx + s * 0.22, by - s * 0.55); ctx.moveTo(cx - s * 0.25, by - s * 0.5); ctx.lineTo(cx - s * 0.3, by - s * 0.65);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if (t.mark >= 0) { const [x, y, w] = cellRect(L, t.fix.cells[0], 'table'); markGlyph(ctx, t.mark, x + w - 9, y + 9, Math.min(w, L.ch) * 0.5); }
+  return true;
+}
+// the upright fixtures of Water: a Bloom (a big open flower) and Potato's Breath (the potato with nostrils, breathing out)
+function drawFixtureM6b(ctx, o, s) {
+  const k = o.fix.kind;
+  if (k === 'Bloom') {
+    ctx.lineWidth = Math.max(1.5, s * 0.07); ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -0.55 * s); ctx.stroke();
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; ctx.beginPath(); ctx.ellipse(Math.cos(a) * 0.2 * s, -0.72 * s + Math.sin(a) * 0.2 * s, 0.14 * s, 0.1 * s, a, 0, 7); fillStroke(ctx, '#E9A0C8', Math.max(1, s * 0.04)); }
+    ctx.beginPath(); ctx.arc(0, -0.72 * s, 0.1 * s, 0, 7); fillStroke(ctx, YOLK, Math.max(1, s * 0.04));
+    return true;
+  }
+  if (k === "Potato's Breath") {
+    lumpy(ctx, 0, -0.3 * s, 0.42 * s, 0.28 * s); fillStroke(ctx, TINT.Tuber, Math.max(1, s * 0.06));
+    ctx.fillStyle = INK; for (const dx of [-0.07, 0.07]) { ctx.beginPath(); ctx.ellipse(dx * s, -0.3 * s, 0.04 * s + 0.5, 0.06 * s + 0.5, 0, 0, 7); ctx.fill(); }
+    ctx.strokeStyle = 'rgba(230,230,236,0.9)'; ctx.lineWidth = Math.max(1.5, s * 0.05); ctx.beginPath(); ctx.arc(0.2 * s, -0.7 * s, 0.12 * s, Math.PI, Math.PI * 2.2); ctx.arc(-0.05 * s, -0.8 * s, 0.1 * s, 0, Math.PI * 1.3); ctx.stroke();
+    return true;
+  }
+  return false;
+}
+// the Water variants, drawn over their family's form: striped trousers; a boat hull and a life ring; a raincoat with three heads
+function drawVariantM6b(ctx, o, s) {
+  if (o.variant === 'Trouser Fish') {
+    ctx.save(); ctx.strokeStyle = '#3B5BA0'; ctx.lineWidth = Math.max(2, s * 0.1);
+    for (const lx of [-0.12, 0.12]) { ctx.beginPath(); ctx.moveTo(lx * s, -0.05 * s); ctx.lineTo(lx * s, -0.3 * s); ctx.stroke(); }
+    ctx.strokeStyle = PAPER; ctx.lineWidth = 1; for (const lx of [-0.12, 0.12]) for (const ly of [-0.1, -0.18, -0.26]) { ctx.beginPath(); ctx.moveTo(lx * s - 3, ly * s); ctx.lineTo(lx * s + 3, ly * s); ctx.stroke(); }
+    ctx.fillStyle = '#3B5BA0'; ctx.fillRect(-0.2 * s, -0.36 * s, 0.4 * s, 0.08 * s); // the waistband (a mouth)
+    ctx.restore();
+  } else if (o.variant === 'Lifeboat Egg') {
+    ctx.beginPath(); ctx.moveTo(-0.46 * s, -0.2 * s); ctx.lineTo(0.46 * s, -0.2 * s); ctx.quadraticCurveTo(0.38 * s, 0.02 * s, 0, 0.02 * s); ctx.quadraticCurveTo(-0.38 * s, 0.02 * s, -0.46 * s, -0.2 * s); fillStroke(ctx, '#B5653A', Math.max(1, s * 0.05));
+    ctx.lineWidth = Math.max(2, s * 0.08); ctx.strokeStyle = VERM; ctx.beginPath(); ctx.arc(0, -0.38 * s, 0.17 * s, 0, 7); ctx.stroke();
+    ctx.strokeStyle = PAPER; ctx.lineWidth = Math.max(2, s * 0.08); for (const a of [0.4, 2, 3.6, 5.2]) { ctx.beginPath(); ctx.arc(0, -0.38 * s, 0.17 * s, a, a + 0.35); ctx.stroke(); }
+    if (o.pay && o.pay.length) { ctx.fillStyle = PAPER; ctx.beginPath(); ctx.arc(0.3 * s, -0.32 * s, 0.09 * s, 0, 7); fillStroke(ctx, PAPER, 1); } // a passenger aboard
+  } else if (o.variant === 'Fish in a Coat') {
+    ctx.beginPath(); ctx.moveTo(-0.3 * s, -0.08 * s); ctx.lineTo(-0.2 * s, -0.42 * s); ctx.lineTo(0.2 * s, -0.42 * s); ctx.lineTo(0.3 * s, -0.08 * s); ctx.closePath(); fillStroke(ctx, '#E7C43A', Math.max(1, s * 0.05));
+    const n = 1 + (o.coatFish ? o.coatFish.length : 0);
+    for (let i = 0; i < n; i++) { const hx = (i - (n - 1) / 2) * 0.16 * s; ctx.beginPath(); ctx.ellipse(hx, -0.5 * s, 0.07 * s, 0.09 * s, 0, 0, 7); fillStroke(ctx, POND, 1); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(hx + 0.02 * s, -0.52 * s, Math.max(0.8, 0.015 * s), 0, 7); ctx.fill(); }
+  } else drawVariantN5(ctx, o, s); // night five
+}
+// The Tide, in the window: a puddle three cells wide lying on the ground with two eyes and a mouth; its stack as pale shapes
+// under the water. On the table: a long blue lozenge across its three cells with the same face, one pip per Thing inside.
+export function drawTide(ctx, v, x, y, s, wobble, cellW) {
+  ctx.save(); ctx.translate(x + Math.sin(wobble * 20) * wobble * 2, y);
+  const w = cellW * 1.45, h = s * 0.42;
+  ctx.beginPath(); ctx.ellipse(0, -h * 0.4, w, h, 0, 0, 7); fillStroke(ctx, 'rgba(70,150,200,0.85)', Math.max(1.5, s * 0.05));
+  ctx.fillStyle = 'rgba(230,245,250,0.55)'; for (let i = 0; i < v.stack.length; i++) { ctx.beginPath(); ctx.ellipse((i - (v.stack.length - 1) / 2) * w * 0.32, -h * 0.2, w * 0.09, h * 0.18, 0, 0, 7); ctx.fill(); }
+  ctx.fillStyle = PAPER; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * w * 0.2, -h * 0.85, Math.max(2.5, s * 0.08), 0, 7); fillStroke(ctx, PAPER, 1); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(sx * w * 0.2, -h * 0.85, Math.max(1.2, s * 0.035), 0, 7); ctx.fill(); ctx.fillStyle = PAPER; }
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, s * 0.04); ctx.beginPath(); ctx.arc(0, -h * 0.75, w * 0.12, 0.2, Math.PI - 0.2); ctx.stroke();
+  ctx.restore();
+}
+export function drawTidePiece(ctx, v, x, y, d, wobble, cw) {
+  ctx.save(); ctx.translate(x, y + Math.sin(wobble * 20) * wobble * 2);
+  const w = cw * 1.42, h = d * 0.42;
+  ctx.beginPath(); ctx.ellipse(0, 0, w, h, 0, 0, 7); fillStroke(ctx, 'rgba(111,178,214,0.55)', Math.max(2.5, d * 0.1)); // see-through: the garden under it shows
+  ctx.fillStyle = INK; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * w * 0.16, -h * 0.4, Math.max(1.6, d * 0.06), 0, 7); ctx.fill(); }
+  ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, -h * 0.35, w * 0.1, 0.3, Math.PI - 0.3); ctx.stroke();
+  const n = v.stack.length, pr = Math.max(2.6, d * 0.1), gap = pr * 2.6;
+  for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc((i - (n - 1) / 2) * gap, h * 0.35, pr, 0, 7); ctx.fillStyle = PAPER; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.stroke(); }
+  ctx.restore();
+}
+// a visitor and a Bloom: during the tell a dotted line from the visitor to the Bloom; while smelling, scent curls rise between them
+function drawSmells(ctx, S, L, V) {
+  for (const vid of S.visitorIds) {
+    const v = S.visitors[vid];
+    if (v.state !== 'walk' || !v.smell) continue;
+    const [bx, by] = tableXY(L, v.smell.x, v.smell.z), [vx, vy] = tableXY(L, v.x, Math.min(v.z, 8 * U - U / 2));
+    ctx.save();
+    if (S.tick < v.smell.tell || !v.smell.until) { ctx.strokeStyle = '#E9A0C8'; ctx.lineWidth = 2; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(vx, vy); ctx.lineTo(bx, by); ctx.stroke(); }
+    else {
+      ctx.strokeStyle = '#E9A0C8'; ctx.lineWidth = 2; const ph = V.now / 400;
+      for (let k = 0; k < 3; k++) { const ox = vx + (k - 1) * 8, oy = vy - L.ch * 0.45 - ((ph + k / 3) % 1) * 10; ctx.beginPath(); ctx.moveTo(ox, oy + 6); ctx.quadraticCurveTo(ox + 4, oy + 3, ox, oy); ctx.quadraticCurveTo(ox - 4, oy - 3, ox, oy - 6); ctx.stroke(); }
+      if (!V.win3d) { const [wx, wy] = windowXY(L, v.x, v.z); for (let k = 0; k < 3; k++) { const ox = wx + (k - 1) * 10, oy = wy - L.cw * 1.1 - ((ph + k / 3) % 1) * 12; ctx.beginPath(); ctx.moveTo(ox, oy + 6); ctx.quadraticCurveTo(ox + 4, oy + 3, ox, oy); ctx.quadraticCurveTo(ox - 4, oy - 3, ox, oy - 6); ctx.stroke(); } }
+    }
+    ctx.restore();
+  }
+}
+export function drawM6b(ctx, S, L, V) { drawBreaths(ctx, S, L, V); drawSmells(ctx, S, L, V); }
+
+// A tool given tonight: its place in the tool row glows softly through the first fifteen seconds of dusk, so the player sees
+// that something new is there (nothing else says so). The director, 3 Dec.
+function newTool(ctx, S, L, V, col, night) {
+  if (S.night !== night || S.tick > 450 || S.over) return;
+  const k = 0.22 + 0.16 * Math.sin(V.now / 260), fade = Math.min(1, (450 - S.tick) / 90);
+  ctx.save();
+  ctx.fillStyle = `rgba(231,185,67,${k * fade})`; ctx.fillRect(col * L.cw + 3, L.toolY + 3, L.cw - 6, L.tray - 6);
+  ctx.strokeStyle = `rgba(231,185,67,${0.85 * fade})`; ctx.lineWidth = 2; ctx.strokeRect(col * L.cw + 3.5, L.toolY + 3.5, L.cw - 7, L.tray - 7);
+  ctx.restore();
+}
+
+// ---------- How to play: the card's four pictures, drawn with the game's own drawing ----------
+// n 1 to 4; (w, h) the picture's size in css px. The baked pieces where the 3D look is on (TOYWIN, from the last frame), else the
+// flat forms. Returns true when every piece came out baked or flat as wanted (false: a baked piece is still being made).
+const HT = {
+  pot: { id: 1, fam: 'Tuber', lineage: [['Tuber', '']], traits: [], mark: 2, fix: null },
+  fish: { id: 2, fam: 'Fish', lineage: [['Fish', '']], traits: [], mark: 5, fix: null },
+  plant: { id: 3, fam: 'Plant', lineage: [['Fish', ''], ['Plant', '']], traits: [], mark: 5, fix: null },
+  walker: { id: 4, fam: 'Walker', lineage: [['Fish', ''], ['Plant', ''], ['Walker', '']], traits: [], mark: 5, fix: null },
+  usher: { id: 1, kind: 'usher', state: 'walk', stack: [1, 2], x: 0, z: 0 },
+};
+function htThing(ctx, t, x, floorY, s) {
+  if (TOYWIN && drawSlotPiece(ctx, TOYWIN, t, x, floorY, s, s * 1.15)) return true;
+  drawForm(ctx, t, x, floorY, s * 0.95, t.fam === 'Walker' ? 0.6 : 0); return !TOYWIN;
+}
+function htArrow(ctx, x0, y0, x1, y1, bend, col) {
+  const mx = (x0 + x1) / 2, my = (y0 + y1) / 2 - bend;
+  ctx.save(); ctx.strokeStyle = col || 'rgba(242,229,199,0.85)'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke(); ctx.setLineDash([]);
+  const a = Math.atan2(y1 - my, x1 - mx), k = 8;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - k * Math.cos(a - 0.5), y1 - k * Math.sin(a - 0.5)); ctx.moveTo(x1, y1); ctx.lineTo(x1 - k * Math.cos(a + 0.5), y1 - k * Math.sin(a + 0.5)); ctx.stroke();
+  ctx.restore();
+}
+export function drawHowto(ctx, n, w, h, now) {
+  ctx.save();
+  // the dark wood of the table under every picture
+  const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#4c321e'); g.addColorStop(1, '#2a1d15');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  const s = Math.min(w / 4.2, h / 2.1), floor = h * 0.86;
+  let done = true;
+  if (n === 1) {
+    // the sack, a potato in an arc, a tall visitor
+    ctx.save(); ctx.translate(w * 0.17, floor - s * 0.45);
+    if (!(TOYWIN && drawProp(ctx, TOYWIN, 1, 0, 0.5 * s, s * 1.04, s * 1.12))) {
+      if (TOYWIN) done = false;
+      ctx.beginPath(); ctx.moveTo(-0.32 * s, 0.4 * s); ctx.quadraticCurveTo(-0.45 * s, -0.1 * s, -0.2 * s, -0.25 * s); ctx.lineTo(0.2 * s, -0.25 * s); ctx.quadraticCurveTo(0.45 * s, -0.1 * s, 0.32 * s, 0.4 * s); ctx.closePath();
+      ctx.fillStyle = '#B79C72'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    ctx.restore();
+    const vx = w * 0.8;
+    htArrow(ctx, w * 0.25, floor - s * 1.0, vx - s * 0.3, floor - s * 1.25, h * 0.38);
+    const p = ((now || 0) / 1600) % 1, ax = lerp(w * 0.25, vx - s * 0.3, p), ay = floor - s * 1.0 + (floor - s * 1.25 - (floor - s * 1.0)) * p - 4 * p * (1 - p) * h * 0.19;
+    if (!htThing(ctx, HT.pot, ax, ay + s * 0.22, s * 0.45)) done = false;
+    if (!(TOYWIN && drawVisitorSlot(ctx, TOYWIN, HT.usher, vx, floor, s * 1.1, h * 0.84))) { if (TOYWIN) done = false; drawUsher(ctx, HT.usher, vx, floor, Math.min(s * 0.95, h * 0.45), 0.4, 0, false); }
+  } else if (n === 2) {
+    // a Fish, an arrow, a Plant, an arrow, a Plant on legs
+    const xs = [w * 0.15, w * 0.5, w * 0.85], k = Math.min(w * 0.25, h * 0.55);
+    [HT.fish, HT.plant, HT.walker].forEach((t, i) => { if (!htThing(ctx, t, xs[i], floor, k)) done = false; });
+    htArrow(ctx, xs[0] + k * 0.45, floor - k * 0.45, xs[1] - k * 0.5, floor - k * 0.45, 8);
+    htArrow(ctx, xs[1] + k * 0.45, floor - k * 0.45, xs[2] - k * 0.5, floor - k * 0.45, 8);
+  } else if (n === 3) {
+    // a Thing on legs at the window, the sill lit, a finger tapping it
+    const sy = h * 0.62, sh = Math.max(10, h * 0.12);
+    ctx.fillStyle = '#dcaa66'; ctx.fillRect(0, 0, w, sy - sh / 2);
+    const k0 = 0.5 + 0.5 * Math.sin((now || 0) / 260);
+    ctx.fillStyle = '#8a6038'; ctx.fillRect(0, sy - sh / 2, w, sh);
+    ctx.fillStyle = `rgba(231,185,67,${0.35 + 0.35 * k0})`; ctx.fillRect(0, sy - sh / 2, w, sh);
+    ctx.strokeStyle = 'rgba(231,185,67,0.95)'; ctx.lineWidth = 2; ctx.strokeRect(1, sy - sh / 2, w - 2, sh);
+    if (!htThing(ctx, HT.walker, w * 0.36, sy - sh / 2 + 2, Math.min(w * 0.36, h * 0.5))) done = false;
+    const tap = Math.sin((now || 0) / 220) > 0 ? 0 : 6;
+    drawFingertip(ctx, w * 0.72, sy - sh * 0.1 - tap, Math.max(10, s * 0.32), 1);
+  } else {
+    // a shelf square with that Thing in it, an arc going out
+    const sw = Math.min(w * 0.36, h * 0.62), sx = w * 0.1, sy = h - sw - h * 0.06;
+    ctx.fillStyle = '#38261a'; ctx.fillRect(sx, sy, sw, sw);
+    ctx.strokeStyle = 'rgba(242,229,199,0.6)'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.strokeRect(sx + 1, sy + 1, sw - 2, sw - 2); ctx.setLineDash([]);
+    if (!htThing(ctx, HT.walker, sx + sw / 2, sy + sw * 0.9, sw * 0.78)) done = false;
+    htArrow(ctx, sx + sw * 0.8, sy + sw * 0.1, w * 0.9, h * 0.22, h * 0.32);
+  }
+  ctx.restore();
+  return done;
+}
+
+// ---------- Night five: the breath, gusts, the Wind forms, The Weather (flat pictures) ----------
+const BREATH_COL = 4, AIR = '#E8EEF2', CLOUD = '#9AA6B4';
+const DXY = [[0, -1], [0, 1], [-1, 0], [1, 0]]; // a gust's direction in (column, row), as the rules' DIRS
+// the breath: a round face with puffed cheeks blowing three lines to its right; Bent blows both ways
+export function drawBreathFace(ctx, x, y, s, bent, puff) {
+  ctx.save(); ctx.translate(x, y);
+  const r = s * (0.28 + 0.04 * (puff || 0));
+  ctx.beginPath(); ctx.arc(0, -r, r, 0, 7); fillStroke(ctx, AIR, Math.max(1.5, s * 0.05));
+  ctx.fillStyle = 'rgba(232,150,150,0.55)'; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * r * 0.55, -r * 0.8, r * 0.28, 0, 7); ctx.fill(); }
+  ctx.fillStyle = INK; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * r * 0.32, -r * 1.25, Math.max(1.2, r * 0.09), 0, 7); ctx.fill(); }
+  ctx.beginPath(); ctx.ellipse(r * 0.42, -r * 0.75, r * 0.14, r * 0.1, 0, 0, 7); ctx.fill(); // pursed lips, blowing right
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.2, s * 0.04); ctx.lineCap = 'round';
+  for (const side of (bent ? [1, -1] : [1])) for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(side * r * 1.15, -r * 0.75 + k * r * 0.35); ctx.lineTo(side * r * 1.75, -r * 0.75 + k * r * 0.45); ctx.stroke(); }
+  ctx.restore();
+}
+// the 3D look: the breath as a baked piece (shader.js propD, selector 5), else the flat face
+function breathAt(ctx, x, y, s, bent) { if (!(TOYWIN && drawProp(ctx, TOYWIN, 5, x + s * 0.12, y, s * 1.25, s * 0.85, 0, bent))) drawBreathFace(ctx, x, y, s, bent, 0); }
+// the token in the tool row's column 4: the breath, a ring that closes over its 4 s recovery; lifted in hand; dark under a Weather
+function drawBreathToken(ctx, S, L, V) {
+  if (S.night < 5) return;
+  newTool(ctx, S, L, V, BREATH_COL, 5);
+  const { cw, tray, toolY } = L, dx = shakeOf(V.anim, 'tool', BREATH_COL, V.now);
+  const x = BREATH_COL * cw + dx, lift = V.hold === 'breath' ? 6 : 0, y = toolY - lift;
+  ctx.fillStyle = 'rgba(242,229,199,0.08)'; ctx.fillRect(x + 4, y + 4, cw - 8, tray - 8);
+  if (lift) heldRing(ctx, x, y, cw, tray);
+  const away = V.drag && V.drag.active && V.drag.from === 'breath';
+  if (!away) breathAt(ctx, x + cw / 2 - cw * 0.08, y + tray - 10, Math.min(cw, tray) * 0.85, S.breath.bent);
+  const left = S.breath.readyAt - S.tick;
+  if (left > 0) { ctx.strokeStyle = 'rgba(242,229,199,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + cw / 2, y + tray / 2, Math.min(cw, tray) * 0.42, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - left / 120)); ctx.stroke(); }
+  if (S.tools.breath.sat.length) { ctx.fillStyle = 'rgba(20,18,26,0.55)'; ctx.fillRect(x + 3, y + 3, cw - 6, tray - 6); const sv = S.visitors[S.tools.breath.sat[0]]; if (!(TOYWIN && drawVisitorSlot(ctx, TOYWIN, sv, x + cw / 2, y + tray - 4, cw * 0.8, tray * 0.9))) drawWeather(ctx, sv, x + cw / 2, y + tray - 4, tray * 0.55, 0, 0, false, S); }
+}
+// streaks along a line of cells in one direction: the gust itself, and the preview (fainter, dashed)
+function streaks(ctx, L, cells, dir, where, alpha, phase, dashed) {
+  const [dc, dr] = DXY[dir];
+  ctx.save(); ctx.strokeStyle = `rgba(240,246,250,${alpha})`; ctx.lineWidth = where === 'table' ? 2.5 : 2; ctx.lineCap = 'round';
+  if (dashed) ctx.setLineDash([4, 4]);
+  for (const c of cells) {
+    const [x, y, w, h] = cellRect(L, c, where), cx = x + w / 2, cy = y + h / 2;
+    // on the table row 0 is at the top (near the sill), so toward the house (dr -1) is up; in the window row 0 is at the bottom
+    const sy = where === 'table' ? dr : -dr, ux = dc, uy = sy;
+    for (let k = -1; k <= 1; k++) {
+      const off = ((phase + k * 0.33) % 1 + 1) % 1 - 0.5, px = cx + ux * off * w * 0.8 + (uy ? k * w * 0.22 : 0), py = cy + uy * off * h * 0.8 + (ux ? k * h * 0.22 : 0);
+      const len = Math.min(w, h) * 0.32;
+      ctx.beginPath(); ctx.moveTo(px - ux * len, py - uy * len); ctx.quadraticCurveTo(px - ux * len * 0.3 + uy * 3, py - uy * len * 0.3 + ux * 3, px, py); ctx.stroke();
+    }
+  }
+  // an arrow head at the end of the line
+  const end = cells[cells.length - 1], [x, y, w, h] = cellRect(L, end, where), cx = x + w / 2, cy = y + h / 2, sy = where === 'table' ? dr : -dr, a = Math.min(w, h) * 0.22;
+  ctx.setLineDash([]); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx + dc * a - sy * a * 0.7, cy + sy * a - dc * a * 0.7); ctx.lineTo(cx + dc * a * 1.6, cy + sy * a * 1.6); ctx.lineTo(cx + dc * a + sy * a * 0.7, cy + sy * a + dc * a * 0.7); ctx.stroke();
+  ctx.restore();
+}
+function drawGusts(ctx, S, L, V) {
+  const wheres = V.win3d ? ['table'] : ['table', 'window'];
+  for (const g of (S.gusts || [])) {
+    const life = Math.max(0, Math.min(1, (g.until - S.tick - V.alpha) / 15));
+    for (const p of g.parts) for (const w of wheres) streaks(ctx, L, p.cells, p.dir, w, 0.35 + 0.6 * life, (V.now / 350) % 1, false);
+  }
+  // a Weather about to gust: its column ahead of it, dashed, through its 2 s tell
+  for (const vid of S.visitorIds) {
+    const v = S.visitors[vid];
+    if (v.kind !== 'weather' || v.state !== 'walk' || !v.blowAt || v.blowAt - S.tick > 60) continue;
+    const c = cellAt(v.x, v.z), cells = [];
+    for (let k = c - 7; k >= 0; k -= 7) cells.push(k);
+    if (cells.length) for (const w of wheres) streaks(ctx, L, cells, 0, w, 0.55, (V.now / 500) % 1, true);
+  }
+}
+// The Weather in the window: a grey cloud on two thin legs of rain, cheeks puffing before it blows; its stack as pale pips;
+// its husk a weathervane whose arrow points along the far edge at the column where the next visitor will enter
+export function drawWeather(ctx, v, x, y, s, phase, wobble, husk, S) {
+  ctx.save(); ctx.translate(x + Math.sin(wobble * 20) * wobble * 2, y);
+  if (husk) {
+    const nx = S && nextOf(S);
+    ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, s * 0.07); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -1.3 * s); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-0.15 * s, -1.05 * s); ctx.lineTo(0.15 * s, -1.05 * s); ctx.stroke();
+    const dir = nx ? Math.sign(nx.col - Math.trunc(v.x / U)) : 0;
+    ctx.save(); ctx.translate(0, -1.3 * s); ctx.rotate(dir < 0 ? Math.PI : dir === 0 ? -Math.PI / 2 : 0);
+    ctx.fillStyle = YOLK; ctx.beginPath(); ctx.moveTo(0.5 * s, 0); ctx.lineTo(0.3 * s, -0.12 * s); ctx.lineTo(0.3 * s, 0.12 * s); ctx.closePath(); fillStroke(ctx, YOLK, 1.5);
+    ctx.beginPath(); ctx.moveTo(-0.4 * s, 0); ctx.lineTo(0.3 * s, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-0.4 * s, 0); ctx.lineTo(-0.5 * s, -0.15 * s); ctx.lineTo(-0.28 * s, 0); ctx.lineTo(-0.5 * s, 0.15 * s); ctx.closePath(); fillStroke(ctx, PAPER, 1.5);
+    ctx.restore(); ctx.restore(); return;
+  }
+  const telling = S && v.blowAt && v.blowAt - S.tick <= 60 && v.state === 'walk';
+  const puff = telling ? 1 - (v.blowAt - S.tick) / 60 : 0;
+  ctx.strokeStyle = 'rgba(150,175,200,0.8)'; ctx.lineWidth = Math.max(1, s * 0.04);
+  for (const k of [-0.25, 0, 0.25]) { ctx.beginPath(); ctx.moveTo(k * s, -0.5 * s); ctx.lineTo(k * s - 0.05 * s + Math.sin(phase + k * 9) * 0.03 * s, 0); ctx.stroke(); } // rain legs
+  const cy = -0.85 * s, R = s * (0.25 + 0.05 * puff);
+  ctx.fillStyle = CLOUD;
+  for (const [ox, oy, rr] of [[-0.3, 0.05, 0.8], [0.3, 0.05, 0.8], [0, -0.15, 1], [-0.1, 0.12, 0.85], [0.12, 0.12, 0.85]]) { ctx.beginPath(); ctx.arc(ox * s, cy + oy * s, R * rr, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.2, s * 0.035); ctx.beginPath(); ctx.arc(0, cy - 0.15 * s, R, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+  ctx.fillStyle = 'rgba(232,150,150,0.5)'; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * 0.16 * s, cy + 0.02 * s, R * (0.3 + 0.25 * puff), 0, 7); ctx.fill(); }
+  ctx.fillStyle = INK; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * 0.1 * s, cy - 0.08 * s, Math.max(1.3, s * 0.035), 0, 7); ctx.fill(); }
+  ctx.beginPath(); ctx.ellipse(0, cy + 0.07 * s, s * (0.03 + 0.02 * puff), s * 0.03, 0, 0, 7); ctx.fill(); // it blows toward the house (at us)
+  ctx.fillStyle = 'rgba(242,229,199,0.85)'; const n = v.stack.length; for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc((i - (n - 1) / 2) * 0.16 * s, cy + 0.2 * s, Math.max(2, s * 0.045), 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+function nextOf(S) { let b = null; for (const e of S.schedule) if (e.tick > S.tick && (!b || e.tick < b.tick)) b = e; return b; }
+// on the table: a grey cloud disc with puffed cheeks and one pip per Thing inside; its husk a vane on a disc pointing at the next
+// visitor's column, and a small gold marker on the far edge of that column
+export function drawWeatherPiece(ctx, S, v, x, y, d, wobble) {
+  ctx.save(); ctx.translate(x, y + Math.sin(wobble * 20) * wobble * 2);
+  const r = d / 2;
+  if (v.state === 'husk') {
+    ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(0, 0, r * 0.62, 0, 7); ctx.fillStyle = '#DDE3E8'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.setLineDash([3, 2]); ctx.stroke(); ctx.setLineDash([]);
+    const nx = nextOf(S), dir = nx ? Math.sign(nx.col - Math.trunc(v.x / U)) : 0;
+    ctx.rotate(dir < 0 ? Math.PI : dir > 0 ? 0 : Math.PI / 2); // on the table the far edge is down
+    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-r * 0.45, 0); ctx.lineTo(r * 0.3, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(r * 0.5, 0); ctx.lineTo(r * 0.28, -r * 0.14); ctx.lineTo(r * 0.28, r * 0.14); ctx.closePath(); fillStroke(ctx, YOLK, 1.2);
+    ctx.restore(); return;
+  }
+  const puff = v.blowAt && v.blowAt - S.tick <= 60 ? 1 - (v.blowAt - S.tick) / 60 : 0;
+  ctx.beginPath(); ctx.arc(0, 0, r * (1 + 0.06 * puff), 0, 7); ctx.fillStyle = CLOUD; ctx.fill(); ctx.lineWidth = Math.max(2.5, d * 0.1); ctx.strokeStyle = INK; ctx.stroke();
+  ctx.fillStyle = 'rgba(232,150,150,0.6)'; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * r * 0.5, -r * 0.3, r * (0.18 + 0.12 * puff), 0, 7); ctx.fill(); }
+  ctx.fillStyle = INK; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * r * 0.28, -r * 0.55, Math.max(1.4, r * 0.1), 0, 7); ctx.fill(); }
+  ctx.beginPath(); ctx.ellipse(0, -r * 0.82, r * 0.12, r * 0.08, 0, 0, 7); ctx.fill(); // lips toward the house (up on the table)
+  const n = v.stack.length, pr = Math.max(2.6, r * 0.2), gap = pr * 2.5;
+  for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc((i - (n - 1) / 2) * gap, r * 0.25, pr, 0, 7); ctx.fillStyle = PAPER; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.stroke(); }
+  ctx.restore();
+}
+// the weathervane's promise on the table: a small gold chevron at the far edge of the column where the next visitor enters
+function drawVanes(ctx, S, L, V) {
+  if (!S.visitorIds.some((id) => S.visitors[id].kind === 'weather' && S.visitors[id].state === 'husk')) return;
+  const nx = nextOf(S); if (!nx) return;
+  for (const where of (V.win3d ? ['table'] : ['table', 'window'])) {
+    const [x, y, w, h] = cellRect(L, nx.col + 7 * 7, where), cx = x + w / 2, ey = where === 'table' ? y + h - 4 : y + 4, k = Math.min(w, h) * 0.2;
+    ctx.save(); ctx.fillStyle = YOLK; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; const up = where === 'table' ? -1 : 1;
+    ctx.beginPath(); ctx.moveTo(cx - k, ey); ctx.lineTo(cx, ey + up * k); ctx.lineTo(cx + k, ey); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+  }
+}
+// The Whistling Finger's whistle: a few notes over every visitor it stopped while they look
+function drawWhistles(ctx, S, L, V) {
+  for (const vid of S.visitorIds) {
+    const v = S.visitors[vid];
+    if (v.state !== 'walk' || !(S.tick < (v.lookUntil || 0))) continue;
+    const [x, y] = tableXY(L, v.x, Math.min(v.z, 8 * U - U / 2));
+    ctx.save(); ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.font = '700 13px system-ui, sans-serif'; ctx.textAlign = 'center';
+    const bob = Math.sin(V.now / 200) * 2; ctx.strokeText('?', x + L.cw * 0.42, y - L.ch * 0.3 + bob); ctx.fillText('?', x + L.cw * 0.42, y - L.ch * 0.3 + bob); ctx.restore();
+  }
+}
+// the Wind variants, drawn over their family's form: motion lines on a Rolling Spud; wings on a Flying Fish; a curled Tumbler;
+// two button holes on a Runaway Button; a bent finger on a Whistling Finger; an envelope on Forwarding Addresses
+export function drawVariantN5(ctx, o, s) {
+  const v = o.variant;
+  ctx.save(); ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.2, s * 0.045);
+  if (v === 'Rolling Spud') { for (const k of [-0.42, -0.3, -0.18]) { ctx.beginPath(); ctx.moveTo(-0.5 * s, k * s); ctx.lineTo(-0.7 * s, k * s); ctx.stroke(); } ctx.beginPath(); ctx.arc(0, -0.3 * s, 0.2 * s, 0.5, 2.6); ctx.stroke(); }
+  else if (v === 'Flying Fish') { ctx.fillStyle = AIR; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, -0.38 * s); ctx.quadraticCurveTo(sx * 0.12 * s, -0.8 * s, sx * 0.34 * s, -0.75 * s); ctx.quadraticCurveTo(sx * 0.2 * s, -0.5 * s, 0.05 * s, -0.36 * s); fillStroke(ctx, AIR, Math.max(1, s * 0.04)); } }
+  else if (v === 'Tumbler') { ctx.beginPath(); ctx.arc(0, -0.35 * s, 0.32 * s, 0.3, 5.6); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0.3 * s, -0.5 * s); ctx.lineTo(0.38 * s, -0.36 * s); ctx.lineTo(0.22 * s, -0.36 * s); ctx.stroke(); }
+  else if (v === 'Runaway Button') { ctx.fillStyle = INK; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * 0.08 * s, -0.36 * s, Math.max(1.4, 0.045 * s), 0, 7); ctx.fill(); } ctx.beginPath(); ctx.moveTo(-0.4 * s, -0.04 * s); ctx.lineTo(-0.6 * s, -0.04 * s); ctx.moveTo(-0.38 * s, -0.16 * s); ctx.lineTo(-0.55 * s, -0.16 * s); ctx.stroke(); }
+  else if (v === 'The Whistling Finger') { ctx.lineWidth = Math.max(2, s * 0.08); ctx.strokeStyle = SKIN; ctx.beginPath(); ctx.moveTo(0, -0.8 * s); ctx.lineTo(0.22 * s, -0.98 * s); ctx.lineTo(0.42 * s, -0.9 * s); ctx.stroke(); ctx.fillStyle = INK; ctx.font = '700 ' + Math.max(8, Math.round(s * 0.3)) + 'px system-ui'; ctx.fillText('♪', 0.35 * s, -1.05 * s); }
+  else if (v === 'Forwarding Addresses') { ctx.fillStyle = PAPER; ctx.beginPath(); ctx.rect(-0.22 * s, -0.62 * s, 0.44 * s, 0.28 * s); fillStroke(ctx, PAPER, Math.max(1, s * 0.04)); ctx.beginPath(); ctx.moveTo(-0.22 * s, -0.62 * s); ctx.lineTo(0, -0.46 * s); ctx.lineTo(0.22 * s, -0.62 * s); ctx.stroke(); }
+  ctx.restore();
+}
+// the aim's preview for the breath: the gust's line (both ways when Bent), dashed streaks and its arrow
+function drawGustPreview(ctx, S, L, V, p) {
+  for (const part of p.gust) for (const w of (V.win3d ? ['table'] : ['table', 'window'])) {
+    for (const c of part.cells) { const [x, y, ww, hh] = cellRect(L, c, w); ctx.fillStyle = 'rgba(232,238,242,0.28)'; ctx.fillRect(x, y, ww, hh); }
+    streaks(ctx, L, part.cells, part.dir, w, 0.9, (V.now / 350) % 1, true);
+  }
+}
+export function drawN5(ctx, S, L, V) { drawGusts(ctx, S, L, V); drawWhistles(ctx, S, L, V); drawVanes(ctx, S, L, V); }

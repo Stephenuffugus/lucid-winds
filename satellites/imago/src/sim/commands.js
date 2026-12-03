@@ -1,6 +1,9 @@
 // The only inputs. check() never changes anything; apply() logs what it accepts.
 import { CELLS } from './fixed.js';
-import { FLIGHT, RECOVERY, PHASE, LAMP_NIGHT } from './rules.js';
+import { FLIGHT, RECOVERY, PHASE, LAMP_NIGHT, FINGER_NIGHT, GLASS_NIGHT, BREATH_NIGHT } from './rules.js';
+import { blow } from './wind.js';
+import { pour, glassFull } from './water.js';
+import { press, pressTarget } from './finger.js';
 import { placeLamp } from './light.js';
 import { record } from './echo.js';
 import { newThing, ev } from './world.js';
@@ -14,7 +17,14 @@ export function check(S, cmd) {
   if (!cmd) return false;
   if (cmd.k === 'next') return canNext(S);
   if (S.over) return false;
-  if (cmd.k === 'latch') return typeof cmd.open === 'boolean';
+  if (cmd.k === 'latch') return typeof cmd.open === 'boolean' && !S.tools.latch.sat.length; // a twin on the latch: it is stuck as it is
+  // M6a: from night three, the finger not sat on, its recovery run out, and the press touching a Thing (else it is refused: the
+  // token shakes and no recovery is spent)
+  if (cmd.k === 'press') return S.night >= FINGER_NIGHT && okCell(cmd.cell) && !S.tools.finger.sat.length && S.tick >= S.finger.readyAt && S.tick < PHASE.dawn && pressTarget(S, cmd.cell) > 0;
+  // M6b: from night four, the glass not sat on and full
+  if (cmd.k === 'pour') return S.night >= GLASS_NIGHT && okCell(cmd.cell) && !S.tools.glass.sat.length && glassFull(S) && S.tick < PHASE.dawn;
+  // night five: the breath not sat on, its recovery run out; a cell and one of four directions (wind.js DIRS)
+  if (cmd.k === 'gust') return S.night >= BREATH_NIGHT && okCell(cmd.cell) && Number.isInteger(cmd.dir) && cmd.dir >= 0 && cmd.dir < 4 && !S.tools.breath.sat.length && S.tick >= S.breath.readyAt && S.tick < PHASE.dawn;
   if (cmd.k === 'admit') return S.guests.indexOf(cmd.id) >= 0;
   if (cmd.k === 'point') return Number.isInteger(cmd.slot) && cmd.slot >= 0 && cmd.slot < S.shelf.length && !!roomTelling(S) && pointable(S, cmd.slot);
   if (cmd.k === 'lamp') return S.night >= LAMP_NIGHT && okCell(cmd.cell) && !S.tools.lamp.sat.length && S.tick < PHASE.dawn;
@@ -32,6 +42,9 @@ export function apply(S, cmd) {
   if (cmd.k === 'next') { nextNight(S); S.log.tonight.push({ tick: 0, k: 'next' }); return true; }
   if (cmd.k === 'latch') { S.latchOpen = cmd.open; if (cmd.open && S.admitAt < S.tick) S.admitAt = S.tick; ev(S, { t: 'latch', open: cmd.open }); }
   else if (cmd.k === 'lamp') placeLamp(S, cmd.cell);
+  else if (cmd.k === 'press') press(S, cmd.cell); // not a throw: not in the sky's draft, no flight
+  else if (cmd.k === 'pour') pour(S, cmd.cell); // not a throw: not in the sky's draft, no flight
+  else if (cmd.k === 'gust') blow(S, cmd.cell, cmd.dir); // not a throw: not in the sky's draft, no flight
   else if (cmd.k === 'admit') { S.admitNext = cmd.id; }
   else if (cmd.k === 'point') { const g = roomTelling(S); g.gTell.slot = cmd.slot; ev(S, { t: 'point', id: g.id, slot: cmd.slot }); }
   else {
@@ -55,7 +68,7 @@ export function apply(S, cmd) {
     ev(S, { t: 'throw', id: t.id, from: cmd.from, cell: cmd.roof ? -1 : cmd.cell, roof: !!cmd.roof, land: f.land });
   }
   const rec = { tick: S.tick, k: cmd.k };
-  for (const key of ['from', 'cell', 'roof', 'open', 'id', 'slot']) if (cmd[key] !== undefined) rec[key] = cmd[key];
+  for (const key of ['from', 'cell', 'roof', 'open', 'id', 'slot', 'dir']) if (cmd[key] !== undefined) rec[key] = cmd[key];
   S.log.tonight.push(rec);
   return true;
 }

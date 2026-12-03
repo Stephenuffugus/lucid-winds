@@ -1,7 +1,7 @@
 // Light (M4): the Lamp, Lantern Fish, the Moth Choir's streetlamp husks, and the Light contact (handoff 4.4). One question,
 // litAt(S, cell), that everything asks.
 import { COLS, ROWS, CELLS, colOf, rowOf, cellOf, cellAt } from './fixed.js';
-import { become } from './contacts.js';
+import { become, onSalt } from './contacts.js';
 import { ev } from './world.js';
 
 const around = (cell, out, cross) => {
@@ -26,7 +26,7 @@ export function lampCells(S) {
 export function litMap(S) {
   const m = new Array(CELLS).fill(0);
   for (const c of lampCells(S)) m[c] = 1;
-  for (const id of S.thingIds) { const t = S.things[id]; if (t.fix && t.fix.effect === 'light') around(t.fix.cells[0], m, true); }
+  for (const id of S.thingIds) { const t = S.things[id]; if (t.fix && t.fix.effect === 'light') around(t.fix.cells[0], m, true); else if (t.fix && t.fix.effect === 'sun') m[t.fix.cells[0]] = 1; } // a Yolk Sun lights its own cell (M6a)
   for (const vid of S.visitorIds) { const v = S.visitors[vid]; if (v.state === 'husk' && v.kind === 'moths') m[cellAt(v.x, v.z)] = 1; }
   return m;
 }
@@ -41,6 +41,7 @@ export function lightStep(S) {
   for (const id of S.thingIds) {
     const t = S.things[id];
     if (t.owner.k !== 'world' || t.fix || (t.mode !== 'rest' && t.mode !== 'walk')) continue;
+    if (onSalt(S, t)) continue; // nothing on Salt changes (M6a)
     const cell = t.mode === 'rest' ? t.cell : cellAt(t.x, t.z);
     if (!m[cell]) { t.latch.light = false; continue; }
     if (fresh.indexOf(cell) >= 0 && t.lampAt !== S.tick) { t.latch.light = false; t.lampAt = S.tick; }

@@ -1,5 +1,5 @@
 // The door, the guests, the latch, the shelf.
-import { ADMIT_EVERY } from './rules.js';
+import { ADMIT_EVERY, LATCH_BENT_EVERY } from './rules.js';
 import { ev } from './world.js';
 import { joinGuests } from './guests.js';
 
@@ -9,7 +9,8 @@ export function arriveHome(S, t) {
 }
 export const freeSlot = (S) => S.shelf.indexOf(0);
 export function admitStep(S) {
-  if (!S.latchOpen || !S.guests.length || S.tools.shelf.sat.length || S.tick < S.admitAt) return;
+  // a twin sitting on the window latch: the window is out of use (M6a)
+  if (!S.latchOpen || !S.guests.length || S.tools.shelf.sat.length || S.tools.latch.sat.length || S.tick < S.admitAt) return;
   const slot = freeSlot(S);
   if (slot < 0) return;
   let id = S.guests[0];
@@ -21,7 +22,7 @@ export function admitStep(S) {
   t.gTell = null;
   t.gen++;
   S.shelf[slot] = id;
-  S.admitAt = S.tick + ADMIT_EVERY;
+  S.admitAt = S.tick + (S.tools.latch.bent ? LATCH_BENT_EVERY : ADMIT_EVERY); // a Bent latch is a revolving flap: one guest every 4 s
   S.stats.homecomings++;
   ev(S, { t: 'home', id, slot, gen: t.gen });
 }

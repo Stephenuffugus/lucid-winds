@@ -3,8 +3,11 @@ import { PHASE, BROOD } from './rules.js';
 import { NIGHT } from './fixed.js';
 import { scheduleFor, WEEK } from './nights/index.js';
 import { commitSky } from './echo.js';
-import { become, unfix } from './contacts.js';
+import { become, unfix, onSalt } from './contacts.js';
 import { ev } from './world.js';
+import { ashore, waterDawn } from './water.js';
+import { spillStep } from './containers.js';
+import { windDawn } from './wind.js';
 
 export function phaseOf(tick) {
   return tick >= PHASE.dawn ? 'dawn' : tick >= PHASE.small ? 'small' : tick >= PHASE.visit ? 'visit' : 'dusk';
@@ -16,20 +19,24 @@ export function toSack(S, t) {
   if (t.cell >= 0 && S.occ[t.cell] === t.id) S.occ[t.cell] = 0;
   t.owner = { k: 'sack' };
   t.mode = 'wait'; t.cell = -1; t.tx = -1; t.tz = -1; t.parked = false; t.follow = null;
-  t.latch = { soil: false, water: false, light: false, gust: false }; // as a fresh rest will have them when it comes out
+  t.latch = { soil: false, water: false, light: false, gust: 0 }; // as a fresh rest will have them when it comes out
   S.sack.push(t.id);
   S.sack.sort((a, b) => a - b); // oldest (lowest id) first
 }
 // Dawn: timed fixtures curl up; then the plain potatoes roll home; then everything still outside gets exactly one Time step;
 // visitors become dormant tokens.
 export function dawn(S) {
+  // what rests on Salt does not take the dawn's Time step, though the Salt itself curls up first (M6a; handoff: an Egg on Salt waits for ever)
+  windDawn(S); // night five: what is gliding comes down where it is, before anything else at dawn
+  const kept = new Set(S.thingIds.filter((id) => onSalt(S, S.things[id])));
   for (const id of S.thingIds) { const t = S.things[id]; if (t.fix && t.fix.until > 0) unfix(S, t); }
   let home = 0;
   for (const id of S.thingIds) { const t = S.things[id]; if (rollsHome(t)) { toSack(S, t); home++; } }
   S.sackHome = home;
   if (home) ev(S, { t: 'rollHome', n: home });
-  const outside = S.thingIds.filter((id) => { const t = S.things[id]; return t.owner.k === 'world' && !t.fix; });
-  for (const id of outside) become(S, S.things[id], 'Time');
+  const outside = S.thingIds.filter((id) => { const t = S.things[id]; return t.owner.k === 'world' && !t.fix && !kept.has(id); });
+  for (const id of outside) { ashore(S, S.things[id]); become(S, S.things[id], 'Time'); } // a Lifeboat sets its passenger down first (M6b)
+  spillStep(S); waterDawn(S); // what stopped being a container or a coat at this step lets its passengers out (M6b)
   for (const vid of S.visitorIds) {
     const v = S.visitors[vid];
     if (v.state === 'walk' || v.state === 'sit') v.state = 'dormant';
@@ -54,6 +61,8 @@ export function nextNight(S) {
   S.log.last = S.log.tonight; S.log.tonight = [];
   for (const id of S.thingIds) {
     const t = S.things[id];
+    t.driftAt = 0; t.coatAt = Math.max(0, back(t.coatAt)); // M6b
+    if (t.fix && t.fix.grow) { t.fix.grow.nextAt = Math.max(0, back(t.fix.grow.nextAt)); t.fix.nextLay = Math.max(0, back(t.fix.nextLay || 0)); }
     t.changedAt = -1; t.epStart = back(t.epStart); t.settle = back(t.settle); t.slowUntil = back(t.slowUntil); t.turnUntil = back(t.turnUntil);
     if (t.owner.k === 'guest') { t.gArr = 0; t.gTell = null; } // guests who waited outside start the new dusk Polite
     if (t.fix && t.fix.produce) {
@@ -63,6 +72,12 @@ export function nextNight(S) {
     }
   }
   for (const r of Object.keys(S.brood)) S.brood[r] = BROOD; // a brood budget is 12 extra descendants per night (handoff 4.10)
+  // M6b: the glass's refill carries over; rain does not, but a drunk glass's Fish not yet left comes with the next pour
+  S.glass.readyAt = Math.max(0, back(S.glass.readyAt)); S.glass.at = -1; S.glass.cell = -1;
+  for (const r of S.rains) if (r.fish) S.glass.drunk = r.fish;
+  S.rains = [];
+  S.gusts = []; S.breath.readyAt = Math.max(0, back(S.breath.readyAt)); S.breath.at = -1; S.breath.cell = -1; // night five
+  S.finger.readyAt = Math.max(0, back(S.finger.readyAt)); S.finger.at = -1; S.finger.cell = -1; S.finger.id = 0;
   const cy = S.tools.shelf.cycle;
   if (cy) cy.at = Math.max(0, back(cy.at));
   S.events = [];

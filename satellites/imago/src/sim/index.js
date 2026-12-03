@@ -11,4 +11,6 @@ export { footprint, visitorCells } from './impact.js';
 export { roomTelling } from './commands.js';
 export { moodOf } from './guests.js';
 export { litAt, litMap, lampCells } from './light.js';
+export { wetMap, wetAt, rainCells, breathMap, glassFull } from './water.js';
+export { gustLine, gustCells, gustParts, gustMap, nextArrival, DIRS } from './wind.js';
 export { echoFootprint, HAND_BEFORE, SKY_LAST, ECHO_NIGHT } from './echo.js';
