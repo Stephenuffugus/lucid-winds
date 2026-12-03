@@ -41,10 +41,10 @@ function baseInvariants(S) {
   // its pay (the container check below), and never a container
   for (const id of S.thingIds) {
     const c = S.things[id];
+    if (c.owner.k === 'coat' && (!S.things[c.owner.at] || S.things[c.owner.at].coatFish.indexOf(id) < 0)) throw new Error(`#${id} owned by coat #${c.owner.at} but not in it`);
     if (!c.coatFish || !c.coatFish.length) continue;
     for (const k of c.coatFish) { const t = S.things[k]; if (!t || t.owner.k !== 'coat' || t.owner.at !== id || t.mode !== 'wait' || t.cell !== -1) throw new Error(`#${k} waiting in coat #${id} has owner ${t && JSON.stringify(t.owner)} at tick ${S.tick}`); own(k, 'in coat', id); }
   }
-  for (const id of S.thingIds) { const t = S.things[id]; if (t.owner.k === 'coat' && (!S.things[t.owner.at] || S.things[t.owner.at].coatFish.indexOf(id) < 0)) throw new Error(`#${id} owned by coat #${t.owner.at} but not in it`); }
   for (const vid of S.visitorIds) for (const id of S.visitors[vid].stack) { const o = S.things[id].owner; if (o.k !== 'in' || o.at !== vid) throw new Error('stack owner'); own(id, 'in visitor', vid); }
   // containers: a passenger is in exactly one container, and no container holds a container
   for (const id of S.thingIds) {

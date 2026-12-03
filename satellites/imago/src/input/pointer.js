@@ -5,8 +5,8 @@
 // glass throws at the square it rested on) and the same command path.
 import { tableCellF, snapCell, windowXY, tableXY, depthScale } from '../view/project.js';
 import { U } from '../sim/fixed.js';
-export const PUCK = 56, SLOP = 8, LAMP_COL = 1, FINGER_COL = 2; // M6a: the finger token in the tool row's column 2
-const TOOL = (s) => s === 'lamp' || s === 'finger'; // a token, not a Thing: no roof, no puck Thing
+export const PUCK = 56, SLOP = 8, LAMP_COL = 1, FINGER_COL = 2, GLASS_COL = 3; // M6a: the finger token in the tool row's column 2; M6b: the glass in column 3
+const TOOL = (s) => s === 'lamp' || s === 'finger' || s === 'glass'; // a token, not a Thing: no roof, no puck Thing
 export const LIFT_WIN = 120, LIFT_REST = 12, LIFT_BACK = 80, CHANGE_WIN = 150, HOLD_MS = 8000;
 
 // The lift rule (part 1), pure so node can prove it. `hist`: the aim points {t, x, y, cell, roof} in order, the last one at the
@@ -54,6 +54,7 @@ export function attachPointer(canvas, api) {
     // the lamp token (night two on) in the tool row's column 1
     if (S.night >= 2 && y >= L.toolY && y < L.toolY + L.tray && Math.floor(x / L.cw) === LAMP_COL) return 'lamp';
     if (S.night >= 3 && y >= L.toolY && y < L.toolY + L.tray && Math.floor(x / L.cw) === FINGER_COL) return 'finger';
+    if (S.night >= 4 && y >= L.toolY && y < L.toolY + L.tray && Math.floor(x / L.cw) === GLASS_COL) return 'glass';
     if (y >= L.shelfY && y < L.shelfY + L.tray) { const i = Math.floor(x / L.cw); if (i >= 0 && i < 7 && S.shelf[i]) return i; }
     // a Bent shelf's eighth slot hangs in the tool row's column 5
     if (S.shelf.length > 7 && y >= L.toolY && y < L.toolY + L.tray && Math.floor(x / L.cw) === 5 && S.shelf[7]) return 7;
@@ -145,6 +146,7 @@ export function attachPointer(canvas, api) {
       if (!cancelled && pick) {
         if (D.from === 'lamp') { if (pick.cell >= 0) cmd = { k: 'lamp', cell: pick.cell }; }
         else if (D.from === 'finger') { if (pick.cell >= 0) cmd = { k: 'press', cell: pick.cell }; }
+        else if (D.from === 'glass') { if (pick.cell >= 0) cmd = { k: 'pour', cell: pick.cell }; } // M6b: put back after a pour
         else if (pick.roof) cmd = { k: 'throw', from: D.from, roof: true };
         else if (pick.cell >= 0) cmd = { k: 'throw', from: D.from, cell: pick.cell };
       }
@@ -192,6 +194,7 @@ export function attachPointer(canvas, api) {
     if (src === 'sack') api.inspect({ sack: true });
     else if (src === 'lamp') api.inspect({ lamp: true });
     else if (src === 'finger') api.inspect({ finger: true });
+    else if (src === 'glass') api.inspect({ glass: true });
     else api.inspect({ thing: S.shelf[src] });
   }
   // called each frame: anything in hand goes back by itself after HOLD_MS with no touch, or when it has gone from the shelf

@@ -1,8 +1,8 @@
-// node test/fuzz.mjs [seeds=300] [from=1] : random commands for three nights a seed (M4); the invariants after every tick.
+// node test/fuzz.mjs [seeds=300] [from=1] : random commands for four nights a seed (M6b; three before); the invariants after every tick.
 // 2 Dec: every entry of night 2's sky falls on night 3 (none held); the sack is an owner (checked in invariants.mjs).
 import { newWorld, step, check, save, load, hash, NIGHT } from '../src/sim/index.js';
 const SEEN = {}; // M3 events seen across all seeds (coverage)
-const M3EV = ['echo', 'hand', 'night', 'lamp', 'through', 'rollHome', 'sackOut', 'bored', 'tell', 'mischief', 'leave', 'point', 'pickup', 'release', 'copy', 'warn', 'fold', 'noPath', 'turn', 'bent', 'swap', 'parcel', 'visitorParcel', 'unpack', 'tuck', 'sackLegs', 'leggedPotato', 'press', 'reach', 'reachNone', 'letGo', 'arch', 'hold', 'excuses'];
+const M3EV = ['echo', 'hand', 'night', 'lamp', 'through', 'rollHome', 'sackOut', 'bored', 'tell', 'mischief', 'leave', 'point', 'pickup', 'release', 'copy', 'warn', 'fold', 'noPath', 'turn', 'bent', 'swap', 'parcel', 'visitorParcel', 'unpack', 'tuck', 'sackLegs', 'leggedPotato', 'press', 'reach', 'reachNone', 'letGo', 'arch', 'hold', 'excuses', 'pour', 'rainEnd', 'coat', 'uncoat', 'drift', 'smellTell', 'smell', 'smellDone', 'coralGrow', 'coralLay', 'drink', 'glassFish'];
 import { invariants } from './invariants.mjs'; // the sack check lives there now (M5)
 import { newThing } from '../src/sim/world.js';
 import { restAt } from '../src/sim/place.js';
@@ -10,11 +10,15 @@ import { restAt } from '../src/sim/place.js';
 function rng(seed) { let a = seed | 0; return (n) => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) % n; }; }
 
 // M4: each seed plays three nights. Commands carry their night; `next` is sent at each dawn (and sometimes, refused, mid-night).
-const NIGHTS = 3;
+const NIGHTS = +(process.env.NIGHTS || 4); // M6b: four nights
 const key = (n, t) => n + ':' + t;
+// M6b: by night four the plain is at its cap for a random thrower and little new rests on it; every third seed starts on a fresh
+// plain on night four and plays nights four and five, so the Water forms are met often
+const span = (seed) => (seed % 3 === 0 ? [4, 5] : [1, NIGHTS]);
 function night(seed, cmdsIn) {
   const R = rng(seed * 7919 + 1);
-  const S = newWorld(seed);
+  const [first, last] = span(seed);
+  const S = newWorld(seed, first);
   // every 7th seed starts with three Bones on row 1 that become Rib Fences: the house walled off (the no-path rule)
   if (seed % 7 === 0) for (const c of [1, 4, 6]) restAt(S, newThing(S, 'Bone'), 7 + c, true);
   if (seed % 5 === 0) for (let i = 0; i < 14; i++) S.schedule.push({ tick: 600 + R(600), type: 'Usher', col: R(7), cross: 2000 + R(3000) }); // a crowd past 12
@@ -22,18 +26,18 @@ function night(seed, cmdsIn) {
   const cmds = cmdsIn || [];
   const byKey = new Map();
   if (cmdsIn) for (const c of cmdsIn) { const k = key(c.night, c.tick); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(c); }
-  const saveNight = 1 + R(NIGHTS), saveAt = 300 + R(6600);
+  const saveNight = first + R(last - first + 1), saveAt = 300 + R(6600);
   let saved = null;
   const rate = 2 + R(30);
-  let sky3 = null; const fell = new Map(); // night 3: the sky it started with, and which entries fell
-  while (!(S.over && S.night >= NIGHTS)) {
+  let sky3 = null, fell = new Map(); // from night 3: the sky each night started with, and which entries fell (M6b: every night past two)
+  while (!(S.over && S.night >= last)) {
     let now = byKey.get(key(S.night, S.tick));
     if (!cmdsIn) {
       now = [];
       const c0 = { night: S.night, tick: S.tick };
       if (S.over) { now.push(Object.assign({ k: 'next' }, c0)); cmds.push(now[0]); }
       else if (R(rate) === 0) {
-        const k = R(15);
+        const k = R(16);
         let c;
         if (k < 4) c = { k: 'throw', from: 'sack', cell: R(56) };
         else if (k < 7) c = { k: 'throw', from: R(7), cell: R(56) };
@@ -43,21 +47,25 @@ function night(seed, cmdsIn) {
         else if (k < 11) c = { k: 'point', slot: R(S.shelf.length + 1) };
         else if (k < 12) c = { k: 'lamp', cell: R(57) - (R(9) ? 0 : 1) };
         else if (k < 13) c = { k: 'next' };
-        else c = { k: 'press', cell: R(9) ? R(56) : R(58) - 1 }; // M6a: the random player also presses (refused before night three)
+        else if (k < 14) c = { k: 'press', cell: R(9) ? R(56) : R(58) - 1 }; // M6a: the random player also presses (refused before night three)
+        else c = { k: 'pour', cell: R(9) ? R(56) : R(58) - 1 }; // M6b: and pours (refused before night four)
         if (R(5) === 0 || check(S, c)) { Object.assign(c, c0); now.push(c); cmds.push(c); }
       }
     }
     const wasNight = S.night;
     step(S, now);
-    if (S.night === 3 && wasNight === 2) sky3 = S.sky.map((e) => ({ tick: e.tick, cell: e.cell, of: e.throwId }));
+    if (S.night >= 3 && wasNight === S.night - 1) {
+      if (sky3 && fell.size !== sky3.length) throw new Error(`${sky3.length - fell.size} of night ${wasNight - 1}'s ${sky3.length} entries never fell`);
+      sky3 = S.sky.map((e) => ({ tick: e.tick, cell: e.cell, of: e.throwId })); fell = new Map();
+    }
     if (!cmdsIn) invariants(S); // the replay only proves the same hash; the first run and the resumed run check every tick
     for (const e of S.events) {
       if (!cmdsIn && M3EV.indexOf(e.t) >= 0) SEEN[e.t] = (SEEN[e.t] || 0) + 1;
       if (e.t === 'echoHeld') throw new Error('an echo was held (2 Dec ruling: every echo falls)');
       if (e.t === 'echo') {
-        if (S.night !== 3) throw new Error(`an echo on night ${S.night}`);
+        if (S.night < 3) throw new Error(`an echo on night ${S.night}`);
         const i = sky3.findIndex((x) => x.tick === e.tick && x.cell === e.cell && x.of === e.of);
-        if (i < 0) throw new Error(`night 3 fall at ${e.tick} cell ${e.cell} matches no night 2 entry`);
+        if (i < 0) throw new Error(`night ${S.night} fall at ${e.tick} cell ${e.cell} matches no night 2 entry`);
         if (fell.has(i)) throw new Error(`entry ${i} fell twice`);
         fell.set(i, 1);
       }
@@ -81,7 +89,7 @@ for (let seed = FROM; seed < FROM + N; seed++) {
     const L = load(a.saved);
     const byKey = new Map();
     for (const c of a.cmds) { const k = key(c.night, c.tick); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(c); }
-    while (!(L.over && L.night >= NIGHTS)) { step(L, byKey.get(key(L.night, L.tick))); invariants(L); }
+    while (!(L.over && L.night >= span(seed)[1])) { step(L, byKey.get(key(L.night, L.tick))); invariants(L); }
     if (hash(L) !== h) throw new Error('save on night ' + a.saveNight + ' at ' + a.saveAt + ', load, finish: a different hash');
     homes += a.S.stats.homecomings; things += a.S.thingIds.length; lays += a.S.stats.lays; sat += a.S.stats.sat;
   } catch (e) { bad++; console.log(`seed ${seed}: ${e.message}`); if (bad > 5) break; }

@@ -26,8 +26,9 @@ export function linesForThing(t, S) {
   const where = S ? whereOf(S, t) : '';
   if (where) out.push(where.charAt(0).toUpperCase() + where.slice(1) + '.');
   if (S && t.pay && t.pay.length) out.push('Carrying ' + nameOf(S.things[t.pay[0]]) + '.');
-  const say = t.fix && SAYS[t.fix.kind];
+  const say = (t.fix && SAYS[t.fix.kind]) || (!t.fix && VSAYS[t.variant]);
   if (say) out.push(say);
+  if (S && !t.fix && t.variant === 'Fish in a Coat' && t.coatFish && t.coatFish.length) out.push(t.coatFish.length === 1 ? 'One more fish is waiting in the coat.' : t.coatFish.length + ' more fish are waiting in the coat.');
   if (S && !t.fix && t.owner.k === 'world' && t.mode === 'rest' && S.ter[t.cell] && S.ter[t.cell].k === 'fix' && S.things[S.ter[t.cell].id].fix && S.things[S.ter[t.cell].id].fix.effect === 'salt')
     out.push('It sits on Salt: nothing here changes or gets older. The finger cannot press it.');
   out.push(t.traits.length ? 'Traits: ' + t.traits.join(', ') : 'No traits yet');
@@ -40,6 +41,16 @@ const SAYS = {
   Salt: 'Salt on the ground. Things with legs will not walk over it. Nothing on it changes or gets older. Gone in the morning.',
   'Welcome Tongue': 'A leaf rolled out like a tongue. Anything walking over it goes twice as fast. It rolls back up soon.',
   'The Apology': 'Two hands, very sorry. The first visitor to step here is held still for four seconds.',
+  // M6b: Water
+  Bloom: 'A flower opened by the rain. Visitors nearby stop to smell it for five seconds. It closes up soon.',
+  "Potato's Breath": 'A potato breathing out a cloud. Visitors cannot see the things under the cloud. It stops soon.',
+  Coral: 'A bone that grew into coral. It keeps growing, up to four squares. A visitor walking over it drops a Thing.',
+};
+// M6b: the Water forms that are not fixtures
+const VSAYS = {
+  'Trouser Fish': 'A fish wearing striped trousers. It runs home faster than a walker.',
+  'Lifeboat Egg': 'An egg that turned into a little boat. It carries one Thing, and floats toward the house on wet ground.',
+  'Fish in a Coat': 'Three fish in one raincoat. They climb out one by one when there is room.',
 };
 export function linesForVisitor(S, v) {
   if (v.kind === 'twins') {
@@ -48,6 +59,11 @@ export function linesForVisitor(S, v) {
     const out = ['One of the Twins', v.state === 'sit' ? 'Sitting on the window latch: it is stuck until you throw at the roof.' : 'It wants the window. Hit one twin and the other grabs a Thing nearby; hit the other quickly to make it let go.'];
     out.push(inside.length ? 'Carrying ' + inside.length + ': ' + inside.join(', ') : 'Carrying nothing');
     return out;
+  }
+  if (v.kind === 'tide') { // M6b
+    if (v.state === 'husk') return ['The Tide, emptied', 'A pond: its square stays wet for good.'];
+    const inside = v.stack.map((id) => SHOWN[S.things[id].fam] || S.things[id].fam);
+    return ['The Tide', v.state === 'sit' ? 'Sitting in the glass: no rain until you throw at the roof.' : 'A puddle with a face. It wants the glass. Everything it covers gets wet and changes.', inside.length ? 'Carrying ' + inside.length + ': ' + inside.join(', ') : 'Carrying nothing'];
   }
   const moths = v.kind === 'moths';
   if (v.state === 'husk') return moths ? ['The Moth Choir, emptied', 'A streetlamp: it lights its cell for good.'] : ['The Usher, emptied', 'A signpost: a walker that passes it turns round once.'];

@@ -940,3 +940,82 @@ handoff says (yesterday falls where it fell), but it removes the "free artillery
   tap, a walker pressed into an Egg by touch, the recovery refusing then allowing, at both sizes), on the final page code.
 - Stills: `/home/codespace/lw-drafts/imago/m6a/` 1 to 7, `tools/m6ashots.mjs`; no page error, no drawing error.
 - Not done: presses do not get their own diary line (it would have meant changing the diary's reading of events; skipped).
+
+# M6b, night four (the builder, 3 Dec 2026, 06:10 to 08:45 UTC). Branch `imago-m6b`, never pushed.
+
+## What was built
+- **The Glass** (`src/sim/water.js`, `{k:"pour", cell}`): night four on, not sat on, full. Rain on the 3x3 round the cell
+  (clipped) for `RAIN` 90 ticks; full again `REFILL` 240 ticks after the pour. Not a throw: no draft, no flight, `S.stats.pours`
+  counts it, the log line is `k: 'pour'` (the diary counts `throw` only). Token in the tool row's column 3, by tap or drag like the
+  lamp and the finger; put back after a pour; the preview is the 3x3; the bottom line "The glass: tap a square".
+- **Wet ground** (`wetMap(S)`): rain falling now, the three cells of a walking Tide, the middle cell of every pond. `waterStep`
+  runs after `lightStep`: Water once per exposure (`t.latch.water`), cleared off wet ground, a fresh pour (`rain.at === tick`) is a
+  new contact (`t.pourAt`), nothing on Salt changes, a Thing that changed this tick waits a tick.
+- **Water, six rows** (rules.js BECOME, real operations): Walker `morph` Fish/Trouser Fish (Legged, 1.5x speed, movers.js);
+  Egg `morph` Egg/Lifeboat Egg (a container, water.js `boatStep`); Plant `fixture` Bloom (occ, 480, `effect 'bloom'`, water.js
+  `smellStep`); Tuber `fixture` Potato's Breath (occ, 240, `effect 'breath'`, `breathMap` hides from `impact.reach`); Bone `fixture`
+  Coral (ter, permanent, `effect 'coral'`, `fix.grow`, `fix.nextLay`, water.js `coralStep`); Fish `coat` (water.js `coat`).
+- **The Tide** (`VISITORS['The Tide']`, `kind 'tide'`, width 3, Fish Fish Fish Bone, wants `glass`); its husk a pond; it sits on
+  the glass (`S.tools.glass.sat`); evicted, the glass comes back Bent (never empties, one cell). Built whole.
+- **Night four's schedule** (`nights/n4.js`): 3 Ushers, 2 Moth Choirs, 1 pair of Twins, 2 Tides (30 s and 130 s); nights 5 to 7
+  replay it. The glass is given at dusk of night four (`GLASS_NIGHT`).
+- **The Fish with legs at the glass** (guests.js `drink`): from night four a Fish guest gone up to something drinks the glass
+  (60 tick tell), `S.glass.drunk`; the next pour leaves one new Fish on its middle cell when the rain ends (`glassFish`).
+- **Save**: SCHEMA 5.
+
+## Decisions where the brief and the handoff were silent
+1. The refill counts from the pour (240 ticks after it), not from the end of the rain.
+2. A Bent glass never empties: no refill wait at all (`readyAt` is the pour's own tick), so it can drip every tick the player
+   asks. It rains on the one cell for the same 90 ticks.
+3. "Wet ground" is not "not soil": the soil clock goes on under rain, the brief says nothing else about wet ground. One
+   exception, decision 5.
+4. The Lifeboat Egg picks up only while it stands on wet ground (it is a boat), the Thing resting nearest within one cell: the
+   four beside it before the corners, ties by the lower id; never a container or a Thing carrying one. It drifts (one row toward
+   the sill every 60 ticks while wet; it waits if the cell in front holds a Thing; at row 0 it stays). A drift is not a new rest.
+5. A Lifeboat Egg never takes its Soil becoming (a boat is not set in the ground): otherwise it would be a Nest six seconds into
+   any drift. Its Time step (ageing, or dawn) sets the passenger down beside it first (`release ... why 'ashore'`), wet or dry,
+   then it hatches as Eggs do. Dawn now also runs the spill step (and lets out a coat's Fish) after the Time steps.
+6. Bloom: "within three cells" is Chebyshev distance from the visitor's cell to the Bloom's. The tell: the visitor stands still
+   20 ticks; then it walks straight to the Bloom's cell (axis by axis, at its speed, through whatever is there: a body, not a
+   path), stands 150 ticks, then goes on home. Once per visitor per Bloom. If the Bloom curls up meanwhile, it goes on at once.
+   The Bloom is an occupant fixture that does not block (the Thing stays on its cell).
+7. Potato's Breath is an occupant fixture on the Tuber's cell; the cloud is the 3x3 round it. Only the Twins' reach looks in
+   week one; the Appetite (night six) is not built (STUBS).
+8. Coral is a ground fixture (Things may rest on it). "Nearest free soil beside it": a cell beside any Coral cell (four
+   directions), bare soil with nothing resting on it, nearest by Manhattan distance to its first cell, ties the lower cell. With
+   no such cell it tries again every tick. Laying: a walking, solid visitor with any of its cells on Coral lays by `lay()` with the
+   Coral as the striker (never Heavy, so one Thing; Bone's trait Sharp is what the laid Thing leaves with, and Sharp pulls from the
+   bottom). A Moth Choir in the dark is not solid and does not touch it.
+9. Fish in a Coat: the two new Fish are made at once, owned `{k:"coat", at}` in `t.coatFish` (spending the brood budget; with
+   none left, fewer), all three carry `coated`. One comes out every 30 ticks at most, onto a free cell BESIDE the coat (Chebyshev
+   1) and only while the plain is under 64; else they wait. With none left inside it takes the coat off (`become` with contact
+   `coat`). A coat that ages into Bones lets everyone out at once.
+10. Trouser Fish: speed is `trunc(WALK * 3 / 2)`, then Heavy and the vine halve it as for anyone.
+11. The Tide is three cells wide for hits, for wetness and for Coral; it paths by its middle cell like any visitor; its husk (the
+    pond) is not a signpost (the signpost loop skips `kind 'tide'`).
+12. The drunk glass: a Fish guest is "Fish with legs" by family (a Trouser Fish counts). It drinks only from night four, only if
+    the glass is not sat on and not already drunk; after the mischief it walks back as every guest does. A drunk glass still pours.
+    A rain that ends past dawn keeps its Fish for the next night's first pour.
+13. Night four's lines: the first Tide at 30 s in columns 1 to 3, the second at 130 s in columns 3 to 5; no visitor's walk ends
+    after 225 s.
+14. The fuzz: every third seed starts on a fresh plain on night four and plays nights four and five (on a plain at the cap,
+    little new rests and the Water forms are met rarely); the rest play nights one to four.
+
+## For the 3D window (M6b)
+- `S.glass = {readyAt, cell, at, bent, drunk}`: full when `tick >= readyAt` (or Bent); the water level of the token is
+  `1 - (readyAt - tick) / 240`; the last pour's cell and tick; `drunk` = the Fish guest that drank it (0 if none).
+  `S.tools.glass.sat` (a Tide sitting in it). Event `pour {cell, cells, until, ready, fish}`, `rainEnd {cell}`, `bent {tool:'glass'}`,
+  `drink {id}`, `glassFish {id, by, cell}`.
+- `S.rains = [{cell, cells, at, until, fish}]`: rain falling on `cells` while `at <= tick < until`. `sim.wetMap(S)` (56 cells, 1 where
+  wet: rain, a walking Tide's three cells, a pond) and `sim.rainCells(cell, bent)` are exported for the views.
+- New variants: `'Trouser Fish'` (fam Fish, Legged, walks), `'Lifeboat Egg'` (fam Egg; `t.pay` its passenger; `t.driftAt`),
+  `'Fish in a Coat'` (fam Fish; `t.coatFish` the ids still inside, owner `{k:'coat', at}`; `t.coated` the cohort's mark).
+- New fixtures by `t.fix.kind` / `effect`: `'Bloom'` / `'bloom'` (occ, one cell), `"Potato's Breath"` / `'breath'` (occ, one cell;
+  the cloud is `sim.rainCells(t.fix.cells[0], false)`), `'Coral'` / `'coral'` (ter, up to four cells, `t.fix.cells[0]` first;
+  `fix.grow.nextAt`, `fix.nextLay`).
+- A visitor's `kind` may be `'tide'` (width 3: `sim.visitorCells(v)` gives its cells). Its husk is a pond on its middle cell.
+  A visitor's `smell = {id, cell, x, z, tell, until}` (turned toward the Bloom until `tell`; walking to it while `until` is 0;
+  smelling until `until`), `smelled` (Bloom ids). Events `smellTell {visitor, id, cell, until}`, `smell {visitor, id, until}`,
+  `smellDone`, `coat {id, kids}`, `uncoat {id, fish, cell}`, `drift {id, from, to}`, `pickup {id, passenger, boat: true}`,
+  `release {..., why: 'ashore'}`, `coralGrow {id, cell, n}`, `coralLay {id, visitor}`, `become` with `contact: 'Water'` or `'coat'`.
+- The 3D window was not touched: a Tide shows there as an Usher, the new forms as their family's plain forms, no rain.

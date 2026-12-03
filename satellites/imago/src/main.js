@@ -12,7 +12,7 @@ import { makeWindow3D } from './view3d/window3d.js';
 import { makeSound } from './audio/sound.js'; // sound (imago-sound branch)
 const { tableXY } = project;
 
-export const DEV_LINE = 'In development, M6a';
+export const DEV_LINE = 'In development, M6b';
 const PREFS_KEY = 'imago.prefs.v1';
 const SAVE_EVERY = 150; // ticks: a night closed in the middle comes back at most five seconds earlier
 const SAVE_KEY = 'imago.save.v1';
@@ -76,7 +76,7 @@ const api = {
   pick3d: (x, y, r) => (win && !win.isOff() ? win.pick(S, x, y, r) : undefined), // what a tap in the 3D window touches (undefined: the flat window is showing)
   pauseRect: () => (S.over ? null : pauseRect(L)),
   pause() { pause(); },
-  refuse(from) { if (from === 'finger') shake(A, 'tool', FINGER_COL, performance.now()); else shake(A, from === 'sack' ? 'tool' : 'shelf', from === 'sack' ? 0 : from, performance.now()); },
+  refuse(from) { if (from === 'glass') shake(A, 'tool', 3, performance.now()); else if (from === 'finger') shake(A, 'tool', FINGER_COL, performance.now()); else shake(A, from === 'sack' ? 'tool' : 'shelf', from === 'sack' ? 0 : from, performance.now()); },
   setDragging(v) { dragging = v; },
   panelOpen: () => panel.open,
   closePanel: () => panel.hide(),
@@ -84,6 +84,7 @@ const api = {
     if (o.sack) panel.show(L, linesForSack(S));
     else if (o.lamp) panel.show(L, ['The lamp', S.lamp.bent ? 'Bent: it lights a whole row.' : 'It lights the cells around it.', S.tools.lamp.sat.length ? 'The Moth Choir is sitting on it.' : 'Drag it onto the table.']);
     else if (o.finger) panel.show(L, ['The finger', 'It presses a square. What rests there changes.', S.tick < S.finger.readyAt ? 'Resting a moment.' : 'Tap it, then tap a square.']);
+    else if (o.glass) panel.show(L, ['The glass', S.glass.bent ? 'Bent: it never empties, but it only drips on one square.' : 'It pours rain on the squares around one square. Wet things change.', S.tools.glass.sat.length ? 'The Tide is sitting in it.' : !sim.glassFull(S) ? 'Filling up again.' : 'Tap it, then tap a square.'].concat(S.glass.drunk ? ['A fish drank it: the next rain leaves a fish behind.'] : []));
     else if (o.thing) panel.show(L, linesForThing(S.things[o.thing], S));
     else if (o.visitor) panel.show(L, linesForVisitor(S, S.visitors[o.visitor]));
   },
@@ -169,6 +170,7 @@ function footLine() {
   if (h === 'sack') return 'A potato: tap a square';
   if (h === 'lamp') return 'The lamp: tap a square';
   if (h === 'finger') return 'The finger: tap a square';
+  if (h === 'glass') return 'The glass: tap a square';
   if (h !== null) return sim.nameOf(S.things[S.shelf[h]]) + ': tap a square';
   return DEV_LINE ? DEV_LINE + ' · ' + pictureLine(true) : '';
 }
@@ -182,6 +184,7 @@ function preview() {
   if (key === pv.key) return pv;
   pv = { key, foot: [], rest: -1, rings: [], lamp: [], hits: [], press: [] };
   if (d.from === 'finger') { pv.press = [d.cell]; d.foot = pv.press; return pv; } // the one square
+  if (d.from === 'glass') { pv.pour = sim.rainCells(d.cell, S.glass.bent); d.foot = pv.pour; return pv; } // M6b: the 3x3 (one square when Bent)
   if (d.from === 'lamp') {
     pv.lamp = sim.lampCells({ lamp: { cell: d.cell, bent: S.lamp.bent }, tools: { lamp: { sat: [] } } });
     d.foot = pv.lamp; return pv;
