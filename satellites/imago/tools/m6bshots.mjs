@@ -67,7 +67,7 @@ try {
   await G(() => { const m = window.__m6; const p = m.put('Plant', 2, 3); m.water(p); m.visitor('Usher', 5, 3, 3000); m.put('Fish', 4, 5); });
   await G(() => { window.__imago.skip(5); });
   await shot('6a-bloom-tell');
-  await G(() => { window.__imago.skip(40); });
+  await G(() => { window.__imago.skip(110); });
   await shot('6b-visitor-smelling');
   const de = await G(() => window.__imagoDrawErrors || []);
   console.log('page errors: ' + errors.length + ' ' + errors.slice(0, 3).join(' | ') + '; drawing errors: ' + de.length + ' ' + de.slice(0, 2).join(' | '));

@@ -154,6 +154,7 @@ export function drawCounter(ctx, o, x, y, d) {
   const f = o.fam === 'Walker' ? baseFam(o) : o.fam;
   const fill = legged ? TINT[o.lineage[0][0]] : TINT[o.fam];
   glyph(ctx, f, d, fill, o.variant || (o.fam === 'Walker' ? (o.lineage[o.lineage.length - 2] || [])[1] : ''));
+  if (o.variant) { ctx.save(); ctx.translate(0, GLYPH_MID[f] * d * 0.62); drawVariantM6b(ctx, o, d * 0.62); ctx.restore(); } // M6b: trousers, a boat, a coat
   if (o.mark >= 0) markGlyph(ctx, o.mark, r * 0.62, -r * 0.62, d * 0.9);
   ctx.restore();
 }
@@ -405,7 +406,7 @@ export function drawScene(ctx, S, L, V) {
     if (it.k === 'v') {
       const s = cw * FIG_W * sc;
       if (husk(it)) { ctx.save(); ctx.globalAlpha = 0.5; }
-      shadow(ctx, px, py, s * 1.4);
+      if (!(it.v.kind === 'tide' && husk(it))) shadow(ctx, px, py, s * (it.v.kind === 'tide' ? 2.6 : 1.4)); // a pond has no shadow
       if (it.v.kind === 'twins') drawTwin(ctx, S, it.v, px, py, s, it.v.state === 'walk' ? it.z / U * 6 : 0, wobbleOf(V.anim, it.v.id, V.now), husk(it));
       else if (it.v.kind === 'tide') { if (!husk(it)) drawTide(ctx, it.v, px, py, s, wobbleOf(V.anim, it.v.id, V.now), cw * sc); } // M6b
       else if (it.v.kind === 'moths') drawMoths(ctx, it.v, px, py, s, V.now / 300 + it.v.id, husk(it));
@@ -1019,6 +1020,7 @@ function drawBreaths(ctx, S, L, V) {
       const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 - (where === 'window' ? (y1 - y0) * 0.2 : 0);
       ctx.save(); ctx.globalAlpha = 0.6; ctx.fillStyle = '#D8D8DE';
       for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * (x1 - x0) * 0.3, cy + Math.sin(a) * (y1 - y0) * 0.28, Math.min(x1 - x0, y1 - y0) * 0.22, 0, 7); ctx.fill(); }
+      if (where === 'table') { ctx.restore(); continue; } // on the table the tile shows the potato; the face is the window's
       ctx.globalAlpha = 0.85; ctx.fillStyle = INK; const r = Math.min(x1 - x0, y1 - y0);
       for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(cx + sx * r * 0.1, cy - r * 0.05, Math.max(1.5, r * 0.025), 0, 7); ctx.fill(); }
       ctx.beginPath(); ctx.ellipse(cx, cy + r * 0.08, r * 0.05, r * 0.035, 0, 0, 7); ctx.fill(); // its mouth, breathing out
@@ -1095,7 +1097,7 @@ export function drawTide(ctx, v, x, y, s, wobble, cellW) {
 export function drawTidePiece(ctx, v, x, y, d, wobble, cw) {
   ctx.save(); ctx.translate(x, y + Math.sin(wobble * 20) * wobble * 2);
   const w = cw * 1.42, h = d * 0.42;
-  ctx.beginPath(); ctx.ellipse(0, 0, w, h, 0, 0, 7); fillStroke(ctx, '#6FB2D6', Math.max(2.5, d * 0.1));
+  ctx.beginPath(); ctx.ellipse(0, 0, w, h, 0, 0, 7); fillStroke(ctx, 'rgba(111,178,214,0.55)', Math.max(2.5, d * 0.1)); // see-through: the garden under it shows
   ctx.fillStyle = INK; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * w * 0.16, -h * 0.4, Math.max(1.6, d * 0.06), 0, 7); ctx.fill(); }
   ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, -h * 0.35, w * 0.1, 0.3, Math.PI - 0.3); ctx.stroke();
   const n = v.stack.length, pr = Math.max(2.6, d * 0.1), gap = pr * 2.6;
