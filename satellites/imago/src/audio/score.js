@@ -154,7 +154,7 @@ export function pressBecoming(e, S, deg) {
     const h = homeNote('Egg');
     return [P({ voice: 'walker', note: midiOf(deg), at: 0, dur: 0.3, gain: 0.22 }), P({ voice: 'fold', note: h + 12, to: h, at: 0.16, dur: 0.32, gain: 0.1 }), P({ voice: 'round', note: h, at: 0.42, dur: 1.2, gain: 0.16 })];
   }
-  if (e.to === 'Yolk Sun') { const h = homeNote('Egg'); return [P({ voice: 'sun', note: h + 4, at: 0.08, dur: 2.4, gain: 0.05 }), P({ voice: 'sun', note: h, at: 0, dur: 2.4, gain: 0.07 })]; } // a slow major third, warm
+  if (e.to === 'Yolk Sun') { const h = homeNote('Egg'); return [P({ voice: 'sun', note: h + 4, at: 0, dur: 2.4, gain: 0.05 }), P({ voice: 'sun', note: h, at: 0.12, dur: 2.4, gain: 0.07 })]; } // a slow major third, warm, settling on the egg's D
   if (e.to === 'Salt') {
     const cells = t && t.fix ? t.fix.cells.slice() : [e.cell || 0];
     const degs = [HOME.Bone + 11, HOME.Bone + 9, HOME.Bone + 12, HOME.Bone + 8, HOME.Bone + 7];
@@ -240,7 +240,7 @@ export function waterBecoming(e, S) {
   const P = (o) => Object.assign({ pan }, o);
   if (e.variant === 'Trouser Fish') { const h = homeNote('Fish'); return [P({ voice: 'glide', note: h + 12, at: 0, dur: 0.35, gain: 0.07 }), P({ voice: 'pluck', note: midiOf(HOME.Fish - 1), at: 0.5, dur: 0.2, gain: 0.11 }), P({ voice: 'pluck', note: h, at: 0.68, dur: 0.25, gain: 0.11 })]; }
   if (e.variant === 'Lifeboat Egg') { const h = homeNote('Egg'); return [P({ voice: 'rock', note: h, at: 0, dur: 1.8, gain: 0.12 })]; }
-  if (e.to === 'Bloom') { const h = homeNote('Plant'); return [P({ voice: 'bloom', note: midiOf(HOME.Plant + 4), at: 0.16, dur: 1.6, gain: 0.04 }), P({ voice: 'bloom', note: midiOf(HOME.Plant + 2), at: 0.08, dur: 1.6, gain: 0.045 }), P({ voice: 'bloom', note: h, at: 0, dur: 1.8, gain: 0.05, breath: true })]; }
+  if (e.to === 'Bloom') { const h = homeNote('Plant'); return [P({ voice: 'bloom', note: midiOf(HOME.Plant + 4), at: 0, dur: 1.8, gain: 0.04, breath: true }), P({ voice: 'bloom', note: midiOf(HOME.Plant + 2), at: 0.08, dur: 1.7, gain: 0.045 }), P({ voice: 'bloom', note: h, at: 0.16, dur: 1.6, gain: 0.05 })]; }
   if (e.to === "Potato's Breath") return [P({ voice: 'exhale', note: homeNote('Tuber'), at: 0, dur: 1.6, gain: 0.09 })];
   if (e.to === 'Coral') return [P({ voice: 'coral', note: homeNote('Bone'), at: 0, dur: 0.1, gain: 0.08 })];
   if (e.variant === 'Fish in a Coat') { const h = homeNote('Fish'); return [P({ voice: 'rustle', note: 0, at: 0, dur: 0.3, gain: 0.06 }), P({ voice: 'fish', note: h, at: 0.22, dur: 0.4, gain: 0.12, dull: true })]; }
