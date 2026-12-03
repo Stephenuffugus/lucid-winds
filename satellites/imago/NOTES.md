@@ -690,3 +690,67 @@ are made and most of them wait as dusk parcels (the fuzz throws far faster than 
 - `win.debug { lights, hand, moths, cells, husks }` sets any of this by hand for a still.
 - **Looked at** (`lw-drafts/imago/look/n2-*.png`): staged, every piece reads; on a real night two fed by the rules the pool, the beam, a lit choir, a streetlamp and a rehearsal hand all draw with no shader error. A real night three's frame takes about three times as long as night one's on the software renderer (twenty walkers, each a body on legs, each marched and shadowed).
 
+
+# M5, phone controls (the M5 builder, 3 Dec 2026, 02:30 to 04:50 UTC)
+Branch `imago-m5` in `/tmp/lw-imago-m5`. Brief: "a thumb on a small screen hits the square it meant, and the night never runs away from the player".
+
+## What was built, part by part
+- **0a One clock.** `runTick(now)` takes the frame's `now` and stamps `feed(A, ...)` and `win.feed(...)` with it; the Next button and the test hook `skip` pass `performance.now()`. The `// sound` line keeps its own clock.
+- **0b** The sack check now lives in `test/invariants.mjs` (`invariants` wraps the old body, `baseInvariants`); the two copies in `sim.mjs` and `fuzz.mjs` are gone.
+- **1 The lift** (`liftPick` in `src/input/pointer.js`, pure): the last aim points are kept with the events' own time stamps; on release, if the finger travelled under 12 px over the last 120 ms, the square chosen 80 ms before the release wins, else the last one. Snap with memory is untouched (it runs on every point first, and the lift rule picks among its answers).
+- **2 Tap to aim.** A tap on the sack, a shelf Thing or the lamp puts it in hand (slot lifted 6 px in a vermilion ring, corner ticks on every table square, the bottom line names it). In hand, a touch DOWN on the table or the house aims under the finger (no puck), the same snap and lift rule, the same `api.command` path. `V.drag` keeps `active/cell/roof/from`; added `way` ('drag' or 'tap') and `foot`.
+- **3 Previews.** One honest source: the page copies the night (`JSON.parse(JSON.stringify(S))`), steps the copy with the throw for FLIGHT+1 ticks through `sim.step` itself, and reads what the rules did: the footprint (`footprint(gen, cell)` of the thrown Thing), where it came to rest (the `land` event's cell, drawn as a small ink tick when it is not the target), and where each walking visitor that still carries something stood at the landing tick (a faint dashed ring). No second copy of how a visitor walks and no new export in `src/sim/` was needed. Kept per (night, tick, target), so a resting finger costs nothing. The lamp's preview is `lampCells` of the rules, on the table and in the flat window.
+- **4 Pause.** 48 px button (two bars) left of the speaker. Stops every tick; the sound is stopped by suspending `sound.graph().ac` (what `makeSound` already returns; `sound.frame` is not called while paused). The sheet `#pause`: Paused, which night and how far in, Go on (56 px), two switches 56 px tall ("Stop the night while I aim", saved in `imago.prefs.v1`; "Sound", the speaker's own mute), the diary lines, the picture line. Hidden page: pauses by itself; coming back shows the sheet.
+- **5 Coming back.** Saved every 150 ticks and on hide. A save in the middle of a night boots paused with the sheet.
+- **6 The diary** (`src/input/diary.js`, `localStorage imago.diary.v1`, tonight + seven before). Page-side only.
+- **7** Sizes below; `test/touch.mjs` the robot finger.
+
+## Decisions where the brief was silent
+1. New files `src/input/diary.js` and `src/input/sheet.js` live under `src/input/` because that folder is on the list I may change (the sheet is a view, but the list wins).
+2. A shelf Thing in hand is held by its id, not its slot: on a Bent shelf it is followed round the swaps; if it leaves the shelf (a guest takes it, the Usher sits) it is put back silently (not counted as "put back" in the diary).
+3. In hand, a tap on a DIFFERENT source puts the first back and takes the second in hand (rather than opening the second's panel): one tap, one object, the same everywhere.
+4. A drag that starts on a source while something else is in hand puts the held one back and carries the dragged one.
+5. In hand, the tap that starts aiming is a touch DOWN on the table; a touch that starts on the table and ends off it throws nothing. A touch down on the window (not the house) is a normal tap: it puts back and then does what it always did.
+6. The preview's tick shows where the Thing will REST as the rules say now (also when it hits: the row behind), drawn only when that is not the aimed square. "If it hits nobody" is the common case; when it hits, the tick still tells the truth.
+7. The preview assumes the sack is ready (the copy's `throwReadyAt` is cleared), so a player aiming during recovery sees what the throw will do once it is allowed; the refused throw shakes the sack as before.
+8. The bottom line: when something is in hand it names it (replacing the dev line); otherwise "In development, M5 · 3D .55 · 41 fps". When it does not fit between "Night N" and the pause button (360 px wide) it breaks into two 12 px lines at the first " · ".
+9. "Just missed" uses visitor positions after the landing tick's move (one tick late, at most a few units): the hit count itself is exact (the `land` event's own `hits`).
+10. Put-backs counted: a second tap, a tap elsewhere, a drag from another source, the 8 s timeout. Not counted: a held Thing that left the shelf, and pausing (which puts back what is in hand).
+11. Pausing puts back what is in hand (a sheet over the game must not leave a hidden held state).
+12. The sheet shows a third diary line, the nights before (when there are any), above the picture line: the brief said two lines, the seven nights it asked to keep had nowhere else to show.
+13. The pause sheet's "Sound" switch is ON when the speaker is not muted, even before the first touch has woken any sound (nothing sounds before the first touch still holds: the switch only sets the mute).
+14. "Picture: flat" also carries the frame rate (the owner's screenshot is more useful with it).
+
+## Sizes (from `layout()`, the numbers the page uses; nothing in `layout.js` changed)
+| phone | table square cw x ch | window row (wch) | sky strip | tray | bottom strip |
+|---|---|---|---|---|---|
+| 360x640 | 51.4 x 28.1 | 21.0 | 56.8 | 52.0 | 56 |
+| 360x780 | 51.4 x 36.9 | 30.4 | 52.1 | 52.0 | 56 |
+| 390x844 | 55.7 x 40.4 | 33.4 | 55.9 | 55.7 | 56 |
+| 412x915 | 58.9 x 44.5 | 37.2 | 57.9 | 58.9 | 56 |
+
+The table's squares are never 48 px tall (28 to 45 px): a square is wider than a thumb's error but shorter. That is what the lift rule and snap with memory are for; the robot's numbers below say how far they get. Buttons, 48 px or more both ways at every size: pause 48 x 48 and the speaker 48 x 48 (both drawn on the canvas from fixed rects, the same at every width); Go on 56 tall by the sheet's width; both switches 56 tall by the sheet's width (measured by play.mjs at 390x844 and 360x640: 358 x 56 and 328 x 56); Again and Next night 48 tall, measured by play.mjs at dawn. A slot in the trays is cw x tray: 51 x 52 at the smallest.
+
+## The robot finger (`test/touch.mjs`, 150 + 150 throws a size, CDP touch, flat window, 3 Dec 03:05)
+Aim at the square's middle with a normal error (sd 4 px; by drag the finger is 56 px under the square, where the puck puts it), rest 120 to 240 ms, then a roll of up to 6 px in the last 30 ms.
+| size | square | drag: meant / next square / other | miss | tap: meant / next / other | miss |
+|---|---|---|---|---|---|
+| 360x640 | 51.4 x 28.1 | 137 / 4 / 9 | 8.7% | 149 / 0 / 1 | 0.7% |
+| 412x915 | 58.9 x 44.5 | 147 / 1 / 2 | 2.0% | 150 / 0 / 0 | 0.0% |
+
+What it says: a still finger that rolls as it lifts no longer misses (the lift rule); what is left is the drag's arrival. A drag reaches its square through its neighbours, and snap with memory keeps the neighbour until the puck is a quarter of a square inside the new one: on a 28 px tall square that is 7 px, under two of the robot's 4 px errors, so 1 drag in 12 stays one square short at 360x640. A tap lands straight on the square (no memory to overcome at the first point), so it is the better way on a small phone. The robot is kinder than a thumb (its error is round, a thumb's is long and biased toward the palm): the owner's own rate is what the diary measures.
+
+## What I saw in my own stills (`/home/codespace/lw-drafts/imago/m5/`, opened one by one)
+First round (03:05 to 03:15), each fixed or left as said:
+- **A shelf Thing in hand, 360x640** (`360x640-m5-held-shelf.png`; the suite's copy too): (1) a long name ("Heavy Slick Rooting Walker, 2nd generation: tap a square") was squeezed sideways by the canvas into an unreadable condensed line: FIXED, it now breaks at ": " or at words into two 12 px lines. (2) The corner ticks on all 56 squares make the table busy; Things on it are a little harder to read while something is in hand. Left: they are the brief's "shape, not only a colour", and they go away the moment the finger aims. (3) The lifted slot's ring sits over the shelf board's top edge and the tool row's dashed slots under it look unchanged, so the eye reads the ring more than the 6 px lift; the lift alone would be missed on a bright screen.
+- **Aiming by tap with a generation-3 Fish, 360x640** (`360x640-m5-aim-tap-gen3.png`): the plus of five shows on the table and in the window, the resting tick (a small ink check) one square left of the target, the outline round the Usher's square. (1) The ring for where the Usher will be at the landing was drawn in ink on the Usher's own dark disc and could not be seen: FIXED (paper under dashed ink). (2) With no puck, nothing on screen shows WHAT is thrown except the strip's words; the shelf slot is empty while aiming. (3) The dashed line from the table to the window runs through the model house on the sill and reads a little like a roof throw.
+- **The sack in hand, 412x915** (`412x915-m5-held-sack.png`): (1) the sack's recovery arc pokes out over the top of the vermilion ring. (2) The ticks again: busy on the big table. (3) Not M5's: a Fish resting on the Usher's square covers half of its disc.
+- **The pause sheet after play, 360x640** (`360x640-m5-pause-sheet.png`): readable at arm's length (18 px lines, 30 px title). (1) "13 put back" counted every drag that started from the sack while the sack was in hand: FIXED, the same source carried another way is not a put-back. (2) "Stop the night while I / aim" left one word alone: FIXED with a no-break space. (3) Nothing said which build it was: FIXED, the last line is "In development, M5.". The bottom third of the sheet is empty.
+
+## Still wrong or unproved (M5)
+- Late fix, browser-unproved at the time of writing unless the "Proof" line below says otherwise: by tap the house no longer takes the top 9 px of row 0 in column 3 (the 48 px latch band reached into the table; a third of a 28 px square at 360x640).
+- The previews cost a copy of the whole night and FLIGHT+1 steps once per tick while aiming (about 10 times a second at aim speed). Fine on this machine's flat window; not measured on a phone with the 3D window, and a crowded night three is the worst case.
+- Pausing does not stop the 3D window drawing (only the night and the sound stop); a hot phone keeps drawing a still picture.
+- The diary's "just missed" reads visitors one tick after the landing.
+- The 3D window shows the outline and line (as before) but not the footprint or the rings: `src/view3d/` is the director's.
+- Nothing proves "nothing sounds before the first touch" again in this milestone beyond not changing `sound.js`: `test/sound.mjs` was not run.

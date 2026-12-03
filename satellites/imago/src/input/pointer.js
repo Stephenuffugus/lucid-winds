@@ -63,14 +63,16 @@ export function attachPointer(canvas, api) {
     D.heldAt = t;
     api.inHand && api.inHand();
   }
-  function onHouse(L, x, y) {
-    const h = L.house, hy0 = Math.min(h.y, L.sy - 24), hy1 = Math.max(h.y + h.h, L.sy + 24);
+  // the house's band is widened to 48 px for the drag's puck (as before); by tap the table wins where the two overlap, so a
+  // finger on row 0 of column 3 throws at that square and never at the roof
+  function onHouse(L, x, y, tap) {
+    const h = L.house, hy0 = Math.min(h.y, L.sy - 24), hy1 = tap ? L.tableTop : Math.max(h.y + h.h, L.sy + 24);
     return x >= h.x && x < h.x + h.w && y >= hy0 && y < hy1;
   }
   // aim from a point: by drag the puck sits PUCK px above the thumb; by tap the target is right under the finger
   function aim(L, x, y, t) {
     D.px = x; D.py = y; D.puckX = x; D.puckY = D.way === 'tap' ? y : y - PUCK;
-    D.roof = D.from !== 'lamp' && onHouse(L, D.puckX, D.puckY);
+    D.roof = D.from !== 'lamp' && onHouse(L, D.puckX, D.puckY, D.way === 'tap');
     D.cell = D.roof ? -1 : snapCell(D.cell, tableCellF(L, D.puckX, D.puckY));
     D.hist.push({ t, x, y, cell: D.cell, roof: D.roof });
     if (D.hist.length > 64) D.hist.splice(0, D.hist.length - 64);
@@ -95,7 +97,7 @@ export function attachPointer(canvas, api) {
     if (D.held !== null && from === null) putBack('gone');
     if (from !== null && !S.over) {
       if (api.panelOpen()) api.closePanel();
-      if (tableCellF(L, x, y) || (from !== 'lamp' && onHouse(L, x, y))) startAim(L, S, from, 'tap', x, y, e.timeStamp);
+      if (tableCellF(L, x, y) || (from !== 'lamp' && onHouse(L, x, y, true))) startAim(L, S, from, 'tap', x, y, e.timeStamp);
     }
   });
   canvas.addEventListener('pointermove', (e) => {
