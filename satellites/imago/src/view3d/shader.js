@@ -463,8 +463,8 @@ float appetiteD(vec3 p,float ph,float n,float inv,out float part){ // The Appeti
   if(inv<.99){body=smin(max(body,-cut),lip,.2);}
   float bp=inv>.99?0.:-cut>body-.02?3.:lip<body+.03?1.:0.;if(body<d){d=body;part=bp;}
   if(inv<.99)for(int i=0;i<5;i++){float x=(float(i)-2.)*.72*(1.-.12*abs(float(i)-2.));
-    float tu=sdCap(m,vec3(x,o+.15,.15),vec3(x,o-.42,.05),.2,.03);
-    float tl=sdCap(m,vec3(x+.36,-o-.15,.2),vec3(x+.36,-o+.36,.1),.18,.03);
+    float tu=sdCap(m,vec3(x,o+.2,-.18),vec3(x,o-.55,-.3),.24,.03);
+    float tl=sdCap(m,vec3(x+.36,-o-.2,-.12),vec3(x+.36,-o+.5,-.24),.22,.03);
     float t=min(tu,tl);if(t<d){d=t;part=2.;}}
   if(inv>.05)for(int i=0;i<8;i++){float a=float(i)*.785+.3;vec3 dr=vec3(cos(a),0.,sin(a));   // inside out: its teeth all round the outside
     float t=sdCap(b,dr*R.x*.92,dr*(R.x+.95*inv),.3*inv,.02);if(t<d){d=t;part=2.;}}
