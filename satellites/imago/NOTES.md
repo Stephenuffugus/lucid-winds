@@ -1444,3 +1444,10 @@ plain and sit on the breath.
   envelope in the air): the Weather's cold streaks and rain run down at the house; the fliers read. Wrong: the breath's gust was
   faint on the sand (made brighter and wider after, not looked at again); the chevrons are weak at this sharpness; the
   raindrops a Weather carries are lost.
+- **real-night-five-q015.png** (seed 1, the Gardener's night five at tick 3825: the breath's gust four ticks old up column 5 with
+  a Rolling Spud gliding in it, a Weather and the Twins walking; `tools/state5.mjs`): drawn with no shader or drawing error,
+  15.6 s a frame at q 0.15 (q 0.25 did not give a first frame inside two minutes on this box). The Weather reads at night as a
+  pale cloud with a face on stilts in the far rows. Wrong: at q 0.15 nothing smaller than a visitor can be judged (the Spud in
+  flight is not readable); the breath's gust reads as a pale bar across the plain rather than streaks; the garden's Trees crowd
+  the near rows and hide what lies behind them. A sharper still of a real night five is still owed.
+- **Not shot:** the tell alone, the staged night gusts, and the pieces after the second pass (the lock queue).
