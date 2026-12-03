@@ -5,12 +5,16 @@ import { drawScene } from './view/draw.js';
 import { makeAnim, feed, shake } from './view/anim.js';
 import { makePanel, linesForThing, linesForVisitor, linesForSack } from './view/panel.js';
 import { attachPointer } from './input/pointer.js';
+import { makeDiary } from './input/diary.js';
+import { makeSheet, pauseRect } from './input/sheet.js';
 import * as project from './view/project.js';
 import { makeWindow3D } from './view3d/window3d.js';
 import { makeSound } from './audio/sound.js'; // sound (imago-sound branch)
 const { tableXY } = project;
 
-export const DEV_LINE = 'In development, M4';
+export const DEV_LINE = 'In development, M5';
+const PREFS_KEY = 'imago.prefs.v1';
+const SAVE_EVERY = 150; // ticks: a night closed in the middle comes back at most five seconds earlier
 const SAVE_KEY = 'imago.save.v1';
 const TICK_MS = 1000 / 30;
 const AIM_SPEED = 1 / 3;
@@ -30,6 +34,12 @@ let L = null, S = null, A = makeAnim(), pending = [], dragging = false, acc = 0,
 const prev = new Map();
 const teach = { hand: null, finger: null, nextHandAt: 0, fingerUntilOpened: true };
 const stats = { frames: 0, ticksRun: 0 };
+// M5: page-side only, never in the simulation's state
+let paused = false;
+const prefs = (() => { try { return Object.assign({ stillAim: false }, JSON.parse(localStorage.getItem(PREFS_KEY) || '{}')); } catch (_) { return { stillAim: false }; } })();
+function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (_) {} }
+const fps = { times: [] }; // frame times over the last two seconds
+let pv = { key: '', foot: [], rest: -1, rings: [], lamp: [], hits: [] };
 
 function fresh(seed) { const W = sim.newWorld(seed); return W; }
 function boot() {
@@ -39,8 +49,10 @@ function boot() {
   // an older save (schema 1, one night only) starts a new week; a save at the end of the week starts again
   if (!s || s.schema !== sim.SCHEMA || (s.over && s.night >= 7)) s = fresh(+(qs.get('seed') || 0) || ((Date.now() / 1000) >>> 0));
   S = s;
+  // a night closed in the middle comes back paused, the sheet saying which night and how far in (M5 part 5)
+  if (S.tick > 0 && !S.over) paused = true;
 }
-function persist() { try { localStorage.setItem(SAVE_KEY, sim.save(S)); } catch (_) {} }
+function persist() { try { localStorage.setItem(SAVE_KEY, sim.save(S)); } catch (_) {} diary.store(S); }
 
 function resize() {
   const r = root.getBoundingClientRect();
@@ -57,7 +69,12 @@ function resize() {
 const api = {
   layout: () => L,
   state: () => S,
-  command(cmd) { if (!sim.check(S, cmd)) return false; pending.push(cmd); return true; },
+  command(cmd, meta) { if (!sim.check(S, cmd)) return false; pending.push(cmd); if (meta && cmd.k === 'throw') diary.sent(cmd, meta); return true; },
+  putBack(why) { if (why !== 'gone') diary.putBack(S); },
+  inHand() {},
+  paused: () => paused,
+  pauseRect: () => (S.over ? null : pauseRect(L)),
+  pause() { pause(); },
   refuse(from) { shake(A, from === 'sack' ? 'tool' : 'shelf', from === 'sack' ? 0 : from, performance.now()); },
   setDragging(v) { dragging = v; },
   panelOpen: () => panel.open,
@@ -70,7 +87,32 @@ const api = {
   },
 };
 const sound = makeSound({ canvas }); sound.attach(window, () => S, () => L); window.__imagoSound = sound; // sound: wakes on the first touch, the speaker
+const diary = makeDiary();
 const drag = attachPointer(canvas, api);
+const sheet = makeSheet(root, {
+  goOn() { goOn(); },
+  stillAim(v) { if (v === undefined) return prefs.stillAim; prefs.stillAim = v; savePrefs(); return v; },
+  sound(v) { if (v === undefined) return !sound.muted(); sound.setMuted(!v); hush(); return v; },
+});
+// the sound is stopped through what makeSound offers: its own context, suspended (and resumed only if it is not muted)
+function hush() { const G = sound.graph(); if (G && paused) G.ac.suspend().catch(() => {}); }
+function pause() {
+  if (S.over) return;
+  if (drag.held !== null) drag.putBack('gone');
+  paused = true; persist(); hush(); showSheet();
+}
+function goOn() {
+  paused = false; sheet.hide(); last = performance.now(); acc = 0;
+  const G = sound.graph(); if (G && !sound.muted() && !document.hidden) G.ac.resume().catch(() => {});
+}
+function minSec(tick) { const s = Math.floor(tick / 30), m = Math.floor(s / 60), r = s % 60; return (m ? m + (m === 1 ? ' minute ' : ' minutes ') : '') + r + (r === 1 ? ' second' : ' seconds'); }
+function pictureLine(short) {
+  const n = fps.times.length, f = n > 1 ? Math.round((n - 1) * 1000 / (fps.times[n - 1] - fps.times[0])) : 0;
+  if (win && !win.isOff()) { const sc = win.stats().scale; return short ? '3D ' + sc.toFixed(2).replace(/^0/, '') + ' · ' + f + ' fps' : 'Picture: 3D, sharpness ' + sc.toFixed(2) + ', ' + f + ' frames a second'; }
+  if (win) return short ? 'flat · ' + f + ' fps' : 'Picture: flat (the 3D window was too slow here)';
+  return short ? 'flat · ' + f + ' fps' : 'Picture: flat';
+}
+function showSheet() { sheet.show(L, ['Night ' + S.night + ', ' + minSec(S.tick) + ' in.'].concat(diary.lines(S), [pictureLine(false)])); }
 
 function runTick(now) {
   for (const id of S.thingIds) { const t = S.things[id]; if (t.owner.k === 'world' && t.mode === 'walk') prev.set(id, [t.x, t.z]); else prev.delete(id); }
@@ -78,11 +120,12 @@ function runTick(now) {
   const cmds = pending; pending = [];
   const wasPhase = S.phase;
   sim.step(S, cmds);
+  diary.events(S, S.events);
   stats.ticksRun++;
   feed(A, S, S.events, now); // one clock: the frame's own `now` (a stamp newer than the frame once froze night three)
   if (win) win.feed(S, S.events, now);
   sound.feed(S, S.events, performance.now()); // sound: this tick's events
-  if (S.tick === 1 || (S.phase === 'dawn' && wasPhase !== 'dawn') || S.over) persist();
+  if (S.tick === 1 || S.tick % SAVE_EVERY === 0 || (S.phase === 'dawn' && wasPhase !== 'dawn') || S.over) persist();
 }
 
 // Teaching without words (round two). All of it counts game ticks, never wall time, and none of it touches the simulation.
@@ -117,9 +160,53 @@ function updateTeach(now) {
   else teach.finger = null;
 }
 
+// the one line of words: what is in hand, else the dev line with the picture's short form
+function footLine() {
+  const h = drag.heldFrom(S);
+  if (h === 'sack') return 'A potato: tap a square';
+  if (h === 'lamp') return 'The lamp: tap a square';
+  if (h !== null) return sim.nameOf(S.things[S.shelf[h]]) + ': tap a square';
+  return DEV_LINE ? DEV_LINE + ' · ' + pictureLine(true) : '';
+}
+// Previews (M5 part 3), always from the rules themselves: a copy of the night is stepped with the throw, FLIGHT ticks on, and
+// what it says is drawn: the footprint, where the Thing comes to rest, where each carrying visitor will be at the landing.
+// Kept per tick and target, so a still finger costs nothing.
+function preview() {
+  const d = drag;
+  if (!d.active || (d.cell < 0 && !d.roof) || S.over) { d.foot = []; pv.key = ''; return null; }
+  const key = S.night + '|' + S.tick + '|' + d.cell + '|' + d.roof + '|' + d.from;
+  if (key === pv.key) return pv;
+  pv = { key, foot: [], rest: -1, rings: [], lamp: [], hits: [] };
+  if (d.from === 'lamp') {
+    pv.lamp = sim.lampCells({ lamp: { cell: d.cell, bent: S.lamp.bent }, tools: { lamp: { sat: [] } } });
+    d.foot = pv.lamp; return pv;
+  }
+  try {
+    const C = JSON.parse(JSON.stringify(S));
+    C.throwReadyAt = 0; // the preview shows the throw as if the sack were ready
+    const cmd = d.roof ? { k: 'throw', from: d.from, roof: true } : { k: 'throw', from: d.from, cell: d.cell };
+    if (sim.check(C, cmd)) {
+      sim.step(C, [cmd]);
+      const ev = C.events.find((e) => e.t === 'throw');
+      const id = ev ? ev.id : -1;
+      for (let i = 1; i < sim.FLIGHT && !C.over; i++) sim.step(C);
+      for (const vid of C.visitorIds) { const v = C.visitors[vid]; if (v.state === 'walk' && v.stack.length) pv.rings.push(sim.cellAt(v.x, v.z)); }
+      sim.step(C);
+      const land = C.events.find((e) => e.t === 'land' && e.id === id && !e.echo);
+      if (land) { pv.rest = land.cell; pv.hits = land.hits || []; }
+      if (!d.roof && id >= 0) pv.foot = sim.footprint(C.things[id].gen, d.cell);
+    } else if (!d.roof) pv.foot = sim.footprint(d.thing ? d.thing.gen : 1, d.cell);
+  } catch (_) { pv.foot = d.roof ? [] : sim.footprint(d.thing ? d.thing.gen : 1, d.cell); }
+  d.foot = pv.foot;
+  return pv;
+}
 function frame(now) {
   const dt = Math.min(100, now - (last || now)); last = now;
-  if (!S.over) {
+  fps.times.push(now); while (fps.times.length > 2 && now - fps.times[0] > 2000) fps.times.shift();
+  drag.expire(now, S);
+  // the night stands still while paused, and (the player's choice) while aiming or holding something
+  const still = paused || (prefs.stillAim && (dragging || drag.held !== null));
+  if (!S.over && !still) {
     acc += dt * SPEED * (dragging ? AIM_SPEED : 1);
     let n = 0;
     while (acc >= TICK_MS && n < 6 * SPEED) { runTick(now); acc -= TICK_MS; n++; }
@@ -130,13 +217,16 @@ function frame(now) {
   const canNext = S.over && S.night < 7;
   nextBtn.style.display = canNext ? 'block' : 'none';
   again.style.right = canNext ? 'calc(50% + 4px)' : '12px'; // at dawn: Next night beside Again (after night seven, only Again)
-  const V = { now, alpha: Math.min(1, acc / TICK_MS), prev, anim: A, drag, teach, footLine: S.over ? '' : DEV_LINE, win3d: win && !win.isOff() ? win : null };
+  const p = preview();
+  const V = { now, alpha: Math.min(1, acc / TICK_MS), prev, anim: A, drag, teach, footLine: S.over ? '' : footLine(), win3d: win && !win.isOff() ? win : null,
+    hold: drag.heldFrom(S), preview: p, pauseRect: S.over ? null : pauseRect(L), paused };
   // A picture that fails must never stop the night: an error in drawing is noted (window.__imagoDrawErrors), the canvas is set
   // straight again, and the next frame is asked for whatever happened. (2 Dec: one negative radius froze night three.)
   try {
     if (V.win3d) win.render(S, L, V);
     drawScene(ctx, S, L, V);
-    sound.frame(S, now, L); sound.draw(ctx, S, L); // sound: guests knock on the picture's beats; the speaker
+    if (!paused) sound.frame(S, now, L);
+    sound.draw(ctx, S, L); // sound: guests knock on the picture's beats; the speaker
   } catch (err) {
     const list = (window.__imagoDrawErrors = window.__imagoDrawErrors || []);
     if (list.length < 5) { list.push(String(err && err.message || err)); console.error('draw: ' + (err && err.stack || err)); }
@@ -146,15 +236,19 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-nextBtn.addEventListener('click', () => { if (!sim.check(S, { k: 'next' })) return; pending = [{ k: 'next' }]; runTick(performance.now()); prev.clear(); acc = 0; teach.hand = null; teach.finger = null; persist(); });
-again.addEventListener('click', () => { S = fresh((S.seed + 1) >>> 0); A = makeAnim(); prev.clear(); pending = []; acc = 0; teach.nextHandAt = 0; teach.hand = null; teach.finger = null; persist(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); else last = performance.now(); });
+nextBtn.addEventListener('click', () => { if (!sim.check(S, { k: 'next' })) return; pending = [{ k: 'next' }]; runTick(performance.now()); diary.open(S); prev.clear(); acc = 0; teach.hand = null; teach.finger = null; persist(); });
+again.addEventListener('click', () => { S = fresh((S.seed + 1) >>> 0); diary.open(S); A = makeAnim(); prev.clear(); pending = []; acc = 0; teach.nextHandAt = 0; teach.hand = null; teach.finger = null; persist(); });
+// leaving the page pauses the night by itself; coming back shows the sheet and one tap goes on
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!S.over && !paused) pause(); else persist(); } else { last = performance.now(); if (paused) showSheet(); } });
 window.addEventListener('pagehide', persist);
 window.addEventListener('resize', resize);
 
 boot();
 resize();
+diary.open(S);
+if (paused) showSheet();
 requestAnimationFrame(frame);
 
 // for the one browser test: read-only views of the game, no way to change it except commands
-window.__imago = { win, cmd: (c) => api.command(c), skip: (n) => { const t = performance.now(); for (let i = 0; i < n && !S.over; i++) runTick(t); }, state: () => S, layout: () => L, stats, drag, dragging: () => dragging, aimSpeed: AIM_SPEED, DEV_LINE, sim, project, panel: () => panel.open, teach };
+window.__imago = { win, cmd: (c) => api.command(c), skip: (n) => { const t = performance.now(); for (let i = 0; i < n && !S.over; i++) runTick(t); }, state: () => S, layout: () => L, stats, drag, dragging: () => dragging, aimSpeed: AIM_SPEED, DEV_LINE, sim, project, panel: () => panel.open, teach,
+  paused: () => paused, pause: () => pause(), goOn: () => goOn(), prefs, diary, preview: () => pv, footLine: () => footLine(), picture: () => pictureLine(false) };

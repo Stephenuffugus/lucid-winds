@@ -453,8 +453,7 @@ export function drawScene(ctx, S, L, V) {
   drawAim(ctx, S, L, V);
   drawTeach(ctx, S, L, V);
   // the one line of words, below the trays
-  ctx.fillStyle = 'rgba(242,229,199,0.55)'; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  if (V.footLine) ctx.fillText(V.footLine, W / 2, L.footY + (L.H - L.footY) / 2);
+  drawStrip(ctx, S, L, V);
   // the night's number (the flat build has no clock face: it sits at the left of the bottom strip, and on the sky)
   if (!S.over) { ctx.fillStyle = 'rgba(242,229,199,0.8)'; ctx.font = '600 13px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('Night ' + S.night, 12, L.footY + (L.H - L.footY) / 2); }
 }
@@ -559,7 +558,8 @@ function drawTrays(ctx, S, L, V) {
   for (let i = 0; i < S.shelf.length; i++) {
     const dx = shakeOf(V.anim, 'shelf', i, V.now);
     const [bx, by] = slotBox(L, i);
-    const x = bx + dx, y = by;
+    const held = V.hold === i, x = bx + dx, y = by - (held ? 6 : 0);
+    if (held) heldRing(ctx, x, y, cw, tray);
     const glow = glowOf(V.anim, i, V.now);
     if (glow) { ctx.fillStyle = `rgba(231,185,67,${0.6 * glow})`; ctx.fillRect(x + 3, y + 3, cw - 6, tray - 10); }
     ctx.strokeStyle = 'rgba(242,229,199,0.22)'; ctx.lineWidth = 1; ctx.strokeRect(x + 3.5, y + 3.5, cw - 7, tray - 12);
@@ -579,13 +579,15 @@ function drawTrays(ctx, S, L, V) {
   }
   if (S.night >= 2) {
     // the lamp token in the tool row's column 1: lit when it stands on the board, dark under a sitting Moth Choir
-    const lx = LAMP_COL * cw, sat = S.tools.lamp.sat.length > 0;
-    ctx.fillStyle = 'rgba(242,229,199,0.08)'; ctx.fillRect(lx + 4, toolY + 4, cw - 8, tray - 8);
-    drawLamp(ctx, lx + cw / 2, toolY + tray - 8, tray * 0.7, S.lamp.cell >= 0 && !sat, S.lamp.bent);
+    const lx = LAMP_COL * cw, sat = S.tools.lamp.sat.length > 0, lift = V.hold === 'lamp' ? 6 : 0;
+    ctx.fillStyle = 'rgba(242,229,199,0.08)'; ctx.fillRect(lx + 4, toolY + 4 - lift, cw - 8, tray - 8);
+    if (lift) heldRing(ctx, lx, toolY - lift, cw, tray);
+    drawLamp(ctx, lx + cw / 2, toolY + tray - 8 - lift, tray * 0.7, S.lamp.cell >= 0 && !sat, S.lamp.bent);
     if (sat) { ctx.fillStyle = 'rgba(20,18,26,0.55)'; ctx.fillRect(lx + 3, toolY + 3, cw - 6, tray - 6); drawMoths(ctx, S.visitors[S.tools.lamp.sat[0]], lx + cw / 2, toolY + tray, tray * 0.6, V.now / 300, false); }
   }
   const dx = shakeOf(V.anim, 'tool', 0, V.now);
-  drawSack(ctx, cw / 2 + dx, toolY + tray / 2, Math.min(cw, tray) * 0.8, S, L);
+  if (V.hold === 'sack') heldRing(ctx, dx, toolY - 6, cw, tray);
+  drawSack(ctx, cw / 2 + dx, toolY + tray / 2 - (V.hold === 'sack' ? 6 : 0), Math.min(cw, tray) * 0.8, S, L);
   if (sat) for (const vid of S.tools.shelf.sat) { const v = S.visitors[vid]; ctx.save(); ctx.fillStyle = 'rgba(20,18,26,0.45)'; ctx.fillRect(0, shelfY, W, tray); ctx.restore(); drawUsher(ctx, v, 3.5 * cw, shelfY + tray - 2, tray * 0.62, 0, wobbleOf(V.anim, vid, V.now), false); }
 }
 function drawSack(ctx, x, y, s, S) {
@@ -600,8 +602,10 @@ function drawSack(ctx, x, y, s, S) {
 }
 function drawAim(ctx, S, L, V) {
   const d = V.drag;
+  if (V.hold !== null && V.hold !== undefined && !(d && d.active)) heldTicks(ctx, L);
   if (!d || !d.active) return;
   ctx.save();
+  if (V.preview) drawPreview(ctx, S, L, V, V.preview);
   if (d.cell >= 0) {
     const [tx, ty, tw, th] = cellRect(L, d.cell, 'table'), [wx, wy, ww, wh] = cellRect(L, d.cell, 'window');
     ctx.strokeStyle = VERM; ctx.lineWidth = 2.5; ctx.strokeRect(tx + 1, ty + 1, tw - 2, th - 2); if (!V.win3d) ctx.strokeRect(wx + 1, wy + 1, ww - 2, wh - 2);
@@ -609,20 +613,13 @@ function drawAim(ctx, S, L, V) {
     ctx.strokeStyle = 'rgba(207,89,62,0.55)'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(tx + tw / 2, ty); ctx.lineTo(wp[0], wp[1]); ctx.stroke(); ctx.setLineDash([]);
   }
   if (d.roof) { const h = L.house; ctx.strokeStyle = VERM; ctx.lineWidth = 2.5; ctx.strokeRect(h.x + 2, h.y - 9, h.w - 4, h.h + 18); }
+  if (d.way === 'tap') { ctx.restore(); return; } // aiming by tap: the square is under the finger, no puck
   // the aim puck, 56 px above the thumb, carrying what will be thrown
   ctx.globalAlpha = 0.95; ctx.fillStyle = 'rgba(242,229,199,0.85)'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.arc(d.puckX, d.puckY, 16, 0, 7); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(d.puckX, d.puckY + 16); ctx.lineTo(d.px, d.py - 18); ctx.strokeStyle = 'rgba(39,36,44,0.4)'; ctx.stroke();
   if (d.from === 'lamp') {
     drawLamp(ctx, d.puckX, d.puckY + 12, 26, true, S.lamp.bent);
-    // the patch it will light, previewed on the table (a 3x3 patch, or the whole row when Bent)
-    if (d.cell >= 0) {
-      ctx.fillStyle = 'rgba(255,238,175,0.25)'; const r = Math.trunc(d.cell / 7), c = d.cell % 7;
-      for (let rr = r - 1; rr <= r + 1; rr++) for (let cc = 0; cc < 7; cc++) {
-        if (rr < 0 || rr > 7 || (S.lamp.bent ? rr !== r : Math.abs(cc - c) > 1)) continue;
-        const [x, y, w, h] = cellRect(L, rr * 7 + cc, 'table'); ctx.fillRect(x, y, w, h);
-      }
-    }
   } else {
   const o = d.thing || { fam: 'Tuber', lineage: [['Tuber', '']], traits: [], mark: -1, fix: null };
   drawForm(ctx, o, d.puckX, d.puckY + 9, 22, 0);
@@ -654,4 +651,71 @@ function drawTeach(ctx, S, L, V) {
     if (q > 0.05 && q < 1) { ctx.save(); ctx.globalAlpha = a * 0.6; drawForm(ctx, { fam: 'Tuber', lineage: [['Tuber', '']], traits: [], mark: -1, fix: null }, lerp(sx, tx, e) + 1, lerp(sy, ty, e) + 9, 20, 0); ctx.restore(); }
   }
   if (T.finger) { const p = T.finger.p; const k = Math.sin(p * Math.PI * 2); hand(ctx, L.house.x + L.house.w * 1.7, L.sy - 2 + (k > 0 ? 0 : -k * 8), 0.9, k > 0 ? 1 : 0); }
+}
+
+// ---- M5: what is held, the previews, the bottom strip ----
+// a held source: lifted 6 px inside a vermilion ring
+function heldRing(ctx, x, y, cw, tray) {
+  ctx.save(); ctx.fillStyle = 'rgba(207,89,62,0.18)'; ctx.fillRect(x + 2, y + 2, cw - 4, tray - 4);
+  ctx.strokeStyle = VERM; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x + 2.5, y + 2.5, cw - 5, tray - 5, 8) : ctx.rect(x + 2.5, y + 2.5, cw - 5, tray - 5); ctx.stroke(); ctx.restore();
+}
+// something in hand: every table square shows small corner ticks (a shape, not only a colour)
+function heldTicks(ctx, L) {
+  ctx.save(); ctx.strokeStyle = 'rgba(207,89,62,0.75)'; ctx.lineWidth = 1.5; ctx.beginPath();
+  const k = Math.min(L.cw, L.ch) * 0.16;
+  for (let c = 0; c < 56; c++) {
+    const [x, y, w, h] = cellRect(L, c, 'table'), a = 3;
+    ctx.moveTo(x + a, y + a + k); ctx.lineTo(x + a, y + a); ctx.lineTo(x + a + k, y + a);
+    ctx.moveTo(x + w - a - k, y + a); ctx.lineTo(x + w - a, y + a); ctx.lineTo(x + w - a, y + a + k);
+    ctx.moveTo(x + a, y + h - a - k); ctx.lineTo(x + a, y + h - a); ctx.lineTo(x + a + k, y + h - a);
+    ctx.moveTo(x + w - a - k, y + h - a); ctx.lineTo(x + w - a, y + h - a); ctx.lineTo(x + w - a, y + h - a - k);
+  }
+  ctx.stroke(); ctx.restore();
+}
+// the rules' own answer, drawn: the footprint (table and flat window), where it comes to rest (a small tick), and a faint ring
+// where each carrying visitor will be at the landing; for the lamp, the cells it will light
+function drawPreview(ctx, S, L, V, p) {
+  const wheres = V.win3d ? ['table'] : ['table', 'window'];
+  if (p.lamp.length) {
+    ctx.fillStyle = 'rgba(255,238,175,0.3)';
+    for (const c of p.lamp) for (const w of wheres) { const [x, y, ww, hh] = cellRect(L, c, w); ctx.fillRect(x, y, ww, hh); }
+    return;
+  }
+  for (const c of p.foot) for (const w of wheres) {
+    const [x, y, ww, hh] = cellRect(L, c, w);
+    ctx.fillStyle = 'rgba(207,89,62,0.16)'; ctx.fillRect(x, y, ww, hh);
+    ctx.strokeStyle = 'rgba(207,89,62,0.6)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.strokeRect(x + 3, y + 3, ww - 6, hh - 6); ctx.setLineDash([]);
+  }
+  for (const c of p.rings) {
+    const [x, y, w, h] = cellRect(L, c, 'table');
+    ctx.strokeStyle = 'rgba(39,36,44,0.5)'; ctx.lineWidth = 1.5; ctx.setLineDash([2, 3]);
+    ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, w * 0.36, h * 0.36, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (p.rest >= 0 && p.rest !== V.drag.cell) {
+    const [x, y, w, h] = cellRect(L, p.rest, 'table'), cx = x + w / 2, cy = y + h / 2, k = Math.min(w, h) * 0.18;
+    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - k, cy); ctx.lineTo(cx - k * 0.2, cy + k * 0.8); ctx.lineTo(cx + k, cy - k * 0.8); ctx.stroke();
+  }
+}
+// the bottom strip: the one line of words (two lines if it cannot fit between the night's number and the pause button) and
+// the pause button, two bars, left of the speaker
+function drawStrip(ctx, S, L, V) {
+  const W = L.W, mid = L.footY + (L.H - L.footY) / 2;
+  ctx.save();
+  if (V.footLine) {
+    ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = V.hold !== null && V.hold !== undefined ? 'rgba(242,229,199,0.95)' : 'rgba(242,229,199,0.55)';
+    const x0 = S.over ? 12 : 70, x1 = V.pauseRect ? V.pauseRect.x - 4 : W - 12, room = x1 - x0, cx = (x0 + x1) / 2;
+    if (ctx.measureText(V.footLine).width <= room) ctx.fillText(V.footLine, cx, mid);
+    else {
+      const cut = V.footLine.indexOf(' · '), a = cut > 0 ? V.footLine.slice(0, cut) : V.footLine, b = cut > 0 ? V.footLine.slice(cut + 3) : '';
+      ctx.fillText(a, cx, mid - 8, room); if (b) ctx.fillText(b, cx, mid + 8, room);
+    }
+  }
+  const r = V.pauseRect;
+  if (r) {
+    ctx.fillStyle = 'rgba(242,229,199,0.55)';
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    ctx.fillRect(cx - 7, cy - 8, 4.5, 16); ctx.fillRect(cx + 2.5, cy - 8, 4.5, 16);
+  }
+  ctx.restore();
 }

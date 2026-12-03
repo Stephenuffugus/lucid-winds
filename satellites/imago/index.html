@@ -19,6 +19,18 @@
   #panel .ph { font-weight: 600; font-size: 16px; margin-bottom: 4px; }
   #again { display: none; position: absolute; z-index: 2; left: 12px; right: 12px; height: 48px; padding: 0 18px; border: 0; border-radius: 6px;
            background: #E7B943; color: #27242C; font: 600 16px system-ui, sans-serif; }
+  #pause { display: none; flex-direction: column; gap: 10px; position: absolute; z-index: 3; left: 0; right: 0; top: 0; bottom: 0; box-sizing: border-box;
+           padding: 20px 16px; overflow-y: auto; background: #F2E5C7; color: #27242C; font: 16px/1.4 system-ui, sans-serif; border-top: 4px solid #CF593E; }
+  #pause .sh { font-weight: 700; font-size: 30px; }
+  #pause .sw-where { font-size: 18px; font-weight: 600; }
+  #goon { min-height: 56px; width: 100%; border: 0; border-radius: 6px; background: #CF593E; color: #F2E5C7; font: 700 20px system-ui, sans-serif; }
+  #pause .sw { display: flex; align-items: center; justify-content: space-between; min-height: 56px; width: 100%; padding: 0 12px; box-sizing: border-box;
+           border: 2px solid #27242C; border-radius: 6px; background: transparent; color: #27242C; font: 600 17px system-ui, sans-serif; text-align: left; }
+  #pause .sw i { flex: none; width: 52px; height: 30px; border-radius: 15px; background: #B8AD98; position: relative; margin-left: 12px; }
+  #pause .sw i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 12px; background: #F2E5C7; }
+  #pause .sw.on i { background: #397B78; }
+  #pause .sw.on i::after { left: 25px; }
+  #pause .sl { font-size: 16px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid rgba(39,36,44,0.3); padding-top: 10px; }
 </style>
 </head>
 <body>

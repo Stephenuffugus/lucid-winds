@@ -1,11 +1,44 @@
 // Touch (ENGINEERING 6). Pointer events only. Tap versus drag comes from the events' own positions, never frames.
+// M5: two ways to throw. A DRAG from the sack, a shelf Thing or the lamp (the aim puck 56 px above the thumb), as before; or a
+// TAP on one of them, which puts it IN HAND, and then a touch down on the table (or the model house) aims at the square under
+// the finger and lifting throws. Both ways end in the same release: the lift rule (a resting finger that rolls as it leaves the
+// glass throws at the square it rested on) and the same command path.
 import { tableCellF, snapCell, windowXY, tableXY, depthScale } from '../view/project.js';
 import { U } from '../sim/fixed.js';
 export const PUCK = 56, SLOP = 8, LAMP_COL = 1;
+export const LIFT_WIN = 120, LIFT_REST = 12, LIFT_BACK = 80, CHANGE_WIN = 150, HOLD_MS = 8000;
+
+// The lift rule (part 1), pure so node can prove it. `hist`: the aim points {t, x, y, cell, roof} in order, the last one at the
+// release. If the finger travelled less than LIFT_REST px over the last LIFT_WIN ms it was resting: the choice made LIFT_BACK ms
+// before the release wins. Otherwise the last point does.
+export function liftPick(hist) {
+  const n = hist.length;
+  if (!n) return null;
+  const end = hist[n - 1], t0 = end.t - LIFT_WIN;
+  let i0 = n - 1;
+  while (i0 > 0 && hist[i0 - 1].t >= t0) i0--;
+  const from = i0 > 0 ? i0 - 1 : i0; // the point the finger stood on when the window opened
+  let travel = 0;
+  for (let i = from + 1; i < n; i++) travel += Math.hypot(hist[i].x - hist[i - 1].x, hist[i].y - hist[i - 1].y);
+  if (travel >= LIFT_REST) return { cell: end.cell, roof: end.roof, rested: false, travel };
+  let k = n - 1;
+  while (k > 0 && hist[k].t > end.t - LIFT_BACK) k--;
+  return { cell: hist[k].cell, roof: hist[k].roof, rested: true, travel };
+}
+// did the square change in the last CHANGE_WIN ms before the release (for the diary)
+export function changedAtEnd(hist) {
+  const n = hist.length; if (n < 2) return false;
+  const end = hist[n - 1];
+  for (let i = n - 2; i >= 0; i--) { if (hist[i].cell !== end.cell || hist[i].roof !== end.roof) return true; if (hist[i].t < end.t - CHANGE_WIN) break; }
+  return false;
+}
 
 export function attachPointer(canvas, api) {
-  const D = { active: false, down: null, from: null, thing: null, px: 0, py: 0, puckX: 0, puckY: 0, cell: -1, roof: false };
+  // `held`: what is in hand ('sack', 'lamp' or {id} of a shelf Thing, followed by its id round a Bent shelf); `way`: 'drag' or 'tap'
+  const D = { active: false, down: null, from: null, thing: null, px: 0, py: 0, puckX: 0, puckY: 0, cell: -1, roof: false, foot: [],
+    way: null, held: null, heldAt: 0, hist: [], aimT0: 0 };
   const local = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const inRect = (r, x, y) => r && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 
   function sourceAt(L, S, x, y) {
     if (y >= L.toolY && y < L.toolY + L.tray && x < L.cw) return 'sack';
@@ -16,69 +49,139 @@ export function attachPointer(canvas, api) {
     if (S.shelf.length > 7 && y >= L.toolY && y < L.toolY + L.tray && Math.floor(x / L.cw) === 5 && S.shelf[7]) return 7;
     return null;
   }
-  function aim(L, x, y) {
-    D.px = x; D.py = y; D.puckX = x; D.puckY = y - PUCK;
+  // what is in hand, as a command's `from` (a shelf Thing's slot today), or null if it has gone (taken by a guest, thrown)
+  function heldFrom(S) {
+    const h = D.held;
+    if (h === null) return null;
+    if (h === 'sack' || h === 'lamp') return h;
+    const i = S.shelf.indexOf(h.id);
+    return i >= 0 ? i : null;
+  }
+  function putBack(why) { if (D.held === null) return; D.held = null; api.putBack && api.putBack(why); }
+  function take(src, S, t) {
+    D.held = src === 'sack' || src === 'lamp' ? src : { id: S.shelf[src] };
+    D.heldAt = t;
+    api.inHand && api.inHand();
+  }
+  function onHouse(L, x, y) {
     const h = L.house, hy0 = Math.min(h.y, L.sy - 24), hy1 = Math.max(h.y + h.h, L.sy + 24);
-    D.roof = D.from !== 'lamp' && D.puckX >= h.x && D.puckX < h.x + h.w && D.puckY >= hy0 && D.puckY < hy1;
+    return x >= h.x && x < h.x + h.w && y >= hy0 && y < hy1;
+  }
+  // aim from a point: by drag the puck sits PUCK px above the thumb; by tap the target is right under the finger
+  function aim(L, x, y, t) {
+    D.px = x; D.py = y; D.puckX = x; D.puckY = D.way === 'tap' ? y : y - PUCK;
+    D.roof = D.from !== 'lamp' && onHouse(L, D.puckX, D.puckY);
     D.cell = D.roof ? -1 : snapCell(D.cell, tableCellF(L, D.puckX, D.puckY));
+    D.hist.push({ t, x, y, cell: D.cell, roof: D.roof });
+    if (D.hist.length > 64) D.hist.splice(0, D.hist.length - 64);
+  }
+  function startAim(L, S, from, way, x, y, t) {
+    D.active = true; D.from = from; D.way = way; D.cell = -1; D.roof = false; D.hist = []; D.aimT0 = t;
+    D.thing = from === 'sack' || from === 'lamp' ? null : S.things[S.shelf[from]];
+    api.setDragging(true);
+    aim(L, x, y, t);
   }
   canvas.addEventListener('pointerdown', (e) => {
     if (D.down) return;
-    const [x, y] = local(e);
+    const [x, y] = local(e), L = api.layout(), S = api.state();
     D.down = { id: e.pointerId, x, y, t: e.timeStamp };
+    if (D.held !== null) D.heldAt = e.timeStamp;
     try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
     e.preventDefault();
+    if (api.paused && api.paused()) return;
+    if (inRect(api.pauseRect && api.pauseRect(), x, y)) { D.down.pause = true; return; }
+    // in hand: a touch down on the table (or the house, not for the lamp) starts aiming at once
+    const from = heldFrom(S);
+    if (D.held !== null && from === null) putBack('gone');
+    if (from !== null && !S.over) {
+      if (api.panelOpen()) api.closePanel();
+      if (tableCellF(L, x, y) || (from !== 'lamp' && onHouse(L, x, y))) startAim(L, S, from, 'tap', x, y, e.timeStamp);
+    }
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (!D.down || e.pointerId !== D.down.id) return;
+    if (!D.down || e.pointerId !== D.down.id || D.down.pause) return;
     const [x, y] = local(e), L = api.layout(), S = api.state();
+    if (api.paused && api.paused()) return;
     if (!D.active) {
       if (Math.hypot(x - D.down.x, y - D.down.y) < SLOP) return;
-      if (api.panelOpen()) api.closePanel();
       const src = sourceAt(L, S, D.down.x, D.down.y);
       if (src === null) return;
-      D.active = true; D.from = src; D.cell = -1;
-      D.thing = src === 'sack' || src === 'lamp' ? null : S.things[S.shelf[src]];
-      api.setDragging(true);
+      if (api.panelOpen()) api.closePanel();
+      putBack('drag'); // a drag from a source puts back whatever was in hand and carries this one instead
+      startAim(L, S, src, 'drag', x, y, e.timeStamp);
+      e.preventDefault();
+      return;
     }
-    aim(L, x, y);
+    aim(L, x, y, e.timeStamp);
     e.preventDefault();
   });
   function end(e, cancelled) {
     if (!D.down || e.pointerId !== D.down.id) return;
     const [x, y] = local(e);
     const L = api.layout(), S = api.state();
-    if (D.active) {
-      aim(L, x, y);
+    if (D.down.pause) {
+      if (!cancelled && inRect(api.pauseRect(), x, y)) api.pause();
+    } else if (D.active) {
+      aim(L, x, y, e.timeStamp);
+      const pick = liftPick(D.hist);
+      const changed = changedAtEnd(D.hist);
+      D.lastLift = pick && { rested: pick.rested, travel: Math.round(pick.travel * 10) / 10, last: D.hist[D.hist.length - 1].cell, chosen: pick.cell, way: D.way };
       let cmd = null;
-      if (D.from === 'lamp') { if (!cancelled && D.cell >= 0) cmd = { k: 'lamp', cell: D.cell }; }
-      else if (!cancelled && D.roof) cmd = { k: 'throw', from: D.from, roof: true };
-      else if (!cancelled && D.cell >= 0) cmd = { k: 'throw', from: D.from, cell: D.cell };
-      if (cmd && !api.command(cmd)) api.refuse(D.from);
+      if (!cancelled && pick) {
+        if (D.from === 'lamp') { if (pick.cell >= 0) cmd = { k: 'lamp', cell: pick.cell }; }
+        else if (pick.roof) cmd = { k: 'throw', from: D.from, roof: true };
+        else if (pick.cell >= 0) cmd = { k: 'throw', from: D.from, cell: pick.cell };
+      }
+      const way = D.way, from = D.from;
+      if (cmd) {
+        const okd = api.command(cmd, { way, aimMs: e.timeStamp - D.aimT0, changed, rested: pick.rested });
+        if (!okd) api.refuse(from);
+        // after a throw by tap: a shelf Thing has left its slot and the lamp is put back; THE SACK STAYS IN HAND
+        if (way === 'tap' && okd && from !== 'sack') { D.held = null; api.inHand && api.inHand(); }
+        D.lastCmd = cmd;
+      }
+      // by tap, a lift off the table throws nothing and keeps it in hand
+      D.heldAt = e.timeStamp;
       D.active = false; api.setDragging(false);
-    } else if (!cancelled && Math.hypot(x - D.down.x, y - D.down.y) < SLOP) tap(L, S, x, y);
-    D.down = null; D.from = null; D.thing = null; D.cell = -1; D.roof = false;
+    } else if (!cancelled && Math.hypot(x - D.down.x, y - D.down.y) < SLOP && !(api.paused && api.paused())) tap(L, S, x, y, e.timeStamp);
+    D.down = null; D.from = null; D.thing = null; D.cell = -1; D.roof = false; D.way = null; D.hist = [];
   }
   canvas.addEventListener('pointerup', (e) => end(e, false));
   canvas.addEventListener('pointercancel', (e) => end(e, true));
 
-  function tap(L, S, x, y) {
-    if (api.panelOpen()) { api.closePanel(); return; }
+  function tap(L, S, x, y, t) {
+    const src = sourceAt(L, S, x, y);
+    // a Spare Room's tell is running: a tap on a shelf Thing changes its mind, before anything else
+    if (src !== null && src !== 'sack' && src !== 'lamp' && api.command({ k: 'point', slot: src })) return;
+    if (D.held !== null) {
+      const same = src !== null && (src === D.held || (typeof src === 'number' && D.held.id === S.shelf[src]));
+      if (same) { putBack('again'); inspectSource(S, src); return; } // tap again: its panel, and it goes back
+      putBack('elsewhere');
+      if (src !== null && !S.over) { take(src, S, t); return; } // another source: that one comes into hand instead
+    } else if (api.panelOpen()) { api.closePanel(); return; }
+    else if (src !== null && !S.over) { take(src, S, t); return; }
     // a knocking guest: tapping it lets that one in (opening the latch if it is shut)
     if (y < L.sy) { const g = nearestMover(L, S, x, y, 'window', 0); if (g && g.guest) { if (!S.latchOpen) api.command({ k: 'latch', open: true }); api.command({ k: 'admit', id: g.thing }); return; } }
     // the latch: the sill band, widened to 48 px
     if (Math.abs(y - L.sy) <= 24) { api.command({ k: 'latch', open: !S.latchOpen }); return; }
-    const src = sourceAt(L, S, x, y);
-    if (src === 'sack') { api.inspect({ sack: true }); return; }
-    if (src === 'lamp') { api.inspect({ lamp: true }); return; }
-    // a Spare Room's tell is running: a tap on a shelf Thing changes its mind
-    if (src !== null && src !== 'sack' && api.command({ k: 'point', slot: src })) return;
-    if (src !== null) { api.inspect({ thing: S.shelf[src] }); return; }
+    if (src !== null) { inspectSource(S, src); return; }
     if (y >= L.shelfY && y < L.shelfY + L.tray && S.tools.shelf.sat.length) { api.inspect({ visitor: S.tools.shelf.sat[0] }); return; }
     const where = y < L.sy ? 'window' : 'table';
     const hit = nearestMover(L, S, x, y, where, Math.max(24, L.cw * 0.6));
     if (hit) api.inspect(hit);
   }
+  function inspectSource(S, src) {
+    if (src === 'sack') api.inspect({ sack: true });
+    else if (src === 'lamp') api.inspect({ lamp: true });
+    else api.inspect({ thing: S.shelf[src] });
+  }
+  // called each frame: anything in hand goes back by itself after HOLD_MS with no touch, or when it has gone from the shelf
+  D.expire = (now, S) => {
+    if (D.held === null || D.active) return;
+    if (heldFrom(S) === null || S.over || now - D.heldAt > HOLD_MS) putBack(now - D.heldAt > HOLD_MS ? 'time' : 'gone');
+  };
+  D.heldFrom = heldFrom;
+  D.putBack = putBack;
   return D;
 }
 // what was tapped: the nearest drawn Thing, visitor or guest to the point
