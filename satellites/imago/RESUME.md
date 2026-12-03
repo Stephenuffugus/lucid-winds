@@ -7,7 +7,7 @@
 - **Not built:** the whole lost night (a scene as a Thing, Appendix C, the three-squatter countdown), Week 2, the 3D Landlord.
   **The chimney: not built** (whole or not at all; its gesture and plan are decided in NOTES "The chimney: not built").
 - **Proved:** `node test/sim.mjs` 152 (143 before); score 24; play.mjs `ONLY_N7=1` 12 passed at 412x915 and 390x844; the earlier suite at
-  390x844 84 passed, 0 failed (cut by the 4 min cap in its last section); fuzz: see NOTES "Proof (night seven)". Stills in `lw-drafts/imago/n7/`.
+  390x844 84 passed, 0 failed (cut by the 4 min cap in its last section); fuzz 16 seeds by seven nights 0 failed after a harness fix (seeds 17 to 30 not run; see NOTES "Proof (night seven)"). Stills in `lw-drafts/imago/n7/`.
 - **Read first:** NOTES "Night seven" (decisions 1 to 8, "For the 3D window (night seven)", the bots' table).
 
 # Night six (the night-six builder, 3 Dec 2026, from 19:08 UTC). Branch `imago-n6`, never pushed.

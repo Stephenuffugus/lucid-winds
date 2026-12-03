@@ -1687,3 +1687,7 @@ says whole or not at all. What I decided, so the next builder starts from here:
 - Re-run with the fixed harness: `node test/fuzz.mjs 1 6` and `node test/fuzz.mjs 1 8`: 0 failed each (seed 8 plays all seven nights:
   980 Things, 165 lays, 40 sittings, 158 s). Seeds 1 to 5 and 7 passed in the stopped run (it reported only 6 and 8). Seeds 9 to 16:
   the next line, if it finished before I stopped.
+- `node test/fuzz.mjs 8 9` (seeds 9 to 16, fixed harness): **8 seeds, 0 failed**, 912 s; seen 1985, felt 62, forget 29, **roomTurn 0,
+  again 0**: in these seeds the random thrower (whose throws land all over the plain, so every row's throw hits a Landlord) always
+  emptied it, so the turned room and Night 7 again were never met by the fuzz there; `test/sim.mjs` N7.3, N7.5, N7.6, N7.9 prove them.
+  Seeds 17 to 30 were not run.
