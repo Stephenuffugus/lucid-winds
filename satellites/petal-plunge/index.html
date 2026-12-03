@@ -1390,6 +1390,7 @@ function buildTitle(){
     '<div class="col">'+
       '<button class="btn primary wide" id="tPlay">▶  Plunge</button>'+
       '<div class="row">'+
+        '<button class="btn ghost" id="tModes">Modes</button>'+
         '<button class="btn ghost" id="tShop">🛍️ Shop</button>'+
         '<button class="btn ghost" id="tDaily">📅 Daily</button>'+
         '<button class="btn ghost" id="tHow">❓ How</button>'+
@@ -1398,7 +1399,10 @@ function buildTitle(){
       (deepest>0?'<div class="sub" style="margin-top:6px">Deepest plunge: <b style="color:var(--gold)">'+deepest+'</b></div>':'')+
     '</div><div class="spacer"></div>'+
     '<div class="sub" style="opacity:.6">Sky Wolf Studio · a Lucid Winds game</div>';
-  $("tPlay").onclick=function(){ SFX.ui(); if(!P.seenTut){ buildTut(); show("scrTut"); } else gotoModes(); };
+  /* FLEET dec03: Plunge starts a free run at once (no rules page first, no mode list first); the modes are one tap
+     down as Modes, the rules behind How. */
+  $("tPlay").onclick=function(){ SFX.ui(); startRun("free"); };
+  if($("tModes")) $("tModes").onclick=function(){ SFX.ui(); gotoModes(); };
   $("tHow").onclick=function(){ SFX.ui(); buildTut(true); show("scrTut"); };
   $("tShop").onclick=function(){ SFX.ui(); openShop(); };
   $("tDaily").onclick=function(){ SFX.ui(); openDaily(); };

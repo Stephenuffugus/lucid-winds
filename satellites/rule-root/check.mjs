@@ -131,13 +131,13 @@ for (const bad of ['{}', '5', '"x"', '[]', '{"solved":7,"life":3,"eq":"nope"}'])
   ok(label + ': the build stamp painted', await page.$eval('#buildstamp', e => /gardens/.test(e.textContent)));
   /* THE defect: tapping Journey threw inside the click handler and the button
      silently did nothing at all */
-  await page.click('#b-journey');
+  await page.evaluate(() => document.getElementById('b-gardens').click());   /* 3 Dec: Play (b-journey) now goes straight into the next garden; the grid is All gardens */
   await new Promise(r => setTimeout(r, 250));
   const shown = await page.evaluate(() => ({
     on: document.getElementById('s-levels').className.indexOf('on') >= 0,
     cards: document.querySelectorAll('#lvl-grid .lvlcard').length
   }));
-  ok(label + ': Journey opens with its gardens', shown.on && shown.cards > 10, JSON.stringify(shown));
+  ok(label + ': All gardens opens with its gardens', shown.on && shown.cards > 10, JSON.stringify(shown));
   ok(label + ': nothing threw', errs.length === 0, errs[0]);
   await ctx.close();
 }
@@ -189,7 +189,7 @@ for (const bad of ['{}', '5', '"x"', '[]', '{"solved":7,"life":3,"eq":"nope"}'])
   let small = [];
   for (const s of screens) {
     await page.evaluate(id => {
-      if (id === 's-levels') document.getElementById('b-journey').click();
+      if (id === 's-levels') document.getElementById('b-gardens').click();
       else if (id === 's-ward') document.getElementById('b-ward').click();
       else if (id === 's-grove') document.getElementById('b-grove').click();
       else if (id === 's-how') document.getElementById('b-how').click();
@@ -236,7 +236,7 @@ for (const bad of ['{}', '5', '"x"', '[]', '{"solved":7,"life":3,"eq":"nope"}'])
   const hits = [];
   for (const where of ['title', 'levels', 'how', 'set', 'ward', 'grove', 'play']) {
     await page.evaluate(w => {
-      const go = { levels: 'b-journey', how: 'b-how', set: 'b-set', ward: 'b-ward', grove: 'b-grove' }[w];
+      const go = { levels: 'b-gardens', how: 'b-how', set: 'b-set', ward: 'b-ward', grove: 'b-grove' }[w];
       if (go) document.getElementById(go).click();
     }, where);
     if (where === 'play') { await page.evaluate(() => RR_DEV.load(0)); }

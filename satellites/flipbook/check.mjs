@@ -93,11 +93,9 @@ console.log('\nphase B — behaviour (375x667)');
   await page.bringToFront();
   await page.goto(URL_, { waitUntil: 'load' });
   await page.waitForFunction('!!window.FB_DEV', { timeout: 8000 });
-  ok('a new device is shown the directions',
-    await page.$eval('#helppanel', e => e.classList.contains('on')));
-  await page.click('#hp-close');
-  await new Promise(r => setTimeout(r, 150));
-  ok('the directions close and stay closed',
+  /* 3 Dec first-screen sweep: no rules page before the first move. A new device opens on the page itself;
+     the directions stay one tap away. */
+  ok('a new device opens on the page, not on the directions',
     await page.$eval('#helppanel', e => !e.classList.contains('on')));
   await ctx.close();
 }

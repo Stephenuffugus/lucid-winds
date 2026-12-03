@@ -2155,8 +2155,7 @@ function confirmNew(){
     showModal(`<h2>Start over?</h2><div class="sub">Your current run (mid-farm) will be abandoned. The specimen case and relics are safe either way.</div>
       <button class="big" onclick="startGame(true)">Abandon &amp; Start Fresh</button>
       <button class="big ghost" onclick="titleScreen()">Back</button>`, true);
-  } else if (!meta.seenHow) { howToThenStart(); }
-  else startGame(true);
+  } else startGame(true);  /* FLEET dec03: no rules page before the first move; the rules stay one tap away. */
 }
 function howToThenStart(){
   showModal(`<h2>How to Farm</h2><div class="howto">

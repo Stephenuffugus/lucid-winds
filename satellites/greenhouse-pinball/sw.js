@@ -1,5 +1,5 @@
 // Blobworks pinball service worker — minimal, keeps the game installable + offline-tolerant.
-var CACHE='blobworks-v8';
+var CACHE='blobworks-v9';
 
 /* Never let a hung request hang the page. fetch() only rejects on a hard
    failure; a half-connected phone leaves it pending forever, and a pending

@@ -257,7 +257,7 @@
     <div class="overlay" id="mTitle">
       <h1 class="logo">Picnic Panic<span>GARDEN GALAGA</span></h1>
       <div class="stat">Defend the picnic. Your snapdragon vs. the swarm.</div>
-      <button class="menu-btn" data-mode="classic">🌱 CLASSIC GARDEN
+      <button class="menu-btn" id="b-play" data-mode="classic">🌱 CLASSIC GARDEN
         <small>Faithful Galaga · formations · escort dives · pollen-beam capture &amp; rescue · transform trios · challenge stages</small></button>
       <button class="menu-btn" data-mode="deluxe">🌻 DELUXE SWARM
         <small>Faster &amp; meaner · splitter bugs · twin dives · streak multiplier · Triple Bloom + fighters as armour</small></button>
@@ -1514,5 +1514,96 @@ showScreen('mTitle');
 loadSave();
 </script>
 <script>/* fleet feedback fab (2026-07-27) */addEventListener('load',function(){var s=document.createElement('script');s.src='/feedback.js?v=6';s.onload=function(){if(window.LW_Feedback)window.LW_Feedback.mountFab({game:'picnic-panic',surface:'satellite'});};document.head.appendChild(s);});</script>
+<!-- FLEET-PLAY dec03 v1: one big Play. The title keeps its Play button (and the way back to the
+     arcade); every other choice sits one tap down behind More. Config is the line below. -->
+<style>
+.ff-bar{display:flex;gap:10px;justify-content:center;width:100%;margin-top:10px}
+.ff-more{min-height:72px;min-width:190px;font-size:24px;padding:0 22px;border-radius:14px;border:1px solid rgba(255,255,255,.22);
+  background:rgba(0,0,0,.35);color:inherit;font:inherit;font-weight:600;cursor:pointer;opacity:.92}
+.ff-q{width:72px;min-width:72px;height:72px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.35);color:inherit;font:inherit;font-size:24px;font-weight:700;cursor:pointer;padding:0;flex:none}
+.ff-hint{position:absolute;left:50%;bottom:40px;transform:translateX(-50%);z-index:9999;width:max-content;max-width:470px;padding:14px 22px;border-radius:30px;
+  background:rgba(10,14,10,.86);color:#fff;font:600 22px/1.3 system-ui,sans-serif;text-align:center;pointer-events:none;
+  box-shadow:0 0 0 3px rgba(255,236,150,.55),0 0 28px rgba(255,236,150,.55);animation:ffpulse 1.4s ease-in-out infinite}
+@keyframes ffpulse{50%{box-shadow:0 0 0 3px rgba(255,236,150,.9),0 0 44px rgba(255,236,150,.85)}}
+@media (prefers-reduced-motion:reduce){.ff-hint{animation:none}}
+.ff-big{grid-column:1/-1;width:100%!important;max-width:460px;min-height:84px!important;font-size:28px!important;flex:none!important}
+.ff-sp{flex:1 1 0;min-height:0}
+.ff-drawer{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin-top:10px}
+.ff-drawer[hidden]{display:none!important}
+.ff-drawer>*{flex:1 1 40%!important;min-height:72px;margin:0!important;width:auto!important}
+</style>
+<script>
+window.FLEET_PLAY={title:'mTitle',play:'b-play',how:'bHow',label:'🌱  PLAY',key:'picnic-panic'};
+(function(){
+  function go(){
+    var C=window.FLEET_PLAY; if(!C) return;
+    var T=document.getElementById(C.title||'s-title'), P=document.getElementById(C.play);
+    if(!T||!P||T.__ffp) return; T.__ffp=1;
+    if(C.label) P.textContent=C.label;
+    if(C.big) P.classList.add('ff-big');
+    var keep={}; keep[C.play]=1; if(C.how) keep[C.how]=1; (C.keep||[]).forEach(function(k){ keep[k]=1; });
+    var bs=T.querySelectorAll('button'), mv=[], i;
+    /* the way back to the arcade stays where the game put it: it is plainly not the game, and a player looking for the door must not have to open a menu */
+    var EXIT=/^(b-exit|b-arcade|lw-home|sws-back|exitLink|b-back1)$/, EXT=/sky wolf|back to the arcade|all .*games|^[\s\u2190\u25c0\u25c4\u2039<]+\s*arcade/i;
+    for(i=0;i<bs.length;i++){ var b=bs[i]; if(!keep[b.id]&&!b.closest('.ff-bar')&&!EXIT.test(b.id)&&!EXT.test(b.textContent||'')) mv.push(b); }
+    if(mv.length<1) return;
+    var anchor=P; while(anchor.parentNode&&anchor.parentNode!==T&&anchor.parentNode.children.length===1) anchor=anchor.parentNode;
+    if(anchor.parentNode&&anchor.parentNode.classList&&anchor.parentNode.classList.contains('row')) anchor=anchor.parentNode;
+    if(C.anchor){ var an=T.querySelector(C.anchor); if(an) anchor=an; }
+    var bar=document.createElement('div'); bar.className='ff-bar';
+    var more=document.createElement('button'); more.className='ff-more'; more.type='button'; more.setAttribute('aria-expanded','false');
+    var L=C.more||'☰  More'; more.textContent=L;
+    var dr=document.createElement('div'); dr.className='ff-drawer'; dr.hidden=true;
+    var parents=[];
+    mv.forEach(function(b){ if(parents.indexOf(b.parentNode)<0) parents.push(b.parentNode); dr.appendChild(b); });
+    bar.appendChild(more);
+    var hw=C.how&&document.getElementById(C.how);
+    if(hw){ hw.className='ff-q'; hw.setAttribute('aria-label','How to play'); hw.title='How to play'; hw.textContent='?'; hw.style.cssText=''; bar.appendChild(hw); }
+    anchor.parentNode.insertBefore(bar,anchor.nextSibling); bar.parentNode.insertBefore(dr,bar.nextSibling);
+    parents.forEach(function(p){ if(p!==T&&p.children.length===0&&!p.querySelector('button')) p.style.display='none'; });
+    /* a title laid out from the top gets its room shared above and below (auto margins stay safe when it overflows) */
+    var cs=getComputedStyle(T);
+    if(cs.flexDirection==='column'&&/^(flex-start|normal|start)$/.test(cs.justifyContent)){
+      var kids=[], k; for(k=T.firstElementChild;k;k=k.nextElementSibling){ var ks=getComputedStyle(k); if(ks.position!=='absolute'&&ks.position!=='fixed'&&ks.display!=='none') kids.push(k); }
+      var first=kids[0]; if(first&&/^(lw-home|sws-back)$/.test(first.id)) first=kids[1];
+      var grows=false; kids.forEach(function(k){ if(parseFloat(getComputedStyle(k).flexGrow)>0) grows=true; });
+      if(first&&kids.length>1&&!grows){ var sp1=document.createElement('div'), sp2=document.createElement('div');
+        sp1.className=sp2.className='ff-sp'; T.insertBefore(sp1,first); T.appendChild(sp2); }
+    }
+    more.addEventListener('click',function(e){ e.stopPropagation(); dr.hidden=!dr.hidden; more.textContent=dr.hidden?L:'✕  Close'; more.setAttribute('aria-expanded',String(!dr.hidden));
+      /* a centred title that the open drawer overflows would clip its top: let it scroll from the top instead */
+      for(var el=bar.parentNode; el; el=el.parentNode){
+        if(dr.hidden){ if(el.__ffj!=null){ el.style.justifyContent=el.__ffj; el.style.overflowY=el.__ffo; el.__ffj=null; } }
+        else if(el.scrollHeight>el.clientHeight+2&&el.__ffj==null){ el.__ffj=el.style.justifyContent; el.__ffo=el.style.overflowY; el.style.justifyContent='flex-start'; el.style.overflowY='auto'; }
+        if(el===T) break; }
+      if(!dr.hidden&&dr.scrollIntoView) try{ dr.scrollIntoView({block:'nearest'}); }catch(e){} });
+  }
+  /* the first move, taught inside the level: one short line with a glow, once per device, gone at the first touch */
+  function hint(){
+    var C=window.FLEET_PLAY; if(!C||!C.hint) return;
+    var K='ff_hint_'+(C.key||location.pathname); try{ if(localStorage.getItem(K)==='1') return; }catch(e){}
+    var st=document.getElementById('stage')||document.body, S=C.hint.screen?document.getElementById(C.hint.screen):st, shown=false;
+    if(!S) return;
+    /* no screen named: the level is the canvas, shown when no menu screen is up */
+    function on(){ if(C.hint.when) return C.hint.when(); if(!C.hint.screen) return !document.querySelector('.screen.on');
+      return S.classList.contains('on')||S.classList.contains('active'); }
+    var tapped=false; document.addEventListener('pointerdown',function(){ tapped=true; setTimeout(show,50); },true);
+    function show(){
+      if(shown||!tapped||!on()) return; shown=true; mo.disconnect();
+      try{ localStorage.setItem(K,'1'); }catch(e){}
+      var h=document.createElement('div'); h.className='ff-hint'; h.textContent=C.hint.text;
+      if(C.hint.top!=null){ h.style.top=C.hint.top+'px'; h.style.bottom='auto'; } else if(C.hint.bottom!=null) h.style.bottom=C.hint.bottom+'px';
+      st.appendChild(h);
+      var t0=Date.now();
+      function bye(){ if(Date.now()-t0<700) return; if(h.parentNode) h.parentNode.removeChild(h); document.removeEventListener('pointerdown',bye,true); }
+      document.addEventListener('pointerdown',bye,true); setTimeout(function(){ t0=0; bye(); }, C.hint.ms||9000);
+    }
+    var mo=new MutationObserver(show); mo.observe(S,{attributes:true,attributeFilter:['class','style'],subtree:!C.hint.screen}); show();
+  }
+  function boot(){ go(); hint(); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
+})();
+</script>
+<!-- /FLEET-PLAY -->
 </body>
 </html>

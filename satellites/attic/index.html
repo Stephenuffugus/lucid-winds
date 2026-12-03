@@ -1886,8 +1886,8 @@
     var sheetEl = document.getElementById('howSheet');
     function close() { try { lsSet(K, '1'); } catch (e) {} sheetEl.className = ''; reseatChip(); }
     document.getElementById('howGo').onclick = close;
-    if (lsGet(K) === '1') return;
-    sheetEl.className = 'on';
+    /* FLEET dec03: no rules page before the first move; the rules stay one tap away. */
+    return;
   })();
 
   /* headless hook */

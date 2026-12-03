@@ -133,6 +133,9 @@ function checkUnlock(){
 const _POSE_FILE = { run:"run.png", run2:"run-2.png", leanL:"lean-l.png", leanR:"lean-r.png", jump:"jump.png", hit:"hit.png" };
 function skinPose(pose){
   var s=curSkin(), f=_POSE_FILE[pose];
+  // the second stride frame is only asked for when a skin says it has one (run2:true in SKINS):
+  // no skin does yet, and asking anyway was a 404
+  if(pose==="run2" && !s.run2) return null;
   var im=img(s.dir+"/"+f);
   if(im) return im;
   // Base-skin fallback for missing poses — EXCEPT run2: mixing another
@@ -1450,7 +1453,7 @@ portalEvent("ready");
   document.getElementById('vrHowGo').addEventListener('click', close);
   btn.addEventListener('click', open);
   var seen=null; try{ seen=localStorage.getItem('vinerunner_how_seen'); }catch(e){}
-  if(!seen) open();
+  /* FLEET dec03: no rules page before the first move; the rules stay one tap away. */
 })();
 </script>
 </body>

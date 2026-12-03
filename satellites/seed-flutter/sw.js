@@ -17,7 +17,7 @@
    NETWORK-FIRST, never cache-first (house rule: Hostinger already ignores
    no-cache headers; a cache-first worker would pin players to stale builds).
    The cache is a pure offline fallback. Bump CACHE on any shipped change. */
-var CACHE = "cosmic-cadets-v5";
+var CACHE = "cosmic-cadets-v6";
 
 /* Never let a hung request hang the page. fetch() only rejects on a hard
    failure; a half-connected phone leaves it pending forever, and a pending

@@ -8637,7 +8637,7 @@ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches&&
 buildSlots();refresh();buildLadder();buildModes();updateVs();syncToggles();resize();
 showMenu(true);
 // A first time player gets the rules before the game starts, not after it.
-if(!save.seen.howto){save.seen.howto=1;persist();openSheet('howto');}
+/* FLEET dec03: no rules page before the first move; the rules stay one tap away. */
 requestAnimationFrame(frame);
 })();
 </script>
@@ -8676,7 +8676,7 @@ requestAnimationFrame(frame);
      worker owns caching there, and a second one racing it is how this fleet
      wiped itself once already. Bump the ?v= with sw.js SHELL_VERSION. */
   if(!framed && 'serviceWorker' in navigator){
-    try{ navigator.serviceWorker.register('sw.js?v=20261123m'); }catch(e){}
+    try{ navigator.serviceWorker.register('sw.js?v=20261203a'); }catch(e){}
   }
 })();
 </script>

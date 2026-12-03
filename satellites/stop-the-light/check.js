@@ -34,7 +34,8 @@ function scriptBlocks(src) {
   return out;
 }
 const BLOCKS = scriptBlocks(SRC);
-const INLINE = BLOCKS.filter(b => b.attrs.indexOf('src=') < 0 && b.body.trim().length);
+/* the fleet's first-screen blocks (FLEET-FIT, FLEET-PLAY, 3 Dec) sit beside the game's own; the harness counts the game's */
+const INLINE = BLOCKS.filter(b => b.attrs.indexOf('src=') < 0 && b.body.trim().length && !/window\.FLEET_(FIT|PLAY)\s*=/.test(b.body));
 if (INLINE.length < 3) { console.error('harness: expected 3 inline blocks, got ' + INLINE.length); process.exit(2); }
 const PROTOCOL = INLINE[0].body, GAME = INLINE[1].body, SUNBEAM = INLINE[2].body;
 

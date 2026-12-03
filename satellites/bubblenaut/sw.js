@@ -14,7 +14,7 @@
    other four worlds' art (about 4.5 MB) is kept as the player reaches each world, never precached.
 */
 
-const SHELL_VERSION = 'bubblenaut-shell-20261122a';
+const SHELL_VERSION = 'bubblenaut-shell-20261203a';
 const NET_TIMEOUT_MS = 4000;
 const SCOPE = new URL('./', self.location).pathname;   /* only this game's own files are kept as they are fetched; the shared scripts and the music stay the network's */
 
