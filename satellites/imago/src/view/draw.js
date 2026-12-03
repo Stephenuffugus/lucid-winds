@@ -1,0 +1,657 @@
+// M1's plain renderer. Reads the state and the animations; changes nothing.
+import { U, COLS, ROWS, FAMS, hasLegs, litMap } from '../sim/index.js';
+import { tableXY, windowXY, depthScale, cellRect } from './project.js';
+import { FIG_W } from './layout.js';
+
+export const PAPER = '#F2E5C7', INK = '#27242C', VERM = '#CF593E', POND = '#397B78', YOLK = '#E7B943';
+const TINT = { Tuber: '#C9973F', Fish: POND, Plant: '#5E8C4A', Walker: '#8C7A9A', Egg: '#F7EFDC', Bone: '#DCD2BC' };
+
+// ---------- silhouettes, feet at (0,0), size s, drawn upright ----------
+function lumpy(ctx, cx, cy, rx, ry) {
+  ctx.beginPath();
+  for (let i = 0; i <= 12; i++) {
+    const a = i / 12 * Math.PI * 2, k = 1 + (i % 3 === 0 ? 0.08 : i % 2 ? -0.04 : 0.02);
+    const x = cx + Math.cos(a) * rx * k, y = cy + Math.sin(a) * ry * k;
+    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  }
+  ctx.closePath();
+}
+function fillStroke(ctx, fill, lw) { ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.stroke(); }
+const FORMS = {
+  Tuber(ctx, s, fill) {
+    lumpy(ctx, 0, -0.3 * s, 0.42 * s, 0.28 * s); fillStroke(ctx, fill, Math.max(1, s * 0.06));
+    ctx.fillStyle = INK; for (const dx of [-0.12, 0.1]) { ctx.beginPath(); ctx.arc(dx * s, -0.36 * s, 0.035 * s + 0.5, 0, 7); ctx.fill(); }
+  },
+  Fish(ctx, s, fill) {
+    ctx.beginPath(); ctx.ellipse(0.05 * s, -0.3 * s, 0.36 * s, 0.18 * s, 0, 0, 7);
+    ctx.moveTo(-0.28 * s, -0.3 * s); ctx.lineTo(-0.52 * s, -0.48 * s); ctx.lineTo(-0.52 * s, -0.12 * s); ctx.closePath();
+    fillStroke(ctx, fill, Math.max(1, s * 0.06));
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(0.24 * s, -0.33 * s, 0.035 * s + 0.5, 0, 7); ctx.fill();
+  },
+  Plant(ctx, s, fill, v) {
+    ctx.lineWidth = Math.max(1.5, s * 0.08); ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -0.75 * s); ctx.stroke();
+    for (const side of [-1, 1]) {
+      ctx.save(); ctx.translate(0, -0.55 * s - (side > 0 ? 0.12 * s : 0)); ctx.rotate(side * 0.7);
+      ctx.beginPath(); ctx.ellipse(0, -0.2 * s, 0.11 * s, 0.24 * s, 0, 0, 7); fillStroke(ctx, fill, Math.max(1, s * 0.05));
+      if (v === 'Fishplant') { ctx.strokeStyle = INK; ctx.lineWidth = 1; for (const k of [-0.28, -0.16]) { ctx.beginPath(); ctx.arc(0, k * s, 0.06 * s, 0.2, Math.PI - 0.2); ctx.stroke(); } }
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.ellipse(0, -0.02 * s, 0.22 * s, 0.05 * s, 0, 0, 7); fillStroke(ctx, '#7A6A55', 1);
+  },
+  Egg(ctx, s, fill) { ctx.beginPath(); ctx.ellipse(0, -0.36 * s, 0.26 * s, 0.36 * s, 0, 0, 7); fillStroke(ctx, fill, Math.max(1, s * 0.06)); },
+  Bone(ctx, s, fill) {
+    const rib = (lw, col) => {
+      ctx.lineCap = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = col;
+      ctx.beginPath(); ctx.moveTo(0, -0.08 * s); ctx.lineTo(0, -0.8 * s);
+      for (const y of [-0.28, -0.46, -0.64]) { ctx.moveTo(-0.34 * s, y * s + 0.1 * s); ctx.quadraticCurveTo(0, y * s - 0.12 * s, 0.34 * s, y * s + 0.1 * s); }
+      ctx.stroke();
+    };
+    rib(Math.max(3, s * 0.16), INK); rib(Math.max(1.5, s * 0.09), fill);
+  },
+};
+const baseFam = (o) => { for (let i = o.lineage.length - 1; i >= 0; i--) if (o.lineage[i][0] !== 'Walker') return o.lineage[i][0]; return 'Egg'; };
+function legs(ctx, s, phase) {
+  ctx.lineWidth = Math.max(1.5, s * 0.07); ctx.strokeStyle = INK; ctx.lineCap = 'round';
+  const sw = Math.sin(phase) * 0.1 * s;
+  ctx.beginPath(); ctx.moveTo(-0.1 * s, -0.32 * s); ctx.lineTo(-0.16 * s + sw, 0); ctx.moveTo(0.1 * s, -0.32 * s); ctx.lineTo(0.16 * s - sw, 0); ctx.stroke();
+}
+// o: {fam, variant, lineage, traits, fix, mark}
+export function drawForm(ctx, o, x, y, s, phase) {
+  ctx.save(); ctx.translate(x, y);
+  const legged = o.fam === 'Walker' || (o.traits && o.traits.indexOf('Legged') >= 0);
+  const fill = legged ? TINT[o.lineage[0][0]] : TINT[o.fam];
+  if (o.fix) drawFixtureUpright(ctx, o, s);
+  else if (legged) {
+    const bob = phase ? -Math.abs(Math.sin(phase)) * 0.09 * s : 0; // a step lifts the body
+    ctx.translate(0, bob);
+    legs(ctx, s, phase || 0);
+    ctx.save(); ctx.translate(0, -0.3 * s); ctx.scale(0.8, 0.8);
+    const f = o.fam === 'Walker' ? baseFam(o) : o.fam;
+    FORMS[f](ctx, s, fill, o.variant || (o.lineage[o.lineage.length - 2] || [])[1]);
+    if (f === 'Egg') { // alive and going somewhere: a crack, two eyes looking ahead
+      ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.2, s * 0.045); ctx.lineJoin = 'round'; ctx.beginPath();
+      ctx.moveTo(-0.24 * s, -0.42 * s); ctx.lineTo(-0.12 * s, -0.5 * s); ctx.lineTo(-0.03 * s, -0.41 * s); ctx.lineTo(0.07 * s, -0.5 * s); ctx.lineTo(0.17 * s, -0.42 * s); ctx.lineTo(0.25 * s, -0.48 * s); ctx.stroke();
+      ctx.fillStyle = INK; for (const ex of [-0.09, 0.09]) { ctx.beginPath(); ctx.arc(ex * s, -0.3 * s, Math.max(1.3, 0.05 * s), 0, 7); ctx.fill(); }
+    }
+    markGlyph(ctx, o.mark, 0.14 * s, -0.42 * s, s);
+    if (o.variant === 'The Spare Room') { // a hinged door in its belly; a passenger shows as a face in the door's window
+      const dw = 0.26 * s, dh = 0.34 * s, dx0 = -dw / 2, dy0 = -0.36 * s;
+      ctx.fillStyle = '#7A5634'; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.2, s * 0.04);
+      ctx.fillRect(dx0, dy0, dw, dh); ctx.strokeRect(dx0, dy0, dw, dh);
+      ctx.fillStyle = o.pay && o.pay.length ? '#F2E5C7' : '#2A2220'; ctx.fillRect(dx0 + dw * 0.25, dy0 + dh * 0.15, dw * 0.5, dh * 0.3);
+      ctx.fillStyle = '#E7B943'; ctx.beginPath(); ctx.arc(dx0 + dw * 0.8, dy0 + dh * 0.6, Math.max(1, s * 0.025), 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  } else { FORMS[o.fam](ctx, s, fill, o.variant); markGlyph(ctx, o.mark, 0.14 * s, -0.42 * s, s); }
+  ctx.restore();
+}
+function drawFixtureUpright(ctx, o, s) {
+  // (also the glyph on a table tile)
+  const k = o.fix.kind;
+  if (k === 'Potato Vine') {
+    ctx.lineWidth = Math.max(1.5, s * 0.07); ctx.strokeStyle = INK; ctx.fillStyle = '#5E8C4A';
+    for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.ellipse(i * 0.17 * s, -0.14 * s, 0.11 * s, 0.14 * s, 0, 0, 7); ctx.fill(); ctx.stroke(); }
+    ctx.fillStyle = TINT.Tuber; ctx.beginPath(); ctx.arc(0.08 * s, -0.2 * s, 0.07 * s, 0, 7); ctx.fill(); ctx.stroke();
+  } else if (k === 'Tree') {
+    ctx.fillStyle = '#7A6A55'; ctx.fillRect(-0.06 * s, -0.6 * s, 0.12 * s, 0.6 * s); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.strokeRect(-0.06 * s, -0.6 * s, 0.12 * s, 0.6 * s);
+    ctx.beginPath(); ctx.arc(0, -0.85 * s, 0.38 * s, 0, 7); fillStroke(ctx, '#4E7A44', Math.max(1, s * 0.06));
+  } else if (k === 'Nest') {
+    ctx.beginPath(); ctx.ellipse(0, -0.25 * s, 0.14 * s, 0.2 * s, 0, 0, 7); fillStroke(ctx, TINT.Egg, 1);
+    ctx.beginPath(); ctx.moveTo(-0.42 * s, -0.22 * s); ctx.quadraticCurveTo(0, 0.12 * s, 0.42 * s, -0.22 * s); ctx.lineTo(0.3 * s, -0.05 * s); ctx.lineTo(-0.3 * s, -0.05 * s); ctx.closePath();
+    fillStroke(ctx, '#9A7B55', Math.max(1, s * 0.05));
+  } else if (k === 'Rib Fence') {
+    ctx.lineCap = 'round';
+    for (const [lw, col] of [[Math.max(3, s * 0.14), INK], [Math.max(1.5, s * 0.08), TINT.Bone]]) {
+      ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.beginPath();
+      for (let i = -1; i <= 1; i++) { ctx.moveTo(i * 0.32 * s - 0.12 * s, 0); ctx.quadraticCurveTo(i * 0.32 * s, -0.9 * s, i * 0.32 * s + 0.12 * s, 0); }
+      ctx.stroke();
+    }
+  }
+  if (k !== "Yesterday's Doormat") markGlyph(ctx, o.mark, 0.2 * s, -0.3 * s, s);
+}
+// twelve small vermilion glyphs; the same one on every form of a Thing
+export function markGlyph(ctx, k, x, y, s) {
+  if (k < 0) return;
+  const r = Math.max(1.6, s * 0.07);
+  ctx.save(); ctx.translate(x, y); ctx.strokeStyle = VERM; ctx.fillStyle = VERM; ctx.lineWidth = Math.max(1, r * 0.5); ctx.lineCap = 'round';
+  ctx.beginPath();
+  switch (k) {
+    case 0: ctx.ellipse(0, 0, r, r * 0.55, 0.5, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, r * 0.3, 0, 7); ctx.fill(); break; // crooked eye
+    case 1: for (const [a, b] of [[-1, 0], [0.6, -0.7], [0.5, 0.8]]) { ctx.moveTo(a * r + r * 0.35, b * r); ctx.arc(a * r, b * r, r * 0.35, 0, 7); } ctx.fill(); break; // freckles
+    case 2: ctx.moveTo(-r, -r); ctx.lineTo(0, r); ctx.lineTo(r, -r); ctx.closePath(); ctx.fill(); break; // notch
+    case 3: ctx.arc(0, 0, r, 0, 7); ctx.stroke(); break; // ring
+    case 4: ctx.moveTo(-r, -r); ctx.lineTo(r, r); ctx.moveTo(r, -r); ctx.lineTo(-r, r); ctx.stroke(); break; // cross
+    case 5: ctx.moveTo(-r * 1.3, 0); ctx.lineTo(r * 1.3, 0); ctx.stroke(); break; // dash
+    case 6: ctx.arc(-r * 0.6, 0, r * 0.45, 0, 7); ctx.moveTo(r * 1.05, 0); ctx.arc(r * 0.6, 0, r * 0.45, 0, 7); ctx.fill(); break; // two dots
+    case 7: for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(-Math.cos(a) * r, -Math.sin(a) * r); } ctx.stroke(); break; // star
+    case 8: ctx.moveTo(-r, 0); ctx.lineTo(-r * 0.2, r * 0.8); ctx.lineTo(r, -r); ctx.stroke(); break; // tick
+    case 9: ctx.rect(-r * 0.8, -r * 0.8, r * 1.6, r * 1.6); ctx.fill(); break; // square
+    case 10: ctx.arc(0, 0, r, 0.6, 5.6); ctx.stroke(); break; // crescent
+    default: ctx.moveTo(-r * 1.2, r * 0.5); ctx.lineTo(-r * 0.4, -r * 0.5); ctx.lineTo(r * 0.4, r * 0.5); ctx.lineTo(r * 1.2, -r * 0.5); ctx.stroke(); // zigzag
+  }
+  ctx.restore();
+}
+// ---------- the table: a toy model seen from above (round two) ----------
+// each family's silhouette as a bold glyph centred on (0,0): the upright form shifted so its middle is the centre
+const GLYPH_MID = { Tuber: 0.3, Fish: 0.3, Plant: 0.45, Walker: 0.4, Egg: 0.36, Bone: 0.44 };
+export const pieceSize = (L) => Math.min(0.7 * L.cw, 0.92 * L.ch);
+export const visitorPieceSize = (L) => Math.min(0.92 * L.cw, 1.2 * L.ch);
+function glyph(ctx, fam, d, fill, variant) {
+  const s = d * 0.62;
+  ctx.save(); ctx.translate(0, GLYPH_MID[fam] * s); FORMS[fam](ctx, s, fill, variant); ctx.restore();
+}
+// a counter: paper disc, thick ink rim, the family glyph, the mark, two feet at the rim if it has legs
+export function drawCounter(ctx, o, x, y, d) {
+  if (o.fix) return drawTile(ctx, o, x, y, d);
+  ctx.save(); ctx.translate(x, y);
+  const legged = o.fam === 'Walker' || (o.traits && o.traits.indexOf('Legged') >= 0);
+  const r = d / 2, lw = Math.max(2.2, d * 0.1);
+  if (legged) { ctx.fillStyle = INK; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * r * 0.42, r * 0.92, r * 0.2, r * 0.13, 0, 0, 7); ctx.fill(); } }
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fillStyle = '#FBF5E6'; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.stroke();
+  const f = o.fam === 'Walker' ? baseFam(o) : o.fam;
+  const fill = legged ? TINT[o.lineage[0][0]] : TINT[o.fam];
+  glyph(ctx, f, d, fill, o.variant || (o.fam === 'Walker' ? (o.lineage[o.lineage.length - 2] || [])[1] : ''));
+  if (o.mark >= 0) markGlyph(ctx, o.mark, r * 0.62, -r * 0.62, d * 0.9);
+  ctx.restore();
+}
+// a fixture: a square tile in its family's tint across the cells it takes; a blocking one has a thicker rim
+export function drawTile(ctx, o, x, y, d, cw) {
+  const span = o.fix.cells ? o.fix.cells.length : 1, k = o.fix.kind;
+  const blocks = k === 'Tree' || k === 'Rib Fence';
+  const h = d * 1.05, w = span > 1 && cw ? (span - 1) * cw + h : h;
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = TINT[o.fam] || PAPER; ctx.strokeStyle = INK; ctx.lineWidth = blocks ? Math.max(3.2, d * 0.15) : Math.max(1.8, d * 0.07);
+  ctx.beginPath(); ctx.rect(-w / 2, -h / 2, w, h); ctx.fill(); ctx.stroke();
+  // what grows there, small and bold, in ink on the tint
+  ctx.save(); ctx.translate(0, h * 0.36); drawFixtureUpright(ctx, Object.assign({}, o, { mark: -1 }), h * 0.72, true); ctx.restore();
+  if (o.mark >= 0) markGlyph(ctx, o.mark, w / 2 - h * 0.16, -h / 2 + h * 0.16, d * 0.85);
+  ctx.restore();
+}
+// a visitor: a larger lilac disc with one pip for each Thing still inside, two eyes toward the house
+export function drawVisitorPiece(ctx, v, x, y, d, wobble) {
+  ctx.save(); ctx.translate(x, y + Math.sin(wobble * 20) * wobble * 2);
+  const r = d / 2;
+  if (v.state === 'husk' && v.kind === 'moths') { ctx.restore(); drawLamp(ctx, x, y + d * 0.3, d * 0.8, true, false); return; }
+  if (v.state === 'husk') {
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.62, 0, 7); ctx.fillStyle = '#E4DCCB'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.setLineDash([3, 2]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-r * 0.1, r * 0.35); ctx.lineTo(-r * 0.1, -r * 0.35); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-r * 0.1, -r * 0.35); ctx.lineTo(r * 0.3, -r * 0.3); ctx.lineTo(r * 0.38, -r * 0.2); ctx.lineTo(r * 0.3, -r * 0.1); ctx.lineTo(-r * 0.1, -r * 0.12); ctx.stroke();
+    ctx.restore(); return;
+  }
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fillStyle = '#B9A8C9'; ctx.fill(); ctx.lineWidth = Math.max(2.5, d * 0.1); ctx.strokeStyle = INK; ctx.stroke();
+  ctx.fillStyle = INK; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * r * 0.28, -r * 0.55, Math.max(1.4, r * 0.1), 0, 7); ctx.fill(); }
+  const n = v.stack.length, pr = Math.max(2.6, r * 0.2), gap = pr * 2.5;
+  for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc((i - (n - 1) / 2) * gap, r * 0.12, pr, 0, 7); ctx.fillStyle = PAPER; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.stroke(); }
+  ctx.restore();
+}
+// ---------- the Usher ----------
+export function drawUsher(ctx, v, x, y, s, phase, wobble, husk) {
+  ctx.save(); ctx.translate(x, y);
+  const lw = Math.max(1, s * 0.05);
+  if (husk) {
+    ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, s * 0.08); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -1.3 * s); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-0.05 * s, -1.2 * s); ctx.lineTo(0.45 * s, -1.15 * s); ctx.lineTo(0.55 * s, -1.05 * s); ctx.lineTo(0.45 * s, -0.95 * s); ctx.lineTo(-0.05 * s, -0.98 * s); ctx.closePath();
+    fillStroke(ctx, '#EEE7D6', lw); ctx.restore(); return;
+  }
+  const sw = Math.sin(phase) * 0.12 * s;
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, s * 0.06); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-0.1 * s, -1.1 * s); ctx.lineTo(-0.18 * s + sw, 0); ctx.moveTo(0.1 * s, -1.1 * s); ctx.lineTo(0.18 * s - sw, 0); ctx.stroke();
+  const n = v.stack.length;
+  const bodyH = 0.5 * s + n * 0.12 * s, by = -1.1 * s - bodyH / 2 + Math.sin(wobble * 20) * wobble * 0.1 * s;
+  ctx.beginPath(); ctx.ellipse(0, by, 0.3 * s, bodyH / 2, 0, 0, 7); fillStroke(ctx, '#B9A8C9', lw);
+  for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc(i % 2 ? 0.28 * s : -0.28 * s, by - bodyH / 2 + (i + 1) * bodyH / (n + 1), 0.1 * s, 0, 7); fillStroke(ctx, '#B9A8C9', lw); }
+  ctx.beginPath(); ctx.ellipse(0, by - bodyH / 2 - 0.1 * s, 0.09 * s, 0.13 * s, 0, 0, 7); fillStroke(ctx, '#B9A8C9', lw); // a small head
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(0.03 * s, by - bodyH / 2 - 0.12 * s, 0.025 * s + 0.6, 0, 7); ctx.fill();
+  ctx.restore();
+}
+export const tint = TINT;
+// ---------- M4: the lamp, the Moth Choir, the hand from the room above ----------
+// a lamp: a thin post and a round glass head; `on` lights the glass
+export function drawLamp(ctx, x, y, s, on, bent) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, s * 0.07); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -0.7 * s); if (bent) ctx.quadraticCurveTo(0, -0.95 * s, 0.22 * s, -0.92 * s); ctx.stroke();
+  const hx = bent ? 0.24 * s : 0, hy = bent ? -0.84 * s : -0.86 * s;
+  if (on) { ctx.fillStyle = 'rgba(255,236,170,0.35)'; ctx.beginPath(); ctx.arc(hx, hy, 0.42 * s, 0, 7); ctx.fill(); }
+  ctx.beginPath(); ctx.arc(hx, hy, 0.17 * s, 0, 7); fillStroke(ctx, on ? '#FFE7A0' : '#BDB39C', Math.max(1, s * 0.05));
+  ctx.beginPath(); ctx.moveTo(-0.16 * s, 0); ctx.lineTo(0.16 * s, 0); ctx.stroke();
+  ctx.restore();
+}
+// the Moth Choir (a placeholder): a loose cloud of small wings, one more for each Thing inside; faint in the dark, solid in light
+export function drawMoths(ctx, v, x, y, s, phase, husk) {
+  if (husk) { drawLamp(ctx, x, y, s * 1.3, true, false); return; } // its husk is a streetlamp
+  ctx.save(); ctx.translate(x, y);
+  ctx.globalAlpha *= v.solid ? 1 : 0.32;
+  const n = 5 + v.stack.length;
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.4 + phase * 0.7, r = 0.18 * s + (i % 3) * 0.1 * s;
+    const mx = Math.cos(a) * r, my = -0.9 * s + Math.sin(a * 1.3) * r * 0.7;
+    ctx.beginPath(); ctx.ellipse(mx - 0.06 * s, my, 0.08 * s, 0.05 * s, -0.5, 0, 7); ctx.ellipse(mx + 0.06 * s, my, 0.08 * s, 0.05 * s, 0.5, 0, 7);
+    fillStroke(ctx, v.solid ? '#D9CDB4' : '#A9A3B6', Math.max(1, s * 0.035));
+  }
+  ctx.restore();
+}
+// the underside of the hand in the room above, crossing the window toward the cell it will drop on (2 s, before each recorded throw)
+function drawSkyHand(ctx, S, L, V, h) {
+  const p = Math.max(0, Math.min(1, (S.tick + V.alpha - h.from) / (h.at - h.from)));
+  const c = h.roof ? 3 : h.cell % 7, r = h.roof ? 0 : Math.trunc(h.cell / 7);
+  const tx = (c + 0.5) * L.cw, ty = L.sy - L.sill / 2 - (r + 0.5) * L.wch;
+  const x = lerp(-L.cw * 1.5, tx, p), y = lerp(L.skyH * 0.3, ty - L.wch, p);
+  const s = L.cw * 1.6;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, L.W, L.view); ctx.clip();
+  ctx.globalAlpha = (h.rehearsal ? 0.22 : 0.4) * Math.min(1, p * 4, (1 - p) * 6 + 0.3);
+  ctx.fillStyle = '#0E0F14'; ctx.translate(x, y);
+  ctx.beginPath(); ctx.ellipse(0, 0, s * 0.42, s * 0.34, 0, 0, 7); ctx.fill(); // the palm
+  for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(-s * 0.27 + i * s * 0.18, -s * 0.48, s * 0.07, s * 0.22, 0, 0, 7); ctx.fill(); }
+  ctx.beginPath(); ctx.ellipse(s * 0.46, -s * 0.05, s * 0.22, s * 0.07, -0.5, 0, 7); ctx.fill(); // the thumb
+  ctx.restore();
+  // its shadow falling on the target cell
+  ctx.save(); ctx.globalAlpha = 0.25 * p; ctx.fillStyle = '#0E0F14'; ctx.beginPath(); ctx.ellipse(tx, ty + L.wch * 0.3, L.cw * 0.6 * p + 4, L.wch * 0.25, 0, 0, 7); ctx.fill(); ctx.restore();
+}
+
+// ---------- the whole screen ----------
+import { becomeP, wobbleOf, glowOf, stubOf, shakeOf } from './anim.js';
+const lerp = (a, b, p) => a + (b - a) * p;
+function posOf(V, id, x, z) {
+  const p = V.prev.get(id);
+  if (!p) return [x, z];
+  return [lerp(p[0], x, V.alpha), lerp(p[1], z, V.alpha)];
+}
+function anchorXZ(S, t) {
+  if (t.fix) { const cs = t.fix.cells; const mid = cs[Math.trunc(cs.length / 2)]; return [(mid % 7) * U + U / 2, Math.trunc(mid / 7) * U + U / 2]; }
+  return [t.x, t.z];
+}
+// draw a Thing, cross-fading from its old form while it becomes
+function thingAt(ctx, V, t, x, y, s, phase, piece) {
+  const b = becomeP(V.anim, t.id, V.now);
+  const draw = piece ? (o, px, py) => (o.fix ? drawTile(ctx, o, px, py, s, piece) : drawCounter(ctx, o, px, py, s)) : (o, px, py) => drawForm(ctx, o, px, py, s, phase);
+  if (b) {
+    const q = b.p;
+    ctx.save(); ctx.globalAlpha = 1 - q; ctx.translate(x, y); ctx.scale(1 + 0.2 * q, 1 - 0.35 * q); draw(b.old, 0, 0); ctx.restore();
+    ctx.save(); ctx.globalAlpha = q; ctx.translate(x, y); ctx.scale(1.2 - 0.2 * q, 0.65 + 0.35 * q); draw(t, 0, 0); ctx.restore();
+  } else draw(t, x, y);
+  const st = stubOf(V.anim, t.id, V.now);
+  if (st) { ctx.save(); ctx.globalAlpha = st * 0.8; ctx.strokeStyle = PAPER; ctx.setLineDash([2, 3]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y - s * 0.4, s * (0.6 + (1 - st) * 0.3), 0, 7); ctx.stroke(); ctx.restore(); }
+}
+function shadow(ctx, x, y, s) {
+  ctx.save(); ctx.fillStyle = 'rgba(20,18,26,0.38)'; ctx.beginPath();
+  ctx.moveTo(x - s * 0.25, y); ctx.lineTo(x + s * 0.25, y); ctx.lineTo(x + s * 0.95, y - s * 0.12); ctx.lineTo(x + s * 0.55, y - s * 0.12); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+// The window's light: a warm dusk that becomes night over the first 20 s, night, then dawn's warmth.
+const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+export function mix(a, b, p) { const A = hex(a), B = hex(b); return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * p)).join(',') + ')'; }
+// sky top, sky at the horizon, ground far, ground near
+export const LIGHT = {
+  dusk: ['#9C6B57', '#E0A478', '#9A8670', '#B19C80'],
+  night: ['#1F2731', '#33414A', '#5F6D6B', '#7E8B80'],
+  dawn: ['#B08E74', '#E6C493', '#8F9277', '#A6A78A'],
+};
+function skyOf(S, V) {
+  if (S.phase === 'dawn') return LIGHT.dawn;
+  if (S.tick >= 600) return LIGHT.night;
+  const p = Math.min(1, (S.tick + V.alpha) / 600), e = p * p * (3 - 2 * p);
+  return LIGHT.dusk.map((c, i) => mix(c, LIGHT.night[i], e));
+}
+
+export function drawScene(ctx, S, L, V) {
+  const { W, H, cw, ch, sy, sill, view } = L;
+  ctx.clearRect(0, 0, W, H);
+  // window: the plain at night, deeper rows darker; at dawn it warms
+  // the window: a strip of sky above the far row, then the plain (lighter than the sky, darker and cooler than the table)
+  const light = skyOf(S, V), hz = L.skyH;
+  if (!V.win3d) {
+  const g = ctx.createLinearGradient(0, 0, 0, hz);
+  g.addColorStop(0, light[0]); g.addColorStop(1, light[1]);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, hz + 1);
+  const gg = ctx.createLinearGradient(0, hz, 0, view);
+  gg.addColorStop(0, light[2]); gg.addColorStop(1, light[3]);
+  ctx.fillStyle = gg; ctx.fillRect(0, hz, W, view - hz);
+  ctx.strokeStyle = 'rgba(39,36,44,0.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, hz); ctx.lineTo(W, hz); ctx.stroke();
+  ctx.strokeStyle = 'rgba(39,36,44,0.12)'; ctx.lineWidth = 1;
+  for (let r = 1; r < ROWS; r++) { const y = sy - sill / 2 - r * L.wch; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  }
+  // table: paper with a fine grid
+  ctx.fillStyle = PAPER; ctx.fillRect(0, L.tableTop, W, view);
+  ctx.strokeStyle = 'rgba(39,36,44,0.16)';
+  for (let c = 1; c < COLS; c++) { ctx.beginPath(); ctx.moveTo(c * cw, L.tableTop); ctx.lineTo(c * cw, L.tableBottom); ctx.stroke(); }
+  for (let r = 1; r < ROWS; r++) { ctx.beginPath(); ctx.moveTo(0, L.tableTop + r * ch); ctx.lineTo(W, L.tableTop + r * ch); ctx.stroke(); }
+  // light: a pale wash on every lit cell, in the window and on the table (M4)
+  const lit = litMap(S);
+  ctx.fillStyle = 'rgba(255,238,175,0.32)';
+  for (let c = 0; c < 56; c++) if (lit[c]) {
+    const [x, y, w, h] = cellRect(L, c, 'table'); ctx.fillRect(x, y, w, h);
+    if (!V.win3d) { const [wx, wy, ww, wh] = cellRect(L, c, 'window'); ctx.fillRect(wx, wy, ww, wh); }
+  }
+  // ground fixtures: Yesterday's Doormat (round three). Window: one flat yolk mat lying on the ground across its cells, a low
+  // parallelogram with an ink rim and a fringe at each end. Table: a square mat tile in each cell. Both carry two clock hands.
+  const mats = {};
+  for (let c = 0; c < 56; c++) if (S.ter[c].k === 'fix') { const id = S.ter[c].id; (mats[id] = mats[id] || []).push(c); }
+  for (const id in mats) {
+    const cells = mats[id];
+    if (S.things[id].fix.effect === 'chalk') {
+      // a Chalk Line: a white chalk stroke along its cells, on the table and in the flat window
+      ctx.save(); ctx.strokeStyle = '#F7F3EA'; ctx.lineCap = 'round'; ctx.setLineDash([7, 3]);
+      for (const where of (V.win3d ? ['table'] : ['table', 'window'])) {
+        const [x0, y0, , h0] = cellRect(L, cells[0], where), [x1, , w1] = cellRect(L, cells[cells.length - 1], where);
+        ctx.lineWidth = where === 'table' ? 4 : 3; ctx.beginPath(); ctx.moveTo(x0 + 6, y0 + h0 * 0.62); ctx.lineTo(x1 + w1 - 6, y0 + h0 * 0.58); ctx.stroke();
+      }
+      ctx.restore(); continue;
+    }
+    for (const c of cells) {
+      const [x, y, w, h] = cellRect(L, c, 'table');
+      const m = Math.min(w, h) - 8, mx = x + (w - m) / 2, my = y + (h - m) / 2;
+      ctx.fillStyle = YOLK; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.fillRect(mx, my, m, m); ctx.strokeRect(mx, my, m, m);
+      ctx.lineWidth = 1; ctx.beginPath();
+      for (let k = 1; k < 6; k++) { const fx = mx + m * k / 6; ctx.moveTo(fx, my); ctx.lineTo(fx, my - 3); ctx.moveTo(fx, my + m); ctx.lineTo(fx, my + m + 3); }
+      ctx.stroke();
+      clockHands(ctx, mx + m / 2, my + m / 2, m * 0.34);
+    }
+    if (V.win3d) continue;
+    const [x0, y0, , h0] = cellRect(L, cells[0], 'window'), [x1, , w1] = cellRect(L, cells[cells.length - 1], 'window');
+    const left = x0 + 4, right = x1 + w1 - 4, bot = y0 + h0 * 0.9, top = y0 + h0 * 0.55, sk = (bot - top) * 0.9;
+    ctx.beginPath(); ctx.moveTo(left, bot); ctx.lineTo(right, bot); ctx.lineTo(right + sk, top); ctx.lineTo(left + sk, top); ctx.closePath();
+    ctx.fillStyle = YOLK; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.lineWidth = 1; ctx.beginPath();
+    for (let k = 0; k <= 4; k++) { const q = k / 4, ly = lerp(bot, top, q), lx = lerp(left, left + sk, q), rx = lerp(right, right + sk, q); ctx.moveTo(lx, ly); ctx.lineTo(lx - 4, ly); ctx.moveTo(rx, ly); ctx.lineTo(rx + 4, ly); }
+    ctx.stroke();
+    clockHands(ctx, (left + right + sk) / 2, (top + bot) / 2, Math.max(6, (bot - top) * 0.95), 0.42);
+  }
+  const items = [];
+  for (const id of S.thingIds) {
+    const t = S.things[id];
+    if (t.owner.k === 'world') {
+      if (t.fix && t.fix.layer === 'ter') continue;
+      const [x0, z0] = anchorXZ(S, t);
+      const [x, z] = t.mode === 'walk' ? posOf(V, id, x0, z0) : [x0, z0];
+      items.push({ k: 't', t, x, z });
+    } else if (t.owner.k === 'flight') items.push({ k: 'f', t, f: S.flights.find((f) => f.id === id) });
+  }
+  for (const vid of S.visitorIds) {
+    const v = S.visitors[vid];
+    if (v.state !== 'walk' && v.state !== 'husk') continue;
+    const [x, z] = posOf(V, 'v' + vid, v.x, v.z);
+    items.push({ k: 'v', v, x, z });
+  }
+  // window, far first
+  const husk = (it) => it.k === 'v' && it.v.state === 'husk';
+  const backZ = (it) => (it.z || 0) + (husk(it) ? U / 2 : 0); // a husk stands behind the living things of its row
+  items.sort((a, b) => backZ(b) - backZ(a) || (a.k === 'v') - (b.k === 'v'));
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, view); ctx.clip();
+  for (const it of items) {
+    if (it.k === 'f' || V.win3d) continue;
+    const [px, py] = windowXY(L, it.x, Math.min(it.z, 8 * U));
+    const sc = depthScale(it.z);
+    // nothing may stick out of the top of the window: a far figure is held to the room above its feet
+    if (it.k === 'v') {
+      const s = cw * FIG_W * sc;
+      if (husk(it)) { ctx.save(); ctx.globalAlpha = 0.5; }
+      shadow(ctx, px, py, s * 1.4);
+      if (it.v.kind === 'moths') drawMoths(ctx, it.v, px, py, s, V.now / 300 + it.v.id, husk(it));
+      else drawUsher(ctx, it.v, px, py, s, it.v.state === 'walk' ? it.z / U * 6 : 0, wobbleOf(V.anim, it.v.id, V.now), husk(it));
+      if (husk(it)) ctx.restore();
+    } else {
+      const s = cw * 0.62 * sc * (it.t.fix && it.t.fix.kind === 'Rib Fence' ? 2.4 : 1);
+      shadow(ctx, px, py, s);
+      thingAt(ctx, V, it.t, px, py, s, it.t.mode === 'walk' ? (it.t.x + it.t.z) / U * 7 : 0);
+    }
+  }
+  ctx.restore();
+  // table miniatures, each drawn inside its cell and never over the trays
+  ctx.save(); ctx.beginPath(); ctx.rect(0, L.tableTop, W, view); ctx.clip();
+  // on the table: tiles, then counters, then visitors' discs over them. A counter under a visitor slides toward the far side
+  // of its cell so its rim peeks out from under the disc.
+  const d = pieceSize(L), dv = visitorPieceSize(L);
+  const vis = items.filter((it) => it.k === 'v' && it.v.state === 'walk');
+  const things = items.filter((it) => it.k === 't').sort((a, b) => (b.t.fix ? 1 : 0) - (a.t.fix ? 1 : 0));
+  // husks are landmarks: drawn first, under whatever rests on or near them
+  for (const it of items) if (it.k === 'v' && it.v.state === 'husk') { const [px, py] = tableXY(L, it.x, Math.min(it.z, 8 * U - U / 2)); drawVisitorPiece(ctx, it.v, px, py, dv, 0); }
+  for (const it of things) {
+    let [px, py] = tableXY(L, it.x, Math.min(it.z, 8 * U - U / 2));
+    if (!it.t.fix) for (const vv of vis) {
+      const [vx, vy] = tableXY(L, vv.x, Math.min(vv.z, 8 * U - U / 2));
+      const dx = px - vx, dy = py - vy;
+      if (Math.abs(dx) < dv * 0.5 && Math.abs(dy) < dv * 0.5) {
+        const need = dv / 2 - d / 2 + d * 0.32; // how far the counter's centre must sit from the disc's to show a rim
+        if (dy >= 0 || Math.abs(dy) < 1) py = Math.max(py, vy + need); else py = Math.min(py, vy - need);
+      }
+    }
+    thingAt(ctx, V, it.t, px, py, d, 0, cw);
+  }
+  for (const it of vis) { const [px, py] = tableXY(L, it.x, Math.min(it.z, 8 * U - U / 2)); ctx.save(); if (it.v.kind === 'moths' && !it.v.solid) ctx.globalAlpha = 0.35; drawVisitorPiece(ctx, it.v, px, py, dv, wobbleOf(V.anim, it.v.id, V.now)); ctx.restore(); }
+  // the lamp where it stands: on the table and in the window
+  if (S.lamp && S.lamp.cell >= 0 && !(V.drag && V.drag.active && V.drag.from === 'lamp')) {
+    const on = !S.tools.lamp.sat.length, [x, y, w, h] = cellRect(L, S.lamp.cell, 'table');
+    drawLamp(ctx, x + w * 0.8, y + h * 0.85, h * 0.75, on, S.lamp.bent);
+  }
+  ctx.restore();
+  if (!V.win3d && S.lamp && S.lamp.cell >= 0) { const c = S.lamp.cell, [px, py] = windowXY(L, (c % 7 + 0.8) * U, (Math.trunc(c / 7) + 0.3) * U); drawLamp(ctx, px, py, L.cw * 0.7 * depthScale((Math.trunc(c / 7) + 0.3) * U), !S.tools.lamp.sat.length, S.lamp.bent); }
+  // Shadow Twins: a dark standing shadow of a Walker in the mirrored column (flat window), a dark disc on the table
+  for (const sh of (S.shadows || [])) {
+    ctx.save(); ctx.globalAlpha = 0.45; ctx.fillStyle = '#14161C';
+    const [tx, ty] = tableXY(L, sh.x, Math.min(sh.z, 8 * U - U / 2)); ctx.beginPath(); ctx.arc(tx, ty, pieceSize(L) * 0.45, 0, 7); ctx.fill();
+    if (!V.win3d) { const [px, py] = windowXY(L, sh.x, sh.z), s = cw * 0.62 * depthScale(sh.z); ctx.beginPath(); ctx.ellipse(px, py - s * 0.55, s * 0.28, s * 0.5, 0, 0, 7); ctx.fill(); ctx.fillRect(px - s * 0.2, py - s * 0.1, s * 0.08, s * 0.1); ctx.fillRect(px + s * 0.12, py - s * 0.1, s * 0.08, s * 0.1); }
+    ctx.restore();
+  }
+  // the hand of the room above (rehearsal on night two, before a real echo from night three)
+  if (!V.win3d) for (const h of V.anim.hands) drawSkyHand(ctx, S, L, V, h);
+  // landing rings
+  for (const r of V.anim.rings) {
+    const p = Math.max(0, Math.min(1, (V.now - r.t0) / 600)); // a frame's clock can run behind the tick that made the ring: never a negative radius
+    for (const where of (V.win3d ? ['table'] : ['table', 'window'])) {
+      const [x, y, w, h] = cellRect(L, r.cell, where);
+      ctx.save(); ctx.globalAlpha = (1 - p) * (r.soft ? 0.5 : 0.9); ctx.strokeStyle = r.soft ? PAPER : VERM; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * (where === 'table' ? 0.5 : 0.8), w * (0.25 + p * 0.4), h * (0.2 + p * 0.3), 0, 0, 7); ctx.stroke(); ctx.restore();
+    }
+  }
+  drawSill(ctx, S, L, V);
+  drawGuests(ctx, S, L, V);
+  drawTrays(ctx, S, L, V);
+  // flights over everything: falling from the sky in the window, arcing from the tray on the table
+  for (const it of items) if (it.k === 'f' && it.f) drawFlight(ctx, S, L, V, it.t, it.f);
+  drawAim(ctx, S, L, V);
+  drawTeach(ctx, S, L, V);
+  // the one line of words, below the trays
+  ctx.fillStyle = 'rgba(242,229,199,0.55)'; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (V.footLine) ctx.fillText(V.footLine, W / 2, L.footY + (L.H - L.footY) / 2);
+  // the night's number (the flat build has no clock face: it sits at the left of the bottom strip, and on the sky)
+  if (!S.over) { ctx.fillStyle = 'rgba(242,229,199,0.8)'; ctx.font = '600 13px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('Night ' + S.night, 12, L.footY + (L.H - L.footY) / 2); }
+}
+
+// two tiny clock hands on a small paper dial (ten past ten, so they never read as a letter); `flat` squashes the dial onto the ground
+function clockHands(ctx, x, y, r, flat) {
+  const f = flat || 1;
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, f);
+  ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.2 / f; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.3, r * 0.2) / f; ctx.beginPath();
+  ctx.moveTo(0, 0); ctx.lineTo(r * 0.72 * Math.cos(-0.52), r * 0.72 * Math.sin(-0.52)); // long hand toward two
+  ctx.moveTo(0, 0); ctx.lineTo(r * 0.5 * Math.cos(-2.6), r * 0.5 * Math.sin(-2.6)); ctx.stroke(); // short hand toward ten
+  ctx.restore();
+}
+// a Bent shelf's eighth slot is drawn in the tool row's column 5 (an empty outline before), so the seven keep their columns
+export const EIGHTH_COL = 5, LAMP_COL = 1;
+function slotBox(L, i) { return i === 7 ? [EIGHTH_COL * L.cw, L.toolY] : [i * L.cw, L.shelfY]; }
+function slotCentre(L, kind, i) { if (kind === 'shelf' && i === 7) return [EIGHTH_COL * L.cw + L.cw / 2, L.toolY + L.tray / 2]; return [i * L.cw + L.cw / 2, (kind === 'shelf' ? L.shelfY : L.toolY) + L.tray / 2]; }
+function drawFlight(ctx, S, L, V, t, f) {
+  const p = Math.max(0, Math.min(1, (S.tick + V.alpha - (f.land - 12)) / 12));
+  const s = Math.min(L.cw, L.ch) * 0.78;
+  let tx, tyT, tyW, sc = 1;
+  if (f.roof) { tx = L.house.x + L.house.w / 2; tyT = L.sy; tyW = L.sy - L.sill / 2; }
+  else { const c = f.cell % 7, r = Math.trunc(f.cell / 7); tx = (c + 0.5) * L.cw; tyT = L.tableTop + (r + 0.5) * L.ch; tyW = L.sy - L.sill / 2 - (r + 0.5) * L.wch; sc = depthScale((r + 0.5) * U); }
+  const [sx, syy] = slotCentre(L, f.from === 'sack' ? 'tool' : 'shelf', f.from === 'sack' ? 0 : f.from);
+  // table: an arc from the tray, its shadow already on the target
+  ctx.save(); ctx.globalAlpha = 0.25 + 0.5 * p; ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(tx, tyT + 2, s * 0.32 * (0.4 + 0.6 * p), s * 0.2, 0, 0, 7); ctx.fill(); ctx.restore();
+  drawCounter(ctx, t, lerp(sx, tx, p), lerp(syy, tyT, p) - Math.sin(p * Math.PI) * L.ch * 2, pieceSize(L) * (1 + 0.35 * Math.sin(p * Math.PI)));
+  // window: it falls out of the sky onto the same column
+  if (V.win3d) return;
+  const ws = L.cw * 0.62 * sc;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, L.W, L.view + L.sill); ctx.clip();
+  ctx.globalAlpha = 0.2 + 0.4 * p; ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(tx, tyW, ws * 0.35 * (0.3 + 0.7 * p), ws * 0.1, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+  drawForm(ctx, t, tx, tyW - (1 - p) * (1 - p) * L.view, ws, 0);
+  ctx.restore();
+}
+function drawSill(ctx, S, L, V) {
+  const { W, sy, sill, house } = L;
+  const y0 = sy - sill / 2;
+  ctx.fillStyle = '#7B5236'; ctx.fillRect(0, y0, W, sill);
+  ctx.fillStyle = '#5E3D28'; ctx.fillRect(0, y0, W, 3); ctx.fillRect(0, y0 + sill - 3, W, 3);
+  const waiting = S.guests.length > 0 && !S.latchOpen;
+  if (waiting) { const k = 0.35 + 0.25 * Math.sin(V.now / 250); ctx.fillStyle = `rgba(231,185,67,${k})`; ctx.fillRect(0, y0 + 3, W, sill - 6); }
+  if (S.latchOpen) { ctx.fillStyle = 'rgba(231,185,67,0.85)'; ctx.fillRect(0, y0 + sill / 2 - 2, W, 4); }
+  // the model house over column 3: roof, walls, a window that is shut or open
+  const hx = house.x + house.w * 0.18, hw = house.w * 0.64, hy = y0 + 4, hh = sill - 8;
+  ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+  ctx.fillRect(hx, hy + hh * 0.35, hw, hh * 0.65); ctx.strokeRect(hx, hy + hh * 0.35, hw, hh * 0.65);
+  ctx.fillStyle = VERM; ctx.beginPath(); ctx.moveTo(hx - 4, hy + hh * 0.4); ctx.lineTo(hx + hw / 2, hy - 2); ctx.lineTo(hx + hw + 4, hy + hh * 0.4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  const wx = hx + hw / 2 - 5, wy = hy + hh * 0.5, ww = 10, wh = hh * 0.42;
+  ctx.fillStyle = S.latchOpen ? YOLK : INK; ctx.fillRect(wx, wy, ww, wh);
+  if (!S.latchOpen) { ctx.strokeStyle = YOLK; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(wx, wy + wh / 2); ctx.lineTo(wx + ww, wy + wh / 2); ctx.stroke(); }
+  else { ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx - 5, wy + 2); ctx.lineTo(wx - 5, wy + wh + 2); ctx.lineTo(wx, wy + wh); ctx.moveTo(wx + ww, wy); ctx.lineTo(wx + ww + 5, wy + 2); ctx.lineTo(wx + ww + 5, wy + wh + 2); ctx.lineTo(wx + ww, wy + wh); ctx.stroke(); }
+}
+function drawGuests(ctx, S, L, V) {
+  const order = [3, 2, 4];
+  const y = L.sy - L.sill / 2 - 2;
+  for (let i = Math.min(3, S.guests.length) - 1; i >= 0; i--) {
+    if (V.win3d) break;
+    const t = S.things[S.guests[i]];
+    // the knock: its own rhythm, a lean toward the glass for each tap, then a rest
+    const beat = knockLean(t.knock, (V.now + t.id * 977) % 3600);
+    const s = L.cw * 1.15 * (i ? 0.85 : 1);
+    const x = (order[i] + 0.5) * L.cw;
+    ctx.save(); ctx.translate(x, y); ctx.scale(1 + beat * 0.06, 1 + beat * 0.06); drawForm(ctx, t, 0, 0, s, 0); ctx.restore();
+    if (beat > 0.6) { ctx.strokeStyle = PAPER; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + s * 0.35, y - s * 0.5); ctx.lineTo(x + s * 0.5, y - s * 0.6); ctx.moveTo(x + s * 0.36, y - s * 0.38); ctx.lineTo(x + s * 0.54, y - s * 0.38); ctx.stroke(); }
+  }
+  // more than three waiting: the count of the rest in a small paper tab, ink on paper (round three)
+  if (S.guests.length > (V.win3d ? 5 : 3)) {
+    const txt = '+' + (S.guests.length - (V.win3d ? 5 : 3));
+    ctx.font = '600 15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const tw = Math.max(26, ctx.measureText(txt).width + 12), th = 22, tx = 5.5 * L.cw - tw / 2, ty = y - th - 4;
+    ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.fillRect(tx, ty, tw, th); ctx.strokeRect(tx, ty, tw, th);
+    ctx.fillStyle = INK; ctx.fillText(txt, tx + tw / 2, ty + th / 2 + 1);
+  }
+}
+function knockLean(knock, ms) {
+  let t = 0;
+  for (const c of knock) { const d = c === 'L' ? 380 : 180; if (ms < t + d) { const q = (ms - t) / d; return q < 0.5 ? Math.sin(q * Math.PI * 2) : 0; } t += d + 60; }
+  return 0;
+}
+function drawTrays(ctx, S, L, V) {
+  const { W, cw, tray, shelfY, toolY } = L;
+  ctx.fillStyle = '#3A2F2A'; ctx.fillRect(0, shelfY, W, tray * 2 + 30);
+  ctx.fillStyle = '#5E3D28'; ctx.fillRect(0, shelfY + tray - 5, W, 5);
+  const sat = S.tools.shelf.sat.length > 0;
+  const bent = S.shelf.length > 7;
+  for (let i = 0; i < 7; i++) {
+    const x = i * cw, y = toolY;
+    if (bent && i === EIGHTH_COL) continue;
+    ctx.setLineDash(i ? [4, 4] : []); ctx.strokeStyle = i ? 'rgba(242,229,199,0.18)' : 'rgba(242,229,199,0.35)'; ctx.lineWidth = 1;
+    ctx.strokeRect(x + 3.5, y + 3.5, cw - 7, tray - 7); ctx.setLineDash([]);
+  }
+  if (bent) {
+    // the eighth slot: a piece of shelf board hung below on a bent bracket
+    const x = EIGHTH_COL * cw, y = toolY;
+    ctx.fillStyle = '#4A3A30'; ctx.fillRect(x + 2, y + 2, cw - 4, tray - 4);
+    ctx.fillStyle = '#5E3D28'; ctx.fillRect(x + 2, y + tray - 7, cw - 4, 5);
+    ctx.strokeStyle = '#8A6A48'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + cw / 2, shelfY + tray - 2); ctx.lineTo(x + cw / 2 + 6, y + 6); ctx.lineTo(x + cw / 2, y + 12); ctx.stroke();
+  }
+  const telling = S.guests.map((id) => S.things[id]).find((g) => g.gTell && g.gTell.kind === 'room');
+  for (let i = 0; i < S.shelf.length; i++) {
+    const dx = shakeOf(V.anim, 'shelf', i, V.now);
+    const [bx, by] = slotBox(L, i);
+    const x = bx + dx, y = by;
+    const glow = glowOf(V.anim, i, V.now);
+    if (glow) { ctx.fillStyle = `rgba(231,185,67,${0.6 * glow})`; ctx.fillRect(x + 3, y + 3, cw - 6, tray - 10); }
+    ctx.strokeStyle = 'rgba(242,229,199,0.22)'; ctx.lineWidth = 1; ctx.strokeRect(x + 3.5, y + 3.5, cw - 7, tray - 12);
+    const id = S.shelf[i];
+    if (id && !(V.drag && V.drag.active && V.drag.from === i)) { const s = Math.min(cw, tray) * 0.62; drawForm(ctx, S.things[id], x + cw / 2, y + tray - 12, s, 0); }
+  }
+  // a Spare Room's tell: the slot it points at, ringed in its warning colour
+  if (telling && telling.gTell.slot >= 0) { const [bx, by] = slotBox(L, telling.gTell.slot); ctx.strokeStyle = '#E7B943'; ctx.lineWidth = 3; ctx.setLineDash([6, 4]); ctx.strokeRect(bx + 2, by + 2, cw - 4, tray - 8); ctx.setLineDash([]); }
+  // a Bent shelf's next move: both slots get a gold bar along the bottom that fills as the swap comes, and a hook between them
+  const cy = S.tools.shelf.cycle;
+  if (cy) {
+    const p = Math.max(0, Math.min(1, 1 - (cy.at - S.tick - V.alpha) / 600));
+    const a = cy.i, b = (cy.i + 1) % S.shelf.length;
+    for (const i of [a, b]) { const [bx, by] = slotBox(L, i); ctx.fillStyle = 'rgba(20,16,14,0.8)'; ctx.fillRect(bx + 5, by + tray - 18, cw - 10, 8); ctx.fillStyle = 'rgba(231,185,67,0.35)'; ctx.fillRect(bx + 6, by + tray - 17, cw - 12, 6); ctx.fillStyle = '#F2C84B'; ctx.fillRect(bx + 6, by + tray - 17, (cw - 12) * p, 6); }
+    const [ax, ay] = slotCentre(L, 'shelf', a), [qx, qy] = slotCentre(L, 'shelf', b);
+    ctx.strokeStyle = `rgba(242,200,75,${0.5 + 0.5 * p})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ax, ay - tray * 0.42); ctx.quadraticCurveTo((ax + qx) / 2, Math.min(ay, qy) - tray * 0.62, qx, qy - tray * 0.42); ctx.stroke();
+  }
+  if (S.night >= 2) {
+    // the lamp token in the tool row's column 1: lit when it stands on the board, dark under a sitting Moth Choir
+    const lx = LAMP_COL * cw, sat = S.tools.lamp.sat.length > 0;
+    ctx.fillStyle = 'rgba(242,229,199,0.08)'; ctx.fillRect(lx + 4, toolY + 4, cw - 8, tray - 8);
+    drawLamp(ctx, lx + cw / 2, toolY + tray - 8, tray * 0.7, S.lamp.cell >= 0 && !sat, S.lamp.bent);
+    if (sat) { ctx.fillStyle = 'rgba(20,18,26,0.55)'; ctx.fillRect(lx + 3, toolY + 3, cw - 6, tray - 6); drawMoths(ctx, S.visitors[S.tools.lamp.sat[0]], lx + cw / 2, toolY + tray, tray * 0.6, V.now / 300, false); }
+  }
+  const dx = shakeOf(V.anim, 'tool', 0, V.now);
+  drawSack(ctx, cw / 2 + dx, toolY + tray / 2, Math.min(cw, tray) * 0.8, S, L);
+  if (sat) for (const vid of S.tools.shelf.sat) { const v = S.visitors[vid]; ctx.save(); ctx.fillStyle = 'rgba(20,18,26,0.45)'; ctx.fillRect(0, shelfY, W, tray); ctx.restore(); drawUsher(ctx, v, 3.5 * cw, shelfY + tray - 2, tray * 0.62, 0, wobbleOf(V.anim, vid, V.now), false); }
+}
+function drawSack(ctx, x, y, s, S) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.beginPath(); ctx.moveTo(-0.32 * s, 0.4 * s); ctx.quadraticCurveTo(-0.45 * s, -0.1 * s, -0.2 * s, -0.25 * s); ctx.lineTo(0.2 * s, -0.25 * s); ctx.quadraticCurveTo(0.45 * s, -0.1 * s, 0.32 * s, 0.4 * s); ctx.closePath();
+  ctx.fillStyle = '#B79C72'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
+  lumpy(ctx, 0.02 * s, -0.3 * s, 0.17 * s, 0.11 * s); ctx.fillStyle = TINT.Tuber; ctx.fill(); ctx.stroke();
+  // recovery: a ring that closes as the sack is ready again
+  const left = S.throwReadyAt - S.tick;
+  if (left > 0) { ctx.strokeStyle = 'rgba(242,229,199,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0.05 * s, 0.52 * s, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - left / 24)); ctx.stroke(); }
+  ctx.restore();
+}
+function drawAim(ctx, S, L, V) {
+  const d = V.drag;
+  if (!d || !d.active) return;
+  ctx.save();
+  if (d.cell >= 0) {
+    const [tx, ty, tw, th] = cellRect(L, d.cell, 'table'), [wx, wy, ww, wh] = cellRect(L, d.cell, 'window');
+    ctx.strokeStyle = VERM; ctx.lineWidth = 2.5; ctx.strokeRect(tx + 1, ty + 1, tw - 2, th - 2); if (!V.win3d) ctx.strokeRect(wx + 1, wy + 1, ww - 2, wh - 2);
+    const wp = V.win3d ? V.win3d.cellPoint(d.cell) : [wx + ww / 2, wy + wh];
+    ctx.strokeStyle = 'rgba(207,89,62,0.55)'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(tx + tw / 2, ty); ctx.lineTo(wp[0], wp[1]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (d.roof) { const h = L.house; ctx.strokeStyle = VERM; ctx.lineWidth = 2.5; ctx.strokeRect(h.x + 2, h.y - 9, h.w - 4, h.h + 18); }
+  // the aim puck, 56 px above the thumb, carrying what will be thrown
+  ctx.globalAlpha = 0.95; ctx.fillStyle = 'rgba(242,229,199,0.85)'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(d.puckX, d.puckY, 16, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(d.puckX, d.puckY + 16); ctx.lineTo(d.px, d.py - 18); ctx.strokeStyle = 'rgba(39,36,44,0.4)'; ctx.stroke();
+  if (d.from === 'lamp') {
+    drawLamp(ctx, d.puckX, d.puckY + 12, 26, true, S.lamp.bent);
+    // the patch it will light, previewed on the table (a 3x3 patch, or the whole row when Bent)
+    if (d.cell >= 0) {
+      ctx.fillStyle = 'rgba(255,238,175,0.25)'; const r = Math.trunc(d.cell / 7), c = d.cell % 7;
+      for (let rr = r - 1; rr <= r + 1; rr++) for (let cc = 0; cc < 7; cc++) {
+        if (rr < 0 || rr > 7 || (S.lamp.bent ? rr !== r : Math.abs(cc - c) > 1)) continue;
+        const [x, y, w, h] = cellRect(L, rr * 7 + cc, 'table'); ctx.fillRect(x, y, w, h);
+      }
+    }
+  } else {
+  const o = d.thing || { fam: 'Tuber', lineage: [['Tuber', '']], traits: [], mark: -1, fix: null };
+  drawForm(ctx, o, d.puckX, d.puckY + 9, 22, 0);
+  }
+  ctx.restore();
+}
+// teaching without words: a ghost hand, a ghost finger
+// a pointing hand whose fingertip is at (x, y)
+function hand(ctx, x, y, alpha, press) {
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y + press * 3);
+  ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-5, 4); ctx.arc(0, 4, 5, Math.PI, 0); // fingertip
+  ctx.lineTo(5, 20); ctx.lineTo(9, 18); ctx.arc(11.5, 20, 3, Math.PI, 0); ctx.lineTo(14, 21); ctx.arc(16.5, 23, 3, Math.PI, 0);
+  ctx.lineTo(19, 34); ctx.quadraticCurveTo(18, 44, 8, 46); ctx.lineTo(-2, 46); ctx.quadraticCurveTo(-10, 42, -11, 32);
+  ctx.lineTo(-14, 24); ctx.quadraticCurveTo(-14, 20, -10, 22); ctx.lineTo(-5, 28); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  if (press) { ctx.strokeStyle = PAPER; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -3, 9, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
+  ctx.restore();
+}
+function drawTeach(ctx, S, L, V) {
+  const T = V.teach;
+  if (T.hand) {
+    const p = T.hand.p, [sx, sy] = slotCentre(L, 'tool', 0), [tx, ty] = T.hand.to;
+    const q = Math.min(1, Math.max(0, (p - 0.15) / 0.6));
+    const e = q * q * (3 - 2 * q);
+    const a = p < 0.1 ? p / 0.1 : p > 0.85 ? (1 - p) / 0.15 : 1;
+    hand(ctx, lerp(sx, tx, e), lerp(sy, ty, e), a * 0.85, p > 0.15 && p < 0.8 ? 1 : 0);
+    if (q > 0.05 && q < 1) { ctx.save(); ctx.globalAlpha = a * 0.6; drawForm(ctx, { fam: 'Tuber', lineage: [['Tuber', '']], traits: [], mark: -1, fix: null }, lerp(sx, tx, e) + 1, lerp(sy, ty, e) + 9, 20, 0); ctx.restore(); }
+  }
+  if (T.finger) { const p = T.finger.p; const k = Math.sin(p * Math.PI * 2); hand(ctx, L.house.x + L.house.w * 1.7, L.sy - 2 + (k > 0 ? 0 : -k * 8), 0.9, k > 0 ? 1 : 0); }
+}

@@ -1,0 +1,123 @@
+// Step 1: flights landing, footprints, laying, bouncing, the roof.
+import { COLS, ROWS, colOf, rowOf, cellOf, cellAt, DOOR_CELL } from './fixed.js';
+import { LEAVES, LAY_COOLDOWN, VISITORS, BENT_EVERY, MAX_THINGS } from './rules.js';
+import { ev, activeCount } from './world.js';
+import { findCell, restAt, placeOrParcel, rowBehind, arrive, duskParcel } from './place.js';
+import { release } from './containers.js';
+import { bendLamp, litMap } from './light.js';
+import { echoFootprint } from './echo.js';
+
+export function footprint(gen, cell) {
+  const c0 = colOf(cell), r0 = rowOf(cell), out = [];
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+    if (gen <= 2 && (dr || dc)) continue;
+    if (gen <= 5 && dr && dc) continue;
+    const r = r0 + dr, c = c0 + dc;
+    if (r >= 0 && r < ROWS && c >= 0 && c < COLS) out.push(cellOf(c, r));
+  }
+  return out.sort((a, b) => a - b);
+}
+export function visitorCells(v) {
+  const w = (VISITORS[v.type] && VISITORS[v.type].width) || 1;
+  const c = cellAt(v.x, v.z), out = [c];
+  if (w >= 3) { if (colOf(c) > 0) out.push(c - 1); if (colOf(c) < COLS - 1) out.push(c + 1); }
+  return out;
+}
+
+export function lay(S, v, striker, intended) {
+  if (S.tick < v.layAt || !v.stack.length) return 0;
+  const n = striker.traits.indexOf('Heavy') >= 0 ? 2 : 1;
+  const sharp = striker.traits.indexOf('Sharp') >= 0;
+  let laid = 0;
+  for (let i = 0; i < n && v.stack.length; i++) {
+    const full = activeCount(S) >= MAX_THINGS;
+    const cell = full ? -1 : findCell(S, intended);
+    if (cell < 0 && !full) break; // no room: it stays inside, nothing is lost
+    const id = sharp ? v.stack.pop() : v.stack.shift();
+    const t = S.things[id];
+    t.traits = [LEAVES[striker.fam]];
+    if (full) duskParcel(S, t, intended, 'full'); // past 64 Things: it waits as a parcel until dusk (handoff 4.10)
+    else restAt(S, t, cell, true);
+    laid++;
+    S.stats.lays++;
+    ev(S, { t: 'lay', visitor: v.id, thing: id, cell, by: striker.id });
+  }
+  if (laid) { v.layAt = S.tick + LAY_COOLDOWN; v.size = v.stack.length; }
+  if (!v.stack.length) {
+    if (v.state === 'sit') {
+      v.state = 'gone';
+      const sat = S.tools[v.want].sat;
+      sat.splice(sat.indexOf(v.id), 1);
+      S.stats.evicted++;
+      ev(S, { t: 'evicted', visitor: v.id });
+      if (v.want === 'shelf') bendShelf(S);
+      if (v.want === 'lamp') bendLamp(S);
+    } else {
+      v.state = 'husk';
+      ev(S, { t: 'husk', visitor: v.id });
+    }
+    S.stats.emptied++;
+  }
+  return laid;
+}
+
+// After its impact a thrown Thing or an echo rests by the placement rule; if the plain is already at the cap (64 others active)
+// it waits as a dusk parcel instead (2 Dec ruling: a throw is never refused and an echo always falls; only the resting waits).
+function settle(S, t, intended) {
+  if (activeCount(S) - 1 >= MAX_THINGS) { duskParcel(S, t, intended, 'full'); return -1; }
+  return placeOrParcel(S, t, intended, true);
+}
+export function landFlights(S) {
+  if (!S.flights.length) return;
+  const now = S.flights.filter((f) => f.land === S.tick).sort((a, b) => a.id - b.id);
+  if (!now.length) return;
+  S.flights = S.flights.filter((f) => f.land !== S.tick);
+  for (const f of now) {
+    const t = S.things[f.id];
+    if (f.roof) {
+      const sitters = [];
+      for (const tool of Object.keys(S.tools)) for (const vid of S.tools[tool].sat) sitters.push(vid);
+      sitters.sort((a, b) => a - b);
+      for (const vid of sitters) { S.stats.hits++; lay(S, S.visitors[vid], t, DOOR_CELL); }
+      const at = settle(S, t, DOOR_CELL);
+      ev(S, { t: 'land', id: t.id, cell: at, roof: true, hits: sitters, echo: !!f.echo });
+      release(S, t, DOOR_CELL, 'impact');
+      continue;
+    }
+    const fp = f.echo ? echoFootprint(f.cell) : footprint(t.gen, f.cell);
+    const hits = [];
+    const lit = litMap(S);
+    for (const vid of S.visitorIds) {
+      const v = S.visitors[vid];
+      if (v.state !== 'walk') continue;
+      if (v.kind === 'moths' && !lit[cellAt(v.x, v.z)]) { ev(S, { t: 'through', visitor: v.id, id: t.id }); continue; } // dark: a throw passes through
+      if (visitorCells(v).some((c) => fp.indexOf(c) >= 0)) hits.push(vid);
+    }
+    for (const vid of hits) { S.stats.hits++; const v = S.visitors[vid]; lay(S, v, t, rowBehind(cellAt(v.x, v.z))); }
+    const at = settle(S, t, hits.length ? rowBehind(f.cell) : f.cell);
+    ev(S, { t: 'land', id: t.id, cell: at, target: f.cell, hits, echo: !!f.echo });
+    release(S, t, at >= 0 ? at : f.cell, 'impact');
+  }
+}
+
+// A sat-on shelf comes back Bent (handoff 7): an eighth slot, and a fixed visible cycle: every BENT_EVERY ticks the contents of
+// slot i and slot i+1 (round the eight) trade places, i advancing by one. `S.tools.shelf.cycle` says the next move and when.
+export function bendShelf(S) {
+  const sh = S.tools.shelf;
+  if (sh.bent) return;
+  sh.bent = true;
+  S.shelf.push(0);
+  sh.cycle = { i: 0, at: S.tick + BENT_EVERY };
+  ev(S, { t: 'bent', tool: 'shelf', slots: S.shelf.length, next: sh.cycle.at });
+}
+export function bentStep(S) {
+  const cy = S.tools.shelf.cycle;
+  if (!cy || S.tick < cy.at) return;
+  const n = S.shelf.length, a = cy.i, b = (cy.i + 1) % n;
+  const ia = S.shelf[a], ib = S.shelf[b];
+  S.shelf[a] = ib; S.shelf[b] = ia;
+  if (ib) S.things[ib].owner = { k: 'shelf', at: a };
+  if (ia) S.things[ia].owner = { k: 'shelf', at: b };
+  ev(S, { t: 'swap', a, b });
+  cy.i = b; cy.at = S.tick + BENT_EVERY;
+}

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="theme-color" content="#27242C">
+<meta name="robots" content="noindex, nofollow">
+<title>IMAGO</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #27242C; overflow: hidden; overscroll-behavior: none; }
+  #game { position: fixed; left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px);
+          top: env(safe-area-inset-top, 0px); bottom: env(safe-area-inset-bottom, 0px); max-width: 520px; margin: 0 auto; }
+  #c { position: absolute; left: 0; top: 0; z-index: 1; display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #next { display: none; position: absolute; z-index: 2; left: calc(50% + 4px); right: 12px; height: 48px; padding: 0 18px; border: 0; border-radius: 6px;
+           background: #F2E5C7; color: #27242C; font: 600 16px system-ui, sans-serif; }
+  #panel { display: none; position: absolute; z-index: 2; left: 0; right: 0; box-sizing: border-box; padding: 12px 16px;
+           background: #F2E5C7; color: #27242C; font: 15px/1.4 system-ui, sans-serif; border-top: 3px solid #CF593E; }
+  #panel .ph { font-weight: 600; font-size: 16px; margin-bottom: 4px; }
+  #again { display: none; position: absolute; z-index: 2; left: 12px; right: 12px; height: 48px; padding: 0 18px; border: 0; border-radius: 6px;
+           background: #E7B943; color: #27242C; font: 600 16px system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<div id="game"><canvas id="c"></canvas><button id="again" type="button">Dawn. Again</button><button id="next" type="button">Next night</button></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
