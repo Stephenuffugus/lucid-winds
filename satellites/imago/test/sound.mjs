@@ -485,7 +485,8 @@ try {
       const TK = await H(() => window.__imagoSound.debug.log.slice(window.__mark.n).filter((o) => o.voice === 'tock').map((o) => [o.note, +(o.t).toFixed(3)]));
       console.log('     tocks ' + JSON.stringify(TK));
       ok(TK.length >= 3 && TK.every((x, i) => i === 0 || (x[0] > TK[i - 1][0] && x[1] > TK[i - 1][1])), 'the clock: a tock for each Thing of the row, rising low to high, a step apart in time');
-      const slot = await H(() => window.__imago.state().shelf.findIndex((x) => x));
+      // the jumped nights leave the shelf bare: the test puts a Fish on its first slot (as a homecomer would sit there)
+      const slot = await H(async () => { const W = await import('./src/sim/world.js'), S = window.__imago.state(); let i = S.shelf.findIndex((x) => x); if (i < 0) { i = 0; const t = W.newThing(S, 'Fish'); S.shelf[0] = t.id; t.owner = { k: 'shelf', at: 0 }; t.mode = 'wait'; } return i; });
       if (slot >= 0) {
         await H((s) => { window.__mark = { n: window.__imagoSound.debug.log.length }; window.__imago.cmd({ k: 'jar', from: s }); }, slot);
         await pg.waitForFunction(() => window.__imagoSound.debug.log.slice(window.__mark.n).some((o) => o.voice === 'lid'), { timeout: 20000, polling: 'raf' });
@@ -495,7 +496,7 @@ try {
       // a crowded minute of night six from 30 s (the first Creditor; the first Appetite at 50 s): throws every 2 s, the clock
       // whenever it is wound on the row of the nearest visitor, the jar thrown out half way
       await at(880);
-      const N6 = await crowded('six', async (k) => { await H((k) => { const I = window.__imago, S = I.state(); if (k === 15 && S.jar) { I.cmd({ k: 'throw', from: 'jar', cell: 24 }); return; } if (S.tick < S.clock.readyAt || S.clock.sorry || S.tools.clock.sat.length) return; const v = S.visitorIds.map((id) => S.visitors[id]).filter((v) => v.state === 'walk' && v.z < 7 * 65536).sort((a, b) => a.z - b.z)[0]; I.cmd({ k: 'clock', row: v ? Math.floor(I.sim.cellAt(v.x, v.z) / 7) : 4 }); }, k); });
+      const N6 = await crowded('six', async (k) => { if (k === 15) { await at(await H(() => window.__imago.state().throwReadyAt + 1)); await H(() => { const I = window.__imago; if (I.state().jar) I.cmd({ k: 'throw', from: 'jar', cell: 24 }); }); return; } await H((k) => { const I = window.__imago, S = I.state(); if (S.tick < S.clock.readyAt || S.clock.sorry || S.tools.clock.sat.length) return; const v = S.visitorIds.map((id) => S.visitors[id]).filter((v) => v.state === 'walk' && v.z < 7 * 65536).sort((a, b) => a.z - b.z)[0]; I.cmd({ k: 'clock', row: v ? Math.floor(I.sim.cellAt(v.x, v.z) / 7) : 4 }); }, k); });
       const f6 = plot(N6, 'night6-crowded-minute.png');
       console.log('     night six crowded minute: peak ' + N6.pk.toFixed(3) + ' at ' + N6.at.toFixed(1) + ' s of ' + N6.secs.toFixed(0) + '; at the peak ' + JSON.stringify(N6.near) + ' beds ' + JSON.stringify(N6.beds) + '\n     voices ' + JSON.stringify(N6.voices) + '\n     plot ' + f6);
       ok((N6.voices.creditor || 0) >= 1 && (N6.voices.tock || 0) >= 3 && (N6.voices.pop || 0) >= 1, `a Creditor walked in (${N6.voices.creditor || 0}), the clock tocked (${N6.voices.tock || 0}), the jar popped (${N6.voices.pop || 0}); coins ${N6.voices.coin || 0}, gulps ${N6.voices.gulp || 0}`);
