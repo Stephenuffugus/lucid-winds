@@ -6,6 +6,7 @@ import { findCell, restAt, placeOrParcel, rowBehind, arrive, duskParcel } from '
 import { release } from './containers.js';
 import { bendLamp, litMap } from './light.js';
 import { echoFootprint } from './echo.js';
+import { breathMap, bendGlass } from './water.js';
 
 export function footprint(gen, cell) {
   const c0 = colOf(cell), r0 = rowOf(cell), out = [];
@@ -66,6 +67,7 @@ export function lay(S, v, striker, intended) {
       if (v.want === 'shelf') bendShelf(S);
       if (v.want === 'lamp') bendLamp(S);
       if (v.want === 'latch') bendLatch(S);
+      if (v.want === 'glass') bendGlass(S); // M6b
     } else {
       v.state = 'husk';
       ev(S, { t: 'husk', visitor: v.id });
@@ -84,9 +86,10 @@ function reachFor(S, w) {
 export function reach(S, w) {
   const wc = cellAt(w.x, w.z), c0 = colOf(wc), r0 = rowOf(wc);
   let best = null, bd = 0;
+  const hid = breathMap(S); // M6b: Potato's Breath hides what rests under its cloud
   for (const id of S.thingIds) {
     const t = S.things[id];
-    if (t.owner.k !== 'world' || t.mode !== 'rest' || t.fix) continue;
+    if (t.owner.k !== 'world' || t.mode !== 'rest' || t.fix || hid[t.cell]) continue;
     const d = Math.max(Math.abs(colOf(t.cell) - c0), Math.abs(rowOf(t.cell) - r0));
     if (d > TWIN_REACH) continue;
     if (!best || d < bd) { best = t; bd = d; } // ties: the lower id (thingIds ascend)

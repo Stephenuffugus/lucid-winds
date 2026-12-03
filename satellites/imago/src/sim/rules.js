@@ -23,6 +23,8 @@ export const VISITORS = {
   'Moth Choir': { stack: ['Egg', 'Egg', 'Egg', 'Egg'], want: 'lamp', speed: USHER, width: 1, kind: 'moths' },
   // M6a: one schedule line makes the pair, in columns c and 6 - c (visitors.js); each carries Plant, Egg; its husk is an arch
   Twins: { stack: ['Plant', 'Egg'], want: 'latch', speed: USHER, width: 1, kind: 'twins' },
+  // M6b: a puddle three cells wide with a face; every cell it covers is wet while it covers it; its husk is a pond (water.js)
+  'The Tide': { stack: ['Fish', 'Fish', 'Fish', 'Bone'], want: 'glass', speed: USHER, width: 3, kind: 'tide' },
 };
 export const LAMP_NIGHT = 2; // the night the Lamp is given
 // M6a: the Finger (handoff 8: given at dusk of night three) and the Twins
@@ -30,45 +32,58 @@ export const FINGER_NIGHT = 3, PRESS_RECOVERY = 60; // a press, then 2 s before 
 export const WELCOME = 480, HOLD = 120;              // Welcome Tongue lasts 16 s; The Apology holds a visitor 4 s
 export const TWIN_ANSWER = 30, TWIN_REACH = 3, REACH_TELL = 20; // hit the other twin within 1 s; reach three cells; the reach shows 20 ticks
 export const LATCH_BENT_EVERY = 120; // a Bent latch: a revolving flap, one guest every 4 s while open
+// M6b: the Glass (handoff 8: given at dusk of night four) and Water
+export const GLASS_NIGHT = 4, RAIN = 90, REFILL = 240; // a pour rains on a 3x3 for 3 s; the glass is full again 8 s after the pour
+export const BLOOM = 480, SMELL = 150, SMELL_TELL = 20, SMELL_NEAR = 3; // Bloom 16 s; a visitor within 3 cells turns 20 ticks, then smells 5 s
+export const BREATH = 240;                                              // Potato's Breath 8 s
+export const CORAL_EVERY = 240, CORAL_MAX = 4, CORAL_LAY = 120;          // a cell every 8 s, four at most; one lay per 4 s per Coral
+export const DRIFT = 60, COAT_EVERY = 30;                                // a Lifeboat drifts a cell toward the sill every 2 s on water; a coat unpacks a Fish a second at most
+export const TROUSER_NUM = 3, TROUSER_DEN = 2;                           // a Trouser Fish walks at one and a half times Walker speed
 
 const stub = (name, ms) => ({ op: 'stub', name, ms });
 export const BECOME = {
   Tuber: {
     Soil: { op: 'fixture', name: 'Potato Vine', fix: { layer: 'occ', blocks: false, dur: 600, span: 1, effect: 'slow' } },
     Time: { op: 'fixture', name: "Yesterday's Doormat", fix: { layer: 'ter', blocks: false, dur: 720, span: 3, effect: 'age2' } },
-    Water: stub("Potato's Breath", 'M3'), Light: { op: 'morph', to: 'Tuber', variant: 'Watcher' }, // shows the stack inside every visitor in its row (v.seen)
+    Water: { op: 'fixture', name: "Potato's Breath", fix: { layer: 'occ', blocks: false, dur: BREATH, span: 1, effect: 'breath' } }, // a cloud on the 3x3: visitors cannot see what rests inside (water.js)
+    Light: { op: 'morph', to: 'Tuber', variant: 'Watcher' }, // shows the stack inside every visitor in its row (v.seen)
     Wind: stub('Rolling Spud', 'M5'),
     Press: { op: 'fixture', name: 'The Apology', fix: { layer: 'ter', blocks: false, dur: 0, span: 1, effect: 'hold' } }, // one use: holds the first visitor HOLD ticks (movers.js)
   },
   Fish: {
     Soil: { op: 'morph', to: 'Plant', variant: 'Fishplant' },
     Time: { op: 'morph', to: 'Bone', variant: 'Bones' },
-    Water: stub('Fish in a Coat', 'M3'), Light: { op: 'fixture', name: 'Lantern Fish', fix: { layer: 'occ', blocks: false, dur: 600, span: 1, effect: 'light' } }, // floats; lights its cell and the four beside it
+    Water: { op: 'coat', n: 2 }, // Fish in a Coat: holds two new Fish (owner {k:"coat"}) and unpacks them as cells come free (water.js)
+    Light: { op: 'fixture', name: 'Lantern Fish', fix: { layer: 'occ', blocks: false, dur: 600, span: 1, effect: 'light' } }, // floats; lights its cell and the four beside it
     Wind: stub('Flying Fish', 'M5'), Press: { op: 'excuses', n: 2 }, // the Fish becomes an Egg and two more are split off (contacts.js)
   },
   Plant: {
     Time: { op: 'morph', to: 'Walker', variant: '' },
     Soil: { op: 'fixture', name: 'Tree', fix: { layer: 'occ', blocks: true, dur: 0, span: 1, produce: { fam: 'Egg', every: 600, max: 3 } } },
-    Water: stub('Bloom', 'M3'), Light: stub('The Long Wrist', 'M4'), Wind: stub('Forwarding Addresses', 'M5'),
+    Water: { op: 'fixture', name: 'Bloom', fix: { layer: 'occ', blocks: false, dur: BLOOM, span: 1, effect: 'bloom' } },
+    Light: stub('The Long Wrist', 'M4'), Wind: stub('Forwarding Addresses', 'M5'), // Bloom: visitors within 3 cells detour once to smell it (water.js)
     Press: { op: 'fixture', name: 'Welcome Tongue', fix: { layer: 'ter', blocks: false, dur: WELCOME, span: 1, effect: 'fast' } }, // double speed across it
   },
   Walker: {
     Time: { op: 'morph', to: 'Walker', variant: 'The Spare Room' }, // a container: one passenger (containers.js)
     Soil: { op: 'sitter', to: 'Plant', variant: 'Sitter' }, // only when parked (a guest that walked back) or pinned (M6)
-    Water: stub('Trouser Fish', 'M3'), Light: { op: 'shadow', name: 'Shadow Twin', dur: 240, look: 90 }, // a decoy: its shadow walks the mirrored column (movers.js)
+    Water: { op: 'morph', to: 'Fish', variant: 'Trouser Fish' }, // Legged (leaving Walker), walks home at one and a half times Walker speed
+    Light: { op: 'shadow', name: 'Shadow Twin', dur: 240, look: 90 }, // a decoy: its shadow walks the mirrored column (movers.js)
     Wind: stub('Tumbler', 'M5'), Press: { op: 'fold' }, // folded back into an Egg, traits and all, on the pressed cell
   },
   Egg: {
     Soil: { op: 'fixture', name: 'Nest', fix: { layer: 'occ', blocks: false, dur: 0, span: 1, produce: { fam: 'Walker', every: 360, max: 3, then: 'Bone' } } },
     Time: { op: 'hatch' },
-    Water: stub('Lifeboat Egg', 'M3'), Light: { op: 'morph', to: 'Walker', variant: '' }, // hatches on purpose, with all its traits
+    Water: { op: 'morph', to: 'Egg', variant: 'Lifeboat Egg' }, // carries one passenger; drifts toward the sill on wet ground (water.js)
+    Light: { op: 'morph', to: 'Walker', variant: '' }, // hatches on purpose, with all its traits
     Wind: stub('Runaway Button', 'M5'),
     Press: { op: 'fixture', name: 'Yolk Sun', fix: { layer: 'occ', blocks: false, dur: -1, span: 1, effect: 'sun' } }, // lights its own cell until dawn
   },
   Bone: {
     Soil: { op: 'fixture', name: 'Rib Fence', fix: { layer: 'occ', blocks: true, dur: -1, span: 3 } },
     Time: { op: 'fixture', name: 'The Previous Version', fix: { layer: 'ter', blocks: false, dur: 0, span: 1, effect: 'copy' } },
-    Water: stub('Coral', 'M3'), Light: { op: 'fixture', name: 'Chalk Line', fix: { layer: 'ter', blocks: false, dur: 600, span: 3, effect: 'chalk' } }, // a walker that touches it follows it to the end (movers.js)
+    Water: { op: 'fixture', name: 'Coral', fix: { layer: 'ter', blocks: false, dur: 0, span: 1, effect: 'coral', grow: { every: CORAL_EVERY, max: CORAL_MAX } } }, // grows; a visitor crossing it lays (water.js)
+    Light: { op: 'fixture', name: 'Chalk Line', fix: { layer: 'ter', blocks: false, dur: 600, span: 3, effect: 'chalk' } }, // a walker that touches it follows it to the end (movers.js)
     Wind: stub('The Whistling Finger', 'M5'),
     Press: { op: 'fixture', name: 'Salt', fix: { layer: 'ter', blocks: false, dur: -1, span: 5, effect: 'salt' } }, // its cell and the four beside it; legs will not cross
   },
@@ -79,12 +94,14 @@ for (const f of FAMS) for (const c of Object.keys(BECOME[f])) if (BECOME[f][c].o
 STUBS.push('Walker/Soil: Sitter when pinned by the finger (M6); built for a parked Walker (a guest that walked back)');
 STUBS.push('Traits Slick, Shadowed, Many, Loud, Glass: recorded and shown, no effect (M6); Hollow is built (M3)');
 STUBS.push('Light rows not built in M4 (time ran out, in the brief\'s order): Plant The Long Wrist');
-STUBS.push('Nights 4 to 7 have no cast of their own (the Tide and the Glass, the Weather, the Creditor and the Appetite, the Landlord): they play night three\'s schedule again (nights/index.js). Tools past the Finger are not given');
+STUBS.push('Nights 5 to 7 have no cast of their own (the Weather, the Creditor and the Appetite, the Landlord): they play night four\'s schedule again (nights/index.js). Tools past the Glass are not given');
+STUBS.push('Egg/Water: a Lifeboat Egg drifts toward the sill; following the last gust needs the Breath (night five)');
+STUBS.push('Tuber/Water: Potato\'s Breath hides resting Things from the Twins\' reach; later nights\' eaters (the Appetite) are not built');
 STUBS.push('The Bent finger (presses the cell and its mirror): not built, nothing in week one sits on the finger (the Thimble is in the pool)');
 STUBS.push('Dawn: permanent fixtures cannot be packed into tokens yet; Bent tools cannot be straightened in the sink');
-STUBS.push('Guest mischief of a Fish with legs (drinks the glass) and a Plant with legs (the flower box): need the glass and a second night; for now they walk back and rest');
-STUBS.push('Bent tools: only the Bent shelf and the Bent lamp are built; straightening a Bent tool in the sink at dawn, and offering it first, are not');
+STUBS.push('Guest mischief of a Plant with legs (the flower box): not built, it walks back and rests. A Fish with legs drinks the glass from night four (M6b); before it, it walks back');
+STUBS.push('Bent tools: the Bent shelf, lamp, latch and glass are built; straightening a Bent tool in the sink at dawn, and offering it first, are not');
 STUBS.push('Guest settings Gentle and Rude: only Proper is built (one big rudeness a night)');
-STUBS.push('Generation footprints are built; Set Down, the glass, breath, clock, jar, chimney: not built. The Upper Room (echoes) is built (M4); a lost night\'s attempt is not, so nothing is ever left out of the sky for it');
+STUBS.push('Generation footprints are built; Set Down, breath, clock, jar, chimney: not built. The Upper Room (echoes) is built (M4); a lost night\'s attempt is not, so nothing is ever left out of the sky for it');
 STUBS.push('Parcels: a Thing with no free cell waits and is placed when a cell frees; tokens and arrivals past 64 Things wait for dusk (the parcel rule, during dusk). Visitors past 12 wait in S.visitorParcels and are dropped at the next night (no Thing is made for them, so nothing is lost; NOTES). The player does not unpack by hand yet');
-STUBS.push('Splits: Three Little Excuses is built (M6a, contacts.split()); Forwarding Addresses, Fish in a Coat, Many are not');
+STUBS.push('Splits: Three Little Excuses (M6a) and Fish in a Coat (M6b) are built; Forwarding Addresses, Many are not');

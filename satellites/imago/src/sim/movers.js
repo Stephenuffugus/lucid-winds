@@ -8,6 +8,8 @@ import { NO_PATH_WAIT, TURN } from './rules.js';
 import { HALF } from './fixed.js';
 import { arriveHome } from './home.js';
 import { pickup } from './containers.js';
+import { smellStep, blooms } from './water.js';
+import { TROUSER_NUM, TROUSER_DEN } from './rules.js';
 
 const INF = 9999;
 const blocked = (S, cell) => { const id = S.occ[cell]; return id !== 0 && !!S.things[id].fix && S.things[id].fix.blocks; };
@@ -135,6 +137,7 @@ export function moveStep(S) {
     if (t.mode !== 'walk') continue;
     if (!hasLegs(t)) { placeOrParcel(S, t, cellAt(t.x, t.z), true); continue; }
     let sp = WALK;
+    if (t.variant === 'Trouser Fish') sp = Math.trunc(sp * TROUSER_NUM / TROUSER_DEN); // M6b: one and a half times Walker speed
     if (t.traits.indexOf('Heavy') >= 0) sp = Math.trunc(sp / 2);
     if (slowed(S, t)) sp = Math.trunc(sp / 2);
     if (terEffect(S, cellAt(t.x, t.z)) === 'fast') sp *= 2; // Welcome Tongue (M6a)
@@ -150,6 +153,7 @@ export function moveStep(S) {
     }
   }
   shadowStep(S);
+  const bl = blooms(S); // M6b
   for (const vid of S.visitorIds) {
     const v = S.visitors[vid];
     if (v.state !== 'walk') continue;
@@ -159,6 +163,7 @@ export function moveStep(S) {
     if (S.tick < (v.rushUntil || 0)) sp *= 2;
     if (slowed(S, v)) sp = Math.trunc(sp / 2);
     if (terEffect(S, cellAt(v.x, v.z)) === 'fast') sp *= 2; // Welcome Tongue (M6a)
+    if (smellStep(S, v, sp, bl)) continue; // M6b: turned toward a Bloom, walking to it, or smelling it
     const home = moveMover(S, v, sp, false);
     if (!home) { apology(S, v); squeezeStep(S, v); continue; }
     {
@@ -226,11 +231,11 @@ function arches(S, t) {
   }
 }
 // The Usher's husk is a signpost: a walker that passes within half a cell of it turns round once (walks away from the house for
-// TURN ticks, then carries on home). Once per walker per husk.
+// TURN ticks, then carries on home). Once per walker per husk. A Tide's husk is a pond, not a signpost (M6b).
 function signposts(S, t) {
   for (const vid of S.visitorIds) {
     const v = S.visitors[vid];
-    if (v.state !== 'husk' || v.kind === 'twins' || t.turned.indexOf(vid) >= 0) continue; // a twin's husk is an arch, not a signpost
+    if (v.state !== 'husk' || v.kind === 'twins' || v.kind === 'tide' || t.turned.indexOf(vid) >= 0) continue; // a twin's husk is an arch, not a signpost
     if (Math.max(Math.abs(v.x - t.x), Math.abs(v.z - t.z)) > HALF) continue;
     t.turned.push(vid);
     t.turnUntil = S.tick + TURN;

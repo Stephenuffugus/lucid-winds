@@ -6,6 +6,7 @@ import { ev } from './world.js';
 import { become, makeFixture } from './contacts.js';
 import { arrive, findCell, restAt } from './place.js';
 import { isContainer } from './containers.js';
+import { GLASS_NIGHT } from './rules.js';
 
 export function moodOf(S, t) {
   if (t.gTell) return 'up';
@@ -32,7 +33,8 @@ export function mischiefOf(S, t) {
   if (t.fam === 'Egg') return 'hatch';
   if (t.fam === 'Bone') return 'rattle';
   if (t.fam === 'Tuber') return 'sack';
-  return 'none'; // Fish and Plant with legs need the glass and a second night (STUBS); a plain Walker has no mischief
+  if (t.fam === 'Fish' && S.night >= GLASS_NIGHT && !S.tools.glass.sat.length && !S.glass.drunk) return 'drink'; // M6b: a Fish with legs drinks the glass
+  return 'none'; // a Plant with legs needs the flower box (STUBS); a plain Walker has no mischief
 }
 const leaveGuests = (S, t) => { const i = S.guests.indexOf(t.id); if (i >= 0) S.guests.splice(i, 1); t.gTell = null; };
 
@@ -99,6 +101,13 @@ function doMischief(S, t) {
     S.shelf[slot] = t.id;
     S.stats.homecomings++;
     ev(S, { t: 'home', id: t.id, slot, gen: t.gen });
+    return;
+  }
+  if (kind === 'drink') {
+    // drinks the glass, then becomes the glass: the next pour leaves one Fish on its middle cell after the rain (water.js)
+    S.glass.drunk = t.id;
+    ev(S, { t: 'drink', id: t.id });
+    walkBack(S, t);
     return;
   }
   if (kind === 'unpack') {

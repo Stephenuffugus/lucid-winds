@@ -1,5 +1,5 @@
 // Containers (M3): The Spare Room (a Walker variant) and anything Hollow hold one passenger, owner {k:"in", at: container id}.
-export const isContainer = (t) => t.variant === 'The Spare Room' || t.traits.indexOf('Hollow') >= 0;
+export const isContainer = (t) => t.variant === 'The Spare Room' || t.variant === 'Lifeboat Egg' || t.traits.indexOf('Hollow') >= 0; // M6b: the Lifeboat Egg
 import { cellAt } from './fixed.js';
 import { ev } from './world.js';
 import { arrive } from './place.js';

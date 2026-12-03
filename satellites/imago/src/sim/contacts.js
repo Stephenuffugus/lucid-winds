@@ -4,6 +4,7 @@ import { BECOME, LEAVES, AGE, SOIL, SOIL_EGG, SOIL_ROOTING, PHASE, FAMS, RARE, M
 import { addTrait, ev, newThing, activeCount } from './world.js';
 import { findCell, restAt, placeOrParcel, arrive, duskParcel } from './place.js';
 import { draw } from './rng.js';
+import { coat, ashore } from './water.js';
 
 // M6a: a cell covered by Salt (Bone + Press). Nothing resting on it changes or ages; legs will not cross it (movers.js).
 export const salted = (S, cell) => { const g = cell >= 0 ? S.ter[cell] : null; return !!g && g.k === 'fix' && !!S.things[g.id].fix && S.things[g.id].fix.effect === 'salt'; };
@@ -53,6 +54,7 @@ export function makeFixture(S, t, row, contact, avoid = -1) {
   const until = f.dur > 0 ? S.tick + f.dur : f.dur < 0 ? PHASE.dawn : 0;
   t.fix = { kind: row.name, layer: f.layer, blocks: f.blocks, cells, until, ret: f.produce && f.produce.then ? f.produce.then : t.fam,
     effect: f.effect || '', produce: f.produce ? { fam: f.produce.fam, every: f.produce.every, max: f.produce.max, made: t.produced || 0, nextAt: S.tick + f.produce.every } : null };
+  if (f.grow) { t.fix.grow = { every: f.grow.every, max: f.grow.max, nextAt: S.tick + f.grow.every }; t.fix.nextLay = 0; } // Coral (M6b, water.js)
   t.mode = 'fixture'; t.parked = false;
   if (f.layer === 'occ') for (const n of cells) S.occ[n] = t.id;
   else { S.occ[cell] = 0; for (const n of cells) S.ter[n] = { k: 'fix', id: t.id }; }
@@ -124,6 +126,7 @@ export function become(S, t, contact) {
     ev(S, { t: 'excuses', id: t.id, kids: kids.map((k) => k.id) });
     return true;
   }
+  if (row.op === 'coat') return coat(S, t, row.n) ? (morphTo(S, t, 'Fish', 'Fish in a Coat', contact), true) : false; // Fish + Water (water.js)
   if (row.op === 'hatch') {
     const others = FAMS.filter((f) => f !== 'Egg');
     const fam = others[draw(S, 'hatch', others.length)];
@@ -158,6 +161,7 @@ export function soilStep(S) {
     const t = S.things[id];
     if (t.owner.k !== 'world' || t.mode !== 'rest' || t.latch.soil || t.changedAt === S.tick || t.epStart === S.tick) continue;
     if (S.ter[t.cell].k !== 'soil') continue;
+    if (t.variant === 'Lifeboat Egg') continue; // M6b: a boat is not set in the ground; it waits for its Time step (NOTES)
     t.epTicks++;
     const delay = t.traits.indexOf('Rooting') >= 0 ? SOIL_ROOTING : t.fam === 'Egg' ? SOIL_EGG : SOIL;
     if (t.epTicks >= delay) { t.latch.soil = true; become(S, t, 'Soil'); }
@@ -171,7 +175,7 @@ export function ageStep(S) {
     if (t.owner.k !== 'world' || t.fix || (t.mode !== 'rest' && t.mode !== 'walk')) continue;
     if (t.changedAt === S.tick || onSalt(S, t)) continue; // nothing on Salt ages (M6a)
     t.age += onDoormat(S, t) ? 2 : 1;
-    if (!t.agedOut && t.age >= AGE[t.fam]) { if (become(S, t, 'Time') === false) t.agedOut = true; }
+    if (!t.agedOut && t.age >= AGE[t.fam]) { ashore(S, t); if (become(S, t, 'Time') === false) t.agedOut = true; } // a Lifeboat sets its passenger down first (M6b)
   }
 }
 
