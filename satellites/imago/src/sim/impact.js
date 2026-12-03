@@ -1,6 +1,6 @@
 // Step 1: flights landing, footprints, laying, bouncing, the roof.
 import { COLS, ROWS, colOf, rowOf, cellOf, cellAt, DOOR_CELL } from './fixed.js';
-import { LEAVES, LAY_COOLDOWN, VISITORS, BENT_EVERY, MAX_THINGS } from './rules.js';
+import { LEAVES, LAY_COOLDOWN, VISITORS, BENT_EVERY, MAX_THINGS, TWIN_ANSWER, TWIN_REACH, REACH_TELL } from './rules.js';
 import { ev, activeCount } from './world.js';
 import { findCell, restAt, placeOrParcel, rowBehind, arrive, duskParcel } from './place.js';
 import { release } from './containers.js';
@@ -29,20 +29,33 @@ export function lay(S, v, striker, intended) {
   const n = striker.traits.indexOf('Heavy') >= 0 ? 2 : 1;
   const sharp = striker.traits.indexOf('Sharp') >= 0;
   let laid = 0;
+  // the Twins: hit within TWIN_ANSWER ticks of its twin's hit, a twin lays from its own stack and lets its captive go where it stands
+  const tw = v.kind === 'twins' ? S.visitors[v.twin] : null;
+  const answering = !!tw && tw.hitAt >= 0 && S.tick - tw.hitAt <= TWIN_ANSWER;
+  let held = 0;
+  if (answering && v.captive) { held = v.captive; v.stack.splice(v.stack.indexOf(held), 1); v.captive = 0; }
   for (let i = 0; i < n && v.stack.length; i++) {
     const full = activeCount(S) >= MAX_THINGS;
     const cell = full ? -1 : findCell(S, intended);
     if (cell < 0 && !full) break; // no room: it stays inside, nothing is lost
-    const id = sharp ? v.stack.pop() : v.stack.shift();
+    // a twin's captive comes out first, as it was (it is let go, not laid: it keeps its traits)
+    const cap = v.captive && v.stack.indexOf(v.captive) >= 0 ? v.captive : 0;
+    const id = cap ? v.stack.splice(v.stack.indexOf(cap), 1)[0] : sharp ? v.stack.pop() : v.stack.shift();
+    if (cap) v.captive = 0;
     const t = S.things[id];
-    t.traits = [LEAVES[striker.fam]];
+    if (!cap) t.traits = [LEAVES[striker.fam]];
     if (full) duskParcel(S, t, intended, 'full'); // past 64 Things: it waits as a parcel until dusk (handoff 4.10)
     else restAt(S, t, cell, true);
     laid++;
     S.stats.lays++;
     ev(S, { t: 'lay', visitor: v.id, thing: id, cell, by: striker.id });
   }
-  if (laid) { v.layAt = S.tick + LAY_COOLDOWN; v.size = v.stack.length; }
+  if (held) {
+    const cell = arrive(S, S.things[held], cellAt(v.x, v.z));
+    ev(S, { t: 'letGo', visitor: v.id, id: held, cell });
+  }
+  if (laid || held) { v.layAt = S.tick + LAY_COOLDOWN; v.size = v.stack.length; }
+  if (tw && (laid || held)) { v.hitAt = S.tick; if (!answering) reachFor(S, tw); }
   if (!v.stack.length) {
     if (v.state === 'sit') {
       v.state = 'gone';
@@ -52,6 +65,7 @@ export function lay(S, v, striker, intended) {
       ev(S, { t: 'evicted', visitor: v.id });
       if (v.want === 'shelf') bendShelf(S);
       if (v.want === 'lamp') bendLamp(S);
+      if (v.want === 'latch') bendLatch(S);
     } else {
       v.state = 'husk';
       ev(S, { t: 'husk', visitor: v.id });
@@ -59,6 +73,38 @@ export function lay(S, v, striker, intended) {
     S.stats.emptied++;
   }
   return laid;
+}
+
+// The Twins (M6a, handoff 6). A twin that lays (and is not answering, see lay()): its twin reaches for the nearest resting Thing
+// within TWIN_REACH cells and holds it. The rule fires now; `reachUntil` keeps the reach on screen REACH_TELL ticks first.
+function reachFor(S, w) {
+  if ((w.state !== 'walk' && w.state !== 'sit') || w.captive) return;
+  reach(S, w);
+}
+export function reach(S, w) {
+  const wc = cellAt(w.x, w.z), c0 = colOf(wc), r0 = rowOf(wc);
+  let best = null, bd = 0;
+  for (const id of S.thingIds) {
+    const t = S.things[id];
+    if (t.owner.k !== 'world' || t.mode !== 'rest' || t.fix) continue;
+    const d = Math.max(Math.abs(colOf(t.cell) - c0), Math.abs(rowOf(t.cell) - r0));
+    if (d > TWIN_REACH) continue;
+    if (!best || d < bd) { best = t; bd = d; } // ties: the lower id (thingIds ascend)
+  }
+  if (!best) { ev(S, { t: 'reachNone', visitor: w.id }); return; }
+  const from = best.cell;
+  S.occ[from] = 0;
+  best.owner = { k: 'in', at: w.id };
+  best.mode = 'wait'; best.cell = -1; best.tx = -1; best.tz = -1; best.parked = false; best.follow = null;
+  w.stack.unshift(best.id); w.captive = best.id; w.size = w.stack.length;
+  w.reachUntil = S.tick + REACH_TELL; w.reachFrom = from;
+  ev(S, { t: 'reach', visitor: w.id, id: best.id, cell: from, done: w.reachUntil });
+}
+// A sat-on window latch comes back Bent (handoff 7): a revolving flap, one guest every 4 s while open, by itself (home.js).
+export function bendLatch(S) {
+  if (S.tools.latch.bent) return;
+  S.tools.latch.bent = true;
+  ev(S, { t: 'bent', tool: 'latch' });
 }
 
 // After its impact a thrown Thing or an echo rests by the placement rule; if the plain is already at the cap (64 others active)

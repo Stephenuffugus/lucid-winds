@@ -5,7 +5,9 @@ import { BROOD } from './rules.js';
 
 // schema 2 (M4): the week, the lamp, the sky and tonight's draft. Schema 3 (2 Dec): the sack holds the potatoes that rolled home
 // (S.sack, ids oldest first) and how many came home at the last dawn (S.sackHome). A save of any other schema starts a new week.
-export const SCHEMA = 3;
+// Schema 4 (M6a): the finger (S.finger), the window as a tool the Twins sit on (S.tools.latch, S.tools.finger), a visitor's twin,
+// captive, hitAt, reach and hold, a Thing's arches.
+export const SCHEMA = 4;
 export function newWorld(seed, night = 1) {
   return {
     schema: SCHEMA, rules: 'w1.0', seed: seed >>> 0, tick: 0, night, attempt: 1, phase: 'dusk', over: false,
@@ -14,10 +16,12 @@ export function newWorld(seed, night = 1) {
     visitors: {}, visitorIds: [],
     shelf: new Array(7).fill(0), jar: 0, sack: [], sackHome: 0, guests: [], latchOpen: false, admitAt: 0, admitNext: 0,
     setting: 'proper', rude: 0, rudeMax: 1, sackLegs: null,
-    tools: { sack: { sat: [] }, shelf: { sat: [], bent: false, cycle: null }, lamp: { sat: [] } }, lamp: { cell: -1, bent: false, movedAt: -1 }, throwReadyAt: 0, flights: [], parcels: [], visitorParcels: [],
+    tools: { sack: { sat: [] }, shelf: { sat: [], bent: false, cycle: null }, lamp: { sat: [] }, finger: { sat: [] }, latch: { sat: [], bent: false } },
+    // M6a: S.finger: the next tick a press is allowed; the last press (cell, tick, what it touched)
+    finger: { readyAt: 0, cell: -1, at: -1, id: 0 }, lamp: { cell: -1, bent: false, movedAt: -1 }, throwReadyAt: 0, flights: [], parcels: [], visitorParcels: [],
     schedule: scheduleFor(night),
     events: [], log: { tonight: [], last: [] }, sky: [], draft: [], shadows: [], brood: {},
-    stats: { born: 0, throws: 0, roofThrows: 0, hits: 0, lays: 0, homecomings: 0, emptied: 0, sat: 0, evicted: 0 },
+    stats: { born: 0, throws: 0, roofThrows: 0, hits: 0, lays: 0, homecomings: 0, emptied: 0, sat: 0, evicted: 0, presses: 0 },
     field: null, fieldDirty: true,
   };
 }
@@ -37,7 +41,7 @@ export function newThing(S, fam, o = {}) {
     root: o.root || id, owner: o.owner || { k: 'world' },
     x: 0, z: 0, cell: -1, mode: 'wait', age: 0, agedOut: false, ep: 0, epTicks: 0, epStart: -1,
     latch: { soil: false, water: false, light: false, gust: false }, fix: null, pay: [], settle: 0,
-    changedAt: -1, slowUntil: 0, tx: -1, tz: -1, parked: false, gArr: 0, gTell: null, copyEp: -1, turned: [], turnUntil: 0, chalked: [], follow: null,
+    changedAt: -1, slowUntil: 0, tx: -1, tz: -1, parked: false, gArr: 0, gTell: null, copyEp: -1, turned: [], turnUntil: 0, chalked: [], follow: null, arched: [],
   };
   S.things[id] = t;
   S.thingIds.push(id);

@@ -2,7 +2,7 @@
 // 2 Dec: every entry of night 2's sky falls on night 3 (none held); the sack is an owner (checked in invariants.mjs).
 import { newWorld, step, check, save, load, hash, NIGHT } from '../src/sim/index.js';
 const SEEN = {}; // M3 events seen across all seeds (coverage)
-const M3EV = ['echo', 'hand', 'night', 'lamp', 'through', 'rollHome', 'sackOut', 'bored', 'tell', 'mischief', 'leave', 'point', 'pickup', 'release', 'copy', 'warn', 'fold', 'noPath', 'turn', 'bent', 'swap', 'parcel', 'visitorParcel', 'unpack', 'tuck', 'sackLegs', 'leggedPotato'];
+const M3EV = ['echo', 'hand', 'night', 'lamp', 'through', 'rollHome', 'sackOut', 'bored', 'tell', 'mischief', 'leave', 'point', 'pickup', 'release', 'copy', 'warn', 'fold', 'noPath', 'turn', 'bent', 'swap', 'parcel', 'visitorParcel', 'unpack', 'tuck', 'sackLegs', 'leggedPotato', 'press', 'reach', 'reachNone', 'letGo', 'arch', 'hold', 'excuses'];
 import { invariants } from './invariants.mjs'; // the sack check lives there now (M5)
 import { newThing } from '../src/sim/world.js';
 import { restAt } from '../src/sim/place.js';
@@ -33,7 +33,7 @@ function night(seed, cmdsIn) {
       const c0 = { night: S.night, tick: S.tick };
       if (S.over) { now.push(Object.assign({ k: 'next' }, c0)); cmds.push(now[0]); }
       else if (R(rate) === 0) {
-        const k = R(13);
+        const k = R(15);
         let c;
         if (k < 4) c = { k: 'throw', from: 'sack', cell: R(56) };
         else if (k < 7) c = { k: 'throw', from: R(7), cell: R(56) };
@@ -42,7 +42,8 @@ function night(seed, cmdsIn) {
         else if (k < 10) c = { k: 'admit', id: S.guests.length ? S.guests[R(S.guests.length)] : 999 };
         else if (k < 11) c = { k: 'point', slot: R(S.shelf.length + 1) };
         else if (k < 12) c = { k: 'lamp', cell: R(57) - (R(9) ? 0 : 1) };
-        else c = { k: 'next' };
+        else if (k < 13) c = { k: 'next' };
+        else c = { k: 'press', cell: R(9) ? R(56) : R(58) - 1 }; // M6a: the random player also presses (refused before night three)
         if (R(5) === 0 || check(S, c)) { Object.assign(c, c0); now.push(c); cmds.push(c); }
       }
     }

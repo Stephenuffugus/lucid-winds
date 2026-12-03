@@ -31,6 +31,12 @@ function baseInvariants(S) {
   for (const id of S.guests) { if (S.things[id].owner.k !== 'guest') throw new Error('guest owner'); own(id, 'guest'); }
   for (const f of S.flights) { if (S.things[f.id].owner.k !== 'flight') throw new Error('flight owner'); own(f.id, 'flight'); }
   for (const id of S.parcels) { if (S.things[id].owner.k !== 'parcel') throw new Error('parcel owner'); own(id, 'parcel'); }
+  // M6a: a twin's captive is carried in its stack (one more bulge), owned by that twin, once; twins point at each other
+  for (const vid of S.visitorIds) {
+    const v = S.visitors[vid];
+    if (v.captive && v.stack.indexOf(v.captive) < 0) throw new Error(`twin ${vid}'s captive #${v.captive} is not in its stack at tick ${S.tick}`);
+    if (v.twin && (!S.visitors[v.twin] || S.visitors[v.twin].twin !== vid)) throw new Error(`twin ${vid} is not its twin's twin`);
+  }
   for (const vid of S.visitorIds) for (const id of S.visitors[vid].stack) { const o = S.things[id].owner; if (o.k !== 'in' || o.at !== vid) throw new Error('stack owner'); own(id, 'in visitor', vid); }
   // containers: a passenger is in exactly one container, and no container holds a container
   for (const id of S.thingIds) {

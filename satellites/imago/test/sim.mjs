@@ -803,9 +803,9 @@ t('M4.5 save and resume keep the sequence: the night, the sky, the draft, the la
     play(C);
     eq(hash(C), h, 'saved on night ' + night + ' at ' + tick);
   }
-  eq(A.schema, SCHEMA); eq(SCHEMA, 3);
+  eq(A.schema, SCHEMA); eq(SCHEMA, 4); // M6a: schema 4
   const old = JSON.parse(save(newWorld(9))); old.schema = 1; old.night = 1; old.tick = 3000;
-  const R = resume(JSON.stringify(old), 77); eq([R.schema, R.seed, R.night, R.tick], [3, 77, 1, 0], 'an older save starts a new week');
+  const R = resume(JSON.stringify(old), 77); eq([R.schema, R.seed, R.night, R.tick], [4, 77, 1, 0], 'an older save starts a new week');
   eq(resume('not json', 78).seed, 78);
 });
 
@@ -939,6 +939,205 @@ t('R.5 the save keeps the sack (schema 3): the same potatoes, in order, and the 
   const C = resume(save(S), 5); eq([C.sack, C.sackHome], [S.sack, S.sackHome]); eq(C.sack.length, 3);
   for (const X of [S, C]) { while (!X.over) step(X); }
   eq(hash(C), hash(S));
+});
+
+
+// ---------------------------------------------------------------- M6a: the Finger, Press, the Twins
+import { lay } from '../src/sim/impact.js';
+import { PRESS_RECOVERY, HOLD, WELCOME, WALK as WALK6 } from '../src/sim/rules.js';
+const q3 = (seed = 1) => { const S = newWorld(seed, 3); S.schedule = []; S.tick = 700; return S; };
+const walkerAt = (S, c, r, dz = 0) => { const w = newThing(S, 'Walker'); w.owner = { k: 'world' }; w.mode = 'walk'; w.x = c * U + U / 2; w.z = r * U + U / 2 + dz; w.tx = -1; w.tz = -1; return w; };
+const twinsAt = (S, col, row) => {
+  spawn(S, { type: 'Twins', col, cross: 0 });
+  const ids = S.visitorIds.slice(-2), A = S.visitors[ids[0]], B = S.visitors[ids[1]];
+  for (const v of [A, B]) { v.z = row * U + U / 2; v.speed = 0; }
+  return [A, B];
+};
+const striker = (S) => newThing(S, 'Tuber', { owner: { k: 'jar' } }); // a stand-in Thing for lay(); never on the board
+const unJar = (S, t) => { delete S.things[t.id]; S.thingIds.splice(S.thingIds.indexOf(t.id), 1); S.stats.born--; };
+
+t('M6a.1 the finger is given at night three: refused on nights one and two, allowed on three', () => {
+  for (const n of [1, 2]) { const S = newWorld(1, n); S.schedule = []; S.tick = 700; put(S, 'Fish', 2, 3); ok(!check(S, { k: 'press', cell: cellOf(2, 3) }), 'night ' + n); }
+  const S = q3(); put(S, 'Fish', 2, 3); ok(check(S, { k: 'press', cell: cellOf(2, 3) }));
+  ok(!check(S, { k: 'press', cell: 56 }) && !check(S, { k: 'press', cell: -1 }) && !check(S, { k: 'press' }), 'a cell on the board');
+});
+t('M6a.1 a press spends a 60 tick recovery; not while the finger is sat on', () => {
+  const S = q3(); put(S, 'Fish', 2, 3); put(S, 'Fish', 4, 3);
+  ok(apply(S, { k: 'press', cell: cellOf(2, 3) })); eq(S.finger.readyAt, 700 + PRESS_RECOVERY); eq(PRESS_RECOVERY, 60);
+  S.tick += 59; ok(!check(S, { k: 'press', cell: cellOf(4, 3) }), 'still recovering');
+  S.tick += 1; ok(check(S, { k: 'press', cell: cellOf(4, 3) }), 'recovered');
+  S.tools.finger.sat = [999]; ok(!check(S, { k: 'press', cell: cellOf(4, 3) }), 'sat on');
+});
+t('M6a.1 a press that touches nothing, or only a visitor, is refused and spends no recovery', () => {
+  const S = q3(); usherAt(S, 'Usher', 3, 4);
+  ok(!apply(S, { k: 'press', cell: cellOf(1, 1) }), 'empty'); ok(!apply(S, { k: 'press', cell: cellOf(3, 4) }), 'only a visitor');
+  eq(S.finger.readyAt, 0); eq(S.log.tonight.length, 0);
+});
+t('M6a.1 what a press touches: the resting Thing first; else the walker nearest the middle; event press {cell, id}; not a throw', () => {
+  const S = q3(); const r = put(S, 'Fish', 3, 4); const w1 = walkerAt(S, 3, 4, 9000);
+  apply(S, { k: 'press', cell: cellOf(3, 4) });
+  const e = S.events.find((x) => x.t === 'press'); eq([e.cell, e.id], [cellOf(3, 4), r.id], 'the resting one'); eq(w1.fam, 'Walker');
+  const S2 = q3(); const a = walkerAt(S2, 2, 5, 20000), b = walkerAt(S2, 2, 5, -6000);
+  apply(S2, { k: 'press', cell: cellOf(2, 5) });
+  eq([b.fam, a.fam], ['Egg', 'Walker'], 'the nearer to the middle');
+  eq([S2.draft.length, S2.stats.throws, S2.flights.length, S2.stats.presses], [0, 0, 0, 1], 'not in the sky, not a throw');
+  eq(S2.log.tonight[0].k, 'press');
+});
+t('M6a.2 Walker + Press: folded back into an Egg, same id, mark, traits, generation; lineage grows; rests where pressed', () => {
+  const S = q3(); const w = walkerAt(S, 4, 5); w.traits = ['Heavy', 'Slick']; w.gen = 3; const mark = w.mark, n = w.lineage.length;
+  apply(S, { k: 'press', cell: cellOf(4, 5) });
+  eq([w.fam, w.variant, w.mark, w.traits, w.gen, w.lineage.length, w.mode, w.cell], ['Egg', '', mark, ['Heavy', 'Slick'], 3, n + 1, 'rest', cellOf(4, 5)]);
+  watch(S, 150); eq(w.mode, 'rest', 'an Egg does not walk on');
+  const S2 = q3(); const busy = put(S2, 'Bone', 1, 6); const w2 = walkerAt(S2, 1, 6, 20000); busy.settle = 0;
+  S2.occ[cellOf(1, 6)] = busy.id;
+  // the resting Bone is touched first on that cell; press the walker by making the resting one a fixture first
+  makeFixture(S2, busy, BECOME.Bone.Soil, 'test');
+  apply(S2, { k: 'press', cell: cellOf(1, 6) });
+  eq(w2.fam, 'Egg'); ok(w2.cell >= 0 && w2.cell !== cellOf(1, 6), 'the nearest free cell');
+});
+t('M6a.2 Egg + Press: Yolk Sun lights its own cell until dawn, then curls back into an Egg on its cell', () => {
+  const S = q3(); const e = put(S, 'Egg', 2, 2);
+  apply(S, { k: 'press', cell: cellOf(2, 2) });
+  eq(e.fix.kind, 'Yolk Sun'); ok(litAt(S, cellOf(2, 2)), 'lit'); ok(!litAt(S, cellOf(3, 2)), 'only its own cell');
+  const v = usherAt(S, 'Moth Choir', 2, 2); watch(S, 1); eq(v.solid, true, 'the Moth Choir is solid on it');
+  const w = walkerAt(S, 2, 2); watch(S, 1); ok(evs.some((x) => x.t === 'shadow' && x.id === w.id), 'Light\'s becomings fire on it');
+  S.tick = 6890; watch(S, 15);
+  ok(evs.some((x) => x.t === 'become' && x.id === e.id && x.from === 'Yolk Sun' && x.to === 'Egg'), 'curls back at dawn');
+  eq(e.cell, cellOf(2, 2));
+});
+t('M6a.2 Bone + Press: Salt on its cell and the four beside it (clipped); legs will not cross, visitors may; at dawn the Bone', () => {
+  const S = q3(); const b = put(S, 'Bone', 0, 3);
+  apply(S, { k: 'press', cell: cellOf(0, 3) });
+  eq(b.fix.kind, 'Salt'); eq(b.fix.cells, [cellOf(0, 2), cellOf(0, 3), cellOf(1, 3), cellOf(0, 4)]);
+  // a wall of Salt across row 2 but column 6; a walker behind it goes round through column 6 and never stands on Salt
+  const S2 = q3();
+  for (const c of [1, 4]) { const x = put(S2, 'Bone', c, 2); S2.finger.readyAt = 0; apply(S2, { k: 'press', cell: cellOf(c, 2) }); }
+  const w = walkerAt(S2, 2, 5); let onSalt = false, home = false;
+  const salty = new Set(); for (const c of [0, 1, 2, 3, 4, 5]) salty.add(cellOf(c, 2));
+  for (let i = 0; i < 1500 && !home; i++) { step(S2); invariants(S2); if (w.owner.k === 'world' && salty.has(cellAt(w.x, w.z))) onSalt = true; if (w.owner.k === 'guest') home = true; }
+  ok(home && !onSalt, 'went round (home ' + home + ', on salt ' + onSalt + ')');
+  // the door itself salted: a walker waits; an Usher walks over it
+  const S3 = q3(); const b3 = put(S3, 'Bone', 3, 1); apply(S3, { k: 'press', cell: cellOf(3, 1) });
+  const w3 = walkerAt(S3, 3, 4); const u = usherAt(S3, 'Usher', 5, 2); u.speed = 3000;
+  watch(S3, 400); eq(w3.owner.k, 'world', 'the walker waits'); ok(evs.some((x) => x.t === 'noPath' && x.id === w3.id));
+  eq(u.state, 'sit', 'the visitor crossed');
+  S3.tick = 6890; watch(S3, 15);
+  const back = evs.find((x) => x.t === 'become' && x.id === b3.id && x.from === 'Salt');
+  ok(back && back.to === 'Bone', 'folded back into the Bone'); eq(b3.cell, cellOf(3, 1), 'on its middle cell');
+});
+t('M6a.2 nothing resting on Salt changes or ages: no Soil, no Time, no Light, no Press, no dawn step', () => {
+  const S = q3(); const b = put(S, 'Bone', 2, 4); apply(S, { k: 'press', cell: cellOf(2, 4) });
+  const f = put(S, 'Fish', 3, 4), p = put(S, 'Plant', 2, 5);
+  S.lamp.cell = cellOf(3, 4);
+  watch(S, 700); eq([f.fam, f.variant, f.age, f.fix, p.fam, p.fix, p.age], ['Fish', '', 0, null, 'Plant', null, 0]);
+  S.finger.readyAt = 0; ok(!check(S, { k: 'press', cell: cellOf(3, 4) }), 'no Press');
+  S.tick = 6890; watch(S, 15); eq([f.fam, p.fam], ['Fish', 'Plant'], 'the dawn Time step passes them by');
+});
+t('M6a.2 Plant + Press: Welcome Tongue for 480 ticks; a walker crossing it moves at double speed; then the Plant', () => {
+  const S = q3(); const p = put(S, 'Plant', 3, 5); apply(S, { k: 'press', cell: cellOf(3, 5) });
+  eq([p.fix.kind, p.fix.until - S.tick, WELCOME], ['Welcome Tongue', 480, 480]);
+  const w = walkerAt(S, 3, 5, 20000); const z0 = w.z; watch(S, 1); eq(z0 - w.z, 2 * WALK6, 'double');
+  const w2 = walkerAt(S, 1, 6, 20000); const z1 = w2.z; watch(S, 1); eq(z1 - w2.z, WALK6, 'single elsewhere');
+  watch(S, 480); ok(evs.some((x) => x.t === 'become' && x.id === p.id && x.to === 'Plant'), 'curls back'); eq(p.fix === null || p.fix.kind !== 'Welcome Tongue', true);
+});
+t('M6a.2 Tuber + Press: The Apology holds the first visitor 120 ticks (it can be hit and lays), then the Tuber; one use', () => {
+  const S = q3(); const a = put(S, 'Tuber', 3, 5); apply(S, { k: 'press', cell: cellOf(3, 5) });
+  eq(a.fix.kind, 'The Apology');
+  const v = usherAt(S, 'Usher', 3, 6); v.speed = 2000;
+  let held = -1; for (let i = 0; i < 80 && held < 0; i++) { step(S); if (S.events.some((x) => x.t === 'hold')) held = S.tick; }
+  ok(held > 0, 'held'); const z = v.z; eq(HOLD, 120);
+  S.throwReadyAt = 0; apply(S, { k: 'throw', from: 'sack', cell: cellAt(v.x, v.z) }); watch(S, 13);
+  eq(v.z, z, 'it does not walk'); ok(evs.some((x) => x.t === 'lay' && x.visitor === v.id), 'it lays as usual');
+  watch(S, 120); ok(v.z < z, 'let go'); eq([a.fam, a.fix], ['Tuber', null], 'back into the Tuber');
+});
+t('M6a.2 Fish + Press: Three Little Excuses: three Eggs, the Fish one of them, two new from the brood budget', () => {
+  const S = q3(); const f = put(S, 'Fish', 3, 3); const b0 = S.brood[f.root];
+  apply(S, { k: 'press', cell: cellOf(3, 3) });
+  const e = S.events.find((x) => x.t === 'excuses');
+  eq([f.fam, e.kids.length, S.brood[f.root], f.cell], ['Egg', 2, b0 - 2, cellOf(3, 3)]);
+  for (const k of e.kids) { const c = S.things[k]; eq([c.fam, c.root, c.mode], ['Egg', f.root, 'rest']); ok(Math.max(Math.abs(c.cell % 7 - 3), Math.abs(Math.trunc(c.cell / 7) - 3)) === 1, 'nearest free'); }
+  const S2 = q3(); const g = put(S2, 'Fish', 0, 0); S2.brood[g.root] = 1; apply(S2, { k: 'press', cell: 0 });
+  eq(S2.events.find((x) => x.t === 'excuses').kids.length, 1, 'the budget limits it');
+});
+t('M6a.2 the Press rows are real: no Press stub left', () => {
+  for (const f of ['Tuber', 'Fish', 'Plant', 'Walker', 'Egg', 'Bone']) ok(BECOME[f].Press.op !== 'stub', f);
+  ok(!STUBS.some((s) => /\/Press:/.test(s)), 'STUBS');
+});
+t('M6a.3 one Twins line makes two visitors in mirrored columns, each carrying Plant, Egg and wanting the latch', () => {
+  const S = q3(); spawn(S, { type: 'Twins', col: 1, cross: 2400 });
+  const [A, B] = S.visitorIds.map((id) => S.visitors[id]);
+  eq([cellAt(A.x, A.z) % 7, cellAt(B.x, B.z) % 7, A.twin, B.twin, A.speed === B.speed], [1, 5, B.id, A.id, true]);
+  eq([A.stack.map((i) => S.things[i].fam), A.want], [['Plant', 'Egg'], 'latch']);
+});
+t('M6a.3 hit one: it lays; at that tick the other reaches for the nearest resting Thing within 3 cells (a 20 tick reach)', () => {
+  const S = q3(); const [A, B] = twinsAt(S, 1, 4);
+  const near = put(S, 'Bone', 5, 2), far = put(S, 'Fish', 1, 1); // B is at (5,4): the Bone is 2 away
+  S.throwReadyAt = 0; apply(S, { k: 'throw', from: 'sack', cell: cellOf(1, 4) }); watch(S, 13);
+  const r = evs.find((x) => x.t === 'reach');
+  ok(evs.some((x) => x.t === 'lay' && x.visitor === A.id), 'A laid');
+  eq([r.visitor, r.id, r.done - r.tick, B.captive, B.stack[0], near.owner], [B.id, near.id, 20, near.id, near.id, { k: 'in', at: B.id }]);
+  eq(B.size, 3, 'one more bulge'); eq(far.owner.k, 'world');
+  const S2 = q3(); const [C] = twinsAt(S2, 1, 4); put(S2, 'Fish', 1, 0);
+  S2.throwReadyAt = 0; apply(S2, { k: 'throw', from: 'sack', cell: cellOf(1, 4) }); watch(S2, 13);
+  ok(!evs.some((x) => x.t === 'reach'), 'none in reach: nothing'); eq(S2.visitors[C.twin].captive, 0);
+});
+t('M6a.3 hit the other within 30 ticks: it lays too and sets its captive down where it stands', () => {
+  const S = q3(); const [A, B] = twinsAt(S, 1, 4); const cap = put(S, 'Bone', 5, 2);
+  S.throwReadyAt = 0; apply(S, { k: 'throw', from: 'sack', cell: cellOf(1, 4) }); watch(S, 1);
+  S.throwReadyAt = 0; S.tick += 0; watch(S, 11); // A is hit at +12
+  apply(S, { k: 'throw', from: 'sack', cell: cellOf(5, 4) }); watch(S, 13); // B at +25: 13 ticks later
+  const g = evs.find((x) => x.t === 'letGo');
+  ok(g && g.id === cap.id, 'let go'); ok(evs.some((x) => x.t === 'lay' && x.visitor === B.id && x.thing !== cap.id), 'and laid one of its own');
+  eq([B.captive, cap.owner.k, B.stack.length, cap.traits], [0, 'world', 1, []]);
+  ok(Math.max(Math.abs(cap.cell % 7 - 5), Math.abs(Math.trunc(cap.cell / 7) - 4)) <= 1, 'where it stands');
+});
+t('M6a.3 later than 30 ticks: the captive stays and comes out first at its next lay, as it was', () => {
+  const S = q3(); const [A, B] = twinsAt(S, 1, 4); const cap = put(S, 'Bone', 5, 2); cap.traits = ['Slick'];
+  const s1 = striker(S); lay(S, A, s1, cellOf(1, 5)); eq(B.captive, cap.id);
+  S.tick += 31; lay(S, B, s1, cellOf(5, 5));
+  eq([B.captive, cap.owner.k, cap.traits, B.stack.map((i) => S.things[i].fam)], [0, 'world', ['Slick'], ['Plant', 'Egg']]);
+  unJar(S, s1); invariants(S);
+});
+t('M6a.3 an emptied twin leaves an arch: a walker passing its cell moves to the mirrored column, once per walker per arch', () => {
+  const S = q3(); const [A, B] = twinsAt(S, 1, 4); const s1 = striker(S);
+  lay(S, A, s1, cellOf(1, 5)); S.tick += 40; lay(S, A, s1, cellOf(1, 5)); unJar(S, s1);
+  eq(A.state, 'husk');
+  const w = walkerAt(S, 1, 6); let moved = 0;
+  for (let i = 0; i < 400 && w.owner.k === 'world'; i++) { step(S); invariants(S); for (const e of S.events) if (e.t === 'arch' && e.id === w.id) moved++; }
+  eq(moved, 1); ok(w.turned.length === 0, 'not a signpost');
+});
+t('M6a.3 a twin on the latch: it cannot be opened or closed; evicted by the roof, the latch comes back Bent (one guest every 120 ticks)', () => {
+  const S = q3(); const [A] = twinsAt(S, 3, 0); A.x = 3 * U + U / 2; A.z = U / 2; A.speed = 3000;
+  watch(S, 30); eq(A.state, 'sit'); eq(S.tools.latch.sat, [A.id]);
+  ok(!check(S, { k: 'latch', open: true }), 'stuck');
+  for (let i = 0; i < 3 && A.state === 'sit'; i++) { S.throwReadyAt = 0; apply(S, { k: 'throw', from: 'sack', roof: true }); watch(S, 30); }
+  eq([A.state, S.tools.latch.bent], ['gone', true]); ok(check(S, { k: 'latch', open: true }));
+  apply(S, { k: 'latch', open: true });
+  for (let i = 0; i < 3; i++) { const g = newThing(S, 'Fish'); joinGuests(S, g); }
+  const homes = []; watch(S, 300); for (const e of evs) if (e.t === 'home') homes.push(e.tick);
+  ok(homes.length >= 2 && homes[1] - homes[0] === 120, 'every 120: ' + homes);
+});
+t('M6a.4 night three\'s schedule: Ushers, Moth Choirs, two pairs of Twins, the first at 40 s or later, all home by 230 s; nights 4 to 7 replay it', () => {
+  const N = scheduleFor(3);
+  eq(N.filter((e) => e.type === 'Twins').length, 2); ok(N.some((e) => e.type === 'Usher') && N.some((e) => e.type === 'Moth Choir'));
+  ok(N.filter((e) => e.type === 'Twins').every((e) => e.tick >= 1200)); ok(N.every((e) => e.tick + e.cross <= 6900));
+  for (const n of [4, 7]) eq(scheduleFor(n), N);
+  // and they do reach the house when nobody plays
+  const S = newWorld(3, 3); while (!S.over) step(S);
+  eq(S.stats.sat, N.length + 2, 'every visitor sat');
+});
+
+t('M6a.6 the save: a night closed in its middle with a held twin, a Yolk Sun and Salt comes back the same; the next 600 ticks match', () => {
+  const S = q3(); const [A, B] = twinsAt(S, 1, 5); A.speed = B.speed = 300; put(S, 'Bone', 5, 3);
+  S.throwReadyAt = 0; apply(S, { k: 'throw', from: 'sack', cell: cellOf(1, 5) }); watch(S, 13); ok(B.captive, 'held');
+  put(S, 'Egg', 2, 2); apply(S, { k: 'press', cell: cellOf(2, 2) }); watch(S, 61);
+  put(S, 'Bone', 0, 6); apply(S, { k: 'press', cell: cellOf(0, 6) }); watch(S, 2);
+  ok(S.things[S.occ[cellOf(2, 2)]].fix.kind === 'Yolk Sun' && S.ter[cellOf(0, 6)].k === 'fix', 'both on the board');
+  const str = save(S); const C = resume(str, 9);
+  eq(save(C), str, 'the saved string equals save(state) after a reload');
+  const hs = [], hc = [];
+  for (let i = 0; i < 600; i++) { step(S); step(C); hs.push(hash(S)); hc.push(hash(C)); }
+  eq(hc, hs);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

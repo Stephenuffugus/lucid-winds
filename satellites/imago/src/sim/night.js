@@ -3,7 +3,7 @@ import { PHASE, BROOD } from './rules.js';
 import { NIGHT } from './fixed.js';
 import { scheduleFor, WEEK } from './nights/index.js';
 import { commitSky } from './echo.js';
-import { become, unfix } from './contacts.js';
+import { become, unfix, onSalt } from './contacts.js';
 import { ev } from './world.js';
 
 export function phaseOf(tick) {
@@ -23,12 +23,14 @@ export function toSack(S, t) {
 // Dawn: timed fixtures curl up; then the plain potatoes roll home; then everything still outside gets exactly one Time step;
 // visitors become dormant tokens.
 export function dawn(S) {
+  // what rests on Salt does not take the dawn's Time step, though the Salt itself curls up first (M6a; handoff: an Egg on Salt waits for ever)
+  const kept = new Set(S.thingIds.filter((id) => onSalt(S, S.things[id])));
   for (const id of S.thingIds) { const t = S.things[id]; if (t.fix && t.fix.until > 0) unfix(S, t); }
   let home = 0;
   for (const id of S.thingIds) { const t = S.things[id]; if (rollsHome(t)) { toSack(S, t); home++; } }
   S.sackHome = home;
   if (home) ev(S, { t: 'rollHome', n: home });
-  const outside = S.thingIds.filter((id) => { const t = S.things[id]; return t.owner.k === 'world' && !t.fix; });
+  const outside = S.thingIds.filter((id) => { const t = S.things[id]; return t.owner.k === 'world' && !t.fix && !kept.has(id); });
   for (const id of outside) become(S, S.things[id], 'Time');
   for (const vid of S.visitorIds) {
     const v = S.visitors[vid];
@@ -63,6 +65,7 @@ export function nextNight(S) {
     }
   }
   for (const r of Object.keys(S.brood)) S.brood[r] = BROOD; // a brood budget is 12 extra descendants per night (handoff 4.10)
+  S.finger.readyAt = Math.max(0, back(S.finger.readyAt)); S.finger.at = -1; S.finger.cell = -1; S.finger.id = 0;
   const cy = S.tools.shelf.cycle;
   if (cy) cy.at = Math.max(0, back(cy.at));
   S.events = [];

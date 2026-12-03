@@ -5,6 +5,10 @@ import { addTrait, ev, newThing, activeCount } from './world.js';
 import { findCell, restAt, placeOrParcel, arrive, duskParcel } from './place.js';
 import { draw } from './rng.js';
 
+// M6a: a cell covered by Salt (Bone + Press). Nothing resting on it changes or ages; legs will not cross it (movers.js).
+export const salted = (S, cell) => { const g = cell >= 0 ? S.ter[cell] : null; return !!g && g.k === 'fix' && !!S.things[g.id].fix && S.things[g.id].fix.effect === 'salt'; };
+export const onSalt = (S, t) => t.owner.k === 'world' && t.mode === 'rest' && !t.fix && salted(S, t.cell);
+
 function morphTo(S, t, fam, variant, contact) {
   const from = t.fam;
   if (fam !== from) addTrait(t, LEAVES[from]);
@@ -34,11 +38,13 @@ export function makeFixture(S, t, row, contact, avoid = -1) {
   if (f.layer === 'ter' && S.ter[cell].k !== 'soil') return null;
   const c0 = colOf(cell), r0 = rowOf(cell);
   const cells = [cell];
-  if (f.span === 3) {
-    for (const dc of [-1, 1]) {
-      const c = c0 + dc;
-      if (c < 0 || c >= COLS) continue;
-      const n = cellOf(c, r0);
+  if (f.span === 3 || f.span === 5) {
+    // span 3: the cells left and right; span 5 (Salt): and the cells in front and behind, clipped at the edge
+    const ds = f.span === 3 ? [[-1, 0], [1, 0]] : [[-1, 0], [1, 0], [0, -1], [0, 1]];
+    for (const [dc, dr] of ds) {
+      const c = c0 + dc, r = r0 + dr;
+      if (c < 0 || c >= COLS || r < 0 || r >= 8) continue;
+      const n = cellOf(c, r);
       if (n === avoid) continue;
       if (f.layer === 'occ' ? S.occ[n] === 0 : S.ter[n].k === 'soil') cells.push(n);
     }
@@ -95,6 +101,29 @@ export function become(S, t, contact) {
   }
   if (row.op === 'sitter') { if (!t.parked) return false; morphTo(S, t, row.to, row.variant, contact); return true; }
   if (row.op === 'fixture') return makeFixture(S, t, row, contact);
+  if (row.op === 'fold') {
+    // Walker + Press: the finger folds it back into an Egg: same id, mark, traits, generation; it rests on the cell it was pressed
+    // in (it is walking there) or, if that cell holds a resting Thing, the nearest free one
+    const from = t.fam;
+    t.fam = 'Egg'; t.variant = '';
+    t.lineage.push(['Egg', '']);
+    t.age = 0; t.agedOut = false; t.parked = false; t.changedAt = S.tick;
+    t.follow = null; t.turnUntil = 0; t.noPath = false;
+    if (t.mode === 'walk') { const cell = cellAt(t.x, t.z); if (S.occ[cell] === 0) restAt(S, t, cell, true); else placeOrParcel(S, t, cell, true); }
+    ev(S, { t: 'become', id: t.id, from, to: 'Egg', variant: '', contact });
+    return true;
+  }
+  if (row.op === 'excuses') {
+    // Fish + Press: Three Little Excuses. The Fish becomes one of three Eggs (its id); two new Eggs are split off by the placement
+    // rule, spending the root's brood budget (what cannot be placed waits, as the parcel rule says)
+    if (t.mode === 'walk' && anchor(S, t) < 0) return null;
+    morphTo(S, t, 'Egg', '', contact);
+    t.lineage[t.lineage.length - 1][1] = 'Three Little Excuses';
+    const kids = split(S, t, 'Egg', row.n);
+    for (const k of kids) k.lineage = [['Egg', 'Three Little Excuses']];
+    ev(S, { t: 'excuses', id: t.id, kids: kids.map((k) => k.id) });
+    return true;
+  }
   if (row.op === 'hatch') {
     const others = FAMS.filter((f) => f !== 'Egg');
     const fam = others[draw(S, 'hatch', others.length)];
@@ -140,7 +169,7 @@ export function ageStep(S) {
   for (const id of S.thingIds) {
     const t = S.things[id];
     if (t.owner.k !== 'world' || t.fix || (t.mode !== 'rest' && t.mode !== 'walk')) continue;
-    if (t.changedAt === S.tick) continue;
+    if (t.changedAt === S.tick || onSalt(S, t)) continue; // nothing on Salt ages (M6a)
     t.age += onDoormat(S, t) ? 2 : 1;
     if (!t.agedOut && t.age >= AGE[t.fam]) { if (become(S, t, 'Time') === false) t.agedOut = true; }
   }
@@ -171,8 +200,7 @@ export function fixtureStep(S) {
   }
 }
 
-// A split (Forwarding Addresses, Three Little Excuses, Fish in a Coat, Many: none is built yet, they need tools). The first split
-// that arrives calls this: up to n children of family `fam`, each spending one from the root's brood budget (shared: children keep
+// A split (Three Little Excuses is the first, M6a; Forwarding Addresses, Fish in a Coat, Many are not built). It calls this: up to n children of family `fam`, each spending one from the root's brood budget (shared: children keep
 // the parent's root), each placed by the placement rule from the parent's cell. Returns the children made.
 export function split(S, parent, fam, n) {
   const out = [];
