@@ -42,6 +42,7 @@ export function whereOf(S, t) {
   if (o.k === 'sack') return 'in the potato sack';
   if (o.k === 'shelf') return 'on the shelf, slot ' + (o.at + 1);
   if (o.k === 'jar') return 'in the jar';
+  if (o.k === 'well') return 'down the well: it comes back next night';
   if (t.mode === 'glide') return 'blown along by the wind';
   if (t.mode === 'walk') {
     if (S.tick < t.turnUntil) return 'turned round by a signpost';

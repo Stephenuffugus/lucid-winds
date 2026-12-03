@@ -803,7 +803,7 @@ t('M4.5 save and resume keep the sequence: the night, the sky, the draft, the la
     play(C);
     eq(hash(C), h, 'saved on night ' + night + ' at ' + tick);
   }
-  eq(A.schema, SCHEMA); eq(SCHEMA, 6); // night five: schema 6
+  eq(A.schema, SCHEMA); eq(SCHEMA, 7); // night six: schema 7
   const old = JSON.parse(save(newWorld(9))); old.schema = 1; old.night = 1; old.tick = 3000;
   const R = resume(JSON.stringify(old), 77); eq([R.schema, R.seed, R.night, R.tick], [SCHEMA, 77, 1, 0], 'an older save starts a new week');
   eq(resume('not json', 78).seed, 78);
@@ -1475,11 +1475,11 @@ t('N5.4 a Weather at the house sits on the breath; evicted by the roof, the brea
   blowNow(S, cellOf(3, 4), 0); ok(until(S, () => settled(S, a.id) && settled(S, b.id) && a.mode === 'rest', 200));
   eq([a.cell, Math.trunc(b.cell / 7)], [cellOf(3, 7), 0], 'one blown away from the house, one toward it (row 0; the door\'s cell holds the roof\'s potatoes)');
 });
-t('N5.5 night five\'s schedule: Ushers, a Moth Choir, the Twins, a Tide and two Weathers, the first not before 30 s, all home by 230 s; nights 6 and 7 replay it', () => {
+t('N5.5 night five\'s schedule: Ushers, a Moth Choir, the Twins, a Tide and two Weathers, the first not before 30 s, all home by 230 s; night 6 has its own cast and 7 replays 6', () => {
   const N = scheduleFor(5);
   eq(N.filter((e) => e.type === 'The Weather').length, 2); ok(N.filter((e) => e.type === 'The Weather').every((e) => e.tick >= 900));
   ok(['Usher', 'Moth Choir', 'Twins', 'The Tide'].every((k) => N.some((e) => e.type === k))); ok(N.every((e) => e.tick + e.cross <= 6900));
-  for (const n of [6, 7]) eq(scheduleFor(n), N);
+  eq(scheduleFor(7), scheduleFor(6)); ok(JSON.stringify(scheduleFor(6)) !== JSON.stringify(N));
   const S = newWorld(3, 5); let gusts = 0; while (!S.over) { step(S); for (const e of S.events) if (e.t === 'gust') gusts++; }
   eq(S.stats.sat, N.length + 1, 'every visitor sat (the Twins are two)'); ok(gusts >= 10, 'the Weathers gusted: ' + gusts);
 });
@@ -1493,7 +1493,7 @@ t('N5.6 the save (schema 6): a night closed with a gust blowing, Things gliding 
   const p = put(S, 'Tuber', 4, 7), e = put(S, 'Egg', 4, 5), pl = put(S, 'Plant', 4, 3); for (const x of [p, e, pl]) x.latch.soil = true;
   blowNow(S, cellOf(4, 7), 0); watch(S, 4); ok(S.gusts.length && S.thingIds.some((id) => S.things[id].mode === 'glide'), 'a gust and gliders');
   const str = save(S); const C = resume(str, 9);
-  eq(save(C), str); eq(C.schema, 6);
+  eq(save(C), str); eq(C.schema, SCHEMA);
   const hs = [], hc = [];
   for (let i = 0; i < 600; i++) { step(S); step(C); invariants(C); hs.push(hash(S)); hc.push(hash(C)); }
   eq(hc, hs);
@@ -1512,6 +1512,133 @@ t('N5.7 panel words: each Wind form and The Weather (walking, sitting, husk) in 
   ok(linesForThing(p, S).some((l) => /rolls with the wind/.test(l)), 'Rolling Spud');
   const v = usherAt(S, 'The Weather', 3, 5); ok(lfv5(S, v).some((l) => /blows a wind at the house/.test(l)));
   S.schedule = [{ tick: 9000, type: 'The Tide', col: 4, cross: 100 }]; v.state = 'husk'; ok(lfv5(S, v).some((l) => /column 5/.test(l)), 'the vane names the column');
+});
+
+import { CLOCK_RECOVERY, SORRY, CLOCK_NIGHT, AGE as AGE8 } from '../src/sim/rules.js';
+import { sackNext } from '../src/sim/index.js';
+const q6 = (seed = 1) => { const S = newWorld(seed, 6); S.schedule = []; S.tick = 700; return S; };
+const wind = (S, row) => { S.clock.readyAt = 0; ok(apply(S, { k: 'clock', row }), 'clock accepted'); };
+const rowOfT = (t) => Math.trunc((t.mode === 'rest' ? t.cell : cellAt(t.x, t.z)) / 7);
+const shelfThing = (S, fam, i) => { const x = newThing(S, fam, { owner: { k: 'shelf', at: i } }); S.shelf[i] = x.id; return x; };
+t('N6.1 the clock is given at night six: refused on nights one to five; a row on the board; 16 s to wind again; not while sat on', () => {
+  for (let n = 1; n <= 5; n++) { const S = newWorld(1, n); S.tick = 700; ok(!check(S, { k: 'clock', row: 3 }), 'night ' + n); }
+  const S = q6(); ok(!check(S, { k: 'clock', row: 8 }) && !check(S, { k: 'clock', row: -1 }) && !check(S, { k: 'clock' }));
+  ok(apply(S, { k: 'clock', row: 3 })); eq(S.clock.readyAt, 700 + CLOCK_RECOVERY); ok(!check(S, { k: 'clock', row: 2 }), 'winding');
+  S.tick = 700 + CLOCK_RECOVERY; ok(check(S, { k: 'clock', row: 2 }));
+  S.tools.clock.sat.push(99); ok(!check(S, { k: 'clock', row: 2 }), 'a Creditor on it');
+});
+t('N6.1 a wind is not a throw: not in the sky\'s draft, no flight, no throw counted; logged with its row', () => {
+  const S = q6(); put(S, 'Plant', 2, 3); wind(S, 3);
+  eq([S.draft.length, S.flights.length, S.stats.throws, S.stats.winds], [0, 0, 0, 1]); eq(S.log.tonight[S.log.tonight.length - 1], { tick: 700, k: 'clock', row: 3 });
+});
+t('N6.1 a wind gives every Thing in the row one Time step at once (resting or walking); other rows, fixtures and Things on Salt do not change', () => {
+  const S = q6();
+  const p = put(S, 'Plant', 1, 3), f = put(S, 'Fish', 5, 3), w = walkerAt(S, 3, 3), far = put(S, 'Plant', 1, 4);
+  const tree = put(S, 'Plant', 6, 3); makeFixture(S, tree, BECOME.Plant.Soil, 'test');
+  const b = put(S, 'Bone', 3, 6); makeFixture(S, b, BECOME.Bone.Press, 'test'); const salted = put(S, 'Plant', 3, 5); // Salt covers (3,5)
+  wind(S, 3); step(S); invariants(S);
+  eq([p.fam, f.fam, f.variant, w.variant, far.fam, tree.fix && tree.fix.kind], ['Walker', 'Bone', 'Bones', 'The Spare Room', 'Plant', 'Tree']);
+  S.clock.readyAt = 0; ok(apply(S, { k: 'clock', row: 5 })); eq(salted.fam, 'Plant', 'on Salt nothing ages');
+});
+t('N6.2 a Bent clock says sorry for 1 s, then turns each Thing in the row one step back in its lineage; id, generation, traits kept; a second tick goes further back', () => {
+  const S = q6(); S.clock.bent = true;
+  const t1 = put(S, 'Fish', 2, 4); become(S, t1, 'Soil'); become(S, t1, 'Time'); t1.gen = 3; t1.latch.soil = true; // Fish, Fishplant, Walker
+  const tr = t1.traits.slice();
+  wind(S, 4); eq(t1.fam, 'Walker'); ok(S.clock.sorry, 'sorry first'); ok(!check(S, { k: 'clock', row: 4 }), 'not while it says sorry');
+  watch(S, SORRY); eq(t1.fam, 'Walker', 'not before the sorry ends'); watch(S, 1);
+  ok(evs.some((e) => e.t === 'tock' && e.bent && e.ids.indexOf(t1.id) >= 0));
+  eq([t1.fam, t1.variant, t1.gen, t1.traits], ['Plant', 'Fishplant', 3, tr]); t1.latch.soil = true; // (a Rooting Plant would be a Tree a second later)
+  S.clock.readyAt = 0; S.tick = Math.max(S.tick, 700); ok(apply(S, { k: 'clock', row: rowOfT(t1) })); watch(S, SORRY + 1);
+  eq([t1.fam, t1.variant], ['Fish', ''], 'one further back');
+});
+t('N6.3 the jar keeps one Thing: a shelf Thing goes in (only when it is empty, from night six); it does not age; thrown from the jar it flies like a shelf Thing', () => {
+  const S0 = newWorld(1, 5); shelfThing(S0, 'Fish', 0); ok(!check(S0, { k: 'jar', from: 0 }), 'not before night six');
+  const S = q6(); const a = shelfThing(S, 'Fish', 0), b = shelfThing(S, 'Egg', 1);
+  ok(!check(S, { k: 'jar', from: 2 }), 'an empty slot');
+  ok(apply(S, { k: 'jar', from: 0 })); eq([S.jar, S.shelf[0], a.owner.k], [a.id, 0, 'jar']); invariants(S);
+  ok(!check(S, { k: 'jar', from: 1 }), 'the jar is full');
+  watch(S, 600); eq([a.fam, a.age], ['Fish', 0], 'nothing ages in the jar');
+  S.throwReadyAt = 0; ok(apply(S, { k: 'throw', from: 'jar', cell: cellOf(3, 4) })); eq(S.jar, 0); eq(S.draft[S.draft.length - 1].throwId, a.id);
+  watch(S, 20); eq([a.owner.k, a.mode], ['world', 'rest']);
+  ok(!check(S, { k: 'throw', from: 'jar', cell: 10 }), 'an empty jar throws nothing'); eq(b.owner.k, 'shelf');
+});
+t('N6.3 the jar is out of reach of the Bent shelf\'s swaps', () => {
+  const S = q6(); const a = shelfThing(S, 'Fish', 0); apply(S, { k: 'jar', from: 0 }); shelfThing(S, 'Egg', 0);
+  S.tools.shelf.bent = true; S.shelf.push(0); S.tools.shelf.cycle = { i: 0, at: S.tick + 1 };
+  watch(S, 1300); eq(S.jar, a.id); eq(a.owner.k, 'jar');
+});
+t('N6.4 The Creditor ages everything within one cell of it one Time step as it passes, once per Thing; farther Things do not change', () => {
+  const S = q6(); const v = usherAt(S, 'The Creditor', 3, 5);
+  eq([v.kind, v.want, v.stack.map((id) => S.things[id].fam)], ['creditor', 'clock', ['Bone', 'Bone', 'Egg']]);
+  const near = put(S, 'Plant', 2, 4), side = put(S, 'Fish', 4, 5), far = put(S, 'Plant', 1, 5), wk = walkerAt(S, 3, 6);
+  for (const x of [near, side, far]) x.latch.soil = true;
+  watch(S, 1); eq([near.fam, side.variant, far.fam, wk.variant], ['Walker', 'Bones', 'Plant', 'The Spare Room']);
+  eq(evs.filter((e) => e.t === 'credit').length, 3);
+  watch(S, 30); eq(near.variant, '', 'once per Thing: a Walker stays a Walker'); eq(evs.filter((e) => e.t === 'credit').length, 0);
+});
+t('N6.4 The Creditor sits on the clock (out of use); evicted by the roof it comes back Bent; its husk is a sundial: Things resting there age twice as fast', () => {
+  const S = q6(); const v = usherAt(S, 'The Creditor', 3, 0); v.x = 3 * U + U / 2; v.z = 0; v.speed = 2000;
+  until(S, () => v.state === 'sit', 60); eq(S.tools.clock.sat, [v.id]); ok(!check(S, { k: 'clock', row: 2 }));
+  for (let i = 0; i < 3; i++) { S.throwReadyAt = 0; apply(S, { k: 'throw', from: 'sack', roof: true }); watch(S, 30); }
+  eq(v.state, 'gone'); ok(S.clock.bent, 'Bent'); ok(check(S, { k: 'clock', row: 2 }));
+  const S2 = q6(); const h = usherAt(S2, 'The Creditor', 2, 3); h.state = 'husk'; h.stack = [];
+  for (const id of S2.thingIds) if (S2.things[id].owner.k === 'in') { const x = S2.things[id]; restAt(S2, x, cellOf(6, 7 - S2.thingIds.indexOf(id) % 3), true); x.latch.soil = true; }
+  const on = put(S2, 'Plant', 2, 3), off = put(S2, 'Plant', 4, 3); on.latch.soil = off.latch.soil = true;
+  watch(S2, 150); eq([on.fam, off.fam], ['Walker', 'Plant']);
+});
+t('N6.5 The Appetite eats the resting Thing on its path onto the top of its stack; not a fixture, not one hidden in Potato\'s Breath, not a Glass Thing; it comes out when it lays', () => {
+  const S = q6(); const v = usherAt(S, 'The Appetite', 3, 4);
+  eq([v.kind, v.want, v.stack.length], ['appetite', 'sack', 1]);
+  const a = put(S, 'Fish', 3, 4); a.latch.soil = true; a.traits = ['Heavy'];
+  watch(S, 1); eq([a.owner.k, a.owner.at, v.stack[0], v.size], ['in', v.id, a.id, 2]); ok(evs.some((e) => e.t === 'eat' && e.id === a.id));
+  v.x = 1 * U + U / 2; const g = put(S, 'Egg', 1, 4); g.traits = ['Glass']; watch(S, 1); eq(g.owner.k, 'world', 'Glass is not seen');
+  v.x = 5 * U + U / 2; const tub = put(S, 'Tuber', 6, 4); become(S, tub, 'Water'); const hidden = put(S, 'Egg', 5, 4); watch(S, 1); eq(hidden.owner.k, 'world', 'under the Breath');
+  v.x = 0 * U + U / 2; v.z = 6 * U + U / 2; const tr = put(S, 'Plant', 0, 6); become(S, tr, 'Soil'); watch(S, 1); ok(tr.fix, 'a Tree is a fixture: not eaten');
+  const st = striker(S); lay(S, v, st, cellOf(3, 7)); unJar(S, st); invariants(S); eq([a.owner.k, a.mode], ['world', 'rest']); eq(a.traits, ['Heavy'], 'laid by a potato: Heavy');
+});
+t('N6.5 The Appetite on Salt turns inside out: everything it carries comes out at once as it was, the Salt folds back into Bone, it is a husk', () => {
+  const S = q6(); const v = usherAt(S, 'The Appetite', 3, 4);
+  const a = put(S, 'Fish', 3, 4); a.traits = ['Slick']; watch(S, 1); eq(v.stack.length, 2);
+  const b = put(S, 'Bone', 3, 3); makeFixture(S, b, BECOME.Bone.Press, 'test'); ok(b.fix && b.fix.effect === 'salt');
+  v.z = 3 * U + U / 2; watch(S, 1); invariants(S);
+  eq([v.state, v.stack.length], ['husk', 0]); eq([a.owner.k, a.traits], ['world', ['Slick']], 'as it was'); ok(!b.fix && b.fam === 'Bone' && b.owner.k === 'world', 'Bone again');
+  ok(evs.some((e) => e.t === 'insideOut' && e.ids.length === 2 && e.salt === b.id));
+});
+t('N6.5 the well (the Appetite\'s husk): a Thing thrown onto it drops in and comes back next night, onto the shelf', () => {
+  const S = q6(); const v = usherAt(S, 'The Appetite', 2, 5); v.state = 'husk'; for (const id of v.stack.slice()) { const x = S.things[id]; v.stack.splice(v.stack.indexOf(id), 1); restAt(S, x, cellOf(6, 7), true); }
+  S.throwReadyAt = 0; ok(apply(S, { k: 'throw', from: 'sack', cell: cellOf(2, 5) })); const id = S.flights[0].id;
+  watch(S, 20); invariants(S); eq(S.things[id].owner, { k: 'well', at: v.id }); ok(evs.some((e) => e.t === 'well' && e.id === id));
+  S.tick = 7199; step(S); invariants(S); eq(S.things[id].owner.k, 'well', 'it stays down the well through dawn');
+  step(S, [{ k: 'next' }]); invariants(S); eq(S.things[id].owner.k, 'shelf'); eq(S.shelf.indexOf(id) >= 0, true);
+});
+t('N6.5 The Appetite sits on the sack and the sack still hands out potatoes; evicted, the sack comes back Bent: every third potato has its eyes open', () => {
+  const S = q6(); const v = usherAt(S, 'The Appetite', 3, 0); v.z = 0; v.speed = 2000;
+  until(S, () => v.state === 'sit', 60); eq(S.tools.sack.sat, [v.id]);
+  S.throwReadyAt = 0; ok(apply(S, { k: 'throw', from: 'sack', roof: true }), 'the sack still throws'); watch(S, 30);
+  eq(v.state, 'gone'); ok(S.tools.sack.bent); eq(sackNext(S), 3);
+  const made = [];
+  for (let i = 0; i < 6; i++) { S.throwReadyAt = 0; apply(S, { k: 'throw', from: 'sack', cell: cellOf(i, 6) }); made.push(S.flights[S.flights.length - 1].id); watch(S, 1); }
+  eq(made.map((id) => S.things[id].variant), ['', '', 'Watcher', '', '', 'Watcher']);
+});
+t('N6.6 night six\'s schedule: two Creditors and two Appetites with Ushers, a Moth Choir and a Weather; the first not before 30 s; all home by 230 s; night 7 replays it', () => {
+  const N = scheduleFor(6);
+  eq(N.filter((e) => e.type === 'The Creditor').length, 2); eq(N.filter((e) => e.type === 'The Appetite').length, 2);
+  ok(N.filter((e) => e.type === 'The Creditor' || e.type === 'The Appetite').every((e) => e.tick >= 900)); ok(N.every((e) => e.tick + e.cross <= 6900));
+  eq(scheduleFor(7), N);
+  const S = newWorld(3, 6); while (!S.over) step(S);
+  eq(S.stats.sat, N.length, 'every visitor sat'); eq([S.tools.clock.sat.length, S.tools.sack.sat.length], [0, 0], 'dawn empties the tools');
+});
+t('N6.7 the save (schema 7): a night closed with a Bent clock saying sorry, a Thing down a well, an Appetite carrying what it ate and a full jar comes back the same; the next 600 ticks match', () => {
+  const S = q6(); S.clock.bent = true; const ap = usherAt(S, 'The Appetite', 3, 6); ap.speed = 200; const e = put(S, 'Egg', 3, 6); e.latch.soil = true;
+  const cr = usherAt(S, 'The Creditor', 5, 6); cr.speed = 200; put(S, 'Plant', 4, 5).latch.soil = true;
+  const h = usherAt(S, 'The Appetite', 1, 2); h.state = 'husk'; const wellThing = S.things[h.stack[0]]; h.stack = []; wellThing.owner = { k: 'well', at: h.id };
+  shelfThing(S, 'Fish', 2); apply(S, { k: 'jar', from: 2 });
+  put(S, 'Plant', 1, 4).latch.soil = true; wind(S, 4); watch(S, 2); ok(S.clock.sorry && ap.stack.indexOf(e.id) >= 0, 'sorry pending, eaten');
+  const str = save(S); const C = resume(str, 9);
+  eq(save(C), str); eq(C.schema, SCHEMA);
+  const hs = [], hc = [];
+  for (let i = 0; i < 600; i++) { step(S); step(C); invariants(C); hs.push(hash(S)); hc.push(hash(C)); }
+  eq(hc, hs);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

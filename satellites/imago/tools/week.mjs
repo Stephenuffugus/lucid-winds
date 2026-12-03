@@ -64,16 +64,30 @@ export function withBreath(policy) {
     return out;
   };
 }
+// Night six: the Gardener's clock. Whenever the clock is ready and not sat on: the row holding the most resting, plain Plants (two
+// at least; fixtures and Fishplants count, Trees do not) is wound, so they become Walkers now and start home. NOCLOCK=1 turns it off.
+export function withClock(policy) {
+  return (S, mem) => {
+    const out = policy(S, mem);
+    if (process.env.NOCLOCK || S.night < 6 || S.tick < S.clock.readyAt || S.clock.sorry || S.tools.clock.sat.length) return out;
+    const n = new Array(8).fill(0);
+    for (const id of S.thingIds) { const t = S.things[id]; if (t.owner.k === 'world' && t.mode === 'rest' && !t.fix && t.fam === 'Plant') n[Math.trunc(t.cell / 7)]++; }
+    let best = -1; for (let r = 0; r < 8; r++) if (n[r] >= 2 && (best < 0 || n[r] > n[best])) best = r;
+    if (best >= 0) out.push({ k: 'clock', row: best });
+    return out;
+  };
+}
 const G4 = withGlass(withFinger(BOTS.Gardener));
 const G5 = withBreath(G4);
+const G6 = withClock(G5);
 const PLAN = {
-  Spammer: [BOTS.Spammer, BOTS.Spammer, BOTS.Spammer, BOTS.Spammer, BOTS.Spammer],
-  Gardener: [BOTS.Gardener, BOTS.Gardener, withFinger(BOTS.Gardener), G4, G5],
-  'Gardener, spams night 2': [BOTS.Gardener, BOTS.Spammer, withFinger(BOTS.Gardener), G4, G5],
-  Newcomer: [BOTS.Newcomer, BOTS.Newcomer, BOTS.Newcomer, BOTS.Newcomer, BOTS.Newcomer],
-  Sleeper: [BOTS.Sleeper, BOTS.Sleeper, BOTS.Sleeper, BOTS.Sleeper, BOTS.Sleeper],
+  Spammer: [BOTS.Spammer, BOTS.Spammer, BOTS.Spammer, BOTS.Spammer, BOTS.Spammer, BOTS.Spammer],
+  Gardener: [BOTS.Gardener, BOTS.Gardener, withFinger(BOTS.Gardener), G4, G5, G6],
+  'Gardener, spams night 2': [BOTS.Gardener, BOTS.Spammer, withFinger(BOTS.Gardener), G4, G5, G6],
+  Newcomer: [BOTS.Newcomer, BOTS.Newcomer, BOTS.Newcomer, BOTS.Newcomer, BOTS.Newcomer, BOTS.Newcomer],
+  Sleeper: [BOTS.Sleeper, BOTS.Sleeper, BOTS.Sleeper, BOTS.Sleeper, BOTS.Sleeper, BOTS.Sleeper],
 };
-export const NIGHTS = +(process.env.NIGHTS || 5); // night five
+export const NIGHTS = +(process.env.NIGHTS || 6); // night six
 export function week(name, seed, forms) {
   const S = newWorld(seed);
   const rows = [];
@@ -82,7 +96,7 @@ export function week(name, seed, forms) {
     const pol = name === 'Sleeper' ? PLAN[name][n - 1] : withLamp(PLAN[name][n - 1]);
     const mem = { hit: {} };
     const s0 = Object.assign({}, S.stats);
-    const r = { night: n, wind: 0, gustHits: 0, weatherGusts: 0, trouser: 0, trouserHome: 0, water: 0, echoes: 0, held: 0, echoLays: 0, hands: 0, peak: 0, echoParcel: 0, echoEmptied: 0, refused: 0, dusk: 0, rolled: 0, parcelThrows: 0 };
+    const r = { night: n, tocked: 0, credit: 0, eat: 0, inside: 0, well: 0, wind: 0, gustHits: 0, weatherGusts: 0, trouser: 0, trouserHome: 0, water: 0, echoes: 0, held: 0, echoLays: 0, hands: 0, peak: 0, echoParcel: 0, echoEmptied: 0, refused: 0, dusk: 0, rolled: 0, parcelThrows: 0 };
     while (!S.over) {
       const want = pol(S, mem).filter(Boolean);
       const cmds = want.filter((c) => check(S, c));
@@ -93,6 +107,7 @@ export function week(name, seed, forms) {
         if (e.t === 'become' && e.contact === 'Wind') r.wind++; if (e.t === 'gustHit') r.gustHits++; if (e.t === 'gust' && e.by !== 'breath') r.weatherGusts++;
         if (e.t === 'become' && e.contact === 'Water') { r.water++; if (e.variant === 'Trouser Fish') r.trouser++; }
         if (e.t === 'knock' && S.things[e.id].variant === 'Trouser Fish') r.trouserHome++;
+        if (e.t === 'tock') r.tocked += e.ids.length; if (e.t === 'credit') r.credit++; if (e.t === 'eat') r.eat++; if (e.t === 'insideOut') r.inside++; if (e.t === 'well') r.well++;
         if (e.t === 'echo') r.echoes++; if (e.t === 'echoHeld') r.held++; if (e.t === 'hand') r.hands++;
         if (e.t === 'lay' && S.things[e.by] && S.things[e.by].echoOf) { r.echoLays++; if (!S.visitors[e.visitor].stack.length) r.echoEmptied++; }
         if (e.t === 'land' && e.cell < 0 && S.things[e.id].owner.dusk) { if (e.echo) r.echoParcel++; else r.parcelThrows++; }
@@ -101,7 +116,7 @@ export function week(name, seed, forms) {
       if (forms && n === 3 && S.tick === 600) forms(S);
       let act = 0; for (const id of S.thingIds) { const o = S.things[id].owner.k; if (o === 'world' || o === 'flight') act++; } if (act > r.peak) r.peak = act;
     }
-    for (const k of ['throws', 'lays', 'homecomings', 'emptied', 'sat', 'evicted', 'presses', 'pours', 'gusts']) r[k] = (S.stats[k] || 0) - (s0[k] || 0);
+    for (const k of ['throws', 'lays', 'homecomings', 'emptied', 'sat', 'evicted', 'presses', 'pours', 'gusts', 'winds']) r[k] = (S.stats[k] || 0) - (s0[k] || 0);
     r.visitors = S.visitorIds.filter((v) => S.visitors[v].born !== undefined).length;
     r.shelf = S.shelf.filter(Boolean).length; r.slots = S.shelf.length; r.guests = S.guests.length; r.bentLamp = S.lamp.bent ? 1 : 0;
     r.drafted = S.sky.length; r.rolled = S.sackHome; r.sack = S.sack.length;
@@ -120,14 +135,14 @@ if (import.meta.url === 'file://' + process.argv[1]) {
     });
     process.exit(0);
   }
-  console.log('| Bot | night | throws (counted for tomorrow) | refused for the cap | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (became parcels) | lays by echoes (visitors emptied) | throws that became parcels | potatoes rolled home at dawn (in the sack) | active at dusk | most Things active | presses | pours | Water contacts (Trouser Fish made, home) | gusts by the breath (by Weathers) | Wind contacts | hits by a Spud or Tumbler |');
-  console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+  console.log('| Bot | night | throws (counted for tomorrow) | refused for the cap | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (became parcels) | lays by echoes (visitors emptied) | throws that became parcels | potatoes rolled home at dawn (in the sack) | active at dusk | most Things active | presses | pours | Water contacts (Trouser Fish made, home) | gusts by the breath (by Weathers) | Wind contacts | hits by a Spud or Tumbler | winds of the clock (Things aged) | aged by Creditors | eaten by Appetites (inside out) | into a well |');
+  console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
   for (const name of Object.keys(PLAN)) {
     const all = []; for (let seed = 1; seed <= N; seed++) all.push(week(name, seed));
     for (let n = 0; n < NIGHTS; n++) {
       const avg = (k) => (all.reduce((a, w) => a + w[n][k], 0) / N).toFixed(1).replace(/\.0$/, '');
       const e3 = n >= 2;
-      console.log(`| ${name} | ${n + 1} | ${avg('throws')} (${avg('drafted')}) | ${avg('refused')} | ${avg('emptied')} | ${avg('sat')} | ${avg('homecomings')} | ${avg('shelf')} of ${avg('slots')} | ${avg('guests')} | ${e3 ? avg('echoes') + ' (' + avg('echoParcel') + ')' : '-'} | ${e3 ? avg('echoLays') + ' (' + avg('echoEmptied') + ')' : '-'} | ${avg('parcelThrows')} | ${avg('rolled')} (${avg('sack')}) | ${avg('dusk')} | ${avg('peak')} | ${avg('presses')} | ${avg('pours')} | ${avg('water')} (${avg('trouser')}, ${avg('trouserHome')}) | ${avg('gusts')} (${avg('weatherGusts')}) | ${avg('wind')} | ${avg('gustHits')} |`);
+      console.log(`| ${name} | ${n + 1} | ${avg('throws')} (${avg('drafted')}) | ${avg('refused')} | ${avg('emptied')} | ${avg('sat')} | ${avg('homecomings')} | ${avg('shelf')} of ${avg('slots')} | ${avg('guests')} | ${e3 ? avg('echoes') + ' (' + avg('echoParcel') + ')' : '-'} | ${e3 ? avg('echoLays') + ' (' + avg('echoEmptied') + ')' : '-'} | ${avg('parcelThrows')} | ${avg('rolled')} (${avg('sack')}) | ${avg('dusk')} | ${avg('peak')} | ${avg('presses')} | ${avg('pours')} | ${avg('water')} (${avg('trouser')}, ${avg('trouserHome')}) | ${avg('gusts')} (${avg('weatherGusts')}) | ${avg('wind')} | ${avg('gustHits')} | ${avg('winds')} (${avg('tocked')}) | ${avg('credit')} | ${avg('eat')} (${avg('inside')}) | ${avg('well')} |`);
     }
   }
 }

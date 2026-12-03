@@ -8,6 +8,8 @@ import { bendLamp, litMap } from './light.js';
 import { echoFootprint } from './echo.js';
 import { breathMap, bendGlass } from './water.js';
 import { bendBreath } from './wind.js';
+import { bendClock } from './clock.js';
+import { bendSack, wellAt, intoWell } from './eaters.js';
 
 export function footprint(gen, cell) {
   const c0 = colOf(cell), r0 = rowOf(cell), out = [];
@@ -70,6 +72,8 @@ export function lay(S, v, striker, intended) {
       if (v.want === 'latch') bendLatch(S);
       if (v.want === 'glass') bendGlass(S); // M6b
       if (v.want === 'breath') bendBreath(S); // night five
+      if (v.want === 'clock') bendClock(S); // night six
+      if (v.want === 'sack') bendSack(S); // night six
     } else {
       v.state = 'husk';
       ev(S, { t: 'husk', visitor: v.id });
@@ -145,6 +149,8 @@ export function landFlights(S) {
       if (visitorCells(v).some((c) => fp.indexOf(c) >= 0)) hits.push(vid);
     }
     for (const vid of hits) { S.stats.hits++; const v = S.visitors[vid]; lay(S, v, t, rowBehind(cellAt(v.x, v.z))); }
+    const well = wellAt(S, f.cell); // night six: an Appetite's husk: it drops in (a passenger is let out beside it first)
+    if (well) { release(S, t, f.cell, 'impact'); intoWell(S, t, well); ev(S, { t: 'land', id: t.id, cell: -1, target: f.cell, hits, echo: !!f.echo, well: well.id }); continue; }
     const at = settle(S, t, hits.length ? rowBehind(f.cell) : f.cell);
     ev(S, { t: 'land', id: t.id, cell: at, target: f.cell, hits, echo: !!f.echo });
     release(S, t, at >= 0 ? at : f.cell, 'impact');

@@ -45,6 +45,9 @@ function baseInvariants(S) {
     if (!c.coatFish || !c.coatFish.length) continue;
     for (const k of c.coatFish) { const t = S.things[k]; if (!t || t.owner.k !== 'coat' || t.owner.at !== id || t.mode !== 'wait' || t.cell !== -1) throw new Error(`#${k} waiting in coat #${id} has owner ${t && JSON.stringify(t.owner)} at tick ${S.tick}`); own(k, 'in coat', id); }
   }
+  // night six: down a well (an Appetite's husk), until the next dusk
+  for (const id of S.thingIds) { const t = S.things[id]; if (t.owner.k !== 'well') continue; const v = S.visitors[t.owner.at]; if (!v || v.kind !== 'appetite' || v.state !== 'husk' || t.mode !== 'wait' || t.cell !== -1) throw new Error(`#${id} down a well that is not one at tick ${S.tick}`); own(id, 'well', v.id); }
+  if (S.jar && S.things[S.jar].owner.k !== 'jar') throw new Error('jar owner');
   for (const vid of S.visitorIds) for (const id of S.visitors[vid].stack) { const o = S.things[id].owner; if (o.k !== 'in' || o.at !== vid) throw new Error('stack owner'); own(id, 'in visitor', vid); }
   // containers: a passenger is in exactly one container, and no container holds a container
   for (const id of S.thingIds) {

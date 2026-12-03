@@ -15,6 +15,8 @@ import { lightStep } from './light.js';
 import { skyStep } from './echo.js';
 import { waterStep, coralStep, boatStep } from './water.js';
 import { windStep, glideStep } from './wind.js';
+import { clockStep } from './clock.js';
+import { creditorStep, appetiteStep } from './eaters.js';
 
 export function step(S, cmds) {
   if (S.over) { // only {k:"next"} is heard after dawn; it starts the next night and that call ticks nothing
@@ -27,6 +29,7 @@ export function step(S, cmds) {
   S.phase = phaseOf(S.tick);
   if (S.tick === PHASE.dawn) dawn(S);
   if (S.phase !== 'dawn') {
+    clockStep(S); // night six: a Bent clock's sorry runs out
     spawnStep(S);
     skyStep(S);
     landFlights(S);
@@ -34,12 +37,14 @@ export function step(S, cmds) {
     bentStep(S);
     guestStep(S);
     copyStep(S);
+    creditorStep(S); // night six: a body contact
     lightStep(S);
     waterStep(S);
     windStep(S);
     soilStep(S);
     ageStep(S);
     moveStep(S);
+    appetiteStep(S); // night six: eats what rests on its path; inside out on Salt
     glideStep(S);
     coralStep(S);
     fixtureStep(S);

@@ -1,6 +1,9 @@
 // The only inputs. check() never changes anything; apply() logs what it accepts.
 import { CELLS } from './fixed.js';
-import { FLIGHT, RECOVERY, PHASE, LAMP_NIGHT, FINGER_NIGHT, GLASS_NIGHT, BREATH_NIGHT } from './rules.js';
+import { FLIGHT, RECOVERY, PHASE, LAMP_NIGHT, FINGER_NIGHT, GLASS_NIGHT, BREATH_NIGHT, CLOCK_NIGHT } from './rules.js';
+import { windClock, clockReady, toJar } from './clock.js';
+import { sackEyes } from './eaters.js';
+import { ROWS } from './fixed.js';
 import { blow } from './wind.js';
 import { pour, glassFull } from './water.js';
 import { press, pressTarget } from './finger.js';
@@ -25,6 +28,9 @@ export function check(S, cmd) {
   if (cmd.k === 'pour') return S.night >= GLASS_NIGHT && okCell(cmd.cell) && !S.tools.glass.sat.length && glassFull(S) && S.tick < PHASE.dawn;
   // night five: the breath not sat on, its recovery run out; a cell and one of four directions (wind.js DIRS)
   if (cmd.k === 'gust') return S.night >= BREATH_NIGHT && okCell(cmd.cell) && Number.isInteger(cmd.dir) && cmd.dir >= 0 && cmd.dir < 4 && !S.tools.breath.sat.length && S.tick >= S.breath.readyAt && S.tick < PHASE.dawn;
+  // night six: the clock (a row; not sat on, wound) and the jar (a shelf Thing goes in when the jar is empty)
+  if (cmd.k === 'clock') return S.night >= CLOCK_NIGHT && Number.isInteger(cmd.row) && cmd.row >= 0 && cmd.row < ROWS && !S.tools.clock.sat.length && clockReady(S) && S.tick < PHASE.dawn;
+  if (cmd.k === 'jar') return S.night >= CLOCK_NIGHT && !S.jar && Number.isInteger(cmd.from) && cmd.from >= 0 && cmd.from < S.shelf.length && S.shelf[cmd.from] !== 0 && !S.tools.shelf.sat.length;
   if (cmd.k === 'admit') return S.guests.indexOf(cmd.id) >= 0;
   if (cmd.k === 'point') return Number.isInteger(cmd.slot) && cmd.slot >= 0 && cmd.slot < S.shelf.length && !!roomTelling(S) && pointable(S, cmd.slot);
   if (cmd.k === 'lamp') return S.night >= LAMP_NIGHT && okCell(cmd.cell) && !S.tools.lamp.sat.length && S.tick < PHASE.dawn;
@@ -32,6 +38,7 @@ export function check(S, cmd) {
   if (S.tick < S.throwReadyAt) return false;
   if (S.tick + FLIGHT >= PHASE.dawn) return false;
   if (!cmd.roof && !okCell(cmd.cell)) return false;
+  if (cmd.from === 'jar') return S.night >= CLOCK_NIGHT && S.jar !== 0; // night six: the kept Thing, thrown like a shelf Thing
   if (cmd.from === 'sack') return true; // never refused for the 64 cap: past it the potato waits as a dusk parcel after its impact
   if (!Number.isInteger(cmd.from) || cmd.from < 0 || cmd.from >= S.shelf.length) return false;
   if (S.tools.shelf.sat.length) return false;
@@ -45,6 +52,8 @@ export function apply(S, cmd) {
   else if (cmd.k === 'press') press(S, cmd.cell); // not a throw: not in the sky's draft, no flight
   else if (cmd.k === 'pour') pour(S, cmd.cell); // not a throw: not in the sky's draft, no flight
   else if (cmd.k === 'gust') blow(S, cmd.cell, cmd.dir); // not a throw: not in the sky's draft, no flight
+  else if (cmd.k === 'clock') windClock(S, cmd.row); // night six: not a throw
+  else if (cmd.k === 'jar') toJar(S, cmd.from); // night six
   else if (cmd.k === 'admit') { S.admitNext = cmd.id; }
   else if (cmd.k === 'point') { const g = roomTelling(S); g.gTell.slot = cmd.slot; ev(S, { t: 'point', id: g.id, slot: cmd.slot }); }
   else {
@@ -53,8 +62,10 @@ export function apply(S, cmd) {
       // the oldest potato that rolled home comes out first (same id, same mark); only an empty sack makes a new one
       if (S.sack.length) { t = S.things[S.sack.shift()]; ev(S, { t: 'sackOut', id: t.id }); } else t = newThing(S, 'Tuber');
       // the Tuber guest's souvenir: one of the next five potatoes is born Legged
+      sackEyes(S, t); // night six: a Bent sack opens every third potato's eyes
       if (S.sackLegs) { S.sackLegs.left--; if (S.sackLegs.left === 0) { t.traits = ['Legged']; S.sackLegs = null; ev(S, { t: 'leggedPotato', id: t.id }); } }
     }
+    else if (cmd.from === 'jar') { t = S.things[S.jar]; S.jar = 0; } // night six
     else { t = S.things[S.shelf[cmd.from]]; S.shelf[cmd.from] = 0; }
     record(S, t, cmd); // the Upper Room's log (echo.js)
     t.owner = { k: 'flight', at: S.tick + FLIGHT };
@@ -68,7 +79,7 @@ export function apply(S, cmd) {
     ev(S, { t: 'throw', id: t.id, from: cmd.from, cell: cmd.roof ? -1 : cmd.cell, roof: !!cmd.roof, land: f.land });
   }
   const rec = { tick: S.tick, k: cmd.k };
-  for (const key of ['from', 'cell', 'roof', 'open', 'id', 'slot', 'dir']) if (cmd[key] !== undefined) rec[key] = cmd[key];
+  for (const key of ['from', 'cell', 'roof', 'open', 'id', 'slot', 'dir', 'row']) if (cmd[key] !== undefined) rec[key] = cmd[key];
   S.log.tonight.push(rec);
   return true;
 }

@@ -235,7 +235,7 @@ function arches(S, t) {
 function signposts(S, t) {
   for (const vid of S.visitorIds) {
     const v = S.visitors[vid];
-    if (v.state !== 'husk' || v.kind === 'twins' || v.kind === 'tide' || t.turned.indexOf(vid) >= 0) continue; // a twin's husk is an arch, not a signpost
+    if (v.state !== 'husk' || v.kind === 'twins' || v.kind === 'tide' || v.kind === 'creditor' || v.kind === 'appetite' || t.turned.indexOf(vid) >= 0) continue; // a twin's husk is an arch, not a signpost
     if (Math.max(Math.abs(v.x - t.x), Math.abs(v.z - t.z)) > HALF) continue;
     t.turned.push(vid);
     t.turnUntil = S.tick + TURN;

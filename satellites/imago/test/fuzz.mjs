@@ -2,7 +2,7 @@
 // 2 Dec: every entry of night 2's sky falls on night 3 (none held); the sack is an owner (checked in invariants.mjs).
 import { newWorld, step, check, save, load, hash, NIGHT } from '../src/sim/index.js';
 const SEEN = {}; // M3 events seen across all seeds (coverage)
-const M3EV = ['echo', 'hand', 'night', 'lamp', 'through', 'rollHome', 'sackOut', 'bored', 'tell', 'mischief', 'leave', 'point', 'pickup', 'release', 'copy', 'warn', 'fold', 'noPath', 'turn', 'bent', 'swap', 'parcel', 'visitorParcel', 'unpack', 'tuck', 'sackLegs', 'leggedPotato', 'press', 'reach', 'reachNone', 'letGo', 'arch', 'hold', 'excuses', 'pour', 'rainEnd', 'coat', 'uncoat', 'drift', 'smellTell', 'smell', 'smellDone', 'coralGrow', 'coralLay', 'drink', 'glassFish', 'gust', 'wind', 'glide', 'landed', 'gustHit', 'whistle', 'addresses', 'sail', 'weatherTell'];
+const M3EV = ['echo', 'hand', 'night', 'lamp', 'through', 'rollHome', 'sackOut', 'bored', 'tell', 'mischief', 'leave', 'point', 'pickup', 'release', 'copy', 'warn', 'fold', 'noPath', 'turn', 'bent', 'swap', 'parcel', 'visitorParcel', 'unpack', 'tuck', 'sackLegs', 'leggedPotato', 'press', 'reach', 'reachNone', 'letGo', 'arch', 'hold', 'excuses', 'pour', 'rainEnd', 'coat', 'uncoat', 'drift', 'smellTell', 'smell', 'smellDone', 'coralGrow', 'coralLay', 'drink', 'glassFish', 'gust', 'wind', 'glide', 'landed', 'gustHit', 'whistle', 'addresses', 'sail', 'weatherTell', 'tock', 'sorry', 'jarIn', 'credit', 'eat', 'insideOut', 'well', 'wellBack', 'eyesOpen'];
 import { invariants } from './invariants.mjs'; // the sack check lives there now (M5)
 import { newThing } from '../src/sim/world.js';
 import { restAt } from '../src/sim/place.js';
@@ -10,12 +10,13 @@ import { restAt } from '../src/sim/place.js';
 function rng(seed) { let a = seed | 0; return (n) => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) % n; }; }
 
 // M4: each seed plays three nights. Commands carry their night; `next` is sent at each dawn (and sometimes, refused, mid-night).
-const NIGHTS = +(process.env.NIGHTS || 5); // night five: five nights
+const NIGHTS = +(process.env.NIGHTS || 6); // night six: six nights
 const key = (n, t) => n + ':' + t;
 // M6b: by night four the plain is at its cap for a random thrower and little new rests on it; every third seed starts on a fresh
 // plain on night four and plays nights four and five, so the Water forms are met often
 // night five: every third seed starts on a fresh plain on night five (and plays five and six), so the Wind forms are met often
-const span = (seed) => (seed % 3 === 0 ? [5, 6] : [1, NIGHTS]);
+// night six: every third seed starts on a fresh plain on night five or six (and plays two nights), so the new forms are met often
+const span = (seed) => (seed % 3 === 0 ? (seed % 2 ? [5, 6] : [6, 7]) : [1, NIGHTS]);
 function night(seed, cmdsIn) {
   const R = rng(seed * 7919 + 1);
   const [first, last] = span(seed);
@@ -38,7 +39,7 @@ function night(seed, cmdsIn) {
       const c0 = { night: S.night, tick: S.tick };
       if (S.over) { now.push(Object.assign({ k: 'next' }, c0)); cmds.push(now[0]); }
       else if (R(rate) === 0) {
-        const k = R(18);
+        const k = R(21);
         let c;
         if (k < 4) c = { k: 'throw', from: 'sack', cell: R(56) };
         else if (k < 7) c = { k: 'throw', from: R(7), cell: R(56) };
@@ -50,7 +51,10 @@ function night(seed, cmdsIn) {
         else if (k < 13) c = { k: 'next' };
         else if (k < 14) c = { k: 'press', cell: R(9) ? R(56) : R(58) - 1 }; // M6a: the random player also presses (refused before night three)
         else if (k < 16) c = { k: 'pour', cell: R(9) ? R(56) : R(58) - 1 }; // M6b: and pours (refused before night four)
-        else c = { k: 'gust', cell: R(9) ? R(56) : R(58) - 1, dir: R(9) ? R(4) : R(6) - 1 }; // night five: and blows (refused before night five)
+        else if (k < 18) c = { k: 'gust', cell: R(9) ? R(56) : R(58) - 1, dir: R(9) ? R(4) : R(6) - 1 }; // night five: and blows (refused before night five)
+        else if (k < 19) c = { k: 'clock', row: R(9) ? R(8) : R(10) - 1 }; // night six: winds the clock (refused before night six)
+        else if (k < 20) c = { k: 'jar', from: R(S.shelf.length + 1) }; // night six: keeps one in the jar
+        else c = { k: 'throw', from: 'jar', cell: R(56) }; // night six: and throws it
         if (R(5) === 0 || check(S, c)) { Object.assign(c, c0); now.push(c); cmds.push(c); }
       }
     }
