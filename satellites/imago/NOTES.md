@@ -1528,3 +1528,7 @@ times (1.7 Things); the clock as a habit is untested by these bots, as the glass
   and its row preview, a jar by drag, a save and return, a throw from the jar into The Appetite, a potato by tap into The Creditor, the
   jar by tap, the clock by drag); the same at 390x844: 12 passed. `ONLY_SIZE=390x844 ...` (the whole earlier suite): 87 passed, 0 failed.
   360x640 not run.
+- `node test/fuzz.mjs 40`: 40 seeds by six nights, 0 failed (every third seed a fresh plain on nights five and six or six and seven;
+  the random player also winds the clock, fills the jar and throws from it): tock 411, sorry 34, jarIn 33, credit 1214, eat 637,
+  well 77, eyesOpen 19; insideOut 0 and wellBack 0 (never met by the random player; only `test/sim.mjs` N6.5 proves them). 1639 s.
+- `tools/week.mjs 3`: six nights (above). Stills: `tools/n6shots.mjs` into `lw-drafts/imago/n6/`. The chimney: not built.

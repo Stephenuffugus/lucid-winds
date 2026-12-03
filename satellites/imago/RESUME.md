@@ -8,7 +8,7 @@
 - **Not built:** the chimney (no gesture decided: the model house is already the roof target; twenty sky objects), the Long Wrist,
   packing at dawn, the lost night. The 3D window knows none of night six (Creditor and Appetite show as Ushers).
 - **Proved:** `node test/sim.mjs` 143 (128 before); score 24; play.mjs `ONLY_N6=1` 12 passed at 412x915 and at 390x844; the whole
-  earlier suite at 390x844 87 passed; fuzz 40 seeds by six nights running at the time of this commit (see NOTES proof). Stills in `lw-drafts/imago/n6/` (looked at; NOTES "Night six").
+  earlier suite at 390x844 87 passed; `node test/fuzz.mjs 40` 40 seeds by six nights 0 failed (inside out and the well's return never met by it; sim tests prove them). Stills in `lw-drafts/imago/n6/` (looked at; NOTES "Night six").
 - **Read first:** NOTES "Night six" (decisions 1 to 11, "For the 3D window (night six)", the bots' table).
 
 # Night five (the night-five builder, 3 Dec 2026, from 15:30 UTC). Branch `imago-n5`, never pushed.
