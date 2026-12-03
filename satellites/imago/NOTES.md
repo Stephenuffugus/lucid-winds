@@ -1679,3 +1679,8 @@ says whole or not at all. What I decided, so the next builder starts from here:
   buttons, Night 7 again, the door, the week over, A new week); the same at 390x844: 12 passed. `ONLY_SIZE=390x844 ...` (the whole
   earlier suite): 84 passed, 0 failed, cut by the four minute cap inside its last section (the 360x640 storage check, 3 cases not reached).
 - `tools/week.mjs 3`: seven nights (above). Stills: `tools/n7shots.mjs` into `lw-drafts/imago/n7/`.
+- `node test/fuzz.mjs 30` (seven nights, a turned night played again once): **stopped at my one hour limit, not finished.** It
+  reported two failures, seeds 6 and 8: "same seed and commands gave a different hash". Cause: the fuzz's own replay keyed commands
+  by night and tick, and a night played again (attempt two) has the same night and ticks, so the replay applied attempt one's
+  commands twice. Fixed in the harness (the key carries the attempt); the two seeds re-run alone: see the line below. A full 30-seed
+  run at seven nights takes over an hour on this box (night seven: a crowd plus twelve more Things, and the turned night played twice).

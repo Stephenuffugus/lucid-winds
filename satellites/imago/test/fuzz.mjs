@@ -11,7 +11,7 @@ function rng(seed) { let a = seed | 0; return (n) => { a = (a + 0x6D2B79F5) | 0;
 
 // M4: each seed plays three nights. Commands carry their night; `next` is sent at each dawn (and sometimes, refused, mid-night).
 const NIGHTS = +(process.env.NIGHTS || 7); // night seven: seven nights
-const key = (n, t) => n + ':' + t;
+const key = (n, t, a) => n + ':' + (a || 1) + ':' + t; // night seven: a night played again (attempt two) has its own ticks
 // M6b: by night four the plain is at its cap for a random thrower and little new rests on it; every third seed starts on a fresh
 // plain on night four and plays nights four and five, so the Water forms are met often
 // night five: every third seed starts on a fresh plain on night five (and plays five and six), so the Wind forms are met often
@@ -27,16 +27,16 @@ function night(seed, cmdsIn) {
   if (seed % 2) for (let i = 0, n = 1 + R(6); i < n; i++) S.schedule.push({ tick: 600 + R(1800), type: 'Usher', col: R(7), cross: R(2) ? 900 + R(3000) : 0 });
   const cmds = cmdsIn || [];
   const byKey = new Map();
-  if (cmdsIn) for (const c of cmdsIn) { const k = key(c.night, c.tick); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(c); }
+  if (cmdsIn) for (const c of cmdsIn) { const k = key(c.night, c.tick, c.attempt); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(c); }
   const saveNight = first + R(last - first + 1), saveAt = 300 + R(6600);
   let saved = null;
   const rate = 2 + R(30);
   let sky3 = null, fell = new Map(); // from night 3: the sky each night started with, and which entries fell (M6b: every night past two)
   while (!(S.over && S.night >= last && !(S.turned && S.attempt < 2))) {
-    let now = byKey.get(key(S.night, S.tick));
+    let now = byKey.get(key(S.night, S.tick, S.attempt));
     if (!cmdsIn) {
       now = [];
-      const c0 = { night: S.night, tick: S.tick };
+      const c0 = { night: S.night, tick: S.tick, attempt: S.attempt };
       // night seven: a turned room is played again once (attempt two), then the week ends
       if (S.over) { now.push(Object.assign({ k: S.turned && S.attempt < 2 ? 'again' : 'next' }, c0)); cmds.push(now[0]); }
       else if (R(rate) === 0) {
@@ -78,7 +78,7 @@ function night(seed, cmdsIn) {
         fell.set(i, 1);
       }
     }
-    if (S.night === saveNight && S.tick === saveAt) saved = save(S);
+    if (S.night === saveNight && S.tick === saveAt && !saved) saved = save(S); // the first attempt's moment
   }
   if (sky3 && fell.size !== sky3.length) throw new Error(`${sky3.length - fell.size} of night 2's ${sky3.length} entries never fell`);
   return { S, cmds, saved, saveAt, saveNight, byKey };
@@ -96,8 +96,8 @@ for (let seed = FROM; seed < FROM + N; seed++) {
     if (hash(b.S) !== h) throw new Error('same seed and commands gave a different hash');
     const L = load(a.saved);
     const byKey = new Map();
-    for (const c of a.cmds) { const k = key(c.night, c.tick); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(c); }
-    while (!(L.over && L.night >= span(seed)[1] && !(L.turned && L.attempt < 2))) { step(L, byKey.get(key(L.night, L.tick))); invariants(L); }
+    for (const c of a.cmds) { const k = key(c.night, c.tick, c.attempt); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(c); }
+    while (!(L.over && L.night >= span(seed)[1] && !(L.turned && L.attempt < 2))) { step(L, byKey.get(key(L.night, L.tick, L.attempt))); invariants(L); }
     if (hash(L) !== h) throw new Error('save on night ' + a.saveNight + ' at ' + a.saveAt + ', load, finish: a different hash');
     homes += a.S.stats.homecomings; things += a.S.thingIds.length; lays += a.S.stats.lays; sat += a.S.stats.sat;
   } catch (e) { bad++; console.log(`seed ${seed}: ${e.message}`); if (bad > 5) break; }
