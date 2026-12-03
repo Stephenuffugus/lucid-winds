@@ -19,7 +19,7 @@ export function makeWindow3D(root, before) {
   if (!gl) { cv.remove(); return null; }
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('shader: ' + gl.getShaderInfoLog(s)); return s; };
-  const NAMES = { res: 'uRes', time: 'uTime', phase: 'uPhase', cellA: 'uCellA', cellB: 'uCellB', movA: 'uMovA', movB: 'uMovB', movC: 'uMovC', movN: 'uMovN', ring: 'uRing', aim: 'uAim', vp: 'uVP', port: 'uPort', port2: 'uPort2', light: 'uLight', hand: 'uHand', hand2: 'uHand2', bake: 'uBake', bake2: 'uBake2' };
+  const NAMES = { res: 'uRes', time: 'uTime', phase: 'uPhase', cellA: 'uCellA', cellB: 'uCellB', cellC: 'uCellC', movA: 'uMovA', movB: 'uMovB', movC: 'uMovC', movN: 'uMovN', ring: 'uRing', aim: 'uAim', vp: 'uVP', port: 'uPort', port2: 'uPort2', light: 'uLight', hand: 'uHand', hand2: 'uHand2', bake: 'uBake', bake2: 'uBake2' };
   // one program for the window, and one each (made when first wanted) for a guest in a peephole and for a piece on the table
   function program(frag) {
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, frag));
@@ -40,7 +40,7 @@ export function makeWindow3D(root, before) {
   use(P_MAIN);
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const cellA = new Float32Array(56 * 4), cellB = new Float32Array(56 * 4);
+  const cellA = new Float32Array(56 * 4), cellB = new Float32Array(56 * 4), cellC = new Float32Array(56 * 4);
   const movA = new Float32Array(MAXM * 4), movB = new Float32Array(MAXM * 4), movC = new Float32Array(MAXM * 4), ring = new Float32Array(16), light = new Float32Array(24);
   const dbg = { lights: null, hand: null, moths: null, cells: null, husks: null, movers: null, guests: null, phase: null, fast: false }; // set by hand for stills: lights [[x,z,shape,strength]], hand [x,z,along,strength], moths [[x,z,carried,solid]]
   const becoming = new Map();   // thing id -> { from: form code, t0 }
@@ -184,7 +184,7 @@ export function makeWindow3D(root, before) {
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     gl.viewport(0, 0, W, H);
     // ---- cells ----
-    cellA.fill(0); cellB.fill(0);
+    cellA.fill(0); cellB.fill(0); cellC.fill(0);
     for (let c = 0; c < 56; c++) {
       const id = S.occ[c], o = c * 4;
       if (id) {
@@ -207,6 +207,16 @@ export function makeWindow3D(root, before) {
         if (GROUND[eff] && !cellA[o]) { cellA[o] = GROUND[eff]; cellA[o + 1] = GROUND[eff]; cellA[o + 2] = 1; cellA[o + 3] = seedOf(tt); cellB[o] = BIG; }
       }
     }
+    // husks are part of the land now (one a cell, the newest wins): a signpost, a streetlamp that lights its cell, an arch
+    for (const vid of S.visitorIds) {
+      const v = S.visitors[vid]; if (v.state !== 'husk') continue;
+      const col = Math.max(0, Math.min(6, Math.floor(v.x / U))), row = Math.max(0, Math.min(7, Math.floor(v.z / U))), o = (row * 7 + col) * 4;
+      const kind = v.kind === 'moths' ? 2 : v.kind === 'twins' ? 3 : 1, room = kind === 3 ? 0 : kind === 2 ? 2.2 : 2.6;
+      cellC[o] = kind; cellC[o + 1] = Math.max(-room, Math.min(room, wx(v.x) - ((col + 0.5 - 3.5) * 8))); cellC[o + 2] = kind === 3 ? 0 : Math.max(0.4, Math.min(room, wz(v.z) - (row + 0.5) * 8 + 1.6));
+      if (kind === 2) cellC[o + 3] = 0.9;
+    }
+    for (const id of S.thingIds) { const t = S.things[id]; if (t.fix && t.fix.effect === 'sun' && t.owner.k === 'world' && t.fix.cells && t.fix.cells.length) cellC[t.fix.cells[0] * 4 + 3] = 0.85; }
+    if (dbg.husks) for (const h of dbg.husks) { const col = Math.max(0, Math.min(6, Math.floor((h[0] + 28) / 8))), row = Math.max(0, Math.min(7, Math.floor(h[1] / 8))), o = (row * 7 + col) * 4; cellC[o] = (h[2] || 0) + 1; cellC[o + 2] = h[2] === 2 ? 0 : 1.6; if (h[2] === 1) cellC[o + 3] = 0.9; }
     if (dbg.cells) for (const [c, code, size] of dbg.cells) { const o = c * 4; cellA[o] = code; cellA[o + 1] = code; cellA[o + 2] = 0; cellA[o + 3] = 0.4; cellB[o] = size || BIG; }
     // ---- movers ----
     let n = 0;
@@ -218,17 +228,14 @@ export function makeWindow3D(root, before) {
       const v = S.visitors[vid];
       if (v.kind === 'moths') { // The Moth Choir: a cloud, thin in the dark, solid with its Eggs showing where light falls
         if (v.state === 'walk') { const [x, z] = at('v' + vid, v.x, v.z); put(wx(x), 0, wz(z), BIG, 5, v.stack.length, v.solid ? 1 : 0, 0, 0, 0, 0, 0); }
-        else if (v.state === 'husk') put(wx(v.x), 0, wz(v.z), BIG, 3, 1, 0, 0, 0, 0, 0, 0); // its husk is a streetlamp
         continue;
       }
       if (v.kind === 'twins') { // half of one tall thin person each; the left one keeps its left half, so the faces they were cut along look at each other
         const side = v.x < 3.5 * U ? -1 : 1;
         if (v.state === 'walk') { const [x, z] = at('v' + vid, v.x, v.z); put(wx(x), 0, wz(z), BIG, 7, v.captive ? 3 : Math.min(2, v.stack.length), side, 0, 0, (64 - wz(z)) / (5 * BIG), 0, 0); }
-        else if (v.state === 'husk') put(wx(v.x), 0, wz(v.z), BIG, 3, 2, 0, 0, 0, 0, 0, 0); // its husk is an arch
         continue;
       }
       if (v.state === 'walk') { const [x, z] = at('v' + vid, v.x, v.z); put(wx(x), 0, wz(z), BIG, 2, Math.max(1, v.stack.length), 0, 0, 0, (64 - wz(z)) / (6 * BIG), 0, 0); }
-      else if (v.state === 'husk') put(wx(v.x), 0, wz(v.z), BIG, 3, 0, 0, 0, 0, 0, 0, 0);
     }
     for (const f of S.flights) {
       const t = S.things[f.id]; if (!t) continue;
@@ -253,9 +260,7 @@ export function makeWindow3D(root, before) {
     const cx = (cell) => ((cell % 7) + 0.5 - 3.5) * 8, cz = (cell) => (Math.trunc(cell / 7) + 0.5) * 8;
     let hand = [0, 0, 0, 0];
     if (S.lamp && S.lamp.cell >= 0) lit(cx(S.lamp.cell), cz(S.lamp.cell), S.lamp.bent ? 2 : 1, 1);
-    for (const id of S.thingIds) { const t = S.things[id]; if (t.fix && t.fix.kind === 'Lantern Fish' && t.fix.cells && t.fix.cells.length) lit(cx(t.fix.cells[0]), cz(t.fix.cells[0]), 4, 0.8);
-      else if (t.fix && t.fix.effect === 'sun' && t.owner.k === 'world' && t.fix.cells && t.fix.cells.length) lit(cx(t.fix.cells[0]), cz(t.fix.cells[0]), 3, 0.85); }
-    for (const vid of S.visitorIds) { const v = S.visitors[vid]; if (v.kind === 'moths' && v.state === 'husk') lit(wx(v.x), wz(v.z), 3, 0.9); }
+    for (const id of S.thingIds) { const t = S.things[id]; if (t.fix && t.fix.kind === 'Lantern Fish' && t.fix.cells && t.fix.cells.length) lit(cx(t.fix.cells[0]), cz(t.fix.cells[0]), 4, 0.8); }
     const tk0 = S.tick + V.alpha;
     for (let i = hands.length - 1; i >= 0; i--) {
       const h = hands[i], p = (tk0 - (h.at - 60)) / 60;
@@ -285,7 +290,6 @@ export function makeWindow3D(root, before) {
     if (dbg.lights) for (const l of dbg.lights) lit(l[0], l[1], l[2], l[3]);
     if (dbg.hand) hand = dbg.hand;
     if (dbg.moths) for (const m of dbg.moths) put(m[0], 0, m[1], BIG, 5, m[2], m[3], 0, 0, 0, 0, 0);
-    if (dbg.husks) for (const h of dbg.husks) put(h[0], 0, h[1], BIG, 3, h[2], 0, 0, 0, 0, 0, 0);
     if (dbg.movers) for (const m of dbg.movers) put(...m);
     // ---- rings, aim, light ----
     ring.fill(0);
@@ -300,7 +304,7 @@ export function makeWindow3D(root, before) {
     gl.uniform2f(UN.res, W, H); gl.uniform4f(UN.vp, 0, 0, W, H); gl.uniform4f(UN.port, 0, 0, 0, 0); gl.uniform1f(UN.time, now / 1000);
     const ph0 = dbg.phase ? dbg.phase[0] : sm(240, 900, tk), ph1 = dbg.phase ? dbg.phase[1] : sm(6700, 7150, tk);
     gl.uniform4f(UN.phase, ph0, ph1, 0, 0);
-    gl.uniform4fv(UN.cellA, cellA); gl.uniform4fv(UN.cellB, cellB);
+    gl.uniform4fv(UN.cellA, cellA); gl.uniform4fv(UN.cellB, cellB); gl.uniform4fv(UN.cellC, cellC);
     gl.uniform4fv(UN.movA, movA); gl.uniform4fv(UN.movB, movB); gl.uniform4fv(UN.movC, movC); gl.uniform1i(UN.movN, n);
     gl.uniform4fv(UN.ring, ring); gl.uniform4f(UN.aim, aim[0], aim[1], aim[2], aim[3]);
     gl.uniform4fv(UN.light, light); gl.uniform4f(UN.hand, hand[0], hand[1], hand[2], hand[3]);

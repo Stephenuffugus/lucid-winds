@@ -8,6 +8,7 @@ const SRC = `#version 300 es
 precision highp float;
 uniform vec2 uRes; uniform float uTime; uniform vec4 uPhase;
 uniform vec4 uCellA[56]; uniform vec4 uCellB[56];
+uniform vec4 uCellC[56]; // what else stands in a cell: a husk (1 a signpost, 2 a streetlamp, 3 an arch; 0 none), where in the cell it stands (x, z), and the cell's own small light (a streetlamp, a Yolk Sun)
 uniform vec4 uMovA[24]; uniform vec4 uMovB[24]; uniform vec4 uMovC[24]; uniform int uMovN;
 uniform vec4 uRing[4]; uniform vec4 uAim;
 uniform vec4 uLight[6]; // pools of light on the plain: x, z, shape (1 the lamp's three by three, 2 a whole row, 3 one cell, 4 a cell and the four beside), strength
@@ -298,6 +299,9 @@ float map(vec3 p){
     dd*=s*.85;
     if(dd<d){d=dd;gKind=0.;gA=A.x;gB=A.y;gK=A.z;gSeed=A.w;gQ=l;gS=s;gAux=B.y;}
   }
+  // a husk stands in its cell for the rest of the week: it is part of the land, not one of the movers
+  vec4 Cc=uCellC[idx];
+  if(Cc.x>.5){vec3 hq=q-vec3(Cc.y,0.,Cc.z);float hp;float hd=huskD(hq,Cc.x-1.,hp);if(hd<d){d=hd;gKind=3.;gAux=hp;gQ=hq;}}
   gD=d;
   return min(d,wall);
 }
@@ -321,6 +325,10 @@ vec3 pools(vec3 p,vec3 n){vec3 c=vec3(0.);
     float m=lightMask(L,p.xz);if(m<.002)continue;
     vec3 l=normalize(vec3(L.x,34.,L.y)-p);
     c+=vec3(1.7,1.32,.72)*L.w*m*(.3+.7*max(dot(n,l),0.));}
+  // a streetlamp or a Yolk Sun lights its own cell
+  if(p.x>-28.&&p.x<28.&&p.z>0.&&p.z<64.){vec2 ci=clamp(floor(vec2(p.x+28.,p.z)/8.),vec2(0.),vec2(6.,7.));float k=uCellC[int(ci.y)*7+int(ci.x)].w;
+    if(k>.01){vec2 cc=(ci+.5)*8.-vec2(28.,0.);vec2 dd=abs(p.xz-cc);float m=smoothstep(.9,-1.3,max(dd.x,dd.y)-4.);
+      vec3 l=normalize(vec3(cc.x,9.,cc.y)-p);c+=vec3(1.7,1.32,.72)*k*m*(.3+.7*max(dot(n,l),0.));}}
   return c;}
 float sdSeg2(vec2 p,vec2 a,vec2 b,float r){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-r;}
 float sdTap2(vec2 p,vec2 a,vec2 b,float ra,float rb){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-mix(ra,rb,h);}
