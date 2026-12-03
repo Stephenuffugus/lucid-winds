@@ -1362,3 +1362,25 @@ visitors 6 to 10 times with Spuds and Tumblers, but homecomings fell from 16.7 t
 Eggs; part of every drop is night five's different cast, not the breath alone). The Newcomer never uses the breath, yet the Weathers' own 3 gusts made 11.7 Wind contacts and its homecomings fell from 29 to
 22. The Spammer empties both Weathers before they ever gust (0 gusts). The Sleeper lets both Weathers gust 15 times over an empty
 plain and sit on the breath.
+
+## What I saw in my own stills (`/home/codespace/lw-drafts/imago/n5/`, 412x915, flat window, opened one by one)
+- **1, 1b the breath in hand, its preview:** the token is a pale round face with pink cheeks blowing three lines; in hand the
+  column lights pale with dashed streaks and an arrow at the sill, in the window too. Wrong: while aiming the token's square is
+  empty (the face leaves it, even by tap, where the finger is on the table and nothing is carried); an Usher's lilac disc on the line
+  hides the streaks under it.
+- **2, 2b a gust blowing, the Spud's hit:** streaks along the whole column; the potato slides up with motion lines and stops one row
+  behind the Usher, which lays. Wrong: a Rolling Spud is a potato with three short lines behind it, nothing that says "rolling"; once
+  at rest it looks like any potato; the hit itself has no flash, only the laid Thing appearing.
+- **3, 3b the six in flight and landed:** Flying Fish has white wings, Forwarding Addresses are envelopes on a stem and open into three
+  seedlings in a row, the Runaway Button is an egg with two holes, the Whistling Finger a rib with a tiny bent finger and a note.
+  Wrong: the Whistling Finger's finger is a few pixels, it reads as a Bone; the Runaway Button reads as an egg with a face; a glider
+  carries a grey ring while it is changing (the becoming cross-fade) which looks like a shadow.
+- **4, 4b, 4c The Weather, its tell, its gust:** a grey cloud on three rain legs with pink cheeks and pips; on the table a grey disc
+  with cheeks. The tell dashes its column toward the house and the cheeks grow; then the gust blows the potato and the egg ahead of it
+  at the house. Wrong: the table disc is the Usher's disc in grey (cheeks too small to tell apart at a glance); the puffing is subtle.
+- **5 the weathervane:** a post with a gold-tipped arrow pointing at the column of the next visitor; a gold chevron at the far edge of
+  that column, table and window. Wrong: what the emptied Weather laid lands on and around the vane's disc on the table and covers it.
+- **6 a Bent breath:** streaks both ways from the square with an arrow at each end; one egg blown to the far edge, one to the sill.
+  Reads well. Wrong: nothing on the token says Bent except a second set of lines, small at tray size.
+- The play.mjs still `n5-drag-preview` caught the drag half way (the puck still in the window): its moves are coalesced into frames;
+  the test now waits two frames before reading.

@@ -1,3 +1,16 @@
+# Night five (the night-five builder, 3 Dec 2026, from 15:30 UTC). Branch `imago-n5`, never pushed.
+- **Built:** the Breath (`{k:"gust", cell, dir}`, `src/sim/wind.js`; token in the tool row's column 4, by tap or drag: the gust starts at
+  the lifted square and blows the way the finger was moving, to the edge; 4 s recovery; the preview is the line); the Wind contact
+  (once per gust); all six Wind rows as real operations (Rolling Spud, Flying Fish, Forwarding Addresses, Tumbler, Runaway Button, The
+  Whistling Finger; blown Things glide, `mode 'glide'`); the Lifeboat follows the last gust; The Weather whole (gusts at the house every
+  10 s with a 2 s tell; husk a weathervane showing the next entry; sits on the breath; Bent breath blows both ways); `nights/n5.js`
+  (nights 6 and 7 replay it); SCHEMA 6; coach line for night five; flat pictures and panel words.
+- **Not built:** the chimney (night five's second tool in the handoff), the Long Wrist, packing at dawn. 3D window knows none of it.
+- **Proved:** `node test/sim.mjs` 128 (106 before); score 24; `ONLY_N5=1 ONLY_SIZE=412x915 IMAGO_QS='&flat=1' BASE=... node test/play.mjs`
+  11 passed (tap gust, drag gust, a Spud into The Weather, save and return); the full play.mjs (the night-five block runs after night
+  four) was NOT run whole: it is over the four minute lock; FUZZ_LINE. Stills in `lw-drafts/imago/n5/` (looked at; NOTES "Night five").
+- **Read first:** NOTES "Night five" (decisions 1 to 11, "For the 3D window (night five)", the bots' table).
+
 # How to play (the how-to builder, 3 Dec 2026, 15:13 to 15:45 UTC). Branch `imago-howto`, never pushed.
 The owner: "i dont know how to play." Now: a How to play card before the first night (four pictures, one line each, Start;
 again any time from the pause sheet's new row), a coach line in the bottom strip through the whole first night (six steps
