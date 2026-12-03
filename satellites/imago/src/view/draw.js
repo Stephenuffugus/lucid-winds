@@ -494,7 +494,10 @@ function drawFlight(ctx, S, L, V, t, f) {
   const [sx, syy] = slotCentre(L, f.from === 'sack' ? 'tool' : 'shelf', f.from === 'sack' ? 0 : f.from);
   // table: an arc from the tray, its shadow already on the target
   ctx.save(); ctx.globalAlpha = 0.25 + 0.5 * p; ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(tx, tyT + 2, s * 0.32 * (0.4 + 0.6 * p), s * 0.2, 0, 0, 7); ctx.fill(); ctx.restore();
-  drawCounter(ctx, t, lerp(sx, tx, p), lerp(syy, tyT, p) - Math.sin(p * Math.PI) * L.ch * 2, pieceSize(L) * (1 + 0.35 * Math.sin(p * Math.PI)));
+  { // in the 3D look what flies over the table is the piece itself, not a paper counter
+    const fx = lerp(sx, tx, p), fy = lerp(syy, tyT, p) - Math.sin(p * Math.PI) * L.ch * 2, fs = pieceSize(L) * (1 + 0.35 * Math.sin(p * Math.PI));
+    if (!(V.win3d && V.win3d.mini && drawSlotPiece(ctx, V.win3d, t, fx, fy + fs * 0.45, fs * 1.25, fs * 1.25))) drawCounter(ctx, t, fx, fy, fs);
+  }
   // window: it falls out of the sky onto the same column
   if (V.win3d) return;
   const ws = L.cw * 0.62 * sc;
@@ -651,7 +654,7 @@ function drawAim(ctx, S, L, V) {
     drawLamp(ctx, d.puckX, d.puckY + 12, 26, true, S.lamp.bent);
   } else {
   const o = d.thing || { fam: 'Tuber', lineage: [['Tuber', '']], traits: [], mark: -1, fix: null };
-  drawForm(ctx, o, d.puckX, d.puckY + 9, 22, 0);
+  if (!(V.win3d && V.win3d.mini && drawSlotPiece(ctx, V.win3d, o, d.puckX, d.puckY + 11, 28, 24))) drawForm(ctx, o, d.puckX, d.puckY + 9, 22, 0);
   }
   ctx.restore();
 }

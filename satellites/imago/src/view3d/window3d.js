@@ -223,21 +223,8 @@ export function makeWindow3D(root, before) {
       put(x, Math.max(0, y), z, (0.35 + 0.65 * p) * sizeOf(t), 4, bodyOf(t), 0, 0, seedOf(t), p * 5, 0, 0);
     }
     // guests are not on the plain: each waits in a peephole on the sill (drawn after the plain, below)
-    const walkers = [];
-    for (const id of S.thingIds) { const t = S.things[id]; if (t.owner.k === 'world' && t.mode === 'walk') walkers.push(t); }
-    walkers.sort((a, b) => a.z - b.z || a.id - b.id);
-    for (const t of walkers) {
-      const [x, z] = at(t.id, t.x, t.z); const p = V.prev.get(t.id);
-      let yaw = heading.get(t.id); if (yaw === undefined) yaw = Math.PI / 2;
-      if (p && (Math.abs(t.x - p[0]) + Math.abs(t.z - p[1])) > 8) { const hx = t.x - p[0], hz = t.z - p[1], l = Math.hypot(hx, hz); yaw = Math.atan2(-hz / l, hx / l); heading.set(t.id, yaw); }
-      const body = bodyOf(t); let b2 = body, k = 0;
-      const bc = becoming.get(t.id);
-      if (bc) { const q = (now - bc.t0) / BECOME_MS; if (q >= 1) becoming.delete(t.id); else { b2 = body; k = 0; } }
-      const small = t.lineage && t.lineage.length && (t.lineage[0][0] || t.lineage[0]) === 'Egg' && t.fam === 'Walker' && (t.gen || 1) === 1 && t.lineage.length <= 2;
-      put(wx(x), 0, wz(z), sizeOf(t) * (small ? 0.62 : 1), 1, body, b2, k, seedOf(t), (t.x + t.z) / U * 2.4 + 0.01, small ? 2.0 : 3.0, yaw);
-    }
-    for (const id of [...heading.keys()]) if (!S.things[id] || S.things[id].mode !== 'walk') heading.delete(id);
     // ---- pools of light and yesterday's hand ----
+    // (before the walkers: on a crowded night they fill every place in the list, and yesterday's throw must not be the one left out)
     light.fill(0); let ln = 0;
     const lit = (x, z, shape, k) => { if (ln < 6) { light.set([x, z, shape, k], ln * 4); ln++; } };
     const cx = (cell) => ((cell % 7) + 0.5 - 3.5) * 8, cz = (cell) => (Math.trunc(cell / 7) + 0.5) * 8;
@@ -257,6 +244,20 @@ export function makeWindow3D(root, before) {
         if (e && e.snap) { const q = (p - 0.5) / 0.5; put(hx, 44 * (1 - q * q), hz, sizeOf(e.snap), 4, bodyOf(e.snap), 0, 0, seedOf(e.snap), q * 4, 0, 1); }
       }
     }
+    const walkers = [];
+    for (const id of S.thingIds) { const t = S.things[id]; if (t.owner.k === 'world' && t.mode === 'walk') walkers.push(t); }
+    walkers.sort((a, b) => a.z - b.z || a.id - b.id);
+    for (const t of walkers) {
+      const [x, z] = at(t.id, t.x, t.z); const p = V.prev.get(t.id);
+      let yaw = heading.get(t.id); if (yaw === undefined) yaw = Math.PI / 2;
+      if (p && (Math.abs(t.x - p[0]) + Math.abs(t.z - p[1])) > 8) { const hx = t.x - p[0], hz = t.z - p[1], l = Math.hypot(hx, hz); yaw = Math.atan2(-hz / l, hx / l); heading.set(t.id, yaw); }
+      const body = bodyOf(t); let b2 = body, k = 0;
+      const bc = becoming.get(t.id);
+      if (bc) { const q = (now - bc.t0) / BECOME_MS; if (q >= 1) becoming.delete(t.id); else { b2 = body; k = 0; } }
+      const small = t.lineage && t.lineage.length && (t.lineage[0][0] || t.lineage[0]) === 'Egg' && t.fam === 'Walker' && (t.gen || 1) === 1 && t.lineage.length <= 2;
+      put(wx(x), 0, wz(z), sizeOf(t) * (small ? 0.62 : 1), 1, body, b2, k, seedOf(t), (t.x + t.z) / U * 2.4 + 0.01, small ? 2.0 : 3.0, yaw);
+    }
+    for (const id of [...heading.keys()]) if (!S.things[id] || S.things[id].mode !== 'walk') heading.delete(id);
     if (dbg.lights) for (const l of dbg.lights) lit(l[0], l[1], l[2], l[3]);
     if (dbg.hand) hand = dbg.hand;
     if (dbg.moths) for (const m of dbg.moths) put(m[0], 0, m[1], BIG, 5, m[2], m[3], 0, 0, 0, 0, 0);
