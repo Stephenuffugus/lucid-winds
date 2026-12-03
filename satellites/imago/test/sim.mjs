@@ -265,12 +265,12 @@ t('save in the middle, load, finish: the same hash as the unbroken night', () =>
 });
 
 t('every unbuilt becoming is listed in STUBS and changes nothing', () => {
-  ok(STUBS.length >= 20, 'stubs listed: ' + STUBS.length);
+  ok(STUBS.length >= 12, 'stubs listed: ' + STUBS.length); // night five: the Wind rows left the list
   const S = quiet();
-  const w = put(S, 'Walker', 0, 7);
+  const w = put(S, 'Plant', 0, 7);
   const before = JSON.stringify(w);
-  S.events = []; eq(become(S, w, 'Wind'), false); // M6b: Water is built; Wind is the next row still stubbed
-  eq(JSON.stringify(w), before); ok(S.events.some((e) => e.t === 'stub' && e.name === 'Tumbler'));
+  S.events = []; eq(become(S, w, 'Light'), false); // the Long Wrist is the one row still stubbed
+  eq(JSON.stringify(w), before); ok(S.events.some((e) => e.t === 'stub' && e.name === 'The Long Wrist'));
 });
 
 // ---- M3 part 1: guests have moods ----
@@ -803,9 +803,9 @@ t('M4.5 save and resume keep the sequence: the night, the sky, the draft, the la
     play(C);
     eq(hash(C), h, 'saved on night ' + night + ' at ' + tick);
   }
-  eq(A.schema, SCHEMA); eq(SCHEMA, 5); // M6b: schema 5
+  eq(A.schema, SCHEMA); eq(SCHEMA, 6); // night five: schema 6
   const old = JSON.parse(save(newWorld(9))); old.schema = 1; old.night = 1; old.tick = 3000;
-  const R = resume(JSON.stringify(old), 77); eq([R.schema, R.seed, R.night, R.tick], [5, 77, 1, 0], 'an older save starts a new week');
+  const R = resume(JSON.stringify(old), 77); eq([R.schema, R.seed, R.night, R.tick], [SCHEMA, 77, 1, 0], 'an older save starts a new week');
   eq(resume('not json', 78).seed, 78);
 });
 
@@ -1317,12 +1317,12 @@ t('M6b.4 a Tide at the house sits on the glass (no pour); evicted by the roof, t
   ok(apply(S, { k: 'pour', cell: cellOf(3, 4) })); eq(S.rains[0].cells, [cellOf(3, 4)], 'one cell'); ok(check(S, { k: 'pour', cell: 20 }), 'never empties');
 });
 
-t('M6b.5 night four\'s schedule: Ushers, Moth Choirs, one pair of Twins, two Tides, the first not before 30 s, all home by 230 s; nights 5 to 7 replay it', () => {
+t('M6b.5 night four\'s schedule: Ushers, Moth Choirs, one pair of Twins, two Tides, the first not before 30 s, all home by 230 s (night five has its own: the Weather)', () => {
   const N = scheduleFor(4);
   eq([N.filter((e) => e.type === 'Twins').length, N.filter((e) => e.type === 'The Tide').length], [1, 2]);
   ok(N.some((e) => e.type === 'Usher') && N.some((e) => e.type === 'Moth Choir'));
   ok(N.filter((e) => e.type === 'The Tide').every((e) => e.tick >= 900)); ok(N.every((e) => e.tick + e.cross <= 6900));
-  for (const n of [5, 6, 7]) eq(scheduleFor(n), N);
+  ok(JSON.stringify(scheduleFor(5)) !== JSON.stringify(N), 'night five is its own');
   const S = newWorld(3, 4); while (!S.over) { step(S); }
   eq(S.stats.sat, N.length + 1, 'every visitor sat (the Twins are two)');
   ok(S.visitorIds.every((id) => { const v = S.visitors[id]; return v.state === 'dormant' && v.born + (N.find((e) => e.tick === v.born) || {}).cross <= 6900; }), 'all timed to reach the house by 230 s');
@@ -1341,7 +1341,159 @@ t('M6b.8 the save (schema 5): a night closed in its middle with rain falling, a 
   apply(S, { k: 'pour', cell: cellOf(1, 3) }); watch(S, 3); eq(e.pay, [p.id], 'carrying'); // the Bone lies just outside the rain ok(S.rains.length && v.state === 'walk', 'rain and a Tide');
   const f = put(S, 'Fish', 5, 1); f.latch.soil = true; rainOn(S, [cellOf(5, 1)], S.tick + 1); watch(S, 1); ok(f.coatFish.length, 'a coat with Fish waiting');
   const str = save(S); const C = resume(str, 9);
-  eq(save(C), str, 'the saved string equals save(state) after a reload'); eq(C.schema, 5);
+  eq(save(C), str, 'the saved string equals save(state) after a reload'); eq(C.schema, SCHEMA);
+  const hs = [], hc = [];
+  for (let i = 0; i < 600; i++) { step(S); step(C); invariants(C); hs.push(hash(S)); hc.push(hash(C)); }
+  eq(hc, hs);
+});
+
+// ---------------------------------------------------------------- Night five: the Breath, Wind, The Weather
+import { gustLine, gustCells, gustMap, nextArrival } from '../src/sim/index.js';
+import { BREATH_NIGHT, GUST, GUST_RECOVERY, GLIDE, WHISTLE, WEATHER_EVERY, WEATHER_TELL, BROOD as BROOD5 } from '../src/sim/rules.js';
+const q5 = (seed = 1) => { const S = newWorld(seed, 5); S.schedule = []; S.tick = 700; return S; };
+const blowNow = (S, cell, dir) => { S.breath.readyAt = 0; ok(apply(S, { k: 'gust', cell, dir }), 'gust accepted'); };
+const settled = (S, id) => S.things[id].mode !== 'glide';
+
+t('N5.1 the breath is given at night five: refused on nights one to four; a cell on the board and one of four directions', () => {
+  for (const n of [1, 2, 3, 4]) { const S = newWorld(1, n); S.schedule = []; S.tick = 700; ok(!check(S, { k: 'gust', cell: 20, dir: 0 }), 'night ' + n); }
+  eq(BREATH_NIGHT, 5); const S = q5(); ok(check(S, { k: 'gust', cell: 20, dir: 0 }));
+  for (const d of [1, 2, 3]) ok(check(S, { k: 'gust', cell: 20, dir: d }));
+  ok(!check(S, { k: 'gust', cell: 20, dir: 4 }) && !check(S, { k: 'gust', cell: 20 }) && !check(S, { k: 'gust', cell: 56, dir: 0 }) && !check(S, { k: 'gust', cell: -1, dir: 1 }), 'on the board, four directions');
+  S.tick = 6900; ok(!check(S, { k: 'gust', cell: 20, dir: 0 }), 'not at dawn');
+});
+t('N5.1 a gust blows from the cell along its direction to the edge; 4 s before the next; not while the breath is sat on', () => {
+  eq(gustLine(cellOf(3, 4), 0), [cellOf(3, 4), cellOf(3, 3), cellOf(3, 2), cellOf(3, 1), cellOf(3, 0)], 'toward the house');
+  eq(gustLine(cellOf(3, 4), 1), [cellOf(3, 4), cellOf(3, 5), cellOf(3, 6), cellOf(3, 7)], 'away');
+  eq(gustLine(cellOf(2, 4), 2), [cellOf(2, 4), cellOf(1, 4), cellOf(0, 4)], 'left');
+  eq(gustLine(cellOf(5, 4), 3), [cellOf(5, 4), cellOf(6, 4)], 'right');
+  const S = q5(); ok(apply(S, { k: 'gust', cell: cellOf(3, 4), dir: 0 }));
+  const e = S.events.find((x) => x.t === 'gust'); eq([e.cells.length, e.until - S.tick, GUST], [5, GUST, 15]);
+  eq(gustMap(S)[cellOf(3, 2)], 0); eq(gustMap(S)[cellOf(4, 2)], -1);
+  eq([GUST_RECOVERY, S.breath.readyAt], [120, 820]);
+  S.tick = 819; ok(!check(S, { k: 'gust', cell: 20, dir: 0 }), 'recovering'); S.tick = 820; ok(check(S, { k: 'gust', cell: 20, dir: 0 }), 'ready');
+  S.tools.breath.sat = [999]; ok(!check(S, { k: 'gust', cell: 20, dir: 0 }), 'sat on');
+});
+t('N5.1 a gust is not a throw: not in the sky\'s draft, no flight, no throw counted; logged with its direction', () => {
+  const S = q5(); apply(S, { k: 'gust', cell: 20, dir: 2 });
+  eq([S.draft.length, S.flights.length, S.stats.throws, S.stats.gusts, S.log.tonight[0].k, S.log.tonight[0].cell, S.log.tonight[0].dir], [0, 0, 0, 1, 'gust', 20, 2]);
+});
+t('N5.2 a Thing on the line touches Wind once for that gust; one off the line does not; a new gust is a new contact', () => {
+  const S = q5(); const b = put(S, 'Bone', 3, 3), off = put(S, 'Bone', 4, 3); for (const x of [b, off]) x.latch.soil = true;
+  blowNow(S, cellOf(3, 5), 0); watch(S, GUST + 5);
+  eq(becameBy(b.id, 'Wind').length, 1); eq(evs.filter((x) => x.t === 'whistle').length, 1, 'once for the gust');
+  eq(off.variant, '', 'off the line');
+  S.tick = S.breath.readyAt; blowNow(S, cellOf(3, 5), 0); watch(S, 3); eq(evs.filter((x) => x.t === 'whistle' && x.id === b.id).length, 1, 'a new gust whistles again');
+});
+t('N5.2 a walker that walks onto the line while the gust lives touches Wind there; Things on Salt do not change', () => {
+  const S = q5(); const w = walkerAt(S, 3, 3); watch(S, 18); ok(cellAt(w.x, w.z) === cellOf(3, 3), 'not yet on the line'); // a walker 3 ticks from row 2
+  blowNow(S, cellOf(3, 2), 2); watch(S, GUST);
+  ok(becameBy(w.id, 'Wind').length === 1 || w.variant === 'Tumbler', 'it walked into the gust');
+  const S2 = q5(); const bone = put(S2, 'Bone', 3, 6); bone.latch.soil = true; apply(S2, { k: 'press', cell: bone.cell }); // Salt on 3,6 and round it
+  const e = put(S2, 'Egg', 2, 6); e.latch.soil = true;
+  blowNow(S2, cellOf(2, 6), 3); watch(S2, GUST + 2); eq([e.variant, e.mode], ['', 'rest'], 'an Egg on Salt stays as it is');
+});
+t('N5.3 Tuber + Wind: a Rolling Spud (same id) rolls down the gust line and hits the first visitor it meets; that visitor lays', () => {
+  const S = q5(); const p = put(S, 'Tuber', 3, 6); p.latch.soil = true;
+  const near = usherAt(S, 'Usher', 3, 3), far = usherAt(S, 'Usher', 3, 1);
+  blowNow(S, cellOf(3, 6), 0); watch(S, 60);
+  eq(p.variant, 'Rolling Spud'); ok(evs.some((x) => x.t === 'lay' && x.visitor === near.id), 'the first visitor lays');
+  ok(!evs.some((x) => x.t === 'lay' && x.visitor === far.id), 'it stops there'); eq([p.mode, Math.abs(p.cell - cellOf(3, 3)) <= 8], ['rest', true]);
+  const S2 = q5(); const p2 = put(S2, 'Tuber', 1, 5); p2.latch.soil = true; blowNow(S2, cellOf(1, 5), 3); ok(until(S2, () => settled(S2, p2.id), 200)); eq([p2.cell, p2.mode], [cellOf(6, 5), 'rest'], 'no visitor: to the end of the line');
+});
+t('N5.3 Fish + Wind: a Flying Fish glides to the end of the gust over everything and lands as an Egg (same id, Slick)', () => {
+  const S = q5(); const f = put(S, 'Fish', 3, 7); f.latch.soil = true;
+  const fence = put(S, 'Bone', 3, 4); fence.latch.soil = true; makeFixture(S, fence, BECOME.Bone.Soil, 'Soil'); // a Rib Fence across the column
+  const u = usherAt(S, 'Usher', 3, 5);
+  blowNow(S, cellOf(3, 7), 0); watch(S, 3); eq([f.variant, f.mode], ['Flying Fish', 'glide']);
+  ok(until(S, () => settled(S, f.id), 200)); eq([f.cell, f.fam, f.traits], [cellOf(3, 0), 'Egg', ['Slick']]);
+  ok(u.stack.length === 3, 'it hit nothing');
+});
+t('N5.3 Plant + Wind: Forwarding Addresses: the Plant and two new seedlings land on the next three cells downwind, one brood budget', () => {
+  const S = q5(); const pl = put(S, 'Plant', 0, 3); pl.latch.soil = true; pl.age = 1;
+  const born = S.stats.born; blowNow(S, cellOf(0, 3), 3); watch(S, 120);
+  const e = evs.find((x) => x.t === 'addresses'); eq(e.kids.length, 2); eq(S.stats.born, born + 2);
+  const all = [pl.id].concat(e.kids).map((id) => S.things[id]);
+  eq(all.map((k) => k.cell).sort((a, b) => a - b), [cellOf(1, 3), cellOf(2, 3), cellOf(3, 3)]);
+  ok(all.every((k) => k.fam === 'Plant' && k.variant === '' && k.root === pl.root), 'three Plants, one root'); eq(S.brood[pl.root], BROOD5 - 2);
+});
+t('N5.3 Walker + Wind: a Tumbler rolls through visitors as one impact (each lays once), then curls into an Egg at the end of the gust', () => {
+  const S = q5(); const w = put(S, 'Plant', 1, 7); w.latch.soil = true; S.things[w.id].fam = 'Walker'; w.settle = 99999;
+  const a = usherAt(S, 'Usher', 1, 5), b = usherAt(S, 'Usher', 1, 2);
+  blowNow(S, cellOf(1, 7), 0); watch(S, 3); eq(w.variant, 'Tumbler');
+  ok(until(S, () => settled(S, w.id), 200)); watch(S, 1);
+  eq([a.stack.length, b.stack.length], [2, 2], 'each laid once'); eq([w.fam, w.traits.indexOf('Legged') >= 0], ['Egg', true]);
+});
+t('N5.3 Egg + Wind: a Runaway Button rolls on its edge to the end of the gust and hits nothing', () => {
+  const S = q5(); const e = put(S, 'Egg', 6, 2); e.latch.soil = true; const u = usherAt(S, 'Usher', 4, 2);
+  blowNow(S, cellOf(6, 2), 2); watch(S, 3); eq(e.variant, 'Runaway Button');
+  ok(until(S, () => settled(S, e.id), 200)); eq([e.cell, e.fam, u.stack.length], [cellOf(0, 2), 'Egg', 3]);
+});
+t('N5.3 Bone + Wind: The Whistling Finger: every visitor in its row stops and looks 4 s, once per gust; it stays on its cell', () => {
+  const S = q5(); const b = put(S, 'Bone', 0, 4); b.latch.soil = true;
+  const u = usherAt(S, 'Usher', 5, 4), other = usherAt(S, 'Usher', 5, 6); u.speed = 1000; other.speed = 1000;
+  blowNow(S, cellOf(0, 6), 0); watch(S, 3);
+  eq([b.variant, b.cell], ['The Whistling Finger', cellOf(0, 4)]); eq(WHISTLE, 120);
+  const z0 = u.z; watch(S, 100); eq(u.z, z0, 'it stands looking'); ok(other.z !== 6 * U + U / 2, 'the visitor in another row walks on');
+});
+t('N5.3 Rooting: cannot be blown, but Wind still transforms it', () => {
+  const S = q5(); const p = put(S, 'Tuber', 2, 5, { traits: ['Rooting'] }); p.latch.soil = true;
+  blowNow(S, cellOf(2, 5), 0); watch(S, 30); eq([p.variant, p.cell, p.mode], ['Rolling Spud', cellOf(2, 5), 'rest']);
+});
+t('N5.3 the Wind rows are real: no Wind stub left', () => {
+  for (const f of ['Tuber', 'Fish', 'Plant', 'Walker', 'Egg', 'Bone']) ok(BECOME[f].Wind.op !== 'stub', f);
+  ok(!STUBS.some((s) => /\/Wind: /.test(s)), 'STUBS'); ok(!STUBS.some((s) => /last gust/.test(s)), 'the Lifeboat stub is gone');
+});
+t('N5.3 a Lifeboat Egg follows the last gust that crossed it (it is not tipped into a Runaway Button); else it drifts toward the sill', () => {
+  const S = q5(); const e = put(S, 'Egg', 2, 4); e.latch.soil = true; e.variant = 'Lifeboat Egg';
+  rainOn(S, [cellOf(2, 4), cellOf(3, 4), cellOf(4, 4)]);
+  blowNow(S, cellOf(2, 4), 3); watch(S, 130);
+  ok(evs.some((x) => x.t === 'sail' && x.id === e.id), 'sails'); eq(e.variant, 'Lifeboat Egg', 'still a boat'); eq(e.cell, cellOf(4, 4), 'two drifts to the right');
+});
+t('N5.4 The Weather: carries Plant, Plant, Fish, wants the breath; every 10 s it gusts from the cell in front of it toward the house, with a 2 s tell', () => {
+  const S = q5(); const v = usherAt(S, 'The Weather', 3, 6);
+  eq([v.kind, v.want, v.stack.map((i) => S.things[i].fam)], ['weather', 'breath', ['Plant', 'Plant', 'Fish']]);
+  const p = put(S, 'Tuber', 3, 4); p.latch.soil = true;
+  watch(S, WEATHER_EVERY - WEATHER_TELL + 1); ok(evs.some((x) => x.t === 'weatherTell' && x.at - x.tick === WEATHER_TELL), 'the tell, 2 s ahead'); ok(!evs.some((x) => x.t === 'gust'));
+  watch(S, WEATHER_TELL + 2); const g = evs.find((x) => x.t === 'gust'); ok(g, 'a gust');
+  eq([g.by, g.dir, g.cells[0]], [v.id, 0, cellOf(3, 5)]); eq(p.variant, 'Rolling Spud', 'the potato in its column is blown at the house');
+  ok(until(S, () => settled(S, p.id), 200)); eq(p.cell, cellOf(3, 0));
+});
+t('N5.4 a Weather\'s husk is a weathervane: it shows where the next visitor will enter', () => {
+  const S = q5(); S.schedule = [{ tick: 900, type: 'Usher', col: 6, cross: 2000 }, { tick: 1500, type: 'Usher', col: 2, cross: 2000 }];
+  const v = usherAt(S, 'The Weather', 3, 5); const s1 = striker(S);
+  for (let i = 0; i < 3; i++) { S.tick += 20; lay(S, v, s1, cellOf(3, 6)); } unJar(S, s1);
+  eq(v.state, 'husk'); eq(nextArrival(S), { tick: 900, col: 6, type: 'Usher' }); S.tick = 900; eq(nextArrival(S).col, 2);
+  S.tick = 2000; eq(nextArrival(S), null);
+});
+t('N5.4 a Weather at the house sits on the breath; evicted by the roof, the breath comes back Bent: it blows both ways along the line', () => {
+  const S = q5(); const v = usherAt(S, 'The Weather', 3, 0); v.speed = 3000;
+  watch(S, 30); eq([v.state, S.tools.breath.sat], ['sit', [v.id]]); ok(!check(S, { k: 'gust', cell: 20, dir: 0 }), 'out of use');
+  for (let i = 0; i < 3 && v.state === 'sit'; i++) { S.throwReadyAt = 0; apply(S, { k: 'throw', from: 'sack', roof: true }); watch(S, 30); }
+  eq([v.state, S.breath.bent], ['gone', true]);
+  blowNow(S, cellOf(3, 4), 0); eq(S.gusts[0].parts.length, 2); eq(gustCells(cellOf(3, 4), 0, true).sort((a, b) => a - b), [3, 10, 17, 24, 31, 38, 45, 52]);
+  const a = put(S, 'Egg', 3, 6), b = put(S, 'Egg', 3, 2); a.latch.soil = b.latch.soil = true; S.gusts = []; S.tick = S.breath.readyAt;
+  blowNow(S, cellOf(3, 4), 0); ok(until(S, () => settled(S, a.id) && settled(S, b.id) && a.mode === 'rest', 200));
+  eq([a.cell, Math.trunc(b.cell / 7)], [cellOf(3, 7), 0], 'one blown away from the house, one toward it (row 0; the door\'s cell holds the roof\'s potatoes)');
+});
+t('N5.5 night five\'s schedule: Ushers, a Moth Choir, the Twins, a Tide and two Weathers, the first not before 30 s, all home by 230 s; nights 6 and 7 replay it', () => {
+  const N = scheduleFor(5);
+  eq(N.filter((e) => e.type === 'The Weather').length, 2); ok(N.filter((e) => e.type === 'The Weather').every((e) => e.tick >= 900));
+  ok(['Usher', 'Moth Choir', 'Twins', 'The Tide'].every((k) => N.some((e) => e.type === k))); ok(N.every((e) => e.tick + e.cross <= 6900));
+  for (const n of [6, 7]) eq(scheduleFor(n), N);
+  const S = newWorld(3, 5); let gusts = 0; while (!S.over) { step(S); for (const e of S.events) if (e.t === 'gust') gusts++; }
+  eq(S.stats.sat, N.length + 1, 'every visitor sat (the Twins are two)'); ok(gusts >= 10, 'the Weathers gusted: ' + gusts);
+});
+t('N5.6 dawn: what is still gliding comes down where it is before the Time step; nothing is lost', () => {
+  const S = q5(); const f = put(S, 'Fish', 3, 7); f.latch.soil = true; S.tick = 6895; blowNow(S, cellOf(3, 7), 0);
+  watch(S, 6); invariants(S); ok(f.mode !== 'glide', 'down'); eq(S.gusts.length, 0);
+  S.tick = 7199; step(S); step(S, [{ k: 'next' }]); eq([S.night, S.breath.readyAt >= 0], [6, true]);
+});
+t('N5.6 the save (schema 6): a night closed with a gust blowing, Things gliding and a Weather about to gust comes back the same; the next 600 ticks match', () => {
+  const S = q5(); const v = usherAt(S, 'The Weather', 2, 6); v.speed = 300;
+  const p = put(S, 'Tuber', 4, 7), e = put(S, 'Egg', 4, 5), pl = put(S, 'Plant', 4, 3); for (const x of [p, e, pl]) x.latch.soil = true;
+  blowNow(S, cellOf(4, 7), 0); watch(S, 4); ok(S.gusts.length && S.thingIds.some((id) => S.things[id].mode === 'glide'), 'a gust and gliders');
+  const str = save(S); const C = resume(str, 9);
+  eq(save(C), str); eq(C.schema, 6);
   const hs = [], hc = [];
   for (let i = 0; i < 600; i++) { step(S); step(C); invariants(C); hs.push(hash(S)); hc.push(hash(C)); }
   eq(hc, hs);

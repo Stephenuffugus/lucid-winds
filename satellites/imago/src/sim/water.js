@@ -128,8 +128,11 @@ export function boatStep(S) {
       if (!t.driftAt) { t.driftAt = S.tick + DRIFT; continue; }
       if (S.tick < t.driftAt) continue;
       t.driftAt = S.tick + DRIFT;
-      if (rowOf(t.cell) === 0) continue; // at the sill
-      const to = t.cell - COLS;
+      // night five: it follows the last gust that crossed it (t.sail, wind.js), else it drifts toward the sill; at the edge it stays
+      const dc = t.sail === 2 ? -1 : t.sail === 3 ? 1 : 0, dr = t.sail === 1 ? 1 : t.sail >= 2 ? 0 : -1;
+      const nc = colOf(t.cell) + dc, nr = rowOf(t.cell) + dr;
+      if (nc < 0 || nc >= COLS || nr < 0 || nr >= ROWS) continue;
+      const to = cellOf(nc, nr);
       if (S.occ[to] !== 0) continue; // something rests in front: it waits for the next drift
       const from = t.cell;
       S.occ[from] = 0;

@@ -5,6 +5,7 @@ import { addTrait, ev, newThing, activeCount } from './world.js';
 import { findCell, restAt, placeOrParcel, arrive, duskParcel } from './place.js';
 import { draw } from './rng.js';
 import { coat, ashore } from './water.js';
+import { windBecome } from './wind.js';
 
 // M6a: a cell covered by Salt (Bone + Press). Nothing resting on it changes or ages; legs will not cross it (movers.js).
 export const salted = (S, cell) => { const g = cell >= 0 ? S.ter[cell] : null; return !!g && g.k === 'fix' && !!S.things[g.id].fix && S.things[g.id].fix.effect === 'salt'; };
@@ -126,6 +127,7 @@ export function become(S, t, contact) {
     ev(S, { t: 'excuses', id: t.id, kids: kids.map((k) => k.id) });
     return true;
   }
+  if (row.op === 'blow' || row.op === 'addresses' || row.op === 'whistle') return windBecome(S, t, row); // night five (wind.js)
   if (row.op === 'coat') return coat(S, t, row.n) ? (morphTo(S, t, 'Fish', 'Fish in a Coat', contact), true) : false; // Fish + Water (water.js)
   if (row.op === 'hatch') {
     const others = FAMS.filter((f) => f !== 'Egg');

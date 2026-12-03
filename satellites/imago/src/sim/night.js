@@ -7,6 +7,7 @@ import { become, unfix, onSalt } from './contacts.js';
 import { ev } from './world.js';
 import { ashore, waterDawn } from './water.js';
 import { spillStep } from './containers.js';
+import { windDawn } from './wind.js';
 
 export function phaseOf(tick) {
   return tick >= PHASE.dawn ? 'dawn' : tick >= PHASE.small ? 'small' : tick >= PHASE.visit ? 'visit' : 'dusk';
@@ -18,7 +19,7 @@ export function toSack(S, t) {
   if (t.cell >= 0 && S.occ[t.cell] === t.id) S.occ[t.cell] = 0;
   t.owner = { k: 'sack' };
   t.mode = 'wait'; t.cell = -1; t.tx = -1; t.tz = -1; t.parked = false; t.follow = null;
-  t.latch = { soil: false, water: false, light: false, gust: false }; // as a fresh rest will have them when it comes out
+  t.latch = { soil: false, water: false, light: false, gust: 0 }; // as a fresh rest will have them when it comes out
   S.sack.push(t.id);
   S.sack.sort((a, b) => a - b); // oldest (lowest id) first
 }
@@ -26,6 +27,7 @@ export function toSack(S, t) {
 // visitors become dormant tokens.
 export function dawn(S) {
   // what rests on Salt does not take the dawn's Time step, though the Salt itself curls up first (M6a; handoff: an Egg on Salt waits for ever)
+  windDawn(S); // night five: what is gliding comes down where it is, before anything else at dawn
   const kept = new Set(S.thingIds.filter((id) => onSalt(S, S.things[id])));
   for (const id of S.thingIds) { const t = S.things[id]; if (t.fix && t.fix.until > 0) unfix(S, t); }
   let home = 0;
@@ -74,6 +76,7 @@ export function nextNight(S) {
   S.glass.readyAt = Math.max(0, back(S.glass.readyAt)); S.glass.at = -1; S.glass.cell = -1;
   for (const r of S.rains) if (r.fish) S.glass.drunk = r.fish;
   S.rains = [];
+  S.gusts = []; S.breath.readyAt = Math.max(0, back(S.breath.readyAt)); S.breath.at = -1; S.breath.cell = -1; // night five
   S.finger.readyAt = Math.max(0, back(S.finger.readyAt)); S.finger.at = -1; S.finger.cell = -1; S.finger.id = 0;
   const cy = S.tools.shelf.cycle;
   if (cy) cy.at = Math.max(0, back(cy.at));

@@ -61,7 +61,7 @@ function baseInvariants(S) {
   for (const id of S.thingIds) {
     const t = S.things[id];
     if (t.owner.k === 'in' && !S.visitors[t.owner.at] && !S.things[t.owner.at]) throw new Error(`#${id} inside nothing`);
-    if (t.owner.k === 'world' && t.mode === 'walk') own(id, 'walking');
+    if (t.owner.k === 'world' && (t.mode === 'walk' || t.mode === 'glide')) own(id, t.mode === 'glide' ? 'gliding' : 'walking'); // night five: blown
     if (!seen.has(id)) throw new Error(`#${id} (${t.fam}, owner ${JSON.stringify(t.owner)}, mode ${t.mode}) is nowhere at tick ${S.tick}`);
     if (!(Number.isInteger(t.x) && Number.isInteger(t.z) && Number.isInteger(t.age) && Number.isInteger(t.gen) && Number.isInteger(t.epTicks))) for (const k of ['x', 'z', 'age', 'gen', 'epTicks']) if (!Number.isInteger(t[k])) throw new Error(`#${id}.${k} = ${t[k]}`);
     const tr = t.traits;

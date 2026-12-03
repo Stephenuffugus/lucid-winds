@@ -7,6 +7,7 @@ import { release } from './containers.js';
 import { bendLamp, litMap } from './light.js';
 import { echoFootprint } from './echo.js';
 import { breathMap, bendGlass } from './water.js';
+import { bendBreath } from './wind.js';
 
 export function footprint(gen, cell) {
   const c0 = colOf(cell), r0 = rowOf(cell), out = [];
@@ -68,6 +69,7 @@ export function lay(S, v, striker, intended) {
       if (v.want === 'lamp') bendLamp(S);
       if (v.want === 'latch') bendLatch(S);
       if (v.want === 'glass') bendGlass(S); // M6b
+      if (v.want === 'breath') bendBreath(S); // night five
     } else {
       v.state = 'husk';
       ev(S, { t: 'husk', visitor: v.id });

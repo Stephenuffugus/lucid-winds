@@ -37,7 +37,7 @@ function spawnOne(S, e, speedIn) {
   const speed = speedIn || (e.cross > 0 ? speedFor(len, e.cross) : def.speed);
   const v = { id, type: e.type, stack: [], want: def.want, x, z, col: e.col, speed, cross: e.cross || 0,
     kind: def.kind, solid: def.kind !== 'moths', seen: 0, state: 'walk', layAt: 0, size: 0, slowUntil: 0, tx: -1, tz: -1, born: S.tick,
-    twin: 0, captive: 0, hitAt: -1, reachUntil: 0, reachFrom: -1, heldUntil: 0, smell: null, smelled: [] }; // M6b: a Bloom's detour // M6a: the Twins' pair, captive, last hit, reach; The Apology's hold
+    twin: 0, captive: 0, hitAt: -1, reachUntil: 0, reachFrom: -1, heldUntil: 0, smell: null, smelled: [], blowAt: 0, lookUntil: 0 }; // M6b: a Bloom's detour // M6a: the Twins' pair, captive, last hit, reach; The Apology's hold
   S.visitors[id] = v;
   S.visitorIds.push(id);
   for (const fam of def.stack) v.stack.push(newThing(S, fam, { owner: { k: 'in', at: id } }).id);
