@@ -819,6 +819,49 @@
   }
   html:not(.look-classic) #lead-shelf{margin:18px 0 6px}
 
+
+  /* ===== THE THREE SHELVES (3 Dec 2026, behind ?shelves=1) ==========
+     Ready to play first, In development second, the back room off the
+     page. Nothing here applies without the flag: every rule hangs off a
+     container the flag alone creates. */
+  #sws-sh{margin:8px 0 6px}
+  #sws-sh h2.arcade-h{margin:26px 0 12px}
+  #sws-sh h2.arcade-h.first{margin-top:14px;font-size:1.6rem}
+  #sws-sh h2.arcade-h.small{font-size:1.08rem;margin-top:22px}
+  #sws-sh h2.arcade-h span{display:block;margin-top:2px;font-size:.86rem}
+  .sws-front{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sws-front .card{border-radius:14px}
+  .sws-front .card .body{padding:10px 12px 12px}
+  html:not(.look-classic) .sws-front .card .nm{font-size:15.5px}
+  .sws-front .card .ds{font-size:12.5px;line-height:1.4;-webkit-line-clamp:3;margin-top:4px}
+  .sws-front .kind,.sws-front .info-btn{display:none}
+  .sws-more{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+  .sws-dev{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+  @media (max-width:719px){ .sws-more .kind{display:none} }
+  .grid > h3.sws-split:first-child{border-top:0;margin-top:4px;padding-top:0}
+  .grid > h3.sws-split{grid-column:1/-1;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);
+    font:600 1.02rem var(--disp);color:var(--cream);letter-spacing:.005em;text-transform:none}
+  .sws-dev > .sws-hid{display:none}
+  .sws-showall{display:block;width:100%;min-height:52px;margin:12px 0 4px;padding:12px;border-radius:12px;
+    background:transparent;border:1px solid var(--line);color:var(--leaf);font:inherit;font-weight:700;cursor:pointer}
+  .sws-showall:hover,.sws-showall:focus-visible{border-color:var(--leaf)}
+  @media (min-width:720px){
+    .sws-front{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+    .sws-more{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+    .sws-dev{grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:12px}
+    html:not(.look-classic) .sws-front .card .nm{font-size:17px}
+    .sws-front .card .ds{font-size:13.5px}
+  }
+  /* a found card says which shelf it is on */
+  .card .sh-of{margin-top:5px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .card .sh-of.ready{color:var(--leaf)}
+  .card .sh-of.back{color:var(--muted-dim)}
+  /* the back room: one quiet line at the very bottom */
+  #sws-backroom{text-align:center;margin:4px 0 26px}
+  #sws-backroom > button{background:none;border:0;color:var(--muted-dim);font:inherit;font-size:13px;
+    text-decoration:underline;text-underline-offset:3px;min-height:48px;padding:0 14px;cursor:pointer}
+  #sws-backroom ul{list-style:none;margin:0 auto;padding:0;max-width:420px;text-align:left;columns:2;column-gap:18px}
+  #sws-backroom li a{display:flex;align-items:center;min-height:44px;color:var(--muted);font-size:14px;text-decoration:underline;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -1694,6 +1737,39 @@ function devMarked(g, isFeat){
   return DEV_MARK.indexOf(isFeat ? g.nm : g[1]) >= 0;
 }
 window.swsDevMarked = devMarked;
+/* ── THE THREE SHELVES (3 Dec 2026), behind a flag ──────────────────────
+   ?shelves=1 turns it on for this browser (remembered in localStorage
+   sws_shelves), ?shelves=0 forgets it. Without the flag nothing below runs
+   and the page is the page it was. With it, /portal/shelves.json (lists of
+   slugs: ready, dev, back) lays the arcade out as Ready to play, then In
+   development, with the back room off the page behind one link at the
+   bottom. A slug is the one the 3 Dec audit used: the folder under
+   /satellites/ (plus --<file> for a second page in one folder), play-<id>
+   for a garden game, else the last part of the address. A listed game no
+   shelf names sits In development. Nothing leaves the catalogue: search
+   still finds every game and says which shelf it is on. */
+window._swsShelvesOn = (function(){
+  var m = /[?&]shelves=([01])(?:&|$)/.exec(location.search);
+  try{
+    if(m){ if(m[1]==='1') localStorage.setItem('sws_shelves','1'); else localStorage.removeItem('sws_shelves'); }
+    return localStorage.getItem('sws_shelves') === '1';
+  }catch(e){ return !!(m && m[1]==='1'); }
+})();
+var SWS_SHELF = null;      /* slug -> 'ready' | 'dev' | 'back', once shelves.json is in */
+var SWS_SHELF_IX = {};     /* slug -> its place in its list */
+function swsSlugOf(g, feat){
+  if(!feat) return 'play-' + g[0];
+  var url = String(g.url || ''), m = url.match(/^\/satellites\/([^\/?]+)\/?([^?]*)/);
+  if(m) return m[1] + (m[2] && m[2] !== 'index.html' ? '--' + m[2].replace(/\.html$/, '') : '');
+  var u = url.replace(/^https?:\/\//, '').split('?')[0].replace(/\/$/, '');
+  return (u.split('/').filter(Boolean).pop() || u).replace(/\.html$/, '');
+}
+function swsShelfOf(g, feat){
+  if(!SWS_SHELF) return null;
+  return SWS_SHELF[swsSlugOf(g, feat)] || 'dev';
+}
+window._swsShelfOf = swsShelfOf;
+var SWS_SHELF_NAME = { ready:'Ready to play', dev:'In development', back:'Back room' };
 function card(g, isFeat){
   // Garden games with a 6th array slot are EXTERNAL apps (own origin) that
   // open in a new tab, not /play/ shells. 7th slot is their custom thumb.
@@ -1705,6 +1781,9 @@ function card(g, isFeat){
   var soon = isFeat ? !!g.soon : g[4]==="soon";
   var beta = isFeat ? !!g.beta : g[4]==="beta";
   var devmark = !beta && devMarked(g, isFeat);   /* badge only, never the gate */
+  /* shelves flag: a game on the Ready shelf is ready, so no badge and no tester gate */
+  var shOf = swsShelfOf(g, isFeat);
+  if(shOf === 'ready'){ beta = false; devmark = false; }
   var hub = isFeat && g.hub;
   /* ⛔ 2026-08-16: PLAY NOW was on almost every card, which meant it said
      nothing except that this is a game, on a page made entirely of games. Two
@@ -1757,6 +1836,7 @@ function card(g, isFeat){
     ? '<span class="kind">'+kindName.split(' & ')[0]+'</span>' : '';
   var inner = '<div class="shot">'+badge+favBtn+infoBtn+shot+kindChip+'</div>'+
     '<div class="body"><div class="nm">'+nm+'</div><div class="ds" onclick="return swsDescTap(event,this)">'+ds+'</div>'+
+    ((shOf && window._swsShowShelf) ? '<div class="sh-of '+shOf+'">'+SWS_SHELF_NAME[shOf]+'</div>' : '')+
     (soon ? '<div class="soon-cta">COMING SOON</div>' : '')+'</div>';
   if (soon) {
     // A real button with a friendly tap response, not a dead grayed tile.
@@ -1978,7 +2058,120 @@ function shelf(title, sub, items, opts){
       body+
     '</div></div></section>';
 }
+/* the three shelves (flag only): fetch, then paint under the search box */
+function swsAllRows(){
+  return FEATURED.map(function(g){ return {g:g, feat:true}; })
+    .concat(GAMES.map(function(g){ return {g:g, feat:false}; }));
+}
+function swsShelvesBoot(){
+  var box = document.getElementById('sws-sh');
+  if(!box){
+    box = document.createElement('div'); box.id = 'sws-sh';
+    var fg = document.getElementById('find-game');
+    if(fg && fg.parentNode) fg.parentNode.insertBefore(box, fg.nextSibling);
+    else { var sh = document.getElementById('shelves'); if(sh && sh.parentNode) sh.parentNode.insertBefore(box, sh); }
+  }
+  var fail = function(){
+    if(window._swsShelvesFailed) return;
+    window._swsShelvesFailed = true; SWS_SHELF = null;
+    if(box.parentNode) box.parentNode.removeChild(box);
+    renderShelves(); _lwLazyBoot();
+  };
+  try{
+    fetch('/portal/shelves.json?t=' + Date.now(), { cache:'no-store' })
+      .then(function(r){ if(!r.ok) throw new Error('shelves.json ' + r.status); return r.json(); })
+      .then(function(j){
+        if(!j || !j.ready || !j.ready.length) throw new Error('shelves.json has no ready list');
+        var map = {};
+        ['ready','dev','back'].forEach(function(k){
+          (j[k] || []).forEach(function(s, i){ if(typeof s === 'string' && !map[s]){ map[s] = k; SWS_SHELF_IX[s] = i; } });
+        });
+        SWS_SHELF = map;
+        swsPaintShelves(box);
+        swsPaintBackRoom();
+        if(window._swsFam) _swsFam();
+        var eh = document.querySelector('#everything-h span');
+        if(eh) eh.textContent = eh.textContent.replace('A to Z', 'ready first');
+        if(window._catBooted){ var q = document.getElementById('gsearch'); if(q && q.value.trim()) searchGames(q.value); else renderGarden(window._swsCat || 'all'); }
+        _lwLazyBoot();
+      })['catch'](fail);
+  }catch(e){ fail(); }
+}
+/* every row on one shelf, in that shelf's own order (games no shelf names go last, catalogue order) */
+function swsShelfItems(k){
+  var out = swsAllRows().filter(function(it){
+    if(it.feat && it.g.hub) return false;   /* the flagship has its own gold section on the page */
+    if(it.feat ? it.g.soon : it.g[4] === 'soon') return k === 'dev' && swsShelfOf(it.g, it.feat) === 'dev';
+    return swsShelfOf(it.g, it.feat) === k;
+  });
+  out.forEach(function(it, i){ var s = swsSlugOf(it.g, it.feat); it.ix = (s in SWS_SHELF_IX && SWS_SHELF[s] === k) ? SWS_SHELF_IX[s] : 100000 + i; });
+  out.sort(function(a, b){ return a.ix - b.ix; });
+  return out;
+}
+function swsCards(items){ window._swsHideKind = null; window._swsShowShelf = false;
+  return items.map(function(it){ return card(it.g, it.feat); }).join(''); }
+function swsPaintShelves(box){
+  var ready = swsShelfItems('ready'), dev = swsShelfItems('dev');
+  var front = ready.slice(0, 12), more = ready.slice(12);
+  box.innerHTML =
+    '<h2 class="arcade-h first">Ready to play</h2>' +
+    '<div class="sws-front">' + swsCards(front) + '</div>' +
+    (more.length ? '<h2 class="arcade-h small">More ready to play</h2><div class="sws-more">' + swsCards(more) + '</div>' : '') +
+    (dev.length ? '<h2 class="arcade-h">In development<span>Still being made. Try them and tell us.</span></h2>' +
+      '<div class="sws-dev" id="sws-dev"></div>' +
+      '<button type="button" class="sws-showall" id="sws-showall" aria-expanded="false">Show all ' + dev.length + '</button>' : '');
+  if(!dev.length) return;
+  var grid = document.getElementById('sws-dev'), btn = document.getElementById('sws-showall'), open = false;
+  /* shut: only the first row shows; open: every card */
+  function fit(){
+    var kids = grid.children, top = null;
+    for(var i = 0; i < kids.length; i++) kids[i].classList.remove('sws-hid');
+    if(open) return;
+    for(var j = 0; j < kids.length; j++){
+      if(top === null) top = kids[j].offsetTop;
+      else if(kids[j].offsetTop > top + 4) kids[j].classList.add('sws-hid');
+    }
+  }
+  grid.innerHTML = swsCards(dev.slice(0, 12));
+  fit();
+  btn.addEventListener('click', function(){
+    open = !open;
+    if(open && grid.children.length < dev.length) grid.insertAdjacentHTML('beforeend', swsCards(dev.slice(grid.children.length)));
+    fit(); _lwLazyBoot();
+    btn.textContent = open ? 'Show fewer' : 'Show all ' + dev.length;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if(!open && grid.scrollIntoView) grid.scrollIntoView({ block:'nearest' });
+    try{ gtag('event', 'portal_shelf_dev', { open: open ? 1 : 0 }); }catch(e){}
+  });
+  var rt = 0;
+  window.addEventListener('resize', function(){ clearTimeout(rt); rt = setTimeout(fit, 150); });
+}
+/* the back room: not on the page, one quiet link at the very bottom */
+function swsPaintBackRoom(){
+  var back = swsShelfItems('back'), old = document.getElementById('sws-backroom');
+  if(old) old.parentNode.removeChild(old);
+  if(!back.length) return;
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  var el = document.createElement('div'); el.id = 'sws-backroom';
+  el.innerHTML = '<button type="button" aria-expanded="false">The back room (' + back.length + ')</button>' +
+    '<ul hidden>' + back.map(function(it){
+      var g = it.g, nm = it.feat ? g.nm : g[1];
+      var url = it.feat ? g.url : (g[5] || (SHELL_BASE + g[0] + '.html'));
+      var ext = !it.feat && !!g[5];
+      return '<li><a href="' + esc(url) + '"' + (ext ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + esc(nm) + '</a></li>';
+    }).join('') + '</ul>';
+  var ft = document.querySelector('.wrap > footer');
+  if(ft && ft.parentNode) ft.parentNode.insertBefore(el, ft.nextSibling); else document.body.appendChild(el);
+  var b = el.querySelector('button'), ul = el.querySelector('ul');
+  b.addEventListener('click', function(){
+    var on = ul.hasAttribute('hidden');
+    if(on) ul.removeAttribute('hidden'); else ul.setAttribute('hidden', '');
+    b.setAttribute('aria-expanded', on ? 'true' : 'false');
+  });
+}
 function renderShelves(){
+  /* shelves flag: the three shelves replace Start here, New and Made by the studio */
+  if (window._swsShelvesOn && !window._swsShelvesFailed) { swsShelvesBoot(); return; }
   var host = document.getElementById("shelves");
   if (!host) return;
   /* shipped, not in progress. A shelf called New full of IN DEVELOPMENT
@@ -2022,6 +2215,7 @@ function renderShelves(){
 
 function renderGarden(cat){
   window._swsCat = cat;
+  window._swsShowShelf = false;
   // Studio satellites (non-hub FEATURED) are the "newest" games. They show
   // in the garden under the New tab (and All) instead of a separate strip at
   // the top, so the newest games mix in with the rest like the rest.
@@ -2064,11 +2258,28 @@ function renderGarden(cat){
   // merged into ONE A-Z list per tab so every game is easy to find.
   var items = sats.map(function(g){return {g:g,feat:true,nm:(g.nm||"")};})
     .concat(list.map(function(g){return {g:g,feat:false,nm:(g[1]||"")};}));
+  /* shelves flag: the In Development tab is the In development shelf */
+  if(SWS_SHELF && cat==="indev"){
+    items=swsShelfItems('dev').filter(function(it){ return !(it.feat && it.g.hub); })
+      .map(function(it){ return {g:it.g,feat:it.feat,nm:(it.feat?it.g.nm:it.g[1])||""}; });
+  }
   /* an active vibe chip narrows any tab (verified facets only) */
   if(window._swsVibe){
     items=items.filter(function(it){ var v=VIBES[it.nm]; return v && v.indexOf(window._swsVibe)>=0; });
   }
   items.sort(function(a,b){var x=a.nm.toLowerCase(),y=b.nm.toLowerCase();return x<y?-1:(x>y?1:0);});
+  /* shelves flag: the back room is off every tab but your own hearts; inside a tab, Ready first, then In development */
+  if(SWS_SHELF){
+    var SR={ready:0,dev:1,back:2};
+    if(cat!=="fav") items=items.filter(function(it){ return swsShelfOf(it.g,it.feat)!=='back'; });
+    items.forEach(function(it,i){ it.sh=swsShelfOf(it.g,it.feat); it.sr=SR[it.sh]*100000+i; });
+    items.sort(function(a,b){ return a.sr-b.sr; });
+    /* a quiet line where one shelf ends and the next begins */
+    var withSplit=[];
+    var mixed=items.length && items[0].sh!==items[items.length-1].sh;
+    items.forEach(function(it,i){ if(i ? it.sh!==items[i-1].sh : mixed) withSplit.push({split:SWS_SHELF_NAME[it.sh]}); withSplit.push(it); });
+    items=withSplit;
+  }
   if(cat==="fav" && !items.length && !window._swsVibe){
     document.getElementById('garden').innerHTML =
       '<div class="fav-empty">No favorites yet.<br>Tap the ♡ in a game\'s corner and it will wait for you here.</div>';
@@ -2087,7 +2298,7 @@ function renderGarden(cat){
 function _lwPaintCards(el, items){
   var lite = document.documentElement.classList.contains('lite');
   if (!lite || items.length <= 30 || !('IntersectionObserver' in window)) {
-    el.innerHTML = items.map(function(it){return card(it.g,it.feat);}).join('');
+    el.innerHTML = items.map(function(it){return it.split ? '<h3 class="sws-split">'+it.split+'</h3>' : card(it.g,it.feat);}).join('');
     _lwLazyBoot();
     return;
   }
@@ -2095,7 +2306,7 @@ function _lwPaintCards(el, items){
   el.innerHTML = '';
   (function chunk(){
     var end = Math.min(idx + 24, items.length), html = '';
-    for (; idx < end; idx++) html += card(items[idx].g, items[idx].feat);
+    for (; idx < end; idx++) html += items[idx].split ? '<h3 class="sws-split">'+items[idx].split+'</h3>' : card(items[idx].g, items[idx].feat);
     el.insertAdjacentHTML('beforeend', html);
     _lwLazyBoot();
     if (idx < items.length) {
@@ -2260,6 +2471,7 @@ function searchGames(qraw){
   var tabs=document.getElementById('tabs');
   if(!q){ tabs.classList.remove('searching'); renderGarden(window._swsCat||'all'); return; }
   tabs.classList.add('searching');
+  window._swsShowShelf = true;   /* shelves flag: a found card says which shelf it is on */
   var r=searchCore(qraw), out=r.out, items=r.items;
   /* type-neighbours: only when the query was specific enough to be about a game */
   if(out.length && out.length<=3){
@@ -2299,7 +2511,9 @@ function searchGames(qraw){
     if(!out.length){
       res.innerHTML='<div class="fg-none">Nothing by that name yet. Try a classic: Peggle, Wordle, Zuma, Mahjong.</div>';
     } else {
+      window._swsShowShelf=true;
       res.innerHTML=out.map(function(it){ return card(it.g, it.feat); }).join('');
+      window._swsShowShelf=false;
       if(window._lwLazyBoot) _lwLazyBoot();
     }
     wrap.style.display='block';
@@ -2343,6 +2557,8 @@ function searchGames(qraw){
       .map(function(g){ return {g:g, feat:true}; })
       .concat(GAMES.filter(function(g){ return g[4]!=='soon' && !g[5]; })
       .map(function(g){ return {g:g, feat:false}; }));
+    /* shelves flag: a surprise comes from the Ready shelf (gated or not today) */
+    if(SWS_SHELF){ pool=swsShelfItems('ready').filter(function(it){ return it.feat ? String(it.g.url||'').charAt(0)==='/' : !it.g[5]; }); }
     if(!pool.length) return;
     var it=pool[Math.floor(Math.random()*pool.length)];
     var tmp=document.createElement('div');
@@ -2580,7 +2796,7 @@ renderVibes();
 })();
 
 /* ── FAMILIAR FAVORITES: the alias bridge, visible ── */
-(function(){
+window._swsFam = function(){
   var host=document.getElementById('fam-shelf'); if(!host) return;
   var FAM=['Nectar Drop','Word Sprout','Jade Garden','Word Trellis','Berry Vine','Vine Words','Acorn Drop','Sled Vine'];
   var items=[];
@@ -2591,9 +2807,11 @@ renderVibes();
     var nat=GAMES.find(function(g){ return g[1]===n && g[4]!=='soon'; });
     if(nat) items.push({g:nat, feat:false});
   });
-  if(items.length) host.innerHTML=shelf('Familiar favorites',
-    'our takes on Wordle, Mahjong, Scrabble, Zuma, Boggle and more', items);
-})();
+  if(SWS_SHELF) items=items.filter(function(it){ return swsShelfOf(it.g, it.feat)!=='back'; });
+  host.innerHTML=items.length?shelf('Familiar favorites',
+    'our takes on Wordle, Mahjong, Scrabble, Zuma, Boggle and more', items):'';
+};
+_swsFam();
 
 /* ── THE TEST LAB door ── */
 (function(){
@@ -2846,6 +3064,7 @@ document.addEventListener('click', function(e){
     var kind = kindKey ? (CAT_LABEL[catGroupOf(kindKey)] || '') : '';
     var beta = feat ? !!g.beta : g[4] === 'beta';
     if(!beta && devMarked(g, feat)) beta = true;   /* the chip only; play() has no gate of its own */
+    if(window._swsShelfOf && _swsShelfOf(g, feat) === 'ready') beta = false;   /* shelves flag: Ready is ready */
     var ext = !feat && !!g[5];
     var chips = (kind ? '<span class="gp-chip">' + esc(kind) + '</span>' : '') +
       (beta ? '<span class="gp-chip dev">In development</span>' : '') +
