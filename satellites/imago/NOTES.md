@@ -1196,3 +1196,17 @@ Every thrower empties all 9 visitors; the Sleeper has both Tides sitting in the 
   house's roof is paler than the vermilion of the rest; the "+12" tag is still a flat label on the 3D picture.
 - **Proof:** eleven programs compile (`glcheck.mjs`), play.mjs (flat) 102 passed 0 failed, the robot finger drag 4.7% / 0.7% and
   tap 0%, a real night four draws with no shader or drawing error.
+
+## The first ten seconds of night one (the director, 3 Dec 2026, 15:20 UTC)
+- **Looked at as a new player who touches nothing** (`lw-drafts/imago/look/`, five stills of the first 21 s): an empty desert
+  and an empty board for twenty seconds. The handoff keeps the plain empty through dusk, and night one has nothing to unpack.
+- **Who is coming** (window3d.js, view only): for the 600 ticks before an arrival steps onto the far row, it is drawn walking in
+  across the desert beyond the plain (an Usher, the Twins, a Moth Choir; not The Tide). The rules are untouched and nothing out
+  there can be thrown at. Night one now opens on a stilt-legged figure with a lantern and a long shadow
+  (`dec03b-who-is-coming.png`). It also tells the column of every arrival twenty seconds ahead, on every night: the owner may
+  want that shorter.
+- **The sack's square glows** on night one until the first throw. **The hand's second lesson** (throw at the visitor) comes 2 s
+  after the first visitor steps on, not 8 s, on night one.
+- **Seen** (`dec03b-first-five-seconds.png`): the figure on the horizon, the gold square, the cream hand carrying a potato up the
+  board. Wrong: the potato in the hand is the flat drawing; the first throw the hand teaches lands in the visitor's own column.
+- **Proof:** play.mjs (flat) 102 passed 0 failed after these changes.

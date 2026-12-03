@@ -641,6 +641,8 @@ function drawTrays(ctx, S, L, V) {
     lampAt(ctx, lx + cw / 2, toolY + tray - 8 - lift, tray * 0.7, S.lamp.cell >= 0 && !sat, S.lamp.bent);
     if (sat) { ctx.fillStyle = 'rgba(20,18,26,0.55)'; ctx.fillRect(lx + 3, toolY + 3, cw - 6, tray - 6); drawMoths(ctx, S.visitors[S.tools.lamp.sat[0]], lx + cw / 2, toolY + tray, tray * 0.6, V.now / 300, false); }
   }
+  // night one, until the first throw: the sack's own square glows, the way a new tool's does, so the one thing to touch is plain
+  if (S.night === 1 && S.stats.throws === 0 && !S.over && V.hold !== 'sack') { const k = 0.2 + 0.16 * Math.sin(V.now / 260); ctx.save(); ctx.fillStyle = `rgba(231,185,67,${k})`; ctx.fillRect(3, toolY + 3, cw - 6, tray - 6); ctx.strokeStyle = 'rgba(231,185,67,0.85)'; ctx.lineWidth = 2; ctx.strokeRect(3.5, toolY + 3.5, cw - 7, tray - 7); ctx.restore(); }
   const dx = shakeOf(V.anim, 'tool', 0, V.now);
   if (V.hold === 'sack') heldRing(ctx, dx, toolY - 6, cw, tray);
   drawSack(ctx, cw / 2 + dx, toolY + tray / 2 - (V.hold === 'sack' ? 6 : 0), Math.min(cw, tray) * 0.8, S, L);

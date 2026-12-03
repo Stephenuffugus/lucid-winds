@@ -134,13 +134,14 @@ function runTick(now) {
 
 // Teaching without words (round two). All of it counts game ticks, never wall time, and none of it touches the simulation.
 // 1. From second 4 until the first throw, every 8 s: the hand drags a potato from the sack to the middle of the table.
-// 2. Once a visitor has been on the plain for 8 s and nothing has been laid tonight, every 8 s: the hand drags a potato to
+// 2. Once a visitor has been on the plain for 8 s (2 s on night one: it has been in sight since dusk began, walking in) and
+//    nothing has been laid tonight, every 8 s: the hand drags a potato to
 //    where that visitor's piece will be when the throw lands. After the first lay the hand never comes back.
 // 3. The first guest knocks with the latch never opened: the sill glows and a finger taps it.
 const HAND_TICKS = 78, HAND_EVERY = 240, HAND_FIRST = 120, LEAD = sim.FLIGHT + 4;
 function handCell() {
   if (S.stats.lays > 0 || S.phase === 'dawn') return -1;
-  const v = S.visitorIds.map((id) => S.visitors[id]).filter((v) => v.state === 'walk' && v.stack.length && S.tick - (v.born || 0) >= 240)
+  const v = S.visitorIds.map((id) => S.visitors[id]).filter((v) => v.state === 'walk' && v.stack.length && S.tick - (v.born || 0) >= (S.night === 1 ? 60 : 240))
     .sort((a, b) => a.z - b.z || a.id - b.id)[0];
   if (v) return sim.cellAt(v.x, Math.max(0, v.z - v.speed * LEAD));
   if (S.stats.throws === 0 && S.tick >= HAND_FIRST) return 24; // column 3, row 3

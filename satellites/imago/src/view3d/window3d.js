@@ -315,6 +315,17 @@ export function makeWindow3D(root, before) {
     for (const id of [...heading.keys()]) if (!S.things[id] || S.things[id].mode !== 'walk') heading.delete(id);
     for (const id of S.thingIds) { const t = S.things[id]; if (t.fix && t.fix.effect === 'breath' && t.owner.k === 'world' && t.fix.cells && t.fix.cells.length) lit(cx(t.fix.cells[0]), cz(t.fix.cells[0]), 5, 1); } // Potato's Breath: a cloud
     const rains = []; for (const r of (S.rains || [])) if (r.at <= S.tick && S.tick < r.until && rains.length < 2) rains.push([cx(r.cell), cz(r.cell), Math.min(1, (S.tick - r.at + 1) / 8), 0]);
+    // Who is coming. For the twenty seconds before an arrival steps onto the far row it can be seen walking in across the desert
+    // (the rules keep the plain empty through dusk; the desert beyond the far row is the picture's own, and nothing out there
+    // can be thrown at). A new player's first second shows a figure on the horizon, not an empty plain. Listed last: on a full
+    // night these are the first left out.
+    for (const e of (S.schedule || [])) {
+      const left = e.tick - tk0; if (!(left > 0 && left <= 600)) continue;
+      const z = 60 + 46 * Math.pow(left / 600, 1.5);
+      if (e.type === 'Usher') put((e.col + 0.5 - 3.5) * 8, 0, z, BIG, 2, 3, 0, 0, 0, (64 - z) / (6 * BIG), 0, 0);
+      else if (e.type === 'Twins') { const c0 = e.col === 3 ? 2 : e.col; for (const c of [c0, 6 - c0]) put((c + 0.5 - 3.5) * 8, 0, z, BIG, 7, 2, c < 3 ? -1 : 1, 0, 0, (64 - z) / (5 * BIG), 0, 0); }
+      else if (e.type === 'Moth Choir') put((e.col + 0.5 - 3.5) * 8, 0, z, BIG, 5, 4, 0, 0, 0, 0, 0, 0);
+    }
     if (dbg.rain) for (const r of dbg.rain) rains.push(r);
     if (dbg.tide) for (const t of dbg.tide) { tides.push([t[0], t[1], t[2], 1]); put(t[0], 0, t[1], 1, 8, t[2], 0, 0, 0, 0, 0, 0); }
     if (dbg.lights) for (const l of dbg.lights) lit(l[0], l[1], l[2], l[3]);
