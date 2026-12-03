@@ -1,4 +1,4 @@
-# Where IMAGO stands (the director, 3 Dec 2026, 04:30 UTC). Read this first.
+# Where IMAGO stands (the director, 3 Dec 2026, 07:40 UTC). Read this first.
 Branch `imago-dec02`, never pushed. A test page of it is live at https://lucidwinds.com/satellites/imago/ (unlisted, noindex), put
 there by `lw-drafts/deploy-imago-test-page.sh` from the commit in `lw-drafts/imago/BUILD-PIN` (index.html + everything under src/).
 - **Built:** M1 (night one), sound (two passes), M3 (a crowded minute), M4 (nights one to three, the Lamp, the Moth Choir, the echo
@@ -6,7 +6,13 @@ there by `lw-drafts/deploy-imago-test-page.sh` from the commit in `lw-drafts/ima
   return, the diary; NOTES "M5, phone controls")**, and **the whole screen in one look** (NOTES, same title): the 3D window, a dark
   inlaid wooden table whose pieces are the window's own forms baked once each, guests in three peepholes on the sill, yesterday's
   hand with fingers in the sky.
-- **Proved on the merged build:** `node test/sim.mjs` 59; `IMAGO_QS='&flat=1' node test/play.mjs` (the count is in NOTES' last
+  **M6a, night three proper** (the Finger, the six Press rows, The Twins) and **M6b, night four** (the Glass, wet ground, Water's
+  six rows, The Tide), each drawn in the 3D window and on the table (NOTES, "Nights three and four in the 3D window"). Nights
+  five to seven replay night four.
+- **Proved on the merged build (3 Dec, 07:40 UTC, head bdf16347d and the tool-glow commit after it):** `node test/sim.mjs` 106, score 14,
+  the builder's fuzz 120 seeds by four nights clean, `IMAGO_QS='&flat=1' node test/play.mjs` 102, the robot finger drag 4% / 1%
+  and tap 0%, a real tap on a visitor in the 3D window opens its panel (`tap3d.mjs`), ten shader programs compile. Earlier line:
+  `node test/sim.mjs` 59; `IMAGO_QS='&flat=1' node test/play.mjs` (the count is in NOTES' last
   line of "The whole screen in one look"); every shader program compiles in a browser (`glcheck.mjs`). All touch tests run on the
   flat window: the 3D window is about one frame in ten seconds on this machine's software renderer.
 - **Not known:** the frame rate on a real phone, and what a real thumb's miss rate is. Both are on the pause sheet: one

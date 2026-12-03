@@ -634,6 +634,7 @@ function drawTrays(ctx, S, L, V) {
     const lx = LAMP_COL * cw, sat = S.tools.lamp.sat.length > 0, lift = V.hold === 'lamp' ? 6 : 0;
     ctx.fillStyle = 'rgba(242,229,199,0.08)'; ctx.fillRect(lx + 4, toolY + 4 - lift, cw - 8, tray - 8);
     if (lift) heldRing(ctx, lx, toolY - lift, cw, tray);
+    newTool(ctx, S, L, V, LAMP_COL, 2);
     drawLamp(ctx, lx + cw / 2, toolY + tray - 8 - lift, tray * 0.7, S.lamp.cell >= 0 && !sat, S.lamp.bent);
     if (sat) { ctx.fillStyle = 'rgba(20,18,26,0.55)'; ctx.fillRect(lx + 3, toolY + 3, cw - 6, tray - 6); drawMoths(ctx, S.visitors[S.tools.lamp.sat[0]], lx + cw / 2, toolY + tray, tray * 0.6, V.now / 300, false); }
   }
@@ -806,6 +807,7 @@ export function drawFingertip(ctx, x, y, s, alpha) {
 // the token in the tool row's column 2: a fingertip on a pad; lifted in hand; a ring that closes over its 60 tick recovery
 function drawFingerToken(ctx, S, L, V) {
   if (S.night < 3) return;
+  newTool(ctx, S, L, V, FINGER_COL, 3);
   const { cw, tray, toolY } = L, dx = shakeOf(V.anim, 'tool', FINGER_COL, V.now);
   const x = FINGER_COL * cw + dx, lift = V.hold === 'finger' ? 6 : 0, y = toolY - lift;
   ctx.fillStyle = 'rgba(242,229,199,0.08)'; ctx.fillRect(x + 4, y + 4, cw - 8, tray - 8);
@@ -994,6 +996,7 @@ export function drawGlass(ctx, x, y, s, level, bent) {
 // the token in the tool row's column 3: the glass, its water rising back over the 240 tick refill; lifted in hand
 function drawGlassToken(ctx, S, L, V) {
   if (S.night < 4) return;
+  newTool(ctx, S, L, V, GLASS_COL, 4);
   const { cw, tray, toolY } = L, dx = shakeOf(V.anim, 'tool', GLASS_COL, V.now);
   const x = GLASS_COL * cw + dx, lift = V.hold === 'glass' ? 6 : 0, y = toolY - lift;
   ctx.fillStyle = 'rgba(242,229,199,0.08)'; ctx.fillRect(x + 4, y + 4, cw - 8, tray - 8);
@@ -1147,3 +1150,14 @@ function drawSmells(ctx, S, L, V) {
   }
 }
 export function drawM6b(ctx, S, L, V) { drawBreaths(ctx, S, L, V); drawSmells(ctx, S, L, V); }
+
+// A tool given tonight: its place in the tool row glows softly through the first fifteen seconds of dusk, so the player sees
+// that something new is there (nothing else says so). The director, 3 Dec.
+function newTool(ctx, S, L, V, col, night) {
+  if (S.night !== night || S.tick > 450 || S.over) return;
+  const k = 0.22 + 0.16 * Math.sin(V.now / 260), fade = Math.min(1, (450 - S.tick) / 90);
+  ctx.save();
+  ctx.fillStyle = `rgba(231,185,67,${k * fade})`; ctx.fillRect(col * L.cw + 3, L.toolY + 3, L.cw - 6, L.tray - 6);
+  ctx.strokeStyle = `rgba(231,185,67,${0.85 * fade})`; ctx.lineWidth = 2; ctx.strokeRect(col * L.cw + 3.5, L.toolY + 3.5, L.cw - 7, L.tray - 7);
+  ctx.restore();
+}
