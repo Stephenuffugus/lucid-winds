@@ -58,7 +58,7 @@ export function makeWindow3D(root, before) {
   // ?q=0.5 fixes the sharpness (for stills and tests); without it the window adjusts itself to stay smooth
   const fixed = +(new URLSearchParams(location.search).get('q') || 0);
   const holdShot = +(new URLSearchParams(location.search).get('shot') || 0);
-  let scale = fixed || 0.55, cssW = 0, cssH = 0, slow = 0, fast = 0, lastT = 0, frames = 0, crawl = 0, off = false;
+  let scale = fixed || 0.55, cssW = 0, cssH = 0, slow = 0, fast = 0, lastT = 0, frames = 0, crawl = 0, off = false, wasBusy = false;
 
   // The Spare Room keeps a drawer in its belly: pulled out while it is empty (.25), pushed home once it holds someone (.4)
   const door = (t) => (t.variant === 'The Spare Room' ? (t.pay && t.pay.length ? 0.4 : 0.25) : 0);
@@ -177,14 +177,18 @@ export function makeWindow3D(root, before) {
 
   function render(S, L, V) {
     const now = Math.max(V.now, fedAt), dt = Math.max(0, now - (lastT || now)); lastT = now;
+    const busy = mq.length > 0 || (frames >= 2 && frames <= 8);   // this frame also makes a piece or builds a small program
     if (mq.length) bakeSome(dbg.fast ? 999 : 1);   // at most one new piece a frame: a piece costs about as much as the window does (a still asks for them all at once)
     // the two small programs are built while the player is still looking at the first dusk, not at the first knock
     if (frames >= 2 && frames <= 7) lazy([0, 2, 'port', 1, 3, 5][frames - 2]);
     // keep it smooth: give up sharpness before smoothness
-    if (dt > 45) { slow++; fast = 0; } else if (dt < 22) { fast++; slow = 0; }
+    // a frame that also made a piece for the table, or built one of the small programs, is slow for that reason: it says nothing
+    // about how sharp the window can be, so it is not counted (dt is the time since the last frame, so last frame's work counts)
+    const prevBusy = wasBusy; wasBusy = busy;
+    if (!prevBusy) { if (dt > 45) { slow++; fast = 0; } else if (dt < 22) { fast++; slow = 0; } }
     if (!fixed && slow > 24 && scale > 0.3) { scale = Math.max(0.3, scale * 0.86); slow = 0; }
     // a phone that cannot hold it even at its softest gets the flat window back, for good this visit
-    if (!fixed) { crawl = scale <= 0.3 && dt > 140 ? crawl + 1 : 0; if (crawl > 45) { off = true; cv.style.display = 'none'; return; } }
+    if (!fixed) { crawl = prevBusy ? crawl : scale <= 0.3 && dt > 140 ? crawl + 1 : 0; if (crawl > 45) { off = true; cv.style.display = 'none'; return; } }
     if (!fixed && fast > 90 && scale < 1) { scale = Math.min(1, scale * 1.1); fast = 0; }
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const W = Math.max(2, Math.round(cssW * scale * Math.min(dpr, 1.5))), H = Math.max(2, Math.round(cssH * scale * Math.min(dpr, 1.5)));
