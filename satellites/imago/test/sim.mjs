@@ -269,8 +269,8 @@ t('every unbuilt becoming is listed in STUBS and changes nothing', () => {
   const S = quiet();
   const w = put(S, 'Walker', 0, 7);
   const before = JSON.stringify(w);
-  S.events = []; eq(become(S, w, 'Water'), false);
-  eq(JSON.stringify(w), before); ok(S.events.some((e) => e.t === 'stub' && e.name === 'Trouser Fish'));
+  S.events = []; eq(become(S, w, 'Wind'), false); // M6b: Water is built; Wind is the next row still stubbed
+  eq(JSON.stringify(w), before); ok(S.events.some((e) => e.t === 'stub' && e.name === 'Tumbler'));
 });
 
 // ---- M3 part 1: guests have moods ----
@@ -803,9 +803,9 @@ t('M4.5 save and resume keep the sequence: the night, the sky, the draft, the la
     play(C);
     eq(hash(C), h, 'saved on night ' + night + ' at ' + tick);
   }
-  eq(A.schema, SCHEMA); eq(SCHEMA, 4); // M6a: schema 4
+  eq(A.schema, SCHEMA); eq(SCHEMA, 5); // M6b: schema 5
   const old = JSON.parse(save(newWorld(9))); old.schema = 1; old.night = 1; old.tick = 3000;
-  const R = resume(JSON.stringify(old), 77); eq([R.schema, R.seed, R.night, R.tick], [4, 77, 1, 0], 'an older save starts a new week');
+  const R = resume(JSON.stringify(old), 77); eq([R.schema, R.seed, R.night, R.tick], [5, 77, 1, 0], 'an older save starts a new week');
   eq(resume('not json', 78).seed, 78);
 });
 
@@ -1117,11 +1117,11 @@ t('M6a.3 a twin on the latch: it cannot be opened or closed; evicted by the roof
   const homes = []; watch(S, 300); for (const e of evs) if (e.t === 'home') homes.push(e.tick);
   ok(homes.length >= 2 && homes[1] - homes[0] === 120, 'every 120: ' + homes);
 });
-t('M6a.4 night three\'s schedule: Ushers, Moth Choirs, two pairs of Twins, the first at 40 s or later, all home by 230 s; nights 4 to 7 replay it', () => {
+t('M6a.4 night three\'s schedule: Ushers, Moth Choirs, two pairs of Twins, the first at 40 s or later, all home by 230 s (M6b: night four has its own)', () => {
   const N = scheduleFor(3);
   eq(N.filter((e) => e.type === 'Twins').length, 2); ok(N.some((e) => e.type === 'Usher') && N.some((e) => e.type === 'Moth Choir'));
   ok(N.filter((e) => e.type === 'Twins').every((e) => e.tick >= 1200)); ok(N.every((e) => e.tick + e.cross <= 6900));
-  for (const n of [4, 7]) eq(scheduleFor(n), N);
+  ok(JSON.stringify(scheduleFor(4)) !== JSON.stringify(N), 'night four is M6b\'s own');
   // and they do reach the house when nobody plays
   const S = newWorld(3, 3); while (!S.over) step(S);
   eq(S.stats.sat, N.length + 2, 'every visitor sat');
@@ -1137,6 +1137,213 @@ t('M6a.6 the save: a night closed in its middle with a held twin, a Yolk Sun and
   eq(save(C), str, 'the saved string equals save(state) after a reload');
   const hs = [], hc = [];
   for (let i = 0; i < 600; i++) { step(S); step(C); hs.push(hash(S)); hc.push(hash(C)); }
+  eq(hc, hs);
+});
+
+// ---------------------------------------------------------------- M6b: the Glass, Water, The Tide
+import { wetAt, wetMap, visitorCells } from '../src/sim/index.js';
+import { RAIN, REFILL, SMELL, SMELL_TELL, BLOOM, BREATH, CORAL_EVERY, CORAL_LAY, DRIFT, GLASS_NIGHT, WALK as WALK7, AGE as AGE7 } from '../src/sim/rules.js';
+const q4 = (seed = 1) => { const S = newWorld(seed, 4); S.schedule = []; S.tick = 700; return S; };
+const rainOn = (S, cells, until = 99999, at = S.tick) => { S.rains.push({ cell: cells[0], cells, at, until, fish: 0 }); }; // at = now: a fresh pour // standing water for a test
+const becameBy = (id, contact) => evs.filter((x) => x.t === 'become' && x.id === id && x.contact === contact);
+
+t('M6b.1 the glass is given at night four: refused on nights one to three, allowed on four; a cell on the board', () => {
+  for (const n of [1, 2, 3]) { const S = newWorld(1, n); S.schedule = []; S.tick = 700; ok(!check(S, { k: 'pour', cell: 20 }), 'night ' + n); }
+  eq(GLASS_NIGHT, 4); const S = q4(); ok(check(S, { k: 'pour', cell: 20 }));
+  ok(!check(S, { k: 'pour', cell: 56 }) && !check(S, { k: 'pour', cell: -1 }) && !check(S, { k: 'pour' }), 'on the board');
+  S.tick = 6900; ok(!check(S, { k: 'pour', cell: 20 }), 'not at dawn');
+});
+t('M6b.1 a pour rains on the 3x3 round the cell (clipped) for 90 ticks; while it rains those cells are wet', () => {
+  const S = q4(); ok(apply(S, { k: 'pour', cell: cellOf(3, 4) }));
+  const e = S.events.find((x) => x.t === 'pour'); eq(e.cells.length, 9); eq([RAIN, e.until - 700], [90, 90]);
+  ok(wetAt(S, cellOf(2, 3)) && wetAt(S, cellOf(4, 5)) && !wetAt(S, cellOf(5, 4)) && !wetAt(S, cellOf(3, 6)), 'the 3x3');
+  watch(S, 89); ok(wetAt(S, cellOf(3, 4)), 'still raining at +89'); watch(S, 1); ok(!wetAt(S, cellOf(3, 4)), 'dry at +90'); eq(S.rains.length, 0);
+  const S2 = q4(); apply(S2, { k: 'pour', cell: 0 }); eq(S2.rains[0].cells, [0, 1, 7, 8], 'clipped at the corner');
+});
+t('M6b.1 the glass refills in 240 ticks: refused while it refills, allowed after; not while it is sat on', () => {
+  const S = q4(); apply(S, { k: 'pour', cell: 20 }); eq([REFILL, S.glass.readyAt], [240, 940]);
+  S.tick = 939; ok(!check(S, { k: 'pour', cell: 30 }), 'refilling'); S.tick = 940; ok(check(S, { k: 'pour', cell: 30 }), 'full');
+  S.tools.glass.sat = [999]; ok(!check(S, { k: 'pour', cell: 30 }), 'sat on');
+});
+t('M6b.1 a pour is not a throw: not in the sky\'s draft, no flight, no throw counted; logged as a pour', () => {
+  const S = q4(); apply(S, { k: 'pour', cell: 20 });
+  eq([S.draft.length, S.flights.length, S.stats.throws, S.stats.pours, S.log.tonight[0].k, S.log.tonight[0].cell], [0, 0, 0, 1, 'pour', 20]);
+});
+t('M6b.2 wet is terrain: a Thing rests on a wet cell; a walker and a visitor cross it at their own speed', () => {
+  const S = q4(); const b = put(S, 'Tuber', 1, 1); b.latch.water = true; rainOn(S, [cellOf(1, 1), cellOf(5, 3), cellOf(5, 4)], 99999, S.tick - 1);
+  const u = usherAt(S, 'Usher', 5, 4); u.speed = 500; const z0 = u.z;
+  watch(S, 1); eq([S.occ[cellOf(1, 1)], b.mode], [b.id, 'rest'], 'it rests there'); eq(z0 - u.z, 500, 'the visitor is not slowed');
+  const S2 = q4(); const w = walkerAt(S2, 3, 4, 20000); w.variant = 'x'; w.latch.water = true; rainOn(S2, [cellOf(3, 4)], 99999, S2.tick - 1); const z1 = w.z; watch(S2, 1); eq(z1 - w.z, WALK7, 'the walker is not slowed');
+});
+t('M6b.2 a Thing rained on touches Water once per exposure; leaving wet ground clears the latch', () => {
+  const S = q4(); const e = put(S, 'Egg', 2, 2);
+  apply(S, { k: 'pour', cell: cellOf(2, 2) }); watch(S, 90);
+  eq(becameBy(e.id, 'Water').length, 1, 'once'); eq([e.variant, e.latch.water], ['Lifeboat Egg', true]);
+  watch(S, 1); eq(e.latch.water, false, 'dry: cleared');
+});
+t('M6b.2 a Thing that walks into a wet cell touches Water there', () => {
+  const S = q4(); rainOn(S, [cellOf(3, 2)]); const w = walkerAt(S, 3, 4);
+  let at = -1; for (let i = 0; i < 200 && at < 0; i++) { step(S); invariants(S); if (S.events.some((x) => x.t === 'become' && x.id === w.id && x.contact === 'Water')) at = cellAt(w.x, w.z); }
+  eq(at, cellOf(3, 2)); eq(w.variant, 'Trouser Fish');
+});
+t('M6b.2 a fresh pour is always a new contact, even for a Thing that was already wet (a Bent glass pours twice)', () => {
+  const S = q4(); S.glass.bent = true; const w = walkerAt(S, 3, 5, -20000);
+  apply(S, { k: 'pour', cell: cellOf(3, 5) }); watch(S, 1); eq(w.variant, 'Trouser Fish');
+  watch(S, 2); eq(w.variant, 'Trouser Fish', 'still wet, no second contact');
+  ok(apply(S, { k: 'pour', cell: cellAt(w.x, w.z) }), 'a Bent glass never empties'); watch(S, 1);
+  eq(w.variant, 'Fish in a Coat', 'the fresh pour touched it again');
+});
+t('M6b.2 Things on Salt do not change in the rain', () => {
+  const S = q4(); const b = put(S, 'Bone', 2, 4); S.finger.readyAt = 0; apply(S, { k: 'press', cell: cellOf(2, 4) });
+  const e = put(S, 'Egg', 3, 4); apply(S, { k: 'pour', cell: cellOf(3, 4) }); watch(S, 90);
+  eq([e.fam, e.variant], ['Egg', '']); eq(b.fix.kind, 'Salt', 'Salt is a fixture: the rain leaves it be');
+});
+t('M6b.3 Walker + Water: a Trouser Fish (a Fish variant, Legged, same id) walks home at one and a half times Walker speed', () => {
+  const S = q4(); const w = walkerAt(S, 3, 6); const id = w.id, mark = w.mark;
+  apply(S, { k: 'pour', cell: cellOf(3, 6) }); watch(S, 1);
+  eq([w.id, w.mark, w.fam, w.variant, w.traits.indexOf('Legged') >= 0], [id, mark, 'Fish', 'Trouser Fish', true]);
+  const z = w.z; watch(S, 1); eq(z - w.z, Math.trunc(WALK7 * 3 / 2));
+  const S2 = q4(); const a = walkerAt(S2, 3, 6), b = walkerAt(S2, 1, 6); S2.occ.fill(0);
+  apply(S2, { k: 'pour', cell: cellOf(3, 6) });
+  let ha = -1, hb = -1; for (let i = 0; i < 900 && (ha < 0 || hb < 0); i++) { step(S2); invariants(S2); if (ha < 0 && a.owner.k === 'guest') ha = S2.tick; if (hb < 0 && b.owner.k === 'guest') hb = S2.tick; }
+  ok(ha > 0 && hb > 0 && ha < hb, 'home sooner: ' + ha + ' < ' + hb);
+});
+t('M6b.3 Egg + Water: a Lifeboat Egg picks up the Thing resting nearest it within one cell (beside before corner), whole', () => {
+  const S = q4(); const e = put(S, 'Egg', 3, 4); const corner = put(S, 'Bone', 4, 5), side = put(S, 'Fish', 3, 5), far = put(S, 'Plant', 5, 4);
+  for (const x of [corner, side, far]) { x.latch.water = true; x.latch.soil = true; }
+  rainOn(S, [cellOf(3, 4)]); watch(S, 2);
+  eq(e.variant, 'Lifeboat Egg'); eq([e.pay, side.owner, side.cell], [[side.id], { k: 'in', at: e.id }, -1]);
+  eq([corner.owner.k, far.owner.k], ['world', 'world']);
+});
+t('M6b.3 a Lifeboat drifts one cell toward the sill every 60 ticks on wet ground; on dry ground it rests and sets its passenger down beside it at its Time step', () => {
+  const S = q4(); const e = put(S, 'Egg', 2, 5); const p = put(S, 'Tuber', 2, 6); p.latch.soil = true;
+  rainOn(S, [cellOf(2, 5), cellOf(2, 4), cellOf(2, 3)]); p.latch.water = true;
+  watch(S, 2); eq(e.pay, [p.id]);
+  watch(S, DRIFT); eq(e.cell, cellOf(2, 4), 'one cell toward the sill'); watch(S, DRIFT); eq(e.cell, cellOf(2, 3));
+  watch(S, DRIFT * 2); eq(e.cell, cellOf(2, 2), 'onto dry ground'); watch(S, DRIFT); eq(e.cell, cellOf(2, 2), 'and there it rests'); eq(e.pay, [p.id], 'still carrying');
+  e.age = AGE7.Egg - 2; watch(S, 3);
+  ok(evs.some((x) => x.t === 'release' && x.passenger === p.id && x.why === 'ashore'), 'set down at its Time step');
+  eq([p.owner.k, p.mode], ['world', 'rest']); ok(Math.max(Math.abs(p.cell % 7 - 2), Math.abs(Math.trunc(p.cell / 7) - 2)) === 1, 'beside it');
+});
+t('M6b.3 Plant + Water: Bloom for 480 ticks, then the Plant; a visitor within three cells turns toward it 20 ticks, walks to it, smells it 150 ticks, then goes on; once', () => {
+  const S = q4(); const p = put(S, 'Plant', 2, 3); apply(S, { k: 'pour', cell: cellOf(2, 3) }); watch(S, 1);
+  eq([p.fix.kind, p.fix.until - (S.tick - 1), BLOOM], ['Bloom', 480, 480]);
+  const v = usherAt(S, 'Usher', 5, 3); v.speed = 3000; const far = usherAt(S, 'Usher', 6, 7); far.speed = 0;
+  watch(S, 1); const tell = evs.find((x) => x.t === 'smellTell'); ok(tell && tell.visitor === v.id, 'the tell'); eq(tell.until - tell.tick, SMELL_TELL);
+  const x0 = v.x; watch(S, SMELL_TELL - 1); eq(v.x, x0, 'it stands turned toward it');
+  let sm = null; for (let i = 0; i < 100 && !sm; i++) { step(S); sm = S.events.find((x) => x.t === 'smell'); }
+  ok(sm, 'smelling'); eq([cellAt(v.x, v.z), sm.until - sm.tick, SMELL], [cellOf(2, 3), 150, 150]);
+  watch(S, 149); eq(cellAt(v.x, v.z), cellOf(2, 3), 'stands there'); watch(S, 2); ok(evs.some((x) => x.t === 'smellDone'), 'goes on');
+  watch(S, 40); ok(cellAt(v.x, v.z) !== cellOf(2, 3), 'walking again'); ok(!evs.some((x) => x.t === 'smellTell' && x.visitor === v.id), 'once');
+  ok(!S.visitors[far.id].smelled.length, 'four cells away: no detour');
+  S.tick = p.fix.until - 1; watch(S, 2); eq([p.fix, p.fam], [null, 'Plant'], 'curls back into the Plant');
+});
+t('M6b.3 Tuber + Water: Potato\'s Breath for 240 ticks over the 3x3; the Twins cannot reach a resting Thing inside the cloud', () => {
+  const S = q4(); const [A, B] = twinsAt(S, 1, 4);
+  const hid = put(S, 'Bone', 5, 2), seen = put(S, 'Fish', 3, 6); const tub = put(S, 'Tuber', 5, 1);
+  for (const x of [hid, seen]) x.latch.soil = true;
+  rainOn(S, [cellOf(5, 1)], S.tick + 1); watch(S, 1); eq([tub.fix.kind, tub.fix.until - (S.tick - 1), BREATH], ["Potato's Breath", 240, 240]);
+  S.throwReadyAt = 0; apply(S, { k: 'throw', from: 'sack', cell: cellOf(1, 4) }); watch(S, 13);
+  eq([B.captive, hid.owner.k], [seen.id, 'world'], 'it took the one it could see');
+  watch(S, 240); eq([tub.fix, tub.fam], [null, 'Tuber'], 'curls back into the Tuber');
+});
+t('M6b.3 Bone + Water: Coral, permanent, grows a cell every 240 ticks onto the nearest free soil beside it, four at most', () => {
+  const S = q4(); const b = put(S, 'Bone', 3, 4); put(S, 'Fish', 3, 3).latch.soil = true;
+  rainOn(S, [cellOf(3, 4)], S.tick + 1); watch(S, 1); eq([b.fix.kind, b.fix.until, b.fix.cells], ['Coral', 0, [cellOf(3, 4)]]);
+  watch(S, CORAL_EVERY); eq(b.fix.cells.length, 2); eq(b.fix.cells[1], cellOf(2, 4), 'nearest free soil (the Fish holds the cell in front)');
+  watch(S, CORAL_EVERY * 4); eq(b.fix.cells.length, 4, 'four at most');
+  S.tick = 6890; watch(S, 15); eq(b.fix && b.fix.kind, 'Coral', 'permanent: through dawn');
+});
+t('M6b.3 a visitor crossing Coral lays one Thing by the normal rules, at most once every 120 ticks for each Coral', () => {
+  const S = q4(); const b = put(S, 'Bone', 3, 4); rainOn(S, [cellOf(3, 4)], S.tick + 1); watch(S, 1);
+  const v = usherAt(S, 'Usher', 3, 4); v.speed = 0;
+  watch(S, 1); const l = evs.filter((x) => x.t === 'lay' && x.visitor === v.id); eq(l.length, 1, 'one');
+  eq(S.things[l[0].thing].traits, ['Sharp'], 'what it lays leaves with the Coral\'s family trait (Bone: Sharp)');
+  watch(S, CORAL_LAY - 2); eq(evs.filter((x) => x.t === 'lay').length, 0, 'not before 120'); watch(S, 2); eq(evs.filter((x) => x.t === 'lay').length, 1, 'again at 120');
+});
+t('M6b.3 Fish + Water: Fish in a Coat holds two new Fish; unpacks one into the nearest free cell each time one is free, itself the last', () => {
+  const S = q4(); const f = put(S, 'Fish', 0, 7); f.latch.soil = true; const b0 = S.brood[f.root];
+  const walls = []; for (const [c, r] of [[1, 7], [0, 6], [1, 6]]) { const x = put(S, 'Bone', c, r); x.latch.soil = true; x.latch.water = true; walls.push(x); }
+  const n0 = S.stats.born;
+  rainOn(S, [cellOf(0, 7)], S.tick + 1); watch(S, 1);
+  eq([f.variant, f.coatFish.length, S.stats.born - n0, S.brood[f.root]], ['Fish in a Coat', 2, 2, b0 - 2]);
+  for (const k of f.coatFish) eq([S.things[k].owner, S.things[k].coated, S.things[k].fam], [{ k: 'coat', at: f.id }, true, 'Fish']);
+  watch(S, 200); eq(f.coatFish.length, 2, 'no free cell: they wait');
+  S.occ[walls[0].cell] = 0; walls[0].owner = { k: 'jar' }; walls[0].cell = -1; S.jar = walls[0].id;
+  watch(S, 40); eq(f.coatFish.length, 1, 'one out'); const out = evs.find((x) => x.t === 'uncoat'); eq(out.cell, cellOf(1, 7));
+  S.occ[walls[1].cell] = 0; walls[1].owner = { k: 'shelf', at: 0 }; walls[1].cell = -1; S.shelf[0] = walls[1].id;
+  watch(S, 80); eq([f.coatFish.length, f.variant], [0, ''], 'and itself the last');
+});
+t('M6b.3 a cohort that has put on the coat once never does it again', () => {
+  const S = q4(); const f = put(S, 'Fish', 3, 4); f.latch.soil = true; rainOn(S, [cellOf(3, 4)], S.tick + 1); watch(S, 100);
+  const kids = evs.find((x) => x.t === 'coat').kids.map((k) => S.things[k]);
+  eq(f.coatFish.length, 0, 'unpacked'); const n = S.stats.born;
+  for (const x of [f].concat(kids)) { eq(x.coated, true, 'the mark on #' + x.id); x.fam = 'Fish'; x.variant = ''; S.events = []; eq(become(S, x, 'Water'), false, '#' + x.id); }
+  eq(S.stats.born, n, 'no new Fish');
+});
+t('M6b.3 the Water rows are real: no Water stub left', () => {
+  for (const f of ['Tuber', 'Fish', 'Plant', 'Walker', 'Egg', 'Bone']) ok(BECOME[f].Water.op !== 'stub', f);
+  ok(!STUBS.some((s) => /\/Water: [A-Z][^(]*\(M3\)/.test(s)), 'STUBS');
+});
+t('M6b.4 The Tide: one visitor three cells wide carrying Fish, Fish, Fish, Bone, wanting the glass', () => {
+  const S = q4(); const v = usherAt(S, 'The Tide', 3, 5);
+  eq([v.kind, v.want, v.stack.map((i) => S.things[i].fam)], ['tide', 'glass', ['Fish', 'Fish', 'Fish', 'Bone']]);
+  eq(visitorCells(v).sort((a, b) => a - b), [cellOf(2, 5), cellOf(3, 5), cellOf(4, 5)]);
+});
+t('M6b.4 every cell The Tide covers is wet while it covers it: what it walks over touches Water', () => {
+  const S = q4(); const v = usherAt(S, 'The Tide', 3, 6); v.speed = 2000;
+  const e = put(S, 'Egg', 4, 4), b = put(S, 'Bone', 5, 2); for (const x of [e, b]) x.latch.soil = true;
+  ok(wetAt(S, cellOf(4, 6)) && !wetAt(S, cellOf(4, 4)), 'its three cells only');
+  watch(S, 100); eq(e.variant, 'Lifeboat Egg', 'the Egg under it'); eq(b.fix, null, 'the Bone out of its way stays a Bone');
+});
+t('M6b.4 The Tide is hit by a throw that lands on any of its three cells', () => {
+  const S = q4(); const v = usherAt(S, 'The Tide', 3, 4);
+  S.throwReadyAt = 0; apply(S, { k: 'throw', from: 'sack', cell: cellOf(4, 4) }); watch(S, 13);
+  ok(evs.some((x) => x.t === 'lay' && x.visitor === v.id), 'the side cell'); eq(v.stack.length, 3);
+});
+t('M6b.4 its husk is a pond: its middle cell is wet for good (and next night), and it is no signpost', () => {
+  const S = q4(); const v = usherAt(S, 'The Tide', 2, 3); const s1 = striker(S);
+  for (let i = 0; i < 4; i++) { S.tick += 20; lay(S, v, s1, cellOf(2, 4)); } unJar(S, s1);
+  eq(v.state, 'husk'); ok(wetAt(S, cellOf(2, 3)) && !wetAt(S, cellOf(1, 3)), 'the middle cell');
+  const w = walkerAt(S, 2, 5); let water = 0; for (let i = 0; i < 300 && w.owner.k === 'world'; i++) { step(S); invariants(S); for (const e of S.events) { if (e.t === 'become' && e.id === w.id && e.contact === 'Water') water++; if (e.t === 'turn') throw new Error('a signpost'); } }
+  eq(water, 1, 'the walker crossing it touched Water');
+  S.tick = 7199; step(S); step(S, [{ k: 'next' }]); ok(wetAt(S, cellOf(2, 3)), 'still wet next night');
+});
+t('M6b.4 a Tide at the house sits on the glass (no pour); evicted by the roof, the glass comes back Bent: never empties, wets one cell', () => {
+  const S = q4(); const v = usherAt(S, 'The Tide', 3, 0); v.speed = 3000;
+  watch(S, 30); eq([v.state, S.tools.glass.sat], ['sit', [v.id]]); ok(!check(S, { k: 'pour', cell: 20 }), 'out of use');
+  for (let i = 0; i < 4 && v.state === 'sit'; i++) { S.throwReadyAt = 0; apply(S, { k: 'throw', from: 'sack', roof: true }); watch(S, 30); }
+  eq([v.state, S.glass.bent], ['gone', true]);
+  ok(apply(S, { k: 'pour', cell: cellOf(3, 4) })); eq(S.rains[0].cells, [cellOf(3, 4)], 'one cell'); ok(check(S, { k: 'pour', cell: 20 }), 'never empties');
+});
+
+t('M6b.5 night four\'s schedule: Ushers, Moth Choirs, one pair of Twins, two Tides, the first not before 30 s, all home by 230 s; nights 5 to 7 replay it', () => {
+  const N = scheduleFor(4);
+  eq([N.filter((e) => e.type === 'Twins').length, N.filter((e) => e.type === 'The Tide').length], [1, 2]);
+  ok(N.some((e) => e.type === 'Usher') && N.some((e) => e.type === 'Moth Choir'));
+  ok(N.filter((e) => e.type === 'The Tide').every((e) => e.tick >= 900)); ok(N.every((e) => e.tick + e.cross <= 6900));
+  for (const n of [5, 6, 7]) eq(scheduleFor(n), N);
+  const S = newWorld(3, 4); while (!S.over) { step(S); }
+  eq(S.stats.sat, N.length + 1, 'every visitor sat (the Twins are two)');
+  ok(S.visitorIds.every((id) => { const v = S.visitors[id]; return v.state === 'dormant' && v.born + (N.find((e) => e.tick === v.born) || {}).cross <= 6900; }), 'all timed to reach the house by 230 s');
+});
+t('M6b.6 a Fish with legs, a guest gone up to something: a 60 tick tell, it drinks the glass; the next pour leaves one new Fish on its middle cell after the rain; then the glass is a glass again', () => {
+  const S = q4(); const g = newThing(S, 'Fish', { traits: ['Legged'] }); joinGuests(S, g); g.gArr = S.tick - 1050;
+  watch(S, 1); const tell = evs.find((x) => x.t === 'tell'); eq([tell.kind, tell.at - tell.tick], ['drink', 60]);
+  watch(S, 60); ok(evs.some((x) => x.t === 'drink' && x.id === g.id), 'drinks'); eq(S.glass.drunk, g.id); eq(g.owner.k, 'world', 'then walks back');
+  const n = S.stats.born; apply(S, { k: 'pour', cell: cellOf(2, 5) }); watch(S, 89); eq(S.stats.born, n, 'not during the rain');
+  watch(S, 1); const f = evs.find((x) => x.t === 'glassFish'); ok(f, 'a Fish'); eq([f.cell, S.things[f.id].fam, S.stats.born], [cellOf(2, 5), 'Fish', n + 1]);
+  S.tick = S.glass.readyAt; apply(S, { k: 'pour', cell: cellOf(5, 5) }); watch(S, 91); ok(!evs.some((x) => x.t === 'glassFish'), 'a glass again');
+});
+t('M6b.8 the save (schema 5): a night closed in its middle with rain falling, a Tide on the plain and a Lifeboat carrying a passenger comes back the same; the next 600 ticks match', () => {
+  const S = q4(); const v = usherAt(S, 'The Tide', 3, 6); v.speed = 200;
+  const e = put(S, 'Egg', 1, 4); const p = put(S, 'Bone', 1, 5); p.latch.soil = true;
+  apply(S, { k: 'pour', cell: cellOf(1, 3) }); watch(S, 3); eq(e.pay, [p.id], 'carrying'); // the Bone lies just outside the rain ok(S.rains.length && v.state === 'walk', 'rain and a Tide');
+  const f = put(S, 'Fish', 5, 1); f.latch.soil = true; rainOn(S, [cellOf(5, 1)], S.tick + 1); watch(S, 1); ok(f.coatFish.length, 'a coat with Fish waiting');
+  const str = save(S); const C = resume(str, 9);
+  eq(save(C), str, 'the saved string equals save(state) after a reload'); eq(C.schema, 5);
+  const hs = [], hc = [];
+  for (let i = 0; i < 600; i++) { step(S); step(C); invariants(C); hs.push(hash(S)); hc.push(hash(C)); }
   eq(hc, hs);
 });
 

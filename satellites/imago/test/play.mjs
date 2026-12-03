@@ -39,7 +39,7 @@ try {
     await page.goto(BASE + 'index.html?new&seed=1&speed=4' + QS, { waitUntil: 'load' });
     await untilTick(() => window.__imago && window.__imago.state().tick >= 8);
     if (!ONLY || ONLY.includes('1')) await shot('1-first-second');
-    ok(await G(() => window.__imago.DEV_LINE === 'In development, M6a'), `${tag} the dev line comes from one constant`);
+    ok(await G(() => window.__imago.DEV_LINE === 'In development, M6b'), `${tag} the dev line comes from one constant`);
 
     // ---- free running speed, measured in ticks ----
     const rate = async (n) => G(async (n) => { const I = window.__imago; const t0 = I.state().tick, m0 = performance.now(); await new Promise((res) => { const f = () => (I.state().tick >= t0 + n ? res() : requestAnimationFrame(f)); f(); }); return (performance.now() - m0) / (I.state().tick - t0); }, n);
@@ -286,6 +286,35 @@ try {
     const t5 = await G(() => window.__imago.state().tick);
     await untilTick((n) => window.__imago.state().tick >= n, t5 + 2, 20000);
     ok(await G((id) => window.__imago.state().things[id].fam === 'Egg', mk[1].id), `${tag} after the recovery the next press folds the other walker`);
+
+    // ---- M6b: night four; the glass taken in hand by tap, a pour on a walker (a Trouser Fish), the token refilling ----
+    await G(() => { const I = window.__imago; I.skip(7300); });
+    await G(() => document.getElementById('next').click());
+    await untilTick(() => window.__imago.state().night === 4 && window.__imago.state().tick >= 5);
+    l = await L();
+    await page.touchscreen.touchStart(3.5 * l.cw, l.toolY + l.tray / 2); await page.touchscreen.touchEnd();
+    await untilTick(() => window.__imago.drag.heldFrom(window.__imago.state()) === 'glass', null, 10000);
+    ok(await G(() => window.__imago.footLine() === 'The glass: tap a square'), `${tag} the glass taken in hand on night four; the bottom line says so`);
+    await shot('m6b-glass-in-hand');
+    const wk = await G(async () => {
+      const I = window.__imago, S = I.state(); I.freeze(true);
+      const W = await import('./src/sim/world.js');
+      let cell = -1; for (let c = 22; c < 49 && cell < 0; c++) if (!S.occ[c] && S.ter[c].k === 'soil' && !S.occ[c - 7]) cell = c;
+      const t = W.newThing(S, 'Walker'); t.owner = { k: 'world' }; t.mode = 'walk'; t.x = (cell % 7) * 65536 + 32768; t.z = Math.trunc(cell / 7) * 65536 + 32768; t.tx = -1; t.tz = -1;
+      return { id: t.id, cell };
+    });
+    const [gx, gy] = cellCentreTable(l, wk.cell);
+    await page.touchscreen.touchStart(gx, gy); await page.touchscreen.touchEnd();
+    const t6 = await G(() => { window.__imago.freeze(false); return window.__imago.state().tick; });
+    await untilTick((n) => window.__imago.state().tick >= n, t6 + 3, 20000);
+    await shot('m6b-rain');
+    const po = await G((id) => { const S = window.__imago.state(), t = S.things[id]; return { fam: t.fam, variant: t.variant, rains: S.rains.length, held: window.__imago.drag.heldFrom(S), left: S.glass.readyAt - S.tick, pours: S.stats.pours, throws: S.stats.throws, draft: S.draft.length }; }, wk.id);
+    ok(po.fam === 'Fish' && po.variant === 'Trouser Fish', `${tag} a walker rained on by touch becomes a Trouser Fish (${JSON.stringify(po)})`);
+    ok(po.rains === 1 && po.pours === 1 && po.held === null && po.draft === 0, `${tag} a pour rains, the glass is put back after it; not a throw`);
+    ok(po.left > 0 && po.left <= 240, `${tag} the glass is refilling (${po.left} ticks left)`);
+    const lv = await G(() => { const S = window.__imago.state(); return 1 - (S.glass.readyAt - S.tick) / 240; });
+    await untilTick(() => { const S = window.__imago.state(); return S.tick >= S.glass.readyAt; }, null, 30000);
+    ok(lv < 0.5 && await G(() => window.__imago.sim.check(window.__imago.state(), { k: 'pour', cell: 30 })), `${tag} the token refills: water at ${lv.toFixed(2)} after the pour, full and ready again 240 ticks later`);
 
     ok(errors.length === 0, `${tag} no page error ${errors.slice(0, 3).join(' | ')}`);
     ok(outside.length === 0, `${tag} no request outside the game's folder ${outside.slice(0, 3).join(' ')}`);

@@ -37,6 +37,14 @@ function baseInvariants(S) {
     if (v.captive && v.stack.indexOf(v.captive) < 0) throw new Error(`twin ${vid}'s captive #${v.captive} is not in its stack at tick ${S.tick}`);
     if (v.twin && (!S.visitors[v.twin] || S.visitors[v.twin].twin !== vid)) throw new Error(`twin ${vid} is not its twin's twin`);
   }
+  // M6b: a Fish in a Coat's waiting Fish: each owned {k:"coat", at: the coat}, in its coatFish once; a Lifeboat Egg's passenger is
+  // its pay (the container check below), and never a container
+  for (const id of S.thingIds) {
+    const c = S.things[id];
+    if (c.owner.k === 'coat' && (!S.things[c.owner.at] || S.things[c.owner.at].coatFish.indexOf(id) < 0)) throw new Error(`#${id} owned by coat #${c.owner.at} but not in it`);
+    if (!c.coatFish || !c.coatFish.length) continue;
+    for (const k of c.coatFish) { const t = S.things[k]; if (!t || t.owner.k !== 'coat' || t.owner.at !== id || t.mode !== 'wait' || t.cell !== -1) throw new Error(`#${k} waiting in coat #${id} has owner ${t && JSON.stringify(t.owner)} at tick ${S.tick}`); own(k, 'in coat', id); }
+  }
   for (const vid of S.visitorIds) for (const id of S.visitors[vid].stack) { const o = S.things[id].owner; if (o.k !== 'in' || o.at !== vid) throw new Error('stack owner'); own(id, 'in visitor', vid); }
   // containers: a passenger is in exactly one container, and no container holds a container
   for (const id of S.thingIds) {

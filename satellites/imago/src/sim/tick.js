@@ -13,6 +13,7 @@ import { spillStep } from './containers.js';
 import { phaseOf, dawn } from './night.js';
 import { lightStep } from './light.js';
 import { skyStep } from './echo.js';
+import { waterStep, coralStep, boatStep } from './water.js';
 
 export function step(S, cmds) {
   if (S.over) { // only {k:"next"} is heard after dawn; it starts the next night and that call ticks nothing
@@ -33,11 +34,14 @@ export function step(S, cmds) {
     guestStep(S);
     copyStep(S);
     lightStep(S);
+    waterStep(S);
     soilStep(S);
     ageStep(S);
     moveStep(S);
+    coralStep(S);
     fixtureStep(S);
     parcelStep(S);
+    boatStep(S);
     spillStep(S);
   }
   S.tick++;

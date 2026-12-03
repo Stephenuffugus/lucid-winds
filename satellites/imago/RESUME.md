@@ -21,6 +21,15 @@ there by `lw-drafts/deploy-imago-test-page.sh` from the commit in `lw-drafts/ima
 - **Next:** his phone's numbers, then either speed (if the 3D window is choppy: draw the far plain less often, cap the walkers
   marched) or M6's cast. M2's polish of one chain is still owed.
 
+# M6b, night four (the M6b builder, 3 Dec 2026, 06:10 to 08:45 UTC). Branch `imago-m6b`, never pushed.
+- **Built:** the Glass (`{k:"pour", cell}`, `src/sim/water.js`; token in the tool row's column 3, by tap or drag, put back after a
+  pour; rain on a 3x3 for 90 ticks, full again 240 after); wet ground and the Water contact; all six Water rows as real
+  operations (Trouser Fish, Lifeboat Egg, Bloom, Potato's Breath, Coral, Fish in a Coat); The Tide whole (three wide, wets what it
+  covers, a pond, the Bent glass); night four's schedule (`nights/n4.js`, nights 5 to 7 replay it); the Fish guest drinking the
+  glass; flat pictures and panel words; SCHEMA 5.
+- **Proved:** see NOTES "M6b" / "Proof (M6b)" for the final counts (sim 106 at the rules commit).
+- **Read first:** NOTES "M6b" (decisions 1 to 14, "For the 3D window (M6b)": the 3D window shows a Tide as an Usher and no rain).
+
 # M6a, night three proper (the M6a builder, 3 Dec 2026, 05:10 to 07:20 UTC). Branch `imago-m6a`, never pushed.
 - **Built:** the Finger (`{k:"press", cell}`, `src/sim/finger.js`; token in the tool row's column 2, by tap or drag like the lamp,
   stays in hand after a press); all six Press rows as real operations (Walker folds to Egg, Yolk Sun, Salt, Welcome Tongue,
