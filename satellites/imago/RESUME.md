@@ -8,7 +8,7 @@
 - **Proved:** fourteen programs compile; play.mjs flat `ONLY_N6=1` 12/12; the whole suite at 390x844 86/87 twice (one night-one timing
   test; the untouched base failed others on the same loaded box). Window: 104 uniform slots.
 - **Looked at:** `lw-drafts/imago/n6-3d/` (NOTES "Night six in the 3D window": what is wrong in each). Owed: a sharp real night six with
-  all pieces baked, the sorry and turn-back stills, a sheet after the last fixes (teeth, jar Thing size, reach ring, sweep strength).
+  all pieces baked, a sheet after the last fixes (teeth, jar Thing size, reach ring, sweep strength).
 
 # Night six (the night-six builder, 3 Dec 2026, from 19:08 UTC). Branch `imago-n6`, never pushed.
 - **Built:** the Clock (`{k:"clock", row}`, `src/sim/clock.js`: every Thing in the row one Time step; 16 s to wind; token column 5 by

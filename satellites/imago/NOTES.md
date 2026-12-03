@@ -1635,7 +1635,11 @@ times (1.7 Things); the clock as a habit is untested by these bots, as the glass
   mouth on legs. Wrong: at q 0.15 the reach ring and the teeth marks cannot be seen (the ring was made bolder after, not looked at
   again); the two husks in row 6 are specks; the Creditor's head is hard to find.
 - **n6-clock-sweep.png:** the gold band in row 2 was faint against bright dusk sand (made stronger after, with the hand's shadow at its
-  front, NOT looked at again). The sorry and the turning back were never shot.
+  front, NOT looked at again).
+- **n6-clock-sorry-and-back.png** (260 x 560 at q 0.2, two stills side by side, after making both stronger): the sorry holds row 2 in a
+  dark brown shadow with a red end at its right; the turn back is a red rim crossing the row with the shadow behind it. Wrong: at this
+  size the red end reads as a smudge, not as something trembling; nothing says "sorry" in words in the window (the table's bubble does);
+  the gold of a straight wind and the red of a Bent one are only told apart by colour.
 - **n6-inside-out-and-tools.png, tools-zoom.png** (a fresh page staged to night six with a Fish in the jar): the clock token reads
   at once as a clock (face, hands, bells); the jar reads as a jar. Wrong: the Fish in it was a thin teal line at the bottom (drawn
   larger and higher after, not looked at again); in the window the Appetite turning inside out is a pink blob and the sundial and

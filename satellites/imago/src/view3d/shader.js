@@ -720,10 +720,11 @@ vec3 clockWash(vec3 p,vec3 col){
   if(m<.5){float X=-36.+72.*uClock.y,b=exp(-pow((p.x-X+2.)/5.5,2.)),tr=smoothstep(X+1.,X-30.,p.x)*step(p.x,X)*(1.-uClock.y);
     float hand=smoothstep(1.2,.3,abs(p.x-X-1.8));                     // its leading edge is a clock hand's shadow
     return mix(col*(1.+2.2*b*inr+.35*tr*inr)+vec3(1.1,.75,.3)*(b*.5+tr*.08)*inr,col*.35,hand*inr*.8);}
-  if(m<1.5){float edge=exp(-pow((p.x-29.)/1.6,2.))*(.5+.5*sin(uTime*22.));
-    return col*(1.-.5*inr*smoothstep(0.,.3,uClock.y))+vec3(.95,.28,.16)*edge*.7*inr;}
-  float X=36.-72.*uClock.y,b=exp(-pow((p.x-X)/4.5,2.)),tr=smoothstep(X-1.,X+30.,p.x)*step(X,p.x)*(1.-uClock.y);
-  return col*(1.-.6*b*inr-.2*tr*inr)+vec3(.9,.22,.12)*b*.22*inr;}
+  if(m<1.5){float edge=exp(-pow((p.x-28.)/3.2,2.))*(.55+.45*sin(uTime*22.));
+    return mix(col*(1.-.68*inr*smoothstep(0.,.3,uClock.y)),vec3(1.,.3,.16),edge*.75*inr);}
+  float X=36.-72.*uClock.y,b=exp(-pow((p.x-X)/6.,2.)),tr=smoothstep(X-1.,X+30.,p.x)*step(X,p.x)*(1.-uClock.y);
+  float rim=smoothstep(1.4,.3,abs(p.x-X+3.));
+  return mix(col*(1.-.75*b*inr-.3*tr*inr),vec3(1.,.28,.15),rim*.7*inr);}
 vec3 ground(vec3 p,float t,out vec3 n){
   vec2 x=p.xz;gWet=0.;
   float big=fbm(x*.035),fine=fbm(x*1.2);
