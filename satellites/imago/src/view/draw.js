@@ -1528,7 +1528,7 @@ function drawJarToken(ctx, S, L, V) {
 function clockAt(ctx, x, y, r, bent, turn) { if (!(TOYWIN && drawProp(ctx, TOYWIN, 6, x, y + r * 1.25, r * 2.9, r * 2.6, Math.round((((turn || 0) % 1) + 1) % 1 * 8) % 8 / 8, bent))) drawClockFace(ctx, x, y, r, bent, turn); }
 function jarAt(ctx, x, by, jw, jh, t) {
   if (TOYWIN && TOYWIN.prop(7, 0, false)) {
-    if (t && !drawSlotPiece(ctx, TOYWIN, t, x, by - jh * 0.1, jw * 0.62, jh * 0.55)) drawForm(ctx, t, x, by - 4, jw * 0.62, 0);
+    if (t && !drawSlotPiece(ctx, TOYWIN, t, x, by - jh * 0.22, jw * 0.86, jh * 0.62)) drawForm(ctx, t, x, by - 4, jw * 0.62, 0);
     drawProp(ctx, TOYWIN, 7, x, by, jw * 1.05, jh * 1.05); return;
   }
   if (t) drawForm(ctx, t, x, by - 4, jw * 0.62, 0);
