@@ -85,7 +85,7 @@ export function drawPieces(ctx, S, L, V, items, flat) {
     if (it.k === 't') {
       const t = it.t, m = win.mini(t), b = becomeP(V.anim, t.id, V.now);
       if (!m) { flat.thing(it, px, py - foot); continue; }
-      const k = per / m.ppu, bob = t.mode === 'walk' ? Math.abs(Math.sin((t.x + t.z) / U * 7)) * 1.5 : 0;
+      const k = per / m.ppu * (win.small ? win.small(t) : 1), bob = t.mode === 'walk' ? Math.abs(Math.sin((t.x + t.z) / U * 7)) * 1.5 : 0;
       if (b) { const old = win.mini(b.old); if (old) stand(ctx, old, px, py, per / old.ppu, 1 - b.p); stand(ctx, m, px, py, k * (0.8 + 0.2 * b.p), b.p); }
       else stand(ctx, m, px, py - bob, k, 1);
     } else {
@@ -114,6 +114,17 @@ export function drawFinger(ctx, win, x, tipY, width, alpha) {
   const m = win.miniOf('finger', { kind: 6 }); if (!m) return false;
   const k = width / m.w;
   ctx.save(); ctx.globalAlpha = alpha === undefined ? 1 : alpha; ctx.drawImage(m.img, x - m.ax * k, tipY - m.ay * k, m.w * k, m.h * k); ctx.restore();
+  return true;
+}
+// one of the room's own things (the sack, the lamp, the glass, the model house), standing with its foot at (x, footY) and fitted
+// inside a box. Returns false if its picture is not made yet (the caller then draws the flat one).
+export function drawProp(ctx, win, sel, x, footY, maxW, maxH, a, bent, alpha) {
+  if (!win || !win.prop) return false;
+  const m = win.prop(sel, a, bent); if (!m) return false;
+  const k = Math.min(maxW / m.w, maxH / m.h);
+  ctx.save(); if (alpha !== undefined) ctx.globalAlpha *= alpha;
+  ctx.drawImage(m.img, x - m.ax * k, footY - m.h * k, m.w * k, m.h * k);
+  ctx.restore();
   return true;
 }
 export { cellRect };

@@ -12,7 +12,7 @@ import { makeWindow3D } from './view3d/window3d.js';
 import { makeSound } from './audio/sound.js'; // sound (imago-sound branch)
 const { tableXY } = project;
 
-export const DEV_LINE = 'In development, M6b';
+export const DEV_LINE = 'In development, 3 Dec';
 const PREFS_KEY = 'imago.prefs.v1';
 const SAVE_EVERY = 150; // ticks: a night closed in the middle comes back at most five seconds earlier
 const SAVE_KEY = 'imago.save.v1';
@@ -176,11 +176,12 @@ function footLine() {
 }
 // Previews (M5 part 3), always from the rules themselves: a copy of the night is stepped with the throw, FLIGHT ticks on, and
 // what it says is drawn: the footprint, where the Thing comes to rest, where each carrying visitor will be at the landing.
-// Kept per tick and target, so a still finger costs nothing.
+// Kept per target and per four ticks, so a still finger costs little (measured 3 Dec: 11 ms a preview on a crowded night four).
 function preview() {
   const d = drag;
   if (!d.active || (d.cell < 0 && !d.roof) || S.over) { d.foot = []; pv.key = ''; return null; }
-  const key = S.night + '|' + S.tick + '|' + d.cell + '|' + d.roof + '|' + d.from;
+  // every fourth tick is often enough (a visitor moves a twentieth of a square in that time), and a crowded night costs a copy of 160 KB each time
+  const key = S.night + '|' + (S.tick >> 2) + '|' + d.cell + '|' + d.roof + '|' + d.from;
   if (key === pv.key) return pv;
   pv = { key, foot: [], rest: -1, rings: [], lamp: [], hits: [], press: [] };
   if (d.from === 'finger') { pv.press = [d.cell]; d.foot = pv.press; return pv; } // the one square

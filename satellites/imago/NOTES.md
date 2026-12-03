@@ -1099,3 +1099,25 @@ Every thrower empties all 9 visitors; the Sleeper has both Tides sitting in the 
   hand on night four, a pour by touch turning a walker into a Trouser Fish, the glass put back, refilling, full again).
 - Stills: `/home/codespace/lw-drafts/imago/m6b/` (`tools/m6bshots.mjs`); no page error, no drawing error.
 - `node tools/week.mjs 3`: the table above. Not done: the 3D window knows none of M6b (not mine to change).
+
+## The room's own things, and night four's last forms (the director, 3 Dec 2026, 14:20 UTC)
+- **The sack, the lamp, the glass and the model house are pieces now**, not flat drawings: one more small program (bake kind 9,
+  `propD` in shader.js, picked by `uBake.y`: 1 sack, 2 lamp, 3 glass, 4 house; `uBake.z` lit, how full, window open;
+  `uBake2.z` Bent). `win.prop(sel, a, bent)` makes the picture once; `drawProp` in table3d.js stands it in a box; `lampAt` and
+  `glassAt` in draw.js fall back to the flat drawing until the picture exists and whenever the 3D look is off. The glass is baked
+  at five water levels (quarters). Glass is see-through except at its edges, lip, foot and where water stands behind it.
+- **Forms:** 21 Lifeboat Egg (a shell for a hull, a twig, a leaf; its count is 1 with a passenger aboard), 22 Fish in a Coat (a
+  yellow raincoat, one head out of the collar, a tail at a cuff for each of the others: its count is how many fish). The
+  Trouser Fish is a Fish body with .8 on its code: `legs()` then puts striped cloth down to the ankle (part 4, `trouserCol`).
+  Three Little Excuses are Eggs at .62 size (`small` in window3d.js, also on the table).
+- **The Previous Version on the wooden board** is a pale stone let into the wood (a thin outline, a fifth of the old fill): a
+  real night four had a dozen of them as bright cards and the board read as litter.
+- **The aim preview is made every fourth tick**, not every tick: measured on a crowded night four it is a 160 KB copy and
+  thirteen ticks, 11 ms here (`pvcost.mjs`), which thirty times a second is a third of a core on this machine and more on a phone.
+- **The dev line** says "In development, 3 Dec" (it said M6b): the date is what tells the owner which build his phone holds.
+- **Seen in stills** (`lw-drafts/imago/look/dec03b-*.png`): the raincoat and the lifeboat read at once in the window; the glass
+  reads as glass and the lamp as a lamp in the tool row; the house stands on the sill. Wrong: the trousers are too thin to see in
+  the window (they show on the table and in a peephole); the sack reads as a round pot until its two potatoes are noticed; the
+  house's roof is paler than the vermilion of the rest; the "+12" tag is still a flat label on the 3D picture.
+- **Proof:** eleven programs compile (`glcheck.mjs`), play.mjs (flat) 102 passed 0 failed, the robot finger drag 4.7% / 0.7% and
+  tap 0%, a real night four draws with no shader or drawing error.

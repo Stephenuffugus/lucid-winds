@@ -7,6 +7,7 @@ import * as SIM from '../sim/index.js'; // wetMap (night four) is asked for by n
 
 const FORM = { Tuber: 1, Fish: 2, Plant: 3, Walker: 3, Egg: 5, Bone: 6 };
 const FIXT = { 'Potato Vine': 10, Nest: 11, 'Rib Fence': 12, Tree: 13, 'Lantern Fish': 14, 'Yolk Sun': 15, 'The Apology': 16, 'Welcome Tongue': 17, Bloom: 18, "Potato's Breath": 19 };
+const VARF = { 'Lifeboat Egg': 21, 'Fish in a Coat': 22 }; // variants that are a form of their own (night four)
 const GROUND = { hold: 16, fast: 17, coral: 20 }; // ground fixtures that are a form lying on their cell (The Apology, Welcome Tongue), by their effect
 const BECOME_MS = 950, MAXM = 24;
 const wx = (x) => (x / U - 3.5) * 8, wz = (z) => z / U * 8;
@@ -63,16 +64,21 @@ export function makeWindow3D(root, before) {
   // The Spare Room keeps a drawer in its belly: pulled out while it is empty (.25), pushed home once it holds someone (.4)
   const door = (t) => (t.variant === 'The Spare Room' ? (t.pay && t.pay.length ? 0.4 : 0.25) : 0);
   const watch = (t) => (t.fam === 'Tuber' && t.variant === 'Watcher' ? 0.7 : 0); // the Watcher: a potato with all its eyes open
-  const formOf = (t) => (t.fix && FIXT[t.fix.kind]) || (FORM[t.fam] || 1) + door(t) + watch(t);
+  const trou = (t) => (t.variant === 'Trouser Fish' ? 0.8 : 0); // the Trouser Fish: .8 on a body's code puts striped trousers on its legs
+  const formOf = (t) => (t.fix && FIXT[t.fix.kind]) || (!t.fix && VARF[t.variant]) || (FORM[t.fam] || 1) + door(t) + watch(t);
+  // the count a form shows: a nest's eggs, whether a Lifeboat has its passenger, how many fish are in the coat
+  const auxOf = (t) => (t.fix && t.fix.produce ? Math.max(0, t.fix.produce.max - t.fix.produce.made) : t.variant === 'Lifeboat Egg' ? (t.pay && t.pay.length ? 1 : 0) : t.variant === 'Fish in a Coat' ? 1 + (t.coatFish ? t.coatFish.length : 0) : 0);
+  // Three Little Excuses are small: each a third of the Fish that made them
+  const small = (t) => (t.fam === 'Egg' && !t.fix && !t.variant && t.lineage && t.lineage.length && t.lineage[t.lineage.length - 1][1] === 'Three Little Excuses' ? 0.62 : 1);
   // a Thing on legs wears the body of what it was before it had them
   function bodyOf(t) {
-    if (t.fam !== 'Walker') return (FORM[t.fam] || 1) + door(t) + watch(t);
+    if (t.fam !== 'Walker') return (FORM[t.fam] || 1) + door(t) + watch(t) + trou(t);
     for (let i = t.lineage.length - 1; i >= 0; i--) { const f = t.lineage[i][0] || t.lineage[i]; if (f !== 'Walker' && FORM[f]) return FORM[f] + door(t); }
     return 3 + door(t);
   }
   // everything out there is big: a potato the size of a house
   const BIG = 1.3;
-  const sizeOf = (t) => (t.fix && t.fix.kind === 'Rib Fence' ? 1 : BIG * Math.min(1.08, 1 + 0.03 * ((t.gen || 1) - 1)));
+  const sizeOf = (t) => (t.fix && t.fix.kind === 'Rib Fence' ? 1 : BIG * small(t) * Math.min(1.08, 1 + 0.03 * ((t.gen || 1) - 1)));
   const seedOf = (t) => ((t.mark | 0) % 12 + 0.5) / 12;
 
   // ---- the table's pieces (docs/ART.md, "the table is the same world drawn small") ----
@@ -80,7 +86,7 @@ export function makeWindow3D(root, before) {
   // Nothing here runs per frame once a piece is made: a phone pays for a piece one time.
   const EL = 0.92, PPU = 16, BK = 384;      // how steeply a piece is looked down on (radians), picture pixels per metre, the largest picture
   let fbo = null, btex = null; const minis = new Map(), mq = [];
-  const FRAME = { 0: [7, 4, 1.5], 1: [7.5, 4.6, 1.3], 2: [12, 8.6, 0.72], 3: [7.5, 5.2, 1.3], 5: [8, 6.6, 1.1], 6: [7, 6, 1.1], 7: [9, 7, 0.9], 8: [5, 1.4, 2.4] }; // by kind: half height, middle height, width over height
+  const FRAME = { 0: [7, 4, 1.5], 1: [7.5, 4.6, 1.3], 2: [12, 8.6, 0.72], 3: [7.5, 5.2, 1.3], 5: [8, 6.6, 1.1], 6: [7, 6, 1.1], 7: [9, 7, 0.9], 8: [5, 1.4, 2.4], 9: [6.6, 3.3, 1.1] }; // by kind: half height, middle height, width over height
   function bakeOne(key, sp) {
     if (!fbo) {
       fbo = gl.createFramebuffer(); btex = gl.createTexture();
@@ -123,9 +129,11 @@ export function makeWindow3D(root, before) {
     const legged = t.fam === 'Walker' || (t.traits && t.traits.indexOf('Legged') >= 0);
     const seed = seedOf(t);
     if (!t.fix && legged) { const code = bodyOf(t); return miniOf('w' + code.toFixed(2) + ':' + seed.toFixed(3), { kind: 1, code, seed, leg: 2.3 }); }
-    const code = formOf(t), n = t.fix && t.fix.produce ? Math.max(0, t.fix.produce.max - t.fix.produce.made) : 0;
+    const code = formOf(t), n = auxOf(t);
     return miniOf('r' + code.toFixed(2) + ':' + seed.toFixed(3) + ':' + n, { kind: 0, code, seed, n });
   }
+  // one of the room's own things as a picture (shader.js, propD): 1 the sack, 2 the lamp, 3 the glass, 4 the model house
+  const prop = (sel, a, bent) => miniOf('p' + sel + ':' + (a || 0) + ':' + (bent ? 1 : 0), { kind: 9, n: sel, leg: a || 0, solid: bent ? 1 : 0 });
   // a visitor as a piece: an Usher with one bulge for each Thing inside, its husk, a Moth Choir (thin in the dark, white in light), a streetlamp
   function miniVisitor(v) {
     if (v.kind === 'tide') return v.state === 'husk' ? false : miniOf('tide' + v.stack.length, { kind: 8, n: v.stack.length });
@@ -157,7 +165,7 @@ export function makeWindow3D(root, before) {
       if (e.t === 'press') { presses.push({ cell: e.cell, t0: now }); if (presses.length > 4) presses.shift(); }
       if (e.t === 'hand') { hands.push({ cell: e.cell, at: e.at, rehearsal: !!e.rehearsal, roof: !!e.roof, night: S.night }); if (hands.length > 8) hands.shift(); }
       if (e.t !== 'become') continue;
-      const from = FIXT[e.from] || FORM[e.from];
+      const from = FIXT[e.from] || VARF[e.from] || FORM[e.from];
       if (from) becoming.set(e.id, { from, t0: now });
     }
   }
@@ -177,10 +185,10 @@ export function makeWindow3D(root, before) {
 
   function render(S, L, V) {
     const now = Math.max(V.now, fedAt), dt = Math.max(0, now - (lastT || now)); lastT = now;
-    const busy = mq.length > 0 || (frames >= 2 && frames <= 8);   // this frame also makes a piece or builds a small program
+    const busy = mq.length > 0 || (frames >= 2 && frames <= 9);   // this frame also makes a piece or builds a small program
     if (mq.length) bakeSome(dbg.fast ? 999 : 1);   // at most one new piece a frame: a piece costs about as much as the window does (a still asks for them all at once)
     // the two small programs are built while the player is still looking at the first dusk, not at the first knock
-    if (frames >= 2 && frames <= 7) lazy([0, 2, 'port', 1, 3, 5][frames - 2]);
+    if (frames >= 2 && frames <= 8) lazy([9, 0, 2, 'port', 1, 3, 5][frames - 2]);
     // keep it smooth: give up sharpness before smoothness
     // a frame that also made a piece for the table, or built one of the small programs, is slow for that reason: it says nothing
     // about how sharp the window can be, so it is not counted (dt is the time since the last frame, so last frame's work counts)
@@ -207,7 +215,7 @@ export function makeWindow3D(root, before) {
           cellA[o] = code; cellA[o + 1] = from; cellA[o + 2] = k; cellA[o + 3] = seedOf(t);
           let grow = 1; const bt = born.get(id);
           if (bt !== undefined) { const p = Math.max(0, (now - bt) / 520); if (p >= 1) born.delete(id); else grow = 0.25 + 0.75 * (1 - Math.pow(1 - p, 3)) + 0.12 * Math.sin(p * Math.PI) ; }
-          cellB[o] = sizeOf(t) * grow; cellB[o + 1] = t.fix && t.fix.produce ? Math.max(0, t.fix.produce.max - t.fix.produce.made) : 0;
+          cellB[o] = sizeOf(t) * grow; cellB[o + 1] = auxOf(t);
         }
       }
       const ter = S.ter[c];
@@ -230,7 +238,7 @@ export function makeWindow3D(root, before) {
     if (dbg.husks) for (const h of dbg.husks) { const col = Math.max(0, Math.min(6, Math.floor((h[0] + 28) / 8))), row = Math.max(0, Math.min(7, Math.floor(h[1] / 8))), o = (row * 7 + col) * 4; cellC[o] = (h[2] || 0) + 1; cellC[o + 2] = h[2] === 2 ? 0 : 1.6; if (h[2] === 1) cellC[o + 3] = 0.9; }
     // wet ground (rain, a Tide's three cells, a pond): the rules' own map
     { const wm = dbg.wet ? null : (SIM.wetMap ? SIM.wetMap(S) : null); if (wm) for (let c = 0; c < 56; c++) if (wm[c]) cellD[c * 4] = 1; if (dbg.wet) for (const c of dbg.wet) cellD[c * 4] = 1; }
-    if (dbg.cells) for (const [c, code, size] of dbg.cells) { const o = c * 4; cellA[o] = code; cellA[o + 1] = code; cellA[o + 2] = 0; cellA[o + 3] = 0.4; cellB[o] = size || BIG; }
+    if (dbg.cells) for (const [c, code, size, aux] of dbg.cells) { const o = c * 4; cellA[o] = code; cellA[o + 1] = code; cellA[o + 2] = 0; cellA[o + 3] = 0.4; cellB[o] = size || BIG; cellB[o + 1] = aux || 0; }
     // ---- movers ----
     let n = 0;
     const put = (x, y, z, s, kind, a, b, k, seed, ph, leg, aux) => { if (n >= MAXM) return; const o = n * 4;
@@ -376,5 +384,5 @@ export function makeWindow3D(root, before) {
     frames++;
   }
   function knock(k, ms) { let t = 0; for (const c of (k || 'LSS')) { const dd = c === 'L' ? 380 : 180; if (ms < t + dd) { const q = (ms - t) / dd; return q < 0.5 ? Math.sin(q * Math.PI * 2) : 0; } t += dd + 60; } return 0; }
-  return { feed, resize, render, project, cellPoint, canvas: cv, isOff: () => off, shot: () => shot, reshoot: (id) => { seenHome.delete(id); }, stats: () => ({ scale, frames, w: cv.width, h: cv.height, off, minis: minis.size, waiting: mq.length }), debug: dbg, mini, miniVisitor, miniOf, minis, peep: () => P_PORT !== false, pick };
+  return { feed, resize, render, project, cellPoint, canvas: cv, isOff: () => off, shot: () => shot, reshoot: (id) => { seenHome.delete(id); }, stats: () => ({ scale, frames, w: cv.width, h: cv.height, off, minis: minis.size, waiting: mq.length }), debug: dbg, mini, miniVisitor, miniOf, prop, small, minis, peep: () => P_PORT !== false, pick };
 }

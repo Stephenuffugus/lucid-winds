@@ -21,9 +21,11 @@ there by `lw-drafts/deploy-imago-test-page.sh` from the commit in `lw-drafts/ima
   rows; the dawn packing screen.
 - **Open, the owner's to rule:** the plain sits at its 64 cap from night two for anyone who throws (NOTES, "The director after
   M4c": three levers); night one is too easy; perspective against the handoff's exact mirror; the name.
-- **Seen and not fixed:** a crowded night three is slow to draw (twenty bodies on legs); the sack, the lamp token and the model
-  house are still flat drawings on the wooden table; the previews copy the whole night ten times a second while aiming (not
-  measured on a phone).
+- **3 Dec, afternoon (NOTES, "The room's own things, and night four's last forms"):** the sack, the lamp, the glass and the model
+  house are baked pieces; the Lifeboat Egg, Fish in a Coat, Trouser Fish and the Excuses are drawn; the aim preview is made
+  every fourth tick; The Previous Version is a quiet inlay on the board; the dev line carries the date.
+- **Seen and not fixed:** a crowded night three is slow to draw (twenty bodies on legs); the "+12" tag is a flat label; the
+  trousers cannot be seen at the window's distance.
 - **Next:** his phone's numbers, then either speed (if the 3D window is choppy: draw the far plain less often, cap the walkers
   marched) or M6's cast. M2's polish of one chain is still owed.
 

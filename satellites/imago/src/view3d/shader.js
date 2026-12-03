@@ -60,6 +60,8 @@ vec3 house(vec3 p,vec3 n){vec3 l=vec3(0.,11.,-10.)-p;float dl=length(l);l/=dl;
   return vec3(1.7,1.05,.42)*max(dot(n,l),0.)/(1.+dl*dl/520.)*uPhase.x*(1.-uPhase.y);}
 // ---------- the forms: local space, y = 0 is the ground, -z faces the window ----------
 vec3 eyeOf(float c){c=floor(c+.01);
+  if(c>21.5)return vec3(.12,5.15,-.32);        // Fish in a Coat: the one whose head is out of the collar
+  if(c>20.5)return vec3(1.3,.85,-1.1);         // Lifeboat Egg: on its bow
   if(c>19.5)return vec3(1.72,2.5,-.62);        // Coral: on a knob
   if(c>18.5)return vec3(-.15,2.15,-1.95);      // Potato's Breath: where a potato's is
   if(c>17.5)return vec3(.1,3.42,-.62);         // Bloom: in its middle
@@ -136,6 +138,28 @@ float fCoral(vec3 q){ // Coral: a few fat branches, each ending in a knob
   for(int i=0;i<4;i++){float fi=float(i),a=fi*1.7+.4;vec3 b0=vec3(cos(a)*.5,0.,sin(a)*.5),b1=vec3(cos(a)*1.9,2.3+.5*sin(fi*2.3),sin(a)*1.9);
     d=smin(d,sdCap(q,b0,b1,.42,.3),.3);d=smin(d,length(q-b1)-.5,.2);}
   return d;}
+float fBoat(vec3 q,float aux){ // Lifeboat Egg: half a shell on its side for a hull, a twig for a mast, a leaf for a sail; whoever it carries looks over the side
+  vec3 h=q-vec3(0.,1.05,0.);
+  float sh=abs(sdEll(h,vec3(2.35,1.25,1.3)))-.07;
+  sh=max(sh,h.y-.18-.1*sin(atan(h.z,h.x)*9.));
+  float d=min(sh,sdCap(q,vec3(.25,.3,0.),vec3(.25,4.1,0.),.08,.05));
+  d=min(d,sdEll(q-vec3(1.08,2.75,0.),vec3(.8,1.08,.07)));
+  if(aux>.5)d=min(d,length(q-vec3(-1.05,1.55,0.))-.56);
+  return d;}
+float coatFishD(vec3 q,float n){ // the fish of a Fish in a Coat: one stands on its tail with its head out of the collar; each of the others shows a tail at a cuff
+  vec3 h=q-vec3(0.,4.75,0.);
+  float d=sdEll(h,vec3(.5,1.05,.36));
+  d=smin(d,sdEll(h-vec3(0.,.2,.34),vec3(.08,.5,.3)),.1);
+  if(n>1.5){vec3 t=q-vec3(2.5,1.55,0.);t.xy*=rot(.5);d=min(d,sdEll(t,vec3(.52,.85,.1)));}
+  if(n>2.5){vec3 t=q-vec3(-2.5,1.55,0.);t.xy*=rot(-.5);d=min(d,sdEll(t,vec3(.52,.85,.1)));}
+  return d;}
+float fCoat(vec3 q,float n){ // Fish in a Coat: a raincoat standing by itself, buttoned to the neck
+  vec3 c=q;c.z*=1.25;
+  float d=sdCap(c,vec3(0.,.9,0.),vec3(0.,3.3,0.),1.45,.82)/1.25;
+  d=max(d,.22-q.y);
+  for(int i=0;i<2;i++){float sg=i==0?-1.:1.;d=smin(d,sdCap(q,vec3(sg*.72,3.35,0.),vec3(sg*2.1,2.15,0.),.36,.3),.18);}
+  d=smin(d,length(vec2(length(q.xz)-.62,q.y-3.98))-.2,.15);
+  return min(d,coatFishD(q,n));}
 vec3 bellyOf(float c){ // a point on the skin of the side that faces the glass when the Thing stands at rest
   if(c<1.5)return vec3(.6,1.62,-2.1);    // Tuber
   if(c<2.5)return vec3(-.2,.78,-.5);     // Fish
@@ -153,6 +177,7 @@ float drawerD(float c,vec3 q,float body,float dr){
 }
 float F(float c,vec3 q,float aux){
   float d;float dr=fract(c+.01);c=floor(c+.01);
+  if(c>21.5)d=fCoat(q,aux);else if(c>20.5)d=fBoat(q,aux);else
   if(c>19.5)d=fCoral(q);else if(c>18.5)d=fTuber(q);else if(c>17.5)d=fBloom(q);else
   if(c>16.5)d=fTongue(q);else if(c>15.5)d=fApology(q);else if(c>14.5)d=fYolk(q);else
   if(c>13.5){d=min(fFish((q-vec3(0.,5.2,0.))/1.3)*1.3,sdCap(q,vec3(0.),vec3(0.,4.7,0.),.035,.03));}else
@@ -178,8 +203,8 @@ float mothsD(vec3 q,float n,float solid,out float part){ // The Moth Choir: moth
   return d;}
 // ---------- what the last map() call found nearest ----------
 float gA,gB,gK,gSeed,gAux,gKind;vec3 gQ;float gS,gD; // gD: distance to the nearest real surface (a cell wall is not one)
-vec2 legs(vec3 q,float hipX,float L,float ph,float walk){ // returns distance of two stilt legs under a body; forward is +x
-  float d=1e9;
+vec2 legs(vec3 q,float hipX,float L,float ph,float walk,float tr){ // returns distance of two stilt legs under a body; forward is +x. tr: it wears trousers (the Trouser Fish), and .y is 1 where the cloth is nearest
+  float d=1e9,ct=1e9;
   for(int s=0;s<2;s++){float sg=s==0?-1.:1.;
     float ps=fract(ph+(s==0?0.:.5)),off=0.,lift=0.;
     if(walk>.5){if(ps<.6)off=.85-1.7*(ps/.6);else{float u=(ps-.6)/.4;off=-.85+1.7*u;lift=.6*sin(PI*u);}}
@@ -189,7 +214,9 @@ vec2 legs(vec3 q,float hipX,float L,float ph,float walk){ // returns distance of
     vec3 knee=mid+n*sqrt(max(LL*LL-dl*dl*.25,0.));
     float l=min(sdCap(q,hip,knee,.11,.076),sdCap(q,knee,foot,.076,.054));
     l=smin(l,length(q-knee)-.13,.08);l=min(l,sdEll(q-(foot+vec3(.14,-.02,0.)),vec3(.3,.06,.18)));
-    d=min(d,l);}
+    d=min(d,l);
+    if(tr>.5){ct=min(ct,sdCap(q,hip+vec3(0.,.1,0.),knee,.33,.27));ct=min(ct,sdCap(q,knee,mix(knee,foot,.78),.27,.21));}}
+  if(tr>.5){ct=smin(ct,sdEll(q-vec3(hipX+.1,L+.14,0.),vec3(.66,.38,.68)),.2);if(ct<d)return vec2(ct,1.);}
   return vec2(d,0.);
 }
 float usher(vec3 p,float ph,float n,out float part){
@@ -283,13 +310,13 @@ float map(vec3 p){
     vec3 q=(p-A.xyz)/s;float dd,part=0.;
     if(kind<1.5){ // a body on legs, facing where it goes
       q.xz*=rot(C.w);
-      float hipX=B.y>2.5&&B.y<3.75?.99:0.;
+      float fb=floor(B.y+.01);float hipX=fb>2.5&&fb<3.5?.99:0.;
       vec3 b=q-vec3(0.,C.z,0.);
-      float fb=floor(B.y+.01);if(fb<1.5||fb>4.5)b.xz=vec2(b.z,-b.x); // a Tuber, an Egg and a Bone carry their eye on the side: turn the body so the eye leads (the legs keep striding forward)
+      if(fb<1.5||fb>4.5)b.xz=vec2(b.z,-b.x); // a Tuber, an Egg and a Bone carry their eye on the side: turn the body so the eye leads (the legs keep striding forward)
       float bodyA=F(B.y,b,0.);
       float body=B.w>0.&&B.w<1.?mix(bodyA,F(B.z,b,0.),B.w):bodyA;
-      float lg=C.z>.05?legs(q,hipX,C.z,C.y,step(.001,abs(C.y))).x:1e9;
-      dd=smin(body,lg,.12);part=lg<body?3.:0.;
+      vec2 lr=C.z>.05?legs(q,hipX,C.z,C.y,step(.001,abs(C.y)),step(.75,fract(B.y+.01))):vec2(1e9,0.);float lg=lr.x;
+      dd=smin(body,lg,.12);part=lg<body?3.+lr.y:0.;
       dd*=s*.85;
       if(dd<d){d=dd;gKind=1.;gA=B.y;gB=B.z;gK=B.w;gSeed=C.x;gQ=b;gS=s;gAux=part;}
     }else if(kind<2.5){
@@ -520,6 +547,7 @@ vec3 ground(vec3 p,float t,out vec3 n){
 }
 //@mats
 // ---------- what things are made of ----------
+vec3 trouserCol(vec3 q){float st=smoothstep(-.3,.3,sin((q.x*.9+q.z)*17.));return mix(vec3(.9,.86,.76),vec3(.13,.36,.4),st)*(.92+.1*vnoise(q.xy*9.));} // the Trouser Fish's striped trousers
 vec3 irisOf(float seed){float h=seed*12.;
   vec3 c=h<1.?vec3(.8,.24,.13):h<2.?vec3(.9,.7,.18):h<3.?vec3(.16,.5,.48):h<4.?vec3(.5,.36,.62):h<5.?vec3(.2,.32,.7):h<6.?vec3(.86,.45,.6):
     h<7.?vec3(.32,.6,.25):h<8.?vec3(.95,.5,.15):h<9.?vec3(.1,.1,.12):h<10.?vec3(.7,.75,.8):h<11.?vec3(.55,.2,.45):vec3(.75,.6,.4);
@@ -530,6 +558,16 @@ void formMat(float c,vec3 q,vec3 n,float aux,out vec3 alb,out float spec,out flo
   if(c>14.5){
     if(c<15.5){if(q.y>2.5){alb=vec3(1.,.72,.14);spec=.6;gloss=60.;sss=.8;}else{alb=vec3(.95,.93,.88);spec=.45;gloss=60.;sss=.6;}}   // Yolk Sun
     else if(c<16.5){alb=mix(vec3(.60,.42,.24),vec3(.75,.58,.36),fbm(q.xy*.65+q.z*.35));alb*=.86+.2*smoothstep(.45,.6,vnoise(q.xy*4.5+q.z*2.5));sss=.35;}   // The Apology keeps its potato skin
+    else if(c>21.5){   // Fish in a Coat: a yellow raincoat, and fish wherever fish show
+      if(coatFishD(q,aux)<.07){alb=mix(vec3(.82,.86,.84),vec3(.12,.37,.38),smoothstep(-.25,.3,q.z));spec=.85;gloss=70.;sss=.15;}
+      else{alb=vec3(.97,.74,.15)*(.9+.12*vnoise(q.xy*3.+q.z));spec=.75;gloss=46.;sss=.3;
+        if(q.z<0.&&abs(q.x)<.035&&q.y<3.8)alb*=.72;
+        for(int i=0;i<3;i++)if(q.z<0.&&length(q.xy-vec2(.24,1.25+float(i)*.85))<.13)alb=vec3(.14,.11,.1);}}
+    else if(c>20.5){   // Lifeboat Egg: shell, a twig, a leaf, and a passenger's head
+      if(aux>.5&&length(q-vec3(-1.05,1.55,0.))<.63){alb=vec3(.84,.72,.6);if(length(q-vec3(-.95,1.68,-.52))<.13)alb=vec3(.05,.04,.05);sss=.5;}
+      else if(q.x>.36&&q.y>1.6&&abs(q.z)<.22){alb=mix(vec3(.16,.44,.3),vec3(.42,.68,.4),smoothstep(1.8,3.7,q.y));alb*=.85+.15*smoothstep(.02,.06,abs(q.x-1.08-(q.y-2.75)*.15));spec=.35;gloss=26.;sss=.7;}
+      else if(abs(q.x-.25)<.14&&abs(q.z)<.14&&q.y>1.25){alb=vec3(.4,.28,.17);}
+      else{alb=mix(vec3(.95,.93,.88),vec3(.78,.7,.56),smoothstep(.3,.9,n.y)*step(q.y,1.3));spec=.45;gloss=60.;sss=.6;}}
     else if(c>19.5){alb=vec3(.93,.45,.36)*(.85+.25*vnoise(q.xy*7.+q.z*5.));spec=.3;gloss=24.;sss=.5;}   // Coral
     else if(c>18.5){alb=mix(vec3(.60,.42,.24),vec3(.75,.58,.36),fbm(q.xy*.65+q.z*.35));sss=.35;if(length(q.xy-vec2(.55,1.7))<.2&&q.z<0.||length(q.xy-vec2(1.15,1.75))<.2&&q.z<0.)alb=vec3(.06,.04,.04);}   // Potato's Breath: two nostrils
     else if(c>17.5){vec3 h=q-vec3(.1,3.05,0.);float r=length(h.xz);alb=q.y<2.5?vec3(.2,.48,.3):mix(vec3(.98,.78,.2),vec3(.93,.45,.52),smoothstep(.7,.95,r));spec=.4;gloss=30.;sss=.7;}   // Bloom
@@ -598,11 +636,11 @@ float portTurn(){float c=floor(uPort.y+.01);return c>1.5&&c<3.5?.55:1.5708;}
 float mapP(vec3 p){
   vec3 q=p;q.xz*=rot(portTurn());
   float code=uPort.y,L=uPort2.z;
-  float hipX=code>2.5&&code<3.75?.99:0.;
+  float fc=floor(code+.01);float hipX=fc>2.5&&fc<3.5?.99:0.;
   vec3 b=q-vec3(0.,L,0.);b.xy*=rot(-uPort2.x*.13);
   float body=F(code,b,0.);
-  float lg=legs(q,hipX,L,0.,0.).x;
-  gQ=b;gAux=lg<body?3.:0.;
+  vec2 lr=legs(q,hipX,L,0.,0.,step(.75,fract(code+.01)));float lg=lr.x;
+  gQ=b;gAux=lg<body?3.+lr.y:0.;
   return smin(body,lg,.12)*.85;
 }
 void portrait(vec2 uv){
@@ -624,7 +662,8 @@ void portrait(vec2 uv){
     vec2 e=vec2(1.,-1.)*.004;
     vec3 n=normalize(e.xyy*mapP(p+e.xyy)+e.yyx*mapP(p+e.yyx)+e.yxy*mapP(p+e.yxy)+e.xxx*mapP(p+e.xxx));
     vec3 alb;float spec,gloss,sss;
-    if(aux>2.5){alb=mix(vec3(.1,.08,.08),vec3(.5,.4,.28),smoothstep(-2.4,-.1,q.y));spec=.4;gloss=40.;sss=0.;}
+    if(aux>3.5){alb=trouserCol(q);spec=.15;gloss=14.;sss=.25;}
+    else if(aux>2.5){alb=mix(vec3(.1,.08,.08),vec3(.5,.4,.28),smoothstep(-2.4,-.1,q.y));spec=.4;gloss=40.;sss=0.;}
     else{formMat(code,q,n,0.,alb,spec,gloss,sss);
       vec3 camL=vec3(pc*ro.x-ps*ro.z,ro.y-L,ps*ro.x+pc*ro.z);
       camL=mix(camL,E+vec3(3.,-9.,2.),uPort.w);
@@ -654,8 +693,33 @@ void portrait(vec2 uv){
 // ---------- what a hit is made of: the window and the table's pieces wear the same skins ----------
 void matOf(float kind,float fa,float fb,float fk,float seed,float aux,float sc,vec3 q,vec3 n,vec3 lookFrom,out vec3 alb,out vec3 emi,out float spec,out float gloss,out float sss){
   alb=vec3(.7);emi=vec3(0.);spec=.2;gloss=20.;sss=.2;
+#ifdef KIND
+#if KIND==9
+  { // the room's own things (only the table's pieces know them)
+    if(aux<.5){float wv=sin(q.x*46.+q.z*14.)*sin(q.y*46.);alb=mix(vec3(.38,.29,.18),vec3(.56,.45,.29),.5+.3*wv)*(.8+.3*fbm(q.xy*1.2+q.z));
+      float st=smoothstep(.08,.04,abs(q.y-3.05))+smoothstep(.2,.15,abs(q.y-2.55));alb=mix(alb,vec3(.6,.17,.1),clamp(st,0.,1.)*.75);   // two red stripes, as on a grain sack
+      if(q.y>5.05&&length(q.xz)<1.)alb*=.22;spec=.05;gloss=8.;sss=.35;}
+    else if(aux<1.5){alb=vec3(.86,.78,.58);spec=.1;gloss=10.;}
+    else if(aux<2.5){vec3 l=(q-vec3(.2,4.55,-.25))/.46;alb=mix(vec3(.60,.42,.24),vec3(.75,.58,.36),fbm(l.xy*.65+l.z*.35));alb*=.86+.2*smoothstep(.45,.6,vnoise(l.xy*4.5+l.z*2.5));sss=.35;
+      vec3 E=vec3(-.2,2.5,-1.86);float de=length(l-E);if(de<.42){alb=vec3(.95,.93,.87);if(length(l-E-vec3(.05,.1,-.1))<.26)alb=vec3(.16,.5,.48);if(length(l-E-vec3(.05,.1,-.14))<.13)alb=vec3(.03);spec=1.;gloss=120.;}else if(de<.5)alb*=.45;}
+    else if(aux<3.5){alb=vec3(.56,.4,.15);spec=.9;gloss=50.;sss=0.;}
+    else if(aux<4.5){float lit=uBake.z;bool inner=dot(n.xz,q.xz)<0.;alb=mix(vec3(.6,.54,.4),vec3(.84,.7,.44),lit);alb*=.86+.14*sin(atan(q.z,q.x)*40.);emi=lit*(inner?vec3(1.5,1.1,.5):vec3(.42,.27,.1))*(.86+.14*sin(atan(q.z,q.x)*40.));spec=.15;gloss=14.;sss=.7;}
+    else if(aux<5.5){float lit=uBake.z;alb=vec3(.92,.9,.84);emi=lit*vec3(3.,2.3,1.1);spec=.9;gloss=90.;}
+    else if(aux<6.5){bool wet=uBake.z>.03&&q.y<.4+uBake.z*3.7&&q.y>.3;alb=wet?vec3(.1,.38,.56):vec3(.9,.96,1.);spec=1.3;gloss=120.;sss=.4;}
+    else if(aux<7.5){alb=vec3(.12,.44,.62);spec=1.2;gloss=110.;sss=.5;}
+    else if(aux<8.5){alb=vec3(.92,.87,.76)*(.92+.1*vnoise(q.xy*5.+q.z*3.));spec=.1;gloss=10.;
+      if(q.z<-1.2&&abs(q.y-1.12)<.5){
+        if(abs(q.x)<.5){if(uBake.z>.5){alb=vec3(1.,.86,.4);emi=vec3(2.4,1.7,.6);}else{alb=abs(q.y-1.12)<.05||abs(q.x)<.04?vec3(.86,.64,.22):vec3(.07,.06,.09);spec=.8;gloss=80.;}}
+        else if(abs(q.x)<.86){alb=uBake.z>.5?vec3(.3,.2,.11):alb;}}}
+    else if(aux<9.5){alb=vec3(.64,.15,.09)*(.84+.16*step(.5,fract(q.z*2.3+.2)))*(.9+.1*vnoise(q.xz*9.));spec=.3;gloss=24.;}
+    else{alb=vec3(.52,.28,.2);}
+    return;
+  }
+#endif
+#endif
     if(kind<1.5){
       if(kind>.5&&aux>2.5&&aux<3.5){alb=mix(vec3(.1,.08,.08),vec3(.5,.4,.28),smoothstep(-2.4,-.1,q.y));spec=.4;gloss=40.;sss=0.;}
+      else if(kind>.5&&aux>3.5&&aux<4.5){alb=trouserCol(q);spec=.15;gloss=14.;sss=.25;}
       else{
         formMat(fa,q,n,aux,alb,spec,gloss,sss);
         if(fk>0.&&fk<1.){vec3 a2;float s2,g2,ss2;formMat(fb,q,n,aux,a2,s2,g2,ss2);
@@ -688,15 +752,59 @@ void matOf(float kind,float fa,float fb,float fk,float seed,float aux,float sc,v
 }
 //@bake
 // ---------- the table's pieces: each form drawn once, small, lit by the room, and kept as a picture ----------
+#if KIND==9
+// The room's own things, for the table's edge, modelled at one and a half times life so their pictures are sharp:
+// uBake.y: 1 the sack, 2 the lamp, 3 the glass, 4 the model house. uBake.z: lit, how full, the window open. uBake2.z: Bent.
+float propD(vec3 p,out float part){
+  float sel=uBake.y,d=1e9;part=0.;
+  if(sel<1.5){ // the sack: burlap, lumpy with potatoes, rolled open at the neck, tied with twine, and one potato looking out
+    float b=sdEll(p-vec3(0.,2.35,0.),vec3(2.75,2.55,2.35));
+    b+=.13*sin(p.x*2.1+1.)*sin(p.y*2.4)*sin(p.z*2.2+.5);
+    b=max(b,-p.y);
+    b=smin(b,sdCap(p,vec3(0.,4.1,0.),vec3(0.,5.,0.),1.3,1.1),.7);
+    b=smin(b,length(vec2(length(p.xz)-1.12,p.y-5.3))-.27,.25);
+    b=max(b,-(length(p-vec3(0.,5.8,0.))-.95));
+    d=b*.8;
+    float tw=length(vec2(length(p.xz)-1.33,p.y-4.2))-.1;
+    for(int i=0;i<2;i++){float sg=i==0?-1.:1.;vec3 k=p-vec3(sg*.5,4.02,-1.45);k.xy*=rot(sg*.5);tw=min(tw,sdTorus(k,.36,.075));}
+    if(tw<d){d=tw;part=1.;}
+    float po=min(fTuber((p-vec3(.2,4.55,-.25))/.46)*.46,fTuber((p-vec3(-.55,4.6,.45))/.34)*.34);
+    if(po<d){d=po;part=2.;}
+  }else if(sel<2.5){ // the lamp: a brass foot and stem, a paper shade open at the top, a pull chain
+    vec3 q=p;if(uBake2.z>.5)q.xy*=rot(-.24*smoothstep(.6,5.,q.y));
+    d=min(sdCyl(q-vec3(0.,.24,0.),.17,1.2)-.07,sdCap(q,vec3(0.,.3,0.),vec3(0.,4.75,0.),.16,.12));part=3.;
+    float ch=min(sdCap(q,vec3(.8,4.45,-.8),vec3(.8,3.3,-.8),.04,.04),length(q-vec3(.8,3.22,-.8))-.12);d=min(d,ch);
+    float r=mix(2.3,1.1,clamp((q.y-4.35)/1.95,0.,1.));
+    float sh=max(abs(length(q.xz)-r)-.07,abs(q.y-5.325)-.975)*.7;
+    if(sh<d){d=sh;part=4.;}
+    float bu=length(q-vec3(0.,5.2,0.))-.55;if(bu<d){d=bu;part=5.;}
+  }else if(sel<3.5){ // the glass: a tumbler with a thick foot, and as much water as it has
+    vec3 q=p;if(uBake2.z>.5)q.xy*=rot(.2);
+    float r=mix(1.25,1.62,clamp(q.y/4.6,0.,1.));
+    float outer=max(length(q.xz)-r,abs(q.y-2.3)-2.3);
+    float inner=max(length(q.xz)-(r-.15),.42-q.y);
+    d=max(outer,-inner)*.8;part=6.;
+    if(uBake.z>.03){float w=max(length(q.xz)-(r-.16),max(q.y-(.4+uBake.z*3.7),.4-q.y))*.8;if(w<d){d=w;part=7.;}}
+  }else{ // the model house on the sill: walls, a gable to the room, a red roof, one window
+    float w=sdBox(p-vec3(0.,1.,0.),vec3(1.45,1.,1.25));
+    w=min(w,max(max(abs(p.x)*.64+(p.y-3.2)*.77,abs(p.z)-1.25),1.95-p.y));
+    d=w;part=8.;
+    float rf=max(max(abs(abs(p.x)*.64+(p.y-3.36)*.77)-.09,abs(p.z)-1.6),1.72-p.y);
+    if(rf<d){d=rf;part=9.;}
+    float chm=sdBox(p-vec3(.95,3.,.45),vec3(.2,.55,.2));if(chm<d){d=chm;part=10.;}
+  }
+  return d;
+}
+#endif
 float mapB(vec3 p){ // KIND is fixed when the program is built: each kind of piece has a small program of its own
   float part=0.,d;
 #if KIND==0
   d=F(uPort.y,p,uBake.y)*.85;gKind=0.;gAux=uBake.y;gQ=p;
 #elif KIND==1
-  float L=uBake.z,code=uPort.y;float hipX=code>2.5&&code<3.75?.99:0.;
+  float L=uBake.z,code=uPort.y;float fc=floor(code+.01);float hipX=fc>2.5&&fc<3.5?.99:0.;
   vec3 pr=p;pr.xz*=rot(.62);                                   // turned a little, so both legs show
-  vec3 b=pr-vec3(0.,L,0.);float body=F(code,b,0.),lg=legs(pr,hipX,L,0.,0.).x*.8-.035;   // and a toy's legs are a little stouter
-  d=smin(body,lg,.12)*.85;gKind=1.;gQ=b;gAux=lg<body?3.:0.;
+  vec3 b=pr-vec3(0.,L,0.);vec2 lr=legs(pr,hipX,L,0.,0.,step(.75,fract(code+.01)));float body=F(code,b,0.),lg=lr.x*.8-.035;   // and a toy's legs are a little stouter
+  d=smin(body,lg,.12)*.85;gKind=1.;gQ=b;gAux=lg<body?3.+lr.y:0.;
 #elif KIND==2
   d=usher(p,.13,uBake.y,part);gKind=2.;gAux=part;gQ=p;
 #elif KIND==3
@@ -705,6 +813,8 @@ float mapB(vec3 p){ // KIND is fixed when the program is built: each kind of pie
   d=mothsD(p,uBake.y,uBake2.z,part);gKind=5.;gAux=part;gQ=p;gK=uBake2.z;
 #elif KIND==6
   d=fingerD(p,part);gKind=6.;gAux=part;gQ=p;
+#elif KIND==9
+  vec3 pp=p/1.5;d=propD(pp,part)*1.5;gKind=9.;gAux=part;gQ=pp;
 #elif KIND==8
   d=tideD(p,uBake.y,part);gKind=8.;gAux=part;gQ=p;
   {float w=sdEll(p,vec3(11.3,.14,3.4));if(w<d){d=w;part=0.;gAux=0.;}}   // on the table the puddle is part of the piece
@@ -729,6 +839,9 @@ void bake(vec2 uv){
   vec3 alb,emi;float spec,gloss,sss;
   matOf(kind,uPort.y,uPort.y,kind>4.5?fk:0.,uPort.z,aux,1.,q,n,-d*30.+vec3(0.,4.,0.),alb,emi,spec,gloss,sss);
   if(kind>.5&&kind<1.5&&aux>2.5&&aux<3.5)alb=mix(alb,vec3(.86,.78,.64),.75);   // on a dark board the stilts are pale wood
+#if KIND==9
+  if(aux>5.5&&aux<6.5){bool wet=uBake.z>.03&&q.y<.4+uBake.z*3.7&&q.y>.3;float fr=pow(1.-max(dot(n,-d),0.),1.5);a*=wet?.92:q.y>4.42?.95:q.y<.42?.6:mix(.13,.9,fr);}   // glass: the table shows through it, except at its edges, its lip, its foot, and where water stands behind
+#endif
   // the room's light: a warm lamp over the player's left shoulder, the window's blue from the far side, the tabletop's bounce
   vec3 kl=normalize(vec3(-.5,.78,-.42)),fl=normalize(vec3(.7,.25,.6));
   float kd=clamp((dot(n,kl)+sss*.5)/(1.+sss*.5),0.,1.);

@@ -214,6 +214,8 @@ export function drawUsher(ctx, v, x, y, s, phase, wobble, husk) {
 export const tint = TINT;
 // ---------- M4: the lamp, the Moth Choir, the hand from the room above ----------
 // a lamp: a thin post and a round glass head; `on` lights the glass
+// the lamp as the room's own thing: the baked brass lamp in the 3D look, the flat one otherwise
+function lampAt(ctx, x, y, s, on, bent) { if (!(TOYWIN && drawProp(ctx, TOYWIN, 2, x, y + s * 0.05, s * 0.95, s * 1.12, on ? 1 : 0, bent))) drawLamp(ctx, x, y, s, on, bent); }
 export function drawLamp(ctx, x, y, s, on, bent) {
   ctx.save(); ctx.translate(x, y);
   ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, s * 0.07); ctx.lineCap = 'round';
@@ -258,7 +260,7 @@ function drawSkyHand(ctx, S, L, V, h) {
 
 // ---------- the whole screen ----------
 import { becomeP, wobbleOf, glowOf, stubOf, shakeOf } from './anim.js';
-import { drawBoard, drawPieces, drawSlotPiece, drawFinger, LIT } from './table3d.js'; // the table in the 3D look: a wooden board and baked pieces
+import { drawBoard, drawPieces, drawSlotPiece, drawFinger, drawProp, LIT } from './table3d.js'; // the table in the 3D look: a wooden board and baked pieces
 const lerp = (a, b, p) => a + (b - a) * p;
 function posOf(V, id, x, z) {
   const p = V.prev.get(id);
@@ -451,7 +453,7 @@ export function drawScene(ctx, S, L, V) {
   // the lamp where it stands: on the table and in the window
   if (S.lamp && S.lamp.cell >= 0 && !(V.drag && V.drag.active && V.drag.from === 'lamp')) {
     const on = !S.tools.lamp.sat.length, [x, y, w, h] = cellRect(L, S.lamp.cell, 'table');
-    drawLamp(ctx, x + w * 0.8, y + h * 0.85, h * 0.75, on, S.lamp.bent);
+    lampAt(ctx, x + w * 0.8, y + h * 0.85, h * 0.75, on, S.lamp.bent);
   }
   ctx.restore();
   if (!V.win3d && S.lamp && S.lamp.cell >= 0) { const c = S.lamp.cell, [px, py] = windowXY(L, (c % 7 + 0.8) * U, (Math.trunc(c / 7) + 0.3) * U); drawLamp(ctx, px, py, L.cw * 0.7 * depthScale((Math.trunc(c / 7) + 0.3) * U), !S.tools.lamp.sat.length, S.lamp.bent); }
@@ -542,6 +544,7 @@ function drawSill(ctx, S, L, V) {
   if (waiting) { const k = 0.35 + 0.25 * Math.sin(V.now / 250); ctx.fillStyle = `rgba(231,185,67,${k})`; ctx.fillRect(0, y0 + 3, W, sill - 6); }
   if (S.latchOpen) { ctx.fillStyle = 'rgba(231,185,67,0.85)'; ctx.fillRect(0, y0 + sill / 2 - 2, W, 4); }
   // the model house over column 3: roof, walls, a window that is shut or open
+  if (TOYWIN && drawProp(ctx, TOYWIN, 4, house.x + house.w / 2, y0 + sill - 1, house.w * 0.74, sill * 1.2, S.latchOpen ? 1 : 0, false)) return; // the 3D look: a small house of its own, its window lit while the latch is open
   const hx = house.x + house.w * 0.18, hw = house.w * 0.64, hy = y0 + 4, hh = sill - 8;
   ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
   ctx.fillRect(hx, hy + hh * 0.35, hw, hh * 0.65); ctx.strokeRect(hx, hy + hh * 0.35, hw, hh * 0.65);
@@ -635,7 +638,7 @@ function drawTrays(ctx, S, L, V) {
     ctx.fillStyle = 'rgba(242,229,199,0.08)'; ctx.fillRect(lx + 4, toolY + 4 - lift, cw - 8, tray - 8);
     if (lift) heldRing(ctx, lx, toolY - lift, cw, tray);
     newTool(ctx, S, L, V, LAMP_COL, 2);
-    drawLamp(ctx, lx + cw / 2, toolY + tray - 8 - lift, tray * 0.7, S.lamp.cell >= 0 && !sat, S.lamp.bent);
+    lampAt(ctx, lx + cw / 2, toolY + tray - 8 - lift, tray * 0.7, S.lamp.cell >= 0 && !sat, S.lamp.bent);
     if (sat) { ctx.fillStyle = 'rgba(20,18,26,0.55)'; ctx.fillRect(lx + 3, toolY + 3, cw - 6, tray - 6); drawMoths(ctx, S.visitors[S.tools.lamp.sat[0]], lx + cw / 2, toolY + tray, tray * 0.6, V.now / 300, false); }
   }
   const dx = shakeOf(V.anim, 'tool', 0, V.now);
@@ -645,9 +648,11 @@ function drawTrays(ctx, S, L, V) {
 }
 function drawSack(ctx, x, y, s, S) {
   ctx.save(); ctx.translate(x, y);
+  if (!(TOYWIN && drawProp(ctx, TOYWIN, 1, 0, 0.5 * s, s * 1.04, s * 1.12))) {
   ctx.beginPath(); ctx.moveTo(-0.32 * s, 0.4 * s); ctx.quadraticCurveTo(-0.45 * s, -0.1 * s, -0.2 * s, -0.25 * s); ctx.lineTo(0.2 * s, -0.25 * s); ctx.quadraticCurveTo(0.45 * s, -0.1 * s, 0.32 * s, 0.4 * s); ctx.closePath();
   ctx.fillStyle = '#B79C72'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
   lumpy(ctx, 0.02 * s, -0.3 * s, 0.17 * s, 0.11 * s); ctx.fillStyle = TINT.Tuber; ctx.fill(); ctx.stroke();
+  }
   // recovery: a ring that closes as the sack is ready again
   const left = S.throwReadyAt - S.tick;
   if (left > 0) { ctx.strokeStyle = 'rgba(242,229,199,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0.05 * s, 0.52 * s, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - left / 24)); ctx.stroke(); }
@@ -672,9 +677,9 @@ function drawAim(ctx, S, L, V) {
   ctx.beginPath(); ctx.arc(d.puckX, d.puckY, 16, 0, 7); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(d.puckX, d.puckY + 16); ctx.lineTo(d.px, d.py - 18); ctx.strokeStyle = 'rgba(39,36,44,0.4)'; ctx.stroke();
   if (d.from === 'finger') drawFingertip(ctx, d.puckX, d.puckY + 14, 14);
-  else if (d.from === 'glass') drawGlass(ctx, d.puckX, d.puckY + 11, 26, 1, S.glass.bent);
+  else if (d.from === 'glass') glassAt(ctx, d.puckX, d.puckY + 11, 26, 1, S.glass.bent);
   else if (d.from === 'lamp') {
-    drawLamp(ctx, d.puckX, d.puckY + 12, 26, true, S.lamp.bent);
+    lampAt(ctx, d.puckX, d.puckY + 12, 26, true, S.lamp.bent);
   } else {
   const o = d.thing || { fam: 'Tuber', lineage: [['Tuber', '']], traits: [], mark: -1, fix: null };
   if (!(V.win3d && V.win3d.mini && drawSlotPiece(ctx, V.win3d, o, d.puckX, d.puckY + 11, 28, 24))) drawForm(ctx, o, d.puckX, d.puckY + 9, 22, 0);
@@ -965,9 +970,10 @@ function drawPreviousVersion(ctx, S, L, V, id, cells, toy) {
     ctx.save();
     if (where === 'table') {
       const m = Math.min(w, h) - 8, mx = x + (w - m) / 2, my = y + (h - m) / 2;
-      ctx.fillStyle = toy ? '#B9B2A2' : '#DDD6C6'; ctx.strokeStyle = toy ? '#5A5348' : INK; ctx.lineWidth = 1.5;
+      // on the wooden board it is a pale stone let into the wood, not a paper card: a night-four table holds a dozen of them (seen in a still, 3 Dec)
+      ctx.fillStyle = toy ? 'rgba(216,208,190,0.2)' : '#DDD6C6'; ctx.strokeStyle = toy ? 'rgba(226,216,194,0.5)' : INK; ctx.lineWidth = toy ? 1.2 : 1.5;
       ctx.fillRect(mx, my, m, m); ctx.strokeRect(mx, my, m, m);
-      ctx.strokeStyle = toy ? 'rgba(60,54,46,0.55)' : 'rgba(39,36,44,0.45)'; ctx.lineWidth = 1.2;
+      ctx.strokeStyle = toy ? 'rgba(232,224,204,0.42)' : 'rgba(39,36,44,0.45)'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.ellipse(mx + m * 0.5, my + m * 0.42, m * 0.26, m * 0.14, -0.2, 0, 7);
       ctx.moveTo(mx + m * 0.42, my + m * 0.58); ctx.lineTo(mx + m * 0.4, my + m * 0.8); ctx.moveTo(mx + m * 0.58, my + m * 0.56); ctx.lineTo(mx + m * 0.6, my + m * 0.8); ctx.stroke();
     } else {
@@ -982,6 +988,8 @@ function drawPreviousVersion(ctx, S, L, V, id, cells, toy) {
 // ---------- M6b: the glass, rain, wet ground, the Water forms, The Tide (flat pictures) ----------
 const GLASS_COL = 3, WATER = '#5FA8C8', WET = 'rgba(70,140,190,0.26)';
 // a drinking glass, its water at `level` (0 to 1); a Bent glass leans and drips
+// the glass as the room's own thing: the baked tumbler in the 3D look (its water in quarters), the flat one otherwise
+function glassAt(ctx, x, y, s, level, bent) { if (!(TOYWIN && drawProp(ctx, TOYWIN, 3, x, y + s * 0.06, s * 0.82, s * 1.02, Math.round(Math.max(0, Math.min(1, level)) * 4) / 4, bent))) drawGlass(ctx, x, y, s, level, bent); }
 export function drawGlass(ctx, x, y, s, level, bent) {
   ctx.save(); ctx.translate(x, y); if (bent) ctx.rotate(-0.22);
   const tw = s * 0.36, bw = s * 0.27, h = s * 0.9;
@@ -1003,7 +1011,7 @@ function drawGlassToken(ctx, S, L, V) {
   if (lift) heldRing(ctx, x, y, cw, tray);
   const G = S.glass, level = G.bent ? 1 : S.tick >= G.readyAt ? 1 : Math.max(0, 1 - (G.readyAt - S.tick) / 240);
   const away = V.drag && V.drag.active && V.drag.from === 'glass';
-  if (!away) drawGlass(ctx, x + cw / 2, y + tray - 8, Math.min(cw, tray) * 0.78, level, G.bent);
+  if (!away) glassAt(ctx, x + cw / 2, y + tray - 8, Math.min(cw, tray) * 0.78, level, G.bent);
   if (G.drunk) { ctx.fillStyle = POND; ctx.font = '600 10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('a fish drank it', x + cw / 2, y + 11); }
   if (S.tools.glass.sat.length) { ctx.fillStyle = 'rgba(20,18,26,0.55)'; ctx.fillRect(x + 3, y + 3, cw - 6, tray - 6); }
 }
