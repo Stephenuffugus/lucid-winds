@@ -460,7 +460,7 @@ vec3 ground(vec3 p,float t,out vec3 n){
      if(wet>.01){ // wet ground: darker, with slow rings on it
        vec2 q=(fract(g)-.5)*8.;float inn=1.-smoothstep(3.2,4.3,max(abs(q.x),abs(q.y))-.7*vnoise(x*.7));
        float rip=sin(length(q-vec2(1.2,-.8))*4.5-uTime*4.)*.5+.5;
-       a=mix(a,mix(a*.45,vec3(.24,.36,.44),.4)*(.9+.1*rip),wet*inn*.9);gWet=wet*inn;}}
+       a=mix(a,a*vec3(.5,.54,.6)*(.9+.1*rip),wet*inn*.9);gWet=wet*inn;}}   // wet sand is the same sand, darker; the sky it holds is added where the ground is lit
     if(B.z>.5&&B.z<1.5){ // Yesterday's Doormat lies here: a mat with an hour ring and two hands
       vec2 q=(fract(g)-.5)*8.;float m=max(abs(q.x),abs(q.y));
       float inside=1.-smoothstep(3.3,3.42,m);
@@ -832,11 +832,12 @@ void main(){
       float sp=fract(hs*7.+gl_FragCoord.y/(uRes.y*.3)+uTime*(2.4+hs));
       float st=smoothstep(0.,.05,sp)*smoothstep(.2,.05,sp)*step(.45,hash1(vec2(sx,17.)));
       col+=vec3(.62,.72,.9)*R.z*(.32*st+.03)*min(1.,(tf-tn)/14.);}}
-  for(int i=0;i<6;i++){vec4 L=uLight[i];if(L.z<4.5)continue; // Potato's Breath: a low cloud over its three by three
-    vec3 inv=1./(rd+vec3(1e-5)),t0=(vec3(L.x-12.5,0.,L.y-12.5)-ro)*inv,t1=(vec3(L.x+12.5,6.5,L.y+12.5)-ro)*inv;vec3 lo=min(t0,t1),hi=max(t0,t1);
-    float tn=max(max(lo.x,lo.y),max(lo.z,0.)),tf=min(min(hi.x,hi.y),min(hi.z,dist));
-    if(tf>tn){vec3 pm=ro+rd*(tn+tf)*.5;float puff=.6+.4*fbm(pm.xz*.3+vec2(uTime*.15,0.));
-      col=mix(col,vec3(.9,.91,.94)*(.45+.55*dot(SUNC,vec3(.33))+AMB*1.2),(1.-exp(-(tf-tn)*.11*puff))*L.w);}}
+  for(int i=0;i<6;i++){vec4 L=uLight[i];if(L.z<4.5)continue; // Potato's Breath: a low round cloud over its three by three (how much of it the ray crosses: no edges)
+    vec3 rr=vec3(14.,5.2,14.),o=(ro-vec3(L.x,2.6,L.y))/rr,dd=rd/rr;
+    float qa=dot(dd,dd),qb=dot(o,dd),qc=dot(o,o)-1.,disc=qb*qb-qa*qc;
+    if(disc>0.){float sq=sqrt(disc),tn=max((-qb-sq)/qa,0.),tf=min((-qb+sq)/qa,dist);
+      if(tf>tn){vec3 pm=ro+rd*(tn+tf)*.5;float puff=.55+.45*fbm(pm.xz*.28+vec2(uTime*.15,pm.y*.2));
+        col=mix(col,vec3(.9,.91,.94)*(.4+.6*dot(SUNC,vec3(.33))+AMB*1.2),(1.-exp(-(tf-tn)*.1*puff))*L.w*.92);}}}
   for(int i=0;i<6;i++){vec4 L=uLight[i];if(L.z<.5||L.z>2.5)continue; // the lamp is yours: its beam comes down from the room above
     float amt=0.;
     if(L.z<1.5){vec2 o2=ro.xz-L.xy;float l2=dot(rd.xz,rd.xz),tc=-dot(o2,rd.xz)/l2;
