@@ -7,7 +7,9 @@ import * as SIM from '../sim/index.js'; // wetMap (night four) is asked for by n
 
 const FORM = { Tuber: 1, Fish: 2, Plant: 3, Walker: 3, Egg: 5, Bone: 6 };
 const FIXT = { 'Potato Vine': 10, Nest: 11, 'Rib Fence': 12, Tree: 13, 'Lantern Fish': 14, 'Yolk Sun': 15, 'The Apology': 16, 'Welcome Tongue': 17, Bloom: 18, "Potato's Breath": 19 };
-const VARF = { 'Lifeboat Egg': 21, 'Fish in a Coat': 22 }; // variants that are a form of their own (night four)
+const VARF = { 'Lifeboat Egg': 21, 'Fish in a Coat': 22, 'Rolling Spud': 23, 'Flying Fish': 24, 'Forwarding Addresses': 25, 'Tumbler': 26, 'Runaway Button': 27, 'The Whistling Finger': 28 }; // variants that are a form of their own (nights four and five)
+const ROLL = { 23: 2.15, 26: 2, 27: 2.05 }; // night five: what rolls when a gust moves it, and the height of its middle (form units)
+const DXZ = [[0, -1], [0, 1], [-1, 0], [1, 0]]; // a gust's direction on the plain (x, z), as the rules' DIRS
 const GROUND = { hold: 16, fast: 17, coral: 20 }; // ground fixtures that are a form lying on their cell (The Apology, Welcome Tongue), by their effect
 const BECOME_MS = 950, MAXM = 24;
 const wx = (x) => (x / U - 3.5) * 8, wz = (z) => z / U * 8;
@@ -21,7 +23,7 @@ export function makeWindow3D(root, before) {
   if (!gl) { cv.remove(); return null; }
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('shader: ' + gl.getShaderInfoLog(s)); return s; };
-  const NAMES = { res: 'uRes', time: 'uTime', phase: 'uPhase', cells: 'uCells', movA: 'uMovA', movB: 'uMovB', movC: 'uMovC', movN: 'uMovN', ring: 'uRing', aim: 'uAim', vp: 'uVP', port: 'uPort', port2: 'uPort2', light: 'uLight', hand: 'uHand', hand2: 'uHand2', rain: 'uRain', tide: 'uTide', bake: 'uBake', bake2: 'uBake2' };
+  const NAMES = { res: 'uRes', time: 'uTime', phase: 'uPhase', cells: 'uCells', movA: 'uMovA', movB: 'uMovB', movC: 'uMovC', movN: 'uMovN', ring: 'uRing', aim: 'uAim', vp: 'uVP', port: 'uPort', port2: 'uPort2', light: 'uLight', hand: 'uHand', hand2: 'uHand2', rain: 'uRain', tide: 'uTide', bake: 'uBake', bake2: 'uBake2', gust: 'uGust' };
   // one program for the window, and one each (made when first wanted) for a guest in a peephole and for a piece on the table
   function program(frag) {
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, frag));
@@ -48,8 +50,8 @@ export function makeWindow3D(root, before) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 56, 4, 0, gl.RGBA, gl.FLOAT, cells);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  const movA = new Float32Array(MAXM * 4), movB = new Float32Array(MAXM * 4), movC = new Float32Array(MAXM * 4), ring = new Float32Array(16), light = new Float32Array(24);
-  const dbg = { lights: null, hand: null, moths: null, cells: null, husks: null, movers: null, guests: null, phase: null, fast: false, rain: null, tide: null, wet: null }; // set by hand for stills: lights [[x,z,shape,strength]], hand [x,z,along,strength], moths [[x,z,carried,solid]]
+  const gust = new Float32Array(16), movA = new Float32Array(MAXM * 4), movB = new Float32Array(MAXM * 4), movC = new Float32Array(MAXM * 4), ring = new Float32Array(16), light = new Float32Array(24);
+  const dbg = { lights: null, hand: null, moths: null, cells: null, husks: null, movers: null, guests: null, phase: null, fast: false, rain: null, tide: null, wet: null, gusts: null, weather: null }; // set by hand for stills: lights [[x,z,shape,strength]], hand [x,z,along,strength], moths [[x,z,carried,solid]]
   const becoming = new Map();   // thing id -> { from: form code, t0 }
   const heading = new Map();    // thing id -> yaw, kept while it stands still
   const born = new Map();       // thing id -> when it was laid or made: it swells into being, it never pops
@@ -72,7 +74,7 @@ export function makeWindow3D(root, before) {
   const small = (t) => (t.fam === 'Egg' && !t.fix && !t.variant && t.lineage && t.lineage.length && t.lineage[t.lineage.length - 1][1] === 'Three Little Excuses' ? 0.62 : 1);
   // a Thing on legs wears the body of what it was before it had them
   function bodyOf(t) {
-    if (t.fam !== 'Walker') return (FORM[t.fam] || 1) + door(t) + watch(t) + trou(t);
+    if (t.fam !== 'Walker') return (VARF[t.variant] >= 23 ? VARF[t.variant] : (FORM[t.fam] || 1) + door(t) + watch(t) + trou(t)); // a Wind form on legs keeps its own body (night five)
     for (let i = t.lineage.length - 1; i >= 0; i--) { const f = t.lineage[i][0] || t.lineage[i]; if (f !== 'Walker' && FORM[f]) return FORM[f] + door(t); }
     return 3 + door(t);
   }
@@ -86,7 +88,7 @@ export function makeWindow3D(root, before) {
   // Nothing here runs per frame once a piece is made: a phone pays for a piece one time.
   const EL = 0.92, PPU = 16, BK = 384;      // how steeply a piece is looked down on (radians), picture pixels per metre, the largest picture
   let fbo = null, btex = null; const minis = new Map(), mq = [];
-  const FRAME = { 0: [7, 4, 1.5], 1: [7.5, 4.6, 1.3], 2: [12, 8.6, 0.72], 3: [7.5, 5.2, 1.3], 5: [8, 6.6, 1.1], 6: [7, 6, 1.1], 7: [9, 7, 0.9], 8: [5, 1.4, 2.4], 9: [6.6, 3.3, 1.1] }; // by kind: half height, middle height, width over height
+  const FRAME = { 10: [9.2, 7.6, 0.82], 0: [7, 4, 1.5], 1: [7.5, 4.6, 1.3], 2: [12, 8.6, 0.72], 3: [7.5, 5.2, 1.3], 5: [8, 6.6, 1.1], 6: [7, 6, 1.1], 7: [9, 7, 0.9], 8: [5, 1.4, 2.4], 9: [6.6, 3.3, 1.1] }; // by kind: half height, middle height, width over height
   function bakeOne(key, sp) {
     if (!fbo) {
       fbo = gl.createFramebuffer(); btex = gl.createTexture();
@@ -128,6 +130,7 @@ export function makeWindow3D(root, before) {
   function mini(t) {
     const legged = t.fam === 'Walker' || (t.traits && t.traits.indexOf('Legged') >= 0);
     const seed = seedOf(t);
+    if (!t.fix && t.mode !== 'walk' && VARF[t.variant] >= 23) { const code = VARF[t.variant]; return miniOf('r' + code + ':' + seed.toFixed(3), { kind: 0, code, seed }); } // a Wind form (a Tumbler is a Walker, but a ball)
     if (!t.fix && legged) { const code = bodyOf(t); return miniOf('w' + code.toFixed(2) + ':' + seed.toFixed(3), { kind: 1, code, seed, leg: 2.3 }); }
     const code = formOf(t), n = auxOf(t);
     return miniOf('r' + code.toFixed(2) + ':' + seed.toFixed(3) + ':' + n, { kind: 0, code, seed, n });
@@ -138,10 +141,23 @@ export function makeWindow3D(root, before) {
   function miniVisitor(v) {
     if (v.kind === 'tide') return v.state === 'husk' ? false : miniOf('tide' + v.stack.length, { kind: 8, n: v.stack.length });
     if (v.kind === 'twins') { const right = v.x >= 3.5 * U, n = v.captive ? 3 : Math.min(2, v.stack.length); return v.state === 'husk' ? miniOf('arch', { kind: 3, n: 2 }) : miniOf('t' + n + (right ? 'r' : 'l'), { kind: 7, n, solid: right ? 1 : 0 }); }
+    if (v.kind === 'weather') { // night five: a cloud on stilts; its husk a weathervane, baked for eight ways its arrow can point
+      if (v.state !== 'husk') return miniOf('wx' + Math.min(4, v.stack.length), { kind: 10, n: Math.min(4, v.stack.length) });
+      const tn = Math.round(vaneTurn(v, true) * 8) % 8 / 8; return miniOf('vane' + tn, { kind: 3, n: 3 + tn });
+    }
     if (v.kind === 'moths') return v.state === 'husk' ? miniOf('lamp', { kind: 3, n: 1 }) : miniOf('m' + v.stack.length + (v.solid ? 's' : 'd'), { kind: 5, n: v.stack.length, solid: v.solid ? 1 : 0 });
     return v.state === 'husk' ? miniOf('husk', { kind: 3, n: 0 }) : miniOf('u' + Math.max(1, v.stack.length), { kind: 2, n: Math.max(1, v.stack.length) });
   }
 
+  // a weathervane's arrow points at the far edge of the column where the next visitor enters (a turn, 0 to 1; 0 is +x, as a
+  // walker's heading). On the table the picture is seen from the near side, so it points the same way across the board.
+  function vaneTurn(v, table) {
+    const S = S0; if (!S) return 0.25;
+    const nx = SIM.nextArrival ? SIM.nextArrival(S) : null; if (!nx) return 0.25;   // no one else tonight: it points at the far edge
+    const dx = (nx.col + 0.5 - 3.5) * 8 - wx(v.x), dz = 64 - wz(v.z);
+    const a = Math.atan2(table ? dz : -dz, dx) / (2 * Math.PI); return ((a % 1) + 1) % 1;
+  }
+  let S0 = null;
   // What stands nearest a point of the window (css pixels), by this camera: for a tap. The flat window's own sums do not fit here.
   function pick(S, px, py, radius) {
     let best = null, bd = radius;
@@ -184,6 +200,7 @@ export function makeWindow3D(root, before) {
   const cellPoint = (cell) => project(((cell % 7) + 0.5 - 3.5) * 8, 0, (Math.trunc(cell / 7) + 0.5) * 8);
 
   function render(S, L, V) {
+    S0 = S;
     const now = Math.max(V.now, fedAt), dt = Math.max(0, now - (lastT || now)); lastT = now;
     const busy = mq.length > 0 || (frames >= 2 && frames <= 9);   // this frame also makes a piece or builds a small program
     if (mq.length) bakeSome(dbg.fast ? 999 : 1);   // at most one new piece a frame: a piece costs about as much as the window does (a still asks for them all at once)
@@ -230,14 +247,29 @@ export function makeWindow3D(root, before) {
     for (const vid of S.visitorIds) {
       const v = S.visitors[vid]; if (v.state !== 'husk' || v.kind === 'tide') continue; // a Tide's husk is a pond: wet ground, nothing standing
       const col = Math.max(0, Math.min(6, Math.floor(v.x / U))), row = Math.max(0, Math.min(7, Math.floor(v.z / U))), o = (row * 7 + col) * 4;
-      const kind = v.kind === 'moths' ? 2 : v.kind === 'twins' ? 3 : 1, room = kind === 3 ? 0 : kind === 2 ? 2.2 : 2.6;
+      const kind = v.kind === 'moths' ? 2 : v.kind === 'twins' ? 3 : v.kind === 'weather' ? 4 : 1, room = kind === 3 ? 0 : kind === 2 ? 2.2 : 2.6;
       cellC[o] = kind; cellC[o + 1] = Math.max(-room, Math.min(room, wx(v.x) - ((col + 0.5 - 3.5) * 8))); cellC[o + 2] = kind === 3 ? 0 : Math.max(0.4, Math.min(room, wz(v.z) - (row + 0.5) * 8 + 1.6));
       if (kind === 2) cellC[o + 3] = 0.9;
+      if (kind === 4) cellC[o] = 4 + Math.min(0.995, vaneTurn(v));   // the fraction is where its arrow points
     }
     for (const id of S.thingIds) { const t = S.things[id]; if (t.fix && t.fix.effect === 'sun' && t.owner.k === 'world' && t.fix.cells && t.fix.cells.length) cellC[t.fix.cells[0] * 4 + 3] = 0.85; }
-    if (dbg.husks) for (const h of dbg.husks) { const col = Math.max(0, Math.min(6, Math.floor((h[0] + 28) / 8))), row = Math.max(0, Math.min(7, Math.floor(h[1] / 8))), o = (row * 7 + col) * 4; cellC[o] = (h[2] || 0) + 1; cellC[o + 2] = h[2] === 2 ? 0 : 1.6; if (h[2] === 1) cellC[o + 3] = 0.9; }
+    if (dbg.husks) for (const h of dbg.husks) { const col = Math.max(0, Math.min(6, Math.floor((h[0] + 28) / 8))), row = Math.max(0, Math.min(7, Math.floor(h[1] / 8))), o = (row * 7 + col) * 4; cellC[o] = (h[2] || 0) + 1 + (h[2] === 3 ? Math.min(0.995, h[3] || 0) : 0); cellC[o + 2] = h[2] === 2 ? 0 : 1.6; if (h[2] === 1) cellC[o + 3] = 0.9; }
     // wet ground (rain, a Tide's three cells, a pond): the rules' own map
     { const wm = dbg.wet ? null : (SIM.wetMap ? SIM.wetMap(S) : null); if (wm) for (let c = 0; c < 56; c++) if (wm[c]) cellD[c * 4] = 1; if (dbg.wet) for (const c of dbg.wet) cellD[c * 4] = 1; }
+    // night five: the gusts blowing now (the breath's first, then a Weather's), and a Weather's two second tell ahead of it.
+    // Packed from the first entry: the shader asks the first one whether there is any.
+    gust.fill(0); let gn = 0;
+    const gput = (cell, dir, who, life) => { if (gn < 4) { gust.set([((cell % 7) + 0.5 - 3.5) * 8, (Math.trunc(cell / 7) + 0.5) * 8, dir + 4 * who, life], gn * 4); gn++; } };
+    const tkg = S.tick + V.alpha;
+    for (const g of (S.gusts || [])) {
+      const life = Math.max(0, Math.min(1, (g.until - tkg) / 15)) * Math.min(1, (tkg - g.at + 1) / 3); if (life <= 0) continue;
+      for (const p of g.parts) { if (!p.cells.length) continue; gput(p.cells[0], p.dir, g.by === 'breath' ? 0 : 1, life);
+        const [dx, dz] = DXZ[p.dir]; for (const c of p.cells) { cellD[c * 4 + 1] = dx * life; cellD[c * 4 + 2] = dz * life; } }
+    }
+    for (const vid of S.visitorIds) { const v = S.visitors[vid];
+      if (v.kind !== 'weather' || v.state !== 'walk' || !v.blowAt || v.blowAt - S.tick > 60 || v.z >= 8 * U) continue;
+      const c = Math.max(0, Math.min(55, Math.trunc(v.z / U) * 7 + Math.max(0, Math.min(6, Math.floor(v.x / U))))); if (c >= 7) gput(c - 7, 0, 2, 1 - (v.blowAt - tkg) / 60); }
+    if (dbg.gusts) for (const g of dbg.gusts) { gput(g[0], g[1], g[2], g[3] === undefined ? 1 : g[3]); if (g[2] < 2) { const [dx, dz] = DXZ[g[1]]; let col = g[0] % 7, row = Math.trunc(g[0] / 7); while (col >= 0 && col < 7 && row >= 0 && row < 8) { const c = row * 7 + col; cellD[c * 4 + 1] = dx; cellD[c * 4 + 2] = dz; col += dx; row += dz; } } }
     if (dbg.cells) for (const [c, code, size, aux] of dbg.cells) { const o = c * 4; cellA[o] = code; cellA[o + 1] = code; cellA[o + 2] = 0; cellA[o + 3] = 0.4; cellB[o] = size || BIG; cellB[o + 1] = aux || 0; }
     // ---- movers ----
     let n = 0;
@@ -261,7 +293,23 @@ export function makeWindow3D(root, before) {
         if (v.state === 'walk') { const [x, z] = at('v' + vid, v.x, v.z); put(wx(x), 0, wz(z), BIG, 7, v.captive ? 3 : Math.min(2, v.stack.length), side, 0, 0, (64 - wz(z)) / (5 * BIG), 0, 0); }
         continue;
       }
+      if (v.kind === 'weather') { // a cloud on stilts with a face; through its two second tell it swells, darkens and puffs its cheeks
+        if (v.state === 'walk') { const [x, z] = at('v' + vid, v.x, v.z), left = v.blowAt ? v.blowAt - (S.tick + V.alpha) : 99, after = v.blowAt ? (S.tick + V.alpha) - (v.blowAt - 300) : 99;
+          const puff = left <= 60 && left > 0 ? Math.pow(1 - left / 60, 0.7) : after >= 0 && after < 8 ? 1 - after / 8 : 0;
+          put(wx(x), 0, wz(z), BIG, 9, Math.min(4, v.stack.length), puff, 0, 0.3, (64 - wz(z)) / (6 * BIG), 0, 0); }
+        continue;
+      }
       if (v.state === 'walk') { const [x, z] = at('v' + vid, v.x, v.z); put(wx(x), 0, wz(z), BIG, 2, Math.max(1, v.stack.length), 0, 0, 0, (64 - wz(z)) / (6 * BIG), 0, 0); }
+    }
+    // night five: what a gust moves glides (a Flying Fish and the envelopes of Forwarding Addresses through the air; a Rolling Spud,
+    // a Tumbler and a Runaway Button roll along the ground, turning about their middles as they go)
+    for (const id of S.thingIds) {
+      const t = S.things[id]; if (t.mode !== 'glide' || t.owner.k !== 'world' || !t.glide) continue;
+      const g = t.glide, [x, z] = at(t.id, t.x, t.z), code = formOf(t), s = sizeOf(t), [dx, dz] = DXZ[g.dir] || [0, -1];
+      const yaw = Math.atan2(-dz, dx), rem = (Math.abs(g.x - x) + Math.abs(g.z - z)) / U;
+      if (ROLL[code]) { const along = (wx(x) * dx + wz(z) * dz); put(wx(x), 0, wz(z), s, 4, code, ROLL[code], 0, seedOf(t), -along / (ROLL[code] * s), yaw, 0); }
+      else { const air = Math.min(1, rem * 1.4), y = air * (code === 25 ? 5.5 : 3.6) + Math.sin(now / 160 + t.id) * 0.5 * air;
+        put(wx(x), y, wz(z), s, 4, code, 0, 0, seedOf(t), code === 25 ? Math.sin(now / 210 + t.id * 2) * 0.35 : 0.12 * Math.sin(now / 300), yaw, 0); }
     }
     for (const f of S.flights) {
       const t = S.things[f.id]; if (!t) continue;
@@ -324,12 +372,14 @@ export function makeWindow3D(root, before) {
       const z = 60 + 46 * Math.pow(left / 600, 1.5);
       if (e.type === 'Usher') put((e.col + 0.5 - 3.5) * 8, 0, z, BIG, 2, 3, 0, 0, 0, (64 - z) / (6 * BIG), 0, 0);
       else if (e.type === 'Twins') { const c0 = e.col === 3 ? 2 : e.col; for (const c of [c0, 6 - c0]) put((c + 0.5 - 3.5) * 8, 0, z, BIG, 7, 2, c < 3 ? -1 : 1, 0, 0, (64 - z) / (5 * BIG), 0, 0); }
+      else if (e.type === 'The Weather') put((e.col + 0.5 - 3.5) * 8, 0, z, BIG, 9, 3, 0, 0, 0.3, (64 - z) / (6 * BIG), 0, 0);
       else if (e.type === 'Moth Choir') put((e.col + 0.5 - 3.5) * 8, 0, z, BIG, 5, 4, 0, 0, 0, 0, 0, 0);
     }
     if (dbg.rain) for (const r of dbg.rain) rains.push(r);
     if (dbg.tide) for (const t of dbg.tide) { tides.push([t[0], t[1], t[2], 1]); put(t[0], 0, t[1], 1, 8, t[2], 0, 0, 0, 0, 0, 0); }
     if (dbg.lights) for (const l of dbg.lights) lit(l[0], l[1], l[2], l[3]);
     if (dbg.hand) hand = dbg.hand;
+    if (dbg.weather) for (const w of dbg.weather) put(w[0], 0, w[1], BIG, 9, w[2] || 0, w[3] || 0, 0, 0.3, w[4] || 0, 0, 0);
     if (dbg.moths) for (const m of dbg.moths) put(m[0], 0, m[1], BIG, 5, m[2], m[3], 0, 0, 0, 0, 0);
     if (dbg.movers) for (const m of dbg.movers) put(...m);
     // ---- rings, aim, light ----
@@ -349,6 +399,7 @@ export function makeWindow3D(root, before) {
     gl.uniform4fv(UN.movA, movA); gl.uniform4fv(UN.movB, movB); gl.uniform4fv(UN.movC, movC); gl.uniform1i(UN.movN, n);
     gl.uniform4fv(UN.ring, ring); gl.uniform4f(UN.aim, aim[0], aim[1], aim[2], aim[3]);
     { const ra = new Float32Array(8), ta = new Float32Array(8); rains.slice(0, 2).forEach((r, i) => ra.set(r, i * 4)); tides.slice(0, 2).forEach((t, i) => ta.set(t, i * 4)); gl.uniform4fv(UN.rain, ra); gl.uniform4fv(UN.tide, ta); }
+    gl.uniform4fv(UN.gust, gust);
     gl.uniform4fv(UN.light, light); gl.uniform4f(UN.hand, hand[0], hand[1], hand[2], hand[3]);
     // the sky above that cell, as a place on the picture: the fingers come down there
     { const pr = project(hand[0], 34, Math.max(0, hand[1])); gl.uniform4f(UN.hand2, (pr[0] - cssW / 2) / (cssH / 2), 0, 0, 0); }

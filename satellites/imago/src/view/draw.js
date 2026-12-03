@@ -696,7 +696,7 @@ function drawAim(ctx, S, L, V) {
   ctx.beginPath(); ctx.moveTo(d.puckX, d.puckY + 16); ctx.lineTo(d.px, d.py - 18); ctx.strokeStyle = 'rgba(39,36,44,0.4)'; ctx.stroke();
   if (d.from === 'finger') drawFingertip(ctx, d.puckX, d.puckY + 14, 14);
   else if (d.from === 'glass') glassAt(ctx, d.puckX, d.puckY + 11, 26, 1, S.glass.bent);
-  else if (d.from === 'breath') drawBreathFace(ctx, d.puckX - 3, d.puckY + 12, 30, S.breath.bent, 0);
+  else if (d.from === 'breath') breathAt(ctx, d.puckX - 3, d.puckY + 12, 30, S.breath.bent);
   else if (d.from === 'lamp') {
     lampAt(ctx, d.puckX, d.puckY + 12, 26, true, S.lamp.bent);
   } else {
@@ -1309,6 +1309,8 @@ export function drawBreathFace(ctx, x, y, s, bent, puff) {
   for (const side of (bent ? [1, -1] : [1])) for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(side * r * 1.15, -r * 0.75 + k * r * 0.35); ctx.lineTo(side * r * 1.75, -r * 0.75 + k * r * 0.45); ctx.stroke(); }
   ctx.restore();
 }
+// the 3D look: the breath as a baked piece (shader.js propD, selector 5), else the flat face
+function breathAt(ctx, x, y, s, bent) { if (!(TOYWIN && drawProp(ctx, TOYWIN, 5, x + s * 0.12, y, s * 1.25, s * 0.85, 0, bent))) drawBreathFace(ctx, x, y, s, bent, 0); }
 // the token in the tool row's column 4: the breath, a ring that closes over its 4 s recovery; lifted in hand; dark under a Weather
 function drawBreathToken(ctx, S, L, V) {
   if (S.night < 5) return;
@@ -1318,10 +1320,10 @@ function drawBreathToken(ctx, S, L, V) {
   ctx.fillStyle = 'rgba(242,229,199,0.08)'; ctx.fillRect(x + 4, y + 4, cw - 8, tray - 8);
   if (lift) heldRing(ctx, x, y, cw, tray);
   const away = V.drag && V.drag.active && V.drag.from === 'breath';
-  if (!away) drawBreathFace(ctx, x + cw / 2 - cw * 0.08, y + tray - 10, Math.min(cw, tray) * 0.85, S.breath.bent, 0);
+  if (!away) breathAt(ctx, x + cw / 2 - cw * 0.08, y + tray - 10, Math.min(cw, tray) * 0.85, S.breath.bent);
   const left = S.breath.readyAt - S.tick;
   if (left > 0) { ctx.strokeStyle = 'rgba(242,229,199,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + cw / 2, y + tray / 2, Math.min(cw, tray) * 0.42, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - left / 120)); ctx.stroke(); }
-  if (S.tools.breath.sat.length) { ctx.fillStyle = 'rgba(20,18,26,0.55)'; ctx.fillRect(x + 3, y + 3, cw - 6, tray - 6); drawWeather(ctx, S.visitors[S.tools.breath.sat[0]], x + cw / 2, y + tray - 4, tray * 0.55, 0, 0, false, S); }
+  if (S.tools.breath.sat.length) { ctx.fillStyle = 'rgba(20,18,26,0.55)'; ctx.fillRect(x + 3, y + 3, cw - 6, tray - 6); const sv = S.visitors[S.tools.breath.sat[0]]; if (!(TOYWIN && drawVisitorSlot(ctx, TOYWIN, sv, x + cw / 2, y + tray - 4, cw * 0.8, tray * 0.9))) drawWeather(ctx, sv, x + cw / 2, y + tray - 4, tray * 0.55, 0, 0, false, S); }
 }
 // streaks along a line of cells in one direction: the gust itself, and the preview (fainter, dashed)
 function streaks(ctx, L, cells, dir, where, alpha, phase, dashed) {
