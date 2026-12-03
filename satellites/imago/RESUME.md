@@ -101,6 +101,17 @@ there by `lw-drafts/deploy-imago-test-page.sh` from the commit in `lw-drafts/ima
 - **Unproved in a browser:** the last commit, `snapNear` (snap memory may only hold a neighbour square; fixes the robot's far drag misses). Node-checked only: the browser lock was held by the 3D shoots from 04:10. Run play.mjs and touch.mjs first; revert that commit if either fails.
 - **Details, numbers and what is still wrong:** NOTES.md, "M5, phone controls".
 
+# Sound, fourth pass (the sound builder, 3 Dec 2026, from 22:43 UTC; branch `imago-sound56-dec03`, cut from `imago-n6`, never pushed)
+Nights five and six now sound. Decisions in `src/audio/score.js` (pure), voices and beds in `src/audio/sound.js`. No change to `main.js`.
+- [x] 1. The Breath: an inhale on the gust's tick, then ONE gust bed (0.016, under rain's 0.024; two gusts never double), panned along the line; gone 310 to 324 ms after it ends; a lift per Thing touched (three a tick); Bent breath a sour semitone.
+- [x] 2. What flies: rumble / rising whistle / loose knocks / falling pluck for the whole flight, stopped by `landed` (a pat and the home note); the six Wind rows each end on home; Addresses walk down to F4; sail; gustHit ruffles the drone.
+- [x] 3. The Weather (a breathy fifth D3 A3 through narrow bands, its carried notes inside), its tell a second before the gust; the whistle A5 D6, stopped visitors hold their drone on one note. Browser saw the Weather's drone; the held drone is node-only.
+- [x] 4. The clock: tocks D3 upward left to right 0.12 s apart (the Things' own notes silent), sorry = last tock + E4 D4, Bent = the same tocks backwards, one tic when wound; the jar's lid, its muffled hum (one at most), the pop.
+- [x] 5. The Creditor's backwards figure A3 G3 F3 D3 (reversed envelopes), its coin a step lower each time; The Appetite's chewing drone, gulp, inside out + hiss, the well's drop and its return backwards, the blink, the Bent sack's rattle.
+- [x] 6. Bells 5 and 6 (node). Mix: crowded minute peak night five 0.747 to 0.757, night six 0.730 to 0.744; a knock in a gust +15.7 to +16.9 dB over the bed's loudest window. Plots in `lw-drafts/imago/sound56/`.
+- Proof: score 34/34; `BASE=http://127.0.0.1:9010/ N56=5 node test/sound.mjs` 9/10 (the gust 52.9 ms once, 39.9 the run before, box at load 13); `N56=6` 7/7. Earlier halves on this loaded box: SKIP34 24/26, ONLY34 13/15, and the untouched base fails the same or worse (NOTES "Sound, fourth pass", Proof). Rerun all four on a quiet box.
+- Unheard. Read NOTES "Sound, fourth pass" (Decisions, Proof, Weak).
+
 # Sound, third pass (the sound builder, 3 Dec 2026, 13:33 to 14:20 UTC; branch `imago-sound34`, never pushed)
 Nights three and four now sound. Decisions in `src/audio/score.js` (pure), voices and the beds in `src/audio/sound.js`. No change to `main.js`.
 - [x] 1. Finger: a padded sine G2 to D2 (0.34, 30 ms attack), a creak on the pressed family's home 120 ms later; nothing changed = thump alone, drier; knuckle 0.035 when ready.
