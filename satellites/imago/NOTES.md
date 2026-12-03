@@ -754,3 +754,12 @@ First round (03:05 to 03:15), each fixed or left as said:
 - The diary's "just missed" reads visitors one tick after the landing.
 - The 3D window shows the outline and line (as before) but not the footprint or the rings: `src/view3d/` is the director's.
 - Nothing proves "nothing sounds before the first touch" again in this milestone beyond not changing `sound.js`: `test/sound.mjs` was not run.
+
+Second round (04:09, the final code, `tools/m5shots.mjs`; the minute of play is a robot's, half by drag and half by tap):
+- **Aiming by tap, 412x915** (`412x915-m5-aim-tap-gen3.png`): the ring for where the Usher will be now shows on its disc (paper under ink). (1) That ring and the vermilion target outline overlap on the same square and are hard to tell apart when the visitor will still be there. (2) Still no picture of what is being thrown on the table (only the words). (3) The window's plus sits around the walker's feet, so the rows behind it are hidden by its body: fine for a plus, a three by three in the window will be hard to read.
+- **The pause sheet, 412x915** (`412x915-m5-pause-sheet.png`): "57 throws (28 dragged, 29 tapped). 8 hit, 1 just missed, 48 on open ground. 0 put back. 27 changed square as the finger lifted. Middle aim 0.2 s. Picture: flat, 20 frames a second. In development, M5." Every number adds up (8 + 1 + 48 = 57). (1) "27 changed square" is the robot's drags (it slides onto a square and lifts at once): true, but a reader may take it for 27 mistakes. (2) The frame rate (20) was taken while the robot hammered the page on a busy box, not at rest. (3) The bottom half is empty: the lines could be larger still.
+
+## Proof (final code)
+- `node test/sim.mjs` 59 passed, `node test/score.mjs` 14 passed, `node test/fuzz.mjs 6` clean (after part 0; nothing in `src/sim/` changed after it).
+- `BASE=http://127.0.0.1:8996/ IMAGO_QS='&flat=1' flock /tmp/batch-browser.lock node test/play.mjs`: 82 passed, 0 failed at 04:06 (44 before M5). New: the lift by real touch (rested on 23, rolled into 24, 23 thrown), tap to aim (in hand, aim time only while the finger is down, slide off keeps it, second tap = panel, third = closed, 8 s put back), a shelf Thing in hand, pause (night still for 20 frames, sheet, every control 48 px or more, the switch remembered), coming back (the saved string before = `save(state)` after, paused; 600 ticks after the reload with 3 tapped throws = the same 600 ticks replayed in node without one), hiding the page pauses.
+- `test/sound.mjs` was not run.
