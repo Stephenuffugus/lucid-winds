@@ -874,3 +874,55 @@ Second round (04:09, the final code, `tools/m5shots.mjs`; the minute of play is 
   `hold {visitor, id, until}`, `excuses {id, kids}`, `bent {tool: 'latch'}`, `become` with `contact: 'Press'`.
 - A Thing's `arched` (arch ids it has gone through). The 3D window was not touched: twins show as Ushers there, the new fixtures as
   their family's plain form.
+
+## The bots across three nights with night three's own cast (`node tools/week.mjs 3`, seeds 1 to 3, mean; 3 Dec 05:31)
+Beside M4c's table above. The Gardener (and the Gardener who spams night 2) uses the finger on night 3: when the shelf is full and guests are waiting, it folds the walking Walker nearest the house. `NOFINGER=1 node tools/week.mjs 3` is the same bots without it.
+| Bot | night | throws (counted for tomorrow) | refused for the cap | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (became parcels) | lays by echoes (visitors emptied) | throws that became parcels | potatoes rolled home at dawn (in the sack) | active at dusk | most Things active | presses |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spammer | 1 | 21 (21) | 0 | 7 | 0 | 8 | 7 of 7 | 5.3 | - | - | 0 | 18.7 (18.7) | 0 | 46.3 | 0 |
+| Spammer | 2 | 25 (25) | 0 | 6 | 0 | 0.7 | 7 of 7 | 0 | - | - | 14.7 | 2 (2) | 42.7 | 65 | 0 |
+| Spammer | 3 | 26 (26) | 0 | 9 | 0 | 0.3 | 7 of 7 | 4 | 25 (25) | 3 (1) | 22.7 | 0.3 (0.3) | 64 | 65 | 0 |
+| Gardener | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 |
+| Gardener | 2 | 22 (22) | 0 | 6 | 0 | 16.7 | 7 of 7 | 9 | - | - | 2.7 | 0 (1) | 10.3 | 64.7 | 0 |
+| Gardener | 3 | 25 (24.7) | 0 | 9 | 1.7 | 6.7 | 0 of 8 | 0 | 22 (21) | 3.3 (2) | 21.7 | 1 (1) | 64 | 65 | 33.3 |
+| Gardener, spams night 2 | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 |
+| Gardener, spams night 2 | 2 | 25 (25) | 0 | 6 | 0 | 0.7 | 7 of 7 | 1.3 | - | - | 7 | 1 (1) | 10.3 | 65 | 0 |
+| Gardener, spams night 2 | 3 | 25.7 (25.7) | 0 | 9 | 1.7 | 8 | 0.7 of 7.7 | 0 | 25 (23.7) | 3 (1) | 19.3 | 0.3 (0.3) | 64 | 65 | 3.7 |
+| Newcomer | 1 | 20 (20) | 0 | 7 | 0 | 25 | 7 of 7 | 7.7 | - | - | 0 | 2 (2) | 1 | 11 | 0 |
+| Newcomer | 2 | 23.3 (23.3) | 0 | 6 | 0 | 22.3 | 7 of 7 | 15.3 | - | - | 0 | 0.7 (1.7) | 4.7 | 47.7 | 0 |
+| Newcomer | 3 | 28 (28) | 0 | 9 | 0 | 27.3 | 7 of 7 | 7.3 | 23.3 (7.3) | 5.7 (1.3) | 5.7 | 0 (0.7) | 51.3 | 65 | 0 |
+| Sleeper | 1 | 0 (0) | 0 | 0 | 7 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 |
+| Sleeper | 2 | 0 (0) | 0 | 0 | 6 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 |
+| Sleeper | 3 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 |
+
+Without the finger (`NOFINGER=1`), night 3 only:
+| Gardener | 3 | 25 (25) | 0 | 9 | 0.3 | 11 | 2.3 of 7.3 | 4 | 22 (20) | 3 (2) | 19 | 0.7 (0.7) | 64 | 65 | 0 |
+| Gardener, spams night 2 | 3 | 25.7 (25.7) | 0 | 9 | 1.7 | 10 | 2.7 of 7.7 | 0 | 25 (23.3) | 3 (1) | 19 | 0.7 (0.7) | 64 | 65 | 0 |
+
+**What the finger changed, in two lines.** It made the Gardener's night three worse, not better: 33 presses, homecomings 11 → 6.7,
+visitors sitting on a tool 0.3 → 1.7, guests at dawn 4 → 0 (the cause is not traced; my guess: folded Walkers do not come home, so the shelf the bot throws from refills more slowly). Folding a walker at a full door, as a habit, does not pay in this bot.
+
+**What night three's own cast changed.** Every thrower now empties all 9 visitors (3 Ushers, 2 Moth Choirs, 4 Twins) and the
+Sleeper has 9 sitting (four twins on the latch). Lays by echoes fell from about 20 to 3: night two's throws were aimed at night
+two's visitors, and night three no longer replays them, so yesterday's sky now mostly misses. That is the design working as the
+handoff says (yesterday falls where it fell), but it removes the "free artillery" M4c measured. The director's call.
+
+## What I saw in my own stills (`/home/codespace/lw-drafts/imago/m6a/`, 412x915, flat window, opened one by one)
+- **1, 2 finger in hand, press landing:** the token lifts in its vermilion ring and the bottom line says "The finger: tap a square".
+  The fingertip comes down on the same square on the table and in the window. Wrong: while it is down it hides the Egg it just
+  made; the window's fingertip is a flat tan bar with a squared-off top, a sticker more than a hill-sized finger; the recovery
+  ring on the token is a thin pale arc that is hard to see against the held ring.
+- **3 the six results:** all six read apart: the folded Egg, Yolk Sun (cracked shell, yolk with rays, its cell lit), Salt (a white
+  plus with grey crystals, a Fish sitting on it), the Tongue, The Apology (two hands with a sweat drop), three Eggs of the Excuses.
+  Wrong: the first Welcome Tongue was a round-topped pink slab and read as a GRAVESTONE (redrawn as a mouth with a tongue lolling
+  out; reshot and looked at: it reads as a tongue now, though at a glance it could be a pink bud); the window's Salt tiles are flat paper squares, not lying on the ground in perspective like the Doormat; Yolk
+  Sun's lit cell is a faint wash on the table, easy to miss; The Apology is small in the window.
+- **4 the Twins walking:** two thin lilac figures, mirror images, two bulges each. Wrong: at row 5 they stand nearly on the
+  window's horizon and look as small as the far Things; on the table they are lozenges that read as "a visitor" but not as "twins"
+  (nothing joins the pair).
+- **5a, 5b reach and captive:** the dashed vermilion arm runs from the right twin to the square it took the Bone from, in both
+  views, and the captive is the bulge ringed in vermilion. Wrong: the square is already empty while the arm is shown (the rule
+  fires at once, as the brief says), so the arm points at nothing; the left twin's laid Plant sits right under its disc on the table.
+- **6 the arch:** an arch with an arrow through it, on the table and in the window. Wrong: the arrow pointed right even for the
+  right-hand twin (fixed after the shot to point to the mirrored side: node-checked, NOT re-shot or seen); in the window a walker in front overlaps the arch.
+- Not shot: a twin sitting on the latch (drawn on the sill; seen only in code), the Bent latch, a held visitor on The Apology.
