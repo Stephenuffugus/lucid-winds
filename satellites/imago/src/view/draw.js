@@ -839,12 +839,15 @@ function drawGroundM6a(ctx, S, L, V, id, cells, toy) {
       ctx.fillStyle = '#A9AAB2';
       for (let k = 0; k < 7; k++) { const px = x + 5 + ((k * 37 + c * 13) % 100) / 100 * (w - 10), py = y + 5 + ((k * 61 + c * 7) % 100) / 100 * (h - 10), r = 1.4 + (k % 3); ctx.fillRect(px - r / 2, py - r / 2, r, r); }
     } else if (e === 'fast') {
-      // Welcome Tongue: a long pink tongue rolled out toward the house, a crease down its middle
-      const tw = m * 0.34, tl = h * (where === 'table' ? 0.8 : 0.5);
-      ctx.beginPath(); ctx.moveTo(cx - tw, cy + tl / 2); ctx.lineTo(cx - tw, cy - tl / 2 + tw); ctx.arc(cx, cy - tl / 2 + tw, tw, Math.PI, 0); ctx.lineTo(cx + tw, cy + tl / 2); ctx.closePath();
+      // Welcome Tongue: a mouth low in the cell with a long pink tongue lolling out of it toward the house, spoon-wide at the tip,
+      // a crease down its middle (it was a round-topped slab and read as a gravestone)
+      const tw = m * 0.2, tl = h * (where === 'table' ? 0.62 : 0.42), my = cy + tl * 0.45, ty = my - tl;
+      ctx.beginPath(); ctx.ellipse(cx, my, tw * 1.9, tw * 0.75, 0, 0, 7); fillStroke(ctx, '#5A2430', 1.5);
+      ctx.beginPath(); ctx.moveTo(cx - tw * 0.9, my); ctx.bezierCurveTo(cx - tw * 0.9, my - tl * 0.5, cx - tw * 1.6, ty + tw * 0.4, cx - tw * 0.9, ty);
+      ctx.quadraticCurveTo(cx, ty - tw * 0.9, cx + tw * 0.9, ty); ctx.bezierCurveTo(cx + tw * 1.6, ty + tw * 0.4, cx + tw * 0.9, my - tl * 0.5, cx + tw * 0.9, my); ctx.closePath();
       fillStroke(ctx, '#E58A8F', 1.5);
-      ctx.strokeStyle = 'rgba(39,36,44,0.6)'; ctx.beginPath(); ctx.moveTo(cx, cy + tl / 2 - 2); ctx.lineTo(cx, cy - tl / 2 + tw * 0.8); ctx.stroke();
-      ctx.fillStyle = '#5E8C4A'; ctx.beginPath(); ctx.ellipse(cx, cy + tl / 2, tw * 1.3, tw * 0.35, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(39,36,44,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx, my - 2); ctx.lineTo(cx, ty + tw * 0.3); ctx.stroke();
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(cx, my + tw * 0.1, tw * 1.9, tw * 0.75, 0, 0.15, Math.PI - 0.15); ctx.stroke(); // the lower lip over the tongue's root
     } else {
       // The Apology: two clasped hands, very sorry; a sweat drop; once it has caught a visitor the drop is gone and it holds on
       const s = m * (where === 'table' ? 0.36 : 0.32);
@@ -862,7 +865,7 @@ function drawGroundM6a(ctx, S, L, V, id, cells, toy) {
 export function drawTwin(ctx, S, v, x, y, s, phase, wobble, husk) {
   ctx.save(); ctx.translate(x, y);
   const m = (v.x >> 16) > 3 ? -1 : 1, lw = Math.max(1, s * 0.05);
-  if (husk) { ctx.restore(); drawArch(ctx, x, y, s); return; }
+  if (husk) { ctx.restore(); drawArch(ctx, x, y, s, m); return; }
   ctx.scale(m, 1);
   const sw = Math.sin(phase) * 0.1 * s, by = -1.0 * s + Math.sin(wobble * 20) * wobble * 0.1 * s;
   ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, s * 0.06); ctx.lineCap = 'round';
@@ -882,17 +885,17 @@ export function drawTwin(ctx, S, v, x, y, s, phase, wobble, husk) {
   ctx.restore();
 }
 // an arch: two posts and a curve, the way through drawn as a dark gap
-export function drawArch(ctx, x, y, s) {
+export function drawArch(ctx, x, y, s, dir) { // dir: 1 the way through leads right, -1 left (to the mirrored column)
   ctx.save(); ctx.translate(x, y);
   ctx.beginPath(); ctx.moveTo(-0.4 * s, 0); ctx.lineTo(-0.4 * s, -0.7 * s); ctx.arc(0, -0.7 * s, 0.4 * s, Math.PI, 0); ctx.lineTo(0.4 * s, 0); ctx.lineTo(0.24 * s, 0); ctx.lineTo(0.24 * s, -0.7 * s);
   ctx.arc(0, -0.7 * s, 0.24 * s, 0, Math.PI, true); ctx.lineTo(-0.24 * s, 0); ctx.closePath();
   fillStroke(ctx, '#C7B6D6', Math.max(1.2, s * 0.05));
-  ctx.strokeStyle = 'rgba(39,36,44,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-0.12 * s, -0.25 * s); ctx.lineTo(0.12 * s, -0.25 * s); ctx.lineTo(0.05 * s, -0.3 * s); ctx.moveTo(0.12 * s, -0.25 * s); ctx.lineTo(0.05 * s, -0.2 * s); ctx.stroke();
+  ctx.strokeStyle = 'rgba(39,36,44,0.6)'; ctx.lineWidth = 1; const q = dir < 0 ? -1 : 1; ctx.beginPath(); ctx.moveTo(-0.12 * s * q, -0.25 * s); ctx.lineTo(0.12 * s * q, -0.25 * s); ctx.lineTo(0.05 * s * q, -0.3 * s); ctx.moveTo(0.12 * s * q, -0.25 * s); ctx.lineTo(0.05 * s * q, -0.2 * s); ctx.stroke();
   ctx.restore();
 }
 // a twin on the table: a narrow lilac lozenge, mirrored eyes, a pip per Thing inside (the captive's ringed); its husk an arch
 export function drawTwinPiece(ctx, S, v, x, y, d, wobble) {
-  if (v.state === 'husk') { drawArch(ctx, x, y + d * 0.35, d * 0.75); return; }
+  if (v.state === 'husk') { drawArch(ctx, x, y + d * 0.35, d * 0.75, (v.x >> 16) > 3 ? -1 : (v.x >> 16) < 3 ? 1 : 0); return; }
   ctx.save(); ctx.translate(x, y + Math.sin(wobble * 20) * wobble * 2);
   const w = d * 0.32, h = d * 0.5, m = (v.x >> 16) > 3 ? -1 : 1;
   ctx.beginPath(); ctx.ellipse(0, 0, w, h, 0, 0, 7); ctx.fillStyle = '#C7B6D6'; ctx.fill(); ctx.lineWidth = Math.max(2.5, d * 0.09); ctx.strokeStyle = INK; ctx.stroke();
@@ -920,6 +923,17 @@ function drawReaches(ctx, S, L, V) {
 // the twin sitting on the window latch: a small figure on the sill, over the latch
 function drawLatchSitter(ctx, S, L, V) {
   const sat = S.tools.latch ? S.tools.latch.sat : [];
-  sat.forEach((vid, i) => drawTwin(ctx, S, S.visitors[vid], L.W / 2 + (i ? 18 : -18), L.sy + 2, L.cw * 0.55, 0, wobbleOf(V.anim, vid, V.now), false));
+  // beside the model house, not over it: the first twin to its left, the second to its right
+  sat.forEach((vid, i) => drawTwin(ctx, S, S.visitors[vid], i ? L.house.x + L.house.w + 12 : L.house.x - 12, L.sy + 2, L.cw * 0.55, 0, wobbleOf(V.anim, vid, V.now), false));
 }
-export function drawM6a(ctx, S, L, V) { drawReaches(ctx, S, L, V); drawPresses(ctx, S, L, V); }
+// a visitor held by The Apology: on the table its disc covers the hands, so two small clasped hands are drawn over its rim
+function drawHeld(ctx, S, L, V) {
+  const d = Math.min(L.cw, L.ch);
+  for (const vid of S.visitorIds) {
+    const v = S.visitors[vid];
+    if (v.state !== 'walk' || !(v.heldUntil > S.tick)) continue;
+    const [px, py] = tableXY(L, v.x, Math.min(v.z, 8 * U - U / 2)), s = d * 0.22, y = py + d * 0.42;
+    for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(px + sd * s * 0.32, y, s * 0.42, s * 0.62, sd * 0.35, 0, 7); fillStroke(ctx, SKIN, 1.5); }
+  }
+}
+export function drawM6a(ctx, S, L, V) { drawReaches(ctx, S, L, V); drawHeld(ctx, S, L, V); drawPresses(ctx, S, L, V); }
