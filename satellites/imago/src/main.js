@@ -70,7 +70,7 @@ const api = {
   layout: () => L,
   state: () => S,
   command(cmd, meta) { if (!sim.check(S, cmd)) return false; pending.push(cmd); if (meta && cmd.k === 'throw') diary.sent(cmd, meta); return true; },
-  putBack(why) { if (why !== 'gone') diary.putBack(S); },
+  putBack(why) { if (why !== 'gone' && why !== 'same') diary.putBack(S); },
   inHand() {},
   paused: () => paused,
   pauseRect: () => (S.over ? null : pauseRect(L)),
@@ -113,7 +113,7 @@ function pictureLine(short) {
   if (win) return short ? 'flat · ' + f + ' fps' : 'Picture: flat (the 3D window was too slow here), ' + f + ' frames a second';
   return short ? 'flat · ' + f + ' fps' : 'Picture: flat, ' + f + ' frames a second';
 }
-function showSheet() { sheet.show(L, ['Night ' + S.night + ', ' + minSec(S.tick) + ' in.'].concat(diary.lines(S), [pictureLine(false)])); }
+function showSheet() { sheet.show(L, ['Night ' + S.night + ', ' + minSec(S.tick) + ' in.'].concat(diary.lines(S), [pictureLine(false)], DEV_LINE ? [DEV_LINE + '.'] : [])); }
 
 function runTick(now) {
   for (const id of S.thingIds) { const t = S.things[id]; if (t.owner.k === 'world' && t.mode === 'walk') prev.set(id, [t.x, t.z]); else prev.delete(id); }

@@ -107,7 +107,10 @@ export function attachPointer(canvas, api) {
       const src = sourceAt(L, S, D.down.x, D.down.y);
       if (src === null) return;
       if (api.panelOpen()) api.closePanel();
-      putBack('drag'); // a drag from a source puts back whatever was in hand and carries this one instead
+      // a drag from a source puts back whatever was in hand and carries this one instead (not counted as put back when it is
+      // the same source: that is the same intent, carried another way)
+      const same = D.held !== null && (src === D.held || (typeof src === 'number' && D.held.id === S.shelf[src]));
+      putBack(same ? 'same' : 'drag');
       startAim(L, S, src, 'drag', x, y, e.timeStamp);
       e.preventDefault();
       return;

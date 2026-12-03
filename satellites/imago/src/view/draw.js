@@ -688,8 +688,10 @@ function drawPreview(ctx, S, L, V, p) {
   }
   for (const c of p.rings) {
     const [x, y, w, h] = cellRect(L, c, 'table');
-    ctx.strokeStyle = 'rgba(39,36,44,0.5)'; ctx.lineWidth = 1.5; ctx.setLineDash([2, 3]);
-    ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, w * 0.36, h * 0.36, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    // paper under ink, so the ring shows on the paper and on a visitor's dark disc alike
+    ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, w * 0.4, h * 0.4, 0, 0, 7);
+    ctx.strokeStyle = 'rgba(242,229,199,0.85)'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.strokeStyle = 'rgba(39,36,44,0.7)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
   }
   if (p.rest >= 0 && p.rest !== V.drag.cell) {
     const [x, y, w, h] = cellRect(L, p.rest, 'table'), cx = x + w / 2, cy = y + h / 2, k = Math.min(w, h) * 0.18;
@@ -707,7 +709,12 @@ function drawStrip(ctx, S, L, V) {
     const x0 = S.over ? 12 : 70, x1 = V.pauseRect ? V.pauseRect.x - 4 : W - 12, room = x1 - x0, cx = (x0 + x1) / 2;
     if (ctx.measureText(V.footLine).width <= room) ctx.fillText(V.footLine, cx, mid);
     else {
-      const cut = V.footLine.indexOf(' · '), a = cut > 0 ? V.footLine.slice(0, cut) : V.footLine, b = cut > 0 ? V.footLine.slice(cut + 3) : '';
+      // two lines: break at the first " · ", else at ": ", else at the last word that still fits
+      const t = V.footLine;
+      let a = t, b = '';
+      const cut = t.indexOf(' · ') > 0 ? [t.indexOf(' · '), 3] : t.indexOf(': ') > 0 ? [t.indexOf(': ') + 1, 1] : null;
+      if (cut && ctx.measureText(t.slice(0, cut[0])).width <= room) { a = t.slice(0, cut[0]); b = t.slice(cut[0] + cut[1]); }
+      else { const w = t.split(' '); a = ''; let i = 0; while (i < w.length && ctx.measureText(a + (a ? ' ' : '') + w[i]).width <= room) a += (a ? ' ' : '') + w[i++]; b = w.slice(i).join(' '); }
       ctx.fillText(a, cx, mid - 8, room); if (b) ctx.fillText(b, cx, mid + 8, room);
     }
   }

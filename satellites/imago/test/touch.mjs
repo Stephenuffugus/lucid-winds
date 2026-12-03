@@ -26,7 +26,8 @@ try {
     const mid = (c) => [(c % 7 + 0.5) * L.cw, L.tableTop + (Math.trunc(c / 7) + 0.5) * L.ch];
     const named = () => page.evaluate(() => { const c = window.__imago.drag.lastCmd; window.__imago.drag.lastCmd = null; return c ? (c.roof ? -2 : c.cell) : -1; });
     const res = { drag: [0, 0, 0], tap: [0, 0, 0] }; // [hits, off by one square, other]
-    const score = (way, meant, got) => { const r = res[way]; if (got === meant) r[0]++; else if (got >= 0 && Math.max(Math.abs(got % 7 - meant % 7), Math.abs(Math.trunc(got / 7) - Math.trunc(meant / 7))) === 1) r[1]++; else r[2]++; };
+    const misses = [];
+    const score = (way, meant, got, at) => { if (got !== meant) misses.push({ way, meant, got, at: at.map((v) => Math.round(v)) }); const r = res[way]; if (got === meant) r[0]++; else if (got >= 0 && Math.max(Math.abs(got % 7 - meant % 7), Math.abs(Math.trunc(got / 7) - Math.trunc(meant / 7))) === 1) r[1]++; else r[2]++; };
     async function release(x, y) {
       // rest, then the lift: a roll of up to 6 px in the last 30 ms, in two moves
       await pause(120 + rnd() * 120);
@@ -45,7 +46,7 @@ try {
       for (let k = 1; k <= 8; k++) { await touch('touchMove', sx + (x - sx) * k / 8, sy + (y - sy) * k / 8); await pause(8); }
       await release(x, y);
       await page.evaluate(() => new Promise(requestAnimationFrame));
-      score('drag', meant, await named());
+      score('drag', meant, await named(), [x - cx, y - 56 - cy]);
     }
     // by tap: the sack in hand once (it stays in hand after each throw), then a touch on the square
     await touch('touchStart', L.cw / 2, L.toolY + L.tray / 2); await pause(20); await touch('touchEnd');
@@ -56,13 +57,14 @@ try {
       await touch('touchStart', x, y);
       await release(x, y);
       await page.evaluate(() => new Promise(requestAnimationFrame));
-      score('tap', meant, await named());
+      score('tap', meant, await named(), [x - cx, y - cy]);
     }
     const night = await page.evaluate(() => ({ tick: window.__imago.state().tick, over: window.__imago.state().over, errs: (window.__imagoDrawErrors || []).length }));
-    rows.push({ size: `${w}x${h}`, cw: L.cw.toFixed(1), ch: L.ch.toFixed(1), ...res, night });
+    rows.push({ size: `${w}x${h}`, cw: L.cw.toFixed(1), ch: L.ch.toFixed(1), ...res, night, misses });
     await page.close();
   }
 } finally { await browser.close(); }
 console.log('\nsize      square (cw x ch)  way   meant  next square  other   miss rate');
 for (const r of rows) for (const way of ['drag', 'tap']) { const [a, b, c] = r[way], n = a + b + c; console.log(`${r.size.padEnd(9)} ${(r.cw + ' x ' + r.ch).padEnd(17)} ${way.padEnd(5)} ${String(a).padStart(5)}  ${String(b).padStart(11)}  ${String(c).padStart(5)}   ${(100 * (n - a) / n).toFixed(1)}%`); }
 console.log(JSON.stringify(rows.map((r) => ({ size: r.size, night: r.night }))));
+for (const r of rows) console.log(r.size, 'misses (way, meant, named: -1 none, -2 the house; finger error x,y px from the square middle):', JSON.stringify(r.misses));

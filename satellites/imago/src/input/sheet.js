@@ -19,7 +19,7 @@ export function makeSheet(root, api) {
     b.paint = paint;
     return b;
   };
-  const still = sw('stillaim', 'Stop the night while I aim', () => api.stillAim(), (v) => api.stillAim(v));
+  const still = sw('stillaim', 'Stop the night while I\u00a0aim', () => api.stillAim(), (v) => api.stillAim(v));
   const snd = sw('soundsw', 'Sound', () => api.sound(), (v) => api.sound(v));
   const lines = document.createElement('div'); lines.className = 'sl';
   [h, where, go, still, snd, lines].forEach((n) => el.appendChild(n));

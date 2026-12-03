@@ -45,10 +45,12 @@ try {
     // a scripted minute: potatoes by tap at the walkers, then some by drag, then pause
     const t0 = await G(() => window.__imago.state().tick);
     let k = 0;
-    while ((await G(() => window.__imago.state().tick)) < t0 + 1800 && k < 40) {
-      k++;
+    let n = 0;
+    while ((await G(() => window.__imago.state().tick)) < t0 + 1800 && n < 2000) {
+      n++;
       const tg = await G(() => { const I = window.__imago, S = I.state(); if (S.tick < S.throwReadyAt) return -1; const v = S.visitorIds.map((i) => S.visitors[i]).filter((v) => v.state === 'walk' && v.stack.length)[0]; return v ? I.sim.cellAt(v.x, Math.max(0, v.z - v.speed * 14)) : (S.tick % 56); });
       if (tg < 0) { await frames(3); continue; }
+      k++;
       const [tx, ty] = [(tg % 7 + 0.5) * L.cw, L.tableTop + (Math.trunc(tg / 7) + 0.5) * L.ch];
       if (k % 2) {
         if ((await G(() => window.__imago.drag.held)) !== 'sack') await page.touchscreen.tap(L.cw / 2, L.toolY + L.tray / 2);
