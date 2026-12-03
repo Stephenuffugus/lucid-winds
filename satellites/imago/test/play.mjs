@@ -39,7 +39,7 @@ try {
     await page.goto(BASE + 'index.html?new&seed=1&speed=4' + QS, { waitUntil: 'load' });
     await untilTick(() => window.__imago && window.__imago.state().tick >= 8);
     if (!ONLY || ONLY.includes('1')) await shot('1-first-second');
-    ok(await G(() => window.__imago.DEV_LINE === 'In development, M5'), `${tag} the dev line comes from one constant`);
+    ok(await G(() => window.__imago.DEV_LINE === 'In development, M6a'), `${tag} the dev line comes from one constant`);
 
     // ---- free running speed, measured in ticks ----
     const rate = async (n) => G(async (n) => { const I = window.__imago; const t0 = I.state().tick, m0 = performance.now(); await new Promise((res) => { const f = () => (I.state().tick >= t0 + n ? res() : requestAnimationFrame(f)); f(); }); return (performance.now() - m0) / (I.state().tick - t0); }, n);
@@ -243,6 +243,49 @@ try {
     const look = await G(() => { const S = window.__imago.state(); return { tick: S.tick, lamp: S.lamp.cell, moths: S.visitorIds.filter((v) => S.visitors[v].kind === 'moths').map((v) => S.visitors[v].solid), hands: S.sky.filter((e) => e.tick - 60 <= S.tick && S.tick <= e.tick).length }; });
     await shot('6-night2-lamp');
     console.log('     night two shot: ' + JSON.stringify(look));
+
+    // ---- M6a: night three; the finger taken in hand by tap, a walker pressed into an Egg, the token's recovery ----
+    await G(() => { const I = window.__imago; I.skip(7300); });
+    await G(() => document.getElementById('next').click());
+    await untilTick(() => window.__imago.state().night === 3 && window.__imago.state().tick >= 5);
+    l = await L();
+    const fx = 2.5 * l.cw, fy = l.toolY + l.tray / 2;
+    await page.touchscreen.touchStart(fx, fy); await page.touchscreen.touchEnd();
+    await untilTick(() => window.__imago.drag.heldFrom(window.__imago.state()) === 'finger', null, 10000);
+    ok(await G(() => window.__imago.footLine() === 'The finger: tap a square'), `${tag} the finger taken in hand on night three; the bottom line says so`);
+    // a walker, set walking on a free square of the plain (a test hook: the page has no other way to make one at will)
+    const mk = await G(async () => {
+      const I = window.__imago, S = I.state(); I.freeze(true);
+      const W = await import('./src/sim/world.js');
+      const free = []; for (let c = 15; c < 49; c++) if (!S.occ[c] && S.ter[c].k === 'soil') free.push(c);
+      const make = (cell) => { const t = W.newThing(S, 'Walker'); t.owner = { k: 'world' }; t.mode = 'walk'; t.x = (cell % 7) * 65536 + 32768; t.z = Math.trunc(cell / 7) * 65536 + 32768; t.tx = -1; t.tz = -1; return { id: t.id, cell }; };
+      return [make(free[0]), make(free[free.length - 1])];
+    });
+    const [ax, ay] = cellCentreTable(l, mk[0].cell);
+    await page.touchscreen.touchStart(ax, ay); await page.touchscreen.touchEnd();
+    const t3 = await G(() => { window.__imago.freeze(false); return window.__imago.state().tick; });
+    await untilTick((n) => window.__imago.state().tick >= n, t3 + 2, 20000);
+    await shot('m6a-press-landing');
+    const pr3 = await G((id) => { const S = window.__imago.state(), t = S.things[id]; return { fam: t.fam, mode: t.mode, cell: t.cell, ready: S.finger.readyAt - S.tick, held: window.__imago.drag.heldFrom(S), presses: S.stats.presses, throws: S.stats.throws, draft: S.draft.length }; }, mk[0].id);
+    ok(pr3.fam === 'Egg' && pr3.mode === 'rest' && pr3.cell === mk[0].cell, `${tag} a walker pressed by touch folds into an Egg on its square (${JSON.stringify(pr3)})`);
+    ok(pr3.held === 'finger' && pr3.ready > 0 && pr3.ready <= 60 && pr3.draft === 0, `${tag} the finger stays in hand and is recovering (${pr3.ready} ticks left); not a throw`);
+    // during the recovery a press is refused (the token shakes); after it, the other walker folds
+    await G(() => window.__imago.freeze(true));
+    const [bx, by] = cellCentreTable(l, await G((id) => { const S = window.__imago.state(), t = S.things[id]; return window.__imago.sim.cellAt(t.x, t.z); }, mk[1].id));
+    await page.touchscreen.touchStart(bx, by); await page.touchscreen.touchEnd();
+    const refused = await G((id) => { const I = window.__imago; I.freeze(false); return I.state().things[id].fam; }, mk[1].id);
+    const t4 = await G(() => window.__imago.state().tick);
+    await untilTick((n) => window.__imago.state().tick >= n, t4 + 3, 20000);
+    ok(refused === 'Walker' && await G((id) => window.__imago.state().things[id].fam === 'Walker', mk[1].id), `${tag} a press during the recovery is refused`);
+    await untilTick(() => { const S = window.__imago.state(); return S.tick >= S.finger.readyAt; }, null, 20000);
+    await G(() => window.__imago.freeze(true));
+    const c2 = await G((id) => { const S = window.__imago.state(), t = S.things[id]; return t.mode === 'walk' ? window.__imago.sim.cellAt(t.x, t.z) : t.cell; }, mk[1].id);
+    const [b2x, b2y] = cellCentreTable(l, c2);
+    await page.touchscreen.touchStart(b2x, b2y); await page.touchscreen.touchEnd();
+    await G(() => window.__imago.freeze(false));
+    const t5 = await G(() => window.__imago.state().tick);
+    await untilTick((n) => window.__imago.state().tick >= n, t5 + 2, 20000);
+    ok(await G((id) => window.__imago.state().things[id].fam === 'Egg', mk[1].id), `${tag} after the recovery the next press folds the other walker`);
 
     ok(errors.length === 0, `${tag} no page error ${errors.slice(0, 3).join(' | ')}`);
     ok(outside.length === 0, `${tag} no request outside the game's folder ${outside.slice(0, 3).join(' ')}`);

@@ -26,11 +26,29 @@ export function linesForThing(t, S) {
   const where = S ? whereOf(S, t) : '';
   if (where) out.push(where.charAt(0).toUpperCase() + where.slice(1) + '.');
   if (S && t.pay && t.pay.length) out.push('Carrying ' + nameOf(S.things[t.pay[0]]) + '.');
+  const say = t.fix && SAYS[t.fix.kind];
+  if (say) out.push(say);
+  if (S && !t.fix && t.owner.k === 'world' && t.mode === 'rest' && S.ter[t.cell] && S.ter[t.cell].k === 'fix' && S.things[S.ter[t.cell].id].fix && S.things[S.ter[t.cell].id].fix.effect === 'salt')
+    out.push('It sits on Salt: nothing here changes or gets older. The finger cannot press it.');
   out.push(t.traits.length ? 'Traits: ' + t.traits.join(', ') : 'No traits yet');
   out.push('Has been: ' + formsOf(t).join(', then '));
   return out;
 }
+// M6a: what the new things are, in a line a child could read
+const SAYS = {
+  'Yolk Sun': 'A cracked egg with its yolk up like a little sun. It lights this square until morning.',
+  Salt: 'Salt on the ground. Things with legs will not walk over it. Nothing on it changes or gets older. Gone in the morning.',
+  'Welcome Tongue': 'A leaf rolled out like a tongue. Anything walking over it goes twice as fast. It rolls back up soon.',
+  'The Apology': 'Two hands, very sorry. The first visitor to step here is held still for four seconds.',
+};
 export function linesForVisitor(S, v) {
+  if (v.kind === 'twins') {
+    if (v.state === 'husk') return ['A twin, emptied', 'An arch: a walker going through it comes out on the other side of the plain.'];
+    const inside = v.stack.map((id) => (id === v.captive ? 'held: ' : '') + (SHOWN[S.things[id].fam] || S.things[id].fam));
+    const out = ['One of the Twins', v.state === 'sit' ? 'Sitting on the window latch: it is stuck until you throw at the roof.' : 'It wants the window. Hit one twin and the other grabs a Thing nearby; hit the other quickly to make it let go.'];
+    out.push(inside.length ? 'Carrying ' + inside.length + ': ' + inside.join(', ') : 'Carrying nothing');
+    return out;
+  }
   const moths = v.kind === 'moths';
   if (v.state === 'husk') return moths ? ['The Moth Choir, emptied', 'A streetlamp: it lights its cell for good.'] : ['The Usher, emptied', 'A signpost: a walker that passes it turns round once.'];
   const inside = v.stack.map((id) => SHOWN[S.things[id].fam] || S.things[id].fam);

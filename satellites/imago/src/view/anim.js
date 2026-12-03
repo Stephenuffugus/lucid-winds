@@ -1,9 +1,10 @@
 // Animations come from the simulation's events. The simulation never waits for them.
 import { FAMS } from '../sim/index.js';
 export function makeAnim() {
-  return { become: new Map(), wobble: new Map(), rings: [], glow: new Map(), shake: null, stub: new Map(), hands: [], firstHomeSeen: false, firstKnockAt: 0, bigGlow: -1 };
+  return { become: new Map(), wobble: new Map(), rings: [], glow: new Map(), shake: null, stub: new Map(), hands: [], firstHomeSeen: false, firstKnockAt: 0, bigGlow: -1, presses: [] };
 }
 const BECOME_MS = 320;
+export const PRESS_MS = 333;
 export function feed(A, S, events, now) {
   for (const e of events) {
     if (e.t === 'become') {
@@ -22,9 +23,11 @@ export function feed(A, S, events, now) {
       if (!A.firstHomeSeen) { A.firstHomeSeen = true; A.bigGlow = e.slot; }
     } else if (e.t === 'knock') { if (!A.firstKnockAt) A.firstKnockAt = now; }
     else if (e.t === 'stub') A.stub.set(e.id, now);
+    else if (e.t === 'press') A.presses.push({ cell: e.cell, t0: now }); // M6a: the fingertip comes down for a third of a second
     else if (e.t === 'hand') A.hands.push({ cell: e.cell, roof: e.roof, from: e.tick, at: e.at, rehearsal: e.rehearsal });
   }
   A.rings = A.rings.filter((r) => now - r.t0 < 600);
+  A.presses = (A.presses || []).filter((r) => now - r.t0 < PRESS_MS);
   A.hands = A.hands.filter((h) => S.tick <= h.at && S.tick >= h.from);
 }
 export function becomeP(A, id, now) {
