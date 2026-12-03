@@ -1019,3 +1019,45 @@ handoff says (yesterday falls where it fell), but it removes the "free artillery
   `smellDone`, `coat {id, kids}`, `uncoat {id, fish, cell}`, `drift {id, from, to}`, `pickup {id, passenger, boat: true}`,
   `release {..., why: 'ashore'}`, `coralGrow {id, cell, n}`, `coralLay {id, visitor}`, `become` with `contact: 'Water'` or `'coat'`.
 - The 3D window was not touched: a Tide shows there as an Usher, the new forms as their family's plain forms, no rain.
+
+## The bots across four nights (`node tools/week.mjs 3`, seeds 1 to 3, mean; 3 Dec 06:49). Nights 1 to 3 are unchanged from M6a's table.
+Night four only (the new columns: pours; Water contacts, of them Trouser Fish made, and Trouser Fish that knocked):
+| Bot | night | throws (counted) | refused | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (parcels) | lays by echoes (emptied) | throws that became parcels | rolled home | active at dusk | most active | presses | pours | Water (Trouser, home) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spammer | 4 | 30 (30) | 0 | 9 | 0 | 0 | 7 of 7 | 0 | 26 (26) | 6 (2) | 29 | 1.3 (1.3) | 64 | 65 | 0 | 0 | 1.3 (0, 0) |
+| Gardener | 4 | 28.7 (28.7) | 0 | 9 | 1.7 | 16.7 | 1.7 of 8 | 0 | 24.7 (24) | 5.7 (2) | 14 | 0 (0) | 64 | 65 | 0 | 0.3 | 15.3 (7, 4) |
+| Gardener, spams night 2 | 4 | 26.3 (26.3) | 0 | 9 | 6 | 4.3 | 0.3 of 8 | 0 | 25.7 (25.7) | 8 (3) | 20.7 | 0 (0) | 64 | 65 | 0 | 0 | 12.3 (2.3, 1) |
+| Newcomer | 4 | 30.7 (30.7) | 0 | 9 | 0 | 29 | 5.7 of 7 | 3.3 | 28 (20.7) | 12.3 (3.7) | 17.3 | 0 (0) | 64 | 65 | 0 | 0 | 13 (7.7, 3) |
+| Sleeper | 4 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) |
+
+Without the glass (`NOGLASS=1`), night 4: the Gardener 16.3 homecomings, Water 13.3 (5.7 Trouser Fish, 3.7 home); the spamming
+Gardener never poured, so its row is the same.
+
+**What water changed, in two lines.** Almost all of it is The Tide, not the glass: the bots meet 12 to 15 Water contacts a night
+because the two Tides walk over the garden, turning stranded walkers into Trouser Fish (about 3 of every 7 reach the door), so the
+Newcomer's homecomings rise to 29 (27.3 on night three) while a thrower who leaves walkers out also feeds the Tides' path.
+The Gardener's one pour fires in only one seed in three (the Tides are usually emptied before they come within two rows) and moved
+homecomings by 0.4: the trigger is too narrow to judge the glass by; the glass as a habit is untested by these bots.
+Every thrower empties all 9 visitors; the Sleeper has both Tides sitting in the glass (9 sittings).
+
+## What I saw in my own stills (`/home/codespace/lw-drafts/imago/m6b/`, 412x915, flat window, opened one by one)
+- **1 glass in hand:** the glass token lifts in the held ring in column 3, full of blue; the line says "The glass: tap a square".
+  Wrong: the window's Things are tiny against the plain (as before M6b); nothing tells the player what the glass will do until it rains.
+- **2 rain falling:** a blue 3x3 with falling streaks on the table and in the window; the token stands empty (it refills). The walker
+  became a Trouser Fish. Wrong: in the window the streaks start above the wet cells (they fall from the sky, meant) but read as
+  rain outside the patch; the Trouser Fish on the table was a fish on a walker's disc with no trousers (fixed after: the Water
+  variants now draw on table counters too, reshot and looked at: stripes show, small).
+- **3 the six results:** Trouser Fish (blue striped legs), Lifeboat Egg (hull and red-white ring, its passenger a small pale ball
+  aboard), Bloom (pink flower on a green tile), Potato's Breath (grey cloud over the 3x3 with a face in the window), Coral (pink
+  branches on two cells), Fish in a Coat (yellow coat, three small heads). All read apart. Wrong: the Breath's table tile is a
+  muddle (the potato drawn over a tile under the cloud); the coat and the Lifeboat's passenger are small at this size; the window's
+  cloud hides what is under it entirely (true to the rule, hard to read).
+- **4, 4b The Tide over a garden:** a three-cell blue puddle with eyes and a smile, its four Things as pale shapes inside; what it
+  covers is wet: an Egg became a Lifeboat, a Bone Coral, a Plant a Bloom, under it. First shot: the table lozenge hid the garden
+  completely (made see-through, reshot: the counters show through). Still wrong: on the table its eyes and pips sit on top of
+  the counters and crowd them; a Tide smelling the Bloom it just made shows the pink dotted tell line across its own body.
+- **5 a pond:** a dark blue pool on the table and in the window. Wrong: in the window a faint grey ellipse sits beside the pond
+  (I removed the husk's shadow, reshot, and it is still there: its source is not found).
+- **6a, 6b a visitor at a Bloom:** the tell is a pink dotted line from the Usher to the Bloom; while smelling, pink scent curls rise
+  over it. Wrong: on the table the Usher's disc covers the Bloom's tile completely while it smells it; in the window the flower is
+  drawn in front of the Usher's stilts, at its feet, small.
