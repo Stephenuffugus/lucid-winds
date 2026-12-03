@@ -132,7 +132,7 @@ function pictureLine(short) {
 function showSheet() { sheet.show(L, ['Night ' + S.night + ', ' + minSec(S.tick) + ' in.'].concat(diary.lines(S), [pictureLine(false)], DEV_LINE ? [DEV_LINE + '.'] : [])); }
 
 function runTick(now) {
-  for (const id of S.thingIds) { const t = S.things[id]; if (t.owner.k === 'world' && t.mode === 'walk') prev.set(id, [t.x, t.z]); else prev.delete(id); }
+  for (const id of S.thingIds) { const t = S.things[id]; if (t.owner.k === 'world' && (t.mode === 'walk' || t.mode === 'glide')) prev.set(id, [t.x, t.z]); else prev.delete(id); } // night five: a blown Thing glides
   for (const vid of S.visitorIds) { const v = S.visitors[vid]; prev.set('v' + vid, [v.x, v.z]); }
   const cmds = pending; pending = [];
   const wasPhase = S.phase;

@@ -1274,3 +1274,91 @@ The owner, before his first play: "im excited to try this new game but i dont kn
   nothing on screen yet shows "the sky tomorrow"; (3) "Night 1" disappears for the whole first night.
 - **Nights two to four.** The pill and the tool's glowing square are on screen together; the pill's text is two lines at 360.
   Wrong: the pill points at nothing: an arrow or a matching gold edge would tie the words to the glowing square.
+
+# Night five (the night-five builder, 3 Dec 2026, from 15:30 UTC). Branch `imago-n5`, never pushed.
+
+## What was built
+- **The Breath** (`src/sim/wind.js`, `{k:"gust", cell, dir}`): night five on (`BREATH_NIGHT`), not sat on, its 120 tick recovery run
+  out (`GUST_RECOVERY`, handoff: 4 s). `dir`: 0 toward the house (row - 1), 1 away, 2 left, 3 right (`DIRS`). The gust's line runs from
+  the cell to the edge of the board; a Bent breath blows both ways from the cell at once (`gustParts`). A gust lives `GUST` 15 ticks on
+  its line (`S.gusts`). Not a throw: no draft, no flight, `S.stats.gusts`, log line `k: 'gust'` with its `dir`. Token in the tool
+  row's column 4 by tap or drag; put back after a gust; the preview is the line with dashed streaks and an arrow; the bottom line
+  says "The breath: drag across the table"; coach line at dusk "New tonight: the breath. Drag it across the table and the wind blows
+  that way."
+- **The Wind contact** (`windStep`, after `waterStep`): every Thing on a live gust's line (resting, or walking into it while the gust
+  lives; not a fixture; not on Salt) touches Wind once per gust (`t.latch.gust` = the gust's id; handoff 4.4 "the gust that is moving
+  it"). A Thing that changed this tick waits a tick (the gust is still there).
+- **Wind, six rows** (rules.js BECOME, ops `blow`, `addresses`, `whistle`; STUBS lines gone): Tuber → **Rolling Spud** (rolls down the
+  line, the first solid visitor it meets lays, it stops there); Fish → **Flying Fish** (glides over everything to the end of the line,
+  lands as an Egg, Slick); Plant → **Forwarding Addresses** (the Plant and two new seedlings, one brood budget, land on the next three
+  cells downwind, clipped at the end); Walker → **Tumbler** (rolls through every visitor on the line, each lays once, then curls into
+  an Egg, Legged); Egg → **Runaway Button** (rolls to the end, hits nothing); Bone → **The Whistling Finger** (stays; every walking
+  visitor in its row stops and looks 120 ticks, once per gust that touches it). Rooting: transformed, never moved.
+- **Gliding** (`t.mode 'glide'`, `t.glide = {kind, land, dir, to, x, z, hit, still}`): owner the world, no cell; moves `GLIDE` 4369 units a
+  tick (two cells a second) toward `to` after the movers (`glideStep`), then rests there or nearest (placement rule) and `landed`.
+  Dawn brings every glider down where it is before anything else (`windDawn`).
+- **The Lifeboat Egg follows the last gust** (the M6b stub): a gust on a Lifeboat sets `t.sail` (it is not tipped into a Runaway
+  Button); its drifts on wet ground go that way from then on; never touched by a gust, toward the sill as before.
+- **The Weather** (`VISITORS['The Weather']`, kind `weather`, Plant Plant Fish, wants `breath`): every `WEATHER_EVERY` 300 ticks on the
+  plain, with a `WEATHER_TELL` 60 tick tell (event `weatherTell`; cheeks puff, its column dashed ahead of it), it gusts from the cell
+  in front of it toward the house (`gust` with `by` its id). Husk: a weathervane (`nextArrival(S)`: the next schedule line tonight;
+  the vane's arrow, a gold chevron on the far edge of that column, the panel names type and column). Sat on, the breath is out of
+  use; evicted by the roof it comes back Bent (both ways).
+- **Night five's schedule** (`nights/n5.js`): Ushers, a Tide, a Moth Choir, the Twins and two Weathers (30 s and 120 s); nights six
+  and seven replay it. Save **SCHEMA 6**. Panel words for the six forms, The Weather and its husk, and the breath token.
+
+## Decisions where the handoff was silent
+1. **Where a gust blows from.** The handoff says "drag a direction across the table: a gust along that line". The gust starts at the
+   square chosen at the lift and blows the way the finger was last moving (`gustDirOf` in pointer.js: from the last square before the
+   chosen one that differs; dominant axis, rows win a tie; never crossed a square: toward the house) to the edge. So a drag up from
+   the token blows at the house; by tap, touch a square behind what you want blown and drag through it.
+2. **A gust is a line that lives half a second (15 ticks)**, like rain lives 90: what walks onto it in that time is touched too.
+3. **Blown Things glide over everything** (fixtures, visitors, other Things); only a Rolling Spud and a Tumbler touch visitors on the
+   way. A Moth Choir in the dark is not solid and is passed through.
+4. **Forwarding Addresses**: the Plant itself is one of the three seedlings (with two new Plants, two from the root's brood budget).
+   They fly as envelopes (variant `Forwarding Addresses`) and open into plain Plants when they land.
+5. **The Tumbler curls into an Egg that keeps Legged** (it left Walker): by the trait rule it walks home as an Egg with legs.
+6. **The Whistling Finger whistles for every gust that touches it**, not only the one that made it; it never moves.
+7. **A Lifeboat Egg in a gust sails, it does not become a Runaway Button** (a boat is a boat; the handoff gives it "following the last
+   gust").
+8. **The Weather's wind**: every 10 s, its own column only, from the cell in front of it to the sill; at row 0 nothing. It blows every
+   Thing on that line, resting or walking (the handoff says "resting Things"; walkers on that line are already walking home, so
+   it changes little and keeps one rule).
+9. **The weathervane** shows tonight's next schedule line only; after the last arrival it shows nothing.
+10. **Guests**: the handoff gives no new mischief for night five's forms; a Rolling Spud or a Legged Egg from a Tumbler that comes home
+    plays the Tuber's or the Egg's guest as before. The chimney (night five's second tool in the handoff) is not built: it is a
+    command, a trip of 8 s, a rare trait and twenty surprise objects, a milestone of its own (STUBS still lists it).
+11. `S.breath` is the tool; the name `breathMap` is still Potato's Breath (M6b). The visitor's `want` is `'breath'`.
+
+## For the 3D window (night five)
+- `S.breath = {readyAt, cell, dir, at, bent}` (ready when `tick >= readyAt`; the ring on the token is `1 - (readyAt - tick)/120`);
+  `S.tools.breath.sat` (a Weather on it). `S.gusts = [{id, by, cell, dir, parts: [{dir, cells}], at, until}]`; `S.nextGust`.
+  `sim.gustLine`, `sim.gustParts`, `sim.gustCells(cell, dir, bent)`, `sim.gustMap(S)` (56 cells, the direction blowing, -1 none),
+  `sim.DIRS`, `sim.nextArrival(S)` are exported for the views.
+- A Thing's `mode` may be `'glide'` (owner the world, `cell -1`, `x, z` moving; `t.glide.kind` `roll` / `glide` / `tumble` / `seed`,
+  `t.glide.to` its target cell, `t.glide.dir`). `t.sail` (-1, or the Lifeboat's direction), `t.gustDir`, `t.latch.gust` (a gust id).
+- New variants: `'Rolling Spud'` (Tuber), `'Flying Fish'` (Fish, while gliding), `'Tumbler'` (Walker, while rolling), `'Runaway Button'`
+  (Egg), `'The Whistling Finger'` (Bone), `'Forwarding Addresses'` (Plant, the envelope while flying).
+- A visitor's `kind` may be `'weather'`; `v.blowAt` (its next gust; the tell runs from `blowAt - 60`); `v.lookUntil` (stopped by a
+  whistle, also a Shadow Twin). Its husk is a weathervane pointing at `nextArrival(S).col`.
+- Events: `gust {id, by, cell, dir, cells, until}`, `wind {id, gust, dir}`, `glide {id, kind, to, dir}`, `landed {id, cell, kind}`,
+  `gustHit {id, visitor, kind}`, `whistle {id, row, visitors, until}`, `addresses {id, kids}`, `sail {id, dir}`,
+  `weatherTell {visitor, at}`, `bent {tool: 'breath'}`, `become` with `contact: 'Wind'`.
+- The 3D window was not touched: a Weather shows there as an Usher, gusts are not drawn, gliders jump with the 3D's own smoothing.
+
+## The bots across five nights (`node tools/week.mjs 3`, seeds 1 to 3, mean; 3 Dec). Nights 1 to 4 are unchanged; night five:
+| Bot | night | throws (counted for tomorrow) | refused for the cap | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (became parcels) | lays by echoes (visitors emptied) | throws that became parcels | potatoes rolled home at dawn (in the sack) | active at dusk | most Things active | presses | pours | Water contacts (Trouser Fish made, home) | gusts by the breath (by Weathers) | Wind contacts | hits by a Spud or Tumbler |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spammer | 5 | 27 (27) | 0 | 9 | 0 | 0.3 | 7 of 7 | 0 | 30 (30) | 3 (1) | 25.7 | 1.3 (1.3) | 64 | 65 | 0 | 0 | 0.3 (0, 0) | 0 (0) | 0 | 0 |
+| Gardener | 5 | 21.3 (21.3) | 0 | 9 | 0.3 | 14 | 4.3 of 8 | 0.7 | 28.7 (24.3) | 5 (1.3) | 13.3 | 0.7 (0.7) | 64 | 65 | 0 | 0 | 18.7 (3, 2.7) | 5.3 (4.3) | 20 | 6 |
+| Gardener, spams night 2 | 5 | 19.3 (19.3) | 0 | 9 | 0 | 14 | 4 of 8 | 0 | 26.3 (22) | 3 (1) | 9 | 0.7 (0.7) | 64 | 65 | 0 | 0 | 8.7 (1.3, 1.3) | 10 (2.7) | 24 | 10.3 |
+| Newcomer | 5 | 25.7 (25.7) | 0 | 9 | 0 | 22 | 3 of 7 | 0 | 30.7 (28.3) | 7.7 (2.3) | 14 | 0 (0) | 64 | 65 | 0 | 0 | 5.7 (3, 1) | 0 (3) | 11.7 | 0 |
+| Sleeper | 5 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (15) | 0 | 0 |
+
+The Gardener on night five uses the breath whenever it is ready and a carrying visitor has a potato or walker resting behind it in
+its column (it blows from that square at the house). `NOBREATH=1` turns it off.
+**What night five did to each bot.** The Gardener blew 5.3 times (two Gardeners: 5.3 and 10), made 20 to 24 Wind contacts and hit
+visitors 6 to 10 times with Spuds and Tumblers, but homecomings fell from 16.7 to 14 (blown walkers become Tumblers that curl into
+Eggs; part of every drop is night five's different cast, not the breath alone). The Newcomer never uses the breath, yet the Weathers' own 3 gusts made 11.7 Wind contacts and its homecomings fell from 29 to
+22. The Spammer empties both Weathers before they ever gust (0 gusts). The Sleeper lets both Weathers gust 15 times over an empty
+plain and sit on the breath.

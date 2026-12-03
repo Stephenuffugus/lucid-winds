@@ -12,10 +12,92 @@ const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
 let pass = 0, fail = 0;
 const ok = (v, m) => { if (v) { pass++; console.log('ok   ' + m); } else { fail++; console.log('FAIL ' + m); } };
 
+// Night five in the page (also run alone: ONLY_N5=1). `page` is on night five, at dusk or later.
+async function nightFive(page, tag, G, untilTick, shot, L, cellCentreTable) {
+  const coachLine = await G(() => window.__imago.coach().text);
+  ok(coachLine === (await G(() => window.__imago.COACH_TOOL[5])) || (await G(() => window.__imago.state().tick > 450)), `${tag} night five's dusk names the breath ("${coachLine}")`);
+  let l = await L();
+  // the scene: a potato resting at (3,6), The Weather standing at (3,3), an Egg resting at (5,4) (test hooks; the rules' own modules)
+  const sc = await G(async () => {
+    const I = window.__imago, S = I.state(); I.freeze(true);
+    const W = await import('./src/sim/world.js'), P = await import('./src/sim/place.js'), V = await import('./src/sim/visitors.js');
+    const clear = (c) => { if (S.occ[c]) { const t = S.things[S.occ[c]]; if (!t.fix) { S.occ[c] = 0; P.duskParcel(S, t, c, 'test'); } } };
+    for (let r = 0; r < 8; r++) { clear(r * 7 + 3); clear(r * 7 + 5); }
+    const put = (fam, cell) => { const t = W.newThing(S, fam); P.restAt(S, t, cell, true); t.settle = 1e9; t.latch.soil = true; return t.id; };
+    V.spawn(S, { type: 'The Weather', col: 3, cross: 0 }); const v = S.visitors[S.visitorIds[S.visitorIds.length - 1]]; v.z = 3 * 65536 + 32768; v.speed = 0; v.blowAt = S.tick + 2000;
+    return { spud: put('Tuber', 45), egg: put('Egg', 33), weather: v.id, stack: v.stack.length };
+  });
+  // by tap: the breath in hand, then a finger down on (3,7), up the table to (3,6), lifted: the gust blows from (3,6) at the house
+  await page.touchscreen.touchStart(4.5 * l.cw, l.toolY + l.tray / 2); await page.touchscreen.touchEnd();
+  await untilTick(() => window.__imago.drag.heldFrom(window.__imago.state()) === 'breath', null, 10000);
+  ok(await G(() => window.__imago.footLine() === 'The breath: drag across the table'), `${tag} the breath taken in hand on night five; the bottom line says so`);
+  await shot('n5-breath-in-hand');
+  const [ax, ay] = cellCentreTable(l, 52), [bx, by] = cellCentreTable(l, 45);
+  await page.touchscreen.touchStart(ax, ay);
+  for (let i = 1; i <= 8; i++) await page.touchscreen.touchMove(ax, ay + (by - ay) * i / 8);
+  await G(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const pv = await G(() => ({ foot: window.__imago.drag.foot.slice(), dir: window.__imago.drag.dir }));
+  ok(pv.dir === 0 && pv.foot.join() === '45,38,31,24,17,10,3', `${tag} while aiming, the preview is the gust's line from the square to the house (${JSON.stringify(pv)})`);
+  await page.touchscreen.touchEnd();
+  await G(() => window.__imago.freeze(false));
+  const t0 = await G(() => window.__imago.state().tick);
+  await untilTick((n) => window.__imago.state().tick >= n, t0 + 4, 20000);
+  await shot('n5-gust-by-tap');
+  await untilTick((id) => window.__imago.state().things[id].mode === 'rest', sc.spud, 30000);
+  const r1 = await G((sc) => { const S = window.__imago.state(), p = S.things[sc.spud], v = S.visitors[sc.weather]; const g = S.log.tonight.filter((c) => c.k === 'gust'); return { variant: p.variant, cell: p.cell, stack: v.stack.length, gust: g[g.length - 1], held: window.__imago.drag.heldFrom(S), left: S.breath.readyAt - S.tick, draft: S.draft.length }; }, sc);
+  ok(r1.gust && r1.gust.cell === 45 && r1.gust.dir === 0, `${tag} a drag across the table by tap blows from the lifted square toward the house (${JSON.stringify(r1.gust)})`);
+  ok(r1.variant === 'Rolling Spud' && r1.stack === sc.stack - 1, `${tag} the potato became a Rolling Spud, rolled into The Weather and it laid (${JSON.stringify(r1)})`);
+  ok(r1.held === null && r1.draft === 0, `${tag} the breath is put back after a gust; not a throw`);
+  // a save and return in the middle of night five: the saved string before the reload equals save(state) after it
+  await G(() => window.__imago.pause());
+  const saved = await G(() => localStorage.getItem('imago.save.v1'));
+  await page.goto(BASE + 'index.html?speed=4' + QS, { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__imago && window.__imago.state(), { polling: 'raf' });
+  const back = await G(() => ({ same: window.__imago.sim.save(window.__imago.state()), paused: window.__imago.paused(), night: window.__imago.state().night, schema: window.__imago.state().schema }));
+  ok(back.same === saved && back.paused && back.night === 5 && back.schema === 6, `${tag} closed in the middle of night five and opened again: the same night (schema ${back.schema}), paused`);
+  await G(() => window.__imago.goOn());
+  // by drag: from the breath's token up the table onto the Egg at (5,4): it blows at the house; the Egg rolls off as a Runaway Button
+  await untilTick(() => { const S = window.__imago.state(); return S.tick >= S.breath.readyAt; }, null, 30000);
+  l = await L();
+  const [ex, ey] = cellCentreTable(l, 33);
+  await page.touchscreen.touchStart(4.5 * l.cw, l.toolY + l.tray / 2);
+  for (let i = 1; i <= 14; i++) await page.touchscreen.touchMove(4.5 * l.cw + (ex - 4.5 * l.cw) * i / 14, l.toolY + l.tray / 2 + (ey + 56 - l.toolY - l.tray / 2) * i / 14);
+  await G(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); // the last move is coalesced into a frame
+  const pv2 = await G(() => ({ foot: window.__imago.drag.foot.slice(), dir: window.__imago.drag.dir, cell: window.__imago.drag.cell }));
+  await shot('n5-drag-preview');
+  ok(pv2.cell === 33 && pv2.dir === 0 && pv2.foot.join() === '33,26,19,12,5', `${tag} by drag from the token, the preview is the line from the square to the house (${JSON.stringify(pv2)})`);
+  await page.touchscreen.touchEnd();
+  const t1 = await G(() => window.__imago.state().tick);
+  await untilTick((n) => window.__imago.state().tick >= n, t1 + 4, 20000);
+  const r2 = await G((sc) => { const S = window.__imago.state(), e = S.things[sc.egg]; const g = S.log.tonight.filter((c) => c.k === 'gust'); return { variant: e.variant, mode: e.mode, gust: g[g.length - 1], n: g.length }; }, sc);
+  ok(r2.n === 2 && r2.gust.cell === 33 && r2.gust.dir === 0 && r2.variant === 'Runaway Button', `${tag} a gust by drag: the Egg became a Runaway Button (${JSON.stringify(r2)})`);
+}
+
 const browser = await puppeteer.launch({ args: ['--no-sandbox', '--disable-gpu'], protocolTimeout: 180000, timeout: 120000 });
-const sizes = [[390, 844], [360, 640]].filter((s) => !process.env.ONLY_SIZE || s.join('x') === process.env.ONLY_SIZE);
+const sizes = [[390, 844], [360, 640], [412, 915]].filter((s) => (process.env.ONLY_SIZE ? s.join('x') === process.env.ONLY_SIZE : s[0] !== 412)); // 412x915 only when asked for (night five's stills)
 try {
-  for (const [w, h] of (process.env.ONLY_HOWTO ? [] : sizes)) {
+  if (process.env.ONLY_N5) for (const [w, h] of sizes) {
+    const tag = `${w}x${h} n5`;
+    const page = await browser.newPage();
+    await page.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+    const G = (fn, ...a) => page.evaluate(fn, ...a);
+    const untilTick = async (pred, arg, max = 60000) => page.waitForFunction(pred, { timeout: max, polling: 'raf' }, arg);
+    const shot = async (name) => { const p = `${OUT}/${tag.replace(' ', '-')}-${name}.png`; await page.screenshot({ path: p }); console.log('     shot ' + p); };
+    const L = async () => G(() => window.__imago.layout());
+    const cellCentreTable = (l, cell) => [(cell % 7 + 0.5) * l.cw, l.tableTop + (Math.trunc(cell / 7) + 0.5) * l.ch];
+    await page.goto(BASE + 'NOTES.md', { waitUntil: 'load' });
+    await G((s) => { localStorage.clear(); localStorage.setItem('imago.save.v1', s); localStorage.setItem('imago.coach.v1', JSON.stringify({ done: true, card: true, tools: [] })); }, save(newWorld(1, 5)));
+    await page.goto(BASE + 'index.html?seed=1&speed=4' + QS, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__imago && window.__imago.state(), { polling: 'raf' });
+    if (await G(() => window.__imago.paused())) await G(() => window.__imago.goOn());
+    await untilTick(() => window.__imago.state().night === 5 && window.__imago.state().tick >= 5);
+    await nightFive(page, tag, G, untilTick, shot, L, cellCentreTable);
+    ok(errors.length === 0, `${tag} no page error ${errors.slice(0, 3).join(' | ')}`);
+    { const de = await page.evaluate(() => window.__imagoDrawErrors || []); ok(de.length === 0, `${tag} no drawing error was swallowed ${de.slice(0, 2).join(' | ')}`); }
+    await page.close();
+  }
+  for (const [w, h] of (process.env.ONLY_HOWTO || process.env.ONLY_N5 ? [] : sizes)) {
     const tag = `${w}x${h}`;
     const page = await browser.newPage();
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -316,6 +398,14 @@ try {
     await untilTick(() => { const S = window.__imago.state(); return S.tick >= S.glass.readyAt; }, null, 30000);
     ok(lv < 0.5 && await G(() => window.__imago.sim.check(window.__imago.state(), { k: 'pour', cell: 30 })), `${tag} the token refills: water at ${lv.toFixed(2)} after the pour, full and ready again 240 ticks later`);
 
+    // ---- Night five ----
+    await G(() => { const I = window.__imago; I.skip(7300); });
+    await G(() => document.getElementById('next').click());
+    await untilTick(() => window.__imago.state().night === 5 && window.__imago.state().tick >= 5);
+    // ---- Night five: the breath by tap (a drag across the table sets the way), a Rolling Spud into The Weather, a save and return
+    //      in the middle, then the breath by drag from its token (the line previewed while aiming) ----
+    await nightFive(page, tag, G, untilTick, shot, L, cellCentreTable);
+
     ok(errors.length === 0, `${tag} no page error ${errors.slice(0, 3).join(' | ')}`);
     ok(outside.length === 0, `${tag} no request outside the game's folder ${outside.slice(0, 3).join(' ')}`);
     { const de = await page.evaluate(() => window.__imagoDrawErrors || []); ok(de.length === 0, `${tag} no drawing error was swallowed ${de.slice(0, 2).join(' | ')}`); }
@@ -323,7 +413,7 @@ try {
   }
   // ---- How to play (3 Dec): the card on a first visit, the coach line through a scripted first night, the new tool at dusk ----
   const HOWTO = process.env.HOWTO_SHOTS || '/home/codespace/lw-drafts/imago/howto';
-  for (const [w, h] of sizes) {
+  for (const [w, h] of (process.env.ONLY_N5 ? [] : sizes)) {
     const tag = `${w}x${h} how to play:`;
     const page = await browser.newPage();
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -428,7 +518,7 @@ try {
     await page.close();
   }
   // ---- a private page in a sandboxed frame: storage throws. A whole night must still play, and Again starts night one ----
-  for (const [w, h, how] of (process.env.ONLY_HOWTO ? [] : [[390, 844, 'setItem'], [360, 640, 'getter']])) {
+  for (const [w, h, how] of (process.env.ONLY_HOWTO || process.env.ONLY_N5 ? [] : [[390, 844, 'setItem'], [360, 640, 'getter']])) {
     const tag = `${w}x${h} storage ${how} throws:`;
     const page = await browser.newPage();
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
