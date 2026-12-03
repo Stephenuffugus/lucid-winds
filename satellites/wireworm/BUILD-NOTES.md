@@ -824,3 +824,8 @@ number, per the first pass's own rule.
    BEFORE the creep landed and should come down now that stalling costs load.
    Unconfirmed.
 7. Still no browser run from this side. Unchanged from the first pass.
+
+## 3 Dec 2026: every new run waits for the first turn
+Only the very first run used to wait; the START button read PLAY AGAIN and started a moving run. Now every
+new run holds under "Tap left or right to start"; a replay still plays itself. Shell cache is v5.
+Seen, not changed: a run left while the tab is hidden ignores turns until START is pressed.

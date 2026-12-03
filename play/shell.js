@@ -1037,12 +1037,14 @@
 
     // Per-game painted backdrop. All 66 native games shared ONE radial gradient
     // (shell.css) because nothing here ever said WHICH game this is. Now a backdrop
-    // is a file drop: paint /assets/games/bg/<id>.jpg and that game has one.
-    // Probed with an Image() first so a game with no backdrop paints nothing and the
-    // gradient stays. The dark two-stop scrim is not optional — these are game boards,
+    // is a file drop: paint /assets/games/bg/<id>.jpg AND add the id to BACKDROPS below.
+    // Only listed games ask for a picture (asking for one that is not there was a 404 on
+    // every game's first screen, Dec 03 2026); the rest keep the gradient. The dark two-stop scrim is not optional — these are game boards,
     // not posters, and an unscrimmed photo makes every board unreadable. Sep 04 2026.
     try {
       document.body.setAttribute('data-game', LW_PLAY.id);
+      var BACKDROPS = [];   // game ids that have a picture, for example ['spider']
+      if (BACKDROPS.indexOf(LW_PLAY.id) !== -1) {
       var _bg = new Image();
       _bg.onload = function () {
         try {
@@ -1055,6 +1057,7 @@
         } catch (e) {}
       };
       _bg.src = '/assets/games/bg/' + LW_PLAY.id + '.jpg';
+      }
     } catch (e) {}
 
     setTitle();

@@ -290,6 +290,7 @@ var COLORS = [
 
 var COPY = Object.freeze({
   title: 'WIREWORM',
+  tapStart: 'Tap left or right to start',
   tagline: 'Your trail is live wire. Close a circuit and it lights up. Lit wire kills you.',
   start: 'START',
   again: 'PLAY AGAIN',
@@ -2588,6 +2589,15 @@ function draw() {
     bx.fillStyle = cc.hex; bx.fill();
   }
 
+  if (held) {
+    bx.textAlign = 'center'; bx.textBaseline = 'middle';
+    bx.font = '700 ' + Math.max(14, cell).toFixed(0) + 'px ui-sans-serif,system-ui,sans-serif';
+    bx.lineWidth = 6; bx.lineJoin = 'round'; bx.strokeStyle = '#0c1209';   // a dark edge: a terminal can land under the line
+    bx.strokeText(COPY.tapStart, boardPx / 2, boardPx * 0.64);
+    bx.fillStyle = '#a3e635';
+    bx.fillText(COPY.tapStart, boardPx / 2, boardPx * 0.64);
+  }
+
   if (flash > 0 && !reduced()) {
     bx.fillStyle = 'rgba(255,255,255,' + (flash * 0.5).toFixed(3) + ')';
     bx.fillRect(0, 0, boardPx, boardPx);
@@ -2793,7 +2803,7 @@ function doTick() {
 /* ===================================================================
    8. INPUT — one small queue, applied at the next SIM tick.
    =================================================================== */
-var held = false; // the first run waits for the first turn, so a new player never meets a game over
+var held = false; // every new run waits for the first turn, so nobody meets a game over while still reading
 function turn(t) {
   if (!running || !st || !st.alive || replay) return;
   held = false;
@@ -2835,7 +2845,7 @@ function startRun(seed, m) {
   inputLog = [];
   replay = null;
   spark = null; flash = 0; shake = 0; scoreShown = 0; creepFx.length = 0;
-  acc = 0; running = true; held = false;
+  acc = 0; running = true; held = !bot;
   $('sheetOver').className = 'sheet';
   $('sheetOpt').className = 'sheet';
   $('btnStart').textContent = COPY.again;
@@ -2971,6 +2981,7 @@ $('btnReplay').addEventListener('click', function () {
   if (!save.bestRun || !save.bestRun.log) { toast(COPY.noReplay); return; }
   startRun(save.bestRun.seed, 'free');
   replay = { log: decodeLog(save.bestRun.log), i: 0 };
+  held = false;   // a replay plays itself
   toast(COPY.replaying);
 });
 $('btnOpt').addEventListener('click', function () { openOpts(); });
@@ -3068,13 +3079,13 @@ $('btnOptClose').textContent = COPY.done;
 $('btnCopySeed').textContent = COPY.copySeed;
 
 startRun(curSeed, mode);
-if (!bot) held = true;
+$('btnStart').textContent = COPY.start;   // nothing has been played yet
 requestAnimationFrame(frame);
 
 /* service worker last: the game is playable before it registers */
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
-    try { navigator.serviceWorker.register('./sw.js?v=20261123m'); } catch (e) {}
+    try { navigator.serviceWorker.register('./sw.js?v=20261203a'); } catch (e) {}
   });
 }
 })();

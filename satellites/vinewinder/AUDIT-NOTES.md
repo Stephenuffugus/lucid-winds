@@ -164,3 +164,7 @@ real `step()`. `node check.mjs --selftest` breaks each invariant in turn;
 **14 of 14 mutations turn their assertion red**, including a deliberately sealed
 garden bed and a `gameOver` that refuses to end the run. A probe that cannot fail
 is not evidence.
+
+## 3 Dec 2026: a run waits for the first touch
+Play, Play again, a garden card and the daily all hold the vine still under "tap to start" until a touch,
+swipe, board click or steering key. Nothing in the save changed.
