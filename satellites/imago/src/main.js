@@ -330,4 +330,4 @@ requestAnimationFrame(frame);
 // for the one browser test: read-only views of the game, no way to change it except commands
 window.__imago = { win, cmd: (c) => api.command(c), skip: (n) => { const t = performance.now(); for (let i = 0; i < n && !S.over; i++) runTick(t); }, state: () => S, layout: () => L, stats, drag, dragging: () => dragging, aimSpeed: AIM_SPEED, DEV_LINE, sim, project, panel: () => panel.open, teach,
   paused: () => paused, pause: () => pause(), goOn: () => goOn(), freeze: (v) => { frozen = !!v; }, prefs, diary, preview: () => pv, footLine: () => footLine(), picture: () => pictureLine(false),
-  coach: () => ({ text: S.over || drag.heldFrom(S) !== null ? '' : coachLine(), step: coach.step, done: coach.done, box: coachBox() }), COACH, COACH_CARRY, COACH_TOOL, howto: () => howto.open };
+  coach: () => { const text = S.over || drag.heldFrom(S) !== null ? '' : coachLine(); return { text, step: coach.step, done: coach.done, box: text ? coachBox() : null }; }, COACH, COACH_CARRY, COACH_TOOL, howto: () => howto.open };

@@ -13,9 +13,9 @@ let pass = 0, fail = 0;
 const ok = (v, m) => { if (v) { pass++; console.log('ok   ' + m); } else { fail++; console.log('FAIL ' + m); } };
 
 const browser = await puppeteer.launch({ args: ['--no-sandbox', '--disable-gpu'], protocolTimeout: 180000, timeout: 120000 });
-const sizes = [[390, 844], [360, 640]];
+const sizes = [[390, 844], [360, 640]].filter((s) => !process.env.ONLY_SIZE || s.join('x') === process.env.ONLY_SIZE);
 try {
-  for (const [w, h] of sizes) {
+  for (const [w, h] of (process.env.ONLY_HOWTO ? [] : sizes)) {
     const tag = `${w}x${h}`;
     const page = await browser.newPage();
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -321,8 +321,114 @@ try {
     { const de = await page.evaluate(() => window.__imagoDrawErrors || []); ok(de.length === 0, `${tag} no drawing error was swallowed ${de.slice(0, 2).join(' | ')}`); }
     await page.close();
   }
+  // ---- How to play (3 Dec): the card on a first visit, the coach line through a scripted first night, the new tool at dusk ----
+  const HOWTO = process.env.HOWTO_SHOTS || '/home/codespace/lw-drafts/imago/howto';
+  for (const [w, h] of sizes) {
+    const tag = `${w}x${h} how to play:`;
+    const page = await browser.newPage();
+    await page.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('console', (m) => { if (m.type() === 'error' && !/NOTES\.md$/.test(page.url())) errors.push(m.text()); });
+    const G = (fn, ...a) => page.evaluate(fn, ...a);
+    const shot = async (name) => { const p = `${HOWTO}/${w}x${h}-${name}.png`; await page.screenshot({ path: p }); console.log('     shot ' + p); };
+    const frames = (n) => G((n) => new Promise((res) => { const f0 = window.__imago.stats.frames; const f = () => (window.__imago.stats.frames >= f0 + n ? res() : requestAnimationFrame(f)); f(); }), n);
+    // a first visit: nothing in storage, no ?new
+    await page.goto(BASE + 'NOTES.md', { waitUntil: 'load' });
+    await G(() => localStorage.clear());
+    await page.goto(BASE + 'index.html?seed=1&speed=4' + QS, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__imago && window.__imago.stats.frames > 3, { polling: 'raf', timeout: 60000 });
+    await frames(30);
+    const c0 = await G(() => ({ open: window.__imago.howto(), tick: window.__imago.state().tick, text: document.getElementById('howto').innerText, b: document.getElementById('howtostart').getBoundingClientRect().height }));
+    ok(c0.open && c0.tick === 0, `${tag} a first visit opens the card, the night does not tick under it (tick ${c0.tick} after 30 frames)`);
+    ok(/Throw a potato at a visitor/.test(c0.text) && /Nothing is ever lost/.test(c0.text) && /Each night brings one new thing/.test(c0.text) && c0.b >= 48, `${tag} four panels, the small line, Start ${c0.b} px tall`);
+    await frames(20); // the pictures drawn
+    await shot('card');
+    await page.tap('#howtostart');
+    await page.waitForFunction(() => window.__imago.state().tick > 20, { polling: 'raf', timeout: 30000 });
+    ok(!(await G(() => window.__imago.howto())) && (await G(() => JSON.parse(localStorage.getItem('imago.coach.v1')).card === true)), `${tag} Start begins the night and is remembered`);
+    // opened again: the card does not come back (the night comes back paused)
+    await G(() => window.__imago.pause());
+    await page.goto(BASE + 'index.html?seed=1&speed=4' + QS, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__imago && window.__imago.stats.frames > 10, { polling: 'raf', timeout: 60000 });
+    ok(!(await G(() => window.__imago.howto())), `${tag} the card does not show again on the next visit`);
+    // the pause sheet's row opens it over a paused night and Back returns to the sheet
+    if (!(await G(() => window.__imago.paused()))) await G(() => window.__imago.pause());
+    const tp = await G(() => window.__imago.state().tick), rowH = await G(() => document.getElementById('howtorow').getBoundingClientRect().height);
+    await page.tap('#howtorow');
+    await frames(20);
+    const r1 = await G((rowH) => ({ open: window.__imago.howto(), sheet: getComputedStyle(document.getElementById('pause')).display, tick: window.__imago.state().tick, label: document.getElementById('howtostart').textContent, row: rowH }), rowH);
+    ok(r1.open && r1.sheet === 'none' && r1.tick === tp && r1.row >= 48, `${tag} the pause sheet's "How to play" row (${r1.row} px) opens the card, the night still (${JSON.stringify(r1)})`);
+    await page.tap('#howtostart');
+    await frames(3);
+    const r2 = await G(() => ({ open: window.__imago.howto(), sheet: getComputedStyle(document.getElementById('pause')).display, paused: window.__imago.paused(), tick: window.__imago.state().tick }));
+    ok(!r2.open && r2.sheet === 'flex' && r2.paused && r2.tick === tp, `${tag} "${r1.label}" returns to the pause sheet, still paused`);
+    await page.tap('#goon');
+
+    // the coach through a scripted first night (seed 1; the throw at 900 onto square 45 lays, a guest knocks by 2012)
+    await page.goto(BASE + 'index.html?new&seed=1&speed=1' + QS, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__imago && window.__imago.stats.frames > 3, { polling: 'raf', timeout: 60000 });
+    await G(() => window.__imago.freeze(true));
+    const seen = [], boxes = [], bad = [];
+    const look = async (name) => {
+      await frames(2);
+      const c = await G(() => { const I = window.__imago, c = I.coach(), r = I.layout(), p = r ? I.state().over ? null : { x: r.W - 96 } : null; return Object.assign(c, { pauseX: p ? p.x : r.W }); });
+      if (c.text && (!seen.length || seen[seen.length - 1].text !== c.text)) {
+        seen.push({ step: c.step, text: c.text });
+        if (name) await shot('coach-' + name);
+      }
+      if (c.box) { boxes.push(c.box); if (c.box.textW > c.box.pill[2] - 20 + 0.5 || c.box.lines.length > 2 || c.box.pill[0] + c.box.pill[2] > c.pauseX || c.box.pill[1] < c.box.strip[0] - 0.5 || c.box.pill[1] + c.box.pill[3] > c.box.strip[1] + 0.5) bad.push(c.box); }
+      return c;
+    };
+    const skip = (n) => G((n) => window.__imago.skip(n), n);
+    let c = await look('1');
+    ok(c.text === 'Drag the sack onto the board to throw a potato.' && c.step === 1, `${tag} coach step 1: "${c.text}"`);
+    await skip(900 - await G(() => window.__imago.state().tick));
+    ok(await G(() => window.__imago.cmd({ k: 'throw', from: 'sack', cell: 45 })), `${tag} the first throw (sack onto 45 at tick 900)`);
+    await skip(1);
+    c = await look('2');
+    ok(c.step === 2 && (c.text === 'Hit the tall visitor. It drops what it carries.' || c.text === 'Someone is coming. Throw at them when they step on.'), `${tag} coach step 2: "${c.text}"`);
+    let guard = 0;
+    while (guard++ < 600) {
+      const s = await G(() => { const S = window.__imago.state(); return { over: S.over, tick: S.tick, ready: S.tick >= S.throwReadyAt, slot: S.shelf.findIndex((x) => x) }; });
+      if (s.over) break;
+      c = await look(String((await G(() => window.__imago.coach().step))));
+      if (c.done) break;
+      if (c.step === 4 && c.text) await G(() => window.__imago.cmd({ k: 'latch', open: true }));
+      if (c.step === 5 && s.slot >= 0 && s.ready) await G((slot) => window.__imago.cmd({ k: 'throw', from: slot, cell: 24 }), s.slot);
+      await skip(c.step === 6 ? 20 : 10);
+    }
+    c = await look();
+    const order = seen.map((x) => x.step).join(',');
+    ok(order === '1,2,3,4,5,6' || order === '1,2,2,3,4,5,6', `${tag} the coach reads its steps in order (${order}): ${seen.map((x) => '"' + x.text + '"').join(' ')}`);
+    ok(c.done && c.text === '' && (await G(() => JSON.parse(localStorage.getItem('imago.coach.v1')).done === true)), `${tag} eight seconds after the first throw from the shelf the coach is over, remembered`);
+    await G(() => window.__imago.pause());
+    await page.goto(BASE + 'index.html?new&seed=2&speed=1' + QS, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__imago && window.__imago.stats.frames > 3, { polling: 'raf', timeout: 60000 });
+    c = await look();
+    ok(c.done && c.text === '' && (await G(() => window.__imago.footLine())).startsWith('In development'), `${tag} after a reload, a new night one has no coach line, the dev line is back`);
+    // nights two to four: the new tool, once, for fifteen seconds
+    await G(() => window.__imago.freeze(true));
+    for (const n of [2, 3, 4]) {
+      await skip(8000);
+      await frames(2);
+      await page.tap('#next');
+      await frames(2);
+      ok(await G((n) => window.__imago.state().night === n, n), `${tag} Next night: night ${n}`);
+      c = await look(n === 2 ? 'night2' : 'night' + n);
+      const want = await G((n) => window.__imago.COACH_TOOL[n], n);
+      ok(c.text === want && c.box, `${tag} night ${n} at dusk: "${c.text}"`);
+      await skip(460);
+      c = await look();
+      ok(c.text === '', `${tag} night ${n}: the line is gone after fifteen seconds`);
+    }
+    ok(bad.length === 0 && boxes.length >= 8, `${tag} no coach text wider than its pill, at most two lines, inside the strip and clear of pause (${boxes.length} looked at; ${JSON.stringify(bad.slice(0, 2))})`);
+    ok(errors.length === 0, `${tag} no page error ${errors.slice(0, 3).join(' | ')}`);
+    { const de = await page.evaluate(() => window.__imagoDrawErrors || []); ok(de.length === 0, `${tag} no drawing error was swallowed ${de.slice(0, 2).join(' | ')}`); }
+    await page.close();
+  }
   // ---- a private page in a sandboxed frame: storage throws. A whole night must still play, and Again starts night one ----
-  for (const [w, h, how] of [[390, 844, 'setItem'], [360, 640, 'getter']]) {
+  for (const [w, h, how] of (process.env.ONLY_HOWTO ? [] : [[390, 844, 'setItem'], [360, 640, 'getter']])) {
     const tag = `${w}x${h} storage ${how} throws:`;
     const page = await browser.newPage();
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
