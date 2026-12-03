@@ -9,8 +9,11 @@
 <link rel="icon" href="data:,">
 <style>
   html, body { margin: 0; height: 100%; background: #27242C; overflow: hidden; overscroll-behavior: none; }
+  /* while the first picture is being made (a phone may need a second or two to build the 3D window) the room is already there:
+     dusk over sand above, the sill, dark wood below */
   #game { position: fixed; left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px);
-          top: env(safe-area-inset-top, 0px); bottom: env(safe-area-inset-bottom, 0px); max-width: 520px; margin: 0 auto; }
+          top: env(safe-area-inset-top, 0px); bottom: env(safe-area-inset-bottom, 0px); max-width: 520px; margin: 0 auto;
+          background: linear-gradient(#8fb3b0 0%, #e7b174 7%, #dcaa66 38.6%, #8a6038 38.9%, #4c321e 42%, #46301f 42.3%, #38261a 80%, #2a1d15 81%, #2a1d15 100%); }
   #c { position: absolute; left: 0; top: 0; z-index: 1; display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   #next { display: none; position: absolute; z-index: 2; left: calc(50% + 4px); right: 12px; height: 48px; padding: 0 18px; border: 0; border-radius: 6px;
            background: #F2E5C7; color: #27242C; font: 600 16px system-ui, sans-serif; }
