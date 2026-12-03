@@ -1,3 +1,16 @@
+# Night six (the night-six builder, 3 Dec 2026, from 19:08 UTC). Branch `imago-n6`, never pushed.
+- **Built:** the Clock (`{k:"clock", row}`, `src/sim/clock.js`: every Thing in the row one Time step; 16 s to wind; token column 5 by
+  tap or drag, the row is the preview; Bent: a 1 s sorry, then the row one step back in its lineage); the Jar (`{k:"jar", from}` and
+  throws `from:"jar"`; token column 6; drag or tap a shelf Thing onto it); The Creditor (ages what it passes once; sundial; sits on the
+  clock) and The Appetite (eats its path; inside out on Salt; the well gives back to the shelf next dusk; sits on the sack; the Bent
+  sack's every third potato is a Watcher), `src/sim/eaters.js`; `nights/n6.js` (night seven replays it); SCHEMA 7; coach line; flat
+  pictures and panel words. A Bent shelf's eighth slot hangs under the sack from night six (the clock took column 5).
+- **Not built:** the chimney (no gesture decided: the model house is already the roof target; twenty sky objects), the Long Wrist,
+  packing at dawn, the lost night. The 3D window knows none of night six (Creditor and Appetite show as Ushers).
+- **Proved:** `node test/sim.mjs` 143 (128 before); score 24; play.mjs `ONLY_N6=1` 12 passed at 412x915 and at 390x844; the whole
+  earlier suite at 390x844 87 passed; fuzz 40 seeds by six nights running at the time of this commit (see NOTES proof). Stills in `lw-drafts/imago/n6/` (looked at; NOTES "Night six").
+- **Read first:** NOTES "Night six" (decisions 1 to 11, "For the 3D window (night six)", the bots' table).
+
 # Night five (the night-five builder, 3 Dec 2026, from 15:30 UTC). Branch `imago-n5`, never pushed.
 - **Built:** the Breath (`{k:"gust", cell, dir}`, `src/sim/wind.js`; token in the tool row's column 4, by tap or drag: the gust starts at
   the lifted square and blows the way the finger was moving, to the edge; 4 s recovery; the preview is the line); the Wind contact

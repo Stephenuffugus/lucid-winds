@@ -1399,3 +1399,132 @@ plain and sit on the breath.
 - `ONLY_SIZE=390x844 IMAGO_QS='&flat=1' BASE=... node test/play.mjs`: the whole suite at one size, night five's block after night
   four, 87 passed, 0 failed. 360x640 was not run (the lock was busy with other builders' jobs).
 - `tools/week.mjs 3`: five nights (above). Stills: `tools/n5shots.mjs` into `lw-drafts/imago/n5/`.
+
+# Night six (the night-six builder, 3 Dec 2026, from 19:08 UTC). Branch `imago-n6`, never pushed.
+
+## What was built
+- **The Clock** (`src/sim/clock.js`, `{k:"clock", row}`): night six on (`CLOCK_NIGHT`), not sat on, wound (`CLOCK_RECOVERY` 480 ticks,
+  handoff 2: 16 s), no Bent sorry pending. Every Thing on the plain in that row (resting or walking; not a fixture, not gliding,
+  not on Salt, not one that already changed this tick) takes one Time step at once, ids ascending; a Lifeboat sets its passenger
+  down first, as natural ageing does. Not a throw: no draft, no flight, `S.stats.winds`, log line `k:'clock'` with its `row`. Token
+  in the tool row's column 5 by tap or drag (lift on any square of the row); put back after a wind; the preview is the whole row with
+  clock hands; the bottom line says "The clock: tap a row".
+- **The Bent clock** (sat on by The Creditor, evicted by the roof): a wind says sorry first (`SORRY` 30 ticks, `S.clock.sorry`, event
+  `sorry`; a speech bubble and a dashed red row), then every Thing in the row goes one step back in its lineage (`rewind`): id,
+  generation, traits and passengers kept; a second Bent wind goes one step further back (`t.back`). Fixture forms in the lineage
+  are skipped; labels that are not variants (Something Else, Three Little Excuses, the flying forms) go back to the plain form.
+- **The Jar** (handoff 2: slot 6; 4.3: an owner): `{k:"jar", from: slot}` puts a shelf Thing in when the jar is empty (night six on,
+  the shelf not sat on); a throw `{from:"jar"}` takes it out like a shelf throw (it is in the sky's draft). Nothing in the jar ages,
+  no guest can point at it, the Bent shelf's swaps never reach it. Token in column 6: drag a shelf Thing onto it, or take a shelf
+  Thing in hand and tap the jar; drag or tap the full jar to throw what is in it.
+- **The Creditor** (`VISITORS['The Creditor']`, kind `creditor`, Bone Bone Egg, wants the clock; `src/sim/eaters.js`): walks
+  backwards (drawn from behind); a body contact (step 3, after the copy step): every Thing within one cell of it (Chebyshev, its own
+  cell too), resting or walking, takes one Time step once per Creditor (`v.aged`). Its husk is a sundial: what rests on its cell ages
+  twice as fast (`contacts.ageStep`). Sits on the clock; evicted, the clock comes back Bent.
+- **The Appetite** (kind `appetite`, Tuber, wants the potato sack): after the movers, a walking Appetite eats the resting Thing on its
+  cell onto the top of its stack (owner `in`; not a fixture, not one under Potato's Breath, not a Glass Thing). Its tell is its mouth
+  drawn open over the next square of its path (`v.tx, v.tz`). On any Salt cell it turns inside out: everything it carries comes out
+  at once by the placement rule behind it, as it was (no new trait: nothing struck it), the Salt folds back into its Bone, and it is a
+  husk. Its husk is a **well**: a Thing that lands on its cell (a throw or an echo) drops in (owner `{k:"well", at}`) and comes back
+  at the next dusk onto the shelf's first free slot, else beside the well. It sits on the sack (which still hands out potatoes);
+  evicted, the sack comes back **Bent**: every third potato from it comes out with its eyes open (a Watcher), and the sack's panel
+  says which one.
+- **Night six's schedule** (`nights/n6.js`): two Ushers, two Creditors (30 s and 120 s), two Appetites (50 s and 140 s), a Moth Choir
+  and a Weather; night seven replays it. **SCHEMA 7**. Coach line at dusk: "New tonight: the clock makes a row older, and the jar
+  keeps one Thing safe." Panel words for the clock, the jar, both visitors, their husks, the Watcher and the Bent sack.
+- **Not built:** the chimney (part 4 of the brief; not reached), the Long Wrist, packing at dawn, the lost night.
+
+## Decisions where the handoff was silent
+1. **The tool row has no room for a Bent shelf's eighth slot once the clock and the jar come** (the handoff: sack, five tools, jar).
+   The clock takes column 5 and the jar column 6, as the handoff and ENGINEERING say; from night six a Bent shelf's eighth slot hangs
+   one step lower, at the left of the bottom strip under the sack (the pause button and the speaker hold the right; the night's number, the words and the coach pill move right of it). Before night six nothing moved.
+2. **What the clock touches:** Things resting or walking in the row; not fixtures (a fixture has its own timer; "ages that row" read
+   as the Things), not on Salt (the handoff: nothing on Salt ages), not gliding. A Thing whose Time step changes nothing is still
+   counted as touched.
+3. **The Bent clock's "apologises before each tick"** is a 1 s sorry before the row turns back; the clock cannot be wound again
+   while it says sorry. A sorry still pending at dawn turns nothing back.
+4. **"One step back in the lineage"** means the form before the current one, skipping fixture entries; a second Bent wind continues
+   from where the first left it (`t.back`); any other change starts again from the newest form. A Fish in a Coat with Fish still
+   inside is not turned back (they would have no coat). A container that goes back to a form that cannot carry sets its passenger down
+   beside it (the spill step): it is not lost.
+5. **The Creditor ages once per Thing** for its whole walk (the handoff: "as it passes"); walking Things count. Its reach is drawn as a
+   dashed green square round its 3x3, all the time: that is its tell.
+6. **What the Appetite eats:** only what rests on the square it stands on (its path), never fixtures; Potato's Breath hides from it
+   (as the M6b brief foresaw) and so does the Glass trait (the first effect given to Glass; the handoff's own words). Eaten Things
+   come out by the normal laying rule when it is hit (so they leave with the striker's trait, handoff 4.6).
+7. **Inside out on Salt:** everything comes out as it was (traits kept: no striker), the Salt folds back into Bone at once, and the
+   Appetite is an emptied husk (a well).
+8. **The well gives back to the shelf** at the next dusk (the first free slot; else beside the well); a Thing in the well is safe from
+   the dawn's Time step. Echoes that land on it go in too. After night seven nothing comes back (there is no next night yet).
+9. **The Bent sack** counts potatoes from the moment it is Bent: the 3rd, 6th, 9th... come out as Watchers (a plain potato only).
+10. **The jar's throw is a throw** (in tomorrow's sky); putting a Thing in the jar is not.
+11. **Night six's cast** keeps a Moth Choir and a Weather from earlier nights (no Tide, no Twins), so the twelve-visitor cap is never
+   near and the new two are each met twice.
+
+## For the 3D window (night six)
+- `S.clock = {readyAt, row, at, bent, sorry}`: wound when `tick >= readyAt` and no `sorry`; the ring on the token is
+  `1 - (readyAt - tick)/480`; the last wind's row and tick; `sorry = {row, at}` while a Bent clock apologises (it turns the row back
+  at `at`). `S.tools.clock.sat` (a Creditor on it). `sim.clockTargets(S, row)`, `sim.clockReady(S)` exported.
+- `S.jar` (the id kept, 0 empty; the Thing's owner `{k:'jar'}`). `S.tools.sack.bent`, `S.tools.sack.n` (potatoes since Bent);
+  `sim.sackNext(S)` (1 to 3: which throw from now comes out a Watcher; 0 straight).
+- A Thing's owner may be `{k:'well', at: visitor id}` (down an Appetite's well, off the board until the next dusk); `t.back` (where a
+  Bent clock left it in its lineage).
+- A visitor's `kind` may be `'creditor'` (draw it from behind: it walks backwards; `v.aged` the ids it has aged; husk a sundial:
+  `sim.sundials(S)` the cells) or `'appetite'` (a mouth on legs; its next bite is `cellAt(v.tx, v.tz)` when `v.tx >= 0`; husk a well:
+  `sim.wellAt(S, cell)`; count what is down it by owner).
+- Events: `tock {row, ids, bent}` (the row's band), `sorry {row, at}`, `bent {tool:'clock'}`, `bent {tool:'sack'}`, `jarIn {id, slot}`,
+  `throw` with `from:'jar'`, `credit {visitor, id}`, `eat {visitor, id, cell}`, `insideOut {visitor, ids, cell, salt}`,
+  `well {id, visitor}`, `land` with `well` (a throw that dropped in), `wellBack {id, slot | cell}`, `eyesOpen {id}`, `become` with
+  `contact: 'Bent clock'`.
+- The 3D window was not touched: the Creditor and the Appetite show there as Ushers, their husks as signposts' fallback, the clock's
+  tick and the sorry are drawn only on the table.
+
+## The bots across six nights (`node tools/week.mjs 3`, seeds 1 to 3, mean; 3 Dec). Nights 1 to 5 are unchanged; night six:
+New columns: winds of the clock (Things aged by them); Things aged by Creditors; Things eaten by Appetites (inside out); Things thrown into a well.
+| Bot | night | throws (counted) | refused | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (parcels) | lays by echoes (emptied) | throws that became parcels | rolled home (sack) | active at dusk | most active | presses | pours | Water (Trouser, home) | gusts by breath (Weathers) | Wind contacts | Spud/Tumbler hits | winds (aged) | aged by Creditors | eaten (inside out) | into a well |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spammer | 6 | 31 (31) | 0 | 8 | 0 | 0 | 7 of 7 | 0 | 27 (27) | 16 (5) | 20 | 0 (0) | 64 | 65 | 0 | 0 | 1.7 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 3.7 | 10 (0) | 2 |
+| Gardener | 6 | 19.7 (19.7) | 0 | 8 | 1.7 | 5 | 0.7 of 8 | 0 | 21.3 (19.3) | 12 (3.7) | 15 | 0 (0) | 64 | 65 | 3 | 0 | 12 (0.3, 0.3) | 1.3 (3.3) | 4.7 | 1.3 | 0.7 (1.7) | 8 | 1 (0) | 4 |
+| Gardener, spams night 2 | 6 | 27.7 (26.3) | 0 | 7.7 | 1.3 | 6 | 1 of 8 | 0.3 | 19.3 (15.3) | 14.3 (2.3) | 17.7 | 1 (1) | 64 | 65 | 0.7 | 0 | 3 (1.3, 0.7) | 9.7 (2.7) | 12 | 12.7 | 0.3 (0.7) | 5.3 | 19.3 (0) | 2.3 |
+| Newcomer | 6 | 24 (24) | 0 | 8 | 1.3 | 17.3 | 3 of 7.7 | 0 | 25.7 (19.7) | 16.3 (3.7) | 11.7 | 0 (0) | 64 | 65 | 0 | 0 | 5 (3.3, 0.3) | 0 (1.3) | 0.7 | 0 | 0 (0) | 10.3 | 9.7 (0) | 2.3 |
+| Sleeper | 6 | 0 (0) | 0 | 0 | 8 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (6) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 |
+
+The Gardener winds the clock on night six whenever it is ready, on the row with the most resting Plants (`NOCLOCK=1` turns it off;
+without it the Gardener's night six is the same but for 0 winds: 5 homecomings either way).
+**What night six did to each bot.** The Appetites ate 1 (Gardener) to 19 (the spamming Gardener) resting Things and the Creditors aged
+4 to 10 a night, and no bot ever salted an Appetite (inside out 0): the Gardener's homecomings fell from 14 to 5 and the Newcomer's
+from 22 to 17, the Spammer and the Sleeper are unchanged (the Sleeper has all eight visitors sitting, both Creditors on the clock).
+The clock barely mattered to the Gardener bot: by night six its plain is at the 64 cap and a resting Plant is rare, so it wound 0.7
+times (1.7 Things); the clock as a habit is untested by these bots, as the glass was on night four.
+
+## What I saw in my own stills (`/home/codespace/lw-drafts/imago/n6/`, 412x915, flat window, opened one by one)
+- **1, 1b the clock in hand, its preview:** the clock lifts in the held ring in column 5, the jar in column 6 shows the Fish kept in
+  it; the preview lights the whole row gold with small clock hands. First shot: the hands were drawn as full clock faces over the
+  counters and hid the Plant and the Fish (fixed: small, in each square's corner; reshot and looked at). Wrong still: while aiming
+  by tap the clock's square is empty (as the breath's was); the window's row has no hands, only the wash.
+- **2 the tick:** a gold band over the row; the Plant became a Walker and the Fish Bones (caught mid cross-fade). Wrong: the winding
+  ring on the token starts at nothing and is hard to see for the first seconds; the teal arrow over the clock reads as part of it.
+- **3, 3b a Bent clock:** a red dashed row in both views and a "sorry" bubble on the table; then the Fishplant is a Fish again. Reads
+  well. Wrong: the bubble sits over a square and can hide what rests there for that second; nothing in the window says sorry.
+- **4 The Creditor:** in the window a figure in a long green coat with a ledger, seen from behind (no face), a clock face on its back;
+  on the table a green disc with a clock, eyes on the far side, and a dashed green square round its 3x3. Things inside it were aged
+  (cross-fades). A sitting Creditor covers the clock token. Wrong: from behind still reads as a front view at a glance (the clock on
+  its back looks like a face); the dashed square is the only tell and it is always on.
+- **4b the sundial:** a pale disc with a gnomon. Wrong: small; a Thing resting on it hides it on the table.
+- **5, 5b The Appetite:** a red mouth with teeth on two legs in the window, a red disc that is all mouth on the table; its next bite
+  is a pair of red zigzag teeth on the square in front. After walking it has eaten two (five pips). Reads well. Wrong: the pips sit
+  inside the mouth on the table and blur together at five.
+- **6 inside out on Salt:** everything it carried is on the squares behind it, the Salt is a Bone again, a well stands there. Wrong:
+  the well is drawn first, so on the table the Things laid round it cover most of it; the window shows the well behind an Egg.
+- **6b the well with a Thing down it, a Bent shelf:** first shot: the eighth slot hung in the bottom strip under column 5, right on the
+  pause button (fixed: it hangs under the sack, the night's number and the words move right; reshot and looked at). Wrong: the slot
+  is cut by about 3 px at the bottom of the screen; the Bent sack has no picture of its own on its token.
+
+## Proof (night six, 3 Dec 2026)
+- `node test/sim.mjs` 143 passed, 0 failed (128 before; 15 new N6 cases: the clock's checks, not a throw, the row's Time step, the
+  Bent clock, the jar and the Bent shelf, the Creditor, its sitting and sundial, the Appetite eating, inside out, the well, the Bent
+  sack, the schedule, the save, panel words). `node test/score.mjs` 24 passed.
+- `ONLY_N6=1 ONLY_SIZE=412x915 IMAGO_QS='&flat=1' BASE=http://127.0.0.1:8999/ node test/play.mjs`: 12 passed, 0 failed (the clock by tap
+  and its row preview, a jar by drag, a save and return, a throw from the jar into The Appetite, a potato by tap into The Creditor, the
+  jar by tap, the clock by drag); the same at 390x844: 12 passed. `ONLY_SIZE=390x844 ...` (the whole earlier suite): 87 passed, 0 failed.
+  360x640 not run.
