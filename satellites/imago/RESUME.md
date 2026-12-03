@@ -1,3 +1,15 @@
+# Night six in 3D (the night-six 3D builder, 3 Dec 2026, 20:57 to about 22:45 UTC). Branch `imago-n6-3d`, never pushed.
+- **Drawn:** The Creditor (mover 10, bake kind 11: seen from behind, a coat, a bowler, a long-case clock on its back with a pendulum and a
+  weight per Thing carried; its reach ages the ground with an hour ring) and The Appetite (mover 11, bake kind 12: a mouth on legs, teeth,
+  eyes on stalks, a lump per Thing eaten; its next bite as teeth marks); their husks as land (a sundial, husk 6; a well, husk 7, with what is
+  down it); the clock and the jar as baked tokens (kind 9, selectors 6 and 7) in the tool row and on the puck, a Thing showing in the jar;
+  the Bent sack's picture; the clock's sweep along its row and the Bent sorry's held shadow (`uClock`); eating, dropping down a well,
+  inside out and a well's giving back as movements, and walkers now blend when they age.
+- **Proved:** fourteen programs compile; play.mjs flat `ONLY_N6=1` 12/12; the whole suite at 390x844 86/87 twice (one night-one timing
+  test; the untouched base failed others on the same loaded box). Window: 104 uniform slots.
+- **Looked at:** `lw-drafts/imago/n6-3d/` (NOTES "Night six in the 3D window": what is wrong in each). Owed: a sharp real night six with
+  all pieces baked, the sorry and turn-back stills, a sheet after the last fixes (teeth, jar Thing size, reach ring, sweep strength).
+
 # Night six (the night-six builder, 3 Dec 2026, from 19:08 UTC). Branch `imago-n6`, never pushed.
 - **Built:** the Clock (`{k:"clock", row}`, `src/sim/clock.js`: every Thing in the row one Time step; 16 s to wind; token column 5 by
   tap or drag, the row is the preview; Bent: a 1 s sorry, then the row one step back in its lineage); the Jar (`{k:"jar", from}` and

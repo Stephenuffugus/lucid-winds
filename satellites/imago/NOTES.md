@@ -1583,3 +1583,74 @@ times (1.7 Things); the clock as a habit is untested by these bots, as the glass
   flight is not readable); the breath's gust reads as a pale bar across the plain rather than streaks; the garden's Trees crowd
   the near rows and hide what lies behind them. A sharper still of a real night five is still owed.
 - **Not shot:** the tell alone, the staged night gusts, and the pieces after the second pass (the lock queue).
+
+# Night six in the 3D window (the night-six 3D builder, 3 Dec 2026, 20:57 to about 22:45 UTC). Branch `imago-n6-3d`, never pushed.
+## What was drawn (src/view3d/shader.js, window3d.js; draw.js only where a flat drawing hands over to a baked piece)
+- **The Creditor** is a visitor of its own, mover kind 10 (`creditorD`): it walks backwards toward the house, so the window sees its
+  BACK: a long green coat, a black bowler over the back of its head (hair, no face), a red ledger under its left arm, its knees bending
+  away from the house; and strapped on its back like a pack a long-case clock (a wooden trunk with a glass window, a hood with a bone
+  dial whose hands turn, an arched top). The clock is a tall box with a pendulum swinging in its trunk, not a round disc, so it does not
+  read as a face from behind. Each Thing it carries is a bone weight on a chain in the trunk (four at most). Its reach is drawn on the
+  ground: every square of its 3x3 goes old (paler, browner) with an hour ring and twelve ticks (row 3 `.w` of the cells' table = 1.x).
+  Table piece: bake kind 11. Who-is-coming draws it walking in across the desert.
+- **The Appetite**, mover kind 11 (`appetiteD`): a great round red body that is mostly mouth, facing the house, on two short legs;
+  thick dark lips, two rows of bone teeth, a dark mouth and a pink tongue; it chews as it walks; two small eyes on stalks; one lump
+  on its belly for each Thing it has eaten (four at most). Its next bite is two rows of red teeth marks on that square, opening and
+  shutting (row 3 `.w` = 2). Table piece: bake kind 12.
+- **Husks are land** (cells' row 2): a **sundial** (husk 6: a stone post, a bone dial plate with twelve ticks and a red noon mark, a
+  brass blade of a gnomon that casts the real sun's shadow) and a **well** (husk 7: a ring of laid stones, dark water that shimmers, a
+  wooden frame with a rope and a bucket; the fraction on its code is how many Things are down it, each floating pale on the water).
+  On the table: kind 3 with `n` 5 and 6 + count/10.
+- **The clock's sweep** (`uClock`, one vec4: the row, how far along, what, strength): a wind runs a band of warm gold light along the
+  row from left to right in 0.8 s, led by a dark edge like a clock hand's shadow, over the ground and over what stands there. A Bent
+  clock's sorry (its 1 s) holds the whole row in a deepening shadow with a red edge that trembles at the right end and does not
+  start: a pause. Then the row turns back: a shadow with a red rim sweeps the other way. Read from `S.clock` (at, row, bent, sorry).
+- **What night six does to Things** (feed in window3d.js): a Thing aged by the clock or a Creditor already becomes through `become`
+  events, which blend; walkers now blend too (before, a walker that became something else popped: `b2 = body, k = 0`). An eaten
+  Thing (`eat`) rises from its square into the Appetite's mouth, shrinking, over 0.65 s. A Thing that drops down a well (`well`)
+  falls into it, shrinking, over 0.8 s. An Appetite on Salt (`insideOut`) is drawn for 1.5 s turning inside out: its skin goes to
+  its pale pink lining, its mouth shuts, teeth push out all round it, it squashes and sinks into the well it leaves; what it carried
+  swells into being behind it (they have no `lay` event: `born` is set from the event). A Thing a well gives back onto the plain
+  (`wellBack` with a cell) swells into being.
+- **Tokens** (bake kind 9): selector 6 **the clock**, a teal alarm clock on two feet with two brass bells, its face tilted up to
+  the eye, its hands baked at eight places round the face and turning with the night; Bent, it leans, its minute hand is red and a
+  red arrow runs backwards round its face. Selector 7 **the jar**, glass (see-through but at its edges and foot) with a ridged brass
+  lid; the Thing it keeps is its own baked piece drawn first, behind the glass (`jarAt` in draw.js). Both in the tool row and on the
+  aim puck (the clock on the puck used to show a potato, in both looks; now a clock). A sitting Creditor on the clock token is its
+  own piece. **The Bent sack** (selector 1 with Bent) has a red patch sewn on and the potato looking out has all its eyes open.
+- **Uniforms:** the window program declares 104 vec4 slots (103 before, plus `uClock`), of the 224 WebGL promises.
+- **glcheck:** fourteen programs compile and link (FRAG, FRAG_PORT, bake kinds 0 to 3, 5 to 12; 11 and 12 are new).
+- Debug for stills: `win.debug.creditors [[x,z,carried,phase]]`, `appetites [[x,z,carried,phase,insideOut]]`, `clock [z,along,what,strength]`,
+  `marks [[cell,1.9 or 2]]`; husks `[x,z,5]` a sundial, `[x,z,6.2]` a well with two down it. Tools copied to `lw-drafts/imago/n6-3d/tools/`
+  (`batch.mjs` with `pre`, `waitMax`, `frames`; `state6.mjs`, `SLEEP=1 AT=2700` for a light plain; `shootreal.mjs` keeps the newest frame).
+
+## What I saw (stills in `lw-drafts/imago/n6-3d/`, opened one by one; the box's load was 8 to 15 all session: 100 to 200 s to a first frame)
+- **sheet-first.png** (every new piece): the Appetite, the well and the jar read at once. Wrong then, changed after: the Creditor's
+  clock hid its head and coat (now a smaller, lower clock: the bowler and head show above it); the clock token's face was buried in
+  its body (now out and tilted up); the sundial's gnomon was side on, a big yellow wedge (now turned, a blade).
+- **sheet-second.png:** the Creditor reads as a figure with a clock on its back (bowler, green coat, red ledger); the sundial and
+  the Bent clock (leaning, red hand, red arrow) read. Wrong: the Appetite's teeth hid behind its lips (moved forward after, NOT looked
+  at again); the Creditor's weights do not show from the table's height; its piece is thin beside the Appetite's.
+- **n6-visitors-walk.png** (window, q 0.15, dusk): the Creditor shows its clock and coat with a long shadow, the Appetite a red
+  mouth on legs. Wrong: at q 0.15 the reach ring and the teeth marks cannot be seen (the ring was made bolder after, not looked at
+  again); the two husks in row 6 are specks; the Creditor's head is hard to find.
+- **n6-clock-sweep.png:** the gold band in row 2 was faint against bright dusk sand (made stronger after, with the hand's shadow at its
+  front, NOT looked at again). The sorry and the turning back were never shot.
+- **n6-inside-out-and-tools.png, tools-zoom.png** (a fresh page staged to night six with a Fish in the jar): the clock token reads
+  at once as a clock (face, hands, bells); the jar reads as a jar. Wrong: the Fish in it was a thin teal line at the bottom (drawn
+  larger and higher after, not looked at again); in the window the Appetite turning inside out is a pink blob and the sundial and
+  the well at row 2 are hard to tell apart at q 0.15.
+- **n6-real-night-six.png** (seed 1: the Sleeper's nights 1 to 5, then the Gardener's night six at tick 4201, two Creditors and two
+  Appetites on, a Thing in the jar; `SLEEP=1 AT=2700 node state6.mjs`): drawn with no shader or drawing error, at q 0.12; only a few
+  pieces had been baked when the lock ran out, so the table shows the flat fallbacks (discs for the visitors, the flat clock face and
+  jar), and the window at q 0.12 cannot be judged. A sharp real night six, with every piece baked, is still owed. The Gardener's own
+  crowded night six (45 husks) gave no first frame inside 200 s.
+- Not drawn or not shot: the jar has no Bent form (the rules give it none); the eighth shelf slot under the sack is the flat shelf's
+  own drawing with baked Things in it (nothing new for 3D; its 3 px cut at the screen's foot is layout, not touched).
+
+## Proof (3 Dec 2026)
+- glcheck: fourteen programs compile and link.
+- `IMAGO_QS='&flat=1' ONLY_SIZE=390x844 ONLY_N6=1 node test/play.mjs`: 12 passed, 0 failed. The whole suite at 390x844: 86 passed,
+  1 failed, twice (`thrown again it makes the Usher lay two (lays 1)`: a real drag at a walking Usher on night one). The untouched base
+  commit 211d9a00c, served from an archive on the same box minutes later, failed two other timing tests and crashed before reaching that
+  one, so the loaded box (load 9 to 11) is the likely cause; it is NOT proved. Nothing in that test's path changed (flat window).
