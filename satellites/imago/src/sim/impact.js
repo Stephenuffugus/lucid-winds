@@ -33,7 +33,7 @@ export function visitorCells(v) {
 export function lay(S, v, striker, intended) {
   if (S.tick < v.layAt || !v.stack.length) return 0;
   // night seven: the Landlord feels each form once; a form it has felt bounces off (no lay, no cooldown spent)
-  if (v.kind === 'landlord' && v.struck.indexOf(formKey(striker)) >= 0) { ev(S, { t: 'seen', visitor: v.id, id: striker.id, form: formKey(striker) }); return 0; }
+  if (v.kind === 'landlord' && v.struck.indexOf(formKey(striker)) >= 0) { v.bounce = { at: S.tick, col: colOf(intended), form: formKey(striker) }; ev(S, { t: 'seen', visitor: v.id, id: striker.id, form: formKey(striker), col: colOf(intended) }); return 0; }
   const n = striker.traits.indexOf('Heavy') >= 0 ? 2 : 1;
   const sharp = striker.traits.indexOf('Sharp') >= 0;
   let laid = 0;

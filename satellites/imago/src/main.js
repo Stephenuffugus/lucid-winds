@@ -48,7 +48,7 @@ function boot() {
   let s = null;
   if (!qs.has('new')) { try { const raw = localStorage.getItem(SAVE_KEY); if (raw) s = sim.load(raw); } catch (_) { s = null; } }
   // an older save (schema 1, one night only) starts a new week; a save at the end of the week starts again
-  if (!s || s.schema !== sim.SCHEMA || (s.over && s.night >= 7)) s = fresh(+(qs.get('seed') || 0) || ((Date.now() / 1000) >>> 0));
+  if (!s || s.schema !== sim.SCHEMA || (s.over && s.night >= 7 && !s.turned)) s = fresh(+(qs.get('seed') || 0) || ((Date.now() / 1000) >>> 0));
   S = s;
   // a night closed in the middle comes back paused, the sheet saying which night and how far in (M5 part 5)
   if (S.tick > 0 && !S.over) paused = true;
@@ -203,6 +203,7 @@ export const COACH_TOOL = {
   4: 'New tonight: the glass. Pour it and it rains there and all around.',
   5: 'New tonight: the breath. Drag it across the table and the wind blows that way.',
   6: 'New tonight: the clock makes a row older, and the jar keeps one Thing safe.',
+  7: 'Tonight: the Landlord. In each row it feels each kind of Thing once, so throw different things.',
 };
 const everOpenedLatch = () => S.log.tonight.some((c) => c.k === 'latch' && c.open) || S.stats.homecomings > 0;
 function coachLine() {
@@ -297,8 +298,12 @@ function frame(now) {
   }
   updateTeach(now);
   again.style.display = S.over ? 'block' : 'none';
-  const canNext = S.over && S.night < 7;
+  const turned = S.over && !!S.turned; // night seven: the room turned; the same night again from here, or a new week
+  const canNext = S.over && (S.night < 7 || turned);
   nextBtn.style.display = canNext ? 'block' : 'none';
+  const nt = turned ? 'Night seven again' : 'Next night', at = S.over && S.night >= 7 ? 'A new week' : 'Dawn. Again';
+  if (nextBtn.textContent !== nt) nextBtn.textContent = nt;
+  if (again.textContent !== at) again.textContent = at;
   again.style.right = canNext ? 'calc(50% + 4px)' : '12px'; // at dawn: Next night beside Again (after night seven, only Again)
   const p = preview();
   const coachText = S.over || drag.heldFrom(S) !== null ? '' : coachLine();
@@ -323,7 +328,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-nextBtn.addEventListener('click', () => { if (!sim.check(S, { k: 'next' })) return; pending = [{ k: 'next' }]; runTick(performance.now()); diary.open(S); prev.clear(); acc = 0; teach.hand = null; teach.finger = null; persist(); });
+nextBtn.addEventListener('click', () => { const k = S.turned ? 'again' : 'next'; if (!sim.check(S, { k })) return; pending = [{ k }]; runTick(performance.now()); diary.open(S); prev.clear(); acc = 0; teach.hand = null; teach.finger = null; persist(); });
 again.addEventListener('click', () => { S = fresh((S.seed + 1) >>> 0); diary.open(S); A = makeAnim(); prev.clear(); pending = []; acc = 0; teach.nextHandAt = 0; teach.hand = null; teach.finger = null; persist(); });
 // leaving the page pauses the night by itself; coming back shows the sheet and one tap goes on
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!S.over && !paused) pause(); else persist(); } else { last = performance.now(); if (paused) { showSheet(); hush(); } } });

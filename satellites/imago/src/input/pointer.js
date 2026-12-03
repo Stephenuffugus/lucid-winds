@@ -263,7 +263,13 @@ export function nearestMover(L, S, x, y, where, radius) {
     if (t.fix) { const c = t.fix.cells[Math.trunc(t.fix.cells.length / 2)]; wx = (c % 7) * U + U / 2; wz = Math.trunc(c / 7) * U + U / 2; }
     consider(wx, wz, { thing: id }, L.cw * 0.25);
   }
-  for (const vid of S.visitorIds) { const v = S.visitors[vid]; if (v.state === 'walk' || v.state === 'husk') consider(v.x, v.z, { visitor: vid }, L.cw * 1.2); }
+  for (const vid of S.visitorIds) {
+    const v = S.visitors[vid];
+    if (v.state !== 'walk' && v.state !== 'husk') continue;
+    // night seven: a walking Landlord is its whole row; it is under the finger in whichever column was tapped
+    const vx = v.kind === 'landlord' && v.state === 'walk' ? Math.max(0, Math.min(6, Math.floor(x / L.cw))) * U + U / 2 : v.x;
+    consider(vx, v.z, { visitor: vid }, L.cw * 1.2);
+  }
   if (where === 'window') {
     const order = [3, 2, 4];
     for (let i = 0; i < Math.min(3, S.guests.length); i++) {

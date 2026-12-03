@@ -1667,7 +1667,7 @@ t('N7.1 The Landlord stands in the middle of the far row and its body is the who
   ok(S.things[lay1.thing].cell % 7 <= 1, 'laid at the throw\'s side, not the middle: ' + S.things[lay1.thing].cell);
   eq(L.stack.length, 11); eq(S.things[lay1.thing].traits, ['Heavy']);
 });
-t('N7.2 it feels each form only once: a second potato bounces off ("seen", no lay); a Fish then lays; Heavy lays two; Sharp from the bottom', () => {
+t('N7.2 in each row it feels each form only once: a second potato bounces off ("seen", no lay); a Fish then lays; Heavy lays two; Sharp from the bottom; a row nearer, it has forgotten', () => {
   const S = q7(); const L = landlord(S); L.speed = 0;
   hurl(S, 'sack', cellOf(2, 7)); watch(S, 40); eq(L.stack.length, 11);
   hurl(S, 'sack', cellOf(4, 7)); watch(S, 14); eq(L.stack.length, 11, 'a second potato'); ok(evs.some((e) => e.t === 'seen' && e.form === 'Potato'));
@@ -1677,6 +1677,8 @@ t('N7.2 it feels each form only once: a second potato bounces off ("seen", no la
   eq(evs.filter((e) => e.t === 'lay').map((e) => e.thing), bottom, 'Sharp: from the bottom');
   eq(L.struck, ['Potato', 'Fish', 'Bone']);
   const w = shelfThing(S, 'Bone', 2); w.traits = ['Heavy']; hurl(S, 2, cellOf(3, 7)); watch(S, 14); eq(L.stack.length, 8, 'Heavy is not a new form');
+  L.speed = 4000; watch(S, 40); ok(evs.some((e) => e.t === 'forget'), 'a step into row six'); eq(L.struck, []);
+  L.speed = 0; hurl(S, 'sack', cellOf(4, rowOfV(L))); watch(S, 14); eq(L.stack.length, 7, 'a new row: a potato lays again');
 });
 t('N7.3 it crosses in a fixed time: straight down the middle; a Rib Fence, a Potato Vine and The Apology in its way do not slow or stop it; at the house it sits on the table and the room turns at once', () => {
   const S = q7(); const fence = put(S, 'Bone', 3, 4); become(S, fence, 'Soil'); const vine = put(S, 'Tuber', 3, 5); become(S, vine, 'Soil');
@@ -1696,7 +1698,7 @@ t('N7.4 emptied with twelve lays (six Heavy forms), it is a door; at the end of 
   eq(L.stack.length, 0); eq(L.state, 'husk'); eq(doorAt(S), cellOf(3, 7));
   while (!S.over) step(S); invariants(S);
   eq(weekEnd(S), 'door'); ok(!check(S, { k: 'next' }) && !check(S, { k: 'again' }));
-  const T = weekTally(S); eq(T.forms, 6); ok(T.throws >= 6);
+  const T = weekTally(S); eq(T.laid, 12); ok(T.throws >= 6);
 });
 t('N7.5 the room turned: {k:"again"} plays night seven again from the board as it stood; attempt two; the old Landlord stays a dormant token with what it carried; nothing lost', () => {
   const S = newWorld(4, 7); const f = shelfThing(S, 'Fish', 3);
@@ -1718,6 +1720,18 @@ t('N7.7 night seven\'s schedule: the Landlord first at 20 s crossing in 200 s, t
   ok(['Usher', 'Moth Choir', 'Twins', 'The Tide', 'The Weather', 'The Creditor', 'The Appetite'].every((k) => N.some((e) => e.type === k)));
   const S = newWorld(5); while (true) { while (!S.over) step(S); invariants(S); if (!apply(S, { k: 'next' })) break; }
   eq(S.night, 7); eq(weekEnd(S), 'turned'); eq(S.turned.squat.indexOf('The Landlord') >= 0, true);
+});
+
+import { linesForVisitor as lfv7 } from '../src/view/panel.js';
+import { weekCardLines } from '../src/view/draw.js';
+t('N7.8 words: the Landlord walking (what it has felt in this row), sitting and emptied; the week\'s card for a door and for a turned room', () => {
+  const S = q7(); const L = landlord(S); L.speed = 0;
+  ok(lfv7(S, L).some((l) => /feels each kind of Thing only once/.test(l)) && lfv7(S, L).some((l) => /felt nothing yet/.test(l)));
+  hurl(S, 'sack', cellOf(2, 7)); watch(S, 30); ok(lfv7(S, L).some((l) => /has felt: Potato\. Throw something different/.test(l)));
+  L.state = 'husk'; ok(lfv7(S, L).some((l) => /A door/.test(l)));
+  S.over = true; S.tick = 7200; ok(weekCardLines(S)[1].indexOf('left a door') >= 0);
+  const T = newWorld(4, 7); while (!T.over) step(T); ok(weekCardLines(T).some((l) => /room turned/.test(l)));
+  eq(weekCardLines(newWorld(1)), null);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

@@ -1,7 +1,9 @@
 // Night seven: The Landlord (handoff 6 and 8). As wide as the horizon: its body is its whole row, so any throw into that row hits
 // it. It walks straight down the middle column at the fixed speed of its schedule line, whatever is in its way (nothing slows,
-// holds, turns or blocks it; it never squeezes). It feels each form only once: a striker of a form that has already made it lay
-// tonight bounces off ("seen"). Twelve Things, so twelve lays from at least six forms (Heavy lays two). Emptied, it is a door.
+// holds, turns or blocks it; it never squeezes). In each row it stands in it feels each form only once: a striker of a form that
+// already made it lay in this row bounces off ("seen"); a step into the next row and it has forgotten (v.struck is cleared). Eight
+// rows, twelve Things: potatoes alone lay at most eight; a second form in some rows (or Heavy, which lays two) empties it.
+// Emptied, it is a door.
 // If it reaches the house it sits on the table and the room turns at once: the night ends there (turnRoom).
 import { U, ROWS, colOf, rowOf, cellOf, cellAt, clamp } from './fixed.js';
 import { WEEK } from './nights/index.js';
@@ -16,12 +18,14 @@ export const isLandlord = (v) => v.kind === 'landlord';
 export const formKey = (t) => formName(t);
 // where a lay lands when the Landlord is hit at a cell: behind it, in the column of the impact (it is the whole row)
 export const landlordBehind = (v, cell) => cellOf(colOf(cell), clamp(rowOf(cellAt(v.x, v.z)) + 1, 0, ROWS - 1));
-// the forms it has felt tonight, and whether a striker would make it lay
+// the forms it has felt in this row, and whether a striker would make it lay
 export const felt = (v, t) => (v.struck || []).indexOf(formKey(t)) >= 0;
 
 // called by moveStep for a walking Landlord: true when it reaches the door
 export function landlordWalk(S, v) {
+  const r0 = rowOf(cellAt(v.x, v.z));
   v.z = Math.max(0, v.z - v.speed);
+  if (rowOf(cellAt(v.x, v.z)) !== r0 && v.struck.length) { v.struck = []; ev(S, { t: 'forget', visitor: v.id, row: rowOf(cellAt(v.x, v.z)) }); }
   return v.z === 0;
 }
 // It sat on the table: the room turns at once. Every visitor walking or sitting becomes a dormant token (the intruders), the tools
@@ -58,11 +62,11 @@ export function doorAt(S) {
   for (const id of S.visitorIds) { const v = S.visitors[id]; if (isLandlord(v) && v.state === 'husk') return cellAt(v.x, v.z); }
   return -1;
 }
-// the week's tally for the last card: homecomings, the oldest Thing on the shelf or in the jar, how many forms hit the Landlord
+// the week's tally for the last card: homecomings, the oldest Thing on the shelf or in the jar, how many the Landlord laid
 export function weekTally(S) {
   let oldest = 0;
   for (const id of S.shelf.concat(S.jar ? [S.jar] : [])) if (id && (!oldest || S.things[id].gen > S.things[oldest].gen)) oldest = id;
-  let forms = 0;
-  for (const id of S.visitorIds) if (isLandlord(S.visitors[id])) forms = Math.max(forms, (S.visitors[id].struck || []).length);
-  return { homecomings: S.stats.homecomings, throws: S.stats.throws, emptied: S.stats.emptied, oldest, forms, attempt: S.attempt };
+  let laid = 0;
+  for (const id of S.visitorIds) if (isLandlord(S.visitors[id])) laid = Math.max(laid, 12 - S.visitors[id].stack.length);
+  return { homecomings: S.stats.homecomings, throws: S.stats.throws, emptied: S.stats.emptied, oldest, laid, attempt: S.attempt };
 }
