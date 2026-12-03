@@ -717,8 +717,9 @@ vec3 gustGround(vec2 x,vec3 a){
 vec3 clockWash(vec3 p,vec3 col){
   float dz=abs(p.z-uClock.x);if(dz>4.4||abs(p.x)>29.)return col;
   float inr=smoothstep(4.4,3.5,dz)*uClock.w,m=uClock.z;
-  if(m<.5){float X=-36.+72.*uClock.y,b=exp(-pow((p.x-X)/4.5,2.)),tr=smoothstep(X+1.,X-30.,p.x)*step(p.x,X)*(1.-uClock.y);
-    return col*(1.+1.5*b*inr+.25*tr*inr)+vec3(1.,.72,.3)*(b*.3+tr*.06)*inr;}
+  if(m<.5){float X=-36.+72.*uClock.y,b=exp(-pow((p.x-X+2.)/5.5,2.)),tr=smoothstep(X+1.,X-30.,p.x)*step(p.x,X)*(1.-uClock.y);
+    float hand=smoothstep(1.2,.3,abs(p.x-X-1.8));                     // its leading edge is a clock hand's shadow
+    return mix(col*(1.+2.2*b*inr+.35*tr*inr)+vec3(1.1,.75,.3)*(b*.5+tr*.08)*inr,col*.35,hand*inr*.8);}
   if(m<1.5){float edge=exp(-pow((p.x-29.)/1.6,2.))*(.5+.5*sin(uTime*22.));
     return col*(1.-.5*inr*smoothstep(0.,.3,uClock.y))+vec3(.95,.28,.16)*edge*.7*inr;}
   float X=36.-72.*uClock.y,b=exp(-pow((p.x-X)/4.5,2.)),tr=smoothstep(X-1.,X+30.,p.x)*step(X,p.x)*(1.-uClock.y);
@@ -748,8 +749,9 @@ vec3 ground(vec3 p,float t,out vec3 n){
      if(mk>.5){vec2 q=(fract(g)-.5)*8.;
        if(mk<1.5){ // a Creditor's reach: the ground goes old, paler and brown, with an hour ring
          float r=length(q),an=atan(q.x,-q.y);
-         float tk=smoothstep(.2,.08,abs(fract(an/(2.*PI)*12.+.5)-.5)*r*.52)*smoothstep(.3,.12,abs(r-3.05));
-         a=mix(a,vec3(dot(a,vec3(.33)))*vec3(1.1,.97,.78),.55*fract(mk));a=mix(a,vec3(.2,.3,.23),tk*.7*fract(mk));}
+         float tk=smoothstep(.3,.12,abs(fract(an/(2.*PI)*12.+.5)-.5)*r*.52)*smoothstep(.55,.2,abs(r-2.9));
+         float ring=smoothstep(.22,.08,abs(r-3.45));
+         a=mix(a,vec3(dot(a,vec3(.33)))*vec3(.95,.9,.78),.6*fract(mk));a=mix(a,vec3(.16,.27,.2),max(tk,ring)*.85*fract(mk));}
        else{ // an Appetite's next bite: two rows of red teeth marks, opening and shutting
          float zg=abs(fract(q.x/1.3)-.5)*1.3,op=1.2+.5*sin(uTime*5.);
          float tooth=max(smoothstep(.17,.05,abs(q.y-(op+.6-zg))),smoothstep(.17,.05,abs(q.y+(op+.6-zg))))*step(abs(q.x),3.25);
