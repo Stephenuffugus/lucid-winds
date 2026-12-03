@@ -929,3 +929,14 @@ handoff says (yesterday falls where it fell), but it removes the "free artillery
   Usher's disc hid The Apology completely (no tell of the hold). Fixed and reshot: the twin stands beside the house; a held
   visitor shows two small clasped hands over its disc's rim. Still wrong: those hands are small and crowd the stack pips.
 - Not shot: the Bent latch (it looks the same as the latch: no drawing of its own yet).
+
+## Proof (M6a, final code, 3 Dec 2026 06:08 UTC)
+- `node test/sim.mjs`: 79 passed, 0 failed (59 before; sections M6a.1 finger, M6a.2 the six rows and Salt, M6a.3 the Twins,
+  M6a.4 the schedule, M6a.6 the save). `node test/score.mjs`: 14 passed.
+- `node test/fuzz.mjs 100 1` and `node test/fuzz.mjs 100 101` (the random player presses too): 200 seeds by three nights,
+  0 failed. Seen across them: press 6427, reach 734, letGo 148, arch 75, hold 46, excuses 4, reachNone 0. About 18 s a seed on
+  this box under load (the code before M6a measured the same).
+- `IMAGO_QS='&flat=1' node test/play.mjs` (port 8996): 92 passed, 0 failed (82 before; the new ten: night three, the finger by
+  tap, a walker pressed into an Egg by touch, the recovery refusing then allowing, at both sizes), on the final page code.
+- Stills: `/home/codespace/lw-drafts/imago/m6a/` 1 to 7, `tools/m6ashots.mjs`; no page error, no drawing error.
+- Not done: presses do not get their own diary line (it would have meant changing the diary's reading of events; skipped).
