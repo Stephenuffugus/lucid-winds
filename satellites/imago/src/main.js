@@ -304,6 +304,8 @@ function frame(now) {
   const nt = turned ? 'Night 7 again' : 'Next night', at = S.over && S.night >= 7 ? 'A new week' : 'Dawn. Again';
   if (nextBtn.textContent !== nt) nextBtn.textContent = nt;
   if (again.textContent !== at) again.textContent = at;
+  const gold = turned ? nextBtn : again, paper = turned ? again : nextBtn; // a turned room: trying night seven again is the main button
+  if (gold.style.background !== 'rgb(231, 185, 67)') { gold.style.background = '#E7B943'; paper.style.background = '#F2E5C7'; }
   again.style.right = canNext ? 'calc(50% + 4px)' : '12px'; // at dawn: Next night beside Again (after night seven, only Again)
   const p = preview();
   const coachText = S.over || drag.heldFrom(S) !== null ? '' : coachLine();

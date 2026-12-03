@@ -1628,3 +1628,26 @@ row) and sits at the table in every seed: the room turns. The **Gardener** (aimi
 lays, 0.7 left); the **spamming Gardener** in all three (12 lays, only 8 bounces). The **Newcomer**, which never aims at it on purpose,
 gets the door in 2 of 3: echoes of its own night-six throws fall across the Landlord's row and many are new forms (14.7 lays by echoes on all visitors that
 night; 1296 bounces off the Landlord). The **Sleeper** loses the week: the room turns with all twelve inside.
+
+## The chimney: not built (part 4), and how I would build it
+Not started: twenty sky objects, a gesture, pictures and tests did not fit whole in the time left after night seven, and the brief
+says whole or not at all. What I decided, so the next builder starts from here:
+- **The gesture.** The model house over column 3 stays the roof (a throw). The chimney is **its own target: a brick stack on the sill
+  over column 4**, against the house's right wall, a full column wide and the same 48 px band as the house (two targets each >= 48
+  px; splitting the house's own 59 px in two would make both too small). By drag: carry a shelf (or jar) Thing onto the stack; by
+  tap: the Thing in hand, tap the stack. **Only shelf and jar Things** go down it (a sack potato would make rare potatoes for ever).
+  It is **not a throw**: no flight, no recovery, not in the sky's draft (handoff 9: Set Down and tools are not recorded).
+- **The rule.** `{k:"chimney", from}` (night five on; refused while the shelf is sat on). Owner `{k:"hearth", at: tick + 240}`; at
+  `at` it lands on the first free shelf slot (else it waits on the hearth, still owned, until a slot frees; carried over at dawn).
+  The first trip a Thing makes each night (`t.chimneyNight !== S.night`) ages it one generation and gives it one rare trait drawn
+  from the `chimneyTrait` stream (rng.js already has it); later trips that night are transport only, and the preview line says so
+  ("Down the chimney: one generation older and something rare" / "Down the chimney: just a ride tonight").
+- **The sky object.** The first use each night draws one of Appendix B's twenty from `chimneyObject` (and its cell from the same
+  stream), warns 60 ticks (a shadow on the cell), lands as a Thing whose variant is the object's name, does its one thing, and folds
+  into its family (lineage `[fam, '']`). Most map onto helpers that exist: the Chair (The Apology's hold), the Boot (`become` Time on
+  the plus), the Second Moon (a 10 s lit 3x3 in `litMap`), the Teaspoon (`become` Water on the row), the Tooth (a 12 s Chalk Line
+  fixture), the Sock and the Ruler (`gArr` of a guest), the Button and the Sandwich (a mirrored move/swap, as the arch), the Key
+  (`latchOpen`), the Marble (`blow` outward), the Postcard (`nextArrival`, view only), the Receipt (view only, 8 s), the Hat
+  (`addTrait` Legged). New work: the Umbrella (reverse the next gust that crosses it), the Comb (three homecomers to one column),
+  the Sleeping Saucer (a cell asleep 6 s), the Glove (a homecomer safe 8 s), the Doorknob (a way through one fence 8 s) and the
+  Smallest Table (one Thing safe from the environment until dusk). Schema 9 for the hearth and the object.

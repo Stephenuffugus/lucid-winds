@@ -1734,5 +1734,12 @@ t('N7.8 words: the Landlord walking (what it has felt in this row), sitting and 
   eq(weekCardLines(newWorld(1)), null);
 });
 
+t('N7.9 after a turned room, a timed fixture keeps the time it had left (no dawn curled it): a Potato Vine made just before the turn', () => {
+  const S = q7(); const L = landlord(S, 300); const p = put(S, 'Tuber', 1, 3); become(S, p, 'Soil'); ok(p.fix && p.fix.until > 0);
+  const left = p.fix.until; until(S, () => S.over, 400); ok(S.turned); const end = S.tick;
+  apply(S, { k: 'again' }); eq(p.fix.until, left - end); invariants(S);
+  until(S, () => !p.fix, left - end + 2); ok(!p.fix, 'it curls up when its time is out');
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

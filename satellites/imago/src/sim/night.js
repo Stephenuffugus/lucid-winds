@@ -83,6 +83,9 @@ function startNight(S) {
     const t = S.things[id];
     t.driftAt = 0; t.coatAt = Math.max(0, back(t.coatAt)); // M6b
     if (t.fix && t.fix.grow) { t.fix.grow.nextAt = Math.max(0, back(t.fix.grow.nextAt)); t.fix.nextLay = Math.max(0, back(t.fix.nextLay || 0)); }
+    // night seven: after a turned room no dawn curled the timed fixtures up; one that lasts a while keeps the time it had left (one
+    // that lasts until dawn still does). After a whole night there are none (dawn curls them all).
+    if (t.fix && t.fix.until > 0 && t.fix.until !== PHASE.dawn) t.fix.until = Math.max(1, back(t.fix.until));
     t.changedAt = -1; t.epStart = back(t.epStart); t.settle = back(t.settle); t.slowUntil = back(t.slowUntil); t.turnUntil = back(t.turnUntil);
     if (t.owner.k === 'guest') { t.gArr = 0; t.gTell = null; } // guests who waited outside start the new dusk Polite
     if (t.fix && t.fix.produce) {
