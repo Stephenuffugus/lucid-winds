@@ -588,7 +588,7 @@ vec3 gustGround(vec2 x,vec3 a){
     if(who>1.5){a=mix(a,vec3(.92,.42,.3),chev*edge*.55*(.5+.5*sin(uTime*14.))*G.w);continue;}   // the tell
     float sand=fbm(vec2(L.x*.35-uTime*(who>.5?5.:9.),L.y*2.2));
     a=mix(a,a*1.18+vec3(.08,.06,.03),smoothstep(.5,.8,sand)*edge*G.w*.8);
-    a=mix(a,tint,chev*edge*.62*G.w);}
+    a=mix(a,tint,chev*edge*(who<.5?.85:.62)*G.w);}
   return a;}
 vec3 ground(vec3 p,float t,out vec3 n){
   vec2 x=p.xz;gWet=0.;
@@ -1032,7 +1032,7 @@ vec3 gustAir(vec3 ro,vec3 rd,float dist){
   for(int i=0;i<4;i++){vec4 G=uGust[i];if(G.w<.01)continue;
     float who=floor(floor(G.z+.01)/4.);if(who>1.5)continue;
     vec2 u=gDir(mod(floor(G.z+.01),4.)),v=vec2(-u.y,u.x);
-    vec3 tint=who<.5?vec3(1.15,.98,.72):vec3(.6,.76,1.05);
+    vec3 tint=who<.5?vec3(1.5,1.3,.95):vec3(.6,.76,1.05);   // the breath's is warm and bright, a Weather's cold
     for(int k=0;k<5;k++){
       float t;vec3 P;float lane;
       if(k<3){float y=k==0?1.1:k==1?2.9:4.9;if(abs(rd.y)<1e-3)continue;t=(y-ro.y)/rd.y;P=ro+rd*t;lane=dot(P.xz-G.xy,v);}
@@ -1042,7 +1042,7 @@ vec3 gustAir(vec3 ro,vec3 rd,float dist){
       float li=floor(lane/1.1),h=hash1(vec2(li,float(k)*7.+G.z));
       if(h<.35)continue;
       float across=abs(fract(lane/1.1)-.5)*1.1;
-      float wid=(.05+t*.0012)*(who<.5?1.:.8);
+      float wid=(.05+t*.0012)*(who<.5?1.7:.8);
       float f=fract(L.x/(who<.5?11.:6.)-uTime*(who<.5?2.2:1.5)*(.8+.4*h)+h*9.);
       float dash=who<.5?smoothstep(.35,.92,f)*smoothstep(1.,.95,f):smoothstep(.55,.8,f)*smoothstep(.95,.85,f);
       float wave=who<.5?.25*sin(L.x*.5+h*6.-uTime*6.):0.;
