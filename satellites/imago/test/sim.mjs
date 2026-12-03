@@ -4,20 +4,7 @@ import { newWorld, step, run, apply, check, save, load, hash, nameOf, formsOf, c
 import { newThing } from '../src/sim/world.js';
 import { restAt } from '../src/sim/place.js';
 import { spawn } from '../src/sim/visitors.js';
-import { invariants as baseInvariants } from './invariants.mjs';
-// The sack is an owner (2 Dec): each potato in S.sack is there once, owned {k:"sack"}, off the plain; then the shared invariants run
-// over everything else (a sack potato that were also on a cell, a shelf or in a flight would fail there: its owner is not theirs).
-function invariants(S) {
-  const inSack = new Set();
-  for (const id of S.sack) {
-    const t = S.things[id];
-    if (!t || t.owner.k !== 'sack' || t.mode !== 'wait' || t.cell !== -1) throw new Error('#' + id + ' in the sack is not owned by it at tick ' + S.tick);
-    if (inSack.has(id)) throw new Error('#' + id + ' in the sack twice');
-    inSack.add(id);
-  }
-  for (const id of S.thingIds) if (S.things[id].owner.k === 'sack' && !inSack.has(id)) throw new Error('#' + id + ' owned by the sack but not in it');
-  baseInvariants(inSack.size ? Object.assign({}, S, { thingIds: S.thingIds.filter((id) => !inSack.has(id)), stats: Object.assign({}, S.stats, { born: S.stats.born - inSack.size }) }) : S);
-}
+import { invariants } from './invariants.mjs'; // the sack check lives there now (M5)
 import { joinGuests, moodOf } from '../src/sim/guests.js';
 import { become, makeFixture, split } from '../src/sim/contacts.js';
 import { activeCount } from '../src/sim/world.js';

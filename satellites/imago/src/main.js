@@ -72,15 +72,15 @@ const api = {
 const sound = makeSound({ canvas }); sound.attach(window, () => S, () => L); window.__imagoSound = sound; // sound: wakes on the first touch, the speaker
 const drag = attachPointer(canvas, api);
 
-function runTick() {
+function runTick(now) {
   for (const id of S.thingIds) { const t = S.things[id]; if (t.owner.k === 'world' && t.mode === 'walk') prev.set(id, [t.x, t.z]); else prev.delete(id); }
   for (const vid of S.visitorIds) { const v = S.visitors[vid]; prev.set('v' + vid, [v.x, v.z]); }
   const cmds = pending; pending = [];
   const wasPhase = S.phase;
   sim.step(S, cmds);
   stats.ticksRun++;
-  feed(A, S, S.events, performance.now());
-  if (win) win.feed(S, S.events, performance.now());
+  feed(A, S, S.events, now); // one clock: the frame's own `now` (a stamp newer than the frame once froze night three)
+  if (win) win.feed(S, S.events, now);
   sound.feed(S, S.events, performance.now()); // sound: this tick's events
   if (S.tick === 1 || (S.phase === 'dawn' && wasPhase !== 'dawn') || S.over) persist();
 }
@@ -122,7 +122,7 @@ function frame(now) {
   if (!S.over) {
     acc += dt * SPEED * (dragging ? AIM_SPEED : 1);
     let n = 0;
-    while (acc >= TICK_MS && n < 6 * SPEED) { runTick(); acc -= TICK_MS; n++; }
+    while (acc >= TICK_MS && n < 6 * SPEED) { runTick(now); acc -= TICK_MS; n++; }
     if (n === 6 * SPEED) acc = 0;
   }
   updateTeach(now);
@@ -146,7 +146,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-nextBtn.addEventListener('click', () => { if (!sim.check(S, { k: 'next' })) return; pending = [{ k: 'next' }]; runTick(); prev.clear(); acc = 0; teach.hand = null; teach.finger = null; persist(); });
+nextBtn.addEventListener('click', () => { if (!sim.check(S, { k: 'next' })) return; pending = [{ k: 'next' }]; runTick(performance.now()); prev.clear(); acc = 0; teach.hand = null; teach.finger = null; persist(); });
 again.addEventListener('click', () => { S = fresh((S.seed + 1) >>> 0); A = makeAnim(); prev.clear(); pending = []; acc = 0; teach.nextHandAt = 0; teach.hand = null; teach.finger = null; persist(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); else last = performance.now(); });
 window.addEventListener('pagehide', persist);
@@ -157,4 +157,4 @@ resize();
 requestAnimationFrame(frame);
 
 // for the one browser test: read-only views of the game, no way to change it except commands
-window.__imago = { win, cmd: (c) => api.command(c), skip: (n) => { for (let i = 0; i < n && !S.over; i++) runTick(); }, state: () => S, layout: () => L, stats, drag, dragging: () => dragging, aimSpeed: AIM_SPEED, DEV_LINE, sim, project, panel: () => panel.open, teach };
+window.__imago = { win, cmd: (c) => api.command(c), skip: (n) => { const t = performance.now(); for (let i = 0; i < n && !S.over; i++) runTick(t); }, state: () => S, layout: () => L, stats, drag, dragging: () => dragging, aimSpeed: AIM_SPEED, DEV_LINE, sim, project, panel: () => panel.open, teach };
