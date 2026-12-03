@@ -1,6 +1,20 @@
 // Nothing is lost, nothing is copied. Checked after every tick by the suites.
 import { CELLS } from '../src/sim/fixed.js';
+// The sack is an owner (2 Dec): each potato in S.sack is there once, owned {k:"sack"}, off the plain; then the checks below run
+// over everything else (a sack potato that were also on a cell, a shelf or in a flight would fail there: its owner is not theirs).
+// Moved here from the two wrappers in sim.mjs and fuzz.mjs (M5).
 export function invariants(S) {
+  const inSack = new Set();
+  for (const id of (S.sack || [])) {
+    const t = S.things[id];
+    if (!t || t.owner.k !== 'sack' || t.mode !== 'wait' || t.cell !== -1) throw new Error('#' + id + ' in the sack is not owned by it at tick ' + S.tick);
+    if (inSack.has(id)) throw new Error('#' + id + ' in the sack twice');
+    inSack.add(id);
+  }
+  for (const id of S.thingIds) if (S.things[id].owner.k === 'sack' && !inSack.has(id)) throw new Error('#' + id + ' owned by the sack but not in it');
+  baseInvariants(inSack.size ? Object.assign({}, S, { thingIds: S.thingIds.filter((id) => !inSack.has(id)), stats: Object.assign({}, S.stats, { born: S.stats.born - inSack.size }) }) : S);
+}
+function baseInvariants(S) {
   const seen = new Map();
   const own = (id, where, n) => { if (seen.has(id)) throw new Error(`#${id} owned twice: ${seen.get(id)} and ${where} ${n === undefined ? '' : n} at tick ${S.tick}`); seen.set(id, where); }; // no string is built unless it fails
   for (let c = 0; c < CELLS; c++) {

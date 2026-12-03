@@ -7,6 +7,12 @@ Branch `imago-dec02`, never pushed. Published as a private page from this folder
 - **Seen and not fixed in 3D:** tall Things in the two rows nearest the glass hide the board behind them; a crowded night three (twenty Things on legs) draws about three times slower than night one, so a phone that copes with night one may drop to the flat window by night three; the hand reads as a long shadow rather than a hand when the plain is cluttered.
 - **Next:** his word on a real phone (frame rate first), then M5 (phone controls: tap-tap, cancel, previews, pause) or M2's polish of one chain, as he chooses; `test/invariants.mjs` should take the sack check that sim.mjs and fuzz.mjs each wrap around it.
 
+# M5, phone controls (the M5 builder, 3 Dec 2026, by 04:50 UTC). Branch `imago-m5` (from imago-dec02's 490538d4a), never pushed.
+- **Built:** the lift rule (a resting finger that rolls as it lifts throws where it rested); tap to aim (tap the sack, a shelf Thing or the lamp: it is IN HAND; touch a square: aim under the finger; lift: throw; the sack stays in hand); previews from a stepped copy of the night (footprint, resting tick, where carrying visitors will be at the landing, the lamp's light); pause (button left of the speaker, sheet, "Stop the night while I aim", sound switch; hiding the page pauses); saves every 150 ticks and a paused return mid-night; the diary on the phone (`imago.diary.v1`) on the pause sheet with the picture line; one clock for a frame's ticks; the sack check in `test/invariants.mjs`.
+- **Files:** `src/input/pointer.js` (rewritten: `liftPick`, in hand), `src/input/diary.js`, `src/input/sheet.js` (new), `src/main.js`, `src/view/draw.js` (aim, held, strip only), `index.html` (the sheet's CSS), `test/play.mjs`, `test/touch.mjs` (new, the robot finger), `tools/m5shots.mjs` (stills).
+- **For his phone:** tap pause (two bars, bottom right, left of the speaker) and screenshot the sheet: it carries tonight's throws, hits, near misses, put-backs, late square changes, the middle aim time and the picture (3D sharpness and frames a second).
+- **Details, numbers and what is still wrong:** NOTES.md, "M5, phone controls".
+
 # Sound, second pass (the sound builder, 2 Dec 2026, about 23:00 UTC; brief by message)
 Decisions in `src/audio/score.js` (pure), voices and the frame-by-frame continuous parts in `src/audio/sound.js`. No change to `main.js`.
 - [x] 1. Moth Choir: one sawtooth voice per Egg still carried, D4 A4 F4 E5 (`CHOIR`), each lay removes the newest. Dark: lowpass 500 Hz
