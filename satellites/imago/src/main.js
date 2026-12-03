@@ -1,12 +1,13 @@
 // The loop: real time -> ticks, commands in, a picture out. Aim time lives here and nowhere else.
 import * as sim from './sim/index.js';
 import { layout } from './view/layout.js';
-import { drawScene } from './view/draw.js';
+import { drawScene, coachBox } from './view/draw.js';
 import { makeAnim, feed, shake } from './view/anim.js';
 import { makePanel, linesForThing, linesForVisitor, linesForSack } from './view/panel.js';
 import { attachPointer, FINGER_COL } from './input/pointer.js';
 import { makeDiary } from './input/diary.js';
 import { makeSheet, pauseRect } from './input/sheet.js';
+import { makeHowto } from './input/howto.js';
 import * as project from './view/project.js';
 import { makeWindow3D } from './view3d/window3d.js';
 import { makeSound } from './audio/sound.js'; // sound (imago-sound branch)
@@ -96,7 +97,18 @@ const sheet = makeSheet(root, {
   goOn() { goOn(); },
   stillAim(v) { if (v === undefined) return prefs.stillAim; prefs.stillAim = v; savePrefs(); return v; },
   sound(v) { if (v === undefined) return !sound.muted(); sound.setMuted(!v); hush(); return v; },
-  touched() { hush(); setTimeout(hush, 0); }, // the sound wakes on any touch (its own listener): while paused it is put straight back to sleep
+  touched() { hush(); setTimeout(hush, 0); },
+  howto() { sheet.hide(); howto.show('Back'); howtoFrom = 'sheet'; }, // the sound wakes on any touch (its own listener): while paused it is put straight back to sleep
+});
+// How to play: before a player's first night (the night does not tick under it), and from the pause sheet's row (the night stays
+// paused; Back returns to the sheet). Skipped with ?new (the tests' and the stills' fresh night).
+let howtoFrom = '';
+const howto = makeHowto(root, {
+  done() {
+    howto.hide();
+    if (howtoFrom === 'sheet') { howtoFrom = ''; showSheet(); return; }
+    howtoFrom = ''; coach.card = true; saveCoach(); last = performance.now(); acc = 0;
+  },
 });
 // the sound is stopped through what makeSound offers: its own context, suspended (and resumed only if it is not muted)
 function hush() { const G = sound.graph(); if (G && paused) G.ac.suspend().catch(() => {}); }
@@ -165,6 +177,57 @@ function updateTeach(now) {
   else teach.finger = null;
 }
 
+// The coach (the director, 3 Dec, "i dont know how to play"): on a player's first night ever the bottom line says the one thing to
+// do now, chosen from the night's own state; it ends for good eight seconds after the first throw from the shelf. At dusk of
+// nights two to four it names the new tool once, for fifteen seconds. Remembered in localStorage (imago.coach.v1).
+const COACH_KEY = 'imago.coach.v1', COACH_END = 240, TOOL_TICKS = 450;
+const coach = (() => { let c = null; try { c = JSON.parse(localStorage.getItem(COACH_KEY) || 'null'); } catch (_) { c = null; } return Object.assign({ done: false, card: false, tools: [] }, c || {}); })();
+function saveCoach() { try { localStorage.setItem(COACH_KEY, JSON.stringify({ done: coach.done, card: coach.card, tools: coach.tools })); } catch (_) {} }
+coach.step = 0;
+export const COACH = [
+  '',
+  'Drag the sack onto the board to throw a potato.',
+  'Someone is coming. Throw at them when they step on.',
+  'Watch what it dropped. It changes, grows legs and walks home.',
+  'It is knocking. Tap the window sill to let it in.',
+  'It is yours now. Drag it from the shelf to throw it.',
+  'That is the game. What you throw tonight falls from the sky tomorrow.',
+];
+export const COACH_CARRY = 'Hit the tall visitor. It drops what it carries.';
+export const COACH_TOOL = {
+  2: 'New tonight: the lamp. Set it down and light falls there.',
+  3: 'New tonight: the finger. Press a Thing and it changes.',
+  4: 'New tonight: the glass. Pour it and it rains there and all around.',
+};
+const everOpenedLatch = () => S.log.tonight.some((c) => c.k === 'latch' && c.open) || S.stats.homecomings > 0;
+function coachLine() {
+  if (!S || S.over) return '';
+  if (!coach.done && S.night > 1) { coach.done = true; saveCoach(); } // a player past night one has had their first night
+  if (S.night === 1 && !coach.done) {
+    const shelfThrow = S.log.tonight.find((c) => c.k === 'throw' && Number.isInteger(c.from));
+    let d;
+    if (shelfThrow) d = 6;
+    else if (S.shelf.some((id) => id)) d = 5;
+    else if (S.guests.length && !S.latchOpen && !everOpenedLatch()) d = 4;
+    else if (S.stats.lays > 0) d = 3;
+    else if (S.stats.throws > 0) d = 2;
+    else d = 1;
+    coach.step = Math.max(coach.step, d);
+    if (coach.step === 6) {
+      if (shelfThrow && S.tick >= shelfThrow.tick + COACH_END) { coach.done = true; coach.step = 7; saveCoach(); return ''; }
+      return COACH[6];
+    }
+    if (coach.step === 4 && d !== 4) return ''; // the latch is open: it walks in by itself
+    if (coach.step === 2) return S.visitorIds.some((id) => { const v = S.visitors[id]; return v.state === 'walk' && v.stack.length; }) ? COACH_CARRY : COACH[2];
+    return COACH[coach.step];
+  }
+  const tool = COACH_TOOL[S.night];
+  if (tool && coach.tools.indexOf(S.night) < 0) {
+    if (S.tick < TOOL_TICKS) return tool;
+    coach.tools.push(S.night); saveCoach();
+  }
+  return '';
+}
 // the one line of words: what is in hand, else the dev line with the picture's short form
 function footLine() {
   const h = drag.heldFrom(S);
@@ -215,7 +278,7 @@ function frame(now) {
   if (!paused) { fps.times.push(now); while (fps.times.length > 2 && now - fps.times[0] > 2000) fps.times.shift(); } // paused frames are not the game's frame rate
   drag.expire(now, S);
   // the night stands still while paused, and (the player's choice) while aiming or holding something
-  const still = paused || frozen || (prefs.stillAim && (dragging || drag.held !== null));
+  const still = paused || frozen || howto.open || (prefs.stillAim && (dragging || drag.held !== null));
   if (!S.over && !still) {
     acc += dt * SPEED * (dragging ? AIM_SPEED : 1);
     let n = 0;
@@ -228,7 +291,8 @@ function frame(now) {
   nextBtn.style.display = canNext ? 'block' : 'none';
   again.style.right = canNext ? 'calc(50% + 4px)' : '12px'; // at dawn: Next night beside Again (after night seven, only Again)
   const p = preview();
-  const V = { now, alpha: Math.min(1, acc / TICK_MS), prev, anim: A, drag, teach, footLine: S.over ? '' : footLine(), win3d: win && !win.isOff() ? win : null,
+  const coachText = S.over || drag.heldFrom(S) !== null ? '' : coachLine();
+  const V = { now, coach: coachText, alpha: Math.min(1, acc / TICK_MS), prev, anim: A, drag, teach, footLine: S.over ? '' : footLine(), win3d: win && !win.isOff() ? win : null,
     hold: drag.heldFrom(S), preview: p, pauseRect: S.over ? null : pauseRect(L), paused };
   // A picture that fails must never stop the night: an error in drawing is noted (window.__imagoDrawErrors), the canvas is set
   // straight again, and the next frame is asked for whatever happened. (2 Dec: one negative radius froze night three.)
@@ -244,6 +308,7 @@ function frame(now) {
     if (list.length < 5) { list.push(String(err && err.message || err)); console.error('draw: ' + (err && err.stack || err)); }
     try { resize(); } catch (_) {}
   }
+  if (howto.open) howto.draw(now);
   stats.frames++;
   requestAnimationFrame(frame);
 }
@@ -259,8 +324,10 @@ boot();
 resize();
 diary.open(S);
 if (paused) showSheet();
+else if (!QS0.has('new') && !coach.card && S.night === 1 && S.tick === 0) { howtoFrom = 'first'; howto.show('Start'); }
 requestAnimationFrame(frame);
 
 // for the one browser test: read-only views of the game, no way to change it except commands
 window.__imago = { win, cmd: (c) => api.command(c), skip: (n) => { const t = performance.now(); for (let i = 0; i < n && !S.over; i++) runTick(t); }, state: () => S, layout: () => L, stats, drag, dragging: () => dragging, aimSpeed: AIM_SPEED, DEV_LINE, sim, project, panel: () => panel.open, teach,
-  paused: () => paused, pause: () => pause(), goOn: () => goOn(), freeze: (v) => { frozen = !!v; }, prefs, diary, preview: () => pv, footLine: () => footLine(), picture: () => pictureLine(false) };
+  paused: () => paused, pause: () => pause(), goOn: () => goOn(), freeze: (v) => { frozen = !!v; }, prefs, diary, preview: () => pv, footLine: () => footLine(), picture: () => pictureLine(false),
+  coach: () => ({ text: S.over || drag.heldFrom(S) !== null ? '' : coachLine(), step: coach.step, done: coach.done, box: coachBox() }), COACH, COACH_CARRY, COACH_TOOL, howto: () => howto.open };

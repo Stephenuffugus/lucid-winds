@@ -34,6 +34,17 @@
   #pause .sw.on i { background: #397B78; }
   #pause .sw.on i::after { left: 25px; }
   #pause .sl { font-size: 18px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid rgba(39,36,44,0.3); padding-top: 10px; }
+  #howto { display: none; flex-direction: column; gap: 10px; position: absolute; z-index: 4; left: 0; right: 0; top: 0; bottom: 0; box-sizing: border-box;
+           padding: 16px 16px 20px; overflow-y: auto; background: #F2E5C7; color: #27242C; font: 16px/1.35 system-ui, sans-serif; border-top: 4px solid #CF593E; }
+  #howto .sh { font-weight: 700; font-size: 28px; }
+  #howto .hg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #howto .hp { display: flex; flex-direction: column; gap: 6px; }
+  #howto .hc { display: block; width: 100%; aspect-ratio: 8 / 5; border-radius: 6px; }
+  #howto .ht { font-weight: 600; font-size: 15px; }
+  #howto .hf { font-size: 14px; color: #5a5048; }
+  #howtostart { flex: none; min-height: 56px; width: 100%; border: 0; border-radius: 6px; background: #CF593E; color: #F2E5C7; font: 700 20px system-ui, sans-serif; }
+  #pause #howtorow { min-height: 56px; width: 100%; padding: 0 12px; box-sizing: border-box; border: 2px solid #27242C; border-radius: 6px; background: transparent;
+           color: #27242C; font: 600 17px system-ui, sans-serif; text-align: left; }
 </style>
 </head>
 <body>

@@ -21,8 +21,10 @@ export function makeSheet(root, api) {
   };
   const still = sw('stillaim', 'Stop the night while I\u00a0aim', () => api.stillAim(), (v) => api.stillAim(v));
   const snd = sw('soundsw', 'Sound', () => api.sound(), (v) => api.sound(v));
+  const how = document.createElement('button'); how.type = 'button'; how.id = 'howtorow'; how.textContent = 'How to play';
+  how.addEventListener('click', (e) => { e.stopPropagation(); if (api.howto) api.howto(); });
   const lines = document.createElement('div'); lines.className = 'sl';
-  [h, where, go, still, snd, lines].forEach((n) => el.appendChild(n));
+  [h, where, go, how, still, snd, lines].forEach((n) => el.appendChild(n));
   go.addEventListener('click', (e) => { e.stopPropagation(); api.goOn(); });
   // nothing under the sheet hears a touch on it
   for (const t of ['pointerdown', 'pointerup', 'pointermove']) el.addEventListener(t, (e) => { e.stopPropagation(); if (t !== 'pointermove' && api.touched) api.touched(); });

@@ -260,7 +260,7 @@ function drawSkyHand(ctx, S, L, V, h) {
 
 // ---------- the whole screen ----------
 import { becomeP, wobbleOf, glowOf, stubOf, shakeOf } from './anim.js';
-import { drawBoard, drawPieces, drawSlotPiece, drawFinger, drawProp, LIT } from './table3d.js'; // the table in the 3D look: a wooden board and baked pieces
+import { drawBoard, drawPieces, drawSlotPiece, drawFinger, drawProp, drawVisitorSlot, LIT } from './table3d.js'; // the table in the 3D look: a wooden board and baked pieces
 const lerp = (a, b, p) => a + (b - a) * p;
 function posOf(V, id, x, z) {
   const p = V.prev.get(id);
@@ -490,7 +490,8 @@ export function drawScene(ctx, S, L, V) {
   // the one line of words, below the trays
   drawStrip(ctx, S, L, V);
   // the night's number (the flat build has no clock face: it sits at the left of the bottom strip, and on the sky)
-  if (!S.over) { ctx.fillStyle = 'rgba(242,229,199,0.8)'; ctx.font = '600 13px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('Night ' + S.night, 12, L.footY + (L.H - L.footY) / 2); }
+  if (!V.coach) lastCoach = null;
+  if (!S.over && !V.coach) { ctx.fillStyle = 'rgba(242,229,199,0.8)'; ctx.font = '600 13px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('Night ' + S.night, 12, L.footY + (L.H - L.footY) / 2); }
 }
 
 // two tiny clock hands on a small paper dial (ten past ten, so they never read as a letter); `flat` squashes the dial onto the ground
@@ -783,10 +784,42 @@ function drawPreview(ctx, S, L, V, p) {
 }
 // the bottom strip: the one line of words (two lines if it cannot fit between the night's number and the pause button) and
 // the pause button, two bars, left of the speaker
+// The coach line (first night, and the new tool's dusk): an instruction, not a caption. Cream, weight 600, on a soft dark pill,
+// up to two lines, across the strip from its left edge to the pause button (the night's number gives way while it shows).
+let lastCoach = null;
+export function coachBox() { return lastCoach; }
+function coachFit(ctx, text, room) {
+  for (const px of [14, 13, 12, 11]) {
+    ctx.font = '600 ' + px + 'px system-ui, sans-serif';
+    if (ctx.measureText(text).width <= room) return { px, lines: [text] };
+    const w = text.split(' '); let a = '', i = 0;
+    // break after a full stop when the first sentence fits, else at the last word that fits
+    const dot = text.indexOf('. ');
+    if (dot > 0 && ctx.measureText(text.slice(0, dot + 1)).width <= room && ctx.measureText(text.slice(dot + 2)).width <= room) return { px, lines: [text.slice(0, dot + 1), text.slice(dot + 2)] };
+    while (i < w.length && ctx.measureText(a + (a ? ' ' : '') + w[i]).width <= room) a += (a ? ' ' : '') + w[i++];
+    const b = w.slice(i).join(' ');
+    if (a && ctx.measureText(b).width <= room) return { px, lines: [a, b] };
+  }
+  return { px: 11, lines: [text] };
+}
+function drawCoach(ctx, S, L, V) {
+  const x0 = 6, x1 = (V.pauseRect ? V.pauseRect.x : L.W) - 4, padX = 10;
+  const fit = coachFit(ctx, V.coach, x1 - x0 - 2 * padX), lh = fit.px + 4;
+  ctx.font = '600 ' + fit.px + 'px system-ui, sans-serif';
+  const textW = Math.max(...fit.lines.map((t) => ctx.measureText(t).width));
+  const pw = Math.min(x1 - x0, textW + 2 * padX), ph = fit.lines.length * lh + 12;
+  const px = x0, py = L.footY + (L.H - L.footY - ph) / 2;
+  ctx.fillStyle = 'rgba(20,16,14,0.78)'; ctx.strokeStyle = 'rgba(242,229,199,0.22)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(px, py, pw, ph, ph / 2 > 18 ? 14 : ph / 2) : ctx.rect(px, py, pw, ph); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#F2E5C7'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  fit.lines.forEach((t, i) => ctx.fillText(t, px + padX, py + 6 + lh * (i + 0.5)));
+  lastCoach = { text: V.coach, lines: fit.lines, px: fit.px, pill: [px, py, pw, ph], textW, room: x1 - x0 - 2 * padX, strip: [L.footY, L.H] };
+}
 function drawStrip(ctx, S, L, V) {
   const W = L.W, mid = L.footY + (L.H - L.footY) / 2;
   ctx.save();
-  if (V.footLine) {
+  if (V.coach) drawCoach(ctx, S, L, V);
+  else if (V.footLine) {
     ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = V.hold !== null && V.hold !== undefined ? 'rgba(242,229,199,0.95)' : 'rgba(242,229,199,0.55)';
     const x0 = S.over ? 12 : 70, x1 = V.pauseRect ? V.pauseRect.x - 4 : W - 12, room = x1 - x0, cx = (x0 + x1) / 2;
@@ -1181,4 +1214,76 @@ function newTool(ctx, S, L, V, col, night) {
   ctx.fillStyle = `rgba(231,185,67,${k * fade})`; ctx.fillRect(col * L.cw + 3, L.toolY + 3, L.cw - 6, L.tray - 6);
   ctx.strokeStyle = `rgba(231,185,67,${0.85 * fade})`; ctx.lineWidth = 2; ctx.strokeRect(col * L.cw + 3.5, L.toolY + 3.5, L.cw - 7, L.tray - 7);
   ctx.restore();
+}
+
+// ---------- How to play: the card's four pictures, drawn with the game's own drawing ----------
+// n 1 to 4; (w, h) the picture's size in css px. The baked pieces where the 3D look is on (TOYWIN, from the last frame), else the
+// flat forms. Returns true when every piece came out baked or flat as wanted (false: a baked piece is still being made).
+const HT = {
+  pot: { id: 1, fam: 'Tuber', lineage: [['Tuber', '']], traits: [], mark: 2, fix: null },
+  fish: { id: 2, fam: 'Fish', lineage: [['Fish', '']], traits: [], mark: 5, fix: null },
+  plant: { id: 3, fam: 'Plant', lineage: [['Fish', ''], ['Plant', '']], traits: [], mark: 5, fix: null },
+  walker: { id: 4, fam: 'Walker', lineage: [['Fish', ''], ['Plant', ''], ['Walker', '']], traits: [], mark: 5, fix: null },
+  usher: { id: 1, kind: 'usher', state: 'walk', stack: [1, 2], x: 0, z: 0 },
+};
+function htThing(ctx, t, x, floorY, s) {
+  if (TOYWIN && drawSlotPiece(ctx, TOYWIN, t, x, floorY, s, s * 1.15)) return true;
+  drawForm(ctx, t, x, floorY, s * 0.95, t.fam === 'Walker' ? 0.6 : 0); return !TOYWIN;
+}
+function htArrow(ctx, x0, y0, x1, y1, bend, col) {
+  const mx = (x0 + x1) / 2, my = (y0 + y1) / 2 - bend;
+  ctx.save(); ctx.strokeStyle = col || 'rgba(242,229,199,0.85)'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke(); ctx.setLineDash([]);
+  const a = Math.atan2(y1 - my, x1 - mx), k = 8;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - k * Math.cos(a - 0.5), y1 - k * Math.sin(a - 0.5)); ctx.moveTo(x1, y1); ctx.lineTo(x1 - k * Math.cos(a + 0.5), y1 - k * Math.sin(a + 0.5)); ctx.stroke();
+  ctx.restore();
+}
+export function drawHowto(ctx, n, w, h, now) {
+  ctx.save();
+  // the dark wood of the table under every picture
+  const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#4c321e'); g.addColorStop(1, '#2a1d15');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  const s = Math.min(w / 4.2, h / 2.1), floor = h * 0.86;
+  let done = true;
+  if (n === 1) {
+    // the sack, a potato in an arc, a tall visitor
+    ctx.save(); ctx.translate(w * 0.17, floor - s * 0.45);
+    if (!(TOYWIN && drawProp(ctx, TOYWIN, 1, 0, 0.5 * s, s * 1.04, s * 1.12))) {
+      if (TOYWIN) done = false;
+      ctx.beginPath(); ctx.moveTo(-0.32 * s, 0.4 * s); ctx.quadraticCurveTo(-0.45 * s, -0.1 * s, -0.2 * s, -0.25 * s); ctx.lineTo(0.2 * s, -0.25 * s); ctx.quadraticCurveTo(0.45 * s, -0.1 * s, 0.32 * s, 0.4 * s); ctx.closePath();
+      ctx.fillStyle = '#B79C72'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    ctx.restore();
+    const vx = w * 0.8;
+    htArrow(ctx, w * 0.25, floor - s * 1.0, vx - s * 0.3, floor - s * 1.25, h * 0.38);
+    const p = ((now || 0) / 1600) % 1, ax = lerp(w * 0.25, vx - s * 0.3, p), ay = floor - s * 1.0 + (floor - s * 1.25 - (floor - s * 1.0)) * p - 4 * p * (1 - p) * h * 0.19;
+    if (!htThing(ctx, HT.pot, ax, ay + s * 0.22, s * 0.45)) done = false;
+    if (!(TOYWIN && drawVisitorSlot(ctx, TOYWIN, HT.usher, vx, floor, s * 1.1, h * 0.84))) { if (TOYWIN) done = false; drawUsher(ctx, HT.usher, vx, floor, Math.min(s * 0.95, h * 0.45), 0.4, 0, false); }
+  } else if (n === 2) {
+    // a Fish, an arrow, a Plant, an arrow, a Plant on legs
+    const xs = [w * 0.15, w * 0.5, w * 0.85], k = Math.min(s, w * 0.2);
+    [HT.fish, HT.plant, HT.walker].forEach((t, i) => { if (!htThing(ctx, t, xs[i], floor, k)) done = false; });
+    htArrow(ctx, xs[0] + k * 0.45, floor - k * 0.45, xs[1] - k * 0.5, floor - k * 0.45, 8);
+    htArrow(ctx, xs[1] + k * 0.45, floor - k * 0.45, xs[2] - k * 0.5, floor - k * 0.45, 8);
+  } else if (n === 3) {
+    // a Thing on legs at the window, the sill lit, a finger tapping it
+    const sy = h * 0.62, sh = Math.max(10, h * 0.12);
+    ctx.fillStyle = '#dcaa66'; ctx.fillRect(0, 0, w, sy - sh / 2);
+    const k0 = 0.5 + 0.5 * Math.sin((now || 0) / 260);
+    ctx.fillStyle = '#8a6038'; ctx.fillRect(0, sy - sh / 2, w, sh);
+    ctx.fillStyle = `rgba(231,185,67,${0.35 + 0.35 * k0})`; ctx.fillRect(0, sy - sh / 2, w, sh);
+    ctx.strokeStyle = 'rgba(231,185,67,0.95)'; ctx.lineWidth = 2; ctx.strokeRect(1, sy - sh / 2, w - 2, sh);
+    if (!htThing(ctx, HT.walker, w * 0.36, sy - sh / 2 + 2, Math.min(s, h * 0.5))) done = false;
+    const tap = Math.sin((now || 0) / 220) > 0 ? 0 : 6;
+    drawFingertip(ctx, w * 0.72, sy - sh * 0.1 - tap, Math.max(10, s * 0.32), 1);
+  } else {
+    // a shelf square with that Thing in it, an arc going out
+    const sw = Math.min(w * 0.36, h * 0.62), sx = w * 0.1, sy = h - sw - h * 0.06;
+    ctx.fillStyle = '#38261a'; ctx.fillRect(sx, sy, sw, sw);
+    ctx.strokeStyle = 'rgba(242,229,199,0.6)'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.strokeRect(sx + 1, sy + 1, sw - 2, sw - 2); ctx.setLineDash([]);
+    if (!htThing(ctx, HT.walker, sx + sw / 2, sy + sw * 0.9, sw * 0.78)) done = false;
+    htArrow(ctx, sx + sw * 0.8, sy + sw * 0.1, w * 0.9, h * 0.22, h * 0.32);
+  }
+  ctx.restore();
+  return done;
 }

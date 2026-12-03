@@ -128,3 +128,10 @@ export function drawProp(ctx, win, sel, x, footY, maxW, maxH, a, bent, alpha) {
   return true;
 }
 export { cellRect };
+// a visitor as a standing piece fitted in a box (the How to play card). Returns false if its picture is not made yet.
+export function drawVisitorSlot(ctx, win, v, cx, floorY, maxW, maxH) {
+  const m = win.miniVisitor(v); if (!m) return false;
+  const k = Math.min(maxW / m.w, maxH / m.h);
+  stand(ctx, m, cx + (m.ax - m.w / 2) * k, floorY, k, 1);
+  return true;
+}
