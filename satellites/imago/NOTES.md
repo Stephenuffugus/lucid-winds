@@ -1384,3 +1384,18 @@ plain and sit on the breath.
   Reads well. Wrong: nothing on the token says Bent except a second set of lines, small at tray size.
 - The play.mjs still `n5-drag-preview` caught the drag half way (the puck still in the window): its moves are coalesced into frames;
   the test now waits two frames before reading.
+
+## Proof (night five, 3 Dec 2026)
+- `node test/sim.mjs` 128 passed, 0 failed (106 before; 22 new N5 cases: the command and its checks, the line, not a throw, the
+  contact once per gust, walking onto a gust, Salt, each of the six rows, Rooting, no Wind stub, the Lifeboat's sail, The Weather's
+  gusts and tell, the weathervane, the Bent breath, the schedule, dawn, the save, the page's direction rule, panel words).
+  `node test/score.mjs` 24 passed.
+- `node test/fuzz.mjs 60`: 60 seeds, 0 failed (every third seed a fresh plain on nights five and six, the rest nights one to five;
+  the random player also blows): gust 3315, wind 7439, glide/landed 6984, gustHit 749, whistle 499, addresses 44, sail 13,
+  weatherTell 1269. 1828 s.
+- `ONLY_N5=1 ONLY_SIZE=412x915 IMAGO_QS='&flat=1' BASE=http://127.0.0.1:8997/ node test/play.mjs`: 11 passed, 0 failed (the breath by
+  tap with a drag up the table, the preview's line, a Rolling Spud into The Weather which lays, put back, not a throw; a save and
+  return in the middle of night five; the breath by drag from its token, its preview, a Runaway Button).
+- `ONLY_SIZE=390x844 IMAGO_QS='&flat=1' BASE=... node test/play.mjs`: the whole suite at one size, night five's block after night
+  four, 87 passed, 0 failed. 360x640 was not run (the lock was busy with other builders' jobs).
+- `tools/week.mjs 3`: five nights (above). Stills: `tools/n5shots.mjs` into `lw-drafts/imago/n5/`.

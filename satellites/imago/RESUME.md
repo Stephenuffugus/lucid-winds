@@ -7,8 +7,8 @@
   (nights 6 and 7 replay it); SCHEMA 6; coach line for night five; flat pictures and panel words.
 - **Not built:** the chimney (night five's second tool in the handoff), the Long Wrist, packing at dawn. 3D window knows none of it.
 - **Proved:** `node test/sim.mjs` 128 (106 before); score 24; `ONLY_N5=1 ONLY_SIZE=412x915 IMAGO_QS='&flat=1' BASE=... node test/play.mjs`
-  11 passed (tap gust, drag gust, a Spud into The Weather, save and return); the full play.mjs (the night-five block runs after night
-  four) was NOT run whole: it is over the four minute lock; FUZZ_LINE. Stills in `lw-drafts/imago/n5/` (looked at; NOTES "Night five").
+  11 passed (tap gust, drag gust, a Spud into The Weather, save and return); `ONLY_SIZE=390x844 ... node test/play.mjs` (the whole suite at one size, night
+  five reached through nights one to four) 87 passed, 0 failed; 360x640 not run this time; `node test/fuzz.mjs 60` 60 seeds by five nights 0 failed (30 min). Stills in `lw-drafts/imago/n5/` (looked at; NOTES "Night five").
 - **Read first:** NOTES "Night five" (decisions 1 to 11, "For the 3D window (night five)", the bots' table).
 
 # How to play (the how-to builder, 3 Dec 2026, 15:13 to 15:45 UTC). Branch `imago-howto`, never pushed.
