@@ -125,6 +125,19 @@ export function makeWindow3D(root, before) {
     return v.state === 'husk' ? miniOf('husk', { kind: 3, n: 0 }) : miniOf('u' + Math.max(1, v.stack.length), { kind: 2, n: Math.max(1, v.stack.length) });
   }
 
+  // What stands nearest a point of the window (css pixels), by this camera: for a tap. The flat window's own sums do not fit here.
+  function pick(S, px, py, radius) {
+    let best = null, bd = radius;
+    const see = (x, y, z, obj, grow) => { const p = project(x, y, z), d = Math.hypot(p[0] - px, p[1] - py) / grow; if (p[2] > 0 && d < bd) { bd = d; best = obj; } };
+    for (const id of S.thingIds) {
+      const t = S.things[id]; if (t.owner.k !== 'world') continue;
+      if (t.fix && t.fix.cells && t.fix.cells.length) { for (const c of t.fix.cells) see(((c % 7) + 0.5 - 3.5) * 8, 3, (Math.trunc(c / 7) + 0.5) * 8, { thing: id }, 1); }
+      else see(wx(t.x), t.mode === 'walk' ? 5 : 3, wz(t.z), { thing: id }, 1);
+    }
+    for (const vid of S.visitorIds) { const v = S.visitors[vid]; if (v.state === 'walk' || v.state === 'husk') { see(wx(v.x), 12, wz(v.z), { visitor: vid }, 1.5); see(wx(v.x), 4, wz(v.z), { visitor: vid }, 1.2); } }
+    return best;
+  }
+
   const hands = []; // yesterday's hands reaching in: { cell, at (the tick its throw falls), rehearsal, roof, night }
   let fedAt = 0; // the newest clock a tick handed us: a frame's own clock can run behind it, and must never draw the past
   function feed(S, events, now) {
@@ -253,7 +266,10 @@ export function makeWindow3D(root, before) {
     ring.fill(0);
     V.anim.rings.slice(-4).forEach((r, i) => { const o = i * 4; ring[o] = ((r.cell % 7) + 0.5 - 3.5) * 8; ring[o + 1] = (Math.trunc(r.cell / 7) + 0.5) * 8; ring[o + 2] = Math.max(0.001, (now - r.t0) / 600); ring[o + 3] = r.soft ? 1 : 0; });
     const d = V.drag;
-    const aim = d && d.active && d.cell >= 0 ? [((d.cell % 7) + 0.5 - 3.5) * 8, (Math.trunc(d.cell / 7) + 0.5) * 8, 1, 0] : [0, 0, 0, 0];
+    // what the landing will cover, by the rules' own sizes: generations 3 to 5 a plus of five, 6 and up three by three; the lamp three by three, or its row when Bent
+    const gen = d && d.thing ? (d.thing.gen || 1) : 1;
+    const shape = !d ? 0 : d.from === 'lamp' ? (S.lamp && S.lamp.bent ? 3 : 2) : gen >= 6 ? 2 : gen >= 3 ? 1 : 0;
+    const aim = d && d.active && d.cell >= 0 ? [((d.cell % 7) + 0.5 - 3.5) * 8, (Math.trunc(d.cell / 7) + 0.5) * 8, 1, shape] : [0, 0, 0, 0];
     const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const tk = S.tick + V.alpha;
     gl.uniform2f(UN.res, W, H); gl.uniform4f(UN.vp, 0, 0, W, H); gl.uniform4f(UN.port, 0, 0, 0, 0); gl.uniform1f(UN.time, now / 1000);
@@ -308,5 +324,5 @@ export function makeWindow3D(root, before) {
     frames++;
   }
   function knock(k, ms) { let t = 0; for (const c of (k || 'LSS')) { const dd = c === 'L' ? 380 : 180; if (ms < t + dd) { const q = (ms - t) / dd; return q < 0.5 ? Math.sin(q * Math.PI * 2) : 0; } t += dd + 60; } return 0; }
-  return { feed, resize, render, project, cellPoint, canvas: cv, isOff: () => off, shot: () => shot, reshoot: (id) => { seenHome.delete(id); }, stats: () => ({ scale, frames, w: cv.width, h: cv.height, off, minis: minis.size, waiting: mq.length }), debug: dbg, mini, miniVisitor, miniOf, minis, peep: () => P_PORT !== false };
+  return { feed, resize, render, project, cellPoint, canvas: cv, isOff: () => off, shot: () => shot, reshoot: (id) => { seenHome.delete(id); }, stats: () => ({ scale, frames, w: cv.width, h: cv.height, off, minis: minis.size, waiting: mq.length }), debug: dbg, mini, miniVisitor, miniOf, minis, peep: () => P_PORT !== false, pick };
 }

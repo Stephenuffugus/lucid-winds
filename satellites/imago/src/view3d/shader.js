@@ -386,8 +386,13 @@ vec3 ground(vec3 p,float t,out vec3 n){
     }
   }
   // where the thumb is aiming
-  if(uAim.z>.5){vec2 q=x-uAim.xy;float m=max(abs(q.x),abs(q.y));
+  if(uAim.z>.5){vec2 q=x-uAim.xy,aq=abs(q);float m=max(aq.x,aq.y);
     float rim=smoothstep(.22,.08,abs(m-3.8));float fill=1.-smoothstep(3.7,3.8,m);
+    // what it will cover when it lands (uAim.w): 1 a plus of five, 2 three by three, 3 the whole row; never past the board's edge
+    float mf=uAim.w<.5?1e3:uAim.w<1.5?min(max(aq.x-8.,aq.y),max(aq.x,aq.y-8.)):uAim.w<2.5?m-8.:aq.y;
+    float onb=step(-28.,x.x)*step(x.x,28.)*step(0.,x.y)*step(x.y,64.);
+    float ffill=(1.-smoothstep(3.7,3.8,mf))*onb,frim=smoothstep(.2,.07,abs(mf-3.8))*onb;
+    a=mix(a,a*vec3(1.2,1.02,.94)+vec3(.06,.015,0.),ffill*.3);a=mix(a,vec3(.95,.45,.3),frim*.55);
     a=mix(a,vec3(.95,.33,.2),rim*.9);a=mix(a,a*vec3(1.25,1.05,.95)+vec3(.08,.02,0.),fill*.35*(.7+.3*sin(uTime*6.)));}
   // small stones with long shadows
   vec2 cs=x/2.6;vec2 ci2=floor(cs),cf=fract(cs)-.5;float hh=hash1(ci2);

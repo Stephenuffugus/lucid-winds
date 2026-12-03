@@ -99,4 +99,12 @@ export function drawPieces(ctx, S, L, V, items, flat) {
     }
   }
 }
+// a Thing waiting in a slot of the shelf: the same baked picture, fitted to the slot, standing on its floor.
+// Returns false if its picture is not made yet (the caller then draws the flat form).
+export function drawSlotPiece(ctx, win, t, cx, floorY, maxW, maxH) {
+  const m = win.mini(t); if (!m) return false;
+  const k = Math.min(maxW / m.w, maxH / m.h);
+  stand(ctx, m, cx + (m.ax - m.w / 2) * k, floorY, k, 1);
+  return true;
+}
 export { cellRect };
