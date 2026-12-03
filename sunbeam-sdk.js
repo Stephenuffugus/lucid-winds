@@ -38,11 +38,22 @@
  *   into this file so host games never see it. Host pages do NOT call
  *   firebase.initializeApp themselves; Sunbeam.init does that.
  *
- * AUTO-LOADING
- *   If window.firebase is not present, the SDK lazy-loads the Firebase
- *   compat scripts (app + auth + functions + firestore) from gstatic.com
- *   on first use. Total cold-start cost: ~250 KB gzipped, served from
- *   Google's CDN with long-tail caching.
+ * AUTO-LOADING (lazy since 2.2.0, 2026-12-03)
+ *   NO ACCOUNT TRAFFIC BEFORE THE FIRST TOUCH. A page that only
+ *   loads and calls init() makes no request to any Firebase or Google
+ *   address: init() reads only this device (localStorage + the Firebase
+ *   IndexedDB session store, opened read-only and never created) and
+ *   resolves at once. The Firebase compat scripts (~250 KB gzipped) are
+ *   loaded by _wake() on the first touch, click or key press on the page
+ *   (once, quietly), or sooner if the game asks for something that needs
+ *   the account: earn, balance, claim, mintPlant, the sign-in helpers, or
+ *   Sunbeam.wake(). Also on load when this tab is coming back from a Google
+ *   sign-in by redirect (and only then). A player with a session on this device waits for the wake
+ *   inside earn() so the earn still goes to the server; an anonymous
+ *   player's earn lands in the local bucket at once while the wake runs
+ *   behind it, and auto-claim moves it up if a session turns up.
+ *   Before the wake, snapshots report signedIn/uid from the stored session
+ *   and awake:false; confirmed is the last balance this device saw.
  *
  * RATE LIMITS (client-side guards on the anon path; server enforces too)
  *   per-call:     1..200
@@ -88,7 +99,7 @@
     });
   })();
 
-  var VERSION = '2.1.0';   // 2.1.0 (2026-08-01) adds the shared share card
+  var VERSION = '2.2.0';   // 2.2.0 (2026-12-03) asleep until the first touch; 2.1.0 (2026-08-01) the shared share card
 
   // ── Bundled Firebase config (public; only identifies the project) ──
   var FIREBASE_CONFIG = {
@@ -121,6 +132,18 @@
   var KEY_PENDING = 'sws_pending_sunbeams';
   var KEY_ANON_ID = 'sws_sunbeam_anon_id';
   var KEY_CONFIRMED_CACHE = 'sws_sunbeam_confirmed_cache';
+  // No session note of our own: the only record of "signed in on this device"
+  // is Firebase's own store, which every copy of this file (old ones served by
+  // a game's service worker included) reads and writes the same way. A note of
+  // our own could say "signed in" after an old copy signed the player out.
+  // Our mark that THIS tab left for a Google sign-in by redirect (sessionStorage,
+  // set just before leaving, cleared once the sign-in is finished).
+  var KEY_REDIRECT_MARK = 'sws_sunbeam_redirect';
+  var REDIRECT_MARK_MAX_MS = 30 * 60000;
+  var APP_NAME = 'sunbeam-sdk';
+  // Where Firebase itself keeps the session for this app.
+  var FB_USER_KEY = 'firebase:authUser:' + FIREBASE_CONFIG.apiKey + ':' + APP_NAME;
+  var FB_REDIRECT_KEY = 'firebase:pendingRedirect:' + FIREBASE_CONFIG.apiKey + ':' + APP_NAME;
 
   // ── Internal state ──
   var _gameId = null;
@@ -135,6 +158,9 @@
   var _mintFn = null;
   var _listeners = [];
   var _autoClaimInFlight = false;
+  var _hint = null;          // { uid } when this device holds a session; null otherwise
+  var _awake = false;        // Firebase loaded and first auth state known
+  var _wakePromise = null;
 
   function _now(){ return Date.now(); }
   function _dayBucket(ms){ return Math.floor(ms / 86400000); }
@@ -211,11 +237,64 @@
     return {
       confirmed: conf.balance || 0,
       pending: pending,
-      uid: (_auth && _auth.currentUser) ? _auth.currentUser.uid : null,
-      signedIn: !!(_auth && _auth.currentUser),
+      uid: _awake ? ((_auth && _auth.currentUser) ? _auth.currentUser.uid : null) : (_hint ? _hint.uid : null),
+      signedIn: _awake ? !!(_auth && _auth.currentUser) : !!_hint,
+      awake: _awake,
       gameId: _gameId
     };
   }
+
+  // ── Stored session hint: this device only, never the network ──
+  function _hintFromLocal(){
+    var f = _safeGet(FB_USER_KEY);     // Firebase's localStorage fallback persistence
+    if (f && typeof f.uid === 'string' && f.uid) return { uid: f.uid };
+    return null;
+  }
+  // Firebase's default web persistence is IndexedDB. Open it WITHOUT creating
+  // it: on a device that never signed in, onupgradeneeded fires and we abort,
+  // so no empty database is left for Firebase to trip over later.
+  function _hintFromIdb(){
+    return new Promise(function(resolve){
+      var done = false;
+      var fin = function(v){ if (!done) { done = true; resolve(v || null); } };
+      setTimeout(function(){ fin(null); }, 1500);
+      try {
+        if (!global.indexedDB) return fin(null);
+        var req = global.indexedDB.open('firebaseLocalStorageDb');
+        req.onupgradeneeded = function(){ try { req.transaction.abort(); } catch(e){} fin(null); };
+        req.onerror = function(){ fin(null); };
+        req.onblocked = function(){ fin(null); };
+        req.onsuccess = function(){
+          var db = req.result;
+          try {
+            if (!db.objectStoreNames.contains('firebaseLocalStorage')) { db.close(); return fin(null); }
+            var g = db.transaction('firebaseLocalStorage', 'readonly').objectStore('firebaseLocalStorage').get(FB_USER_KEY);
+            g.onsuccess = function(){
+              var r = g.result, v = r && r.value;
+              try { db.close(); } catch(e){}
+              fin((v && typeof v.uid === 'string' && v.uid) ? { uid: v.uid } : null);
+            };
+            g.onerror = function(){ try { db.close(); } catch(e){} fin(null); };
+          } catch(e){ try { db.close(); } catch(e2){} fin(null); }
+        };
+      } catch(e){ fin(null); }
+    });
+  }
+  function _readHint(){
+    var h = _hintFromLocal();
+    if (h) return Promise.resolve(h);
+    return _hintFromIdb();
+  }
+  function _redirectPending(){
+    try {
+      if (!global.sessionStorage) return false;
+      var m = parseInt(sessionStorage.getItem(KEY_REDIRECT_MARK) || '0', 10);
+      if (m && _now() - m < REDIRECT_MARK_MAX_MS) return true;
+      return !!sessionStorage.getItem(FB_REDIRECT_KEY);   // Firebase's own flag, same meaning
+    } catch(e){ return false; }
+  }
+  function _markRedirect(){ try { sessionStorage.setItem(KEY_REDIRECT_MARK, String(_now())); } catch(e){} }
+  function _clearRedirect(){ try { sessionStorage.removeItem(KEY_REDIRECT_MARK); } catch(e){} }
 
   // ── Lazy-load Firebase compat from gstatic if not already loaded ──
   function _loadScript(src){
@@ -229,6 +308,11 @@
   }
 
   function _ensureFirebaseCompat(){
+    // Our stand-in (see _installDeferredApp) gives way to the real thing.
+    if (global.firebase && global.firebase.__swsDeferred) {
+      try { delete global.firebase; } catch(e){}
+      if (global.firebase) global.firebase = undefined;
+    }
     if (global.firebase && typeof global.firebase.initializeApp === 'function'
         && typeof global.firebase.auth === 'function'
         && typeof global.firebase.functions === 'function'
@@ -357,61 +441,170 @@
     });
   }
 
-  // ── Public: init ──
-  function init(opts){
-    opts = opts || {};
-    if (_initialized) return _initPromise || Promise.resolve(_snapshotSync());
-    if (typeof opts.gameId !== 'string' || !opts.gameId) {
-      return Promise.reject(_err('invalid-argument', 'init({gameId}) requires a string gameId.'));
-    }
-    _gameId = opts.gameId.slice(0, 32);
-
-    _initPromise = _ensureFirebaseCompat().then(function(fb){
+  // ── Wake: load Firebase and learn the auth state. The ONLY place that
+  // touches the network for the account. Called on the first action that
+  // needs it, never from init(). Resolves (never rejects) with true when
+  // awake, false when Firebase could not be reached; a later action retries.
+  function _wake(){
+    if (_awake) return Promise.resolve(true);
+    if (_wakePromise) return _wakePromise;
+    _wakePromise = _ensureFirebaseCompat().then(function(fb){
       _firebase = fb;
       // initializeApp is idempotent only if the same name. Use a SDK-specific app name to avoid clobbering host pages that may also use Firebase.
-      var appName = 'sunbeam-sdk';
       var app;
       try {
-        app = _firebase.app(appName);
+        app = _firebase.app(APP_NAME);
       } catch (e) {
-        app = _firebase.initializeApp(FIREBASE_CONFIG, appName);
+        app = _firebase.initializeApp(FIREBASE_CONFIG, APP_NAME);
       }
       _auth = _firebase.auth(app);
       _functions = _firebase.functions(app);
-      try { _functions = _firebase.app(appName).functions(FUNCTIONS_REGION) || _functions; } catch(e){}
+      try { _functions = _firebase.app(APP_NAME).functions(FUNCTIONS_REGION) || _functions; } catch(e){}
       _firestore = _firebase.firestore(app);
       _earnFn = _functions.httpsCallable('earnHashes');
       _claimFn = _functions.httpsCallable('claimPending');
       _mintFn = _functions.httpsCallable('mintPlant');
 
-      _auth.onAuthStateChanged(function(user){
-        _emit('auth');
-        if (user) {
-          _refreshConfirmed().then(_maybeAutoClaim).then(function(r){
-            if (r) _emit('claim');
-          });
-        }
-      });
-
-      _initialized = true;
-
       return new Promise(function(resolve){
-        // Wait for first auth state resolve (signed-in or not) before reporting ready
-        var unsub = _auth.onAuthStateChanged(function(user){
-          try { unsub(); } catch(e){}
-          var refresh = user ? _refreshConfirmed() : Promise.resolve(null);
-          refresh.then(function(){
-            resolve({
-              ready: true,
-              signedIn: !!user,
-              uid: user ? user.uid : null,
-              gameId: _gameId,
-              version: VERSION,
-              anonId: _getOrCreateAnonId()
+        var first = true;
+        // Back from a Google sign-in by redirect: Firebase finishes it while it
+        // starts up; asking for the result makes sure, then the mark goes.
+        if (_redirectPending()) {
+          try { _auth.getRedirectResult().then(_clearRedirect, _clearRedirect); } catch(e){ _clearRedirect(); }
+        }
+        _auth.onAuthStateChanged(function(user){
+          _hint = user ? { uid: user.uid } : null;
+          if (first) {
+            // Wait for first auth state resolve (signed-in or not) before reporting awake
+            first = false;
+            var refresh = user ? _refreshConfirmed() : Promise.resolve(null);
+            refresh.then(function(){
+              _awake = true;
+              resolve(true);
+              _flushAwakeWaiters();
+              _emit('auth');
+              if (user) _maybeAutoClaim().then(function(r){ if (r) _emit('claim'); });
             });
-          });
+            return;
+          }
+          _emit('auth');
+          if (user) {
+            _refreshConfirmed().then(_maybeAutoClaim).then(function(r){
+              if (r) _emit('claim');
+            });
+          }
         });
       });
+    }).then(null, function(){
+      _wakePromise = null;   // offline or blocked: stay asleep, try again next action
+      return false;
+    });
+    return _wakePromise;
+  }
+
+  // Callers that must not START a wake, only follow one (the deferred app).
+  var _awakeWaiters = [];
+  function _whenAwake(){
+    if (_awake) return Promise.resolve();
+    return new Promise(function(r){ _awakeWaiters.push(r); });
+  }
+  function _flushAwakeWaiters(){
+    var w = _awakeWaiters; _awakeWaiters = [];
+    for (var i = 0; i < w.length; i++) { try { w[i](); } catch(e){} }
+  }
+
+  // ── The first touch wakes the wallet ──
+  // Once, on the first pointer, touch or key press anywhere on the page, so the
+  // wallet is awake (or seconds from it) before a player can reach a sign-in
+  // button. Passive and capture: it never delays, blocks or sees anything the
+  // game does with the event. A page that never calls init() never arms it.
+  var _touchArmed = false;
+  function _armTouchWake(){
+    if (_touchArmed || _awake) return;
+    _touchArmed = true;
+    try {
+      var ua = global.navigator && navigator.userActivation;
+      if (ua && ua.hasBeenActive) { _wake(); return; }   // init came after a touch already
+    } catch(e){}
+    var evs = ['pointerdown', 'touchstart', 'mousedown', 'keydown'];
+    var opts = { capture: true, passive: true };
+    var fire = function(){
+      for (var i = 0; i < evs.length; i++) { try { global.removeEventListener(evs[i], fire, opts); } catch(e){} }
+      _wake();
+    };
+    for (var i = 0; i < evs.length; i++) { try { global.addEventListener(evs[i], fire, opts); } catch(e){} }
+  }
+
+  // ── A stand-in for games that read the SDK's Firebase app themselves ──
+  // stream-hop pulls its cloud save with firebase.app('sunbeam-sdk') 1.2 s
+  // after load and never asks again. With the wallet asleep that found no
+  // app and the save was never pulled (nor pushed) that session. For those
+  // games only, until the wallet wakes, window.firebase is this stand-in: its
+  // calls WAIT for the wake (they never start one), then run on the real app.
+  // So the pull happens the moment the first touch has woken the wallet.
+  // Only the calls those games make exist here; anything else throws exactly
+  // like a missing Firebase app, which those games already catch.
+  var DEFERRED_APP_GAMES = { streamhop: 1 };
+  function _installDeferredApp(){
+    if (!DEFERRED_APP_GAMES[_gameId] || global.firebase || _awake) return;
+    var later = function(fn){
+      return _whenAwake().then(function(){ return fn(_firebase.app(APP_NAME)); });
+    };
+    var docOf = function(c, id){
+      return {
+        get: function(){ return later(function(a){ return a.firestore().collection(c).doc(id).get(); }); },
+        set: function(d, o){ return later(function(a){ return a.firestore().collection(c).doc(id).set(d, o); }); },
+        onSnapshot: function(next, err){
+          var un = null, dead = false;
+          later(function(a){ if (!dead) un = a.firestore().collection(c).doc(id).onSnapshot(next, err); })
+            .then(null, function(e){ if (typeof err === 'function') err(e); });
+          return function(){ dead = true; if (un) un(); };
+        }
+      };
+    };
+    var app = {
+      name: APP_NAME,
+      firestore: function(){ return { collection: function(c){ return { doc: function(id){ return docOf(c, id); } }; } }; },
+      functions: function(region){ return { httpsCallable: function(n){ return function(d){
+        return later(function(a){ return a.functions(region).httpsCallable(n)(d); }); }; } }; }
+    };
+    global.firebase = {
+      __swsDeferred: true,
+      app: function(n){ if (n === APP_NAME) return app; throw _err('app/no-app', 'No Firebase App ' + n); }
+    };
+  }
+
+  // ── Public: wake ── for a game opening a wallet or account screen.
+  function wake(){
+    if (!_initialized) return Promise.reject(_err('not-initialized', 'Call Sunbeam.init({gameId}) first.'));
+    return _wake().then(function(){ return _snapshotSync(); });
+  }
+
+  // ── Public: init ── reads this device only; no network (see AUTO-LOADING).
+  function init(opts){
+    opts = opts || {};
+    if (_initPromise) return _initPromise;
+    if (typeof opts.gameId !== 'string' || !opts.gameId) {
+      return Promise.reject(_err('invalid-argument', 'init({gameId}) requires a string gameId.'));
+    }
+    _gameId = opts.gameId.slice(0, 32);
+
+    _installDeferredApp();
+    _initPromise = _readHint().then(function(h){
+      if (!_awake) _hint = h;
+      _initialized = true;
+      _armTouchWake();
+      if (_redirectPending()) _wake();     // also done at load, below; harmless twice
+      var sn = _snapshotSync();
+      return {
+        ready: true,
+        signedIn: sn.signedIn,
+        uid: sn.uid,
+        gameId: _gameId,
+        version: VERSION,
+        anonId: _getOrCreateAnonId(),
+        awake: _awake
+      };
     });
     return _initPromise;
   }
@@ -446,6 +639,19 @@
       }
     } catch (e) {}
 
+    if (!_awake) {
+      // A session on this device: wait for the wake so the earn reaches the
+      // server exactly as before. If the wake fails it falls to the local
+      // bucket below, which auto-claim moves up later. No session: credit the
+      // local bucket now and wake behind it (a session the hint missed is
+      // found there and the bucket is claimed).
+      if (_hint) return _wake().then(function(){ return _earnNow(amount, src); });
+      _wake();
+    }
+    return _earnNow(amount, src);
+  }
+
+  function _earnNow(amount, src){
     // ── FLEET-WIDE daily earn cap (shared dailyBucket across all same-origin
     // games) — clamp BEFORE the signed-in/anon split so both paths are bound. ──
     var _gp = _readPending();
@@ -521,6 +727,14 @@
   // ── Public: balance ──
   function balance(opts){
     if (!_initialized) return Promise.reject(_err('not-initialized', 'Call Sunbeam.init({gameId}) first.'));
+    if (!_awake) {
+      return _wake().then(function(ok){
+        if (ok) return balance(opts);
+        // Could not reach the account: the last balance this device saw for
+        // a session, never a made-up number.
+        return { confirmed: _hint ? (_readConfirmedCache().balance || 0) : 0, pending: _readPending().amount };
+      });
+    }
     var pendingNow = _readPending().amount;
     if (!_auth || !_auth.currentUser) {
       return Promise.resolve({ confirmed: 0, pending: pendingNow });
@@ -539,6 +753,10 @@
   // ── Public: claim ──
   function claim(){
     if (!_initialized) return Promise.reject(_err('not-initialized', 'Call Sunbeam.init({gameId}) first.'));
+    if (!_awake) return _wake().then(function(ok){
+      if (!ok) throw _err('unavailable', 'The studio account could not be reached.');
+      return claim();
+    });
     if (!_auth || !_auth.currentUser) return Promise.reject(_err('unauthenticated', 'claim() requires a signed-in user.'));
 
     var p = _readPending();
@@ -583,6 +801,10 @@
   // ── Public: mintPlant ──
   function mintPlant(opts){
     if (!_initialized) return Promise.reject(_err('not-initialized', 'Call Sunbeam.init({gameId}) first.'));
+    if (!_awake) return _wake().then(function(ok){
+      if (!ok) throw _err('unavailable', 'The studio account could not be reached.');
+      return mintPlant(opts);
+    });
     if (!_auth || !_auth.currentUser) {
       return Promise.resolve({ ok: false, needSignIn: true, reason: 'sign-in-required' });
     }
@@ -608,25 +830,97 @@
   }
 
   // ── Auth helpers (optional but commonly needed by host pages) ──
+  // The helpers wake first. Google sign-in keeps its pop-up window even when
+  // the wallet is still asleep: while the click's user activation is live, an
+  // empty window is opened at once, inside the click, and Firebase's pop-up is
+  // put into it once the wallet is awake. When the browser refuses even that
+  // window, the redirect fallback runs exactly as it always has.
+  function _popupFeatures(){
+    var w = 500, h = 600, sc = global.screen || {};
+    var top = Math.max(((sc.availHeight || h) - h) / 2, 0), left = Math.max(((sc.availWidth || w) - w) / 2, 0);
+    return 'location=yes,resizable=yes,statusbar=yes,toolbar=no,width=' + w + ',height=' + h + ',top=' + top + ',left=' + left;
+  }
+  function _openHoldingWindow(){
+    try {
+      var nav = global.navigator || {};
+      var ua = String(nav.userAgent || '');
+      // A home screen app on iOS: Firebase opens its pop-up another way there.
+      if (nav.standalone === true && /iP(hone|od|ad)/.test(ua)) return null;
+      if (nav.userActivation && !nav.userActivation.isActive) return null;   // not inside a click
+      var win = global.open('', '_blank', _popupFeatures());
+      if (!win) return null;
+      try {
+        win.document.title = 'Sign in';
+        win.document.body.style.cssText = 'margin:0;background:#0d100c;color:#e8dcc8;font:16px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh';
+        win.document.body.textContent = 'Opening sign in...';
+      } catch(e){}
+      return win;
+    } catch(e){ return null; }
+  }
+  function _closeHolding(win){ try { if (win && !win.closed) win.close(); } catch(e){} }
+  function _googlePopup(provider, holding){
+    if (!holding) return _auth.signInWithPopup(provider);
+    if (holding.closed) return Promise.reject(_err('auth/popup-closed-by-user', 'The sign-in window was closed.'));
+    // Firebase opens its pop-up with window.open; hand it the window we already have.
+    var orig = global.open, used = false, settled = false;
+    var restore = function(){
+      if (global.open === patched) global.open = orig;
+      if (!used) _closeHolding(holding);
+    };
+    var patched = function(url){
+      if (!used && !holding.closed) {
+        used = true; global.open = orig;
+        try { holding.location.replace(url || 'about:blank'); } catch(e){ holding.location.href = url; }
+        return holding;
+      }
+      return orig.apply(global, arguments);
+    };
+    global.open = patched;
+    setTimeout(function(){ if (!settled) restore(); }, 20000);   // never leave it patched
+    var done = function(){ settled = true; restore(); };
+    var pr = _auth.signInWithPopup(provider);
+    pr.then(done, done);
+    return pr;
+  }
+  function _awakeOrFail(){
+    if (!_initialized) return Promise.reject(_err('not-initialized', 'Call Sunbeam.init first.'));
+    return _wake().then(function(ok){
+      if (!ok) throw _err('unavailable', 'The studio account could not be reached.');
+    });
+  }
   function signInWithGoogle(){
     if (!_initialized) return Promise.reject(_err('not-initialized', 'Call Sunbeam.init first.'));
+    if (!_awake) {
+      var holding = _openHoldingWindow();   // now, while the click still counts
+      return _awakeOrFail().then(function(){ return _signInGoogleAwake(holding); },
+        function(e){ _closeHolding(holding); throw e; });
+    }
+    return _signInGoogleAwake(null);
+  }
+  function _signInGoogleAwake(holding){
     var p = new _firebase.auth.GoogleAuthProvider();
     p.addScope('email');
-    return _auth.signInWithPopup(p).catch(function(err){
-      if (err && err.code === 'auth/popup-blocked') return _auth.signInWithRedirect(p);
+    return _googlePopup(p, holding).catch(function(err){
+      if (err && err.code === 'auth/popup-blocked') {
+        _markRedirect();   // so the page we come back to wakes and finishes it
+        return _auth.signInWithRedirect(p);
+      }
       throw err;
     });
   }
   function signInWithEmail(email, password){
     if (!_initialized) return Promise.reject(_err('not-initialized', 'Call Sunbeam.init first.'));
+    if (!_awake) return _awakeOrFail().then(function(){ return signInWithEmail(email, password); });
     return _auth.signInWithEmailAndPassword(email, password);
   }
   function createAccount(email, password){
     if (!_initialized) return Promise.reject(_err('not-initialized', 'Call Sunbeam.init first.'));
+    if (!_awake) return _awakeOrFail().then(function(){ return createAccount(email, password); });
     return _auth.createUserWithEmailAndPassword(email, password);
   }
   function signOut(){
     if (!_initialized) return Promise.reject(_err('not-initialized', 'Call Sunbeam.init first.'));
+    if (!_awake) return _awakeOrFail().then(signOut);
     return _auth.signOut();
   }
 
@@ -832,10 +1126,15 @@
   _installShareCard();
   _armShareCard();
 
+  // Coming back from a Google sign-in by redirect: wake now, with no touch, so
+  // the sign-in completes. Only then; every other load stays asleep.
+  if (_redirectPending()) _wake();
+
   // ── Export ──
   global.Sunbeam = {
     VERSION: VERSION,
     init: init,
+    wake: wake,
     earn: earn,
     balance: balance,
     claim: claim,
