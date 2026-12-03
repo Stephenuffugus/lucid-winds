@@ -21,7 +21,7 @@ var SF_NAME = {
 <meta name="theme-color" content="#0b1424">
 <meta name="description" content="Fold paper into a wedge, snip it, and watch a snowflake open. Hang it in a winter window, print it, or send it to someone as a link.">
 <title>Snip-A-Flake</title>
-<link rel="manifest" href="./manifest.webmanifest?v=20261202k">
+<link rel="manifest" href="./manifest.webmanifest?v=20261203a">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <style>
@@ -150,6 +150,25 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
 #flakeSub{margin:-6px 0 12px;color:var(--dim);font-size:14px}
 #delAsk p{color:var(--frost);font-size:16px}
 @media (max-height:680px){header{min-height:52px;padding-top:2px}.t{min-height:52px}#hint{font-size:14px}}
+/* BIG SCREENS (3 Dec). A phone (under 600 px wide) never meets these rules. A tablet or a computer uses the whole
+   screen: the paper grows to the free height or width (layout), the sheets are centred cards, and on a screen wider
+   than tall the buttons stand in a rail at the right of the paper so the paper keeps the full height. */
+@media (min-width:600px){
+  .app{max-width:none}
+  .veil{align-items:center;padding:24px}
+  .sheet{max-width:560px;border:1px solid var(--line);border-radius:18px;padding-bottom:14px;max-height:100%}
+  /* the Scissors sheet stays low: its preview is drawn on the paper above it */
+  #sizeV{align-items:flex-end}
+  .tools{width:min(100%,640px);margin:0 auto}
+  #cutTools{width:min(100%,max(500px,var(--pw,560px)));position:relative;left:var(--pwx,0px)}
+}
+@media (min-width:600px) and (orientation:landscape) and (min-height:480px){
+  .app{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
+  header{grid-column:1/-1}
+  #stage{grid-column:1;grid-row:2}
+  .tools,#cutTools,#winTools,#albTools,#revTools,#strTools{grid-column:2;grid-row:2;width:auto;margin:0;left:0;grid-template-columns:92px;align-content:center;gap:8px;padding:8px 12px calc(8px + var(--sb)) 4px}
+  header{padding-right:16px}
+}
 </style>
 </head>
 <body>
@@ -1420,10 +1439,18 @@ function layout() {
   /* room around the paper: a cut may start just off its edge (the first guide does) */
   var mg = g.lin ? 30 : 46;
   mnx -= mg; mxx += mg; mny -= mg * 0.5; mxy += mg;
-  var s = Math.min((bot - top) / (mxy - mny), (right - left) / (mxx - mnx), 1.7);
+  /* 1.7 kept the paper at its old size on any screen; a phone never comes near it (390 wide: 0.51). A big screen lets the
+     paper fill the free height or width, whichever runs out first (3 Dec) */
+  var s = Math.min((bot - top) / (mxy - mny), (right - left) / (mxx - mnx), 4);
   var ax = (left + right) / 2 - s * (mnx + mxx) / 2, ay = (top + bot) / 2 + s * (mny + mxy) / 2;
   L = { fx: W / 2, fy: fr + 12, fr: fr, s: s, ax: ax, ay: ay, c: c, sn: sn, half: half };
   L.fit = { s: s, ax: ax, ay: ay };
+  /* a tall tablet's bottom bar is as wide as the paper (the CSS reads --pw only from 600 px wide) */
+  $('app').style.setProperty('--pw', Math.round((mxx - mnx) * s + 2 * left) + 'px');
+  /* and under it: the paper sits left of the zoom buttons, so the bar moves left as far as the screen lets it */
+  var pwB = Math.min(W, Math.max(500, (mxx - mnx) * s + 2 * left)), pwx = Math.max((left + right) / 2 - W / 2, -(W - pwB) / 2);
+  $('app').style.setProperty('--pwx', Math.round(pwx) + 'px');
+  L.free = { top: top, bot: bot, left: left, right: right, w: (mxx - mnx - 2 * mg) * s, h: (mxy - mny - 1.5 * mg) * s };
   if (save.peek) {
     // when the wedge is short, let the flake grow into the spare room
     var spare = (bot - top) - (mxy - mny) * s;
@@ -1444,6 +1471,7 @@ cv.addEventListener('pointerdown', function (e) {
   if (view === 'win' || view === 'street' || view === 'album') return;            // the window answers on click: a sheet opened on touch-down was closed by the same tap's click
   if (view === 'reveal') { revTap(); return; }
   if (view !== 'cut' || gifting) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;               // a mouse cuts with its main button only
   if (folding) { folding.t = folding.dur; }
   /* two fingers zoom and move the paper; a cut never comes from them. A second finger that lands in the first
      moments of a cut takes that cut back; once a pinch has begun, no cut starts until every finger is up */
@@ -1471,6 +1499,33 @@ cv.addEventListener('pointerdown', function (e) {
   var rb = PS.blade(g, drag.b), bb = PS.carveSeg(g, mask, p[0], p[1], p[0], p[1], rb, rb * rb);
   if (PS.EDGE[drag.b]) { drag.walk = PS.edgeWalker(PS.EDGE[drag.b]); drag.wl = drag.walk(p[0], p[1]); }
   texDirty(T, mask, bb); flakeDirty = true; snip(0.3);
+});
+/* A MOUSE (3 Dec): over the paper the pointer is a small ring as wide as the chosen scissors cut at this zoom, so a mouse
+   knows its blade as a finger sees the cut under it. Drawn on the canvas (no cursor picture, nothing to load). */
+var hover = null;
+function drawRing() {
+  if (!hover || view !== 'cut' || gifting || folding) return;
+  var r = Math.max(1, PS.blade(g, drag ? drag.b : bladeNow()) * L.s);
+  cx.save(); cx.lineWidth = 1.5; cx.strokeStyle = 'rgba(11,20,36,.85)'; cx.beginPath(); cx.arc(hover[0], hover[1], r + 0.75, 0, 6.2832); cx.stroke();
+  cx.lineWidth = 1; cx.strokeStyle = 'rgba(240,180,106,.95)'; cx.beginPath(); cx.arc(hover[0], hover[1], r + 2, 0, 6.2832); cx.stroke(); cx.restore();
+}
+function ringAt(e) {
+  if (e.pointerType !== 'mouse') { hover = null; return; }
+  var q = pointerXY(e), on = view === 'cut' && !gifting && g && nearPaper(toLocal(q[0], q[1]));
+  hover = on ? q : null; cv.style.cursor = on ? 'none' : '';
+}
+cv.addEventListener('pointermove', ringAt); cv.addEventListener('pointerdown', ringAt);
+cv.addEventListener('pointerleave', function () { hover = null; cv.style.cursor = ''; });
+/* keys: Ctrl+Z (Cmd+Z on a Mac) undo, Ctrl+Y or Ctrl+Shift+Z redo, + and - zoom about the middle of the paper */
+window.addEventListener('keydown', function (e) {
+  if (view !== 'cut' || gifting || document.querySelector('.veil:not(.hide)')) return;
+  var k = (e.key || '').toLowerCase(), mod = e.ctrlKey || e.metaKey;
+  if (mod && !e.altKey && (k === 'z' || k === 'y')) {
+    var b = $((k === 'y' || e.shiftKey) ? 'bRedo' : 'bUndo'); e.preventDefault(); if (!b.disabled && !drag) b.click(); return;
+  }
+  if (mod || e.altKey) return;
+  if (k === '+' || k === '=') { e.preventDefault(); if (!$('zIn').disabled) zoomBy(1.6); }
+  else if (k === '-' || k === '_') { e.preventDefault(); if (!$('zOut').disabled) zoomBy(1 / 1.6); }
 });
 /* the blade a new cut uses: the chosen size (step 3 makes it finer when zoomed in) */
 /* THE SIZE IS TRUE ON THE PAPER (2 Dec, the owner's ask): the chosen scissors cut the same width at every zoom; zoom only
@@ -1730,6 +1785,7 @@ function drawCut(now, dt) {
   }
   if (drag) drawScissors(drag);
   else if (!gifting && !tremble && guideNow()) drawGuide(now, guideNow());
+  drawRing();
 }
 
 /* ---------------- the fold-in: a fresh sheet folds itself into the wedge, so the wedge is known to be a folded sheet --- */
@@ -2256,7 +2312,10 @@ function frostPane(x, p, R, u, L0, G) {
 }
 /* where each hung flake sits: threads of different lengths, spread across the rod */
 function hangSpots(n, G, h) {
-  var spots = [], cols = n <= 2 ? n : n <= 6 ? 3 : 4, rows = Math.ceil(n / cols), R = rng(9);
+  var spots = [], cols = n <= 2 ? n : n <= 6 ? 3 : 4, R = rng(9), asp = G.gw / G.gh;
+  /* a pane wider than tall (a computer's window, 3 Dec) hangs more in a row; a phone's pane and the saved pictures are tall */
+  if (asp > 1.15 && n > 2) cols = Math.min(n, Math.max(cols, Math.round(Math.sqrt(n * asp * 1.6))));
+  var rows = Math.ceil(n / cols);
   var rad = Math.min(G.gw / cols * 0.33, G.gh * 0.8 / Math.max(2, rows) * 0.36, G.gw * 0.3);
   var band = G.gh * 0.86 - 18 - rad * 2.2;          // room for the threads to fall into
   for (var i = 0; i < n; i++) {
@@ -3289,7 +3348,7 @@ if (location.hash && location.hash.indexOf('#f=') === 0) {
 }
 requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=20261202k').catch(function () {}); });
+  window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=20261203a').catch(function () {}); });
 }
 /* test hooks: read only views and helpers, no game state can be set through them */
 window.Snowfold = { sheet: function () { return cloneSheet(sheet); }, peak: function () { var p = peak; peak = 0; return { peak: p, ctx: !!ac }; }, zoom: function () { return L.s / L.fit.s; },
@@ -3299,6 +3358,8 @@ window.Snowfold = { sheet: function () { return cloneSheet(sheet); }, peak: func
   album: function () { return { n: save.album.length, codes: save.album.map(function (a) { return a.c || a.lg; }), win: windowEntries().map(function (a) { return a.c || a.lg; }), err: storeErr }; }, icon: function (n, m) { return iconCanvas(n, m).toDataURL('image/png'); },
   picture: function () { return windowPicture(hungItems()).toDataURL('image/png'); } };
 window.Snowfold.crispFrames = function () { return crispFrames; };
+/* the paper at the whole-paper view against the room it has (3 Dec, big screens): drawn size and free size in CSS px */
+window.Snowfold.fit = function () { var f = L.free || {}; return { W: W, H: H, s: L.fit && L.fit.s, paperW: f.w, paperH: f.h, freeW: f.right - f.left, freeH: f.bot - f.top, fillW: (f.w + (g.lin ? 60 : 92) * L.fit.s) / (f.right - f.left), fillH: (f.h + (g.lin ? 45 : 69) * L.fit.s) / (f.bot - f.top) }; };
 window.Snowfold.sizePrev = function () { return lastPrev; };
 window.Snowfold.frames = function () { return frames; };
 /* the bottom row's number boxes against the top of the snow bank, for any size (the screen's, or the picture's 1080 x 1920) */
