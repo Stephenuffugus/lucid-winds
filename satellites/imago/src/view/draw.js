@@ -341,6 +341,7 @@ export function drawScene(ctx, S, L, V) {
   for (const id in mats) {
     const cells = mats[id];
     if (drawGroundM6a(ctx, S, L, V, id, cells, toy)) continue; // M6a: Salt, Welcome Tongue, The Apology
+    if (drawPreviousVersion(ctx, S, L, V, id, cells, toy)) continue; // it was drawn as a Doormat, clock and all (seen in a still, 3 Dec)
     if (S.things[id].fix.effect === 'chalk') {
       // a Chalk Line: a white chalk stroke along its cells, on the table and in the flat window
       ctx.save(); ctx.strokeStyle = toy ? 'rgba(244,240,228,0.5)' : '#F7F3EA'; ctx.lineCap = 'round'; ctx.setLineDash(toy ? [5, 4] : [7, 3]);
@@ -937,3 +938,28 @@ function drawHeld(ctx, S, L, V) {
   }
 }
 export function drawM6a(ctx, S, L, V) { drawReaches(ctx, S, L, V); drawHeld(ctx, S, L, V); drawPresses(ctx, S, L, V); }
+
+// The Previous Version (Bone + Time): a pale slab lying on the ground with the outline of a creature scratched into it. It
+// copies its traits onto what rests on it; it is not a mat and has no clock.
+function drawPreviousVersion(ctx, S, L, V, id, cells, toy) {
+  const t = S.things[id];
+  if (!t.fix || t.fix.kind !== 'The Previous Version') return false;
+  for (const where of (V.win3d ? ['table'] : ['table', 'window'])) for (const c of cells) {
+    const [x, y, w, h] = cellRect(L, c, where);
+    ctx.save();
+    if (where === 'table') {
+      const m = Math.min(w, h) - 8, mx = x + (w - m) / 2, my = y + (h - m) / 2;
+      ctx.fillStyle = toy ? '#B9B2A2' : '#DDD6C6'; ctx.strokeStyle = toy ? '#5A5348' : INK; ctx.lineWidth = 1.5;
+      ctx.fillRect(mx, my, m, m); ctx.strokeRect(mx, my, m, m);
+      ctx.strokeStyle = toy ? 'rgba(60,54,46,0.55)' : 'rgba(39,36,44,0.45)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.ellipse(mx + m * 0.5, my + m * 0.42, m * 0.26, m * 0.14, -0.2, 0, 7);
+      ctx.moveTo(mx + m * 0.42, my + m * 0.58); ctx.lineTo(mx + m * 0.4, my + m * 0.8); ctx.moveTo(mx + m * 0.58, my + m * 0.56); ctx.lineTo(mx + m * 0.6, my + m * 0.8); ctx.stroke();
+    } else {
+      const left = x + 5, right = x + w - 5, bot = y + h * 0.9, top = y + h * 0.58, sk = (bot - top) * 0.9;
+      ctx.beginPath(); ctx.moveTo(left, bot); ctx.lineTo(right, bot); ctx.lineTo(right + sk, top); ctx.lineTo(left + sk, top); ctx.closePath();
+      ctx.fillStyle = '#DDD6C6'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    ctx.restore();
+  }
+  return true;
+}
