@@ -172,7 +172,9 @@ export function attachPointer(canvas, api) {
     if (src !== null) { inspectSource(S, src); return; }
     if (y >= L.shelfY && y < L.shelfY + L.tray && S.tools.shelf.sat.length) { api.inspect({ visitor: S.tools.shelf.sat[0] }); return; }
     const where = y < L.sy ? 'window' : 'table';
-    const hit = nearestMover(L, S, x, y, where, Math.max(24, L.cw * 0.6));
+    // the 3D window has its own camera: ask it what stands under the finger (the flat window's sums do not fit its picture)
+    const p3 = where === 'window' && api.pick3d ? api.pick3d(x, y, Math.max(26, L.cw * 0.6)) : undefined;
+    const hit = p3 !== undefined ? p3 : nearestMover(L, S, x, y, where, Math.max(24, L.cw * 0.6));
     if (hit) api.inspect(hit);
   }
   function inspectSource(S, src) {

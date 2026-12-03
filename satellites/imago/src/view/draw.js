@@ -252,7 +252,7 @@ function drawSkyHand(ctx, S, L, V, h) {
 
 // ---------- the whole screen ----------
 import { becomeP, wobbleOf, glowOf, stubOf, shakeOf } from './anim.js';
-import { drawBoard, drawPieces, LIT } from './table3d.js'; // the table in the 3D look: a wooden board and baked pieces
+import { drawBoard, drawPieces, drawSlotPiece, LIT } from './table3d.js'; // the table in the 3D look: a wooden board and baked pieces
 const lerp = (a, b, p) => a + (b - a) * p;
 function posOf(V, id, x, z) {
   const p = V.prev.get(id);
@@ -337,7 +337,7 @@ export function drawScene(ctx, S, L, V) {
     const cells = mats[id];
     if (S.things[id].fix.effect === 'chalk') {
       // a Chalk Line: a white chalk stroke along its cells, on the table and in the flat window
-      ctx.save(); ctx.strokeStyle = '#F7F3EA'; ctx.lineCap = 'round'; ctx.setLineDash([7, 3]);
+      ctx.save(); ctx.strokeStyle = toy ? 'rgba(244,240,228,0.5)' : '#F7F3EA'; ctx.lineCap = 'round'; ctx.setLineDash(toy ? [5, 4] : [7, 3]);
       for (const where of (V.win3d ? ['table'] : ['table', 'window'])) {
         const [x0, y0, , h0] = cellRect(L, cells[0], where), [x1, , w1] = cellRect(L, cells[cells.length - 1], where);
         ctx.lineWidth = where === 'table' ? 4 : 3; ctx.beginPath(); ctx.moveTo(x0 + 6, y0 + h0 * 0.62); ctx.lineTo(x1 + w1 - 6, y0 + h0 * 0.58); ctx.stroke();
@@ -347,7 +347,9 @@ export function drawScene(ctx, S, L, V) {
     for (const c of cells) {
       const [x, y, w, h] = cellRect(L, c, 'table');
       const m = Math.min(w, h) - 8, mx = x + (w - m) / 2, my = y + (h - m) / 2;
-      ctx.fillStyle = YOLK; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.fillRect(mx, my, m, m); ctx.strokeRect(mx, my, m, m);
+      // on the dark board the mat is woven straw with a dark edge, not a bright paper square
+      ctx.fillStyle = toy ? '#B48C44' : YOLK; ctx.strokeStyle = toy ? '#4A3118' : INK; ctx.lineWidth = 1.5; ctx.fillRect(mx, my, m, m); ctx.strokeRect(mx, my, m, m);
+      if (toy) { ctx.save(); ctx.strokeStyle = 'rgba(74,49,24,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); for (let k = 1; k < 5; k++) { const fy = my + m * k / 5; ctx.moveTo(mx + 2, fy); ctx.lineTo(mx + m - 2, fy); } ctx.stroke(); ctx.restore(); }
       ctx.lineWidth = 1; ctx.beginPath();
       for (let k = 1; k < 6; k++) { const fx = mx + m * k / 6; ctx.moveTo(fx, my); ctx.lineTo(fx, my - 3); ctx.moveTo(fx, my + m); ctx.lineTo(fx, my + m + 3); }
       ctx.stroke();
@@ -555,8 +557,17 @@ function knockLean(knock, ms) {
 }
 function drawTrays(ctx, S, L, V) {
   const { W, cw, tray, shelfY, toolY } = L;
+  const toy = !!(V.win3d && V.win3d.mini);
+  if (toy) { // the 3D look: the shelf is a dark niche in the same wood as the table, its board catching the lamp
+    const g = ctx.createLinearGradient(0, shelfY, 0, shelfY + tray); g.addColorStop(0, '#1E140E'); g.addColorStop(1, '#2E2017');
+    ctx.fillStyle = '#2A1D15'; ctx.fillRect(0, shelfY, W, tray * 2 + 30);
+    ctx.fillStyle = g; ctx.fillRect(0, shelfY, W, tray - 5);
+    const b = ctx.createLinearGradient(0, shelfY + tray - 6, 0, shelfY + tray); b.addColorStop(0, '#8A6038'); b.addColorStop(1, '#4C321E');
+    ctx.fillStyle = b; ctx.fillRect(0, shelfY + tray - 6, W, 6);
+  } else {
   ctx.fillStyle = '#3A2F2A'; ctx.fillRect(0, shelfY, W, tray * 2 + 30);
   ctx.fillStyle = '#5E3D28'; ctx.fillRect(0, shelfY + tray - 5, W, 5);
+  }
   const sat = S.tools.shelf.sat.length > 0;
   const bent = S.shelf.length > 7;
   for (let i = 0; i < 7; i++) {
@@ -582,7 +593,7 @@ function drawTrays(ctx, S, L, V) {
     if (glow) { ctx.fillStyle = `rgba(231,185,67,${0.6 * glow})`; ctx.fillRect(x + 3, y + 3, cw - 6, tray - 10); }
     ctx.strokeStyle = 'rgba(242,229,199,0.22)'; ctx.lineWidth = 1; ctx.strokeRect(x + 3.5, y + 3.5, cw - 7, tray - 12);
     const id = S.shelf[i];
-    if (id && !(V.drag && V.drag.active && V.drag.from === i)) { const s = Math.min(cw, tray) * 0.62; drawForm(ctx, S.things[id], x + cw / 2, y + tray - 12, s, 0); }
+    if (id && !(V.drag && V.drag.active && V.drag.from === i)) { const s = Math.min(cw, tray) * 0.62; if (!(toy && drawSlotPiece(ctx, V.win3d, S.things[id], x + cw / 2, y + tray - 9, cw * 0.84, tray * 0.76))) drawForm(ctx, S.things[id], x + cw / 2, y + tray - 12, s, 0); }
   }
   // a Spare Room's tell: the slot it points at, ringed in its warning colour
   if (telling && telling.gTell.slot >= 0) { const [bx, by] = slotBox(L, telling.gTell.slot); ctx.strokeStyle = '#E7B943'; ctx.lineWidth = 3; ctx.setLineDash([6, 4]); ctx.strokeRect(bx + 2, by + 2, cw - 4, tray - 8); ctx.setLineDash([]); }
@@ -713,7 +724,9 @@ function drawPreview(ctx, S, L, V, p) {
   }
   if (p.rest >= 0 && p.rest !== V.drag.cell) {
     const [x, y, w, h] = cellRect(L, p.rest, 'table'), cx = x + w / 2, cy = y + h / 2, k = Math.min(w, h) * 0.18;
-    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - k, cy); ctx.lineTo(cx - k * 0.2, cy + k * 0.8); ctx.lineTo(cx + k, cy - k * 0.8); ctx.stroke();
+    // where it will come to rest: a small ring with a dot (it was a check mark, which read as "correct"); pale on the dark board
+    ctx.strokeStyle = V.win3d && V.win3d.mini ? PAPER : INK; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, k * 0.9, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(cx, cy, 2, 0, 7); ctx.fill();
   }
 }
 // the bottom strip: the one line of words (two lines if it cannot fit between the night's number and the pause button) and

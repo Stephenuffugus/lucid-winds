@@ -41,7 +41,7 @@ export function makeWindow3D(root, before) {
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const cellA = new Float32Array(56 * 4), cellB = new Float32Array(56 * 4);
   const movA = new Float32Array(MAXM * 4), movB = new Float32Array(MAXM * 4), movC = new Float32Array(MAXM * 4), ring = new Float32Array(16), light = new Float32Array(24);
-  const dbg = { lights: null, hand: null, moths: null, cells: null, husks: null, movers: null, guests: null, phase: null }; // set by hand for stills: lights [[x,z,shape,strength]], hand [x,z,along,strength], moths [[x,z,carried,solid]]
+  const dbg = { lights: null, hand: null, moths: null, cells: null, husks: null, movers: null, guests: null, phase: null, fast: false }; // set by hand for stills: lights [[x,z,shape,strength]], hand [x,z,along,strength], moths [[x,z,carried,solid]]
   const becoming = new Map();   // thing id -> { from: form code, t0 }
   const heading = new Map();    // thing id -> yaw, kept while it stands still
   const born = new Map();       // thing id -> when it was laid or made: it swells into being, it never pops
@@ -166,7 +166,7 @@ export function makeWindow3D(root, before) {
 
   function render(S, L, V) {
     const now = Math.max(V.now, fedAt), dt = Math.max(0, now - (lastT || now)); lastT = now;
-    if (mq.length) bakeSome(1);   // at most one new piece a frame: a piece costs about as much as the window does
+    if (mq.length) bakeSome(dbg.fast ? 999 : 1);   // at most one new piece a frame: a piece costs about as much as the window does (a still asks for them all at once)
     // the two small programs are built while the player is still looking at the first dusk, not at the first knock
     if (frames >= 2 && frames <= 7) lazy([0, 2, 'port', 1, 3, 5][frames - 2]);
     // keep it smooth: give up sharpness before smoothness

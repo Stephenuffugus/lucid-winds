@@ -35,7 +35,7 @@ const prev = new Map();
 const teach = { hand: null, finger: null, nextHandAt: 0, fingerUntilOpened: true };
 const stats = { frames: 0, ticksRun: 0 };
 // M5: page-side only, never in the simulation's state
-let paused = false;
+let paused = false, frozen = false; // frozen: a test hook holds the night still without the sheet, for stills
 const prefs = (() => { try { return Object.assign({ stillAim: false }, JSON.parse(localStorage.getItem(PREFS_KEY) || '{}')); } catch (_) { return { stillAim: false }; } })();
 function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (_) {} }
 const fps = { times: [] }; // frame times over the last two seconds
@@ -73,6 +73,7 @@ const api = {
   putBack(why) { if (why !== 'gone' && why !== 'same') diary.putBack(S); },
   inHand() {},
   paused: () => paused,
+  pick3d: (x, y, r) => (win && !win.isOff() ? win.pick(S, x, y, r) : undefined), // what a tap in the 3D window touches (undefined: the flat window is showing)
   pauseRect: () => (S.over ? null : pauseRect(L)),
   pause() { pause(); },
   refuse(from) { shake(A, from === 'sack' ? 'tool' : 'shelf', from === 'sack' ? 0 : from, performance.now()); },
@@ -203,10 +204,10 @@ function preview() {
 }
 function frame(now) {
   const dt = Math.min(100, now - (last || now)); last = now;
-  fps.times.push(now); while (fps.times.length > 2 && now - fps.times[0] > 2000) fps.times.shift();
+  if (!paused) { fps.times.push(now); while (fps.times.length > 2 && now - fps.times[0] > 2000) fps.times.shift(); } // paused frames are not the game's frame rate
   drag.expire(now, S);
   // the night stands still while paused, and (the player's choice) while aiming or holding something
-  const still = paused || (prefs.stillAim && (dragging || drag.held !== null));
+  const still = paused || frozen || (prefs.stillAim && (dragging || drag.held !== null));
   if (!S.over && !still) {
     acc += dt * SPEED * (dragging ? AIM_SPEED : 1);
     let n = 0;
@@ -224,7 +225,9 @@ function frame(now) {
   // A picture that fails must never stop the night: an error in drawing is noted (window.__imagoDrawErrors), the canvas is set
   // straight again, and the next frame is asked for whatever happened. (2 Dec: one negative radius froze night three.)
   try {
-    if (V.win3d) win.render(S, L, V);
+    // while paused the 3D window rests on its last picture (a phone should cool down under the sheet); it still draws until its
+    // first pictures and the table's pieces exist, so a night opened paused is not blank behind the sheet
+    if (V.win3d) { const ws = win.stats(); if (!(paused && ws.frames > 3 && !ws.waiting)) win.render(S, L, V); }
     drawScene(ctx, S, L, V);
     if (!paused) sound.frame(S, now, L);
     sound.draw(ctx, S, L); // sound: guests knock on the picture's beats; the speaker
@@ -252,4 +255,4 @@ requestAnimationFrame(frame);
 
 // for the one browser test: read-only views of the game, no way to change it except commands
 window.__imago = { win, cmd: (c) => api.command(c), skip: (n) => { const t = performance.now(); for (let i = 0; i < n && !S.over; i++) runTick(t); }, state: () => S, layout: () => L, stats, drag, dragging: () => dragging, aimSpeed: AIM_SPEED, DEV_LINE, sim, project, panel: () => panel.open, teach,
-  paused: () => paused, pause: () => pause(), goOn: () => goOn(), prefs, diary, preview: () => pv, footLine: () => footLine(), picture: () => pictureLine(false) };
+  paused: () => paused, pause: () => pause(), goOn: () => goOn(), freeze: (v) => { frozen = !!v; }, prefs, diary, preview: () => pv, footLine: () => footLine(), picture: () => pictureLine(false) };
