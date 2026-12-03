@@ -500,7 +500,7 @@ export function drawScene(ctx, S, L, V) {
   drawStrip(ctx, S, L, V);
   // the night's number (the flat build has no clock face: it sits at the left of the bottom strip, and on the sky)
   if (!V.coach) lastCoach = null;
-  if (!S.over && !V.coach) { ctx.fillStyle = 'rgba(242,229,199,0.8)'; ctx.font = '600 13px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('Night ' + S.night, 12, L.footY + (L.H - L.footY) / 2); }
+  if (!S.over && !V.coach) { ctx.fillStyle = 'rgba(242,229,199,0.8)'; ctx.font = '600 13px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('Night ' + S.night, 12 + stripLeft(S, L), L.footY + (L.H - L.footY) / 2); }
 }
 
 // two tiny clock hands on a small paper dial (ten past ten, so they never read as a letter); `flat` squashes the dial onto the ground
@@ -516,8 +516,9 @@ function clockHands(ctx, x, y, r, flat) {
 // a Bent shelf's eighth slot is drawn in the tool row's column 5 (an empty outline before), so the seven keep their columns
 export const EIGHTH_COL = 5, LAMP_COL = 1;
 const eighthY = (L) => (S0 && S0.night >= 6 ? Math.max(L.footY - 2, L.H - L.tray) : L.toolY); // night six: the clock takes column 5, the slot hangs below
-function slotBox(L, i) { return i === 7 ? [EIGHTH_COL * L.cw, eighthY(L)] : [i * L.cw, L.shelfY]; }
-function slotCentre(L, kind, i) { if (kind === 'shelf' && i === 7) return [EIGHTH_COL * L.cw + L.cw / 2, eighthY(L) + L.tray / 2]; return [i * L.cw + L.cw / 2, (kind === 'shelf' ? L.shelfY : L.toolY) + L.tray / 2]; }
+const eighthX = (L) => (S0 && S0.night >= 6 ? 0 : EIGHTH_COL * L.cw); // night six: under the sack, at the left of the bottom strip (the pause button and the speaker hold its right)
+function slotBox(L, i) { return i === 7 ? [eighthX(L), eighthY(L)] : [i * L.cw, L.shelfY]; }
+function slotCentre(L, kind, i) { if (kind === 'shelf' && i === 7) return [eighthX(L) + L.cw / 2, eighthY(L) + L.tray / 2]; return [i * L.cw + L.cw / 2, (kind === 'shelf' ? L.shelfY : L.toolY) + L.tray / 2]; }
 function drawFlight(ctx, S, L, V, t, f) {
   const p = Math.max(0, Math.min(1, (S.tick + V.alpha - (f.land - 12)) / 12));
   const s = Math.min(L.cw, L.ch) * 0.78;
@@ -626,7 +627,7 @@ function drawTrays(ctx, S, L, V) {
   }
   if (bent) {
     // the eighth slot: a piece of shelf board hung below on a bent bracket
-    const x = EIGHTH_COL * cw, y = eighthY(L);
+    const x = eighthX(L), y = eighthY(L);
     ctx.fillStyle = '#4A3A30'; ctx.fillRect(x + 2, y + 2, cw - 4, tray - 4);
     ctx.fillStyle = '#5E3D28'; ctx.fillRect(x + 2, y + tray - 7, cw - 4, 5);
     ctx.strokeStyle = '#8A6A48'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + cw / 2, (S.night >= 6 ? toolY + tray : shelfY + tray) - 2); ctx.lineTo(x + cw / 2 + 6, y + 6); ctx.lineTo(x + cw / 2, y + 12); ctx.stroke();
@@ -816,7 +817,7 @@ function coachFit(ctx, text, room) {
   return { px: 11, lines: [text] };
 }
 function drawCoach(ctx, S, L, V) {
-  const x0 = 6, x1 = Math.min((V.pauseRect ? V.pauseRect.x : L.W) - 4, stripRight(S, L)), padX = 10;
+  const x0 = 6 + stripLeft(S, L), x1 = (V.pauseRect ? V.pauseRect.x : L.W) - 4, padX = 10;
   const fit = coachFit(ctx, V.coach, x1 - x0 - 2 * padX), lh = fit.px + 4;
   ctx.font = '600 ' + fit.px + 'px system-ui, sans-serif';
   const textW = Math.max(...fit.lines.map((t) => ctx.measureText(t).width));
@@ -835,7 +836,7 @@ function drawStrip(ctx, S, L, V) {
   else if (V.footLine) {
     ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = V.hold !== null && V.hold !== undefined ? 'rgba(242,229,199,0.95)' : 'rgba(242,229,199,0.55)';
-    const x0 = S.over ? 12 : 70, x1 = Math.min(V.pauseRect ? V.pauseRect.x - 4 : W - 12, stripRight(S, L)), room = x1 - x0, cx = (x0 + x1) / 2;
+    const x0 = (S.over ? 12 : 70) + stripLeft(S, L), x1 = V.pauseRect ? V.pauseRect.x - 4 : W - 12, room = x1 - x0, cx = (x0 + x1) / 2;
     if (ctx.measureText(V.footLine).width <= room) ctx.fillText(V.footLine, cx, mid);
     else {
       // two lines: break at the first " · ", else at ": ", else at the last word that still fits
@@ -1463,8 +1464,8 @@ export function drawN5(ctx, S, L, V) { drawGusts(ctx, S, L, V); drawWhistles(ctx
 
 // ---------- Night six: the clock, the jar, The Creditor, The Appetite, the sundial, the well (flat pictures) ----------
 const CLOCK_COL = 5, JAR_COL = 6, COAT = '#4E6B52', MOUTH = '#C8484A', STONE = '#9C9486';
-// the bottom strip's words stop short of a Bent shelf's eighth slot when it hangs there (night six)
-function stripRight(S, L) { return S.shelf.length > 7 && S.night >= 6 ? EIGHTH_COL * L.cw - 4 : L.W; }
+// the bottom strip's words start after a Bent shelf's eighth slot when it hangs there (night six)
+function stripLeft(S, L) { return S.shelf.length > 7 && S.night >= 6 ? L.cw : 0; }
 // a clock face: a cream disc, twelve ticks, two hands; Bent: the hands' arrow runs backwards (anticlockwise)
 export function drawClockFace(ctx, x, y, r, bent, turn) {
   ctx.save(); ctx.translate(x, y);
@@ -1524,7 +1525,7 @@ function drawClockPreview(ctx, S, L, V, p) {
   for (const w of (V.win3d ? ['table'] : ['table', 'window'])) for (const c of p.clock) {
     const [x, y, ww, hh] = cellRect(L, c, w);
     ctx.fillStyle = S.clock.bent ? 'rgba(207,89,62,0.18)' : 'rgba(231,185,67,0.22)'; ctx.fillRect(x, y, ww, hh);
-    if (w === 'table') clockHands(ctx, x + ww / 2, y + hh / 2, Math.min(ww, hh) * 0.3);
+    if (w === 'table') clockHands(ctx, x + ww * 0.2, y + hh * 0.22, Math.min(ww, hh) * 0.13); // small, in the corner: what rests there stays in sight
   }
 }
 // The Creditor in the window: a tall figure in a long green coat seen from BEHIND (it walks backwards toward the house): the back

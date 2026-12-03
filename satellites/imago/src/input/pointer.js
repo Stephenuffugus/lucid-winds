@@ -8,7 +8,7 @@ import { U } from '../sim/fixed.js';
 export const PUCK = 56, SLOP = 8, LAMP_COL = 1, FINGER_COL = 2, GLASS_COL = 3, BREATH_COL = 4, CLOCK_COL = 5, JAR_COL = 6; // M6a: the finger token in the tool row's column 2; M6b: the glass in column 3; night five: the breath in column 4
 const TOOL = (s) => s === 'lamp' || s === 'finger' || s === 'glass' || s === 'breath' || s === 'clock'; // a token, not a Thing: no roof, no puck Thing
 // night six: the clock in the tool row's column 5 and the jar in column 6 (handoff 2: sack, five tools, jar). A Bent shelf's eighth
-// slot hung in column 5 until then; from night six it hangs below the tool row, in the bottom strip under column 5 (NOTES).
+// slot hung in column 5 until then; from night six it hangs below the tool row, at the left of the bottom strip under the sack (NOTES).
 export const eighthInStrip = (S) => S.night >= 6;
 const inTool = (L, x, y, col) => y >= L.toolY && y < L.toolY + L.tray && Math.floor(x / L.cw) === col;
 export const LIFT_WIN = 120, LIFT_REST = 12, LIFT_BACK = 80, CHANGE_WIN = 150, HOLD_MS = 8000;
@@ -81,7 +81,7 @@ export function attachPointer(canvas, api) {
     if (S.night >= 5 && y >= L.toolY && y < L.toolY + L.tray && Math.floor(x / L.cw) === BREATH_COL) return 'breath';
     if (S.night >= 6 && inTool(L, x, y, CLOCK_COL)) return 'clock';
     if (S.night >= 6 && inTool(L, x, y, JAR_COL)) return 'jar'; // full or empty: an empty jar only shows its panel
-    if (S.shelf.length > 7 && eighthInStrip(S) && y >= L.footY && y < L.footY + 52 && Math.floor(x / L.cw) === CLOCK_COL) return S.shelf[7] ? 7 : null;
+    if (S.shelf.length > 7 && eighthInStrip(S) && y >= L.footY - 2 && Math.floor(x / L.cw) === 0) return S.shelf[7] ? 7 : null;
     if (y >= L.shelfY && y < L.shelfY + L.tray) { const i = Math.floor(x / L.cw); if (i >= 0 && i < 7 && S.shelf[i]) return i; }
     // a Bent shelf's eighth slot hangs in the tool row's column 5
     if (S.shelf.length > 7 && !eighthInStrip(S) && y >= L.toolY && y < L.toolY + L.tray && Math.floor(x / L.cw) === 5 && S.shelf[7]) return 7;

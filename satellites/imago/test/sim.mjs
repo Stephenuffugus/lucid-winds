@@ -1641,5 +1641,16 @@ t('N6.7 the save (schema 7): a night closed with a Bent clock saying sorry, a Th
   eq(hc, hs);
 });
 
+import { linesForVisitor as lfv6, linesForSack as lfs6 } from '../src/view/panel.js';
+t('N6.8 panel words: The Creditor and The Appetite walking, sitting and emptied; a Thing in the jar and down a well; the Bent sack', () => {
+  const S = q6(); const c = usherAt(S, 'The Creditor', 3, 5), a = usherAt(S, 'The Appetite', 1, 5);
+  ok(lfv6(S, c).some((l) => /walks backwards/.test(l)) && lfv6(S, a).some((l) => /mouth on legs/.test(l)));
+  c.state = 'sit'; a.state = 'sit'; ok(lfv6(S, c).some((l) => /Sitting on the clock/.test(l)) && lfv6(S, a).some((l) => /still gives potatoes/.test(l)));
+  c.state = 'husk'; a.state = 'husk'; ok(lfv6(S, c).some((l) => /sundial/.test(l)) && lfv6(S, a).some((l) => /well/.test(l)));
+  const f = shelfThing(S, 'Fish', 0); apply(S, { k: 'jar', from: 0 }); ok(linesForThing(f, S).some((l) => /In the jar/.test(l)));
+  const g = put(S, 'Egg', 5, 5); S.occ[g.cell] = 0; g.cell = -1; g.mode = 'wait'; g.owner = { k: 'well', at: a.id }; ok(linesForThing(g, S).some((l) => /Down the well/.test(l)));
+  S.tools.sack.bent = true; S.tools.sack.n = 1; ok(lfs6(S).some((l) => /eyes open\. The one after next does/.test(l)));
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
