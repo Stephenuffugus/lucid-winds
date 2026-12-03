@@ -1088,3 +1088,14 @@ Every thrower empties all 9 visitors; the Sleeper has both Tides sitting in the 
 - **Seen in stills** (`lw-drafts/imago/look/dec03-night-three-*.png`, `dec03-table-pieces-night-*.png`): the finger from the
   sky is the picture of night three; the Twins read as two halves with red cut faces; The Previous Version had been drawn as a
   Doormat on the table (fixed in `draw.js`); the Breath's cloud was a white box (now round and soft).
+
+## Proof (M6b, final code, 3 Dec 2026 07:23 UTC)
+- `node test/sim.mjs`: 106 passed, 0 failed (79 before; sections M6b.1 the glass, M6b.2 wet ground and Water, M6b.3 the six rows,
+  M6b.4 The Tide, M6b.5 the schedule, M6b.6 the drunk glass, M6b.8 the save). `node test/score.mjs`: 14 passed.
+- `node test/fuzz.mjs 120 1` (one process; the random player pours; seeds play nights 1 to 4, every third one nights 4 and 5 on a
+  fresh plain): 120 seeds, 0 failed, 1313 s. Seen: pour 3921, rainEnd 3850, coat 153, uncoat 230, drift 5, smellTell 321, smell 49,
+  smellDone 30, coralGrow 19, coralLay 147, drink 16, glassFish 16. Drift is rare (5): a Lifeboat seldom has a free cell in front.
+- `IMAGO_QS='&flat=1' node test/play.mjs` (port 8996): 102 passed, 0 failed (92 before; the new ten at both sizes: the glass in
+  hand on night four, a pour by touch turning a walker into a Trouser Fish, the glass put back, refilling, full again).
+- Stills: `/home/codespace/lw-drafts/imago/m6b/` (`tools/m6bshots.mjs`); no page error, no drawing error.
+- `node tools/week.mjs 3`: the table above. Not done: the 3D window knows none of M6b (not mine to change).

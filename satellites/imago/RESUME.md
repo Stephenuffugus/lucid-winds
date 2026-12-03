@@ -27,7 +27,8 @@ there by `lw-drafts/deploy-imago-test-page.sh` from the commit in `lw-drafts/ima
   operations (Trouser Fish, Lifeboat Egg, Bloom, Potato's Breath, Coral, Fish in a Coat); The Tide whole (three wide, wets what it
   covers, a pond, the Bent glass); night four's schedule (`nights/n4.js`, nights 5 to 7 replay it); the Fish guest drinking the
   glass; flat pictures and panel words; SCHEMA 5.
-- **Proved:** see NOTES "M6b" / "Proof (M6b)" for the final counts (sim 106 at the rules commit).
+- **Proved (final code):** sim 106, score 14, fuzz 120 seeds by four nights 0 failed, play.mjs (flat) 102 passed; stills in
+  `lw-drafts/imago/m6b/` (looked at; what is wrong in them is in NOTES). Unbuilt: the Bent finger; Wind rows; packing at dawn.
 - **Read first:** NOTES "M6b" (decisions 1 to 14, "For the 3D window (M6b)": the 3D window shows a Tide as an Usher and no rain).
 
 # M6a, night three proper (the M6a builder, 3 Dec 2026, 05:10 to 07:20 UTC). Branch `imago-m6a`, never pushed.
