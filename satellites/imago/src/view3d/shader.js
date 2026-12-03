@@ -4,7 +4,7 @@
 // A becoming is a blend of two forms, so nothing pops.
 export const VERT = '#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 export const CAM = { ro: [0, 30, -40], pitch: -0.2356, focal: 2.675 }; // the same numbers as in main() below
-export const FRAG = `#version 300 es
+const SRC = `#version 300 es
 precision highp float;
 uniform vec2 uRes; uniform float uTime; uniform vec4 uPhase;
 uniform vec4 uCellA[56]; uniform vec4 uCellB[56];
@@ -12,9 +12,12 @@ uniform vec4 uMovA[24]; uniform vec4 uMovB[24]; uniform vec4 uMovC[24]; uniform 
 uniform vec4 uRing[4]; uniform vec4 uAim;
 uniform vec4 uLight[6]; // pools of light on the plain: x, z, shape (1 the lamp's three by three, 2 a whole row, 3 one cell, 4 a cell and the four beside), strength
 uniform vec4 uHand;     // yesterday's hand: the cell it reaches for (x, z), how far along (0 to 1, then it lifts away), strength (0 off)
+uniform vec4 uHand2;    // where on the picture the sky above that cell is (x, in the picture's own units); the rest is spare
 uniform vec4 uVP;    // the rectangle being drawn, in buffer pixels: the whole window, or the round close shot
 uniform vec4 uPort;  // the close shot of a guest at the glass: on, body form, eye seed, glance (0 at you, 1 down at the sack)
 uniform vec4 uPort2; // knock lean, seconds since it came, leg length, grow (0 to 1)
+uniform vec4 uBake;  // a piece for the table (uPort.x is 2): kind, count (what an Usher or a Moth Choir carries, a nest's eggs, a streetlamp), leg length, half the frame's height in metres
+uniform vec4 uBake2; // the frame's middle height, how steeply it is looked down on, solid (a Moth Choir in light), spare
 out vec4 fragColor;
 #define PI 3.14159265
 float hash1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -84,8 +87,9 @@ float fNest(vec3 q,float eggs){vec3 r=q-vec3(0.,.55,0.);
 float fFence(vec3 q){float d=1e9;
   for(int i=0;i<3;i++){vec3 r=q-vec3((float(i)-1.)*2.66,0.,0.);float t=sdTorus(vec3(r.x,r.y*.42,r.z),1.15,.15);t=max(t,-(r.y+.1));d=min(d,t);}
   return smin(d,sdCap(q,vec3(-4.,2.78,0.),vec3(4.,2.78,0.),.17,.17),.3);}
-float fTree(vec3 q){float d=sdCap(q,vec3(0.),vec3(.2,3.2,0.),.4,.25);
-  d=smin(d,sdEll(q-vec3(.2,4.6,0.),vec3(2.1,1.9,2.)),.5);return d;}
+float fTree(vec3 q){float d=sdCap(q,vec3(0.),vec3(.16,4.5,0.),.27,.13);d=min(d,sdCap(q,vec3(0.,.05,0.),vec3(0.,.4,0.),.5,.28));
+  float cr=sdEll(q-vec3(.2,5.3,0.),vec3(1.5,.95,1.4));cr=smin(cr,sdEll(q-vec3(-.75,5.95,.2),vec3(.85,.62,.8)),.35);
+  return smin(d,cr,.35);}
 vec3 bellyOf(float c){ // a point on the skin of the side that faces the glass when the Thing stands at rest
   if(c<1.5)return vec3(.6,1.62,-2.1);    // Tuber
   if(c<2.5)return vec3(-.2,.78,-.5);     // Fish
@@ -185,6 +189,7 @@ float huskD(vec3 p,float lampPost,out float part){part=0.;
   if(fl<d){d=fl;part=1.;}
   return d;
 }
+//@map
 float map(vec3 p){
   float d=1e9;
   // movers
@@ -218,7 +223,7 @@ float map(vec3 p){
     }else{
       q.xy*=rot(C.y);
       dd=F(B.y,q,0.)*s*.85;
-      if(dd<d){d=dd;gKind=1.;gA=B.y;gB=B.y;gK=0.;gSeed=C.x;gQ=q;gS=s;gAux=0.;}
+      if(dd<d){d=dd;gKind=1.;gA=B.y;gB=B.y;gK=0.;gSeed=C.x;gQ=q;gS=s;gAux=C.w>.5?6.:0.;}
     }
   }
   // resting Things, one cell at a time
@@ -266,24 +271,39 @@ vec3 pools(vec3 p,vec3 n){vec3 c=vec3(0.);
     c+=vec3(1.7,1.32,.72)*L.w*m*(.3+.7*max(dot(n,l),0.));}
   return c;}
 float sdSeg2(vec2 p,vec2 a,vec2 b,float r){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-r;}
-float handD(vec2 q){ // a hand seen from below: fingers toward -y, the arm trailing away toward +y
-  float d=length(max(abs(q-vec2(0.,2.))-vec2(4.1,4.4),0.))-1.7;
-  d=min(d,sdSeg2(q,vec2(-3.9,-2.6),vec2(-4.9,-13.2),1.3));
-  d=min(d,sdSeg2(q,vec2(-1.3,-3.),vec2(-1.5,-15.2),1.42));
-  d=min(d,sdSeg2(q,vec2(1.45,-3.),vec2(2.,-13.9),1.3));
-  d=min(d,sdSeg2(q,vec2(3.9,-2.4),vec2(5.6,-10.6),1.08));
-  d=min(d,sdSeg2(q,vec2(-5.,4.2),vec2(-11.2,-2.4),1.5));
-  return min(d,sdSeg2(q,vec2(0.,7.),vec2(.8,150.),4.3));}
+float sdTap2(vec2 p,vec2 a,vec2 b,float ra,float rb){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-mix(ra,rb,h);}
+float handD(vec2 q,float sp){ // a hand seen from below: q.x runs along the reach (fingertips at +x), q.y across; sp opens the fingers (0 to 1)
+  float d=length(max(abs(q-vec2(-7.,0.))-vec2(5.,6.),0.))-2.7;
+  for(int i=0;i<4;i++){float fi=float(i)-1.5,a=fi*(.09+.2*sp);
+    vec2 k=vec2(-1.,fi*3.9);float len=abs(fi)>1.?14.5:17.5;if(i==2)len=18.6;
+    float bend=a+(fi<0.?.16:-.13)*(1.-.5*sp);                   // each finger curls a little toward the middle
+    vec2 j=k+vec2(cos(a),sin(a))*len*.56,tip=j+vec2(cos(bend),sin(bend))*len*.44;
+    d=min(d,min(sdTap2(q,k,j,1.9,1.62),sdTap2(q,j,tip,1.62,1.18)));
+    d=min(d,length(q-j)-1.78);}                                  // the knuckle
+  float ta=-(.8+.4*sp);vec2 t0=vec2(-9.5,-6.4),t1=t0+vec2(cos(ta),sin(ta))*6.;
+  d=min(d,min(sdTap2(q,t0,t1,2.3,1.9),sdTap2(q,t1,t1+vec2(cos(ta+.35),sin(ta+.35))*5.,1.9,1.4)));
+  return min(d,sdSeg2(q,vec2(-15.,.3),vec2(-190.,9.),5.5));}
+float handOpen(){return smoothstep(.42,.8,uHand.z);}
 float handShade(vec2 x){ // how dark yesterday's hand makes this spot of ground
   if(uHand.w<.01)return 0.;
   float p=uHand.z,e=smoothstep(0.,1.,clamp(p,0.,1.));
-  vec2 u=normalize(vec2(-.5,1.)),v=vec2(u.y,-u.x); // it reaches in from the far left, across the long shadows, not along them
-  vec2 c=uHand.xy+u*92.*(1.-e);
-  vec2 r=x-c;vec2 q=vec2(dot(r,v),dot(r,u)/1.6)+vec2(0.,2.); // drawn long, the way a low light draws a shadow, so it still reads as a hand from the window
+  vec2 u=normalize(vec2(1.,-.3)),v=vec2(-u.y,u.x); // it reaches in from the far left, across the plain, so the fingers lie the long way of the picture
+  vec2 c=uHand.xy-u*(96.*(1.-e)+2.);
+  vec2 r=x-c;vec2 q=vec2(dot(r,u),dot(r,v)/1.45); // drawn deep, because a low window squeezes the far rows together
   float lift=smoothstep(1.,1.4,p);
-  float pen=mix(7.,1.5,e)+lift*9.;
-  float m=smoothstep(pen,-pen,handD(q));
+  float pen=mix(3.4,.9,e)+lift*8.;
+  float m=smoothstep(pen,-pen,handD(q,handOpen()));
   return m*uHand.w*smoothstep(0.,.12,p)*(1.-lift);}
+float handLight(){ // for those two seconds the room above lights the plain, and the hand is what is missing from the light
+  float p=uHand.z;return uHand.w*smoothstep(0.,.2,p)*(1.-smoothstep(1.,1.4,p));}
+float skyHand(vec2 uv){ // the sky is the underside of their hand: its fingers come down into the top of the picture
+  if(uHand.w<.01)return 0.;
+  float p=uHand.z,e=smoothstep(0.,.6,clamp(p,0.,1.)),lift=smoothstep(1.,1.4,p);  // it is in its place a moment before it lets go
+  vec2 o=vec2(uHand2.x-.95*(1.-e),1.12+.5*(1.-e)+.7*lift);   // where the knuckles are
+  vec2 s=(uv-o)/.0245;vec2 q=vec2(-s.y,s.x);q.xy*=rot(-.5*(1.-e));
+  float d=handD(q+vec2(-1.,0.),handOpen());
+  return smoothstep(.5,-.5,d)*uHand.w*smoothstep(0.,.1,p);}
+//@sky
 // ---------- the sky ----------
 vec3 sky(vec3 rd){
   float y=max(rd.y,0.),n=uPhase.x,dw=uPhase.y;
@@ -320,6 +340,7 @@ vec3 sky(vec3 rd){
   c+=vec3(.8,.82,.9)*.07*n*exp(-me*me*.1)*step(0.,dot(rd,md));
   return c;
 }
+//@ground
 // ---------- the ground ----------
 vec3 ground(vec3 p,float t,out vec3 n){
   vec2 x=p.xz;
@@ -376,6 +397,7 @@ vec3 ground(vec3 p,float t,out vec3 n){
     a=mix(a,a*.45,sh*.8*(1.-st));a=mix(a,vec3(.5,.4,.3)*(.7+.6*hh),st);}
   return a;
 }
+//@mats
 // ---------- what things are made of ----------
 vec3 irisOf(float seed){float h=seed*12.;
   vec3 c=h<1.?vec3(.8,.24,.13):h<2.?vec3(.9,.7,.18):h<3.?vec3(.16,.5,.48):h<4.?vec3(.5,.36,.62):h<5.?vec3(.2,.32,.7):h<6.?vec3(.86,.45,.6):
@@ -422,7 +444,7 @@ void formMat(float c,vec3 q,vec3 n,float aux,out vec3 alb,out float spec,out flo
   }else if(c<6.5||(c>11.5&&c<12.5)){alb=vec3(.86,.82,.72)*(.9+.14*fbm(q.xy*1.5+q.z));spec=.3;gloss=30.;sss=.3;
   }else if(c<11.5){float tw=fbm(vec2(atan(q.z,q.x)*6.,q.y*8.));alb=mix(vec3(.3,.2,.12),vec3(.55,.4,.24),tw);
     if(length(q.xz)<1.25&&q.y>.5)alb=vec3(.95,.93,.88);spec=.2;gloss=20.;
-  }else{alb=q.y>3.?vec3(.16,.4,.3):vec3(.3,.2,.13);}
+  }else{alb=mix(vec3(.3,.2,.13),mix(vec3(.1,.33,.27),vec3(.3,.56,.4),smoothstep(-.2,.8,n.y)),smoothstep(4.05,4.4,q.y));sss=.4;}
 }
 void eyeMat(float c,vec3 q,float seed,vec3 lookFrom,inout vec3 alb,inout float spec,inout float gloss,inout float sss){
   float wf=fract(c+.01);c=floor(c+.01);vec3 E=eyeOf(c);
@@ -441,9 +463,11 @@ void eyeMat(float c,vec3 q,float seed,vec3 lookFrom,inout vec3 alb,inout float s
   alb=mix(skin,mix(eye,skin*.8,lid),inside);alb=mix(alb,skin*.4,rim);
   if(lid<.5&&inside>.5){spec=1.1;gloss=140.;sss=0.;}
 }
+//@portrait
 // ---------- the close shot: a guest at the glass, lit by your own window ----------
+float portTurn(){float c=floor(uPort.y+.01);return c>1.5&&c<3.5?.55:1.5708;}
 float mapP(vec3 p){
-  vec3 q=p;q.xz*=rot(1.5708);
+  vec3 q=p;q.xz*=rot(portTurn());
   float code=uPort.y,L=uPort2.z;
   float hipX=code>2.5&&code<3.75?.99:0.;
   vec3 b=q-vec3(0.,L,0.);b.xy*=rot(-uPort2.x*.13);
@@ -457,7 +481,8 @@ void portrait(vec2 uv){
   if(r>1.)discard;
   float code=uPort.y,L=uPort2.z;
   vec3 E=eyeOf(code);
-  vec3 ew=vec3(E.z,L+E.y,-E.x);
+  float pa=portTurn(),pc=cos(pa),ps=sin(pa);
+  vec3 ew=vec3(pc*E.x+ps*E.z,L+E.y,-ps*E.x+pc*E.z);
   vec3 ro=ew+normalize(vec3(ew.x*.9,.1,-1.))*5.6;
   vec3 tg=vec3(ew.x*.6,L+E.y*.9+.35,0.);
   vec3 fw=normalize(tg-ro),rt=normalize(cross(vec3(0.,1.,0.),fw)),up=cross(fw,rt);
@@ -472,7 +497,7 @@ void portrait(vec2 uv){
     vec3 alb;float spec,gloss,sss;
     if(aux>2.5){alb=mix(vec3(.1,.08,.08),vec3(.5,.4,.28),smoothstep(-2.4,-.1,q.y));spec=.4;gloss=40.;sss=0.;}
     else{formMat(code,q,n,0.,alb,spec,gloss,sss);
-      vec3 camL=vec3(-ro.z,ro.y-L,ro.x);
+      vec3 camL=vec3(pc*ro.x-ps*ro.z,ro.y-L,ps*ro.x+pc*ro.z);
       camL=mix(camL,E+vec3(3.,-9.,2.),uPort.w);
       eyeMat(code,q,uPort.z,camL,alb,spec,gloss,sss);}
     vec3 kl=normalize(ro+vec3(1.5,3.5,0.)-p);                       // the light of your room
@@ -492,14 +517,90 @@ void portrait(vec2 uv){
   // the glass, and the frame of the peephole
   col+=vec3(.5,.6,.7)*.06*smoothstep(.02,0.,abs(uv.x+uv.y*.6-.35))+vec3(.5,.6,.7)*.04*smoothstep(.015,0.,abs(uv.x+uv.y*.6-.5));
   float rim=smoothstep(.915,.93,r);
-  vec3 wood=vec3(.16,.1,.07)+vec3(.3,.18,.08)*smoothstep(.975,.95,r)*smoothstep(.93,.95,r);
+  vec3 wood=vec3(.2,.13,.07)+vec3(.62,.46,.2)*smoothstep(.99,.955,r)*smoothstep(.925,.95,r);
   col=mix(col,wood,rim);
   fragColor=vec4(col,1.);
 }
+//@matof
+// ---------- what a hit is made of: the window and the table's pieces wear the same skins ----------
+void matOf(float kind,float fa,float fb,float fk,float seed,float aux,float sc,vec3 q,vec3 n,vec3 lookFrom,out vec3 alb,out vec3 emi,out float spec,out float gloss,out float sss){
+  alb=vec3(.7);emi=vec3(0.);spec=.2;gloss=20.;sss=.2;
+    if(kind<1.5){
+      if(kind>.5&&aux>2.5&&aux<3.5){alb=mix(vec3(.1,.08,.08),vec3(.5,.4,.28),smoothstep(-2.4,-.1,q.y));spec=.4;gloss=40.;sss=0.;}
+      else{
+        formMat(fa,q,n,aux,alb,spec,gloss,sss);
+        if(fk>0.&&fk<1.){vec3 a2;float s2,g2,ss2;formMat(fb,q,n,aux,a2,s2,g2,ss2);
+          if(kind<.5){alb=mix(a2,alb,fk);spec=mix(s2,spec,fk);gloss=mix(g2,gloss,fk);sss=mix(ss2,sss,fk);}
+          else{alb=mix(alb,a2,fk);spec=mix(spec,s2,fk);gloss=mix(gloss,g2,fk);sss=mix(sss,ss2,fk);}}
+        eyeMat(fa,q,seed,lookFrom,alb,spec,gloss,sss);
+        if(fa>13.5&&q.y>4.2)emi=alb*.55+vec3(.2,.13,.03);
+        if(aux>5.5)emi=alb*vec3(.5,.56,.72)+vec3(.1,.12,.2);   // what falls from yesterday carries its own pale light
+      }
+    }else if(kind<2.5){
+      if(aux<.5){alb=vec3(.74,.67,.78)*(.9+.14*fbm(q.xy*2.+q.z));spec=.35;gloss=38.;sss=.25;}
+      else if(aux<1.5){alb=vec3(.74,.17,.10);spec=.3;gloss=26.;}
+      else{alb=vec3(1.,.8,.3);emi=vec3(2.6,1.7,.5);}
+    }else if(kind>4.5){
+      if(aux>.5){alb=vec3(.96,.94,.88);spec=.4;gloss=44.;sss=.5;}
+      else{alb=mix(vec3(.2,.19,.26),vec3(.9,.86,.96),fk);spec=.1;gloss=10.;sss=.6;emi=vec3(.26,.22,.34)*fk;}
+    }else{
+      if(aux<.5){alb=vec3(.6,.55,.62)*(.85+.2*fbm(q.xy*2.));spec=.2;gloss=20.;}else if(aux>1.5){alb=vec3(1.,.92,.7);emi=vec3(2.3,1.75,.8);}else{alb=vec3(.7,.2,.12);}
+    }
+}
+//@bake
+// ---------- the table's pieces: each form drawn once, small, lit by the room, and kept as a picture ----------
+float mapB(vec3 p){ // KIND is fixed when the program is built: each kind of piece has a small program of its own
+  float part=0.,d;
+#if KIND==0
+  d=F(uPort.y,p,uBake.y)*.85;gKind=0.;gAux=uBake.y;gQ=p;
+#elif KIND==1
+  float L=uBake.z,code=uPort.y;float hipX=code>2.5&&code<3.75?.99:0.;
+  vec3 pr=p;pr.xz*=rot(.62);                                   // turned a little, so both legs show
+  vec3 b=pr-vec3(0.,L,0.);float body=F(code,b,0.),lg=legs(pr,hipX,L,0.,0.).x*.8-.035;   // and a toy's legs are a little stouter
+  d=smin(body,lg,.12)*.85;gKind=1.;gQ=b;gAux=lg<body?3.:0.;
+#elif KIND==2
+  d=usher(p,.13,uBake.y,part);gKind=2.;gAux=part;gQ=p;
+#elif KIND==3
+  d=huskD(p,uBake.y,part);gKind=3.;gAux=part;gQ=p;
+#else
+  d=mothsD(p,uBake.y,uBake2.z,part);gKind=5.;gAux=part;gQ=p;gK=uBake2.z;
+#endif
+  return d;
+}
+void bake(vec2 uv){
+  float el=uBake2.y,H=uBake.w;
+  vec3 d=vec3(0.,-sin(el),cos(el)),up=vec3(0.,cos(el),sin(el));
+  vec3 ro=vec3(0.,uBake2.x,0.)+uv.x*H*vec3(1.,0.,0.)+uv.y*H*up-d*40.;
+  float px=2.*H/uVP.w;
+  float t=0.,md=1e9,tm=0.;bool hit=false;
+  for(int i=0;i<110;i++){float h=mapB(ro+d*t);if(h<md){md=h;tm=t;}if(h<.003){hit=true;break;}t+=h*.9;if(t>80.)break;}
+  float a=hit?1.:clamp(1.-md/px,0.,1.);
+  if(a<=.004){fragColor=vec4(0.);return;}
+  vec3 p=ro+d*(hit?t:tm);mapB(p);
+  float kind=gKind,aux=gAux,fk=gK;vec3 q=gQ;
+  vec2 e=vec2(1.,-1.)*.006;
+  vec3 n=normalize(e.xyy*mapB(p+e.xyy)+e.yyx*mapB(p+e.yyx)+e.yxy*mapB(p+e.yxy)+e.xxx*mapB(p+e.xxx));
+  vec3 alb,emi;float spec,gloss,sss;
+  matOf(kind,uPort.y,uPort.y,kind>4.5?fk:0.,uPort.z,aux,1.,q,n,-d*30.+vec3(0.,4.,0.),alb,emi,spec,gloss,sss);
+  if(kind>.5&&kind<1.5&&aux>2.5&&aux<3.5)alb=mix(alb,vec3(.86,.78,.64),.75);   // on a dark board the stilts are pale wood
+  // the room's light: a warm lamp over the player's left shoulder, the window's blue from the far side, the tabletop's bounce
+  vec3 kl=normalize(vec3(-.5,.78,-.42)),fl=normalize(vec3(.7,.25,.6));
+  float kd=clamp((dot(n,kl)+sss*.5)/(1.+sss*.5),0.,1.);
+  float ao=.5+.5*smoothstep(0.,2.2,p.y);
+  vec3 col=alb*(vec3(1.62,1.2,.8)*kd+vec3(.2,.3,.5)*max(dot(n,fl),0.)*.8+vec3(.4,.34,.28)*ao+vec3(.42,.3,.16)*clamp(-n.y*.6+.4,0.,1.)*.6);
+  col+=vec3(1.4,1.1,.8)*pow(max(dot(n,normalize(kl-d)),0.),gloss)*spec;
+  col+=vec3(.5,.6,.85)*.3*pow(1.-max(dot(n,-d),0.),3.)*smoothstep(-.3,.5,n.y+n.z*.5);
+  col+=emi*.8;
+  col=col/(1.+col*.55)*1.28;
+  col=pow(clamp(col,0.,1.),vec3(.4545));
+  col=mix(col,col*col*(3.-2.*col),.42);
+  col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,1.15);
+  fragColor=vec4(col*a,a);
+}
+//@main
 void main(){
   light();
   vec2 uv=((gl_FragCoord.xy-uVP.xy)*2.-uVP.zw)/uVP.w;
-  if(uPort.x>.5){portrait(uv);return;}
   vec3 ro=vec3(0.,30.,-40.);
   vec3 fw=vec3(0.,-.2334,.9724),rt=vec3(1.,0.,0.),up=cross(fw,rt);
   vec3 rd=normalize(uv.x*rt+uv.y*up+2.675*fw);
@@ -520,34 +621,16 @@ void main(){
     vec3 p=ro+rd*t;map(p);
     float kind=gKind,fa=gA,fb=gB,fk=gK,seed=gSeed,aux=gAux,sc=gS;vec3 q=gQ;
     vec3 n=calcN(p,t);
-    vec3 alb=vec3(.7),emi=vec3(0.);float spec=.2,gloss=20.,sss=.2;
-    if(kind<1.5){
-      if(kind>.5&&aux>2.5){alb=mix(vec3(.1,.08,.08),vec3(.5,.4,.28),smoothstep(-2.4,-.1,q.y));spec=.4;gloss=40.;sss=0.;}
-      else{
-        formMat(fa,q,n,aux,alb,spec,gloss,sss);
-        if(fk>0.&&fk<1.){vec3 a2;float s2,g2,ss2;formMat(fb,q,n,aux,a2,s2,g2,ss2);
-          if(kind<.5){alb=mix(a2,alb,fk);spec=mix(s2,spec,fk);gloss=mix(g2,gloss,fk);sss=mix(ss2,sss,fk);}
-          else{alb=mix(alb,a2,fk);spec=mix(spec,s2,fk);gloss=mix(gloss,g2,fk);sss=mix(sss,ss2,fk);}}
-        eyeMat(fa,q,seed,vec3(0.,6.,-30.)/max(sc,.2),alb,spec,gloss,sss);
-        if(fa>13.5&&q.y>4.2)emi=alb*.55+vec3(.2,.13,.03);
-      }
-    }else if(kind<2.5){
-      if(aux<.5){alb=vec3(.74,.67,.78)*(.9+.14*fbm(q.xy*2.+q.z));spec=.35;gloss=38.;sss=.25;}
-      else if(aux<1.5){alb=vec3(.74,.17,.10);spec=.3;gloss=26.;}
-      else{alb=vec3(1.,.8,.3);emi=vec3(2.6,1.7,.5);}
-    }else if(kind>4.5){
-      if(aux>.5){alb=vec3(.96,.94,.88);spec=.4;gloss=44.;sss=.5;}
-      else{alb=mix(vec3(.2,.19,.26),vec3(.9,.86,.96),fk);spec=.1;gloss=10.;sss=.6;emi=vec3(.26,.22,.34)*fk;}
-    }else{
-      if(aux<.5){alb=vec3(.6,.55,.62)*(.85+.2*fbm(q.xy*2.));spec=.2;gloss=20.;}else if(aux>1.5){alb=vec3(1.,.92,.7);emi=vec3(2.3,1.75,.8);}else{alb=vec3(.7,.2,.12);}
-    }
+    vec3 alb,emi;float spec,gloss,sss;
+    matOf(kind,fa,fb,fk,seed,aux,sc,q,n,vec3(0.,6.,-30.)/max(sc,.2),alb,emi,spec,gloss,sss);
     float sh=shadow(p+n*.05,SUN);
     float nl=dot(n,SUN);float dif=clamp((nl+sss*.5)/(1.+sss*.5),0.,1.);
     float ao=.55+.45*smoothstep(0.,2.4,p.y);
     vec3 skyc=mix(AMB*.8,AMB*1.5,n.y*.5+.5);
     vec3 bounce=vec3(.5,.34,.18)*clamp(-n.y*.6+.45,0.,1.)*.5*(1.-.6*uPhase.x);
-    float hs=1.-.6*handShade(p.xz);
-    col=alb*((SUNC*dif*sh+skyc*ao+bounce*ao)*hs+house(p,n)*1.2+pools(p,n)*hs);
+    float hsd=handShade(p.xz),hs=1.-.6*hsd;
+    vec3 upl=vec3(.5,.58,.85)*.5*handLight()*(1.-hsd/max(uHand.w,.01))*(.35+.65*max(n.y,0.));
+    col=alb*((SUNC*dif*sh+skyc*ao+bounce*ao)*hs+house(p,n)*1.2+pools(p,n)*hs+upl);
     for(int i=0;i<24;i++){if(i>=uMovN)break;if(uMovB[i].x>1.5&&uMovB[i].x<2.5){vec3 lp=uMovA[i].xyz+vec3(1.15,9.4+uMovB[i].y*1.35-2.2,-1.35)*uMovA[i].w;vec3 l=lp-p;float dl=length(l);l/=dl;
       col+=alb*vec3(2.4,1.5,.45)*max(dot(n,l),0.)/(1.+.3*dl*dl)*1.6;}}
     vec3 hv=normalize(SUN-rd);
@@ -560,14 +643,19 @@ void main(){
     float sh=shadow(p+vec3(0.,.04,0.),SUN);
     float nl=max(dot(n,SUN),0.);
     alb=mix(alb,vec3(.7,.69,.7)*(.8+.4*dot(alb,vec3(.33))),.22*uPhase.x*(1.-uPhase.y));
-    float hs=1.-.74*handShade(p.xz);
-    col=alb*((SUNC*nl*sh*mix(3.4,1.35,uPhase.x*(1.-uPhase.y))+AMB*1.05)*hs+house(p,n)*2.4*mix(1.,hs,.8)+pools(p,n)*1.2*hs);
+    float hsd=handShade(p.xz),hs=1.-.74*hsd;
+    vec3 upl=vec3(.5,.58,.85)*.62*handLight()*(1.-hsd/max(uHand.w,.01));
+    col=alb*((SUNC*nl*sh*mix(3.4,1.35,uPhase.x*(1.-uPhase.y))+AMB*1.05)*hs+house(p,n)*2.4*mix(1.,hs,.8)+pools(p,n)*1.2*hs+upl);
     for(int i=0;i<24;i++){if(i>=uMovN)break;if(uMovB[i].x>1.5&&uMovB[i].x<2.5){vec3 lp=uMovA[i].xyz+vec3(1.15,9.4+uMovB[i].y*1.35-2.2,-1.35)*uMovA[i].w;vec3 l=lp-p;float dl=length(l);
       col+=alb*vec3(2.4,1.5,.45)*max(l.y/dl,0.)/(1.+.012*dl*dl)*1.3;}}
     for(int i=0;i<4;i++){vec4 r=uRing[i];if(r.z>0.&&r.z<1.){float rr=length(p.xz-r.xy);float ring=smoothstep(1.1,0.,abs(rr-(1.6+r.z*5.5)))*(1.-r.z);
       col=mix(col,r.w>.5?vec3(1.,.9,.7):vec3(1.,.55,.35),ring*.5);}}
     dist=tg;
   }else{col=sky(rd);dist=1e5;
+    {float hk=skyHand(uv);if(hk>.001){vec3 under=mix(vec3(.2,.12,.16),vec3(.012,.016,.045),uPhase.x);under=mix(under,vec3(.3,.2,.24),uPhase.y);
+      under+=vec3(.5,.3,.16)*.1*smoothstep(.95,.66,uv.y)*(1.-uPhase.y);                 // the plain's own glow on the fingertips
+      col=mix(col,under,hk*.93);}
+     col*=1.-.16*handLight();}
     // far away: a napkin folded into a mountain range, and a spoon standing in the sand
     float a=atan(rd.x,rd.z);
     float env=smoothstep(-.44,-.34,a)*(1.-smoothstep(-.14,-.05,a));
@@ -584,11 +672,20 @@ void main(){
   if(dist<9e4){float f=1.-exp(-dist*.0032);col=mix(col,haze*.92,f*f*.9+f*.04);}
   for(int i=0;i<24;i++){if(i>=uMovN)break;if(uMovB[i].x>1.5&&uMovB[i].x<2.5){vec3 lp=uMovA[i].xyz+vec3(1.15,9.4+uMovB[i].y*1.35-2.2,-1.35)*uMovA[i].w;vec3 oc=lp-ro;float tc=dot(oc,rd);
     if(tc>0.&&tc<dist){float d2=dot(oc,oc)-tc*tc;col+=vec3(1.5,.9,.3)*.5*exp(-d2*1.4)+vec3(1.2,.6,.2)*.05*exp(-d2*.08);}}}
+  for(int i=0;i<24;i++){if(i>=uMovN)break;if(uMovB[i].x>3.5&&uMovB[i].x<4.5&&uMovC[i].w>.5){ // yesterday's throw, falling: a pale light with a tail above it
+    vec3 lp=uMovA[i].xyz+vec3(0.,2.2*uMovA[i].w,0.);vec3 oc=lp-ro;float tc=dot(oc,rd);
+    if(tc>0.&&tc<dist+3.){float d2=dot(oc,oc)-tc*tc;col+=vec3(.75,.85,1.15)*(.5*exp(-d2*.5)+.1*exp(-d2*.04));}
+    vec2 o2=ro.xz-lp.xz;float l2=dot(rd.xz,rd.xz),t2=-dot(o2,rd.xz)/l2;
+    if(t2>0.&&t2<dist+3.){vec2 c2=o2+rd.xz*t2;float yy=ro.y+rd.y*t2-lp.y;
+      col+=vec3(.7,.8,1.1)*.42*exp(-dot(c2,c2)*1.1)*smoothstep(-.5,1.5,yy)*smoothstep(26.,2.,yy);}}}
   for(int i=0;i<6;i++){vec4 L=uLight[i];if(L.z<.5||L.z>2.5)continue; // the lamp is yours: its beam comes down from the room above
-    vec2 lo=L.z<1.5?L.xy-12.:vec2(-28.,L.y-4.),hi=L.z<1.5?L.xy+12.:vec2(28.,L.y+4.);
-    vec2 inv=1./(rd.xz+vec2(1e-5)),t0=(lo-ro.xz)*inv,t1=(hi-ro.xz)*inv;vec2 a=min(t0,t1),b=max(t0,t1);
-    float tn=max(max(a.x,a.y),0.),tf=min(min(b.x,b.y),min(dist,400.));
-    if(tf>tn)col+=vec3(1.,.82,.5)*L.w*(tf-tn)*.0042*(.3+.7*uPhase.x)*(1.-.7*uPhase.y);}
+    float amt=0.;
+    if(L.z<1.5){vec2 o2=ro.xz-L.xy;float l2=dot(rd.xz,rd.xz),tc=-dot(o2,rd.xz)/l2;
+      if(tc>0.){vec2 c2=o2+rd.xz*tc;float yc=ro.y+rd.y*tc;
+        amt=17.*exp(-dot(c2,c2)/70.)/sqrt(l2)*smoothstep(-9.,9.,dist-tc)*mix(1.,.22,smoothstep(6.,34.,yc));}}
+    else{float tz=(L.y-ro.z)/rd.z;
+      if(tz>0.){vec3 pc=ro+rd*tz;amt=9.*smoothstep(33.,24.,abs(pc.x))/abs(rd.z)*smoothstep(-4.,4.,dist-tz)*mix(1.,.22,smoothstep(6.,34.,pc.y));}}
+    col+=vec3(1.,.82,.5)*L.w*amt*.0058*(.3+.7*uPhase.x)*(1.-.7*uPhase.y);}
   col=col/(1.+col*.55)*1.28;
   col=pow(col,vec3(.95,1.,1.07));
   col*=1.-.2*dot(uv*vec2(.5,.55),uv*vec2(.5,.55));
@@ -598,3 +695,11 @@ void main(){
   col+=(hash1(gl_FragCoord.xy+fract(uTime)*71.)-.5)*.02;
   fragColor=vec4(col,1.);
 }`;
+// Three programs from the one text. A phone's graphics chip takes a branch on a uniform as a branch, but a software renderer (and
+// a careless driver) runs every path for every pixel: with the close shot and the pieces inside the window's own program, the
+// window paid for all three on every pixel (measured 3 Dec 2026: four times slower). So each gets a program of its own.
+const PART = {}; { const bits = SRC.split(/\/\/@(\w+)\n/); PART.head = bits[0]; for (let i = 1; i < bits.length; i += 2) PART[bits[i]] = bits[i + 1]; }
+const UV = 'vec2 uv=((gl_FragCoord.xy-uVP.xy)*2.-uVP.zw)/uVP.w;';
+export const FRAG = PART.head + PART.map + PART.sky + PART.ground + PART.mats + PART.matof + PART.main;                       // the window
+export const FRAG_PORT = PART.head + PART.sky + PART.mats + PART.portrait + 'void main(){light();' + UV + 'portrait(uv);}';   // a guest in a peephole
+export const fragBake = (kind) => (PART.head + PART.mats + PART.matof + PART.bake + 'void main(){' + UV + 'bake(uv);}').replace('precision highp float;', 'precision highp float;\n#define KIND ' + (kind | 0)); // a piece for the table, one program for each kind of piece

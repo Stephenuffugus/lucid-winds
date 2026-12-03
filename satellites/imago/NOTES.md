@@ -690,3 +690,34 @@ are made and most of them wait as dusk parcels (the fuzz throws far faster than 
 - `win.debug { lights, hand, moths, cells, husks }` sets any of this by hand for a still.
 - **Looked at** (`lw-drafts/imago/look/n2-*.png`): staged, every piece reads; on a real night two fed by the rules the pool, the beam, a lit choir, a streetlamp and a rehearsal hand all draw with no shader error. A real night three's frame takes about three times as long as night one's on the software renderer (twenty walkers, each a body on legs, each marched and shadowed).
 
+
+## The whole screen in one look (the director, 3 Dec 2026)
+What changed in `src/view3d/` and the table, and why. Everything here was looked at in stills from where the player stands.
+- **Three programs, not one.** The window, a guest's close shot and a table piece each have their own shader program
+  (`FRAG`, `FRAG_PORT`, `fragBake(kind)` in `shader.js`, cut from the one source text at `//@name` marks). Measured on this
+  machine's software renderer: with the close shot and the pieces inside the window's program, every pixel of the window paid
+  for all three (15 s a frame against 4 s). A phone's chip takes a branch on a uniform as a branch, but a careless driver may
+  not. The small programs are built during the first dusk (frames 2 to 7), one a frame, so nothing is built at the first knock.
+- **The table is the same world.** `window3d.js` bakes each form once (`mini(thing)`, `miniVisitor(v)`): the piece is drawn
+  by its kind's program into an offscreen buffer from above and in front (`EL` 0.92 rad), lit by the room's lamp, read back,
+  cut to its own outline and kept as a small picture with the place of its feet (`ax`, `ay`) and its scale (`ppu`). One piece a
+  frame at most; after that a piece costs one `drawImage`. `src/view/table3d.js` draws a dark wooden board inlaid with the
+  seven by eight (made once for a layout) and stands the pictures on it, near rows first. A visitor's square is ringed, because
+  its head is a square and a half above its feet. The flat paper table and its counters remain for the flat window and for the
+  frame or two before a picture exists. `draw.js` switches on `V.win3d.mini`.
+- **Guests wait in peepholes.** They used to stand on the plain at the glass, inside row 0, and could not be told from what
+  was planted there. Now up to three round frames stand on the sill (the same three places and tap targets as the flat
+  window: columns 3, 2, 4), each a small close shot by the portrait program: it knocks its own rhythm (the frame swells),
+  a bored one sways, one that is up to something shakes and looks down at the sack. A Fish or a Plant is seen from the side.
+  More than three: the paper tab counts the rest (both windows now).
+- **Yesterday's hand.** "The sky is the underside of their hand": four jointed fingers come down into the top of the picture
+  over the cell (`skyHand`, drawn only where the sky shows), in place a moment before they let go; their shadow lies across the
+  plain from the far left, drawn deep because a low window squeezes far rows (`handShade`); and for those two seconds the room
+  above lights the plain a little, so the hand is what is missing from the light (`handLight`) and reads on a crowded night.
+  What falls is lit from inside and has a pale tail (mover kind 4 with its last value 1).
+- **The lamp's beam** is a soft round shaft that thins upward, not a box with edges. **A Tree** is a thin trunk with a small
+  high crown: a row of them is a row of poles, and the board shows between.
+- `win.debug` gained `movers` (raw lists for `put`), `guests` (`{body, seed, beat, mood}`) and `phase` (`[night, dawn]`).
+- Stills: serve the folder, then `/tmp/imago-3d/shoot.mjs` (a spec in JSON: a saved state from `state.mjs`, ticks to skip,
+  debug values), `minis.mjs` (every piece on one sheet), `perf.mjs` (seconds a frame), `glcheck.mjs` (do all seven programs
+  compile). They live in /tmp and go when the machine stops; copies are kept in `lw-drafts/imago/tools-3dec/`.

@@ -252,6 +252,7 @@ function drawSkyHand(ctx, S, L, V, h) {
 
 // ---------- the whole screen ----------
 import { becomeP, wobbleOf, glowOf, stubOf, shakeOf } from './anim.js';
+import { drawBoard, drawPieces, LIT } from './table3d.js'; // the table in the 3D look: a wooden board and baked pieces
 const lerp = (a, b, p) => a + (b - a) * p;
 function posOf(V, id, x, z) {
   const p = V.prev.get(id);
@@ -312,14 +313,18 @@ export function drawScene(ctx, S, L, V) {
   ctx.strokeStyle = 'rgba(39,36,44,0.12)'; ctx.lineWidth = 1;
   for (let r = 1; r < ROWS; r++) { const y = sy - sill / 2 - r * L.wch; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
   }
-  // table: paper with a fine grid
+  // table: paper with a fine grid (in the 3D look: a dark wooden board inlaid with the squares)
+  const toy = !!(V.win3d && V.win3d.mini);
+  if (toy) drawBoard(ctx, L);
+  else {
   ctx.fillStyle = PAPER; ctx.fillRect(0, L.tableTop, W, view);
   ctx.strokeStyle = 'rgba(39,36,44,0.16)';
   for (let c = 1; c < COLS; c++) { ctx.beginPath(); ctx.moveTo(c * cw, L.tableTop); ctx.lineTo(c * cw, L.tableBottom); ctx.stroke(); }
   for (let r = 1; r < ROWS; r++) { ctx.beginPath(); ctx.moveTo(0, L.tableTop + r * ch); ctx.lineTo(W, L.tableTop + r * ch); ctx.stroke(); }
+  }
   // light: a pale wash on every lit cell, in the window and on the table (M4)
   const lit = litMap(S);
-  ctx.fillStyle = 'rgba(255,238,175,0.32)';
+  ctx.fillStyle = toy ? LIT : 'rgba(255,238,175,0.32)';
   for (let c = 0; c < 56; c++) if (lit[c]) {
     const [x, y, w, h] = cellRect(L, c, 'table'); ctx.fillRect(x, y, w, h);
     if (!V.win3d) { const [wx, wy, ww, wh] = cellRect(L, c, 'window'); ctx.fillRect(wx, wy, ww, wh); }
@@ -405,6 +410,11 @@ export function drawScene(ctx, S, L, V) {
   const d = pieceSize(L), dv = visitorPieceSize(L);
   const vis = items.filter((it) => it.k === 'v' && it.v.state === 'walk');
   const things = items.filter((it) => it.k === 't').sort((a, b) => (b.t.fix ? 1 : 0) - (a.t.fix ? 1 : 0));
+  if (toy) drawPieces(ctx, S, L, V, items, {
+    thing: (it, px, py) => thingAt(ctx, V, it.t, px, py, d, 0, cw),
+    visitor: (it, px, py) => drawVisitorPiece(ctx, it.v, px, py, dv, 0),
+  });
+  else {
   // husks are landmarks: drawn first, under whatever rests on or near them
   for (const it of items) if (it.k === 'v' && it.v.state === 'husk') { const [px, py] = tableXY(L, it.x, Math.min(it.z, 8 * U - U / 2)); drawVisitorPiece(ctx, it.v, px, py, dv, 0); }
   for (const it of things) {
@@ -420,6 +430,7 @@ export function drawScene(ctx, S, L, V) {
     thingAt(ctx, V, it.t, px, py, d, 0, cw);
   }
   for (const it of vis) { const [px, py] = tableXY(L, it.x, Math.min(it.z, 8 * U - U / 2)); ctx.save(); if (it.v.kind === 'moths' && !it.v.solid) ctx.globalAlpha = 0.35; drawVisitorPiece(ctx, it.v, px, py, dv, wobbleOf(V.anim, it.v.id, V.now)); ctx.restore(); }
+  }
   // the lamp where it stands: on the table and in the window
   if (S.lamp && S.lamp.cell >= 0 && !(V.drag && V.drag.active && V.drag.from === 'lamp')) {
     const on = !S.tools.lamp.sat.length, [x, y, w, h] = cellRect(L, S.lamp.cell, 'table');
@@ -494,8 +505,15 @@ function drawFlight(ctx, S, L, V, t, f) {
 function drawSill(ctx, S, L, V) {
   const { W, sy, sill, house } = L;
   const y0 = sy - sill / 2;
+  if (V.win3d && V.win3d.mini) { // the 3D look: a wooden sill whose lip catches the room's lamp, a shadow where the table meets it
+    const g = ctx.createLinearGradient(0, y0, 0, y0 + sill); g.addColorStop(0, '#93683D'); g.addColorStop(0.22, '#7A5431'); g.addColorStop(1, '#4C321E');
+    ctx.fillStyle = g; ctx.fillRect(0, y0, W, sill);
+    ctx.fillStyle = 'rgba(255,226,170,0.42)'; ctx.fillRect(0, y0, W, 1.5);
+    ctx.fillStyle = 'rgba(12,6,3,0.5)'; ctx.fillRect(0, y0 + sill - 2.5, W, 2.5);
+  } else {
   ctx.fillStyle = '#7B5236'; ctx.fillRect(0, y0, W, sill);
   ctx.fillStyle = '#5E3D28'; ctx.fillRect(0, y0, W, 3); ctx.fillRect(0, y0 + sill - 3, W, 3);
+  }
   const waiting = S.guests.length > 0 && !S.latchOpen;
   if (waiting) { const k = 0.35 + 0.25 * Math.sin(V.now / 250); ctx.fillStyle = `rgba(231,185,67,${k})`; ctx.fillRect(0, y0 + 3, W, sill - 6); }
   if (S.latchOpen) { ctx.fillStyle = 'rgba(231,185,67,0.85)'; ctx.fillRect(0, y0 + sill / 2 - 2, W, 4); }
@@ -513,7 +531,7 @@ function drawGuests(ctx, S, L, V) {
   const order = [3, 2, 4];
   const y = L.sy - L.sill / 2 - 2;
   for (let i = Math.min(3, S.guests.length) - 1; i >= 0; i--) {
-    if (V.win3d) break;
+    if (V.win3d && V.win3d.peep()) break; // the 3D window shows them in peepholes of its own (if that small program could not be built, they are drawn here, flat)
     const t = S.things[S.guests[i]];
     // the knock: its own rhythm, a lean toward the glass for each tap, then a rest
     const beat = knockLean(t.knock, (V.now + t.id * 977) % 3600);
@@ -523,8 +541,8 @@ function drawGuests(ctx, S, L, V) {
     if (beat > 0.6) { ctx.strokeStyle = PAPER; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + s * 0.35, y - s * 0.5); ctx.lineTo(x + s * 0.5, y - s * 0.6); ctx.moveTo(x + s * 0.36, y - s * 0.38); ctx.lineTo(x + s * 0.54, y - s * 0.38); ctx.stroke(); }
   }
   // more than three waiting: the count of the rest in a small paper tab, ink on paper (round three)
-  if (S.guests.length > (V.win3d ? 5 : 3)) {
-    const txt = '+' + (S.guests.length - (V.win3d ? 5 : 3));
+  if (S.guests.length > 3) {
+    const txt = '+' + (S.guests.length - 3);
     ctx.font = '600 15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const tw = Math.max(26, ctx.measureText(txt).width + 12), th = 22, tx = 5.5 * L.cw - tw / 2, ty = y - th - 4;
     ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.fillRect(tx, ty, tw, th); ctx.strokeRect(tx, ty, tw, th);
