@@ -91,11 +91,11 @@ export function drawPieces(ctx, S, L, V, items, flat) {
     } else {
       const v = it.v, m = win.miniVisitor(v);
       if (!m) { flat.visitor(it, px, py - foot); continue; }
-      const k = per / m.ppu * 0.8, wob = wobbleOf(V.anim, v.id, V.now);
+      const k = per / m.ppu * (v.kind === 'tide' ? 0.96 : 0.8), wob = wobbleOf(V.anim, v.id, V.now); // a Tide is three squares wide, as on the plain
       const dark = v.kind === 'moths' && v.state === 'walk' && !v.solid;
       // the square it stands on is ringed, because its head is a square and a half away
       ctx.save(); ctx.strokeStyle = dark ? 'rgba(242,229,199,0.45)' : 'rgba(242,229,199,0.6)'; ctx.lineWidth = 1.5; if (dark) ctx.setLineDash([3, 3]);
-      if (v.state === 'walk') { ctx.beginPath(); ctx.ellipse(px, py, L.cw * 0.3, L.ch * 0.2, 0, 0, 7); ctx.stroke(); }
+      if (v.state === 'walk' && v.kind !== 'tide') { ctx.beginPath(); ctx.ellipse(px, py, L.cw * 0.3, L.ch * 0.2, 0, 0, 7); ctx.stroke(); }
       ctx.restore();
       stand(ctx, m, px + Math.sin(wob * 20) * wob * 2, py, k, v.state === 'husk' ? 0.8 : 1);
     }
