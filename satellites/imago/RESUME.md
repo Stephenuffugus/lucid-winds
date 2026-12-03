@@ -28,7 +28,8 @@ there by `lw-drafts/deploy-imago-test-page.sh` from the commit in `lw-drafts/ima
   Bent latch); night three's own schedule (`nights/n3.js`, nights 4 to 7 replay it); flat pictures and panel words; SCHEMA 4.
 - **Not built:** the Bent finger (nothing sits on the finger in week one). The 3D window shows twins as Ushers and the new
   fixtures as plain forms: NOTES, "For the 3D window (M6a)", lists every new piece of state and event.
-- **Proved:** see NOTES "M6a, night three proper" for the counts (sim, score, fuzz, play, stills).
+- **Proved (final code):** sim 79, score 14, fuzz 200 seeds by three nights 0 failed, play.mjs (flat) 92 passed; stills in
+  `lw-drafts/imago/m6a/` (looked at; what is wrong in them is in NOTES).
 - **Read first:** NOTES "M6a" (decisions 1 to 13; the bots' table: the finger made the Gardener's night three worse, and night
   three's own cast means night two's echoes now mostly miss: 3 lays by echoes where there were 20).
 
