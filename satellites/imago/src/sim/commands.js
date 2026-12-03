@@ -11,7 +11,7 @@ import { placeLamp } from './light.js';
 import { record } from './echo.js';
 import { newThing, ev } from './world.js';
 import { pointable } from './guests.js';
-import { canNext, nextNight } from './night.js';
+import { canNext, nextNight, canAgain, againNight } from './night.js';
 // the guest whose Spare Room tell is running (the first, in order of arrival)
 export function roomTelling(S) { for (const id of S.guests) { const g = S.things[id]; if (g.gTell && g.gTell.kind === 'room' && S.tick < g.gTell.at) return g; } return null; }
 
@@ -19,6 +19,7 @@ const okCell = (c) => Number.isInteger(c) && c >= 0 && c < CELLS;
 export function check(S, cmd) {
   if (!cmd) return false;
   if (cmd.k === 'next') return canNext(S);
+  if (cmd.k === 'again') return canAgain(S); // night seven: the room turned; the same night again from the board as it stood
   if (S.over) return false;
   if (cmd.k === 'latch') return typeof cmd.open === 'boolean' && !S.tools.latch.sat.length; // a twin on the latch: it is stuck as it is
   // M6a: from night three, the finger not sat on, its recovery run out, and the press touching a Thing (else it is refused: the
@@ -47,6 +48,7 @@ export function check(S, cmd) {
 export function apply(S, cmd) {
   if (!check(S, cmd)) return false;
   if (cmd.k === 'next') { nextNight(S); S.log.tonight.push({ tick: 0, k: 'next' }); return true; }
+  if (cmd.k === 'again') { againNight(S); S.log.tonight.push({ tick: 0, k: 'again' }); return true; }
   if (cmd.k === 'latch') { S.latchOpen = cmd.open; if (cmd.open && S.admitAt < S.tick) S.admitAt = S.tick; ev(S, { t: 'latch', open: cmd.open }); }
   else if (cmd.k === 'lamp') placeLamp(S, cmd.cell);
   else if (cmd.k === 'press') press(S, cmd.cell); // not a throw: not in the sky's draft, no flight

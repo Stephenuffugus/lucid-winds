@@ -14,7 +14,9 @@ import { BROOD } from './rules.js';
 // visitor's next gust (blowAt, The Weather).
 // Schema 7 (night six): the clock (S.clock: readyAt, row, at, bent, sorry), S.tools.clock, the Bent sack (S.tools.sack.bent, n), the
 // jar in use, a Creditor's aged list (v.aged), a Thing's place in its lineage after a Bent clock (back), owner {k:"well"}.
-export const SCHEMA = 7;
+// Schema 8 (night seven): the table as a tool the Landlord sits on (S.tools.table), a visitor's struck forms (v.struck), the turned
+// room (S.turned: {visitor, tick, attempt, squat}; null) and S.attempt counting tries at a night.
+export const SCHEMA = 8;
 export function newWorld(seed, night = 1) {
   return {
     schema: SCHEMA, rules: 'w1.0', seed: seed >>> 0, tick: 0, night, attempt: 1, phase: 'dusk', over: false,
@@ -23,7 +25,7 @@ export function newWorld(seed, night = 1) {
     visitors: {}, visitorIds: [],
     shelf: new Array(7).fill(0), jar: 0, sack: [], sackHome: 0, guests: [], latchOpen: false, admitAt: 0, admitNext: 0,
     setting: 'proper', rude: 0, rudeMax: 1, sackLegs: null,
-    tools: { sack: { sat: [], bent: false, n: 0 }, clock: { sat: [] }, shelf: { sat: [], bent: false, cycle: null }, lamp: { sat: [] }, finger: { sat: [] }, latch: { sat: [], bent: false }, glass: { sat: [] }, breath: { sat: [] } },
+    tools: { sack: { sat: [], bent: false, n: 0 }, clock: { sat: [] }, shelf: { sat: [], bent: false, cycle: null }, lamp: { sat: [] }, finger: { sat: [] }, latch: { sat: [], bent: false }, glass: { sat: [] }, breath: { sat: [] }, table: { sat: [] } }, turned: null,
     // M6b: S.glass: full again at readyAt; the last pour (cell, tick); Bent; drunk = the Fish guest that drank it (its souvenir: the
     // next pour leaves a Fish). S.rains: what is falling now, each {cell, cells, at, until, fish}
     glass: { readyAt: 0, cell: -1, at: -1, bent: false, drunk: 0 }, rains: [],

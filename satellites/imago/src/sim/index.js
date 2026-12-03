@@ -16,3 +16,5 @@ export { clockTargets, clockReady } from './clock.js';
 export { sundials, wellAt, sackNext } from './eaters.js';
 export { gustLine, gustCells, gustParts, gustMap, nextArrival, DIRS } from './wind.js';
 export { echoFootprint, HAND_BEFORE, SKY_LAST, ECHO_NIGHT } from './echo.js';
+export { weekEnd, doorAt, weekTally, felt, formKey, LANDLORD_LEN } from './landlord.js';
+export { canAgain } from './night.js';

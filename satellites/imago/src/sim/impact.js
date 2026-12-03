@@ -10,6 +10,7 @@ import { breathMap, bendGlass } from './water.js';
 import { bendBreath } from './wind.js';
 import { bendClock } from './clock.js';
 import { bendSack, wellAt, intoWell } from './eaters.js';
+import { formKey, landlordBehind } from './landlord.js';
 
 export function footprint(gen, cell) {
   const c0 = colOf(cell), r0 = rowOf(cell), out = [];
@@ -24,12 +25,15 @@ export function footprint(gen, cell) {
 export function visitorCells(v) {
   const w = (VISITORS[v.type] && VISITORS[v.type].width) || 1;
   const c = cellAt(v.x, v.z), out = [c];
+  if (w >= COLS) { const r = rowOf(c), row = []; for (let k = 0; k < COLS; k++) row.push(cellOf(k, r)); return row; } // the Landlord: its whole row
   if (w >= 3) { if (colOf(c) > 0) out.push(c - 1); if (colOf(c) < COLS - 1) out.push(c + 1); }
   return out;
 }
 
 export function lay(S, v, striker, intended) {
   if (S.tick < v.layAt || !v.stack.length) return 0;
+  // night seven: the Landlord feels each form once; a form it has felt bounces off (no lay, no cooldown spent)
+  if (v.kind === 'landlord' && v.struck.indexOf(formKey(striker)) >= 0) { ev(S, { t: 'seen', visitor: v.id, id: striker.id, form: formKey(striker) }); return 0; }
   const n = striker.traits.indexOf('Heavy') >= 0 ? 2 : 1;
   const sharp = striker.traits.indexOf('Sharp') >= 0;
   let laid = 0;
@@ -59,6 +63,7 @@ export function lay(S, v, striker, intended) {
     ev(S, { t: 'letGo', visitor: v.id, id: held, cell });
   }
   if (laid || held) { v.layAt = S.tick + LAY_COOLDOWN; v.size = v.stack.length; }
+  if (laid && v.kind === 'landlord') { v.struck.push(formKey(striker)); ev(S, { t: 'felt', visitor: v.id, form: formKey(striker), n: v.struck.length }); }
   if (tw && (laid || held)) { v.hitAt = S.tick; if (!answering) reachFor(S, tw); }
   if (!v.stack.length) {
     if (v.state === 'sit') {
@@ -148,7 +153,7 @@ export function landFlights(S) {
       if (v.kind === 'moths' && !lit[cellAt(v.x, v.z)]) { ev(S, { t: 'through', visitor: v.id, id: t.id }); continue; } // dark: a throw passes through
       if (visitorCells(v).some((c) => fp.indexOf(c) >= 0)) hits.push(vid);
     }
-    for (const vid of hits) { S.stats.hits++; const v = S.visitors[vid]; lay(S, v, t, rowBehind(cellAt(v.x, v.z))); }
+    for (const vid of hits) { S.stats.hits++; const v = S.visitors[vid]; lay(S, v, t, v.kind === 'landlord' ? landlordBehind(v, f.cell) : rowBehind(cellAt(v.x, v.z))); }
     const well = wellAt(S, f.cell); // night six: an Appetite's husk: it drops in (a passenger is let out beside it first)
     if (well) { release(S, t, f.cell, 'impact'); intoWell(S, t, well); ev(S, { t: 'land', id: t.id, cell: -1, target: f.cell, hits, echo: !!f.echo, well: well.id }); continue; }
     const at = settle(S, t, hits.length ? rowBehind(f.cell) : f.cell);

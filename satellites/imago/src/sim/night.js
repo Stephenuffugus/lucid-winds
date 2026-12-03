@@ -51,16 +51,34 @@ export function dawn(S) {
 // {k:"next"}: the next night on the SAME plain (handoff 8). The tick starts again at 0; Things, fixtures, husks, the shelf, Bent
 // state and guests carry over; every timer kept as a tick is moved back by one night so it means the same thing. Ids never restart.
 // Dormant visitors stay dormant (their Things inside them, owned); arrivals that waited past 12 visitors are dropped (no Thing exists).
-export const canNext = (S) => S.over && S.night < WEEK;
+export const canNext = (S) => S.over && !S.turned && S.night < WEEK;
 export function nextNight(S) {
-  const back = (v) => (v > 0 ? v - NIGHT : v);
   S.night++;
+  S.log.last = S.log.tonight;
+  startNight(S);
+  ev(S, { t: 'night', n: S.night });
+}
+// Night seven: {k:"again"} after the room turned (handoff 7, losing a night): the same night restarts with the board as it stood at
+// the turn. The intruders are already dormant tokens (landlord.js turnRoom); the shelf, the jar, guests and Bent tools are as they
+// were; yesterday's sky falls again; the failed attempt's throws were dropped from the draft. The schedule comes again, Landlord too.
+export const canAgain = (S) => S.over && !!S.turned;
+export function againNight(S) {
+  S.turned = null;
+  S.attempt = (S.attempt || 1) + 1;
+  startNight(S);
+  ev(S, { t: 'again', n: S.night, attempt: S.attempt });
+}
+// A night starts on the plain as it stands. Every timer kept as a tick moves back by the length of the night just played (a whole
+// night, or up to the turn) so it means the same thing.
+function startNight(S) {
+  const end = S.tick;
+  const back = (v) => (v > 0 ? v - end : v);
   S.tick = 0; S.over = false; S.phase = 'dusk';
   S.schedule = scheduleFor(S.night);
   S.visitorParcels = [];
   S.throwReadyAt = 0; S.admitAt = 0; S.admitNext = 0; S.rude = 0;
   S.flights = []; S.shadows = [];
-  S.log.last = S.log.tonight; S.log.tonight = [];
+  S.log.tonight = [];
   for (const id of S.thingIds) {
     const t = S.things[id];
     t.driftAt = 0; t.coatAt = Math.max(0, back(t.coatAt)); // M6b
@@ -86,5 +104,4 @@ export function nextNight(S) {
   const cy = S.tools.shelf.cycle;
   if (cy) cy.at = Math.max(0, back(cy.at));
   S.events = [];
-  ev(S, { t: 'night', n: S.night });
 }

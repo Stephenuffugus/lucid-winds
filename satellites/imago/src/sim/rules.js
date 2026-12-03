@@ -34,6 +34,9 @@ export const VISITORS = {
   // night six: a mouth on legs; eats the resting Things on its path onto the top of its stack; on Salt it turns inside out, lays
   // everything at once and the Salt folds back into Bone; its husk is a well: a Thing thrown in comes back next night (eaters.js)
   'The Appetite': { stack: ['Tuber'], want: 'sack', speed: USHER, width: 1, kind: 'appetite' },
+  // night seven: as wide as the horizon (its whole row), wants the table; twelve Things, two of each family; walks straight down
+  // the middle at a fixed speed whatever is in its way; feels each form only once (landlord.js); its husk is a door
+  'The Landlord': { stack: ['Bone', 'Egg', 'Walker', 'Plant', 'Fish', 'Tuber', 'Bone', 'Egg', 'Walker', 'Plant', 'Fish', 'Tuber'], want: 'table', speed: USHER, width: 7, kind: 'landlord' },
 };
 export const LAMP_NIGHT = 2; // the night the Lamp is given
 // M6a: the Finger (handoff 8: given at dusk of night three) and the Twins
@@ -58,6 +61,8 @@ export const WEATHER_EVERY = 300, WEATHER_TELL = 60; // The Weather gusts every 
 export const CLOCK_NIGHT = 6, CLOCK_RECOVERY = 480; // the clock ages a row one Time step, then winds for 16 s (handoff 2)
 export const SORRY = 30;                            // a Bent clock says sorry for 1 s before it turns the row back
 export const SACK_EYES = 3;                         // a Bent sack: every third potato comes out with its eyes open (a Watcher)
+// Night seven: The Landlord (handoff 6 and 8). No new tool. If it reaches the house it sits on the table and the room turns at once.
+export const LANDLORD_NIGHT = 7;
 
 const stub = (name, ms) => ({ op: 'stub', name, ms });
 export const BECOME = {
@@ -115,7 +120,7 @@ for (const f of FAMS) for (const c of Object.keys(BECOME[f])) if (BECOME[f][c].o
 STUBS.push('Walker/Soil: Sitter when pinned by the finger (M6); built for a parked Walker (a guest that walked back)');
 STUBS.push('Traits Slick, Shadowed, Many, Loud, Glass: recorded and shown, no effect (M6), except that the Appetite cannot eat a Glass Thing (night six); Hollow is built (M3)');
 STUBS.push('Light rows not built in M4 (time ran out, in the brief\'s order): Plant The Long Wrist');
-STUBS.push('Night 7 has no cast of its own (the Landlord): it plays night six\'s schedule again (nights/index.js). The clock and the jar are given at night six (night six); the chimney is not built');
+STUBS.push('Night 7 has its own cast and The Landlord (night seven). The turned room is a card and a restart of night seven from the board as it stood (no scene as a Thing yet, no Appendix C forms); the chimney is not built');
 STUBS.push('Tuber/Water: Potato\'s Breath hides resting Things from the Twins\' reach and the Appetite\'s mouth (night six)');
 STUBS.push('The Bent finger (presses the cell and its mirror): not built, nothing in week one sits on the finger (the Thimble is in the pool)');
 STUBS.push('Dawn: permanent fixtures cannot be packed into tokens yet; Bent tools cannot be straightened in the sink');
