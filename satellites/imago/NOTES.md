@@ -1629,8 +1629,8 @@ times (1.7 Things); the clock as a habit is untested by these bots, as the glass
   clock hid its head and coat (now a smaller, lower clock: the bowler and head show above it); the clock token's face was buried in
   its body (now out and tilted up); the sundial's gnomon was side on, a big yellow wedge (now turned, a blade).
 - **sheet-second.png:** the Creditor reads as a figure with a clock on its back (bowler, green coat, red ledger); the sundial and
-  the Bent clock (leaning, red hand, red arrow) read. Wrong: the Appetite's teeth hid behind its lips (moved forward after, NOT looked
-  at again); the Creditor's weights do not show from the table's height; its piece is thin beside the Appetite's.
+  the Bent clock (leaning, red hand, red arrow) read. Wrong: the Appetite's teeth hid behind its lips (moved forward after; `sheet-third.png` shows them white
+  inside the lips; an Appetite with four eaten is only a little fatter than one with one); the Creditor's weights do not show from the table's height; its piece is thin beside the Appetite's.
 - **n6-visitors-walk.png** (window, q 0.15, dusk): the Creditor shows its clock and coat with a long shadow, the Appetite a red
   mouth on legs. Wrong: at q 0.15 the reach ring and the teeth marks cannot be seen (the ring was made bolder after, not looked at
   again); the two husks in row 6 are specks; the Creditor's head is hard to find.
