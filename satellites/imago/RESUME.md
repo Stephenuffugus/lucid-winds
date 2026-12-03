@@ -59,6 +59,18 @@ there by `lw-drafts/deploy-imago-test-page.sh` from the commit in `lw-drafts/ima
 - **Unproved in a browser:** the last commit, `snapNear` (snap memory may only hold a neighbour square; fixes the robot's far drag misses). Node-checked only: the browser lock was held by the 3D shoots from 04:10. Run play.mjs and touch.mjs first; revert that commit if either fails.
 - **Details, numbers and what is still wrong:** NOTES.md, "M5, phone controls".
 
+# Sound, third pass (the sound builder, 3 Dec 2026, 13:33 to 14:20 UTC; branch `imago-sound34`, never pushed)
+Nights three and four now sound. Decisions in `src/audio/score.js` (pure), voices and the beds in `src/audio/sound.js`. No change to `main.js`.
+- [x] 1. Finger: a padded sine G2 to D2 (0.34, 30 ms attack), a creak on the pressed family's home 120 ms later; nothing changed = thump alone, drier; knuckle 0.035 when ready.
+- [x] 2. Press rows, each ending on the new family's home note (fold, Yolk Sun F#5-D5 + a faint hum capped at two, Salt five grains, Tongue slide + pop, Apology F3-D3 twice, Excuses B4 C5 D5 left-middle-right).
+- [x] 3. Twins: phrase and its mirror round D4 a beat apart; drone D2 + A2 beating 0.4 Hz while both whole; reach, answer mirrored within 30 ticks, reachNone, letGo, captive hum, arch whoosh panned across, hold ducks a drone to half.
+- [x] 4. Glass: pour glide; ONE rain bed (0.024, two rains never double), gone 345 to 385 ms after rainEnd; ting 0.025 when full; drink three swallows.
+- [x] 5. Water rows (Trouser Fish, Lifeboat + drift + aboard, Bloom + smell, Breath + hiss capped at two, Coral ticks + lay bell, Coat + uncoat).
+- [x] 6. The Tide: low wash swelling every 4 s with its families' notes faint inside; husk = the pond (a still D3 fading).
+- [x] 7. Bells 3 and 4 checked; the mix: crowded minute peak night three 0.75-0.77, night four 0.745-0.786; a knock in rain + Tide 20 dB over the bed.
+- Proof: `node test/score.mjs` 24/24; `SKIP34=1 flock /tmp/batch-browser.lock node test/sound.mjs` 26/26; `ONLY34=1 ...` 15/15 (server on 8995).
+- Unheard; several events proved in node only (NOTES "Sound, third pass", Weak). Fixed on the way: the Moth Choir's pan (fixed-point x read as a column).
+
 # Sound, second pass (the sound builder, 2 Dec 2026, about 23:00 UTC; brief by message)
 Decisions in `src/audio/score.js` (pure), voices and the frame-by-frame continuous parts in `src/audio/sound.js`. No change to `main.js`.
 - [x] 1. Moth Choir: one sawtooth voice per Egg still carried, D4 A4 F4 E5 (`CHOIR`), each lay removes the newest. Dark: lowpass 500 Hz
