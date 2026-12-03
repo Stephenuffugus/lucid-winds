@@ -1532,3 +1532,54 @@ times (1.7 Things); the clock as a habit is untested by these bots, as the glass
   the random player also winds the clock, fills the jar and throws from it): tock 411, sorry 34, jarIn 33, credit 1214, eat 637,
   well 77, eyesOpen 19; insideOut 0 and wellBack 0 (never met by the random player; only `test/sim.mjs` N6.5 proves them). 1639 s.
 - `tools/week.mjs 3`: six nights (above). Stills: `tools/n6shots.mjs` into `lw-drafts/imago/n6/`. The chimney: not built.
+# Night five in the 3D window (the night-five 3D builder, 3 Dec 2026, 17:09 to about 19:35 UTC). Branch `imago-n5-3d`, never pushed.
+## What was drawn (src/view3d/shader.js, window3d.js; draw.js only where the breath's flat face hands over to its piece)
+- **The Weather** is a visitor of its own, mover kind 9 (`weatherD`): a grey-blue cloud on two stilts, with a face toward the house
+  (two eyes, red cheeks, pursed lips), the Things it carries hanging under it as raindrops (one each, four at most), and a small
+  gold vane on its head pointing the way it blows. The two second tell is ON it: for the 60 ticks before it blows it swells, darkens
+  to slate, leans back to draw its breath, its cheeks double and its lips open (`puff`, 0 to 1, from `v.blowAt`), and its column
+  ahead of it blinks with red chevrons on the ground (a `uGust` entry of the third kind). It also walks in across the desert
+  for twenty seconds like the other arrivals. On the table it is a baked piece (bake kind 10, one more small program).
+- **Its husk is a weathervane, part of the land** (row 2 husk 4; the fraction on the code is the turn of its arrow): a post, a
+  compass cross, the last of its cloud caught at its foot, a red tail and a gold cone of a head that points at the far edge of the
+  column where `nextArrival(S)` will enter. Tonight's last arrival gone, it points at the far edge. On the table: kind 3 with
+  `n` 3 + the turn, baked for eight turns (the table is seen from the near side, so its z is flipped).
+- **Gusts in the window** (`uGust[4]`: first cell, dir + 4 * whose, life; packed from the first entry): along the line, while it
+  lives, streaks in the air where the ray crosses three flat and two upright sheets laid along it, chevrons on the ground that
+  run the way it blows, and sand lifted off in streaks. The breath's are long warm swooshes (cream, wider); a Weather's are cold
+  slate blue, broken, with rain in them. What rests on a gust's squares leans downwind for its half second (row 3, `CD.yz`).
+- **Wind's six forms**, codes 23 to 28 (`VARF`; a Wind form on legs keeps its own body): 23 Rolling Spud, a potato squashed into a
+  tyre with a tread and a twig for an axle; 24 Flying Fish, a fish with two wide pale wings veined teal; 25 Forwarding
+  Addresses, an envelope standing up with a red seal and a seedling out of its top; 26 Tumbler, a ball of its own dark legs round
+  a pale knot, like a tumbleweed; 27 Runaway Button, a yolk-yellow sewing button on its edge, four holes, a raised rim, its eye in
+  the middle; 28 The Whistling Finger, a Bone with one long crooked finger of skin and a pink nail.
+- **Gliding** (`t.mode 'glide'`, which the window did not draw at all before: such Things vanished in 3D until they landed):
+  mover kind 4 now takes a heading (`C.z`) and a height to roll about (`B.z`); a throw passes 0 for both, unchanged. The Spud,
+  the Tumbler and the Button roll along the ground turning about their middles (angle from the distance along the gust); the
+  Fish and the envelopes fly, coming down as they near their square; the envelopes flutter.
+- **The breath's token** is a baked piece: kind 9, selector 5 (`propD`): a round pale face on a small cloud, cheeks puffed, eyes
+  shut, blowing three streaks to the right; Bent, the face tilts and blows both ways. In the tool row and on the aim puck
+  (`breathAt` in draw.js); under a sitting Weather the token shows the Weather's own piece.
+- **Uniforms:** the window program declares 103 vec4 slots (99 before, plus `uGust[4]`), of the 224 WebGL promises.
+- **glcheck:** twelve programs compile and link (FRAG, FRAG_PORT, bake kinds 0 to 3, 5 to 10; kind 10 is new). Copies of the
+  tools used (`batch.mjs`: one browser for a sheet and staged stills; `state5.mjs`: a real night five) in `lw-drafts/imago/n5-3d/tools/`.
+
+## What I saw (stills in `lw-drafts/imago/n5-3d/`, opened one by one, 390 x 844 at q 0.3 on a crowded box: 27 to 40 s a frame)
+- **sheet-first.png** (every new piece): the envelope, the Tumbler, the vane side on and the breath token read at once. Wrong
+  then, changed after it (not looked at again): the Spud read as a plain potato (now a tread and an axle); the Button's holes did
+  not show (now bigger, no rings); the Weather was a small white puff on tall legs (now shorter legs, the cloud a third bigger
+  and grey-blue); the Finger read as ribs (now the finger is skin); the vane end on was a line (now a cone for a head).
+- **forms-dusk.png** (the six in row 1, a Weather with two, a vane): The Weather reads as a cloud with a face on stilts, the vane's
+  gold arrow shows, the Button, envelope, wings and the Finger read. Wrong: the Rolling Spud still reads as a rock at the
+  window's distance; the cloud is a little washed out in the dusk light; at q 0.3 everything is soft.
+- **gusts-weather-and-breath.png** (a Weather's gust down its column, the breath's along row 2, a Spud rolling, a Fish and an
+  envelope in the air): the Weather's cold streaks and rain run down at the house; the fliers read. Wrong: the breath's gust was
+  faint on the sand (made brighter and wider after, not looked at again); the chevrons are weak at this sharpness; the
+  raindrops a Weather carries are lost.
+- **real-night-five-q015.png** (seed 1, the Gardener's night five at tick 3825: the breath's gust four ticks old up column 5 with
+  a Rolling Spud gliding in it, a Weather and the Twins walking; `tools/state5.mjs`): drawn with no shader or drawing error,
+  15.6 s a frame at q 0.15 (q 0.25 did not give a first frame inside two minutes on this box). The Weather reads at night as a
+  pale cloud with a face on stilts in the far rows. Wrong: at q 0.15 nothing smaller than a visitor can be judged (the Spud in
+  flight is not readable); the breath's gust reads as a pale bar across the plain rather than streaks; the garden's Trees crowd
+  the near rows and hide what lies behind them. A sharper still of a real night five is still owed.
+- **Not shot:** the tell alone, the staged night gusts, and the pieces after the second pass (the lock queue).

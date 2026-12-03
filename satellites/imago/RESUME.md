@@ -10,6 +10,20 @@
 - **Proved:** `node test/sim.mjs` 143 (128 before); score 24; play.mjs `ONLY_N6=1` 12 passed at 412x915 and at 390x844; the whole
   earlier suite at 390x844 87 passed; `node test/fuzz.mjs 40` 40 seeds by six nights 0 failed (inside out and the well's return never met by it; sim tests prove them). Stills in `lw-drafts/imago/n6/` (looked at; NOTES "Night six").
 - **Read first:** NOTES "Night six" (decisions 1 to 11, "For the 3D window (night six)", the bots' table).
+# Night five in 3D (the night-five 3D builder, 3 Dec 2026, 17:09 to 19:35 UTC). Branch `imago-n5-3d` (cut from `imago-n5`), never pushed.
+- **Drawn:** The Weather as a visitor of its own (a cloud on stilts with a face; its 2 s tell swells it, darkens it, puffs its
+  cheeks and blinks its column ahead with red chevrons; carried Things hang as raindrops) and as a table piece (bake kind 10);
+  its husk a weathervane in the land pointing at the next arrival's column (table: 8 baked turns); gusts in the window (`uGust[4]`:
+  streaks in the air, chevrons and lifted sand on the ground, things on the line lean; the breath's warm and wide, a Weather's cold
+  with rain); Wind's six forms as codes 23 to 28, window and table; gliding Things drawn at all (they vanished in 3D before),
+  rolling or flying; the breath's token as a baked piece (kind 9, selector 5, straight and Bent) in the tool row and on the puck.
+- **Proved:** twelve programs compile and link (glcheck, kind 10 added); `IMAGO_QS='&flat=1' ONLY_SIZE=390x844 node test/play.mjs`
+  87 passed 0 failed (needs `/tmp/imago-m1/shots` to exist); no shader or drawing error in the staged stills. Window: 103 uniform slots.
+- **Looked at:** `lw-drafts/imago/n5-3d/` (NOTES "Night five in the 3D window": what is wrong in each). The second pass of fixes
+  after the first sheet (Spud tread, wings, Button holes, skin finger, bigger Weather, cone vane head, brighter breath) is NOT
+  looked at as a sheet: the shared browser lock queue was 10 to 13 jobs deep all session, 20 to 40 s a frame.
+- **Next:** a sheet of the pieces again (`tools/batch.mjs` with a `sheet` list), the tell still, a night still of gusts; the Spud
+  still reads as a rock in the window.
 
 # Night five (the night-five builder, 3 Dec 2026, from 15:30 UTC). Branch `imago-n5`, never pushed.
 - **Built:** the Breath (`{k:"gust", cell, dir}`, `src/sim/wind.js`; token in the tool row's column 4, by tap or drag: the gust starts at

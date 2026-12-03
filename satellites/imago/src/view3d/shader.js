@@ -13,7 +13,8 @@ uniform vec2 uRes; uniform float uTime; uniform vec4 uPhase;
 //   row 0 (CA): form code, the form it is changing from, how far along (1 done), its eye's seed
 //   row 1 (CB): size, a count (a nest's eggs), what lies on the ground (1 Doormat, 2 Previous Version, 3 Salt, 4 Chalk Line), that one's seed
 //   row 2 (CC): a husk (1 a signpost, 2 a streetlamp, 3 an arch; 0 none), where in the cell it stands (x, z), the cell's own small light
-//   row 3 (CD): wet (0 or 1), then spare
+//   row 3 (CD): wet (0 or 1), the way a gust bends what stands here (x, z, times its life), spare
+//   (row 2's husk 4 is a weathervane: the fraction on its code is where its arrow points, a turn from 0 to 1)
 uniform highp sampler2D uCells;
 #define CA(i) texelFetch(uCells,ivec2(i,0),0)
 #define CB(i) texelFetch(uCells,ivec2(i,1),0)
@@ -31,6 +32,7 @@ uniform vec4 uPort;  // the close shot of a guest at the glass: on, body form, e
 uniform vec4 uPort2; // knock lean, seconds since it came, leg length, grow (0 to 1)
 uniform vec4 uBake;  // a piece for the table (uPort.x is 2): kind, count (what an Usher or a Moth Choir carries, a nest's eggs, a streetlamp), leg length, half the frame's height in metres
 uniform vec4 uBake2; // the frame's middle height, how steeply it is looked down on, solid (a Moth Choir in light), spare
+uniform vec4 uGust[4]; // night five: a gust's line in the air: its first cell (x, z), dir + 4 * whose (0 the breath, 1 a Weather, 2 a Weather's tell), life (0 to 1)
 out vec4 fragColor;
 #define PI 3.14159265
 float hash1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -60,6 +62,13 @@ vec3 house(vec3 p,vec3 n){vec3 l=vec3(0.,11.,-10.)-p;float dl=length(l);l/=dl;
   return vec3(1.7,1.05,.42)*max(dot(n,l),0.)/(1.+dl*dl/520.)*uPhase.x*(1.-uPhase.y);}
 // ---------- the forms: local space, y = 0 is the ground, -z faces the window ----------
 vec3 eyeOf(float c){c=floor(c+.01);
+  if(c>22.5){                                  // night five, Wind's forms
+    if(c<23.5)return vec3(.8,2.95,-.96);       // Rolling Spud: on its face, above the axle
+    if(c<24.5)return vec3(1.85,.98,-.3);       // Flying Fish: a fish's
+    if(c<25.5)return vec3(.95,2.05,-.2);       // Forwarding Addresses: by the seal
+    if(c<26.5)return vec3(0.,2.,-.45);         // Tumbler: in the middle of the knot
+    if(c<27.5)return vec3(0.,2.05,-.38);       // Runaway Button: in the middle of its face, between the holes
+    return vec3(0.,2.42,-1.3);}                // The Whistling Finger: a Bone's
   if(c>21.5)return vec3(.12,5.15,-.32);        // Fish in a Coat: the one whose head is out of the collar
   if(c>20.5)return vec3(1.3,.85,-1.1);         // Lifeboat Egg: on its bow
   if(c>19.5)return vec3(1.72,2.5,-.62);        // Coral: on a knob
@@ -160,6 +169,42 @@ float fCoat(vec3 q,float n){ // Fish in a Coat: a raincoat standing by itself, b
   for(int i=0;i<2;i++){float sg=i==0?-1.:1.;d=smin(d,sdCap(q,vec3(sg*.72,3.35,0.),vec3(sg*2.1,2.15,0.),.36,.3),.18);}
   d=smin(d,length(vec2(length(q.xz)-.62,q.y-3.98))-.2,.15);
   return min(d,coatFishD(q,n));}
+// ---------- night five: what Wind makes ----------
+float fSpud(vec3 q){ // Rolling Spud: a potato squashed round into a wheel, a groove round its hub; it rolls on its edge
+  vec3 w=q-vec3(0.,2.15,0.);float d=sdEll(w,vec3(2.15,2.15,1.12));
+  d+=.06*sin(w.x*2.3+1.)*sin(w.y*2.1)*sin(w.z*3.);
+  d=max(d,-(length(vec2(length(w.xy)-1.35,w.z+1.12))-.16));   // the groove on its face
+  float rr=length(w.xy);d+=.11*smoothstep(1.6,2.05,rr)*smoothstep(.2,.6,sin(atan(w.y,w.x)*11.));   // a tread round its edge, like a tyre
+  return min(d,sdCap(w,vec3(0.,0.,-1.7),vec3(0.,0.,1.7),.2,.2));}  // and a twig through its middle for an axle
+float wingsD(vec3 q){ // a Flying Fish's two wings: its side fins grown wide, held up like a dragonfly's
+  float d=1e9;
+  for(int i=0;i<2;i++){float sg=i==0?-1.:1.;vec3 w=q-vec3(.35,1.15,sg*.35);w.yz*=rot(sg*.28);w.xz*=rot(sg*.4);
+    d=min(d,sdEll(w-vec3(-.35,0.,sg*1.95),vec3(1.35,.05,2.)));}
+  return d;}
+float fFlyFish(vec3 q){return min(fFish(q),wingsD(q));}
+float fEnvelope(vec3 q){ // Forwarding Addresses: a letter standing up, sealed, with a seedling looking out of its top
+  float d=sdBox(q-vec3(0.,1.35,0.),vec3(1.75,1.2,.1))-.05;
+  d=min(d,sdCap(q,vec3(-.3,2.4,0.),vec3(-.4,3.5,0.),.08,.06));
+  d=min(d,sdEll(q-vec3(-.95,3.55,0.),vec3(.6,.1,.3)));d=min(d,sdEll(q-vec3(.15,3.75,0.),vec3(.55,.1,.28)));
+  return d;}
+float fTumbler(vec3 q){ // Tumbler: a Walker curled up into a ball of its own legs, rolling like a tumbleweed
+  vec3 w=q-vec3(0.,2.,0.);float d=1e9;
+  for(int i=0;i<4;i++){float fi=float(i);vec3 r=w;r.xz*=rot(fi*.8);r.yz*=rot(.6+fi*.9);d=min(d,sdTorus(r,1.75,.11));}
+  d=min(d,length(w)-.72);
+  for(int i=0;i<3;i++){float a=float(i)*2.1+.3;d=min(d,sdEll(w-vec3(cos(a)*1.9,sin(a)*1.9,.3),vec3(.3,.12,.2)));}   // a foot here and there
+  return d;}
+float fButton(vec3 q){ // Runaway Button: a great sewing button standing on its edge, four holes, a raised rim
+  vec3 w=q-vec3(0.,2.05,0.);
+  float d=sdCyl(w.xzy,.32,2.02)-.06;
+  d=smin(d,min(sdTorus(w-vec3(0.,0.,-.36),1.72,.16),sdTorus(w-vec3(0.,0.,.36),1.72,.16)),.08);   // the raised rim, both faces
+  for(int i=0;i<4;i++){vec2 h=vec2(i<2?-.62:.62,mod(float(i),2.)<.5?-.62:.62);d=max(d,-(length(w.xy-h)-.3));}
+  return d;}
+float fWhistle(vec3 q){ // The Whistling Finger: a Bone that has grown one long finger, crooked at the tip, as if to whistle
+  float d=fBone(q);
+  vec3 a=vec3(0.,2.1,-1.6),b=vec3(.1,4.6,-1.7),c=vec3(.15,6.,-2.3),e=vec3(.1,6.25,-3.05);
+  float f=min(sdCap(q,a,b,.42,.36),sdCap(q,b,c,.36,.3));f=min(f,sdCap(q,c,e,.3,.26));
+  f=smin(f,length(q-b)-.46,.12);f=smin(f,length(q-c)-.38,.1);
+  return smin(d,f,.3);}
 vec3 bellyOf(float c){ // a point on the skin of the side that faces the glass when the Thing stands at rest
   if(c<1.5)return vec3(.6,1.62,-2.1);    // Tuber
   if(c<2.5)return vec3(-.2,.78,-.5);     // Fish
@@ -177,6 +222,7 @@ float drawerD(float c,vec3 q,float body,float dr){
 }
 float F(float c,vec3 q,float aux){
   float d;float dr=fract(c+.01);c=floor(c+.01);
+  if(c>22.5){if(c<23.5)d=fSpud(q);else if(c<24.5)d=fFlyFish(q);else if(c<25.5)d=fEnvelope(q);else if(c<26.5)d=fTumbler(q);else if(c<27.5)d=fButton(q);else d=fWhistle(q);}else
   if(c>21.5)d=fCoat(q,aux);else if(c>20.5)d=fBoat(q,aux);else
   if(c>19.5)d=fCoral(q);else if(c>18.5)d=fTuber(q);else if(c>17.5)d=fBloom(q);else
   if(c>16.5)d=fTongue(q);else if(c>15.5)d=fApology(q);else if(c>14.5)d=fYolk(q);else
@@ -280,7 +326,9 @@ float tideD(vec3 p,float n,out float part){ // what shows above The Tide's water
     d=min(d,sdEll(p-c,vec3(1.5,.85+.15*sin(uTime*1.3+fi),.9)));}
   for(int i=0;i<2;i++){float sx=i==0?-1.:1.;float e=length(p-vec3(sx*2.5,.8+.14*sin(uTime*1.7+sx),-.7))-1.05;if(e<d){d=e;part=1.;}}
   return d;}
+float vaneD(vec3 p,float turn,out float part);
 float huskD(vec3 p,float lampPost,out float part){part=0.;
+  if(lampPost>2.5)return vaneD(p,fract(lampPost),part); // a weathervane (night five)
   if(lampPost>1.5){ // an arch: what an emptied twin leaves, bent over until its head meets the ground
     float d=max(sdTorus(p,3.3,.42),-p.y);
     d=smin(d,length(p-vec3(3.3,.55,0.))-.7,.3);
@@ -297,6 +345,56 @@ float huskD(vec3 p,float lampPost,out float part){part=0.;
   if(fl<d){d=fl;part=1.;}
   return d;
 }
+float weatherD(vec3 p,float ph,float n,float puff,out float part){ // The Weather: a cloud on stilts with a face; it puffs its cheeks before it blows
+  float H=7.4+.15*sin(ph*4.*PI);vec3 hc=vec3(0.,H,0.);float d=1e9;part=4.;
+  for(int s=0;s<2;s++){float sg=s==0?-1.:1.;
+    float ps=fract(ph+(s==0?0.:.5)),off,lift=0.;
+    if(ps<.6)off=-1.6+3.2*(ps/.6);else{float u=(ps-.6)/.4;off=1.6-3.2*u;lift=1.1*sin(PI*u);}
+    vec3 hip=hc+vec3(sg*.75,.2,0.),foot=vec3(sg*.85,lift+.1,off);
+    vec3 hf=foot-hip;float L=4.05,dl=min(length(hf),2.*L-.02);vec3 dir=normalize(hf);
+    vec3 mid=hip+dir*dl*.5,fw=vec3(0.,.15,-1.),nn=normalize(fw-dir*dot(fw,dir));
+    vec3 knee=mid+nn*sqrt(max(L*L-dl*dl*.25,0.));
+    float l=min(sdCap(p,hip,knee,.17,.1),sdCap(p,knee,foot,.1,.055));
+    l=smin(l,sdEll(p-(foot+vec3(0.,-.03,-.16)),vec3(.24,.08,.4)),.08);
+    d=min(d,l);}
+  float SC=1.35,dleg=d;d=1e9;vec3 q=(p-hc)/SC;q.yz*=rot(-.22*puff);   // the top is drawn at 1.35; it leans back to draw its breath
+  float k=1.+.22*puff;
+  float b=length(q-vec3(0.,2.1,0.))-1.75*k;
+  b=smin(b,length(q-vec3(-1.6*k,1.5,.25))-1.2*k,.6);b=smin(b,length(q-vec3(1.6*k,1.55,.2))-1.25*k,.6);
+  b=smin(b,length(q-vec3(-.75,3.35*k-.4,.45))-1.05*k,.55);b=smin(b,length(q-vec3(.9,3.2*k-.4,.5))-.95*k,.55);
+  b=smin(b,length(q-vec3(0.,1.25,.9))-1.25,.6);
+  b+=.05*sin(q.x*5.+q.y*3.)*sin(q.z*4.);
+  if(b<d){d=b;part=0.;}
+  float ch=1e9;for(int s=0;s<2;s++){float sg=s==0?-1.:1.;ch=min(ch,length(q-vec3(sg*1.,1.65,-1.5*k))-(.42+.42*puff));}
+  if(ch<d){d=ch;part=1.;}
+  vec3 m=q-vec3(0.,1.35,-1.82*k-.18*puff);float lip=length(vec2(length(m.xy)-(.2+.16*puff),m.z))-.14;
+  if(lip<d){d=lip;part=1.;}
+  float ey=1e9;for(int s=0;s<2;s++){float sg=s==0?-1.:1.;ey=min(ey,sdEll(q-vec3(sg*.52,2.35,-1.62*k),vec3(.17,.24-.14*puff,.12)));}
+  if(ey<d){d=ey;part=2.;}
+  // what it carries hangs under it as raindrops
+  for(int i=0;i<4;i++){if(float(i)>=n)break;float fi=float(i);vec3 r=q-vec3((fi-1.5)*.95,.0-.25*mod(fi,2.),.2);
+    float dd=sdEll(r,vec3(.38,.5,.38));dd=smin(dd,sdCap(r,vec3(0.,.2,0.),vec3(0.,.95,0.),.25,.02),.15);if(dd<d){d=dd;part=3.;}}
+  // a small vane on its head, pointing the way it blows: toward the house
+  vec3 v=q-vec3(.25,4.05*k-.4,.4);
+  float pole=sdCap(v,vec3(0.),vec3(0.,1.3,0.),.06,.05);
+  float arr=min(sdCap(v,vec3(0.,1.3,.6),vec3(0.,1.3,-.55),.06,.06),sdEll(v-vec3(0.,1.3,-.7),vec3(.05,.24,.28)));
+  arr=min(arr,sdBox(v-vec3(0.,1.3,.65),vec3(.03,.24,.18)));
+  pole=min(pole,arr);if(pole<d){d=pole;part=5.;}
+  d*=SC;if(dleg<d){part=4.;return dleg;}
+  return d;}
+float vaneD(vec3 p,float turn,out float part){ // a Weather's husk: a weathervane whose arrow points at where the next visitor enters
+  float d=sdCap(p,vec3(0.),vec3(0.,7.4,0.),.13,.08);d=min(d,sdCap(p,vec3(0.,.12,0.),vec3(0.,.45,0.),.5,.25));part=0.;
+  d=min(d,sdCap(p,vec3(-1.,6.,0.),vec3(1.,6.,0.),.05,.05));d=min(d,sdCap(p,vec3(0.,6.,-1.),vec3(0.,6.,1.),.05,.05));
+  float cl=length(p-vec3(0.,.9,0.))-.75;cl=smin(cl,length(p-vec3(.6,.7,.2))-.5,.3);cl=smin(cl,length(p-vec3(-.55,.65,-.1))-.5,.3);   // the last of its cloud, caught on the post
+  if(cl<d){d=cl;part=7.;}
+  vec3 q=p-vec3(0.,7.6,0.);q.xz*=rot(turn*2.*PI);
+  float sh=sdCap(q,vec3(-2.,0.,0.),vec3(1.7,0.,0.),.09,.09);
+  float head=max(length(q.yz)-(2.6-q.x)*.5,1.55-q.x)*.8;
+  if(sh<d){d=sh;part=0.;}
+  if(head<d){d=head;part=6.;}
+  float tail=max(sdBox(q-vec3(-2.1,0.,0.),vec3(.5,.65,.05)),abs(q.y)-.25-(-q.x-1.6)*.9);
+  if(tail<d){d=tail;part=1.;}
+  return d;}
 //@map
 float map(vec3 p){
   float d=1e9;
@@ -304,7 +402,7 @@ float map(vec3 p){
   for(int i=0;i<24;i++){if(i>=uMovN)break;
     vec4 A=uMovA[i],B=uMovB[i],C=uMovC[i];float s=A.w;
     float kind=B.x;float R,hh;
-    if(kind<1.5){R=4.5*s;hh=(C.z+5.6)*s;}else if(kind<2.5){R=2.9*s;hh=17.8*s;}else if(kind<3.5){R=(B.y>1.5?4.3:2.1)*s;hh=9.8*s;}else if(kind<4.5){R=4.*s;hh=4.6*s;}else if(kind<5.5){R=4.6*s;hh=11.4*s;}else if(kind<6.5){R=4.6*s;hh=100.;}else if(kind<7.5){R=3.6*s;hh=14.2*s;}else{R=10.*s;hh=2.4*s;}
+    if(kind<1.5){R=4.5*s;hh=(C.z+5.6)*s;}else if(kind<2.5){R=2.9*s;hh=17.8*s;}else if(kind<3.5){R=(B.y>1.5?4.3:2.1)*s;hh=9.8*s;}else if(kind<4.5){R=4.*s;hh=4.6*s;}else if(kind<5.5){R=4.6*s;hh=11.4*s;}else if(kind<6.5){R=4.6*s;hh=100.;}else if(kind<7.5){R=3.6*s;hh=14.2*s;}else if(kind<8.5){R=10.*s;hh=2.4*s;}else{R=5.8*s;hh=17.6*s;}
     vec3 rel=p-A.xyz;float bd=max(length(rel.xz)-R,rel.y-hh);
     if(bd>.6){d=min(d,bd);continue;}
     vec3 q=(p-A.xyz)/s;float dd,part=0.;
@@ -325,6 +423,9 @@ float map(vec3 p){
     }else if(kind<3.5){
       dd=huskD(q,B.y,part)*s;
       if(dd<d){d=dd;gKind=3.;gAux=part;gQ=q;}
+    }else if(kind>8.5){ // The Weather (night five)
+      dd=weatherD(q,C.y,B.y,B.z,part)*s;
+      if(dd<d){d=dd;gKind=9.;gAux=part;gQ=q;gK=B.z;gSeed=C.x;}
     }else if(kind>7.5){
       dd=tideD(q,B.y,part)*s;
       if(dd<d){d=dd;gKind=8.;gAux=part;gQ=q;}
@@ -338,7 +439,7 @@ float map(vec3 p){
       dd=mothsD(q,B.y,B.z,part)*s;
       if(dd<d){d=dd;gKind=5.;gAux=part;gQ=q;gK=B.z;gSeed=C.x;}
     }else{
-      q.xy*=rot(C.y);
+      q.xz*=rot(C.z);q.y-=B.z;q.xy*=rot(C.y);q.y+=B.z;   // what a gust moves faces the way it goes and rolls about its middle (B.z its height); a throw has neither
       dd=F(B.y,q,0.)*s*.85;
       if(dd<d){d=dd;gKind=1.;gA=B.y;gB=B.y;gK=0.;gSeed=C.x;gQ=q;gS=s;gAux=C.w>.5?6.:0.;}
     }
@@ -355,6 +456,7 @@ float map(vec3 p){
   vec2 e=4.-abs(q.xz);float wall=min(e.x,e.y)+.2;
   if(A.x>.5){
     float s=B.x;vec3 l=q/s;
+    vec2 bw=CD(idx).yz;if(bw.x!=0.||bw.y!=0.)l.xz-=bw*.16*max(l.y,0.);   // a gust on this square bends what stands here downwind
     float fa=F(A.x,l,B.y);
     float dd=A.z>0.&&A.z<1.?mix(F(A.y,l,B.y),fa,A.z):fa;
     // while it changes it runs like something poured
@@ -467,6 +569,27 @@ vec3 sky(vec3 rd){
 //@ground
 // ---------- the ground ----------
 float gWet; // how wet the ground just shaded is: it holds the sky
+// ---------- night five: a gust's line ----------
+vec2 gDir(float d){return d<.5?vec2(0.,-1.):d<1.5?vec2(0.,1.):d<2.5?vec2(-1.,0.):vec2(1.,0.);}
+// a gust's line as (along, across, length): from half a square behind its first square to the board's edge
+vec3 gLine(vec4 G,vec2 x){vec2 u=gDir(mod(floor(G.z+.01),4.)),a=G.xy-u*4.;
+  float len=u.x>.5?28.-a.x:u.x<-.5?a.x+28.:u.y>.5?64.-a.y:a.y;
+  return vec3(dot(x-a,u),dot(x-a,vec2(-u.y,u.x)),len);}
+// on the ground: chevrons that run the way it blows, and sand lifted off in streaks.
+// The breath's are cream, a Weather's slate blue; a Weather's tell is its column ahead, blinking.
+vec3 gustGround(vec2 x,vec3 a){
+  for(int i=0;i<4;i++){vec4 G=uGust[i];if(G.w<.01)continue;
+    vec3 L=gLine(G,x);if(L.x<0.||L.x>L.z||abs(L.y)>4.)continue;
+    float who=floor(floor(G.z+.01)/4.);
+    float edge=smoothstep(4.,3.,abs(L.y))*smoothstep(0.,1.5,L.x)*smoothstep(0.,2.,L.z-L.x);
+    float f=fract((L.x-1.1*abs(L.y))/6.-uTime*(who>.5?.9:1.6));
+    float chev=smoothstep(.0,.06,f)*smoothstep(.26,.14,f)*smoothstep(3.2,2.2,abs(L.y));
+    vec3 tint=who<.5?vec3(1.,.9,.7):vec3(.62,.74,.9);
+    if(who>1.5){a=mix(a,vec3(.92,.42,.3),chev*edge*.55*(.5+.5*sin(uTime*14.))*G.w);continue;}   // the tell
+    float sand=fbm(vec2(L.x*.35-uTime*(who>.5?5.:9.),L.y*2.2));
+    a=mix(a,a*1.18+vec3(.08,.06,.03),smoothstep(.5,.8,sand)*edge*G.w*.8);
+    a=mix(a,tint,chev*edge*(who<.5?.85:.62)*G.w);}
+  return a;}
 vec3 ground(vec3 p,float t,out vec3 n){
   vec2 x=p.xz;gWet=0.;
   float big=fbm(x*.035),fine=fbm(x*1.2);
@@ -537,6 +660,7 @@ vec3 ground(vec3 p,float t,out vec3 n){
     float ffill=(1.-smoothstep(3.7,3.8,mf))*onb,frim=smoothstep(.2,.07,abs(mf-3.8))*onb;
     a=mix(a,a*vec3(1.2,1.02,.94)+vec3(.06,.015,0.),ffill*.3);a=mix(a,vec3(.95,.45,.3),frim*.55);
     a=mix(a,vec3(.95,.33,.2),rim*.9);a=mix(a,a*vec3(1.25,1.05,.95)+vec3(.08,.02,0.),fill*.35*(.7+.3*sin(uTime*6.)));}
+  if(uGust[0].w>.01)a=gustGround(x,a);   // night five: a gust (the list is packed, so the first entry says if there is any)
   // small stones with long shadows
   vec2 cs=x/2.6;vec2 ci2=floor(cs),cf=fract(cs)-.5;float hh=hash1(ci2);
   if(hh>.6&&t<140.){vec2 o=(vec2(hash1(ci2+3.1),hash1(ci2+7.7))-.5)*.35;float r=.07+.16*hash1(ci2+1.3)*hash1(ci2+5.9);
@@ -555,6 +679,20 @@ vec3 irisOf(float seed){float h=seed*12.;
 void formMat(float c,vec3 q,vec3 n,float aux,out vec3 alb,out float spec,out float gloss,out float sss){
   spec=.12;gloss=18.;sss=.2;float dr=fract(c+.01);c=floor(c+.01);
   if(c>13.5&&c<14.5){q=(q-vec3(0.,5.2,0.))/1.3;c=2.;} // a Lantern Fish wears a fish's skin
+  if(c>22.5){ // night five: Wind's forms keep their family's skin, with what is new on them
+    if(c<23.5){vec3 w=q-vec3(0.,2.15,0.);if(length(w.xy)<.26){alb=vec3(.4,.28,.17);return;}c=1.;}               // Rolling Spud: a potato still, a twig for an axle
+    else if(c<24.5){if(wingsD(q)<.07){alb=mix(vec3(.93,.95,.92),vec3(.25,.6,.58),.3+.3*sin(q.x*7.+abs(q.z)*4.));spec=.8;gloss=70.;sss=.9;return;}c=2.;}   // Flying Fish: pale wings with teal veins
+    else if(c<25.5){if(q.y>2.5){alb=mix(vec3(.16,.42,.26),vec3(.36,.62,.34),smoothstep(2.5,3.8,q.y));spec=.35;gloss=34.;sss=.6;return;}   // Forwarding Addresses: the seedling
+      alb=vec3(.94,.89,.78)*(.94+.08*vnoise(q.xy*6.));spec=.1;gloss=12.;sss=.3;
+      float fl=abs(q.y-(2.5-abs(q.x)*.62));if(fl<.07&&q.y>1.3)alb*=.62;                                  // the flap
+      if(length(q.xy-vec2(0.,1.45))<.34&&q.z<0.){alb=vec3(.72,.16,.1);spec=.5;gloss=40.;}               // a red seal
+      if(abs(q.z)<.2&&abs(q.y-.65)<.04&&abs(q.x)<1.1)alb*=.6;return;}                                 // a line of the address
+    else if(c<26.5){vec3 w=q-vec3(0.,2.,0.);if(length(w)<.9){alb=vec3(.80,.76,.62);sss=.4;}else{alb=mix(vec3(.12,.09,.08),vec3(.45,.35,.24),.5+.5*sin(atan(w.y,w.x)*5.));spec=.4;gloss=40.;}return;}   // Tumbler: dark legs round a pale knot
+    else if(c<27.5){vec3 w=q-vec3(0.,2.05,0.);alb=vec3(.95,.64,.14);spec=.9;gloss=80.;sss=.2;   // Runaway Button: yolk-yellow, glossy
+      if(length(w.xy)>1.55&&abs(w.z)<.55)alb*=.8;return;}
+    else{if(length(q-vec3(.1,6.25,-3.05))<.42&&q.z<-2.85){alb=vec3(.95,.8,.76);spec=.9;gloss=90.;return;}
+      if(q.y>2.45&&q.z<-1.15){alb=vec3(.84,.6,.5);spec=.25;gloss=22.;sss=.6;return;}c=6.;}   // The Whistling Finger: a Bone with one finger of skin, a pink nail
+  }
   if(c>14.5){
     if(c<15.5){if(q.y>2.5){alb=vec3(1.,.72,.14);spec=.6;gloss=60.;sss=.8;}else{alb=vec3(.95,.93,.88);spec=.45;gloss=60.;sss=.6;}}   // Yolk Sun
     else if(c<16.5){alb=mix(vec3(.60,.42,.24),vec3(.75,.58,.36),fbm(q.xy*.65+q.z*.35));alb*=.86+.2*smoothstep(.45,.6,vnoise(q.xy*4.5+q.z*2.5));sss=.35;}   // The Apology keeps its potato skin
@@ -712,7 +850,11 @@ void matOf(float kind,float fa,float fb,float fk,float seed,float aux,float sc,v
         if(abs(q.x)<.5){if(uBake.z>.5){alb=vec3(1.,.86,.4);emi=vec3(2.4,1.7,.6);}else{alb=abs(q.y-1.12)<.05||abs(q.x)<.04?vec3(.86,.64,.22):vec3(.07,.06,.09);spec=.8;gloss=80.;}}
         else if(abs(q.x)<.86){alb=uBake.z>.5?vec3(.3,.2,.11):alb;}}}
     else if(aux<9.5){alb=vec3(.64,.15,.09)*(.84+.16*step(.5,fract(q.z*2.3+.2)))*(.9+.1*vnoise(q.xz*9.));spec=.3;gloss=24.;}
-    else{alb=vec3(.52,.28,.2);}
+    else if(aux<10.5){alb=vec3(.52,.28,.2);}
+    else if(aux<11.5){alb=vec3(.96,.92,.84)*(.94+.08*vnoise(q.xy*3.+q.z));spec=.15;gloss=16.;sss=.6;}   // the breath's face and its cloud
+    else if(aux<12.5){alb=vec3(.9,.38,.34);spec=.35;gloss=30.;sss=.5;}                                 // cheeks and lips
+    else if(aux<13.5){alb=vec3(.06,.05,.06);}                                                            // eyes shut tight
+    else{alb=vec3(.72,.86,.96);emi=vec3(.18,.24,.3);spec=.6;gloss=50.;sss=.4;}                         // the wind it blows
     return;
   }
 #endif
@@ -734,6 +876,13 @@ void matOf(float kind,float fa,float fb,float fk,float seed,float aux,float sc,v
       if(aux<.5){alb=vec3(.68,.58,.76)*(.9+.14*fbm(q.xy*2.+q.z));spec=.35;gloss=38.;sss=.25;}
       else if(aux<1.5){alb=vec3(.74,.17,.10);spec=.3;gloss=26.;}
       else{alb=vec3(1.,.8,.3);emi=vec3(2.6,1.7,.5);}
+    }else if(kind>8.5){ // The Weather: a cloud that darkens as it draws its breath, red cheeks, raindrops for what it carries, a gold vane
+      if(aux<.5){alb=mix(vec3(.74,.79,.87),vec3(.38,.43,.55),fk)*(.86+.2*fbm(q.xy*1.6+q.z))*mix(.8,1.06,smoothstep(1.,2.6,q.y));spec=.1;gloss=10.;sss=.7;}
+      else if(aux<1.5){alb=vec3(.9,.36,.32);spec=.3;gloss=24.;sss=.5;}
+      else if(aux<2.5){alb=vec3(.05,.04,.06);spec=.6;gloss=60.;}
+      else if(aux<3.5){alb=vec3(.62,.8,.92);spec=1.3;gloss=110.;sss=.4;}
+      else if(aux<4.5){alb=vec3(.3,.33,.4);spec=.3;gloss=30.;}
+      else{alb=vec3(.95,.7,.2);spec=.9;gloss=60.;}
     }else if(kind>7.5){ // The Tide: its eyes look at the house; what it carries shows as wet backs
       if(aux>.5){float sx=q.x<0.?-1.:1.;vec3 ec=vec3(sx*2.5,.8,-.7);vec3 en=normalize(q-ec);alb=dot(en,normalize(vec3(-sx*.25,.15,-1.)))>.86?vec3(.04,.04,.06):vec3(.95,.95,.92);spec=.9;gloss=90.;sss=.2;}
       else{alb=vec3(.2,.42,.44)*(.8+.3*fbm(q.xz*1.5));spec=.9;gloss=70.;sss=.2;}
@@ -747,7 +896,7 @@ void matOf(float kind,float fa,float fb,float fk,float seed,float aux,float sc,v
       if(aux>.5){alb=vec3(.96,.94,.88);spec=.4;gloss=44.;sss=.5;}
       else{alb=mix(vec3(.2,.19,.26),vec3(.9,.86,.96),fk);spec=.1;gloss=10.;sss=.6;emi=vec3(.26,.22,.34)*fk;}
     }else{
-      if(aux<.5){alb=vec3(.6,.55,.62)*(.85+.2*fbm(q.xy*2.));spec=.2;gloss=20.;}else if(aux>1.5){alb=vec3(1.,.92,.7);emi=vec3(2.3,1.75,.8);}else{alb=vec3(.7,.2,.12);}
+      if(aux<.5){alb=vec3(.6,.55,.62)*(.85+.2*fbm(q.xy*2.));spec=.2;gloss=20.;}else if(aux>6.5){alb=vec3(.8,.83,.88)*(.9+.12*fbm(q.xy*2.));sss=.6;}else if(aux>5.5){alb=vec3(.95,.7,.2);spec=.9;gloss=60.;}else if(aux>1.5){alb=vec3(1.,.92,.7);emi=vec3(2.3,1.75,.8);}else{alb=vec3(.7,.2,.12);}
     }
 }
 //@bake
@@ -787,6 +936,21 @@ float propD(vec3 p,out float part){
     float inner=max(length(q.xz)-(r-.15),.42-q.y);
     d=max(outer,-inner)*.8;part=6.;
     if(uBake.z>.03){float w=max(length(q.xz)-(r-.16),max(q.y-(.4+uBake.z*3.7),.4-q.y))*.8;if(w<d){d=w;part=7.;}}
+  }else if(sel>4.5){ // the breath (night five): a round face with puffed cheeks on a small cloud, blowing three streaks of wind; Bent, both ways
+    vec3 q=p;if(uBake2.z>.5)q.xy*=rot(.18);
+    vec3 C=vec3(0.,2.45,0.),F=normalize(vec3(.75,0.,-.66)),S=vec3(F.z,0.,-F.x),Y=vec3(0.,1.,0.);
+    float fc=length(q-C)-1.8;
+    fc=smin(fc,length(q-vec3(-.7,.7,.15))-.85,.5);fc=smin(fc,length(q-vec3(.75,.65,-.1))-.8,.5);fc=smin(fc,length(q-vec3(0.,.55,.7))-.75,.5);
+    d=fc;part=11.;
+    float ck=min(length(q-(C+F*1.25+S*.95-Y*.35))-.62,length(q-(C+F*1.25-S*.95-Y*.35))-.62);
+    vec3 M=C+F*1.78-Y*.5,m=q-M;float ax=dot(m,F);float lip=length(vec2(length(m-F*ax)-.22,ax))-.13;
+    ck=min(ck,lip);if(ck<d){d=ck;part=12.;}
+    float ey=min(length(q-(C+F*1.62+S*.55+Y*.5))-.15,length(q-(C+F*1.62-S*.55+Y*.5))-.15);
+    if(ey<d){d=ey;part=13.;}
+    vec3 qs=q;if(uBake2.z>.5)qs.x=abs(qs.x);
+    float st=1e9;for(int i=0;i<3;i++){float k=float(i)-1.;vec3 a=M+F*.45+Y*k*.42,b=a+vec3(2.5,.3*k,-.15+.1*k);vec3 mm=mix(a,b,.55)+vec3(0.,.22,0.);
+      st=min(st,min(sdCap(qs,a,mm,.12,.1),sdCap(qs,mm,b,.1,.05)));}
+    if(st<d){d=st;part=14.;}
   }else{ // the model house on the sill: walls, a gable to the room, a red roof, one window
     float w=sdBox(p-vec3(0.,1.,0.),vec3(1.45,1.,1.25));
     w=min(w,max(max(abs(p.x)*.64+(p.y-3.2)*.77,abs(p.z)-1.25),1.95-p.y));
@@ -817,6 +981,8 @@ float mapB(vec3 p){ // KIND is fixed when the program is built: each kind of pie
   d=fingerD(p,part);gKind=6.;gAux=part;gQ=p;
 #elif KIND==9
   vec3 pp=p/1.5;d=propD(pp,part)*1.5;gKind=9.;gAux=part;gQ=pp;
+#elif KIND==10
+  d=weatherD(p,.13,uBake.y,uBake2.z,part);gKind=9.;gAux=part;gQ=p;gK=uBake2.z;
 #elif KIND==8
   d=tideD(p,uBake.y,part);gKind=8.;gAux=part;gQ=p;
   {float w=sdEll(p,vec3(11.3,.14,3.4));if(w<d){d=w;part=0.;gAux=0.;}}   // on the table the puddle is part of the piece
@@ -859,6 +1025,32 @@ void bake(vec2 uv){
   fragColor=vec4(col*a,a);
 }
 //@main
+// a gust in the air: streaks along its line, seen where the ray crosses a few sheets laid along it (three flat, two upright).
+// The breath's are long warm swooshes; a Weather's are cold, broken, with rain in them.
+vec3 gustAir(vec3 ro,vec3 rd,float dist){
+  vec3 c=vec3(0.);
+  for(int i=0;i<4;i++){vec4 G=uGust[i];if(G.w<.01)continue;
+    float who=floor(floor(G.z+.01)/4.);if(who>1.5)continue;
+    vec2 u=gDir(mod(floor(G.z+.01),4.)),v=vec2(-u.y,u.x);
+    vec3 tint=who<.5?vec3(1.5,1.3,.95):vec3(.6,.76,1.05);   // the breath's is warm and bright, a Weather's cold
+    for(int k=0;k<5;k++){
+      float t;vec3 P;float lane;
+      if(k<3){float y=k==0?1.1:k==1?2.9:4.9;if(abs(rd.y)<1e-3)continue;t=(y-ro.y)/rd.y;P=ro+rd*t;lane=dot(P.xz-G.xy,v);}
+      else{float cv=k==3?-1.9:1.9;float dv=dot(rd.xz,v);if(abs(dv)<1e-3)continue;t=(cv-dot(ro.xz-G.xy,v))/dv;P=ro+rd*t;lane=P.y-.4;}
+      if(t<0.||t>dist)continue;
+      vec3 L=gLine(G,P.xz);if(L.x<0.||L.x>L.z||abs(L.y)>3.6||P.y<0.||P.y>6.)continue;
+      float li=floor(lane/1.1),h=hash1(vec2(li,float(k)*7.+G.z));
+      if(h<.35)continue;
+      float across=abs(fract(lane/1.1)-.5)*1.1;
+      float wid=(.05+t*.0012)*(who<.5?1.7:.8);
+      float f=fract(L.x/(who<.5?11.:6.)-uTime*(who<.5?2.2:1.5)*(.8+.4*h)+h*9.);
+      float dash=who<.5?smoothstep(.35,.92,f)*smoothstep(1.,.95,f):smoothstep(.55,.8,f)*smoothstep(.95,.85,f);
+      float wave=who<.5?.25*sin(L.x*.5+h*6.-uTime*6.):0.;
+      float line=smoothstep(wid*2.,wid*.5,abs(across-.55+wave));
+      float fade=smoothstep(0.,2.,L.x)*smoothstep(0.,3.,L.z-L.x)*smoothstep(3.6,2.4,abs(L.y));
+      c+=tint*dash*line*fade*G.w*.75;
+      if(who>.5){float rf=fract(P.y*.9+uTime*3.+h*5.);c+=vec3(.55,.7,.95)*step(.82,hash1(floor(P.xz*2.3)+float(k)))*smoothstep(.0,.1,rf)*smoothstep(.25,.1,rf)*fade*G.w*.35;}}}   // rain in a Weather's gust
+  return c;}
 void main(){
   light();
   vec2 uv=((gl_FragCoord.xy-uVP.xy)*2.-uVP.zw)/uVP.w;
@@ -871,7 +1063,7 @@ void main(){
   {vec3 inv=1./rd,t0=(vec3(-28.4,0.,-.4)-ro)*inv,t1=(vec3(28.4,9.6,64.4)-ro)*inv;vec3 a=min(t0,t1),b=max(t0,t1);
     float tn=max(max(a.x,a.y),a.z),tf=min(min(b.x,b.y),b.z);if(tf>max(tn,0.)){tmin=min(tmin,max(tn,0.));tmax=max(tmax,tf);}}
   for(int i=0;i<24;i++){if(i>=uMovN)break;vec4 A=uMovA[i],B=uMovB[i],C=uMovC[i];float s=A.w,R,cy;
-    if(B.x<1.5){R=(C.z*.5+3.9)*s;cy=(C.z*.5+2.2)*s;}else if(B.x<2.5){R=9.9*s;cy=7.8*s;}else if(B.x<3.5){R=5.4*s;cy=4.6*s;}else if(B.x<4.5){R=3.9*s;cy=1.9*s;}else if(B.x<5.5){R=6.6*s;cy=6.8*s;}else if(B.x<6.5){R=52.;cy=47.;}else if(B.x<7.5){R=8.2*s;cy=7.*s;}else{R=10.4*s;cy=.6*s;}
+    if(B.x<1.5){R=(C.z*.5+3.9)*s;cy=(C.z*.5+2.2)*s;}else if(B.x<2.5){R=9.9*s;cy=7.8*s;}else if(B.x<3.5){R=5.4*s;cy=4.6*s;}else if(B.x<4.5){R=3.9*s;cy=1.9*s;}else if(B.x<5.5){R=6.6*s;cy=6.8*s;}else if(B.x<6.5){R=52.;cy=47.;}else if(B.x<7.5){R=8.2*s;cy=7.*s;}else if(B.x<8.5){R=10.4*s;cy=.6*s;}else{R=9.6*s;cy=8.2*s;}
     vec3 oc=ro-(A.xyz+vec3(0.,cy,0.));float b=dot(oc,rd),c=dot(oc,oc)-R*R,dsc=b*b-c;
     if(dsc>0.){float sq=sqrt(dsc);float ta=-b-sq,tb=-b+sq;if(tb>0.){tmin=min(tmin,max(ta,0.));tmax=max(tmax,tb);}}}
   float lim=min(tmax,tg),t=tmin;bool hit=false;float h=0.;
@@ -932,6 +1124,7 @@ void main(){
       if(sp<0.)col=mix(vec3(.7,.72,.76)*dim*(1.-.5*smoothstep(-.4,.4,q.x/.017)),haze,.45);}
   }
   if(dist<9e4){float f=1.-exp(-dist*.0032);col=mix(col,haze*.92,f*f*.9+f*.04);}
+  if(uGust[0].w>.01)col+=gustAir(ro,rd,dist)*(.55+.45*(1.-uPhase.x*.5));   // night five: the gusts blowing now
   for(int i=0;i<24;i++){if(i>=uMovN)break;if(uMovB[i].x>1.5&&uMovB[i].x<2.5){vec3 lp=uMovA[i].xyz+vec3(1.15,9.4+uMovB[i].y*1.35-2.2,-1.35)*uMovA[i].w;vec3 oc=lp-ro;float tc=dot(oc,rd);
     if(tc>0.&&tc<dist){float d2=dot(oc,oc)-tc*tc;col+=vec3(1.5,.9,.3)*.5*exp(-d2*1.4)+vec3(1.2,.6,.2)*.05*exp(-d2*.08);}}}
   for(int i=0;i<24;i++){if(i>=uMovN)break;if(uMovB[i].x>3.5&&uMovB[i].x<4.5&&uMovC[i].w>.5){ // yesterday's throw, falling: a pale light with a tail above it
