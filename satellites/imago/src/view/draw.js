@@ -401,7 +401,7 @@ export function drawScene(ctx, S, L, V) {
   }
   // window, far first
   const husk = (it) => it.k === 'v' && it.v.state === 'husk';
-  const backZ = (it) => (it.z || 0) + (husk(it) ? U / 2 : 0); // a husk stands behind the living things of its row
+  const backZ = (it) => (it.z || 0) + (husk(it) || (it.k === 'v' && it.v.kind === 'landlord') ? U / 2 : 0); // a husk stands behind the living things of its row; so does the Landlord (night seven), so what is in its row shows in front of its legs
   items.sort((a, b) => backZ(b) - backZ(a) || (a.k === 'v') - (b.k === 'v'));
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, view); ctx.clip();
   for (const it of items) {
@@ -1724,7 +1724,7 @@ function wrapText(ctx, text, maxW) {
 export function weekCardLines(S) {
   const we = weekEnd(S); if (!we) return null;
   const T = weekTally(S), kept = T.oldest ? nameOfThing(S.things[T.oldest]) : '';
-  if (we === 'turned') return ['The Landlord sat at the table.', 'The room turned.', 'Everything on your shelf is still yours, and so is the plain as it stands.', 'Try night seven again from here. It feels each kind of Thing only once: bring something new each time.'];
+  if (we === 'turned') return ['The Landlord sat at the table.', 'The room turned.', 'Everything on your shelf is still yours, and so is the plain as it stands.', 'Try night seven again from here. In each row it feels each kind of Thing only once: throw different things.'];
   const head = we === 'door' ? ['The week is over.', 'The Landlord is empty. It left a door on the plain.', 'You go outside for the first time, walk across your own garden, get smaller at the far edge, and land on a table in a bigger room.']
     : ['The week is over.'];
   return head.concat(['Things that came home this week: ' + T.homecomings + '.'], kept ? ['The oldest Thing you kept: ' + kept + '.'] : []);

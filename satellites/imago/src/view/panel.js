@@ -78,8 +78,8 @@ export function linesForVisitor(S, v) {
     const inside = v.stack.map((id) => SHOWN[S.things[id].fam] || S.things[id].fam);
     const felt = (v.struck || []).map((f) => f.replace(/^The /, 'the '));
     if (v.state === 'sit') return ['The Landlord', 'It sat at the table. The room turned.', inside.length ? 'Carrying ' + inside.length + ': ' + inside.join(', ') : 'Carrying nothing'];
-    return ['The Landlord', 'As wide as the plain. It wants the table, and if it gets there the room turns. Anything thrown into its row hits it.',
-      'In each row it feels each kind of Thing only once. Step by step it forgets.', felt.length ? 'In this row it has felt: ' + felt.join(', ') + '. Throw something different.' : 'In this row it has felt nothing yet.',
+    return ['The Landlord', 'As wide as the plain. It wants the table. A throw anywhere in its row hits it.',
+      'In each row it feels each kind of Thing only once.', felt.length ? 'Felt in this row: ' + felt.join(', ') + '.' : 'Nothing felt in this row yet.',
       inside.length ? 'Carrying ' + inside.length + ': ' + inside.join(', ') : 'Carrying nothing'];
   }
   if (v.kind === 'creditor') { // night six

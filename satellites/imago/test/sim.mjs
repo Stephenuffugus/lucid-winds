@@ -1726,8 +1726,8 @@ import { linesForVisitor as lfv7 } from '../src/view/panel.js';
 import { weekCardLines } from '../src/view/draw.js';
 t('N7.8 words: the Landlord walking (what it has felt in this row), sitting and emptied; the week\'s card for a door and for a turned room', () => {
   const S = q7(); const L = landlord(S); L.speed = 0;
-  ok(lfv7(S, L).some((l) => /feels each kind of Thing only once/.test(l)) && lfv7(S, L).some((l) => /felt nothing yet/.test(l)));
-  hurl(S, 'sack', cellOf(2, 7)); watch(S, 30); ok(lfv7(S, L).some((l) => /has felt: Potato\. Throw something different/.test(l)));
+  ok(lfv7(S, L).some((l) => /feels each kind of Thing only once/.test(l)) && lfv7(S, L).some((l) => /Nothing felt in this row yet/.test(l)));
+  hurl(S, 'sack', cellOf(2, 7)); watch(S, 30); ok(lfv7(S, L).some((l) => /Felt in this row: Potato\./.test(l)));
   L.state = 'husk'; ok(lfv7(S, L).some((l) => /A door/.test(l)));
   S.over = true; S.tick = 7200; ok(weekCardLines(S)[1].indexOf('left a door') >= 0);
   const T = newWorld(4, 7); while (!T.over) step(T); ok(weekCardLines(T).some((l) => /room turned/.test(l)));

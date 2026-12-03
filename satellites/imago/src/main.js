@@ -301,7 +301,7 @@ function frame(now) {
   const turned = S.over && !!S.turned; // night seven: the room turned; the same night again from here, or a new week
   const canNext = S.over && (S.night < 7 || turned);
   nextBtn.style.display = canNext ? 'block' : 'none';
-  const nt = turned ? 'Night seven again' : 'Next night', at = S.over && S.night >= 7 ? 'A new week' : 'Dawn. Again';
+  const nt = turned ? 'Night 7 again' : 'Next night', at = S.over && S.night >= 7 ? 'A new week' : 'Dawn. Again';
   if (nextBtn.textContent !== nt) nextBtn.textContent = nt;
   if (again.textContent !== at) again.textContent = at;
   again.style.right = canNext ? 'calc(50% + 4px)' : '12px'; // at dawn: Next night beside Again (after night seven, only Again)
