@@ -580,7 +580,7 @@ export function makeSound(opts = {}) {
   let G = null, mem = { notes: {} }, S = null, L = null;
   let muted = store(MUTE_KEY) === '1';
   const live = { drones: new Map(), mel: [], dropped: 0, swells: new Map(), choirs: new Map(), hum: null, lanterns: new Map(), falls: new Set(), rain: null, suns: new Map(), breaths: new Map(), captives: new Map() };
-  let tickMs = TICK_MS, lastFeed = null;
+  let tickMs = TICK_MS, lastFeed = null, lastNow = 0;
   const knocked = new Set(); // guest:cycle:beat already scheduled
   const dbg = { orders: 0, taps: [], firstSoundAt: -1, log: [], swells: [], choir: [], rain: [] };
   const audible = () => G && !muted && G.ac.state === 'running' && !(typeof document !== 'undefined' && document.hidden);
@@ -593,7 +593,7 @@ export function makeSound(opts = {}) {
   function play(o, t) {
     if (dbg.firstSoundAt < 0) dbg.firstSoundAt = t;
     playOrder(G, o, t, live); dbg.orders++;
-    if (opts.log) dbg.log.push({ voice: o.voice, note: o.note, t, dur: o.dur, gain: o.gain, key: o.key, dull: o.dull });
+    if (opts.log) dbg.log.push({ voice: o.voice, note: o.note, t, dur: o.dur, gain: o.gain, key: o.key, dull: o.dull, perf: lastNow });
   }
   function start() {
     if (!AC) return;
@@ -632,7 +632,7 @@ export function makeSound(opts = {}) {
     },
     // each tick: its events become orders. The memory of notes is kept even when nothing can be heard, so a chain stays a tune.
     feed(St, events, now) {
-      S = St;
+      S = St; lastNow = now;
       const r = plan(events, St, St.tick, mem); mem = r.mem;
       // the real length of a tick (a scripted ?speed=k run is quicker): swells are timed in ticks and must end on the fall
       // (ticks come in bursts of several per frame, so the rate is taken over the last second, not tick to tick)
@@ -658,7 +658,7 @@ export function makeSound(opts = {}) {
     },
     // each frame: the guests the picture shows knocking knock with their motifs, on the picture's beats
     frame(St, now, Lx) {
-      S = St; if (Lx) L = Lx;
+      S = St; if (Lx) L = Lx; lastNow = now;
       if (!audible()) return;
       continuous(G, St, live, dbg);
       const ids = St.over ? [] : St.guests.slice(0, KNOCKERS);

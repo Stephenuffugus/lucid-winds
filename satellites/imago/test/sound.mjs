@@ -1,4 +1,4 @@
-// flock /tmp/batch-browser.lock node test/sound.mjs  (server on 127.0.0.1:8995 from satellites/imago, started outside the lock)
+// flock /tmp/batch-browser.lock node test/sound.mjs  (ONLY34=1: nights three and four alone; SKIP34=1: the first two passes alone; each fits a three-minute hold of the lock) (server on 127.0.0.1:8995 from satellites/imago, started outside the lock)
 // One browser run on the flat window: a short scripted night with the real audio graph, recorded from a tap on its output.
 // Waits only in simulation ticks. Measures: nothing before the first touch, the peak, each family voice in its band,
 // the knock taps against the picture's beats, and that mute silences everything. Nobody listens here.
@@ -10,9 +10,10 @@ let pass = 0, fail = 0;
 const ok = (v, m) => { if (v) { pass++; console.log('ok   ' + m); } else { fail++; console.log('FAIL ' + m); } };
 const browser = await puppeteer.launch({ args: ['--no-sandbox', '--disable-gpu'], protocolTimeout: 180000, timeout: 120000 });
 try {
+  const errors = [];
+  if (!process.env.ONLY34) { // sections 1 to 9 (first and second passes)
   const page = await browser.newPage();
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.evaluateOnNewDocument(() => { try { if (!sessionStorage.getItem('cleared')) { localStorage.removeItem('imago.mute.v1'); sessionStorage.setItem('cleared', '1'); } } catch (_) {} });
@@ -208,6 +209,139 @@ try {
     const q = await H((from) => ({ state: window.__imagoSound.graph().ac.state, pk: Math.max(0, ...window.__pk.slice(from + 2).map((x) => x.pk)) }), q0);
     ok(q.state === 'suspended' && q.pk === 0, `mute silences the choirs, the hum and the hands too (context ${q.state}, peak ${q.pk})`);
     await p2.close();
+  }
+  } // end of sections 1 to 9
+  // 10. nights three and four (third sound pass), on a fresh page. ONLY34=1 runs this part alone, SKIP34=1 everything but it.
+  if (!process.env.SKIP34) {
+    const p3 = await browser.newPage();
+    await p3.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    p3.on('pageerror', (e) => errors.push(String(e)));
+    p3.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    await p3.evaluateOnNewDocument(() => { try { localStorage.removeItem('imago.mute.v1'); } catch (_) {} });
+    const H = (fn, ...a) => p3.evaluate(fn, ...a);
+    const at = (n) => p3.waitForFunction((n) => window.__imago.state().tick >= n, { timeout: 120000, polling: 'raf' }, n);
+    await p3.goto(BASE + 'index.html?new&seed=1&speed=2&flat=1&soundlog', { waitUntil: 'load' });
+    // nights one and two in a jump, silent (no touch yet), then night three
+    for (let n = 0; n < 2; n++) await H(() => { window.__imago.skip(8000); document.getElementById('next').click(); });
+    ok(await H(() => window.__imago.state().night === 3 && !window.__imagoSound.graph()), 'night three reached in a jump, still silent');
+    // a Walker and an Egg on the plain, and a few Bones near the twins' path for them to reach (the test puts them there)
+    await H(async () => {
+      const W = await import('./src/sim/world.js'), P = await import('./src/sim/place.js'), S = window.__imago.state();
+      window.__seed = {};
+      for (const [fam, cell] of [['Walker', 23], ['Egg', 25], ['Bone', 37], ['Bone', 39], ['Plant', 44], ['Bone', 46], ['Bone', 51], ['Plant', 53]]) { const t = W.newThing(S, fam); P.restAt(S, t, cell, true); window.__seed[fam + cell] = t.id; }
+    });
+    const L3 = await H(() => window.__imago.layout());
+    await p3.touchscreen.tap(L3.W / 2, L3.footY + 28);
+    await p3.waitForFunction(() => { const g = window.__imagoSound.graph(); return g && g.ac.state === 'running'; }, { timeout: 20000, polling: 100 });
+    // the recorder: the peak of every 2048 samples, and the samples themselves while asked (port message 1 / 0)
+    await H(async () => {
+      const g = window.__imagoSound.graph(), ac = g.ac;
+      const code = `class Rec extends AudioWorkletProcessor { constructor() { super(); this.pk = 0; this.n = 0; this.raw = false; this.b = []; this.t = 0; this.port.onmessage = (e) => { this.raw = !!e.data; };}
+        process(ins) { const x = ins[0] && ins[0][0]; if (!x) return true; if (this.n === 0) this.t = currentTime; for (let i = 0; i < x.length; i++) { const a = Math.abs(x[i]); if (a > this.pk) this.pk = a; }
+          if (this.raw) this.b.push(x.slice(0)); this.n += x.length;
+          if (this.n >= 2048) { const d = this.raw ? new Float32Array(this.b.length * x.length) : null; if (d) this.b.forEach((c, i) => d.set(c, i * x.length)); this.port.postMessage({ t: this.t, pk: this.pk, d }); this.n = 0; this.pk = 0; this.b = []; } return true; } }
+        registerProcessor('rec3', Rec);`;
+      await ac.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'application/javascript' })));
+      const w = new AudioWorkletNode(ac, 'rec3'), z = ac.createGain(); z.gain.value = 0;
+      window.__pk = []; w.port.onmessage = (e) => window.__pk.push(e.data); window.__w3 = w;
+      g.out.connect(w); w.connect(z); z.connect(ac.destination);
+    });
+    // press the Walker, then (when the finger is ready) the Egg: the thump is scheduled within 50 ms of the press
+    const pressAt = async (cell) => H((c) => {
+      const S = window.__imagoSound, ac = S.graph().ac, P = performance.now(), ts = ac.getOutputTimestamp(), heard = ts.contextTime + (P - ts.performanceTime) / 1000;
+      window.__pressMark = { n: S.debug.log.length, heard };
+      return window.__imago.cmd({ k: 'press', cell: c });
+    }, cell);
+    const thumpAfter = () => p3.waitForFunction(() => window.__imagoSound.debug.log.slice(window.__pressMark.n).some((o) => o.voice === 'thump'), { timeout: 20000, polling: 'raf' })
+      .then(() => H(() => { const ac = window.__imagoSound.graph().ac, l = window.__imagoSound.debug.log.slice(window.__pressMark.n), th = l.find((o) => o.voice === 'thump'), ts = ac.getOutputTimestamp(), tickHeard = ts.contextTime + (th.perf - ts.performanceTime) / 1000;
+        return { ms: (th.t - tickHeard) * 1000, fromCmd: (th.t - window.__pressMark.heard) * 1000, voices: l.map((o) => o.voice + (o.note ? '@' + o.note : '')).join(' ') }; }));
+    ok(await pressAt(23), 'night three: the finger pressed on the Walker');
+    const pw = await thumpAfter();
+    const ready = await H(() => window.__imago.state().finger.readyAt);
+    await at(ready + 2);
+    const kn = await H(() => window.__imagoSound.debug.log.slice(window.__pressMark.n).some((o) => o.voice === 'knuckle'));
+    ok(await pressAt(25), 'and on the Egg once the finger was ready');
+    const pe = await thumpAfter();
+    console.log('     walker press: thump ' + pw.ms.toFixed(1) + ' ms after the tick that pressed (' + pw.fromCmd.toFixed(1) + ' ms after the command, which waits for the next frame); ' + pw.voices + '\n     egg press: thump ' + pe.ms.toFixed(1) + ' ms (' + pe.fromCmd.toFixed(1) + ' from the command); ' + pe.voices);
+    ok(pw.ms >= -5 && pw.ms <= 50 && pe.ms >= -5 && pe.ms <= 50, `the thump is scheduled within 50 ms of the tick that pressed (${pw.ms.toFixed(1)}, ${pe.ms.toFixed(1)} ms; from the command ${pw.fromCmd.toFixed(0)}, ${pe.fromCmd.toFixed(0)} ms)`);
+    ok(/creak@74/.test(pw.voices) === false && /round@74/.test(pw.voices) && /creak@62/.test(pw.voices) && /sun@74/.test(pe.voices) && /creak@74/.test(pe.voices) && kn, 'the Walker folds to the Egg\'s D5 after a creak on its own D4; the Egg becomes a Yolk Sun; the ready finger knocked once between');
+    // a crowded minute of night three: a throw every 2 s at the nearest walking visitor (twins first), so the twins reach
+    const aim = () => H(() => { const I = window.__imago, S = I.state(); const vs = S.visitorIds.map((id) => S.visitors[id]).filter((v) => v.state === 'walk' && v.stack.length && v.z < 7 * 65536).sort((a, b) => (b.kind === 'twins') - (a.kind === 'twins') || a.z - b.z); const v = vs[0]; return v ? I.sim.cellAt(v.x, Math.max(0, v.z - v.speed * (I.sim.FLIGHT + 2))) : 20; });
+    const crowded = async (label, extra) => {
+      const pk0 = await H(() => window.__pk.length), t0 = await H(() => Math.max(window.__imago.state().tick, 1));
+      for (let k = 0; k < 30; k++) { await at(t0 + k * 60); const c = await aim(); await H((c) => window.__imago.cmd({ k: 'throw', from: 'sack', cell: c }), c); if (extra) await extra(k); }
+      await at(t0 + 1800);
+      return H((from) => ({ pk: Math.max(0, ...window.__pk.slice(from).map((x) => x.pk)), voices: window.__imagoSound.debug.log.reduce((m, o) => { m[o.voice] = (m[o.voice] || 0) + 1; return m; }, {}) }), pk0);
+    };
+    await at(1150); // the first twins walk on at 40 s
+    const N3 = await crowded('three', async (k) => { if (k % 4 === 1) { const S = await H(() => { const S = window.__imago.state(); return S.tick >= S.finger.readyAt; }); if (S) await H(() => { const S = window.__imago.state(); const t = S.thingIds.map((id) => S.things[id]).find((x) => x.owner.k === 'world' && x.mode === 'rest' && !x.fix); if (t) window.__imago.cmd({ k: 'press', cell: t.cell }); }); } });
+    console.log('     night three crowded minute: peak ' + N3.pk.toFixed(3) + '\n     voices so far ' + JSON.stringify(N3.voices));
+    ok(N3.voices.intake >= 1 && N3.voices.twin >= 4, `the Twins reached (intake ${N3.voices.intake || 0}, twin notes ${N3.voices.twin || 0})`);
+    ok(N3.pk > 0.01 && N3.pk < 0.85, `the whole mix stays under 0.85 through a crowded minute of night three (${N3.pk.toFixed(3)})`);
+    // night four: on to it (the sound stays awake), let the first Tide walk in, pour on it
+    await H(() => { window.__imago.skip(8000); }); // a burst while awake (test hook): the end of night three, not measured
+    await p3.waitForFunction(() => window.__imago.state().over, { timeout: 60000, polling: 'raf' });
+    await H(() => document.getElementById('next').click());
+    ok(await H(() => window.__imago.state().night === 4), 'night four');
+    await at(960);
+    const tideIn = await H(() => { const S = window.__imago.state(); const v = S.visitorIds.map((id) => S.visitors[id]).find((v) => v.kind === 'tide' && v.state === 'walk'); return v ? { id: v.id, live: window.__imagoSound.live.drones.has('v' + v.id), cell: window.__imago.sim.cellAt(v.x, v.z) } : null; });
+    ok(tideIn && tideIn.live, 'a Tide walked in and its water sounds ' + JSON.stringify(tideIn));
+    // pour two rows in front of it; meter the rain bed's own level each frame
+    const pcell = Math.max(0, tideIn.cell - 14);
+    await H((c) => {
+      window.__imago.cmd({ k: 'pour', cell: c }); window.__rl = [];
+      const S = window.__imagoSound, td = new Float32Array(1024); let an = null;
+      const loop = () => { const r = S.live.rain; if (r && !an) { an = r.level.context.createAnalyser(); an.fftSize = 1024; r.level.connect(an); }
+        let e = 0; if (an) { an.getFloatTimeDomainData(td); for (const x of td) e += x * x; }
+        const St = window.__imago.state(); window.__rl.push({ perf: performance.now(), tick: St.tick, rms: Math.sqrt(e / 1024), raining: St.rains.some((q) => q.at <= St.tick && St.tick < q.until) });
+        if (window.__rl.length < 3000 && !St.over) requestAnimationFrame(loop); };
+      requestAnimationFrame(loop);
+    }, pcell);
+    // while it rains and the Tide walks: a knock, played on the live graph through the same voice and bus as a guest's. The bed (the
+    // drone bus: visitors' drones, the Tide's water, rain, suns, breaths, captives; ducking included) is recorded raw from its own bus,
+    // the knock is rendered alone offline through the same graph; both compared in the knock's band (450 to 6000 Hz)
+    await at(await H(() => window.__imago.state().tick + 3));
+    const K = await H(async () => {
+      const S = window.__imagoSound, G = S.graph(), ac = G.ac, M = await import('./src/audio/sound.js'), S0 = window.__imago.state();
+      const raining0 = S0.rains.some((q) => q.at <= S0.tick && S0.tick < q.until), bed0 = !!(S.live.rain && S.live.rain.on);
+      const w = new AudioWorkletNode(ac, 'rec3'), z = ac.createGain(); z.gain.value = 0; const got = [];
+      w.port.onmessage = (e) => { if (e.data.d) got.push(e.data); }; G.drones.connect(w); w.connect(z); z.connect(ac.destination); w.port.postMessage(1);
+      const ts = ac.currentTime + 0.2, tap = { voice: 'tap', note: 69, dur: 0.18, gain: 0.24 }; M.playOrder(G, tap, ts, S.live);
+      await new Promise((r) => setTimeout(r, 750)); w.port.postMessage(0); G.drones.disconnect(w);
+      const sr = ac.sampleRate, all = new Float32Array(got.reduce((n, b) => n + b.d.length, 0)); let o = 0; for (const b of got) { all.set(b.d, o); o += b.d.length; }
+      const t0 = got.length ? got[0].t : 0;
+      const bedAt = (t) => { const i = Math.round((t - t0) * sr); return i >= 0 && i + 2048 <= all.length ? all.subarray(i, i + 2048).map((x) => x * 0.7) : null; }; // the master's 0.7
+      const off = new OfflineAudioContext(1, 8192, sr), OG = M.buildGraph(off); M.playOrder(OG, tap, 0.01, { drones: new Map(), mel: [], dropped: 0 });
+      const td = (await off.startRendering()).getChannelData(0).subarray(Math.round(0.01 * sr), Math.round(0.01 * sr) + 2048);
+      const band = (x) => { if (!x) return -1; const n = x.length; let e = 0; for (let k = Math.ceil(450 * n / sr); k <= Math.floor(6000 * n / sr); k++) { let re = 0, im = 0; for (let i = 0; i < n; i++) { const wn = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / n), a = 2 * Math.PI * k * i / n; re += x[i] * wn * Math.cos(a); im -= x[i] * wn * Math.sin(a); } e += re * re + im * im; } return e; };
+      const St = window.__imago.state();
+      return { tap: band(td), under: band(bedAt(ts)), before: band(bedAt(ts - 0.03 - 2048 / sr)), after: band(bedAt(ts + 0.3)), raining: raining0 && St.rains.some((q) => q.at <= St.tick && St.tick < q.until), tide: St.visitorIds.some((id) => St.visitors[id].kind === 'tide' && St.visitors[id].state === 'walk'), rain: bed0 && !!(S.live.rain && S.live.rain.on) };
+    });
+    const dB = (a, b) => 10 * Math.log10(a / b);
+    console.log('     knock in the rain and the Tide (band 450-6000 Hz): knock ' + K.tap.toExponential(2) + '; bed before ' + K.before.toExponential(2) + ' (' + dB(K.tap, K.before).toFixed(1) + ' dB), under the knock ' + K.under.toExponential(2) + ' (' + dB(K.tap, K.under).toFixed(1) + ' dB), after ' + K.after.toExponential(2) + ' (' + dB(K.tap, K.after).toFixed(1) + ' dB); raining ' + K.raining + ' (bed on ' + K.rain + '), tide ' + K.tide);
+    ok(K.raining && K.rain && K.tide && K.before > 0 && K.under > 0 && K.after > 0 && Math.min(dB(K.tap, K.before), dB(K.tap, K.under), dB(K.tap, K.after)) >= 6, `a knock in the rain and a Tide stands at least 6 dB over the bed in its band (${dB(K.tap, K.before).toFixed(1)} before, ${dB(K.tap, K.under).toFixed(1)} under, ${dB(K.tap, K.after).toFixed(1)} after)`);
+    // the rain ends: its level gone within 700 ms of rainEnd
+    await p3.waitForFunction(() => { const r = window.__rl; const i = r.findIndex((x) => x.raining); return i >= 0 && r.slice(i).some((x) => !x.raining) && r[r.length - 1].perf - r.slice(i).find((x) => !x.raining).perf > 1000; }, { timeout: 60000, polling: 500 });
+    const RL = await H(() => {
+      const r = window.__rl, on = r.filter((x) => x.raining && x.rms > 0), end = r.find((x, i) => i > 0 && !x.raining && r[i - 1].raining);
+      const lvl = on.slice(Math.floor(on.length / 3)).reduce((a, x) => a + x.rms, 0) / Math.max(1, on.length - Math.floor(on.length / 3));
+      const gone = r.find((x) => x.perf > end.perf && x.rms < lvl * 0.03);
+      return { lvl, goneMs: gone ? gone.perf - end.perf : -1, frames: on.length, rainEnd: window.__imagoSound.debug.rain };
+    });
+    console.log('     rain: level while falling ' + RL.lvl.toFixed(4) + ' rms (' + RL.frames + ' frames), under 3% of it ' + RL.goneMs.toFixed(0) + ' ms after the rain ended');
+    ok(RL.lvl > 0.003 && RL.frames >= 3, `rain's bed sounds while it falls (${RL.lvl.toFixed(4)} rms at the bed)`);
+    ok(RL.goneMs >= 0 && RL.goneMs <= 700, `and is gone within 700 ms of rainEnd (${RL.goneMs.toFixed(0)} ms)`);
+    // a crowded minute of night four: throws every 2 s, a pour whenever the glass is full
+    const N4 = await crowded('four', async () => { await H(() => { const I = window.__imago, S = I.state(); if (I.sim.glassFull && I.sim.glassFull(S)) { const v = S.visitorIds.map((id) => S.visitors[id]).find((v) => v.state === 'walk'); I.cmd({ k: 'pour', cell: v ? I.sim.cellAt(v.x, v.z) : 24 }); } }); });
+    console.log('     night four crowded minute: peak ' + N4.pk.toFixed(3) + '\n     voices ' + JSON.stringify(N4.voices));
+    ok(N4.pk > 0.01 && N4.pk < 0.85, `the whole mix stays under 0.85 through a crowded minute of night four (${N4.pk.toFixed(3)})`);
+    const r3 = await H(() => window.__imagoSound.muteRect());
+    await p3.touchscreen.tap(r3.x + r3.w / 2, r3.y + r3.h / 2);
+    const q0 = await H(() => window.__pk.length), tq = await H(() => window.__imago.state().tick);
+    await at(tq + 240);
+    const q = await H((from) => ({ state: window.__imagoSound.graph().ac.state, pk: Math.max(0, ...window.__pk.slice(from + 2).map((x) => x.pk)) }), q0);
+    ok(q.state === 'suspended' && q.pk === 0, `mute silences nights three and four too (context ${q.state}, peak ${q.pk})`);
+    await p3.close();
   }
   ok(errors.length === 0, 'no page error' + (errors.length ? ': ' + errors.join(' | ') : ''));
 } finally { await browser.close(); }

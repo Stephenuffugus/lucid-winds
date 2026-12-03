@@ -223,7 +223,7 @@ export const droneLevel = (v, tick) => (v && v.heldUntil > tick ? 0.5 : 1);
 
 // 4. The Glass. A pour: a short liquid glide; then rain, one bed for all the rains falling (two rains never double it),
 // panned to the mean of their columns; gone within 0.5 s of the last rainEnd (sound.js fades it with a 0.1 s time constant).
-export const RAIN = { gain: 0.03, fade: 0.1 };
+export const RAIN = { gain: 0.024, fade: 0.1 };
 export function rainBed(S) {
   const tick = S ? S.tick : 0, live = S && S.rains && !S.over ? S.rains.filter((r) => r.at <= tick && tick < r.until) : [];
   if (!live.length) return { on: false, gain: 0, pan: 0, n: 0 };
