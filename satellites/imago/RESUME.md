@@ -1,3 +1,17 @@
+# How to play (the how-to builder, 3 Dec 2026, 15:13 to 15:45 UTC). Branch `imago-howto`, never pushed.
+The owner: "i dont know how to play." Now: a How to play card before the first night (four pictures, one line each, Start;
+again any time from the pause sheet's new row), a coach line in the bottom strip through the whole first night (six steps
+from the night's own state, then gone for good), and one line at dusk of nights two, three and four naming the new tool.
+- **Files:** `src/main.js` (coach, card wiring), `src/input/howto.js` (new), `src/input/sheet.js` (the row), `src/view/draw.js`
+  (`drawCoach`, `drawHowto`), `src/view/table3d.js` (`drawVisitorSlot`), `index.html` (CSS), `test/play.mjs`.
+- **Words changed:** night four's line is "New tonight: the glass. Pour it and it rains there and all around." (the glass
+  rains on fewer than nine squares at an edge, one when Bent). Everything else is the director's wording exactly.
+- **Proved:** play.mjs (flat) 150 passed, 0 failed (102 before + 24 a size), run as `ONLY_SIZE=390x844` and `ONLY_SIZE=360x640`
+  (one run of the whole suite is over the four minute lock). `ONLY_HOWTO=1` runs only the new part. Stills in
+  `lw-drafts/imago/howto/` (looked at; what is wrong in them is in NOTES "How to play").
+- **Storage:** `imago.coach.v1` = `{done, card, tools}`. To see the first visit again on a phone: clear the site's storage.
+- **Next:** the step 4 words are at the bottom while the knock is at the sill; tie the dusk line to the glowing tool square.
+
 # Where IMAGO stands (the director, 3 Dec 2026, 14:50 UTC). Read this first.
 Branch `imago-dec02`, never pushed. A test page of it is live at https://lucidwinds.com/satellites/imago/ (unlisted, noindex), put
 there by `lw-drafts/deploy-imago-test-page.sh` from the commit in `lw-drafts/imago/BUILD-PIN` (index.html + everything under src/).

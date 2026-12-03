@@ -1213,3 +1213,64 @@ Every thrower empties all 9 visitors; the Sleeper has both Tides sitting in the 
 - **After that look (15:10 UTC):** the hand carries the baked potato, not the flat drawing; the count of guests still waiting
   is a small brass plate screwed to the frame (`dec03b-brass-tag.png`, `dec03b-hand-with-potato.png`). play.mjs (flat) 102 passed
   0 failed on this code.
+
+# How to play (the how-to builder, 3 Dec 2026, 15:13 to about 15:45 UTC; branch `imago-howto`, never pushed)
+The owner, before his first play: "im excited to try this new game but i dont know how to play."
+## What was built
+- **A. The coach line** (`coachLine` in `src/main.js`, drawn by `drawCoach` in `src/view/draw.js`). On the first night ever the
+  bottom strip says the one thing to do now, from the night's own state: 1 nothing thrown; 2 thrown, nothing laid (the carrying
+  visitor's version when one walks the plain); 3 laid, nothing home; 4 a guest knocks and the latch was never opened; 5 something
+  on the shelf, nothing thrown from it; 6 the first shelf throw, for 240 ticks (eight seconds of night), then over for good.
+  Steps only go forward (a later step never falls back); step 4 goes quiet once the latch is open (it walks in by itself).
+  `imago.coach.v1` in localStorage = `{done, card, tools}`, every read and write in try/catch. The words "A potato: tap a
+  square" (something in hand) still win. The pill: cream `#F2E5C7`, weight 600, 14 px (12 or 11 if two lines will not fit),
+  on `rgba(20,16,14,0.78)` with a faint cream edge, from 6 px to 4 px short of the pause button; up to two lines, breaking after
+  a full stop when it can. It fits inside the 56 px strip at 360 px wide (two 14 px lines need 48 px), so it never goes over the
+  tool row. While it shows, the "Night 1" label at the strip's left gives way (it took 64 px the pill needs at 360).
+- **B. How to play** (`src/input/howto.js`, the pictures by `drawHowto` in `draw.js`, `drawVisitorSlot` added to `table3d.js`).
+  Four panels on one sheet styled like the pause sheet, a picture and a line each, the small line, a 56 px `Start`. Pictures:
+  the baked pieces where the 3D look is on (`drawProp` sack, `drawSlotPiece` potato / Fish / Plant / Plant on legs,
+  `win.miniVisitor` through `drawVisitorSlot`), the flat forms otherwise; redrawn every frame while the card is open so a piece
+  baked late still appears, and the potato flies along its arc. Shown once before a first night when the address has no `new`
+  (`S.tick === 0`, night one, `card` not set; the night does not tick: `still` includes `howto.open`). The pause sheet has a new
+  56 px row `How to play` under `Go on`; from there the button reads `Back` and returns to the sheet, the night still paused.
+- **C. The new tool at dusk**, same pill, nights two to four, for the first 450 ticks, once (the night number goes into `tools`).
+  Checked against the rules:
+  - lamp (`light.js`): it lights a 3x3 round its square (a whole row when Bent). Kept: "New tonight: the lamp. Set it down and
+    light falls there."
+  - finger (`finger.js`): a press changes the Thing resting on the square or walking in it (not one on Salt, not a fixture).
+    Kept: "New tonight: the finger. Press a Thing and it changes."
+  - glass (`water.js`): rain on the 3x3 round the square, CLIPPED at the edges (four or six squares there), one square when
+    Bent. "rains on nine squares" was wrong at an edge, so the words are now: **"New tonight: the glass. Pour it and it rains
+    there and all around."**
+## Decisions where the brief was silent
+1. A player whose save is already past night one gets `done` at once (no coach on night two for an old hand).
+2. `Again` after an unfinished first night does not restart the coach if it was finished; if not finished it carries on from
+   the state of the new night (steps are re-read from the night, the step counter only climbs).
+3. Step 6 runs on night ticks (240), so a pause holds it.
+4. The new tool's line is marked as shown when its 450 ticks have passed, so a reload inside those fifteen seconds shows it again.
+5. The card's button reads `Back` when opened from the pause sheet (one button, but `Start` there would be a lie).
+6. Hiding the page while the card is open pauses the night as before; after `Start` the pause sheet is under it and needs `Go on`.
+## Proof
+- `ONLY_HOWTO=1` runs only the new part of play.mjs; `ONLY_SIZE=390x844` / `360x640` one size (the whole suite at once is over
+  the four minute lock). New checks per size (24): the card on a first visit with tick 0 after 30 frames; four panels and Start
+  56 px; Start begins the night and is remembered; not shown again; the sheet's row (56 px) opens it over a still night; Back
+  returns to the sheet; the coach reads 1, 2, 3, 4, 5, 6 in order through a scripted seed-1 night (throw at 900 onto 45, latch,
+  shelf throw onto 24), is over eight seconds later and remembered; after a reload a new night one has no coach and the dev line
+  is back; nights two, three and four each show their line at dusk and lose it after fifteen seconds; every pill looked at (114
+  per size) holds its text, at most two lines, inside the strip, clear of the pause button.
+## Stills (`/home/codespace/lw-drafts/imago/howto/`, flat window, opened one by one)
+- **The card, 390x844 and 360x640.** Readable, everything fits at 360 without scrolling. Wrong: (1) the Plant on legs is drawn
+  small and reads as a sprout on a stool, not a creature walking; (2) panel 3's lit sill is a gold bar on sand with no window or
+  model house, so "the sill" is learned from the words more than the picture; (3) at 390x844 the bottom third of the sheet was
+  empty: the pictures are now square on screens 760 px tall or more (`390x844-card-tall-flat.png`), and panel 2's three forms
+  were enlarged after that shot (seen at 360x640 only). **The card in the 3D look** (`390x844-card-3d.png`, two minutes for
+  the pieces to bake on this machine): the baked sack, a tall Usher on stilts, the potato in flight, and a Thing on legs that
+  reads as a creature (much better than the flat one). Wrong there: the Usher shows no bulges for what it carries; panel 2's
+  pieces are small (shot before the enlargement); a phone that has not baked them yet shows the flat ones for a moment.
+- **Coach 1 to 6.** The pill sits where the eye already is (beside the sack's gold square on step 1). Wrong: (1) step 4's
+  words sit at the bottom while the knocking and the ghost finger are at the sill, the full height of the table away; (2) step 6
+  ("What you throw tonight falls from the sky tomorrow") shows while the thrown Thing is still in the air, a fine moment, but
+  nothing on screen yet shows "the sky tomorrow"; (3) "Night 1" disappears for the whole first night.
+- **Nights two to four.** The pill and the tool's glowing square are on screen together; the pill's text is two lines at 360.
+  Wrong: the pill points at nothing: an arrow or a matching gold edge would tie the words to the glowing square.

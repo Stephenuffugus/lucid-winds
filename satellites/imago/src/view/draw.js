@@ -1261,7 +1261,7 @@ export function drawHowto(ctx, n, w, h, now) {
     if (!(TOYWIN && drawVisitorSlot(ctx, TOYWIN, HT.usher, vx, floor, s * 1.1, h * 0.84))) { if (TOYWIN) done = false; drawUsher(ctx, HT.usher, vx, floor, Math.min(s * 0.95, h * 0.45), 0.4, 0, false); }
   } else if (n === 2) {
     // a Fish, an arrow, a Plant, an arrow, a Plant on legs
-    const xs = [w * 0.15, w * 0.5, w * 0.85], k = Math.min(s, w * 0.2);
+    const xs = [w * 0.15, w * 0.5, w * 0.85], k = Math.min(w * 0.25, h * 0.55);
     [HT.fish, HT.plant, HT.walker].forEach((t, i) => { if (!htThing(ctx, t, xs[i], floor, k)) done = false; });
     htArrow(ctx, xs[0] + k * 0.45, floor - k * 0.45, xs[1] - k * 0.5, floor - k * 0.45, 8);
     htArrow(ctx, xs[1] + k * 0.45, floor - k * 0.45, xs[2] - k * 0.5, floor - k * 0.45, 8);
@@ -1273,7 +1273,7 @@ export function drawHowto(ctx, n, w, h, now) {
     ctx.fillStyle = '#8a6038'; ctx.fillRect(0, sy - sh / 2, w, sh);
     ctx.fillStyle = `rgba(231,185,67,${0.35 + 0.35 * k0})`; ctx.fillRect(0, sy - sh / 2, w, sh);
     ctx.strokeStyle = 'rgba(231,185,67,0.95)'; ctx.lineWidth = 2; ctx.strokeRect(1, sy - sh / 2, w - 2, sh);
-    if (!htThing(ctx, HT.walker, w * 0.36, sy - sh / 2 + 2, Math.min(s, h * 0.5))) done = false;
+    if (!htThing(ctx, HT.walker, w * 0.36, sy - sh / 2 + 2, Math.min(w * 0.36, h * 0.5))) done = false;
     const tap = Math.sin((now || 0) / 220) > 0 ? 0 : 6;
     drawFingertip(ctx, w * 0.72, sy - sh * 0.1 - tap, Math.max(10, s * 0.32), 1);
   } else {
