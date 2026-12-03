@@ -796,3 +796,21 @@ Second round (04:09, the final code, `tools/m5shots.mjs`; the minute of play is 
 - `node test/sim.mjs` 59 passed, `node test/score.mjs` 14 passed, `node test/fuzz.mjs 6` clean (after part 0; nothing in `src/sim/` changed after it).
 - `BASE=http://127.0.0.1:8996/ IMAGO_QS='&flat=1' flock /tmp/batch-browser.lock node test/play.mjs`: 82 passed, 0 failed at 04:06 (44 before M5). New: the lift by real touch (rested on 23, rolled into 24, 23 thrown), tap to aim (in hand, aim time only while the finger is down, slide off keeps it, second tap = panel, third = closed, 8 s put back), a shelf Thing in hand, pause (night still for 20 frames, sheet, every control 48 px or more, the switch remembered), coming back (the saved string before = `save(state)` after, paused; 600 ticks after the reload with 3 tapped throws = the same 600 ticks replayed in node without one), hiding the page pauses.
 - `test/sound.mjs` was not run.
+
+## What the director saw in the stills of 3 Dec (kept in `lw-drafts/imago/look/dec03-*.png`)
+- **The first screen** (`dec03-first-screen.png`, 412x915): the dusk plain above, the dark inlaid board below, the sill between,
+  the shelf a dark niche. Wrong: the two halves differ a great deal in brightness at dusk (bright sand over dark wood; at night
+  it turns round, and that is the better picture); the sack, the lamp token and the model house are still flat drawings.
+- **Night one, nobody throwing** (`dec03-night-one-ushers.png`): two Ushers with lanterns and long shadows; on the table their
+  pieces, each with its square ringed. This is the picture to show someone.
+- **A crowded night three at the hand's moment** (`dec03-night-three-hand.png`, a real state from the Newcomer bot): the four
+  fingers come down left of the moon, what they let go of is a white light with a tail, three peepholes with "+7", the table
+  full but readable (straw mats, soft chalk), the shelf full of pieces. Wrong: the near rows of the window are still a tangle
+  (twenty Plants on legs: that is the full plain, the owner's ruling to make); the hand's shadow on the ground is lost in the
+  crowd (the fingers in the sky carry it); only 24 movers are drawn, so the farthest walkers of a crowd are missing from the
+  window (they are on the table).
+- **A bug the look found:** on a crowded night yesterday's falling throw was not drawn at all: the walkers had filled all 24
+  places in the list before it. It is now listed before them.
+- **Cost of looking, for next time:** on this machine a crowded frame is about a minute at half sharpness; a still job that
+  bakes fifty pieces one a frame ran 45 minutes and held the browser lock the builder needed. `win.debug.fast` bakes all waiting
+  pieces at once and `__imago.freeze(true)` holds the night still: with both a crowded still is about five minutes.
