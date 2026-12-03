@@ -251,6 +251,9 @@ try {
     const pressAt = async (cell) => H((c) => {
       const S = window.__imagoSound, ac = S.graph().ac, P = performance.now(), ts = ac.getOutputTimestamp(), heard = ts.contextTime + (P - ts.performanceTime) / 1000;
       window.__pressMark = { n: S.debug.log.length, heard };
+      // a seeded Thing may have walked off its square by now (night six's build runs the dusk on): press where it is
+      const St = window.__imago.state(), id = Object.keys(window.__seed).find((k) => k.endsWith(String(c)) && /^(Walker|Egg)/.test(k)), t = id ? St.things[window.__seed[id]] : null;
+      if (t && t.owner.k === 'world') c = t.mode === 'rest' ? t.cell : window.__imago.sim.cellAt(t.x, t.z);
       return window.__imago.cmd({ k: 'press', cell: c });
     }, cell);
     const thumpAfter = () => p3.waitForFunction(() => window.__imagoSound.debug.log.slice(window.__pressMark.n).some((o) => o.voice === 'thump'), { timeout: 20000, polling: 'raf' })
