@@ -64,7 +64,7 @@ export function withBreath(policy) {
     return out;
   };
 }
-// Night six: the Gardener's clock. Whenever the clock is ready and not sat on: the row holding the most resting, plain Plants (two
+// Night six: the Gardener's clock. Whenever the clock is ready and not sat on: the row holding the most resting Plants (one
 // at least; fixtures and Fishplants count, Trees do not) is wound, so they become Walkers now and start home. NOCLOCK=1 turns it off.
 export function withClock(policy) {
   return (S, mem) => {
@@ -72,7 +72,7 @@ export function withClock(policy) {
     if (process.env.NOCLOCK || S.night < 6 || S.tick < S.clock.readyAt || S.clock.sorry || S.tools.clock.sat.length) return out;
     const n = new Array(8).fill(0);
     for (const id of S.thingIds) { const t = S.things[id]; if (t.owner.k === 'world' && t.mode === 'rest' && !t.fix && t.fam === 'Plant') n[Math.trunc(t.cell / 7)]++; }
-    let best = -1; for (let r = 0; r < 8; r++) if (n[r] >= 2 && (best < 0 || n[r] > n[best])) best = r;
+    let best = -1; for (let r = 0; r < 8; r++) if (n[r] >= 1 && (best < 0 || n[r] > n[best])) best = r;
     if (best >= 0) out.push({ k: 'clock', row: best });
     return out;
   };

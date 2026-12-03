@@ -1,7 +1,7 @@
 // flock /tmp/batch-browser.lock node test/play.mjs  (server on 127.0.0.1:8991 from satellites/imago, started outside the lock)
 // One browser run at 390x844 and 360x640 with touch. Waits only in simulation ticks. Also takes the section 9 screenshots.
 import { createRequire } from 'node:module';
-import { newWorld, run, save, load } from '../src/sim/index.js';
+import { newWorld, run, save, load, SCHEMA } from '../src/sim/index.js';
 const require = createRequire('/workspaces/sws-tools/package.json');
 const puppeteer = require('puppeteer');
 const BASE = process.env.BASE || 'http://127.0.0.1:8991/';
@@ -54,7 +54,7 @@ async function nightFive(page, tag, G, untilTick, shot, L, cellCentreTable) {
   await page.goto(BASE + 'index.html?speed=4' + QS, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__imago && window.__imago.state(), { polling: 'raf' });
   const back = await G(() => ({ same: window.__imago.sim.save(window.__imago.state()), paused: window.__imago.paused(), night: window.__imago.state().night, schema: window.__imago.state().schema }));
-  ok(back.same === saved && back.paused && back.night === 5 && back.schema === 6, `${tag} closed in the middle of night five and opened again: the same night (schema ${back.schema}), paused`);
+  ok(back.same === saved && back.paused && back.night === 5 && back.schema === SCHEMA, `${tag} closed in the middle of night five and opened again: the same night (schema ${back.schema}), paused`);
   await G(() => window.__imago.goOn());
   // by drag: from the breath's token up the table onto the Egg at (5,4): it blows at the house; the Egg rolls off as a Runaway Button
   await untilTick(() => { const S = window.__imago.state(); return S.tick >= S.breath.readyAt; }, null, 30000);
@@ -73,9 +73,123 @@ async function nightFive(page, tag, G, untilTick, shot, L, cellCentreTable) {
   ok(r2.n === 2 && r2.gust.cell === 33 && r2.gust.dir === 0 && r2.variant === 'Runaway Button', `${tag} a gust by drag: the Egg became a Runaway Button (${JSON.stringify(r2)})`);
 }
 
+// Night six in the page (ONLY_N6=1). `page` is on night six. The clock by tap and by drag, the jar by drag and by tap, a throw from
+// the jar into The Appetite, a potato into The Creditor, a save and return in the middle.
+async function nightSix(page, tag, G, untilTick, shot, L, cellCentreTable) {
+  const coachLine = await G(() => window.__imago.coach().text);
+  ok(coachLine === (await G(() => window.__imago.COACH_TOOL[6])), `${tag} night six's dusk names the clock and the jar ("${coachLine}")`);
+  let l = await L();
+  const sc = await G(async () => {
+    const I = window.__imago, S = I.state(); I.freeze(true);
+    const W = await import('./src/sim/world.js'), P = await import('./src/sim/place.js'), V = await import('./src/sim/visitors.js');
+    for (let c = 0; c < 56; c++) if (S.occ[c]) { const t = S.things[S.occ[c]]; if (!t.fix) { S.occ[c] = 0; P.duskParcel(S, t, c, 'test'); } }
+    const put = (fam, cell) => { const t = W.newThing(S, fam); P.restAt(S, t, cell, true); t.settle = 1e9; t.latch.soil = true; return t.id; };
+    const shelf = (fam, i) => { const t = W.newThing(S, fam, { owner: { k: 'shelf', at: i } }); S.shelf[i] = t.id; return t.id; };
+    const at = (type, c, r) => { V.spawn(S, { type, col: c, cross: 0 }); const v = S.visitors[S.visitorIds[S.visitorIds.length - 1]]; v.x = c * 65536 + 32768; v.z = r * 65536 + 32768; v.speed = 0; return v; };
+    S.schedule = [];
+    const ap = at('The Appetite', 3, 3), cr = at('The Creditor', 6, 6);
+    return { p1: put('Plant', 36), p2: put('Plant', 39), fish: shelf('Fish', 0), egg: shelf('Egg', 1), ap: ap.id, apStack: ap.stack.length, cr: cr.id, crStack: cr.stack.length };
+  });
+  // the clock by tap: in hand, then a finger on a square of row 5, lifted: that row takes a Time step (the Plants become Walkers)
+  await page.touchscreen.touchStart(5.5 * l.cw, l.toolY + l.tray / 2); await page.touchscreen.touchEnd();
+  await untilTick(() => window.__imago.drag.heldFrom(window.__imago.state()) === 'clock', null, 10000);
+  ok(await G(() => window.__imago.footLine() === 'The clock: tap a row'), `${tag} the clock taken in hand on night six; the bottom line says so`);
+  const [qx, qy] = cellCentreTable(l, 38);
+  await page.touchscreen.touchStart(qx, qy); await page.touchscreen.touchMove(qx + 1, qy);
+  await G(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const pv = await G(() => window.__imago.drag.foot.slice());
+  await shot('n6-clock-preview');
+  ok(pv.join() === '35,36,37,38,39,40,41', `${tag} while aiming, the clock's preview is the whole row (${pv.join()})`);
+  await page.touchscreen.touchEnd();
+  await G(() => window.__imago.freeze(false));
+  await untilTick(() => window.__imago.state().log.tonight.some((c) => c.k === 'clock'), null, 10000);
+  const r1 = await G((sc) => { const S = window.__imago.state(); const c = S.log.tonight.find((x) => x.k === 'clock'); return { row: c.row, a: S.things[sc.p1].fam, b: S.things[sc.p2].fam, held: window.__imago.drag.heldFrom(S), draft: S.draft.length, left: S.clock.readyAt - S.tick }; }, sc);
+  ok(r1.row === 5 && r1.a === 'Walker' && r1.b === 'Walker' && r1.draft === 0 && r1.left > 400, `${tag} the clock by tap aged row 5: both Plants are Walkers; it winds; not a throw (${JSON.stringify(r1)})`);
+  await shot('n6-clock-tock');
+  // the jar by drag: the Fish from shelf slot 1 carried down onto the jar's square
+  await G(() => window.__imago.freeze(true));
+  l = await L();
+  const sx = 0.5 * l.cw, sy = l.shelfY + l.tray / 2, jx = 6.5 * l.cw, jy = l.toolY + l.tray / 2;
+  await page.touchscreen.touchStart(sx, sy);
+  for (let i = 1; i <= 12; i++) await page.touchscreen.touchMove(sx + (jx - sx) * i / 12, sy + (jy - sy) * i / 12);
+  await G(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const toJar = await G(() => window.__imago.drag.toJar);
+  await shot('n6-jar-drag');
+  await page.touchscreen.touchEnd();
+  await G(() => window.__imago.freeze(false));
+  await untilTick((id) => window.__imago.state().jar === id, sc.fish, 10000).catch(() => {});
+  const r2 = await G((sc) => { const S = window.__imago.state(); return { jar: S.jar, slot: S.shelf[0], owner: S.things[sc.fish].owner.k }; }, sc);
+  ok(toJar && r2.jar === sc.fish && r2.slot === 0 && r2.owner === 'jar', `${tag} a Fish dragged from the shelf onto the jar is kept in it (${JSON.stringify(r2)})`);
+  // a save and return in the middle of night six
+  await G(() => window.__imago.pause());
+  const saved = await G(() => localStorage.getItem('imago.save.v1'));
+  await page.goto(BASE + 'index.html?speed=4' + QS, { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__imago && window.__imago.state(), { polling: 'raf' });
+  const back = await G(() => ({ same: window.__imago.sim.save(window.__imago.state()), paused: window.__imago.paused(), night: window.__imago.state().night, schema: window.__imago.state().schema, jar: window.__imago.state().jar }));
+  ok(back.same === saved && back.paused && back.night === 6 && back.schema === SCHEMA && back.jar === sc.fish, `${tag} closed in the middle of night six and opened again: the same night (schema ${back.schema}), the jar still full, paused`);
+  await G(() => window.__imago.goOn());
+  l = await L();
+  // a throw from the jar by drag onto The Appetite at (3,3): it lays; the jar is empty
+  const [ax, ay] = cellCentreTable(l, 24);
+  await page.touchscreen.touchStart(jx, jy);
+  for (let i = 1; i <= 14; i++) await page.touchscreen.touchMove(jx + (ax - jx) * i / 14, jy + (ay + 56 - jy) * i / 14);
+  await G(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.touchscreen.touchEnd();
+  await untilTick((sc) => window.__imago.state().visitors[sc.ap].stack.length < sc.apStack, sc, 15000).catch(() => {});
+  const r3 = await G((sc) => { const S = window.__imago.state(); const t = S.log.tonight.filter((c) => c.k === 'throw'); return { jar: S.jar, from: t.length && t[t.length - 1].from, stack: S.visitors[sc.ap].stack.length }; }, sc);
+  ok(r3.jar === 0 && r3.from === 'jar' && r3.stack === sc.apStack - 1, `${tag} the Fish thrown from the jar hit The Appetite and it laid (${JSON.stringify(r3)})`);
+  // a potato by tap onto The Creditor at (6,6)
+  await untilTick(() => window.__imago.state().tick >= window.__imago.state().throwReadyAt, null, 10000);
+  await page.touchscreen.touchStart(0.5 * l.cw, l.toolY + l.tray / 2); await page.touchscreen.touchEnd();
+  await untilTick(() => window.__imago.drag.heldFrom(window.__imago.state()) === 'sack', null, 10000);
+  const [cx6, cy6] = cellCentreTable(l, 48);
+  await page.touchscreen.touchStart(cx6, cy6); await page.touchscreen.touchEnd();
+  await untilTick((sc) => window.__imago.state().visitors[sc.cr].stack.length < sc.crStack, sc, 15000).catch(() => {});
+  ok(await G((sc) => window.__imago.state().visitors[sc.cr].stack.length === sc.crStack - 1, sc), `${tag} a potato by tap hit The Creditor and it laid`);
+  await G(() => { const I = window.__imago; I.drag.putBack('time'); });
+  await shot('n6-hits');
+  // the jar by tap: the Egg in hand from the shelf, then a tap on the jar: it goes in
+  await page.touchscreen.touchStart(1.5 * l.cw, l.shelfY + l.tray / 2); await page.touchscreen.touchEnd();
+  await untilTick(() => window.__imago.drag.heldFrom(window.__imago.state()) === 1, null, 10000);
+  await page.touchscreen.touchStart(jx, jy); await page.touchscreen.touchEnd();
+  await untilTick((id) => window.__imago.state().jar === id, sc.egg, 10000).catch(() => {});
+  ok(await G((sc) => window.__imago.state().jar === sc.egg, sc), `${tag} by tap: the Egg in hand, a tap on the jar, the Egg is in the jar`);
+  // the clock by drag: from its token to row 6
+  await untilTick(() => { const S = window.__imago.state(); return S.tick >= S.clock.readyAt; }, null, 30000);
+  const [dx6, dy6] = cellCentreTable(l, 44);
+  await page.touchscreen.touchStart(5.5 * l.cw, l.toolY + l.tray / 2);
+  for (let i = 1; i <= 14; i++) await page.touchscreen.touchMove(5.5 * l.cw + (dx6 - 5.5 * l.cw) * i / 14, l.toolY + l.tray / 2 + (dy6 + 56 - l.toolY - l.tray / 2) * i / 14);
+  await G(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.touchscreen.touchEnd();
+  await untilTick(() => window.__imago.state().log.tonight.filter((c) => c.k === 'clock').length === 2, null, 10000).catch(() => {});
+  const r4 = await G(() => window.__imago.state().log.tonight.filter((c) => c.k === 'clock').map((c) => c.row));
+  ok(r4.length === 2 && r4[1] === 6, `${tag} the clock by drag from its token wound row 6 (${JSON.stringify(r4)})`);
+}
+
 const browser = await puppeteer.launch({ args: ['--no-sandbox', '--disable-gpu'], protocolTimeout: 180000, timeout: 120000 });
 const sizes = [[390, 844], [360, 640], [412, 915]].filter((s) => (process.env.ONLY_SIZE ? s.join('x') === process.env.ONLY_SIZE : s[0] !== 412)); // 412x915 only when asked for (night five's stills)
 try {
+  if (process.env.ONLY_N6) for (const [w, h] of sizes) {
+    const tag = `${w}x${h} n6`;
+    const page = await browser.newPage();
+    await page.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+    const G = (fn, ...a) => page.evaluate(fn, ...a);
+    const untilTick = async (pred, arg, max = 60000) => page.waitForFunction(pred, { timeout: max, polling: 'raf' }, arg);
+    const shot = async (name) => { const p = `${OUT}/${tag.replace(' ', '-')}-${name}.png`; await page.screenshot({ path: p }); console.log('     shot ' + p); };
+    const L = async () => G(() => window.__imago.layout());
+    const cellCentreTable = (l, cell) => [(cell % 7 + 0.5) * l.cw, l.tableTop + (Math.trunc(cell / 7) + 0.5) * l.ch];
+    await page.goto(BASE + 'NOTES.md', { waitUntil: 'load' });
+    await G((s) => { localStorage.clear(); localStorage.setItem('imago.save.v1', s); localStorage.setItem('imago.coach.v1', JSON.stringify({ done: true, card: true, tools: [] })); }, save(newWorld(1, 6)));
+    await page.goto(BASE + 'index.html?seed=1&speed=4' + QS, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__imago && window.__imago.state(), { polling: 'raf' });
+    if (await G(() => window.__imago.paused())) await G(() => window.__imago.goOn());
+    await untilTick(() => window.__imago.state().night === 6 && window.__imago.state().tick >= 5);
+    await nightSix(page, tag, G, untilTick, shot, L, cellCentreTable);
+    ok(errors.length === 0, `${tag} no page error ${errors.slice(0, 3).join(' | ')}`);
+    { const de = await page.evaluate(() => window.__imagoDrawErrors || []); ok(de.length === 0, `${tag} no drawing error was swallowed ${de.slice(0, 2).join(' | ')}`); }
+    await page.close();
+  }
   if (process.env.ONLY_N5) for (const [w, h] of sizes) {
     const tag = `${w}x${h} n5`;
     const page = await browser.newPage();
@@ -97,7 +211,7 @@ try {
     { const de = await page.evaluate(() => window.__imagoDrawErrors || []); ok(de.length === 0, `${tag} no drawing error was swallowed ${de.slice(0, 2).join(' | ')}`); }
     await page.close();
   }
-  for (const [w, h] of (process.env.ONLY_HOWTO || process.env.ONLY_N5 ? [] : sizes)) {
+  for (const [w, h] of (process.env.ONLY_HOWTO || process.env.ONLY_N5 || process.env.ONLY_N6 ? [] : sizes)) {
     const tag = `${w}x${h}`;
     const page = await browser.newPage();
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -413,7 +527,7 @@ try {
   }
   // ---- How to play (3 Dec): the card on a first visit, the coach line through a scripted first night, the new tool at dusk ----
   const HOWTO = process.env.HOWTO_SHOTS || '/home/codespace/lw-drafts/imago/howto';
-  for (const [w, h] of (process.env.ONLY_N5 ? [] : sizes)) {
+  for (const [w, h] of (process.env.ONLY_N5 || process.env.ONLY_N6 ? [] : sizes)) {
     const tag = `${w}x${h} how to play:`;
     const page = await browser.newPage();
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -518,7 +632,7 @@ try {
     await page.close();
   }
   // ---- a private page in a sandboxed frame: storage throws. A whole night must still play, and Again starts night one ----
-  for (const [w, h, how] of (process.env.ONLY_HOWTO || process.env.ONLY_N5 ? [] : [[390, 844, 'setItem'], [360, 640, 'getter']])) {
+  for (const [w, h, how] of (process.env.ONLY_HOWTO || process.env.ONLY_N5 || process.env.ONLY_N6 ? [] : [[390, 844, 'setItem'], [360, 640, 'getter']])) {
     const tag = `${w}x${h} storage ${how} throws:`;
     const page = await browser.newPage();
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
