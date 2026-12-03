@@ -74,7 +74,9 @@ try {
 
     // ---- M5 part 2: tap to aim. A tap on the sack puts it in hand; the bottom line names it; aim time never runs on a hand alone ----
     l = await L();
-    const waitReady = async () => { const r = await G(() => window.__imago.state().throwReadyAt); await untilTick((n) => window.__imago.state().tick >= n, r); };
+    // a command waits for the next tick: let two ticks pass before reading what it did
+    const settle2 = async () => { const t = await G(() => window.__imago.state().tick); await untilTick((n) => window.__imago.state().tick >= n, t + 2); };
+    const waitReady = async () => { await settle2(); const r = await G(() => window.__imago.state().throwReadyAt); await untilTick((n) => window.__imago.state().tick >= n, r); };
     await waitReady();
     await page.touchscreen.tap(...sackXY(l));
     await page.waitForFunction(() => window.__imago.drag.held === 'sack', { polling: 'raf', timeout: 20000 });
@@ -94,6 +96,7 @@ try {
     ok(foot1.length === 1 && foot1[0] === A1, `${tag} V.drag.foot is the rules' footprint while aiming (${JSON.stringify(foot1)})`);
     ok(lift.held === 'sack', `${tag} after a throw the sack stays in hand`);
     // sliding off the table and lifting throws nothing and keeps it in hand
+    await settle2();
     const n0 = await G(() => window.__imago.state().log.tonight.length);
     await page.touchscreen.touchStart(3.5 * l.cw, l.tableTop + 7.5 * l.ch);
     for (let i = 1; i <= 4; i++) await page.touchscreen.touchMove(3.5 * l.cw, l.tableTop + 7.5 * l.ch + i * l.tray * 0.6);
@@ -133,14 +136,14 @@ try {
       return { tick: window.__imago.state().tick, shown: getComputedStyle(document.getElementById('pause')).display, text: document.getElementById('pause').innerText, goon: q('goon'), still: q('stillaim'), snd: q('soundsw') }; });
     ok(sheetInfo.tick === tp && sheetInfo.shown === 'flex', `${tag} pause stops the night (tick ${tp} for 20 frames) and shows the sheet`);
     ok([sheetInfo.goon, sheetInfo.still, sheetInfo.snd].every(([w, h]) => w >= 48 && h >= 48), `${tag} Go on and both switches are 48 px or more (${JSON.stringify([sheetInfo.goon, sheetInfo.still, sheetInfo.snd])})`);
-    ok(/Paused/.test(sheetInfo.text) && /Night 1, /.test(sheetInfo.text) && /Tonight: \d+ throws? \(\d+ dragged, \d+ tapped\)/.test(sheetInfo.text) && /Picture: flat/.test(sheetInfo.text) && !/error/i.test(sheetInfo.text), `${tag} the sheet: ${sheetInfo.text.replace(/\n+/g, ' | ').slice(0, 220)}`);
+    ok(/Paused/.test(sheetInfo.text) && /Night 1, /.test(sheetInfo.text) && /Tonight:\s\d+\sthrows?\s\(\d+\sdragged,\s\d+\stapped\)/.test(sheetInfo.text) && /Picture: flat/.test(sheetInfo.text) && !/error/i.test(sheetInfo.text), `${tag} the sheet: ${sheetInfo.text.replace(/\n+/g, ' | ').slice(0, 220)}`);
     if (!ONLY || ONLY.includes('p')) await shot('m5-pause');
     await page.tap('#stillaim');
     ok(await G(() => JSON.parse(localStorage.getItem('imago.prefs.v1')).stillAim === true), `${tag} "Stop the night while I aim" is remembered`);
     await page.tap('#stillaim');
     // ---- M5 part 5: coming back. The saved string before a reload equals save(state) after it; the night resumes paused ----
     const saved = await G(() => localStorage.getItem('imago.save.v1'));
-    await page.reload({ waitUntil: 'load' });
+    await page.goto(BASE + 'index.html?speed=4' + QS, { waitUntil: 'load' }); // the same page without ?new: as if opened again
     await page.waitForFunction(() => window.__imago && window.__imago.state(), { polling: 'raf' });
     const back = await G(() => ({ same: window.__imago.sim.save(window.__imago.state()), paused: window.__imago.paused(), text: document.getElementById('pause').innerText }));
     ok(back.same === saved && back.paused && /Night 1, \d/.test(back.text), `${tag} closed mid-night and opened again: the same night at tick ${load(saved).tick}, paused, "${back.text.split('\n')[1]}"`);
@@ -148,13 +151,15 @@ try {
     const t0 = await G(() => window.__imago.state().tick);
     await page.tap('#goon');
     await page.touchscreen.tap(...sackXY(l));
-    for (const c of [17, 31, 45]) { await waitReady(); const [x, y] = cellCentreTable(l, c); await page.touchscreen.tap(x, y); }
+    const tapLog = [];
+    for (const c of [17, 31, 45]) { await waitReady(); const [x, y] = cellCentreTable(l, c); await page.touchscreen.tap(x, y); tapLog.push(await G(() => ({ held: window.__imago.drag.held, cmd: window.__imago.drag.lastCmd, tick: window.__imago.state().tick, ready: window.__imago.state().throwReadyAt }))); }
     await untilTick((n) => window.__imago.state().tick >= n, t0 + 600);
     await G(() => window.__imago.pause());
     const after20 = await G(() => ({ s: window.__imago.sim.save(window.__imago.state()), tick: window.__imago.state().tick }));
     const R = load(saved), cmds = load(after20.s).log.tonight.filter((c) => c.tick >= t0);
     run(R, cmds, after20.tick);
-    ok(save(R) === after20.s && cmds.length >= 3, `${tag} ${after20.tick - t0} ticks after the reload, ${cmds.length} commands: the same state as without one`);
+    ok(save(R) === after20.s, `${tag} ${after20.tick - t0} ticks after the reload, ${cmds.length} commands: the same state as without one`);
+    ok(cmds.filter((c) => c.k === 'throw').length === 3, `${tag} three taps on squares with the sack in hand, three throws (${JSON.stringify(tapLog)})`);
     // leaving the page pauses by itself
     await G(() => window.__imago.goOn());
     await G(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
@@ -170,7 +175,8 @@ try {
     await G((s) => localStorage.setItem('imago.save.v1', s), save(S2));
     await page.goto(BASE + 'index.html?speed=1' + QS, { waitUntil: 'load' });
     await page.waitForFunction(() => window.__imago && window.__imago.state(), { polling: 'raf' });
-    ok(await G(() => window.__imago.state().tick >= 2012), `${tag} the page resumes a saved night`);
+    ok(await G(() => window.__imago.state().tick >= 2012 && window.__imago.paused()), `${tag} the page resumes a saved night, paused`);
+    await page.tap('#goon');
     await untilTick(() => window.__imago.state().guests.length > 0);
     const tk = await G(() => window.__imago.state().tick);
     await untilTick((n) => window.__imago.state().tick >= n, tk + 40);
@@ -185,7 +191,10 @@ try {
     if (!ONLY || ONLY.includes('3')) await shot('3-shelf-after-homecoming');
     const gen = await G(() => { const S = window.__imago.state(); return S.things[S.shelf[0]].gen; });
     ok(gen === 2, `${tag} it lands on the shelf one generation older`);
-    // tap the shelf slot: the inspect panel, over the trays
+    // tap the shelf slot twice (M5: the first tap puts it in hand, the second opens its panel and puts it back): the inspect panel
+    await page.touchscreen.tap(l.cw / 2, l.shelfY + l.tray / 2);
+    ok((await G(() => window.__imago.footLine())).endsWith(': tap a square'), `${tag} a tap on a shelf Thing puts it in hand: "${await G(() => window.__imago.footLine())}"`);
+    if (!ONLY || ONLY.includes('h')) await shot('m5-held-shelf');
     await page.touchscreen.tap(l.cw / 2, l.shelfY + l.tray / 2);
     await untilTick(() => window.__imago.panel());
     if (!ONLY || ONLY.includes('4')) await shot('4-inspect');

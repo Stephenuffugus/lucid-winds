@@ -13,7 +13,7 @@ export function makeDiary() {
       const k = keyOf(S);
       cur = all.find((n) => n.key === k);
       if (!cur) { cur = blank(k); all.push(cur); while (all.length > 8) all.shift(); } // tonight + the last seven
-      sent.length = 0;
+      sent.length = 0; flying.clear();
     },
     now: () => cur,
     all: () => all,
@@ -51,7 +51,7 @@ export function makeDiary() {
     lines() {
       const c = cur || blank('');
       const n = c.drag + c.tap, mid = median(c.aims);
-      const l1 = n ? 'Tonight: ' + n + (n === 1 ? ' throw' : ' throws') + ' (' + c.drag + ' dragged, ' + c.tap + ' tapped). ' + c.hit + ' hit, ' + c.near + ' just missed, ' + c.open + ' on open ground.'
+      const l1 = n ? 'Tonight: ' + n + (n === 1 ? ' throw' : ' throws') + ' (' + c.drag + ' dragged, ' + c.tap + ' tapped). ' + c.hit + ' hit, ' + c.near + ' just missed, ' + c.open + ' on open ground' + (flying.size ? ', ' + flying.size + ' still in the air.' : '.')
         : 'Tonight: no throws yet.';
       const l2 = c.back + ' put back. ' + c.changed + ' changed square as the finger lifted.' + (mid >= 0 ? ' Middle aim ' + (mid / 1000).toFixed(1) + ' s.' : '');
       const past = all.filter((x) => x !== c);

@@ -25,14 +25,14 @@ export function makeSheet(root, api) {
   [h, where, go, still, snd, lines].forEach((n) => el.appendChild(n));
   go.addEventListener('click', (e) => { e.stopPropagation(); api.goOn(); });
   // nothing under the sheet hears a touch on it
-  for (const t of ['pointerdown', 'pointerup', 'pointermove']) el.addEventListener(t, (e) => e.stopPropagation());
+  for (const t of ['pointerdown', 'pointerup', 'pointermove']) el.addEventListener(t, (e) => { e.stopPropagation(); if (t !== 'pointermove' && api.touched) api.touched(); });
   return {
     el,
     get open() { return el.style.display === 'flex'; },
     show(L, text) {
       where.textContent = text[0];
       lines.innerHTML = '';
-      for (const s of text.slice(1)) { const d = document.createElement('div'); d.textContent = s; lines.appendChild(d); }
+      for (const s of text.slice(1)) { const d = document.createElement('div'); d.textContent = s.replace(/(\d) /g, '$1\u00a0'); lines.appendChild(d); } // a number never wraps away from its word
       still.paint(); snd.paint();
       el.style.display = 'flex';
     },

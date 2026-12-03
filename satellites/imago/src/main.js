@@ -93,6 +93,7 @@ const sheet = makeSheet(root, {
   goOn() { goOn(); },
   stillAim(v) { if (v === undefined) return prefs.stillAim; prefs.stillAim = v; savePrefs(); return v; },
   sound(v) { if (v === undefined) return !sound.muted(); sound.setMuted(!v); hush(); return v; },
+  touched() { hush(); setTimeout(hush, 0); }, // the sound wakes on any touch (its own listener): while paused it is put straight back to sleep
 });
 // the sound is stopped through what makeSound offers: its own context, suspended (and resumed only if it is not muted)
 function hush() { const G = sound.graph(); if (G && paused) G.ac.suspend().catch(() => {}); }
@@ -109,8 +110,8 @@ function minSec(tick) { const s = Math.floor(tick / 30), m = Math.floor(s / 60),
 function pictureLine(short) {
   const n = fps.times.length, f = n > 1 ? Math.round((n - 1) * 1000 / (fps.times[n - 1] - fps.times[0])) : 0;
   if (win && !win.isOff()) { const sc = win.stats().scale; return short ? '3D ' + sc.toFixed(2).replace(/^0/, '') + ' · ' + f + ' fps' : 'Picture: 3D, sharpness ' + sc.toFixed(2) + ', ' + f + ' frames a second'; }
-  if (win) return short ? 'flat · ' + f + ' fps' : 'Picture: flat (the 3D window was too slow here)';
-  return short ? 'flat · ' + f + ' fps' : 'Picture: flat';
+  if (win) return short ? 'flat · ' + f + ' fps' : 'Picture: flat (the 3D window was too slow here), ' + f + ' frames a second';
+  return short ? 'flat · ' + f + ' fps' : 'Picture: flat, ' + f + ' frames a second';
 }
 function showSheet() { sheet.show(L, ['Night ' + S.night + ', ' + minSec(S.tick) + ' in.'].concat(diary.lines(S), [pictureLine(false)])); }
 
@@ -239,7 +240,7 @@ function frame(now) {
 nextBtn.addEventListener('click', () => { if (!sim.check(S, { k: 'next' })) return; pending = [{ k: 'next' }]; runTick(performance.now()); diary.open(S); prev.clear(); acc = 0; teach.hand = null; teach.finger = null; persist(); });
 again.addEventListener('click', () => { S = fresh((S.seed + 1) >>> 0); diary.open(S); A = makeAnim(); prev.clear(); pending = []; acc = 0; teach.nextHandAt = 0; teach.hand = null; teach.finger = null; persist(); });
 // leaving the page pauses the night by itself; coming back shows the sheet and one tap goes on
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!S.over && !paused) pause(); else persist(); } else { last = performance.now(); if (paused) showSheet(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!S.over && !paused) pause(); else persist(); } else { last = performance.now(); if (paused) { showSheet(); hush(); } } });
 window.addEventListener('pagehide', persist);
 window.addEventListener('resize', resize);
 
