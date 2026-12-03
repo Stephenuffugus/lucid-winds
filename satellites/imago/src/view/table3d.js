@@ -76,6 +76,8 @@ export function drawPieces(ctx, S, L, V, items, flat) {
       else list.push({ k: 't', t, x: it.x, z: it.z, ord: 1 });
     } else if (it.k === 'v' && (it.v.state === 'walk' || it.v.state === 'husk')) list.push({ k: 'v', v: it.v, x: it.x, z: it.z, ord: it.v.state === 'husk' ? 0 : 2 });
   }
+  // what lies on the ground as a form of its own (The Apology, Welcome Tongue): a piece too, under whatever stands on its square
+  for (const id of S.thingIds) { const t = S.things[id]; if (t.owner.k === 'world' && t.fix && t.fix.layer === 'ter' && (t.fix.effect === 'hold' || t.fix.effect === 'fast')) for (const c of t.fix.cells) list.push({ k: 't', t, x: (c % 7) * U + U / 2, z: Math.trunc(c / 7) * U + U / 2, ord: -1 }); }
   // near rows first: a piece nearer the bottom of the table stands in front of the ones above it
   list.sort((a, b) => a.z - b.z || a.ord - b.ord);
   for (const it of list) {
@@ -105,6 +107,13 @@ export function drawSlotPiece(ctx, win, t, cx, floorY, maxW, maxH) {
   const m = win.mini(t); if (!m) return false;
   const k = Math.min(maxW / m.w, maxH / m.h);
   stand(ctx, m, cx + (m.ax - m.w / 2) * k, floorY, k, 1);
+  return true;
+}
+// the finger, tip down on a point: the token in the tool row, the press landing on a square, what rides the aim puck
+export function drawFinger(ctx, win, x, tipY, width, alpha) {
+  const m = win.miniOf('finger', { kind: 6 }); if (!m) return false;
+  const k = width / m.w;
+  ctx.save(); ctx.globalAlpha = alpha === undefined ? 1 : alpha; ctx.drawImage(m.img, x - m.ax * k, tipY - m.ay * k, m.w * k, m.h * k); ctx.restore();
   return true;
 }
 export { cellRect };

@@ -254,7 +254,7 @@ function drawSkyHand(ctx, S, L, V, h) {
 
 // ---------- the whole screen ----------
 import { becomeP, wobbleOf, glowOf, stubOf, shakeOf } from './anim.js';
-import { drawBoard, drawPieces, drawSlotPiece, LIT } from './table3d.js'; // the table in the 3D look: a wooden board and baked pieces
+import { drawBoard, drawPieces, drawSlotPiece, drawFinger, LIT } from './table3d.js'; // the table in the 3D look: a wooden board and baked pieces
 const lerp = (a, b, p) => a + (b - a) * p;
 function posOf(V, id, x, z) {
   const p = V.prev.get(id);
@@ -298,9 +298,10 @@ function skyOf(S, V) {
   return LIGHT.dusk.map((c, i) => mix(c, LIGHT.night[i], e));
 }
 
+let TOYWIN = null; // the 3D window while its look is on: flat drawings ask it for the baked piece instead
 let S0 = null; // the night being drawn, for drawVisitorPiece's twins (its signature has no state)
 export function drawScene(ctx, S, L, V) {
-  S0 = S;
+  S0 = S; TOYWIN = V.win3d && V.win3d.mini ? V.win3d : null;
   const { W, H, cw, ch, sy, sill, view } = L;
   ctx.clearRect(0, 0, W, H);
   // window: the plain at night, deeper rows darker; at dawn it warms
@@ -779,6 +780,7 @@ function drawStrip(ctx, S, L, V) {
 const FINGER_COL = 2, SKIN = '#E9C9A6';
 // a fingertip, nail up, its tip at (0,0) pointing down; s is its width
 export function drawFingertip(ctx, x, y, s, alpha) {
+  if (TOYWIN && drawFinger(ctx, TOYWIN, x, y, s * 1.25, alpha)) return; // the 3D look: the same fingertip the window shows
   ctx.save(); ctx.globalAlpha = alpha === undefined ? 1 : alpha; ctx.translate(x, y);
   ctx.beginPath(); ctx.moveTo(-s / 2, -s * 2.2); ctx.lineTo(-s / 2, -s * 0.5); ctx.arc(0, -s * 0.5, s / 2, Math.PI, 0, true); ctx.lineTo(s / 2, -s * 2.2); ctx.closePath();
   fillStroke(ctx, SKIN, Math.max(1.5, s * 0.08));
@@ -825,6 +827,7 @@ function drawYolkSun(ctx, s) {
 function drawGroundM6a(ctx, S, L, V, id, cells, toy) {
   const t = S.things[id], e = t.fix.effect;
   if (e !== 'salt' && e !== 'fast' && e !== 'hold') return false;
+  if (toy && e !== 'salt') return true; // in the 3D look The Apology and Welcome Tongue are baked pieces (table3d.js)
   for (const where of (V.win3d ? ['table'] : ['table', 'window'])) for (const c of cells) {
     const [x, y, w, h] = cellRect(L, c, where), m = Math.min(w, h);
     const cx = x + w / 2, cy = y + h * (where === 'table' ? 0.5 : 0.72);
