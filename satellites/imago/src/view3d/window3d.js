@@ -5,7 +5,8 @@ import { U } from '../sim/fixed.js';
 import { moodOf } from '../sim/guests.js';
 
 const FORM = { Tuber: 1, Fish: 2, Plant: 3, Walker: 3, Egg: 5, Bone: 6 };
-const FIXT = { 'Potato Vine': 10, Nest: 11, 'Rib Fence': 12, Tree: 13, 'Lantern Fish': 14 };
+const FIXT = { 'Potato Vine': 10, Nest: 11, 'Rib Fence': 12, Tree: 13, 'Lantern Fish': 14, 'Yolk Sun': 15, 'The Apology': 16, 'Welcome Tongue': 17 };
+const GROUND = { hold: 16, fast: 17 }; // ground fixtures that are a form lying on their cell (The Apology, Welcome Tongue), by their effect
 const BECOME_MS = 950, MAXM = 24;
 const wx = (x) => (x / U - 3.5) * 8, wz = (z) => z / U * 8;
 
@@ -30,7 +31,7 @@ export function makeWindow3D(root, before) {
   let P_MAIN, P_PORT = null, UN; const P_BAKE = {};
   const use = (P) => { gl.useProgram(P.p); UN = P.U; };
   const fail = (e) => { console.error(String(e.message || e)); window.__imagoShaderError = String(e.message || e); return false; };
-  const lazy = (which) => { // 'port', or the kind of a piece (0 resting, 1 on legs, 2 an Usher, 3 a husk or a streetlamp, 5 a Moth Choir)
+  const lazy = (which) => { // 'port', or the kind of a piece (0 resting, 1 on legs, 2 an Usher, 3 a husk, a streetlamp or an arch, 5 a Moth Choir, 6 the finger, 7 a twin)
     if (which === 'port') { if (P_PORT === null) { try { P_PORT = program(FRAG_PORT); } catch (e) { P_PORT = fail(e); } } return P_PORT; }
     if (P_BAKE[which] === undefined) { try { P_BAKE[which] = program(fragBake(which)); } catch (e) { P_BAKE[which] = fail(e); } }
     return P_BAKE[which];
@@ -73,7 +74,7 @@ export function makeWindow3D(root, before) {
   // Nothing here runs per frame once a piece is made: a phone pays for a piece one time.
   const EL = 0.92, PPU = 16, BK = 384;      // how steeply a piece is looked down on (radians), picture pixels per metre, the largest picture
   let fbo = null, btex = null; const minis = new Map(), mq = [];
-  const FRAME = { 0: [7, 4, 1.5], 1: [7.5, 4.6, 1.3], 2: [12, 8.6, 0.72], 3: [7.5, 5.2, 0.8], 5: [8, 6.6, 1.1] }; // by kind: half height, middle height, width over height
+  const FRAME = { 0: [7, 4, 1.5], 1: [7.5, 4.6, 1.3], 2: [12, 8.6, 0.72], 3: [7.5, 5.2, 1.3], 5: [8, 6.6, 1.1], 6: [7, 6, 1.1], 7: [9, 7, 0.9] }; // by kind: half height, middle height, width over height
   function bakeOne(key, sp) {
     if (!fbo) {
       fbo = gl.createFramebuffer(); btex = gl.createTexture();
@@ -121,6 +122,7 @@ export function makeWindow3D(root, before) {
   }
   // a visitor as a piece: an Usher with one bulge for each Thing inside, its husk, a Moth Choir (thin in the dark, white in light), a streetlamp
   function miniVisitor(v) {
+    if (v.kind === 'twins') { const right = v.x >= 3.5 * U, n = v.captive ? 3 : Math.min(2, v.stack.length); return v.state === 'husk' ? miniOf('arch', { kind: 3, n: 2 }) : miniOf('t' + n + (right ? 'r' : 'l'), { kind: 7, n, solid: right ? 1 : 0 }); }
     if (v.kind === 'moths') return v.state === 'husk' ? miniOf('lamp', { kind: 3, n: 1 }) : miniOf('m' + v.stack.length + (v.solid ? 's' : 'd'), { kind: 5, n: v.stack.length, solid: v.solid ? 1 : 0 });
     return v.state === 'husk' ? miniOf('husk', { kind: 3, n: 0 }) : miniOf('u' + Math.max(1, v.stack.length), { kind: 2, n: Math.max(1, v.stack.length) });
   }
@@ -139,11 +141,13 @@ export function makeWindow3D(root, before) {
   }
 
   const hands = []; // yesterday's hands reaching in: { cell, at (the tick its throw falls), rehearsal, roof, night }
+  const presses = []; // the finger coming down: { cell, t0 }
   let fedAt = 0; // the newest clock a tick handed us: a frame's own clock can run behind it, and must never draw the past
   function feed(S, events, now) {
     if (now > fedAt) fedAt = now;
     for (const e of events) {
       if (e.t === 'lay' && e.thing) born.set(e.thing, now);
+      if (e.t === 'press') { presses.push({ cell: e.cell, t0: now }); if (presses.length > 4) presses.shift(); }
       if (e.t === 'hand') { hands.push({ cell: e.cell, at: e.at, rehearsal: !!e.rehearsal, roof: !!e.roof, night: S.night }); if (hands.length > 8) hands.shift(); }
       if (e.t !== 'become') continue;
       const from = FIXT[e.from] || FORM[e.from];
@@ -196,7 +200,12 @@ export function makeWindow3D(root, before) {
         }
       }
       const ter = S.ter[c];
-      if (ter && ter.k === 'fix') { const tt = S.things[ter.id]; cellB[o + 2] = tt && tt.fix && tt.fix.kind === 'The Previous Version' ? 2 : 1; cellB[o + 3] = tt ? seedOf(tt) : 0; }
+      if (ter && ter.k === 'fix') {
+        const tt = S.things[ter.id], fx = tt && tt.fix, eff = fx ? fx.effect : '';
+        // what lies on the ground here: 1 Yesterday's Doormat, 2 The Previous Version, 3 Salt, 4 a Chalk Line; The Apology and Welcome Tongue are forms, drawn while nothing stands on them
+        cellB[o + 2] = fx && fx.kind === 'The Previous Version' ? 2 : eff === 'salt' ? 3 : eff === 'chalk' ? 4 : GROUND[eff] ? 0 : 1; cellB[o + 3] = tt ? seedOf(tt) : 0;
+        if (GROUND[eff] && !cellA[o]) { cellA[o] = GROUND[eff]; cellA[o + 1] = GROUND[eff]; cellA[o + 2] = 1; cellA[o + 3] = seedOf(tt); cellB[o] = BIG; }
+      }
     }
     if (dbg.cells) for (const [c, code, size] of dbg.cells) { const o = c * 4; cellA[o] = code; cellA[o + 1] = code; cellA[o + 2] = 0; cellA[o + 3] = 0.4; cellB[o] = size || BIG; }
     // ---- movers ----
@@ -212,6 +221,12 @@ export function makeWindow3D(root, before) {
         else if (v.state === 'husk') put(wx(v.x), 0, wz(v.z), BIG, 3, 1, 0, 0, 0, 0, 0, 0); // its husk is a streetlamp
         continue;
       }
+      if (v.kind === 'twins') { // half of one tall thin person each; the left one keeps its left half, so the faces they were cut along look at each other
+        const side = v.x < 3.5 * U ? -1 : 1;
+        if (v.state === 'walk') { const [x, z] = at('v' + vid, v.x, v.z); put(wx(x), 0, wz(z), BIG, 7, v.captive ? 3 : Math.min(2, v.stack.length), side, 0, 0, (64 - wz(z)) / (5 * BIG), 0, 0); }
+        else if (v.state === 'husk') put(wx(v.x), 0, wz(v.z), BIG, 3, 2, 0, 0, 0, 0, 0, 0); // its husk is an arch
+        continue;
+      }
       if (v.state === 'walk') { const [x, z] = at('v' + vid, v.x, v.z); put(wx(x), 0, wz(z), BIG, 2, Math.max(1, v.stack.length), 0, 0, 0, (64 - wz(z)) / (6 * BIG), 0, 0); }
       else if (v.state === 'husk') put(wx(v.x), 0, wz(v.z), BIG, 3, 0, 0, 0, 0, 0, 0, 0);
     }
@@ -223,6 +238,14 @@ export function makeWindow3D(root, before) {
       put(x, Math.max(0, y), z, (0.35 + 0.65 * p) * sizeOf(t), 4, bodyOf(t), 0, 0, seedOf(t), p * 5, 0, 0);
     }
     // guests are not on the plain: each waits in a peephole on the sill (drawn after the plain, below)
+    // ---- the finger: a fingertip the size of a hill comes down on the pressed square, rests, and lifts away ----
+    for (let i = presses.length - 1; i >= 0; i--) {
+      const pr = presses[i], a = Math.max(0, now - pr.t0);
+      if (a > 700) { presses.splice(i, 1); continue; }
+      const down = Math.min(1, a / 170), up = Math.max(0, (a - 380) / 320);
+      const h = 48 * (1 - down * down) + 48 * up * up;
+      put(((pr.cell % 7) + 0.5 - 3.5) * 8, h + 0.3, (Math.trunc(pr.cell / 7) + 0.5) * 8, 1.05, 6, 0, 0, 0, 0, 0, 0, 0);
+    }
     // ---- pools of light and yesterday's hand ----
     // (before the walkers: on a crowded night they fill every place in the list, and yesterday's throw must not be the one left out)
     light.fill(0); let ln = 0;
@@ -230,7 +253,8 @@ export function makeWindow3D(root, before) {
     const cx = (cell) => ((cell % 7) + 0.5 - 3.5) * 8, cz = (cell) => (Math.trunc(cell / 7) + 0.5) * 8;
     let hand = [0, 0, 0, 0];
     if (S.lamp && S.lamp.cell >= 0) lit(cx(S.lamp.cell), cz(S.lamp.cell), S.lamp.bent ? 2 : 1, 1);
-    for (const id of S.thingIds) { const t = S.things[id]; if (t.fix && t.fix.kind === 'Lantern Fish' && t.fix.cells && t.fix.cells.length) lit(cx(t.fix.cells[0]), cz(t.fix.cells[0]), 4, 0.8); }
+    for (const id of S.thingIds) { const t = S.things[id]; if (t.fix && t.fix.kind === 'Lantern Fish' && t.fix.cells && t.fix.cells.length) lit(cx(t.fix.cells[0]), cz(t.fix.cells[0]), 4, 0.8);
+      else if (t.fix && t.fix.effect === 'sun' && t.owner.k === 'world' && t.fix.cells && t.fix.cells.length) lit(cx(t.fix.cells[0]), cz(t.fix.cells[0]), 3, 0.85); }
     for (const vid of S.visitorIds) { const v = S.visitors[vid]; if (v.kind === 'moths' && v.state === 'husk') lit(wx(v.x), wz(v.z), 3, 0.9); }
     const tk0 = S.tick + V.alpha;
     for (let i = hands.length - 1; i >= 0; i--) {

@@ -47,6 +47,9 @@ vec3 house(vec3 p,vec3 n){vec3 l=vec3(0.,11.,-10.)-p;float dl=length(l);l/=dl;
   return vec3(1.7,1.05,.42)*max(dot(n,l),0.)/(1.+dl*dl/520.)*uPhase.x*(1.-uPhase.y);}
 // ---------- the forms: local space, y = 0 is the ground, -z faces the window ----------
 vec3 eyeOf(float c){c=floor(c+.01);
+  if(c>16.5)return vec3(0.,.78,2.3);          // Welcome Tongue: on its bulb
+  if(c>15.5)return vec3(1.05,1.08,-1.25);     // The Apology: on a knuckle
+  if(c>14.5)return vec3(0.,.95,-1.22);        // Yolk Sun: on its shell
   if(c>13.5)return vec3(2.4,6.47,-.39);       // Lantern Fish, afloat
   if(c<1.5)return vec3(-.15,2.15,-1.95);     // Tuber
   if(c<2.5)return vec3(1.85,.98,-.3);        // Fish
@@ -90,6 +93,21 @@ float fFence(vec3 q){float d=1e9;
 float fTree(vec3 q){float d=sdCap(q,vec3(0.),vec3(.16,4.5,0.),.27,.13);d=min(d,sdCap(q,vec3(0.,.05,0.),vec3(0.,.4,0.),.5,.28));
   float cr=sdEll(q-vec3(.2,5.3,0.),vec3(1.5,.95,1.4));cr=smin(cr,sdEll(q-vec3(-.75,5.95,.2),vec3(.85,.62,.8)),.35);
   return smin(d,cr,.35);}
+float fYolk(vec3 q){ // Yolk Sun: a cracked shell, and the yolk risen out of it
+  vec3 s=q-vec3(0.,1.15,0.);
+  float sh=abs(sdEll(s,vec3(1.25,1.3,1.25)))-.07;
+  sh=max(sh,s.y-.3-.2*sin(atan(s.z,s.x)*7.));
+  return min(sh,length(q-vec3(0.,3.7+.12*sin(uTime*1.3),0.))-.95);}
+float fApology(vec3 q){ // The Apology: two hands clasped on the ground, terribly sorry
+  vec3 a=vec3(abs(q.x),q.y,q.z);
+  float d=sdEll(a-vec3(.72,.78,0.),vec3(1.1,.8,1.45));
+  d=smin(d,sdEll(a-vec3(1.9,.5,.25),vec3(.95,.5,1.05)),.45);
+  for(int i=0;i<4;i++){float fi=float(i);vec3 f=q-vec3(0.,1.36,-1.05+fi*.68);f.xy*=rot(mod(fi,2.)<.5?.52:-.52);d=smin(d,sdEll(f,vec3(.78,.23,.25)),.1);}
+  return smin(d,sdEll(a-vec3(.2,1.12,1.6),vec3(.26,.28,.55)),.14);}
+float fTongue(vec3 q){ // Welcome Tongue: a leaf rolled out like a tongue, toward the house
+  float d=sdEll(q-vec3(0.,.55,2.9),vec3(.75,.6,.7));
+  d=smin(d,sdBox(q-vec3(0.,.1,-.2),vec3(1.15,.03,3.))-.09,.25);
+  return min(d,sdCap(q,vec3(-1.1,.47,-3.35),vec3(1.1,.47,-3.35),.46,.46));}
 vec3 bellyOf(float c){ // a point on the skin of the side that faces the glass when the Thing stands at rest
   if(c<1.5)return vec3(.6,1.62,-2.1);    // Tuber
   if(c<2.5)return vec3(-.2,.78,-.5);     // Fish
@@ -107,6 +125,7 @@ float drawerD(float c,vec3 q,float body,float dr){
 }
 float F(float c,vec3 q,float aux){
   float d;float dr=fract(c+.01);c=floor(c+.01);
+  if(c>16.5)d=fTongue(q);else if(c>15.5)d=fApology(q);else if(c>14.5)d=fYolk(q);else
   if(c>13.5){d=min(fFish((q-vec3(0.,5.2,0.))/1.3)*1.3,sdCap(q,vec3(0.),vec3(0.,4.7,0.),.035,.03));}else
   if(c<1.5)d=fTuber(q);else if(c<2.5)d=fFish(q);else if(c<3.5)d=fPlant(q);else if(c<5.5)d=fEgg(q);
   else if(c<6.5)d=fBone(q);else if(c<10.5)d=fVine(q);else if(c<11.5)d=fNest(q,aux);else if(c<12.5)d=fFence(q);else if(c<13.5)d=fTree(q);
@@ -176,7 +195,34 @@ float usher(vec3 p,float ph,float n,out float part){
   if(lan<d){d=lan;part=2.;}
   return d;
 }
+float fingerD(vec3 p,out float part){ // a fingertip the size of a hill, come down from the room: its pad rests at y = 0
+  part=0.;float d=sdCap(p,vec3(0.,3.5,0.),vec3(0.,90.,2.),3.5,4.2);
+  float nail=max(sdEll(p-vec3(0.,6.,-2.9),vec3(2.35,3.3,1.3)),d-.14);
+  if(nail<d){d=nail;part=1.;}
+  return d;}
+float twin(vec3 p,float ph,float n,float side,out float part){ // half of one tall thin person, cut down the middle: one leg, one arm, half a head
+  float hp=abs(sin(ph*2.*PI));float H=7.6+.5*hp;
+  p.xz*=rot(-side*.5);                      // turned a little, so the face it was cut along shows to the window
+  vec3 q=p-vec3(0.,H,0.);
+  float b=sdEll(q-vec3(0.,1.7,0.),vec3(1.05,2.1,.72));
+  b=smin(b,length(q-vec3(0.,4.75,-.05))-.82,.35);
+  if(n>.5)b=smin(b,sdEll(q-vec3(side*.45,.55,-.5),vec3(.72,.7,.62)),.3);
+  if(n>1.5)b=smin(b,sdEll(q-vec3(side*.4,2.,-.45),vec3(.6,.58,.5)),.26);
+  vec3 sh=vec3(side*.95,3.1,0.),hand=sh+vec3(side*1.5,-1.3-.3*hp,-.9);
+  b=smin(b,sdCap(q,sh,hand,.2,.13),.18);
+  if(n>2.5)b=smin(b,sdEll(q-hand-vec3(side*.3,-.55,0.),vec3(.72,.68,.62)),.2);   // what it has picked up
+  float cut=-q.x*side,d=max(b,cut);part=cut>b?1.:0.;
+  vec3 hip=vec3(side*.32,-.2,0.),foot=vec3(side*.32,-H+1.1*hp+.1,-.7*sin(ph*2.*PI));
+  vec3 knee=(hip+foot)*.5+vec3(0.,0.,-.95);
+  float l=min(sdCap(q,hip,knee,.2,.12),sdCap(q,knee,foot,.12,.07));
+  l=smin(l,length(q-knee)-.2,.12);l=smin(l,sdEll(q-(foot+vec3(0.,-.03,-.16)),vec3(.26,.085,.42)),.08);
+  if(l<d){d=l;part=0.;}
+  return d;}
 float huskD(vec3 p,float lampPost,out float part){part=0.;
+  if(lampPost>1.5){ // an arch: what an emptied twin leaves, bent over until its head meets the ground
+    float d=max(sdTorus(p,3.3,.42),-p.y);
+    d=smin(d,length(p-vec3(3.3,.55,0.))-.7,.3);
+    return min(d,sdEll(p-vec3(-3.3,.1,-.2),vec3(.5,.14,.7)));}
   if(lampPost>.5){ // a streetlamp: what a Moth Choir leaves standing
     float d=sdCap(p,vec3(0.),vec3(0.,8.2,0.),.16,.09);d=min(d,sdCap(p,vec3(0.,.12,0.),vec3(0.,.5,0.),.42,.2));
     d=smin(d,sdCap(p,vec3(0.,8.2,0.),vec3(1.15,8.85,0.),.08,.07),.2);
@@ -196,7 +242,7 @@ float map(vec3 p){
   for(int i=0;i<24;i++){if(i>=uMovN)break;
     vec4 A=uMovA[i],B=uMovB[i],C=uMovC[i];float s=A.w;
     float kind=B.x;float R,hh;
-    if(kind<1.5){R=4.5*s;hh=(C.z+5.6)*s;}else if(kind<2.5){R=2.9*s;hh=17.8*s;}else if(kind<3.5){R=2.1*s;hh=9.8*s;}else if(kind<4.5){R=4.*s;hh=4.6*s;}else{R=4.6*s;hh=11.4*s;}
+    if(kind<1.5){R=4.5*s;hh=(C.z+5.6)*s;}else if(kind<2.5){R=2.9*s;hh=17.8*s;}else if(kind<3.5){R=(B.y>1.5?4.3:2.1)*s;hh=9.8*s;}else if(kind<4.5){R=4.*s;hh=4.6*s;}else if(kind<5.5){R=4.6*s;hh=11.4*s;}else if(kind<6.5){R=4.6*s;hh=100.;}else{R=3.6*s;hh=14.2*s;}
     vec3 rel=p-A.xyz;float bd=max(length(rel.xz)-R,rel.y-hh);
     if(bd>.6){d=min(d,bd);continue;}
     vec3 q=(p-A.xyz)/s;float dd,part=0.;
@@ -217,6 +263,12 @@ float map(vec3 p){
     }else if(kind<3.5){
       dd=huskD(q,B.y,part)*s;
       if(dd<d){d=dd;gKind=3.;gAux=part;gQ=q;}
+    }else if(kind>6.5){
+      dd=twin(q,C.y,B.y,B.z,part)*s;
+      if(dd<d){d=dd;gKind=7.;gAux=part;gQ=q;gSeed=C.x;}
+    }else if(kind>5.5){
+      dd=fingerD(q,part)*s;
+      if(dd<d){d=dd;gKind=6.;gAux=part;gQ=q;}
     }else if(kind>4.5){
       dd=mothsD(q,B.y,B.z,part)*s;
       if(dd<d){d=dd;gKind=5.;gAux=part;gQ=q;gK=B.z;gSeed=C.x;}
@@ -372,6 +424,13 @@ vec3 ground(vec3 p,float t,out vec3 n){
       mat_=mix(mat_,vec3(.13,.09,.08),max(max(ring,tk),max(hand1,hand2))*.9);
       mat_=mix(mat_,vec3(.52,.2,.13),smoothstep(3.02,3.14,m));
       a=mix(a,mat_,inside);
+    }else if(B.z>3.5){ // a Chalk Line: one dry white stroke across the square
+      vec2 q=(fract(g)-.5)*8.;float ln=smoothstep(.34,.16,abs(q.y-.5+.25*sin(q.x*.8+ci.y)))*(.55+.45*vnoise(q*3.+ci*7.));
+      a=mix(a,vec3(.93,.92,.88),ln*.85);
+    }else if(B.z>2.5){ // Salt: a white crust with a few crystals that catch the light
+      vec2 q=(fract(g)-.5)*8.;
+      float crust=.75+.25*fbm(x*1.3);float gr=step(.86,hash1(floor(x*3.)));
+      a=mix(a,vec3(.9,.9,.93)*crust+vec3(.25,.25,.3)*gr,.9*(1.-smoothstep(3.6,4.,max(abs(q.x),abs(q.y)))*.25));
     }else if(B.z>1.5){
       vec2 q=(fract(g)-.5)*8.;float m=max(abs(q.x),abs(q.y));
       float inside=1.-smoothstep(3.2,3.35,m);
@@ -410,7 +469,12 @@ vec3 irisOf(float seed){float h=seed*12.;
   return c;}
 void formMat(float c,vec3 q,vec3 n,float aux,out vec3 alb,out float spec,out float gloss,out float sss){
   spec=.12;gloss=18.;sss=.2;float dr=fract(c+.01);c=floor(c+.01);
-  if(c>13.5){q=(q-vec3(0.,5.2,0.))/1.3;c=2.;} // a Lantern Fish wears a fish's skin
+  if(c>13.5&&c<14.5){q=(q-vec3(0.,5.2,0.))/1.3;c=2.;} // a Lantern Fish wears a fish's skin
+  if(c>14.5){
+    if(c<15.5){if(q.y>2.5){alb=vec3(1.,.72,.14);spec=.6;gloss=60.;sss=.8;}else{alb=vec3(.95,.93,.88);spec=.45;gloss=60.;sss=.6;}}   // Yolk Sun
+    else if(c<16.5){alb=mix(vec3(.60,.42,.24),vec3(.75,.58,.36),fbm(q.xy*.65+q.z*.35));alb*=.86+.2*smoothstep(.45,.6,vnoise(q.xy*4.5+q.z*2.5));sss=.35;}   // The Apology keeps its potato skin
+    else{float tg=smoothstep(2.3,1.9,q.z);alb=mix(mix(vec3(.80,.76,.62),vec3(.62,.5,.36),fbm(q.xy*3.+q.z*2.)),mix(vec3(.16,.42,.3),vec3(.86,.36,.36),smoothstep(-.2,.12,n.y)),tg);spec=.5;gloss=40.;sss=.5;}   // Welcome Tongue: green beneath, tongue-red above
+    return;}
   if(dr>.1&&dr<.5&&c<6.5){
     vec3 A=bellyOf(c);float s=c<1.5?1.5:c<2.5?.7:c<3.5?.78:1.;vec3 o=(q-A)/s;
     bool open=dr<.32||c>5.5;
@@ -538,13 +602,20 @@ void matOf(float kind,float fa,float fb,float fk,float seed,float aux,float sc,v
           if(kind<.5){alb=mix(a2,alb,fk);spec=mix(s2,spec,fk);gloss=mix(g2,gloss,fk);sss=mix(ss2,sss,fk);}
           else{alb=mix(alb,a2,fk);spec=mix(spec,s2,fk);gloss=mix(gloss,g2,fk);sss=mix(sss,ss2,fk);}}
         eyeMat(fa,q,seed,lookFrom,alb,spec,gloss,sss);
-        if(fa>13.5&&q.y>4.2)emi=alb*.55+vec3(.2,.13,.03);
+        if(fa>13.5&&fa<14.5&&q.y>4.2)emi=alb*.55+vec3(.2,.13,.03);
+        if(fa>14.5&&fa<15.5&&q.y>2.5)emi=vec3(1.9,1.25,.3);            // the yolk is a small sun
         if(aux>5.5)emi=alb*vec3(.5,.56,.72)+vec3(.1,.12,.2);   // what falls from yesterday carries its own pale light
       }
     }else if(kind<2.5){
-      if(aux<.5){alb=vec3(.74,.67,.78)*(.9+.14*fbm(q.xy*2.+q.z));spec=.35;gloss=38.;sss=.25;}
+      if(aux<.5){alb=vec3(.68,.58,.76)*(.9+.14*fbm(q.xy*2.+q.z));spec=.35;gloss=38.;sss=.25;}
       else if(aux<1.5){alb=vec3(.74,.17,.10);spec=.3;gloss=26.;}
       else{alb=vec3(1.,.8,.3);emi=vec3(2.6,1.7,.5);}
+    }else if(kind>6.5){ // a twin: an Usher's lilac, and where it was cut from its other half it is red, like the inside of a fruit
+      if(aux>.5){alb=vec3(.8,.2,.13)*(.9+.2*fbm(q.yz*3.));spec=.5;gloss=50.;}
+      else{alb=vec3(.66,.56,.74)*(.9+.14*fbm(q.xy*2.+q.z));spec=.35;gloss=38.;sss=.25;}
+    }else if(kind>5.5){ // the finger: skin with its print, and a nail
+      if(aux>.5){alb=vec3(.95,.82,.76);spec=.9;gloss=90.;sss=.3;}
+      else{float pr=sin(length(q.xy-vec2(0.,4.2))*7.+atan(q.y-4.2,q.x)*2.);alb=vec3(.84,.6,.5)*(.95+.05*pr*smoothstep(-.5,-2.5,q.z));spec=.25;gloss=22.;sss=.6;}
     }else if(kind>4.5){
       if(aux>.5){alb=vec3(.96,.94,.88);spec=.4;gloss=44.;sss=.5;}
       else{alb=mix(vec3(.2,.19,.26),vec3(.9,.86,.96),fk);spec=.1;gloss=10.;sss=.6;emi=vec3(.26,.22,.34)*fk;}
@@ -567,8 +638,12 @@ float mapB(vec3 p){ // KIND is fixed when the program is built: each kind of pie
   d=usher(p,.13,uBake.y,part);gKind=2.;gAux=part;gQ=p;
 #elif KIND==3
   d=huskD(p,uBake.y,part);gKind=3.;gAux=part;gQ=p;
-#else
+#elif KIND==5
   d=mothsD(p,uBake.y,uBake2.z,part);gKind=5.;gAux=part;gQ=p;gK=uBake2.z;
+#elif KIND==6
+  d=fingerD(p,part);gKind=6.;gAux=part;gQ=p;
+#else
+  d=twin(p,.12,uBake.y,uBake2.z>.5?1.:-1.,part);gKind=7.;gAux=part;gQ=p;
 #endif
   return d;
 }
@@ -615,7 +690,7 @@ void main(){
   {vec3 inv=1./rd,t0=(vec3(-28.4,0.,-.4)-ro)*inv,t1=(vec3(28.4,9.6,64.4)-ro)*inv;vec3 a=min(t0,t1),b=max(t0,t1);
     float tn=max(max(a.x,a.y),a.z),tf=min(min(b.x,b.y),b.z);if(tf>max(tn,0.)){tmin=min(tmin,max(tn,0.));tmax=max(tmax,tf);}}
   for(int i=0;i<24;i++){if(i>=uMovN)break;vec4 A=uMovA[i],B=uMovB[i],C=uMovC[i];float s=A.w,R,cy;
-    if(B.x<1.5){R=(C.z*.5+3.9)*s;cy=(C.z*.5+2.2)*s;}else if(B.x<2.5){R=9.9*s;cy=7.8*s;}else if(B.x<3.5){R=5.2*s;cy=4.6*s;}else if(B.x<4.5){R=3.9*s;cy=1.9*s;}else{R=6.6*s;cy=6.8*s;}
+    if(B.x<1.5){R=(C.z*.5+3.9)*s;cy=(C.z*.5+2.2)*s;}else if(B.x<2.5){R=9.9*s;cy=7.8*s;}else if(B.x<3.5){R=5.4*s;cy=4.6*s;}else if(B.x<4.5){R=3.9*s;cy=1.9*s;}else if(B.x<5.5){R=6.6*s;cy=6.8*s;}else if(B.x<6.5){R=52.;cy=47.;}else{R=8.2*s;cy=7.*s;}
     vec3 oc=ro-(A.xyz+vec3(0.,cy,0.));float b=dot(oc,rd),c=dot(oc,oc)-R*R,dsc=b*b-c;
     if(dsc>0.){float sq=sqrt(dsc);float ta=-b-sq,tb=-b+sq;if(tb>0.){tmin=min(tmin,max(ta,0.));tmax=max(tmax,tb);}}}
   float lim=min(tmax,tg),t=tmin;bool hit=false;float h=0.;
