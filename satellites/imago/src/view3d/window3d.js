@@ -23,7 +23,7 @@ export function makeWindow3D(root, before) {
   if (!gl) { cv.remove(); return null; }
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('shader: ' + gl.getShaderInfoLog(s)); return s; };
-  const NAMES = { res: 'uRes', time: 'uTime', phase: 'uPhase', cells: 'uCells', movA: 'uMovA', movB: 'uMovB', movC: 'uMovC', movN: 'uMovN', ring: 'uRing', aim: 'uAim', vp: 'uVP', port: 'uPort', port2: 'uPort2', light: 'uLight', hand: 'uHand', hand2: 'uHand2', rain: 'uRain', tide: 'uTide', bake: 'uBake', bake2: 'uBake2', gust: 'uGust' };
+  const NAMES = { res: 'uRes', time: 'uTime', phase: 'uPhase', cells: 'uCells', movA: 'uMovA', movB: 'uMovB', movC: 'uMovC', movN: 'uMovN', ring: 'uRing', aim: 'uAim', vp: 'uVP', port: 'uPort', port2: 'uPort2', light: 'uLight', hand: 'uHand', hand2: 'uHand2', rain: 'uRain', tide: 'uTide', bake: 'uBake', bake2: 'uBake2', gust: 'uGust', clock: 'uClock' };
   // one program for the window, and one each (made when first wanted) for a guest in a peephole and for a piece on the table
   function program(frag) {
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, frag));
@@ -51,7 +51,7 @@ export function makeWindow3D(root, before) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   const gust = new Float32Array(16), movA = new Float32Array(MAXM * 4), movB = new Float32Array(MAXM * 4), movC = new Float32Array(MAXM * 4), ring = new Float32Array(16), light = new Float32Array(24);
-  const dbg = { lights: null, hand: null, moths: null, cells: null, husks: null, movers: null, guests: null, phase: null, fast: false, rain: null, tide: null, wet: null, gusts: null, weather: null }; // set by hand for stills: lights [[x,z,shape,strength]], hand [x,z,along,strength], moths [[x,z,carried,solid]]
+  const dbg = { lights: null, hand: null, moths: null, cells: null, husks: null, movers: null, guests: null, phase: null, fast: false, rain: null, tide: null, wet: null, gusts: null, weather: null, clock: null, creditors: null, appetites: null, marks: null }; // set by hand for stills: lights [[x,z,shape,strength]], hand [x,z,along,strength], moths [[x,z,carried,solid]]
   const becoming = new Map();   // thing id -> { from: form code, t0 }
   const heading = new Map();    // thing id -> yaw, kept while it stands still
   const born = new Map();       // thing id -> when it was laid or made: it swells into being, it never pops
@@ -88,7 +88,7 @@ export function makeWindow3D(root, before) {
   // Nothing here runs per frame once a piece is made: a phone pays for a piece one time.
   const EL = 0.92, PPU = 16, BK = 384;      // how steeply a piece is looked down on (radians), picture pixels per metre, the largest picture
   let fbo = null, btex = null; const minis = new Map(), mq = [];
-  const FRAME = { 10: [9.2, 7.6, 0.82], 0: [7, 4, 1.5], 1: [7.5, 4.6, 1.3], 2: [12, 8.6, 0.72], 3: [7.5, 5.2, 1.3], 5: [8, 6.6, 1.1], 6: [7, 6, 1.1], 7: [9, 7, 0.9], 8: [5, 1.4, 2.4], 9: [6.6, 3.3, 1.1] }; // by kind: half height, middle height, width over height
+  const FRAME = { 11: [7.6, 6.2, 0.72], 12: [6.4, 4.9, 1.15], 10: [9.2, 7.6, 0.82], 0: [7, 4, 1.5], 1: [7.5, 4.6, 1.3], 2: [12, 8.6, 0.72], 3: [7.5, 5.2, 1.3], 5: [8, 6.6, 1.1], 6: [7, 6, 1.1], 7: [9, 7, 0.9], 8: [5, 1.4, 2.4], 9: [6.6, 3.3, 1.1] }; // by kind: half height, middle height, width over height
   function bakeOne(key, sp) {
     if (!fbo) {
       fbo = gl.createFramebuffer(); btex = gl.createTexture();
@@ -145,6 +145,9 @@ export function makeWindow3D(root, before) {
       if (v.state !== 'husk') return miniOf('wx' + Math.min(4, v.stack.length), { kind: 10, n: Math.min(4, v.stack.length) });
       const tn = Math.round(vaneTurn(v, true) * 8) % 8 / 8; return miniOf('vane' + tn, { kind: 3, n: 3 + tn });
     }
+    if (v.kind === 'creditor') return v.state === 'husk' ? miniOf('sundial', { kind: 3, n: 5 }) : miniOf('cr' + Math.min(4, v.stack.length), { kind: 11, n: Math.min(4, v.stack.length) }); // night six: a coat with a clock on its back; a sundial
+    if (v.kind === 'appetite') { if (v.state !== 'husk') return miniOf('ap' + Math.min(4, v.stack.length), { kind: 12, n: Math.min(4, v.stack.length) }); // a mouth on legs; a well, with what is down it
+      const w = Math.min(4, wellCount(v)); return miniOf('well' + w, { kind: 3, n: 6 + w / 10 + 0.001 }); }
     if (v.kind === 'moths') return v.state === 'husk' ? miniOf('lamp', { kind: 3, n: 1 }) : miniOf('m' + v.stack.length + (v.solid ? 's' : 'd'), { kind: 5, n: v.stack.length, solid: v.solid ? 1 : 0 });
     return v.state === 'husk' ? miniOf('husk', { kind: 3, n: 0 }) : miniOf('u' + Math.max(1, v.stack.length), { kind: 2, n: Math.max(1, v.stack.length) });
   }
@@ -158,6 +161,7 @@ export function makeWindow3D(root, before) {
     const a = Math.atan2(table ? dz : -dz, dx) / (2 * Math.PI); return ((a % 1) + 1) % 1;
   }
   let S0 = null;
+  const wellCount = (v) => { const S = S0; if (!S) return 0; let n = 0; for (const id of S.thingIds) { const o = S.things[id].owner; if (o.k === 'well' && o.at === v.id) n++; } return n; };
   // What stands nearest a point of the window (css pixels), by this camera: for a tap. The flat window's own sums do not fit here.
   function pick(S, px, py, radius) {
     let best = null, bd = radius;
@@ -173,11 +177,18 @@ export function makeWindow3D(root, before) {
 
   const hands = []; // yesterday's hands reaching in: { cell, at (the tick its throw falls), rehearsal, roof, night }
   const presses = []; // the finger coming down: { cell, t0 }
+  const gulps = [], sinks = [], flips = []; // night six: what an Appetite swallows, what drops down a well, an Appetite turning inside out
+  let clockEv = null; // the clock's last wind or sorry, as the rules told it
   let fedAt = 0; // the newest clock a tick handed us: a frame's own clock can run behind it, and must never draw the past
   function feed(S, events, now) {
     if (now > fedAt) fedAt = now;
     for (const e of events) {
       if (e.t === 'lay' && e.thing) born.set(e.thing, now);
+      if (e.t === 'eat') { const t = S.things[e.id]; if (t) gulps.push({ id: e.id, vid: e.visitor, cell: e.cell, t0: now, body: formOf(t), s: sizeOf(t), seed: seedOf(t) }); if (gulps.length > 6) gulps.shift(); }
+      if (e.t === 'well') { const t = S.things[e.id], v = S.visitors[e.visitor]; if (t && v) sinks.push({ x: wx(v.x), z: wz(v.z), t0: now, body: formOf(t), s: sizeOf(t), seed: seedOf(t) }); if (sinks.length > 6) sinks.shift(); }
+      if (e.t === 'insideOut') { const v = S.visitors[e.visitor]; if (v) flips.push({ x: wx(v.x), z: wz(v.z), t0: now, n: (e.ids || []).length }); for (const id of (e.ids || [])) born.set(id, now + 250); }
+      if (e.t === 'wellBack' && e.cell !== undefined) born.set(e.id, now);
+      if (e.t === 'tock' || e.t === 'sorry') clockEv = { row: e.row, bent: e.t === 'sorry' || !!e.bent, t: e.t, tick: S.tick, at: e.at };
       if (e.t === 'press') { presses.push({ cell: e.cell, t0: now }); if (presses.length > 4) presses.shift(); }
       if (e.t === 'hand') { hands.push({ cell: e.cell, at: e.at, rehearsal: !!e.rehearsal, roof: !!e.roof, night: S.night }); if (hands.length > 8) hands.shift(); }
       if (e.t !== 'become') continue;
@@ -247,15 +258,22 @@ export function makeWindow3D(root, before) {
     for (const vid of S.visitorIds) {
       const v = S.visitors[vid]; if (v.state !== 'husk' || v.kind === 'tide') continue; // a Tide's husk is a pond: wet ground, nothing standing
       const col = Math.max(0, Math.min(6, Math.floor(v.x / U))), row = Math.max(0, Math.min(7, Math.floor(v.z / U))), o = (row * 7 + col) * 4;
-      const kind = v.kind === 'moths' ? 2 : v.kind === 'twins' ? 3 : v.kind === 'weather' ? 4 : 1, room = kind === 3 ? 0 : kind === 2 ? 2.2 : 2.6;
+      const kind = v.kind === 'moths' ? 2 : v.kind === 'twins' ? 3 : v.kind === 'weather' ? 4 : v.kind === 'creditor' ? 6 : v.kind === 'appetite' ? 7 : 1, room = kind === 3 ? 0 : kind === 7 ? 1.2 : kind === 2 || kind === 6 ? 2.2 : 2.6;
       cellC[o] = kind; cellC[o + 1] = Math.max(-room, Math.min(room, wx(v.x) - ((col + 0.5 - 3.5) * 8))); cellC[o + 2] = kind === 3 ? 0 : Math.max(0.4, Math.min(room, wz(v.z) - (row + 0.5) * 8 + 1.6));
       if (kind === 2) cellC[o + 3] = 0.9;
       if (kind === 4) cellC[o] = 4 + Math.min(0.995, vaneTurn(v));   // the fraction is where its arrow points
+      if (kind === 7) cellC[o] = 7 + Math.min(4, wellCount(v)) / 10 + 0.001;   // a well: the fraction is how many Things are down it
     }
     for (const id of S.thingIds) { const t = S.things[id]; if (t.fix && t.fix.effect === 'sun' && t.owner.k === 'world' && t.fix.cells && t.fix.cells.length) cellC[t.fix.cells[0] * 4 + 3] = 0.85; }
     if (dbg.husks) for (const h of dbg.husks) { const col = Math.max(0, Math.min(6, Math.floor((h[0] + 28) / 8))), row = Math.max(0, Math.min(7, Math.floor(h[1] / 8))), o = (row * 7 + col) * 4; cellC[o] = (h[2] || 0) + 1 + (h[2] === 3 ? Math.min(0.995, h[3] || 0) : 0); cellC[o + 2] = h[2] === 2 ? 0 : 1.6; if (h[2] === 1) cellC[o + 3] = 0.9; }
     // wet ground (rain, a Tide's three cells, a pond): the rules' own map
     { const wm = dbg.wet ? null : (SIM.wetMap ? SIM.wetMap(S) : null); if (wm) for (let c = 0; c < 56; c++) if (wm[c]) cellD[c * 4] = 1; if (dbg.wet) for (const c of dbg.wet) cellD[c * 4] = 1; }
+    // night six: a walking Creditor's reach (the ground goes old round it) and an Appetite's next bite (teeth marks)
+    for (const vid of S.visitorIds) { const v = S.visitors[vid]; if (v.state !== 'walk' || v.z >= 8 * U) continue;
+      const c0 = Math.max(0, Math.min(6, Math.floor(v.x / U))), r0 = Math.max(0, Math.min(7, Math.trunc(v.z / U)));
+      if (v.kind === 'creditor') for (let r = r0 - 1; r <= r0 + 1; r++) for (let c = c0 - 1; c <= c0 + 1; c++) if (r >= 0 && r < 8 && c >= 0 && c < 7 && cellD[(r * 7 + c) * 4 + 3] < 1.5) cellD[(r * 7 + c) * 4 + 3] = 1.9;
+      if (v.kind === 'appetite' && v.tx >= 0) { const c = Math.max(0, Math.min(6, Math.floor(v.tx / U))) + 7 * Math.max(0, Math.min(7, Math.trunc(v.tz / U))); if (c !== r0 * 7 + c0) cellD[c * 4 + 3] = 2; } }
+    if (dbg.marks) for (const [c, k] of dbg.marks) cellD[c * 4 + 3] = k;
     // night five: the gusts blowing now (the breath's first, then a Weather's), and a Weather's two second tell ahead of it.
     // Packed from the first entry: the shader asks the first one whether there is any.
     gust.fill(0); let gn = 0;
@@ -299,6 +317,14 @@ export function makeWindow3D(root, before) {
           put(wx(x), 0, wz(z), BIG, 9, Math.min(4, v.stack.length), puff, 0, 0.3, (64 - wz(z)) / (6 * BIG), 0, 0); }
         continue;
       }
+      if (v.kind === 'creditor') { // night six: seen from behind (it walks backwards), a long-case clock on its back, one weight for each Thing it carries
+        if (v.state === 'walk') { const [x, z] = at('v' + vid, v.x, v.z); put(wx(x), 0, wz(z), BIG, 10, Math.min(4, v.stack.length), 0, 0, 0, (64 - wz(z)) / (4.6 * BIG), 0, 0); }
+        continue;
+      }
+      if (v.kind === 'appetite') { // night six: a mouth on legs, chewing; its belly swells with what it has eaten
+        if (v.state === 'walk') { const [x, z] = at('v' + vid, v.x, v.z); put(wx(x), 0, wz(z), BIG, 11, Math.min(4, v.stack.length), 0, 0, 0, (64 - wz(z)) / (3.6 * BIG), 0, 0); }
+        continue;
+      }
       if (v.state === 'walk') { const [x, z] = at('v' + vid, v.x, v.z); put(wx(x), 0, wz(z), BIG, 2, Math.max(1, v.stack.length), 0, 0, 0, (64 - wz(z)) / (6 * BIG), 0, 0); }
     }
     // night five: what a gust moves glides (a Flying Fish and the envelopes of Forwarding Addresses through the air; a Rolling Spud,
@@ -318,6 +344,16 @@ export function makeWindow3D(root, before) {
       const x = tx * p, z = -9 + (tz + 9) * p, y = 3 + (1 - p) * 0 + Math.sin(Math.PI * p) * (10 + tz * 0.22) - 3 * p;
       put(x, Math.max(0, y), z, (0.35 + 0.65 * p) * sizeOf(t), 4, bodyOf(t), 0, 0, seedOf(t), p * 5, 0, 0);
     }
+    // night six: an Appetite swallowing what rested on its square (it goes up into the mouth, shrinking), a Thing dropping down a well,
+    // an Appetite on Salt turning inside out and sinking into the well it becomes. Nothing pops.
+    for (let i = gulps.length - 1; i >= 0; i--) { const g = gulps[i], p = (now - g.t0) / 650; if (p >= 1 || p < 0) { if (p >= 1) gulps.splice(i, 1); continue; }
+      const v = S.visitors[g.vid], e = p * p * (3 - 2 * p), x0 = ((g.cell % 7) + 0.5 - 3.5) * 8, z0 = (Math.trunc(g.cell / 7) + 0.5) * 8;
+      const x1 = v ? wx(v.x) : x0, z1 = v ? wz(v.z) - 3.2 * BIG : z0, y1 = 6.4 * BIG;
+      put(x0 + (x1 - x0) * e, y1 * Math.sin(e * Math.PI * 0.5) * e, z0 + (z1 - z0) * e, g.s * (1 - 0.8 * e), 4, g.body, 0, 0, g.seed, e * 3, 0, 0); }
+    for (let i = sinks.length - 1; i >= 0; i--) { const g = sinks[i], p = (now - g.t0) / 800; if (p >= 1 || p < 0) { if (p >= 1) sinks.splice(i, 1); continue; }
+      put(g.x, 5 * (1 - p) * (1 - p) - 1.2 * p, g.z, g.s * (1 - 0.75 * p), 4, g.body, 0, 0, g.seed, p * 2, 0, 0); }
+    for (let i = flips.length - 1; i >= 0; i--) { const f = flips[i], p = (now - f.t0) / 1500; if (p >= 1 || p < 0) { if (p >= 1) flips.splice(i, 1); continue; }
+      put(f.x, 0, f.z, BIG, 11, Math.min(4, f.n), Math.min(1, p * 1.15), 0, 0, 0, 0, 0); }
     // guests are not on the plain: each waits in a peephole on the sill (drawn after the plain, below)
     // ---- the finger: a fingertip the size of a hill comes down on the pressed square, rests, and lifts away ----
     for (let i = presses.length - 1; i >= 0; i--) {
@@ -356,7 +392,7 @@ export function makeWindow3D(root, before) {
       if (p && (Math.abs(t.x - p[0]) + Math.abs(t.z - p[1])) > 8) { const hx = t.x - p[0], hz = t.z - p[1], l = Math.hypot(hx, hz); yaw = Math.atan2(-hz / l, hx / l); heading.set(t.id, yaw); }
       const body = bodyOf(t); let b2 = body, k = 0;
       const bc = becoming.get(t.id);
-      if (bc) { const q = (now - bc.t0) / BECOME_MS; if (q >= 1) becoming.delete(t.id); else { b2 = body; k = 0; } }
+      if (bc) { const q = (now - bc.t0) / BECOME_MS; if (q >= 1) becoming.delete(t.id); else { const f = bc.from === 3 && t.fam === 'Walker' ? body : bc.from; b2 = f; k = Math.max(0.001, 1 - q * q * (3 - 2 * q)); } }   // night six: a walker that ages blends from its old body too
       const small = t.lineage && t.lineage.length && (t.lineage[0][0] || t.lineage[0]) === 'Egg' && t.fam === 'Walker' && (t.gen || 1) === 1 && t.lineage.length <= 2;
       put(wx(x), 0, wz(z), sizeOf(t) * (small ? 0.62 : 1), 1, body, b2, k, seedOf(t), (t.x + t.z) / U * 2.4 + 0.01, small ? 2.0 : 3.0, yaw);
     }
@@ -373,6 +409,8 @@ export function makeWindow3D(root, before) {
       if (e.type === 'Usher') put((e.col + 0.5 - 3.5) * 8, 0, z, BIG, 2, 3, 0, 0, 0, (64 - z) / (6 * BIG), 0, 0);
       else if (e.type === 'Twins') { const c0 = e.col === 3 ? 2 : e.col; for (const c of [c0, 6 - c0]) put((c + 0.5 - 3.5) * 8, 0, z, BIG, 7, 2, c < 3 ? -1 : 1, 0, 0, (64 - z) / (5 * BIG), 0, 0); }
       else if (e.type === 'The Weather') put((e.col + 0.5 - 3.5) * 8, 0, z, BIG, 9, 3, 0, 0, 0.3, (64 - z) / (6 * BIG), 0, 0);
+      else if (e.type === 'The Creditor') put((e.col + 0.5 - 3.5) * 8, 0, z, BIG, 10, 3, 0, 0, 0, (64 - z) / (4.6 * BIG), 0, 0);
+      else if (e.type === 'The Appetite') put((e.col + 0.5 - 3.5) * 8, 0, z, BIG, 11, 1, 0, 0, 0, (64 - z) / (3.6 * BIG), 0, 0);
       else if (e.type === 'Moth Choir') put((e.col + 0.5 - 3.5) * 8, 0, z, BIG, 5, 4, 0, 0, 0, 0, 0, 0);
     }
     if (dbg.rain) for (const r of dbg.rain) rains.push(r);
@@ -380,6 +418,8 @@ export function makeWindow3D(root, before) {
     if (dbg.lights) for (const l of dbg.lights) lit(l[0], l[1], l[2], l[3]);
     if (dbg.hand) hand = dbg.hand;
     if (dbg.weather) for (const w of dbg.weather) put(w[0], 0, w[1], BIG, 9, w[2] || 0, w[3] || 0, 0, 0.3, w[4] || 0, 0, 0);
+    if (dbg.creditors) for (const w of dbg.creditors) put(w[0], 0, w[1], BIG, 10, w[2] || 0, 0, 0, 0, w[3] || 0, 0, 0);
+    if (dbg.appetites) for (const w of dbg.appetites) put(w[0], 0, w[1], BIG, 11, w[2] || 0, w[4] || 0, 0, 0, w[3] || 0, 0, 0);
     if (dbg.moths) for (const m of dbg.moths) put(m[0], 0, m[1], BIG, 5, m[2], m[3], 0, 0, 0, 0, 0);
     if (dbg.movers) for (const m of dbg.movers) put(...m);
     // ---- rings, aim, light ----
@@ -400,6 +440,16 @@ export function makeWindow3D(root, before) {
     gl.uniform4fv(UN.ring, ring); gl.uniform4f(UN.aim, aim[0], aim[1], aim[2], aim[3]);
     { const ra = new Float32Array(8), ta = new Float32Array(8); rains.slice(0, 2).forEach((r, i) => ra.set(r, i * 4)); tides.slice(0, 2).forEach((t, i) => ta.set(t, i * 4)); gl.uniform4fv(UN.rain, ra); gl.uniform4fv(UN.tide, ta); }
     gl.uniform4fv(UN.gust, gust);
+    { // night six: the clock's row ages (a sweep of light along it), a Bent clock's sorry (held in shadow), then it turns back (a shadow sweeps back)
+      let ck = [0, 0, 0, 0]; const C = S.clock;
+      if (C && C.at >= 0) {
+        if (C.sorry) ck = [(C.sorry.row + 0.5) * 8, Math.max(0, Math.min(1, 1 - (C.sorry.at - tk) / 30)), 1, 1];
+        else if (C.bent && tk - C.at >= 30 && tk - C.at < 54) ck = [(C.row + 0.5) * 8, (tk - C.at - 30) / 24, 2, 1];
+        else if (!C.bent && tk - C.at < 24) ck = [(C.row + 0.5) * 8, (tk - C.at) / 24, 0, 1];
+      }
+      if (dbg.clock) ck = dbg.clock;
+      gl.uniform4f(UN.clock, ck[0], ck[1], ck[2], ck[3]);
+    }
     gl.uniform4fv(UN.light, light); gl.uniform4f(UN.hand, hand[0], hand[1], hand[2], hand[3]);
     // the sky above that cell, as a place on the picture: the fingers come down there
     { const pr = project(hand[0], 34, Math.max(0, hand[1])); gl.uniform4f(UN.hand2, (pr[0] - cssW / 2) / (cssH / 2), 0, 0, 0); }

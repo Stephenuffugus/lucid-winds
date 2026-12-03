@@ -673,7 +673,7 @@ function drawTrays(ctx, S, L, V) {
 }
 function drawSack(ctx, x, y, s, S) {
   ctx.save(); ctx.translate(x, y);
-  if (!(TOYWIN && drawProp(ctx, TOYWIN, 1, 0, 0.5 * s, s * 1.04, s * 1.12))) {
+  if (!(TOYWIN && drawProp(ctx, TOYWIN, 1, 0, 0.5 * s, s * 1.04, s * 1.12, 0, !!(S.tools.sack && S.tools.sack.bent)))) { // night six: a Bent sack has a patch and a potato with all its eyes open
   ctx.beginPath(); ctx.moveTo(-0.32 * s, 0.4 * s); ctx.quadraticCurveTo(-0.45 * s, -0.1 * s, -0.2 * s, -0.25 * s); ctx.lineTo(0.2 * s, -0.25 * s); ctx.quadraticCurveTo(0.45 * s, -0.1 * s, 0.32 * s, 0.4 * s); ctx.closePath();
   ctx.fillStyle = '#B79C72'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
   lumpy(ctx, 0.02 * s, -0.3 * s, 0.17 * s, 0.11 * s); ctx.fillStyle = TINT.Tuber; ctx.fill(); ctx.stroke();
@@ -704,6 +704,8 @@ function drawAim(ctx, S, L, V) {
   if (d.from === 'finger') drawFingertip(ctx, d.puckX, d.puckY + 14, 14);
   else if (d.from === 'glass') glassAt(ctx, d.puckX, d.puckY + 11, 26, 1, S.glass.bent);
   else if (d.from === 'breath') breathAt(ctx, d.puckX - 3, d.puckY + 12, 30, S.breath.bent);
+  else if (d.from === 'clock') clockAt(ctx, d.puckX, d.puckY, 10, S.clock.bent, S.tick / 900); // night six
+  else if (d.from === 'jar' && TOYWIN) jarAt(ctx, d.puckX, d.puckY + 13, 22, 28, d.thing || (S.jar ? S.things[S.jar] : null));
   else if (d.from === 'lamp') {
     lampAt(ctx, d.puckX, d.puckY + 12, 26, true, S.lamp.bent);
   } else {
@@ -1494,10 +1496,10 @@ function drawClockToken(ctx, S, L, V) {
   ctx.fillStyle = 'rgba(242,229,199,0.08)'; ctx.fillRect(x + 4, y + 4, cw - 8, tray - 8);
   if (lift) heldRing(ctx, x, y, cw, tray);
   const away = V.drag && V.drag.active && V.drag.from === 'clock', r = Math.min(cw, tray) * 0.27;
-  if (!away) drawClockFace(ctx, x + cw / 2, y + tray / 2 + 3, r, S.clock.bent, S.tick / 900);
+  if (!away) clockAt(ctx, x + cw / 2, y + tray / 2 + 3, r, S.clock.bent, S.tick / 900);
   const left = S.clock.readyAt - S.tick;
   if (left > 0) { ctx.strokeStyle = 'rgba(242,229,199,0.75)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x + cw / 2, y + tray / 2 + 3, r * 1.55, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - left / 480)); ctx.stroke(); }
-  if (S.tools.clock.sat.length) { ctx.fillStyle = 'rgba(20,18,26,0.55)'; ctx.fillRect(x + 3, y + 3, cw - 6, tray - 6); drawCreditor(ctx, S.visitors[S.tools.clock.sat[0]], x + cw / 2, y + tray - 4, tray * 0.5, 0, 0, false); }
+  if (S.tools.clock.sat.length) { ctx.fillStyle = 'rgba(20,18,26,0.55)'; ctx.fillRect(x + 3, y + 3, cw - 6, tray - 6); const sv = S.visitors[S.tools.clock.sat[0]]; if (!(TOYWIN && drawVisitorSlot(ctx, TOYWIN, sv, x + cw / 2, y + tray - 4, cw * 0.8, tray * 0.9))) drawCreditor(ctx, sv, x + cw / 2, y + tray - 4, tray * 0.5, 0, 0, false); }
 }
 // the jar token in column 6: a glass jar with a lid; the kept Thing inside, small; lifted while it is in hand
 export function drawJar(ctx, x, y, w, h) { // feet at (x, y)
@@ -1519,8 +1521,18 @@ function drawJarToken(ctx, S, L, V) {
   if (V.drag && V.drag.active && V.drag.toJar) { ctx.fillStyle = 'rgba(231,185,67,0.35)'; ctx.fillRect(x + 3, y + 3, cw - 6, tray - 6); }
   const jw = Math.min(cw, tray) * 0.72, jh = tray * 0.78, by = y + tray - 6;
   const away = V.drag && V.drag.active && V.drag.from === 'jar';
-  if (S.jar && !away) drawForm(ctx, S.things[S.jar], x + cw / 2, by - 4, jw * 0.62, 0);
-  drawJar(ctx, x + cw / 2, by, jw, jh);
+  jarAt(ctx, x + cw / 2, by, jw, jh, S.jar && !away ? S.things[S.jar] : null);
+}
+// the 3D look: the clock and the jar as baked pieces (shader.js propD, selectors 6 and 7), else the flat drawings. The clock's hands are
+// baked at eight places round the face; the jar's glass is see-through, so the Thing it keeps (its own piece) is drawn first, behind it.
+function clockAt(ctx, x, y, r, bent, turn) { if (!(TOYWIN && drawProp(ctx, TOYWIN, 6, x, y + r * 1.25, r * 2.9, r * 2.6, Math.round((((turn || 0) % 1) + 1) % 1 * 8) % 8 / 8, bent))) drawClockFace(ctx, x, y, r, bent, turn); }
+function jarAt(ctx, x, by, jw, jh, t) {
+  if (TOYWIN && TOYWIN.prop(7, 0, false)) {
+    if (t && !drawSlotPiece(ctx, TOYWIN, t, x, by - jh * 0.1, jw * 0.62, jh * 0.55)) drawForm(ctx, t, x, by - 4, jw * 0.62, 0);
+    drawProp(ctx, TOYWIN, 7, x, by, jw * 1.05, jh * 1.05); return;
+  }
+  if (t) drawForm(ctx, t, x, by - 4, jw * 0.62, 0);
+  drawJar(ctx, x, by, jw, jh);
 }
 // the clock's preview: the whole row, with clock hands in each square (backwards in red when Bent)
 function drawClockPreview(ctx, S, L, V, p) {
