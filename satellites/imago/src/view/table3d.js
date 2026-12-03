@@ -76,8 +76,8 @@ export function drawPieces(ctx, S, L, V, items, flat) {
       else list.push({ k: 't', t, x: it.x, z: it.z, ord: 1 });
     } else if (it.k === 'v' && (it.v.state === 'walk' || it.v.state === 'husk')) list.push({ k: 'v', v: it.v, x: it.x, z: it.z, ord: it.v.state === 'husk' ? 0 : 2 });
   }
-  // what lies on the ground as a form of its own (The Apology, Welcome Tongue): a piece too, under whatever stands on its square
-  for (const id of S.thingIds) { const t = S.things[id]; if (t.owner.k === 'world' && t.fix && t.fix.layer === 'ter' && (t.fix.effect === 'hold' || t.fix.effect === 'fast')) for (const c of t.fix.cells) list.push({ k: 't', t, x: (c % 7) * U + U / 2, z: Math.trunc(c / 7) * U + U / 2, ord: -1 }); }
+  // what lies on the ground as a form of its own (The Apology, Welcome Tongue, Coral): a piece too, under whatever stands on its square
+  for (const id of S.thingIds) { const t = S.things[id]; if (t.owner.k === 'world' && t.fix && t.fix.layer === 'ter' && (t.fix.effect === 'hold' || t.fix.effect === 'fast' || t.fix.effect === 'coral')) for (const c of t.fix.cells) list.push({ k: 't', t, x: (c % 7) * U + U / 2, z: Math.trunc(c / 7) * U + U / 2, ord: -1 }); }
   // near rows first: a piece nearer the bottom of the table stands in front of the ones above it
   list.sort((a, b) => a.z - b.z || a.ord - b.ord);
   for (const it of list) {
@@ -97,7 +97,7 @@ export function drawPieces(ctx, S, L, V, items, flat) {
       ctx.save(); ctx.strokeStyle = dark ? 'rgba(242,229,199,0.45)' : 'rgba(242,229,199,0.6)'; ctx.lineWidth = 1.5; if (dark) ctx.setLineDash([3, 3]);
       if (v.state === 'walk' && v.kind !== 'tide') { ctx.beginPath(); ctx.ellipse(px, py, L.cw * 0.3, L.ch * 0.2, 0, 0, 7); ctx.stroke(); }
       ctx.restore();
-      stand(ctx, m, px + Math.sin(wob * 20) * wob * 2, py, k, v.state === 'husk' ? 0.8 : 1);
+      stand(ctx, m, px + Math.sin(wob * 20) * wob * 2, py, k, v.kind === 'tide' ? 0.66 : v.state === 'husk' ? 0.8 : 1); // a Tide is water: the garden under it shows through
     }
   }
 }

@@ -1061,3 +1061,30 @@ Every thrower empties all 9 visitors; the Sleeper has both Tides sitting in the 
 - **6a, 6b a visitor at a Bloom:** the tell is a pink dotted line from the Usher to the Bloom; while smelling, pink scent curls rise
   over it. Wrong: on the table the Usher's disc covers the Bloom's tile completely while it smells it; in the window the flower is
   drawn in front of the Usher's stilts, at its feet, small.
+
+## Nights three and four in the 3D window (the director, 3 Dec 2026)
+- **The cells' table is a texture.** `uCells`, 56 by 4, RGBA32F, read with `CA`, `CB`, `CC`, `CD` in the shader and written once a
+  frame (`texSubImage2D`). Row 0 form, old form, blend, eye seed; row 1 size, count, ground decal (1 Doormat, 2 The Previous
+  Version, 3 Salt, 4 a Chalk Line), its seed; row 2 a husk (1 a signpost, 2 a streetlamp, 3 an arch), its place in the cell, the
+  cell's own small light (a streetlamp, a Yolk Sun); row 3 wet. Why: three arrays of 56 uniforms beside the 72 of the movers came
+  to about 258 slots, and WebGL promises a fragment program only 224. A phone at the minimum would have failed to link and
+  fallen back to the flat window without anyone knowing why.
+- **Husks are land, not movers.** A week leaves about nine husks a night; with 24 places in the movers' list they would have
+  pushed walking visitors out of the picture by night four. They are drawn in their cell after what rests there (one a cell).
+- **Movers:** kind 6 the finger (a press event brings it down for 0.7 s: `presses` in window3d.js), kind 7 a twin (`B.y` what it
+  carries, 3 with a captive; `B.z` which half), kind 8 what shows above The Tide's water (its eyes, the backs of what it
+  carries); the Tide's water itself and its mouth are painted on the ground from `uTide`. The falling throw and the finger are
+  listed before the walkers.
+- **Forms:** 15 Yolk Sun, 16 The Apology, 17 Welcome Tongue, 18 Bloom, 19 Potato's Breath (a potato with nostrils; its cloud is
+  a `uLight` entry of shape 5, a round soft cloud), 20 Coral. `GROUND` in window3d.js maps a ground fixture's effect to the form
+  that lies on its cell while nothing stands there (hold, fast, coral).
+- **Water:** `SIM.wetMap(S)` fills row 3; wet ground is the same sand, darker, with slow rings, and holds the sky where it is
+  lit. Rain is `uRain` (two at most): thin bright strokes in the air over the three by three.
+- **Baked pieces:** kinds 6 (the finger), 7 (a twin), 8 (The Tide, drawn see-through on the table so the garden under it shows).
+  `table3d.js` also stands The Apology, Welcome Tongue and Coral as pieces, and `drawFinger` is the fingertip wherever the flat
+  build drew one. The Trouser Fish, Lifeboat Egg, Fish in a Coat and the Excuses show as their family's form: not drawn yet.
+- **Tried and taken back:** each form in a run-once-or-never loop, to make a software renderer skip the forms a pixel does not
+  need. It measured slower here (10.8 s against 9.0 s a frame).
+- **Seen in stills** (`lw-drafts/imago/look/dec03-night-three-*.png`, `dec03-table-pieces-night-*.png`): the finger from the
+  sky is the picture of night three; the Twins read as two halves with red cut faces; The Previous Version had been drawn as a
+  Doormat on the table (fixed in `draw.js`); the Breath's cloud was a white box (now round and soft).

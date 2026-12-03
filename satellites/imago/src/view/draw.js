@@ -1057,6 +1057,7 @@ function drawBreaths(ctx, S, L, V) {
 function drawGroundM6b(ctx, S, L, V, id, cells) {
   const t = S.things[id];
   if (t.fix.effect !== 'coral') return false;
+  if (V.win3d && V.win3d.mini) return true; // in the 3D look Coral is a baked piece on each of its squares (table3d.js)
   for (const where of (V.win3d ? ['table'] : ['table', 'window'])) for (const c of cells) {
     const [x, y, w, h] = cellRect(L, c, where), cx = x + w / 2, by = y + h * (where === 'table' ? 0.82 : 0.85), s = Math.min(w, h) * (where === 'table' ? 0.7 : 0.9);
     ctx.save(); ctx.fillStyle = 'rgba(232,120,110,0.25)'; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
