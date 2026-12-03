@@ -1532,3 +1532,99 @@ times (1.7 Things); the clock as a habit is untested by these bots, as the glass
   the random player also winds the clock, fills the jar and throws from it): tock 411, sorry 34, jarIn 33, credit 1214, eat 637,
   well 77, eyesOpen 19; insideOut 0 and wellBack 0 (never met by the random player; only `test/sim.mjs` N6.5 proves them). 1639 s.
 - `tools/week.mjs 3`: six nights (above). Stills: `tools/n6shots.mjs` into `lw-drafts/imago/n6/`. The chimney: not built.
+
+# Night seven (the night-seven builder, 3 Dec 2026, from 21:18 UTC). Branch `imago-n7`, never pushed.
+
+## What was built
+- **The Landlord** (`VISITORS['The Landlord']`, kind `landlord`, wants `table`, `src/sim/landlord.js`): twelve Things, two of each
+  family (Bone, Egg, Walker, Plant, Fish, Tuber, twice, top first). **As wide as the horizon:** its body is its whole row
+  (`visitorCells` gives all seven cells), so any throw or echo whose footprint touches that row hits it; what it lays lands behind it
+  **in the column of the impact** (`landlordBehind`), so the garden grows across the plain, not in one column. **A fixed time:** it
+  stands in column 3 and walks straight down it at the speed of its line (`LANDLORD_LEN` = 7.5 cells / `cross`), every tick; nothing
+  slows, holds, turns, detours or blocks it (vines, The Apology, Blooms, Shadow Twins, a rattle, fences: all ignored; it never
+  squeezes). **It feels each form once per row:** a striker whose form (`formName`: Potato, Watcher, Fish, Trouser Fish, Bones...)
+  already made it lay in the row it stands in bounces off (event `seen`, `v.bounce`, no lay, no cooldown spent); a step into the next
+  row and it has forgotten (`v.struck` cleared, event `forget`). Heavy lays two, Sharp from the bottom, as for everyone.
+- **The table** (`S.tools.table`): if the Landlord reaches the door it sits there and **the room turns at once** (`turnRoom`): every
+  visitor walking or sitting becomes a dormant token, the tools are free (not Bent: nobody was evicted), what is in the air comes
+  down on its target (placement rule; cap respected), what glides comes down where it is, a sorry is dropped, tonight's draft is
+  emptied (handoff 7: a failed attempt's throws are never the sky), `S.turned = {visitor, tick, attempt, squat}`, and the night is over.
+- **`{k:"again"}`** (`againNight`): after a turn, night seven starts again from the board as it stood (handoff 7.3): tick 0, attempt
+  two, the shelf, jar, guests, Bent tools and the plain kept, yesterday's sky falls again, the schedule (Landlord too) comes again;
+  the old Landlord stays a dormant token with what it carried. `nextNight` and `againNight` share `startNight`, which now moves
+  every kept timer back by the length of the night actually played (`S.tick` at the end), not always 7200.
+- **Its husk is a door.** The end of the week is derived, never saved: `weekEnd(S)` = `null` | `'turned'` | `'door'` | `'dawn'`;
+  `doorAt`, `weekTally` (homecomings, throws, the oldest Thing kept, how many the Landlord laid).
+- **What the player is shown:** a paper card over the window. Door: "The week is over. The Landlord is empty. It left a door on the
+  plain. You go outside for the first time, walk across your own garden, get smaller at the far edge, and land on a table in a bigger
+  room." with how many came home this week and the oldest Thing kept, a picture of the open door; the button says **A new week**.
+  Turned: "The Landlord sat at the table. The room turned. Everything on your shelf is still yours, and so is the plain as it stands.
+  Try night seven again from here...", a picture of the room on its side; buttons **Night 7 again** and **A new week**. A turned save
+  opened again comes back to its card (main.js no longer starts a fresh week for it).
+- **Flat pictures:** in the window a long plum terrace of seven gabled house fronts on ten short legs, the whole width of the window
+  at its depth, twelve windows lit for each Thing still inside and dark for each one laid, a shut front door in the middle with two
+  eyes over it; drawn behind what rests in its own row. On the table a plum bar across the whole table on the far half of its row
+  (what rests in the row shows on the near half), twelve small windows, a door and eyes on the house side. A bounce: a "seen it"
+  bubble over the square of the impact for one second, in both views. Its husk: a door standing open with light coming out.
+- **Panel words:** "As wide as the plain. It wants the table. A throw anywhere in its row hits it." / "In each row it feels each kind
+  of Thing only once." / "Felt in this row: Potato, Fish." (or "Nothing felt in this row yet.") / what it carries. Emptied: "A door.
+  When the night is over, the week is over: you go out through it." A tap anywhere on its row picks it (pointer.js).
+- **Night seven's schedule** (`nights/n7.js`): the Landlord at 20 s crossing in 200 s (at the table by 220 s), then one of every
+  visitor of the week: an Usher, a Moth Choir, The Tide, The Weather, the Twins, The Creditor, The Appetite. **SCHEMA 8.** Coach line
+  at dusk: "Tonight: the Landlord. In each row it feels each kind of Thing once, so throw different things."
+
+## Decisions where the handoff was silent
+1. **What stops a potato machine gun on night seven.** The handoff's M6 test: "throwing potatoes as fast as possible is not the best
+   plan", and the night is "a race to empty it with everything the plain has become". With plain laying rules any spammer empties
+   twelve in ten seconds. First rule tried: it feels each form once **for the whole night**: no bot emptied it (best 8.3 of 12; a
+   Gardener that aims new forms at it got 4.7). Kept: **once per row, forgetting as it steps** (eight rows): potatoes alone lay at most
+   eight; a potato and one other form in some rows, or a few Heavy Things, empty it. Bots: the Spammer lays 8.3 and loses every seed;
+   both Gardeners and the Newcomer get the door (table below). The words for a ten year old: "In each row it feels each kind of Thing
+   only once."
+2. **"A form"** is the form's shown name (`formName`): a Watcher and a plain potato are two forms; traits do not make a new form
+   (Heavy Potato is still Potato). A fixture striker (Coral) counts as its family.
+3. **"Crosses the plain in a fixed time"** = straight down the middle column, nothing slows, holds or blocks it, it never squeezes.
+   Its line's column is always 3; it is never a visitor parcel (the 12 cap never holds it back).
+4. **"The room turns at once"** ends the night where it stands. The handoff's whole lost night (a scene as a Thing, Appendix C forms,
+   the Thing carrying the shelf back) is **not built**; what is built is its rule core: the same night restarts from the board as it
+   stood, intruders dormant, Bent tools stay Bent, the failed throws are not the sky. There is no count of three squatters (the
+   15 s countdown) yet: only the Landlord turns the room.
+5. **No dawn Time step after a turn** (the room turned before dawn). Dormant Landlords keep their Things (nothing is lost).
+6. **The week's end is a card and two buttons**, not a scene: walking out through the door and landing in a bigger room is told in
+   words. There is no Week 2 yet: **A new week** starts a fresh week one with the next seed (the old "Dawn. Again").
+7. **Night seven's cast** is one of every earlier visitor behind the Landlord: they are its ammunition (what they lay and carry
+   becomes new forms) and a reason to use every tool; they sit as usual (the twelve cap is never near: nine at most).
+8. **The bar on the table covers the far half of its row** so a Thing resting in the Landlord's row stays visible and tappable.
+
+## For the 3D window (night seven)
+- A visitor's `kind` may be `'landlord'`: `visitorCells(v)` is its whole row; it stands at `x = cx(3)`; `v.stack.length` of 12 (lit
+  windows); `v.struck` the forms felt in its row now; `v.bounce = {at, col, form}` the last bounce (draw "seen it" over
+  `row*7+col` for 30 ticks); husk: a door (`sim.doorAt(S)`).
+- `S.tools.table.sat` (the Landlord sitting, only within the tick it turns the room); `S.turned = {visitor, tick, attempt, squat}`
+  (null otherwise); `S.attempt`. `sim.weekEnd(S)`, `sim.weekTally(S)`, `sim.canAgain(S)`.
+- Events: `seen {visitor, id, form, col}`, `felt {visitor, form, n}`, `forget {visitor, row}`, `sit {tool:'table'}`,
+  `turn {visitor, squat}`, `land` with `turned: true` (came down at the turn), `again {n, attempt}`.
+- New forms: the Landlord (a terrace on legs as wide as the plain), its door (husk), the week's card (door / room on its side). The
+  3D window was not touched: there the Landlord shows as the Usher fallback and the card is drawn by the flat layer over it.
+
+## The bots across seven nights (`node tools/week.mjs 3`, seeds 1 to 3, mean; 3 Dec). Nights 1 to 6 are unchanged; night seven:
+New columns: lays by the Landlord (throws that bounced off it, Things left in it at the end), and how many of the three weeks ended with the door or a turned room. The Gardeners on night seven aim at the Landlord with the shelf Thing of a form it has not felt in that row, Heavy first, else a potato (`withLandlord`, `NOLANDLORD=1` turns it off).
+| Bot | night | throws (counted for tomorrow) | refused for the cap | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (became parcels) | lays by echoes (visitors emptied) | throws that became parcels | potatoes rolled home at dawn (in the sack) | active at dusk | most Things active | presses | pours | Water contacts (Trouser Fish made, home) | gusts by the breath (by Weathers) | Wind contacts | hits by a Spud or Tumbler | winds of the clock (Things aged) | aged by Creditors | eaten by Appetites (inside out) | into a well | Landlord lays (bounced, left in it) | door / turned |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spammer | 1 | 21 (21) | 0 | 7 | 0 | 8 | 7 of 7 | 5.3 | - | - | 0 | 18.7 (18.7) | 0 | 46.3 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | - | - |
+| Spammer | 7 | 250 (31) | 0 | 7 | 1 | 0 | 7 of 7 | 0.3 | 31 (23) | 1 (0) | 227 | 0 (0) | 64 | 65 | 0 | 0 | 4.3 (0, 0) | 0 (4) | 5.7 | 0.7 | 0 (0) | 13.7 | 23 (0) | 8 | 8.3 (246.7, 3.7) | 0 / 1 |
+| Gardener | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | - | - |
+| Gardener | 7 | 26.3 (23) | 0 | 8.7 | 3.3 | 1.3 | 0 of 8 | 0 | 19 (13) | 5.3 (1) | 21 | 0 (0) | 64 | 65 | 0 | 0 | 10.3 (0.3, 0) | 6.3 (7) | 8.3 | 7.7 | 0 (0) | 2.3 | 0 (0) | 8.3 | 11.3 (105, 0.7) | 0.7 / 0.3 |
+| Gardener, spams night 2 | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | - | - |
+| Gardener, spams night 2 | 2 | 25 (25) | 0 | 6 | 0 | 0.7 | 7 of 7 | 1.3 | - | - | 7 | 1 (1) | 10.3 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | - | - |
+| Gardener, spams night 2 | 7 | 29.3 (29.3) | 0 | 9 | 0 | 15 | 2 of 8 | 0.3 | 26.3 (21.7) | 4 (0) | 18.3 | 0 (0) | 64 | 65 | 2.3 | 0 | 10.7 (4, 1.3) | 9 (4.3) | 13.7 | 10 | 0.7 (1.3) | 5.3 | 0 (0) | 4 | 12 (8.3, 0) | 1 / 0 |
+| Newcomer | 1 | 20 (20) | 0 | 7 | 0 | 25 | 7 of 7 | 7.7 | - | - | 0 | 2 (2) | 1 | 11 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | - | - |
+| Newcomer | 7 | 26 (21.7) | 0 | 8.7 | 1.7 | 17.7 | 0.7 of 7.7 | 0 | 23.3 (18.3) | 14.7 (2.7) | 11.7 | 0 (0) | 64 | 65 | 0 | 0 | 6.3 (2.7, 1) | 0 (2.3) | 2 | 0 | 0 (0) | 10 | 2.7 (0) | 3 | 11.7 (1296, 0.3) | 0.7 / 0.3 |
+| Sleeper | 1 | 0 (0) | 0 | 0 | 7 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | - | - |
+| Sleeper | 7 | 0 (0) | 0 | 0 | 8 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (6) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0, 12) | 0 / 1 |
+
+**What night seven did to each bot.** The **Spammer** throws 250 potatoes at the Landlord's row; 247 bounce, it lays 8.3 (once a
+row) and sits at the table in every seed: the room turns. The **Gardener** (aiming new forms) gets the door in 2 of 3 weeks (11.3
+lays, 0.7 left); the **spamming Gardener** in all three (12 lays, only 8 bounces). The **Newcomer**, which never aims at it on purpose,
+gets the door in 2 of 3: echoes of its own night-six throws fall across the Landlord's row and many are new forms (14.7 lays by echoes on all visitors that
+night; 1296 bounces off the Landlord). The **Sleeper** loses the week: the room turns with all twelve inside.

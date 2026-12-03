@@ -1,3 +1,14 @@
+# Night seven (the night-seven builder, 3 Dec 2026, from 21:18 UTC). Branch `imago-n7`, never pushed.
+- **Built:** The Landlord (`src/sim/landlord.js`): its whole row is its body; straight down the middle in a fixed time (nothing slows
+  or stops it); in each row it feels each form once (a repeat bounces, "seen it"; a step nearer and it forgets); twelve Things, a door.
+  At the house it sits on the table (`S.tools.table`) and the room turns at once: the night ends, intruders dormant, the draft
+  dropped; `{k:"again"}` plays night seven again from the board as it stood. `weekEnd(S)`: the week's card (door / turned) with
+  **A new week** and **Night 7 again**. `nights/n7.js` (the Landlord + one of every visitor), SCHEMA 8, coach line, flat pictures, panel words.
+- **Not built:** the whole lost night (a scene as a Thing, Appendix C, the three-squatter countdown), Week 2, the 3D Landlord.
+  The chimney: see below (part 4).
+- **Proved:** `node test/sim.mjs` 151 (143 before); score 24; play.mjs `ONLY_N7=1 ONLY_SIZE=412x915` 12 passed. Bots: NOTES "Night seven".
+- **Read first:** NOTES "Night seven" (decisions 1 to 8, "For the 3D window (night seven)", the bots' table).
+
 # Night six (the night-six builder, 3 Dec 2026, from 19:08 UTC). Branch `imago-n6`, never pushed.
 - **Built:** the Clock (`{k:"clock", row}`, `src/sim/clock.js`: every Thing in the row one Time step; 16 s to wind; token column 5 by
   tap or drag, the row is the preview; Bent: a 1 s sorry, then the row one step back in its lineage); the Jar (`{k:"jar", from}` and
