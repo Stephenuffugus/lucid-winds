@@ -1,5 +1,5 @@
 // The inspect panel: words live over the trays, never over the play area.
-import { nameOf, formsOf, whereOf } from '../sim/index.js';
+import { nameOf, formsOf, whereOf, nextArrival } from '../sim/index.js';
 const SHOWN = { Tuber: 'Potato' };
 export function makePanel(root) {
   const el = document.createElement('div');
@@ -51,6 +51,13 @@ const VSAYS = {
   'Trouser Fish': 'A fish wearing striped trousers. It runs home faster than a walker.',
   'Lifeboat Egg': 'An egg that turned into a little boat. It carries one Thing, and floats toward the house on wet ground.',
   'Fish in a Coat': 'Three fish in one raincoat. They climb out one by one when there is room.',
+  // night five: Wind
+  'Rolling Spud': 'A potato blown over. It rolls with the wind and bumps into the first visitor in its way.',
+  'Flying Fish': 'A fish blown into the air. It glides to the end of the wind and lands as an egg.',
+  Tumbler: 'A walker blown over. It rolls through every visitor in its way, then curls up into an egg.',
+  'Runaway Button': 'An egg with two holes, rolling on its edge. It rolls to the end of the wind and bumps nobody.',
+  'The Whistling Finger': 'A bone with a bent finger that whistles in the wind. Visitors in its row stop and look for four seconds.',
+  'Forwarding Addresses': 'A plant folded into an envelope, flying. Three little plants land where the wind takes them.',
 };
 export function linesForVisitor(S, v) {
   if (v.kind === 'twins') {
@@ -64,6 +71,11 @@ export function linesForVisitor(S, v) {
     if (v.state === 'husk') return ['The Tide, emptied', 'A pond: its square stays wet for good.'];
     const inside = v.stack.map((id) => SHOWN[S.things[id].fam] || S.things[id].fam);
     return ['The Tide', v.state === 'sit' ? 'Sitting in the glass: no rain until you throw at the roof.' : 'A puddle with a face. It wants the glass. Everything it covers gets wet and changes.', inside.length ? 'Carrying ' + inside.length + ': ' + inside.join(', ') : 'Carrying nothing'];
+  }
+  if (v.kind === 'weather') { // night five
+    if (v.state === 'husk') { const n = nextArrival(S); return ['The Weather, emptied', 'A weathervane: it points to where the next visitor will come in.', n ? 'Next: ' + n.type.replace(/^The /, 'the ') + ', in column ' + (n.col + 1) + '.' : 'Nobody else is coming tonight.']; }
+    const inside = v.stack.map((id) => SHOWN[S.things[id].fam] || S.things[id].fam);
+    return ['The Weather', v.state === 'sit' ? 'Sitting on the breath: no wind until you throw at the roof.' : 'A cloud that wants your breath. Every ten seconds it puffs its cheeks and blows a wind at the house.', inside.length ? 'Carrying ' + inside.length + ': ' + inside.join(', ') : 'Carrying nothing'];
   }
   const moths = v.kind === 'moths';
   if (v.state === 'husk') return moths ? ['The Moth Choir, emptied', 'A streetlamp: it lights its cell for good.'] : ['The Usher, emptied', 'A signpost: a walker that passes it turns round once.'];

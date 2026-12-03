@@ -4,7 +4,7 @@ import { layout } from './view/layout.js';
 import { drawScene, coachBox } from './view/draw.js';
 import { makeAnim, feed, shake } from './view/anim.js';
 import { makePanel, linesForThing, linesForVisitor, linesForSack } from './view/panel.js';
-import { attachPointer, FINGER_COL } from './input/pointer.js';
+import { attachPointer, FINGER_COL, BREATH_COL } from './input/pointer.js';
 import { makeDiary } from './input/diary.js';
 import { makeSheet, pauseRect } from './input/sheet.js';
 import { makeHowto } from './input/howto.js';
@@ -77,7 +77,7 @@ const api = {
   pick3d: (x, y, r) => (win && !win.isOff() ? win.pick(S, x, y, r) : undefined), // what a tap in the 3D window touches (undefined: the flat window is showing)
   pauseRect: () => (S.over ? null : pauseRect(L)),
   pause() { pause(); },
-  refuse(from) { if (from === 'glass') shake(A, 'tool', 3, performance.now()); else if (from === 'finger') shake(A, 'tool', FINGER_COL, performance.now()); else shake(A, from === 'sack' ? 'tool' : 'shelf', from === 'sack' ? 0 : from, performance.now()); },
+  refuse(from) { if (from === 'breath') shake(A, 'tool', BREATH_COL, performance.now()); else if (from === 'glass') shake(A, 'tool', 3, performance.now()); else if (from === 'finger') shake(A, 'tool', FINGER_COL, performance.now()); else shake(A, from === 'sack' ? 'tool' : 'shelf', from === 'sack' ? 0 : from, performance.now()); },
   setDragging(v) { dragging = v; },
   panelOpen: () => panel.open,
   closePanel: () => panel.hide(),
@@ -86,6 +86,7 @@ const api = {
     else if (o.lamp) panel.show(L, ['The lamp', S.lamp.bent ? 'Bent: it lights a whole row.' : 'It lights the cells around it.', S.tools.lamp.sat.length ? 'The Moth Choir is sitting on it.' : 'Drag it onto the table.']);
     else if (o.finger) panel.show(L, ['The finger', 'It presses a square. What rests there changes.', S.tick < S.finger.readyAt ? 'Resting a moment.' : 'Tap it, then tap a square.']);
     else if (o.glass) panel.show(L, ['The glass', S.glass.bent ? 'Bent: it never empties, but it only drips on one square.' : 'It pours rain on the squares around one square. Wet things change.', S.tools.glass.sat.length ? 'The Tide is sitting in it.' : !sim.glassFull(S) ? 'Filling up again.' : 'Tap it, then tap a square.'].concat(S.glass.drunk ? ['A fish drank it: the next rain leaves a fish behind.'] : []));
+    else if (o.breath) panel.show(L, ['The breath', S.breath.bent ? 'Bent: it blows both ways along the line at once.' : 'It blows a wind along a line to the edge. What it touches changes, and some things fly.', S.tools.breath.sat.length ? 'The Weather is sitting on it.' : S.tick < S.breath.readyAt ? 'Catching its breath.' : 'Tap it, then drag across the table the way the wind should blow.']);
     else if (o.thing) panel.show(L, linesForThing(S.things[o.thing], S));
     else if (o.visitor) panel.show(L, linesForVisitor(S, S.visitors[o.visitor]));
   },
@@ -198,6 +199,7 @@ export const COACH_TOOL = {
   2: 'New tonight: the lamp. Set it down and light falls there.',
   3: 'New tonight: the finger. Press a Thing and it changes.',
   4: 'New tonight: the glass. Pour it and it rains there and all around.',
+  5: 'New tonight: the breath. Drag it across the table and the wind blows that way.',
 };
 const everOpenedLatch = () => S.log.tonight.some((c) => c.k === 'latch' && c.open) || S.stats.homecomings > 0;
 function coachLine() {
@@ -235,6 +237,7 @@ function footLine() {
   if (h === 'lamp') return 'The lamp: tap a square';
   if (h === 'finger') return 'The finger: tap a square';
   if (h === 'glass') return 'The glass: tap a square';
+  if (h === 'breath') return 'The breath: drag across the table';
   if (h !== null) return sim.nameOf(S.things[S.shelf[h]]) + ': tap a square';
   return DEV_LINE ? DEV_LINE + ' · ' + pictureLine(true) : '';
 }
@@ -245,10 +248,11 @@ function preview() {
   const d = drag;
   if (!d.active || (d.cell < 0 && !d.roof) || S.over) { d.foot = []; pv.key = ''; return null; }
   // every fourth tick is often enough (a visitor moves a twentieth of a square in that time), and a crowded night costs a copy of 160 KB each time
-  const key = S.night + '|' + (S.tick >> 2) + '|' + d.cell + '|' + d.roof + '|' + d.from;
+  const key = S.night + '|' + (S.tick >> 2) + '|' + d.cell + '|' + d.roof + '|' + d.from + '|' + (d.dir || 0);
   if (key === pv.key) return pv;
   pv = { key, foot: [], rest: -1, rings: [], lamp: [], hits: [], press: [] };
   if (d.from === 'finger') { pv.press = [d.cell]; d.foot = pv.press; return pv; } // the one square
+  if (d.from === 'breath') { pv.gust = sim.gustParts(d.cell, d.dir || 0, S.breath.bent); d.foot = sim.gustCells(d.cell, d.dir || 0, S.breath.bent); return pv; } // night five: the line, its way
   if (d.from === 'glass') { pv.pour = sim.rainCells(d.cell, S.glass.bent); d.foot = pv.pour; return pv; } // M6b: the 3x3 (one square when Bent)
   if (d.from === 'lamp') {
     pv.lamp = sim.lampCells({ lamp: { cell: d.cell, bent: S.lamp.bent }, tools: { lamp: { sat: [] } } });

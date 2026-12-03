@@ -5,8 +5,8 @@
 // glass throws at the square it rested on) and the same command path.
 import { tableCellF, snapCell, windowXY, tableXY, depthScale } from '../view/project.js';
 import { U } from '../sim/fixed.js';
-export const PUCK = 56, SLOP = 8, LAMP_COL = 1, FINGER_COL = 2, GLASS_COL = 3; // M6a: the finger token in the tool row's column 2; M6b: the glass in column 3
-const TOOL = (s) => s === 'lamp' || s === 'finger' || s === 'glass'; // a token, not a Thing: no roof, no puck Thing
+export const PUCK = 56, SLOP = 8, LAMP_COL = 1, FINGER_COL = 2, GLASS_COL = 3, BREATH_COL = 4; // M6a: the finger token in the tool row's column 2; M6b: the glass in column 3; night five: the breath in column 4
+const TOOL = (s) => s === 'lamp' || s === 'finger' || s === 'glass' || s === 'breath'; // a token, not a Thing: no roof, no puck Thing
 export const LIFT_WIN = 120, LIFT_REST = 12, LIFT_BACK = 80, CHANGE_WIN = 150, HOLD_MS = 8000;
 
 // The lift rule (part 1), pure so node can prove it. `hist`: the aim points {t, x, y, cell, roof} in order, the last one at the
@@ -25,6 +25,25 @@ export function liftPick(hist) {
   let k = n - 1;
   while (k > 0 && hist[k].t > end.t - LIFT_BACK) k--;
   return { cell: hist[k].cell, roof: hist[k].roof, rested: true, travel };
+}
+// Night five: the breath's direction, from the drag itself (pure, so node can prove it). The gust starts at the square chosen at the
+// lift and blows the way the finger was last moving across the table: from the last square before it that differs (the dominant
+// axis; a tie goes to the rows). A finger that never crossed a square: toward the house (0). Directions as the rules' DIRS: 0 toward
+// the house (row - 1), 1 away (row + 1), 2 left, 3 right. On the table row 0 is at the top, so a drag up the table blows at the house.
+export function gustDirOf(hist, cell) {
+  if (cell < 0) return 0;
+  // from the last time the finger stood on the chosen square (a lift that rolled on past it does not turn the gust round)
+  let last = hist.length - 1;
+  while (last >= 0 && hist[last].cell !== cell) last--;
+  if (last < 0) last = hist.length - 1;
+  for (let i = last; i >= 0; i--) {
+    const c = hist[i].cell;
+    if (c < 0 || c === cell) continue;
+    const dc = cell % 7 - c % 7, dr = Math.trunc(cell / 7) - Math.trunc(c / 7);
+    if (Math.abs(dr) >= Math.abs(dc)) return dr < 0 ? 0 : 1;
+    return dc < 0 ? 2 : 3;
+  }
+  return 0;
 }
 // did the square change in the last CHANGE_WIN ms before the release (for the diary)
 export function changedAtEnd(hist) {
@@ -55,6 +74,7 @@ export function attachPointer(canvas, api) {
     if (S.night >= 2 && y >= L.toolY && y < L.toolY + L.tray && Math.floor(x / L.cw) === LAMP_COL) return 'lamp';
     if (S.night >= 3 && y >= L.toolY && y < L.toolY + L.tray && Math.floor(x / L.cw) === FINGER_COL) return 'finger';
     if (S.night >= 4 && y >= L.toolY && y < L.toolY + L.tray && Math.floor(x / L.cw) === GLASS_COL) return 'glass';
+    if (S.night >= 5 && y >= L.toolY && y < L.toolY + L.tray && Math.floor(x / L.cw) === BREATH_COL) return 'breath';
     if (y >= L.shelfY && y < L.shelfY + L.tray) { const i = Math.floor(x / L.cw); if (i >= 0 && i < 7 && S.shelf[i]) return i; }
     // a Bent shelf's eighth slot hangs in the tool row's column 5
     if (S.shelf.length > 7 && y >= L.toolY && y < L.toolY + L.tray && Math.floor(x / L.cw) === 5 && S.shelf[7]) return 7;
@@ -87,9 +107,10 @@ export function attachPointer(canvas, api) {
     D.cell = D.roof ? -1 : snapNear(D.cell, tableCellF(L, D.puckX, D.puckY));
     D.hist.push({ t, x, y, cell: D.cell, roof: D.roof });
     if (D.hist.length > 64) D.hist.splice(0, D.hist.length - 64);
+    if (D.from === 'breath') D.dir = gustDirOf(D.hist, D.cell); // night five: the way the finger is moving
   }
   function startAim(L, S, from, way, x, y, t) {
-    D.active = true; D.from = from; D.way = way; D.cell = -1; D.roof = false; D.hist = []; D.aimT0 = t;
+    D.active = true; D.from = from; D.way = way; D.cell = -1; D.roof = false; D.hist = []; D.aimT0 = t; D.dir = 0;
     D.thing = from === 'sack' || TOOL(from) ? null : S.things[S.shelf[from]];
     api.setDragging(true);
     aim(L, x, y, t);
@@ -147,6 +168,7 @@ export function attachPointer(canvas, api) {
         if (D.from === 'lamp') { if (pick.cell >= 0) cmd = { k: 'lamp', cell: pick.cell }; }
         else if (D.from === 'finger') { if (pick.cell >= 0) cmd = { k: 'press', cell: pick.cell }; }
         else if (D.from === 'glass') { if (pick.cell >= 0) cmd = { k: 'pour', cell: pick.cell }; } // M6b: put back after a pour
+        else if (D.from === 'breath') { if (pick.cell >= 0) cmd = { k: 'gust', cell: pick.cell, dir: gustDirOf(D.hist, pick.cell) }; } // night five: put back after a gust
         else if (pick.roof) cmd = { k: 'throw', from: D.from, roof: true };
         else if (pick.cell >= 0) cmd = { k: 'throw', from: D.from, cell: pick.cell };
       }
@@ -195,6 +217,7 @@ export function attachPointer(canvas, api) {
     else if (src === 'lamp') api.inspect({ lamp: true });
     else if (src === 'finger') api.inspect({ finger: true });
     else if (src === 'glass') api.inspect({ glass: true });
+    else if (src === 'breath') api.inspect({ breath: true });
     else api.inspect({ thing: S.shelf[src] });
   }
   // called each frame: anything in hand goes back by itself after HOLD_MS with no touch, or when it has gone from the shelf

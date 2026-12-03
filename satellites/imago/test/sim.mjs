@@ -1499,5 +1499,20 @@ t('N5.6 the save (schema 6): a night closed with a gust blowing, Things gliding 
   eq(hc, hs);
 });
 
+import { gustDirOf } from '../src/input/pointer.js';
+import { linesForVisitor as lfv5 } from '../src/view/panel.js';
+t('N5.1 the page: a drag up the table blows at the house, down away from it, sideways left or right; a lift that rolls on past the square keeps the way; no crossing: toward the house', () => {
+  const up = [{ cell: cellOf(3, 7) }, { cell: cellOf(3, 6) }, { cell: cellOf(3, 5) }];
+  eq(gustDirOf(up, cellOf(3, 5)), 0); eq(gustDirOf(up.slice().reverse(), cellOf(3, 7)), 1);
+  eq(gustDirOf([{ cell: cellOf(4, 2) }, { cell: cellOf(3, 2) }], cellOf(3, 2)), 2); eq(gustDirOf([{ cell: cellOf(2, 2) }, { cell: cellOf(3, 2) }], cellOf(3, 2)), 3);
+  eq(gustDirOf(up.concat([{ cell: cellOf(3, 4) }]), cellOf(3, 5)), 0, 'rolled on past it'); eq(gustDirOf([{ cell: 20 }], 20), 0); eq(gustDirOf([], -1), 0);
+});
+t('N5.7 panel words: each Wind form and The Weather (walking, sitting, husk) in plain words', () => {
+  const S = q5(); const p = put(S, 'Tuber', 2, 5); p.latch.soil = true; blowNow(S, cellOf(2, 5), 3); watch(S, 3);
+  ok(linesForThing(p, S).some((l) => /rolls with the wind/.test(l)), 'Rolling Spud');
+  const v = usherAt(S, 'The Weather', 3, 5); ok(lfv5(S, v).some((l) => /blows a wind at the house/.test(l)));
+  S.schedule = [{ tick: 9000, type: 'The Tide', col: 4, cross: 100 }]; v.state = 'husk'; ok(lfv5(S, v).some((l) => /column 5/.test(l)), 'the vane names the column');
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
