@@ -1684,3 +1684,6 @@ says whole or not at all. What I decided, so the next builder starts from here:
   by night and tick, and a night played again (attempt two) has the same night and ticks, so the replay applied attempt one's
   commands twice. Fixed in the harness (the key carries the attempt); the two seeds re-run alone: see the line below. A full 30-seed
   run at seven nights takes over an hour on this box (night seven: a crowd plus twelve more Things, and the turned night played twice).
+- Re-run with the fixed harness: `node test/fuzz.mjs 1 6` and `node test/fuzz.mjs 1 8`: 0 failed each (seed 8 plays all seven nights:
+  980 Things, 165 lays, 40 sittings, 158 s). Seeds 1 to 5 and 7 passed in the stopped run (it reported only 6 and 8). Seeds 9 to 16:
+  the next line, if it finished before I stopped.
