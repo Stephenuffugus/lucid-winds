@@ -201,10 +201,12 @@ for (const size of SIZES) {
   }
   await waitFrames(page, 3);
   say(flew, tag + '  a real flick put the stone in the air so the hand can be looked at');
-  /* ⛔ AND IT GOES WHEN THE STONE GOES, measured the same way and against the
-     SAME column, so the two numbers are comparable. In the air `drawPalm`
-     returns before it paints anything, so setting the stone aside changes
-     nothing at all and the run collapses.
+  /* ⛔ AND THE NEXT STONE IS IN IT WHILE THE STONE FLIES (job 38, 2026-12-04:
+     this gate used to say the hand was EMPTY in the air, and a sweep at 412 x
+     915 read that empty hand as a fault: a new touch in flight starts the next
+     throw, so the hand shows the next stone). Measured the same way and against
+     the SAME column, so the two numbers are comparable. The next stone rises in
+     over a quarter second from the release; the read below is frames later.
      ⛔⛔ AND THE STONE HAS TO STILL BE IN THE AIR AT BOTH SAMPLES. This read 20
      px on the fleet sweep of 2026-09-07 and 0, 1 and 3 on three runs alone
      minutes later, with nothing in the game changed: a short throw can SINK
@@ -227,8 +229,8 @@ for (const size of SIZES) {
   const pair = await dev(() => window.GERPLUNK_DEV.palmInkPair());
   const airRun = Math.round(moved(pair.withStone.col, pair.without.col));
   say(flew && pair.inFlight, tag + '  the stone was still in the air when the hand was looked at');
-  say(flew && pair.inFlight && airRun < 10,
-    tag + '  and the hand is empty while the stone is in the air (' + airRun
+  say(flew && pair.inFlight && airRun >= 24,
+    tag + '  and the hand holds the next stone while the stone is in the air (' + airRun
     + ' px against ' + palm.run + ')');
   await page.waitForFunction(() => window.GERPLUNK_DEV.state().sunk, { timeout: 30000 }).catch(() => {});
   await waitFrames(page, 3);

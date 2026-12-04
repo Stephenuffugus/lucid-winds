@@ -31,9 +31,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .count span{display:block;margin-top:4px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--paper-dim)}
 .place{position:absolute;left:0;right:0;top:70px;text-align:center;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--paper-dim)}
 .place,.mod{transition:opacity .9s;opacity:0}#hud.lines .place,#hud.lines .mod,#hud.keepPlace .place{opacity:1}
-.mod{position:absolute;left:16px;right:16px;top:88px;text-align:center;font-size:13px;color:var(--paper);opacity:.85;text-shadow:0 1px 8px rgba(0,0,0,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mod{position:absolute;left:16px;right:16px;top:88px;text-align:center;font-size:13px;color:var(--paper);text-shadow:0 1px 8px rgba(0,0,0,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dusk{position:absolute;left:50%;top:28px;width:min(38vw,180px);height:2px;margin-left:calc(min(38vw,180px)/-2);background:var(--line);border-radius:2px}
 .dusk i{position:absolute;top:-3px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--ember);box-shadow:0 0 10px var(--ember)}
+.dusk::after{content:'';position:absolute;right:-6px;top:-5px;width:11px;height:11px;border-radius:50%;box-shadow:inset -3px -1px 0 0 var(--paper-dim)}
 .tools{position:absolute;right:10px;top:8px;display:flex;gap:6px;pointer-events:auto}
 .ib{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:rgba(10,9,16,.28);color:var(--paper);
   display:grid;place-items:center;font:500 15px var(--body);cursor:pointer;padding:0}
@@ -88,7 +89,8 @@ h2{font-family:var(--display);font-weight:400;font-size:28px;margin:0 0 4px;text
 .photobar.on{display:flex}
 body.lefty .scatter{left:auto;right:14px}
 .eve i{position:absolute;left:50%;bottom:2px;display:flex;gap:2px;transform:translateX(-50%)}.eve i b{width:4px;height:4px;border-radius:50%;background:var(--paper)}
-.devline{margin-top:6px;font-size:12px;letter-spacing:.08em;color:var(--paper-dim)}
+.devline{margin-top:6px;font-size:12px;letter-spacing:.08em;color:var(--paper-dim)}.devline:empty{display:none}
+.ver{margin-top:10px;font-size:12px;letter-spacing:.08em;color:var(--paper-dim);text-align:center}
 .privacy{display:inline-block;min-height:48px;line-height:48px;padding:0 14px;font-size:12px;letter-spacing:.08em;color:var(--paper-dim)}
 .note{font-size:13px;color:var(--paper-dim);margin:-8px 0 18px;line-height:1.4}
 </style>
@@ -162,6 +164,7 @@ body.lefty .scatter{left:auto;right:14px}
       <button class="btn go" id="bResume">Keep flying</button>
       <button class="btn" id="bQuit">Back to the title</button>
     </div>
+    <div class="ver" id="pVer"></div>
   </div>
 </div>
 
@@ -170,10 +173,11 @@ body.lefty .scatter{left:auto;right:14px}
 const $=id=>document.getElementById(id);
 /* RENAME: the one place the player-visible title lives (see NOTES.md, Rename list) */
 const GAME_TITLE='Murmur';
-const VERSION='1.2.1';
-/* Unseen work is labelled. Set IN_DEVELOPMENT to false to take the line off the title screen. */
-const IN_DEVELOPMENT=true;
-document.title=GAME_TITLE;$('gameTitle').textContent=GAME_TITLE;$('devline').textContent=IN_DEVELOPMENT?'In development · '+VERSION:'';
+const VERSION='1.2.2';
+/* The title shows the name only: Murmur is on the arcade's front row (job 38, 4 Dec). The version sits small at the foot of the pause sheet.
+   Set IN_DEVELOPMENT back to true only for unseen work: it prints "In development" under the title. */
+const IN_DEVELOPMENT=false;
+document.title=GAME_TITLE;$('gameTitle').textContent=GAME_TITLE;$('devline').textContent=IN_DEVELOPMENT?'In development · '+VERSION:'';$('pVer').textContent=GAME_TITLE+' '+VERSION;
 const cv=$('c'),ctx=cv.getContext('2d');
 let W=0,H=0,DPR=1,S=1,GY=0;
 const hz=document.createElement('canvas'),hzx=hz.getContext('2d');
@@ -192,7 +196,7 @@ const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* ---------- evenings ---------- */
 const P=(a,b,c)=>[a.map(hex),b.map(hex),c.map(hex)];
 const NIGHTS=[
- {name:'The Fen',type:'fen',water:1,dur:120,falcon:46,figs:['line','ring'],wind:6,sunX:.3,
+ {name:'The Fen',type:'fen',water:1,dur:56,figK:.4,roostAt:.68,falcon:46,figs:['line','ring'],wind:6,sunX:.3,
   pal:P(['#5f7fa8','#e8b98a','#ffd9a0'],['#3d4f86','#c97b7b','#ffb070'],['#141b3a','#3a3560','#8a5a6a'])},
  {name:'The Old Pier',type:'pier',water:1,dur:130,falcon:38,figs:['arc','wave','ring'],wind:10,sunX:.72,
   pal:P(['#6a86b5','#f0b6a0','#ffe0b0'],['#44427e','#d0708a','#ff9a6a'],['#16183a','#40305e','#7a4a6e'])},
@@ -300,6 +304,8 @@ const MODS={
  rival:{line:'Another flock is out. Match its shape to join it.',f:n=>{n.rival=1}}
 };
 const SEASON_MODS=['still','gathering','harvest','fog','rival','thermals','moon'];
+/* evening 1 says the goal, not the weather: a stranger reads it in the first seconds (job 38) */
+const FIRST_LINE='At dusk, bring them down to the lit reeds.';
 function withMod(base,key){const n=Object.assign({},base);n.mod=key;if(key&&MODS[key])MODS[key].f(n);return n}
 /* ---------- figures: t in 0..1 -> x,y in -1..1 ---------- */
 const FIG={
@@ -1003,9 +1009,9 @@ function startNight(k,isReplay,custom,isMig){
   if(migr){if(paleAlive&&N)bnm[0]=1}else if(!daily&&!replay){if(k===0){paleAlive=true;paleEves=0}if(paleAlive&&N){bnm[0]=1}}
   paleFate='';paleHome=false;paleCause='';
   stats={start:total(),drifted:0,roosted:0,taken:0,dark:0,figs:0,figsTotal:ni.figs.length,recruits:0};
-  figQueue=ni.figs.map((n,i)=>({n,at:ni.dur*(.1+.6*i/Math.max(1,ni.figs.length-1))}));if(ni.figs.length===1)figQueue[0].at=ni.dur*.3;
+  figQueue=ni.figs.map((n,i)=>({n,at:ni.dur*(.1+(ni.figK||.6)*i/Math.max(1,ni.figs.length-1))}));if(ni.figs.length===1)figQueue[0].at=ni.dur*.3;
   falc.tm=k===0||(migr&&!ni.depth)?26:16;dlK=ni.ribbon||1;hawk.tm=ni.hawk?ni.hawk*.6:1e9;
-  startWeather();$('place').textContent=migr?`Stop ${ni.depth+1} · ${ni.name}`:daily?`Today’s stop · ${ni.name}`:`Evening ${k+1} of 7 · ${ni.name}`;$('mod').textContent=ni.mod&&MODS[ni.mod]?MODS[ni.mod].line:'';flashLines(6);$('hud').classList.remove('keepPlace');$('dusk').style.display='';
+  startWeather();$('place').textContent=migr?`Stop ${ni.depth+1} · ${ni.name}`:daily?`Today’s stop · ${ni.name}`:`Evening ${k+1} of 7 · ${ni.name}`;$('mod').textContent=k===0&&!custom?FIRST_LINE:ni.mod&&MODS[ni.mod]?MODS[ni.mod].line:'';flashLines(6);$('hud').classList.remove('keepPlace');$('dusk').style.display='';
   showOnce('g.drag',G.drag)
 }
 function startFree(){
@@ -1100,7 +1106,7 @@ function stepGame(dt){
     }else{pSky=clamp(t/ni.dur,0,1);
       if(!fig&&figQueue.length&&t>=figQueue[0].at&&!roostOpen)startFig(figQueue.shift().n);
       if(clouds.length<(roostOpen?0:ni.insectK>1?5:3)&&t>3&&Math.random()<dt*.3*(ni.insectK||1))spawnCloud();
-      if(!roostOpen&&pSky>=.78){roostOpen=true;fig=null;openRoosts();showOnce('g.roost',G.roost);if(droneG&&AC)droneG.gain.setTargetAtTime(.07,AC.currentTime,2)}
+      if(!roostOpen&&pSky>=(ni.roostAt||.78)){roostOpen=true;fig=null;openRoosts();showOnce('g.roost',G.roost);if(droneG&&AC)droneG.gain.setTargetAtTime(.07,AC.currentTime,2)}
       stepFalcon(dt);stepFalc2(dt);stepHawk(dt);stepHarrier(dt);stepOwl(dt);
       if(ni.wind>=16){if(gust.t>0)gust.t-=dt;if(gust.warn>0){gust.warn-=dt;if(gust.warn<=0){gust.t=2.6;whoosh(2.4,180,800,.2);showOnce('g.gust',G.gust)}}
         gust.next-=dt;if(gust.next<=0&&!roostOpen&&gust.warn<=0&&gust.t<=0){gust.warn=1.1;gust.dir=Math.random()<.5?-1:1;gust.next=(17+Math.random()*12)*(ni.gustK||1);rustle(gust.dir)}}
@@ -1123,11 +1129,13 @@ function stepGame(dt){
 function setCap(c){capN=c;store.set('murmur.cap',c);while(N>capN){let i=N-1;if(bnm[i])i=0;delBird(i);reserve++}}
 capN=clamp(store.get('murmur.cap',MAXN),1200,MAXN);
 /* ---------- loop ---------- */
-let last=0,acc=0,shownN=-1,slow=0;
+let last=0,acc=0,shownN=-1,slow=0,dprNext=0;
 const perfBuf=new Float32Array(240),simBuf=new Float32Array(240);let perfI=0,simMs=0;
 function frame(ts){
   requestAnimationFrame(frame);const pt0=performance.now();
   const dtR=Math.min(.05,(ts-last)/1000||0);last=ts;
+  /* a pixel-ratio step resizes (and so clears) the canvas; done here, before this frame draws, not after the last one drew (that left one black frame: job 38) */
+  if(dprNext){const d=dprNext;dprNext=0;DPR=d;cv.width=Math.round(W*d);cv.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);buildHorizon()}
   const ps0=performance.now();if(!paused&&mode!=='summary'){acc+=dtR;let n=0;while(acc>=1/60&&n<3){stepGame(1/60);acc-=1/60;n++}if(n===3)acc=0}
   simMs=performance.now()-ps0;
   if(mode==='map'){drawMap();return}
@@ -1144,7 +1152,7 @@ function frame(ts){
   }
   if(flockG&&AC&&!probing)wingRush();
   simBuf[perfI%240]=simMs;perfBuf[perfI++%240]=performance.now()-pt0;
-  if(dtR>.03)slow+=dtR;else if(slow>0)slow=Math.max(0,slow-dtR*.25);if(slow>1.5&&DPR>1){slow=0;const d=Math.max(1,DPR-.5);DPR=d;cv.width=Math.round(W*d);cv.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);buildHorizon()}
+  if(dtR>.03)slow+=dtR;else if(slow>0)slow=Math.max(0,slow-dtR*.25);if(slow>1.5&&DPR>1){slow=0;dprNext=Math.max(1,DPR-.5)}
   else if(slow>1.5&&mode==='play'&&N>1200){slow=0;setCap(Math.max(1200,Math.round(N*.72)))}
 }
 

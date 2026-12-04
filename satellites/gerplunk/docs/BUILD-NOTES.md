@@ -292,3 +292,46 @@ the shot is judged. A gauge for a thumb is judged with a thumb on it.
   that thumb, since the review), so a flick in the same motion two hundred
   milliseconds later hides it, once; a player turning slowly is looking at the
   water, and the line lands in front of them, which is the bet.
+
+## Job 38 (2026-12-04): the ten second rule and the hand
+
+Pictures in `/home/codespace/lw-drafts/week-dec03/shots/38/` (gerplunk-before-*, gerplunk-after-*): a fresh visit at
+390 x 844 and 360 x 640, shots at seconds 1, 5 and 10 in real time, a stranger who taps TO THE LAKE at 2 s and
+flicks from low on the screen; and mid-flight at 412 x 915 (`*-412x915-air*`).
+
+- **The hand is never empty.** `drawPalm` returned while the stone flew, so for the whole flight there was no hand,
+  though a touch in flight already starts the next throw (the last sweep saw it at 412 x 915; `test/layout.mjs`
+  even asserted it). Now the next stone comes up into the palm over a quarter second from the release (never under a
+  third showing; with motion off it is simply there). The layout gate is turned round: in the air the palm must
+  hold the stone (24 px of stone down the column, the same bar as on the ground).
+- **A flick that starts on a stone is a throw.** A thumb that starts low lands on the bank, and the stroke ended as a
+  tap there: the stone changed and nothing flew (the stranger's second flick at 360 x 640 did exactly that, and the
+  launch notes saw it too). Each stone button now hands the stroke to the lake once the thumb travels 14 px up or
+  22 px any way, from where it went down; a still tap picks the stone as before. Proved at 412 x 915: before, a flick
+  from the Shale button changed the stone and nothing flew; after, the stone flew and the stone kept.
+- **The stone in the palm was flat.** Its gradient was built at (cx, cy) and filled after `translate(cx, cy)`, a
+  whole palm away, so every stone in the hand painted in its darkest colour (read off the picture: #2F2C28, the
+  skimmer's `lo`). Built in the stone's own space now: lit from the top left, like the bank's stones.
+- **The stone names were 11.2 px** (0.7 rem), dim grey on the dark bank. 12 px now.
+- **A stroke up the water that stays in the hand now says so.** A clumsy thumb (`/tmp/murmur-gerplunk/gclumsy.mjs`,
+  six strokes on a fresh visit) threw 4 of 6 at 390 x 844 and 5 of 6 at 360 x 640, every throw skipping at least
+  once; the misses (a 500 ms push, and once a 90 px jab) are set downs by design and said nothing. A set down that
+  went over 80 px up and more up than across now shows "That one stayed in your hand. Flick it fast, up the water."
+  for 2.6 s. Sideways slides (the turn) stay silent.
+- **Old saves:** a save in main's shape (best 7, career, a stone's best, every coach beat seen) opens in the old and
+  the new page with the same best, the same stone records and the same saved state (`oldsave-gerplunk.mjs`, PASS).
+- Stamp 20261123m to 20261204a in all six places.
+
+Seen and NOT fixed (not cheap):
+1. The palm reads as a dark urn with a stone for a lid, not a hand: one tall dome rising off the bottom edge, the
+   two finger creases too faint to see at phone size. Needs a drawn hand (thumb over the near edge), art work.
+2. The stone in flight is a dark disc with two pale specks, which at 390 x 844 reads a little like a small beetle
+   with eyes.
+3. On the title the moored boat is cut by the left edge and sits behind the left end of TO THE LAKE.
+
+Proof, once each (2026-12-04): `tools/lint.mjs` LINT OK (run from a copy, since it imports the repo's
+`tools/dupkeys.mjs`, outside this sparse checkout); `sim.js --test` 257 of 257, GERPLUNK TEST OK; `test/layout.mjs`
+84 ok, LAYOUT OK (the hand holds the next stone in the air: 27, 28 and 34 px at 375, 320 and 412); `test/flick.mjs`
+73 ok, FLICK OK; `test/coach.mjs` 43 ok, COACH OK; `test/daily.mjs` 30 ok, DAILY OK; `test/audio.mjs` 21 ok and 1
+failure on the first run ("11 onsets for 10 skips", at load 7 on two cores), 22 ok and AUDIO OK on the one rerun
+alone, as this file's own rule says. `sim.js --sweep` not run (slow; the physics is untouched). Page errors 0.

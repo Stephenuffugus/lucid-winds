@@ -1,11 +1,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <meta name="theme-color" content="#1B1A24">
-<link rel="icon" href="./icon-192.png?v=20261123m">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261123m">
-<link rel="manifest" href="./manifest.webmanifest?v=20261123m">
+<link rel="icon" href="./icon-192.png?v=20261204a">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261204a">
+<link rel="manifest" href="./manifest.webmanifest?v=20261204a">
 <title>GERPLUNK</title>
-<script src="/music-unlocks.js?v=20261123m" defer></script>
+<script src="/music-unlocks.js?v=20261204a" defer></script>
 <style>
 :root{
   --dusk:#1B1A24; --water:#2E3646; --water-lo:#232A38; --gold:#E8B36A; --gold-lo:#A9793F;
@@ -76,7 +76,7 @@ body{touch-action:none;user-select:none;-webkit-user-select:none}
   background:radial-gradient(circle at 35% 30%,#8C8676,#4B463F 70%,#2E2A25);
   box-shadow:0 3px 6px rgba(0,0,0,.5), inset 0 -2px 3px rgba(0,0,0,.35);
   transition:transform 220ms ease,box-shadow 220ms ease}
-.stone .nm{display:block;position:absolute;top:48px;left:-6px;font-size:.7rem;letter-spacing:.04em;margin:0;width:76px;line-height:1.15;
+.stone .nm{display:block;position:absolute;top:48px;left:-6px;font-size:.75rem;letter-spacing:.04em;margin:0;width:76px;line-height:1.15;
   color:var(--muted);text-shadow:0 1px 3px rgba(0,0,0,.8)}
 .stone.picked .rock{transform:translateY(-8px) scale(1.08);box-shadow:0 8px 10px rgba(0,0,0,.55),0 0 0 2px rgba(232,179,106,.65)}
 .stone.picked .nm{color:var(--gold)}
@@ -1983,7 +1983,7 @@ function suiteCopy(T) {
    Nothing below reaches into the model except through newThrow, runThrow,
    plantYaw, motionFromSamples and throwFromMotion, and the picture is drawn
    from the model's own trace, so the count and the picture cannot disagree. */
-var STAMP = '20261123m';
+var STAMP = '20261204a';
 var $ = function (id) { return document.getElementById(id); };
 var CV, CTX, W = 375, H = 667, DPR = 1;
 
@@ -3179,8 +3179,9 @@ function yawNow() { return G.liveYaw === null ? G.yaw : G.liveYaw; }
    view" and "the thumb's bottom third is empty water". The bank tells you which
    stone is picked with a button and a name, and then the thing you are about to
    throw is nowhere on the screen. It sits at the RIGHT edge, out of the seam's
-   way and a long way from the bottom left 120 by 120 the music chip owns, and
-   it goes when the stone goes. Code drawing, no art. */
+   way and a long way from the bottom left 120 by 120 the music chip owns.
+   While a stone flies the NEXT one is already in it (job 38): the hand is never
+   empty. Code drawing, no art. */
 /* dev only, set by GERPLUNK_DEV.palmStone(false) so a gate can shoot the same
    frame with the stone and without it. Never touched by the game. */
 var DEV_NO_STONE = false;
@@ -3208,7 +3209,17 @@ var STONE_LOOK = {
 };
 function drawPalm() {
   if (G.screen !== 'lake') return;
-  if (G.play && !G.play.sunk) return;
+  /* THE HAND IS NEVER EMPTY (job 38, 2026-12-04). It used to return here while
+     the stone flew, so for the whole flight there was no hand at all, and a new
+     touch in flight starts the next throw. Now the next stone comes up into the
+     palm over a quarter of a second from the release (never less than a third
+     of it showing) and sits there, which is the one thing the hand can say:
+     you can throw again. With motion off it is simply there. */
+  var up = 1;
+  if (G.play && !G.play.sunk && G.motion) {
+    var since = (nowMs() - G.play.t0) / 1000;
+    if (since < 0.25) up = 0.35 + 0.65 * Math.max(0, since) / 0.25;
+  }
   var L = STONE_LOOK[G.stoneId] || STONE_LOOK.sandstone;
   /* ⛔ THE FIRST DRAFT DREW TWO ROUND FINGERTIPS ON THE FACE OF THE STONE and it
      read as a pair of eyes on a tan blob, which is worse than the empty water it
@@ -3237,10 +3248,15 @@ function drawPalm() {
      hook, and the hook is not reachable from anything a player touches. */
   if (!DEV_NO_STONE) {
   /* the stone, sitting in it */
-  var g = CTX.createRadialGradient(cx - rx * 0.34, cy - ry * 0.42, r * 0.08, cx, cy, rx * 1.1);
+  /* ⛔ the gradient is in the stone's OWN space: it is filled after the
+     translate below, and built at (cx, cy) it sat a whole palm away, so every
+     stone in the hand painted flat in its darkest colour (job 38: #2F2C28, the
+     skimmer's lo, read off the picture) */
+  var g = CTX.createRadialGradient(-rx * 0.34, -ry * 0.42, r * 0.08, 0, 0, rx * 1.1);
   g.addColorStop(0, L.hi); g.addColorStop(0.55, L.mid); g.addColorStop(1, L.lo);
   CTX.save();
-  CTX.translate(cx, cy); CTX.rotate(tilt);
+  if (up < 1) CTX.globalAlpha = up;
+  CTX.translate(cx, cy + (1 - up) * ry * 1.2); CTX.rotate(tilt);
   CTX.fillStyle = g;
   CTX.beginPath(); CTX.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); CTX.fill();
   /* the sun's rim along the top left, the same light the water has */
@@ -3688,6 +3704,13 @@ function onUp(e) {
     G.yaw = G.liveYaw === null ? G.yaw : G.liveYaw; G.liveYaw = null;
     G.save = SAVE.write(function (s) { s.yaw = G.yaw; });
     AUDIO.setdown();
+    /* A STROKE UP THE WATER THAT STAYED IN THE HAND is a stranger's first try at
+       a flick, too slow or too short (job 38: a 500 ms push and a 90 px jab both
+       did nothing and said nothing). Say so once it is plainly an attempt: over
+       80 px up and more up than across. A sideways slide is the turn, and stays
+       silent. */
+    var s0 = T.samples[0], sl = T.samples[T.samples.length - 1], upPx = s0.y - sl.y;
+    if (upPx > 80 && upPx > Math.abs(sl.x - s0.x)) showLine('That one stayed in your hand. Flick it fast, up the water.', 2600);
   }
 }
 function onCancel(e) {
@@ -3711,8 +3734,31 @@ function buildShore() {
     b.className = 'stone'; b.setAttribute('data-id', st.id); b.setAttribute('aria-label', st.name);
     b.style.left = 'calc(' + (xs[i] * 100) + '% - 32px)';
     b.innerHTML = '<span class="rock"></span><span class="nm">' + st.name + '</span><span class="rec"></span>';
-    b.addEventListener('pointerup', (function (id) { return function (e) { e.preventDefault(); pickStone(id); }; })(st.id));
-    b.addEventListener('click', (function (id) { return function () { if (G.stoneId !== id) pickStone(id); }; })(st.id));
+    /* A FLICK THAT STARTS ON A STONE IS A THROW (job 38). A thumb starting low
+       lands on the bank, and the stroke used to end as a tap there: the stone
+       changed and nothing flew. Once the thumb travels 14 px up (or 22 px any
+       way) the stroke is handed to the lake from where it went down, and the
+       button forgets it; a still tap picks the stone as before. */
+    (function (b, id) {
+      var dn = null;
+      b.addEventListener('pointerdown', function (e) { dn = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, handed: false }; });
+      b.addEventListener('pointermove', function (e) {
+        if (!dn || e.pointerId !== dn.id) return;
+        if (dn.handed) { onMove(e); return; }
+        if (dn.y - e.clientY > 14 || Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > 22) {
+          dn.handed = true;
+          onDown({ pointerId: dn.id, clientX: dn.x, clientY: dn.y, timeStamp: dn.t, preventDefault: function () {} });
+          onMove(e);
+        }
+      });
+      b.addEventListener('pointerup', function (e) {
+        var h = dn && dn.handed; dn = null; e.preventDefault();
+        if (h) { onUp(e); b.dataset.handed = '1'; return; }
+        pickStone(id);
+      });
+      b.addEventListener('pointercancel', function (e) { if (dn && dn.handed) onCancel(e); dn = null; });
+      b.addEventListener('click', function () { if (b.dataset.handed) { delete b.dataset.handed; return; } if (G.stoneId !== id) pickStone(id); });
+    })(b, st.id);
     shore.appendChild(b);
   }
   /* a fresh hand holds the skimmer, not whatever the bed rolled first: the same good
