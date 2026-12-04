@@ -10,7 +10,11 @@
   are the second (and third) cat.
   Rules: `test/cast-rules.sh` (15/15). Quick look without the browser: `POSES=x.json test/cast-look.sh out.png "pose:view"`.
   The show for pictures: `game/cast/cast_show.tscn` (eleven shots via the bridge), `test/cast-shots.mjs`, `test/cast-sheet.py`.
-- NEXT: the browser sheet `sheets/cast.png` (queued on the browser lock at 22:15), then what the sheet shows wrong.
+- 22:30 FIXED (found only by opening the first browser sheet): every cast member drew its REST pose in the web build,
+  because a MeshInstance3D detaches any skeleton when it enters the tree and `CastMake` builds a figure before it is
+  added. The rig now re-attaches on every `tree_entered` (rule `skeleton_attached`). Anything merged before
+  a14343df2 shows standing statues: take this head.
+- NEXT: the third picture run (queued 22:30) -> `sheets/cast.png`, then what it shows wrong.
 - To rebuild the pictures: `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_SCENE=res://cast/cast_show.tscn tools/build-web.sh`,
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 tools/serve.sh start`, then under the lock
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/cast-shots.mjs`,
@@ -146,7 +150,14 @@ driver, wears it the way the dog wears its body. Cost: 8,103 triangles, 1 draw +
 dog itself. If the neighbourhood wants him often, a cheaper dog wants its own build (asked of nobody yet).
 
 ## Asked of other lanes
-- STORY: wear the cat (above). Nothing in `game/story/` is touched by this lane.
+- STORY: wear the cat (above: `story_mode()` is one line a tick). Take the head at or after a14343df2 (the pose fix).
+  Prefer people who BEND to the dog (`act("pat", ...)`, `set_pose("sit")`): only then is a grown-up's face in the
+  player's frame. Use `set_far(true)` for anyone more than about 8 m away.
+- DOG (the camera): at 2 m the chase camera's frame ends at a grown-up's chest: the postman's and the gardener's
+  heads are above the top of the picture (`sheets/cast.png`, "at 2 m"). When a person within about 3 m speaks or
+  gestures to the dog, could the camera pull back and tilt up a little so the face is in frame?
+- WORLD: the budget with the cast: ten of them near the dog with real shadows is about 47,000 triangles before the
+  dog and the street; the scruffy dog alone is 16,000 with its shadow. Far ones on `set_far(true)` (blob shadow).
 
 ## Shared changes
 - none
