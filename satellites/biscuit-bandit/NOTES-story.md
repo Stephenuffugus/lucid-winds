@@ -12,8 +12,15 @@ DONE:
 - WHY SHE FACED THE LENS in the last sheet: the DOG lane's camera swings round to her face after 5 s standing
   still (`follow_cam.gd FRONT_AFTER`); the picture script left her standing with `cam_hold: 0`. Pictures now
   use `cam_hold: -100` (the camera stays behind) and `drive` to shoot her on the move.
-NEXT: 2 the small things (three answers each, watchers, a lasting mark, four more), 3 hide and seek (M12),
-4 the old lady's face (CAST "OLD LADY READY"?), 5 the pink wall, 6 M4 only if CAST "CHILD READY" + DOG "give".
+- 2 SMALL THINGS (a8cdaca9e): ten things in `story/story_things.gd`, the answers as data (`ANSWERS`: three rows a
+  thing; `lady` line if she watches, `cat` line if only the cat on its wall does, nobody otherwise), a mark that
+  stays for the visit (holes, boot, can where it rolled, wet paw prints, crooked bell, feathers, sock on her head,
+  pegs, glove on the basket, sun hat on the old lady, trowel in a pot, hose unrolled, wool trail). New: the bird
+  bath (#16), slippers (#15, kicked off on the lawn under her window), hose (#20), wool trail (#18). `tidy()` no
+  longer tidies (a new day would). Rules `answers_each` (in the default run) and `answers_10min` (by name, 3 min:
+  156 answers, 0 repeats). 23/23.
+NEXT: 3 hide and seek (M12), 4 the old lady's face (CAST "OLD LADY READY": not there at 23:33), 5 the pink wall,
+6 M4 only if CAST "CHILD READY" + DOG "give" (neither at 23:33).
 
 ## RESUME (second pass, kept for the record)
 Branch `biscuit-story-dec04` (fast-forwarded to `biscuit-world-dec04` d3ed2d97a first: the dog's new verbs).
