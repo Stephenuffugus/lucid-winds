@@ -1,6 +1,21 @@
-# NOTES-story.md: the STORY lane (the old lady's corner, the mission "Her lunch")
+# NOTES-story.md: the STORY lane (the old lady's corner, "Her lunch", "Hide and seek with the cat")
 
-## RESUME (second pass, brief "the corner becomes a place", 4 Dec from 21:12 UTC; keep this true)
+## RESUME (third pass, brief 105 "worth staying in", 4 Dec from 22:40 UTC; keep this true)
+Merged first: `biscuit-world-dec04` 33de5ae9c, `biscuit-cast-dec04` a8772aa75, `biscuit-dec04` aa924420c (no conflicts); 22/22.
+DONE:
+- 1 THE SAUSAGES (8fd5da876): WHY they did not show, shot on the page with `test/story-probe.mjs` (front, side,
+  behind, a red control box on her mouth): the sausage ACROSS her mouth always drew (from the chase camera her
+  head and ears cover it); the two hanging STRINGS are one MultiMesh, and the web renderer culled it by the
+  MultiMesh's OWN bounds, worked out round her plate and never moved (the instance's custom_aabb alone did not
+  stop it): the moment she left her room they were gone. Fixed with `MultiMesh.custom_aabb`. The strings are
+  now four fatter links a side with a twist between, pinker than her coat, swung out and back beside her shoulders.
+- WHY SHE FACED THE LENS in the last sheet: the DOG lane's camera swings round to her face after 5 s standing
+  still (`follow_cam.gd FRONT_AFTER`); the picture script left her standing with `cam_hold: 0`. Pictures now
+  use `cam_hold: -100` (the camera stays behind) and `drive` to shoot her on the move.
+NEXT: 2 the small things (three answers each, watchers, a lasting mark, four more), 3 hide and seek (M12),
+4 the old lady's face (CAST "OLD LADY READY"?), 5 the pink wall, 6 M4 only if CAST "CHILD READY" + DOG "give".
+
+## RESUME (second pass, kept for the record)
 Branch `biscuit-story-dec04` (fast-forwarded to `biscuit-world-dec04` d3ed2d97a first: the dog's new verbs).
 22 story rules (`node test/story-rules.mjs`, about 40 s), green at every commit.
 DONE (a commit each):
