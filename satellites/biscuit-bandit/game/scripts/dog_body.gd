@@ -689,6 +689,7 @@ var wag_swing := 0.0             # the tail root's sideways angle this frame (th
 var _leg := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]   # per leg (hip, knee, hip sideways) before the last poses
 var paws_a := 0.0                # how far she has reared up (radians), paws up
 var paws_hi := 0.0               # 0 for a low table, 1 for a high counter
+var bow_a := 0.0                 # how far the front is down in a play bow (radians, nose down)
 const PAWS_EDGE := 0.42          # the edge is this far ahead of her middle (the brain stands her there)
 const PAWS_A0 := 0.62            # how far she rears for an edge 0.5 m up ...
 const PAWS_AK := 1.1             # ... and how much more for each metre higher
@@ -892,6 +893,23 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		# higher edges: the head reaches up more and looks down less
 		paws_hi = clampf((H - 0.6) / 0.35, 0.0, 1.0)
 		paws_off = R.inverse() * ((PAWS_HEAD + Vector3(0, 0.1 * paws_hi, 0)) * pe)
+	# the play bow (channel bow): the front goes down to the elbows, the rump
+	# stays up, a little bounce
+	var bw := clampf(_c("bow"), 0.0, 1.0)
+	bw = bw * bw * (3.0 - 2.0 * bw)
+	bow_a = 0.0
+	if bw > 0.0:
+		bow_a = -0.42 * bw
+		var R2 := Basis(Vector3.RIGHT, bow_a)
+		var hr := Vector3(0, 0.35, 0.2)
+		root_rot.x += bow_a
+		root_pos += hr - R2 * hr + Vector3(0, absf(sin(t * TAU * 1.4)) * 0.018 * bw, 0)
+		for i in 4:
+			var l: Vector3 = _leg[i]
+			if i < 2:
+				_leg[i] = l.lerp(Vector3(1.02, 0.62, (-0.1 if i == 0 else 0.1)), bw)
+			else:
+				_leg[i] = l.lerp(Vector3(0.42, 0.0, (-0.06 if i == 2 else 0.06)), bw)
 	for i in 4:
 		var l: Vector3 = _leg[i]
 		_pose("hip%d" % i, Vector3(l.x, 0, l.z))
@@ -928,9 +946,18 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	if scratch > 0.0:
 		hz += 0.35 * scratch
 		hy += 0.25 * scratch
-	_pose("neck", Vector3(hx * 0.35 - lie * 0.35 - paws_a * 0.45, hy * 0.3, 0), paws_off * 0.6)
+	var hw0 := clampf(_c("hello"), 0.0, 1.0)
+	_pose("neck", Vector3(hx * 0.35 - lie * 0.35 - paws_a * 0.45, hy * 0.3, 0), paws_off * 0.6 + Vector3(0, -0.015, -0.035) * hw0 * hw0 * (3.0 - 2.0 * hw0))
 	hx -= paws_a * PAWS_LEVEL + (0.3 - 0.22 * paws_hi) * pe
-	_pose("head", Vector3(hx, hy, hz), paws_off)
+	# the play bow: the head comes up level, looking ahead
+	hx -= bow_a * 1.5
+	# the hello: the nose goes forward and a little down, slowly, and sniffs
+	var hw := clampf(_c("hello"), 0.0, 1.0)
+	hw = hw * hw * (3.0 - 2.0 * hw)
+	var greet_off := Vector3(0, -0.05, -0.1) * hw
+	if hw > 0.0:
+		hx += -0.1 * hw + sin(t * TAU * 7.0) * 0.03 * hw * (1.0 if sin(t * TAU * 0.7) > 0.0 else 0.0)
+	_pose("head", Vector3(hx, hy, hz), paws_off + greet_off)
 	var j := maxf(maxf(jaw_open, bark_k * 0.75), pant * (0.32 + sin(t * TAU * 3.2) * 0.05))
 	_pose("jaw", Vector3(j, 0, 0))
 	# the tongue stays back in the mouth unless the dog pants or barks
@@ -979,10 +1006,10 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool) -> voi
 	var base_x: float
 	var seg_x: float
 	if h < 0.0:
-		base_x = lerpf(-0.6, 1.2, -h) - paws_a * 0.85
+		base_x = lerpf(-0.6, 1.2, -h) - (paws_a + bow_a) * 0.85
 		seg_x = lerpf(0.13, 0.3, -h)
 	else:
-		base_x = lerpf(-0.6, -1.3, h) - paws_a * 0.85
+		base_x = lerpf(-0.6, -1.3, h) - (paws_a + bow_a) * 0.85
 		seg_x = lerpf(0.13, -0.06, h)
 	var stiff := clampf((rate - 4.5) / 3.0, 0.0, 1.0) * (1.0 - w)     # proud: quick and small
 	var amp := (0.16 + 0.7 * w) * (1.0 - spin * 0.7)

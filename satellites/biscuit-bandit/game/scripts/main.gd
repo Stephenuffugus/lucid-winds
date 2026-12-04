@@ -486,6 +486,14 @@ func _debug(a) -> Variant:
 		watcher.said.emit(d["say"])
 	if d.has("caught"):
 		dog.caught()
+	if d.has("hello"):
+		# the story's hello, for pictures and tests: {"hello": [x, y, z]}
+		var hp: Array = d["hello"]
+		dog.hello(Vector3(hp[0], hp[1], hp[2]), float(d.get("hello_s", 2.6)))
+	if d.has("bow"):
+		dog.play_bow(float(d["bow"]))
+	if d.has("paws_up"):
+		dog.try_paws_up()
 	if d.has("sit"):
 		dog.sitting = bool(d["sit"])
 		dog.speed = 0.0

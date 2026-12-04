@@ -23,7 +23,7 @@ func _ready() -> void:
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
-		"quiet_walk", "step_hop", "paws_up"]
+		"quiet_walk", "step_hop", "paws_up", "hello_bow"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -67,6 +67,7 @@ func _ready() -> void:
 			"quiet_walk": r = await case_quiet_walk()
 			"step_hop": r = await case_step_hop()
 			"paws_up": r = await case_paws_up()
+			"hello_bow": r = await case_hello_bow()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -1375,3 +1376,53 @@ func case_paws_up() -> Dictionary:
 	await frames(2)
 	out["pass"] = ok
 	return out
+
+## A friendly hello (4 Dec evening; the story decides when): standing still 0.8 m
+## from a cat, dog.hello(point) is accepted, the channel hello comes up slowly,
+## her nose goes toward it, the look is on it, the wag is soft and low, and it
+## ends by itself. Too far (2 m), or moving: refused. dog.play_bow(): the front
+## goes down (the body pitched nose-down), tail high; it ends by itself.
+func case_hello_bow() -> Dictionary:
+	var Y := -50.0
+	var fl := _far_floor()
+	await place(Vector3(0, Y + 0.02, 0), 0.0)
+	await frames(30)
+	var cat := Vector3(0.15, Y + 0.1, -0.8)
+	var far_ok: bool = g.dog.hello(Vector3(0, Y, -2.0))
+	var nose0: float = g.dog.body.head.global_position.distance_to(cat)
+	var ok_call: bool = g.dog.hello(cat, 2.0)
+	await frames(15)
+	var early := float(chn().get("hello", 0.0))
+	await frames(45)
+	var w := float(chn().get("hello", 0.0))
+	var look_ok: bool = chn().get("look", null) is Vector3
+	var wag := float(chn().get("tail_wag", 1.0))
+	var rate := float(chn().get("tail_rate", 9.0))
+	var th := float(chn().get("tail_height", 1.0))
+	var nose1: float = g.dog.body.head.global_position.distance_to(cat)
+	var st_hello: float = g.dog.snapshot()["hello"]
+	await frames(150)
+	var after := float(chn().get("hello", 0.0))
+	# moving: refused
+	stick(Vector3(0, 0, -1), 0.8)
+	await frames(20)
+	var moving_ok: bool = g.dog.hello(g.dog.global_position + Vector3(0, 0, -0.6))
+	_release_all()
+	await frames(60)
+	# the play bow
+	var bow_ok: bool = g.dog.play_bow(1.2)
+	await frames(30)
+	var bw := float(chn().get("bow", 0.0))
+	var pitch := 0.0
+	if g.dog.body.has_method("bone_pose"):
+		pitch = g.dog.body.bone_pose("root").basis.get_euler().x
+	var bth := float(chn().get("tail_height", 0.0))
+	await frames(90)
+	var bow_after := float(chn().get("bow", 0.0))
+	fl.queue_free()
+	await frames(2)
+	var ok: bool = not far_ok and ok_call and early < 0.6 and w > 0.95 and look_ok and wag <= 0.6 and rate <= 3.0 and th < 0.3 and nose1 < nose0 - 0.04 and st_hello > 0.95 and after == 0.0 and not moving_ok and bow_ok and bw > 0.95 and bth > 0.7 and bow_after == 0.0
+	if g.dog.body.has_method("bone_pose"):
+		ok = ok and pitch < -0.3
+	return {"pass": ok, "far_refused": not far_ok, "accepted": ok_call, "hello_at_quarter_s": snappedf(early, 0.01), "hello": snappedf(w, 0.01), "look": look_ok, "wag": snappedf(wag, 0.01), "rate": snappedf(rate, 0.01),
+		"tail_h": snappedf(th, 0.01), "head_to_cat": [snappedf(nose0, 0.01), snappedf(nose1, 0.01)], "after": after, "moving_refused": not moving_ok, "bow": snappedf(bw, 0.01), "bow_pitch": snappedf(pitch, 0.01), "bow_tail": snappedf(bth, 0.01), "bow_after": bow_after}

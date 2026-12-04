@@ -437,6 +437,7 @@ func _physics_process(dt: float) -> void:
 		air_peak = 0.0
 	was_air = not is_on_floor()
 	_check_gap_bump(target_speed, real, dt)
+	_greet_tick(dt)
 	# the quiet walk: a part-way stick, on the ground, at a walk
 	sneaking = is_on_floor() and not sprinting and not auto_sprint and m > 0.05 and (m < QUIET_STICK or walk_input) and real <= WALK + 0.15
 	if mood.scrabble_t > 0.0 or mood.skid_t > 0.0:
@@ -491,6 +492,28 @@ func _feel(dt: float) -> void:
 	}
 	_feel_ctx = {}
 	channels = mood.tick(dt, ctx)
+	if hello_w > 0.0 or bow_w > 0.0:
+		channels = channels.duplicate()
+		if hello_w > 0.0:
+			# the hello: nose forward, a soft low wag, eyes on it
+			channels["hello"] = hello_w
+			channels["tail_height"] = lerpf(float(channels.get("tail_height", 0.0)), 0.05, hello_w)
+			channels["tail_wag"] = lerpf(float(channels.get("tail_wag", 0.0)), 0.45, hello_w)
+			channels["tail_rate"] = lerpf(float(channels.get("tail_rate", 2.0)), 2.2, hello_w)
+			channels["tail_spin"] = 0.0
+			channels["brow"] = lerpf(float(channels.get("brow", 0.0)), 0.4, hello_w)
+		if bow_w > 0.0:
+			# the play bow: tail high and going, ears up, a happy face
+			channels["bow"] = bow_w
+			channels["tail_height"] = lerpf(float(channels.get("tail_height", 0.0)), 0.85, bow_w)
+			channels["tail_wag"] = lerpf(float(channels.get("tail_wag", 0.0)), 0.9, bow_w)
+			channels["tail_rate"] = lerpf(float(channels.get("tail_rate", 2.0)), 7.5, bow_w)
+			channels["tail_spin"] = 0.0
+			channels["eye_happy"] = maxf(float(channels.get("eye_happy", 0.0)), 0.5 * bow_w)
+			for e in ["ear_l", "ear_r"]:
+				channels[e] = lerpf(float(channels.get(e, 0.0)), 0.35, bow_w)
+		if hello_at is Vector3:
+			channels["look"] = (hello_at as Vector3) + Vector3(0, 0.15, 0)
 	if paws_w > 0.0:
 		# paws up: the tail going, ears up a little, a happy face
 		channels = channels.duplicate()
@@ -773,6 +796,68 @@ func _on_high_top(gp: Vector3) -> bool:
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	return not hit.is_empty() and (hit["position"] as Vector3).y - global_position.y >= PAWS_MIN
 
+## A friendly hello (4 Dec evening). The story decides when: standing still
+## within HELLO_R of a small animal or a sitting person, dog.hello(point) gives
+## a slow nose-forward sniff toward it with a soft, low wag (channel hello, the
+## look on the point); dog.play_bow() the play bow, front down, rear up, tail
+## high and going (channel bow). Both end by themselves, or as soon as the
+## thumb moves her. Each returns false (and does nothing) when she is not
+## standing still close enough. State: hello, bow (the eased weights).
+const HELLO_R := 1.0
+var hello_t := 0.0
+var hello_at = null
+var hello_w := 0.0
+var bow_t := 0.0
+var bow_w := 0.0
+
+func can_hello(point = null) -> bool:
+	if not is_on_floor() or ground_speed > 0.25 or guilty_t > 0.0 or paws_t >= 0.0 or hop_t >= 0.0:
+		return false
+	if move_input.length() > 0.15:
+		return false
+	if point is Vector3:
+		var d: Vector3 = (point as Vector3) - global_position
+		d.y = 0.0
+		return d.length() <= HELLO_R
+	return true
+
+func hello(point: Vector3, seconds := 2.6) -> bool:
+	if not can_hello(point):
+		return false
+	hello_at = point
+	hello_t = seconds
+	bow_t = 0.0
+	sitting = false
+	return true
+
+func play_bow(seconds := 1.6, point = null) -> bool:
+	if not can_hello(point):
+		return false
+	bow_t = seconds
+	hello_t = 0.0
+	if point is Vector3:
+		hello_at = point
+	sitting = false
+	return true
+
+func _greet_tick(dt: float) -> void:
+	if move_input.length() > 0.15 or guilty_t > 0.0 or not is_on_floor():
+		hello_t = 0.0
+		bow_t = 0.0
+	hello_t = maxf(0.0, hello_t - dt)
+	bow_t = maxf(0.0, bow_t - dt)
+	hello_w = move_toward(hello_w, 1.0 if hello_t > 0.0 else 0.0, dt * 1.6)     # slow in, slow out
+	bow_w = move_toward(bow_w, 1.0 if bow_t > 0.0 else 0.0, dt * 4.0)
+	# she turns, slowly, to face what she greets
+	if (hello_w > 0.0 or bow_w > 0.0) and hello_at is Vector3:
+		var d: Vector3 = (hello_at as Vector3) - global_position
+		if Vector2(d.x, d.z).length() > 0.05:
+			var want := atan2(-d.x, -d.z)
+			heading += clampf(wrapf(want - heading, -PI, PI), -1.6 * dt, 1.6 * dt)
+			rotation.y = heading
+	if hello_w <= 0.0 and bow_w <= 0.0:
+		hello_at = null
+
 func try_paws_up() -> bool:
 	var pt := paws_target()
 	if pt.is_empty():
@@ -943,6 +1028,7 @@ func snapshot() -> Dictionary:
 		"proxy_on": not proxy_cs.disabled, "mood": mood.snapshot(), "ch": _ch_snap(),
 		"quiet": quiet, "sneaking": sneaking, "step_hops": step_hops, "hopping": hop_t >= 0.0,
 		"paws_up": snappedf(paws_w, 0.01), "paws_took": paws_took, "paws_count": paws_count,
+		"hello": snappedf(hello_w, 0.01), "bow": snappedf(bow_w, 0.01),
 		"body_tris": body.get("tris") if body.get("tris") != null else -1,
 	}
 
