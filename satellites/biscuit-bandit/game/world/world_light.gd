@@ -33,11 +33,16 @@ const PRESETS := {
 		"glow": 0.0, "lamps": 0.0, "moon": false,
 		"dog": [Color(1.0, 0.92, 0.82), 0.08, 0.5],
 	},
+	# step 8 (STEP7-LOOK: "one muddy orange-brown, a van's side blown out to white"): the warm is kept to
+	# the sun and its side of the sky; the shade, the haze and the rest of the sky go cool lilac-blue, so
+	# warm things stand against something; the sun is weaker and a little higher, so a pale side square
+	# to it no longer burns out. Was: sun (-13, -68) 1.0/0.7/0.48 x0.85, shade 0.58/0.55/0.7 x0.44,
+	# haze 0.86/0.66/0.62, sky horizon 1.0/0.7/0.52.
 	"evening": {
-		"sun_rot": Vector3(-13, -68, 0), "sun_col": Color(1.0, 0.7, 0.48), "sun_e": 0.85, "shadow": 0.68,
-		"amb_col": Color(0.58, 0.55, 0.7), "amb_e": 0.44,
-		"fog_col": Color(0.86, 0.66, 0.62), "fog_d": 0.006,
-		"sky": [Color(1.0, 0.7, 0.52), Color(0.36, 0.38, 0.64), Color(0.42, 0.36, 0.4)], "sky_glow": [Color(1.0, 0.56, 0.38), 0.8],
+		"sun_rot": Vector3(-17, -68, 0), "sun_col": Color(1.0, 0.76, 0.54), "sun_e": 0.62, "shadow": 0.74,
+		"amb_col": Color(0.44, 0.5, 0.8), "amb_e": 0.5,
+		"fog_col": Color(0.56, 0.56, 0.74), "fog_d": 0.0055,
+		"sky": [Color(0.72, 0.64, 0.8), Color(0.2, 0.28, 0.6), Color(0.32, 0.31, 0.4)], "sky_glow": [Color(1.0, 0.62, 0.4), 0.95],
 		"glow": 0.55, "lamps": 0.0, "moon": false,
 		"dog": [Color(1.0, 0.86, 0.74), 0.1, 0.55],
 	},
@@ -133,7 +138,7 @@ func pick(w: String) -> Dictionary:
 
 ## May this place wear the four lights? The outdoor ones: the street, the town, the story's corner.
 static func outdoor(id: String) -> bool:
-	return id in ["street", "town", "corner"]
+	return id in ["street", "town", "corner", "home"]
 
 # ---------------------------------------------------------------- putting it on, taking it off
 func _parts(node: Node) -> Dictionary:
@@ -178,7 +183,7 @@ func _apply() -> void:
 	if which == "midday":
 		# the places' own light; only the town's far haze is put right (STEP6-LOOK 2: it bleached the far
 		# houses white): toward the sky's blue, so far things keep their colour
-		if _place_id == "town" and p.env:
+		if (_place_id == "town" or _place_id == "home") and p.env:
 			(p.env as Environment).fog_light_color = Color(0.6, 0.71, 0.86)
 			if p.dome:
 				_recolour_dome(p.dome, [Color(0.72, 0.81, 0.91), Color(0.34, 0.56, 0.86), Color(0.55, 0.6, 0.55)], [Color.WHITE, 0.0])
@@ -363,11 +368,13 @@ render_mode cull_disabled;
 uniform float glow = 1.0;
 uniform vec3 glass_a = vec3(0.3, 0.42, 0.55);
 uniform vec3 glass_b = vec3(0.26, 0.36, 0.48);
+uniform vec3 glass_c = vec3(0.371, 0.456, 0.558);
+uniform vec3 glass_d = vec3(0.182, 0.252, 0.336);
 uniform vec3 lamp_key = vec3(1.0, 0.93, 0.66);
 uniform vec3 warm = vec3(1.0, 0.72, 0.38);
 void fragment() {
 	vec3 c = COLOR.rgb;
-	float dg = min(distance(c, glass_a), distance(c, glass_b));
+	float dg = min(min(distance(c, glass_a), distance(c, glass_b)), min(distance(c, glass_c), distance(c, glass_d)));
 	float kg = 1.0 - smoothstep(0.025, 0.06, dg);
 	float kl = 1.0 - smoothstep(0.025, 0.06, distance(c, lamp_key));
 	ALBEDO = mix(c, c * 0.35, kg * glow);
@@ -415,10 +422,25 @@ func _lamp_spots() -> Array:
 			# the back lane (the alley between house 5 and the shop): a wall lamp over the shop's back door,
 			# so a dog facing away from every street lamp still has something warm ahead of her
 			out.append([Vector3(StreetWorld.SHOP_X.x - 0.25, StreetWorld.PAV + 2.5, -16.0), null, 0.45])   # low, in a narrow lane: half
-		"town":
-			# the town has no street lamps of its own yet: ours, at the corners of every block
+		"town", "home":
+			# the town has no street lamps of its own yet: ours, at the corners of every block (not in HOME,
+			# the hand-made north section, whose own lamps are the town lane's to place)
 			var td = _place.get("data")
 			if td == null:
+				return out
+			# step 8 (STEP7-LOOK: "the market is one flat blue"): the market's own six lamp posts light up,
+			# and a warm bulb hangs over each of its eight stalls, so the square is the warm heart of the town
+			for j in td.n:
+				for i in td.n:
+					if td.kind(i, j) != "market":
+						continue
+					var mc: Vector3 = td.centre(i, j)
+					for k in 6:
+						out.append([mc + Vector3(-20.0 + k * 8.0, 4.1, 16.6), null, 0.8])
+					for k in 8:
+						var a := k * TAU / 8.0 + 0.3
+						out.append([mc + Vector3(cos(a) * 11.0, 2.8, sin(a) * 9.0 + 3.0), null, 0.6])
+			if _place_id == "home":
 				return out
 			var hw := TownData.ROAD * 0.5 + 0.9
 			for j in td.n:

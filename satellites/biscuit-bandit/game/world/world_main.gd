@@ -8,18 +8,27 @@ extends Node
 
 ## "painted": may this place's dog wear the painted body? The garden may not: the sniff lane's
 ## poses (nose low, the point, the dig) write onto the block dog's own bones every frame.
+## Step 8: the new places first (each only if its scene is in the build), then the older ones.
 const PLACES := [
-	{"id": "street", "name": "Street", "scene": "res://street/street.tscn", "painted": true},
+	# the TOWN lane's first neighbourhood: the town with `home=1` (its north section laid by hand, the
+	# south section streaming in beyond the viaduct), not built under the loading screen, like the town
+	{"id": "home", "name": "Home", "scene": "res://town/home/home.tscn", "painted": true, "prebuild": false},
+	# the STORY lane's corner: the old lady's cottage, the cat, the mission "Her lunch"
+	{"id": "corner", "name": "Her lunch", "scene": "res://story/corner.tscn", "painted": true},
 	# the town is NOT built under the loading screen: it streams its blocks in while the dog runs,
 	# and that is what the owner's phone is testing (the "worst" number on the pill)
 	{"id": "town", "name": "Town", "scene": "res://town/town.tscn", "painted": true, "prebuild": false},
-	# the STORY lane's corner: the old lady's cottage, the cat, the mission "Her lunch" (in the drawer once
-	# its scene is in the build: every place here is skipped while its scene is missing)
-	{"id": "corner", "name": "Her lunch", "scene": "res://story/corner.tscn", "painted": true},
+	{"id": "street", "name": "Street", "scene": "res://street/street.tscn", "painted": true},
+	# this lane's line-up: the CAST lane's cat, five residents and the scruffy dog, each answering her
+	{"id": "lineup", "name": "Meet the neighbours", "scene": "res://world/lineup.tscn", "painted": true},
+	# the SOUND lane's board: every sound as a button (no 3D, no dog)
+	{"id": "sounds", "name": "Sounds", "scene": "res://sound/board.tscn", "painted": false, "prebuild": false},
 	{"id": "kitchen", "name": "Kitchen", "scene": "res://main.tscn", "painted": true},
 	{"id": "garden", "name": "Garden", "scene": "res://snout/garden.tscn", "painted": false},
 	{"id": "meet", "name": "Meet the dog", "scene": "res://hero/show.tscn", "painted": false},
 ]
+## The page opens here unless `?place=` says otherwise (falls back to the first place in the build).
+const START_PLACE := "street"
 ## The painted dog (HERO lane): a body on the body contract, over a model that is not in git.
 const HERO_BODY := "res://hero/hero_body.gd"
 const HERO_MODEL := "res://hero/assets/dog_rigged.glb"
@@ -70,6 +79,8 @@ func _ready() -> void:
 		c.set("shot", a if a is Dictionary else null)
 		return {"ok": true})
 	var start: String = places[0]["id"] if places.size() > 0 else ""
+	if not _find(START_PLACE).is_empty():
+		start = START_PLACE
 	var prebuild := true
 	if OS.has_feature("web"):
 		var q := str(JavaScriptBridge.eval("location.search", true))
@@ -231,7 +242,7 @@ func _warm_shapes() -> void:
 
 ## The town keeps no game clock and answers no "state"; the drawer's tests and the pill need both.
 func _physics_process(dt: float) -> void:
-	if current == "town":
+	if current == "town" or current == "home":
 		town_t += dt
 
 func _town_bridge(node: Node) -> void:
@@ -377,7 +388,7 @@ func _switch(id: String) -> void:
 	current = id
 	if dog_look != "blocks":
 		_dress(id, node)
-	if id == "town":
+	if id == "town" or id == "home":
 		_town_bridge(node)
 	if light != null:
 		light.show(id, node)
@@ -390,12 +401,42 @@ func _switch(id: String) -> void:
 			if (c as Camera3D).current:
 				(c as Camera3D).make_current()
 				break
+	_settle(node)
 	last_switch_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	switches.append([id, snappedf(last_switch_ms, 0.1), fresh])
 	print("world: %s in %.1f ms (%s, load %.1f ms), camera %s" % [id, last_switch_ms, "built" if fresh else "kept",
 		(t1 - t0) / 1000.0, str(get_viewport().get_camera_3d().get_path()) if get_viewport().get_camera_3d() else "none"])
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("window.bbPlace = '%s'; if (window.bbOnPlace) window.bbOnPlace('%s');" % [id, id], true)
+
+## Second one, from behind (step 8; STEP7-LOOK: the Street opened with her turned to the lens). Every
+## place opens on its own follow camera BEHIND the dog: the portrait (the camera drifting round to her
+## face after five still seconds) is put back to its start, because a place kept out of the tree, or
+## the start place waiting under the loading screen, has counted those seconds already. A first entry
+## keeps the place's own start angle; coming back (the dog where she was left) swings it behind her.
+## An opening look that has its own camera (the story's) is left alone: only the follow camera moves.
+func _settle(node: Node) -> void:
+	if not (node is Node3D):
+		return
+	for c in node.find_children("*", "Camera3D", true, false):
+		if not ("front_w" in c and "idle_t" in c and "cam_yaw" in c):
+			continue
+		var d = c.get("dog")
+		if d == null or not is_instance_valid(d):
+			continue
+		var had_front: bool = float(c.get("front_w")) > 0.01
+		c.set("front_w", 0.0)
+		c.set("idle_t", minf(float(c.get("idle_t")), 0.0))
+		c.set("shot", null)
+		var m = d.get("mood")
+		if m != null and "still_t" in m:
+			m.set("still_t", 0.0)
+		d.set("look_hint", null)
+		var off := wrapf(float(d.get("heading")) - float(c.get("cam_yaw")), -PI, PI)
+		if had_front or absf(off) > 0.6:
+			c.set("cam_yaw", float(d.get("heading")))
+		if c.has_method("snap"):
+			c.call("snap")
 
 func _exit_tree() -> void:
 	for k in _built:
