@@ -24,9 +24,36 @@
   ce2dd144a (Give), story a7e7403de, cast 048cf3168, town 2a65bd1f5 (HOME's spots), sound unchanged
   2ba68b825; all clean (a6b16f4f9). Step 8 is THIS cut; anything later is the next build. After the sfx
   merge fix world-town is 12/15 (only the three sprint cases, her block whole at frame 12).
-- NEXT: the suites on the cut (`lane.sh cut ...`), the stage in `/tmp/biscuit-scratch-world/b3`, then the
-  browser runs on it (`test/world-step8.mjs street|corner|town|home|lineup|budgetA|budgetB`), the release,
-  the sheet `sheets/world-step8.png`.
+- Rules on the cut (a6b16f4f9): room 42/42, story 22/22, cast 17/17, sound 4/4, home 5/5, town 28/28,
+  street 15/15, sniff 11/11, hero 41/43 (paws_up as step 7; camera_tight, the dog lane's new case, on the
+  painted body: 22 walk frames over 62 % of the height), world-town 12/15 (her block whole at frame 15).
+- RELEASED 23:50 UTC: step 8 = `biscuit-web-dec04` 6b85617a87b843fe5c2e0e77ef420a77a3393373, from
+  biscuit-world-dec04 fb4f47eba, DRY green (main 9503f7e77 has dog-dev: an update). Data 2,078,300 B; first
+  visit 12.1 MB packed / 41.9 MB not; an update 2.02 MB. DO NOT RELEASE STEP 8 AGAIN.
+- Pictures (browser, build four = the release less the stall-pool fix): Street 49 / 49,517 at second one
+  (Evening 66 / 56,155, Night 56 / 52,197); Her lunch 57 / 37,444 (its opening look), Night 52 / 52,044;
+  line-up 64 / 49,248, the old lady 60 / 53,753, the dog's shadow in one held view real 59 / 55,141,
+  stand-in 59 / 47,904, blob 59 / 47,468; Town 71 / 55,947 (after a phone's first second of building),
+  market Night 37 / 44,627, Evening 41 / 45,607; HOME 87 / 68,619 at second one, Night 92 / 68,611: OVER
+  60,000 (asked of the TOWN lane).
+- NEXT: the budget runs (budgetA, budgetB), PHONE-BUILD.txt line one, the sheet `sheets/world-step8.png`.
+
+## Asked of the TOWN lane (step 8)
+1. HOME is over budget: 87 draw calls / 68,619 triangles at second one (at her gate, looking east to the
+   arches), 92 / 68,611 at Night (browser, engine counters, build four). The rule is 60,000 in any view.
+   It is in step 8's drawer anyway (it is the best second one in the game) and said in the release line.
+2. The town builds slower still round a sprinting dog: world-town `run`, her block whole at frame 15 (step 7:
+   9 to 10; my limit 6), 3 by 3 at 26 (15), 14 frames standing in a block not yet whole (5).
+3. HOME's second one: the gate and the dark brick posts fill the left third; the white shrub balls on the
+   front walls read as snow.
+
+## Asked of the DOG lane (step 8)
+1. From behind, a gold spot on the back of her head with the blue collar ring reads as a FACE at the chase
+   camera's distance: the director read the Street's second one as "turned to the lens" when the camera
+   was behind her (`s8-street-t01.png` zoomed: tail, back of the head, no eyes).
+2. The portrait drift (five still seconds) takes the camera across walls: in Her lunch it went over the
+   cat's wall and she was hidden behind it with the cat in front. Not through a wall, please.
+3. `camera_tight` fails with the painted body in the hero suite (22 walk frames over 62 % of the height).
 
 ## Asked of the SOUND lane (step 8)
 1. `test/sound-rules.mjs` reads WAVs from `$BB_SCRATCH/wav/` but `sound/test/*.gd` writes them to the fixed

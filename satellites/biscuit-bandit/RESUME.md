@@ -5,7 +5,9 @@ of dog 518fc7998 (fast-forward), story 8ac62998d, cast 624b46dc9, sound 2ba68b82
 work), no conflicts. NOW: the suites on the merge (`/tmp/biscuit-scratch-world/lane.sh`), then the drawer
 (Home, Her lunch, Town, Street, Meet the neighbours, Sounds, Light), second one from behind in every place,
 Evening and the market at Night, the budget table, step 8 with `tools/release-web.sh`. Step 8 NOT released
-yet. 22:56: the lanes' newer heads taken as THE CUT (a6b16f4f9). Details at the top of `NOTES-world.md`.
+yet. 22:56: the lanes' newer heads taken as THE CUT (a6b16f4f9). **23:50 RELEASED step 8: biscuit-web-dec04
+6b85617a8 from fb4f47eba, DRY green (never release step 8 again).** Next: PHONE-BUILD line, the budget
+table, the sheet. Details at the top of `NOTES-world.md`.
 
 **State, 4 Dec 2026, 22:35 UTC, brief 79 (the DOG lane: the camera and the next moves), IN PROGRESS:**
 the head of `biscuit-world-dec04` (48ff94b8f) is merged in (fae73b797), rules 38/38 on it. Order of
