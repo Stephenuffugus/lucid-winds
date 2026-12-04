@@ -5,6 +5,7 @@ extends Node
 ## (as a stick would), barking or pressing Grab. Run: node test/town-rules.mjs
 
 const SCENE := "res://town/town.tscn"
+var MAIN_SCENE := SCENE          # HOME's tests (game/town/home/test) set their own
 var s: Node                      # TownMain
 var only: Array = []
 var results: Array = []
@@ -23,7 +24,7 @@ func fresh() -> void:
 	if s:
 		s.queue_free()
 		await get_tree().process_frame
-	s = load(SCENE).instantiate()
+	s = load(MAIN_SCENE).instantiate()
 	add_child(s)
 	await wait(2)
 	s.stream.budget_us = 1 << 30

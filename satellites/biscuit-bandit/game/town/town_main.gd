@@ -63,6 +63,9 @@ func _ready() -> void:
 	data.train = str(args.get("train", "1")) != "0"
 	if args.has("fine"):
 		data.fine = Vector2i(-1, -1) if str(args["fine"]) == "0" else Vector2i(0, 0)
+	if str(args.get("home", "0")) == "1" and data.sectioned:
+		data.set_home(true)                 # HOME: the dog's own corner is the north section (game/town/home/)
+		data.fine = Vector2i(-1, -1)
 	_env()
 	tw = TownWorld.new()
 	tw.data = data
@@ -132,6 +135,8 @@ func _ready() -> void:
 		stream.slow_every = int(args["slow"])
 	broom_range = 22.0
 	on_stamp = _part_stamp
+	if data.home:
+		_home_build()
 	_funnel_mischief()
 	for k in PART_STAMPS:
 		part_got[k] = {}
@@ -147,6 +152,36 @@ func _ready() -> void:
 		add_child(tc)
 	gap_cap = str(args.get("gap_cap", "1")) != "0"
 	_bridge()
+
+# ---------------------------------------------------------------- HOME (the dog's own corner)
+var home: HomeWorld
+## HOME is laid by hand under the north section's root (drawn with it, hidden with it in a funnel);
+## its reactions and its people are always there (it is small); play starts at the old lady's gate.
+func _home_build() -> void:
+	home = HomeWorld.new()
+	home.name = "Home"
+	home.transform = data.home_xf()
+	stream.sec_root[0].add_child(home)
+	tw.home = home
+	for spec in home.kit(data.home_xf()):
+		var r: StreetReactor = (spec.script as Script).new()
+		r.name = spec.id
+		r.setup(self, spec.id)
+		r.place(spec.at, spec.yaw, data.seed + (spec.id as String).hash() % 1000)
+		if not (spec.cfg as Array).is_empty():
+			r.callv("config", spec.cfg)
+		r.vis_range = TownStream.MISCHIEF_FAR
+		r.stamp_part = "homes"
+		r.top_level = true
+		home.add_child(r)
+		r.global_transform = Transform3D()
+		add_reactor(r)
+	var gate := data.home_xf() * Vector3(-1.15, 0.0, 3.9)
+	_place(gate, gate + (data.home_xf().basis * Vector3(1, 0, 0)))      # on the pavement at her gate, facing along the street to the arch
+	start_at = Vector3(dog.global_position.x, 0, dog.global_position.z)
+	start_yaw = dog.heading
+	cam.user_pitch = -0.12
+	cam.idle_t = -1.0
 
 ## Tests may set page-style options before the scene is made (e.g. {"fine": "1"}).
 static var test_args := {}
@@ -406,6 +441,9 @@ func _people() -> void:
 		if not b.whole_ok:
 			continue
 		for sp in TownMischief.people(b.kind, b.i, b.j, b.at, b.seed):
+			want.append([Vector2(sp.at.x - dp.x, sp.at.z - dp.z).length(), sp])
+	if home and stream.here != 1:
+		for sp in home.folk(data.home_xf()):
 			want.append([Vector2(sp.at.x - dp.x, sp.at.z - dp.z).length(), sp])
 	want.sort_custom(func(a, c): return a[0] < c[0])
 	var keep := {}

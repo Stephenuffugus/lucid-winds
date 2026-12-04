@@ -64,6 +64,13 @@ func crossing(f: int) -> PackedVector3Array:
 		out_p.append(Vector3(xn, 0, z))
 		out_p.append(Vector3(xs, 0, z))
 		out_p.append(Vector3(xs, 0, z + hw + 24.0))
+	elif data.home:
+		# HOME: down the back lane to the gap, through the lock-up's junk, out into the market's north edge
+		out_p.append(Vector3(xn, 0, z - hw - 16.0))
+		out_p.append(Vector3(xn, 0, z - hw - 2.0))
+		out_p.append_array(TownLine.gap_inner(xn, xs, z))
+		out_p.append(Vector3(xs, 0, z + hw + 2.0))
+		out_p.append(Vector3(xs, 0, z + hw + 9.0))
 	else:
 		# along the back lanes' pavement to the gap, through the lock-up south of the junk, out along the shops' pavement
 		var xr := data.road_x(mini(data.n / 2 + 2, data.n), data.cut - 1)
@@ -79,6 +86,13 @@ func crossing(f: int) -> PackedVector3Array:
 
 ## A plain run inside the north section: along the road between its two rows, west to east.
 func plain() -> PackedVector3Array:
+	if data.home:
+		# HOME: a loop of it: along the street to the yard gate, through the lock-up yard, back up the lane, down the green
+		var xf := data.home_xf()
+		var pts := PackedVector3Array()
+		for p in [Vector3(-15.0, 0, 7.7), Vector3(42.0, 0, 7.7), Vector3(42.0, 0, -1.0), Vector3(50.5, 0, -6.0), Vector3(50.5, 0, -14.1), Vector3(-19.0, 0, -14.1), Vector3(-19.0, 0, 7.7), Vector3(-15.0, 0, 7.7)]:
+			pts.append(xf * p)
+		return pts
 	var zr := data.road_z(data.cut - 1)
 	return PackedVector3Array([Vector3(data.road_x(0, data.cut - 1) + 4.0, 0, zr), Vector3(data.road_x(data.n, data.cut - 1) - 4.0, 0, zr)])
 
@@ -105,6 +119,10 @@ func _start_leg() -> void:
 		var hw := TownData.LINE_HALF
 		if fn.kind == "arch":
 			pts = PackedVector3Array([Vector3(fp[0].x, 0, zl - hw - 6.0), Vector3(fp[0].x, 0, zl), Vector3(fp[3].x, 0, zl), Vector3(fp[3].x, 0, zl + hw + 6.0)])
+		elif data.home:
+			pts = PackedVector3Array([Vector3(fp[0].x, 0, zl - hw - 8.0), Vector3(fp[0].x, 0, zl - hw - 2.0)])
+			pts.append_array(TownLine.gap_inner(fp[0].x, fp[3].x, zl))
+			pts.append_array([Vector3(fp[3].x, 0, zl + hw + 2.0), Vector3(fp[3].x, 0, zl + hw + 7.0)])
 		else:
 			pts = PackedVector3Array([Vector3(fp[0].x - 4.0, 0, zl - hw - 2.0), Vector3(fp[0].x, 0, zl - hw - 2.0)])
 			pts.append_array(TownLine.gap_inner(fp[0].x, fp[3].x, zl))

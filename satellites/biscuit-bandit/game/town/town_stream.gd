@@ -86,6 +86,8 @@ func setup(d: TownData, h: Node3D) -> void:
 		sec_root.append(r)
 	for j in data.n:
 		for i in data.n:
+			if data.home and data.sectioned and data.section_of(i, j) == 0:
+				continue             # HOME is the north section: laid by hand, never streamed
 			blocks.append({"i": i, "j": j, "kind": data.kind(i, j), "at": data.centre(i, j), "far": null,
 				"shell": null, "whole": null, "whole_ok": false, "want": -1, "in_sky": false, "bins": [], "seed": data.block_seed(i, j),
 				"sec": data.section_of(i, j) if data.sectioned else 0, "dropping": false})
