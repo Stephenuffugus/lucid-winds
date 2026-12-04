@@ -112,7 +112,7 @@ func fire(stamp: String, p: Vector3, heat := 0.0, mood := "hey") -> void:
 	dirty = true
 	since = 0.0
 	fires += 1
-	fired.emit({"id": rid, "stamp": stamp, "pos": p, "heat": heat, "mood": mood})
+	fired.emit({"id": rid, "stamp": stamp, "pos": p, "heat": heat, "mood": mood, "part": stamp_part})
 
 func make_carry(k: String, xf: Transform3D) -> StreetCarry:
 	var c := StreetCarry.new()

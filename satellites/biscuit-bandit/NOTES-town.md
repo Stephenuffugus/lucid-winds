@@ -1,4 +1,10 @@
-# NOTES-town.md: the TOWN lane (how big a town can a phone browser hold)
+# NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts)
+
+**State, 4 Dec 2026 afternoon (in progress, kept true after every step):** the street's nine
+reactions are a KIT (`StreetReactor.place(at, yaw, seed)`, one shared host `MischiefHost` for the
+paw prints and the book); every block kind places its own mischief by its seed
+(`game/town/town_mischief.gd`); kind people, six at most; the town in colour. Town rules 20/20
+(`node test/town-rules.mjs`), street rules 15/15. Counters and pictures: see "Afternoon" below.
 
 **State, 4 Dec 2026 10:27 UTC (final):** parts 1 to 5 built and committed (the town is data; only
 what is near is real; measured along a corner-to-corner run; landmark, bending streets, kinds,

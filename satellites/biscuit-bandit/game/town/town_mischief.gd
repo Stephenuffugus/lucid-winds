@@ -22,6 +22,7 @@ const R_PUDDLE := preload("res://street/r_puddle.gd")
 const R_DIG := preload("res://street/r_dig.gd")
 const R_CAT := preload("res://street/r_cat.gd")
 const R_STACK := preload("res://street/r_stack.gd")
+const R_TREAT := preload("res://street/r_treat.gd")
 const Y := 0.03                  # the block plates' top
 
 const SKINS := [Color(0.87, 0.68, 0.55), Color(0.6, 0.42, 0.32), Color(0.95, 0.8, 0.68), Color(0.45, 0.3, 0.22)]
@@ -82,6 +83,8 @@ static func plan_all(kind: String, i: int, j: int, o: Vector3, bseed: int) -> Di
 			person.call("keeper", "shopkeeper", Vector3(-20.0 + ks[0] * 8.0 + 0.4, 0.05, face * 16.2), PI if face > 0 else 0.0, [])
 			if rng.randf() < 0.5:
 				add.call("crate2", R_CRATE, Vector3(-20.0 + ks[1] * 8.0 + 2.2, Y, -face * 16.5), -face * PI * 0.5, ["ground"])
+			# the baker: loaves on a tray by the door (something to carry home)
+			add.call("loaf", R_TREAT, Vector3(-20.0 + ks[2] * 8.0 + 2.0, Y, face * 16.6), 0.0, ["loaf"])
 		"market":
 			var perch := [Vector3(2.7, 17.6, 2.7), Vector3(-2.7, 17.6, -2.7), Vector3(-2.7, 17.6, 2.7), Vector3(-19, 10.2, -13), Vector3(19, 10.2, -13)]
 			for k in 8:
@@ -128,6 +131,7 @@ static func plan_all(kind: String, i: int, j: int, o: Vector3, bseed: int) -> Di
 				perch.append(Vector3(-22.0 + k * 11.0, 0.72, 17.2))
 			add.call("gulls", R_PIGEONS, Vector3(5.0, Y, 9.5), 0.0, [_world(perch, o), "gull"])
 			add.call("stack", R_STACK, Vector3(-4.75, Y, 6.0), rng.randf_range(-0.3, 0.3), [])
+			add.call("fish", R_TREAT, Vector3(-1.2, Y, 7.6), rng.randf_range(-0.4, 0.4), ["fish"])
 			var q := [Vector3(-20.0, 0.05, 13.5), Vector3(20.0, 0.05, 13.5)]
 			person.call("walker", "walker", q[0], -PI * 0.5, q)
 		"lanes":

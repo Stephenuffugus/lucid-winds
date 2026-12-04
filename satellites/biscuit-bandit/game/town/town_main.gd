@@ -34,6 +34,17 @@ var view_name := ""
 var hold := false
 var blob: MeshInstance3D
 var env: Environment
+## The book counts per part of town: what each kind of block has to find.
+const PART_STAMPS := {
+	"homes": ["bin", "sheet", "sock", "cat", "bone", "letters", "pat"],
+	"shops": ["oranges", "bin", "loaf", "pat", "getaway"],
+	"market": ["pigeons", "stall", "pat"],
+	"park": ["ball", "splash", "pigeons", "pat"],
+	"harbour": ["gulls", "crates", "fish"],
+	"lanes": ["bin", "cat", "getaway"],
+}
+const PART_NAMES := {"homes": "Homes", "shops": "Shops", "market": "Market", "park": "Park", "harbour": "Harbour", "lanes": "Back lanes"}
+var part_got := {}               # part -> {stamp id: true}
 const PEOPLE_MAX := 6            # people built at once (the nearest of the dog's 3 by 3)
 const PEOPLE_FAR := 40.0         # a person further than this is not drawn
 var folk := {}                   # spec id -> StreetPerson
@@ -83,7 +94,7 @@ func _ready() -> void:
 			reactors[k].on_bark(p, r)
 		for pe in people:
 			pe.on_bark(p, r))
-	ui.stamp_list = (ui.STAMPS as Array) + ["stall", "gulls", "crates"]
+	ui.stamp_list = (ui.STAMPS as Array) + ["stall", "gulls", "crates", "fish", "loaf"]
 	stream = TownStream.new()
 	stream.name = "Stream"
 	add_child(stream)
@@ -91,6 +102,10 @@ func _ready() -> void:
 	if args.has("budget"):
 		stream.budget_us = int(args["budget"])
 	broom_range = 22.0
+	on_stamp = _part_stamp
+	for k in PART_STAMPS:
+		part_got[k] = {}
+	_show_parts()
 	run_mode = args.get("run", "")
 	if run_mode == "1":
 		run_mode = "measure"
@@ -221,11 +236,30 @@ func _process(dt: float) -> void:
 		stream.update(dog.global_position)
 		if view_name != "" and stream.settled():
 			settle_frames += 1
+			if settle_frames == 1:
+				_people()
 			if settle_frames == 3 and OS.has_feature("web"):
 				JavaScriptBridge.eval("window.bbView = '%s';" % view_name, true)
 	var c: Camera3D = get_viewport().get_camera_3d()
 	if c:
 		dome.global_position = c.global_position
+
+# ---------------------------------------------------------------- the book, per part of town
+func _part_stamp(id: String, part: String) -> void:
+	if part == "":
+		part = world.room_of(dog.global_position)
+	if not PART_STAMPS.has(part) or not (PART_STAMPS[part] as Array).has(id) or part_got[part].has(id):
+		return
+	part_got[part][id] = true
+	_show_parts()
+	ui.part_line = "%s %d of %d" % [PART_NAMES[part], part_got[part].size(), (PART_STAMPS[part] as Array).size()]
+	ui.part_line_t = 3.5
+
+func _show_parts() -> void:
+	var pc := {}
+	for k in PART_STAMPS:
+		pc[PART_NAMES[k]] = [part_got[k].size(), (PART_STAMPS[k] as Array).size()]
+	ui.part_counts = pc
 
 # ---------------------------------------------------------------- people, a few, kind ones
 ## Every WHOLE block offers its people (TownMischief.people, from its seed): a
@@ -424,6 +458,18 @@ func _bridge() -> void:
 	Bridge.handle("town", func(_a): return {"stats": stream.stats(), "counts": stream.counts(), "perf": _perf(),
 		"dog": Item._v(dog.global_position), "block": [stream.centre.x, stream.centre.y], "n": data.n})
 	Bridge.handle("view", func(a): return view(str(a)))
+	# pictures: make every reaction within a radius of the dog react (as if the dog had done it)
+	Bridge.handle("poke", func(a):
+		var r := float(str(a)) if str(a) != "" else 12.0
+		var n := 0
+		for k in reactors:
+			var re: StreetReactor = reactors[k]
+			if re.dog_dist(re.anchor()) < r:
+				re.poke()
+				n += 1
+		return {"poked": n, "stamps": stamp_log})
+	Bridge.handle("mischief", func(_a): return {"reactors": reactors.size(), "people": people.map(func(p): return p.role),
+		"heat": heat.snapshot(), "stamps": stamp_log})
 
 ## Named views for the contact sheet. The dog (and so the whole ring) goes there.
 func view(nm: String) -> Dictionary:
@@ -462,6 +508,16 @@ func view(nm: String) -> Dictionary:
 			if parts.size() > 4:
 				cam.user_pitch = float(parts[4])
 			cam.snap()
+		"runk":
+			# runk:K  (the dog at sample K of the corner-to-corner run, facing along it)
+			var rp := data.run_path(2.0)
+			var k := clampi(int(parts[1]), 0, rp.size() - 2)
+			var d := rp[k + 1] - rp[k]
+			return view("at:%f:%f:%f" % [rp[k].x, rp[k].z, atan2(-d.x, -d.z)])
+		"look":
+			# look:x:z:tx:tz[:pitch]  (the dog at x, z facing the point tx, tz: the lighthouse, the tower)
+			var d2 := Vector3(float(parts[3]) - float(parts[1]), 0, float(parts[4]) - float(parts[2]))
+			return view("at:%s:%s:%f%s" % [parts[1], parts[2], atan2(-d2.x, -d2.z), (":" + parts[5]) if parts.size() > 5 else ""])
 		"block":
 			# block:i:j:dx:dz:yaw  (a point in block i,j, local offset)
 			var c := data.centre(int(parts[1]), int(parts[2])) + Vector3(float(parts[3]), 0, float(parts[4]))
@@ -482,6 +538,10 @@ func view(nm: String) -> Dictionary:
 				"gate": [tw.gate_at + Vector3(-3.0, 0, 12.0), 0.25],
 				"join": [data.run_path(2.0)[3] + Vector3(4, 0, 4), -PI * 0.75],
 			}
+			# the quay of the second-to-last harbour block, facing the lighthouse
+			var lp: Vector3 = data.centre(n - 2, n - 1) + Vector3(-2.0, 0, 13.0)
+			var ld: Vector3 = tw.lighthouse_at - lp
+			places["lh"] = [lp, atan2(-ld.x, -ld.z)]
 			var lane := Vector2i(0, 0)
 			for j in n:
 				for i in n:

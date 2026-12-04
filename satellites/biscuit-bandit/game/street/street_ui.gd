@@ -7,7 +7,9 @@ const STAMPS := ["bin", "oranges", "sheet", "sock", "pigeons", "ball", "splash",
 const C_PRINT := Color(1.0, 0.55, 0.3)
 ## The town adds its own stamps (gulls, fish crates, the market stall) to the book.
 var stamp_list: Array = STAMPS.duplicate()
-var part_counts := {}            # the town: "Harbour 2 of 5" under the book (part -> [got, of])
+var part_counts := {}            # the town: "Harbour 2 of 5" in the open book (part name -> [got, of])
+var part_line := ""              # the town: shown under the book for a moment when a part's count goes up
+var part_line_t := 0.0
 
 var prints: Array = [0.0, 0.0, 0.0, 0.0, 0.0]
 var tier := 0
@@ -63,6 +65,7 @@ func _process(dt: float) -> void:
 		if pop_t > 1.6:
 			pop_t = -1.0
 	book_pulse = maxf(0.0, book_pulse - dt)
+	part_line_t = maxf(0.0, part_line_t - dt)
 	if tier > last_tier:
 		print_flash = 1.0
 	last_tier = tier
@@ -76,6 +79,35 @@ func _on_draw() -> void:
 	if book_open:
 		_draw_book(canvas.get_viewport_rect().size)
 		_b_flush()
+		_draw_parts(canvas.get_viewport_rect().size)
+	elif part_line_t > 0.0 and hud_on and part_line != "":
+		var a := minf(1.0, part_line_t * 2.0)
+		var f := ThemeDB.fallback_font
+		var fs := int(16 * u)
+		var p := Vector2(book_rect.position.x, book_rect.end.y + 34 * u)
+		canvas.draw_string_outline(f, p, part_line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(5 * u), Color(0.1, 0.07, 0.05, 0.8 * a))
+		canvas.draw_string(f, p, part_line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.9, 0.7, a))
+
+## The town: how much of each part of town is found, under the open book's page.
+func _draw_parts(vs: Vector2) -> void:
+	if part_counts.is_empty():
+		return
+	var f := ThemeDB.fallback_font
+	var fs := int(15 * u)
+	var names: Array = part_counts.keys()
+	var line := ""
+	var lines := []
+	for k in names.size():
+		var c: Array = part_counts[names[k]]
+		line += ("     " if line != "" else "") + "%s %d of %d" % [names[k], c[0], c[1]]
+		if k % 3 == 2:
+			lines.append(line)
+			line = ""
+	if line != "":
+		lines.append(line)
+	for i in lines.size():
+		var p := Vector2(vs.x * 0.5, vs.y - (lines.size() - i) * 22 * u - 6 * u)
+		canvas.draw_string(f, p - Vector2(vs.x * 0.5, 0), lines[i], HORIZONTAL_ALIGNMENT_CENTER, vs.x, fs, Color(1.0, 0.92, 0.75))
 
 ## Replaces the room's goal tracker: paw prints and the book button.
 func _draw_goals(vs: Vector2) -> void:
@@ -154,11 +186,12 @@ func _draw_book(vs: Vector2) -> void:
 	_b_rect(Rect2(Vector2.ZERO, vs), Color(0.05, 0.04, 0.03, 0.6))
 	var cols := 4 if stamp_list.size() <= 12 else 5
 	var rows := int(ceil(stamp_list.size() / float(cols)))
-	var cell := minf((vs.x - 80 * u) / cols, (vs.y - 90 * u) / rows)
+	var below := 0.0 if part_counts.is_empty() else 56.0 * u     # the town's part counts go under the page
+	var cell := minf((vs.x - 80 * u) / cols, (vs.y - 90 * u - below) / rows)
 	cell = minf(cell, 120 * u)
 	var w := cell * cols
 	var h := cell * rows
-	var o := Vector2((vs.x - w) * 0.5, (vs.y - h) * 0.5 + 6 * u)
+	var o := Vector2((vs.x - w) * 0.5, (vs.y - h - below) * 0.5 + 6 * u)
 	_b_rect(Rect2(o - Vector2(18, 18) * u, Vector2(w, h) + Vector2(36, 36) * u), Color(0.95, 0.9, 0.8))
 	_b_frame(Rect2(o - Vector2(18, 18) * u, Vector2(w, h) + Vector2(36, 36) * u), 4.0 * u, Color(0.55, 0.3, 0.2))
 	_b_line(Vector2(vs.x * 0.5, o.y - 12 * u), Vector2(vs.x * 0.5, o.y + h + 12 * u), 2.0 * u, Color(0.75, 0.62, 0.5))
@@ -265,6 +298,22 @@ func icon(id: String, c: Vector2, s: float, col: Color) -> void:
 			_b_line(c + Vector2(-0.7, -0.25) * s, c + Vector2(-0.7, 0.7) * s, w, col)
 			_b_line(c + Vector2(0.7, -0.25) * s, c + Vector2(0.7, 0.7) * s, w, col)
 			_b_rect(Rect2(c + Vector2(-0.6, 0.15) * s, Vector2(1.2, 0.25) * s), col)
+		"fish":
+			var fp := PackedVector2Array()
+			for i in 16:
+				var a := TAU * i / 16.0
+				fp.append(c + Vector2(cos(a) * 0.55 - 0.15, sin(a) * 0.28) * s)
+			_b_poly(fp, col)
+			_b_poly(PackedVector2Array([c + Vector2(0.35, 0) * s, c + Vector2(0.8, -0.35) * s, c + Vector2(0.8, 0.35) * s]), col)
+			_b_disc(c + Vector2(-0.45, -0.05) * s, 0.07 * s, Color(0.2, 0.12, 0.1, col.a))
+		"loaf":
+			var lp := PackedVector2Array()
+			for i in 13:
+				var a := PI + PI * i / 12.0
+				lp.append(c + Vector2(cos(a) * 0.75, sin(a) * 0.55 + 0.3) * s)
+			_b_poly(lp, col)
+			for k in 3:
+				_b_line(c + Vector2(-0.4 + k * 0.4, -0.05) * s, c + Vector2(-0.25 + k * 0.4, -0.2) * s, w, Color(0.86, 0.36, 0.26, col.a))
 		"getaway":
 			_paw(c + Vector2(0.2, 0) * s, 0.5 * s, col, true)
 			for i in 3:

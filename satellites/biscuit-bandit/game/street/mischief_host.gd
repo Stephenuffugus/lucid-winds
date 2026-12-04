@@ -117,7 +117,7 @@ func _wanted(dt: float) -> void:
 	var was := heat.tier()
 	var got_away := heat.drain(dt, seen, hidden, dog.sitting)
 	if got_away:
-		_stamp("getaway")
+		_stamp("getaway", world.room_of(dog.global_position))
 	if was >= 1 and heat.tier() == 0:
 		for pe in people:
 			if pe.state == "follow":
@@ -184,7 +184,7 @@ func on_caught(by: StreetPerson) -> void:
 			pe.give_up("Hm")
 
 func on_pat(_by: StreetPerson) -> void:
-	_stamp("pat")
+	_stamp("pat", world.room_of(dog.global_position))
 
 func _shake(dt: float) -> void:
 	if shake_t == 0.0:

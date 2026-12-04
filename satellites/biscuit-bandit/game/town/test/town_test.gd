@@ -81,7 +81,7 @@ func stamp(id: String) -> bool:
 
 func _run() -> void:
 	var cases := ["kit", "same_seed", "bin", "crate", "line", "bed", "cat", "pigeons", "stall", "ball", "puddle", "gulls",
-		"stack", "hide", "forget", "one_book", "people_six", "seen_follow_caught", "no_lane", "pat"]
+		"stack", "hide", "forget", "one_book", "people_six", "seen_follow_caught", "no_lane", "pat", "treats"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
@@ -339,7 +339,7 @@ func case_one_book() -> void:
 	b.poke()
 	await wait(30)
 	var books: int = s.stamps.size()
-	ok("one_book", stamp("crates") and stamp("bin") and books >= 2 and s.ui.stamp_list.size() == 15 and s.heat.events >= 0,
+	ok("one_book", stamp("crates") and stamp("bin") and books >= 2 and s.ui.stamp_list.size() == 17 and s.heat.events >= 0,
 		{"stamps": s.stamp_log, "book_size": s.ui.stamp_list.size()})
 
 # ---------------------------------------------------------------- people
@@ -449,3 +449,29 @@ func case_pat() -> void:
 	s.dog.sitting = true
 	await wait(90)
 	ok("pat", stamp("pat") and w.counts["pat"] >= 1, {"washer": w.snapshot()})
+
+## Something to carry home: a fish from the harbour, a loaf from the baker, in the
+## dog's mouth; the book counts them per part of town.
+func case_treats() -> void:
+	var got := {}
+	for pair in [["harbour", "_fish"], ["shops", "_loaf"]]:
+		var r = await find(pair[0], pair[1])
+		if r == null:
+			continue
+		var c: StreetCarry = r.treats[0]
+		var gp: Vector3 = c.grab_point()
+		var fwd: Vector3 = r.frame.basis * Vector3(0, 0, 1)
+		await put(Vector3(gp.x, 0, gp.z) + fwd * 0.75, -fwd)
+		await wait(3)
+		if s.dog.target != c:
+			await put(Vector3(gp.x, 0, gp.z) - fwd * 0.75, fwd)
+			await wait(3)
+		s._grab()
+		await wait(3)
+		got[r.kind] = s.dog.carrying == c
+		s.dog.act()
+		await wait(10)
+	var hb: Array = s.ui.part_counts.get("Harbour", [0, 0])
+	var sh: Array = s.ui.part_counts.get("Shops", [0, 0])
+	ok("treats", got.get("fish", false) and got.get("loaf", false) and stamp("fish") and stamp("loaf") and hb[0] >= 1 and sh[0] >= 1,
+		{"carried": got, "harbour": hb, "shops": sh, "line": s.ui.part_line})

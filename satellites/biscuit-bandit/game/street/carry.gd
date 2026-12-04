@@ -99,6 +99,8 @@ func _box_size() -> Vector3:
 		"paper": return Vector3(0.22, 0.03, 0.16)
 		"bone": return Vector3(0.26, 0.06, 0.07)
 		"letter": return Vector3(0.18, 0.012, 0.11)
+		"fish": return Vector3(0.32, 0.06, 0.1)
+		"loaf": return Vector3(0.26, 0.12, 0.13)
 	return Vector3(0.1, 0.1, 0.1)
 
 func _build_vis() -> void:
@@ -113,6 +115,17 @@ func _shape(g: StreetGeo, k: String, r: float, bs: Vector3) -> void:
 	match k:
 		"orange":
 			g.sphere(r, Vector3.ZERO, Color(0.98, 0.56, 0.1), Vector3.ONE, 8, 5)
+		"fish":
+			# silver, a darker back, a tail, an eye
+			g.sphere(0.06, Vector3(-0.02, 0, 0), Color(0.78, 0.82, 0.86), Vector3(2.2, 0.8, 0.7), 10, 5)
+			g.sphere(0.05, Vector3(-0.02, 0.02, 0), Color(0.35, 0.45, 0.55), Vector3(2.4, 0.45, 0.5), 8, 3)
+			g.box(Vector3(0.07, 0.09, 0.01), Vector3(0.15, 0, 0), Color(0.6, 0.66, 0.72), false, Basis(Vector3.FORWARD, 0.0))
+			g.sphere(0.012, Vector3(-0.13, 0.012, 0.032), Color(0.08, 0.08, 0.1), Vector3.ONE, 6, 3)
+		"loaf":
+			# a golden crust with three cuts on top
+			g.sphere(0.07, Vector3(0, 0, 0), Color(0.82, 0.55, 0.25), Vector3(1.85, 0.85, 0.95), 10, 5)
+			for cut in 3:
+				g.box(Vector3(0.012, 0.01, 0.09), Vector3(-0.07 + cut * 0.07, 0.058, 0), Color(0.95, 0.82, 0.55), false, Basis(Vector3.UP, 0.5))
 		"ball":
 			g.sphere(r, Vector3.ZERO, Color(0.92, 0.2, 0.25), Vector3.ONE, 10, 6)
 			g.cyl(r * 1.02, 0.03, Vector3.ZERO, Color(0.98, 0.92, 0.3), -1.0, 12, "build", Basis(Vector3.RIGHT, 0.5))
