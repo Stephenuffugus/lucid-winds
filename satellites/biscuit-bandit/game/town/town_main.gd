@@ -257,6 +257,17 @@ func _process(dt: float) -> void:
 	if run_mode == "climb":
 		_climb()
 		return
+	if run_mode == "costs":
+		# what one thing costs to draw: meshes (draw calls when in view) and triangles, by kind (step 4)
+		stream.update(dog.global_position)
+		if stream.settled() and Engine.get_process_frames() > 5:
+			folk_t += 1
+			if folk_t % 15 == 1:
+				_people()
+			if folk.size() >= 4 or folk_t > 400:
+				print("COSTS " + JSON.stringify(costs()))
+				get_tree().quit()
+		return
 	if run_mode == "census":
 		stream.update(dog.global_position)
 		if stream.settled() and Engine.get_process_frames() > 5:
@@ -512,6 +523,51 @@ func _climb() -> void:
 		print("CLIMB t=%d local=(%.1f, %.2f, %.1f) top=%.2f floor=%s" % [climb_t, p.x, p.y, p.z, climb_top, str(dog.is_on_floor())])
 	if climb_t > 900:
 		get_tree().quit()
+
+## Meshes and triangles of one node and everything under it.
+static func node_cost(n: Node) -> Array:
+	var meshes := 0
+	var tris := 0
+	var all := n.find_children("*", "GeometryInstance3D", true, false)
+	if n is GeometryInstance3D:
+		all.append(n)
+	for m in all:
+		var mesh: Mesh = null
+		var count := 1
+		if m is MeshInstance3D:
+			mesh = (m as MeshInstance3D).mesh
+		elif m is MultiMeshInstance3D and (m as MultiMeshInstance3D).multimesh:
+			mesh = (m as MultiMeshInstance3D).multimesh.mesh
+			count = (m as MultiMeshInstance3D).multimesh.instance_count
+		if mesh == null:
+			continue
+		meshes += 1
+		for si in mesh.get_surface_count():
+			var arr := mesh.surface_get_arrays(si)
+			var ix = arr[Mesh.ARRAY_INDEX]
+			tris += count * ((ix as PackedInt32Array).size() / 3 if ix != null and (ix as PackedInt32Array).size() > 0 else (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3)
+	return [meshes, tris]
+
+func costs() -> Dictionary:
+	var out := {"reactions": {}, "people": {}, "blocks": {}}
+	for k in reactors:
+		var kind: String = (k as String).split("_")[-1].rstrip("0123456789")
+		var c := node_cost(reactors[k])
+		out.reactions[kind] = c
+	for pe in people:
+		out.people[str(pe.role)] = node_cost(pe)
+	for b in stream.blocks:
+		if b.whole_ok:
+			var parts := {}
+			for ch in (b.whole as Node3D).get_children():
+				if ch is MeshInstance3D:
+					parts[str(ch.name)] = node_cost(ch)
+				elif str(ch.name) == "Critters":
+					parts["critters"] = node_cost(ch)
+			out.blocks["%s_%d_%d" % [b.kind, b.i, b.j]] = parts
+	out["dog"] = node_cost(dog)
+	out["world"] = node_cost(tw)
+	return out
 
 ## Triangles of everything shown, by owner (no culling: an upper bound of one pass).
 func census() -> Dictionary:
