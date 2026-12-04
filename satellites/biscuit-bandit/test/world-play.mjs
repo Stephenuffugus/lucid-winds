@@ -21,7 +21,8 @@ try {
   const shot = async (name) => { const f = `${SHOTS}/world-${name}.png`; await page.screenshot({ path: f }); return f; };
   const state = async () => (await q(page, 'state')) || {};
   const untilT = async (t1, during) => {
-    for (let i = 0; i < 4000; i++) { const s = await state(); if (s.t >= t1) return s; if (during) await during(s); else await frames(page, 1); }
+    // one look every 150 ms: polling the bridge hard makes the headless page close itself on this box
+    for (let i = 0; i < 4000; i++) { const s = await state(); if (s.t >= t1) return s; if (during) await during(s); await new Promise(r => setTimeout(r, 150)); }
     throw new Error('game time did not reach ' + t1);
   };
   const stickAt = (s) => (s.ui && s.ui.stick_home) ? [s.ui.stick_home[0] / s.ui.u, s.ui.stick_home[1] / s.ui.u, s.ui.stick_r / s.ui.u] : [W * 0.147, H * 0.69, 60];
