@@ -83,9 +83,10 @@ func _base(g: TownGeo) -> void:
 	_hills(g, W, E, N, Q)
 	if data.sectioned:
 		line = TownLine.build(self, data)
-		train = TownTrain.new()
-		train.setup(line, data.east_edge() + 90.0)
-		add_child.call_deferred(train)
+		if data.train:
+			train = TownTrain.new()
+			train.setup(line, data.east_edge() + 90.0)
+			add_child.call_deferred(train)
 
 const C_QUAY_WALL := Color(0.55, 0.52, 0.47)
 

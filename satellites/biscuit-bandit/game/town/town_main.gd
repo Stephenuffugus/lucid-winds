@@ -60,6 +60,7 @@ func _ready() -> void:
 	test_mode = args.get("test", "") == "1" or DisplayServer.get_name() == "headless"
 	data = TownData.new(int(args.get("n", "5")), int(args.get("seed", "4122")))
 	data.sectioned = str(args.get("sections", "1")) != "0"
+	data.train = str(args.get("train", "0")) == "1"
 	if args.has("fine"):
 		data.fine = Vector2i(-1, -1) if str(args["fine"]) == "0" else Vector2i(0, 0)
 	_env()

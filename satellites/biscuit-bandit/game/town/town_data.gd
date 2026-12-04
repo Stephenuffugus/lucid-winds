@@ -46,6 +46,8 @@ const SEC_NAMES := ["north", "south"]
 ## The sample block finished to intricate detail (evening step 5): the homes block
 ## where play starts. ON since steps 1 to 4 were proven; Vector2i(-1, -1) is off (page ?fine=0).
 var fine := Vector2i(0, 0)
+## The train over the viaduct: OFF until it has been looked at and reads as a train (page ?train=1).
+var train := false
 var funnels: Array = []       # [{"id", "kind", "pts": PackedVector3Array north mouth to south mouth, "len", "blocks": [north block, south block], "half": metres either side of the path}]
 
 func _init(size := 5, s := 4122) -> void:
