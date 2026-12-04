@@ -259,6 +259,7 @@ func _apply() -> void:
 ## call, culled when off screen). A replan only rebuilds the chunks whose blocks
 ## changed, one chunk per step, so the step never grows with the town.
 const SKY_CHUNK := 3
+const SKY_FAR := 420.0           # metres; the fog (density 0.0028) hides two thirds of a thing there
 
 func _build_sky() -> void:
 	var want := {}
@@ -293,6 +294,10 @@ func _build_chunk(jb: Dictionary) -> void:
 		mi.name = "Sky_%d_%d" % [key.x, key.y]
 		mi.material_override = StreetGeo.shared_mat()
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# beyond the fog a chunk is not drawn at all: the skyline's cost stops growing with the town
+		mi.visibility_range_end = SKY_FAR
+		mi.visibility_range_end_margin = 40.0
+		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		host.add_child(mi)
 		sky_chunks[key] = mi
 	var tris := 0

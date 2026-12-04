@@ -100,13 +100,11 @@ static func _homes(lod: int, g: TownGeo, rng: RandomNumberGenerator) -> Array:
 	for k in 12:
 		cols.append([HOME_WALLS[rng.randi() % HOME_WALLS.size()], HOME_ROOFS[rng.randi() % HOME_ROOFS.size()], DOORS[rng.randi() % DOORS.size()]])
 	if lod == FAR:
+		# one terrace box and one long roof a side (the colours of the first house)
 		out.append(func():
-			_patch(g, -24, 24, -15.5, -12.5, C_GRASS)
-			_patch(g, -24, 24, 12.5, 15.5, C_GRASS)
 			for face in [-1.0, 1.0]:
-				for k in 6:
-					var c: Array = cols[k + (6 if face > 0 else 0)]
-					_house(g, lod, -20.0 + k * 8.0, 8.0, face * 12.5, face, 8.0, 6.4, c[0], c[1], c[2]))
+				var c: Array = cols[6 if face > 0 else 0]
+				_house(g, lod, 0.0, 48.0, face * 12.5, face, 8.0, 6.4, c[0], c[1], c[2]))
 		return out
 	out.append(func():
 		_patch(g, -24, 24, -4.5, 4.5, C_GRASS.darkened(0.08))
@@ -140,6 +138,12 @@ static func _shops(lod: int, g: TownGeo, rng: RandomNumberGenerator) -> Array:
 	var cols := []
 	for k in 12:
 		cols.append([SHOP_WALLS[rng.randi() % SHOP_WALLS.size()], AWNINGS[rng.randi() % AWNINGS.size()], 9.5 + float(rng.randi() % 3) * 1.2])
+	if lod == FAR:
+		out.append(func():
+			for face in [-1.0, 1.0]:
+				var c: Array = cols[6 if face > 0 else 0]
+				_house(g, lod, 0.0, 48.0, face * 15.5, face, 11.0, 10.0, c[0], C_FLAT, DOORS[0], 0.0, true))
+		return out
 	for face in [-1.0, 1.0]:
 		for k in 6:
 			var c: Array = cols[k + (6 if face > 0 else 0)]
@@ -236,7 +240,8 @@ static func _park(lod: int, g: TownGeo, rng: RandomNumberGenerator) -> Array:
 			var p: Vector3 = t[0]
 			var r: float = t[1]
 			if lod == FAR:
-				g.sphere(r, p + Vector3(0, r + 1.4, 0), t[2], Vector3.ONE, 6, 3)
+				if trees.find(t) % 3 == 0:
+					g.sphere(r * 1.3, p + Vector3(0, r + 1.4, 0), t[2], Vector3.ONE, 6, 3)
 				continue
 			g.cyl(0.25, 2.2, p + Vector3(0, 1.1, 0), C_TRUNK, -1.0, 6)
 			g.sphere(r, p + Vector3(0, r + 1.5, 0), t[2], Vector3(1, 0.9, 1), 10 if lod == WHOLE else 7, 5 if lod == WHOLE else 3)
