@@ -77,6 +77,10 @@ The head joint is still 4 cm left of the centreline (the neck clamp); the mouth 
   body gone): **23/23 pass**. Mouth socket in the dog's frame (-0.044, 0.485, -0.508); the dog lane's
   carry proxies assume about (0, 0.5, -0.5).
   Run: `BB_SCRATCH=/tmp/biscuit-scratch-hero tools/check.sh 1 res://hero/show.tscn; BISCUIT_SCRATCH=/tmp/biscuit-scratch-hero node test/hero-rules.mjs`
+- **Against the dog lane's NEWEST head** (b7faa71db, 09:19, merged in a throwaway worktree, no conflicts):
+  their 29 rule tests pass with this body worn (30/30 with the worn check), and every proof move runs
+  (sprint 6.18 m/s "gallop"). Their mood brain sends `ear_alert` 0 most of the time, so the pricked ear will
+  usually show folded, popping up when curious; it also sends `roll` and `scratch`, which this body ignores.
 
 - `game/hero/proof.tscn`: the dog lane's real game (room, dog brain, chase camera, the loaf) with this body
   worn. `hero_proof {"do": "trot|sprint|turn|carry|carry_stand|drop|sit|bark|stand", "at": [x,y,z],
