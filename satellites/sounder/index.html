@@ -22,7 +22,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 #word .prev{flex-basis:100%;font-size:14px;color:var(--pencil);letter-spacing:.12em;margin-bottom:-2px}
 .tb{min-width:48px;min-height:48px;border-radius:10px;border:1px solid #fff3d655;background:#2a1a10aa;color:#fff3d6;font-size:14px;padding:0 10px;backdrop-filter:blur(2px)}
 .tb:active{transform:translateY(1px)}
-.win{height:100px;flex:0 0 auto;margin:0 0 8px}
+.win{height:128px;flex:0 0 auto;margin:2px 0 10px}
+#introcv{width:100%;height:190px;display:block;margin:4px 0 8px;border-radius:6px}
+.lead{font:17px/1.45 Georgia,"Times New Roman",serif;margin:6px 0 4px}
 #devl{font-size:12px;opacity:.75;letter-spacing:.04em}
 #pad.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#pad.three .k{min-height:66px;font-size:30px}#pad.three .k small{font-size:16px}
 .k.out{opacity:.35}
@@ -43,6 +45,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #msg{min-height:22px;font-size:15px;color:var(--pencil);line-height:1.35}
 #stamp{position:absolute;right:14px;bottom:30px;border:3px solid var(--red);color:var(--red);font-family:Georgia,serif;font-weight:700;font-size:20px;letter-spacing:.14em;padding:0 10px;transform:rotate(-8deg) scale(0);opacity:.85;border-radius:4px;transition:transform .2s cubic-bezier(.2,2,.5,1)}
 #stamp.on{transform:rotate(-8deg) scale(1)}
+.form:has(#stamp.on) #msg{padding-right:104px}
 #tapeSlot{height:62px;margin:12px -12px 0;flex:0 0 auto}
 .bench{flex:1;display:flex;flex-direction:column;justify-content:flex-end;min-height:0;padding-top:8px}
 .hint{color:#fff3d6;font-size:14px;text-align:center;min-height:20px;text-shadow:0 1px 2px #000c;margin-bottom:6px;line-height:1.35}
@@ -103,7 +106,7 @@ textarea{width:100%;min-height:96px;font:16px "Courier New",monospace;padding:8p
 .small a{color:var(--red)}
 :focus-visible{outline:3px solid #ffd98a;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){#stamp{transition:none}.k.no{animation:none}}
-@media (max-height:700px){#rx.many .hint{display:none}#rx.many #pad{gap:5px}.win{height:70px;margin:0 0 4px}.app.many .win{height:34px}#word{min-height:50px}.L b{height:34px;line-height:38px;font-size:26px}#tapeSlot{height:52px;margin-top:8px}.k{min-height:48px}#keyArea{min-height:96px}}
+@media (max-height:700px){#rx.many .hint{display:none}#rx.many #pad{gap:5px}.win{height:96px;margin:2px 0 8px}.app.many .win{height:34px}#word{min-height:50px}.L b{height:34px;line-height:38px;font-size:26px}#tapeSlot{height:52px;margin-top:8px}.k{min-height:48px}#keyArea{min-height:96px}}
 </style>
 </head>
 <body>
@@ -158,7 +161,11 @@ const pretty = c => c.replace(/\./g, '\u00b7').replace(/-/g, '\u2212');
 const DEV_LINE = 'In development';
 // a letter's shape in words a newcomer can act on: "a tap, then a hold", "three holds"
 const NUMW = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
-const shapeWords = c => { const w = [...c].map(e => e === '.' ? 'tap' : 'hold'); if (!w.length) return 'nothing'; if (w.every(v => v === w[0])) return NUMW[w.length] + ' ' + w[0] + (w.length > 1 ? 's' : ''); return w.map(v => 'a ' + v).join(', ').replace(/, (a \w+)$/, ', then $1'); };
+const shapeWords = c => { const w = [...c].map(e => e === '.' ? 'tap' : 'hold'); if (!w.length) return 'nothing'; if (w.every(v => v === w[0])) return NUMW[w.length] + ' ' + w[0] + (w.length > 1 ? 's' : '');
+  // runs said as one: "a tap, then four holds" rather than a list of five
+  const runs = []; for (const v of w) { const l = runs[runs.length - 1]; if (l && l.v === v) l.n++; else runs.push({ v, n: 1 }); }
+  const say = r => r.n === 1 ? 'a ' + r.v : NUMW[r.n] + ' ' + r.v + 's';
+  return runs.length === 1 ? say(runs[0]) : runs.slice(0, -1).map(say).join(', ') + ', then ' + say(runs[runs.length - 1]); };
 
 // ── save ──
 let P = { open: 0, done: {}, purse: 0, unit: 130, wpm: 15, snd: 'sounder', mute: false, story: {}, rxl: 0, rxh: [], txl: 0, txh: [] };
@@ -298,22 +305,22 @@ function startShift(n, quiet) {
     jobs = M.FIRST_DAY.map(j => Object.assign({}, j));
     if (st) jobs.push({ type: 'rx', w: st.text, story: st, choose: 3 });
   } else {
-    jobs = M.wordsFor(n, 6, rnd).map((w, i) => ({ type: i % 2 ? 'rx' : 'tx', w }));
+    // shifts 2 onward: a small day in the town, its new letters met one at a time at the key (M.DAYS)
+    jobs = M.dayJobs(n) || M.wordsFor(n, 6, rnd).map((w, i) => ({ type: i % 2 ? 'rx' : 'tx', w }));
     if (st) jobs.push({ type: 'rx', w: st.text, story: st });
   }
   run = { n, jobs, i: 0, pay: 0, firsts: 0, letters: 0, clean: 0, book: [] };
   if (n === 0) nextJob(); else showIntro(n);
 }
+// the day a shift falls on: the first is a Monday in June 1890, one shift a day; the last two are night shifts
+const DAYS_W = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const dayName = i => { const d = new Date(Date.UTC(1890, 5, 2 + i)); return DAYS_W[d.getUTCDay()] + ' ' + d.getUTCDate() + ' June' + (i >= 11 ? ', night' : ''); };
 function showIntro(n) {
-  const add = M.SHIFTS[n].add.split('');
-  const intro = n === 0 ? '<p>Five letters to start. Tap each one to hear it. A dash is three dots long.</p>' :
-    n >= 11 ? '<p>Night shift. Numbers count their dots: 1 has one, 5 has five, 6 starts again with a dash.</p>' :
-    '<p>Two new letters on the line today. Tap each one to hear it. You will send them in a word straight away.</p>';
-  card('<h2>Shift ' + (n + 1) + (M.SHIFTS[n].name ? ' · ' + M.SHIFTS[n].name : '') + '</h2>' + intro +
-    '<div class="chart" style="grid-template-columns:repeat(' + Math.min(3, add.length) + ',minmax(0,1fr))">' +
-    add.map(c => '<button data-c="' + esc(c) + '">' + esc(c) + ' <span>' + pretty(C[c]) + '</span></button>').join('') + '</div>',
-    'Start the shift', () => { nextJob(); });
-  later(() => play(add[0]), 500);
+  // the shift opens on its people, not a chart: who is waiting and why, drawn on the line, and one short line.
+  // The new letters are met at the key itself, one at a time (M.DAYS); the card of learned letters stays one tap away.
+  const D = M.DAYS[n];
+  card('<h2>Shift ' + (n + 1) + ' \u00b7 ' + dayName(n) + '</h2><canvas id="introcv" aria-label="' + esc(D ? D.who.name + ' waiting on the line' : 'the line to Red Butte') + '"></canvas>' +
+    '<p class="lead">' + esc(D ? D.line : 'Red Butte is waiting.') + '</p>', 'To the key', () => { nextJob(); });
 }
 function nextJob() {
   stopAll();
@@ -392,7 +399,7 @@ function drawWord() {
     const done = i < job.pos, cur = i === job.pos;
     let hint = '';
     if (job.type === 'tx' && cur) hint = job.cur ? pretty(job.cur) : ((run.n === 0 || job.hinted[i] || (newL.includes(c) && !run.seenNew?.[c])) ? pretty(C[c]) : '');
-    if (job.type === 'rx' && cur && job.choose && run.n === 0 && job.lmiss >= 2) hint = pretty(C[c]);
+    if (job.type === 'rx' && cur && job.choose && (run.n === 0 || newL.includes(c)) && job.lmiss >= 2) hint = pretty(C[c]);
     const shown = job.type === 'tx' || done || job.auto[i];
     return '<div class="L' + (cur ? ' cur' : '') + (job.auto[i] ? ' auto' : '') + '"><b>' + (shown ? esc(c) : cur ? '?' : '') + '</b><small>' + hint + '</small></div>';
   }).join('') + '</span>';
@@ -533,7 +540,7 @@ function keyUp(e) {
   if (!run.free) job.keyed.push({ a: now - d, b: now });
   const want = run.free ? null : job.w[job.pos];
   // the first day is forgiving; after it the key listens as closely as the player's own clean sending has earned
-  sender.lv = run.free || run.n === 0 ? 0 : (P.txl || 0);
+  sender.lv = run.free || run.n === 0 || job.teach ? 0 : (P.txl || 0); // a letter met for the first time is read kindly
   const res = sender.up(d, want);
   job.cur = sender.sofar(); tapeUnit = fist.unit;
   drawWord();
@@ -547,7 +554,7 @@ function letterDone(res, want) {
   const got = res.ok && want ? want : res.got;
   labels.push({ t: (job.curStart + lastMarkEnd()) / 2, ch: got || '?' });
   // under the strip, the true rhythm of the letter asked for, at the player's own pace, against what they made
-  if (!run.free && want && (run.n === 0 || !res.ok)) ghosts.push({ a: job.curStart, code: C[want], u: fist.unit, ok: res.ok });
+  if (!run.free && want && (run.n === 0 || job.teach || !res.ok)) ghosts.push({ a: job.curStart, code: C[want], u: fist.unit, ok: res.ok });
   job.cur = ''; job.curStart = null;
   if (!run.free) far.pend.push({ ch: (job.pos > 0 && job.w[job.pos - 1] === ' ' && far.text.length + far.pend.length ? ' ' : '') + (got || '?'), ok: res.ok, at: lastOff + WIRE_MS });
   if (run.free) {
@@ -657,7 +664,7 @@ function showLog() {
   stopAll(); job = null; run = null;
   // dated by shift: the first shift is a Monday in June 1890, one shift a day; the last two are night shifts
   const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const dateOf = i => { const d = new Date(Date.UTC(1890, 5, 2 + Math.min(i, 11))); return DAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' June' + (i >= 11 ? ', night' : ''); };
+  const dateOf = i => { const d = new Date(Date.UTC(1890, 5, 2 + i)); return DAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' June' + (i >= 11 ? ', night' : ''); };
   const tick = '<svg viewBox="0 0 14 12" aria-label="clean"><path d="M1.5 6.5 L5 10 L12.5 1.5" fill="none" stroke="#9b3324" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   $('shifts').innerHTML = M.SHIFTS.map((s, i) => {
     const d = P.done[i], later = i > P.open;
@@ -690,7 +697,7 @@ function resize() {
   sc.width = Math.round(W * dpr); sc.height = Math.round(H * dpr); still = null;
 }
 function rectOf(el) { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }
-function paintStill(tape) {
+function paintStill(tape, win) {
   // the parts that do not move, painted once per layout
   const c = document.createElement('canvas'); c.width = sc.width; c.height = sc.height;
   const g = c.getContext('2d'); g.scale(dpr, dpr);
@@ -698,42 +705,13 @@ function paintStill(tape) {
   // wall: plank boards, warm and dim
   g.fillStyle = '#3b2617'; g.fillRect(0, 0, W, deskY);
   for (let px = -10; px < W; px += 46) { g.fillStyle = (px / 46) % 2 ? '#41291a' : '#3a2416'; g.fillRect(px, 0, 44, deskY); g.fillStyle = '#26170d'; g.fillRect(px + 44, 0, 2, deskY); }
-  // the window, high on the wall, the sun low in it
-  const wx = W * 0.08, ww = W * 0.84, wy = 4, wh = Math.max(110, deskY * 0.62);
-  const sky = g.createLinearGradient(0, wy, 0, wy + wh);
-  sky.addColorStop(0, '#7f97bb'); sky.addColorStop(0.55, '#e9b77b'); sky.addColorStop(0.8, '#f5cf8e'); sky.addColorStop(1, '#c98b54');
-  g.fillStyle = sky; g.fillRect(wx, wy, ww, wh);
-  const hz = wy + wh * 0.8;
-  // sun
-  const sun = g.createRadialGradient(wx + ww * 0.78, hz - wh * 0.08, 2, wx + ww * 0.78, hz - wh * 0.08, wh * 0.5);
-  sun.addColorStop(0, 'rgba(255,240,200,1)'); sun.addColorStop(0.08, 'rgba(255,226,160,.9)'); sun.addColorStop(0.3, 'rgba(255,200,120,.25)'); sun.addColorStop(1, 'rgba(255,200,120,0)');
-  g.save(); g.beginPath(); g.rect(wx, wy, ww, wh); g.clip();
-  g.fillStyle = sun; g.fillRect(wx, wy, ww, wh);
-  // prairie, far hills
-  g.fillStyle = '#9a7752'; g.beginPath(); g.moveTo(wx, hz);
-  for (let i = 0; i <= 20; i++) g.lineTo(wx + ww * i / 20, hz - 4 - Math.sin(i * 1.3) * 3 - Math.sin(i * 0.4) * 5);
-  g.lineTo(wx + ww, wy + wh); g.lineTo(wx, wy + wh); g.fill();
-  g.fillStyle = '#7a5a3b'; g.fillRect(wx, hz + 6, ww, wy + wh - hz);
-  // the line's poles, going off toward the horizon at the left
-  const vx = wx + ww * 0.12, vy = hz - 2;
-  let prev = null;
-  for (let k = 0; k < 7; k++) {
-    const f = Math.pow(0.62, k);
-    const px = vx + (wx + ww * 0.95 - vx) * f, base = vy + (wy + wh + 10 - vy) * f, top = base - (wh * 0.95) * f;
-    g.strokeStyle = '#3a2618'; g.lineWidth = Math.max(1, 7 * f); g.beginPath(); g.moveTo(px, base); g.lineTo(px, top); g.stroke();
-    g.lineWidth = Math.max(0.8, 4 * f); g.beginPath(); g.moveTo(px - 26 * f, top + 6 * f); g.lineTo(px + 26 * f, top + 6 * f); g.stroke();
-    const ins = [-20, -8, 8, 20].map(o => [px + o * f, top + 4 * f]);
-    if (prev) {
-      g.strokeStyle = 'rgba(40,26,16,.8)'; g.lineWidth = 0.8;
-      for (let i = 0; i < 4; i++) { const a = prev[i], b = ins[i]; g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 9 * f + 2, b[0], b[1]); g.stroke(); }
-    }
-    prev = ins;
+  // the window is the line strip itself: no other window on the wall, the strip framed in oak with a sill under it
+  if (win && win.h > 0) {
+    g.fillStyle = '#6b4428'; g.fillRect(win.x - 7, win.y - 7, win.w + 14, win.h + 14);
+    g.fillStyle = '#4a2c18'; g.fillRect(win.x - 3, win.y - 3, win.w + 6, win.h + 6);
+    g.fillStyle = '#7a4f2f'; g.fillRect(win.x - 12, win.y + win.h + 5, win.w + 24, 6);
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(win.x - 12, win.y + win.h + 11, win.w + 24, 3);
   }
-  g.restore();
-  // window frame and mullions
-  g.strokeStyle = '#6b4428'; g.lineWidth = 9; g.strokeRect(wx, wy, ww, wh);
-  g.lineWidth = 5; g.beginPath(); g.moveTo(wx + ww / 2, wy); g.lineTo(wx + ww / 2, wy + wh); g.moveTo(wx, wy + wh / 2); g.lineTo(wx + ww, wy + wh / 2); g.stroke();
-  g.fillStyle = '#7a4f2f'; g.fillRect(wx - 10, wy + wh + 2, ww + 20, 10);
   // the desk: oak, grain running left to right, the window light lying across it
   const dg = g.createLinearGradient(0, deskY, 0, H);
   dg.addColorStop(0, '#8a5a34'); dg.addColorStop(1, '#4e301b');
@@ -837,7 +815,7 @@ function drawKey(k) {
   if (k.icon) return;
   const now = performance.now();
   // while held on the first day: a ring fills round the knob, gold once the press is long enough to be a dash
-  if (pressed && downAt && run && (run.n === 0 || run.free)) {
+  if (pressed && downAt && run && (run.n === 0 || run.free || (job && job.teach))) {
     const held = now - downAt, full = fist.unit * 3, dash = held >= fist.unit * M.LEVELS[0].loDash;
     x.strokeStyle = dash ? '#ffd98a' : 'rgba(255,243,214,.8)'; x.lineWidth = 5;
     x.beginPath(); x.ellipse(cx, knobY, kr + 9, kr * 0.8 + 9, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, held / full)); x.stroke();
@@ -845,7 +823,7 @@ function drawKey(k) {
   }
   // the one thing to touch: a slow glow round the knob and a drawn hand, until the first letter is sent
   // and again whenever a first-day player has stood still at the key for eight seconds
-  if (!pressed && job && run && job.type === 'tx' && ((run.n === 0 && run.i < 2 && job.pos === 0) || (run.n === 0 && job.pos < job.w.length && !cardOpen() && now - Math.max(lastOff, job.t0 || 0) > 8000) || (run.free && !job.text && !job.cur))) {
+  if (!pressed && job && run && job.type === 'tx' && ((run.n === 0 && run.i < 2 && job.pos === 0) || (!run.free && job.teach && job.pos === 0 && !job.cur) || (!run.free && job.pos < job.w.length && !cardOpen() && now - Math.max(lastOff, job.t0 || 0) > 8000) || (run.free && !job.text && !job.cur))) {
     const p = RM ? 1 : (Math.sin(now / 320) + 1) / 2;
     x.strokeStyle = 'rgba(255,217,138,' + (0.35 + 0.5 * p) + ')'; x.lineWidth = 4;
     x.beginPath(); x.ellipse(cx, knobY, kr + 8 + 6 * p, kr * 0.8 + 8 + 6 * p, 0, 0, Math.PI * 2); x.stroke();
@@ -869,30 +847,37 @@ function wireAt(u, L) {
   const spans = L.poles + 1, sp = Math.min(spans - 1, Math.floor(u * spans)), v = u * spans - sp;
   return [L.x0 + (L.x1 - L.x0) * u, L.y + L.sag * 4 * v * (1 - v)];
 }
-function drawLine(r, now) {
+// the people on the line: Red Butte's operator (a green eyeshade, as telegraphers wore) and whoever is waiting today
+const OPER = { coat: '#2f3a52', hat: 'shade', prop: 'none' };
+const dayWho = () => run && !run.free && M.DAYS[run.n] ? M.DAYS[run.n].who : null;
+function drawLine(r, now, intro) {
   if (r.h < 24 || r.w < 200) return;
-  const compact = r.h < 60, s = Math.min(1.15, r.h / 100);
+  const compact = r.h < 60, s = Math.min(intro ? 1.5 : 1.15, r.h / 100), who = dayWho(), sky = who && who.sky || '';
   x.save();
   roundRect(r.x, r.y, r.w, r.h, 8); x.clip();
-  const sky = x.createLinearGradient(0, r.y, 0, r.y + r.h); sky.addColorStop(0, '#8ea6c4'); sky.addColorStop(0.7, '#efc58d'); sky.addColorStop(1, '#d9a36a');
-  x.fillStyle = sky; x.fillRect(r.x, r.y, r.w, r.h);
+  // the sky of the day: a June afternoon, a storm coming, snow, or night
+  const SK = { storm: ['#59606e', '#8d8a84', '#a08a6a'], snow: ['#9fb0c4', '#dfe4ea', '#eef0f2'], night: ['#0e1830', '#26365a', '#3a3a52'] }[sky] || ['#8ea6c4', '#efc58d', '#d9a36a'];
+  const sk = x.createLinearGradient(0, r.y, 0, r.y + r.h); sk.addColorStop(0, SK[0]); sk.addColorStop(0.7, SK[1]); sk.addColorStop(1, SK[2]);
+  x.fillStyle = sk; x.fillRect(r.x, r.y, r.w, r.h);
+  if (sky === 'night') { x.fillStyle = '#fff6d8'; let q = 11; for (let i = 0; i < 26; i++) { q = (q * 16807) % 2147483647; const sx = r.x + (q % 1000) / 1000 * r.w; q = (q * 16807) % 2147483647; x.fillRect(sx, r.y + (q % 1000) / 1000 * r.h * 0.5, 1.4, 1.4); } }
+  if (sky === 'storm') { x.fillStyle = 'rgba(40,44,56,.55)'; for (let i = 0; i < 5; i++) { x.beginPath(); x.ellipse(r.x + r.w * (0.1 + i * 0.12), r.y + 10 + (i % 2) * 8, 46, 16, 0, 0, Math.PI * 2); x.fill(); } }
   const gy = r.y + r.h - (compact ? 6 : 22 * s);
-  x.fillStyle = '#8c6a45'; x.fillRect(r.x, gy, r.w, r.y + r.h - gy);
+  x.fillStyle = sky === 'snow' ? '#e9ecef' : sky === 'night' ? '#2c2a30' : '#8c6a45'; x.fillRect(r.x, gy, r.w, r.y + r.h - gy);
   x.fillStyle = 'rgba(60,40,24,.35)'; x.fillRect(r.x, gy, r.w, 2);
-  const lx = r.x + 30 * s + 6, fx = r.x + r.w - 44 * s - 6;
-  const L = { x0: lx + 16 * s, x1: fx - 20 * s, y: gy - (compact ? 22 : 44 * s), sag: 5 * s, poles: Math.max(2, Math.round(r.w / 110)) };
+  const lx = r.x + 30 * s + 6, fx = r.x + r.w - 30 * s - 6;
+  const L = { x0: lx + 16 * s, x1: fx - 16 * s, y: gy - (compact ? 22 : 44 * s), sag: 5 * s, poles: Math.max(2, Math.round(r.w / 110)) };
   // poles
   for (let k = 1; k <= L.poles; k++) { const [px, py] = wireAt(k / (L.poles + 1), L); x.fillStyle = '#4a2f1c'; x.fillRect(px - 1.5 * s, py - 3, 3 * s, gy - py + 3); x.fillRect(px - 9 * s, py - 3, 18 * s, 2.5 * s); }
   // the wire
-  x.strokeStyle = 'rgba(42,29,20,.85)'; x.lineWidth = 1.4; x.beginPath();
+  x.strokeStyle = sky === 'night' ? 'rgba(200,200,220,.6)' : 'rgba(42,29,20,.85)'; x.lineWidth = 1.4; x.beginPath();
   for (let i = 0; i <= 80; i++) { const [px, py] = wireAt(i / 80, L); i ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke();
   // the stations
   station(lx, gy, s, false); station(fx, gy, s, true);
   // what is on the wire right now: every dot and dash as a bright mark, at its own length, running along it
   const live = [];
-  wire = wire.filter(g => { const back = g.b == null ? 0 : (now - g.b) / WIRE_MS; return back < 1.02; });
+  if (!intro) wire = wire.filter(g => { const back = g.b == null ? 0 : (now - g.b) / WIRE_MS; return back < 1.02; });
   x.lineCap = 'round';
-  for (const g of wire) {
+  for (const g of intro ? [] : wire) {
     let f = (now - g.a) / WIRE_MS, b = g.b == null ? 0 : (now - g.b) / WIRE_MS;
     if (f <= 0) continue; f = Math.min(1, f); b = Math.max(0, b);
     if (b >= f) continue;
@@ -903,26 +888,34 @@ function drawLine(r, now) {
   }
   x.shadowBlur = 0; x.lineCap = 'butt';
   // the far end's mood: listening while marks run toward it, a nod or a puzzled look as letters land, a wave at the end
-  while (far.pend.length && far.pend[0].at <= now) {
-    const l = far.pend.shift();
-    if (l.ok) far.text = far.text.filter(t => t.ok); // Red Butte strikes the wrong letter once the right one lands
-    far.text.push(l);
-    far.mood = l.done ? 'happy' : l.ok ? 'nod' : 'puzzled'; far.until = now + (l.done ? 2600 : l.ok ? 500 : 1800);
-    if (!l.ok) buzz(20);
+  if (!intro) {
+    while (far.pend.length && far.pend[0].at <= now) {
+      const l = far.pend.shift();
+      if (l.ok) far.text = far.text.filter(t => t.ok); // Red Butte strikes the wrong letter once the right one lands
+      far.text.push(l);
+      far.mood = l.done ? 'happy' : l.ok ? 'nod' : 'puzzled'; far.until = now + (l.done ? 2800 : l.ok ? 900 : 2000); far.from = now;
+      if (!l.ok) buzz(20);
+    }
+    if (now > far.until) far.mood = live.length ? 'listen' : far.keyUntil > now ? 'keying' : 'wait';
   }
-  if (now > far.until) far.mood = live.length ? 'listen' : far.keyUntil > now ? 'keying' : 'wait';
-  person(fx - 30 * s, gy, s, now);
-  // Red Butte's slip: the letters that have landed there, a wrong one in red
-  if (far.text.length && job && job.type === 'tx') {
+  // Red Butte's operator, large enough to read a face (72 px and more on a phone), and today's visitor beside him
+  const pk = compact ? s * 0.9 : Math.min(intro ? 1.9 : 1.6, (gy - r.y - 6) / 54);
+  const opx = fx - 30 * s;
+  if (who && who.at === 'far') person(opx - 30 * pk, gy, pk, now, far.mood === 'happy' && !intro ? 'happy' : 'wait', who, -1);
+  if (who && who.at === 'near') person(lx + 30 * s + 8 * pk, gy, pk, now, far.mood === 'happy' && !intro ? 'happy' : 'wait', who, 1);
+  person(opx, gy, pk, now, intro ? 'wait' : far.mood, OPER, -1);
+  // Red Butte's slip: the letters that have landed there, a wrong one in red, held up beside the operator
+  if (!intro && far.text.length && job && job.type === 'tx') {
     const txt = far.text.map(l => l.ch).join(''), fs = compact ? 13 : 16;
     x.font = '700 ' + fs + 'px "Courier New",monospace'; const tw = x.measureText(txt).width + 14;
-    const sx = Math.min(r.x + r.w - tw - 4, fx - tw / 2), sy = r.y + 4;
+    const left = who && who.at === 'far' ? opx - 44 * pk : opx - 14 * pk;
+    const sx = Math.max(r.x + 4, Math.min(r.x + r.w - tw - 4, left - tw)), sy = r.y + 6;
     x.fillStyle = '#f6ecd0'; x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 4; x.fillRect(sx, sy, tw, fs + 8); x.shadowBlur = 0;
     let px = sx + 7; x.textAlign = 'left';
     for (const l of far.text) { x.fillStyle = l.ok ? '#2a1d14' : '#9b3324'; x.fillText(l.ch, px, sy + fs + 1); px += x.measureText(l.ch).width; }
   }
   if (!compact) {
-    x.font = '12px Georgia,serif'; x.fillStyle = '#2a1d14'; x.textAlign = 'left'; x.fillText('Willow Creek (you)', r.x + 6, r.y + r.h - 6);
+    x.font = (intro ? 14 : 12) + 'px Georgia,serif'; x.fillStyle = sky === 'night' ? '#e8dcc0' : '#2a1d14'; x.textAlign = 'left'; x.fillText('Willow Creek (you)', r.x + 6, r.y + r.h - 6);
     x.textAlign = 'right'; x.fillText('Red Butte', r.x + r.w - 6, r.y + r.h - 6);
   }
   x.restore();
@@ -936,24 +929,67 @@ function station(cx, gy, s, isFar) {
   x.fillStyle = '#ffd98a'; x.fillRect(cx - 7 * s, gy - h + 8 * s, 14 * s, 10 * s);
   x.fillStyle = '#2a1d14'; x.fillRect(cx - 0.5, gy - h + 8 * s, 1, 10 * s);
 }
-function person(px, gy, s, now) {
-  // the operator at Red Butte, standing by the door: waits, leans in to listen, nods, looks puzzled, waves
-  const m = far.mood, k = s * 1.05;
-  const bob = m === 'nod' ? Math.sin((far.until - now) / 80) * 2 * k : 0, lean = m === 'listen' ? -3 * k : 0;
-  const hx = px + lean, hy = gy - 40 * k + bob;
-  x.strokeStyle = '#2a1d14'; x.lineWidth = 3 * k; x.lineCap = 'round';
-  x.beginPath(); x.moveTo(px - 3 * k, gy); x.lineTo(px - 2 * k, gy - 14 * k); x.moveTo(px + 3 * k, gy); x.lineTo(px + 2 * k, gy - 14 * k); x.stroke();
-  x.fillStyle = '#2f3a52'; roundRect(px - 7 * k, gy - 32 * k, 14 * k, 19 * k, 4 * k); x.fill();
-  // arms
-  x.strokeStyle = '#2f3a52'; x.lineWidth = 3.4 * k; x.beginPath();
-  if (m === 'happy') { const w = Math.sin(now / 120) * 4 * k; x.moveTo(px + 6 * k, gy - 29 * k); x.lineTo(px + 13 * k + w, gy - 46 * k); x.moveTo(px - 6 * k, gy - 29 * k); x.lineTo(px - 13 * k - w, gy - 46 * k); }
-  else if (m === 'keying') { const d = sounderDown ? 3 * k : 0; x.moveTo(px - 6 * k, gy - 29 * k); x.lineTo(px - 14 * k, gy - 20 * k + d); x.moveTo(px + 6 * k, gy - 29 * k); x.lineTo(px + 8 * k, gy - 16 * k); }
-  else if (m === 'puzzled') { x.moveTo(px - 6 * k, gy - 29 * k); x.lineTo(px - 9 * k, gy - 16 * k); x.moveTo(px + 6 * k, gy - 29 * k); x.lineTo(px + 7 * k, gy - 38 * k); }
-  else { x.moveTo(px - 6 * k, gy - 29 * k); x.lineTo(px - 8 * k, gy - 16 * k); x.moveTo(px + 6 * k, gy - 29 * k); x.lineTo(px + 8 * k, gy - 16 * k); }
-  x.stroke(); x.lineCap = 'butt';
-  x.fillStyle = '#e8bf94'; x.beginPath(); x.arc(hx, hy, 6.5 * k, 0, Math.PI * 2); x.fill();
-  x.fillStyle = '#3a2416'; x.fillRect(hx - 8 * k, hy - 7 * k, 16 * k, 3 * k); x.fillRect(hx - 5 * k, hy - 12 * k, 10 * k, 6 * k); // a hat
-  if (m === 'puzzled') { x.fillStyle = '#9b3324'; x.font = '700 ' + Math.round(18 * k) + 'px Georgia,serif'; x.textAlign = 'center'; x.fillText('?', hx + 12 * k, hy - 10 * k); }
+function person(px, gy, k, now, m, look, face) {
+  // a figure about 54 units tall, feet at gy: waits, leans in to listen, nods twice, tilts the head and scratches it
+  // with a red question mark, or waves one arm high. look: coat colour, hat (shade, bowler, cap, bonnet, straw, none)
+  // and a thing held (bag, book, apron, shovel)
+  look = look || OPER; face = face || -1;
+  const t = m === 'nod' || m === 'puzzled' || m === 'happy' ? Math.max(0, now - (far.from || now)) : 0;
+  const nodY = m === 'nod' && !RM ? Math.abs(Math.sin(Math.min(1, t / 900) * Math.PI * 2)) * 4 * k : 0;
+  const tilt = m === 'puzzled' ? 0.3 : m === 'listen' ? -0.2 : 0;
+  const sh = gy - 32 * k, neckY = gy - 35 * k, skin = '#e8bf94', dress = look.hat === 'bonnet';
+  x.save(); x.lineCap = 'round'; x.lineJoin = 'round';
+  // legs and boots
+  if (!dress) { x.strokeStyle = '#26242a'; x.lineWidth = 4 * k; x.beginPath(); x.moveTo(px - 3 * k, gy - 1 * k); x.lineTo(px - 2.6 * k, gy - 15 * k); x.moveTo(px + 3 * k, gy - 1 * k); x.lineTo(px + 2.6 * k, gy - 15 * k); x.stroke(); }
+  x.fillStyle = '#1a1412'; x.beginPath(); x.ellipse(px - 3.6 * k, gy - 0.6 * k, 3 * k, 1.5 * k, 0, 0, Math.PI * 2); x.ellipse(px + 3.6 * k, gy - 0.6 * k, 3 * k, 1.5 * k, 0, 0, Math.PI * 2); x.fill();
+  // coat (or a long dress) with a white collar
+  x.fillStyle = look.coat; x.beginPath();
+  if (dress) { x.moveTo(px - 7 * k, sh); x.lineTo(px + 7 * k, sh); x.lineTo(px + 11 * k, gy - 1.5 * k); x.lineTo(px - 11 * k, gy - 1.5 * k); }
+  else { x.moveTo(px - 8 * k, sh); x.lineTo(px + 8 * k, sh); x.lineTo(px + 8.5 * k, gy - 13 * k); x.lineTo(px - 8.5 * k, gy - 13 * k); }
+  x.closePath(); x.fill();
+  x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(px - 8 * k, sh, 2 * k, 18 * k);
+  x.fillStyle = '#f3ead6'; x.beginPath(); x.moveTo(px - 3.5 * k, sh); x.lineTo(px + 3.5 * k, sh); x.lineTo(px, sh + 6 * k); x.closePath(); x.fill();
+  if (look.prop === 'apron') { x.fillStyle = '#f6f0e2'; x.fillRect(px - 6 * k, sh + 6 * k, 12 * k, (dress ? 26 : 19) * k); }
+  // arms: from the shoulders, by mood
+  const L0 = [px - 8 * k, sh + 2 * k], R0 = [px + 8 * k, sh + 2 * k];
+  const hy0 = neckY - 7 * k + nodY;
+  let LH = [px - 10 * k, gy - 16 * k], RH = [px + 10 * k, gy - 16 * k], LE = null, RE = null;
+  if (m === 'happy') { const w = RM ? 0 : Math.sin(now / 110) * 6 * k; RE = [px + 15 * k, sh - 6 * k]; RH = [px + 15 * k + w, sh - 20 * k]; }
+  else if (m === 'puzzled') { RE = [px + 15 * k, sh - 3 * k]; RH = [px + 7 * k, hy0 - 6 * k]; }
+  else if (m === 'listen') { LE = [px - 15 * k, sh - 2 * k]; LH = [px - 8 * k, hy0 + 1 * k]; }
+  else if (m === 'keying') { const d = sounderDown ? 3 * k : 0; LH = [px - 14 * k, gy - 20 * k + d]; }
+  x.strokeStyle = look.coat; x.lineWidth = 4 * k;
+  for (const [a, e, h] of [[L0, LE, LH], [R0, RE, RH]]) { x.beginPath(); x.moveTo(a[0], a[1]); if (e) x.lineTo(e[0], e[1]); x.lineTo(h[0], h[1]); x.stroke(); }
+  x.fillStyle = skin; for (const h of [LH, RH]) { x.beginPath(); x.arc(h[0], h[1], 2.2 * k, 0, Math.PI * 2); x.fill(); }
+  if (look.prop === 'bag') { x.fillStyle = '#141010'; roundRect(LH[0] - 5 * k, LH[1] + 1 * k, 10 * k, 7 * k, 2 * k); x.fill(); x.strokeStyle = '#141010'; x.lineWidth = 1.2 * k; x.beginPath(); x.arc(LH[0], LH[1] + 1 * k, 2.5 * k, Math.PI, 0); x.stroke(); }
+  if (look.prop === 'book') { x.fillStyle = '#141010'; x.fillRect(LH[0] - 3 * k, LH[1] - 4 * k, 6 * k, 8 * k); x.fillStyle = '#c8a84b'; x.fillRect(LH[0] - 0.5 * k, LH[1] - 2.5 * k, 1 * k, 4 * k); }
+  if (look.prop === 'shovel') { x.strokeStyle = '#7a5a34'; x.lineWidth = 1.6 * k; x.beginPath(); x.moveTo(LH[0] - 2 * k, LH[1] - 12 * k); x.lineTo(LH[0] - 1 * k, gy - 4 * k); x.stroke(); x.fillStyle = '#8a8e92'; x.fillRect(LH[0] - 4 * k, gy - 6 * k, 6 * k, 6 * k); }
+  // the head, turned toward the wire, tilted when puzzled or listening, dipping in a nod
+  x.save(); x.translate(px, neckY + nodY); x.rotate(tilt * face * -1);
+  x.fillStyle = skin; x.fillRect(-1.8 * k, -2 * k, 3.6 * k, 3 * k);
+  const hc = -7.5 * k;
+  if (look.hat === 'bonnet') { x.fillStyle = look.coat; x.beginPath(); x.arc(0, hc, 9 * k, Math.PI * 0.95, Math.PI * 2.05); x.lineTo(8.6 * k, hc + 5 * k); x.lineTo(-8.6 * k, hc + 5 * k); x.closePath(); x.fill(); }
+  x.fillStyle = skin; x.beginPath(); x.arc(0, hc, 7 * k, 0, Math.PI * 2); x.fill();
+  x.fillStyle = look.hat === 'bonnet' ? '#7a4a2a' : '#3a2416'; x.beginPath(); x.arc(0, hc - 1.5 * k, 7 * k, Math.PI * 1.05, Math.PI * 1.95); x.fill(); // hair
+  // eyes look along the wire; brows; a mouth that says the mood
+  const ex = face * 1.2 * k, er = Math.max(0.9, 1 * k);
+  x.fillStyle = '#1a1412'; x.beginPath(); x.arc(ex - 2.7 * k, hc, er, 0, Math.PI * 2); x.arc(ex + 2.7 * k, hc, er, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = '#3a2416'; x.lineWidth = Math.max(1, 0.9 * k); x.beginPath();
+  const up = m === 'puzzled' ? 1.6 * k : 0;
+  x.moveTo(ex - 4.2 * k, hc - 2.6 * k); x.lineTo(ex - 1.4 * k, hc - 2.8 * k - up); x.moveTo(ex + 1.4 * k, hc - 2.8 * k); x.lineTo(ex + 4.2 * k, hc - 2.6 * k); x.stroke();
+  x.strokeStyle = '#7a3a2a'; x.lineWidth = Math.max(1, 1 * k); x.beginPath();
+  if (m === 'happy' || m === 'nod') x.arc(ex, hc + 2.2 * k, 2.6 * k, 0.15 * Math.PI, 0.85 * Math.PI);
+  else if (m === 'puzzled') x.arc(ex + 0.6 * k, hc + 3.8 * k, 1.1 * k, 0, Math.PI * 2);
+  else { x.moveTo(ex - 1.6 * k, hc + 3.6 * k); x.lineTo(ex + 1.6 * k, hc + 3.6 * k); }
+  x.stroke();
+  // hats
+  if (look.hat === 'shade') { x.fillStyle = '#3a2416'; x.fillRect(-7.4 * k, hc - 4.2 * k, 14.8 * k, 1.8 * k); x.fillStyle = 'rgba(46,140,84,.85)'; x.beginPath(); x.moveTo(-7.6 * k, hc - 4 * k); x.lineTo(7.6 * k, hc - 4 * k); x.lineTo(9.5 * k + face * 2 * k, hc - 1.2 * k); x.lineTo(-9.5 * k + face * 2 * k, hc - 1.2 * k); x.closePath(); x.fill(); }
+  if (look.hat === 'bowler') { x.fillStyle = '#16141a'; x.beginPath(); x.ellipse(0, hc - 5 * k, 9.5 * k, 1.8 * k, 0, 0, Math.PI * 2); x.fill(); x.beginPath(); x.arc(0, hc - 5.5 * k, 6 * k, Math.PI, 0); x.fill(); }
+  if (look.hat === 'cap') { x.fillStyle = '#4a4036'; x.beginPath(); x.arc(0, hc - 4 * k, 7.2 * k, Math.PI, 0); x.fill(); x.fillRect(face < 0 ? -11 * k : 0, hc - 4.6 * k, 11 * k, 2 * k); }
+  if (look.hat === 'straw') { x.fillStyle = '#d9b860'; x.beginPath(); x.ellipse(0, hc - 4.5 * k, 12 * k, 2.2 * k, 0, 0, Math.PI * 2); x.fill(); x.beginPath(); x.arc(0, hc - 5 * k, 5.6 * k, Math.PI, 0); x.fill(); x.fillStyle = '#8a3a2a'; x.fillRect(-5.6 * k, hc - 6.4 * k, 11.2 * k, 1.5 * k); }
+  x.restore();
+  if (m === 'puzzled') { x.fillStyle = '#9b3324'; x.font = '700 ' + Math.round(20 * k) + 'px Georgia,serif'; x.textAlign = 'center'; x.fillText('?', px + 17 * k, neckY - 4 * k); }
+  x.restore();
 }
 function brassBlock(a, b, w, h) { const g = x.createLinearGradient(a, 0, a + w, 0); g.addColorStop(0, '#7a5518'); g.addColorStop(0.5, '#f0cf7e'); g.addColorStop(1, '#7a5518'); x.fillStyle = g; x.fillRect(a, b, w, h); }
 function drawDesk(t, hint, now) {
@@ -970,6 +1006,9 @@ function drawDesk(t, hint, now) {
   drawSounder(W * 0.47, base, s * (rxOn ? 1 : 0.86));
   drawInk(W * 0.74, base, s);
   drawHook(W * 0.89, base, s);
+  // later days' things that sit in the gaps of this row: the cake (shift 11) and the bell (shift 12)
+  const own = thingsOwned().map(t => t.k);
+  for (const [k, fx] of [['cake', 0.295], ['bell', 0.64]]) if (own.includes(k) && THINGS[k]) { x.save(); x.translate(W * fx, base); x.scale(s * 0.85, s * 0.85); THINGS[k](now); x.restore(); }
 }
 function shiftMinutes() {
   // day shifts open at eight in the morning, night shifts at nine at night; each telegram takes about fifty minutes
@@ -1075,16 +1114,131 @@ function frame(now) {
   if (!W) return;
   const t = rectOf($('tapeSlot'));
   const key = $('tx').classList.contains('on') ? rectOf($('keyArea')) : null;
-  const sig = Math.round(t.y) + ':' + W + ':' + H;
-  if (!still || still.sig !== sig) { still = { c: paintStill(t), sig }; }
+  const wr = rectOf(document.querySelector('.win'));
+  const sig = Math.round(t.y) + ':' + Math.round(wr.y) + ':' + Math.round(wr.h) + ':' + W + ':' + H;
+  if (!still || still.sig !== sig) { still = { c: paintStill(t, wr), sig }; }
   x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(still.c, 0, 0);
   x.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (!$('logS').classList.contains('on')) {
     drawTape(t, now);
-    if (key && key.h > 0) drawKey(key);
-    if (job || run) drawLine(rectOf(document.querySelector('.win')), now);
+    if (key && key.h > 0) { drawThings(key, now); drawKey(key); }
+    if (job || run) drawLine(wr, now);
+    drawIntro(now);
     drawDesk(t, rectOf($('rx').classList.contains('on') ? $('rxhint') : $('txhint')), now);
   }
+}
+// ── the office grows: one thing arrives on the desk each shift (M.DAYS[n].thing), drawn beside the key in the window
+// light; none is a button. Today's new thing glows softly until the first message of the shift is through. ──
+const THING_AT = { lamp: [0, 0], glass: [0, 1], coffee: [0, 2], map: [0, 3], photo: [1, 0], honey: [1, 1], lantern: [1, 2], spike: [1, 3] };
+const THING_ROW = { cake: 1, bell: 1 }; // drawn in the desk row (drawDesk), not beside the key
+function thingsOwned() {
+  const upto = run && !run.free ? run.n : P.open;
+  const out = [];
+  for (let i = 1; i <= upto && i < M.DAYS.length; i++) if (M.DAYS[i] && (THING_AT[M.DAYS[i].thing] || THING_ROW[M.DAYS[i].thing])) out.push({ k: M.DAYS[i].thing, n: i });
+  return out;
+}
+function drawThings(k, now) {
+  const bw = Math.min(k.w * 0.62, 240), fw = (k.w - bw) / 2 - 4;
+  if (fw < 34) return;
+  const rows = Math.max(1, Math.min(4, Math.floor(k.h / 50))), rh = k.h / rows, s = Math.min(1.15, fw / 62, rh / 54);
+  for (const t of thingsOwned()) {
+    if (!THING_AT[t.k]) continue;
+    const [side, row] = THING_AT[t.k]; if (row >= rows) continue;
+    const cx = side ? k.x + k.w - fw / 2 - 2 : k.x + fw / 2 + 2, base = k.y + rh * (row + 1) - 6 * s;
+    if (run && !run.free && t.n === run.n && run.i < 2) {
+      const p = RM ? 0.6 : (Math.sin(now / 400) + 1) / 2, gl = x.createRadialGradient(cx, base - 20 * s, 2, cx, base - 20 * s, 36 * s);
+      gl.addColorStop(0, 'rgba(255,217,138,' + (0.25 + 0.25 * p) + ')'); gl.addColorStop(1, 'rgba(255,217,138,0)'); x.fillStyle = gl; x.fillRect(cx - 40 * s, base - 60 * s, 80 * s, 70 * s);
+    }
+    x.save(); x.translate(cx, base); x.scale(s, s); THINGS[t.k](now); x.restore();
+  }
+}
+function shadowOn(b) { x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = b || 8; x.shadowOffsetX = 4; x.shadowOffsetY = 3; }
+function shadowOff() { x.shadowColor = 'transparent'; x.shadowBlur = 0; x.shadowOffsetX = 0; x.shadowOffsetY = 0; }
+const THINGS = {
+  lamp(now) { // an oil lamp: brass foot, glass font of oil, a tall chimney, the flame lit
+    x.save(); shadowOn(); brassBlockC(-12, -6, 24, 6); x.restore();
+    x.fillStyle = 'rgba(200,170,90,.55)'; x.beginPath(); x.ellipse(0, -16, 12, 10, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = 'rgba(150,100,30,.6)'; x.beginPath(); x.ellipse(0, -13, 10, 6, 0, 0, Math.PI); x.fill();
+    brassBlockC(-6, -30, 12, 5);
+    const f = RM ? 1 : 1 + Math.sin(now / 90) * 0.06;
+    const gl = x.createRadialGradient(0, -40, 1, 0, -40, 30); gl.addColorStop(0, 'rgba(255,230,160,.55)'); gl.addColorStop(1, 'rgba(255,200,120,0)'); x.fillStyle = gl; x.fillRect(-30, -70, 60, 60);
+    x.fillStyle = '#ffd98a'; x.beginPath(); x.ellipse(0, -38, 3 * f, 6 * f, 0, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(-5, -31); x.quadraticCurveTo(-9, -40, -4, -46); x.lineTo(-4, -58); x.moveTo(5, -31); x.quadraticCurveTo(9, -40, 4, -46); x.lineTo(4, -58); x.stroke();
+  },
+  glass(now) { // a barometer in a round walnut case on a stand, its needle swung toward storm
+    x.save(); shadowOn(); x.fillStyle = '#4a2c18'; x.fillRect(-10, -4, 20, 4); x.fillRect(-3, -14, 6, 10);
+    x.fillStyle = '#6b4428'; x.beginPath(); x.arc(0, -28, 16, 0, Math.PI * 2); x.fill(); x.restore();
+    x.strokeStyle = '#d9a441'; x.lineWidth = 1.4; x.beginPath(); x.arc(0, -28, 13.5, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = '#f3ead6'; x.beginPath(); x.arc(0, -28, 12.5, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#2a1d14'; x.lineWidth = 0.8; for (let i = -4; i <= 4; i++) { const a = i * 0.32 - Math.PI / 2; x.beginPath(); x.moveTo(Math.cos(a) * 9, -28 + Math.sin(a) * 9); x.lineTo(Math.cos(a) * 11.5, -28 + Math.sin(a) * 11.5); x.stroke(); }
+    const sway = RM ? 0 : Math.sin(now / 1300) * 0.04, a = -Math.PI / 2 - 1.05 + sway;
+    x.strokeStyle = '#1f2f5a'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(0, -28); x.lineTo(Math.cos(a) * 10, -28 + Math.sin(a) * 10); x.stroke();
+    x.fillStyle = '#9b3324'; x.font = '6px Georgia,serif'; x.textAlign = 'center'; x.fillText('STORM', -5, -20.5);
+  },
+  coffee() { // a speckled enamel coffee pot and a tin cup, for the long night
+    x.save(); shadowOn(); x.fillStyle = '#4c6a86'; x.beginPath(); x.moveTo(-12, 0); x.lineTo(-9, -30); x.lineTo(5, -30); x.lineTo(8, 0); x.closePath(); x.fill(); x.restore();
+    x.fillStyle = '#3a546c'; x.beginPath(); x.ellipse(-2, -31, 8, 3, 0, 0, Math.PI * 2); x.fill(); x.fillStyle = '#1e2a36'; x.beginPath(); x.arc(-2, -34, 2.4, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#4c6a86'; x.lineWidth = 3; x.beginPath(); x.moveTo(-10, -22); x.lineTo(-17, -30); x.stroke(); x.beginPath(); x.arc(9, -16, 6, -Math.PI / 2, Math.PI / 2); x.stroke();
+    x.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 10; i++) x.fillRect(-8 + (i * 37 % 13), -26 + (i * 23 % 24), 1, 1);
+    x.save(); shadowOn(4); x.fillStyle = '#a8aeb4'; x.fillRect(14, -10, 10, 10); x.restore(); x.fillStyle = '#2a1a10'; x.fillRect(15, -10, 8, 2);
+    x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1; x.beginPath(); x.moveTo(19, -13); x.quadraticCurveTo(16, -18, 20, -23); x.stroke();
+  },
+  map() { // the line's map, unfolded flat: the wire from Willow Creek to Red Butte and the stations west, Red Butte inked red
+    x.save(); shadowOn(6); x.fillStyle = '#eadcb4'; x.beginPath(); x.moveTo(-28, -4); x.lineTo(28, -4); x.lineTo(24, -30); x.lineTo(-24, -30); x.closePath(); x.fill(); x.restore();
+    x.strokeStyle = 'rgba(120,100,70,.5)'; x.lineWidth = 0.8; x.beginPath(); x.moveTo(0, -4); x.lineTo(0, -30); x.moveTo(-26, -17); x.lineTo(26, -17); x.stroke();
+    x.strokeStyle = '#2a1d14'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(-20, -10); x.lineTo(-6, -16); x.lineTo(8, -14); x.lineTo(20, -24); x.stroke();
+    for (const [px, py, c] of [[-20, -10, '#2a1d14'], [-6, -16, '#2a1d14'], [8, -14, '#9b3324'], [20, -24, '#2a1d14']]) { x.fillStyle = c; x.beginPath(); x.arc(px, py, c === '#9b3324' ? 2.6 : 1.7, 0, Math.PI * 2); x.fill(); }
+  },
+  photo() { // a photograph in a standing frame: the two of them, sepia
+    x.save(); shadowOn(); x.fillStyle = '#3a2213'; x.fillRect(-15, -40, 30, 38); x.restore();
+    x.fillStyle = '#d9a441'; x.fillRect(-12.5, -37.5, 25, 33);
+    const sp = x.createLinearGradient(0, -36, 0, -6); sp.addColorStop(0, '#c9ad80'); sp.addColorStop(1, '#8a6a46'); x.fillStyle = sp; x.fillRect(-11, -36, 22, 30);
+    x.fillStyle = '#4a3420'; x.beginPath(); x.arc(-4.5, -25, 3, 0, Math.PI * 2); x.arc(4.5, -26, 3.2, 0, Math.PI * 2); x.fill();
+    x.fillRect(-8, -22, 7, 16); x.fillRect(1.2, -23, 7, 17);
+    x.fillStyle = '#3a2213'; x.beginPath(); x.moveTo(-6, -2); x.lineTo(-10, 0); x.lineTo(-4, 0); x.fill();
+  },
+  honey() { // a jar of honey with a cloth tied over the lid: one of the baker's six
+    x.save(); shadowOn(); const g = x.createLinearGradient(-11, 0, 11, 0); g.addColorStop(0, '#9a5a10'); g.addColorStop(0.4, '#e6a638'); g.addColorStop(1, '#8a4c0c'); x.fillStyle = g; roundRect(-11, -26, 22, 26, 4); x.fill(); x.restore();
+    x.fillStyle = '#f3ead6'; x.beginPath(); x.moveTo(-13, -26); x.lineTo(13, -26); x.lineTo(10, -32); x.lineTo(-10, -32); x.closePath(); x.fill();
+    x.strokeStyle = '#9b3324'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(-11, -27); x.lineTo(11, -27); x.stroke();
+    x.fillStyle = '#efe1bb'; x.fillRect(-7, -18, 14, 8); x.fillStyle = '#2a1d14'; x.fillRect(-5, -15, 10, 1.2);
+    x.fillStyle = 'rgba(255,240,200,.5)'; x.fillRect(-8, -23, 2, 18);
+  },
+  lantern(now) { // a railroad lantern: wire guards, a red globe, a bail handle; lit for the storm
+    x.save(); shadowOn(); x.fillStyle = '#2c2c30'; x.fillRect(-11, -6, 22, 6); x.fillRect(-8, -40, 16, 5); x.restore();
+    const f = RM ? 1 : 0.85 + Math.sin(now / 120) * 0.08;
+    const gl = x.createRadialGradient(0, -20, 1, 0, -20, 26); gl.addColorStop(0, 'rgba(255,90,60,' + 0.45 * f + ')'); gl.addColorStop(1, 'rgba(255,90,60,0)'); x.fillStyle = gl; x.fillRect(-26, -46, 52, 46);
+    x.fillStyle = '#c0392b'; x.beginPath(); x.ellipse(0, -20, 9, 13, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = 'rgba(255,220,180,.6)'; x.beginPath(); x.ellipse(-3, -24, 2, 5, 0, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#2c2c30'; x.lineWidth = 1.3; for (const o of [-10, 0, 10]) { x.beginPath(); x.moveTo(o * 0.9, -6); x.quadraticCurveTo(o * 1.3, -20, o * 0.8, -35); x.stroke(); }
+    x.beginPath(); x.arc(0, -44, 9, Math.PI * 1.05, Math.PI * 1.95); x.stroke();
+  },
+  cake() { // a slice of the wedding cake on a plate, a cherry on top: the baker's thanks
+    x.save(); shadowOn(5); x.fillStyle = '#f3ead6'; x.beginPath(); x.ellipse(0, -3, 20, 5, 0, 0, Math.PI * 2); x.fill(); x.restore();
+    x.fillStyle = '#e8d2a0'; x.beginPath(); x.moveTo(-12, -6); x.lineTo(12, -6); x.lineTo(8, -20); x.lineTo(-14, -20); x.closePath(); x.fill();
+    x.fillStyle = '#fbf6ea'; x.fillRect(-14, -23, 22, 4); x.fillStyle = '#c89a5a'; x.fillRect(-12, -14, 22, 2);
+    x.fillStyle = '#9b2324'; x.beginPath(); x.arc(-3, -26, 3, 0, Math.PI * 2); x.fill();
+  },
+  bell() { // a brass hand bell with a turned wooden handle, for the guests' arrival
+    x.save(); shadowOn(6); const g = x.createLinearGradient(-12, 0, 12, 0); g.addColorStop(0, '#7a5518'); g.addColorStop(0.45, '#f0cf7e'); g.addColorStop(1, '#7a5518'); x.fillStyle = g;
+    x.beginPath(); x.moveTo(-13, -2); x.quadraticCurveTo(-11, -8, -8, -18); x.quadraticCurveTo(0, -24, 8, -18); x.quadraticCurveTo(11, -8, 13, -2); x.closePath(); x.fill(); x.restore();
+    x.fillStyle = '#5a3720'; x.fillRect(-2.5, -34, 5, 12); x.beginPath(); x.arc(0, -35, 3.5, 0, Math.PI * 2); x.fill();
+  },
+  spike() { // a railroad spike from the diggers, kept as a paperweight on the day's forms
+    x.save(); shadowOn(5); x.fillStyle = '#eadcb4'; x.fillRect(-24, -10, 40, 9); x.restore();
+    x.save(); x.translate(0, -12); x.rotate(-0.12); shadowOn(4); x.fillStyle = '#4a4c50'; x.fillRect(-20, -3, 34, 6); x.beginPath(); x.moveTo(14, -3); x.lineTo(22, 0); x.lineTo(14, 3); x.fill();
+    x.fillStyle = '#35373a'; x.fillRect(-24, -5, 6, 10); x.fillRect(-26, -5, 4, 4); shadowOff(); x.fillStyle = 'rgba(255,255,255,.2)'; x.fillRect(-18, -2.5, 30, 1.2); x.restore();
+  }
+};
+function brassBlockC(a, b, w, h) { const g = x.createLinearGradient(a, 0, a + w, 0); g.addColorStop(0, '#7a5518'); g.addColorStop(0.5, '#f0cf7e'); g.addColorStop(1, '#7a5518'); x.fillStyle = g; x.fillRect(a, b, w, h); }
+function drawIntro(now) {
+  // the shift's opening picture: the line, Red Butte's operator, and who is waiting today, drawn into the intro card
+  const c = $('introcv'); if (!c || !cardOpen()) return;
+  const r = c.getBoundingClientRect(); if (!r.width) return;
+  const d = dpr, cw = Math.round(r.width * d), ch = Math.round(r.height * d);
+  if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+  const keep = x; x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, r.width, r.height);
+  try { drawLine({ x: 1, y: 1, w: r.width - 2, h: r.height - 2 }, now, true); } finally { x = keep; }
 }
 function drawTitle() {
   // the name as the register would print it: S O U N D E R in Morse on a strip of tape, the letters pencilled beneath
@@ -1115,7 +1269,7 @@ requestAnimationFrame(frame);
 // a new phone opens on the key with Red Butte waiting; a returning player opens on the day book
 if (!P.done[0] && !P.open) startShift(0, true); else showLog();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js?v=20261130a').catch(() => {}); });
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js?v=20261203a').catch(() => {}); });
 }
 // the app icon, drawn by the scene's own key and tape code (tools/icons.mjs calls this)
 window.SOUNDER_ICON = function (S, mask) {

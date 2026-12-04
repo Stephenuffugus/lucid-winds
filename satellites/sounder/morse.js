@@ -297,8 +297,18 @@
     if (!p.length) return null;
     if (want) {
       r = judge(p, want, f.unit, this.lv);
-      if (r.ok) for (var i = 0; i < p.length; i++) f.learn(p[i], CODE[want][i]);
-      else p.forEach(function (ms) { f.press(ms); });
+      var learned = false, cw = CODE[want] || '', one = cw.length && cw.split('').every(function (c) { return c === cw[0]; });
+      if (r.ok) for (var i = 0; i < p.length; i++) f.learn(p[i], cw[i]);
+      // a letter of one kind (I S H, T M O) with the right number of even presses was the right SHAPE at the wrong
+      // scale: a hand slower or quicker than the fist remembers (a new day, a tired hand). Learn it as meant, so the
+      // fist follows the hand instead of reading every slow dot as a dash for ever (found by test/shifts.mjs: a
+      // 320 ms hand on a fist of 130 never got I through). Two real holds for I teach a long dot once; the next T,
+      // judged on its own, pulls it back. Only on the SECOND such miss of the same letter in a row (the first moves
+      // nothing), so one deliberate pair of holds for I does not move the fist at all.
+      else if (one && p.length === cw.length && Math.max.apply(null, p) < 2 * Math.min.apply(null, p)) {
+        if (this.missed === want) { for (var q = 0; q < p.length; q++) f.learn(p[q], cw[q]); learned = true; } // else: wait and see, learn nothing
+      } else p.forEach(function (ms) { f.press(ms); });
+      this.missed = r.ok || learned ? null : want;
     } else {
       var made = p.map(function (ms) { return f.press(ms); }).join('');
       r = { ok: !!REV[made], made: made, got: REV[made] || null };
@@ -306,6 +316,121 @@
     r.presses = p;
     return r;
   };
+
+  /* Shifts 2 onward, each a small day in the town (Dec 2026). The day opens on who is waiting and why (a picture and one
+     line, no chart); each new letter is met on its own at the key (the glow, the hand, the dot and dash ring, its
+     rhythm drawn at the player's pace) and used at once in a word of that day's news. Then the store, the farm or Red
+     Butte answers, one more message goes, and the shift's story telegram comes in last. Jobs: [type, word, why,
+     teach, choose]. Every word uses only letters known by that shift (test/shifts.mjs checks), except the night
+     shifts, whose numbers not yet met are pencilled in under the figure the first time.
+     who: the person in the picture, where (far = Red Butte, near = here), and how they look (coat, hat, a thing held).
+     thing: what arrives on the desk that day (drawn in index.html, none of them a button). */
+  var DAYS = [
+    null,
+    { who: { name: 'Mrs. Ames', at: 'far', coat: '#6b3a4a', hat: 'bonnet', prop: 'none' }, thing: 'lamp',
+      line: 'Mrs. Ames waits at Red Butte to hear the doctor got in.', jobs: [
+      ['tx', 'I', 'Mrs. Ames waits at Red Butte. First, a new letter.', 'I'],
+      ['tx', 'IN AT NINE', 'He came in on the nine train.'],
+      ['tx', 'R', 'Now Red Butte asks about the weather. A new letter.', 'R'],
+      ['tx', 'RAIN', 'Tell them it is raining here.'],
+      ['rx', 'NO RAIN', 'Red Butte answers.', '', 3],
+      ['tx', 'IRON TIRE', 'The smith wants an iron tire for a wagon.']] },
+    { who: { name: 'Nat', at: 'far', coat: '#5a4a2a', hat: 'cap', prop: 'none' }, thing: 'map',
+      line: 'Nat waits at Red Butte for Anne\'s answer. The whole line is listening.', jobs: [
+      ['tx', 'S', 'Nat waits at Red Butte. First, a new letter.', 'S'],
+      ['tx', 'IT IS SENT', 'Nat asks if his telegram went. Tell him.'],
+      ['tx', 'D', 'Another new letter.', 'D'],
+      ['tx', 'ANNE READ IT', 'Anne has read it.'],
+      ['rx', 'AND', 'Nat asks.', '', 3],
+      ['tx', 'SOON', 'Tell him: soon.']] },
+    { who: { name: 'the preacher', at: 'far', coat: '#1e1e24', hat: 'bowler', prop: 'book' }, thing: 'photo',
+      line: 'Anne said yes. The preacher at Red Butte waits to hear the plans.', jobs: [
+      ['tx', 'H', 'The preacher waits. First, a new letter.', 'H'],
+      ['tx', 'HER DRESS', 'Anne needs her dress from Red Butte.'],
+      ['tx', 'L', 'Another new letter.', 'L'],
+      ['tx', 'TEN LILIES', 'And ten lilies for the church.'],
+      ['rx', 'ALL SENT', 'Red Butte answers.', '', 3],
+      ['tx', 'HOTEL', 'Rooms at the hotel, for the guests.']] },
+    { who: { name: 'the store', at: 'far', coat: '#4a5a3a', hat: 'none', prop: 'apron' }, thing: 'honey',
+      line: 'The baker is making the wedding cake. Red Butte\'s store waits for the order.', jobs: [
+      ['tx', 'U', 'The store waits. First, a new letter.', 'U'],
+      ['tx', 'NUTS', 'The baker wants nuts for the cake.'],
+      ['tx', 'C', 'Another new letter.', 'C'],
+      ['tx', 'CHERRIES', 'And cherries for the top.'],
+      ['rx', 'CAN SEND', 'The store answers.', '', 3],
+      ['tx', 'ON NOON TRAIN', 'Put them on the noon train.']] },
+    { who: { name: 'a farmer', at: 'near', coat: '#6a4a2a', hat: 'straw', prop: 'none', sky: 'storm' }, thing: 'glass',
+      line: 'Red Butte sees dark clouds in the west. A farmer here waits for word.', jobs: [
+      ['tx', 'M', 'A farmer is at the window. First, a new letter.', 'M'],
+      ['tx', 'COME HOME', 'He wants his son home from Red Butte.'],
+      ['tx', 'W', 'Another new letter.', 'W'],
+      ['tx', 'WIND IN THE WEST', 'Tell Red Butte the wind here.'],
+      ['rx', 'MORE WIND', 'Red Butte answers.', '', 3],
+      ['tx', 'COWS IN', 'The farms bring their cows in.']] },
+    { who: { name: 'the conductor', at: 'far', coat: '#1e2a44', hat: 'cap', prop: 'none', sky: 'snow' }, thing: 'lantern',
+      line: 'The storm came in the night. The conductor at Red Butte waits to hear of the track.', jobs: [
+      ['tx', 'F', 'Red Butte waits. First, a new letter.', 'F'],
+      ['tx', 'FROST', 'Tell them: frost on the fields.'],
+      ['tx', 'G', 'Another new letter.', 'G'],
+      ['tx', 'GALE', 'And a gale still blowing.'],
+      ['rx', 'GO SLOW', 'Red Butte answers.', '', 3],
+      ['tx', 'WIRE IS GOOD', 'The wire still works. Say so.']] },
+    { who: { name: 'Anne', at: 'near', coat: '#7a4a5a', hat: 'bonnet', prop: 'none', sky: 'snow' }, thing: 'coffee',
+      line: 'Nat\'s train is stuck in the snow. Anne waits here at the window.', jobs: [
+      ['tx', 'Y', 'Anne waits at the window. First, a new letter.', 'Y'],
+      ['tx', 'ANY NEWS', 'Anne asks Red Butte for news.'],
+      ['tx', 'P', 'Another new letter.', 'P'],
+      ['tx', 'PLEASE', 'Please, she says.'],
+      ['rx', 'STAY PUT', 'Red Butte answers: the train must wait.', '', 3],
+      ['tx', 'SEND SOUP', 'The hotel asks Red Butte to take soup to the train.']] },
+    { who: { name: 'Dr. Ames', at: 'far', coat: '#1e1e24', hat: 'bowler', prop: 'bag', sky: 'snow' }, thing: 'spike',
+      line: 'A baby is coming at the Dunn farm. The doctor is at Red Butte.', jobs: [
+      ['tx', 'B', 'The doctor waits. First, a new letter.', 'B'],
+      ['tx', 'BABY COMING', 'Mr. Dunn needs the doctor.'],
+      ['tx', 'V', 'Another new letter.', 'V'],
+      ['tx', 'VERY SOON', 'Very soon.'],
+      ['rx', 'BY SLED', 'The doctor answers.', '', 3],
+      ['tx', 'BABY BOY', 'Later, news from the farm.']] },
+    { who: { name: 'the diggers', at: 'far', coat: '#6a4a2a', hat: 'straw', prop: 'shovel' }, thing: 'timetable',
+      line: 'The track is nearly clear. Willow Creek waits for the train.', jobs: [
+      ['tx', 'K', 'Red Butte waits. First, a new letter.', 'K'],
+      ['tx', 'TRACK CLEAR', 'Ask: is the track clear?'],
+      ['tx', 'J', 'Another new letter.', 'J'],
+      ['tx', 'JUST IN TIME', 'Just in time for the wedding.'],
+      ['rx', 'JOB DONE', 'The diggers answer.', '', 3],
+      ['tx', 'THANK YOU', 'Willow Creek thanks the diggers.']] },
+    { who: { name: 'the baker', at: 'near', coat: '#e8dcc0', hat: 'none', prop: 'apron' }, thing: 'cake',
+      line: 'The wedding is near. The baker waits for the last parcel.', jobs: [
+      ['tx', 'X', 'The baker waits. First, a new letter.', 'X'],
+      ['tx', 'SIX BOXES', 'Six boxes came on the train.'],
+      ['tx', 'Q', 'Another new letter.', 'Q'],
+      ['tx', 'QUITE SAFE', 'Quite safe.'],
+      ['tx', 'Z', 'One more new letter.', 'Z'],
+      ['tx', 'A DOZEN EGGS', 'And a dozen eggs.'],
+      ['rx', 'QUICK', 'Red Butte answers.', '', 3]] },
+    { who: { name: 'the guests', at: 'far', coat: '#4a3a5a', hat: 'bonnet', prop: 'none', sky: 'night' }, thing: 'bell',
+      line: 'Night. Wedding guests wait at Red Butte for rooms.', jobs: [
+      ['tx', '1', 'Numbers tonight. First, the figure 1.', '1'],
+      ['tx', 'ROOM 12', 'A room for the guests.'],
+      ['tx', '5', 'Another figure.', '5'],
+      ['tx', '5 GUESTS', 'Five guests on the train.'],
+      ['rx', 'AT 3', 'Red Butte answers.', '', 3],
+      ['tx', '.', 'The full stop ends a telegram.', '.'],
+      ['tx', 'ALL WELL.', 'Tell them all is well.']] },
+    { who: { name: 'Mr. Pruitt', at: 'near', coat: '#3a3a4a', hat: 'bowler', prop: 'none', sky: 'night' }, thing: 'frame',
+      line: 'The last night of the week. Mr. Pruitt, the stationmaster, has a question.', jobs: [
+      ['tx', '6', 'The last figures. First, 6.', '6'],
+      ['tx', '6 PM', 'The party starts at six.'],
+      ['tx', '?', 'The question mark.', '?'],
+      ['tx', 'WHO?', 'Who is coming?'],
+      ['rx', '80 MILES', 'Red Butte answers: they come from far.', '', 3],
+      ['tx', 'TRAIN 9', 'The train at nine.']] }
+  ];
+  /* A day's jobs as the page and the tests use them (the story telegram is added by the page). */
+  function dayJobs(n) {
+    var D = DAYS[n]; if (!D) return null;
+    return D.jobs.map(function (j) { return { type: j[0], w: j[1], why: j[2], teach: j[3] || '', choose: j[4] || 0 }; });
+  }
 
   function encode(text) {
     return String(text).toUpperCase().split(/\s+/).filter(Boolean).map(function (w) {
@@ -320,7 +445,7 @@
 
   var api = { CODE: CODE, REV: REV, SHIFTS: SHIFTS, BANK: BANK, STORY: STORY, known: known, wordsFor: wordsFor, timing: timing,
     schedule: schedule, Fist: Fist, lines: lines, plain: plain, letters: letters, LINE_MAX: LINE_MAX, SOUND: SOUND, events: events, synth: synth, encode: encode, decode: decode,
-    LEVELS: LEVELS, judge: judge, climb: climb, RX_SPEEDS: RX_SPEEDS, FIRST_DAY: FIRST_DAY, choices: choices, Sender: Sender };
+    LEVELS: LEVELS, judge: judge, climb: climb, RX_SPEEDS: RX_SPEEDS, FIRST_DAY: FIRST_DAY, DAYS: DAYS, dayJobs: dayJobs, choices: choices, Sender: Sender };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SOUNDER = api;
 })(this);
