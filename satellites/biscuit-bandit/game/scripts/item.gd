@@ -211,8 +211,10 @@ func _place_in_mouth() -> void:
 	match kind:
 		"loaf":
 			if orient == "cross":
-				vis.position = Vector3(0, -0.005, 0.0)
-				vis.rotation = Vector3.ZERO
+				# held off to one side with a jaunty tilt, low in the jaws: both eyes
+				# show from the front, and from behind it sticks out past the head
+				vis.position = Vector3(0.055, -0.004, 0.012)
+				vis.rotation = Vector3(0, 0.16, -0.12)
 			else:
 				vis.position = Vector3(0, -0.01, -0.27)
 				vis.rotation = Vector3(0, PI * 0.5, 0)
@@ -220,7 +222,7 @@ func _place_in_mouth() -> void:
 			vis.position = Vector3(0, -0.03, -0.2)
 			vis.rotation = Vector3(-0.1, 0, 0)
 		"bun":
-			vis.position = Vector3(0, -0.01, -0.02)
+			vis.position = Vector3(0.012, -0.012, -0.02)
 
 func turn_item() -> void:
 	if not long:

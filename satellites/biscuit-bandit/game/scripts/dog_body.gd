@@ -28,24 +28,34 @@ extends Node3D
 ## | tail              | coat, pale tuft      | 5 joints + tuft, 0.34 long   |
 
 const C_COAT := Color(0.68, 0.45, 0.29)
-const C_SADDLE := Color(0.52, 0.33, 0.20)
+const C_SADDLE := Color(0.50, 0.31, 0.18)
 const C_WHITE := Color(0.93, 0.80, 0.62)
 const C_EAR_DARK := Color(0.30, 0.17, 0.10)
 const C_EAR_IN := Color(0.76, 0.5, 0.42)     # calmer than pink: the lifted ear must not shout
-const C_IRIS := Color(0.27, 0.15, 0.07)
+const C_IRIS := Color(0.55, 0.32, 0.13)     # a warm brown, light enough that the pupil shows
 const C_PUPIL := Color(0.05, 0.035, 0.03)
 const C_SCLERA := Color(0.97, 0.95, 0.9)
 const C_NOSE := Color(0.13, 0.08, 0.07)
 const C_TONGUE := Color(0.88, 0.45, 0.5)
 const C_TUFT := Color(0.88, 0.64, 0.40)
-const C_BROW := Color(0.54, 0.32, 0.17)
+const C_BROW := Color(0.90, 0.72, 0.50)     # pale brows on the ginger head
 const C_BELLY := Color(0.84, 0.67, 0.49)      # between the coat and the pale chest
 const C_CROWN := Color(0.60, 0.39, 0.24)      # the top of the head, a shade darker
 const C_EAR_TIP := Color(0.40, 0.24, 0.14)    # the ginger ear's tip
 const C_EAR_DARKER := Color(0.20, 0.11, 0.07) # the dark ear's tip
 const C_MOUTH := Color(0.36, 0.13, 0.14)
 const C_GLINT := Color(1.0, 1.0, 1.0)
-const C_MUZZLE := Color(0.90, 0.75, 0.57)    # the short soft muzzle, tan
+const C_MUZZLE := Color(0.88, 0.73, 0.55)    # the short soft muzzle, a warm cream (paler glared in the game light)
+const C_SADDLE_D := Color(0.40, 0.24, 0.13)  # the wiry crest along the back
+const C_CREAM := Color(0.97, 0.89, 0.74)     # trousers, the tail's end
+const C_WHITE_TIP := Color(1.0, 0.97, 0.9)   # the tail's tip
+const C_COLLAR := Color(0.09, 0.36, 0.86)    # one strong colour: blue, opposite the ginger
+const C_TAG := Color(1.0, 0.80, 0.28)        # a gold tag
+const C_TAG_D := Color(0.62, 0.45, 0.12)
+const C_LID := Color(0.24, 0.13, 0.07)       # the thin dark rim round each eye
+const C_IRIS_D := Color(0.30, 0.16, 0.06)    # the iris darkens toward its edge
+
+const MOUTH_AT := Vector3(0, -0.08, -0.165)
 
 # ---- the contract surface (never rename) ----
 var mouth: Node3D                # the socket a carried thing hangs from
@@ -138,7 +148,10 @@ func _ss(a: float, b: float, x: float) -> float:
 ## A shape's colour may run to `top` on its upper side (normals pointing up past
 ## tf) and to `bot` underneath (past bf): a darker back, a paler belly, a ginger
 ## bridge on a pale muzzle, darker ear tips. Painted in the vertex colours: free.
-func _add(bone: String, m: PrimitiveMesh, local: Transform3D, col: Color, top := NOCOL, bot := NOCOL, tf := 0.35, bf := -0.3) -> void:
+## paints: more colour runs, each [dir, from, to, colour]: the colour comes in as
+## the normal's dot with dir goes from `from` to `to` (a saddle, a bib, the pale
+## backs of the thighs, an eye's dark rim).
+func _add(bone: String, m: PrimitiveMesh, local: Transform3D, col: Color, top := NOCOL, bot := NOCOL, tf := 0.35, bf := -0.3, paints := []) -> void:
 	var arr := m.get_mesh_arrays()
 	var xf: Transform3D = _rest_global[bone] * local
 	var nb := xf.basis.inverse().transposed()
@@ -156,6 +169,8 @@ func _add(bone: String, m: PrimitiveMesh, local: Transform3D, col: Color, top :=
 			c = c.lerp(top, _ss(tf, 1.0, n.y))
 		if bot.a > 0.0:
 			c = c.lerp(bot, _ss(bf, -1.0, n.y))
+		for pt in paints:
+			c = c.lerp(pt[3], _ss(pt[1], pt[2], n.dot(pt[0])))
 		_C.append(c)
 		_BI.append_array([bi, 0, 0, 0])
 		_BW.append_array([1.0, 0.0, 0.0, 0.0])
@@ -178,13 +193,212 @@ func _tri(a: int, b: int, c: int) -> void:
 	else:
 		_I.append_array([a, c, b])
 
-func _sph(bone: String, r: float, pos: Vector3, col: Color, scl := Vector3.ONE, seg := 8, rings := 5, top := NOCOL, bot := NOCOL, tf := 0.35, bf := -0.3) -> void:
+func _sph(bone: String, r: float, pos: Vector3, col: Color, scl := Vector3.ONE, seg := 8, rings := 5, top := NOCOL, bot := NOCOL, tf := 0.35, bf := -0.3, paints := []) -> void:
 	var s := SphereMesh.new()
 	s.radius = r
 	s.height = r * 2.0
 	s.radial_segments = seg
 	s.rings = rings
-	_add(bone, s, Transform3D(Basis().scaled(scl), pos), col, top, bot, tf, bf)
+	_add(bone, s, Transform3D(Basis().scaled(scl), pos), col, top, bot, tf, bf, paints)
+
+## A tapering tube (a leg between two joints): radius r_top at the top, r_bot at
+## the bottom, no caps (joint balls and paws close it).
+func _cyl(bone: String, r_top: float, r_bot: float, h: float, pos: Vector3, col: Color, seg := 8, paints := []) -> void:
+	var c := CylinderMesh.new()
+	c.top_radius = r_top
+	c.bottom_radius = r_bot
+	c.height = h
+	c.radial_segments = seg
+	c.rings = 1
+	c.cap_top = false
+	c.cap_bottom = false
+	_add(bone, c, Transform3D(Basis(), pos), col, NOCOL, NOCOL, 0.35, -0.3, paints)
+
+## A soft tuft of fur: a rounded clump, fat in the middle and closing to a soft
+## round end (never a spike), a little flat across the way it lies, rooted at p
+## inside the body, growing along dir and bending by bend. Its colour runs from
+## col at the root to tip at the end. Fewer, bigger, overlapping: fluff.
+func _tuft(bone: String, p: Vector3, dir: Vector3, length: float, w: float, col: Color, tip: Color, bend := Vector3(0, -0.3, 0), flat := 0.6, sides := 6, lie := Vector3.ZERO) -> void:
+	var xf: Transform3D = _rest_global[bone]
+	var bi: int = B[bone]
+	var d := dir.normalized()
+	var ref := lie.normalized() if lie != Vector3.ZERO else (Vector3.UP if absf(d.y) < 0.85 else Vector3(0, 0, -1))
+	var ax := d.cross(ref).normalized()
+	if ax.length() < 0.5:
+		ax = d.cross(Vector3.RIGHT).normalized()
+	var ay := ax.cross(d).normalized()
+	var base := _V.size()
+	var prof := [[0.0, 0.6], [0.2, 1.0], [0.48, 0.97], [0.74, 0.72], [0.91, 0.4]]
+	for st in prof:
+		var t: float = st[0]
+		var c := p + d * length * t + bend * length * t * t
+		var tg := (d + bend * 2.0 * t).normalized()
+		for k in sides:
+			var a := TAU * k / sides
+			var o := ax * cos(a) + ay * sin(a) * flat
+			var on := (ax * cos(a) + ay * sin(a) / flat).normalized()
+			_V.append(xf * (c + o * w * float(st[1])))
+			_N.append((on + tg * (t - 0.35) * 0.9).normalized())
+			_C.append(col.lerp(tip, _ss(0.15, 1.0, t)))
+			_BI.append_array([bi, 0, 0, 0])
+			_BW.append_array([1.0, 0.0, 0.0, 0.0])
+	_V.append(xf * (p + d * length + bend * length))
+	_N.append((d + bend * 2.0).normalized())
+	_C.append(tip)
+	_BI.append_array([bi, 0, 0, 0])
+	_BW.append_array([1.0, 0.0, 0.0, 0.0])
+	var nr := prof.size()
+	for r in nr - 1:
+		for k in sides:
+			var a0 := base + r * sides + k
+			var a1 := base + r * sides + (k + 1) % sides
+			_tri(a0, a0 + sides, a1)
+			_tri(a1, a0 + sides, a1 + sides)
+	for k in sides:
+		_tri(base + (nr - 1) * sides + k, base + nr * sides, base + (nr - 1) * sides + (k + 1) % sides)
+
+## The two bones a point at distance z along a chain of n bones lies between
+## (the chain starts at z0, one bone every step): [bone a, bone b, weight of b].
+func _chain_w(prefix: String, n: int, z0: float, step: float, z: float) -> Array:
+	var f := clampf((z - z0) / step, 0.0, float(n - 1))
+	var i0 := mini(int(floor(f)), n - 2)
+	return [B[prefix + str(i0)], B[prefix + str(i0 + 1)], clampf(f - i0, 0.0, 1.0)]
+
+## A soft tube laid along a path in the body's rest frame: ONE smooth skin (each
+## ring is shared with the next, so no seam or ring shows between joints), each
+## ring skinned between two bones (wts: [bone a, bone b, weight of b]) so it
+## bends smoothly. rad, cols, lobe: per ring; lobe ridges of fur run round it
+## (twisting by `twist` radians a metre), 0 is smooth. Colour runs darker on top
+## and paler underneath like _add. The far end closes in a soft round cap.
+func _loft(path: Array, rad: Array, cols: Array, wts: Array, sides: int, lobe: Array, lobes := 0, twist := 0.0, top := NOCOL, bot := NOCOL, ref := Vector3.UP, scl := Vector2.ONE, cap_end := true, paints := []) -> void:
+	var n := path.size()
+	var base := _V.size()
+	var s_acc := 0.0
+	var tg := Vector3.BACK
+	for i in n:
+		var p: Vector3 = path[i]
+		var ia := maxi(i - 1, 0)
+		var ib := mini(i + 1, n - 1)
+		tg = ((path[ib] as Vector3) - (path[ia] as Vector3)).normalized()
+		if i > 0:
+			s_acc += ((path[i] as Vector3) - (path[i - 1] as Vector3)).length()
+		var ax := tg.cross(ref).normalized()
+		if ax.length() < 0.5:
+			ax = tg.cross(Vector3.RIGHT).normalized()
+		var ay := ax.cross(tg).normalized()
+		var ds := ((path[ib] as Vector3) - (path[ia] as Vector3)).length()
+		var slope := ((rad[ib] as float) - (rad[ia] as float)) / ds if ds > 0.0 else 0.0
+		var lb: float = lobe[i]
+		var w: Array = wts[i]
+		for k in sides:
+			var a := TAU * k / sides
+			var u := ax * cos(a) * scl.x + ay * sin(a) * scl.y
+			var ut := -ax * sin(a) * scl.y + ay * cos(a) * scl.x
+			var ph := lobes * a + twist * s_acc
+			var m := 1.0 + lb * cos(ph)
+			var dm := -lb * lobes * sin(ph)
+			_V.append(p + u * (rad[i] as float) * m)
+			var nn := ((ax * cos(a) / scl.x + ay * sin(a) / scl.y) * m - ut.normalized() * dm).normalized() - tg * slope
+			nn = nn.normalized()
+			_N.append(nn)
+			var c: Color = cols[i]
+			if top.a > 0.0:
+				c = c.lerp(top, _ss(0.45, 1.0, nn.y) * 0.55)
+			if bot.a > 0.0:
+				c = c.lerp(bot, _ss(-0.3, -1.0, nn.y) * 0.6)
+			for pt in paints:
+				c = c.lerp(pt[3], _ss(pt[1], pt[2], nn.dot(pt[0])))
+			_C.append(c)
+			_BI.append_array([w[0], w[1], 0, 0])
+			_BW.append_array([1.0 - (w[2] as float), w[2], 0.0, 0.0])
+	for r in n - 1:
+		for k in sides:
+			var a0 := base + r * sides + k
+			var a1 := base + r * sides + (k + 1) % sides
+			_tri(a0, a0 + sides, a1)
+			_tri(a1, a0 + sides, a1 + sides)
+	if cap_end:
+		var pe: Vector3 = path[n - 1]
+		var w2: Array = wts[n - 1]
+		_V.append(pe + tg * (rad[n - 1] as float) * 0.85)
+		_N.append(tg)
+		_C.append(cols[n - 1])
+		_BI.append_array([w2[0], w2[1], 0, 0])
+		_BW.append_array([1.0 - (w2[2] as float), w2[2], 0.0, 0.0])
+		var tip := _V.size() - 1
+		for k in sides:
+			_tri(base + (n - 1) * sides + k, tip, base + (n - 1) * sides + (k + 1) % sides)
+
+## The "trousers": feathering down the back of a hind thigh, a fringe of soft
+## tufts growing out of the thigh's back edge (part of its outline, not a patch
+## laid on it), each ginger at the root going to cream at its end, longer at the
+## top, hanging back and down. zb: how far back the thigh's surface is, y0 and ry
+## its middle and half height (the hip bone's frame).
+func _trousers(h: String, sx: float, zb: float, y0: float, ry: float) -> void:
+	for j in 5:
+		var y := y0 + ry * (0.55 - j * 0.3)
+		var k := clampf(1.0 - pow((y - y0) / ry, 2.0), 0.05, 1.0)
+		var z := zb * sqrt(k) * 0.72
+		var ln := 0.068 - j * 0.007
+		var tip := C_COAT.lerp(C_CREAM, 0.55 + 0.1 * j)
+		var root := C_COAT.lerp(C_TUFT, 0.3 + 0.1 * j)
+		_tuft(h, Vector3(-sx * 0.01 + sx * 0.012 * (j % 2), y, z), Vector3(sx * 0.1, -0.5 - j * 0.12, 1.0), ln, 0.031, root, tip, Vector3(0, -0.35, 0.0), 0.5, 5, Vector3.RIGHT)
+
+## The body as ONE smooth skin on the root bone: elliptical rings along the
+## spine, each [z, centre y, half width, half height] (+y is up, -z ahead),
+## closed at both ends; its normals are averaged over its own faces, so no seam
+## or ring shows anywhere. Coloured like _add: top, bot and paint runs.
+func _body_skin(rings: Array, sides: int, col: Color, top: Color, bot: Color, paints: Array) -> void:
+	var bi: int = B["root"]
+	var base := _V.size()
+	var n := rings.size()
+	for r in rings:
+		for k in sides:
+			var a := TAU * k / sides
+			_V.append(Vector3(sin(a) * (r[2] as float), (r[1] as float) + cos(a) * (r[3] as float), r[0]))
+			_N.append(Vector3(sin(a) / (r[2] as float), cos(a) / (r[3] as float), 0).normalized())
+	var r0: Array = rings[0]
+	var rl: Array = rings[n - 1]
+	_V.append(Vector3(0, r0[1], (r0[0] as float) - 0.012))
+	_N.append(Vector3(0, 0, -1))
+	_V.append(Vector3(0, rl[1], (rl[0] as float) + 0.012))
+	_N.append(Vector3(0, 0, 1))
+	var fp := base + n * sides
+	var i0 := _I.size()
+	for r in n - 1:
+		for k in sides:
+			var a0 := base + r * sides + k
+			var a1 := base + r * sides + (k + 1) % sides
+			_tri(a0, a0 + sides, a1)
+			_tri(a1, a0 + sides, a1 + sides)
+	for k in sides:
+		_tri(base + k, fp, base + (k + 1) % sides)
+		_tri(base + (n - 1) * sides + k, fp + 1, base + (n - 1) * sides + (k + 1) % sides)
+	var acc := PackedVector3Array()
+	acc.resize(_V.size() - base)
+	for t in range(i0, _I.size(), 3):
+		var a := _I[t]
+		var b := _I[t + 1]
+		var c := _I[t + 2]
+		var fn := (_V[b] - _V[a]).cross(_V[c] - _V[a])
+		if fn.dot(_N[a] + _N[b] + _N[c]) < 0.0:
+			fn = -fn
+		acc[a - base] += fn
+		acc[b - base] += fn
+		acc[c - base] += fn
+	for v in range(base, _V.size()):
+		var nn := acc[v - base].normalized()
+		_N[v] = nn
+		var cc := col
+		if top.a > 0.0:
+			cc = cc.lerp(top, _ss(0.35, 1.0, nn.y))
+		if bot.a > 0.0:
+			cc = cc.lerp(bot, _ss(-0.4, -1.0, nn.y))
+		for pt in paints:
+			cc = cc.lerp(pt[3], _ss(pt[1], pt[2], nn.dot(pt[0])))
+		_C.append(cc)
+		_BI.append_array([bi, 0, 0, 0])
+		_BW.append_array([1.0, 0.0, 0.0, 0.0])
 
 func _cap(bone: String, r: float, h: float, pos: Vector3, col: Color, rot := Vector3.ZERO, scl := Vector3.ONE, seg := 10, top := NOCOL, bot := NOCOL, rings := 2) -> void:
 	var c := CapsuleMesh.new()
@@ -269,15 +483,18 @@ func _ready() -> void:
 		_bone("eye_" + s[0], "head", Vector3(sx * 0.048, 0.014, -0.096))
 		_bone("pupil_" + s[0], "eye_" + s[0], Vector3.ZERO)
 		_bone("brow_" + s[0], "head", Vector3(sx * 0.052, 0.058, -0.097))
-		_bone("ear_" + s[0] + "1", "head", Vector3(sx * 0.1, 0.07, 0.008))
-		_bone("ear_" + s[0] + "2", "ear_" + s[0] + "1", Vector3(sx * 0.008, -0.085, 0))
+		_bone("ear_" + s[0] + "1", "head", Vector3(sx * 0.106, 0.082, 0.03))
+		_bone("ear_" + s[0] + "2", "ear_" + s[0] + "1", Vector3(sx * 0.01, -0.095, 0))
 	var hip_pos := [Vector3(-0.085, 0.34, -0.17), Vector3(0.085, 0.34, -0.17), Vector3(-0.085, 0.35, 0.2), Vector3(0.085, 0.35, 0.2)]
 	for i in 4:
 		_bone("hip%d" % i, "root", hip_pos[i])
 		_bone("knee%d" % i, "hip%d" % i, Vector3(0, -0.17, 0))
-	_bone("tail0", "root", Vector3(0, 0.45, 0.31))
+		_bone("paw%d" % i, "knee%d" % i, Vector3(0, -0.118, -0.004))   # the wrist or the hock's foot: keeps the paw flat
+	_bone("tail0", "root", Vector3(0, 0.45, 0.3))
 	for i in range(1, 5):
-		_bone("tail%d" % i, "tail%d" % (i - 1), Vector3(0, 0, 0.065))
+		_bone("tail%d" % i, "tail%d" % (i - 1), Vector3(0, 0, 0.07))
+	# the collar's tag hangs at the front of the collar, under the chin
+	_bone("tag", "neck", Vector3(0, -0.078, -0.1))
 	_build_shapes()
 	var am := ArrayMesh.new()
 	var arrays := []
@@ -321,7 +538,9 @@ func _make_pose_tree() -> void:
 	jaw = _pnode(head, "Jaw", "jaw")
 	mouth = Node3D.new()
 	mouth.name = "Mouth"
-	mouth.position = Vector3(0, -0.04, -0.2)
+	# low in the jaws, behind the nose: what is carried sits under the eyes, so
+	# the face shows from the front (4 Dec evening; was (0, -0.04, -0.2))
+	mouth.position = MOUTH_AT
 	head.add_child(mouth)
 	for s in ["l", "r"]:
 		ears.append(_pnode(head, "Ear_" + s, "ear_" + s + "1"))
@@ -425,129 +644,252 @@ func screen_rect(cam: Camera3D, vp: Vector2) -> Rect2:
 func bone_pose(nm: String) -> Transform3D:
 	return _G[B[nm]]
 
+var _tri_log := {}                # section -> triangles (the report's numbers)
+var _tri_at := 0
+func _mark(nm: String) -> void:
+	_tri_log[nm] = _I.size() / 3 - _tri_at
+	_tri_at = _I.size() / 3
+
 func _build_shapes() -> void:
-	var pale_tip := Color(0.98, 0.91, 0.78)
-	# ---- the body: a round barrel (darker along the back, paler underneath), a
-	# pale chest that sticks out in front, a round rump
-	_cap("root", 0.124, 0.5, Vector3(0, 0.375, 0.03), C_COAT, Vector3(PI * 0.5, 0, 0), Vector3(1.0, 0.95, 1.0), 16, C_SADDLE, C_BELLY, 4)
-	var CH_C := Vector3(0, 0.33, -0.175)
-	var CH_R := Vector3(0.132, 0.146, 0.124)
-	_sph("root", 1.0, CH_C, C_WHITE, CH_R, 12, 8, C_COAT, NOCOL, 0.45)
-	var RU_C := Vector3(0, 0.385, 0.205)
-	var RU_R := Vector3(0.14, 0.134, 0.132)
-	_sph("root", 1.0, RU_C, C_COAT, RU_R, 12, 8, C_SADDLE, C_BELLY)
+	var UP := Vector3.UP
+	var BACK := Vector3(0, 0, 1)
+	var saddle := [UP, 0.45, 0.8, C_SADDLE_D]       # a darker saddle down the back
+	var cap := [Vector3(0, 0.62, 0.78).normalized(), 0.5, 0.86, C_SADDLE_D]   # and over the top of the rump, seen from behind
+	# ---- the body: ONE smooth skin along the spine (no chest, waist and rump
+	# balls meeting in rings): a chest deeper than the waist with a pale bib, the
+	# belly tucked up, a round rump; a darker saddle, a darker cap over the rump
+	_body_skin([[-0.296, 0.35, 0.05, 0.07], [-0.276, 0.345, 0.095, 0.125], [-0.24, 0.338, 0.122, 0.158],
+		[-0.19, 0.336, 0.136, 0.17], [-0.13, 0.338, 0.138, 0.171], [-0.07, 0.35, 0.13, 0.157],
+		[-0.012, 0.369, 0.117, 0.13], [0.045, 0.38, 0.113, 0.118], [0.1, 0.384, 0.122, 0.121],
+		[0.16, 0.386, 0.133, 0.126], [0.215, 0.387, 0.13, 0.12], [0.26, 0.388, 0.11, 0.1],
+		[0.29, 0.389, 0.075, 0.068], [0.304, 0.39, 0.032, 0.03]], 16, C_COAT, NOCOL, C_BELLY,
+		[saddle, cap, [Vector3(0, -0.35, -1).normalized(), 0.15, 0.55, C_WHITE]])
+	# soft tufts under the belly (lying back along it, a fringe, not a row of
+	# teats) and along the back of the neck
+	for bz in [[-0.085, 0.05], [-0.03, 0.045], [-0.06, 0.0]]:
+		for sx in ([-1.0, 1.0] if bz[1] > 0.0 else [1.0]):
+			var bx: float = bz[1] * sx
+			var zz: float = bz[0]
+			_tuft("root", Vector3(bx, 0.205 + (zz + 0.085) * 0.75, zz), Vector3(bx * 2.0, -0.1, 1), 0.07, 0.04, C_COAT.lerp(C_BELLY, 0.5), C_BELLY.lerp(C_TUFT, 0.5), Vector3(0, -0.22, 0), 0.38, 5, UP)
 	# the neck, pale underneath
-	_cap("neck", 0.09, 0.22, Vector3(0, 0.0, -0.03), C_COAT, Vector3(-0.75, 0, 0), Vector3.ONE, 12, C_SADDLE, C_WHITE)
-	# ---- the head: big and round (a puppy's share), a short soft pale muzzle with
-	# a ginger bridge, a small nose, big eyes set wide, scruffy cheeks
+	_cap("neck", 0.088, 0.22, Vector3(0, 0.0, -0.03), C_COAT, Vector3(-0.75, 0, 0), Vector3.ONE, 12, C_SADDLE, C_WHITE)
+	_mark("body")
+	# ---- the collar: one strong colour all round the neck, a gold tag that swings
+	var tor := TorusMesh.new()
+	tor.inner_radius = 0.084
+	tor.outer_radius = 0.108
+	tor.rings = 18
+	tor.ring_segments = 6
+	_add("neck", tor, Transform3D(Basis.from_euler(Vector3(-0.75, 0, 0)), Vector3(0, -0.004, -0.026)), C_COLLAR, C_COLLAR.lightened(0.25), NOCOL, 0.5)
+	_sph("tag", 0.0065, Vector3(0, -0.004, 0), C_TAG_D, Vector3.ONE, 5, 3)
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.019
+	disc.bottom_radius = 0.019
+	disc.height = 0.006
+	disc.radial_segments = 10
+	disc.rings = 1
+	_add("tag", disc, Transform3D(Basis.from_euler(Vector3(PI * 0.5, 0, 0)), Vector3(0, -0.026, -0.004)), C_TAG, C_TAG.lightened(0.5), C_TAG_D, 0.3, -0.3)
+	_sph("tag", 0.005, Vector3(-0.006, -0.019, -0.008), C_GLINT, Vector3(1, 1, 0.4), 4, 2)
+	_mark("collar")
+	# ---- the head: big and round, a short but real muzzle with the nose at its
+	# end, big bright eyes on ginger fur, pale brows that move
 	var HR := Vector3(0.138, 0.125, 0.13)
-	_sph("head", 1.0, Vector3.ZERO, C_COAT, HR, 16, 11, C_CROWN, C_BELLY, 0.5, -0.45)
-	_sph("head", 0.065, Vector3(0, -0.047, -0.104), C_MUZZLE, Vector3(1.14, 0.76, 0.92), 14, 9, C_COAT, NOCOL, 0.55)
-	_sph("head", 0.034, Vector3(0, -0.076, -0.118), C_MOUTH, Vector3(1.1, 0.45, 1.25), 6, 3)     # inside the mouth: shows when it opens
-	_sph("head", 0.011, Vector3(0, -0.025, -0.162), C_NOSE, Vector3(1.45, 1.0, 0.95), 8, 5)     # the nose: a third of the old one
-	_sph("head", 0.0032, Vector3(-0.005, -0.017, -0.171), C_GLINT, Vector3.ONE, 4, 2)          # a wet shine on it
+	_sph("head", 1.0, Vector3.ZERO, C_COAT, HR, 14, 10, C_CROWN, C_BELLY, 0.5, -0.45)
+	# the muzzle: cream, a ginger bridge running down its top from the forehead
+	_sph("head", 1.0, Vector3(0, -0.042, -0.128), C_MUZZLE, Vector3(0.054, 0.048, 0.088), 12, 8, NOCOL, NOCOL, 0.35, -0.3,
+		[[Vector3(0, 1, -0.3).normalized(), 0.42, 0.72, C_COAT]])
+	for sx in [-1.0, 1.0]:
+		_sph("head", 0.025, Vector3(sx * 0.024, -0.068, -0.172), C_MUZZLE, Vector3(1.0, 0.82, 1.05), 8, 5)    # the upper lips
+	_sph("head", 0.032, Vector3(0, -0.074, -0.15), C_MOUTH, Vector3(1.1, 0.42, 1.3), 6, 3)     # inside the mouth: shows when it opens
+	# where the muzzle meets the skull: a soft flare that grows into it (no crease)
+	var fz := [-0.055, -0.09, -0.12, -0.145]
+	var fpth := []
+	var frd := []
+	var fcl := []
+	var fwt := []
+	for j in 4:
+		fpth.append(_rest_global["head"].origin + Vector3(0, -0.03 - j * 0.004, fz[j]))
+		frd.append([0.085, 0.072, 0.06, 0.05][j])
+		fcl.append(C_COAT.lerp(C_MUZZLE, _ss(0.5, 3.0, float(j))))
+		fwt.append([B["head"], B["head"], 0.0])
+	_loft(fpth, frd, fcl, fwt, 12, [0.0, 0.0, 0.0, 0.0], 0, 0.0, NOCOL, NOCOL, Vector3.UP, Vector2(1.0, 0.85), false,
+		[[Vector3(0, 1, -0.3).normalized(), 0.42, 0.72, C_COAT]])
+	_sph("head", 0.015, Vector3(0, -0.022, -0.214), C_NOSE, Vector3(1.42, 1.0, 0.95), 8, 5)    # the nose, at the muzzle's end
+	_sph("head", 0.0042, Vector3(-0.007, -0.013, -0.226), C_GLINT, Vector3.ONE, 4, 2)          # a wet shine on it
+	_mark("muzzle")
 	for sx in [-1.0, 1.0]:
 		var e := "eye_l" if sx < 0 else "eye_r"
 		var pu := "pupil_l" if sx < 0 else "pupil_r"
-		var yw: float = sx * 0.42
-		var fw := Vector3(sin(yw) * cos(0.1), sin(0.1), -cos(yw) * cos(0.1))
+		var yw: float = sx * 0.4
+		var fw := Vector3(sin(yw) * cos(0.12), sin(0.12), -cos(yw) * cos(0.12))
 		var lb := Basis.looking_at(fw, Vector3.UP)
-		var sm := SphereMesh.new()
-		sm.radius = 0.0325
-		sm.height = 0.065
-		sm.radial_segments = 10
-		sm.rings = 6
-		_add(e, sm, Transform3D(lb * Basis.from_scale(Vector3(1, 1, 0.8)), Vector3.ZERO), C_SCLERA)
-		var ir := SphereMesh.new()
-		ir.radius = 0.0322
-		ir.height = 0.0644
-		ir.radial_segments = 10
-		ir.rings = 5
-		_add(pu, ir, Transform3D(lb * Basis.from_scale(Vector3(1, 1, 0.55)), fw * 0.0155), C_IRIS)
-		var pp := SphereMesh.new()
-		pp.radius = 0.021
-		pp.height = 0.042
-		pp.radial_segments = 8
-		pp.rings = 4
-		_add(pu, pp, Transform3D(lb * Basis.from_scale(Vector3(1, 1, 0.45)), fw * 0.0235), C_PUPIL)
-		# the catch-lights stay put while the eye looks round (they belong to the eye, not the pupil)
-		_sph(e, 0.01, fw * 0.029 + Vector3(-0.009, 0.011, 0), C_GLINT, Vector3.ONE, 5, 3)
-		_sph(e, 0.0045, fw * 0.031 + Vector3(0.008, -0.009, 0), C_GLINT, Vector3.ONE, 4, 3)
-		# brows: a soft dark smudge and one wiry hair
+		# the eyeball: white, a thin dark rim where it meets the fur
+		_add(e, _ball(0.032, 10, 6), Transform3D(lb * Basis.from_scale(Vector3(1, 1, 0.8)), Vector3.ZERO), C_SCLERA, NOCOL, NOCOL, 0.35, -0.3,
+			[[fw, 0.62, 0.42, C_LID]])
+		# a warm brown iris, a dark pupil: the eye reads as an eye, not a hole
+		_add(pu, _ball(0.0265, 10, 5), Transform3D(lb * Basis.from_scale(Vector3(1, 1, 0.5)), fw * 0.0145), C_IRIS, NOCOL, NOCOL, 0.35, -0.3,
+			[[fw, 0.8, 0.55, C_IRIS_D]])
+		_add(pu, _ball(0.0155, 8, 4), Transform3D(lb * Basis.from_scale(Vector3(1, 1, 0.42)), fw * 0.0235), C_PUPIL)
+		# the catch-lights stay put while the eye looks round (they belong to the eye)
+		_sph(e, 0.0095, fw * 0.029 + Vector3(-0.008, 0.0095, 0), C_GLINT, Vector3.ONE, 5, 3)
+		_sph(e, 0.0045, fw * 0.0305 + Vector3(0.008, -0.008, 0), C_GLINT, Vector3.ONE, 4, 2)
+		# brows: a soft pale tuft over each eye (they still do the guilty look)
 		var bw := "brow_l" if sx < 0 else "brow_r"
-		_add(bw, _ball(0.016, 6, 3), Transform3D(Basis(Vector3.UP, -yw * 0.6) * Basis.from_scale(Vector3(1.25, 0.32, 0.55)), Vector3.ZERO), C_BROW)
-		# cheeks: pale tufts out to the side and back
-		_patch("head", Vector3(0, -0.02, 0), HR, sx * 0.95, sx * 1.6, -0.6, 0.1, 5, Vector3(sx * 0.1, -0.45, 0.75), 0.55, 0.04, 0.022, C_BELLY, C_TUFT, Vector3(0, -0.2, 0.1))
-		# ears: two flaps, darker toward the tip so they read from behind; a lining
+		_tuft(bw, Vector3(-sx * 0.02, -0.002, 0.006), Vector3(sx, 0.22, -0.25), 0.046, 0.0125, C_BROW, C_BROW.lightened(0.2), Vector3(0, -0.15, 0), 0.5, 5, Vector3(0, 0.3, -1))
+	_mark("eyes")
+	for sx in [-1.0, 1.0]:
+		# cheeks: soft tufts lying back along the cheek toward the neck (fur that
+		# flows, not balls stuck on)
+		for k in 3:
+			var sp: Array = _surf(Vector3(0, -0.02, 0), HR, sx * (1.2 + k * 0.28), -0.28 - k * 0.2)
+			var nrm: Vector3 = sp[1]
+			_tuft("head", sp[0] - nrm * 0.014, nrm * 0.4 + Vector3(sx * 0.15, -0.35, 1.0), 0.066 - k * 0.006, 0.024, C_COAT, C_TUFT, Vector3(0, -0.2, 0.05), 0.45, 6, nrm)
+		# ears: ONE soft flap each, skinned over its two bones (no two balls
+		# stacked), narrow at the root, broad in the middle, a rounded tip; set high
+		# and out, hanging past the head's outline. The left one dark (the stray's
+		# mark), the right one ginger with a dark tip; pinkish inside
 		var s := "l" if sx < 0 else "r"
 		var oc := C_EAR_DARK if sx < 0 else C_COAT
 		var tc := C_EAR_DARKER if sx < 0 else C_EAR_TIP
-		_sph("ear_" + s + "1", 0.056, Vector3(sx * 0.01, -0.046, 0), oc, Vector3(0.26, 1.0, 0.9), 8, 5)
-		_sph("ear_" + s + "1", 0.048, Vector3(sx * -0.003, -0.046, 0), C_EAR_IN, Vector3(0.12, 0.92, 0.78), 6, 3)
-		_sph("ear_" + s + "2", 0.06, Vector3(sx * 0.004, -0.042, 0), oc, Vector3(0.24, 1.0, 1.0), 8, 5, NOCOL, tc, 0.35, 0.1)
-		_sph("ear_" + s + "2", 0.05, Vector3(sx * -0.006, -0.038, 0), C_EAR_IN, Vector3(0.1, 0.9, 0.85), 6, 3)
-		for zz in [-0.022, 0.018]:
-			_lock("ear_" + s + "2", Vector3(sx * 0.004, -0.08, zz), Vector3(sx * 0.15, -1, zz * 4.0), 0.032, 0.012, tc, tc, Vector3(0, 0, 0.2), 4)
-	# a scruffy fringe on top of the head
-	_patch("head", Vector3.ZERO, HR, -0.35, 0.35, 1.0, 1.25, 3, Vector3(0, 0.25, -0.6), 0.5, 0.05, 0.024, C_COAT, C_TUFT, Vector3(0, -0.35, -0.05))
-	# the lower jaw, with a little beard
-	_cap("jaw", 0.03, 0.1, Vector3(0, -0.004, -0.048), C_WHITE, Vector3(PI * 0.5, 0, 0), Vector3(1.35, 0.72, 1), 10)
-	for bx in [-0.018, 0.0, 0.018]:
-		_lock("jaw", Vector3(bx, -0.014, -0.06 + absf(bx)), Vector3(bx * 8.0, -1, -0.3), 0.03, 0.013, C_MUZZLE, C_BELLY, Vector3(0, 0, 0.15), 4)
+		var e1: Vector3 = _rest_global["ear_" + s + "1"].origin
+		var e2: Vector3 = _rest_global["ear_" + s + "2"].origin
+		var hb: int = B["head"]
+		var b1: int = B["ear_" + s + "1"]
+		var b2: int = B["ear_" + s + "2"]
+		var ep := [e1 + Vector3(-sx * 0.004, 0.012, 0.0), e1 + Vector3(sx * 0.006, -0.02, 0.0), e1 + Vector3(sx * 0.011, -0.06, 0.0),
+			e2 + Vector3(sx * 0.007, 0.0, 0.002), e2 + Vector3(sx * 0.006, -0.045, 0.004), e2 + Vector3(sx * 0.004, -0.078, 0.004)]
+		var er := [0.026, 0.046, 0.056, 0.06, 0.057, 0.043]
+		var ew := [[hb, b1, 0.6], [hb, b1, 1.0], [b1, b2, 0.0], [b1, b2, 0.5], [b1, b2, 1.0], [b1, b2, 1.0]]
+		var ec := []
+		for j in 6:
+			ec.append(oc.lerp(tc, _ss(3.0, 5.0, float(j))))
+		_loft(ep, er, ec, ew, 10, [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 0, 0.0, NOCOL, NOCOL, Vector3.RIGHT, Vector2(1.0, 0.3), true,
+			[[Vector3(-sx, 0, 0), 0.35, 0.85, C_EAR_IN.lerp(oc, 0.25)]])
+	_mark("ears_cheeks")
+	# a scruffy topknot: two soft tufts on the crown
+	_tuft("head", Vector3(0.008, 0.1, -0.02), Vector3(0.1, 0.55, -1), 0.065, 0.032, C_CROWN, C_COAT, Vector3(0, -0.45, 0), 0.45, 6, Vector3(0, 1, -0.3))
+	# the lower jaw, a little beard
+	_cap("jaw", 0.026, 0.12, Vector3(0, 0.002, -0.07), C_MUZZLE, Vector3(PI * 0.5, 0, 0), Vector3(1.3, 0.62, 1), 10)
+	for bx in [-0.014, 0.014]:
+		_tuft("jaw", Vector3(bx, -0.012, -0.085 + absf(bx)), Vector3(bx * 8.0, -0.6, -0.5), 0.028, 0.017, C_MUZZLE, C_BELLY, Vector3(0, -0.1, 0.1), 0.6, 5)
 	_box("tongue", Vector3(0.046, 0.01, 0.075), Vector3(0, 0.012, -0.03), C_TONGUE)
 	_sph("tongue", 0.024, Vector3(0, 0.012, -0.068), C_TONGUE, Vector3(1, 0.35, 1), 6, 3)
-	# ---- fur: a pale ruff on the chest, scruff round the neck, along the back,
-	# a fringe under the belly, round the rump
-	_patch("root", CH_C, CH_R, -0.95, 0.95, -0.8, 0.25, 10, Vector3(0, -0.8, -0.1), 0.45, 0.044, 0.026, C_WHITE, C_WHITE.lerp(C_BELLY, 0.3), Vector3(0, -0.25, 0.05))
+	_mark("jaw_topknot")
+	# ---- fur: a pale ruff on the chest (big overlapping tufts), scruff at the
+	# neck, a darker wiry crest along the back, a fringe under the belly
+	var ruff := [[-0.4, -0.08, 0.075], [0.0, -0.02, 0.08], [0.4, -0.08, 0.075], [-0.2, -0.42, 0.07], [0.2, -0.42, 0.07]]
+	for rf in ruff:
+		var sp: Array = _surf(Vector3(0, 0.338, -0.15), Vector3(0.138, 0.17, 0.15), rf[0], rf[1])
+		var nrm: Vector3 = sp[1]
+		# lying close to the chest, overlapping, the bib's own colour: fluff, not a row of scales
+		_tuft("root", sp[0] - nrm * 0.022, nrm * 0.32 + Vector3(0, -0.9, 0), rf[2] * 1.1, 0.044, C_WHITE.lerp(C_BELLY, 0.2), C_WHITE.lerp(C_WHITE_TIP, 0.5), Vector3(0, -0.1, 0.08), 0.42, 6, nrm)
 	for sx in [-1.0, 1.0]:
-		_lock("neck", Vector3(sx * 0.07, 0.03, -0.01), Vector3(sx * 0.9, 0.1, 0.65), 0.05, 0.022, C_COAT, C_TUFT)
-		_lock("neck", Vector3(sx * 0.065, -0.03, -0.05), Vector3(sx * 0.8, -0.5, 0.3), 0.045, 0.02, C_COAT, C_TUFT)
-		_lock("root", Vector3(sx * 0.06, 0.43, 0.3), Vector3(sx * 0.45, 0.1, 1), 0.04, 0.02, C_COAT, C_TUFT)
-	for i in 6:
-		var zz := -0.16 + i * 0.075
-		var jx := (0.018 if i % 2 == 0 else -0.018)
-		_lock("root", Vector3(jx, 0.48 - absf(zz - 0.03) * 0.05, zz), Vector3(jx * 12.0, 0.5, 1), 0.05 + (i % 3) * 0.008, 0.021, C_SADDLE, C_TUFT, Vector3(0, -0.35, 0))
-	for i in 5:
-		var zz2 := -0.08 + i * 0.06
-		_lock("root", Vector3((i % 2) * 0.05 - 0.025, 0.25, zz2), Vector3(0, -1, 0.35), 0.04, 0.018, C_BELLY, C_WHITE, Vector3(0, 0, 0.2), 4)
-	# ---- legs: short, thick, big pale paws with toes; tufts at the elbows and
-	# behind the hind legs
+		_tuft("neck", Vector3(sx * 0.07, 0.03, 0.0), Vector3(sx * 0.8, 0.1, 0.7), 0.05, 0.026, C_COAT, C_TUFT, Vector3(0, -0.3, 0), 0.55, 5, Vector3(sx, 0.3, 0))
+	for nt in [[0.056, 0.058, 0.06], [0.104, 0.012, 0.052]]:
+		_tuft("neck", Vector3(0.0, nt[0], nt[1]), Vector3(0, 0.25, 1), nt[2], 0.032, C_COAT, C_TUFT, Vector3(0, -0.4, 0), 0.5, 6, UP)
+	# (no dark crest along the back any more: on the one smooth skin its tufts lay
+	# flat and read as a row of dark spots down her spine; the saddle colour stays)
+	_mark("fur")
+	# ---- legs: a young dog's. Each is ONE smooth skin from inside the body to the
+	# paw (blended over the body, the hip, the knee and the paw bones: no joint
+	# shows), a thick shoulder or a round thigh growing out of the body, a narrow
+	# wrist or hock, a big soft paw that stays flat on the ground (its own bone)
 	for i in 4:
 		var h := "hip%d" % i
 		var k := "knee%d" % i
+		var pw := "paw%d" % i
 		var front := i < 2
 		var sx2 := -1.0 if i % 2 == 0 else 1.0
+		var H: Vector3 = _rest_global[h].origin
+		var K: Vector3 = _rest_global[k].origin
+		var rt: int = B["root"]
+		var bh: int = B[h]
+		var bk: int = B[k]
+		var bp: int = B[pw]
+		var lp := []
+		var lr := []
+		var lw := []
+		var lc := []
 		if front:
-			_sph(h, 0.064, Vector3(-sx2 * 0.01, 0.02, 0), C_COAT, Vector3(0.85, 1.2, 1.1), 8, 5)
-			_cap(h, 0.049, 0.21, Vector3(0, -0.08, 0), C_COAT, Vector3.ZERO, Vector3(1.0, 1.0, 1.08), 8)
-			_lock(h, Vector3(sx2 * 0.01, -0.06, 0.03), Vector3(sx2 * 0.15, -1.2, 0.6), 0.04, 0.02, C_COAT, C_COAT)
-			_lock(h, Vector3(-sx2 * 0.012, -0.1, 0.03), Vector3(0, -1.3, 0.5), 0.034, 0.018, C_COAT, C_COAT)
+			# shoulder (inside the chest, then a bulge), upper arm back to the elbow,
+			# a straight forearm narrowing to the wrist, the pastern into the paw
+			lp = [H + Vector3(-sx2 * 0.03, 0.08, 0.01), H + Vector3(-sx2 * 0.004, 0.02, -0.006), H + Vector3(0, -0.045, 0.004),
+				H + Vector3(0, -0.105, 0.014), H + Vector3(0, -0.15, 0.02), K + Vector3(0, -0.025, 0.012),
+				K + Vector3(0, -0.07, 0.002), K + Vector3(0, -0.112, -0.002), K + Vector3(0, -0.138, -0.012)]
+			lr = [0.045, 0.064, 0.06, 0.053, 0.047, 0.042, 0.035, 0.029, 0.033]
+			lw = [[rt, bh, 0.0], [rt, bh, 0.5], [rt, bh, 1.0], [bh, bk, 0.0], [bh, bk, 0.3], [bh, bk, 0.85], [bk, bp, 0.0], [bk, bp, 0.45], [bk, bp, 1.0]]
 		else:
-			_sph(h, 0.088, Vector3(-sx2 * 0.022, -0.01, 0.0), C_COAT, Vector3(0.66, 1.05, 1.2), 10, 6, C_SADDLE, C_BELLY)
-			_cap(h, 0.05, 0.21, Vector3(0, -0.08, 0), C_COAT, Vector3.ZERO, Vector3(1.0, 1.0, 1.1), 8)
-			_lock(h, Vector3(0, -0.06, 0.06), Vector3(sx2 * 0.1, -1.1, 0.6), 0.045, 0.024, C_COAT, C_COAT)
-			_lock(h, Vector3(0, -0.11, 0.04), Vector3(0, -1.3, 0.5), 0.038, 0.02, C_COAT, C_COAT)
-		_cap(k, 0.045, 0.18, Vector3(0, -0.068, 0), C_COAT, Vector3.ZERO, Vector3(1.0, 1.0, 1.06), 10)
-		if not front:
-			_lock(k, Vector3(0, -0.02, 0.03), Vector3(0, -1.2, 0.6), 0.03, 0.018, C_COAT, C_COAT)
-		_sph(k, 0.056, Vector3(0, -0.15, -0.03), C_WHITE, Vector3(1.08, 0.6, 1.32), 10, 5)
-		for tx in [-0.024, 0.0, 0.024]:
-			_sph(k, 0.019, Vector3(tx, -0.157, -0.093 + absf(tx) * 0.4), C_WHITE, Vector3(1, 0.8, 1.05), 5, 3)
-	# ---- the tail: thick at the root, scruffy all along, a big pale tuft at the tip
-	for i in 5:
-		var r := 0.038 - i * 0.0035
-		var col := C_COAT if i < 3 else C_TUFT
-		_cap("tail%d" % i, r, 0.1, Vector3(0, 0, 0.03), col, Vector3(PI * 0.5, 0, 0), Vector3.ONE, 8)
-		if i >= 1:
-			var sd := 1.0 if i % 2 == 0 else -1.0
-			_lock("tail%d" % i, Vector3(sd * r * 0.5, r * 0.3, 0.02), Vector3(sd * 0.35, 0.15, 1), 0.04 + i * 0.005, r * 0.66, col, col, Vector3(0, -0.25, 0))
-			_lock("tail%d" % i, Vector3(-sd * r * 0.4, -r * 0.4, 0.035), Vector3(-sd * 0.25, -0.45, 1), 0.036 + i * 0.004, r * 0.6, col, col, Vector3(0, -0.25, 0))
-	# the tip: a soft round brush, its hairs lying along the tail (from behind it
-	# must not read as a star)
-	_sph("tail4", 0.03, Vector3(0, 0.0, 0.07), C_TUFT, Vector3(0.9, 0.8, 1.5), 8, 5, NOCOL, C_WHITE)
-	for a in 4:
-		var an := TAU * a / 4.0 + 0.4
-		_lock("tail4", Vector3(cos(an) * 0.012, sin(an) * 0.01, 0.07), Vector3(cos(an) * 0.13, sin(an) * 0.1 - 0.1, 1), 0.06 + a * 0.006, 0.02, C_TUFT, C_WHITE, Vector3(0, -0.2, 0))
+			# a round thigh out of the rump, the stifle forward, the gaskin back to a
+			# narrow hock, then down to the paw: a dog's hind leg, not a tube
+			lp = [H + Vector3(-sx2 * 0.035, 0.07, 0.0), H + Vector3(-sx2 * 0.02, 0.015, 0.002), H + Vector3(-sx2 * 0.006, -0.04, -0.012),
+				H + Vector3(0, -0.095, 0.002), H + Vector3(0, -0.14, 0.016), K + Vector3(0, -0.002, 0.024),
+				K + Vector3(0, -0.05, 0.01), K + Vector3(0, -0.108, -0.004), K + Vector3(0, -0.135, -0.012)]
+			lr = [0.05, 0.088, 0.083, 0.062, 0.043, 0.032, 0.029, 0.029, 0.034]
+			lw = [[rt, bh, 0.0], [rt, bh, 0.55], [rt, bh, 1.0], [bh, bk, 0.0], [bh, bk, 0.2], [bh, bk, 0.65], [bk, bp, 0.0], [bk, bp, 0.45], [bk, bp, 1.0]]
+		for j in lp.size():
+			lc.append(C_COAT.lerp(C_WHITE, _ss(6.5, 8.0, float(j))))
+		var lobes := []
+		for j in lp.size():
+			lobes.append(0.0)
+		var lb0 := _V.size()
+		_loft(lp, lr, lc, lw, 10, lobes, 0, 0.0, C_SADDLE if not front else NOCOL, C_BELLY, Vector3.RIGHT, Vector2(1.0, 0.84 if not front else 0.9), false)
+		# where the leg grows out of the body, its light is the body's: the top rings'
+		# normals turn toward the body's own there, so no crease or ball shows
+		var bc := Vector3(0, 0.338, -0.15) if front else Vector3(0, 0.386, 0.16)
+		var br := Vector3(0.138, 0.171, 0.15) if front else Vector3(0.133, 0.126, 0.14)
+		for ring in 3:
+			for q in 10:
+				var vi := lb0 + ring * 10 + q
+				var d := (_V[vi] - bc)
+				var bn := Vector3(d.x / (br.x * br.x), d.y / (br.y * br.y), d.z / (br.z * br.z)).normalized()
+				_N[vi] = _N[vi].lerp(bn, [1.0, 0.75, 0.35][ring]).normalized()
+		if front:
+			# a soft tuft at the elbow breaks the outline
+			_tuft(h, Vector3(0, -0.13, 0.035), Vector3(sx2 * 0.1, -0.8, 1.0), 0.045, 0.026, C_COAT, C_TUFT, Vector3(0, -0.3, 0), 0.5, 5, Vector3.RIGHT)
+		else:
+			_trousers(h, sx2, 0.082, -0.005, 0.075)
+		# the paw: big, soft and pale, three toes
+		_sph(pw, 1.0, Vector3(0, -0.03, -0.024), C_WHITE, Vector3(0.056, 0.034, 0.068), 10, 6)
+		for tx in [-0.025, 0.0, 0.025]:
+			_sph(pw, 0.02, Vector3(tx, -0.04, -0.082 + absf(tx) * 0.4), C_WHITE, Vector3(1, 0.8, 1.05), 6, 3)
+	_mark("legs")
+	# ---- the tail: a round, full brush, ONE smooth skin over its five joints
+	# (blended weights: no segment rings), ginger like her back with only the last
+	# third going to cream, soft at the end; round from every side, never a sheet
+	var tp := []
+	var trd := []
+	var tcl := []
+	var twt := []
+	var tlb := []
+	var TL := 0.43
+	var NS := 13
+	for i in NS:
+		var s := float(i) / float(NS - 1)
+		var z := 0.285 + s * TL
+		tp.append(Vector3(0, 0.45, z))
+		# slim at the root, fullest two thirds along, closing to a soft round end
+		trd.append(lerpf(0.03, 0.06, _ss(0.0, 0.62, s)) * (1.0 - 0.55 * _ss(0.8, 1.0, s)))
+		tcl.append(C_COAT.lerp(C_CREAM, _ss(0.6, 0.92, s)))
+		twt.append(_chain_w("tail", 5, 0.3, 0.07, z))
+		tlb.append(lerpf(0.05, 0.2, _ss(0.1, 0.6, s)))
+	_loft(tp, trd, tcl, twt, 12, tlb, 6, 11.0, C_SADDLE, C_TUFT)
+	# soft tufts lying back along its fuller part, all round: a brush's broken,
+	# fluffy outline (shingles of fur, not petals)
+	for ri in 3:
+		var s := 0.38 + ri * 0.2
+		var z := 0.285 + s * TL
+		var bi := clampi(int(round((z - 0.3) / 0.07)), 0, 4)
+		var bz := 0.3 + bi * 0.07
+		var r := lerpf(0.03, 0.06, _ss(0.0, 0.62, s))
+		var c0 := C_COAT.lerp(C_CREAM, _ss(0.6, 0.92, s))
+		var c1 := C_COAT.lerp(C_CREAM, _ss(0.6, 0.92, s + 0.12)).lerp(C_TUFT, 0.2)
+		for k in 4:
+			var a := TAU * (k + 0.5 * (ri % 2)) / 4.0 + 0.4
+			var u := Vector3(cos(a), sin(a), 0)
+			_tuft("tail%d" % bi, Vector3(u.x * r * 0.7, u.y * r * 0.7, z - bz), u * 0.45 + Vector3(0, 0, 1), 0.075 + ri * 0.008, 0.03, c0, c1, Vector3(0, -0.1, 0.02), 0.5, 5, u)
+	# the soft end
+	_tuft("tail4", Vector3(0, 0, 0.1), Vector3(0, -0.06, 1), 0.07, 0.034, C_CREAM, C_CREAM.lightened(0.12), Vector3(0, -0.15, 0), 0.75, 6)
+	_mark("tail")
 
 func _ball(r: float, seg: int, rings: int) -> SphereMesh:
 	var s := SphereMesh.new()
@@ -579,6 +921,33 @@ func do_bark() -> void:
 func land(strength: float) -> void:
 	squash = clampf(strength, 0.0, 1.0)
 
+## Pose one joint by a basis (the tail: pitch first, then the wag).
+func _pose_b(nm: String, b: Basis) -> void:
+	var i: int = B[nm]
+	if _pnodes.has(i):
+		var n: Node3D = _pnodes[i]
+		n.position = _rest_pos[i]
+		n.basis = b
+		return
+	_bone_local[i] = Transform3D(b, _rest_pos[i])
+
+var wag_swing := 0.0             # the tail root's sideways angle this frame (the rump follows)
+const CARRY_TAIL_SIDE := 0.55    # radians the tail leans to her left while she carries
+const HIGH_TAIL_SIDE := 0.3      # radians a high tail leans to her right (beside the head from behind)
+const HIGH_TAIL_CURL := 0.2      # and each joint past the second curls on round that way (radians)
+var _leg := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]   # per leg (hip, knee, hip sideways) before the last poses
+var paws_a := 0.0                # how far she has reared up (radians), paws up
+var paws_hi := 0.0               # 0 for a low table, 1 for a high counter
+var bow_a := 0.0                 # how far the front is down in a play bow (radians, nose down)
+const PAW_LEVEL := 0.85         # how much of the leg's tilt the paw takes back (flat paws)
+const PAWS_EDGE := 0.42          # the edge is this far ahead of her middle (the brain stands her there)
+const PAWS_A0 := 0.62            # how far she rears for an edge 0.5 m up ...
+const PAWS_AK := 1.1             # ... and how much more for each metre higher
+const PAWS_HIP := Vector3(0, 0.29, 0.06)    # where her hips go (the hind feet step in under her)
+const PAWS_HEAD := Vector3(0, 0.05, -0.16) # the head reaches out over the top (the neck goes half way)
+const PAWS_LEVEL := 1.0         # how much of the rear the head takes back (it looks at the top)
+const PAWS_FRONT := Vector2(0.0, 0.0)      # extra (hip, wrist) on the front legs
+const PAWS_HIND := Vector2(0.5, -0.62)     # the hind legs: thigh forward, hock back
 var _pnodes := {}
 ## Pose one joint: its node in the pose tree if it has one, else its bone.
 func _pose(nm: String, rot: Vector3, off := Vector3.ZERO, scl := Vector3.ONE) -> void:
@@ -648,6 +1017,9 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	if speed >= 0.08:
 		phase = fposmod(phase + dt * speed / stride, 1.0)
 	var moving := clampf(speed / 0.6, 0.0, 1.0)
+	# the quiet walk: a lower body, a shorter step, each paw lifted high and set down with care
+	var sneak := clampf(_c("sneak"), 0.0, 1.0)
+	amp *= 1.0 - 0.35 * sneak
 	# scrabble: paws spin fast and short, whatever the speed
 	scr_ph = fposmod(scr_ph + dt * 7.0, 1.0)
 	sit_w = move_toward(sit_w, 1.0 if sitting else 0.0, dt * 5.0)
@@ -662,7 +1034,7 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		else:
 			var q := (p - duty) / (1.0 - duty)
 			a = lerpf(-amp, amp, (1.0 - cos(q * PI)) * 0.5)
-			k = sin(q * PI) * (0.9 if i < 2 else 0.7)
+			k = sin(q * PI) * (0.9 if i < 2 else 0.7) * (1.0 + 0.9 * sneak)
 		a *= moving
 		k *= moving
 		if scrabble > 0.0:
@@ -709,8 +1081,7 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		# the zoomies' tuck: hind legs come forward under the body
 		if tuck > 0.0 and i >= 2:
 			hip_a -= 0.35 * tuck
-		_pose("hip%d" % i, Vector3(hip_a, 0, hip_z))
-		_pose("knee%d" % i, Vector3(knee_a, 0, 0))
+		_leg[i] = Vector3(hip_a, knee_a, hip_z)
 	# body: trot bob, gallop rock, sit tilt, guilty crouch, landing squash,
 	# lying down, the back end swinging wide, falling over, the whole-body shake
 	bark_t = maxf(0.0, bark_t - dt)
@@ -723,20 +1094,80 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		bob = sin(phase * TAU) * 0.03
 		pitch = sin(phase * TAU + 0.6) * 0.09
 	elif gait == "walk":
-		bob = sin(phase * TAU * 2.0) * 0.006
+		bob = sin(phase * TAU * 2.0) * 0.006 * (1.0 - sneak)
 	if scrabble > 0.0:
 		bob += sin(scr_ph * TAU * 2.0) * 0.012 * scrabble
 		pitch += 0.12 * scrabble
 	squash = move_toward(squash, 0.0, dt * 3.0)
 	var breathe := sin(t * TAU * (0.35 if lie > 0.8 else 0.0)) * 0.006 * lie
 	# the back end swings wide in a skid (about 50 degrees) and the body leans
-	var ry := skid * 0.88 + swing
-	var rz := roll * 1.35 + sin(t * TAU * 7.0) * 0.3 * shake + lean + skid * 0.28
+	# the bottom wiggles: at a trot the back end sways with the stride; standing
+	# with a big wag, the rump swings with the tail (the whole back end wags)
+	trot_w = clampf(1.0 - absf(speed - 3.3) / 1.8, 0.0, 1.0) * moving
+	var wig := sin(phase * TAU) * 0.11 * trot_w + wag_swing * 0.22 * wag * (1.0 - moving) * (1.0 - lie)
+	var ry := skid * 0.88 + swing + wig
+	var rz := roll * 1.35 + sin(t * TAU * 7.0) * 0.3 * shake + lean + skid * 0.28 + sin(phase * TAU) * 0.06 * trot_w
 	var root_pos := Vector3(0.26 * sin(ry), bob + bark_k * 0.018 - sit_e * 0.075 - guilty_w * 0.06 - squash * 0.04 - lie * 0.2 + breathe + roll * 0.04, 0)
 	root_pos.x += roll * 0.32
 	# digging: nose down, the rear up
 	root_pos.y += dig * 0.03
+	root_pos.y -= 0.04 * sneak
 	var root_rot := Vector3(pitch + sit_e * 0.42 - guilty_w * 0.06 - lie * 0.06 + tuck * 0.12 - dig * 0.2, ry, rz)
+	# paws up at an edge (channels paws_up 0..1, paws_h the edge's height over her
+	# paws): she rears onto her hind legs, the hind feet step in under her, front
+	# paws on the edge PAWS_EDGE ahead, her head out over the top
+	var pw := clampf(_c("paws_up"), 0.0, 1.0)
+	var pe := pw * pw * (3.0 - 2.0 * pw)
+	paws_a = 0.0
+	var paws_off := Vector3.ZERO
+	if pe > 0.0:
+		var H := clampf(_c("paws_h", 0.75), 0.4, 1.0)
+		paws_a = clampf(PAWS_A0 + (H - 0.5) * PAWS_AK, 0.5, 1.15) * pe
+		var R := Basis(Vector3.RIGHT, paws_a)
+		var hip_rest := Vector3(0, 0.35, 0.2)
+		var off := hip_rest.lerp(PAWS_HIP + Vector3(0, (H - 0.75) * 0.35, 0), pe) - R * hip_rest
+		root_rot.x += paws_a
+		root_pos += off
+		# the front legs reach from the shoulder to the edge
+		var fh := R * Vector3(0, 0.34, -0.17) + off
+		var d := Vector3(0, H + 0.03, -PAWS_EDGE) - fh
+		var phi := atan2(-d.z, -d.y)
+		var bend := clampf((0.36 - d.length()) * 5.0, 0.0, 1.2)
+		for i in 4:
+			var l: Vector3 = _leg[i]
+			var w := _c("paw_wave") if i == 1 else 0.0
+			if i < 2:
+				_leg[i] = l.lerp(Vector3(phi - paws_a + bend * 0.5 + PAWS_FRONT.x + w * 0.35, -bend + PAWS_FRONT.y - w * 0.5, 0.0), pe)
+			else:
+				_leg[i] = l.lerp(Vector3(-paws_a + PAWS_HIND.x, PAWS_HIND.y, (0.12 if i == 3 else -0.12)), pe)
+		# higher edges: the head reaches up more and looks down less
+		paws_hi = clampf((H - 0.6) / 0.35, 0.0, 1.0)
+		paws_off = R.inverse() * ((PAWS_HEAD + Vector3(0, 0.1 * paws_hi, 0)) * pe)
+	# the play bow (channel bow): the front goes down to the elbows, the rump
+	# stays up, a little bounce
+	var bw := clampf(_c("bow"), 0.0, 1.0)
+	bw = bw * bw * (3.0 - 2.0 * bw)
+	bow_a = 0.0
+	if bw > 0.0:
+		bow_a = -0.42 * bw
+		var R2 := Basis(Vector3.RIGHT, bow_a)
+		var hr := Vector3(0, 0.35, 0.2)
+		root_rot.x += bow_a
+		root_pos += hr - R2 * hr + Vector3(0, absf(sin(t * TAU * 1.4)) * 0.018 * bw, 0)
+		for i in 4:
+			var l: Vector3 = _leg[i]
+			if i < 2:
+				_leg[i] = l.lerp(Vector3(1.02, 0.62, (-0.1 if i == 0 else 0.1)), bw)
+			else:
+				_leg[i] = l.lerp(Vector3(0.42, 0.0, (-0.06 if i == 2 else 0.06)), bw)
+	for i in 4:
+		var l: Vector3 = _leg[i]
+		_pose("hip%d" % i, Vector3(l.x, 0, l.z))
+		_pose("knee%d" % i, Vector3(l.y, 0, 0))
+		# the paw keeps most of its own level: flat on the ground standing, sitting,
+		# bowing, lying and on a top; in the swing of a step it lags and curls
+		var lev := -(root_rot.x + l.x + l.y) * PAW_LEVEL
+		_pose("paw%d" % i, Vector3(lev, 0, 0))
 	_pose("root", root_rot, root_pos, Vector3(1.0 + squash * 0.08, 1.0 - squash * 0.12, 1.0))
 	# head: bark lift, carry weight, guilt, the look, the tilt, the shake
 	var want_y := 0.0
@@ -762,14 +1193,25 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	# a bark you can see: the nose jerks up, the jaw drops wide, the body jolts;
 	# under the platter the head tips back
 	var hx := bark_k * 0.28 - guilty_w * 0.32 + heavy * 0.34 - sit_e * 0.3 + head_extra.x + look_p - lie * 0.25
-	var hy := head_extra.y + look_y + sin(t * 0.7) * 0.05 * (1.0 - moving) * (0.0 if lp is Vector3 else 1.0)
+	var hy := head_extra.y + look_y + sin(t * 0.7) * 0.05 * (1.0 - moving) * (0.0 if lp is Vector3 else 1.0) - wig
 	var hz := head_extra.z + tilt + sin(t * TAU * 7.0 + 0.9) * 0.6 * shake
 	hx -= dig * 0.6
+	hx -= 0.32 * sneak
 	if scratch > 0.0:
 		hz += 0.35 * scratch
 		hy += 0.25 * scratch
-	_pose("neck", Vector3(hx * 0.35 - lie * 0.35, hy * 0.3, 0))
-	_pose("head", Vector3(hx, hy, hz))
+	var hw0 := clampf(_c("hello"), 0.0, 1.0)
+	_pose("neck", Vector3(hx * 0.35 - lie * 0.35 - paws_a * 0.45, hy * 0.3, 0), paws_off * 0.6 + Vector3(0, -0.015, -0.035) * hw0 * hw0 * (3.0 - 2.0 * hw0))
+	hx -= paws_a * PAWS_LEVEL + (0.3 - 0.22 * paws_hi) * pe
+	# the play bow: the head comes up level, looking ahead
+	hx -= bow_a * 1.5
+	# the hello: the nose goes forward and a little down, slowly, and sniffs
+	var hw := clampf(_c("hello"), 0.0, 1.0)
+	hw = hw * hw * (3.0 - 2.0 * hw)
+	var greet_off := Vector3(0, -0.05, -0.1) * hw
+	if hw > 0.0:
+		hx += -0.1 * hw + sin(t * TAU * 7.0) * 0.03 * hw * (1.0 if sin(t * TAU * 0.7) > 0.0 else 0.0)
+	_pose("head", Vector3(hx, hy, hz), paws_off + greet_off)
 	var j := maxf(maxf(jaw_open, bark_k * 0.75), pant * (0.32 + sin(t * TAU * 3.2) * 0.05))
 	_pose("jaw", Vector3(j, 0, 0))
 	# the tongue stays back in the mouth unless the dog pants or barks
@@ -789,11 +1231,11 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		# worried: the inner ends go up; raised: the whole brow lifts
 		_pose("brow_" + s[0], Vector3(0, 0, sx * -brow * 0.35 * (1.0 if brow < 0.0 else 0.4)), Vector3(0, 0.012 * absf(brow) + wide * 0.008, 0))
 	# tail
-	_animate_tail(dt, has_ch, pleased, guilty)
+	_animate_tail(dt, has_ch, pleased, guilty, clampf((speed - 3.0) / 3.5, 0.0, 1.0))
 	_animate_ears(dt, moving, bark_k, shake, maxf(clampf((speed - 3.0) / 3.5, 0.0, 1.0), absf(skid)))
 	_copy_to_bones()
 
-func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool) -> void:
+func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool, run := 0.0) -> void:
 	var h: float
 	var w: float
 	var rate: float
@@ -813,16 +1255,26 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool) -> voi
 	tail_ph = fposmod(tail_ph + dt * rate, 1.0)
 	spin_ph = fposmod(spin_ph + dt * 3.2, 1.0)
 	# height: -1 tucked under, 0 out behind (a little up), +1 high
+	# (a scruffy terrier's tail: "out behind" is carried up a little, so from the
+	# chase camera it stands above the rump where its wag can be seen)
 	var base_x: float
 	var seg_x: float
+	# the brush arcs back and down along its length (a sabre), so its full end
+	# lies behind the rump, under the head as the chase camera sees her
 	if h < 0.0:
-		base_x = lerpf(-0.2, 1.25, -h)
-		seg_x = lerpf(0.08, 0.3, -h)
+		base_x = lerpf(-0.45, 1.2, -h) - (paws_a + bow_a) * 0.85
+		seg_x = lerpf(0.18, 0.3, -h)
 	else:
-		base_x = lerpf(-0.2, -1.15, h)
-		seg_x = lerpf(0.08, -0.12, h)
+		# (high is 49 degrees at the root, not upright: an upright brush stands
+		# right in front of her head from the chase camera)
+		base_x = lerpf(-0.45, -0.85, h) - (paws_a + bow_a) * 0.85
+		seg_x = lerpf(0.18, 0.2, h)    # held high, the brush still falls back at its end
+	# at a run the brush streams out level behind her (never pointing up at the
+	# chase camera, over her head)
+	base_x = lerpf(base_x, maxf(base_x, -0.12), run)
+	seg_x = lerpf(seg_x, 0.04, run)
 	var stiff := clampf((rate - 4.5) / 3.0, 0.0, 1.0) * (1.0 - w)     # proud: quick and small
-	var amp := (0.1 + 0.55 * w) * (1.0 - spin * 0.7)
+	var amp := (0.16 + 0.7 * w) * (1.0 - spin * 0.7)
 	var lag := lerpf(0.85, 0.25, stiff)
 	for i in 5:
 		var yy := sin((tail_ph - i * lag / TAU) * TAU) * amp * (0.7 + 0.15 * i) / (1.0 + i * 0.5)
@@ -838,7 +1290,29 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool) -> voi
 		# a scruffy tail is a little floppy at the tip
 		if i >= 3:
 			xx += 0.05 * (1.0 - stiff)
-		_pose("tail%d" % i, Vector3(xx, yy, 0))
+		# carrying something (the loaf sticks out on her right): the tail is held
+		# curved off to her left, so from the chase camera her head and what she
+		# carries show beside it
+		# held high, the brush leans a little to her right, so it stands beside her
+		# head (and her dark left ear) from behind, never in front of it
+		var carry := clampf(jaw_open / 0.12, 0.0, 1.0)
+		if i <= 1:
+			yy -= CARRY_TAIL_SIDE * carry * (1.0 if i == 0 else 0.5)
+			yy += HIGH_TAIL_SIDE * maxf(h, 0.0) * (1.0 - carry) * (1.0 if i == 0 else 0.5)
+		else:
+			# and curls on round to that side along its length (a curled flag), so
+			# from behind it reads as an arc, never end-on as a pale blob
+			yy += HIGH_TAIL_CURL * _ss(0.0, 0.6, h) * (1.0 - carry) * (1.0 - run)
+		# pitch, then the wag about the tail's own up: a tail held high still wags
+		# side to side (seen from behind), not round in a cone
+		_pose_b("tail%d" % i, Basis(Vector3.RIGHT, xx) * Basis(Vector3.UP, yy))
+		if i == 0:
+			wag_swing = yy
+
+const EAR_OUT := 0.42           # the ears flare out from the head at rest (seen past its outline from behind)
+const EAR_FOLD := -0.32         # and fold down at their middle, so the tips hang
+var trot_w := 0.0               # how much of a trot this is (0 at a stand or a sprint), for the bounces
+var tag_s := [Vector2.ZERO, Vector2.ZERO]   # the tag's swing [angle (x fore/aft, y sideways), velocity]
 
 func _animate_ears(dt: float, moving: float, bark_k: float, shake: float, stream := 0.0) -> void:
 	# the head's acceleration, in the body's frame: the ears lag behind it
@@ -861,23 +1335,26 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float, stream
 		var nm := "l" if i == 0 else "r"
 		var base := clampf(_c("ear_" + nm), -1.0, 1.0)
 		# target: x = tip forward (+) / back (-); y = outward (+) / in against the head (-)
-		var tgt := Vector2(0.0, 0.12)
+		var tgt := Vector2(0.0, EAR_OUT)
 		if base >= 0.0:
-			tgt.y = lerpf(0.12, 1.15, base)
+			tgt.y = lerpf(EAR_OUT, 1.15, base)
 			tgt.x = lerpf(0.0, -0.15, base)
 		else:
 			# flat back along the neck, a little out so they do not stand up like
 			# horns when the head drops (the head pitch is taken off the angle)
-			tgt.y = lerpf(0.12, 0.3, -base)
+			tgt.y = lerpf(EAR_OUT, 0.3, -base)
 			tgt.x = lerpf(0.0, -0.8, -base) + guilty_w * 0.3
 		tgt.y += bark_k * 0.35 + 0.08 * moving
 		# at a run and in a skid the ears stream back and a little out
-		tgt.x -= 0.85 * stream
-		tgt.y = lerpf(tgt.y, 0.35, stream * 0.7)   # back along the head, never up like a cat's
-		var tgt2 := Vector2(0.0, 0.1) if base >= 0.0 else Vector2(lerpf(0.0, -0.35, -base), 0.1)
+		tgt.x -= 0.6 * stream
+		# ...but flared OUT past the head's outline, so the dark ear shows from
+		# behind at a trot and a sprint (never up like a cat's)
+		tgt.y = lerpf(tgt.y, 0.75, stream * 0.8)
+		# the flap folds down again at its middle: the tip hangs, so the ear flops
+		var tgt2 := Vector2(0.0, EAR_FOLD) if base >= 0.0 else Vector2(lerpf(0.0, -0.35, -base), 0.1)
 		if i == 1 and alert > 0.0:            # the ALERT ear: a floppy ear that half lifts, out
-			tgt = tgt.lerp(Vector2(0.15, 1.5 - absf(tilt) * 0.6), alert)   # out to the side, about level
-			tgt2 = tgt2.lerp(Vector2(0.55, 1.25), alert)   # (less when the head tilts); the tip flops over
+			tgt = tgt.lerp(Vector2(0.1, 1.45 - absf(tilt) * 0.6), alert)   # out to the side and up a little
+			tgt2 = tgt2.lerp(Vector2(0.25, -0.75), alert)  # (less when the head tilts); the tip flops over and down
 		if i == 0 and flip > 0.0:             # inside out: over the top of the head
 			tgt = tgt.lerp(Vector2(-0.3, -2.55), flip)
 			tgt2 = tgt2.lerp(Vector2(0.0, -0.4), flip)
@@ -892,6 +1369,8 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float, stream
 		f.y += -acc.x * sx * 2.6              # a turn: the outside ear swings out
 		f.y += -acc.y * 0.9                   # a bounce: the ears flap up
 		f.y += sin(t * TAU * 13.0) * 220.0 * shake
+		# every footfall of a trot bounces the ears up and lets them flop
+		f.y += sin(phase * TAU + 0.6 + i * 0.5) * 150.0 * trot_w
 		v1 += f * h
 		a1 += v1 * h
 		a1 = Vector2(clampf(a1.x, -1.6, 1.3), clampf(a1.y, -2.9, 2.9))
@@ -905,6 +1384,18 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float, stream
 		# the alert ear's tip shrinks a little as it lifts, so it is not a rabbit's
 		var tip_s := 1.0 - 0.2 * alert if i == 1 else 1.0
 		_pose("ear_" + nm + "2", Vector3(a2.x, 0, sx * a2.y), Vector3.ZERO, Vector3.ONE * tip_s)
+	# the collar's tag: a little pendulum, the body's lurches swing it, every
+	# step of a trot or a sprint knocks it, so it catches the light
+	var ta: Vector2 = tag_s[0]
+	var tv: Vector2 = tag_s[1]
+	var tfo := -ta * 90.0 - tv * 4.0
+	tfo.x += acc.z * 2.2 + sin(phase * TAU) * 190.0 * maxf(trot_w, moving * 0.4)
+	tfo.y += -acc.x * 2.2 + sin(t * TAU * 7.0) * 90.0 * shake + cos(phase * TAU) * 90.0 * maxf(trot_w, moving * 0.4)
+	tv += tfo * h
+	ta += tv * h
+	ta = Vector2(clampf(ta.x, -0.9, 0.9), clampf(ta.y, -0.9, 0.9))
+	tag_s = [ta, tv]
+	_pose("tag", Vector3(ta.x, 0, ta.y))
 
 ## For tests and the dog sheet: the angles the ears hold now.
 func ear_state() -> Dictionary:

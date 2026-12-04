@@ -91,7 +91,26 @@ func shake_off(seconds := 0.8) -> void:
 
 func still_time() -> float:
 	return mood.still_t
+
+## The quiet walk (4 Dec evening). The stick pushed part way (under QUIET_STICK)
+## is a soft-footed walk: head low, careful paws (the body's channel "sneak").
+## `quiet` is true while the dog walks softly or stands still and has made no
+## startling sound (a bark, a hard landing, a bump, a scrabble, a skid, a drop)
+## for QUIET_AFTER seconds. A trot or a sprint is never quiet. A cat or a person
+## in a story asks `dog.quiet` (the bridge: state's dog.quiet). No new button.
+const QUIET_STICK := 0.55
+const QUIET_AFTER := 0.8
+const LOUD := ["bark", "bark_muffled", "land", "thunk", "drop", "snag", "deliver"]
+var quiet := true
+var sneaking := false             # moving, softly (the quiet walk)
+var sneak := 0.0                  # the same, eased 0..1 (the body's channel)
+var noisy_t := 9.0                # seconds since the last startling sound
+
+func _on_own_sound(nm: String) -> void:
+	if LOUD.has(nm):
+		noisy_t = 0.0
 var proxy_cs: CollisionShape3D
+var body_cs: CollisionShape3D
 var room: Node3D
 var items: Array = []
 
@@ -101,6 +120,7 @@ func _ready() -> void:
 	floor_snap_length = 0.12
 	floor_max_angle = deg_to_rad(46)
 	var cs := CollisionShape3D.new()
+	body_cs = cs
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.22
 	cap.height = 0.8
@@ -116,6 +136,7 @@ func _ready() -> void:
 	body.name = "Body"
 	add_child(body)
 	rotation.y = heading
+	sound.connect(_on_own_sound)
 
 ## The test bridge's "dog_screen": the dog in view, its drawn box as fractions
 ## of the screen. Each dog takes the command over when it enters the tree (the
@@ -197,6 +218,82 @@ func _kerb_hop(hv: Vector3) -> void:
 	velocity.y = sqrt(2.0 * GRAVITY * (rise + 0.08))
 	kerb_hops += 1
 
+## Up by a step (4 Dec evening). Pushed at a thing higher than a kerb and up to
+## STEP_H (a crate, a low wall, then from there a sill) for STEP_PUSH seconds, she
+## hops onto it on a short arc. She lands with her middle on the top, as far in as
+## it goes; a narrow sill is fine. Never a hop onto something she cannot stand on
+## or cannot leave: the landing spot must fit her whole body (a top under a shelf,
+## or a narrow ledge against a wall, is refused). Down is a plain jump or a walk
+## off the edge; through an open window she walks on, drops in and lands.
+## State: step_hops (a count), hopping (in the air on a hop).
+const STEP_H := 0.52
+const STEP_PUSH := 0.12
+var step_hops := 0
+var _push_t := 0.0
+
+func _step_up(dt: float) -> void:
+	var heavy := carrying != null and carrying.heavy
+	var mi := Vector3(move_input.x, 0, move_input.z)
+	if not (is_on_floor() and is_on_wall()) or heavy or sitting or mi.length() < 0.3 or guilty_t > 0.0:
+		_push_t = 0.0
+		return
+	var fwd := forward()
+	var n := get_wall_normal()
+	n.y = 0.0
+	if n.length() < 0.1 or n.normalized().dot(fwd) > -0.5 or mi.normalized().dot(-n.normalized()) < 0.5:
+		_push_t = 0.0
+		return
+	var space := get_world_3d().direct_space_state
+	var top := _top_at(space, fwd, 0.45, STEP_H)
+	if top.is_empty():
+		_push_t = 0.0
+		return
+	var rise: float = top["y"] - global_position.y
+	if rise <= KERB_H + 0.02 or rise > STEP_H:
+		_push_t = 0.0
+		return
+	_push_t += dt
+	if _push_t < STEP_PUSH:
+		return
+	# where she lands: her middle as far onto the top as it goes, and her whole
+	# body must fit there (head room, nothing in the way): else no hop
+	for d in [0.77, 0.67, 0.57]:
+		var t2 := _top_at(space, fwd, d, STEP_H)
+		if t2.is_empty() or absf(float(t2["y"]) - float(top["y"])) > 0.04:
+			continue
+		var to: Vector3 = Vector3(global_position.x, float(t2["y"]), global_position.z) + fwd * d
+		if not _fits_at(to + Vector3(0, 0.04, 0)):
+			continue
+		hop_from = global_position
+		hop_to = to + Vector3(0, 0.02, 0)
+		hop_t = 0.0
+		hop_dur = 0.46
+		hop_arc = 0.12 + rise * 0.3
+		speed = 0.0
+		_push_t = 0.0
+		step_hops += 1
+		sound.emit("hop")
+		return
+
+## A flat top just ahead at distance d (a ray down from above it), no higher
+## than h over the paws: {"y": its height} or {}.
+func _top_at(space: PhysicsDirectSpaceState3D, fwd: Vector3, d: float, h: float) -> Dictionary:
+	var from := global_position + fwd * d + Vector3(0, h + 0.1, 0)
+	var q := PhysicsRayQueryParameters3D.create(from, from - Vector3(0, h + 0.1, 0), collision_mask, [get_rid()])
+	var hit := space.intersect_ray(q)
+	if hit.is_empty() or (hit["normal"] as Vector3).y < 0.85:
+		return {}
+	return {"y": (hit["position"] as Vector3).y}
+
+## Would the dog's body fit standing at p (facing as now)?
+func _fits_at(p: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = body_cs.shape
+	q.transform = Transform3D(global_transform.basis, p) * body_cs.transform
+	q.collision_mask = collision_mask
+	q.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
 func forward() -> Vector3:
 	return Vector3(-sin(heading), 0, -cos(heading))
 
@@ -228,6 +325,7 @@ func _physics_process(dt: float) -> void:
 	if guilty_t > 0.0:
 		mi = Vector3.ZERO
 	var m := minf(mi.length(), 1.0)
+	noisy_t += dt
 	if m > 0.15 and sitting:
 		sitting = false
 	var mult := carrying.speed_mult if carrying else 1.0
@@ -291,6 +389,14 @@ func _physics_process(dt: float) -> void:
 		_feel(dt)
 		_hop_step(dt)
 		return
+	if paws_t >= 0.0:
+		_paws_step(dt)
+		if carrying:
+			carrying.tick(dt, mouth_pos(), Vector3.ZERO, global_transform.basis, false, global_position.y)
+		_feel(dt)
+		body.jaw_open = 0.12 if carrying else 0.0
+		body.animate(dt, 0.0, 1.0, false, false, false)
+		return
 	if buffer_t > 0.0 and coyote_t > 0.0 and not sitting:
 		var jm := carrying.jump_mult if carrying else 1.0
 		if jm > 0.0 and on_floor and _try_assisted_hop(jm):
@@ -314,6 +420,7 @@ func _physics_process(dt: float) -> void:
 	move_and_slide()
 	if is_on_floor() and is_on_wall() and speed > 0.4 and not heavy:
 		_kerb_hop(hv)
+	_step_up(dt)
 	var real := Vector2(velocity.x, velocity.z).length()
 	ground_speed = real
 	# a blocked dog does not keep a big commanded speed
@@ -330,6 +437,13 @@ func _physics_process(dt: float) -> void:
 		air_peak = 0.0
 	was_air = not is_on_floor()
 	_check_gap_bump(target_speed, real, dt)
+	_greet_tick(dt)
+	# the quiet walk: a part-way stick, on the ground, at a walk
+	sneaking = is_on_floor() and not sprinting and not auto_sprint and m > 0.05 and (m < QUIET_STICK or walk_input) and real <= WALK + 0.15
+	if mood.scrabble_t > 0.0 or mood.skid_t > 0.0:
+		noisy_t = 0.0
+	sneak = move_toward(sneak, 1.0 if sneaking else 0.0, dt * 4.0)
+	quiet = is_on_floor() and noisy_t >= QUIET_AFTER and (sneaking or real < 0.2)
 	# carried thing
 	if carrying:
 		# the sausages hang from one corner of the mouth, not its middle
@@ -378,6 +492,48 @@ func _feel(dt: float) -> void:
 	}
 	_feel_ctx = {}
 	channels = mood.tick(dt, ctx)
+	if hello_w > 0.0 or bow_w > 0.0:
+		channels = channels.duplicate()
+		if hello_w > 0.0:
+			# the hello: nose forward, a soft low wag, eyes on it
+			channels["hello"] = hello_w
+			channels["tail_height"] = lerpf(float(channels.get("tail_height", 0.0)), 0.05, hello_w)
+			channels["tail_wag"] = lerpf(float(channels.get("tail_wag", 0.0)), 0.45, hello_w)
+			channels["tail_rate"] = lerpf(float(channels.get("tail_rate", 2.0)), 2.2, hello_w)
+			channels["tail_spin"] = 0.0
+			channels["brow"] = lerpf(float(channels.get("brow", 0.0)), 0.4, hello_w)
+		if bow_w > 0.0:
+			# the play bow: tail high and going, ears up, a happy face
+			channels["bow"] = bow_w
+			channels["tail_height"] = lerpf(float(channels.get("tail_height", 0.0)), 0.85, bow_w)
+			channels["tail_wag"] = lerpf(float(channels.get("tail_wag", 0.0)), 0.9, bow_w)
+			channels["tail_rate"] = lerpf(float(channels.get("tail_rate", 2.0)), 7.5, bow_w)
+			channels["tail_spin"] = 0.0
+			channels["eye_happy"] = maxf(float(channels.get("eye_happy", 0.0)), 0.5 * bow_w)
+			for e in ["ear_l", "ear_r"]:
+				channels[e] = lerpf(float(channels.get(e, 0.0)), 0.35, bow_w)
+		if hello_at is Vector3:
+			channels["look"] = (hello_at as Vector3) + Vector3(0, 0.15, 0)
+	if paws_w > 0.0:
+		# paws up: the tail going, ears up a little, a happy face
+		channels = channels.duplicate()
+		channels["paws_up"] = paws_w
+		channels["paws_h"] = paws_h
+		channels["tail_height"] = lerpf(float(channels.get("tail_height", 0.0)), 0.55, paws_w)
+		channels["tail_wag"] = lerpf(float(channels.get("tail_wag", 0.0)), 1.0, paws_w)
+		channels["tail_rate"] = lerpf(float(channels.get("tail_rate", 2.0)), 6.5, paws_w)
+		channels["tail_spin"] = 0.0
+		channels["eye_happy"] = maxf(float(channels.get("eye_happy", 0.0)), 0.35 * paws_w)
+		if not _paws_reached:
+			channels["look"] = _paws_at
+	if sneak > 0.0:
+		# creeping: the tail low and nearly still, the ears a little back
+		channels = channels.duplicate()
+		channels["sneak"] = sneak
+		channels["tail_height"] = lerpf(float(channels.get("tail_height", 0.0)), -0.45, sneak * 0.8)
+		channels["tail_wag"] = float(channels.get("tail_wag", 0.0)) * (1.0 - 0.75 * sneak)
+		for e in ["ear_l", "ear_r"]:
+			channels[e] = lerpf(float(channels.get(e, 0.0)), -0.3, sneak * 0.6)
 	if dig > 0.0:
 		channels = channels.duplicate()
 		channels["dig"] = dig
@@ -399,6 +555,8 @@ var hop_t := -1.0
 var hop_from := Vector3.ZERO
 var hop_to := Vector3.ZERO
 const HOP_DUR := 0.42
+var hop_dur := HOP_DUR
+var hop_arc := 0.22
 
 func _try_assisted_hop(jm: float) -> bool:
 	var space := get_world_3d().direct_space_state
@@ -421,19 +579,28 @@ func _try_assisted_hop(jm: float) -> bool:
 		hop_from = global_position
 		hop_to = hit.position + Vector3(0, 0.02, 0)
 		hop_t = 0.0
+		hop_dur = HOP_DUR
+		hop_arc = 0.22
 		speed = 0.0
 		return true
 	return false
 
 func _hop_step(dt: float) -> void:
 	hop_t += dt
-	var k := minf(hop_t / HOP_DUR, 1.0)
-	var arc := 4.0 * 0.22 * k * (1.0 - k)
-	global_position = hop_from.lerp(hop_to, k) + Vector3(0, arc + (hop_to.y - hop_from.y) * (k * (2.0 - k) - k), 0)
+	var k := minf(hop_t / hop_dur, 1.0)
+	var arc := 4.0 * hop_arc * k * (1.0 - k)
+	# up first, then over: the rise leads the reach so the paws clear the edge
+	var up_k := 1.0 - pow(1.0 - k, 3.0)
+	var fw_k := k * k * (3.0 - 2.0 * k)
+	var p := hop_from.lerp(hop_to, fw_k)
+	p.y = lerpf(hop_from.y, hop_to.y, up_k) + arc
+	global_position = p
 	velocity = Vector3.ZERO
 	body.animate(dt, 0.0, pleasure, false, k < 0.9, false)
 	if k >= 1.0:
 		hop_t = -1.0
+		hop_dur = HOP_DUR       # (a scene may start a hop by hand: it gets the plain arc)
+		hop_arc = 0.22
 		body.land(0.5)
 		mood.on_land(0.5)
 		sound.emit("land")
@@ -526,6 +693,11 @@ func _pick_target() -> void:
 			var d := gp - mp
 			if absf(d.y) > REACH_DY:
 				continue
+			# food lying on a table or a counter top up over her head is for
+			# paws up, never a stretch from the floor (a thing hanging off the
+			# edge, with nothing under it, still is)
+			if d.y > 0.15 and _on_high_top(gp):
+				continue
 			var dist := d.length()
 			if dist > REACH:
 				continue
@@ -543,13 +715,251 @@ func _pick_target() -> void:
 		target.highlight = 1.0
 
 ## One button: grab the highlighted thing, or put down what is in the mouth.
+## With nothing in reach on the floor, at a table or a counter: paws up.
 func act() -> void:
-	if guilty_t > 0.0:
+	if guilty_t > 0.0 or paws_t >= 0.0:
 		return
 	if carrying:
 		drop()
 	elif target:
 		grab(target)
+	else:
+		try_paws_up()
+
+## Paws up (4 Dec evening). At a table or a counter edge (PAWS_MIN to PAWS_MAX
+## over her paws), Grab with nothing in reach on the floor: she steps to the
+## edge, puts her front paws up on it, takes what lies on the top within
+## PAWS_REACH of the edge (a plate's food), tail going, and comes down with it.
+## Channels paws_up (0..1) and paws_h (the edge's height); state paws_up (the
+## same weight) and paws_took (the kind she took, until the next paws up).
+const PAWS_MIN := 0.5
+const PAWS_MAX := 0.95
+const PAWS_REACH := 0.34          # how far onto the top, past the edge, her mouth reaches
+const PAWS_STAND := 0.42          # her middle stands this far from the edge (the body's PAWS_EDGE)
+const PAWS_RISE := 0.32
+const PAWS_TAKE := 0.55
+const PAWS_HOLD := 1.0
+const PAWS_DOWN := 1.35
+var paws_t := -1.0
+var paws_w := 0.0
+var paws_h := 0.75
+var paws_item: Item = null
+var paws_took := ""
+var paws_count := 0
+var _paws_from := Vector3.ZERO
+var _paws_to := Vector3.ZERO
+var _paws_yaw0 := 0.0
+var _paws_yaw1 := 0.0
+
+## Is there food on a top she could take with her paws up from here? Returns
+## {item, edge (a point on the edge), dir (from her to the edge), h} or {}.
+func paws_target() -> Dictionary:
+	if not is_on_floor() or carrying != null or sitting:
+		return {}
+	var space := get_world_3d().direct_space_state
+	var best := {}
+	var best_d := 1e9
+	for it in items:
+		if not is_instance_valid(it) or not it.can_grab():
+			continue
+		var gp: Vector3 = it.grab_point()
+		var flat := Vector3(gp.x - global_position.x, 0, gp.z - global_position.z)
+		var dist := flat.length()
+		if dist > PAWS_STAND + PAWS_REACH + 0.5 or dist < 0.2:
+			continue
+		var dir := flat / dist
+		if forward().dot(dir) < 0.2:
+			continue
+		# the top it lies on
+		var q := PhysicsRayQueryParameters3D.create(gp + Vector3(0, 0.25, 0), gp - Vector3(0, 0.5, 0), collision_mask, [get_rid()])
+		var top := space.intersect_ray(q)
+		if top.is_empty() or (top["normal"] as Vector3).y < 0.85:
+			continue
+		var h: float = (top["position"] as Vector3).y - global_position.y
+		if h < PAWS_MIN or h > PAWS_MAX:
+			continue
+		# its edge: straight from her toward it, just under the top
+		var from := Vector3(global_position.x, global_position.y + h - 0.03, global_position.z)
+		var q2 := PhysicsRayQueryParameters3D.create(from, from + dir * (dist + 0.05), collision_mask, [get_rid()])
+		var side := space.intersect_ray(q2)
+		if side.is_empty():
+			continue
+		var edge: Vector3 = side["position"]
+		var past := Vector3(gp.x - edge.x, 0, gp.z - edge.z).length()
+		if past > PAWS_REACH:
+			continue
+		if dist < best_d:
+			best_d = dist
+			best = {"item": it, "edge": edge, "dir": dir, "h": h}
+	return best
+
+func _on_high_top(gp: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(gp + Vector3(0, 0.05, 0), gp - Vector3(0, 0.12, 0), collision_mask, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return not hit.is_empty() and (hit["position"] as Vector3).y - global_position.y >= PAWS_MIN
+
+## A friendly hello (4 Dec evening). The story decides when: standing still
+## within HELLO_R of a small animal or a sitting person, dog.hello(point) gives
+## a slow nose-forward sniff toward it with a soft, low wag (channel hello, the
+## look on the point); dog.play_bow() the play bow, front down, rear up, tail
+## high and going (channel bow). Both end by themselves, or as soon as the
+## thumb moves her. Each returns false (and does nothing) when she is not
+## standing still close enough. State: hello, bow (the eased weights).
+const HELLO_R := 1.0
+var hello_t := 0.0
+var hello_at = null
+var hello_w := 0.0
+var bow_t := 0.0
+var bow_w := 0.0
+
+## The still, friendly greeting the STORY lane asked for (a cat rubbing along her,
+## a pat): a happy face and a soft wag for `seconds`, and if she stands still,
+## the hello pose toward `point` (or a little ahead of her nose).
+func greet(seconds := 2.5, point = null) -> bool:
+	happy_t = maxf(happy_t, seconds)
+	mood.set_mood("pleased", 1.0, seconds)
+	var p: Vector3 = point if point is Vector3 else global_position + forward() * 0.7 + Vector3(0, 0.2, 0)
+	return hello(p, seconds)
+
+func can_hello(point = null) -> bool:
+	if not is_on_floor() or ground_speed > 0.25 or guilty_t > 0.0 or paws_t >= 0.0 or hop_t >= 0.0:
+		return false
+	if move_input.length() > 0.15:
+		return false
+	if point is Vector3:
+		var d: Vector3 = (point as Vector3) - global_position
+		d.y = 0.0
+		return d.length() <= HELLO_R
+	return true
+
+func hello(point: Vector3, seconds := 2.6) -> bool:
+	if not can_hello(point):
+		return false
+	hello_at = point
+	hello_t = seconds
+	bow_t = 0.0
+	sitting = false
+	return true
+
+func play_bow(seconds := 1.6, point = null) -> bool:
+	if not can_hello(point):
+		return false
+	bow_t = seconds
+	hello_t = 0.0
+	if point is Vector3:
+		hello_at = point
+	sitting = false
+	return true
+
+func _greet_tick(dt: float) -> void:
+	if move_input.length() > 0.15 or guilty_t > 0.0 or not is_on_floor():
+		hello_t = 0.0
+		bow_t = 0.0
+	hello_t = maxf(0.0, hello_t - dt)
+	bow_t = maxf(0.0, bow_t - dt)
+	hello_w = move_toward(hello_w, 1.0 if hello_t > 0.0 else 0.0, dt * 1.6)     # slow in, slow out
+	bow_w = move_toward(bow_w, 1.0 if bow_t > 0.0 else 0.0, dt * 4.0)
+	# she turns, slowly, to face what she greets
+	if (hello_w > 0.0 or bow_w > 0.0) and hello_at is Vector3:
+		var d: Vector3 = (hello_at as Vector3) - global_position
+		if Vector2(d.x, d.z).length() > 0.05:
+			var want := atan2(-d.x, -d.z)
+			heading += clampf(wrapf(want - heading, -PI, PI), -1.6 * dt, 1.6 * dt)
+			rotation.y = heading
+	if hello_w <= 0.0 and bow_w <= 0.0:
+		hello_at = null
+
+## Paws up toward a point (asked by the STORY lane: the plate's lunch need not be
+## an Item, and a table may be solid to the dog higher than it looks). She puts
+## her paws on the edge between her and `at`, as high as `at` (less 3 cm), and
+## reaches it: the signal paws_reached(at) fires at the moment she takes, and if
+## an Item in dog.items lies within 0.25 m of `at` she takes it in her mouth.
+## False (nothing happens) if she is not on the ground and still, `at` is out of
+## reach (more than PAWS_STAND + PAWS_REACH + 0.5 m away), or its height is not
+## 0.5 to 0.95 m over her paws.
+signal paws_reached(at: Vector3)
+var _paws_at := Vector3.ZERO
+var _paws_reached := false
+
+func paws_up(at: Vector3) -> bool:
+	if not is_on_floor() or paws_t >= 0.0 or hop_t >= 0.0 or guilty_t > 0.0:
+		return false
+	var flat := Vector3(at.x - global_position.x, 0, at.z - global_position.z)
+	var dist := flat.length()
+	var h := at.y - global_position.y - 0.03
+	if dist < 0.2 or dist > PAWS_STAND + PAWS_REACH + 0.5 or h < PAWS_MIN or h > PAWS_MAX:
+		return false
+	var dir := flat / dist
+	var space := get_world_3d().direct_space_state
+	var from := Vector3(global_position.x, global_position.y + h - 0.03, global_position.z)
+	var side := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + dir * (dist + 0.05), collision_mask, [get_rid()]))
+	var edge: Vector3 = side["position"] if not side.is_empty() else at - dir * 0.15
+	var it: Item = null
+	for c in items:
+		if is_instance_valid(c) and c.can_grab() and (c.grab_point() as Vector3).distance_to(at) < 0.25:
+			it = c
+	return _start_paws({"item": it, "edge": edge, "dir": dir, "h": h, "at": at})
+
+func try_paws_up() -> bool:
+	var pt := paws_target()
+	if pt.is_empty():
+		return false
+	pt["at"] = (pt["item"] as Item).grab_point()
+	return _start_paws(pt)
+
+func _start_paws(pt: Dictionary) -> bool:
+	var dir: Vector3 = pt["dir"]
+	var edge: Vector3 = pt["edge"]
+	var to := Vector3(edge.x, global_position.y, edge.z) - dir * PAWS_STAND
+	# she steps there only if her body fits there (never into the table)
+	if to.distance_to(global_position) > 0.6 or not _fits_at(to + Vector3(0, 0.02, 0)):
+		to = global_position
+	paws_item = pt["item"]
+	paws_h = pt["h"]
+	paws_t = 0.0
+	paws_took = ""
+	_paws_at = pt["at"]
+	_paws_reached = false
+	paws_count += 1
+	_paws_from = global_position
+	_paws_to = to
+	_paws_yaw0 = heading
+	_paws_yaw1 = atan2(-dir.x, -dir.z)
+	speed = 0.0
+	velocity = Vector3.ZERO
+	sound.emit("hop")
+	return true
+
+func _paws_step(dt: float) -> void:
+	paws_t += dt
+	var k := clampf(paws_t / PAWS_RISE, 0.0, 1.0)
+	var kk := k * k * (3.0 - 2.0 * k)
+	global_position = _paws_from.lerp(_paws_to, kk)
+	heading = lerp_angle(_paws_yaw0, _paws_yaw1, kk)
+	rotation.y = heading
+	velocity = Vector3.ZERO
+	# the thumb pulling away, or being caught: down at once
+	var mi := Vector3(move_input.x, 0, move_input.z)
+	if paws_t < PAWS_HOLD and mi.length() > 0.5 and mi.normalized().dot(forward()) < -0.3:
+		paws_t = PAWS_HOLD
+	if paws_t >= PAWS_TAKE and not _paws_reached and paws_t < PAWS_HOLD:
+		_paws_reached = true
+		paws_reached.emit(_paws_at)
+		if paws_item and is_instance_valid(paws_item) and paws_item.can_grab() and carrying == null:
+			paws_took = paws_item.kind
+			grab(paws_item)
+		mood.set_mood("pleased", 1.0, 1.2)
+	if paws_t < PAWS_HOLD:
+		paws_w = kk
+	else:
+		paws_w = 1.0 - clampf((paws_t - PAWS_HOLD) / (PAWS_DOWN - PAWS_HOLD), 0.0, 1.0)
+		paws_w = paws_w * paws_w * (3.0 - 2.0 * paws_w)
+	if paws_t >= PAWS_DOWN:
+		paws_t = -1.0
+		paws_w = 0.0
+		paws_item = null
+		body.land(0.3)
+		sound.emit("hop")
 
 func grab(it: Item) -> void:
 	sitting = false
@@ -616,10 +1026,16 @@ func turn_item() -> void:
 func jump() -> void:
 	buffer_t = BUFFER
 
+## A soft bark (asked by the STORY lane): a bark given sitting or standing still
+## is soft (true until the next bark): a softer woof, and it does not break the
+## quiet. A bark on the move is the full one.
+var bark_soft := false
+
 func bark() -> void:
 	if bark_cd > 0.0 or guilty_t > 0.0:
 		return
 	bark_cd = BARK_CD
+	bark_soft = sitting or ground_speed < 0.3
 	var r := 14.0
 	var muffled := false
 	if carrying:
@@ -628,7 +1044,7 @@ func bark() -> void:
 	body.do_bark()
 	bark_count += 1
 	last_bark_pos = body.head.global_position
-	sound.emit("bark_muffled" if muffled else "bark")
+	sound.emit("bark_muffled" if muffled else ("bark_soft" if bark_soft else "bark"))
 	barked.emit(last_bark_pos, r, muffled)
 
 func toggle_sit() -> void:
@@ -640,6 +1056,8 @@ func toggle_sit() -> void:
 
 ## The watcher caught the dog carrying food: put it down, look sorry.
 func caught() -> void:
+	if paws_t >= 0.0:
+		paws_t = maxf(paws_t, PAWS_HOLD)
 	if carrying:
 		drop(true)
 	guilty_t = 1.3
@@ -665,6 +1083,9 @@ func snapshot() -> Dictionary:
 		"guilty": guilty_t > 0.0, "turn_prompt": turn_prompt > 0.0, "pleasure": snappedf(pleasure, 0.01),
 		"wag": snappedf(body.wag, 0.01), "jumps": jump_count, "barks": bark_count, "mouth": Item._v(mouth_pos()),
 		"proxy_on": not proxy_cs.disabled, "mood": mood.snapshot(), "ch": _ch_snap(),
+		"quiet": quiet, "sneaking": sneaking, "step_hops": step_hops, "hopping": hop_t >= 0.0,
+		"paws_up": snappedf(paws_w, 0.01), "paws_took": paws_took, "paws_count": paws_count,
+		"hello": snappedf(hello_w, 0.01), "bow": snappedf(bow_w, 0.01),
 		"body_tris": body.get("tris") if body.get("tris") != null else -1,
 	}
 

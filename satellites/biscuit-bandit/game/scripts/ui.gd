@@ -187,6 +187,10 @@ func _process(dt: float) -> void:
 const C_FILL := Color(0.1, 0.08, 0.06, 0.2)
 const C_LINE := Color(1.0, 0.96, 0.88, 0.8)
 const C_HALO := Color(0.06, 0.04, 0.03, 0.34)
+## A thin dark edge on both sides of every pale outline (4 Dec evening): the
+## pale line reads on dark ground, the dark edges on a pale road or a white line.
+const C_EDGE := Color(0.05, 0.035, 0.025, 0.72)
+const C_EDGE_IN := Color(0.05, 0.035, 0.025, 0.42)
 const C_ICON := Color(1.0, 0.97, 0.9, 0.95)
 const C_DOWN := Color(1.0, 0.85, 0.5, 0.4)
 var _kp := PackedVector2Array()
@@ -374,12 +378,14 @@ func _pill(c: Vector2, hw: float, hh: float, col: Color, filled: bool) -> void:
 func _draw_stick() -> void:
 	var o := stick_origin
 	_k_disc(o, stick_r, Color(0.1, 0.08, 0.06, 0.1), 36)
-	_k_ring(o, stick_r + 1.5 * u, 2.0 * u, C_HALO, 40)
+	_k_ring(o, stick_r + 2.6 * u, 3.0 * u, C_HALO, 40)
+	_k_ring(o, stick_r + 1.4 * u, 1.2 * u, Color(C_EDGE, 0.55), 40)
 	_k_ring(o, stick_r, 1.5 * u, Color(C_LINE, 0.6), 40)
 	var k := stick_pos
 	if stick_idx < 0:
 		k = o
 	_k_disc(k, 24 * u, Color(1.0, 0.97, 0.9, 0.3), 24)
+	_k_ring(k, 25.4 * u, 1.2 * u, C_EDGE, 28)
 	_k_ring(k, 24 * u, 1.5 * u, C_LINE, 28)
 	if not stick_used:
 		# the first seconds: a thumb drawing that slides up from the stick
@@ -406,7 +412,9 @@ func _draw_button(id: String) -> void:
 		face = Color(1.0, 0.7, 0.3, 0.32)
 		line = Color(1.0, 0.82, 0.45, 0.95)
 	_k_disc(c, r, face, 28)
-	_k_ring(c, r + 1.6 * u, 2.0 * u, C_HALO, 36)
+	_k_ring(c, r + 2.6 * u, 3.0 * u, C_HALO, 36)
+	_k_ring(c, r + 1.5 * u, 1.3 * u, C_EDGE, 36)
+	_k_ring(c, r - 1.5 * u, 1.1 * u, C_EDGE_IN, 36)
 	_k_ring(c, r, 1.6 * u, line, 36)
 	var ic0 := c + Vector2(0, -6 * u) * (r / 36.0)
 	var s := r / 40.0

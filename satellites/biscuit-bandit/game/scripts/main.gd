@@ -486,6 +486,37 @@ func _debug(a) -> Variant:
 		watcher.said.emit(d["say"])
 	if d.has("caught"):
 		dog.caught()
+	if d.has("props"):
+		# test pictures only: plain wooden blocks [sx, sy, sz, px, py, pz] (a crate,
+		# a wall with a window, a cat-sized stand-in); [] clears them
+		var old_p := get_node_or_null("TestProps")
+		if old_p:
+			old_p.free()
+		var pr := Node3D.new()
+		pr.name = "TestProps"
+		add_child(pr)
+		for b in d["props"]:
+			Mk.solid(pr, Vector3(b[0], b[1], b[2]), Vector3(b[3], b[4], b[5]), Color(0.6, 0.43, 0.27) if b.size() < 7 else Color(b[6], b[7], b[8]), "Prop")
+	if d.has("bun"):
+		# test pictures only: a bun lying at a point (on a table for paws up)
+		var bp: Array = d["bun"]
+		var bun := Item.new()
+		bun.name = "TestBun"
+		var hx := Transform3D(Basis(), Vector3(bp[0], bp[1], bp[2]))
+		bun.setup("bun", hx, hx)
+		add_child(bun)
+		dog.items.append(bun)
+	if d.has("watcher_off"):
+		watcher.visible = false
+		watcher.process_mode = Node.PROCESS_MODE_DISABLED
+	if d.has("hello"):
+		# the story's hello, for pictures and tests: {"hello": [x, y, z]}
+		var hp: Array = d["hello"]
+		dog.hello(Vector3(hp[0], hp[1], hp[2]), float(d.get("hello_s", 2.6)))
+	if d.has("bow"):
+		dog.play_bow(float(d["bow"]))
+	if d.has("paws_up"):
+		dog.try_paws_up()
 	if d.has("sit"):
 		dog.sitting = bool(d["sit"])
 		dog.speed = 0.0

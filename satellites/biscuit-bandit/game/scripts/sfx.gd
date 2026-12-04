@@ -16,6 +16,7 @@ func _ready() -> void:
 		players.append(p)
 	streams["bark"] = _bark(false)
 	streams["bark_muffled"] = _bark(true)
+	streams["bark_soft"] = _bark(true, 0.5)
 	streams["thunk"] = _tone(110.0, 80.0, 0.14, 0.7, 0.25)
 	streams["pick"] = _tone(520.0, 860.0, 0.09, 0.35, 0.0)
 	streams["drop"] = _tone(240.0, 150.0, 0.11, 0.45, 0.1)
@@ -55,7 +56,7 @@ func _wav(samples: PackedFloat32Array) -> AudioStreamWAV:
 	w.data = b
 	return w
 
-func _bark(muffled: bool) -> AudioStreamWAV:
+func _bark(muffled: bool, gain := 1.0) -> AudioStreamWAV:
 	# a "woof": a falling buzzy tone with a breathy edge, low-passed
 	var n := int(RATE * 0.24)
 	var s := PackedFloat32Array()
@@ -73,7 +74,7 @@ func _bark(muffled: bool) -> AudioStreamWAV:
 		var env := minf(1.0, t / 0.012) * exp(-t * 14.0)
 		var x := (saw + rng.randf_range(-1.0, 1.0) * 0.35) * env
 		lp += (x - lp) * cut
-		s[i] = lp * (0.45 if muffled else 0.8)
+		s[i] = lp * (0.45 if muffled else 0.8) * gain
 	return _wav(s)
 
 func _tone(f0: float, f1: float, dur: float, vol: float, noise: float, vib := 0.0) -> AudioStreamWAV:

@@ -1,0 +1,209 @@
+[
+{
+"name": "stand",
+"frames": 90,
+"speed": 0.0,
+"ch": {
+"tail_height": 0.35,
+"tail_wag": 0.6,
+"tail_rate": 3.0,
+"eye_happy": 0.2
+}
+},
+{
+"name": "trot",
+"frames": 75,
+"speed": 3.6,
+"ch": {
+"tail_height": 0.3,
+"tail_wag": 0.5,
+"tail_rate": 3.0
+}
+},
+{
+"name": "sprint",
+"frames": 75,
+"speed": 7.0,
+"ch": {
+"tail_height": 0.1,
+"tail_wag": 0.2,
+"tail_rate": 3.0
+}
+},
+{
+"name": "guilty",
+"frames": 60,
+"guilty": true,
+"ch": {
+"ear_l": -1,
+"ear_r": -1,
+"tail_height": -1,
+"brow": -1,
+"eye_wide": 0.5
+}
+},
+{
+"name": "curious",
+"frames": 60,
+"ch": {
+"ear_alert": 1,
+"head_tilt": 0.3,
+"brow": 0.6,
+"tail_height": 0.0
+}
+},
+{
+"name": "happy",
+"frames": 60,
+"ch": {
+"eye_happy": 0.8,
+"brow": 0.25,
+"tail_height": 0.3,
+"tail_wag": 0.85,
+"tail_rate": 3.0
+}
+},
+{
+"name": "pant",
+"frames": 60,
+"ch": {
+"pant": 1.0,
+"tail_height": 0.3,
+"tail_wag": 0.5
+}
+},
+{
+"name": "carry_loaf",
+"frames": 60,
+"carry": "loaf",
+"jaw": 0.12,
+"ch": {
+"tail_height": 1.0,
+"tail_wag": 0.15,
+"tail_rate": 6.5,
+"ear_l": 0.3,
+"ear_r": 0.3,
+"eye_happy": 0.35,
+"brow": 0.35
+}
+},
+{
+"name": "sneak",
+"frames": 70,
+"speed": 0.75,
+"ch": {
+"sneak": 1.0,
+"tail_height": -0.2,
+"tail_wag": 0.1,
+"tail_rate": 1.5,
+"ear_l": -0.3,
+"ear_r": -0.3
+}
+},
+{
+"name": "paws75",
+"frames": 50,
+"table": [
+0.75,
+-0.42,
+0.8
+],
+"ch": {
+"paws_up": 1.0,
+"paws_h": 0.75,
+"tail_height": 0.6,
+"tail_wag": 1.0,
+"tail_rate": 6.0,
+"eye_happy": 0.3,
+"ear_l": 0.2,
+"ear_r": 0.2
+}
+},
+{
+"name": "paws90",
+"frames": 50,
+"table": [
+0.9,
+-0.42,
+0.8
+],
+"ch": {
+"paws_up": 1.0,
+"paws_h": 0.9,
+"tail_height": 0.6,
+"tail_wag": 1.0,
+"tail_rate": 6.0,
+"eye_happy": 0.3
+}
+},
+{
+"name": "hello",
+"frames": 90,
+"ch": {
+"hello": 1.0,
+"tail_height": 0.05,
+"tail_wag": 0.45,
+"tail_rate": 2.2,
+"brow": 0.4,
+"look": [
+0,
+0.3,
+-1.2
+]
+}
+},
+{
+"name": "bow",
+"frames": 60,
+"ch": {
+"bow": 1.0,
+"tail_height": 0.85,
+"tail_wag": 0.9,
+"tail_rate": 7.5,
+"eye_happy": 0.5,
+"ear_l": 0.35,
+"ear_r": 0.35
+}
+},
+{
+"name": "sit",
+"frames": 90,
+"sit": true,
+"ch": {
+"tail_height": 0.2,
+"tail_wag": 0.5,
+"tail_rate": 3.0,
+"eye_happy": 0.3
+}
+},
+{
+"name": "walk",
+"frames": 75,
+"speed": 1.4,
+"ch": {
+"tail_height": 0.3,
+"tail_wag": 0.4,
+"tail_rate": 2.5
+}
+},
+{
+"name": "proud",
+"frames": 90,
+"ch": {
+"tail_height": 1.0,
+"tail_wag": 0.0,
+"tail_rate": 6.0,
+"eye_happy": 0.3
+}
+},
+{
+"name": "pleased",
+"frames": 90,
+"ch": {
+"tail_height": 0.7,
+"tail_wag": 0.9,
+"tail_rate": 5.0,
+"eye_happy": 0.5
+}
+}
+]

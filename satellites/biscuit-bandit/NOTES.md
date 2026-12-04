@@ -1,5 +1,125 @@
 # NOTES.md: Biscuit Bandit, the ROOM lane, then the DOG lane
 
+## The DOG lane (4 Dec 2026, evening): the dog from behind, a dog's face, four verbs
+
+**For the STORY and HERO lanes: what the dog adds tonight (nothing renamed, nothing removed).**
+
+| What | Kind | Means |
+|---|---|---|
+| `sneak` | channel, 0..1 | the quiet walk: body lower, head low, each paw lifted high, tail low and nearly still |
+| `paws_up` | channel, 0..1 | front paws up on an edge, reared on the hind legs, head out over the top |
+| `paws_h` | channel, metres | the edge's height over her paws (0.5 to 0.95) |
+| `hello` | channel, 0..1 | the slow nose-forward sniff (with `look` on the thing she greets) |
+| `bow` | channel, 0..1 | the play bow: front down to the elbows, rump up, tail high and going |
+| `dog.quiet` | bool | walking softly (stick part way) or standing still, and no bark, hard landing, bump, scrabble, skid or drop for 0.8 s. A trot or a sprint is never quiet. For "does the cat (or the old lady) hear her" |
+| `dog.sneaking` | bool | moving at the quiet walk |
+| `dog.step_hops`, `hopping` | int, bool | the step hops so far; in the air on one |
+| `dog.try_paws_up()`, `dog.paws_target()` | calls | what Grab does with nothing in floor reach; `paws_target()` says if there is food she could take from a top here |
+| `dog.paws_w`, `paws_took`, `paws_count` | state | the paws-up weight; the kind she took on the last paws up ("" if none) |
+| `dog.can_hello(point)`, `dog.hello(point, seconds := 2.6)`, `dog.play_bow(seconds := 1.6, point = null)` | calls, return bool | the story decides when; refused (false, nothing happens) unless she stands still within 1 m |
+| `dog.bark_soft` | bool | the last bark was given sitting or standing still: a softer woof (sound `bark_soft`) that keeps the quiet; a bark on the move is the full one (asked by STORY) |
+| `dog.paws_up(at: Vector3) -> bool`, signal `paws_reached(at)` | call, signal | paws up toward a point (asked by STORY): the edge is found between her and `at`, its height is `at.y` less 3 cm (0.5 to 0.95 m over her paws), so a table solid to the dog higher than it looks still works; `paws_reached` fires at the moment she takes; an `Item` within 0.25 m of `at` goes into her mouth. False if out of reach or not on the ground |
+| `dog.greet(seconds := 2.5, point = null) -> bool` | call | the still, friendly greeting (asked by STORY): a happy face and a soft wag, and the hello pose toward `point` (or just ahead of her nose) if she is standing still |
+| bridge `state` | `dog.quiet`, `dog.sneaking`, `dog.step_hops`, `dog.hopping`, `dog.paws_up`, `dog.paws_took`, `dog.paws_count`, `dog.hello`, `dog.bow`, and `dog.ch` has the channels | |
+| bridge `debug` (`?test=1`) | `{"hello": [x, y, z], "hello_s": 2.6}`, `{"bow": 1.6}`, `{"paws_up": true}` | |
+
+**What a level needs for the verbs (STORY, TOWN):** the step hop climbs a top 0.22 to 0.52 m above
+her paws (a kerb under 0.22 is the old small hop), after 0.12 s of pushing at it; she lands with her
+middle up to 0.77 m past where she stood, and only where her whole body fits (capsule radius 0.22,
+0.8 long, so a sill needs about 0.5 m of clear opening above it and 0.45 m of width, and must not
+be backed by a wall closer than 0.4 m). Down is walking off or a plain jump. Paws up wants a top
+0.5 to 0.95 m over her paws with the food within 0.34 m of its edge and room for her to stand 0.42 m
+from the edge; food lying on such a top is never taken by a stretch from the floor any more (a
+thing hanging off the edge with nothing under it, like the sausages, still is). What she takes
+is an `Item` in `dog.items` (`can_grab()`, `grab_point()`): a plate's lunch can be an `Item` of
+kind "bun" set up at the plate (`it.setup("bun", xf, xf)`, `dog.items.append(it)`), as the
+`paws_up` rule test and the `bun` debug command do. All the verbs' rays use the dog's own
+collision mask, so furniture on the camera-skip layer counts as a top or an edge.
+
+**Asked of the HERO lane (the painted body):** show `paws_up` and `paws_h`, `bow`, `hello` and
+`sneak` when you can; until then those verbs work in the brain and the painted dog simply stands.
+The mouth socket of the body of shapes moved lower and nearer: (0, -0.04, -0.2) -> (0, -0.08,
+-0.165) in the head's frame, and the loaf now sits off-centre (item.gd: +0.055 m to her right,
+tilted). The painted body keeps its own socket.
+
+**Shared changes:** two new files only, `tools/dog-look.sh` and `tools/dog-look.py` (the quick
+look: the posed body of shapes dumped by headless Godot through `game/test/dog_dump.tscn` and
+drawn by a small numpy z-buffer in about 15 s, no browser; poses in `test/dogpose.json`). Nothing
+else outside `game/scripts/`, `game/test/` and the room's tests.
+
+**1. The dog from behind** (`dog_body.gd`). Ears set higher and further out (bone at 0.106,
+0.082, 0.03), flared 0.42 rad from the head at rest and folded down at their middle (-0.32), so
+both show past the head's outline from behind and flop; at a trot they flop once a stride, a beat
+apart (0.12 to 0.86 rad measured headless).
+The left ear is the dark one (the stray's mark), the right ginger with a dark tip. The tail is a
+plume: five soft cores growing fuller toward the end, soft tufts splayed both ways from the second
+joint on, coat at the root to cream to a big white brush at the tip; it is carried up a little at
+"out behind" (base -0.6 rad) so it stands above the rump, and the wag is a sideways swing in the
+tail's own frame (pitch, then the wag), so a high tail still wags side to side (amplitude 0.16 +
+0.7 x wag, was 0.1 + 0.55). Pale cream trousers on the backs of the thighs (a colour run plus one
+long soft tuft each). A blue collar (0.09, 0.36, 0.86: opposite the ginger) with a gold tag on its
+own bone (29 bones now), a little pendulum knocked by every stride and lurch (about 0.4 rad
+each way at a trot). A darker saddle down
+the back and a darker cap over the top of the rump, seen from behind. The bottom wiggles: at a
+trot the back end sways with the stride (0.11 rad yaw, about 5 cm at the rump; 0.06 roll; the
+head counter-turns), and
+standing with a big wag the rump swings with the tail.
+
+**2. The face.** A real short muzzle (cream, 0.088 m deep, a ginger bridge running down its top)
+with a small nose at its end, two upper lips; eyes that are big and bright: a white eyeball with a
+thin dark rim, a warm brown iris (0.55, 0.32, 0.13) darkening at its edge, a dark pupil, a big and
+a small catch-light, all on ginger fur (no dark patch); pale brow tufts that still do the guilty
+look; one forelock instead of the round tufts that read as a bear's ears.
+
+**3. Fluff and legs.** `_tuft`: a soft rounded clump (fat in the middle, a soft round end,
+flattened the way it lies), replacing the thin pointed locks: five big overlapping ones on the
+chest, two per cheek, four darker along the back, one at each elbow, the trousers, the tail. No
+belly fringe (it read as a row of teats in profile). Legs taper (`_cyl`): a thick top, a joint
+ball, a narrow wrist or hock, a chunky pale paw with three toes. Body: a deep chest with a pale
+bib, a slimmer middle, a round rump.
+
+**4. Carrying.** The mouth socket is lower and nearer (above), the loaf sits 5.5 cm to her right
+with a jaunty tilt: from the front both eyes show over it, from behind it sticks out past the head.
+
+**5. The verbs** (a commit and a rule test each): `quiet_walk`, `step_hop` (crate 0.45, sill 0.45
+higher, through the window and a landing; a 0.7 m block, a shallow shelf against a wall and a top
+under a shelf all refused), `paws_up` (a 0.75 table, a 0.9 counter, food 0.6 m in refused),
+`hello_bow`. `kerb_hop` now expects 0.45 m to be hopped and 0.7 m not.
+
+**6. Small ones.** Every button, the stick and its knob keep a thin dark edge on both sides of the
+pale outline (`ui.gd`, same triangle array, same draw calls). The dog sheet's curious portrait
+frames the whole lifted ear.
+
+**Carrying, after the sheet:** while she carries (the brain's `jaw_open`), the tail is held curved
+0.55 rad off to her left (the loaf sticks out on her right): in the first sheet the proud upright
+plume hid her head and most of the loaf from the chase camera.
+
+**What I saw wrong in the sheet** (`sheets/dog-behind.png`, opened 18:00):
+1. From behind at 844 x 390 the marks that read at once are the white plume and the blue collar;
+   the dark left ear reads at rest, much less at a trot or a sprint (small, against the head).
+2. From the side she is still a toy made of shapes: the leg tubes show their joints, the barrel is
+   long. The face, the bib and the tail read as fluff; the legs and body do not.
+3. In the game's warm light the muzzle is big and very pale from the front.
+4. The garden "sprint" pictures ended at the gate (11 m of lawn is used up before the shot): no real
+   sprint picture in the garden.
+5. The play bow's front paws stand on their pads at an angle (the paw has no bone of its own).
+6. Paws up seen from behind and to the side reads as a leap; from the side it is clear.
+7. The worst angle on purpose (low, close behind at a trot): the plume fills the frame like a white
+   duster; nothing broken, no gap or see-through part.
+
+**Other lanes' suites with this dog** (a copy of `biscuit-world-dec04` 227998513 with this
+branch's `game/scripts/` and `rules_test.gd` over it, 18:05): street 15/15, sniff 11/11, town
+21/21, these rules 38/38; the street, garden and town scenes run 400 frames headless with no
+error. `world-town-rules` 13/15: its two failures are the painted dog's model file missing in my
+copy (`res://hero/assets/dog_rigged.glb`, built by the HERO lane's tools, not in git), not this dog.
+The HERO suite (these rules with the painted body worn) was not run for the same reason.
+
+**Numbers.** The dog: 8,055 triangles (body 1,000, collar and tag 340, head and muzzle 884, eyes
+898, ears and cheeks 792, jaw and forelock 384, fur 576, legs 2,206, tail 975), one mesh, 1 draw
+call plus its shadow, 29 bones. Rule tests: 38 (34 + quiet_walk, step_hop, paws_up, hello_bow);
+the runner's watchdog 240 -> 480 game seconds.
+
+
 ## The DOG lane (4 Dec 2026, afternoon): a dog a child wants to hug, big on the screen
 
 **Shared changes:** none. Every edit is in `game/scripts/`, `game/test/rules_test.gd` and the
