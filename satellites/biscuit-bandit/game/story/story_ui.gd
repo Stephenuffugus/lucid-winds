@@ -30,9 +30,8 @@ func _draw_panel() -> void:
 	var x := 14.0 * u
 	var y := book_rect.end.y + 16.0 * u
 	if canvas.get_viewport_rect().size.y < 360.0 * u:
-		# a short screen: beside the book, clear of the stick (it reaches up to 162 px from the bottom)
-		x = book_rect.end.x + 50.0 * u
-		y = book_rect.position.y
+		_draw_panel_compact(f, x, book_rect.end.y + 8.0 * u)
+		return
 	var line := mission_line
 	var tw := f.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var tw0 := f.get_string_size(mission_title, HORIZONTAL_ALIGNMENT_LEFT, -1, int(11 * u)).x
@@ -59,6 +58,22 @@ func _draw_panel() -> void:
 	var lc := Vector2(x + 10 * u, y + 30 * u)
 	canvas.draw_string_outline(f, lc, line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(4 * u), Color(0.1, 0.07, 0.05, 0.75))
 	canvas.draw_string(f, lc, line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.99, 0.95, 0.88))
+
+## A short screen (a small phone on its side): no box, no title, the step's words and the
+## hearts under the book, clear of the middle of the picture and of the stick.
+func _draw_panel_compact(f: Font, x: float, y: float) -> void:
+	for i in residents.size():
+		var who: String = residents[i][0]
+		var lv: int = residents[i][1]
+		var c := Vector2(x + 8 * u + i * 44 * u, y + 30 * u)
+		_face(who, c, 7.0 * u)
+		for k in 3:
+			_heart(c + Vector2(11 * u + k * 8.5 * u, 0), 3.6 * u, Color(0.95, 0.42, 0.42) if k < lv else Color(0.98, 0.94, 0.86, 0.45), k < lv)
+	_b_flush()
+	var fs := int(12 * u)
+	var lc := Vector2(x, y + 12 * u)
+	canvas.draw_string_outline(f, lc, mission_line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(4 * u), Color(0.1, 0.07, 0.05, 0.8))
+	canvas.draw_string(f, lc, mission_line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.99, 0.95, 0.88))
 
 func _heart(c: Vector2, s: float, col: Color, filled: bool) -> void:
 	if filled:
