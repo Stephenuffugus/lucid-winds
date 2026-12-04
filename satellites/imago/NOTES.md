@@ -2130,4 +2130,5 @@ Every switch off, night seven's head (`f6c449c23`, exported untouched to `/tmp`)
   Tree and Previous Version and keeps a Tree that was thrown at, and a packed Tree drops no Egg the next night; D gives an Usher 3,
   then 5 on night three, the Twins 3 each on night two, the Landlord 12; E holds the sack 60 ticks and the shelf 24; F gives a
   potato's lay no trait on nights one and two, Heavy on night three.
-- A smoke run with all six on (the raw Spammer and Gardener, seed 1, four nights, the invariants every 50 ticks) ran clean.
+- A smoke run with all six on (the raw Spammer and Gardener, seed 1, four nights, the invariants every 50 ticks) ran clean, but
+  with B's first version (the 64 and 40 bodies); B's final version is proved by its test and its table, not by that smoke run.
