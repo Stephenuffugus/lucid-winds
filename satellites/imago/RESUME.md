@@ -4,7 +4,10 @@
 - **Night six, no pop: the test was wrong.** It read the hand before its own sack throw had reached the sim, queued the jar throw
   into the same tick, and the sim refused it (the jar stayed shut, its Thing safe). The test now waits a tick first.
 - **Proved:** `N56=5` 10/10 x3, `N56=6` 7/7 x3 (load 1.88 to 5.52), score 34/34. NOTES "Sound, fourth pass", last block.
-- **Next:** branch `imago-dec04` (from `imago-dec02` + this branch) carries both to the test page; IMAGO has no cache name to bump.
+- **Merged (4 Dec, 02:13 to 02:22 UTC):** branch `imago-dec04` = `imago-dec02` (3c6182673, night six in 3D) + this branch; one
+  conflict, this file's top, both kept. On it: score 34/34; `IMAGO_QS='&flat=1' ONLY_SIZE=390x844 node test/play.mjs` 87 passed,
+  0 failed (load 4.65); the same with `ONLY_N6=1` 12 passed, 0 failed (load 1.86). IMAGO has no cache name (no service worker,
+  no versioned file names, no rule in RESUME): none bumped. The dev line still says 3 Dec (play.mjs checks it word for word).
 
 # Night six in 3D (the night-six 3D builder, 3 Dec 2026, 20:57 to about 22:45 UTC). Branch `imago-n6-3d`, never pushed.
 - **Drawn:** The Creditor (mover 10, bake kind 11: seen from behind, a coat, a bowler, a long-case clock on its back with a pendulum and a
