@@ -214,14 +214,15 @@ func _gap_assist(hv: Vector3, dt: float) -> void:
 	w.y = 0
 	var u: Vector3 = room.gap_dir
 	var along: float = w.dot(u)
-	if absf(along) > 1.0:
+	if absf(along) > 0.9:
 		return
+	# only when the dog is already lined up with the gap AND the thumb asks for it
 	var f := forward()
 	var fa := f.dot(u)
-	if absf(fa) < 0.4:
+	if absf(fa) < 0.75 or move_input.length() < 0.2 or absf(move_input.normalized().dot(u)) < 0.7:
 		return
 	var lateral: Vector3 = w - u * along
-	if lateral.length() > 0.5:
+	if lateral.length() > 0.35:
 		return
 	_gap_lateral = -lateral * 2.5
 	# turn the nose along the passage too

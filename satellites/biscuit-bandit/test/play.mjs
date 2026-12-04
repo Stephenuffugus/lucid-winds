@@ -7,7 +7,7 @@ import { launch, open, q, frames, assert, Touch, Thumbs, SHOTS } from './harness
 import fs from 'fs';
 fs.mkdirSync(SHOTS, { recursive: true });
 const [W, H] = (process.argv[2] || '480x222').split('x').map(Number);
-const CATCHUP = process.argv[3] || '12';
+const CATCHUP = process.argv[3] || '6';
 const browser = await launch();
 const log = (...a) => console.log(...a);
 try {

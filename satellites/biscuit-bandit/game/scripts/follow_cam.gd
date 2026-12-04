@@ -71,13 +71,19 @@ func _physics_process(dt: float) -> void:
 	# auto-follow: swing round behind the dog as it moves; faster when idle long
 	var behind := dog.heading
 	var follow := 0.0
+	var off := wrapf(behind - cam_yaw, -PI, PI)
 	if idle_t > 1.5:
 		follow = 0.35 + 0.45 * dog.ground_speed
 		if idle_t > 2.5 and dog.ground_speed > 0.3:
 			follow += 0.8
+		# Swing in behind only while the dog runs roughly away from the lens.
+		# Running sideways or toward the camera, it holds still: otherwise a thumb
+		# held to one side would chase a turning camera round in circles.
+		var al := maxf(0.0, cos(off))
+		follow *= 0.1 + 0.9 * al * al
 	if mode == "table":
 		follow = maxf(follow, 2.5)
-	cam_yaw += wrapf(behind - cam_yaw, -PI, PI) * (1.0 - exp(-dt * follow))
+	cam_yaw = wrapf(cam_yaw + off * (1.0 - exp(-dt * follow)), -PI, PI)
 	if idle_t > 2.5:
 		user_pitch = move_toward(user_pitch, 0.0, dt * 0.4)
 	var target := dog.global_position + Vector3(0, pivot_h, 0)

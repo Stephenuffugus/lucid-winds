@@ -273,7 +273,7 @@ func case_platter_slow() -> Dictionary:
 	await give("platter")
 	var j0: int = g.dog.jump_count
 	stick(Vector3(1, 0, 0))
-	await frames(120)
+	await frames(90)
 	var sp: float = g.dog.ground_speed
 	await press("jump")
 	await frames(20)
