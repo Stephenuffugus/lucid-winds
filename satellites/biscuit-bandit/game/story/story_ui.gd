@@ -29,6 +29,10 @@ func _draw_panel() -> void:
 	var fs := int(13 * u)
 	var x := 14.0 * u
 	var y := book_rect.end.y + 16.0 * u
+	if canvas.get_viewport_rect().size.y < 360.0 * u:
+		# a short screen: beside the book, clear of the stick (it reaches up to 162 px from the bottom)
+		x = book_rect.end.x + 50.0 * u
+		y = book_rect.position.y
 	var line := mission_line
 	var tw := f.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var tw0 := f.get_string_size(mission_title, HORIZONTAL_ALIGNMENT_LEFT, -1, int(11 * u)).x
