@@ -47,17 +47,19 @@ func _build_muzzle() -> void:
 	var black := StandardMaterial3D.new()
 	black.albedo_color = Color(0.09, 0.07, 0.06)
 	black.roughness = 0.35
-	# the top of the snout running away from the eyes, ginger between them
-	var sn := Mk.capsule(muzzle, 0.05, 0.2, Vector3(0, -0.095, -0.15), white)
-	sn.rotation.x = PI * 0.5 - 0.22
-	sn.scale = Vector3(1.0, 0.75, 1.0)
-	var br := Mk.capsule(muzzle, 0.035, 0.12, Vector3(0, -0.07, -0.08), coat)
-	br.rotation.x = PI * 0.5 - 0.3
-	nose = Mk.sphere(muzzle, 0.03, Vector3(0, -0.105, -0.245), black, "Nose", Vector3(1.25, 0.85, 0.9))
+	# the top of the snout running away from the eyes, the nose at its tip in sight
+	white.albedo_color = Color(0.86, 0.8, 0.7)
+	var sn := Mk.capsule(muzzle, 0.05, 0.26, Vector3(0, -0.118, -0.14), white)
+	sn.rotation.x = PI * 0.5 - 0.12
+	sn.scale = Vector3(1.15, 0.7, 1.0)
+	for sx in [-1, 1]:
+		var cheek := Mk.sphere(muzzle, 0.05, Vector3(sx * 0.06, -0.125, -0.09), coat, "", Vector3(0.9, 0.7, 1.4))
+		cheek.rotation.y = sx * 0.2
+	nose = Mk.sphere(muzzle, 0.03, Vector3(0, -0.09, -0.255), black, "Nose", Vector3(1.3, 0.85, 0.9))
 	# whiskers: thin dark lines fanning out from the snout
 	for sx in [-1, 1]:
 		for i in 3:
-			var wk := Mk.box(muzzle, Vector3(0.09, 0.0025, 0.0025), Vector3(sx * 0.075, -0.112 + i * 0.008, -0.2), black)
+			var wk := Mk.box(muzzle, Vector3(0.1, 0.0025, 0.0025), Vector3(sx * 0.09, -0.1 + i * 0.008, -0.21), black)
 			wk.rotation = Vector3(0, sx * (0.25 - i * 0.12), sx * (-0.15 + i * 0.12))
 	for mi in muzzle.find_children("*", "MeshInstance3D", true, false):
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -120,7 +122,7 @@ func tick(dt: float) -> void:
 		twitch += dt * TAU * twitch_rate
 		var tw := maxf(0.0, sin(twitch)) * 0.12
 		nose.scale = Vector3(1.25 + tw, 0.85 + tw * 0.6, 0.9)
-		nose.position.y = -0.105 + tw * 0.01
+		nose.position.y = -0.09 + tw * 0.01
 	if k != was and glide_log.size() < 400:
 		glide_log.append([snappedf(k, 0.001), global_position])
 

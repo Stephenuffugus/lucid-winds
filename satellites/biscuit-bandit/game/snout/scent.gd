@@ -12,7 +12,7 @@ extends Node3D
 ## s along a ribbon: 0 at the thing it leads to (thick, fresh), 1 at the old end.
 
 const KINDS := {
-	"food": {"col": Color(1.0, 0.78, 0.25), "pattern": 0, "width": 0.22, "flow": 0.35},
+	"food": {"col": Color(1.0, 0.78, 0.25), "pattern": 0, "width": 0.28, "flow": 0.35},
 	"person": {"col": Color(0.62, 0.82, 1.0), "pattern": 1, "width": 0.2, "flow": 0.45},
 	"animal": {"col": Color(0.45, 0.95, 0.45), "pattern": 2, "width": 0.18, "flow": 0.5},
 	"buried": {"col": Color(0.3, 0.95, 0.88), "pattern": 3, "width": 0.24, "flow": 0.3},
@@ -64,8 +64,8 @@ void fragment() {
 	float d = 1.0;
 	float lw = 0.26;
 	if (pattern == 0) {
-		float y = 0.5 * sin(u * 6.2832 / 0.55);
-		d = abs(v - y) / lw;
+		float y = 0.5 * sin(u * 6.2832 / 0.6);
+		d = abs(v - y) / (lw * 1.15);
 	} else if (pattern == 1) {
 		float cell = 0.24;
 		float f = (fract(u / cell) - 0.5) * cell / max(v_w * 0.5, 0.01);
@@ -81,13 +81,15 @@ void fragment() {
 		d = mix(9.0, abs(v) / 0.34, on);
 	}
 	float line = 1.0 - smoothstep(0.7, 1.0, d);
-	float halo = 1.0 - smoothstep(1.0, 2.1, d);
+	float rim = 1.0 - smoothstep(1.0, 1.6, d);
+	float mist = (1.0 - smoothstep(0.35, 1.0, abs(v))) * 0.26;
 	float age = 1.0 - smoothstep(0.45, 1.0, v_s);
 	float edge = smoothstep(0.0, 0.04, v_s) * 0.6 + 0.4;
-	float a = max(line, halo * 0.6) * mix(0.25, 1.0, age) * alpha * v_fade * edge;
+	float a = max(max(line, rim * 0.45), mist) * mix(0.25, 1.0, age) * alpha * v_fade * edge;
 	if (a < 0.01) { discard; }
 	vec3 c = col.rgb * (0.55 + 0.6 * bright);
-	ALBEDO = mix(vec3(0.04, 0.035, 0.05), c, line);
+	vec3 base = mix(col.rgb * 0.8, vec3(0.05, 0.04, 0.06), step(mist + 0.001, rim * 0.45));
+	ALBEDO = mix(base, c, line);
 	ALPHA = clamp(a, 0.0, 1.0);
 }
 """
@@ -242,7 +244,9 @@ static func drift(src: Vector3, length: float, rise: float, bend: float, steps :
 	var out := PackedVector3Array()
 	for i in steps + 1:
 		var s := float(i) / steps
-		var up := rise * smoothstep(0.0, 0.3, s) + 0.08
+		# it lifts off the source, then settles with age to below nose height
+		# (0.15 m), so a dog following it looks DOWN along it like a path
+		var up := rise * smoothstep(0.0, 0.18, s) * (1.0 - 0.85 * smoothstep(0.18, 0.75, s)) + 0.08 + 0.07 * s
 		var p := src + w * (length * s) + side * (sin(s * PI * 1.2) * bend * s) + Vector3(0, up, 0)
 		out.append(p)
 	return out

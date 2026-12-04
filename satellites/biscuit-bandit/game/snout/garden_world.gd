@@ -12,7 +12,7 @@ const Z_MIN := -6.0
 const Z_MAX := 6.0
 const FENCE_H := 1.6
 const START := Vector3(-1.3, 0.02, 3.9)
-const START_YAW := 0.42                  # facing north-north-east: lawn, basket and washing line ahead
+const START_YAW := -0.32                 # facing north-east: the basket and the washing line ahead
 const BASKET := Vector3(1.9, 0.0, -0.7)
 const BASKET_SIZE := Vector3(0.62, 0.30, 0.46)
 const BUCKET := Vector3(-2.7, 0.0, -1.4)  # an upturned bucket with nothing under it
@@ -112,9 +112,7 @@ func _build() -> void:
 	_flower_bed(stat)
 	_bench(stat)
 	_trees(stat)
-	for mi in stat.find_children("*", "MeshInstance3D", true, false):
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	Mk.merge_meshes(stat)
+	_bake(stat)
 	_basket()
 	_bucket()
 	_hedgehog()
@@ -160,7 +158,7 @@ func _shed(parent: Node3D) -> void:
 	# a heap of leaves by the shed's south-east corner: the hedgehog sleeps in it
 	for i in 7:
 		var lp := HEDGEHOG + Vector3(sin(i * 2.1) * 0.28, 0.04, cos(i * 1.7) * 0.22 - 0.05)
-		var l := Mk.sphere(parent, 0.14, lp, Color(0.62, 0.42, 0.2) if i % 2 == 0 else Color(0.5, 0.33, 0.16), "", Vector3(1.3, 0.35, 1.0))
+		var l := _lsphere(parent, 0.14, lp, Color(0.62, 0.42, 0.2) if i % 2 == 0 else Color(0.5, 0.33, 0.16), Vector3(1.3, 0.35, 1.0))
 		l.rotation.y = i * 0.9
 
 func _washing_line(parent: Node3D) -> void:
@@ -194,8 +192,8 @@ func _flower_bed(parent: Node3D) -> void:
 		var p := Vector3(rng.randf_range(BED_X.x + 0.9, BED_X.y - 0.15), 0, rng.randf_range(BED_Z.x + 0.2, BED_Z.y - 0.2))
 		var h := rng.randf_range(0.25, 0.6)
 		Mk.box(parent, Vector3(0.025, h, 0.025), p + Vector3(0, h * 0.5, 0), C_LEAF)
-		Mk.sphere(parent, 0.06, p + Vector3(0, h, 0), petal[i % 4], "", Vector3(1, 0.6, 1))
-		Mk.sphere(parent, 0.09, p + Vector3(0.05, 0.08, 0.03), C_LEAF, "", Vector3(1, 0.7, 1))
+		_lsphere(parent, 0.06, p + Vector3(0, h, 0), petal[i % 4], Vector3(1, 0.6, 1))
+		_lsphere(parent, 0.09, p + Vector3(0.05, 0.08, 0.03), C_LEAF, Vector3(1, 0.7, 1))
 
 func _bench(parent: Node3D) -> void:
 	# collision: the whole seat block, so the dog walks round the bench, not under it
@@ -212,7 +210,7 @@ func _trees(parent: Node3D) -> void:
 		var p: Vector3 = spots[i]
 		var h := 2.6 + (i % 3) * 0.6
 		Mk.cyl(parent, 0.18, h, p + Vector3(0, h * 0.5, 0), C_TRUNK, "", -1.0, 6)
-		Mk.sphere(parent, 1.6 + (i % 2) * 0.4, p + Vector3(0, h + 0.8, 0), C_LEAF if i % 2 == 0 else Color(0.32, 0.5, 0.28), "", Vector3(1, 0.85, 1))
+		_lsphere(parent, 1.6 + (i % 2) * 0.4, p + Vector3(0, h + 0.8, 0), C_LEAF if i % 2 == 0 else Color(0.32, 0.5, 0.28), Vector3(1, 0.85, 1), 12, 6)
 
 ## The upturned washing basket: a body that tips over when nudged.
 func _basket() -> void:
@@ -250,6 +248,8 @@ func _hedgehog() -> void:
 	snout.rotation.x = -PI * 0.5
 	Mk.sphere(hedgehog, 0.016, Vector3(0, 0.05, -0.215), Color(0.08, 0.06, 0.05))
 	Mk.merge_meshes(hedgehog)
+	for mi in hedgehog.find_children("*", "MeshInstance3D", true, false):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 ## Tip an upturned thing over (0..1 over a short time, driven by the scene).
 func set_tip(pivot: Node3D, k: float) -> void:
@@ -263,3 +263,92 @@ func add_hole(p: Vector3, big: bool) -> void:
 		var a := i * 1.26
 		var c := Mk.sphere(holes, 0.035, Vector3(p.x + cos(a) * (r + 0.05), 0.03, p.z + sin(a) * (r + 0.05)), C_SOIL, "", Vector3(1, 0.5, 1))
 		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+static var _lsph := {}
+## A low sphere (8 x 4 by default) for small things seen from far: 64 triangles, not 256.
+func _lsphere(parent: Node3D, r: float, pos: Vector3, c: Color, scl := Vector3.ONE, seg := 8, rings := 4) -> MeshInstance3D:
+	var key := "%d|%d" % [seg, rings]
+	if not _lsph.has(key):
+		var sm := SphereMesh.new()
+		sm.radius = 1.0
+		sm.height = 2.0
+		sm.radial_segments = seg
+		sm.rings = rings
+		_lsph[key] = sm
+	var mi := MeshInstance3D.new()
+	mi.mesh = _lsph[key]
+	mi.material_override = Mk.mat(c)
+	mi.position = pos
+	mi.scale = scl * r
+	parent.add_child(mi)
+	return mi
+
+## Everything that never moves, baked into ONE mesh with its colours in the
+## vertices and one material: the whole garden is one draw call. Sniff vision
+## makes it quiet through the material's "desat" value, not by changing colours.
+var static_mat: ShaderMaterial
+var static_tris := 0
+const STATIC_SHADER := """
+shader_type spatial;
+render_mode cull_back;
+uniform float desat = 0.0;
+void fragment() {
+	vec3 c = COLOR.rgb;
+	c = mix(pow((c + vec3(0.055)) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
+	float l = dot(c, vec3(0.3, 0.59, 0.11));
+	vec3 g = vec3(l * 0.82, l * 0.86, l * 0.95) * 0.78;
+	ALBEDO = mix(c, g, desat);
+	ROUGHNESS = 0.85;
+}
+"""
+
+func _bake(root: Node3D) -> void:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var col := PackedColorArray()
+	var idx := PackedInt32Array()
+	var inv := root.global_transform.affine_inverse()
+	var found := root.find_children("*", "MeshInstance3D", true, false)
+	for node in found:
+		var mi := node as MeshInstance3D
+		var m := mi.material_override as StandardMaterial3D
+		if m == null or mi.mesh == null:
+			continue
+		var c := m.albedo_color
+		var xf: Transform3D = inv * mi.global_transform
+		var nb := xf.basis.inverse().transposed()
+		var arr := mi.mesh.surface_get_arrays(0)
+		var mv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var mn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var base := v.size()
+		for i in mv.size():
+			v.append(xf * mv[i])
+			n.append((nb * mn[i]).normalized())
+			col.append(c)
+		var mx = arr[Mesh.ARRAY_INDEX]
+		if mx == null or (mx as PackedInt32Array).is_empty():
+			for i in mv.size():
+				idx.append(base + i)
+		else:
+			for i in (mx as PackedInt32Array):
+				idx.append(base + i)
+		mi.free()
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_NORMAL] = n
+	arrays[Mesh.ARRAY_COLOR] = col
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	static_tris = idx.size() / 3
+	var sh := Shader.new()
+	sh.code = STATIC_SHADER
+	static_mat = ShaderMaterial.new()
+	static_mat.shader = sh
+	var out := MeshInstance3D.new()
+	out.name = "Baked"
+	out.mesh = am
+	out.material_override = static_mat
+	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(out)

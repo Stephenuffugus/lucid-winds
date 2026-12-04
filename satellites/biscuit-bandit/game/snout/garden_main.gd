@@ -113,7 +113,7 @@ func _ready() -> void:
 	cam.room = garden
 	add_child(cam)
 	# the first frame: behind the dog's shoulder, the lawn, the basket and the line ahead
-	cam.cam_yaw = garden.START_YAW - 0.25
+	cam.cam_yaw = garden.START_YAW + 0.12
 	cam.user_pitch = -0.12
 	cam.idle_t = -1.0
 	cam.snap()
@@ -171,13 +171,13 @@ func _env() -> void:
 	env.background_color = Color(0.62, 0.76, 0.86)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.78, 0.8, 0.76)
-	env.ambient_light_energy = 0.75
+	env.ambient_light_energy = 0.48
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-52, 35, 0)
-	sun.light_energy = 1.1
+	sun.light_energy = 0.82
 	sun.light_color = Color(1.0, 0.95, 0.85)
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.7
@@ -259,12 +259,12 @@ func _make_ribbons() -> void:
 	var bp := PackedVector3Array()
 	for i in 6:
 		bp.append(g.BONE + Vector3(0, 0.02 + i * 0.09, 0))
-	var bd := ScentScript.drift(g.BONE + Vector3(0, 0.45, 0), 3.4, 0.15, -0.5, 26)
+	var bd := ScentScript.drift(g.BONE + Vector3(0, 0.37, 0), 3.4, 0.0, -0.5, 26)
 	for i in range(1, bd.size()):
 		bp.append(bd[i])
 	b.pts = bp
 	b.source = g.BONE
-	b.source_r = 0.55
+	b.source_r = 0.5
 	scent.add_ribbon(b)
 	ribbons["buried"] = b
 	for wp in [Vector3(5.25, 0, -3.6), Vector3(6.1, 0, 0.5)]:
@@ -356,9 +356,10 @@ func _apply_desat(k: float) -> void:
 		var g := Color(l * 0.82, l * 0.86, l * 0.95, c.a) * 0.78
 		g.a = c.a
 		(e[0] as StandardMaterial3D).albedo_color = c.lerp(g, d)
+	garden.static_mat.set_shader_parameter("desat", d)
 	env.background_color = Color(0.62, 0.76, 0.86).lerp(Color(0.42, 0.45, 0.52), d)
 	env.ambient_light_color = Color(0.78, 0.8, 0.76).lerp(Color(0.6, 0.62, 0.7), d)
-	sun.light_energy = lerpf(1.1, 0.75, k)
+	sun.light_energy = lerpf(0.82, 0.6, k)
 
 # ---------------------------------------------------------------- sniff input
 func _sniff_down(ms: int) -> void:
@@ -519,7 +520,7 @@ func _finish_busy() -> void:
 	elif busy == "dig":
 		var bone: Item = items["bone"]
 		var d: float = Vector2(dig_at.x - garden.BONE.x, dig_at.z - garden.BONE.z).length()
-		var found: bool = d < 0.5 and not bone.revealed
+		var found: bool = d < 0.6 and not bone.revealed
 		digs.append([Item._v(dig_at), found, snappedf(d, 0.01)])
 		garden.add_hole(dig_at if not found else garden.BONE, found)
 		if found:
@@ -812,6 +813,14 @@ func _bridge() -> void:
 		"dog_lane_played": sfx.played})
 	Bridge.handle("glide", func(_a): return scam.glide_log.map(func(e): return [e[0], Item._v(e[1])]))
 	Bridge.handle("debug", func(a): return _debug(a))
+	Bridge.handle("census", func(_a): return census())
+	Bridge.handle("perf3d", func(_a):
+		var vp := get_viewport()
+		return {"visible_draws": vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME),
+			"shadow_draws": vp.get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME),
+			"canvas_draws": vp.get_render_info(Viewport.RENDER_INFO_TYPE_CANVAS, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME),
+			"visible_tris": vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME),
+			"shadow_tris": vp.get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)})
 
 func state() -> Dictionary:
 	var its := {}
@@ -847,6 +856,9 @@ func layout() -> Dictionary:
 func _debug(a) -> Variant:
 	if not (test_mode or DisplayServer.get_name() == "headless"):
 		return {"error": "debug commands need ?test=1"}
+	# the page hands over a JavaScript object, not a Dictionary: tests send JSON text
+	if a is String:
+		a = JSON.parse_string(a)
 	var d: Dictionary = a if a is Dictionary else {}
 	if d.has("dog"):
 		var p: Array = d["dog"]
@@ -879,3 +891,26 @@ func _debug(a) -> Variant:
 	if d.has("no_hint"):
 		sui.hint = false
 	return state()
+
+## What the renderer has to draw: visible geometry by owner, with or without shadow.
+func census() -> Dictionary:
+	var out := {}
+	var tris := {}
+	for n in find_children("*", "GeometryInstance3D", true, false):
+		var gi := n as GeometryInstance3D
+		if not gi.is_visible_in_tree():
+			continue
+		var top: Node = gi
+		while top.get_parent() != self and top.get_parent() != null:
+			top = top.get_parent()
+		var key := str(top.name) + ("+shadow" if gi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else "")
+		out[key] = out.get(key, 0) + 1
+		if gi is MeshInstance3D and (gi as MeshInstance3D).mesh:
+			var m: Mesh = (gi as MeshInstance3D).mesh
+			var t := 0
+			for si in m.get_surface_count():
+				var a := m.surface_get_arrays(si)
+				var ix = a[Mesh.ARRAY_INDEX]
+				t += (ix.size() if ix != null and ix.size() > 0 else a[Mesh.ARRAY_VERTEX].size()) / 3
+			tris[str(top.name)] = tris.get(str(top.name), 0) + t
+	return {"instances": out, "tris": tris}

@@ -179,38 +179,46 @@ func _draw_sniff_button() -> void:
 	canvas.draw_arc(c, r, 0, TAU, 40, C_RING, 2.5 * u)
 	if stay and snout_on:
 		canvas.draw_arc(c, r + 5 * u, 0, TAU, 40, C_HOT, 3.0 * u)
-	_nose_icon(c + Vector2(0, -6 * u), r / 44.0 * u, C_INK if not (sniff_held or snout_on) else Color(0.25, 0.15, 0.08))
+	_nose_icon(c + Vector2(0, -4 * u), r / 44.0 * u * 0.95, sniff_held or snout_on)
 	var label := "Sniff"
 	var fs2 := int(12 * u)
 	var tw2 := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
 	canvas.draw_string(font, c + Vector2(-tw2 * 0.5, r * 0.66), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, C_INK if not (sniff_held or snout_on) else Color(0.25, 0.15, 0.08))
 
-## A dog's nose seen from the front: a soft rounded shape with two nostrils.
-func _nose_icon(c: Vector2, s: float, col: Color) -> void:
+## A dog's nose seen from the front, dark on a cream disc: wide at the top,
+## a soft point below, two comma nostrils low down, a shine on top. Three
+## little scent wisps rise above it.
+func _nose_icon(c: Vector2, s: float, active: bool) -> void:
+	canvas.draw_circle(c + Vector2(0, 2) * s, 21.0 * s, Color(0.96, 0.9, 0.78) if not active else Color(1.0, 0.92, 0.7))
 	var pts := PackedVector2Array()
-	for i in 24:
-		var a := TAU * i / 24.0
-		var x := cos(a) * 17.0
-		var y := sin(a) * 12.0
-		if y < 0:
-			x *= 1.0 + 0.12 * -sin(a)
-		else:
-			x *= 1.0 - 0.35 * sin(a)
-		pts.append(c + Vector2(x, y) * s)
-	canvas.draw_colored_polygon(pts, col)
-	var hole := Color(0.1, 0.07, 0.05) if col.v > 0.5 else Color(0.98, 0.85, 0.6)
-	for sx in [-1, 1]:
-		canvas.draw_circle(c + Vector2(sx * 6.5, 2.0) * s, 3.4 * s, hole)
-	canvas.draw_line(c + Vector2(0, 4) * s, c + Vector2(0, 11) * s, hole, 1.6 * s)
-	# three little scent wisps above it
+	for i in 28:
+		var a := TAU * i / 28.0
+		var x := cos(a) * 15.0
+		var y := sin(a) * 10.0
+		if y > 0.0:
+			x *= 1.0 - 0.45 * sin(a)       # narrower below
+			y *= 1.15
+		pts.append(c + Vector2(x, y + 3.0) * s)
+	var dark := Color(0.16, 0.1, 0.08)
+	canvas.draw_colored_polygon(pts, dark)
+	# nostrils: two commas curling outward, low on the nose
+	for sx in [-1.0, 1.0]:
+		var n := PackedVector2Array()
+		for j in 9:
+			var a := PI * 0.15 + PI * 1.1 * j / 8.0
+			n.append(c + Vector2(sx * (6.0 + cos(a) * 3.6 * sx), 4.5 + sin(a) * 2.4) * s)
+		canvas.draw_polyline(n, Color(0.55, 0.42, 0.36), 2.2 * s)
+	canvas.draw_line(c + Vector2(0, 7) * s, c + Vector2(0, 13.5) * s, Color(0.55, 0.42, 0.36), 1.6 * s)
+	canvas.draw_circle(c + Vector2(-5, -2) * s, 2.6 * s, Color(1, 1, 1, 0.7))
+	var wisp := Color(1.0, 0.82, 0.4) if not active else Color(0.45, 0.28, 0.1)
 	for i in 3:
 		var x0 := (-9.0 + i * 9.0)
 		var ph := t * 3.0 + i
 		var wl := PackedVector2Array()
 		for j in 6:
-			var yy := -16.0 - j * 3.0
+			var yy := -22.0 - j * 2.6
 			wl.append(c + Vector2(x0 + sin(ph + j * 0.9) * 2.0, yy) * s)
-		canvas.draw_polyline(wl, Color(col, 0.75), 1.6 * s)
+		canvas.draw_polyline(wl, wisp, 2.0 * s)
 
 # --------------------------------------------- the main button's context word
 func _draw_verb() -> void:

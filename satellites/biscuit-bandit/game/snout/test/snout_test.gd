@@ -20,6 +20,14 @@ func _ready() -> void:
 			only = a.substr(7)
 	InputSetup.ensure()
 	await get_tree().process_frame
+	if only == "census":
+		await _fresh()
+		print("CENSUS " + JSON.stringify(q("census")))
+		act("snout", true)
+		await frames(60)
+		print("CENSUS_FP " + JSON.stringify(q("census")))
+		get_tree().quit()
+		return
 	var cases = ["camera_states", "tap_to_stay", "fp_walk", "ribbons", "follow_food", "sausage", "decoy_bucket", "bone", "glove", "ten_seconds", "sound"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
