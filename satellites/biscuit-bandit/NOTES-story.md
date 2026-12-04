@@ -1,12 +1,16 @@
 # NOTES-story.md: the STORY lane (the old lady's corner, the mission "Her lunch")
 
-**State, 4 Dec 18:40 UTC:** the old lady's corner (`res://story/corner.tscn`) and the mission "Her lunch"
-play end to end with a driven dog: make friends with the cat, lead it to her step, in by the window while
-she fusses over it, the lunch, home to the kennel, eaten; she comes back to an empty plate ("Well I never",
-then a laugh). Three turns played through (the window; the cat flap; the small plate on her step).
-Friendship for the cat and the old lady, kept in `user://story.json` (mirrored to localStorage on the web).
-20/20 story rules (`node test/story-rules.mjs`, about 50 s); the room 34/34, street 15/15 and town 21/21
-suites pass on this branch. Pictures: `sheets/story-her-lunch.png` (see "What I saw").
+**State, 4 Dec 19:40 UTC (final for tonight):** the old lady's corner (`res://story/corner.tscn`) and the
+mission "Her lunch" play end to end with a driven dog: a five-second opening look (her sandwich, her, the
+cat), sit quietly by the cat (it comes down, rubs, friends), lead it to her step (it calls, she goes to her
+door and fusses for 24 s), butt, sill, the box, the sandwich, out, round the back through the hole in the
+wall, home to the kennel, eaten; she comes back to an empty plate ("Well I never", then a laugh). Seen:
+"Tut tut", the lunch back, a paw print, the try over. Three turns played through (the window; the cat flap;
+the small plate on her step). Friendship for the cat and the old lady as hearts on a small panel, kept in
+`user://story.json` and the page's localStorage (survives a page load in the browser). 20/20 story rules,
+the real-touch check (Sit and Bark), room 34/34, street 15/15, town 21/21. Worst view 62 draw calls,
+56,755 triangles. Sheet `sheets/story-her-lunch.png`. Next shift first: drop the dog lane's new verbs into
+`game/story/dog_verbs.gd` (the only place) and rerun the rules.
 
 Branch `biscuit-story-dec04`, worktree `/tmp/lw-biscuit-story`, scratch `/tmp/biscuit-scratch-story/`
 (`BB_SCRATCH`), port 8961 (`BB_PORT`), start scene `res://story/corner.tscn` (`BB_SCENE`).
