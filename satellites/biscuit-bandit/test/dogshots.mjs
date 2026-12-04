@@ -26,6 +26,7 @@ try {
   } else {
     const poses = JSON.parse(fs.readFileSync(new URL('./dogsheet.json', import.meta.url)));
     await page.evaluate(() => { const d = document.getElementById('devtag'); if (d) d.style.display = 'none'; });
+    await q(page, 'debug', { hud: false, catchup: 1 });   // every run, even a part of the sheet
     const only = process.argv[3] ? process.argv[3].split(',') : null;
     const files = [];
     for (const p of poses) {
