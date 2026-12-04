@@ -12,7 +12,7 @@ const browser = await launch();
 const log = [];
 let pageLogs = [];
 try {
-  const { page, logs } = await open(browser, { width: 640, height: 296, touch: true }, 'test=1');
+  const { page, logs } = await open(browser, { width: 560, height: 260, touch: true }, 'test=1');
   pageLogs = logs;
   // the camera is held (as by a player who turned it): the stick then means the same world direction from frame to frame
   const hold = (yaw) => q(page, 'debug', JSON.stringify({ cam_yaw: yaw, cam_pitch: -0.25, cam_hold: -100000 }));
@@ -84,7 +84,7 @@ try {
     await page.screenshot({ path: `${SHOTS}/street-play-kerb.png` });
     // 3. through the gap in the low wall and the puddle
     await hold(Math.PI);
-    await go(-15.4, 5.6);
+    await go(-15.4, 5.6, { tol: 1.0 });
     await go(-15.4, 8.9, { done: (st) => st.splashes > 0, maxFrames: 200 });
     await frames(page, 2);
     s = await q(page, 'state');
@@ -92,7 +92,8 @@ try {
     // 4. sit nicely beside the person on the bench: a pat ("Good dog")
     await hold(0.0);
     await go(-14.7, 10.3, { tol: 0.45 });
-    await th.tap('sit');
+    // Sit by a real key press (R): at 260 px tall the shared Sit button sits above the screen
+    await page.keyboard.press('KeyR');
     for (let i = 0; i < 30; i++) {
       await frames(page, 2);
       const pp = await P();

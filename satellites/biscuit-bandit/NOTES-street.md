@@ -1,5 +1,10 @@
 # NOTES-street.md: the STREET lane (one open block where things react)
 
+**State, 4 Dec 2026 08:45 UTC:** built and committed. 9 of 9 reactions, people, paw prints (two
+tiers), mischief book (12 stamps). 15/15 headless rule tests; the real-input play passes (5 stamps);
+busiest view 146 draw calls / 56k triangles. Contact sheet:
+`/home/codespace/lw-drafts/drops-dec04/biscuit/sheets/street-block.png`. Next: see "Still wrong".
+
 Branch `biscuit-street-dec04`, worktree `/tmp/lw-biscuit-street`, scratch `/tmp/biscuit-scratch-street/`,
 port 8956. Everything of this lane is in `game/street/`, `test/street-*.mjs`, `tools/street-sheet.py`
 and this file. Start scene: `res://street/street.tscn` (the project's main scene is unchanged).
@@ -123,8 +128,16 @@ Export: index.pck about 240 KB (the engine files are unchanged by this lane).
 - `node test/street-rules.mjs`: **15/15** headless rule tests in 17 s (bin, crate, line, pigeons,
   ball, puddle, dig, cat, postman, prints_rise, prints_fade_hidden (2.98 s in the yard),
   prints_fade_sit (3.98 s), caught, pat, two_prints).
-- `test/street-play.mjs`: real touches (stick, Bark, Run) and one real key press (Sit, see
-  below). Results in the final report and in `/tmp/biscuit-scratch-street/shots/street-play.log`.
+- `test/street-play.mjs` **passed** (4 Dec, 560 x 260, 197 s wall, 28.6 s game time): five
+  stamps by real input from the start: letters (Bark at the postman), cat + pigeons (one Bark at
+  the kerb by the green), splash (through the puddle), pat (Sit beside the person on the bench).
+  Input: real touches on the stick, Bark and Run through Chrome's input system, and the R key
+  for Sit (at 260 px tall the shared Sit button is above the screen). Honest caveat: the camera
+  is held still through the test bridge for each leg (`cam_hold`), because on this box the view
+  is drawn about 4 times a second and an auto-following camera turns under a stick that only
+  updates that often (the dog circled). `node test/street-play.mjs long` takes the long way
+  (bin by running into it, oranges by running into the crate, both earned by touches in an
+  earlier run) but the page dies about there.
 
 ## The headless browser dies here (important for every lane)
 On this box the Chrome tab running the game closes itself ("Target closed") after roughly
