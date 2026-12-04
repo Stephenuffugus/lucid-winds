@@ -356,13 +356,13 @@ func _apply_desat(k: float) -> void:
 	for e in desat:
 		var c: Color = e[1]
 		var l := c.r * 0.3 + c.g * 0.59 + c.b * 0.11
-		var g := Color(l * 0.82, l * 0.86, l * 0.95, c.a) * 0.78
+		var g := Color(l * 0.82, l * 0.86, l * 0.95, c.a) * 1.15
 		g.a = c.a
 		(e[0] as StandardMaterial3D).albedo_color = c.lerp(g, d)
 	garden.static_mat.set_shader_parameter("desat", d)
-	env.background_color = Color(0.62, 0.76, 0.86).lerp(Color(0.42, 0.45, 0.52), d)
-	env.ambient_light_color = Color(0.78, 0.8, 0.76).lerp(Color(0.6, 0.62, 0.7), d)
-	sun.light_energy = lerpf(0.82, 0.6, k)
+	env.background_color = Color(0.62, 0.76, 0.86).lerp(Color(0.6, 0.63, 0.7), d)
+	env.ambient_light_color = Color(0.78, 0.8, 0.76).lerp(Color(0.8, 0.82, 0.88), d)
+	sun.light_energy = lerpf(0.82, 0.9, k)
 
 # ---------------------------------------------------------------- sniff input
 func _sniff_down(ms: int) -> void:

@@ -54,7 +54,7 @@ func _ready() -> void:
 	edge.stretch_mode = TextureRect.STRETCH_SCALE
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.55, 0.8, 1.0])
-	g.colors = PackedColorArray([Color(0.03, 0.02, 0.03, 0.0), Color(0.03, 0.02, 0.03, 0.0), Color(0.03, 0.02, 0.03, 0.45), Color(0.02, 0.015, 0.02, 0.85)])
+	g.colors = PackedColorArray([Color(0.03, 0.02, 0.03, 0.0), Color(0.03, 0.02, 0.03, 0.0), Color(0.03, 0.02, 0.03, 0.2), Color(0.02, 0.015, 0.02, 0.5)])
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	gt.fill = GradientTexture2D.FILL_RADIAL
