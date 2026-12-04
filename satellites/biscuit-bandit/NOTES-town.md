@@ -52,53 +52,41 @@ sheet and the sample block below in "Evening". Town rules 26/26, street 15/15.
   1.3 ms (0.3 to 1.2 ms) longer than the plain run's worst; at 0.7 ms they are not, and the section ahead
   is still ready long before the far mouth.
 
-### The timer (step 3), natively: measured on a45177ffa (the build that is committed; step 5 off)
+### The timer (step 3), natively: measured on 9dc3042bb (the timing code of the head; step 5 off)
 The real dog steered like a stick (`run=cross`, `game/town/town_cross.gd`): through each funnel north
 to south and back FIVE times at a trot and at a sprint, once turning round in the middle of each, and
 a plain run inside the north section with no crossing (240 m along its middle road and back). Every
 frame's time is kept twice: by the wall clock, and by the main thread's own CPU clock
-(`/proc/thread-self/schedstat`, which leaves out the other lanes' load: the box ran at a load of 7 to 8
+(`/proc/thread-self/schedstat`, which leaves out the other lanes' load: the box ran at a load of 6 to 8
 on 2 cores all evening, so the wall clock mostly measures who else was running). **The CPU clock moves
 in 1 ms ticks: a single frame or slice is good to about 1 ms.** A "slice" is one build step (a house, a
-row of trees, a finish, a reaction, a block let go, a skyline chunk, a plan).
+row of trees, a finish, a reaction, a block let go, a skyline chunk, a plan, and now a person).
 
-| Run | Frames (in funnels) | Worst frame CPU: all / in funnel | p99 CPU: all / in funnel | Worst frame wall (box loaded) | Longest slice CPU (wall) | Slices over 4 ms CPU | Ready at (m into the funnel) | Out of a funnel with both sections | Stepped out into a whole block |
-|---|---|---|---|---|---|---|---|---|---|
-| plain trot | 9731 (0) | 7.38 / - ms | 1.81 / - ms | 67.8 ms | 2.18 (19.4) ms | 0 of 342 | - | 0 frames | - |
-| arch trot | 11589 (3556) | 6.07 / 5.88 ms | 3.37 / 4.44 ms | 34.3 ms | 1.98 (7.2) ms | 0 of 2763 | 3.0 to 4.7 | 0 frames | 10 of 10 |
-| gap trot | 15324 (3275) | 6.27 / 6.27 ms | 3.50 / 4.64 ms | 35.5 ms | 2.32 (11.5) ms | 0 of 2859 | 1.5 to 1.7 | 0 frames | 10 of 10 |
-| plain sprint | 5059 (0) | 6.14 / - ms | 3.43 / - ms | 22.7 ms | 2.00 (8.6) ms | 0 of 328 | - | 0 frames | - |
-| arch sprint | 6524 (1959) | 6.50 / 5.94 ms | 4.23 / 5.13 ms | 28.1 ms | 2.12 (10.6) ms | 0 of 3274 | 6.4 to 6.9 | 0 frames | 10 of 10 |
-| gap sprint | 9758 (2823) | 6.53 / 6.53 ms | 3.93 / 4.88 ms | 48.6 ms | 2.27 (28.9) ms | 0 of 2865 | 3.8 to 7.5 | 0 frames | 10 of 10 |
-| turn arch | 646 (259) | 6.09 / 5.05 ms | 4.10 / 4.57 ms | 20.4 ms | 2.22 (5.3) ms | 0 of 299 | 6.9 to 6.9 | 0 frames | 1 of 1 |
-| turn gap | 958 (381) | 6.27 / 6.27 ms | 4.03 / 4.83 ms | 24.6 ms | 1.59 (15.7) ms | 0 of 265 | 3.9 to 3.9 | 0 frames | 1 of 1 |
+| Run | Frames (in funnels) | Worst frame, CPU: in the funnel (whole run) | p99, CPU: in the funnel (whole run) | Worst frame, wall (box loaded) | Longest slice, CPU (wall) | Slices over 4 ms CPU | Section ahead whole at (m into the funnel) | Frames out of a funnel with both sections | Stepped out into a whole block | Held / stopped (physics frames) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| plain trot | 9731 (0) | (**5.83**) ms | (2.13) ms | 27.6 ms | 3.02 (10.8) ms | 0 of 360 | - | 0 | - | 0 / 0 |
+| arch trot | 11589 (3556) | **5.17** (5.17) ms | 4.38 (3.50) ms | 21.3 ms | 3.28 (10.8) ms | 0 of 2838 | 3.2 to 4.9 | 0 | 10 of 10 | 0 / 0 |
+| gap trot | 15324 (3275) | **6.19** (6.19) ms | 4.58 (3.75) ms | 43.7 ms | 3.02 (16.8) ms | 0 of 2958 | 1.6 to 1.9 | 0 | 10 of 10 | 0 / 0 |
+| plain sprint | 5059 (0) | (**4.95**) ms | (3.49) ms | 23.9 ms | 3.06 (10.8) ms | 0 of 344 | - | 0 | - | 0 / 0 |
+| arch sprint | 6524 (1958) | **6.01** (6.01) ms | 4.61 (4.27) ms | 24.6 ms | 3.13 (20.9) ms | 0 of 3361 | 6.6 to 7.6 | 0 | 10 of 10 | 13 / 0 |
+| gap sprint | 9758 (2823) | **5.71** (6.67) ms | 4.46 (3.95) ms | 28.0 ms | 3.01 (11.1) ms | 0 of 2964 | 3.9 to 7.3 | 0 | 10 of 10 | 100 / 0 |
+| turn arch | 647 (260) | **5.42** (5.42) ms | 4.23 (3.91) ms | 26.8 ms | 2.96 (12.2) ms | 0 of 306 | 7.5 to 7.5 | 0 | 1 of 1 | 17 / 0 |
+| turn gap | 958 (381) | **4.75** (4.75) ms | 4.41 (3.97) ms | 16.7 ms | 2.90 (13.9) ms | 0 of 276 | 4.0 to 4.0 | 0 | 1 of 1 | 101 / 0 |
 
-**The bar, natively: met, within the clock's 1 ms grain.** No frame in a funnel is longer than the
-plain run's worst at the same pace (trot 5.88 / 6.27 against 7.38; sprint 5.94 / 6.53 against 6.14: the
-gap at a sprint is 0.4 ms over, inside the grain). No slice is over 4 ms of CPU (the longest 2.32 ms;
-p99 1.4 to 2.0 ms). What a crossing does cost: the p99 frame is 1 to 3 ms longer inside a funnel
-(4.4 to 5.1 against 1.8 to 3.4 ms), because the funnel builds in every frame; that is the price, and it
-is spent where nothing can be seen. By the wall clock on this loaded box the worst frames are 20 to
-68 ms everywhere, plain runs included: those are other processes, not the town.
-
-
-**State, 4 Dec 2026 15:30 UTC (afternoon, final unless a later block says so):** the street's nine
-reactions are a KIT (`StreetReactor.place(at, yaw, seed)`, one shared host `MischiefHost` for the paw
-prints and the book); every block kind places its own mischief by its seed
-(`game/town/town_mischief.gd`, 3.6 reactions a block on average); kind people, six at most; the town
-in colour; the book counts per part of town; a fish and loaves to carry. Town rules 21/21
-(`node test/town-rules.mjs`, also 21/21 with the dog lane's 135d57c0a scripts overlaid), street
-rules 15/15. Final counters (ea3154b46): worst 123 draw calls, 51,426 triangles; median 95 / 36,968.
-Sheet: `/home/codespace/lw-drafts/drops-dec04/biscuit/sheets/town-alive.png`. Details: "Afternoon" below.
-
-**State, 4 Dec 2026 10:27 UTC (final):** parts 1 to 5 built and committed (the town is data; only
-what is near is real; measured along a corner-to-corner run; landmark, bending streets, kinds,
-kind edges; a second height: a ramp onto the garage roofs in the lanes). Numbers below; pictures in
-`/home/codespace/lw-drafts/drops-dec04/biscuit/sheets/town-run.png`.
-
-Branch `biscuit-town-dec04` (cut from `biscuit-street-dec04` 6504d7b8f), worktree `/tmp/lw-biscuit-town`,
-scratch `/tmp/biscuit-scratch-town/` (`BB_SCRATCH`), port 8960, start scene `res://town/town.tscn` (`BB_SCENE`).
-Everything of this lane: `game/town/`, `test/town-*.mjs`, this file.
+**The bar, natively: met within the CPU clock's 1 ms grain, not provably beyond it.** Slices: yes,
+clearly: none over 4 ms of CPU (the longest 3.3 ms is a person being built; the stream's own slices
+stay under 2.4 ms). Frames: in this run the worst frame in a funnel is 5.2 / 6.2 ms at a trot against
+the plain run's 5.8, and 6.0 / 5.7 ms at a sprint against 5.0; over the four full runs of the evening
+the worst funnel frames were 5.0 to 6.5 ms and the worst plain frames 5.0 to 7.4 ms: the same size,
+and which is bigger flips from run to run. The crossing's real cost is steady, not a spike: its p99 is
+about 1 to 2 ms higher (4.4 to 4.6 against 2.1 to 3.5 ms) because it builds a little every frame. What
+would give a clear margin: building a person (3 to 3.3 ms, the street's StreetPerson, built in one go)
+in two or three frames; the crossing builds the people of the section ahead, so it builds more of them
+than a plain run does. By the wall clock on this loaded box the worst frames are 17 to 44 ms everywhere,
+plain runs included: those are other processes.
+How the bar was reached: at a 3 ms frame budget in funnels the crossing's worst frames were 1.3 ms
+longer than plain ones; at 1.2 ms, 0.3 to 1.2 ms; at 0.7 ms (a45177ffa) they matched; a frame that
+builds a person now builds nothing else (feed8e47b).
 
 ### What the budget buys now (step 4)
 **The engine's own counters on the page** (`test/town-run.mjs` with `BB_TOWN_Q='route=north&step=16'`):

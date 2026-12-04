@@ -36,6 +36,12 @@ var last_stop := 0
 
 func setup(h, names: Array, n_trips: int) -> void:
 	host = h
+	# the page can ask how far a leg has got (a slow page may not live to the end of it)
+	Bridge.handle("cross_now", func(_a): return {"leg": cur.get("leg", ""), "frames": (cur.get("frames_us", []) as Array).size(),
+		"crossings": cur.get("crossings", []), "in_crossing": cross, "two_out": cur.get("two_outside", 0), "unbuilt": cur.get("not_whole_out", 0),
+		"held": host.pace_held, "stop": host.pace_stop, "fun": stream.fun, "fun_s": stream.fun_s, "toward": stream.toward,
+		"ahead_ready": stream.ahead_ready, "alive": stream.sec_alive(), "jobs": stream.jobs.size(), "slices": stream.slice_us.size(),
+		"slice_max_ms": _ms(_mx(stream.slice_us)), "dog": Item._v(host.dog.global_position)})
 	data = h.data
 	stream = h.stream
 	trips = n_trips
@@ -92,6 +98,17 @@ func _start_leg() -> void:
 	var p := nm.split("_")
 	var f := 0 if nm.contains("arch") else 1
 	var pts := plain() if p[0].begins_with("plain") else crossing(f)
+	if p[0] == "once":
+		# on the page: one crossing, starting and ending 6 m from the mouths (the slow page lives about 175 s)
+		var fn: Dictionary = data.funnels[f]
+		var fp: PackedVector3Array = fn.pts
+		var zl := data.line_z()
+		var hw := TownData.LINE_HALF
+		if fn.kind == "arch":
+			pts = PackedVector3Array([Vector3(fp[0].x, 0, zl - hw - 6.0), Vector3(fp[0].x, 0, zl), Vector3(fp[3].x, 0, zl), Vector3(fp[3].x, 0, zl + hw + 6.0)])
+		else:
+			pts = PackedVector3Array([Vector3(fp[0].x - 4.0, 0, zl - hw - 2.0), Vector3(fp[0].x, 0, zl - hw - 2.0), Vector3(fp[0].x, 0, zl + 1.7),
+				Vector3(fp[3].x, 0, zl + 1.7), Vector3(fp[3].x, 0, zl + hw + 2.0), Vector3(fp[3].x + 4.0, 0, zl + hw + 2.0)])
 	if p[0] == "plainwest":
 		# the plain run east to west: the north-west blocks (the sample block) are built while it is timed
 		pts = plain()
