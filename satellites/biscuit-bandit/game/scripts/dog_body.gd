@@ -342,6 +342,62 @@ func _trousers(h: String, sx: float, zb: float, y0: float, ry: float) -> void:
 		var root := C_COAT.lerp(C_TUFT, 0.3 + 0.1 * j)
 		_tuft(h, Vector3(-sx * 0.01 + sx * 0.012 * (j % 2), y, z), Vector3(sx * 0.1, -0.5 - j * 0.12, 1.0), ln, 0.031, root, tip, Vector3(0, -0.35, 0.0), 0.5, 5, Vector3.RIGHT)
 
+## The body as ONE smooth skin on the root bone: elliptical rings along the
+## spine, each [z, centre y, half width, half height] (+y is up, -z ahead),
+## closed at both ends; its normals are averaged over its own faces, so no seam
+## or ring shows anywhere. Coloured like _add: top, bot and paint runs.
+func _body_skin(rings: Array, sides: int, col: Color, top: Color, bot: Color, paints: Array) -> void:
+	var bi: int = B["root"]
+	var base := _V.size()
+	var n := rings.size()
+	for r in rings:
+		for k in sides:
+			var a := TAU * k / sides
+			_V.append(Vector3(sin(a) * (r[2] as float), (r[1] as float) + cos(a) * (r[3] as float), r[0]))
+			_N.append(Vector3(sin(a) / (r[2] as float), cos(a) / (r[3] as float), 0).normalized())
+	var r0: Array = rings[0]
+	var rl: Array = rings[n - 1]
+	_V.append(Vector3(0, r0[1], (r0[0] as float) - 0.012))
+	_N.append(Vector3(0, 0, -1))
+	_V.append(Vector3(0, rl[1], (rl[0] as float) + 0.012))
+	_N.append(Vector3(0, 0, 1))
+	var fp := base + n * sides
+	var i0 := _I.size()
+	for r in n - 1:
+		for k in sides:
+			var a0 := base + r * sides + k
+			var a1 := base + r * sides + (k + 1) % sides
+			_tri(a0, a0 + sides, a1)
+			_tri(a1, a0 + sides, a1 + sides)
+	for k in sides:
+		_tri(base + k, fp, base + (k + 1) % sides)
+		_tri(base + (n - 1) * sides + k, fp + 1, base + (n - 1) * sides + (k + 1) % sides)
+	var acc := PackedVector3Array()
+	acc.resize(_V.size() - base)
+	for t in range(i0, _I.size(), 3):
+		var a := _I[t]
+		var b := _I[t + 1]
+		var c := _I[t + 2]
+		var fn := (_V[b] - _V[a]).cross(_V[c] - _V[a])
+		if fn.dot(_N[a] + _N[b] + _N[c]) < 0.0:
+			fn = -fn
+		acc[a - base] += fn
+		acc[b - base] += fn
+		acc[c - base] += fn
+	for v in range(base, _V.size()):
+		var nn := acc[v - base].normalized()
+		_N[v] = nn
+		var cc := col
+		if top.a > 0.0:
+			cc = cc.lerp(top, _ss(0.35, 1.0, nn.y))
+		if bot.a > 0.0:
+			cc = cc.lerp(bot, _ss(-0.4, -1.0, nn.y))
+		for pt in paints:
+			cc = cc.lerp(pt[3], _ss(pt[1], pt[2], nn.dot(pt[0])))
+		_C.append(cc)
+		_BI.append_array([bi, 0, 0, 0])
+		_BW.append_array([1.0, 0.0, 0.0, 0.0])
+
 func _cap(bone: String, r: float, h: float, pos: Vector3, col: Color, rot := Vector3.ZERO, scl := Vector3.ONE, seg := 10, top := NOCOL, bot := NOCOL, rings := 2) -> void:
 	var c := CapsuleMesh.new()
 	c.radius = r
@@ -597,11 +653,22 @@ func _build_shapes() -> void:
 	var BACK := Vector3(0, 0, 1)
 	var saddle := [UP, 0.45, 0.8, C_SADDLE_D]       # a darker saddle down the back
 	var cap := [Vector3(0, 0.62, 0.78).normalized(), 0.5, 0.86, C_SADDLE_D]   # and over the top of the rump, seen from behind
-	# ---- the body: a deep chest with a pale bib, a slimmer middle, a round rump
-	_sph("root", 1.0, Vector3(0, 0.35, -0.155), C_COAT, Vector3(0.136, 0.155, 0.145), 14, 9, NOCOL, NOCOL, 0.35, -0.3,
-		[saddle, [Vector3(0, -0.35, -1).normalized(), 0.15, 0.55, C_WHITE]])
-	_sph("root", 1.0, Vector3(0, 0.385, 0.03), C_COAT, Vector3(0.118, 0.114, 0.2), 14, 8, NOCOL, C_BELLY, 0.35, -0.4, [saddle])
-	_sph("root", 1.0, Vector3(0, 0.39, 0.19), C_COAT, Vector3(0.136, 0.132, 0.128), 14, 8, NOCOL, C_BELLY, 0.35, -0.4, [saddle, cap])
+	# ---- the body: ONE smooth skin along the spine (no chest, waist and rump
+	# balls meeting in rings): a chest deeper than the waist with a pale bib, the
+	# belly tucked up, a round rump; a darker saddle, a darker cap over the rump
+	_body_skin([[-0.296, 0.35, 0.05, 0.07], [-0.276, 0.345, 0.095, 0.125], [-0.24, 0.338, 0.122, 0.158],
+		[-0.19, 0.336, 0.136, 0.17], [-0.13, 0.338, 0.138, 0.171], [-0.07, 0.35, 0.13, 0.157],
+		[-0.012, 0.369, 0.117, 0.13], [0.045, 0.38, 0.113, 0.118], [0.1, 0.384, 0.122, 0.121],
+		[0.16, 0.386, 0.133, 0.126], [0.215, 0.387, 0.13, 0.12], [0.26, 0.388, 0.11, 0.1],
+		[0.29, 0.389, 0.075, 0.068], [0.304, 0.39, 0.032, 0.03]], 16, C_COAT, NOCOL, C_BELLY,
+		[saddle, cap, [Vector3(0, -0.35, -1).normalized(), 0.15, 0.55, C_WHITE]])
+	# soft tufts under the belly (lying back along it, a fringe, not a row of
+	# teats) and along the back of the neck
+	for bz in [[-0.085, 0.05], [-0.03, 0.045], [-0.06, 0.0]]:
+		for sx in ([-1.0, 1.0] if bz[1] > 0.0 else [1.0]):
+			var bx: float = bz[1] * sx
+			var zz: float = bz[0]
+			_tuft("root", Vector3(bx, 0.205 + (zz + 0.085) * 0.75, zz), Vector3(bx * 2.0, -0.1, 1), 0.07, 0.04, C_COAT.lerp(C_BELLY, 0.5), C_BELLY.lerp(C_TUFT, 0.5), Vector3(0, -0.22, 0), 0.38, 5, UP)
 	# the neck, pale underneath
 	_cap("neck", 0.088, 0.22, Vector3(0, 0.0, -0.03), C_COAT, Vector3(-0.75, 0, 0), Vector3.ONE, 12, C_SADDLE, C_WHITE)
 	_mark("body")
@@ -684,12 +751,14 @@ func _build_shapes() -> void:
 	# neck, a darker wiry crest along the back, a fringe under the belly
 	var ruff := [[-0.4, -0.08, 0.075], [0.0, -0.02, 0.08], [0.4, -0.08, 0.075], [-0.2, -0.42, 0.07], [0.2, -0.42, 0.07]]
 	for rf in ruff:
-		var sp: Array = _surf(Vector3(0, 0.35, -0.155), Vector3(0.136, 0.155, 0.145), rf[0], rf[1])
+		var sp: Array = _surf(Vector3(0, 0.338, -0.15), Vector3(0.138, 0.17, 0.15), rf[0], rf[1])
 		var nrm: Vector3 = sp[1]
 		# lying close to the chest, overlapping, the bib's own colour: fluff, not a row of scales
 		_tuft("root", sp[0] - nrm * 0.022, nrm * 0.32 + Vector3(0, -0.9, 0), rf[2] * 1.1, 0.044, C_WHITE.lerp(C_BELLY, 0.2), C_WHITE.lerp(C_WHITE_TIP, 0.5), Vector3(0, -0.1, 0.08), 0.42, 6, nrm)
 	for sx in [-1.0, 1.0]:
 		_tuft("neck", Vector3(sx * 0.07, 0.03, 0.0), Vector3(sx * 0.8, 0.1, 0.7), 0.05, 0.026, C_COAT, C_TUFT, Vector3(0, -0.3, 0), 0.55, 5, Vector3(sx, 0.3, 0))
+	for nt in [[0.045, 0.045, 0.06], [0.092, 0.0, 0.052]]:
+		_tuft("neck", Vector3(0.0, nt[0], nt[1]), Vector3(0, 0.25, 1), nt[2], 0.032, C_SADDLE, C_COAT, Vector3(0, -0.4, 0), 0.5, 6, UP)
 	for i in 4:
 		var zz := -0.12 + i * 0.1
 		_tuft("root", Vector3((0.012 if i % 2 == 0 else -0.012), 0.47 + (0.01 if i == 3 else 0.0), zz), Vector3((0.15 if i % 2 == 0 else -0.15), 0.35, 1), 0.06, 0.03, C_SADDLE, C_SADDLE_D, Vector3(0, -0.3, 0), 0.5, 6, UP)
