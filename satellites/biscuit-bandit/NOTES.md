@@ -50,7 +50,11 @@ labels are one run of text (with a 1 px shadow). Measured in the browser (HUD sh
 hidden): 49 draw calls before, 2 now; the room view 179 -> 132. The buttons' shapes are kept and
 rebuilt only when something on them changes. `controls_clear`: at 844x390, 667x375 and 568x320
 every button whole on screen (Sit too: it was off the top at 568 x 320), touch areas 48 px or
-more, none overlapping, none over the dog standing or running.
+more, none overlapping, none over the dog standing or running. By REAL touches in the browser at
+568 x 320 (`test/controls-touch.mjs`, all passed): Sit sits and stands, Bark and Jump work when
+tapped 35 px off their centres (inside the touch area), the stick moves the dog, Run with the
+stick held reaches 6.4 m/s. (Run switches itself off while the dog stands still: the game's
+own rule, kept.)
 
 **5. Asked by the street lane:** a kerb hop (`dog.gd _kerb_hop`, up to 0.22 m: a ray finds a
 flat step top ahead, head room and room beyond are checked, then a small hop); `dog.dig`
