@@ -53,6 +53,14 @@ html,body{margin:0;padding:0;height:100%;background:var(--room);color:var(--crea
   width:84%;max-width:320px;text-align:center;font-size:.9rem;line-height:1.8;
   color:var(--cream);opacity:.8;transition:opacity 800ms ease-out;pointer-events:none}
 #firstLine.gone{opacity:0}
+/* the drawn hand that shows the mist swipe on a fresh jar (2026-12-03, the ten second rule) */
+#mistHand{position:absolute;left:0;top:0;width:58px;height:78px;pointer-events:none;opacity:0;
+  transition:opacity 500ms ease-out;will-change:transform}
+#mistHand.on{opacity:1;animation:mistSwipe 2.2s ease-in-out infinite}
+#mistHand.gone{display:none}
+@keyframes mistSwipe{0%{transform:translate(-29px,-10px);opacity:0}15%{opacity:.95}
+  70%{transform:translate(-29px,120px);opacity:.95}85%,100%{transform:translate(-29px,130px);opacity:0}}
+@media (prefers-reduced-motion:reduce){#mistHand.on{animation:none;transform:translate(-29px,50px)}}
 /* on a short phone the jar is width bound and its foot lands 33 px into the caption
    (320x568: jar bottom 453, caption 420 to 472). Below 700 px tall the caption drops
    to the floor, still above the music chip's seat and the PHOTO button. */
@@ -149,6 +157,7 @@ html,body{margin:0;padding:0;height:100%;background:var(--room);color:var(--crea
     <button class="iconbtn" id="btnPhoto" aria-label="Photograph the jar">PHOTO</button>
     <button class="iconbtn" id="btnEditDone" hidden>DONE</button>
     <div id="firstLine">The Jarwright left this for you.</div>
+    <svg id="mistHand" viewBox="0 0 58 78" aria-hidden="true"><g fill="#F1E6CC" stroke="#2A2118" stroke-width="2.4" stroke-linejoin="round"><rect x="23" y="34" width="12" height="40" rx="6"/><rect x="9" y="4" width="40" height="40" rx="13"/><path d="M9 26c-6 2-8 9-4 13s9 2 11-2" /></g><g stroke="#2A2118" stroke-width="1.6" stroke-linecap="round" fill="none"><path d="M19 34v6M41 34v6"/></g></svg>
     <div id="montage" hidden><span id="montageText"></span><span class="tap">tap to skip</span></div>
     <div id="pouchBar" hidden></div>
   </div>
@@ -273,7 +282,7 @@ var CONFIG = Object.freeze({
      a sealed jar reaches on its own and below what one mist puts there, so they
      arrive on the first misting and never in a jar nobody touches. */
   SPRINGTAIL_DECAY: 0.25, SPRINGTAIL_MOIST: 0.45, PILLBUG_LEAVES: 3, ROLL_MS: 3000,
-  STARTLE_WU: 60, LONGPRESS_MS: 500, SWIPE_PX: 90,
+  STARTLE_WU: 60, LONGPRESS_MS: 500, SWIPE_PX: 70,
   BEETLE_NIGHTS: 4, BEETLE_MOSS_COVER: 0.30,
   /* T2.9. The snail comes to a jar that already has springtails and a damp floor, after a week and a bit of
      nights. She climbs the glass when the air is wet (the dew sprout's number) and her trail dries in three hours
@@ -1485,6 +1494,8 @@ function fitCanvas() {
   V.k = Math.min(V.W * 0.88 / outW, V.H * 0.70 / outH);
   V.ox = (V.W - JAR_W * V.k) / 2;
   V.oy = (V.H - JAR_H * V.k) / 2 + V.H * 0.03;
+  var hand = document.getElementById('mistHand');
+  if (hand) { hand.style.left = Math.round(wx(JAR_W * 0.5)) + 'px'; hand.style.top = Math.round(wy(14)) + 'px'; }
 }
 
 /* ---- colour by hour: one tint drives the room, the glass and the leaves ---- */
@@ -2489,7 +2500,7 @@ function draw(state) {
 }
 
 /* ========================= 17. INPUT ========================= */
-var STAMP = '20261123m';
+var STAMP = '20261203a';
 var PREFERS_STILL = false;
 var G = null, RAF = 0, LAST = 0, SHIVER = 0, MISTED_AT = 0, MONTAGE = null, FRAMES = 0;
 /* ⛔ ONE clock on the page. The HUD read Date.now() while the jar's light came
@@ -2513,11 +2524,69 @@ function doMist(sx, sy) {
   if (now - MISTED_AT < CONFIG.MIST_COOLDOWN_S * 1000) return false;
   MISTED_AT = now;
   mist(G);
-  if (G.fresh) { G.fresh = 0; el('firstLine').classList.add('gone'); saveSoon(); }
+  var first = !!G.fresh;
+  if (G.fresh) { G.fresh = 0; el('firstLine').classList.add('gone'); el('mistHand').classList.add('gone'); saveSoon(); }
   puff(sx === undefined ? JAR_W / 2 : unwx(sx), sy === undefined ? 40 : unwy(sy), 26);
+  if (first) firstDrink();
   SFX.play('mist');
   haptic(12);
   return true;
+}
+/* THE FIRST DRINK (2026-12-03, the ten second rule). A jar ticks every ten minutes, so the first mist used to
+   change nothing a stranger could see inside a minute (shot at night: two tufts a few pixels high, the same before
+   and after). The first mist a jar ever gets now rains across the whole glass, and each starting fern drinks it at
+   once: over a second and a half its stem stands up, it puts up its first ring of fronds (the same crown push
+   growPlant makes when a stem finishes, from a seeded die of its own), and over the next three seconds the fronds
+   rise and begin to unroll (growth to 0.85, curl to 0.45). It happens once per jar, on the mist that clears
+   G.fresh, and it is real growth in the save, not a picture. The sim's own die (rngState) is not drawn from. */
+var DRINK = null;
+function firstDrink() {
+  var i;
+  for (i = 0; i < CONFIG.GRID_W; i += 2) puff(i * WU + WU / 2, 20 + (i % 3) * 18, 3);
+  var plants = [];
+  for (i = 0; i < G.plants.length; i++) {
+    var p = G.plants[i], s0 = p.segs[0];
+    if (p.dormant || FLORA[p.sp].kind === 'fruit' || !s0 || s0.done) continue;
+    plants.push({ p: p, g0: s0.g });
+  }
+  DRINK = { t: 0, plants: plants, kids: null };
+}
+function drinkCrown(p, r) {
+  var sp = FLORA[p.sp], s = p.segs[0], room = CONFIG.SEG_MAX - segCount(G), out = [], c;
+  s.g = 1; s.done = 1;
+  if (!sp.crown) return out;
+  var ring = Math.min(p.crown || sp.crown, room);
+  for (c = 0; c < ring; c++) {
+    var t = ring === 1 ? 0 : (c / (ring - 1) - 0.5) * 2;
+    var seg = { a: -90 + (p.lean || 0) + t * sp.spread * (p.fan || 1) * 0.5 + (r() - 0.5) * sp.jitter,
+      l: 0.92 - Math.abs(t) * 0.16, g: 0, gen: 1, p: 0, leaf: 1, curl: 1, age: 0, life: leafLife(r) };
+    p.segs.push(seg);
+    out.push(seg);
+  }
+  return out;
+}
+function stepDrink(dt) {
+  if (!DRINK) return;
+  DRINK.t += dt;
+  var i, k, STEM = 1500, OPEN = 3000;
+  if (DRINK.t < STEM) {
+    var u = DRINK.t / STEM, e = u * u * (3 - 2 * u);
+    for (i = 0; i < DRINK.plants.length; i++) DRINK.plants[i].p.segs[0].g = DRINK.plants[i].g0 + (1 - DRINK.plants[i].g0) * e;
+    return;
+  }
+  if (!DRINK.kids) {
+    var r = makeRNG(mixSeed(G.seed, 61));
+    DRINK.kids = [];
+    for (i = 0; i < DRINK.plants.length; i++) DRINK.kids = DRINK.kids.concat(drinkCrown(DRINK.plants[i].p, r));
+  }
+  var v = clamp((DRINK.t - STEM) / OPEN, 0, 1);
+  for (k = 0; k < DRINK.kids.length; k++) {
+    /* the middle frond first, the outer ones a beat later, the way a crown opens */
+    var w = clamp(v * 1.3 - (k % 5) * 0.06, 0, 1), f = w * w * (3 - 2 * w);
+    DRINK.kids[k].g = 0.85 * f;
+    DRINK.kids[k].curl = 1 - 0.55 * f;
+  }
+  if (v >= 1) { DRINK = null; saveSoon(); }
 }
 function startle(wxp, wyp) {
   var i, hit = 0;
@@ -3468,6 +3537,7 @@ function frame(ts) {
   applyClock(G, clockFromMs(nowMs(), G.hemi));
   if (SHIVER > 0) SHIVER -= dt;
   stepParticles(dt);
+  stepDrink(dt);
   var i;
   for (i = 0; i < G.agents.length; i++) if (G.agents[i].rolled > 0) G.agents[i].rolled = Math.max(0, G.agents[i].rolled - dt);
   liveTick();
@@ -3604,13 +3674,15 @@ function boot() {
   }
   window.addEventListener('devicemotion', tiltHandler);
   setInterval(weatherTick, 60000);
-  if (!G.fresh) el('firstLine').classList.add('gone');
+  if (!G.fresh) { el('firstLine').classList.add('gone'); el('mistHand').classList.add('gone'); }
   /* ⛔ the first hint stays up until the first mist (doMist takes it down): it used to go after six seconds, and a
-     stranger who had not read it in time was left with a quiet jar and no idea what it wanted (Play queue) */
+     stranger who had not read it in time was left with a quiet jar and no idea what it wanted (Play queue).
+     The drawn hand comes with it (2026-12-03): a stranger who reads nothing still sees the swipe. */
   else setTimeout(function () {
     if (!G.fresh) return;
+    el('mistHand').classList.add('on');
     el('firstLine').textContent = 'Swipe down to mist. Tap the glass to say hello.';
-  }, 3400);
+  }, 1200);
   window.addEventListener('resize', function () { fitCanvas(); });
   window.addEventListener('orientationchange', function () { setTimeout(fitCanvas, 120); });
   document.addEventListener('visibilitychange', function () {

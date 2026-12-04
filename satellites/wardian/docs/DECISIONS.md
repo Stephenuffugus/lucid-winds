@@ -156,3 +156,22 @@ under. The vine and the dew sprout named in the same row were already built in P
   render now hands the mist a seeded noise (`SFX.noise = makeRNG(97)` for the render, null after), so
   both passes hear the same mist. The game's own mist is still `Math.random`. The threshold did not
   move.
+
+## The first mist shows itself (2026-12-03, the ten second rule, paper four)
+
+- **What a stranger met.** From a cleared save at 390x844 (at night, by the real clock): a quiet dark jar, two tufts a few
+  pixels high, and a line of text. A tap did nothing visible, a sideways swipe did nothing, a swipe down made a small cluster
+  of dots for a second, and twelve and thirty seconds later the plants had grown 0.00, because a tick is ten minutes.
+- **A drawn hand.** `#mistHand`, a small SVG fist with one finger down in the jar's cream and ink, swipes down over the top of
+  the jar on a loop from 1.2 s, with the instruction line (now also from 1.2 s, was 3.4). Both go with the first mist. It
+  rides on the save's own `fresh` flag, so a jar that has been misted never shows it and nothing new is stored.
+- **The first drink.** `firstDrink` / `stepDrink` / `drinkCrown`: the mist that clears `fresh` rains across the whole glass,
+  each starting fern finishes its stem over 1.5 s and puts up its first ring of fronds (the same crown push `growPlant` makes
+  when a stem finishes, from a seeded die of its own, `mixSeed(seed, 61)`, so `rngState` is not drawn from), and the fronds
+  rise to growth 0.85 and unroll to curl 0.45 over 3 s. Real growth in the save, once per jar. The SIM block is unchanged and
+  `sim.js` does not see it (it calls `mist`, not `doMist`).
+- **SWIPE_PX 90 to 70.** A clumsy swipe of three quarters of the hand's length is 97 px down; with lean and a late start some
+  came under 90. Seventy is still far past the 12 px a tap may wander.
+- **The gate.** `test/firstminute.mjs`: ten clumsy strangers copy the hand (start 20 to 30 percent of the swipe off, length 20
+  to 30 percent off, leaning up to 25 degrees, late), and each must see the hand inside ten seconds, mist on that swipe, and
+  see the stems' summed growth rise by 0.4 per plant inside five seconds.

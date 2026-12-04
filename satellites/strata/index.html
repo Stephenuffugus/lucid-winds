@@ -9,9 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="STRATA">
-<link rel="manifest" href="./manifest.webmanifest?v=20261123m">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261123m">
-<link rel="icon" href="./icon-192.png?v=20261123m">
+<link rel="manifest" href="./manifest.webmanifest?v=20261203a">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261203a">
+<link rel="icon" href="./icon-192.png?v=20261203a">
 <link rel="canonical" href="https://lucidwinds.com/satellites/strata/">
 <style>
 /*  STRATA
@@ -64,6 +64,9 @@ html,body{margin:0;padding:0;height:100%;background:var(--rock2);color:var(--ink
 .tool .gl{font-size:1.2rem;line-height:1}
 .tool .nm{font-size:.7rem;font-weight:700;letter-spacing:.04em}
 .tool.on{background:var(--brass)}
+.tool.nudge{animation:nudge .5s ease-in-out 5 alternate}
+@keyframes nudge{from{box-shadow:0 0 0 0 rgba(246,231,184,0)}to{box-shadow:0 0 0 6px rgba(246,231,184,.85)}}
+@media (prefers-reduced-motion:reduce){.tool.nudge{animation:none;box-shadow:0 0 0 4px rgba(246,231,184,.85)}}
 .tool:disabled{opacity:.4}
 
 #btnMenu{position:absolute;right:calc(14px + var(--safeR));top:calc(12px + var(--safeT))}
@@ -74,6 +77,8 @@ html,body{margin:0;padding:0;height:100%;background:var(--rock2);color:var(--ink
   padding:6px 14px;pointer-events:auto;box-shadow:0 3px 0 var(--ink)}
 #siteChip .er{font-size:.82rem;font-weight:700;letter-spacing:.02em}
 #siteChip .dp{font-size:.7rem;color:#6B5B3E}
+#siteChip .gr{position:absolute;left:12px;right:12px;bottom:4px;height:3px;border-radius:2px;background:rgba(107,91,62,.22);overflow:hidden}
+#siteChip .gr i{display:block;height:100%;width:0;background:#B08A3E;transition:width .3s}
 /* POLISH 20 Nov, round 3: the banner lives on its own row UNDER the chip and the menu, so the two can never
    sit on each other whatever the timing (hiding the chip during a hint and fading it back raced the fade on a busy
    phone, and the complete dig still showed both half drawn). */
@@ -255,7 +260,7 @@ input[type=text]{width:100%;min-height:48px;border:3px solid var(--ink);border-r
 (function(){ try{ var n=+(localStorage.getItem("strata_launches")||0)||0;
   localStorage.setItem("strata_launches",String(n+1));
   if(n<1&&!localStorage.getItem("lw_strata_v1")) window.SWS_MUSIC_HOLD=true; }catch(e){} })();</script>
-<script src="/music-unlocks.js?v=20261123m" defer></script>
+<script src="/music-unlocks.js?v=20261203a" defer></script>
 </head>
 <body>
 <h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0">STRATA</h1>
@@ -263,7 +268,7 @@ input[type=text]{width:100%;min-height:48px;border:3px solid var(--ink);border-r
   <canvas id="board"></canvas>
 
   <div id="chrome">
-    <div id="siteChip" hidden><span class="er"></span><span class="dp"></span></div>
+    <div id="siteChip" hidden><span class="er"></span><span class="dp"></span><span class="gr" aria-hidden="true"><i></i></span></div>
     <button class="btn icon" id="btnBack" hidden>&#8592;</button>
     <button class="btn icon" id="btnMenu" aria-label="Menu">&#9776;</button>
     <div id="banner"></div>
@@ -293,7 +298,7 @@ input[type=text]{width:100%;min-height:48px;border:3px solid var(--ink);border-r
       <p class="lede">Brush the dust away. Something is under there.</p>
       <p class="lede">The chisel is quicker, and it cracks a bone if you rest on one. The pick cracks anything it touches.</p>
       <p class="lede">Trace a freed bone along its length to lift it out. Mount it, name it, and hang it up.</p>
-      <a class="btn ghost" id="lnkPrivacy" href="privacy.html?v=20261123m" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
+      <a class="btn ghost" id="lnkPrivacy" href="privacy.html?v=20261203a" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
       <button class="btn ghost" id="btnHowBack">BACK</button>
     </div>
   </div>
@@ -1598,7 +1603,7 @@ function conditionWord(outN, cracked, total) {
 
 
 /* ========================= 16. THE GAME'S STATE ========================= */
-var STAMP = '20261123m';
+var STAMP = '20261203a';
 var REDUCED = false;
 var G = {
   screen: 'Title', mode: 'dig',
@@ -1937,6 +1942,7 @@ function frame(ts) {
   drawScan(c);
   drawDust(c);
   drawPressure(c);
+  if (TEACH.on || TEACH.dig === G.dig) drawTeach(c, dt);
   if (G.freeze > 0 && !REDUCED) {
     /* the first clink: a beat where the world stops and the bone flashes */
     c.save();
@@ -2815,7 +2821,13 @@ function applyStrokeFeel(ev, at, moved) {
     banner('Something is under there.');
   }
   if (ev.warn) AUDIO.play('warn');
-  if (ev.cracked) { AUDIO.play('crack'); banner('That one is cracked now.'); }
+  if (ev.cracked) {
+    AUDIO.play('crack');
+    /* failure teaches: say which tool does not crack, and make that tool glow */
+    banner(G.tool === 'brush' ? 'That one is cracked now.' : 'Cracked. The brush never cracks a bone.');
+    var tb = el('tBrush');
+    if (tb && G.tool !== 'brush') { tb.classList.add('nudge'); setTimeout(function () { tb.classList.remove('nudge'); }, 2600); }
+  }
 }
 function onUp(e) {
   delete POINTERS[e.pointerId];
@@ -2831,6 +2843,7 @@ function onUp(e) {
     SAVE.bones = (SAVE.bones || 0) + 1;
     AUDIO.play('jacket');
     banner(got.bone.cracked ? 'Lifted, and it is repaired.' : 'Lifted.');
+    if (TEACH.on) teachDone();
     refreshChrome();
   }
 }
@@ -2962,6 +2975,8 @@ function refreshChrome() {
        cannot drift from it because it is the same object the MOUNT button asks. */
     el('siteChip').querySelector('.dp').textContent = deepWord + ', '
       + st.out + ' of ' + st.total + ' lifted';
+    /* the bar fills toward MOUNT IT, so every lift moves something you can see (2026-12-03) */
+    el('siteChip').querySelector('.gr i').style.width = Math.round(clamp(st.fraction / CONFIG.MOUNT_MIN, 0, 1) * 100) + '%';
   }
   var t;
   for (t in TOOLS) {
@@ -3003,6 +3018,131 @@ function startDemo() {
     done++;
   }
 }
+/* ========================= 22b. THE FIRST DIG (2026-12-03, the ten second rule) =========================
+   A stranger on the first site saw a blank cliff for ten seconds and touched a bone at about twenty. On the
+   FIRST site only, and only for a player who has never dug: the rock over the animal is thin, a faint dashed
+   outline shows where it lies, and a drawn hand brushes over it. Once a bone is clean the hand traces along
+   it, which is how a bone is lifted. The first lift ends it for good (localStorage, its own key, so the save
+   is never touched). ⛔ This breaks "a buried bone must look like rock" ON PURPOSE and for one site: the
+   goal has to be shown before it can be found. Every later site is exactly as it was. */
+var TEACH = { on: false, key: 'strata_first_dig_v1', t: 0, said: false, dig: null };
+function teachDone() {
+  /* the hand goes; the outline stays for the rest of this one site */
+  TEACH.on = false;
+  try { localStorage.setItem(TEACH.key, '1'); } catch (e) {}
+}
+function teachWanted() {
+  var seen = '1';
+  try { seen = localStorage.getItem(TEACH.key); } catch (e) {}
+  return !seen && !SAVE.seen.how && !(SAVE.museum && SAVE.museum.length) && !SAVE.bones;
+}
+/* thin cover over the first animal, thinner still on the bone itself, so one brush pass shows bone */
+function teachSoften(d) {
+  /* a chamfer distance from the first animal's bones, so the thin cover thickens smoothly back into rock
+     over five cells instead of ending in a square edge */
+  var W = d.W, H = d.H, n = W * H, i, x, y, R = 5, dist = new Float32Array(n);
+  for (i = 0; i < n; i++) dist[i] = (d.bone[i] && d.bone[i] < 1000) ? 0 : 99;
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+    i = y * W + x;
+    if (x > 0) dist[i] = Math.min(dist[i], dist[i - 1] + 1);
+    if (y > 0) dist[i] = Math.min(dist[i], dist[i - W] + 1);
+    if (x > 0 && y > 0) dist[i] = Math.min(dist[i], dist[i - W - 1] + 1.414);
+    if (x < W - 1 && y > 0) dist[i] = Math.min(dist[i], dist[i - W + 1] + 1.414);
+  }
+  for (y = H - 1; y >= 0; y--) for (x = W - 1; x >= 0; x--) {
+    i = y * W + x;
+    if (x < W - 1) dist[i] = Math.min(dist[i], dist[i + 1] + 1);
+    if (y < H - 1) dist[i] = Math.min(dist[i], dist[i + W] + 1);
+    if (x < W - 1 && y < H - 1) dist[i] = Math.min(dist[i], dist[i + W + 1] + 1.414);
+    if (x > 0 && y < H - 1) dist[i] = Math.min(dist[i], dist[i + W - 1] + 1.414);
+  }
+  for (i = 0; i < n; i++) {
+    if (dist[i] > R) continue;
+    d.density[i] = Math.min(d.density[i], dist[i] === 0 ? 0.30 : 0.36 + 0.07 * dist[i]);
+  }
+}
+function teachBones() {
+  var bs = G.dig.specimens[0].bones, out = [], i;
+  for (i = 0; i < bs.length; i++) if (!bs[i].missing && bs[i].cells && !bs[i].out) out.push(bs[i]);
+  return out;
+}
+function onScreenBone(b) {
+  var sp = denseSpine(b.spine, 6), k, p;
+  for (k = 0; k < sp.length; k++) {
+    p = { x: sx(sp[k].x), y: sy(sp[k].y) };
+    if (p.x < 30 || p.x > V.w - 96 || p.y < V.padT + 40 || p.y > V.h - 60) return false;
+  }
+  return true;
+}
+/* where the hand works: the biggest long bone on the screen, clean ones first once the first is found */
+function teachTarget() {
+  var bs = teachBones(), i, best = null, clean = null, LIN = { rib: 1, leg: 1, arm: 1, wing: 1, flipper: 1 };
+  for (i = 0; i < bs.length; i++) {
+    var b = bs[i];
+    if (!LIN[b.kind] || !onScreenBone(b)) continue;
+    if (canExtract(b) && (!clean || b.cells > clean.cells)) clean = b;
+    /* the bone the hand brushes is the one most already shows of, so the next strokes finish it */
+    if (!best || b.clear > best.clear + 0.05 || (Math.abs(b.clear - best.clear) <= 0.05 && b.cells > best.cells)) best = b;
+  }
+  return clean || best;
+}
+function drawHand(c, x, y, a) {
+  /* a pointing hand, fingertip at (x, y), in the paper look: cream with a dark line */
+  c.save();
+  c.translate(x, y); c.rotate(-0.42); c.globalAlpha = a;
+  c.fillStyle = '#F6EBD2'; c.strokeStyle = '#3B2A17'; c.lineWidth = 2.2; c.lineJoin = 'round';
+  c.beginPath();
+  c.moveTo(-7, 8); c.arc(0, 8, 7, Math.PI, 0); c.lineTo(7, 30);
+  c.lineTo(13, 28); c.arc(16, 31, 3.5, Math.PI * 1.2, Math.PI * 0.1);
+  c.lineTo(21, 33); c.arc(24, 36, 3.5, Math.PI * 1.2, Math.PI * 0.1);
+  c.lineTo(28, 40); c.lineTo(28, 58); c.quadraticCurveTo(26, 72, 10, 74);
+  c.lineTo(-4, 74); c.quadraticCurveTo(-14, 70, -16, 56);
+  c.lineTo(-20, 42); c.quadraticCurveTo(-20, 36, -14, 38); c.lineTo(-7, 46);
+  c.closePath(); c.fill(); c.stroke();
+  c.restore();
+}
+function drawTeach(c, dt) {
+  if (G.screen !== 'Dig' || !G.dig || TEACH.dig !== G.dig) return;
+  TEACH.t += dt;
+  var bs = teachBones(), i, k, pulse = REDUCED ? 0.5 : 0.5 + 0.5 * Math.sin(TEACH.t * 3.2);
+  /* the outline of what is down there, fading out of each bone as it comes clean */
+  c.save();
+  c.setLineDash([ss(1.6), ss(1.4)]);
+  c.lineWidth = Math.max(1.2, ss(0.7));
+  for (i = 0; i < bs.length; i++) {
+    var b = bs[i];
+    var left = 1 - clamp(b.clear / 0.6, 0, 1);
+    if (left <= 0) continue;
+    c.globalAlpha = (0.30 + 0.22 * pulse) * left;
+    c.strokeStyle = '#FFF4D6';
+    c.beginPath();
+    c.moveTo(sx(b.poly[0].x), sy(b.poly[0].y));
+    for (k = 1; k < b.poly.length; k++) c.lineTo(sx(b.poly[k].x), sy(b.poly[k].y));
+    c.closePath(); c.stroke();
+  }
+  c.restore();
+  if (!TEACH.on) return;
+  /* the hand rests while a finger is down: it shows, it does not get in the way */
+  if (G.stroke) { TEACH.idle = 0; return; }
+  TEACH.idle = (TEACH.idle || 0) + dt;
+  var tb = teachTarget();
+  if (!tb) return;
+  var sp = denseSpine(tb.spine, 8), a = Math.min(1, TEACH.idle * 1.5), u, px, py;
+  if (!canExtract(tb)) {
+    /* brushing: side to side across the middle of the bone */
+    var m = sp[(sp.length / 2) | 0], s1 = REDUCED ? 0 : Math.sin(TEACH.t * 4.2);
+    px = sx(m.x) + s1 * 34; py = sy(m.y) + s1 * 8;
+  } else {
+    /* tracing: along the bone from one end to the other, then again */
+    u = REDUCED ? 0.5 : (TEACH.t * 0.55) % 1.25;
+    u = Math.min(1, u);
+    var f = u * (sp.length - 1), j = Math.min(sp.length - 2, Math.floor(f)), r = f - j;
+    px = sx(sp[j].x + (sp[j + 1].x - sp[j].x) * r); py = sy(sp[j].y + (sp[j + 1].y - sp[j].y) * r);
+    if (!TEACH.said) { TEACH.said = true; banner('Clean. Trace along it to lift it.'); }
+  }
+  TEACH.hx = px; TEACH.hy = py;
+  drawHand(c, px, py, a * 0.95);
+}
 /* 32 fresh random bits for a new site (see digSeed). crypto first; a browser without it falls back to Math.random,
    which still separates two players far better than the frame count did. */
 function draw32() {
@@ -3016,6 +3156,10 @@ function newSite(seed, depth) {
   G.site = makeSite(G.seed, G.depth);
   G.dig = newDig(G.site);
   G.lifted = 0;
+  TEACH.on = teachWanted();
+  TEACH.t = 0; TEACH.idle = 0; TEACH.said = false;
+  TEACH.dig = TEACH.on ? G.dig : null;
+  if (TEACH.on) teachSoften(G.dig);
   SAVE.sites = (SAVE.sites || 0) + 1;
   if (G.depth > (SAVE.deepest || 0)) SAVE.deepest = G.depth;
   saveNow();
@@ -4004,6 +4148,7 @@ window.STRATA_TEST = {
   clearEvents: function () { EVENT_LOG.length = 0; },
   dust: function () { return DUST.length; },
   freeze: function () { return G.freeze; },
+  teach: function () { return { on: TEACH.on, hx: TEACH.hx, hy: TEACH.hy, clink: !!(G.dig && G.dig.firstClink), lifted: G.lifted }; },
   save: function () { return SAVE; },
   audio: function () { return AUDIO; },
   /* the ear gate's render: the loudest minute, offline, through the real AUDIO */

@@ -339,3 +339,31 @@ remove, and let the palette fold into it"; "adjust" needs Stephen's word.
   asked for three times as much ink on its own layer as on a neighbour's, a guess; it is now the measured
   comparison (own over neighbour). The scroll law assumed seven chips overflow every phone, but seven need
   372 px and the strip at 412 is 384; it now loads nine (480 px) and asserts the premise.
+
+## The first throw is shown, and a straight one is caught (2026-12-03, the ten second rule, paper four)
+
+- **What a stranger met.** From a cleared save at 390x844: a still brass bob over blank paper and, at 0.7 s, "Grab the
+  brass bob. Throw it." Nothing pointed at the bob and nothing showed what a drawing looks like. The obvious gesture, a
+  straight flick out from the bob, drew a flat lens. Through the sim: a straight flick from rest draws a figure whose
+  short axis is 0.09 of its long one; a pull out and a quick sideways flick draws 0.5 or more. The model is a spherical
+  pendulum, so a push along the pull is a line, and nothing on the screen said so.
+- **The change (`19B. THE FIRST THROW, SHOWN`).** Until a round throw has been made, or three throws, whichever is
+  first (localStorage `inkswing_first_v1`; also off for any save that has thrown or kept before; the save is untouched):
+  a faint pencil ghost of the figure the right throw makes lies on the paper, made by the sim from the demo throw; a
+  drawn hand takes the bob, pulls it out to the left (0.22 of the sheet), and flicks it down, short and quick (0.10 of
+  the sheet in 0.08 s), with a ghost bob and a dotted trail. Nothing is drawn while a finger holds a bob.
+  `throwRoundness` reads a throw through the sim alone. A flat first throw brings the hand back over the line it drew
+  and says "A straight flick draws a line. Pull it out, then flick it sideways." The first time there is a drawing to
+  keep, KEEP glows until it is pressed.
+- **The numbers came from the gate, three tries.** A 0.30 pull and a long slow flick (0.30 of the sheet in 0.25 s)
+  carried the bob down with the flick, so the push ran along the pull and clumsy copies came out at 0.02 to 0.41. A
+  shorter flick at 0.12 s still lost the 30 percent long pulls (0.20, 0.21). At 0.08 s every clumsy copy cleared 0.33.
+- **⛔ The gate's throw is page pointer events, the way test/fling.mjs throws.** Touch through the devtools protocol is
+  coalesced to the frame, and a swiftshader frame (about 100 ms) is wider than the 60 ms release window, so every such
+  throw read a release speed of 0. The flick's moves are spaced by the clock (a busy wait), because a timer on a busy
+  box slipped and turned a quick flick into a slow one.
+- **The gate.** `test/firstminute.mjs`: ten clumsy strangers (grab 20 to 30 percent of the pull off the bob, pull 20 to
+  30 percent short or long, flick 20 to 30 percent slow and up to 25 degrees off, late) must see the hand inside ten
+  seconds, draw a figure at least 0.25 round on the first throw, press FINISH and the glowing KEEP, and have one drawing
+  in the folio inside sixty seconds. Ten of ten: roundness 0.33 to 0.85, kept at 12.3 to 14.4 s.
+- **Words not changed:** the first hint still reads "Grab the brass bob. Throw it."; the hand shows the how.

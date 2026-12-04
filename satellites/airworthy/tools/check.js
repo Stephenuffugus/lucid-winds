@@ -48,6 +48,7 @@ const BROWSER_GATES = [
   /* the one that proves the rooms are JOINED: one session, thumb only, cold
      open to a medal on the shelf */
   { name: 'play', cmd: ['test/play.mjs'], need: 'PLAY OK', slow: true },
+  { name: 'firstminute', cmd: ['test/firstminute.mjs'], need: 'FIRST MINUTE OK' },
   { name: 'layout', cmd: ['test/layout.mjs'], need: 'LAYOUT OK', slow: true }
 ];
 

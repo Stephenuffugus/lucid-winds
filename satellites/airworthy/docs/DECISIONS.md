@@ -346,3 +346,23 @@ reading of the call on top of what exists:
   the penny. The suite asserts the order of the margins and both lessons.
 - **A count law moved with the shape:** `test/fold.mjs` "five of them are a choice" is six now; the reason is
   written beside it.
+
+## The workshop points at the next thing to touch (2026-12-03, the ten second rule, paper four)
+
+- **What a stranger met.** From a cleared save at 390x844 the main road passes: TO THE GYM is the big blue button,
+  the gym opens on a starter plane with the dashed pull coach drawn at it, a clumsy pull flies 11 m about five seconds
+  in, and the card names the flight and says how to trim it. No change there. The Workshop road failed: on crease 1
+  the blue NEXT looked like the thing to press, a stranger who pressed the crease bar and then NEXT got "Pick one, then
+  press the crease." and stayed on crease 1 for fifty seconds (the bar stops after one press, the choice was never
+  made, and nothing said which).
+- **The change.** In `shopRender`: while a crease has choices and none is picked, the choice chips pulse
+  (`#shopChips.want`); once picked, the bar pulses until it is pressed (`#shopBar.want`); NEXT stays plain paper
+  (`#btnShopNext.wait`) until `shopReady()`. Reduced motion gets a still ring. Nothing about the folds, the scoring or
+  the save moved. This is the director's guess ("point at the first fold") in the Workshop only: the gym needed no
+  change, and the plane already flies at the end of a badly folded workshop (8.6 to 23.2 m in the gate below).
+- **The gate.** `test/firstminute.mjs`: ten clumsy strangers from a cleared save go to THE WORKSHOP, touch whatever
+  glows 20 to 30 percent off its centre, press each crease 20 to 30 percent of the bar off the middle, pull back 20 to
+  30 percent off the coach, and must fly more than three metres inside sixty seconds. First run: ten of ten, landed at
+  11.6 to 14.1 s, 8.6 to 23.2 m.
+- **Still weak, not changed:** the title is a menu of seven buttons with no plane on it; the goal (a plane that flies
+  far) is shown one tap later, in the gym.

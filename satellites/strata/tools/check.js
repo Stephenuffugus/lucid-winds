@@ -37,6 +37,7 @@ const BROWSER_GATES = [
   { name: 'mount', cmd: ['test/mount.mjs'], need: 'MOUNT OK' },
   { name: 'share', cmd: ['test/share.mjs'], need: 'SHARE OK' },
   { name: 'audio', cmd: ['test/audio.mjs'], need: 'AUDIO OK' },
+  { name: 'firstminute', cmd: ['test/firstminute.mjs'], need: 'FIRST MINUTE OK' },
   { name: 'layout', cmd: ['test/layout.mjs'], need: 'LAYOUT OK', slow: true }
 ];
 

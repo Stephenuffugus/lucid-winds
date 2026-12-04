@@ -178,3 +178,27 @@ for more than ten tiles at five sizes.
 - **Two ways to ship it without re rolling anyone, both his:** (1) a grammar version stored with each new find, so old
   seeds keep the four plan draw and new finds use five, which is a new field in the save; (2) serpents only in a new
   deeper band that no saved specimen can have come from, which changes the cliff. Or keep four plans.
+
+## The first dig shows where to brush (2026-12-03, the ten second rule, paper four)
+
+- **What a stranger met.** From a cleared save at 390x844, DIG opened a plain banded cliff. A stranger brushing at random
+  saw nothing for the first ten seconds, touched the first bone at about twenty, and had 10 of 53 bones out at sixty. The
+  title already showed the goal (a skeleton half out of a cliff); the cliff did not.
+- **The change, first site only.** For a player who has never dug (no `strata_first_dig_v1` in localStorage, `seen.how`
+  unset, empty museum, no bones lifted), `teachSoften` thins the rock over the first animal (0.30 on the bone, thickening
+  back to rock over five cells by a chamfer distance) and `drawTeach` draws a dashed cream outline of every bone, fading
+  out of each as it comes clean, and a drawn hand that brushes across the biggest long bone on screen. When a bone is
+  clean the banner says "Clean. Trace along it to lift it." and the hand traces along it. The first lift writes the key
+  and takes the hand away; the outline stays for the rest of that site.
+- **⛔ This breaks "a buried bone must look like rock" on purpose, for one site.** The goal has to be shown before it can
+  be found. Every later site, and every site of any player who has dug before, is exactly as it was; the save is not
+  touched and the teaching has its own key.
+- **The chip's bar.** A three pixel bar under the site chip fills toward MOUNT IT (lifted over 60 percent of the bones),
+  so every lift moves something.
+- **Failure teaches.** A crack by the chisel or the pick now says "Cracked. The brush never cracks a bone." and the BRUSH
+  button glows for a few seconds.
+- **Not changed:** MOUNT_MIN stays 0.60, so the first mounted skeleton still takes a few minutes; the first minute's
+  moment is the first bone lifted out of an outlined animal.
+- **The gate.** `test/firstminute.mjs`: ten clumsy strangers (strokes 20 to 30 percent off the hand, pauses 20 to 30
+  percent long), each from a cleared save on its own random site, must touch bone inside ten seconds and lift one inside
+  sixty. First run: bone at 1.3 to 1.9 s, first lift at 3.8 to 26.9 s, ten of ten.

@@ -31,6 +31,7 @@ const BROWSER_GATES = [
   { name: 'touch', cmd: ['test/touch.mjs'], need: 'TOUCH OK' },
   { name: 'settings', cmd: ['test/settings.mjs'], need: 'SETTINGS OK' },
   { name: 'audio', cmd: ['test/audio.mjs'], need: 'AUDIO OK' },
+  { name: 'firstminute', cmd: ['test/firstminute.mjs'], need: 'FIRST MINUTE OK' },
   { name: 'layout', cmd: ['test/layout.mjs'], need: 'LAYOUT OK', slow: true }
 ];
 
