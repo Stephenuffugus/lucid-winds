@@ -49,6 +49,8 @@ const PEOPLE_MAX := 6            # people built at once (the nearest of the dog'
 const PEOPLE_FAR := 40.0         # a person further than this is not drawn
 var folk := {}                   # spec id -> StreetPerson
 var folk_t := 0
+var start_at := Vector3.ZERO
+var start_yaw := 0.0
 var drive := Vector3.ZERO        # headless tests steer here (world direction), as a stick would
 var drive_run := false
 
@@ -72,6 +74,17 @@ func _ready() -> void:
 	var start := data.run_path(2.0)
 	dog.global_position = start[3] + Vector3(0, 0.1, 0)
 	dog.heading = atan2(-(start[6] - start[3]).x, -(start[6] - start[3]).z)
+	# play starts on the pavement of the first homes block, facing its washing line
+	# and its bins: something to knock over is in view from the first second
+	if data.kind(0, 0) == "homes":
+		var c0 := data.centre(0, 0)
+		for sp in TownMischief.plan("homes", 0, 0, c0, data.block_seed(0, 0)):
+			if (sp.id as String).ends_with("_line"):
+				var face := signf(sp.at.z - c0.z)
+				dog.global_position = Vector3(sp.at.x - 7.5, 0.1, c0.z + face * 16.9)
+				dog.heading = -PI * 0.5
+	start_at = Vector3(dog.global_position.x, 0, dog.global_position.z)
+	start_yaw = dog.heading
 	_thin_dog_shadows.call_deferred()
 	cam = CamScript.new()
 	cam.name = "Camera"
@@ -527,10 +540,10 @@ func view(nm: String) -> Dictionary:
 			var n := data.n
 			var E := data.east_edge()
 			var places := {
-				"start": [data.run_path(2.0)[3], atan2(-(data.run_path(2.0)[6] - data.run_path(2.0)[3]).x, -(data.run_path(2.0)[6] - data.run_path(2.0)[3]).z)],
+				"start": [start_at, start_yaw],
 				"homes": [Vector3(data.centre(0, 1).x - 8.0, 0, data.road_z(1) + 1.5), -PI * 0.5],
 				"shops": [Vector3(data.centre(1, 1).x - 22.0, 0, data.road_z(2) - 1.0), -PI * 0.5],
-				"market": [data.centre(n / 2, n / 2) + Vector3(-3.0, 0, 15.0), 0.15],
+				"market": [data.centre(n / 2, n / 2) + Vector3(0.0, 0, 13.0), 0.15],
 				"harbour": [Vector3(data.centre(1, n - 1).x, 0, data.road_z(n) + 1.0), -PI * 0.5],
 				"lanes": [data.centre(0, 3) + Vector3(-20.0, 0, 0.0), -PI * 0.5],
 				"park": [data.centre(n - 1, 3) + Vector3(-1.0, 0, 12.0), 0.3],

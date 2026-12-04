@@ -26,7 +26,7 @@ const HZ := 18.0
 const HOME_WALLS := [Color(0.9, 0.55, 0.58), Color(0.95, 0.66, 0.44), Color(0.95, 0.83, 0.46), Color(0.56, 0.78, 0.58),
 	Color(0.52, 0.7, 0.9), Color(0.74, 0.6, 0.86)]
 const BUNTING := [Color(0.9, 0.22, 0.22), Color(0.98, 0.8, 0.2), Color(0.2, 0.5, 0.85), Color(0.98, 0.98, 0.95), Color(0.25, 0.65, 0.35)]
-const C_MARKET := Color(0.62, 0.52, 0.46)
+const C_MARKET := Color(0.47, 0.43, 0.4)       # mid stone: the cream paving glared in full sun
 const HOME_ROOFS := [Color(0.66, 0.3, 0.22), Color(0.58, 0.25, 0.19), Color(0.7, 0.36, 0.24)]
 const DOORS := [Color(0.75, 0.2, 0.2), Color(0.2, 0.35, 0.68), Color(0.92, 0.7, 0.18), Color(0.2, 0.5, 0.36)]
 const SHOP_WALLS := [Color(0.95, 0.93, 0.87), Color(0.93, 0.88, 0.74), Color(0.86, 0.9, 0.92), Color(0.95, 0.86, 0.84)]
@@ -215,8 +215,8 @@ static func _market(lod: int, g: TownGeo, rng: RandomNumberGenerator) -> Array:
 		_patch(g, -26, 26, -18, 18, C_MARKET)
 		if lod != FAR:
 			for k in 6:
-				_patch(g, -26, 26, -14.0 + k * 6.0, -13.6 + k * 6.0, C_MARKET.darkened(0.18), 0.06)
-				_patch(g, -22.6 + k * 9.0, -22.2 + k * 9.0, -18, 18, C_MARKET.darkened(0.18), 0.061))
+				_patch(g, -26, 26, -14.0 + k * 6.0, -13.6 + k * 6.0, C_MARKET.lightened(0.12), 0.06)
+				_patch(g, -22.6 + k * 9.0, -22.2 + k * 9.0, -18, 18, C_MARKET.lightened(0.12), 0.061))
 	# two corner cafes with tile roofs
 	for sx in [-1.0, 1.0]:
 		out.append(func():
