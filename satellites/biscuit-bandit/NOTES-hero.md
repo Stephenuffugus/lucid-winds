@@ -84,6 +84,9 @@ Headless check, no browser: `BB_SCRATCH=/tmp/biscuit-scratch-hero tools/check.sh
 - Placement lessons: the first head joint sat too far forward (23 skull vertices on the neck: moved it
   behind the ear roots); the first neck root was probed at the shoulders, where the overhanging head is,
   so the neck was 6 cm long inside the head (root it at the withers instead).
+- Vault (release meshy-biscuit-20261204, uploaded one at a time, digests read back):
+  `hero-dog-a-rigged-20261204.glb` (sha256 9a9838e7...), `hero-dog-a-albedo-padded-20261204.png`
+  (01c7cf21...), `hero-dog-a-rig-report-20261204.json` (4a459109...).
 - Tried: smoothing the hip and shoulder weights (RIG_SMOOTH=4): 1 wrong vertex left before the fix, but
   no visible change in the pictures, so the measured rig is the unsmoothed one.
 
@@ -138,8 +141,9 @@ What the pictures show, read cell by cell:
 - **Head turned, hard head turn head down, scruff from above**: hold. The clumps hide the neck twist.
 - **Ears mid-flop**: the dark ear kicks out and back as it should; the face stays perfect because the
   head never deforms. This is the picture to show the owner.
-- **Jaw opened 0.35 rad**: the chin drops and a pale band of rubber skin stretches under the nose. No
-  mouth inside. A biscuit would have nothing to sit in.
+- **Jaw opened 0.35 rad**: the chin drops and the painted lip line stretches with it; at this size it
+  reads as a mouth just ajar. **At 0.7 rad (a bark)** no opening appears at all: the muzzle lengthens
+  into a smooth cream web under the nose. No mouth inside, so a carried biscuit has nothing to sit in.
 - **Raw lump beside the rigged dog**: the same silhouette; decimating to half lost little.
 - Light: my first lab light burnt the coat orange and blew out the floor; fixed (neutral ambient, key
   from the front left). Shadow acne and black mip bleed were both suspects for dark blotches; the texture
@@ -157,8 +161,9 @@ pad the texture, undo the baked pose, and drive every motion asked for. What nee
    items at the snout with a small jaw drop and let the item cover the gap.)
 2. **The sit's haunches** (a person, or accept): a corrective shape keyed to the sit, or a sit that folds
    less. The trot elbow crease is the same problem, smaller.
-3. **Eyes are paint** (code can help): no blink, no brows, so "guilty" and "proud" must come from ears,
-   head and tail. Eyelid shells drawn in code over the painted eyes are worth one try before paying anyone.
+3. **Eyes are paint** (code may help, NOT tried tonight): no blink, no brows, so "guilty" and "proud"
+   must come from ears, head and tail. Eyelid shells drawn in code over the painted eyes are worth one try
+   before paying anyone.
 4. **The texture is an automatic atlas** (a person, or a paid retopology tool): markings cannot be
    edited and customisation masks are impossible without new UVs and a bake.
 5. Not blocking: the generation's pose was not neutral (head and tail turned); undone in code.

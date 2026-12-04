@@ -31,6 +31,7 @@ const SHOTS_ALL = {
   jaw: ['Jaw opened 0.35 rad (no mouth was cut)', [{ ...STAND, sim: 0.4, jaw_open: 0.35, look_pitch: 0.15 }, { sim: 0.5 }], L([-0.62, 0.6, -0.95], [-0.08, 0.55, -0.3], 30)],
   neck_twist: ['Hard head turn, head down: the stretched side of the neck', [{ ...STAND, sim: 0.3 }, { look_yaw: 1.15, look_pitch: -0.45, sim: 1.5 }], L([1.0, 0.62, -0.75], [0, 0.5, -0.15], 32)],
   sit_rear3q: ['Sitting, rear three-quarter (reads fine)', [{ ...STAND, want_sit: true, sim: 1.6 }], L([1.15, 0.45, 0.95], [0, 0.28, 0.05], 34)],
+  jaw_wide: ['Jaw opened 0.7 rad (a bark)', [{ ...STAND, sim: 0.4, jaw_open: 0.7, look_pitch: 0.15 }, { sim: 0.5 }], L([-0.62, 0.6, -0.95], [-0.08, 0.55, -0.3], 30)],
   bones: ['Skeleton over the skin', [{ ...STAND, speed: 1.2, sim: 1.3 }], L([-1.75, 0.46, -0.02], [0, 0.37, -0.02]), { bones: true }],
   lump: ['Left: rigged, mid-walk. Right: the raw lump, no rig', [{ ...STAND, speed: 1.2, sim: 1.3 }], L([-3.0, 0.5, 0.62], [0, 0.36, 0.62], 34), { lump: true, lump_pos: [0, 0, 1.25] }],
 };
