@@ -673,7 +673,9 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float) -> voi
 		ear_debug = Vector2(maxf(ear_debug.x, absf(a1.x - st[0].x) / h), maxf(ear_debug.y, absf(a1.y - st[0].y) / h))
 		ear_s[i] = [a1, v1, a2, v2]
 		_pose("ear_" + nm + "1", Vector3(a1.x, 0, sx * a1.y))
-		_pose("ear_" + nm + "2", Vector3(a2.x, 0, sx * a2.y))
+		# the alert ear's tip shrinks a little as it stands, so it is not a rabbit's
+		var tip_s := 1.0 - 0.35 * alert if i == 1 else 1.0
+		_pose("ear_" + nm + "2", Vector3(a2.x, 0, sx * a2.y), Vector3.ZERO, Vector3.ONE * tip_s)
 
 ## For tests and the dog sheet: the angles the ears hold now.
 func ear_state() -> Dictionary:
