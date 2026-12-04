@@ -59,6 +59,8 @@ func _ready() -> void:
 			N.append_array([nn.x, nn.y, nn.z])
 		var mouth: Vector3 = b.global_transform.affine_inverse() * b.mouth.global_position
 		var pe := {"name": p.get("name", "?"), "v": Array(V), "n": Array(N), "mouth": [mouth.x, mouth.y, mouth.z]}
+		if p.has("table"):
+			pe["table"] = p["table"]
 		if it:
 			pe["extra"] = _meshes(b.mouth, b.global_transform.affine_inverse())
 			it.queue_free()

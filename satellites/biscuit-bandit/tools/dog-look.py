@@ -40,6 +40,29 @@ def render(d, pose, view, ss=2):
     N = np.array(pose["n"], np.float32).reshape(-1, 3)
     C = srgb2lin(np.array(d["c"], np.float32).reshape(-1, 3))
     I = np.array(d["i"], np.int64).reshape(-1, 3)
+    if "table" in pose:
+        # a plain block for the edge she puts her paws on: [height, edge z, depth]
+        th, ez, dep = pose["table"]
+        bv = []
+        for x in (-0.5, 0.5):
+            for y in (0.0, th):
+                for z in (ez, ez - dep):
+                    bv.append([x, y, z])
+        faces = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+        tv, tn, ti = [], [], []
+        for f in faces:
+            a, b, c, d2 = [np.array(bv[k], float) for k in f]
+            nn = np.cross(b - a, c - a); nn /= np.linalg.norm(nn)
+            ctr = np.mean([a, b, c, d2], 0)
+            if np.dot(nn, ctr - np.array([0, th / 2, ez - dep / 2])) < 0:
+                nn = -nn
+            base = len(tv)
+            tv += [a, b, c, d2]; tn += [nn] * 4
+            ti += [[base, base + 1, base + 2], [base, base + 2, base + 3]]
+        pose = dict(pose)
+        pose.setdefault("extra", [])
+        pose["extra"] = pose["extra"] + [{"v": np.array(tv).ravel().tolist(), "n": np.array(tn).ravel().tolist(),
+            "c": [0.55, 0.38, 0.22] * len(tv), "i": np.array(ti).ravel().tolist()}]
     for ex in pose.get("extra", []):
         b = len(P)
         P = np.concatenate([P, np.array(ex["v"], np.float32).reshape(-1, 3)])

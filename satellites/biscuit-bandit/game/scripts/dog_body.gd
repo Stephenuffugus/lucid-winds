@@ -686,6 +686,17 @@ func _pose_b(nm: String, b: Basis) -> void:
 	_bone_local[i] = Transform3D(b, _rest_pos[i])
 
 var wag_swing := 0.0             # the tail root's sideways angle this frame (the rump follows)
+var _leg := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]   # per leg (hip, knee, hip sideways) before the last poses
+var paws_a := 0.0                # how far she has reared up (radians), paws up
+var paws_hi := 0.0               # 0 for a low table, 1 for a high counter
+const PAWS_EDGE := 0.42          # the edge is this far ahead of her middle (the brain stands her there)
+const PAWS_A0 := 0.62            # how far she rears for an edge 0.5 m up ...
+const PAWS_AK := 1.1             # ... and how much more for each metre higher
+const PAWS_HIP := Vector3(0, 0.29, 0.06)    # where her hips go (the hind feet step in under her)
+const PAWS_HEAD := Vector3(0, 0.05, -0.16) # the head reaches out over the top (the neck goes half way)
+const PAWS_LEVEL := 1.0         # how much of the rear the head takes back (it looks at the top)
+const PAWS_FRONT := Vector2(0.0, 0.0)      # extra (hip, wrist) on the front legs
+const PAWS_HIND := Vector2(0.5, -0.62)     # the hind legs: thigh forward, hock back
 var _pnodes := {}
 ## Pose one joint: its node in the pose tree if it has one, else its bone.
 func _pose(nm: String, rot: Vector3, off := Vector3.ZERO, scl := Vector3.ONE) -> void:
@@ -819,8 +830,7 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		# the zoomies' tuck: hind legs come forward under the body
 		if tuck > 0.0 and i >= 2:
 			hip_a -= 0.35 * tuck
-		_pose("hip%d" % i, Vector3(hip_a, 0, hip_z))
-		_pose("knee%d" % i, Vector3(knee_a, 0, 0))
+		_leg[i] = Vector3(hip_a, knee_a, hip_z)
 	# body: trot bob, gallop rock, sit tilt, guilty crouch, landing squash,
 	# lying down, the back end swinging wide, falling over, the whole-body shake
 	bark_t = maxf(0.0, bark_t - dt)
@@ -852,6 +862,40 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	root_pos.y += dig * 0.03
 	root_pos.y -= 0.04 * sneak
 	var root_rot := Vector3(pitch + sit_e * 0.42 - guilty_w * 0.06 - lie * 0.06 + tuck * 0.12 - dig * 0.2, ry, rz)
+	# paws up at an edge (channels paws_up 0..1, paws_h the edge's height over her
+	# paws): she rears onto her hind legs, the hind feet step in under her, front
+	# paws on the edge PAWS_EDGE ahead, her head out over the top
+	var pw := clampf(_c("paws_up"), 0.0, 1.0)
+	var pe := pw * pw * (3.0 - 2.0 * pw)
+	paws_a = 0.0
+	var paws_off := Vector3.ZERO
+	if pe > 0.0:
+		var H := clampf(_c("paws_h", 0.75), 0.4, 1.0)
+		paws_a = clampf(PAWS_A0 + (H - 0.5) * PAWS_AK, 0.5, 1.15) * pe
+		var R := Basis(Vector3.RIGHT, paws_a)
+		var hip_rest := Vector3(0, 0.35, 0.2)
+		var off := hip_rest.lerp(PAWS_HIP + Vector3(0, (H - 0.75) * 0.35, 0), pe) - R * hip_rest
+		root_rot.x += paws_a
+		root_pos += off
+		# the front legs reach from the shoulder to the edge
+		var fh := R * Vector3(0, 0.34, -0.17) + off
+		var d := Vector3(0, H + 0.03, -PAWS_EDGE) - fh
+		var phi := atan2(-d.z, -d.y)
+		var bend := clampf((0.36 - d.length()) * 5.0, 0.0, 1.2)
+		for i in 4:
+			var l: Vector3 = _leg[i]
+			var w := _c("paw_wave") if i == 1 else 0.0
+			if i < 2:
+				_leg[i] = l.lerp(Vector3(phi - paws_a + bend * 0.5 + PAWS_FRONT.x + w * 0.35, -bend + PAWS_FRONT.y - w * 0.5, 0.0), pe)
+			else:
+				_leg[i] = l.lerp(Vector3(-paws_a + PAWS_HIND.x, PAWS_HIND.y, (0.12 if i == 3 else -0.12)), pe)
+		# higher edges: the head reaches up more and looks down less
+		paws_hi = clampf((H - 0.6) / 0.35, 0.0, 1.0)
+		paws_off = R.inverse() * ((PAWS_HEAD + Vector3(0, 0.1 * paws_hi, 0)) * pe)
+	for i in 4:
+		var l: Vector3 = _leg[i]
+		_pose("hip%d" % i, Vector3(l.x, 0, l.z))
+		_pose("knee%d" % i, Vector3(l.y, 0, 0))
 	_pose("root", root_rot, root_pos, Vector3(1.0 + squash * 0.08, 1.0 - squash * 0.12, 1.0))
 	# head: bark lift, carry weight, guilt, the look, the tilt, the shake
 	var want_y := 0.0
@@ -884,8 +928,9 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	if scratch > 0.0:
 		hz += 0.35 * scratch
 		hy += 0.25 * scratch
-	_pose("neck", Vector3(hx * 0.35 - lie * 0.35, hy * 0.3, 0))
-	_pose("head", Vector3(hx, hy, hz))
+	_pose("neck", Vector3(hx * 0.35 - lie * 0.35 - paws_a * 0.45, hy * 0.3, 0), paws_off * 0.6)
+	hx -= paws_a * PAWS_LEVEL + (0.3 - 0.22 * paws_hi) * pe
+	_pose("head", Vector3(hx, hy, hz), paws_off)
 	var j := maxf(maxf(jaw_open, bark_k * 0.75), pant * (0.32 + sin(t * TAU * 3.2) * 0.05))
 	_pose("jaw", Vector3(j, 0, 0))
 	# the tongue stays back in the mouth unless the dog pants or barks
@@ -934,10 +979,10 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool) -> voi
 	var base_x: float
 	var seg_x: float
 	if h < 0.0:
-		base_x = lerpf(-0.6, 1.2, -h)
+		base_x = lerpf(-0.6, 1.2, -h) - paws_a * 0.85
 		seg_x = lerpf(0.13, 0.3, -h)
 	else:
-		base_x = lerpf(-0.6, -1.3, h)
+		base_x = lerpf(-0.6, -1.3, h) - paws_a * 0.85
 		seg_x = lerpf(0.13, -0.06, h)
 	var stiff := clampf((rate - 4.5) / 3.0, 0.0, 1.0) * (1.0 - w)     # proud: quick and small
 	var amp := (0.16 + 0.7 * w) * (1.0 - spin * 0.7)

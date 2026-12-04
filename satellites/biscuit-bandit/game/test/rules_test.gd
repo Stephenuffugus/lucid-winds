@@ -23,7 +23,7 @@ func _ready() -> void:
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
-		"quiet_walk", "step_hop"]
+		"quiet_walk", "step_hop", "paws_up"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -66,6 +66,7 @@ func _ready() -> void:
 			"debug_text": r = await case_debug_text()
 			"quiet_walk": r = await case_quiet_walk()
 			"step_hop": r = await case_step_hop()
+			"paws_up": r = await case_paws_up()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -1315,3 +1316,62 @@ func case_step_hop() -> Dictionary:
 	for k in refused:
 		ok = ok and refused[k][0] == 0 and refused[k][1] < 0.1
 	return {"pass": ok, "on_crate": on_crate, "on_sill": on_sill, "inside": inside, "hops": hops, "landings": landed, "end": Item._v(endp - Vector3(0, Y, 0)), "refused": refused, "trace": trace}
+
+## Paws up (4 Dec evening): at a 0.75 m table with a bun on a plate 0.14 m in
+## from the edge, Grab: she steps to the edge, rears (paws_up over 0.9, her mouth
+## up over the top), takes the bun and comes down with it, all in under 1.6 s.
+## The same at a 0.9 m counter. A bun 0.6 m in from the edge is out of reach:
+## Grab does nothing. Food on the table is never taken by a stretch from the floor.
+func case_paws_up() -> Dictionary:
+	var Y := -50.0
+	var fl := _far_floor([
+		[Vector3(1.2, 0.75, 0.8), Vector3(0, Y + 0.375, -1.4)],      # a table top's height, solid
+		[Vector3(1.2, 0.9, 0.8), Vector3(6, Y + 0.45, -1.4)],       # a counter
+		[Vector3(1.2, 0.75, 1.4), Vector3(12, Y + 0.375, -1.7)],     # a deep table
+	])
+	var out := {}
+	var ok := true
+	for spec in [["table", 0.0, 0.75, 0.14, true], ["counter", 6.0, 0.9, 0.1, true], ["too_far", 12.0, 0.75, 0.6, false]]:
+		var bun := Item.new()
+		bun.name = "test_bun"
+		var hp := Vector3(spec[1], Y + float(spec[2]) + 0.03, -1.0 - float(spec[3]))
+		bun.setup("bun", Transform3D(Basis(), hp), Transform3D(Basis(), hp))
+		fl.add_child(bun)
+		await frames(1)
+		g.dog.items.append(bun)
+		await place(Vector3(spec[1], Y + 0.02, -0.25), 0.0)
+		await frames(20)
+		var floor_target: String = g.dog.target.kind if g.dog.target else ""
+		var c0: int = g.dog.paws_count
+		await press("grab")
+		var w_max := 0.0
+		var mouth_max := -100.0
+		var took_f := -1
+		var down_f := -1
+		for i in 150:
+			await frames(1)
+			w_max = maxf(w_max, g.dog.paws_w)
+			mouth_max = maxf(mouth_max, g.dog.mouth_pos().y - Y)
+			if took_f < 0 and g.dog.carrying == bun:
+				took_f = i
+			if down_f < 0 and g.dog.paws_count > c0 and g.dog.paws_t < 0.0:
+				down_f = i
+				break
+		await frames(10)
+		var carried: bool = g.dog.carrying == bun
+		var r := {"floor_target": floor_target, "paws_max": snappedf(w_max, 0.01), "mouth_top": snappedf(mouth_max, 0.01), "took_frame": took_f, "down_frame": down_f,
+			"carrying": carried, "on_floor": g.dog.is_on_floor(), "dog_y": snappedf(g.dog.global_position.y - Y, 0.01), "ch_paws": g.dog.channels.has("paws_up")}
+		if spec[4]:
+			ok = ok and floor_target == "" and w_max > 0.9 and mouth_max > float(spec[2]) and took_f > 0 and down_f > 0 and down_f < 96 and carried and g.dog.is_on_floor()
+		else:
+			ok = ok and w_max == 0.0 and not carried and g.dog.paws_count == c0
+		out[spec[0]] = r
+		if g.dog.carrying:
+			g.dog.drop(true)
+		g.dog.items.erase(bun)
+		bun.queue_free()
+		await frames(2)
+	fl.queue_free()
+	await frames(2)
+	out["pass"] = ok
+	return out
