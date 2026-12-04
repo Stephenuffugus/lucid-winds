@@ -204,6 +204,10 @@ casts none either. If the margin is needed: the dog's shadow as a blob (as the s
 8. The worst angle (the passage, on purpose): the dog's back fills the middle, drainpipes cut the edges;
    better than before the passage was widened (the camera sat on the dog's rump).
 Everywhere: her room is flat and bright (it casts no shadow, by choice); "1 fps" on the pill is this box.
+At 568 x 320 (a small phone on its side, opened 19:10): the panel beside the book covered her at her
+door, so on short screens it is now compact (no box, no title) under the book: the step's words and
+both residents' hearts read; it ends just above the stick; her head is above the frame there (the
+chase camera's framing at that size). No console errors in any picture run.
 
 **Would somebody who has never seen the game understand what to do at second one without a word of
 help? Partly, and no for the whole plan.** The opening look says "an old lady at her lunch" and "a cat on
