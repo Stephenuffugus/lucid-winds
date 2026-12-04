@@ -21,10 +21,10 @@ const H := 6.5                   # the deck
 const PARAPET := 1.1
 const BAY := 8.0                 # pier to pier
 const CHUNK := 40.0
-const C_VIA := Color(0.56, 0.33, 0.26)
-const C_RING := Color(0.68, 0.45, 0.32)
-const C_INFILL := Color(0.43, 0.26, 0.21)
-const C_PIER := Color(0.52, 0.31, 0.25)
+const C_VIA := Color(0.48, 0.26, 0.2)            # the salmon of the first build read pink in full sun
+const C_RING := Color(0.6, 0.38, 0.27)
+const C_INFILL := Color(0.36, 0.2, 0.16)
+const C_PIER := Color(0.44, 0.24, 0.19)
 const C_COPING := Color(0.62, 0.6, 0.56)
 const C_TILE := Color(0.5, 0.48, 0.42)          # in the shade under the deck (nothing casts a shadow there)
 const C_TILE_BAND := Color(0.12, 0.3, 0.24)
@@ -314,6 +314,13 @@ func _passage(f: Dictionary, lo: float, hi: float, h: float, ceil: float) -> voi
 		vb(Vector3(0.5, 0.25, 0.12), Vector3(x, ceil - 0.5, z + side * (h - 0.1)), C_LAMP, false)
 		x += 5.0
 		k += 1
+	# a warm lamp on the back wall facing each mouth, and the floor lit under it: from up the street the
+	# opening reads as a lit way through, not a dark door
+	for side in [-1.0, 1.0]:
+		var xo: float = pts[0].x if side < 0 else pts[3].x
+		vb(Vector3(0.9, 0.5, 0.1), Vector3(xo, 2.5, z - side * (h - 0.06)), C_LAMP, false)
+		vb(Vector3(1.4, 0.06, 0.14), Vector3(xo, 2.8, z - side * (h - 0.08)), TownKinds.C_TAR, false)
+		vb(Vector3(2.6, 0.02, h * 2.0 - 0.2), Vector3(xo, 0.045, z), C_PASS_FLOOR.lightened(0.35), false)
 	vb(Vector3(0.6, 0.02, 0.4), Vector3((lo + hi) * 0.5, 0.05, z), TownKinds.C_TAR, false)
 	vb(Vector3(1.6, 0.02, 0.9), Vector3((lo + hi) * 0.5 + 3.0, 0.045, z + 0.3), Color(0.3, 0.4, 0.5), false)
 

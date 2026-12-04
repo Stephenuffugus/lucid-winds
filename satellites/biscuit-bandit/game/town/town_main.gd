@@ -722,7 +722,7 @@ func view(nm: String) -> Dictionary:
 				places["arch_mid"] = [Vector3((fa[0].x + fa[3].x) * 0.5, 0, z), ea]
 				places["arch_b"] = [Vector3(fa[3].x, 0, z + 1.2), PI]
 				places["arch_back"] = [Vector3(fa[3].x, 0, z + hw + 12.0), 0.0]
-				places["gap_a"] = [Vector3(fg[0].x - 7.0, 0, z - hw - 1.1), -PI * 0.62]
+				places["gap_a"] = [Vector3(fg[0].x - 3.2, 0, z - hw - 2.3), -PI * 0.74]
 				places["gap_in"] = [Vector3(fg[0].x + 0.6, 0, z + 1.9), -PI * 0.5]
 				places["gap_b"] = [Vector3(fg[3].x, 0, z + 1.9), PI]
 				places["gap_back"] = [Vector3(fg[3].x + 6.5, 0, z + hw + 1.0), PI * 0.62]
