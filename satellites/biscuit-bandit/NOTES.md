@@ -17,6 +17,9 @@
 | `dog.try_paws_up()`, `dog.paws_target()` | calls | what Grab does with nothing in floor reach; `paws_target()` says if there is food she could take from a top here |
 | `dog.paws_w`, `paws_took`, `paws_count` | state | the paws-up weight; the kind she took on the last paws up ("" if none) |
 | `dog.can_hello(point)`, `dog.hello(point, seconds := 2.6)`, `dog.play_bow(seconds := 1.6, point = null)` | calls, return bool | the story decides when; refused (false, nothing happens) unless she stands still within 1 m |
+| `dog.bark_soft` | bool | the last bark was given sitting or standing still: a softer woof (sound `bark_soft`) that keeps the quiet; a bark on the move is the full one (asked by STORY) |
+| `dog.paws_up(at: Vector3) -> bool`, signal `paws_reached(at)` | call, signal | paws up toward a point (asked by STORY): the edge is found between her and `at`, its height is `at.y` less 3 cm (0.5 to 0.95 m over her paws), so a table solid to the dog higher than it looks still works; `paws_reached` fires at the moment she takes; an `Item` within 0.25 m of `at` goes into her mouth. False if out of reach or not on the ground |
+| `dog.greet(seconds := 2.5, point = null) -> bool` | call | the still, friendly greeting (asked by STORY): a happy face and a soft wag, and the hello pose toward `point` (or just ahead of her nose) if she is standing still |
 | bridge `state` | `dog.quiet`, `dog.sneaking`, `dog.step_hops`, `dog.hopping`, `dog.paws_up`, `dog.paws_took`, `dog.paws_count`, `dog.hello`, `dog.bow`, and `dog.ch` has the channels | |
 | bridge `debug` (`?test=1`) | `{"hello": [x, y, z], "hello_s": 2.6}`, `{"bow": 1.6}`, `{"paws_up": true}` | |
 

@@ -524,8 +524,8 @@ func _feel(dt: float) -> void:
 		channels["tail_rate"] = lerpf(float(channels.get("tail_rate", 2.0)), 6.5, paws_w)
 		channels["tail_spin"] = 0.0
 		channels["eye_happy"] = maxf(float(channels.get("eye_happy", 0.0)), 0.35 * paws_w)
-		if paws_item and is_instance_valid(paws_item) and paws_took == "":
-			channels["look"] = paws_item.grab_point()
+		if not _paws_reached:
+			channels["look"] = _paws_at
 	if sneak > 0.0:
 		# creeping: the tail low and nearly still, the ears a little back
 		channels = channels.duplicate()
@@ -599,6 +599,8 @@ func _hop_step(dt: float) -> void:
 	body.animate(dt, 0.0, pleasure, false, k < 0.9, false)
 	if k >= 1.0:
 		hop_t = -1.0
+		hop_dur = HOP_DUR       # (a scene may start a hop by hand: it gets the plain arc)
+		hop_arc = 0.22
 		body.land(0.5)
 		mood.on_land(0.5)
 		sound.emit("land")
@@ -810,6 +812,15 @@ var hello_w := 0.0
 var bow_t := 0.0
 var bow_w := 0.0
 
+## The still, friendly greeting the STORY lane asked for (a cat rubbing along her,
+## a pat): a happy face and a soft wag for `seconds`, and if she stands still,
+## the hello pose toward `point` (or a little ahead of her nose).
+func greet(seconds := 2.5, point = null) -> bool:
+	happy_t = maxf(happy_t, seconds)
+	mood.set_mood("pleased", 1.0, seconds)
+	var p: Vector3 = point if point is Vector3 else global_position + forward() * 0.7 + Vector3(0, 0.2, 0)
+	return hello(p, seconds)
+
 func can_hello(point = null) -> bool:
 	if not is_on_floor() or ground_speed > 0.25 or guilty_t > 0.0 or paws_t >= 0.0 or hop_t >= 0.0:
 		return false
@@ -858,10 +869,45 @@ func _greet_tick(dt: float) -> void:
 	if hello_w <= 0.0 and bow_w <= 0.0:
 		hello_at = null
 
+## Paws up toward a point (asked by the STORY lane: the plate's lunch need not be
+## an Item, and a table may be solid to the dog higher than it looks). She puts
+## her paws on the edge between her and `at`, as high as `at` (less 3 cm), and
+## reaches it: the signal paws_reached(at) fires at the moment she takes, and if
+## an Item in dog.items lies within 0.25 m of `at` she takes it in her mouth.
+## False (nothing happens) if she is not on the ground and still, `at` is out of
+## reach (more than PAWS_STAND + PAWS_REACH + 0.5 m away), or its height is not
+## 0.5 to 0.95 m over her paws.
+signal paws_reached(at: Vector3)
+var _paws_at := Vector3.ZERO
+var _paws_reached := false
+
+func paws_up(at: Vector3) -> bool:
+	if not is_on_floor() or paws_t >= 0.0 or hop_t >= 0.0 or guilty_t > 0.0:
+		return false
+	var flat := Vector3(at.x - global_position.x, 0, at.z - global_position.z)
+	var dist := flat.length()
+	var h := at.y - global_position.y - 0.03
+	if dist < 0.2 or dist > PAWS_STAND + PAWS_REACH + 0.5 or h < PAWS_MIN or h > PAWS_MAX:
+		return false
+	var dir := flat / dist
+	var space := get_world_3d().direct_space_state
+	var from := Vector3(global_position.x, global_position.y + h - 0.03, global_position.z)
+	var side := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + dir * (dist + 0.05), collision_mask, [get_rid()]))
+	var edge: Vector3 = side["position"] if not side.is_empty() else at - dir * 0.15
+	var it: Item = null
+	for c in items:
+		if is_instance_valid(c) and c.can_grab() and (c.grab_point() as Vector3).distance_to(at) < 0.25:
+			it = c
+	return _start_paws({"item": it, "edge": edge, "dir": dir, "h": h, "at": at})
+
 func try_paws_up() -> bool:
 	var pt := paws_target()
 	if pt.is_empty():
 		return false
+	pt["at"] = (pt["item"] as Item).grab_point()
+	return _start_paws(pt)
+
+func _start_paws(pt: Dictionary) -> bool:
 	var dir: Vector3 = pt["dir"]
 	var edge: Vector3 = pt["edge"]
 	var to := Vector3(edge.x, global_position.y, edge.z) - dir * PAWS_STAND
@@ -872,6 +918,8 @@ func try_paws_up() -> bool:
 	paws_h = pt["h"]
 	paws_t = 0.0
 	paws_took = ""
+	_paws_at = pt["at"]
+	_paws_reached = false
 	paws_count += 1
 	_paws_from = global_position
 	_paws_to = to
@@ -894,9 +942,12 @@ func _paws_step(dt: float) -> void:
 	var mi := Vector3(move_input.x, 0, move_input.z)
 	if paws_t < PAWS_HOLD and mi.length() > 0.5 and mi.normalized().dot(forward()) < -0.3:
 		paws_t = PAWS_HOLD
-	if paws_t >= PAWS_TAKE and paws_took == "" and paws_t < PAWS_HOLD and paws_item and is_instance_valid(paws_item) and paws_item.can_grab() and carrying == null:
-		paws_took = paws_item.kind
-		grab(paws_item)
+	if paws_t >= PAWS_TAKE and not _paws_reached and paws_t < PAWS_HOLD:
+		_paws_reached = true
+		paws_reached.emit(_paws_at)
+		if paws_item and is_instance_valid(paws_item) and paws_item.can_grab() and carrying == null:
+			paws_took = paws_item.kind
+			grab(paws_item)
 		mood.set_mood("pleased", 1.0, 1.2)
 	if paws_t < PAWS_HOLD:
 		paws_w = kk
@@ -975,10 +1026,16 @@ func turn_item() -> void:
 func jump() -> void:
 	buffer_t = BUFFER
 
+## A soft bark (asked by the STORY lane): a bark given sitting or standing still
+## is soft (true until the next bark): a softer woof, and it does not break the
+## quiet. A bark on the move is the full one.
+var bark_soft := false
+
 func bark() -> void:
 	if bark_cd > 0.0 or guilty_t > 0.0:
 		return
 	bark_cd = BARK_CD
+	bark_soft = sitting or ground_speed < 0.3
 	var r := 14.0
 	var muffled := false
 	if carrying:
@@ -987,7 +1044,7 @@ func bark() -> void:
 	body.do_bark()
 	bark_count += 1
 	last_bark_pos = body.head.global_position
-	sound.emit("bark_muffled" if muffled else "bark")
+	sound.emit("bark_muffled" if muffled else ("bark_soft" if bark_soft else "bark"))
 	barked.emit(last_bark_pos, r, muffled)
 
 func toggle_sit() -> void:

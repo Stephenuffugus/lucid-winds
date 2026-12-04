@@ -1206,7 +1206,8 @@ func _nose_y() -> float:
 ## The quiet walk (4 Dec evening): the stick part way is a soft-footed walk (gait
 ## walk, the channel sneak, the nose lower than at a trot) and dog.quiet holds the
 ## whole way; the stick pushed fully is the trot, never quiet; standing still is
-## quiet again; a bark is not quiet for a moment, then it is.
+## quiet again; a bark standing still is the soft bark (bark_soft) and keeps the
+## quiet; a bark at a trot is the full one and is not quiet.
 func case_quiet_walk() -> Dictionary:
 	var fl := _far_floor()
 	await place(Vector3(0, -49.98, 0), 0.0)
@@ -1243,13 +1244,23 @@ func case_quiet_walk() -> Dictionary:
 	var bark_quiet: bool = g.dog.quiet
 	await frames(70)
 	var after_quiet: bool = g.dog.quiet
+	var soft_still: bool = g.dog.bark_soft
+	# a bark at a trot is the full one
+	await frames(70)
+	for i in 30:
+		stick(Vector3(0, 0, -1), 1.0)
+		await frames(1)
+	await press("bark")
+	var soft_moving: bool = g.dog.bark_soft
+	var loud_bark_quiet: bool = g.dog.quiet
+	_release_all()
 	fl.queue_free()
 	await frames(2)
-	var ok: bool = still_quiet and q == 80 and sneak_max > 0.9 and gait_s == "walk" and spd <= 1.75 and loud == 50 and gait_t == "trot" and sneak_t < 0.1 and stop_quiet and not bark_quiet and after_quiet
+	var ok: bool = still_quiet and q == 80 and sneak_max > 0.9 and gait_s == "walk" and spd <= 1.75 and loud == 50 and gait_t == "trot" and sneak_t < 0.1 and stop_quiet and bark_quiet and after_quiet and soft_still and not soft_moving and not loud_bark_quiet
 	if g.dog.body.has_method("bone_pose"):
 		ok = ok and nose_s < nose_t - 0.04
 	return {"pass": ok, "still_quiet": still_quiet, "quiet_frames_of_80": q, "sneak": snappedf(sneak_max, 0.01), "walk_gait": gait_s, "walk_speed": snappedf(spd, 0.01),
-		"nose_sneak": snappedf(nose_s + 50.0, 0.01), "nose_trot": snappedf(nose_t + 50.0, 0.01), "trot_loud_frames_of_50": loud, "trot_gait": gait_t, "stop_quiet": stop_quiet, "bark_quiet": bark_quiet, "after_quiet": after_quiet}
+		"nose_sneak": snappedf(nose_s + 50.0, 0.01), "nose_trot": snappedf(nose_t + 50.0, 0.01), "trot_loud_frames_of_50": loud, "trot_gait": gait_t, "stop_quiet": stop_quiet, "bark_quiet": bark_quiet, "after_quiet": after_quiet, "bark_soft_still": soft_still, "bark_soft_moving": soft_moving}
 
 ## Up by a step (4 Dec evening): the stick held forward, no button. From the
 ## ground she hops onto a 0.45 m crate, from the crate onto a sill 0.45 m higher,
@@ -1374,6 +1385,27 @@ func case_paws_up() -> Dictionary:
 		await frames(2)
 	fl.queue_free()
 	await frames(2)
+	# paws_up(at) (the STORY lane's call): a table solid to the dog up to 1.32 m whose plate
+	# is at 0.78; no Item there: the signal paws_reached fires at the plate; too far: false
+	var fl2 := _far_floor([[Vector3(1.2, 1.32, 0.8), Vector3(24, -50.0 + 0.66, -1.4)]])
+	await place(Vector3(24, -49.98, -0.3), 0.0)
+	await frames(10)
+	var reached := [Vector3.ZERO, 0]
+	var rcb := func(p): reached[0] = p; reached[1] += 1
+	g.dog.paws_reached.connect(rcb)
+	var plate := Vector3(24, -50.0 + 0.78, -1.12)
+	var far_ok: bool = g.dog.paws_up(Vector3(24, -50.0 + 0.78, -2.6))
+	var at_ok: bool = g.dog.paws_up(plate)
+	var at_max := 0.0
+	for i in 100:
+		await frames(1)
+		at_max = maxf(at_max, g.dog.paws_w)
+	g.dog.paws_reached.disconnect(rcb)
+	var at_good: bool = at_ok and not far_ok and reached[1] == 1 and (reached[0] as Vector3).distance_to(plate) < 0.01 and at_max > 0.9 and g.dog.paws_t < 0.0
+	out["paws_up_at"] = {"accepted": at_ok, "far_refused": not far_ok, "reached": reached[1], "paws_max": snappedf(at_max, 0.01)}
+	ok = ok and at_good
+	fl2.queue_free()
+	await frames(2)
 	# the room's own kitchen table (furniture is on the camera-skip layer): a bun at its end
 	var tc: Vector3 = g.room.TABLE_CENTER
 	var ts: Vector3 = g.room.TABLE_SIZE
@@ -1442,10 +1474,16 @@ func case_hello_bow() -> Dictionary:
 	var bth := float(chn().get("tail_height", 0.0))
 	await frames(90)
 	var bow_after := float(chn().get("bow", 0.0))
+	await frames(30)
+	# greet (the STORY lane's call): a happy face and the hello pose, ahead of her nose
+	var greet_ok: bool = g.dog.greet(1.5)
+	await frames(60)
+	var gw := float(chn().get("hello", 0.0))
+	var ghappy: float = g.dog.happy_t
 	fl.queue_free()
 	await frames(2)
-	var ok: bool = not far_ok and ok_call and early < 0.6 and w > 0.95 and look_ok and wag <= 0.6 and rate <= 3.0 and th < 0.3 and nose1 < nose0 - 0.04 and st_hello > 0.95 and after == 0.0 and not moving_ok and bow_ok and bw > 0.95 and bth > 0.7 and bow_after == 0.0
+	var ok: bool = greet_ok and gw > 0.9 and ghappy > 0.0 and not far_ok and ok_call and early < 0.6 and w > 0.95 and look_ok and wag <= 0.6 and rate <= 3.0 and th < 0.3 and nose1 < nose0 - 0.04 and st_hello > 0.95 and after == 0.0 and not moving_ok and bow_ok and bw > 0.95 and bth > 0.7 and bow_after == 0.0
 	if g.dog.body.has_method("bone_pose"):
 		ok = ok and pitch < -0.3
 	return {"pass": ok, "far_refused": not far_ok, "accepted": ok_call, "hello_at_quarter_s": snappedf(early, 0.01), "hello": snappedf(w, 0.01), "look": look_ok, "wag": snappedf(wag, 0.01), "rate": snappedf(rate, 0.01),
-		"tail_h": snappedf(th, 0.01), "head_to_cat": [snappedf(nose0, 0.01), snappedf(nose1, 0.01)], "after": after, "moving_refused": not moving_ok, "bow": snappedf(bw, 0.01), "bow_pitch": snappedf(pitch, 0.01), "bow_tail": snappedf(bth, 0.01), "bow_after": bow_after}
+		"tail_h": snappedf(th, 0.01), "head_to_cat": [snappedf(nose0, 0.01), snappedf(nose1, 0.01)], "after": after, "moving_refused": not moving_ok, "bow": snappedf(bw, 0.01), "bow_pitch": snappedf(pitch, 0.01), "bow_tail": snappedf(bth, 0.01), "bow_after": bow_after, "greet": greet_ok, "greet_hello": snappedf(gw, 0.01)}
