@@ -254,7 +254,7 @@ mixed with old data. `sw.js` is `no-store` there: an update is seen at the next 
   11/11, town 27/27, story 20/20, world-town 12/15 (the three `run` cases; asked of the TOWN lane, 4).
 - In the drawer: Street, Town, Her lunch, Kitchen, Garden, Meet the dog; Light (four); Dog (two); Numbers.
 - Sizes: data file 1,738,788 B; first visit 11.8 MB packed / 41.6 MB not; an update 1.70 MB. DRY green.
-- The deploy wrapper found main at 7858cff5c (step 5): step 6 was never deployed; step 7 is an update.
+- The deploy wrapper read main at 7858cff5c (step 5's deploy): step 6 is not on it as this box sees main; step 7 is an update.
 
 ### Before the take
 - Trial merges at 18:55 and 20:05 (not committed): no conflict at 18:55; at 20:05 ONE, in
