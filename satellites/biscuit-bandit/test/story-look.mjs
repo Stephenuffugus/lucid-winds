@@ -1,0 +1,65 @@
+// Pictures of the old lady's corner from the PLAYER'S camera (STORY lane), and the
+// engine's counters for each view (draw calls, triangles). One browser, a few views:
+// for each, set the scene up through the bridge ("debug"), let it draw a few frames,
+// take the PICTURE FIRST, then read the counters once.
+// Usage (server on 8961 outside the lock):
+//   BB_SCRATCH=/tmp/biscuit-scratch-story BB_PORT=8961 flock -w 600 /tmp/batch-browser.lock timeout 200 \
+//     node test/story-look.mjs first,cat,step,sill [844x390]
+import { rafFrames } from './street-frames.mjs';
+import { launch, open, q, SHOTS } from './harness.mjs';
+import fs from 'fs';
+const args = process.argv.slice(2);
+const size = args.find(a => /^\d+x\d+$/.test(a)) || '844x390';
+const [w, h] = size.split('x').map(Number);
+const want = (args.find(a => !/^\d+x\d+$/.test(a)) || 'first').split(',');
+fs.mkdirSync(SHOTS, { recursive: true });
+const pf = `${SHOTS}/story-look.json`;
+const out = fs.existsSync(pf) ? JSON.parse(fs.readFileSync(pf)) : {};
+const PI = Math.PI;
+// each view: debug commands (in order), frames to wait, then the picture
+const VIEWS = {
+  // second one: a fresh save, the camera as the game starts it
+  first: { steps: [], wait: 4 },
+  // the dog sitting by the cat at the foot of its wall; the cat comes down and rubs along her
+  cat: { steps: [{ level: { cat: 0 } }, { dog: [2.9, 0.02, -0.35], yaw: -PI * 0.5 - 0.35, cam_off: 0.9, cam_hold: 30 }, { sit: true },
+    { cat: [3.3, 0.0, -0.6, 'rub'] }], wait: 8 },
+  // the cat on her step, she is at her door fussing over it; the dog behind on the path
+  step: { steps: [{ level: { cat: 2 } }, { lady: 'fuss' }, { cat: [-1.3, 0.13, -3.64, 'fussed'] },
+    { dog: [-0.6, 0.02, -1.5], yaw: 0.25, cam_off: 0.15, cam_hold: 30 }], wait: 8 },
+  // up on the sill from the water butt, looking into her room (she is out at the door)
+  sill: { steps: [{ lady: 'fuss' }, { dog: [2.05, 0.97, -6.3], yaw: PI * 0.5, cam_hold: 30 }], wait: 8 },
+  // on the box under the window, nose over her plate
+  plate: { steps: [{ lady: 'fuss' }, { dog: [1.08, 0.52, -6.3], yaw: PI * 0.5, cam_hold: 30 }], wait: 8 },
+  // away down the passage with her lunch; through the window she is back at an empty plate
+  away: { steps: [{ give: 'lunch', dog: [3.3, 0.02, -6.9], yaw: -PI * 0.5 - 0.5, cam_off: PI - 0.15, cam_hold: 30 }, { lady: 'empty' }], wait: 6 },
+  // the worst angle on purpose: in her room, the camera squeezed into the corner by the range
+  worst: { steps: [{ lady: 'table' }, { dog: [-1.3, 0.02, -8.2], yaw: -PI * 0.75, cam_off: 0.0, cam_hold: 30 }], wait: 8 },
+  // the map's east end past the planters
+  edge: { steps: [{ dog: [12.0, 0.02, 4.0], yaw: -PI * 0.5, cam_hold: 30 }], wait: 8 },
+  // the dog's own yard, looking back at the cottage and the cat's wall (budget view)
+  yard: { steps: [{ dog: [9.0, 0.02, -1.0], yaw: PI * 0.5 - 0.2, cam_hold: 30 }], wait: 8 },
+};
+const browser = await launch();
+const tEnd = Date.now() + 175000;
+try {
+  const o = await open(browser, { width: w, height: h, touch: true }, `test=1`);
+  const page = o.page;
+  out.first_frame_ms = Math.round(o.firstFrameMs);
+  for (const name of want) {
+    if (Date.now() > tEnd - 25000) { console.log('out of time before', name); break; }
+    const v = VIEWS[name];
+    if (name === 'first') {
+      await q(page, 'story_reset');
+    }
+    for (const s of v.steps) await q(page, 'debug', JSON.stringify(s));
+    await rafFrames(page, v.wait);
+    const file = `${SHOTS}/story-${name}.png`;
+    await page.screenshot({ path: file });
+    const perf = await q(page, 'perf');
+    const st = await q(page, 'p');
+    out[name] = { draw_calls: perf.draw_calls, triangles: perf.primitives, objects: perf.objects, p: st };
+    console.log(name, file, JSON.stringify(out[name]));
+  }
+  await page.close();
+} finally { await browser.close(); }
+fs.writeFileSync(pf, JSON.stringify(out, null, 1));

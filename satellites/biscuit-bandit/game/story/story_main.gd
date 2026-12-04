@@ -622,6 +622,11 @@ func _debug(a) -> Variant:
 				corner.open_door(true)
 			"table":
 				lady._sit_down()
+			"empty":
+				lady._sit_down()
+				lady.state = "story"
+				lady.set_plan("empty")
+				lady.say("Well I never", 3.0)
 	if d.has("cat"):
 		var c: Array = d["cat"]
 		cat.pose_at(Vector3(c[0], c[1], c[2]), str(c[3]))

@@ -21,8 +21,8 @@ const MISSIONS := {
 			{"after": 2, "id": "small_plate", "window": "crack", "flap": true, "small_plate": true, "fuss": 21.0},
 		],
 		"steps": [
-			{"id": "friend", "say": "Make friends with the cat", "until": ["cat_friend", "treat_eaten"]},
-			{"id": "lead", "say": "Lead the cat to her step",
+			{"id": "friend", "say": "Sit quietly near the cat", "until": ["cat_friend", "treat_eaten"]},
+			{"id": "lead", "say": "Walk the cat to her front step",
 				"say_turn": {"small_plate": "A plate on the step for you"},
 				"until": ["lady_out", "lunch_taken", "treat_eaten"]},
 			{"id": "take", "say": "In by the window. Take her lunch",

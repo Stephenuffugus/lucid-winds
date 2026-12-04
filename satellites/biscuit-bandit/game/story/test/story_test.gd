@@ -86,7 +86,7 @@ func hop(dir: Vector3) -> void:
 
 func _run() -> void:
 	var cases := ["boot", "cat_run", "cat_bark", "cat_sit", "full_turn1", "seen", "shoo", "turn2", "turn3_small",
-		"turn3_big", "keep", "stuck_cat", "stuck_room", "refill", "kind_acts"]
+		"turn3_big", "turn2_time", "keep", "stuck_cat", "stuck_room", "refill", "kind_acts"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
@@ -510,3 +510,30 @@ func case_kind_acts() -> void:
 	var a := st()
 	ok("kind_acts", lv_lady == 1 and s.level("cat") == 3 and a["stamps"].has("wool") and a["stamps"].has("fish"),
 		{"lady": lv_lady, "cat": s.level("cat"), "cat_mode": a["cat"]["mode"], "stamps": a["stamps"]})
+
+## Turn two timed as a player would do it: from her step, round to the back, in by the flap,
+## the lunch, out again, before she is back (her 21 s at the door).
+func case_turn2_time() -> void:
+	dbg({"done": 1, "level": {"cat": 2}})
+	dbg({"lady": "fuss", "dog": [-1.15, 0.02, -2.4], "yaw": -PI * 0.5})
+	await wait(5)
+	var t0: float = s.game_t
+	await route([Vector3(3.0, 0, -3.6), Vector3(3.0, 0, -9.5), Vector3(1.2, 0, -9.8), Vector3(1.2, 0, -8.2), Vector3(1.3, 0, -7.6)], 400)
+	await hop(Vector3(0, 0, 1))
+	await steer_to(Vector3(1.15, 0, -6.3), 120, false, 0.15, true)
+	await face(Vector3(-1, 0, 0))
+	for i in 30:
+		if s.dog.target == s.lunch:
+			break
+		s.drive = Vector3(-0.15, 0, 0)
+		await get_tree().physics_frame
+	s.drive = Vector3.ZERO
+	await wait(3)
+	s._grab()
+	await wait(10)
+	var got: bool = s.dog.carrying == s.lunch
+	await route([Vector3(1.2, 0, -7.9), Vector3(1.2, 0, -8.4), Vector3(1.2, 0, -9.7)], 300)
+	var t_out: float = s.game_t - t0
+	var a := st()
+	ok("turn2_time", got and not s.corner.in_room(dpos()) and a["lady"]["lines"]["tut"] == 0 and t_out < 21.0,
+		{"got": got, "out_s": snappedf(t_out, 0.1), "window_s": s.lady.fuss_for, "lady": a["lady"]["plan"], "zone": a["zone"]})
