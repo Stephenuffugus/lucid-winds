@@ -416,9 +416,14 @@ func turn_item() -> void:
 	carrying.turn_item()
 	_set_proxy(carrying.proxy())
 	if _proxy_overlaps():
-		# no room to turn here: turn back, bump
-		carrying.turn_item()
-		_set_proxy(carrying.proxy())
+		if carrying.orient == "end":
+			# End-first is the narrow way: always allowed, even pressed into the
+			# gap. The proxy waits until it is clear of the door, then is solid.
+			proxy_cs.disabled = true
+		else:
+			# no room to swing it crosswise here: turn back, bump
+			carrying.turn_item()
+			_set_proxy(carrying.proxy())
 		bump_t = 0.4
 		sound.emit("thunk")
 		return

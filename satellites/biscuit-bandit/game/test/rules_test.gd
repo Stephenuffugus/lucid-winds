@@ -207,7 +207,16 @@ func _gap_run(turn: bool, item: String, from_kitchen := false) -> Dictionary:
 
 func case_loaf_gap_blocked() -> Dictionary:
 	var r := await _gap_run(false, "loaf")
-	r["pass"] = not r["kitchen"] and r["through_m"] < 0.0 and r["prompt"] and r["bumps_n"] >= 1
+	# stuck crosswise, pressed into the gap: Turn, and on through
+	await press("turn")
+	var u: Vector3 = g.room.gap_dir
+	for i in 120:
+		stick(u)
+		await frames(1)
+	_release_all()
+	var through2: float = (g.dog.global_position - g.room.gap_mid).dot(u)
+	r["after_turn_through_m"] = snappedf(through2, 0.01)
+	r["pass"] = not r["kitchen"] and r["through_m"] < 0.0 and r["prompt"] and r["bumps_n"] >= 1 and through2 > 0.5
 	return r
 
 func case_loaf_gap_turned() -> Dictionary:
