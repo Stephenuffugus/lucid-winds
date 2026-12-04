@@ -1,4 +1,22 @@
-# NOTES-hero.md: can scripts turn the generated dog into the game dog? (HERO lane, 4 Dec 2026)
+# NOTES-hero.md (HERO lane, branch biscuit-hero-dec04)
+
+## SECOND SHIFT, 4 Dec morning: the dog you can steer and see close (report, kept true as I go)
+**Early report (08:16 UTC):** merged the dog lane's head a242463d0. Done: `game/hero/show.tscn` ("Meet
+the dog": stand, walk, trot, sit, head turn, wag; one finger orbits, two pinch); `game/hero/hero_body.gd`
+(the body contract over the bones, mouth socket on the head bone); FIXED last night's head "straightening",
+which turned the head the wrong way (about 48 deg to its left instead of straight). Sit chosen: "low", tail aside.
+
+## Asked of the dog lane
+- Nothing needed. Two notes: (1) the contract says gait "sprint", your body and rule test say "gallop": this
+  body says "gallop" (the rule test `speeds` asks for it). (2) `dog_body.gd` turns the head with
+  `rotation.x`, where + raises the nose: so `guilty` and `heavy` RAISE the nose and a bark lowers it. If you
+  meant the opposite, flip the signs there; this body lowers the head for guilty and heavy and tosses it up
+  on a bark, and adds `head_extra` with Godot's sign (+x = nose up), the same as your body does.
+
+## Shared changes (for the morning merge)
+- None this shift. (Last night's, below, are already in the dog lane's head.)
+
+# FIRST SHIFT (4 Dec night): can scripts turn the generated dog into the game dog?
 
 **Answer: (b) usable with named fixes.** Scripts alone gave a dog that stands, walks, trots, sits,
 turns its head, flops its ear and wags, and at play distance it looks like the drawing and is easy to

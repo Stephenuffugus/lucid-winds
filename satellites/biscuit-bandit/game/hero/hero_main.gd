@@ -67,6 +67,7 @@ func _ready() -> void:
 	Bridge.handle("hero_set", _hero_set)
 	Bridge.handle("hero_cam", func(a): var d := _arg(a); _cam(_v3(d["pos"]), _v3(d["look"]), float(d.get("fov", 38.0))); return {"ok": true})
 	Bridge.handle("hero_show", _show)
+	Bridge.handle("hero_scene", func(a): get_tree().change_scene_to_file.call_deferred(str(a).trim_prefix("\"").trim_suffix("\"")); return {"ok": true})
 	if "--selftest" in OS.get_cmdline_user_args():
 		_selftest.call_deferred()
 
@@ -144,12 +145,12 @@ func _hero_set(a) -> Dictionary:
 		dog.sit_w = 0.0
 		dog.yaw_c = 0.0
 		dog.pitch_c = 0.0
-		dog.jaw_open = 0.0
+		dog.jaw_bend = 0.0
 		dog.have_prev = false
 		for s in ["L", "R"]:
 			dog.ears[s]["a"] = Vector2.ZERO
 			dog.ears[s]["v"] = Vector2.ZERO
-	for k in ["speed", "look_yaw", "look_pitch", "pleased", "phase", "sit_w", "jaw_open"]:
+	for k in ["speed", "look_yaw", "look_pitch", "pleased", "phase", "sit_w", "jaw_bend"]:
 		if d.has(k):
 			dog.set(k, float(d[k]))
 	for k in ["want_sit", "straighten", "frozen"]:
@@ -157,6 +158,15 @@ func _hero_set(a) -> Dictionary:
 			dog.set(k, bool(d[k]))
 	if d.has("offsets"):
 		dog.offsets = d["offsets"]
+	if d.has("tail_side"):
+		dog.sit_tail_side = float(d["tail_side"])
+	if d.has("sit_style"):
+		dog.set_sit_style(str(d["sit_style"]))
+	if d.has("ch"):
+		var c: Dictionary = d["ch"]
+		if c.has("look") and c["look"] is Array:
+			c["look"] = _v3(c["look"])
+		dog.ch = c
 	if d.has("kick"):
 		dog.kick_ears(Vector2(float(d["kick"][0]), float(d["kick"][1])))
 	if d.has("sim"):
