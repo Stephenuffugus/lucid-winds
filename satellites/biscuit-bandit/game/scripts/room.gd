@@ -25,10 +25,10 @@ const Z_MAX := 2.5
 const H := 2.6
 
 # The door left ajar (C§3 gap arithmetic in NOTES.md)
-const DOOR_Z_N := 0.5          # north jamb
-const DOOR_Z_S := 1.38         # south jamb, hinge side
-const DOOR_OPEN_DEG := 38.5    # leaves a 0.54 m gap: the dog (0.44) fits, a crosswise loaf (0.62) does not
-const DOOR_W := 0.86
+const DOOR_Z_N := 0.6          # north jamb
+const DOOR_Z_S := 1.3          # south jamb, hinge side: a narrow cottage door
+const DOOR_OPEN_DEG := 62.0    # ajar: leaves about 0.55 m. The dog (0.44) and the platter (0.42) fit; a crosswise loaf (0.62) does not
+const DOOR_W := 0.68
 
 # Places
 const BED_CENTER := Vector3(-1.45, 0.0, -1.98)   # by the north wall, in view from the start
@@ -61,9 +61,12 @@ var snag_posts: Array[Vector2] = []     # table and chair legs, x/z
 var table_top: MeshInstance3D
 var table_top_mat: StandardMaterial3D
 
+var draw_groups := 0
 func _ready() -> void:
 	_build()
 	_bake_nav()
+	# one draw call per material for everything that never moves (was ~300)
+	draw_groups = Mk.merge_meshes(self, true, [table_top])
 
 func _build() -> void:
 	# Floors, ceiling, walls

@@ -127,3 +127,57 @@ static func outline_circle(parent: Node3D, r: float, pos: Vector3, m: Material, 
 		var b := box(n, Vector3(chord, 0.006, t), Vector3(cos(a) * r, 0, sin(a) * r), m)
 		b.rotation.y = -a + PI * 0.5
 	return n
+
+## Merge mesh instances under root into one mesh per material (one draw call
+## each). recursive=false merges only direct children, so animated pivots keep
+## their own meshes. Collision bodies are untouched. Returns the draw calls left.
+static func merge_meshes(root: Node3D, recursive := true, skip: Array = []) -> int:
+	var found: Array[MeshInstance3D] = []
+	_collect(root, recursive, found)
+	var groups := {}
+	var inv := root.global_transform.affine_inverse()
+	for mi in found:
+		if skip.has(mi) or mi.material_override == null or mi.mesh == null:
+			continue
+		var key := "%d|%d" % [mi.material_override.get_instance_id(), mi.cast_shadow]
+		if not groups.has(key):
+			groups[key] = [mi.material_override, [], mi.cast_shadow]
+		groups[key][1].append([mi.mesh, inv * mi.global_transform, mi])
+	var n := 0
+	for key in groups:
+		var g: Array = groups[key]
+		if g[1].size() < 2:
+			n += 1
+			continue
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for e in g[1]:
+			st.append_from(e[0], 0, e[1])
+		var out := MeshInstance3D.new()
+		out.mesh = st.commit()
+		out.material_override = g[0]
+		out.cast_shadow = g[2]
+		root.add_child(out)
+		for e in g[1]:
+			e[2].free()
+		n += 1
+	return n
+
+static func _collect(n: Node, recursive: bool, out: Array[MeshInstance3D]) -> void:
+	for c in n.get_children():
+		if c is MeshInstance3D and not c.top_level:
+			out.append(c)
+		if recursive and not (c is CPUParticles3D):
+			_collect(c, recursive, out)
+
+## Merge every pivot's own meshes (for animated figures built of pivots).
+static func merge_pivots(root: Node3D) -> void:
+	var nodes: Array[Node3D] = [root]
+	var i := 0
+	while i < nodes.size():
+		for c in nodes[i].get_children():
+			if c is Node3D and not (c is MeshInstance3D):
+				nodes.append(c)
+		i += 1
+	for n in nodes:
+		merge_meshes(n, false)

@@ -115,6 +115,7 @@ func _build_loaf() -> void:
 	for i in 4:
 		var s := Mk.box(vis, Vector3(0.03, 0.012, 0.07), Vector3(-0.18 + i * 0.12, 0.042, 0), Color(0.97, 0.86, 0.6))
 		s.rotation.y = 0.6
+	Mk.merge_meshes(vis, false)
 
 func _build_sausages() -> void:
 	var m := _glow_mat(Color(0.82, 0.36, 0.32))
@@ -185,7 +186,8 @@ func proxy() -> Dictionary:
 		"sausages":
 			return {"size": Vector3(0.12, 0.08, 0.08), "pos": Vector3(0, 0.48, -0.52)}
 		"platter":
-			return {"size": Vector3(0.42, 0.05, 0.42), "pos": Vector3(0, 0.49, -0.71)}
+			# round: a square box's corners would catch where the round platter does not
+			return {"size": Vector3(0.42, 0.05, 0.42), "pos": Vector3(0, 0.49, -0.71), "r": 0.21}
 	return {"size": Vector3(0.1, 0.08, 0.1), "pos": Vector3(0, 0.48, -0.52)}
 
 func on_grabbed(d: Node3D, mouth: Node3D) -> void:

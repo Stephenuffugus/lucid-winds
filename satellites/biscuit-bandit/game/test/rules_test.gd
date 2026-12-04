@@ -19,9 +19,9 @@ func _ready() -> void:
 		if a.begins_with("--only="):
 			only = a.substr(7)
 	await get_tree().process_frame
-	var cases := ["speeds", "one_mouth", "loaf_gap_blocked", "loaf_gap_turned", "empty_gap", "sausages_dangle",
+	var cases := ["speeds", "one_mouth", "loaf_gap_blocked", "loaf_gap_turned", "empty_gap", "platter_gap", "sausages_dangle",
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
-		"seen_taking", "seen_carrying", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound"]
+		"seen_taking", "seen_carrying", "full_round", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -33,6 +33,7 @@ func _ready() -> void:
 			"loaf_gap_blocked": r = await case_loaf_gap_blocked()
 			"loaf_gap_turned": r = await case_loaf_gap_turned()
 			"empty_gap": r = await case_empty_gap()
+			"platter_gap": r = await case_platter_gap()
 			"sausages_dangle": r = await case_sausages_dangle()
 			"sausages_snag": r = await case_sausages_snag()
 			"platter_slow": r = await case_platter_slow()
@@ -47,6 +48,7 @@ func _ready() -> void:
 			"bark_look": r = await case_bark_look()
 			"camera_under_table": r = await case_camera_under_table()
 			"sound": r = await case_sound()
+			"full_round": r = await case_full_round()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -178,8 +180,10 @@ func case_one_mouth() -> Dictionary:
 		and after_grab["dog"]["carrying"] != "" and after_grab["dog"]["carrying"] != "loaf"
 	return {"pass": ok, "before": before, "after_drop": after_drop["dog"]["carrying"], "loaf": after_drop["items"]["loaf"]["state"], "after_grab": after_grab["dog"]["carrying"]}
 
-func _gap_run(turn: bool, item: String) -> Dictionary:
+func _gap_run(turn: bool, item: String, from_kitchen := false) -> Dictionary:
 	var u: Vector3 = g.room.gap_dir
+	if from_kitchen:
+		u = -u
 	var start: Vector3 = g.room.gap_mid - u * 1.1
 	start.y = 0.02
 	await place(start, atan2(-u.x, -u.z))
@@ -197,7 +201,7 @@ func _gap_run(turn: bool, item: String) -> Dictionary:
 	_release_all()
 	var p: Vector3 = g.dog.global_position
 	var through: float = (p - g.room.gap_mid).dot(u)
-	return {"through_m": snappedf(through, 0.01), "kitchen": p.x > 0.15, "prompt": prompt_seen,
+	return {"through_m": snappedf(through, 0.01), "kitchen": p.x > 0.15, "prompt": prompt_seen, "end": Item._v(p),
 		"gap_width": snappedf(g.room.gap_width, 0.001), "orient": st()["dog"]["orient"], "bumps_n": bumps[0]}
 
 func case_loaf_gap_blocked() -> Dictionary:
@@ -209,6 +213,13 @@ func case_loaf_gap_turned() -> Dictionary:
 	var r := await _gap_run(true, "loaf")
 	r["pass"] = r["kitchen"] and r["through_m"] > 0.5 and r["orient"] == "end"
 	return r
+
+func case_platter_gap() -> Dictionary:
+	# the round platter (0.42 m) fits the 0.51 m gap both ways at a walk
+	var a := await _gap_run(false, "platter")
+	await _fresh()
+	var b := await _gap_run(false, "platter", true)
+	return {"pass": a["through_m"] > 0.5 and b["through_m"] > 0.5, "in": a, "out": b}
 
 func case_empty_gap() -> Dictionary:
 	var r := await _gap_run(false, "")
@@ -475,3 +486,113 @@ func case_sound() -> Dictionary:
 	w.save_to_wav("/tmp/biscuit-scratch/rules-sound.wav")
 	var pk := peak / 32768.0
 	return {"pass": pk > 0.05 and pk < 0.99, "peak": snappedf(pk, 0.001), "rms": snappedf(rms, 0.0001), "seconds": snappedf(n / 2.0 / AudioServer.get_mix_rate(), 0.01), "wav": "/tmp/biscuit-scratch/rules-sound.wav"}
+
+
+## The same route the browser play script drives by touch, here by the input
+## actions: all three foods home, waiting for the watcher to face the counter.
+func _window(need: float, steps := [1, 5]) -> void:
+	var dur := {1: 7.0, 5: 6.0}
+	var n := 0
+	while n < 3000:
+		var w: Watcher = g.watcher
+		if w.state == "routine" and steps.has(w.step) and dur.has(w.step) and dur[w.step] - w.step_t >= need and absf(w.yaw + PI * 0.5) < 0.15:
+			return
+		await frames(1)
+		n += 1
+
+func _path(pts: Array, tol := 0.3, mag := 1.0) -> bool:
+	for p in pts:
+		if not await go_to(p, tol, 600, mag):
+			print("PATHFAIL to ", p, " dog at ", g.dog.global_position, " carrying ", g.dog.carrying.kind if g.dog.carrying else "", " ", g.dog.carrying.orient if g.dog.carrying else "", " speed ", g.dog.ground_speed, " cmd ", g.dog.speed)
+			return false
+	return true
+
+func _face(dir: Vector3, n := 12) -> void:
+	stick(dir, 0.3)
+	await frames(n)
+	_release_all()
+	await frames(2)
+
+func case_full_round() -> Dictionary:
+	g.watcher.step = 0
+	g.watcher.step_t = 0.0
+	var room = g.room
+	var gm: Vector3 = room.gap_mid
+	var gu: Vector3 = room.gap_dir
+	var G1 := gm - gu * 0.9
+	var G2 := gm + gu * 0.9
+	var bed: Vector3 = room.BED_CENTER
+	var BA := Vector3(bed.x, 0, bed.z + 0.75)
+	var L1 := Vector3(-1.4, 0, 0.5)      # west of the coat stand, clear of the wall for a long loaf
+	var K1 := Vector3(2.6, 0, 1.35)
+	var K2 := Vector3(1.25, 0, 0.95)
+	var stool: Vector3 = room.STOOL_POS
+	var SA := Vector3(stool.x - 0.75, 0, stool.z)
+	var sp: Vector3 = g.items["sausages"].grab_point()
+	var SS := Vector3(sp.x - 0.62, 0, sp.z)
+	var pp: Vector3 = room.PLATTER_HOME
+	var PA := Vector3(pp.x, 0, pp.z + 0.7)
+	var log := []
+	var t0: float = g.game_t
+	var ok := await _path([G1, G2, K2, K1])
+	log.append(["kitchen", ok, Item._v(g.dog.global_position)])
+	ok = ok and await go_to(SA, 0.15, 600, 0.7)
+	await _face(Vector3(1, 0, 0), 8)
+	stick(Vector3(1, 0, 0), 0.5)
+	await frames(2)
+	await press("jump")
+	for i in 50:
+		var d: Vector3 = stool - g.dog.global_position
+		d.y = 0
+		stick(d if d.length() > 0.12 else Vector3(1, 0, 0), 0.45 if d.length() > 0.12 else 0.2)
+		await frames(1)
+	await _face(Vector3(1, 0, 0), 20)
+	log.append(["stool", g.dog.global_position.y, g.dog.target.kind if g.dog.target else ""])
+	# right beside the cook the loaf is in plain view: take it while they are at the sink
+	await _window(4.5, [5])
+	log.append(["before grab", g.watcher.snapshot(), g.dog.target.kind if g.dog.target else "", Item._v(g.dog.global_position), Item._v(g.dog.mouth_pos())])
+	await press("grab")
+	log.append(["grab", g.dog.carrying.kind if g.dog.carrying else ""])
+	ok = ok and await _path([SA, K1, K2, G2])
+	log.append(["back at gap", ok])
+	var bumped := false
+	for i in 120:
+		stick(-gu, 0.8)
+		await frames(1)
+		if g.dog.turn_prompt > 0.0:
+			bumped = true
+			break
+	_release_all()
+	await press("turn")
+	log.append(["gap", bumped, g.dog.carrying.orient if g.dog.carrying else ""])
+	ok = ok and await _path([G1, L1])
+	log.append(["living", ok, Item._v(g.dog.global_position)])
+	ok = ok and await go_to(BA, 0.18, 600, 0.8)
+	await _face(Vector3(0, 0, -1), 14)
+	await press("grab")
+	log.append(["loaf", g.items["loaf"].state, snappedf(g.game_t - t0, 0.1)])
+	ok = ok and await _path([L1, G1, G2])
+	ok = ok and await go_to(SS, 0.12, 600, 0.6)
+	await _face(Vector3(1, 0, 0), 12)
+	await _window(3.5)
+	await press("grab")
+	log.append(["grab", g.dog.carrying.kind if g.dog.carrying else "", Item._v(g.dog.global_position)])
+	ok = ok and await _path([G2, G1, L1])
+	ok = ok and await go_to(BA, 0.18, 600, 0.8)
+	await _face(Vector3(0, 0, -1), 14)
+	await press("grab")
+	log.append(["sausages", g.items["sausages"].state, snappedf(g.game_t - t0, 0.1)])
+	ok = ok and await _path([L1, G1, G2])
+	ok = ok and await go_to(PA, 0.12, 600, 0.6)
+	await _face(Vector3(0, 0, -1), 12)
+	# the platter is slow and fiddly at the gap: wait for the long window at the counter
+	await _window(6.0, [1])
+	await press("grab")
+	log.append(["grab", g.dog.carrying.kind if g.dog.carrying else ""])
+	ok = ok and await _path([G2, G1, L1])
+	ok = ok and await go_to(BA, 0.18, 600, 0.8)
+	await _face(Vector3(0, 0, -1), 14)
+	await press("grab")
+	await frames(5)
+	log.append(["platter", g.items["platter"].state, g._platter_count(), snappedf(g.game_t - t0, 0.1)])
+	return {"pass": ok and g.won and g.watcher.hey_count == 0, "won": g.won, "hey": g.watcher.hey_count, "last_hey": g.watcher.last_hey, "game_s": snappedf(g.game_t - t0, 0.1), "log": log}

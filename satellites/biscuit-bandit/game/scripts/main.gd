@@ -32,6 +32,11 @@ func _ready() -> void:
 	if OS.has_feature("web"):
 		var q = JavaScriptBridge.eval("location.search", true)
 		test_mode = str(q).find("test=1") >= 0
+		# a slow software-drawn test browser: let physics catch up more per frame
+		# (game rules are unchanged: physics stays a fixed 60 steps a second)
+		var m := RegEx.create_from_string("catchup=(\\d+)").search(str(q))
+		if m:
+			Engine.max_physics_steps_per_frame = clampi(int(m.get_string(1)), 1, 30)
 	_env()
 	room = RoomScript.new()
 	room.name = "Room"
@@ -80,8 +85,8 @@ func _env() -> void:
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color(0.11, 0.09, 0.08)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.72, 0.66, 0.6)
-	e.ambient_light_energy = 0.75
+	e.ambient_light_color = Color(0.78, 0.7, 0.62)
+	e.ambient_light_energy = 0.95
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	we.environment = e
 	add_child(we)
@@ -89,19 +94,15 @@ func _env() -> void:
 	# table and chairs, so the dark under the table reads as a hiding place
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-68, 28, 0)
-	sun.light_energy = 0.85
+	sun.light_energy = 1.0
 	sun.light_color = Color(1.0, 0.95, 0.86)
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.75
-	sun.directional_shadow_max_distance = 14.0
+	sun.directional_shadow_max_distance = 12.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL   # one shadow pass, not four
 	add_child(sun)
-	for p in [[Vector3(-2.4, 2.2, 0.0), Color(1.0, 0.82, 0.6), 0.9], [Vector3(2.8, 2.2, 0.2), Color(1.0, 0.95, 0.85), 0.8]]:
-		var l := OmniLight3D.new()
-		l.position = p[0]
-		l.light_color = p[1]
-		l.light_energy = p[2]
-		l.omni_range = 6.5
-		add_child(l)
+	# No omni lights: the Compatibility renderer draws every object once more for
+	# each omni light that reaches it (264 draw calls with three). Sun + ambient only.
 
 func _make_items() -> void:
 	var bed: Vector3 = room.BED_CENTER
@@ -152,13 +153,14 @@ func _make_bed_outlines() -> void:
 		l.rotation.y = sin(i * 1.3) * 0.3
 	outlines["sausages"] = ss
 	_make_ghosts(top)
+	for k in outlines:
+		Mk.merge_meshes(outlines[k])
+		Mk.merge_meshes(ghosts[k])
+		for mi in outlines[k].find_children("*", "MeshInstance3D", true, false):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for mi in ghosts[k].find_children("*", "MeshInstance3D", true, false):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# a warm light and slow rising motes over the bed: the eye goes there first
-	var bl := OmniLight3D.new()
-	bl.position = bed + Vector3(0, 0.9, 0.3)
-	bl.light_color = Color(1.0, 0.8, 0.5)
-	bl.light_energy = 1.2
-	bl.omni_range = 2.2
-	add_child(bl)
 	var motes := CPUParticles3D.new()
 	motes.amount = 14
 	motes.lifetime = 3.0

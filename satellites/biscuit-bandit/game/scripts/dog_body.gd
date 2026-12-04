@@ -104,6 +104,7 @@ func _ready() -> void:
 		tail.append(j)
 		parent = j
 		pos = Vector3(0, 0, 0.09)
+	Mk.merge_pivots(self)
 
 func set_gait(g: String) -> void:
 	if g == gait:

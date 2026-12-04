@@ -75,7 +75,7 @@ func _ready() -> void:
 	cs.position = Vector3(0, 0.22, 0.02)
 	add_child(cs)
 	proxy_cs = CollisionShape3D.new()
-	proxy_cs.shape = BoxShape3D.new()
+	proxy_cs.shape = _box_shape
 	proxy_cs.disabled = true
 	add_child(proxy_cs)
 	body = preload("res://scripts/dog_body.gd").new()
@@ -245,12 +245,25 @@ func _check_gap_bump(target_speed: float, real: float, dt: float) -> void:
 			bumped.emit("gap")
 			sound.emit("thunk")
 
+var _box_shape := BoxShape3D.new()
+var _cyl_shape := CylinderShape3D.new()
+## Shape the proxy for what is carried: a box, or a flat cylinder for round things.
+func _set_proxy(pr: Dictionary) -> void:
+	if pr.has("r"):
+		_cyl_shape.radius = pr["r"]
+		_cyl_shape.height = pr["size"].y
+		if proxy_cs.shape != _cyl_shape:
+			proxy_cs.shape = _cyl_shape
+	else:
+		_box_shape.size = pr["size"]
+		if proxy_cs.shape != _box_shape:
+			proxy_cs.shape = _box_shape
+	proxy_cs.position = pr["pos"]
+
 func _update_proxy() -> void:
 	var pr := carrying.proxy()
-	var bs := proxy_cs.shape as BoxShape3D
-	if bs.size != pr["size"] or proxy_cs.position != pr["pos"]:
-		bs.size = pr["size"]
-		proxy_cs.position = pr["pos"]
+	if proxy_cs.position != pr["pos"] or (proxy_cs.shape == _box_shape and _box_shape.size != pr["size"]):
+		_set_proxy(pr)
 	if proxy_cs.disabled:
 		# only switch the proxy on when it does not overlap anything (no shove)
 		if not _proxy_overlaps():
@@ -307,9 +320,7 @@ func grab(it: Item) -> void:
 	it.highlight = 0.0
 	target = null
 	it.on_grabbed(self, body.mouth)
-	var pr := it.proxy()
-	(proxy_cs.shape as BoxShape3D).size = pr["size"]
-	proxy_cs.position = pr["pos"]
+	_set_proxy(it.proxy())
 	proxy_cs.disabled = _proxy_overlaps()
 	sound.emit("pick")
 	grabbed.emit(it)
@@ -347,15 +358,11 @@ func turn_item() -> void:
 	if carrying == null or not carrying.long:
 		return
 	carrying.turn_item()
-	var pr := carrying.proxy()
-	(proxy_cs.shape as BoxShape3D).size = pr["size"]
-	proxy_cs.position = pr["pos"]
+	_set_proxy(carrying.proxy())
 	if _proxy_overlaps():
 		# no room to turn here: turn back, bump
 		carrying.turn_item()
-		var pr2 := carrying.proxy()
-		(proxy_cs.shape as BoxShape3D).size = pr2["size"]
-		proxy_cs.position = pr2["pos"]
+		_set_proxy(carrying.proxy())
 		bump_t = 0.4
 		sound.emit("thunk")
 		return

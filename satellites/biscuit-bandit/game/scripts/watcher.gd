@@ -40,6 +40,7 @@ var hey_count := 0
 var heart_cd := 0.0
 var last_grab_seen := false
 var sight_frame := 0
+var last_hey := {}
 
 var model: Node3D
 var head: Node3D
@@ -146,6 +147,7 @@ func _build() -> void:
 	mark.outline_modulate = Color(0.15, 0.1, 0.08)
 	mark.visible = false
 	add_child(mark)
+	Mk.merge_pivots(model)
 
 func look_dir() -> Vector3:
 	var a := yaw + head_yaw
@@ -268,7 +270,7 @@ func _place(dt: float) -> void:
 func _carry(dt: float) -> void:
 	if _walk(dt, 0.35):
 		var hp := fetch_item.home.origin - global_position
-		yaw = atan2(-hp.x, -hp.z)
+		yaw = wrapf(atan2(-hp.x, -hp.z), -PI, PI)
 		bend_t = 0.5
 		state = "place"
 		_after_bend = "put"
@@ -331,7 +333,7 @@ func _walk(dt: float, tol := 0.08) -> bool:
 	return true
 
 func _turn_to(a: float, dt: float) -> void:
-	yaw += clampf(wrapf(a - yaw, -PI, PI), -TURN * dt, TURN * dt)
+	yaw = wrapf(yaw + clampf(wrapf(a - yaw, -PI, PI), -TURN * dt, TURN * dt), -PI, PI)
 
 ## --- sight -----------------------------------------------------------------
 func can_see(p: Vector3) -> bool:
@@ -393,6 +395,7 @@ func _caught() -> void:
 	if it == null:
 		return
 	hey_count += 1
+	last_hey = {"dog": Item._v(dog.global_position), "item": it.kind, "watcher": Item._v(global_position), "step": step, "state": state, "look_yaw": snappedf(yaw + head_yaw, 0.01)}
 	awareness = 100.0
 	say("Hey", 1.6)
 	dog.caught()
@@ -479,5 +482,5 @@ func snapshot() -> Dictionary:
 		"look_yaw": snappedf(yaw + head_yaw, 0.001), "awareness": snappedf(awareness, 0.1),
 		"sees_dog": sees_dog, "sees_food": sees_food, "hey": hey_count, "bubble": bubble.text if bubble.visible else "",
 		"fetch": fetch_item.kind if fetch_item else "", "queue": queue.size(),
-		"routine_step": routine[step].keys()[0], "step_t": snappedf(step_t, 0.01),
+		"routine_step": routine[step].keys()[0], "step_t": snappedf(step_t, 0.01), "last_hey": last_hey,
 	}
