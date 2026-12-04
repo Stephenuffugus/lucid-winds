@@ -206,6 +206,13 @@ func _physics_process(dt: float) -> void:
 		town_t += dt
 
 func _town_bridge(node: Node) -> void:
+	# pictures only: the town's build budget a frame, in microseconds (normal 3000)
+	Bridge.handle("town_budget", func(a):
+		var st: Node = node.get("stream")
+		if st == null:
+			return {"error": "no stream"}
+		st.set("budget_us", int(a))
+		return {"ok": true, "budget_us": st.get("budget_us")})
 	# put the dog down at x, z facing yaw and let it go (the town's own "view" holds it for a picture)
 	Bridge.handle("town_at", func(a):
 		var v: Array = a if a is Array else [0, 0, 0]

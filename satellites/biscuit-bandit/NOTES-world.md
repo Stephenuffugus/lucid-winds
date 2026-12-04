@@ -173,6 +173,7 @@ BB_URL=http://127.0.0.1:8959/ flock /tmp/batch-browser.lock timeout 220 node $S/
 BB_URL=http://127.0.0.1:8959/ flock /tmp/batch-browser.lock timeout 220 node $S/test/world-load.mjs
 node $S/test/world-town-rules.mjs          # the town's rules, headless (after tools/check.sh 1 res://world/world.tscn)
 BB_URL=http://127.0.0.1:8959/ flock -w 600 /tmp/batch-browser.lock timeout 200 node $S/test/world-town.mjs look   # then: run; stall warm=0; stall
+BB_URL=http://127.0.0.1:8959/ flock -w 600 /tmp/batch-browser.lock timeout 200 node $S/test/world-step6.mjs street   # then: town (corners settle with town_budget)
 ```
 
 ## Step 2 proof (real touch, 844 x 390, release b3543b888)
@@ -209,6 +210,19 @@ mixed with old data. `sw.js` is `no-store` there: an update is seen at the next 
 - Painted chosen by touch from the new drawer, then Meet the dog by touch: passed (`world-play.mjs dog`).
 - The box ran at load 8 to 9.5 this hour: the headless page closed itself twice mid-run; a first frame
   took 11 to 21 s.
+
+## Step 6 preparation (14:35 to 14:55)
+- A trial merge at 14:36 (heads biscuit-dec04 135d57c0a, biscuit-town-dec04 241375e79), not committed,
+  undone: no conflicts (`street_ui.gd` merged by itself, my paw prints and the book at y 64 kept).
+  Suites: room 30/30, street 15/15, sniff 11/11, world-town 15/15; hero 30/31 (the dog lane's new
+  `dog_share` read `body.tris`, which the painted body has not) and the town lane's own 20/21 (`ball`:
+  the new dog's scrabble). Both lanes were told; both fixed it on their branches (dog 46da76184, town
+  bd351a9cd).
+- `test/world-step6.mjs street|town`: second one in the Street, the dog close (nobody touches; the
+  camera comes round to the face after a few still seconds), Town by touch, second one at the normal
+  budget, then the town's named corners with the build budget raised (`town_budget`, pictures only).
+  Tried on the step 5 build: street 87 / 42,922, dog close 88 / 34,446; town second one 68 / 36,640
+  (61 / 31,854 on other runs); corners: shops 82 / 47,778, homes 80 / 43,368, market 72 / 39,790.
 
 ## Packing the engine with a .htaccess inside satellites/dog-dev/ (4 Dec, 14:25; looked up, NOT done)
 The director decides; the site's root `.htaccess` is not touched and none was added to the release.
