@@ -101,15 +101,15 @@ func _env() -> void:
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color(0.13, 0.115, 0.1)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.78, 0.7, 0.62)
-	e.ambient_light_energy = 0.62
+	e.ambient_light_color = Color(0.66, 0.66, 0.7)
+	e.ambient_light_energy = 0.55
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	we.environment = e
 	add_child(we)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-50, -40, 0)
-	sun.light_energy = 0.9
-	sun.light_color = Color(1.0, 0.95, 0.86)
+	sun.rotation_degrees = Vector3(-48, -140, 0)   # from the dog's front left, above
+	sun.light_energy = 0.78
+	sun.light_color = Color(1.0, 0.97, 0.92)
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.75
 	sun.directional_shadow_max_distance = 4.0
@@ -144,11 +144,12 @@ func _hero_set(a) -> Dictionary:
 		dog.sit_w = 0.0
 		dog.yaw_c = 0.0
 		dog.pitch_c = 0.0
+		dog.jaw_open = 0.0
 		dog.have_prev = false
 		for s in ["L", "R"]:
 			dog.ears[s]["a"] = Vector2.ZERO
 			dog.ears[s]["v"] = Vector2.ZERO
-	for k in ["speed", "look_yaw", "look_pitch", "pleased", "phase", "sit_w"]:
+	for k in ["speed", "look_yaw", "look_pitch", "pleased", "phase", "sit_w", "jaw_open"]:
 		if d.has(k):
 			dog.set(k, float(d[k]))
 	for k in ["want_sit", "straighten", "frozen"]:

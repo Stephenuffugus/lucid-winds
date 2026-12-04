@@ -295,9 +295,22 @@ lap("after distance fix: %d wrong" % wrong1)
 # limit to 4 influences and normalise (what the game uses)
 bpy.context.view_layer.objects.active = obj
 bpy.ops.object.mode_set(mode='WEIGHT_PAINT')
+# optional: smooth the weights of the hip and shoulder groups (RIG_SMOOTH=<repeats>), the usual scripted
+# remedy for joints that fold flat; the labelled parts are re-checked after it
+import os
+SMOOTH = int(os.environ.get("RIG_SMOOTH", "0"))
+if SMOOTH > 0:
+    for gname in ["hips", "thigh_L", "thigh_R", "shin_L", "shin_R", "spine", "chest", "arm_L", "arm_R"]:
+        obj.vertex_groups.active_index = obj.vertex_groups[gname].index
+        bpy.ops.object.vertex_group_smooth(group_select_mode='ACTIVE', factor=0.5, repeat=SMOOTH, expand=0.2)
+    rep["smooth_repeats"] = SMOOTH
 bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4)
 bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
 bpy.ops.object.mode_set(mode='OBJECT')
+if SMOOTH > 0:
+    wrong2, by2, _ = count_wrong(weights())
+    rep["wrong_after_smooth"] = wrong2; rep["wrong_by_part_after_smooth"] = by2
+    lap("after smoothing (%d repeats): %d wrong" % (SMOOTH, wrong2))
 # ---- 4. export ----
 bpy.ops.object.select_all(action='DESELECT')
 obj.select_set(True); arm.select_set(True)

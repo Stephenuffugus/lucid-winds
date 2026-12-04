@@ -31,6 +31,7 @@ var look_yaw := 0.0          # radians, + = to the dog's left
 var look_pitch := 0.0        # radians, + = up
 var pleased := 0.6
 var straighten := true       # undo the turned head and swung tail baked into the model
+var jaw_open := 0.0          # radians; the mouth was never cut, so this only bends the muzzle
 var frozen := false
 # state
 var t := 0.0
@@ -228,6 +229,7 @@ func step(dt: float) -> void:
 	_rot("head", UP, fh * 0.55 + yaw_c * 0.6)
 	_rot("neck", LAT, -s * 0.35 + pitch_c * 0.4)
 	_rot("head", head_lat, pitch_c * 0.6 - s * 0.1 + sin(t * 0.7) * 0.03 * (1.0 - moving))
+	_rot("jaw", head_lat, -jaw_open)
 	# ---- tail: straighten, raise with pleasure, wag ----
 	wag = lerpf(wag, pleased, minf(1.0, dt * 3.0))
 	var freq := 1.5 + 6.0 * wag

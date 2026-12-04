@@ -1,5 +1,27 @@
 # NOTES-hero.md: can scripts turn the generated dog into the game dog? (HERO lane, 4 Dec 2026)
 
+**Answer: (b) usable with named fixes.** Scripts alone gave a dog that stands, walks, trots, sits,
+turns its head, flops its ear and wags, and at play distance it looks like the drawing and is easy to
+love (the face never deforms: the head is rigid). It breaks in three places scripts cannot mend: the
+haunches melt flat in a sit (worst from behind, which is where a third-person camera lives), there is
+no mouth to carry anything in, and the eyes are paint (no blink, no brows). Details at the end.
+
+**Pictures:** `/home/codespace/lw-drafts/drops-dec04/biscuit/sheets/hero-walk.png` (the eight asked for)
+and `hero-closeups.png` (where the skin stretches and sinks). Rebuild: see "Start here".
+
+## Start here (a fresh box)
+```
+satellites/biscuit-bandit/tools/get-godot.sh
+# the raw model: /tmp/biscuit-art/raw/dog-a@71.refine.glb, else from the vault release meshy-biscuit-20261204
+satellites/biscuit-bandit/tools/hero/build-hero.sh          # Blender steps (5 s) + Godot export to /tmp/biscuit-scratch-hero/web
+#  (the pictures used the padded texture: run pad_texture.py once, see Step 6, then HERO_TEX=dog_albedo_padded.png build-hero.sh)
+BB_SCRATCH=/tmp/biscuit-scratch-hero BB_PORT=8958 satellites/biscuit-bandit/tools/serve.sh start   # OUTSIDE the lock
+BB_SCRATCH=/tmp/biscuit-scratch-hero BB_URL=http://127.0.0.1:8958/ HERO_WORST=sit_back \
+  flock /tmp/batch-browser.lock timeout 230 node satellites/biscuit-bandit/test/hero-look.mjs sheet
+BB_SCRATCH=/tmp/biscuit-scratch-hero BB_PORT=8958 satellites/biscuit-bandit/tools/serve.sh stop
+```
+Headless check, no browser: `BB_SCRATCH=/tmp/biscuit-scratch-hero tools/check.sh 30 res://hero/hero.tscn -- --selftest`.
+
 ## Shared changes (for the morning merge)
 - `tools/build-web.sh`, `tools/serve.sh`, `tools/check.sh`: scratch from `BB_SCRATCH`, start scene from
   `BB_SCENE` (build-web only). Byte for byte the same lines as the SNIFF lane's commit bb6829435.
@@ -54,8 +76,114 @@
   column, tail from the thin part behind the rump, head from the nose and the two ear roots.
 - Automatic weights (bone heat): solved for every vertex (0 unweighted).
 - Wrong bone: every vertex gets a geometric label (leg column, tail, ear, skull, trunk); 2,136 of 4,876
-  are labelled, the rest are joints and blends and are not judged. After automatic weights 39 labelled
-  vertices were on the wrong part: 24 flank/chest on a leg top (arm 10+10, thigh 2+2), 15 floppy-ear on
-  the head (the ear is fused to the cheek, so heat flows into the head). The first placement of the head
-  joint also put 23 skull vertices on the neck; moving the joint behind the ear roots fixed those.
-  All 39 re-weighted by distance to the right part's bones: 0 wrong after.
+  are labelled, the rest are joints and blends and are not judged. FINAL rig, after automatic weights:
+  **92 labelled vertices on the wrong part**: trunk 77 of 541 (61 behind the shoulders on the NECK: the
+  scruff would ride with the head; 16 flank on the leg tops), floppy ear 15 of 77 (14 on the head: the ear
+  is fused to the cheek, so heat flows into the skull). Legs, tail, pricked ear, skull: 0.
+  All 92 re-weighted by distance to the bones of the right part: **0 wrong after**.
+- Placement lessons: the first head joint sat too far forward (23 skull vertices on the neck: moved it
+  behind the ear roots); the first neck root was probed at the shoulders, where the overhanging head is,
+  so the neck was 6 cm long inside the head (root it at the withers instead).
+- Tried: smoothing the hip and shoulder weights (RIG_SMOOTH=4): 1 wrong vertex left before the fix, but
+  no visible change in the pictures, so the measured rig is the unsmoothed one.
+
+## Step 5: into the game (`game/hero/`, start scene `res://hero/hero.tscn`)
+- `hero_dog.gd` loads the rigged glb, paints it with the PNG (GPU-compressed, mipmaps, written by
+  `build-hero.sh` as an import file) and sets every bone from code each frame. Rotations are given about
+  axes in the dog's frame at rest and turned into each bone's frame from its rest pose, so nothing depends
+  on how the exporter named the bone axes.
+- Gait borrowed from `scripts/dog_body.gd` (not edited): the same phase, per-leg offsets (walk
+  0/0.5/0.75/0.25, trot 0/0.5/0.5/0), stance share and swing lift, amplitudes a little smaller. Three
+  bones per leg: the paw counter-turns in stance to stay flat and curls in the swing.
+- Sit: the body tips up 0.5 rad about the hips joint and drops 0.215 m; the hind legs are solved once by
+  a two-bone solve (hock on the floor just behind the hip, metatarsus flat forward). Front legs upright.
+  The first try (fixed angles copied in spirit from the dog lane) left the hind paws in the air.
+- Head: the model's baked turn is undone in code (head -24 deg, tail +23 deg, measured from the bones),
+  then look yaw/pitch split 40/60 between neck and head.
+- Ears: a spring per ear driven by the head's acceleration and turning, read in the dog's rest frame,
+  plus a flap timed to the gait (the trot bounce is far faster than the ear's own swing, so the spring
+  alone barely moved it). The floppy ear may barely move inward: it is fused to the cheek.
+- Tail: straightened, raised with pleasure, a wag that ripples down the four bones.
+- Jaw: a bone, weighted by heat, opened only in a test picture.
+- Every pose in a picture is reached by fixed 1/60 s steps inside the game (`hero_set {sim}`), then
+  frozen: the pictures do not depend on how fast the box draws.
+- The bridge passes a JavaScript object that does not arrive as a Dictionary: the hero commands take JSON
+  text (handled in `hero_main.gd`, nothing shared changed).
+
+### Numbers
+| | |
+|---|---|
+| Triangles, raw / cleaned | 20,000 / 10,000 (4,876 vertices welded; 11,316 in the glb after the texture-seam split) |
+| Bones | 26 |
+| Wrongly skinned (labelled vertices, 2,136 of 4,876 judged) | 92 after automatic weights (61 back-of-shoulder on the neck, 15 floppy ear on the head, 16 flank on leg tops); 0 after the distance fix |
+| Unweighted after automatic weights | 0 (bone heat solved every vertex) |
+| Draw calls | the dog: 1 (2 with its shadow). Its view: 4 (dog + floor, each twice). With the raw lump beside it: 6 |
+| Triangles drawn | 20,004 in the dog's view (10,000 x 2 passes + floor); 60,004 with the raw lump |
+| Files | rigged glb 658 KB; texture PNG 3.9 MB (4.2 MB padded); the lab's index.pck 6.97 MB |
+| Blender time | clean 0.8 s, rig 1.1 s, texture padding 51 s |
+
+## Step 6: looking (sheets `hero-walk.png`, `hero-closeups.png`)
+What the pictures show, read cell by cell:
+- **Standing, mid-walk, mid-trot from the side**: reads as the drawn dog, walking and trotting. No tear
+  anywhere. The fur is cut into sharp clumps (the model's own sculpt), which hides most stretching.
+- **Sitting, front and side, rear three-quarter**: convincing. Rump down, front legs upright.
+- **Sitting from behind (the worst)**: the hind legs fold into smooth rubber flippers, the haunch has no
+  volume and sinks, the fur streaks into long smears along the folded thigh. Close up it melts.
+  Smoothing the weights (RIG_SMOOTH=4, tried) changed nothing visible: it is the shape, not the weights.
+  The fix is a corrective shape for the sit (a person sculpting, a few hours) or a sit that folds less.
+- **Shoulder at full trot stride, close**: the skin behind the elbow stretches into streaks and a hard
+  crease forms where the chest meets the leg. Not visible at play distance.
+- **Belly and inner legs from the floor**: hold; a pink paint patch between the hind legs; a thin web of
+  skin when a leg reaches far.
+- **Head turned, hard head turn head down, scruff from above**: hold. The clumps hide the neck twist.
+- **Ears mid-flop**: the dark ear kicks out and back as it should; the face stays perfect because the
+  head never deforms. This is the picture to show the owner.
+- **Jaw opened 0.35 rad**: the chin drops and a pale band of rubber skin stretches under the nose. No
+  mouth inside. A biscuit would have nothing to sit in.
+- **Raw lump beside the rigged dog**: the same silhouette; decimating to half lost little.
+- Light: my first lab light burnt the coat orange and blew out the floor; fixed (neutral ambient, key
+  from the front left). Shadow acne and black mip bleed were both suspects for dark blotches; the texture
+  is now padded (`pad_texture.py`: islands grown over the black gaps, 89.9% -> 100% painted) and the
+  shadow biased; what remains is the clumps shading themselves, which is in the model.
+- Still wrong: at rest the head looks a few degrees to its left from behind (the face is turned a little
+  more than the bones say, about 30 against 24 deg); the from-behind views are the least flattering and
+  they are the game's main view.
+
+## The answer, and what it means for the owner's credits
+**(b) usable with named fixes.** What scripts did on their own: measure, clean, turn, scale, rig, skin,
+pad the texture, undo the baked pose, and drive every motion asked for. What needs more:
+1. **A mouth** (needs a person): cut the lips, build a mouth inside and a tongue, weight the jaw. A
+   modeller's day in Blender. No script can invent a mouth that was never made. (Stopgap in code: hold
+   items at the snout with a small jaw drop and let the item cover the gap.)
+2. **The sit's haunches** (a person, or accept): a corrective shape keyed to the sit, or a sit that folds
+   less. The trot elbow crease is the same problem, smaller.
+3. **Eyes are paint** (code can help): no blink, no brows, so "guilty" and "proud" must come from ears,
+   head and tail. Eyelid shells drawn in code over the painted eyes are worth one try before paying anyone.
+4. **The texture is an automatic atlas** (a person, or a paid retopology tool): markings cannot be
+   edited and customisation masks are impossible without new UVs and a bake.
+5. Not blocking: the generation's pose was not neutral (head and tail turned); undone in code.
+
+### What the same scripts mean for other things made this way
+- **Furniture and props**: yes, now. `clean.py` alone (weld, decimate, turn, scale, ground) plus
+  `pad_texture.py`; no skeleton. A collision box is still authored separately. Best value per credit.
+- **Other dogs (the pack)**: likely, if each is generated standing square, head straight ahead, tail
+  straight back, ears clear of the head, legs apart, and ideally the mouth a little open (a model can be
+  closed by a jaw, never opened). `inspect.py` says in seconds whether the legs are free. Long skirts of
+  fur between the legs, or ears the same colour as the head, break the slicing and the ear finder.
+- **People**: harder. Generate in an A-pose with arms clear of the body; expect mitten hands (fused
+  fingers), clothes fused to skin, and faces with no mouth or eyelids, so no speech and no blinking. The
+  slicing approach finds limbs in an A-pose, but a person needs more bones and a face rig. Bernie and
+  Millie, as chunky comic shapes seen from knee height, could pass; close-up faces would not.
+- **Spend credits on**: props freely; dogs only in the neutral pose above; for the hero, one generation
+  is enough: it is the mouth and the haunches that need a person's day, not another roll.
+
+## Decisions made alone
+- Blender 4.0.2 (already on the box with its checksum) instead of fetching the newest stable.
+- The sheet's comparison uses the raw 20,000-triangle lump, so it shows the decimation and the rig at once.
+- "Wrong bone" is judged only on vertices with a clear geometric label (2,136 of 4,876); joints and blends
+  are not judged. The definition is in `rig.py`.
+- The texture is padded for the pictures (the brief allowed keep or bake); the original is kept too.
+- The worst deformation shown is the sit from behind, over the jaw and the elbow, because it is a pose
+  the game needs all the time and the view the game's camera has.
+- The floppy ear is found by its dark paint: it works for this dog only.
+- The lab scene keeps its own light (neutral, from the front left), not the room's.
