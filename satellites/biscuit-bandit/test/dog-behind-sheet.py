@@ -19,7 +19,7 @@ rows = []
 for place in ("street", "garden"):
     for tag in ("old", "new"):
         rows.append((f"{place}, the chase camera at 844 x 390, {tag.upper()} dog" if tag == "old" else "", 344, 159,
-                     [(p(f"behind-{tag}-{place}-{w}.png"), f"{tag} {place}: {w}") for w in ("rest", "trot", "sprint")]))
+                     [(p(f"behind-{tag}-{place}-{w}.png"), f"{tag} {place}: {w}" + (", ended at the gate" if place == "garden" and w == "sprint" else "")) for w in ("rest", "trot", "sprint")]))
 rows.append(("front, profile, three quarters, guilty, carrying: OLD (top) and NEW (below)", 172, 172,
              [(p(f"verbs-old-{n}.png"), f"old {n}") for n in ("front", "profile", "three-quarters", "guilty", "carry-front", "carry-behind")]))
 rows.append(("", 172, 172,
