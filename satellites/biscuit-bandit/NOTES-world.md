@@ -263,8 +263,34 @@ Street, the Town and the story's corner; the Kitchen, the Garden and Meet the do
   visible on the ground at all** in the browser here (`light-street-night-real.png`), though the headless
   run says the six are made. Whether a phone's driver draws them is not known; the painted pools are what
   shows here, so they are the answer tonight.
-- **Numbers (draw calls / triangles), the Street's opening view:** Morning 54 / 52,625; Midday 51 / 50,313;
-  Evening 68 / 55,143 (a turned view; see the sheet); Night 54 / 50,821; the back lane at night 40 / 32,085.
+- **Numbers (draw calls / triangles), browser, the engine's own counters, 4 Dec 19:00 to 20:04:**
+
+  | View | Morning | Midday | Evening | Night |
+  |---|---|---|---|---|
+  | Street, opening view (same view: dog put back, postman held) | 54 / 52,625 | 51 / 50,313 | 66 / 54,735 | 56 / 50,725 |
+  | The dog close (held portrait) | 48 / 43,915 | 34 / 33,357 | 35 / 34,425 | 34 / 31,133 |
+  | Town market (the town lane's named view) | 30 / 47,565 | 30 / 47,565 | 30 / 47,565 | 35 / 48,489 |
+  | Town shops, the busiest corner (one settled view) | 42 / 56,105 | (24 / 35,395, the camera had turned; step 6: 41 / 54,125) | 46 / 56,157 | 45 / 55,485 |
+  | Night, the back lane (alley), facing away from every lamp | | | | 24 / 30,851 |
+  | Night, 6 real omni lamps instead of the pools | | | | 54 / 50,533 |
+
+  Highest of all: 66 draw calls, 56,157 triangles. Under 150 and 60,000 everywhere. A first try with
+  evening lamps and the town's lamps in long row meshes reached 58,567 in the market: cut (no lamps in
+  the evening; the town's lamps at block corners only, a small mesh a block drawn to 70 m).
+- **Sheet** `lw-drafts/drops-dec04/biscuit/sheets/four-lights.png` (255 KB), opened. What is wrong:
+  - the back lane at night (the worst on purpose) is readable and the dog is clear, but it is a flat blue
+    box with nothing warm in it but her: no lamp, no window, no reason to go down it at night;
+  - the market view faces the blank beige door in every light (STEP6-LOOK 3; the town lane's view), and
+    the market at night has no lamp in sight (my lamps stand at block corners): a dull blue square;
+    the market's evening barely differs from its morning;
+  - the van's side panel glares white in the evening (a big white surface square to the low sun);
+  - the night pools in these pictures are the first, whitish ones and the cone reads as a searchlight
+    wedge: both changed after (deeper orange pool, cone alpha 0.13 to 0.07), shot again in step 7;
+  - the morning's far end is a pale glare, nearly the town's old white haze (the mist was thinned once);
+  - the dog's light makes her a touch orange at night (wanted: she is the warm thing in a blue picture).
+- **Which would I walk a dog in?** Evening first (gold light, long shadows, a peach sky), **Night second**
+  (the high street with every shop window lit is the most inviting picture on the sheet), Morning third,
+  Midday last.
 
 ## Step 6 (released 16:31 UTC, `biscuit-web-dec04` 24b4bd55e, from biscuit-world-dec04 23b0a1f03)
 - At the 16:15 cut: merged `biscuit-dec04` b7227ede6 (the dog lane: the dog to hug, a closer camera,
