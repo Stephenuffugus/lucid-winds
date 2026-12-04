@@ -458,9 +458,7 @@ func _front_garden() -> void:
 		g.cyl(pr, pr * 1.6, pp + Vector3(0, pr * 0.8, 0), C_POT, pr * 0.75, 10)
 		g.sphere(pr * 1.15, pp + Vector3(0, pr * 1.9, 0), Color(0.3, 0.52, 0.28), Vector3(1, 0.8, 1), 7, 3)
 		g.sphere(pr * 0.5, pp + Vector3(pr * 0.3, pr * 2.4, 0), Color(0.95, 0.55, 0.65), Vector3.ONE, 5, 3)
-	g.cyl(0.12, 0.24, Vector3(-3.15, 0.12, -3.5), Color(0.35, 0.55, 0.45), 0.11, 10)
-	g.cyl(0.02, 0.36, Vector3(-2.95, 0.2, -3.5), Color(0.35, 0.55, 0.45), 0.012, 5, "", Basis(Vector3.BACK, 0.9))
-	g.box(Vector3(0.03, 0.12, 0.03), Vector3(-3.15, 0.3, -3.5), Color(0.35, 0.55, 0.45), false, Basis(Vector3.BACK, 1.57))
+	# (her watering can is the small things' own: StoryThings, it tips when the dog drinks)
 	# the cat's saucer by the step
 	g.cyl(0.09, 0.018, SAUCER + Vector3(0, 0.009, 0), C_CREAM, 0.07, 12)
 	g.cyl(0.07, 0.004, SAUCER + Vector3(0, 0.02, 0), Color(0.97, 0.97, 0.95), -1.0, 12)
@@ -508,7 +506,7 @@ func _passage_and_back() -> void:
 	# the back garden: a coal bunker, the washing post, a bin, a shed
 	g.box(Vector3(1.4, 0.8, 0.9), Vector3(-4.0, 0.4, -10.0), Color(0.35, 0.34, 0.33))
 	g.box(Vector3(1.45, 0.06, 0.95), Vector3(-4.0, 0.83, -10.0), Color(0.25, 0.25, 0.26), false)
-	g.cyl(0.05, 1.9, Vector3(-1.4, 0.95, -11.3), C_WOOD, -1.0, 6)
+	# (the washing line by her back door is the town's line, placed by story_main)
 	g.cyl(0.25, 0.75, Vector3(0.6, 0.375, -11.4), Color(0.3, 0.32, 0.34), 0.23, 12)
 	g.box(Vector3(2.2, 2.0, 1.6), Vector3(-6.3, 1.0, -11.1), Color(0.45, 0.35, 0.26))
 	g.roof(2.2, 1.6, 0.5, Vector3(-6.3, 2.0, -11.1), Color(0.25, 0.28, 0.3), Basis(), 0.1)
@@ -550,11 +548,8 @@ func _cat_wall() -> void:
 		for k in 7:
 			g.sphere(0.2, Vector3(CAT_WALL_X.x - 0.06, c.y + sin(k * 1.9) * 0.3, c.x + (k - 3) * 0.22), Color(0.26, 0.44, 0.22).lerp(Color(0.34, 0.52, 0.26), (k % 3) * 0.4), Vector3(0.35, 1.0, 1.1), 6, 3)
 	g.default_group = ""
-	g.box(Vector3(0.36, 0.3, 1.1), Vector3(CAT_WALL_X.x - 0.2, 0.15, -6.0), C_WOOD)
-	g.default_group = "deco"
-	for k in 5:
-		g.sphere(0.1, Vector3(CAT_WALL_X.x - 0.2, 0.36, -6.45 + k * 0.22), [Color(0.95, 0.75, 0.3), Color(0.85, 0.35, 0.55), Color(0.95, 0.95, 0.9)][k % 3], Vector3(1, 0.8, 1), 6, 3)
-	g.default_group = ""
+	# (her vegetable box against the wall here is the small things' own: StoryThings, it can be dug)
+	g.collide(Vector3(0.4, 0.3, 1.2), Transform3D(Basis(), Vector3(4.28, 0.15, -6.0)))
 	# loose bricks round the hole, moss low down, a tap, a trough at the back
 	for k in 4:
 		g.box(Vector3(0.22, 0.07, 0.1), Vector3(CAT_WALL_X.x - 0.25 - k * 0.07, 0.035 + (k % 2) * 0.07, HOLE_Z.x - 0.3 + k * 0.18), C_BRICK.lightened(0.1), false, Basis(Vector3.UP, k * 0.5))

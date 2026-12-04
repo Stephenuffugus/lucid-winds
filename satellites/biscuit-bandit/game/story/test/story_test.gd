@@ -130,9 +130,71 @@ func case_hello_play() -> void:
 		{"hello_w": snappedf(hello_w, 0.01), "level": lv, "started": started, "bow": snappedf(bow, 0.01), "cat_path_m": snappedf(path, 0.1),
 		"dodges": c.get("dodges", 0), "chased_frames": chased, "mode": s.cat.mode})
 
+## The small things: each answers, and the old lady sees one only when she is
+## looking out (from her table); the cat turns to look, and chatters at the birds.
+func case_small_things() -> void:
+	var T: StoryThings = s.things
+	var log := {}
+	# dig while she looks DOWN at her plate: nobody at the window says a word
+	dbg({"dog": [3.45, 0.02, -6.0], "yaw": -PI * 0.5})
+	await wait(5)
+	s.lady.table_t = 4.0
+	var w0: int = s.lady.window_lines
+	s._grab()
+	await wait(20)
+	log["dig_unseen_lines"] = s.lady.window_lines - w0
+	# dig again while she LOOKS OUT: a carrot comes up, she tuts from her table
+	s.lady.table_t = 9.4
+	s._grab()
+	await wait(20)
+	log["carrot"] = T.carrots == 1 and s.carries.any(func(c): return c.street_kind == "carrot")
+	log["dig_seen_lines"] = s.lady.window_lines - w0
+	log["lady_plan"] = s.lady.plan
+	log["cat_notices"] = int(s.cat.counts.get("notices", 0))
+	# drink from her watering can: it tips, a puddle
+	dbg({"dog": [-2.4, 0.02, -3.5], "yaw": -PI * 0.5 + PI})
+	await wait(5)
+	await face(Vector3(-1, 0, 0))
+	s._grab()
+	await wait(40)
+	log["can"] = T.can_tip
+	log["drinks"] = T.drinks
+	# ring the bell on her gate with the nose: she looks up and out at once
+	dbg({"dog": [-1.86, 0.02, 1.95], "yaw": 0.0})
+	await wait(5)
+	s.lady.table_t = 4.0
+	s._grab()
+	await wait(3)
+	log["rings"] = T.rings
+	log["looks_out"] = s.lady.looking_out()
+	# the birds at her bird bath: a bark sends them up; the cat on its wall chatters
+	dbg({"dog": [-5.6, 0.02, -0.9], "yaw": 0.0})
+	await wait(20)
+	s.dog.bark()
+	await wait(30)
+	log["bird_fires"] = s.birds.fires
+	log["cat_chatters"] = int(s.cat.counts.get("chatters", 0))
+	log["cat_mode"] = s.cat.mode
+	# the line by her back door is the town's line (poked: it answers)
+	s.line.poke()
+	await wait(5)
+	log["line_fires"] = s.line.fires
+	# her glove, brought back to her basket: "My glove!", her friendship up
+	var lv0: int = s.level("old_lady")
+	dbg({"dog": [CornerWorld.BASKET.x + 0.6, 0.02, CornerWorld.BASKET.z + 0.4], "yaw": 0.0})
+	await wait(5)
+	s.dog.grab(s.glove)
+	await wait(5)
+	s.dog.drop()
+	await wait(10)
+	log["glove_lv"] = [lv0, s.level("old_lady")]
+	ok("small_things", log["dig_unseen_lines"] == 0 and log["carrot"] and log["dig_seen_lines"] >= 1 and log["lady_plan"] == "table"
+		and log["cat_notices"] >= 1 and log["can"] > 0.8 and log["drinks"] == 1 and log["rings"] == 1 and log["looks_out"]
+		and log["bird_fires"] >= 1 and log["cat_chatters"] >= 1 and log["line_fires"] >= 1 and log["glove_lv"][1] == lv0 + 1, log)
+
 func _run() -> void:
 	var cases := ["boot", "cat_run", "cat_bark", "cat_sit", "full_turn1", "seen", "shoo", "turn2", "turn3_small",
-		"turn3_big", "turn2_time", "cat_levels", "door_pat", "intro", "keep", "stuck_cat", "stuck_room", "refill", "kind_acts", "hello_play"]
+		"turn3_big", "turn2_time", "cat_levels", "door_pat", "intro", "keep", "stuck_cat", "stuck_room", "refill", "kind_acts", "hello_play", "small_things"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue

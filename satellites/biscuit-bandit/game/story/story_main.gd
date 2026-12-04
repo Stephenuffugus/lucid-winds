@@ -40,6 +40,11 @@ var shoos := 0
 var rounds := 0
 var catching := false
 var intro: StoryIntro = null
+var glove: StoryCarry
+var things: StoryThings
+var birds: StreetReactor
+var line: StreetReactor
+const GLOVE_AT := Vector3(-0.35, 0.03, 1.95)       # her gardening glove, dropped inside the gate
 
 func _ready() -> void:
 	InputSetup.ensure()
@@ -80,6 +85,8 @@ func _ready() -> void:
 	people.append(lady)
 	lunch = _spawn_story("lunch", Transform3D(Basis(Vector3.UP, 0.3), CornerWorld.PLATE + Vector3(0, 0.05, 0)))
 	wool = _spawn_story("wool", Transform3D(Basis(), CornerWorld.WOOL + Vector3(0, 0.07, 0)))
+	glove = _spawn_story("glove", Transform3D(Basis(Vector3.UP, 0.7), GLOVE_AT))
+	_small_things()
 	fish = spawn_carry("fish", Transform3D(Basis(Vector3.UP, 0.4), CornerWorld.FISH + Vector3(0, 0.06, 0)), "doorstep")
 	small_plate = StreetGeo.baked(func(g: StreetGeo):
 		g.cyl(0.12, 0.012, Vector3.ZERO, Color(0.96, 0.93, 0.85), -1.0, 14)
@@ -125,6 +132,42 @@ func _ready() -> void:
 func _enter_tree() -> void:
 	if mission:
 		_bridge()
+
+## THE SMALL THINGS (not the mission): her vegetable box, her watering can, the bell on
+## her gate (StoryThings); the birds at her bird bath and the line by her back door
+## (the town's own reactions, placed); her glove (a kind thing, like her wool).
+func _small_things() -> void:
+	things = StoryThings.new()
+	things.name = "things"
+	things.story = self
+	things.setup(self, "things")
+	add_child(things)
+	add_reactor(things)
+	birds = preload("res://street/r_pigeons.gd").new()
+	birds.place(Vector3(-4.6, 0.0, -0.55), 0.0, 7)
+	birds.config([Vector3(-4.0, 4.45, -6.5), Vector3(-1.0, 4.45, -6.5), Vector3(4.65, 1.3, -1.0), Vector3(4.65, 1.3, -7.5),
+		Vector3(-7.7, 1.85, -1.5), Vector3(-7.7, 1.85, -5.0), Vector3(-3.0, 1.0, 2.7)], "pigeon")
+	birds.name = "birds"
+	birds.setup(self, "birds")
+	add_child(birds)
+	add_reactor(birds)
+	birds.fired.connect(func(ev: Dictionary): cat.notice(ev["pos"], "birds"))
+	line = preload("res://street/r_line.gd").new()
+	line.place(Vector3(-1.6, 0.0, -11.35), PI * 0.5, 3)
+	line.name = "line"
+	line.setup(self, "line")
+	add_child(line)
+	add_reactor(line)
+
+func spawn_thing(k: String, xf: Transform3D) -> StoryCarry:
+	return _spawn_story(k, xf)
+
+## A small thing was done at p: the cat on its wall turns to look (the town's kit has
+## told the old lady, who answers only if she was watching).
+func thing_done(kind: String, p: Vector3) -> void:
+	cat.notice(p, kind)
+	if kind == "bell":
+		lady.look_now()
 
 func _spawn_story(k: String, xf: Transform3D) -> StoryCarry:
 	var c := StoryCarry.new()
@@ -258,6 +301,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 
 func _on_bark(p: Vector3, radius: float, _muffled: bool) -> void:
 	cat.on_bark(p, radius)
+	for k in reactors:
+		if reactors[k] != cat:
+			reactors[k].on_bark(p, radius)
 
 # ---------------------------------------------------------------- per frame
 func _physics_process(dt: float) -> void:
@@ -648,6 +694,14 @@ func _on_dropped(it: Item, _delivered: bool) -> void:
 		var p := lunch.pos()
 		if not corner.in_her_ground(p) and not corner.in_room(p) and not corner.on_sill(p):
 			_eat(lunch)
+	elif it == glove:
+		var gp := glove.pos()
+		if gp.distance_to(CornerWorld.BASKET) < 1.2 or gp.distance_to(CornerWorld.STEP) < 1.0 or gp.distance_to(lady.global_position) < 2.0:
+			glove.take_away()
+			lady.say("My glove! Thank you, dear", 2.0)
+			lady.lines["thanks"] += 1
+			_stamp("glove", "")
+			raise("old_lady", "glove")
 	elif it == wool:
 		var p := wool.pos()
 		if p.distance_to(CornerWorld.BASKET) < 1.2 or p.distance_to(lady.global_position) < 2.0:

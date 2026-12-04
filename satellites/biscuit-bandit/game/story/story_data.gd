@@ -46,7 +46,7 @@ const RESIDENTS := {
 	},
 	"old_lady": {
 		"who": "the old lady", "rests": "table",
-		"raise": {"pat": {"add": 1}, "wool": {"add": 1}},
+		"raise": {"pat": {"add": 1}, "wool": {"add": 1}, "glove": {"add": 1}},
 		"lower": {"caught": {"sub": 1}, "big_plate": {"sub": 1}},
 		"levels": ["shoos you off the sill", "shoos you, kindly, by your look", "pats you on the sill instead",
 			"pats you and waves from her chair"],

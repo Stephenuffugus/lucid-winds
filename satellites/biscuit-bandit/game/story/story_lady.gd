@@ -81,6 +81,31 @@ func watching(q: Vector3) -> bool:
 		return sees(q)
 	return false
 
+## The town's kit asks every person "can you see this?" when the dog does a small
+## thing: she sees it only if she is watching (looking out from her table, or out
+## at her door), and answers from where she is: she never gets up for it.
+func can_see(p: Vector3, _cone := true) -> bool:
+	return watching(p)
+
+var window_lines := 0
+func react(mood: String, _at: Vector3, _first: bool) -> void:
+	window_lines += 1
+	match mood:
+		"laugh":
+			say("Ha ha, you", 1.4)
+			street.sfx.play("laugh", -4.0)
+		"oh":
+			say("Oh!", 1.2)
+		_:
+			say("Tut tut", 1.4)
+			lines["tut"] += 0
+
+## The gate's bell: whatever she was doing at her table, she looks up and out now.
+func look_now() -> void:
+	if plan == "table":
+		table_t = floorf(table_t / TABLE_CYCLE) * TABLE_CYCLE + TABLE_CYCLE + 0.05
+		say("Hello?", 1.2)
+
 func sees_the_dog() -> bool:
 	return sees(dog.global_position + Vector3(0, 0.3, 0))
 

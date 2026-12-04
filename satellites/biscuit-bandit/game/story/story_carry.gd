@@ -12,6 +12,8 @@ func _box_size() -> Vector3:
 		"lunch": return Vector3(0.34, 0.09, 0.15)
 		"treat": return Vector3(0.2, 0.05, 0.05)
 		"wool": return Vector3(0.13, 0.13, 0.13)
+		"carrot": return Vector3(0.24, 0.07, 0.07)
+		"glove": return Vector3(0.2, 0.05, 0.12)
 	return super()
 
 func _shape(g: StreetGeo, k: String, r: float, bs: Vector3) -> void:
@@ -32,6 +34,18 @@ func _shape(g: StreetGeo, k: String, r: float, bs: Vector3) -> void:
 			for a in 3:
 				g.cyl(0.066, 0.008, Vector3.ZERO, Color(0.95, 0.5, 0.6), -1.0, 12, "build", Basis(Vector3.RIGHT, 0.5 + a * 1.0))
 			g.cyl(0.006, 0.24, Vector3(0.03, 0.04, 0), Color(0.75, 0.75, 0.8), -1.0, 4, "build", Basis(Vector3.BACK, 0.9))
+		"carrot":
+			g.cyl(0.035, 0.2, Vector3.ZERO, Color(0.95, 0.5, 0.12), 0.006, 8, "build", Basis(Vector3.BACK, PI * 0.5))
+			for a in 3:
+				g.cyl(0.006, 0.14, Vector3(-0.15, 0.02 * (a - 1), 0.0), Color(0.35, 0.65, 0.25), 0.012, 4, "build", Basis(Vector3.BACK, PI * 0.5 + (a - 1) * 0.4))
+		"glove":
+			# her gardening glove: a palm, four fingers, a thumb, a cuff
+			var gc := Color(0.82, 0.3, 0.42)
+			g.box(Vector3(0.1, 0.03, 0.1), Vector3.ZERO, gc, false)
+			for f in 4:
+				g.box(Vector3(0.02, 0.026, 0.07), Vector3(-0.036 + f * 0.024, 0, -0.08), gc, false)
+			g.box(Vector3(0.025, 0.026, 0.06), Vector3(0.065, 0, -0.02), gc, false, Basis(Vector3.UP, -0.6))
+			g.box(Vector3(0.11, 0.035, 0.05), Vector3(0, 0, 0.07), Color(0.95, 0.9, 0.8), false)
 		_:
 			super(g, k, r, bs)
 

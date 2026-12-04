@@ -113,6 +113,22 @@ func build() -> void:
 	cat.add_child(bubble)
 	_to_wall()
 
+## Something happened at p (a small thing, the birds going up): a cat on its wall
+## near enough turns its head to it; birds get it CHATTERING, low on the wall, tail going.
+var watch_t := 0.0
+var watch_at := Vector3.ZERO
+var chatter_t := 0.0
+func notice(q: Vector3, kind: String) -> void:
+	if mode != "wall" or Vector2(q.x - p.x, q.z - p.z).length() > 12.0:
+		return
+	watch_t = 2.5
+	watch_at = q
+	counts["notices"] = int(counts.get("notices", 0)) + 1
+	if kind == "birds":
+		chatter_t = 3.0
+		counts["chatters"] = int(counts.get("chatters", 0)) + 1
+		say("Ek ek ek", 1.6)
+
 func level() -> int:
 	return story.level("cat")
 
@@ -205,9 +221,17 @@ func tick(dt: float) -> void:
 	match mode:
 		"wall":
 			tail.rotation.z = sin(t * 1.6) * 0.5
-			# it watches a dog that is near
+			# it watches a dog that is near, or a thing that just happened, or birds
 			var to := dog.global_position - p
 			var want := atan2(-to.x, -to.z) if dflat < 6.0 else REST_YAW
+			watch_t = maxf(0.0, watch_t - dt)
+			chatter_t = maxf(0.0, chatter_t - dt)
+			if watch_t > 0.0:
+				var tw := watch_at - p
+				want = atan2(-tw.x, -tw.z)
+			model.rotation.x = 0.25 if chatter_t > 0.0 else 0.0
+			if chatter_t > 0.0:
+				tail.rotation.z = sin(t * 9.0) * 0.7
 			cy += clampf(wrapf(want - cy, -PI, PI), -dt * 1.5, dt * 1.5)
 			if _fish_near():
 				_come_down("to_fish")
