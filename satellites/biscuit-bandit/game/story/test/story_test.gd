@@ -195,7 +195,7 @@ func case_small_things() -> void:
 func _run() -> void:
 	var cases := ["boot", "cat_run", "cat_bark", "cat_sit", "full_turn1", "seen", "shoo", "turn2", "turn3_small",
 		"turn3_big", "turn2_time", "cat_levels", "door_pat", "intro", "keep", "stuck_cat", "stuck_room", "refill", "kind_acts", "hello_play", "small_things", "answers_each", "answers_10min",
-		"hs_low", "hs_wrong", "hs_high", "hs_turned", "hs_turned_wrong", "hs_panel"]
+		"hs_low", "hs_wrong", "hs_high", "hs_turned", "hs_turned_wrong", "hs_panel", "face"]
 	# the long ones (minutes of game time) run only when named: node test/story-rules.mjs answers_10min
 	var LONG := ["answers_10min"]
 	for c in cases:
@@ -1184,3 +1184,16 @@ func case_hs_panel() -> void:
 		and log["after_lunch"][0] == "hide_seek" and log["after_lunch"][1] == "Hide and seek with the cat"
 		and log["with_wool"] == "idle", log)
 
+
+## Her face: worn on her figure; it smiles, and makes an O when she says something surprised.
+func case_face() -> void:
+	await wait(10)
+	var a := st()
+	var on: bool = a["face"]["on"]
+	var o0: bool = a["face"]["o"]
+	s.lady.say("Well I never", 1.0)
+	await wait(3)
+	var o1: bool = st()["face"]["o"]
+	await wait(80)
+	var o2: bool = st()["face"]["o"]
+	ok("face", on and not o0 and o1 and not o2, {"on": on, "o": [o0, o1, o2]})

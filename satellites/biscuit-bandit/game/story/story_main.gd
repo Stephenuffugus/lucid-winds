@@ -42,6 +42,7 @@ var catching := false
 var intro: StoryIntro = null
 var glove: StoryCarry
 var hide: StoryHide
+var face: StoryFace = null             # the old lady's face (until the CAST lane's old lady is ready)
 var hs_mission: StoryMission
 var last_done := ""                     # the mission done last: the panel offers the other
 var slippers: Array[StoryCarry] = []
@@ -428,6 +429,13 @@ func _story_tick(dt: float) -> void:
 		begin_round()
 	hide.tick(dt)
 	ui.set_sniff(hide.sniffing)
+	# her face: worn once her figure is built; an O while she says something surprised
+	if face == null and lady.model != null:
+		face = StoryFace.new()
+		face.name = "Face"
+		lady.model.add_child(face)
+	if face != null:
+		face.set_o(lady.bubble.visible and StoryFace.surprised(lady.bubble.text))
 	if hs_mission.running:
 		hs_mission.tick()
 	elif hs_mission.due() and hide.state == "idle":
@@ -885,7 +893,8 @@ func state() -> Dictionary:
 		"panel": {"line": ui.mission_line, "residents": ui.residents}, "frames": Engine.get_physics_frames(),
 		"shoos": shoos, "hop_queue": hop_queue.size(), "cam": cam.snapshot(),
 		"intro": intro != null and is_instance_valid(intro) and not intro.done, "glances": glances, "glance_on": glance_cam != null,
-		"things": things.snapshot(), "hide": hide.snapshot(), "hs": hs_mission.snapshot(), "offered": offered().id}
+		"things": things.snapshot(), "hide": hide.snapshot(), "hs": hs_mission.snapshot(), "offered": offered().id,
+		"face": {"on": face != null, "o": face != null and face.is_o}}
 
 func _debug(a) -> Variant:
 	if not (test_mode or DisplayServer.get_name() == "headless"):
