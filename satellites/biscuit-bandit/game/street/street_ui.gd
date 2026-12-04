@@ -10,6 +10,7 @@ var stamp_list: Array = STAMPS.duplicate()
 var part_counts := {}            # the town: "Harbour 2 of 5" in the open book (part name -> [got, of])
 var part_line := ""              # the town: shown under the book for a moment when a part's count goes up
 var part_line_t := 0.0
+var hidden := false              # the dog is out of sight (a back lane, the alley): a closed eye under the book
 
 var prints: Array = [0.0, 0.0, 0.0, 0.0, 0.0]
 var tier := 0
@@ -80,6 +81,16 @@ func _on_draw() -> void:
 		_draw_book(canvas.get_viewport_rect().size)
 		_b_flush()
 		_draw_parts(canvas.get_viewport_rect().size)
+	if hidden and hud_on and not book_open:
+		# a closed eye with lashes: nobody can see the dog here
+		var ec := Vector2(book_rect.end.x + 30 * u, book_rect.get_center().y)
+		canvas.draw_arc(ec, 13 * u, 0.25, PI - 0.25, 12, Color(0.1, 0.07, 0.05, 0.7), 6 * u)
+		canvas.draw_arc(ec, 13 * u, 0.25, PI - 0.25, 12, Color(1.0, 0.9, 0.7), 3 * u)
+		for k in 3:
+			var a := 0.75 + k * 0.8
+			canvas.draw_line(ec + Vector2(cos(a), sin(a)) * 13 * u, ec + Vector2(cos(a), sin(a)) * 19 * u, Color(1.0, 0.9, 0.7), 2.5 * u)
+	if book_open:
+		pass
 	elif part_line_t > 0.0 and hud_on and part_line != "":
 		var a := minf(1.0, part_line_t * 2.0)
 		var f := ThemeDB.fallback_font

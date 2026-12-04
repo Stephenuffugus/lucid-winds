@@ -83,6 +83,7 @@ func mischief_tick(dt: float) -> void:
 	ui.can_turn = false
 	ui.prints = heat.fills()
 	ui.tier = heat.tier()
+	ui.hidden = world.hidden(dog.global_position) or dog.in_cover()
 
 ## The dog runs through loose things and sends them flying.
 func _kick(_dt: float) -> void:

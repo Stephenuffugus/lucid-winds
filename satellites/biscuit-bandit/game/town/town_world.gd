@@ -49,7 +49,7 @@ func _base(g: TownGeo) -> void:
 	g.collide(Vector3(E - W + 40, 1.0, Q - N + 40), Transform3D(Basis(), Vector3((W + E) * 0.5, -0.5, (N + Q) * 0.5)))
 	g.box(Vector3(700, 1.0, Q + 700), Vector3(E + 16 + 350, -0.5, (Q - 700) * 0.5), C_LAND.darkened(0.05), false, Basis(), "ground")
 	g.box(Vector3(1600, 0.2, 800), Vector3(0, SEA_Y - 0.1, Q + 400), C_SEA, false, Basis(), "ground")
-	g.box(Vector3(14, 0.2, Q + 700), Vector3(E + 9, SEA_Y - 0.12, (Q - 700) * 0.5), C_SEA.lightened(0.06), false, Basis(), "ground")
+	g.box(Vector3(14, 0.2, Q + 700), Vector3(E + 9, SEA_Y - 0.12, (Q - 700) * 0.5), C_SEA.darkened(0.06), false, Basis(), "ground")
 	# a pale line where the water meets the stone: the quay, both river banks, both sides of the harbour wall
 	g.box(Vector3(E + 2 + 700, 0.02, 1.2), Vector3((E + 2 - 700) * 0.5, SEA_Y + 0.01, Q + 1.6), C_FOAM, false, Basis(), "ground")
 	for bx in [E + 3.6, E + 14.4]:
@@ -182,6 +182,12 @@ func _tower(g: TownGeo) -> void:
 	g.box(Vector3(4.8, 22.0, 4.8), t + Vector3(0, 14.0, 0), C_STONE, false)
 	g.collide(Vector3(4.8, 22.0, 4.8), Transform3D(Basis(), t + Vector3(0, 14.0, 0)))
 	g.box(Vector3(5.4, 0.6, 5.4), t + Vector3(0, 17.2, 0), C_STONE.darkened(0.1), false)
+	# a door at the foot of each face and window slits up the shaft (it was a blank slab from the square)
+	for k in 4:
+		var rot := Basis(Vector3.UP, k * PI * 0.5)
+		g.box(Vector3(1.6, 2.4, 0.1), t + rot * Vector3(0, 1.2, 3.27), Color(0.32, 0.2, 0.14), false, rot)
+		for wy in [6.0, 10.0, 14.0]:
+			g.box(Vector3(0.6, 1.6, 0.08), t + rot * Vector3(0, wy, 2.42), TownKinds.C_GLASS, false, rot)
 	g.box(Vector3(5.4, 0.6, 5.4), t + Vector3(0, 25.2, 0), C_STONE.darkened(0.1), false)
 	for k in 4:
 		var rot := Basis(Vector3.UP, k * PI * 0.5)
