@@ -257,6 +257,21 @@ What is wrong in the pictures:
 5. Sunlit cream and pastel walls still glare near white (1, 4, 10), as in the afternoon's sheet.
 6. The camera jams against walls on the narrow pavements by the viaduct (5, 8): the pavement is 2.5 m.
 
+### After the sheet (20:00 to 20:25), each looked at
+- **The paw prints at the top** have no dark bar behind them (the director: it read as a debug bar and
+  hid the bunting): each paw sits on its own soft round shadow (seen in the gap and train shots).
+- **A cue at each gap**: a trampled track along the pavement to the hole, a cat sitting by it (dark on
+  the lanes' side, ginger on the shops' side), a red bowl, a warm glow low inside the lock-up. From 7 m
+  along the shops' pavement the cat and the bowl read at the foot of the viaduct; the boards and the
+  hole themselves still foreshorten to a sliver at that grazing angle.
+- **A bark in the arches passage echoes** twice, fainter (heard in code only: no sound runs here).
+- **A train over the viaduct** (`town_train.gd`): looked at from a north street, the first version
+  showed only its dark windows and roof over the parapet, a slate strip that did not read as a train;
+  it is OFF by default (`?train=1`) and its upper half was made bright (cream, a row of windows, a pale
+  roof, a yellow face). Second look: see below if it came in time.
+- Views that hand over to another (train, runk, look, block) now keep their own name (the page waited
+  for a name that never came).
+
 ### Decisions made alone (evening)
 1. **The closed line is a railway viaduct**, not a terrace, a wall, a hedge or the river: it is the one
    thing that is naturally long, straight, unbroken and taller than the camera on a garage roof (7.6 m
