@@ -1,10 +1,13 @@
 # NOTES-hero.md (HERO lane, branch biscuit-hero-dec04)
 
 ## SECOND SHIFT, 4 Dec morning: the dog you can steer and see close (report, kept true as I go)
-**Early report (08:16 UTC):** merged the dog lane's head a242463d0. Done: `game/hero/show.tscn` ("Meet
-the dog": stand, walk, trot, sit, head turn, wag; one finger orbits, two pinch); `game/hero/hero_body.gd`
-(the body contract over the bones, mouth socket on the head bone); FIXED last night's head "straightening",
-which turned the head the wrong way (about 48 deg to its left instead of straight). Sit chosen: "low", tail aside.
+**Where it stands (kept true):** merged the dog lane's head a242463d0. All six parts built; pictures opened:
+`sheets/hero-in-play.png` (the eight asked for), `hero-sit-study.png`, `hero-eyes-1024.png`.
+1 show scene: done. 2 body on the contract: done (`HeroBody.wear(dog)`). 3 sit: "low" with the tail aside.
+4 proof: the real game wearing this body; the dog lane's 22 rule tests pass with it on (23/23 with the
+worn check). 5 lids: built, judged stickers when shut, OFF by default. 6 phone: 1024 texture, adds 1.83 MB.
+Two defects of last night found and fixed: the head was turned 48 deg the wrong way; the left eye was
+skinned to the floppy ear.
 
 ## Asked of the dog lane
 - Nothing needed. Two notes: (1) the contract says gait "sprint", your body and rule test say "gallop": this
@@ -156,6 +159,31 @@ Measured 4 Dec 08:44 (`index.pck` of an export with start scene `show.tscn`, no 
 4. Then your usual `tools/build-web.sh` carries them (it copies all of `game/`, ignored files too; the export takes all resources).
 5. "Meet the dog" is `res://hero/show.tscn`; to put the painted dog on the playing dog, once the dog is ready: `load("res://hero/hero_body.gd").wear(dog)`.
 6. Check before you ship: `tools/check.sh 3000 res://hero/proof.tscn -- --selftest` prints eight PROOF lines with no error, and `BISCUIT_SCRATCH=<your scratch> node test/hero-rules.mjs` says 23/23.
+
+## For the owner's Meshy plan: words for a new request for this same dog, so a script rigs it better
+(Each line answers something that cost a fix or a guess this time.)
+1. "The same dog, standing square in a neutral rest pose: four legs straight and apart, looking straight ahead along its own body (not at the viewer), tail straight out behind, left and right sides symmetrical."
+2. "Mouth slightly open, lips parted about a finger's width, with a dark mouth inside, a tongue and small teeth modelled, so it can be closed and opened."
+3. "Both ears modelled free of the head with a clear gap all round; the floppy dark ear hangs loose away from the cheek and never lies on the face."
+4. "Eyes modelled as round eyeballs in sockets with separate upper and lower lids, open; not painted on; no dark paint near the eyes that could be mistaken for the ear."
+5. "Full, rounded thighs and haunches as separate masses from the belly; even topology under 20,000 triangles; one texture with a tidy, non-overlapping UV layout."
+
+## Decisions made alone (second shift)
+- Merged the dog lane's head into this branch first (mechanical, as briefed).
+- The body extends the lab's bone driver (one source of motion for the lab, the show and the game).
+- gait says "gallop" above 4.6 m/s, not the contract's "sprint": the dog lane's body and rule test say "gallop".
+- A missing `ear_alert` keeps the pricked ear up, as drawn; 0 folds it.
+- `guilty` and `heavy` LOWER the head and a bark tosses it up (the shapes body does the reverse by a sign:
+  noted under "Asked of the dog lane"); `head_extra` uses Godot's sign like the shapes body.
+- The neck takes part of the head's straightening (clamped at 0.6 rad) to bring the head toward the centreline.
+- Sit "low", tail swept to the dog's RIGHT on the floor in any sit or lie.
+- Re-rigged the dog (eye fix). The vault's rigged glb from last night is now outdated; I did not upload the
+  new one (no network steps this shift); `hero-assets.sh` remakes it from the raw in 5 s.
+- Eye centres for the rig and the lids are measured numbers for THIS dog only, written into the code.
+- Lids OFF by default.
+- Pictures snap the live chase camera to its rest place (it lags on this box, never on a phone).
+- The proof uses the dog lane's real room with its three foods; only the loaf is driven ("one food").
+- 1024 texture recommended for the phone.
 
 # FIRST SHIFT (4 Dec night): can scripts turn the generated dog into the game dog?
 
