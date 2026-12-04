@@ -446,8 +446,8 @@ func _ears(dt: float) -> void:
 	# the pricked (ALERT) ear: up on ear_alert, else the tip folds forward and the ear leans out
 	var fold := 1.0 - alert_w
 	_rot("ear_R1", lat, eR.x * 0.3 - fold * 0.15 + maxf(0.0, -br) * 0.55)
-	_rot("ear_R1", fwd, fold * 0.35 + maxf(0.0, -br) * 0.25 + maxf(0.0, br) * 0.15)
-	_rot("ear_R2", lat, eR.x * 0.7 - fold * 1.15)
+	_rot("ear_R1", fwd, fold * 0.55 + maxf(0.0, -br) * 0.25 + maxf(0.0, br) * 0.15)
+	_rot("ear_R2", lat, eR.x * 0.7 - fold * 1.4)
 	_rot("ear_R2", fwd, eR.y * 0.7 + fold * 0.2)
 
 ## A push on the ears (a shake), for tests: radians per second.

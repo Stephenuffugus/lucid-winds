@@ -78,6 +78,14 @@ func _selftest() -> void:
 	print("SHOW gaits ", JSON.stringify(seen.keys()), " state ", JSON.stringify(dog.state()).left(300))
 	print("SHOW mouth ", dog.mouth.global_position, " head ", dog.head.global_position, " mouth_rest ", dog.mouth_rest)
 	var sk: Skeleton3D = dog.skel
+	for al in [1.0, 0.0]:
+		dog.ch = {"ear_alert": al}
+		for i in 120:
+			dog.step(1.0 / 60.0)
+		sk.force_update_all_bone_transforms()
+		var r1: Transform3D = sk.get_bone_global_pose(sk.find_bone("ear_R1"))
+		var r2: Transform3D = sk.get_bone_global_pose(sk.find_bone("ear_R2"))
+		print("SHOW alert=", al, " alert_w ", dog.alert_w, " R1 ", r1.origin, " y ", r1.basis.y.normalized(), " R2 ", r2.origin, " y ", r2.basis.y.normalized(), " R2 len ", sk.get_bone_rest(sk.find_bone("ear_R2")).origin.length())
 	for st in [true, false]:
 		dog.straighten = st
 		dog.ch = {}
