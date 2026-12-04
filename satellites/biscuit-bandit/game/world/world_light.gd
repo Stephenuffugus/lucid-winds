@@ -410,6 +410,9 @@ func _lamp_spots() -> Array:
 			for lx in [-20.0, -4.0, 12.0]:
 				for sz in [-6.1, 6.1]:
 					out.append([Vector3(lx, StreetWorld.PAV + 4.1, sz + (0.3 if sz < 0 else -0.3)), null])
+			# the back lane (the alley between house 5 and the shop): a wall lamp over the shop's back door,
+			# so a dog facing away from every street lamp still has something warm ahead of her
+			out.append([Vector3(StreetWorld.SHOP_X.x - 0.25, StreetWorld.PAV + 2.5, -16.0), null])
 		"town":
 			# the town has no street lamps of its own yet: ours, at the corners of every block
 			var td = _place.get("data")
