@@ -12,7 +12,7 @@ const C_TRIM := Color(0.42, 0.30, 0.22)
 const C_WOOD := Color(0.55, 0.36, 0.22)
 const C_WOOD_DARK := Color(0.38, 0.25, 0.16)
 const C_SOFA := Color(0.36, 0.46, 0.62)
-const C_RUG := Color(0.2, 0.42, 0.45)
+const C_RUG := Color(0.17, 0.34, 0.37)
 const C_COUNTER := Color(0.84, 0.81, 0.75)
 const C_CABINET := Color(0.45, 0.58, 0.55)
 const C_BED := Color(0.52, 0.36, 0.48)
@@ -129,7 +129,7 @@ func _build_living() -> void:
 	# rug
 	var rug := Mk.box(self, Vector3(2.6, 0.012, 2.2), Vector3(-2.3, 0.006, -0.3), C_RUG)
 	rug.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	Mk.box(self, Vector3(2.2, 0.014, 1.8), Vector3(-2.3, 0.007, -0.3), Color(0.36, 0.56, 0.55))
+	Mk.box(self, Vector3(2.2, 0.014, 1.8), Vector3(-2.3, 0.007, -0.3), Color(0.27, 0.43, 0.43))   # darker: it burned to pale mint
 	# sofa against the west wall: seat 0.45 high, a thing to jump on
 	var sz := (SOFA_Z.x + SOFA_Z.y) * 0.5
 	var sl := SOFA_Z.y - SOFA_Z.x

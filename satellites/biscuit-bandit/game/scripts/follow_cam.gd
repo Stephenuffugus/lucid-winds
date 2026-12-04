@@ -43,7 +43,7 @@ var front_yaw := 0.0             # held while the dog spins after its tail
 ## Test pictures only: hold the camera at a dog-relative place
 ## {"yaw_off": radians from behind (PI = in front), "boom", "h", "look_h"}.
 var shot = null
-const OPEN_BOOM := 1.55
+const OPEN_BOOM := 1.4
 const OPEN_PIVOT := 0.42
 var probe: SphereShape3D
 
