@@ -40,6 +40,12 @@ def render(d, pose, view, ss=2):
     N = np.array(pose["n"], np.float32).reshape(-1, 3)
     C = srgb2lin(np.array(d["c"], np.float32).reshape(-1, 3))
     I = np.array(d["i"], np.int64).reshape(-1, 3)
+    for ex in pose.get("extra", []):
+        b = len(P)
+        P = np.concatenate([P, np.array(ex["v"], np.float32).reshape(-1, 3)])
+        N = np.concatenate([N, np.array(ex["n"], np.float32).reshape(-1, 3)])
+        C = np.concatenate([C, srgb2lin(np.array(ex["c"], np.float32).reshape(-1, 3))])
+        I = np.concatenate([I, np.array(ex["i"], np.int64).reshape(-1, 3) + b])
     ground = (0.74, 0.74, 0.72)
     sky = (0.72, 0.82, 0.92)
     W, H, fov = 420, 420, 34.0
@@ -64,6 +70,10 @@ def render(d, pose, view, ss=2):
         eye = [0.0, 0.62, -1.25]; tgt = [0, 0.55, -0.3]; fov = 26
     elif view == "profile":
         eye = [-2.4, 0.5, 0.0]
+    elif view == "headside":
+        eye = [-1.3, 0.62, -0.32]; tgt = [0, 0.55, -0.34]; fov = 24
+    elif view == "head34":
+        eye = [-0.85, 0.66, -1.0]; tgt = [0, 0.55, -0.32]; fov = 26
     elif view == "q34":
         eye = [-1.6, 0.65, -1.6]; tgt = [0, 0.4, -0.05]
     elif view == "q34b":

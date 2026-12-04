@@ -55,6 +55,8 @@ const C_TAG_D := Color(0.62, 0.45, 0.12)
 const C_LID := Color(0.24, 0.13, 0.07)       # the thin dark rim round each eye
 const C_IRIS_D := Color(0.30, 0.16, 0.06)    # the iris darkens toward its edge
 
+const MOUTH_AT := Vector3(0, -0.08, -0.165)
+
 # ---- the contract surface (never rename) ----
 var mouth: Node3D                # the socket a carried thing hangs from
 var head: Node3D                 # where a bark comes from, what the camera can frame
@@ -338,7 +340,7 @@ func _ready() -> void:
 		_bone("eye_" + s[0], "head", Vector3(sx * 0.048, 0.014, -0.096))
 		_bone("pupil_" + s[0], "eye_" + s[0], Vector3.ZERO)
 		_bone("brow_" + s[0], "head", Vector3(sx * 0.052, 0.058, -0.097))
-		_bone("ear_" + s[0] + "1", "head", Vector3(sx * 0.106, 0.082, 0.012))
+		_bone("ear_" + s[0] + "1", "head", Vector3(sx * 0.106, 0.082, 0.03))
 		_bone("ear_" + s[0] + "2", "ear_" + s[0] + "1", Vector3(sx * 0.01, -0.095, 0))
 	var hip_pos := [Vector3(-0.085, 0.34, -0.17), Vector3(0.085, 0.34, -0.17), Vector3(-0.085, 0.35, 0.2), Vector3(0.085, 0.35, 0.2)]
 	for i in 4:
@@ -392,7 +394,9 @@ func _make_pose_tree() -> void:
 	jaw = _pnode(head, "Jaw", "jaw")
 	mouth = Node3D.new()
 	mouth.name = "Mouth"
-	mouth.position = Vector3(0, -0.04, -0.2)
+	# low in the jaws, behind the nose: what is carried sits under the eyes, so
+	# the face shows from the front (4 Dec evening; was (0, -0.04, -0.2))
+	mouth.position = MOUTH_AT
 	head.add_child(mouth)
 	for s in ["l", "r"]:
 		ears.append(_pnode(head, "Ear_" + s, "ear_" + s + "1"))
@@ -505,12 +509,13 @@ func _mark(nm: String) -> void:
 func _build_shapes() -> void:
 	var UP := Vector3.UP
 	var BACK := Vector3(0, 0, 1)
-	var saddle := [UP, 0.5, 0.8, C_SADDLE]          # a darker saddle down the back
+	var saddle := [UP, 0.45, 0.8, C_SADDLE_D]       # a darker saddle down the back
+	var cap := [Vector3(0, 0.62, 0.78).normalized(), 0.5, 0.86, C_SADDLE_D]   # and over the top of the rump, seen from behind
 	# ---- the body: a deep chest with a pale bib, a slimmer middle, a round rump
 	_sph("root", 1.0, Vector3(0, 0.35, -0.155), C_COAT, Vector3(0.136, 0.155, 0.145), 14, 9, NOCOL, NOCOL, 0.35, -0.3,
 		[saddle, [Vector3(0, -0.35, -1).normalized(), 0.15, 0.55, C_WHITE]])
 	_sph("root", 1.0, Vector3(0, 0.385, 0.03), C_COAT, Vector3(0.118, 0.114, 0.2), 14, 8, NOCOL, C_BELLY, 0.35, -0.4, [saddle])
-	_sph("root", 1.0, Vector3(0, 0.39, 0.19), C_COAT, Vector3(0.136, 0.132, 0.128), 14, 8, NOCOL, C_BELLY, 0.35, -0.4, [saddle])
+	_sph("root", 1.0, Vector3(0, 0.39, 0.19), C_COAT, Vector3(0.136, 0.132, 0.128), 14, 8, NOCOL, C_BELLY, 0.35, -0.4, [saddle, cap])
 	# the neck, pale underneath
 	_cap("neck", 0.088, 0.22, Vector3(0, 0.0, -0.03), C_COAT, Vector3(-0.75, 0, 0), Vector3.ONE, 12, C_SADDLE, C_WHITE)
 	_mark("body")
@@ -577,11 +582,11 @@ func _build_shapes() -> void:
 		var tc := C_EAR_DARKER if sx < 0 else C_EAR_TIP
 		_sph("ear_" + s + "1", 0.062, Vector3(sx * 0.012, -0.05, 0), oc, Vector3(0.28, 1.0, 0.78), 8, 5)
 		_sph("ear_" + s + "1", 0.052, Vector3(sx * -0.004, -0.05, 0), C_EAR_IN, Vector3(0.12, 0.9, 0.66), 6, 3)
-		_sph("ear_" + s + "2", 0.07, Vector3(sx * 0.005, -0.05, 0.004), oc, Vector3(0.26, 1.0, 0.86), 8, 5, NOCOL, tc, 0.35, 0.15)
-		_sph("ear_" + s + "2", 0.058, Vector3(sx * -0.007, -0.046, 0.004), C_EAR_IN, Vector3(0.1, 0.9, 0.72), 6, 3)
+		_sph("ear_" + s + "2", 0.062, Vector3(sx * 0.005, -0.044, 0.004), oc, Vector3(0.26, 1.0, 0.9), 8, 5, NOCOL, tc, 0.35, 0.15)
+		_sph("ear_" + s + "2", 0.051, Vector3(sx * -0.007, -0.04, 0.004), C_EAR_IN, Vector3(0.1, 0.9, 0.76), 6, 3)
 	_mark("ears_cheeks")
 	# a scruffy topknot: two soft tufts on the crown
-	_tuft("head", Vector3(0.008, 0.1, -0.02), Vector3(0.1, 0.55, -1), 0.065, 0.032, C_CROWN, C_TUFT, Vector3(0, -0.45, 0), 0.45, 6, Vector3(0, 1, -0.3))
+	_tuft("head", Vector3(0.008, 0.1, -0.02), Vector3(0.1, 0.55, -1), 0.065, 0.032, C_CROWN, C_EAR_TIP, Vector3(0, -0.45, 0), 0.45, 6, Vector3(0, 1, -0.3))
 	# the lower jaw, a little beard
 	_cap("jaw", 0.028, 0.135, Vector3(0, -0.004, -0.066), C_WHITE, Vector3(PI * 0.5, 0, 0), Vector3(1.3, 0.72, 1), 10)
 	for bx in [-0.014, 0.014]:
@@ -626,14 +631,14 @@ func _build_shapes() -> void:
 	_mark("legs")
 	# ---- the tail: a plume, fuller toward its end, a cream tip that goes white
 	var tcol := [C_COAT, C_COAT, C_TUFT, C_CREAM, C_WHITE_TIP]
-	var tr := [0.031, 0.036, 0.04, 0.04, 0.036]
+	var tr := [0.027, 0.029, 0.034, 0.038, 0.036]
 	for i in 5:
 		var r: float = tr[i]
 		var c0: Color = tcol[i]
 		var c1: Color = tcol[mini(i + 1, 4)]
 		_sph("tail%d" % i, r, Vector3(0, 0, 0.035), c0, Vector3(1.05, 1.0, 1.45), 8, 5, NOCOL, NOCOL, 0.35, -0.3, [[Vector3(0, 0, 1), -0.2, 0.9, c1]])
 		if i >= 1:
-			var wd := 0.03 + i * 0.004
+			var wd: float = [0.0, 0.022, 0.032, 0.04, 0.044][i]
 			for sd in [-1.0, 1.0]:
 				_tuft("tail%d" % i, Vector3(sd * 0.012, -0.004, 0.0), Vector3(sd * 0.5, -0.15, 1), 0.085 + i * 0.006, wd, c0, c1, Vector3(sd * 0.05, -0.12, 0), 0.5, 6, Vector3(0, 1, 0))
 	# the tip: a big soft white brush lying along the tail
@@ -994,8 +999,8 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float, stream
 		# the flap folds down again at its middle: the tip hangs, so the ear flops
 		var tgt2 := Vector2(0.0, EAR_FOLD) if base >= 0.0 else Vector2(lerpf(0.0, -0.35, -base), 0.1)
 		if i == 1 and alert > 0.0:            # the ALERT ear: a floppy ear that half lifts, out
-			tgt = tgt.lerp(Vector2(0.15, 1.5 - absf(tilt) * 0.6), alert)   # out to the side, about level
-			tgt2 = tgt2.lerp(Vector2(0.55, 1.25), alert)   # (less when the head tilts); the tip flops over
+			tgt = tgt.lerp(Vector2(0.1, 1.45 - absf(tilt) * 0.6), alert)   # out to the side and up a little
+			tgt2 = tgt2.lerp(Vector2(0.25, -0.75), alert)  # (less when the head tilts); the tip flops over and down
 		if i == 0 and flip > 0.0:             # inside out: over the top of the head
 			tgt = tgt.lerp(Vector2(-0.3, -2.55), flip)
 			tgt2 = tgt2.lerp(Vector2(0.0, -0.4), flip)

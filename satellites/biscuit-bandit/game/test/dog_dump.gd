@@ -22,6 +22,13 @@ func _ready() -> void:
 		b.name = "Body"
 		add_child(b)
 		await get_tree().process_frame
+		var it: Item = null
+		if p.has("carry"):
+			it = Item.new()
+			it.setup(str(p["carry"]), Transform3D(), Transform3D())
+			add_child(it)
+			await get_tree().process_frame
+			it.on_grabbed(b, b.mouth)
 		var chs: Dictionary = p.get("ch", {})
 		var c2 := {}
 		for k in chs:
@@ -52,6 +59,9 @@ func _ready() -> void:
 			N.append_array([nn.x, nn.y, nn.z])
 		var mouth: Vector3 = b.global_transform.affine_inverse() * b.mouth.global_position
 		var pe := {"name": p.get("name", "?"), "v": Array(V), "n": Array(N), "mouth": [mouth.x, mouth.y, mouth.z]}
+		if it:
+			pe["extra"] = _meshes(b.mouth, b.global_transform.affine_inverse())
+			it.queue_free()
 		if out["poses"].is_empty():
 			var C := PackedFloat32Array()
 			for c in b._C:
@@ -62,6 +72,46 @@ func _ready() -> void:
 		out["poses"].append(pe)
 		b.queue_free()
 		await get_tree().process_frame
+	_write(out)
+
+## Every mesh under n, in the body's frame: [{v, n, c, i}] with the material's colour.
+func _meshes(n: Node, inv: Transform3D) -> Array:
+	var res := []
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m: Mesh = (mi as MeshInstance3D).mesh
+		if m == null:
+			continue
+		var xf: Transform3D = inv * (mi as MeshInstance3D).global_transform
+		for si in m.get_surface_count():
+			var arr := m.surface_get_arrays(si)
+			var mat = (mi as MeshInstance3D).material_override
+			if mat == null:
+				mat = m.surface_get_material(si)
+			var col := Color(0.8, 0.8, 0.8)
+			if mat is StandardMaterial3D:
+				col = (mat as StandardMaterial3D).albedo_color
+			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+			var cs = arr[Mesh.ARRAY_COLOR]
+			var V := []
+			var N := []
+			var C := []
+			for k in vs.size():
+				var v: Vector3 = xf * vs[k]
+				var nn: Vector3 = (xf.basis * ns[k]).normalized()
+				V.append_array([v.x, v.y, v.z])
+				N.append_array([nn.x, nn.y, nn.z])
+				var c: Color = col
+				if cs is PackedColorArray and (cs as PackedColorArray).size() == vs.size():
+					c = (cs as PackedColorArray)[k] * col
+				C.append_array([c.r, c.g, c.b])
+			var I = arr[Mesh.ARRAY_INDEX]
+			if I == null or (I as PackedInt32Array).is_empty():
+				I = PackedInt32Array(range(vs.size()))
+			res.append({"v": V, "n": N, "c": C, "i": Array(I)})
+	return res
+
+func _write(out: Dictionary) -> void:
 	var fa := FileAccess.open(out_path, FileAccess.WRITE)
 	fa.store_string(JSON.stringify(out))
 	fa.close()
