@@ -10,6 +10,9 @@ extends Node
 ## poses (nose low, the point, the dig) write onto the block dog's own bones every frame.
 const PLACES := [
 	{"id": "street", "name": "Street", "scene": "res://street/street.tscn", "painted": true},
+	# the town is NOT built under the loading screen: it streams its blocks in while the dog runs,
+	# and that is what the owner's phone is testing (the "worst" number on the pill)
+	{"id": "town", "name": "Town", "scene": "res://town/town.tscn", "painted": true, "prebuild": false},
 	{"id": "kitchen", "name": "Kitchen", "scene": "res://main.tscn", "painted": true},
 	{"id": "garden", "name": "Garden", "scene": "res://snout/garden.tscn", "painted": false},
 	{"id": "meet", "name": "Meet the dog", "scene": "res://hero/show.tscn", "painted": false},
@@ -28,6 +31,9 @@ var _packed := {}
 var _built := {}            # id -> the place, kept out of the tree while another is in view
 var dog_look := "blocks"        # "blocks" (the dog lane's shapes) or "painted" (the hero lane's model)
 var _bodies := {}               # dog instance id -> {"blocks": body, "painted": body}, kept out of the tree when not worn
+var warm := true                # draw the town's materials once, hidden, under the loading screen
+var warm_ms := -1.0             # how long that one frame of warm-up took to set up
+var town_t := 0.0               # game seconds spent in the town (the town keeps no clock of its own)
 
 func _ready() -> void:
 	name = "World"
@@ -45,6 +51,7 @@ func _ready() -> void:
 		if m and _find(m.get_string(1)).size() > 0:
 			start = m.get_string(1)
 		prebuild = q.find("prebuild=0") < 0
+		warm = q.find("warm=0") < 0
 	else:
 		for a in OS.get_cmdline_user_args():
 			if a.begins_with("--place="):
@@ -53,6 +60,8 @@ func _ready() -> void:
 				_choose_later.call_deferred(a.substr(6))
 			elif a == "--no-prebuild":
 				prebuild = false
+			elif a == "--no-warm":
+				warm = false
 			elif a.begins_with("--tour="):    # headless measure: change place every second
 				_tour.call_deferred(a.substr(7).split(","))
 	if start != "":
@@ -64,7 +73,7 @@ func _ready() -> void:
 func _start(start: String, all: bool) -> void:
 	if all:
 		for p in places:
-			if p["id"] == start:
+			if p["id"] == start or not bool(p.get("prebuild", true)):
 				continue
 			var t0 := Time.get_ticks_usec()
 			var node: Node = (load(p["scene"]) as PackedScene).instantiate()
@@ -74,11 +83,96 @@ func _start(start: String, all: bool) -> void:
 			builds[p["id"]] = snappedf((Time.get_ticks_usec() - t0) / 1000.0, 0.1)
 	_switch(start)
 	builds[start] = snappedf(last_switch_ms, 0.1)
+	if warm and not _find("town").is_empty():
+		_warm_up()
+
+## The cheap cure tried for the town's once-a-page stall: the first frame (still under the loading
+## screen) also draws one tiny thing, far smaller than a pixel, just in front of the lens, with every
+## material and mesh kind the town uses, so their shaders are made before the town is ever entered.
+## The town has four: the shared vertex-colour material on an indexed mesh that casts a shadow (blocks,
+## bins), the same on a plain triangle list with no shadow (shells, the skyline), the sky dome's
+## (unshaded, inside out, no fog) and the dog's round shadow (see-through, unshaded).
+func _warm_up() -> void:
+	var t0 := Time.get_ticks_usec()
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var holder := Node3D.new()
+	holder.name = "WarmUp"
+	cam.add_child(holder)
+	holder.position = Vector3(0, 0, -0.5)
+	holder.scale = Vector3.ONE * 0.001
+	var tri := PackedVector3Array([Vector3(-1, -1, 0), Vector3(1, -1, 0), Vector3(0, 1, 0), Vector3(0, 0, -1)])
+	var nrm := PackedVector3Array([Vector3(0, 0, 1), Vector3(0, 0, 1), Vector3(0, 0, 1), Vector3(0, 0, 1)])
+	var col := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+	var kinds := [
+		[PackedInt32Array([0, 1, 2, 0, 2, 3]), StreetGeo.shared_mat(), true],
+		[null, StreetGeo.shared_mat(), false],
+	]
+	var dm := StandardMaterial3D.new()
+	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dm.vertex_color_use_as_albedo = true
+	dm.cull_mode = BaseMaterial3D.CULL_FRONT
+	dm.disable_fog = true
+	dm.disable_receive_shadows = true
+	kinds.append([null, dm, false])
+	var bm := StandardMaterial3D.new()
+	bm.albedo_color = Color(0.05, 0.05, 0.08, 0.38)
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	kinds.append([null, bm, false])
+	for k in kinds:
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = tri if k[0] != null else tri.slice(0, 3)
+		arr[Mesh.ARRAY_NORMAL] = nrm if k[0] != null else nrm.slice(0, 3)
+		arr[Mesh.ARRAY_COLOR] = col if k[0] != null else col.slice(0, 3)
+		if k[0] != null:
+			arr[Mesh.ARRAY_INDEX] = k[0]
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mi := MeshInstance3D.new()
+		mi.mesh = am
+		mi.material_override = k[1]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if k[2] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.extra_cull_margin = 1.0
+		holder.add_child(mi)
+	warm_ms = (Time.get_ticks_usec() - t0) / 1000.0
+	# drawn in this frame and the next (process_frame comes before each draw; frame_post_draw never
+	# comes in a headless run), then gone
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	holder.queue_free()
+	print("world: warm-up drawn (%.1f ms to set up)" % warm_ms)
+
+## The town keeps no game clock and answers no "state"; the drawer's tests and the pill need both.
+func _physics_process(dt: float) -> void:
+	if current == "town":
+		town_t += dt
+
+func _town_bridge(node: Node) -> void:
+	# put the dog down at x, z facing yaw and let it go (the town's own "view" holds it for a picture)
+	Bridge.handle("town_at", func(a):
+		var v: Array = a if a is Array else [0, 0, 0]
+		var r = node.call("view", "at:%f:%f:%f" % [float(v[0]), float(v[1]), float(v[2])])
+		node.set("hold", false)
+		node.set("view_name", "")
+		return r)
+	Bridge.handle("state", func(_a):
+		var d: Node = node.get("dog")
+		var ui: Node = node.get("ui")
+		var cam: Node = node.get("cam")
+		var td = node.get("data")
+		var w0: Vector3 = td.run_path(2.0)[0] if td else Vector3.ZERO
+		return {"t": snappedf(town_t, 0.01), "dog": d.snapshot() if d and d.has_method("snapshot") else {},
+			"ui": ui.snapshot() if ui and ui.has_method("snapshot") else {},
+			"cam": cam.snapshot() if cam and cam.has_method("snapshot") else {}, "corner": [w0.x, w0.z], "place": "town"})
 
 func info() -> Dictionary:
 	return {"places": places.map(func(p): return {"id": p["id"], "name": p["name"]}),
 		"current": current, "switch_ms": snappedf(last_switch_ms, 0.1), "switches": switches, "builds": builds,
-		"choices": choices()}
+		"choices": choices(), "warm": warm, "warm_ms": snappedf(warm_ms, 0.1)}
 
 ## Other choices the drawer shows: [{id, name, current, options: [{id, name}]}].
 func choices() -> Array:
@@ -185,6 +279,8 @@ func _switch(id: String) -> void:
 	current = id
 	if dog_look != "blocks":
 		_dress(id, node)
+	if id == "town":
+		_town_bridge(node)
 	if not fresh:
 		# the bridge answers for the place in view again (each place registers in _bridge)
 		if node.has_method("_bridge") and node.get_method_argument_count("_bridge") == 0:

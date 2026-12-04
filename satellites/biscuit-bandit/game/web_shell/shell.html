@@ -33,17 +33,17 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
 #devtag i{font-style:normal;opacity:.8}
 #readout{display:block;font-size:11px;line-height:14px;color:rgba(241,230,210,.78);font-variant-numeric:tabular-nums;white-space:nowrap}
 #readout:empty{display:none}
-#drawer{position:fixed;left:max(6px,env(safe-area-inset-left));top:max(6px,env(safe-area-inset-top));z-index:4;
-  background:rgba(27,23,20,.94);border:1px solid rgba(227,168,87,.4);border-radius:14px;padding:8px 10px 10px;
-  max-width:calc(100vw - 12px);max-height:calc(100vh - 12px);overflow:auto;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#drawer{position:fixed;left:max(2px,env(safe-area-inset-left));top:max(2px,env(safe-area-inset-top));z-index:4;
+  box-sizing:border-box;width:20vw;min-width:0;max-height:calc(100vh - 4px);overflow:auto;padding:3px;
+  background:rgba(27,23,20,.9);border:1px solid rgba(227,168,87,.4);border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.45);
+  display:grid;grid-template-columns:1fr 1fr;gap:3px}
 #drawer[hidden]{display:none}
-#drawer h2{margin:6px 2px 4px;font-size:13px;font-weight:600;color:#F6D9A0;letter-spacing:.04em}
-#drawer .btns{display:flex;flex-wrap:wrap;gap:6px}
-#drawer button{min-height:48px;min-width:48px;padding:0 14px;border-radius:12px;border:1px solid rgba(227,168,87,.34);
-  background:#2A221C;color:#F1E6D2;font:inherit;font-size:15px;cursor:pointer}
+@media (orientation:portrait){#drawer{grid-template-columns:1fr}}
+#drawer button{min-height:48px;min-width:0;padding:2px 4px;border-radius:9px;border:1px solid rgba(227,168,87,.3);
+  background:#2A221C;color:#F1E6D2;font:inherit;font-size:13px;line-height:15px;cursor:pointer;overflow-wrap:anywhere}
 #drawer button[aria-pressed="true"]{background:#E3A857;color:#1B1714;border-color:#E3A857;font-weight:700}
-#drawer .note{font-size:12px;color:rgba(241,230,210,.66);margin:6px 2px 0}
-#drawer .end{margin-top:10px}
+#drawer button.sep{border-color:rgba(241,230,210,.22)}
+#drawer .note{grid-column:1/-1;font-size:11px;line-height:13px;color:rgba(241,230,210,.7);margin:2px}
 </style>
 $GODOT_HEAD_INCLUDE
 </head>
@@ -53,12 +53,7 @@ $GODOT_HEAD_INCLUDE
 <div id="devbar" data-show="@IN_DEV@">
   <button id="devtag" type="button" aria-expanded="false" aria-controls="drawer"><span>In development @VERSION@ <i>&#9662;</i></span><span id="readout"></span></button>
 </div>
-<div id="drawer" hidden>
-  <h2>Places</h2>
-  <div class="btns" id="d-places"></div>
-  <div id="d-more"></div>
-  <div class="btns end"><button id="d-nums" type="button">Numbers: on</button><button id="d-close" type="button">Close</button></div>
-</div>
+<div id="drawer" hidden aria-label="Places"></div>
 <div id="status">
   <h1>@GAME_TITLE@</h1>
   <div class="bar"><i id="status-fill"></i></div>
@@ -77,64 +72,74 @@ window.bbQuery = function (cmd, arg) {
   window.bbCall(cmd, arg === undefined || arg === null ? '' : JSON.stringify(arg));
   return JSON.parse(window.bbOut);
 };
-// The "In development" line opens a small drawer: change place (and, when the build has them,
-// the other choices the game lists under "world"), and the numbers: frames a second, draw calls
-// and triangles this frame, the engine's own counters, read twice a second.
+// The "In development" line opens a small drawer, a strip a fifth of the screen wide at most:
+// one button per place (the current one lit), the choices the game lists under "world" (the dog),
+// and Numbers on/off. A pick closes it; so does a touch anywhere outside it.
+// The numbers under the line: frames a second, draw calls and triangles this frame (the engine's own
+// counters, read twice a second), and in the town the longest single frame of the last ten seconds
+// ("worst 84 ms"): a hitch the player would feel, timed by the page between two drawn frames.
 (function () {
   var bar = document.getElementById('devbar');
   var drawer = document.getElementById('drawer');
   if (bar.getAttribute('data-show') !== 'true') { bar.remove(); drawer.remove(); return; }
   var tag = document.getElementById('devtag');
   var readout = document.getElementById('readout');
-  var placesEl = document.getElementById('d-places');
-  var more = document.getElementById('d-more');
-  var nums = document.getElementById('d-nums');
   var showNums = true;
   function q(cmd, arg) { try { return window.bbQuery ? window.bbQuery(cmd, arg) : null; } catch (e) { return null; } }
-  function button(label, pressed, fn) {
+  function button(label, pressed, fn, cls) {
     var b = document.createElement('button');
     b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
-    b.addEventListener('click', fn); return b;
+    if (cls) b.className = cls;
+    b.addEventListener('click', function () { fn(); close(); }); return b;
   }
   function close() {
     drawer.hidden = true; tag.setAttribute('aria-expanded', 'false');
     var c = document.getElementById('canvas'); if (c) c.focus();
   }
+  function note(text) { var n = document.createElement('p'); n.className = 'note'; n.textContent = text; drawer.appendChild(n); }
   function fill() {
     var w = q('world');
-    placesEl.textContent = ''; more.textContent = '';
-    if (!w || !w.places) {
-      var n = document.createElement('p'); n.className = 'note';
-      n.textContent = window.bbCall ? 'This build has one place.' : 'Still loading.';
-      placesEl.appendChild(n); return;
-    }
+    drawer.textContent = '';
+    if (!w || !w.places) { note(window.bbCall ? 'This build has one place.' : 'Still loading.'); return; }
     w.places.forEach(function (p) {
-      placesEl.appendChild(button(p.name, p.id === w.current, function () { q('world_go', p.id); close(); }));
+      drawer.appendChild(button(p.name, p.id === w.current, function () { q('world_go', p.id); }));
     });
     (w.choices || []).forEach(function (c) {
-      var h = document.createElement('h2'); h.textContent = c.name; more.appendChild(h);
-      var row = document.createElement('div'); row.className = 'btns';
       c.options.forEach(function (o) {
-        row.appendChild(button(o.name, o.id === c.current, function () { q('world_set', { key: c.id, value: o.id }); close(); }));
+        drawer.appendChild(button(o.name + ' ' + c.name.toLowerCase(), o.id === c.current,
+          function () { q('world_set', { key: c.id, value: o.id }); }, 'sep'));
       });
-      more.appendChild(row);
     });
+    drawer.appendChild(button('Numbers ' + (showNums ? 'on' : 'off'), false, function () {
+      showNums = !showNums; readout.style.display = showNums ? '' : 'none';
+    }, 'sep'));
+    (w.notes || []).forEach(note);
   }
   tag.addEventListener('click', function () {
     if (!drawer.hidden) { close(); return; }
     fill(); drawer.hidden = false; tag.setAttribute('aria-expanded', 'true');
   });
-  document.getElementById('d-close').addEventListener('click', close);
-  nums.addEventListener('click', function () {
-    showNums = !showNums; nums.textContent = 'Numbers: ' + (showNums ? 'on' : 'off');
-    readout.style.display = showNums ? '' : 'none';
-  });
+  document.addEventListener('pointerdown', function (e) {
+    if (!drawer.hidden && !drawer.contains(e.target) && !tag.contains(e.target)) close();
+  }, true);
+  // the hitch meter: the time between two drawn frames, kept for ten seconds (a few hundred numbers)
+  var hitch = [], last = 0;
+  function tick(now) {
+    if (last) { hitch.push(now, now - last); }
+    last = now;
+    while (hitch.length && hitch[0] < now - 10000) hitch.splice(0, 2);
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+  document.addEventListener('visibilitychange', function () { hitch.length = 0; last = 0; });
+  window.bbWorst = function () { var m = 0; for (var i = 1; i < hitch.length; i += 2) if (hitch[i] > m) m = hitch[i]; return m; };
   setInterval(function () {
     if (!showNums || !window.bbCall) return;
     var p = q('perf');
     if (!p || p.fps === undefined) return;
-    readout.textContent = Math.round(p.fps) + ' fps \u00b7 ' + Math.round(p.draw_calls) + ' draw calls \u00b7 ' +
-      Math.round(p.primitives).toLocaleString('en-US') + ' triangles';
+    var t = p.primitives >= 10000 ? (p.primitives / 1000).toFixed(1) + 'k' : String(Math.round(p.primitives));
+    readout.textContent = Math.round(p.fps) + ' fps' + (window.bbPlace === 'town' ? ' \u00b7 worst ' + Math.round(window.bbWorst()) + ' ms' : '') +
+      ' \u00b7 ' + Math.round(p.draw_calls) + ' draw calls \u00b7 ' + t + ' triangles';
   }, 500);
 })();
 // What travels over the air: the size the host says it sends (packed, when it packs),

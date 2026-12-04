@@ -78,9 +78,16 @@ func _on_draw() -> void:
 func _draw_goals(vs: Vector2) -> void:
 	if not hud_on:
 		return
-	var cx := vs.x * 0.5
+	# top right, clear of the middle of the picture (where the people's heads are), and left of any
+	# button that reaches the top band (the Sit button, on a phone on its side)
 	var y := 34.0 * u
-	var gap := 46.0 * u
+	var gap := 40.0 * u
+	var right := vs.x - 12.0 * u
+	for id in buttons:
+		var b: Dictionary = buttons[id]
+		if (b["c"] as Vector2).y - float(b["r"]) < y + 30.0 * u:
+			right = minf(right, (b["c"] as Vector2).x - float(b["r"]) - 10.0 * u)
+	var cx := right - gap * 2.75
 	_b_rect(Rect2(cx - gap * 2.75, y - 26 * u, gap * 5.5, 52 * u), Color(0.08, 0.06, 0.05, 0.42))
 	for i in 5:
 		var c := Vector2(cx + (i - 2) * gap, y)

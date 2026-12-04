@@ -37,7 +37,7 @@ try {
   };
   const tapPlace = async (name) => {
     if (await page.$eval('#drawer', e => e.hidden)) await tapEl('#devtag');
-    const h = await page.evaluateHandle((n) => [...document.querySelectorAll('#d-places button')].find(b => b.textContent === n), name);
+    const h = await page.evaluateHandle((n) => [...document.querySelectorAll('#drawer button')].find(b => b.textContent === n), name);
     const box = await h.boundingBox();
     await t.down(3, box.x + box.width / 2, box.y + box.height / 2); await new Promise(res => setTimeout(res, 60)); await t.up(3);
   };
@@ -55,7 +55,7 @@ try {
   let s = await state();
   if (PART === 'dog') {
     await tapEl('#devtag'); await frames(page, 1);
-    const h = await page.evaluateHandle(() => [...document.querySelectorAll('#d-more button')].find(b => b.textContent === 'Painted'));
+    const h = await page.evaluateHandle(() => [...document.querySelectorAll('#drawer button')].find(b => b.textContent === 'Painted dog'));
     const box = h.asElement() ? await h.boundingBox() : null;
     ok(!!box, 'the drawer offers Dog: Blocks / Painted');
     if (box) {
@@ -103,7 +103,7 @@ try {
   if (PART === 'places') {
   const p1 = (await state()).dog.pos;
   for (const p of w0.places) {
-    if (p.id === 'meet') continue;
+    if (p.id === 'meet' || p.id === 'town') continue;   // the town has its own script (world-town.mjs)
     if (p.id === w0.current) continue;
     await tapPlace(p.name);
     await page.waitForFunction((id) => window.bbPlace === id, { timeout: 60000 }, p.id);

@@ -29,7 +29,7 @@ try {
   for (const p of w.places) {
     if (p.id === w.current) continue;
     if (await page.$eval('#drawer', e => e.hidden)) await tapEl('#devtag');
-    const sel = await page.evaluateHandle((name) => [...document.querySelectorAll('#d-places button')].find(b => b.textContent === name), p.name);
+    const sel = await page.evaluateHandle((name) => [...document.querySelectorAll('#drawer button')].find(b => b.textContent === name), p.name);
     const box = await sel.boundingBox();
     await t.down(3, box.x + box.width / 2, box.y + box.height / 2); await new Promise(res => setTimeout(res, 60)); await t.up(3);
     await page.waitForFunction((id) => window.bbPlace === id, { timeout: 60000 }, p.id);
