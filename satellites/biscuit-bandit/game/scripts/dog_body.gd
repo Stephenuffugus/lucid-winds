@@ -528,8 +528,8 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float) -> voi
 		var v2: Vector2 = st[3]
 		# forces: spring to the target, damping, the head's acceleration
 		var f := (tgt - a1) * 140.0 - v1 * 7.0
-		f.x += acc.z * 1.1                    # speeding up (acc.z < 0): the tips stream back
-		f.y += -acc.x * sx * 1.0              # a turn: the outside ear swings out
+		f.x += acc.z * 4.0                    # speeding up (acc.z < 0): the tips stream back
+		f.y += -acc.x * sx * 2.6              # a turn: the outside ear swings out
 		f.y += -acc.y * 0.9                   # a bounce: the ears flap up
 		f.y += sin(t * TAU * 13.0) * 220.0 * shake
 		v1 += f * h

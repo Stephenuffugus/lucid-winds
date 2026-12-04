@@ -42,7 +42,7 @@ const BRAKE_SIT_T := 0.5       # stops by sitting down too late (drawn only)
 const ZOOM_T := 2.4            # zoomies after a delivery (only with the thumb off)
 const TILT_T := 1.6            # head tilt at a person who talks
 const HEAR_R := 8.0
-const PANT_AFTER := 2.5        # seconds of running before a stop makes it pant
+const PANT_AFTER := 1.0        # seconds of running before a stop makes it pant
 const BLINK_T := 0.14
 
 var held := "neutral"
@@ -167,6 +167,7 @@ func tick(dt: float, ctx: Dictionary) -> Dictionary:
 	var speed: float = ctx.get("speed", 0.0)
 	var input: float = ctx.get("input", 0.0)
 	var carrying: String = ctx.get("carrying", "")
+	var prev_still := still_t
 	if input > 0.05:
 		on_input()
 	elif speed < 0.15 and not ctx.get("airborne", false):
@@ -194,23 +195,23 @@ func tick(dt: float, ctx: Dictionary) -> Dictionary:
 		brake_t = BRAKE_SIT_T
 		counts["brake_sit"] += 1
 		was_fast = false
-	if speed > 4.0 and input > 0.05:
+	if speed > 3.5:
 		was_fast = true
-	elif input > 0.05:
+	elif input > 0.05 and speed < 1.0:
 		was_fast = false
 	# panting after a run
 	if speed > 3.0:
 		exertion = minf(exertion + dt, 8.0)
-	elif speed < 0.3:
+	elif speed < 0.3 and input < 0.05:
 		if exertion > PANT_AFTER and pant_t <= 0.0:
 			pant_t = minf(exertion * 1.2, 6.0)
 			counts["pant"] += 1
 		exertion = maxf(0.0, exertion - dt * 2.0)
 	# the idle chain: scratch, chase the tail and fall over, lie down, sleep
-	if carrying == "" and still_t >= SCRATCH_AT and still_t < SCRATCH_AT + dt * 1.5:
+	if carrying == "" and prev_still < SCRATCH_AT and still_t >= SCRATCH_AT:
 		scratch_t = SCRATCH_T
 		counts["scratch"] += 1
-	if carrying == "" and still_t >= CHASE_AT and still_t < CHASE_AT + dt * 1.5:
+	if carrying == "" and prev_still < CHASE_AT and still_t >= CHASE_AT:
 		chase_t = CHASE_T
 		counts["chase"] += 1
 	if chase_t > 0.0:
@@ -311,6 +312,8 @@ func tick(dt: float, ctx: Dictionary) -> Dictionary:
 		look = ctx.get("ahead", null)
 	if chase_t > 0.0:
 		look = ctx.get("tail_pos", look)
+	# caught: the eyes go wide at once (the mood part above is smoothed)
+	c["eye_wide"] = maxf(float(c["eye_wide"]), wide_t / 0.7)
 	if look == null:
 		c.erase("look")
 	else:
