@@ -1,11 +1,11 @@
 # NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts; then: the funnel; then: `home`)
 
 **RESUME (night shift, brief 73, 4 to 5 Dec; keep this block true):**
-- DONE: merged `biscuit-world-dec04` 48ff94b8f (fast-forward). (1) the gap's faults: 9a8251fd5 (camera holds 2.0 m
-  both ways, rule gap_cam; a loose board that sways and a butterfly that comes and goes). (2)+(3) HOME's shell and the
-  join: 571d7dd02 (`game/town/home/home.tscn`, or the town with `?home=1`); rules home_census, home_edge, home_join.
-- Rules at 571d7dd02: town 28/28, street 15/15, home 3/3 (`node test/town-home-rules.mjs`).
-- NEXT: look at it (no picture of HOME yet); then (4) spots in the 7.2 order; (5) the budget table; the timer; the sheet.
+- DONE: merged `biscuit-world-dec04` 48ff94b8f. (1) the gap's faults 9a8251fd5. (2)+(3) HOME's shell and the join
+  571d7dd02. (4) the spots 2a65bd1f5 (every spot 3+ answers). (5) the budget b1986ac92..b575dbe49 (every view under:
+  worst 104 calls / 59,197 triangles from the green end). The native timer through both ways out (below).
+- Rules: town 28/28, street 15/15, home 5/5 (`node test/town-home-rules.mjs`).
+- NEXT: the sheet `sheets/home-section.png` (views h:*; `test/town-home-sheet.py`), what is wrong in it, the report.
 - Plan: `home` is the town's NORTH SECTION when `home=1` (no town blocks north of the viaduct; the south section
   streams as before). Home's +x (east, toward the viaduct) is the town's +z (south). The arch's north mouth is at
   home's street end (the arch is tonight's, unchanged), the gap's at home's back lane end (its south mouth 14 m east,
@@ -103,6 +103,54 @@ placed) or HOME's own small ones (`home/h_small.gd`, rule `home_answers` does ea
 | The quiet house | its curtains drawn, milk bottles waiting, a newspaper on the step | the bin by its gate (and its washing line over the lane) |
 Shell only, not intricate yet: the quiet house's back yard and the postman's (walls and gates only); the green's
 far corner behind the gardener's; the inside of the baker's (tonight: outside only, as the brief says).
+
+### 5. The budget (the book's 2.3), measured on the page
+How: a spot's still things are its own meshes, cut in 24 m pieces (HomeGeo): the big things (houses, walls, roofs,
+trees) cast the shadows; every small thing (under 1.5 m) is in the spot's detail mesh, no shadow, not drawn past 22 m;
+repeats are one MultiMesh (the lane's setts) or the kit's own (pigeons, prints); reactions are not drawn past 24 m,
+people past 30 m; the sun's shadows reach 12 m in HOME. The story corner is in place (its flowers and ivy are not
+drawn past 18 m in HOME: only this instance's drawing is set). Four people stand in the street (the postman, the child,
+the gardener, the baker). Counters from the page (`test/town-look.mjs`, 844 x 390, the player's camera; both passes,
+shadows included), on the builds named:
+| View (h:...) | Where | Draw calls | Triangles | Build |
+|---|---|---|---|---|
+| green_street | the street from the green end, looking to the arch | **104** | **59,197** | b575dbe49 |
+| postman | his front from the north pavement | 98 | 52,267 | b575dbe49 (old view point) |
+| gate | the join at the old lady's gate | 74 | 52,203 | b1986ac92 |
+| arch_street | the street from the arch end | 93 | 47,291 | b1986ac92 |
+| street_mid | the middle of the street | 84 | 43,187 | b1986ac92 |
+| lane_join | the join at the back lane (the corner's back fence) | 52 | 41,067 | b575dbe49 |
+| child | the child's front from the chalk | 73 | 39,821 | b575dbe49 |
+| baker | the baker's corner | 56 | 35,813 | b575dbe49 (old view point) |
+| lockup | the lock-up yard | 54 | 34,603 | b575dbe49 |
+| gardener | the gardener's front | 48 | 33,375 | b575dbe49 (old view point) |
+| green | the green | 31 | 31,057 | b575dbe49 (old view point) |
+**Every one under 150 draw calls and 60,000 triangles. The worst line: from the green end, 104 calls and 59,197
+triangles: 803 to spare.** Of that view: the story corner about 13,000 triangles and its shadows, the dog 7,700, the
+town's always-there base and the viaduct about 10,000, HOME's own shapes about 15,000, three people 5,100. There is no
+room in that view for anything more until the corner's second pass (STORY: about 12,000 back) or the dog's lands.
+On the way: the lane's first cobbles (raised stones) were 35,640 triangles alone; the first green-end view was 72,715.
+
+### The timer, natively (the evening's: CPU clock of the main thread, `run=cross` on `home.tscn`)
+`$GODOT --headless --path <proj> --fixed-fps 60 res://town/home/home.tscn -- run=cross legs=... trips=5`. The plain
+run is four laps of HOME (the street, the lock-up yard, the lane, the green: 620 m), 20,001 frames.
+| Leg | Frames (in funnels) | Worst frame in the funnel, CPU | p99 in the funnel | Slices over 4 ms | Exits into a built place | Two sections outside a funnel |
+|---|---|---|---|---|---|---|
+| plain trot (HOME, 4 laps) | 20,001 (0) | (whole run) **9.27** ms | (2.26) | 0 | | |
+| plain sprint (HOME, 4 laps) | 20,001 (0) | (whole run) **3.10** ms | (2.24) | 0 | | |
+| arch trot | 11,578 (3,556) | 5.10 ms | 3.87 | 0 | 10 of 10 | 0 |
+| gap trot | 8,473 (4,249) | 4.65 ms | 3.65 | 0 | 10 of 10 | 0 |
+| arch sprint | 6,520 (1,955) | 5.03 ms | 4.00 | 0 | 10 of 10 | 0 |
+| gap sprint | 6,836 (4,008) | 5.47 ms | 3.74 | 0 | 10 of 10 | 0 |
+| turn arch / turn gap | 666 / 735 (268 / 448) | 4.45 / 4.30 ms | | 0 | 1 / 1 | 0 |
+**The bar at a trot: met** (5.10 and 4.65 against 9.27 ms; but the plain trot's 9.27 is ONE spike in 20,000 frames,
+not yet explained). **At a sprint: NOT met** (5.03 and 5.47 against 3.10 ms). Why: in tonight's town the plain run
+streamed blocks too, so its worst frame held a build slice (5.2 to 5.9 ms); in HOME the plain run builds nothing
+(HOME is laid whole), so its worst frame is the game alone (about 3 ms), and a crossing frame is that plus the funnel's
+0.7 ms budget plus one slice (the longest 2.2 ms: a block's mesh being finished). Never a frame over 6.2 ms anywhere.
+What would meet it: slices under about 0.8 ms (split a block's finish into one mesh per frame), or let the plain run
+pay the same (build the far mouth's two blocks hidden while she is in HOME; that breaks "only one section exists
+outside a funnel", which was the point of sections: not done). The section ahead is ready 0.4 to 2.7 m into a funnel.
 
 ### Decisions made alone (night)
 1. **HOME is the town's north section**, not a scene of its own with a copy of the funnels: the town's stream, the
