@@ -23,7 +23,7 @@ func _ready() -> void:
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
-		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose"]
+		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -74,6 +74,7 @@ func _ready() -> void:
 			"give": r = await case_give()
 			"tug": r = await case_tug()
 			"nose": r = await case_nose()
+			"wear": r = await case_wear()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -1801,3 +1802,57 @@ func case_nose() -> Dictionary:
 	fl.queue_free()
 	var ok: bool = peak >= 0.9 and heard == ["latch"] and proud and far_refused and closest < h0.distance_to(latch) - 0.08 and g.dog.noses == 1
 	return {"pass": ok, "nose_peak": snappedf(peak, 0.01), "heard": heard, "proud": proud, "head_closer_by": snappedf(h0.distance_to(latch) - closest, 0.001), "far_refused": far_refused, "noses": g.dog.noses}
+
+## Brief 79, Wear: a sheet (a box mesh) put on her with dog.wear(sheet, 3.5). It
+## hangs from the body's socket `wear` and goes with her as she trots 1.5 m
+## (stays within 0.25 m of her shoulders); channel wear reaches 1 and she peeps
+## out at least once (peep over 0.9); after 3.5 s it slips off by itself onto
+## the ground beside her (unworn fires, it is no longer on her). Again: a shake
+## (dog.shake_off()) takes it off within half a second.
+func case_wear() -> Dictionary:
+	var fl := _far_floor()
+	await place(Vector3(0, -49.98, 0), 0.0)
+	var sheet := MeshInstance3D.new()
+	sheet.name = "Sheet"
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.5, 0.1, 0.8)
+	sheet.mesh = bm
+	g.add_child(sheet)
+	var heard := []
+	g.dog.unworn.connect(func(th): heard.append(str(th.name)))
+	var put: bool = g.dog.wear(sheet, 3.5)
+	var on_socket: bool = sheet.get_parent() == g.dog.body.get("wear")
+	var start: Vector3 = g.dog.global_position
+	var follow := 0.0
+	for i in 60:
+		stick(Vector3(0, 0, -1), 1.0)
+		await frames(1)
+		var sh: Vector3 = g.dog.global_position + Vector3(0, 0.5, 0)
+		follow = maxf(follow, Vector2(sheet.global_position.x - sh.x, sheet.global_position.z - sh.z).length())
+	_release_all()
+	var moved: float = (g.dog.global_position - start).length()
+	var wear_c := float(chn().get("wear", 0.0))
+	var peep := 0.0
+	var off_at := -1
+	for i in 200:
+		await frames(1)
+		peep = maxf(peep, float(chn().get("peep", 0.0)))
+		if off_at < 0 and g.dog.wearing == null:
+			off_at = i
+	var on_ground: bool = sheet.get_parent() != g.dog.body.get("wear") and sheet.global_position.y < g.dog.global_position.y + 0.2
+	await frames(10)
+	var put2: bool = g.dog.wear(sheet, 30.0)
+	await frames(30)
+	g.dog.shake_off(0.8)
+	var shook_off := -1
+	for i in 30:
+		await frames(1)
+		if g.dog.wearing == null:
+			shook_off = i
+			break
+	sheet.queue_free()
+	fl.queue_free()
+	var ok: bool = put and on_socket and moved > 1.2 and follow < 0.25 and wear_c > 0.99 and peep > 0.9 and off_at >= 0 \
+		and on_ground and heard.size() == 2 and put2 and shook_off >= 0 and shook_off < 30
+	return {"pass": ok, "put": put, "on_socket": on_socket, "trotted": snappedf(moved, 0.01), "sheet_from_shoulders_max": snappedf(follow, 0.01),
+		"wear": wear_c, "peep_max": snappedf(peep, 0.01), "slipped_off_after_frames": off_at, "on_ground": on_ground, "unworn": heard, "shaken_off_in_frames": shook_off}

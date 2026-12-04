@@ -446,6 +446,7 @@ func _physics_process(dt: float) -> void:
 	_greet_tick(dt)
 	_give_tick(dt)
 	_nose_tick(dt)
+	_wear_tick(dt)
 	# the quiet walk: a part-way stick, on the ground, at a walk
 	sneaking = is_on_floor() and not sprinting and not auto_sprint and m > 0.05 and (m < QUIET_STICK or walk_input) and real <= WALK + 0.15
 	if mood.scrabble_t > 0.0 or mood.skid_t > 0.0:
@@ -564,6 +565,12 @@ func _feel(dt: float) -> void:
 		channels["eye_happy"] = maxf(float(channels.get("eye_happy", 0.0)), 0.3 * tug_w)
 		if tugging:
 			channels["look"] = tug_at
+	if wear_w > 0.0:
+		channels = channels.duplicate()
+		channels["wear"] = wear_w
+		channels["peep"] = peep_w
+		for e in ["ear_l", "ear_r"]:
+			channels[e] = lerpf(float(channels.get(e, 0.0)), -0.6, wear_w * (1.0 - peep_w * 0.5))
 	if nose_w > 0.0:
 		channels = channels.duplicate()
 		channels["nose"] = nose_w
@@ -1086,6 +1093,69 @@ func _tug_step(dt: float) -> void:
 	ground_speed = Vector2(velocity.x, velocity.z).length()
 	speed = 0.0
 
+## Wear (brief 79; M11 the silly ghost). dog.wear(thing, seconds) hangs a
+## Node3D (a sheet, a hat; the story makes it and sets its offset) from the
+## body's socket `wear` (on top of her back at the shoulders; a body without one:
+## the body itself). She carries on under it as before, head a little lower and
+## ears flat, and every few seconds peeps out (her face pokes out at the front
+## and looks one way, then the other). It slips off after `seconds`, at a shake
+## (dog.shake_off(), or her own head shake) or with dog.take_off(): it falls
+## beside her, put back in the world, and the signal unworn(thing) fires.
+## Channels wear (0..1), peep (0..1); state wearing (the thing's name or "").
+signal unworn(thing: Node3D)
+var wearing: Node3D = null
+var wear_t := 0.0
+var wear_w := 0.0
+var peep_w := 0.0
+var _peep_clock := 0.0
+var wears := 0
+
+func wear(thing: Node3D, seconds := 14.0) -> bool:
+	if wearing != null or thing == null:
+		return false
+	var sock: Node3D = body.get("wear") if body.get("wear") is Node3D else body
+	if thing.get_parent():
+		thing.get_parent().remove_child(thing)
+	sock.add_child(thing)
+	wearing = thing
+	wear_t = seconds
+	_peep_clock = 0.0
+	wears += 1
+	sound.emit("wear")
+	return true
+
+func take_off() -> Node3D:
+	if wearing == null:
+		return null
+	var th := wearing
+	wearing = null
+	wear_t = 0.0
+	var gt := th.global_transform
+	var world: Node = get_parent()
+	th.get_parent().remove_child(th)
+	world.add_child(th)
+	# it slides off behind and to one side, onto the ground
+	var p := global_position - forward() * 0.45 + Vector3(-forward().z, 0, forward().x) * 0.2
+	th.global_transform = Transform3D(gt.basis, Vector3(p.x, global_position.y + 0.02, p.z))
+	sound.emit("unwear")
+	unworn.emit(th)
+	return th
+
+func _wear_tick(dt: float) -> void:
+	if wearing != null and not is_instance_valid(wearing):
+		wearing = null
+	if wearing:
+		wear_t -= dt
+		if wear_t <= 0.0 or mood.shake_t > 0.0:
+			take_off()
+	wear_w = move_toward(wear_w, 1.0 if wearing else 0.0, dt * 4.0)
+	if wearing:
+		_peep_clock += dt
+		var ph := fposmod(_peep_clock, 3.2)
+		peep_w = move_toward(peep_w, 1.0 if (ph > 1.6 and ph < 2.9) else 0.0, dt * 3.0)
+	else:
+		peep_w = move_toward(peep_w, 0.0, dt * 3.0)
+
 ## Nose (brief 79; M9 and M7 the latch, the baker's bell, a cat flap, a gate).
 ## The story names the things she can push: dog.add_nose_target(id, point) (and
 ## remove_nose_target(id)). Grab with nothing to take in reach, and such a point
@@ -1387,6 +1457,7 @@ func snapshot() -> Dictionary:
 		"paws_up": snappedf(paws_w, 0.01), "paws_took": paws_took, "paws_count": paws_count,
 		"hello": snappedf(hello_w, 0.01), "bow": snappedf(bow_w, 0.01),
 		"give": snappedf(give_w, 0.01), "giving": giving(), "gives": gives,
+		"wearing": str(wearing.name) if wearing else "", "wear": snappedf(wear_w, 0.01), "peep": snappedf(peep_w, 0.01),
 		"nose": snappedf(nose_w, 0.01), "nosed": last_nosed, "noses": noses,
 		"tugging": tugging, "tug_force": snappedf(tug_force, 0.01), "tug_shakes": tug_shakes, "tumbles": tumbles, "tumble": snappedf(tumble_w, 0.01),
 		"body_tris": body.get("tris") if body.get("tris") != null else -1,

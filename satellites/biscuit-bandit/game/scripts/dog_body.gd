@@ -59,6 +59,8 @@ const MOUTH_AT := Vector3(0, -0.08, -0.165)
 
 # ---- the contract surface (never rename) ----
 var mouth: Node3D                # the socket a carried thing hangs from
+var wear: Node3D                 # the socket a worn thing (a sheet, a hat) hangs from (brief 79)
+const WEAR_AT := Vector3(0, 0.5, -0.06)
 var head: Node3D                 # where a bark comes from, what the camera can frame
 var gait := "stand"              # "stand" "walk" "trot" "gallop" (the sprint gait)
 var wag := 0.3
@@ -545,6 +547,12 @@ func _make_pose_tree() -> void:
 	# the face shows from the front (4 Dec evening; was (0, -0.04, -0.2))
 	mouth.position = MOUTH_AT
 	head.add_child(mouth)
+	# the socket a worn thing hangs from (brief 79: a sheet, a hat): on top of her
+	# back at the shoulders, so it moves with the body, not the head
+	wear = Node3D.new()
+	wear.name = "Wear"
+	wear.position = WEAR_AT
+	model.add_child(wear)
 	for s in ["l", "r"]:
 		ears.append(_pnode(head, "Ear_" + s, "ear_" + s + "1"))
 	for i in 4:
@@ -1264,6 +1272,16 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		greet_off += Vector3(0, 0, 0.03 * tpull) * tg
 	if tb > 0.0:
 		hx += 0.25 * tb
+	# wear (channel wear): under the sheet her head is lower and her ears flat;
+	# peep (channel peep): now and then her face pokes out at the front edge and
+	# looks one way, then the other
+	var ww := clampf(_c("wear"), 0.0, 1.0)
+	var pp := clampf(_c("peep"), 0.0, 1.0)
+	pp = pp * pp * (3.0 - 2.0 * pp)
+	if ww > 0.0:
+		hx -= 0.12 * ww * (1.0 - pp)
+		hy += sin(t * TAU * 0.45) * 0.55 * pp
+		greet_off += Vector3(0, -0.015, -0.09) * pp
 	# nose (channel nose): a quick push of the nose forward into the thing; the
 	# body leans in behind it
 	var nw := clampf(_c("nose"), 0.0, 1.0)
