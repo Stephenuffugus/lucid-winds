@@ -400,7 +400,7 @@ func _go_home() -> void:
 ## Home: walk to the foot of its wall on whichever side it is, hop up. If the way
 ## is long or blocked it slips off out of sight and is back on the wall later.
 func _go_home_step(dt: float) -> bool:
-	var foot := Vector3(CornerWorld.CAT_WALL_X.x - 0.3 if p.x < 4.15 else CornerWorld.CAT_WALL_X.y + 0.3, 0.0, spot.z)
+	var foot := Vector3(CornerWorld.CAT_WALL_X.x - 0.3 if p.x < spot.x else CornerWorld.CAT_WALL_X.y + 0.3, 0.0, spot.z)
 	var moving := _walk_to(foot, 2.2, dt)
 	if not moving and Vector2(foot.x - p.x, foot.z - p.z).length() < 0.2:
 		_hop(spot, "wall")

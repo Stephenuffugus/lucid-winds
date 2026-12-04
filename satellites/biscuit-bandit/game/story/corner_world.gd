@@ -6,7 +6,7 @@ extends StreetWorld
 ## a table by the open side window, her chair, the plate with her lunch, a box
 ## under the window inside, a dresser, the range, a back door with a cat flap.
 ## The front garden with a gate and a front step; the side passage (x 2..4) with
-## a water butt under the window; the cat's wall (x 4..4.3, 1.25 m) in the sun;
+## a water butt under the window; the cat's wall (x 4.5..4.8, 1.25 m) in the sun;
 ## the back garden and a hole in the wall into the dog's own yard next door; a
 ## bit of the street; the houses opposite. Closed all round; never an empty horizon.
 ## Every number a mission or a test needs is a constant here.
@@ -37,11 +37,11 @@ const FLAP_H := 0.62
 const BUTT := Vector3(2.42, 0.0, -6.3)           # the water butt under the window, outside
 const BUTT_R := 0.3
 const BUTT_H := 0.56
-const PASSAGE := Rect2(2.0, -12.0, 2.0, 8.0)
+const PASSAGE := Rect2(2.0, -12.0, 2.5, 8.0)
 const BACK := Rect2(-7.6, -12.0, 11.6, 3.0)      # her back garden
-const CAT_WALL_X := Vector2(4.0, 4.3)
+const CAT_WALL_X := Vector2(4.5, 4.8)
 const CAT_WALL_H := 1.25
-const SUN_SPOT := Vector3(4.15, 1.25, -2.8)      # the sunny spot on the wall, by the passage
+const SUN_SPOT := Vector3(4.65, 1.25, -2.8)      # the sunny spot on the wall, by the passage
 const HOLE_Z := Vector2(-11.1, -10.3)            # the hole in the cat's wall, at the back
 const HOLE_H := 0.78
 const FRONT_WALL_Z := 2.6
@@ -120,9 +120,9 @@ func _ready() -> void:
 	_moving_parts()
 	_guide()
 	hide_rects = {
-		"passage": Rect2(2.0, -9.0, 2.0, 4.6),
+		"passage": Rect2(2.0, -9.0, CAT_WALL_X.x - 2.0, 4.6),
 		"back": BACK,
-		"side": Rect2(4.3, -12.0, 2.2, 6.0),
+		"side": Rect2(CAT_WALL_X.y, -12.0, 6.5 - CAT_WALL_X.y, 6.0),
 	}
 	set_window("open")
 	set_flap(false)
@@ -283,8 +283,8 @@ func _room() -> void:
 		for sz in [-0.54, 0.54]:
 			g.box(Vector3(0.05, TABLE_H, 0.05), Vector3(tc.x + sx, TABLE_H * 0.5, tc.z + sz), C_WOOD_D, false)
 	# her plate, cup and saucer, the bread board, a jug of flowers on the table
-	g.cyl(0.14, 0.012, Vector3(PLATE.x, PLATE.y - 0.006, PLATE.z), C_CREAM, -1.0, 16)
-	g.cyl(0.11, 0.004, Vector3(PLATE.x, PLATE.y + 0.002, PLATE.z), Color(0.55, 0.65, 0.85), -1.0, 16)
+	g.cyl(0.2, 0.012, Vector3(PLATE.x, PLATE.y - 0.006, PLATE.z), C_CREAM, -1.0, 18)
+	g.cyl(0.16, 0.004, Vector3(PLATE.x, PLATE.y + 0.002, PLATE.z), Color(0.55, 0.65, 0.85), -1.0, 18)
 	g.cyl(0.045, 0.07, Vector3(-0.15, TABLE_H + 0.035, -6.62), Color(0.95, 0.94, 0.9), 0.04, 8)
 	g.cyl(0.07, 0.008, Vector3(-0.15, TABLE_H + 0.004, -6.62), C_CREAM, -1.0, 10)
 	g.cyl(0.05, 0.16, Vector3(-0.25, TABLE_H + 0.08, -5.88), C_BLUE, 0.04, 8)
@@ -396,7 +396,7 @@ func _brick_wall(xa: float, xb: float, z: float, h: float) -> void:
 # ---------------------------------------------------------------- the side passage and the back garden
 func _passage_and_back() -> void:
 	# the passage: old paving, the water butt under the window, a drainpipe, a bucket, a hose
-	g.box(Vector3(2.0, 0.02, 8.0), Vector3(3.0, 0.01, -8.0), Color(0.5, 0.49, 0.46), false, Basis(), "ground")
+	g.box(Vector3(CAT_WALL_X.x - 2.0, 0.02, 8.0), Vector3((CAT_WALL_X.x + 2.0) * 0.5, 0.01, -8.0), Color(0.5, 0.49, 0.46), false, Basis(), "ground")
 	g.cyl(BUTT_R, BUTT_H, BUTT + Vector3(0, BUTT_H * 0.5, 0), Color(0.25, 0.38, 0.3), BUTT_R * 0.95, 12)
 	g.cyl(BUTT_R + 0.01, 0.03, BUTT + Vector3(0, BUTT_H * 0.3, 0), Color(0.2, 0.3, 0.25), -1.0, 12)
 	g.cyl(BUTT_R + 0.02, 0.03, BUTT + Vector3(0, BUTT_H + 0.005, 0), Color(0.18, 0.26, 0.22), -1.0, 12)
@@ -411,7 +411,7 @@ func _passage_and_back() -> void:
 	# low arch of ivy at its mouth so it reads as a way round
 	for k in 7:
 		var a := k / 6.0 * PI
-		g.sphere(0.25, Vector3(3.0 + cos(a) * 0.95, 1.9 + sin(a) * 0.5, -4.0), Color(0.24, 0.42, 0.22), Vector3(1, 0.9, 0.8), 6, 3)
+		g.sphere(0.25, Vector3((CAT_WALL_X.x + 2.0) * 0.5 + cos(a) * 1.15, 1.9 + sin(a) * 0.5, -4.0), Color(0.24, 0.42, 0.22), Vector3(1, 0.9, 0.8), 6, 3)
 	# the back garden: a coal bunker, the washing post, a bin, a shed
 	g.box(Vector3(1.4, 0.8, 0.9), Vector3(-4.0, 0.4, -10.0), Color(0.35, 0.34, 0.33))
 	g.box(Vector3(1.45, 0.06, 0.95), Vector3(-4.0, 0.83, -10.0), Color(0.25, 0.25, 0.26), false)
@@ -481,8 +481,8 @@ func _dog_yard() -> void:
 	g.box(Vector3(1.1, 1.0, 0.05), Vector3(10.4, 1.6, -6.47), C_GLASS, false)
 	_frame(Vector3(10.4, 1.6, -6.45), 1.1, 1.0, true)
 	g.box(Vector3(1.0, 0.12, 0.5), Vector3(8.0, 0.06, -6.2), C_STONE)
-	# the side path to the hole (x 4.3..6.5): a bike, a ball
-	g.box(Vector3(2.2, 0.02, 5.5), Vector3(5.4, 0.01, -9.25), Color(0.5, 0.49, 0.46), false, Basis(), "ground")
+	# the side path to the hole (x 4.8..6.5)
+	g.box(Vector3(6.5 - CAT_WALL_X.y, 0.02, 5.5), Vector3((6.5 + CAT_WALL_X.y) * 0.5, 0.01, -9.25), Color(0.5, 0.49, 0.46), false, Basis(), "ground")
 	# the kennel: red roof, a dark doorway, a name-less board
 	var k := KENNEL
 	g.box(Vector3(1.0, 0.75, 1.2), k + Vector3(0, 0.375, 0), Color(0.62, 0.45, 0.3))
@@ -499,12 +499,12 @@ func _dog_yard() -> void:
 	# its front fence (low pickets) with an open gap, the east hedge
 	for x in range(0, 33):
 		var px := CAT_WALL_X.y + 0.1 + x * 0.24
-		if px > 7.7 and px < 8.9:
+		if (px > 7.7 and px < 8.9) or px > EAST - 0.1:
 			continue
 		g.box(Vector3(0.08, 0.7, 0.04), Vector3(px, 0.35, FRONT_WALL_Z + 0.1), C_FRAME, false)
-	g.box(Vector3(3.3, 0.06, 0.04), Vector3(6.0, 0.55, FRONT_WALL_Z + 0.08), C_FRAME, false)
+	g.box(Vector3(7.7 - CAT_WALL_X.y, 0.06, 0.04), Vector3((7.7 + CAT_WALL_X.y) * 0.5, 0.55, FRONT_WALL_Z + 0.08), C_FRAME, false)
 	g.box(Vector3(3.0, 0.06, 0.04), Vector3(10.4, 0.55, FRONT_WALL_Z + 0.08), C_FRAME, false)
-	g.collide(Vector3(3.4, 0.7, 0.1), Transform3D(Basis(), Vector3(6.0, 0.35, FRONT_WALL_Z + 0.1)))
+	g.collide(Vector3(7.75 - CAT_WALL_X.y, 0.7, 0.1), Transform3D(Basis(), Vector3((7.75 + CAT_WALL_X.y) * 0.5, 0.35, FRONT_WALL_Z + 0.1)))
 	g.collide(Vector3(3.1, 0.7, 0.1), Transform3D(Basis(), Vector3(10.45, 0.35, FRONT_WALL_Z + 0.1)))
 	g.box(Vector3(0.8, 1.8, NORTH * -1.0 + FRONT_WALL_Z), Vector3(EAST + 0.4, 0.9, (NORTH + FRONT_WALL_Z) * 0.5), C_HEDGE)
 

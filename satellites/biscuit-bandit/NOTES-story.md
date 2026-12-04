@@ -110,3 +110,21 @@ The panel shows each resident met with a face and three hearts; a heart that has
    step", "In by the window. Take her lunch", "Take it home and eat it"), not just the mission's name.
 11. **No new stamp art outside my folder:** the story's book (lunch, cat_friend, wool, fish, treat, pat,
    getaway) draws its own icons in `story_ui.gd`; the street's book and prints are used unchanged.
+
+## The budget (844 x 390, the web build in headless Chrome, everyone on screen: the dog, the cat, the old lady)
+Measured by `test/story-look.mjs` (the engine's own counters, shadow pass included, the HUD and the panel
+included). Limit: 150 draw calls, 60,000 triangles.
+| View (from where the player stands) | Draw calls | Triangles |
+|---|---|---|
+| Second one, in her front garden (cottage, her window, the cat on its wall) | 55 | 53,691 |
+| Sitting by the cat at the foot of its wall | 35 | 45,974 |
+| Her front step: she at the door, the cat on the step | 53 | 49,680 |
+| On the sill, looking into her room | 61 | 53,102 |
+| On the box at her plate (camera at the window) | 49 | 47,387 |
+| Her front path with the lunch, she at the empty plate | 57 | 53,571 |
+| The passage, the worst angle | 55 | 50,886 |
+| The dog's own yard, looking back at the cottage and the wall | 57 | 54,075 |
+| The street's east end, past the planters | 22 | 33,413 |
+Worst: 61 draw calls (the sill), 54,075 triangles (the yard). Of each view, the dog is 8,905 triangles
+drawn twice (its own shadow): 17,810. The whole corner is 16,850 triangles in 20 meshes (headless count);
+flowers, ivy, hedge tops and herbs cast no shadow (a "deco" group), her room casts none either.
