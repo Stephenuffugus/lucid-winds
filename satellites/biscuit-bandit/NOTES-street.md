@@ -1,5 +1,14 @@
 # NOTES-street.md: the STREET lane (one open block where things react)
 
+**Afternoon 4 Dec (the TOWN lane owns `game/street/` now, branch `biscuit-town-dec04`):** the street's
+reactions are a kit the town places (`StreetReactor.place(at, yaw, seed)`, `vis_range`, `forget()`);
+the paw prints, the book, the people and the loose things moved into ONE host class,
+`mischief_host.gd` (`MischiefHost`), which `StreetMain` and `TownMain` both extend. The street block
+itself is built exactly as before and keeps its 15 rule tests (15/15). New pieces of the kit:
+`r_stack.gd` (fish crates), `r_treat.gd` (fish, loaves), gulls (`r_pigeons.gd config(..., "gull")`),
+the stall and ground crates (`r_crate.gd config("stall" | "ground")`); carry kinds fish and loaf;
+people roles washer and child; book icons stall, gulls, crates, fish, loaf. See `NOTES-town.md`.
+
 **State, 4 Dec 2026 08:45 UTC:** built and committed. 9 of 9 reactions, people, paw prints (two
 tiers), mischief book (12 stamps). 15/15 headless rule tests; the real-input play passes (5 stamps);
 busiest view 146 draw calls / 56k triangles. Contact sheet:
