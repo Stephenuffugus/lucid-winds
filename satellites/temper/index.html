@@ -6,8 +6,8 @@
 <title>TEMPER</title>
 <meta name="description" content="A forge at night. Heat the bar, strike where the chalk mark says, and make what the customer drew. Six commissions, six moves, and a rack of everything you have made.">
 <meta name="theme-color" content="#080605">
-<link rel="manifest" href="./manifest.webmanifest?v=20261130a">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261130a">
+<link rel="manifest" href="./manifest.webmanifest?v=20261204a">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261204a">
 <style>
 :root{--bg:#080605;--ink:#efe4d2;--dim:#a8988a;--line:#33281f;--panel:#15100c;--ember:#ff8a2a;--cherry:#c0301a;--good:#d9b46a;--chalk:#f2e8d6;
   --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
@@ -20,7 +20,7 @@ header{display:flex;align-items:center;gap:2px;padding:2px 4px 0 14px;min-height
 .word{flex:1;margin:0;font-size:24px;font-weight:700;letter-spacing:.34em;line-height:1;
   background:linear-gradient(180deg,#fff0c0 0%,#ffb340 38%,#e0581c 70%,#7a1c0c 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 0 6px rgba(255,120,40,.35))}
-#purse{font-size:17px;color:var(--good);min-width:36px;text-align:right;padding-right:4px;font-variant-numeric:oldstyle-nums}
+#purse{font-size:15px;color:var(--good);min-width:36px;text-align:right;padding-right:4px;white-space:nowrap;font-variant-numeric:oldstyle-nums}
 .ib{width:48px;height:48px;border:0;background:none;display:grid;place-items:center;border-radius:12px;color:var(--dim)}
 .ib svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .ib:active{background:#ffffff10}
@@ -117,7 +117,7 @@ svg.mk.on{stroke:#d9b46a}svg.mk.on path{fill:#f0cf86}
 <div class="app">
 <header>
   <h1 class="word">TEMPER</h1>
-  <span id="purse"></span>
+  <span id="purse" title="Pennies earned"></span>
   <button class="ib" id="rackB" aria-label="The rack: everything you have made">
     <svg viewBox="0 0 24 24"><path d="M3 5h18"/><path d="M7 5v14"/><path d="M12 5v9"/><path d="M17 5v12"/><path d="M5.5 19h3M10.5 14h3M15.5 17h3"/></svg></button>
   <button class="ib" id="muteB" aria-label="Sound on or off">
@@ -166,7 +166,7 @@ svg.mk.on{stroke:#d9b46a}svg.mk.on path{fill:#f0cf86}
   <div class="foot"><a href="./privacy.html">Privacy</a></div>
 </div></div>
 
-<script src="./model.js?v=20261130a"></script>
+<script src="./model.js?v=20261204a"></script>
 <script>
 (function () {
 'use strict';
@@ -174,7 +174,7 @@ var M = window.TemperModel, N = M.N;
 var $ = function (id) { return document.getElementById(id); };
 var cv = $('cv'), cx = cv.getContext('2d');
 var REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-var STAMP = '20261130a';
+var STAMP = '20261204a';
 /* the quiet line on the title: set to '' to switch it off */
 var DEV_LINE = 'In development · ' + STAMP;
 var SLOW = Math.max(1, +((location.search.match(/slow=(\d+)/) || [])[1] || 1));
@@ -220,8 +220,8 @@ function newPiece(oi) {
 function renderOrder() {
   var o = S.o;
   $('ordN').textContent = o.n;
-  $('ordW').textContent = 'for ' + o.who + ', ' + o.pay + 'd';
-  $('purse').textContent = P.purse ? P.purse + 'd' : '';
+  $('ordW').textContent = 'for ' + o.who;   /* what it pays is told on the result, where the money comes */
+  $('purse').textContent = P.purse ? P.purse + ' pennies' : '';
   drawOrderPic($('ordPic'), o);
   renderSteps();
 }
@@ -443,9 +443,12 @@ function drawMark(now) {
   var mk = ms.mk, T = markHeat(mk), hotEnough = T >= M.HEAT.cold + 0.05, x = ms.cx, y = ms.cy;
   var R = Math.max(22, Math.min(34, TH * 0.75)), pulse = REDUCED ? 0 : Math.sin(now / 260) * 0.5 + 0.5;
   cx.save(); cx.lineCap = 'round';
-  if (!hotEnough) { /* too cold: a grey ring and a small flame that says fire */
-    cx.strokeStyle = 'rgba(170,190,205,.75)'; cx.lineWidth = 2; cx.setLineDash([4, 5]);
-    cx.beginPath(); cx.arc(x, y, R, 0, 6.29); cx.stroke(); cx.setLineDash([]);
+  if (!S.hit) callMark(x, y, R, now);
+  if (!hotEnough) { /* too cold: a dashed chalk ring and a small flame that says fire */
+    cx.setLineDash([6, 5]);
+    cx.strokeStyle = 'rgba(0,0,0,.6)'; cx.lineWidth = 5; cx.beginPath(); cx.arc(x, y, R, 0, 6.29); cx.stroke();
+    cx.strokeStyle = 'rgba(242,232,214,.9)'; cx.lineWidth = 3; cx.beginPath(); cx.arc(x, y, R, 0, 6.29); cx.stroke(); cx.setLineDash([]);
+    cx.fillStyle = 'rgba(242,232,214,.9)'; cx.beginPath(); cx.arc(x, y, 3, 0, 6.29); cx.fill();
     flameIcon(x, y - R - 16, 9, 'rgba(255,150,60,' + (0.6 + 0.4 * pulse) + ')');
     cx.restore(); return;
   }
@@ -464,6 +467,12 @@ function drawMark(now) {
     else drawHammer(x, y - R - 2 - bob * 0.6, 0, 0.9, false, T);
   }
   if (S.lesson && S.b.blows < 3 && !REDUCED) drawHand(x + R * 0.9, y + R * 0.9, now);
+}
+/* until the first blow lands on it, the mark calls: a chalk ring that slowly swells out of it and fades */
+function callMark(x, y, R, now) {
+  var k = REDUCED ? 0.3 : (now % 2000) / 2000;
+  cx.strokeStyle = 'rgba(0,0,0,' + 0.45 * (1 - k) + ')'; cx.lineWidth = 6; cx.beginPath(); cx.arc(x, y, R + 7 + k * 20, 0, 6.29); cx.stroke();
+  cx.strokeStyle = 'rgba(242,232,214,' + 0.85 * (1 - k) + ')'; cx.lineWidth = 3; cx.beginPath(); cx.arc(x, y, R + 7 + k * 20, 0, 6.29); cx.stroke();
 }
 function flameIcon(x, y, s, col) {
   cx.fillStyle = col; cx.beginPath(); cx.moveTo(x, y - s * 1.4); cx.bezierCurveTo(x + s, y - s * 0.3, x + s * 0.9, y + s, x, y + s);
@@ -998,14 +1007,14 @@ function drawStrike(now) {
 function hintAndButtons(now) {
   var b = S.b, s = M.step(b), txt = '', ok = false, fireP = false, qP = false, ql = 'finish';
   if (!started || S.done) txt = S.done ? '' : '';
-  else if (firing) txt = 'In the fire. It comes out when it is hot.';
+  else if (firing) txt = 'In the fire. It comes out hot.';
   else if (S.refuseT && now - S.refuseT < 2200) txt = 'Not yet. Beat in the chalk first.';
   else if (!s) { txt = 'Done. Quench it.'; qP = true; ok = true; }
   else if (s === 'harden') { var hotB = M.heatAt(b, M.len(b) * 0.62) >= M.HEAT.work; txt = hotB ? 'Quench it now, while it glows.' : 'Heat the blade, then quench it.'; fireP = !hotB; qP = hotB; ql = 'harden'; }
   else if (s === 'temper') { txt = 'Quench when it turns straw.'; qP = M.temperAt(b) > 1.4; ql = 'at straw'; }
   else {
     var mk = M.mark(b), T = markHeat(mk);
-    if (T < M.HEAT.cold + 0.05) { txt = S.coldT && now - S.coldT < 4000 ? 'Too cold to move. Back to the fire.' : 'Heat it in the fire.'; fireP = true; }
+    if (T < M.HEAT.cold + 0.05) { txt = S.coldT && now - S.coldT < 4000 ? 'Too cold. Back to the fire.' : 'Heat it in the fire.'; fireP = true; }
     else txt = M.MOVES[s].say + '.';
   }
   if (txt !== S.hintTx) { S.hintTx = txt; $('hint').textContent = txt; }
@@ -1025,6 +1034,7 @@ function strikeAt(clientX, clientY) {
   var lp = toLocal(S.xf, x, y), nb = nearest(S.geo, lp), onBar = nb && nb.d * S.xf.s <= Math.max(26, TH * 0.6 + 14);
   if (!onMark && !onBar) { anvilClank(0.35); return; }   /* a tap in the air or on the anvil: a soft clink, nothing counted */
   var mk = ms.mk, l = onMark ? mk.l : nb.l;
+  if (onMark) S.hit = true;
   var L0 = M.len(S.b), res = M.strike(S.b, l, onMark);
   var at = onMark ? [ms.cx, ms.cy] : [x, toScreen(S.xf, localAt(S.geo, l))[1]];
   S.hamAnim = { x: at[0], y: at[1] - (s === 'upset' ? 0 : M.thickAt(S.b, l) * TH / 2 * S.xf.s), py: at[1], t: performance.now(), kind: s === 'punch' ? 'punch' : s === 'twist' ? 'twist' : 'ham' };
@@ -1234,7 +1244,7 @@ function showResult() {
   drawPhoto($('photo'), snap, g.pay ? P.mark : null, true);
   $('gw').textContent = g.g; $('gw').className = 'gw r' + g.rank;
   var who = o.who.charAt(0).toUpperCase() + o.who.slice(1);
-  $('cap1').innerHTML = '<b>' + o.n + '</b>. ' + (g.pay ? who + ' pays <b>' + g.pay + 'd</b>.' : 'Nobody pays for this one. It goes back in the scrap.') +
+  $('cap1').innerHTML = '<b>' + o.n + '</b>. ' + (g.pay ? who + ' pays <b>' + g.pay + ' pennies</b>.' : 'Nobody pays for this one. It goes back in the scrap.') +
     (prev && g.pay ? ' Best ' + Math.max(prev, g.sc) + '.' : '');
   drawWhy($('why'), g, b);
   $('cap2').textContent = advice(g, b);
