@@ -10,7 +10,8 @@ against 683 ms, gap 1,000 against 1,017 on the same page). Budget at the north s
 126 calls, 47,814 triangles (24 and 12,186 free). Step 5 is ON: the sample homes block (19 animals,
 something alive in sight from all 92 points) and the far land. Town rules 27/27, street 15/15. Sheets:
 `sheets/funnel.png`, `sheets/town-intricate.png`. Since the sheet: a train over the viaduct now and
-then, a cue at each gap, a bark echo in the passage, the paw prints without their dark bar.
+then (on since its second look), a cue at each gap, a bark echo in the passage, the paw prints
+without their dark bar. Head for the 20:45 take: 79de606b1.
 
 ## Evening, 4 Dec: the funnel (the owner's sections, proven on the town we have)
 
@@ -268,7 +269,9 @@ What is wrong in the pictures:
 - **A train over the viaduct** (`town_train.gd`): looked at from a north street, the first version
   showed only its dark windows and roof over the parapet, a slate strip that did not read as a train;
   it is OFF by default (`?train=1`) and its upper half was made bright (cream, a row of windows, a pale
-  roof, a yellow face). Second look: see below if it came in time.
+  roof, a yellow face). Second look (20:23, from the same street): a row of carriage windows under a
+  pale roof crosses over the arches: it reads as a train. ON since 79de606b1 (`?train=0` is off).
+  One mesh, about 600 triangles, every 90 s one way and then the other.
 - Views that hand over to another (train, runk, look, block) now keep their own name (the page waited
   for a name that never came).
 
