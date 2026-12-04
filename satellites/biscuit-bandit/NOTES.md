@@ -81,7 +81,7 @@ shots 15:35, opened):
    the side, not quite: the legs still read as smooth tubes (no knee knobs any more), the body
    from the side is still a long barrel, the muzzle is a large pale ball.
 2. The alert ear, half lifted, shows its lining square to the camera: an ear now, not a horn;
-   the lining is tan since 16:05 (was pink), still the biggest shape in the curious picture.
+   the lining is now tan (was pink), still the biggest shape in the curious picture.
 3. The chest fur still has a faint pattern of scales close up.
 4. In the street's shade the coat reads darker brown; in the garden's sun it is bright orange.
 5. Over a white road line the Jump button's ring is faint (its icon and label read).
