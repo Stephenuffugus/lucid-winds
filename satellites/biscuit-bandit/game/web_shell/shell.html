@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex">
 <title>@GAME_TITLE@</title>
 <meta name="theme-color" content="#1B1714">
 <link rel="manifest" href="manifest.webmanifest">
@@ -15,10 +16,14 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
 #canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 #canvas:focus{outline:none}
 #status{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:18px;background:#1B1714;z-index:2;padding:24px;text-align:center}
+  gap:14px;background:#1B1714;z-index:2;padding:24px;text-align:center}
 #status h1{margin:0;font-size:30px;letter-spacing:.04em;color:#F6D9A0}
 #status .bar{width:min(60vw,320px);height:10px;border-radius:5px;background:#3A2F27;overflow:hidden}
 #status .bar i{display:block;height:100%;width:0;background:#E3A857;border-radius:5px;transition:width .2s}
+#status .mb{font-size:15px;color:#F1E6D2;min-height:21px;font-variant-numeric:tabular-nums}
+#status .hint{font-size:13px;color:rgba(241,230,210,.66);margin:0}
+#status .turn{display:none}
+@media (orientation:portrait){#status .turn{display:block}}
 #status .notice{display:none;max-width:420px;background:#4A2E2A;border:1px solid #8C4A3E;border-radius:12px;padding:14px 16px}
 #status a{color:#E3A857;display:inline-flex;align-items:center;min-height:48px;padding:0 12px}
 #devtag{position:fixed;left:max(8px,env(safe-area-inset-left));top:max(6px,env(safe-area-inset-top));z-index:3;
@@ -33,6 +38,9 @@ $GODOT_HEAD_INCLUDE
 <div id="status">
   <h1>@GAME_TITLE@</h1>
   <div class="bar"><i id="status-fill"></i></div>
+  <div class="mb" id="status-mb">Loading</div>
+  <p class="hint">The first time takes longest. After that it starts from your phone.</p>
+  <p class="hint turn">Best with the phone on its side.</p>
   <div class="notice" id="status-notice"></div>
   <a href="privacy.html">Privacy</a>
 </div>
@@ -49,6 +57,20 @@ window.bbQuery = function (cmd, arg) {
   var tag = document.getElementById('devtag');
   if (tag.getAttribute('data-show') !== 'true') tag.remove();
 })();
+// What travels over the air: the size the host says it sends (packed, when it packs),
+// noted from each file's headers while it loads. Falls back to the unpacked size.
+(function () {
+  var wire = window.bbWire = {};
+  var own = window.fetch;
+  window.bbFetch = own;
+  window.fetch = function (input) {
+    var p = own.apply(this, arguments);
+    var u = typeof input === 'string' ? input : ((input && input.url) || '');
+    var m = /(index\.(?:wasm|pck))(?:[?#]|$)/.exec(u);
+    if (m) p.then(function (r) { var n = Number(r.headers.get('content-length')); wire[m[1]] = n > 0 ? n : -1; }, function () {});
+    return p;
+  };
+})();
 </script>
 <script src="$GODOT_URL"></script>
 <script>
@@ -58,6 +80,7 @@ const engine = new Engine(GODOT_CONFIG);
 (function () {
   var status = document.getElementById('status');
   var fill = document.getElementById('status-fill');
+  var mb = document.getElementById('status-mb');
   var notice = document.getElementById('status-notice');
   function fail(err) {
     console.error(err);
@@ -65,11 +88,29 @@ const engine = new Engine(GODOT_CONFIG);
     notice.style.display = 'block';
     window.bbFailed = notice.textContent;
   }
+  function megabytes(n) { return (n / 1e6).toFixed(1); }
+  function onProgress(cur, total) {
+    if (!(cur > 0 && total > 0)) return;
+    var f = Math.min(1, cur / total);
+    var w = window.bbWire, sizes = GODOT_CONFIG.fileSizes || {}, air = 0, known = true;
+    Object.keys(sizes).forEach(function (k) { if (w[k] > 0) air += w[k]; else known = false; });
+    var all = known && air > 0 ? air : total;
+    fill.style.width = (100 * f).toFixed(1) + '%';
+    mb.textContent = f >= 1 ? 'Starting the game' : 'Loading ' + megabytes(f * all) + ' of ' + megabytes(all) + ' MB';
+    window.bbLoadText = mb.textContent;
+  }
   var missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
   if (missing.length) { fail('This browser cannot run the game. Missing: ' + missing.join(', ')); return; }
-  engine.startGame({
-    onProgress: function (cur, total) { if (cur > 0 && total > 0) fill.style.width = (100 * cur / total).toFixed(1) + '%'; }
-  }).then(function () { status.remove(); window.bbStarted = performance.now(); }, fail);
+  engine.startGame({ onProgress: onProgress }).then(function () {
+    status.remove();
+    window.bbStarted = performance.now();
+    if (window.bbFetch) window.fetch = window.bbFetch;
+    // Keep the engine and this build on the phone for next time. Registered after the game
+    // has started, so the first visit never downloads the engine twice.
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
+      navigator.serviceWorker.register('./sw.js?v=@SW_STAMP@').catch(function () {});
+    }
+  }, fail);
 }());
 </script>
 </body>
