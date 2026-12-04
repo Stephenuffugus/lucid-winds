@@ -26,15 +26,41 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
 @media (orientation:portrait){#status .turn{display:block}}
 #status .notice{display:none;max-width:420px;background:#4A2E2A;border:1px solid #8C4A3E;border-radius:12px;padding:14px 16px}
 #status a{color:#E3A857;display:inline-flex;align-items:center;min-height:48px;padding:0 12px}
-#devtag{position:fixed;left:max(8px,env(safe-area-inset-left));top:max(6px,env(safe-area-inset-top));z-index:3;
-  font-size:12px;color:rgba(241,230,210,.62);pointer-events:none;letter-spacing:.02em}
+#devbar{position:fixed;left:max(4px,env(safe-area-inset-left));top:max(2px,env(safe-area-inset-top));z-index:3;
+  background:rgba(20,16,13,.5);border-radius:12px;padding-bottom:4px}
+#devtag{display:block;min-height:48px;min-width:48px;padding:0 10px 0 6px;margin:0;border:0;background:none;
+  font:inherit;font-size:12px;color:rgba(241,230,210,.7);letter-spacing:.02em;text-align:left;cursor:pointer;
+  text-shadow:0 1px 2px rgba(0,0,0,.8)}
+#devtag i{font-style:normal;opacity:.8}
+#readout{margin:-14px 0 0 6px;font-size:11px;color:rgba(241,230,210,.75);pointer-events:none;
+  font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.9);white-space:nowrap}
+#drawer{position:fixed;left:max(6px,env(safe-area-inset-left));top:max(6px,env(safe-area-inset-top));z-index:4;
+  background:rgba(27,23,20,.94);border:1px solid rgba(227,168,87,.4);border-radius:14px;padding:8px 10px 10px;
+  max-width:calc(100vw - 12px);max-height:calc(100vh - 12px);overflow:auto;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#drawer[hidden]{display:none}
+#drawer h2{margin:6px 2px 4px;font-size:13px;font-weight:600;color:#F6D9A0;letter-spacing:.04em}
+#drawer .btns{display:flex;flex-wrap:wrap;gap:6px}
+#drawer button{min-height:48px;min-width:48px;padding:0 14px;border-radius:12px;border:1px solid rgba(227,168,87,.34);
+  background:#2A221C;color:#F1E6D2;font:inherit;font-size:15px;cursor:pointer}
+#drawer button[aria-pressed="true"]{background:#E3A857;color:#1B1714;border-color:#E3A857;font-weight:700}
+#drawer .note{font-size:12px;color:rgba(241,230,210,.66);margin:6px 2px 0}
+#drawer .end{margin-top:10px}
 </style>
 $GODOT_HEAD_INCLUDE
 </head>
 <body>
 <canvas id="canvas" tabindex="0">Your browser cannot show this game.</canvas>
 <noscript>This game needs JavaScript.</noscript>
-<div id="devtag" data-show="@IN_DEV@">In development @VERSION@</div>
+<div id="devbar" data-show="@IN_DEV@">
+  <button id="devtag" type="button" aria-expanded="false" aria-controls="drawer">In development @VERSION@ <i>&#9662;</i></button>
+  <div id="readout"></div>
+</div>
+<div id="drawer" hidden>
+  <h2>Places</h2>
+  <div class="btns" id="d-places"></div>
+  <div id="d-more"></div>
+  <div class="btns end"><button id="d-nums" type="button">Numbers: on</button><button id="d-close" type="button">Close</button></div>
+</div>
 <div id="status">
   <h1>@GAME_TITLE@</h1>
   <div class="bar"><i id="status-fill"></i></div>
@@ -53,9 +79,64 @@ window.bbQuery = function (cmd, arg) {
   window.bbCall(cmd, arg === undefined || arg === null ? '' : JSON.stringify(arg));
   return JSON.parse(window.bbOut);
 };
+// The "In development" line opens a small drawer: change place (and, when the build has them,
+// the other choices the game lists under "world"), and the numbers: frames a second, draw calls
+// and triangles this frame, the engine's own counters, read twice a second.
 (function () {
+  var bar = document.getElementById('devbar');
+  var drawer = document.getElementById('drawer');
+  if (bar.getAttribute('data-show') !== 'true') { bar.remove(); drawer.remove(); return; }
   var tag = document.getElementById('devtag');
-  if (tag.getAttribute('data-show') !== 'true') tag.remove();
+  var readout = document.getElementById('readout');
+  var placesEl = document.getElementById('d-places');
+  var more = document.getElementById('d-more');
+  var nums = document.getElementById('d-nums');
+  var showNums = true;
+  function q(cmd, arg) { try { return window.bbQuery ? window.bbQuery(cmd, arg) : null; } catch (e) { return null; } }
+  function button(label, pressed, fn) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+    b.addEventListener('click', fn); return b;
+  }
+  function close() {
+    drawer.hidden = true; tag.setAttribute('aria-expanded', 'false');
+    var c = document.getElementById('canvas'); if (c) c.focus();
+  }
+  function fill() {
+    var w = q('world');
+    placesEl.textContent = ''; more.textContent = '';
+    if (!w || !w.places) {
+      var n = document.createElement('p'); n.className = 'note'; n.textContent = 'This build has one place.';
+      placesEl.appendChild(n); return;
+    }
+    w.places.forEach(function (p) {
+      placesEl.appendChild(button(p.name, p.id === w.current, function () { q('world_go', p.id); close(); }));
+    });
+    (w.choices || []).forEach(function (c) {
+      var h = document.createElement('h2'); h.textContent = c.name; more.appendChild(h);
+      var row = document.createElement('div'); row.className = 'btns';
+      c.options.forEach(function (o) {
+        row.appendChild(button(o.name, o.id === c.current, function () { q('world_set', { key: c.id, value: o.id }); close(); }));
+      });
+      more.appendChild(row);
+    });
+  }
+  tag.addEventListener('click', function () {
+    if (!drawer.hidden) { close(); return; }
+    fill(); drawer.hidden = false; tag.setAttribute('aria-expanded', 'true');
+  });
+  document.getElementById('d-close').addEventListener('click', close);
+  nums.addEventListener('click', function () {
+    showNums = !showNums; nums.textContent = 'Numbers: ' + (showNums ? 'on' : 'off');
+    readout.style.display = showNums ? '' : 'none';
+  });
+  setInterval(function () {
+    if (!showNums || !window.bbCall) return;
+    var p = q('perf');
+    if (!p || p.fps === undefined) return;
+    readout.textContent = Math.round(p.fps) + ' fps \u00b7 ' + Math.round(p.draw_calls) + ' draw calls \u00b7 ' +
+      Math.round(p.primitives).toLocaleString('en-US') + ' triangles';
+  }, 500);
 })();
 // What travels over the air: the size the host says it sends (packed, when it packs),
 // noted from each file's headers while it loads. Falls back to the unpacked size.
@@ -102,8 +183,10 @@ const engine = new Engine(GODOT_CONFIG);
   var missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
   if (missing.length) { fail('This browser cannot run the game. Missing: ' + missing.join(', ')); return; }
   engine.startGame({ onProgress: onProgress }).then(function () {
-    status.remove();
     window.bbStarted = performance.now();
+    mb.textContent = 'Starting the game';
+    // the loading screen stays until the game has drawn its first picture
+    if (window.bbFirstFrame) status.remove(); else window.bbOnFirstFrame = function () { status.remove(); };
     if (window.bbFetch) window.fetch = window.bbFetch;
     // Keep the engine and this build on the phone for next time. Registered after the game
     // has started, so the first visit never downloads the engine twice.

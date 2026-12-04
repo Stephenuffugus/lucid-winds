@@ -21,6 +21,8 @@ STAGE="$SCR/release/$SLUG"
 MODE="${1:-}"
 
 # 1. The web export, into $SCR/web (build-web.sh: import, export, fill the page from game_info.gd).
+#    The phone build starts in the world scene (game/world/), which holds every place.
+export BB_SCENE="${BB_SCENE:-res://world/world.tscn}"
 BB_SCRATCH="$SCR" BISCUIT_SCRATCH="$SCR" "$SAT/tools/build-web.sh" >"$SCR/build.log" 2>&1 || { cat "$SCR/build.log"; exit 1; }
 WEB="$SCR/web"
 
