@@ -825,17 +825,28 @@ func _build_shapes() -> void:
 		else:
 			# a round thigh out of the rump, the stifle forward, the gaskin back to a
 			# narrow hock, then down to the paw: a dog's hind leg, not a tube
-			lp = [H + Vector3(-sx2 * 0.035, 0.07, 0.0), H + Vector3(-sx2 * 0.012, 0.015, 0.002), H + Vector3(0, -0.04, -0.012),
+			lp = [H + Vector3(-sx2 * 0.035, 0.07, 0.0), H + Vector3(-sx2 * 0.02, 0.015, 0.002), H + Vector3(-sx2 * 0.006, -0.04, -0.012),
 				H + Vector3(0, -0.095, 0.002), H + Vector3(0, -0.14, 0.016), K + Vector3(0, -0.002, 0.024),
 				K + Vector3(0, -0.05, 0.01), K + Vector3(0, -0.108, -0.004), K + Vector3(0, -0.135, -0.012)]
-			lr = [0.05, 0.092, 0.085, 0.062, 0.043, 0.032, 0.029, 0.029, 0.034]
+			lr = [0.05, 0.088, 0.083, 0.062, 0.043, 0.032, 0.029, 0.029, 0.034]
 			lw = [[rt, bh, 0.0], [rt, bh, 0.55], [rt, bh, 1.0], [bh, bk, 0.0], [bh, bk, 0.2], [bh, bk, 0.65], [bk, bp, 0.0], [bk, bp, 0.45], [bk, bp, 1.0]]
 		for j in lp.size():
 			lc.append(C_COAT.lerp(C_WHITE, _ss(6.5, 8.0, float(j))))
 		var lobes := []
 		for j in lp.size():
 			lobes.append(0.0)
+		var lb0 := _V.size()
 		_loft(lp, lr, lc, lw, 10, lobes, 0, 0.0, C_SADDLE if not front else NOCOL, C_BELLY, Vector3.RIGHT, Vector2(1.0, 0.84 if not front else 0.9), false)
+		# where the leg grows out of the body, its light is the body's: the top rings'
+		# normals turn toward the body's own there, so no crease or ball shows
+		var bc := Vector3(0, 0.338, -0.15) if front else Vector3(0, 0.386, 0.16)
+		var br := Vector3(0.138, 0.171, 0.15) if front else Vector3(0.133, 0.126, 0.14)
+		for ring in 3:
+			for q in 10:
+				var vi := lb0 + ring * 10 + q
+				var d := (_V[vi] - bc)
+				var bn := Vector3(d.x / (br.x * br.x), d.y / (br.y * br.y), d.z / (br.z * br.z)).normalized()
+				_N[vi] = _N[vi].lerp(bn, [1.0, 0.75, 0.35][ring]).normalized()
 		if front:
 			# a soft tuft at the elbow breaks the outline
 			_tuft(h, Vector3(0, -0.13, 0.035), Vector3(sx2 * 0.1, -0.8, 1.0), 0.045, 0.026, C_COAT, C_TUFT, Vector3(0, -0.3, 0), 0.5, 5, Vector3.RIGHT)
@@ -879,7 +890,7 @@ func _build_shapes() -> void:
 		for k in 4:
 			var a := TAU * (k + 0.5 * (ri % 2)) / 4.0 + 0.4
 			var u := Vector3(cos(a), sin(a), 0)
-			_tuft("tail%d" % bi, Vector3(u.x * r * 0.75, u.y * r * 0.75, z - bz), u * 0.55 + Vector3(0, 0, 1), 0.075 + ri * 0.008, 0.03, c0, c1, Vector3(0, -0.1, 0.02), 0.5, 5, u)
+			_tuft("tail%d" % bi, Vector3(u.x * r * 0.7, u.y * r * 0.7, z - bz), u * 0.45 + Vector3(0, 0, 1), 0.075 + ri * 0.008, 0.03, c0, c1, Vector3(0, -0.1, 0.02), 0.5, 5, u)
 	# the soft end
 	_tuft("tail4", Vector3(0, 0, 0.1), Vector3(0, -0.06, 1), 0.07, 0.034, C_CREAM, C_CREAM.lightened(0.12), Vector3(0, -0.15, 0), 0.75, 6)
 	_mark("tail")
