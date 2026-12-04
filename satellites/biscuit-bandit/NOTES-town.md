@@ -1,6 +1,6 @@
 # NOTES-town.md: the TOWN lane (how big a town can a phone browser hold)
 
-**State, 4 Dec 2026 10:20 UTC (final):** parts 1 to 5 built and committed (the town is data; only
+**State, 4 Dec 2026 10:27 UTC (final):** parts 1 to 5 built and committed (the town is data; only
 what is near is real; measured along a corner-to-corner run; landmark, bending streets, kinds,
 kind edges; a second height: a ramp onto the garage roofs in the lanes). Numbers below; pictures in
 `/home/codespace/lw-drafts/drops-dec04/biscuit/sheets/town-run.png`.
@@ -59,7 +59,7 @@ north-west corner to the south-east corner, each frame drawn after building fini
 | 5 x 5 (300 x 220 m), build of 09:17 (one skyline mesh) | 518 m | 260 | 113 (at 64 m) | 57,272 (at 180 m, town centre) | 98 / 41,148 | 15 MB |
 | 5 x 5, final build (chunks, cheap far, 420 m), first half | 0 to 260 m | 130 | 115 | 56,252 | | 15 MB |
 | **9 x 9 (540 x 400 m)**, before the shadow change, from the start corner | 0 to 180 m | 90 | 125 | **62,498: over 60k** | | |
-| 9 x 9, only the dog's block casts the sun's shadow (bc3c8e44a) | 0 to 90 m | 45 | 119 | 57,822 | 106 / 49,699 | 13 MB |
+| **9 x 9, only the dog's block casts the sun's shadow (bc3c8e44a), the whole run** | **934 m** | **468** | **123 (at 156 m)** | **59,592 (at 358 m)** | 102 / 46,494 | 16 MB |
 
 The first second at the start corner (60 frames, normal budget): 98 draw calls, 38k triangles,
 the dog's block and 3 neighbours whole, 16 blocks as skyline, shells not yet built.
@@ -97,8 +97,8 @@ when a new mesh is uploaded. **This needs the owner's phone.**
 **In the browser: triangles, at 9 x 9, at the start corner (62,498 of 60,000).** What grows with
 the town is what is always drawn: the ground, roads, pavements, hedges, railing posts and hills are
 one mesh (8.2k triangles at 5 x 5, 10.9k at 9 x 9) and the skyline chunks within 420 m (3.7k, 8.8k).
-Done at 10:15: shadows come only from the dog's own block (bc3c8e44a): back to 57,822 at the
-same corner. Next fixes, in order: cut the always-there ground into chunks like the skyline (and
+Done at 10:15: shadows come only from the dog's own block (bc3c8e44a): the whole 9 x 9 run then
+stays inside, worst 59,592 (408 to spare): 9 x 9 is the ceiling of this method as it stands. Next fixes, in order: cut the always-there ground into chunks like the skyline (and
 drop the far ones), lower SKY_FAR to 300 m, merge the dog's 35 parts (9k triangles, 35 calls). Natively, before any of that:
 1. **Frame time, from one merged skyline mesh**: rebuilt in one step it took 10 ms (5 x 5), 29 ms
    (7 x 7), 42 ms (9 x 9) natively. Fixed: chunks of 3 x 3 blocks, each rebuilt alone when its
