@@ -42,21 +42,29 @@ try {
     await dbg({ move: [0.95, 0] }); await gameWait(0.6); await shot('worst-low-behind');
     await dbg({ stop: true });
   } else {
+    const only = mode === 'climb';
     await dbg({ props: [[0.7, 0.45, 0.8, -2.85, 0.225, 1.6], [0.25, 0.9, 1.4, -2.375, 0.45, 1.6], [0.25, 0.7, 0.35, -2.375, 1.25, 1.075],
       [0.25, 0.7, 0.35, -2.375, 1.25, 2.125], [0.25, 0.2, 1.4, -2.375, 1.7, 1.6], [0.18, 0.26, 0.34, -1.2, 0.13, 1.0, 0.55, 0.55, 0.6]] });
     // the quiet walk, the stick part way
-    await dbg({ dog: [-3.8, 0.02, 0.62], yaw: -1.5708, move: [0.4, 0], shot: { yaw_off: 1.75, boom: 1.6, h: 0.5, look_h: 0.33, fov: 44 } });
-    await gameWait(1.6); await shot('quiet-walk');
-    // a crate, a sill, the window: the stick held forward, no button
-    await dbg({ dog: [-3.95, 0.02, 1.6], yaw: -1.5708, move: [0.9, 0], shot: { yaw_off: 1.95, boom: 2.3, h: 1.0, look_h: 0.75, fov: 52 } });
-    await gameWait(0, (st) => st.dog.pos[1] > 0.4 && st.dog.pos[1] < 0.5 && !st.dog.hopping && st.dog.step_hops >= 1, 40000);
-    await dbg({ stop: true }); await gameWait(0.35); await shot('on-crate');
-    await dbg({ move: [0.9, 0], catchup: 1 });
-    await gameWait(0, (st) => st.dog.pos[1] > 0.85 && !st.dog.hopping, 60000);
-    await dbg({ stop: true }); await shot('on-sill');
-    await dbg({ move: [0.9, 0], catchup: 4 });
-    await gameWait(0, (st) => st.dog.pos[0] > -2.0 && st.dog.pos[1] < 0.05, 40000);
-    await dbg({ stop: true, shot: { yaw_off: 0.6, boom: 2.0, h: 1.1, look_h: 0.5, fov: 52 } }); await gameWait(0.15); await shot('in-the-window');
+    if (!only) {
+      await dbg({ dog: [-3.8, 0.02, 0.62], yaw: -1.5708, move: [0.4, 0], shot: { yaw_off: 1.75, boom: 1.6, h: 0.5, look_h: 0.33, fov: 44 } });
+      await gameWait(1.6); await shot('quiet-walk');
+    }
+    // a crate, a sill, the window: the stick held forward, no button. The stick is let go
+    // while she is in the air, so she lands and stands (seen from the room's open side)
+    const side = { yaw_off: -1.85, boom: 2.2, h: 1.05, look_h: 0.8, fov: 52 };
+    await dbg({ dog: [-3.95, 0.02, 1.6], yaw: -1.5708, move: [0.9, 0], shot: side, catchup: 2 });
+    await gameWait(0, (st) => st.dog.step_hops >= 1 && st.dog.hopping, 60000);
+    await dbg({ stop: true });
+    await gameWait(0, (st) => !st.dog.hopping && st.dog.on_floor, 30000); await gameWait(0.3); await shot('on-crate');
+    await dbg({ move: [0.9, 0] });
+    await gameWait(0, (st) => st.dog.step_hops >= 2 && st.dog.hopping, 60000);
+    await dbg({ stop: true });
+    await gameWait(0, (st) => !st.dog.hopping && st.dog.on_floor, 30000); await gameWait(0.3); await shot('on-sill');
+    await dbg({ move: [0.9, 0], catchup: 4, shot: { yaw_off: -1.1, boom: 2.3, h: 1.1, look_h: 0.5, fov: 54 } });
+    await gameWait(0, (st) => st.dog.pos[0] > -2.0 && st.dog.pos[1] < 0.05 && st.dog.on_floor, 40000);
+    await dbg({ stop: true }); await gameWait(0.1); await shot('in-the-window');
+    if (!only) {
     // the hello and the play bow, toward a cat-sized block
     await dbg({ dog: [-1.78, 0.02, 1.0], yaw: -1.5708, stop: true, shot: { yaw_off: 2.0, boom: 1.5, h: 0.5, look_h: 0.33, fov: 44 } });
     await gameWait(0.4);
@@ -66,6 +74,7 @@ try {
     await dbg({ bun: [3.27, 0.78, -0.1], dog: [3.84, 0.02, -0.1], yaw: 1.5708, stop: true, shot: { yaw_off: 1.35, boom: 1.7, h: 0.85, look_h: 0.62, fov: 46 } });
     await gameWait(0.4);
     await dbg({ paws_up: true }); await gameWait(0.5); await shot('paws-up');
+    }
   }
   if (logs.length) console.log('errors', logs.slice(0, 4));
 } finally { await browser.close(); }
