@@ -34,7 +34,7 @@ DONE (a commit each):
   here too), and a KIND one: her glove dropped inside the gate, brought to her basket ("My glove!",
   friendship up). Grab with nothing in reach does the thing in front of the dog. She answers ("Tut tut",
   "Ha ha, you", "Oh!") from where she is, only if she was looking; the cat turns its head to each.
-- 8 THE PANEL: beside the book (x 80, y 64 at 844 x 390), words 18 px, title 14 px, hearts 8.4 (were 4.2),
+- 8 THE PANEL: under the book (x 14, y 128 to 208 at 844 x 390; beside it the town draws its eye), words 18 px, title 14 px, hearts 8.4 (were 4.2),
   faces 11; clear of the stick and the middle.
 - THE CAST CAT IS WORN (22:00): `biscuit-cast-dec04` merged at "CAT READY" (4a790ccbe); `story/cast_adapter.gd`
   is the ONE file that drives it from the story cat's modes (coat 1, black and white; shadow "blob" for the

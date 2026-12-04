@@ -1,6 +1,6 @@
 extends "res://street/street_ui.gd"
 ## The street's controls, paw prints and book (unchanged), plus THE STORY'S
-## PANEL (STORY lane): quiet, top left beside the book, big enough to read on a phone. One line says
+## PANEL (STORY lane): quiet, top left under the book, big enough to read on a phone. One line says
 ## the mission in a few words; under it, each resident met with a face and three
 ## hearts (friendship: none filled = stranger, one = knows you, two = friend,
 ## three = best friend). A heart that has just filled pulses. No numbers.
@@ -25,16 +25,17 @@ func _on_draw() -> void:
 		_draw_panel()
 
 ## Readable on a phone (844 x 390): the words 18 px (their capitals about 13 px tall),
-## the title 14 px, hearts twice the old size; BESIDE the book at the top left, so it
-## is clear of the stick below and never over the middle of the view.
+## the title 14 px, hearts twice the old size; UNDER the book at the top left, clear of
+## the stick below, of the town's eye beside the book, and of the middle of the view.
 const PANEL_FS := 18
 const PANEL_TITLE_FS := 14
 const HEART := 8.4
 func _draw_panel() -> void:
 	var f := ThemeDB.fallback_font
 	var fs := int(PANEL_FS * u)
-	var x := book_rect.end.x + 10.0 * u
-	var y := book_rect.position.y
+	# under the book (beside it the town draws the "nobody sees you" eye): it ends 20 px over the stick
+	var x := book_rect.position.x
+	var y := book_rect.end.y + 8.0 * u
 	if canvas.get_viewport_rect().size.y < 360.0 * u:
 		_draw_panel_compact(f, x, y)
 		return
