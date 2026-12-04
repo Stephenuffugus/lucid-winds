@@ -61,8 +61,8 @@ const BASKET := Vector3(-2.0, 0.0, -3.7)          # her basket by the step: brin
 const FISH := Vector3(-4.6, 0.0, 11.3)            # the fish parcel on a doorstep opposite
 const SAUCER := Vector3(-0.42, 0.0, -3.62)        # the cat's saucer by the step
 const SMALL_PLATE := Vector3(-1.55, 0.14, -3.62)  # turn three: the small plate on the step
-const DOG_START := Vector3(1.0, 0.02, -0.2)      # in her front garden: her window, her step and the cat in one look
-const DOG_YAW := -0.3
+const DOG_START := Vector3(1.6, 0.02, -0.2)      # in her front garden: her at her table through the window, the cat on its wall
+const DOG_YAW := -0.06
 
 const C_WALL := Color(0.9, 0.84, 0.72)           # her cottage: cream render
 const C_WALL2 := Color(0.82, 0.74, 0.6)
@@ -741,7 +741,7 @@ func _process(dt: float) -> void:
 			guide_hover.rotation.y = atan2(to.x, to.z)
 	door_open = move_toward(door_open, door_want, dt * 1.6)
 	if door:
-		door.rotation.y = -door_open * 1.45
+		door.rotation.y = door_open * 1.45      # swings into her room
 	if flap and flap_open:
 		flap_swing = move_toward(flap_swing, 0.0, dt * 2.0)
 		flap.rotation.x = sin(flap_swing * 14.0) * flap_swing * 0.9
