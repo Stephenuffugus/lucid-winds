@@ -22,7 +22,7 @@ func _ready() -> void:
 	var cases := ["speeds", "one_mouth", "loaf_gap_blocked", "loaf_gap_turned", "empty_gap", "platter_gap", "sausages_dangle",
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
-		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share"]
+		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -59,6 +59,7 @@ func _ready() -> void:
 			"eyes_mouth": r = await case_eyes_mouth()
 			"front_portrait": r = await case_front_portrait()
 			"dog_share": r = await case_dog_share()
+			"controls_clear": r = await case_controls_clear()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -1013,3 +1014,71 @@ func case_dog_share() -> Dictionary:
 	var ok_body: bool = g.dog.body.tris <= 9000 and mi != null and mi.mesh.get_surface_count() == 1
 	ok = ok and ok_body
 	return {"pass": ok, "dog_tris": g.dog.body.tris, "dog_surfaces": mi.mesh.get_surface_count() if mi else -1, "stand_h": stand["h"], "stand_box": stand["box"], "sprint_h_min": snappedf(lo, 0.001), "sprint_mode": mode, "sprint_speed": spd, "kitchen_lap_frames": lap_f, "lens_inside_furniture": inside}
+
+## The light controls on three phones on their side (844 x 390, 667 x 375,
+## 568 x 320): every button whole on screen (Sit too), every touch area at least
+## 48 px across, no two touch areas overlapping, and none of them (nor the stick)
+## over the dog standing still or running, as drawn through the live camera.
+func case_controls_clear() -> Dictionary:
+	var ground := StaticBody3D.new()
+	ground.collision_layer = Mk.L_WORLD
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = Vector3(400, 1, 400)
+	cs.shape = bx
+	ground.add_child(cs)
+	ground.position = Vector3(0, -50.5, 0)
+	g.add_child(ground)
+	g.cam.opening = false
+	await place(Vector3(0, -49.98, 0), 0.0)
+	g.cam.idle_t = 10.0
+	await frames(240)
+	var sizes := [Vector2(844, 390), Vector2(667, 375), Vector2(568, 320)]
+	var boxes := []
+	for sz in sizes:
+		boxes.append(g.dog.screen_box({"w": sz.x, "h": sz.y}))
+	# and at a run
+	Input.action_press("sprint")
+	for i in 150:
+		stick(g.dog.forward(), 1.0)
+		await frames(1)
+	var run_boxes := []
+	for sz in sizes:
+		run_boxes.append(g.dog.screen_box({"w": sz.x, "h": sz.y}))
+	_release_all()
+	ground.queue_free()
+	var out := {}
+	var ok := true
+	for k in sizes.size():
+		var sz: Vector2 = sizes[k]
+		var L: Dictionary = g.ui.layout_for(sz.x, sz.y)
+		var bad := []
+		var hits := {}
+		for id in L["buttons"]:
+			var c: Vector2 = L["buttons"][id][0]
+			var r: float = L["buttons"][id][1]
+			var hr := maxf(r + 8.0, 26.0)
+			hits[id] = [c, hr]
+			if c.x - r < 0 or c.y - r < 0 or c.x + r > sz.x or c.y + r > sz.y:
+				bad.append(id + " off screen")
+			if hr * 2.0 < 48.0:
+				bad.append(id + " small")
+		var ids: Array = hits.keys()
+		for a in ids.size():
+			for b in range(a + 1, ids.size()):
+				var ha: Array = hits[ids[a]]
+				var hb: Array = hits[ids[b]]
+				if (ha[0] as Vector2).distance_to(hb[0]) < float(ha[1]) + float(hb[1]):
+					bad.append(ids[a] + "/" + ids[b] + " overlap")
+		hits["stick"] = [L["stick"], float(L["stick_r"])]
+		for bb in [boxes[k], run_boxes[k]]:
+			var bxr := Rect2(bb["box"][0], bb["box"][1], bb["box"][2], bb["box"][3])
+			for id in hits:
+				var c2: Vector2 = hits[id][0]
+				var near := Vector2(clampf(c2.x, bxr.position.x, bxr.end.x), clampf(c2.y, bxr.position.y, bxr.end.y))
+				if near.distance_to(c2) < float(hits[id][1]):
+					bad.append(id + " over the dog")
+		out["%dx%d" % [sz.x, sz.y]] = {"bad": bad, "dog": boxes[k]["box"], "dog_run": run_boxes[k]["box"], "sit": [L["buttons"]["sit"][0].x, L["buttons"]["sit"][0].y]}
+		ok = ok and bad.is_empty()
+	out["pass"] = ok
+	return out
