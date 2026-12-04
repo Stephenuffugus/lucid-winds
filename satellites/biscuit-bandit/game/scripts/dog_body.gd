@@ -295,7 +295,7 @@ func _ready() -> void:
 	m.vertex_color_is_srgb = true
 	m.roughness = 0.9
 	m.rim_enabled = true
-	m.rim = 0.25
+	m.rim = 0.12
 	m.rim_tint = 0.5
 	am.surface_set_material(0, m)
 	_mat = m

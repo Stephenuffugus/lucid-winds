@@ -180,13 +180,13 @@ func _process(dt: float) -> void:
 
 # ---------------------------------------------------------------- drawing
 # Light controls (4 Dec afternoon): thin pale outlines round a soft see-through
-# fill, so the game shows through, with a faint dark halo so they still read on
-# a bright wall. Every shape the controls and the goal tracker draw goes into ONE
+# fill (a dark tint at 20 %, so the game shows through and a pale icon still
+# reads over a white road line), with a dark halo outside the outline. Every shape the controls and the goal tracker draw goes into ONE
 # triangle array (one draw call); the labels follow as one run of text. The
 # buttons' shapes are kept and only rebuilt when something on them changes.
-const C_FILL := Color(1.0, 0.97, 0.9, 0.13)
+const C_FILL := Color(0.1, 0.08, 0.06, 0.2)
 const C_LINE := Color(1.0, 0.96, 0.88, 0.8)
-const C_HALO := Color(0.06, 0.04, 0.03, 0.22)
+const C_HALO := Color(0.06, 0.04, 0.03, 0.34)
 const C_ICON := Color(1.0, 0.97, 0.9, 0.95)
 const C_DOWN := Color(1.0, 0.85, 0.5, 0.4)
 var _kp := PackedVector2Array()
@@ -373,7 +373,7 @@ func _pill(c: Vector2, hw: float, hh: float, col: Color, filled: bool) -> void:
 
 func _draw_stick() -> void:
 	var o := stick_origin
-	_k_disc(o, stick_r, Color(1.0, 0.97, 0.9, 0.06), 36)
+	_k_disc(o, stick_r, Color(0.1, 0.08, 0.06, 0.1), 36)
 	_k_ring(o, stick_r + 1.5 * u, 2.0 * u, C_HALO, 40)
 	_k_ring(o, stick_r, 1.5 * u, Color(C_LINE, 0.6), 40)
 	var k := stick_pos
@@ -408,45 +408,49 @@ func _draw_button(id: String) -> void:
 	_k_disc(c, r, face, 28)
 	_k_ring(c, r + 1.6 * u, 2.0 * u, C_HALO, 36)
 	_k_ring(c, r, 1.6 * u, line, 36)
-	var ic := c + Vector2(0, -6 * u) * (r / 36.0)
+	var ic0 := c + Vector2(0, -6 * u) * (r / 36.0)
 	var s := r / 40.0
 	var w := 2.4 * u
 	var k := u * s
-	match id:
-		"grab":
-			if carrying:
-				# down arrow onto a line: put down
-				_k_line(ic + Vector2(0, -15) * k, ic + Vector2(0, 7) * k, w, C_ICON)
-				_k_poly(PackedVector2Array([ic + Vector2(-9, -1) * k, ic + Vector2(0, 8) * k, ic + Vector2(9, -1) * k]), w, C_ICON)
-				_k_line(ic + Vector2(-15, 14) * k, ic + Vector2(15, 14) * k, w, C_ICON)
-			else:
-				# a bone outline: something to carry
-				_k_line(ic + Vector2(-11, -2.5) * k, ic + Vector2(11, -2.5) * k, w, C_ICON)
-				_k_line(ic + Vector2(-11, 2.5) * k, ic + Vector2(11, 2.5) * k, w, C_ICON)
-				for sx in [-1.0, 1.0]:
-					_k_arc(ic + Vector2(14 * sx, -4.5) * k, 4.6 * k, 0.0, TAU, w * 0.9, C_ICON, 12)
-					_k_arc(ic + Vector2(14 * sx, 4.5) * k, 4.6 * k, 0.0, TAU, w * 0.9, C_ICON, 12)
-		"jump":
-			_k_line(ic + Vector2(0, 11) * k, ic + Vector2(0, -13) * k, w, C_ICON)
-			_k_poly(PackedVector2Array([ic + Vector2(-9, -3) * k, ic + Vector2(0, -13) * k, ic + Vector2(9, -3) * k]), w, C_ICON)
-			_k_line(ic + Vector2(-13, 14) * k, ic + Vector2(13, 14) * k, w * 0.8, C_ICON)
-		"bark":
-			_k_disc(ic + Vector2(-12, 0) * k, 4.0 * k, C_ICON, 10)
-			for i in 3:
-				_k_arc(ic + Vector2(-12, 0) * k, (9 + i * 7) * k, -0.8, 0.8, w * 0.8, C_ICON, 8)
-		"run":
-			for i in 3:
-				var yy := -8.0 + i * 8.0
-				_k_line(ic + Vector2(-15.0 + i * 3.0, yy) * k, ic + Vector2(1.0, yy) * k, w * 0.8, C_ICON)
-			_k_poly(PackedVector2Array([ic + Vector2(6, -10) * k, ic + Vector2(15, 0) * k, ic + Vector2(6, 10) * k]), w, C_ICON)
-		"sit":
-			_k_arc(ic + Vector2(0, 2) * k, 11 * k, PI, TAU, w, C_ICON, 12)
-			_k_line(ic + Vector2(-15, 10) * k, ic + Vector2(15, 10) * k, w, C_ICON)
-		"turn":
-			_k_arc(ic, 13 * k, -2.6, 1.9, w, C_ICON, 16)
-			var tip := ic + Vector2(cos(1.9), sin(1.9)) * 13 * k
-			_k_poly(PackedVector2Array([tip + Vector2(-8, -4) * k, tip, tip + Vector2(2, -9) * k]), w, C_ICON)
-			_k_line(ic + Vector2(-5, -5) * k, ic + Vector2(5, 5) * k, 4.0 * k, C_HOT)
+	# the icon twice: a dark shadow 1 px down, then the pale icon (one draw call still)
+	for pass_i in 2:
+		var col := Color(0.05, 0.03, 0.02, 0.55) if pass_i == 0 else C_ICON
+		var ic := ic0 + (Vector2(0, 1.2) * u if pass_i == 0 else Vector2.ZERO)
+		match id:
+			"grab":
+				if carrying:
+					# down arrow onto a line: put down
+					_k_line(ic + Vector2(0, -15) * k, ic + Vector2(0, 7) * k, w, col)
+					_k_poly(PackedVector2Array([ic + Vector2(-9, -1) * k, ic + Vector2(0, 8) * k, ic + Vector2(9, -1) * k]), w, col)
+					_k_line(ic + Vector2(-15, 14) * k, ic + Vector2(15, 14) * k, w, col)
+				else:
+					# a bone outline: something to carry
+					_k_line(ic + Vector2(-11, -2.5) * k, ic + Vector2(11, -2.5) * k, w, col)
+					_k_line(ic + Vector2(-11, 2.5) * k, ic + Vector2(11, 2.5) * k, w, col)
+					for sx in [-1.0, 1.0]:
+						_k_arc(ic + Vector2(14 * sx, -4.5) * k, 4.6 * k, 0.0, TAU, w * 0.9, col, 12)
+						_k_arc(ic + Vector2(14 * sx, 4.5) * k, 4.6 * k, 0.0, TAU, w * 0.9, col, 12)
+			"jump":
+				_k_line(ic + Vector2(0, 11) * k, ic + Vector2(0, -13) * k, w, col)
+				_k_poly(PackedVector2Array([ic + Vector2(-9, -3) * k, ic + Vector2(0, -13) * k, ic + Vector2(9, -3) * k]), w, col)
+				_k_line(ic + Vector2(-13, 14) * k, ic + Vector2(13, 14) * k, w * 0.8, col)
+			"bark":
+				_k_disc(ic + Vector2(-12, 0) * k, 4.0 * k, col, 10)
+				for i in 3:
+					_k_arc(ic + Vector2(-12, 0) * k, (9 + i * 7) * k, -0.8, 0.8, w * 0.8, col, 8)
+			"run":
+				for i in 3:
+					var yy := -8.0 + i * 8.0
+					_k_line(ic + Vector2(-15.0 + i * 3.0, yy) * k, ic + Vector2(1.0, yy) * k, w * 0.8, col)
+				_k_poly(PackedVector2Array([ic + Vector2(6, -10) * k, ic + Vector2(15, 0) * k, ic + Vector2(6, 10) * k]), w, col)
+			"sit":
+				_k_arc(ic + Vector2(0, 2) * k, 11 * k, PI, TAU, w, col, 12)
+				_k_line(ic + Vector2(-15, 10) * k, ic + Vector2(15, 10) * k, w, col)
+			"turn":
+				_k_arc(ic, 13 * k, -2.6, 1.9, w, col, 16)
+				var tip := ic + Vector2(cos(1.9), sin(1.9)) * 13 * k
+				_k_poly(PackedVector2Array([tip + Vector2(-8, -4) * k, tip, tip + Vector2(2, -9) * k]), w, col)
+				_k_line(ic + Vector2(-5, -5) * k, ic + Vector2(5, 5) * k, 4.0 * k, C_HOT)
 	var label: String = {"grab": "Drop" if carrying else "Grab", "jump": "Jump", "bark": "Bark", "run": "Run", "sit": "Sit", "turn": "Turn"}[id]
 	var fs := int(12 * u)
 	var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
