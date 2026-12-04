@@ -841,7 +841,7 @@
   .grid > h3.sws-split:first-child{border-top:0;margin-top:4px;padding-top:0}
   .grid > h3.sws-split{grid-column:1/-1;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);
     font:600 1.02rem var(--disp);color:var(--cream);letter-spacing:.005em;text-transform:none}
-  .sws-dev > .sws-hid, #sws-classics > .sws-hid{display:none}
+  .sws-dev > .sws-hid, #sws-classics > .sws-hid, #sws-kind-grid > .sws-hid{display:none}
   .sws-showall{display:block;width:100%;min-height:52px;margin:12px 0 4px;padding:12px;border-radius:12px;
     background:transparent;border:1px solid var(--line);color:var(--leaf);font:inherit;font-weight:700;cursor:pointer}
   .sws-showall:hover,.sws-showall:focus-visible{border-color:var(--leaf)}
@@ -879,6 +879,9 @@
   #sws-kind .sws-kinds .vchip{font-family:var(--disp)}
   #sws-kind .sws-kinds .vchip small{font-family:'Nunito',sans-serif}
   #sws-kind-grid[hidden]{display:none}
+  /* an open kind on a phone: its "In development" heading speaks for the group;
+     on a 100 px card the badge broke onto two lines and covered the picture */
+  @media (max-width:719px){ #sws-kind-grid .badge.beta{display:none} }
   #sws-kind-grid{margin:4px 0 6px}
   .sws-st-grid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
   @media (min-width:720px){ .sws-st-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
@@ -976,8 +979,8 @@
          iPhone Safari never focuses a readonly input, so the keyboard never came; many Android keyboards needed a second
          tap. The autofill attributes below are the whole defence now; portal/dev/probe-search-typing.mjs holds the law. -->
     <input id="fg-search" type="search" name="game-search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" inputmode="search" enterkeyhint="search" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" aria-label="Search games"
-      placeholder="Search a title, a type, or a classic you know: Peggle, Wordle, Mahjong…">
-    <script>(function(){var i=document.getElementById('fg-search');if(i&&window.innerWidth<600)i.placeholder='Search, or try Peggle, Wordle…';})();</script>
+      placeholder="Search a title or a kind of game: ball and pegs, word guess, mahjong…">
+    <script>(function(){var i=document.getElementById('fg-search');if(i&&window.innerWidth<600)i.placeholder='Search, or try ball and pegs…';})();</script>
     <!-- 2026-09-02 (Stephen: "every time i go to search it suggests my email and
          password ... have it pop up some suggestions, sudoku, something new"):
          a chip row so a player rarely has to type into the box at all. Three
@@ -1093,7 +1096,7 @@
       <button id="cat-back" type="button">&#8249; Storefront</button>
       <h2 class="arcade-h" id="everything-h">Everything <span>all 180, A to Z</span></h2>
     </div>
-    <input id="gsearch" type="search" name="catalog-search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" inputmode="search" enterkeyhint="search" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" aria-label="Search the catalog" placeholder="Search the games. Try Scrabble, Peggle, Wordle, Mahjong…">
+    <input id="gsearch" type="search" name="catalog-search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" inputmode="search" enterkeyhint="search" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" aria-label="Search the catalog" placeholder="Search the games. Try word guess, ball and pegs, mahjong…">
     <div class="tabs" id="tabs"></div>
     <div class="vibes" id="vibes"></div>
     <div class="grid" id="garden"></div>
@@ -1396,7 +1399,10 @@ var FEATURED = [
   // a Claude vision model + judge call per round (real per-play API cost).
   // Lowered sunbeam yield to respect compute; positioned as PREMIUM to
   // signal that this one's structurally different from the free nodes.
-  {nm:"HUNCH", ds:"A drawing duel against Claude, the studio's premium flagship.", cat:"creative", url:"/satellites/hunch/?v=20260818a", ic:"🎨", premium:true, thumb:"/portal-assets/thumbs/hunch.png"},
+  // 4 Dec 2026: nothing in it costs the player money or needs a membership
+  // (on the web its ad hooks are stubs that always say yes, Pro is never set,
+  // coins are earned in play), so the shelves show no PREMIUM badge on it.
+  {nm:"HUNCH", ds:"Draw the word before the clock runs out and see if the computer can guess it. A new round every day.", cat:"creative", url:"/satellites/hunch/?v=20260818a", ic:"🎨", premium:true, thumb:"/portal-assets/thumbs/hunch.png"},
   // Shell Shuffle: cozy cup-shuffle timing game, PWA-ready. Daily streak
   // retention, 70 cup + 21 ball cosmetics, all client-side. Earn rate
   // calibrated: 3/win + 5/daily yields ~23-41 per casual session.
@@ -1438,7 +1444,7 @@ var FEATURED = [
   // Picnic Panic: Galaga remake, vendored same-origin (Jul 02) so its sunbeam
   // earns (run_end -> capped daily) reach the vault. Its own 🍯 nectar economy
   // stays game-local via PicnicPanicStorage (localStorage). No own music (SFX).
-  {nm:"Picnic Panic", ds:"Garden Galaga where your snapdragon defends the picnic from diving swarms.", cat:"action", url:"/satellites/picnic-panic/", ic:"🌼", thumb:"/portal-assets/thumbs/picnic-panic.png"},
+  {nm:"Picnic Panic", ds:"A garden space shooter where your snapdragon defends the picnic from diving swarms.", cat:"action", url:"/satellites/picnic-panic/", ic:"🌼", thumb:"/portal-assets/thumbs/picnic-panic.png"},
   // Pollen Panic: maze-chase (Pac-Man genre), vendored same-origin (Jul 02) so its
   // sunbeam earns (gameOver -> capped daily) reach the vault. Own 🌸 petal economy
   // stays game-local (localStorage). SFX only, no music.
@@ -1573,7 +1579,7 @@ var FEATURED = [
   {nm:"Sled Vine", ds:"Draw a hillside with glowing ink and ride your seed sled down it through rings to the goal flower.", cat:"action", url:"/satellites/sled-vine/", ic:"🛷", thumb:"/portal-assets/thumbs/sled-vine.jpg"},
   {nm:"Spore Drift", ds:"Tap to breathe out a little of yourself and drift the still water, drinking every mote smaller than you.", cat:"action", url:"/satellites/spore-drift/", ic:"🫧", thumb:"/portal-assets/thumbs/spore-drift.jpg"},
   {nm:"Bridgevine", ds:"Grow a living vine bridge that sags and swings under honest weight, and crystallize struts with dew.", cat:"puzzle", url:"/satellites/bridgevine/", ic:"🌉", thumb:"/portal-assets/thumbs/bridgevine.jpg"},
-  {nm:"Bramble Court", ds:"A three by three card duel in the old Triple Triad tradition where the soil itself takes sides.", cat:"card", url:"/satellites/bramble-court/", ic:"🃏", thumb:"/portal-assets/thumbs/bramble-court.jpg"},
+  {nm:"Bramble Court", ds:"Play cards on a three by three board, beat a neighbour's edge to flip it, and watch the soil take sides.", cat:"card", url:"/satellites/bramble-court/", ic:"🃏", thumb:"/portal-assets/thumbs/bramble-court.jpg"},
   {nm:"Nova Bloom", ds:"A twin stick starfield where every enemy you clear plants a flower that charges your Bloom Bomb.", cat:"action", url:"/satellites/nova-bloom/", ic:"💥", thumb:"/portal-assets/thumbs/nova-bloom.jpg"},
   {nm:"Orb Orchard", ds:"Run a tiny world that curls beneath your feet, ringing patches of dew to burst them into sunbeads.", cat:"action", url:"/satellites/orb-orchard/", ic:"🔮", thumb:"/portal-assets/thumbs/orb-orchard.jpg"},
   // Second-wave bench (Jul 11) — eight classics rebuilt, all probe-verified
@@ -1683,7 +1689,7 @@ var GAMES = [
  ["seedsow","Mancala","board","Mancala: sow seeds, capture into your store."],
  ["vinecross","Five in a Row","board","Get five in a row before the computer."],
  ["livingstones","Go (Living Stones)","board","Go: 24 puzzles + full MCTS play."],
- ["trellis","Word Trellis","word","Build words on a 15×15 board against the computer, our botanical take on Scrabble."],
+ ["trellis","Word Trellis","word","Build crossing words on a 15×15 board against the computer, with bonus squares."],
  ["pollen","Master Pollinator","board","Engine builder: collect pollen, race to 15 Growth."],
  ["set","Three Sisters","pattern","Tap 3 cards where each trait is all-same or all-different."],
  ["stopten","Stop at Ten","pattern","Start the clock and stop it at exactly ten seconds."],
@@ -1834,8 +1840,18 @@ function card(g, isFeat){
   var badge = hub ? '<span class="badge">HUB · 66 games</span>'
             : (soon ? '<span class="badge soon">COMING SOON</span>'
             : ((beta || devmark) ? '<span class="badge beta">IN DEVELOPMENT</span>'
-            : (isFeat ? (g.premium ? '<span class="badge premium">PREMIUM</span>' : '')
+            : (isFeat ? ((g.premium && !shOf) ? '<span class="badge premium">PREMIUM</span>' : '')
                       : (extUrl ? '' : (wip ? '<span class="badge wip">WIP</span>' : '')))));
+  /* shelves flag: no PREMIUM badge (4 Dec 2026). Only HUNCH's row is premium and
+     nothing in it costs money or needs a membership; a badge that a player reads
+     as "pay" must mean pay. Without the flag the row still shows it. */
+  /* shelves flag: the SHELF decides the badge, not the row's own beta mark (4 Dec
+     2026: Abduct a Chameleon sat on the In development shelf with no badge because
+     its row is open, while its 3D twin's row is beta). Every card on the In
+     development shelf says so, coming soon ones too; a badge only, the tester
+     gate still follows the row. Ready cards were cleared above. */
+  /* (a found card in search says its shelf in words under its name: no second label there) */
+  if(shOf === 'dev' && !hub && !window._swsShowShelf) badge = '<span class="badge beta">IN DEVELOPMENT</span>';
   var shot;
   // Cache-bust stamp — thumbnails/screenshots are served 1-year-immutable, so
   // bump this when the image files change (2026-07-19: Acorn Drop card art).
@@ -2103,6 +2119,17 @@ function swsAllRows(){
   return FEATURED.map(function(g){ return {g:g, feat:true}; })
     .concat(GAMES.map(function(g){ return {g:g, feat:false}; }));
 }
+/* shelves flag: a row whose kind is in no chip gets one here (4 Dec 2026: Tofu
+   said "platformer", which no kind holds, so no chip showed it). Keyed by slug,
+   applied once the shelves are in, so the page without the flag is untouched.
+   When the flag becomes the page, write the kind into the row and empty this. */
+var SWS_KIND_FIX = { 'tofu':'action' };
+function swsFixKinds(){
+  swsAllRows().forEach(function(it){
+    var k = SWS_KIND_FIX[swsSlugOf(it.g, it.feat)]; if(!k) return;
+    if(it.feat) it.g.cat = k; else it.g[2] = k;
+  });
+}
 function swsShelvesBoot(){
   var box = document.getElementById('sws-sh');
   if(!box){
@@ -2132,6 +2159,7 @@ function swsShelvesBoot(){
             if(k === 'classics') SWS_CLASSIC[s] = true; } });
         });
         SWS_SHELF = map;
+        swsFixKinds();
         swsPaintShelves(box);
         swsPaintBackRoom();
         if(window._swsFam) _swsFam();
@@ -2196,6 +2224,43 @@ function swsPaintShelves(box){
   var rt = 0;
   window.addEventListener('resize', function(){ clearTimeout(rt); rt = setTimeout(fit, 150); });
 }
+/* an open kind, the shelves' own fold (4 Dec 2026): every Ready card shows, then
+   the first two rows of In development and "Show all N" for the rest (N = this
+   kind's In development games). The dev cards are the last devN cards. */
+function swsKindFold(grid, devN){
+  var cards = [].filter.call(grid.children, function(c){ return c.tagName !== 'H3'; });
+  var dev = devN ? cards.slice(cards.length - devN) : [], open = false, btn = null;
+  function fit(){
+    var tops = [];
+    for(var i = 0; i < dev.length; i++) dev[i].classList.remove('sws-hid');
+    if(open) return 0;
+    var hid = 0, rowOf = [];   /* measure every card first, then hide: one layout */
+    for(var j = 0; j < dev.length; j++){
+      var t = dev[j].offsetTop, r = -1;
+      for(var q = 0; q < tops.length; q++) if(Math.abs(tops[q] - t) <= 4){ r = q; break; }
+      if(r < 0){ tops.push(t); r = tops.length - 1; }
+      rowOf.push(r);
+    }
+    for(var k = 0; k < dev.length; k++) if(rowOf[k] >= 2){ dev[k].classList.add('sws-hid'); hid++; }
+    return hid;
+  }
+  if(!fit()) return;   /* two rows hold them all: nothing to show more of */
+  btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'sws-showall'; btn.id = 'sws-kind-all';
+  btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'sws-kind-grid');
+  btn.textContent = 'Show all ' + devN;
+  grid.parentNode.insertBefore(btn, grid.nextSibling);
+  btn.addEventListener('click', function(){
+    open = !open; fit(); _lwLazyBoot();
+    btn.textContent = open ? 'Show fewer' : 'Show all ' + devN;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if(!open){ var h = grid.querySelector('h3.sws-split:last-of-type') || grid; if(h.scrollIntoView) h.scrollIntoView({ block:'nearest' }); }
+    try{ gtag('event', 'portal_kind_all', { open: open ? 1 : 0 }); }catch(e){}
+  });
+  grid._swsFit = fit;
+}
+window.addEventListener('resize', (function(){ var rt = 0; return function(){ clearTimeout(rt); rt = setTimeout(function(){
+  var g = document.getElementById('sws-kind-grid'); if(g && g._swsFit) g._swsFit(); }, 150); }; })());
 /* a shelf painted whole that shows one row until asked (the Classics shelf) */
 function swsFoldRow(grid, btn, total){
   if(!grid || !btn) return;
@@ -2280,8 +2345,10 @@ function swsPaintCounts(){
   if(md) md.setAttribute('content', String(md.getAttribute('content') || '').replace(/^\d+\+? free browser games/, ready + ' free browser games ready to play'));
   var h = document.getElementById('everything-h');
   if(h) h.innerHTML = 'Everything <span>' + all + ' games, ready first</span>';
+  /* the masthead says the Ready count; the browse button says what the rest are,
+     so the two numbers on the first screen add up in plain sight (4 Dec 2026) */
   var b = document.getElementById('fg-browse');
-  if(b) b.textContent = 'Browse all ' + all;
+  if(b) b.textContent = ready + ' ready, ' + (all - ready) + ' more in development: browse all ' + all;
   renderVibes();
 }
 function swsPaintUnder(){
@@ -2306,12 +2373,18 @@ function swsPaintUnder(){
     var k = b.getAttribute('data-kind'), on = b.getAttribute('aria-pressed') !== 'true';
     [].forEach.call(this.children, function(x){ x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
     var grid = document.getElementById('sws-kind-grid');
+    var oldAll = document.getElementById('sws-kind-all'); if(oldAll) oldAll.parentNode.removeChild(oldAll);
+    grid._swsFit = null;
     if(!on){ grid.hidden = true; grid.innerHTML = ''; return; }
     b.classList.add('on'); b.setAttribute('aria-pressed', 'true');
     window._swsHideKind = k; window._swsShowShelf = false;   /* every card here is this kind: no chip saying so */
     grid.hidden = false;
-    _lwPaintCards(grid, swsKindItems(k));
+    var items = swsKindItems(k);
+    /* painted whole (at most one kind's games; pictures stay lazy), then folded */
+    grid.innerHTML = items.map(function(it){ return it.split ? '<h3 class="sws-split">' + it.split + '</h3>' : card(it.g, it.feat); }).join('');
     window._swsHideKind = null;
+    swsKindFold(grid, items.filter(function(it){ return !it.split && it.sh === 'dev'; }).length);
+    _lwLazyBoot();
     try{ gtag('event', 'portal_kind', { kind:k }); }catch(err){}
   });
   /* 3. The studio */
@@ -2537,11 +2610,11 @@ var ALIASES={
   'flipbook':'flip book animator draw animation onion skin notebook',
   'fox & basket':'fox and basket hangman hang man word guess letters spelling picnic guess the word',
   'word trellis':'scrabble crossword builder',
-  'word sprout':'wordle five letter daily guess',
+  'word sprout':'wordle five letter daily guess word guess five-letter',
   'vine words':'boggle word hunt connect letters',
   'word search':'word find seek',
   'three sisters':'set card pattern matching',
-  'nectar drop':'peggle pachinko peg shooter',
+  'nectar drop':'peggle pachinko peg shooter ball and pegs',
   'spore drift':'osmos absorb',
   'berry vine':'zuma marble shooter chain',
   'jade garden':'mahjong solitaire tiles',
@@ -2581,7 +2654,7 @@ var ALIASES={
   'blobworks':'pinball table flippers greenhouse pinball',
   'petal slice':'fruit ninja slicing swipe',
   'burr blast':'angry birds sling destruction',
-  'pong arena':'pong paddle duel',
+  'pong arena':'pong paddle duel paddle and ball',
   'hues':'color match mixing daily',
   'silt':'falling sand powder toy sandbox',
   'fence off':'quoridor walls race',
@@ -2669,7 +2742,7 @@ function searchGames(qraw){
   }
   if (out.length) _lwPaintCards(document.getElementById('garden'), out);
   else document.getElementById('garden').innerHTML =
-    '<div class="fav-empty">Nothing matches that.<br>Try a classic name like Scrabble, Peggle, Wordle, Mahjong…</div>';
+    '<div class="fav-empty">Nothing matches that.<br>Try a kind of game, like word guess, ball and pegs, mahjong…</div>';
 }
 (function(){
   var si=document.getElementById('gsearch'), t=0;
@@ -2688,7 +2761,7 @@ function searchGames(qraw){
     var out=searchCore(q).out.slice(0,8);
     window._swsHideKind=null;
     if(!out.length){
-      res.innerHTML='<div class="fg-none">Nothing by that name yet. Try a classic: Peggle, Wordle, Zuma, Mahjong.</div>';
+      res.innerHTML='<div class="fg-none">Nothing by that name yet. Try a kind of game: ball and pegs, word guess, marble shooter, mahjong.</div>';
     } else {
       window._swsShowShelf=true;
       res.innerHTML=out.map(function(it){ return card(it.g, it.feat); }).join('');
@@ -2699,11 +2772,13 @@ function searchGames(qraw){
   }
   si.addEventListener('input',function(){ clearTimeout(t); var v=si.value; t=setTimeout(function(){ paint(v); },140); });
   si.addEventListener('search',function(){ paint(si.value); });
-  /* suggestion chips (2026-09-02). CLASSICS are names the ALIASES table already
-     resolves, so a chip is exactly a typed search. NEW_PICKS are the newest OPEN
+  /* suggestion chips (2026-09-02). CLASSICS are kinds of game the ALIASES table
+     resolves, so a chip is exactly a typed search. ⛔ Never another company's game
+     name on a chip, a hint or a line (4 Dec 2026): say the kind in plain words
+     ("ball and pegs", "word guess"); those names live only as hidden ALIASES. NEW_PICKS are the newest OPEN
      games by the date their folder landed (git), beta ones left out so a chip
      never dead ends on a passcode; keep this list fresh when a game goes live. */
-  var CLASSICS=['Sudoku','Mahjong','Peggle','Wordle','Tetris','Minesweeper','Solitaire','Zuma','Snake','Pong','2048','Crossword'];
+  var CLASSICS=['Sudoku','Mahjong','Ball and pegs','Word guess','Falling blocks','Minesweeper','Solitaire','Marble shooter','Snake','Paddle and ball','2048','Crossword'];
   var NEW_PICKS=['KILN','SUMI','Tomato Man','Tally','Sweet Spot','Sixfold','Letter Launch','HUNCH','Abduct a Chameleon','Sled Vine','Spore Drift','Bridgevine'];
   var chips=document.getElementById('fg-chips');
   function byName(nm){ var r=searchCore(nm).out; for(var i=0;i<r.length;i++){ if(r[i].nm.toLowerCase()===nm.toLowerCase()) return r[i]; } return r[0]||null; }
@@ -2991,7 +3066,7 @@ window._swsFam = function(){
   });
   if(SWS_SHELF) items=items.filter(function(it){ return swsShelfOf(it.g, it.feat)!=='back'; });
   host.innerHTML=items.length?shelf('Familiar favorites',
-    'our takes on Wordle, Mahjong, Scrabble, Zuma, Boggle and more', items):'';
+    'our takes on word guess, mahjong, marble shooters and more', items):'';
 };
 _swsFam();
 
