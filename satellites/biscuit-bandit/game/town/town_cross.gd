@@ -71,8 +71,7 @@ func crossing(f: int) -> PackedVector3Array:
 		out_p.append(Vector3(xr, 0, z - hw - 14.0))
 		out_p.append(Vector3(xr, 0, z - hw - 2.0))
 		out_p.append(Vector3(xn, 0, z - hw - 2.0))
-		out_p.append(Vector3(xn, 0, z + 1.7))
-		out_p.append(Vector3(xs, 0, z + 1.7))
+		out_p.append_array(TownLine.gap_inner(xn, xs, z))
 		out_p.append(Vector3(xs, 0, z + hw + 2.0))
 		out_p.append(Vector3(xr2, 0, z + hw + 2.0))
 		out_p.append(Vector3(xr2, 0, z + hw + 14.0))
@@ -107,8 +106,9 @@ func _start_leg() -> void:
 		if fn.kind == "arch":
 			pts = PackedVector3Array([Vector3(fp[0].x, 0, zl - hw - 6.0), Vector3(fp[0].x, 0, zl), Vector3(fp[3].x, 0, zl), Vector3(fp[3].x, 0, zl + hw + 6.0)])
 		else:
-			pts = PackedVector3Array([Vector3(fp[0].x - 4.0, 0, zl - hw - 2.0), Vector3(fp[0].x, 0, zl - hw - 2.0), Vector3(fp[0].x, 0, zl + 1.7),
-				Vector3(fp[3].x, 0, zl + 1.7), Vector3(fp[3].x, 0, zl + hw + 2.0), Vector3(fp[3].x + 4.0, 0, zl + hw + 2.0)])
+			pts = PackedVector3Array([Vector3(fp[0].x - 4.0, 0, zl - hw - 2.0), Vector3(fp[0].x, 0, zl - hw - 2.0)])
+			pts.append_array(TownLine.gap_inner(fp[0].x, fp[3].x, zl))
+			pts.append_array([Vector3(fp[3].x, 0, zl + hw + 2.0), Vector3(fp[3].x + 4.0, 0, zl + hw + 2.0)])
 	if p[0] == "plainwest":
 		# the plain run east to west: the north-west blocks (the sample block) are built while it is timed
 		pts = plain()

@@ -361,7 +361,7 @@ func _funnel_pace() -> void:
 					dog.move_input = dog.move_input.normalized() * 0.5
 	if in_gap and gap_cap:
 		dog.sprint_input = false
-		under = absf(dog.global_position.z - data.line_z()) > float(data.funnels[int(fa[0])].half) - 0.2
+		under = absf(dog.global_position.z - data.line_z()) > TownData.LINE_HALF - 0.85     # she ducks as she nears the boards (behind them is a deep doorway now)
 		var cap := 0.5 if under else 0.9
 		if dog.move_input.length() > cap:
 			dog.move_input = dog.move_input.normalized() * cap

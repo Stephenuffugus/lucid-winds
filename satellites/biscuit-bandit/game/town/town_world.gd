@@ -83,6 +83,13 @@ func _base(g: TownGeo) -> void:
 	_hills(g, W, E, N, Q)
 	if data.sectioned:
 		line = TownLine.build(self, data)
+		# the gap is found from across the yard: a loose board that sways and a butterfly that comes and goes
+		for k in line.cue_at.size():
+			var cue := TownGapCue.new()
+			cue.name = "GapCue%d" % k
+			cue.setup(line.cue_at[k][0], float(line.cue_at[k][1]), k * 3.7)
+			add_child.call_deferred(cue)
+			line.faces[0 if float(line.cue_at[k][1]) < 0.0 else 1].append(cue)
 		if data.train:
 			train = TownTrain.new()
 			train.setup(line, data.east_edge() + 90.0)
