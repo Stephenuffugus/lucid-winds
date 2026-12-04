@@ -26,7 +26,7 @@ func show_stamp(id: String) -> void:
 
 func _layout() -> void:
 	super()
-	book_rect = Rect2(Vector2(14, 34) * u, Vector2(56, 56) * u)
+	book_rect = Rect2(Vector2(14, 64) * u, Vector2(56, 56) * u)   # under the 48 px "In development" pill (top 2, bottom 50) with its 6 px touch margin 8 px clear
 
 func _input(ev: InputEvent) -> void:
 	var p := Vector2(-1, -1)
