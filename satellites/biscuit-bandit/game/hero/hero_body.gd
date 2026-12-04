@@ -17,11 +17,13 @@ var head_extra := Vector3.ZERO
 var jaw_open := 0.0        # part of the contract; nothing to open on this model, so unused
 # The painted eyes, measured on the rigged dog by tools/hero/find_eyes.py (pupil centres, surface
 # normals, and the coat colour in a ring round each eye), in the skeleton's frame at rest. THIS dog only.
+# Round 2 (09:00): centred between the pupil and the painted whites (the first round sat on the pupil,
+# about 1 cm toward the nose), a little smaller, a lighter coat sample (90th percentile of the ring).
 const EYES := [
-	{"c": Vector3(-0.0678, 0.6048, -0.3873), "n": Vector3(-0.535, 0.113, -0.837), "col": Color(0.718, 0.506, 0.294)},
-	{"c": Vector3(-0.1251, 0.6048, -0.3533), "n": Vector3(-0.778, 0.233, -0.583), "col": Color(0.729, 0.525, 0.31)},
+	{"c": Vector3(-0.0630, 0.6039, -0.3897), "n": Vector3(-0.535, 0.113, -0.837), "col": Color(0.788, 0.576, 0.353)},
+	{"c": Vector3(-0.1285, 0.6036, -0.3497), "n": Vector3(-0.778, 0.233, -0.583), "col": Color(0.792, 0.58, 0.365)},
 ]
-const EYE_R := 0.017
+const EYE_R := 0.015
 const LID_SHADER := """
 shader_type spatial;
 render_mode cull_back, specular_disabled;
@@ -48,7 +50,7 @@ var lid_up := 0.0
 var lid_lo := 0.0
 var blink_t := 2.5            # the body's own idle blink, when the dog sends no "blink"
 var blink_k := 0.0
-var lids_on := true
+var lids_on := false          # OFF: close up the first lids read as stickers (NOTES-hero.md, part 5)
 var _prev_yaw := 0.0
 var _have_yaw := false
 
@@ -121,7 +123,7 @@ func _make_lids(ba: Node3D, rest: Transform3D) -> void:
 		var n: Vector3 = (e["n"] as Vector3).normalized()
 		var up := (UP - n * UP.dot(n)).normalized()
 		var x := up.cross(n).normalized()
-		var b := Basis(x, up, n).scaled(Vector3(EYE_R * 1.3, EYE_R * 1.15, EYE_R * 0.32))
+		var b := Basis(x, up, n).scaled(Vector3(EYE_R * 1.15, EYE_R * 1.05, EYE_R * 0.32))
 		var xf := Transform3D(b, (e["c"] as Vector3) + n * 0.0015)
 		var mi := MeshInstance3D.new()
 		mi.mesh = sm

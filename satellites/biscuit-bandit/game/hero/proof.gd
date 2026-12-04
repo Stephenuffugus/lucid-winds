@@ -98,6 +98,8 @@ func _start(name: String, d: Dictionary) -> void:
 	info = {}
 	chs = d.get("ch", {})
 	close = d.get("close", {})
+	if d.has("lids"):
+		body.lids_on = bool(d["lids"])
 	close_cam.current = false
 	g.cam.current = true
 	g.cam.opening = false
