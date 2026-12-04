@@ -54,6 +54,34 @@ Before (same ten views, the merged head, 844 x 390, draw calls/triangles): first
 cat 30/43,178; step 54/50,304; sill 57/50,598; plate 50/48,083; away 57/52,455; worst 57/53,392;
 edge 21/34,820; yard 60/56,888 (worst).
 
+## The budget, second pass (844 x 390, the web build in headless Chrome, the engine's own counters)
+| View (same set-up before and after) | Before (merged head) | After (22:02 to 22:25 builds) |
+|---|---|---|
+| Second one, in at her window | 47 / 32,681 | 55 / 36,661 |
+| Where the dog starts | 57 / 54,671 | 68 / 52,102 (before the start moved nearer the wall) |
+| By the cat at its wall (after: the hello view, same spot) | 30 / 43,178 | 35 / 44,045 |
+| Her step, she at the door | 54 / 50,304 | 69 / 48,123 |
+| On the sill | 57 / 50,598 | 70 / 49,399 |
+| At her plate (after: paws up, the room's own camera) | 50 / 48,083 | 75 / 54,702 |
+| Away with the lunch, she at the empty plate | 57 / 52,455 | 74 / 52,674 |
+| The passage, worst angle | 57 / 53,392 | 71 / 49,476 |
+| The street's east end | 21 / 34,820 | 23 / 29,103 |
+| The dog's yard, looking back (the heaviest) | 60 / 56,888 | 81 / 55,530 |
+The 12,000 win asked was NOT met as a view-for-view drop. The budget step alone wins about 9,900 triangles a view
+(the dog's shadow 7,240, the old lady's 1,560, the cat's 1,100: mesh counts, `story/test/tri_count.tscn`); the
+second pass's additions (the small things, the cast cat, the room, the rose) spent most of it, and the draw calls
+went up 10 to 24 a view. Further wins not taken: shadows off for thin details in the main chunks (about 1,500),
+the dog's own 7,689 triangles (the DOG lane's), crossed cards for flowers (would change the picture).
+
+## What is wrong in `sheets/story-corner-2.png` (opened 22:29)
+1. From the start the cat on its wall was a speck (fixed at 22:05, nearer start and the cat worn 1.3x; not re-shot).
+2. The sausages did not show from behind (strings widened 22:12; not re-shot). 3. A shelf of jars blurred the left
+of the room camera (moved; not re-shot). 4. The tipped can is hidden behind the dog; the bell is unreadable.
+5. The pink wall close up (sill, passage) is still one flat colour. 6. Her face is pale with no features; the
+dresser behind her is a plain block. 7. The cast cat is small beside the dog in the hello. 8. Draw calls up.
+Five minutes of fun after the mission is done once? No: two or three. Each small thing answers once; nothing
+yet makes a second dig or a second ring worth it (no count, no reward, no reaction that grows).
+
 ## Asked of the DOG lane (second pass)
 1. A ROLL on her back on the lawn (one of the brief's small things; there is no verb, so it is not built).
 2. A drink pose (head down, lapping) and a dig pose (front paws going) for the small things; tonight they
