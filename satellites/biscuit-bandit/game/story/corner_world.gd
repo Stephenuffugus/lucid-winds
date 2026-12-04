@@ -1,0 +1,737 @@
+class_name CornerWorld
+extends StreetWorld
+## THE OLD LADY'S CORNER (STORY lane): about 30 by 30 m, laid by hand in code.
+## x east, z south, metres; the gardens are at y 0, the road 0.12 lower.
+## Her cottage (x -6..2, z -9..-4) has ONE real room (x -1.75..1.75, z -8.75..-4.25):
+## a table by the open side window, her chair, the plate with her lunch, a box
+## under the window inside, a dresser, the range, a back door with a cat flap.
+## The front garden with a gate and a front step; the side passage (x 2..4) with
+## a water butt under the window; the cat's wall (x 4..4.3, 1.25 m) in the sun;
+## the back garden and a hole in the wall into the dog's own yard next door; a
+## bit of the street; the houses opposite. Closed all round; never an empty horizon.
+## Every number a mission or a test needs is a constant here.
+
+const FLOOR := 0.0
+const ROAD_Y := -0.12
+const ROOM := Rect2(-1.75, -8.75, 3.5, 4.5)       # her room, inside the walls
+const COTTAGE := Rect2(-6.0, -9.0, 8.0, 5.0)
+const DOOR_X := Vector2(-1.55, -0.75)            # the front door (south wall)
+const STEP := Vector3(-1.15, 0.13, -3.72)        # the front step's top, where the cat sits and calls
+const STEP_SIZE := Vector3(1.2, 0.13, 0.56)
+const DOOR_IN := Vector3(-1.15, 0.0, -4.75)      # just inside the door
+const DOORWAY := Vector3(-1.15, 0.0, -4.12)      # where she stands to fuss over the cat
+const WIN_Z := Vector2(-6.95, -5.65)             # the side window (east wall), along z
+const SILL_Y := 0.95
+const SILL_X := Vector2(1.6, 2.3)                # the sill, inside board to outside ledge
+const WIN_TOP := 2.0
+const BOX := Rect2(0.85, -7.0, 0.9, 1.4)          # the box under the window, inside (x, z)
+const BOX_H := 0.5
+const TABLE := Rect2(-0.4, -6.9, 0.95, 1.2)
+const TABLE_H := 0.74
+const PLATE := Vector3(0.24, 0.752, -6.3)        # the big plate, on the table by the window
+const CHAIR := Vector3(-0.8, 0.0, -6.3)          # her chair (she faces the window, east)
+const CHAIR_SEAT := 0.46
+const BACK_DOOR_X := Vector2(0.8, 1.6)           # north wall
+const FLAP := Rect2(0.91, -9.0, 0.58, 0.25)      # the cat flap: x, z, width, depth
+const FLAP_H := 0.62
+const BUTT := Vector3(2.42, 0.0, -6.3)           # the water butt under the window, outside
+const BUTT_R := 0.3
+const BUTT_H := 0.56
+const PASSAGE := Rect2(2.0, -12.0, 2.0, 8.0)
+const BACK := Rect2(-7.6, -12.0, 11.6, 3.0)      # her back garden
+const CAT_WALL_X := Vector2(4.0, 4.3)
+const CAT_WALL_H := 1.25
+const SUN_SPOT := Vector3(4.15, 1.25, -0.7)      # the sunny spot on the wall
+const HOLE_Z := Vector2(-11.1, -10.3)            # the hole in the cat's wall, at the back
+const HOLE_H := 0.78
+const FRONT_WALL_Z := 2.6
+const GATE_X := Vector2(-1.65, -0.65)
+const PAVE_Z := Vector2(2.85, 5.2)
+const ROAD_ZZ := Vector2(5.2, 10.2)
+const FAR_PAVE_Z := Vector2(10.2, 12.0)
+const WEST := -7.6
+const EAST := 12.0
+const NORTH := -12.0
+const SOUTH := 12.0
+const HOME := Rect2(7.0, -6.0, 4.6, 5.4)          # the dog's own yard by its kennel: home
+const KENNEL := Vector3(9.6, 0.0, -4.6)
+const BOWL := Vector3(8.6, 0.0, -3.4)
+const WOOL := Vector3(-3.2, 0.0, -1.6)            # her ball of wool, dropped on the lawn
+const BASKET := Vector3(-2.0, 0.0, -3.7)          # her basket by the step: bring things back here
+const FISH := Vector3(-4.6, 0.0, 11.3)            # the fish parcel on a doorstep opposite
+const SAUCER := Vector3(-0.42, 0.0, -3.62)        # the cat's saucer by the step
+const SMALL_PLATE := Vector3(-1.55, 0.14, -3.62)  # turn three: the small plate on the step
+const DOG_START := Vector3(1.6, 0.02, 4.0)           # on the pavement by her gate, looking at the cottage
+const DOG_YAW := 0.32
+
+const C_WALL := Color(0.9, 0.84, 0.72)           # her cottage: cream render
+const C_WALL2 := Color(0.82, 0.74, 0.6)
+const C_ROOM := Color(0.93, 0.86, 0.7)           # inside: warm cream
+const C_FLOORB := Color(0.55, 0.38, 0.25)        # floorboards
+const C_THATCH := Color(0.5, 0.36, 0.3)
+const C_GREEN_DOOR := Color(0.22, 0.48, 0.4)
+const C_BLUE := Color(0.32, 0.45, 0.66)
+const C_STONE := Color(0.62, 0.6, 0.55)
+const C_FLAG := Color(0.58, 0.56, 0.52)
+const C_LAWN := Color(0.33, 0.5, 0.25)
+const C_RED := Color(0.78, 0.25, 0.2)
+const C_POT := Color(0.72, 0.4, 0.26)
+const C_CREAM := Color(0.96, 0.93, 0.85)
+const C_MOSS := Color(0.36, 0.46, 0.25)
+
+var window_mode := "open"        # "open" | "crack": the side window (turn two shuts it to a crack)
+var flap_open := false           # the cat flap: latched (turn one) or open
+var sash: Node3D                 # the lower sash, drawn: slides down to the crack
+var sash_cs: CollisionShape3D    # blocks the dog when cracked (L_CAM_SKIP: sight passes, the dog does not)
+var flap: Node3D                 # the flap itself, swings
+var flap_cs: CollisionShape3D    # latched: blocks the gap
+var door: Node3D                 # the front door leaf, swings open when she comes out
+var door_open := 0.0
+var door_want := 0.0
+var flap_swing := 0.0
+var room_meshes: Array[MeshInstance3D] = []
+
+func _ready() -> void:
+	table_top_mat.albedo_color = Color(1, 1, 1, 1)
+	g = StreetGeo.new(self)
+	_ground()
+	_cottage()
+	_room()
+	_front_garden()
+	_passage_and_back()
+	_cat_wall()
+	_dog_yard()
+	_street()
+	_opposite()
+	_bounds()
+	_far()
+	baked = g.finish()
+	for mi in baked:
+		if mi.name.begins_with("Baked_room"):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # her room is lit, not a dark box
+			room_meshes.append(mi)
+	_moving_parts()
+	hide_rects = {
+		"passage": Rect2(2.0, -9.0, 2.0, 4.6),
+		"back": BACK,
+		"side": Rect2(4.3, -12.0, 2.2, 6.0),
+	}
+	set_window("open")
+	set_flap(false)
+
+# ---------------------------------------------------------------- ground
+func _ground() -> void:
+	# lawns and paths at 0, the road a kerb lower, land beyond for the horizon
+	g.ground(WEST, CAT_WALL_X.x, -4.0, FRONT_WALL_Z, FLOOR, C_LAWN)
+	g.ground(WEST, CAT_WALL_X.x, NORTH, -4.0, FLOOR, Color(0.36, 0.46, 0.27))
+	g.ground(CAT_WALL_X.y, EAST, NORTH, FRONT_WALL_Z, FLOOR, Color(0.4, 0.5, 0.3))
+	g.ground(-30.0, 30.0, FRONT_WALL_Z, PAVE_Z.y, FLOOR, C_PAV)
+	g.ground(-30.0, 30.0, PAVE_Z.y + KERB, ROAD_ZZ.y - KERB, ROAD_Y, C_ROAD)
+	g.slope(Vector3(0, FLOOR, PAVE_Z.y), Vector3(0, ROAD_Y, PAVE_Z.y + KERB), 60.0, C_KERB)
+	g.slope(Vector3(0, ROAD_Y, ROAD_ZZ.y - KERB), Vector3(0, FLOOR, ROAD_ZZ.y), 60.0, C_KERB)
+	g.ground(-30.0, 30.0, ROAD_ZZ.y, 30.0, FLOOR, C_PAV)
+	g.ground(-60.0, 60.0, -60.0, NORTH, FLOOR - 0.02, Color(0.36, 0.45, 0.3), 0.3, false)
+	g.ground(-60.0, WEST, NORTH, 60.0, FLOOR - 0.02, Color(0.36, 0.45, 0.3), 0.3, false)
+	g.ground(EAST, 60.0, NORTH, 60.0, FLOOR - 0.02, Color(0.36, 0.45, 0.3), 0.3, false)
+	# the path from her gate to her step: flagstones, no two the same
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var z := FRONT_WALL_Z - 0.4
+	while z > -3.4:
+		var w := rng.randf_range(0.42, 0.6)
+		g.box(Vector3(w, 0.03, rng.randf_range(0.36, 0.48)), Vector3(-1.15 + rng.randf_range(-0.06, 0.06), 0.012, z), C_FLAG.lerp(C_STONE, rng.randf()), false, Basis(Vector3.UP, rng.randf_range(-0.12, 0.12)), "ground")
+		z -= 0.55
+	# the road's middle line, dashed
+	for x in range(-28, 30, 3):
+		g.box(Vector3(1.5, 0.01, 0.1), Vector3(x, ROAD_Y + 0.005, (ROAD_ZZ.x + ROAD_ZZ.y) * 0.5), C_LINE, false, Basis(), "ground")
+
+# ---------------------------------------------------------------- her cottage, outside
+func _cottage() -> void:
+	var x0 := COTTAGE.position.x
+	var x1 := COTTAGE.end.x
+	var z0 := COTTAGE.position.y
+	var z1 := COTTAGE.end.y
+	var H := 2.7
+	var T := 0.25
+	# the west part (the rest of the house): a solid block, render all round
+	g.box(Vector3(-2.0 - x0, H, z1 - z0), Vector3((x0 - 2.0) * 0.5, H * 0.5, (z0 + z1) * 0.5), C_WALL)
+	# the real room's walls (its own group so it does not shade itself)
+	g.default_group = "room"
+	# south wall: door gap and front window gap
+	_wall_x(-2.0, DOOR_X.x, z1 - T, z1, 0.0, H, C_WALL)
+	_wall_x(DOOR_X.y, -0.45, z1 - T, z1, 0.0, H, C_WALL)
+	_wall_x(0.85, x1, z1 - T, z1, 0.0, H, C_WALL)
+	_wall_x(DOOR_X.x, DOOR_X.y, z1 - T, z1, 2.0, H, C_WALL)          # over the door
+	_wall_x(-0.45, 0.85, z1 - T, z1, 0.0, 0.95, C_WALL)              # under the front window
+	_wall_x(-0.45, 0.85, z1 - T, z1, 2.0, H, C_WALL)                 # over it
+	# the front window: glass (solid), white frame, curtains drawn back
+	g.box(Vector3(1.3, 1.05, 0.04), Vector3(0.2, 1.475, z1 - 0.12), C_GLASS.lerp(Color(0.75, 0.85, 0.9), 0.25), true)
+	_frame(Vector3(0.2, 1.475, z1 - 0.02), 1.3, 1.05, true)
+	g.box(Vector3(1.42, 0.06, 0.18), Vector3(0.2, 0.93, z1 + 0.06), C_CREAM, false)
+	# east wall (the passage side): the side window gap
+	_wall_z(x1 - T, x1, z0, WIN_Z.x, 0.0, H, C_WALL2)
+	_wall_z(x1 - T, x1, WIN_Z.y, z1, 0.0, H, C_WALL2)
+	_wall_z(x1 - T, x1, WIN_Z.x, WIN_Z.y, 0.0, SILL_Y, C_WALL2)
+	_wall_z(x1 - T, x1, WIN_Z.x, WIN_Z.y, WIN_TOP, H, C_WALL2)
+	# north wall: the back door gap with the cat flap
+	_wall_x(-2.0, BACK_DOOR_X.x, z0, z0 + T, 0.0, H, C_WALL2)
+	_wall_x(BACK_DOOR_X.y, x1, z0, z0 + T, 0.0, H, C_WALL2)
+	_wall_x(BACK_DOOR_X.x, BACK_DOOR_X.y, z0, z0 + T, 2.0, H, C_WALL2)
+	# the back door: solid round the flap
+	g.box(Vector3(FLAP.position.x - BACK_DOOR_X.x, 2.0, 0.06), Vector3((BACK_DOOR_X.x + FLAP.position.x) * 0.5, 1.0, z0 + 0.12), C_BLUE)
+	g.box(Vector3(BACK_DOOR_X.y - FLAP.end.x, 2.0, 0.06), Vector3((BACK_DOOR_X.y + FLAP.end.x) * 0.5, 1.0, z0 + 0.12), C_BLUE)
+	g.box(Vector3(FLAP.size.x, 2.0 - FLAP_H, 0.06), Vector3(FLAP.get_center().x, FLAP_H + (2.0 - FLAP_H) * 0.5, z0 + 0.12), C_BLUE)
+	g.box(Vector3(0.05, 0.05, 0.09), Vector3(BACK_DOOR_X.y - 0.12, 1.0, z0 + 0.06), Color(0.85, 0.7, 0.3), false)
+	# the threshold under the flap, so it reads as a way in
+	g.box(Vector3(FLAP.size.x + 0.1, 0.02, 0.4), Vector3(FLAP.get_center().x, 0.01, z0 + 0.12), Color(0.4, 0.3, 0.22), false)
+	# the side window: an outside ledge and the sill through the wall, a frame
+	g.box(Vector3(SILL_X.y - SILL_X.x, 0.06, WIN_Z.y - WIN_Z.x + 0.1), Vector3((SILL_X.x + SILL_X.y) * 0.5, SILL_Y - 0.03, (WIN_Z.x + WIN_Z.y) * 0.5), C_CREAM)
+	_frame_z(Vector3(x1 + 0.02, (SILL_Y + WIN_TOP) * 0.5, (WIN_Z.x + WIN_Z.y) * 0.5), WIN_Z.y - WIN_Z.x, WIN_TOP - SILL_Y)
+	g.default_group = ""
+	# the roof: slate, a gable along x; a chimney; it casts no shadow into her room (own group)
+	g.default_group = "room"
+	g.roof(x1 - x0, z1 - z0, 1.7, Vector3((x0 + x1) * 0.5, H, (z0 + z1) * 0.5), C_SLATE, Basis(), 0.35)
+	g.default_group = ""
+	g.box(Vector3(0.6, 1.4, 0.6), Vector3(-3.0, H + 1.6, -6.6), C_BRICK)
+	g.cyl(0.08, 0.3, Vector3(-3.1, H + 2.45, -6.6), C_POT, -1.0, 6)
+	# the west part's front: a window with a box of flowers, a drainpipe
+	g.box(Vector3(1.1, 1.0, 0.05), Vector3(-4.2, 1.5, z1 + 0.01), C_GLASS, false)
+	_frame(Vector3(-4.2, 1.5, z1 + 0.03), 1.1, 1.0, false)
+	g.box(Vector3(1.2, 0.18, 0.22), Vector3(-4.2, 0.95, z1 + 0.12), C_WOOD)
+	for k in 5:
+		g.sphere(0.09, Vector3(-4.65 + k * 0.22, 1.1, z1 + 0.12), [Color(0.9, 0.3, 0.4), Color(0.95, 0.85, 0.3), Color(0.85, 0.4, 0.7)][k % 3], Vector3(1, 0.8, 1), 6, 3)
+	g.cyl(0.04, H, Vector3(x0 + 0.1, H * 0.5, z1 + 0.06), C_METAL, -1.0, 6)
+	g.cyl(0.04, H, Vector3(x1 + 0.06, H * 0.5, z0 + 1.0), C_METAL, -1.0, 6)
+	# a climbing rose by the door
+	for k in 9:
+		g.sphere(0.12, Vector3(-1.95 + sin(k * 1.7) * 0.12, 0.3 + k * 0.24, z1 + 0.08), Color(0.28, 0.45, 0.24), Vector3(1.3, 1.0, 0.6), 6, 3)
+		if k % 2 == 1:
+			g.sphere(0.05, Vector3(-1.9 + sin(k * 2.3) * 0.16, 0.36 + k * 0.24, z1 + 0.16), Color(0.92, 0.45, 0.55), Vector3.ONE, 5, 3)
+	# the front door's frame, a lamp, a number-less plaque
+	g.box(Vector3(0.1, 2.1, 0.1), Vector3(DOOR_X.x - 0.05, 1.05, z1 + 0.04), C_CREAM, false)
+	g.box(Vector3(0.1, 2.1, 0.1), Vector3(DOOR_X.y + 0.05, 1.05, z1 + 0.04), C_CREAM, false)
+	g.box(Vector3(1.0, 0.1, 0.12), Vector3((DOOR_X.x + DOOR_X.y) * 0.5, 2.06, z1 + 0.05), C_CREAM, false)
+	# the doorway is closed to the dog always (she stands in it; it is never a way in)
+	g.collide(Vector3(DOOR_X.y - DOOR_X.x, 2.0, 0.2), Transform3D(Basis(), Vector3((DOOR_X.x + DOOR_X.y) * 0.5, 1.0, z1 - 0.12)))
+	# the front step, the mat, her slippers, the boot scraper, the milk
+	g.box(STEP_SIZE, Vector3(STEP.x, STEP.y * 0.5, STEP.z), C_STONE)
+	g.box(Vector3(0.7, 0.012, 0.36), Vector3(STEP.x, STEP.y + 0.006, STEP.z + 0.04), Color(0.55, 0.42, 0.26), false)
+	for sx in [-0.09, 0.09]:
+		g.sphere(0.06, Vector3(STEP.x + 0.42 + sx, STEP.y + 0.03, STEP.z - 0.1), Color(0.78, 0.35, 0.45), Vector3(0.75, 0.45, 1.6), 6, 3)
+	g.box(Vector3(0.3, 0.16, 0.05), Vector3(-2.05, 0.08, -3.85), C_METAL, false)
+	g.cyl(0.035, 0.2, Vector3(-0.66, STEP.y + 0.1, STEP.z - 0.16), C_CREAM, 0.03, 6)
+
+func _wall_x(xa: float, xb: float, za: float, zb: float, ya: float, yb: float, col: Color) -> void:
+	g.box(Vector3(xb - xa, yb - ya, zb - za), Vector3((xa + xb) * 0.5, (ya + yb) * 0.5, (za + zb) * 0.5), col)
+
+func _wall_z(xa: float, xb: float, za: float, zb: float, ya: float, yb: float, col: Color) -> void:
+	g.box(Vector3(xb - xa, yb - ya, zb - za), Vector3((xa + xb) * 0.5, (ya + yb) * 0.5, (za + zb) * 0.5), col)
+
+## A white window frame in a south (or north) wall, centre c.
+func _frame(c: Vector3, w: float, h: float, bars: bool) -> void:
+	var t := 0.07
+	g.box(Vector3(w + t, t, 0.06), c + Vector3(0, h * 0.5, 0), C_FRAME, false)
+	g.box(Vector3(w + t, t, 0.06), c + Vector3(0, -h * 0.5, 0), C_FRAME, false)
+	g.box(Vector3(t, h, 0.06), c + Vector3(-w * 0.5, 0, 0), C_FRAME, false)
+	g.box(Vector3(t, h, 0.06), c + Vector3(w * 0.5, 0, 0), C_FRAME, false)
+	if bars:
+		g.box(Vector3(0.04, h, 0.05), c, C_FRAME, false)
+		g.box(Vector3(w, 0.04, 0.05), c, C_FRAME, false)
+
+## A frame in the east wall (window along z).
+func _frame_z(c: Vector3, w: float, h: float) -> void:
+	var t := 0.07
+	g.box(Vector3(0.06, t, w + t), c + Vector3(0, h * 0.5, 0), C_FRAME, false)
+	g.box(Vector3(0.06, h, t), c + Vector3(0, 0, -w * 0.5), C_FRAME, false)
+	g.box(Vector3(0.06, h, t), c + Vector3(0, 0, w * 0.5), C_FRAME, false)
+
+# ---------------------------------------------------------------- her room, inside
+func _room() -> void:
+	g.default_group = "room"
+	var r := ROOM
+	# floorboards, a rag rug, the inner wall to the rest of the house, a ceiling
+	g.box(Vector3(r.size.x, 0.04, r.size.y), Vector3(r.get_center().x, -0.02, r.get_center().y), C_FLOORB, false)
+	for k in 7:
+		g.box(Vector3(r.size.x, 0.005, 0.012), Vector3(r.get_center().x, 0.002, r.position.y + 0.6 * (k + 1)), C_FLOORB.darkened(0.25), false)
+	g.cyl(0.8, 0.012, Vector3(-0.6, 0.006, -7.6), Color(0.72, 0.42, 0.38), -1.0, 14)
+	g.cyl(0.55, 0.014, Vector3(-0.6, 0.008, -7.6), Color(0.45, 0.55, 0.7), -1.0, 14)
+	_wall_z(-2.0, -1.75, r.position.y, r.end.y, 0.0, 2.7, C_ROOM)
+	# the box under the window, a cushion on it (the way down from the sill)
+	g.box(Vector3(BOX.size.x, BOX_H - 0.06, BOX.size.y), Vector3(BOX.get_center().x, (BOX_H - 0.06) * 0.5, BOX.get_center().y), C_WOOD)
+	g.box(Vector3(BOX.size.x - 0.04, 0.06, BOX.size.y - 0.04), Vector3(BOX.get_center().x, BOX_H - 0.03, BOX.get_center().y), Color(0.75, 0.35, 0.35))
+	# the table: a gingham cloth, four legs; the top is camera-skip furniture
+	var tc := Vector3(TABLE.get_center().x, TABLE_H, TABLE.get_center().y)
+	g.box(Vector3(TABLE.size.x, 0.04, TABLE.size.y), tc + Vector3(0, -0.02, 0), C_WOOD, false)
+	# a dog never stands on her table: solid to the dog up to 1.32 m (the camera and eyes pass)
+	g.collide(Vector3(TABLE.size.x, 0.62, TABLE.size.y), Transform3D(Basis(), Vector3(tc.x, TABLE_H - 0.04 + 0.31, tc.z)), Mk.L_CAM_SKIP)
+	g.box(Vector3(TABLE.size.x + 0.06, 0.012, TABLE.size.y + 0.06), tc + Vector3(0, 0.006, 0), Color(0.9, 0.55, 0.55), false)
+	for i in 4:
+		for j in 5:
+			if (i + j) % 2 == 0:
+				g.box(Vector3(0.23, 0.003, 0.24), tc + Vector3(-0.36 + i * 0.24, 0.0135, -0.48 + j * 0.24), C_CREAM, false)
+	for sx in [-0.4, 0.4]:
+		for sz in [-0.54, 0.54]:
+			g.box(Vector3(0.05, TABLE_H, 0.05), Vector3(tc.x + sx, TABLE_H * 0.5, tc.z + sz), C_WOOD_D, false)
+	# her plate, cup and saucer, the bread board, a jug of flowers on the table
+	g.cyl(0.14, 0.012, Vector3(PLATE.x, PLATE.y - 0.006, PLATE.z), C_CREAM, -1.0, 16)
+	g.cyl(0.11, 0.004, Vector3(PLATE.x, PLATE.y + 0.002, PLATE.z), Color(0.55, 0.65, 0.85), -1.0, 16)
+	g.cyl(0.045, 0.07, Vector3(-0.15, TABLE_H + 0.035, -6.62), Color(0.95, 0.94, 0.9), 0.04, 8)
+	g.cyl(0.07, 0.008, Vector3(-0.15, TABLE_H + 0.004, -6.62), C_CREAM, -1.0, 10)
+	g.cyl(0.05, 0.16, Vector3(-0.25, TABLE_H + 0.08, -5.88), C_BLUE, 0.04, 8)
+	for k in 4:
+		g.sphere(0.045, Vector3(-0.25 + sin(k * 1.6) * 0.06, TABLE_H + 0.21 + (k % 2) * 0.04, -5.88 + cos(k * 1.6) * 0.06), [Color(0.95, 0.85, 0.3), Color(0.9, 0.4, 0.5)][k % 2], Vector3.ONE, 5, 3)
+	# her chair (the seat is solid: a dog may hop onto it when she is away)
+	var ch := CHAIR
+	g.box(Vector3(0.42, 0.05, 0.42), Vector3(ch.x, CHAIR_SEAT - 0.025, ch.z), C_WOOD, true, Basis(), "", Mk.L_CAM_SKIP)
+	g.box(Vector3(0.36, 0.04, 0.36), Vector3(ch.x, CHAIR_SEAT + 0.02, ch.z), Color(0.75, 0.35, 0.35), false)
+	for sx in [-0.18, 0.18]:
+		for sz in [-0.18, 0.18]:
+			g.box(Vector3(0.04, CHAIR_SEAT, 0.04), Vector3(ch.x + sx, CHAIR_SEAT * 0.5, ch.z + sz), C_WOOD_D, false)
+	g.box(Vector3(0.05, 0.55, 0.42), Vector3(ch.x - 0.2, CHAIR_SEAT + 0.3, ch.z), C_WOOD, false)
+	# her knitting basket by the chair (dog height), the dresser with plates
+	g.cyl(0.18, 0.22, Vector3(-1.35, 0.11, -5.25), Color(0.7, 0.55, 0.35), 0.21, 10)
+	g.sphere(0.07, Vector3(-1.3, 0.25, -5.27), Color(0.4, 0.6, 0.85), Vector3.ONE, 6, 3)
+	g.sphere(0.06, Vector3(-1.42, 0.24, -5.2), Color(0.95, 0.75, 0.3), Vector3.ONE, 6, 3)
+	g.box(Vector3(0.42, 0.85, 1.3), Vector3(-1.54, 0.425, -7.55), C_WOOD_D)
+	g.box(Vector3(0.3, 1.0, 1.3), Vector3(-1.6, 1.35, -7.55), C_WOOD, false)
+	for k in 4:
+		g.cyl(0.13, 0.015, Vector3(-1.5, 1.45, -8.05 + k * 0.33), [Color(0.55, 0.65, 0.85), C_CREAM][k % 2], -1.0, 12, "", Basis(Vector3.BACK, PI * 0.5))
+	for k in 3:
+		g.box(Vector3(0.02, 0.06, 0.06), Vector3(-1.32, 0.6, -8.0 + k * 0.45), Color(0.85, 0.7, 0.3), false)
+	# the range on the north wall, a kettle, a rail with a tea towel
+	g.box(Vector3(0.9, 0.85, 0.55), Vector3(-0.55, 0.425, -8.45), Color(0.15, 0.15, 0.16))
+	g.box(Vector3(0.94, 0.03, 0.58), Vector3(-0.55, 0.86, -8.45), Color(0.3, 0.3, 0.32), false)
+	g.cyl(0.11, 0.18, Vector3(-0.35, 0.96, -8.45), Color(0.8, 0.25, 0.2), 0.08, 10)
+	g.box(Vector3(0.7, 0.025, 0.025), Vector3(-0.55, 0.7, -8.15), Color(0.8, 0.75, 0.6), false)
+	g.box(Vector3(0.22, 0.32, 0.01), Vector3(-0.7, 0.55, -8.14), Color(0.9, 0.9, 0.95), false)
+	g.box(Vector3(0.05, 0.08, 0.01), Vector3(-0.7, 0.55, -8.13), C_RED, false)
+	# a clock and a picture on the walls, a shelf of jars over the box
+	g.cyl(0.14, 0.04, Vector3(0.3, 2.0, -8.72), C_CREAM, -1.0, 14, "", Basis(Vector3.RIGHT, PI * 0.5))
+	g.box(Vector3(0.012, 0.1, 0.012), Vector3(0.3, 2.04, -8.69), Color(0.1, 0.1, 0.1), false)
+	g.box(Vector3(0.6, 0.45, 0.03), Vector3(-1.73, 1.95, -5.5), Color(0.55, 0.42, 0.3), false, Basis(Vector3.UP, PI * 0.5))
+	g.box(Vector3(0.48, 0.33, 0.035), Vector3(-1.72, 1.95, -5.5), Color(0.45, 0.62, 0.75), false, Basis(Vector3.UP, PI * 0.5))
+	g.box(Vector3(0.2, 0.025, 1.2), Vector3(1.62, 2.15, -7.9), C_WOOD, false)
+	for k in 4:
+		g.cyl(0.05, 0.14, Vector3(1.62, 2.24, -8.3 + k * 0.26), [Color(0.9, 0.6, 0.2), Color(0.8, 0.3, 0.3), Color(0.5, 0.7, 0.4)][k % 3], -1.0, 8)
+	# a ceiling, so the room reads as a room from inside
+	g.box(Vector3(r.size.x, 0.05, r.size.y), Vector3(r.get_center().x, 2.65, r.get_center().y), Color(0.95, 0.92, 0.85), false)
+	g.default_group = ""
+
+# ---------------------------------------------------------------- the front garden
+func _front_garden() -> void:
+	# the low front wall with ball-topped gate posts, the gate swung open
+	_brick_wall(WEST, GATE_X.x, FRONT_WALL_Z, 0.6)
+	_brick_wall(GATE_X.y, CAT_WALL_X.x, FRONT_WALL_Z, 0.6)
+	for x in [GATE_X.x - 0.12, GATE_X.y + 0.12]:
+		g.box(Vector3(0.26, 0.95, 0.3), Vector3(x, 0.475, FRONT_WALL_Z + 0.12), C_BRICK)
+		g.sphere(0.12, Vector3(x, 1.04, FRONT_WALL_Z + 0.12), C_COPING, Vector3.ONE, 8, 4)
+	# the gate, open into the garden
+	var gate_rot := Basis(Vector3.UP, -1.25)
+	var hinge := Vector3(GATE_X.y, 0, FRONT_WALL_Z + 0.12)
+	for k in 5:
+		g.box(Vector3(0.05, 0.75, 0.03), hinge + gate_rot * Vector3(-0.12 - k * 0.19, 0.42, 0), C_FRAME, false, gate_rot)
+	g.box(Vector3(0.95, 0.06, 0.03), hinge + gate_rot * Vector3(-0.48, 0.7, 0), C_FRAME, false, gate_rot)
+	g.box(Vector3(0.95, 0.06, 0.03), hinge + gate_rot * Vector3(-0.48, 0.2, 0), C_FRAME, false, gate_rot)
+	# flower beds under the front wall and under her window, never the same twice
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	g.box(Vector3(5.2, 0.06, 0.8), Vector3(-4.6, 0.03, FRONT_WALL_Z - 0.45), C_SOIL, false, Basis(), "ground")
+	g.box(Vector3(3.2, 0.06, 0.7), Vector3(1.7, 0.03, FRONT_WALL_Z - 0.4), C_SOIL, false, Basis(), "ground")
+	for k in 22:
+		var bx := -7.0 + k * 0.5 if k < 11 else 0.3 + (k - 11) * 0.3
+		var col: Color = [Color(0.9, 0.3, 0.4), Color(0.95, 0.85, 0.3), Color(0.6, 0.45, 0.85), Color(0.95, 0.95, 0.9), Color(0.95, 0.55, 0.3)][rng.randi() % 5]
+		var hh := rng.randf_range(0.18, 0.45)
+		g.cyl(0.015, hh, Vector3(bx, hh * 0.5, FRONT_WALL_Z - 0.45 + rng.randf_range(-0.2, 0.2)), Color(0.3, 0.5, 0.25), -1.0, 4)
+		g.sphere(rng.randf_range(0.06, 0.1), Vector3(bx, hh, FRONT_WALL_Z - 0.45 + rng.randf_range(-0.2, 0.2)), col, Vector3(1, 0.8, 1), 6, 3)
+	for k in 6:
+		g.sphere(rng.randf_range(0.18, 0.26), Vector3(-6.8 + k * 0.95, 0.15, FRONT_WALL_Z - 0.5), Color(0.27, 0.45, 0.24).lerp(Color(0.35, 0.5, 0.25), rng.randf()), Vector3(1.2, 0.8, 1.0), 6, 3)
+	# her pots by the step with the watering can (a group with a reason)
+	var pots := [[Vector3(-2.35, 0, -3.55), 0.17], [Vector3(-2.75, 0, -3.65), 0.13], [Vector3(-2.55, 0, -3.25), 0.1], [Vector3(0.2, 0, -3.62), 0.15]]
+	for p in pots:
+		var pp: Vector3 = p[0]
+		var pr: float = p[1]
+		g.cyl(pr, pr * 1.6, pp + Vector3(0, pr * 0.8, 0), C_POT, pr * 0.75, 10)
+		g.sphere(pr * 1.15, pp + Vector3(0, pr * 1.9, 0), Color(0.3, 0.52, 0.28), Vector3(1, 0.8, 1), 7, 3)
+		g.sphere(pr * 0.5, pp + Vector3(pr * 0.3, pr * 2.4, 0), Color(0.95, 0.55, 0.65), Vector3.ONE, 5, 3)
+	g.cyl(0.12, 0.24, Vector3(-3.15, 0.12, -3.5), Color(0.35, 0.55, 0.45), 0.11, 10)
+	g.cyl(0.02, 0.36, Vector3(-2.95, 0.2, -3.5), Color(0.35, 0.55, 0.45), 0.012, 5, "", Basis(Vector3.BACK, 0.9))
+	g.box(Vector3(0.03, 0.12, 0.03), Vector3(-3.15, 0.3, -3.5), Color(0.35, 0.55, 0.45), false, Basis(Vector3.BACK, 1.57))
+	# the cat's saucer by the step
+	g.cyl(0.09, 0.018, SAUCER + Vector3(0, 0.009, 0), C_CREAM, 0.07, 12)
+	g.cyl(0.07, 0.004, SAUCER + Vector3(0, 0.02, 0), Color(0.97, 0.97, 0.95), -1.0, 12)
+	# her basket by the step (things she dropped go back here)
+	g.cyl(0.2, 0.2, BASKET + Vector3(0, 0.1, 0), Color(0.72, 0.56, 0.34), 0.24, 10)
+	g.box(Vector3(0.36, 0.03, 0.03), BASKET + Vector3(0, 0.36, 0), Color(0.6, 0.45, 0.28), false)
+	g.box(Vector3(0.03, 0.18, 0.03), BASKET + Vector3(-0.17, 0.27, 0), Color(0.6, 0.45, 0.28), false)
+	g.box(Vector3(0.03, 0.18, 0.03), BASKET + Vector3(0.17, 0.27, 0), Color(0.6, 0.45, 0.28), false)
+	# the bird bath on the lawn, a bench under the west window, a gnome by the hedge
+	g.cyl(0.08, 0.6, Vector3(-4.6, 0.3, -1.1), C_STONE, 0.06, 8)
+	g.cyl(0.32, 0.08, Vector3(-4.6, 0.64, -1.1), C_STONE, 0.36, 12)
+	g.cyl(0.28, 0.01, Vector3(-4.6, 0.68, -1.1), Color(0.55, 0.7, 0.85), -1.0, 12)
+	g.box(Vector3(1.4, 0.06, 0.4), Vector3(-4.2, 0.45, -3.6), C_WOOD)
+	for sx in [-0.6, 0.6]:
+		g.box(Vector3(0.06, 0.45, 0.36), Vector3(-4.2 + sx, 0.225, -3.6), C_WOOD_D, false)
+	g.box(Vector3(1.4, 0.4, 0.05), Vector3(-4.2, 0.72, -3.82), C_WOOD, false)
+	g.cyl(0.09, 0.22, Vector3(-7.1, 0.11, 0.4), C_BLUE, 0.08, 8)
+	g.sphere(0.07, Vector3(-7.1, 0.27, 0.4), Color(0.95, 0.8, 0.7), Vector3.ONE, 6, 3)
+	g.cyl(0.075, 0.18, Vector3(-7.1, 0.38, 0.4), C_RED, 0.0, 8)
+	g.sphere(0.05, Vector3(-7.1, 0.23, 0.33), C_CREAM, Vector3(1, 1.2, 0.6), 5, 3)
+
+func _brick_wall(xa: float, xb: float, z: float, h: float) -> void:
+	g.box(Vector3(xb - xa, h, 0.25), Vector3((xa + xb) * 0.5, h * 0.5, z + 0.12), C_BRICK)
+	g.box(Vector3(xb - xa + 0.04, 0.06, 0.3), Vector3((xa + xb) * 0.5, h + 0.03, z + 0.12), C_COPING, false)
+
+# ---------------------------------------------------------------- the side passage and the back garden
+func _passage_and_back() -> void:
+	# the passage: old paving, the water butt under the window, a drainpipe, a bucket, a hose
+	g.box(Vector3(2.0, 0.02, 8.0), Vector3(3.0, 0.01, -8.0), Color(0.5, 0.49, 0.46), false, Basis(), "ground")
+	g.cyl(BUTT_R, BUTT_H, BUTT + Vector3(0, BUTT_H * 0.5, 0), Color(0.25, 0.38, 0.3), BUTT_R * 0.95, 12)
+	g.cyl(BUTT_R + 0.01, 0.03, BUTT + Vector3(0, BUTT_H * 0.3, 0), Color(0.2, 0.3, 0.25), -1.0, 12)
+	g.cyl(BUTT_R + 0.02, 0.03, BUTT + Vector3(0, BUTT_H + 0.005, 0), Color(0.18, 0.26, 0.22), -1.0, 12)
+	g.cyl(0.03, 0.12, BUTT + Vector3(0.24, 0.12, 0.18), C_METAL, -1.0, 5, "", Basis(Vector3.BACK, PI * 0.5))
+	# the butt is solid as a box the dog can hop onto
+	g.collide(Vector3(BUTT_R * 1.7, BUTT_H, BUTT_R * 1.7), Transform3D(Basis(), BUTT + Vector3(0, BUTT_H * 0.5, 0)))
+	g.cyl(0.035, 2.7, Vector3(2.08, 1.35, -7.5), C_METAL, -1.0, 6)
+	g.cyl(0.11, 0.2, Vector3(2.5, 0.1, -4.7), Color(0.75, 0.75, 0.78), 0.13, 10)
+	g.cyl(0.18, 0.06, Vector3(3.55, 0.03, -7.6), Color(0.2, 0.55, 0.3), 0.18, 14)
+	g.cyl(0.12, 0.07, Vector3(3.55, 0.07, -7.6), Color(0.22, 0.6, 0.32), 0.12, 14)
+	# a gate in the passage would shut her garden off: the passage is open, with a
+	# low arch of ivy at its mouth so it reads as a way round
+	for k in 7:
+		var a := k / 6.0 * PI
+		g.sphere(0.25, Vector3(3.0 + cos(a) * 0.95, 1.9 + sin(a) * 0.5, -4.0), Color(0.24, 0.42, 0.22), Vector3(1, 0.9, 0.8), 6, 3)
+	# the back garden: a coal bunker, the washing post, a bin, a shed
+	g.box(Vector3(1.4, 0.8, 0.9), Vector3(-4.0, 0.4, -10.0), Color(0.35, 0.34, 0.33))
+	g.box(Vector3(1.45, 0.06, 0.95), Vector3(-4.0, 0.83, -10.0), Color(0.25, 0.25, 0.26), false)
+	g.cyl(0.05, 1.9, Vector3(-1.4, 0.95, -11.3), C_WOOD, -1.0, 6)
+	g.cyl(0.25, 0.75, Vector3(0.6, 0.375, -11.4), Color(0.3, 0.32, 0.34), 0.23, 12)
+	g.box(Vector3(2.2, 2.0, 1.6), Vector3(-6.3, 1.0, -11.1), Color(0.45, 0.35, 0.26))
+	g.roof(2.2, 1.6, 0.5, Vector3(-6.3, 2.0, -11.1), Color(0.25, 0.28, 0.3), Basis(), 0.1)
+	g.box(Vector3(0.7, 1.6, 0.04), Vector3(-6.0, 0.8, -10.28), Color(0.38, 0.3, 0.22), false)
+	# a step out of her back door
+	g.box(Vector3(1.0, 0.04, 0.5), Vector3(1.2, 0.02, -9.3), C_STONE, false, Basis(), "ground")
+	# the north fence (the back lane beyond it) and the west hedge
+	g.box(Vector3(EAST - WEST + 0.4, 1.8, 0.1), Vector3((WEST + EAST) * 0.5, 0.9, NORTH - 0.05), C_WOOD_D)
+	for x in range(int(WEST), int(EAST) + 1, 2):
+		g.box(Vector3(0.1, 1.9, 0.1), Vector3(x, 0.95, NORTH - 0.12), C_WOOD, false)
+	g.box(Vector3(0.8, 1.7, NORTH * -1.0 + FRONT_WALL_Z), Vector3(WEST - 0.4, 0.85, (NORTH + FRONT_WALL_Z) * 0.5), C_HEDGE)
+	for k in 14:
+		g.sphere(0.45, Vector3(WEST - 0.15, 1.5 + (k % 3) * 0.08, NORTH + 1.0 + k * 1.05), C_HEDGE.lerp(Color(0.3, 0.5, 0.28), (k % 4) * 0.2), Vector3(0.7, 0.6, 1.2), 6, 3)
+	# a dark gap at the hedge's foot (dog height) and a fork left leaning
+	g.box(Vector3(0.05, 0.3, 0.5), Vector3(WEST + 0.01, 0.15, -6.5), Color(0.12, 0.18, 0.1), false)
+	g.box(Vector3(0.03, 1.1, 0.03), Vector3(WEST + 0.2, 0.52, -2.3), C_WOOD, false, Basis(Vector3.BACK, -0.25))
+	g.box(Vector3(0.2, 0.25, 0.02), Vector3(WEST + 0.06, 0.1, -2.3), C_METAL, false, Basis(Vector3.BACK, -0.25))
+
+# ---------------------------------------------------------------- the cat's wall
+func _cat_wall() -> void:
+	var x := (CAT_WALL_X.x + CAT_WALL_X.y) * 0.5
+	var w := CAT_WALL_X.y - CAT_WALL_X.x
+	# brick, with a hole at the back a dog can get through (the dog's own way)
+	_wall_z(CAT_WALL_X.x, CAT_WALL_X.y, NORTH, HOLE_Z.x, 0.0, CAT_WALL_H, C_BRICK)
+	_wall_z(CAT_WALL_X.x, CAT_WALL_X.y, HOLE_Z.y, FRONT_WALL_Z + 0.25, 0.0, CAT_WALL_H, C_BRICK)
+	_wall_z(CAT_WALL_X.x, CAT_WALL_X.y, HOLE_Z.x, HOLE_Z.y, HOLE_H, CAT_WALL_H, C_BRICK)
+	g.box(Vector3(w + 0.06, 0.06, FRONT_WALL_Z + 0.25 - NORTH), Vector3(x, CAT_WALL_H + 0.03, (NORTH + FRONT_WALL_Z + 0.25) * 0.5), C_COPING, false)
+	# loose bricks round the hole, moss low down, a tap, a trough at the back
+	for k in 4:
+		g.box(Vector3(0.22, 0.07, 0.1), Vector3(CAT_WALL_X.x - 0.25 - k * 0.07, 0.035 + (k % 2) * 0.07, HOLE_Z.x - 0.3 + k * 0.18), C_BRICK.lightened(0.1), false, Basis(Vector3.UP, k * 0.5))
+	for k in 6:
+		g.sphere(0.12, Vector3(CAT_WALL_X.x - 0.02, 0.12 + (k % 2) * 0.1, -9.0 + k * 1.9), C_MOSS, Vector3(0.3, 0.7, 1.4), 6, 3)
+	g.cyl(0.03, 0.12, Vector3(CAT_WALL_X.x - 0.06, 0.62, -2.6), Color(0.75, 0.6, 0.3), -1.0, 6, "", Basis(Vector3.BACK, PI * 0.5))
+	g.cyl(0.06, 0.04, Vector3(CAT_WALL_X.x - 0.1, 0.6, -2.6), C_RED, -1.0, 8)
+	# a sunny patch where the cat sits (a paler coping)
+	g.box(Vector3(w + 0.07, 0.01, 0.8), SUN_SPOT + Vector3(0, 0.065, 0), Color(0.95, 0.9, 0.75), false)
+
+# ---------------------------------------------------------------- the dog's own yard, next door
+func _dog_yard() -> void:
+	# its house (a block with a door and windows), the kennel, the bowl, a chewed slipper
+	g.box(Vector3(EAST - 6.5, 3.0, 5.5), Vector3((6.5 + EAST) * 0.5, 1.5, -9.25), Color(0.72, 0.5, 0.42))
+	g.roof(EAST - 6.5, 5.5, 1.6, Vector3((6.5 + EAST) * 0.5, 3.0, -9.25), C_TILE, Basis(), 0.3)
+	g.box(Vector3(0.9, 2.0, 0.06), Vector3(8.0, 1.0, -6.47), C_RED, false)
+	g.box(Vector3(1.1, 1.0, 0.05), Vector3(10.4, 1.6, -6.47), C_GLASS, false)
+	_frame(Vector3(10.4, 1.6, -6.45), 1.1, 1.0, true)
+	g.box(Vector3(1.0, 0.12, 0.5), Vector3(8.0, 0.06, -6.2), C_STONE)
+	# the side path to the hole (x 4.3..6.5): a bike, a ball
+	g.box(Vector3(2.2, 0.02, 5.5), Vector3(5.4, 0.01, -9.25), Color(0.5, 0.49, 0.46), false, Basis(), "ground")
+	# the kennel: red roof, a dark doorway, a name-less board
+	var k := KENNEL
+	g.box(Vector3(1.0, 0.75, 1.2), k + Vector3(0, 0.375, 0), Color(0.62, 0.45, 0.3))
+	g.roof(1.0, 1.2, 0.45, k + Vector3(0, 0.75, 0), C_RED, Basis(Vector3.UP, PI * 0.5), 0.12)
+	g.box(Vector3(0.05, 0.5, 0.42), k + Vector3(-0.51, 0.27, 0.1), Color(0.1, 0.08, 0.07), false)
+	g.cyl(0.16, 0.07, BOWL + Vector3(0, 0.035, 0), Color(0.3, 0.45, 0.8), 0.13, 12)
+	g.cyl(0.13, 0.005, BOWL + Vector3(0, 0.07, 0), Color(0.55, 0.7, 0.9), -1.0, 12)
+	g.sphere(0.11, Vector3(10.6, 0.11, -1.6), Color(0.92, 0.2, 0.25), Vector3.ONE, 8, 5)
+	g.box(Vector3(0.12, 0.07, 0.28), Vector3(8.0, 0.035, -2.0), Color(0.55, 0.65, 0.85), false, Basis(Vector3.UP, 0.7))
+	# a little lawn patch round the kennel, a tree
+	g.cyl(1.9, 0.01, Vector3(9.4, 0.006, -3.2), Color(0.36, 0.55, 0.28), -1.0, 16, "ground")
+	g.cyl(0.14, 2.2, Vector3(11.2, 1.1, 0.8), Color(0.4, 0.3, 0.22), 0.1, 7)
+	g.sphere(1.3, Vector3(11.2, 2.9, 0.8), Color(0.3, 0.5, 0.27), Vector3(1, 0.85, 1), 8, 4)
+	# its front fence (low pickets) with an open gap, the east hedge
+	for x in range(0, 33):
+		var px := CAT_WALL_X.y + 0.1 + x * 0.24
+		if px > 7.7 and px < 8.9:
+			continue
+		g.box(Vector3(0.08, 0.7, 0.04), Vector3(px, 0.35, FRONT_WALL_Z + 0.1), C_FRAME, false)
+	g.box(Vector3(3.3, 0.06, 0.04), Vector3(6.0, 0.55, FRONT_WALL_Z + 0.08), C_FRAME, false)
+	g.box(Vector3(3.0, 0.06, 0.04), Vector3(10.4, 0.55, FRONT_WALL_Z + 0.08), C_FRAME, false)
+	g.collide(Vector3(3.4, 0.7, 0.1), Transform3D(Basis(), Vector3(6.0, 0.35, FRONT_WALL_Z + 0.1)))
+	g.collide(Vector3(3.1, 0.7, 0.1), Transform3D(Basis(), Vector3(10.45, 0.35, FRONT_WALL_Z + 0.1)))
+	g.box(Vector3(0.8, 1.8, NORTH * -1.0 + FRONT_WALL_Z), Vector3(EAST + 0.4, 0.9, (NORTH + FRONT_WALL_Z) * 0.5), C_HEDGE)
+
+# ---------------------------------------------------------------- the street: pavement, a lamp, a postbox, the ends
+func _street() -> void:
+	g.cyl(0.06, 4.2, Vector3(-3.5, 2.1, 3.15), C_METAL, 0.045, 8)
+	g.box(Vector3(0.12, 0.08, 0.7), Vector3(-3.5, 4.2, 3.45), C_METAL, false)
+	g.box(Vector3(0.24, 0.12, 0.3), Vector3(-3.5, 4.1, 3.75), Color(1.0, 0.95, 0.75), false)
+	g.cyl(0.24, 1.1, Vector3(5.4, 0.55, 3.3), C_RED, -1.0, 12)
+	g.sphere(0.25, Vector3(5.4, 1.1, 3.3), C_RED, Vector3(1, 0.5, 1), 10, 3)
+	g.box(Vector3(0.24, 0.03, 0.05), Vector3(5.4, 0.85, 3.06), Color(0.1, 0.1, 0.1), false)
+	# the street is closed at both ends with planters (a play street, as in the town)
+	for xe in [-9.0, 13.0]:
+		for k in 3:
+			var pz := PAVE_Z.y + 0.8 + k * 1.75
+			g.box(Vector3(0.9, 0.55, 0.9), Vector3(xe, ROAD_Y + 0.275, pz), Color(0.55, 0.5, 0.45))
+			g.sphere(0.5, Vector3(xe, ROAD_Y + 0.75, pz), Color(0.3, 0.52, 0.28), Vector3(1, 0.7, 1), 7, 3)
+			g.sphere(0.12, Vector3(xe + 0.2, ROAD_Y + 0.95, pz - 0.1), Color(0.95, 0.4, 0.5), Vector3.ONE, 5, 3)
+		g.box(Vector3(0.12, 0.25, ROAD_ZZ.y - ROAD_ZZ.x), Vector3(xe, 0.8, (ROAD_ZZ.x + ROAD_ZZ.y) * 0.5), Color(0.95, 0.95, 0.95), false)
+		for k in 6:
+			g.box(Vector3(0.13, 0.26, 0.4), Vector3(xe, 0.8, ROAD_ZZ.x + 0.4 + k * 0.85), C_RED, false)
+
+# ---------------------------------------------------------------- the houses opposite (closing the south)
+func _opposite() -> void:
+	var cols := [Color(0.78, 0.62, 0.5), Color(0.62, 0.7, 0.62), Color(0.85, 0.78, 0.62), Color(0.62, 0.66, 0.78)]
+	var doors := [Color(0.2, 0.35, 0.68), C_RED, Color(0.2, 0.5, 0.36), Color(0.92, 0.7, 0.18)]
+	var xs := [-12.0, -6.0, 0.0, 6.0, 12.0]
+	for i in 4:
+		var xa: float = xs[i]
+		var xb: float = xs[i + 1]
+		var cx := (xa + xb) * 0.5
+		g.box(Vector3(xb - xa, 5.5, 3.0), Vector3(cx, 2.75, SOUTH + 1.5), cols[i])
+		g.roof(xb - xa, 3.0, 1.6, Vector3(cx, 5.5, SOUTH + 1.5), C_SLATE if i % 2 == 0 else C_TILE, Basis(), 0.25)
+		g.box(Vector3(0.9, 2.0, 0.06), Vector3(cx - 1.6, 1.0, SOUTH - 0.02), doors[i], false)
+		for wx in [0.6, 2.0]:
+			g.box(Vector3(1.0, 1.1, 0.05), Vector3(cx + wx - 0.3, 1.5, SOUTH - 0.02), C_GLASS, false)
+			_frame(Vector3(cx + wx - 0.3, 1.5, SOUTH - 0.05), 1.0, 1.1, true)
+			g.box(Vector3(1.0, 1.0, 0.05), Vector3(cx + wx - 0.3, 3.9, SOUTH - 0.02), C_GLASS, false)
+		g.box(Vector3(0.9, 0.02, 0.5), Vector3(cx - 1.6, 0.01, SOUTH - 0.35), Color(0.5, 0.38, 0.25), false)
+		# a low front wall each, broken by the path
+		g.box(Vector3(xb - xa - 1.3, 0.5, 0.2), Vector3(cx + 0.55, 0.25, FAR_PAVE_Z.x + 0.25), C_BRICK)
+	# at the dog's eye height on every front: a milk crate, a bike, bins, the fish parcel
+	g.box(Vector3(0.36, 0.22, 0.26), Vector3(-7.9, 0.11, SOUTH - 0.35), Color(0.3, 0.55, 0.8))
+	for k in 4:
+		g.cyl(0.03, 0.2, Vector3(-8.0 + (k % 2) * 0.17, 0.3, SOUTH - 0.42 + (k / 2) * 0.13), C_CREAM, 0.025, 6)
+	g.box(Vector3(0.36, 0.25, 0.3), FISH + Vector3(0.3, 0.12, 0.25), Color(0.85, 0.82, 0.75))
+	g.cyl(0.32, 0.03, Vector3(2.6, 0.45, SOUTH - 0.4), Color(0.12, 0.12, 0.12), -1.0, 12, "", Basis(Vector3.RIGHT, PI * 0.5))
+	g.cyl(0.32, 0.03, Vector3(3.7, 0.45, SOUTH - 0.4), Color(0.12, 0.12, 0.12), -1.0, 12, "", Basis(Vector3.RIGHT, PI * 0.5))
+	g.box(Vector3(1.0, 0.04, 0.04), Vector3(3.15, 0.75, SOUTH - 0.4), Color(0.2, 0.45, 0.75), false)
+	g.box(Vector3(0.04, 0.4, 0.04), Vector3(3.5, 0.6, SOUTH - 0.4), Color(0.2, 0.45, 0.75), false)
+	for k in 2:
+		g.box(Vector3(0.5, 0.85, 0.5), Vector3(8.3 + k * 0.6, 0.425, SOUTH - 0.4), [Color(0.25, 0.4, 0.3), Color(0.3, 0.3, 0.32)][k])
+	# a long trough of herbs under the blue house's window
+	g.box(Vector3(1.6, 0.3, 0.3), Vector3(-2.6, 0.15, SOUTH - 0.2), C_WOOD)
+	for k in 6:
+		g.sphere(0.12, Vector3(-3.25 + k * 0.26, 0.36, SOUTH - 0.2), Color(0.3, 0.55, 0.3), Vector3(1, 1.3, 1), 5, 3)
+
+# ---------------------------------------------------------------- bounds and the far view
+func _bounds() -> void:
+	var b := 6.0
+	g.collide(Vector3(b, 4, SOUTH - NORTH + 2), Transform3D(Basis(), Vector3(WEST - 0.8 - b * 0.5, 2, (NORTH + SOUTH) * 0.5)))
+	g.collide(Vector3(b, 4, SOUTH - NORTH + 2), Transform3D(Basis(), Vector3(EAST + 0.8 + b * 0.5, 2, (NORTH + SOUTH) * 0.5)))
+	g.collide(Vector3(EAST - WEST + 2 * b, 4, b), Transform3D(Basis(), Vector3((WEST + EAST) * 0.5, 2, NORTH - 0.1 - b * 0.5)))
+	g.collide(Vector3(EAST - WEST + 2 * b, 4, b), Transform3D(Basis(), Vector3((WEST + EAST) * 0.5, 2, SOUTH + b * 0.5)))
+	# the road's ends (the planters) are the ends of the world for the dog
+	g.collide(Vector3(b, 4, FAR_PAVE_Z.y - FRONT_WALL_Z), Transform3D(Basis(), Vector3(-9.0 - b * 0.5 + 0.4, 2, (FRONT_WALL_Z + FAR_PAVE_Z.y) * 0.5)))
+	g.collide(Vector3(b, 4, FAR_PAVE_Z.y - FRONT_WALL_Z), Transform3D(Basis(), Vector3(13.0 + b * 0.5 - 0.4, 2, (FRONT_WALL_Z + FAR_PAVE_Z.y) * 0.5)))
+
+func _far() -> void:
+	g.default_group = "far"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	# roofs over the back lane (north), over the west hedge, east beyond the dog's house
+	for i in 9:
+		var x := -16.0 + i * 4.6
+		var h := rng.randf_range(4.5, 6.5)
+		g.box(Vector3(4.4, h, 5.0), Vector3(x, h * 0.5, -19.0), [Color(0.72, 0.62, 0.52), Color(0.62, 0.6, 0.62), Color(0.76, 0.56, 0.48)][i % 3])
+		g.roof(4.4, 5.0, 1.8, Vector3(x, h, -19.0), C_SLATE if i % 2 else C_TILE, Basis(), 0.2)
+	for i in 5:
+		var z := -10.0 + i * 5.0
+		g.box(Vector3(5.0, 5.0, 4.6), Vector3(-14.0, 2.5, z), Color(0.7, 0.66, 0.6))
+		g.roof(4.6, 5.0, 1.8, Vector3(-14.0, 5.0, z), C_TILE, Basis(Vector3.UP, PI * 0.5), 0.2)
+		g.box(Vector3(5.0, 5.0, 4.6), Vector3(18.0, 2.5, z), Color(0.68, 0.62, 0.66))
+		g.roof(4.6, 5.0, 1.8, Vector3(18.0, 5.0, z), C_SLATE, Basis(Vector3.UP, PI * 0.5), 0.2)
+	# the street running on past the planters, with houses
+	for side in [-1.0, 1.0]:
+		for i in 3:
+			var x: float = (16.0 + i * 6.0) * side + (2.0 if side > 0 else 0.0)
+			g.box(Vector3(5.8, 5.6, 4.0), Vector3(x, 2.8, -1.0), [Color(0.82, 0.7, 0.55), Color(0.6, 0.68, 0.72), Color(0.78, 0.55, 0.5)][i])
+			g.box(Vector3(5.8, 5.2, 4.0), Vector3(x, 2.6, 15.0), [Color(0.7, 0.62, 0.7), Color(0.85, 0.75, 0.55), Color(0.6, 0.66, 0.58)][i])
+	# trees between, a spire on the west, hills all round
+	for i in 10:
+		var a := i / 10.0 * TAU
+		var p := Vector3(cos(a) * 34.0 + 2.0, 0, sin(a) * 30.0)
+		_far_tree(p, rng, 1.3)
+	g.box(Vector3(3.0, 12.0, 3.0), Vector3(-26.0, 6.0, -26.0), Color(0.66, 0.62, 0.58))
+	g.cyl(2.0, 7.0, Vector3(-26.0, 15.5, -26.0), C_SLATE, 0.0, 6)
+	for i in 6:
+		var a := i / 6.0 * TAU + 0.4
+		g.sphere(22.0, Vector3(cos(a) * 90.0, -12.0, sin(a) * 90.0), Color(0.42, 0.55, 0.4).lerp(C_FAR, 0.35), Vector3(1.6, 1.0, 1.0), 10, 4)
+	g.default_group = ""
+
+# ---------------------------------------------------------------- the parts that move
+func _moving_parts() -> void:
+	# the front door leaf: hinged at its west edge, swings in
+	door = Node3D.new()
+	door.position = Vector3(DOOR_X.x + 0.03, 0, COTTAGE.end.y - 0.14)
+	add_child(door)
+	door.add_child(StreetGeo.baked(func(gg: StreetGeo):
+		gg.box(Vector3(DOOR_X.y - DOOR_X.x - 0.04, 1.98, 0.06), Vector3((DOOR_X.y - DOOR_X.x) * 0.5, 0.99, 0), C_GREEN_DOOR, false)
+		gg.box(Vector3(0.36, 0.5, 0.07), Vector3((DOOR_X.y - DOOR_X.x) * 0.5, 1.45, 0), C_GREEN_DOOR.lightened(0.15), false)
+		gg.box(Vector3(0.36, 0.6, 0.07), Vector3((DOOR_X.y - DOOR_X.x) * 0.5, 0.55, 0), C_GREEN_DOOR.lightened(0.15), false)
+		gg.sphere(0.03, Vector3(DOOR_X.y - DOOR_X.x - 0.12, 1.0, 0.05), Color(0.85, 0.7, 0.3), Vector3.ONE, 6, 3)
+		gg.box(Vector3(0.22, 0.05, 0.02), Vector3((DOOR_X.y - DOOR_X.x) * 0.5, 1.2, 0.04), Color(0.85, 0.7, 0.3), false)))
+	# the lower sash of the side window: up out of the way, or down to a crack
+	sash = Node3D.new()
+	add_child(sash)
+	sash.add_child(StreetGeo.baked(func(gg: StreetGeo):
+		var w := WIN_Z.y - WIN_Z.x
+		gg.box(Vector3(0.04, 0.5, w - 0.06), Vector3(0, 0, 0), C_GLASS.lerp(Color(0.8, 0.9, 0.95), 0.4), false)
+		gg.box(Vector3(0.06, 0.05, w), Vector3(0, 0.25, 0), C_FRAME, false)
+		gg.box(Vector3(0.06, 0.05, w), Vector3(0, -0.25, 0), C_FRAME, false)
+		gg.box(Vector3(0.06, 0.5, 0.05), Vector3(0, 0, -w * 0.5), C_FRAME, false)
+		gg.box(Vector3(0.06, 0.5, 0.05), Vector3(0, 0, w * 0.5), C_FRAME, false)))
+	var sb := StaticBody3D.new()
+	sb.collision_layer = Mk.L_CAM_SKIP     # blocks the dog; the camera and her eyes pass (it is glass)
+	sb.collision_mask = 0
+	add_child(sb)
+	sash_cs = CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(0.5, WIN_TOP - SILL_Y - 0.12, WIN_Z.y - WIN_Z.x)
+	sash_cs.shape = bs
+	sash_cs.position = Vector3(1.95, SILL_Y + 0.12 + bs.size.y * 0.5, (WIN_Z.x + WIN_Z.y) * 0.5)
+	sb.add_child(sash_cs)
+	# the cat flap: a hinged board, swings when something goes through
+	flap = Node3D.new()
+	flap.position = Vector3(FLAP.get_center().x, FLAP_H, COTTAGE.position.y + 0.12)
+	add_child(flap)
+	flap.add_child(StreetGeo.baked(func(gg: StreetGeo):
+		gg.box(Vector3(FLAP.size.x - 0.03, FLAP_H - 0.02, 0.03), Vector3(0, -FLAP_H * 0.5, 0), Color(0.55, 0.6, 0.62), false)
+		gg.box(Vector3(FLAP.size.x, 0.04, 0.05), Vector3(0, -0.01, 0), Color(0.3, 0.3, 0.32), false)))
+	var fb := StaticBody3D.new()
+	fb.collision_layer = Mk.L_WORLD
+	fb.collision_mask = 0
+	add_child(fb)
+	flap_cs = CollisionShape3D.new()
+	var fs := BoxShape3D.new()
+	fs.size = Vector3(FLAP.size.x, FLAP_H, 0.2)
+	flap_cs.shape = fs
+	flap_cs.position = Vector3(FLAP.get_center().x, FLAP_H * 0.5, COTTAGE.position.y + 0.12)
+	fb.add_child(flap_cs)
+
+## The side window: "open" (the sash up out of the way) or "crack" (down, a dog cannot pass).
+func set_window(mode: String) -> void:
+	window_mode = mode
+	var xc := COTTAGE.end.x - 0.12
+	if mode == "crack":
+		sash.position = Vector3(xc, SILL_Y + 0.12 + 0.25, (WIN_Z.x + WIN_Z.y) * 0.5)
+		sash_cs.disabled = false
+	else:
+		sash.position = Vector3(xc - 0.07, WIN_TOP - 0.28, (WIN_Z.x + WIN_Z.y) * 0.5)
+		sash_cs.disabled = true
+
+## The cat flap: open (a way in) or latched.
+func set_flap(open: bool) -> void:
+	flap_open = open
+	flap_cs.disabled = open
+	flap.rotation.x = 0.0
+
+func open_door(open: bool) -> void:
+	door_want = 1.0 if open else 0.0
+
+func _process(dt: float) -> void:
+	door_open = move_toward(door_open, door_want, dt * 1.6)
+	if door:
+		door.rotation.y = -door_open * 1.45
+	if flap and flap_open:
+		flap_swing = move_toward(flap_swing, 0.0, dt * 2.0)
+		flap.rotation.x = sin(flap_swing * 14.0) * flap_swing * 0.9
+
+## The dog's gap assist (the room's door rule) eases it through ONE marked gap:
+## point it at the nearer of the hole in the cat's wall and the cat flap.
+func aim_gap(p: Vector3) -> void:
+	var hole := Vector3((CAT_WALL_X.x + CAT_WALL_X.y) * 0.5, 0.0, (HOLE_Z.x + HOLE_Z.y) * 0.5)
+	var fl := Vector3(FLAP.get_center().x, 0.0, COTTAGE.position.y + 0.12)
+	if p.distance_to(hole) < p.distance_to(fl):
+		gap_mid = hole
+		gap_dir = Vector3(1, 0, 0)
+	elif flap_open:
+		gap_mid = fl
+		gap_dir = Vector3(0, 0, 1)
+	else:
+		gap_mid = Vector3(0, -100, 0)
+
+## Something went through the flap: let it swing.
+func nudge_flap() -> void:
+	flap_swing = 1.0
+
+# ---------------------------------------------------------------- what the dog, the people and the camera ask
+func ground_y(x: float, z: float) -> float:
+	if z > PAVE_Z.y and z < ROAD_ZZ.y:
+		if z < PAVE_Z.y + KERB:
+			return FLOOR + (ROAD_Y - FLOOR) * (z - PAVE_Z.y) / KERB
+		if z > ROAD_ZZ.y - KERB:
+			return ROAD_Y + (FLOOR - ROAD_Y) * (z - (ROAD_ZZ.y - KERB)) / KERB
+		return ROAD_Y
+	if absf(x - STEP.x) < STEP_SIZE.x * 0.5 and absf(z - STEP.z) < STEP_SIZE.z * 0.5:
+		return STEP.y
+	return FLOOR
+
+func in_cover(_p: Vector3) -> bool:
+	return false
+
+func in_room(p: Vector3) -> bool:
+	return ROOM.grow(0.02).has_point(Vector2(p.x, p.z))
+
+## On the sill (inside board to outside ledge), high up.
+func on_sill(p: Vector3) -> bool:
+	return p.x > SILL_X.x - 0.1 and p.x < SILL_X.y + 0.25 and p.z > WIN_Z.x - 0.1 and p.z < WIN_Z.y + 0.1 and p.y > SILL_Y - 0.2
+
+func on_box(p: Vector3) -> bool:
+	return BOX.grow(0.1).has_point(Vector2(p.x, p.z)) and p.y > BOX_H - 0.15 and p.y < SILL_Y - 0.2
+
+## Her garden (front, passage, back): the old lady's ground.
+func in_her_ground(p: Vector3) -> bool:
+	return p.x > WEST and p.x < CAT_WALL_X.x and p.z > NORTH and p.z < FRONT_WALL_Z
+
+func at_home(p: Vector3) -> bool:
+	return HOME.has_point(Vector2(p.x, p.z))
+
+func room_of(p: Vector3) -> String:
+	if in_room(p):
+		return "room"
+	if on_sill(p):
+		return "sill"
+	var q := Vector2(p.x, p.z)
+	for k in hide_rects:
+		if (hide_rects[k] as Rect2).has_point(q):
+			return k
+	if at_home(p):
+		return "home"
+	if p.x > CAT_WALL_X.y and p.z < FRONT_WALL_Z:
+		return "yard"
+	if p.z > FRONT_WALL_Z:
+		return "street"
+	return "garden"
+
+## Out of sight for the paw prints: the passage, the back garden, the dog's side path.
+func hidden(p: Vector3) -> bool:
+	var q := Vector2(p.x, p.z)
+	for k in hide_rects:
+		if (hide_rects[k] as Rect2).has_point(q):
+			return true
+	return false
+
+## People here walk their own short paths (the old lady); a straight line is enough.
+func path(a: Vector3, b: Vector3) -> PackedVector3Array:
+	return PackedVector3Array([Vector3(b.x, ground_y(b.x, b.z), b.z)])
+
+func nav_point(_name: String) -> Vector3:
+	return DOORWAY
