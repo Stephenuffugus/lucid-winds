@@ -208,7 +208,15 @@ BB_URL=http://127.0.0.1:8959/ flock /tmp/batch-browser.lock timeout 220 node $S/
 node $S/test/world-town-rules.mjs          # the town's rules, headless (after tools/check.sh 1 res://world/world.tscn)
 BB_URL=http://127.0.0.1:8959/ flock -w 600 /tmp/batch-browser.lock timeout 200 node $S/test/world-town.mjs look   # then: run; stall warm=0; stall
 BB_URL=http://127.0.0.1:8959/ flock -w 600 /tmp/batch-browser.lock timeout 200 node $S/test/world-step6.mjs street   # then: town (corners settle with town_budget)
+# evening, 4 Dec: the page here lives about two minutes and draws a light in about 50 s: two or three jobs a run
+BB_URL=http://127.0.0.1:8959/ flock -w 600 /tmp/batch-browser.lock timeout 200 node $S/test/world-light.mjs street:night,street:evening   # close:<l> backlane costs reallamps market:<l> shopsall
+BB_URL=http://127.0.0.1:8959/ flock -w 600 /tmp/batch-browser.lock timeout 200 node $S/test/world-step7.mjs street   # then: corner, town
+COLS=4 python3 $S/test/world-sheet.py out.png a.png "label" b.png "label" ...   # four across ("-" leaves a cell empty)
 ```
+The suites on a merge, one after another (about five minutes): the script `suites.sh` in this lane's scratch runs
+`rules hero-rules street-rules snout-rules town-rules story-rules world-town-rules` after `tools/check.sh 1
+res://world/world.tscn`. The painted dog's model is not in git: copy `game/hero/assets/` into any second
+worktree before its hero suite, or every hero case fails for want of a body.
 
 ## Step 2 proof (real touch, 844 x 390, release b3543b888)
 `test/world-play.mjs`: second one in the Street (112 draw calls, 46,202 triangles); a thumb from
