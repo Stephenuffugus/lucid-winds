@@ -1,6 +1,6 @@
 # RESUME.md (keep the top block true)
 
-**State, 4 Dec 2026, second evening pass, the DOG lane (on `biscuit-dec04`, 20:37 UTC):** the
+**State, 4 Dec 2026, second evening pass, the DOG lane (on `biscuit-dec04`, 21:10 UTC):** the
 director's seven from the close-up sheet are all in, a commit each, rules 38/38 at every commit:
 (1) the tail is a round brush, one smooth skin over its joints, ginger with the last third cream,
 arcing back and down and curling to her right when high, level at a run: it stays off her head
@@ -11,7 +11,7 @@ than the waist, tufts at elbows, under the belly, on the back of the neck; (5) e
 flap, cheeks are tufts lying back, the muzzle grows into the skull (skull, eyes, nose untouched);
 (6) at speed the ears flare out past the head; (7) the bow's paws lie flat. The tools: `_loft`,
 `_chain_w`, `_body_skin` in `dog_body.gd` (blended bone weights). 7,689 triangles, 1 draw call
-plus shadow, 33 bones. The sheet `sheets/dog-fur.png` is made (20:48); with this dog the street,
+plus shadow, 33 bones. The sheet `sheets/dog-fur.png` is made (remade 21:10 from dd05524d5); with this dog the street,
 sniff and town suites pass 15/15, 11/11, 21/21. The quick look blends weights; view `lowb`, poses `sit` `walk` `proud`
 `pleased`. How the sheet is made, what is still wrong in it and the straight answer: the second evening DOG
 section at the top of `NOTES.md`.

@@ -91,20 +91,29 @@ behind (the worst angle), the side, three quarters from behind, carrying from be
 up, and the front and the guilty face big. Made by `test/dog-behind.mjs` (the garden sprint now
 starts again from the lawn's west end: a real sprint, speed 7), `test/dog-verbs.mjs views` (new:
 `three-quarters-behind`, `sit`, `paws-up-behind`; after paws up she keeps the bun, so "carrying"
-shows the bun in OLD and NEW alike) and `test/dog-fur-sheet.py`. Opened at 20:50.
+shows the bun in OLD and NEW alike) and `test/dog-fur-sheet.py OUT SHOTS new p2 was p2`.
 
-**What I saw wrong in it:**
-1. Low and close behind, the trouser fringe still reads as two pale strips down the backs of the
-   thighs (it hangs straight toward that camera). Better than the ovals; not yet "only outline".
-2. From the side the hind thigh is a round haunch with its own outline (a ball, softer than
-   before); the legs read sturdier but not much shorter (the bones did not change, only the chest
-   got deeper); the back is a smooth line with nothing breaking it now the crest is gone.
-3. Three quarters from behind, the tail's cream end with its tufts reads as a cotton puff.
-4. At a sprint in the street she is small on the screen (the camera's pull back; not this pass).
+**What I saw wrong in it** (the 21:10 sheet, opened):
+1. Low and close behind (the worst angle), the fringe now breaks the outline at the outer sides of
+   the thighs; on her right thigh one pale tuft still shows against the ginger at that angle.
+2. From the side the hind thigh is a rounded haunch (no longer a ball on a stick); the legs read
+   sturdier but not much shorter (the bones did not change, only the chest got deeper); the back is
+   one smooth line with nothing breaking it now the crest is gone.
+3. Three quarters from behind, the tail's cream end still reads a little as a cotton puff.
+4. At a sprint in the street she is small on the screen (the camera's pull back; not this pass), and
+   her ears flare sideways like small wings (they do show, the dark one on her left).
 5. The front is as sweet as before (skull, eyes, nose untouched); the ears from the front are a
    little straighter-edged leaves than the old ovals.
-6. The quick look (`tools/dog-look.sh`) did NOT show the dark crest spots; only the game's own
-   render did. A shape change is not seen until the room's views are shot.
+6. In the street trot a walker passes right in front of the camera (the street's people, not the dog).
+7. The quick look (`tools/dog-look.sh`) did NOT show the dark crest spots (an earlier state); only
+   the game's own render did. A shape change is not seen until the room's views are shot.
+
+**After the sheet (20:55, commit dd05524d5):** the trouser fringe moved to the OUTER back edge
+of each thigh (half way between behind and outside, lying flat to it), so it is in her outline from
+behind and from the side and the middle of the thigh's back stays ginger; the hind leg tapers
+gradually from thigh to hock (radii 0.086, 0.08, 0.066, 0.05, 0.036, 0.03; was a ball on a
+stick); the tail's last tufts lie closer and its end tuft is smaller. The sheet was remade from this head at 21:10 (the room's views and the street and garden runs
+all shot again; tags `p2`), so `dog-fur.png` shows dd05524d5.
 
 **Straight answer.** From behind, where the player is, at phone size: a dog. A ginger dog with a
 brush tail held off to one side, both ears out, the dark one on her left, feathered thighs. From
