@@ -1329,8 +1329,10 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float, stream
 			tgt.x = lerpf(0.0, -0.8, -base) + guilty_w * 0.3
 		tgt.y += bark_k * 0.35 + 0.08 * moving
 		# at a run and in a skid the ears stream back and a little out
-		tgt.x -= 0.85 * stream
-		tgt.y = lerpf(tgt.y, 0.35, stream * 0.7)   # back along the head, never up like a cat's
+		tgt.x -= 0.6 * stream
+		# ...but flared OUT past the head's outline, so the dark ear shows from
+		# behind at a trot and a sprint (never up like a cat's)
+		tgt.y = lerpf(tgt.y, 0.75, stream * 0.8)
 		# the flap folds down again at its middle: the tip hangs, so the ear flops
 		var tgt2 := Vector2(0.0, EAR_FOLD) if base >= 0.0 else Vector2(lerpf(0.0, -0.35, -base), 0.1)
 		if i == 1 and alert > 0.0:            # the ALERT ear: a floppy ear that half lifts, out
