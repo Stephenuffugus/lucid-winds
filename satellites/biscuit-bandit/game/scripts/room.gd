@@ -5,15 +5,15 @@ extends NavigationRegion3D
 ## All numbers a later builder may want are constants here.
 
 const C_FLOOR_WOOD := Color(0.62, 0.45, 0.31)
-const C_FLOOR_TILE := Color(0.68, 0.66, 0.6)    # darker than the walls: it washed out to white in the sun
-const C_WALL_LIVING := Color(0.86, 0.76, 0.62)
-const C_WALL_KITCHEN := Color(0.74, 0.82, 0.72)
+const C_FLOOR_TILE := Color(0.55, 0.53, 0.49)    # darker than the walls: it washed out to white in the sun
+const C_WALL_LIVING := Color(0.80, 0.69, 0.55)
+const C_WALL_KITCHEN := Color(0.60, 0.70, 0.60)
 const C_TRIM := Color(0.42, 0.30, 0.22)
 const C_WOOD := Color(0.55, 0.36, 0.22)
 const C_WOOD_DARK := Color(0.38, 0.25, 0.16)
 const C_SOFA := Color(0.36, 0.46, 0.62)
 const C_RUG := Color(0.2, 0.42, 0.45)
-const C_COUNTER := Color(0.93, 0.90, 0.84)
+const C_COUNTER := Color(0.84, 0.81, 0.75)
 const C_CABINET := Color(0.45, 0.58, 0.55)
 const C_BED := Color(0.52, 0.36, 0.48)
 const C_CUSHION := Color(0.85, 0.78, 0.66)

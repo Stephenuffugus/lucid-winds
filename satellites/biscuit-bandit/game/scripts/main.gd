@@ -47,8 +47,11 @@ func _ready() -> void:
 	dog.name = "Dog"
 	dog.room = room
 	add_child(dog)
-	dog.global_position = Vector3(-2.2, 0.02, 0.55)
-	dog.heading = deg_to_rad(-50.0)     # facing north-east: the bed ahead-left, the door ahead-right
+	# the opening: open floor between the sofa and the coat stand, the bed ahead-left,
+	# the door ahead-right. The camera stands in front of the sofa, not behind it.
+	# (the coat stand stays off the dog's shoulder: 20 degrees right of it)
+	dog.global_position = Vector3(-1.82, 0.02, -1.26)
+	dog.heading = deg_to_rad(-95.0)
 	_make_items()
 	_make_bed_outlines()
 	watcher = WatcherScript.new()
@@ -64,9 +67,10 @@ func _ready() -> void:
 	cam.current = true
 	# the first frame: the dog beside its bed, the camera off its shoulder so the
 	# bed with its three glowing outlines and the door are both in the picture
-	cam.cam_yaw = deg_to_rad(-45.0)
-	cam.user_pitch = -0.2
+	cam.cam_yaw = deg_to_rad(-80.0)
+	cam.user_pitch = -0.08
 	cam.idle_t = -1.0
+	cam.opening = true
 	cam.snap()
 	ui = UiScript.new()
 	add_child(ui)
@@ -86,7 +90,7 @@ func _env() -> void:
 	e.background_color = Color(0.11, 0.09, 0.08)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.76, 0.68, 0.6)
-	e.ambient_light_energy = 0.78
+	e.ambient_light_energy = 0.6
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	we.environment = e
 	add_child(we)
@@ -94,7 +98,7 @@ func _env() -> void:
 	# table and chairs, so the dark under the table reads as a hiding place
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-68, 28, 0)
-	sun.light_energy = 0.9
+	sun.light_energy = 0.8
 	sun.light_color = Color(1.0, 0.95, 0.86)
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.75
