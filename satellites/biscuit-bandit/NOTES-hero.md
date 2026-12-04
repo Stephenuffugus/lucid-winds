@@ -100,6 +100,26 @@ The head joint is still 4 cm left of the centreline (the neck clamp); the mouth 
   it only cancels a blink). Asleep when `lie` is 1. When the dog sends no `blink` the body blinks by itself
   every 2.5-5.5 s. Brows: NOT added, the brows are painted on the model and code strokes would double them.
 
+## The in-play sheet (`sheets/hero-in-play.png`, eight cells, opened) and what is wrong in it
+The dog lane's game with this body worn; live chase camera snapped to its rest place (cells 1-5), close
+cameras for 6 and 7, a close camera behind for 8.
+1. **Trot, chase camera:** reads as the painted dog trotting away. At the camera's 2.6 m and FOV 70 the dog
+   is a fifth of the frame high: the fur and face are lost; it reads as "a golden dog", not as this dog.
+2. **Hard turn:** reads side-on. The trunk is one rigid piece (no spine bend into the turn; only a lean and
+   the head looking in), so in motion it may turn like a plank. Not seen in motion here.
+3. **Carrying the loaf:** the loaf sits crosswise in front of the shut muzzle and reads as held in the teeth
+   (close up too: see `hs-w_mouth` in round 1). It is a little wider than the head; there is no jaw clamp.
+4. **Sit from behind, chase camera:** reads as a sitting dog with its tail swept to the side.
+5. **Sit from the front:** reads as a sit; the face turns a touch to its left (the head joint is 4 cm left
+   of the centreline, the neck turn is clamped).
+6. **Alert ear up / down:** down is a button fold of the tip, not a hang: the ear root does not drop (as far
+   as this skin allows without tearing the skull).
+7. **Tail tucked / spinning:** the tuck reads (tail down under the rump). A still cannot show a spin: it
+   reads as a tail held out sideways. The spin was not looked at in motion.
+8. **Worst:** the sit from behind at 1.3 m: the haunches are thin rubber with no volume, the hind feet splay
+   out flat, the back is a straight column. Only a sculpted haunch (a person) fixes this.
+
+## Numbers in play
 ## 6. For the phone: textures, sizes, and how the WORLD lane gets the dog into a build
 
 Measured 4 Dec 08:44 (`index.pck` of an export with start scene `show.tscn`, no lump, this box):
