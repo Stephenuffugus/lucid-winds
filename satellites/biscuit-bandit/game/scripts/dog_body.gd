@@ -1235,6 +1235,7 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		_pose("brow_" + s[0], Vector3(0, 0, sx * -brow * 0.35 * (1.0 if brow < 0.0 else 0.4)), Vector3(0, 0.012 * absf(brow) + wide * 0.008, 0))
 	# tail
 	_animate_tail(dt, has_ch, pleased, guilty, clampf((speed - 3.0) / 3.5, 0.0, 1.0))
+	sprint_w = move_toward(sprint_w, clampf((speed - 4.6) / 2.0, 0.0, 1.0), dt * 3.0)
 	_animate_ears(dt, moving, bark_k, shake, maxf(clampf((speed - 3.0) / 3.5, 0.0, 1.0), absf(skid)))
 	_copy_to_bones()
 
@@ -1314,6 +1315,7 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool, run :=
 
 const EAR_OUT := 0.42           # the ears flare out from the head at rest (seen past its outline from behind)
 const EAR_FOLD := -0.32         # and fold down at their middle, so the tips hang
+var sprint_w := 0.0             # how much of a full sprint this is (the ears lie back)
 var trot_w := 0.0               # how much of a trot this is (0 at a stand or a sprint), for the bounces
 var tag_s := [Vector2.ZERO, Vector2.ZERO]   # the tag's swing [angle (x fore/aft, y sideways), velocity]
 
@@ -1353,6 +1355,10 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float, stream
 		# ...but flared OUT past the head's outline, so the dark ear shows from
 		# behind at a trot and a sprint (never up like a cat's)
 		tgt.y = lerpf(tgt.y, 0.75, stream * 0.8)
+		# at a full sprint they lie back along the neck, only a little out: flared
+		# wide at that speed they read as wings from the chase camera (brief 79)
+		tgt.y = lerpf(tgt.y, 0.4, sprint_w * 0.75)
+		tgt.x -= 0.35 * sprint_w
 		# the flap folds down again at its middle: the tip hangs, so the ear flops
 		var tgt2 := Vector2(0.0, EAR_FOLD) if base >= 0.0 else Vector2(lerpf(0.0, -0.35, -base), 0.1)
 		if i == 1 and alert > 0.0:            # the ALERT ear: a floppy ear that half lifts, out
