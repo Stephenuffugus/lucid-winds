@@ -21,11 +21,15 @@ const HX := 26.0
 const ROOF_TOP := 2.95         # the garage roofs in the lanes: the second height
 const HZ := 18.0
 
-const HOME_WALLS := [Color(0.86, 0.6, 0.56), Color(0.9, 0.83, 0.64), Color(0.62, 0.74, 0.58), Color(0.6, 0.72, 0.84),
-	Color(0.76, 0.66, 0.82), Color(0.93, 0.72, 0.54)]
+## The seaside terrace run, in rainbow order: each street of houses walks along it
+## from its own start (the block's seed), so every terrace is a run of colours.
+const HOME_WALLS := [Color(0.9, 0.55, 0.58), Color(0.95, 0.66, 0.44), Color(0.95, 0.83, 0.46), Color(0.56, 0.78, 0.58),
+	Color(0.52, 0.7, 0.9), Color(0.74, 0.6, 0.86)]
+const BUNTING := [Color(0.9, 0.22, 0.22), Color(0.98, 0.8, 0.2), Color(0.2, 0.5, 0.85), Color(0.98, 0.98, 0.95), Color(0.25, 0.65, 0.35)]
+const C_MARKET := Color(0.47, 0.43, 0.4)       # mid stone: the cream paving glared in full sun
 const HOME_ROOFS := [Color(0.66, 0.3, 0.22), Color(0.58, 0.25, 0.19), Color(0.7, 0.36, 0.24)]
 const DOORS := [Color(0.75, 0.2, 0.2), Color(0.2, 0.35, 0.68), Color(0.92, 0.7, 0.18), Color(0.2, 0.5, 0.36)]
-const SHOP_WALLS := [Color(0.95, 0.93, 0.87), Color(0.93, 0.88, 0.74), Color(0.86, 0.9, 0.92), Color(0.95, 0.86, 0.84)]
+const SHOP_WALLS := [Color(0.88, 0.84, 0.74), Color(0.86, 0.74, 0.54), Color(0.66, 0.78, 0.84), Color(0.88, 0.7, 0.68)]   # toned down: the near-white fronts glared
 const AWNINGS := [Color(0.12, 0.55, 0.56), Color(0.95, 0.72, 0.16), Color(0.82, 0.2, 0.2), Color(0.2, 0.3, 0.62)]
 const C_FLAT := Color(0.28, 0.28, 0.31)
 const C_GLASS := Color(0.26, 0.36, 0.48)
@@ -35,8 +39,8 @@ const C_TREE := [Color(0.22, 0.42, 0.2), Color(0.3, 0.5, 0.22), Color(0.36, 0.52
 const C_TRUNK := Color(0.42, 0.3, 0.2)
 const C_WOOD := Color(0.6, 0.44, 0.29)
 const C_PAVE := Color(0.78, 0.7, 0.57)
-const C_GRAVEL := Color(0.74, 0.69, 0.6)
-const C_QUAY := Color(0.6, 0.58, 0.54)
+const C_GRAVEL := Color(0.6, 0.56, 0.5)
+const C_QUAY := Color(0.48, 0.47, 0.46)           # the quay: the paler stone glared in full sun
 const C_COBBLE := Color(0.42, 0.4, 0.38)
 const C_BRICK := Color(0.5, 0.28, 0.22)
 const C_SLATE := Color(0.32, 0.31, 0.37)
@@ -71,7 +75,7 @@ static func _patch(g: TownGeo, x0: float, x1: float, z0: float, z1: float, col: 
 
 ## A house: front on the plane z = zf facing `face` (-1 north, +1 south).
 static func _house(g: TownGeo, lod: int, xm: float, w: float, zf: float, face: float, depth: float, h: float,
-		wall: Color, roof: Color, door: Color, roof_h := 2.6, flat := false) -> void:
+		wall: Color, roof: Color, door: Color, roof_h := 2.6, flat := false, bare := false) -> void:
 	var zc := zf - face * depth * 0.5
 	if lod == FAR:
 		g.box(Vector3(w - 0.4, h - 0.3, depth - 0.4), Vector3(xm, (h - 0.3) * 0.5, zc), wall, false)
@@ -85,7 +89,7 @@ static func _house(g: TownGeo, lod: int, xm: float, w: float, zf: float, face: f
 		g.box(Vector3(w + 0.1, 0.35, depth + 0.1), Vector3(xm, h + 0.17, zc), roof, false)
 	else:
 		g.roof(w, depth, roof_h, Vector3(xm, h, zc), roof)
-	if lod != WHOLE:
+	if lod != WHOLE or bare:
 		return
 	var zw := zf + face * 0.05
 	g.box(Vector3(1.1, 2.1, 0.1), Vector3(xm - w * 0.22, 1.05, zw), door, false)
@@ -100,8 +104,11 @@ static func _house(g: TownGeo, lod: int, xm: float, w: float, zf: float, face: f
 static func _homes(lod: int, g: TownGeo, rng: RandomNumberGenerator) -> Array:
 	var out := []
 	var cols := []
-	for k in 12:
-		cols.append([HOME_WALLS[rng.randi() % HOME_WALLS.size()], HOME_ROOFS[rng.randi() % HOME_ROOFS.size()], DOORS[rng.randi() % DOORS.size()]])
+	for side in 2:
+		var start := rng.randi() % HOME_WALLS.size()
+		var step := 1 if rng.randf() < 0.5 else HOME_WALLS.size() - 1
+		for k in 6:
+			cols.append([HOME_WALLS[(start + step * k) % HOME_WALLS.size()], HOME_ROOFS[rng.randi() % HOME_ROOFS.size()], DOORS[rng.randi() % DOORS.size()]])
 	if lod == FAR:
 		# one terrace box and one long roof a side (the colours of the first house)
 		out.append(func():
@@ -140,6 +147,23 @@ static func _homes(lod: int, g: TownGeo, rng: RandomNumberGenerator) -> Array:
 						g.sphere(1.6, Vector3(xm, 3.0, face * 2.4), C_TREE[k % 3], Vector3.ONE, 8, 4))
 	if lod == WHOLE:
 		out.append(func(): g.box(Vector3(48, 1.1, 0.08), Vector3(0, 0.55, 0), C_WOOD, true))
+		# bunting along both terraces, looped from gutter to gutter: one flag a triangle
+		out.append(func():
+			for face in [-1.0, 1.0]:
+				var z: float = face * 12.85
+				for k in 6:
+					var x0 := -24.0 + k * 8.0
+					var nf := 13
+					for f in nf:
+						var t0 := (f + 0.15) / nf
+						var t1 := (f + 0.85) / nf
+						var y0 := 6.05 - 1.1 * 4.0 * t0 * (1.0 - t0)
+						var y1 := 6.05 - 1.1 * 4.0 * t1 * (1.0 - t1)
+						var xa := x0 + t0 * 8.0
+						var xb := x0 + t1 * 8.0
+						var col: Color = BUNTING[(f + k) % BUNTING.size()]
+						g.tri(Vector3(xa, y0, z), Vector3(xb, y1, z), Vector3((xa + xb) * 0.5, (y0 + y1) * 0.5 - 0.42, z + face * 0.02), col)
+					g.box(Vector3(8.0, 0.02, 0.02), Vector3(x0 + 4.0, 5.8, z), Color(0.92, 0.9, 0.85), false))
 	return out
 
 # ---------------------------------------------------------------- shops
@@ -188,14 +212,15 @@ static func _shops(lod: int, g: TownGeo, rng: RandomNumberGenerator) -> Array:
 static func _market(lod: int, g: TownGeo, rng: RandomNumberGenerator) -> Array:
 	var out := []
 	out.append(func():
-		_patch(g, -26, 26, -18, 18, C_PAVE)
+		_patch(g, -26, 26, -18, 18, C_MARKET)
 		if lod != FAR:
 			for k in 6:
-				_patch(g, -26, 26, -14.0 + k * 6.0, -13.6 + k * 6.0, C_PAVE.darkened(0.12), 0.06))
+				_patch(g, -26, 26, -14.0 + k * 6.0, -13.6 + k * 6.0, C_MARKET.lightened(0.12), 0.06)
+				_patch(g, -22.6 + k * 9.0, -22.2 + k * 9.0, -18, 18, C_MARKET.lightened(0.12), 0.061))
 	# two corner cafes with tile roofs
 	for sx in [-1.0, 1.0]:
 		out.append(func():
-			_house(g, lod, sx * 19.0, 12.0, -8.0, 1.0, 10.0, 7.0, SHOP_WALLS[1 if sx < 0 else 3], HOME_ROOFS[0], DOORS[1], 3.0))
+			_house(g, lod, sx * 19.0, 12.0, -8.0, 1.0, 10.0, 7.0, HOME_WALLS[1 if sx < 0 else 4], HOME_ROOFS[0], DOORS[1], 3.0))
 	if lod == FAR:
 		return out
 	# stalls in a ring round the tower: red and yellow stripes
@@ -303,8 +328,6 @@ static func _harbour(lod: int, g: TownGeo, rng: RandomNumberGenerator) -> Array:
 				g.cyl(0.07, 5.0, p + Vector3(1.0, 3.4, 0), C_WOOD, -1.0, 6))
 	if lod == WHOLE:
 		out.append(func():
-			for k in 6:
-				g.box(Vector3(1.2, 0.8, 1.2), Vector3(-6.0 + (k % 3) * 1.25, 0.4 + float(k / 3) * 0.8, 6.0), C_WOOD, true)
 			for k in 5:
 				g.cyl(0.25, 0.7, Vector3(-22.0 + k * 11.0, 0.35, 17.2), C_TAR, 0.18, 8)
 			g.box(Vector3(3.0, 0.9, 2.0), Vector3(14.0, 0.45, 6.0), AWNINGS[0], true))
@@ -314,7 +337,7 @@ static func _harbour(lod: int, g: TownGeo, rng: RandomNumberGenerator) -> Array:
 static func _lanes(lod: int, g: TownGeo, rng: RandomNumberGenerator) -> Array:
 	var out := []
 	out.append(func():
-		_patch(g, -26, 26, -1.6, 1.6, C_COBBLE)
+		_patch(g, -26, 26, -1.6, 1.6, C_COBBLE.darkened(0.25))     # the lane: darker, a place to hide
 		if lod != FAR:
 			_patch(g, -24, 24, -6.5, -1.6, C_COBBLE.lightened(0.1))
 			_patch(g, -24, 24, 7.8, 15.5, C_GRASS.darkened(0.15)))
@@ -328,7 +351,7 @@ static func _lanes(lod: int, g: TownGeo, rng: RandomNumberGenerator) -> Array:
 	out.append(func():
 		for k in 8:
 			var xm := -21.0 + k * 6.0
-			_house(g, lod, xm, 5.6, 2.2, -1.0, 5.6, 2.6, Color(0.6, 0.58, 0.54), C_TAR, DOORS[k % 4], 0.0, true)
+			_house(g, lod, xm, 5.6, 2.2, -1.0, 5.6, 2.6, Color(0.6, 0.58, 0.54), C_TAR, DOORS[k % 4], 0.0, true, true)
 			if lod == WHOLE:
 				g.box(Vector3(4.0, 2.0, 0.08), Vector3(xm, 1.0, 2.15), DOORS[(k + 2) % 4], false)
 				g.collide(Vector3(6.0, 0.35, 5.8), Transform3D(Basis(), Vector3(xm, ROOF_TOP - 0.05 - 0.175, 5.0)))

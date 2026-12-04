@@ -1,4 +1,13 @@
-# NOTES-town.md: the TOWN lane (how big a town can a phone browser hold)
+# NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts)
+
+**State, 4 Dec 2026 15:30 UTC (afternoon, final unless a later block says so):** the street's nine
+reactions are a KIT (`StreetReactor.place(at, yaw, seed)`, one shared host `MischiefHost` for the paw
+prints and the book); every block kind places its own mischief by its seed
+(`game/town/town_mischief.gd`, 3.6 reactions a block on average); kind people, six at most; the town
+in colour; the book counts per part of town; a fish and loaves to carry. Town rules 21/21
+(`node test/town-rules.mjs`, also 21/21 with the dog lane's 135d57c0a scripts overlaid), street
+rules 15/15. Final counters (ea3154b46): worst 123 draw calls, 51,426 triangles; median 95 / 36,968.
+Sheet: `/home/codespace/lw-drafts/drops-dec04/biscuit/sheets/town-alive.png`. Details: "Afternoon" below.
 
 **State, 4 Dec 2026 10:27 UTC (final):** parts 1 to 5 built and committed (the town is data; only
 what is near is real; measured along a corner-to-corner run; landmark, bending streets, kinds,
@@ -8,6 +17,138 @@ kind edges; a second height: a ramp onto the garage roofs in the lanes). Numbers
 Branch `biscuit-town-dec04` (cut from `biscuit-street-dec04` 6504d7b8f), worktree `/tmp/lw-biscuit-town`,
 scratch `/tmp/biscuit-scratch-town/` (`BB_SCRATCH`), port 8960, start scene `res://town/town.tscn` (`BB_SCENE`).
 Everything of this lane: `game/town/`, `test/town-*.mjs`, this file.
+
+## Afternoon, 4 Dec: the town reacts (the kit, mischief per block kind, people, colour)
+
+### The kit (step 1)
+Every reaction of the street (`game/street/r_*.gd`, `extends StreetReactor`) can now stand anywhere:
+`r.place(at, yaw, seed)` before `add_child` builds it in its own frame (`wp(local)` gives a world
+point), `vis_range` stops its meshes being drawn past that many metres, `forget()` tidies it away
+for good (what the dog carries stays with the dog). Without `place()` it stands where the street
+block wants it, so the street is unchanged (15/15). ONE host, `game/street/mischief_host.gd`
+(`MischiefHost`), holds the paw-print meter (`StreetHeat`), the book (stamps), the people and the
+loose things; `StreetMain` and `TownMain` both extend it. New in the kit: `r_stack.gd` (a stack of
+fish crates that tumbles: six rigid boxes, one MultiMesh), `r_treat.gd` (a fish on a sack, loaves on
+a baker's tray: something to carry home), gulls (`r_pigeons.gd` with `config(perches, "gull")`),
+the market stall (`r_crate.gd` with `config("stall")`), a ground crate by a shop door
+(`config("ground")`).
+
+### Mischief per block kind (step 2) `game/town/town_mischief.gd`
+| Kind | Reactions (placed by the block seed) | People offered |
+|---|---|---|
+| homes | 2 bins, a washing line in a front garden, a flower bed to dig (a bone), a cat on a garden wall | someone at the washing; a postman on a round of the block (every other homes block) |
+| shops | an orange crate by a shop door (half the blocks: two), loaves on a baker's tray, a bin | the shopkeeper of the crate shop |
+| market | pigeons round the clock tower (perches: the tower ledge, stall roofs, cafes, lamps), a fruit crate on one stall to bump | a stallholder behind that stall |
+| park | the ball, a puddle on the path, pigeons by the bench (perches: the park's own tree tops, the bandstand) | a child by the ball (laughs, never chases, pats) |
+| harbour | gulls (white, bigger, the pigeons' rules; perches: shed ridges, bollards, the railing), a stack of fish crates, fish on a sack | a walker on the quay |
+| lanes | 2 bins, a cat on the yard wall; the lane, the yards and the garage roofs are HIDING places (`TownWorld.hidden`): prints fade at 5 a second, nobody follows in | none |
+
+Average: 3.2 reactions a block at the morning's count, 3.6 with the treats (5 by 5, seed 4122:
+homes 5, shops 3 or 4, market 2, park 3, harbour 3, lanes 3). Mischief exists only in WHOLE blocks
+(the dog's 3 by 3); each reaction is one job after its block's shapes (natively the longest whole
+step stays under 3 ms), shown with its block, forgotten when the block drops (a tipped bin is upright
+when she comes back). The same seed gives the same town (rule `same_seed`).
+
+### People (step 4)
+Every whole block offers its people (same seed); the six nearest the dog are built, one further
+away is let go unless it is busy with the dog. They are the street's `StreetPerson` (notice, scold,
+shoo, follow, forgive, pat a sitting dog; caught = "Tut tut", the thing goes back, prints out).
+In the town a person walks straight lines (`TownWorld.path`); into a hiding place nobody goes (they
+stop and look round). At two prints only shopkeepers within 22 m come out with the broom
+(`broom_range`; the street keeps all). Not drawn past 40 m; past 14 m one mesh (the street's rule).
+
+### Colour (step 5)
+Terraces are a run of six seaside colours from a seeded start and direction per street side;
+bunting loops gutter to gutter on every whole homes block (one triangle a flag); the market is mid
+stone (the cream glared), its stalls striped as before; the sea is a real blue with a pale line
+where it meets the quay, the river banks and the harbour wall; the water is raised (top at -0.55 m)
+so the river shows from the road and under the bridge; a tall gable on the far bank closes every
+east-west street (the shops street no longer runs into an empty sky); the lighthouse is 31 m, red
+and white. Play starts on the pavement facing the first block's washing line and bins.
+
+### The book per part of town (step 6)
+`TownMain.PART_STAMPS`: what each kind of block has to find. A stamp counts for the part it was
+earned in ("Harbour 1 of 3" shows under the book for 3.5 s; the open book lists every part).
+The book has 17 stamps in the town (the street's 12 + stall, gulls, crates, fish, loaf).
+
+### Numbers (afternoon): the corner-to-corner counters, 5 by 5, seed 4122, 518 m, 260 samples, 320 x 148
+| Build | Worst draw calls | Worst triangles | Median calls / triangles | Reactions live (median, max) |
+|---|---|---|---|---|
+| morning 09:17 (bins only) | 113 | 57,272 | 98 / 41,148 | |
+| mischief, no people or colour (163de7bed) | 117 (at 58 m) | 51,112 (at 146 m) | 96 / 37,596 | |
+| with people, colour, treats (0fdb9e638) | 124 (at 64 m) | 56,884 (at 148 m, the town centre, 9 whole blocks) | 96 / 42,426 | 22, 32 |
+| + tower doors and windows, open river rail, eye cue (aff2e98e9) | 124 (at 64 m) | 57,268 (at 148 m) | 96 / 42,810 | 22, 32 |
+| **final (7afd89ee2 = ea3154b46 for the counters): the always-there world mesh casts no shadow** | **123 (at 64 m)** | **51,426 (at 148 m)** | **95 / 36,968** | 22, 32 |
+Nothing over 150 calls or 60,000 triangles anywhere on the run. What was traded to stay inside:
+reactions are not drawn past 32 m and people past 40 m (past 14 m a person is one mesh); each flock
+and the crate stack is one or two MultiMeshes; no reaction casts a new shadow; the morning's bins were
+drawn at any distance and now share the 32 m limit (that is where most triangles came back from);
+and last, the always-there world mesh (hedges, tower, railings, lighthouse, end gables) casts no sun
+shadow: it spans the town, so the shadow pass drew all of it again in every view (8,006 triangles at
+9 by 9, census at the start). Lost: the tower's and the hedges' shadows near the dog.
+All nine whole blocks keep their mischief (cutting the whole ring to five was not needed). Natively
+(load average 7 on 2 cores) the town's work per frame: p99 3.1 ms, the longest whole-block step
+4.7 ms; a person is built alone (4 to 10 ms here). **9 by 9 with the town alive** (final build, 934 m, 468 samples): worst
+127 draw calls (at 156 m), 60,670 triangles at 70 m: ONE sample of 468 over 60,000 (4 over 58,000),
+median 101 / 46,122, 31 reactions live at the median, 35 at most. Before the world-shadow cut it was
+68,676. Next cut if 9 by 9 is wanted: bunting only on the dog's own block (about 300 triangles a homes
+block), or reactions drawn to 26 m instead of 32 m.
+
+### Pictures (afternoon, opened; sheet `sheets/town-alive.png`)
+Shot on 0fdb9e638; market, back lane and river reshot on the final build aff2e98e9 (the sheet says
+which), the busiest corner on the final build ea3154b46 (the ghost sheet). The others differ from the
+final build by the tower's windows, the river's blue and the world's shadow (their triangle counts in
+the labels are about 5k higher than the final build would show).
+What is wrong in them:
+1. Second one: the pavement is still pale where the sun hits it (darkened twice); the washing line is
+   thin from 5 m; the dog is small on screen (the camera is the dog lane's).
+2. Busiest corner: the worn sheet reads as a grey box from behind (the street's drape); the street's
+   far end is a plain grey shop shell.
+3. Market: the clock tower's foot fills the middle of the frame and the tower itself is out of frame
+   above (the camera's pitch); the bumped stall's oranges are out of shot.
+4. Harbour: the far hill is a pale mint blob (fog); the tumbled crates are behind the camera; the sheds
+   are big flat blocks.
+5. Back lane: until the closed eye was added nothing said "hidden here"; the brick is pale salmon.
+6. Garage roof: the tower is not in frame from the roof either (low camera); a blank brick wall.
+7. River: the water was too pale (deepened); a big flat grass strip in the foreground.
+8. Worst angle, the map's north edge: a flat hedge wall and a closed gate, nothing to do there.
+Fixed after looking: the dog started off the block in the road (now on the pavement facing the line);
+glare on the market, pavements, quay and tower (darkened); the garage doors carried a house door
+drawn in the same plane (now bare); a solid parapet hid the river (now an open rail).
+
+### Run it (afternoon)
+```
+BB=/tmp/lw-biscuit-town/satellites/biscuit-bandit; export BB_SCRATCH=/tmp/biscuit-scratch-town BB_PORT=8960
+$BB/tools/check.sh 1 res://town/town.tscn && node $BB/test/town-rules.mjs     # 21 town rules, about 30 s
+node $BB/test/street-rules.mjs                                                 # the street's 15 (same scratch)
+BB_SCENE=res://town/town.tscn $BB/tools/build-web.sh; $BB/tools/serve.sh start
+flock -w 600 /tmp/batch-browser.lock timeout 230 node $BB/test/town-run.mjs 5 0 130 45 320x148   # then 130 260
+flock -w 600 /tmp/batch-browser.lock timeout 200 node $BB/test/town-alive.mjs 'market=market@20+8'  # ONE view a run
+python3 $BB/test/town-sheet.py out.png 'label|shot.png' ...
+```
+Views (`view` bridge command): first, start, homes, shops, market, harbour, lanes, park, edge, gate, join,
+roof, roof2 (the garage roof facing the tower), lh (the quay facing the lighthouse), `runk:K` (sample K of
+the counters' run), `look:x:z:tx:tz`, `at:x:z:yaw[:pitch]`, `block:i:j:dx:dz:yaw`. `poke` (bridge) makes
+every reaction within R metres react, for pictures. `@R+F` in town-alive pokes R metres, waits F frames.
+
+### Decisions made alone (afternoon)
+1. One host class for the street and the town (`MischiefHost`) instead of a copy in the town: the
+   street's 15 rules pass on it unchanged.
+2. Reactions are drawn only within 32 m (`MISCHIEF_FAR`), people within 40 m; flocks and the crate
+   stack are MultiMeshes; reactions cast no new shadows. Mischief lives in all nine whole blocks (I did
+   not need to cut the whole ring to five).
+3. The stall bump counts from 1.25 m of the stall's middle (it is 2.6 m long: the dog met its end).
+4. Shopkeepers come out with the broom at two prints only within 22 m (several shopkeepers stand in a
+   3 by 3; in the street all, as before).
+5. A child laughs at everything, never chases, and pats; people are built one at a time (a person is
+   4 to 10 ms to build on this loaded box).
+6. People walk straight lines in the town (no path graph); into a hiding place they stop and look round.
+7. Things the dog carried out of a forgotten block are cleared once dropped and 40 m behind her.
+8. Play starts on the first homes block's pavement facing its washing line (the run and its counters
+   still start at the old corner).
+9. The book per part: a stamp counts for the part of town it was earned in; parts list what can be
+   found there (`PART_STAMPS`); the town's book has 17 stamps (stall, gulls, crates, fish, loaf added).
+10. The harbour's old static crate stack was removed (the reactive one stands there).
 
 ## Shared changes
 None. The street's pieces are used as they stand: `TownGeo extends StreetGeo` (one mesh per

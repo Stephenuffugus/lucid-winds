@@ -9,6 +9,8 @@ var home_p := Vector3(-19.5, StreetWorld.PAV + 0.12, 13.4)
 
 func build() -> void:
 	reset_after = 90.0
+	if placed:
+		home_p = at + Vector3(0, 0.12, 0)
 	ball = make_carry("ball", Transform3D(Basis(), home_p))
 
 func on_taken(_it: StreetCarry) -> void:

@@ -5,7 +5,6 @@ extends StreetReactor
 const R := 0.85
 const PRINTS := 36
 const PRINT_LIFE := 9.0
-var at := StreetWorld.PUDDLE
 var wet_t := 0.0
 var splashes := 0
 var cd := 0.0
@@ -17,10 +16,12 @@ var next_i := 0
 var travel := 0.0
 var last_pos := Vector3.ZERO
 var side := 1.0
-var placed := 0
+var placed_n := 0
 
 func build() -> void:
 	reset_after = 0.0
+	if not placed:
+		at = StreetWorld.PUDDLE
 	var pd := StreetGeo.baked(func(g: StreetGeo):
 		g.cyl(1.0, 0.012, at + Vector3(0, 0.016, 0), Color(0.36, 0.46, 0.58), -1.0, 20, "build", Basis.from_scale(Vector3(R, 1.0, R * 0.7)))
 		g.cyl(1.0, 0.008, at + Vector3(0, 0.013, 0), Color(0.42, 0.38, 0.33), -1.0, 20, "build", Basis.from_scale(Vector3(R + 0.1, 1.0, (R + 0.1) * 0.72)))
@@ -115,7 +116,7 @@ func _splash() -> void:
 func _print(p: Vector3, yaw: float, strength: float) -> void:
 	prints[next_i] = [p, yaw, 0.0, clampf(strength, 0.35, 1.0)]
 	next_i = (next_i + 1) % PRINTS
-	placed += 1
+	placed_n += 1
 
 const TOES := [Vector2(-0.045, -0.07), Vector2(-0.016, -0.09), Vector2(0.016, -0.09), Vector2(0.045, -0.07)]
 func _age(dt: float) -> void:
@@ -154,4 +155,4 @@ func visible_prints() -> int:
 	return n
 
 func snapshot() -> Dictionary:
-	return {"splashes": splashes, "wet": snappedf(wet_t, 0.1), "prints": visible_prints(), "placed": placed}
+	return {"splashes": splashes, "wet": snappedf(wet_t, 0.1), "prints": visible_prints(), "placed": placed_n}

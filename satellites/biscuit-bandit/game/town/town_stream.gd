@@ -8,9 +8,13 @@ extends Node
 ## mass) by appending arrays. Work is cut into small jobs (a house, a row of
 ## trees); each frame runs jobs until `budget_us` is spent, so no frame pays for
 ## a whole block. Every frame's own work is timed (`work_us`, `max_us`).
+## A WHOLE block's mischief (TownMischief: the street lane's reactions, placed
+## by the block's seed) is built as one more job per reaction after its shapes,
+## and forgotten when the block drops a level.
 
 const WHOLE_R := 1
 const SHELL_R := 2
+const MISCHIEF_FAR := 32.0       # metres: a reaction's meshes are not drawn further away
 
 var data: TownData
 var host: Node3D                 # TownMain: owns the dog, carries the bins' rubbish
@@ -104,6 +108,9 @@ func _replan() -> void:
 		elif not still and jb.has("root") and jb.root != null and is_instance_valid(jb.root):
 			if b.whole == jb.root:
 				b.whole = null
+			for r in b.bins:
+				host.remove_reactor(r)
+			b.bins = []
 			jb.root.free()
 	jobs = keep
 	queued.clear()
@@ -152,6 +159,9 @@ func _start(jb: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = b.seed
 	jb.pieces = TownKinds.pieces(b.kind, lod, g, rng)
+	if lod == TownKinds.WHOLE:
+		for spec in TownMischief.plan(b.kind, b.i, b.j, b.at, b.seed):
+			jb.pieces.append(func(): _make(b, spec))
 	jb.g = g
 	jb.root = root
 	jb.k = 0
@@ -195,7 +205,6 @@ func _finish(jb: Dictionary) -> void:
 			built["shell"].append(jb.us)
 		TownKinds.WHOLE:
 			g.finish()
-			_bins(b)
 			b.whole_ok = true
 			built["whole"].append(jb.us)
 			if ring_of(b) == 0 and first_whole_frame < 0:
@@ -209,18 +218,23 @@ func _finish(jb: Dictionary) -> void:
 		if all:
 			ring1_frame = frames
 
-## The street lane's bins, as they stand (r_bin.gd), in whole homes, lanes and shops.
-func _bins(b: Dictionary) -> void:
-	var spots: Array = TownKinds.bin_spots(b.kind)
-	for k in spots.size():
-		var r: StreetReactor = preload("res://street/r_bin.gd").new()
-		var id := "bin_%d_%d_%d" % [b.i, b.j, k]
-		r.name = id
-		r.setup(host, id)
-		r.config(b.at + (spots[k] as Vector3) + Vector3(0, 0.05, 0), 0.3 * k, k % 2 == 1)
-		(b.whole as Node3D).add_child(r)
-		host.add_reactor(r)
-		b.bins.append(r)
+## One reaction of a whole block (the kit: placed, its draw distance set, built
+## in the block's own hidden root so it shows when the block does). b.bins holds
+## every reaction of the block (the name is from when they were only bins).
+func _make(b: Dictionary, spec: Dictionary) -> void:
+	var r: StreetReactor = (spec.script as Script).new()
+	r.name = spec.id
+	r.setup(host, spec.id)
+	r.place(spec.at, spec.yaw, b.seed + spec.id.hash() % 1000)
+	if not (spec.cfg as Array).is_empty():
+		r.callv("config", spec.cfg)
+	r.vis_range = MISCHIEF_FAR
+	r.stamp_part = b.kind
+	r.top_level = true
+	(b.whole as Node3D).add_child(r)
+	r.global_transform = Transform3D()
+	host.add_reactor(r)
+	b.bins.append(r)
 
 func _drop_whole(b: Dictionary) -> void:
 	var t0 := Time.get_ticks_usec()

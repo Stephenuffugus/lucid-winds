@@ -7,21 +7,31 @@ var socks: Array = []
 var pegs := {}                   # carry -> Array[MeshInstance3D]
 var line_y := 0.0
 
+var F := Transform3D()           # the line's own frame: it runs along F's z, F's origin on the ground at its middle
+var shirt_col := Color(0.95, 0.7, 0.3)
+
 func build() -> void:
-	line_y = StreetWorld.PAV + StreetWorld.LINE_H
-	var a := Vector3(StreetWorld.LINE_X, line_y, StreetWorld.LINE_Z.x)
-	var b := Vector3(StreetWorld.LINE_X, line_y, StreetWorld.LINE_Z.y)
+	var mid := (StreetWorld.LINE_Z.x + StreetWorld.LINE_Z.y) * 0.5
+	var half := (StreetWorld.LINE_Z.y - StreetWorld.LINE_Z.x) * 0.5
+	F = frame if placed else Transform3D(Basis(), Vector3(StreetWorld.LINE_X, StreetWorld.PAV, mid))
+	var H := StreetWorld.LINE_H
+	line_y = F.origin.y + H
 	var line := StreetGeo.baked(func(g: StreetGeo):
-		g.box(Vector3(0.015, 0.015, b.z - a.z), (a + b) * 0.5, Color(0.92, 0.92, 0.9), false)
+		g.box(Vector3(0.015, 0.015, half * 2.0), F * Vector3(0, H, 0), Color(0.92, 0.92, 0.9), false, F.basis)
 		# a shirt that stays (it is buttoned on)
-		var sp := Vector3(StreetWorld.LINE_X, line_y, 15.6)
-		g.box(Vector3(0.02, 0.5, 0.55), sp + Vector3(0, -0.27, 0), Color(0.95, 0.7, 0.3), false)
-		g.box(Vector3(0.02, 0.14, 0.95), sp + Vector3(0, -0.08, 0), Color(0.95, 0.7, 0.3), false))
+		var sp := Vector3(0, H, 15.6 - mid)
+		g.box(Vector3(0.02, 0.5, 0.55), F * (sp + Vector3(0, -0.27, 0)), shirt_col, false, F.basis)
+		g.box(Vector3(0.02, 0.14, 0.95), F * (sp + Vector3(0, -0.08, 0)), shirt_col, false, F.basis)
+		if placed:
+			# its own posts (the street's are part of the block)
+			for z in [-half - 0.05, half + 0.05]:
+				g.cyl(0.04, H + 0.2, F * Vector3(0, (H + 0.2) * 0.5, z), Color(0.86, 0.84, 0.8), -1.0, 6))
 	add_child(line)
-	sheet = make_carry("sheet", Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(StreetWorld.LINE_X, line_y, 12.6)))
+	var turn := F.basis * Basis(Vector3.UP, PI * 0.5)
+	sheet = make_carry("sheet", Transform3D(turn, F * Vector3(0, H, 12.6 - mid)))
 	sheet.pegs_popped.connect(_on_pop)
 	for z in [10.3, 14.2]:
-		socks.append(make_carry("sock", Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(StreetWorld.LINE_X, line_y, z))))
+		socks.append(make_carry("sock", Transform3D(turn, F * Vector3(0, H, z - mid))))
 	# pegs: plain Node3Ds that mark where each peg is; one MultiMesh draws them all
 	for c in carries:
 		var ps: Array = []
@@ -29,7 +39,7 @@ func build() -> void:
 		for o in offs:
 			var pm := Node3D.new()
 			add_child(pm)
-			pm.global_position = c.home.origin + Vector3(0, 0.0, o)
+			pm.global_position = c.home.origin + F.basis * Vector3(0, 0.0, o)
 			ps.append(pm)
 		pegs[c] = ps
 	var bm := BoxMesh.new()

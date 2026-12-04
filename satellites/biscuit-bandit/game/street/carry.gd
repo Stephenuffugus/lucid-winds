@@ -99,6 +99,8 @@ func _box_size() -> Vector3:
 		"paper": return Vector3(0.22, 0.03, 0.16)
 		"bone": return Vector3(0.26, 0.06, 0.07)
 		"letter": return Vector3(0.18, 0.012, 0.11)
+		"fish": return Vector3(0.32, 0.06, 0.1)
+		"loaf": return Vector3(0.26, 0.12, 0.13)
 	return Vector3(0.1, 0.1, 0.1)
 
 func _build_vis() -> void:
@@ -113,6 +115,17 @@ func _shape(g: StreetGeo, k: String, r: float, bs: Vector3) -> void:
 	match k:
 		"orange":
 			g.sphere(r, Vector3.ZERO, Color(0.98, 0.56, 0.1), Vector3.ONE, 8, 5)
+		"fish":
+			# silver, a darker back, a tail, an eye
+			g.sphere(0.06, Vector3(-0.02, 0, 0), Color(0.78, 0.82, 0.86), Vector3(2.2, 0.8, 0.7), 10, 5)
+			g.sphere(0.05, Vector3(-0.02, 0.02, 0), Color(0.35, 0.45, 0.55), Vector3(2.4, 0.45, 0.5), 8, 3)
+			g.box(Vector3(0.07, 0.09, 0.01), Vector3(0.15, 0, 0), Color(0.6, 0.66, 0.72), false, Basis(Vector3.FORWARD, 0.0))
+			g.sphere(0.012, Vector3(-0.13, 0.012, 0.032), Color(0.08, 0.08, 0.1), Vector3.ONE, 6, 3)
+		"loaf":
+			# a golden crust with three cuts on top
+			g.sphere(0.07, Vector3(0, 0, 0), Color(0.82, 0.55, 0.25), Vector3(1.85, 0.85, 0.95), 10, 5)
+			for cut in 3:
+				g.box(Vector3(0.012, 0.01, 0.09), Vector3(-0.07 + cut * 0.07, 0.058, 0), Color(0.95, 0.82, 0.55), false, Basis(Vector3.UP, 0.5))
 		"ball":
 			g.sphere(r, Vector3.ZERO, Color(0.92, 0.2, 0.25), Vector3.ONE, 10, 6)
 			g.cyl(r * 1.02, 0.03, Vector3.ZERO, Color(0.98, 0.92, 0.3), -1.0, 12, "build", Basis(Vector3.RIGHT, 0.5))
@@ -236,15 +249,14 @@ func wear() -> void:
 	if worn == null:
 		worn = Node3D.new()
 		var w := Color(0.96, 0.95, 0.9)
+		# a ghost: a rounded drape over the whole dog, a scalloped hem, two eye holes at the front
 		var drape := StreetGeo.baked(func(g: StreetGeo):
-			g.box(Vector3(0.5, 0.03, 1.05), Vector3(0, 0.62, -0.02), w, false, Basis(Vector3.RIGHT, -0.12))
-			for sx in [-1.0, 1.0]:
-				g.box(Vector3(0.03, 0.42, 1.0), Vector3(sx * 0.25, 0.42, 0.0), w, false, Basis(Vector3.BACK, sx * 0.12))
-			g.box(Vector3(0.5, 0.42, 0.03), Vector3(0, 0.42, 0.5), w, false)
-			g.box(Vector3(0.5, 0.36, 0.03), Vector3(0, 0.5, -0.56), w, false, Basis(Vector3.RIGHT, 0.15))
+			g.sphere(0.34, Vector3(0, 0.44, -0.02), w, Vector3(0.88, 1.0, 1.62), 12, 6)
+			for k in 10:
+				var a := k * TAU / 10.0
+				g.sphere(0.07, Vector3(sin(a) * 0.29, 0.16, cos(a) * 0.53 - 0.02), w, Vector3(1.0, 1.4, 1.0), 6, 3)
 			for sx in [-0.09, 0.09]:
-				g.box(Vector3(0.07, 0.07, 0.01), Vector3(sx, 0.56, -0.59), Color(0.1, 0.08, 0.08), false)
-			g.box(Vector3(0.5, 0.05, 0.035), Vector3(0, 0.25, 0.5), Color(0.55, 0.75, 0.95), false))
+				g.sphere(0.045, Vector3(sx, 0.56, -0.555), Color(0.1, 0.08, 0.08), Vector3(1.0, 1.25, 0.35), 8, 3))
 		worn.add_child(drape)
 	if worn.get_parent() != body:
 		if worn.get_parent():

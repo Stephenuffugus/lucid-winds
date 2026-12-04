@@ -11,9 +11,18 @@ var t := 0.0
 var spooks := 0
 const END_X := -28.3
 const RUN := 4.5
+var run_dir := Vector3(-1, 0, 0)  # along the wall top
+var run_len := 6.8               # then over the hedge and gone
+var prog := 0.0
+var face := PI * 0.5             # rotation.y that faces along run_dir
 
 func build() -> void:
 	reset_after = 0.0
+	if placed:
+		spot = at
+		run_dir = frame.basis * Vector3(-1, 0, 0)
+		run_len = 5.5
+		face = yaw + PI * 0.5
 	cat = Node3D.new()
 	add_child(cat)
 	var fur := Color(0.22, 0.2, 0.2)
@@ -38,7 +47,8 @@ func build() -> void:
 
 func _place_sit() -> void:
 	cat.global_position = spot
-	cat.rotation = Vector3(0, PI * 0.5 + 0.4, 0)   # sits looking along the wall and out at the street
+	cat.rotation = Vector3(0, face + 0.4, 0)   # sits looking along the wall and out at the street
+	prog = 0.0
 	cat.scale = Vector3.ONE
 	cat.visible = true
 	state = "sit"
@@ -65,12 +75,13 @@ func tick(dt: float) -> void:
 			if t > 0.6:
 				state = "run"
 				t = 0.0
-				cat.rotation.y = PI * 0.5      # facing -x along the wall
+				cat.rotation.y = face          # facing along the wall
 		"run":
 			cat.scale = cat.scale.lerp(Vector3.ONE, minf(1.0, dt * 5.0))
 			var bob := absf(sin(t * 16.0)) * 0.06
-			cat.global_position = Vector3(cat.global_position.x - RUN * dt, spot.y + bob, spot.z)
-			if cat.global_position.x < END_X:
+			prog += RUN * dt
+			cat.global_position = spot + run_dir * prog + Vector3(0, bob, 0)
+			if prog > run_len:
 				# a leap over the hedge and gone
 				state = "away"
 				t = 0.0
@@ -80,13 +91,14 @@ func tick(dt: float) -> void:
 				state = "back"
 				t = 0.0
 				cat.visible = true
-				cat.global_position = Vector3(END_X, spot.y, spot.z)
-				cat.rotation.y = -PI * 0.5
+				prog = run_len
+				cat.global_position = spot + run_dir * prog
+				cat.rotation.y = face + PI
 		"back":
-			cat.global_position.x += 1.1 * dt
-			cat.global_position.y = spot.y + absf(sin(t * 6.0)) * 0.02
+			prog -= 1.1 * dt
+			cat.global_position = spot + run_dir * prog + Vector3(0, absf(sin(t * 6.0)) * 0.02, 0)
 			tail.rotation.x = lerpf(tail.rotation.x, 0.0, minf(1.0, dt * 3.0))
-			if cat.global_position.x >= spot.x:
+			if prog <= 0.0:
 				_place_sit()
 
 func _spook() -> void:

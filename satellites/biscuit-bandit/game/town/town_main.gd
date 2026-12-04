@@ -1,4 +1,4 @@
-extends Node3D
+extends MischiefHost
 ## THE TOWN: the start scene of the TOWN lane (BB_SCENE=res://town/town.tscn).
 ## The street lane's dog, camera, controls, sounds and bins, in a town of
 ## blocks read from TownData and streamed by TownStream. Size and mode:
@@ -14,18 +14,11 @@ const CamScript := preload("res://scripts/follow_cam.gd")
 const SPEED := 7.0
 
 var data: TownData
-var world: TownWorld
+var tw: TownWorld
 var stream: TownStream
-var dog: Dog
-var cam: Camera3D
-var ui: CanvasLayer
-var sfx: Node
 var sun: DirectionalLight3D
 var dome: MeshInstance3D
 var over_cam: Camera3D
-var reactors := {}
-var carries: Array = []
-var stamps := {}
 var test_mode := false
 var args := {}
 var run_mode := ""
@@ -41,6 +34,25 @@ var view_name := ""
 var hold := false
 var blob: MeshInstance3D
 var env: Environment
+## The book counts per part of town: what each kind of block has to find.
+const PART_STAMPS := {
+	"homes": ["bin", "sheet", "sock", "cat", "bone", "letters", "pat"],
+	"shops": ["oranges", "bin", "loaf", "pat", "getaway"],
+	"market": ["pigeons", "stall", "pat"],
+	"park": ["ball", "splash", "pigeons", "pat"],
+	"harbour": ["gulls", "crates", "fish"],
+	"lanes": ["bin", "cat", "getaway"],
+}
+const PART_NAMES := {"homes": "Homes", "shops": "Shops", "market": "Market", "park": "Park", "harbour": "Harbour", "lanes": "Back lanes"}
+var part_got := {}               # part -> {stamp id: true}
+const PEOPLE_MAX := 6            # people built at once (the nearest of the dog's 3 by 3)
+const PEOPLE_FAR := 40.0         # a person further than this is not drawn
+var folk := {}                   # spec id -> StreetPerson
+var folk_t := 0
+var start_at := Vector3.ZERO
+var start_yaw := 0.0
+var drive := Vector3.ZERO        # headless tests steer here (world direction), as a stick would
+var drive_run := false
 
 func _ready() -> void:
 	InputSetup.ensure()
@@ -48,10 +60,11 @@ func _ready() -> void:
 	test_mode = args.get("test", "") == "1" or DisplayServer.get_name() == "headless"
 	data = TownData.new(int(args.get("n", "5")), int(args.get("seed", "4122")))
 	_env()
-	world = TownWorld.new()
-	world.data = data
-	world.name = "World"
-	add_child(world)
+	tw = TownWorld.new()
+	tw.data = data
+	tw.name = "World"
+	world = tw
+	add_child(tw)
 	sfx = preload("res://street/street_sfx.gd").new()
 	add_child(sfx)
 	dog = Dog.new()
@@ -61,6 +74,17 @@ func _ready() -> void:
 	var start := data.run_path(2.0)
 	dog.global_position = start[3] + Vector3(0, 0.1, 0)
 	dog.heading = atan2(-(start[6] - start[3]).x, -(start[6] - start[3]).z)
+	# play starts on the pavement of the first homes block, facing its washing line
+	# and its bins: something to knock over is in view from the first second
+	if data.kind(0, 0) == "homes":
+		var c0 := data.centre(0, 0)
+		for sp in TownMischief.plan("homes", 0, 0, c0, data.block_seed(0, 0)):
+			if (sp.id as String).ends_with("_line"):
+				var face := signf(sp.at.z - c0.z)
+				dog.global_position = Vector3(clampf(sp.at.x - 5.0, c0.x - 23.0, c0.x + 23.0), 0.1, c0.z + face * 16.8)
+				dog.heading = -PI * 0.5
+	start_at = Vector3(dog.global_position.x, 0, dog.global_position.z)
+	start_yaw = dog.heading
 	_thin_dog_shadows.call_deferred()
 	cam = CamScript.new()
 	cam.name = "Camera"
@@ -80,13 +104,21 @@ func _ready() -> void:
 	dog.sound.connect(func(nm): sfx.play(nm))
 	dog.barked.connect(func(p, r, _m):
 		for k in reactors:
-			reactors[k].on_bark(p, r))
+			reactors[k].on_bark(p, r)
+		for pe in people:
+			pe.on_bark(p, r))
+	ui.stamp_list = (ui.STAMPS as Array) + ["stall", "gulls", "crates", "fish", "loaf"]
 	stream = TownStream.new()
 	stream.name = "Stream"
 	add_child(stream)
 	stream.setup(data, self)
 	if args.has("budget"):
 		stream.budget_us = int(args["budget"])
+	broom_range = 22.0
+	on_stamp = _part_stamp
+	for k in PART_STAMPS:
+		part_got[k] = {}
+	_show_parts()
 	run_mode = args.get("run", "")
 	if run_mode == "1":
 		run_mode = "measure"
@@ -157,37 +189,10 @@ func _env() -> void:
 	dome.name = "SkyDome"
 	add_child(dome)
 
-# ---------------------------------------------------------------- what the bins ask of their street
-func add_reactor(r: StreetReactor) -> void:
-	reactors[r.rid] = r
-	r.fired.connect(_fired)
-
-func remove_reactor(r: StreetReactor) -> void:
-	for c in r.carries.duplicate():
-		unregister_carry(c)
-		c.queue_free()
-	reactors.erase(r.rid)
-
-func register_carry(c: StreetCarry) -> void:
-	carries.append(c)
-	dog.items = carries.duplicate()
-
-func unregister_carry(c: StreetCarry) -> void:
-	carries.erase(c)
-	dog.items = carries.duplicate()
-	if dog.target == c:
-		dog.target = null
-
-func _fired(ev: Dictionary) -> void:
-	if not stamps.has(ev.stamp):
-		stamps[ev.stamp] = true
-		ui.show_stamp(ev.stamp)
-		sfx.play("stamp")
-
 # ---------------------------------------------------------------- input and frames
 func _on_ui(id: String) -> void:
 	match id:
-		"grab": dog.act()
+		"grab": _grab()
 		"jump": dog.jump()
 		"bark": dog.bark()
 		"sit": dog.toggle_sit()
@@ -195,7 +200,7 @@ func _on_ui(id: String) -> void:
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev.is_action_pressed("grab"):
-		dog.act()
+		_grab()
 	elif ev.is_action_pressed("jump"):
 		dog.jump()
 	elif ev.is_action_pressed("bark"):
@@ -218,9 +223,16 @@ func _physics_process(dt: float) -> void:
 		var w := right * v.x - fwd * v.y
 		dog.move_input = w.normalized() if w.length() > 1.0 else w
 		dog.sprint_input = Input.is_action_pressed("sprint") or ui.run_on
+		if drive.length() > 0.01:
+			dog.move_input = drive
+			dog.sprint_input = drive_run
 	cam.portrait = get_viewport().get_visible_rect().size.y > get_viewport().get_visible_rect().size.x
-	for k in reactors:
-		reactors[k].tick(dt)
+	mischief_tick(dt)
+	folk_t += 1
+	if folk_t % 15 == 1 or run_mode == "measure":
+		_people()
+	if folk_t % 120 == 7:
+		_strays()
 	_blob()
 
 func _process(dt: float) -> void:
@@ -239,11 +251,100 @@ func _process(dt: float) -> void:
 		stream.update(dog.global_position)
 		if view_name != "" and stream.settled():
 			settle_frames += 1
+			if settle_frames == 1:
+				_people()
 			if settle_frames == 3 and OS.has_feature("web"):
 				JavaScriptBridge.eval("window.bbView = '%s';" % view_name, true)
 	var c: Camera3D = get_viewport().get_camera_3d()
 	if c:
 		dome.global_position = c.global_position
+
+# ---------------------------------------------------------------- the book, per part of town
+func _part_stamp(id: String, part: String) -> void:
+	if part == "":
+		part = world.room_of(dog.global_position)
+	if not PART_STAMPS.has(part) or not (PART_STAMPS[part] as Array).has(id) or part_got[part].has(id):
+		return
+	part_got[part][id] = true
+	_show_parts()
+	ui.part_line = "%s %d of %d" % [PART_NAMES[part], part_got[part].size(), (PART_STAMPS[part] as Array).size()]
+	ui.part_line_t = 3.5
+
+func _show_parts() -> void:
+	var pc := {}
+	for k in PART_STAMPS:
+		pc[PART_NAMES[k]] = [part_got[k].size(), (PART_STAMPS[k] as Array).size()]
+	ui.part_counts = pc
+
+# ---------------------------------------------------------------- people, a few, kind ones
+## Every WHOLE block offers its people (TownMischief.people, from its seed): a
+## shopkeeper at each greengrocer, someone hanging washing, a postman on his
+## round, a child with the ball, a stallholder, a walker on the quay. The six
+## nearest the dog are built, one a call (every 15 frames); one further away is
+## let go (unless busy with the dog).
+func _people() -> void:
+	var want := []
+	var dp := dog.global_position
+	for b in stream.blocks:
+		if not b.whole_ok:
+			continue
+		for sp in TownMischief.people(b.kind, b.i, b.j, b.at, b.seed):
+			want.append([Vector2(sp.at.x - dp.x, sp.at.z - dp.z).length(), sp])
+	want.sort_custom(func(a, c): return a[0] < c[0])
+	var keep := {}
+	for k in mini(PEOPLE_MAX, want.size()):
+		keep[want[k][1].id] = want[k][1]
+	for id in folk.keys():
+		var pe: StreetPerson = folk[id]
+		if keep.has(id):
+			continue
+		if pe.state == "follow" or pe.busy():
+			keep[id] = null                # it finishes with the dog first
+			continue
+		_let_go(id)
+	# one new person a call (a person is 7 small meshes: 4 to 10 ms on this box), nearest first
+	for id in keep:
+		if folk.has(id) or keep[id] == null:
+			continue
+		if folk.size() >= PEOPLE_MAX:
+			break
+		_make_person(keep[id])
+		break
+
+## Something the dog carried out of a block that has since been forgotten, then
+## dropped: once she is 40 m away it goes (nobody would find it again anyway).
+func _strays() -> void:
+	for c in carries.duplicate():
+		if c.owner_id == "postman" or reactors.has(c.owner_id) or c.state == "carried":
+			continue
+		if c.pos().distance_to(dog.global_position) > 40.0:
+			remove_carry(c)
+
+func _make_person(sp: Dictionary) -> void:
+	var route := []
+	for k in (sp.route as Array).size():
+		var nm := "%s_%d" % [sp.id, k]
+		tw.nav_named[nm] = sp.route[k]
+		route.append([nm, 1.2 if k % 2 == 0 else 0.0])
+	var pe := StreetPerson.new()
+	pe.name = sp.id
+	pe.street = self
+	pe.world = world
+	pe.dog = dog
+	pe.far_end = PEOPLE_FAR
+	pe.config(sp.role, sp.cols, route, sp.at, sp.yaw)
+	add_child(pe)
+	people.append(pe)
+	folk[sp.id] = pe
+
+func _let_go(id: String) -> void:
+	var pe: StreetPerson = folk[id]
+	for c in pe.letters:
+		if is_instance_valid(c) and c.state != "carried":
+			remove_carry(c)
+	people.erase(pe)
+	folk.erase(id)
+	pe.queue_free()
 
 # ---------------------------------------------------------------- the measuring runs
 func _place(p: Vector3, nxt: Vector3) -> void:
@@ -311,7 +412,7 @@ func _run(dt: float) -> void:
 func _run_done() -> void:
 	var out := {"mode": run_mode, "n": data.n, "seed": data.seed, "path_m": (run_path.size() - 1) * 2.0,
 		"samples": run_log.size(), "stream": stream.stats(), "table_bytes": data.table_bytes(),
-		"base_ms": world.base_ms, "not_whole_frames": run_peak.get("not_whole_frames", 0),
+		"base_ms": tw.base_ms, "not_whole_frames": run_peak.get("not_whole_frames", 0),
 		"objects": Performance.get_monitor(Performance.OBJECT_COUNT), "nodes": Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 		"mem_static_mb": Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
 		"mem_peak_mb": Performance.get_monitor(Performance.MEMORY_STATIC_MAX) / 1048576.0, "log": run_log}
@@ -384,6 +485,18 @@ func _bridge() -> void:
 	Bridge.handle("town", func(_a): return {"stats": stream.stats(), "counts": stream.counts(), "perf": _perf(),
 		"dog": Item._v(dog.global_position), "block": [stream.centre.x, stream.centre.y], "n": data.n})
 	Bridge.handle("view", func(a): return view(str(a)))
+	# pictures: make every reaction within a radius of the dog react (as if the dog had done it)
+	Bridge.handle("poke", func(a):
+		var r := float(str(a)) if str(a) != "" else 12.0
+		var n := 0
+		for k in reactors:
+			var re: StreetReactor = reactors[k]
+			if re.dog_dist(re.anchor()) < r:
+				re.poke()
+				n += 1
+		return {"poked": n, "stamps": stamp_log})
+	Bridge.handle("mischief", func(_a): return {"reactors": reactors.size(), "people": people.map(func(p): return p.role),
+		"heat": heat.snapshot(), "stamps": stamp_log})
 
 ## Named views for the contact sheet. The dog (and so the whole ring) goes there.
 func view(nm: String) -> Dictionary:
@@ -422,6 +535,16 @@ func view(nm: String) -> Dictionary:
 			if parts.size() > 4:
 				cam.user_pitch = float(parts[4])
 			cam.snap()
+		"runk":
+			# runk:K  (the dog at sample K of the corner-to-corner run, facing along it)
+			var rp := data.run_path(2.0)
+			var k := clampi(int(parts[1]), 0, rp.size() - 2)
+			var d := rp[k + 1] - rp[k]
+			return view("at:%f:%f:%f" % [rp[k].x, rp[k].z, atan2(-d.x, -d.z)])
+		"look":
+			# look:x:z:tx:tz[:pitch]  (the dog at x, z facing the point tx, tz: the lighthouse, the tower)
+			var d2 := Vector3(float(parts[3]) - float(parts[1]), 0, float(parts[4]) - float(parts[2]))
+			return view("at:%s:%s:%f%s" % [parts[1], parts[2], atan2(-d2.x, -d2.z), (":" + parts[5]) if parts.size() > 5 else ""])
 		"block":
 			# block:i:j:dx:dz:yaw  (a point in block i,j, local offset)
 			var c := data.centre(int(parts[1]), int(parts[2])) + Vector3(float(parts[3]), 0, float(parts[4]))
@@ -431,23 +554,31 @@ func view(nm: String) -> Dictionary:
 			var n := data.n
 			var E := data.east_edge()
 			var places := {
-				"start": [data.run_path(2.0)[3], atan2(-(data.run_path(2.0)[6] - data.run_path(2.0)[3]).x, -(data.run_path(2.0)[6] - data.run_path(2.0)[3]).z)],
+				"start": [start_at, start_yaw],
 				"homes": [Vector3(data.centre(0, 1).x - 8.0, 0, data.road_z(1) + 1.5), -PI * 0.5],
 				"shops": [Vector3(data.centre(1, 1).x - 22.0, 0, data.road_z(2) - 1.0), -PI * 0.5],
-				"market": [data.centre(n / 2, n / 2) + Vector3(-3.0, 0, 15.0), 0.15],
+				"market": [data.centre(n / 2, n / 2) + Vector3(0.0, 0, 13.0), 0.15],
 				"harbour": [Vector3(data.centre(1, n - 1).x, 0, data.road_z(n) + 1.0), -PI * 0.5],
 				"lanes": [data.centre(0, 3) + Vector3(-20.0, 0, 0.0), -PI * 0.5],
 				"park": [data.centre(n - 1, 3) + Vector3(-1.0, 0, 12.0), 0.3],
 				"edge": [Vector3(E - 9.0, 0, data.road_z(n / 2) + 1.0), -PI * 0.5],
-				"gate": [world.gate_at + Vector3(-3.0, 0, 12.0), 0.25],
+				"gate": [tw.gate_at + Vector3(-3.0, 0, 12.0), 0.25],
 				"join": [data.run_path(2.0)[3] + Vector3(4, 0, 4), -PI * 0.75],
 			}
+			# the quay of the second-to-last harbour block, facing the lighthouse
+			var lp: Vector3 = data.centre(n - 2, n - 1) + Vector3(-2.0, 0, 13.0)
+			var ld: Vector3 = tw.lighthouse_at - lp
+			places["lh"] = [lp, atan2(-ld.x, -ld.z)]
 			var lane := Vector2i(0, 0)
 			for j in n:
 				for i in n:
 					if data.kind(i, j) == "lanes" and lane == Vector2i(0, 0):
 						lane = Vector2i(i, j)
 			places["roof"] = [data.centre(lane.x, lane.y) + Vector3(-4.0, TownKinds.ROOF_TOP + 0.05, 5.0), -PI * 0.5]
+			# the same roof, facing the clock tower across the town
+			var rp: Vector3 = data.centre(lane.x, lane.y) + Vector3(8.0, TownKinds.ROOF_TOP + 0.05, 5.0)
+			var rd: Vector3 = tw.tower_at - rp
+			places["roof2"] = [rp, atan2(-rd.x, -rd.z)]
 			if places.has(kind):
 				var pl: Array = places[kind]
 				var p: Vector3 = pl[0]

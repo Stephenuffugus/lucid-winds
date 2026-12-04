@@ -19,6 +19,18 @@ func collide(size: Vector3, xf: Transform3D, layer := Mk.L_WORLD) -> void:
 	if solid_ok:
 		super(size, xf, layer)
 
+## One triangle (a flag of bunting): the shared material draws both sides.
+func tri(a: Vector3, b: Vector3, c: Vector3, col: Color, group := "") -> void:
+	if group == "":
+		group = default_group
+	var n := (b - a).cross(c - a).normalized()
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = PackedVector3Array([a, b, c])
+	arr[Mesh.ARRAY_NORMAL] = PackedVector3Array([n, n, n])
+	arr[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2])
+	_add(arr, Transform3D(), col, group)
+
 ## Everything baked so far as plain triangles (no index), offset by `at`, so
 ## many blocks merge into one skyline mesh by appending arrays only.
 func soup(at: Vector3) -> Array:
