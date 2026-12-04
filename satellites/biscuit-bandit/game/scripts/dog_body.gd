@@ -327,6 +327,21 @@ func _loft(path: Array, rad: Array, cols: Array, wts: Array, sides: int, lobe: A
 		for k in sides:
 			_tri(base + (n - 1) * sides + k, tip, base + (n - 1) * sides + (k + 1) % sides)
 
+## The "trousers": feathering down the back of a hind thigh, a fringe of soft
+## tufts growing out of the thigh's back edge (part of its outline, not a patch
+## laid on it), each ginger at the root going to cream at its end, longer at the
+## top, hanging back and down. zb: how far back the thigh's surface is, y0 and ry
+## its middle and half height (the hip bone's frame).
+func _trousers(h: String, sx: float, zb: float, y0: float, ry: float) -> void:
+	for j in 5:
+		var y := y0 + ry * (0.55 - j * 0.3)
+		var k := clampf(1.0 - pow((y - y0) / ry, 2.0), 0.05, 1.0)
+		var z := zb * sqrt(k) * 0.72
+		var ln := 0.068 - j * 0.007
+		var tip := C_COAT.lerp(C_CREAM, 0.55 + 0.1 * j)
+		var root := C_COAT.lerp(C_TUFT, 0.3 + 0.1 * j)
+		_tuft(h, Vector3(-sx * 0.01 + sx * 0.012 * (j % 2), y, z), Vector3(sx * 0.1, -0.5 - j * 0.12, 1.0), ln, 0.031, root, tip, Vector3(0, -0.35, 0.0), 0.5, 5, Vector3.RIGHT)
+
 func _cap(bone: String, r: float, h: float, pos: Vector3, col: Color, rot := Vector3.ZERO, scl := Vector3.ONE, seg := 10, top := NOCOL, bot := NOCOL, rings := 2) -> void:
 	var c := CapsuleMesh.new()
 	c.radius = r
@@ -690,10 +705,10 @@ func _build_shapes() -> void:
 			_cyl(h, 0.06, 0.048, 0.15, Vector3(0, -0.095, 0), C_COAT, 8)
 			_tuft(h, Vector3(0, -0.07, 0.03), Vector3(sx2 * 0.1, -1, 0.6), 0.042, 0.026, C_COAT, C_TUFT, Vector3(0, -0.2, 0), 0.5, 5, BACK)
 		else:
-			_sph(h, 0.09, Vector3(-sx2 * 0.02, -0.015, 0.005), C_COAT, Vector3(0.66, 1.08, 1.2), 10, 6, C_SADDLE, C_BELLY, 0.35, -0.3, trousers)
+			_sph(h, 0.09, Vector3(-sx2 * 0.02, -0.015, 0.005), C_COAT, Vector3(0.66, 1.08, 1.2), 10, 6, C_SADDLE, C_BELLY, 0.35, -0.3,
+				[[Vector3(0, -0.35, 1).normalized(), 0.5, 0.95, C_TUFT]])
 			_cyl(h, 0.06, 0.045, 0.14, Vector3(0, -0.1, 0), C_COAT, 8)
-			# pale trousers: soft tufts down the backs of the thighs
-			_tuft(h, Vector3(0, -0.035, 0.058), Vector3(sx2 * 0.05, -1, 0.22), 0.1, 0.04, C_CREAM, C_WHITE, Vector3(0, 0, 0.06), 0.4, 6, BACK)
+			_trousers(h, sx2, 0.108, -0.015, 0.097)
 		_sph(k, 0.048 if front else 0.045, Vector3.ZERO, C_COAT, Vector3.ONE, 8, 4)
 		_cyl(k, 0.047 if front else 0.044, 0.034 if front else 0.03, 0.125, Vector3(0, -0.062, 0), C_COAT, 8)
 		_sph(k, 0.054, Vector3(0, -0.148, -0.028), C_WHITE, Vector3(1.08, 0.62, 1.3), 10, 5)

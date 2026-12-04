@@ -164,5 +164,26 @@
 "ear_l": 0.35,
 "ear_r": 0.35
 }
+},
+{
+"name": "sit",
+"frames": 90,
+"sit": true,
+"ch": {
+"tail_height": 0.2,
+"tail_wag": 0.5,
+"tail_rate": 3.0,
+"eye_happy": 0.3
+}
+},
+{
+"name": "walk",
+"frames": 75,
+"speed": 1.4,
+"ch": {
+"tail_height": 0.3,
+"tail_wag": 0.4,
+"tail_rate": 2.5
+}
 }
 ]
