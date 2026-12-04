@@ -21,7 +21,7 @@ const ok = (c, m) => { results.push((c ? 'ok   ' : 'FAIL ') + m); console.log(el
 const browser = await launch();
 try {
   const extra = process.env.BB_EXTRA || '';
-  const startAt = PART === 'budgetA' ? 'street' : (PART === 'budgetB' ? 'lineup' : PART);
+  const startAt = PART === 'budgetA' ? 'street' : (PART === 'budgetB' ? 'lineup' : (PART === 'extra' ? 'town' : PART));
   const { page, logs, firstFrameMs } = await open(browser, { width: 844, height: 390, touch: true }, `?place=${startAt}${extra}`);
   const t = await new Touch(page).init();
   const shot = async (name) => { const f = `${SHOTS}/s8-${name}.png`; await page.screenshot({ path: f }); console.log('picture', f); };
@@ -41,6 +41,21 @@ try {
     ok(there, `"${label}" chosen by touch, entered in ${(await q(page, 'world')).switch_ms} ms`);
     return there;
   };
+  if (PART === 'extra') {
+    // on the release itself: the market at Night (the stall pools fixed), HOME from the green, the worst view
+    // on purpose (HOME along the viaduct: the map's east edge), the sound board
+    const go = async (id) => { await q(page, 'world_go', id); for (let i = 0; i < 100 && (await page.evaluate('window.bbPlace')) !== id; i++) await sleep(200); };
+    const view = async (v) => { await page.evaluate('window.bbView = null'); await q(page, 'view', v);
+      for (let i = 0; i < 60 && (await page.evaluate('window.bbView')) !== v && !late(170); i++) await sleep(250); };
+    await q(page, 'town_budget', 400000); await view('market'); await light('night'); await frames(3);
+    await num('x-market-night'); await shot('x-market-night');
+    if (!late(110)) { await go('home'); await q(page, 'town_budget', 400000); await light('midday'); await view('h:green_street'); await frames(3);
+      await num('x-home-green'); await shot('x-home-green'); }
+    if (!late(140)) { await view('h:along_viaduct'); await frames(3); await num('x-home-viaduct'); await shot('x-home-viaduct'); }
+    if (!late(160)) { await go('sounds'); await frames(2); await shot('x-sounds'); }
+    console.log('TABLE ' + JSON.stringify(rows));
+    await browser.close(); process.exit(0);
+  }
   if (PART.startsWith('budget')) {
     // numbers only: each place at second one, then a four-way sweep of the follow camera round the dog (the
     // busiest of the four), in Midday and (outdoors) at Night. budgetA: street corner town; budgetB: home lineup kitchen garden
