@@ -23,7 +23,7 @@ func _ready() -> void:
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
-		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback"]
+		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -71,6 +71,7 @@ func _ready() -> void:
 			"camera_tight": r = await case_camera_tight()
 			"camera_perch": r = await case_camera_perch()
 			"camera_handback": r = await case_camera_handback()
+			"give": r = await case_give()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -1670,3 +1671,41 @@ func case_camera_handback() -> Dictionary:
 	other.queue_free()
 	fl.queue_free()
 	return {"pass": ok, "before_handback_dog_box": bb0, "before_in_clear": before_clear, "frames_middle_out_of_clear": out_f, "of": n, "at_rest": rest}
+
+## Brief 79, Give: carrying the bun, still, a person 1.1 m ahead and a little to
+## her left: she sits, turns to them, offers it up (channel give reaches 1, her
+## nose comes up, the tail sweeps wide, the signal offered fires once), and the
+## story's hand_over() takes it from her (she carries nothing, is proud, gives 1).
+## Refused: with nothing in her mouth, too far away, or on the move.
+func case_give() -> Dictionary:
+	var fl := _far_floor()
+	await place(Vector3(0, -49.98, 0), 0.0)
+	var person: Vector3 = g.dog.global_position + Vector3(-0.5, 0.55, -1.0)
+	var empty_refused: bool = not g.dog.give(person)
+	await give("sausages")
+	var far_refused: bool = not g.dog.give(g.dog.global_position + Vector3(0, 0.5, -3.0))
+	stick(Vector3(0, 0, -1), 1.0)
+	await frames(20)
+	var moving_refused: bool = not g.dog.give(person)
+	_release_all()
+	await frames(50)
+	var heard := []
+	g.dog.offered.connect(func(at, it): heard.append(it.kind))
+	var nose0: float = g.dog.body.head.global_position.y
+	var accepted: bool = g.dog.give(person, 4.0)
+	await frames(60)
+	var c := chn()
+	var stt: Dictionary = st()["dog"]
+	var face: Vector3 = person - g.dog.global_position
+	var facing: float = g.dog.forward().dot(Vector3(face.x, 0, face.z).normalized())
+	var nose1: float = g.dog.body.head.global_position.y
+	var it = g.dog.hand_over()
+	await frames(30)
+	var after: Dictionary = st()["dog"]
+	fl.queue_free()
+	var ok: bool = empty_refused and far_refused and moving_refused and accepted and float(c.get("give", 0.0)) >= 0.99 \
+		and stt["sitting"] and stt["giving"] and heard == ["sausages"] and float(c.get("tail_wag", 0.0)) >= 0.9 and facing > 0.9 \
+		and it != null and after["carrying"] == "" and after["gives"] == 1 and g.dog.mood.mood_name() == "proud"
+	return {"pass": ok, "refused": {"empty": empty_refused, "far": far_refused, "moving": moving_refused}, "accepted": accepted,
+		"give": c.get("give", 0.0), "sitting": stt["sitting"], "offered": heard, "facing": snappedf(facing, 0.01),
+		"head_y_rise": snappedf(nose1 - nose0, 0.001), "wag": c.get("tail_wag", 0.0), "after": {"carrying": after["carrying"], "gives": after["gives"], "mood": g.dog.mood.mood_name()}}
