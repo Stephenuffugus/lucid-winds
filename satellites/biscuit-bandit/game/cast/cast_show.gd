@@ -9,6 +9,7 @@ const SHOTS := ["lineup", "six", "two_a", "two_b", "two_c", "cat_gestures", "lad
 
 var cam: Camera3D
 var dog: Node3D
+var dogs := []            # the dog and the scruffy dog next door (bodies the show animates)
 var stage: Node3D
 var moving := []          # [figure, centre, radius, speed, phase]
 var t := 0.0
@@ -68,6 +69,7 @@ func _clear() -> void:
 		c.queue_free()
 	moving.clear()
 	dog = null
+	dogs.clear()
 
 func _dog(at: Vector3, yaw := 0.0) -> void:
 	dog = load("res://scripts/dog_body.gd").new()
@@ -75,6 +77,15 @@ func _dog(at: Vector3, yaw := 0.0) -> void:
 	stage.add_child(dog)
 	dog.position = at
 	dog.rotation.y = yaw
+	dogs.append(dog)
+
+func _scruffy(at: Vector3, yaw := 0.0) -> Node3D:
+	var d: Node3D = load("res://cast/scruffy_dog.gd").new()
+	stage.add_child(d)
+	d.position = at
+	d.rotation.y = yaw
+	dogs.append(d)
+	return d
 
 func _fig(p: Dictionary, at: Vector3, yaw := PI, shadow := "real") -> CastRig:
 	var f: CastRig = CastMake.figure(p)
@@ -148,17 +159,21 @@ func set_shot(name: String) -> Dictionary:
 			var line := [["dog"], {"who": "cat", "coat": 0}, {"who": "cat", "coat": 1}, {"who": "cat", "coat": 2}]
 			for r in ROLES:
 				line.append({"who": "resident", "role": r})
-			var x := -3.6
+			line.insert(1, ["scruffy"])
+			var x := -4.0
 			for e in line:
-				if e is Array:
+				if e is Array and e[0] == "dog":
 					_dog(Vector3(x, 0, 0), PI * 0.82)
-					x += 1.05
+					x += 1.0
+				elif e is Array:
+					_scruffy(Vector3(x, 0, 0), PI * 0.8)
+					x += 0.8
 				else:
 					var f := _fig(e, Vector3(x, 0, 0), face - 0.25)
 					if f is CastCat:
 						f.set_mood("friendly")
 					x += 0.8 if f is CastCat else 0.95
-			_cam(Vector3(0.2, 1.15, 4.6), Vector3(0.2, 0.55, 0), 52.0)
+			_cam(Vector3(0.1, 1.15, 4.9), Vector3(0.1, 0.55, 0), 52.0)
 		"six":
 			_dog(Vector3.ZERO, 0.0)
 			var row := [{"who": "cat", "coat": 0}, {"who": "resident", "role": "old_lady"}, {"who": "resident", "role": "postman"}, {"who": "cat", "coat": 1},
@@ -215,6 +230,7 @@ func set_shot(name: String) -> Dictionary:
 				var f := _fig(all[i], c, 0.0, "real" if i < 5 else "blob")
 				f.set_mood(["friendly", "kind", "nervous", "cross", "happy", "kind", "neutral", "playful", "happy", "kind"][i])
 				moving.append([f, c, 0.45 + 0.1 * (i % 3), 0.8 if f is CastCat else 0.6, i * 0.7])
+			_scruffy(Vector3(1.2, 0, -0.9), -0.6)
 			_chase()
 		"worst":
 			# from above and behind, as the chase camera sees someone the dog runs past
@@ -251,9 +267,10 @@ func _process(dt: float) -> void:
 	if _cycle >= 0 and Engine.get_process_frames() % 25 == 0:
 		set_shot(SHOTS[_cycle % SHOTS.size()])
 		_cycle += 1
-	if dog and is_instance_valid(dog):
-		dog.set_channels({"tail_wag": 0.6, "tail_rate": 2.5, "tail_height": 0.4})
-		dog.animate(dt, 0.0, 0.7, false, false, false)
+	for d in dogs:
+		if is_instance_valid(d):
+			d.set_channels({"tail_wag": 0.6, "tail_rate": 2.5, "tail_height": 0.4})
+			d.animate(dt, 0.0, 0.7, false, false, false)
 	for m in moving:
 		var f: Node3D = m[0]
 		var c: Vector3 = m[1]

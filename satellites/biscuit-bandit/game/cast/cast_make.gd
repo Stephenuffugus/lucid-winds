@@ -8,6 +8,10 @@ static func figure(p: Dictionary) -> CastRig:
 		var c := CastCat.new(int(p.get("coat", 0)))
 		c.make()
 		return c
+	if who == "scruffy":
+		var d: CastRig = null
+		push_error("CastMake: the scruffy dog is the dog's body, not a cast rig: use load(\"res://cast/scruffy_dog.gd\").new()")
+		return d
 	if who == "resident":
 		return CastResidents.make(str(p.get("role", "old_lady")))
 	if who == "person":
