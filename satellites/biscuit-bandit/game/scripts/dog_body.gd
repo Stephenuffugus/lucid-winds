@@ -638,10 +638,12 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float) -> voi
 			tgt.y = lerpf(0.12, 1.15, base)
 			tgt.x = lerpf(0.0, -0.15, base)
 		else:
-			tgt.y = lerpf(0.12, -0.05, -base)
-			tgt.x = lerpf(0.0, -1.25, -base)
+			# flat back along the neck, a little out so they do not stand up like
+			# horns when the head drops (the head pitch is taken off the angle)
+			tgt.y = lerpf(0.12, 0.3, -base)
+			tgt.x = lerpf(0.0, -0.8, -base) + guilty_w * 0.3
 		tgt.y += bark_k * 0.35 + 0.08 * moving
-		var tgt2 := Vector2(0.0, 0.1)
+		var tgt2 := Vector2(0.0, 0.1) if base >= 0.0 else Vector2(lerpf(0.0, -0.35, -base), 0.1)
 		if i == 1 and alert > 0.0:            # the ALERT ear: up, the tip folds over
 			tgt = tgt.lerp(Vector2(-0.1, 2.75), alert)
 			tgt2 = tgt2.lerp(Vector2(1.1, 0.25), alert)

@@ -817,7 +817,7 @@ func case_ears_spring() -> Dictionary:
 	g.dog.set_mood("guilty", 1.0, 1.0)
 	await frames(40)
 	var flat: Dictionary = g.dog.body.ear_state()
-	var ok: bool = back < -0.25 and spread > 0.2 and up["r"][1] > 2.0 and up["l"][1] < 1.0 and down["r"][1] < 1.0 and flat["l"][0] < -0.8 and flat["r"][0] < -0.8
+	var ok: bool = back < -0.25 and spread > 0.2 and up["r"][1] > 2.0 and up["l"][1] < 1.0 and down["r"][1] < 1.0 and flat["l"][0] < -0.6 and flat["r"][0] < -0.6
 	return {"pass": ok, "rest": rest, "stream_back": snappedf(back, 0.01), "turn_spread": snappedf(spread, 0.01), "alert_up": up, "alert_after": down, "guilty": flat}
 
 func case_moves_cute() -> Dictionary:
