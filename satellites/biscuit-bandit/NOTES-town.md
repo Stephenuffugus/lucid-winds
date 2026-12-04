@@ -1,4 +1,14 @@
-# NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts; then: the funnel)
+# NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts; then: the funnel; then: `home`)
+
+**RESUME (night shift, brief 73, 4 to 5 Dec; keep this block true):**
+- DONE: merged `biscuit-world-dec04` 48ff94b8f (fast-forward: the story corner, the dog's new moves); town 27/27, street 15/15 on it.
+- NEXT, in order: (1) the gap's two faults (camera inside the dog squeezing out; the gap found only from a few metres);
+  (2) the join: `home` laid round the story corner (CornerWorld constants are home's coordinates);
+  (3) the shell of `home` (`game/town/home/`, switch `home=1`); (4) spots in the book's 7.2 order; (5) the budget table.
+- Plan: `home` is the town's NORTH SECTION when `home=1` (no town blocks north of the viaduct; the south section
+  streams as before). Home's +x (east, toward the viaduct) is the town's +z (south). The arch's north mouth is at
+  home's street end, the gap's at home's back lane end.
+
 
 **State, 4 Dec 2026 evening (brief 66, PROVE THE FUNNEL), 19:55 UTC:** the town is two SECTIONS closed by
 a brick railway viaduct, with two FUNNELS through it (the arches passage, a tiled underpass with a
