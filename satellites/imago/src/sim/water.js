@@ -4,7 +4,7 @@
 import { COLS, ROWS, CELLS, colOf, rowOf, cellOf, cellAt, cx, cz } from './fixed.js';
 import { RAIN, REFILL, SMELL, SMELL_TELL, SMELL_NEAR, CORAL_LAY, DRIFT, COAT_EVERY, MAX_THINGS } from './rules.js';
 import { become, onSalt } from './contacts.js';
-import { ev, newThing, activeCount } from './world.js';
+import { ev, newThing, capFull } from './world.js';
 import { findCell, restAt, arrive, rowBehind } from './place.js';
 import { lay, visitorCells } from './impact.js';
 import { isContainer, release } from './containers.js';
@@ -149,7 +149,7 @@ export function boatStep(S) {
         ev(S, { t: 'become', id: t.id, from: 'Fish in a Coat', to: 'Fish', variant: '', contact: 'coat' });
         continue;
       }
-      if (activeCount(S) >= MAX_THINGS) continue; // the plain is full: they wait in the coat
+      if (capFull(S)) continue; // the plain is full: they wait in the coat
       const here = cellOfThing(t), cell = findCell(S, here);
       // the nearest free cell BESIDE it (NOTES: otherwise "as cells come free" would never wait on a plain with room)
       if (cell < 0 || Math.max(Math.abs(colOf(cell) - colOf(here)), Math.abs(rowOf(cell) - rowOf(here))) > 1) continue;

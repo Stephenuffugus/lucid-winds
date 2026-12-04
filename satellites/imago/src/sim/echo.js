@@ -3,6 +3,7 @@
 // each entry falls again: a NEW Thing from the snapshot, on the same cell at the same tick, three cells wide.
 import { COLS, colOf, rowOf, cellOf } from './fixed.js';
 import { newThing, ev } from './world.js';
+import { fell } from './levers.js';
 
 export const HAND_BEFORE = 60;   // the hand-shaped shadow crosses the window 2 s before
 export const SKY_LAST = 6840;    // the last throw that counts for tomorrow's sky is at 228 s (handoff 8)
@@ -38,6 +39,7 @@ export function skyStep(S) {
     const t = newThing(S, s.fam, { variant: s.variant, traits: s.traits, gen: s.gen });
     t.lineage = s.lineage.map((l) => l.slice());
     t.mark = s.mark; t.knock = s.knock; t.echoOf = e.throwId;
+    fell(S, t); // lever A (levers.js)
     t.owner = { k: 'flight', at: S.tick };
     t.mode = 'fly'; t.cell = -1;
     const f = { id: t.id, from: 'sky', land: S.tick, echo: true };

@@ -1,5 +1,5 @@
 import { U, cx, cellAt, DOOR_X } from './fixed.js';
-import { VISITORS, MAX_VISITORS } from './rules.js';
+import { VISITORS, MAX_VISITORS, VISITOR_EXTRA } from './rules.js';
 import { newThing, ev } from './world.js';
 import { buildField } from './movers.js';
 import { LANDLORD_LEN } from './landlord.js';
@@ -43,6 +43,10 @@ function spawnOne(S, e, speedIn) {
   S.visitors[id] = v;
   S.visitorIds.push(id);
   for (const fam of def.stack) v.stack.push(newThing(S, fam, { owner: { k: 'in', at: id } }).id);
+  // lever D (NOTES "The three levers"): from night two a visitor carries more, (night - 1) times VISITOR_EXTRA, its own stack's
+  // pattern again from the start (an Usher on night three: Fish Fish Egg + Fish Fish). The Landlord keeps its twelve.
+  const extra = VISITOR_EXTRA && def.kind !== 'landlord' ? (S.night - 1) * VISITOR_EXTRA : 0;
+  for (let i = 0; i < extra; i++) v.stack.push(newThing(S, def.stack[i % def.stack.length], { owner: { k: 'in', at: id } }).id);
   v.size = v.stack.length;
   ev(S, { t: 'arrive', visitor: id, col: e.col });
   return v;

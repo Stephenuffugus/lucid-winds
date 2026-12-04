@@ -9,6 +9,7 @@ import { ashore, waterDawn } from './water.js';
 import { spillStep } from './containers.js';
 import { windDawn } from './wind.js';
 import { wellsReturn } from './eaters.js';
+import { meltEchoes, packFixtures } from './levers.js';
 
 export function phaseOf(tick) {
   return tick >= PHASE.dawn ? 'dawn' : tick >= PHASE.small ? 'small' : tick >= PHASE.visit ? 'visit' : 'dusk';
@@ -30,8 +31,10 @@ export function dawn(S) {
   // what rests on Salt does not take the dawn's Time step, though the Salt itself curls up first (M6a; handoff: an Egg on Salt waits for ever)
   S.clock.sorry = null; // night six: a Bent clock's sorry not yet run out at dawn turns nothing back
   windDawn(S); // night five: what is gliding comes down where it is, before anything else at dawn
+  meltEchoes(S); // lever A (off unless switched on): an echo nothing picked up tonight melts back into the sky
   const kept = new Set(S.thingIds.filter((id) => onSalt(S, S.things[id])));
   for (const id of S.thingIds) { const t = S.things[id]; if (t.fix && t.fix.until > 0) unfix(S, t); }
+  packFixtures(S); // lever C (off unless switched on): the permanent fixtures the player left alone tonight are packed
   let home = 0;
   for (const id of S.thingIds) { const t = S.things[id]; if (rollsHome(t)) { toSack(S, t); home++; } }
   S.sackHome = home;
@@ -77,6 +80,7 @@ function startNight(S) {
   S.schedule = scheduleFor(S.night);
   S.visitorParcels = [];
   S.throwReadyAt = 0; S.admitAt = 0; S.admitNext = 0; S.rude = 0;
+  if (S.sackReadyAt) S.sackReadyAt = 0; // lever E (only a world that played with it on has one)
   S.flights = []; S.shadows = [];
   S.log.tonight = [];
   for (const id of S.thingIds) {

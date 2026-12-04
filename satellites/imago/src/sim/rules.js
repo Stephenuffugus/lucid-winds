@@ -63,6 +63,30 @@ export const SORRY = 30;                            // a Bent clock says sorry f
 export const SACK_EYES = 3;                         // a Bent sack: every third potato comes out with its eyes open (a Watcher)
 // Night seven: The Landlord (handoff 6 and 8). No new tool. If it reaches the house it sits on the table and the room turns at once.
 export const LANDLORD_NIGHT = 7;
+// The three levers (the rules builder, 3 Dec; NOTES "The three levers"). Six switches, ALL OFF here, so every save, fuzz line and
+// test plays exactly as before. Only a tool or a test turns one on, with setSwitches({ ECHO_MELT: true }) or switchesFrom('A,D');
+// the page never does. Each rule reads its switch once, outside any loop over every cell.
+export let ECHO_MELT = false;      // A: an echo nothing picked up all night (no visitor hit, never changed, no player touch) melts back into the sky at dawn
+export let BODY_CAP = 0;           // B: 0 = off; at most this many bodies (everything but ground fixtures) on the plain; the rest wait as dusk parcels
+export let DAWN_PACK = false;      // C: at dawn every permanent fixture the player did not touch all night is packed into a token (S.packed)
+export let VISITOR_EXTRA = 0;      // D: 0 = off; on night n a visitor carries (n - 1) times this many more Things, from its own stack's pattern
+export let SACK_READY = 0;         // E: 0 = off; after a throw from the sack, the sack is ready again only this many ticks later
+export let NO_HEAVY_EARLY = false; // F: on nights one and two, what a potato makes a visitor lay is not born Heavy
+export const SWITCH_LETTERS = { A: 'ECHO_MELT', B: 'BODY_CAP', C: 'DAWN_PACK', D: 'VISITOR_EXTRA', E: 'SACK_READY', F: 'NO_HEAVY_EARLY' };
+export const SWITCH_ON = { ECHO_MELT: true, BODY_CAP: 40, DAWN_PACK: true, VISITOR_EXTRA: 1, SACK_READY: 60, NO_HEAVY_EARLY: true };
+// every switch off, then the ones named on (missing ones stay off)
+export function setSwitches(o) {
+  o = o || {};
+  ECHO_MELT = !!o.ECHO_MELT; BODY_CAP = o.BODY_CAP | 0; DAWN_PACK = !!o.DAWN_PACK;
+  VISITOR_EXTRA = o.VISITOR_EXTRA | 0; SACK_READY = o.SACK_READY | 0; NO_HEAVY_EARLY = !!o.NO_HEAVY_EARLY;
+}
+// 'A,D' -> { ECHO_MELT: true, VISITOR_EXTRA: 1 } (the values in SWITCH_ON)
+export function switchesFrom(letters) {
+  const o = {};
+  for (const l of String(letters || '').split(',')) { const k = SWITCH_LETTERS[l.trim().toUpperCase()]; if (k) o[k] = SWITCH_ON[k]; }
+  return o;
+}
+export const switchesNow = () => ({ ECHO_MELT, BODY_CAP, DAWN_PACK, VISITOR_EXTRA, SACK_READY, NO_HEAVY_EARLY });
 
 const stub = (name, ms) => ({ op: 'stub', name, ms });
 export const BECOME = {

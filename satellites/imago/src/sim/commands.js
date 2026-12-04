@@ -1,6 +1,7 @@
 // The only inputs. check() never changes anything; apply() logs what it accepts.
 import { CELLS } from './fixed.js';
-import { FLIGHT, RECOVERY, PHASE, LAMP_NIGHT, FINGER_NIGHT, GLASS_NIGHT, BREATH_NIGHT, CLOCK_NIGHT } from './rules.js';
+import { FLIGHT, RECOVERY, PHASE, LAMP_NIGHT, FINGER_NIGHT, GLASS_NIGHT, BREATH_NIGHT, CLOCK_NIGHT, SACK_READY, ECHO_MELT, DAWN_PACK } from './rules.js';
+import { touch } from './levers.js';
 import { windClock, clockReady, toJar } from './clock.js';
 import { sackEyes } from './eaters.js';
 import { ROWS } from './fixed.js';
@@ -40,13 +41,15 @@ export function check(S, cmd) {
   if (S.tick + FLIGHT >= PHASE.dawn) return false;
   if (!cmd.roof && !okCell(cmd.cell)) return false;
   if (cmd.from === 'jar') return S.night >= CLOCK_NIGHT && S.jar !== 0; // night six: the kept Thing, thrown like a shelf Thing
-  if (cmd.from === 'sack') return true; // never refused for the 64 cap: past it the potato waits as a dusk parcel after its impact
+  // never refused for the 64 cap: past it the potato waits as a dusk parcel after its impact. Lever E: a sack not ready yet
+  if (cmd.from === 'sack') return !SACK_READY || S.tick >= (S.sackReadyAt || 0);
   if (!Number.isInteger(cmd.from) || cmd.from < 0 || cmd.from >= S.shelf.length) return false;
   if (S.tools.shelf.sat.length) return false;
   return S.shelf[cmd.from] !== 0;
 }
 export function apply(S, cmd) {
   if (!check(S, cmd)) return false;
+  let t = null; // a throw: the Thing thrown
   if (cmd.k === 'next') { nextNight(S); S.log.tonight.push({ tick: 0, k: 'next' }); return true; }
   if (cmd.k === 'again') { againNight(S); S.log.tonight.push({ tick: 0, k: 'again' }); return true; }
   if (cmd.k === 'latch') { S.latchOpen = cmd.open; if (cmd.open && S.admitAt < S.tick) S.admitAt = S.tick; ev(S, { t: 'latch', open: cmd.open }); }
@@ -59,7 +62,6 @@ export function apply(S, cmd) {
   else if (cmd.k === 'admit') { S.admitNext = cmd.id; }
   else if (cmd.k === 'point') { const g = roomTelling(S); g.gTell.slot = cmd.slot; ev(S, { t: 'point', id: g.id, slot: cmd.slot }); }
   else {
-    let t;
     if (cmd.from === 'sack') {
       // the oldest potato that rolled home comes out first (same id, same mark); only an empty sack makes a new one
       if (S.sack.length) { t = S.things[S.sack.shift()]; ev(S, { t: 'sackOut', id: t.id }); } else t = newThing(S, 'Tuber');
@@ -76,10 +78,12 @@ export function apply(S, cmd) {
     if (cmd.roof) f.roof = true; else f.cell = cmd.cell;
     S.flights.push(f);
     S.throwReadyAt = S.tick + RECOVERY;
+    if (SACK_READY && cmd.from === 'sack') S.sackReadyAt = S.tick + SACK_READY; // lever E: the shelf is ready after RECOVERY, the sack after this
     S.stats.throws++;
     if (cmd.roof) S.stats.roofThrows++;
     ev(S, { t: 'throw', id: t.id, from: cmd.from, cell: cmd.roof ? -1 : cmd.cell, roof: !!cmd.roof, land: f.land });
   }
+  if (ECHO_MELT || DAWN_PACK) touch(S, cmd, t); // levers A and C: what this command touched is marked for tonight (levers.js)
   const rec = { tick: S.tick, k: cmd.k };
   for (const key of ['from', 'cell', 'roof', 'open', 'id', 'slot', 'dir', 'row']) if (cmd[key] !== undefined) rec[key] = cmd[key];
   S.log.tonight.push(rec);

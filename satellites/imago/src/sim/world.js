@@ -1,7 +1,7 @@
 import { CELLS, fnv } from './fixed.js';
 import { seedStreams } from './rng.js';
 import { scheduleFor } from './nights/index.js';
-import { BROOD } from './rules.js';
+import { BROOD, MAX_THINGS, BODY_CAP } from './rules.js';
 
 // schema 2 (M4): the week, the lamp, the sky and tonight's draft. Schema 3 (2 Dec): the sack holds the potatoes that rolled home
 // (S.sack, ids oldest first) and how many came home at the last dawn (S.sackHome). A save of any other schema starts a new week.
@@ -81,5 +81,18 @@ export function activeCount(S) {
   let n = 0;
   for (const id of S.thingIds) { const o = S.things[id].owner; if (o.k === 'world' || o.k === 'flight' || (o.k === 'parcel' && !o.dusk)) n++; } // tokens and dusk arrivals are not active
   return n;
+}
+// lever B (NOTES "The three levers"): the bodies among them, everything active but a ground fixture (The Previous Version, a
+// Doormat, a Chalk Line, Coral, Salt, ...), which lies in the ground and holds no cell
+export function bodyCount(S) {
+  let n = 0;
+  for (const id of S.thingIds) { const t = S.things[id], o = t.owner; if ((o.k === 'world' || o.k === 'flight' || (o.k === 'parcel' && !o.dusk)) && !(t.fix && t.fix.layer === 'ter')) n++; }
+  return n;
+}
+// The cap (handoff 4.10): true when one more Thing may not rest on the plain. `self` = 1 when the one asking is already counted
+// (a landing flight). 64 active Things, and with lever B on also BODY_CAP bodies (read once here; off, it is the old test exactly).
+export function capFull(S, self = 0) {
+  if (activeCount(S) - self >= MAX_THINGS) return true;
+  return BODY_CAP > 0 && bodyCount(S) - self >= BODY_CAP;
 }
 export function liveVisitors(S) { return S.visitorIds.filter((id) => S.visitors[id].state === 'walk'); }
