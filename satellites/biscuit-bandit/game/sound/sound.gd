@@ -103,7 +103,8 @@ const ALIAS := {"tip": "bin_lid", "pop": "pegs", "flap": "pigeons", "land": "thu
 
 static var cache := {}            # name -> Array of AudioStreamWAV (its variants)
 static var bake_us := {}          # name -> microseconds its baking took (all variants)
-static var bake_max_us := 0       # the longest single variant's baking (the worst stall it can cause)
+static var bake_max_us := 0       # the longest single variant's baking, all at once (a play before it is ready)
+static var stage_max_us := 0      # the longest single stage of the background baker (its worst stall)
 static var armed := false         # true after the first touch, key or click
 static var muted := false         # the page's mute, a hidden page or ?mute=1
 static var master_db := 0.0
@@ -157,12 +158,18 @@ func _process(dt: float) -> void:
 
 func _tick(dt: float) -> void:
 	# bake a few sounds inside the frame's budget
-	if not queue.is_empty():
-		var t0 := Time.get_ticks_usec()
-		while not queue.is_empty() and Time.get_ticks_usec() - t0 < BUDGET_MS * 1000.0:
+	# one stage of one variant at a time (make, finish, pack), so a long sound
+	# is spread over three frames instead of stalling one
+	var t0 := Time.get_ticks_usec()
+	while (not queue.is_empty() or not job.is_empty()) and Time.get_ticks_usec() - t0 < BUDGET_MS * 1000.0:
+		if job.is_empty():
 			var nm: String = queue[0]
-			if bake_one(nm):
+			var have: int = (cache[nm] as Array).size() if cache.has(nm) else 0
+			if not R.has(nm) or have >= int(R[nm][1]):
 				queue.pop_front()
+				continue
+			job = {"nm": nm, "v": have + 1, "stage": 0, "x": null, "us": 0}
+		_job_step()
 	# voices that follow a thing; forget the finished ones
 	var i := slots.size() - 1
 	while i >= 0:
@@ -326,6 +333,33 @@ func _cam_dist(p: Vector3) -> float:
 static func _att(d: float) -> float:
 	return -20.0 * log(maxf(d, UNIT) / UNIT) / log(10.0)
 
+var job := {}                     # the variant being made in stages by the background baker
+
+func _job_step() -> void:
+	var t0 := Time.get_ticks_usec()
+	var nm: String = job["nm"]
+	var meta: Array = R[nm]
+	var have: int = (cache[nm] as Array).size() if cache.has(nm) else 0
+	if have >= job["v"]:
+		job = {}
+		return
+	match job["stage"]:
+		0:
+			job["x"] = raw(nm, job["v"])
+		1:
+			job["x"] = finish(job["x"], int(meta[3]), float(CLASS_DB[meta[0]]), bool(meta[4]), "%s_%d" % [nm, job["v"]])
+		2:
+			if not cache.has(nm):
+				cache[nm] = []
+			(cache[nm] as Array).append(to_wav(job["x"], int(meta[3]), bool(meta[4])))
+	var us := Time.get_ticks_usec() - t0
+	job["us"] += us
+	stage_max_us = maxi(stage_max_us, us)
+	job["stage"] += 1
+	if job["stage"] > 2:
+		bake_us[nm] = bake_us.get(nm, 0) + job["us"]
+		job = {}
+
 ## Move these to the front of the baker's queue (the place's own sounds first).
 func prefer(names: Array) -> void:
 	var front := []
@@ -418,15 +452,20 @@ static func finish(x: PackedFloat32Array, rate: int, target_db: float, loop := f
 			x[n - 1 - i] *= 0.5 - 0.5 * cos(PI * float(i) / fo)
 	# the steady offset out, shaped by a window so the ends stay at zero
 	var sx := 0.0
-	var sw := 0.0
 	for i in n:
 		sx += x[i]
-		sw += 0.5 - 0.5 * cos(TAU * float(i) / n)
-	var m := sx / maxf(sw, 1.0)
+	var m := sx / maxf(n * 0.5, 1.0)
 	var pk := 0.0
+	var cr := 1.0
+	var ci := 0.0
+	var dc := cos(TAU / n)
+	var ds := sin(TAU / n)
 	for i in n:
-		x[i] -= m * (0.5 - 0.5 * cos(TAU * float(i) / n))
+		x[i] -= m * (0.5 - 0.5 * cr)
 		pk = maxf(pk, absf(x[i]))
+		var nr := cr * dc - ci * ds
+		ci = ci * dc + cr * ds
+		cr = nr
 	# loudness: the gain measured once by the rule test (gains.gd), else measured now
 	var g := 1.0
 	if key != "" and Gains.G.has(key):

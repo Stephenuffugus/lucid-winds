@@ -57,10 +57,19 @@ func case_bake() -> void:
 			w.save_to_wav(OUT + "%s_%d.wav" % [nm, v + 1])
 			w.loop_mode = keep
 		print("SOUND " + JSON.stringify({"name": nm, "class": meta[0], "variants": meta[1], "gain": meta[2], "rate": meta[3], "loop": meta[4], "group": meta[6], "plain": meta[7], "target": SoundEngine.CLASS_DB[meta[0]], "us": SoundEngine.bake_us[nm]}))
+	# the background baker's worst single stage: run it from nothing on a fresh engine
+	SoundEngine.cache.clear()
+	SoundEngine.stage_max_us = 0
+	var e: Node = SoundEngine.new()
+	add_child(e)
+	while not e.queue.is_empty() or not e.job.is_empty():
+		e._tick(0.016)
+	var stage_ms: float = SoundEngine.stage_max_us / 1000.0
+	e.queue_free()
 	var dog_first := 0
 	for nm in ["paw_pavement", "paw_grass", "paw_wood", "paw_gravel", "jingle", "bark", "hop", "thud"]:
 		dog_first += SoundEngine.bake_us[nm]
-	emit({"case": "bake", "pass": true, "sounds": SoundEngine.R.size(), "total_ms": snappedf(total / 1000.0, 0.1), "dog_first_ms": snappedf(dog_first / 1000.0, 0.1), "at_load_ms": 0, "budget_ms_a_frame": SoundEngine.BUDGET_MS, "worst_single_variant_ms": snappedf(SoundEngine.bake_max_us / 1000.0, 0.1)})
+	emit({"case": "bake", "pass": true, "sounds": SoundEngine.R.size(), "total_ms": snappedf(total / 1000.0, 0.1), "dog_first_ms": snappedf(dog_first / 1000.0, 0.1), "at_load_ms": 0, "budget_ms_a_frame": SoundEngine.BUDGET_MS, "worst_single_variant_ms": snappedf(SoundEngine.bake_max_us / 1000.0, 0.1), "worst_background_stage_ms": snappedf(stage_ms, 0.1)})
 
 ## Measure every variant's gain to its class once, and write it as data (gains.gd).
 func case_gains() -> void:
