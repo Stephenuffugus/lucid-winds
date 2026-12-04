@@ -68,6 +68,41 @@ and white. Play starts on the pavement facing the first block's washing line and
 earned in ("Harbour 1 of 3" shows under the book for 3.5 s; the open book lists every part).
 The book has 17 stamps in the town (the street's 12 + stall, gulls, crates, fish, loaf).
 
+### Numbers (afternoon): the corner-to-corner counters, 5 by 5, seed 4122, 518 m, 260 samples, 320 x 148
+| Build | Worst draw calls | Worst triangles | Median calls / triangles | Reactions live (median, max) |
+|---|---|---|---|---|
+| morning 09:17 (bins only) | 113 | 57,272 | 98 / 41,148 | |
+| mischief, no people or colour (163de7bed) | 117 (at 58 m) | 51,112 (at 146 m) | 96 / 37,596 | |
+| with people, colour, treats (0fdb9e638) | 124 (at 64 m) | 56,884 (at 148 m, the town centre, 9 whole blocks) | 96 / 42,426 | 22, 32 |
+FINAL_ROW
+Nothing over 150 calls or 60,000 triangles anywhere on the run. What was traded to stay inside:
+reactions are not drawn past 32 m and people past 40 m (past 14 m a person is one mesh); each flock
+and the crate stack is one or two MultiMeshes; no reaction casts a new shadow; the morning's bins were
+drawn at any distance and now share the 32 m limit (that is where most triangles came back from).
+All nine whole blocks keep their mischief (cutting the whole ring to five was not needed). Natively
+(load average 7 on 2 cores) the town's work per frame: p99 3.1 ms, the longest whole-block step
+4.7 ms; a person is built alone (4 to 10 ms here). The 9 by 9 town was NOT re-measured: it had 408
+triangles to spare this morning, so with people and bunting it is very likely over.
+
+### Pictures (afternoon, opened; sheet `sheets/town-alive.png`)
+Shot on 0fdb9e638 (market, back lane and river reshot on the final build, see the sheet's labels).
+What is wrong in them:
+1. Second one: the pavement is still pale where the sun hits it (darkened twice); the washing line is
+   thin from 5 m; the dog is small on screen (the camera is the dog lane's).
+2. Busiest corner: the worn sheet reads as a grey box from behind (the street's drape); the street's
+   far end is a plain grey shop shell.
+3. Market: the clock tower's foot fills the middle of the frame and the tower itself is out of frame
+   above (the camera's pitch); the bumped stall's oranges are out of shot.
+4. Harbour: the far hill is a pale mint blob (fog); the tumbled crates are behind the camera; the sheds
+   are big flat blocks.
+5. Back lane: until the closed eye was added nothing said "hidden here"; the brick is pale salmon.
+6. Garage roof: the tower is not in frame from the roof either (low camera); a blank brick wall.
+7. River: the water was too pale (deepened); a big flat grass strip in the foreground.
+8. Worst angle, the map's north edge: a flat hedge wall and a closed gate, nothing to do there.
+Fixed after looking: the dog started off the block in the road (now on the pavement facing the line);
+glare on the market, pavements, quay and tower (darkened); the garage doors carried a house door
+drawn in the same plane (now bare); a solid parapet hid the river (now an open rail).
+
 ### Run it (afternoon)
 ```
 BB=/tmp/lw-biscuit-town/satellites/biscuit-bandit; export BB_SCRATCH=/tmp/biscuit-scratch-town BB_PORT=8960
@@ -76,7 +111,7 @@ node $BB/test/street-rules.mjs                                                 #
 BB_SCENE=res://town/town.tscn $BB/tools/build-web.sh; $BB/tools/serve.sh start
 flock -w 600 /tmp/batch-browser.lock timeout 230 node $BB/test/town-run.mjs 5 0 130 45 320x148   # then 130 260
 flock -w 600 /tmp/batch-browser.lock timeout 200 node $BB/test/town-alive.mjs 'market=market@20+8'  # ONE view a run
-python3 -I $BB/test/town-sheet.py out.png 'label|shot.png' ...
+python3 $BB/test/town-sheet.py out.png 'label|shot.png' ...
 ```
 Views (`view` bridge command): first, start, homes, shops, market, harbour, lanes, park, edge, gate, join,
 roof, roof2 (the garage roof facing the tower), lh (the quay facing the lighthouse), `runk:K` (sample K of

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The TOWN lane's contact sheet: shots in a 2-column grid, each with its own label,
-under 1 MB. Usage: python3 -I test/town-sheet.py out.png 'label|shot.png' ..."""
+under 1 MB. Usage: python3 test/town-sheet.py out.png 'label|shot.png' ..."""
 import sys, os
 from PIL import Image, ImageDraw
 out, items = sys.argv[1], [a.split('|', 1) for a in sys.argv[2:]]
