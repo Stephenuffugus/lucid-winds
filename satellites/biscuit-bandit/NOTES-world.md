@@ -245,6 +245,23 @@ mixed with old data. `sw.js` is `no-store` there: an update is seen at the next 
 - The box ran at load 8 to 9.5 this hour: the headless page closed itself twice mid-run; a first frame
   took 11 to 21 s.
 
+## Step 7 (the 20:45 take; filled in as it goes)
+- Trial merges at 18:55 and 20:05 (not committed): no conflict at 18:55; at 20:05 ONE, in
+  `game/street/street_ui.gd _draw_goals`: the TOWN lane took the dark bar away from behind the paw prints
+  (a soft shadow under each paw) and put them back at the top middle; the WORLD lane had moved them top
+  right at step 5 (clear of people's heads, left of Sit). Merge fix: my place, their look
+  (`/tmp/biscuit-scratch-world/resolve-street-ui.py`, applied by the take script).
+- Trial suites (20:05 heads dog b2fc5c1a4, town 73e03d4d1, story 860e71933): room 38/38, hero 38/39,
+  street 15/15, sniff 11/11, town 27/27, story 20/20, world-town 12/15.
+  - hero `paws_up`: the painted body does not show paws up (the dog lane wrote this as asked of the HERO
+    lane; the brain does the take, the painted dog simply stands). Not a merge fault.
+  - world-town `run` (3 cases): the town builds slower round a sprinting dog (asked of the TOWN lane, 4).
+  - My first trial's hero 33/39 was my mistake: the painted dog's model is not in git and was not copied
+    into the trial worktree (no body worn).
+- The corner is the place "Her lunch" (PLACES, built under the loading screen like the others; the
+  story lane's line, with my label). The Light pick works there (36 windows, one lamp, the moon).
+- "worst N ms" is on the numbers line in every place now (was the town only).
+
 ## The four lights (evening, a LOOK proof; `game/world/world_light.gd`, `test/world-light.mjs`)
 The drawer's "Light" pick: Morning, Midday, Evening, Night (buttons "Morning light" ...). **Midday is the
 places' own light, untouched, and the default**; no clock runs, nobody keeps a routine. It works in the
