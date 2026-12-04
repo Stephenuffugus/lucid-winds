@@ -5,8 +5,10 @@ extends Camera3D
 ## 33 % of the screen's height and a full sprint never drops under 24 % (the
 ## rule test dog_share measures the drawn body through this camera):
 ##   Explore  boom 2.0  pivot 0.48  FOV 58  pitch -9   spring 6 Hz
-##   Sprint   boom 1.8  pivot 0.50  FOV 64  pitch -9   spring 8 Hz (the pull back
-##            is the spring's lag plus the wider lens: about a quarter smaller)
+##   Sprint   boom 1.6  pivot 0.48  FOV 60  pitch -9.5 spring 8 Hz (brief 79: at a
+##            sprint she was small and her ears read as wings; now she never
+##            drops under 28 % of the height at 844 x 390, at a walk, trot or sprint;
+##            the mode's numbers ease in and out over about 0.4 s, no snap)
 ##   Heavy    boom 2.2  pivot 0.52  FOV 60  pitch -10  spring 5 Hz
 ##   Table    boom 1.1  pivot 0.40  FOV 72  pitch +2   (Tablecloth Cam: under the table)
 ## The room need not have a table (the street has none): the Tablecloth fade
@@ -17,7 +19,7 @@ extends Camera3D
 
 const MODES := {
 	"explore": {"boom": 2.0, "pivot": 0.48, "fov": 58.0, "pitch": -9.0, "hz": 6.0},
-	"sprint": {"boom": 1.8, "pivot": 0.5, "fov": 64.0, "pitch": -9.0, "hz": 8.0},
+	"sprint": {"boom": 1.6, "pivot": 0.48, "fov": 60.0, "pitch": -9.5, "hz": 8.0},
 	"heavy": {"boom": 2.2, "pivot": 0.52, "fov": 60.0, "pitch": -10.0, "hz": 5.0},
 	"table": {"boom": 1.1, "pivot": 0.4, "fov": 72.0, "pitch": 2.0, "hz": 7.0},
 }

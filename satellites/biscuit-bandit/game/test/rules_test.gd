@@ -976,16 +976,36 @@ func case_dog_share() -> Dictionary:
 	g.cam.idle_t = 10.0
 	await frames(240)
 	var stand: Dictionary = g.dog.screen_box(VP)
+	# a walk and a trot, straight (brief 79: a quarter of the height at every pace)
+	var paces := {}
+	for pace in [["walk", 0.45], ["trot", 1.0]]:
+		var plo := 9.0
+		for i in 200:
+			stick(g.dog.forward(), pace[1])
+			await frames(1)
+			if i >= 100:
+				plo = minf(plo, g.dog.screen_box(VP)["h"])
+		paces[pace[0]] = [snappedf(plo, 0.001), g.dog.ground_speed]
+	_release_all()
+	await frames(60)
 	# a full sprint, straight, long enough for the camera to settle into it
 	Input.action_press("sprint")
 	var lo := 9.0
 	var mode := ""
 	var spd := 0.0
+	var steps := 0.0
+	var last_h := -1.0
+	var spd_fov := 0.0
 	for i in 300:
 		stick(g.dog.forward(), 1.0)
 		await frames(1)
+		var b: Dictionary = g.dog.screen_box(VP)
+		# the lens eases: per frame the boom moves 3 cm at most and the lens 0.5 degree
+		if last_h >= 0.0:
+			steps = maxf(steps, maxf(absf(g.cam.cur_boom - last_h) / 0.03, absf(g.cam.fov - spd_fov) / 0.5))
+		last_h = g.cam.cur_boom
+		spd_fov = g.cam.fov
 		if i >= 150:
-			var b: Dictionary = g.dog.screen_box(VP)
 			lo = minf(lo, b["h"])
 			mode = b["cam"]
 			spd = b["speed"]
@@ -1017,7 +1037,11 @@ func case_dog_share() -> Dictionary:
 			if not g.get_world_3d().direct_space_state.intersect_shape(qp, 1).is_empty():
 				inside += 1
 	_release_all()
-	var ok: bool = stand["h"] >= 0.30 and lo >= 0.22 and mode == "sprint" and spd > 6.0 and inside == 0 and lap_f > 100
+	var ok: bool = stand["h"] >= 0.30 and lo >= 0.28 and mode == "sprint" and spd > 6.0 and inside == 0 and lap_f > 100
+	# every pace at least a quarter of the height, and the change into the sprint
+	# eases (steps: the largest per-frame move of the boom over 3 cm or of the lens
+	# over half a degree; 1 or under is no snap)
+	ok = ok and paces["walk"][0] >= 0.25 and paces["trot"][0] >= 0.25 and steps <= 1.0
 	# the body of shapes: one mesh, one surface, 9,000 triangles at most (another
 	# body worn over the contract, the painted dog, is not checked here)
 	var mine: bool = "tris" in g.dog.body and "mesh_inst" in g.dog.body
@@ -1026,7 +1050,7 @@ func case_dog_share() -> Dictionary:
 	var surf: int = (mi as MeshInstance3D).mesh.get_surface_count() if mi is MeshInstance3D else -1
 	if mine and mi is MeshInstance3D:
 		ok = ok and bt <= 9000 and surf == 1
-	return {"pass": ok, "dog_tris": bt, "dog_surfaces": surf, "body_checked": mine and mi is MeshInstance3D, "stand_h": stand["h"], "stand_box": stand["box"], "sprint_h_min": snappedf(lo, 0.001), "sprint_mode": mode, "sprint_speed": spd, "kitchen_lap_frames": lap_f, "lens_inside_furniture": inside}
+	return {"pass": ok, "dog_tris": bt, "dog_surfaces": surf, "body_checked": mine and mi is MeshInstance3D, "stand_h": stand["h"], "stand_box": stand["box"], "sprint_h_min": snappedf(lo, 0.001), "paces_h_min": paces, "sprint_ease_step": snappedf(steps, 0.001), "sprint_mode": mode, "sprint_speed": spd, "kitchen_lap_frames": lap_f, "lens_inside_furniture": inside}
 
 ## The light controls on three phones on their side (844 x 390, 667 x 375,
 ## 568 x 320): every button whole on screen (Sit too), every touch area at least
