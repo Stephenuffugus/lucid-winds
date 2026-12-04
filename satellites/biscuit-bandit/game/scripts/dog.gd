@@ -397,6 +397,12 @@ func _physics_process(dt: float) -> void:
 		body.jaw_open = 0.12 if carrying else 0.0
 		body.animate(dt, 0.0, 1.0, false, false, false)
 		return
+	if tugging or tumble_t > 0.0 or tug_w > 0.0 or tumble_w > 0.0:
+		_tug_step(dt)
+		_feel(dt)
+		body.jaw_open = 0.18 if tugging else 0.0
+		body.animate(dt, 0.0, 1.0, false, false, false)
+		return
 	if buffer_t > 0.0 and coyote_t > 0.0 and not sitting:
 		var jm := carrying.jump_mult if carrying else 1.0
 		if jm > 0.0 and on_floor and _try_assisted_hop(jm):
@@ -538,6 +544,25 @@ func _feel(dt: float) -> void:
 	if dig > 0.0:
 		channels = channels.duplicate()
 		channels["dig"] = dig
+	if tug_w > 0.0 or tumble_w > 0.0:
+		# tug: tail high and going fast, ears back a little with the effort;
+		# the tumble: eyes wide for a moment, then a happy face
+		channels = channels.duplicate()
+		channels["tug"] = tug_w
+		channels["tug_pull"] = tug_force * tug_w
+		channels["tug_shake"] = tug_shake
+		channels["tumble"] = tumble_w
+		var tw := maxf(tug_w, tumble_w)
+		channels["tail_height"] = lerpf(float(channels.get("tail_height", 0.0)), 0.5, tw)
+		channels["tail_wag"] = lerpf(float(channels.get("tail_wag", 0.0)), 1.0, tw)
+		channels["tail_rate"] = lerpf(float(channels.get("tail_rate", 2.0)), 7.0, tw)
+		channels["tail_spin"] = 0.0
+		for e in ["ear_l", "ear_r"]:
+			channels[e] = lerpf(float(channels.get(e, 0.0)), -0.35, tug_w * tug_force)
+		channels["eye_wide"] = maxf(float(channels.get("eye_wide", 0.0)), tumble_w)
+		channels["eye_happy"] = maxf(float(channels.get("eye_happy", 0.0)), 0.3 * tug_w)
+		if tugging:
+			channels["look"] = tug_at
 	if give_w > 0.0:
 		# give: sitting tall, nose up to them, the tail sweeping, a hopeful face
 		channels = channels.duplicate()
@@ -730,6 +755,9 @@ func _pick_target() -> void:
 ## One button: grab the highlighted thing, or put down what is in the mouth.
 ## With nothing in reach on the floor, at a table or a counter: paws up.
 func act() -> void:
+	if tugging:
+		tug_stop()
+		return
 	if guilty_t > 0.0 or paws_t >= 0.0:
 		return
 	if carrying:
@@ -955,6 +983,104 @@ func _give_tick(dt: float) -> void:
 	if give_w <= 0.0:
 		give_at = null
 
+## Tug (brief 79; M5 tug with the puppy, the washing line). The story calls
+## dog.tug(anchor) when she takes hold of something another holds or that is
+## tied (`anchor` is where the other end is held). She plants her paws a mouth's
+## length from it, front low and rump up, pulls back and shakes it in bursts,
+## tail high. The thumb pulled away from the anchor pulls harder (tug_force 0.35
+## to 1, the story reads it to decide who is winning); Grab lets go (no fall).
+## dog.tug_release() is the OTHER side letting go: she tumbles back a step onto
+## her bottom, surprised, then pleased. Channels tug (0..1), tug_pull (0..1),
+## tug_shake (0..1, a burst), tumble (0..1); state tugging, tug_force, tug_shakes,
+## tumbles; signal tug_tumbled. False if she is carrying, in the air or caught.
+const TUG_DIST := 0.62
+signal tug_tumbled
+var tugging := false
+var tug_at := Vector3.ZERO
+var tug_w := 0.0
+var tug_force := 0.0
+var tug_shake := 0.0
+var tug_shakes := 0
+var tumbles := 0
+var tumble_t := 0.0
+var tumble_w := 0.0
+var _tug_burst := 0.0
+var _tug_clock := 0.0
+
+func tug(anchor: Vector3) -> bool:
+	if carrying != null or not is_on_floor() or guilty_t > 0.0 or paws_t >= 0.0 or hop_t >= 0.0:
+		return false
+	var d := anchor - global_position
+	d.y = 0.0
+	if d.length() > TUG_DIST + 0.9:
+		return false
+	tugging = true
+	tug_at = anchor
+	tug_force = 0.35
+	sitting = false
+	hello_t = 0.0
+	bow_t = 0.0
+	give_t = 0.0
+	_tug_clock = 0.0
+	mood.set_mood("excited", 1.0, 0.0)
+	sound.emit("tug")
+	return true
+
+## She lets go herself (Grab): no fall.
+func tug_stop() -> void:
+	if tugging:
+		tugging = false
+		mood.set_mood("pleased", 0.8, 1.5)
+
+## The other side lets go: she tumbles back a step.
+func tug_release() -> void:
+	if not tugging:
+		return
+	tugging = false
+	tumble_t = 0.75
+	tumbles += 1
+	mood.set_mood("pleased", 1.0, 2.5)
+	sound.emit("tumble")
+	tug_tumbled.emit()
+
+func _tug_step(dt: float) -> void:
+	var d := tug_at - global_position
+	d.y = 0.0
+	var dir := d.normalized() if d.length() > 0.01 else forward()
+	var hv := Vector3.ZERO
+	if tugging:
+		# face the anchor; the thumb away from it pulls harder
+		var want := atan2(-dir.x, -dir.z)
+		heading += clampf(wrapf(want - heading, -PI, PI), -4.0 * dt, 4.0 * dt)
+		var pull_in := clampf(move_input.dot(-dir), 0.0, 1.0)
+		tug_force = move_toward(tug_force, 0.35 + 0.65 * pull_in, dt * 2.5)
+		# bursts of shaking: more often the harder she pulls
+		_tug_clock += dt * (0.8 + 0.9 * tug_force)
+		var burst := fposmod(_tug_clock, 1.4) < 0.55
+		if burst and _tug_burst <= 0.0:
+			tug_shakes += 1
+		_tug_burst = 1.0 if burst else 0.0
+		tug_shake = move_toward(tug_shake, _tug_burst, dt * 8.0)
+		# held a mouth's length off, swaying back a little as she heaves
+		var stand := TUG_DIST + 0.08 * tug_force + 0.04 * sin(_tug_clock * TAU * 1.1)
+		var at := tug_at - dir * stand
+		var off := at - global_position
+		off.y = 0.0
+		hv = off.limit_length(1.5) * 8.0
+		hv = hv.limit_length(2.0)
+	else:
+		# the tumble: back a step, fast, then still
+		tumble_t = maxf(0.0, tumble_t - dt)
+		tug_shake = move_toward(tug_shake, 0.0, dt * 8.0)
+		hv = -forward() * (2.2 * clampf((tumble_t - 0.45) / 0.3, 0.0, 1.0))
+	tug_w = move_toward(tug_w, 1.0 if tugging else 0.0, dt * (5.0 if tugging else 3.0))
+	tumble_w = move_toward(tumble_w, 1.0 if tumble_t > 0.2 else 0.0, dt * (9.0 if tumble_t > 0.2 else 2.5))
+	velocity = Vector3(hv.x, velocity.y - GRAVITY * dt if not is_on_floor() else 0.0, hv.z)
+	rotation.y = heading
+	move_and_slide()
+	ground_speed = Vector2(velocity.x, velocity.z).length()
+	speed = 0.0
+
 ## Paws up toward a point (asked by the STORY lane: the plate's lunch need not be
 ## an Item, and a table may be solid to the dog higher than it looks). She puts
 ## her paws on the edge between her and `at`, as high as `at` (less 3 cm), and
@@ -1173,6 +1299,7 @@ func snapshot() -> Dictionary:
 		"paws_up": snappedf(paws_w, 0.01), "paws_took": paws_took, "paws_count": paws_count,
 		"hello": snappedf(hello_w, 0.01), "bow": snappedf(bow_w, 0.01),
 		"give": snappedf(give_w, 0.01), "giving": giving(), "gives": gives,
+		"tugging": tugging, "tug_force": snappedf(tug_force, 0.01), "tug_shakes": tug_shakes, "tumbles": tumbles, "tumble": snappedf(tumble_w, 0.01),
 		"body_tris": body.get("tris") if body.get("tris") != null else -1,
 	}
 

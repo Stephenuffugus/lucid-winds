@@ -23,7 +23,7 @@ func _ready() -> void:
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
-		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give"]
+		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -72,6 +72,7 @@ func _ready() -> void:
 			"camera_perch": r = await case_camera_perch()
 			"camera_handback": r = await case_camera_handback()
 			"give": r = await case_give()
+			"tug": r = await case_tug()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -1709,3 +1710,63 @@ func case_give() -> Dictionary:
 	return {"pass": ok, "refused": {"empty": empty_refused, "far": far_refused, "moving": moving_refused}, "accepted": accepted,
 		"give": c.get("give", 0.0), "sitting": stt["sitting"], "offered": heard, "facing": snappedf(facing, 0.01),
 		"head_y_rise": snappedf(nose1 - nose0, 0.001), "wag": c.get("tail_wag", 0.0), "after": {"carrying": after["carrying"], "gives": after["gives"], "mood": g.dog.mood.mood_name()}}
+
+## Brief 79, Tug: the puppy holds the other end 0.9 m ahead. dog.tug(anchor): she
+## plants herself a mouth's length off, front low (the body pitched nose down),
+## faces it and shakes in bursts; the thumb pulled away from it pulls harder
+## (tug_force rises over 0.85) and she sways back but never walks off (stays within
+## 0.15 m of her mark); Grab lets go (no tumble). Again, and the puppy lets go
+## (tug_release): she tumbles back at least 0.15 m, bottom down, eyes wide, then is
+## pleased. Refused while carrying.
+func case_tug() -> Dictionary:
+	var fl := _far_floor()
+	await place(Vector3(0, -49.98, 0), 0.0)
+	var anchor: Vector3 = g.dog.global_position + Vector3(0.2, 0.25, -0.9)
+	await give("sausages")
+	var carry_refused: bool = not g.dog.tug(anchor)
+	g.dog.drop(true)
+	await frames(10)
+	var ok1: bool = g.dog.tug(anchor)
+	await frames(60)
+	var c := chn()
+	var calm_force: float = g.dog.tug_force
+	var dir: Vector3 = anchor - g.dog.global_position
+	dir.y = 0
+	var facing: float = g.dog.forward().dot(dir.normalized())
+	var dist0: float = dir.length()
+	stick(-dir.normalized(), 1.0)
+	var drift := 0.0
+	var pitch_min := 0.0
+	for i in 90:
+		await frames(1)
+		var dd: Vector3 = anchor - g.dog.global_position
+		dd.y = 0
+		drift = maxf(drift, absf(dd.length() - dist0))
+		pitch_min = minf(pitch_min, g.dog.body.tug_a)
+	var hard_force: float = g.dog.tug_force
+	var shakes: int = g.dog.tug_shakes
+	_release_all()
+	await press("grab")
+	await frames(30)
+	var let_go: bool = not g.dog.tugging and g.dog.tumbles == 0
+	# again, and the puppy lets go
+	await frames(30)
+	var ok2: bool = g.dog.tug(anchor)
+	await frames(40)
+	var p0: Vector3 = g.dog.global_position
+	g.dog.tug_release()
+	var tmax := 0.0
+	var wide := 0.0
+	for i in 30:
+		await frames(1)
+		tmax = maxf(tmax, float(chn().get("tumble", 0.0)))
+		wide = maxf(wide, float(chn().get("eye_wide", 0.0)))
+	await frames(60)
+	var back: float = (g.dog.global_position - p0).dot(-g.dog.forward())
+	fl.queue_free()
+	var ok: bool = carry_refused and ok1 and float(c.get("tug", 0.0)) >= 0.99 and facing > 0.9 and calm_force < 0.5 \
+		and hard_force > 0.85 and drift < 0.15 and pitch_min < -0.2 and shakes >= 1 and let_go and ok2 \
+		and tmax > 0.9 and wide > 0.9 and back > 0.15 and g.dog.tumbles == 1 and not g.dog.tugging
+	return {"pass": ok, "carry_refused": carry_refused, "tug": c.get("tug", 0.0), "facing": snappedf(facing, 0.01), "force_calm": snappedf(calm_force, 0.01),
+		"force_pulling": snappedf(hard_force, 0.01), "drift": snappedf(drift, 0.01), "body_pitch": snappedf(pitch_min, 0.01), "shake_bursts": shakes,
+		"grab_lets_go": let_go, "tumble": snappedf(tmax, 0.01), "eye_wide": snappedf(wide, 0.01), "tumbled_back": snappedf(back, 0.01), "tumbles": g.dog.tumbles}

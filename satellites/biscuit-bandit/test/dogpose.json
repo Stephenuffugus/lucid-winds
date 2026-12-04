@@ -218,5 +218,31 @@
 "brow": 0.7,
 "eye_happy": 0.25
 }
+},
+{
+"name": "tug",
+"frames": 75,
+"ch": {
+"tug": 1.0,
+"tug_pull": 1.0,
+"tug_shake": 1.0,
+"tail_height": 0.8,
+"tail_wag": 1.0,
+"tail_rate": 7.0,
+"ear_l": -0.35,
+"ear_r": -0.35,
+"eye_happy": 0.3
+}
+},
+{
+"name": "tumble",
+"frames": 40,
+"ch": {
+"tumble": 1.0,
+"eye_wide": 1.0,
+"tail_height": 0.6,
+"tail_wag": 0.8,
+"tail_rate": 6.0
+}
 }
 ]

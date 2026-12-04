@@ -1164,6 +1164,38 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 				_leg[i] = l.lerp(Vector3(1.02, 0.62, (-0.1 if i == 0 else 0.1)), bw)
 			else:
 				_leg[i] = l.lerp(Vector3(0.42, 0.0, (-0.06 if i == 2 else 0.06)), bw)
+	# tug (channels tug, tug_pull, tug_shake): front low and braced, rump up, the
+	# whole body heaving back; the tumble (channel tumble): down on her bottom with
+	# the front paws coming up, a bump
+	var tg := clampf(_c("tug"), 0.0, 1.0)
+	tg = tg * tg * (3.0 - 2.0 * tg)
+	var tpull := clampf(_c("tug_pull"), 0.0, 1.0)
+	var tsh := clampf(_c("tug_shake"), 0.0, 1.0)
+	var tb := clampf(_c("tumble"), 0.0, 1.0)
+	tb = tb * tb * (3.0 - 2.0 * tb)
+	tug_a = 0.0
+	if tg > 0.0:
+		tug_a = (-0.22 - 0.12 * tpull) * tg
+		var R3 := Basis(Vector3.RIGHT, tug_a)
+		var hr3 := Vector3(0, 0.35, 0.2)
+		root_rot.x += tug_a
+		root_pos += (hr3 - R3 * hr3) + Vector3(0, -0.02 * tg, 0.05 * tpull * tg)
+		root_rot.y += sin(t * TAU * 4.5) * 0.12 * tsh * tg
+		for i in 4:
+			var l: Vector3 = _leg[i]
+			if i < 2:
+				_leg[i] = l.lerp(Vector3(0.62 + 0.1 * tpull, 0.35, (-0.1 if i == 0 else 0.1)), tg)
+			else:
+				_leg[i] = l.lerp(Vector3(0.12 - 0.15 * tpull, 0.32, (-0.08 if i == 2 else 0.08)), tg)
+	if tb > 0.0:
+		root_rot.x += 0.45 * tb
+		root_pos.y -= 0.06 * tb
+		for i in 4:
+			var l: Vector3 = _leg[i]
+			if i < 2:
+				_leg[i] = l.lerp(Vector3(-0.2, -0.9, (-0.15 if i == 0 else 0.15)), tb)
+			else:
+				_leg[i] = l.lerp(Vector3(1.0, -1.7, (-0.2 if i == 2 else 0.2)), tb)
 	# give (channel give): sitting tall to offer, the right front paw lifting and
 	# patting the air now and then, as a dog does when it wants you to take it
 	var gv := clampf(_c("give"), 0.0, 1.0)
@@ -1223,6 +1255,14 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	var greet_off := Vector3(0, -0.05, -0.1) * hw
 	if hw > 0.0:
 		hx += -0.1 * hw + sin(t * TAU * 7.0) * 0.03 * hw * (1.0 if sin(t * TAU * 0.7) > 0.0 else 0.0)
+	# tug: the head low and pulled back, shaking side to side in bursts
+	if tg > 0.0:
+		hx += (-0.15 - tug_a * 0.8) * tg
+		hy += sin(t * TAU * 4.5) * 0.5 * tsh * tg
+		hz += sin(t * TAU * 4.5 + 0.7) * 0.3 * tsh * tg
+		greet_off += Vector3(0, 0, 0.03 * tpull) * tg
+	if tb > 0.0:
+		hx += 0.25 * tb
 	# give: the nose comes up to them (the thing held up), a little forward
 	if gv > 0.0:
 		hx += 0.12 * gv
@@ -1328,6 +1368,7 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool, run :=
 
 const EAR_OUT := 0.42           # the ears flare out from the head at rest (seen past its outline from behind)
 const EAR_FOLD := -0.32         # and fold down at their middle, so the tips hang
+var tug_a := 0.0                # the tug's forward pitch of the body (front low, rump up)
 var sprint_w := 0.0             # how much of a full sprint this is (the ears lie back)
 var trot_w := 0.0               # how much of a trot this is (0 at a stand or a sprint), for the bounces
 var tag_s := [Vector2.ZERO, Vector2.ZERO]   # the tag's swing [angle (x fore/aft, y sideways), velocity]
