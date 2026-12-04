@@ -103,7 +103,12 @@ no "Hey".
   privacy.html 101,005 (30,255), manifest 554, icon 446. First visit 11.5 MB if the host packs,
   41.2 MB if not; an update (page, sw.js, data) 1.34 MB.
 - Browser by real touch on this game content: second one in the street (87 draw calls, 42,922
-  triangles), second ten moved 4.63 m, drawer opened. The places and dog parts: see the report.
+  triangles), second ten moved 4.63 m, drawer opened (part `tour`). Part `places` (10:02, ALL
+  PASSED): Kitchen by touch in 2.3 ms (179 / 44,630), thumb moved the dog 1.34 m; Garden in 6.6 ms
+  (94 / 24,426), moved 3.68 m; Sniff held by touch (76 / 21,194); back to the street in 1.9 ms with
+  the dog where it was left; no script errors. Part `dog` (Painted by touch, the painted dog moved
+  3.68 m in the street, Meet the dog by touch in 7.6 ms) passed on a trial merge at 09:34.
+- Sheet: `/home/codespace/lw-drafts/drops-dec04/biscuit/sheets/world-phone-build.png`.
 
 ## Step 2 proof (real touch, 844 x 390, release b3543b888)
 `test/world-play.mjs`: second one in the Street (112 draw calls, 46,202 triangles); a thumb from
