@@ -21,18 +21,18 @@ const MISSIONS := {
 			{"after": 2, "id": "small_plate", "window": "crack", "flap": true, "small_plate": true, "fuss": 21.0},
 		],
 		"steps": [
-			{"id": "friend", "say": "Sit quietly near the cat", "until": ["cat_friend", "treat_eaten"]},
+			{"id": "friend", "say": "Sit quietly near the cat", "until": ["cat_friend", "treat_eaten"], "enter": ["mark_cat"]},
 			{"id": "lead", "say": "Walk the cat to her front step",
 				"say_turn": {"small_plate": "A plate on the step for you"},
-				"until": ["lady_out", "lunch_taken", "treat_eaten"]},
+				"until": ["lady_out", "lunch_taken", "treat_eaten"], "enter": ["mark_step"]},
 			{"id": "take", "say": "In by the window. Take her lunch",
 				"say_turn": {"flap": "In by the cat flap. Take her lunch", "small_plate": "In by the cat flap, or the plate on the step"},
-				"until": ["lunch_taken", "treat_eaten"], "back_if": ["lady_back"], "back_to": "lead"},
+				"until": ["lunch_taken", "treat_eaten"], "back_if": ["lady_back"], "back_to": "lead", "enter": ["mark_way_in"]},
 			{"id": "away", "say": "Take it home and eat it", "until": ["lunch_eaten", "treat_eaten"],
-				"back_if": ["lunch_home"], "back_to": "lead"},
+				"back_if": ["lunch_home"], "back_to": "lead", "enter": ["mark_home"]},
 		],
 		"fail_if": ["seen"], "fail_to": "lead",
-		"on_done": "lunch_done",
+		"on_done": "lunch_done",       # (and the guide goes away)
 	},
 }
 

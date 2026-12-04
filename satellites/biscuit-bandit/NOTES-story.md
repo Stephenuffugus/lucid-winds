@@ -75,3 +75,38 @@ The panel shows each resident met with a face and three hearts; a heart that has
    lower {act: {sub}}, levels (four lines of what each level changes).
 2. Its script asks `story.level(id)` and acts on it; tells `story.raise(id, act)` / `story.lower(id, act)`.
 3. `story.meet(id)` when the dog first comes near: it appears on the panel (add a face in `story_ui._face`).
+
+## Decisions made alone
+1. **Her room is reached by a box under the window inside** (not by the dog lane's "paws up"): sill
+   (0.95 m) -> step down onto the box (0.5 m) -> the plate is in reach from the box. The lunch's grab
+   point is 8 cm above it, so a dog on the floor (mouth 0.52 m) cannot take it: the box, her chair (when
+   she is out) or, later, paws up. Her table is solid to the dog up to 1.32 m: a dog never stands on it.
+2. **The window of time** is the time she is out of her room: 24 s at the door in turn one, 21 s after.
+   Measured headless: 24.1 s from leaving her room to sitting down again. A driven dog does the job in
+   9.7 s (turn one, from her step to out of the window) and 7.9 s (turn two, round the back, in and out
+   by the flap): about 2.5 times an ideal thumb, so unhurried once and still felt. A best-friend cat
+   keeps her 6 s longer.
+3. **Seen** means: she sees the dog carrying her lunch (at her door, in her room, on the way back), or
+   finds the dog in her room or on her sill when she comes back and the plate is empty. Her eyes are my
+   own rule (`StoryLady.sees`): 70 degrees each side, 11 m, through glass, never through walls; the
+   passage under the window is below her sight line from her chair. Being seen: "Tut tut", the dog's
+   guilty look, the lunch back on the plate 1.2 s later, 14 heat (one paw print), her friendship -1 (not
+   under 1), the cat goes home, the cat cannot call her out again for 15 s, the mission back to "lead".
+4. **She never chases.** The street's person follows and catches; she only tuts and shoos. A shoo hops
+   the dog kindly back out by the way it came (the window, or the flap), with the dog's own hop arc.
+5. **The cat is grey tabby with white socks**, so it reads apart from the ginger dog.
+6. **"A soft bark"** tonight is a bark given sitting or standing still (dog_verbs.gd). A friend cat
+   comes to any bark from up to 15 m; a stranger runs from a bark within 9 m.
+7. **The cat flap is big** (0.58 by 0.62 m) and the hole in the cat's wall is 0.8 by 0.78 m: the dog's
+   head with the lunch in its mouth must pass. The dog's own gap assist (the room's door rule) is aimed
+   each frame at the nearer of the two, so a thumb need not be exact.
+8. **Home is the dog's own yard next door** (kennel, bowl). Carrying her lunch into it, the dog eats it
+   at once. Dropping it anywhere outside her garden also means eating it there. Dropped inside her
+   garden it lies there; after 40 s with the dog away she finds it (it goes back to her plate).
+9. **A day is a round.** Kind acts raise each resident once a day each; the mission comes round 60 s
+   after it was done (real time, kept in the save, so a reload does not skip the wait); "Done for
+   today" shows on the panel meanwhile. `story_next` (bridge) brings it round at once.
+10. **The panel's lines say what to do** ("Sit quietly near the cat", "Walk the cat to her front
+   step", "In by the window. Take her lunch", "Take it home and eat it"), not just the mission's name.
+11. **No new stamp art outside my folder:** the story's book (lunch, cat_friend, wool, fish, treat, pat,
+   getaway) draws its own icons in `story_ui.gd`; the street's book and prints are used unchanged.

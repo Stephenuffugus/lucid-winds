@@ -89,7 +89,10 @@ var door: Node3D                 # the front door leaf, swings open when she com
 var door_open := 0.0
 var door_want := 0.0
 var flap_swing := 0.0
+var _bob := 0.0
 var room_meshes: Array[MeshInstance3D] = []
+var guide: Node3D
+var guide_hover: Node3D
 
 func _ready() -> void:
 	table_top_mat.albedo_color = Color(1, 1, 1, 1)
@@ -111,6 +114,7 @@ func _ready() -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # her room is lit, not a dark box
 			room_meshes.append(mi)
 	_moving_parts()
+	_guide()
 	hide_rects = {
 		"passage": Rect2(2.0, -9.0, 2.0, 4.6),
 		"back": BACK,
@@ -626,6 +630,39 @@ func _moving_parts() -> void:
 	flap_cs.position = Vector3(FLAP.get_center().x, FLAP_H * 0.5, COTTAGE.position.y + 0.12)
 	fb.add_child(flap_cs)
 
+## The guide: a glowing paw that hovers over where the mission's step wants the dog
+## (the street's marker shape). The mission's steps move it (story_main do_mark_*).
+func _guide() -> void:
+	var gm := Mk.mat(Color(1.0, 0.8, 0.35), 0.5, 1.4, true)
+	guide = Node3D.new()
+	guide.name = "Guide"
+	add_child(guide)
+	var pads := MeshInstance3D.new()
+	pads.mesh = _paw_mesh(true)
+	pads.material_override = gm
+	pads.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pads.position = Vector3(0, 0.02, 0)
+	guide.add_child(pads)
+	guide_hover = Node3D.new()
+	guide_hover.position = Vector3(0, 0.9, 0)
+	guide.add_child(guide_hover)
+	var hp := MeshInstance3D.new()
+	hp.mesh = _paw_mesh(false)
+	hp.material_override = gm
+	hp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	guide_hover.add_child(hp)
+	guide.visible = false
+
+## Put the guide at p (hover h metres up), or hide it (p = null).
+func mark(p, h := 0.9, ground := true) -> void:
+	if p == null:
+		guide.visible = false
+		return
+	guide.visible = true
+	guide.global_position = p
+	guide_hover.position.y = h
+	guide.get_child(0).visible = ground
+
 ## The side window: "open" (the sash up out of the way) or "crack" (down, a dog cannot pass).
 func set_window(mode: String) -> void:
 	window_mode = mode
@@ -647,6 +684,14 @@ func open_door(open: bool) -> void:
 	door_want = 1.0 if open else 0.0
 
 func _process(dt: float) -> void:
+	if guide and guide.visible:
+		var tt := Time.get_ticks_msec() * 0.001
+		guide_hover.position.y += (sin(tt * 2.2) * 0.06 - _bob) 
+		_bob = sin(tt * 2.2) * 0.06
+		var c := get_viewport().get_camera_3d()
+		if c:
+			var to := c.global_position - guide.global_position
+			guide_hover.rotation.y = atan2(to.x, to.z)
 	door_open = move_toward(door_open, door_want, dt * 1.6)
 	if door:
 		door.rotation.y = -door_open * 1.45

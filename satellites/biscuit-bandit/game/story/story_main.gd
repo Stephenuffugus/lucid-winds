@@ -369,8 +369,25 @@ func do_lunch_done() -> void:
 		if turn_id() == "small_plate":
 			round_flags["big_plate_t3"] = true
 			lower("old_lady", "big_plate")
+	corner.mark(null)
 	_note("done: " + str(mission.done_count()))
 	_panel()
+
+## The guide paw, moved by each step on entry (StoryData "enter").
+func do_mark_cat() -> void:
+	corner.mark(cat.spot + Vector3(-0.6, -cat.spot.y, 0.0), 1.75, false)
+
+func do_mark_step() -> void:
+	corner.mark(CornerWorld.STEP + Vector3(0, 0, 0.45), 0.75)
+
+func do_mark_way_in() -> void:
+	if corner.window_mode == "open":
+		corner.mark(CornerWorld.BUTT + Vector3(0.55, 0, 0), 1.6)
+	else:
+		corner.mark(Vector3(CornerWorld.FLAP.get_center().x, 0.0, CornerWorld.COTTAGE.position.y - 0.6), 0.9)
+
+func do_mark_home() -> void:
+	corner.mark(CornerWorld.KENNEL + Vector3(-0.9, 0, 0.9), 0.9)
 
 func big_plate_taken_turn3() -> bool:
 	return bool(round_flags.get("big_plate_t3", false)) or (turn_id() == "small_plate" and lunch.state != "home")
