@@ -34,7 +34,7 @@ func _ready() -> void:
 		if a.begins_with("--only="):
 			only = a.substr(7).split(",")
 	var cases := ["cat_cost", "cat_channels", "cat_acts", "cat_poses", "cat_gait", "cat_coats", "cat_reads",
-		"person_cost", "person_channels", "person_acts", "person_poses", "person_gait", "face_reads", "scruffy_dog", "story_modes", "crowd"]
+		"person_cost", "person_channels", "person_acts", "person_poses", "person_gait", "face_reads", "scruffy_dog", "story_modes", "skeleton_attached", "crowd"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -521,3 +521,23 @@ func _case_story_modes() -> Dictionary:
 			bad.append(m)
 	c.queue_free()
 	return {"pass": bad.is_empty(), "modes": want.size(), "bad": bad}
+
+## A figure made BEFORE it is added to the tree (as CastMake does) must still draw
+## its poses: the mesh detaches skeletons when it enters the tree, so the rig
+## attaches its own again on every entry (the bug the first browser sheet showed:
+## every figure in its rest pose). Checked by the attach count and a re-parenting.
+func _case_skeleton_attached() -> Dictionary:
+	var f: CastRig = CastMake.figure({"who": "resident", "role": "old_lady"})
+	var before: int = f.attach_count
+	add_child(f)
+	var after_add: int = f.attach_count
+	var other := Node3D.new()
+	add_child(other)
+	f.reparent(other)
+	var after_move: int = f.attach_count
+	var c: CastRig = CastMake.figure({"who": "cat"})
+	add_child(c)
+	var ok: bool = after_add > before and after_move > after_add and c.attach_count >= 2 and f.mesh_inst.tree_entered.is_connected(f._attach_skel)
+	other.queue_free()
+	c.queue_free()
+	return {"pass": ok, "made": before, "added": after_add, "moved": after_move, "cat": c.attach_count}

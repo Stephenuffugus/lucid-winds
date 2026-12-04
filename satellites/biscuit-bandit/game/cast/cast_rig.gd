@@ -274,15 +274,19 @@ func make() -> void:
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_mat = _material()
 	am.surface_set_material(0, _mat)
+	_skel = RenderingServer.skeleton_create()
+	RenderingServer.skeleton_allocate_data(_skel, _parent.size())
 	mesh_inst = MeshInstance3D.new()
 	mesh_inst.name = "CastMesh"
 	mesh_inst.mesh = am
 	mesh_inst.skeleton = NodePath("")
 	mesh_inst.custom_aabb = _aabb()
+	# A MeshInstance3D detaches any skeleton when it enters the tree (it resolves
+	# its own empty skeleton path), so ours is attached again every time it does:
+	# a figure made before it is added would otherwise draw only its rest pose.
+	mesh_inst.tree_entered.connect(_attach_skel)
 	add_child(mesh_inst)
-	_skel = RenderingServer.skeleton_create()
-	RenderingServer.skeleton_allocate_data(_skel, _parent.size())
-	RenderingServer.instance_attach_skeleton(mesh_inst.get_instance(), _skel)
+	_attach_skel()
 	blob = MeshInstance3D.new()
 	blob.name = "Blob"
 	blob.mesh = _blob_mesh()
@@ -293,6 +297,14 @@ func make() -> void:
 	set_shadow(shadow_mode)
 	process_priority = 100            # pose after the brains have moved us
 	_flush()
+
+var attach_count := 0
+func _attach_skel() -> void:
+	if mesh_inst == null:
+		return
+	attach_count += 1                 # counted even headless (the dummy renderer makes no skeleton)
+	if _skel.is_valid():
+		RenderingServer.instance_attach_skeleton(mesh_inst.get_instance(), _skel)
 
 ## One material per figure kind would also do; one per figure is still one draw.
 static var _shared_mat: StandardMaterial3D
