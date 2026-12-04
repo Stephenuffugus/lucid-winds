@@ -259,6 +259,7 @@ func info() -> Dictionary:
 	return {"places": places.map(func(p): return {"id": p["id"], "name": p["name"]}),
 		"current": current, "switch_ms": snappedf(last_switch_ms, 0.1), "switches": switches, "builds": builds,
 		"choices": choices(), "warm": warm, "warm_ms": snappedf(warm_ms, 0.1),
+		"notes": ["The light changes outdoors: the Street, the Town, Her lunch."] if light != null else [],
 		"shapes_ms": snappedf(shapes_ms, 0.1), "shapes_new": shapes_new}
 
 ## Other choices the drawer shows: [{id, name, current, options: [{id, name}]}].
