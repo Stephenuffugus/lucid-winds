@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#0B1426">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="./manifest.webmanifest?v=20261204b">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261204b">
-<link rel="icon" href="./icon-192.png?v=20261204b">
+<link rel="manifest" href="./manifest.webmanifest?v=20261204c">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261204c">
+<link rel="icon" href="./icon-192.png?v=20261204c">
 <style>
 /* One flowering plant on a greenhouse bench at night. Night blue glass, one warm
    lamp, plain oval leaves, bell flowers in coral and gold; order cards and the
@@ -206,7 +206,7 @@ body.still .glow{animation:none;box-shadow:0 0 0 4px rgba(255,210,122,.35)}
     <div class="btns"><button class="btn" id="mBack">Back to the plant</button><button class="btn" id="mShelf">Plates</button></div>
     <div class="h2">Settings</div>
     <div class="btns"><button class="btn" id="mSound" aria-pressed="true">Sound on</button><button class="btn" id="mStill" aria-pressed="false">Motion on</button></div>
-    <div class="btns"><a class="btn" href="privacy.html?v=20261204b">Privacy</a></div>
+    <div class="btns"><a class="btn" href="privacy.html?v=20261204c">Privacy</a></div>
     <p class="small" style="text-align:center;margin-top:14px">Sky Wolf Studio</p>
   </div></div>
 
@@ -222,14 +222,18 @@ body.still .glow{animation:none;box-shadow:0 0 0 4px rgba(255,210,122,.35)}
     <div class="btns"><button class="btn" id="sBack">Back</button></div>
   </div></div>
 </div>
-<script src="sim.js?v=20261204b"></script>
+<script src="sim.js?v=20261204c"></script>
 <script>
 (function () {
 'use strict';
 /* ===== CONTENT ===== */
 var GAME_TITLE = 'CANOPY';            // the ONLY place the title is written (the name is not cleared)
-var VERSION = '0.2';
+var VERSION = '0.3';
 var SHOW_DEV_LINE = true;             // the quiet "In development" line; false hides it everywhere
+/* Order one retuned (model version 3: Windowsill trio gives no ties, which closes the
+   laid-flat trick). OFF until the director or the owner rules; ?retune=1 turns it on
+   for one visit's new orders. A plant keeps the version it started under either way. */
+var RETUNE_ORDER_ONE = false;
 var KEY = 'canopy_v1', PLATE_KEY = 'canopy_plate_';
 var STEP_MS = 500;                    // one step at normal speed
 /* The opening runs fast: until the player's second action, 1x runs at OPEN_RATE,
@@ -237,6 +241,8 @@ var STEP_MS = 500;                    // one step at normal speed
    first cut shows within seconds. The model never knows: only the clock changes. */
 var OPEN_RATE = 3, OPEN_EASE = 48, OPEN_END = 60;
 var S = window.CanopySim;
+var RETUNED = RETUNE_ORDER_ONE || /[?&]retune=1(&|$)/.test(location.search);
+S.setRetune(RETUNED);
 var FIRST_TOOL = { windowsill: 'cut', specimen: 'pluck', even: 'cut', late: 'cut', lowshelf: 'tie', archway: 'cut' };
 function kindOf(o) { return o.kind || o.key; }
 var HINT_TEXT = { cut: 'Cut this tip. The buds below it wake.', tie: 'Drag to bend this branch', leaf: 'Pluck this leaf. More light gets past.', shoot: 'Pluck this side shoot' };
@@ -499,25 +505,32 @@ function layout() {
   camApply();
 }
 /* The camera frames the plant, not the bench: the pot's foot is pinned just above the
-   tool row (so a zoom never moves it), the plant gets headroom, the order's line stays
-   in view with room for the lamp above it, and the camera eases out as the plant grows.
-   A young plant and its pot fill about half the stage or more. */
-var CAM = { foot: 2, head: 10, linePx: 34, side: 6, minHalf: 16, kMax: 7 };
+   tool row (so a zoom never moves it), the plant gets headroom and fills the stage, and
+   the camera eases out as the plant grows (round three: the young plant fills the stage
+   from the first second). The order's line comes into the frame as the plant nears it
+   (it is in full view, with room for the lamp, from lineNear units below it, and always
+   at the bloom); until then a tag pinned at the top of the stage says it is up there. */
+var CAM = { foot: 2, head: 9, linePx: 34, side: 6, minHalf: 16, kMax: 10.5, lineNear: 18 };
 function camTarget() {
-  var st = G.view || G.real, top = 30, minX = 42, maxX = 58, i, H = V.bottom - V.top, lineK = 99;
+  var st = G.view || G.real, top = 26, minX = 42, maxX = 58, i, H = V.bottom - V.top, lineK = 99, lineMix = 0;
   if (st) {
     top = Math.max(top, S.tallestPoint(st) + 1.5);
     for (i = 0; i < st.nodes.length; i++) if (!st.nodes[i].dead) { minX = Math.min(minX, st.nodes[i].x - 8); maxX = Math.max(maxX, st.nodes[i].x + 8); }
-    var o = S.ORDERS[st.order]; if (o.maxH) lineK = (H - CAM.foot - CAM.linePx) / (o.maxH + 17);
+    var o = S.ORDERS[st.order], late = G.phase === 'preview' || G.phase === 'bloom' || G.phase === 'result';
     if (o.gap) { minX = Math.min(minX, 50 - o.gap / 2 - 3); maxX = Math.max(maxX, 50 + o.gap / 2 + 9); }
-    if (G.phase === 'preview' || G.phase === 'bloom' || G.phase === 'result') {
+    if (late) {
       var f = G.bloom ? G.bloom.res : forecastNow();
       for (i = 0; i < f.blooms.length; i++) { top = Math.max(top, f.blooms[i].y + 8); minX = Math.min(minX, f.blooms[i].x - 8); maxX = Math.max(maxX, f.blooms[i].x + 8); }
+    }
+    if (o.maxH) {
+      lineK = (H - CAM.foot - CAM.linePx) / (o.maxH + 17);
+      lineMix = late ? 1 : Math.max(0, Math.min(1, (top + CAM.lineNear - o.maxH) / CAM.lineNear));
     }
   }
   var half = Math.max(CAM.minHalf, 50 - minX + CAM.side, maxX - 50 + CAM.side);
   var plantK = (H - CAM.foot) / (top + 17 + CAM.head);
-  return Math.max(1, Math.min(CAM.kMax, lineK, plantK, (V.W - 8) / (2 * half)));
+  if (lineK < plantK) plantK += (lineK - plantK) * lineMix;   // the line slides into the frame, never jumps in
+  return Math.max(1, Math.min(CAM.kMax, plantK, (V.W - 8) / (2 * half)));
 }
 function camApply() {
   V.ox = V.W / 2 - 50 * V.k; V.oy = V.bottom - CAM.foot - 17 * V.k;
@@ -602,7 +615,13 @@ function stemW(l) { return 0.42 + 0.17 * Math.sqrt(Math.max(1, l)); }
 // the points of a shoot as a polyline: parent node, its bud, nodes, then tip or cut
 function shootPts(st, sh, extra) {
   var pts = [];
-  if (sh.b >= 0) { var pn = st.nodes[sh.b]; pts.push([pn.x, pn.y, -1]); }
+  // a side shoot leaves its stem a little below the node, so it rises into the elbow instead of
+  // lying flat across its leaf (drawing only; the elbow is still the bud, where the shoot starts)
+  if (sh.b >= 0) {
+    var pn = st.nodes[sh.b], pp = pn.p >= 0 ? st.nodes[pn.p] : null, ux = 0, uy = -1;
+    if (pp) { var ln = Math.hypot(pp.x - pn.x, pp.y - pn.y) || 1; ux = (pp.x - pn.x) / ln; uy = (pp.y - pn.y) / ln; }
+    pts.push([pn.x + ux * 0.9, pn.y + uy * 0.9, -1]);
+  }
   pts.push([sh.ox, sh.oy, -1]);
   for (var a = 0; a < sh.n.length; a++) { var nd = st.nodes[sh.n[a]]; pts.push([nd.x, nd.y, sh.n[a]]); }
   if (sh.st === 'tip') { var tp = S.tipPos(st, sh); if (extra) tp[1] += extra; pts.push([tp[0], tp[1], -2]); }
@@ -658,11 +677,26 @@ function leafAngle(st, j) {
   return j === 0 ? (166 + droop) : (14 - droop);   // degrees, y up
 }
 var NOW = 0, SWAY = false;   // set once per frame by draw(): a slight sway while the plant grows
+/* Young leaves (round three). Every growing tip carries a pair of small leaves folded up
+   beside its point, growing as the tip reaches for its next node, so a new shoot shows
+   leaves from its first moment; when the node forms they become its pair and open out
+   to their resting angle over UNFOLD steps. Drawing only: the model never knows. */
+var YOUNG_SPREAD = 34, UNFOLD = 5;
+function shootAngle(st, ni) {   // the direction a node's shoot grew in, degrees (y up)
+  var nd = st.nodes[ni], p = nd.p >= 0 ? st.nodes[nd.p] : null;
+  if (!p) return 90;
+  return Math.atan2(nd.y - p.y, nd.x - p.x) * 180 / Math.PI;
+}
 function drawLeaf(st, ni, j, mode, unfold, lit) {
-  var nd = st.nodes[ni], k = V.k, sway = SWAY ? Math.sin(NOW / 1700 + ni * 1.31 + j * 2.1) * 1.4 : 0;
-  var a = (leafAngle(st, j) + sway) * Math.PI / 180;
-  var len = 8 * unfold, wid = 3.3 * unfold;
-  var cx = nd.x + Math.cos(a) * (len / 2 + 0.2), cy = nd.y + Math.sin(a) * (len / 2 + 0.2);
+  var nd = st.nodes[ni], sway = SWAY ? Math.sin(NOW / 1700 + ni * 1.31 + j * 2.1) * 1.4 : 0;
+  var deg = leafAngle(st, j);
+  if (unfold < 1) { var u = (unfold - 0.4) / 0.6, y0 = shootAngle(st, ni) + (j === 0 ? YOUNG_SPREAD : -YOUNG_SPREAD); deg = y0 + (deg - y0) * u * u * (3 - 2 * u); }
+  var a = (deg + sway) * Math.PI / 180;
+  leafShape(nd.x, nd.y, a, 8 * unfold, 3.3 * unfold, mode, hash(ni * 2 + j + 7), Math.max(0, 1 - (st.step - nd.t) / 40), lit);
+}
+// one leaf from its base (bx, by) along angle a (radians, y up), len and wid in units
+function leafShape(bx, by, a, len, wid, mode, hv, young, lit) {
+  var k = V.k, cx = bx + Math.cos(a) * (len / 2 + 0.2), cy = by + Math.sin(a) * (len / 2 + 0.2);
   ctx.save();
   ctx.translate(sx(cx), sy(cy)); ctx.rotate(-a);
   ctx.beginPath(); ctx.ellipse(0, 0, len / 2 * k, wid / 2 * k, 0, 0, Math.PI * 2);
@@ -671,7 +705,6 @@ function drawLeaf(st, ni, j, mode, unfold, lit) {
   } else if (mode === 'gone') {
     ctx.setLineDash([2, 3]); ctx.strokeStyle = 'rgba(239,230,210,.5)'; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
   } else {
-    var hv = hash(ni * 2 + j + 7), young = Math.max(0, 1 - (st.step - nd.t) / 40);
     var gL = 30 + hv * 7 + young * 12 + (lit == null ? 10 : lit * 22), gS = 36 + young * 10 + (lit || 0) * 8;
     ctx.fillStyle = 'hsl(' + (104 + hv * 14 - young * 8).toFixed(0) + ',' + gS.toFixed(0) + '%,' + (gL * 0.82).toFixed(0) + '%)';
     ctx.fill();
@@ -680,6 +713,16 @@ function drawLeaf(st, ni, j, mode, unfold, lit) {
     ctx.beginPath(); ctx.moveTo(-len / 2 * k * 0.92, 0); ctx.lineTo(len / 2 * k * 0.8, 0); ctx.stroke();
   }
   ctx.restore();
+}
+// the young pair at a growing tip: folded up beside the point, as big as the tip is near its next node
+function drawTipLeaves(st, ix, tp, mode) {
+  var sh = st.shoots[ix], d = S.shootDir(st, sh), v = S.varOf(st);
+  var g = Math.max(0, Math.min(1, sh.acc / v.spacing)), len = 8 * (0.24 + 0.17 * g), th = Math.atan2(d[1], d[0]) * 180 / Math.PI;
+  var bx = tp[0] - d[0] * 0.6, by = tp[1] - d[1] * 0.6, hv = hash(ix * 5 + 3);
+  for (var j = 0; j < 2; j++) {
+    var a = (th + (j === 0 ? 1 : -1) * (YOUNG_SPREAD - 10 + 10 * g)) * Math.PI / 180;
+    leafShape(bx, by, a, len, len * 0.43, mode, hv, 1, null);
+  }
 }
 
 // stem loads and per-leaf light depend only on the plant and the light: kept until either changes
@@ -701,9 +744,16 @@ function drawPlant(st, opts) {
     var nd = st.nodes[i];
     if (nd.dead) continue;
     if (opts.only && !opts.only[nd.sh]) continue;
-    var unfold = Math.min(1, 0.4 + (st.step + (opts.frac || 0) - nd.t) / 5);   // leaves open smoothly between steps
+    var unfold = Math.min(1, 0.4 + (st.step + (opts.frac || 0) - nd.t) / UNFOLD);   // leaves open smoothly between steps
     var newLeaf = opts.newFrom != null && nd.sh >= opts.newFrom;
     for (var j = 0; j < 2; j++) if (nd.lv[j]) drawLeaf(st, i, j, newLeaf ? 'ghost' : 'solid', unfold, info.lit ? info.lit[i * 2 + j] : null);
+  }
+  // every growing tip's young pair (round three), under the stems like the other leaves
+  if (!opts.noBuds) for (i = 0; i < st.shoots.length; i++) {
+    sh = st.shoots[i];
+    if (sh.st !== 'tip' || (opts.only && !opts.only[i])) continue;
+    var tq = S.tipPos(st, sh); if (opts.rise) tq[1] += opts.rise[i] || 0;
+    drawTipLeaves(st, i, tq, opts.newFrom != null && i >= opts.newFrom ? 'ghost' : 'solid');
   }
   // stems: outline pass, then body
   for (var pass = 0; pass < 2; pass++) {
@@ -726,17 +776,19 @@ function drawPlant(st, opts) {
   }
   // dormant buds, tips, cut ends
   if (!opts.noBuds) {
-    // every sleeping bud in one path, one fill
-    var br = Math.max(1.2, 0.42 * k);
-    ctx.fillStyle = 'rgba(170,210,140,.75)'; ctx.beginPath();
+    // every sleeping bud in one path: a small pointed bud tucked in the angle above its leaf,
+    // on the stem's edge (round three: a round dot out on the leaf read as a spot on it)
+    var bh = Math.min(9, Math.max(3, 1.15 * k)), bw2 = bh * 0.32;
+    ctx.beginPath();
     for (i = 0; i < st.nodes.length; i++) {
       nd = st.nodes[i]; if (nd.dead) continue;
       for (j = 0; j < 2; j++) if (nd.bd[j] === 0) {
-        var bp = S.budPos(st, i, j), bx = sx(bp[0]), by = sy(bp[1] + 0.4);
-        ctx.moveTo(bx + br, by); ctx.arc(bx, by, br, 0, 7);
+        var sd2 = j === 0 ? -1 : 1, bx = sx(nd.x) + sd2 * (stemW(load[i]) * k * 0.5 + 0.5), by = sy(nd.y) - 0.6;
+        ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + sd2 * bw2 * 1.6, by - bh * 0.35, bx + sd2 * bh * 0.55, by - bh);
+        ctx.quadraticCurveTo(bx - sd2 * bw2 * 0.2, by - bh * 0.5, bx, by);
       }
     }
-    ctx.fill();
+    ctx.fillStyle = '#7DAA55'; ctx.fill(); ctx.strokeStyle = 'rgba(16,32,14,.9)'; ctx.lineWidth = 1; ctx.stroke();
   }
   for (i = 0; i < st.shoots.length; i++) {
     sh = st.shoots[i];
@@ -746,17 +798,24 @@ function drawPlant(st, opts) {
       if (opts.newFrom != null && i >= opts.newFrom) {
         ctx.fillStyle = 'rgba(255,231,176,.22)'; ctx.beginPath(); ctx.arc(sx(tp[0]), sy(tp[1]), Math.max(8, 2.6 * k), 0, 7); ctx.fill();
       }
-      // a new shoot shows a bright bud and a soft glow for its first moments, so the eye finds it
-      var age = sh.born == null ? 99 : st.step - sh.born, bs = age < 24 ? 1.35 : 1;
+      // a new shoot keeps a soft glow for its first moments, so the eye finds it
+      var age = sh.born == null ? 99 : st.step - sh.born;
       if (age < 24 && opts.newFrom == null) {
-        ctx.fillStyle = 'rgba(200,240,160,' + (0.28 * (1 - age / 24)).toFixed(3) + ')';
-        ctx.beginPath(); ctx.arc(sx(tp[0]), sy(tp[1]), Math.max(7, 2.4 * k), 0, 7); ctx.fill();
+        var gw = Math.min(22, Math.max(7, 2.1 * k)), gg = ctx.createRadialGradient(sx(tp[0]), sy(tp[1]), 0, sx(tp[0]), sy(tp[1]), gw);
+        gg.addColorStop(0, 'rgba(220,250,180,' + (0.3 * (1 - age / 24)).toFixed(3) + ')'); gg.addColorStop(1, 'rgba(220,250,180,0)');
+        ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(sx(tp[0]), sy(tp[1]), gw, 0, 7); ctx.fill();
       }
-      ctx.fillStyle = '#C6EBA6'; ctx.strokeStyle = '#1E3318'; ctx.lineWidth = Math.max(1, 0.25 * k);
-      ctx.beginPath(); ctx.ellipse(sx(tp[0]), sy(tp[1] + 0.6 * bs), 0.8 * bs * k, 1.3 * bs * k, 0, 0, 7); ctx.fill(); ctx.stroke();
+      // the growing point: a small green bud pointing the way the shoot grows, between its young leaves
+      var dd = S.shootDir(st, sh), px = sx(tp[0]), py = sy(tp[1]), bl = 1.7 * k, bw = 0.5 * k, ux = dd[0], uy = -dd[1];
+      ctx.fillStyle = '#A8D886'; ctx.strokeStyle = '#1E3318'; ctx.lineWidth = Math.max(1, 0.22 * k);
+      ctx.beginPath(); ctx.moveTo(px - uy * bw - ux * 0.3 * k, py + ux * bw - uy * 0.3 * k);
+      ctx.quadraticCurveTo(px - uy * bw + ux * bl * 0.55, py + ux * bw + uy * bl * 0.55, px + ux * bl, py + uy * bl);
+      ctx.quadraticCurveTo(px + uy * bw + ux * bl * 0.55, py - ux * bw + uy * bl * 0.55, px + uy * bw - ux * 0.3 * k, py - ux * bw - uy * 0.3 * k);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
     } else if (sh.st === 'cut' && sh.cutAt) {
-      ctx.fillStyle = '#E9DDBF'; ctx.strokeStyle = '#3A2E1E'; ctx.lineWidth = Math.max(1, 0.25 * k);
-      ctx.beginPath(); ctx.arc(sx(sh.cutAt[0]), sy(sh.cutAt[1]), Math.max(2, 0.75 * k), 0, 7); ctx.fill(); ctx.stroke();
+      // a cut end: a small dull stub, not a pale ball (a big cream disc read as a bud)
+      ctx.fillStyle = '#B7A37A'; ctx.strokeStyle = '#3A2E1E'; ctx.lineWidth = Math.max(1, 0.2 * k);
+      ctx.beginPath(); ctx.arc(sx(sh.cutAt[0]), sy(sh.cutAt[1]), Math.min(4.5, Math.max(1.8, 0.45 * k)), 0, 7); ctx.fill(); ctx.stroke();
     }
   }
   ctx.restore();
@@ -869,47 +928,69 @@ function drawZones(st, t) {
     tag(gr + 6, gy, String(o.gap), '#E7B24C', '#1A1408');
   }
   if (o.maxH) {
-    var y = sy(o.maxH);
-    ctx.setLineDash([7, 5]); ctx.strokeStyle = 'rgba(231,178,76,.85)'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(sx(3), y); ctx.lineTo(sx(97), y); ctx.stroke(); ctx.setLineDash([]);
-    tag(sx(97), y, String(o.maxH), '#E7B24C', '#1A1408');
+    var y = sy(o.maxH), pin = V.top + 18;
+    if (y >= pin) {
+      ctx.setLineDash([7, 5]); ctx.strokeStyle = 'rgba(231,178,76,.85)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(sx(3), y); ctx.lineTo(sx(97), y); ctx.stroke(); ctx.setLineDash([]);
+      tag(sx(97), y, String(o.maxH), '#E7B24C', '#1A1408');
+    } else {
+      // the line is above the frame: a short stub at the edge and its tag, pointing up
+      ctx.setLineDash([7, 5]); ctx.strokeStyle = 'rgba(231,178,76,.6)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(V.W - 96, pin); ctx.lineTo(V.W - 6, pin); ctx.stroke(); ctx.setLineDash([]);
+      tag(V.W, pin, String(o.maxH), '#E7B24C', '#1A1408', true);
+    }
   }
 }
-function tag(x, y, text, bgc, fg) {
+function tag(x, y, text, bgc, fg, up) {
   ctx.font = '600 12px ui-serif, Georgia, serif';
-  var w = ctx.measureText(text).width + 10;
+  var w = ctx.measureText(text).width + 10 + (up ? 11 : 0);
   x = Math.min(V.W - w - 2, x);
   ctx.fillStyle = bgc; roundRect(x, y - 9, w, 18, 9); ctx.fill();
-  ctx.fillStyle = fg; ctx.textBaseline = 'middle'; ctx.fillText(text, x + 5, y + 0.5);
+  ctx.fillStyle = fg; ctx.textBaseline = 'middle'; ctx.fillText(text, x + 5 + (up ? 11 : 0), y + 0.5);
+  if (up) {   // a small arrow: the line is higher up
+    ctx.strokeStyle = fg; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x + 6, y + 2.5); ctx.lineTo(x + 10, y - 2.5); ctx.lineTo(x + 14, y + 2.5); ctx.moveTo(x + 10, y - 2.5); ctx.lineTo(x + 10, y + 5); ctx.stroke();
+  }
 }
 function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 
-/* Every valid target for the chosen tool is a small dot; rings go only on the ones
-   nearest the finger (or the mouse), at most RING_N within RING_PX, so a busy plant
-   stays readable. A plant with RING_N targets or fewer rings them all. */
+/* Every valid target for the chosen tool has a small open mark, never a dot (a dot on
+   a leaf reads as a spot on it): a gapped cross for a cut (the blades), a gapped plus
+   for a pluck, an open diamond (a knot) for a tie, lamp gold over a dark edge. Rings go
+   only on the ones nearest the finger (or the mouse), at most RING_N within RING_PX, so
+   a busy plant stays readable. A plant with RING_N targets or fewer rings them all. */
 var RING_N = 8, RING_PX = 110;
+function markPath(kind, x, y) {
+  if (kind === 'tie') { ctx.moveTo(x, y - 4.6); ctx.lineTo(x + 4.6, y); ctx.lineTo(x, y + 4.6); ctx.lineTo(x - 4.6, y); ctx.closePath(); return; }
+  var a = kind === 'cut' ? 0.7071 : 1, b = kind === 'cut' ? 0.7071 : 0, r0 = 1.9, r1 = 5.4;
+  for (var q = 0; q < 4; q++) {
+    var cx = q === 0 ? a : q === 1 ? -b : q === 2 ? -a : b, cy = q === 0 ? b : q === 1 ? a : q === 2 ? -b : -a;
+    ctx.moveTo(x + cx * r0, y + cy * r0); ctx.lineTo(x + cx * r1, y + cy * r1);
+  }
+}
 function drawTargets(t) {
   if (!G.tool || G.phase !== 'grow') return;
-  var list = targets(G.tool, G.view), k = V.k, pulse = still() ? 0.6 : 0.5 + 0.5 * Math.sin(t / 260), i, marks = [];
+  var list = targets(G.tool, G.view), k = V.k, pulse = still() ? 0.6 : 0.5 + 0.5 * Math.sin(t / 260), i, marks = [], kind = G.tool;
   if (G.tool === 'tie') {
     var seen = {};
     for (i = 0; i < list.length; i++) {
       if (seen[list[i].sh]) continue; seen[list[i].sh] = 1;
       var sh = G.view.shoots[list[i].sh];
-      marks.push({ x: sx(sh.ox), y: sy(sh.oy), r: Math.max(5, 1.6 * k) });
+      marks.push({ x: sx(sh.ox), y: sy(sh.oy), r: Math.min(15, Math.max(8, 1.6 * k)) });
     }
-  } else for (i = 0; i < list.length; i++) marks.push({ x: sx(list[i].x), y: sy(list[i].y), r: list[i].kind === 'leaf' ? Math.max(3, 1 * k) : Math.max(5, 1.8 * k) });
+  } else for (i = 0; i < list.length; i++) marks.push({ x: sx(list[i].x), y: sy(list[i].y), r: Math.min(15, Math.max(8, (list[i].kind === 'leaf' ? 1.1 : 1.8) * k)) });
   var anchor = ptr ? { x: ptr.x, y: ptr.y } : G.hover;
   if (marks.length <= RING_N) marks.forEach(function (m) { m.ring = true; });
   else if (anchor) {
     marks.forEach(function (m) { m.d = Math.hypot(m.x - anchor.x, m.y - anchor.y); });
     marks.slice().sort(function (a, b) { return a.d - b.d; }).slice(0, RING_N).forEach(function (m) { if (m.d < RING_PX) m.ring = true; });
   }
-  ctx.save();
-  ctx.fillStyle = 'rgba(255,214,140,' + (0.55 + 0.3 * pulse).toFixed(2) + ')'; ctx.strokeStyle = 'rgba(40,24,6,.55)'; ctx.lineWidth = 1;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // every mark in one path: a dark edge under, lamp gold on top
   ctx.beginPath();
-  for (i = 0; i < marks.length; i++) if (!marks[i].ring) { ctx.moveTo(marks[i].x + 2.4, marks[i].y); ctx.arc(marks[i].x, marks[i].y, 2.4, 0, 7); }
-  ctx.fill(); ctx.stroke();
+  for (i = 0; i < marks.length; i++) markPath(kind, marks[i].x, marks[i].y);
+  ctx.strokeStyle = 'rgba(8,14,30,.8)'; ctx.lineWidth = 3.6; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,214,140,' + (0.7 + 0.25 * pulse).toFixed(2) + ')'; ctx.lineWidth = 1.6; ctx.stroke();
   ctx.strokeStyle = 'rgba(255,214,140,' + (0.45 + 0.35 * pulse).toFixed(2) + ')'; ctx.lineWidth = 1.5;
   for (i = 0; i < marks.length; i++) if (marks[i].ring) { ctx.beginPath(); ctx.arc(marks[i].x, marks[i].y, marks[i].r, 0, 7); ctx.stroke(); }
   var p = G.pickT;
@@ -919,7 +1000,7 @@ function drawTargets(t) {
       var s2 = G.view.shoots[p.sh], pts = shootPts(G.view, s2, 0);
       ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,231,176,.75)'; ctx.lineWidth = Math.max(3, 1.1 * k);
       ctx.beginPath(); ctx.moveTo(sx(pts[0][0]), sy(pts[0][1])); for (var q = 1; q < pts.length; q++) ctx.lineTo(sx(pts[q][0]), sy(pts[q][1])); ctx.stroke();
-    } else { ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), Math.max(7, 2.3 * k), 0, 7); ctx.stroke(); }
+    } else { ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), Math.min(20, Math.max(9, 2.3 * k)), 0, 7); ctx.stroke(); }
   }
   ctx.restore();
 }
@@ -928,9 +1009,9 @@ function drawTargets(t) {
 function drawHintGlow(t) {
   var h = hintTarget(); if (!h) return;
   var x = sx(h.x), y = sy(h.y), k = V.k, pulse = still() ? 0.7 : 0.55 + 0.45 * Math.sin(t / 300);
-  var g = ctx.createRadialGradient(x, y, 0, x, y, 9 * k);
+  var gr = Math.min(60, 9 * k), g = ctx.createRadialGradient(x, y, 0, x, y, gr);
   g.addColorStop(0, 'rgba(255,214,140,' + (0.6 * pulse).toFixed(2) + ')'); g.addColorStop(1, 'rgba(255,214,140,0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 9 * k, 0, 7); ctx.fill();
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, gr, 0, 7); ctx.fill();
   ctx.strokeStyle = 'rgba(255,231,176,' + (0.6 + 0.4 * pulse).toFixed(2) + ')'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(x, y, Math.max(9, 2.6 * k), 0, 7); ctx.stroke();
   // the tool itself, small, glowing beside the target
@@ -1404,12 +1485,17 @@ function renderPlate(canvas, rec, st, res, W, H) {
       }
     });
   }
-  // leaves, upright (a plate shows the plant at rest)
+  // leaves, at rest (a plate shows the plant unstressed). Round three: each leaf takes its
+  // angle from where it sits on its shoot (low leaves lie flatter, leaves near a tip rise)
+  // and its own lean, so no two pairs are mirror images
+  var place = new Array(st.nodes.length);
+  st.shoots.forEach(function (sh) { for (var q = 0; q < sh.n.length; q++) place[sh.n[q]] = sh.n.length > 1 ? q / (sh.n.length - 1) : 0.5; });
   st.nodes.forEach(function (nd, ni) {
     if (nd.dead) return;
     for (var j = 0; j < 2; j++) {
       if (!nd.lv[j]) continue;
-      var a = ((j === 0 ? 166 : 14) + (hash(ni * 5 + j) - 0.5) * 22) * Math.PI / 180, len = 8 * (0.9 + hash(ni * 3 + j) * 0.2), wid = 3.3;
+      var f = place[ni] == null ? 0.5 : place[ni], rise = 2 + 30 * Math.pow(f, 1.4) + (hash(ni * 5 + j) - 0.5) * 30;
+      var a = (j === 0 ? 180 - rise : rise) * Math.PI / 180, len = 8 * (0.84 + hash(ni * 3 + j) * 0.28) * (f > 0.95 && place[ni] != null ? 0.86 : 1), wid = 3.3 * (0.92 + hash(ni * 11 + j) * 0.16);
       var lx = nd.x + Math.cos(a) * (len / 2 + 0.2), ly = nd.y + Math.sin(a) * (len / 2 + 0.2);
       c.save(); c.translate(X(lx), Y(ly)); c.rotate(-a);
       c.beginPath(); c.ellipse(0, 0, len / 2 * sc, wid / 2 * sc, 0, 0, 7);
@@ -1517,7 +1603,7 @@ function openMenu(afterPlate) {
   if (afterPlate) Store.d.pick.order = nextOrder();
   var pick = Store.d.pick;
   $('titleText').textContent = GAME_TITLE;
-  $('devLine').textContent = SHOW_DEV_LINE ? 'In development ' + VERSION : '';
+  $('devLine').textContent = SHOW_DEV_LINE ? 'In development ' + VERSION + (RETUNED ? ', order one retuned' : '') : '';
   $('devLine').style.display = SHOW_DEV_LINE ? '' : 'none';
   var ol = $('orderList'); ol.innerHTML = '';
   S.ORDER_ORDER.forEach(function (k) {
@@ -1525,7 +1611,7 @@ function openMenu(afterPlate) {
     b.className = 'pcard'; b.setAttribute('aria-pressed', pick.order === k ? 'true' : 'false');
     b.innerHTML = '<b></b><span class="s"></span>' + (done && done.won ? '<span class="tag">Filled</span>' : '');
     b.querySelector('b').textContent = o.name;
-    b.querySelector('.s').textContent = o.ask + (o.maxH ? ', under a line at ' + o.maxH : '') + '.';
+    b.querySelector('.s').textContent = o.ask + (o.maxH ? ', under a line at ' + o.maxH : '') + '.' + (S.orderOf({ v: S.current(), order: k }).ties === 0 ? ' Cut and pluck only.' : '');
     b.onclick = function () { pick.order = k; openMenu(false); };
     ol.appendChild(b);
   });
@@ -1693,7 +1779,7 @@ function boot() {
   requestAnimationFrame(function loop(t) { placeHand(t); });
   requestAnimationFrame(frame);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    navigator.serviceWorker.register('./sw.js?v=20261204b').catch(function () {});
+    navigator.serviceWorker.register('./sw.js?v=20261204c').catch(function () {});
   }
 }
 var _frame = frame, _lt = 0;

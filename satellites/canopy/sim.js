@@ -21,6 +21,18 @@
      plate replays exactly as it was made (test/fixtures/round1-store.json). */
   var SCHEMA = 2;
 
+  /* VERSION 3 (round three): order one retuned, behind a switch that is OFF. New plants
+     start under version 3 only while the switch is on (setRetune(true): the page's
+     ?retune=1 or its RETUNE_ORDER_ONE constant). Under version 3 Windowsill trio gives no
+     twine (ties 0), which closes the trick round two found (the young stem laid flat won
+     it at step 34) and leaves every cut-only plan exactly as it was. A plant keeps the
+     version it started under, so an old save keeps its numbers whichever way the switch
+     is set, and a version 3 save keeps the retune even with the switch off. */
+  var RETUNE_V = 3, retune = false;
+  var ORDER_FROM = { 3: { windowsill: { ties: 0 } } };   // what changed AT a version, kept from it on
+  function setRetune(on) { var was = retune; retune = !!on; return was; }
+  function current() { return retune ? RETUNE_V : SCHEMA; }
+
   /* Starting values from the spec, with every number the tuning pass moved
      marked "tuned". NOTES.md has the table these produce. */
   var C = {
@@ -70,6 +82,17 @@
     return c.v;
   }
   var VARIETY_ORDER = ['emberbell', 'tallow', 'hearthmoss'];
+  // an order's numbers for a plant: the order as written, with what changed at each version up to the plant's own
+  function orderOf(s) {
+    var ver = s.v || 1, base = ORDERS[s.order], o = base, k;
+    for (var at in ORDER_FROM) {
+      var ch = +at <= ver && ORDER_FROM[at][s.order];
+      if (!ch) continue;
+      if (o === base) { o = {}; for (k in base) o[k] = base[k]; }
+      for (k in ch) o[k] = ch[k];
+    }
+    return o;
+  }
 
   var ORDERS = {
     windowsill: { key: 'windowsill', name: 'Windowsill trio', budget: 240,
@@ -213,12 +236,13 @@
     var o = ORDERS[orderKey];
     if (!VARIETIES[variety] || !o) throw new Error('unknown variety or order');
     var s = {
-      v: ver || SCHEMA, variety: variety, order: orderKey, seed: seedOf(seed), rng: seedOf(seed),
+      v: ver || current(), variety: variety, order: orderKey, seed: seedOf(seed), rng: seedOf(seed),
       step: 0, budget: o.budget, nodes: [], shoots: [],
       stress: 0, smax: 0, vigour: 1, shocked: false, shocks: 0, ties: C.TIES,
       log: [], lastE: 0
     };
-    var v = varOf(s);
+    var v = varOf(s), ov = orderOf(s);
+    if (ov.ties != null) s.ties = ov.ties;
     s.shoots.push({ b: -1, side: 0, n: [], st: 'tip', acc: 0, ox: 50, oy: 0, up: true, lw: -999, tie: 0 });
     var prev = -1;
     for (var k = 1; k <= C.START_NODES; k++) {
@@ -501,7 +525,7 @@
   /* Bloom: stretch then flowering, on the state given (pass a copy to
      forecast). Growth has ended; leaves do not move. */
   function bloom(s) {
-    var v = varOf(s), o = ORDERS[s.order], i, k;
+    var v = varOf(s), o = orderOf(s), i, k;
     var L = light(s), act = activeShoots(s);
     var grown = {};
     for (i = 0; i < act.length; i++) {
@@ -688,7 +712,8 @@
   }
 
   return {
-    SCHEMA: SCHEMA, C: C, VARIETIES: VARIETIES, varOf: varOf, VARIETY_ORDER: VARIETY_ORDER, ORDERS: ORDERS, ORDER_ORDER: ORDER_ORDER,
+    SCHEMA: SCHEMA, RETUNE_V: RETUNE_V, ORDER_FROM: ORDER_FROM, setRetune: setRetune, current: current, orderOf: orderOf,
+    C: C, VARIETIES: VARIETIES, varOf: varOf, VARIETY_ORDER: VARIETY_ORDER, ORDERS: ORDERS, ORDER_ORDER: ORDER_ORDER,
     newPlant: newPlant, step: step, apply: apply, valid: valid, bloom: bloom, forecast: forecast, judge: judge,
     clone: clone, replay: replay, toSave: toSave, digest: digest,
     stamps: stamps, heading: heading, headingStart: headingStart, headingRun: headingRun, headingBest: headingBest,
