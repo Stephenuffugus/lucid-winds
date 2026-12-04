@@ -5,11 +5,14 @@
 //   shows its dog, and the thumb moves that dog (the controls survive the change). In the garden
 //   the Sniff button is held (sniff used once; a picture through the dog's eyes).
 // Waits are in game time (each place's own clock, state().t). Pictures under $BB_SCRATCH/shots.
-//   BB_URL=http://127.0.0.1:8959/ flock /tmp/batch-browser.lock timeout 230 node test/world-play.mjs [query]
+//   BB_URL=http://127.0.0.1:8959/ flock /tmp/batch-browser.lock timeout 230 node test/world-play.mjs [query] [tour|dog]
+// The "dog" part: the drawer's Dog choice set to Painted by touch, the painted dog moved by the thumb
+// in the start place (a picture), then "Meet the dog" chosen by touch (a picture).
 import { launch, open, q, frames, Touch, SHOTS } from './harness.mjs';
 import fs from 'fs';
 fs.mkdirSync(SHOTS, { recursive: true });
 const QUERY = process.argv[2] || '';
+const PART = process.argv[3] || 'tour';   // tour: the places; dog: Painted from the drawer, then Meet the dog
 const browser = await launch();
 const log = (...a) => console.log(...a);
 const results = [];
@@ -47,8 +50,35 @@ try {
   const w0 = await q(page, 'world');
   log('first frame', Math.round(firstFrameMs), 'ms; places', w0.places.map(p => p.id).join(' '), '; start', w0.current, '; builds ms', JSON.stringify(w0.builds));
   const perfLine = async () => { const p = await q(page, 'perf'); return `${Math.round(p.fps)} fps, ${p.draw_calls} draw calls, ${p.primitives} triangles`; };
+  let s = await state();
+  if (PART === 'dog') {
+    await tapEl('#devtag'); await frames(page, 1);
+    const h = await page.evaluateHandle(() => [...document.querySelectorAll('#d-more button')].find(b => b.textContent === 'Painted'));
+    const box = h.asElement() ? await h.boundingBox() : null;
+    ok(!!box, 'the drawer offers Dog: Blocks / Painted');
+    if (box) {
+      await t.down(3, box.x + box.width / 2, box.y + box.height / 2); await new Promise(res => setTimeout(res, 60)); await t.up(3);
+      await frames(page, 3);
+      const w = await q(page, 'world');
+      ok(w.choices[0].current === 'painted', `Painted chosen by touch (${JSON.stringify(w.choices[0].current)}); ${await perfLine()}`);
+      const d = await thumb(3.0);
+      ok(d > 0.5, `${w.current}: the thumb moves the painted dog ${d.toFixed(2)} m in 3 game s`);
+      await shot('painted-' + w.current);
+    }
+    if (w0.places.find(p => p.id === 'meet')) {
+      await tapPlace('Meet the dog');
+      await page.waitForFunction(() => window.bbPlace === 'meet', { timeout: 60000 });
+      await frames(page, 6);
+      ok(true, `Meet the dog entered by touch in ${(await q(page, 'world')).switch_ms} ms; ${await perfLine()}`);
+      await shot('meet');
+    } else ok(false, 'no Meet the dog place in this build');
+    const errs = logs.filter(l => /^(error|pageerror)/.test(l) || /SCRIPT ERROR|ERROR:/.test(l));
+    ok(errs.length === 0, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' || ') : ''));
+    log(results.filter(r => r.startsWith('FAIL')).length ? 'SOME FAILED' : 'ALL PASSED');
+    process.exit(0);
+  }
   // second one and second ten in the start place
-  let s = await state(); const tStart = s.t;
+  const tStart = s.t;
   s = await untilT(tStart + 1.0); await shot('t01');
   ok(!!s.dog, `second one: the dog stands in the ${w0.current} at ${JSON.stringify(s.dog.pos)} (${await perfLine()})`);
   const p1 = s.dog.pos;
