@@ -36,6 +36,11 @@ try {
     await gameWait(1.2);
     await dbg({ ...P, give: 'loaf', mood: ['neutral'], shot: { yaw_off: 2.85, boom: 1.35, h: 0.6, look_h: 0.45, fov: 46 } }); await gameWait(0.8); await shot('carry-front');
     await dbg({ shot: { yaw_off: 0.2, boom: 1.7, h: 0.85, look_h: 0.45, fov: 50 } }); await gameWait(0.5); await shot('carry-behind');
+    // the worst angle on purpose: low and close behind her rear at a trot, looking up
+    await dbg({ ...P, mood: ['pleased'], shot: { yaw_off: 0.12, boom: 0.75, h: 0.1, look_h: 0.45, fov: 70 } });
+    await gameWait(0.3);
+    await dbg({ move: [0.95, 0] }); await gameWait(0.6); await shot('worst-low-behind');
+    await dbg({ stop: true });
   } else {
     await dbg({ props: [[0.7, 0.45, 0.8, -2.85, 0.225, 1.6], [0.25, 0.9, 1.4, -2.375, 0.45, 1.6], [0.25, 0.7, 0.35, -2.375, 1.25, 1.075],
       [0.25, 0.7, 0.35, -2.375, 1.25, 2.125], [0.25, 0.2, 1.4, -2.375, 1.7, 1.6], [0.18, 0.26, 0.34, -1.2, 0.13, 1.0, 0.55, 0.55, 0.6]] });
