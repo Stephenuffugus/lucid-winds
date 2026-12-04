@@ -155,6 +155,15 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- HOME (the dog's own corner)
 var home: HomeWorld
+var view_still := false          # a HOME view holds the camera's idle clock (the dog does not turn round to the lens while it settles)
+## HOME's views for pictures and the budget table: [x, z, facing x, facing z, pitch] in HOME's own coordinates.
+const HOME_VIEWS := {
+	"green_street": [-12.0, 7.7, 1, 0], "arch_street": [49.0, 7.7, -1, 0], "gate": [-1.15, 4.6, 0, -1], "lane_join": [10.5, -14.6, -1, 0.15],
+	"child": [11.0, 11.0, 0.2, 1], "green": [-15.0, 1.5, -0.6, -1], "postman": [17.8, 4.0, 0, -1], "lane": [-14.0, -14.1, 1, 0],
+	"gardener": [-8.0, 11.0, -0.3, 1], "lockup": [42.0, 1.0, 0.3, -1], "baker": [43.5, 11.0, 0.15, 1], "arch_out": [46.0, 7.7, 1, 0],
+	"gap_out": [42.0, -14.1, 1, 0], "over_wall": [25.5, -13.6, 0, 1, -0.45], "along_viaduct": [51.2, -9.5, 0, 1], "bench_back": [-19.5, -1.2, 1, 0.1],
+	"street_mid": [20.0, 7.7, 1, 0], "small": [27.0, 11.0, 0, 1],
+}
 ## HOME is laid by hand under the north section's root (drawn with it, hidden with it in a funnel);
 ## its reactions and its people are always there (it is small); play starts at the old lady's gate.
 func _home_build() -> void:
@@ -277,6 +286,8 @@ func _physics_process(dt: float) -> void:
 		pass
 	elif hold:
 		dog.move_input = Vector3.ZERO
+		if view_still:
+			cam.idle_t = 0.0
 	else:
 		var v := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 		if ui.move_vec.length() > v.length():
@@ -755,6 +766,39 @@ func view(nm: String) -> Dictionary:
 	ui.visible = kind != "map"
 	for key in stream.sky_chunks:
 		(stream.sky_chunks[key] as MeshInstance3D).visibility_range_end = 0.0 if kind == "map" else TownStream.SKY_FAR
+	if kind == "h" and home:
+		# HOME's views: h:name (home-local place and facing, the player's camera); h:map from straight above
+		var hv: Dictionary = HOME_VIEWS
+		var key := parts[1] if parts.size() > 1 else "green_street"
+		if key == "map":
+			if over_cam == null:
+				over_cam = Camera3D.new()
+				add_child(over_cam)
+				over_cam.far = 2500.0
+				over_cam.near = 2.0
+			over_cam.fov = 40.0
+			var c := data.home_xf() * Vector3(14.0, 0, 3.5)
+			over_cam.global_position = c + Vector3(0, 118.0, 0)
+			over_cam.look_at(c, data.home_xf().basis * Vector3(0, 0, -1))
+			over_cam.current = true
+			ui.visible = false
+			env.fog_enabled = false
+			var dl := data.home_xf() * Vector3(-1.15, 0, 4.2)
+			dog.global_position = dl + Vector3(0, 0.1, 0)
+		elif hv.has(key):
+			view_still = true
+			var v: Array = hv[key]
+			var p := data.home_xf() * Vector3(v[0], 0, v[1])
+			var dw := data.home_xf().basis * Vector3(v[2], 0, v[3])
+			dog.global_position = p + Vector3(0, 0.1, 0)
+			dog.velocity = Vector3.ZERO
+			dog.heading = atan2(-dw.x, -dw.z)
+			dog.rotation.y = dog.heading
+			cam.cam_yaw = dog.heading
+			cam.user_pitch = float(v[4]) if v.size() > 4 else -0.12
+			cam.idle_t = 0.0
+			cam.snap()
+		return {"ok": true, "view": nm}
 	match kind:
 		"map":
 			if over_cam == null:

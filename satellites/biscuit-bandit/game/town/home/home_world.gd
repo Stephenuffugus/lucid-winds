@@ -100,7 +100,7 @@ func _ready() -> void:
 	corner = HomeCorner.new()
 	corner.name = "Corner"
 	add_child(corner)
-	g = TownGeo.new(self)
+	g = HomeGeo.new(self)
 	_ground()
 	_street()
 	_green()
@@ -117,7 +117,7 @@ func _ready() -> void:
 		if nm.ends_with("_fine"):
 			# a spot's small things: no sun shadow, not drawn past 36 m (the walls and houses are the screens)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.visibility_range_end = 36.0
+			mi.visibility_range_end = HomeGeo.FINE_FAR
 		mi.name = "Home_" + nm
 		meshes.append(mi)
 		var spot := nm.split("_")[0]
@@ -649,23 +649,26 @@ func _ring() -> void:
 
 # ---------------------------------------------------------------- repeats (one MultiMesh each)
 func _repeats() -> void:
-	# cobbles in the lane: little raised stones, one MultiMesh
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.22, 0.03, 0.16)
+	# cobbles in the lane: flat setts a shade lighter or darker than the lane, one MultiMesh of quads
+	# (the first try was raised stones: 2,970 boxes, 35,640 triangles, more than the whole of HOME's shapes)
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(0.4, 0.3)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var xfs: Array[Transform3D] = []
 	var cols: Array[Color] = []
-	var x := STREET_W + 0.2
-	while x < V0 - 0.2:
-		var z := LANE.x + 0.15
-		while z < LANE.y - 0.1:
-			if absf(z - (LANE.x + LANE.y) * 0.5) > 0.2 and rng.randf() < 0.55:
-				xfs.append(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.2, 0.2)), Vector3(x + rng.randf_range(-0.04, 0.04), 0.012, z)))
-				cols.append(C_COBBLE.lightened(rng.randf_range(-0.12, 0.12)))
-			z += 0.2
-		x += 0.26
-	mm.append(_multi(bm, xfs, cols, "lane_cobbles", 30.0))
+	var x := STREET_W + 0.3
+	var row := 0
+	while x < V0 - 0.3:
+		var z := LANE.x + 0.25 + (0.18 if row % 2 == 1 else 0.0)
+		while z < LANE.y - 0.2:
+			if absf(z - (LANE.x + LANE.y) * 0.5) > 0.3 and rng.randf() < 0.42:
+				xfs.append(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.1, 0.1)), Vector3(x + rng.randf_range(-0.05, 0.05), 0.006, z)))
+				cols.append(C_COBBLE.lightened(rng.randf_range(-0.16, 0.16)))
+			z += 0.36
+		x += 0.46
+		row += 1
+	mm.append(_multi(pm, xfs, cols, "lane_cobbles", 28.0))
 
 func _multi(mesh: Mesh, xfs: Array[Transform3D], cols: Array[Color], nm: String, vis := 0.0) -> MultiMeshInstance3D:
 	var m := MultiMesh.new()
