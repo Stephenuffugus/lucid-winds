@@ -23,7 +23,7 @@ func _ready() -> void:
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
-		"quiet_walk", "step_hop", "paws_up", "hello_bow"]
+		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -68,6 +68,8 @@ func _ready() -> void:
 			"step_hop": r = await case_step_hop()
 			"paws_up": r = await case_paws_up()
 			"hello_bow": r = await case_hello_bow()
+			"camera_tight": r = await case_camera_tight()
+			"camera_perch": r = await case_camera_perch()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -1511,3 +1513,107 @@ func case_hello_bow() -> Dictionary:
 		ok = ok and pitch < -0.3
 	return {"pass": ok, "far_refused": not far_ok, "accepted": ok_call, "hello_at_quarter_s": snappedf(early, 0.01), "hello": snappedf(w, 0.01), "look": look_ok, "wag": snappedf(wag, 0.01), "rate": snappedf(rate, 0.01),
 		"tail_h": snappedf(th, 0.01), "head_to_cat": [snappedf(nose0, 0.01), snappedf(nose1, 0.01)], "after": after, "moving_refused": not moving_ok, "bow": snappedf(bw, 0.01), "bow_pitch": snappedf(pitch, 0.01), "bow_tail": snappedf(bth, 0.01), "bow_after": bow_after, "greet": greet_ok, "greet_hello": snappedf(gw, 0.01)}
+
+## Brief 79, the camera in a tight place (funnel.png picture 7: squeezing out under
+## the lock-up's boards the lens slid in onto her back, which filled half the
+## screen). A lock-up made of boxes: boards across with a 0.62 m gap at the foot,
+## she half way out under them, and inside behind her a pile of junk 1.4 m back.
+## The lens must stand at least her length (0.9 m) from her middle, outside every
+## solid thing, above her (looking down over her), and she fills under 60 % of
+## the height at 844 x 390. Then the same squeezing walk, frame by frame.
+func case_camera_tight() -> Dictionary:
+	var VP := {"w": 844, "h": 390}
+	var fl := _far_floor([
+		[Vector3(8, 3.0, 0.08), Vector3(0, -50.0 + 0.62 + 1.5, 0)],      # the boards, the gap under them
+		[Vector3(8, 0.9, 1.2), Vector3(0, -50.0 + 0.45, 1.4 + 0.6)],     # the junk inside, 1.4 m behind her
+		[Vector3(8, 0.2, 6), Vector3(0, -50.0 + 3.5, 3.0)],              # the lock-up's roof
+		[Vector3(0.2, 3.5, 6), Vector3(-1.6, -50.0 + 1.75, 3.0)],        # its two side walls
+		[Vector3(0.2, 3.5, 6), Vector3(1.6, -50.0 + 1.75, 3.0)]])
+	g.cam.opening = false
+	await place(Vector3(0, -49.98, 0.05), 0.0)      # heading 0: she faces -z, out under the boards
+	g.cam.cam_yaw = 0.0
+	g.cam.idle_t = 10.0
+	g.cam.snap()
+	await frames(150)
+	var ss: PhysicsDirectSpaceState3D = g.get_world_3d().direct_space_state
+	var probe := SphereShape3D.new()
+	probe.radius = 0.05
+	var inside_f := 0
+	var near_f := 0
+	var min_d := 99.0
+	var big := 0.0
+	var at_rest := {}
+	var worst := []
+	var big_f := 0
+	var dmid: Vector3 = g.dog.global_position + Vector3(0, 0.3, 0)
+	var cd: float = g.cam.global_position.distance_to(dmid)
+	var rest_box: Dictionary = g.dog.screen_box(VP)
+	at_rest = {"cam_dist": snappedf(cd, 0.01), "cam_above": snappedf(g.cam.global_position.y - g.dog.global_position.y, 0.01), "h": rest_box["h"], "tight": g.cam.tight_i, "cam": g.cam.snapshot(), "dog": Item._v(g.dog.global_position)}
+	# and walking out under the boards and back in, frame by frame
+	for leg in [[Vector3(0, 0, -1.2), 0.5], [Vector3(0, 0, 0.3), 0.5]]:
+		for i in 150:
+			var d: Vector3 = (leg[0] + Vector3(0, -50, 0)) - g.dog.global_position
+			d.y = 0
+			if d.length() < 0.15:
+				break
+			stick(d, leg[1])
+			await frames(1)
+			var dm: Vector3 = g.dog.global_position + Vector3(0, 0.3, 0)
+			var dist: float = g.cam.global_position.distance_to(dm)
+			min_d = minf(min_d, dist)
+			if dist < 0.72:
+				near_f += 1
+			var qp := PhysicsShapeQueryParameters3D.new()
+			qp.shape = probe
+			qp.transform = Transform3D(Basis(), g.cam.global_position)
+			qp.collision_mask = Mk.L_WORLD
+			if not ss.intersect_shape(qp, 1).is_empty():
+				inside_f += 1
+			var bh: float = g.dog.screen_box(VP)["h"]
+			if bh > big or dist < 0.72:
+				worst = [Item._v(g.dog.global_position), Item._v(g.cam.global_position), g.cam.tight_i, snappedf(g.cam.rise, 0.01), snappedf(g.cam.cur_boom, 0.01), snappedf(bh, 0.01)]
+			big = maxf(big, bh)
+			if bh > 0.62:
+				big_f += 1
+	_release_all()
+	fl.queue_free()
+	var ok: bool = at_rest["cam_dist"] >= 0.9 and at_rest["cam_above"] >= 0.9 and at_rest["h"] < 0.6 and inside_f == 0 and near_f == 0 and big_f <= 4
+	return {"pass": ok, "at_rest": at_rest, "walk_min_dist": snappedf(min_d, 0.01), "walk_frames_closer_than_0_72": near_f, "walk_frames_lens_in_solid": inside_f, "walk_h_max": snappedf(big, 0.001), "walk_frames_over_62pc": big_f, "worst": worst}
+
+## Brief 79, standing on something (asked by the STORY lane): on a crate 0.7 m up
+## with the lunch 0.45 m past her nose, the lens rises (at least 1.2 m over her
+## paws, against 0.8 on the ground) and looks down over her, so the plate is not
+## hidden by her own head (its line of sight passes 0.16 m or more from her
+## head's middle) and she and the plate are both on screen at 844 x 390.
+func case_camera_perch() -> Dictionary:
+	var VP := Vector2(844, 390)
+	# a crate 0.9 m across and 0.7 m high, a table just in front of it (top 0.74 m)
+	var fl := _far_floor([[Vector3(0.9, 0.7, 0.9), Vector3(0, -50.0 + 0.35, 0.0)], [Vector3(1.2, 0.74, 1.2), Vector3(0, -50.0 + 0.37, -1.05)]])
+	g.cam.opening = false
+	await place(Vector3(0, -50.0 + 0.72, 0.0), 0.0)
+	g.cam.cam_yaw = 0.0
+	g.cam.idle_t = 2.0
+	g.cam.snap()
+	await frames(150)
+	var c: Vector3 = g.cam.global_position
+	var head: Vector3 = g.dog.body.head.global_position
+	var plate: Vector3 = g.dog.global_position + g.dog.forward() * 0.95 + Vector3(0, 0.06, 0)
+	var seg := plate - c
+	var tt := clampf((head - c).dot(seg) / seg.length_squared(), 0.0, 1.0)
+	var miss := (c + seg * tt).distance_to(head)
+	var pp := Dog.project(g.cam, VP, plate)
+	var box: Dictionary = g.dog.screen_box({"w": VP.x, "h": VP.y})
+	var b: Array = box["box"]
+	var on: bool = pp.x > 0 and pp.y > 0 and pp.x < VP.x and pp.y < VP.y and b[0] >= 0 and b[1] >= 0 and b[0] + b[2] <= VP.x and b[1] + b[3] <= VP.y
+	var above: float = c.y - g.dog.global_position.y
+	var snap := {"perch": g.cam.perch, "perch_h": snappedf(g.cam.perch_h, 0.01)}
+	# and on the ground beside the crate, for contrast: the lens stays low
+	await place(Vector3(40.0, -49.98, 0.0), 0.0)
+	g.cam.idle_t = 2.0
+	g.cam.snap()
+	await frames(120)
+	var ground_above: float = g.cam.global_position.y - g.dog.global_position.y
+	var gsnap: Dictionary = g.cam.snapshot()
+	fl.queue_free()
+	var ok: bool = above >= 1.2 and miss >= 0.16 and on and ground_above < 1.0 and g.cam.perch < 0.05
+	return {"pass": ok, "lens_above_paws": snappedf(above, 0.01), "plate_line_from_head": snappedf(miss, 0.01), "plate_px": [roundi(pp.x), roundi(pp.y)], "dog_box": b, "both_on_screen": on, "on_crate": snap, "ground_lens_above": snappedf(ground_above, 0.01), "ground_cam": gsnap}

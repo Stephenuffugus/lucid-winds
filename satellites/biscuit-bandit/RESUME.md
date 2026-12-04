@@ -5,7 +5,7 @@ the head of `biscuit-world-dec04` (48ff94b8f) is merged in (fae73b797), rules 38
 work: (1) the camera's four faults (inside her in a tight place, rise over furniture, a quarter of
 the screen at a sprint, at rest clear of the stick and buttons); (2) Give, Tug, Nose, Wear, Come on,
 Shake; (3) her back ridge and the tail's cream end. Each step a commit; this line says which are in.
-Done so far: the merge; camera fault 3 (a sprint camera that keeps her at 30 % of the height, walk 33 %, trot 30 %; ears lie back at a sprint, not out like wings; rule dog_share now checks every pace and the easing).
+Done so far: the merge; camera fault 3 (a sprint camera that keeps her at 30 % of the height, walk 33 %, trot 30 %; ears lie back at a sprint; rule dog_share checks every pace and the easing); camera faults 1 and 2 (`follow_cam.gd` TIGHT: when the lens cannot stand behind her at 0.75 of its boom it rises and looks down over her, from a step behind her when she is under boards, then goes low, never nearer than her length; PERCH: on anything 0.28 m or more above the ground round her it rises over her right shoulder and leans ahead, so the plate is not hidden by her head; rules camera_tight and camera_perch). Rules 40/40.
 
 **State, 4 Dec 2026, second evening pass, the DOG lane (on `biscuit-dec04`, 21:10 UTC):** the
 director's seven from the close-up sheet are all in, a commit each, rules 38/38 at every commit:
