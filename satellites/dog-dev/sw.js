@@ -3,7 +3,7 @@
 //    kept across updates, so an update downloads only the page, this file and the game's data;
 //  - this build (page, game data, privacy page, manifest, icon): network first, so a new build shows
 //    at once; the copy is used when there is no connection.
-var SHELL_VERSION = 'dog-dev-0.1.0-31454c9669';
+var SHELL_VERSION = 'dog-dev-0.1.0-db9c94f0ab';
 var ENGINE_CACHE = 'dog-dev-engine-4.7.2-ac7b1e67';
 var ENGINE_FILES = ['./index.wasm', './index.js', './index.audio.worklet.js', './index.audio.position.worklet.js'];
 var SHELL_FILES = ['./', './index.pck', './privacy.html', './manifest.webmanifest', './icon.svg'];

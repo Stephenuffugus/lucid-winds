@@ -26,14 +26,13 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
 @media (orientation:portrait){#status .turn{display:block}}
 #status .notice{display:none;max-width:420px;background:#4A2E2A;border:1px solid #8C4A3E;border-radius:12px;padding:14px 16px}
 #status a{color:#E3A857;display:inline-flex;align-items:center;min-height:48px;padding:0 12px}
-#devbar{position:fixed;left:max(4px,env(safe-area-inset-left));top:max(2px,env(safe-area-inset-top));z-index:3;
-  background:rgba(24,18,14,.72);border-radius:12px;padding-bottom:4px}
-#devtag{display:block;min-height:48px;min-width:48px;padding:0 10px 0 6px;margin:0;border:0;background:none;
-  font:inherit;font-size:12px;color:rgba(241,230,210,.92);letter-spacing:.02em;text-align:left;cursor:pointer;
-  text-shadow:0 1px 2px rgba(0,0,0,.8)}
+#devbar{position:fixed;left:max(4px,env(safe-area-inset-left));top:max(2px,env(safe-area-inset-top));z-index:3}
+#devtag{display:flex;flex-direction:column;justify-content:center;min-height:48px;min-width:48px;padding:2px 10px 2px 8px;
+  margin:0;border:0;border-radius:12px;background:rgba(24,18,14,.72);font:inherit;font-size:12px;line-height:15px;
+  color:rgba(241,230,210,.92);letter-spacing:.02em;text-align:left;cursor:pointer;box-sizing:border-box}
 #devtag i{font-style:normal;opacity:.8}
-#readout{margin:-14px 0 0 6px;font-size:11px;color:rgba(241,230,210,.75);pointer-events:none;
-  font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.9);white-space:nowrap}
+#readout{display:block;font-size:11px;line-height:14px;color:rgba(241,230,210,.78);font-variant-numeric:tabular-nums;white-space:nowrap}
+#readout:empty{display:none}
 #drawer{position:fixed;left:max(6px,env(safe-area-inset-left));top:max(6px,env(safe-area-inset-top));z-index:4;
   background:rgba(27,23,20,.94);border:1px solid rgba(227,168,87,.4);border-radius:14px;padding:8px 10px 10px;
   max-width:calc(100vw - 12px);max-height:calc(100vh - 12px);overflow:auto;box-shadow:0 6px 24px rgba(0,0,0,.5)}
@@ -52,8 +51,7 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
 <canvas id="canvas" tabindex="0">Your browser cannot show this game.</canvas>
 <noscript>This game needs JavaScript.</noscript>
 <div id="devbar" data-show="true">
-  <button id="devtag" type="button" aria-expanded="false" aria-controls="drawer">In development 0.1.0 <i>&#9662;</i></button>
-  <div id="readout"></div>
+  <button id="devtag" type="button" aria-expanded="false" aria-controls="drawer"><span>In development 0.1.0 <i>&#9662;</i></span><span id="readout"></span></button>
 </div>
 <div id="drawer" hidden>
   <h2>Places</h2>
@@ -106,7 +104,8 @@ window.bbQuery = function (cmd, arg) {
     var w = q('world');
     placesEl.textContent = ''; more.textContent = '';
     if (!w || !w.places) {
-      var n = document.createElement('p'); n.className = 'note'; n.textContent = 'This build has one place.';
+      var n = document.createElement('p'); n.className = 'note';
+      n.textContent = window.bbCall ? 'This build has one place.' : 'Still loading.';
       placesEl.appendChild(n); return;
     }
     w.places.forEach(function (p) {
@@ -155,7 +154,7 @@ window.bbQuery = function (cmd, arg) {
 </script>
 <script src="index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":372332,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":1366868,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 (function () {
@@ -191,7 +190,7 @@ const engine = new Engine(GODOT_CONFIG);
     // Keep the engine and this build on the phone for next time. Registered after the game
     // has started, so the first visit never downloads the engine twice.
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
-      navigator.serviceWorker.register('./sw.js?v=31454c9669').catch(function () {});
+      navigator.serviceWorker.register('./sw.js?v=db9c94f0ab').catch(function () {});
     }
   }, fail);
 }());
