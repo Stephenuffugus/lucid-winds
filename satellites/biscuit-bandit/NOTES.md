@@ -1,4 +1,120 @@
-# NOTES.md: Biscuit Bandit, Part 2 "a dog in a room" (greybox)
+# NOTES.md: Biscuit Bandit, the ROOM lane, then the DOG lane
+
+## Shared changes (DOG lane, 4 Dec morning)
+- `game/web_shell/shell.html`: the `#devtag` CSS only (a dark pill behind "In development", text
+  brighter). One rule changed, nothing else in the page.
+
+## The DOG lane (4 Dec 2026, morning): a dog people fall for
+
+**One brain, two bodies.** `game/scripts/dog_mood.gd` (class `DogMood`) holds the feelings and
+all the "dumb and cute" timing as numbers. `dog.gd` owns one (`dog.mood`), feeds it what the dog
+is doing each physics frame, and sends its output through `body.set_channels(c)` before
+`body.animate(...)`. The body of shapes (`dog_body.gd`) only shows the channels.
+
+**The mood call:** `dog.set_mood(name, strength := 1.0, seconds := 0.0)`, names `pleased`,
+`excited`, `proud`, `curious`, `guilty`, `sleepy` (`""` or `neutral` clears; an unknown name is
+ignored). seconds 0 HOLDS the mood until the next held call; a timed call shows over the held
+mood, then gives way to it (decision: so a lane's held mood survives the dog's own quick
+reactions). Each mood also gives the dog a voice (`yip`, `huff`, `whine`, `yawn`, in `sfx.gd`).
+
+| mood | tail | ears | eyes, brows |
+|---|---|---|---|
+| pleased | loose wide wag, a little up | hanging | squeezed happy |
+| excited | the helicopter (spin) | lifted | a little wide, brows up |
+| proud (the base mood while carrying) | high and stiff, quick small wag | lifted a little | a little happy |
+| curious | straight out, still | the ALERT ear (right) up, head tilt | brows raised |
+| guilty | tucked | flat back | worried brows, eyes up, wide when caught |
+| sleepy (the base mood after 16 still s) | low | drooping | heavy lids |
+
+**What the game already calls:** a food brought home: excited + zoomies. The watcher's "Hey":
+guilty, eyes wide. A bark the watcher answers: pleased. The watcher says "Hm" within 8 m: curious,
+head tilt (it alternates sides), ears lift. Carrying: proud. Standing still: the idle chain.
+
+**Channels sent every frame** (all of the contract's list): `ear_l ear_r ear_alert ear_flip
+tail_height tail_wag tail_rate tail_spin head_tilt look blink eye_wide eye_happy brow pant skid
+scrabble scratch lie shake`. **Added (never renamed):** `roll` (0 to 1, the dog tipped onto its
+side after the tail chase). `look` is absent when there is nothing to look at.
+
+**Dumb and cute, with the numbers** (all constants in `dog_mood.gd`; none takes control longer
+than 0.5 s: the rule tests press the stick and count frames):
+- sprint from a stand on a smooth floor (not the rug): paws scrabble 0.35 s at 25% grip;
+- a turn more than 60 degrees off at a sprint: the back end swings wide and the dog slides on
+  the old line for 0.45 s;
+- let go after running: it slides, then sits down too late (0.5 s, drawn only);
+- a person talks nearby: head tilt 1.6 s;
+- still 6 s: scratches an ear (1.6 s); 10 s: chases its tail (1.5 s, spinning on the spot), falls
+  over (1.3 s), its ear flips inside out; 16 s: lies down; 22 s: asleep. Any touch: up at once;
+- a food home: zoomies, a tight fast loop for 2.4 s, only while the thumb is off the stick;
+- running 1 s or more then stopping: pants (not with food in the mouth);
+- the first and then every third hard landing (a hop onto furniture counts), or the tail-chase
+  fall: one ear inside out until a head shake (1.5 s still, or 5 s at most).
+
+**Ears on springs** (`dog_body.gd` `_animate_ears`): two segments per ear, driven by the head's
+own acceleration in the body's frame: they stream back as the dog speeds up, the outside ear
+swings out on a turn, they flap on the trot's bounce, lift when it hears, flatten when scolded.
+
+**Eyes:** look at food in reach, at the person who spoke or caught it, at the way ahead, and at the
+camera during the portrait; blink every 2 to 4.5 s; wide when caught; squeezed when pleased.
+**The portrait** (`follow_cam.gd`): five still seconds (no thumb, no camera touch, not under the
+table, not in the opening frame) and the camera drifts round to the face over about 3 s; the
+first touch ends it, and the dog runs off away from the lens so the follow swings in behind.
+
+**The mouth:** carried things hang from `body.mouth`; the loaf crosswise sticks out both sides,
+the sausages hang from the LEFT corner (the right corner moved the string off the coat stand's
+catch radius in the snag test), the head tips back under the platter, a bark lifts the nose,
+drops the jaw wide and jolts the body; panting shows the tongue.
+
+**The body of shapes** is one skinned mesh on a Skeleton3D (28 bones, rigid binding, one
+material with vertex colours): **1 draw call (2 with its shadow), 5,948 triangles, 28 bones.** The look
+table (candidate A) is at the top of `dog_body.gd`. The bones are a RenderingServer skeleton set every frame
+from the pose tree below (a Skeleton3D node drew only the rest pose in the web build: PIPELINE
+lesson 10). `?pivots=1` builds the same dog as one mesh per moving part (28 draw calls), a
+fallback if a phone ever shows the dog stuck in its rest pose.
+
+**Numbers, measured 09:10** (`test/measure.mjs`, 844 x 390, the whole room scene, shadow pass
+included): draw calls **179** (was 249 with the old dog of 26 meshes), triangles 44,630 (was
+51,886), objects 201 (was 271). The dog alone: 1 mesh, 1 surface, 1 draw call plus 1 in the
+shadow pass, 5,948 triangles. The scene is still over the 150 draw-call budget: the room, the
+cook and the screen controls are the rest (not this lane's job this morning; the cook is the
+next big one, built of pivots like the old dog).
+
+**The pose tree (for the merge):** the body keeps the old body's node names and places
+(`model`, `head`, `jaw`, `ears[2]`, `hips[4]`, `knees[4]`, `tail[5]`, `mouth` under `head`); the
+body poses those nodes, anything outside may change them after `animate()` (the SNIFF lane's
+`garden_main.gd _pose` does), and the bones copy them in `_process` (priority 100, after
+everyone). Checked headless at 08:52: the SNIFF garden scene and the STREET scene, each with
+this dog, run 400 frames with no script error. The STREET lane's shadow thinning finds the one
+mesh and switches its shadow off as before.
+
+**What I saw in the dog sheet** (`sheets/dog-sheet.png`, 09:27, opened; the poses are set by
+test hooks: real moods and channels, the same body code the game runs):
+1. Reads: from behind at a trot the tail curls up and one ear flies out; curious has the alert
+   ear straight up with its pink lining and the head tilted; guilty has the head down, the eyes
+   looking up and worried brows; asleep lies flat with the chin down; proud carries the loaf
+   across the jaw, sticking out both sides, tail high.
+2. Would a seven-year-old want to hug it? Not yet. What stops them: the legs are thin sticks
+   with blocky pale socks; the body is separate lumps (a seam at the neck, a chest ball, a rump
+   ball) with no fluff; the nose is a big black ball; the beard tufts read as white blobs.
+3. The guilty ears stood up like little horns (the dropped head tipped them up): FIXED after the
+   sheet (they lie back along the neck), not re-shot.
+4. The alert ear is tall, like a rabbit's (0.17 m standing straight). NOT FIXED: fold the tip
+   over sooner, or lift it less (to about 2.3 rad).
+5. Asleep: the hind legs stretch out behind like a frog's; a curled sleep would be lovelier.
+6. Mid-skid reads only as "turning": the back end's swing is small at this camera.
+7. Opening frame (09:20): the dog hides the sausage outline at the bed's east end; the left wall
+   is still pale yellow in the sun.
+
+**Gait names:** the body still says `gallop` for the sprint gait (the contract's comment says
+`sprint`). Kept: every lane's copy of the rule tests checks `gallop`; a rename would break the
+merge. The HERO body may say either; nothing in the brain reads the gait name.
+
+**Test hooks** (debug, `?test=1` or headless only): `mood`, `shot` (a dog-relative camera),
+`pose` (channels held over the brain's, pictures only), `move`, `stop`, `say`, `caught`, `hud`.
+`test/dogshots.mjs open|sheet` takes the opening frame and the dog sheet.
+
+---
+
+# Part 2 "a dog in a room" (greybox), the ROOM lane
 
 The design team's first question: movement, camera, grab and drop, one watcher, in a
 furnished room. Is it fun with nothing to do but be a dog? This is that room. The game was

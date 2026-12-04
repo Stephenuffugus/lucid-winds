@@ -21,7 +21,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var cases := ["speeds", "one_mouth", "loaf_gap_blocked", "loaf_gap_turned", "empty_gap", "platter_gap", "sausages_dangle",
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
-		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound"]
+		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
+		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -50,6 +51,13 @@ func _ready() -> void:
 			"sound": r = await case_sound()
 			"full_round": r = await case_full_round()
 			"hop_coarse": r = await case_hop_coarse()
+			"mood_call": r = await case_mood_call()
+			"mood_reactions": r = await case_mood_reactions()
+			"idle_chain": r = await case_idle_chain()
+			"ears_spring": r = await case_ears_spring()
+			"moves_cute": r = await case_moves_cute()
+			"eyes_mouth": r = await case_eyes_mouth()
+			"front_portrait": r = await case_front_portrait()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -240,8 +248,15 @@ func case_sausages_dangle() -> Dictionary:
 	await place(Vector3(-3.5, 0.02, 0.6), -PI * 0.5)
 	await give("sausages")
 	stick(Vector3(1, 0, 0))
-	await frames(70)
-	var mid: Dictionary = st()["items"]["sausages"]
+	await frames(40)
+	# the most links on the floor at any frame of the trot (one frame alone is chance)
+	var mid: Dictionary = {"floor_links": 0}
+	for i in 40:
+		await frames(1)
+		var fl: int = st()["items"]["sausages"]["floor_links"]
+		if fl > mid["floor_links"]:
+			mid["floor_links"] = fl
+	var mouth_y: float = g.dog.mouth_pos().y
 	# a hard turn: the string swings out
 	stick(Vector3(-1, 0, 0.2))
 	await frames(40)
@@ -249,7 +264,7 @@ func case_sausages_dangle() -> Dictionary:
 	await frames(20)
 	var s: Dictionary = st()["items"]["sausages"]
 	var ok: bool = mid["floor_links"] >= 1 and s["max_swing"] > 0.25 and g.dog.carrying != null
-	return {"pass": ok, "floor_links_trotting": mid["floor_links"], "max_swing": s["max_swing"], "stretch": s["stretch"]}
+	return {"pass": ok, "floor_links_trotting": mid["floor_links"], "max_swing": s["max_swing"], "stretch": s["stretch"], "mouth_y": snappedf(mouth_y, 0.001)}
 
 func case_sausages_snag() -> Dictionary:
 	# trot a tight circle round the coat stand with the string trailing: it catches, yanks, lets go
@@ -629,3 +644,282 @@ func case_hop_coarse() -> Dictionary:
 	_release_all()
 	await frames(10)
 	return {"pass": g.dog.global_position.y > 0.55, "end": Item._v(g.dog.global_position), "trace": trace}
+
+
+# ------------------------------------------------------------ the dog's feelings (DOG lane)
+func chn() -> Dictionary:
+	return g.dog.channels
+
+func mood() -> DogMood:
+	return g.dog.mood
+
+## Hold the stick and count frames until the dog moves: control never waits
+## longer than DogMood.CONTROL_MAX (0.5 s = 30 frames).
+func control_frames(dir: Vector3) -> int:
+	stick(dir)
+	for i in 60:
+		await frames(1)
+		if g.dog.ground_speed > 0.3:
+			_release_all()
+			return i + 1
+	_release_all()
+	return 99
+
+func case_mood_call() -> Dictionary:
+	# each mood, held, shows in the tail, the ears and the eyes from one call
+	await place(Vector3(-2.3, 0.02, -0.3), PI)
+	var out := {}
+	var rules := {
+		"pleased": func(c): return c["tail_wag"] > 0.6 and c["eye_happy"] > 0.5 and c["tail_spin"] < 0.1,
+		"excited": func(c): return c["tail_spin"] > 0.8 and c["ear_l"] > 0.3,
+		"proud": func(c): return c["tail_height"] > 0.85 and c["tail_wag"] < 0.3 and c["tail_rate"] > 5.0,
+		"curious": func(c): return c["ear_alert"] > 0.8 and c["tail_wag"] < 0.1 and absf(c["tail_height"]) < 0.15 and absf(c["head_tilt"]) > 0.15,
+		"guilty": func(c): return c["tail_height"] < -0.85 and c["ear_l"] < -0.8 and c["ear_r"] < -0.8 and c["brow"] < -0.8,
+		"sleepy": func(c): return c["blink"] >= 0.5 and c["tail_height"] < -0.2,
+	}
+	var ok := true
+	for m in rules:
+		g.dog.set_mood(m)
+		await frames(40)
+		var c := chn()
+		var pass_m: bool = rules[m].call(c)
+		out[m] = [pass_m, snappedf(c["tail_height"], 0.01), snappedf(c["tail_wag"], 0.01), snappedf(c["tail_spin"], 0.01), snappedf(c["ear_l"], 0.01), snappedf(c["ear_alert"], 0.01)]
+		ok = ok and pass_m
+	# a timed mood shows over the held one, then gives way to it
+	g.dog.set_mood("pleased")
+	await frames(30)
+	g.dog.set_mood("excited", 1.0, 0.5)
+	await frames(15)
+	var during: float = chn()["tail_spin"]
+	await frames(60)
+	var after: float = chn()["tail_spin"]
+	var back: String = mood().mood_name()
+	# an unknown name is ignored, never an error
+	g.dog.set_mood("grumpy")
+	await frames(2)
+	ok = ok and during > 0.6 and after < 0.1 and back == "pleased" and mood().mood_name() == "pleased"
+	out["timed"] = [snappedf(during, 0.01), snappedf(after, 0.01), back]
+	# the body of shapes takes any dictionary: missing and unknown keys
+	g.dog.body.set_channels({"no_such_channel": 3, "look": "not a point"})
+	await frames(2)
+	return {"pass": ok, "moods": out}
+
+func case_mood_reactions() -> Dictionary:
+	var out := {}
+	# a food brought home: excited (the helicopter) and zoomies
+	var bed: Vector3 = g.room.BED_CENTER
+	await place(bed + Vector3(0.05, 0.02, 0.35), 0.0)
+	await give("loaf")
+	await press("grab")
+	await frames(12)
+	out["home"] = [mood().mood_name(), snappedf(chn()["tail_spin"], 0.01), mood().zoom_t > 0.0, snappedf(g.dog.ground_speed, 0.01)]
+	var ok_home: bool = g.items["loaf"].state == "delivered" and mood().mood_name() == "excited" and chn()["tail_spin"] > 0.5 and g.dog.ground_speed > 0.5
+	# the thumb takes over at once
+	var cf := await control_frames(Vector3(1, 0, 0.5))
+	out["zoom_control_frames"] = cf
+	ok_home = ok_home and cf <= 30 and mood().zoom_t == 0.0
+	# the watcher's "Hey": guilty, eyes wide, ears flat, tail tucked
+	await frames(30)
+	g.dog.caught()
+	await frames(3)
+	var wide: float = chn()["eye_wide"]
+	await frames(25)
+	var c := chn()
+	out["caught"] = [mood().mood_name(), snappedf(wide, 0.01), snappedf(c["tail_height"], 0.01), snappedf(c["ear_l"], 0.01)]
+	var ok_caught: bool = mood().mood_name() == "guilty" and wide > 0.6 and c["tail_height"] < -0.6 and c["ear_l"] < -0.6
+	await frames(150)
+	# a bark the watcher answers: pleased (a loose wag)
+	await place(Vector3(3.0, 0.02, 1.6), -PI * 0.5)
+	await press("bark")
+	await frames(30)
+	out["bark"] = [g.last_bark.get("heard", false), mood().mood_name(), snappedf(chn()["tail_wag"], 0.01)]
+	var ok_bark: bool = g.last_bark.get("heard", false) and mood().mood_name() == "pleased" and chn()["tail_wag"] > 0.6
+	await frames(150)
+	# a person talks ("Hm"): the head tilts, the alert ear pops up, the ears lift
+	g.watcher.said.emit("Hm")
+	await frames(25)
+	c = chn()
+	out["hm"] = [mood().mood_name(), snappedf(c["head_tilt"], 0.01), snappedf(c["ear_alert"], 0.01), snappedf(c["ear_l"], 0.01)]
+	var ok_hm: bool = absf(c["head_tilt"]) > 0.2 and c["ear_alert"] > 0.7 and c["ear_l"] > 0.3
+	# "Hey" is not talk to tilt at (it comes with the guilty look)
+	await frames(120)
+	var tilts: int = mood().counts["tilt"]
+	g.watcher.said.emit("Hey")
+	await frames(5)
+	ok_hm = ok_hm and mood().counts["tilt"] == tilts
+	# too far away to hear: nothing
+	await place(Vector3(-4.0, 0.02, 2.0), 0.0)
+	await frames(100)
+	g.watcher.said.emit("Hm")
+	await frames(5)
+	ok_hm = ok_hm and mood().counts["tilt"] == tilts
+	return {"pass": ok_home and ok_caught and ok_bark and ok_hm, "out": out}
+
+func case_idle_chain() -> Dictionary:
+	# left alone: scratch an ear (6 s), chase the tail and fall over (10 s),
+	# lie down (16 s), asleep (22 s); the first touch has the dog moving at once
+	await place(Vector3(-2.3, 0.02, -0.3), PI * 0.5)
+	var seen := {"scratch": 0.0, "lie": 0.0, "roll": 0.0, "flip": 0.0, "shake": 0.0, "blink_shut": 0}
+	var yaw0: float = g.dog.heading
+	var spun := 0.0
+	var last_yaw := yaw0
+	var start: Vector3 = g.dog.global_position
+	for i in 23 * 60:
+		await frames(1)
+		var c := chn()
+		seen["scratch"] = maxf(seen["scratch"], c["scratch"])
+		seen["roll"] = maxf(seen["roll"], c["roll"])
+		seen["flip"] = maxf(seen["flip"], c["ear_flip"])
+		seen["shake"] = maxf(seen["shake"], c["shake"])
+		seen["lie"] = maxf(seen["lie"], c["lie"])
+		spun += absf(wrapf(g.dog.heading - last_yaw, -PI, PI))
+		last_yaw = g.dog.heading
+	var asleep: float = chn()["blink"]
+	var counts: Dictionary = mood().counts.duplicate()
+	var drift: float = g.dog.global_position.distance_to(start)
+	var cf := await control_frames(Vector3(1, 0, 0))
+	await frames(30)
+	var lie_after: float = chn()["lie"]
+	var ok: bool = counts["scratch"] == 1 and counts["chase"] == 1 and seen["scratch"] > 0.8 and spun > TAU and seen["roll"] > 0.8 \
+		and seen["lie"] > 0.95 and asleep >= 1.0 and cf <= 30 and lie_after < 0.2 and drift < 0.3
+	return {"pass": ok, "counts": counts, "seen": seen, "spun_turns": snappedf(spun / TAU, 0.01), "asleep_blink": asleep, "control_frames": cf, "lie_after": snappedf(lie_after, 0.01), "drift_m": snappedf(drift, 0.01)}
+
+func case_ears_spring() -> Dictionary:
+	if not g.dog.body.has_method("ear_state"):
+		return {"pass": true, "skipped": "body has no ear_state"}
+	await place(Vector3(-3.6, 0.02, -0.3), -PI * 0.5)
+	await frames(60)
+	var rest: Dictionary = g.dog.body.ear_state()
+	# a sprint start: the ears stream back
+	Input.action_press("sprint")
+	stick(Vector3(1, 0, 0))
+	var back := 0.0
+	for i in 40:
+		await frames(1)
+		var e: Dictionary = g.dog.body.ear_state()
+		back = minf(back, minf(e["l"][0], e["r"][0]) - rest["l"][0])
+	# a hard turn at speed: the ears swing apart (outside ear out)
+	stick(Vector3(0, 0, 1))
+	var spread := 0.0
+	for i in 25:
+		await frames(1)
+		var e: Dictionary = g.dog.body.ear_state()
+		spread = maxf(spread, absf(e["l"][1] - e["r"][1]))
+	_release_all()
+	await frames(90)
+	# the alert ear: up when curious, flops back after
+	g.dog.set_mood("curious", 1.0, 1.0)
+	await frames(40)
+	var up: Dictionary = g.dog.body.ear_state()
+	await frames(120)
+	var down: Dictionary = g.dog.body.ear_state()
+	# guilty: both flat back
+	g.dog.set_mood("guilty", 1.0, 1.0)
+	await frames(40)
+	var flat: Dictionary = g.dog.body.ear_state()
+	var ok: bool = back < -0.25 and spread > 0.2 and up["r"][1] > 2.0 and up["l"][1] < 1.0 and down["r"][1] < 1.0 and flat["l"][0] < -0.6 and flat["r"][0] < -0.6
+	return {"pass": ok, "rest": rest, "stream_back": snappedf(back, 0.01), "turn_spread": snappedf(spread, 0.01), "alert_up": up, "alert_after": down, "guilty": flat}
+
+func case_moves_cute() -> Dictionary:
+	var out := {}
+	# a sprint from a stand on the kitchen tiles: the paws scrabble first (slow for <= 0.35 s)
+	await place(Vector3(1.2, 0.02, -1.6), -PI * 0.5)
+	Input.action_press("sprint")
+	stick(Vector3(1, 0, 0))
+	await frames(12)
+	var tile_v: float = g.dog.ground_speed
+	var scr: bool = mood().scrabble_t > 0.0
+	await frames(30)
+	var tile_v2: float = g.dog.ground_speed
+	_release_all()
+	await frames(80)
+	# the same on the rug: grip at once
+	await place(Vector3(-3.4, 0.02, -0.3), -PI * 0.5)
+	var n0: int = mood().counts["scrabble"]
+	Input.action_press("sprint")
+	stick(Vector3(1, 0, 0))
+	await frames(12)
+	var rug_v: float = g.dog.ground_speed
+	var rug_scr: bool = mood().counts["scrabble"] > n0
+	out["scrabble"] = [scr, snappedf(tile_v, 0.01), snappedf(rug_v, 0.01), rug_scr, snappedf(tile_v2, 0.01)]
+	var ok_scr: bool = scr and tile_v < rug_v * 0.7 and not rug_scr and tile_v2 > 3.0
+	# a tight turn at a sprint: the back end swings wide, for less than half a second
+	await frames(30)
+	stick(Vector3(-0.3, 0, 1))
+	var skid_max := 0.0
+	var skid_frames := 0
+	for i in 40:
+		await frames(1)
+		var sk: float = chn()["skid"]
+		skid_max = maxf(skid_max, absf(sk))
+		if absf(sk) > 0.02:
+			skid_frames += 1
+	out["skid"] = [snappedf(skid_max, 0.01), skid_frames, mood().counts["skid"]]
+	var ok_skid: bool = skid_max > 0.5 and skid_frames <= 30
+	# let go at a sprint: it slides and sits down too late; the thumb still rules
+	await frames(20)
+	_release_all()
+	var b0: int = mood().counts["brake_sit"]
+	for i in 60:
+		await frames(1)
+		if mood().brake_t > 0.0:
+			break
+	var braking: bool = mood().counts["brake_sit"] > b0
+	var cf := await control_frames(Vector3(0, 0, -1))
+	out["brake"] = [braking, cf]
+	var ok_brake: bool = braking and cf <= 30
+	_release_all()
+	return {"pass": ok_scr and ok_skid and ok_brake, "out": out}
+
+func case_eyes_mouth() -> Dictionary:
+	var out := {}
+	# blinking: every few seconds
+	await place(Vector3(-2.3, 0.02, -0.3), PI * 0.5)
+	var b0: int = mood().counts["blink"]
+	await frames(5 * 60)
+	var blinks: int = mood().counts["blink"] - b0
+	# eyes on food in reach
+	await place(g.items["platter"].grab_point() + Vector3(0, -0.42, 0.62), 0.0)
+	await frames(10)
+	var lk = chn().get("look", null)
+	var on_food: bool = g.dog.target != null and lk is Vector3 and (lk as Vector3).distance_to(g.dog.target.grab_point()) < 0.01
+	# panting after a run (not with food in the mouth)
+	await place(Vector3(-3.6, 0.02, -0.3), -PI * 0.5)
+	stick(Vector3(1, 0, 0))
+	await frames(60)
+	stick(Vector3(0, 0, 1))
+	await frames(55)
+	_release_all()
+	await frames(60)
+	var pant: float = chn()["pant"]
+	await give("loaf")
+	await frames(5)
+	var pant_loaf: float = chn()["pant"]
+	out = {"blinks_5s": blinks, "look_on_food": on_food, "pant": pant, "pant_with_loaf": pant_loaf, "jaw": snappedf(g.dog.body.jaw_open, 0.01)}
+	return {"pass": blinks >= 1 and blinks <= 3 and on_food and pant >= 1.0 and pant_loaf == 0.0, "out": out}
+
+func case_front_portrait() -> Dictionary:
+	# five still seconds: the camera drifts round to the face and the dog looks
+	# into the lens; the first touch: the dog moves at once, the camera swings back
+	await place(Vector3(-2.3, 0.02, -0.3), -PI * 0.5)
+	g.cam.opening = false
+	g.cam.idle_t = 10.0
+	await frames(int(4.5 * 60))
+	var early: float = g.cam.front_w
+	await frames(int(4.0 * 60))
+	var f: Vector3 = g.dog.forward()
+	var to_cam: Vector3 = g.cam.global_position - g.dog.global_position
+	to_cam.y = 0
+	var in_front: float = to_cam.normalized().dot(f)
+	var lk = g.dog.channels.get("look", null)
+	var at_lens: bool = lk is Vector3 and (lk as Vector3).distance_to(g.cam.global_position) < 0.3
+	var w: float = g.cam.front_w
+	var cf := await control_frames(-f)
+	stick(-f)
+	await frames(150)
+	_release_all()
+	var to_cam2: Vector3 = g.cam.global_position - g.dog.global_position
+	to_cam2.y = 0
+	var behind: float = to_cam2.normalized().dot(g.dog.forward())
+	var ok: bool = early < 0.05 and w > 0.9 and in_front > 0.8 and at_lens and cf <= 30 and g.cam.front_w < 0.05 and behind < -0.8
+	return {"pass": ok, "before_5s": snappedf(early, 0.01), "front_w": snappedf(w, 0.01), "cam_in_front": snappedf(in_front, 0.01), "eyes_on_lens": at_lens, "control_frames": cf, "cam_behind_after": snappedf(behind, 0.01)}

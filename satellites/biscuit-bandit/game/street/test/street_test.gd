@@ -164,7 +164,7 @@ func case_ball() -> void:
 	var p2: Vector3 = b.pos()
 	dbg({"dog": [p2.x + 2.0, 0.13, p2.z], "yaw": PI * 0.5})
 	await wait(2)
-	await hold(Vector3(-1, 0, 0), 40, true)
+	await hold(Vector3(-1, 0, 0), 90, true)  # merge fix (world lane): the dog now scrabbles before a sprint from a stand
 	await wait(5)
 	var moved: float = b.pos().distance_to(p2)
 	ok("ball", carried and r["state"] == "dropped" and r["bounces"] >= 1 and moved > 0.8 and st()["stamps"].has("ball"),

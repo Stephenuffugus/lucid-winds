@@ -1,6 +1,21 @@
 # RESUME.md (keep the top block true)
 
-**State, 4 Dec 2026, 07:15 UTC (end of the first builder's brief):** Part 1 (pipeline proof)
+**State, 4 Dec 2026, 09:05 UTC (DOG lane, carrying on the ROOM lane on `biscuit-dec04`):**
+The dog has a brain (`game/scripts/dog_mood.gd`): `dog.set_mood(name, strength, seconds)` with
+six moods drives the tail, the ears, the eyes and a voice; the dumb and cute moves (scrabble,
+skid, late sit, head tilt, ear scratch, tail chase and fall, sleep, zoomies, panting, the
+flipped ear and the head shake) are rules with numbers. Every channel of the body contract is
+sent each frame (`set_channels`), plus `roll`. The body of shapes is ONE skinned mesh (1 draw
+call, 5,948 triangles, 28 bones, candidate A's colours) whose bones are a RenderingServer
+skeleton set from a pose tree with the old body's node names (`model`, `head`, `jaw`, `ears`,
+`hips`, `knees`, `tail`), so lanes that pose the body after `animate()` still work (the sniff
+and street scenes were run headless with it: no errors). `?pivots=1` is a no-skinning fallback.
+The camera drifts to the dog's face after five still seconds. 29 rule tests pass
+(`node test/rules.mjs`, about 35 s). The dog sheet: `lw-drafts/drops-dec04/biscuit/sheets/
+dog-sheet.png` (`test/dogshots.mjs sheet`). Read the DOG lane section at the top of `NOTES.md`
+and PIPELINE lesson 10. Not pushed, not deployed; the owner has not played it.
+
+**Earlier (07:15, end of the ROOM lane's first brief):** Part 1 (pipeline proof)
 DONE: Godot 4.7.2 fetched, imported and exported headless, served, driven and read back in
 headless Chrome. Part 2 (a dog in a room) BUILT as a greybox: dog, furnished two-room space,
 three foods, one watcher, the canon camera, touch / keyboard and mouse / gamepad mapping.
@@ -23,7 +38,8 @@ Read `PIPELINE.md` first (how to build, serve, test, measure on this box), then 
 S=satellites/biscuit-bandit
 $S/tools/get-godot.sh      # Godot 4.7.2 + the no-threads web template into /tmp/godot (seconds)
 $S/tools/check.sh 1        # copy game/ to scratch, import, run headless: prints script errors
-node $S/test/rules.mjs     # 21 rule tests in headless Godot, about 10 s (needs check.sh first)
+node $S/test/rules.mjs     # 29 rule tests in headless Godot, about 30 s (needs check.sh first)
+flock /tmp/batch-browser.lock timeout 220 node $S/test/dogshots.mjs sheet   # the dog sheet (and: open)
 $S/tools/build-web.sh      # export to /tmp/biscuit-scratch/web (about 15 s), prints sizes
 $S/tools/serve.sh start    # http://127.0.0.1:8955/  (OUTSIDE the browser lock)
 flock /tmp/batch-browser.lock timeout 230 node $S/test/play.mjs loaf      # then sausages, platter
@@ -34,7 +50,8 @@ $S/tools/serve.sh stop
 
 ## Where things are
 - `game/` the Godot project (text only). `game/scripts/`: `main.gd` (wiring, goal, bridge),
-  `room.gd` (layout constants, the door gap, cover, nav), `dog.gd` + `dog_body.gd`, `item.gd`
+  `room.gd` (layout constants, the door gap, cover, nav), `dog.gd` + `dog_mood.gd` (the brain) +
+  `dog_body.gd` (the body of shapes, skinned), `item.gd`
   (loaf, sausages, platter, bun), `watcher.gd`, `follow_cam.gd`, `ui.gd` (touch + HUD),
   `sfx.gd` (synthesized sounds), `input_setup.gd`, `mk.gd` (shapes, mesh merging),
   `bridge.gd` (test bridge, autoload), `game_info.gd` (GAME_TITLE, VERSION: the one place).

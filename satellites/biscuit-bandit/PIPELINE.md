@@ -85,7 +85,7 @@ the box shared with three other builders.
 | index.pck (the game's data) | 7,604 B | 109,788 B (gzip 105,047) |
 | index.wasm, index.js, both worklets | unchanged, byte for byte, across every build of the day (sha256 `fc74679e...`, `33c94cb3...`, `5b476a9c...`, `be33985b...`) | same |
 | Load to first frame | 8.8 s | 9.6 s (9.0 to 16.3 s across runs, depending on the box's load) |
-| Draw calls / triangles / objects | 15 / 180 / 15 | 249 / 51,886 / 271 (shadow pass included) |
+| Draw calls / triangles / objects | 15 / 180 / 15 | 249 / 51,886 / 271 (shadow pass included); 179 / 44,630 / 201 with the skinned dog (09:10) |
 | Frame time 1x (mean, median, p95) | 218, 217, 250 ms | 403, 383, 517 ms |
 | Frame time 4x CPU throttle | 323, 283, 600 ms | 532, 517, 667 ms |
 | Script time per physics step (headless, native) | | `full_round` runs 54 game seconds in about 3 s of wall time |
@@ -162,4 +162,11 @@ The headless `full_round` case carries all three in one go, 54 game seconds.
    project to scratch and would otherwise make new ones each time.
 9. **`yaw` angles grow without end unless wrapped** (`wrapf(a, -PI, PI)`): a test comparing
    angles failed for a whole round because of it.
-
+10. **A Skeleton3D built in code drew only its rest pose in the web build** (4 Dec, DOG lane):
+    bone poses set every frame were right when read back headless, yet every browser picture
+    showed the rest pose, with an automatic skin and with an explicit `Skin` alike. Driving the
+    skin straight through `RenderingServer.skeleton_create / skeleton_allocate_data /
+    skeleton_bone_set_transform` and `instance_attach_skeleton` (pose in the mesh's frame times
+    the rest inverse) works: the dog's tail and ears move in the browser. Why the node did not
+    is not known. The HERO lane's imported skeleton does pose; it was not compared further.
+    `dog_body.gd` keeps `?pivots=1` (one mesh per moving part) as a fallback.

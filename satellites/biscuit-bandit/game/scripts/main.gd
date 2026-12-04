@@ -34,6 +34,9 @@ func _ready() -> void:
 		test_mode = str(q).find("test=1") >= 0
 		# a slow software-drawn test browser: let physics catch up more per frame
 		# (game rules are unchanged: physics stays a fixed 60 steps a second)
+		# ?pivots=1: the dog of shapes as one mesh per moving part (no skinning)
+		if str(q).find("pivots=1") >= 0:
+			preload("res://scripts/dog_body.gd").use_skin = false
 		var m := RegEx.create_from_string("catchup=(\\d+)").search(str(q))
 		if m:
 			Engine.max_physics_steps_per_frame = clampi(int(m.get_string(1)), 1, 30)
@@ -47,8 +50,11 @@ func _ready() -> void:
 	dog.name = "Dog"
 	dog.room = room
 	add_child(dog)
-	dog.global_position = Vector3(-2.2, 0.02, 0.55)
-	dog.heading = deg_to_rad(-50.0)     # facing north-east: the bed ahead-left, the door ahead-right
+	# the opening: open floor between the sofa and the coat stand, the bed ahead-left,
+	# the door ahead-right. The camera stands in front of the sofa, not behind it.
+	# (the coat stand stays off the dog's shoulder: 20 degrees right of it)
+	dog.global_position = Vector3(-1.82, 0.02, -1.26)
+	dog.heading = deg_to_rad(-95.0)
 	_make_items()
 	_make_bed_outlines()
 	watcher = WatcherScript.new()
@@ -64,9 +70,10 @@ func _ready() -> void:
 	cam.current = true
 	# the first frame: the dog beside its bed, the camera off its shoulder so the
 	# bed with its three glowing outlines and the door are both in the picture
-	cam.cam_yaw = deg_to_rad(-45.0)
-	cam.user_pitch = -0.2
+	cam.cam_yaw = deg_to_rad(-80.0)
+	cam.user_pitch = -0.08
 	cam.idle_t = -1.0
+	cam.opening = true
 	cam.snap()
 	ui = UiScript.new()
 	add_child(ui)
@@ -76,7 +83,9 @@ func _ready() -> void:
 	dog.barked.connect(_on_bark)
 	dog.grabbed.connect(_on_grab)
 	dog.dropped.connect(_on_drop)
-	watcher.said.connect(func(t): sfx.play("hey" if t == "Hey" else "hm"))
+	watcher.said.connect(func(t):
+		sfx.play("hey" if t == "Hey" else "hm")
+		dog.hear_person(watcher.global_position + Vector3(0, 1.55, 0), t))
 	_bridge()
 
 func _env() -> void:
@@ -86,7 +95,7 @@ func _env() -> void:
 	e.background_color = Color(0.11, 0.09, 0.08)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.76, 0.68, 0.6)
-	e.ambient_light_energy = 0.78
+	e.ambient_light_energy = 0.6
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	we.environment = e
 	add_child(we)
@@ -94,7 +103,7 @@ func _env() -> void:
 	# table and chairs, so the dark under the table reads as a hiding place
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-68, 28, 0)
-	sun.light_energy = 0.9
+	sun.light_energy = 0.8
 	sun.light_color = Color(1.0, 0.95, 0.86)
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.75
@@ -262,6 +271,9 @@ func _physics_process(dt: float) -> void:
 		w = w.normalized()
 	dog.move_input = w
 	dog.sprint_input = Input.is_action_pressed("sprint") or ui.run_on
+	if test_move != null:
+		dog.move_input = test_move
+		dog.sprint_input = test_sprint
 	dog.walk_input = Input.is_action_pressed("walk")
 	if ui.run_on and v.length() < 0.05 and dog.ground_speed < 0.2:
 		ui.run_on = false
@@ -352,6 +364,8 @@ func _on_bun_fell(info: Dictionary) -> void:
 
 func _on_bark(p: Vector3, radius: float, muffled: bool) -> void:
 	var heard := watcher.hear_bark(p, radius)
+	if heard:
+		dog.on_bark_answered()
 	# a ring that grows from the dog's head: the bark's reach, drawn
 	var mi := MeshInstance3D.new()
 	var tm := TorusMesh.new()
@@ -373,6 +387,8 @@ func _on_bark(p: Vector3, radius: float, muffled: bool) -> void:
 	last_bark = {"pos": Item._v(p), "radius": radius, "heard": heard, "muffled": muffled}
 
 var last_bark := {}
+var test_move = null               # test pictures only: a held stick in world space
+var test_sprint := false
 
 func _update_rings(dt: float) -> void:
 	var i := 0
@@ -423,6 +439,7 @@ func _debug(a) -> Variant:
 			dog.rotation.y = dog.heading
 		cam.cam_yaw = dog.heading
 		cam.snap()
+		dog.mood.on_input()      # a new place: the idle chain starts again
 	if d.has("cam_yaw"):
 		cam.cam_yaw = d["cam_yaw"]
 		cam.idle_t = d.get("cam_hold", 0.0)
@@ -444,6 +461,30 @@ func _debug(a) -> Variant:
 	if d.has("catchup"):
 		# test harness only: how many physics steps may run per drawn frame
 		Engine.max_physics_steps_per_frame = clampi(int(d["catchup"]), 1, 30)
+	if d.has("mood"):
+		var mm: Array = d["mood"]
+		dog.set_mood(mm[0], mm[1] if mm.size() > 1 else 1.0, mm[2] if mm.size() > 2 else 0.0)
+	if d.has("shot"):
+		cam.shot = d["shot"]
+		cam.opening = false
+	if d.has("unshot"):
+		cam.shot = null
+	if d.has("pose"):
+		# hold these channels over the brain's (pictures only); {} lets go
+		dog.test_channels = d["pose"]
+	if d.has("move"):
+		var mv: Array = d["move"]
+		test_move = Vector3(mv[0], 0, mv[1])
+		test_sprint = mv.size() > 2 and bool(mv[2])
+	if d.has("stop"):
+		test_move = null
+		test_sprint = false
+	if d.has("say"):
+		watcher.said.emit(d["say"])
+	if d.has("caught"):
+		dog.caught()
+	if d.has("hud"):
+		ui.visible = bool(d["hud"])
 	if d.has("deliver"):
 		for k in d["deliver"]:
 			items[k].deliver()

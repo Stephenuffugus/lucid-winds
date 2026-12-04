@@ -27,6 +27,11 @@ func _ready() -> void:
 	streams["turn"] = _tone(900.0, 700.0, 0.05, 0.25, 0.0)
 	streams["hey"] = _notes([392.0, 523.0], 0.09, 0.3)
 	streams["hm"] = _notes([330.0], 0.12, 0.18)
+	# the dog's voice for its moods (dog_mood.gd VOICE)
+	streams["yip"] = _tone(700.0, 1100.0, 0.09, 0.3, 0.15)
+	streams["whine"] = _tone(820.0, 600.0, 0.45, 0.16, 0.05, 25.0)
+	streams["huff"] = _tone(180.0, 140.0, 0.12, 0.22, 0.75)
+	streams["yawn"] = _tone(380.0, 220.0, 0.6, 0.14, 0.35, 6.0)
 
 func play(name: String, vol_db := 0.0) -> void:
 	if not streams.has(name):
