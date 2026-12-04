@@ -520,16 +520,16 @@ func _build_shapes() -> void:
 		if front:
 			_sph(h, 0.064, Vector3(-sx2 * 0.01, 0.02, 0), C_COAT, Vector3(0.85, 1.2, 1.1), 8, 5)
 			_cap(h, 0.049, 0.21, Vector3(0, -0.08, 0), C_COAT, Vector3.ZERO, Vector3(1.0, 1.0, 1.08), 8)
-			_lock(h, Vector3(sx2 * 0.01, -0.06, 0.03), Vector3(sx2 * 0.2, -0.8, 1), 0.04, 0.02, C_COAT, C_COAT.lerp(C_TUFT, 0.5))
-			_lock(h, Vector3(-sx2 * 0.012, -0.1, 0.03), Vector3(0, -1, 0.8), 0.034, 0.018, C_COAT, C_COAT.lerp(C_TUFT, 0.5))
+			_lock(h, Vector3(sx2 * 0.01, -0.06, 0.03), Vector3(sx2 * 0.15, -1.2, 0.6), 0.04, 0.02, C_COAT, C_COAT)
+			_lock(h, Vector3(-sx2 * 0.012, -0.1, 0.03), Vector3(0, -1.3, 0.5), 0.034, 0.018, C_COAT, C_COAT)
 		else:
 			_sph(h, 0.088, Vector3(-sx2 * 0.022, -0.01, 0.0), C_COAT, Vector3(0.66, 1.05, 1.2), 10, 6, C_SADDLE, C_BELLY)
 			_cap(h, 0.05, 0.21, Vector3(0, -0.08, 0), C_COAT, Vector3.ZERO, Vector3(1.0, 1.0, 1.1), 8)
-			_lock(h, Vector3(0, -0.06, 0.06), Vector3(sx2 * 0.15, -0.6, 1), 0.045, 0.024, C_COAT, C_COAT.lerp(C_TUFT, 0.5))
-			_lock(h, Vector3(0, -0.11, 0.04), Vector3(0, -0.9, 1), 0.038, 0.02, C_COAT, C_COAT.lerp(C_TUFT, 0.5))
+			_lock(h, Vector3(0, -0.06, 0.06), Vector3(sx2 * 0.1, -1.1, 0.6), 0.045, 0.024, C_COAT, C_COAT)
+			_lock(h, Vector3(0, -0.11, 0.04), Vector3(0, -1.3, 0.5), 0.038, 0.02, C_COAT, C_COAT)
 		_cap(k, 0.045, 0.18, Vector3(0, -0.068, 0), C_COAT, Vector3.ZERO, Vector3(1.0, 1.0, 1.06), 10)
 		if not front:
-			_lock(k, Vector3(0, -0.02, 0.03), Vector3(0, -0.7, 1), 0.03, 0.018, C_COAT, C_COAT.lerp(C_TUFT, 0.5))
+			_lock(k, Vector3(0, -0.02, 0.03), Vector3(0, -1.2, 0.6), 0.03, 0.018, C_COAT, C_COAT)
 		_sph(k, 0.056, Vector3(0, -0.15, -0.03), C_WHITE, Vector3(1.08, 0.6, 1.32), 10, 5)
 		for tx in [-0.024, 0.0, 0.024]:
 			_sph(k, 0.019, Vector3(tx, -0.157, -0.093 + absf(tx) * 0.4), C_WHITE, Vector3(1, 0.8, 1.05), 5, 3)
@@ -540,8 +540,8 @@ func _build_shapes() -> void:
 		_cap("tail%d" % i, r, 0.1, Vector3(0, 0, 0.03), col, Vector3(PI * 0.5, 0, 0), Vector3.ONE, 8)
 		if i >= 1:
 			var sd := 1.0 if i % 2 == 0 else -1.0
-			_lock("tail%d" % i, Vector3(sd * r * 0.5, r * 0.4, 0.02), Vector3(sd * 0.7, 0.35, 1), 0.045 + i * 0.006, r * 0.62, col, C_TUFT, Vector3(0, -0.2, 0))
-			_lock("tail%d" % i, Vector3(-sd * r * 0.4, -r * 0.4, 0.035), Vector3(-sd * 0.5, -0.5, 1), 0.04 + i * 0.005, r * 0.55, col, C_TUFT, Vector3(0, -0.2, 0))
+			_lock("tail%d" % i, Vector3(sd * r * 0.5, r * 0.3, 0.02), Vector3(sd * 0.35, 0.15, 1), 0.04 + i * 0.005, r * 0.66, col, col, Vector3(0, -0.25, 0))
+			_lock("tail%d" % i, Vector3(-sd * r * 0.4, -r * 0.4, 0.035), Vector3(-sd * 0.25, -0.45, 1), 0.036 + i * 0.004, r * 0.6, col, col, Vector3(0, -0.25, 0))
 	# the tip: a soft round brush, its hairs lying along the tail (from behind it
 	# must not read as a star)
 	_sph("tail4", 0.03, Vector3(0, 0.0, 0.07), C_TUFT, Vector3(0.9, 0.8, 1.5), 8, 5, NOCOL, C_WHITE)
