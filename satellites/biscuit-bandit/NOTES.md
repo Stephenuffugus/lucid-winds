@@ -69,6 +69,14 @@ table (candidate A) is at the top of `dog_body.gd`. The socket `head` is compute
 just set, never read back from the skeleton (reading it mid-frame is suspected of stopping the
 pose reaching the screen on the web; see "What I saw").
 
+**The pose tree (for the merge):** the body keeps the old body's node names and places
+(`model`, `head`, `jaw`, `ears[2]`, `hips[4]`, `knees[4]`, `tail[5]`, `mouth` under `head`); the
+body poses those nodes, anything outside may change them after `animate()` (the SNIFF lane's
+`garden_main.gd _pose` does), and the bones copy them in `_process` (priority 100, after
+everyone). Checked headless at 08:52: the SNIFF garden scene and the STREET scene, each with
+this dog, run 400 frames with no script error. The STREET lane's shadow thinning finds the one
+mesh and switches its shadow off as before.
+
 **Gait names:** the body still says `gallop` for the sprint gait (the contract's comment says
 `sprint`). Kept: every lane's copy of the rule tests checks `gallop`; a rename would break the
 merge. The HERO body may say either; nothing in the brain reads the gait name.
