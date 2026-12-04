@@ -65,7 +65,7 @@ catch radius in the snag test), the head tips back under the platter, a bark lif
 drops the jaw wide and jolts the body; panting shows the tongue.
 
 **The body of shapes** is one skinned mesh on a Skeleton3D (28 bones, rigid binding, one
-material with vertex colours): **1 draw call (2 with its shadow), 5,644 triangles.** The look
+material with vertex colours): **1 draw call (2 with its shadow), 5,948 triangles, 28 bones.** The look
 table (candidate A) is at the top of `dog_body.gd`. The bones are a RenderingServer skeleton set every frame
 from the pose tree below (a Skeleton3D node drew only the rest pose in the web build: PIPELINE
 lesson 10). `?pivots=1` builds the same dog as one mesh per moving part (28 draw calls), a

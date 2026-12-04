@@ -17,8 +17,8 @@ extends Node3D
 ##
 ## | part              | colour (sRGB)        | size                         |
 ## |-------------------|----------------------|------------------------------|
-## | coat (ginger)     | 0.72 0.46 0.26       | torso r 0.104, length 0.56   |
-## | saddle (wiry back)| 0.55 0.33 0.18       | over the back, rough tufts   |
+## | coat (ginger)     | 0.68 0.45 0.29       | torso r 0.104, length 0.56   |
+## | saddle (wiry back)| 0.50 0.32 0.20       | over the back, rough tufts   |
 ## | chest, muzzle     | 0.93 0.80 0.62       | bib, snout, paws             |
 ## | dark ear (left)   | 0.30 0.17 0.10       | 0.17 long, two round flaps   |
 ## | ear inside        | 0.86 0.56 0.52       | shows when an ear flips      |
@@ -27,8 +27,8 @@ extends Node3D
 ## | legs              | coat, pale socks     | upper 0.17 r 0.036, lower 0.16 r 0.025 |
 ## | tail              | coat, pale tuft      | 5 joints + tuft, 0.34 long   |
 
-const C_COAT := Color(0.72, 0.46, 0.26)
-const C_SADDLE := Color(0.55, 0.33, 0.18)
+const C_COAT := Color(0.68, 0.45, 0.29)
+const C_SADDLE := Color(0.50, 0.32, 0.20)
 const C_WHITE := Color(0.93, 0.80, 0.62)
 const C_EAR_DARK := Color(0.30, 0.17, 0.10)
 const C_EAR_IN := Color(0.86, 0.56, 0.52)
@@ -310,17 +310,17 @@ func bone_pose(nm: String) -> Transform3D:
 
 func _build_shapes() -> void:
 	# torso: slim, deep chest, wiry saddle tufts along the back
-	_cap("root", 0.104, 0.56, Vector3(0, 0.375, 0.04), C_COAT, Vector3(PI * 0.5, 0, 0), Vector3(1.0, 1.0, 1.08), 12)
+	_cap("root", 0.104, 0.56, Vector3(0, 0.375, 0.04), C_COAT, Vector3(PI * 0.5, 0, 0), Vector3(1.0, 1.0, 1.08), 10)
 	_cap("root", 0.085, 0.4, Vector3(0, 0.42, 0.06), C_SADDLE, Vector3(PI * 0.5, 0, 0), Vector3(1.15, 0.72, 1))
-	for i in 5:
-		_sph("root", 0.026, Vector3((i % 2) * 0.026 - 0.013, 0.462 - absf(i - 2) * 0.004, -0.12 + i * 0.085), C_SADDLE, Vector3(1.1, 0.6, 1.4), 6, 4)
+	for i in 4:
+		_sph("root", 0.027, Vector3((i % 2) * 0.026 - 0.013, 0.462 - absf(i - 1.5) * 0.004, -0.1 + i * 0.1), C_SADDLE, Vector3(1.1, 0.6, 1.4), 6, 4)
 	_sph("root", 0.126, Vector3(0, 0.365, -0.15), C_COAT, Vector3(0.92, 1.12, 1.1))
 	_sph("root", 0.095, Vector3(0, 0.30, -0.21), C_WHITE, Vector3(0.95, 1.15, 0.85))
 	_sph("root", 0.11, Vector3(0, 0.385, 0.22), C_COAT)
 	_cap("neck", 0.07, 0.22, Vector3(0, 0.0, -0.03), C_COAT, Vector3(-0.75, 0, 0))
 	_sph("neck", 0.05, Vector3(0, -0.035, -0.06), C_WHITE, Vector3(1, 1.2, 1))     # pale throat
 	# head: a round skull, a pale muzzle, a big black nose, scruffy cheeks
-	_sph("head", 0.106, Vector3(0, 0.0, 0.0), C_COAT, Vector3(1, 0.92, 1.0), 12, 7)
+	_sph("head", 0.106, Vector3(0, 0.0, 0.0), C_COAT, Vector3(1, 0.92, 1.0), 10, 7)
 	_cap("head", 0.044, 0.15, Vector3(0, -0.03, -0.11), C_WHITE, Vector3(PI * 0.5, 0, 0), Vector3(1.0, 1.0, 0.85))
 	_sph("head", 0.05, Vector3(0, -0.012, -0.075), C_COAT, Vector3(1.15, 0.8, 1.0), 10, 6)     # the stop of the nose
 	_sph("head", 0.023, Vector3(0, -0.006, -0.188), C_NOSE, Vector3(1.3, 0.95, 0.9), 8, 5)
@@ -349,8 +349,10 @@ func _build_shapes() -> void:
 		var h := "hip%d" % i
 		var k := "knee%d" % i
 		_cap(h, 0.036, 0.2, Vector3(0, -0.085, 0), C_COAT, Vector3.ZERO, Vector3.ONE, 8)
+		_sph(h, 0.045, Vector3(0, 0.0, 0), C_COAT, Vector3(1, 1.1, 1.1), 6, 4)       # shoulder or hip ball
 		if i >= 2:
 			_sph(h, 0.062, Vector3(0, -0.04, 0.01), C_COAT, Vector3(0.8, 1.2, 1.2))   # haunch
+		_sph(k, 0.03, Vector3.ZERO, C_COAT if i >= 2 else C_WHITE, Vector3.ONE, 6, 3)  # the knee: no gap
 		_cap(k, 0.025, 0.18, Vector3(0, -0.08, 0), C_WHITE if i < 2 else C_COAT, Vector3.ZERO, Vector3.ONE, 6)
 		_sph(k, 0.038, Vector3(0, -0.16, -0.025), C_WHITE, Vector3(1, 0.6, 1.35), 6, 4)
 	# tail: five joints, scruffy, a pale tuft at the tip
