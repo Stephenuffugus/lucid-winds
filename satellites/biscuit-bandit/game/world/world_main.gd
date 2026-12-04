@@ -187,7 +187,7 @@ func _switch(id: String) -> void:
 		_dress(id, node)
 	if not fresh:
 		# the bridge answers for the place in view again (each place registers in _bridge)
-		if node.has_method("_bridge"):
+		if node.has_method("_bridge") and node.get_method_argument_count("_bridge") == 0:
 			node.call("_bridge")
 		var cams := node.find_children("*", "Camera3D", true, false)
 		for c in cams:
