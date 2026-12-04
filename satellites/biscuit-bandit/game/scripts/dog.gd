@@ -445,6 +445,7 @@ func _physics_process(dt: float) -> void:
 	_check_gap_bump(target_speed, real, dt)
 	_greet_tick(dt)
 	_give_tick(dt)
+	_nose_tick(dt)
 	# the quiet walk: a part-way stick, on the ground, at a walk
 	sneaking = is_on_floor() and not sprinting and not auto_sprint and m > 0.05 and (m < QUIET_STICK or walk_input) and real <= WALK + 0.15
 	if mood.scrabble_t > 0.0 or mood.skid_t > 0.0:
@@ -563,6 +564,10 @@ func _feel(dt: float) -> void:
 		channels["eye_happy"] = maxf(float(channels.get("eye_happy", 0.0)), 0.3 * tug_w)
 		if tugging:
 			channels["look"] = tug_at
+	if nose_w > 0.0:
+		channels = channels.duplicate()
+		channels["nose"] = nose_w
+		channels["look"] = nose_at
 	if give_w > 0.0:
 		# give: sitting tall, nose up to them, the tail sweeping, a hopeful face
 		channels = channels.duplicate()
@@ -764,7 +769,7 @@ func act() -> void:
 		drop()
 	elif target:
 		grab(target)
-	else:
+	elif not try_nose():
 		try_paws_up()
 
 ## Paws up (4 Dec evening). At a table or a counter edge (PAWS_MIN to PAWS_MAX
@@ -1081,6 +1086,89 @@ func _tug_step(dt: float) -> void:
 	ground_speed = Vector2(velocity.x, velocity.z).length()
 	speed = 0.0
 
+## Nose (brief 79; M9 and M7 the latch, the baker's bell, a cat flap, a gate).
+## The story names the things she can push: dog.add_nose_target(id, point) (and
+## remove_nose_target(id)). Grab with nothing to take in reach, and such a point
+## within NOSE_R ahead of her (and 0 to 1 m up): she turns to it and gives it a
+## push with her nose; at the touch the signal nosed(id, point) fires (the thing
+## answers: the story opens the latch, rings the bell) and she looks pleased with
+## herself (head up, tail high, proud). dog.nose(point, id) does the same when
+## the story calls it. Channel nose (0..1, the push), state nosed (the last id),
+## noses (how many). False if nothing is in reach.
+const NOSE_R := 0.85
+const NOSE_T := 0.6
+signal nosed(id: String, at: Vector3)
+var nose_targets := {}
+var nose_t := -1.0
+var nose_w := 0.0
+var nose_at := Vector3.ZERO
+var nose_id := ""
+var last_nosed := ""
+var noses := 0
+var _nose_hit := false
+
+func add_nose_target(id: String, point: Vector3) -> void:
+	nose_targets[id] = point
+
+func remove_nose_target(id: String) -> void:
+	nose_targets.erase(id)
+
+func _nose_ok(point: Vector3) -> bool:
+	var d := point - global_position
+	var h := d.y
+	d.y = 0.0
+	if d.length() > NOSE_R or h < -0.05 or h > 1.0:
+		return false
+	return d.length() < 0.2 or forward().dot(d.normalized()) > 0.35
+
+func nose(point: Vector3, id := "") -> bool:
+	if carrying != null or not is_on_floor() or guilty_t > 0.0 or paws_t >= 0.0 or hop_t >= 0.0 or tugging or nose_t >= 0.0:
+		return false
+	if not _nose_ok(point):
+		return false
+	nose_at = point
+	nose_id = id
+	nose_t = 0.0
+	_nose_hit = false
+	sitting = false
+	return true
+
+func try_nose() -> bool:
+	var best := ""
+	var bd := 99.0
+	for id in nose_targets:
+		var p: Vector3 = nose_targets[id]
+		if _nose_ok(p):
+			var d := Vector2(p.x - global_position.x, p.z - global_position.z).length()
+			if d < bd:
+				bd = d
+				best = id
+	if best == "":
+		return false
+	return nose(nose_targets[best], best)
+
+func _nose_tick(dt: float) -> void:
+	if nose_t >= 0.0:
+		nose_t += dt
+		var d := nose_at - global_position
+		if Vector2(d.x, d.z).length() > 0.05:
+			var want := atan2(-d.x, -d.z)
+			heading += clampf(wrapf(want - heading, -PI, PI), -5.0 * dt, 5.0 * dt)
+			rotation.y = heading
+		# in fast, a touch, back slower
+		nose_w = clampf(nose_t / 0.22, 0.0, 1.0) if nose_t < 0.3 else clampf(1.0 - (nose_t - 0.3) / 0.3, 0.0, 1.0)
+		if nose_t >= 0.24 and not _nose_hit:
+			_nose_hit = true
+			noses += 1
+			last_nosed = nose_id
+			sound.emit("nose")
+			nosed.emit(nose_id, nose_at)
+			happy_t = maxf(happy_t, 1.8)
+			mood.set_mood("proud", 1.0, 1.8)
+		if nose_t >= NOSE_T:
+			nose_t = -1.0
+			nose_w = 0.0
+
 ## Paws up toward a point (asked by the STORY lane: the plate's lunch need not be
 ## an Item, and a table may be solid to the dog higher than it looks). She puts
 ## her paws on the edge between her and `at`, as high as `at` (less 3 cm), and
@@ -1299,6 +1387,7 @@ func snapshot() -> Dictionary:
 		"paws_up": snappedf(paws_w, 0.01), "paws_took": paws_took, "paws_count": paws_count,
 		"hello": snappedf(hello_w, 0.01), "bow": snappedf(bow_w, 0.01),
 		"give": snappedf(give_w, 0.01), "giving": giving(), "gives": gives,
+		"nose": snappedf(nose_w, 0.01), "nosed": last_nosed, "noses": noses,
 		"tugging": tugging, "tug_force": snappedf(tug_force, 0.01), "tug_shakes": tug_shakes, "tumbles": tumbles, "tumble": snappedf(tumble_w, 0.01),
 		"body_tris": body.get("tris") if body.get("tris") != null else -1,
 	}

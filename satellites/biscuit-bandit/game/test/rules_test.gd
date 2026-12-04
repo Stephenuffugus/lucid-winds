@@ -23,7 +23,7 @@ func _ready() -> void:
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
-		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug"]
+		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -73,6 +73,7 @@ func _ready() -> void:
 			"camera_handback": r = await case_camera_handback()
 			"give": r = await case_give()
 			"tug": r = await case_tug()
+			"nose": r = await case_nose()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -1770,3 +1771,33 @@ func case_tug() -> Dictionary:
 	return {"pass": ok, "carry_refused": carry_refused, "tug": c.get("tug", 0.0), "facing": snappedf(facing, 0.01), "force_calm": snappedf(calm_force, 0.01),
 		"force_pulling": snappedf(hard_force, 0.01), "drift": snappedf(drift, 0.01), "body_pitch": snappedf(pitch_min, 0.01), "shake_bursts": shakes,
 		"grab_lets_go": let_go, "tumble": snappedf(tmax, 0.01), "eye_wide": snappedf(wide, 0.01), "tumbled_back": snappedf(back, 0.01), "tumbles": g.dog.tumbles}
+
+## Brief 79, Nose: a latch 0.6 m ahead, 0.45 m up, named by the story. Grab with
+## nothing in reach: she pushes it with her nose (channel nose reaches 0.9, her
+## head moves toward it), the signal nosed("latch") fires once, and she is proud.
+## A bell BEHIND her is not nosed by Grab; dog.nose() on a point 2 m off is refused.
+func case_nose() -> Dictionary:
+	var fl := _far_floor()
+	await place(Vector3(0, -49.98, 0), 0.0)
+	var latch: Vector3 = g.dog.global_position + Vector3(0.1, 0.45, -0.6)
+	g.dog.add_nose_target("latch", latch)
+	g.dog.add_nose_target("bell", g.dog.global_position + Vector3(0, 0.5, 0.7))
+	var heard := []
+	g.dog.nosed.connect(func(id, at): heard.append(id))
+	var h0: Vector3 = g.dog.body.head.global_position
+	await press("grab")
+	var peak := 0.0
+	var closest := 9.0
+	for i in 40:
+		await frames(1)
+		peak = maxf(peak, float(chn().get("nose", 0.0)))
+		closest = minf(closest, g.dog.body.head.global_position.distance_to(latch))
+	var proud: bool = g.dog.mood.mood_name() == "proud"
+	await frames(30)
+	g.dog.remove_nose_target("latch")
+	await press("grab")
+	await frames(40)
+	var far_refused: bool = not g.dog.nose(g.dog.global_position + Vector3(0, 0.4, -2.0))
+	fl.queue_free()
+	var ok: bool = peak >= 0.9 and heard == ["latch"] and proud and far_refused and closest < h0.distance_to(latch) - 0.08 and g.dog.noses == 1
+	return {"pass": ok, "nose_peak": snappedf(peak, 0.01), "heard": heard, "proud": proud, "head_closer_by": snappedf(h0.distance_to(latch) - closest, 0.001), "far_refused": far_refused, "noses": g.dog.noses}

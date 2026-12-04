@@ -1116,6 +1116,7 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	root_pos.y += dig * 0.03
 	root_pos.y -= 0.04 * sneak
 	root_pos.y += 0.02 * clampf(_c("give"), 0.0, 1.0) * sit_e
+	root_pos.z -= 0.05 * clampf(_c("nose"), 0.0, 1.0)
 	var root_rot := Vector3(pitch + sit_e * 0.42 + 0.08 * clampf(_c("give"), 0.0, 1.0) * sit_e - guilty_w * 0.06 - lie * 0.06 + tuck * 0.12 - dig * 0.2, ry, rz)
 	# paws up at an edge (channels paws_up 0..1, paws_h the edge's height over her
 	# paws): she rears onto her hind legs, the hind feet step in under her, front
@@ -1263,6 +1264,12 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		greet_off += Vector3(0, 0, 0.03 * tpull) * tg
 	if tb > 0.0:
 		hx += 0.25 * tb
+	# nose (channel nose): a quick push of the nose forward into the thing; the
+	# body leans in behind it
+	var nw := clampf(_c("nose"), 0.0, 1.0)
+	if nw > 0.0:
+		greet_off += Vector3(0, -0.01, -0.13) * nw
+		hx += 0.08 * nw
 	# give: the nose comes up to them (the thing held up), a little forward
 	if gv > 0.0:
 		hx += 0.12 * gv
