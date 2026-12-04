@@ -220,6 +220,12 @@ func _physics_process(dt: float) -> void:
 	_blob()
 
 func _process(dt: float) -> void:
+	if run_mode == "census":
+		stream.update(dog.global_position)
+		if stream.settled() and Engine.get_process_frames() > 5:
+			print("CENSUS " + JSON.stringify(census()))
+			get_tree().quit()
+		return
 	if run_mode == "measure" or run_mode == "real":
 		_run(dt)
 	else:
@@ -309,6 +315,32 @@ func _run_done() -> void:
 	else:
 		print("TOWNRUN " + js)
 		get_tree().quit()
+
+## Triangles of everything shown, by owner (no culling: an upper bound of one pass).
+func census() -> Dictionary:
+	var out := {}
+	for m in find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if not mi.is_visible_in_tree() or mi.mesh == null:
+			continue
+		var path_parts := str(mi.get_path()).split("/")
+		var owner_name: String = path_parts[3] if path_parts.size() > 3 else str(mi.name)
+		if owner_name.begins_with("B"):
+			owner_name = owner_name.split("_")[2] if owner_name.split("_").size() > 2 else owner_name
+		if owner_name.begins_with("Sky_"):
+			owner_name = "skyline"
+		var tris := 0
+		for si in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(si)
+			var ix = arr[Mesh.ARRAY_INDEX]
+			tris += (ix as PackedInt32Array).size() / 3 if ix != null and (ix as PackedInt32Array).size() > 0 else (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+		if not out.has(owner_name):
+			out[owner_name] = [0, 0, 0]
+		out[owner_name][0] += 1
+		out[owner_name][1] += tris
+		if mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			out[owner_name][2] += tris
+	return out
 
 # ---------------------------------------------------------------- pictures
 func _bridge() -> void:

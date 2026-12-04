@@ -29,6 +29,7 @@ var first_whole_frame := -1
 var ring1_frame := -1
 var frames := 0
 var slow: Array = []             # steps over 30 ms: [level, kind, piece index (past the end = the finish), ms]
+var tris_of := {}                # level_kind -> triangles of one block
 var step_max := {}               # the longest single step (one piece, or a finish) per level
 
 func setup(d: TownData, h: Node3D) -> void:
@@ -62,8 +63,8 @@ func update(p: Vector3) -> int:
 			(jb.pieces[jb.k] as Callable).call()
 			jb.k += 1
 		else:
+			jobs.pop_front()          # first: a finish may put new jobs at the front
 			_finish(jb)
-			jobs.pop_front()
 		var step_us := Time.get_ticks_usec() - p0
 		jb.us += step_us
 		var tag: String = "plan_sky" if jb.lod == 9 else ("sky" if jb.lod == 10 else ["whole", "shell", "far"][jb.lod])
@@ -166,6 +167,11 @@ func _finish(jb: Dictionary) -> void:
 	var b: Dictionary = jb.b
 	var g: TownGeo = jb.g
 	var root: Node3D = jb.root
+	var tris := 0
+	for key in g.chunks:
+		tris += (g.chunks[key][3] as PackedInt32Array).size() / 3
+	var tk: String = ["whole", "shell", "far"][lod] + "_" + str(b.kind)
+	tris_of[tk] = maxi(int(tris_of.get(tk, 0)), tris)
 	match lod:
 		TownKinds.FAR:
 			b.far = g.soup(b.at)
@@ -318,7 +324,7 @@ func stats() -> Dictionary:
 	sorted_us.sort()
 	var p99: int = sorted_us[int(sorted_us.size() * 0.99)] if sorted_us.size() > 0 else 0
 	var out := {"max_us": max_us, "max_at": max_at, "p99_us": p99, "frames": frames,
-		"first_whole_frame": first_whole_frame, "ring1_frame": ring1_frame, "drop_max_us": _mx(drops_us), "step_max": step_max, "slow": slow}
+		"first_whole_frame": first_whole_frame, "ring1_frame": ring1_frame, "drop_max_us": _mx(drops_us), "step_max": step_max, "slow": slow, "tris_of": tris_of}
 	for k in built:
 		var a: Array = built[k]
 		out[k + "_n"] = a.size()
