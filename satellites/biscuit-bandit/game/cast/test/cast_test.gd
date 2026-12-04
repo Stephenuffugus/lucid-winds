@@ -34,7 +34,7 @@ func _ready() -> void:
 		if a.begins_with("--only="):
 			only = a.substr(7).split(",")
 	var cases := ["cat_cost", "cat_channels", "cat_acts", "cat_poses", "cat_gait", "cat_coats", "cat_reads",
-		"person_cost", "person_channels", "person_acts", "person_poses", "person_gait", "face_reads", "scruffy_dog", "crowd"]
+		"person_cost", "person_channels", "person_acts", "person_poses", "person_gait", "face_reads", "scruffy_dog", "story_modes", "crowd"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -496,3 +496,20 @@ func _case_scruffy_dog() -> Dictionary:
 		"tris": d.tris, "ginger_share": snappedf(share, 0.001), "scale": d.scale.x, "ear_moved": ear_moved, "tail_moved": tail_moved, "meshes": meshes}
 	d.queue_free()
 	return r
+
+## Every mode of the STORY lane's cat maps onto the body, and the body shows it.
+func _case_story_modes() -> Dictionary:
+	var c := _cat()
+	var want := {"wall": ["loaf", ""], "puff": ["stand", "arch"], "flee": ["stand", ""], "away": ["stand", ""], "back": ["stand", "jump_down"],
+		"down": ["stand", "jump_down"], "rub": ["stand", "rub"], "follow": ["stand", ""], "to_step": ["stand", ""], "call": ["sit", "call"],
+		"fussed": ["sit", "purr"], "home": ["stand", ""], "up": ["stand", "jump_up"], "to_fish": ["stand", ""], "eat": ["crouch", ""]}
+	var bad := []
+	for m in want:
+		c.stop_act()
+		c.story_mode(m)
+		_run(c, 2)
+		var w: Array = want[m]
+		if c.pose_name != w[0] or (w[1] != "" and c.acting() != w[1]):
+			bad.append(m)
+	c.queue_free()
+	return {"pass": bad.is_empty(), "modes": want.size(), "bad": bad}

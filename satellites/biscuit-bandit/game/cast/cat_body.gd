@@ -782,6 +782,40 @@ func _legs(g: String, duty: float, stride: float, lift: float, offs: Array, movi
 			var pp := pitch_of("pelvis")
 			pose(b2, Vector3(foot_pitch - pp - float(r[0]) - float(r[1]), 0, 0))
 
+## The STORY lane's cat modes (story_cat.gd), mapped onto this body: call it
+## every tick with the cat's `mode`; it acts only when the mode changes. For
+## "hop" give the rise (hop_b.y - hop_a.y): up is a jump up, down a jump down.
+var story_last := ""
+func story_mode(m: String, rise := 0.0) -> void:
+	if m == story_last:
+		return
+	story_last = m
+	match m:
+		"wall":
+			set_pose("loaf"); set_mood("calm")
+		"puff":
+			set_pose("stand"); act("arch")
+		"flee", "away", "home":
+			set_pose("stand"); set_mood("scared")
+		"back", "down":
+			set_pose("stand"); act("jump_down")
+		"up":
+			set_pose("stand"); act("jump_up")
+		"hop":
+			set_pose("stand"); act("jump_up" if rise >= 0.0 else "jump_down")
+		"rub":
+			set_pose("stand"); set_mood("friendly"); act("rub")
+		"follow", "to_step", "to_fish":
+			set_pose("stand"); set_mood("friendly")
+		"call":
+			set_pose("sit"); set_mood("friendly"); act("call")
+		"fussed":
+			set_pose("sit"); set_mood("friendly"); act("purr", 8.0)
+		"eat":
+			set_pose("crouch"); set_mood("playful")
+		_:
+			set_pose("stand")
+
 ## For tests: the channel values as the body shows them now.
 func shown() -> Dictionary:
 	return sm.duplicate()

@@ -65,6 +65,10 @@ the rest on blobs.
 **How big it reads** (rule `cat_reads`, a lens like the chase camera's at 844 x 390): 27 px tall at 6 m, 78 px at
 2 m, standing and facing the lens. The dog is about 1.5 times its height.
 
+**One line for the STORY lane:** every tick, `body.story_mode(mode, hop_b.y - hop_a.y)` maps the cat's own modes
+(wall, puff, flee, away, back, down, up, hop, rub, follow, to_step, call, fussed, home, to_fish, eat) onto the
+body (rule `story_modes`); it acts only when the mode changes. Call `body.act("call")` again at each extra call.
+
 **For `story_cat.gd` (STORY lane, its file, its call):** keep `cat` (the node it moves) and put the body under it
 instead of `model` and `tail`: `body = CastCat.new(0); cat.add_child(body)`. Then, by mode: `wall` →
 `set_pose("loaf")` (or `"sit"`), `puff` → `act("arch")`, `flee`/`away` → `act("bolt")`, `down`/`up` →
