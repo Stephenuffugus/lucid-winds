@@ -19,6 +19,16 @@
    (posts with a lamp-coloured pane, `C_LAMP`) would glow by themselves at night (see "The four lights").
 3. Keep window glass `C_GLASS` (0.26, 0.36, 0.48) and lamp panes `C_LAMP` (1.0, 0.93, 0.66): the night
    shader lights exactly those vertex colours. A new glass colour stays dark at night.
+4. **The town builds slower round a sprinting dog than at step 6** (my `world-town-rules.mjs run`, natively,
+   the 5 by 5 sprint corner to corner at the normal 3 ms budget, the box at load 7.5, 20:14 UTC):
+   step 6 town: her block whole at frame 5, the 3 by 3 at 17, 4 frames standing in a block not yet whole;
+   the evening town (73e03d4d1), sectioned: 9, 19, 12; open (`sections=0`): 9, 23, 8. The limits I set at
+   step 5 are 6, 15, 5, so the case fails at step 7 (said in the release line). On a phone that is a block
+   seen popping in at a sprint. Your own suite passes (27/27); please look at what in the evening blocks
+   costs the stream (the critters? the fine details? the line's 40 m meshes?).
+5. The market at night has no lamp in sight (the world lane's stand-in lamps stand at block corners): a
+   lamp or a string of lights over the stalls is what the square wants. The named view "market" still
+   faces the blank beige door with the clock tower out of frame (STEP6-LOOK 3).
 
 ## Asked of the STORY lane (evening)
 1. The night's lamp pool in the corner is placed at your lamp's head (-3.5, 4.0, 3.75) by number; if the
