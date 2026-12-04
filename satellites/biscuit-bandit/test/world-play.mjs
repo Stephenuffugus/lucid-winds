@@ -75,8 +75,8 @@ try {
     const errs = logs.filter(l => /^(error|pageerror)/.test(l) || /SCRIPT ERROR|ERROR:/.test(l));
     ok(errs.length === 0, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' || ') : ''));
     log(results.filter(r => r.startsWith('FAIL')).length ? 'SOME FAILED' : 'ALL PASSED');
-    process.exit(0);
   }
+  if (PART !== 'dog') {
   // second one and second ten in the start place
   const tStart = s.t;
   s = await untilT(tStart + 1.0); await shot('t01');
@@ -124,4 +124,5 @@ try {
   const errs = logs.filter(l => /^(error|pageerror)/.test(l) || /SCRIPT ERROR|ERROR:/.test(l));
   ok(errs.length === 0, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' || ') : ''));
   log(results.filter(r => r.startsWith('FAIL')).length ? 'SOME FAILED' : 'ALL PASSED');
+  }
 } finally { await browser.close(); }
