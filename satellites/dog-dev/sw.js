@@ -3,7 +3,7 @@
 //    kept across updates, so an update downloads only the page, this file and the game's data;
 //  - this build (page, game data, privacy page, manifest, icon): network first, so a new build shows
 //    at once; the copy is used when there is no connection.
-var SHELL_VERSION = 'dog-dev-0.1.0-1ddc21bdfd';
+var SHELL_VERSION = 'dog-dev-0.1.0-7ef3087365';
 var ENGINE_CACHE = 'dog-dev-engine-4.7.2-ac7b1e67';
 var ENGINE_FILES = ['./index.wasm', './index.js', './index.audio.worklet.js', './index.audio.position.worklet.js'];
 var SHELL_FILES = ['./', './index.pck', './privacy.html', './manifest.webmanifest', './icon.svg'];
@@ -14,10 +14,12 @@ var SHELL_NAMES = SHELL_FILES.map(base).concat(['index.html']);
 
 self.addEventListener('install', function (e) {
   e.waitUntil(Promise.all([
-    caches.open(SHELL_VERSION).then(function (c) { return c.addAll(SHELL_FILES); }),
+    caches.open(SHELL_VERSION).then(function (c) {
+      return c.addAll(SHELL_FILES.map(function (f) { return new Request(f, { cache: 'no-cache' }); }));
+    }),
     caches.open(ENGINE_CACHE).then(function (c) {
       return Promise.all(ENGINE_FILES.map(function (f) {
-        return c.match(f).then(function (hit) { return hit || c.add(f); });
+        return c.match(f).then(function (hit) { return hit || c.add(new Request(f, { cache: 'no-cache' })); });
       }));
     })
   ]).then(function () { return self.skipWaiting(); }));
@@ -46,7 +48,10 @@ self.addEventListener('fetch', function (e) {
     return;
   }
   if (req.mode === 'navigate' || SHELL_NAMES.indexOf(name) >= 0) {
-    e.respondWith(fetch(req).then(function (r) {
+    // no-cache: ask the host every time (a 304 costs nothing), so a new page never meets old data
+    // that the browser kept (this host gives .pck no cache rule of its own).
+    var ask = req.mode === 'navigate' ? req : new Request(req, { cache: 'no-cache' });
+    e.respondWith(fetch(ask).then(function (r) {
       if (r.ok && req.mode !== 'navigate') {
         var copy = r.clone();
         caches.open(SHELL_VERSION).then(function (c) { c.put(req, copy); });
