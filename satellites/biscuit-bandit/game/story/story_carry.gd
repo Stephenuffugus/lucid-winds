@@ -54,7 +54,7 @@ const SAUS_TIE := Color(0.55, 0.2, 0.18)
 const SAUS_R := 0.034
 const LINK := 0.12                           # one sausage of the hanging strings
 const SIDE := 0.1                            # each string hangs from this far either side of the middle
-var links: Array[MeshInstance3D] = []        # [side][k] flattened: side 0 = links 0..2, side 1 = 3..5
+var links: MultiMeshInstance3D = null       # the six hanging sausages: ONE draw call (side 0 = 0..2, side 1 = 3..5)
 var lp: Array[Vector3] = []                  # each string's points: 4 per side (0 is the knot at her mouth)
 var lq: Array[Vector3] = []
 var _ground_t := 0.0
@@ -66,26 +66,27 @@ func _ready() -> void:
 		rb.freeze = true
 	if street_kind == "lunch":
 		var tmp := StreetGeo.baked(_link_shape)
-		var mesh: Mesh = tmp.mesh
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = tmp.mesh
+		mm.instance_count = 6
 		tmp.free()
-		for i in 6:
-			var mi := MeshInstance3D.new()
-			mi.mesh = mesh
-			mi.material_override = StreetGeo.shared_mat()
-			mi.top_level = true
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(mi)
-			links.append(mi)
+		links = MultiMeshInstance3D.new()
+		links.multimesh = mm
+		links.top_level = true
+		links.material_override = StreetGeo.shared_mat()
+		links.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		links.custom_aabb = AABB(Vector3(-500, -50, -500), Vector3(1000, 100, 1000))
+		add_child(links)
 		for i in 8:
 			lp.append(Vector3.ZERO)
 			lq.append(Vector3.ZERO)
 		_lay_home()
 
 func _link_shape(g: StreetGeo) -> void:
-	g.cyl(SAUS_R, LINK - 0.03, Vector3.ZERO, SAUS, -1.0, 8)
+	g.cyl(SAUS_R, LINK - 0.03, Vector3.ZERO, SAUS, -1.0, 6)
 	for sy in [-0.5, 0.5]:
-		g.sphere(SAUS_R, Vector3(0, sy * (LINK - 0.03), 0), SAUS, Vector3.ONE, 8, 3)
-	g.sphere(0.011, Vector3(0, LINK * 0.5, 0), SAUS_TIE, Vector3.ONE, 4, 2)
+		g.sphere(SAUS_R, Vector3(0, sy * (LINK - 0.03), 0), SAUS, Vector3.ONE, 6, 2)
 
 ## Coiled on her plate: the two strings curl round the middle one in an S.
 const COIL := [Vector3(-0.1, 0, 0), Vector3(-0.13, 0, 0.11), Vector3(-0.03, 0, 0.17), Vector3(0.08, 0, 0.13)]
@@ -101,11 +102,10 @@ func _lay_home() -> void:
 			lq[side * 4 + k] = lp[side * 4 + k]
 
 func _process(dt: float) -> void:
-	if street_kind != "lunch" or links.is_empty():
+	if street_kind != "lunch" or links == null:
 		return
 	var show := vis.is_visible_in_tree()
-	for mi in links:
-		mi.visible = show
+	links.visible = show
 	if not show:
 		return
 	var b := vis.global_transform.basis.orthonormalized()
@@ -166,7 +166,7 @@ func _place_links(b: Basis) -> void:
 			var yn := y.normalized()
 			var xn := yn.cross(b.z if absf(yn.dot(b.z)) < 0.9 else b.x).normalized()
 			var zn := xn.cross(yn).normalized()
-			links[side * 3 + k].global_transform = Transform3D(Basis(xn, yn, zn), (a + c) * 0.5)
+			links.multimesh.set_instance_transform(side * 3 + k, Transform3D(Basis(xn, yn, zn), (a + c) * 0.5))
 
 ## The plate's food: the mouth reaches it where it is (no lift for floor things).
 func grab_point() -> Vector3:

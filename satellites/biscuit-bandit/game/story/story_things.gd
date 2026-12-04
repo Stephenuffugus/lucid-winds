@@ -38,8 +38,9 @@ var counts := {"dig": 0, "carrot": 0, "drink": 0, "bell": 0}
 
 func build() -> void:
 	reset_after = 40.0
-	# the vegetable box: carrot tops in a row, two cabbages (it was a box of flowers)
-	add_child(StreetGeo.baked(func(g: StreetGeo):
+	# the vegetable box: carrot tops in a row, two cabbages (it was a box of flowers); it stands in
+	# the passage's shade against the wall, so it casts no shadow of its own (the budget)
+	var veg := StreetGeo.baked(func(g: StreetGeo):
 		g.box(VEG_SIZE, VEG + Vector3(0, VEG_SIZE.y * 0.5, 0), Color(0.45, 0.32, 0.22))
 		g.box(Vector3(VEG_SIZE.x - 0.06, 0.03, VEG_SIZE.z - 0.06), VEG + Vector3(0, VEG_SIZE.y - 0.01, 0), Color(0.3, 0.22, 0.15), false)
 		for k in 5:
@@ -48,7 +49,9 @@ func build() -> void:
 				g.cyl(0.006, 0.2, p + Vector3(sin(a * 2.1) * 0.03, 0.1, cos(a * 2.1) * 0.03), Color(0.35, 0.62, 0.25), 0.012, 4, "", Basis(Vector3(cos(a * 2.1), 0, sin(a * 2.1)), 0.35))
 			g.sphere(0.022, p + Vector3(0, 0.01, 0), Color(0.95, 0.5, 0.15), Vector3(1, 0.6, 1), 5, 2)
 		for z in [-0.5, 0.48]:
-			g.sphere(0.12, VEG + Vector3(0, VEG_SIZE.y + 0.08, z), Color(0.45, 0.62, 0.38), Vector3(1, 0.85, 1), 7, 3)))
+			g.sphere(0.12, VEG + Vector3(0, VEG_SIZE.y + 0.08, z), Color(0.45, 0.62, 0.38), Vector3(1, 0.85, 1), 7, 3))
+	veg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(veg)
 	# the watering can (its own node, so it can tip), and the puddle it leaves
 	can = Node3D.new()
 	can.position = CAN

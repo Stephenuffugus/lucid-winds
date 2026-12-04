@@ -208,6 +208,27 @@ func _cottage() -> void:
 	g.default_group = ""
 	g.box(Vector3(0.6, 1.4, 0.6), Vector3(-3.0, H + 1.6, -6.6), C_BRICK)
 	g.cyl(0.08, 0.3, Vector3(-3.1, H + 2.45, -6.6), C_POT, -1.0, 6)
+	# cream quoins up her corners and a band under the eaves, a hanging basket by the side
+	# window: the pink wall seen close from the passage was one flat colour
+	g.default_group = "deco"
+	for c in [Vector2(x1, z1), Vector2(x1, z0), Vector2(x0, z1), Vector2(x0, z0)]:
+		var sx := 1.0 if c.x > 0.0 else -1.0
+		var sz := 1.0 if c.y > -6.5 else -1.0
+		for k in 8:
+			var long := 0.32 if k % 2 == 0 else 0.2
+			var y := 0.5 + k * 0.27
+			g.box(Vector3(0.03, 0.22, long), Vector3(c.x + sx * 0.015, y, c.y - sz * long * 0.5), C_CREAM.darkened(0.08), false)
+			g.box(Vector3(long, 0.22, 0.03), Vector3(c.x - sx * long * 0.5, y, c.y + sz * 0.015), C_CREAM.darkened(0.08), false)
+	g.box(Vector3(0.03, 0.1, z1 - z0), Vector3(x1 + 0.02, H - 0.12, (z0 + z1) * 0.5), C_CREAM.darkened(0.05), false)
+	g.box(Vector3(x1 - x0, 0.1, 0.03), Vector3((x0 + x1) * 0.5, H - 0.12, z1 + 0.02), C_CREAM.darkened(0.05), false)
+	var hb := Vector3(x1 + 0.28, 1.75, WIN_Z.y + 0.45)
+	g.box(Vector3(0.3, 0.03, 0.03), Vector3(x1 + 0.15, 2.05, hb.z), C_METAL, false)
+	g.cyl(0.005, 0.25, hb + Vector3(0, 0.18, 0), C_METAL, -1.0, 3)
+	g.sphere(0.2, hb, Color(0.3, 0.5, 0.26), Vector3(1, 0.7, 1), 7, 3)
+	for k in 6:
+		var a := k * TAU / 6.0
+		g.sphere(0.05, hb + Vector3(cos(a) * 0.17, 0.06 - (k % 2) * 0.12, sin(a) * 0.17), [Color(0.95, 0.85, 0.3), Color(0.6, 0.4, 0.85), Color(0.98, 0.98, 0.95)][k % 3], Vector3.ONE, 5, 3)
+	g.default_group = ""
 	# the dark foot all round (a tarred plinth), so the pink sits on the ground and never floats
 	var F := 0.38
 	for seg in [[x0, DOOR_X.x], [DOOR_X.y, x1]]:
@@ -689,12 +710,16 @@ func _far() -> void:
 	for i in 10:
 		var a := i / 10.0 * TAU
 		var p := Vector3(cos(a) * 34.0 + 2.0, 0, sin(a) * 30.0)
-		_far_tree(p, rng, 1.3)
+		# far trees as cheap shapes (a 5-sided crown, a 4-sided trunk): 25 m off nobody counts the sides
+		var th := rng.randf_range(3.5, 5.5) * 1.3
+		g.cyl(0.32, th, p + Vector3(0, th * 0.5, 0), Color(0.4, 0.32, 0.25), 0.23, 4)
+		var cr := rng.randf_range(2.0, 2.8) * 1.3
+		g.sphere(cr, p + Vector3(0, th + 1.5, 0), Color(0.32, 0.5, 0.3).lerp(C_FAR, 0.2), Vector3(1, 0.9, 1), 5, 3)
 	g.box(Vector3(3.0, 12.0, 3.0), Vector3(-26.0, 6.0, -26.0), Color(0.66, 0.62, 0.58))
 	g.cyl(2.0, 7.0, Vector3(-26.0, 15.5, -26.0), C_SLATE, 0.0, 6)
 	for i in 6:
 		var a := i / 6.0 * TAU + 0.4
-		g.sphere(22.0, Vector3(cos(a) * 95.0, -15.0, sin(a) * 95.0), Color(0.36, 0.52, 0.32).lerp(C_FAR, 0.12), Vector3(1.6, 1.0, 1.0), 10, 4)
+		g.sphere(22.0, Vector3(cos(a) * 95.0, -15.0, sin(a) * 95.0), Color(0.36, 0.52, 0.32).lerp(C_FAR, 0.12), Vector3(1.6, 1.0, 1.0), 8, 3)
 	# the road's far ends: it bends away behind a house whose side closes the view, as in the town
 	for side in [-1.0, 1.0]:
 		var ex: float = 33.0 * side + (2.0 if side > 0 else 0.0)
