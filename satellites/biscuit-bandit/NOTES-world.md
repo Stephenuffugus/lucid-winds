@@ -245,7 +245,18 @@ mixed with old data. `sw.js` is `no-store` there: an update is seen at the next 
 - The box ran at load 8 to 9.5 this hour: the headless page closed itself twice mid-run; a first frame
   took 11 to 21 s.
 
-## Step 7 (the 20:45 take; filled in as it goes)
+## Step 7 (released 20:52 UTC, `biscuit-web-dec04` 0f886d481, from biscuit-world-dec04 155692dc5)
+- At the 20:45 cut: merged `biscuit-dec04` 093de8d38 (the dog: a round ginger tail, feathered thighs,
+  shorter legs, one smooth body, the four verbs), `biscuit-town-dec04` eab8d0dff (two sections, two
+  funnels through the viaduct) and `biscuit-story-dec04` 860e71933 (the old lady's corner, "Her lunch").
+  One conflict, the paw prints (below), fixed by script. Nothing left out.
+- Rules on the merged tree: room 38/38, hero 38/39 (`paws_up`, the painted body), street 15/15, sniff
+  11/11, town 27/27, story 20/20, world-town 12/15 (the three `run` cases; asked of the TOWN lane, 4).
+- In the drawer: Street, Town, Her lunch, Kitchen, Garden, Meet the dog; Light (four); Dog (two); Numbers.
+- Sizes: data file 1,738,788 B; first visit 11.8 MB packed / 41.6 MB not; an update 1.70 MB. DRY green.
+- The deploy wrapper found main at 7858cff5c (step 5): step 6 was never deployed; step 7 is an update.
+
+### Before the take
 - Trial merges at 18:55 and 20:05 (not committed): no conflict at 18:55; at 20:05 ONE, in
   `game/street/street_ui.gd _draw_goals`: the TOWN lane took the dark bar away from behind the paw prints
   (a soft shadow under each paw) and put them back at the top middle; the WORLD lane had moved them top
