@@ -23,7 +23,7 @@ DONE (a commit each):
   of her muzzle (verlet, pushed outward so they show beside her head from behind), coiled on the plate.
 - 5 THE GLANCE: the first time EVER the cat calls her out, 2 s of a camera in at her front window as she
   gets up and leaves her table, then back; kept in the save (`glance_seen`), never again; no words.
-- 6 THE OLD LADY: a warm lamp over her table (her face lit; no draw call), the opening look's second key in
+- 6 THE OLD LADY: a warm glow in her own material (her face lit; a real lamp cost 30 draw calls, removed), the opening look's second key in
   at the window close; at her table a 9 s round: looks out 2.6 s (sits up, turns a little), a bite, looks
   down, a sip, looks down; she sees her garden ONLY while looking out (`watching()`); her laugh is in her
   shoulders. Still never chases.

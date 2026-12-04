@@ -83,6 +83,7 @@ func _ready() -> void:
 	lady.config("old_lady", LADY_COLS, [], CornerWorld.CHAIR, -PI * 0.5)
 	add_child(lady)
 	people.append(lady)
+	_lady_glow.call_deferred()
 	lunch = _spawn_story("lunch", Transform3D(Basis(Vector3.UP, 0.3), CornerWorld.PLATE + Vector3(0, 0.05, 0)))
 	wool = _spawn_story("wool", Transform3D(Basis(), CornerWorld.WOOL + Vector3(0, 0.07, 0)))
 	glove = _spawn_story("glove", Transform3D(Basis(Vector3.UP, 0.7), GLOVE_AT))
@@ -159,6 +160,16 @@ func _small_things() -> void:
 	add_child(line)
 	add_reactor(line)
 
+## Her own warm light: her figure's material with a soft warm emission, as if lit by her lamp.
+func _lady_glow() -> void:
+	var m := StreetGeo.shared_mat().duplicate() as StandardMaterial3D
+	m.emission_enabled = true
+	m.emission = Color(0.3, 0.24, 0.18)
+	m.emission_energy_multiplier = 1.0
+	for n in lady.model.find_children("*", "MeshInstance3D", true, false):
+		if (n as MeshInstance3D).material_override == StreetGeo.shared_mat():
+			(n as MeshInstance3D).material_override = m
+
 func spawn_thing(k: String, xf: Transform3D) -> StoryCarry:
 	return _spawn_story(k, xf)
 
@@ -203,15 +214,9 @@ func _env() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 18.0
 	add_child(sun)
-	# a warm lamp over her table: her face and her lunch lit (it was in shade); no shadow, no draw call
-	var lamp := OmniLight3D.new()
-	lamp.name = "HerLamp"
-	lamp.position = Vector3(0.0, 2.2, -6.15)
-	lamp.light_color = Color(1.0, 0.84, 0.62)
-	lamp.light_energy = 1.4
-	lamp.omni_range = 3.4
-	lamp.shadow_enabled = false
-	add_child(lamp)
+	# her face lit (it was in shade): NOT a lamp (in this renderer an omni light draws every
+	# lit thing again: the paws-up view went to 82 draw calls), a warm glow in her own colours
+	# instead (_lady_glow, no draw call)
 
 func _sky_dome() -> void:
 	var sm := SphereMesh.new()
