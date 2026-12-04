@@ -586,7 +586,7 @@ func _build_shapes() -> void:
 		_sph("ear_" + s + "2", 0.051, Vector3(sx * -0.007, -0.04, 0.004), C_EAR_IN, Vector3(0.1, 0.9, 0.76), 6, 3)
 	_mark("ears_cheeks")
 	# a scruffy topknot: two soft tufts on the crown
-	_tuft("head", Vector3(0.008, 0.1, -0.02), Vector3(0.1, 0.55, -1), 0.065, 0.032, C_CROWN, C_EAR_TIP, Vector3(0, -0.45, 0), 0.45, 6, Vector3(0, 1, -0.3))
+	_tuft("head", Vector3(0.008, 0.1, -0.02), Vector3(0.1, 0.55, -1), 0.065, 0.032, C_CROWN, C_COAT, Vector3(0, -0.45, 0), 0.45, 6, Vector3(0, 1, -0.3))
 	# the lower jaw, a little beard
 	_cap("jaw", 0.028, 0.135, Vector3(0, -0.004, -0.066), C_WHITE, Vector3(PI * 0.5, 0, 0), Vector3(1.3, 0.72, 1), 10)
 	for bx in [-0.014, 0.014]:
@@ -596,11 +596,12 @@ func _build_shapes() -> void:
 	_mark("jaw_topknot")
 	# ---- fur: a pale ruff on the chest (big overlapping tufts), scruff at the
 	# neck, a darker wiry crest along the back, a fringe under the belly
-	var ruff := [[-0.42, -0.05, 0.07], [0.0, 0.0, 0.075], [0.42, -0.05, 0.07], [-0.24, -0.5, 0.065], [0.24, -0.5, 0.065]]
+	var ruff := [[-0.4, -0.08, 0.075], [0.0, -0.02, 0.08], [0.4, -0.08, 0.075], [-0.2, -0.42, 0.07], [0.2, -0.42, 0.07]]
 	for rf in ruff:
 		var sp: Array = _surf(Vector3(0, 0.35, -0.155), Vector3(0.136, 0.155, 0.145), rf[0], rf[1])
 		var nrm: Vector3 = sp[1]
-		_tuft("root", sp[0] - nrm * 0.02, nrm * 0.5 + Vector3(0, -0.85, 0), rf[2] * 1.1, 0.036, C_WHITE.lerp(C_BELLY, 0.45), C_WHITE_TIP, Vector3(0, -0.15, 0.1), 0.5, 6, nrm)
+		# lying close to the chest, overlapping, the bib's own colour: fluff, not a row of scales
+		_tuft("root", sp[0] - nrm * 0.022, nrm * 0.32 + Vector3(0, -0.9, 0), rf[2] * 1.1, 0.044, C_WHITE.lerp(C_BELLY, 0.2), C_WHITE.lerp(C_WHITE_TIP, 0.5), Vector3(0, -0.1, 0.08), 0.42, 6, nrm)
 	for sx in [-1.0, 1.0]:
 		_tuft("neck", Vector3(sx * 0.07, 0.03, 0.0), Vector3(sx * 0.8, 0.1, 0.7), 0.05, 0.026, C_COAT, C_TUFT, Vector3(0, -0.3, 0), 0.55, 5, Vector3(sx, 0.3, 0))
 	for i in 4:
