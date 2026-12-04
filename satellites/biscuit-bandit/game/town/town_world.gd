@@ -16,6 +16,7 @@ var bridge_at := Vector3.ZERO
 var lighthouse_at := Vector3.ZERO
 var base_ms := 0.0
 var line: TownLine               # the closed line between the two sections (null when sectioned is off)
+var train: TownTrain             # a short train over the viaduct now and then
 
 const C_LAND := Color(0.42, 0.5, 0.34)
 const C_ROAD2 := Color(0.2, 0.21, 0.24)
@@ -82,6 +83,9 @@ func _base(g: TownGeo) -> void:
 	_hills(g, W, E, N, Q)
 	if data.sectioned:
 		line = TownLine.build(self, data)
+		train = TownTrain.new()
+		train.setup(line, data.east_edge() + 90.0)
+		add_child.call_deferred(train)
 
 const C_QUAY_WALL := Color(0.55, 0.52, 0.47)
 

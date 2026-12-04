@@ -721,6 +721,13 @@ func view(nm: String) -> Dictionary:
 			if parts.size() > 4:
 				cam.user_pitch = float(parts[4])
 			cam.snap()
+		"train":
+			# train: from a north street 26 m short of the viaduct, a train held going over it
+			var tz := data.line_z() - TownData.LINE_HALF - 26.0
+			var tx := data.road_x(1, data.cut - 1)
+			if tw.train:
+				tw.train.hold_at(tx + 22.0)
+			return view("at:%f:%f:%f:0.25" % [tx, tz, PI])
 		"runk":
 			# runk:K  (the dog at sample K of the corner-to-corner run, facing along it)
 			var rp := data.run_path(2.0)
