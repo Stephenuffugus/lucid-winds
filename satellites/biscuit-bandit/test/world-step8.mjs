@@ -21,7 +21,8 @@ const ok = (c, m) => { results.push((c ? 'ok   ' : 'FAIL ') + m); console.log(el
 const browser = await launch();
 try {
   const extra = process.env.BB_EXTRA || '';
-  const { page, logs, firstFrameMs } = await open(browser, { width: 844, height: 390, touch: true }, `?place=${PART}${extra}`);
+  const startAt = PART === 'budgetA' ? 'street' : (PART === 'budgetB' ? 'lineup' : PART);
+  const { page, logs, firstFrameMs } = await open(browser, { width: 844, height: 390, touch: true }, `?place=${startAt}${extra}`);
   const t = await new Touch(page).init();
   const shot = async (name) => { const f = `${SHOTS}/s8-${name}.png`; await page.screenshot({ path: f }); console.log('picture', f); };
   const num = async (name) => { const p = await q(page, 'perf'); rows.push([name, p.draw_calls, p.primitives]); console.log(el() + `NUMBERS ${name} ${p.draw_calls} ${p.primitives}`); return p; };
@@ -40,6 +41,43 @@ try {
     ok(there, `"${label}" chosen by touch, entered in ${(await q(page, 'world')).switch_ms} ms`);
     return there;
   };
+  if (PART.startsWith('budget')) {
+    // numbers only: each place at second one, then a four-way sweep of the follow camera round the dog (the
+    // busiest of the four), in Midday and (outdoors) at Night. budgetA: street corner town; budgetB: home lineup kitchen garden
+    const ids = PART === 'budgetA' ? ['street', 'corner', 'town'] : ['home', 'lineup', 'kitchen', 'garden'];
+    const out = [];
+    for (const id of ids) {
+      if (late(165)) { console.log(el() + 'out of time before ' + id); break; }
+      if ((await page.evaluate('window.bbPlace')) !== id) {
+        await q(page, 'world_go', id);
+        for (let i = 0; i < 100 && (await page.evaluate('window.bbPlace')) !== id; i++) await sleep(200);
+      }
+      if (id === 'town' || id === 'home') { await q(page, 'town_budget', 60000); await frames(3); await q(page, 'town_budget', 3000); }
+      for (const l of (['street', 'corner', 'town', 'home'].includes(id) ? ['midday', 'night'] : ['midday'])) {
+        if (late(170)) break;
+        await q(page, 'world_set', { key: 'light', value: l }); await frames(2);
+        const a = await q(page, 'perf');
+        let best = [a.draw_calls, a.primitives, 'second one'];
+        for (const yo of [0.0, 1.57, 3.14, -1.57]) {
+          const r = await q(page, 'cam_shot', { yaw_off: yo, boom: 3.0, h: 1.4, look_h: 0.6 });
+          if (r && r.error) break;
+          await frames(2);
+          const b = await q(page, 'perf');
+          if (b.primitives > best[1] || b.draw_calls > best[0] + 10) best = [b.draw_calls, b.primitives, 'yaw ' + yo];
+        }
+        await q(page, 'cam_shot', null);
+        out.push([id, l, a.draw_calls, a.primitives, best[0], best[1], best[2]]);
+        console.log(el() + `BUDGET ${id} ${l} second-one ${a.draw_calls} ${a.primitives} busiest ${best[0]} ${best[1]} (${best[2]})`);
+        rows.push([id + '-' + l + '-t01', a.draw_calls, a.primitives], [id + '-' + l + '-busiest', best[0], best[1]]);
+      }
+      await q(page, 'world_set', { key: 'light', value: 'midday' });
+    }
+    console.log('BUDGETTABLE ' + JSON.stringify(out));
+    const over = rows.filter(r => r[1] > 150 || r[2] > 60000);
+    ok(over.length === 0, over.length ? 'OVER BUDGET ' + JSON.stringify(over) : 'every view under 150 draw calls and 60,000 triangles');
+    console.log(results.filter(r => r.startsWith('FAIL')).length ? 'SOME FAILED' : 'ALL PASSED');
+    process.exit(0);
+  }
   const w0 = await q(page, 'world');
   console.log('first frame', Math.round(firstFrameMs), 'ms; places', w0.places.map(p => p.id + '=' + p.name).join(' '), '; start', w0.current);
   ok(w0.current === PART, `opened in ${PART}`);
