@@ -16,6 +16,32 @@ which turned the head the wrong way (about 48 deg to its left instead of straigh
 ## Shared changes (for the morning merge)
 - None this shift. (Last night's, below, are already in the dog lane's head.)
 
+## 1. "Meet the dog" (`game/hero/show.tscn`)
+The dog on a plain round floor that fades into the dark, cycling (27 s): stand, walk, trot, stand, head
+turn left then right (alert ear up while it looks), sit, sit with a big wag, stand. Nothing to read. One
+finger (or the mouse) drags round it, pitch held above the floor; two fingers pinch to come closer (0.75
+to 3.2 m; or the wheel). Left alone 4 s, the camera drifts round by itself. The dog walks and trots on the
+spot (the floor has no marks, so nothing shows the paws sliding but the shadow). 4 draw calls, 20,576
+triangles (dog 10,000 x 2 for its shadow). Bridge: `show {"yaw","pitch","dist","step","t","idle"}`.
+
+## 2. The body (`game/hero/hero_body.gd`)
+Extends the bone driver `hero_dog.gd` (which the lab still uses) with exactly the contract surface:
+`mouth`, `head`, `gait`, `wag`, `jaw_open`, `heavy`, `head_extra`, `set_gait`, `animate`, `do_bark`,
+`land`, `set_channels`, plus `HeroBody.wear(dog)` which puts it on from outside as the contract says.
+- `mouth`: a socket on the head bone, under the nose tip at the lip line, 1 cm in front of the muzzle
+  (measured from the mesh at load), its axes the dog's when the head looks ahead, so the dog lane's item
+  placement (loaf crosswise) works unchanged. `head`: on the head bone at the skull.
+- Shows: `ear_l`, `ear_r` (-1 swung back, +1 out/up), `ear_alert` (the pricked ear stands at 1; at 0 its tip
+  folds forward and the ear leans out: a button ear), `tail_height`, `tail_wag`, `tail_rate`, `tail_spin`
+  (a cone, 3.2 turns a second), `head_tilt`, `look` (a world point: the head turns to it, clamped),
+  `skid` (hips swing wide), `scrabble` (paws cycle on the spot), `shake` (a roll wave head to tail, ears
+  kicked), `lie` (belly down, front legs out, asleep lids), `blink`, `eye_happy`, `eye_wide` (part 5).
+- Its own business: the ear springs; a lean and a look into a turn from the measured turn rate; a toss of
+  the head and an ear kick on a bark; an ear bounce on landing; the guilty crouch (ears back, tail tucked,
+  head down); the tail sweeps to the side in a sit; legs reach and tuck in the air; a gallop above 4.6 m/s.
+- Ignores without error: `ear_flip`, `brow`, `pant`, `scratch`, `jaw_open` (no mouth was cut).
+- Missing keys keep the model's own look: `ear_alert` missing = the ear stands, as drawn.
+
 ## 3. The sit, from behind (chosen: "low", tail swept aside)
 Sheets: `sheets/hero-sit-study.png` (round 2: three styles from behind at 1.4 m, from the chase camera,
 back and front three-quarter); round 1 (four styles + lie) in scratch `sit1.png`.
@@ -49,6 +75,52 @@ The head joint is still 4 cm left of the centreline (the neck clamp); the mouth 
   carry proxies assume about (0, 0.5, -0.5).
   Run: `BB_SCRATCH=/tmp/biscuit-scratch-hero tools/check.sh 1 res://hero/show.tscn; BISCUIT_SCRATCH=/tmp/biscuit-scratch-hero node test/hero-rules.mjs`
 
+- `game/hero/proof.tscn`: the dog lane's real game (room, dog brain, chase camera, the loaf) with this body
+  worn. `hero_proof {"do": "trot|sprint|turn|carry|carry_stand|drop|sit|bark|stand", "at": [x,y,z],
+  "ch": {channels}, "close": {"pos","look","fov"} | {"cam_yaw_add"}}` drives the REAL input actions,
+  then pauses the game for a picture. Headless: `tools/check.sh 3000 res://hero/proof.tscn -- --selftest`
+  prints what the dog brain reports: trot 3.6 m/s, sprint 6.3 "gallop", turn, carry loaf, drop, sit, bark.
+- The live chase camera lags far behind on this box in the browser (8 physics steps per drawn frame, the
+  camera eases once per drawn frame); headless it sits 2.6 m behind as designed. The pictures therefore
+  snap the live camera (`snap()`, the dog lane's) to where it rests; mid-turn it is left 70% behind the turn.
+
+## 5. Eyes
+- **Rig defect found and fixed:** the LEFT eye's paint rode on the floppy-ear bones (ear_L1 0.43, ear_L2
+  0.57): last night's dark-ear finder took the dark pupil for ear paint, and the "distance fix" then moved
+  it onto the ear. Every swing of the dark ear slid the left eye. `rig.py` now keeps dark paint more than
+  4 cm ahead of the ear root out of the ear, and holds everything within 2 cm of either pupil on the head
+  bone alone (the right eye had 13% on the pricked ear's root). Verified by `tools/hero/find_eyes.py`: both
+  pupils now 100% head. The vault's rigged glb (`hero-dog-a-rigged-20261204.glb`) is the OLD rig: rebuild.
+- `tools/hero/find_eyes.py`: maps every very dark texel onto the mesh through the triangle whose UVs hold
+  it, clusters on the head: nose (most forward), two pupils (R at -0.068 0.605 -0.387, L at -0.125 0.605
+  -0.353, radius 1.1 cm), and samples the coat in a ring 1.2-2.2 cm round each eye: (0.72, 0.51, 0.30).
+- Lids (`hero_body.gd`): a flattened dome over each painted eye on the head bone; a shader shows only the
+  part above the upper lid line (`blink`) and below the lower one (`eye_happy`), with a dark lash line at
+  the cut. Hidden when open (no cost). `eye_wide` = lids fully back (which is how the eyes are painted, so
+  it only cancels a blink). Asleep when `lie` is 1. When the dog sends no `blink` the body blinks by itself
+  every 2.5-5.5 s. Brows: NOT added, the brows are painted on the model and code strokes would double them.
+
+## 6. For the phone: textures, sizes, and how the WORLD lane gets the dog into a build
+
+Measured 4 Dec 08:44 (`index.pck` of an export with start scene `show.tscn`, no lump, this box):
+| Build | index.pck | gzip -9 | the dog adds | texture inside (each of 2 GPU formats) |
+|---|---|---|---|---|
+| without the dog's files | 159,972 | 151,249 | | |
+| 2048 texture | 6,184,480 | 3,977,200 | 6.02 MB (3.83 MB gzipped) | 2,796,268 (ETC2) + 2,796,268 (S3TC) |
+| 1024 texture | 1,990,160 | 1,605,565 | 1.83 MB (1.45 MB gzipped) | 699,116 + 699,116 |
+- The mesh with its skin is about 0.43 MB of either. The source PNGs are 4.2 MB (2048) and 1.3 MB (1024).
+- The texture is stored TWICE because the export asks for both desktop (S3TC) and mobile (ETC2) formats
+  (`export_presets.cfg`, a shared file: not mine to change). A phone-only export would halve that part.
+- Recommendation for the phone: 1024. How it looks close up at 1024 is NOT yet checked by picture (see below).
+
+**How the WORLD lane gets the painted dog into a build on this box (six lines):**
+1. The dog's made files live in `/tmp/biscuit-scratch-hero/work/` (rigged glb, padded texture); if /tmp was wiped, step 2 remakes them from `/tmp/biscuit-art/raw/dog-a@71.refine.glb` with the box's Blender in about 5 s (the raw is also in the vault release `meshy-biscuit-20261204`).
+2. In YOUR checkout, before your build: `HERO_TEX_SIZE=1024 satellites/biscuit-bandit/tools/hero/hero-assets.sh` copies `dog_rigged.glb`, `dog_albedo.png` and its import settings into `game/hero/assets/` (git-ignored, never committed).
+3. Leave `HERO_LUMP` unset: the 5.6 MB raw lump is for the HERO lab only and must not go to a phone.
+4. Then your usual `tools/build-web.sh` carries them (it copies all of `game/`, ignored files too; the export takes all resources).
+5. "Meet the dog" is `res://hero/show.tscn`; to put the painted dog on the playing dog, once the dog is ready: `load("res://hero/hero_body.gd").wear(dog)`.
+6. Check before you ship: `tools/check.sh 3000 res://hero/proof.tscn -- --selftest` prints eight PROOF lines with no error, and `BISCUIT_SCRATCH=<your scratch> node test/hero-rules.mjs` says 23/23.
+
 # FIRST SHIFT (4 Dec night): can scripts turn the generated dog into the game dog?
 
 **Answer: (b) usable with named fixes.** Scripts alone gave a dog that stands, walks, trots, sits,
@@ -64,8 +136,8 @@ and `hero-closeups.png` (where the skin stretches and sinks). Rebuild: see "Star
 ```
 satellites/biscuit-bandit/tools/get-godot.sh
 # the raw model: /tmp/biscuit-art/raw/dog-a@71.refine.glb, else from the vault release meshy-biscuit-20261204
-satellites/biscuit-bandit/tools/hero/build-hero.sh          # Blender steps (5 s) + Godot export to /tmp/biscuit-scratch-hero/web
-#  (the pictures used the padded texture: run pad_texture.py once, see Step 6, then HERO_TEX=dog_albedo_padded.png build-hero.sh)
+satellites/biscuit-bandit/tools/hero/build-hero.sh          # hero-assets.sh (Blender 5 s if needed, padded texture) + export of the lab
+#  (second shift: HERO_SCENE=res://hero/show.tscn picks another start scene; the lab can switch scene by the bridge: hero_scene)
 BB_SCRATCH=/tmp/biscuit-scratch-hero BB_PORT=8958 satellites/biscuit-bandit/tools/serve.sh start   # OUTSIDE the lock
 BB_SCRATCH=/tmp/biscuit-scratch-hero BB_URL=http://127.0.0.1:8958/ HERO_WORST=sit_back \
   flock /tmp/batch-browser.lock timeout 230 node satellites/biscuit-bandit/test/hero-look.mjs sheet
