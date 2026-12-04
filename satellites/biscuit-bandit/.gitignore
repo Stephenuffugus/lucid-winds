@@ -1,0 +1,4 @@
+# Godot's import cache. The build runs in /tmp/biscuit-scratch/proj, so this
+# folder should never appear here; ignore it in case someone opens game/ directly.
+game/.godot/
+*.import
