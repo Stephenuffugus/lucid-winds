@@ -1,12 +1,18 @@
 """The CAST lane's contact sheet: the browser shots (test/cast-shots.mjs) in two
 columns, each labelled, the crowd shot with its cost written on it, and a strip
 of faces at two metres from the quick look. Saved under 1 MB (an adaptive palette).
-Usage: python3 test/cast-sheet.py SHOTS_DIR FACES_PNG OUT.png"""
+Usage: python3 test/cast-sheet.py SHOTS_DIR[,SHOTS_DIR2...] FACES_PNG OUT.png (later runs win)"""
 import sys, json, os
 from PIL import Image, ImageDraw, ImageFont
 
-shots, faces, out = sys.argv[1], sys.argv[2], sys.argv[3]
-info = json.load(open(os.path.join(shots, 'cast-shots.json')))
+dirs, faces, out = sys.argv[1].split(','), sys.argv[2], sys.argv[3]
+info, where = {}, {}
+for dd in dirs:
+    j = json.load(open(os.path.join(dd, 'cast-shots.json')))
+    for k, v in j.items():
+        if isinstance(v, dict) and os.path.exists(os.path.join(dd, f'cast-{k}.png')):
+            info[k] = v
+            where[k] = dd
 try:
     font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 14)
     big = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 16)
@@ -15,7 +21,7 @@ except OSError:
 LABEL = {
     'lineup': 'the whole cast beside the dog (and the scruffy dog next door)',
     'six': "the player's camera: everyone at 6 m",
-    'kind_cross': 'kind or cross at 6 m (left: happy lady, friendly cat; right: cross shopkeeper, cross cat)',
+    'kind_cross': 'kind or cross at 6 m: she laughs, a friendly cat; he tuts, a cross cat',
     'two_a': "the player's camera at 2 m: the cat, the old lady",
     'two_b': 'at 2 m: the postman, the child',
     'two_c': 'at 2 m: the gardener, the shopkeeper (arms folded)',
@@ -24,14 +30,19 @@ LABEL = {
     'crowd': 'the crowd: ten of the cast and two dogs, walking',
     'worst': 'worst on purpose: above and behind, the dog running past',
     'worst_cat': 'worst on purpose: the cat at her feet, from above',
+    'cat_g1': 'the cat: friendly, sit (tail wrapped), loaf, cross, arch, wash',
+    'cat_g2': 'the cat: call, purr, pounce, jump up, play, rub',
+    'lady_g1': 'the old lady: stand, walk, sit, carry, look, laugh, wave',
+    'lady_g2': 'the old lady: point, tut, shoo, startle, eat, sip, pat',
+    'pat': "the player's camera: she bends to pat the dog (her face comes into frame)",
 }
-order = ['lineup', 'six', 'kind_cross', 'two_a', 'two_b', 'two_c', 'cat_gestures', 'lady_gestures', 'crowd', 'worst', 'worst_cat']
+order = ['lineup', 'six', 'kind_cross', 'two_a', 'two_b', 'pat', 'cat_g1', 'cat_g2', 'lady_g1', 'lady_g2', 'crowd', 'worst', 'worst_cat']
 TW, TH = 600, int(600 * 390 / 844)
 tiles = []
 for k in order:
-    f = os.path.join(shots, f'cast-{k}.png')
-    if not os.path.exists(f):
+    if k not in where:
         continue
+    f = os.path.join(where[k], f'cast-{k}.png')
     im = Image.open(f).convert('RGB').resize((TW, TH), Image.LANCZOS)
     d = info.get(k, {})
     lab = LABEL.get(k, k)
