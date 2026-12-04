@@ -25,7 +25,11 @@ header{display:flex;align-items:center;gap:6px;min-height:50px}
 #stage{flex:1;min-height:240px;position:relative;border-radius:18px;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff10,0 8px 24px #0008;touch-action:none}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #tray{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:8px;min-height:58px}
-.g{width:56px;height:56px;border-radius:50%;border:0;background:transparent center/contain no-repeat;position:relative;display:grid;place-items:center;padding:0;font-size:16px;font-weight:700;color:#2a1c06}
+.g{width:56px;height:56px;border-radius:50%;border:0;background:transparent center/contain no-repeat;position:relative;display:grid;place-items:center;padding:0;font-size:16px;font-weight:700;color:#2a1c06;touch-action:none}
+.g.lifted{opacity:.3}
+#carry,#ghost{position:fixed;left:0;top:0;pointer-events:none;display:none;z-index:3}
+#carry{width:64px;height:64px;filter:drop-shadow(0 0 8px #ffd98a) drop-shadow(0 6px 8px #000a)}
+#ghost{filter:drop-shadow(0 0 6px #ffd98acc)}
 .g span{background:#f3dc9ce6;border-radius:8px;padding:0 5px;line-height:1.25;box-shadow:0 1px 2px #0006}
 .g.steel span{background:#e9eef3ee;color:#1c232c}
 .g.pins span{background:#1d2b4fe6;color:#e8eefc}
@@ -49,7 +53,8 @@ header{display:flex;align-items:center;gap:6px;min-height:50px}
 .big:active{transform:translateY(1px)}
 #dev{font-size:12px;color:#8f957f;text-align:center;letter-spacing:.08em;min-height:15px}
 :focus-visible{outline:3px solid #ffd98a;outline-offset:2px}
-#finger{position:fixed;width:46px;height:52px;pointer-events:none;z-index:4;display:none;animation:poke 1.1s ease-in-out infinite;filter:drop-shadow(0 3px 4px #000a)}
+#finger{position:fixed;left:0;top:0;width:46px;height:52px;pointer-events:none;z-index:4;display:none;filter:drop-shadow(0 3px 4px #000a)}
+#finger.poke{animation:poke 1.1s ease-in-out infinite}
 @keyframes poke{50%{transform:translateY(8px)}}
 .sheet{position:fixed;inset:0;display:none;flex-direction:column;background:radial-gradient(120% 60% at 20% 0%,#2a3a2c,#121c16 60%,#0a110d);z-index:5;overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom))}
 .sheet.on{display:flex}
@@ -93,6 +98,7 @@ header{display:flex;align-items:center;gap:6px;min-height:50px}
   <div id="foot"><div id="prog"></div><button class="big" id="next" hidden>Next clock</button></div>
   <div id="dev"></div>
 </div>
+<div class="g" id="ghost" aria-hidden="true"></div><div class="g" id="carry" aria-hidden="true"></div>
 <svg id="finger" viewBox="0 0 46 52" aria-hidden="true"><path d="M20 50 C12 50 7 44 7 37 L7 27 C7 24 11 24 12 27 L12 31 L13 8 C13 4 19 4 19 8 L19 24 C19 21 25 21 25 24 L25 26 C25 23 31 23 31 26 L31 28 C31 25 37 25 37 28 L37 38 C37 45 32 50 26 50 Z" fill="#f1ead8" stroke="#3a2a10" stroke-width="2" stroke-linejoin="round" transform="rotate(180 23 26)"/></svg>
 
 <section class="sheet" id="book" aria-label="The book">
@@ -127,7 +133,7 @@ const $ = id => document.getElementById(id);
 const T = window.ESC_TRAIN, Y = window.ESC_LAYOUT, CASES = window.ESC_CASES, OLD = window.ESC_LEVELS, CH = window.ESC_CHAPTERS;
 const RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const DEV_LINE = 'In development · 3.0'; // the one switch: '' hides the line everywhere
-const VERSION = '20261130a';
+const VERSION = '20261204a';
 const TAU = Math.PI * 2;
 
 // ── the clocks: five cases, then the free bench (the 42 trains of 22 Nov, all places open) ──
@@ -186,12 +192,33 @@ function renderBench() {
   }).join('');
   placeFinger();
 }
+/* the first move shown, on the first clock until a wheel is in: a drawn hand presses the first wheel on the bench,
+   carries it up to the glowing place, and the wheel grows to its size there (a tap does the same) */
+let fingerAnims = [];
+function hideFinger() {
+  fingerAnims.forEach(a => a.cancel()); fingerAnims = [];
+  $('finger').style.display = 'none'; $('finger').classList.remove('poke'); $('ghost').style.display = 'none';
+}
 function placeFinger() {
-  const f = $('finger'), show = G === 0 && !P.done[0] && S.moves === 0 && !won;
-  if (!show) { f.style.display = 'none'; return; }
-  const b = $('tray').querySelector('.g:not(.gone)'); if (!b) { f.style.display = 'none'; return; }
-  const r = b.getBoundingClientRect();
-  f.style.display = 'block'; f.style.left = (r.left + r.width / 2 - 23) + 'px'; f.style.top = (r.top - 50) + 'px';
+  hideFinger();
+  const f = $('finger'), gh = $('ghost'), show = G === 0 && !P.done[0] && S.moves === 0 && !won && !drag;
+  if (!show) return;
+  const b = $('tray').querySelector('.g:not(.gone)'); if (!b) return;
+  const r = b.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2;
+  const pg = S.sel >= 0 && W ? placeGeo(S.sel) : null;
+  f.style.display = 'block';
+  if (RM || !pg || !f.animate) { f.style.left = (x0 - 23) + 'px'; f.style.top = (r.top - 50) + 'px'; f.classList.add('poke'); return; }
+  const cr = cv.getBoundingClientRect(), dx = cr.left + pg.x - x0, dy = cr.top + pg.y - y0, k = Math.min(3.2, Math.max(1, pg.r * 2 / 56));
+  f.style.left = (x0 - 30) + 'px'; f.style.top = (y0 - 56) + 'px'; // the fingertip just above the wheel's number
+  gh.innerHTML = b.innerHTML; gh.style.backgroundImage = b.style.backgroundImage; gh.style.left = (x0 - 28) + 'px'; gh.style.top = (y0 - 28) + 'px'; gh.style.display = 'grid';
+  const at = (x, y, s) => 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)' + (s ? ' scale(' + s.toFixed(2) + ')' : '');
+  const o = { duration: 3000, iterations: Infinity };
+  fingerAnims = [
+    f.animate([{ transform: at(0, -14), opacity: 0, offset: 0 }, { transform: at(0, -14), opacity: 1, offset: 0.08 }, { transform: at(0, 2), opacity: 1, offset: 0.18 },
+      { transform: at(dx, dy + 2), opacity: 1, offset: 0.6, easing: 'ease-out' }, { transform: at(dx, dy - 16), opacity: 1, offset: 0.72 }, { transform: at(dx, dy - 16), opacity: 0, offset: 0.86 }, { transform: at(dx, dy - 16), opacity: 0, offset: 1 }], Object.assign({ easing: 'ease-in-out' }, o)),
+    gh.animate([{ transform: at(0, 0, 1), opacity: 0, offset: 0 }, { transform: at(0, 0, 1), opacity: 0, offset: 0.16 }, { transform: at(0, 0, 1.05), opacity: 0.95, offset: 0.2 },
+      { transform: at(dx, dy, 1.05), opacity: 0.95, offset: 0.6, easing: 'ease-out' }, { transform: at(dx, dy, k), opacity: 0.7, offset: 0.74 }, { transform: at(dx, dy, k), opacity: 0, offset: 0.86 }, { transform: at(dx, dy, k), opacity: 0, offset: 1 }], Object.assign({ easing: 'ease-in-out' }, o))];
+  if (gh.firstChild && gh.firstChild.animate) fingerAnims.push(gh.firstChild.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.6 }, { opacity: 0, offset: 0.66 }, { opacity: 0, offset: 1 }], o)); // the number goes as the wheel grows
 }
 function renderFoot() {
   const p = $('prog');
@@ -206,16 +233,53 @@ function renderFoot() {
   }
 }
 
+let drag = null, dragEnd = 0;
 $('tray').addEventListener('click', e => {
-  const b = e.target.closest('[data-k]'); if (!b || won) return;
+  const b = e.target.closest('[data-k]'); if (!b || won || performance.now() - dragEnd < 500) return;
+  putWheel(+b.dataset.k, b);
+});
+$('tray').addEventListener('pointerdown', e => {
+  const b = e.target.closest('.g[data-k]'); if (!b || won || b.classList.contains('gone') || drag) return;
+  drag = { k: +b.dataset.k, el: b, x0: e.clientX, y0: e.clientY, id: e.pointerId, on: false };
+});
+// where a carried wheel would go: an empty place of its kind under the point; -1 elsewhere on the stage; -2 off the stage
+function dropPlace(px, py) {
+  const r = cv.getBoundingClientRect(), x = px - r.left, y = py - r.top;
+  if (x < 0 || y < 0 || x > r.width || y > r.height) return -2;
+  const i = placeAt(x, y);
+  return i >= 0 && S.fill[i] == null && S.P[i].type === S.B[drag.k].type ? i : -1;
+}
+window.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const c = $('carry');
+  if (!drag.on) {
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 10) return;
+    drag.on = true; wake(); hideFinger(); sfx.lift();
+    c.innerHTML = drag.el.innerHTML; c.style.backgroundImage = drag.el.style.backgroundImage; c.style.display = 'grid'; drag.el.classList.add('lifted');
+  }
+  c.style.transform = 'translate(' + (e.clientX - 32) + 'px,' + (e.clientY - 40) + 'px)';
+  const i = dropPlace(e.clientX, e.clientY); if (i >= 0) T.select(S, i); // the place under it glows
+});
+function endDrag(e, cancel) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag, i = d.on && !cancel ? dropPlace(e.clientX, e.clientY) : -2; drag = null;
+  if (!d.on) return; // a tap: the click puts it in
+  dragEnd = performance.now(); $('carry').style.display = 'none'; d.el.classList.remove('lifted');
+  if (i === -2 || won) { placeFinger(); return; } // let go off the stage: the wheel goes back to the bench
+  if (i >= 0) T.select(S, i);
+  putWheel(d.k, d.el); // anywhere on the stage: into the place it is over, else the glowing one
+}
+window.addEventListener('pointerup', e => endDrag(e, false));
+window.addEventListener('pointercancel', e => endDrag(e, true));
+function putWheel(k, b) {
   wake();
-  const was = S.ev, r = T.place(S, +b.dataset.k);
+  const was = S.ev, r = T.place(S, k);
   if (!r) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); sfx.lift(); return; }
   if (r.swapped) noteTried();
   (live.fitAt = live.fitAt || {})[r.place] = gt;
   sfx.place(); buzz(8);
   changed(was);
-});
+}
 function noteTried() { sfx.lift(); }
 function changed(was) {
   const ev = S.ev;
@@ -699,20 +763,21 @@ function drawPlaces(x) {
   for (let i = 0; i < S.P.length; i++) {
     if (S.fill[i] != null || S.phase === 'right') continue;
     const g = placeGeo(i); if (!g) continue;
-    const sel = i === S.sel, r = g.mark ? 9 : g.r;
+    const sel = i === S.sel, r = g.mark ? 13 : g.r; // the mark for a wheel between: big enough to see from arm's length
     x.save();
     if (sel) { x.shadowColor = 'rgba(255,217,138,.95)'; x.shadowBlur = 10 + 8 * pulse; }
     x.setLineDash(g.mark ? [] : [5, 4]); x.lineWidth = sel ? 2.6 : 1.5; x.strokeStyle = sel ? 'rgba(255,214,120,' + (0.65 + 0.35 * pulse) + ')' : 'rgba(40,46,50,.6)';
     x.beginPath(); x.arc(g.x, g.y, Math.max(6, r), 0, TAU); x.stroke(); x.setLineDash([]);
-    if (g.mark) { x.lineWidth = 2.4; x.beginPath(); x.moveTo(g.x - 5, g.y); x.lineTo(g.x + 5, g.y); x.moveTo(g.x, g.y - 5); x.lineTo(g.x, g.y + 5); x.stroke(); }
+    if (g.mark) { x.lineWidth = 2.6; x.beginPath(); x.moveTo(g.x - 7, g.y); x.lineTo(g.x + 7, g.y); x.moveTo(g.x, g.y - 7); x.lineTo(g.x, g.y + 7); x.stroke(); }
     x.restore();
   }
   if (S.hint >= 0 && S.phase !== 'right' && live.wrongAt < 0) {
     const g = placeGeo(S.hint); if (g) drawPointer(x, g.x + Math.max(10, g.r * 0.5), g.y + Math.max(10, g.r * 0.5), 0.4 + 0.6 * pulse);
   }
-  if (live.gone && gt - live.gone.at < 0.8) { // the wheel that came out rises and fades toward the bench
-    const g = placeGeo(live.gone.place), k = (gt - live.gone.at) / 0.8;
-    if (g) { x.save(); x.globalAlpha = 1 - k; x.fillStyle = '#ffd98a'; x.font = '700 18px Georgia,serif'; x.textAlign = 'center'; x.fillText(String(live.gone.t), g.x, g.y + 40 * k + 6); x.restore(); }
+  if (live.gone && gt - live.gone.at < 1.2) { // the wheel that came out sinks and fades toward the bench, its number edged dark to read on the plate
+    const g = placeGeo(live.gone.place), k = (gt - live.gone.at) / 1.2;
+    if (g) { x.save(); x.globalAlpha = 1 - k * k; x.font = '700 22px Georgia,serif'; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = 'rgba(24,18,8,.85)';
+      x.strokeText(String(live.gone.t), g.x, g.y + 40 * k + 8); x.fillStyle = '#ffd98a'; x.fillText(String(live.gone.t), g.x, g.y + 40 * k + 8); x.restore(); }
   }
 }
 // a drawn hand pointing at a place: points at the place, never at the answer
@@ -1018,7 +1083,7 @@ function showBook() {
   $('cab').innerHTML = CASES.map((c, ci) => '<button data-c="' + ci + '"' + (P.seen['c' + ci] ? '' : ' disabled') + '>' + esc(c.name.replace(/^The /, '')) + '</button>').join('') +
     CH.map((c, fc) => '<button data-c="' + (-1 - fc) + '"' + (P.seen[fc] ? '' : ' disabled') + '>' + esc(c.name.replace(/^The /, '')) + '</button>').join('');
   $('devB').textContent = DEV_LINE;
-  $('book').classList.add('on'); drawTitle(); $('finger').style.display = 'none';
+  $('book').classList.add('on'); drawTitle(); hideFinger();
 }
 function esc(s) { return String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]); }
 $('chapters').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (!b) return; wake(); $('book').classList.remove('on'); load(+b.dataset.l); });
@@ -1192,7 +1257,7 @@ function showFinale(ci, fresh) {
   $('fnote').textContent = note;
   $('fdone').textContent = done;
   $('fdone').dataset.fresh = fresh ? '1' : '';
-  $('finale').classList.add('on'); $('finger').style.display = 'none';
+  $('finale').classList.add('on'); hideFinger();
 }
 $('fdone').addEventListener('click', () => {
   wake(); $('finale').classList.remove('on');

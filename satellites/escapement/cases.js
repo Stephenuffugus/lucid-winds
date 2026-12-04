@@ -12,10 +12,10 @@ var ESC_CASES = [
   { spec: '?>40', bench: [20, 8, 10], want: [1, 4], motor: -1, line: 'Now the small wheel is missing.' },
   { spec: '?>?', bench: [16, 8, 32, 24], want: [1, 3], motor: -1, line: 'Both places are empty.' }
  ] },
- { key: 'mantel', name: 'The mantel clock', idea: 'Two wheels on one arbor turn together.',
-   sentence: 'Behind every clock face the hour hand is geared down twelve times from the minute hand, two wheels on one arbor doing it in two steps.',
+ { key: 'mantel', name: 'The mantel clock', idea: 'Two wheels on one axle turn together.',
+   sentence: 'Behind every clock face the hour hand is geared down twelve times from the minute hand, two wheels on one axle doing it in two steps.',
    clocks: [
-  { spec: '10>20=10>?', bench: [30, 20, 40], want: [1, 4], motor: 1, line: 'Two wheels on one arbor turn together.' },
+  { spec: '10>20=10>?', bench: [30, 20, 40], want: [1, 4], motor: 1, line: 'Two wheels on one axle turn together.' },
   { spec: '10>30=?>40', bench: [10, 8, 20], want: [1, 6], motor: 1, line: 'The second step is missing its small wheel.' },
   { spec: '8>?=10>30', bench: [32, 16, 24], want: [1, 9], motor: 1, line: 'Now the first step.' },
   { spec: '10>?=10>?', bench: [60, 30, 40, 20], want: [1, 12], motor: 1, line: 'Two steps that make twelve.' },
