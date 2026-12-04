@@ -6,11 +6,12 @@ headless Chrome. Part 2 (a dog in a room) BUILT as a greybox: dog, furnished two
 three foods, one watcher, the canon camera, touch / keyboard and mouse / gamepad mapping.
 Proof: 22 headless rule tests pass (`node test/rules.mjs`, under 20 s, no browser), including
 `full_round` (all three foods home through the input actions, 54 game seconds, no "Hey"). In
-the browser by REAL touches: the sausages run passed whole; the loaf run passed the stool hop,
-the grab and the catch at the gap (Turn then failed before a game fix, now fixed and re-run,
-see the log of the last runs in `/tmp/biscuit-scratch/batch/`, scratch); the platter run was
-caught by the cook on its slow way home (steering at 2 to 4 frames a second); keyboard proof
-(`test/proof.mjs`) passes. Branch `biscuit-dec04`, worktree `/tmp/lw-biscuit`. Not pushed,
+the browser by REAL touches: the sausages run passed whole; the loaf run passes the stool hop,
+the grab beside the cook and the catch at the gap with the Turn button, then the cook catches
+it (touch steering at 2 to 4 looks a second is slower than the 6 s window); the platter run
+grabs, then is caught on the slow way home. Keyboard proof (`test/proof.mjs`) passes. See
+PIPELINE.md "What the browser touch runs proved". Next builder: make `test/play.mjs` wait under
+the table for the next window, or run it on a machine with a GPU. Branch `biscuit-dec04`, worktree `/tmp/lw-biscuit`. Not pushed,
 not deployed. The owner has not played it.
 
 Read `PIPELINE.md` first (how to build, serve, test, measure on this box), then `NOTES.md`

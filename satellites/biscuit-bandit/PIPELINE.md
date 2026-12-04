@@ -120,6 +120,16 @@ The camera, the dog and the watcher are most of it; the room is 28 merged meshes
 | `test/measure.mjs` | web export | 1 min | first frame, frame time 1x and 4x, draw calls |
 | `test/proof.mjs` | web export | Part 1 only (the turning box scene is gone; kept as history) | |
 
+**What the browser touch runs proved (4 Dec, the last runs):** the sausages run passed whole
+(grab, drag home with a link on the floor and a 0.7 m swing, delivered, no "Hey", 23.6 game s).
+The loaf run, by touch: the hop onto the stool, the grab beside the cook, the catch at the door
+gap with the Turn button shown, all pass; then the cook catches the dog, because steering
+at 2 to 4 looks a second takes longer than the cook's 6 s at the sink. The platter run: grab
+passes, the cook catches it on the slow way home. The same route with a thumb that looks every
+frame (headless `full_round`) delivers all three unseen. So: every input works by touch in the
+browser; a whole stealthy round by touch needs a faster test browser (a GPU box) or a play
+script that hides under the table and waits for the next window.
+
 **Why the browser round is three runs.** The software-drawn browser runs this scene at 2 to 4
 frames a second. A thumb that looks only a few times a second overshoots tight spots, so the
 play script steers slowly and, for fine moves, asks the game (test pages only, `?test=1`) to
