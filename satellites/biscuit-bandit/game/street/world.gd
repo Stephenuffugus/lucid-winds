@@ -59,10 +59,10 @@ var hide_rects := {}          # name -> Rect2: out of sight (paw prints fade fas
 
 const C_ROAD := Color(0.27, 0.28, 0.31)
 const C_LINE := Color(0.9, 0.88, 0.8)
-const C_PAV := Color(0.56, 0.55, 0.53)
-const C_KERB := Color(0.7, 0.69, 0.66)
-const C_GRASS := Color(0.38, 0.55, 0.28)
-const C_GRASS2 := Color(0.34, 0.5, 0.26)
+const C_PAV := Color(0.47, 0.46, 0.45)
+const C_KERB := Color(0.62, 0.61, 0.58)
+const C_GRASS := Color(0.3, 0.45, 0.22)
+const C_GRASS2 := Color(0.27, 0.41, 0.2)
 const C_HEDGE := Color(0.24, 0.44, 0.24)
 const C_SOIL := Color(0.38, 0.27, 0.18)
 const C_GRAVEL := Color(0.74, 0.69, 0.6)
@@ -143,7 +143,7 @@ func _north() -> void:
 			_low_wall(seg[0], seg[1], GARDEN_Z, 0.5)
 		for gp in [xm - 0.62, xm + 0.62]:
 			g.box(Vector3(0.24, 0.7, 0.24), Vector3(gp, PAV + 0.35, GARDEN_Z), C_BRICK.darkened(0.1))
-			g.sphere(0.1, Vector3(gp, PAV + 0.75, GARDEN_Z), C_COPING)
+			g.sphere(0.1, Vector3(gp, PAV + 0.75, GARDEN_Z), C_COPING, Vector3.ONE, 6, 3)
 		# side walls between gardens
 		if h > 0:
 			g.box(Vector3(0.2, 0.5, GARDEN_Z - HOUSE_FRONT - 0.2), Vector3(x0, PAV + 0.25, (HOUSE_FRONT + GARDEN_Z) * 0.5), C_BRICK)
@@ -287,7 +287,16 @@ func _process(_dt: float) -> void:
 # ---------------------------------------------------------------- the alley
 func _alley() -> void:
 	var a := ALLEY
-	g.ground(a.position.x, a.end.x, a.position.y, GARDEN_Z, PAV + 0.004, Color(0.52, 0.5, 0.48))
+	g.ground(a.position.x, a.end.x, a.position.y, GARDEN_Z, PAV + 0.004, Color(0.4, 0.38, 0.37))
+	# the back of the shop on the alley side: a back door with a step, a pipe, a barred window
+	var sx := SHOP_X.x + 0.01
+	g.box(Vector3(0.06, 2.1, 1.0), Vector3(sx, PAV + 1.05, -16.0), Color(0.35, 0.4, 0.45), false)
+	g.box(Vector3(0.5, 0.12, 1.2), Vector3(sx - 0.25, PAV + 0.06, -16.0), C_COPING, false)
+	g.box(Vector3(0.06, 0.9, 1.2), Vector3(sx, PAV + 1.9, -12.5), C_GLASS, false)
+	for i in 4:
+		g.box(Vector3(0.08, 0.9, 0.03), Vector3(sx - 0.02, PAV + 1.9, -12.95 + i * 0.3), C_METAL, false)
+	g.cyl(0.06, 4.4, Vector3(sx - 0.08, PAV + 2.2, -18.8), C_METAL, -1.0, 6)
+	g.box(Vector3(0.05, 0.6, 1.8), Vector3(sx, PAV + 0.3, -13.6), Color(0.3, 0.3, 0.32), false)
 	# the end wall, tall, with a drainpipe and a puddle of shade
 	g.box(Vector3(a.size.x, 2.6, 0.3), Vector3(a.get_center().x, PAV + 1.3, a.position.y + 0.15), C_BRICK.darkened(0.15))
 	g.cyl(0.06, 5.5, Vector3(a.position.x + 0.15, PAV + 2.75, -15.0), C_METAL, -1.0, 6)
@@ -369,7 +378,7 @@ func _south() -> void:
 	g.box(Vector3(0.9, 1.7, GREEN.size.y), Vector3(GREEN.position.x - 0.45, PAV + 0.85, GREEN.get_center().y), C_HEDGE)
 	g.box(Vector3(GREEN.size.x + 0.9, 1.7, 0.9), Vector3(GREEN.get_center().x - 0.45, PAV + 0.85, GREEN.end.y + 0.45), C_HEDGE)
 	for i in 14:
-		g.sphere(0.6, Vector3(GREEN.position.x + 1.0 + i * 1.9, PAV + 1.6, GREEN.end.y + 0.45), C_HEDGE.lightened(0.05), Vector3(1.2, 0.6, 0.9), 8, 4)
+		g.sphere(0.6, Vector3(GREEN.position.x + 1.0 + i * 1.9, PAV + 1.6, GREEN.end.y + 0.45), C_HEDGE.lightened(0.05), Vector3(1.2, 0.6, 0.9), 6, 3)
 	# the bench, facing the path (under it is a hiding place)
 	var b := BENCH
 	g.box(Vector3(0.5, 0.06, 1.7), Vector3(b.x, BENCH_SEAT, b.z), C_WOOD, true, Basis(), "build", Mk.L_CAM_SKIP)
@@ -381,7 +390,7 @@ func _south() -> void:
 	g.cyl(0.22, 3.2, t + Vector3(0, 1.6, 0), Color(0.42, 0.3, 0.22), 0.16, 8)
 	g.collide(Vector3(0.44, 3.0, 0.44), Transform3D(Basis(), t + Vector3(0, 1.5, 0)))
 	for c in [[Vector3(0, 3.8, 0), 1.9], [Vector3(-0.9, 3.3, 0.6), 1.3], [Vector3(0.8, 3.4, -0.6), 1.4], [Vector3(0.2, 4.6, 0.3), 1.2]]:
-		g.sphere(c[1], t + c[0], Color(0.3, 0.52, 0.28), Vector3(1, 0.85, 1), 10, 6)
+		g.sphere(c[1], t + c[0], Color(0.3, 0.52, 0.28), Vector3(1, 0.85, 1), 8, 4)
 	# washing line posts (the line and the washing are a reactor)
 	for lz in [LINE_Z.x, LINE_Z.y]:
 		g.box(Vector3(0.12, LINE_H + 0.1, 0.12), Vector3(LINE_X, PAV + (LINE_H + 0.1) * 0.5, lz), C_WOOD_D)
@@ -483,7 +492,7 @@ func _street_things() -> void:
 	# lamp posts in pairs across the road, with bunting between them: a play street
 	for lx in [-20.0, -4.0, 12.0]:
 		for sz in [-6.1, 6.1]:
-			g.cyl(0.07, 4.2, Vector3(lx, PAV + 2.1, sz), Color(0.2, 0.22, 0.24), 0.05, 8)
+			g.cyl(0.07, 4.2, Vector3(lx, PAV + 2.1, sz), Color(0.2, 0.22, 0.24), 0.05, 6)
 			g.box(Vector3(0.18, 0.2, 0.5), Vector3(lx, PAV + 4.25, sz + (0.3 if sz < 0 else -0.3)), Color(0.2, 0.22, 0.24), false)
 			g.collide(Vector3(0.16, 3.0, 0.16), Transform3D(Basis(), Vector3(lx, PAV + 1.5, sz)))
 		var cols := [Color(0.9, 0.3, 0.3), Color(0.98, 0.8, 0.25), Color(0.3, 0.6, 0.9), Color(0.4, 0.75, 0.4), Color(0.95, 0.55, 0.75)]
@@ -523,7 +532,7 @@ func _street_things() -> void:
 		for i in 6:
 			var pz := -5.6 + i * 2.24
 			g.box(Vector3(0.9, 0.6, 0.9), Vector3(ex, (PAV if absf(pz) > ROAD_Z else 0.0) + 0.3, pz), Color(0.55, 0.5, 0.46), false)
-			g.sphere(0.55, Vector3(ex, (PAV if absf(pz) > ROAD_Z else 0.0) + 0.85, pz), C_HEDGE.lightened(0.1), Vector3(1, 0.75, 1), 8, 4)
+			g.sphere(0.55, Vector3(ex, (PAV if absf(pz) > ROAD_Z else 0.0) + 0.85, pz), C_HEDGE.lightened(0.1), Vector3(1, 0.75, 1), 6, 3)
 		for i in 7:
 			g.box(Vector3(0.08, 0.16, 1.0), Vector3(ex + (0.6 if ex > 0 else -0.6), 1.0, -3.0 + i * 1.0), Color(0.9, 0.2, 0.2) if i % 2 == 0 else Color(0.96, 0.96, 0.94), false)
 		for bz in [-3.4, 3.4]:

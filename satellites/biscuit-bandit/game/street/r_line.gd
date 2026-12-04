@@ -22,14 +22,37 @@ func build() -> void:
 	sheet.pegs_popped.connect(_on_pop)
 	for z in [10.3, 14.2]:
 		socks.append(make_carry("sock", Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(StreetWorld.LINE_X, line_y, z))))
+	# pegs: plain Node3Ds that mark where each peg is; one MultiMesh draws them all
 	for c in carries:
 		var ps: Array = []
 		var offs := [-0.42, 0.42] if c.street_kind == "sheet" else [0.0]
 		for o in offs:
-			var pm := Mk.box(self, Vector3(0.03, 0.08, 0.025), c.home.origin + Vector3(0, 0.0, o), Color(0.85, 0.7, 0.45))
-			pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var pm := Node3D.new()
+			add_child(pm)
+			pm.global_position = c.home.origin + Vector3(0, 0.0, o)
 			ps.append(pm)
 		pegs[c] = ps
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.03, 0.08, 0.025)
+	peg_mm = MultiMesh.new()
+	peg_mm.transform_format = MultiMesh.TRANSFORM_3D
+	peg_mm.mesh = bm
+	peg_mm.instance_count = 4
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = peg_mm
+	mi.material_override = Mk.mat(Color(0.85, 0.7, 0.45))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	_draw_pegs()
+
+var peg_mm: MultiMesh
+func _draw_pegs() -> void:
+	var i := 0
+	for c in pegs:
+		for pm in pegs[c]:
+			var n: Node3D = pm
+			peg_mm.set_instance_transform(i, Transform3D(Basis(), n.position) if n.visible else Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3(0, -5, 0)))
+			i += 1
 
 func on_taken(it: StreetCarry) -> void:
 	if it.street_kind == "sock" and it.times_taken == 1 and _on_line(it):
@@ -37,17 +60,18 @@ func on_taken(it: StreetCarry) -> void:
 		fire("sock", it.home.origin, 6.0, "hey")
 
 func _on_line(it: StreetCarry) -> bool:
-	return pegs.has(it) and not (pegs[it] as Array).is_empty() and (pegs[it][0] as MeshInstance3D).visible
+	return pegs.has(it) and not (pegs[it] as Array).is_empty() and (pegs[it][0] as Node3D).visible
 
 func _on_pop(it: StreetCarry) -> void:
 	street.sfx.play("pop")
 	for pm in pegs.get(it, []):
-		var m: MeshInstance3D = pm
+		var m: Node3D = pm
 		if not m.visible:
 			continue
 		m.visible = false
 		var bit := Mk.box(self, Vector3(0.03, 0.08, 0.025), Vector3.ZERO, Color(0.85, 0.7, 0.45))
 		StreetReactor.fling(self, bit, m.global_position, Vector3(randf_range(-1.5, 1.5), 2.4, randf_range(-1.5, 1.5)), 0.9)
+	_draw_pegs()
 	if it.street_kind == "sheet":
 		fire("sheet", it.home.origin, 12.0, "hey")
 
@@ -65,7 +89,8 @@ func tidy() -> void:
 		if c.state != "carried":
 			c.return_home()
 			for pm in pegs[c]:
-				(pm as MeshInstance3D).visible = true
+				(pm as Node3D).visible = true
+	_draw_pegs()
 	dirty = false
 	for c in carries:
 		if c.state != "home":

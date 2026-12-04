@@ -123,7 +123,7 @@ func _env() -> void:
 	e.background_color = Color(0.74, 0.82, 0.9)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.66, 0.72, 0.8)
-	e.ambient_light_energy = 0.55
+	e.ambient_light_energy = 0.42
 	_sky_dome()
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.fog_enabled = true
@@ -135,7 +135,7 @@ func _env() -> void:
 	add_child(we)
 	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-52, 35, 0)
-	sun.light_energy = 0.9
+	sun.light_energy = 0.78
 	sun.light_color = Color(1.0, 0.95, 0.85)
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.7
@@ -522,6 +522,13 @@ func _debug(a) -> Variant:
 		cam.current = true
 	if d.has("ui"):
 		ui.visible = bool(d["ui"])
+	if d.has("say"):
+		var sy: Array = d["say"]
+		for pe in people:
+			if pe.role == sy[0]:
+				pe.say(sy[1], 30.0)
+	if d.has("fog"):
+		we_env.fog_enabled = bool(d["fog"])
 	if d.has("vis"):
 		# draw-call budget probe: show or hide whole groups
 		var vd: Dictionary = d["vis"]

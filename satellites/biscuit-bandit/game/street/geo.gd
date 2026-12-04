@@ -45,7 +45,7 @@ func _prim(key: String) -> Array:
 	return a
 
 func _chunk(group: String, at: Vector3) -> Array:
-	var cell := CELL if group == "build" else 70.0
+	var cell := CELL if group == "build" else (70.0 if group == "ground" else 400.0)
 	var key := "%s|%d|%d" % [group, floori(at.x / cell), floori(at.z / cell)]
 	if not chunks.has(key):
 		chunks[key] = [PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedInt32Array(), group]

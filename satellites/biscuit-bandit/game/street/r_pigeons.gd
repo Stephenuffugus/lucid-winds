@@ -15,35 +15,60 @@ func build() -> void:
 	perches = [Vector3(-11.4, 5.2, 13.6), Vector3(-12.2, 4.9, 14.4), Vector3(-20, 4.4, 6.1), Vector3(-4, 4.4, 6.1),
 		Vector3(-17.2, 6.3, -12.2), Vector3(-24.7, 6.3, -12.2), Vector3(-15.4, StreetWorld.PAV + 0.7, 6.6) + Vector3(-3, 0, 0),
 		Vector3(-10.0, 6.3, -12.2), Vector3(-20, 4.4, -6.1)]
+	# the flock is drawn as two MultiMeshes (bodies, wings): 2 draw calls for all
+	var grey := Color(0.5, 0.52, 0.58)
+	var bm := StreetGeo.baked(func(g: StreetGeo): _pigeon_body(g, grey))
+	var wm := StreetGeo.baked(func(g: StreetGeo):
+		g.box(Vector3(0.34, 0.012, 0.13), Vector3(0, 0, 0.02), grey.darkened(0.15), false))
+	mm_body = _mm(bm.mesh)
+	mm_wing = _mm(wm.mesh)
+	bm.free()
+	wm.free()
 	for i in N:
 		var n := Node3D.new()
 		add_child(n)
-		var grey := Color(0.56, 0.58, 0.64).lerp(Color(0.4, 0.42, 0.5), rng.randf())
-		var body := StreetGeo.baked(func(g: StreetGeo):
-			g.sphere(0.1, Vector3(0, 0.12, 0), grey, Vector3(0.75, 0.75, 1.25), 8, 5)
-			g.sphere(0.06, Vector3(0, 0.22, -0.1), grey.darkened(0.1), Vector3.ONE, 8, 4)
-			g.sphere(0.045, Vector3(0, 0.17, -0.06), Color(0.35, 0.55, 0.5), Vector3(1.2, 1, 1), 6, 3)
-			g.box(Vector3(0.03, 0.02, 0.05), Vector3(0, 0.21, -0.17), Color(0.85, 0.6, 0.4), false)
-			g.box(Vector3(0.12, 0.02, 0.14), Vector3(0, 0.12, 0.16), grey.darkened(0.25), false)
-			for sx in [-0.03, 0.03]:
-				g.box(Vector3(0.015, 0.07, 0.015), Vector3(sx, 0.035, 0), Color(0.85, 0.45, 0.4), false)
-			for sx in [-0.026, 0.026]:
-				g.sphere(0.009, Vector3(sx, 0.235, -0.135), Color(0.95, 0.5, 0.2), Vector3.ONE, 4, 2))
-		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		n.add_child(body)
 		var wing := Node3D.new()
 		wing.position = Vector3(0, 0.15, 0.0)
 		n.add_child(wing)
-		var wm := StreetGeo.baked(func(g: StreetGeo):
-			g.box(Vector3(0.34, 0.012, 0.13), Vector3(0, 0, 0.02), grey.darkened(0.15), false))
-		wm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		wing.add_child(wm)
 		var wings := [wing, wing]
 		var p := _ground_spot()
 		n.global_position = p
 		n.rotation.y = rng.randf() * TAU
 		birds.append({"n": n, "wl": wings[0], "wr": wings[1], "state": "ground", "t": rng.randf() * 3.0,
 			"from": p, "to": p, "dur": 1.0, "peck": 0.0, "walk": Vector3.ZERO})
+
+var mm_body: MultiMesh
+var mm_wing: MultiMesh
+func _mm(mesh: Mesh) -> MultiMesh:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = N
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = StreetGeo.shared_mat()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.top_level = true
+	add_child(mi)
+	mi.global_transform = Transform3D()
+	mm.custom_aabb = AABB(Vector3(-40, -1, -25), Vector3(80, 12, 50))
+	return mm
+
+func _pigeon_body(g: StreetGeo, grey: Color) -> void:
+	g.sphere(0.1, Vector3(0, 0.12, 0), grey, Vector3(0.75, 0.75, 1.25), 8, 4)
+	g.sphere(0.06, Vector3(0, 0.22, -0.1), grey.darkened(0.1), Vector3.ONE, 6, 3)
+	g.sphere(0.045, Vector3(0, 0.17, -0.06), Color(0.35, 0.55, 0.5), Vector3(1.2, 1, 1), 6, 3)
+	g.box(Vector3(0.03, 0.02, 0.05), Vector3(0, 0.21, -0.17), Color(0.85, 0.6, 0.4), false)
+	g.box(Vector3(0.12, 0.02, 0.14), Vector3(0, 0.12, 0.16), grey.darkened(0.25), false)
+	for sx in [-0.03, 0.03]:
+		g.box(Vector3(0.015, 0.07, 0.015), Vector3(sx, 0.035, 0), Color(0.85, 0.45, 0.4), false)
+
+func _draw_flock() -> void:
+	for i in birds.size():
+		var n: Node3D = birds[i]["n"]
+		var w: Node3D = birds[i]["wl"]
+		mm_body.set_instance_transform(i, n.global_transform)
+		mm_wing.set_instance_transform(i, w.global_transform)
 
 func _ground_spot() -> Vector3:
 	var a := rng.randf() * TAU
@@ -68,6 +93,7 @@ func tick(dt: float) -> void:
 		_scatter(dog.global_position)
 	for b in birds:
 		_bird(b, dt)
+	_draw_flock()
 
 func _scatter(from: Vector3) -> void:
 	var any := false

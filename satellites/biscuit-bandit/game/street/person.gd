@@ -132,6 +132,15 @@ func _build() -> void:
 			g.cyl(0.018, 1.3, Vector3(0, -0.2, -0.1), Color(0.6, 0.45, 0.3), -1.0, 6, "build", Basis(Vector3.RIGHT, -0.3))
 			g.box(Vector3(0.36, 0.12, 0.1), Vector3(0, -0.82, -0.3), Color(0.35, 0.28, 0.2)))
 		broom.add_child(bm)
+	for m in model.find_children("*", "GeometryInstance3D", true, false):
+		var gi := m as GeometryInstance3D
+		if m.get_parent() != model:
+			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		gi.visibility_range_end = FAR_LOD
+	# beyond FAR_LOD the person is one mesh (1 draw call instead of 7)
+	var far := StreetGeo.baked(func(g: StreetGeo): _far_body(g))
+	far.visibility_range_begin = FAR_LOD
+	model.add_child(far)
 	bubble = Label3D.new()
 	bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	bubble.position = Vector3(0, 2.1, 0)
@@ -159,6 +168,17 @@ func _extras(g: StreetGeo) -> void:
 			g.box(Vector3(0.3, 0.08, 0.26), Vector3(0, 1.42, 0), Color(0.85, 0.75, 0.3))
 		"walker":
 			g.box(Vector3(0.3, 0.38, 0.14), Vector3(0, 1.2, 0.18), Color(0.85, 0.55, 0.2))
+
+const FAR_LOD := 14.0
+func _far_body(g: StreetGeo) -> void:
+	g.sphere(0.2, Vector3(0, 1.17, 0), shirt, Vector3(1.0, 1.55, 0.7), 8, 5)
+	g.sphere(0.12, Vector3(0, 1.62, 0), skin, Vector3(0.95, 1.08, 1.0), 8, 5)
+	g.sphere(0.125, Vector3(0, 1.67, 0.02), hair, Vector3(1.0, 0.75, 1.0), 8, 4)
+	_extras(g)
+	for sx in [-0.1, 0.1]:
+		g.cyl(0.07, 0.88, Vector3(sx, 0.44, 0), trousers, 0.06, 6)
+	for sx in [-0.25, 0.25]:
+		g.cyl(0.05, 0.6, Vector3(sx, 1.1, 0), shirt, -1.0, 6)
 
 func say(text: String, dur := 1.5) -> void:
 	bubble.text = text

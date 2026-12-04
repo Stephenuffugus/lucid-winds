@@ -26,7 +26,7 @@ func show_stamp(id: String) -> void:
 
 func _layout() -> void:
 	super()
-	book_rect = Rect2(Vector2(14, 12) * u, Vector2(56, 56) * u)
+	book_rect = Rect2(Vector2(14, 34) * u, Vector2(56, 56) * u)
 
 func _input(ev: InputEvent) -> void:
 	var p := Vector2(-1, -1)
