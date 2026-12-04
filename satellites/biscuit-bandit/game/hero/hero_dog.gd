@@ -326,10 +326,11 @@ func step(dt: float) -> void:
 	_rot("hips", FWD, -roll + sin(shake_ph - 1.2) * 0.16 * shake + lean * 0.5)
 	_rot("hips", LAT, fold_pitch + pitch_rock)
 	skel.set_bone_pose_position(hips, rest_p[hips] + Vector3(skid * 0.03, bob_y - squash * 0.05, 0) + SIT_DROP * s + LIE["drop"] * lw)
-	_rot("spine", UP, -skid * 0.2)
+	# the front bends into a turn (lean comes from the measured turn rate, + = turning left)
+	_rot("spine", UP, -skid * 0.2 + lean * 0.55)
 	_rot("spine", FWD, roll * 0.6 + sin(shake_ph - 0.6) * 0.2 * shake)
 	_rot("spine", LAT, -s * 0.05 - pitch_rock * 0.5)
-	_rot("chest", UP, -skid * 0.12)
+	_rot("chest", UP, -skid * 0.12 + lean * 0.6)
 	_rot("chest", FWD, sin(shake_ph) * 0.22 * shake - lean * 0.3)
 	_rot("chest", LAT, -s * 0.05 - lw * 0.04 - pitch_rock * 0.5)
 	# ---- head: straighten what the model baked in, then look, tilt, heavy, guilt, bark ----

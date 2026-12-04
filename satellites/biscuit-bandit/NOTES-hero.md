@@ -115,8 +115,9 @@ The dog lane's game with this body worn; live chase camera snapped to its rest p
 cameras for 6 and 7, a close camera behind for 8.
 1. **Trot, chase camera:** reads as the painted dog trotting away. At the camera's 2.6 m and FOV 70 the dog
    is a fifth of the frame high: the fur and face are lost; it reads as "a golden dog", not as this dog.
-2. **Hard turn:** reads side-on. The trunk is one rigid piece (no spine bend into the turn; only a lean and
-   the head looking in), so in motion it may turn like a plank. Not seen in motion here.
+2. **Hard turn:** reads side-on. The trunk was one rigid piece; since 09:15 the spine and chest bend into
+   the turn with the measured turn rate (round 4, `round4-keep.png` in scratch: from above the front curves
+   in, from outside no tearing). Still not seen in motion.
 3. **Carrying the loaf:** the loaf sits crosswise in front of the shut muzzle and reads as held in the teeth
    (close up too: see `hs-w_mouth` in round 1). It is a little wider than the head; there is no jaw clamp.
 4. **Sit from behind, chase camera:** reads as a sitting dog with its tail swept to the side.
@@ -134,8 +135,10 @@ cameras for 6 and 7, a close camera behind for 8.
   the same frozen view with the body shown and hidden (`sheets/hero-eyes-1024.png`, last row): 142 / 51,374
   against 140 / 31,374. The room views with it measured 138 to 159 draw calls and 44,000 to 52,000
   triangles; the 159 view (sit from behind, round 2) is the ROOM over the 150 budget, not the dog.
-- 52,000 of the 60,000 triangle budget is tight: a lower-detail shadow for the dog would save about 7,500
-  (not done).
+- 52,000 of the 60,000 triangle budget is tight. Mesh LOD does not help: `lod_bias` 0.2 on the dog changed
+  nothing (51,382 triangles against 51,374), so the engine draws this skinned mesh at full detail in both
+  passes. A lower-detail SHADOW would need a second decimated mesh skinned to the same bones (about 7,500
+  triangles saved; not done).
 
 ## 6. For the phone: textures, sizes, and how the WORLD lane gets the dog into a build
 

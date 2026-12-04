@@ -101,6 +101,8 @@ func _start(name: String, d: Dictionary) -> void:
 	if d.has("lids"):
 		body.lids_on = bool(d["lids"])
 	body.visible = not bool(d.get("hide_body", false))   # to measure what the body costs in a view
+	if body.mesh:
+		body.mesh.lod_bias = float(d.get("lod_bias", 1.0))
 	close_cam.current = false
 	g.cam.current = true
 	g.cam.opening = false
