@@ -13,6 +13,9 @@ const PLACES := [
 	# the town is NOT built under the loading screen: it streams its blocks in while the dog runs,
 	# and that is what the owner's phone is testing (the "worst" number on the pill)
 	{"id": "town", "name": "Town", "scene": "res://town/town.tscn", "painted": true, "prebuild": false},
+	# the STORY lane's corner: the old lady's cottage, the cat, the mission "Her lunch" (in the drawer once
+	# its scene is in the build: every place here is skipped while its scene is missing)
+	{"id": "corner", "name": "Her lunch", "scene": "res://story/corner.tscn", "painted": true},
 	{"id": "kitchen", "name": "Kitchen", "scene": "res://main.tscn", "painted": true},
 	{"id": "garden", "name": "Garden", "scene": "res://snout/garden.tscn", "painted": false},
 	{"id": "meet", "name": "Meet the dog", "scene": "res://hero/show.tscn", "painted": false},
