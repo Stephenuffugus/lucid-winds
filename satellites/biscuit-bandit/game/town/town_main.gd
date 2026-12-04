@@ -397,12 +397,15 @@ func view(nm: String) -> Dictionary:
 		cam.current = true
 	env.fog_enabled = kind != "map"
 	ui.visible = kind != "map"
+	for key in stream.sky_chunks:
+		(stream.sky_chunks[key] as MeshInstance3D).visibility_range_end = 0.0 if kind == "map" else TownStream.SKY_FAR
 	match kind:
 		"map":
 			if over_cam == null:
 				over_cam = Camera3D.new()
 				add_child(over_cam)
 				over_cam.far = 2500.0
+				over_cam.near = 2.0
 			var span := data.n * TownData.CELL_W
 			over_cam.fov = 50.0
 			over_cam.global_position = Vector3(0, span * 0.78, data.n * TownData.CELL_D * 0.95)
