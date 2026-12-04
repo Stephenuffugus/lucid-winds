@@ -22,13 +22,13 @@ var max_us := 0
 var max_at := ""
 var frame_us: Array = []         # every frame's work (for percentiles)
 var centre := Vector2i(-99, -99)
-var sky: MeshInstance3D
 var sky_tris := 0
 var built := {"whole": [], "shell": [], "far": [], "sky": []}   # microseconds per finished job
 var drops_us: Array = []
 var first_whole_frame := -1
 var ring1_frame := -1
 var frames := 0
+var slow: Array = []             # steps over 30 ms: [level, kind, piece index (past the end = the finish), ms]
 var step_max := {}               # the longest single step (one piece, or a finish) per level
 
 func setup(d: TownData, h: Node3D) -> void:
@@ -38,11 +38,6 @@ func setup(d: TownData, h: Node3D) -> void:
 		for i in data.n:
 			blocks.append({"i": i, "j": j, "kind": data.kind(i, j), "at": data.centre(i, j), "far": null,
 				"shell": null, "whole": null, "whole_ok": false, "want": -1, "in_sky": false, "bins": [], "seed": data.block_seed(i, j)})
-	sky = MeshInstance3D.new()
-	sky.name = "Skyline"
-	sky.material_override = StreetGeo.shared_mat()
-	sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	host.add_child(sky)
 
 func ring_of(b: Dictionary) -> int:
 	return maxi(absi(b.i - centre.x), absi(b.j - centre.y))
@@ -61,7 +56,9 @@ func update(p: Vector3) -> int:
 	while not jobs.is_empty():
 		var jb: Dictionary = jobs[0]
 		var p0 := Time.get_ticks_usec()
-		if jb.k < (jb.pieces as Array).size():
+		if jb.k < 0:
+			_start(jb)
+		elif jb.k < (jb.pieces as Array).size():
 			(jb.pieces[jb.k] as Callable).call()
 			jb.k += 1
 		else:
@@ -69,9 +66,11 @@ func update(p: Vector3) -> int:
 			jobs.pop_front()
 		var step_us := Time.get_ticks_usec() - p0
 		jb.us += step_us
-		var tag: String = "sky" if jb.lod == 9 else ["whole", "shell", "far"][jb.lod]
+		var tag: String = "plan_sky" if jb.lod == 9 else ("sky" if jb.lod == 10 else ["whole", "shell", "far"][jb.lod])
 		if step_us > int(step_max.get(tag, 0)):
 			step_max[tag] = step_us
+		if step_us > 30000 and slow.size() < 24:
+			slow.append([tag, jb.b.kind if jb.has("b") else "", jb.k, step_us / 1000])
 		if Time.get_ticks_usec() - t0 >= budget_us:
 			break
 	work_us = Time.get_ticks_usec() - t0
@@ -98,9 +97,9 @@ func _replan() -> void:
 			still = false
 		elif jb.lod == TownKinds.SHELL and b.want == TownKinds.FAR:
 			still = false
-		if still and jb.lod != 9:
+		if still and jb.lod < 9:
 			keep.append(jb)
-		elif not still and jb.has("root") and is_instance_valid(jb.root):
+		elif not still and jb.has("root") and jb.root != null and is_instance_valid(jb.root):
 			if b.whole == jb.root:
 				b.whole = null
 			jb.root.free()
@@ -108,7 +107,10 @@ func _replan() -> void:
 	var order := blocks.duplicate()
 	order.sort_custom(func(a, b2): return ring_of(a) < ring_of(b2))
 	if frames <= 1:
-		# the very first plan: the whole town as skyline first (cheap), then detail rises
+		# the very first plan: the dog's own 3 by 3, then the whole town as skyline (cheap), then the shells
+		for b in order:
+			if b.want == TownKinds.WHOLE:
+				_queue(b, TownKinds.WHOLE)
 		for b in order:
 			_queue(b, TownKinds.FAR)
 		jobs.append({"lod": 9, "k": 0, "pieces": [], "us": 0})
@@ -125,8 +127,14 @@ func _replan() -> void:
 
 func _queue(b: Dictionary, lod: int) -> void:
 	for jb in jobs:
-		if jb.has("b") and jb.b == b and jb.lod == lod:
+		if jb.lod == lod and jb.has("b") and is_same(jb.b, b):
 			return
+	jobs.append({"b": b, "lod": lod, "pieces": [], "k": -1, "us": 0})
+
+## A job's shapes are listed only when it starts, so planning stays cheap.
+func _start(jb: Dictionary) -> void:
+	var b: Dictionary = jb.b
+	var lod: int = jb.lod
 	var root := Node3D.new()
 	root.name = "B%d_%d_%s" % [b.i, b.j, ["whole", "shell", "far"][lod]]
 	var g := TownGeo.new(root)
@@ -134,19 +142,24 @@ func _queue(b: Dictionary, lod: int) -> void:
 		g.one_group = "shell" if lod == TownKinds.SHELL else "far"
 	var rng := RandomNumberGenerator.new()
 	rng.seed = b.seed
-	var ps := TownKinds.pieces(b.kind, lod, g, rng)
+	jb.pieces = TownKinds.pieces(b.kind, lod, g, rng)
+	jb.g = g
+	jb.root = root
+	jb.k = 0
 	if lod == TownKinds.WHOLE:
 		root.visible = false
 		host.add_child(root)          # in the tree now: colliders go live as pieces bake
 		root.global_position = b.at
 		b.whole = root
 		b.whole_ok = false
-	jobs.append({"b": b, "lod": lod, "g": g, "root": root, "pieces": ps, "k": 0, "us": 0})
 
 func _finish(jb: Dictionary) -> void:
 	var lod: int = jb.lod
 	if lod == 9:
 		_build_sky()
+		return
+	if lod == 10:
+		_build_chunk(jb)
 		built["sky"].append(jb.us)
 		_apply()
 		return
@@ -228,18 +241,59 @@ func _apply() -> void:
 				b.shell.free()            # memory: shells two rings out are rebuilt when needed
 				b.shell = null
 
+## The skyline is cut into chunks of 3 by 3 blocks, each its own mesh (one draw
+## call, culled when off screen). A replan only rebuilds the chunks whose blocks
+## changed, one chunk per step, so the step never grows with the town.
+const SKY_CHUNK := 3
+
 func _build_sky() -> void:
-	var parts := []
+	var want := {}
 	for b in blocks:
 		var shown_alone: bool = (b.whole_ok) or (b.shell != null and b.want <= TownKinds.SHELL)
-		b.in_sky = false
+		var key := Vector2i(b.i / SKY_CHUNK, b.j / SKY_CHUNK)
+		if not want.has(key):
+			want[key] = []
 		if b.far != null and (b.want == TownKinds.FAR or not shown_alone):
-			parts.append(b.far)
-			b.in_sky = true
-	sky.mesh = TownGeo.soup_mesh(parts)
-	sky_tris = 0
+			want[key].append(b)
+	var at := 0
+	for key in want:
+		var sig := ""
+		for b in want[key]:
+			sig += "%d,%d;" % [b.i, b.j]
+		if sky_sig.get(key, "-") == sig:
+			continue
+		jobs.insert(at, {"lod": 10, "k": 0, "pieces": [], "us": 0, "chunk": key, "members": want[key], "sig": sig})
+		at += 1
+
+func _build_chunk(jb: Dictionary) -> void:
+	var key: Vector2i = jb.chunk
+	var parts := []
+	for b in blocks:
+		if Vector2i(b.i / SKY_CHUNK, b.j / SKY_CHUNK) == key:
+			b.in_sky = false
+	for b in jb.members:
+		parts.append(b.far)
+		b.in_sky = true
+	if not sky_chunks.has(key):
+		var mi := MeshInstance3D.new()
+		mi.name = "Sky_%d_%d" % [key.x, key.y]
+		mi.material_override = StreetGeo.shared_mat()
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		host.add_child(mi)
+		sky_chunks[key] = mi
+	var tris := 0
 	for s in parts:
-		sky_tris += (s[0] as PackedVector3Array).size() / 3
+		tris += (s[0] as PackedVector3Array).size() / 3
+	(sky_chunks[key] as MeshInstance3D).mesh = TownGeo.soup_mesh(parts)
+	sky_chunk_tris[key] = tris
+	sky_sig[key] = jb.sig
+	sky_tris = 0
+	for k in sky_chunk_tris:
+		sky_tris += int(sky_chunk_tris[k])
+
+var sky_chunks := {}
+var sky_chunk_tris := {}
+var sky_sig := {}
 
 ## What is shown now, for the logs.
 func counts() -> Dictionary:
@@ -264,7 +318,7 @@ func stats() -> Dictionary:
 	sorted_us.sort()
 	var p99: int = sorted_us[int(sorted_us.size() * 0.99)] if sorted_us.size() > 0 else 0
 	var out := {"max_us": max_us, "max_at": max_at, "p99_us": p99, "frames": frames,
-		"first_whole_frame": first_whole_frame, "ring1_frame": ring1_frame, "drop_max_us": _mx(drops_us), "step_max": step_max}
+		"first_whole_frame": first_whole_frame, "ring1_frame": ring1_frame, "drop_max_us": _mx(drops_us), "step_max": step_max, "slow": slow}
 	for k in built:
 		var a: Array = built[k]
 		out[k + "_n"] = a.size()

@@ -31,6 +31,7 @@ var args := {}
 var run_mode := ""
 var run_path := PackedVector3Array()
 var run_k := -1
+var run_k1 := 0
 var run_d := 0.0
 var run_log: Array = []
 var run_next_mark := 0.0
@@ -254,20 +255,23 @@ func _run(dt: float) -> void:
 		run_path = data.run_path(2.0)
 		dog.set_physics_process(false)
 		hold = true
-		run_k = 0
-		_place(run_path[0], run_path[1])
+		run_k = int(args.get("k0", "0"))
+		run_k1 = mini(int(args.get("k1", "100000")), run_path.size())
+		_place(run_path[run_k], run_path[mini(run_k + 1, run_path.size() - 1)])
 		if run_mode == "measure":
 			stream.budget_us = 1 << 30
 		return
 	if run_mode == "measure":
 		# the counters now are those of the frame drawn with the dog at run_k - 1
-		if run_k > 0:
+		if run_k > int(args.get("k0", "0")):
 			var pf := _perf()
 			var c := stream.counts()
 			run_log.append([run_k - 1, pf[0], pf[1], pf[2], pf[3], pf[4], c.whole, c.shell, c.sky, c.bins])
-		if run_k >= run_path.size():
+		if run_k >= run_k1:
 			_run_done()
 			return
+		if run_k % 10 == 0 and OS.has_feature("web"):
+			JavaScriptBridge.eval("window.bbTownK = %d;" % run_k, true)
 		_place(run_path[run_k], run_path[mini(run_k + 1, run_path.size() - 1)])
 		stream.update(dog.global_position)
 		run_k += 1
@@ -348,6 +352,26 @@ func view(nm: String) -> Dictionary:
 			# block:i:j:dx:dz:yaw  (a point in block i,j, local offset)
 			var c := data.centre(int(parts[1]), int(parts[2])) + Vector3(float(parts[3]), 0, float(parts[4]))
 			return view("at:%f:%f:%s" % [c.x, c.z, parts[5]])
+		_:
+			# the contact sheet's named places (yaw 0 faces north, -PI/2 east)
+			var n := data.n
+			var E := data.east_edge()
+			var places := {
+				"start": [data.run_path(2.0)[3], atan2(-(data.run_path(2.0)[6] - data.run_path(2.0)[3]).x, -(data.run_path(2.0)[6] - data.run_path(2.0)[3]).z)],
+				"homes": [Vector3(data.centre(0, 1).x - 8.0, 0, data.road_z(1) + 1.5), -PI * 0.5],
+				"shops": [Vector3(data.centre(1, 1).x - 22.0, 0, data.road_z(2) - 1.0), -PI * 0.5],
+				"market": [data.centre(n / 2, n / 2) + Vector3(-3.0, 0, 15.0), 0.15],
+				"harbour": [Vector3(data.centre(1, n - 1).x, 0, data.road_z(n) + 1.0), -PI * 0.5],
+				"lanes": [data.centre(0, 3) + Vector3(-20.0, 0, 0.0), -PI * 0.5],
+				"park": [data.centre(n - 1, 3) + Vector3(-1.0, 0, 12.0), 0.3],
+				"edge": [Vector3(E - 9.0, 0, data.road_z(n / 2) + 1.0), -PI * 0.5],
+				"gate": [world.gate_at + Vector3(-3.0, 0, 12.0), 0.25],
+				"join": [data.run_path(2.0)[3] + Vector3(4, 0, 4), -PI * 0.75],
+			}
+			if places.has(kind):
+				var pl: Array = places[kind]
+				var p: Vector3 = pl[0]
+				return view("at:%f:%f:%f" % [p.x, p.z, pl[1]])
 	return {"ok": true, "dog": Item._v(dog.global_position)}
 
 # ---------------------------------------------------------------- the dog's shadow (as the street lane does it)
