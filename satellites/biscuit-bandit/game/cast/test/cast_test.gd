@@ -300,8 +300,16 @@ func _case_crowd() -> Dictionary:
 		shadows += int(co["shadow_draws"])
 		tris += int(co["tris"])
 	var meshes := root.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.is_visible_in_tree()).size()
+	# far ones: a blob and every third frame; they still move and their time is kept
+	var far: CastRig = cast[1]
+	far.set_far(true)
+	var snap0: Array = far.snapshot()
+	var t0: float = far.t
+	for fr in 30:
+		await get_tree().process_frame
+	var far_ok: bool = far.shadow_mode == "blob" and far.blob.visible and not far.moved(snap0, far.snapshot(), 0.001).is_empty() and far.t > t0 + 0.3
 	root.queue_free()
-	return {"pass": meshes == draws and draws == 10 and tris + tris <= 60000, "figures": cast.size(), "frames": 400, "draws": draws, "shadow_draws": shadows, "tris": tris, "tris_with_shadow": tris * 2}
+	return {"pass": meshes == draws and draws == 10 and tris + tris <= 60000 and far_ok, "far_ok": far_ok, "figures": cast.size(), "frames": 400, "draws": draws, "shadow_draws": shadows, "tris": tris, "tris_with_shadow": tris * 2}
 
 # ------------------------------------------------------------------ people
 const P_CH := {

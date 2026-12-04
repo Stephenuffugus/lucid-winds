@@ -34,6 +34,7 @@ run above). Everything else is these calls and channels. Local -Z is forward, th
 | `air_k() -> float` | during `jump_up`, `jump_down` and `pounce`: 0..1 across the part in the air, else -1. Move the node along `CastCat.hop(from, to, air_k(), height)` while it is >= 0 (from and to are where the feet stand) |
 | `set_gait(g)` | `"auto"` (default, from its own speed) or force `"stand"` `"walk"` `"trot"` `"run"` |
 | `set_shadow(mode)` | `"real"` (default: the engine's shadow, one more draw of the mesh), `"blob"` (a 12-triangle soft disc, for far away), `"none"` |
+| `set_far(far: bool)` | far: the blob shadow and posed every third frame (cheaper on the CPU); near: the real shadow, every frame |
 | `cost() -> Dictionary` | tris, draws, shadow draws, blob draws, bones |
 | `idle` (bool, default true) | blinks, ear twitches, breathing and a small head sway by itself; the rule tests turn it off |
 | `CastCat.hop(a, b, k, h := 0.25) -> Vector3` | a point on a jump from a to b at k, peaking h above the higher end |
@@ -102,7 +103,7 @@ brain: move the node, and the legs walk (under 2.2 m/s) or run by themselves fro
 | `set_mood(m)` | `"neutral"` `"kind"` `"happy"` `"cross"` `"worried"` `"surprised"` `"nervous"` `"sleepy"` (the face's defaults) |
 | `act(name, seconds := 0.0, at = null) -> bool` | `"wave"` `"point"` (at a world point) `"tut"` (the wagging finger) `"shoo"` `"startle"` `"laugh"` `"eat"` `"sip"` (hand to mouth twice) `"pat"` (bends and pats at a world point: the dog's head) `"glance"` (a nervous look over the shoulder) `"bounce"` (on the toes) `"water"` (the can tips) `"shake_head"` (slow, arms folded) `"dig"` (on the knees). False for an unknown name |
 | `signature(at = null)` | the resident's own gesture: old lady `laugh` (whole body), postman `glance`, child `bounce`, gardener `water`, shopkeeper `shake_head` (arms folded is his standing pose) |
-| `stop_act()`, `acting()`, `act_k()`, `set_gait()`, `set_shadow()`, `cost()`, `idle` | as the cat |
+| `stop_act()`, `acting()`, `act_k()`, `set_gait()`, `set_shadow()`, `set_far()`, `cost()`, `idle` | as the cat |
 
 | Channel | Range | Moves |
 |---|---|---|
@@ -122,6 +123,12 @@ brain: move the node, and the legs walk (under 2.2 m/s) or run by themselves fro
 shadows, or one 12-triangle blob draw instead): old lady 2,390, child 2,384, gardener 2,306, postman 2,210,
 shopkeeper 1,902, a plain person 1,966; the cat 2,826. Ten of the cast together (rule `crowd`, five residents,
 four cats and a person): 10 draws, 23,724 triangles, 47,448 counting the shadow pass.
+
+**CPU, not only the GPU:** posing a walking cat each frame costs about 0.37 ms on this box (loaded, two cores),
+a walking person about 0.12 ms (headless timing, 600 frames). A phone's CPU running the web build may be two or
+three times slower, so ten of the cast near the dog could take several ms of a 16.6 ms frame. `set_far(true)`
+puts a figure on its blob shadow and poses it only every third frame (time is kept; rule `crowd`): use it for
+anyone more than about 8 m from the dog.
 
 **Kind or cross from six metres** (rule `face_reads`): the head is 21 px tall at 6 m on an 844 x 390 phone through
 the chase lens (69 px at 2 m). A kind mouth's corners stand 1.3 px above its middle and a cross one's 1.0 px below

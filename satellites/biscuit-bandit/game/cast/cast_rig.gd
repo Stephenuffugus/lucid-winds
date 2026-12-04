@@ -51,6 +51,11 @@ var yaw_rate := 0.0
 var _last_yaw := 0.0
 var t := 0.0
 var built := false
+## Far away: pose only every `pose_every` frames (time is kept), and set_far()
+## also swaps the real shadow for the blob.
+var pose_every := 1
+var _skip := 0
+var _acc := 0.0
 
 # ------------------------------------------------------------------ bones
 func bone(nm: String, parent: String, pos: Vector3, rot := Vector3.ZERO) -> void:
@@ -449,8 +454,19 @@ func _process(dt: float) -> void:
 	_last_yaw = gy
 	if speed_override >= 0.0:
 		speed = speed_override
-	pose_frame(dt)
+	_acc += dt
+	_skip += 1
+	if _skip < pose_every:
+		return
+	_skip = 0
+	pose_frame(_acc)
+	_acc = 0.0
 	_flush()
+
+## Near (the real shadow, posed every frame) or far (a blob, posed every third frame).
+func set_far(far: bool) -> void:
+	set_shadow("blob" if far else "real")
+	pose_every = 3 if far else 1
 
 ## Subclasses: pose `_loc` for this frame (reset_pose(), pose(), ik2() ...).
 func pose_frame(_dt: float) -> void:
