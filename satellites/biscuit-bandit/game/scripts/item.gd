@@ -108,8 +108,8 @@ func _glow_mat(c: Color) -> StandardMaterial3D:
 	return m
 
 func _build_loaf() -> void:
-	var m := _glow_mat(Color(0.86, 0.6, 0.3))
-	var c := Mk.capsule(vis, 0.048, 0.62, Vector3.ZERO, m, "Loaf")
+	var m := _glow_mat(Color(0.74, 0.46, 0.2))     # a dark crust: reads in the mouth from behind
+	var c := Mk.capsule(vis, 0.055, 0.62, Vector3.ZERO, m, "Loaf")
 	c.rotation.z = PI * 0.5      # long axis along local x (crosswise in the mouth)
 	c.scale = Vector3(1, 1, 0.9)
 	for i in 4:

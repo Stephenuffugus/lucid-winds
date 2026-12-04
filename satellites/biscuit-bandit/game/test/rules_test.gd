@@ -21,7 +21,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var cases := ["speeds", "one_mouth", "loaf_gap_blocked", "loaf_gap_turned", "empty_gap", "platter_gap", "sausages_dangle",
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
-		"seen_taking", "seen_carrying", "full_round", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound"]
+		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -49,6 +49,7 @@ func _ready() -> void:
 			"camera_under_table": r = await case_camera_under_table()
 			"sound": r = await case_sound()
 			"full_round": r = await case_full_round()
+			"hop_coarse": r = await case_hop_coarse()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -206,7 +207,16 @@ func _gap_run(turn: bool, item: String, from_kitchen := false) -> Dictionary:
 
 func case_loaf_gap_blocked() -> Dictionary:
 	var r := await _gap_run(false, "loaf")
-	r["pass"] = not r["kitchen"] and r["through_m"] < 0.0 and r["prompt"] and r["bumps_n"] >= 1
+	# stuck crosswise, pressed into the gap: Turn, and on through
+	await press("turn")
+	var u: Vector3 = g.room.gap_dir
+	for i in 120:
+		stick(u)
+		await frames(1)
+	_release_all()
+	var through2: float = (g.dog.global_position - g.room.gap_mid).dot(u)
+	r["after_turn_through_m"] = snappedf(through2, 0.01)
+	r["pass"] = not r["kitchen"] and r["through_m"] < 0.0 and r["prompt"] and r["bumps_n"] >= 1 and through2 > 0.5
 	return r
 
 func case_loaf_gap_turned() -> Dictionary:
@@ -596,3 +606,26 @@ func case_full_round() -> Dictionary:
 	await frames(5)
 	log.append(["platter", g.items["platter"].state, g._platter_count(), snappedf(g.game_t - t0, 0.1)])
 	return {"pass": ok and g.won and g.watcher.hey_count == 0, "won": g.won, "hey": g.watcher.hey_count, "last_hey": g.watcher.last_hey, "game_s": snappedf(g.game_t - t0, 0.1), "log": log}
+
+
+## The stool hop with the browser test's coarse thumb: the stick changes only
+## every 4 physics steps, like the software-drawn browser at 2 steps a frame.
+func case_hop_coarse() -> Dictionary:
+	var stool: Vector3 = g.room.STOOL_POS
+	await place(Vector3(stool.x - 1.3, 0.02, stool.z), -PI * 0.5)
+	var jumped := false
+	var trace := []
+	for i in 60:
+		var p: Vector3 = g.dog.global_position
+		if not jumped and p.x > stool.x - 0.72:
+			await press("jump")
+			jumped = true
+		var d: Vector3 = stool - p
+		d.y = 0
+		stick(d if d.length() > 0.1 else Vector3(1, 0, 0), 0.3 if jumped else 0.5)
+		await frames(4)
+		if i % 3 == 0:
+			trace.append([snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01), g.dog.is_on_floor()])
+	_release_all()
+	await frames(10)
+	return {"pass": g.dog.global_position.y > 0.55, "end": Item._v(g.dog.global_position), "trace": trace}

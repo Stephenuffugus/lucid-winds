@@ -377,7 +377,8 @@ func _sight(dt: float) -> void:
 	else:
 		awareness = maxf(0.0, awareness - 15.0 * dt)
 		if state != "look_at":
-			mark.visible = awareness > 1.0
+			# no "?" on top of a spoken word
+			mark.visible = awareness > 1.0 and not (bubble.visible and hey_t > 0.0)
 			mark.scale = Vector3.ONE * (0.7 + 0.6 * awareness / 100.0)
 	# a sitting dog with an empty mouth, in plain view: a soft word
 	if sees_dog and dog.sitting and dog.carrying == null and heart_cd <= 0.0 and state == "routine":

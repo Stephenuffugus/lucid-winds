@@ -22,7 +22,8 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
 #status .notice{display:none;max-width:420px;background:#4A2E2A;border:1px solid #8C4A3E;border-radius:12px;padding:14px 16px}
 #status a{color:#E3A857;display:inline-flex;align-items:center;min-height:48px;padding:0 12px}
 #devtag{position:fixed;left:max(8px,env(safe-area-inset-left));top:max(6px,env(safe-area-inset-top));z-index:3;
-  font-size:12px;color:rgba(241,230,210,.62);pointer-events:none;letter-spacing:.02em}
+  font-size:12px;color:rgba(241,230,210,.92);pointer-events:none;letter-spacing:.02em;
+  background:rgba(24,18,14,.72);padding:3px 9px;border-radius:10px}
 </style>
 $GODOT_HEAD_INCLUDE
 </head>
@@ -38,9 +39,11 @@ $GODOT_HEAD_INCLUDE
 </div>
 <script>
 // Test helper: the game answers window.bbCall(cmd, arg) by writing JSON to window.bbOut.
+// Arguments travel as JSON text: a JavaScript object would reach GDScript as a
+// JavaScriptObject, not a Dictionary.
 window.bbQuery = function (cmd, arg) {
   if (!window.bbCall) return null;
-  window.bbCall(cmd, arg === undefined ? null : arg);
+  window.bbCall(cmd, arg === undefined || arg === null ? '' : JSON.stringify(arg));
   return JSON.parse(window.bbOut);
 };
 (function () {

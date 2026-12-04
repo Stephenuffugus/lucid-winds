@@ -30,6 +30,12 @@ var hz := 6.0
 var pivot := Vector3.ZERO
 var idle_t := 10.0           # seconds since the player touched the camera
 var portrait := false
+## The opening frame: closer and lower, so the dog is big enough to love. It
+## eases out to the canon numbers the first time the dog moves or the player
+## turns the camera.
+var opening := false
+const OPEN_BOOM := 1.55
+const OPEN_PIVOT := 0.42
 var probe: SphereShape3D
 
 func _ready() -> void:
@@ -39,6 +45,9 @@ func _ready() -> void:
 	far = 40.0
 
 func snap() -> void:
+	if opening:
+		boom = OPEN_BOOM
+		pivot_h = OPEN_PIVOT
 	pivot = dog.global_position + Vector3(0, pivot_h, 0)
 	cur_boom = boom
 	_place(1.0)
@@ -48,6 +57,7 @@ func orbit(dyaw: float, dpitch: float) -> void:
 	cam_yaw += dyaw
 	user_pitch = clampf(user_pitch + dpitch, -0.6, 0.5)
 	idle_t = 0.0
+	opening = false
 
 func _physics_process(dt: float) -> void:
 	if dog == null:
@@ -62,10 +72,16 @@ func _physics_process(dt: float) -> void:
 		new_mode = "sprint"
 	mode = new_mode
 	var m: Dictionary = MODES[mode]
+	if opening and dog.ground_speed > 0.6:
+		opening = false
 	var k := 1.0 - exp(-dt * 2.5)
-	boom = lerpf(boom, m["boom"] + (0.5 if portrait else 0.0), k)
+	if opening:
+		k = 0.0
+	# upright: a little further back and looking further down, so the floor
+	# (where the dog is) fills the tall screen instead of the ceiling
+	boom = lerpf(boom, m["boom"] + (0.3 if portrait else 0.0), k)
 	pivot_h = lerpf(pivot_h, m["pivot"], k)
-	pitch = lerpf(pitch, m["pitch"], k)
+	pitch = lerpf(pitch, m["pitch"] - (9.0 if portrait and mode != "table" else 0.0), k)
 	fov_t = lerpf(fov_t, m["fov"], k)
 	hz = m["hz"]
 	# auto-follow: swing round behind the dog as it moves; faster when idle long

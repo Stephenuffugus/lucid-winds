@@ -47,8 +47,11 @@ func _ready() -> void:
 	dog.name = "Dog"
 	dog.room = room
 	add_child(dog)
-	dog.global_position = Vector3(-2.2, 0.02, 0.55)
-	dog.heading = deg_to_rad(-50.0)     # facing north-east: the bed ahead-left, the door ahead-right
+	# the opening: open floor between the sofa and the coat stand, the bed ahead-left,
+	# the door ahead-right. The camera stands in front of the sofa, not behind it.
+	# (the coat stand stays off the dog's shoulder: 20 degrees right of it)
+	dog.global_position = Vector3(-1.82, 0.02, -1.26)
+	dog.heading = deg_to_rad(-95.0)
 	_make_items()
 	_make_bed_outlines()
 	watcher = WatcherScript.new()
@@ -64,9 +67,10 @@ func _ready() -> void:
 	cam.current = true
 	# the first frame: the dog beside its bed, the camera off its shoulder so the
 	# bed with its three glowing outlines and the door are both in the picture
-	cam.cam_yaw = deg_to_rad(-45.0)
-	cam.user_pitch = -0.2
+	cam.cam_yaw = deg_to_rad(-80.0)
+	cam.user_pitch = -0.08
 	cam.idle_t = -1.0
+	cam.opening = true
 	cam.snap()
 	ui = UiScript.new()
 	add_child(ui)
@@ -85,8 +89,8 @@ func _env() -> void:
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color(0.11, 0.09, 0.08)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.78, 0.7, 0.62)
-	e.ambient_light_energy = 0.95
+	e.ambient_light_color = Color(0.76, 0.68, 0.6)
+	e.ambient_light_energy = 0.6
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	we.environment = e
 	add_child(we)
@@ -94,7 +98,7 @@ func _env() -> void:
 	# table and chairs, so the dark under the table reads as a hiding place
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-68, 28, 0)
-	sun.light_energy = 1.0
+	sun.light_energy = 0.8
 	sun.light_color = Color(1.0, 0.95, 0.86)
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.75
@@ -153,6 +157,13 @@ func _make_bed_outlines() -> void:
 		l.rotation.y = sin(i * 1.3) * 0.3
 	outlines["sausages"] = ss
 	_make_ghosts(top)
+	# the bed's rim glows warm gold until all three are home: the eye goes there
+	bed_glow = StandardMaterial3D.new()
+	bed_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bed_glow.albedo_color = Color(1.0, 0.82, 0.45)
+	var ring := Mk.outline_circle(self, 1.0, bed + Vector3(0, 0.165, 0), bed_glow, 0.05, 32)
+	ring.scale = Vector3(room.BED_RX + 0.1, 1, room.BED_RZ + 0.1)
+	Mk.merge_meshes(ring)
 	for k in outlines:
 		Mk.merge_meshes(outlines[k])
 		Mk.merge_meshes(ghosts[k])
@@ -162,7 +173,7 @@ func _make_bed_outlines() -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# a warm light and slow rising motes over the bed: the eye goes there first
 	var motes := CPUParticles3D.new()
-	motes.amount = 14
+	motes.amount = 22
 	motes.lifetime = 3.0
 	motes.position = bed + Vector3(0, 0.15, 0)
 	motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -173,8 +184,8 @@ func _make_bed_outlines() -> void:
 	motes.initial_velocity_min = 0.15
 	motes.initial_velocity_max = 0.3
 	var mm := SphereMesh.new()
-	mm.radius = 0.018
-	mm.height = 0.036
+	mm.radius = 0.03
+	mm.height = 0.06
 	mm.radial_segments = 6
 	mm.rings = 3
 	var mmat := StandardMaterial3D.new()
@@ -189,6 +200,7 @@ func _make_bed_outlines() -> void:
 ## The empty places on the bed, drawn as glowing see-through shapes of the
 ## three foods, so the goal reads from across the room at dog height.
 var bed_motes: CPUParticles3D
+var bed_glow: StandardMaterial3D
 var ghosts := {}
 var ghost_mats := {}
 func _make_ghosts(top: Vector3) -> void:
@@ -279,6 +291,9 @@ func _process(dt: float) -> void:
 		ghosts[k].visible = not done
 		var gm: StandardMaterial3D = ghost_mats[k]
 		gm.albedo_color.a = 0.45 + 0.4 * a
+	if bed_glow:
+		var g := 0.6 + 0.4 * sin(t * 2.4)
+		bed_glow.albedo_color = Color(1.0, 0.8, 0.42).lerp(Color(1, 1, 0.85), g * 0.5)
 	ui.carrying = dog.carrying != null
 	ui.can_turn = dog.carrying != null and dog.carrying.long
 	ui.turn_prompt = dog.turn_prompt > 0.0
@@ -430,6 +445,9 @@ func _debug(a) -> Variant:
 		var it: Item = items[d["give"]]
 		if dog.carrying == null:
 			dog.grab(it)
+	if d.has("catchup"):
+		# test harness only: how many physics steps may run per drawn frame
+		Engine.max_physics_steps_per_frame = clampi(int(d["catchup"]), 1, 30)
 	if d.has("deliver"):
 		for k in d["deliver"]:
 			items[k].deliver()

@@ -197,7 +197,8 @@ func _on_draw() -> void:
 func _draw_goals(vs: Vector2) -> void:
 	# three outlines across the top, filled as each food reaches the bed
 	var cx := vs.x * 0.5
-	var y := 30.0 * u
+	# upright, the page's "In development" line sits top left: drop below it
+	var y := (52.0 if vs.y > vs.x else 30.0) * u
 	var gap := 64.0 * u
 	canvas.draw_rect(Rect2(cx - gap * 1.6, y - 20 * u, gap * 3.2, 40 * u), Color(0.08, 0.06, 0.05, 0.45))
 	# loaf

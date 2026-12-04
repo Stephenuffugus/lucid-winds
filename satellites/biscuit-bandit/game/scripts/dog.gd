@@ -148,8 +148,16 @@ func _physics_process(dt: float) -> void:
 	coyote_t = COYOTE if on_floor else maxf(0.0, coyote_t - dt)
 	buffer_t = maxf(0.0, buffer_t - dt)
 	var vy := velocity.y
+	if hop_t >= 0.0:
+		_hop_step(dt)
+		return
 	if buffer_t > 0.0 and coyote_t > 0.0 and not sitting:
 		var jm := carrying.jump_mult if carrying else 1.0
+		if jm > 0.0 and on_floor and _try_assisted_hop(jm):
+			buffer_t = 0.0
+			jump_count += 1
+			sound.emit("hop")
+			return
 		if jm > 0.0:
 			var h := (JUMP_H_SPRINT if ground_speed > 4.5 else JUMP_H) * jm
 			vy = sqrt(2.0 * GRAVITY * h)
@@ -202,6 +210,53 @@ func _physics_process(dt: float) -> void:
 		hx += sin(yank_t / 0.4 * PI) * 0.3
 	body.head_extra = Vector3(hx, 0, sin(bump_t * 20.0) * 0.08 if bump_t > 0.0 else 0.0)
 	body.animate(dt, real if is_on_floor() else real, pleasure, sitting, not is_on_floor() and absf(velocity.y) > 0.5, guilty_t > 0.0)
+
+## Assisted hop (Simple Controls "B: hop / highlighted traversal", canon C§13.1):
+## Jump beside a top the dog can reach (a stool, the sofa, a chair) lands it on
+## top, on a short arc, even if its nose is already under the edge. With nothing
+## to land on, or a table overhead, it is an ordinary jump.
+var hop_t := -1.0
+var hop_from := Vector3.ZERO
+var hop_to := Vector3.ZERO
+const HOP_DUR := 0.42
+
+func _try_assisted_hop(jm: float) -> bool:
+	var space := get_world_3d().direct_space_state
+	var mask := collision_mask
+	var up := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 0.3, 0), global_position + Vector3(0, 1.1, 0), mask, [get_rid()])
+	if not space.intersect_ray(up).is_empty():
+		return false
+	var f := forward()
+	for dist in [0.45, 0.6, 0.75, 0.9]:
+		var top: Vector3 = global_position + f * float(dist) + Vector3(0, 1.4, 0)
+		var q := PhysicsRayQueryParameters3D.create(top, top + Vector3(0, -1.4, 0), mask, [get_rid()])
+		var hit := space.intersect_ray(q)
+		if hit.is_empty() or hit.normal.y < 0.8:
+			continue
+		var h: float = hit.position.y - global_position.y
+		if h < 0.3:
+			continue
+		if h > JUMP_H * jm + 0.02:
+			return false
+		hop_from = global_position
+		hop_to = hit.position + Vector3(0, 0.02, 0)
+		hop_t = 0.0
+		speed = 0.0
+		return true
+	return false
+
+func _hop_step(dt: float) -> void:
+	hop_t += dt
+	var k := minf(hop_t / HOP_DUR, 1.0)
+	var arc := 4.0 * 0.22 * k * (1.0 - k)
+	global_position = hop_from.lerp(hop_to, k) + Vector3(0, arc + (hop_to.y - hop_from.y) * (k * (2.0 - k) - k), 0)
+	velocity = Vector3.ZERO
+	body.animate(dt, 0.0, pleasure, false, k < 0.9, false)
+	if k >= 1.0:
+		hop_t = -1.0
+		body.land(0.5)
+		sound.emit("land")
+		was_air = false
 
 var _gap_lateral := Vector3.ZERO
 ## Simple Controls assist at the marked gap: near the door, ease the dog onto
@@ -361,9 +416,14 @@ func turn_item() -> void:
 	carrying.turn_item()
 	_set_proxy(carrying.proxy())
 	if _proxy_overlaps():
-		# no room to turn here: turn back, bump
-		carrying.turn_item()
-		_set_proxy(carrying.proxy())
+		if carrying.orient == "end":
+			# End-first is the narrow way: always allowed, even pressed into the
+			# gap. The proxy waits until it is clear of the door, then is solid.
+			proxy_cs.disabled = true
+		else:
+			# no room to swing it crosswise here: turn back, bump
+			carrying.turn_item()
+			_set_proxy(carrying.proxy())
 		bump_t = 0.4
 		sound.emit("thunk")
 		return

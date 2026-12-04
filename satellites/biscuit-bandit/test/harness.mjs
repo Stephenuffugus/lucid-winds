@@ -84,7 +84,13 @@ export class Touch {
   list() { return [...this.pts.entries()].map(([id, p]) => ({ x: p.x, y: p.y, id, radiusX: 10, radiusY: 10, force: 1 })); }
   async down(id, x, y) { this.pts.set(id, { x, y }); await this.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: this.list() }); }
   async move(id, x, y) { this.pts.set(id, { x, y }); await this.cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: this.list() }); }
-  async up(id) { this.pts.delete(id); await this.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: this.list() }); }
+  // CDP: a touchEnd lifts EVERY finger. To lift one and keep the others, send the
+  // ones that stay as a touchMove (Chrome diffs the list and releases the missing one).
+  async up(id) {
+    this.pts.delete(id);
+    if (this.pts.size) await this.cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: this.list() });
+    else await this.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  }
 }
 
 // A thumb on the game's stick and on its buttons, steering in world directions.
