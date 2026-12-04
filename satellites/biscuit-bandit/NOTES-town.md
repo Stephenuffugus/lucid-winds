@@ -68,6 +68,40 @@ and white. Play starts on the pavement facing the first block's washing line and
 earned in ("Harbour 1 of 3" shows under the book for 3.5 s; the open book lists every part).
 The book has 17 stamps in the town (the street's 12 + stall, gulls, crates, fish, loaf).
 
+### Run it (afternoon)
+```
+BB=/tmp/lw-biscuit-town/satellites/biscuit-bandit; export BB_SCRATCH=/tmp/biscuit-scratch-town BB_PORT=8960
+$BB/tools/check.sh 1 res://town/town.tscn && node $BB/test/town-rules.mjs     # 21 town rules, about 30 s
+node $BB/test/street-rules.mjs                                                 # the street's 15 (same scratch)
+BB_SCENE=res://town/town.tscn $BB/tools/build-web.sh; $BB/tools/serve.sh start
+flock -w 600 /tmp/batch-browser.lock timeout 230 node $BB/test/town-run.mjs 5 0 130 45 320x148   # then 130 260
+flock -w 600 /tmp/batch-browser.lock timeout 200 node $BB/test/town-alive.mjs 'market=market@20+8'  # ONE view a run
+python3 -I $BB/test/town-sheet.py out.png 'label|shot.png' ...
+```
+Views (`view` bridge command): first, start, homes, shops, market, harbour, lanes, park, edge, gate, join,
+roof, roof2 (the garage roof facing the tower), lh (the quay facing the lighthouse), `runk:K` (sample K of
+the counters' run), `look:x:z:tx:tz`, `at:x:z:yaw[:pitch]`, `block:i:j:dx:dz:yaw`. `poke` (bridge) makes
+every reaction within R metres react, for pictures. `@R+F` in town-alive pokes R metres, waits F frames.
+
+### Decisions made alone (afternoon)
+1. One host class for the street and the town (`MischiefHost`) instead of a copy in the town: the
+   street's 15 rules pass on it unchanged.
+2. Reactions are drawn only within 32 m (`MISCHIEF_FAR`), people within 40 m; flocks and the crate
+   stack are MultiMeshes; reactions cast no new shadows. Mischief lives in all nine whole blocks (I did
+   not need to cut the whole ring to five).
+3. The stall bump counts from 1.25 m of the stall's middle (it is 2.6 m long: the dog met its end).
+4. Shopkeepers come out with the broom at two prints only within 22 m (several shopkeepers stand in a
+   3 by 3; in the street all, as before).
+5. A child laughs at everything, never chases, and pats; people are built one at a time (a person is
+   4 to 10 ms to build on this loaded box).
+6. People walk straight lines in the town (no path graph); into a hiding place they stop and look round.
+7. Things the dog carried out of a forgotten block are cleared once dropped and 40 m behind her.
+8. Play starts on the first homes block's pavement facing its washing line (the run and its counters
+   still start at the old corner).
+9. The book per part: a stamp counts for the part of town it was earned in; parts list what can be
+   found there (`PART_STAMPS`); the town's book has 17 stamps (stall, gulls, crates, fish, loaf added).
+10. The harbour's old static crate stack was removed (the reactive one stands there).
+
 ## Shared changes
 None. The street's pieces are used as they stand: `TownGeo extends StreetGeo` (one mesh per
 block per group instead of one per 20 m cell), `TownWorld extends StreetWorld` (only for the room
