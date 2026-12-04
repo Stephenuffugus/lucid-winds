@@ -841,7 +841,7 @@
   .grid > h3.sws-split:first-child{border-top:0;margin-top:4px;padding-top:0}
   .grid > h3.sws-split{grid-column:1/-1;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);
     font:600 1.02rem var(--disp);color:var(--cream);letter-spacing:.005em;text-transform:none}
-  .sws-dev > .sws-hid{display:none}
+  .sws-dev > .sws-hid, #sws-classics > .sws-hid{display:none}
   .sws-showall{display:block;width:100%;min-height:52px;margin:12px 0 4px;padding:12px;border-radius:12px;
     background:transparent;border:1px solid var(--line);color:var(--leaf);font:inherit;font-weight:700;cursor:pointer}
   .sws-showall:hover,.sws-showall:focus-visible{border-color:var(--leaf)}
@@ -862,6 +862,45 @@
     text-decoration:underline;text-underline-offset:3px;min-height:48px;padding:0 14px;cursor:pointer}
   #sws-backroom ul{list-style:none;margin:0 auto;padding:0;max-width:420px;text-align:left;columns:2;column-gap:18px}
   #sws-backroom li a{display:flex;align-items:center;min-height:44px;color:var(--muted);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+
+  /* ===== UNDER THE SHELVES (4 Dec 2026, behind ?shelves=1) ==========
+     Three calm sections under the shelves: the plant game's invitation,
+     Play by kind, The studio. Every rule hangs off html.sws-under, which
+     only the flag sets, once shelves.json is in. */
+  html.sws-under .featslim, html.sws-under #fam-shelf, html.sws-under #vibe-h, html.sws-under #vibe-row,
+  html.sws-under #browse-h, html.sws-under #browse-tiles, html.sws-under #cat-door,
+  html.sws-under .wrap > .members, html.sws-under .wrap > #studio-apps, html.sws-under .wrap > #test-lab,
+  html.sws-under .wrap > .sws-old-support{display:none !important}
+  html.sws-under .flagship .pat, html.sws-under .flagship .facts, html.sws-under .flagship .btn.ghost{display:none}
+  html.sws-under .flagship{margin:30px 0 6px}
+  html.sws-under .flagship .art img{max-height:240px}
+  #sws-kind h2.arcade-h span, #sws-studio h2.arcade-h span{display:block;margin-top:2px;font-size:.86rem}
+  #sws-kind .sws-kinds{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+  #sws-kind .sws-kinds .vchip{font-family:var(--disp)}
+  #sws-kind .sws-kinds .vchip small{font-family:'Nunito',sans-serif}
+  #sws-kind-grid[hidden]{display:none}
+  #sws-kind-grid{margin:4px 0 6px}
+  .sws-st-grid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+  @media (min-width:720px){ .sws-st-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  .sws-st{padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:rgba(14,20,14,.85)}
+  .sws-st h3{margin:0 0 4px;font-size:1.08rem;font-weight:700;color:var(--cream);letter-spacing:0;text-transform:none}
+  .sws-st p{margin:0 0 10px;color:var(--muted);font-size:.9rem;line-height:1.45}
+  .sws-st details{margin-top:6px}
+  .sws-st summary{display:flex;align-items:center;min-height:48px;cursor:pointer;color:var(--leaf);font-weight:700;font-size:.92rem}
+  .sws-st summary::-webkit-details-marker{display:none}
+  .sws-st summary::before{content:"\25B8";display:inline-block;width:1.1em}
+  .sws-st details[open] summary::before{content:"\25BE"}
+  html.sws-under .sws-st #music-fab{font-family:'Nunito',sans-serif}
+  .sws-st .perks{margin:2px 0 6px;gap:10px}
+  html.sws-under .sws-st #music-fab{margin:0;max-width:none;width:100%}
+  .sws-links{display:flex;flex-wrap:wrap;gap:8px}
+  .sws-links a, .sws-links button{display:inline-flex;align-items:center;min-height:48px;padding:0 14px;border-radius:12px;
+    border:1px solid var(--line);background:rgba(20,28,20,.85);color:var(--cream);text-decoration:none;
+    font-family:var(--disp);font-weight:700;font-size:.9rem;cursor:pointer}
+  .sws-links a:hover, .sws-links button:hover, .sws-links a:focus-visible, .sws-links button:focus-visible{border-color:var(--gold)}
+  .sws-links .main{border-color:rgba(200,168,75,.55);color:var(--gold)}
+  html.sws-under .sws-links .btn.join-btn{border:0;color:#04201c}
+  .sws-st.wide{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -1438,7 +1477,7 @@ var FEATURED = [
   // no Sunbeam bridge yet (coins stay in-game by design, like Dragon Philosophy /
   // Power Scalers). Source of truth: /bloom-breaker.html at repo root; re-vendor
   // into satellites/ on updates. All art canvas-drawn, all sound WebAudio-synth.
-  {nm:"Bloom Breaker", ds:"A botanical brick breaker with 60 hand built levels, 24 powerups, and a boss.", cat:"action", url:"/satellites/bloom-breaker/", ic:"🧱", thumb:"/portal-assets/thumbs/bloom-breaker.jpg"},
+  {nm:"Bloom Breaker", ds:"Bounce the ball to break the flower bricks: 60 levels, 24 powerups and a boss.", cat:"action", url:"/satellites/bloom-breaker/", ic:"🧱", thumb:"/portal-assets/thumbs/bloom-breaker.jpg"},
   // Pong Arena (Sky Wolf Studio): single-file, zero-asset "every pong that ever
   // was" — one swept-circle physics core drives 6 arenas (classic, vertical,
   // radial, gauntlet+obstacles, multiball, survival). 12-stage Career, 555 skins
@@ -1757,6 +1796,7 @@ window._swsShelvesOn = (function(){
 })();
 var SWS_SHELF = null;      /* slug -> 'ready' | 'dev' | 'back', once shelves.json is in */
 var SWS_SHELF_IX = {};     /* slug -> its place in its list */
+var SWS_CLASSIC = {};      /* slug -> true for a Ready game on the Classics shelf */
 function swsSlugOf(g, feat){
   if(!feat) return 'play-' + g[0];
   var url = String(g.url || ''), m = url.match(/^\/satellites\/([^\/?]+)\/?([^?]*)/);
@@ -2083,15 +2123,20 @@ function swsShelvesBoot(){
       .then(function(j){
         if(!j || !j.ready || !j.ready.length) throw new Error('shelves.json has no ready list');
         var map = {};
-        ['ready','dev','back'].forEach(function(k){
-          (j[k] || []).forEach(function(s, i){ if(typeof s === 'string' && !map[s]){ map[s] = k; SWS_SHELF_IX[s] = i; } });
+        /* classics are Ready games shown on a shelf of their own: they map to
+           'ready' (no badge, no gate, Ready first in a kind) and sort after it */
+        var base = { ready:0, classics:(j.ready || []).length, dev:0, back:0 };
+        ['ready','classics','dev','back'].forEach(function(k){
+          (j[k] || []).forEach(function(s, i){ if(typeof s === 'string' && !map[s]){
+            map[s] = (k === 'classics') ? 'ready' : k; SWS_SHELF_IX[s] = base[k] + i;
+            if(k === 'classics') SWS_CLASSIC[s] = true; } });
         });
         SWS_SHELF = map;
         swsPaintShelves(box);
         swsPaintBackRoom();
         if(window._swsFam) _swsFam();
-        var eh = document.querySelector('#everything-h span');
-        if(eh) eh.textContent = eh.textContent.replace('A to Z', 'ready first');
+        swsPaintUnder();
+        swsPaintCounts();   /* every number on the flagged page, counted (the catalogue heading says "ready first") */
         if(window._catBooted){ var q = document.getElementById('gsearch'); if(q && q.value.trim()) searchGames(q.value); else renderGarden(window._swsCat || 'all'); }
         _lwLazyBoot();
       })['catch'](fail);
@@ -2111,15 +2156,20 @@ function swsShelfItems(k){
 function swsCards(items){ window._swsHideKind = null; window._swsShowShelf = false;
   return items.map(function(it){ return card(it.g, it.feat); }).join(''); }
 function swsPaintShelves(box){
-  var ready = swsShelfItems('ready'), dev = swsShelfItems('dev');
+  var all = swsShelfItems('ready'), dev = swsShelfItems('dev');
+  var isClassic = function(it){ return !!SWS_CLASSIC[swsSlugOf(it.g, it.feat)]; };
+  var ready = all.filter(function(it){ return !isClassic(it); }), classics = all.filter(isClassic);
   var front = ready.slice(0, 12), more = ready.slice(12);
   box.innerHTML =
     '<h2 class="arcade-h first">Ready to play</h2>' +
     '<div class="sws-front">' + swsCards(front) + '</div>' +
     (more.length ? '<h2 class="arcade-h small">More ready to play</h2><div class="sws-more">' + swsCards(more) + '</div>' : '') +
+    (classics.length ? '<h2 class="arcade-h small" id="sws-classics-h">Classics<span>Cards, board games and puzzles everyone knows.</span></h2><div class="sws-more" id="sws-classics">' + swsCards(classics) + '</div>' +
+      '<button type="button" class="sws-showall" id="sws-classics-all" aria-expanded="false" aria-controls="sws-classics">Show all ' + classics.length + '</button>' : '') +
     (dev.length ? '<h2 class="arcade-h">In development<span>Still being made. Try them and tell us.</span></h2>' +
       '<div class="sws-dev" id="sws-dev"></div>' +
       '<button type="button" class="sws-showall" id="sws-showall" aria-expanded="false">Show all ' + dev.length + '</button>' : '');
+  if(classics.length) swsFoldRow(document.getElementById('sws-classics'), document.getElementById('sws-classics-all'), classics.length);
   if(!dev.length) return;
   var grid = document.getElementById('sws-dev'), btn = document.getElementById('sws-showall'), open = false;
   /* shut: only the first row shows; open: every card */
@@ -2146,6 +2196,29 @@ function swsPaintShelves(box){
   var rt = 0;
   window.addEventListener('resize', function(){ clearTimeout(rt); rt = setTimeout(fit, 150); });
 }
+/* a shelf painted whole that shows one row until asked (the Classics shelf) */
+function swsFoldRow(grid, btn, total){
+  if(!grid || !btn) return;
+  var open = false;
+  function fit(){
+    var kids = grid.children, top = null;
+    for(var i = 0; i < kids.length; i++) kids[i].classList.remove('sws-hid');
+    if(open) return;
+    for(var j = 0; j < kids.length; j++){
+      if(top === null) top = kids[j].offsetTop;
+      else if(kids[j].offsetTop > top + 4) kids[j].classList.add('sws-hid');
+    }
+  }
+  fit();
+  btn.addEventListener('click', function(){
+    open = !open; fit(); _lwLazyBoot();
+    btn.textContent = open ? 'Show fewer' : 'Show all ' + total;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if(!open && grid.scrollIntoView) grid.scrollIntoView({ block:'nearest' });
+  });
+  var rt = 0;
+  window.addEventListener('resize', function(){ clearTimeout(rt); rt = setTimeout(fit, 150); });
+}
 /* the back room: not on the page, one quiet link at the very bottom */
 function swsPaintBackRoom(){
   var back = swsShelfItems('back'), old = document.getElementById('sws-backroom');
@@ -2167,6 +2240,112 @@ function swsPaintBackRoom(){
     var on = ul.hasAttribute('hidden');
     if(on) ul.removeAttribute('hidden'); else ul.setAttribute('hidden', '');
     b.setAttribute('aria-expanded', on ? 'true' : 'false');
+  });
+}
+/* ── UNDER THE SHELVES (4 Dec 2026), flag only ──────────────────────────
+   Three calm sections under the shelves, in this order: the plant game's
+   invitation (the gold Lucid Winds section: one picture, one line, one
+   button), Play by kind (category chips; a chip shows its games Ready
+   first, then In development) and The studio (members, music, apps,
+   support, and one row of links for the rest). Existing controls are
+   MOVED into place, not copied, so their listeners come with them. Every
+   number printed is counted here from the catalogue and shelves.json. */
+function swsOnShelves(){   /* what a visitor can browse: Ready + In development, the flagship aside */
+  return swsAllRows().filter(function(it){
+    if(it.feat && it.g.hub) return false;
+    var s = swsShelfOf(it.g, it.feat); return s === 'ready' || s === 'dev';
+  });
+}
+/* one kind, the catalogue tab's own order: Ready A to Z, then In development A to Z */
+function swsKindItems(c){
+  var R = { ready:0, dev:1 };
+  var items = swsOnShelves().filter(function(it){ return inGroup(it.feat ? it.g.cat : it.g[2], c); })
+    .map(function(it, i){ return { g:it.g, feat:it.feat, nm:((it.feat ? it.g.nm : it.g[1]) || ''), sh:swsShelfOf(it.g, it.feat), i:i }; });
+  items.sort(function(a, b){ var x = a.nm.toLowerCase(), y = b.nm.toLowerCase(); return x < y ? -1 : (x > y ? 1 : a.i - b.i); });
+  items.forEach(function(it, i){ it.sr = R[it.sh] * 100000 + i; });
+  items.sort(function(a, b){ return a.sr - b.sr; });
+  var out = [], mixed = items.length && items[0].sh !== items[items.length - 1].sh;
+  items.forEach(function(it, i){ if(i ? it.sh !== items[i - 1].sh : mixed) out.push({ split:SWS_SHELF_NAME[it.sh] }); out.push(it); });
+  return out;
+}
+function swsKindCount(c){ return swsKindItems(c).filter(function(it){ return !it.split; }).length; }
+function swsPaintCounts(){
+  var ready = swsShelfItems('ready').length, all = swsOnShelves().length;
+  var sub = document.querySelector('.masthead .sub');
+  if(sub) sub.textContent = sub.textContent.replace(/^\d+\+? free games\./, ready + ' free games ready to play.');
+  document.title = 'Sky Wolf Studio Arcade: ' + ready + ' free games ready to play';
+  ['meta[property="og:title"]', 'meta[name="twitter:title"]'].forEach(function(s){
+    var m = document.querySelector(s); if(m) m.setAttribute('content', document.title); });
+  var md = document.querySelector('meta[name="description"]');
+  if(md) md.setAttribute('content', String(md.getAttribute('content') || '').replace(/^\d+\+? free browser games/, ready + ' free browser games ready to play'));
+  var h = document.getElementById('everything-h');
+  if(h) h.innerHTML = 'Everything <span>' + all + ' games, ready first</span>';
+  var b = document.getElementById('fg-browse');
+  if(b) b.textContent = 'Browse all ' + all;
+  renderVibes();
+}
+function swsPaintUnder(){
+  if(document.getElementById('sws-kind')) return;
+  var flag = document.querySelector('.wrap > .flagship'), after = flag || document.getElementById('sws-sh');
+  if(!after || !after.parentNode) return;
+  document.documentElement.classList.add('sws-under');
+  /* 1. the plant game's invitation: the picture, one line, one button */
+  var tag = flag && flag.querySelector('.tag');
+  if(tag) tag.textContent = 'Play little games to earn sunbeams, then grow a plant nobody else will ever have.';
+  /* 2. Play by kind */
+  var kinds = CATS.filter(function(c){ return !!CAT_GROUP[c[0]] && swsKindCount(c[0]) > 0; });
+  var kind = document.createElement('section'); kind.id = 'sws-kind';
+  kind.innerHTML = '<h2 class="arcade-h">Play by kind<span>Pick a kind. The ready games come first.</span></h2>' +
+    '<div class="sws-kinds" role="group" aria-label="Kinds of game">' + kinds.map(function(c){
+      return '<button type="button" class="vchip" data-kind="' + c[0] + '" aria-pressed="false" aria-controls="sws-kind-grid">' +
+        c[1] + ' <small>' + swsKindCount(c[0]) + '</small></button>';
+    }).join('') + '</div><div class="grid sws-more" id="sws-kind-grid" hidden></div>';
+  after.parentNode.insertBefore(kind, after.nextSibling);
+  kind.querySelector('.sws-kinds').addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('[data-kind]') : null; if(!b) return;
+    var k = b.getAttribute('data-kind'), on = b.getAttribute('aria-pressed') !== 'true';
+    [].forEach.call(this.children, function(x){ x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
+    var grid = document.getElementById('sws-kind-grid');
+    if(!on){ grid.hidden = true; grid.innerHTML = ''; return; }
+    b.classList.add('on'); b.setAttribute('aria-pressed', 'true');
+    window._swsHideKind = k; window._swsShowShelf = false;   /* every card here is this kind: no chip saying so */
+    grid.hidden = false;
+    _lwPaintCards(grid, swsKindItems(k));
+    window._swsHideKind = null;
+    try{ gtag('event', 'portal_kind', { kind:k }); }catch(err){}
+  });
+  /* 3. The studio */
+  var st = document.createElement('section'); st.id = 'sws-studio';
+  st.innerHTML = '<h2 class="arcade-h">The studio</h2><div class="sws-st-grid">' +
+    '<div class="sws-st" id="sws-st-members"><h3>Members</h3><p>A free account keeps your sunbeams and your saves on every device.</p>' +
+      '<div class="sws-links" data-slot="join"></div><details><summary>What you get</summary><div data-slot="perks"></div></details></div>' +
+    '<div class="sws-st" id="sws-st-music"><h3>Music</h3><p>The studio\'s own songs.</p><div data-slot="music"></div></div>' +
+    '<div class="sws-st" id="sws-st-apps"><h3>Apps</h3><p>Planners, sign-up sheets, checklists and PDF tools, free from the studio.</p>' +
+      '<div class="sws-links"><a class="main" href="/portal/apps.html">See all the apps</a><a href="/padlab/">PadLab</a><a href="/hush/">Hush</a><a href="/name/">Grow Your Name</a></div></div>' +
+    '<div class="sws-st" id="sws-st-support"><h3>Support</h3><p>No ads and no fees. If you want to help, you can.</p>' +
+      '<div class="sws-links" data-slot="support"><a href="/support.html">Support the Studio</a></div></div>' +
+    '<div class="sws-st wide" id="sws-st-more"><h3>More</h3><div class="sws-links">' +
+      '<button type="button" data-go="lab">The Test Lab</button><button type="button" data-go="vibe">Pick a vibe</button>' +
+      '<a href="/jimothy/">Featured: Jumping Jimothy</a></div></div>' +
+    '</div>';
+  kind.parentNode.insertBefore(st, kind.nextSibling);
+  var slot = function(n){ return st.querySelector('[data-slot="' + n + '"]'); };
+  var join = document.getElementById('members-join'); if(join) slot('join').appendChild(join);
+  var perks = document.querySelector('.wrap > .members .perks'); if(perks) slot('perks').appendChild(perks);
+  var mus = document.getElementById('music-fab'); if(mus) slot('music').appendChild(mus);
+  var tip = document.querySelector('.wrap a.lw-non-pi-tips');
+  if(tip){
+    if(tip.parentNode) tip.parentNode.classList.add('sws-old-support');
+    var t = document.createElement('a');
+    t.className = 'lw-non-pi-tips main'; t.href = tip.href; t.target = '_blank'; t.rel = 'noopener';
+    t.textContent = 'Tip the Arcade';
+    if(tip.style.display === 'none') t.style.display = 'none';   /* the Pi Browser rule already ran */
+    t.addEventListener('click', function(){ try{ gtag('event', 'tip_stripe_click', { src:'portal_studio' }); }catch(err){} });
+    slot('support').insertBefore(t, slot('support').firstChild);
+  }
+  st.querySelector('#sws-st-more').addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('[data-go]') : null; if(!b) return;
+    openCatalog(b.getAttribute('data-go') === 'lab' ? 'indev' : 'all');
   });
 }
 function renderShelves(){
@@ -2602,7 +2781,7 @@ document.getElementById('tabs').addEventListener('click',function(e){
      the grid's own tab selected, so the player does not come back to an empty
      grid wondering where the games went. */
   if(c === 'apps'){
-    catExitTo('#studio-apps');
+    catExitTo(document.getElementById('sws-st-apps') ? '#sws-st-apps' : '#studio-apps');
     return;
   }
   [].forEach.call(this.children,function(b){b.classList.remove('on');});
@@ -2718,7 +2897,7 @@ function renderYourArcade(){
 document.getElementById('you-favs').addEventListener('click',function(){ openCatalog('fav'); });
 document.getElementById('you-keeper').addEventListener('click',function(){ if(window._swsOpenKeeper) _swsOpenKeeper(); });
 document.getElementById('you-beams').addEventListener('click',function(){
-  var m=document.querySelector('.members'); if(m&&m.scrollIntoView) m.scrollIntoView({behavior:'smooth',block:'start'});
+  var m=document.getElementById('sws-st-members')||document.querySelector('.members'); if(m&&m.scrollIntoView) m.scrollIntoView({behavior:'smooth',block:'start'});
 });
 renderYourArcade();
 /* the strip's sunbeam number mirrors the live wallet */
@@ -2739,7 +2918,10 @@ var VIBE_DEFS=[
   ['together','👥 Play together'],
   ['daily','📅 Daily']
 ];
-function vibeCount(k){ var n=0, nm; for(nm in VIBES){ if(VIBES[nm].indexOf(k)>=0) n++; } return n; }
+function vibeCount(k){ var n=0, nm;
+  /* shelves flag: count the cards the chip would show (the back room is off every tab) */
+  if(SWS_SHELF){ swsOnShelves().forEach(function(it){ var v=VIBES[(it.feat?it.g.nm:it.g[1])||'']; if(v && v.indexOf(k)>=0) n++; }); return n; }
+  for(nm in VIBES){ if(VIBES[nm].indexOf(k)>=0) n++; } return n; }
 function renderVibes(){
   var active=window._swsVibe||'';
   ['vibes','vibe-row'].forEach(function(id){
