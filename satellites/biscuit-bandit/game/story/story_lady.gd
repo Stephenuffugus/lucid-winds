@@ -282,9 +282,11 @@ func _walk(dt: float, spd: float) -> bool:
 func _pose_extra() -> void:
 	match plan:
 		"fuss":
-			model.rotation.x = -0.5
-			arm_r.rotation.x = 0.9 + sin(t * 7.0) * 0.25
-			arm_l.rotation.x = 0.5
+			# bent well over, her hand down to the cat on the step
+			model.rotation.x = -0.72
+			arm_r.rotation.x = 0.3 + sin(t * 7.0) * 0.18
+			arm_l.rotation.x = 0.15
+			arm_l.rotation.z = -0.2
 		"shoo":
 			arm_r.rotation.x = 1.5 + sin(t * 10.0) * 0.35
 			arm_r.rotation.z = 0.2
