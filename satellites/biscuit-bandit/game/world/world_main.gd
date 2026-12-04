@@ -137,6 +137,7 @@ func _warm_up() -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if k[2] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.extra_cull_margin = 1.0
 		holder.add_child(mi)
+	_warm_shapes()
 	warm_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	# drawn in this frame and the next (process_frame comes before each draw; frame_post_draw never
 	# comes in a headless run), then gone
@@ -145,6 +146,59 @@ func _warm_up() -> void:
 	await get_tree().process_frame
 	holder.queue_free()
 	print("world: warm-up drawn (%.1f ms to set up)" % warm_ms)
+
+## The stall itself (found 4 Dec, 13:35): the street's shape baker keeps each round shape it has used
+## (a cylinder of a given taper, a sphere) in a cache, and the FIRST use of each one asks the renderer
+## for the shape's points back (PrimitiveMesh.get_mesh_arrays), which makes the page wait until the
+## GPU has finished everything before it. Drawn in software here that is a whole frame, 1 to 2.5 s;
+## on a phone it is one GPU frame. The town uses 15 shapes the street does not (tapered trunks, posts,
+## the bandstand). So under the loading screen every block's pieces are run once into a holder that is
+## never put in the scene (no colliders, nothing drawn, thrown away): only the shape cache is kept.
+var shapes_ms := -1.0
+var shapes_new := 0
+func _warm_shapes() -> void:
+	var t0 := Time.get_ticks_usec()
+	var geo_s = load("res://street/geo.gd")
+	var before: int = (geo_s.get("_prims") as Dictionary).size() if geo_s and geo_s.get("_prims") != null else 0
+	var TD = load("res://town/town_data.gd")
+	var TG = load("res://town/town_geo.gd")
+	var TK = load("res://town/town_kinds.gd")
+	if TD == null or TG == null or TK == null:
+		return
+	var n := 5
+	var sd := 4122
+	if OS.has_feature("web"):
+		var q := str(JavaScriptBridge.eval("location.search", true))
+		var mn := RegEx.create_from_string("[?&]n=([0-9]+)").search(q)
+		var ms := RegEx.create_from_string("[?&]seed=([0-9]+)").search(q)
+		if mn: n = int(mn.get_string(1))
+		if ms: sd = int(ms.get_string(1))
+	# the shapes of the town's ground, edges and landmarks (built in the frame the town is entered),
+	# as the town asked for them on 4 Dec; a shape it no longer uses costs one tiny wait here, nothing else
+	var g0 = TG.new(Node3D.new())
+	for key in ["cyl|0.120|8", "cyl|0.940|12", "cyl|0.936|12", "cyl|0.932|12", "cyl|0.927|12", "cyl|0.921|12",
+			"cyl|0.914|12", "cyl|0.111|10", "cyl|1.000|16", "cyl|0.042|8"]:
+		g0._prim(key)
+	g0.parent.free()
+	var data = TD.new(n, sd)
+	for j in n:
+		for i in n:
+			for lod in [0, 1, 2]:
+				var root := Node3D.new()
+				var g = TG.new(root)
+				if lod != 0:
+					g.one_group = "shell" if lod == 1 else "far"
+				var rng := RandomNumberGenerator.new()
+				rng.seed = data.block_seed(i, j)
+				var ps: Array = TK.pieces(data.kind(i, j), lod, g, rng)
+				g.solid_ok = false
+				for pc in ps:
+					(pc as Callable).call()
+				g.chunks.clear()
+				root.free()
+	shapes_new = ((geo_s.get("_prims") as Dictionary).size() if geo_s.get("_prims") != null else 0) - before
+	shapes_ms = (Time.get_ticks_usec() - t0) / 1000.0
+	print("world: town shapes warmed, %d new, %.1f ms" % [shapes_new, shapes_ms])
 
 ## The town keeps no game clock and answers no "state"; the drawer's tests and the pill need both.
 func _physics_process(dt: float) -> void:
@@ -172,7 +226,8 @@ func _town_bridge(node: Node) -> void:
 func info() -> Dictionary:
 	return {"places": places.map(func(p): return {"id": p["id"], "name": p["name"]}),
 		"current": current, "switch_ms": snappedf(last_switch_ms, 0.1), "switches": switches, "builds": builds,
-		"choices": choices(), "warm": warm, "warm_ms": snappedf(warm_ms, 0.1)}
+		"choices": choices(), "warm": warm, "warm_ms": snappedf(warm_ms, 0.1),
+		"shapes_ms": snappedf(shapes_ms, 0.1), "shapes_new": shapes_new}
 
 ## Other choices the drawer shows: [{id, name, current, options: [{id, name}]}].
 func choices() -> Array:

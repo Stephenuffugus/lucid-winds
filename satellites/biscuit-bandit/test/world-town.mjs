@@ -88,7 +88,7 @@ try {
     await t.down(1, sx, sy);
     let worstRun = 0, d = 0, maxDc = 0, maxTris = 0;
     const tRun = Date.now();
-    while (d < 60 && Date.now() - tRun < 75000 && Date.now() - T0 < 165000) {
+    while (d < 60 && Date.now() - tRun < 90000 && Date.now() - T0 < 185000) {
       // steer along the road: east, and back to the road's line if the dog drifts
       const cy = s.cam.yaw, dx = 1, dz = Math.max(-0.4, Math.min(0.4, (p0[2] - s.dog.pos[2]) * 0.3));
       const fx = -Math.sin(cy), fz = -Math.cos(cy), rx = Math.cos(cy), rz = -Math.sin(cy);
