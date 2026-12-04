@@ -7,7 +7,8 @@ silhouette: good enough to judge a change before a real browser picture.
 Usage: python3 tools/dog-look.py DUMP OUT.png "pose:view[:label]" ...
 views: chase (844 x 390, the real chase camera, street ground), chase_g (same,
 garden ground), chasez (the chase camera cropped round the dog, x2), behind,
-front, profile, q34 (three quarters), q34b (three quarters from behind), top"""
+front, profile, q34 (three quarters), q34b (three quarters from behind), top,
+lowb (low and close behind: the worst angle)"""
 import sys, json, math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -87,6 +88,9 @@ def render(d, pose, view, ss=2):
         tgt = [0, 0.5, 0]
     elif view == "behind":
         eye = [0.0, 0.75, 2.2]
+    elif view == "lowb":
+        # the worst angle on purpose: low and close behind, a little to one side
+        eye = [0.28, 0.3, 1.05]; tgt = [0, 0.4, 0.0]; fov = 46
     elif view == "front":
         eye = [0.0, 0.6, -2.2]; tgt = [0, 0.4, -0.1]
     elif view == "face":

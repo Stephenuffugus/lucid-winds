@@ -52,9 +52,17 @@ func _ready() -> void:
 		var V := PackedFloat32Array()
 		var N := PackedFloat32Array()
 		for k in b._V.size():
-			var m: Transform3D = M[b._BI[k * 4]]
-			var v: Vector3 = m * b._V[k]
-			var nn: Vector3 = (m.basis * b._N[k]).normalized()
+			# blended like the GPU: up to four bones and their weights
+			var v := Vector3.ZERO
+			var nn := Vector3.ZERO
+			for q in 4:
+				var wq: float = b._BW[k * 4 + q]
+				if wq <= 0.0:
+					continue
+				var m: Transform3D = M[b._BI[k * 4 + q]]
+				v += (m * b._V[k]) * wq
+				nn += (m.basis * b._N[k]) * wq
+			nn = nn.normalized()
 			V.append_array([v.x, v.y, v.z])
 			N.append_array([nn.x, nn.y, nn.z])
 		var mouth: Vector3 = b.global_transform.affine_inverse() * b.mouth.global_position

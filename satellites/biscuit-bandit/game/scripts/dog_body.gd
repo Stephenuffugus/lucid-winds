@@ -257,6 +257,76 @@ func _tuft(bone: String, p: Vector3, dir: Vector3, length: float, w: float, col:
 	for k in sides:
 		_tri(base + (nr - 1) * sides + k, base + nr * sides, base + (nr - 1) * sides + (k + 1) % sides)
 
+## The two bones a point at distance z along a chain of n bones lies between
+## (the chain starts at z0, one bone every step): [bone a, bone b, weight of b].
+func _chain_w(prefix: String, n: int, z0: float, step: float, z: float) -> Array:
+	var f := clampf((z - z0) / step, 0.0, float(n - 1))
+	var i0 := mini(int(floor(f)), n - 2)
+	return [B[prefix + str(i0)], B[prefix + str(i0 + 1)], clampf(f - i0, 0.0, 1.0)]
+
+## A soft tube laid along a path in the body's rest frame: ONE smooth skin (each
+## ring is shared with the next, so no seam or ring shows between joints), each
+## ring skinned between two bones (wts: [bone a, bone b, weight of b]) so it
+## bends smoothly. rad, cols, lobe: per ring; lobe ridges of fur run round it
+## (twisting by `twist` radians a metre), 0 is smooth. Colour runs darker on top
+## and paler underneath like _add. The far end closes in a soft round cap.
+func _loft(path: Array, rad: Array, cols: Array, wts: Array, sides: int, lobe: Array, lobes := 0, twist := 0.0, top := NOCOL, bot := NOCOL, ref := Vector3.UP, scl := Vector2.ONE, cap_end := true) -> void:
+	var n := path.size()
+	var base := _V.size()
+	var s_acc := 0.0
+	var tg := Vector3.BACK
+	for i in n:
+		var p: Vector3 = path[i]
+		var ia := maxi(i - 1, 0)
+		var ib := mini(i + 1, n - 1)
+		tg = ((path[ib] as Vector3) - (path[ia] as Vector3)).normalized()
+		if i > 0:
+			s_acc += ((path[i] as Vector3) - (path[i - 1] as Vector3)).length()
+		var ax := tg.cross(ref).normalized()
+		if ax.length() < 0.5:
+			ax = tg.cross(Vector3.RIGHT).normalized()
+		var ay := ax.cross(tg).normalized()
+		var ds := ((path[ib] as Vector3) - (path[ia] as Vector3)).length()
+		var slope := ((rad[ib] as float) - (rad[ia] as float)) / ds if ds > 0.0 else 0.0
+		var lb: float = lobe[i]
+		var w: Array = wts[i]
+		for k in sides:
+			var a := TAU * k / sides
+			var u := ax * cos(a) * scl.x + ay * sin(a) * scl.y
+			var ut := -ax * sin(a) * scl.y + ay * cos(a) * scl.x
+			var ph := lobes * a + twist * s_acc
+			var m := 1.0 + lb * cos(ph)
+			var dm := -lb * lobes * sin(ph)
+			_V.append(p + u * (rad[i] as float) * m)
+			var nn := ((ax * cos(a) / scl.x + ay * sin(a) / scl.y) * m - ut.normalized() * dm).normalized() - tg * slope
+			nn = nn.normalized()
+			_N.append(nn)
+			var c: Color = cols[i]
+			if top.a > 0.0:
+				c = c.lerp(top, _ss(0.45, 1.0, nn.y) * 0.55)
+			if bot.a > 0.0:
+				c = c.lerp(bot, _ss(-0.3, -1.0, nn.y) * 0.6)
+			_C.append(c)
+			_BI.append_array([w[0], w[1], 0, 0])
+			_BW.append_array([1.0 - (w[2] as float), w[2], 0.0, 0.0])
+	for r in n - 1:
+		for k in sides:
+			var a0 := base + r * sides + k
+			var a1 := base + r * sides + (k + 1) % sides
+			_tri(a0, a0 + sides, a1)
+			_tri(a1, a0 + sides, a1 + sides)
+	if cap_end:
+		var pe: Vector3 = path[n - 1]
+		var w2: Array = wts[n - 1]
+		_V.append(pe + tg * (rad[n - 1] as float) * 0.85)
+		_N.append(tg)
+		_C.append(cols[n - 1])
+		_BI.append_array([w2[0], w2[1], 0, 0])
+		_BW.append_array([1.0 - (w2[2] as float), w2[2], 0.0, 0.0])
+		var tip := _V.size() - 1
+		for k in sides:
+			_tri(base + (n - 1) * sides + k, tip, base + (n - 1) * sides + (k + 1) % sides)
+
 func _cap(bone: String, r: float, h: float, pos: Vector3, col: Color, rot := Vector3.ZERO, scl := Vector3.ONE, seg := 10, top := NOCOL, bot := NOCOL, rings := 2) -> void:
 	var c := CapsuleMesh.new()
 	c.radius = r
@@ -630,20 +700,42 @@ func _build_shapes() -> void:
 		for tx in [-0.024, 0.0, 0.024]:
 			_sph(k, 0.019, Vector3(tx, -0.156, -0.09 + absf(tx) * 0.4), C_WHITE, Vector3(1, 0.8, 1.05), 5, 3)
 	_mark("legs")
-	# ---- the tail: a plume, fuller toward its end, a cream tip that goes white
-	var tcol := [C_COAT, C_COAT, C_TUFT, C_CREAM, C_WHITE_TIP]
-	var tr := [0.027, 0.029, 0.034, 0.038, 0.036]
-	for i in 5:
-		var r: float = tr[i]
-		var c0: Color = tcol[i]
-		var c1: Color = tcol[mini(i + 1, 4)]
-		_sph("tail%d" % i, r, Vector3(0, 0, 0.035), c0, Vector3(1.05, 1.0, 1.45), 8, 5, NOCOL, NOCOL, 0.35, -0.3, [[Vector3(0, 0, 1), -0.2, 0.9, c1]])
-		if i >= 1:
-			var wd: float = [0.0, 0.022, 0.032, 0.04, 0.044][i]
-			for sd in [-1.0, 1.0]:
-				_tuft("tail%d" % i, Vector3(sd * 0.012, -0.004, 0.0), Vector3(sd * 0.5, -0.15, 1), 0.085 + i * 0.006, wd, c0, c1, Vector3(sd * 0.05, -0.12, 0), 0.5, 6, Vector3(0, 1, 0))
-	# the tip: a big soft white brush lying along the tail
-	_tuft("tail4", Vector3(0, 0, 0.03), Vector3(0, -0.1, 1), 0.12, 0.048, C_CREAM, C_WHITE_TIP, Vector3(0, -0.2, 0), 0.7, 7)
+	# ---- the tail: a round, full brush, ONE smooth skin over its five joints
+	# (blended weights: no segment rings), ginger like her back with only the last
+	# third going to cream, soft at the end; round from every side, never a sheet
+	var tp := []
+	var trd := []
+	var tcl := []
+	var twt := []
+	var tlb := []
+	var TL := 0.43
+	var NS := 13
+	for i in NS:
+		var s := float(i) / float(NS - 1)
+		var z := 0.285 + s * TL
+		tp.append(Vector3(0, 0.45, z))
+		# slim at the root, fullest two thirds along, closing to a soft round end
+		trd.append(lerpf(0.03, 0.06, _ss(0.0, 0.62, s)) * (1.0 - 0.55 * _ss(0.8, 1.0, s)))
+		tcl.append(C_COAT.lerp(C_CREAM, _ss(0.6, 0.92, s)))
+		twt.append(_chain_w("tail", 5, 0.3, 0.07, z))
+		tlb.append(lerpf(0.05, 0.2, _ss(0.1, 0.6, s)))
+	_loft(tp, trd, tcl, twt, 12, tlb, 6, 11.0, C_SADDLE, C_TUFT)
+	# soft tufts lying back along its fuller part, all round: a brush's broken,
+	# fluffy outline (shingles of fur, not petals)
+	for ri in 3:
+		var s := 0.38 + ri * 0.2
+		var z := 0.285 + s * TL
+		var bi := clampi(int(round((z - 0.3) / 0.07)), 0, 4)
+		var bz := 0.3 + bi * 0.07
+		var r := lerpf(0.03, 0.06, _ss(0.0, 0.62, s))
+		var c0 := C_COAT.lerp(C_CREAM, _ss(0.6, 0.92, s))
+		var c1 := C_COAT.lerp(C_CREAM, _ss(0.6, 0.92, s + 0.12)).lerp(C_TUFT, 0.2)
+		for k in 4:
+			var a := TAU * (k + 0.5 * (ri % 2)) / 4.0 + 0.4
+			var u := Vector3(cos(a), sin(a), 0)
+			_tuft("tail%d" % bi, Vector3(u.x * r * 0.55, u.y * r * 0.55, z - bz), u * 0.38 + Vector3(0, 0, 1), 0.075 + ri * 0.008, 0.03, c0, c1, Vector3(0, -0.1, 0.02), 0.5, 5, u)
+	# the soft end
+	_tuft("tail4", Vector3(0, 0, 0.1), Vector3(0, -0.06, 1), 0.07, 0.034, C_CREAM, C_CREAM.lightened(0.12), Vector3(0, -0.15, 0), 0.75, 6)
 	_mark("tail")
 
 func _ball(r: float, seg: int, rings: int) -> SphereMesh:
@@ -688,6 +780,7 @@ func _pose_b(nm: String, b: Basis) -> void:
 
 var wag_swing := 0.0             # the tail root's sideways angle this frame (the rump follows)
 const CARRY_TAIL_SIDE := 0.55    # radians the tail leans to her left while she carries
+const HIGH_TAIL_SIDE := 0.3      # radians a high tail leans to her right (beside the head from behind)
 var _leg := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]   # per leg (hip, knee, hip sideways) before the last poses
 var paws_a := 0.0                # how far she has reared up (radians), paws up
 var paws_hi := 0.0               # 0 for a low table, 1 for a high counter
@@ -979,11 +1072,11 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		# worried: the inner ends go up; raised: the whole brow lifts
 		_pose("brow_" + s[0], Vector3(0, 0, sx * -brow * 0.35 * (1.0 if brow < 0.0 else 0.4)), Vector3(0, 0.012 * absf(brow) + wide * 0.008, 0))
 	# tail
-	_animate_tail(dt, has_ch, pleased, guilty)
+	_animate_tail(dt, has_ch, pleased, guilty, clampf((speed - 3.0) / 3.5, 0.0, 1.0))
 	_animate_ears(dt, moving, bark_k, shake, maxf(clampf((speed - 3.0) / 3.5, 0.0, 1.0), absf(skid)))
 	_copy_to_bones()
 
-func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool) -> void:
+func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool, run := 0.0) -> void:
 	var h: float
 	var w: float
 	var rate: float
@@ -1007,12 +1100,18 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool) -> voi
 	# chase camera it stands above the rump where its wag can be seen)
 	var base_x: float
 	var seg_x: float
+	# the brush arcs back and down along its length (a sabre), so its full end
+	# lies behind the rump, under the head as the chase camera sees her
 	if h < 0.0:
-		base_x = lerpf(-0.6, 1.2, -h) - (paws_a + bow_a) * 0.85
-		seg_x = lerpf(0.13, 0.3, -h)
+		base_x = lerpf(-0.45, 1.2, -h) - (paws_a + bow_a) * 0.85
+		seg_x = lerpf(0.18, 0.3, -h)
 	else:
-		base_x = lerpf(-0.6, -1.3, h) - (paws_a + bow_a) * 0.85
-		seg_x = lerpf(0.13, 0.1, h)    # held high, the plume still falls back at its end
+		base_x = lerpf(-0.45, -1.2, h) - (paws_a + bow_a) * 0.85
+		seg_x = lerpf(0.18, 0.22, h)    # held high, the brush still falls back at its end
+	# at a run the brush streams out level behind her (never pointing up at the
+	# chase camera, over her head)
+	base_x = lerpf(base_x, maxf(base_x, -0.12), run)
+	seg_x = lerpf(seg_x, 0.04, run)
 	var stiff := clampf((rate - 4.5) / 3.0, 0.0, 1.0) * (1.0 - w)     # proud: quick and small
 	var amp := (0.16 + 0.7 * w) * (1.0 - spin * 0.7)
 	var lag := lerpf(0.85, 0.25, stiff)
@@ -1033,8 +1132,12 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool) -> voi
 		# carrying something (the loaf sticks out on her right): the tail is held
 		# curved off to her left, so from the chase camera her head and what she
 		# carries show beside it
+		# held high, the brush leans a little to her right, so it stands beside her
+		# head (and her dark left ear) from behind, never in front of it
+		var carry := clampf(jaw_open / 0.12, 0.0, 1.0)
 		if i <= 1:
-			yy -= CARRY_TAIL_SIDE * clampf(jaw_open / 0.12, 0.0, 1.0) * (1.0 if i == 0 else 0.5)
+			yy -= CARRY_TAIL_SIDE * carry * (1.0 if i == 0 else 0.5)
+			yy += HIGH_TAIL_SIDE * maxf(h, 0.0) * (1.0 - carry) * (1.0 if i == 0 else 0.5)
 		# pitch, then the wag about the tail's own up: a tail held high still wags
 		# side to side (seen from behind), not round in a cone
 		_pose_b("tail%d" % i, Basis(Vector3.RIGHT, xx) * Basis(Vector3.UP, yy))
