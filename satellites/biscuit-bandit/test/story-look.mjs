@@ -18,8 +18,10 @@ const out = fs.existsSync(pf) ? JSON.parse(fs.readFileSync(pf)) : {};
 const PI = Math.PI;
 // each view: debug commands (in order), frames to wait, then the picture
 const VIEWS = {
-  // second one: a fresh save, the camera as the game starts it
+  // second one: a fresh save, the opening look as the page starts it (her at her lunch)
   first: { steps: [], wait: 4 },
+  // when the opening look has handed over: behind the dog, the paw by the cat's wall
+  start: { steps: [{ follow_cam: true }], wait: 6 },
   // the dog sitting by the cat at the foot of its wall; the cat comes down and rubs along her
   cat: { steps: [{ level: { cat: 0 } }, { dog: [3.5, 0.02, -2.3], yaw: -PI * 0.5 - 0.5, cam_off: 0.9, cam_hold: 0 }, { sit: true },
     { cat: [3.95, 0.0, -2.6, 'rub'] }], wait: 8 },

@@ -14,6 +14,9 @@ Branch `biscuit-story-dec04`, worktree `/tmp/lw-biscuit-story`, scratch `/tmp/bi
 3. Paws up on a table edge: `dog.paws_up(at: Vector3) -> bool`. Tonight the dog stands on the box under
    the window (or on her chair) to reach the plate; her table is solid to the dog up to 1.32 m.
 4. A still, friendly greeting pose: `dog.greet(seconds)`. Tonight: `happy_t` and the mood "pleased".
+5. (The camera) When the dog is up on furniture taking something (the box at her plate), the chase
+   camera sits straight behind and the dog's own head hides the plate at the moment it takes the lunch:
+   a camera that rises and looks down over the dog when it stands on something would show the take.
 
 ## Shared changes
 None. Every file of this lane is in `game/story/`, `test/story-*.mjs` and this file.
@@ -110,7 +113,14 @@ The panel shows each resident met with a face and three hearts; a heart that has
    step", "In by the window. Take her lunch", "Take it home and eat it"), not just the mission's name.
 11. **Her lunch is a big cartoon sandwich** (34 cm), wider than the dog's head, so a player sees it
    in the dog's mouth from behind; her plate is bigger to match.
-12. **No new stamp art outside my folder:** the story's book (lunch, cat_friend, wool, fish, treat, pat,
+12. **An opening look, once per page load** (`story_intro.gd`, its own camera): about five seconds,
+   her eating her lunch seen through her front window, then the cat in the sun on its wall, then down
+   behind the dog where the chase camera takes over. Any touch, click or key ends it. Never in headless
+   tests. It is the answer to "what is this place about" at second one.
+13. **The first guide is a glowing paw on the grass by the cat's wall** (the street's marker shape):
+   "sit here". Each step moves it (her step, the butt or the flap, the kennel); it hides when the dog
+   is within 2.4 m of it or the lens is near it, and goes when the mission is done for the day.
+14. **No new stamp art outside my folder:** the story's book (lunch, cat_friend, wool, fish, treat, pat,
    getaway) draws its own icons in `story_ui.gd`; the street's book and prints are used unchanged.
 
 ## The budget (844 x 390, the web build in headless Chrome, everyone on screen: the dog, the cat, the old lady)
