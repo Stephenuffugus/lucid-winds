@@ -134,6 +134,10 @@ Second set (07:04, after the fixes above):
 11. **Sausages mid swing:** the string trails out to the side behind the trotting dog. Reads.
     The camera is low and a dropped loaf glows in the foreground (left from an earlier set-up).
 12. **Second one** again: the bed's gold rim is still too thin to see from the start view.
+13. **Upright, second ten** (after the tilt): the tracker clears the "In development" line.
+    Still: the dog is small and a third of the screen is ceiling. Upright keeps the width's
+    70+ degree view, which makes a very tall vertical view. Playable, not good: a closer
+    upright camera (or a narrower width view) is the next try.
 
 ## Facts to check
 None shown to the player.
