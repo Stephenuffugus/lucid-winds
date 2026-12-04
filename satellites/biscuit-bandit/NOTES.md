@@ -90,6 +90,23 @@ under a shelf all refused), `paws_up` (a 0.75 table, a 0.9 counter, food 0.6 m i
 pale outline (`ui.gd`, same triangle array, same draw calls). The dog sheet's curious portrait
 frames the whole lifted ear.
 
+**Carrying, after the sheet:** while she carries (the brain's `jaw_open`), the tail is held curved
+0.55 rad off to her left (the loaf sticks out on her right): in the first sheet the proud upright
+plume hid her head and most of the loaf from the chase camera.
+
+**What I saw wrong in the sheet** (`sheets/dog-behind.png`, opened 18:00):
+1. From behind at 844 x 390 the marks that read at once are the white plume and the blue collar;
+   the dark left ear reads at rest, much less at a trot or a sprint (small, against the head).
+2. From the side she is still a toy made of shapes: the leg tubes show their joints, the barrel is
+   long. The face, the bib and the tail read as fluff; the legs and body do not.
+3. In the game's warm light the muzzle is big and very pale from the front.
+4. The garden "sprint" pictures ended at the gate (11 m of lawn is used up before the shot): no real
+   sprint picture in the garden.
+5. The play bow's front paws stand on their pads at an angle (the paw has no bone of its own).
+6. Paws up seen from behind and to the side reads as a leap; from the side it is clear.
+7. The worst angle on purpose (low, close behind at a trot): the plume fills the frame like a white
+   duster; nothing broken, no gap or see-through part.
+
 **Numbers.** The dog: 8,055 triangles (body 1,000, collar and tag 340, head and muzzle 884, eyes
 898, ears and cheeks 792, jaw and forelock 384, fur 576, legs 2,206, tail 975), one mesh, 1 draw
 call plus its shadow, 29 bones. Rule tests: 38 (34 + quiet_walk, step_hop, paws_up, hello_bow);
