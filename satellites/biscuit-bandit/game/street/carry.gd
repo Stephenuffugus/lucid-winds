@@ -249,15 +249,14 @@ func wear() -> void:
 	if worn == null:
 		worn = Node3D.new()
 		var w := Color(0.96, 0.95, 0.9)
+		# a ghost: a rounded drape over the whole dog, a scalloped hem, two eye holes at the front
 		var drape := StreetGeo.baked(func(g: StreetGeo):
-			g.box(Vector3(0.5, 0.03, 1.05), Vector3(0, 0.62, -0.02), w, false, Basis(Vector3.RIGHT, -0.12))
-			for sx in [-1.0, 1.0]:
-				g.box(Vector3(0.03, 0.42, 1.0), Vector3(sx * 0.25, 0.42, 0.0), w, false, Basis(Vector3.BACK, sx * 0.12))
-			g.box(Vector3(0.5, 0.42, 0.03), Vector3(0, 0.42, 0.5), w, false)
-			g.box(Vector3(0.5, 0.36, 0.03), Vector3(0, 0.5, -0.56), w, false, Basis(Vector3.RIGHT, 0.15))
+			g.sphere(0.34, Vector3(0, 0.44, -0.02), w, Vector3(0.88, 1.0, 1.62), 12, 6)
+			for k in 10:
+				var a := k * TAU / 10.0
+				g.sphere(0.07, Vector3(sin(a) * 0.29, 0.16, cos(a) * 0.53 - 0.02), w, Vector3(1.0, 1.4, 1.0), 6, 3)
 			for sx in [-0.09, 0.09]:
-				g.box(Vector3(0.07, 0.07, 0.01), Vector3(sx, 0.56, -0.59), Color(0.1, 0.08, 0.08), false)
-			g.box(Vector3(0.5, 0.05, 0.035), Vector3(0, 0.25, 0.5), Color(0.55, 0.75, 0.95), false))
+				g.sphere(0.045, Vector3(sx, 0.56, -0.555), Color(0.1, 0.08, 0.08), Vector3(1.0, 1.25, 0.35), 8, 3))
 		worn.add_child(drape)
 	if worn.get_parent() != body:
 		if worn.get_parent():
