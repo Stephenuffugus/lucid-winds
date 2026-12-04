@@ -1,7 +1,9 @@
 // flock /tmp/batch-browser.lock node test/play.mjs  (server on 127.0.0.1:8991 from satellites/imago, started outside the lock)
 // One browser run at 390x844 and 360x640 with touch. Waits only in simulation ticks. Also takes the section 9 screenshots.
 import { createRequire } from 'node:module';
-import { newWorld, run, save, load, SCHEMA } from '../src/sim/index.js';
+import { newWorld, run, save, load, resume, SCHEMA } from '../src/sim/index.js';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 const require = createRequire('/workspaces/sws-tools/package.json');
 const puppeteer = require('puppeteer');
 const BASE = process.env.BASE || 'http://127.0.0.1:8991/';
@@ -284,6 +286,34 @@ try {
     { const de = await page.evaluate(() => window.__imagoDrawErrors || []); ok(de.length === 0, `${tag} no drawing error was swallowed ${de.slice(0, 2).join(' | ')}`); }
     await page.close();
   }
+  // The week on one branch (4 Dec, ONLY_OLD=1): a save the test page made before night seven (schema 7, mid night six; test/saves/)
+  // opens on the page as the same night at the same tick, paused, and plays on exactly as the rules replayed in node do.
+  if (process.env.ONLY_OLD) for (const [w, h] of sizes) {
+    const tag = `${w}x${h} old save`;
+    const page = await browser.newPage();
+    await page.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+    const G = (fn, ...a) => page.evaluate(fn, ...a);
+    const untilTick = async (pred, arg, max = 60000) => page.waitForFunction(pred, { timeout: max, polling: 'raf' }, arg);
+    const F = JSON.parse(gunzipSync(readFileSync(new URL('./saves/a20aec2c6-night6.json.gz', import.meta.url))).toString());
+    await page.goto(BASE + 'NOTES.md', { waitUntil: 'load' });
+    await G((s) => { localStorage.clear(); localStorage.setItem('imago.save.v1', s); localStorage.setItem('imago.coach.v1', JSON.stringify({ done: true, card: true, tools: [] })); }, F.save);
+    await page.goto(BASE + 'index.html?speed=4' + QS, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__imago && window.__imago.state(), { polling: 'raf' });
+    const back = await G(() => ({ s: window.__imago.sim.save(window.__imago.state()), paused: window.__imago.paused(), text: document.getElementById('pause').innerText }));
+    const want = save(resume(F.save, 1)), B = load(back.s);
+    ok(back.s === want && back.paused && B.night === 6 && B.tick === 2400 && B.thingIds.length === F.things && /Night 6/.test(back.text), `${tag} the test page's old save (schema 7) opens as night six at tick 2400, ${B.thingIds.length} Things, paused ("${back.text.split('\n')[1]}")`);
+    await page.screenshot({ path: `${OUT}/${w}x${h}-old-save-night6.png` });
+    await G(() => window.__imago.goOn());
+    await untilTick((n) => window.__imago.state().tick >= n, 2400 + 300);
+    await G(() => window.__imago.pause());
+    const after = await G(() => ({ s: window.__imago.sim.save(window.__imago.state()), tick: window.__imago.state().tick, stored: JSON.parse(localStorage.getItem('imago.save.v1') || '{}').schema }));
+    const R = resume(F.save, 1); run(R, [], after.tick);
+    ok(save(R) === after.s, `${tag} ${after.tick - 2400} ticks played on the page: the same state as the rules in node`);
+    ok(after.stored === SCHEMA, `${tag} the page saved it again as schema ${after.stored}`);
+    ok(errors.length === 0, `${tag} no page error ${errors.slice(0, 3).join(' | ')}`);
+    await page.close();
+  }
   if (process.env.ONLY_N6) for (const [w, h] of sizes) {
     const tag = `${w}x${h} n6`;
     const page = await browser.newPage();
@@ -326,7 +356,7 @@ try {
     { const de = await page.evaluate(() => window.__imagoDrawErrors || []); ok(de.length === 0, `${tag} no drawing error was swallowed ${de.slice(0, 2).join(' | ')}`); }
     await page.close();
   }
-  for (const [w, h] of (process.env.ONLY_HOWTO || process.env.ONLY_N5 || process.env.ONLY_N6 || process.env.ONLY_N7 || PART === '2' ? [] : sizes)) {
+  for (const [w, h] of (process.env.ONLY_HOWTO || process.env.ONLY_N5 || process.env.ONLY_N6 || process.env.ONLY_N7 || process.env.ONLY_OLD || PART === '2' ? [] : sizes)) {
     const tag = `${w}x${h}`;
     const page = await browser.newPage();
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -642,7 +672,7 @@ try {
   }
   // ---- How to play (3 Dec): the card on a first visit, the coach line through a scripted first night, the new tool at dusk ----
   const HOWTO = process.env.HOWTO_SHOTS || '/home/codespace/lw-drafts/imago/howto';
-  for (const [w, h] of (process.env.ONLY_N5 || process.env.ONLY_N6 || process.env.ONLY_N7 || PART === '1' ? [] : sizes)) {
+  for (const [w, h] of (process.env.ONLY_N5 || process.env.ONLY_N6 || process.env.ONLY_N7 || process.env.ONLY_OLD || PART === '1' ? [] : sizes)) {
     const tag = `${w}x${h} how to play:`;
     const page = await browser.newPage();
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -747,7 +777,7 @@ try {
     await page.close();
   }
   // ---- a private page in a sandboxed frame: storage throws. A whole night must still play, and Again starts night one ----
-  for (const [w, h, how] of (process.env.ONLY_HOWTO || process.env.ONLY_N5 || process.env.ONLY_N6 || process.env.ONLY_N7 || PART === '1' ? [] : [[390, 844, 'setItem'], [360, 640, 'getter']])) {
+  for (const [w, h, how] of (process.env.ONLY_HOWTO || process.env.ONLY_N5 || process.env.ONLY_N6 || process.env.ONLY_N7 || process.env.ONLY_OLD || PART === '1' ? [] : [[390, 844, 'setItem'], [360, 640, 'getter']])) {
     const tag = `${w}x${h} storage ${how} throws:`;
     const page = await browser.newPage();
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });

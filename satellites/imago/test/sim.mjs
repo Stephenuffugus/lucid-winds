@@ -1741,5 +1741,27 @@ t('N7.9 after a turned room, a timed fixture keeps the time it had left (no dawn
   until(S, () => !p.fix, left - end + 2); ok(!p.fix, 'it curls up when its time is out');
 });
 
+// ---- The week on one branch (4 Dec): a save the test page made before night seven still opens, and plays on as it did ----
+import { gunzipSync } from 'node:zlib';
+import { upgrade } from '../src/sim/index.js';
+t('W.1 an old save (schema 7, made by the test page\'s code a20aec2c6 mid night six) steps to schema 8 adding only the new fields, and the next 600 ticks with the recorded throws give the old code\'s own hashes', () => {
+  const F = JSON.parse(gunzipSync(readFileSync(new URL('./saves/a20aec2c6-night6.json.gz', import.meta.url))).toString());
+  eq([F.schema, F.night, F.tick], [7, 6, 2400]);
+  const before = JSON.parse(F.save);
+  const S = resume(F.save, 99);
+  eq([S.schema, S.seed, S.night, S.tick, S.over], [SCHEMA, before.seed, 6, 2400, false], 'the same week, the same night and tick, not a new week');
+  eq(S.thingIds, before.thingIds); eq(S.shelf, before.shelf); eq(S.sack, before.sack); eq(S.guests, before.guests); eq(S.stats, before.stats);
+  // take the step's own additions out again: what is left is the old save, letter for letter
+  const strip = (W) => { const c = JSON.parse(save(W)); c.schema = 7; delete c.tools.table; delete c.turned; for (const id of Object.keys(c.visitors)) { delete c.visitors[id].struck; delete c.visitors[id].bounce; } return c; };
+  eq(save(strip(S)), F.save, 'nothing in the old save changed');
+  eq(S.tools.table, { sat: [] }); eq(S.turned, null); ok(Object.values(S.visitors).every((v) => Array.isArray(v.struck) && v.bounce === null));
+  invariants(S);
+  const at = new Map(F.cmds); const hs = [];
+  for (let i = 0; i < 600; i++) { step(S, at.get(i) || []); invariants(S); if ((i + 1) % 100 === 0) hs.push(hash(strip(S))); }
+  eq(hs, F.hashes, 'the next 600 ticks play exactly as the old code played them');
+  eq(upgrade({ schema: 6, night: 3 }).schema, 6, 'a save older than the first step is left alone (a new week, as before)');
+  eq(resume(JSON.stringify({ schema: 6, night: 3 }), 5).night, 1);
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
