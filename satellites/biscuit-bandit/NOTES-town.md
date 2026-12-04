@@ -221,6 +221,30 @@ fine_row 12 draw calls spare. What is wrong in the pictures:
 5. The far land reads as green land (no white), but its field patchwork is faint from the ground and big
    flat garden walls fill the foreground of the view north.
 
+### The sheet (opened): `sheets/funnel.png` (12 views, 844 x 390, the player's camera) and `sheets/town-intricate.png`
+Shot on the builds named in the labels (the funnels' geometry is the same from 74a768d20 on; 1, 2, 4, 5,
+8, 9 and 12 on d131410a4). **Can the player tell where the ways through are, without a sign?** The arch:
+yes. Every north-south street that meets the line ends in a run of arches, and the one at the end of the
+shops street is open, with a lamp lit on the tiled wall inside (1) and the same from the south (4). The
+gap: only from close by. It is a low hole at the foot of a boarded lock-up on a narrow pavement (5, 8), and
+nothing draws the eye to it from more than a few metres (the worn earth and the paw marks are too small,
+and there is no colour, light or scent cue). **Does the closed line look like a town or like a wall round a
+level?** From the street ends (9, 10) and from a garage roof (11) it reads as a railway viaduct
+crossing the town: arches with lock-ups, boards, a garage door, a barred window, posters, a parapet with
+telegraph posts, nothing of the other section showing except the clock tower. Along its length (12) it
+reads as a long brown wall down one side of the street, with the piers its only rhythm. That is where it
+looks most like a wall round a level.
+What is wrong in the pictures:
+1. The gap is hard to find (above); from inside, squeezing out (7), the frame is mostly the dog's back.
+2. Along the viaduct (12) it is a long brown wall; it needs something that says railway from the
+   ground (a train going over now and then, a footbridge, a signal) and more variety at street level
+   (a cafe's tables in an arch, a lit workshop open to the street).
+3. The passage (2) is plain: tiles, lamps, a puddle; a stretch where nothing can be seen should still
+   have something for the dog (a busker, a dripping pipe, an echo when she barks).
+4. The arch at the street's end (1) reads as much a doorway as a way through; the lamp helps.
+5. Sunlit cream and pastel walls still glare near white (1, 4, 10), as in the afternoon's sheet.
+6. The camera jams against walls on the narrow pavements by the viaduct (5, 8): the pavement is 2.5 m.
+
 ### Decisions made alone (evening)
 1. **The closed line is a railway viaduct**, not a terrace, a wall, a hedge or the river: it is the one
    thing that is naturally long, straight, unbroken and taller than the camera on a garage roof (7.6 m
