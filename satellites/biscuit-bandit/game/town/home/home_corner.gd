@@ -23,6 +23,16 @@ func _ground() -> void:
 		g.box(Vector3(w, 0.03, rng.randf_range(0.36, 0.48)), Vector3(-1.15 + rng.randf_range(-0.06, 0.06), 0.012, z), C_FLAG.lerp(C_STONE, rng.randf()), false, Basis(Vector3.UP, rng.randf_range(-0.12, 0.12)), "ground")
 		z -= 0.55
 
+## In HOME the corner's flowers and leaves (its "deco" meshes, no shadow already) are not drawn from
+## further than DECO_FAR: from the far end of the street they are specks (the budget, the book's 2.3).
+## Only this instance's drawing is set; the corner's file and its own scene are as they are.
+const DECO_FAR := 30.0
+func _ready() -> void:
+	super()
+	for mi in baked:
+		if str(mi.name).begins_with("Baked_deco"):
+			mi.visibility_range_end = DECO_FAR
+
 func _street() -> void:
 	pass
 
