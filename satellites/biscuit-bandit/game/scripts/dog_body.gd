@@ -924,6 +924,7 @@ func _pose_b(nm: String, b: Basis) -> void:
 var wag_swing := 0.0             # the tail root's sideways angle this frame (the rump follows)
 const CARRY_TAIL_SIDE := 0.55    # radians the tail leans to her left while she carries
 const HIGH_TAIL_SIDE := 0.3      # radians a high tail leans to her right (beside the head from behind)
+const HIGH_TAIL_CURL := 0.2      # and each joint past the second curls on round that way (radians)
 var _leg := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]   # per leg (hip, knee, hip sideways) before the last poses
 var paws_a := 0.0                # how far she has reared up (radians), paws up
 var paws_hi := 0.0               # 0 for a low table, 1 for a high counter
@@ -1254,8 +1255,10 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool, run :=
 		base_x = lerpf(-0.45, 1.2, -h) - (paws_a + bow_a) * 0.85
 		seg_x = lerpf(0.18, 0.3, -h)
 	else:
-		base_x = lerpf(-0.45, -1.2, h) - (paws_a + bow_a) * 0.85
-		seg_x = lerpf(0.18, 0.22, h)    # held high, the brush still falls back at its end
+		# (high is 49 degrees at the root, not upright: an upright brush stands
+		# right in front of her head from the chase camera)
+		base_x = lerpf(-0.45, -0.85, h) - (paws_a + bow_a) * 0.85
+		seg_x = lerpf(0.18, 0.2, h)    # held high, the brush still falls back at its end
 	# at a run the brush streams out level behind her (never pointing up at the
 	# chase camera, over her head)
 	base_x = lerpf(base_x, maxf(base_x, -0.12), run)
@@ -1286,6 +1289,10 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool, run :=
 		if i <= 1:
 			yy -= CARRY_TAIL_SIDE * carry * (1.0 if i == 0 else 0.5)
 			yy += HIGH_TAIL_SIDE * maxf(h, 0.0) * (1.0 - carry) * (1.0 if i == 0 else 0.5)
+		else:
+			# and curls on round to that side along its length (a curled flag), so
+			# from behind it reads as an arc, never end-on as a pale blob
+			yy += HIGH_TAIL_CURL * _ss(0.0, 0.6, h) * (1.0 - carry) * (1.0 - run)
 		# pitch, then the wag about the tail's own up: a tail held high still wags
 		# side to side (seen from behind), not round in a cone
 		_pose_b("tail%d" % i, Basis(Vector3.RIGHT, xx) * Basis(Vector3.UP, yy))

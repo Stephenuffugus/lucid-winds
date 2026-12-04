@@ -34,6 +34,14 @@ try {
     await dbg({ ...P, mood: ['pleased'], shot: { yaw_off: 2.4, boom: 1.45, h: 0.55, look_h: 0.4, fov: 42, look_at_lens: true } }); await gameWait(0.8); await shot('three-quarters');
     await dbg({ ...P, mood: ['neutral'], caught: true, shot: { yaw_off: 3.4, boom: 1.0, h: 0.62, look_h: 0.42, fov: 42, look_at_lens: true } }); await gameWait(0.5); await shot('guilty');
     await gameWait(1.2);
+    // three quarters from behind, sitting (seen from behind and a little to one side), paws up
+    await dbg({ ...P, mood: ['pleased'], shot: { yaw_off: 0.8, boom: 1.6, h: 0.65, look_h: 0.38, fov: 42 } }); await gameWait(0.8); await shot('three-quarters-behind');
+    await dbg({ ...P, sit: true, mood: ['pleased'], shot: { yaw_off: 0.55, boom: 1.5, h: 0.62, look_h: 0.32, fov: 42 } }); await gameWait(1.0); await shot('sit');
+    await dbg({ sit: false }); await gameWait(0.4);
+    await dbg({ bun: [3.27, 0.78, -0.1], dog: [3.84, 0.02, -0.1], yaw: 1.5708, stop: true, shot: { yaw_off: 0.75, boom: 1.7, h: 0.85, look_h: 0.62, fov: 46 } });
+    await gameWait(0.4);
+    await dbg({ paws_up: true }); await gameWait(0.5); await shot('paws-up-behind');
+    await gameWait(1.5);
     await dbg({ ...P, give: 'loaf', mood: ['neutral'], shot: { yaw_off: 2.85, boom: 1.35, h: 0.6, look_h: 0.45, fov: 46 } }); await gameWait(0.8); await shot('carry-front');
     await dbg({ shot: { yaw_off: 0.2, boom: 1.7, h: 0.85, look_h: 0.45, fov: 50 } }); await gameWait(0.5); await shot('carry-behind');
     // the worst angle on purpose: low and close behind her rear at a trot, looking up
