@@ -77,9 +77,8 @@ behind at every pace, the dark one on her left, still flopping once a stride.
 **7. The play bow's front paws lie flat**: the new paw bones (above) take back 85 % of the leg's
 tilt, so in the bow, the sit, lying down and paws up the paws lie flat.
 
-**Numbers.** The dog: 7,905 triangles (was 8,055; body 889, collar 340, head and muzzle 956, eyes 898, ears
-and cheeks 544, jaw and forelock 384, fur 684, legs 2,316, tail 894; the crest removal took 192 off,
-the last count printed by the quick look is from before it), one mesh,
+**Numbers.** The dog: 7,689 triangles (was 8,055; body 889, collar 340, head and muzzle 956, eyes 898, ears
+and cheeks 544, jaw and forelock 384, fur 468, legs 2,316, tail 894), one mesh,
 1 draw call plus its shadow, 33 bones (four paw bones added). Rules 38/38 at every commit. In the
 phone build (the WORLD branch 4320673d4 with these scripts over it): street 15/15, sniff 11/11,
 town 21/21, no script errors; the street at rest 49 draw calls, 49.7k triangles.

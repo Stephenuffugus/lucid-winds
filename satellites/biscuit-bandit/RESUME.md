@@ -10,11 +10,11 @@ thick shoulder, round thigh, narrow wrist and hock; (4) the body is one smooth s
 than the waist, tufts at elbows, under the belly, on the back of the neck; (5) each ear is one
 flap, cheeks are tufts lying back, the muzzle grows into the skull (skull, eyes, nose untouched);
 (6) at speed the ears flare out past the head; (7) the bow's paws lie flat. The tools: `_loft`,
-`_chain_w`, `_body_skin` in `dog_body.gd` (blended bone weights). 7,905 triangles, 1 draw call
-plus shadow, 33 bones. The quick look blends weights; view `lowb`, poses `sit` `walk` `proud`
-`pleased`. Next: the sheet `sheets/dog-fur.png` (`test/dog-fur-sheet.py`; room views in
-`test/dog-verbs.mjs views` now include `three-quarters-behind`, `sit`, `paws-up-behind`). Read the
-second evening DOG section at the top of `NOTES.md` once written.
+`_chain_w`, `_body_skin` in `dog_body.gd` (blended bone weights). 7,689 triangles, 1 draw call
+plus shadow, 33 bones. The sheet `sheets/dog-fur.png` is made (20:48); with this dog the street,
+sniff and town suites pass 15/15, 11/11, 21/21. The quick look blends weights; view `lowb`, poses `sit` `walk` `proud`
+`pleased`. How the sheet is made, what is still wrong in it and the straight answer: the second evening DOG
+section at the top of `NOTES.md`.
 
 **State, 4 Dec 2026, evening, the DOG lane (on `biscuit-dec04`):** the dog reads from behind (a
 dark left ear and a ginger one flared past the head, a plume tail with a white tip that wags side
