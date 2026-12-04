@@ -81,6 +81,28 @@ var shot = null
 const OPEN_BOOM := 1.4
 const OPEN_PIVOT := 0.42
 var probe: SphereShape3D
+## Brief 79, the hand back: another lane's camera (an opening look) gives the
+## picture back with cam.take_back(its_camera, seconds) instead of easing by
+## itself: this camera is current at once, starts where the other one stood and
+## glides to its own place over `seconds`, AIMED AT HER the whole way, so she is
+## never left under the buttons or behind a strip. handback() reads 0 to 1 (1 done).
+var hb_from := Transform3D()
+var hb_fov := 50.0
+var hb_t := 1.0
+var hb_len := 1.0
+
+func take_back(from: Camera3D, seconds := 1.0) -> void:
+	hb_len = maxf(seconds, 0.05)
+	hb_t = 0.0
+	if from:
+		hb_from = from.global_transform
+		hb_fov = from.fov
+	else:
+		hb_t = hb_len
+	current = true
+
+func handback() -> float:
+	return clampf(hb_t / hb_len, 0.0, 1.0)
 
 func _ready() -> void:
 	probe = SphereShape3D.new()
@@ -278,6 +300,12 @@ func _place(dt: float) -> void:
 	else:
 		keep_aspect = Camera3D.KEEP_HEIGHT
 	fov = f
+	if hb_t < hb_len:
+		hb_t += dt
+		var kb := smoothstep(0.0, 1.0, hb_t / hb_len)
+		global_position = hb_from.origin.lerp(global_position, kb)
+		look_at(pivot, Vector3.UP)
+		fov = lerpf(hb_fov, f, kb)
 	cam_yaw = yaw_keep
 	# Tablecloth Cam: a table top within 1.2 m of the lens dithers to 20%
 	var tm = _table_mat()
@@ -361,6 +389,7 @@ func snapshot() -> Dictionary:
 	d["table_alpha"] = snappedf(tm.albedo_color.a, 0.01) if tm else 1.0
 	d["front"] = snappedf(front_w, 0.01)
 	d["tight"] = tight_i
+	d["handback"] = snappedf(handback(), 0.01)
 	d["rise"] = snappedf(rise, 0.01)
 	d["perch"] = snappedf(perch, 0.01)
 	d["perch_h"] = snappedf(perch_h, 0.01)

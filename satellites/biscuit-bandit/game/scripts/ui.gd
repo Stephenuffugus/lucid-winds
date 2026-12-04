@@ -96,6 +96,20 @@ func layout_for(w: float, h: float) -> Dictionary:
 		B["turn"] = [Vector2(w - 150, h - 222), 31.0]
 	return {"stick": st, "stick_r": 58.0, "buttons": B}
 
+## The part of a w x h screen clear of the stick, every button and every strip
+## (the goal strip and the page line along the top, a lane's mission panel at
+## the top left): where the dog must sit at rest (brief 79).
+func clear_rect(w: float, h: float) -> Rect2:
+	var L := layout_for(w, h)
+	var st: Vector2 = L["stick"]
+	var x0: float = st.x + float(L["stick_r"]) + 8.0
+	var x1 := w
+	for id in L["buttons"]:
+		var b: Array = L["buttons"][id]
+		x1 = minf(x1, (b[0] as Vector2).x - float(b[1]) - 8.0)
+	var y0 := h * (0.3 if h > w else 0.3)
+	return Rect2(x0, y0, maxf(x1 - x0, 0.0), h - 4.0 - y0)
+
 func button_visible(id: String) -> bool:
 	if id == "turn":
 		return can_turn

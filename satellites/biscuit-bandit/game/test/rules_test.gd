@@ -23,7 +23,7 @@ func _ready() -> void:
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
-		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch"]
+		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -70,6 +70,7 @@ func _ready() -> void:
 			"hello_bow": r = await case_hello_bow()
 			"camera_tight": r = await case_camera_tight()
 			"camera_perch": r = await case_camera_perch()
+			"camera_handback": r = await case_camera_handback()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -1617,3 +1618,55 @@ func case_camera_perch() -> Dictionary:
 	fl.queue_free()
 	var ok: bool = above >= 1.2 and miss >= 0.16 and on and ground_above < 1.0 and g.cam.perch < 0.05
 	return {"pass": ok, "lens_above_paws": snappedf(above, 0.01), "plate_line_from_head": snappedf(miss, 0.01), "plate_px": [roundi(pp.x), roundi(pp.y)], "dog_box": b, "both_on_screen": on, "on_crate": snap, "ground_lens_above": snappedf(ground_above, 0.01), "ground_cam": gsnap}
+
+## Brief 79, the hand back (world-step7.png, "Her lunch at Night": the dog was
+## left under the right-hand buttons as the opening look gave the picture back).
+## Another camera frames something else with her small at the bottom right, under
+## the buttons; it hands back with cam.take_back(it, 1.0). From the first frame
+## of the hand back her middle is inside the clear part of the screen (ui.clear_rect:
+## clear of the stick, every button and the strips along the top), and at rest
+## afterwards her whole box is, on three phones on their side.
+func case_camera_handback() -> Dictionary:
+	var fl := _far_floor()
+	g.cam.opening = false
+	await place(Vector3(0, -49.98, 0), 0.0)
+	g.cam.idle_t = 2.0
+	g.cam.snap()
+	await frames(30)
+	var other := Camera3D.new()
+	g.add_child(other)
+	other.fov = 48.0
+	# the opening look's last key: up and off to the side, looking past her
+	other.global_position = g.dog.global_position + Vector3(-1.6, 1.5, 2.6)
+	other.look_at(g.dog.global_position + Vector3(-1.9, 0.6, -1.5), Vector3.UP)
+	other.current = true
+	await frames(10)
+	var VP := Vector2(844, 390)
+	var before: Dictionary = g.dog.screen_box({"w": VP.x, "h": VP.y})
+	var cr: Rect2 = g.ui.clear_rect(VP.x, VP.y)
+	var bb0: Array = before["box"]
+	var before_clear: bool = cr.has_point(Vector2(bb0[0] + bb0[2] * 0.5, bb0[1] + bb0[3] * 0.5))
+	g.cam.idle_t = 2.0
+	g.cam.take_back(other, 1.0)
+	var out_f := 0
+	var n := 0
+	for i in 60:
+		await frames(1)
+		var b: Dictionary = g.dog.screen_box({"w": VP.x, "h": VP.y})
+		var bx: Array = b["box"]
+		n += 1
+		if not cr.has_point(Vector2(bx[0] + bx[2] * 0.5, bx[1] + bx[3] * 0.5)):
+			out_f += 1
+	await frames(90)
+	var rest := {}
+	var ok: bool = out_f == 0 and g.cam.handback() >= 1.0 and g.get_viewport().get_camera_3d() == g.cam and not before_clear
+	for sz in [Vector2(844, 390), Vector2(667, 375), Vector2(568, 320)]:
+		var b2: Dictionary = g.dog.screen_box({"w": sz.x, "h": sz.y})
+		var bx2: Array = b2["box"]
+		var r2: Rect2 = g.ui.clear_rect(sz.x, sz.y)
+		var inside: bool = r2.encloses(Rect2(bx2[0], bx2[1], bx2[2], bx2[3]))
+		rest["%dx%d" % [sz.x, sz.y]] = {"dog": bx2, "clear": [roundi(r2.position.x), roundi(r2.position.y), roundi(r2.size.x), roundi(r2.size.y)], "inside": inside}
+		ok = ok and inside
+	other.queue_free()
+	fl.queue_free()
+	return {"pass": ok, "before_handback_dog_box": bb0, "before_in_clear": before_clear, "frames_middle_out_of_clear": out_f, "of": n, "at_rest": rest}
