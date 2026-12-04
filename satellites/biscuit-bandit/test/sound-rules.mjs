@@ -12,7 +12,7 @@ const GODOT = process.env.GODOT || '/tmp/godot/bin/Godot_v4.7.2-stable_linux.x86
 const SCR = process.env.BB_SCRATCH || '/tmp/biscuit-scratch-sound';
 const PROJ = SCR + '/proj';
 const WAV = SCR + '/wav/';
-const only = process.argv[2] || 'bake,paws';   // 'run' alone: five real minutes
+const only = process.argv[2] || 'bake,paws,board';   // 'run' alone: five real minutes
 const t0 = Date.now();
 // the run case is real time (no --fixed-fps), the others fixed at 60 frames a second
 const fixed = only.split(',').includes('run') ? [] : ['--fixed-fps', '60'];

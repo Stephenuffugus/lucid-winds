@@ -65,7 +65,7 @@ func _ready() -> void:
 		bar.add_child(b)
 		tabs.append([g[0], b])
 	var stop := _button("Stop", true)
-	stop.pressed.connect(func(): eng.stop_all(); trot_q.clear())
+	stop.pressed.connect(func(): eng.stop_all(); trot_q.clear(); swells.clear())
 	bar.add_child(stop)
 	_show("dog")
 	if true:
@@ -119,9 +119,35 @@ func _show(g: String) -> void:
 		b.pressed.connect(_play.bind(nm))
 		grid.add_child(b)
 
+## A loop (the breeze, the bees, her clock, the far train) is played as the game
+## plays it: swelling in, a few seconds, fading out, then stopped.
+const LOOP_S := {"breeze": 3.0, "bees": 2.4, "clock": 4.0, "train": 7.0}
+var swells: Array = []
+
 func _play(nm: String) -> void:
 	last_name = nm
+	var meta: Array = SoundEngine.R[nm]
+	if meta[4]:
+		var p = eng.play(nm, -60.0)
+		if p:
+			swells.append({"p": p, "t": 0.0, "dur": LOOP_S.get(nm, 3.0), "db": float(meta[2]), "fade": 0.3 if nm == "clock" else LOOP_S.get(nm, 3.0) * 0.4})
+		return
 	eng.play(nm)
+
+func _swells(dt: float) -> void:
+	var i := swells.size() - 1
+	while i >= 0:
+		var s: Dictionary = swells[i]
+		s["t"] += dt
+		var p = s["p"]
+		if s["t"] >= s["dur"] or not is_instance_valid(p) or not p.playing:
+			if is_instance_valid(p):
+				p.stop()
+			swells.remove_at(i)
+		else:
+			var e := minf(1.0, minf(s["t"], s["dur"] - s["t"]) / s["fade"])
+			p.volume_db = s["db"] + 20.0 * log(maxf(e, 0.001)) / log(10.0)
+		i -= 1
 
 ## Eight trotting steps on each ground (her trot: two beats a stride, 3.5 m/s,
 ## 0.95 m a stride, so a beat every 0.136 s), the tag once a stride, a pant at the end.
@@ -142,6 +168,7 @@ func trot_four() -> void:
 	trot_t = 0.0
 
 func _process(dt: float) -> void:
+	_swells(dt)
 	if trot_q.is_empty():
 		return
 	trot_t += dt

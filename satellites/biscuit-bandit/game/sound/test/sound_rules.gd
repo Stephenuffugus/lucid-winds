@@ -22,6 +22,8 @@ func _ready() -> void:
 		case_bake()
 	if _want("paws"):
 		await case_paws()
+	if _want("board"):
+		await case_board()
 	if _want("run"):
 		await case_run()
 	print("DONE")
@@ -144,6 +146,39 @@ func case_paws() -> void:
 	place.queue_free()
 	await frames(5)
 	emit({"case": "paws", "pass": ok, "gaits": out})
+
+# ---------------------------------------------------------------- the board
+## Every button plays; a loop stops by itself; the trot plays four grounds in step.
+func case_board() -> void:
+	var b: Control = load("res://sound/board.tscn").instantiate()
+	add_child(b)
+	await frames(5)
+	SoundEngine.bake_all()
+	var played := {}
+	for nm in SoundEngine.R:
+		var before: int = b.eng.stats["played"]
+		b._play(nm)
+		played[nm] = b.eng.stats["played"] > before
+		b.eng.stop_all()
+		b.swells.clear()
+	b._play("breeze")
+	b._play("clock")
+	await frames(60)
+	var loops_on: int = b.eng.voices()
+	await frames(260)
+	var loops_after: int = b.eng.voices()
+	b.trot_four()
+	var paws := 0
+	var jingles := 0
+	var t0: int = b.eng.stats["played"]
+	await frames(360)
+	var n_played: int = b.eng.stats["played"] - t0
+	var silent := []
+	for k in played:
+		if not played[k]:
+			silent.append(k)
+	b.queue_free()
+	emit({"case": "board", "pass": silent.is_empty() and loops_on == 2 and loops_after == 0 and n_played >= 38, "buttons": played.size(), "silent": silent, "loops_playing_at_1s": loops_on, "loops_playing_at_5s": loops_after, "trot_sounds": n_played})
 
 # ---------------------------------------------------------------- the driven run
 func case_run() -> void:
