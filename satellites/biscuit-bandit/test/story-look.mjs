@@ -74,6 +74,9 @@ try {
     out[name] = { draw_calls: perf.draw_calls, triangles: perf.primitives, objects: perf.objects, p: st };
     console.log(name, file, JSON.stringify(out[name]));
   }
+  const errs = o.logs.filter(l => /SCRIPT ERROR|pageerror|ERROR:/.test(l));
+  out.console_errors = errs.length;
+  console.log('console errors', errs.length, errs.slice(0, 5).join(' | ').slice(0, 600));
   await page.close();
 } finally { await browser.close(); }
 fs.writeFileSync(pf, JSON.stringify(out, null, 1));
