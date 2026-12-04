@@ -367,9 +367,22 @@ func _lockup(f: Dictionary, lo: float, hi: float, h: float, ceil: float) -> void
 			half_disc(ax, 3.2, ar, zf + side * 0.02, C_BOARD[1].darkened(0.15), 8)
 		vb(Vector3(0.9, H - 0.4, 0.25), Vector3((lo + hi) * 0.5, 3.6 + (H - 4.0) * 0.5, zf + side * 0.14), C_PIER, false)
 		# the dark of the gap, the worn earth and paw marks outside it, a tuft of grass
-		gq(xo, zf + side * 0.8, 1.4, 1.6, 0.045, C_EARTH)
+		gq(xo, zf + side * 0.8, 1.6, 1.6, 0.045, C_EARTH)
+		# the cue from up the pavement: a trampled track along it to the hole, a cat sitting by the hole
+		# (it knows the way), a red bowl somebody fills, and a warm glow low inside (a lamp seen through it)
+		gq(xo - 3.0, zf + side * 1.0, 4.4, 0.7, 0.044, C_EARTH.lightened(0.12))
+		gq(xo + 3.0, zf + side * 1.1, 4.4, 0.6, 0.044, C_EARTH.lightened(0.12))
 		for k in 4:
 			gq(xo - 0.25 + (k % 2) * 0.5, zf + side * (0.5 + k * 0.4), 0.12, 0.16, 0.05, C_EARTH.darkened(0.4))
+		var cp := Vector3(xo - 1.15, 0.05, zf + side * 0.45)
+		var cc := Color(0.22, 0.2, 0.22) if side < 0 else Color(0.85, 0.55, 0.25)
+		g.sphere(0.17, cp + Vector3(0, 0.17, 0), cc, Vector3(1.0, 1.3, 0.9), 6, 3, _grp(xo))
+		g.sphere(0.12, cp + Vector3(0, 0.44, side * 0.04), cc, Vector3.ONE, 6, 3, _grp(xo))
+		vb(Vector3(0.06, 0.09, 0.04), cp + Vector3(-0.07, 0.56, side * 0.04), cc, false, Basis(Vector3.FORWARD, 0.25))
+		vb(Vector3(0.06, 0.09, 0.04), cp + Vector3(0.07, 0.56, side * 0.04), cc, false, Basis(Vector3.FORWARD, -0.25))
+		vb(Vector3(0.05, 0.05, 0.42), cp + Vector3(0.18, 0.04, side * -0.05), cc.darkened(0.15), false, Basis(Vector3.UP, 0.5))
+		g.cyl(0.14, 0.06, Vector3(xo - 0.45, 0.08, zf + side * 0.7), Color(0.82, 0.16, 0.14), 0.17, 8, _grp(xo))
+		vb(Vector3(0.5, 0.3, 0.08), Vector3(xo, 0.42, z - side * (h - 0.05)), C_LAMP, false)
 		g.sphere(0.3, Vector3(xo - 0.85, 0.12, zf + side * 0.25), C_IVY.lightened(0.2), Vector3(1, 0.6, 1), 5, 2, _grp(xo))
 		part = "b"
 	# inside: dim, the junk pile across the middle (solid), an armchair, a wheel, a tarpaulin, tins

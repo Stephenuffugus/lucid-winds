@@ -110,6 +110,13 @@ func _ready() -> void:
 			reactors[k].on_bark(p, r)
 		for pe in people:
 			pe.on_bark(p, r))
+	# in the arches passage a bark comes back twice, fainter (the stretch where nothing can be seen
+	# still has something for the dog)
+	dog.barked.connect(func(p, _r, _m):
+		var fa := data.funnel_at(p)
+		if int(fa[0]) >= 0 and data.funnels[int(fa[0])].kind == "arch":
+			for k in 2:
+				get_tree().create_timer(0.22 * (k + 1)).timeout.connect(func(): sfx.play("bark", -9.0 - 7.0 * k)))
 	ui.stamp_list = (ui.STAMPS as Array) + ["stall", "gulls", "crates", "fish", "loaf"]
 	stream = TownStream.new()
 	stream.name = "Stream"
