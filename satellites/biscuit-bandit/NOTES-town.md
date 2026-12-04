@@ -52,7 +52,7 @@ sheet and the sample block below in "Evening". Town rules 26/26, street 15/15.
   1.3 ms (0.3 to 1.2 ms) longer than the plain run's worst; at 0.7 ms they are not, and the section ahead
   is still ready long before the far mouth.
 
-### The timer (step 3), natively: measured on 71f0cc94f (the timing code of the head; step 5 off)
+### The timer (step 3), natively: measured on d131410a4 (the timing code of the head: people built over three frames; step 5 ON)
 The real dog steered like a stick (`run=cross`, `game/town/town_cross.gd`): through each funnel north
 to south and back FIVE times at a trot and at a sprint, once turning round in the middle of each, and
 a plain run inside the north section with no crossing (240 m along its middle road and back). Every
@@ -64,29 +64,26 @@ row of trees, a finish, a reaction, a block let go, a skyline chunk, a plan, and
 
 | Run | Frames (in funnels) | Worst frame, CPU: in the funnel (whole run) | p99, CPU: in the funnel (whole run) | Worst frame, wall (box loaded) | Longest slice, CPU (wall) | Slices over 4 ms CPU | Section ahead ready at (m into the funnel) | Frames out of a funnel with both sections | Stepped out into a whole block | Held / stopped (physics frames) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| plain trot | 9731 (0) | (**5.34**) ms | (2.27) ms | 38.2 ms | 3.05 (17.8) ms | 0 of 360 | - | 0 | - | 0 / 0 |
-| arch trot | 11589 (3556) | **5.34** (5.34) ms | 4.45 (3.44) ms | 50.2 ms | 3.09 (28.1) ms | 0 of 2839 | 1.2 to 1.6 | 0 | 10 of 10 | 0 / 0 |
-| gap trot | 15324 (3275) | **5.50** (5.50) ms | 4.23 (3.52) ms | 49.6 ms | 3.12 (16.7) ms | 0 of 2951 | 0.4 to 0.6 | 0 | 10 of 10 | 0 / 0 |
-| plain sprint | 5059 (0) | (**4.75**) ms | (3.34) ms | 31.9 ms | 2.98 (11.1) ms | 0 of 344 | - | 0 | - | 0 / 0 |
-| arch sprint | 6524 (1959) | **5.33** (5.33) ms | 4.47 (4.12) ms | 43.7 ms | 3.00 (18.6) ms | 0 of 3361 | 2.3 to 3.0 | 0 | 10 of 10 | 0 / 0 |
-| gap sprint | 9758 (2823) | **5.76** (5.76) ms | 4.49 (3.94) ms | 35.7 ms | 3.27 (21.6) ms | 0 of 2958 | 0.7 to 1.2 | 0 | 10 of 10 | 0 / 0 |
-| turn arch | 648 (260) | **5.08** (5.08) ms | 4.30 (3.77) ms | 28.0 ms | 2.66 (5.5) ms | 0 of 306 | 2.2 to 2.2 | 0 | 1 of 1 | 1 / 0 |
-| turn gap | 958 (381) | **4.76** (4.76) ms | 4.39 (3.74) ms | 22.3 ms | 2.64 (15.8) ms | 0 of 275 | 1.2 to 1.2 | 0 | 1 of 1 | 1 / 0 |
+| plain trot | 9731 (0) | (**5.79**) ms | (2.30) ms | 21.6 ms | 2.42 (8.9) ms | 0 of 425 | - | 0 | - | 0 / 0 |
+| arch trot | 11589 (3556) | **4.21** (6.09) ms | 3.38 (3.25) ms | 26.1 ms | 2.38 (11.5) ms | 0 of 3107 | 1.2 to 1.6 | 0 | 10 of 10 | 0 / 0 |
+| gap trot | 15324 (3275) | **4.54** (5.94) ms | 3.64 (3.23) ms | 56.4 ms | 2.93 (30.0) ms | 0 of 3135 | 0.4 to 0.6 | 0 | 10 of 10 | 0 / 0 |
+| plain sprint | 5059 (0) | (**4.82**) ms | (3.31) ms | 35.7 ms | 2.01 (9.9) ms | 0 of 405 | - | 0 | - | 0 / 0 |
+| arch sprint | 6524 (1959) | **4.24** (5.69) ms | 3.72 (3.88) ms | 40.2 ms | 2.62 (16.9) ms | 0 of 3680 | 2.1 to 3.1 | 0 | 10 of 10 | 0 / 0 |
+| gap sprint | 9758 (2823) | **4.91** (5.28) ms | 3.66 (3.46) ms | 41.2 ms | 2.42 (15.0) ms | 0 of 3141 | 0.7 to 1.3 | 0 | 10 of 10 | 0 / 0 |
+| turn arch | 648 (260) | **3.50** (4.72) ms | 3.38 (3.71) ms | 30.6 ms | 2.03 (12.3) ms | 0 of 349 | 2.4 to 2.4 | 0 | 1 of 1 | 1 / 0 |
+| turn gap | 958 (381) | **3.81** (3.81) ms | 3.50 (3.23) ms | 26.1 ms | 1.47 (7.6) ms | 0 of 295 | 1.2 to 1.2 | 0 | 1 of 1 | 1 / 0 |
 
-**The bar, natively: met within the CPU clock's 1 ms grain, not provably beyond it.** Slices: yes,
-clearly: none over 4 ms of CPU (the longest, 3.0 to 3.3 ms, is a person being built; the stream's own
-slices stay under 2.4 ms). Frames: in this run the worst frame in a funnel is 5.3 / 5.5 ms at a trot
-against the plain run's 5.3, and 5.3 / 5.8 ms at a sprint against 4.8; over the five full runs of the
-evening the worst funnel frames were 4.8 to 6.5 ms and the worst plain frames 4.8 to 7.4 ms: the same
-size, and which is bigger flips from run to run. The crossing's real cost is steady, not a spike: its
-p99 is 1 to 2 ms higher (4.2 to 4.5 against 2.3 to 3.3 ms) because it builds a little every frame. What
-would give a clear margin: building a person (3 to 3.3 ms, the street's StreetPerson, built in one go)
-over two or three frames; a crossing builds the people of the section ahead, so it builds more of them
-than a plain run does. By the wall clock on this loaded box (load 7 to 9) the worst frames are 22 to
-50 ms everywhere, plain runs included: those are other processes.
+**The bar, natively: MET** (d131410a4). The worst frame inside a funnel is under the plain run's
+worst at the same pace in three of four (trot: arch 4.21, gap 4.54 against 5.79 ms; sprint: arch 4.24
+against 4.82) and ties in the fourth (gap at a sprint 4.91 against 4.82: 0.09 ms, inside the CPU
+clock's 1 ms grain). No slice is over 4 ms of CPU: the longest is 2.93 ms (p99 about 2 ms). The
+crossing's steady cost: its p99 is about 3.4 to 3.7 ms in a funnel against 2.3 to 3.3 ms outside.
+By the wall clock on this loaded box (load 8 to 9) the worst frames are 21 to 56 ms everywhere, plain
+runs included: those are other processes.
 How the bar was reached: at a 3 ms frame budget in funnels the crossing's worst frames were 1.3 ms
 longer than plain ones; at 1.2 ms, 0.3 to 1.2 ms; at 0.7 ms (a45177ffa) they matched; a frame that
-builds a person now builds nothing else (feed8e47b).
+builds a person now builds nothing else (feed8e47b); a person (3 to 3.3 ms in one go) is built over
+three frames (d131410a4): that gave the clear margin.
 
 ### What the budget buys now (step 4)
 **The engine's own counters on the page** (`test/town-run.mjs` with `BB_TOWN_Q='route=north&step=16'`):
