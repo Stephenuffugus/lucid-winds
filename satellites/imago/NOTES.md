@@ -2183,11 +2183,11 @@ bodies (64 and 29 with everything off), and 323 parcels wait instead of 478; the
 418. Things come home about twice as often on night six: the Gardener 16.7 against 9.3, the Gardener who spammed night two 19.7
 against 8.3, the Newcomer 20.7 against 13. C does the plain and the homecomings, A takes the echoes nobody caught out of the pile;
 together they add (A alone: 398 parcels, C alone: 386). B I would not turn on: it keeps the bodies under 40 but shows more Things
-than today (72 to 77 at dawn) and leaves the pile as it is (451).
+than today (69 to 77 at dawn) and leaves the pile as it is (451).
 - Night two, to a player: you wake to a tidier plain; the Trees and old ground nobody touched yesterday are packed away (a fast
   thrower's plain at the second dawn: 34 Things instead of 62), so there is room to see and to throw. Nothing melts yet.
 - Night six, to a player: the plain still fills by dusk, but what you make reaches home about twice as often, and each dawn the
-  echoes nobody caught fade back into the sky; the pile of waiting parcels still grows, by about 60 a night instead of 100.
+  echoes nobody caught fade back into the sky; the pile of waiting parcels still grows, by 60 to 75 a night instead of about 100.
 
 **For pressure: D (a visitor carries one more Thing each night), only on top of A+C.** It is the only one of the three that makes the
 night harder for the bots: with A+C+D the Gardener throws 50 times on night six instead of 22, is sat on 7.3 times in six nights
@@ -2198,8 +2198,8 @@ only slow a player who hammers the sack, as night seven's Spammer does). F (no H
 little longer (21 throws against 17) and kinder (21.7 home against 17).
 - Night two, to a player: an Usher carries four instead of three; a careful player throws about nine more times (30 against 21)
   and still empties all six visitors; the plain at dawn is 43 Things.
-- Night six, to a player: visitors come in fat (an Usher carries eight); you throw twice as often and are sat on a little more, but
-  three times as many Things walk home, and the waiting pile is larger than today (a fast thrower: 588 against 478).
+- Night six, to a player: visitors come in fat (an Usher carries eight); you throw twice as often and are sat on as often as today
+  (2.3 times that night), but three times as many Things walk home, and the waiting pile is larger than today (a fast thrower: 588 against 478).
 
 **What none of them does, and the next lever to try (not built):** the pile still grows every night for anyone who throws, because the
 plain is full at every dusk from night three. Half of the Spammer's pile is plain potatoes that never rested (206 of 414, one seed),
