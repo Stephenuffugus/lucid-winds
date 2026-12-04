@@ -5,7 +5,7 @@ extends Node3D
 ## through the bridge: bbQuery("cast_shot", name). test/cast-look.mjs takes them.
 ## The dog's body is only worn here (dog_body.gd is read, never changed).
 
-const SHOTS := ["lineup", "six", "two_a", "two_b", "two_c", "cat_gestures", "lady_gestures", "crowd", "worst", "worst_cat", "kind_cross"]
+const SHOTS := ["lineup", "six", "two_a", "two_b", "two_c", "cat_gestures", "lady_gestures", "crowd", "worst", "worst_cat", "kind_cross", "cat_g1", "cat_g2", "lady_g1", "lady_g2", "pat"]
 
 var cam: Camera3D
 var dog: Node3D
@@ -21,13 +21,13 @@ func _ready() -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(60, 60)
 	ground.mesh = pm
-	ground.material_override = Mk.mat(Color(0.62, 0.6, 0.57))
+	ground.material_override = Mk.mat(Color(0.4, 0.39, 0.37))
 	add_child(ground)
 	var grass := MeshInstance3D.new()
 	var gm := PlaneMesh.new()
 	gm.size = Vector2(60, 24)
 	grass.mesh = gm
-	grass.position = Vector3(0, 0.003, -22)
+	grass.position = Vector3(0, 0.003, -18)
 	grass.material_override = Mk.mat(Color(0.36, 0.55, 0.27))
 	add_child(grass)
 	cam = Camera3D.new()
@@ -133,9 +133,9 @@ func _label(text: String, at: Vector3) -> void:
 	var l := Label3D.new()
 	l.text = text
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.font_size = 40
-	l.pixel_size = 0.004
-	l.outline_size = 12
+	l.font_size = 28
+	l.pixel_size = 0.0028
+	l.outline_size = 10
 	l.position = at
 	stage.add_child(l)
 
@@ -244,15 +244,46 @@ func set_shot(name: String) -> Dictionary:
 			c.set_mood("cross")
 			_cam(Vector3(0.1, 1.45, 1.05), Vector3(0.3, 0.15, -0.45), 64.0)
 		"kind_cross":
+			# frozen at the heart of each gesture: she laughs, he tuts; one cat friendly, one cross
 			_dog(Vector3.ZERO, 0.0)
 			var k := _fig({"who": "resident", "role": "old_lady"}, Vector3(-0.8, 0, -4.0), face)
-			k.set_mood("happy")
+			_freeze(k, _cat_setup.bind("happy", "stand"), "laugh", 1.1)
 			var x := _fig({"who": "resident", "role": "shopkeeper"}, Vector3(0.8, 0, -4.0), face)
-			x.set_mood("cross")
-			var cc := _fig({"who": "cat", "coat": 1}, Vector3(1.6, 0, -3.8), face - 0.9)
-			cc.set_mood("cross")
-			var cf := _fig({"who": "cat", "coat": 0}, Vector3(-1.6, 0, -3.8), face + 0.9)
-			cf.set_mood("friendly")
+			_freeze(x, _cat_setup.bind("cross", "stand"), "tut", 0.8)
+			var cc := _fig({"who": "cat", "coat": 1}, Vector3(1.6, 0, -3.8), face - 1.3)
+			_freeze(cc, _cat_setup.bind("cross", "stand"), "", 0.0, 100)
+			var cf := _fig({"who": "cat", "coat": 0}, Vector3(-1.6, 0, -3.8), face + 1.3)
+			_freeze(cf, _cat_setup.bind("friendly", "stand"))
+			_chase()
+		"cat_g1", "cat_g2":
+			var g := [["friendly", "stand", ""], ["calm", "sit", ""], ["calm", "loaf", ""], ["cross", "stand", ""], ["calm", "stand", "arch"], ["calm", "sit", "wash"]]
+			if name == "cat_g2":
+				g = [["calm", "sit", "call"], ["calm", "loaf", "purr"], ["playful", "crouch", "pounce"], ["calm", "stand", "jump_up"], ["playful", "crouch", "play"], ["friendly", "stand", "rub"]]
+			var at := {"arch": 1.2, "wash": 1.2, "call": 0.55, "purr": 1.0, "pounce": 1.25, "jump_up": 0.5, "play": 0.2, "rub": 1.0}
+			for i in g.size():
+				var e: Array = g[i]
+				var p := Vector3(-1.9 + i * 0.76, 0, 0.0)
+				var f := _fig({"who": "cat", "coat": [0, 1, 2][i % 3]}, p, face - 0.9, "real")
+				_freeze(f, _cat_setup.bind(e[0], e[1]), e[2], float(at.get(e[2], 0.5)))
+				_label(e[2] if e[2] != "" else (e[0] + " " + e[1]), p + Vector3(0, 0.6, 0))
+			_cam(Vector3(0.0, 0.95, 2.35), Vector3(0.0, 0.22, 0.0), 50.0)
+		"lady_g1", "lady_g2":
+			var g := [["kind", "stand", ""], ["kind", "walk", ""], ["kind", "sit", ""], ["kind", "carry", ""], ["kind", "look", ""], ["kind", "stand", "laugh"], ["kind", "stand", "wave"]]
+			if name == "lady_g2":
+				g = [["kind", "stand", "point"], ["cross", "stand", "tut"], ["cross", "stand", "shoo"], ["kind", "stand", "startle"], ["kind", "stand", "eat"], ["kind", "stand", "sip"], ["kind", "stand", "pat"]]
+			var at := {"laugh": 1.1, "wave": 0.9, "point": 0.8, "tut": 0.8, "shoo": 0.7, "startle": 0.22, "eat": 0.5, "sip": 0.5, "pat": 1.2}
+			for i in g.size():
+				var e: Array = g[i]
+				var p := Vector3(-3.3 + i * 1.1, 0, 0.0)
+				var f := _fig({"who": "resident", "role": "old_lady"}, p, face - 0.5, "real")
+				_freeze(f, _lady_setup.bind(e[0], e[1]), e[2], float(at.get(e[2], 0.5)))
+				_label(e[2] if e[2] != "" else e[1], p + Vector3(0, 1.72, 0))
+			_cam(Vector3(0.0, 1.25, 4.4), Vector3(0.0, 0.85, 0.0), 50.0)
+		"pat":
+			# the face comes into the player's frame when she bends down to the dog
+			_dog(Vector3.ZERO, 0.0)
+			var lady := _fig({"who": "resident", "role": "old_lady"}, Vector3(0.15, 0, -0.85), face)
+			_freeze(lady, _lady_setup.bind("happy", "stand"), "pat", 1.3)
 			_chase()
 		_:
 			return {"ok": false, "shots": SHOTS}
