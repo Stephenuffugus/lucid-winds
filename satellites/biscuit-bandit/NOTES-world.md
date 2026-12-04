@@ -383,6 +383,17 @@ The director decides; the site's root `.htaccess` is not touched and none was ad
   allowed files may refuse a `.htaccess`): not tried.
 
 ## Decisions made alone
+- (evening) **Midday in the Town is not exactly step 6's look:** its far haze goes toward the sky's blue
+  (STEP6-LOOK 2). Midday in the Street and the corner is exactly the places' own light.
+- (evening) **The dog's own light is on in every outdoor place in every light, Midday included**: it is
+  strong only when the camera faces the sun, so the Street's usual view barely changes (51 draw calls
+  with and without it). It is what makes her the same dog in the Town.
+- (evening) Evening has lit windows and no lamps (the brief asks for windows starting to glow; town lamps
+  at evening took the market to 58,567 triangles).
+- (evening) The Town has no lamps of its own, so at Night the world lane stands 100 stand-in posts at
+  block corners; the Street gets one wall lamp of mine over the shop's back door, for the back lane.
+- (evening) The Light pick changes only the outdoor places; the drawer says so in one line.
+- (evening) `?light=morning|evening|night` on the page opens in that light (pictures, and for the owner).
 - Licences inside privacy.html (above), about 100 KB (30 KB packed), read only when opened.
 - The loading line counts what the host says it sends (`content-length`), so it reads about
   10 MB on a host that packs and 40 MB on one that does not. Both are the truth.
