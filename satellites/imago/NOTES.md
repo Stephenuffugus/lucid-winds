@@ -2112,3 +2112,22 @@ show for every thrower count below.
 | Pair A+C | 34.3 (18), 52 | 49.3 (22.3), 323.3 | 44.3 (35.7), 14 | 53.3 (21.7), 317.7 | 16.7 / 19.7 / 20.7 | 48, 1 | 5.7 / 8; 5.3 / 10 |
 | Pair A+D | 61.3 (27.3), 76 | 63.3 (27.7), 706.3 | 63.3 (35.7), 49 | 63.3 (33), 563 | 7.3 / 26.3 / 11.3 | 44, 14.7 | 17.3 / 0; 11 / 0 |
 
+## Proof (the three levers, 4 Dec 2026). No pictures, node only.
+Every switch off, night seven's head (`f6c449c23`, exported untouched to `/tmp`) against this branch's final rules code, run once each:
+- `node test/sim.mjs`: **152 passed, 0 failed** before; **152 passed, 0 failed** after (output identical line for line, timings aside).
+- `node test/score.mjs`: **24 passed** before; **24 passed** after (identical).
+- `node test/fuzz.mjs 4` (four seeds by seven nights; seed 3 plays nights six and seven): before **4 seeds, 0 failed; 4195 Things made,
+  532 lays, 158 homecomings, 96 sittings**; after the same four numbers and the same events line (echo 1580, parcel 3841, ...). 30
+  seeds was not run: 4 seeds took 9 minutes a side on a loaded box.
+- `test/invariants.mjs` is not a suite on its own; it runs inside the three above, extended to know the sky and the packed tokens
+  (absent with every switch off, so it checks exactly what it did).
+- `NIGHTS=6 node tools/week.mjs 3`, every switch off: night seven's code and this branch give the **same 25 columns on all 30 rows**.
+  So the baseline here differs from the night-six table above (the Spammer's night six was 31 throws there, 36.3 now) because of
+  night seven's own changes, not the switches. Every table in this part is beside this baseline, not the old one.
+- Each switch on: `node test/levers.mjs` **10 passed, 0 failed** (one test a switch, each beside the same scene with it off, plus one
+  for the switches' defaults): A melts the one untouched late echo and keeps the ones that took soil, were thrown at, or hit an
+  Usher; B rests the 40th body over 40 Previous Versions (79 active) and parcels the 41st and a thrown potato; C packs an untouched
+  Tree and Previous Version and keeps a Tree that was thrown at, and a packed Tree drops no Egg the next night; D gives an Usher 3,
+  then 5 on night three, the Twins 3 each on night two, the Landlord 12; E holds the sack 60 ticks and the shelf 24; F gives a
+  potato's lay no trait on nights one and two, Heavy on night three.
+- A smoke run with all six on (the raw Spammer and Gardener, seed 1, four nights, the invariants every 50 ticks) ran clean.
