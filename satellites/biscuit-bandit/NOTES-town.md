@@ -1,9 +1,16 @@
 # NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts; then: the funnel)
 
-**State, 4 Dec 2026 evening (brief 66, PROVE THE FUNNEL), 19:30 UTC:** the town is two SECTIONS
-closed by a brick railway viaduct, with two FUNNELS through it (the arches passage; the gap under a
-lock-up's boards, dog only). Only the dog's section is built; the other is skyline. Timer, budget,
-sheet and the sample block below in "Evening". Town rules 26/26, street 15/15.
+**State, 4 Dec 2026 evening (brief 66, PROVE THE FUNNEL), 19:55 UTC:** the town is two SECTIONS closed by
+a brick railway viaduct, with two FUNNELS through it (the arches passage, a tiled underpass with a
+dogleg; the gap under a lock-up's loose boards, dog only, through its junk). Only the dog's section is
+built; the other is skyline. The build follows the dog, not the frames (on a slow device she is slowed
+and then held short of the far mouth). Natively the bar is met (funnel frames 4.2 to 4.9 ms against the
+plain run's 4.8 to 5.8, no slice over 2.9 ms); on this box's page the last runs held it too (arch 583
+against 683 ms, gap 1,000 against 1,017 on the same page). Budget at the north section's worst view:
+126 calls, 47,814 triangles (24 and 12,186 free). Step 5 is ON: the sample homes block (19 animals,
+something alive in sight from all 92 points) and the far land. Town rules 27/27, street 15/15. Sheets:
+`sheets/funnel.png`, `sheets/town-intricate.png`. Since the sheet: a train over the viaduct now and
+then, a cue at each gap, a bark echo in the passage, the paw prints without their dark bar.
 
 ## Evening, 4 Dec: the funnel (the owner's sections, proven on the town we have)
 
