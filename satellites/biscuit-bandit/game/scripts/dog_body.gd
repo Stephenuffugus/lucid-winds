@@ -47,6 +47,18 @@ var jaw_open := 0.0
 var heavy := 0.0
 var head_extra := Vector3.ZERO
 
+## The pose lives in a tree of plain nodes with the old body's names (other
+## lanes write onto them after animate(), as they did before): model (the root),
+## head, jaw, ears[2], hips[4], knees[4], tail[5]. At the end of every frame
+## the bones copy these nodes. Eyes, brows, tongue, neck and the ear tips are
+## posed on their bones directly.
+var model: Node3D
+var jaw: Node3D
+var ears: Array[Node3D] = []
+var hips: Array[Node3D] = []
+var knees: Array[Node3D] = []
+var tail: Array[Node3D] = []
+var _proxy: Array = []           # [node, bone index]
 var skel: Skeleton3D
 var mesh_inst: MeshInstance3D
 var B := {}                      # bone name -> index
@@ -144,7 +156,7 @@ func _ready() -> void:
 	# bones (positions in the parent bone's frame; every rest rotation is identity)
 	_bone("root", "", Vector3.ZERO)
 	_bone("neck", "root", Vector3(0, 0.47, -0.2))
-	_bone("head", "neck", Vector3(0, 0.09, -0.11))          # head at (0, 0.56, -0.31) as before
+	_bone("head", "root", Vector3(0, 0.56, -0.31))          # as the old body's head under its model
 	_bone("jaw", "head", Vector3(0, -0.058, -0.06))
 	_bone("tongue", "jaw", Vector3(0, 0.0, -0.05))
 	for s in [["l", -1.0], ["r", 1.0]]:
@@ -187,15 +199,43 @@ func _ready() -> void:
 	for nm in B:
 		skin.add_bind(B[nm], (_rest_global[nm] as Transform3D).affine_inverse())
 	mesh_inst.skin = skin
-	# the contract's sockets: plain nodes moved onto the head bone every frame
-	head = Node3D.new()
-	head.name = "Head"
-	add_child(head)
+	# the pose tree (same names and places as the old body of shapes)
+	model = _pnode(self, "Model", "root")
+	head = _pnode(model, "Head", "head")
+	jaw = _pnode(head, "Jaw", "jaw")
 	mouth = Node3D.new()
 	mouth.name = "Mouth"
-	head.add_child(mouth)
 	mouth.position = Vector3(0, -0.04, -0.2)
-	_sync_sockets()
+	head.add_child(mouth)
+	for s in ["l", "r"]:
+		ears.append(_pnode(head, "Ear_" + s, "ear_" + s + "1"))
+	for i in 4:
+		hips.append(_pnode(model, "Hip%d" % i, "hip%d" % i))
+		knees.append(_pnode(hips[i], "Knee%d" % i, "knee%d" % i))
+	var par: Node3D = model
+	for i in 5:
+		tail.append(_pnode(par, "Tail%d" % i, "tail%d" % i))
+		par = tail[i]
+	process_priority = 100           # copy to the bones after everyone has posed
+
+func _pnode(parent: Node3D, nm: String, bone: String) -> Node3D:
+	var n := Node3D.new()
+	n.name = nm
+	n.position = _rest_pos[B[bone]]
+	parent.add_child(n)
+	_proxy.append([n, B[bone]])
+	return n
+
+## The bones follow the pose tree (cheap: 21 bones).
+func _copy_to_bones() -> void:
+	for e in _proxy:
+		var n: Node3D = e[0]
+		skel.set_bone_pose_position(e[1], n.position)
+		skel.set_bone_pose_rotation(e[1], n.quaternion)
+		skel.set_bone_pose_scale(e[1], n.scale)
+
+func _process(_dt: float) -> void:
+	_copy_to_bones()
 
 func _build_shapes() -> void:
 	# torso: slim, deep chest, wiry saddle tufts along the back
@@ -272,24 +312,22 @@ func do_bark() -> void:
 func land(strength: float) -> void:
 	squash = clampf(strength, 0.0, 1.0)
 
-var _local := {}
+var _pnodes := {}
+## Pose one joint: its node in the pose tree if it has one, else its bone.
 func _pose(nm: String, rot: Vector3, off := Vector3.ZERO, scl := Vector3.ONE) -> void:
 	var i: int = B[nm]
-	var q := Quaternion.from_euler(rot)
-	skel.set_bone_pose_position(i, _rest_pos[i] + off)
-	skel.set_bone_pose_rotation(i, q)
-	skel.set_bone_pose_scale(i, scl)
-	if nm == "root" or nm == "neck" or nm == "head":
-		_local[nm] = Transform3D(Basis(q).scaled(scl), _rest_pos[i] + off)
-
-## The head socket from the poses just set (never read back from the skeleton:
-## reading it forces the skeleton's update early, in the middle of the frame).
-func _sync_sockets() -> void:
-	if not _local.has("head"):
-		head.transform = _rest_global["head"]
+	if _pnodes.is_empty():
+		for e in _proxy:
+			_pnodes[e[1]] = e[0]
+	if _pnodes.has(i):
+		var n: Node3D = _pnodes[i]
+		n.position = _rest_pos[i] + off
+		n.rotation = rot
+		n.scale = scl
 		return
-	var g: Transform3D = _local["root"] * _local["neck"] * _local["head"]
-	head.transform = Transform3D(g.basis.orthonormalized(), g.origin)
+	skel.set_bone_pose_position(i, _rest_pos[i] + off)
+	skel.set_bone_pose_rotation(i, Quaternion.from_euler(rot))
+	skel.set_bone_pose_scale(i, scl)
 
 ## speed: real ground speed m/s. pleased: 0..1. sitting, airborne, guilty.
 func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: bool, guilty: bool) -> void:
@@ -435,7 +473,7 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	if scratch > 0.0:
 		hz += 0.35 * scratch
 		hy += 0.25 * scratch
-	_pose("neck", Vector3(bark_k * 0.12 + heavy * 0.12 - lie * 0.35, 0, 0))
+	_pose("neck", Vector3(hx * 0.35 - lie * 0.35, hy * 0.3, 0))
 	_pose("head", Vector3(hx, hy, hz))
 	var j := maxf(maxf(jaw_open, bark_k * 0.75), pant * (0.32 + sin(t * TAU * 3.2) * 0.05))
 	_pose("jaw", Vector3(j, 0, 0))
@@ -455,9 +493,8 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		_pose("brow_" + s[0], Vector3(0, 0, sx * -brow * 0.35 * (1.0 if brow < 0.0 else 0.4)), Vector3(0, 0.012 * absf(brow) + wide * 0.008, 0))
 	# tail
 	_animate_tail(dt, has_ch, pleased, guilty)
-	# the sockets follow the bones now (the brain reads mouth_pos() this frame)
-	_sync_sockets()
 	_animate_ears(dt, moving, bark_k, shake)
+	_copy_to_bones()
 
 func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool) -> void:
 	var h: float
