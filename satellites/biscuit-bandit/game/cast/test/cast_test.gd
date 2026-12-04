@@ -34,7 +34,7 @@ func _ready() -> void:
 		if a.begins_with("--only="):
 			only = a.substr(7).split(",")
 	var cases := ["cat_cost", "cat_channels", "cat_acts", "cat_poses", "cat_gait", "cat_coats", "cat_reads",
-		"person_cost", "person_channels", "person_acts", "person_poses", "person_gait", "face_reads", "crowd"]
+		"person_cost", "person_channels", "person_acts", "person_poses", "person_gait", "face_reads", "scruffy_dog", "crowd"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -469,3 +469,30 @@ func _case_face_reads() -> Dictionary:
 	var swing: float = d6["kind"]["corner_lift_px"] - d6["cross"]["corner_lift_px"]
 	return {"pass": swing > 0.8 and d6["kind"]["corner_lift_px"] > 0.0 and d6["cross"]["corner_lift_px"] < 0.0, "kind_minus_cross_px_at_6m": snappedf(swing, 0.01), "faces": res,
 		"note": "the mouth alone; posture, brows and gestures carry the rest at 6 m"}
+
+## The scruffy dog next door: the dog's own body with other numbers. Not ginger,
+## smaller, one mesh, and the dog's channels still move it.
+func _case_scruffy_dog() -> Dictionary:
+	var d: Node3D = load("res://cast/scruffy_dog.gd").new()
+	add_child(d)
+	for f in 30:
+		d.set_channels({"ear_l": 0.0})
+		d.animate(DT, 0.0, 0.5, false, false, false)
+	var ear0: Transform3D = d.ears[0].transform
+	var tail0: Transform3D = d.tail[1].transform
+	for f in 30:
+		d.set_channels({"ear_l": -1.0, "tail_height": 1.0, "tail_wag": 1.0})
+		d.animate(DT, 0.0, 0.5, false, false, false)
+	var ear_moved: bool = not d.ears[0].transform.is_equal_approx(ear0)
+	var tail_moved: bool = not d.tail[1].transform.is_equal_approx(tail0)
+	var ginger := 0
+	for c in d._C:
+		var hdeg: float = c.h * 360.0
+		if c.s > 0.42 and c.v > 0.35 and hdeg > 14.0 and hdeg < 42.0:
+			ginger += 1
+	var share: float = float(ginger) / d._C.size()
+	var meshes := d.find_children("*", "MeshInstance3D", true, false).size()
+	var r := {"pass": ear_moved and tail_moved and share < 0.03 and meshes == 1 and d.scale.x < 0.8 and d.tris < 9000,
+		"tris": d.tris, "ginger_share": snappedf(share, 0.001), "scale": d.scale.x, "ear_moved": ear_moved, "tail_moved": tail_moved, "meshes": meshes}
+	d.queue_free()
+	return r
