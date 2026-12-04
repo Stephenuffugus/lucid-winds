@@ -2070,3 +2070,45 @@ Run note: gave up waiting: load 4.43 at 15:29:30; running anyway; done rc=0 in 1
 | Sleeper | 5 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (15) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
 | Sleeper | 6 | 0 (0) | 0 | 0 | 8 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (6) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
 
+## What the singles say (night six unless named; the summary below is built from the tables above)
+**Read the night-six numbers with care:** three seeds, and a small change early sends every later night down another path. F only
+touches nights one and two, yet the Gardener's night-six homecomings moved from 9.3 to 3.7. Only differences that are large and
+show for every thrower count below.
+- **A (echo melt)** melts about 20 echoes a dawn from night three (of about 25 that fall) for every thrower: nearly all of them are
+  the echoes that waited as dusk parcels at the cap. The pile at the sixth dawn is 80 smaller for the Spammer (398 against 478) and
+  63 for the Gardener. The plain itself does not change (64 Things, 29 bodies): an echo that rested took soil and is kept.
+- **B (40 bodies, ground not counted)** lets the plain hold more: 72 to 77 Things at the sixth dawn, 35 to 38 of them bodies (29
+  today). The Gardener gets home more (13.7 against 9.3) and is sat on less (1.3 times in six nights against 5.6), but the pile is
+  the same (451 against 478) and the plain shows more Things than it does today.
+- **C (dawn pack)** packs 10 to 25 untouched permanent fixtures a dawn (mostly The Previous Version and Trees). The plain at dawn is
+  36 to 57 Things instead of 64, 22 bodies; at dusk the parcels refill it, but the night that follows has room: homecomings on
+  night six about double for all three throwers (Gardener 16.7 against 9.3, the spamming Gardener 19.7 against 8.3, the Newcomer
+  21.7 against 13). The pile is about 90 smaller. The packed tokens wait for ever (no screen places them again).
+- **D (visitor extra)** is the only switch that makes the night harder for the bots: over six nights the Gardener is sat on 14.7
+  times against 5.6 and empties 44 visitors against 47.7, though every visitor still carries more. It floods the pile: 835 parcels
+  at the sixth dawn for the Spammer, 668 for the Gardener (the extra Things are laid at the cap, and the extra throws fall again
+  as echoes the next night).
+- **E (sack ready, 2 s)** changes almost nothing for these bots: they throw about once every 7 s on average, so a 2 s sack wait
+  rarely binds (night one is identical for every bot; the Spammer throws 25 on night six against 36). It would bite only a player
+  who hammers the sack, as night seven's Spammer does (250 throws).
+- **F (no Heavy early)** is not pressure: night one takes the Gardener 21 throws instead of 17 (a potato's lay no longer lays two
+  when thrown back) but 21.7 Things come home instead of 17 (nothing is born slow), and every bot still empties all seven Ushers.
+- **None of the six stops the pile growing** by 70 to 100 Things a night for anyone who throws, because the plain is full at every
+  dusk from night three. One seed of the Spammer (`/tmp` probe, `week()`'s new `each` hook): its pile at the sixth dawn is 414,
+  of which 144 were laid by visitors at the cap, 104 are echoes, 102 its own throws, 60 born (Trees, Nests). **206 of the 414 are
+  plain potatoes**: they would roll home to the sack at dawn if they had ever rested, but the plain was full, so they wait for ever
+  (the Gardener: 49 of 367). Not built, and the cheapest lever I saw: **a plain potato waiting as a parcel rolls home at dawn too.**
+
+### Summary of every run (from the tables above; homecomings and plain at the sixth dawn)
+| Run | Spammer n2: plain (bodies), parcels | Spammer n6: plain (bodies), parcels | Gardener n2: plain (bodies), parcels | Gardener n6: plain (bodies), parcels | homecomings n6: Gardener / spams n2 / Newcomer | Gardener, nights 1 to 6: emptied, sat on a tool | melted / packed n6 (Spammer, Gardener) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline (all off) | 61.7 (29), 67.3 | 64 (29.3), 477.7 | 63.3 (37.3), 38.7 | 63 (29), 417.7 | 9.3 / 8.3 / 13 | 47.7, 5.6 | 0 / 0; 0 / 0 |
+| A echo melt | 61.7 (29), 67.3 | 64 (29.3), 397.7 | 63.3 (37.3), 38.7 | 63 (29), 354.7 | 10 / 9.3 / 12.3 | 47.7, 5.6 | 11 / 0; 6 / 0 |
+| B body cap 40 | 65.3 (33.7), 54.3 | 76.7 (38.3), 451 | 56.3 (34.3), 43.3 | 71.7 (34.7), 405.7 | 13.7 / 11.3 / 9.3 | 48, 1.3 | 0 / 0; 0 / 0 |
+| C dawn pack | 34.3 (18), 52 | 48.3 (22), 386 | 44.3 (35.7), 14 | 53.3 (21.7), 380.3 | 16.7 / 19.7 / 21.7 | 48, 1 | 0 / 9.3; 0 / 10 |
+| D visitor extra | 61.3 (27.3), 76 | 63.3 (27.7), 834.7 | 63.3 (35.7), 49 | 63.3 (33), 667.7 | 7.3 / 23 / 12.7 | 44, 14.7 | 0 / 0; 0 / 0 |
+| E sack ready | 57.3 (22), 66.3 | 64 (26), 488.7 | 63.3 (37.3), 38.7 | 63.3 (30), 415.3 | 4 / 3.3 / 11 | 48, 6.6 | 0 / 0; 0 / 0 |
+| F no Heavy early | 63 (33), 75.7 | 63.3 (25), 442.7 | 64 (42.3), 29 | 63.3 (29), 451 | 3.7 / 9 / 7 | 48, 1.6 | 0 / 0; 0 / 0 |
+| Pair A+C | 34.3 (18), 52 | 49.3 (22.3), 323.3 | 44.3 (35.7), 14 | 53.3 (21.7), 317.7 | 16.7 / 19.7 / 20.7 | 48, 1 | 5.7 / 8; 5.3 / 10 |
+| Pair A+D | 61.3 (27.3), 76 | 63.3 (27.7), 706.3 | 63.3 (35.7), 49 | 63.3 (33), 563 | 7.3 / 26.3 / 11.3 | 44, 14.7 | 17.3 / 0; 11 / 0 |
+
