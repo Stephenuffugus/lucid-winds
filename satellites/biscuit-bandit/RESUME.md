@@ -1,15 +1,19 @@
 # RESUME.md (keep the top block true)
 
-**State, 4 Dec 2026, 08:40 UTC (DOG lane, carrying on the ROOM lane on `biscuit-dec04`):**
+**State, 4 Dec 2026, 09:05 UTC (DOG lane, carrying on the ROOM lane on `biscuit-dec04`):**
 The dog has a brain (`game/scripts/dog_mood.gd`): `dog.set_mood(name, strength, seconds)` with
 six moods drives the tail, the ears, the eyes and a voice; the dumb and cute moves (scrabble,
 skid, late sit, head tilt, ear scratch, tail chase and fall, sleep, zoomies, panting, the
 flipped ear and the head shake) are rules with numbers. Every channel of the body contract is
-sent each frame (`set_channels`), plus `roll`. The body of shapes is one skinned mesh: 1 draw
-call, 5,644 triangles, candidate A's colours. The camera drifts to the dog's face after five
-still seconds. 29 rule tests pass (`node test/rules.mjs`, about 30 s). The opening frame was
-reframed (close camera, bed left, door right). Read the DOG lane section at the top of
-`NOTES.md`. Not pushed, not deployed; the owner has not played it.
+sent each frame (`set_channels`), plus `roll`. The body of shapes is ONE skinned mesh (1 draw
+call, 5,948 triangles, 28 bones, candidate A's colours) whose bones are a RenderingServer
+skeleton set from a pose tree with the old body's node names (`model`, `head`, `jaw`, `ears`,
+`hips`, `knees`, `tail`), so lanes that pose the body after `animate()` still work (the sniff
+and street scenes were run headless with it: no errors). `?pivots=1` is a no-skinning fallback.
+The camera drifts to the dog's face after five still seconds. 29 rule tests pass
+(`node test/rules.mjs`, about 35 s). The dog sheet: `lw-drafts/drops-dec04/biscuit/sheets/
+dog-sheet.png` (`test/dogshots.mjs sheet`). Read the DOG lane section at the top of `NOTES.md`
+and PIPELINE lesson 10. Not pushed, not deployed; the owner has not played it.
 
 **Earlier (07:15, end of the ROOM lane's first brief):** Part 1 (pipeline proof)
 DONE: Godot 4.7.2 fetched, imported and exported headless, served, driven and read back in
