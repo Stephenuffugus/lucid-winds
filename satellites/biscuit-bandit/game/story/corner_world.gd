@@ -209,7 +209,7 @@ func _cottage() -> void:
 	for k in 5:
 		g.sphere(0.09, Vector3(-4.65 + k * 0.22, 1.1, z1 + 0.12), [Color(0.9, 0.3, 0.4), Color(0.95, 0.85, 0.3), Color(0.85, 0.4, 0.7)][k % 3], Vector3(1, 0.8, 1), 6, 3)
 	g.cyl(0.04, H, Vector3(x0 + 0.1, H * 0.5, z1 + 0.06), C_METAL, -1.0, 6)
-	g.cyl(0.04, H, Vector3(x1 + 0.06, H * 0.5, z0 + 1.0), C_METAL, -1.0, 6)
+	g.cyl(0.04, H, Vector3(x1 + 0.06, H * 0.5, z0 + 0.1), C_METAL, -1.0, 6)
 	# a climbing rose by the door
 	g.default_group = "deco"
 	for k in 9:
@@ -403,7 +403,7 @@ func _passage_and_back() -> void:
 	g.cyl(0.03, 0.12, BUTT + Vector3(0.24, 0.12, 0.18), C_METAL, -1.0, 5, "", Basis(Vector3.BACK, PI * 0.5))
 	# the butt is solid as a box the dog can hop onto
 	g.collide(Vector3(BUTT_R * 1.7, BUTT_H, BUTT_R * 1.7), Transform3D(Basis(), BUTT + Vector3(0, BUTT_H * 0.5, 0)))
-	g.cyl(0.035, 2.7, Vector3(2.08, 1.35, -7.5), C_METAL, -1.0, 6)
+	g.cyl(0.035, 2.7, Vector3(2.08, 1.35, -4.35), C_METAL, -1.0, 6)
 	g.cyl(0.11, 0.2, Vector3(2.5, 0.1, -4.7), Color(0.75, 0.75, 0.78), 0.13, 10)
 	g.cyl(0.18, 0.06, Vector3(3.55, 0.03, -7.6), Color(0.2, 0.55, 0.3), 0.18, 14)
 	g.cyl(0.12, 0.07, Vector3(3.55, 0.07, -7.6), Color(0.22, 0.6, 0.32), 0.12, 14)
@@ -614,9 +614,10 @@ func _far() -> void:
 		g.roof(16.0, 5.0, 2.0, Vector3(ex, 6.5, 7.0), C_TILE, Basis(Vector3.UP, PI * 0.5), 0.3)
 		for k in 3:
 			var wz := 2.0 + k * 5.0
-			g.box(Vector3(0.06, 1.2, 1.0), Vector3(ex - 2.52 * side, 1.6, wz), C_GLASS, false)
-			g.box(Vector3(0.06, 1.2, 1.0), Vector3(ex - 2.52 * side, 4.2, wz), C_GLASS, false)
-		g.box(Vector3(0.06, 2.0, 0.9), Vector3(ex - 2.52 * side, 1.0, 9.5), C_RED if side > 0 else C_BLUE, false)
+			for wy in [1.6, 4.2]:
+				g.box(Vector3(0.1, 1.3, 1.1), Vector3(ex - 2.56 * side, wy, wz), C_FRAME, false)
+				g.box(Vector3(0.12, 1.1, 0.9), Vector3(ex - 2.58 * side, wy, wz), C_GLASS.darkened(0.2), false)
+		g.box(Vector3(0.12, 2.0, 0.9), Vector3(ex - 2.58 * side, 1.0, 9.5), C_RED if side > 0 else C_BLUE, false)
 	g.default_group = ""
 
 # ---------------------------------------------------------------- the parts that move
