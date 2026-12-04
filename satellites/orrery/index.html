@@ -100,6 +100,7 @@ h2{margin:0 0 6px;font:600 30px/1.1 var(--display);color:var(--brass)}
 .marks{display:flex;justify-content:center;gap:10px;margin:10px 0 4px}.mk{width:96px;font-size:12px;line-height:1.3;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:4px}.mk svg{width:40px;height:40px}.mk.got{color:var(--paper)}.mk.got svg{color:var(--brass);filter:drop-shadow(0 0 6px rgba(226,180,106,.6))}.mk svg{color:rgba(242,234,216,.25)}
 .ic{width:18px;height:18px;flex:none;display:block}.ib .ic{width:22px;height:22px;margin:auto}.ib{display:flex;align-items:center;justify-content:center}
 .chip span{white-space:nowrap}
+.chip.nudge{animation:nudge 1.3s ease-in-out infinite;border-color:var(--brass)}@keyframes nudge{50%{box-shadow:0 0 0 3px rgba(226,180,106,.45),0 0 18px rgba(226,180,106,.5)}}@media (prefers-reduced-motion:reduce){.chip.nudge{animation:none;box-shadow:0 0 0 2px rgba(226,180,106,.6)}}
 .chip i.pl{width:16px;height:16px;border-radius:50%;display:block;background:radial-gradient(circle at 32% 32%,#cfe6ff 0,#5aa6dc 40%,#14243c 85%)}
 .chip i.pl-giant{width:20px;height:20px;background:repeating-linear-gradient(170deg,#e0b07a 0 3px,#a8734a 3px 5px);box-shadow:inset -5px -4px 6px rgba(3,5,14,.8)}
 .chip i.pl-comet{width:10px;height:10px;background:#fff;box-shadow:-7px 3px 6px rgba(200,225,255,.7)}
@@ -186,7 +187,7 @@ h2{margin:0 0 6px;font:600 30px/1.1 var(--display);color:var(--brass)}
 (()=>{'use strict';
 const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d');
 // ONE switch for the unseen-work label on the title screen: set DEV_LABEL to '' to remove it
-const VERSION='1.3.0',STAMP='20261201a',DEV_LABEL='In development · v'+VERSION;
+const VERSION='1.4.0',STAMP='20261203a',DEV_LABEL='In development · v'+VERSION;
 const MONO12='12px ui-monospace,"SF Mono",Menlo,Consolas,monospace',TAU=Math.PI*2,clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let W=0,H=0,DPR=1;
@@ -309,9 +310,9 @@ function mk(kind,x,y,vx,vy,o={}){const k=KIND[kind],id0=uid,pt=o.ptype||(kind===
   spots:[0,1,2,3,4].map(()=>[Math.random()*TAU,Math.random()*.7,.25+Math.random()*.45,Math.random()<.5])},o);
   bodies.push(b);return b}
 function circ(kind,r,ang,o){const v=Math.sqrt(sc.mu/r);return mk(kind,Math.cos(ang)*r,Math.sin(ang)*r,-Math.sin(ang)*v,Math.cos(ang)*v,o)}
-function kill(b,why){const i=bodies.indexOf(b);if(i<0)return;bodies.splice(i,1);if(sel===b)sel=null;if(tonic===b)tonic=null;
+function kill(b,why){const i=bodies.indexOf(b);if(i<0)return;if(LOSSHOOK&&why!=='quiet'&&b.user){const f=cam.follow&&bodies.includes(cam.follow)&&cam.follow!==b?cam.follow:null;LOSSHOOK.push({x:b.x,y:b.y,st:simT,b,rel:f,dx:f?b.x-f.x:0,dy:f?b.y-f.y:0})}bodies.splice(i,1);if(sel===b)sel=null;if(tonic===b)tonic=null;
   if(!calm)for(let k=0;k<16;k++){const a=Math.random()*TAU,v=20+Math.random()*90;sparks.push({x:b.x,y:b.y,vx:b.vx*.2+Math.cos(a)*v,vy:b.vy*.2+Math.sin(a)*v,l:.9,c:b.col})}
-  if(why!=='quiet'){thud();if(b.user&&why)say(why)}if(lvl&&lvl.onLoss)lvl.onLoss(b)}
+  if(why!=='quiet'){thud();if(b.user&&why)say(why)}if(why&&why!=='quiet'&&b.user&&!REC&&mode==='play')lossGhost(b,why);if(lvl&&lvl.onLoss)lvl.onLoss(b)}
 function say(t){msg=t;msgT=2.6}
 
 function accel(list){
@@ -335,7 +336,7 @@ function collide(){
   collideSun()}
 function collideSun(){
   for(let i=bodies.length-1;i>=0;i--){const b=bodies[i];if(b.kind==='star')continue;const dx=b.x-sc.x,dy=b.y-sc.y,r2=dx*dx+dy*dy;
-    if(r2>1500*1500&&!b.bound)kill(b,lvl&&lvl.id==='sling'?'quiet':'Lost to deep space')}
+    if(r2>1500*1500&&!b.bound){if(lvl&&lvl.id==='sling'&&b.kind==='probe'&&!wonNow&&!REC&&mode==='play'&&(lvState.best||0)<lvl.target)lossGhost(b,'Missed');kill(b,lvl&&lvl.id==='sling'?'quiet':'Lost to deep space')}}
 }
 function starCentre(){let m=0,x=0,y=0,vx=0,vy=0;for(const b of bodies)if(b.kind==='star'){m+=b.gm;x+=b.x*b.gm;y+=b.y*b.gm;vx+=b.vx*b.gm;vy+=b.vy*b.gm}
   if(m){sc.x=x/m;sc.y=y/m;sc.vx=vx/m;sc.vy=vy/m;sc.mu=m}}
@@ -493,7 +494,7 @@ const COMMS=[
  {id:'c2',name:'In Step',who:'Two sisters at the eyepiece',ask:'“A low note, and the octave above it twice, together.”',L:6,voices:[CV(6),CV(3)],tools:{world:3},yrs:50,elegant:1,tip:'Drop a planet on the small ring where the brass mark shows.',
   setup(){sun();lvState.fixed=circ('world',aOf(6),LINE-.9,{ptype:'rock'})},thanks:'Half the size of year, twice as often, an octave higher. They meet at the line every turn.'},
  {id:'c3',name:'Grace Note',who:'The clockmaker',ask:'“A deep chime, and a quick tick above it, many times.”',L:8,voices:[CV(8,0,'giant'),CV(MOONT,.06,'moon')],tools:{moon:3},yrs:20,elegant:1,zoom:4.6,follow:1,tip:'Drop a moon on the green ring round the giant.',
-  setup(){sun();lvState.fixed=cam.follow=circ('giant',aOf(8),LINE-.5,{gm:50000,ptype:'ringed'})},thanks:'A moon goes round its giant many times in one of the giant’s years: a grace note on a slow bell.'},
+  setup(){sun();lvState.fixed=cam.follow=circ('giant',aOf(8),LINE-.5,{gm:50000,ptype:'gas'})},thanks:'A moon goes round its giant many times in one of the giant’s years: a grace note on a slow bell.'},
  {id:'c4',name:'Three Against Two',who:'The dancing master',ask:'“Two slow steps and three quick ones in the same bar, landing together.”',L:12,voices:[CV(6),CV(4)],tools:{world:3},yrs:50,elegant:2,tip:'Place both planets. The second one’s brass mark keeps them in step.',setup(){sun()},
   thanks:'Three years against two: a fifth, the interval Neptune and Pluto keep. Resonances like this lock real rhythms in place.'},
  {id:'c5',name:'The Long Way Round',who:'The comet watcher',ask:'“A long, far note once a turn, under a quick bell twice.”',L:8,voices:[CV(8,0,'comet'),CV(4)],tools:{world:3,comet:2},yrs:30,elegant:2,zoom:.42,tip:'Drop on the pale outer ring for a comet; it falls in and swings back.',setup(){sun()},
@@ -509,7 +510,8 @@ const kindOf=k=>k==='giant'?'world':k;
 let COMM=null,VIEW=null;
 // the interval challenges show their goal on the same tune dial: the keynote and the asked note, how often each sounds in one shared turn
 const VIEWS={octave:[2,1,'Octave','two notes, one twice as often'],fifth:[3,2,'Fifth','three beats against two'],fourth:[4,3,'Fourth','four beats against three']};
-function viewStart(){VIEW=null;const v=VIEWS[lvl.id];if(!v||!tonic)return;const T=tonic.T,L=T*v[1];VIEW={L,voices:[CV(T,0,'world',{loose:1}),CV(T*v[1]/v[0],0,'world',{loose:1})],who:v[2],ask:v[3]};VIEW.marks=tuneMarks(VIEW);
+const VIEWSN={chord:[[1,.8,2/3],4,'Triad','three notes, 4 : 5 : 6'],seventh:[[1,.8,2/3,4/7],4,'Seventh','four notes, 4 : 5 : 6 : 7'],spheres:[[1,.5,2/3,1.5,2],2,'Music of the Spheres','the keynote and four in tune with it']};
+function viewStart(){VIEW=null;const v=VIEWS[lvl.id],nv=VIEWSN[lvl.id];if(!(v||nv)||!tonic)return;const T=tonic.T,L=nv?T*nv[1]:T*v[1];VIEW=nv?{L,voices:nv[0].map(q=>CV(T*q,0,'world',{loose:1})),who:nv[2],ask:nv[3]}:{L,voices:[CV(T,0,'world',{loose:1}),CV(T*v[1]/v[0],0,'world',{loose:1})],who:v[2],ask:v[3]};VIEW.marks=tuneMarks(VIEW);
   $('tWho').textContent=VIEW.who;$('tAsk').textContent=VIEW.ask;$('tMeter').textContent='';$('tune').classList.add('on');$('read').style.display='none'}
 /* ---------- the catalogue: discoveries made in any mode, each with one true sentence where there is one ---------- */
 const CAT=[
@@ -526,7 +528,7 @@ const CAT=[
  ['retro','Against the stream','A body going round the wrong way.','Triton goes round Neptune backwards.'],
  ['thousand','A thousand years','A finished commission that still plays its tune after 1000 of its years.','The planets have gone round the Sun for about four and a half billion years.']];
 let found=store.get('orrery.cat',{}),catT=0;
-function discover(id){if(found[id])return;found[id]=1;store.set('orrery.cat',found);const c=CAT.find(c=>c[0]===id);if(!c||REC)return;say('Discovered: '+c[1]+'. It is in the catalogue on the shelf.');msgT=4;bell(880,.04,1.2,0,0,'chime')}
+function discover(id){if(found[id])return;found[id]=1;store.set('orrery.cat',found);const c=CAT.find(c=>c[0]===id);if(!c||REC)return;say('Found: '+c[1].replace(/^(A|The) /,'').toLowerCase()+'.');msgT=4;bell(880,.04,1.2,0,0,'chime')}
 function scanCatalogue(){const ws=bodies.filter(b=>b.bound&&!b.moon&&!b.stype&&b.kind!=='star'&&b.kind!=='probe'&&b.e<.3&&b.T<60&&b.orb>=1);const near=(q,r)=>Math.abs(q/r-1)<.012;
   for(const b of bodies){if(!b.bound||b.orb<1)continue;if(b.moon&&b.kind==='moon')discover('moon');if(b.kind==='comet'&&b.e>.5)discover('comet');if(b.hs<0&&!b.moon&&b.kind!=='star')discover('retro')}
   for(let i=0;i<ws.length;i++)for(let j=0;j<ws.length;j++){if(i===j)continue;const q=ws[i].T/ws[j].T;if(near(q,2))discover('octave');if(near(q,1.5))discover('fifth');if(near(q,4/3))discover('fourth');if(near(q,1.25))discover('third');if(near(q,2.5))discover('fivetwo');
@@ -607,7 +609,7 @@ const MKI=[SV0('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3"/><path 
 function SV0(p){return`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`}
 function marksHTML(m,c){const L=['Plays the tune',`Steady for ${c.yrs} years`,`Elegant: ${c.elegant} planet${c.elegant>1?'s':''} of yours`];return m.map((g,i)=>`<div class="mk ${g?'got':''}">${MKI[i]}<span>${L[i]}</span></div>`).join('')}
 /* the tune ring: marks round a dial (when, and how high), lit as they are matched; the arc round it is the meter */
-function drawDial(){const COMM=module_COMM();if(!COMM||mode!=='play')return;const el=$('bHear').getBoundingClientRect();if(!el.width)return;const X=el.left+el.width/2,Y=el.top+el.height/2,R=38,r=lvState.sc||{score:0,lit:[],w:[],s:0};
+function drawDial(){if(mode==='play'&&G0()&&G0().k!=='tune'){drawMeter();return}const COMM=module_COMM();if(!COMM||mode!=='play')return;const el=$('bHear').getBoundingClientRect();if(!el.width)return;const X=el.left+el.width/2,Y=el.top+el.height/2,R=38,r=lvState.sc||{score:0,lit:[],w:[],s:0};
   const M=COMM.marks,fs=M.map(m=>m.f),f0=Math.min(...fs),f1=Math.max(...fs),rad=f=>{const k=f1>f0*1.01?Math.log(f/f0)/Math.log(f1/f0):.55;return R*clamp(.32+.6*k,.12,1.12)};
   ctx.fillStyle='rgba(10,14,30,.95)';ctx.beginPath();ctx.arc(X,Y,R+2,0,TAU);ctx.fill();ctx.strokeStyle='rgba(226,180,106,.45)';ctx.lineWidth=1;ctx.stroke();
   ctx.lineWidth=5;ctx.strokeStyle='rgba(226,180,106,.14)';ctx.beginPath();ctx.arc(X,Y,R+9,0,TAU);ctx.stroke();ctx.strokeStyle='#e2b46a';ctx.lineCap='round';if(r.score>0){ctx.beginPath();ctx.arc(X,Y,R+9,-Math.PI/2,-Math.PI/2+TAU*r.score);ctx.stroke()}
@@ -623,15 +625,148 @@ function drawDial(){const COMM=module_COMM();if(!COMM||mode!=='play')return;cons
 /* the asked notes as gold rings in the sky, the in-step mark on each, and the drawn hand until the first planet is placed */
 const module_COMM=()=>COMM||VIEW;
 function drawCommRings(){if(!COMM||mode!=='play')return;ctx.font=MONO12;ctx.textAlign='center';const ps=lvState.passer||(lvl.passAt?{x:-1400,y:280,pre:1}:null);if(ps&&(ps.pre||bodies.includes(ps))&&ps.x<1300){ctx.strokeStyle='rgba(255,170,130,.5)';ctx.setLineDash([2,7]);ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(sx(-1500),sy(ps.y));ctx.lineTo(sx(1500),sy(ps.y));ctx.stroke();ctx.setLineDash([]);if(sx(ps.x)<4){ctx.fillStyle='rgba(255,170,130,.9)';ctx.fillText(ps.pre?`wanderer in ${Math.max(0,lvl.passAt-simT).toFixed(0)} s ›`:'wanderer coming ›',70,clamp(sy(ps.y)-8,topBot+16,botTop-RIB-8))}}
-  for(const g of commRings()){const X=sx(g.c.x),Y=sy(g.c.y),R=g.r*cam.z,hot=place&&place.snap===g,have=bodies.some(b=>b.user&&b.bound&&Math.abs(yearOf(b)/g.v.T-1)<.04&&kindOf(g.v.kind)===b.kind);
+  const labs=[];for(const g of commRings()){const X=sx(g.c.x),Y=sy(g.c.y),R=g.r*cam.z,hot=place&&place.snap===g,have=bodies.some(b=>b.user&&b.bound&&Math.abs(yearOf(b)/g.v.T-1)<.04&&kindOf(g.v.kind)===b.kind);
     ctx.strokeStyle=g.comet?(hot?'rgba(220,235,255,1)':'rgba(200,225,255,.45)'):g.moon?(hot?'rgba(143,216,168,1)':'rgba(143,216,168,.6)'):(hot?'rgba(255,214,140,1)':'rgba(226,180,106,.6)');ctx.lineWidth=hot?2.2:1.4;ctx.setLineDash(have?[]:[5,5]);ctx.lineDashOffset=calm?0:-rt*8;ctx.beginPath();ctx.arc(X,Y,R,0,TAU);ctx.stroke();ctx.setLineDash([]);
     const sa=g.comet?null:stepAngle(g);if(sa!=null&&!have){const x=X+Math.cos(sa)*R,y=Y+Math.sin(sa)*R,k=calm?1:.75+.25*Math.sin(rt*6);ctx.fillStyle=`rgba(255,214,140,${k})`;ctx.save();ctx.translate(x,y);ctx.rotate(sa);ctx.beginPath();ctx.moveTo(9,0);ctx.lineTo(18,-6);ctx.lineTo(18,6);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(-18,-6);ctx.lineTo(-18,6);ctx.closePath();ctx.fill();ctx.restore()}
-    const nm=(g.comet?'comet ':'')+noteName(freqOf(g.v.T)*(g.v.kind==='giant'?.5:g.v.kind==='moon'?2:1)).split(' ')[0];const ly=Y+R+15;if(ly<botTop-6){ctx.fillStyle='rgba(7,11,24,.7)';const w=ctx.measureText(nm).width+8;ctx.fillRect(X-w/2,ly-11,w,15);ctx.fillStyle=g.moon?'#8fd8a8':'#e2b46a';ctx.fillText(nm,X,ly)}}
+    const nm=(g.comet?'comet ':'')+noteName(freqOf(g.v.T)*(g.v.kind==='giant'?.5:g.v.kind==='moon'?2:1)).split(' ')[0];const w=ctx.measureText(nm).width+8;for(const d0 of[90,62,118,38,142,14,166,-14,194]){const d=d0+labs.length*47,a=d*Math.PI/180,lx=X+Math.cos(a)*(R+13),ly=Y+Math.sin(a)*(R+13)+4,bx={x:lx-w/2,y:ly-11,w,h:15};if(bx.y+bx.h>botTop-RIB-4||bx.y<topBot+4||bx.x<2||bx.x+w>W-2)continue;if(labs.some(o=>bx.x<o.x+o.w&&o.x<bx.x+bx.w&&bx.y<o.y+o.h&&o.y<bx.y+bx.h))continue;labs.push(bx);ctx.fillStyle='rgba(7,11,24,.7)';ctx.fillRect(bx.x,bx.y,w,15);ctx.fillStyle=g.moon?'#8fd8a8':'#e2b46a';ctx.fillText(nm,lx,ly);break}}
   if(!lvState.placed&&!place){const g=commRings().find(q=>!bodies.some(b=>b.user&&b.kind===(q.v.kind==='moon'?'moon':'world'))&&!(lvState.fixed&&Math.abs(lvState.fixed.T/q.v.T-1)<.03&&q.v.kind!=='moon'));if(!g)return;
     const sa=stepAngle(g),a=sa!=null?sa:-Math.PI*.25,ex=sx(g.c.x)+Math.cos(a)*g.r*cam.z,ey=sy(g.c.y)+Math.sin(a)*g.r*cam.z,bx=W*.5,by=botTop-RIB-26,cyc=calm?.7:(rt%2.6)/2.6,k=clamp(cyc/.75,0,1),e=k*k*(3-2*k),x=lerp(bx,ex,e),y=lerp(by,ey,e)-Math.sin(e*Math.PI)*40;
     ctx.strokeStyle='rgba(242,234,216,.35)';ctx.setLineDash([3,6]);ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(bx,by);ctx.quadraticCurveTo((bx+ex)/2,(by+ey)/2-80,ex,ey);ctx.stroke();ctx.setLineDash([]);
     ctx.globalAlpha=cyc>.92?(1-cyc)/.08:1;drawPlanet({ptype:COMM.voices[g.i].kind==='moon'?'rock':'ocean',col:COMM.voices[g.i].kind==='moon'?'#b9b0a4':'#5aa6dc',spots:[[1,.3,.4,0],[3,.5,.3,0],[5,.2,.5,0],[2,.4,.3,0],[4,.6,.4,0]],kind:'world',tilt:0,spin:0},x,y,8,-Math.PI/2);drawHand(x+6,y+8);ctx.globalAlpha=1}}
-function drawHand(x,y){ctx.save();ctx.translate(x,y);ctx.fillStyle='rgba(242,234,216,.92)';ctx.strokeStyle='rgba(7,11,24,.8)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(4,-2);ctx.lineTo(6,10);ctx.lineTo(9,8);ctx.lineTo(12,11);ctx.lineTo(15,10);ctx.lineTo(18,13);ctx.lineTo(18,24);ctx.lineTo(9,28);ctx.lineTo(3,20);ctx.lineTo(-1,12);ctx.lineTo(2,10);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
+function drawHand(x,y,flip){ctx.save();ctx.translate(x,y);if(flip)ctx.scale(1,-1);ctx.fillStyle='rgba(242,234,216,.92)';ctx.strokeStyle='rgba(7,11,24,.8)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(4,-2);ctx.lineTo(6,10);ctx.lineTo(9,8);ctx.lineTo(12,11);ctx.lineTo(15,10);ctx.lineTo(18,13);ctx.lineTo(18,24);ctx.lineTo(9,28);ctx.lineTo(3,20);ctx.lineTo(-1,12);ctx.lineTo(2,10);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
+/* ---------- every challenge shows its goal (Dec 2026): a picture in the sky, the hand on the first move, a meter where the tune dial sits ---------- */
+// Four kinds. tune: the asked notes on the tune dial. keep: a ring of segments, one per year or trip kept. survive: the same ring counts time
+// survived, with the bodies kept as small icons in its middle. reach: a gauge of how close the ship or probe came, the best try held as a tick.
+// The level's own check still decides every win; nothing here changes the physics or the par.
+const yv=(kind,f)=>()=>{let m=0;for(const b of bodies)if(b.user&&b.bound&&b.kind===kind&&(!f||f(b)))m=Math.max(m,b.orb+Math.abs(b.acc)/TAU);return m};
+const GOALS={
+ first:{k:'keep',line:'Keep a world round 3 years.',need:3,unit:'year',val:yv('world')},
+ round:{k:'keep',line:'A near circle for 2 years.',need:2,unit:'year',val:yv('world',b=>b.e<.05)},
+ garden:{k:'keep',line:'3 years in the green band.',need:3,unit:'year',val:()=>{let m=0;for(const b of worlds())if(b.bound)m=Math.max(m,b.bandOrb+(b.inBand?Math.abs(b.acc)/TAU:0));return m}},
+ back:{k:'keep',line:'Circle backwards, 3 years.',need:3,unit:'year',val:yv('world',b=>b.hs<0)},
+ fall:{k:'keep',line:'A long oval, 2 returns.',need:2,unit:'return',val:yv('comet',b=>b.e>.7)},
+ graze:{k:'keep',line:'Skim the red circle twice.',need:2,unit:'pass',plural:'passes',val:yv('comet',b=>b.a*(1-b.e)<40)},
+ long:{k:'keep',line:'A year over 30 seconds.',need:1,unit:'year',val:yv('world',b=>b.T>30)},
+ moon:{k:'keep',line:'A moon for 8 trips.',need:8,unit:'trip',val:yv('moon',b=>b.moon)},
+ moons:{k:'keep',line:'Two moons, 5 trips each.',need:5,unit:'trip',val:()=>{const v=bodies.filter(b=>b.kind==='moon'&&b.moon&&b.bound&&b.user).map(b=>Math.min(5,b.orb+Math.abs(b.acc)/TAU)).sort((a,b)=>b-a);return((v[0]||0)+(v[1]||0))/2}},
+ trojan:{k:'keep',line:'Ride a gold point, 2 laps.',need:2,unit:'giant year',val:()=>{const g=lvState.g;return g&&g.T&&isFinite(g.T)?(lvState.t||0)/g.T:0}},
+ stype:{k:'keep',line:'Circle one sun for 8 years.',need:8,unit:'year',val:yv('world',b=>b.stype)},
+ binary:{k:'survive',line:'Circle both suns, 4 years.',need:4,unit:'year',val:yv('world',b=>!b.stype),icons:'thrown'},
+ crowd:{k:'survive',line:'7 worlds, 40 s, none lost.',need:40,seg:8,unit:'second',val:()=>lvState.t||0,icons:'seven'},
+ lane:{k:'survive',line:'Save them all. One change.',need:60,seg:12,unit:'second',val:()=>lvState.lost?0:lvState.t||0,icons:'start',foresee:1,chip:'slow',who:()=>bodies.filter(b=>b.user&&b.kind==='world').sort((a,b)=>b.e-a.e)[0]},
+ cross:{k:'survive',line:'Part the two. One change.',need:60,seg:12,unit:'second',val:()=>lvState.lost?0:lvState.t||0,icons:'start',foresee:1,chip:'slow',who:()=>bodies.filter(b=>b.user&&b.kind==='world').sort((a,b)=>Math.abs(a.r-140)-Math.abs(b.r-140))[0]},
+ sink:{k:'survive',line:'Lift the moon. Keep it.',need:60,seg:12,unit:'second',val:()=>lvState.lost?0:lvState.t||0,icons:'start',foresee:1,chip:'fast',who:()=>bodies.find(b=>b.kind==='moon')},
+ octave:{k:'tune',line:'Add a world an octave away.'},
+ fifth:{k:'tune',line:'Add a world a fifth away.'},
+ fourth:{k:'tune',line:'Add a world a fourth away.'},
+ chord:{k:'tune',line:'Two more worlds, a chord.'},
+ seventh:{k:'tune',line:'Three more: 4 : 5 : 6 : 7.'},
+ spheres:{k:'tune',line:'Four more worlds in tune.'},
+ sling:{k:'reach',line:'Reach the outer ring.',val:()=>clamp(((lvState.best||100)-100)/340,0,1)},
+ transfer:{k:'reach',line:'Lift the ship to the band.',chip:'fast',val:()=>{const b=lvState.ship;if(!b||!bodies.includes(b)||!b.bound)return 0;const lo=b.a*(1-b.e),hi=b.a*(1+b.e);
+   return hi<185?.6*clamp((hi-100)/85,0,1):hi>215?.55:lo<185?.6+.3*clamp((lo-100)/85,0,1):.9+.1*Math.min(1,(lvState.t||0)/12)}},
+ rdv:{k:'reach',line:'Catch the brass world.',chip:'slow',val:()=>{const b=lvState.ship,g=lvState.tgt;if(!b||!bodies.includes(b)||!g)return 0;return clamp(1-Math.hypot(b.x-g.x,b.y-g.y)/240,0,1)}},
+ aero:{k:'reach',line:'Brake in the haze, settle.',chip:'slow',val:()=>{const b=lvState.ship;if(!b||!bodies.includes(b)||!b.moon)return 0;return clamp((66-b.a*(1+b.e))/(66-34),0,1)}},
+ free:{k:'reach',line:'Loop the giant, fall home.',chip:'fast',val:()=>{const b=lvState.ship,g=lvState.g;if(!b||!bodies.includes(b)||!g)return 0;if(lvState.home)return 1;
+   if(lvState.swung)return .7+.3*clamp((230-Math.hypot(b.x,b.y))/118,0,1);if(lvState.out)return .3+.4*clamp(1-((lvState.gmin||300)-hill(g)*.6)/150,0,1);const hi=b.bound?b.a*(1+b.e):400;return .3*clamp((hi-100)/130,0,1)}}};
+for(const id of['transfer','rdv','aero','free'])GOALS[id].who=()=>lvState.ship;
+let handSeen=store.get('orrery.hand',{}),LOSSHOOK=null;
+const G0=()=>lvl&&!lvl.comm&&!lvl.sand&&!lvl.tour&&GOALS[lvl.id];
+function goalStart(){const g=G0();if(!g)return;const gs=lvState.gs={best:0,fail:null};
+  if(g.icons==='start')gs.start=bodies.filter(b=>b.user&&b.kind!=='star').map(b=>({b,col:b.col,kind:b.kind}));
+  // the picture: each example throw from the Hint becomes a ghost orbit, a circle where it is one, else its predicted path
+  gs.pic=[];const f=GHOST[lvl.id];if(f)for(const q of f()){const an=q.an||null,c=an||sc,mu=an?an.gm:sc.mu,rx=q.x-c.x,ry=q.y-c.y,r=Math.hypot(rx,ry),vx=q.vx-(c.vx||0),vy=q.vy-(c.vy||0),vc=Math.sqrt(mu/r),dir=rx*vy-ry*vx<0?-1:1;
+    const item={q,an,dir,a0:an?[an.x,an.y,an.vx,an.vy]:null};if(Math.abs(Math.hypot(vx,vy)/vc-1)<.03)item.r=r;else item.path=predict(q.x,q.y,q.vx,q.vy,an);gs.pic.push(item)}
+  if(g.k!=='tune'){$('tWho').textContent='';$('tAsk').textContent='';$('tMeter').textContent='';$('tune').classList.add('on');$('read').style.display='none'}}
+// the sky left between the top bar and the panel: the system is centred there, not on the screen
+function goalFit(){if(!G0()||cam.follow)return;const top=($('top').getBoundingClientRect().bottom||110),bot=($('bot').getBoundingClientRect().top||H-200)-RIB;if(bot-top<120)return;
+  // the goal picture must be in view: a ghost oval that runs off the screen is zoomed and centred to fit
+  let x0=-1,x1=1,y0=-1,y1=1;const gs=lvState.gs;if(gs)for(const it of gs.pic){if(it.an)continue;if(it.r){x0=Math.min(x0,-it.r);x1=Math.max(x1,it.r);y0=Math.min(y0,-it.r);y1=Math.max(y1,it.r)}else if(it.path){const p=it.path.pts;for(let i=0;i<p.length;i+=2){x0=Math.min(x0,p[i]);x1=Math.max(x1,p[i]);y0=Math.min(y0,p[i+1]);y1=Math.max(y1,p[i+1])}}}
+  const z=Math.min(cam.z,(W-36)/(x1-x0),(bot-top-30)/(y1-y0));if(z<cam.z*.98){cam.z=z;cam.x=(x0+x1)/2;cam.y=(y0+y1)/2-((top+bot)/2-H/2)/cam.z}else{cam.x=0;cam.y=(H/2-(top+bot)/2)/cam.z}}
+// a forward run in a copy (the recorder's machinery, nothing played): where and when the first body will be lost
+function foresee(secs){if(secs<=0)return null;const L=[],t0=simT;LOSSHOOK=L;try{recordEvents(0,secs)}finally{LOSSHOOK=null}const f=L[0];if(!f)return null;f.t=f.st-t0;return f}
+const fmtN=v=>v<=0?'0':v>=10?v.toFixed(0):v.toFixed(1);
+function goalTick(r){const g=G0(),gs=lvState.gs;if(!g||!gs)return;
+  if(lvState.moves>0&&!handSeen[lvl.id]){handSeen[lvl.id]=1;store.set('orrery.hand',handSeen)}
+  let v=0,txt='';
+  if(g.k==='tune'){const q=lvState.sc;v=q?q.score:0;txt=(q&&q.n?`${q.n} of ${q.total} marks heard in the last turn`:'Tap the dial to hear the goal')+(r.s?' · '+r.s:'')}
+  else if(g.k==='reach'){v=g.val();txt=r.s||''}
+  else{const y=g.val();v=clamp(y/g.need,0,1);const u=y===1&&g.need===1||g.need===1?g.unit:(g.plural||g.unit+'s');
+    txt=lvl.id==='crowd'&&worlds().filter(b=>b.bound).length<7?`${worlds().filter(b=>b.bound).length} of 7 worlds`:`${fmtN(Math.min(y,g.need))} of ${g.need} ${u}`;
+    if(r.s&&!/ of /.test(r.s))txt+=' · '+r.s;if(lvl.id==='trojan'&&r.s)txt+=' · '+r.s}
+  gs.v=v;if(v>gs.best&&(lvState.moves||g.k!=='reach'))gs.best=v;
+  if(g.foresee&&!lvState.lost&&gs.fk!==lvState.moves){gs.fk=lvState.moves;const L=foresee(Math.min(60,60-(lvState.t||0))+.5);gs.fore=L?Object.assign(L,{at:simT+L.t}):null}
+  if(g.foresee&&!lvState.lost)txt+=gs.fore&&gs.fore.at>simT?` · a loss in ${Math.max(0,gs.fore.at-simT).toFixed(0)} s`:lvState.moves?' · no loss ahead':'';
+  if(g.k!=='tune')$('tWho').textContent=g.k==='reach'?`${Math.round(v*100)}% of the way`+(gs.best>v+.02?` · best ${Math.round(gs.best*100)}%`:''):lvl.id==='crowd'&&txt.includes('worlds')?txt.split(' · ')[0]:txt.split(' · ')[0];
+  lvState.gtext=g.k==='tune'?txt:txt.split(' · ').slice(1).join(' · ')||(g.k==='reach'?r.s:'');
+  // the first move: once per challenge, a glow on the burn chip when the right body is chosen
+  const ch=g.chip&&$('tray').querySelector?$('tray').querySelector(`[data-u="${g.chip}"]`):null;if(ch&&ch.classList)ch.classList.toggle('nudge',!handSeen[lvl.id]&&!lvState.moves)}
+// what to try, said in one line, after a body is lost (and a picture of the path it took)
+function lesson(b,why){const thr=Object.keys(lvl.tools||{}).length>0;
+  if(why==='Burned up in the sun')return thr?'Fell in. Drag longer, sideways.':'Fell in. Fewer Slower burns.';
+  if(why==='Lost to deep space')return thr?'Flew off. Try a shorter drag.':'Flew off. Fewer Faster burns.';
+  if(why==='Swallowed by the giant')return b.kind==='moon'?(thr?'Fell in. Start a little farther out.':'Fell in. Burn Faster to lift it.'):'Too near the giant. Stay inside.';
+  if(why==='Missed')return'Missed. Aim just behind the giant.';
+  return'Paths crossed. One ring each.'}
+function lossGhost(b,why){if(REC||!G0()||!lvState.gs)return;const fo=cam.follow&&bodies.includes(cam.follow)?cam.follow:null,n=b.tn,st=(b.th-n+260)%260,pts=[];
+  for(let i=0;i<n;i++){const k=(st+i)%260;pts.push(b.tr[k*2]+(fo?fo.x:0),b.tr[k*2+1]+(fo?fo.y:0))}pts.push(b.x,b.y);
+  lvState.gs.fail={pts,x:b.x,y:b.y,t:7,fo:fo,fx:fo?b.x-fo.x:0,fy:fo?b.y-fo.y:0};lvState.gs.lost=(lvState.gs.lost||0)+1;say(lesson(b,why));msgT=6}
+function drawGoal(dtR){const g=G0(),gs=lvState.gs;if(!g||!gs||mode!=='play')return;ctx.save();
+  // ghost orbits: where a good first throw goes
+  const al=bodies.some(b=>b.user&&b.bound&&b.kind!=='star')?.22:.5;
+  for(const it of gs.pic){const c=it.an&&bodies.includes(it.an)?it.an:it.an?null:sc;if(!c)continue;ctx.strokeStyle=`rgba(255,214,140,${al})`;ctx.fillStyle=`rgba(255,214,140,${al})`;ctx.lineWidth=1.6;
+    if(it.r){const X=sx(c.x),Y=sy(c.y),R=it.r*cam.z;ctx.setLineDash([2,6]);ctx.lineDashOffset=calm?0:rt*6*it.dir;ctx.beginPath();ctx.arc(X,Y,R,0,TAU);ctx.stroke();ctx.setLineDash([]);
+      for(let k=0;k<3;k++){const a=k*TAU/3+.4,x=X+Math.cos(a)*R,y=Y+Math.sin(a)*R;ctx.save();ctx.translate(x,y);ctx.rotate(a+Math.PI/2*it.dir);ctx.beginPath();ctx.moveTo(5,0);ctx.lineTo(-3,-4);ctx.lineTo(-3,4);ctx.closePath();ctx.fill();ctx.restore()}}
+    else if(it.path){const p=it.path.pts,an=it.path.anchor,ox=an?an.x:0,oy=an?an.y:0;for(let i=0;i<p.length;i+=4)ctx.fillRect(sx(p[i]+ox)-1,sy(p[i+1]+oy)-1,2,2);
+      for(const f of[.2,.55,.85]){const i=Math.floor(p.length/2*f)*2;if(i+3>=p.length)continue;const x=sx(p[i]+ox),y=sy(p[i+1]+oy),a=Math.atan2(sy(p[i+3]+oy)-y,sx(p[i+2]+ox)-x);ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.beginPath();ctx.moveTo(5,0);ctx.lineTo(-3,-4);ctx.lineTo(-3,4);ctx.closePath();ctx.fill();ctx.restore()}}}
+  // reach: the window or path the ship is asked for
+  ctx.strokeStyle='rgba(255,214,140,.6)';ctx.fillStyle='rgba(255,214,140,.6)';ctx.lineWidth=1.5;
+  const gi=bodies.find(b=>b.kind==='giant');
+  if((lvl.id==='sling'||lvl.id==='free')&&gi){const h=hill(gi),sp=Math.hypot(gi.vx,gi.vy)||1;let X,Y,R;if(lvl.id==='sling'){X=gi.x-gi.vx/sp*h*.55;Y=gi.y-gi.vy/sp*h*.55;R=h*.3}else{X=gi.x;Y=gi.y;R=h*.6}
+    ctx.setLineDash([4,5]);ctx.lineDashOffset=calm?0:-rt*8;ctx.beginPath();ctx.arc(sx(X),sy(Y),Math.max(10,R*cam.z),0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.font=MONO12;ctx.textAlign='center';ctx.fillText(lvl.id==='sling'?'pass here':'loop round',sx(X),sy(Y)-Math.max(10,R*cam.z)-6)}
+  if(lvl.id==='transfer'){const b=lvState.ship;if(b&&bodies.includes(b)&&b.bound&&b.a*(1+b.e)<180){const rp=Math.hypot(b.x-sc.x,b.y-sc.y),ra=200,a=(rp+ra)/2,e=(ra-rp)/(ra+rp),th=Math.atan2(b.y-sc.y,b.x-sc.x),bb=a*Math.sqrt(1-e*e);
+    ctx.setLineDash([3,6]);ctx.beginPath();ctx.ellipse(sx(sc.x-Math.cos(th)*a*e),sy(sc.y-Math.sin(th)*a*e),a*cam.z,bb*cam.z,th,b.hs<0?Math.PI:0,b.hs<0?TAU:Math.PI);ctx.stroke();ctx.setLineDash([])}}
+  if(lvl.id==='rdv'){const b=lvState.ship,t=lvState.tgt;if(b&&t&&bodies.includes(b)){const a0=Math.atan2(b.y-sc.y,b.x-sc.x),d=wrapA(Math.atan2(t.y-sc.y,t.x-sc.x)-a0),R=150*cam.z;ctx.lineWidth=4;ctx.strokeStyle='rgba(255,214,140,.6)';ctx.beginPath();ctx.arc(sx(sc.x),sy(sc.y),R,a0,a0+d,d<0);ctx.stroke();
+    ctx.lineWidth=1.4;ctx.strokeStyle='rgba(255,214,140,.8)';ctx.beginPath();ctx.arc(sx(t.x),sy(t.y),12,0,TAU);ctx.stroke()}}
+  // survive: where the coming loss will happen, and when
+  const fr=gs.fore;if(fr&&!lvState.lost&&fr.at>simT){const f=fr.rel&&bodies.includes(fr.rel)?fr.rel:null,X=sx(f?f.x+fr.dx:fr.x),Y=sy(f?f.y+fr.dy:fr.y),k=calm?1:.7+.3*Math.sin(rt*5);ctx.strokeStyle=`rgba(255,138,122,${k})`;ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(X-7,Y-7);ctx.lineTo(X+7,Y+7);ctx.moveTo(X+7,Y-7);ctx.lineTo(X-7,Y+7);ctx.stroke();ctx.font=MONO12;ctx.textAlign='center';ctx.fillStyle='rgba(7,11,24,.7)';const s=`lost in ${Math.max(0,fr.at-simT).toFixed(0)} s`,w=ctx.measureText(s).width+8,oa=Math.atan2(Y-sy(sc.y),X-sx(sc.x)),LX=clamp(X+Math.cos(oa)*(w/2+16),w/2+4,W-w/2-4),LY=Y+Math.sin(oa)*24+4;ctx.fillRect(LX-w/2,LY-11,w,15);ctx.fillStyle='rgba(255,160,140,.95)';ctx.fillText(s,LX,LY);
+    const vb=fr.b&&bodies.includes(fr.b)?fr.b:null;if(vb){ctx.strokeStyle='rgba(255,138,122,.55)';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(sx(vb.x),sy(vb.y),bpx(vb)+9,0,TAU);ctx.stroke()}}
+  // failure: the path the lost body took, and where it ended
+  const fl=gs.fail;if(fl){fl.t-=dtR;if(fl.t<=0)gs.fail=null;else{const a=clamp(fl.t/2,0,1);ctx.fillStyle=`rgba(255,138,122,${.75*a})`;const p=fl.pts;for(let i=0;i<p.length;i+=2)ctx.fillRect(sx(p[i])-1,sy(p[i+1])-1,2,2);
+    const X=sx(fl.fo&&bodies.includes(fl.fo)?fl.fo.x+fl.fx:fl.x),Y=sy(fl.fo&&bodies.includes(fl.fo)?fl.fo.y+fl.fy:fl.y);if(X>-20&&X<W+20&&Y>-20&&Y<H+20){ctx.strokeStyle=`rgba(255,138,122,${a})`;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X-6,Y-6);ctx.lineTo(X+6,Y+6);ctx.moveTo(X+6,Y-6);ctx.lineTo(X-6,Y+6);ctx.stroke()}}}
+  ctx.restore()}
+// the drawn hand: shown on a challenge until its first move, and never again once that move is made
+let HANDG=null,HANDN=0;
+function drawGoalHand(){HANDG=null;const g=G0(),gs=lvState.gs;if(!g||!gs||handSeen[lvl.id]||lvState.moves||aim||mode!=='play')return;const cyc=calm?.55:(rt%2.6)/2.6;
+  if(g.who){const b=g.who();if(!b||!bodies.includes(b))return;if(sel!==b){const X=sx(b.x),Y=sy(b.y),bob=calm?0:Math.sin(rt*5)*3;ctx.strokeStyle='rgba(255,214,140,.85)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(X,Y,bpx(b)+8+(calm?0:cyc*8),0,TAU);ctx.stroke();drawHand(X+4,Y+6+bob);HANDG={tap:{x:X,y:Y}};HANDN++;return}
+    const ch=g.chip&&$('tray').querySelector?$('tray').querySelector(`[data-u="${g.chip}"]`):null;if(!ch)return;const r=ch.getBoundingClientRect();if(!r.width)return;const bob=calm?0:Math.abs(Math.sin(rt*4))*6;drawHand(r.left+r.width/2,r.top-2-bob,true);HANDG={chip:{x:r.left+r.width/2,y:r.top+r.height/2}};HANDN++;return}
+  let S,D;if(lvl.id==='sling'){const hm=lvState.home;if(!hm||!bodies.includes(hm))return;S={x:sx(hm.x),y:sy(hm.y)};const gi=bodies.find(b=>b.kind==='giant');const a=gi?Math.atan2(sy(gi.y)-S.y,sx(gi.x)-S.x):-Math.PI/2;D={x:Math.cos(a)*70,y:Math.sin(a)*70}}
+  else{const it=gs.pic[0];if(!it)return;const q=it.q,an=it.an;if(an&&!bodies.includes(an))return;S={x:sx(q.x+(an?an.x-it.a0[0]:0)),y:sy(q.y+(an?an.y-it.a0[1]:0))};const vx=q.vx-(an?it.a0[2]:0),vy=q.vy-(an?it.a0[3]:0);D={x:vx/VK*cam.z,y:vy/VK*cam.z}}
+  const k=clamp((cyc-.15)/.6,0,1),e=k*k*(3-2*k),x=S.x+D.x*e,y=S.y+D.y*e;ctx.save();ctx.globalAlpha=cyc>.9?(1-cyc)/.1:1;ctx.strokeStyle='rgba(242,234,216,.8)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(S.x,S.y,7+(cyc<.15?(1-cyc/.15)*6:0),0,TAU);ctx.stroke();
+  if(e>0){ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(S.x,S.y);ctx.lineTo(x,y);ctx.stroke();ctx.setLineDash([])}drawHand(x,y);ctx.restore();HANDG={S,D};HANDN++}
+// the meter in the dial's place
+function drawMeter(){const g=G0(),gs=lvState.gs;if(!g||!gs)return;const el=$('bHear').getBoundingClientRect();if(!el.width)return;const X=el.left+el.width/2,Y=el.top+el.height/2,R=38,v=gs.v||0;
+  ctx.fillStyle='rgba(10,14,30,.95)';ctx.beginPath();ctx.arc(X,Y,R+2,0,TAU);ctx.fill();ctx.strokeStyle='rgba(226,180,106,.45)';ctx.lineWidth=1;ctx.stroke();ctx.lineCap='round';
+  if(g.k==='reach'){const a0=Math.PI*.75,span=Math.PI*1.5,RR=R-6;ctx.lineWidth=6;ctx.strokeStyle='rgba(242,234,216,.12)';ctx.beginPath();ctx.arc(X,Y,RR,a0,a0+span);ctx.stroke();
+    if(v>0){ctx.strokeStyle='#e2b46a';ctx.beginPath();ctx.arc(X,Y,RR,a0,a0+span*v);ctx.stroke()}
+    ctx.lineWidth=2;ctx.strokeStyle='#ffd88a';const ab=a0+span*gs.best;ctx.beginPath();ctx.moveTo(X+Math.cos(ab)*(RR-6),Y+Math.sin(ab)*(RR-6));ctx.lineTo(X+Math.cos(ab)*(RR+6),Y+Math.sin(ab)*(RR+6));ctx.stroke();
+    const ae=a0+span;ctx.fillStyle='#ffd88a';ctx.beginPath();ctx.arc(X+Math.cos(ae)*RR,Y+Math.sin(ae)*RR,3.5,0,TAU);ctx.fill();
+    ctx.strokeStyle='rgba(255,214,140,.9)';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(X,Y,9,0,TAU);ctx.stroke();ctx.beginPath();ctx.arc(X,Y,3,0,TAU);ctx.stroke();
+    const an=a0+span*v;ctx.strokeStyle='rgba(242,234,216,.9)';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(X+Math.cos(an)*13,Y+Math.sin(an)*13);ctx.lineTo(X+Math.cos(an)*(RR-4),Y+Math.sin(an)*(RR-4));ctx.stroke();ctx.lineCap='butt';return}
+  const n=g.seg||g.need,gap=n>1?.07:0,RR=R-5;ctx.lineWidth=6;
+  for(let i=0;i<n;i++){const s=-Math.PI/2+i/n*TAU+gap/2,e=-Math.PI/2+(i+1)/n*TAU-gap/2,f=clamp(v*n-i,0,1);ctx.strokeStyle='rgba(242,234,216,.12)';ctx.beginPath();ctx.arc(X,Y,RR,s,e);ctx.stroke();if(f>0){ctx.strokeStyle=f>=1?'#e2b46a':'rgba(226,180,106,.8)';ctx.beginPath();ctx.arc(X,Y,RR,s,s+(e-s)*f);ctx.stroke()}}
+  if(gs.best>v+.01){const ab=-Math.PI/2+gs.best*TAU;ctx.lineWidth=2;ctx.strokeStyle='rgba(255,216,138,.8)';ctx.beginPath();ctx.moveTo(X+Math.cos(ab)*(RR-6),Y+Math.sin(ab)*(RR-6));ctx.lineTo(X+Math.cos(ab)*(RR+6),Y+Math.sin(ab)*(RR+6));ctx.stroke()}
+  ctx.lineCap='butt';
+  // the middle: a tiny orrery for keep (the year hand), the bodies kept for survive
+  if(g.k==='keep'){ctx.fillStyle='#ffe9b0';ctx.beginPath();ctx.arc(X,Y,3.5,0,TAU);ctx.fill();ctx.strokeStyle='rgba(242,234,216,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(X,Y,17,0,TAU);ctx.stroke();
+    const y=g.val?g.val():0,a=-Math.PI/2+(y%1)*TAU*(lvl.id==='back'?-1:1);if(y>0){ctx.fillStyle='#8fc8f0';ctx.beginPath();ctx.arc(X+Math.cos(a)*17,Y+Math.sin(a)*17,3.5,0,TAU);ctx.fill()}return}
+  let ic=[];if(g.icons==='start')ic=gs.start.map(s=>({col:s.col,ok:bodies.includes(s.b),moon:s.kind==='moon'}));
+  else if(g.icons==='seven'){const n=worlds().filter(b=>b.bound).slice(0,7);ic=[...Array(7)].map((_,i)=>n[i]?{col:n[i].col,ok:true}:{empty:1})}
+  else{ic=worlds().filter(b=>b.bound).slice(0,5).map(b=>({col:b.col,ok:true}));for(let i=0;i<Math.min(3,gs.lost||0);i++)ic.push({ok:false})}
+  const m=ic.length,rr=m>1?(m>4?17:13):0;ic.forEach((c,i)=>{const a=-Math.PI/2+i/Math.max(1,m)*TAU,x=X+Math.cos(a)*rr,y=Y+Math.sin(a)*rr,s=c.moon?3.2:4.2;
+    if(c.empty){ctx.strokeStyle='rgba(242,234,216,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,s,0,TAU);ctx.stroke()}else if(c.ok){ctx.fillStyle=c.col||'#8fc8f0';ctx.beginPath();ctx.arc(x,y,s,0,TAU);ctx.fill()}
+    else{ctx.strokeStyle='rgba(255,138,122,.95)';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x-4,y-4);ctx.lineTo(x+4,y+4);ctx.moveTo(x+4,y-4);ctx.lineTo(x-4,y+4);ctx.stroke()}})}
 /* ---------- flow ---------- */
 function show(id,on){$(id).classList.toggle('on',on)}
 function buildTitle(){const c=COMMS.find(c=>!solved[c.id]);$('bBegin').innerHTML=c?`${c===COMMS[0]?'Begin':'Continue'}<small>${c.name}</small>`:'Play again<small>One Bell</small>';
@@ -646,10 +781,10 @@ function start(i){ghost=null;
   lvl=typeof i==='object'?i:i<0?SANDBOX:LEVELS[i];lvlI=typeof i==='object'?-2:i;mode='play';wonNow=false;bodies=[];pulses=[];sparks=[];sel=null;aim=null;pred=null;tonic=null;lvState={dt:0,moves:0};simT=0;msgT=0;lastSel=null;show('lab',false);
   cam={x:0,y:0,z:(lvl.zoom||.58)*Math.min(W,H)/390,follow:null};sc={x:0,y:0,vx:0,vy:0,mu:GMS,id:'S'};
   COMM=null;$('tune').classList.remove('on');$('read').style.display='';place=null;
-  lvl.setup();starCentre();accel(bodies);for(const b of bodies)elements(b);guides=lvl.sand?ringMode>0:!!lvl.guides;VIEW=null;if(lvl.comm)commStart();else viewStart();
+  lvl.setup();starCentre();accel(bodies);for(const b of bodies)elements(b);guides=lvl.sand?ringMode>0:!!lvl.guides;VIEW=null;if(lvl.comm)commStart();else viewStart();goalStart();
   tool=Object.keys(lvl.tools)[0];buildTray();
-  $('lvName').textContent=lvl.name;$('lvBrief').textContent=lvl.comm?lvl.tip:lvl.brief;$('progWrap').style.display=lvl.sand||lvl.tour?'none':'';$('prog').style.width='0';$('status').textContent='';
-  show('menu',false);show('won',false);show('top',true);show('bot',true);
+  $('lvName').textContent=lvl.name;$('lvBrief').textContent=lvl.comm?lvl.tip:GOALS[lvl.id]&&!lvl.sand?GOALS[lvl.id].line:lvl.brief;$('progWrap').style.display=lvl.sand||lvl.tour?'none':'';$('prog').style.width='0';$('status').textContent='';
+  show('menu',false);show('won',false);show('top',true);show('bot',true);goalFit();
   if(lvl.sand)say('Drag to throw. Tap empty space to drop a circular orbit.');
 }
 function toMenu(){mode='menu';lvl=null;COMM=null;VIEW=null;place=null;show('shelf',false);show('top',false);show('bot',false);show('won',false);show('menu',true);buildMenu();demo()}
@@ -685,7 +820,7 @@ function buildTray(){const t=$('tray');let h='';const ks=Object.keys(lvl.tools),
     if(u==='tnext'){if(lvl.k<2)start(TOUR[lvl.k+1]);else start(-1);return}if(u==='tmenu'){toMenu();return}
     if(u==='comp'){composer=!composer;kbMsg='';showMore(false);buildTray();if(composer)fitCam();return}if(u==='oct'){compOct=compOct>=1?-1:compOct+1;buildTray();return}
     if(k){tool=k;buildTray()}else if(u==='undo'){const us=bodies.filter(b=>b.user);if(us.length)kill(us[us.length-1],'quiet')}
-    else if(u==='reset')start(lvlI===-2?lvl:lvlI);else if(u==='guides'){ringMode=(ringMode+1)%3;store.set('orrery.rings',ringMode);guides=ringMode>0;buildTray()}else if(u==='fit'){if(lvl.sand){fitCam();if(!bodies.some(b=>b.kind!=='star')){cam.x=0;cam.y=0;cam.z=(lvl.zoom||.58)*Math.min(W,H)/390}}else{if(!cam.follow){cam.x=0;cam.y=0}cam.z=(lvl.zoom||.58)*Math.min(W,H)/390}}
+    else if(u==='reset')start(lvlI===-2?lvl:lvlI);else if(u==='guides'){ringMode=(ringMode+1)%3;store.set('orrery.rings',ringMode);guides=ringMode>0;buildTray()}else if(u==='fit'){if(lvl.sand){fitCam();if(!bodies.some(b=>b.kind!=='star')){cam.x=0;cam.y=0;cam.z=(lvl.zoom||.58)*Math.min(W,H)/390}}else{if(!cam.follow){cam.x=0;cam.y=0}cam.z=(lvl.zoom||.58)*Math.min(W,H)/390;goalFit()}}
     else if(u==='lab'){buildLab();show('lab',true)}else if(u==='slow')burn(sel,1-(lvl.burn||.015));else if(u==='fast')burn(sel,1+(lvl.burn||.015));else if(u==='hint'){msg=HINT[lvl.id]||'';msgT=9;showGhost()}else if(u==='round')roundOff(sel);
     else if(u==='key'){tonic=sel;buildTray()}else if(u==='voice'){const L=[null,...Object.keys(VOICES).filter(v=>!UNLOCK[v]||solved[UNLOCK[v]])],i=L.indexOf(sel.voice||null);sel.voice=L[(i+1)%L.length];sel.sw=false;chime(sel);buildTray()}else if(u==='rm')kill(sel,'quiet');else if(u==='done')sel=null})}
 /* ---------- the Composer: pick a note, the game places the world whose year sounds it ---------- */
@@ -934,7 +1069,7 @@ function buildPrefs(){const nv=store.get('orrery.novib',false);$('prefs').innerH
   $('prefs').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const k=c.dataset.p;if(k==='snd')$('bSnd').onclick();else if(k==='calm'){calm=!calm;store.set('orrery.calm',calm)}else{store.set('orrery.novib',!nv);if(nv)buzz(20)}buildPrefs()})}
 $('bMenu').onclick=toMenu;$('bTour').onclick=()=>{audioInit();show('shelf',false);start(TOUR[0])};$('bSand').onclick=()=>{audioInit();start(-1)};
 $('bSky').onclick=()=>{audioInit();startComm(makeDaily(dayKey()))};
-$('bShelf').onclick=()=>{buildMenu();show('shelf',true)};$('bShelfX').onclick=()=>show('shelf',false);$('bHear').onclick=hearTune;
+$('bShelf').onclick=()=>{buildMenu();show('shelf',true)};$('bShelfX').onclick=()=>show('shelf',false);$('bHear').onclick=()=>{if(module_COMM())hearTune();else if(G0()){audioInit();msg=HINT[lvl.id]||'';msgT=9;showGhost()}};
 $('bBegin').onclick=()=>{audioInit();const c=COMMS.find(c=>!solved[c.id])||COMMS[0];startComm(c)};
 // a finished commission on the shelf opens as it was left, still playing; a new placement starts it afresh
 function visitComm(c,code){try{const d=JSON.parse(atob(String(code).replace(/^ORR1\./,'')));if(!Array.isArray(d.b))return false;startComm(c);bodies=[];lvState.fixed=null;
@@ -956,8 +1091,8 @@ function advance(dt){
   for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.l-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;if(s.l<=0)sparks.splice(i,1)}
 }
 function checkLevel(){if(mode==='play'&&(catT+=1)%30===0)scanCatalogue();
-  if(!lvl||lvl.sand||lvl.tour||mode!=='play')return;if(lvl.comm)return commCheck();if(VIEW){const q=tuneScore(VIEW,CHLOG,simT);lvState.sc=q;$('tMeter').textContent=q.n?`${q.n} of ${q.total} marks heard in the last turn`:'Tap the dial to hear the goal'}const r=lvl.check();$('prog').style.width=(clamp(r.p,0,1)*100).toFixed(1)+'%';
-  $('status').textContent=msgT>0?msg:r.s||'';lvState.dt=0;
+  if(!lvl||lvl.sand||lvl.tour||mode!=='play')return;if(lvl.comm)return commCheck();if(VIEW){lvState.sc=tuneScore(VIEW,CHLOG,simT)}const r=lvl.check();goalTick(r);$('prog').style.width=(clamp(r.p,0,1)*100).toFixed(1)+'%';
+  $('status').textContent=msgT>0?msg:G0()?'':r.s||'';lvState.dt=0;
   if(r.done&&!wonNow){wonNow=true;try{if(navigator.vibrate&&!store.get('orrery.novib',false))navigator.vibrate([20,60,20])}catch(e){}solved[lvl.id]=1;store.set('orrery.solved',solved);[1,1.25,1.5,2,2.5].forEach((m,i)=>bell(293.66*m,.09,3,i*.11));
     const mv=lvState.moves||1;if(!best[lvl.id]||mv<best[lvl.id]){best[lvl.id]=mv;store.set('orrery.best',best)}
     $('wTitle').textContent=lvl.name+' solved';const par=PAR[lvl.id]||1,md=mv<=par?'Gold':mv<=par+2?'Silver':'Bronze';
@@ -1076,7 +1211,7 @@ function draw(dtR){
         if(placed.some(o=>bx.x<o.x+o.w&&o.x<bx.x+bx.w&&bx.y<o.y+o.h&&o.y<bx.y+bx.h))continue;if(bodies.some(b=>{const X2=sx(b.x),Y2=sy(b.y),rr=bpx(b)+6;return X2+rr>bx.x&&X2-rr<bx.x+bx.w&&Y2+rr>bx.y&&Y2-rr<bx.y+bx.h}))continue;placed.push(bx);
         ctx.fillStyle='rgba(7,11,24,.72)';ctx.fillRect(bx.x,bx.y,bx.w,bx.h);ctx.fillStyle=hot?'rgba(226,180,106,1)':'rgba(226,180,106,.75)';ctx.fillText(g.lab,X,Y);break}});
     guideLabels=placed.length}
-  drawStrings();drawComb();drawCommRings();drawMetronome();drawSweep();drawFoci();drawYears();
+  drawStrings();drawComb();drawCommRings();drawGoal(dtR);drawMetronome();drawSweep();drawFoci();drawYears();
   if(lvl&&lvl.atmo)for(const g of bodies){if(g.kind!=='giant')continue;const X=sx(g.x),Y=sy(g.y),r0=g.R*cam.z,r1=(g.R+lvl.atmo.top)*cam.z,hz=ctx.createRadialGradient(X,Y,r0,X,Y,r1);hz.addColorStop(0,'rgba(255,190,120,.32)');hz.addColorStop(.5,'rgba(255,170,110,.1)');hz.addColorStop(1,'rgba(255,160,100,0)');ctx.fillStyle=hz;ctx.beginPath();ctx.arc(X,Y,r1,0,TAU);ctx.fill();
     ctx.strokeStyle='rgba(255,180,110,.5)';ctx.setLineDash([1,3]);ctx.lineWidth=1;ctx.beginPath();ctx.arc(X,Y,r1,0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='rgba(255,190,130,.85)';ctx.font=MONO12;ctx.textAlign='center';ctx.fillText('haze',X,Y+r1+14);
     if(lvl.ring){ctx.strokeStyle='rgba(143,216,168,.55)';ctx.setLineDash([3,5]);ctx.lineWidth=1;ctx.beginPath();ctx.arc(X,Y,lvl.ring*cam.z,0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='rgba(143,216,168,.85)';ctx.fillText('settle inside',X,Y-lvl.ring*cam.z-6)}}
@@ -1121,7 +1256,7 @@ function draw(dtR){
       if(f<.08){ctx.globalAlpha=(1-f/.08)*.9;ctx.strokeStyle=b.col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x1,y,5+f*90,0,TAU);ctx.stroke()}}ctx.globalAlpha=1}}
   drawDial();
   if(place){const X=sx(place.x),Y=sy(place.y),r=place.kind==='moon'?5:9;drawPlanet({ptype:place.ptype||(place.kind==='moon'?'rock':'ocean'),col:place.kind==='moon'?'#b9b0a4':'#5aa6dc',spots:[[1,.3,.4,0],[3,.5,.3,0],[5,.2,.5,0],[2,.4,.3,0],[4,.6,.4,0]],kind:'world',tilt:0,spin:0},X,Y,r,Math.atan2(sc.y-place.y,sc.x-place.x));ctx.strokeStyle=place.step?'#ffd88a':'rgba(242,234,216,.6)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(X,Y,r+7,0,TAU);ctx.stroke()}
-  drawGhost();
+  drawGhost();drawGoalHand();
   if(selPred){const an=selPred.anchor,ox=an?an.x:0,oy=an?an.y:0,p=selPred.pts;ctx.fillStyle=selPred.hit?'rgba(255,138,122,.75)':'rgba(242,234,216,.55)';for(let i=0;i<p.length;i+=4){ctx.globalAlpha=Math.max(.2,1-i/p.length);ctx.fillRect(sx(p[i]+ox)-1,sy(p[i+1]+oy)-1,2,2)}ctx.globalAlpha=1}
   // aim arrow
   if(aim&&tool&&aim.len>6){const an=aim.an,X=sx(aim.x),Y=sy(aim.y),rvx=aim.vx-(an?an.vx:0),rvy=aim.vy-(an?an.vy:0),L=Math.hypot(rvx,rvy)/VK*cam.z,ang=Math.atan2(rvy,rvx),c=aim.snap?'#e2b46a':'#f2ead8';
@@ -1135,7 +1270,7 @@ function readout(){
   if(aim&&tool&&aim.len>12){h=aim.snap?'<b>circular orbit</b>':pred&&pred.hit?'<b style="color:var(--bad)">collision course</b>':pred&&pred.closed?'<b>closed orbit</b>':tool==='probe'?`<b>${Math.hypot(aim.vx-aim.an.vx,aim.vy-aim.an.vy).toFixed(0)}</b> of 40 launch speed`:'open path';if(aim.vc&&tool!=='probe'&&!aim.snap)h+=` · speed <b>${(aim.sp/aim.vc).toFixed(2)}</b> × a circle`;if(ringSnap)h+=` · ring ${ringSnap.lab}`}
   else if(b&&bodies.includes(b)&&b.kind!=='star'){if(b.bound){const f=freqOf(b.T);h=`year <b>${b.T.toFixed(2)}s</b> · e <b>${b.e.toFixed(3)}</b> · <b>${noteName(f)}</b>`;const t=b!==tonic&&tunedTo(b,tonic);if(t)h+=` · ${INTERVAL[t]}`;else if(b===tonic&&guides)h+=' · keynote'}else h='escaping'}
   else if(msgT>0&&lvl&&lvl.sand)h=msg;
-  $('read').innerHTML=h}
+  if(G0()&&$('tune').classList.contains('on'))$('tMeter').innerHTML=h||lvState.gtext||'';else $('read').innerHTML=h}
 
 /* ---------- loop ---------- */
 // slow-phone fallback: if frames run long for a second and a half, drop to 1x pixels, coarser prediction and lighter trails
@@ -1161,7 +1296,7 @@ window.addEventListener('hashchange',()=>openFromHash());
 
 /* test hook: can the slingshot be solved? returns farthest reach for a launch after `wait` seconds at angle `ang` */
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v='+STAMP).catch(()=>{}))}catch(e){}
-window.__orrery={visit:visitComm,scanCatalogue,get found(){return found},CAT,makeDaily,dayKey,skyCode,openSky,COMMS,tuneScore,tuneMarks,forecast,startComm,placeAt(px,py,qx,qy){placeBegin(px,py);placeMove(qx,qy);placeEnd();buildTray()},get place(){return place},get chlog(){return CHLOG},sx,sy,wx,wy,commRings,stepAngle,get cam(){return cam},encode,decode,burn(k){burn(sel,k)},get sel(){return sel},raw(k,x,y,vx,vy){const b=mk(k,x,y,vx,vy,{user:true});accel(bodies);return b.id},get tonic(){return tonic},startId(id){start(LEVELS.findIndex(l=>l.id===id))},preset:loadPreset,levels:LEVELS.map(l=>l.id),start,get bodies(){return bodies},get lvl(){return lvl},get state(){return lvState},adv(t){let r=t;while(r>0){advance(1/60);r-=1/60}checkLevel()},
+window.__orrery={get hand(){return HANDG},get handN(){return HANDN},get goals(){return GOALS},get gs(){return lvState.gs},get handSeen(){return handSeen},foresee,goalTick,visit:visitComm,scanCatalogue,get found(){return found},CAT,makeDaily,dayKey,skyCode,openSky,COMMS,tuneScore,tuneMarks,forecast,startComm,placeAt(px,py,qx,qy){placeBegin(px,py);placeMove(qx,qy);placeEnd();buildTray()},get place(){return place},get chlog(){return CHLOG},sx,sy,wx,wy,commRings,stepAngle,get cam(){return cam},encode,decode,burn(k){burn(sel,k)},get sel(){return sel},raw(k,x,y,vx,vy){const b=mk(k,x,y,vx,vy,{user:true});accel(bodies);return b.id},get tonic(){return tonic},startId(id){start(LEVELS.findIndex(l=>l.id===id))},preset:loadPreset,levels:LEVELS.map(l=>l.id),start,get bodies(){return bodies},get lvl(){return lvl},get state(){return lvState},adv(t){let r=t;while(r>0){advance(1/60);r-=1/60}checkLevel()},
  drop(kind,r,ang,o){const b=circ(kind,r,ang,Object.assign({user:true},o||{}));accel(bodies);return b.id},
  probe(ang,sp){const hm=lvState.home;const b=mk('probe',hm.x+Math.cos(ang)*7,hm.y+Math.sin(ang)*7,hm.vx+Math.cos(ang)*sp,hm.vy+Math.sin(ang)*sp,{user:true});accel(bodies);return b.id},
  set laneAng(v){LANE_ANG=v},get quality(){return LOW?'low':'full'},won(){return wonNow},spellDegree,KEYNAME,keynoteLine,keyboardHTML,iconCanvas,tour(k){start(TOUR[k])},recordEvents,recordFiles,jitter(t,seed){let s=seed||1,r=t;const rn=()=>{s=(s*16807)%2147483647;return s/2147483647};while(r>0){const d=.010+rn()*.012;advance(Math.min(d,r));r-=d}checkLevel()},selBurn(b,k){burn(b,k)},compose,set compOct(v){compOct=v},set quant(v){quant=v},chordName,shareURL,openFromHash,posterCanvas,showGhost,get ghost(){return ghost},renderEvents,stats,VOL,get DRONE(){return DRONE},set expr(v){expr=v},get audio(){return AC},get speed(){return speed},set speed(v){speed=v}};
