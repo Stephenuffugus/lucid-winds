@@ -290,11 +290,20 @@ t('a gust: a breath drawn in at once, then one bed while it blows (two gusts nev
   ok(pans[pans.length - 1] > pans[0], 'the pan travels left to right along the row ' + pans.map((x) => x.toFixed(2)));
   ok(off > 0 && S.gusts.every((g) => g.until <= off), 'off once the gust ends (tick ' + off + ')');
 });
-t('Wind touches a row of seven: three airy lifts at most a tick; a Bent breath turns sour', () => {
+t('Wind touches a row of seven: three airy lifts at most a gust; a Bent breath turns sour', () => {
   const S = night5(); for (let c = 0; c < 7; c++) { const x = newThing(S, 'Bone'); restAt(S, x, cellOf(c, 2), true); }
   const r = run(S, [{ k: 'gust', cell: cellOf(0, 2), dir: 3 }]);
   const lifts = r.orders.filter((o) => o.voice === 'lift');
   ok(S.events.filter((e) => e.t === 'wind').length >= 4 && lifts.length === MAX_LIFTS, 'lifts ' + lifts.length + ' of ' + S.events.filter((e) => e.t === 'wind').length + ' winds');
+  // a Thing that comes onto the line while the gust still blows (a Walker walking in) touches Wind a tick later: three lifts a GUST
+  // at most, not three a tick (a red in the browser on 4 Dec: a seeded Walker walked onto the row 7 ticks into the gust, a fourth lift)
+  const late = newThing(S, 'Walker'); restAt(S, late, cellOf(3, 1), true);
+  let mem = r.mem, more = 0, winds2 = 0;
+  for (let i = 0; i < 20; i++) {
+    if (i === 1) { S.occ[late.cell] = 0; restAt(S, late, cellOf(6, 2), true); } // on the line, where the seventh Bone was blown from
+    const ri = run(S, [], mem); mem = ri.mem; more += ri.orders.filter((o) => o.voice === 'lift').length; winds2 += S.events.filter((e) => e.t === 'wind' && e.id === late.id).length;
+  }
+  ok(winds2 === 1 && more === 0, 'the late Thing touched Wind (' + winds2 + ') with no fourth lift (' + more + ')');
   const sb = plan([{ t: 'bent', tool: 'breath' }], S, S.tick, null).orders;
   ok(sb.length === 2 && sb[0].note - sb[1].note === 1 && sb.every((o) => o.voice === 'sigh'), 'sour: a breathy fall of a semitone ' + JSON.stringify(sb.map((o) => o.note)));
 });

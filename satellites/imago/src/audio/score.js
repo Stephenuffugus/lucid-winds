@@ -281,7 +281,8 @@ export function gustBed(S) {
   return { on: true, gain: GUST.gain, pan: k ? pan / k : 0, n: live.length };
 }
 export const gustOrders = (e) => [{ voice: 'inhale', note: 0, at: 0, dur: GUST.inhale, gain: 0.05, pan: panCell(e.cell) }];
-// a Thing touched by Wind: a small airy lift on its own note (three a tick at most: a gust along a full row is one breath, not seven)
+// a Thing touched by Wind: a small airy lift on its own note (three a GUST at most, and three a tick: a gust along a full row is one
+// breath, not seven; a Thing that walks onto the line while it still blows touches Wind a tick later and is heard by its becoming)
 export const MAX_LIFTS = 3;
 export const liftOrder = (note, pan) => ({ voice: 'lift', note, at: 0, dur: 0.25, gain: 0.035, pan });
 // a Bent breath: its own sour turn, a breathy fall of a semitone (A4 to G#4, out of the mode on purpose)
@@ -388,6 +389,8 @@ export function plan(events, S, tick, mem) {
   // nights five and six: when the clock is wound again (after a wind heard here); the seedlings of each Forwarding Address (their landing note)
   let clockWait = mem && mem.clockWait ? mem.clockWait : 0;
   const seeds = Object.assign({}, mem && mem.seeds ? mem.seeds : {});
+  // night five: lifts heard so far in each gust still blowing (by the gust's id)
+  const gustLifts = Object.assign({}, mem && mem.gustLifts ? mem.gustLifts : {});
   // a Thing whose Time step this tick is heard as a tock or a Creditor's coin: its own becoming note stays silent (the score still moves)
   const tocked = new Set(), credited = new Set();
   for (const e of events || []) { if (e.t === 'tock') for (const id of e.ids || []) tocked.add(id); if (e.t === 'credit') credited.add(e.id); }
@@ -456,7 +459,8 @@ export function plan(events, S, tick, mem) {
     if (e.t === 'gust') { push(gustOrders(e)); return true; }
     if (e.t === 'wind') {
       const t = S && S.things ? S.things[e.id] : null; if (!t) return true;
-      if (lifts++ < MAX_LIFTS) push([liftOrder(midiOf(noteOf(e.id, t.fam)), t.mode === 'rest' ? panCell(t.cell) : panOf(t.x || 0))]);
+      const g = gustLifts[e.gust] || 0;
+      if (lifts < MAX_LIFTS && g < MAX_LIFTS) { lifts++; gustLifts[e.gust] = g + 1; push([liftOrder(midiOf(noteOf(e.id, t.fam)), t.mode === 'rest' ? panCell(t.cell) : panOf(t.x || 0))]); }
       return true;
     }
     if (e.t === 'become' && e.contact === 'Wind') {
@@ -604,5 +608,6 @@ export function plan(events, S, tick, mem) {
   for (const k of Object.keys(reaches)) if (tick - reaches[k] > 600) delete reaches[k];
   // forget Things that are gone so the memory stays small
   if (next && S && S.things) for (const id of Object.keys(next)) if (!S.things[id]) delete next[id];
-  return { orders: out, mem: { notes: next || notes, hands, seq, fingerWait, glassWait, reaches, clockWait, seeds } };
+  if (S && S.gusts) for (const k of Object.keys(gustLifts)) if (!S.gusts.some((g) => String(g.id) === k)) delete gustLifts[k];
+  return { orders: out, mem: { notes: next || notes, hands, seq, fingerWait, glassWait, reaches, clockWait, seeds, gustLifts } };
 }

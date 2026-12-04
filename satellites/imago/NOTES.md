@@ -379,7 +379,8 @@ Nights five and six. Every decision in `src/audio/score.js` (pure, node-tested),
   rain's 0.024), its pan following each gust's head along its cells (a Bent gust's two heads average to its middle). Two gusts at
   once: the same level. Off with a 0.08 s time constant on the first frame with no gust. On the drone bus, so it ducks under knocks.
 - **Wind on a Thing** (`wind`): a `lift`, a breathy band on the Thing's current note with a sine sliding up a step to it, 0.035;
-  three a tick at most (a gust down a full row is one breath, not seven). **Bent breath**: a breathy A4 then G#4, a semitone out of
+  three a gust at most, and three a tick (a gust down a full row is one breath, not seven; until 4 Dec the cap was only per tick,
+  so a Thing walking onto the line while the gust still blew made a fourth lift: the score now remembers each gust's lifts). **Bent breath**: a breathy A4 then G#4, a semitone out of
   the mode on purpose (sour).
 - **Wind's six becomings** (`windBecoming`), each ending on the new Thing's home note: Rolling Spud = a rumble then the Tuber's D3;
   Flying Fish = a glide up into the Fish's A4 ping; Tumbler = three loose wooden knocks then the Walker's D4; Runaway Button = two
