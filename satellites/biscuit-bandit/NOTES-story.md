@@ -140,6 +140,97 @@ The panel shows each resident met with a face and three hearts; a heart that has
    getaway) draws its own icons in `story_ui.gd`; the street's book and prints are used unchanged.
 
 ## The budget (844 x 390, the web build in headless Chrome, everyone on screen: the dog, the cat, the old lady)
+Measured by `test/story-look.mjs` (the engine's own counters, shadow pass, HUD and panel included), on the
+builds of 18:21 to 18:40 (the wider passage). Limit: 150 draw calls, 60,000 triangles.
+| View (from where the player stands) | Draw calls | Triangles |
+|---|---|---|
+| Second one: the opening look, her at her lunch through the front window | 42 | 24,847 |
+| Second five: behind the dog in her garden (cottage, her window, the cat on its wall) | 54 | 53,767 |
+| Sitting by the cat at the foot of its wall | 33 | 43,070 |
+| Her front step: she at the door, the cat on the step | 53 | 49,968 |
+| On the sill, looking into her room | 54 | 51,537 |
+| On the box at her plate (camera at the window) | 55 | 50,228 |
+| Her front path with the lunch, she at the empty plate | 56 | 52,263 |
+| The passage, the worst angle | 57 | 53,212 |
+| The dog's own yard, looking back at the cottage and the wall | 62 | 56,755 |
+| The street's east end, past the planters | 20 | 34,403 |
+Worst: 62 draw calls and 56,755 triangles (the dog's yard, looking back over everything). Of each view the
+dog is 8,905 triangles drawn twice (its own shadow): 17,810. The whole corner is about 17,000 triangles in
+20 meshes (headless count); flowers, ivy, hedge tops and herbs cast no shadow (a "deco" group), her room
+casts none either. If the margin is needed: the dog's shadow as a blob (as the street does) saves 8,900.
+
+## What I saw in the sheet (`sheets/story-her-lunch.png`, opened 18:41 UTC)
+1. Second one (the opening look): she reads at once (lilac cardigan, grey bun, glasses, at her table
+   with the jug of flowers, the dresser, the range). Her lunch on the plate is too small to read from the
+   window: nothing yet says "this is what you are after".
+2. Second five: the cat is small and sits just under the paw-print strip, top right. The guide paw was
+   missing: it hid within 2.4 m of the dog, and the dog starts 2.2 m from it (fixed after this sheet:
+   hides within 1.2 m; reshot only if the box allowed, see below).
+3. Sitting by the cat: from this side the dog's sit reads as lying with its tail flat on the grass (the
+   dog lane's pose); the cat, its "Purr" and the coursed wall with ivy read well.
+4. Her step: she, the cat and the dog read; the cat is small and half behind her legs, and her pat lands
+   in the air above it.
+5. The sill and 6. the plate: her room reads (table, cloth, jug, dresser, range, the door opened inward);
+   the pale sill fills the bottom third of the plate shot, the raised sash's glass reads as a strip of
+   sky, and from the player's camera the dog's own head hides the plate at the moment it takes the lunch.
+7. Away: "Well I never" over her window, her grey head inside; the sandwich shows on both sides of the
+   dog's head but reads as a pale bar, not a sandwich.
+8. The worst angle (the passage, on purpose): the dog's back fills the middle, drainpipes cut the edges;
+   better than before the passage was widened (the camera sat on the dog's rump).
+Everywhere: her room is flat and bright (it casts no shadow, by choice); "1 fps" on the pill is this box.
+
+**Would somebody who has never seen the game understand what to do at second one without a word of
+help? Partly, and no for the whole plan.** The opening look says "an old lady at her lunch" and "a cat on
+a wall"; the panel says "Sit quietly near the cat" and the glowing paw on the grass says where. Nothing
+says WHY the cat matters until it calls her out. What would fix it: in the opening look, let the cat hop
+down, call from her step, and let her come to the door for two seconds (the whole trick shown once,
+wordless), and a close look at the sandwich on her plate first.
+
+## Decisions made alone
+1. **Her room is reached by a box under the window inside** (not by the dog lane's "paws up"): sill
+   (0.95 m) -> step down onto the box (0.5 m) -> the plate is in reach from the box. The lunch's grab
+   point is 8 cm above it, so a dog on the floor (mouth 0.52 m) cannot take it: the box, her chair (when
+   she is out) or, later, paws up. Her table is solid to the dog up to 1.32 m: a dog never stands on it.
+2. **The window of time** is the time she is out of her room: 24 s at the door in turn one, 21 s after.
+   Measured headless: 24.1 s from leaving her room to sitting down again. A driven dog does the job in
+   9.7 s (turn one, from her step to out of the window) and 7.9 s (turn two, round the back, in and out
+   by the flap): about 2.5 times an ideal thumb, so unhurried once and still felt. A best-friend cat
+   keeps her 6 s longer.
+3. **Seen** means: she sees the dog carrying her lunch (at her door, in her room, on the way back), or
+   finds the dog in her room or on her sill when she comes back and the plate is empty. Her eyes are my
+   own rule (`StoryLady.sees`): 70 degrees each side, 11 m, through glass, never through walls; the
+   passage under the window is below her sight line from her chair. Being seen: "Tut tut", the dog's
+   guilty look, the lunch back on the plate 1.2 s later, 14 heat (one paw print), her friendship -1 (not
+   under 1), the cat goes home, the cat cannot call her out again for 15 s, the mission back to "lead".
+4. **She never chases.** The street's person follows and catches; she only tuts and shoos. A shoo hops
+   the dog kindly back out by the way it came (the window, or the flap), with the dog's own hop arc.
+5. **The cat is grey tabby with white socks**, so it reads apart from the ginger dog.
+6. **"A soft bark"** tonight is a bark given sitting or standing still (dog_verbs.gd). A friend cat
+   comes to any bark from up to 15 m; a stranger runs from a bark within 9 m.
+7. **The cat flap is big** (0.58 by 0.62 m) and the hole in the cat's wall is 0.8 by 0.78 m: the dog's
+   head with the lunch in its mouth must pass. The dog's own gap assist (the room's door rule) is aimed
+   each frame at the nearer of the two, so a thumb need not be exact.
+8. **Home is the dog's own yard next door** (kennel, bowl). Carrying her lunch into it, the dog eats it
+   at once. Dropping it anywhere outside her garden also means eating it there. Dropped inside her
+   garden it lies there; after 40 s with the dog away she finds it (it goes back to her plate).
+9. **A day is a round.** Kind acts raise each resident once a day each; the mission comes round 60 s
+   after it was done (real time, kept in the save, so a reload does not skip the wait); "Done for
+   today" shows on the panel meanwhile. `story_next` (bridge) brings it round at once.
+10. **The panel's lines say what to do** ("Sit quietly near the cat", "Walk the cat to her front
+   step", "In by the window. Take her lunch", "Take it home and eat it"), not just the mission's name.
+11. **Her lunch is a big cartoon sandwich** (34 cm), wider than the dog's head, so a player sees it
+   in the dog's mouth from behind; her plate is bigger to match.
+12. **An opening look, once per page load** (`story_intro.gd`, its own camera): about five seconds,
+   her eating her lunch seen through her front window, then the cat in the sun on its wall, then down
+   behind the dog where the chase camera takes over. Any touch, click or key ends it. Never in headless
+   tests. It is the answer to "what is this place about" at second one.
+13. **The first guide is a glowing paw on the grass by the cat's wall** (the street's marker shape):
+   "sit here". Each step moves it (her step, the butt or the flap, the kennel); it hides when the dog
+   is within 1.2 m of it or the lens is near it, and goes when the mission is done for the day.
+14. **No new stamp art outside my folder:** the story's book (lunch, cat_friend, wool, fish, treat, pat,
+   getaway) draws its own icons in `story_ui.gd`; the street's book and prints are used unchanged.
+
+## The budget (844 x 390, the web build in headless Chrome, everyone on screen: the dog, the cat, the old lady)
 Measured by `test/story-look.mjs` (the engine's own counters, shadow pass included, the HUD and the panel
 included). Limit: 150 draw calls, 60,000 triangles.
 | View (from where the player stands) | Draw calls | Triangles |
