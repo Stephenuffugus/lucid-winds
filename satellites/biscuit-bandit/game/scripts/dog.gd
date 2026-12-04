@@ -341,6 +341,7 @@ func _hop_step(dt: float) -> void:
 	if k >= 1.0:
 		hop_t = -1.0
 		body.land(0.5)
+		mood.on_land(0.5)
 		sound.emit("land")
 		was_air = false
 

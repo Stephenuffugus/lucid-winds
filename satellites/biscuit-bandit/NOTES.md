@@ -46,7 +46,8 @@ than 0.5 s: the rule tests press the stick and count frames):
   over (1.3 s), its ear flips inside out; 16 s: lies down; 22 s: asleep. Any touch: up at once;
 - a food home: zoomies, a tight fast loop for 2.4 s, only while the thumb is off the stick;
 - running 1 s or more then stopping: pants (not with food in the mouth);
-- every other hard landing, or the tail-chase fall: one ear inside out until a head shake.
+- the first and then every third hard landing (a hop onto furniture counts), or the tail-chase
+  fall: one ear inside out until a head shake (1.5 s still, or 5 s at most).
 
 **Ears on springs** (`dog_body.gd` `_animate_ears`): two segments per ear, driven by the head's
 own acceleration in the body's frame: they stream back as the dog speeds up, the outside ear

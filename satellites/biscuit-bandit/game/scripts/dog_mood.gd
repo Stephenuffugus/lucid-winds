@@ -142,7 +142,7 @@ func on_person_spoke(pos: Vector3, dog_pos: Vector3) -> void:
 func on_land(strength: float) -> void:
 	if strength >= 0.45:
 		hard_landings += 1
-		if hard_landings % 2 == 1 and flip <= 0.0:
+		if hard_landings % 3 == 1 and flip <= 0.0:
 			_flip_ear()
 
 func _flip_ear() -> void:
