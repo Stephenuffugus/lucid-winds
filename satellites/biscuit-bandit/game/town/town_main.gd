@@ -724,11 +724,11 @@ func view(nm: String) -> Dictionary:
 				places["arch_a"] = [Vector3(fa[0].x, 0, z - hw - 14.0), PI]
 				places["arch_in"] = [Vector3(fa[0].x + signf(fa[3].x - fa[0].x) * 1.5, 0, z), ea]
 				places["arch_mid"] = [Vector3((fa[0].x + fa[3].x) * 0.5, 0, z), ea]
-				places["arch_b"] = [Vector3(fa[3].x, 0, z + 1.2), PI]
+				places["arch_b"] = [Vector3(fa[3].x, 0, z + 3.3), PI]          # in the opening: the camera inside looks out into the street
 				places["arch_back"] = [Vector3(fa[3].x, 0, z + hw + 12.0), 0.0]
 				places["gap_a"] = [Vector3(fg[0].x - 3.2, 0, z - hw - 2.3), -PI * 0.74]
 				places["gap_in"] = [Vector3(fg[0].x + 0.6, 0, z + 1.9), -PI * 0.5]
-				places["gap_b"] = [Vector3(fg[3].x, 0, z + 1.9), PI]
+				places["gap_b"] = [Vector3(fg[3].x, 0, z + 3.2), PI]
 				places["gap_back"] = [Vector3(fg[3].x + 6.5, 0, z + hw + 1.0), PI * 0.62]
 				places["line_a"] = [Vector3(data.road_x(1, data.cut - 1), 0, z - hw - 22.0), PI]
 				places["line_b"] = [Vector3(data.road_x(data.n - 1, data.cut), 0, z + hw + 20.0), 0.0]

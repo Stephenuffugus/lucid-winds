@@ -153,6 +153,25 @@ frames of no-sprint and never stopped. Two bugs this found and fixed: readiness 
 dog turned round (now recomputed every frame), and a let-go block that was already in the skyline was
 never freed (now every plan frees what it can).
 
+### The page re-test after the fix (once through the arch, 320 x 148, build 74a768d20's timing)
+| | Page frames | Worst | p99 | Median | What happened |
+|---|---|---|---|---|---|
+| plain run north (cdb2b3062, for the bar) | 212 | 917 ms | 600 ms | 317 ms | |
+| once through the arch, before the funnel | 81 | 950 ms | 950 ms | 633 ms | |
+| **once through the arch, in the funnel** | 89 | **2,017 ms** | 2,017 ms | 1,083 ms | the dog was **held 20.3 m in, short of the far mouth, waiting** (279 physics frames stopped) when the page's 150 s ran out: 88 slices done, 15 jobs left; never stepped out unbuilt, never two sections outside |
+
+**On this box's page the frame bar is NOT met inside a funnel**: frames there were up to 2.0 s against
+0.6 to 0.9 s outside, because single build slices took up to 1.6 s on the page (a block's finish, when
+its meshes are handed to WebGL) against about 2 ms natively. My reading, not proven: the page waits for
+the software renderer (SwiftShader on 2 shared cores at a load of 7) before it can take a new mesh; a
+phone draws with a real GPU and would not wait like that. **The owner's "worst N ms" pill on his phone
+is the test this box cannot do.** If the phone shows the same: hand a block's meshes to the GPU in
+smaller pieces (one surface a frame), and give the funnel fewer, smaller meshes to build.
+What was done for slow devices since (71f0cc94f): the section ahead counts as ready when the blocks
+within 40 m of its mouth (the two that flank the street she steps into) are whole, and they are built
+first; the rest of its ring streams in as she walks on. At 10 times slower building the arch now takes
+331 to 366 frames (was 670 to 700) and she stops for about 1 s; natively she is never held.
+
 ### Intricate, one block (step 5): the sample homes block and the far land (`?fine=1`)
 The start block (0, 0), where play begins, finished at the dog's eye height (`game/town/town_fine.gd`,
 `town_critters.gd`), as a sample of the detail a neighbourhood is made of. Every front: a painted door
