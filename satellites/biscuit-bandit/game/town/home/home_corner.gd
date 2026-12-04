@@ -26,7 +26,7 @@ func _ground() -> void:
 ## In HOME the corner's flowers and leaves (its "deco" meshes, no shadow already) are not drawn from
 ## further than DECO_FAR: from the far end of the street they are specks (the budget, the book's 2.3).
 ## Only this instance's drawing is set; the corner's file and its own scene are as they are.
-const DECO_FAR := 30.0
+const DECO_FAR := 18.0
 func _ready() -> void:
 	super()
 	for mi in baked:
