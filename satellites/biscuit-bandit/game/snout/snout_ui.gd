@@ -82,11 +82,14 @@ func _layout() -> void:
 	if h > w:
 		btn_c = Vector2(w - 180, h - 382)
 		btn_r = 42.0
+	elif h >= 340.0:
+		# phones in landscape (360 to 430 high): top right, over the sky, clear of the play
+		btn_c = Vector2(w - 196, h - 292)
+		btn_r = 44.0
 	else:
-		# left of Run and Jump, clear of every dog-lane button at any phone height
-		# (the Turn button shares this spot, but it never shows in the garden)
+		# short screens: left of Run and Jump, the only free place
 		btn_c = Vector2(w - 310, h - 146)
-		btn_r = 42.0
+		btn_r = 40.0
 	btn_c *= u
 	btn_r *= u
 

@@ -87,9 +87,10 @@ try {
   // 7. the dig, and the bone it finds
   if (want('dig')) {
     const b = L.bone, at = [b[0] - 0.5, 0.02, b[2]];
-    await dbg({ dog: at, yaw: yawTo(at, b), cam_yaw: yawTo(at, b) + 0.9, cam_pitch: -0.15 });
+    await dbg({ dog: at, yaw: yawTo(at, b), cam_yaw: yawTo(at, b) + 1.45, cam_pitch: -0.3, no_hint: true });
     await frames(page, 3);
     await th.tap('grab');
+    await frames(page, 1);
     await frames(page, 1);
     await shoot('dig');
     await frames(page, 8);
@@ -98,7 +99,7 @@ try {
   // 8. the glove at the gate: the owner and the thank you
   if (want('gate')) {
     const g = L.gate, at = [g[0] - 0.75, 0.02, g[2]];
-    await dbg({ dog: at, yaw: -Math.PI / 2, give: 'glove', cam_yaw: -Math.PI / 2 + 0.7, cam_pitch: 0.05 });
+    await dbg({ dog: at, yaw: -Math.PI / 2, give: 'glove', cam_yaw: -Math.PI / 2 + 0.55, cam_pitch: 0.1, no_hint: true });
     await frames(page, 4);
     await th.tap('grab');
     for (let i = 0; i < 80; i++) { const s = await q(page, 'state'); if (s.say) break; await frames(page, 2); }

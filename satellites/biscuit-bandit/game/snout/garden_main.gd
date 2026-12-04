@@ -114,7 +114,7 @@ func _ready() -> void:
 	cam.room = garden
 	add_child(cam)
 	# the first frame: behind the dog's shoulder, the lawn, the basket and the line ahead
-	cam.cam_yaw = garden.START_YAW + 0.12
+	cam.cam_yaw = garden.START_YAW + 0.18
 	cam.user_pitch = -0.12
 	cam.idle_t = -1.0
 	cam.snap()
@@ -238,6 +238,8 @@ func _make_person() -> void:
 	arm.add_child(person_hand)
 	Mk.sphere(person_hand, 0.045, Vector3.ZERO, skin)
 	Mk.merge_pivots(person)
+	for mi in person.find_children("*", "MeshInstance3D", true, false):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	person.visible = false
 
 func _make_ribbons() -> void:
@@ -310,7 +312,7 @@ func _make_dirt() -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.emitting = false
 	p.one_shot = true
-	p.amount = 18
+	p.amount = 26
 	p.lifetime = 0.7
 	p.explosiveness = 0.6
 	p.direction = Vector3(0, 1, 0.6)
@@ -319,11 +321,11 @@ func _make_dirt() -> CPUParticles3D:
 	p.initial_velocity_max = 2.0
 	p.gravity = Vector3(0, -9.0, 0)
 	var sm := SphereMesh.new()
-	sm.radius = 0.025
-	sm.height = 0.05
+	sm.radius = 0.04
+	sm.height = 0.08
 	sm.radial_segments = 5
 	sm.rings = 3
-	sm.material = Mk.mat(Color(0.36, 0.25, 0.17))
+	sm.material = Mk.mat(Color(0.3, 0.2, 0.13))
 	p.mesh = sm
 	add_child(p)
 	return p
@@ -732,7 +734,7 @@ func _process(dt: float) -> void:
 		a = maxf(a, pin.get(k, 0.0) * 0.75)
 		scent.vis[k] = a
 		var s: float = strength.get(k, 0.0)
-		scent.bright[k] = 0.35 + 0.9 * s
+		scent.bright[k] = 0.35 + 0.9 * s if not (k == "food" and tease > 0.0 and scam.e < 0.5) else 0.9
 	scent.apply(dt)
 	if first_ribbon_t < 0.0:
 		for k in scent.vis:
