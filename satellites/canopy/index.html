@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>&#8203;</title>
+<meta name="description" content="One flowering plant under one lamp. Cut, tie and pluck it into the shape each order asks for, then let it bloom.">
+<meta name="theme-color" content="#0B1426">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest?v=20261204a">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261204a">
+<link rel="icon" href="./icon-192.png?v=20261204a">
+<style>
+/* One flowering plant on a greenhouse bench at night. Night blue glass, one warm
+   lamp, plain oval leaves, bell flowers in coral and gold; order cards and the
+   plates are botanical paper. See STYLE.md. */
+:root{
+  --night:#0A1224; --night2:#0F1B33; --glass:#16264A; --line:#2A3F6B;
+  --lamp:#FFD27A; --lamp2:#FFB347; --leaf:#5C9E55; --coral:#EE7563; --gold:#E7B24C;
+  --paper:#F1E8D2; --paper2:#E7DBBE; --ink:#2B2A26; --ink2:#5D574A; --cream:#EFE6D2; --dim:#97A0B8;
+  --safeT:env(safe-area-inset-top,0px); --safeB:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--night);color:var(--cream);overflow:hidden;
+  font-family:ui-serif,Georgia,"Iowan Old Style","Times New Roman",serif;
+  overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font-family:inherit;color:inherit}
+#app{position:fixed;inset:0}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+/* the order card: paper, hairline frame, always on screen */
+#card{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--safeT) + 8px);
+  width:min(520px,calc(100% - 16px));background:var(--paper);color:var(--ink);border-radius:6px;
+  padding:8px 10px 9px 62px;box-shadow:0 6px 18px rgba(0,0,0,.45);min-height:96px;z-index:4}
+#card::after{content:"";position:absolute;inset:4px;border:1px solid rgba(43,42,38,.55);border-radius:3px;pointer-events:none}
+#menuBtn{position:absolute;left:7px;top:7px;width:48px;height:48px;border:0;background:transparent;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2}
+#menuBtn:active{background:rgba(43,42,38,.1)}
+#orderName{font-weight:700;font-size:17px;letter-spacing:.01em;line-height:1.2;padding-top:2px}
+#orderAsk{font-size:14px;color:var(--ink2);line-height:1.25;margin-top:1px}
+#forecast{font-size:15px;line-height:1.25;margin-top:5px;display:flex;align-items:center;gap:6px;min-height:20px}
+#forecast .mark{display:inline-flex;width:18px;height:18px;border-radius:9px;border:1.5px solid var(--ink2);
+  align-items:center;justify-content:center;font-size:12px;flex:0 0 auto;line-height:1}
+#forecast.win .mark{background:#3F6B3A;border-color:#3F6B3A;color:var(--paper)}
+#forecast .lbl{color:var(--ink2);font-size:12px;letter-spacing:.06em;text-transform:uppercase;flex:0 0 auto}
+#fcLine{min-height:2.5em}
+#daylight{position:relative;height:6px;border-radius:3px;background:#D9CBA8;margin-top:7px;overflow:hidden}
+#daylight i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#E7B24C,#C9743F);border-radius:3px}
+
+/* the bar: three tools, then the controls */
+#bar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--safeB) + 8px);
+  width:min(520px,calc(100% - 16px));z-index:4;display:flex;flex-direction:column;gap:7px}
+.row{display:flex;gap:7px}
+.tool,.ctl{flex:1 1 0;min-height:54px;border-radius:12px;border:1.5px solid rgba(255,210,122,.25);
+  background:rgba(15,27,51,.86);display:flex;align-items:center;justify-content:center;gap:7px;
+  font-size:15px;letter-spacing:.02em;cursor:pointer;position:relative;padding:0 6px;touch-action:manipulation}
+.tool svg,.ctl svg{width:26px;height:26px;flex:0 0 auto}
+.tool[aria-pressed="true"]{background:var(--paper);color:var(--ink);border-color:var(--lamp)}
+.tool[aria-pressed="true"]::after{content:"";position:absolute;left:18%;right:18%;bottom:5px;height:3px;border-radius:2px;background:var(--ink)}
+.tool:disabled,.ctl:disabled{opacity:.38;cursor:default}
+.ctl.primary{background:var(--lamp);color:#2A1E08;border-color:var(--lamp);font-weight:700}
+.ctl.wide{flex:1.5 1 0}
+.glow{animation:glow 1.6s ease-in-out infinite}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(255,210,122,.0)}50%{box-shadow:0 0 0 6px rgba(255,210,122,.35)}}
+.count{font-size:12px;opacity:.85;margin-left:-2px}
+
+/* the callout lifted above the finger */
+#callout{position:absolute;z-index:6;pointer-events:none;display:none;background:var(--paper);color:var(--ink);
+  border-radius:10px;padding:6px;box-shadow:0 8px 20px rgba(0,0,0,.5);width:150px}
+#callout canvas{display:block;width:138px;height:96px;border-radius:6px;background:#0F1B33}
+#callout div{font-size:13px;line-height:1.2;margin-top:5px;text-align:center}
+#hand{position:absolute;z-index:5;width:54px;height:54px;pointer-events:none;display:none;transform-origin:41% 9%;
+  filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+
+/* screens over the bench: menu, bloom result, plate, shelf */
+.screen{position:absolute;inset:0;z-index:10;display:none;overflow:auto;-webkit-overflow-scrolling:touch;
+  background:#080E1E;padding:calc(var(--safeT) + 14px) 14px calc(var(--safeB) + 18px)}
+.screen.on{display:block}
+.inner{max-width:520px;margin:0 auto}
+.title{font-size:34px;letter-spacing:.22em;text-align:center;color:var(--lamp);margin:8px 0 0;font-weight:400}
+.dev{text-align:center;font-size:12px;color:var(--dim);letter-spacing:.08em;margin:4px 0 14px}
+.h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:16px 2px 8px}
+.pcard{background:var(--paper);color:var(--ink);border-radius:6px;padding:12px 14px;margin:0 0 9px;position:relative;
+  width:100%;text-align:left;border:0;cursor:pointer;display:block;min-height:56px}
+.pcard::after{content:"";position:absolute;inset:4px;border:1px solid rgba(43,42,38,.5);border-radius:3px;pointer-events:none}
+.pcard b{font-size:17px}
+.pcard .s{display:block;font-size:14px;color:var(--ink2);margin-top:2px}
+.pcard .tag{position:absolute;right:14px;top:12px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#3F6B3A}
+.pcard[aria-pressed="true"]{outline:3px solid var(--lamp);outline-offset:2px}
+.pcard[aria-pressed="true"] b::before{content:"\25B8 "}
+.seedrow{display:flex;gap:8px}
+.seedrow .pcard{flex:1 1 0;padding:10px 9px;min-height:112px;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start}
+.seedrow .pcard b{font-size:15px}
+.seedrow .pcard .s{font-size:12.5px;line-height:1.3}
+.btn{min-height:52px;border-radius:12px;border:1.5px solid rgba(255,210,122,.35);background:rgba(22,38,74,.9);
+  font-size:16px;padding:0 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.btn.primary{background:var(--lamp);color:#2A1E08;border-color:var(--lamp);font-weight:700}
+.btns{display:flex;gap:8px;margin-top:12px}
+.btns .btn{flex:1 1 0}
+.small{font-size:13px;color:var(--dim)}
+a.btn{text-decoration:none;color:var(--cream)}
+#plateCanvas{display:block;width:100%;max-width:420px;margin:0 auto;border-radius:3px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#shelfGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+#shelfGrid button{border:0;padding:0;background:var(--paper);border-radius:3px;cursor:pointer;min-height:48px;aspect-ratio:3/4;overflow:hidden}
+#shelfGrid img{width:100%;height:100%;object-fit:cover;display:block}
+#result{position:absolute;left:50%;transform:translateX(-50%);z-index:7;display:none;
+  width:min(520px,calc(100% - 16px));bottom:calc(var(--safeB) + 8px)}
+#result.on{display:block}
+#resultCard{background:var(--paper);color:var(--ink);border-radius:6px;padding:12px 14px;position:relative}
+#resultCard::after{content:"";position:absolute;inset:4px;border:1px solid rgba(43,42,38,.5);border-radius:3px;pointer-events:none}
+#resultCard .big{font-size:20px;font-weight:700}
+#resultCard .line{font-size:15px;margin-top:3px}
+@media (prefers-reduced-motion:reduce){.glow{animation:none;box-shadow:0 0 0 4px rgba(255,210,122,.35)}}
+body.still .glow{animation:none;box-shadow:0 0 0 4px rgba(255,210,122,.35)}
+@media (max-width:389px){
+  .row{gap:6px} #bar{gap:6px}
+  .ctl{font-size:14px;padding:0 4px;gap:5px}
+  #bUndo svg,#bBloom svg{display:none}
+  .tool{font-size:14px;gap:5px}
+  #card{padding-left:56px}
+  #orderName{font-size:16px}
+}
+@media (max-height:700px){
+  #card{min-height:88px;padding-top:6px;padding-bottom:7px}
+  #orderAsk{font-size:13px}
+  .tool,.ctl{min-height:50px}
+  #bar{gap:6px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="stage" aria-label="The plant under the lamp"></canvas>
+
+  <div id="card" role="status">
+    <button id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#2B2A26" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div id="orderName"></div>
+    <div id="orderAsk"></div>
+    <div id="forecast"><span class="mark" aria-hidden="true"></span><span class="lbl">If it bloomed now</span></div>
+    <div id="fcLine" style="font-size:14.5px;line-height:1.25;margin-top:1px"></div>
+    <div id="daylight" aria-label="Daylight left"><i></i></div>
+  </div>
+
+  <div id="bar">
+    <div class="row">
+      <button class="tool" id="tCut" data-tool="cut" aria-pressed="false">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="24" r="4.2"/><circle cx="23" cy="24" r="4.2"/><path d="M11.6 21 22 5M20.4 21 10 5"/></svg>
+        <span>Cut</span></button>
+      <button class="tool" id="tTie" data-tool="tie" aria-pressed="false">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 26C10 14 14 10 26 6"/><path d="M12 17c-4-3-6 2-2 4 3 1.5 6-1 6-4 0-3-4-3-4 0"/></svg>
+        <span>Tie <span class="count" id="tieCount"></span></span></button>
+      <button class="tool" id="tPluck" data-tool="pluck" aria-pressed="false">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 27C7 15 15 8 27 6c-1 12-8 20-20 21z"/><path d="M8 24 21 11"/></svg>
+        <span>Pluck</span></button>
+    </div>
+    <div class="row">
+      <button class="ctl" id="bUndo" aria-label="Undo the last planned step">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 9 5 15l6 6"/><path d="M5 15h13a7 7 0 0 1 0 14h-4"/></svg>
+        <span>Undo</span></button>
+      <button class="ctl wide primary" id="bPlay"><svg id="playIcon" viewBox="0 0 32 32"><path d="M10 6v20l17-10z" fill="currentColor"/></svg><span id="playLabel">Resume</span></button>
+      <button class="ctl" id="bSpeed" aria-label="Speed"><span id="speedLabel">1x</span></button>
+      <button class="ctl" id="bBloom">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3v6"/><path d="M9 21c0-7 3-12 7-12s7 5 7 12l3 4H6z"/><path d="M14 25a2 2 0 0 0 4 0"/></svg>
+        <span>Bloom</span></button>
+    </div>
+  </div>
+
+  <div id="callout"><canvas id="loupe" width="276" height="192"></canvas><div id="calloutText"></div></div>
+  <svg id="hand" viewBox="0 0 64 64"><path d="M26 6c3 0 5 2 5 5v17l2-1c3-1 5 0 6 2l1 2 2-1c3-1 5 1 5 3l1 2c2-1 5 0 5 3v12c0 8-6 13-14 13h-6c-5 0-8-2-11-6L12 42c-2-3-1-6 2-7 2-1 4 0 6 2l1 2V11c0-3 2-5 5-5z" fill="#F4ECDC" stroke="#2B2A26" stroke-width="2.2" stroke-linejoin="round"/><path d="M31 30v8M38 32v7M45 35v6" stroke="#2B2A26" stroke-width="1.6" stroke-linecap="round"/></svg>
+
+  <div id="result"><div id="resultCard"><div class="big" id="rBig"></div><div class="line" id="rLine"></div>
+    <div class="btns"><button class="btn primary" id="rPlate">See the plate</button></div></div></div>
+
+  <div class="screen" id="menu"><div class="inner">
+    <h1 class="title" id="titleText"></h1>
+    <div class="dev" id="devLine"></div>
+    <div class="h2">Orders</div>
+    <div id="orderList"></div>
+    <div class="h2">Seed</div>
+    <div class="seedrow" id="seedList"></div>
+    <div class="btns"><button class="btn primary" id="mStart">Start this order</button></div>
+    <div class="btns"><button class="btn" id="mBack">Back to the plant</button><button class="btn" id="mShelf">Plates</button></div>
+    <div class="h2">Settings</div>
+    <div class="btns"><button class="btn" id="mSound" aria-pressed="true">Sound on</button><button class="btn" id="mStill" aria-pressed="false">Motion on</button></div>
+    <div class="btns"><a class="btn" href="privacy.html?v=20261204a">Privacy</a></div>
+    <p class="small" style="text-align:center;margin-top:14px">Sky Wolf Studio</p>
+  </div></div>
+
+  <div class="screen" id="plateScreen"><div class="inner">
+    <canvas id="plateCanvas" width="720" height="960"></canvas>
+    <div class="btns"><button class="btn primary" id="pNext">Next order</button><button class="btn" id="pShelf">Plates</button></div>
+  </div></div>
+
+  <div class="screen" id="shelf"><div class="inner">
+    <div class="h2" style="text-align:center">Plates</div>
+    <div id="shelfGrid"></div>
+    <p class="small" id="shelfEmpty" style="text-align:center;display:none">No plates yet. Every bloom leaves one here.</p>
+    <div class="btns"><button class="btn" id="sBack">Back</button></div>
+  </div></div>
+</div>
+<script src="sim.js?v=20261204a"></script>
+<script>
+(function () {
+'use strict';
+/* ===== CONTENT ===== */
+var GAME_TITLE = 'CANOPY';            // the ONLY place the title is written (the name is not cleared)
+var VERSION = '0.1';
+var SHOW_DEV_LINE = true;             // the quiet "In development" line; false hides it everywhere
+var KEY = 'canopy_v1', PLATE_KEY = 'canopy_plate_';
+var STEP_MS = 500;                    // one step at normal speed
+var S = window.CanopySim;
+var FIRST_TOOL = { windowsill: 'cut', specimen: 'pluck', even: 'cut' };
+var HINT_TEXT = { cut: 'Cut this tip. The buds below it wake.', tie: 'Drag to bend this branch', leaf: 'Pluck this leaf. More light gets past.', shoot: 'Pluck this side shoot' };
+document.title = GAME_TITLE;
+
+/* ===== SAVING ===== */
+var Store = {
+  d: null,
+  fresh: function () {
+    return { v: 1, settings: { mute: false, still: false }, cur: null, done: {}, plates: [], nextId: 1,
+             pick: { order: 'windowsill', variety: 'emberbell' }, seedN: 1 };
+  },
+  load: function () {
+    var d = null;
+    try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) { d = null; }
+    this.d = (d && d.v === 1) ? d : this.fresh();
+  },
+  save: function () { try { localStorage.setItem(KEY, JSON.stringify(this.d)); } catch (e) {} },
+  putPlate: function (id, url) { try { localStorage.setItem(PLATE_KEY + id, url); } catch (e) {} },
+  getPlate: function (id) { try { return localStorage.getItem(PLATE_KEY + id); } catch (e) { return null; } }
+};
+
+/* ===== SOUND (filled in by the feel pass) ===== */
+/* ===== SOUND: synthesized; nothing exists before the first touch ===== */
+var AU = (function () {
+  var ac = null, master = null, muted = false;
+  function voices(c, out) {
+    function noise(dur) {
+      var n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0), s = 22222;
+      for (var i = 0; i < n; i++) { s = (s * 16807) % 2147483647; d[i] = (s / 2147483647) * 2 - 1; }
+      var src = c.createBufferSource(); src.buffer = b; return src;
+    }
+    function env(g, t, a, peak, dec) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); }
+    return {
+      // dry snip: two short bright scrapes, the second closing
+      snip: function (t) {
+        [0, 0.045].forEach(function (o, i) {
+          var src = noise(0.05), hp = c.createBiquadFilter(), g = c.createGain();
+          hp.type = 'bandpass'; hp.frequency.value = i ? 5200 : 4200; hp.Q.value = 2.2;
+          env(g, t + o, 0.002, i ? 0.7 : 0.45, 0.035);
+          src.connect(hp); hp.connect(g); g.connect(out); src.start(t + o); src.stop(t + o + 0.06);
+        });
+      },
+      // a soft click for a tie: a small wooden knock
+      click: function (t) {
+        var o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(820, t); o.frequency.exponentialRampToValueAtTime(240, t + 0.05);
+        env(g, t, 0.002, 0.28, 0.07); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.1);
+        var src = noise(0.02), lp = c.createBiquadFilter(), g2 = c.createGain();
+        lp.type = 'lowpass'; lp.frequency.value = 1800; env(g2, t, 0.001, 0.12, 0.015);
+        src.connect(lp); lp.connect(g2); g2.connect(out); src.start(t); src.stop(t + 0.03);
+      },
+      // a pluck: a small soft pop
+      pluck: function (t) {
+        var o = c.createOscillator(), g = c.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(540, t); o.frequency.exponentialRampToValueAtTime(300, t + 0.06);
+        env(g, t, 0.003, 0.2, 0.08); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.12);
+      },
+      // one chord at harvest: warm and open if the order is filled, quieter and suspended if not
+      chord: function (t, won) {
+        var notes = won ? [261.63, 329.63, 392.0, 587.33] : [220.0, 293.66, 329.63, 493.88];
+        notes.forEach(function (f, i) {
+          [1, 2].forEach(function (h) {
+            var o = c.createOscillator(), g = c.createGain();
+            o.type = h === 1 ? 'triangle' : 'sine'; o.frequency.value = f * h; o.detune.value = (i - 1.5) * 3;
+            var pk = (won ? 0.11 : 0.08) / h;
+            g.gain.setValueAtTime(0.0001, t + i * 0.06); g.gain.linearRampToValueAtTime(pk, t + i * 0.06 + 0.04);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.06 + 2.6);
+            o.connect(g); g.connect(out); o.start(t + i * 0.06); o.stop(t + i * 0.06 + 2.7);
+          });
+        });
+      }
+    };
+  }
+  var V = null;
+  function unlock() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    try {
+      ac = new AC();
+      var comp = ac.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 4;
+      master = ac.createGain(); master.gain.value = muted ? 0 : 0.8;
+      master.connect(comp); comp.connect(ac.destination);
+      V = voices(ac, master);
+    } catch (e) { ac = null; }
+  }
+  function play(name, arg) { if (!ac || !V || muted) return; try { V[name](ac.currentTime + 0.01, arg); } catch (e) {} }
+  return {
+    unlock: unlock,
+    setMute: function (m) { muted = !!m; if (master) master.gain.value = muted ? 0 : 0.8; },
+    snip: function () { play('snip'); }, click: function () { play('click'); }, pluck: function () { play('pluck'); },
+    chord: function (won) { play('chord', won); }, bell: function () {},
+    voices: voices,                         // for the offline test
+    started: function () { return !!ac; }
+  };
+})();
+
+
+/* ===== GAME STATE ===== */
+var G = {
+  real: null, staged: [], preview: null, view: null, ver: 0,
+  tool: null, running: false, speed: 1, acc: 0, started: false,
+  phase: 'grow',             // grow | preview | bloom | result
+  fc: null, fcVer: -1, L: null, Lver: -1, Lreal: null, LrealVer: -1, load: null, loadVer: -1,
+  drag: null, pickT: null, hint: 0, bloom: null, touched: false
+};
+var $ = function (id) { return document.getElementById(id); };
+var cv = $('stage'), ctx = cv.getContext('2d');
+var V = { W: 0, H: 0, dpr: 1, k: 3, ox: 0, oy: 0, top: 0, bottom: 0 };
+function sx(x) { return V.ox + x * V.k; }
+function sy(y) { return V.oy - y * V.k; }
+function wx(px) { return (px - V.ox) / V.k; }
+function wy(py) { return (V.oy - py) / V.k; }
+function still() { return Store.d.settings.still || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+
+function rebuild() {
+  if (G.staged.length || G.drag && G.drag.act) {
+    var p = S.clone(G.real);
+    for (var i = 0; i < G.staged.length; i++) S.apply(p, G.staged[i], true);
+    if (G.drag && G.drag.act) S.apply(p, G.drag.act, true);
+    G.preview = p;
+  } else G.preview = null;
+  G.view = G.preview || G.real;
+  G.ver++;
+}
+function lightOf() { if (G.Lver !== G.ver) { G.L = S.light(G.view); G.Lver = G.ver; } return G.L; }
+function lightReal() { if (G.LrealVer !== G.ver) { G.Lreal = S.light(G.real); G.LrealVer = G.ver; } return G.Lreal; }
+function forecastNow() { if (G.fcVer !== G.ver) { G.fc = S.forecast(G.view); G.fcVer = G.ver; } return G.fc; }
+
+function startOrder(order, variety, seed) {
+  G.real = S.newPlant(variety, order, seed);
+  G.staged = []; G.drag = null; G.pickT = null;
+  G.tool = FIRST_TOOL[order]; G.running = false; G.started = false; G.acc = 0;
+  G.phase = 'grow'; G.bloom = null; G.hint = 1;
+  rebuild(); syncUI(); persist();
+}
+function persist() {
+  if (!G.real) return;
+  Store.d.cur = (G.phase === 'grow' || G.phase === 'preview')
+    ? { save: S.toSave(G.real), staged: G.staged.slice(), started: G.started, speed: G.speed, hint: G.hint }
+    : null;
+  Store.save();
+}
+function restore() {
+  var c = Store.d.cur;
+  if (!c || !c.save) return false;
+  try {
+    G.real = S.replay(c.save);
+    G.staged = (c.staged || []).slice();
+    G.started = !!c.started; G.speed = c.speed === 3 ? 3 : 1; G.hint = c.hint || 0;
+    G.tool = null; G.running = false; G.phase = 'grow';
+    rebuild();
+    // a staged list that no longer fits (it always should) is dropped, never half applied
+    if (G.staged.length && !G.preview) G.staged = [];
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ===== ACTIONS ===== */
+function selectTool(t) {
+  if (G.phase !== 'grow') return;
+  touchFirst();
+  if (G.tool === t) { G.tool = null; }
+  else { G.tool = t; G.running = false; }
+  G.pickT = null; hideCallout();
+  syncUI();
+}
+function stage(act) {
+  if (!S.valid(G.view, act)) return false;
+  G.staged.push(act); rebuild();
+  if (act.t === 'cut') AU.snip(); else if (act.t === 'tie') AU.click(); else AU.pluck();
+  haptic(act.t === 'cut' ? 18 : 10);
+  if (G.hint === 1) G.hint = 2;
+  syncUI(); persist();
+  return true;
+}
+function undo() {
+  if (!G.staged.length) return;
+  G.staged.pop(); rebuild(); syncUI(); persist();
+}
+function commit() {
+  if (!G.staged.length) return;
+  for (var i = 0; i < G.staged.length; i++) S.apply(G.real, G.staged[i]);
+  G.staged = []; rebuild();
+}
+function playPressed() {
+  touchFirst();
+  if (G.phase !== 'grow') return;
+  if (G.running) { G.running = false; syncUI(); persist(); return; }
+  commit();
+  G.tool = null; G.running = true; G.started = true; G.acc = STEP_MS * 0.6;  // the first step lands quickly
+  if (G.hint === 2 || G.hint === 1) G.hint = 3;
+  hideCallout(); syncUI(); persist();
+}
+function speedPressed() { touchFirst(); G.speed = G.speed === 1 ? 3 : 1; syncUI(); persist(); }
+function haptic(ms) { try { if (!still() && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+function touchFirst() { if (!G.touched) { G.touched = true; AU.unlock(); } }
+
+/* ===== THE LOOP ===== */
+var lastT = 0, saveTick = 0;
+function frame(t) {
+  var dt = lastT ? Math.min(250, t - lastT) : 16; lastT = t;
+  if (G.phase === 'grow' && G.running) {
+    G.acc += dt * G.speed;
+    var n = 0;
+    while (G.acc >= STEP_MS && n < 8) {
+      G.acc -= STEP_MS; n++;
+      if (G.real.step >= G.real.budget) { G.running = false; openPreview(true); break; }
+      S.step(G.real); rebuild();
+      if (++saveTick % 10 === 0) persist();
+      if (G.real.step >= G.real.budget) { G.running = false; openPreview(true); break; }
+    }
+    if (n) syncCard();
+  }
+  if (G.phase === 'bloom') bloomTick(dt);
+  draw(t);
+  requestAnimationFrame(frame);
+}
+/* ===== DRAWING (reads state, never changes it, never uses the sim's random numbers) ===== */
+var bg = document.createElement('canvas'), bgx = bg.getContext('2d');
+function hash(n) { n = (n ^ 61) ^ (n >>> 16); n = n + (n << 3); n = n ^ (n >>> 4); n = Math.imul(n, 0x27d4eb2d); return ((n ^ (n >>> 15)) >>> 0) / 4294967296; }
+
+/* A slow device (frames that keep running long while the plant grows) drops to one pixel per point. */
+var DPR_CAP = 2, slowMs = 0;
+function frameCost(dt) {
+  if (DPR_CAP === 1 || !G.running) return;
+  slowMs = dt > 45 ? slowMs + dt : Math.max(0, slowMs - dt);
+  if (slowMs > 2500) { DPR_CAP = 1; layout(); }
+}
+function layout() {
+  V.dpr = Math.min(DPR_CAP, window.devicePixelRatio || 1);
+  V.W = window.innerWidth; V.H = window.innerHeight;
+  cv.width = Math.round(V.W * V.dpr); cv.height = Math.round(V.H * V.dpr);
+  var cr = $('card').getBoundingClientRect(), br = $('bar').getBoundingClientRect();
+  V.top = cr.bottom + 2; V.bottom = br.top - 4;
+  V.k = camTarget(); V.bgK = 0;
+  camApply();
+}
+/* The camera frames the plant and the order's line, and widens as the plant
+   grows, so a young plant is big enough to touch and a grown one still fits. */
+function camTarget() {
+  var st = G.view || G.real, top = 40, minX = 50, maxX = 50, i;
+  if (st) {
+    top = Math.max(top, S.tallestPoint(st));
+    for (i = 0; i < st.nodes.length; i++) if (!st.nodes[i].dead) { minX = Math.min(minX, st.nodes[i].x); maxX = Math.max(maxX, st.nodes[i].x); }
+    var o = S.ORDERS[st.order]; if (o.maxH) top = Math.max(top, o.maxH);
+    if (G.phase === 'preview' || G.phase === 'bloom' || G.phase === 'result') {
+      var f = G.bloom ? G.bloom.res : forecastNow();
+      for (i = 0; i < f.blooms.length; i++) top = Math.max(top, f.blooms[i].y + 8);
+    }
+  }
+  var spanY = Math.max(118, Math.min(184, top + 52));
+  var half = Math.max(44, 50 - minX + 8, maxX - 50 + 8);
+  return Math.max(1, Math.min((V.W - 8) / (2 * half), (V.bottom - V.top) / spanY));
+}
+function camApply() {
+  V.ox = V.W / 2 - 50 * V.k; V.oy = V.bottom - 25 * V.k;
+  if (!V.bgK || Math.abs(V.k - V.bgK) / V.k > 0.004) { paintBackground(); V.bgK = V.k; }
+}
+function camStep(dt) {
+  var t = camTarget();
+  if (Math.abs(t - V.k) < 0.0005) return;
+  V.k += (t - V.k) * (still() ? 1 : Math.min(1, dt / 450));
+  camApply();
+}
+
+function paintBackground() {
+  bg.width = cv.width; bg.height = cv.height;
+  var c = bgx, k = V.k;
+  c.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+  var g = c.createLinearGradient(0, 0, 0, V.H);
+  g.addColorStop(0, '#081022'); g.addColorStop(0.55, '#0D1A33'); g.addColorStop(1, '#122042');
+  c.fillStyle = g; c.fillRect(0, 0, V.W, V.H);
+  // the glasshouse, in screen space so its gable and panes stay in view at any zoom
+  var gT = V.top + 4, gH = V.bottom - V.top, apex = gT + gH * 0.03, eave = gT + gH * 0.24;
+  c.fillStyle = 'rgba(40,62,110,.10)';
+  c.beginPath(); c.moveTo(0, eave); c.lineTo(V.W / 2, apex); c.lineTo(V.W, eave); c.lineTo(V.W, sy(-17)); c.lineTo(0, sy(-17)); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(96,130,190,.30)'; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(-4, eave); c.lineTo(V.W / 2, apex); c.lineTo(V.W + 4, eave); c.stroke();
+  c.lineWidth = 1.2; c.strokeStyle = 'rgba(96,130,190,.20)';
+  [0.07, 0.29, 0.71, 0.93].forEach(function (f) {
+    var px = V.W * f, ty = apex + (eave - apex) * Math.abs(px - V.W / 2) / (V.W / 2);
+    c.beginPath(); c.moveTo(px, ty); c.lineTo(px, sy(-17)); c.stroke();
+  });
+  c.strokeStyle = 'rgba(96,130,190,.12)'; c.lineWidth = 1;
+  for (var gy = eave + gH * 0.22; gy < sy(-17) - 10; gy += gH * 0.24) { c.beginPath(); c.moveTo(0, gy); c.lineTo(V.W, gy); c.stroke(); }
+  c.strokeStyle = 'rgba(160,190,240,.022)'; c.lineWidth = 9;
+  [0.12, 0.38, 0.62, 0.84].forEach(function (f, i) { var rx = V.W * f; c.beginPath(); c.moveTo(rx, eave + 20 + i * 9); c.lineTo(rx + V.W * 0.08, eave + gH * 0.45); c.stroke(); });
+  // condensation on the glass: faint drops, the same every time
+  for (var dI = 0; dI < 140; dI++) {
+    var dx = hash(dI * 3 + 11) * V.W, dy = hash(dI * 7 + 5) * V.H * 0.85, dr = 0.6 + hash(dI * 13 + 1) * 1.6;
+    c.fillStyle = 'rgba(190,215,255,' + (0.05 + hash(dI * 17) * 0.08).toFixed(3) + ')';
+    c.beginPath(); c.arc(dx, dy, dr, 0, 7); c.fill();
+  }
+  // the lamp: cord and shade; when its true height is above the screen it hangs at the top of the stage
+  var ly = Math.max(sy(150), apex + 10 * Math.min(1, k / 3)), lk = Math.min(k, 3.4);
+  var cone = c.createLinearGradient(0, ly, 0, sy(0));
+  cone.addColorStop(0, 'rgba(255,205,120,.13)'); cone.addColorStop(1, 'rgba(255,205,120,.02)');
+  c.fillStyle = cone; c.beginPath();
+  c.moveTo(V.W / 2 - 8 * lk, ly); c.lineTo(V.W / 2 + 8 * lk, ly); c.lineTo(sx(94), sy(0)); c.lineTo(sx(6), sy(0)); c.closePath(); c.fill();
+  var glow = c.createRadialGradient(V.W / 2, ly, 2, V.W / 2, ly, 70 * lk);
+  glow.addColorStop(0, 'rgba(255,214,140,.32)'); glow.addColorStop(0.3, 'rgba(255,190,110,.09)'); glow.addColorStop(1, 'rgba(255,190,110,0)');
+  c.fillStyle = glow; c.fillRect(0, 0, V.W, V.H);
+  c.strokeStyle = '#2A3346'; c.lineWidth = Math.max(1, 0.4 * lk);
+  c.beginPath(); c.moveTo(V.W / 2, apex); c.lineTo(V.W / 2, ly - 7 * lk); c.stroke();
+  c.fillStyle = '#1B2232'; c.strokeStyle = '#3B4760';
+  c.beginPath(); c.moveTo(V.W / 2 - 3.5 * lk, ly - 7 * lk); c.lineTo(V.W / 2 + 3.5 * lk, ly - 7 * lk); c.lineTo(V.W / 2 + 10 * lk, ly - 0.4 * lk); c.lineTo(V.W / 2 - 10 * lk, ly - 0.4 * lk); c.closePath(); c.fill(); c.stroke();
+  var bulb = c.createRadialGradient(V.W / 2, ly, 0, V.W / 2, ly, 6 * lk);
+  bulb.addColorStop(0, 'rgba(255,240,200,1)'); bulb.addColorStop(0.35, 'rgba(255,210,122,.9)'); bulb.addColorStop(1, 'rgba(255,180,90,0)');
+  c.fillStyle = bulb; c.beginPath(); c.ellipse(V.W / 2, ly, 9 * lk, 2.6 * lk, 0, 0, 7); c.fill();
+  // the bench
+  c.fillStyle = '#2E2219'; c.fillRect(0, sy(-17), V.W, 7 * k);
+  c.fillStyle = '#4A3726'; c.fillRect(0, sy(-17), V.W, 1.6 * k);
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, sy(-24), V.W, 1 * k);
+  c.fillStyle = '#21180F'; c.fillRect(sx(4), sy(-24), 3 * k, 7 * k); c.fillRect(sx(93), sy(-24), 3 * k, 7 * k);
+  // the pot
+  c.fillStyle = 'rgba(0,0,0,.35)';
+  c.beginPath(); c.ellipse(sx(50), sy(-17), 15 * k, 1.6 * k, 0, 0, 7); c.fill();
+  var pg = c.createLinearGradient(sx(36), 0, sx(64), 0);
+  pg.addColorStop(0, '#7E3F27'); pg.addColorStop(0.45, '#B4623C'); pg.addColorStop(1, '#6A321E');
+  c.fillStyle = pg; c.strokeStyle = '#2B150C'; c.lineWidth = Math.max(1, 0.35 * k);
+  c.beginPath(); c.moveTo(sx(38), sy(-1)); c.lineTo(sx(62), sy(-1)); c.lineTo(sx(59.5), sy(-17)); c.lineTo(sx(40.5), sy(-17)); c.closePath(); c.fill(); c.stroke();
+  c.beginPath(); c.rect(sx(36.5), sy(1.2), 27 * k, 3.6 * k); c.fill(); c.stroke();
+  c.fillStyle = '#2A1B12'; c.beginPath(); c.ellipse(sx(50), sy(0.9), 12.6 * k, 0.9 * k, 0, 0, 7); c.fill();
+}
+
+function nodeLoads(st) {
+  var load = new Array(st.nodes.length), i;
+  for (i = 0; i < st.nodes.length; i++) load[i] = st.nodes[i].dead ? 0 : 1;
+  for (i = st.nodes.length - 1; i >= 0; i--) { var p = st.nodes[i].p; if (p >= 0 && !st.nodes[i].dead) load[p] += load[i]; }
+  return load;
+}
+function stemW(l) { return 0.42 + 0.17 * Math.sqrt(Math.max(1, l)); }
+
+// the points of a shoot as a polyline: parent node, its bud, nodes, then tip or cut
+function shootPts(st, sh, extra) {
+  var pts = [];
+  if (sh.b >= 0) { var pn = st.nodes[sh.b]; pts.push([pn.x, pn.y, -1]); }
+  pts.push([sh.ox, sh.oy, -1]);
+  for (var a = 0; a < sh.n.length; a++) { var nd = st.nodes[sh.n[a]]; pts.push([nd.x, nd.y, sh.n[a]]); }
+  if (sh.st === 'tip') { var tp = S.tipPos(st, sh); if (extra) tp[1] += extra; pts.push([tp[0], tp[1], -2]); }
+  else if (sh.st === 'cut' && sh.cutAt) pts.push([sh.cutAt[0], sh.cutAt[1], -3]);
+  return pts;
+}
+
+/* The rays change only when the light does (once a step at most), so the background
+   and the rays are painted together into one layer, and a frame copies that layer once. */
+var sceneCv = document.createElement('canvas'), sceneCtx = sceneCv.getContext('2d'), sceneKey = '';
+function drawScene(L, bright) {
+  var key = G.ver + '|' + V.bgK.toFixed(5) + '|' + V.W + 'x' + V.H + '|' + V.dpr + '|' + (bright ? 1 : 0);
+  if (key !== sceneKey) {
+    sceneKey = key;
+    if (sceneCv.width !== cv.width || sceneCv.height !== cv.height) { sceneCv.width = cv.width; sceneCv.height = cv.height; }
+    sceneCtx.setTransform(1, 0, 0, 1, 0, 0); sceneCtx.drawImage(bg, 0, 0);
+    sceneCtx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+    var keep = ctx; ctx = sceneCtx; drawRays(L, bright); ctx = keep;
+  }
+  ctx.drawImage(sceneCv, 0, 0, V.W, V.H);
+}
+function drawRays(L, bright) {
+  // each stretch of a ray between two leaves is a filled strip: a soft band and a thin bright core
+  var k = V.k, take = 1 - S.C.LEAF_TAKE;
+  var band = bright ? 0.12 : 0.03, core = bright ? 0.42 : 0.08, bw = 2.05 * k, cw = Math.max(0.5, 1 / V.dpr);
+  for (var pass = 0; pass < 2; pass++) {
+    var w = pass ? cw : bw, a0 = pass ? core : band;
+    for (var r = 0; r < S.C.RAYS; r++) {
+      var x = sx(S.rayX(r)) - w / 2, e = L.e0[r], prev = 150, ys = L.rays[r];
+      for (var i = 0; i <= ys.length; i++) {
+        var h = i < ys.length ? Math.max(0.8, Math.min(150, ys[i])) : 0.8;
+        if (h < prev) {
+          ctx.fillStyle = 'rgba(255,214,140,' + (a0 * e).toFixed(3) + ')';
+          var y0 = sy(prev), y1 = sy(h);
+          ctx.fillRect(x, y0, w, y1 - y0);
+          prev = h;
+        }
+        e *= take;
+      }
+    }
+  }
+}
+// the light a leaf catches, 0 to 1, for its colour
+function leafLit(L, nd, j) {
+  if (!L) return 0.6;
+  var sp = S.leafSpan(nd, j), got = 0, full = 0;
+  for (var r = 0; r < S.C.RAYS; r++) { var x = S.rayX(r); if (x < sp[0] || x > sp[1]) continue; got += S.rayAt(L, r, nd.y + 0.01); full += L.e0[r]; }
+  return full ? got / full : 0;
+}
+
+function leafAngle(st, j) {
+  var droop = Math.min(10, st.stress) / 10 * 62 + (st.shocked ? 12 : 0);
+  return j === 0 ? (166 + droop) : (14 - droop);   // degrees, y up
+}
+var NOW = 0, SWAY = false;   // set once per frame by draw(): a slight sway while the plant grows
+function drawLeaf(st, ni, j, mode, unfold, lit) {
+  var nd = st.nodes[ni], k = V.k, sway = SWAY ? Math.sin(NOW / 1700 + ni * 1.31 + j * 2.1) * 1.4 : 0;
+  var a = (leafAngle(st, j) + sway) * Math.PI / 180;
+  var len = 8 * unfold, wid = 3.3 * unfold;
+  var cx = nd.x + Math.cos(a) * (len / 2 + 0.2), cy = nd.y + Math.sin(a) * (len / 2 + 0.2);
+  ctx.save();
+  ctx.translate(sx(cx), sy(cy)); ctx.rotate(-a);
+  ctx.beginPath(); ctx.ellipse(0, 0, len / 2 * k, wid / 2 * k, 0, 0, Math.PI * 2);
+  if (mode === 'ghost') {
+    ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(239,230,210,.75)'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]);
+  } else if (mode === 'gone') {
+    ctx.setLineDash([2, 3]); ctx.strokeStyle = 'rgba(239,230,210,.5)'; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
+  } else {
+    var hv = hash(ni * 2 + j + 7), young = Math.max(0, 1 - (st.step - nd.t) / 40);
+    var gL = 30 + hv * 7 + young * 12 + (lit == null ? 10 : lit * 22), gS = 36 + young * 10 + (lit || 0) * 8;
+    ctx.fillStyle = 'hsl(' + (104 + hv * 14 - young * 8).toFixed(0) + ',' + gS.toFixed(0) + '%,' + (gL * 0.82).toFixed(0) + '%)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(16,32,14,.85)'; ctx.lineWidth = Math.max(1, 0.28 * k); ctx.stroke();
+    ctx.strokeStyle = 'rgba(200,230,170,.35)'; ctx.lineWidth = Math.max(0.8, 0.16 * k);
+    ctx.beginPath(); ctx.moveTo(-len / 2 * k * 0.92, 0); ctx.lineTo(len / 2 * k * 0.8, 0); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// stem loads and per-leaf light depend only on the plant and the light: kept until either changes
+var plantCache = { st: null, ver: -1, load: null, lit: null };
+function plantInfo(st, L) {
+  if (plantCache.st === st && plantCache.ver === G.ver && plantCache.L === L) return plantCache;
+  var lit = new Array(st.nodes.length * 2);
+  if (L) for (var i = 0; i < st.nodes.length; i++) { var nd = st.nodes[i]; if (nd.dead) continue; lit[i * 2] = nd.lv[0] ? leafLit(L, nd, 0) : 0; lit[i * 2 + 1] = nd.lv[1] ? leafLit(L, nd, 1) : 0; }
+  plantCache = { st: st, ver: G.ver, L: L, load: nodeLoads(st), lit: L ? lit : null };
+  return plantCache;
+}
+function drawPlant(st, opts) {
+  opts = opts || {};
+  var info = plantInfo(st, opts.L || null), k = V.k, load = info.load, i, a, sh, pts;
+  var alpha = opts.alpha == null ? 1 : opts.alpha;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // leaves
+  for (i = 0; i < st.nodes.length; i++) {
+    var nd = st.nodes[i];
+    if (nd.dead) continue;
+    if (opts.only && !opts.only[nd.sh]) continue;
+    var unfold = Math.min(1, 0.4 + (st.step + (opts.frac || 0) - nd.t) / 5);   // leaves open smoothly between steps
+    var newLeaf = opts.newFrom != null && nd.sh >= opts.newFrom;
+    for (var j = 0; j < 2; j++) if (nd.lv[j]) drawLeaf(st, i, j, newLeaf ? 'ghost' : 'solid', unfold, info.lit ? info.lit[i * 2 + j] : null);
+  }
+  // stems: outline pass, then body
+  for (var pass = 0; pass < 2; pass++) {
+    for (i = 0; i < st.shoots.length; i++) {
+      sh = st.shoots[i];
+      if (sh.st === 'gone') continue;
+      if (opts.only && !opts.only[i]) continue;
+      var isNew = opts.newFrom != null && i >= opts.newFrom;
+      pts = shootPts(st, sh, opts.rise ? (opts.rise[i] || 0) : 0);
+      for (a = 1; a < pts.length; a++) {
+        var endIx = pts[a][2], w = endIx >= 0 ? stemW(load[endIx]) : 0.52;
+        if (a === 1 && sh.b >= 0) w = stemW(load[sh.n.length ? sh.n[0] : sh.b] || 1) * 0.9;
+        ctx.beginPath(); ctx.moveTo(sx(pts[a - 1][0]), sy(pts[a - 1][1])); ctx.lineTo(sx(pts[a][0]), sy(pts[a][1]));
+        if (isNew) {
+          if (pass === 1) { ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(239,230,210,.9)'; ctx.lineWidth = Math.max(1.5, w * k * 0.8); ctx.stroke(); ctx.setLineDash([]); }
+        } else if (pass === 0) { ctx.strokeStyle = '#142312'; ctx.lineWidth = w * k + Math.max(1.4, 0.4 * k); ctx.stroke(); }
+        else { ctx.strokeStyle = endIx === -2 ? '#7FB35E' : '#5C8C3E'; ctx.lineWidth = w * k; ctx.stroke(); }
+      }
+    }
+  }
+  // dormant buds, tips, cut ends
+  if (!opts.noBuds) {
+    // every sleeping bud in one path, one fill
+    var br = Math.max(1.2, 0.42 * k);
+    ctx.fillStyle = 'rgba(170,210,140,.75)'; ctx.beginPath();
+    for (i = 0; i < st.nodes.length; i++) {
+      nd = st.nodes[i]; if (nd.dead) continue;
+      for (j = 0; j < 2; j++) if (nd.bd[j] === 0) {
+        var bp = S.budPos(st, i, j), bx = sx(bp[0]), by = sy(bp[1] + 0.4);
+        ctx.moveTo(bx + br, by); ctx.arc(bx, by, br, 0, 7);
+      }
+    }
+    ctx.fill();
+  }
+  for (i = 0; i < st.shoots.length; i++) {
+    sh = st.shoots[i];
+    if (opts.only && !opts.only[i]) continue;
+    if (sh.st === 'tip' && !opts.noTips) {
+      var tp = S.tipPos(st, sh); if (opts.rise) tp[1] += opts.rise[i] || 0;
+      if (opts.newFrom != null && i >= opts.newFrom) {
+        ctx.fillStyle = 'rgba(255,231,176,.22)'; ctx.beginPath(); ctx.arc(sx(tp[0]), sy(tp[1]), Math.max(8, 2.6 * k), 0, 7); ctx.fill();
+      }
+      // a new shoot shows a bright bud and a soft glow for its first moments, so the eye finds it
+      var age = sh.born == null ? 99 : st.step - sh.born, bs = age < 24 ? 1.35 : 1;
+      if (age < 24 && opts.newFrom == null) {
+        ctx.fillStyle = 'rgba(200,240,160,' + (0.28 * (1 - age / 24)).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(sx(tp[0]), sy(tp[1]), Math.max(7, 2.4 * k), 0, 7); ctx.fill();
+      }
+      ctx.fillStyle = '#C6EBA6'; ctx.strokeStyle = '#1E3318'; ctx.lineWidth = Math.max(1, 0.25 * k);
+      ctx.beginPath(); ctx.ellipse(sx(tp[0]), sy(tp[1] + 0.6 * bs), 0.8 * bs * k, 1.3 * bs * k, 0, 0, 7); ctx.fill(); ctx.stroke();
+    } else if (sh.st === 'cut' && sh.cutAt) {
+      ctx.fillStyle = '#E9DDBF'; ctx.strokeStyle = '#3A2E1E'; ctx.lineWidth = Math.max(1, 0.25 * k);
+      ctx.beginPath(); ctx.arc(sx(sh.cutAt[0]), sy(sh.cutAt[1]), Math.max(2, 0.75 * k), 0, 7); ctx.fill(); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/* A still plant is drawn once into its own layer and copied each frame until it changes. */
+var plantCv = document.createElement('canvas'), plantCtx = plantCv.getContext('2d'), plantKey = '';
+function drawPlantLayer() {
+  var key = G.ver + '|' + (G.preview ? 'p' : 'r') + '|' + V.k.toFixed(4) + '|' + V.W + 'x' + V.H + '|' + V.dpr;
+  if (key !== plantKey) {
+    plantKey = key;
+    if (plantCv.width !== cv.width || plantCv.height !== cv.height) { plantCv.width = cv.width; plantCv.height = cv.height; }
+    plantCtx.setTransform(1, 0, 0, 1, 0, 0); plantCtx.clearRect(0, 0, plantCv.width, plantCv.height);
+    plantCtx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+    var keep = ctx; ctx = plantCtx;
+    if (G.preview) drawPlant(G.preview, { newFrom: G.real.shoots.length, L: lightOf() });
+    else drawPlant(G.view, { L: lightOf() });
+    ctx = keep;
+  }
+  ctx.drawImage(plantCv, 0, 0, V.W, V.H);
+}
+// what a staged plan takes away, drawn as a dashed ghost over the plan
+function drawRemoved(real, prev) {
+  ctx.save(); ctx.lineCap = 'round';
+  for (var i = 0; i < real.shoots.length; i++) {
+    var a = real.shoots[i], b = prev.shoots[i];
+    if (a.st === 'gone') continue;
+    var moved = false;
+    if (b.st === 'gone') moved = true;
+    else for (var q = 0; q < a.n.length; q++) { var n1 = real.nodes[a.n[q]], n2 = prev.nodes[a.n[q]]; if (Math.abs(n1.x - n2.x) + Math.abs(n1.y - n2.y) > 0.5) { moved = true; break; } }
+    if (moved) {
+      var pts = shootPts(real, a, 0);
+      ctx.setLineDash([3, 4]); ctx.strokeStyle = 'rgba(239,230,210,.45)'; ctx.lineWidth = Math.max(1.2, 0.5 * V.k);
+      ctx.beginPath(); ctx.moveTo(sx(pts[0][0]), sy(pts[0][1]));
+      for (var p = 1; p < pts.length; p++) ctx.lineTo(sx(pts[p][0]), sy(pts[p][1]));
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (a.st === 'tip' && b.st === 'cut') {
+      var tp = S.tipPos(real, a), x = sx(tp[0]), y = sy(tp[1]), r = Math.max(4, 1.3 * V.k);
+      ctx.strokeStyle = 'rgba(239,230,210,.85)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r); ctx.stroke();
+    }
+  }
+  for (var n = 0; n < real.nodes.length; n++) {
+    var A = real.nodes[n], B = prev.nodes[n];
+    if (A.dead) continue;
+    for (var j = 0; j < 2; j++) if (A.lv[j] && (!B.lv[j] || B.dead)) drawLeaf(real, n, j, 'gone', 1);
+  }
+  ctx.restore();
+}
+
+// tips that a staged plan lights up or darkens: a ring, and a chevron that says which
+// could release wake this bud now (the 10-step pace aside)?
+function budReady(st, L, ni, j) {
+  var nd = st.nodes[ni]; if (nd.dead || nd.bd[j] !== 0) return false;
+  var bp = S.budPos(st, ni, j), H = S.tallestTip(st);
+  return S.dominance(st, H, bp[1]) >= S.C.WAKE_DOM && S.siteLight(L, bp[0], bp[1]) >= S.C.WAKE_SITE && !S.apexAbove(st, nd.sh, bp[0], bp[1]);
+}
+function drawSiteChanges() {
+  if (!G.preview) return;
+  var Lr = lightReal(), Lp = lightOf(), k = V.k;
+  // buds the plan would let wake: a small gold spark (a ring always means "you can pick this")
+  ctx.fillStyle = 'rgba(255,226,150,.98)'; ctx.strokeStyle = 'rgba(40,24,6,.7)'; ctx.lineWidth = 1;
+  for (var n = 0; n < G.real.nodes.length; n++) for (var jj = 0; jj < 2; jj++) {
+    if (budReady(G.preview, Lp, n, jj) && !budReady(G.real, Lr, n, jj)) {
+      var bp = S.budPos(G.preview, n, jj), cx2 = sx(bp[0]), cy2 = sy(bp[1] + 0.4), R = Math.max(5, 1.6 * k), r2 = R * 0.32;
+      ctx.beginPath();
+      for (var q = 0; q < 8; q++) { var ang = q * Math.PI / 4, rr = q % 2 ? r2 : R; ctx.lineTo(cx2 + Math.cos(ang) * rr, cy2 + Math.sin(ang) * rr); }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
+  var act = S.activeShoots(G.preview);
+  for (var i = 0; i < act.length; i++) {
+    var ix = act[i], tp = S.tipPos(G.preview, G.preview.shoots[ix]);
+    var now = S.siteLight(Lp, tp[0], tp[1]), was = null;
+    if (ix < G.real.shoots.length && G.real.shoots[ix].st === 'tip') { var tr = S.tipPos(G.real, G.real.shoots[ix]); was = S.siteLight(Lr, tr[0], tr[1]); }
+    var d = was == null ? 0 : now - was;
+    if (Math.abs(d) < 0.06) continue;
+    var x = sx(tp[0]), y = sy(tp[1] + 3.6), r = Math.max(6, 2 * k);
+    ctx.lineWidth = 2;
+    if (d > 0) {
+      ctx.strokeStyle = 'rgba(255,214,140,.95)'; ctx.fillStyle = 'rgba(255,214,140,.25)';
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x - r * 0.45, y + r * 0.2); ctx.lineTo(x, y - r * 0.3); ctx.lineTo(x + r * 0.45, y + r * 0.2); ctx.stroke();
+    } else {
+      ctx.strokeStyle = 'rgba(150,170,210,.95)'; ctx.fillStyle = 'rgba(10,18,36,.55)';
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x - r * 0.45, y - r * 0.2); ctx.lineTo(x, y + r * 0.3); ctx.lineTo(x + r * 0.45, y - r * 0.2); ctx.stroke();
+    }
+  }
+}
+
+function drawZones(st, t) {
+  var k = V.k, o = S.ORDERS[st.order];
+  // too close to the lamp: a warm hatched band from 140 up
+  ctx.save();
+  ctx.beginPath(); ctx.rect(sx(4), sy(150), 92 * k, 10 * k); ctx.clip();
+  ctx.fillStyle = 'rgba(238,117,99,.10)'; ctx.fillRect(sx(4), sy(150), 92 * k, 10 * k);
+  ctx.strokeStyle = 'rgba(238,117,99,.32)'; ctx.lineWidth = 1;
+  for (var x = -10; x < 110; x += 3.2) { ctx.beginPath(); ctx.moveTo(sx(x), sy(140)); ctx.lineTo(sx(x + 10), sy(150)); ctx.stroke(); }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(238,117,99,.7)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(sx(4), sy(140)); ctx.lineTo(sx(96), sy(140)); ctx.stroke();
+  if (o.maxH) {
+    var y = sy(o.maxH);
+    ctx.setLineDash([7, 5]); ctx.strokeStyle = 'rgba(231,178,76,.85)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(sx(3), y); ctx.lineTo(sx(97), y); ctx.stroke(); ctx.setLineDash([]);
+    tag(sx(97), y, String(o.maxH), '#E7B24C', '#1A1408');
+  }
+}
+function tag(x, y, text, bgc, fg) {
+  ctx.font = '600 12px ui-serif, Georgia, serif';
+  var w = ctx.measureText(text).width + 10;
+  x = Math.min(V.W - w - 2, x);
+  ctx.fillStyle = bgc; roundRect(x, y - 9, w, 18, 9); ctx.fill();
+  ctx.fillStyle = fg; ctx.textBaseline = 'middle'; ctx.fillText(text, x + 5, y + 0.5);
+}
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+// every valid target for the chosen tool, and the picked one
+function drawTargets(t) {
+  if (!G.tool || G.phase !== 'grow') return;
+  var list = targets(G.tool, G.view), k = V.k, pulse = still() ? 0.6 : 0.5 + 0.5 * Math.sin(t / 260);
+  ctx.save();
+  for (var i = 0; i < list.length; i++) {
+    var tg = list[i], x = sx(tg.x), y = sy(tg.y);
+    if (tg.kind === 'tie') continue;
+    ctx.strokeStyle = 'rgba(255,214,140,' + (0.45 + 0.35 * pulse).toFixed(2) + ')'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(x, y, tg.kind === 'leaf' ? Math.max(3, 1 * k) : Math.max(5, 1.8 * k), 0, 7); ctx.stroke();
+  }
+  if (G.tool === 'tie') {
+    var seen = {};
+    for (i = 0; i < list.length; i++) {
+      if (seen[list[i].sh]) continue; seen[list[i].sh] = 1;
+      var sh = G.view.shoots[list[i].sh];
+      ctx.strokeStyle = 'rgba(255,214,140,' + (0.5 + 0.3 * pulse).toFixed(2) + ')'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(sx(sh.ox), sy(sh.oy), Math.max(5, 1.6 * k), 0, 7); ctx.stroke();
+    }
+  }
+  var p = G.pickT;
+  if (p) {
+    ctx.strokeStyle = '#FFE7B0'; ctx.lineWidth = 2.5;
+    if (p.kind === 'tie') {
+      var s2 = G.view.shoots[p.sh], pts = shootPts(G.view, s2, 0);
+      ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,231,176,.75)'; ctx.lineWidth = Math.max(3, 1.1 * k);
+      ctx.beginPath(); ctx.moveTo(sx(pts[0][0]), sy(pts[0][1])); for (var q = 1; q < pts.length; q++) ctx.lineTo(sx(pts[q][0]), sy(pts[q][1])); ctx.stroke();
+    } else { ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), Math.max(7, 2.3 * k), 0, 7); ctx.stroke(); }
+  }
+  ctx.restore();
+}
+
+// the first-touch glow: a halo and a small drawn tool where the hand points
+function drawHintGlow(t) {
+  var h = hintTarget(); if (!h) return;
+  var x = sx(h.x), y = sy(h.y), k = V.k, pulse = still() ? 0.7 : 0.55 + 0.45 * Math.sin(t / 300);
+  var g = ctx.createRadialGradient(x, y, 0, x, y, 9 * k);
+  g.addColorStop(0, 'rgba(255,214,140,' + (0.6 * pulse).toFixed(2) + ')'); g.addColorStop(1, 'rgba(255,214,140,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 9 * k, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,231,176,' + (0.6 + 0.4 * pulse).toFixed(2) + ')'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(x, y, Math.max(9, 2.6 * k), 0, 7); ctx.stroke();
+  // the tool itself, small, glowing beside the target
+  var gx = x - Math.max(24, 6.5 * k), gy = y - Math.max(16, 3.5 * k), s2 = Math.max(9, 2.6 * k);
+  ctx.save(); ctx.translate(gx, gy); ctx.strokeStyle = '#FFE7B0'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  ctx.shadowColor = 'rgba(255,214,140,.9)'; ctx.shadowBlur = 8;
+  if (h.tool === 'cut') {
+    ctx.beginPath(); ctx.arc(-s2 * 0.45, s2 * 0.62, s2 * 0.3, 0, 7); ctx.arc(s2 * 0.45, s2 * 0.62, s2 * 0.3, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-s2 * 0.28, s2 * 0.42); ctx.lineTo(s2 * 0.4, -s2 * 0.7); ctx.moveTo(s2 * 0.28, s2 * 0.42); ctx.lineTo(-s2 * 0.4, -s2 * 0.7); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(-s2 * 0.7, s2 * 0.7); ctx.quadraticCurveTo(-s2 * 0.5, -s2 * 0.5, s2 * 0.7, -s2 * 0.7); ctx.quadraticCurveTo(s2 * 0.6, s2 * 0.5, -s2 * 0.7, s2 * 0.7); ctx.stroke();
+  }
+  ctx.restore();
+}
+var FLOWER = { A: ['#EE7563', '#E7B24C'], B: ['#F0907D', '#E9C27A'], C: ['#E8B3A6', '#D9C7A0'] };
+function drawBell(x, y, r, grade, open, burn, ink, side) {
+  // a nodding bell: a short stalk hooks out from the tip and the bell hangs from it, mouth down
+  if (open <= 0) return;
+  var c = FLOWER[grade] || FLOWER.C, s = 0.3 + 0.7 * open, sd = side || 1, line = ink || '#3A1E16';
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.strokeStyle = line; ctx.lineWidth = Math.max(1.2, r * 0.13); ctx.lineCap = 'round';
+  var hx = sd * r * 0.95, hy = r * 0.15;                       // where the bell hangs
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(sd * r * 0.2, -r * 0.75, hx, hy - r * 0.1); ctx.stroke();
+  ctx.translate(hx, hy); ctx.rotate(sd * 0.22 * (1 - 0.4 * open));
+  var flare = 0.62 + 0.4 * open, L = r * 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.32, 0);
+  ctx.bezierCurveTo(-r * 0.5, L * 0.35, -r * 0.55, L * 0.7, -r * flare, L);
+  // a scalloped mouth: five shallow petal tips
+  for (var q = 0; q < 5; q++) {
+    var x0 = -r * flare + (q + 0.5) * (2 * r * flare / 5), x1 = -r * flare + (q + 1) * (2 * r * flare / 5);
+    ctx.quadraticCurveTo(x0, L + r * 0.22 * open, x1, L);
+  }
+  ctx.bezierCurveTo(r * 0.55, L * 0.7, r * 0.5, L * 0.35, r * 0.32, 0);
+  ctx.quadraticCurveTo(0, -r * 0.18, -r * 0.32, 0); ctx.closePath();
+  ctx.fillStyle = burn ? '#9C6A4E' : c[0]; ctx.fill(); ctx.lineWidth = Math.max(1, r * 0.09); ctx.stroke();
+  // a soft fold down the bell, and the gold of its rim
+  ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = Math.max(1, r * 0.1);
+  ctx.beginPath(); ctx.moveTo(-r * 0.12, r * 0.15); ctx.quadraticCurveTo(-r * 0.3, L * 0.6, -r * 0.42 * flare, L * 0.92); ctx.stroke();
+  ctx.strokeStyle = burn ? '#5A3A2A' : c[1]; ctx.lineWidth = Math.max(1.2, r * 0.15);
+  ctx.beginPath(); ctx.moveTo(-r * flare * 0.96, L * 0.98); ctx.quadraticCurveTo(0, L + r * 0.16, r * flare * 0.96, L * 0.98); ctx.stroke();
+  if (grade === 'A' && !burn && open > 0.6) {
+    ctx.strokeStyle = line; ctx.lineWidth = Math.max(1, r * 0.07);
+    ctx.beginPath(); ctx.moveTo(0, L * 0.98); ctx.lineTo(0, L + r * 0.3); ctx.stroke();
+    ctx.fillStyle = c[1]; ctx.beginPath(); ctx.arc(0, L + r * 0.42, r * 0.15, 0, 7); ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function draw(t) {
+  if (!G.real) return;
+  ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+  var st = G.view, plan = !!G.tool || G.phase === 'preview';
+  NOW = t; SWAY = !plan && G.running && !still() && st.nodes.length < 48;   // big plants hold still and are cached
+  drawScene(lightOf(), plan || !!G.preview);
+  drawZones(st, t);
+  if (G.phase === 'bloom' || G.phase === 'result') { drawBloomScene(t); drawCallout(); return; }
+  if (SWAY) drawPlant(st, { L: lightOf(), frac: G.running ? Math.min(1, G.acc / STEP_MS) : 0 });
+  else drawPlantLayer();
+  if (G.preview) drawRemoved(G.real, G.preview);
+  if (G.phase === 'preview') drawPreviewGhosts();
+  drawSiteChanges();
+  drawHintGlow(t);
+  drawTargets(t);
+  drawCallout();
+}
+/* ===== PICKING: with a tool chosen, a touch anywhere picks the nearest valid target ===== */
+function targets(tool, st) {
+  var out = [], i, j;
+  if (tool === 'cut') {
+    S.activeShoots(st).forEach(function (ix) { var p = S.tipPos(st, st.shoots[ix]); out.push({ kind: 'cut', sh: ix, x: p[0], y: p[1] }); });
+  } else if (tool === 'pluck') {
+    for (i = 0; i < st.nodes.length; i++) {
+      var nd = st.nodes[i]; if (nd.dead) continue;
+      for (j = 0; j < 2; j++) if (nd.lv[j]) {
+        var a = leafAngle(st, j) * Math.PI / 180;
+        out.push({ kind: 'leaf', n: i, j: j, x: nd.x + Math.cos(a) * 4.4, y: nd.y + Math.sin(a) * 4.4 });
+      }
+    }
+    for (i = 1; i < st.shoots.length; i++) {
+      var sh = st.shoots[i]; if (sh.st === 'gone') continue;
+      var p0 = [sh.ox, sh.oy], p1 = sh.n.length ? [st.nodes[sh.n[0]].x, st.nodes[sh.n[0]].y] : S.tipPos(st, sh);
+      out.push({ kind: 'shoot', sh: i, x: (p0[0] + p1[0]) / 2, y: (p0[1] + p1[1]) / 2 });
+    }
+  } else if (tool === 'tie') {
+    if (st.ties <= 0) return out;
+    for (i = 0; i < st.shoots.length; i++) {
+      var s2 = st.shoots[i]; if (s2.st === 'gone' || !s2.n.length) continue;
+      for (j = 0; j < s2.n.length; j++) { var n2 = st.nodes[s2.n[j]]; out.push({ kind: 'tie', sh: i, x: n2.x, y: n2.y }); }
+      if (s2.st === 'tip') { var tp = S.tipPos(st, s2); out.push({ kind: 'tie', sh: i, x: tp[0], y: tp[1] }); }
+    }
+  }
+  return out;
+}
+function nearest(tool, st, px, py) {
+  var list = targets(tool, st), best = null, bd = 1e18;
+  for (var i = 0; i < list.length; i++) {
+    var dx = sx(list[i].x) - px, dy = sy(list[i].y) - py, d = dx * dx + dy * dy;
+    if (d < bd) { bd = d; best = list[i]; }
+  }
+  return best;
+}
+function actOf(tg) {
+  if (!tg) return null;
+  if (tg.kind === 'cut') return { t: 'cut', sh: tg.sh };
+  if (tg.kind === 'leaf') return { t: 'leaf', n: tg.n, j: tg.j };
+  if (tg.kind === 'shoot') return { t: 'shoot', sh: tg.sh };
+  return null;
+}
+
+var ptr = null;  // the pointer that is choosing, if any
+function onDown(e) {
+  if (G.phase !== 'grow') return;
+  touchFirst();
+  if (!G.tool) {
+    // no tool chosen: a touch on the bench nudges the tool row
+    pulseTools(); return;
+  }
+  e.preventDefault();
+  try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+  ptr = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, type: e.pointerType, moved: false };
+  if (G.tool === 'tie') {
+    var tg = nearest('tie', G.view, e.clientX, e.clientY);
+    if (!tg) { showCallout(e.clientX, e.clientY, null, 'No ties left'); return; }
+    var sh = G.view.shoots[tg.sh];
+    G.pickT = tg;
+    G.drag = { sh: tg.sh, ox: sh.ox, oy: sh.oy, act: null };
+    showCallout(e.clientX, e.clientY, tg, 'Drag to bend this branch');
+  } else {
+    G.pickT = nearest(G.tool, G.view, e.clientX, e.clientY);
+    showCallout(e.clientX, e.clientY, G.pickT);
+  }
+}
+function onMove(e) {
+  if (G.phase !== 'grow') return;
+  if (!ptr) {
+    // a mouse hovers: show what a click would pick
+    if (e.pointerType === 'mouse' && G.tool && G.tool !== 'tie') {
+      G.pickT = nearest(G.tool, G.view, e.clientX, e.clientY);
+      showCallout(e.clientX, e.clientY, G.pickT);
+    }
+    return;
+  }
+  if (e.pointerId !== ptr.id) return;
+  ptr.x = e.clientX; ptr.y = e.clientY;
+  if (Math.abs(ptr.x - ptr.x0) + Math.abs(ptr.y - ptr.y0) > 6) ptr.moved = true;
+  if (G.tool === 'tie' && G.drag) {
+    if (!ptr.moved) return;
+    var a = Math.atan2(wx(e.clientX) - G.drag.ox, wy(e.clientY) - G.drag.oy) * 180 / Math.PI;
+    a = Math.max(-S.C.TIE_MAX, Math.min(S.C.TIE_MAX, a));
+    var prevA = G.drag.act ? G.drag.act.a : null;
+    G.drag.act = { t: 'tie', sh: G.drag.sh, a: Math.round(a) };
+    if (prevA !== G.drag.act.a) { G.drag.act.a = Math.round(a); rebuild(); }
+    showCallout(e.clientX, e.clientY, G.pickT, 'Bend to ' + Math.abs(Math.round(S.leanOf(G.view, G.drag.sh))) + ' degrees');
+  } else {
+    G.pickT = nearest(G.tool, G.view, e.clientX, e.clientY);
+    showCallout(e.clientX, e.clientY, G.pickT);
+  }
+}
+function onUp(e) {
+  if (!ptr || e.pointerId !== ptr.id) return;
+  var wasMoved = ptr.moved; ptr = null;
+  if (G.tool === 'tie' && G.drag) {
+    var act = G.drag.act; G.drag = null; G.pickT = null;
+    if (act && wasMoved) { rebuild(); stage(act); hideCallout(); }
+    else { rebuild(); flashCallout('Drag a branch to bend it'); }
+    return;
+  }
+  var tg = G.pickT; G.pickT = null; hideCallout();
+  var act2 = actOf(tg);
+  if (act2) stage(act2);
+}
+function onCancel(e) {
+  if (!ptr || e.pointerId !== ptr.id) return;
+  ptr = null; G.pickT = null;
+  if (G.drag) { G.drag = null; rebuild(); }
+  hideCallout();
+}
+cv.addEventListener('pointerdown', onDown);
+cv.addEventListener('pointermove', onMove);
+cv.addEventListener('pointerup', onUp);
+cv.addEventListener('pointercancel', onCancel);
+cv.addEventListener('pointerleave', function (e) { if (!ptr && e.pointerType === 'mouse') { G.pickT = null; hideCallout(); } });
+
+/* ===== THE CALLOUT: lifted above the finger, with a loupe of what is picked ===== */
+var co = { on: false, x: 0, y: 0, tg: null, text: '', until: 0 };
+function calloutText(tg) {
+  if (!tg) return 'Nothing to pick';
+  if (tg.kind === 'cut') return HINT_TEXT.cut;
+  if (tg.kind === 'leaf') return HINT_TEXT.leaf;
+  if (tg.kind === 'shoot') return HINT_TEXT.shoot;
+  return HINT_TEXT.tie;
+}
+function showCallout(px, py, tg, text) {
+  co.on = true; co.x = px; co.y = py; co.tg = tg; co.text = text || calloutText(tg); co.until = 0;
+  $('calloutText').textContent = co.text;
+  var el = $('callout'), w = 150, h = 130, touch = !ptr || ptr.type !== 'mouse';
+  var left = touch ? px - w / 2 : px + 18, top = touch ? py - h - 46 : py - h - 12;
+  if (top < 8) top = touch ? Math.min(V.H - h - 8, py + 46) : py + 18;
+  left = Math.max(6, Math.min(V.W - w - 6, left));
+  el.style.left = left + 'px'; el.style.top = top + 'px'; el.style.display = 'block';
+}
+function hideCallout() { co.on = false; $('callout').style.display = 'none'; }
+function flashCallout(text) {
+  showCallout(V.W / 2, V.top + 160, null, text); co.until = performance.now() + 1400;
+}
+var loupe = $('loupe'), lctx = loupe.getContext('2d');
+function drawCallout() {
+  if (!co.on) return;
+  if (co.until && performance.now() > co.until) { hideCallout(); return; }
+  var tg = co.tg;
+  lctx.fillStyle = '#0F1B33'; lctx.fillRect(0, 0, loupe.width, loupe.height);
+  if (!tg) return;
+  var Z = 2.4, cx = sx(tg.x), cy = sy(tg.y);
+  if (tg.kind === 'tie' && G.drag && G.drag.act) { var sh = G.view.shoots[G.drag.sh]; cx = sx(sh.ox); cy = sy(sh.oy) - 30; Z = 1.3; }
+  var sw = loupe.width / 2 / Z, sh2 = loupe.height / 2 / Z;   // css px of the stage shown
+  lctx.drawImage(cv, (cx - sw / 2) * V.dpr, (cy - sh2 / 2) * V.dpr, sw * V.dpr, sh2 * V.dpr, 0, 0, loupe.width, loupe.height);
+  lctx.strokeStyle = 'rgba(255,231,176,.9)'; lctx.lineWidth = 3;
+  if (!(tg.kind === 'tie' && G.drag && G.drag.act)) { lctx.beginPath(); lctx.arc(loupe.width / 2, loupe.height / 2, 24, 0, 7); lctx.stroke(); }
+}
+
+/* ===== THE DRAWN HAND: shows the first move of each order ===== */
+function hintTarget() {
+  if (G.phase !== 'grow' || !G.real || G.hint !== 1) return null;
+  var st = G.view, tool = FIRST_TOOL[st.order];
+  if (tool === 'cut') { var p = S.tipPos(st, st.shoots[0]); return st.shoots[0].st === 'tip' ? { x: p[0], y: p[1], tool: 'cut' } : null; }
+  if (tool === 'pluck') {
+    for (var i = 1; i < st.shoots.length; i++) if (st.shoots[i].st !== 'gone') {
+      var sh = st.shoots[i], q = S.tipPos(st, sh);
+      return { x: (sh.ox + q[0]) / 2, y: (sh.oy + q[1]) / 2, tool: 'pluck' };
+    }
+  }
+  return null;
+}
+/* The even table's second lesson: once a head has two nodes and no tie is planned,
+   the Tie button glows, then the hand drags that head down. */
+function tieLesson() {
+  // both heads the first cut made, one at a time, until two ties are used
+  if (G.phase !== 'grow' || !G.real || G.real.order !== 'even' || G.real.ties <= S.C.TIES - 2 || G.hint < 3) return null;
+  if (G.staged.some(function (a) { return a.t === 'tie'; })) return null;
+  var st = G.view;
+  for (var i = 1; i < st.shoots.length; i++) {
+    var sh = st.shoots[i];
+    if (sh.st === 'tip' && !sh.tie && sh.b >= 0 && st.nodes[sh.b].sh === 0 && sh.n.length >= 2) {
+      var p = S.tipPos(st, sh), R = Math.hypot(p[0] - sh.ox, p[1] - sh.oy), a = 80 * Math.PI / 180;
+      return { sh: i, from: p, to: [sh.ox + sh.side * Math.sin(a) * R, sh.oy + Math.cos(a) * R] };
+    }
+  }
+  return null;
+}
+var handEl = $('hand');
+function placeHand(t) {
+  var h = hintTarget(), x, y, press;
+  var tl = tieLesson();
+  $('tTie').classList.toggle('glow', !!tl && G.tool !== 'tie');
+  if (tl && G.tool === 'tie' && !ptr) {
+    var ph3 = still() ? 0.6 : (t % 2200) / 2200, e3 = Math.min(1, Math.max(0, (ph3 - 0.15) / 0.6));
+    x = sx(tl.from[0] + (tl.to[0] - tl.from[0]) * e3); y = sy(tl.from[1] + (tl.to[1] - tl.from[1]) * e3);
+    handEl.style.display = 'block';
+    handEl.style.left = (x - 22 + 6) + 'px'; handEl.style.top = (y - 5 + 6) + 'px';
+    handEl.style.transform = 'rotate(28deg)' + (ph3 > 0.12 && ph3 < 0.8 ? ' scale(.92)' : '');
+    return;
+  }
+  if (h) {
+    x = sx(h.x); y = sy(h.y);
+    var ph = still() ? 0.5 : (t % 1800) / 1800;
+    press = ph > 0.45 && ph < 0.62;
+    var off = still() ? 0 : (1 - Math.min(1, ph / 0.45)) * 26;
+    handEl.style.display = 'block';
+    // the fingertip (41%, 9% of the drawing) sits on the target; the hand lies off to the lower right
+    handEl.style.left = (x - 22 + 6 + off * 0.8) + 'px'; handEl.style.top = (y - 5 + 6 + off) + 'px';
+    handEl.style.transform = 'rotate(28deg)' + (press ? ' scale(.9)' : '');
+    return;
+  }
+  if (G.phase === 'grow' && G.hint === 2 && G.staged.length) {
+    var r = $('bPlay').getBoundingClientRect();
+    var ph2 = still() ? 0.5 : (t % 1600) / 1600, b = still() ? 0 : Math.sin(ph2 * Math.PI * 2) * 5;
+    handEl.style.display = 'block';
+    // over the button, pointing down at it
+    handEl.style.left = (r.left + r.width * 0.5 - 22) + 'px'; handEl.style.top = (r.top + 4 + b) + 'px';
+    handEl.style.transform = 'rotate(192deg)';
+    return;
+  }
+  handEl.style.display = 'none';
+}
+function pulseTools() {
+  var row = $('bar').firstElementChild;
+  row.classList.remove('glow'); void row.offsetWidth; row.classList.add('glow');
+  setTimeout(function () { row.classList.remove('glow'); }, 1700);
+}
+/* ===== BLOOM: preview, stretch, flowers one by one, the result, the plate ===== */
+function openPreview(forced) {
+  if (G.phase !== 'grow') return;
+  commit(); G.running = false; G.tool = null; hideCallout();
+  G.phase = 'preview'; G.forced = !!forced || G.real.step >= G.real.budget;
+  rebuild(); syncUI(); persist();
+}
+function closePreview() {
+  if (G.phase !== 'preview' || G.forced) return;
+  G.phase = 'grow'; syncUI(); persist();
+}
+function bellR(weight) { return (1.3 + 0.62 * Math.sqrt(Math.max(0, weight))) * V.k; }
+function drawPreviewGhosts() {
+  var f = forecastNow(), k = V.k;
+  ctx.save();
+  for (var i = 0; i < f.blooms.length; i++) {
+    var b = f.blooms[i], sh = G.view.shoots[b.sh], tp = S.tipPos(G.view, sh);
+    ctx.setLineDash([3, 4]); ctx.strokeStyle = b.burn ? 'rgba(238,117,99,.95)' : 'rgba(239,230,210,.8)'; ctx.lineWidth = Math.max(1.4, 0.5 * k);
+    ctx.beginPath(); ctx.moveTo(sx(tp[0]), sy(tp[1])); ctx.lineTo(sx(b.x), sy(b.y)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.globalAlpha = 0.55; drawBell(sx(b.x), sy(b.y), bellR(b.weight), b.grade, 1, b.burn, null, b.x < 50 ? -1 : 1); ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
+function confirmBloom() {
+  if (G.phase !== 'preview') return;
+  touchFirst();
+  var clone = S.clone(G.real), res = S.bloom(clone);
+  var order = res.blooms.slice().sort(function (a, b) { return a.x - b.x; });
+  var rise = {}, grownY = {};
+  res.blooms.forEach(function (b) { var sh = G.real.shoots[b.sh]; grownY[b.sh] = S.tipPos(G.real, sh)[1]; rise[b.sh] = 0; });
+  G.bloom = { res: res, clone: clone, t: 0, order: order, rise: rise, grownY: grownY, stretchT: 1.5, each: 0.3, open: 0.45, done: false };
+  if (still()) G.bloom.t = 99;
+  G.phase = 'bloom'; Store.d.cur = null; Store.save();
+  syncUI();
+}
+function bloomTick(dt) {
+  var B = G.bloom; if (!B) return;
+  B.t += dt / 1000;
+  var e = Math.min(1, B.t / B.stretchT), ease = e * e * (3 - 2 * e);
+  B.res.blooms.forEach(function (b) { B.rise[b.sh] = (b.y - B.grownY[b.sh]) * ease; });
+  var lastOpen = B.stretchT + (B.order.length - 1) * B.each + B.open;
+  var opened = Math.floor((B.t - B.stretchT) / B.each) + 1;
+  if (B.t > B.stretchT && opened > (B.played || 0) && opened <= B.order.length) { B.played = opened; AU.bell(opened); }
+  if (!B.done && B.t > lastOpen + 0.5) { B.done = true; finishBloom(); }
+}
+function drawBloomScene(t) {
+  var B = G.bloom; if (!B) return;
+  drawPlant(G.real, { rise: B.rise, noTips: true, L: lightOf() });
+  var k = V.k;
+  for (var i = 0; i < B.order.length; i++) {
+    var b = B.order[i], sh = G.real.shoots[b.sh], tp = S.tipPos(G.real, sh);
+    var o = Math.max(0, Math.min(1, (B.t - B.stretchT - i * B.each) / B.open));
+    var x = sx(tp[0]), y = sy(tp[1] + (B.rise[b.sh] || 0));
+    if (o <= 0) { ctx.fillStyle = '#B9E29A'; ctx.beginPath(); ctx.ellipse(x, y - 0.6 * k, 0.75 * k, 1.25 * k, 0, 0, 7); ctx.fill(); continue; }
+    drawBell(x, y, bellR(b.weight), b.grade, o * o * (3 - 2 * o), b.burn, null, tp[0] < 50 ? -1 : 1);
+  }
+}
+function finishBloom() {
+  var B = G.bloom, res = B.res, o = S.ORDERS[G.real.order];
+  G.phase = 'result';
+  AU.chord(res.win);
+  haptic(res.win ? 30 : 12);
+  var d = Store.d, prev = d.done[G.real.order];
+  d.done[G.real.order] = { won: !!(res.win || (prev && prev.won)), tries: ((prev && prev.tries) || 0) + 1 };
+  var rec = { id: d.nextId++, order: G.real.order, variety: G.real.variety, seed: G.real.seed, step: G.real.step,
+              log: G.real.log.slice(), won: !!res.win, line: res.line, caption: caption(G.real), at: Date.now() };
+  d.plates.push(rec);
+  if (d.plates.length > 60) { var old = d.plates.shift(); try { localStorage.removeItem(PLATE_KEY + old.id); } catch (e) {} }
+  var pc = renderPlate(document.createElement('canvas'), rec, B.clone, res, 240, 320);
+  try { Store.putPlate(rec.id, pc.toDataURL('image/jpeg', 0.78)); } catch (e) {}
+  Store.save();
+  G.lastPlate = rec;
+  $('rBig').textContent = res.win ? 'Order filled' : 'Not this time';
+  $('rLine').textContent = res.line + (res.win ? '' : ' ' + o.ask + (o.maxH ? ', under the line.' : '.'));
+  $('result').classList.add('on');
+  syncUI();
+}
+var NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+function times(n) { return n === 1 ? 'once' : n === 2 ? 'twice' : (NUM[n] || n) + ' times'; }
+function caption(st) {
+  var c = { cut: 0, tie: 0, shoot: 0, leaf: 0 };
+  st.log.forEach(function (a) { c[a.t] = (c[a.t] || 0) + 1; });
+  var parts = [];
+  if (c.cut) parts.push('topped ' + times(c.cut));
+  if (c.tie) parts.push('tied ' + times(c.tie));
+  if (c.shoot) parts.push((NUM[c.shoot] || c.shoot) + (c.shoot === 1 ? ' shoot' : ' shoots') + ' plucked');
+  if (c.leaf) parts.push((NUM[c.leaf] || c.leaf) + (c.leaf === 1 ? ' leaf' : ' leaves') + ' plucked');
+  return S.VARIETIES[st.variety].name + ', ' + (parts.length ? parts.join(', ') : 'untouched');
+}
+
+/* The plate: ink line, flat wash, a hairline frame and a caption, on cream paper. */
+function renderPlate(canvas, rec, st, res, W, H) {
+  canvas.width = W; canvas.height = H;
+  var c = canvas.getContext('2d'), u = W / 720;
+  c.fillStyle = '#F1E8D2'; c.fillRect(0, 0, W, H);
+  // paper: faint fibres, the same for a plate every time
+  for (var i = 0; i < 900; i++) {
+    var hx = hash(rec.id * 7919 + i * 13), hy = hash(rec.id * 104729 + i * 31), ha = hash(i * 7 + rec.id);
+    c.fillStyle = 'rgba(120,96,60,' + (0.025 + ha * 0.05).toFixed(3) + ')';
+    c.fillRect(hx * W, hy * H, (1 + ha * 6) * u, 0.8 * u);
+  }
+  c.strokeStyle = '#2B2A26'; c.lineWidth = 1.4 * u; c.strokeRect(34 * u, 34 * u, W - 68 * u, H - 68 * u);
+  c.lineWidth = 0.6 * u; c.strokeRect(42 * u, 42 * u, W - 84 * u, H - 84 * u);
+  // fit the plant into the drawing area
+  var minX = 36, maxX = 64, maxY = 20, b, n;
+  st.nodes.forEach(function (nd) { if (!nd.dead) { minX = Math.min(minX, nd.x - 9); maxX = Math.max(maxX, nd.x + 9); maxY = Math.max(maxY, nd.y + 6); } });
+  res.blooms.forEach(function (bl) { minX = Math.min(minX, bl.x - 8); maxX = Math.max(maxX, bl.x + 8); maxY = Math.max(maxY, bl.y + 4); });
+  var areaL = 80 * u, areaR = W - 80 * u, areaT = 80 * u, areaB = H - 250 * u;
+  var sc = Math.min((areaR - areaL) / (maxX - minX), (areaB - areaT) / (maxY + 18));
+  var cx = (areaL + areaR) / 2 - (minX + maxX) / 2 * sc, by = areaB;
+  function X(x) { return cx + x * sc; } function Y(y) { return by - (y + 18) * sc; }
+  var ink = '#3A2E22';
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  // pot: outline and a flat wash
+  c.fillStyle = '#D29473'; c.strokeStyle = ink; c.lineWidth = 1.6 * u;
+  c.beginPath(); c.moveTo(X(38), Y(-1)); c.lineTo(X(62), Y(-1)); c.lineTo(X(59.5), Y(-17)); c.lineTo(X(40.5), Y(-17)); c.closePath(); c.fill(); c.stroke();
+  c.beginPath(); c.rect(X(36.5), Y(1.2), 27 * sc, 3.6 * sc); c.fill(); c.stroke();
+  // stems
+  var load = nodeLoads(st);
+  for (var pass = 0; pass < 2; pass++) {
+    st.shoots.forEach(function (sh) {
+      if (sh.st === 'gone') return;
+      var pts = shootPts(st, sh, 0);
+      for (var a = 1; a < pts.length; a++) {
+        var w = pts[a][2] >= 0 ? stemW(load[pts[a][2]]) : 0.55;
+        c.beginPath(); c.moveTo(X(pts[a - 1][0]), Y(pts[a - 1][1])); c.lineTo(X(pts[a][0]), Y(pts[a][1]));
+        if (pass === 0) { c.strokeStyle = ink; c.lineWidth = w * sc + 2.2 * u; } else { c.strokeStyle = '#9DB57A'; c.lineWidth = Math.max(0.5, w * sc - 0.6 * u); }
+        c.stroke();
+      }
+    });
+  }
+  // leaves, upright (a plate shows the plant at rest)
+  st.nodes.forEach(function (nd, ni) {
+    if (nd.dead) return;
+    for (var j = 0; j < 2; j++) {
+      if (!nd.lv[j]) continue;
+      var a = ((j === 0 ? 166 : 14) + (hash(ni * 5 + j) - 0.5) * 22) * Math.PI / 180, len = 8 * (0.9 + hash(ni * 3 + j) * 0.2), wid = 3.3;
+      var lx = nd.x + Math.cos(a) * (len / 2 + 0.2), ly = nd.y + Math.sin(a) * (len / 2 + 0.2);
+      c.save(); c.translate(X(lx), Y(ly)); c.rotate(-a);
+      c.beginPath(); c.ellipse(0, 0, len / 2 * sc, wid / 2 * sc, 0, 0, 7);
+      var hv = hash(ni * 2 + j + 7);
+      c.fillStyle = 'hsla(' + (92 + hv * 18).toFixed(0) + ',28%,' + (58 + hv * 8).toFixed(0) + '%,.92)'; c.fill();
+      c.strokeStyle = ink; c.lineWidth = 1.2 * u; c.stroke();
+      c.lineWidth = 0.7 * u; c.beginPath(); c.moveTo(-len / 2 * sc * 0.95, 0); c.lineTo(len / 2 * sc * 0.82, 0);
+      for (var v = -1; v <= 1; v += 2) for (var q = 0; q < 3; q++) { var vx = (-0.5 + q * 0.4) * len / 2 * sc; c.moveTo(vx, 0); c.lineTo(vx + 0.9 * sc, v * wid / 2 * sc * 0.62); }
+      c.stroke(); c.restore();
+    }
+  });
+  st.shoots.forEach(function (sh) {
+    if (sh.st === 'cut' && sh.cutAt) { c.fillStyle = '#F1E8D2'; c.strokeStyle = ink; c.lineWidth = 1.2 * u; c.beginPath(); c.arc(X(sh.cutAt[0]), Y(sh.cutAt[1]), 0.8 * sc, 0, 7); c.fill(); c.stroke(); }
+  });
+  // bells
+  var keep = ctx; ctx = c;
+  res.blooms.forEach(function (bl) { drawBell(X(bl.x), Y(bl.y), (1.3 + 0.62 * Math.sqrt(bl.weight)) * sc, bl.grade, 1, bl.burn, ink, bl.x < 50 ? -1 : 1); });
+  ctx = keep;
+  // caption
+  c.fillStyle = '#2B2A26'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  c.font = 'italic ' + Math.round(34 * u) + 'px ui-serif, Georgia, "Times New Roman", serif';
+  wrapText(c, rec.caption, W / 2, H - 182 * u, W - 150 * u, 40 * u);
+  c.font = Math.round(22 * u) + 'px ui-serif, Georgia, "Times New Roman", serif'; c.fillStyle = '#5D574A';
+  c.fillText('For ' + S.ORDERS[rec.order].name + '. ' + rec.line, W / 2, H - 100 * u, W - 120 * u);
+  c.font = Math.round(18 * u) + 'px ui-serif, Georgia, "Times New Roman", serif';
+  c.fillText('Plate ' + rec.id + (rec.won ? ', order filled' : ''), W / 2, H - 66 * u);
+  return canvas;
+}
+function wrapText(c, text, x, y, maxW, lh) {
+  var words = text.split(' '), line = '', lines = [];
+  words.forEach(function (w) { var t = line ? line + ' ' + w : w; if (c.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; });
+  lines.push(line);
+  var y0 = y - (lines.length - 1) * lh / 2;
+  lines.forEach(function (l, i) { c.fillText(l, x, y0 + i * lh); });
+}
+function plateFromRecord(rec) {
+  var st = S.replay({ v: 1, variety: rec.variety, order: rec.order, seed: rec.seed, step: rec.step, log: rec.log });
+  var clone = S.clone(st), res = S.bloom(clone);
+  return renderPlate($('plateCanvas'), rec, clone, res, 720, 960);
+}
+
+/* ===== SCREENS ===== */
+function show(id, on) { $(id).classList.toggle('on', !!on); }
+function openPlate(rec, fromShelf) {
+  plateFromRecord(rec);
+  $('pNext').textContent = fromShelf ? 'Back to plates' : 'Next order';
+  $('pNext').onclick = fromShelf ? function () { show('plateScreen', false); openShelf(); } : function () { show('plateScreen', false); openMenu(true); };
+  $('pShelf').style.display = fromShelf ? 'none' : '';
+  show('plateScreen', true);
+}
+function openShelf() {
+  var grid = $('shelfGrid'); grid.innerHTML = '';
+  var list = Store.d.plates.slice().reverse();
+  $('shelfEmpty').style.display = list.length ? 'none' : 'block';
+  list.forEach(function (rec) {
+    var b = document.createElement('button'), url = Store.getPlate(rec.id);
+    b.setAttribute('aria-label', 'Plate ' + rec.id + ': ' + rec.caption);
+    if (url) { var im = document.createElement('img'); im.src = url; im.alt = ''; b.appendChild(im); }
+    else b.textContent = 'Plate ' + rec.id;
+    b.onclick = function () { show('shelf', false); openPlate(rec, true); };
+    grid.appendChild(b);
+  });
+  show('shelf', true);
+}
+function nextOrder() {
+  var d = Store.d.done;
+  for (var i = 0; i < S.ORDER_ORDER.length; i++) if (!d[S.ORDER_ORDER[i]] || !d[S.ORDER_ORDER[i]].won) return S.ORDER_ORDER[i];
+  return Store.d.pick.order;
+}
+function openMenu(afterPlate) {
+  G.running = false; hideCallout(); syncUI(); persist();
+  if (afterPlate) Store.d.pick.order = nextOrder();
+  var pick = Store.d.pick;
+  $('titleText').textContent = GAME_TITLE;
+  $('devLine').textContent = SHOW_DEV_LINE ? 'In development ' + VERSION : '';
+  $('devLine').style.display = SHOW_DEV_LINE ? '' : 'none';
+  var ol = $('orderList'); ol.innerHTML = '';
+  S.ORDER_ORDER.forEach(function (k) {
+    var o = S.ORDERS[k], b = document.createElement('button'), done = Store.d.done[k];
+    b.className = 'pcard'; b.setAttribute('aria-pressed', pick.order === k ? 'true' : 'false');
+    b.innerHTML = '<b></b><span class="s"></span>' + (done && done.won ? '<span class="tag">Filled</span>' : '');
+    b.querySelector('b').textContent = o.name;
+    b.querySelector('.s').textContent = o.ask + (o.maxH ? ', under a line at ' + o.maxH : '') + '.';
+    b.onclick = function () { pick.order = k; openMenu(false); };
+    ol.appendChild(b);
+  });
+  var sl = $('seedList'); sl.innerHTML = '';
+  S.VARIETY_ORDER.forEach(function (k) {
+    var v = S.VARIETIES[k], b = document.createElement('button');
+    b.className = 'pcard'; b.setAttribute('aria-pressed', pick.variety === k ? 'true' : 'false');
+    b.innerHTML = '<b></b>' + v.words.map(function () { return '<span class="s"></span>'; }).join('');
+    b.querySelector('b').textContent = v.name;
+    b.querySelectorAll('.s').forEach(function (e, i) { e.textContent = v.words[i]; });
+    b.onclick = function () { pick.variety = k; openMenu(false); };
+    sl.appendChild(b);
+  });
+  var cur = G.real && (G.phase === 'grow' || G.phase === 'preview');
+  $('mBack').style.display = cur ? '' : 'none';
+  $('mSound').textContent = Store.d.settings.mute ? 'Sound off' : 'Sound on';
+  $('mSound').setAttribute('aria-pressed', Store.d.settings.mute ? 'false' : 'true');
+  $('mStill').textContent = Store.d.settings.still ? 'Motion off' : 'Motion on';
+  $('mStill').setAttribute('aria-pressed', Store.d.settings.still ? 'true' : 'false');
+  Store.save();
+  show('menu', true);
+}
+$('menuBtn').addEventListener('click', function () { touchFirst(); openMenu(false); });
+$('mBack').addEventListener('click', function () { show('menu', false); });
+$('mStart').addEventListener('click', function () {
+  touchFirst(); show('menu', false); $('result').classList.remove('on');
+  var p = Store.d.pick; Store.d.seedN = (Store.d.seedN || 1) + 1;
+  startOrder(p.order, p.variety, Store.d.seedN);
+});
+$('mShelf').addEventListener('click', function () { show('menu', false); openShelf(); });
+$('pShelf').addEventListener('click', function () { show('plateScreen', false); openShelf(); });
+$('sBack').addEventListener('click', function () { show('shelf', false); openMenu(false); });
+$('mSound').addEventListener('click', function () { Store.d.settings.mute = !Store.d.settings.mute; AU.setMute(Store.d.settings.mute); openMenu(false); });
+$('mStill').addEventListener('click', function () { Store.d.settings.still = !Store.d.settings.still; document.body.classList.toggle('still', Store.d.settings.still); openMenu(false); });
+$('rPlate').addEventListener('click', function () { $('result').classList.remove('on'); if (G.lastPlate) openPlate(G.lastPlate, false); });
+
+/* ===== ICONS, drawn by the game's own plant and bell code (tools/icons.mjs saves them) ===== */
+function renderIcon(size, maskable) {
+  var c = document.createElement('canvas'); c.width = c.height = size;
+  var x = c.getContext('2d');
+  var g = x.createLinearGradient(0, 0, 0, size); g.addColorStop(0, '#081022'); g.addColorStop(1, '#16264A');
+  x.fillStyle = g; x.fillRect(0, 0, size, size);
+  var glow = x.createRadialGradient(size / 2, -size * 0.05, 0, size / 2, -size * 0.05, size * 0.9);
+  glow.addColorStop(0, 'rgba(255,214,140,.55)'); glow.addColorStop(0.45, 'rgba(255,190,110,.12)'); glow.addColorStop(1, 'rgba(255,190,110,0)');
+  x.fillStyle = glow; x.fillRect(0, 0, size, size);
+  var st = S.newPlant('emberbell', 'windowsill', 1); S.apply(st, { t: 'cut', sh: 0 });
+  while (st.step < 96) S.step(st);
+  var cl = S.clone(st), res = S.bloom(cl), top = 0;
+  res.blooms.forEach(function (b) { top = Math.max(top, b.y + 9); });
+  var keep = { k: V.k, ox: V.ox, oy: V.oy }, keepCtx = ctx; ctx = x;
+  var pad = maskable ? size * 0.2 : size * 0.07, span = top + 19;
+  V.k = (size - 2 * pad) / Math.max(span, 52); V.ox = size / 2 - 50 * V.k; V.oy = size - pad - 17 * V.k;
+  var k = V.k;
+  var pg = x.createLinearGradient(sx(38), 0, sx(62), 0); pg.addColorStop(0, '#7E3F27'); pg.addColorStop(0.45, '#B4623C'); pg.addColorStop(1, '#6A321E');
+  x.fillStyle = pg; x.strokeStyle = '#2B150C'; x.lineWidth = Math.max(1, 0.4 * k);
+  x.beginPath(); x.moveTo(sx(38), sy(-1)); x.lineTo(sx(62), sy(-1)); x.lineTo(sx(59.5), sy(-17)); x.lineTo(sx(40.5), sy(-17)); x.closePath(); x.fill(); x.stroke();
+  x.beginPath(); x.rect(sx(36.5), sy(1.2), 27 * k, 3.6 * k); x.fill(); x.stroke();
+  drawPlant(cl, { noTips: true, noBuds: true, L: S.light(cl) });
+  res.blooms.forEach(function (b) { drawBell(sx(b.x), sy(b.y), bellR(b.weight), b.grade, 1, false, null, b.x < 50 ? -1 : 1); });
+  ctx = keepCtx; V.k = keep.k; V.ox = keep.ox; V.oy = keep.oy;
+  return c.toDataURL('image/png');
+}
+/* ===== THE CARD AND THE BAR ===== */
+function syncCard() {
+  if (!G.real) return;
+  var o = S.ORDERS[G.real.order];
+  $('orderName').textContent = o.name;
+  $('orderAsk').textContent = o.ask + (o.maxH ? ', under the line' : '') + '.';
+  var f = forecastNow(), fe = $('forecast');
+  fe.classList.toggle('win', !!f.win);
+  fe.querySelector('.mark').textContent = f.win ? '✓' : '';
+  fe.querySelector('.lbl').textContent = G.phase === 'preview' ? 'At bloom' : (G.phase === 'grow' ? 'If it bloomed now' : 'In bloom');
+  var extra = '';
+  var burnt = f.blooms.filter(function (b) { return b.burn; }).length;
+  if (burnt) extra = ' ' + burnt + (burnt === 1 ? ' bloom' : ' blooms') + ' too close to the lamp.';
+  if (G.phase === 'grow') {
+    if (G.preview && G.preview.shocked && !G.real.shocked) extra += ' Too much at once: the plant would stop to rest.';
+    else if (G.real.shocked) extra += ' Resting after too much at once.';
+  }
+  $('fcLine').textContent = f.line + extra;
+  $('daylight').firstElementChild.style.width = (100 * G.real.step / G.real.budget).toFixed(1) + '%';
+}
+function syncUI() {
+  if (!G.real) return;
+  var grow = G.phase === 'grow';
+  ['cut', 'tie', 'pluck'].forEach(function (t) {
+    var b = document.querySelector('[data-tool="' + t + '"]');
+    b.setAttribute('aria-pressed', G.tool === t ? 'true' : 'false');
+    b.disabled = !grow || (t === 'tie' && G.view.ties <= 0);
+  });
+  $('tieCount').textContent = String(Math.max(0, G.view.ties));
+  $('bUndo').disabled = !grow || !G.staged.length;
+  $('bSpeed').disabled = !grow;
+  $('speedLabel').textContent = G.speed + 'x';
+  $('bBloom').disabled = !grow;
+  var pre = G.phase === 'preview';
+  var lbl = pre ? 'Bloom' : G.running ? 'Pause' : (G.started ? 'Resume' : 'Start');
+  $('playLabel').textContent = lbl;
+  $('playIcon').innerHTML = G.running ? '<path d="M9 6h5v20H9zM18 6h5v20h-5z" fill="currentColor"/>' : '<path d="M10 6v20l17-10z" fill="currentColor"/>';
+  $('bPlay').disabled = !(grow || pre);
+  $('bPlay').classList.toggle('glow', (grow && !G.running && G.staged.length > 0) || pre);
+  $('bUndo').querySelector('span').textContent = pre ? 'Back' : 'Undo';
+  if (pre) $('bUndo').disabled = !!G.forced;
+  $('bar').style.visibility = (G.phase === 'result' || G.phase === 'bloom') ? 'hidden' : 'visible';
+  syncCard();
+}
+
+/* ===== WIRING ===== */
+document.querySelectorAll('.tool').forEach(function (b) {
+  b.addEventListener('click', function () { selectTool(b.getAttribute('data-tool')); });
+});
+$('bUndo').addEventListener('click', function () { touchFirst(); if (G.phase === 'preview') closePreview(); else undo(); });
+$('bPlay').addEventListener('click', function () { if (G.phase === 'preview') confirmBloom(); else playPressed(); });
+$('bSpeed').addEventListener('click', speedPressed);
+$('bBloom').addEventListener('click', function () { touchFirst(); openPreview(false); });
+window.addEventListener('keydown', function (e) {
+  if (e.target && e.target.tagName === 'INPUT') return;
+  var k = e.key.toLowerCase();
+  if (k === ' ') { e.preventDefault(); if (G.phase === 'preview') confirmBloom(); else playPressed(); }
+  else if (k === '1') selectTool('cut'); else if (k === '2') selectTool('tie'); else if (k === '3') selectTool('pluck');
+  else if (k === 'z' || k === 'backspace') undo();
+  else if (k === 'escape') { if (G.tool) selectTool(G.tool); }
+});
+window.addEventListener('resize', function () { layout(); });
+document.addEventListener('visibilitychange', function () { if (document.hidden) { G.running = false; syncUI(); persist(); } });
+window.addEventListener('pagehide', persist);
+
+/* the test hook */
+window.__canopy = {
+  S: S, G: G, V: V, Store: Store, sx: sx, sy: sy, targets: targets,
+  digest: function () { return S.digest(G.real); }, AU: AU,
+  startOrder: startOrder, stage: stage, playPressed: playPressed, openPreview: openPreview, confirmBloom: confirmBloom, openMenu: openMenu, caption: caption, icon: renderIcon,
+  parts: { drawScene: function () { drawScene(lightOf(), true); }, drawPlant: function () { drawPlant(G.view, { L: lightOf() }); }, drawZones: function () { drawZones(G.view, 0); }, drawTargets: function () { drawTargets(0); }, clearScene: function () { sceneKey = ''; plantKey = ''; } },
+  dprCap: function (v) { if (v) { DPR_CAP = v; layout(); } return V.dpr; },
+  drawOnce: function () { var t0 = performance.now(); draw(t0); return performance.now() - t0; }, rebuild: rebuild, syncUI: syncUI
+};
+
+/* ===== BOOT ===== */
+function boot() {
+  Store.load();
+  AU.setMute(Store.d.settings.mute);
+  if (Store.d.settings.still) document.body.classList.add('still');
+  if (!restore()) {
+    // a first visit starts order one; a return visit with nothing growing starts the next unfilled order
+    if (!Store.d.plates.length) startOrder('windowsill', 'emberbell', 1);
+    else { Store.d.seedN = (Store.d.seedN || 1) + 1; startOrder(nextOrder(), Store.d.pick.variety, Store.d.seedN); }
+  }
+  layout(); syncUI();
+  requestAnimationFrame(function loop(t) { placeHand(t); });
+  requestAnimationFrame(frame);
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('./sw.js?v=20261204a').catch(function () {});
+  }
+}
+var _frame = frame, _lt = 0;
+frame = function (t) { var raw = _lt ? t - _lt : 16, dt = Math.min(100, raw); _lt = t; frameCost(raw); if (G.real) camStep(dt); placeHand(t); _frame(t); };
+boot();
+})();
+</script>
+</body>
+</html>
