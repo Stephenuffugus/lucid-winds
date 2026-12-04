@@ -132,6 +132,7 @@ func _ready() -> void:
 		stream.slow_every = int(args["slow"])
 	broom_range = 22.0
 	on_stamp = _part_stamp
+	_funnel_mischief()
 	for k in PART_STAMPS:
 		part_got[k] = {}
 	_show_parts()
@@ -302,6 +303,23 @@ func _process(dt: float) -> void:
 		dome.global_position = c.global_position
 
 # ---------------------------------------------------------------- the funnels
+## Something to do where nothing can be seen: the street's puddle (a splash, wet paw prints that
+## fade) in the middle of the arches passage. It belongs to the funnel, so to neither section: always there.
+func _funnel_mischief() -> void:
+	if not data.sectioned:
+		return
+	var fa: PackedVector3Array = data.funnels[0].pts
+	var at := Vector3((fa[1].x + fa[2].x) * 0.5 + 3.0, 0.03, data.line_z() + 0.2)
+	var pu: StreetReactor = preload("res://street/r_puddle.gd").new()
+	pu.name = "arch_puddle"
+	pu.setup(self, "arch_puddle")
+	pu.place(at, 0.0, data.seed + 5)
+	pu.vis_range = TownStream.MISCHIEF_FAR
+	pu.top_level = true
+	tw.add_child(pu)
+	pu.global_transform = Transform3D()
+	add_reactor(pu)
+
 ## The dog's pace in the gap (the dog-only funnel): no sprint among the junk,
 ## at most a trot inside the lock-up and a walk while she squeezes under the
 ## boards. That, and not the gap's length, is what gives the section ahead

@@ -537,7 +537,8 @@ func sec_nodes(sec: int) -> Dictionary:
 	var reacts := 0
 	for k in s.reactors:
 		var r = s.reactors[k]
-		if is_instance_valid(r) and s.data.section_at(r.anchor()) == sec:
+		# a thing inside a funnel (the passage's puddle) belongs to neither section
+		if is_instance_valid(r) and int(s.data.funnel_at(r.anchor())[0]) < 0 and s.data.section_at(r.anchor()) == sec:
 			reacts += 1
 	var folk := 0
 	for pe in s.people:

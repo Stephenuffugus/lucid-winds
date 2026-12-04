@@ -334,7 +334,7 @@ func _passage(f: Dictionary, lo: float, hi: float, h: float, ceil: float) -> voi
 		vb(Vector3(1.4, 0.06, 0.14), Vector3(xo, 2.8, z - side * (h - 0.08)), TownKinds.C_TAR, false)
 		vb(Vector3(2.6, 0.02, h * 2.0 - 0.2), Vector3(xo, 0.045, z), C_PASS_FLOOR.lightened(0.35), false)
 	vb(Vector3(0.6, 0.02, 0.4), Vector3((lo + hi) * 0.5, 0.05, z), TownKinds.C_TAR, false)
-	vb(Vector3(1.6, 0.02, 0.9), Vector3((lo + hi) * 0.5 + 3.0, 0.045, z + 0.3), Color(0.3, 0.4, 0.5), false)
+	# (the puddle in the middle is the street's reactive one, placed by TownMain: a splash, wet paw prints)
 
 ## The lock-up the dog wriggles through: boards with a gap at the foot on both
 ## faces, a worn patch of earth and paw marks outside each gap, and inside,
