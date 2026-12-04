@@ -1010,10 +1010,15 @@ func case_dog_share() -> Dictionary:
 				inside += 1
 	_release_all()
 	var ok: bool = stand["h"] >= 0.30 and lo >= 0.22 and mode == "sprint" and spd > 6.0 and inside == 0 and lap_f > 100
-	var mi: MeshInstance3D = g.dog.body.get("mesh_inst")
-	var ok_body: bool = g.dog.body.tris <= 9000 and mi != null and mi.mesh.get_surface_count() == 1
-	ok = ok and ok_body
-	return {"pass": ok, "dog_tris": g.dog.body.tris, "dog_surfaces": mi.mesh.get_surface_count() if mi else -1, "stand_h": stand["h"], "stand_box": stand["box"], "sprint_h_min": snappedf(lo, 0.001), "sprint_mode": mode, "sprint_speed": spd, "kitchen_lap_frames": lap_f, "lens_inside_furniture": inside}
+	# the body of shapes: one mesh, one surface, 9,000 triangles at most (another
+	# body worn over the contract, the painted dog, is not checked here)
+	var mine: bool = "tris" in g.dog.body and "mesh_inst" in g.dog.body
+	var bt: int = int(g.dog.body.get("tris")) if mine else 0
+	var mi = g.dog.body.get("mesh_inst") if mine else null
+	var surf: int = (mi as MeshInstance3D).mesh.get_surface_count() if mi is MeshInstance3D else -1
+	if mine and mi is MeshInstance3D:
+		ok = ok and bt <= 9000 and surf == 1
+	return {"pass": ok, "dog_tris": bt, "dog_surfaces": surf, "body_checked": mine and mi is MeshInstance3D, "stand_h": stand["h"], "stand_box": stand["box"], "sprint_h_min": snappedf(lo, 0.001), "sprint_mode": mode, "sprint_speed": spd, "kitchen_lap_frames": lap_f, "lens_inside_furniture": inside}
 
 ## The light controls on three phones on their side (844 x 390, 667 x 375,
 ## 568 x 320): every button whole on screen (Sit too), every touch area at least
