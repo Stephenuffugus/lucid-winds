@@ -33,10 +33,10 @@ a dresser of plates, the range with a kettle, her knitting basket, a rag rug, a 
 and a back door with a big cat flap. A front window shows her eating from the pavement. Front garden: a
 low wall with an open gate, a flagstone path to her front step (mat, slippers, milk bottle), her pots
 with the watering can by the step, the cat's saucer, her basket, a bench, a bird bath, beds of flowers,
-a gnome by the hedge, her ball of wool on the lawn. The side passage (x 2..4): the water butt under the
+a gnome by the hedge, her ball of wool on the lawn. The side passage (x 2..4.5, widened from 2 m after the first pictures: the camera was crushed there): the water butt under the
 window, a drainpipe, a bucket, a hose, an ivy arch at its mouth. The back garden: coal bunker, a shed, a
-bin, the washing post. The cat's wall (x 4..4.3, 1.25 m, too high for a dog) with its sunny spot near
-the front and a dog-sized hole at the back into the dog's own yard next door (kennel, bowl, ball, a
+bin, the washing post. The cat's wall (x 4.5..4.8, 1.25 m, too high for a dog) with its sunny spot by
+the passage's mouth and a dog-sized hole at the back into the dog's own yard next door (kennel, bowl, ball, a
 chewed slipper, a tree): HOME. The street: pavement, a lamp, a postbox, the road closed at both ends with
 planters (a play street, as in the town), the houses opposite (doors, mats, a milk crate, a bike, bins,
 a herb trough, the fish parcel on a doorstep). Beyond: roofs on every side, trees, a spire, hills.
@@ -108,7 +108,9 @@ The panel shows each resident met with a face and three hearts; a heart that has
    today" shows on the panel meanwhile. `story_next` (bridge) brings it round at once.
 10. **The panel's lines say what to do** ("Sit quietly near the cat", "Walk the cat to her front
    step", "In by the window. Take her lunch", "Take it home and eat it"), not just the mission's name.
-11. **No new stamp art outside my folder:** the story's book (lunch, cat_friend, wool, fish, treat, pat,
+11. **Her lunch is a big cartoon sandwich** (34 cm), wider than the dog's head, so a player sees it
+   in the dog's mouth from behind; her plate is bigger to match.
+12. **No new stamp art outside my folder:** the story's book (lunch, cat_friend, wool, fish, treat, pat,
    getaway) draws its own icons in `story_ui.gd`; the street's book and prints are used unchanged.
 
 ## The budget (844 x 390, the web build in headless Chrome, everyone on screen: the dog, the cat, the old lady)

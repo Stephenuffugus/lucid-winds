@@ -21,8 +21,8 @@ const VIEWS = {
   // second one: a fresh save, the camera as the game starts it
   first: { steps: [], wait: 4 },
   // the dog sitting by the cat at the foot of its wall; the cat comes down and rubs along her
-  cat: { steps: [{ level: { cat: 0 } }, { dog: [3.0, 0.02, -2.3], yaw: -PI * 0.5 - 0.5, cam_off: 0.9, cam_hold: 0 }, { sit: true },
-    { cat: [3.45, 0.0, -2.6, 'rub'] }], wait: 8 },
+  cat: { steps: [{ level: { cat: 0 } }, { dog: [3.5, 0.02, -2.3], yaw: -PI * 0.5 - 0.5, cam_off: 0.9, cam_hold: 0 }, { sit: true },
+    { cat: [3.95, 0.0, -2.6, 'rub'] }], wait: 8 },
   // the cat on her step, she is at her door fussing over it; the dog behind on the path
   step: { steps: [{ level: { cat: 2 } }, { lady: 'fuss' }, { cat: [-1.3, 0.13, -3.64, 'fussed'] },
     { dog: [-0.3, 0.02, -2.4], yaw: 0.46, cam_off: -0.45, cam_hold: 0 }], wait: 8 },
@@ -33,7 +33,7 @@ const VIEWS = {
   // away down the passage with her lunch; through the window she is back at an empty plate
   away: { steps: [{ lady: 'empty' }, { give: 'lunch', dog: [0.45, 0.02, -1.1], yaw: 0.12, cam_off: 0.0, cam_hold: 0 }], wait: 6 },
   // the worst angle on purpose: in her room, the camera squeezed into the corner by the range
-  worst: { steps: [{ lady: 'fuss' }, { dog: [3.2, 0.02, -6.3], yaw: PI * 0.5, cam_off: 0.0, cam_hold: 0 }], wait: 8 },
+  worst: { steps: [{ lady: 'fuss' }, { dog: [3.1, 0.02, -6.3], yaw: PI * 0.5, cam_off: 0.0, cam_hold: 0 }], wait: 8 },
   // the map's east end past the planters
   edge: { steps: [{ dog: [12.0, 0.02, 4.0], yaw: -PI * 0.5, cam_hold: 0 }], wait: 8 },
   // the dog's own yard, looking back at the cottage and the cat's wall (budget view)
