@@ -68,6 +68,13 @@ try {
       console.log('drawer buttons', JSON.stringify(sizes));
       ok(sizes.every(b => b[1] >= 48 && b[2] >= 48), 'every drawer button is 48 px or more each way');
       await shot('drawer');
+      if (PART === 'painted') {
+        const hp = await page.evaluateHandle(() => [...document.querySelectorAll('#drawer button')].find(b => b.textContent === 'Painted dog'));
+        const pb = await hp.boundingBox();
+        await tap(pb.x + pb.width / 2, pb.y + pb.height / 2); await frames(2);
+        ok((await q(page, 'world')).choices[0].current === 'painted', 'Painted dog chosen by touch');
+        r = await center('#devtag'); await tap(r[0], r[1]); await frames(1);
+      }
       const h = await page.evaluateHandle(() => [...document.querySelectorAll('#drawer button')].find(b => b.textContent === 'Town'));
       const tb = await h.boundingBox();
       await tap(tb.x + tb.width / 2, tb.y + tb.height / 2);
@@ -77,9 +84,23 @@ try {
     let s = await state();
     ok(s.place === 'town', `the Town chosen by touch, entered in ${(await q(page, 'world')).switch_ms} ms (built now, not at start)`);
     for (let i = 0; i < 300; i++) { s = await state(); if (s.t >= (PART === 'run' ? 0.3 : 1.0)) break; await sleep(200); }
-    if (PART !== 'run') await shot('t01');
+    if (PART !== 'run') await shot(PART === 'painted' ? 'painted-t01' : 't01');
     const n1 = await nums();
     ok(true, `town second one: ${numsLine(n1)}; dog at ${JSON.stringify(s.dog.pos)}`);
+    if (PART === 'painted') {
+      const ui = s.ui, u = ui.u, sx = ui.stick_home[0] / u, sy = ui.stick_home[1] / u, sr = ui.stick_r / u;
+      const p0 = s.dog.pos; let maxDc = 0, maxTris = 0;
+      await t.down(1, sx, sy);
+      for (let i = 0; i < 40; i++) {
+        await t.move(1, sx, sy - sr * 0.9); await sleep(250); s = await state();
+        if (s.t > 4.0 || Date.now() - T0 > 160000) break;
+        const p = await q(page, 'perf'); maxDc = Math.max(maxDc, p.draw_calls); maxTris = Math.max(maxTris, p.primitives);
+      }
+      await t.up(1);
+      const dd = Math.hypot(s.dog.pos[0] - p0[0], s.dog.pos[2] - p0[2]);
+      ok(dd > 0.5, `painted dog in the town: the thumb moved it ${dd.toFixed(2)} m; at most ${maxDc} draw calls, ${maxTris} triangles`);
+      await shot('painted-run');
+    } else {
     // a 60 m run along the north road, by thumb, Run on
     const c = s.corner;
     await q(page, 'town_at', [c[0] + 1.5, c[1] + 1.5, -Math.PI / 2]);
@@ -114,6 +135,7 @@ try {
     const town = await q(page, 'town');
     console.log('TOWNRUN ' + JSON.stringify({ worst_run_ms: Math.round(worstRun), step_max: town.stats.step_max, slow: town.stats.slow, counts: town.counts }));
     await shot('run60');
+    }
   }
   const errs = logs.filter(l => /^pageerror|SCRIPT ERROR|USER ERROR|\bERROR:/.test(l));
   ok(errs.length === 0, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' || ') : ''));

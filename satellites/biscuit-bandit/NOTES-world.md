@@ -191,6 +191,34 @@ application/octet-stream`) would make it about 10. That file is the whole site's
 `.pck` has no cache rule (host default); the service worker asks every time, so an update is never
 mixed with old data. `sw.js` is `no-store` there: an update is seen at the next visit.
 
+## Packing the engine with a .htaccess inside satellites/dog-dev/ (4 Dec, 14:25; looked up, NOT done)
+The director decides; the site's root `.htaccess` is not touched and none was added to the release.
+- **Cloudflare (in front) packs `application/wasm` itself.** It is on Cloudflare's default list of
+  compressed types (developers.cloudflare.com, speed/optimization/content/compression), as are
+  text/plain and javascript: a browser that asks for it gets the engine packed (Zstandard on the free
+  plan, Brotli on Pro), whatever LiteSpeed does. So the one thing a folder `.htaccess` can usefully
+  set is the TYPE the host gives the engine file.
+- **LiteSpeed's own packing is set for the whole server** (its WebAdmin "Compressible Types"); a
+  LiteSpeed staff answer on their forum says Apache's `AddOutputFilterByType` is not supported in
+  `.htaccess`. So a DEFLATE line in the folder may do nothing on this host; it is harmless if ignored.
+- **The data file does not need packing:** `index.pck` packs from 1,428,224 to 1,391,674 bytes (2.6%);
+  it is mostly the painted dog's already-packed picture. Only the engine (39.5 MB, 10.05 MB packed)
+  matters.
+- The three lines, for `satellites/dog-dev/.htaccess`:
+  ```
+  AddType application/wasm .wasm
+  <IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE application/wasm
+  </IfModule>
+  ```
+  (the last three are one block; the first line is the one that counts behind Cloudflare). Before
+  adding anything: on any phone or computer, open the live page once, then the browser's network
+  list, `index.wasm`: if `content-encoding` already says `zstd`, `br` or `gzip`, the first visit is
+  already about 10 MB and nothing is needed. Not checked from this box: the host answers this box
+  with a robot check and then blocks it, so the live site is never asked from here.
+- The release tool would need one more file in the served set (and the deploy wrapper's list of
+  allowed files may refuse a `.htaccess`): not tried.
+
 ## Decisions made alone
 - Licences inside privacy.html (above), about 100 KB (30 KB packed), read only when opened.
 - The loading line counts what the host says it sends (`content-length`), so it reads about

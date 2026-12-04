@@ -356,7 +356,7 @@ func _apply_desat(k: float) -> void:
 	for e in desat:
 		var c: Color = e[1]
 		var l := c.r * 0.3 + c.g * 0.59 + c.b * 0.11
-		var g := Color(l * 0.82, l * 0.86, l * 0.95, c.a) * 1.15
+		var g := Color(l * 0.82, l * 0.86, l * 0.95, c.a) * 1.5
 		g.a = c.a
 		(e[0] as StandardMaterial3D).albedo_color = c.lerp(g, d)
 	garden.static_mat.set_shader_parameter("desat", d)

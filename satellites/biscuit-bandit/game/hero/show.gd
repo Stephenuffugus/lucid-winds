@@ -29,7 +29,7 @@ var dog: Node3D
 var cam: Camera3D
 var yaw := 2.55      # front three-quarter: the face toward the camera (the dog looks down -Z)
 var pitch := 0.2
-var dist := 1.1      # the head about a quarter of the screen high
+var dist := 1.5      # the whole head in frame, about a quarter of the screen high (1.1 cut the ears off at the top, seen 4 Dec 14:12)
 var idle := 99.0
 var touches := {}
 var pinch0 := 0.0

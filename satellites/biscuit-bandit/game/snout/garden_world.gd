@@ -296,7 +296,7 @@ void fragment() {
 	vec3 c = COLOR.rgb;
 	c = mix(pow((c + vec3(0.055)) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
 	float l = dot(c, vec3(0.3, 0.59, 0.11));
-	vec3 g = vec3(l * 0.82, l * 0.86, l * 0.95) * 1.15;
+	vec3 g = vec3(l * 0.82, l * 0.86, l * 0.95) * 1.5;
 	ALBEDO = mix(c, g, desat);
 	ROUGHNESS = 0.85;
 }
