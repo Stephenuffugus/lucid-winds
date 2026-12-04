@@ -1,6 +1,6 @@
 # RESUME.md (keep the top block true)
 
-**State, 4 Dec 2026, 09:05 UTC (DOG lane, carrying on the ROOM lane on `biscuit-dec04`):**
+**State, 4 Dec 2026, 10:05 UTC, end of the DOG lane's morning (on `biscuit-dec04`):**
 The dog has a brain (`game/scripts/dog_mood.gd`): `dog.set_mood(name, strength, seconds)` with
 six moods drives the tail, the ears, the eyes and a voice; the dumb and cute moves (scrabble,
 skid, late sit, head tilt, ear scratch, tail chase and fall, sleep, zoomies, panting, the
@@ -13,7 +13,9 @@ and street scenes were run headless with it: no errors). `?pivots=1` is a no-ski
 The camera drifts to the dog's face after five still seconds. 29 rule tests pass
 (`node test/rules.mjs`, about 35 s). The dog sheet: `lw-drafts/drops-dec04/biscuit/sheets/
 dog-sheet.png` (`test/dogshots.mjs sheet`). Read the DOG lane section at the top of `NOTES.md`
-and PIPELINE lesson 10. Not pushed, not deployed; the owner has not played it.
+("What I saw in the dog sheet" lists what still stops a child hugging it) and PIPELINE lesson 10.
+Next for the dog: fluff (a chest ruff, cheek tufts), a smaller nose and rounder legs, a
+head-on picture of the scratch and the tail chase; the room's cook is the next draw-call cut. Not pushed, not deployed; the owner has not played it.
 
 **Earlier (07:15, end of the ROOM lane's first brief):** Part 1 (pipeline proof)
 DONE: Godot 4.7.2 fetched, imported and exported headless, served, driven and read back in
