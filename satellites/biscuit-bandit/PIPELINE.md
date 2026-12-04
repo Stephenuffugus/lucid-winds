@@ -125,7 +125,8 @@ The camera, the dog and the watcher are most of it; the room is 28 merged meshes
 The loaf run, by touch: the hop onto the stool, the grab beside the cook, the catch at the door
 gap with the Turn button shown, all pass; then the cook catches the dog, because steering
 at 2 to 4 looks a second takes longer than the cook's 6 s at the sink. The platter run: grab
-passes, the cook catches it on the slow way home. The same route with a thumb that looks every
+passes; with fine steering kept on through the gap it got through unseen into the living room
+(game 27 s) and then ran out of the four-minute lock before reaching the bed. The same route with a thumb that looks every
 frame (headless `full_round`) delivers all three unseen. So: every input works by touch in the
 browser; a whole stealthy round by touch needs a faster test browser (a GPU box) or a play
 script that hides under the table and waits for the next window.

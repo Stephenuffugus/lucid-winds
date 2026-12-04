@@ -9,7 +9,7 @@ Proof: 22 headless rule tests pass (`node test/rules.mjs`, under 20 s, no browse
 the browser by REAL touches: the sausages run passed whole; the loaf run passes the stool hop,
 the grab beside the cook and the catch at the gap with the Turn button, then the cook catches
 it (touch steering at 2 to 4 looks a second is slower than the 6 s window); the platter run
-grabs, then is caught on the slow way home. Keyboard proof (`test/proof.mjs`) passes. See
+grabs and gets through the gap unseen, then runs out of the four-minute lock before the bed. Keyboard proof (`test/proof.mjs`) passes. See
 PIPELINE.md "What the browser touch runs proved". Next builder: make `test/play.mjs` wait under
 the table for the next window, or run it on a machine with a GPU. Branch `biscuit-dec04`, worktree `/tmp/lw-biscuit`. Not pushed,
 not deployed. The owner has not played it.
