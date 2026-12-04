@@ -2132,3 +2132,76 @@ Every switch off, night seven's head (`f6c449c23`, exported untouched to `/tmp`)
   potato's lay no trait on nights one and two, Heavy on night three.
 - A smoke run with all six on (the raw Spammer and Gardener, seed 1, four nights, the invariants every 50 ticks) ran clean, but
   with B's first version (the 64 and 40 bodies); B's final version is proved by its test and its table, not by that smoke run.
+
+### An extra run beyond the brief: A+C+D (run because A+D showed A alone cannot carry D; it decides the pressure answer)
+### A+C+D (`ECHO_MELT=true DAWN_PACK=true VISITOR_EXTRA=1`)
+Run note: gave up waiting: load 5.86 at 15:43:29; running anyway; done rc=0 in 168 s at 15:46:17.
+| Bot | night | throws (counted) | refused | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (parcels) | lays by echoes (emptied) | throws that became parcels | rolled home (sack) | active at dusk | most active | presses | pours | Water (Trouser, home) | gusts by breath (Weathers) | Wind contacts | Spud/Tumbler hits | winds (aged) | aged by Creditors | eaten (inside out) | into a well | plain at dawn (bodies) | parcels at dawn (for dusk) | melted / packed |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spammer | 1 | 21 (21) | 0 | 7 | 0 | 8 | 7 of 7 | 5.3 | - | - | 0 | 18.7 (18.7) | 0 | 46.3 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 13.7 (6) | 0 (0) | 0 / 14 |
+| Spammer | 2 | 31 (31) | 0 | 6 | 0 | 0.7 | 7 of 7 | 2.7 | - | - | 8.3 | 3.7 (3.7) | 11.3 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 36 (20.7) | 61.3 (61.3) | 0 / 23.3 |
+| Spammer | 3 | 44 (44) | 0 | 9 | 0 | 1 | 7 of 7 | 0 | 31 (25.7) | 4 (0) | 31 | 12.3 (12.3) | 51.7 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 34.7 (12.3) | 159.7 (159.7) | 24.7 / 17 |
+| Spammer | 4 | 57 (57) | 0 | 9 | 0 | 0 | 7 of 7 | 0 | 44 (43) | 11.7 (0.3) | 45.3 | 6.7 (6.7) | 64 | 65 | 0 | 0 | 4.3 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 45.3 (17.7) | 291 (291) | 33.7 / 12 |
+| Spammer | 5 | 63.3 (63.3) | 0 | 9 | 0 | 0 | 7 of 7 | 0 | 57 (55.7) | 6 (0) | 55.3 | 9 (9) | 64 | 65 | 0 | 0 | 3 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 46 (16.7) | 422 (422) | 50.3 / 9 |
+| Spammer | 6 | 71.7 (71.7) | 0 | 8 | 0 | 0 | 7 of 7 | 0 | 63.3 (58.7) | 38.3 (0.7) | 53.7 | 10.3 (10.3) | 64 | 65 | 0 | 0 | 1.3 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 10 | 10.7 (0) | 2.3 | 48.7 (19.3) | 588 (587.7) | 22.7 / 4.7 |
+| Gardener | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 5.3 (0.7) | 0 (0) | 0 / 4 |
+| Gardener | 2 | 30.3 (30.3) | 0 | 6 | 0 | 25 | 7 of 7 | 6.3 | - | - | 0 | 0.3 (1.3) | 4.3 | 62.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 43 (30) | 17.7 (17.7) | 0 / 19 |
+| Gardener | 3 | 38.7 (37.7) | 0 | 8.3 | 1.7 | 20.3 | 1.7 of 7 | 0 | 30.3 (21) | 6.7 (2) | 23 | 1 (1) | 37 | 65 | 53.7 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 48.3 (26.3) | 150.7 (150.7) | 19 / 14 |
+| Gardener | 4 | 50.7 (50.7) | 0 | 8.3 | 1.3 | 38.7 | 2.3 of 7.3 | 2.3 | 37.7 (31.3) | 11.3 (1.3) | 29 | 0 (0) | 64 | 65 | 19.3 | 0.7 | 17 (10.3, 2.3) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 57.7 (29) | 257.3 (257.3) | 26.7 / 7 |
+| Gardener | 5 | 47.3 (47) | 0 | 9 | 2 | 32 | 2.3 of 7.3 | 2.3 | 50.7 (41.7) | 20 (2.7) | 26.7 | 0.3 (0.3) | 64 | 65 | 6.3 | 0 | 9 (3.3, 2) | 14 (7) | 35 | 18 | 0 (0) | 0 | 0 (0) | 0 | 58.7 (27.7) | 381.7 (381.7) | 31.3 / 3.7 |
+| Gardener | 6 | 50.3 (49.7) | 0 | 6.7 | 2.3 | 29.7 | 3 of 7.3 | 4 | 47 (33.7) | 32.3 (1) | 21.7 | 0.3 (0.3) | 64 | 65 | 4.3 | 0 | 5 (3, 1) | 14 (6.3) | 41 | 19 | 4.3 (17) | 25.3 | 28.7 (0) | 0.7 | 60.3 (26.7) | 499.3 (499.3) | 16.3 / 0.7 |
+| Gardener, spams night 2 | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 5.3 (0.7) | 0 (0) | 0 / 4 |
+| Gardener, spams night 2 | 2 | 31 (31) | 0 | 6 | 0 | 0.7 | 7 of 7 | 0.7 | - | - | 10 | 5.3 (5.3) | 4.3 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 36.7 (25) | 66 (66) | 0 / 22 |
+| Gardener, spams night 2 | 3 | 44 (44) | 0 | 9 | 2 | 20.3 | 0.3 of 7.7 | 0 | 31 (25) | 4 (0) | 27.7 | 3.7 (3.7) | 45.3 | 65 | 42.7 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 52.7 (24.3) | 169.7 (169.7) | 25 / 7.3 |
+| Gardener, spams night 2 | 4 | 51.7 (51.7) | 0 | 9 | 0.3 | 43 | 1.3 of 7.7 | 0 | 44 (35.3) | 14.7 (2.3) | 23.7 | 1 (1) | 64 | 65 | 9.7 | 0 | 12.7 (3.7, 2.3) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 53.3 (22) | 269.3 (269.3) | 31 / 9.3 |
+| Gardener, spams night 2 | 5 | 41.3 (41.3) | 0 | 8.7 | 0.3 | 35 | 5 of 7.7 | 1 | 51.7 (42.3) | 19.7 (1.7) | 15.7 | 2 (2) | 64 | 65 | 3 | 0.3 | 18.3 (6.7, 2.3) | 13 (8.3) | 37.3 | 16.7 | 0 (0) | 0 | 0 (0) | 0 | 56.3 (24) | 378 (378) | 34 / 4.7 |
+| Gardener, spams night 2 | 6 | 50 (48.7) | 0 | 6 | 2 | 17.3 | 0 of 8 | 3.3 | 41.3 (31) | 28.7 (2.3) | 25.7 | 1 (1) | 64 | 65 | 7.3 | 0 | 8.3 (3.7, 0) | 21 (5) | 39.7 | 27.3 | 2.3 (10.3) | 28.7 | 35.7 (0) | 2 | 61.3 (24) | 495 (495) | 15.3 / 0.7 |
+| Newcomer | 1 | 20 (20) | 0 | 7 | 0 | 25 | 7 of 7 | 7.7 | - | - | 0 | 2 (2) | 1 | 11 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 6 (3.7) | 0 (0) | 0 / 0.3 |
+| Newcomer | 2 | 28.7 (28.7) | 0 | 6 | 0 | 28 | 7 of 7 | 19.7 | - | - | 0 | 1 (2) | 4.3 | 48.3 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 32 (26.7) | 4.3 (4.3) | 0 / 14.7 |
+| Newcomer | 3 | 46.3 (46.3) | 0 | 9 | 0 | 45.3 | 7 of 7 | 7 | 28.7 (9.3) | 6.7 (0.3) | 10 | 0.3 (1.3) | 30 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 32.3 (22.7) | 125.7 (125.7) | 11.7 / 29.7 |
+| Newcomer | 4 | 55 (55) | 0 | 9 | 0 | 54 | 7 of 7 | 9 | 46.3 (19.3) | 11.7 (1.3) | 12.3 | 0 (0.3) | 64 | 65 | 0 | 0 | 63.3 (33, 10) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 48 (29.7) | 236.7 (236.7) | 18 / 17.7 |
+| Newcomer | 5 | 56 (56) | 0 | 9 | 0 | 55.3 | 7 of 7 | 6.3 | 55 (43.7) | 13.7 (1.7) | 25.7 | 0 (0) | 64 | 65 | 0 | 0 | 33 (16.7, 2.7) | 0 (0.3) | 1.3 | 0 | 0 (0) | 0 | 0 (0) | 0 | 41.3 (20) | 371.7 (371.7) | 39.3 / 22.7 |
+| Newcomer | 6 | 69.3 (69.3) | 0 | 8 | 0 | 68.3 | 7 of 7 | 7.7 | 56 (38.3) | 36.3 (2.7) | 22.3 | 0 (0) | 64 | 65 | 0 | 0 | 27.3 (12.7, 0.7) | 0 (0.3) | 1.7 | 0 | 0 (0) | 23 | 16.7 (0) | 4.7 | 44.7 (19.7) | 486.3 (486.3) | 20.7 / 18.3 |
+| Sleeper | 1 | 0 (0) | 0 | 0 | 7 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 2 | 0 (0) | 0 | 0 | 6 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 3 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 4 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 5 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (15) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 6 | 0 (0) | 0 | 0 | 8 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (6) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+
+### The summary again with A+C+D
+| Run | Spammer n2: plain (bodies), parcels | Spammer n6: plain (bodies), parcels | Gardener n2: plain (bodies), parcels | Gardener n6: plain (bodies), parcels | homecomings n6: Gardener / spams n2 / Newcomer | Gardener, nights 1 to 6: emptied, sat on a tool | melted / packed n6 (Spammer, Gardener) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline (all off) | 61.7 (29), 67.3 | 64 (29.3), 477.7 | 63.3 (37.3), 38.7 | 63 (29), 417.7 | 9.3 / 8.3 / 13 | 47.7, 5.6 | 0 / 0; 0 / 0 |
+| Pair A+C | 34.3 (18), 52 | 49.3 (22.3), 323.3 | 44.3 (35.7), 14 | 53.3 (21.7), 317.7 | 16.7 / 19.7 / 20.7 | 48, 1 | 5.7 / 8; 5.3 / 10 |
+| Pair A+D | 61.3 (27.3), 76 | 63.3 (27.7), 706.3 | 63.3 (35.7), 49 | 63.3 (33), 563 | 7.3 / 26.3 / 11.3 | 44, 14.7 | 17.3 / 0; 11 / 0 |
+| A+C+D | 36 (20.7), 61.3 | 48.7 (19.3), 588 | 43 (30), 17.7 | 60.3 (26.7), 499.3 | 29.7 / 17.3 / 68.3 | 45.3, 7.3 | 22.7 / 4.7; 16.3 / 0.7 |
+
+## The recommendation
+**For the full plain: A+C (echo melt and dawn pack) together.** At the sixth dawn the Spammer's plain holds 49 Things, 22 of them
+bodies (64 and 29 with everything off), and 323 parcels wait instead of 478; the Gardener's 53 (22) and 318 instead of 63 (29) and
+418. Things come home about twice as often on night six: the Gardener 16.7 against 9.3, the Gardener who spammed night two 19.7
+against 8.3, the Newcomer 20.7 against 13. C does the plain and the homecomings, A takes the echoes nobody caught out of the pile;
+together they add (A alone: 398 parcels, C alone: 386). B I would not turn on: it keeps the bodies under 40 but shows more Things
+than today (72 to 77 at dawn) and leaves the pile as it is (451).
+- Night two, to a player: you wake to a tidier plain; the Trees and old ground nobody touched yesterday are packed away (a fast
+  thrower's plain at the second dawn: 34 Things instead of 62), so there is room to see and to throw. Nothing melts yet.
+- Night six, to a player: the plain still fills by dusk, but what you make reaches home about twice as often, and each dawn the
+  echoes nobody caught fade back into the sky; the pile of waiting parcels still grows, by about 60 a night instead of 100.
+
+**For pressure: D (a visitor carries one more Thing each night), only on top of A+C.** It is the only one of the three that makes the
+night harder for the bots: with A+C+D the Gardener throws 50 times on night six instead of 22, is sat on 7.3 times in six nights
+against 5.6 and empties 45 visitors against 48, and because the plain has room the extra Things walk home: 29.7 homecomings on night
+six against 9.3 (the Newcomer 68 against 13). Without A+C, D is the wrong lever: alone it nearly doubles the pile (835) and fewer
+Things get home (Gardener 7.3); A+D still leaves 706. E (sack ready, 2 s) changes nothing at the pace these bots throw (it would
+only slow a player who hammers the sack, as night seven's Spammer does). F (no Heavy early) is not pressure: it makes night one a
+little longer (21 throws against 17) and kinder (21.7 home against 17).
+- Night two, to a player: an Usher carries four instead of three; a careful player throws about nine more times (30 against 21)
+  and still empties all six visitors; the plain at dawn is 43 Things.
+- Night six, to a player: visitors come in fat (an Usher carries eight); you throw twice as often and are sat on a little more, but
+  three times as many Things walk home, and the waiting pile is larger than today (a fast thrower: 588 against 478).
+
+**What none of them does, and the next lever to try (not built):** the pile still grows every night for anyone who throws, because the
+plain is full at every dusk from night three. Half of the Spammer's pile is plain potatoes that never rested (206 of 414, one seed),
+so under the 2 Dec ruling they would have rolled home. **A plain potato waiting as a parcel rolls home to the sack at dawn too**: one
+line in `night.js` (`rollsHome` for a dusk parcel), and by these numbers about half of a fast thrower's pile.
