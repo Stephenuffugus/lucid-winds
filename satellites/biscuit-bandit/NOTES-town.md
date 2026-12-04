@@ -1,6 +1,6 @@
 # NOTES-town.md: the TOWN lane (how big a town can a phone browser hold)
 
-**State, 4 Dec 2026 10:00 UTC:** parts 1 to 5 built and committed (the town is data; only
+**State, 4 Dec 2026 10:20 UTC (final):** parts 1 to 5 built and committed (the town is data; only
 what is near is real; measured along a corner-to-corner run; landmark, bending streets, kinds,
 kind edges; a second height: a ramp onto the garage roofs in the lanes). Numbers below; pictures in
 `/home/codespace/lw-drafts/drops-dec04/biscuit/sheets/town-run.png`.
@@ -103,6 +103,30 @@ when a new mesh is uploaded. **This needs the owner's phone.**
    at 21 x 21; the table 533 bytes; the game data file 316 KB whatever the size).
 5. A bug found by the census: the skyline planner put jobs at the front of the queue and the loop
    then popped the wrong one, so the queue could stall until the dog changed block. Fixed (ef75e4d79).
+
+## Pictures (opened; sheet `sheets/town-run.png`, roof view `sheets/town-roof.png`)
+Counters of each shot (844 x 390, the engine's own): homes 113 calls / 50k triangles, shops 118 / 57k
+(the busiest view found), market 107 / 46k, lanes 115 / 45k, harbour 93 / 32k, edge 80 / 24k,
+the corner looking in 114 / 44k, from the garage roof 104 / 41k, the first second 98 / 38k.
+What is wrong in them:
+1. **Roads drew green** in homes, shops, harbour, the corner: the land under the east-west roads was
+   5 mm lower and the software renderer's depth lost it. Fixed after the shots (2c8ca19ae: 5 cm), not re-shot.
+2. **The quay railing was a solid band** that hid the sea from dog height. Fixed after (open rails), not re-shot.
+3. **The shops street runs dead straight** to a pale, nearly empty horizon (the east-west streets do
+   not bend; only north-south ones do). The far end needs a building or the tower in line.
+4. **The market is overexposed** (cream paving in full sun) and a lamp post stood between the camera
+   and the dog; the clock tower is cut off at the top of the frame there.
+5. From above: far shops blocks were roofless white boxes (fixed, 5e103b784); the hills were pale
+   blobs (darkened); the river is barely visible; the tower is hard to find from above.
+6. At the edge, the river water is out of sight below the road behind the barrier; a dark band
+   (the far bank's wall) sits behind it.
+7. Garages carry a house door and window on top of their big door (the shared house shape): messy.
+8. The 9 x 9 map from 420 m up lost roads and plates to depth precision and the skyline to its
+   420 m draw limit (fixed in the map view, a835d4da2, not re-shot). The 9 x 9 first-second page died
+   ("Target closed", the headless tab lifetime the street lane found).
+Not seen in any shot: a pop-in next to the dog or a gap at the whole/shell join (all named views
+are shot settled; only the first second shows building in progress: shells not yet there, skyline
+already standing).
 
 ## The second height (part 5)
 In every lanes block a wooden ramp in the yard behind the garages climbs 2.95 m onto their flat
