@@ -903,11 +903,79 @@ func _debug(a) -> Variant:
 		birds.on_bark(Vector3(-4.6, 0.0, -0.55), 9.0)
 	if d.has("look_out"):
 		lady.table_t = 9.3 if bool(d["look_out"]) else 4.0
+	if d.has("mark"):
+		# a plain red box on her mouth socket (its own material, nothing shared): the control
+		var mk := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.3, 0.06, 0.06)
+		mk.mesh = bm
+		var sm := StandardMaterial3D.new()
+		sm.albedo_color = Color(1, 0, 0)
+		sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mk.material_override = sm
+		mk.name = "ProbeMark"
+		dog.body.mouth.add_child(mk)
+	if d.has("close_cam"):
+		# a camera 0.9 m behind and above her head, looking at her mouth
+		if over_cam == null:
+			over_cam = Camera3D.new()
+			add_child(over_cam)
+		var m: Vector3 = dog.body.mouth.global_position
+		var f := dog.forward().rotated(Vector3.UP, float(d.get("close_yaw", 0.0)))
+		over_cam.global_position = m - f * float(d["close_cam"]) + Vector3(0, float(d.get("close_h", 0.35)), 0)
+		over_cam.look_at(m, Vector3.UP)
+		over_cam.fov = 50.0
+		over_cam.current = true
+	if d.has("drive"):
+		# the stick, for pictures of her on the move: [x, z, strength, run]
+		var dv: Array = d["drive"]
+		drive = Vector3(float(dv[0]), 0, float(dv[1])).normalized() * float(dv[2]) if float(dv[2]) > 0.0 else Vector3.ZERO
+		drive_run = dv.size() > 3 and bool(dv[3])
+	if d.has("probe"):
+		return _probe()
 	if d.has("count"):
 		return _count_meshes()
 	if d.has("next"):
 		return story_next()
 	return state()
+
+## Where the carried lunch really is, as the drawing camera sees it (the sausage fault).
+func _probe() -> Dictionary:
+	var c := get_viewport().get_camera_3d()
+	var v: Node3D = lunch.vis
+	var o := {"state": lunch.state, "carrying": dog.carrying == lunch}
+	var V := func(p: Vector3) -> Array: return [snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001)]
+	o["vis_parent"] = str(v.get_parent().get_path()) if v.get_parent() else ""
+	o["vis_in_tree"] = v.is_visible_in_tree()
+	o["vis_pos"] = V.call(v.global_position)
+	o["vis_scale"] = V.call(v.global_transform.basis.get_scale())
+	o["mouth"] = V.call(dog.body.mouth.global_position)
+	o["mouth_scale"] = V.call(dog.body.mouth.global_transform.basis.get_scale())
+	o["body"] = dog.body.get_script().resource_path if dog.body.get_script() else ""
+	o["cam"] = V.call(c.global_position)
+	o["cam_name"] = str(c.name)
+	o["screen"] = [snappedf(c.unproject_position(v.global_position).x, 0.1), snappedf(c.unproject_position(v.global_position).y, 0.1)]
+	o["in_frustum"] = c.is_position_in_frustum(v.global_position)
+	var kids := []
+	for k in v.get_children():
+		var e := {"n": str(k.name), "cls": k.get_class()}
+		if k is GeometryInstance3D:
+			var gi := k as GeometryInstance3D
+			e["vis"] = gi.is_visible_in_tree()
+			e["layers"] = gi.layers
+			e["aabb"] = str(gi.get_aabb())
+			e["gscale"] = V.call(gi.global_transform.basis.get_scale())
+			e["xparent"] = str(gi.get_parent().name)
+			if k is MeshInstance3D and (k as MeshInstance3D).mesh:
+				e["surf"] = (k as MeshInstance3D).mesh.get_surface_count()
+		kids.append(e)
+	o["vis_kids"] = kids
+	if lunch.links:
+		o["links_vis"] = lunch.links.is_visible_in_tree()
+		o["link0"] = V.call(lunch.links.multimesh.get_instance_transform(0).origin)
+		o["link5"] = V.call(lunch.links.multimesh.get_instance_transform(5).origin)
+		o["links_screen"] = [snappedf(c.unproject_position(lunch.links.multimesh.get_instance_transform(0).origin).x, 0.1), snappedf(c.unproject_position(lunch.links.multimesh.get_instance_transform(0).origin).y, 0.1)]
+	return o
 
 func _count_meshes() -> Dictionary:
 	var out := {}

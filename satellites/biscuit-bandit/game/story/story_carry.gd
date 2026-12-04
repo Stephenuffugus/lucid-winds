@@ -49,13 +49,20 @@ func _shape(g: StreetGeo, k: String, r: float, bs: Vector3) -> void:
 		_:
 			super(g, k, r, bs)
 
-const SAUS := Color(0.9, 0.38, 0.36)        # a bright pink-red: the most coloured thing in her room
+const SAUS := Color(0.93, 0.36, 0.45)       # a bright pink-red: the most coloured thing in her room, and not her ginger
 const SAUS_TIE := Color(0.55, 0.2, 0.18)
 const SAUS_R := 0.034
 const LINK := 0.12                           # one sausage of the hanging strings
-const SIDE := 0.19                           # each string hangs from this far either side: OUTSIDE her head, so it shows from behind
-var links: MultiMeshInstance3D = null       # the six hanging sausages: ONE draw call (side 0 = 0..2, side 1 = 3..5)
-var lp: Array[Vector3] = []                  # each string's points: 4 per side (0 is the knot at her mouth)
+const SIDE := 0.19                           # each string hangs from this far either side: OUTSIDE her head
+const PER := 4                               # sausages on each string (each string is PER + 1 points; 0 is the knot)
+## Why they did not show in the browser (4 Dec, shot on the page, `test/story-probe.mjs`): the
+## strings are ONE MultiMesh; the web renderer culls a MultiMesh by its OWN bounds, which it
+## worked out round her plate and never moved, so the moment the strings left her room they
+## were culled (the GeometryInstance's custom_aabb alone did not stop it). The MultiMesh now
+## carries its own wide bounds. The sausage across her mouth always drew: from the chase
+## camera her head and ears cover it, which is why the strings are long and swing wide.
+var links: MultiMeshInstance3D = null       # the hanging sausages: ONE draw call (side 0 = 0..PER-1, side 1 = PER..)
+var lp: Array[Vector3] = []                  # each string's points: PER + 1 per side (0 is the knot at her mouth)
 var lq: Array[Vector3] = []
 var _ground_t := 0.0
 var _ground := [0.0, 0.0]
@@ -69,7 +76,8 @@ func _ready() -> void:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = tmp.mesh
-		mm.instance_count = 6
+		mm.instance_count = PER * 2
+		mm.custom_aabb = AABB(Vector3(-500, -50, -500), Vector3(1000, 100, 1000))
 		tmp.free()
 		links = MultiMeshInstance3D.new()
 		links.multimesh = mm
@@ -78,29 +86,36 @@ func _ready() -> void:
 		links.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		links.custom_aabb = AABB(Vector3(-500, -50, -500), Vector3(1000, 100, 1000))
 		add_child(links)
-		for i in 8:
+		for i in (PER + 1) * 2:
 			lp.append(Vector3.ZERO)
 			lq.append(Vector3.ZERO)
 		_lay_home()
 
+## One link: fatter than the one across her mouth, rounded ends, and a dark twist at
+## its top end, so a string reads as sausages and not as a pink tube.
+const LINK_R := 0.044
 func _link_shape(g: StreetGeo) -> void:
-	g.cyl(SAUS_R, LINK - 0.03, Vector3.ZERO, SAUS, -1.0, 6)
+	var body := LINK - 2.0 * LINK_R * 0.8
+	g.cyl(LINK_R, body, Vector3.ZERO, SAUS, -1.0, 7)
 	for sy in [-0.5, 0.5]:
-		g.sphere(SAUS_R, Vector3(0, sy * (LINK - 0.03), 0), SAUS, Vector3.ONE, 6, 2)
+		g.sphere(LINK_R, Vector3(0, sy * body, 0), SAUS, Vector3(1, 0.8, 1), 7, 3)
+	g.cyl(0.014, 0.03, Vector3(0, -LINK * 0.5, 0), SAUS_TIE, -1.0, 5)
+	g.box(Vector3(0.03, 0.01, 0.012), Vector3(0.012, body * 0.25, LINK_R * 0.9), SAUS.lightened(0.4), false)
 
 ## Coiled on her plate: the two strings curl round the middle one in an S.
-const COIL := [Vector3(-0.19, 0, 0), Vector3(-0.16, 0, 0.11), Vector3(-0.05, 0, 0.15), Vector3(0.06, 0, 0.11)]
+const COIL := [Vector3(-0.19, 0, 0), Vector3(-0.17, 0, 0.11), Vector3(-0.07, 0, 0.16), Vector3(0.04, 0, 0.13), Vector3(0.1, 0, 0.05)]
 func _lay_home() -> void:
 	var b := vis.global_transform.basis.orthonormalized()
 	var o := vis.global_position
 	for side in 2:
-		for k in 4:
+		for k in PER + 1:
 			var c: Vector3 = COIL[k]
 			if side == 1:
 				c = -c
-			lp[side * 4 + k] = o + b * c
-			lq[side * 4 + k] = lp[side * 4 + k]
+			lp[side * (PER + 1) + k] = o + b * c
+			lq[side * (PER + 1) + k] = lp[side * (PER + 1) + k]
 
+var _home_laid := false
 func _process(dt: float) -> void:
 	if street_kind != "lunch" or links == null:
 		return
@@ -111,9 +126,13 @@ func _process(dt: float) -> void:
 	var b := vis.global_transform.basis.orthonormalized()
 	var o := vis.global_position
 	if state == "home":
+		if _home_laid:
+			return
+		_home_laid = true
 		_lay_home()
 	else:
-		# two short strings on verlet: gravity, a little damping, the ground under them
+		_home_laid = false
+		# two strings on verlet: gravity, a little damping, swung out wide, the ground under them
 		_ground_t -= dt
 		if _ground_t <= 0.0:
 			_ground_t = 0.1
@@ -130,18 +149,19 @@ func _process(dt: float) -> void:
 func _verlet(b: Basis, o: Vector3, h: float) -> void:
 	for side in 2:
 		var sx := -1.0 if side == 0 else 1.0
-		var i0 := side * 4
+		var i0 := side * (PER + 1)
 		lp[i0] = o + b.x * (sx * SIDE)
 		lq[i0] = lp[i0]
-		for k in range(1, 4):
+		for k in range(1, PER + 1):
 			var i := i0 + k
 			var cur := lp[i]
-			var vel := (cur - lq[i]) * 0.96
+			var vel := (cur - lq[i]) * 0.97
 			lq[i] = cur
-			# a little outward push, so the strings swing out beside her head and read from behind
-			lp[i] = cur + vel + (Vector3(0, -9.8, 0) + b.x * sx * 5.5) * h * h
+			# pushed outward and a little back, so the strings hang beside her shoulders and
+			# read from behind; her running leaves them trailing (the knot moves, the rest lags)
+			lp[i] = cur + vel + (Vector3(0, -9.8, 0) + b.x * sx * 7.5 + b.z * 3.5) * h * h
 		for it in 3:
-			for k in range(1, 4):
+			for k in range(1, PER + 1):
 				var i := i0 + k
 				var d := lp[i] - lp[i - 1]
 				var L := d.length()
@@ -152,21 +172,26 @@ func _verlet(b: Basis, o: Vector3, h: float) -> void:
 					else:
 						lp[i] -= fix * 0.5
 						lp[i - 1] += fix * 0.5
-				lp[i].y = maxf(lp[i].y, float(_ground[side]) + SAUS_R)
+				# the ground: a link that lands bounces up a little (they bounce behind her at a trot)
+				var gy := float(_ground[side]) + SAUS_R
+				if lp[i].y < gy:
+					var vy := lp[i].y - lq[i].y
+					lp[i].y = gy
+					lq[i].y = gy + vy * 0.45
 
 func _place_links(b: Basis) -> void:
 	# each sausage between its two points
 	for side in 2:
-		for k in 3:
-			var a := lp[side * 4 + k]
-			var c := lp[side * 4 + k + 1]
+		for k in PER:
+			var a := lp[side * (PER + 1) + k]
+			var c := lp[side * (PER + 1) + k + 1]
 			var y := c - a
 			if y.length() < 0.001:
 				y = Vector3(0, -LINK, 0)
 			var yn := y.normalized()
 			var xn := yn.cross(b.z if absf(yn.dot(b.z)) < 0.9 else b.x).normalized()
 			var zn := xn.cross(yn).normalized()
-			links.multimesh.set_instance_transform(side * 3 + k, Transform3D(Basis(xn, yn, zn), (a + c) * 0.5))
+			links.multimesh.set_instance_transform(side * PER + k, Transform3D(Basis(xn, yn, zn), (a + c) * 0.5))
 
 ## The plate's food: the mouth reaches it where it is (no lift for floor things).
 func grab_point() -> Vector3:
