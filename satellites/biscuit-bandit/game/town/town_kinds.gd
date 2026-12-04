@@ -128,6 +128,13 @@ static func _homes(lod: int, g: TownGeo, rng: RandomNumberGenerator) -> Array:
 					g.box(Vector3(1.1, 0.02, 3.0), Vector3(gx, 0.06, face * 14.0), C_GRAVEL, false, Basis(), "ground")
 					# the back garden fence and one tree in some
 					g.box(Vector3(0.08, 1.1, 4.4), Vector3(xm - 4.0, 0.55, face * 2.25), C_WOOD, true)
+					# the end walls of a terrace get windows (a blank wall filled a quarter of the first picture)
+					if k == 0 or k == 5:
+						var sx := -1.0 if k == 0 else 1.0
+						var zc: float = face * 12.5 - face * 4.0
+						for wy in [1.5, 4.3]:
+							for wz in [-1.6, 1.6]:
+								g.box(Vector3(0.08, 1.1, 1.0), Vector3(xm + sx * 4.04, wy, zc + wz), C_GLASS, false)
 					if (k + int(face)) % 3 == 0:
 						g.cyl(0.18, 2.0, Vector3(xm, 1.0, face * 2.4), C_TRUNK, -1.0, 6)
 						g.sphere(1.6, Vector3(xm, 3.0, face * 2.4), C_TREE[k % 3], Vector3.ONE, 8, 4))
