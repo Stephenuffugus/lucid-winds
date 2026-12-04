@@ -176,7 +176,7 @@ func _v3(a) -> Vector3:
 ## Headless: every scripted move once, printing what the dog brain reports with this body on.
 func _selftest() -> void:
 	for nm in ["trot", "sprint", "turn", "carry", "drop", "sit", "bark", "stand"]:
-		_start(nm, {"ch": {"ear_alert": 0.0, "tail_spin": 1.0} if nm == "stand" else {}})
+		_start(nm, {"ch": {"ear_alert": 0.0, "tail_spin": 1.0} if nm == "stand" else {}, "at": [-4.2, 0.02, 1.0] if nm == "sprint" else [-4.0, 0.02, 0.6]})
 		while not done:
 			await get_tree().physics_frame
 		print("PROOF ", nm, " ", JSON.stringify(_report()).left(200), " alert_w ", body.alert_w, " ch ", body.ch, " cam ", g.cam.global_position, " dog ", g.dog.global_position)

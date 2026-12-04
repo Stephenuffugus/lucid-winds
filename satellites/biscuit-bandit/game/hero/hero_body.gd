@@ -6,7 +6,8 @@ extends "res://hero/hero_dog.gd"
 ##   dog.add_child(b); dog.body = b
 ## What this body shows: ear_l, ear_r, ear_alert (the pricked ear stands; otherwise its tip folds),
 ## tail_height, tail_wag, tail_rate, tail_spin, head_tilt, look, skid, scrabble, shake, lie.
-## What it ignores (no error): ear_flip, blink, eye_wide, eye_happy, brow, pant, scratch, jaw_open
+## blink, eye_happy, eye_wide: two lids drawn in code over the painted eyes (hidden when open).
+## What it ignores (no error): ear_flip, brow (the brows are painted), pant, scratch, jaw_open
 ## (the mouth was never cut: a carried thing hangs from a socket just in front of the shut muzzle).
 
 var mouth: Node3D          # the socket a carried thing hangs from
@@ -14,6 +15,40 @@ var head: Node3D           # where a bark comes from, what the camera can frame
 var heavy := 0.0
 var head_extra := Vector3.ZERO
 var jaw_open := 0.0        # part of the contract; nothing to open on this model, so unused
+# The painted eyes, measured on the rigged dog by tools/hero/find_eyes.py (pupil centres, surface
+# normals, and the coat colour in a ring round each eye), in the skeleton's frame at rest. THIS dog only.
+const EYES := [
+	{"c": Vector3(-0.0678, 0.6048, -0.3873), "n": Vector3(-0.535, 0.113, -0.837), "col": Color(0.718, 0.506, 0.294)},
+	{"c": Vector3(-0.1251, 0.6048, -0.3533), "n": Vector3(-0.778, 0.233, -0.583), "col": Color(0.729, 0.525, 0.31)},
+]
+const EYE_R := 0.017
+const LID_SHADER := """
+shader_type spatial;
+render_mode cull_back, specular_disabled;
+uniform vec3 col : source_color;
+uniform float upper = 0.0;
+uniform float lower = 0.0;
+varying vec3 lp;
+void vertex() { lp = VERTEX; }
+void fragment() {
+	float top_line = 1.0 - 2.0 * upper;
+	float bot_line = -1.0 + 2.0 * lower;
+	bool in_up = lp.y > top_line;
+	bool in_lo = lp.y < bot_line;
+	if (!in_up && !in_lo) { discard; }
+	float edge = in_up ? (lp.y - top_line) : (bot_line - lp.y);
+	vec3 c = col;
+	if (edge < 0.14) { c *= 0.3; }
+	ALBEDO = c;
+	ROUGHNESS = 0.9;
+}
+"""
+var lids: Array = []          # [MeshInstance3D, ShaderMaterial] per eye
+var lid_up := 0.0
+var lid_lo := 0.0
+var blink_t := 2.5            # the body's own idle blink, when the dog sends no "blink"
+var blink_k := 0.0
+var lids_on := true
 var _prev_yaw := 0.0
 var _have_yaw := false
 
@@ -70,6 +105,63 @@ func _ready() -> void:
 	mouth.name = "Mouth"
 	ba.add_child(mouth)
 	mouth.transform = Transform3D(pose.basis.orthonormalized().inverse(), rest.affine_inverse() * mouth_rest)
+	_make_lids(ba, rest)
+
+## A flattened dome over each painted eye, on the head bone; the shader shows only the part above the
+## upper lid line (blink) and below the lower one (eye_happy). Hidden while both are open.
+func _make_lids(ba: Node3D, rest: Transform3D) -> void:
+	var sh := Shader.new()
+	sh.code = LID_SHADER
+	var sm := SphereMesh.new()
+	sm.radius = 1.0
+	sm.height = 2.0
+	sm.radial_segments = 16
+	sm.rings = 8
+	for e in EYES:
+		var n: Vector3 = (e["n"] as Vector3).normalized()
+		var up := (UP - n * UP.dot(n)).normalized()
+		var x := up.cross(n).normalized()
+		var b := Basis(x, up, n).scaled(Vector3(EYE_R * 1.3, EYE_R * 1.15, EYE_R * 0.32))
+		var xf := Transform3D(b, (e["c"] as Vector3) + n * 0.0015)
+		var mi := MeshInstance3D.new()
+		mi.mesh = sm
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat := ShaderMaterial.new()
+		mat.shader = sh
+		mat.set_shader_parameter("col", e["col"])
+		mi.material_override = mat
+		mi.transform = rest.affine_inverse() * xf
+		mi.visible = false
+		ba.add_child(mi)
+		lids.append([mi, mat])
+
+func _update_lids(dt: float) -> void:
+	if lids.is_empty():
+		return
+	var up_t := 0.0
+	if ch.has("blink"):
+		up_t = clampf(_c("blink", 0.0), 0.0, 1.0)
+	else:
+		blink_t -= dt
+		if blink_t <= 0.0:
+			blink_k = 0.16
+			blink_t = 2.5 + fmod(t * 7.31, 3.0)
+		blink_k = maxf(0.0, blink_k - dt)
+		up_t = sin(clampf(blink_k / 0.16, 0.0, 1.0) * PI)
+	var happy := clampf(_c("eye_happy", 0.0), 0.0, 1.0)
+	var wide := clampf(_c("eye_wide", 0.0), 0.0, 1.0)
+	up_t = maxf(up_t, lie_w * lie_w)            # asleep when fully lying down
+	up_t = maxf(up_t, happy * 0.3)              # a happy squeeze closes the top a little too
+	up_t *= (1.0 - wide)                         # caught: lids fully back
+	var lo_t := happy * 0.5 * (1.0 - wide)
+	lid_up = move_toward(lid_up, up_t, dt * 14.0)
+	lid_lo = move_toward(lid_lo, lo_t, dt * 8.0)
+	var show := lids_on and (lid_up > 0.02 or lid_lo > 0.02)
+	for l in lids:
+		(l[0] as MeshInstance3D).visible = show
+		if show:
+			(l[1] as ShaderMaterial).set_shader_parameter("upper", lid_up)
+			(l[1] as ShaderMaterial).set_shader_parameter("lower", lid_lo)
 
 ## The nose tip is the most forward point of the head; the mouth sits under it at the lip line,
 ## a finger's width in front of the muzzle, so a carried thing covers the shut mouth.
@@ -116,6 +208,7 @@ func animate(dt: float, spd: float, pls: float, sitting: bool, airborne: bool, g
 	lean = lerpf(lean, clampf(rate * 0.06, -0.22, 0.22) * moving, minf(1.0, dt * 6.0))
 	if not frozen:
 		step(dt)
+		_update_lids(dt)
 
 func do_bark() -> void:
 	bark_t = 0.35

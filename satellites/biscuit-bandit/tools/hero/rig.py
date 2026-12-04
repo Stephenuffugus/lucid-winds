@@ -251,9 +251,31 @@ for k, l in legs.items():
 label[(Y < tail_base_y - 0.03) & (Z > mr + 0.08)] = "tail"
 label[(Z > skull_top + 0.015) & (np.hypot(X - ear_tip.x, Y - ear_tip.y) < 0.08)] = "ear_R"
 ear_l_mask = dark & (Z < ear_L_base.z - 0.02)
+# The left EYE is dark paint too. Until 4 Dec 09:00 its pupil was labelled "ear" and then "fixed" onto the
+# ear bones, so the left eye slid with the floppy ear. The ear's paint lies within ~2.3 cm ahead of its root
+# (90%); the pupil 5-7 cm ahead. Dark paint more than 4 cm ahead of the root is eye: it and everything within
+# 2.2 cm of it is head.
+_fw = Vector((dvec.x, dvec.y, 0)).normalized()
+_ahead = (X - ear_L_base.x) * _fw.x + (Y - ear_L_base.y) * _fw.y
+eye_dark = dark & (_ahead > 0.04)
+ear_l_mask &= ~eye_dark
+eye_mask = np.zeros(N, dtype=bool)
+if eye_dark.any():
+    ec = np.array([X[eye_dark].mean(), Y[eye_dark].mean(), Z[eye_dark].mean()])
+    eye_mask = np.sqrt((X - ec[0]) ** 2 + (Y - ec[1]) ** 2 + (Z - ec[2]) ** 2) < 0.022
+    lap("left eye paint: %d dark vertices at %s; %d vertices around it held on the head" % (
+        int(eye_dark.sum()), tuple(round(float(v), 3) for v in ec), int(eye_mask.sum())))
 skull_mask = (d_nose < 0.15) & (Z > mf + 0.15) & (label == "") & ~dark & (np.sqrt((X - C.x) ** 2 + (Y - C.y) ** 2 + (Z - C.z) ** 2) < 0.12)
 label[skull_mask] = "head"
 label[ear_l_mask] = "ear_L"
+# Both eyes, as measured on the rigged dog by tools/hero/find_eyes.py (pupil clusters; THIS dog only, like
+# the dark-ear finder), in Blender's frame. Everything within 2 cm of a pupil is held on the head.
+EYES = [(-0.068, 0.387, 0.605), (-0.125, 0.353, 0.605)]
+eye_mask = np.zeros(N, dtype=bool)
+for ex, ey, ez in EYES:
+    eye_mask |= np.sqrt((X - ex) ** 2 + (Y - ey) ** 2 + (Z - ez) ** 2) < 0.02
+lap("eyes: %d vertices within 2 cm of the two pupils held on the head" % int(eye_mask.sum()))
+label[eye_mask] = "head"
 trunk = (label == "") & (Y > rear_y + 0.05) & (Y < front_y - 0.06) & (Z > max(mf, mr) + 0.05)
 label[trunk] = "trunk"
 def count_wrong(W):
@@ -289,6 +311,11 @@ for i in fix_ids:
         g.remove([int(i)])
     for (d, n), wv in zip(ds, ws):
         obj.vertex_groups[n].add([int(i)], wv / s, 'REPLACE')
+# the eyes ride on the head bone alone (no ear, no neck): an eye that slides reads as a broken face
+for i in np.nonzero(eye_mask)[0].tolist():
+    for g in obj.vertex_groups:
+        g.remove([int(i)])
+    obj.vertex_groups["head"].add([int(i)], 1.0, 'REPLACE')
 W = weights()
 wrong1, by1, _ = count_wrong(W)
 lap("after distance fix: %d wrong" % wrong1)
