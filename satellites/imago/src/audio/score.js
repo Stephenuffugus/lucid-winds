@@ -264,6 +264,119 @@ export function tideVoice(v, S) {
 }
 
 const famOf = (S, id) => { const t = S && S.things ? S.things[id] : null; return t ? t.fam : ''; };
+
+
+// ---- nights five and six (fourth sound pass) ----
+// 1. The Breath. A gust: a breath drawn in (short filtered noise rising), then let out along the line while it lives (until): one
+// bed for every gust blowing (two gusts never double it), lighter than the rain, its pan following the gust's head along its cells.
+export const GUST = { gain: 0.016, fade: 0.08, inhale: 0.12 };
+export function gustBed(S) {
+  const tick = S ? S.tick : 0, live = S && S.gusts && !S.over ? S.gusts.filter((g) => g.at <= tick && tick < g.until) : [];
+  if (!live.length) return { on: false, gain: 0, pan: 0, n: 0 };
+  let pan = 0, k = 0;
+  for (const g of live) {
+    const p = Math.max(0, Math.min(1, (tick - g.at) / Math.max(1, g.until - g.at)));
+    for (const part of g.parts || []) { const c = part.cells[Math.min(part.cells.length - 1, Math.floor(p * part.cells.length))]; pan += panCell(c); k++; }
+  }
+  return { on: true, gain: GUST.gain, pan: k ? pan / k : 0, n: live.length };
+}
+export const gustOrders = (e) => [{ voice: 'inhale', note: 0, at: 0, dur: GUST.inhale, gain: 0.05, pan: panCell(e.cell) }];
+// a Thing touched by Wind: a small airy lift on its own note (three a GUST at most, and three a tick: a gust along a full row is one
+// breath, not seven; a Thing that walks onto the line while it still blows touches Wind a tick later and is heard by its becoming)
+export const MAX_LIFTS = 3;
+export const liftOrder = (note, pan) => ({ voice: 'lift', note, at: 0, dur: 0.25, gain: 0.035, pan });
+// a Bent breath: its own sour turn, a breathy fall of a semitone (A4 to G#4, out of the mode on purpose)
+export const sourOrders = () => [{ voice: 'sigh', note: 69, at: 0, dur: 0.25, gain: 0.06, breathy: true }, { voice: 'sigh', note: 68, at: 0.24, dur: 0.4, gain: 0.05, breathy: true }];
+
+// 2. What flies. Wind's six becomings, each short and its own, each ending on the new Thing's home note.
+export const WIND_FORMS = ['Rolling Spud', 'Flying Fish', 'Tumbler', 'Runaway Button', 'The Whistling Finger', 'Forwarding Addresses'];
+export function windBecoming(e, S) {
+  const t = S && S.things ? S.things[e.id] : null;
+  const pan = t ? (t.mode === 'rest' ? panCell(t.cell) : panOf(t.x || 0)) : 0;
+  const P = (o) => Object.assign({ pan }, o);
+  if (e.variant === 'Rolling Spud') return [P({ voice: 'rumble', note: 38, at: 0, dur: 0.35, gain: 0.05 }), P({ voice: 'tuber', note: homeNote('Tuber'), at: 0.28, dur: 0.4, gain: 0.22 })];
+  if (e.variant === 'Flying Fish') { const h = homeNote('Fish'); return [P({ voice: 'glide', note: h + 12, at: 0, dur: 0.4, gain: 0.05 }), P({ voice: 'fish', note: h, at: 0.42, dur: 0.4, gain: 0.13 })]; }
+  if (e.variant === 'Tumbler') return [4, 2, 3].map((d, i) => P({ voice: 'tock', note: midiOf(d), at: [0, 0.08, 0.21][i], dur: 0.08, gain: 0.07 })).concat([P({ voice: 'walker', note: homeNote('Walker'), at: 0.36, dur: 0.3, gain: 0.2 })]);
+  if (e.variant === 'Runaway Button') return [P({ voice: 'pluck', note: midiOf(HOME.Egg + 2), at: 0, dur: 0.15, gain: 0.07 }), P({ voice: 'pluck', note: midiOf(HOME.Egg + 1), at: 0.1, dur: 0.15, gain: 0.06 }), P({ voice: 'round', note: homeNote('Egg'), at: 0.22, dur: 0.8, gain: 0.12 })];
+  if (e.variant === 'The Whistling Finger') return [P({ voice: 'whistle', note: midiOf(HOME.Bone + 7), at: 0, dur: 0.28, gain: 0.04 }), P({ voice: 'bone', note: homeNote('Bone'), at: 0.3, dur: 0.4, gain: 0.18 })];
+  if (e.variant === 'Forwarding Addresses') return [P({ voice: 'flutter', note: 0, at: 0, dur: 0.3, gain: 0.04 }), P({ voice: 'plant', note: homeNote('Plant'), at: 0.24, dur: 0.5, gain: 0.22 })];
+  return [];
+}
+// A glide, by kind, for as long as it flies (glideTicks: sound.js turns ticks into seconds at the real tick rate); the key lets the
+// landing stop it. roll: a soft rumble of steps; glide: a long rising whistle; tumble: a loose run of knocks; seed: a tiny falling pluck.
+export const GLIDE_TICKS_PER_CELL = 15; // rules.js GLIDE 4369 units a tick: a cell (65536) in 15 ticks
+export function glideOrder(e, S) {
+  const t = S && S.things ? S.things[e.id] : null;
+  const tx = (e.to % 7) * U + U / 2, tz = Math.floor(e.to / 7) * U + U / 2;
+  const ticks = t ? Math.max(4, Math.round((Math.abs(tx - t.x) + Math.abs(tz - t.z)) / U * GLIDE_TICKS_PER_CELL)) : 30;
+  const fam = t ? t.fam : 'Walker';
+  const o = { roll: ['rumble', 38, 0.05], glide: ['whistle', midiOf(HOME.Fish + 7), 0.025], tumble: ['knocks', midiOf(2), 0.05], seed: ['seedfall', midiOf(HOME.Plant + 9), 0.035] }[e.kind] || ['rumble', 38, 0.04];
+  return { voice: o[0], note: o[1], at: 0, dur: Math.min(3, ticks * TICK_MS / 1000), glideTicks: Math.min(90, ticks), gain: o[2], key: 'g' + e.id, pan: t ? panOf(t.x || 0) : 0, to: panCell(e.to), rise: e.kind === 'glide', fam };
+}
+// landed: a quiet touchdown and the Thing's home note (a Forwarding Address's seedlings walk down to the Plant's home, one by one)
+export function landedOrders(e, S, deg) {
+  const t = S && S.things ? S.things[e.id] : null, fam = t ? t.fam : 'Walker', pan = panCell(e.cell);
+  return [{ voice: 'touch', note: 0, at: 0, dur: 0.08, gain: 0.05, pan, stop: 'g' + e.id }, { voice: VOICE[fam] || 'walker', note: midiOf(deg !== undefined ? deg : (HOME[fam] !== undefined ? HOME[fam] : 0)), at: 0.05, dur: 0.4, gain: 0.18, pan }];
+}
+export const addressesOrders = (e) => [{ voice: 'flutter', note: 0, at: 0, dur: 0.45, gain: 0.04 }];
+export const sailOrders = (e) => [{ voice: 'creak', note: homeNote('Egg') - 12, at: 0, dur: 0.2, gain: 0.05 }, { voice: 'sail', note: 0, at: 0.12, dur: 0.6, gain: 0.04 }];
+// The Whistling Finger: two clear notes; every visitor it stops holds its drone on one note until `until` (droneHeld, from the state)
+export const whistleOrders = (e) => [{ voice: 'whistle', note: midiOf(11), at: 0, dur: 0.16, gain: 0.05 }, { voice: 'whistle', note: midiOf(14), at: 0.2, dur: 0.32, gain: 0.05 }];
+export const droneHeld = (v, tick) => !!(v && v.lookUntil > tick);
+
+// 3. The Weather: a visitor of air. Its drone is wind across a bottle (a breathy fifth, D3 and A3), what it carries faint inside (as
+// the Tide's). weatherTell: a rising breath one second before it blows (the event comes two seconds before).
+export const WEATHER = { gain: 0.05, notes: [50, 57], tellTicks: 30 };
+export function tellOrder(e, tick) {
+  const base = e.tick !== undefined ? e.tick : tick, left = Math.max(0, e.at - base);
+  return { voice: 'inhale', note: 0, at: 0, atTicks: Math.max(0, left - WEATHER.tellTicks), durTicks: Math.min(left, WEATHER.tellTicks), dur: 1, gain: 0.04, long: true };
+}
+
+// 4. The clock and the jar. A wind: a wooden tock for each Thing in the row, a step apart in time, low to high along the row (left to
+// right). Bent: the sorry (the last tock answered by a small falling pair), then the row turns back as the same tocks backwards.
+export const TOCK = { gap: 0.12, gain: 0.08 };
+const colOfThing = (S, id) => { const t = S && S.things ? S.things[id] : null; if (!t) return 3; return t.mode === 'rest' && t.cell >= 0 ? t.cell % 7 : Math.floor((t.x || 0) / U); };
+export function tockOrders(e, S) {
+  const ids = (e.ids || []).slice().sort((a, b) => colOfThing(S, a) - colOfThing(S, b) || a - b);
+  const n = Math.max(1, ids.length);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const k = e.bent ? n - 1 - i : i; // backwards: the same tocks, the last first
+    out.push({ voice: 'tock', note: midiOf(-7 + k), at: i * TOCK.gap, dur: 0.1, gain: TOCK.gain, pan: ids.length ? panOf(colOfThing(S, ids[k])) : 0 });
+  }
+  return out;
+}
+export const sorryOrders = () => [{ voice: 'tock', note: midiOf(-7 + 6), at: 0, dur: 0.1, gain: TOCK.gain }, { voice: 'sigh', note: midiOf(1), at: 0.2, dur: 0.18, gain: 0.08 }, { voice: 'sigh', note: midiOf(0), at: 0.4, dur: 0.3, gain: 0.07 }];
+export const clockTickOrder = () => ({ voice: 'tic', note: 0, at: 0, dur: 0.03, gain: 0.03 });
+export const jarInOrders = () => [{ voice: 'lid', note: midiOf(14), at: 0, dur: 0.3, gain: 0.05 }];
+// what the jar keeps hums muffled inside it, very quiet, while it is kept (one jar, so one at most)
+export const MAX_JARS = 1;
+export function jars(S) {
+  if (!S || S.over || !S.jar || !S.things || !S.things[S.jar]) return [];
+  const t = S.things[S.jar];
+  return [{ id: t.id, note: homeNote(t.fam) - 12, gain: 0.006 }].slice(0, MAX_JARS);
+}
+export const jarPopOrder = () => ({ voice: 'pop', note: midiOf(7), at: 0, dur: 0.06, gain: 0.08 });
+
+// 5. The Creditor walks backwards: its drone is a slow descending figure in a reversed envelope (each note swells and ends sharply).
+// credit: a coin-like tick on the aged Thing's note, a step lower than before (and its note in the score steps down: it walks the tune back).
+export const CREDITOR = { figure: [-3, -4, -5, -7], each: 1.4, gain: 0.035 };
+export const creditDeg = (before, fam) => { let d = before - 1; const home = HOME[fam] !== undefined ? HOME[fam] : 0; while (d < home - 3) d += 7; return d; };
+// The Appetite: a low hungry hum (its drone, the filter chewing slowly). eat: a soft gulp and the eaten Thing's voice dropping away.
+export const eatOrders = (e, fam) => [{ voice: 'gulp', note: midiOf(-7), at: 0, dur: 0.12, gain: 0.08, pan: panCell(e.cell) }, { voice: 'fold', note: homeNote(fam), to: homeNote(fam) - 12, at: 0.1, dur: 0.5, gain: 0.05, pan: panCell(e.cell) }];
+// inside out (always on Salt): a wet turn, the Salt's hiss, then what it carried comes out (three notes at most, low to high)
+export function insideOutOrders(e, S) {
+  const pan = panCell(e.cell), fams = [];
+  for (const id of e.ids || []) { const f = famOf(S, id); if (f && fams.indexOf(f) < 0) fams.push(f); }
+  const out = [{ voice: 'slide', note: midiOf(-3), to: midiOf(-7), at: 0, dur: 0.3, gain: 0.07, pan }];
+  if (e.salt) out.push({ voice: 'hiss', note: 0, at: 0.05, dur: 0.5, gain: 0.03, pan });
+  fams.slice(0, 3).map((f) => HOME[f]).sort((a, b) => a - b).forEach((d, i) => out.push({ voice: VOICE[fams.find((f) => HOME[f] === d)], note: midiOf(d), at: 0.45 + i * 0.14, dur: 0.4, gain: 0.14, pan }));
+  return out;
+}
+export const wellOrders = () => [{ voice: 'drop', note: midiOf(-7), at: 0, dur: 0.5, gain: 0.07 }];
+export const wellBackOrders = (fam) => [{ voice: 'drop', note: midiOf(-7), at: 0, dur: 0.5, gain: 0.06, back: true }, { voice: VOICE[fam] || 'walker', note: homeNote(fam), at: 0.45, dur: 0.5, gain: 0.2 }];
+export const blinkOrders = () => [{ voice: 'blink', note: midiOf(18), at: 0, dur: 0.05, gain: 0.03 }, { voice: 'blink', note: midiOf(21), at: 0.07, dur: 0.05, gain: 0.025 }];
+export const rattleOrders = () => [{ voice: 'rattle', note: 0, at: 0, dur: 0.4, gain: 0.06 }];
 // plan(events, state, tick, mem) -> { orders, mem }
 // mem is the score's own memory (each Thing's current note); a new object comes back, the old one is never changed.
 // Orders: { voice, note, at (s from now), dur (s), gain, key? }. 'note' is MIDI. Nothing in here touches its inputs.
@@ -273,6 +386,15 @@ export function plan(events, S, tick, mem) {
   // night three and four's memory: when the finger and the glass are ready again (after a press or a pour heard here), each twin's last reach
   let fingerWait = mem && mem.fingerWait ? mem.fingerWait : 0, glassWait = mem && mem.glassWait ? mem.glassWait : 0;
   const reaches = Object.assign({}, mem && mem.reaches ? mem.reaches : {});
+  // nights five and six: when the clock is wound again (after a wind heard here); the seedlings of each Forwarding Address (their landing note)
+  let clockWait = mem && mem.clockWait ? mem.clockWait : 0;
+  const seeds = Object.assign({}, mem && mem.seeds ? mem.seeds : {});
+  // night five: lifts heard so far in each gust still blowing (by the gust's id)
+  const gustLifts = Object.assign({}, mem && mem.gustLifts ? mem.gustLifts : {});
+  // a Thing whose Time step this tick is heard as a tock or a Creditor's coin: its own becoming note stays silent (the score still moves)
+  const tocked = new Set(), credited = new Set();
+  for (const e of events || []) { if (e.t === 'tock') for (const id of e.ids || []) tocked.add(id); if (e.t === 'credit') credited.add(e.id); }
+  let lifts = 0;
   const vis = (id) => (S && S.visitors ? S.visitors[id] : null);
   const special = [];
   let next = null; // copy on first write
@@ -332,8 +454,65 @@ export function plan(events, S, tick, mem) {
     if (e.t === 'coralLay') { push([{ voice: 'glass', note: midiOf(HOME.Bone + 14), at: q, dur: 1, gain: 0.04 }]); return true; }
     return false;
   };
+  // nights five and six: true when the event was handled here
+  const night56 = (e) => {
+    if (e.t === 'gust') { push(gustOrders(e)); return true; }
+    if (e.t === 'wind') {
+      const t = S && S.things ? S.things[e.id] : null; if (!t) return true;
+      const g = gustLifts[e.gust] || 0;
+      if (lifts < MAX_LIFTS && g < MAX_LIFTS) { lifts++; gustLifts[e.gust] = g + 1; push([liftOrder(midiOf(noteOf(e.id, t.fam)), t.mode === 'rest' ? panCell(t.cell) : panOf(t.x || 0))]); }
+      return true;
+    }
+    if (e.t === 'become' && e.contact === 'Wind') {
+      const os = windBecoming(e, S);
+      setNote(e.id, HOME[e.to] !== undefined ? HOME[e.to] : 0);
+      if (os.length) { transient(0.04); push(os, q); }
+      return true; // a landing's own change (a Flying Fish or a Tumbler down as an Egg) is heard through `landed`
+    }
+    if (e.t === 'glide') { push([glideOrder(e, S)]); return true; }
+    if (e.t === 'landed') {
+      const t = S && S.things ? S.things[e.id] : null, fam = t ? t.fam : 'Walker';
+      let deg = HOME[fam] !== undefined ? HOME[fam] : 0;
+      if (seeds[e.id] !== undefined) { deg = HOME.Plant + 2 * seeds[e.id]; delete seeds[e.id]; }
+      setNote(e.id, deg);
+      push(landedOrders(e, S, deg));
+      return true;
+    }
+    if (e.t === 'addresses') { const all = [e.id].concat(e.kids || []), n = all.length; all.forEach((id, i) => { seeds[id] = n - 1 - i; }); push(addressesOrders(e)); return true; }
+    if (e.t === 'sail') { push(sailOrders(e)); return true; }
+    if (e.t === 'gustHit') { push([{ voice: 'ruffle', note: 0, at: 0, dur: 0.6, gain: 0, key: 'v' + e.visitor }]); return true; }
+    if (e.t === 'whistle') { push(whistleOrders(e)); return true; }
+    if (e.t === 'weatherTell') { push([tellOrder(e, tick)]); return true; }
+    if (e.t === 'bent' && e.tool === 'breath') { push(sourOrders()); return true; }
+    if (e.t === 'bent' && e.tool === 'sack') { push(rattleOrders()); return true; }
+    if (e.t === 'tock') { push(tockOrders(e, S)); if (!e.bent) clockWait = S && S.clock ? S.clock.readyAt : 0; return true; }
+    if (e.t === 'sorry') { push(sorryOrders()); clockWait = S && S.clock ? S.clock.readyAt : 0; return true; }
+    if (e.t === 'jarIn') { push(jarInOrders()); return true; }
+    if (e.t === 'throw' && e.from === 'jar') { transient(0.03); push([jarPopOrder()]); return true; }
+    if (e.t === 'credit') {
+      const fam = famOf(S, e.id) || 'Walker', d = creditDeg(noteOf(e.id, fam), fam);
+      setNote(e.id, d);
+      const t = S && S.things ? S.things[e.id] : null;
+      push([{ voice: 'coin', note: midiOf(d), at: 0, dur: 0.15, gain: 0.06, pan: t && t.mode === 'rest' ? panCell(t.cell) : panOf(t ? t.x || 0 : 0) }]);
+      return true;
+    }
+    if (e.t === 'become' && (credited.has(e.id) || tocked.has(e.id))) { // heard as the coin or the tock
+      if (!credited.has(e.id)) { const fam = HOME[e.to] !== undefined ? e.to : 'Walker'; setNote(e.id, e.contact === 'Time' ? stepFrom(noteOf(e.id, HOME[e.from] !== undefined ? e.from : fam), 'Time', fam) : HOME[fam]); }
+      return true;
+    }
+    if (e.t === 'eat') { push(eatOrders(e, famOf(S, e.id) || 'Walker')); return true; }
+    if (e.t === 'insideOut') { push(insideOutOrders(e, S)); return true; }
+    if (e.t === 'well') { push(wellOrders()); return true; }
+    if (e.t === 'land' && e.well) return true; // it falls into the well: no ground to thud on (the well's drop is heard)
+    if (e.t === 'wellBack') { push(wellBackOrders(famOf(S, e.id) || 'Walker'), 0); return true; }
+    if (e.t === 'eyesOpen') { push(blinkOrders()); return true; }
+    if (e.t === 'arrive' && vis(e.visitor) && vis(e.visitor).kind === 'weather') { out.push({ voice: 'weather', note: WEATHER.notes[0], at: 0, dur: 0, gain: WEATHER.gain, key: 'v' + e.visitor }); return true; }
+    if (e.t === 'arrive' && vis(e.visitor) && vis(e.visitor).kind === 'creditor') { out.push({ voice: 'creditor', note: 38, at: 0, dur: 0, gain: CREDITOR.gain, key: 'v' + e.visitor, figure: CREDITOR.figure.map(midiOf), each: CREDITOR.each }); return true; }
+    if (e.t === 'arrive' && vis(e.visitor) && vis(e.visitor).kind === 'appetite') { out.push({ voice: 'drone', note: 38, at: 0, dur: 0, gain: 0.1, key: 'v' + e.visitor, hungry: true }); return true; }
+    return false;
+  };
   for (const e of events || []) {
-    const v34 = night34(e);
+    const v34 = night34(e) || night56(e);
     if (v34) continue;
     if (e.t === 'become' && e.contact === 'Light' && lightBecoming(e, S).length) {
       const fam = HOME[e.to] !== undefined ? e.to : (HOME[e.from] !== undefined ? e.from : 'Walker');
@@ -424,8 +603,11 @@ export function plan(events, S, tick, mem) {
   // the finger ready again: one very quiet knuckle tap; the glass full again: one very quiet ting
   if (fingerWait && tick >= fingerWait) { fingerWait = 0; out.push({ voice: 'knuckle', note: 0, at: 0, dur: 0.05, gain: FINGER.tapGain }); }
   if (glassWait && tick >= glassWait) { glassWait = 0; if (!(S && S.glass && S.glass.bent)) out.push(tingOrder()); }
+  // the clock wound again: one tiny tick
+  if (clockWait && tick >= clockWait) { clockWait = 0; out.push(clockTickOrder()); }
   for (const k of Object.keys(reaches)) if (tick - reaches[k] > 600) delete reaches[k];
   // forget Things that are gone so the memory stays small
   if (next && S && S.things) for (const id of Object.keys(next)) if (!S.things[id]) delete next[id];
-  return { orders: out, mem: { notes: next || notes, hands, seq, fingerWait, glassWait, reaches } };
+  if (S && S.gusts) for (const k of Object.keys(gustLifts)) if (!S.gusts.some((g) => String(g.id) === k)) delete gustLifts[k];
+  return { orders: out, mem: { notes: next || notes, hands, seq, fingerWait, glassWait, reaches, clockWait, seeds, gustLifts } };
 }

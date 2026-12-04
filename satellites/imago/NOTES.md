@@ -369,6 +369,122 @@ on the plain by the test (`world.js newThing` + `place.js restAt` in the page: t
 - `skip(n)` while awake still plays a burst (the test uses it once, to end night three).
 
 
+## Sound, fourth pass (the sound builder, 3 Dec 2026, from 22:43 UTC; branch `imago-sound56-dec03`)
+Nights five and six. Every decision in `src/audio/score.js` (pure, node-tested), every voice in `src/audio/sound.js`. No change to
+`main.js` and nothing in the sim or the views. Nobody has heard any of it.
+
+**Decisions.**
+- **The gust** (`gustOrders`, `gustBed`): on the tick it starts, an `inhale` (noise through a band rising 500 to 1800 Hz, 0.12 s,
+  0.05), then ONE bed for every gust blowing (band-passed noise whose band wobbles at 3.1 Hz so it gusts unevenly, 0.016: under the
+  rain's 0.024), its pan following each gust's head along its cells (a Bent gust's two heads average to its middle). Two gusts at
+  once: the same level. Off with a 0.08 s time constant on the first frame with no gust. On the drone bus, so it ducks under knocks.
+- **Wind on a Thing** (`wind`): a `lift`, a breathy band on the Thing's current note with a sine sliding up a step to it, 0.035;
+  three a gust at most, and three a tick (a gust down a full row is one breath, not seven; until 4 Dec the cap was only per tick,
+  so a Thing walking onto the line while the gust still blew made a fourth lift: the score now remembers each gust's lifts). **Bent breath**: a breathy A4 then G#4, a semitone out of
+  the mode on purpose (sour).
+- **Wind's six becomings** (`windBecoming`), each ending on the new Thing's home note: Rolling Spud = a rumble then the Tuber's D3;
+  Flying Fish = a glide up into the Fish's A4 ping; Tumbler = three loose wooden knocks then the Walker's D4; Runaway Button = two
+  plucks falling into the Egg's round D5; The Whistling Finger = a whistle on G5 then the Bone's G4; Forwarding Addresses = a paper
+  flutter then the Plant's F4. A landing's own change (a Flying Fish or a Tumbler coming down as an Egg) is silent there: it is heard
+  as the landing.
+- **Flight** (`glideOrder`, `landedOrders`): a glide sounds for its whole flight (its length counted in ticks from the distance, 15
+  ticks a cell, turned into seconds at the real tick rate), panned from where it rose to where it lands, and is stopped by its
+  landing: roll = a low rumble stepping 8 times a second; glide = a whistle rising over the flight; tumble = an uneven run of wooden
+  knocks; seed = a tiny falling pluck. `landed`: a soft pat and the family voice on its home note (0.18), so a gust that moves
+  several Things plays a phrase of their homes. Forwarding Addresses: the three seedlings land walking down to the Plant's home
+  (A4, G4, F4 for three; the last is always F4), the envelope flutters on `addresses`.
+- `sail`: a creak and a filled sail (noise opening 300 to 1400 Hz). `gustHit`: the visitor's drone shaken for 0.6 s (its level
+  between 0.45 and 1, its pitch +-35 cents), through a new gain in each drone so it never fights the Apology's duck.
+- **The whistle**: A5 then D6, clear (a sine with a little vibrato and breath). A stopped visitor (`v.lookUntil`, also a Shadow
+  Twin's look) holds its drone on one note: an Usher's two saws go to unison, the Twins stop beating, The Weather drops its fifth
+  and its carried notes, The Creditor repeats its first note. Back when it walks on.
+- **The Weather**: noise rung through two narrow bands (Q 25) at D3 and A3, a breathy fifth, breathing at 0.23 Hz, 0.05; what it
+  carries faint inside (the Tide's code: one triangle per family carried, 0.007). `weatherTell` (two seconds before the gust): a
+  rising breath that waits one second and ends on the gust (counted in ticks).
+- **The clock** (`tockOrders`): a wooden tock for each Thing in the row, 0.12 s apart, left to right, D3 E3 F3 ... rising; the
+  Things' own Time steps are then silent (heard as the tocks; their notes in the score still move). An empty row: one tock. Bent:
+  `sorry` = the last tock (C4) answered by E4 then D4, sung; the row turning back = the same tocks backwards (the last first, high
+  to low). Wound again: one `tic`, 0.03.
+- **The jar**: `jarIn` a glass lid (a small glass note D6 and a low thunk); what it keeps hums an octave down through 300 Hz at
+  0.006 while kept (one jar, so one at most); a throw from the jar: a pop.
+- **The Creditor**: its drone is A3 G3 F3 D3 over and over, each note 1.26 s long swelling exponentially and cut in 20 ms (the
+  envelope backwards), 1.4 s apart, 0.035, over a D2 sine. `credit`: a coin (three bright partials) on the Thing's note a step LOWER
+  than before, and the Thing's note in the score steps down too (it walks the tune backwards; under its home - 3 it folds up an
+  octave). Its Time step is heard as the coin, not as a family note.
+- **The Appetite**: the ordinary drone with its filter chewing (260 Hz, Q 4, swept +-140 Hz at 0.7 Hz), 0.1. `eat`: a gulp and the
+  eaten Thing's home note sliding down an octave as it fades. `insideOut` (always on Salt): a wet slide down, the Salt's hiss, then
+  each family it carried, low to high (three at most). `well`: a hollow drop and two fainter echoes; a throw that falls in makes no
+  thud. `wellBack`: the drop backwards (each echo swelling and cut, rising) and the Thing's voice on its home note. `eyesOpen`: two
+  tiny high pings. The Bent sack: a muffled rattle (seven dull knocks under 600 Hz).
+- The Bent clock's own `bent` is silent (the sorry speaks for it).
+
+**Proof (3 Dec, 22:55 to 23:20 UTC, final code; the box at load average 11 to 16 on two cores the whole time).** `node test/score.mjs`
+34/34 (10 new: the gust and its bed, lifts capped at three and the sour Bent breath, the six Wind rows each ending on home, a real
+gust moving a Fish, a Walker and a Tuber with every landing on its home note (the Flying Fish lands on the Egg's D5), the seedlings
+walking down to F4, the whistle and the held drone and The Weather's tell, the clock's tocks rising and running backwards with the
+one tick when wound, the jar, The Creditor's coin a step lower each time, The Appetite's eat / inside out / well / well back, bells 5
+and 6). `test/sound.mjs` (server on 9010, flat window, real graph), two new holds of the lock:
+- `N56=5`: first run 9/10, second 9/10. Nothing before the first touch (no graph). Every new voice rendered alone offline: peaks
+  0.003 (tic) to 0.18 (hiss). **The gust's breath scheduled 39.9 ms after the tick that blew on the first run, 52.9 ms on the
+  second** (it is already put at the audio clock + 5 ms; the rest is the frame's own lateness on a box at load 13: FAILED once,
+  written down, not rerun until green). The bed: 0.0058 rms at the top, under 3% of that **310 to 324 ms** after the gust ended.
+  A knock during a gust against the LOUDEST 2048-sample window of the whole drone bus (beds, drones, the gust) over a second:
+  **+16.9 dB and +15.7 dB** in 450-6000 Hz. Crowded minute (from 30 s: throws every 2 s, the breath whenever ready): The
+  Weather, 11 breaths, Spuds 8, Tumblers 5; **peak 0.757 and 0.747**; mute silent.
+- `N56=6`: 7/7 (after two test fixes: the jumped nights leave the shelf bare, so the test puts a Fish on it; the jar's throw waited
+  for the hand). Tocks D3 E3 F3 G3 A3 B3, 0.12 s apart, left to right; the jar's lid and its hum; crowded minute (the Creditor at
+  30 s, the clock whenever wound, the jar thrown half way): coins 11, tocks 10, gulp 1, the pop and the well's drop; **peak 0.744**
+  (0.730, 0.741 on the two runs before); mute silent.
+- The plots (`/home/codespace/lw-drafts/imago/sound56/night5-crowded-minute.png`, `night6-crowded-minute.png`, opened): the peak
+  of every 2048 samples over the game minute. **Night five peaks at 11.1 s (0.747): a throw landing on a visitor (thud D2 at 0.5)
+  with a Fish (A4) and a Plant note on the same instant**; the gusts (green marks) never make a peak. **Night six peaks at 19.3 s
+  (0.744): the same, a landing thud with a Tuber and an Egg, two knock taps just before.** The new voices sit well under both: the
+  mix's loud moments are still the first pass's thud and family notes. Wrong in the plots: peak per block, not loudness (a busy
+  stretch and a single hit look alike); no second marks on the time axis; night five's minute ran 43 s, not 30, at that load.
+- **The earlier passes on this box tonight:** `SKIP34=1` 24/26: the knock taps 45 ms off the picture's beat and the hands' swells
+  off their falls. **The untouched base commit (4b8e39adf, served the same way) fails the same two, worse (taps 55.8 ms), plus a
+  third**: it is the load, not this pass. `ONLY34=1` first failed at once on base and here alike: since night six's build the seeded
+  Walker has walked off its square before the press (the test now presses where it is); after that 13/15: the knock-in-rain check
+  ran after the rain had stopped (`raining false`; the knock stood 19.4 dB over the bed anyway) and the rain's fade read 825 ms
+  (the bed switches on frames; frames were slow). Neither touches code of this pass; rerun both halves on a quiet box.
+
+**Weak, or unheard.**
+- Nobody has listened. Likeliest to sound cheap: The Weather's bottle (noise through Q 25 bands may whistle thin rather than
+  breathe), the Creditor's reversed swells (a pulse every 1.4 s for a whole walk may nag), the rumble's 8 Hz stepping.
+- Proved in node only, never seen in the browser: the whistle holding a drone on one note (`droneHeld`, `dbg.held`), the gust's hit
+  ruffling a drone, `sail`, a Bent breath's sour turn, `sorry` and the backwards tocks, `insideOut`, `wellBack`, `eyesOpen`, the
+  Bent sack's rattle, The Weather's tell in the page, two gusts at once on the live graph.
+- The gust's 50 ms is met with no margin on a loaded box (see above). The sound has no lever left: the event arrives with the frame,
+  and nothing can be scheduled before the audio clock's own now.
+- A Thing with a long Wind chain lands with its home note every time: on a windy night every landing of a family plays the same
+  note (by the brief: "ends on the home note"). If night five sounds samey, let a landing keep the Thing's chain note instead.
+
+**The two reds of 4 Dec, settled (the sound builder of the two reds, 4 Dec 2026, from 01:28 UTC).** On a quiet box night five read 9/10
+(4 lifts) and night six 6/7 (no pop); both had passed on the busy box the night before. One was the game, one was the test.
+- **Night five, 4 lifts: the GAME was wrong.** The design is three lifts at most in one gust; the score capped them per tick (per
+  `plan()` call). A gust lives 15 ticks and whatever walks onto its line meanwhile touches Wind a tick later. The test seeds a
+  second Walker at cell 36, one row under the gust; a node replay of the test (seed 1, nights one to four skipped) shows it
+  walking onto row 4 seven ticks into the gust when the gust comes 30 to 39 ticks after the seeding, and not otherwise. How many
+  ticks pass there is the page's own time (the offline renders of 17 voices run in between), so a busy box missed the window.
+  Fix: the score remembers each live gust's lifts (`mem.gustLifts`, by gust id, forgotten when the gust ends) and keeps the
+  three-a-tick cap. `score.mjs`: the gust case brings a Thing onto the line a tick later (red before: one more lift; green).
+- **Night six, no pop: the TEST was wrong.** At k 15 the crowded minute throws from the sack, then read `throwReadyAt` at once
+  and threw from the jar. A command is only queued until the next tick, so on a quiet box (round trips under a frame) the test
+  read the hand of the previous throw, queued both throws for one tick, and the sim applied the sack's and refused the jar's
+  (hand not ready). The jar stayed shut with its Thing safe inside: nothing lost, nothing to pop. Node replay: both in one tick,
+  jar still full, pop 0; the jar a tick later, pop 1. Fix: the test waits one tick before reading the hand, and logs the hand
+  read at once against after a tick, and the jar after its throw.
+- **Seen, not fixed:** `api.command` checks a command against the state before its tick, so two throws queued in one frame both
+  say yes and the second is refused silently at the tick (no shake). A thumb cannot do that through the token row; a test can.
+  The night-five test still needs the gust within about 70 ticks of the seeding (by then the row's Things have walked off and
+  the whistle and flutter checks would fail); it is about 30 today.
+- **Proof (4 Dec, 01:35 to 02:08 UTC, final code, server 8993, one run at a time inside the lock):** `N56=5` 10/10 three times
+  (load at the start 1.98, 3.82, 3.94; the gust 42.5, 45.8, 40.7 ms; three lifts each time; run two met the very case of the red,
+  the Walker from cell 36 tumbling in seven ticks late, now with no lift); `N56=6` 7/7 three times (load 5.52, 2.80, 1.88; the
+  hand read at once 1744, a tick later 1804, every run: the old test would have thrown into the same tick each time; the jar
+  empty after its throw, one pop). Crowded-minute peaks: night five 0.809, 0.742, 0.780; night six 0.741, 0.749, 0.739.
+  `node test/score.mjs` 34/34. Night five's 0.809 is the highest peak yet (a Tuber, a thud and two knocks in 0.4 s), under 0.85.
+
 # M3: a crowded minute (builder of M3, 2 Dec 2026, late)
 
 ## Decisions the builder made (where the handoff was silent)

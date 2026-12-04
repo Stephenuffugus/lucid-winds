@@ -2,7 +2,8 @@
 import { newWorld, step, cellOf } from '../src/sim/index.js';
 import { newThing } from '../src/sim/world.js';
 import { restAt } from '../src/sim/place.js';
-import { motifOf, plan, MODE, ROOT, MELODIC, MAX_MELODIC, knockHits, choirNotes, choirVoice, lampHum, handOrder, MAX_HANDS, bells, echoKnock, lightBecoming, TICK_MS, CHOIR_CAP, HOME, midiOf, homeNote, fingerOrders, pressBecoming, waterBecoming, suns, MAX_SUNS, breaths, MAX_BREATHS, twinPhrase, twinArrive, mirrorDeg, twinDrone, reachOrders, letGoOrders, captives, droneLevel, rainBed, RAIN, tideVoice, TIDE, panOf } from '../src/audio/score.js';
+import { motifOf, plan, MODE, ROOT, MELODIC, MAX_MELODIC, knockHits, choirNotes, choirVoice, lampHum, handOrder, MAX_HANDS, bells, echoKnock, lightBecoming, TICK_MS, CHOIR_CAP, HOME, midiOf, homeNote, fingerOrders, pressBecoming, waterBecoming, suns, MAX_SUNS, breaths, MAX_BREATHS, twinPhrase, twinArrive, mirrorDeg, twinDrone, reachOrders, letGoOrders, captives, droneLevel, rainBed, RAIN, tideVoice, TIDE, panOf,
+  gustBed, GUST, MAX_LIFTS, windBecoming, WIND_FORMS, glideOrder, droneHeld, tellOrder, WEATHER, tockOrders, sorryOrders, jars, MAX_JARS, creditDeg, CREDITOR } from '../src/audio/score.js';
 
 let pass = 0, fail = 0;
 function t(name, fn) { try { fn(); pass++; console.log('ok   ' + name); } catch (e) { fail++; console.log('FAIL ' + name + '\n     ' + (e && e.message)); } }
@@ -271,6 +272,134 @@ t('The Tide: a wash every four seconds with the notes of what it carries; emptie
 t('nights three and four ring three and four bells; panning reads fixed-point x', () => {
   for (const n of [3, 4]) { const o = plan([{ t: 'night', n }], quiet(1), 0, null).orders.filter((x) => x.voice === 'bell'); ok(o.length === n && o.map((x) => x.note).join() === [50, 57, 50, 57].slice(0, n).join(), n + ': ' + o.map((x) => x.note)); }
   ok(panOf(32768) === -0.8 && panOf(3 * 65536 + 32768) === 0 && panOf(6) === 0.8, 'pan');
+});
+
+// ---- nights five and six (fourth sound pass) ----
+const night5 = (seed = 1, n = 5) => { const S = quiet(seed); S.night = n; S.tick = 700; S.breath.readyAt = 0; S.clock.readyAt = 0; return S; };
+const run = (S, cmds, mem) => { step(S, cmds || []); const r = plan(S.events, S, S.tick, mem); return r; };
+t('a gust: a breath drawn in at once, then one bed while it blows (two gusts never double it), its pan following the head, gone at until', () => {
+  const S = night5(); const th = newThing(S, 'Egg'); restAt(S, th, cellOf(0, 3), true);
+  let r = run(S, [{ k: 'gust', cell: cellOf(0, 3), dir: 3 }]);
+  const inh = r.orders.find((o) => o.voice === 'inhale');
+  ok(inh && inh.at === 0 && inh.dur <= 0.15 && inh.pan < 0, 'the inhale at once, short, on the left ' + JSON.stringify(inh));
+  const b0 = gustBed(S); ok(b0.on && b0.gain === GUST.gain && GUST.gain < RAIN.gain, 'the bed on, lighter than the rain ' + JSON.stringify(b0));
+  S.gusts.push({ id: 99, by: 'breath', cell: 3, dir: 1, parts: [{ dir: 1, cells: [3, 10, 17] }], at: S.tick, until: S.tick + 15 });
+  const b2 = gustBed(S); ok(b2.n === 2 && b2.gain === b0.gain, 'two gusts: the same level ' + JSON.stringify(b2)); S.gusts.pop();
+  let mem = r.mem, pans = [b0.pan], off = -1;
+  for (let i = 0; i < 20; i++) { r = run(S, [], mem); mem = r.mem; const b = gustBed(S); if (b.on) pans.push(b.pan); else if (off < 0) off = S.tick; }
+  ok(pans[pans.length - 1] > pans[0], 'the pan travels left to right along the row ' + pans.map((x) => x.toFixed(2)));
+  ok(off > 0 && S.gusts.every((g) => g.until <= off), 'off once the gust ends (tick ' + off + ')');
+});
+t('Wind touches a row of seven: three airy lifts at most a gust; a Bent breath turns sour', () => {
+  const S = night5(); for (let c = 0; c < 7; c++) { const x = newThing(S, 'Bone'); restAt(S, x, cellOf(c, 2), true); }
+  const r = run(S, [{ k: 'gust', cell: cellOf(0, 2), dir: 3 }]);
+  const lifts = r.orders.filter((o) => o.voice === 'lift');
+  ok(S.events.filter((e) => e.t === 'wind').length >= 4 && lifts.length === MAX_LIFTS, 'lifts ' + lifts.length + ' of ' + S.events.filter((e) => e.t === 'wind').length + ' winds');
+  // a Thing that comes onto the line while the gust still blows (a Walker walking in) touches Wind a tick later: three lifts a GUST
+  // at most, not three a tick (a red in the browser on 4 Dec: a seeded Walker walked onto the row 7 ticks into the gust, a fourth lift)
+  const late = newThing(S, 'Walker'); restAt(S, late, cellOf(3, 1), true);
+  let mem = r.mem, more = 0, winds2 = 0;
+  for (let i = 0; i < 20; i++) {
+    if (i === 1) { S.occ[late.cell] = 0; restAt(S, late, cellOf(6, 2), true); } // on the line, where the seventh Bone was blown from
+    const ri = run(S, [], mem); mem = ri.mem; more += ri.orders.filter((o) => o.voice === 'lift').length; winds2 += S.events.filter((e) => e.t === 'wind' && e.id === late.id).length;
+  }
+  ok(winds2 === 1 && more === 0, 'the late Thing touched Wind (' + winds2 + ') with no fourth lift (' + more + ')');
+  const sb = plan([{ t: 'bent', tool: 'breath' }], S, S.tick, null).orders;
+  ok(sb.length === 2 && sb[0].note - sb[1].note === 1 && sb.every((o) => o.voice === 'sigh'), 'sour: a breathy fall of a semitone ' + JSON.stringify(sb.map((o) => o.note)));
+});
+t('Wind\'s six becomings each sound their own and end on the new Thing\'s home note', () => {
+  const rows = [['Tuber', 'Rolling Spud'], ['Fish', 'Flying Fish'], ['Walker', 'Tumbler'], ['Egg', 'Runaway Button'], ['Bone', 'The Whistling Finger'], ['Plant', 'Forwarding Addresses']];
+  const seen = new Set();
+  for (const [fam, variant] of rows) {
+    const o = windBecoming({ id: 9, from: fam, to: fam, variant, contact: 'Wind' }, null), end = o.reduce((a, b) => (b.at >= a.at ? b : a));
+    seen.add(o.map((x) => x.voice).join()); ok(o.length >= 2 && end.note === homeNote(fam), variant + ': ' + JSON.stringify(o.map((x) => [x.voice, x.note, x.at])));
+  }
+  ok(seen.size === 6 && WIND_FORMS.length === 6, 'six different figures');
+  ok(windBecoming({ id: 9, from: 'Fish', to: 'Egg', variant: '', contact: 'Wind' }, null).length === 0, 'a landing\'s own change is silent here (heard as the landing)');
+});
+t('a real gust moves a Fish, a Walker and a Tuber: each glides by its kind, and each landing plays its home note (a Flying Fish lands an Egg)', () => {
+  const S = night5(); const got = {};
+  for (const [fam, c] of [['Fish', 1], ['Walker', 3], ['Tuber', 5]]) { const x = newThing(S, fam); restAt(S, x, cellOf(c, 5), true); got[x.id] = { fam }; }
+  let r = run(S, [{ k: 'gust', cell: cellOf(1, 5), dir: 0 }]), mem = r.mem;
+  r = run(S, [{ k: 'gust', cell: cellOf(3, 5), dir: 0 }], mem); mem = r.mem; // the breath is spent: only the first gust blows
+  S.breath.readyAt = 0; r = run(S, [{ k: 'gust', cell: cellOf(3, 5), dir: 0 }], mem); mem = r.mem;
+  S.breath.readyAt = 0; r = run(S, [{ k: 'gust', cell: cellOf(5, 5), dir: 0 }], mem); mem = r.mem;
+  const glides = {}, lands = {};
+  const look = (rr, ev) => { for (const e of ev) { if (e.t === 'glide') glides[e.id] = rr.orders.find((o) => o.key === 'g' + e.id); if (e.t === 'landed') lands[e.id] = rr.orders.filter((o) => o.voice !== 'touch' && o.voice !== 'tick'); } };
+  for (let i = 0; i < 200 && Object.keys(lands).length < 3; i++) { r = run(S, [], mem); mem = r.mem; look(r, S.events); }
+  const ids = Object.keys(got).map(Number);
+  ok(ids.every((id) => lands[id] && lands[id].length), 'all three landed ' + JSON.stringify(Object.keys(lands)));
+  // the glides started on the gust ticks: replay their kinds from the things' final form
+  const fish = ids.find((id) => got[id].fam === 'Fish'), walk = ids.find((id) => got[id].fam === 'Walker'), tub = ids.find((id) => got[id].fam === 'Tuber');
+  ok(lands[fish][0].voice === 'egg' && lands[fish][0].note === homeNote('Egg'), 'the Flying Fish lands on the Egg\'s D5 ' + JSON.stringify(lands[fish]));
+  ok(lands[walk][0].note === homeNote('Egg') && lands[tub][0].voice === 'tuber' && lands[tub][0].note === homeNote('Tuber'), 'the Tumbler curls into an Egg, the Spud lands on D3');
+  const go = glideOrder({ id: tub, kind: 'roll', to: cellOf(5, 0) }, Object.assign({}, S, { things: Object.assign({}, S.things, { [tub]: Object.assign({}, S.things[tub], { x: 5 * 65536 + 32768, z: 5 * 65536 + 32768 }) }) }));
+  ok(go.voice === 'rumble' && go.glideTicks === 75 && go.key === 'g' + tub, 'a roll of five cells rumbles 75 ticks ' + JSON.stringify(go));
+  ok(['roll', 'glide', 'tumble', 'seed'].map((k) => glideOrder({ id: 1, kind: k, to: 0 }, null).voice).join() === 'rumble,whistle,knocks,seedfall', 'four kinds, four voices');
+});
+t('Forwarding Addresses: a flutter, then the seedlings land one by one walking down to the Plant\'s home', () => {
+  const S = night5(); const p = newThing(S, 'Plant'); restAt(S, p, cellOf(3, 6), true);
+  let r = run(S, [{ k: 'gust', cell: cellOf(3, 6), dir: 0 }]), mem = r.mem; const notes = [];
+  ok(r.orders.some((o) => o.voice === 'flutter'), 'the envelope flutters');
+  for (let i = 0; i < 200 && notes.length < 3; i++) { r = run(S, [], mem); mem = r.mem; for (const e of S.events) if (e.t === 'landed') notes.push(r.orders.find((o) => o.voice === 'plant').note); }
+  ok(notes.length === 3 && notes[0] > notes[1] && notes[1] > notes[2] && notes[2] === homeNote('Plant'), 'down to F4 ' + notes);
+});
+t('the whistle: two clear notes; a stopped visitor holds its drone until `until`; a Weather breathes a fifth and tells one second before it blows', () => {
+  const w = plan([{ t: 'whistle', id: 3, row: 2, visitors: [7], until: 900 }], quiet(1), 780, null).orders;
+  ok(w.length === 2 && w.every((o) => o.voice === 'whistle') && w[1].note > w[0].note, 'two notes ' + w.map((o) => o.note));
+  ok(droneHeld({ lookUntil: 900 }, 899) && !droneHeld({ lookUntil: 900 }, 900), 'held until until');
+  const S = quiet(1); S.visitors[40] = { id: 40, kind: 'weather', x: 3 * 65536, stack: [], state: 'walk' }; S.visitorIds.push(40);
+  const a = plan([{ t: 'arrive', visitor: 40, col: 3 }], S, 5, null).orders;
+  ok(a.length === 1 && a[0].voice === 'weather' && WEATHER.notes[1] - WEATHER.notes[0] === 7, 'arrives as a breathy fifth ' + JSON.stringify(a));
+  const tl = tellOrder({ t: 'weatherTell', visitor: 40, at: 160, tick: 100 }, 101);
+  ok(tl.atTicks === 30 && tl.durTicks === 30, 'the rising breath waits a second and ends on the gust ' + JSON.stringify(tl));
+});
+t('the clock: a tock for each Thing in the row, low to high left to right; Bent, the sorry and the same tocks backwards; ready again, one tiny tick', () => {
+  const S = night5(1, 6); const row = 4;
+  for (const c of [5, 1, 3]) { const x = newThing(S, 'Walker'); restAt(S, x, cellOf(c, row), true); }
+  let r = run(S, [{ k: 'clock', row }]), mem = r.mem;
+  const tk = r.orders.filter((o) => o.voice === 'tock');
+  ok(tk.length === 3 && tk[1].at > tk[0].at && tk[2].at > tk[1].at && tk[1].note > tk[0].note && tk[2].note > tk[1].note && tk[2].pan > tk[0].pan, 'rising along the row ' + JSON.stringify(tk.map((o) => [o.note, o.at, o.pan])));
+  ok(!r.orders.some((o) => o.voice === 'walker'), 'the Time steps are heard as the tocks, not as three more voices');
+  let tic = -1; for (let i = 0; i < 500; i++) { r = run(S, [], mem); mem = r.mem; if (r.orders.some((o) => o.voice === 'tic')) { ok(tic < 0, 'one tick only'); tic = S.tick; } }
+  ok(tic === S.clock.readyAt, 'the tick on the tick it is wound ' + tic + ' ' + S.clock.readyAt);
+  const back = tockOrders({ row, ids: [3, 1, 2], bent: true }, S), fwd = tockOrders({ row, ids: [3, 1, 2], bent: false }, S);
+  ok(back.map((o) => o.note).join() === fwd.map((o) => o.note).reverse().join() && back[0].at === 0, 'backwards: the same tocks, the last first');
+  const so = sorryOrders(); ok(so[0].voice === 'tock' && so[1].note > so[2].note && so[2].at > so[1].at, 'sorry: the last tock, then a falling pair');
+  S.clock.bent = true; S.clock.readyAt = 0; r = run(S, [{ k: 'clock', row }], mem); mem = r.mem;
+  ok(r.orders.some((o) => o.voice === 'sigh'), 'a Bent clock says sorry');
+  let bt = null, be = null; for (let i = 0; i < 40 && !bt; i++) { r = run(S, [], mem); mem = r.mem; be = S.events.find((e) => e.t === 'tock' && e.bent); if (be) bt = r.orders.filter((o) => o.voice === 'tock'); }
+  ok(bt && bt.length === Math.max(1, be.ids.length) && bt.every((o, i) => i === 0 || o.note < bt[i - 1].note), 'the row turns back, high to low ' + JSON.stringify(bt && bt.map((o) => o.note)) + ' ids ' + JSON.stringify(be && be.ids));
+});
+t('the jar: a glass lid, its Thing humming muffled inside (one at most), a pop when thrown out', () => {
+  const S = night5(1, 6); const x = newThing(S, 'Fish'); S.shelf[0] = x.id; x.owner = { k: 'shelf', at: 0 };
+  let r = run(S, [{ k: 'jar', from: 0 }]);
+  ok(r.orders.some((o) => o.voice === 'lid'), 'the lid');
+  const j = jars(S); ok(j.length === 1 && MAX_JARS === 1 && j[0].note === homeNote('Fish') - 12 && j[0].gain < 0.01, 'muffled, very quiet ' + JSON.stringify(j));
+  r = run(S, [{ k: 'throw', from: 'jar', cell: 24 }], r.mem);
+  ok(r.orders.some((o) => o.voice === 'pop') && jars(S).length === 0, 'out with a pop');
+});
+t('The Creditor: a figure falling in a reversed envelope; its coin a step lower than the Thing\'s note before; The Appetite eats, turns inside out on Salt, wells', () => {
+  const S = quiet(1); S.visitors[50] = { id: 50, kind: 'creditor', x: 3 * 65536, stack: [], state: 'walk', aged: [] }; S.visitors[51] = { id: 51, kind: 'appetite', x: 3 * 65536, stack: [], state: 'walk' }; S.visitorIds.push(50, 51);
+  const a = plan([{ t: 'arrive', visitor: 50, col: 3 }, { t: 'arrive', visitor: 51, col: 3 }], S, 5, null).orders;
+  ok(a[0].voice === 'creditor' && a[0].figure.every((m, i) => i === 0 || m < a[0].figure[i - 1]) && a[1].voice === 'drone' && a[1].hungry, 'arrivals ' + JSON.stringify(a));
+  const th = newThing(S, 'Bone'); restAt(S, th, 24, true);
+  let r = plan([], S, 5, null); const before = HOME.Bone;
+  r = plan([{ t: 'credit', visitor: 50, id: th.id }, { t: 'become', id: th.id, from: 'Bone', to: 'Bone', contact: 'Time' }], S, 6, r.mem);
+  const coin = r.orders.find((o) => o.voice === 'coin');
+  ok(coin && coin.note === midiOf(before - 1) && r.mem.notes[th.id] === before - 1 && !r.orders.some((o) => o.voice === 'bone'), 'coin a step lower ' + JSON.stringify(coin));
+  r = plan([{ t: 'credit', visitor: 50, id: th.id }], S, 7, r.mem); ok(r.orders[0].note === midiOf(before - 2), 'and lower again');
+  ok(creditDeg(HOME.Tuber - 3, 'Tuber') === HOME.Tuber + 3, 'folds up an octave at the bottom');
+  const e = plan([{ t: 'eat', visitor: 51, id: th.id, cell: 24 }], S, 8, null).orders;
+  ok(e[0].voice === 'gulp' && e[1].voice === 'fold' && e[1].to === e[1].note - 12, 'a gulp, the voice dropping away');
+  const io = plan([{ t: 'insideOut', visitor: 51, ids: [th.id], cell: 24, salt: 3 }], S, 8, null).orders.map((o) => o.voice);
+  ok(io.join() === 'slide,hiss,bone', 'inside out: a wet turn, the hiss, what it carried ' + io);
+  ok(plan([{ t: 'land', id: 3, cell: -1, well: 51, hits: [] }, { t: 'well', id: 3, visitor: 51 }], S, 8, null).orders.map((o) => o.voice).join() === 'drop', 'into the well: the drop, no thud');
+  const wb = plan([{ t: 'wellBack', id: th.id, slot: 0 }], S, 8, null).orders; ok(wb[0].back && wb[1].note === homeNote('Bone'), 'back: the drop backwards and its voice');
+  ok(plan([{ t: 'eyesOpen', id: 3 }], S, 8, null).orders.every((o) => o.voice === 'blink') && plan([{ t: 'bent', tool: 'sack' }], S, 8, null).orders[0].voice === 'rattle', 'a blink; the Bent sack rattles');
+});
+t('nights five and six ring five and six bells', () => {
+  for (const n of [5, 6]) { const o = plan([{ t: 'night', n }], quiet(1), 0, null).orders.filter((x) => x.voice === 'bell'); ok(o.length === n && o[n - 1].at === (n - 1) * 1.2, n + ': ' + o.length); }
 });
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
