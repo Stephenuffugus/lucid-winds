@@ -31,6 +31,12 @@ func _hook() -> void:
 	var host := get_parent()
 	if host == null:
 		return
+	# (WORLD lane merge fix, step 8) the phone build makes every place once and takes it straight out
+	# of the tree: hook up the next time the place is in view, not while it is out (no world to ask)
+	if not is_inside_tree():
+		if not tree_entered.is_connected(_hook):
+			tree_entered.connect(_hook, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+		return
 	var d = host.get("dog")
 	if d is Node3D and d.get("body") != null and dog_sound == null:
 		dog_sound = DogSound.new()

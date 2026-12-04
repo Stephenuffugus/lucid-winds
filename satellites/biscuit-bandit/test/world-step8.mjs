@@ -70,12 +70,13 @@ try {
     }
   } else if (PART === 'lineup') {
     // the dog's shadow, the same view: the skinned stand-in (default), real, the round blob
+    await q(page, 'cam_shot', { yaw_off: 0.35, boom: 2.3, h: 0.95, look_h: 0.35 }); await frames(2);
     for (const m of ['proxy', 'real', 'blob']) {
       const r = await q(page, 'dog_shadow', m); await frames(2);
       console.log(el() + 'shadow ' + JSON.stringify(r));
       await num('lineup-shadow-' + m); await shot('lineup-shadow-' + m);
     }
-    await q(page, 'dog_shadow', 'proxy');
+    await q(page, 'dog_shadow', 'proxy'); await q(page, 'cam_shot', null);
     // walk her by thumb toward the old lady: a stick held forward
     await q(page, 'lineup_at', -6.6); await frames(2);
     const sx = 140, sy = 300;
@@ -92,8 +93,11 @@ try {
     console.log(el() + 'who ' + JSON.stringify(s2.who));
     ok(s2.who.find(w => w.role === 'old_lady').answers > 0, 'the old lady answered the dog walked to her by thumb');
     await num('lineup-old-lady'); await shot('lineup-old-lady');
+    await q(page, 'cam_shot', { yaw_off: 0.75, boom: 3.0, h: 1.25, look_h: 0.6 }); await frames(2);
+    await num('lineup-old-lady-side'); await shot('lineup-old-lady-side');
+    await q(page, 'cam_shot', null);
     if (!late(150)) {
-      await q(page, 'lineup_at', 3.5); await frames(3);
+      await q(page, 'lineup_at', 1.2); await frames(3);
       await q(page, 'cam_shot', { yaw_off: 0.0, boom: 3.2, h: 1.6, look_h: 0.6 }); await frames(3);
       await num('lineup-all-ahead'); await shot('lineup-all-ahead');
       await q(page, 'cam_shot', null);
