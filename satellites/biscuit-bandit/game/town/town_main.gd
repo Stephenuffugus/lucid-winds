@@ -167,6 +167,9 @@ const HOME_VIEWS := {
 ## HOME is laid by hand under the north section's root (drawn with it, hidden with it in a funnel);
 ## its reactions and its people are always there (it is small); play starts at the old lady's gate.
 func _home_build() -> void:
+	# the sun's shadows reach 12 m in HOME (18 in the town): every merged spot and the story corner's
+	# shapes were drawn twice in every view (the budget); near the dog nothing changes
+	sun.directional_shadow_max_distance = 12.0
 	home = HomeWorld.new()
 	home.name = "Home"
 	home.transform = data.home_xf()
@@ -181,6 +184,7 @@ func _home_build() -> void:
 			r.callv("config", spec.cfg)
 		r.vis_range = TownStream.MISCHIEF_FAR
 		r.stamp_part = "homes"
+		r.set_meta("spot", spec.part)
 		r.top_level = true
 		home.add_child(r)
 		r.global_transform = Transform3D()
@@ -737,7 +741,7 @@ func census() -> Dictionary:
 # ---------------------------------------------------------------- pictures
 func _bridge() -> void:
 	Bridge.handle("town", func(_a): return {"stats": stream.stats(), "counts": stream.counts(), "perf": _perf(),
-		"dog": Item._v(dog.global_position), "block": [stream.centre.x, stream.centre.y], "n": data.n})
+		"dog": Item._v(dog.global_position), "block": [stream.centre.x, stream.centre.y], "n": data.n, "labels": _map_labels()})
 	Bridge.handle("view", func(a): return view(str(a)))
 	# pictures: make every reaction within a radius of the dog react (as if the dog had done it)
 	Bridge.handle("poke", func(a):
@@ -751,6 +755,24 @@ func _bridge() -> void:
 		return {"poked": n, "stamps": stamp_log})
 	Bridge.handle("mischief", func(_a): return {"reactors": reactors.size(), "people": people.map(func(p): return p.role),
 		"heat": heat.snapshot(), "stamps": stamp_log})
+
+## HOME's top view: where each spot's name goes on the picture (pixels), for the sheet.
+func _map_labels() -> Dictionary:
+	if home == null or over_cam == null or not over_cam.current:
+		return {}
+	var out := {}
+	var names := {"street": "the street", "green": "the green", "lane": "the back lane", "corner": "the old lady's (story)",
+		"postman": "the postman's", "quiet": "the quiet house", "lockup": "the lock-up yard", "gardener": "the gardener's",
+		"child": "the child's", "small": "three small fronts", "baker": "the baker's"}
+	for k in HomeWorld.SPOTS:
+		var r: Rect2 = HomeWorld.SPOTS[k]
+		var c := data.home_xf() * Vector3(r.get_center().x, 0, r.get_center().y)
+		var px := over_cam.unproject_position(c)
+		out[names.get(k, k)] = [int(px.x), int(px.y)]
+	for f in data.funnels:
+		var px := over_cam.unproject_position(f.pts[0])
+		out["the ARCH" if f.kind == "arch" else "the GAP"] = [int(px.x), int(px.y)]
+	return out
 
 ## Named views for the contact sheet. The dog (and so the whole ring) goes there.
 func view(nm: String) -> Dictionary:

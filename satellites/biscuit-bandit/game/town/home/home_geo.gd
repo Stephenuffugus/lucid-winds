@@ -7,7 +7,7 @@ extends TownGeo
 ## further than FINE_FAR. A spot's houses, walls, roofs and trees stay in its
 ## main mesh: they are the screens and the shadows.
 
-const FINE_FAR := 30.0
+const FINE_FAR := 26.0
 
 func _add(arrays: Array, xf: Transform3D, col: Color, group: String) -> void:
 	if group != "ground" and group != "far" and group != "ring" and not group.ends_with("_fine"):

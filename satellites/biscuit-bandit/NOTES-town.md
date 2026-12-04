@@ -86,6 +86,40 @@ south houses and 2 m walls between them, the baker's shop, the viaduct (7.6 m). 
 along every closing line at 0.3, 0.9 and 1.6 m: only two openings, the arch and the gap; twelve sprints straight at the
 edge all held inside.
 
+### 4. The spots (in the book's 7.2 order), and what answers the dog in each
+Every spot has at least three answers (rule `home_spots`; 29 reactions in HOME), all through the kit (`r_*.gd`,
+placed) or HOME's own small ones (`home/h_small.gd`, rule `home_answers` does each as a dog would):
+| Spot | What is there (still things, one mesh per spot plus its detail mesh) | What answers the dog |
+|---|---|---|
+| The street | planters closing its west end, a white bicycle painted on the road, the play-street sign, the lamp in the middle (a ladder bar), the red postbox by the baker's, the drain with a bottle top in its grate, two more lamps, chalk on the south pavement (hopscotch, a sun, a dog, hearts), bunting from the postman's gutter to the child's, a telegraph pole; a door, a number, a step and a letterbox on every front | the puddle by the drain (splash, wet prints), the pigeons (scatter to the ridges and the lamp), the CHALK (new: walk through it and bright chalk paw prints follow her 20 s; the child laughs) |
+| The child's front | her house (door 4), the tree with a strong branch, a low white gate swung open with its latch, the puppy's bowl and rope toy and mat, a scooter, a bucket, chalk sticks on the step | her ball, the bin by her gate, the SWING (new: shove it and it swings, slowly settling; the child laughs) |
+| The green | the big tree (roots, a hollow at her height, a trunk that leans over the lane), conkers under it, the bench facing it (a plaque, no words), the noticeboard with four notices, a gravel path, the churchyard wall with its closed iron gate | CONKERS (new: bark under the tree and they rain down, one off her head, "boing"), pigeons on the grass (to the tree and the bench), the dog-bag bin |
+| The postman's front | his house (door 7), his red bike with a basket of letters by the door, the step with a cushion and his flask | his washing line (socks up high), the bin by his gate (the book's "clang"), a stack of crates |
+| The back lane | flat setts (one MultiMesh), a gutter, back gates in its north wall, ivy, the lost glove on a gatepost, the worn track to the gap | the quiet house's washing line across it (the sheet: the ghost), three bins at the back gates, hiding (prints fade, nobody follows in) |
+| The gardener's front | a striped lawn, the raised bed with one giant prize marrow and a ribbon, the deckchair with a folded newspaper and a mug, a shed with a window, a water butt, a watering can, the bird table with seed | his flower bed (dig: the bone), a stack of seed trays, the bin by his gate |
+| The lock-up yard | three lock-ups with up-and-over doors (one ajar), tyres, a pallet, a cable drum, a broken pram, its street gate swung open | the cat on its wall (runs along it), a bin, a stack of crates |
+| The baker's corner (outside) | the shop: a green fascia, two windows with long loaves and buns, the door (1), a striped awning, a bench, a bowl of water for dogs, posters for the fair | the tray of long loaves (take one), a crate by the door (it bursts), the BELL (new: jump at the pull and it rings; whoever sees looks round) |
+| Three small fronts | three houses (doors 6, 8, 10), mats, a milk crate, a herb trough, the fish parcel | a bin at each |
+| The quiet house | its curtains drawn, milk bottles waiting, a newspaper on the step | the bin by its gate (and its washing line over the lane) |
+Shell only, not intricate yet: the quiet house's back yard and the postman's (walls and gates only); the green's
+far corner behind the gardener's; the inside of the baker's (tonight: outside only, as the brief says).
+
+### Decisions made alone (night)
+1. **HOME is the town's north section**, not a scene of its own with a copy of the funnels: the town's stream, the
+   viaduct and the two funnels are tonight's, so the timer and the rules carry over; the north town blocks are simply
+   never made when `home=1`. HOME is turned so its east is the town's south.
+2. **The corner's numbers are HOME's coordinates** (no offset): the story lane's constants stay true inside HOME.
+3. **The corner is subclassed, not edited**: `HomeCorner` leaves out its street, its houses opposite, its invisible
+   walls and its far ring, and copies its lawns (asked of STORY: split `_ground`).
+4. **Everything east of the dog's hedge moved 6 m west** to keep the book's widths of the postman's and the quiet
+   house; the lock-ups stand along the yard's north side, not along the viaduct (the viaduct's own arches face the yard).
+5. **The gap's south mouth is 14 m along** (10 m put it inside the market's corner cafe).
+6. **The gap's hole is 2.0 by 1.05 m** (the book: 1.5 by 0.75): the size the camera needs; she still ducks under it.
+7. **A small thing is anything under 1.5 m** (HomeGeo): it goes into its spot's detail mesh, no shadow, not drawn past
+   26 m; in HOME the sun's shadows reach 12 m (18 in the town); the corner's flowers are not drawn past 30 m.
+8. **Four people by role**: the postman, the child, the gardener (the kit's "feeder") and the baker (the kit's
+   "shopkeeper"); no new person was made (the CAST lane's).
+
 ## Evening, 4 Dec: the funnel (the owner's sections, proven on the town we have)
 
 ### What was built (steps 1 and 2)

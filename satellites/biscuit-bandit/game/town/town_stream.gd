@@ -589,6 +589,16 @@ var sky_chunk_tris := {}
 var sky_sig := {}
 
 ## What is shown now, for the logs.
+## The block at grid cell c ({} if there is none: HOME has no north blocks).
+func block_of(c: Vector2i) -> Dictionary:
+	if c.x < 0:
+		return {}
+	var k := (c.y - (data.cut if data.home and data.sectioned else 0)) * data.n + c.x
+	if k < 0 or k >= blocks.size():
+		return {}
+	var b: Dictionary = blocks[k]
+	return b if b.i == c.x and b.j == c.y else {}
+
 func counts() -> Dictionary:
 	var w := 0
 	var s := 0
@@ -602,7 +612,9 @@ func counts() -> Dictionary:
 			s += 1
 		elif b.in_sky:
 			f += 1
-	var me: Dictionary = blocks[centre.y * data.n + centre.x] if centre.x >= 0 else {}
+	var me: Dictionary = block_of(centre)
+	if data.home and here == 0:
+		me = {"whole_ok": true}          # HOME: the dog's section is laid by hand, always whole
 	return {"whole": w, "shell": s, "sky": f, "bins": bins, "jobs": jobs.size(), "sky_tris": sky_tris,
 		"here_whole": 1 if (not me.is_empty() and me.whole_ok) else 0}
 

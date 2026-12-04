@@ -40,7 +40,7 @@ try {
     const file = `${SHOTS}/town-${n}-${name}${process.env.BB_TOWN_Q ? '-' + process.env.BB_TOWN_Q.replace(/[^a-z0-9]+/gi, '_') : ''}.png`;
     await page.screenshot({ path: file });
     const t = await q(page, 'town');
-    out[name] = { perf: t.perf, counts: t.counts, dog: t.dog, block: t.block };
+    out[name] = { perf: t.perf, counts: t.counts, dog: t.dog, block: t.block, labels: t.labels };
     console.log(name, file, JSON.stringify(out[name]));
   }
   if (page) await page.close();
