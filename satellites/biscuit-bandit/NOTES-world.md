@@ -256,6 +256,25 @@ mixed with old data. `sw.js` is `no-store` there: an update is seen at the next 
 - Sizes: data file 1,738,788 B; first visit 11.8 MB packed / 41.6 MB not; an update 1.70 MB. DRY green.
 - The deploy wrapper read main at 7858cff5c (step 5's deploy): step 6 is not on it as this box sees main; step 7 is an update.
 
+- Browser on the release (`test/world-step7.mjs street|corner|town`, 20:51 to 21:06, engine counters):
+  the Street at second one 49 / 49,517; "Her lunch" chosen by TOUCH from the drawer, entered in 7.5 ms,
+  47 / 32,704 (that run's two minutes ran out before its picture); Her lunch opened directly: second one
+  47 / 32,704, at Night 46 / 52,639; the Town at second one 26 / 31,137; the arches funnel's north mouth
+  21 / 39,261; the gap's mouth 33 / 38,201, at Night 27 / 33,263. "worst N ms" on the line in all three;
+  no console errors (the street's known deferred-shadow error when the game starts elsewhere is filtered,
+  it is not this step's). ALL PASSED in the corner and town parts.
+- Sheet `sheets/world-step7.png` (146 KB), opened. What is wrong:
+  - the Street at second one: she is NOT seen from behind; she has turned three-quarters to the lens;
+  - Her lunch at second one (the story lane's opening look through her window): her room is washed out,
+    cream on white, she is a pale grey figure, and the dog is not in the frame. Second one there is
+    readable but not inviting;
+  - Her lunch at Night: the lit windows across the road and the cat on its wall read well, but the dog
+    sits bottom right under the Run and Grab buttons;
+  - the Town at second one is dull: an empty pale road, a flat green verge, a white sky (said plainly,
+    as STEP6-LOOK 3 asked); the viaduct is far off;
+  - the arches funnel's mouth reads as a dark door in a brick wall more than a way through;
+  - the gap at Night: the dog is warm and clear in a blue lane, but the gap itself is not in the frame.
+
 ### Before the take
 - Trial merges at 18:55 and 20:05 (not committed): no conflict at 18:55; at 20:05 ONE, in
   `game/street/street_ui.gd _draw_goals`: the TOWN lane took the dark bar away from behind the paw prints
