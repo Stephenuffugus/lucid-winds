@@ -122,5 +122,18 @@ First set (06:30):
 8. The kitchen at dog height is all chair legs and table legs: the signature image the design
    asks for. The hanging sausages read well from under the table.
 
+Second set (07:04, after the fixes above):
+9. **Under the table** (Tablecloth Cam engaged, table top faded): the dog framed by chair and
+   table legs, the cook beyond at the counter. The best picture of the day. Wrong: the sausage
+   string hanging off the table end cuts across the top of the frame, right through the dog's
+   head; and the kitchen floor washed out to near white. Floor FIXED (darker tile); the
+   sausages NOT fixed (move their home along the table edge, or fade near props).
+10. **"Hey":** the cook points and says "Hey" while the dog stands at the bench with the
+    platter and its three buns. Wrong: a yellow "?" sat on top of the word. FIXED (no "?"
+    while a word shows), not re-shot.
+11. **Sausages mid swing:** the string trails out to the side behind the trotting dog. Reads.
+    The camera is low and a dropped loaf glows in the foreground (left from an earlier set-up).
+12. **Second one** again: the bed's gold rim is still too thin to see from the start view.
+
 ## Facts to check
 None shown to the player.

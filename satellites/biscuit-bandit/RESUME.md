@@ -1,11 +1,17 @@
 # RESUME.md (keep the top block true)
 
-**State, 4 Dec 2026, about 05:15 UTC:** Part 1 (pipeline proof) DONE. Part 2 (a dog in a room)
-BUILT as a greybox: dog, room, three foods, watcher, camera, touch/keyboard/gamepad. 21 headless
-rule tests pass (`node test/rules.mjs`, about 10 s, no browser), including a full round that
-carries all three foods home through the input actions. The browser play script by real touches
-(`test/play.mjs`) is being made reliable at 2 to 4 frames a second. Pictures: `test/shots.mjs`.
-Branch `biscuit-dec04`, worktree `/tmp/lw-biscuit`. Not pushed, not deployed.
+**State, 4 Dec 2026, 07:15 UTC (end of the first builder's brief):** Part 1 (pipeline proof)
+DONE: Godot 4.7.2 fetched, imported and exported headless, served, driven and read back in
+headless Chrome. Part 2 (a dog in a room) BUILT as a greybox: dog, furnished two-room space,
+three foods, one watcher, the canon camera, touch / keyboard and mouse / gamepad mapping.
+Proof: 22 headless rule tests pass (`node test/rules.mjs`, under 20 s, no browser), including
+`full_round` (all three foods home through the input actions, 54 game seconds, no "Hey"). In
+the browser by REAL touches: the sausages run passed whole; the loaf run passed the stool hop,
+the grab and the catch at the gap (Turn then failed before a game fix, now fixed and re-run,
+see the log of the last runs in `/tmp/biscuit-scratch/batch/`, scratch); the platter run was
+caught by the cook on its slow way home (steering at 2 to 4 frames a second); keyboard proof
+(`test/proof.mjs`) passes. Branch `biscuit-dec04`, worktree `/tmp/lw-biscuit`. Not pushed,
+not deployed. The owner has not played it.
 
 Read `PIPELINE.md` first (how to build, serve, test, measure on this box), then `NOTES.md`
 (canon numbers used and every decision), then `ENGINE.md` (version and checksums).
