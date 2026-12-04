@@ -137,9 +137,15 @@ try {
   // beside the cook the loaf is in plain view: take it while they are at the sink
   await waitWindow(4.5, 'loaf', [5]);
   await grab('loaf');
-  await precise(false);
-  await path([SA, K1, K2, G2], { tol: 0.4 });
-  await precise(true);
+  // hide under the table (cover) and wait there for the cook's next turned back:
+  // a thumb that looks only a few times a second is too slow to reach the door in one go
+  await drive(SA, { tol: 0.3, mag: 0.6 });
+  await path([[L.table[0] + 1.05, 0, L.table[2]], [L.table[0] + 0.2, 0, L.table[2]]], { tol: 0.3, mag: 0.6 });
+  s = await q(page, 'state');
+  assert(s.dog.in_cover && s.dog.carrying === 'loaf', 'under the table with the loaf (cover)');
+  phase('under the table, waiting');
+  await waitWindow(6.0, 'loaf escape', [1]);
+  await path([[L.table[0] - 1.0, 0, L.table[2]], G2], { tol: 0.35, mag: 0.7 });
   // crosswise, the loaf catches on the gap: the Turn button appears
   let bumped = false;
   for (let tries = 0; tries < 3 && !bumped; tries++) {
