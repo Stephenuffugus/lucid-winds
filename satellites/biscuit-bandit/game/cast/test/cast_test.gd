@@ -1,0 +1,294 @@
+extends Node3D
+## The CAST lane's rule tests, headless at a fixed 60 fps (test/cast-rules.mjs
+## runs this scene and reads the RESULT lines). Every channel moves the bones it
+## should and they come back to rest when it is let go; every act moves the right
+## bones and ends; poses put the paws (or feet) on the ground; triangles and
+## draw calls under their caps; a crowd of ten runs 400 frames with no error.
+## Usage: godot --headless --fixed-fps 60 res://cast/test/cast_test.tscn [-- --only=a,b]
+
+const DT := 1.0 / 60.0
+var only := []
+
+## The cat's channels: the bones each must move (and nothing outside the list
+## of allowed ones may be the ONLY thing that moves).
+const CAT_CH := {
+	"ear_l": [-1.0, ["ear_l"]], "ear_r": [1.0, ["ear_r"]], "ear_turn": [1.0, ["ear_l", "ear_r"]],
+	"tail_up": [1.0, ["tail0"]], "tail_hook": [1.0, ["tail4", "tail5", "tail6"]], "tail_lash": [1.0, ["tail3", "tail6"]],
+	"tail_wrap": [1.0, ["tail1", "tail3", "tail6"]], "tail_flick": [1.0, ["tail5", "tail6"]],
+	"look": [Vector3(-2.0, 1.5, -1.0), ["neck", "head"]], "blink": [1.0, ["eye_l", "eye_r"]],
+	"eye_narrow": [1.0, ["eye_l", "eye_r"]], "eye_slant": [1.0, ["eye_l", "eye_r"]], "pupil": [1.0, ["pupil_l", "pupil_r"]],
+	"mouth": [1.0, ["jaw"]], "whisker": [1.0, ["whisk_l", "whisk_r"]], "puff": [1.0, ["fur_p", "fur_m", "fur_c", "tail0"]],
+	"crouch": [1.0, ["root", "fl0_l", "hl0_r"]],
+}
+const CAT_ACTS := {
+	"wash": [1.2, ["fl0_l", "fl1_l", "head", "jaw"]], "call": [0.5, ["jaw", "head"]], "purr": [1.0, ["eye_l", "fl0_l"]],
+	"arch": [1.0, ["pelvis", "mid", "fur_m", "tail0", "ear_l"]], "pounce": [0.7, ["root", "pelvis"]], "play": [0.2, ["fl0_l"]],
+	"rub": [1.0, ["pelvis", "head", "tail0"]], "jump_up": [0.5, ["chest", "fl0_l", "hl0_l"]], "jump_down": [0.35, ["chest", "fl0_l"]],
+	"bolt": [0.5, ["ear_l", "fl0_l", "hl0_l", "mid"]],
+}
+const NEUTRAL := {"ear_l": 0.0, "ear_r": 0.0, "ear_turn": 0.0, "tail_up": 0.0, "tail_hook": 0.0, "tail_lash": 0.0, "tail_wrap": 0.0,
+	"tail_flick": 0.0, "blink": 0.0, "eye_narrow": 0.0, "eye_slant": 0.0, "pupil": 0.5, "mouth": 0.0, "whisker": 0.0, "puff": 0.0, "crouch": 0.0}
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.substr(7).split(",")
+	var cases := ["cat_cost", "cat_channels", "cat_acts", "cat_poses", "cat_gait", "cat_coats", "cat_reads", "crowd"]
+	for c in cases:
+		if only.is_empty() or c in only:
+			var r: Dictionary = await call("_case_" + c)
+			r["case"] = c
+			print("RESULT ", JSON.stringify(r))
+	print("DONE")
+	get_tree().quit()
+
+func _cat(coat := 0) -> CastCat:
+	var c := CastCat.new(coat)
+	c.idle = false
+	add_child(c)
+	return c
+
+func _run(f: CastRig, n: int) -> void:
+	for i in n:
+		f.t += DT
+		f.pose_frame(DT)
+	f._compute()
+
+# ------------------------------------------------------------------ cases
+func _case_cat_cost() -> Dictionary:
+	var c := _cat()
+	var mi := c.mesh_inst
+	var surfaces := mi.mesh.get_surface_count()
+	var shadow_on := mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var meshes := c.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.visible).size()
+	c.set_shadow("blob")
+	var blob_ok := c.blob.visible and mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var bt: int = (c.blob.mesh as ArrayMesh).surface_get_array_index_len(0) / 3 if (c.blob.mesh as ArrayMesh).surface_get_array_index_len(0) > 0 else (c.blob.mesh as ArrayMesh).surface_get_array_len(0) / 3
+	var r := {"pass": c.tris <= 3000 and surfaces == 1 and shadow_on and meshes == 1 and blob_ok and bt <= 16,
+		"tris": c.tris, "surfaces": surfaces, "visible_meshes": meshes, "shadow_default": shadow_on, "blob_tris": bt, "bones": c._parent.size(), "tri_log": c.tri_log}
+	c.queue_free()
+	return r
+
+func _snap_after(c: CastRig, chs: Dictionary, n: int) -> Array:
+	c.set_channels(chs)
+	_run(c, n)
+	return c.snapshot()
+
+func _case_cat_channels() -> Dictionary:
+	var c := _cat()
+	var bad := []
+	var seen := {}
+	var base: Array = _snap_after(c, NEUTRAL, 120)
+	for key in CAT_CH:
+		var spec: Array = CAT_CH[key]
+		var chs := NEUTRAL.duplicate()
+		# the hook shows on a raised tail only: measured against a raised tail
+		var b0 := base
+		if key == "tail_hook":
+			var up := NEUTRAL.duplicate()
+			up["tail_up"] = 1.0
+			b0 = _snap_after(c, up, 120)
+			chs["tail_up"] = 1.0
+		chs[key] = spec[0]
+		var on: Array = _snap_after(c, chs, 90)
+		var mv := c.moved(b0, on, 0.02)
+		var want: Array = spec[1]
+		var missing := want.filter(func(b): return not (b in mv))
+		var back: Array = _snap_after(c, NEUTRAL, 150)
+		var left := c.moved(base, back, 0.02)
+		seen[key] = {"moved": mv.size(), "missing": missing, "left": left}
+		if not missing.is_empty() or not left.is_empty() or mv.is_empty():
+			bad.append(key)
+	c.queue_free()
+	return {"pass": bad.is_empty(), "channels": CAT_CH.size(), "bad": bad, "detail": seen if not bad.is_empty() else {}}
+
+func _case_cat_acts() -> Dictionary:
+	var c := _cat()
+	var bad := []
+	var info := {}
+	c.set_channels(NEUTRAL)
+	_run(c, 120)
+	var base: Array = c.snapshot()
+	for nm in CAT_ACTS:
+		var spec: Array = CAT_ACTS[nm]
+		c.act(nm)
+		var mv := []
+		for f in int(float(spec[0]) * 60.0):
+			_run(c, 1)
+			for b in c.moved(base, c.snapshot(), 0.02):
+				if not (b in mv):
+					mv.append(b)
+		var missing: Array = (spec[1] as Array).filter(func(b): return not (b in mv))
+		# it ends by itself, and the body settles back to rest
+		_run(c, int((float(CastCat.ACTS[nm]) - float(spec[0])) * 60.0) + 150)
+		var ended := c.acting() == ""
+		var left := c.moved(base, c.snapshot(), 0.02)
+		info[nm] = {"missing": missing, "ended": ended, "left": left}
+		if not missing.is_empty() or not ended or not left.is_empty():
+			bad.append(nm)
+	# an unknown act is refused, not an error
+	var refused := not c.act("fly")
+	# the air window of a jump is a part of the act, rising 0..1
+	c.act("jump_up")
+	var ks := []
+	for i in 60:
+		c.t += DT
+		c.pose_frame(DT)
+		if c.air_k() >= 0.0:
+			ks.append(c.air_k())
+	var air_ok: bool = ks.size() > 10 and ks[0] < 0.1 and ks[-1] > 0.9
+	var h := CastCat.hop(Vector3.ZERO, Vector3(0, 1.2, -1.0), 0.5, 0.3)
+	c.queue_free()
+	return {"pass": bad.is_empty() and refused and air_ok and h.y > 1.0, "acts": CAT_ACTS.size(), "bad": bad, "refused_unknown": refused,
+		"air_frames": ks.size(), "hop_mid_y": snappedf(h.y, 0.01), "detail": info if not bad.is_empty() else {}}
+
+func _paws(c: CastCat) -> Array:
+	var out := []
+	for b in ["fl2_l", "fl2_r", "hl2_l", "hl2_r"]:
+		out.append(snappedf(c.bone_global(b).origin.y, 0.001))
+	return out
+
+func _case_cat_poses() -> Dictionary:
+	var c := _cat()
+	c.set_channels(NEUTRAL)
+	var res := {}
+	var ok := true
+	# the front wrists at 3 cm; the hocks at 6.5 cm standing, 1.5 cm when the feet lie flat
+	var want := {"stand": [0.03, 0.065, 0.225], "sit": [0.03, 0.015, 0.08], "loaf": [0.03, 0.015, 0.09], "crouch": [0.03, 0.055, 0.16]}
+	for pz in want:
+		c.set_pose(pz)
+		_run(c, 150)
+		var p := _paws(c)
+		var w: Array = want[pz]
+		var pel := c.bone_global("pelvis").origin.y
+		var good: bool = absf(p[0] - w[0]) < 0.012 and absf(p[1] - w[0]) < 0.012 and absf(p[2] - w[1]) < 0.012 and absf(p[3] - w[1]) < 0.012 and pel <= float(w[2]) + 0.001
+		res[pz] = {"paws": p, "pelvis": snappedf(pel, 0.001), "ok": good}
+		ok = ok and good
+	# the tail wraps round the paws when it sits calmly: its tip ends forward of the hips
+	c.set_pose("sit")
+	c.set_channels({})
+	c.set_mood("calm")
+	_run(c, 200)
+	var tip := c.bone_global("tail6").origin + c.bone_global("tail6").basis.z * 0.04
+	var root := c.bone_global("tail0").origin
+	var wrapped: bool = tip.z < root.z - 0.1 and absf(tip.x) < 0.2 and tip.y < 0.08
+	res["wrap_tip"] = [snappedf(tip.x, 0.01), snappedf(tip.y, 0.01), snappedf(tip.z, 0.01)]
+	c.queue_free()
+	return {"pass": ok and wrapped, "poses": res, "tail_wrapped": wrapped}
+
+func _case_cat_gait() -> Dictionary:
+	var c := _cat()
+	c.set_channels(NEUTRAL)
+	var res := {}
+	var ok := true
+	for spd in [0.7, 1.8, 4.0]:
+		c.speed_override = spd
+		c.speed = spd
+		var lo := [9.0, 9.0, 9.0, 9.0]
+		var hi := [0.0, 0.0, 0.0, 0.0]
+		for i in 120:
+			c.t += DT
+			c.pose_frame(DT)
+			c._compute()
+			var p := _paws(c)
+			for k in 4:
+				lo[k] = minf(lo[k], p[k])
+				hi[k] = maxf(hi[k], p[k])
+		var lifts := true
+		var grounds := true
+		for k in 4:
+			lifts = lifts and hi[k] - lo[k] > 0.015
+			grounds = grounds and lo[k] < (0.035 if k < 2 else 0.07)
+		res[str(spd)] = {"gait": c.gait_now, "lifts": lifts, "grounds": grounds}
+		ok = ok and lifts and grounds
+	var names := [res["0.7"]["gait"], res["1.8"]["gait"], res["4.0"]["gait"]]
+	c.queue_free()
+	return {"pass": ok and names == ["walk", "trot", "run"], "gaits": res}
+
+func _case_cat_coats() -> Dictionary:
+	# three coats from one number, and none of them ginger (ginger is the dog)
+	var res := []
+	var ok := true
+	var means := []
+	for n in 3:
+		var c := _cat(n)
+		var acc := Vector3.ZERO
+		var cnt := 0
+		var ginger := 0
+		# what the chase camera sees: the coat painted on the cat's back and sides
+		var base: Color = CastCat.COATS[n]["base"]
+		for z in [-0.15, -0.08, 0.0, 0.08, 0.15]:
+			for nn in [Vector3.UP, Vector3(0.7, 0.7, 0).normalized(), Vector3.RIGHT]:
+				var col: Color = c._fur(Vector3(0.05, 0.3, z), nn, base, "body")
+				acc += Vector3(col.r, col.g, col.b)
+				cnt += 1
+		for col in c._C:
+			var hdeg := col.h * 360.0
+			if col.s > 0.42 and col.v > 0.35 and hdeg > 14.0 and hdeg < 42.0:
+				ginger += 1
+		var m := acc / cnt
+		means.append(m)
+		var share := float(ginger) / c._C.size()
+		res.append({"coat": CastCat.COATS[n]["name"], "mean": [snappedf(m.x, 0.01), snappedf(m.y, 0.01), snappedf(m.z, 0.01)], "ginger_share": snappedf(share, 0.001)})
+		ok = ok and share < 0.03
+		c.queue_free()
+	var apart: bool = means[0].distance_to(means[1]) > 0.15 and means[0].distance_to(means[2]) > 0.15 and means[1].distance_to(means[2]) > 0.15
+	return {"pass": ok and apart, "coats": res, "apart": apart}
+
+## How big the cat is on a phone (844 x 390) through a lens like the chase
+## camera's (FOV 58, 0.79 m up, pitched down 9 degrees), facing the lens at 2 m and 6 m.
+func _case_cat_reads() -> Dictionary:
+	var cam := Camera3D.new()
+	cam.fov = 58.0
+	add_child(cam)
+	var c := _cat()
+	c.set_channels(NEUTRAL)
+	c.rotation.y = PI
+	_run(c, 30)
+	var res := {}
+	for d in [2.0, 6.0]:
+		cam.global_transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(-9.0), 0, 0)), Vector3(0, 0.79, d))
+		# the lens keeps its height, so the height in pixels scales by 390 / the viewport's height
+		var r := c.screen_rect(cam, Vector2(844, 390))
+		res[str(d)] = {"h_px": snappedf(r.size.y, 0.1), "w_px": snappedf(r.size.x, 0.1)}
+	cam.queue_free()
+	c.queue_free()
+	var ok: bool = res["6.0"]["h_px"] >= 18.0 and res["2.0"]["h_px"] >= 55.0
+	return {"pass": ok, "screen": res, "note": "844x390, FOV 58, lens 0.79 m up; the cat standing, facing the lens"}
+
+func _case_crowd() -> Dictionary:
+	# ten of the cast in one scene, 400 frames, moving about; count what they cost
+	var root := Node3D.new()
+	add_child(root)
+	var cast := []
+	for i in 10:
+		var f: CastRig = CastMake.figure({"who": "cat", "coat": i % 3})
+		f.position = Vector3((i % 5) * 1.2 - 2.4, 0, -int(i / 5) * 1.5)
+		root.add_child(f)
+		cast.append(f)
+	var moods := ["calm", "friendly", "cross", "playful", "sleepy"]
+	var acts := ["wash", "call", "purr", "arch", "pounce", "play", "rub", "jump_up", "jump_down", "bolt"]
+	for i in cast.size():
+		var f = cast[i]
+		f.set_mood(moods[i % moods.size()])
+		if i % 3 == 0:
+			f.set_pose("sit")
+	for fr in 400:
+		for i in cast.size():
+			var f: Node3D = cast[i]
+			if fr % 80 == i * 7:
+				f.act(acts[(i + fr / 80) % acts.size()])
+			if i % 2 == 1:
+				f.position.z -= 0.012 if (fr / 100) % 2 == 0 else -0.012
+		await get_tree().process_frame
+	var draws := 0
+	var shadows := 0
+	var tris := 0
+	for f in cast:
+		var co: Dictionary = f.cost()
+		draws += int(co["draws"]) + int(co["blob_draws"])
+		shadows += int(co["shadow_draws"])
+		tris += int(co["tris"])
+	var meshes := root.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.is_visible_in_tree()).size()
+	root.queue_free()
+	return {"pass": meshes == draws and draws == 10, "figures": cast.size(), "frames": 400, "draws": draws, "shadow_draws": shadows, "tris": tris, "tris_with_shadow": tris * 2}

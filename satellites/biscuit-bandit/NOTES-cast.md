@@ -1,0 +1,79 @@
+# NOTES-cast.md: Biscuit Bandit, the CAST lane (brief 73, 4 Dec 2026 evening)
+
+## RESUME (keep this true after every commit)
+- Branch `biscuit-cast-dec04`, worktree `/tmp/lw-biscuit-cast`, port 8962, scratch `/tmp/biscuit-scratch-cast/`.
+- Owns `game/cast/`, `test/cast-*`, `NOTES-cast.md` and nothing else. No shared file changed.
+- DONE: 1 THE CAT (commit "CAT READY"): `game/cast/cat.tscn` + `cat_body.gd` on the shared rig `cast_rig.gd`.
+  Rules: `test/cast-rules.sh` (8/8 at CAT READY). Quick look without the browser: `POSES=x.json test/cast-look.sh out.png "pose:view"`.
+- NEXT: 2 the person kit (`game/cast/person.gd`), 3 the first residents, 4 a second cat coat + the scruffy dog next door,
+  then the browser sheet `sheets/cast.png`.
+
+## THE CAT: the contract (for the STORY lane)
+
+`game/cast/cat.tscn` is one Node3D with `cat_body.gd` (class `CastCat`, extends `CastRig`). Or in code:
+`var body := CastCat.new(coat); parent.add_child(body)`. It has no brain: whoever owns the cat moves the node
+(position and yaw), and the legs follow the node's own speed by themselves (walk under 1 m/s, trot under 2.4,
+run above). Everything else is these calls and channels. Local -Z is forward, the feet at y = 0.
+
+| Call | Means |
+|---|---|
+| `CastCat.new(coat)` / `set_coat(n)` | 0 silver tabby (green eyes), 1 black and white (yellow eyes), 2 cream with dark points (blue eyes). Never ginger: ginger is the dog. `set_coat` on a made cat rebuilds its mesh (do it once, not per frame) |
+| `set_pose(p)` | `"stand"` `"sit"` (the tail wraps round its side by itself when calm) `"loaf"` (paws tucked) `"crouch"` (low, the watch before a pounce). Blends in about 0.3 s. Moving or most acts stand it up by themselves |
+| `set_mood(m)` | `"calm"` `"friendly"` (tail straight up and hooked, soft eyes, ears forward) `"cross"` (ears flat out, tail low and lashing, slanted narrow eyes, slit pupils, a little puffed and low) `"scared"` (ears flat, tail down, round pupils, crouched) `"playful"` (round pupils, ears up, tip flicking) `"sleepy"`. Sets the default of every channel below |
+| `set_channels(dict)` | any channel below, every frame or once; a missing key falls back to the mood; unknown keys are ignored |
+| `act(name, seconds := 0.0) -> bool` | one gesture, its own length if seconds is 0; false (nothing happens) for an unknown name. `"wash"` 3.4 s (sits, licks a paw, wipes it over an ear), `"call"` 1.1 s (the open-mouth miaow, head up), `"purr"` 4 s (slow blinks, kneading front paws if not loafing), `"arch"` 2.6 s (back up, legs stiff, tail up and puffed, ears flat, a hiss), `"pounce"` 1.8 s (crouch, bottom wiggle, leap, land), `"play"` 2.4 s (batting with alternate front paws), `"rub"` 3 s (leans and head-bumps along something, alternate sides each time, tail up), `"jump_up"` 0.95 s, `"jump_down"` 0.8 s, `"bolt"` 1.6 s (scared, running legs) |
+| `stop_act()`, `acting() -> String`, `act_k() -> float` | stop now; the current act ("" if none); how far through it (0..1, -1 if none) |
+| `air_k() -> float` | during `jump_up`, `jump_down` and `pounce`: 0..1 across the part in the air, else -1. Move the node along `CastCat.hop(from, to, air_k(), height)` while it is >= 0 (from and to are where the feet stand) |
+| `set_gait(g)` | `"auto"` (default, from its own speed) or force `"stand"` `"walk"` `"trot"` `"run"` |
+| `set_shadow(mode)` | `"real"` (default: the engine's shadow, one more draw of the mesh), `"blob"` (a 12-triangle soft disc, for far away), `"none"` |
+| `cost() -> Dictionary` | tris, draws, shadow draws, blob draws, bones |
+| `idle` (bool, default true) | blinks, ear twitches, breathing and a small head sway by itself; the rule tests turn it off |
+| `CastCat.hop(a, b, k, h := 0.25) -> Vector3` | a point on a jump from a to b at k, peaking h above the higher end |
+
+| Channel | Range | Moves |
+|---|---|---|
+| `ear_l`, `ear_r` | -1 flat and out ("aeroplane", cross or afraid), 0 up, +1 pricked forward | that ear |
+| `ear_turn` | -1..1 | both ears swivel to a side (listening) |
+| `tail_up` | -1 down, 0 out behind a little low, +1 straight up | the tail's root |
+| `tail_hook` | 0..1 | the tip hooks over (only on a raised tail: the friendly question mark) |
+| `tail_lash` | 0..1 | a travelling side-to-side lash (cross) |
+| `tail_wrap` | 0..1 | lying round its side, tip forward (given by itself in a calm sit or loaf) |
+| `tail_flick` | 0..1 | the last joints twitching (interested) |
+| `look` | Vector3, a point in the world, or absent | the neck and head turn to it (pupils a little first), clamped |
+| `blink` | 0 open to 1 shut | the eyes |
+| `eye_narrow` | 0..1 | content half-shut or a cross squint (with `eye_slant`) |
+| `eye_slant` | -1 soft (happy) .. +1 cross (inner corners down) | the eyes' tilt |
+| `pupil` | 0 slit .. 1 big and round (play, fright) | the pupils |
+| `mouth` | 0..1 | the jaw opens (a miaow, a hiss) |
+| `whisker` | -1 back (cross) .. +1 forward (keen) | both whisker fans |
+| `puff` | 0..1 | the fur stands up: body and the tail's root fatter |
+| `crouch` | 0..1 | low on bent legs |
+
+**How it costs:** 2,826 triangles, 37 bones, ONE draw call, plus one shadow draw (the same 2,826 triangles again)
+with `"real"` shadows, or one 12-triangle blob draw instead with `"blob"`. Ten cats: 10 draws + 10 shadow draws,
+28,260 triangles (56,520 counting the shadow pass): so a scene wants two or three cats in the real shadow and
+the rest on blobs.
+
+**How big it reads** (rule `cat_reads`, a lens like the chase camera's at 844 x 390): 27 px tall at 6 m, 78 px at
+2 m, standing and facing the lens. The dog is about 1.5 times its height.
+
+**For `story_cat.gd` (STORY lane, its file, its call):** keep `cat` (the node it moves) and put the body under it
+instead of `model` and `tail`: `body = CastCat.new(0); cat.add_child(body)`. Then, by mode: `wall` →
+`set_pose("loaf")` (or `"sit"`), `puff` → `act("arch")`, `flee`/`away` → `act("bolt")`, `down`/`up` →
+`act("jump_down")`/`act("jump_up")` with the hop placed by `air_k()`, `rub` → `act("rub")` + `set_mood("friendly")`,
+`follow` → `set_mood("friendly")` (the legs follow by themselves), `call` → `act("call")` each call, `fussed` →
+`act("purr")`, `eat` → `set_pose("crouch")` + `set_channels({"look": fish_pos})`. Drop the lines that set
+`model.scale`, `model.rotation`, `model.position` and `tail.rotation`: the body does all of that. The Label3D
+bubble stays the story's own.
+
+## Asked of other lanes
+- STORY: wear the cat (above). Nothing in `game/story/` is touched by this lane.
+
+## Shared changes
+- none
+
+## Decisions made alone
+- The cat's coats: silver tabby, black and white, cream with dark points (blue eyes). Ginger refused in the rule test.
+- Proportions: big round head and big eyes (a child's cat), legs a little short and thick; withers 0.21 m standing,
+  ears to 0.5 m: about two thirds of the dog, as asked.
+- A sitting cat whose front paws cannot reach the ground settles lower by itself (no floating paws).

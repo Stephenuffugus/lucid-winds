@@ -24,11 +24,11 @@ const WIN_Z := Vector2(-6.95, -5.65)             # the side window (east wall), 
 const SILL_Y := 0.95
 const SILL_X := Vector2(1.6, 2.3)                # the sill, inside board to outside ledge
 const WIN_TOP := 2.0
-const BOX := Rect2(0.85, -7.0, 0.9, 1.4)          # the box under the window, inside (x, z)
-const BOX_H := 0.5
+const BOX := Rect2(1.15, -6.95, 0.6, 0.5)         # her footstool under the window's north half: the way back UP to the sill (x, z)
+const BOX_H := 0.45                               # (the lunch is taken by paws up at her table, from the floor)
 const TABLE := Rect2(-0.4, -6.9, 0.95, 1.2)
 const TABLE_H := 0.74
-const PLATE := Vector3(0.24, 0.752, -6.3)        # the big plate, on the table by the window
+const PLATE := Vector3(0.24, 0.752, -6.1)        # the big plate, on the table by the window (a dog with her paws up on its east edge reaches it)
 const CHAIR := Vector3(-0.8, 0.0, -6.3)          # her chair (she faces the window, east)
 const CHAIR_SEAT := 0.46
 const BACK_DOOR_X := Vector2(0.8, 1.6)           # north wall
@@ -41,7 +41,7 @@ const PASSAGE := Rect2(2.0, -12.0, 2.5, 8.0)
 const BACK := Rect2(-7.6, -12.0, 11.6, 3.0)      # her back garden
 const CAT_WALL_X := Vector2(4.5, 4.8)
 const CAT_WALL_H := 1.25
-const SUN_SPOT := Vector3(4.65, 1.25, -2.8)      # the sunny spot on the wall, by the passage
+const SUN_SPOT := Vector3(4.65, 1.25, -3.2)      # the sunny spot on the wall, by the passage (in clear view from where the dog starts)
 const HOLE_Z := Vector2(-11.1, -10.3)            # the hole in the cat's wall, at the back
 const HOLE_H := 0.78
 const FRONT_WALL_Z := 2.6
@@ -62,12 +62,17 @@ const FISH := Vector3(-4.6, 0.0, 11.3)            # the fish parcel on a doorste
 const SAUCER := Vector3(-0.42, 0.0, -3.62)        # the cat's saucer by the step
 const SMALL_PLATE := Vector3(-0.78, 0.14, -3.62)  # turn three: the small plate on the step (its east end)
 const CAT_CALL := Vector3(-1.5, 0.13, -3.55)       # where the cat sits and calls: the step's west end, in view of a dog on the path
-const DOG_START := Vector3(1.6, 0.02, -0.2)      # in her front garden: her at her table through the window, the cat on its wall
-const DOG_YAW := -0.06
+const DOG_START := Vector3(2.6, 0.02, -0.6)      # in her front garden by the cat's wall: her window ahead, the cat on its wall 3.3 m off (it read as a speck from further)
+const DOG_YAW := -0.3                             # turned a little east: her window left of the middle, the cat on its wall right of it, clear of the buttons
 
-const C_WALL := Color(0.9, 0.84, 0.72)           # her cottage: cream render
-const C_WALL2 := Color(0.82, 0.74, 0.6)
-const C_ROOM := Color(0.93, 0.86, 0.7)           # inside: warm cream
+const C_WALL := Color(0.8, 0.53, 0.46)           # her cottage: a warm pink render (it was cream: it bleached to a white blank in the sun)
+const C_WALL2 := Color(0.72, 0.47, 0.42)          # the same render on the shaded sides
+const C_FOOT := Color(0.3, 0.26, 0.25)            # the tarred foot of her walls
+const C_DOOR := Color(0.1, 0.28, 0.66)            # her front door: ONE strong colour, cobalt blue
+const C_PAPER := Color(0.62, 0.4, 0.34)           # inside: a warm rose wallpaper
+const C_DADO := Color(0.3, 0.22, 0.16)            # dark panelling under the dado rail
+const C_CEIL := Color(0.62, 0.55, 0.46)           # a warm, darker ceiling, so the lunch is the brightest thing in the room
+const C_ROOM := Color(0.62, 0.4, 0.34)           # inside: the rose wallpaper
 const C_FLOORB := Color(0.55, 0.38, 0.25)        # floorboards
 const C_THATCH := Color(0.5, 0.36, 0.3)
 const C_GREEN_DOOR := Color(0.22, 0.48, 0.4)
@@ -203,6 +208,35 @@ func _cottage() -> void:
 	g.default_group = ""
 	g.box(Vector3(0.6, 1.4, 0.6), Vector3(-3.0, H + 1.6, -6.6), C_BRICK)
 	g.cyl(0.08, 0.3, Vector3(-3.1, H + 2.45, -6.6), C_POT, -1.0, 6)
+	# cream quoins up her corners and a band under the eaves, a hanging basket by the side
+	# window: the pink wall seen close from the passage was one flat colour
+	g.default_group = "deco"
+	for c in [Vector2(x1, z1), Vector2(x1, z0), Vector2(x0, z1), Vector2(x0, z0)]:
+		var sx := 1.0 if c.x > 0.0 else -1.0
+		var sz := 1.0 if c.y > -6.5 else -1.0
+		for k in 8:
+			var long := 0.32 if k % 2 == 0 else 0.2
+			var y := 0.5 + k * 0.27
+			g.box(Vector3(0.03, 0.22, long), Vector3(c.x + sx * 0.015, y, c.y - sz * long * 0.5), C_CREAM.darkened(0.08), false)
+			g.box(Vector3(long, 0.22, 0.03), Vector3(c.x - sx * long * 0.5, y, c.y + sz * 0.015), C_CREAM.darkened(0.08), false)
+	g.box(Vector3(0.03, 0.1, z1 - z0), Vector3(x1 + 0.02, H - 0.12, (z0 + z1) * 0.5), C_CREAM.darkened(0.05), false)
+	g.box(Vector3(x1 - x0, 0.1, 0.03), Vector3((x0 + x1) * 0.5, H - 0.12, z1 + 0.02), C_CREAM.darkened(0.05), false)
+	var hb := Vector3(x1 + 0.28, 1.75, WIN_Z.y + 0.45)
+	g.box(Vector3(0.3, 0.03, 0.03), Vector3(x1 + 0.15, 2.05, hb.z), C_METAL, false)
+	g.cyl(0.005, 0.25, hb + Vector3(0, 0.18, 0), C_METAL, -1.0, 3)
+	g.sphere(0.2, hb, Color(0.3, 0.5, 0.26), Vector3(1, 0.7, 1), 7, 3)
+	for k in 6:
+		var a := k * TAU / 6.0
+		g.sphere(0.05, hb + Vector3(cos(a) * 0.17, 0.06 - (k % 2) * 0.12, sin(a) * 0.17), [Color(0.95, 0.85, 0.3), Color(0.6, 0.4, 0.85), Color(0.98, 0.98, 0.95)][k % 3], Vector3.ONE, 5, 3)
+	g.default_group = ""
+	# the dark foot all round (a tarred plinth), so the pink sits on the ground and never floats
+	var F := 0.38
+	for seg in [[x0, DOOR_X.x], [DOOR_X.y, x1]]:
+		g.box(Vector3(seg[1] - seg[0], F, 0.03), Vector3((seg[0] + seg[1]) * 0.5, F * 0.5, z1 + 0.015), C_FOOT, false)
+	for seg in [[x0, BACK_DOOR_X.x], [BACK_DOOR_X.y, x1]]:
+		g.box(Vector3(seg[1] - seg[0], F, 0.03), Vector3((seg[0] + seg[1]) * 0.5, F * 0.5, z0 - 0.015), C_FOOT, false)
+	g.box(Vector3(0.03, F, z1 - z0), Vector3(x1 + 0.015, F * 0.5, (z0 + z1) * 0.5), C_FOOT, false)
+	g.box(Vector3(0.03, F, z1 - z0), Vector3(x0 - 0.015, F * 0.5, (z0 + z1) * 0.5), C_FOOT, false)
 	# the west part's front: a window with a box of flowers, a drainpipe
 	g.box(Vector3(1.1, 1.0, 0.05), Vector3(-4.2, 1.5, z1 + 0.01), C_GLASS, false)
 	_frame(Vector3(-4.2, 1.5, z1 + 0.03), 1.1, 1.0, false)
@@ -211,12 +245,26 @@ func _cottage() -> void:
 		g.sphere(0.09, Vector3(-4.65 + k * 0.22, 1.1, z1 + 0.12), [Color(0.9, 0.3, 0.4), Color(0.95, 0.85, 0.3), Color(0.85, 0.4, 0.7)][k % 3], Vector3(1, 0.8, 1), 6, 3)
 	g.cyl(0.04, H, Vector3(x0 + 0.1, H * 0.5, z1 + 0.06), C_METAL, -1.0, 6)
 	g.cyl(0.04, H, Vector3(x1 + 0.06, H * 0.5, z0 + 0.1), C_METAL, -1.0, 6)
-	# a climbing rose by the door
+	# a climbing rose by the door: a trellis up the west side, over the door and down a little
+	# on the east, thick with leaves and deep pink roses (it was a few dots)
+	for k in 3:
+		g.box(Vector3(0.03, 2.3, 0.03), Vector3(-2.3 + k * 0.17, 1.15, z1 + 0.05), C_WOOD, false)
+	for k in 7:
+		g.box(Vector3(0.5, 0.025, 0.025), Vector3(-2.13, 0.3 + k * 0.32, z1 + 0.06), C_WOOD, false)
+	g.box(Vector3(1.7, 0.03, 0.03), Vector3(-1.4, 2.28, z1 + 0.06), C_WOOD, false)
 	g.default_group = "deco"
-	for k in 9:
-		g.sphere(0.12, Vector3(-1.95 + sin(k * 1.7) * 0.12, 0.3 + k * 0.24, z1 + 0.08), Color(0.28, 0.45, 0.24), Vector3(1.3, 1.0, 0.6), 6, 3)
-		if k % 2 == 1:
-			g.sphere(0.05, Vector3(-1.9 + sin(k * 2.3) * 0.16, 0.36 + k * 0.24, z1 + 0.16), Color(0.92, 0.45, 0.55), Vector3.ONE, 5, 3)
+	var rose_pts: Array = []
+	for k in 8:
+		rose_pts.append(Vector3(-2.15 + sin(k * 1.7) * 0.14, 0.28 + k * 0.27, z1 + 0.1))
+	for k in 6:
+		rose_pts.append(Vector3(-2.0 + k * 0.28, 2.33 + sin(k * 2.1) * 0.08, z1 + 0.1))
+	for k in 3:
+		rose_pts.append(Vector3(-0.55 + sin(k * 2.0) * 0.06, 2.1 - k * 0.3, z1 + 0.1))
+	for i in rose_pts.size():
+		var rp: Vector3 = rose_pts[i]
+		g.sphere(0.17, rp, Color(0.22, 0.4, 0.2).lerp(Color(0.32, 0.5, 0.24), (i % 3) * 0.4), Vector3(1.25, 1.0, 0.6), 6, 3)
+		if i % 3 != 1:
+			g.sphere(0.065, rp + Vector3(sin(i * 2.3) * 0.1, 0.05, 0.08), [Color(0.86, 0.22, 0.42), Color(0.95, 0.5, 0.62), Color(0.75, 0.12, 0.3)][i % 3], Vector3.ONE, 6, 3)
 	g.default_group = ""
 	# the front door's frame, a lamp, a number-less plaque
 	g.box(Vector3(0.1, 2.1, 0.1), Vector3(DOOR_X.x - 0.05, 1.05, z1 + 0.04), C_CREAM, false)
@@ -256,6 +304,35 @@ func _frame_z(c: Vector3, w: float, h: float) -> void:
 	g.box(Vector3(0.06, h, t), c + Vector3(0, 0, -w * 0.5), C_FRAME, false)
 	g.box(Vector3(0.06, h, t), c + Vector3(0, 0, w * 0.5), C_FRAME, false)
 
+## A strip of the room's skin along a south or north wall at z (into the room along nz):
+## each [x0, x1] gets panelling (0 to 0.9), a cream dado rail, paper (0.95 to 2.63), or,
+## when ys = [y0, y1], only that height band (above a door, under a window).
+func _lining_x(segs: Array, z: float, nz: float, ys: Array) -> void:
+	for sg in segs:
+		var a: float = sg[0]
+		var b: float = sg[1]
+		for band in _bands(ys):
+			g.box(Vector3(b - a, band[1] - band[0], 0.012), Vector3((a + b) * 0.5, (band[0] + band[1]) * 0.5, z + nz * 0.006), band[2], false)
+
+func _lining_z(segs: Array, x: float, nx: float, ys: Array) -> void:
+	for sg in segs:
+		var a: float = sg[0]
+		var b: float = sg[1]
+		for band in _bands(ys):
+			g.box(Vector3(0.012, band[1] - band[0], b - a), Vector3(x + nx * 0.006, (band[0] + band[1]) * 0.5, (a + b) * 0.5), band[2], false)
+
+func _bands(ys: Array) -> Array:
+	var all := [[0.0, 0.9, C_DADO], [0.9, 0.95, Color(0.78, 0.7, 0.56)], [0.95, 2.63, C_PAPER]]
+	if ys.is_empty():
+		return all
+	var out: Array = []
+	for b in all:
+		var lo: float = maxf(b[0], ys[0])
+		var hi: float = minf(b[1], ys[1])
+		if hi > lo + 0.005:
+			out.append([lo, hi, b[2]])
+	return out
+
 # ---------------------------------------------------------------- her room, inside
 func _room() -> void:
 	g.default_group = "room"
@@ -264,33 +341,62 @@ func _room() -> void:
 	g.box(Vector3(r.size.x, 0.04, r.size.y), Vector3(r.get_center().x, -0.02, r.get_center().y), C_FLOORB, false)
 	for k in 7:
 		g.box(Vector3(r.size.x, 0.005, 0.012), Vector3(r.get_center().x, 0.002, r.position.y + 0.6 * (k + 1)), C_FLOORB.darkened(0.25), false)
-	g.cyl(0.8, 0.012, Vector3(-0.6, 0.006, -7.6), Color(0.72, 0.42, 0.38), -1.0, 14)
-	g.cyl(0.55, 0.014, Vector3(-0.6, 0.008, -7.6), Color(0.45, 0.55, 0.7), -1.0, 14)
+	g.cyl(0.8, 0.012, Vector3(-0.6, 0.006, -7.6), Color(0.5, 0.3, 0.26), -1.0, 14)
+	g.cyl(0.55, 0.014, Vector3(-0.6, 0.008, -7.6), Color(0.34, 0.4, 0.5), -1.0, 14)
 	_wall_z(-2.0, -1.75, r.position.y, r.end.y, 0.0, 2.7, C_ROOM)
-	# the box under the window, a cushion on it (the way down from the sill)
-	g.box(Vector3(BOX.size.x, BOX_H - 0.06, BOX.size.y), Vector3(BOX.get_center().x, (BOX_H - 0.06) * 0.5, BOX.get_center().y), C_WOOD)
-	g.box(Vector3(BOX.size.x - 0.04, 0.06, BOX.size.y - 0.04), Vector3(BOX.get_center().x, BOX_H - 0.03, BOX.get_center().y), Color(0.75, 0.35, 0.35))
+	# the room's own skin on every wall: dark panelling to the dado rail, a rose paper above,
+	# with gaps where the window, the doors and the front window are (it was cream inside and out)
+	var xa := r.position.x
+	var xb := r.end.x
+	var za := r.position.y
+	var zb := r.end.y
+	# south (front door x DOOR_X, front window x -0.6..0.85 from 0.95 up)
+	_lining_x([[xa, DOOR_X.x], [DOOR_X.y, -0.6], [0.85, xb]], zb - 0.006, -1.0, [])
+	_lining_x([[-0.6, 0.85]], zb - 0.006, -1.0, [0.0, 0.95])
+	_lining_x([[DOOR_X.x, DOOR_X.y], [-0.6, 0.85]], zb - 0.006, -1.0, [2.0, 2.63])
+	# north (the back door x BACK_DOOR_X)
+	_lining_x([[xa, BACK_DOOR_X.x], [BACK_DOOR_X.y, xb]], za + 0.006, 1.0, [])
+	_lining_x([[BACK_DOOR_X.x, BACK_DOOR_X.y]], za + 0.006, 1.0, [2.0, 2.63])
+	# east (the side window z WIN_Z from the sill up) and west (the inner wall, whole)
+	_lining_z([[za, WIN_Z.x], [WIN_Z.y, zb]], xb - 0.006, -1.0, [])
+	_lining_z([[WIN_Z.x, WIN_Z.y]], xb - 0.006, -1.0, [0.0, SILL_Y])
+	_lining_z([[WIN_Z.x, WIN_Z.y]], xb - 0.006, -1.0, [WIN_TOP, 2.63])
+	_lining_z([[za, zb]], xa + 0.006, 1.0, [])
+	# her footstool under the window, a cushion on it (the dog's step back up to the sill)
+	var bc := BOX.get_center()
+	g.box(Vector3(BOX.size.x, 0.08, BOX.size.y), Vector3(bc.x, BOX_H - 0.1, bc.y), C_WOOD_D)
+	g.collide(Vector3(BOX.size.x, BOX_H - 0.06, BOX.size.y), Transform3D(Basis(), Vector3(bc.x, (BOX_H - 0.06) * 0.5, bc.y)))
+	for sx in [-0.25, 0.25]:
+		for sz in [-0.2, 0.2]:
+			g.box(Vector3(0.05, BOX_H - 0.1, 0.05), Vector3(bc.x + sx, (BOX_H - 0.1) * 0.5, bc.y + sz), C_WOOD_D, false)
+	g.box(Vector3(BOX.size.x - 0.04, 0.08, BOX.size.y - 0.04), Vector3(bc.x, BOX_H - 0.03, bc.y), Color(0.62, 0.22, 0.3), false)
 	# the table: a gingham cloth, four legs; the top is camera-skip furniture
 	var tc := Vector3(TABLE.get_center().x, TABLE_H, TABLE.get_center().y)
 	g.box(Vector3(TABLE.size.x, 0.04, TABLE.size.y), tc + Vector3(0, -0.02, 0), C_WOOD, false)
 	# a dog never stands on her table: solid to the dog up to 1.32 m (the camera and eyes pass)
 	g.collide(Vector3(TABLE.size.x, 0.62, TABLE.size.y), Transform3D(Basis(), Vector3(tc.x, TABLE_H - 0.04 + 0.31, tc.z)), Mk.L_CAM_SKIP)
-	g.box(Vector3(TABLE.size.x + 0.06, 0.012, TABLE.size.y + 0.06), tc + Vector3(0, 0.006, 0), Color(0.9, 0.55, 0.55), false)
-	for i in 4:
-		for j in 5:
+	# a checked cloth, deep green and cream, hanging over the edges (muted: the lunch is the brightest thing here)
+	var cloth := Color(0.2, 0.4, 0.3)
+	var check := Color(0.8, 0.76, 0.64)
+	g.box(Vector3(TABLE.size.x + 0.16, 0.012, TABLE.size.y + 0.16), tc + Vector3(0, 0.006, 0), cloth, false)
+	for side in [-1.0, 1.0]:
+		g.box(Vector3(0.012, 0.2, TABLE.size.y + 0.16), tc + Vector3(side * (TABLE.size.x * 0.5 + 0.08), -0.094, 0), cloth, false)
+		g.box(Vector3(TABLE.size.x + 0.16, 0.2, 0.012), tc + Vector3(0, -0.094, side * (TABLE.size.y * 0.5 + 0.08)), cloth, false)
+	for i in 5:
+		for j in 6:
 			if (i + j) % 2 == 0:
-				g.box(Vector3(0.23, 0.003, 0.24), tc + Vector3(-0.36 + i * 0.24, 0.0135, -0.48 + j * 0.24), C_CREAM, false)
+				g.box(Vector3(0.2, 0.003, 0.21), tc + Vector3(-0.44 + i * 0.22, 0.0135, -0.58 + j * 0.23), check, false)
 	for sx in [-0.4, 0.4]:
 		for sz in [-0.54, 0.54]:
 			g.box(Vector3(0.05, TABLE_H, 0.05), Vector3(tc.x + sx, TABLE_H * 0.5, tc.z + sz), C_WOOD_D, false)
 	# her plate, cup and saucer, the bread board, a jug of flowers on the table
-	g.cyl(0.2, 0.012, Vector3(PLATE.x, PLATE.y - 0.006, PLATE.z), C_CREAM, -1.0, 18)
-	g.cyl(0.16, 0.004, Vector3(PLATE.x, PLATE.y + 0.002, PLATE.z), Color(0.55, 0.65, 0.85), -1.0, 18)
+	g.cyl(0.21, 0.014, Vector3(PLATE.x, PLATE.y - 0.006, PLATE.z), Color(0.36, 0.5, 0.74), -1.0, 18)
+	g.cyl(0.16, 0.004, Vector3(PLATE.x, PLATE.y + 0.003, PLATE.z), Color(0.62, 0.7, 0.82), -1.0, 18)
 	g.cyl(0.045, 0.07, Vector3(-0.15, TABLE_H + 0.035, -6.62), Color(0.95, 0.94, 0.9), 0.04, 8)
 	g.cyl(0.07, 0.008, Vector3(-0.15, TABLE_H + 0.004, -6.62), C_CREAM, -1.0, 10)
 	g.cyl(0.05, 0.16, Vector3(-0.25, TABLE_H + 0.08, -5.88), C_BLUE, 0.04, 8)
 	for k in 4:
-		g.sphere(0.045, Vector3(-0.25 + sin(k * 1.6) * 0.06, TABLE_H + 0.21 + (k % 2) * 0.04, -5.88 + cos(k * 1.6) * 0.06), [Color(0.95, 0.85, 0.3), Color(0.9, 0.4, 0.5)][k % 2], Vector3.ONE, 5, 3)
+		g.sphere(0.045, Vector3(-0.25 + sin(k * 1.6) * 0.06, TABLE_H + 0.21 + (k % 2) * 0.04, -5.88 + cos(k * 1.6) * 0.06), [Color(0.62, 0.56, 0.78), Color(0.7, 0.66, 0.84)][k % 2], Vector3.ONE, 5, 3)
 	# her chair (the seat is solid: a dog may hop onto it when she is away)
 	var ch := CHAIR
 	g.box(Vector3(0.42, 0.05, 0.42), Vector3(ch.x, CHAIR_SEAT - 0.025, ch.z), C_WOOD, true, Basis(), "", Mk.L_CAM_SKIP)
@@ -312,20 +418,27 @@ func _room() -> void:
 	# the range on the north wall, a kettle, a rail with a tea towel
 	g.box(Vector3(0.9, 0.85, 0.55), Vector3(-0.55, 0.425, -8.45), Color(0.15, 0.15, 0.16))
 	g.box(Vector3(0.94, 0.03, 0.58), Vector3(-0.55, 0.86, -8.45), Color(0.3, 0.3, 0.32), false)
-	g.cyl(0.11, 0.18, Vector3(-0.35, 0.96, -8.45), Color(0.8, 0.25, 0.2), 0.08, 10)
+	g.cyl(0.11, 0.18, Vector3(-0.35, 0.96, -8.45), Color(0.58, 0.36, 0.22), 0.08, 10)
 	g.box(Vector3(0.7, 0.025, 0.025), Vector3(-0.55, 0.7, -8.15), Color(0.8, 0.75, 0.6), false)
 	g.box(Vector3(0.22, 0.32, 0.01), Vector3(-0.7, 0.55, -8.14), Color(0.9, 0.9, 0.95), false)
 	g.box(Vector3(0.05, 0.08, 0.01), Vector3(-0.7, 0.55, -8.13), C_RED, false)
 	# a clock and a picture on the walls, a shelf of jars over the box
-	g.cyl(0.14, 0.04, Vector3(0.3, 2.0, -8.72), C_CREAM, -1.0, 14, "", Basis(Vector3.RIGHT, PI * 0.5))
-	g.box(Vector3(0.012, 0.1, 0.012), Vector3(0.3, 2.04, -8.69), Color(0.1, 0.1, 0.1), false)
+	g.cyl(0.25, 0.05, Vector3(0.3, 1.85, -8.72), C_WOOD_D, -1.0, 16, "", Basis(Vector3.RIGHT, PI * 0.5))
+	g.cyl(0.2, 0.06, Vector3(0.3, 1.85, -8.71), Color(0.86, 0.8, 0.66), -1.0, 16, "", Basis(Vector3.RIGHT, PI * 0.5))
+	g.box(Vector3(0.018, 0.15, 0.012), Vector3(0.3, 1.91, -8.67), Color(0.08, 0.08, 0.08), false)
+	g.box(Vector3(0.11, 0.018, 0.012), Vector3(0.35, 1.85, -8.67), Color(0.08, 0.08, 0.08), false)
+	for k in 12:
+		var ca := k * TAU / 12.0
+		g.box(Vector3(0.015, 0.015, 0.01), Vector3(0.3 + sin(ca) * 0.17, 1.85 + cos(ca) * 0.17, -8.675), Color(0.15, 0.12, 0.1), false)
 	g.box(Vector3(0.6, 0.45, 0.03), Vector3(-1.73, 1.95, -5.5), Color(0.55, 0.42, 0.3), false, Basis(Vector3.UP, PI * 0.5))
 	g.box(Vector3(0.48, 0.33, 0.035), Vector3(-1.72, 1.95, -5.5), Color(0.45, 0.62, 0.75), false, Basis(Vector3.UP, PI * 0.5))
 	g.box(Vector3(0.2, 0.025, 1.2), Vector3(1.62, 2.15, -7.9), C_WOOD, false)
 	for k in 4:
 		g.cyl(0.05, 0.14, Vector3(1.62, 2.24, -8.3 + k * 0.26), [Color(0.9, 0.6, 0.2), Color(0.8, 0.3, 0.3), Color(0.5, 0.7, 0.4)][k % 3], -1.0, 8)
 	# a ceiling, so the room reads as a room from inside
-	g.box(Vector3(r.size.x, 0.05, r.size.y), Vector3(r.get_center().x, 2.65, r.get_center().y), Color(0.95, 0.92, 0.85), false)
+	g.box(Vector3(r.size.x, 0.05, r.size.y), Vector3(r.get_center().x, 2.65, r.get_center().y), C_CEIL, false)
+	for k in 3:
+		g.box(Vector3(r.size.x, 0.12, 0.12), Vector3(r.get_center().x, 2.57, r.position.y + 0.9 + k * 1.35), C_DADO, false)
 	g.default_group = ""
 
 # ---------------------------------------------------------------- the front garden
@@ -366,9 +479,7 @@ func _front_garden() -> void:
 		g.cyl(pr, pr * 1.6, pp + Vector3(0, pr * 0.8, 0), C_POT, pr * 0.75, 10)
 		g.sphere(pr * 1.15, pp + Vector3(0, pr * 1.9, 0), Color(0.3, 0.52, 0.28), Vector3(1, 0.8, 1), 7, 3)
 		g.sphere(pr * 0.5, pp + Vector3(pr * 0.3, pr * 2.4, 0), Color(0.95, 0.55, 0.65), Vector3.ONE, 5, 3)
-	g.cyl(0.12, 0.24, Vector3(-3.15, 0.12, -3.5), Color(0.35, 0.55, 0.45), 0.11, 10)
-	g.cyl(0.02, 0.36, Vector3(-2.95, 0.2, -3.5), Color(0.35, 0.55, 0.45), 0.012, 5, "", Basis(Vector3.BACK, 0.9))
-	g.box(Vector3(0.03, 0.12, 0.03), Vector3(-3.15, 0.3, -3.5), Color(0.35, 0.55, 0.45), false, Basis(Vector3.BACK, 1.57))
+	# (her watering can is the small things' own: StoryThings, it tips when the dog drinks)
 	# the cat's saucer by the step
 	g.cyl(0.09, 0.018, SAUCER + Vector3(0, 0.009, 0), C_CREAM, 0.07, 12)
 	g.cyl(0.07, 0.004, SAUCER + Vector3(0, 0.02, 0), Color(0.97, 0.97, 0.95), -1.0, 12)
@@ -416,7 +527,7 @@ func _passage_and_back() -> void:
 	# the back garden: a coal bunker, the washing post, a bin, a shed
 	g.box(Vector3(1.4, 0.8, 0.9), Vector3(-4.0, 0.4, -10.0), Color(0.35, 0.34, 0.33))
 	g.box(Vector3(1.45, 0.06, 0.95), Vector3(-4.0, 0.83, -10.0), Color(0.25, 0.25, 0.26), false)
-	g.cyl(0.05, 1.9, Vector3(-1.4, 0.95, -11.3), C_WOOD, -1.0, 6)
+	# (the washing line by her back door is the town's line, placed by story_main)
 	g.cyl(0.25, 0.75, Vector3(0.6, 0.375, -11.4), Color(0.3, 0.32, 0.34), 0.23, 12)
 	g.box(Vector3(2.2, 2.0, 1.6), Vector3(-6.3, 1.0, -11.1), Color(0.45, 0.35, 0.26))
 	g.roof(2.2, 1.6, 0.5, Vector3(-6.3, 2.0, -11.1), Color(0.25, 0.28, 0.3), Basis(), 0.1)
@@ -458,11 +569,8 @@ func _cat_wall() -> void:
 		for k in 7:
 			g.sphere(0.2, Vector3(CAT_WALL_X.x - 0.06, c.y + sin(k * 1.9) * 0.3, c.x + (k - 3) * 0.22), Color(0.26, 0.44, 0.22).lerp(Color(0.34, 0.52, 0.26), (k % 3) * 0.4), Vector3(0.35, 1.0, 1.1), 6, 3)
 	g.default_group = ""
-	g.box(Vector3(0.36, 0.3, 1.1), Vector3(CAT_WALL_X.x - 0.2, 0.15, -6.0), C_WOOD)
-	g.default_group = "deco"
-	for k in 5:
-		g.sphere(0.1, Vector3(CAT_WALL_X.x - 0.2, 0.36, -6.45 + k * 0.22), [Color(0.95, 0.75, 0.3), Color(0.85, 0.35, 0.55), Color(0.95, 0.95, 0.9)][k % 3], Vector3(1, 0.8, 1), 6, 3)
-	g.default_group = ""
+	# (her vegetable box against the wall here is the small things' own: StoryThings, it can be dug)
+	g.collide(Vector3(0.4, 0.3, 1.2), Transform3D(Basis(), Vector3(4.28, 0.15, -6.0)))
 	# loose bricks round the hole, moss low down, a tap, a trough at the back
 	for k in 4:
 		g.box(Vector3(0.22, 0.07, 0.1), Vector3(CAT_WALL_X.x - 0.25 - k * 0.07, 0.035 + (k % 2) * 0.07, HOLE_Z.x - 0.3 + k * 0.18), C_BRICK.lightened(0.1), false, Basis(Vector3.UP, k * 0.5))
@@ -602,12 +710,16 @@ func _far() -> void:
 	for i in 10:
 		var a := i / 10.0 * TAU
 		var p := Vector3(cos(a) * 34.0 + 2.0, 0, sin(a) * 30.0)
-		_far_tree(p, rng, 1.3)
+		# far trees as cheap shapes (a 5-sided crown, a 4-sided trunk): 25 m off nobody counts the sides
+		var th := rng.randf_range(3.5, 5.5) * 1.3
+		g.cyl(0.32, th, p + Vector3(0, th * 0.5, 0), Color(0.4, 0.32, 0.25), 0.23, 4)
+		var cr := rng.randf_range(2.0, 2.8) * 1.3
+		g.sphere(cr, p + Vector3(0, th + 1.5, 0), Color(0.32, 0.5, 0.3).lerp(C_FAR, 0.2), Vector3(1, 0.9, 1), 5, 3)
 	g.box(Vector3(3.0, 12.0, 3.0), Vector3(-26.0, 6.0, -26.0), Color(0.66, 0.62, 0.58))
 	g.cyl(2.0, 7.0, Vector3(-26.0, 15.5, -26.0), C_SLATE, 0.0, 6)
 	for i in 6:
 		var a := i / 6.0 * TAU + 0.4
-		g.sphere(22.0, Vector3(cos(a) * 95.0, -15.0, sin(a) * 95.0), Color(0.36, 0.52, 0.32).lerp(C_FAR, 0.12), Vector3(1.6, 1.0, 1.0), 10, 4)
+		g.sphere(22.0, Vector3(cos(a) * 95.0, -15.0, sin(a) * 95.0), Color(0.36, 0.52, 0.32).lerp(C_FAR, 0.12), Vector3(1.6, 1.0, 1.0), 8, 3)
 	# the road's far ends: it bends away behind a house whose side closes the view, as in the town
 	for side in [-1.0, 1.0]:
 		var ex: float = 33.0 * side + (2.0 if side > 0 else 0.0)
@@ -628,9 +740,9 @@ func _moving_parts() -> void:
 	door.position = Vector3(DOOR_X.x + 0.03, 0, COTTAGE.end.y - 0.14)
 	add_child(door)
 	door.add_child(StreetGeo.baked(func(gg: StreetGeo):
-		gg.box(Vector3(DOOR_X.y - DOOR_X.x - 0.04, 1.98, 0.06), Vector3((DOOR_X.y - DOOR_X.x) * 0.5, 0.99, 0), C_GREEN_DOOR, false)
-		gg.box(Vector3(0.36, 0.5, 0.07), Vector3((DOOR_X.y - DOOR_X.x) * 0.5, 1.45, 0), C_GREEN_DOOR.lightened(0.15), false)
-		gg.box(Vector3(0.36, 0.6, 0.07), Vector3((DOOR_X.y - DOOR_X.x) * 0.5, 0.55, 0), C_GREEN_DOOR.lightened(0.15), false)
+		gg.box(Vector3(DOOR_X.y - DOOR_X.x - 0.04, 1.98, 0.06), Vector3((DOOR_X.y - DOOR_X.x) * 0.5, 0.99, 0), C_DOOR, false)
+		gg.box(Vector3(0.36, 0.5, 0.07), Vector3((DOOR_X.y - DOOR_X.x) * 0.5, 1.45, 0), C_DOOR.lightened(0.12), false)
+		gg.box(Vector3(0.36, 0.6, 0.07), Vector3((DOOR_X.y - DOOR_X.x) * 0.5, 0.55, 0), C_DOOR.lightened(0.12), false)
 		gg.sphere(0.03, Vector3(DOOR_X.y - DOOR_X.x - 0.12, 1.0, 0.05), Color(0.85, 0.7, 0.3), Vector3.ONE, 6, 3)
 		gg.box(Vector3(0.22, 0.05, 0.02), Vector3((DOOR_X.y - DOOR_X.x) * 0.5, 1.2, 0.04), Color(0.85, 0.7, 0.3), false)))
 	# the lower sash of the side window: up out of the way, or down to a crack
