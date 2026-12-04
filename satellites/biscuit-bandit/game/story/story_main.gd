@@ -557,7 +557,7 @@ func cat_calls() -> void:
 ## camera high in the room's north-east corner watches her (the table, her paws up,
 ## the front door she will come back through); the stick goes by it. Out of the room
 ## (on the sill, through the flap) the chase camera has her again.
-const ROOM_CAM_AT := Vector3(1.45, 2.35, -8.45)
+const ROOM_CAM_AT := Vector3(0.95, 2.4, -8.5)        # clear of the shelf of jars (they filled the left of the picture)
 var room_cam: Camera3D = null
 var room_cam_on := false
 func _room_cam_tick(dt: float) -> void:

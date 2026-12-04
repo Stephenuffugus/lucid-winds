@@ -9,7 +9,7 @@ extends StreetCarry
 
 func _box_size() -> Vector3:
 	match street_kind:
-		"lunch": return Vector3(0.34, 0.09, 0.15)
+		"lunch": return Vector3(0.42, 0.08, 0.12)
 		"treat": return Vector3(0.2, 0.05, 0.05)
 		"wool": return Vector3(0.13, 0.13, 0.13)
 		"carrot": return Vector3(0.24, 0.07, 0.07)
@@ -20,10 +20,10 @@ func _shape(g: StreetGeo, k: String, r: float, bs: Vector3) -> void:
 	match k:
 		"lunch":
 			# the sausage held crosswise in her mouth (sticks out both sides of her muzzle) and its two knots
-			g.cyl(SAUS_R, 0.2, Vector3.ZERO, SAUS, -1.0, 8, "build", Basis(Vector3.BACK, PI * 0.5))
-			for sx in [-0.1, 0.1]:
+			g.cyl(SAUS_R, 0.38, Vector3.ZERO, SAUS, -1.0, 8, "build", Basis(Vector3.BACK, PI * 0.5))
+			for sx in [-0.19, 0.19]:
 				g.sphere(SAUS_R, Vector3(sx, 0, 0), SAUS, Vector3.ONE, 8, 4)
-				g.sphere(0.012, Vector3(sx * 1.3, 0, 0), SAUS_TIE, Vector3.ONE, 4, 2)
+				g.sphere(0.012, Vector3(sx * 1.15, 0, 0), SAUS_TIE, Vector3.ONE, 4, 2)
 			g.box(Vector3(0.05, 0.012, 0.012), Vector3(0.0, SAUS_R * 0.95, 0), SAUS.lightened(0.35), false)
 		"treat":
 			g.cyl(0.025, 0.17, Vector3.ZERO, Color(0.7, 0.36, 0.25), -1.0, 8, "build", Basis(Vector3.BACK, PI * 0.5))
@@ -53,7 +53,7 @@ const SAUS := Color(0.9, 0.38, 0.36)        # a bright pink-red: the most colour
 const SAUS_TIE := Color(0.55, 0.2, 0.18)
 const SAUS_R := 0.034
 const LINK := 0.12                           # one sausage of the hanging strings
-const SIDE := 0.1                            # each string hangs from this far either side of the middle
+const SIDE := 0.19                           # each string hangs from this far either side: OUTSIDE her head, so it shows from behind
 var links: MultiMeshInstance3D = null       # the six hanging sausages: ONE draw call (side 0 = 0..2, side 1 = 3..5)
 var lp: Array[Vector3] = []                  # each string's points: 4 per side (0 is the knot at her mouth)
 var lq: Array[Vector3] = []
@@ -89,7 +89,7 @@ func _link_shape(g: StreetGeo) -> void:
 		g.sphere(SAUS_R, Vector3(0, sy * (LINK - 0.03), 0), SAUS, Vector3.ONE, 6, 2)
 
 ## Coiled on her plate: the two strings curl round the middle one in an S.
-const COIL := [Vector3(-0.1, 0, 0), Vector3(-0.13, 0, 0.11), Vector3(-0.03, 0, 0.17), Vector3(0.08, 0, 0.13)]
+const COIL := [Vector3(-0.19, 0, 0), Vector3(-0.16, 0, 0.11), Vector3(-0.05, 0, 0.15), Vector3(0.06, 0, 0.11)]
 func _lay_home() -> void:
 	var b := vis.global_transform.basis.orthonormalized()
 	var o := vis.global_position
@@ -139,7 +139,7 @@ func _verlet(b: Basis, o: Vector3, h: float) -> void:
 			var vel := (cur - lq[i]) * 0.96
 			lq[i] = cur
 			# a little outward push, so the strings swing out beside her head and read from behind
-			lp[i] = cur + vel + (Vector3(0, -9.8, 0) + b.x * sx * 2.2) * h * h
+			lp[i] = cur + vel + (Vector3(0, -9.8, 0) + b.x * sx * 5.5) * h * h
 		for it in 3:
 			for k in range(1, 4):
 				var i := i0 + k
