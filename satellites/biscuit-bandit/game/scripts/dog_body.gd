@@ -613,18 +613,18 @@ func _build_shapes() -> void:
 		var k := "knee%d" % i
 		var front := i < 2
 		var sx2 := -1.0 if i % 2 == 0 else 1.0
-		var trousers := [[Vector3(0, -0.25, 1).normalized(), 0.3, 0.7, C_CREAM]]
+		var trousers := [[Vector3(0, -0.3, 1).normalized(), 0.25, 0.7, C_CREAM]]
 		if front:
 			_sph(h, 0.066, Vector3(-sx2 * 0.008, 0.0, 0.004), C_COAT, Vector3(0.88, 1.3, 1.15), 8, 5)
-			_cyl(h, 0.054, 0.04, 0.15, Vector3(0, -0.095, 0), C_COAT, 8)
+			_cyl(h, 0.056, 0.043, 0.15, Vector3(0, -0.095, 0), C_COAT, 8)
 			_tuft(h, Vector3(0, -0.07, 0.03), Vector3(sx2 * 0.1, -1, 0.6), 0.042, 0.026, C_COAT, C_TUFT, Vector3(0, -0.2, 0), 0.5, 5, BACK)
 		else:
 			_sph(h, 0.09, Vector3(-sx2 * 0.02, -0.015, 0.005), C_COAT, Vector3(0.66, 1.08, 1.2), 10, 6, C_SADDLE, C_BELLY, 0.35, -0.3, trousers)
-			_cyl(h, 0.056, 0.038, 0.14, Vector3(0, -0.1, 0), C_COAT, 8, trousers)
+			_cyl(h, 0.058, 0.041, 0.14, Vector3(0, -0.1, 0), C_COAT, 8)
 			# pale trousers: soft tufts down the backs of the thighs
 			_tuft(h, Vector3(0, -0.035, 0.058), Vector3(sx2 * 0.05, -1, 0.22), 0.1, 0.04, C_CREAM, C_WHITE, Vector3(0, 0, 0.06), 0.4, 6, BACK)
-		_sph(k, 0.04 if front else 0.038, Vector3.ZERO, C_COAT, Vector3.ONE, 8, 4)
-		_cyl(k, 0.039 if front else 0.037, 0.026 if front else 0.023, 0.125, Vector3(0, -0.062, 0), C_COAT, 8)
+		_sph(k, 0.043 if front else 0.041, Vector3.ZERO, C_COAT, Vector3.ONE, 8, 4)
+		_cyl(k, 0.042 if front else 0.04, 0.03 if front else 0.027, 0.125, Vector3(0, -0.062, 0), C_COAT, 8)
 		_sph(k, 0.054, Vector3(0, -0.148, -0.028), C_WHITE, Vector3(1.08, 0.62, 1.3), 10, 5)
 		for tx in [-0.024, 0.0, 0.024]:
 			_sph(k, 0.019, Vector3(tx, -0.156, -0.09 + absf(tx) * 0.4), C_WHITE, Vector3(1, 0.8, 1.05), 5, 3)
