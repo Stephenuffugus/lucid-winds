@@ -125,29 +125,31 @@ func _draw_goals(vs: Vector2) -> void:
 	if not hud_on:
 		return
 	# top right, clear of the middle of the picture (where the people's heads are), and left of any
-	# button that reaches the top band (the Sit button, on a phone on its side)
+	# button that reaches the top band (the Sit button, on a phone on its side) (WORLD lane, step 5).
+	# No bar behind them (a dark strip across the top read as a debug bar and hid the bunting): each paw
+	# sits on its own soft round shadow, so it reads on a pale wall and on the sky alike (TOWN lane).
 	var y := 34.0 * u
-	var gap := 40.0 * u
+	var gap := 38.0 * u
 	var right := vs.x - 12.0 * u
 	for id in buttons:
 		var b: Dictionary = buttons[id]
 		if (b["c"] as Vector2).y - float(b["r"]) < y + 30.0 * u:
 			right = minf(right, (b["c"] as Vector2).x - float(b["r"]) - 10.0 * u)
 	var cx := right - gap * 2.75
-	_b_rect(Rect2(cx - gap * 2.75, y - 26 * u, gap * 5.5, 52 * u), Color(0.08, 0.06, 0.05, 0.42))
 	for i in 5:
 		var c := Vector2(cx + (i - 2) * gap, y)
 		var f: float = prints[i]
 		var locked := i >= 2
 		var s := 1.0 + (0.25 * print_flash if i == tier - 1 else 0.0)
+		_b_disc(c, 16.0 * u * s, Color(0.08, 0.06, 0.05, 0.16 if locked else 0.28), 1.0, 1.0, 14)
 		if locked:
-			_paw(c, 15 * u * s, Color(0.98, 0.94, 0.86, 0.18), false)
+			_paw(c, 12 * u * s, Color(0.98, 0.94, 0.86, 0.22), false)
 		elif f >= 1.0:
-			_paw(c, 15 * u * s, C_PRINT, true)
+			_paw(c, 12 * u * s, C_PRINT, true)
 		else:
-			_paw(c, 15 * u * s, Color(0.98, 0.94, 0.86, 0.55), false)
+			_paw(c, 12 * u * s, Color(0.98, 0.94, 0.86, 0.6), false)
 			if f > 0.0:
-				_paw(c, 15 * u * f, Color(C_PRINT, 0.85), true)
+				_paw(c, 12 * u * f, Color(C_PRINT, 0.85), true)
 	# the book
 	var r := book_rect
 	var pulse := 0.5 + 0.5 * sin(t * 8.0) if book_pulse > 0.0 else 0.0

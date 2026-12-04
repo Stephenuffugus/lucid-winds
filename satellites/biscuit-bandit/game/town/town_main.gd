@@ -59,6 +59,10 @@ func _ready() -> void:
 	_args()
 	test_mode = args.get("test", "") == "1" or DisplayServer.get_name() == "headless"
 	data = TownData.new(int(args.get("n", "5")), int(args.get("seed", "4122")))
+	data.sectioned = str(args.get("sections", "1")) != "0"
+	data.train = str(args.get("train", "1")) != "0"
+	if args.has("fine"):
+		data.fine = Vector2i(-1, -1) if str(args["fine"]) == "0" else Vector2i(0, 0)
 	_env()
 	tw = TownWorld.new()
 	tw.data = data
@@ -107,24 +111,49 @@ func _ready() -> void:
 			reactors[k].on_bark(p, r)
 		for pe in people:
 			pe.on_bark(p, r))
+	# in the arches passage a bark comes back twice, fainter (the stretch where nothing can be seen
+	# still has something for the dog)
+	dog.barked.connect(func(p, _r, _m):
+		var fa := data.funnel_at(p)
+		if int(fa[0]) >= 0 and data.funnels[int(fa[0])].kind == "arch":
+			for k in 2:
+				get_tree().create_timer(0.22 * (k + 1)).timeout.connect(func(): sfx.play("bark", -9.0 - 7.0 * k)))
 	ui.stamp_list = (ui.STAMPS as Array) + ["stall", "gulls", "crates", "fish", "loaf"]
 	stream = TownStream.new()
 	stream.name = "Stream"
 	add_child(stream)
 	stream.setup(data, self)
+	if tw.line:
+		stream.face_nodes = tw.line.faces
 	if args.has("budget"):
 		stream.budget_us = int(args["budget"])
+		stream.fun_budget_us = int(args["budget"])      # views and pictures: build everything at once, in a funnel too
+	if args.has("slow"):
+		stream.slow_every = int(args["slow"])
 	broom_range = 22.0
 	on_stamp = _part_stamp
+	_funnel_mischief()
 	for k in PART_STAMPS:
 		part_got[k] = {}
 	_show_parts()
 	run_mode = args.get("run", "")
 	if run_mode == "1":
 		run_mode = "measure"
+	if run_mode == "cross":
+		var tc := TownCross.new()
+		tc.name = "Cross"
+		var names: Array = Array(str(args.get("legs", "plain_trot,arch_trot,plain_sprint,arch_sprint,turn_arch,gap_trot,gap_sprint,turn_gap")).split(","))
+		tc.setup(self, names, int(args.get("trips", "5")))
+		add_child(tc)
+	gap_cap = str(args.get("gap_cap", "1")) != "0"
 	_bridge()
 
+## Tests may set page-style options before the scene is made (e.g. {"fine": "1"}).
+static var test_args := {}
+
 func _args() -> void:
+	for k in test_args:
+		args[k] = test_args[k]
 	if OS.has_feature("web"):
 		var q := str(JavaScriptBridge.eval("location.search", true)).trim_prefix("?")
 		for kv in q.split("&", false):
@@ -226,8 +255,11 @@ func _physics_process(dt: float) -> void:
 		if drive.length() > 0.01:
 			dog.move_input = drive
 			dog.sprint_input = drive_run
+		_funnel_pace()
 	cam.portrait = get_viewport().get_visible_rect().size.y > get_viewport().get_visible_rect().size.x
 	mischief_tick(dt)
+	if building != null and building.stage > 0:
+		_person_step()
 	folk_t += 1
 	if folk_t % 15 == 1 or run_mode == "measure":
 		_people()
@@ -238,6 +270,17 @@ func _physics_process(dt: float) -> void:
 func _process(dt: float) -> void:
 	if run_mode == "climb":
 		_climb()
+		return
+	if run_mode == "costs":
+		# what one thing costs to draw: meshes (draw calls when in view) and triangles, by kind (step 4)
+		stream.update(dog.global_position)
+		if stream.settled() and Engine.get_process_frames() > 5:
+			folk_t += 1
+			if folk_t % 15 == 1:
+				_people()
+			if folk.size() >= 4 or folk_t > 400:
+				print("COSTS " + JSON.stringify(costs()))
+				get_tree().quit()
 		return
 	if run_mode == "census":
 		stream.update(dog.global_position)
@@ -258,6 +301,80 @@ func _process(dt: float) -> void:
 	var c: Camera3D = get_viewport().get_camera_3d()
 	if c:
 		dome.global_position = c.global_position
+
+# ---------------------------------------------------------------- the funnels
+## Something to do where nothing can be seen: the street's puddle (a splash, wet paw prints that
+## fade) in the middle of the arches passage. It belongs to the funnel, so to neither section: always there.
+func _funnel_mischief() -> void:
+	if not data.sectioned:
+		return
+	var fa: PackedVector3Array = data.funnels[0].pts
+	var at := Vector3((fa[1].x + fa[2].x) * 0.5 + 3.0, 0.03, data.line_z() + 0.2)
+	var pu: StreetReactor = preload("res://street/r_puddle.gd").new()
+	pu.name = "arch_puddle"
+	pu.setup(self, "arch_puddle")
+	pu.place(at, 0.0, data.seed + 5)
+	pu.vis_range = TownStream.MISCHIEF_FAR
+	pu.top_level = true
+	tw.add_child(pu)
+	pu.global_transform = Transform3D()
+	add_reactor(pu)
+
+## The dog's pace in the gap (the dog-only funnel): no sprint among the junk,
+## at most a trot inside the lock-up and a walk while she squeezes under the
+## boards. That, and not the gap's length, is what gives the section ahead
+## time to be built (the arch is long enough at a sprint).
+var gap_cap := true
+var squeeze := 0.0
+var squeeze_base := Vector3.ONE
+var squeeze_body := 0
+var pace_held := 0
+var pace_stop := 0               # physics frames the dog stood short of the far mouth waiting for the build               # physics frames a sprint was held to a trot because the section ahead was not ready
+func _funnel_pace() -> void:
+	var fa := data.funnel_at(dog.global_position)
+	var in_gap: bool = int(fa[0]) >= 0 and data.funnels[int(fa[0])].kind == "gap"
+	var under := false
+	# A SLOW DEVICE: the build is tied to the dog's progress, not to frames. While the section ahead
+	# is not ready (or the one behind not yet let go), the dog is slowed as she nears the far mouth:
+	# past 30 % no sprint, past 60 % a walk, in the last 15 % she stops short of the mouth (she may
+	# always turn back). On a fast device none of it happens (counted: pace_held, pace_stop).
+	if int(fa[0]) >= 0 and dog.move_input.length() > 0.01:
+		var fl := float(data.funnels[int(fa[0])].len)
+		var prog: float = float(fa[1]) / fl if stream.toward == 1 else 1.0 - float(fa[1]) / fl
+		var behind_alive: int = stream.sec_alive()[1 - stream.toward]
+		var late: bool = not stream.ahead_ready or (prog > 0.85 and behind_alive > 0)
+		if late and prog > 0.3:
+			# which way along the funnel is "on" (toward the far mouth), here
+			var s0 := float(fa[1])
+			var ahead := data.funnel_point(int(fa[0]), s0 + (0.5 if stream.toward == 1 else -0.5)) - data.funnel_point(int(fa[0]), s0)
+			var on := dog.move_input.dot(ahead.normalized()) > 0.0
+			if on:
+				dog.sprint_input = false
+				pace_held += 1
+				if prog > 0.85:
+					dog.move_input = Vector3.ZERO
+					pace_stop += 1
+					# held short of the mouth: she stops to listen (the dog lane's moods, when the dog has them)
+					if pace_stop % 30 == 1 and dog.has_method("set_mood"):
+						dog.call("set_mood", "curious", 1.0, 0.6)
+				elif prog > 0.6 and dog.move_input.length() > 0.5:
+					dog.move_input = dog.move_input.normalized() * 0.5
+	if in_gap and gap_cap:
+		dog.sprint_input = false
+		under = absf(dog.global_position.z - data.line_z()) > float(data.funnels[int(fa[0])].half) - 0.2
+		var cap := 0.5 if under else 0.9
+		if dog.move_input.length() > cap:
+			dog.move_input = dog.move_input.normalized() * cap
+	# she squashes down to get under the boards (the body is scaled from outside, never edited;
+	# whatever scale the body had of its own is kept and given back)
+	var was := squeeze
+	squeeze = move_toward(squeeze, 1.0 if under else 0.0, get_physics_process_delta_time() * 5.0)
+	if dog.body == null or (was == 0.0 and squeeze == 0.0):
+		return
+	if was == 0.0 or squeeze_body != dog.body.get_instance_id():
+		squeeze_body = dog.body.get_instance_id()
+		squeeze_base = dog.body.scale
+	dog.body.scale = squeeze_base * Vector3(1.0 + 0.08 * squeeze, 1.0 - 0.22 * squeeze, 1.0 + 0.06 * squeeze)
 
 # ---------------------------------------------------------------- the book, per part of town
 func _part_stamp(id: String, part: String) -> void:
@@ -302,7 +419,14 @@ func _people() -> void:
 			keep[id] = null                # it finishes with the dog first
 			continue
 		_let_go(id)
-	# one new person a call (a person is 7 small meshes: 4 to 10 ms on this box), nearest first
+	# a person still being built who is no longer wanted is dropped
+	if building != null and not keep.has(building_id):
+		building.queue_free()
+		building = null
+		building_id = ""
+	# one new person a call, built over three frames (a person is 7 small meshes), nearest first
+	if building != null:
+		return
 	for id in keep:
 		if folk.has(id) or keep[id] == null:
 			continue
@@ -320,7 +444,38 @@ func _strays() -> void:
 		if c.pos().distance_to(dog.global_position) > 40.0:
 			remove_carry(c)
 
+## The person being built (three frames: TownMain._physics_process calls _person_step), not yet among the people.
+var building: StreetPerson = null
+var building_id := ""
+
 func _make_person(sp: Dictionary) -> void:
+	_make_person_now(sp)
+	_person_step()
+
+## One stage of the person being built, timed as a build slice like the stream's (the crossing
+## timer) and taken off this frame's building budget; when whole it joins the people.
+func _person_step() -> void:
+	if building == null:
+		return
+	if not is_instance_valid(building):
+		building = null
+		return
+	var t0 := Time.get_ticks_usec()
+	var c0 := TownStream.cpu_ns() if stream.log_slices else 0
+	var st := building.stage
+	var done := building.build_next()
+	stream.spent_us += Time.get_ticks_usec() - t0     # this frame's building budget is spent on the person
+	if stream.log_slices:
+		stream.slice_us.append(Time.get_ticks_usec() - t0)
+		stream.slice_cpu.append((TownStream.cpu_ns() - c0) / 1000)
+		stream.slice_tag.append("person %s %d" % [str(building.role), st])
+	if done:
+		people.append(building)
+		folk[building_id] = building
+		building = null
+		building_id = ""
+
+func _make_person_now(sp: Dictionary) -> void:
 	var route := []
 	for k in (sp.route as Array).size():
 		var nm := "%s_%d" % [sp.id, k]
@@ -333,9 +488,11 @@ func _make_person(sp: Dictionary) -> void:
 	pe.dog = dog
 	pe.far_end = PEOPLE_FAR
 	pe.config(sp.role, sp.cols, route, sp.at, sp.yaw)
-	add_child(pe)
-	people.append(pe)
-	folk[sp.id] = pe
+	pe.staged = true
+	# a person hangs under its section's root: hidden with it in a funnel
+	stream.sec_root[data.section_at(sp.at) if data.sectioned else 0].add_child(pe)
+	building = pe
+	building_id = sp.id
 
 func _let_go(id: String) -> void:
 	var pe: StreetPerson = folk[id]
@@ -367,6 +524,9 @@ func _perf() -> Array:
 func _run(dt: float) -> void:
 	if run_path.is_empty():
 		run_path = data.run_path(2.0)
+		if args.has("route"):
+			# step 4: a route inside one section (route=north|south), samples every `step` metres
+			run_path = data.section_path(0 if args["route"] == "north" else 1, float(args.get("step", "2")))
 		dog.set_physics_process(false)
 		hold = true
 		run_k = int(args.get("k0", "0"))
@@ -410,7 +570,7 @@ func _run(dt: float) -> void:
 		run_peak["us"] = 0
 
 func _run_done() -> void:
-	var out := {"mode": run_mode, "n": data.n, "seed": data.seed, "path_m": (run_path.size() - 1) * 2.0,
+	var out := {"mode": run_mode, "n": data.n, "seed": data.seed, "path_m": (run_path.size() - 1) * float(args.get("step", "2")), "step": float(args.get("step", "2")),
 		"samples": run_log.size(), "stream": stream.stats(), "table_bytes": data.table_bytes(),
 		"base_ms": tw.base_ms, "not_whole_frames": run_peak.get("not_whole_frames", 0),
 		"objects": Performance.get_monitor(Performance.OBJECT_COUNT), "nodes": Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
@@ -453,6 +613,51 @@ func _climb() -> void:
 		print("CLIMB t=%d local=(%.1f, %.2f, %.1f) top=%.2f floor=%s" % [climb_t, p.x, p.y, p.z, climb_top, str(dog.is_on_floor())])
 	if climb_t > 900:
 		get_tree().quit()
+
+## Meshes and triangles of one node and everything under it.
+static func node_cost(n: Node) -> Array:
+	var meshes := 0
+	var tris := 0
+	var all := n.find_children("*", "GeometryInstance3D", true, false)
+	if n is GeometryInstance3D:
+		all.append(n)
+	for m in all:
+		var mesh: Mesh = null
+		var count := 1
+		if m is MeshInstance3D:
+			mesh = (m as MeshInstance3D).mesh
+		elif m is MultiMeshInstance3D and (m as MultiMeshInstance3D).multimesh:
+			mesh = (m as MultiMeshInstance3D).multimesh.mesh
+			count = (m as MultiMeshInstance3D).multimesh.instance_count
+		if mesh == null:
+			continue
+		meshes += 1
+		for si in mesh.get_surface_count():
+			var arr := mesh.surface_get_arrays(si)
+			var ix = arr[Mesh.ARRAY_INDEX]
+			tris += count * ((ix as PackedInt32Array).size() / 3 if ix != null and (ix as PackedInt32Array).size() > 0 else (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3)
+	return [meshes, tris]
+
+func costs() -> Dictionary:
+	var out := {"reactions": {}, "people": {}, "blocks": {}}
+	for k in reactors:
+		var kind: String = (k as String).split("_")[-1].rstrip("0123456789")
+		var c := node_cost(reactors[k])
+		out.reactions[kind] = c
+	for pe in people:
+		out.people[str(pe.role)] = node_cost(pe)
+	for b in stream.blocks:
+		if b.whole_ok:
+			var parts := {}
+			for ch in (b.whole as Node3D).get_children():
+				if ch is MeshInstance3D:
+					parts[str(ch.name)] = node_cost(ch)
+				elif str(ch.name) == "Critters":
+					parts["critters"] = node_cost(ch)
+			out.blocks["%s_%d_%d" % [b.kind, b.i, b.j]] = parts
+	out["dog"] = node_cost(dog)
+	out["world"] = node_cost(tw)
+	return out
 
 ## Triangles of everything shown, by owner (no culling: an upper bound of one pass).
 func census() -> Dictionary:
@@ -535,20 +740,35 @@ func view(nm: String) -> Dictionary:
 			if parts.size() > 4:
 				cam.user_pitch = float(parts[4])
 			cam.snap()
+		"train":
+			# train: from a north street 26 m short of the viaduct, a train held going over it
+			var tz := data.line_z() - TownData.LINE_HALF - 26.0
+			var tx := data.road_x(1, data.cut - 1)
+			if tw.train:
+				tw.train.hold_at(tx + 22.0)
+			var r := view("at:%f:%f:%f:0.25" % [tx, tz, PI])
+			view_name = nm
+			return r
 		"runk":
 			# runk:K  (the dog at sample K of the corner-to-corner run, facing along it)
 			var rp := data.run_path(2.0)
 			var k := clampi(int(parts[1]), 0, rp.size() - 2)
 			var d := rp[k + 1] - rp[k]
-			return view("at:%f:%f:%f" % [rp[k].x, rp[k].z, atan2(-d.x, -d.z)])
+			var r := view("at:%f:%f:%f" % [rp[k].x, rp[k].z, atan2(-d.x, -d.z)])
+			view_name = nm
+			return r
 		"look":
 			# look:x:z:tx:tz[:pitch]  (the dog at x, z facing the point tx, tz: the lighthouse, the tower)
 			var d2 := Vector3(float(parts[3]) - float(parts[1]), 0, float(parts[4]) - float(parts[2]))
-			return view("at:%s:%s:%f%s" % [parts[1], parts[2], atan2(-d2.x, -d2.z), (":" + parts[5]) if parts.size() > 5 else ""])
+			var r := view("at:%s:%s:%f%s" % [parts[1], parts[2], atan2(-d2.x, -d2.z), (":" + parts[5]) if parts.size() > 5 else ""])
+			view_name = nm
+			return r
 		"block":
 			# block:i:j:dx:dz:yaw  (a point in block i,j, local offset)
 			var c := data.centre(int(parts[1]), int(parts[2])) + Vector3(float(parts[3]), 0, float(parts[4]))
-			return view("at:%f:%f:%s" % [c.x, c.z, parts[5]])
+			var r := view("at:%f:%f:%s" % [c.x, c.z, parts[5]])
+			view_name = nm
+			return r
 		_:
 			# the contact sheet's named places (yaw 0 faces north, -PI/2 east)
 			var n := data.n
@@ -565,6 +785,40 @@ func view(nm: String) -> Dictionary:
 				"gate": [tw.gate_at + Vector3(-3.0, 0, 12.0), 0.25],
 				"join": [data.run_path(2.0)[3] + Vector3(4, 0, 4), -PI * 0.75],
 			}
+			# the funnels and the closed line (evening): the player's camera at each mouth, inside, the look back
+			if data.sectioned:
+				var z := data.line_z()
+				var hw := TownData.LINE_HALF
+				var fa: PackedVector3Array = data.funnels[0].pts
+				var fg: PackedVector3Array = data.funnels[1].pts
+				var ea := -PI * 0.5 if fa[3].x > fa[0].x else PI * 0.5
+				places["arch_a"] = [Vector3(fa[0].x, 0, z - hw - 14.0), PI]
+				places["arch_in"] = [Vector3(fa[0].x + signf(fa[3].x - fa[0].x) * 1.5, 0, z), ea]
+				places["arch_mid"] = [Vector3((fa[0].x + fa[3].x) * 0.5, 0, z), ea]
+				places["arch_b"] = [Vector3(fa[3].x, 0, z + 3.3), PI]          # in the opening: the camera inside looks out into the street
+				places["arch_back"] = [Vector3(fa[3].x, 0, z + hw + 12.0), 0.0]
+				places["gap_a"] = [Vector3(fg[0].x - 6.5, 0, z - hw - 1.3), -PI * 0.56]     # along the lanes' narrow pavement, the hole ahead on the right
+				places["gap_in"] = [Vector3(fg[0].x + 0.6, 0, z + 1.9), -PI * 0.5]
+				places["gap_b"] = [Vector3(fg[3].x, 0, z + 3.2), PI]
+				places["gap_back"] = [Vector3(fg[3].x + 6.0, 0, z + hw + 1.2), PI * 0.437]     # along the shops' pavement, facing the hole
+				places["line_a"] = [Vector3(data.road_x(1, data.cut - 1), 0, z - hw - 22.0), PI]
+				places["line_b"] = [Vector3(data.road_x(data.n - 1, data.cut), 0, z + hw + 20.0), 0.0]
+				places["line_w"] = [Vector3(data.west_edge() + 4.0, 0, z - hw - 1.3), -PI * 0.5]
+				places["line_e"] = [Vector3(data.east_edge() - 5.0, 0, z + hw + 1.3), PI * 0.5]
+				var ln := Vector2i(-1, -1)
+				for i in data.n:
+					if data.kind(i, data.cut - 1) == "lanes":
+						ln = Vector2i(i, data.cut - 1)
+				if ln.x >= 0:
+					places["roof_line"] = [data.centre(ln.x, ln.y) + Vector3(-6.0, TownKinds.ROOF_TOP + 0.05, 5.5), PI]
+			# the sample homes block (step 5), block-local spots in block (0, 0)
+			var c00 := data.centre(0, 0)
+			places["fine_door"] = [c00 + Vector3(-13.0, 0, -17.0), PI * 0.92]
+			places["fine_row"] = [c00 + Vector3(-23.0, 0, -16.9), -PI * 0.42]
+			places["fine_south"] = [c00 + Vector3(6.5, 0, 16.9), -PI * 0.1]
+			places["fine_end"] = [c00 + Vector3(-25.3, 0, -10.5), -PI * 0.75]
+			places["fine_back"] = [c00 + Vector3(-2.0, 0, -2.2), PI * 0.5]
+			places["fine_hills"] = [c00 + Vector3(-6.0, 0, -17.2), 0.35]
 			# the quay of the second-to-last harbour block, facing the lighthouse
 			var lp: Vector3 = data.centre(n - 2, n - 1) + Vector3(-2.0, 0, 13.0)
 			var ld: Vector3 = tw.lighthouse_at - lp

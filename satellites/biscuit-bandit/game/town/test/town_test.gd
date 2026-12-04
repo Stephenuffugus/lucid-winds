@@ -81,7 +81,8 @@ func stamp(id: String) -> bool:
 
 func _run() -> void:
 	var cases := ["kit", "same_seed", "bin", "crate", "line", "bed", "cat", "pigeons", "stall", "ball", "puddle", "gulls",
-		"stack", "hide", "forget", "one_book", "people_six", "seen_follow_caught", "no_lane", "pat", "treats"]
+		"stack", "hide", "forget", "one_book", "people_six", "seen_follow_caught", "no_lane", "pat", "treats",
+		"line_closed", "sec_closed", "two_max", "turnround", "same_seed_sections", "fine_life"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
@@ -497,3 +498,223 @@ func case_treats() -> void:
 	var sh: Array = s.ui.part_counts.get("Shops", [0, 0])
 	ok("treats", got.get("fish", false) and got.get("loaf", false) and stamp("fish") and stamp("loaf") and hb[0] >= 1 and sh[0] >= 1,
 		{"carried": got, "harbour": hb, "shops": sh, "line": s.ui.part_line})
+
+# ---------------------------------------------------------------- the sections and their funnels (evening)
+## The line is closed: a ray straight across it, every metre from the west hedge
+## to the river, at the dog's height, the camera's, and from a garage roof, hits
+## something (a funnel's opening leads only to the back wall of its bend).
+func case_line_closed() -> void:
+	var d: TownData = s.data
+	var z := d.line_z()
+	var space: PhysicsDirectSpaceState3D = s.get_world_3d().direct_space_state
+	var open_at := []
+	var n := 0
+	for xi in range(int(d.west_edge()) + 1, int(d.east_edge()) - 1):
+		for y in [0.3, 1.0, 2.0, 5.8]:
+			var q := PhysicsRayQueryParameters3D.create(Vector3(xi, y, z - 7.0), Vector3(xi, y, z + 7.0), Mk.L_WORLD)
+			n += 1
+			if space.intersect_ray(q).is_empty():
+				open_at.append([xi, y])
+	# and a dog walking straight at it anywhere is stopped (a sample of 9 places, two of them at the funnels' mouths)
+	var stopped := 0
+	var tries := []
+	var xs := [d.west_edge() + 6.0, -100.0, -60.0, 0.0, 30.0, 100.0, d.east_edge() - 6.0, (d.funnels[0].pts[3] as Vector3).x, (d.funnels[1].pts[3] as Vector3).x]
+	for x in xs:
+		await put(Vector3(x, 0, z - TownData.LINE_HALF - 2.0), Vector3(0, 0, 1))
+		await hold(Vector3(0, 0, 1), 90, true)
+		var pz: float = s.dog.global_position.z
+		tries.append([snappedf(x, 0.1), snappedf(pz - z, 0.01)])
+		if pz < z - 0.5:
+			stopped += 1
+	ok("line_closed", open_at.is_empty() and stopped == xs.size(), {"rays": n, "open": open_at.slice(0, 8), "walked_at": tries})
+
+## What exists of a section: blocks whole or shelled, nodes under its root, reactions, people.
+func sec_nodes(sec: int) -> Dictionary:
+	var blocks := 0
+	for b in s.stream.blocks:
+		if b.sec == sec and (b.whole != null or b.shell != null):
+			blocks += 1
+	var reacts := 0
+	for k in s.reactors:
+		var r = s.reactors[k]
+		# a thing inside a funnel (the passage's puddle) belongs to neither section
+		if is_instance_valid(r) and int(s.data.funnel_at(r.anchor())[0]) < 0 and s.data.section_at(r.anchor()) == sec:
+			reacts += 1
+	var folk := 0
+	for pe in s.people:
+		if is_instance_valid(pe) and s.data.section_at(pe.global_position) == sec:
+			folk += 1
+	return {"blocks": blocks, "nodes": (s.stream.sec_root[sec] as Node3D).get_child_count(), "reactions": reacts, "people": folk}
+
+## From any point in the north section (the start, the street end at the arch,
+## the pavement at the gap, the far west and east, a garage roof) nothing of the
+## south section exists, only its skyline; and the other way round.
+func case_sec_closed() -> void:
+	var d: TownData = s.data
+	var z := d.line_z()
+	var a_pts := [s.start_at, Vector3((d.funnels[0].pts[0] as Vector3).x, 0, z - 5.5), Vector3((d.funnels[1].pts[0] as Vector3).x, 0, z - 5.3),
+		Vector3(d.west_edge() + 8.0, 0, d.road_z(1)), Vector3(d.east_edge() - 8.0, 0, d.road_z(1))]
+	var lane := Vector2i(-1, -1)
+	for j in d.cut:
+		for i in d.n:
+			if d.kind(i, j) == "lanes":
+				lane = Vector2i(i, j)
+	var roof := Vector3.ZERO
+	if lane.x >= 0:
+		roof = d.centre(lane.x, lane.y) + Vector3(-4.0, 0, 5.0)
+		a_pts.append(roof)
+	var b_pts := [Vector3((d.funnels[0].pts[3] as Vector3).x, 0, z + 5.5), d.centre(d.n / 2, d.n - 1) + Vector3(0, 0, 14.0)]
+	var bad := []
+	var seen := []
+	for p in a_pts + b_pts:
+		await put(p)
+		if p == roof and lane.x >= 0:
+			s.dog.global_position = p + Vector3(0, TownKinds.ROOF_TOP + 0.1, 0)
+			await wait(30)
+		var mine: int = d.section_at(p)
+		var other := sec_nodes(1 - mine)
+		var own := sec_nodes(mine)
+		seen.append([snappedf(p.x, 0.1), snappedf(p.z, 0.1), mine, other, own.blocks])
+		if other.blocks + other.nodes + other.reactions + other.people > 0 or own.blocks == 0:
+			bad.append(seen[-1])
+	var sky := 0
+	for b in s.stream.blocks:
+		if b.sec == 0 and b.in_sky:
+			sky += 1
+	ok("sec_closed", bad.is_empty() and sky > 0, {"points": seen, "bad": bad, "north_blocks_in_skyline_seen_from_south": sky})
+
+## Drive the dog through a funnel, frame by frame: never more than two sections,
+## and both only while the dog is inside a funnel; the block she steps out into
+## is whole.
+func dog_through(f: int, pace: String, turn := false) -> Dictionary:
+	var d: TownData = s.data
+	var tc := TownCross.new()
+	tc.host = s
+	tc.data = d
+	tc.stream = s.stream
+	var pts: PackedVector3Array = tc.crossing(f)
+	tc._set_path(pts)
+	var L: float = tc.path_s[tc.path_s.size() - 1]
+	var dir := 1.0
+	await put(pts[0], (pts[1] - pts[0]).normalized())
+	s.stream.budget_us = 3000
+	var two_out := 0
+	var most := 0
+	var exits := []
+	var in_prev := false
+	var turned := false
+	var frames := 0
+	for i in 4000:
+		var p: Vector3 = s.dog.global_position
+		var sp := tc._s_of(p)
+		var fa := d.funnel_at(p)
+		var in_f := int(fa[0]) >= 0
+		if turn and in_f and not turned and float(fa[1]) >= float(d.funnels[f].len) * 0.5:
+			turned = true
+			dir = -1.0
+		var aim := tc._at(sp + dir * 2.2)
+		var dv := aim - Vector3(p.x, 0, p.z)
+		s.drive = dv.normalized() * (0.9 if pace == "trot" else 1.0)
+		s.drive_run = pace == "sprint"
+		await get_tree().physics_frame
+		frames += 1
+		var al: Array = s.stream.sec_alive()
+		var nsec := (1 if al[0] > 0 else 0) + (1 if al[1] > 0 else 0)
+		most = maxi(most, nsec)
+		var in_now := int(d.funnel_at(s.dog.global_position)[0]) >= 0
+		if not in_now and nsec > 1:
+			two_out += 1
+		if in_prev and not in_now:
+			exits.append({"side": d.section_at(s.dog.global_position), "here_whole": s.stream.counts().here_whole, "frame": frames})
+		in_prev = in_now
+		if (dir > 0 and sp >= L - 1.0) or (dir < 0 and sp <= 1.0):
+			break
+	s.drive = Vector3.ZERO
+	s.drive_run = false
+	s.stream.budget_us = 1 << 30
+	tc.free()
+	await settle()
+	return {"most_sections": most, "two_outside_frames": two_out, "exits": exits, "frames": frames,
+		"end_side": d.section_at(s.dog.global_position), "other_after": sec_nodes(1 - d.section_at(s.dog.global_position))}
+
+func case_two_max() -> void:
+	var a: Dictionary = await dog_through(0, "sprint")
+	var b: Dictionary = await dog_through(1, "sprint")
+	var good := true
+	for r in [a, b]:
+		good = good and r.most_sections <= 2 and r.two_outside_frames == 0 and r.end_side == 1 and (r.exits as Array).size() >= 1
+		for e in r.exits:
+			good = good and e.here_whole == 1
+		good = good and r.other_after.blocks == 0 and r.other_after.nodes == 0
+	ok("two_max", good, {"arch": a, "gap": b})
+
+## A dog that turns round in the middle of the arch goes back out into the north
+## section, which is there and whole; the south one is let go again.
+func case_turnround() -> void:
+	var r: Dictionary = await dog_through(0, "sprint", true)
+	var e: Array = r.exits
+	ok("turnround", r.end_side == 0 and e.size() >= 1 and e[-1].side == 0 and e[-1].here_whole == 1 and r.two_outside_frames == 0 and r.other_after.blocks == 0,
+		r)
+
+## The same seed gives the same town, the same line and the same funnels; another seed moves them.
+func case_same_seed_sections() -> void:
+	var a := TownData.new(5, 4122)
+	var b := TownData.new(5, 4122)
+	var c := TownData.new(5, 4123)
+	var same: bool = a.cut == b.cut and a.line_z() == b.line_z() and a.rows == b.rows
+	for k in a.funnels.size():
+		same = same and a.funnels[k].pts == b.funnels[k].pts and a.funnels[k].blocks == b.funnels[k].blocks
+	var moved: bool = a.funnels[0].pts != c.funnels[0].pts
+	var secs := []
+	for j in a.n:
+		secs.append(a.section_of_row(j))
+	ok("same_seed_sections", same and moved and secs == [0, 0, 1, 1, 1], {"cut": a.cut, "rows_by_section": secs, "arch": a.funnels[0].pts, "gap": a.funnels[1].pts})
+
+## The sample homes block (step 5, ?fine=1): from every 4 m of its pavements, front
+## gardens, back gardens and terrace ends, a person or an animal is in clear sight
+## (a ray at the dog's eye, not blocked by anything solid) within 25 m.
+func case_fine_life() -> void:
+	var tm = load("res://town/town_main.gd")
+	tm.test_args = {"fine": "1"}
+	await fresh()
+	tm.test_args = {}
+	var d: TownData = s.data
+	var c := d.centre(0, 0)
+	await put(c + Vector3(0, 0, -16.8))
+	await wait(30)
+	var cr: Node3D = null
+	for b in s.stream.blocks:
+		if b.i == 0 and b.j == 0 and b.whole != null:
+			cr = (b.whole as Node3D).get_node_or_null("Critters")
+	var life := []
+	if cr:
+		life.append_array(cr.life_points())
+	for pe in s.people:
+		if is_instance_valid(pe):
+			life.append([str(pe.role), (pe as Node3D).global_position + Vector3(0, 1.0, 0)])
+	for k in s.reactors:
+		if (k as String).ends_with("_cat") and (k as String).begins_with("ho_0_0"):
+			life.append(["cat", s.reactors[k].spot + Vector3(0, 0.3, 0)])
+	var pts := []
+	for x in range(-24, 25, 4):
+		for z in [-16.8, -14.0, -2.5, 2.5, 14.0, 16.8]:
+			pts.append(c + Vector3(x, 0.5, z))
+	for z in range(-12, 13, 4):
+		pts.append(c + Vector3(-25.2, 0.5, z))
+		pts.append(c + Vector3(25.2, 0.5, z))
+	var space: PhysicsDirectSpaceState3D = s.get_world_3d().direct_space_state
+	var blind := []
+	for p in pts:
+		var seen := ""
+		for lf in life:
+			var q: Vector3 = lf[1]
+			if p.distance_to(q) > 25.0:
+				continue
+			var ray := PhysicsRayQueryParameters3D.create(p, q, Mk.L_WORLD)
+			if space.intersect_ray(ray).is_empty():
+				seen = lf[0]
+				break
+		if seen == "":
+			blind.append([snappedf(p.x - c.x, 0.1), snappedf(p.z - c.z, 0.1)])
+	ok("fine_life", cr != null and cr.get_child_count() >= 8 and blind.is_empty(),
+		{"living": life.map(func(l): return l[0]), "points": pts.size(), "blind": blind})

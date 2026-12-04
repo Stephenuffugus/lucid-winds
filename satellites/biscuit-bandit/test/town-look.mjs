@@ -11,7 +11,7 @@ const want = (process.argv[2] || 'first,map,homes,shops,market,harbour,edge,join
 const n = process.argv[3] || '5';
 const [w, h] = (process.argv[4] || '844x390').split('x').map(Number);
 fs.mkdirSync(SHOTS, { recursive: true });
-const pf = `${SHOTS}/town-perf-${n}.json`;
+const pf = `${SHOTS}/town-perf-${n}${process.env.BB_TOWN_Q ? '-' + process.env.BB_TOWN_Q.replace(/[^a-z0-9]+/gi, '_') : ''}.json`;
 const out = fs.existsSync(pf) ? JSON.parse(fs.readFileSync(pf)) : {};
 const browser = await launch();
 const tEnd = Date.now() + 200000;
@@ -31,13 +31,13 @@ try {
     }
     if (!page || Date.now() - born > 90000) {
       if (page) await page.close();
-      const o = await open(browser, { width: w, height: h, touch: true }, `test=1&n=${n}&budget=400000`);
+      const o = await open(browser, { width: w, height: h, touch: true }, `test=1&n=${n}&budget=400000${process.env.BB_TOWN_Q ? '&' + process.env.BB_TOWN_Q : ''}`);
       page = o.page; born = Date.now();
     }
     await page.evaluate('window.bbView = ""');
     await q(page, 'view', name);
     await page.waitForFunction(`window.bbView === ${JSON.stringify(name)}`, { timeout: 90000, polling: 500 });
-    const file = `${SHOTS}/town-${n}-${name}.png`;
+    const file = `${SHOTS}/town-${n}-${name}${process.env.BB_TOWN_Q ? '-' + process.env.BB_TOWN_Q.replace(/[^a-z0-9]+/gi, '_') : ''}.png`;
     await page.screenshot({ path: file });
     const t = await q(page, 'town');
     out[name] = { perf: t.perf, counts: t.counts, dog: t.dog, block: t.block };
