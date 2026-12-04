@@ -6,7 +6,7 @@ prints and the book); every block kind places its own mischief by its seed
 (`game/town/town_mischief.gd`, 3.6 reactions a block on average); kind people, six at most; the town
 in colour; the book counts per part of town; a fish and loaves to carry. Town rules 21/21
 (`node test/town-rules.mjs`, also 21/21 with the dog lane's 135d57c0a scripts overlaid), street
-rules 15/15. Final counters (aff2e98e9): worst 124 draw calls, 57,268 triangles; median 96 / 42,810.
+rules 15/15. Final counters (ea3154b46): worst 123 draw calls, 51,426 triangles; median 95 / 36,968.
 Sheet: `/home/codespace/lw-drafts/drops-dec04/biscuit/sheets/town-alive.png`. Details: "Afternoon" below.
 
 **State, 4 Dec 2026 10:27 UTC (final):** parts 1 to 5 built and committed (the town is data; only
@@ -77,11 +77,15 @@ The book has 17 stamps in the town (the street's 12 + stall, gulls, crates, fish
 | morning 09:17 (bins only) | 113 | 57,272 | 98 / 41,148 | |
 | mischief, no people or colour (163de7bed) | 117 (at 58 m) | 51,112 (at 146 m) | 96 / 37,596 | |
 | with people, colour, treats (0fdb9e638) | 124 (at 64 m) | 56,884 (at 148 m, the town centre, 9 whole blocks) | 96 / 42,426 | 22, 32 |
-| **final (aff2e98e9: + tower doors and windows, open river rail, eye cue)** | **124 (at 64 m)** | **57,268 (at 148 m)** | **96 / 42,810** | 22, 32 |
+| + tower doors and windows, open river rail, eye cue (aff2e98e9) | 124 (at 64 m) | 57,268 (at 148 m) | 96 / 42,810 | 22, 32 |
+| **final (7afd89ee2 = ea3154b46 for the counters): the always-there world mesh casts no shadow** | **123 (at 64 m)** | **51,426 (at 148 m)** | **95 / 36,968** | 22, 32 |
 Nothing over 150 calls or 60,000 triangles anywhere on the run. What was traded to stay inside:
 reactions are not drawn past 32 m and people past 40 m (past 14 m a person is one mesh); each flock
 and the crate stack is one or two MultiMeshes; no reaction casts a new shadow; the morning's bins were
-drawn at any distance and now share the 32 m limit (that is where most triangles came back from).
+drawn at any distance and now share the 32 m limit (that is where most triangles came back from);
+and last, the always-there world mesh (hedges, tower, railings, lighthouse, end gables) casts no sun
+shadow: it spans the town, so the shadow pass drew all of it again in every view (8,006 triangles at
+9 by 9, census at the start). Lost: the tower's and the hedges' shadows near the dog.
 All nine whole blocks keep their mischief (cutting the whole ring to five was not needed). Natively
 (load average 7 on 2 cores) the town's work per frame: p99 3.1 ms, the longest whole-block step
 4.7 ms; a person is built alone (4 to 10 ms here). The 9 by 9 town was NOT re-measured: it had 408
