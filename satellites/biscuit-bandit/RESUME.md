@@ -10,8 +10,12 @@ paws up at a table or counter (Grab), the hello and the play bow (`dog.hello(poi
 `dog.play_bow()`, for the story to call). Channels added: `sneak`, `paws_up`, `paws_h`, `hello`,
 `bow`. 38 rule tests (`node test/rules.mjs`). The quick look without a browser:
 `tools/dog-look.sh OUT.png "pose:view" ...` (poses in `test/dogpose.json`). Read the evening DOG
-section at the top of `NOTES.md` (the table there is what the STORY and HERO lanes read). Not
-pushed, not deployed.
+section at the top of `NOTES.md` (the table there is what the STORY and HERO lanes read). Also,
+asked by the STORY lane under the names its adapter calls: `dog.bark_soft`, `dog.paws_up(at)` with
+the signal `paws_reached`, `dog.greet(seconds)`. The sheet: `lw-drafts/drops-dec04/biscuit/sheets/
+dog-behind.png` (old beside new from behind in the street and garden, the close views, the verbs,
+a worst angle). Pictures: `test/dog-behind.mjs` (a phone build), `test/dog-verbs.mjs` (the room),
+`test/dog-behind-sheet.py`. Not pushed, not deployed.
 
 
 **State, 4 Dec 2026, afternoon, the DOG lane (on `biscuit-dec04`):** the dog is big on the

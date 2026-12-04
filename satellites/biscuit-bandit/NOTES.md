@@ -107,6 +107,13 @@ plume hid her head and most of the loaf from the chase camera.
 7. The worst angle on purpose (low, close behind at a trot): the plume fills the frame like a white
    duster; nothing broken, no gap or see-through part.
 
+**Other lanes' suites with this dog** (a copy of `biscuit-world-dec04` 227998513 with this
+branch's `game/scripts/` and `rules_test.gd` over it, 18:05): street 15/15, sniff 11/11, town
+21/21, these rules 38/38; the street, garden and town scenes run 400 frames headless with no
+error. `world-town-rules` 13/15: its two failures are the painted dog's model file missing in my
+copy (`res://hero/assets/dog_rigged.glb`, built by the HERO lane's tools, not in git), not this dog.
+The HERO suite (these rules with the painted body worn) was not run for the same reason.
+
 **Numbers.** The dog: 8,055 triangles (body 1,000, collar and tag 340, head and muzzle 884, eyes
 898, ears and cheeks 792, jaw and forelock 384, fur 576, legs 2,206, tail 975), one mesh, 1 draw
 call plus its shadow, 29 bones. Rule tests: 38 (34 + quiet_walk, step_hop, paws_up, hello_bow);
