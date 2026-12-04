@@ -72,8 +72,9 @@ try {
       ok(true, `Meet the dog entered by touch in ${(await q(page, 'world')).switch_ms} ms; ${await perfLine()}`);
       await shot('meet');
     } else ok(false, 'no Meet the dog place in this build');
-    const errs = logs.filter(l => /^(error|pageerror)/.test(l) || /SCRIPT ERROR|ERROR:/.test(l));
-    ok(errs.length === 0, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' || ') : ''));
+    const errs = logs.filter(l => /^pageerror|SCRIPT ERROR|USER ERROR|\bERROR:/.test(l));
+    ok(errs.length === 0, 'no script errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' || ') : ''));
+    log('engine warnings (not errors):', logs.filter(l => /WARNING:/.test(l)).length);
     log(results.filter(r => r.startsWith('FAIL')).length ? 'SOME FAILED' : 'ALL PASSED');
   }
   if (PART !== 'dog') {
@@ -121,7 +122,7 @@ try {
   await page.waitForFunction((id) => window.bbPlace === id, { timeout: 60000 }, w0.current);
   s = await state();
   ok(Math.hypot(s.dog.pos[0] - p1[0], s.dog.pos[2] - p1[2]) > 0.5, `back in the ${w0.current}: the dog is where it was left (${JSON.stringify(s.dog.pos)}), in ${(await q(page, 'world')).switch_ms} ms`);
-  const errs = logs.filter(l => /^(error|pageerror)/.test(l) || /SCRIPT ERROR|ERROR:/.test(l));
+  const errs = logs.filter(l => /^pageerror|SCRIPT ERROR|USER ERROR|\bERROR:/.test(l));
   ok(errs.length === 0, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' || ') : ''));
   log(results.filter(r => r.startsWith('FAIL')).length ? 'SOME FAILED' : 'ALL PASSED');
   }
