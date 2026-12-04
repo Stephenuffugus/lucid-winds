@@ -22,7 +22,7 @@ func _ready() -> void:
 	var cases := ["speeds", "one_mouth", "loaf_gap_blocked", "loaf_gap_turned", "empty_gap", "platter_gap", "sausages_dangle",
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
-		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear"]
+		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -60,6 +60,7 @@ func _ready() -> void:
 			"front_portrait": r = await case_front_portrait()
 			"dog_share": r = await case_dog_share()
 			"controls_clear": r = await case_controls_clear()
+			"kerb_hop": r = await case_kerb_hop()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -820,7 +821,7 @@ func case_ears_spring() -> Dictionary:
 	await frames(40)
 	var flat: Dictionary = g.dog.body.ear_state()
 	var ok: bool = back < -0.25 and spread > 0.2 and up["r"][1] > 1.0 and up["r"][1] < 1.9 and up["l"][1] < 1.0 and down["r"][1] < 1.0 and flat["l"][0] < -0.6 and flat["r"][0] < -0.6
-	return {"pass": ok, "rest": rest, "stream_back": snappedf(back, 0.01), "turn_spread": snappedf(spread, 0.01), "alert_up": up, "alert_after": down, "guilty": flat}
+	return {"pass": ok, "kerb_hops": g.dog.get("kerb_hops"), "counts": mood().counts, "pos": Item._v(g.dog.global_position), "rest": rest, "stream_back": snappedf(back, 0.01), "turn_spread": snappedf(spread, 0.01), "alert_up": up, "alert_after": down, "guilty": flat}
 
 func case_moves_cute() -> Dictionary:
 	var out := {}
@@ -1087,3 +1088,39 @@ func case_controls_clear() -> Dictionary:
 		ok = ok and bad.is_empty()
 	out["pass"] = ok
 	return out
+
+## A kerb (0.14 m) in the way at a trot: the dog hops up it by itself. A low
+## wall (0.45 m): it does not (that needs the jump button).
+func case_kerb_hop() -> Dictionary:
+	var out := {}
+	var ok := true
+	for hgt in [0.14, 0.45]:
+		var root := Node3D.new()
+		g.add_child(root)
+		for spec in [[Vector3(400, 1, 400), Vector3(0, -50.5, 0)], [Vector3(6, hgt, 6), Vector3(0, -50.0 + hgt * 0.5, -4.0)]]:
+			var sb := StaticBody3D.new()
+			sb.collision_layer = Mk.L_WORLD
+			var cs := CollisionShape3D.new()
+			var bx := BoxShape3D.new()
+			bx.size = spec[0]
+			cs.shape = bx
+			sb.add_child(cs)
+			sb.position = spec[1]
+			root.add_child(sb)
+		await place(Vector3(0, -49.98, 0), 0.0)
+		var h0: int = g.dog.kerb_hops
+		var top := -1000.0
+		for i in 150:
+			stick(Vector3(0, 0, -1), 0.9)
+			await frames(1)
+			if g.dog.global_position.z < -1.2 and g.dog.is_on_floor():
+				top = maxf(top, g.dog.global_position.y)
+		_release_all()
+		var up: bool = top > -50.0 + hgt - 0.03 and top < -40.0
+		out["%.2f" % hgt] = {"on_top": up, "y": snappedf(top + 50.0, 0.01), "hops": g.dog.kerb_hops - h0, "end": Item._v(g.dog.global_position + Vector3(0, 50, 0))}
+		ok = ok and (up if hgt < 0.3 else not up)
+		root.queue_free()
+		await frames(2)
+	out["pass"] = ok
+	return out
+

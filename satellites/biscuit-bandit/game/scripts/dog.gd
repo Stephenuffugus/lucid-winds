@@ -156,6 +156,38 @@ static func project(cam: Camera3D, vp: Vector2, p: Vector3) -> Vector2:
 		ty = t * vp.y / vp.x
 	return Vector2((l.x / (z * tx) * 0.5 + 0.5) * vp.x, (0.5 - l.y / (z * ty) * 0.5) * vp.y)
 
+## A kerb-high step (up to KERB_H) in the way: a small automatic hop up it, so
+## kerbs need not be slopes (canon: auto-hop under 0.35 m). Only when the face
+## the dog runs into is steep and faces it, there is head room, and the top is
+## clear 0.15 m on: a wall or a sofa is not a step.
+const KERB_H := 0.22
+var kerb_hops := 0
+func _kerb_hop(hv: Vector3) -> void:
+	var fwd := Vector3(hv.x, 0, hv.z)
+	if fwd.length() < 0.2:
+		return
+	fwd = fwd.normalized()
+	var n := get_wall_normal()
+	if Vector3(n.x, 0, n.z).normalized().dot(fwd) > -0.5:
+		return
+	# a real step top just ahead: a ray down from above it finds a flat face
+	# between 5 cm and KERB_H above the paws
+	var from := global_position + fwd * 0.5 + Vector3(0, KERB_H + 0.1, 0)
+	var q := PhysicsRayQueryParameters3D.create(from, from - Vector3(0, KERB_H + 0.1, 0), Mk.L_WORLD, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty() or (hit["normal"] as Vector3).y < 0.85:
+		return
+	var rise: float = (hit["position"] as Vector3).y - global_position.y
+	if rise < 0.05 or rise > KERB_H:
+		return
+	var lift := Vector3(0, rise + 0.03, 0)
+	if test_move(global_transform, lift):
+		return
+	if test_move(global_transform.translated(lift), fwd * 0.15):
+		return
+	velocity.y = sqrt(2.0 * GRAVITY * (rise + 0.08))
+	kerb_hops += 1
+
 func forward() -> Vector3:
 	return Vector3(-sin(heading), 0, -cos(heading))
 
@@ -271,6 +303,8 @@ func _physics_process(dt: float) -> void:
 	velocity = Vector3(hv.x, vy, hv.z)
 	rotation.y = heading
 	move_and_slide()
+	if is_on_floor() and is_on_wall() and speed > 0.4 and not heavy:
+		_kerb_hop(hv)
 	var real := Vector2(velocity.x, velocity.z).length()
 	ground_speed = real
 	# a blocked dog does not keep a big commanded speed
