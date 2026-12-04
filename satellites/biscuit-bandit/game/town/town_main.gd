@@ -387,6 +387,17 @@ func _strays() -> void:
 			remove_carry(c)
 
 func _make_person(sp: Dictionary) -> void:
+	# a person is built in one go: timed as a build slice like the stream's (the crossing timer)
+	var t0 := Time.get_ticks_usec()
+	var c0 := TownStream.cpu_ns() if stream.log_slices else 0
+	_make_person_now(sp)
+	stream.spent_us += Time.get_ticks_usec() - t0     # this frame's building budget is spent on the person
+	if stream.log_slices:
+		stream.slice_us.append(Time.get_ticks_usec() - t0)
+		stream.slice_cpu.append((TownStream.cpu_ns() - c0) / 1000)
+		stream.slice_tag.append("person " + str(sp.role))
+
+func _make_person_now(sp: Dictionary) -> void:
 	var route := []
 	for k in (sp.route as Array).size():
 		var nm := "%s_%d" % [sp.id, k]

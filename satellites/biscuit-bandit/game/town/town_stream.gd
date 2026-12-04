@@ -48,6 +48,7 @@ const LETGO := 0.6               # of the funnel's length, toward the section ah
 ## no crossing frame is longer than an ordinary frame. The section ahead is still
 ## ready within about 5 m of the mouth at a sprint (natively).
 var fun_budget_us := 700
+var spent_us := 0                # building already done this frame outside the stream (a person), taken off the budget
 var here := -1                   # the section the dog stands in, -1 in a funnel
 var fun := -1                    # the funnel the dog is in
 var fun_s := 0.0                 # metres along it from the north mouth
@@ -177,6 +178,13 @@ func update(p: Vector3) -> int:
 			slice_cpu.append(-1)
 			slice_tag.append("plan")
 	_show_sections()
+	# what else was built this frame (a person) comes out of the budget; a frame that is already spent builds nothing more
+	var cap := (fun_budget_us if fun >= 0 else budget_us) - spent_us
+	spent_us = 0
+	if cap <= 0:
+		work_us = Time.get_ticks_usec() - t0
+		frame_us.append(work_us)
+		return work_us
 	while not jobs.is_empty() or not drop_q.is_empty():
 		if not drop_q.is_empty():
 			# letting go: one block a step (its reactions, then its shapes)
@@ -192,7 +200,7 @@ func update(p: Vector3) -> int:
 				slice_us.append(dus)
 				slice_cpu.append((cpu_ns() - c0) / 1000)
 				slice_tag.append("drop " + str(db.kind))
-			if Time.get_ticks_usec() - t0 >= (fun_budget_us if fun >= 0 else budget_us):
+			if Time.get_ticks_usec() - t0 >= cap:
 				break
 			continue
 		var jb: Dictionary = jobs[0]
@@ -222,7 +230,7 @@ func update(p: Vector3) -> int:
 			step_max[tag] = step_us
 		if step_us > 30000 and slow.size() < 24:
 			slow.append([tag, jb.b.kind if jb.has("b") else "", jb.k, step_us / 1000])
-		if Time.get_ticks_usec() - t0 >= (fun_budget_us if fun >= 0 else budget_us):
+		if Time.get_ticks_usec() - t0 >= cap:
 			break
 	work_us = Time.get_ticks_usec() - t0
 	frame_us.append(work_us)
