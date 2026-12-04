@@ -4,9 +4,11 @@ extends Node3D
 ## the body contract through set_channels() every frame, then calls animate().
 ## A missing channel falls back to the old pleased-only behaviour.
 ##
-## Built as ONE skinned mesh on a Skeleton3D: every shape is rigidly bound to
-## one bone, one material with vertex colours. The whole dog is 1 draw call
-## (2 with its shadow) whatever the number of moving parts.
+## Built as ONE skinned mesh: every shape is rigidly bound to one bone, one
+## material with vertex colours. The whole dog is 1 draw call (2 with its
+## shadow) whatever the number of moving parts. The bones are a skeleton in
+## the RenderingServer, set directly each frame from the pose tree (a Skeleton3D
+## node drew only the rest pose in the web build, 4 Dec).
 ## Local -Z is forward. Withers 0.50 m, nose to tail base 0.80 m (canon C§2.1).
 ##
 ## The look (candidate A, "painted"): wiry ginger coat, pale chest and muzzle,
@@ -59,8 +61,17 @@ var hips: Array[Node3D] = []
 var knees: Array[Node3D] = []
 var tail: Array[Node3D] = []
 var _proxy: Array = []           # [node, bone index]
-var skel: Skeleton3D
 var mesh_inst: MeshInstance3D
+var _parent: Array[int] = []
+var _rest_inv: Array[Transform3D] = []
+var _bone_local := {}            # bone index -> local Transform3D (bones with no pose node)
+var _G: Array[Transform3D] = []
+var _rs_skel := RID()
+## false: one mesh per moving part instead of one skinned mesh (about 28 draw
+## calls, no skinning). Set before the dog is made (main.gd: ?pivots=1).
+static var use_skin := true
+var _fb_nodes := {}              # bone -> Node3D (pivot meshes only)
+var _mat: StandardMaterial3D
 var B := {}                      # bone name -> index
 var _rest_pos: Array[Vector3] = []
 var ch := {}                     # the channels of this frame
@@ -97,18 +108,16 @@ var _I := PackedInt32Array()
 var _rest_global := {}
 
 func _bone(nm: String, parent: String, pos: Vector3) -> void:
-	var i := skel.get_bone_count()
-	skel.add_bone(nm)
-	if parent != "":
-		skel.set_bone_parent(i, B[parent])
-	skel.set_bone_rest(i, Transform3D(Basis(), pos))
-	skel.set_bone_pose_position(i, pos)
+	var i := _parent.size()
+	_parent.append(B[parent] if parent != "" else -1)
 	B[nm] = i
 	_rest_pos.append(pos)
 	var g := Transform3D(Basis(), pos)
 	if parent != "":
 		g = _rest_global[parent] * g
 	_rest_global[nm] = g
+	_rest_inv.append(g.affine_inverse())
+	_G.append(g)
 
 func _add(bone: String, m: PrimitiveMesh, local: Transform3D, col: Color) -> void:
 	var arr := m.get_mesh_arrays()
@@ -150,9 +159,6 @@ func _box(bone: String, size: Vector3, pos: Vector3, col: Color, rot := Vector3.
 	_add(bone, b, Transform3D(Basis.from_euler(rot), pos), col)
 
 func _ready() -> void:
-	skel = Skeleton3D.new()
-	skel.name = "Skeleton"
-	add_child(skel)
 	# bones (positions in the parent bone's frame; every rest rotation is identity)
 	_bone("root", "", Vector3.ZERO)
 	_bone("neck", "root", Vector3(0, 0.47, -0.2))
@@ -190,15 +196,23 @@ func _ready() -> void:
 	m.vertex_color_is_srgb = true
 	m.roughness = 0.9
 	am.surface_set_material(0, m)
+	_mat = m
+	if not use_skin:
+		_make_pose_tree()
+		_build_pivot_meshes()
+		return
 	mesh_inst = MeshInstance3D.new()
 	mesh_inst.name = "DogMesh"
 	mesh_inst.mesh = am
-	skel.add_child(mesh_inst)      # skeleton path ".." by default
-	# bind every bone to its rest explicitly (not left to the automatic skin)
-	var skin := Skin.new()
-	for nm in B:
-		skin.add_bind(B[nm], (_rest_global[nm] as Transform3D).affine_inverse())
-	mesh_inst.skin = skin
+	mesh_inst.skeleton = NodePath("")
+	mesh_inst.custom_aabb = AABB(Vector3(-0.7, -0.3, -0.9), Vector3(1.4, 1.5, 1.9))
+	add_child(mesh_inst)
+	_rs_skel = RenderingServer.skeleton_create()
+	RenderingServer.skeleton_allocate_data(_rs_skel, _parent.size())
+	RenderingServer.instance_attach_skeleton(mesh_inst.get_instance(), _rs_skel)
+	_make_pose_tree()
+
+func _make_pose_tree() -> void:
 	# the pose tree (same names and places as the old body of shapes)
 	model = _pnode(self, "Model", "root")
 	head = _pnode(model, "Head", "head")
@@ -218,6 +232,42 @@ func _ready() -> void:
 		par = tail[i]
 	process_priority = 100           # copy to the bones after everyone has posed
 
+## The fallback body: every bone's shapes as their own mesh under a node.
+func _build_pivot_meshes() -> void:
+	for e in _proxy:
+		_pnodes[e[1]] = e[0]
+	var per := {}
+	for t in range(0, _I.size(), 3):
+		var b: int = _BI[_I[t] * 4]
+		if not per.has(b):
+			per[b] = []
+		per[b].append(t)
+	for b in per:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var inv: Transform3D = _rest_inv[b]
+		for t in per[b]:
+			for k in 3:
+				var v: int = _I[t + k]
+				st.set_color(_C[v])
+				st.set_normal((inv.basis * _N[v]).normalized())
+				st.add_vertex(inv * _V[v])
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = _mat
+		_node_for_bone(b).add_child(mi)
+
+func _node_for_bone(b: int) -> Node3D:
+	if _pnodes.has(b):
+		return _pnodes[b]
+	if _fb_nodes.has(b):
+		return _fb_nodes[b]
+	var n := Node3D.new()
+	n.position = _rest_pos[b]
+	_node_for_bone(_parent[b]).add_child(n)
+	_fb_nodes[b] = n
+	return n
+
 func _pnode(parent: Node3D, nm: String, bone: String) -> Node3D:
 	var n := Node3D.new()
 	n.name = nm
@@ -226,16 +276,37 @@ func _pnode(parent: Node3D, nm: String, bone: String) -> Node3D:
 	_proxy.append([n, B[bone]])
 	return n
 
-## The bones follow the pose tree (cheap: 21 bones).
+## The bones follow the pose tree: each bone's pose in the body's frame, times
+## its rest inverse, straight to the RenderingServer skeleton (28 bones).
 func _copy_to_bones() -> void:
-	for e in _proxy:
-		var n: Node3D = e[0]
-		skel.set_bone_pose_position(e[1], n.position)
-		skel.set_bone_pose_rotation(e[1], n.quaternion)
-		skel.set_bone_pose_scale(e[1], n.scale)
+	if _pnodes.is_empty():
+		for e in _proxy:
+			_pnodes[e[1]] = e[0]
+	var inv := global_transform.affine_inverse()
+	for i in _parent.size():
+		var g: Transform3D
+		if _pnodes.has(i):
+			g = inv * (_pnodes[i] as Node3D).global_transform
+		else:
+			var loc: Transform3D = _bone_local.get(i, Transform3D(Basis(), _rest_pos[i]))
+			g = (_G[_parent[i]] * loc) if _parent[i] >= 0 else loc
+		_G[i] = g
+		if _fb_nodes.has(i):
+			(_fb_nodes[i] as Node3D).transform = _bone_local.get(i, Transform3D(Basis(), _rest_pos[i]))
+		if _rs_skel.is_valid():
+			RenderingServer.skeleton_bone_set_transform(_rs_skel, i, g * _rest_inv[i])
 
 func _process(_dt: float) -> void:
 	_copy_to_bones()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _rs_skel.is_valid():
+		RenderingServer.free_rid(_rs_skel)
+		_rs_skel = RID()
+
+## A bone's pose in the body's frame, as last sent (tests and pictures).
+func bone_pose(nm: String) -> Transform3D:
+	return _G[B[nm]]
 
 func _build_shapes() -> void:
 	# torso: slim, deep chest, wiry saddle tufts along the back
@@ -325,9 +396,7 @@ func _pose(nm: String, rot: Vector3, off := Vector3.ZERO, scl := Vector3.ONE) ->
 		n.rotation = rot
 		n.scale = scl
 		return
-	skel.set_bone_pose_position(i, _rest_pos[i] + off)
-	skel.set_bone_pose_rotation(i, Quaternion.from_euler(rot))
-	skel.set_bone_pose_scale(i, scl)
+	_bone_local[i] = Transform3D(Basis.from_euler(rot) * Basis.from_scale(scl), _rest_pos[i] + off)
 
 ## speed: real ground speed m/s. pleased: 0..1. sitting, airborne, guilty.
 func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: bool, guilty: bool) -> void:

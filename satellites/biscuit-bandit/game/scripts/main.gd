@@ -34,6 +34,9 @@ func _ready() -> void:
 		test_mode = str(q).find("test=1") >= 0
 		# a slow software-drawn test browser: let physics catch up more per frame
 		# (game rules are unchanged: physics stays a fixed 60 steps a second)
+		# ?pivots=1: the dog of shapes as one mesh per moving part (no skinning)
+		if str(q).find("pivots=1") >= 0:
+			preload("res://scripts/dog_body.gd").use_skin = false
 		var m := RegEx.create_from_string("catchup=(\\d+)").search(str(q))
 		if m:
 			Engine.max_physics_steps_per_frame = clampi(int(m.get_string(1)), 1, 30)
