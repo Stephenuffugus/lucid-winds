@@ -235,6 +235,11 @@ fine_row 12 draw calls spare. What is wrong in the pictures:
    flat garden walls fill the foreground of the view north.
 
 ### The sheet (opened): `sheets/funnel.png` (12 views, 844 x 390, the player's camera) and `sheets/town-intricate.png`
+(Refreshed at 20:46 with three shots of the final build: 2 the passage with its puddle, 8 the gap's hole
+with its cat from the shops' pavement, 9 the north street with a train going over the arches, 12 along
+the line from its west end. Panels 5, 8, 9 and 12 show the paw prints on their soft shadows; the
+others still show the old dark bar. In 12 a strip of grass runs along the bottom of the frame: the
+camera sits low there at the west end.)
 Shot on the builds named in the labels (the funnels' geometry is the same from 74a768d20 on; 1, 2, 4, 5,
 8, 9 and 12 on d131410a4). **Can the player tell where the ways through are, without a sign?** The arch:
 yes. Every north-south street that meets the line ends in a run of arches, and the one at the end of the
