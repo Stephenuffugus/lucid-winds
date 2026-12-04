@@ -50,7 +50,7 @@ export function parcelStep(S) {
     // dormant tokens and arrivals past the caps wait for dusk, then come back by the same rule
     if (t.owner.dusk && S.tick >= PHASE.visit) { keep.push(id); continue; }
     // and only while the plain holds fewer than 64 active Things (handoff 4.10): the rest wait for the next dusk (M4)
-    if (t.owner.dusk) { if (act < 0) { act = activeCount(S); if (cap) body = bodyCount(S); } if (act >= MAX_THINGS || (cap && body >= cap)) { keep.push(id); continue; } }
+    if (t.owner.dusk) { if (act < 0) { act = activeCount(S); if (cap) body = bodyCount(S); } if (cap ? body >= cap : act >= MAX_THINGS) { keep.push(id); continue; } }
     const cell = findCell(S, t.owner.at);
     if (cell >= 0) { if (t.owner.dusk) { act++; body++; } restAt(S, t, cell, true); S.events.push({ t: 'unparcel', id, cell }); } else keep.push(id);
   }

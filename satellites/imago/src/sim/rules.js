@@ -67,7 +67,7 @@ export const LANDLORD_NIGHT = 7;
 // test plays exactly as before. Only a tool or a test turns one on, with setSwitches({ ECHO_MELT: true }) or switchesFrom('A,D');
 // the page never does. Each rule reads its switch once, outside any loop over every cell.
 export let ECHO_MELT = false;      // A: an echo nothing picked up all night (no visitor hit, never changed, no player touch) melts back into the sky at dawn
-export let BODY_CAP = 0;           // B: 0 = off; at most this many bodies (everything but ground fixtures) on the plain; the rest wait as dusk parcels
+export let BODY_CAP = 0;           // B: 0 = off; the cap counts bodies only (not ground fixtures), at most this many instead of 64; the rest wait as dusk parcels
 export let DAWN_PACK = false;      // C: at dawn every permanent fixture the player did not touch all night is packed into a token (S.packed)
 export let VISITOR_EXTRA = 0;      // D: 0 = off; on night n a visitor carries (n - 1) times this many more Things, from its own stack's pattern
 export let SACK_READY = 0;         // E: 0 = off; after a throw from the sack, the sack is ready again only this many ticks later

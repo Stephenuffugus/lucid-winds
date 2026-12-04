@@ -67,17 +67,17 @@ t('A ECHO_MELT off: the same night melts nothing; the late untouched potato roll
   ok(byOf[1001].touched === undefined && byOf[1003].touched === undefined, 'nothing is marked with the switch off');
 });
 
-// B. 39 bodies and 10 Previous Versions (ground) on the plain: 49 active, far under 64.
+// B. 40 Previous Versions in the ground (cells 0 to 39) and 39 bodies resting on top (cells 0 to 38): 79 active, past the 64.
 function capScene(on) {
   setSwitches(on ? { BODY_CAP: 40 } : {});
   const S = quiet();
+  for (let i = 0; i < 40; i++) { const b = put(S, 'Bone', i % 7, Math.trunc(i / 7)); ok(makeFixture(S, b, BECOME.Bone.Time, 'Time'), 'a Previous Version'); }
   for (let i = 0; i < 39; i++) put(S, 'Tuber', i % 7, Math.trunc(i / 7));
-  for (let i = 39; i < 49; i++) { const b = put(S, 'Bone', i % 7, Math.trunc(i / 7)); ok(makeFixture(S, b, BECOME.Bone.Time, 'Time'), 'a Previous Version'); }
   return S;
 }
-t('B BODY_CAP 40 on: ground fixtures do not count; the 40th body rests, the 41st and a thrown potato wait as dusk parcels and stay waiting', () => {
+t('B BODY_CAP 40 on: the ground does not count, not even past 64; the 40th body rests, the 41st and a thrown potato wait as dusk parcels and stay waiting', () => {
   const S = capScene(true);
-  eq([activeCount(S), bodyCount(S)], [49, 39]);
+  eq([activeCount(S), bodyCount(S)], [79, 39]);
   const out = { owner: { k: 'guest' } }; // arriving from off the plain, as a guest walking back does (a fresh Thing owned by the world counts itself)
   const a = newThing(S, 'Fish', out); ok(arrive(S, a, cellOf(1, 7)) >= 0, 'the 40th body rests');
   const b = newThing(S, 'Fish', out); eq(arrive(S, b, cellOf(2, 7)), -1, 'the 41st waits');
@@ -86,13 +86,13 @@ t('B BODY_CAP 40 on: ground fixtures do not count; the 40th body rests, the 41st
   play(S, 40);
   const pot = S.things[S.thingIds[S.thingIds.length - 1]];
   eq(pot.owner.k, 'parcel', 'the thrown potato did its impact and waits'); ok(pot.owner.dusk, 'until dusk');
-  eq(S.parcels.length, 2, 'the two wait in S.parcels (the count a view shows)'); eq(bodyCount(S), 40); ok(activeCount(S) < 64);
+  eq(S.parcels.length, 2, 'the two wait in S.parcels (the count a view shows)'); eq(bodyCount(S), 40);
 });
-t('B BODY_CAP off: the same plain takes both Fish and the potato', () => {
+t('B BODY_CAP off: the same plain is past the 64, so the Fish and the potato all wait', () => {
   const S = capScene(false);
-  ok(arrive(S, newThing(S, 'Fish', { owner: { k: 'guest' } }), cellOf(1, 7)) >= 0 && arrive(S, newThing(S, 'Fish', { owner: { k: 'guest' } }), cellOf(2, 7)) >= 0);
+  eq(arrive(S, newThing(S, 'Fish', { owner: { k: 'guest' } }), cellOf(1, 7)), -1);
   apply(S, { k: 'throw', from: 'sack', cell: cellOf(6, 7) }); play(S, 40);
-  eq(S.parcels.length, 0);
+  eq(S.parcels.length, 2);
 });
 
 // C. Two Trees and a Previous Version; the player throws at one Tree.

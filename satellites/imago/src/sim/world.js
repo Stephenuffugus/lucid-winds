@@ -90,9 +90,10 @@ export function bodyCount(S) {
   return n;
 }
 // The cap (handoff 4.10): true when one more Thing may not rest on the plain. `self` = 1 when the one asking is already counted
-// (a landing flight). 64 active Things, and with lever B on also BODY_CAP bodies (read once here; off, it is the old test exactly).
+// (a landing flight). Off: 64 active Things, the old test exactly. Lever B on: BODY_CAP bodies INSTEAD, the ground not counted
+// (the director's trial of 2 Dec left the ground out and the bodies went to 64; this leaves it out and holds the bodies at 40).
 export function capFull(S, self = 0) {
-  if (activeCount(S) - self >= MAX_THINGS) return true;
-  return BODY_CAP > 0 && bodyCount(S) - self >= BODY_CAP;
+  if (BODY_CAP > 0) return bodyCount(S) - self >= BODY_CAP;
+  return activeCount(S) - self >= MAX_THINGS;
 }
 export function liveVisitors(S) { return S.visitorIds.filter((id) => S.visitors[id].state === 'walk'); }
