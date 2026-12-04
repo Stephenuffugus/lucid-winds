@@ -74,17 +74,18 @@ street at second one 87 -> 49 draw calls, 48,100 triangles; the garden 94 -> 46,
 dog: 1 draw call (+1 shadow), 8,910 triangles. The controls and the goal tracker: 2 draw calls
 (49 before: the brief's "about 37" was the buttons alone).
 
-**What I saw wrong in my sheets** (`sheets/dog-hug.png`, `sheets/dog-on-screen.png`, opened):
-1. Would a seven-year-old hug it? From the front and caught (big dark eyes, round head, the
-   fluffy chest), I think yes now; from behind and from the side, not yet: the legs read as
-   jointed tubes (shoulder, knee and paw show as separate rounds), the body from the side is
-   still a long barrel, and the fur locks read as a pattern of scales on the chest rather than
-   fluff. The muzzle is a large pale ball.
-2. The alert ear, half lifted, still shows its pink lining square to the camera: it reads as
-   an ear, no longer a horn, but it is the loudest thing in the curious picture.
-3. The zoomies lean is clear in the rule test (0.5 rad) but mild in a still picture.
-4. The dog's colour reads darker brown in the street's shade (the painted dog's problem too).
-5. Over a white road line the Jump button's ring is still faint (the icon and label read).
+**What I saw wrong in my sheets** (`sheets/dog-hug.png`, `sheets/dog-on-screen.png`, final
+shots 15:35, opened):
+1. Would a seven-year-old hug it? From the front and caught, I think yes now: big round dark
+   eyes with catch-lights, a round head, a small nose, a fluffy pale chest. From behind and from
+   the side, not quite: the legs still read as smooth tubes (no knee knobs any more), the body
+   from the side is still a long barrel, the muzzle is a large pale ball.
+2. The alert ear, half lifted, shows its pink lining square to the camera: an ear now, not a
+   horn, but it is the loudest thing in the curious picture.
+3. The chest fur still has a faint pattern of scales close up.
+4. In the street's shade the coat reads darker brown; in the garden's sun it is bright orange.
+5. Over a white road line the Jump button's ring is faint (its icon and label read).
+6. Mid-skid, the test camera sits against the sofa (a blue corner in the picture): framing only.
 
 **Decisions made alone:** the canon camera numbers give way to the dog's share of the screen;
 the dog's head bone and mouth socket stay where they were (carrying rules, the garden's poses);
