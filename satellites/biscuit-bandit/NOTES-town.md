@@ -402,6 +402,11 @@ interface the dog and the camera ask for; none of the street block is built), th
 `r_bin.gd` bins, `street_ui.gd` (controls + HUD), `street_sfx.gd`.
 
 ## Asked of the dog lane
+0. (Evening) **The dog's 35 parts are the biggest single cost in every town view** (35 of 150 draw
+   calls): merged into a few they would give back about 30 draw calls, more than the whole sample
+   block's animals cost. The town calls `dog.set_mood("curious")` when a funnel holds her short of its
+   mouth (guarded with `has_method`), and scales `dog.body` from outside while she squeezes under the
+   boards of the gap (whatever scale the body has is kept and given back).
 1. `follow_cam.gd` sets `far = 40` in `_ready()`; the town sets 700 after adding it.
 2. The camera still asks the room for a table (`TABLE_CENTER` ...); the town answers with the street's dummy.
 3. The dog costs about 35 draw calls in every view (the street lane measured it); in a town that
