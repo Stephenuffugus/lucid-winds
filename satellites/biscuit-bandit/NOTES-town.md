@@ -1,6 +1,6 @@
 # NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts; then: the funnel)
 
-**State, 4 Dec 2026 evening (brief 66, PROVE THE FUNNEL), being written:** the town is two SECTIONS
+**State, 4 Dec 2026 evening (brief 66, PROVE THE FUNNEL), 19:30 UTC:** the town is two SECTIONS
 closed by a brick railway viaduct, with two FUNNELS through it (the arches passage; the gap under a
 lock-up's boards, dog only). Only the dog's section is built; the other is skyline. Timer, budget,
 sheet and the sample block below in "Evening". Town rules 26/26, street 15/15.
@@ -174,6 +174,12 @@ out into a whole block, never two sections outside. Page frames in the funnel: w
 on cdb2b3062 was 917 ms). The longest slice on the page: 241 ms. So through the gap the bar holds on
 the page against the same page's own frames; the funnel's frames are steadier-longer (median 583
 against 367 ms) because the page builds a slice in each of them.
+**Once through the arch on the page, build 71f0cc94f:** it completed too: the section ahead ready
+15.9 m in (the page builds about one slice a frame and its slices were up to 0.93 s), let go at once,
+63 page frames in the funnel, stepped out into a whole block, never two sections outside. But **the
+frame bar fails here on the page**: the worst frame in the funnel was 1,200 ms (median 717) against
+933 ms (median 500) on the same page before the funnel: about 270 ms over. The gap's page run held the
+bar, the arch's did not; both hold it natively.
 What was done for slow devices since (71f0cc94f): the section ahead counts as ready when the blocks
 within 40 m of its mouth (the two that flank the street she steps into) are whole, and they are built
 first; the rest of its ring streams in as she walks on. At 10 times slower building the arch now takes
@@ -203,6 +209,20 @@ Cost: the small things are ONE mesh of their own (8,912 triangles, no sun shadow
 **The far land**: the hills were fogged domes that read as snow; now each is a low dome cut into fields
 (greens, wheat, ploughed brown, a facet each), darker on top, the haze painted in a quarter toward the
 sky's blue-grey and the fog left off (one mesh, its own material).
+
+### Step 5 is ON (989aa93ab), and what is wrong in its pictures (opened)
+Turned on once steps 1 to 4 were measured and committed (the page result for the arch above came in
+after). Counters in its busiest views (844 x 390, painted by the page): fine_door 131 calls / 48,168
+triangles, fine_row 138 / 49,582, fine_south 102 / 39,192, fine_hills 91 / 35,484. Under budget; at
+fine_row 12 draw calls spare. What is wrong in the pictures:
+1. The north terrace's fronts face north and sit in shade: the house colours go muddy (olive, slate).
+2. The south terrace in full sun: the pastel walls and a flat yellow door glare (the shared DOORS yellow).
+3. The steps, the milk bottles and the boot scrapers are too small to read from the camera at 5 m; the
+   window boxes, door frames, numbers and drainpipes do read; the sleeping cat on the sill reads as a
+   ginger lump; the old dog on the step reads as a brown smudge.
+4. Along the terrace (fine_row) the left of the frame is empty road and grass up to the hills.
+5. The far land reads as green land (no white), but its field patchwork is faint from the ground and big
+   flat garden walls fill the foreground of the view north.
 
 ### Decisions made alone (evening)
 1. **The closed line is a railway viaduct**, not a terrace, a wall, a hedge or the river: it is the one
