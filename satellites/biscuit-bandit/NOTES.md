@@ -27,7 +27,11 @@ middle up to 0.77 m past where she stood, and only where her whole body fits (ca
 be backed by a wall closer than 0.4 m). Down is walking off or a plain jump. Paws up wants a top
 0.5 to 0.95 m over her paws with the food within 0.34 m of its edge and room for her to stand 0.42 m
 from the edge; food lying on such a top is never taken by a stretch from the floor any more (a
-thing hanging off the edge with nothing under it, like the sausages, still is).
+thing hanging off the edge with nothing under it, like the sausages, still is). What she takes
+is an `Item` in `dog.items` (`can_grab()`, `grab_point()`): a plate's lunch can be an `Item` of
+kind "bun" set up at the plate (`it.setup("bun", xf, xf)`, `dog.items.append(it)`), as the
+`paws_up` rule test and the `bun` debug command do. All the verbs' rays use the dog's own
+collision mask, so furniture on the camera-skip layer counts as a top or an edge.
 
 **Asked of the HERO lane (the painted body):** show `paws_up` and `paws_h`, `bow`, `hello` and
 `sneak` when you can; until then those verbs work in the brain and the painted dog simply stands.
