@@ -80,6 +80,15 @@ func hear_person(pos: Vector3, text := "") -> void:
 func on_bark_answered() -> void:
 	mood.on_bark_answered()
 
+## A scene sets this (0 to 1) while the dog digs; it goes to the body as the
+## channel "dig" (head down, front paws scraping, the rear up). Added 4 Dec.
+var dig := 0.0
+
+## The whole-body shake as a real pose (after being caught, out of a puddle):
+## the shake channel for this many seconds.
+func shake_off(seconds := 0.8) -> void:
+	mood.shake_t = maxf(mood.shake_t, seconds)
+
 func still_time() -> float:
 	return mood.still_t
 var proxy_cs: CollisionShape3D
@@ -369,6 +378,9 @@ func _feel(dt: float) -> void:
 	}
 	_feel_ctx = {}
 	channels = mood.tick(dt, ctx)
+	if dig > 0.0:
+		channels = channels.duplicate()
+		channels["dig"] = dig
 	if not test_channels.is_empty():
 		channels = channels.duplicate()
 		for k in test_channels:

@@ -603,6 +603,7 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	var lie := _c("lie")
 	var scratch := _c("scratch")
 	var shake := _c("shake")
+	var dig := clampf(_c("dig"), 0.0, 1.0)
 	var skid := _c("skid")
 	var roll := _c("roll")
 	var pant := _c("pant")
@@ -697,6 +698,15 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		# a skid: legs braced wide toward the slide, the hind ones most
 		if skid != 0.0:
 			hip_z += -skid * 0.6 * (1.0 if i >= 2 else 0.4)
+		# digging: the front paws scrape fast in turn, the hind legs brace back
+		if dig > 0.0:
+			if i < 2:
+				var dp := t * TAU * 4.5 + i * PI
+				hip_a = lerpf(hip_a, 0.55 + sin(dp) * 0.6, dig)
+				knee_a = lerpf(knee_a, -1.0 - cos(dp) * 0.55, dig)
+			else:
+				hip_a = lerpf(hip_a, -0.3, dig)
+				knee_a = lerpf(knee_a, 0.35, dig)
 		# the zoomies' tuck: hind legs come forward under the body
 		if tuck > 0.0 and i >= 2:
 			hip_a -= 0.35 * tuck
@@ -722,10 +732,12 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	var breathe := sin(t * TAU * (0.35 if lie > 0.8 else 0.0)) * 0.006 * lie
 	# the back end swings wide in a skid (about 50 degrees) and the body leans
 	var ry := skid * 0.88 + swing
-	var rz := roll * 1.35 + sin(t * TAU * 9.0) * 0.12 * shake + lean + skid * 0.28
+	var rz := roll * 1.35 + sin(t * TAU * 7.0) * 0.3 * shake + lean + skid * 0.28
 	var root_pos := Vector3(0.26 * sin(ry), bob + bark_k * 0.018 - sit_e * 0.075 - guilty_w * 0.06 - squash * 0.04 - lie * 0.2 + breathe + roll * 0.04, 0)
 	root_pos.x += roll * 0.32
-	var root_rot := Vector3(pitch + sit_e * 0.42 - guilty_w * 0.06 - lie * 0.06 + tuck * 0.12, ry, rz)
+	# digging: nose down, the rear up
+	root_pos.y += dig * 0.03
+	var root_rot := Vector3(pitch + sit_e * 0.42 - guilty_w * 0.06 - lie * 0.06 + tuck * 0.12 - dig * 0.2, ry, rz)
 	_pose("root", root_rot, root_pos, Vector3(1.0 + squash * 0.08, 1.0 - squash * 0.12, 1.0))
 	# head: bark lift, carry weight, guilt, the look, the tilt, the shake
 	var want_y := 0.0
@@ -752,7 +764,8 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	# under the platter the head tips back
 	var hx := bark_k * 0.28 - guilty_w * 0.32 + heavy * 0.34 - sit_e * 0.3 + head_extra.x + look_p - lie * 0.25
 	var hy := head_extra.y + look_y + sin(t * 0.7) * 0.05 * (1.0 - moving) * (0.0 if lp is Vector3 else 1.0)
-	var hz := head_extra.z + tilt + sin(t * TAU * 11.0) * 0.45 * shake
+	var hz := head_extra.z + tilt + sin(t * TAU * 7.0 + 0.9) * 0.6 * shake
+	hx -= dig * 0.6
 	if scratch > 0.0:
 		hz += 0.35 * scratch
 		hy += 0.25 * scratch
@@ -821,6 +834,8 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool) -> voi
 			yy += (cos(a) * (0.9 if i == 0 else 0.3)) * spin
 		# lying down, the tail wraps round beside the body
 		yy += 0.32 * _c("lie")
+		# the shake runs on down the tail, a beat behind the body
+		yy += sin(t * TAU * 7.0 - 1.2 - i * 0.5) * 0.5 * _c("shake")
 		# a scruffy tail is a little floppy at the tip
 		if i >= 3:
 			xx += 0.05 * (1.0 - stiff)

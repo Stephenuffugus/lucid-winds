@@ -22,7 +22,7 @@ func _ready() -> void:
 	var cases := ["speeds", "one_mouth", "loaf_gap_blocked", "loaf_gap_turned", "empty_gap", "platter_gap", "sausages_dangle",
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
-		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop"]
+		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -61,6 +61,7 @@ func _ready() -> void:
 			"dog_share": r = await case_dog_share()
 			"controls_clear": r = await case_controls_clear()
 			"kerb_hop": r = await case_kerb_hop()
+			"dig_shake": r = await case_dig_shake()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -1124,3 +1125,38 @@ func case_kerb_hop() -> Dictionary:
 	out["pass"] = ok
 	return out
 
+## The street lane's asks: digging (dog.dig, the channel "dig") puts the nose
+## down and scrapes the front paws in turn; dog.shake_off() shakes the whole
+## body, a wave from the head to the tail, then stops by itself.
+func case_dig_shake() -> Dictionary:
+	await place(Vector3(-2.4, 0.02, -0.4), -PI * 0.5)
+	await frames(20)
+	var has_pose: bool = g.dog.body.has_method("bone_pose")
+	g.dog.dig = 1.0
+	var head_min := 9.0
+	var hip_lo := 9.0
+	var hip_hi := -9.0
+	for i in 60:
+		await frames(1)
+		if has_pose:
+			head_min = minf(head_min, g.dog.body.bone_pose("head").basis.get_euler().x)
+			var e: float = g.dog.body.hips[0].rotation.x
+			hip_lo = minf(hip_lo, e)
+			hip_hi = maxf(hip_hi, e)
+	var sent: bool = float(g.dog.channels.get("dig", 0.0)) > 0.9
+	g.dog.dig = 0.0
+	await frames(30)
+	g.dog.shake_off(0.8)
+	var roll_max := 0.0
+	var shook := 0
+	for i in 70:
+		await frames(1)
+		if float(g.dog.channels.get("shake", 0.0)) > 0.5:
+			shook += 1
+		if has_pose:
+			roll_max = maxf(roll_max, absf(g.dog.body.bone_pose("root").basis.get_euler().z))
+	var after: float = float(g.dog.channels.get("shake", 0.0))
+	var ok: bool = sent and shook >= 40 and shook <= 55 and after == 0.0
+	if has_pose:
+		ok = ok and head_min < -0.4 and hip_hi - hip_lo > 0.8 and roll_max > 0.2
+	return {"pass": ok, "dig_sent": sent, "head_pitch": snappedf(head_min, 0.01), "paw_swing": snappedf(hip_hi - hip_lo, 0.01), "shake_frames": shook, "roll_max": snappedf(roll_max, 0.01), "shake_after": after}
