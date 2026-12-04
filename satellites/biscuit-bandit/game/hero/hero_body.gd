@@ -24,6 +24,19 @@ var mouth_rest := Vector3(0.0, 0.5, -0.46)
 func _init() -> void:
 	self_run = false
 
+## Put this body on a dog (scripts/dog.gd) from outside, as the body contract says. The old body is
+## renamed first so the new one can take the name "Body" while the old one waits to be freed.
+static func wear(dog: Node) -> Node3D:
+	var b: Node3D = load("res://hero/hero_body.gd").new()
+	var old: Node = dog.get("body")
+	if old:
+		old.name = "OldBody"
+		old.queue_free()
+	b.name = "Body"
+	dog.add_child(b)
+	dog.set("body", b)
+	return b
+
 func _ready() -> void:
 	super._ready()
 	if not ready_ok:

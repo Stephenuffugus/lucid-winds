@@ -16,6 +16,39 @@ which turned the head the wrong way (about 48 deg to its left instead of straigh
 ## Shared changes (for the morning merge)
 - None this shift. (Last night's, below, are already in the dog lane's head.)
 
+## 3. The sit, from behind (chosen: "low", tail swept aside)
+Sheets: `sheets/hero-sit-study.png` (round 2: three styles from behind at 1.4 m, from the chase camera,
+back and front three-quarter); round 1 (four styles + lie) in scratch `sit1.png`.
+Styles are data in `hero_dog.gd` `SIT_STYLES` (body pitch, hip drop, hock, thighs out, feet to one side,
+pelvis roll), switchable with `set_sit_style()`; legs solved by the same two-bone solve as last night.
+- **tight** (last night's): classic from the front; from behind the thighs fold into flat flippers and the
+  tail lay straight back AT the camera, which made it worse.
+- **puppy** (feet out to one side, pelvis rolled): from behind the same flippers, crooked. Rejected.
+- **wide** (haunch bones held out 0.38 rad): frog legs from behind. Rejected.
+- **half** (body tipped 0.3): from behind the best legs, but from the front it reads as a crouch about to
+  pounce, not a sit. Rejected.
+- **low** (tipped 0.4, hips down 0.17, thighs out 0.18): from the front and three-quarter it reads as a sit;
+  from behind the two hind legs keep their shape and paws. CHOSEN, with the tail swept round to the dog's
+  right along the floor in any sit or lie (it was lying straight back at the camera).
+- What is still wrong: from behind at 1.4 m the haunch is thin and rubbery under the fur (no sculpted
+  haunch, no corrective shape); at the chase camera's 2.6 m it reads as a sitting dog.
+- **Lie** (`lie` channel): front legs straight out, belly down. From the side it reads (a sphinx);
+  from behind the hind legs splay as flippers. Kept, but show it from the side or front.
+
+## The head was turned the wrong way all night (fixed)
+`fix_head` measured the baked turn correctly (-24 deg, to the dog's left) but the code applied `-fix_head`,
+turning the head FURTHER left: about 48 deg in every picture of `hero-walk.png` (the "face turned a little
+more than the bones say" in last night's notes). Now the neck turns about its root (clamped at 0.6 rad)
+toward the centreline and the head turns the rest: the face points dead ahead (measured: head axis x 0.00).
+The head joint is still 4 cm left of the centreline (the neck clamp); the mouth socket inherits it.
+
+## 4. Proof under the real dog
+- `game/hero/hero_rules.tscn` (+ `test/hero-rules.mjs`): ALL 22 of the dog lane's rule tests with this body
+  put on from outside after every fresh scene, plus `hero_body_worn` (the model loaded, surface whole, the old
+  body gone): **23/23 pass**. Mouth socket in the dog's frame (-0.044, 0.485, -0.508); the dog lane's
+  carry proxies assume about (0, 0.5, -0.5).
+  Run: `BB_SCRATCH=/tmp/biscuit-scratch-hero tools/check.sh 1 res://hero/show.tscn; BISCUIT_SCRATCH=/tmp/biscuit-scratch-hero node test/hero-rules.mjs`
+
 # FIRST SHIFT (4 Dec night): can scripts turn the generated dog into the game dog?
 
 **Answer: (b) usable with named fixes.** Scripts alone gave a dog that stands, walks, trots, sits,
