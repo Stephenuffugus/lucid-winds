@@ -91,6 +91,20 @@ no "Hey".
   from a stand, so the case's 40-frame sprint (0.67 s) never reaches the ball (kicked 0.02 m).
   With 90 frames it kicks it 7.84 m. The fix is that one number in the test, a merge fix, said here.
 
+## Step 3 (released 10:00 UTC, `biscuit-web-dec04` 020ea2f02)
+- Merged `biscuit-dec04` and `biscuit-hero-dec04` at 09:36 and again at the 09:45 cut (dog
+  cd1c6da72, hero 2f28be8c1; the cut added notes and test files only, no game code). Conflicts:
+  the page shell (taken from this lane, the dog lane's darker pill kept), `test/harness.mjs` (the
+  `BB_PORT` line). Merge fix: the street's `ball` case sprints 90 frames, not 40 (the new scrabble).
+- Rule tests on the merged tree: room 29/29, hero 30/30, street 15/15, sniff 11/11.
+- Drawer: Places Street, Kitchen, Garden, Meet the dog; Dog: Blocks / Painted.
+- Files (release 020ea2f02): index.wasm 39,514,754 (gzip 10,054,758), index.js 279,807 (68,465),
+  audio worklets 7,290 and 2,965, index.pck 1,366,868 (1,335,330), index.html, sw.js 3,110,
+  privacy.html 101,005 (30,255), manifest 554, icon 446. First visit 11.5 MB if the host packs,
+  41.2 MB if not; an update (page, sw.js, data) 1.34 MB.
+- Browser by real touch on this game content: second one in the street (87 draw calls, 42,922
+  triangles), second ten moved 4.63 m, drawer opened. The places and dog parts: see the report.
+
 ## Step 2 proof (real touch, 844 x 390, release b3543b888)
 `test/world-play.mjs`: second one in the Street (112 draw calls, 46,202 triangles); a thumb from
 second 2.5 moved the dog 4.00 m by second ten; drawer by touch; Kitchen in 2.8 ms (249 / 51,886),
