@@ -1,5 +1,29 @@
 # NOTES-world.md: the WORLD lane (the merge and the phone build), 4 Dec 2026
 
+## Asked of the DOG lane (evening, from the director's step 6 look)
+1. **The varnish.** The body of shapes' material has `rim = 0.12`, `rim_tint = 0.5` at roughness 0.9: when
+   the camera looks INTO the sun (the town's shops and homes shots of step 6) the rim lights her whole
+   silhouette and she reads glossy, like a varnished wooden toy, while her face is in the dark. The world
+   lane now gives her a light of her own (`game/world/world_light.gd`, `DogLight`: no shadow, no shine,
+   reaches only render layer 19, which the world puts on every dog mesh) that comes up as the camera
+   turns toward the sun, so her front is lit in every place. The shine itself is yours: a smaller rim
+   (0.04 to 0.06) would stop the varnish at the source. Please keep layer 19 free.
+
+## Asked of the TOWN lane (evening)
+1. **The haze.** The town's fog `fog_light_color` (0.78, 0.84, 0.9) bleaches the far houses toward white
+   (STEP6-LOOK 2). The world lane sets it, from outside and only while the Town is in view, to
+   (0.6, 0.71, 0.86) with the sky dome's horizon at (0.72, 0.81, 0.91): far things go toward the sky's
+   blue and keep their colour. The fix belongs in `town_main.gd _env()`; until then it rides in the world.
+2. **Lamps.** The town has no street lamps. At Night the world lane stands its own (a post at every block
+   corner and mid-side, a pool of light under each): stand-ins for the look proof. Real lamps in the blocks
+   (posts with a lamp-coloured pane, `C_LAMP`) would glow by themselves at night (see "The four lights").
+3. Keep window glass `C_GLASS` (0.26, 0.36, 0.48) and lamp panes `C_LAMP` (1.0, 0.93, 0.66): the night
+   shader lights exactly those vertex colours. A new glass colour stays dark at night.
+
+## Asked of the STORY lane (evening)
+1. The night's lamp pool in the corner is placed at your lamp's head (-3.5, 4.0, 3.75) by number; if the
+   lamp moves, say so. Your windows use the street's `C_GLASS`, so they glow at night.
+
 ## Shared changes (made by this lane)
 - `game/web_shell/shell.html` (the page shell, owned by this lane): `noindex`; a loading line in
   megabytes; "best on its side" hint when upright; the service worker registered after the game starts.

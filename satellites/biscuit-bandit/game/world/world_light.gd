@@ -28,7 +28,7 @@ const PRESETS := {
 	"morning": {
 		"sun_rot": Vector3(-17, 72, 0), "sun_col": Color(1.0, 0.8, 0.52), "sun_e": 0.95, "shadow": 0.72,
 		"amb_col": Color(0.52, 0.64, 0.86), "amb_e": 0.5,
-		"fog_col": Color(0.84, 0.82, 0.8), "fog_d": 0.0085,
+		"fog_col": Color(0.86, 0.78, 0.66), "fog_d": 0.0062,
 		"sky": [Color(0.96, 0.84, 0.66), Color(0.44, 0.62, 0.88), Color(0.5, 0.54, 0.52)], "sky_glow": [Color(1.0, 0.86, 0.56), 0.75],
 		"glow": 0.0, "lamps": 0.0, "moon": false,
 		"dog": [Color(1.0, 0.92, 0.82), 0.08, 0.5],

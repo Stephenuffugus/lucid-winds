@@ -20,7 +20,8 @@ const godot = (frames, scene, args) => {
 };
 const errors = (out) => out.split('\n').filter(l => /SCRIPT ERROR|Parse Error|USER ERROR|^ERROR:/.test(l));
 if (only.includes('run')) {
-  const out = godot(20000, 'res://town/town.tscn', ['n=5', 'run=real']);
+  // the OPEN town (sections=0): the stream's own guarantee; crossing a funnel is the town lane's suite (town-rules)
+  const out = godot(20000, 'res://town/town.tscn', ['n=5', 'run=real', 'sections=0']);
   const line = out.split('\n').find(l => l.startsWith('TOWNRUN '));
   ok(!!line, 'run: the sprint run finished and reported');
   if (line) {
