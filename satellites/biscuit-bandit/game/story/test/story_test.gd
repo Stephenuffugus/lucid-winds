@@ -283,9 +283,12 @@ func case_full_turn1() -> void:
 	var home := await go_home_back()
 	await wait(30)
 	var a := st()
+	var g1: int = s.glances
+	var again: bool = s.maybe_glance()
 	ok("full_turn1", friend and out and job.get("carrying", false) and job.get("paws", 0) >= 1 and a["flags"].get("lunch_eaten", false)
+		and g1 == 1 and not again and s.glance_cam == null and s.cam.current
 		and a["mission"]["done"] == 1 and not a["mission"]["running"] and a["stamps"].has("lunch") and a["lady"]["lines"]["tut"] == 0,
-		{"friend": friend, "out": out, "step_at_out": mid["mission"]["step"], "cat_at_out": mid["cat"]["mode"], "job": job,
+		{"glances": g1, "glance_again": again, "friend": friend, "out": out, "step_at_out": mid["mission"]["step"], "cat_at_out": mid["cat"]["mode"], "job": job,
 		"job_s": snappedf(t_job, 0.1), "home": home, "done": a["mission"]["done"], "lady": a["lady"]["plan"], "lines": a["lady"]["lines"],
 		"zone": a["zone"], "log": a["mission"]["log"]})
 	# 5. she comes back to an empty plate: hands on hips, then she laughs

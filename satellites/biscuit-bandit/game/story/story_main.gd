@@ -252,6 +252,7 @@ func _on_bark(p: Vector3, radius: float, _muffled: bool) -> void:
 
 # ---------------------------------------------------------------- per frame
 func _physics_process(dt: float) -> void:
+	_glance_tick(dt)
 	var v := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if ui.move_vec.length() > v.length():
 		v = ui.move_vec
@@ -485,6 +486,45 @@ func want_cat_call() -> bool:
 func cat_calls() -> void:
 	if want_cat_call():
 		lady.hear_cat()
+		if lady.plan == "hear":
+			maybe_glance()
+
+## THE GLANCE: the very first time the cat calls her out (ever, it is kept), the
+## camera looks in at her through her front window for two seconds as she gets
+## up and leaves her table, then comes back to the dog. No words: it is how a
+## player learns what the cat is for. Never again after that.
+const GLANCE_S := 2.0
+var glance_cam: Camera3D = null
+var glance_t := 0.0
+var glances := 0
+func maybe_glance() -> bool:
+	if bool(save_file.data.get("glance_seen", false)) or glance_cam != null:
+		return false
+	save_file.data["glance_seen"] = true
+	save_file.save()
+	glances += 1
+	glance_t = 0.0
+	glance_cam = Camera3D.new()
+	glance_cam.name = "Glance"
+	glance_cam.fov = 50.0
+	glance_cam.near = 0.05
+	add_child(glance_cam)
+	glance_cam.global_position = Vector3(0.75, 1.55, -3.15)
+	glance_cam.look_at(lady.global_position + Vector3(0, 0.95, 0), Vector3.UP)
+	glance_cam.current = true
+	return true
+
+func _glance_tick(dt: float) -> void:
+	if glance_cam == null:
+		return
+	glance_t += dt
+	# it follows her, slowly, as she gets up and turns for the door
+	var want := glance_cam.global_transform.looking_at(lady.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+	glance_cam.global_transform = glance_cam.global_transform.interpolate_with(want, minf(1.0, dt * 3.0))
+	if glance_t >= GLANCE_S:
+		cam.current = true
+		glance_cam.queue_free()
+		glance_cam = null
 
 func lady_coming() -> bool:
 	return lady.plan in ["hear", "rise", "to_door"]
@@ -626,7 +666,7 @@ func state() -> Dictionary:
 		"zone": corner.room_of(dog.global_position), "flags": round_flags, "events": story_events.slice(maxi(0, story_events.size() - 12)),
 		"panel": {"line": ui.mission_line, "residents": ui.residents}, "frames": Engine.get_physics_frames(),
 		"shoos": shoos, "hop_queue": hop_queue.size(), "cam": cam.snapshot(),
-		"intro": intro != null and is_instance_valid(intro) and not intro.done}
+		"intro": intro != null and is_instance_valid(intro) and not intro.done, "glances": glances, "glance_on": glance_cam != null}
 
 func _debug(a) -> Variant:
 	if not (test_mode or DisplayServer.get_name() == "headless"):
