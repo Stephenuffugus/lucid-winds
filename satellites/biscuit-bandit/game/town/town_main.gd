@@ -119,6 +119,7 @@ func _ready() -> void:
 		stream.face_nodes = tw.line.faces
 	if args.has("budget"):
 		stream.budget_us = int(args["budget"])
+		stream.fun_budget_us = int(args["budget"])      # views and pictures: build everything at once, in a funnel too
 	if args.has("slow"):
 		stream.slow_every = int(args["slow"])
 	broom_range = 22.0
@@ -325,6 +326,9 @@ func _funnel_pace() -> void:
 				if prog > 0.85:
 					dog.move_input = Vector3.ZERO
 					pace_stop += 1
+					# held short of the mouth: she stops to listen (the dog lane's moods, when the dog has them)
+					if pace_stop % 30 == 1 and dog.has_method("set_mood"):
+						dog.call("set_mood", "curious", 1.0, 0.6)
 				elif prog > 0.6 and dog.move_input.length() > 0.5:
 					dog.move_input = dog.move_input.normalized() * 0.5
 	if in_gap and gap_cap:

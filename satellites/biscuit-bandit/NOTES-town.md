@@ -100,6 +100,71 @@ Branch `biscuit-town-dec04` (cut from `biscuit-street-dec04` 6504d7b8f), worktre
 scratch `/tmp/biscuit-scratch-town/` (`BB_SCRATCH`), port 8960, start scene `res://town/town.tscn` (`BB_SCENE`).
 Everything of this lane: `game/town/`, `test/town-*.mjs`, this file.
 
+### What the budget buys now (step 4)
+**The engine's own counters on the page** (`test/town-run.mjs` with `BB_TOWN_Q='route=north&step=16'`):
+the dog set down every 16 m (south: 20 m) along a serpentine through ONE section, its east-west roads
+and the pavement at the viaduct's foot, facing along the route; each frame drawn after building settles.
+Only that section is alive; the other is skyline.
+
+| Section, build | Route | Samples | Worst draw calls | Worst triangles | Mean calls / triangles | Free at the worst (calls / triangles) | Free on average |
+|---|---|---|---|---|---|---|---|
+| north, a45177ffa (the viaduct before slimming) | 976 m | 62 | 119 (at 768 m) | 55,620 (at 768 m) | 101 / 43,184 | 31 / 4,380 | 49 / 16,816 |
+| **north, cdb2b3062** (viaduct slimmed, each face drawn with its section) | 976 m | 62 | **126** (at 768 m) | **47,814** (at 768 m) | 106 / 36,672 | **24 / 12,186** | 44 / 23,328 |
+| **south, cdb2b3062** (every 25 m: at 20 m one page did not finish in its lifetime) | 1,325 m | 54 | **122** (at 375 m) | **45,818** (at 350 m) | 105 / 34,900 | **28 / 14,182** | 45 / 25,100 |
+| north with the sample block and the far land (`?fine=1`, cdb2b3062) | 976 m | 62 | 131 (at 0 m, by the sample block) | 47,740 (at 32 m, by it) | 107 / 36,713 | 19 / 12,260 | 43 / 23,287 |
+
+The worst place in the north is the pavement at the viaduct's foot looking along it (the whole 3 by 3
+of row 1, the viaduct's face receding, the south section's roofs over it). Slimming the viaduct (flat
+things as quads, its two faces drawn only with their own section) bought 7,800 triangles there; splitting
+it into face meshes cost 7 draw calls.
+
+**What one thing costs** (`run=costs`, natively; meshes are draw calls when in view):
+
+| Thing | Draw calls | Triangles |
+|---|---|---|
+| a bin | 2 | 168 |
+| a washing line (its sheet and socks are 3 more) | 2 | 156 |
+| a flower bed to dig | 2 | 1,332 |
+| a crate of oranges | 3 | 2,232 |
+| a cat on a wall | 2 | 936 |
+| a person within 14 m (one mesh beyond) | 8 to 9 | 1,540 to 1,708 |
+| the dog (the dog lane's, 35 parts) | 35 | 9,228 |
+| a homes block, whole | 2 | 2,516 |
+| the sample block's small things (doors, numbers, steps, milk, scrapers, window boxes, pipes, ends, gardens) | 1 | 8,912 |
+| the sample block's animals (13 of them) | 13 | 1,804 |
+
+**In plain terms, at the north section's worst view (24 calls and 12,000 triangles free):** about ten
+more reactions (a bin, a line, a cat: 2 calls and 150 to 900 triangles each), or three more people
+near the dog (8 calls each), or ONE block made intricate like the sample (14 calls, 10,700 triangles:
+the doors, steps, numbers, window boxes, pipes and animals of twelve houses, about 740 triangles a
+house). On average there is room for two such blocks. What would buy the most: the dog's 35 parts
+merged into a few (about 30 calls back, the dog lane's), the sample block's 13 animals in one skinned
+mesh (12 calls back), and the people as one mesh each near (7 calls back a person).
+
+### On the page, and what it taught: the build must follow the dog, not the frames
+The page timer (`test/town-cross.mjs`, 320 x 148 so a run fits the headless tab's ~175 s life; the
+page's own meter is the one the owner's "worst N ms" pill uses: the time between two drawn frames):
+
+| Build, run | Frames | Worst frame | p99 | Median | Section ahead ready in the funnel? | Stepped out into |
+|---|---|---|---|---|---|---|
+| cdb2b3062, plain run north, sprint | 212 | 917 ms | 600 ms | 317 ms | | |
+| cdb2b3062, arch at a sprint, there and back (in the funnel: 69 frames) | 221 | 783 ms (in the funnel 733) | 733 ms | 350 ms | **no, either way** | **going north: an unbuilt block (20 frames); 10 frames with both sections alive outside the funnel** |
+
+The frames were fine (no crossing frame as long as the plain run's worst), but **the build failed**.
+The page draws three frames a second, so the engine runs up to eight physics steps a frame: the dog
+crossed 23.5 m in 35 frames while the stream did about one slice a frame, and the section ahead needs
+about 150. Natively (60 frames a second, one physics step a frame) the same crossing has 195 frames
+and is ready 7 m in. A phone at 30 frames a second would sit between the two. So the build cannot be
+tied to frames: **since e68f30dbd it is tied to the dog's progress**: while the section ahead is not
+ready (or the one behind not yet let go), past 30 % of a funnel there is no sprint, past 60 % a walk,
+and in the last 15 % she stops short of the mouth until it is (she may always turn back). Proven
+natively by building only every 10th frame (`?slow=10`, a device ten times slower): every crossing and
+turn round steps out into a whole block, never two sections outside a funnel; the arch takes 670 to
+700 frames instead of 195 (she is held about 9 s at the mouth); at normal speed she is held 1 to 24
+frames of no-sprint and never stopped. Two bugs this found and fixed: readiness was latched when the
+dog turned round (now recomputed every frame), and a let-go block that was already in the skyline was
+never freed (now every plan frees what it can).
+
 ### Decisions made alone (evening)
 1. **The closed line is a railway viaduct**, not a terrace, a wall, a hedge or the river: it is the one
    thing that is naturally long, straight, unbroken and taller than the camera on a garage roof (7.6 m
