@@ -16,7 +16,7 @@ class_name DogMood
 ##     scrabble lasts SCRABBLE_T, a skid SKID_T, the late sit is drawn only.
 
 const MOODS := {
-	"neutral": {"tail_height": 0.05, "tail_wag": 0.3, "tail_rate": 2.0, "tail_spin": 0.0, "ear": 0.0, "ear_alert": 0.0, "brow": 0.0, "eye_happy": 0.0, "eye_wide": 0.0, "head_tilt": 0.0, "blink": 0.0},
+	"neutral": {"tail_height": 0.25, "tail_wag": 0.3, "tail_rate": 2.0, "tail_spin": 0.0, "ear": 0.0, "ear_alert": 0.0, "brow": 0.0, "eye_happy": 0.0, "eye_wide": 0.0, "head_tilt": 0.0, "blink": 0.0},
 	"pleased": {"tail_height": 0.3, "tail_wag": 0.85, "tail_rate": 3.0, "tail_spin": 0.0, "ear": 0.05, "ear_alert": 0.0, "brow": 0.25, "eye_happy": 0.8, "eye_wide": 0.0, "head_tilt": 0.0, "blink": 0.0},
 	"excited": {"tail_height": 0.55, "tail_wag": 0.5, "tail_rate": 6.0, "tail_spin": 1.0, "ear": 0.45, "ear_alert": 0.0, "brow": 0.6, "eye_happy": 0.2, "eye_wide": 0.35, "head_tilt": 0.0, "blink": 0.0},
 	"proud": {"tail_height": 1.0, "tail_wag": 0.15, "tail_rate": 6.5, "tail_spin": 0.0, "ear": 0.3, "ear_alert": 0.0, "brow": 0.35, "eye_happy": 0.35, "eye_wide": 0.0, "head_tilt": 0.0, "blink": 0.0},

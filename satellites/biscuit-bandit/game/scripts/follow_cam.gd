@@ -39,6 +39,7 @@ var opening := false
 ## touch ends it: the dog runs off away from the lens and the follow swings in.
 const FRONT_AFTER := 5.0
 var front_w := 0.0
+var front_yaw := 0.0             # held while the dog spins after its tail
 ## Test pictures only: hold the camera at a dog-relative place
 ## {"yaw_off": radians from behind (PI = in front), "boom", "h", "look_h"}.
 var shot = null
@@ -115,8 +116,10 @@ func _physics_process(dt: float) -> void:
 	if mode == "table":
 		follow = maxf(follow, 2.5)
 	if front_w > 0.0 and want_front:
-		# drift round to the front, slowly, for the portrait
-		off = wrapf(dog.heading + PI - cam_yaw, -PI, PI)
+		# drift round to the front, slowly, for the portrait (not chasing the tail chase)
+		if dog.mood.chase_t <= 0.0 and dog.mood.fall_t <= 0.0:
+			front_yaw = dog.heading + PI
+		off = wrapf(front_yaw - cam_yaw, -PI, PI)
 		follow = 0.7
 	cam_yaw = wrapf(cam_yaw + off * (1.0 - exp(-dt * follow)), -PI, PI)
 	if idle_t > 2.5:
