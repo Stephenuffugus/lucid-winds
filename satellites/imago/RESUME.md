@@ -1,12 +1,14 @@
 # The three levers (the rules builder, 4 Dec 2026, from 13:23 UTC). Branch `imago-levers-dec03` (from night seven's head), never pushed.
 - **Built (all OFF in `src/sim/rules.js`, so every save, fuzz line and test plays as before):** A `ECHO_MELT` (an echo nothing picked
-  up melts into the sky at dawn, `S.melted`, event `melt`), B `BODY_CAP` (40 bodies, ground fixtures not counted, the rest wait as dusk
-  parcels in `S.parcels`), C `DAWN_PACK` (untouched permanent fixtures packed into tokens at dawn, `S.packed`, event `pack`; no screen
-  to place them again), D `VISITOR_EXTRA` (night n: n - 1 more Things a visitor), E `SACK_READY` (60 ticks between sack throws),
-  F `NO_HEAVY_EARLY` (nights 1 and 2: a potato's lay is not Heavy). Rules in `src/sim/levers.js` (A, C), `world.js capFull` (B).
+  up melts into the sky at dawn, `S.melted`, event `melt`), B `BODY_CAP` (the cap counts bodies only, 40 instead of 64, ground not
+  counted; the rest wait as dusk parcels in `S.parcels`), C `DAWN_PACK` (untouched permanent fixtures packed into tokens at dawn,
+  `S.packed`, event `pack`; no screen to place them again), D `VISITOR_EXTRA` (night n: n - 1 more Things a visitor), E `SACK_READY`
+  (60 ticks between sack throws), F `NO_HEAVY_EARLY` (nights 1 and 2: a potato's lay is not Heavy). Rules in `src/sim/levers.js`
+  (A, C) and `world.js capFull` (B, every cap test goes through it).
 - **Turn on:** `setSwitches(switchesFrom('A,D'))`; the bots: `IMAGO_SWITCH=A,D NIGHTS=6 node tools/week.mjs 3`.
-- **Proved:** `node test/levers.mjs` 10 passed (each switch on beside the same scene off). The rest: NOTES "The three levers".
-- **State:** runs in progress; see NOTES "The three levers (the builder, 3 Dec)" for which tables exist.
+- **Proved:** `node test/levers.mjs` 10 passed (each switch on beside the same scene off); sim 152 and score 24 with every switch off,
+  output identical to night seven's head. Tables in NOTES "The three levers (the builder, 3 Dec)": baseline and A to F alone.
+- **State:** the pairs A+C and A+D, the fuzz before/after and the recommendation: see NOTES (if they are not there, they were not run).
 
 # Night seven (the night-seven builder, 3 Dec 2026, from 21:18 UTC). Branch `imago-n7`, never pushed.
 - **Built:** The Landlord (`src/sim/landlord.js`): its whole row is its body; straight down the middle in a fixed time (nothing slows
