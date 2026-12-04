@@ -338,11 +338,14 @@ func _trousers(h: String, sx: float, zb: float, y0: float, ry: float) -> void:
 	for j in 5:
 		var y := y0 + ry * (0.55 - j * 0.3)
 		var k := clampf(1.0 - pow((y - y0) / ry, 2.0), 0.05, 1.0)
-		var z := zb * sqrt(k) * 0.72
-		var ln := 0.068 - j * 0.007
-		var tip := C_COAT.lerp(C_CREAM, 0.55 + 0.1 * j)
+		# on the thigh's OUTER back edge (half way between behind and outside), so
+		# the fringe is in her outline from behind and from the side, and the
+		# middle of the thigh's back stays ginger (no pale strip down it)
+		var z := zb * sqrt(k) * 0.6
+		var ln := 0.066 - j * 0.007
+		var tip := C_COAT.lerp(C_CREAM, 0.5 + 0.08 * j)
 		var root := C_COAT.lerp(C_TUFT, 0.3 + 0.1 * j)
-		_tuft(h, Vector3(-sx * 0.01 + sx * 0.012 * (j % 2), y, z), Vector3(sx * 0.1, -0.5 - j * 0.12, 1.0), ln, 0.031, root, tip, Vector3(0, -0.35, 0.0), 0.5, 5, Vector3.RIGHT)
+		_tuft(h, Vector3(sx * (0.018 + 0.008 * (j % 2)), y, z), Vector3(sx * 0.55, -0.5 - j * 0.12, 1.0), ln, 0.03, root, tip, Vector3(0, -0.35, 0.0), 0.5, 5, Vector3(sx, 0, 1).normalized())
 
 ## The body as ONE smooth skin on the root bone: elliptical rings along the
 ## spine, each [z, centre y, half width, half height] (+y is up, -z ahead),
@@ -824,7 +827,7 @@ func _build_shapes() -> void:
 			lp = [H + Vector3(-sx2 * 0.035, 0.07, 0.0), H + Vector3(-sx2 * 0.02, 0.015, 0.002), H + Vector3(-sx2 * 0.006, -0.04, -0.012),
 				H + Vector3(0, -0.095, 0.002), H + Vector3(0, -0.14, 0.016), K + Vector3(0, -0.002, 0.024),
 				K + Vector3(0, -0.05, 0.01), K + Vector3(0, -0.108, -0.004), K + Vector3(0, -0.135, -0.012)]
-			lr = [0.05, 0.088, 0.083, 0.062, 0.043, 0.032, 0.029, 0.029, 0.034]
+			lr = [0.05, 0.086, 0.08, 0.066, 0.05, 0.036, 0.03, 0.029, 0.034]
 			lw = [[rt, bh, 0.0], [rt, bh, 0.55], [rt, bh, 1.0], [bh, bk, 0.0], [bh, bk, 0.2], [bh, bk, 0.65], [bk, bp, 0.0], [bk, bp, 0.45], [bk, bp, 1.0]]
 		for j in lp.size():
 			lc.append(C_COAT.lerp(C_WHITE, _ss(6.5, 8.0, float(j))))
@@ -886,9 +889,9 @@ func _build_shapes() -> void:
 		for k in 4:
 			var a := TAU * (k + 0.5 * (ri % 2)) / 4.0 + 0.4
 			var u := Vector3(cos(a), sin(a), 0)
-			_tuft("tail%d" % bi, Vector3(u.x * r * 0.7, u.y * r * 0.7, z - bz), u * 0.45 + Vector3(0, 0, 1), 0.075 + ri * 0.008, 0.03, c0, c1, Vector3(0, -0.1, 0.02), 0.5, 5, u)
+			_tuft("tail%d" % bi, Vector3(u.x * r * 0.7, u.y * r * 0.7, z - bz), u * (0.45 - ri * 0.1) + Vector3(0, 0, 1), 0.075 + ri * 0.004, 0.03, c0, c1, Vector3(0, -0.1, 0.02), 0.5, 5, u)
 	# the soft end
-	_tuft("tail4", Vector3(0, 0, 0.1), Vector3(0, -0.06, 1), 0.07, 0.034, C_CREAM, C_CREAM.lightened(0.12), Vector3(0, -0.15, 0), 0.75, 6)
+	_tuft("tail4", Vector3(0, 0, 0.1), Vector3(0, -0.06, 1), 0.06, 0.03, C_CREAM, C_CREAM.lightened(0.08), Vector3(0, -0.15, 0), 0.75, 6)
 	_mark("tail")
 
 func _ball(r: float, seg: int, rings: int) -> SphereMesh:
