@@ -99,6 +99,9 @@ var look_p := 0.0
 var eye_y := 0.0
 var eye_p := 0.0
 var tilt := 0.0
+var turn_rate := 0.0              # the dog's own turning, radians a second (smoothed)
+var _last_yaw := 0.0
+var _yaw_seen := false
 # ear springs: per ear [seg1 angle (x fore/aft, y out), seg1 vel, seg2 angle, seg2 vel]
 var ear_s := [[Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO], [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]]
 var _hp := [Vector3.ZERO, Vector3.ZERO]   # head positions, last two frames (body-local accel)
@@ -291,6 +294,9 @@ func _ready() -> void:
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true
 	m.roughness = 0.9
+	m.rim_enabled = true
+	m.rim = 0.25
+	m.rim_tint = 0.5
 	am.surface_set_material(0, m)
 	_mat = m
 	if not use_skin:
@@ -512,17 +518,17 @@ func _build_shapes() -> void:
 		var front := i < 2
 		var sx2 := -1.0 if i % 2 == 0 else 1.0
 		if front:
-			_sph(h, 0.066, Vector3(0, 0.005, 0), C_COAT, Vector3(0.85, 1.15, 1.1), 8, 5)
-			_cap(h, 0.05, 0.2, Vector3(0, -0.08, 0), C_COAT, Vector3.ZERO, Vector3.ONE, 8)
+			_sph(h, 0.064, Vector3(-sx2 * 0.01, 0.02, 0), C_COAT, Vector3(0.85, 1.2, 1.1), 8, 5)
+			_cap(h, 0.049, 0.21, Vector3(0, -0.08, 0), C_COAT, Vector3.ZERO, Vector3(1.0, 1.0, 1.08), 8)
 			_lock(h, Vector3(sx2 * 0.01, -0.06, 0.03), Vector3(sx2 * 0.2, -0.8, 1), 0.04, 0.02, C_COAT, C_COAT.lerp(C_TUFT, 0.5))
 			_lock(h, Vector3(-sx2 * 0.012, -0.1, 0.03), Vector3(0, -1, 0.8), 0.034, 0.018, C_COAT, C_COAT.lerp(C_TUFT, 0.5))
 		else:
-			_sph(h, 0.084, Vector3(-sx2 * 0.008, -0.03, 0.012), C_COAT, Vector3(0.72, 1.08, 1.12), 10, 6, C_SADDLE, C_BELLY)
-			_cap(h, 0.052, 0.2, Vector3(0, -0.08, 0), C_COAT, Vector3.ZERO, Vector3.ONE, 8)
+			_sph(h, 0.088, Vector3(-sx2 * 0.022, -0.01, 0.0), C_COAT, Vector3(0.66, 1.05, 1.2), 10, 6, C_SADDLE, C_BELLY)
+			_cap(h, 0.05, 0.21, Vector3(0, -0.08, 0), C_COAT, Vector3.ZERO, Vector3(1.0, 1.0, 1.1), 8)
 			_lock(h, Vector3(0, -0.06, 0.06), Vector3(sx2 * 0.15, -0.6, 1), 0.045, 0.024, C_COAT, C_COAT.lerp(C_TUFT, 0.5))
 			_lock(h, Vector3(0, -0.11, 0.04), Vector3(0, -0.9, 1), 0.038, 0.02, C_COAT, C_COAT.lerp(C_TUFT, 0.5))
-		_sph(k, 0.047, Vector3(0, 0.004, 0), C_COAT, Vector3.ONE, 6, 4)
-		_cap(k, 0.043, 0.15, Vector3(0, -0.07, 0), C_COAT, Vector3.ZERO, Vector3.ONE, 8)
+		_sph(k, 0.045, Vector3(0, 0.004, 0), C_COAT, Vector3(1.0, 1.0, 1.06), 6, 4)
+		_cap(k, 0.044, 0.16, Vector3(0, -0.07, 0), C_COAT, Vector3.ZERO, Vector3(1.0, 1.0, 1.06), 8)
 		if not front:
 			_lock(k, Vector3(0, -0.02, 0.03), Vector3(0, -0.7, 1), 0.03, 0.018, C_COAT, C_COAT.lerp(C_TUFT, 0.5))
 		_sph(k, 0.056, Vector3(0, -0.15, -0.03), C_WHITE, Vector3(1.08, 0.6, 1.32), 10, 5)
@@ -537,9 +543,12 @@ func _build_shapes() -> void:
 			var sd := 1.0 if i % 2 == 0 else -1.0
 			_lock("tail%d" % i, Vector3(sd * r * 0.5, r * 0.4, 0.02), Vector3(sd * 0.7, 0.35, 1), 0.045 + i * 0.006, r * 0.62, col, C_TUFT, Vector3(0, -0.2, 0))
 			_lock("tail%d" % i, Vector3(-sd * r * 0.4, -r * 0.4, 0.035), Vector3(-sd * 0.5, -0.5, 1), 0.04 + i * 0.005, r * 0.55, col, C_TUFT, Vector3(0, -0.2, 0))
-	for a in 5:
-		var an := TAU * a / 5.0 + 0.3
-		_lock("tail4", Vector3(cos(an) * 0.009, sin(an) * 0.009, 0.05), Vector3(cos(an) * 0.28, sin(an) * 0.28, 1), 0.07, 0.024, C_TUFT, pale_tip, Vector3(0, -0.15, 0))
+	# the tip: a soft round brush, its hairs lying along the tail (from behind it
+	# must not read as a star)
+	_sph("tail4", 0.03, Vector3(0, 0.0, 0.07), C_TUFT, Vector3(0.9, 0.8, 1.5), 8, 5, NOCOL, C_WHITE)
+	for a in 4:
+		var an := TAU * a / 4.0 + 0.4
+		_lock("tail4", Vector3(cos(an) * 0.012, sin(an) * 0.01, 0.07), Vector3(cos(an) * 0.13, sin(an) * 0.1 - 0.1, 1), 0.06 + a * 0.006, 0.02, C_TUFT, C_WHITE, Vector3(0, -0.2, 0))
 
 func _ball(r: float, seg: int, rings: int) -> SphereMesh:
 	var s := SphereMesh.new()
@@ -597,6 +606,19 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	var skid := _c("skid")
 	var roll := _c("roll")
 	var pant := _c("pant")
+	# a fast turn (the zoomies, a sharp corner at a run): the body leans into it
+	# and the back end swings out; read from the dog's own turning, no channel
+	var yaw_now := global_transform.basis.get_euler().y
+	var yr := 0.0
+	if dt > 0.0 and _yaw_seen:
+		yr = wrapf(yaw_now - _last_yaw, -PI, PI) / dt
+	_last_yaw = yaw_now
+	_yaw_seen = true
+	turn_rate = lerpf(turn_rate, clampf(yr, -12.0, 12.0), minf(1.0, dt * 8.0))
+	var fast := clampf((speed - 1.5) / 3.0, 0.0, 1.0)
+	var lean := clampf(turn_rate * speed * 0.04, -0.5, 0.5) * fast
+	var swing := clampf(turn_rate * 0.16, -0.42, 0.42) * fast
+	var tuck := absf(lean) / 0.5
 	var target_off: Array
 	var stride := 0.5
 	var amp := 0.38
@@ -672,9 +694,12 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 			hip_a = lerpf(hip_a, -0.2 + sin(t * TAU * 7.0) * 0.25, scratch)
 			knee_a = lerpf(knee_a, 1.2 + sin(t * TAU * 7.0) * 0.4, scratch)
 			hip_z = lerpf(hip_z, 0.7, scratch)
-		# a skid: legs braced toward the slide
+		# a skid: legs braced wide toward the slide, the hind ones most
 		if skid != 0.0:
-			hip_z += -skid * 0.35 * (1.0 if i >= 2 else 0.4)
+			hip_z += -skid * 0.6 * (1.0 if i >= 2 else 0.4)
+		# the zoomies' tuck: hind legs come forward under the body
+		if tuck > 0.0 and i >= 2:
+			hip_a -= 0.35 * tuck
 		_pose("hip%d" % i, Vector3(hip_a, 0, hip_z))
 		_pose("knee%d" % i, Vector3(knee_a, 0, 0))
 	# body: trot bob, gallop rock, sit tilt, guilty crouch, landing squash,
@@ -695,11 +720,12 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		pitch += 0.12 * scrabble
 	squash = move_toward(squash, 0.0, dt * 3.0)
 	var breathe := sin(t * TAU * (0.35 if lie > 0.8 else 0.0)) * 0.006 * lie
-	var ry := skid * 0.55
-	var rz := roll * 1.35 + sin(t * TAU * 9.0) * 0.12 * shake
-	var root_pos := Vector3(0.24 * sin(ry), bob + bark_k * 0.018 - sit_e * 0.075 - guilty_w * 0.06 - squash * 0.04 - lie * 0.2 + breathe + roll * 0.04, 0)
+	# the back end swings wide in a skid (about 50 degrees) and the body leans
+	var ry := skid * 0.88 + swing
+	var rz := roll * 1.35 + sin(t * TAU * 9.0) * 0.12 * shake + lean + skid * 0.28
+	var root_pos := Vector3(0.26 * sin(ry), bob + bark_k * 0.018 - sit_e * 0.075 - guilty_w * 0.06 - squash * 0.04 - lie * 0.2 + breathe + roll * 0.04, 0)
 	root_pos.x += roll * 0.32
-	var root_rot := Vector3(pitch + sit_e * 0.42 - guilty_w * 0.06 - lie * 0.06, ry, rz)
+	var root_rot := Vector3(pitch + sit_e * 0.42 - guilty_w * 0.06 - lie * 0.06 + tuck * 0.12, ry, rz)
 	_pose("root", root_rot, root_pos, Vector3(1.0 + squash * 0.08, 1.0 - squash * 0.12, 1.0))
 	# head: bark lift, carry weight, guilt, the look, the tilt, the shake
 	var want_y := 0.0
@@ -752,7 +778,7 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		_pose("brow_" + s[0], Vector3(0, 0, sx * -brow * 0.35 * (1.0 if brow < 0.0 else 0.4)), Vector3(0, 0.012 * absf(brow) + wide * 0.008, 0))
 	# tail
 	_animate_tail(dt, has_ch, pleased, guilty)
-	_animate_ears(dt, moving, bark_k, shake)
+	_animate_ears(dt, moving, bark_k, shake, maxf(clampf((speed - 3.0) / 3.5, 0.0, 1.0), absf(skid)))
 	_copy_to_bones()
 
 func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool) -> void:
@@ -800,7 +826,7 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool) -> voi
 			xx += 0.05 * (1.0 - stiff)
 		_pose("tail%d" % i, Vector3(xx, yy, 0))
 
-func _animate_ears(dt: float, moving: float, bark_k: float, shake: float) -> void:
+func _animate_ears(dt: float, moving: float, bark_k: float, shake: float, stream := 0.0) -> void:
 	# the head's acceleration, in the body's frame: the ears lag behind it
 	var hp := head.global_position
 	var acc := Vector3.ZERO
@@ -831,10 +857,13 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float) -> voi
 			tgt.y = lerpf(0.12, 0.3, -base)
 			tgt.x = lerpf(0.0, -0.8, -base) + guilty_w * 0.3
 		tgt.y += bark_k * 0.35 + 0.08 * moving
+		# at a run and in a skid the ears stream back and a little out
+		tgt.x -= 0.85 * stream
+		tgt.y = lerpf(tgt.y, 0.35, stream * 0.7)   # back along the head, never up like a cat's
 		var tgt2 := Vector2(0.0, 0.1) if base >= 0.0 else Vector2(lerpf(0.0, -0.35, -base), 0.1)
-		if i == 1 and alert > 0.0:            # the ALERT ear: up, the tip folds over
-			tgt = tgt.lerp(Vector2(-0.1, 2.35), alert)
-			tgt2 = tgt2.lerp(Vector2(1.5, 0.3), alert)
+		if i == 1 and alert > 0.0:            # the ALERT ear: a floppy ear that half lifts, out
+			tgt = tgt.lerp(Vector2(0.15, 1.5 - absf(tilt) * 0.6), alert)   # out to the side, about level
+			tgt2 = tgt2.lerp(Vector2(0.55, 1.25), alert)   # (less when the head tilts); the tip flops over
 		if i == 0 and flip > 0.0:             # inside out: over the top of the head
 			tgt = tgt.lerp(Vector2(-0.3, -2.55), flip)
 			tgt2 = tgt2.lerp(Vector2(0.0, -0.4), flip)
@@ -859,8 +888,8 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float) -> voi
 		ear_debug = Vector2(maxf(ear_debug.x, absf(a1.x - st[0].x) / h), maxf(ear_debug.y, absf(a1.y - st[0].y) / h))
 		ear_s[i] = [a1, v1, a2, v2]
 		_pose("ear_" + nm + "1", Vector3(a1.x, 0, sx * a1.y))
-		# the alert ear's tip shrinks a little as it stands, so it is not a rabbit's
-		var tip_s := 1.0 - 0.35 * alert if i == 1 else 1.0
+		# the alert ear's tip shrinks a little as it lifts, so it is not a rabbit's
+		var tip_s := 1.0 - 0.2 * alert if i == 1 else 1.0
 		_pose("ear_" + nm + "2", Vector3(a2.x, 0, sx * a2.y), Vector3.ZERO, Vector3.ONE * tip_s)
 
 ## For tests and the dog sheet: the angles the ears hold now.

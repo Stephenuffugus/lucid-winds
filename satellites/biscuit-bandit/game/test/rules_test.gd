@@ -808,7 +808,7 @@ func case_ears_spring() -> Dictionary:
 		spread = maxf(spread, absf(e["l"][1] - e["r"][1]))
 	_release_all()
 	await frames(90)
-	# the alert ear: up when curious, flops back after
+	# the alert ear: half lifts when curious (out to the side, not a horn), flops back after
 	g.dog.set_mood("curious", 1.0, 1.0)
 	await frames(40)
 	var up: Dictionary = g.dog.body.ear_state()
@@ -818,7 +818,7 @@ func case_ears_spring() -> Dictionary:
 	g.dog.set_mood("guilty", 1.0, 1.0)
 	await frames(40)
 	var flat: Dictionary = g.dog.body.ear_state()
-	var ok: bool = back < -0.25 and spread > 0.2 and up["r"][1] > 2.0 and up["l"][1] < 1.0 and down["r"][1] < 1.0 and flat["l"][0] < -0.6 and flat["r"][0] < -0.6
+	var ok: bool = back < -0.25 and spread > 0.2 and up["r"][1] > 1.0 and up["r"][1] < 1.9 and up["l"][1] < 1.0 and down["r"][1] < 1.0 and flat["l"][0] < -0.6 and flat["r"][0] < -0.6
 	return {"pass": ok, "rest": rest, "stream_back": snappedf(back, 0.01), "turn_spread": snappedf(spread, 0.01), "alert_up": up, "alert_after": down, "guilty": flat}
 
 func case_moves_cute() -> Dictionary:
@@ -849,14 +849,19 @@ func case_moves_cute() -> Dictionary:
 	stick(Vector3(-0.3, 0, 1))
 	var skid_max := 0.0
 	var skid_frames := 0
+	var swing_max := 0.0
+	var has_pose: bool = g.dog.body.has_method("bone_pose")
 	for i in 40:
 		await frames(1)
 		var sk: float = chn()["skid"]
 		skid_max = maxf(skid_max, absf(sk))
 		if absf(sk) > 0.02:
 			skid_frames += 1
-	out["skid"] = [snappedf(skid_max, 0.01), skid_frames, mood().counts["skid"]]
-	var ok_skid: bool = skid_max > 0.5 and skid_frames <= 30
+		if has_pose:
+			swing_max = maxf(swing_max, absf(g.dog.body.bone_pose("root").basis.get_euler().y))
+	out["skid"] = [snappedf(skid_max, 0.01), skid_frames, mood().counts["skid"], snappedf(swing_max, 0.01)]
+	# bold: the back end swings at least 0.45 rad (26 degrees) in the body
+	var ok_skid: bool = skid_max > 0.5 and skid_frames <= 30 and (swing_max > 0.45 or not has_pose)
 	# let go at a sprint: it slides and sits down too late; the thumb still rules
 	await frames(20)
 	_release_all()
@@ -870,7 +875,22 @@ func case_moves_cute() -> Dictionary:
 	out["brake"] = [braking, cf]
 	var ok_brake: bool = braking and cf <= 30
 	_release_all()
-	return {"pass": ok_scr and ok_skid and ok_brake, "out": out}
+	# the zoomies: the tight fast loop leans the body into it (a bold lean) and
+	# swings the back end out
+	await place(Vector3(-2.6, 0.02, -0.2), -PI * 0.5)
+	await frames(30)
+	mood().on_delivered()
+	var lean_max := 0.0
+	var zswing := 0.0
+	for i in 120:
+		await frames(1)
+		if has_pose:
+			var e: Vector3 = g.dog.body.bone_pose("root").basis.get_euler()
+			lean_max = maxf(lean_max, absf(e.z))
+			zswing = maxf(zswing, absf(e.y))
+	out["zoomies"] = [snappedf(lean_max, 0.01), snappedf(zswing, 0.01), snappedf(g.dog.body.get("turn_rate") if has_pose else 0.0, 0.01)]
+	var ok_zoom: bool = (lean_max > 0.3 and zswing > 0.2) or not has_pose
+	return {"pass": ok_scr and ok_skid and ok_brake and ok_zoom, "out": out}
 
 func case_eyes_mouth() -> Dictionary:
 	var out := {}

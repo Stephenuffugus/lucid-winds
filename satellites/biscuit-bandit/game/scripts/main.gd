@@ -483,6 +483,11 @@ func _debug(a) -> Variant:
 		watcher.said.emit(d["say"])
 	if d.has("caught"):
 		dog.caught()
+	if d.has("sit"):
+		dog.sitting = bool(d["sit"])
+		dog.speed = 0.0
+	if d.has("zoomies"):
+		dog.mood.on_delivered()
 	if d.has("hud"):
 		ui.visible = bool(d["hud"])
 	if d.has("deliver"):

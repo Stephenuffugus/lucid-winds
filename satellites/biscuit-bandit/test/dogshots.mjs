@@ -2,7 +2,7 @@
 // (no touches), then shot. Usage (server started outside the lock):
 //   flock /tmp/batch-browser.lock timeout 200 node test/dogshots.mjs open|sheet
 //   open : the opening frame (second one) and the kitchen at dog height
-//   sheet: eight close pictures of the dog (see SHEET below)
+//   sheet: ten close pictures of the dog (test/dogsheet.json), 5 x 2; "sheet 01,02" shoots only those
 import { launch, open, q, frames, SHOTS } from './harness.mjs';
 import fs from 'fs';
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -41,8 +41,8 @@ try {
     const all = poses.map(p => [`${SHOTS}/dog-sheet-${p.name}.png`, p.label]).filter(f => fs.existsSync(f[0]));
     const tiles = all.map(([f, l]) => `<figure><img src="data:image/png;base64,${fs.readFileSync(f).toString('base64')}"><figcaption>${l}</figcaption></figure>`).join('');
     const sheet = await browser.newPage();
-    await sheet.setViewport({ width: 1216, height: 660, deviceScaleFactor: 1 });
-    await sheet.setContent(`<html><body style="margin:0;background:#1b1612;font:14px sans-serif;color:#efe3cf;display:grid;grid-template-columns:repeat(4,300px);gap:4px;padding:4px">${tiles}<style>figure{margin:0}img{width:300px;height:300px;display:block}figcaption{padding:3px 6px;height:20px}</style></body></html>`);
+    await sheet.setViewport({ width: 1524, height: 660, deviceScaleFactor: 1 });
+    await sheet.setContent(`<html><body style="margin:0;background:#1b1612;font:14px sans-serif;color:#efe3cf;display:grid;grid-template-columns:repeat(5,300px);gap:4px;padding:4px">${tiles}<style>figure{margin:0}img{width:300px;height:300px;display:block}figcaption{padding:3px 6px;height:20px}</style></body></html>`);
     const out = process.env.BB_SHEET || '/home/codespace/lw-drafts/drops-dec04/biscuit/sheets/dog-sheet.png';
     await sheet.screenshot({ path: out });
     log('sheet', out, fs.statSync(out).size, 'bytes');
