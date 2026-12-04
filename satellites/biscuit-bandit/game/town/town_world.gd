@@ -120,7 +120,14 @@ func _edges(g: TownGeo, W: float, E: float, N: float, Q: float) -> void:
 	g.box(Vector3(E + 2 - W, 0.08, 0.1), Vector3((W + E + 2) * 0.5, 1.05, Q - 0.3), TownKinds.C_WHITE, false)
 	g.box(Vector3(E + 2 - W, 0.06, 0.08), Vector3((W + E + 2) * 0.5, 0.55, Q - 0.3), TownKinds.C_WHITE, false)
 	g.collide(Vector3(E + 2 - W, 1.1, 0.3), Transform3D(Basis(), Vector3((W + E + 2) * 0.5, 0.55, Q - 0.3)))
-	g.box(Vector3(0.3, 1.1, Q - N), Vector3(E + 1.8, 0.55, (N + Q) * 0.5), C_QUAY_WALL.darkened(0.1), true)
+	# the river railing: a low kerb and an open rail on posts (a solid parapet hid the river from dog height); solid to the dog
+	g.box(Vector3(0.3, 0.25, Q - N), Vector3(E + 1.8, 0.125, (N + Q) * 0.5), C_QUAY_WALL, false)
+	g.box(Vector3(0.08, 0.08, Q - N), Vector3(E + 1.8, 1.05, (N + Q) * 0.5), TownKinds.C_WHITE, false)
+	g.collide(Vector3(0.3, 1.1, Q - N), Transform3D(Basis(), Vector3(E + 1.8, 0.55, (N + Q) * 0.5)))
+	var pz := N + 2.0
+	while pz < Q:
+		g.box(Vector3(0.14, 0.85, 0.14), Vector3(E + 1.8, 0.65, pz), TownKinds.C_WHITE, false)
+		pz += 6.0
 	for x in range(int(W), int(E), 4):
 		g.box(Vector3(0.16, 1.3, 0.16), Vector3(x, 0.65, Q - 0.3), TownKinds.C_WHITE, false)
 	# the bridge under repair, on the middle east-west road
