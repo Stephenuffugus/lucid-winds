@@ -38,7 +38,7 @@ const PRESETS := {
 		"amb_col": Color(0.58, 0.55, 0.7), "amb_e": 0.44,
 		"fog_col": Color(0.86, 0.66, 0.62), "fog_d": 0.006,
 		"sky": [Color(1.0, 0.7, 0.52), Color(0.36, 0.38, 0.64), Color(0.42, 0.36, 0.4)], "sky_glow": [Color(1.0, 0.56, 0.38), 0.8],
-		"glow": 0.55, "lamps": 0.35, "moon": false,
+		"glow": 0.55, "lamps": 0.0, "moon": false,
 		"dog": [Color(1.0, 0.86, 0.74), 0.1, 0.55],
 	},
 	"night": {
@@ -422,8 +422,7 @@ func _lamp_spots() -> Array:
 					var x1: float = td.road_x(i + 1, j) - hw
 					var z0: float = td.road_z(j) + hw
 					var z1: float = td.road_z(j + 1) - hw
-					for c in [Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3(x0, 0, z1), Vector3(x1, 0, z1),
-							Vector3((x0 + x1) * 0.5, 0, z0), Vector3((x0 + x1) * 0.5, 0, z1)]:
+					for c in [Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3(x0, 0, z1), Vector3(x1, 0, z1)]:
 						out.append([c + Vector3(0, 4.1, 0), c])
 		"corner":
 			# the story's corner (corner_world.gd _street): one lamp on the pavement, its head toward the road
@@ -463,7 +462,8 @@ func _lamps(node: Node, strength: float) -> void:
 	var glows := {}
 	for s in spots:
 		var head: Vector3 = s[0]
-		var row := int(floor(head.z / 44.0))
+		# one small mesh a block (60 x 44 m cells), drawn to 70 m: only the lamps near the dog cost anything
+		var row := Vector2i(int(floor(head.x / 60.0)), int(floor(head.z / 44.0)))
 		if s[1] != null:
 			if not posts.has(row):
 				posts[row] = [PackedVector3Array(), PackedVector3Array(), PackedColorArray()]
@@ -485,7 +485,7 @@ func _lamps(node: Node, strength: float) -> void:
 		mi.mesh = am
 		mi.material_override = _swap_target()
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visibility_range_end = 120.0
+		mi.visibility_range_end = 70.0
 		holder.add_child(mi)
 	var gm := _glow_mat
 	for row in glows:
@@ -501,7 +501,7 @@ func _lamps(node: Node, strength: float) -> void:
 		mi.mesh = am
 		mi.material_override = gm
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visibility_range_end = 120.0
+		mi.visibility_range_end = 70.0
 		holder.add_child(mi)
 
 func _swap_target() -> Material:
@@ -555,7 +555,7 @@ func _box(a: Array, c: Vector3, s: Vector3, col: Color) -> void:
 func _glow(a: Array, head: Vector3, gy: float, warm: Color, k: float, pool: bool) -> void:
 	var V: PackedVector3Array = a[0]
 	var C: PackedColorArray = a[1]
-	var seg := 16
+	var seg := 12
 	var c0 := Vector3(head.x, gy, head.z)
 	if pool:
 		var r1 := 2.0
@@ -596,9 +596,9 @@ func _glow(a: Array, head: Vector3, gy: float, warm: Color, k: float, pool: bool
 	# the cone: faint at the top, gone at the ground
 	var top := head - Vector3(0, 0.1, 0)
 	var rc := 2.2
-	for i in 12:
-		var a0 := TAU * i / 12.0
-		var a1 := TAU * (i + 1) / 12.0
+	for i in 8:
+		var a0 := TAU * i / 8.0
+		var a1 := TAU * (i + 1) / 8.0
 		var g0 := Vector3(head.x + cos(a0) * rc, gy + 0.05, head.z + sin(a0) * rc)
 		var g1 := Vector3(head.x + cos(a1) * rc, gy + 0.05, head.z + sin(a1) * rc)
 		V.append(top); V.append(g0); V.append(g1)
