@@ -63,6 +63,7 @@ var turn_off := 0.0               # radians between where the dog faces and wher
 var _was_sprinting := false
 var _slide_dir := Vector3.ZERO    # the way the dog actually slides (a skid lags the heading)
 var _zoom_a := 0.0
+var test_channels := {}           # test pictures only: channels held over the brain's
 
 ## The one call every lane uses: pleased, excited, proud, curious, guilty, sleepy.
 ## seconds 0 holds the mood until the next held call (see dog_mood.gd).
@@ -240,7 +241,11 @@ func _physics_process(dt: float) -> void:
 	_check_gap_bump(target_speed, real, dt)
 	# carried thing
 	if carrying:
-		carrying.tick(dt, mouth_pos(), velocity, global_transform.basis, sprinting, global_position.y)
+		# the sausages hang from one corner of the mouth, not its middle
+		var mp := mouth_pos()
+		if carrying.kind == "sausages":
+			mp -= global_transform.basis.x * 0.045
+		carrying.tick(dt, mp, velocity, global_transform.basis, sprinting, global_position.y)
 		_update_proxy()
 	_pick_target()
 	# pleasure: the tail is a gauge
@@ -282,6 +287,11 @@ func _feel(dt: float) -> void:
 	}
 	_feel_ctx = {}
 	channels = mood.tick(dt, ctx)
+	if not test_channels.is_empty():
+		channels = channels.duplicate()
+		for k in test_channels:
+			var v = test_channels[k]
+			channels[k] = Vector3(v[0], v[1], v[2]) if v is Array else v
 	while mood.voice_q.size() > 0:
 		sound.emit(mood.voice_q.pop_front())
 	if body.has_method("set_channels"):
@@ -560,6 +570,7 @@ func snapshot() -> Dictionary:
 		"guilty": guilty_t > 0.0, "turn_prompt": turn_prompt > 0.0, "pleasure": snappedf(pleasure, 0.01),
 		"wag": snappedf(body.wag, 0.01), "jumps": jump_count, "barks": bark_count, "mouth": Item._v(mouth_pos()),
 		"proxy_on": not proxy_cs.disabled, "mood": mood.snapshot(), "ch": _ch_snap(),
+		"body_tris": body.get("tris") if body.get("tris") != null else -1,
 	}
 
 func _ch_snap() -> Dictionary:

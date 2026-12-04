@@ -22,7 +22,7 @@ func _ready() -> void:
 	var cases := ["speeds", "one_mouth", "loaf_gap_blocked", "loaf_gap_turned", "empty_gap", "platter_gap", "sausages_dangle",
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
-		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth"]
+		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -57,6 +57,7 @@ func _ready() -> void:
 			"ears_spring": r = await case_ears_spring()
 			"moves_cute": r = await case_moves_cute()
 			"eyes_mouth": r = await case_eyes_mouth()
+			"front_portrait": r = await case_front_portrait()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -896,3 +897,29 @@ func case_eyes_mouth() -> Dictionary:
 	var pant_loaf: float = chn()["pant"]
 	out = {"blinks_5s": blinks, "look_on_food": on_food, "pant": pant, "pant_with_loaf": pant_loaf, "jaw": snappedf(g.dog.body.jaw_open, 0.01)}
 	return {"pass": blinks >= 1 and blinks <= 3 and on_food and pant >= 1.0 and pant_loaf == 0.0, "out": out}
+
+func case_front_portrait() -> Dictionary:
+	# five still seconds: the camera drifts round to the face and the dog looks
+	# into the lens; the first touch: the dog moves at once, the camera swings back
+	await place(Vector3(-2.3, 0.02, -0.3), -PI * 0.5)
+	g.cam.opening = false
+	g.cam.idle_t = 10.0
+	await frames(int(4.5 * 60))
+	var early: float = g.cam.front_w
+	await frames(int(4.0 * 60))
+	var f: Vector3 = g.dog.forward()
+	var to_cam: Vector3 = g.cam.global_position - g.dog.global_position
+	to_cam.y = 0
+	var in_front: float = to_cam.normalized().dot(f)
+	var lk = g.dog.channels.get("look", null)
+	var at_lens: bool = lk is Vector3 and (lk as Vector3).distance_to(g.cam.global_position) < 0.3
+	var w: float = g.cam.front_w
+	var cf := await control_frames(-f)
+	stick(-f)
+	await frames(150)
+	_release_all()
+	var to_cam2: Vector3 = g.cam.global_position - g.dog.global_position
+	to_cam2.y = 0
+	var behind: float = to_cam2.normalized().dot(g.dog.forward())
+	var ok: bool = early < 0.05 and w > 0.9 and in_front > 0.8 and at_lens and cf <= 30 and g.cam.front_w < 0.05 and behind < -0.8
+	return {"pass": ok, "before_5s": snappedf(early, 0.01), "front_w": snappedf(w, 0.01), "cam_in_front": snappedf(in_front, 0.01), "eyes_on_lens": at_lens, "control_frames": cf, "cam_behind_after": snappedf(behind, 0.01)}

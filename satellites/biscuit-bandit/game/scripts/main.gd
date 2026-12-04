@@ -268,6 +268,9 @@ func _physics_process(dt: float) -> void:
 		w = w.normalized()
 	dog.move_input = w
 	dog.sprint_input = Input.is_action_pressed("sprint") or ui.run_on
+	if test_move != null:
+		dog.move_input = test_move
+		dog.sprint_input = test_sprint
 	dog.walk_input = Input.is_action_pressed("walk")
 	if ui.run_on and v.length() < 0.05 and dog.ground_speed < 0.2:
 		ui.run_on = false
@@ -381,6 +384,8 @@ func _on_bark(p: Vector3, radius: float, muffled: bool) -> void:
 	last_bark = {"pos": Item._v(p), "radius": radius, "heard": heard, "muffled": muffled}
 
 var last_bark := {}
+var test_move = null               # test pictures only: a held stick in world space
+var test_sprint := false
 
 func _update_rings(dt: float) -> void:
 	var i := 0
@@ -452,6 +457,30 @@ func _debug(a) -> Variant:
 	if d.has("catchup"):
 		# test harness only: how many physics steps may run per drawn frame
 		Engine.max_physics_steps_per_frame = clampi(int(d["catchup"]), 1, 30)
+	if d.has("mood"):
+		var mm: Array = d["mood"]
+		dog.set_mood(mm[0], mm[1] if mm.size() > 1 else 1.0, mm[2] if mm.size() > 2 else 0.0)
+	if d.has("shot"):
+		cam.shot = d["shot"]
+		cam.opening = false
+	if d.has("unshot"):
+		cam.shot = null
+	if d.has("pose"):
+		# hold these channels over the brain's (pictures only); {} lets go
+		dog.test_channels = d["pose"]
+	if d.has("move"):
+		var mv: Array = d["move"]
+		test_move = Vector3(mv[0], 0, mv[1])
+		test_sprint = mv.size() > 2 and bool(mv[2])
+	if d.has("stop"):
+		test_move = null
+		test_sprint = false
+	if d.has("say"):
+		watcher.said.emit(d["say"])
+	if d.has("caught"):
+		dog.caught()
+	if d.has("hud"):
+		ui.visible = bool(d["hud"])
 	if d.has("deliver"):
 		for k in d["deliver"]:
 			items[k].deliver()

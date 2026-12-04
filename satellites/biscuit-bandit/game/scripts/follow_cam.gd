@@ -34,6 +34,14 @@ var portrait := false
 ## eases out to the canon numbers the first time the dog moves or the player
 ## turns the camera.
 var opening := false
+## The portrait: after FRONT_AFTER still seconds (no thumb, no camera touch) the
+## camera drifts round to the dog's face; the dog looks into the lens. The first
+## touch ends it: the dog runs off away from the lens and the follow swings in.
+const FRONT_AFTER := 5.0
+var front_w := 0.0
+## Test pictures only: hold the camera at a dog-relative place
+## {"yaw_off": radians from behind (PI = in front), "boom", "h", "look_h"}.
+var shot = null
 const OPEN_BOOM := 1.55
 const OPEN_PIVOT := 0.42
 var probe: SphereShape3D
@@ -74,14 +82,21 @@ func _physics_process(dt: float) -> void:
 	var m: Dictionary = MODES[mode]
 	if opening and dog.ground_speed > 0.6:
 		opening = false
+	if shot is Dictionary:
+		_place_shot(shot)
+		return
+	var still: float = dog.still_time() if dog.has_method("still_time") else 0.0
+	var want_front := not opening and still >= FRONT_AFTER and idle_t >= FRONT_AFTER and not dog.in_cover()
+	front_w = move_toward(front_w, 1.0 if want_front else 0.0, dt * (0.4 if want_front else 2.0))
+	dog.look_hint = global_position if front_w > 0.35 else null
 	var k := 1.0 - exp(-dt * 2.5)
 	if opening:
 		k = 0.0
 	# upright: a little further back and looking further down, so the floor
 	# (where the dog is) fills the tall screen instead of the ceiling
-	boom = lerpf(boom, m["boom"] + (0.3 if portrait else 0.0), k)
-	pivot_h = lerpf(pivot_h, m["pivot"], k)
-	pitch = lerpf(pitch, m["pitch"] - (9.0 if portrait and mode != "table" else 0.0), k)
+	boom = lerpf(boom, lerpf(m["boom"] + (0.3 if portrait else 0.0), 1.35, front_w), k)
+	pivot_h = lerpf(pivot_h, lerpf(m["pivot"], 0.45, front_w), k)
+	pitch = lerpf(pitch, lerpf(m["pitch"] - (9.0 if portrait and mode != "table" else 0.0), -3.0, front_w), k)
 	fov_t = lerpf(fov_t, m["fov"], k)
 	hz = m["hz"]
 	# auto-follow: swing round behind the dog as it moves; faster when idle long
@@ -99,6 +114,10 @@ func _physics_process(dt: float) -> void:
 		follow *= 0.1 + 0.9 * al * al
 	if mode == "table":
 		follow = maxf(follow, 2.5)
+	if front_w > 0.0 and want_front:
+		# drift round to the front, slowly, for the portrait
+		off = wrapf(dog.heading + PI - cam_yaw, -PI, PI)
+		follow = 0.7
 	cam_yaw = wrapf(cam_yaw + off * (1.0 - exp(-dt * follow)), -PI, PI)
 	if idle_t > 2.5:
 		user_pitch = move_toward(user_pitch, 0.0, dt * 0.4)
@@ -145,6 +164,19 @@ func _place(dt: float) -> void:
 			c.a = na
 			room.table_top_mat.albedo_color = c
 
+func _place_shot(sh: Dictionary) -> void:
+	var yaw: float = dog.heading + float(sh.get("yaw_off", 0.0))
+	var b: float = sh.get("boom", 1.2)
+	var h: float = sh.get("h", 0.5)
+	var target: Vector3 = dog.global_position + Vector3(0, float(sh.get("look_h", 0.42)), 0)
+	global_position = dog.global_position + Vector3(-sin(yaw) * -b, h, -cos(yaw) * -b)
+	look_at(target, Vector3.UP)
+	keep_aspect = Camera3D.KEEP_HEIGHT
+	fov = sh.get("fov", 50.0)
+	cam_yaw = yaw
+	if sh.get("look_at_lens", false):
+		dog.look_hint = global_position
+
 func _near_table(m: float) -> bool:
 	var tc: Vector3 = room.TABLE_CENTER
 	var ts: Vector3 = room.TABLE_SIZE
@@ -178,4 +210,6 @@ func snapshot() -> Dictionary:
 	d["yaw"] = snappedf(cam_yaw, 0.001)
 	d["fov"] = snappedf(fov, 0.1)
 	d["table_alpha"] = snappedf(room.table_top_mat.albedo_color.a, 0.01)
+	d["front"] = snappedf(front_w, 0.01)
+	d["opening"] = opening
 	return d

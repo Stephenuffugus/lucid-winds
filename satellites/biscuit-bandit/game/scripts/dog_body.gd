@@ -369,6 +369,8 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		_pose("knee%d" % i, Vector3(knee_a, 0, 0))
 	# body: trot bob, gallop rock, sit tilt, guilty crouch, landing squash,
 	# lying down, the back end swinging wide, falling over, the whole-body shake
+	bark_t = maxf(0.0, bark_t - dt)
+	var bark_k := sin(clampf(bark_t / 0.35, 0.0, 1.0) * PI)
 	var bob := 0.0
 	var pitch := 0.0
 	if gait == "trot":
@@ -385,13 +387,11 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	var breathe := sin(t * TAU * (0.35 if lie > 0.8 else 0.0)) * 0.006 * lie
 	var ry := skid * 0.55
 	var rz := roll * 1.35 + sin(t * TAU * 9.0) * 0.12 * shake
-	var root_pos := Vector3(0.24 * sin(ry), bob - sit_e * 0.075 - guilty_w * 0.06 - squash * 0.04 - lie * 0.2 + breathe + roll * 0.04, 0)
+	var root_pos := Vector3(0.24 * sin(ry), bob + bark_k * 0.018 - sit_e * 0.075 - guilty_w * 0.06 - squash * 0.04 - lie * 0.2 + breathe + roll * 0.04, 0)
 	root_pos.x += roll * 0.32
 	var root_rot := Vector3(pitch + sit_e * 0.42 - guilty_w * 0.06 - lie * 0.06, ry, rz)
 	_pose("root", root_rot, root_pos, Vector3(1.0 + squash * 0.08, 1.0 - squash * 0.12, 1.0))
 	# head: bark lift, carry weight, guilt, the look, the tilt, the shake
-	bark_t = maxf(0.0, bark_t - dt)
-	var bark_k := sin(clampf(bark_t / 0.35, 0.0, 1.0) * PI)
 	var want_y := 0.0
 	var want_p := 0.0
 	var eye_want := Vector2.ZERO
@@ -412,15 +412,17 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	look_p = lerpf(look_p, want_p, minf(1.0, dt * 4.0))
 	tilt = lerpf(tilt, _c("head_tilt"), minf(1.0, dt * 6.0))
 	# (+x is nose up) guilty: the head goes down and the eyes look up
-	var hx := -bark_k * 0.35 - guilty_w * 0.32 + heavy * 0.18 - sit_e * 0.3 + head_extra.x + look_p - lie * 0.25
+	# a bark you can see: the nose jerks up, the jaw drops wide, the body jolts;
+	# under the platter the head tips back
+	var hx := bark_k * 0.28 - guilty_w * 0.32 + heavy * 0.34 - sit_e * 0.3 + head_extra.x + look_p - lie * 0.25
 	var hy := head_extra.y + look_y + sin(t * 0.7) * 0.05 * (1.0 - moving) * (0.0 if lp is Vector3 else 1.0)
 	var hz := head_extra.z + tilt + sin(t * TAU * 11.0) * 0.45 * shake
 	if scratch > 0.0:
 		hz += 0.35 * scratch
 		hy += 0.25 * scratch
-	_pose("neck", Vector3(-bark_k * 0.1 + lie * 0.35, 0, 0))
+	_pose("neck", Vector3(bark_k * 0.12 + heavy * 0.12 - lie * 0.35, 0, 0))
 	_pose("head", Vector3(hx, hy, hz))
-	var j := maxf(maxf(jaw_open, bark_k * 0.6), pant * (0.32 + sin(t * TAU * 3.2) * 0.05))
+	var j := maxf(maxf(jaw_open, bark_k * 0.75), pant * (0.32 + sin(t * TAU * 3.2) * 0.05))
 	_pose("jaw", Vector3(j, 0, 0))
 	_pose("tongue", Vector3(pant * 0.5, 0, 0), Vector3(0, -0.006 * pant + sin(t * TAU * 3.2) * 0.004 * pant, -0.04 * pant))
 	# eyes: blink, wide when caught, squeezed when happy; brows worried or raised
