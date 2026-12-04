@@ -7,6 +7,55 @@
   "Open source" section; the release fills the engine's licences in at `<!--@LICENCES@-->`.
 - `web/manifest.webmanifest`: `"id": "./"` (was the old folder name).
 - New: `tools/release-web.sh`, `test/world-serve.py`, `test/world-load.mjs`.
+- Step 5 (afternoon): `game/street/street_ui.gd` `_draw_goals`, the paw prints moved from the top
+  middle to the top right, left of any button in the top band (one block; `game/street/` is the TOWN
+  lane's this afternoon, so a step 6 conflict there is mine to take). New: `test/world-town.mjs`,
+  `test/world-town-rules.mjs`. The page shell's drawer rewritten (this lane's file).
+
+## Step 5 (released 14:07 UTC, `biscuit-web-dec04` 8a2d2f287, from biscuit-world-dec04 b217f75f0)
+- Merged `biscuit-town-dec04` 794761c7e (only new files: `game/town/`, two tests, NOTES-town). Clean.
+- **Town** is a place in the drawer (Street, Town, Kitchen, Garden, Meet the dog; still opens in the
+  Street). It is the only place NOT built under the loading screen (`"prebuild": false` in PLACES):
+  choosing it builds the town's base (ground, roads, edges, tower) in that one frame, then the blocks
+  stream round the dog as it runs, as on its own. Headless entry 0.4 to 0.6 s; browser here 1.5 to 2.8 s.
+  The town keeps no clock and answers no `state`, so `world_main.gd` answers `state` for it (town
+  seconds, dog, controls, camera, the route's corner) and `town_at` (put the dog down and let go).
+  Both dogs run in it: headless tours into the town with Blocks and with Painted, no script errors.
+  **The painted dog in the town was not run in the browser** (not shot, no numbers).
+- **The stall, found:** it was NOT a material being compiled. The street's shape baker (`StreetGeo._prim`,
+  a static cache) asks the renderer for a shape's points back (`PrimitiveMesh.get_mesh_arrays()`) the
+  first time each shape is used, and reading back from the GPU makes the page wait until the GPU has
+  finished all it was given: in software that is a whole frame (1 to 2.5 s); on a phone, one GPU frame.
+  The street fills 30 shapes at start; the town needs 15 more (tapered trunks, posts, the bandstand;
+  10 in its base, 5 in the park's and others' blocks). **The warm-up** (`_warm_up` + `_warm_shapes`,
+  first frame, under the loading screen): one sub-pixel triangle with each of the town's four material
+  kinds in front of the lens for three frames, and a dry run of every block's pieces at every level into
+  a holder never put in the scene (no colliders), so only the shape cache stays; plus the base's 10
+  shapes by name. Cost 102 to 154 ms in the browser here (132 ms headless). `?warm=0` turns it off.
+- **The two numbers** (browser, software drawing, 40 s in the town from entry, `world-town.mjs stall`):
+  warm-up OFF: longest single build step **1,920 ms** (park shell pieces: 959 and 1,919 ms), entry
+  1,912 ms, blocks done in 31 s. Warm-up ON: longest build step **3 ms**, no step over 30 ms, entry
+  1,496 ms, blocks done in 18.5 s. The worst frame stays about 3.9 s in both: that is the entry frame
+  (software drawing here is about 1 frame a second, so frame times say nothing else).
+- **The hitch meter:** in the town the numbers line reads `1 fps · worst 967 ms · 42 draw calls · 20.8k
+  triangles`. "worst" is the longest gap between two drawn frames in the last ten seconds, timed by the
+  page (requestAnimationFrame), cleared when the page is hidden. The entry frame counts for ten seconds.
+- **Drawer:** a strip `20vw` wide (169 px at 844), two columns (one when upright), eight buttons of
+  48 px: five places, Blocks dog / Painted dog, Numbers on/off. A pick closes it, so does a touch outside
+  it; the pill hides while it is open. At 844 x 390 it ends at y 206, the stick's top is at 208.
+- **Paw prints** top right (at 844 x 390 x 485 to 738, left of Sit), off the middle of the picture.
+- Rules on the merged tree: room 29/29, hero 30/30, street 15/15, sniff 11/11, town 15/15
+  (`test/world-town-rules.mjs`: the 5 by 5 sprint run, the roof climb, the world scene into the town
+  three times with each dog).
+- Browser by real touch (`world-town.mjs look` then `run`): the drawer opens by touch, Town by touch, the
+  drawer closed on the pick; second one in the town 61 draw calls / 31,854 triangles (51 / 25,570 on the
+  next run); a thumb with Run on along the north road **55.4 m** (my time guard stopped it short of 60;
+  the page here draws about 1 frame a second), at most 71 draw calls / 38,922 triangles on the way, no
+  build step over 15 ms, no console errors.
+- What is wrong in the pictures (sheet `sheets/world-step5.png`): the run ended on the verge against
+  the north hedge, a flat green wall filling two thirds of the frame (the hedge reads as a slab; and my
+  steering let the dog drift onto the verge); the dog is a fifth of the height in the town too; the
+  first view is mostly empty grey road under a pale sky; the paw prints' dark box sits over the trees.
 
 ## The phone build (release branch `biscuit-web-dec04`, folder `satellites/dog-dev/`)
 `tools/release-web.sh` builds the export (`tools/build-web.sh`), lays out the served files, commits
@@ -122,6 +171,8 @@ $S/tools/release-web.sh                    # the same, commit on biscuit-web-dec
 python3 -I $S/test/world-serve.py 8959 $BB_SCRATCH/release/dog-dev &   # OUTSIDE the lock, pid saved
 BB_URL=http://127.0.0.1:8959/ flock /tmp/batch-browser.lock timeout 220 node $S/test/world-play.mjs '' tour   # then places, dog
 BB_URL=http://127.0.0.1:8959/ flock /tmp/batch-browser.lock timeout 220 node $S/test/world-load.mjs
+node $S/test/world-town-rules.mjs          # the town's rules, headless (after tools/check.sh 1 res://world/world.tscn)
+BB_URL=http://127.0.0.1:8959/ flock -w 600 /tmp/batch-browser.lock timeout 200 node $S/test/world-town.mjs look   # then: run; stall warm=0; stall
 ```
 
 ## Step 2 proof (real touch, 844 x 390, release b3543b888)
