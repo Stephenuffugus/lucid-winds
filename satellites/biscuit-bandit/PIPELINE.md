@@ -128,8 +128,9 @@ at 2 to 4 looks a second takes longer than the cook's 6 s at the sink. The platt
 passes; with fine steering kept on through the gap it got through unseen into the living room
 (game 27 s) and then ran out of the four-minute lock before reaching the bed. The same route with a thumb that looks every
 frame (headless `full_round`) delivers all three unseen. So: every input works by touch in the
-browser; a whole stealthy round by touch needs a faster test browser (a GPU box) or a play
-script that hides under the table and waits for the next window.
+browser; a whole stealthy round by touch needs a faster test browser (a GPU box). The play script now
+hides under the table with the loaf and waits for the next window; its one run timed out
+still waiting on the stool (untested past that point).
 
 **Why the browser round is three runs.** The software-drawn browser runs this scene at 2 to 4
 frames a second. A thumb that looks only a few times a second overshoots tight spots, so the
