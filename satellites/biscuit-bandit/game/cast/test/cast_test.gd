@@ -33,7 +33,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.substr(7).split(",")
-	var cases := ["cat_cost", "cat_channels", "cat_acts", "cat_poses", "cat_gait", "cat_coats", "cat_reads", "crowd"]
+	var cases := ["cat_cost", "cat_channels", "cat_acts", "cat_poses", "cat_gait", "cat_coats", "cat_reads",
+		"person_cost", "person_channels", "person_acts", "person_poses", "person_gait", "face_reads", "scruffy_dog", "story_modes", "skeleton_attached", "crowd"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -261,23 +262,32 @@ func _case_crowd() -> Dictionary:
 	var root := Node3D.new()
 	add_child(root)
 	var cast := []
+	var kinds := [{"who": "cat", "coat": 0}, {"who": "resident", "role": "old_lady"}, {"who": "resident", "role": "postman"},
+		{"who": "cat", "coat": 1}, {"who": "resident", "role": "child"}, {"who": "resident", "role": "gardener"},
+		{"who": "resident", "role": "shopkeeper"}, {"who": "cat", "coat": 2}, {"who": "person", "spec": {"age": "child", "hair_style": "pony"}},
+		{"who": "person", "spec": {"build": 0.9, "hat": "beanie"}}]
 	for i in 10:
-		var f: CastRig = CastMake.figure({"who": "cat", "coat": i % 3})
+		var f: CastRig = CastMake.figure(kinds[i])
 		f.position = Vector3((i % 5) * 1.2 - 2.4, 0, -int(i / 5) * 1.5)
 		root.add_child(f)
 		cast.append(f)
-	var moods := ["calm", "friendly", "cross", "playful", "sleepy"]
-	var acts := ["wash", "call", "purr", "arch", "pounce", "play", "rub", "jump_up", "jump_down", "bolt"]
+	var cat_moods := ["calm", "friendly", "cross", "playful", "sleepy"]
+	var cat_acts := ["wash", "call", "purr", "arch", "pounce", "play", "rub", "jump_up", "jump_down", "bolt"]
+	var p_moods := ["kind", "cross", "worried", "happy", "surprised"]
+	var p_acts := CastPerson.ACTS.keys()
 	for i in cast.size():
 		var f = cast[i]
-		f.set_mood(moods[i % moods.size()])
+		f.set_mood((cat_moods if f is CastCat else p_moods)[i % 5])
 		if i % 3 == 0:
 			f.set_pose("sit")
 	for fr in 400:
 		for i in cast.size():
 			var f: Node3D = cast[i]
 			if fr % 80 == i * 7:
-				f.act(acts[(i + fr / 80) % acts.size()])
+				if f is CastCat:
+					f.act(cat_acts[(i + fr / 80) % cat_acts.size()])
+				else:
+					f.act(p_acts[(i + fr / 80) % p_acts.size()], 0.0, Vector3(0.5, 0.3, -1.0))
 			if i % 2 == 1:
 				f.position.z -= 0.012 if (fr / 100) % 2 == 0 else -0.012
 		await get_tree().process_frame
@@ -290,5 +300,244 @@ func _case_crowd() -> Dictionary:
 		shadows += int(co["shadow_draws"])
 		tris += int(co["tris"])
 	var meshes := root.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.is_visible_in_tree()).size()
+	# far ones: a blob and every third frame; they still move and their time is kept
+	var far: CastRig = cast[1]
+	far.set_far(true)
+	var snap0: Array = far.snapshot()
+	var t0: float = far.t
+	for fr in 30:
+		await get_tree().process_frame
+	var far_ok: bool = far.shadow_mode == "blob" and far.blob.visible and not far.moved(snap0, far.snapshot(), 0.001).is_empty() and far.t > t0 + 0.3
 	root.queue_free()
-	return {"pass": meshes == draws and draws == 10, "figures": cast.size(), "frames": 400, "draws": draws, "shadow_draws": shadows, "tris": tris, "tris_with_shadow": tris * 2}
+	return {"pass": meshes == draws and draws == 10 and tris + tris <= 60000 and far_ok, "far_ok": far_ok, "figures": cast.size(), "frames": 400, "draws": draws, "shadow_draws": shadows, "tris": tris, "tris_with_shadow": tris * 2}
+
+# ------------------------------------------------------------------ people
+const P_CH := {
+	"smile": [1.0, ["mouth_l", "mouth_r"]], "mouth_open": [1.0, ["mouth_o", "mouth_c"]], "brow": [-1.0, ["brow_l", "brow_r"]],
+	"worry": [1.0, ["brow_l", "brow_r"]], "eye_open": [1.3, ["eye_l", "eye_r"]], "eye_happy": [1.0, ["eye_l", "eye_r"]],
+	"blink": [1.0, ["eye_l", "eye_r"]], "look": [Vector3(-2.0, 1.0, -1.0), ["neck", "head"]],
+	"carry": [1.0, ["arm0_l", "arm1_l", "arm1_r"]], "fold": [1.0, ["arm0_l", "arm1_l", "arm1_r"]],
+}
+const P_NEUTRAL := {"smile": 0.0, "mouth_open": 0.0, "brow": 0.0, "worry": 0.0, "eye_open": 1.0, "eye_happy": 0.0, "blink": 0.0, "carry": 0.0, "fold": 0.0}
+const P_ACTS := {
+	"wave": [0.9, ["arm0_r", "arm1_r"]], "point": [0.8, ["arm0_r", "finger_r"]], "tut": [0.8, ["arm1_r", "finger_r", "brow_l"]],
+	"shoo": [0.7, ["arm0_l", "arm0_r"]], "startle": [0.3, ["root", "arm0_l", "mouth_o"]], "laugh": [1.0, ["chest", "mouth_o", "arm1_l"]],
+	"eat": [0.5, ["arm0_r", "arm1_r", "mouth_o"]], "sip": [0.5, ["arm0_r", "arm1_r"]], "pat": [1.2, ["spine", "arm0_r", "leg0_l"]],
+	"glance": [0.7, ["head", "chest"]], "bounce": [0.25, ["root", "foot_l"]], "water": [1.2, ["arm0_r", "hand_r"]],
+	"shake_head": [0.9, ["head", "arm1_l"]], "dig": [1.0, ["arm0_r", "leg1_l"]],
+}
+
+func _person(role := "") -> CastPerson:
+	var p: CastPerson = CastResidents.make(role) if role != "" else CastPerson.new({})
+	p.idle = false
+	add_child(p)
+	return p
+
+func _case_person_cost() -> Dictionary:
+	var res := {}
+	var ok := true
+	for role in CastResidents.ROLES:
+		var p := _person(role)
+		var meshes := p.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.visible).size()
+		res[role] = p.tris
+		ok = ok and p.tris <= 2500 and p.mesh_inst.mesh.get_surface_count() == 1 and meshes == 1
+		p.queue_free()
+	var plain := _person()
+	res["plain"] = plain.tris
+	plain.set_shadow("blob")
+	var blob_ok := plain.blob.visible and plain.mesh_inst.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	plain.queue_free()
+	return {"pass": ok and blob_ok and res["plain"] <= 2500, "tris": res, "blob_ok": blob_ok}
+
+func _case_person_channels() -> Dictionary:
+	var p := _person()
+	var bad := []
+	var seen := {}
+	var base: Array = _snap_after(p, P_NEUTRAL, 120)
+	for key in P_CH:
+		var spec: Array = P_CH[key]
+		var chs := P_NEUTRAL.duplicate()
+		chs[key] = spec[0]
+		var on: Array = _snap_after(p, chs, 90)
+		var mv := p.moved(base, on, 0.02)
+		var missing: Array = (spec[1] as Array).filter(func(b): return not (b in mv))
+		var back: Array = _snap_after(p, P_NEUTRAL, 150)
+		var left := p.moved(base, back, 0.02)
+		seen[key] = {"moved": mv.size(), "missing": missing, "left": left}
+		if not missing.is_empty() or not left.is_empty():
+			bad.append(key)
+	p.queue_free()
+	return {"pass": bad.is_empty(), "channels": P_CH.size(), "bad": bad, "detail": seen if not bad.is_empty() else {}}
+
+func _case_person_acts() -> Dictionary:
+	var p := _person()
+	var bad := []
+	var info := {}
+	p.set_channels(P_NEUTRAL)
+	_run(p, 120)
+	var base: Array = p.snapshot()
+	for nm in P_ACTS:
+		var spec: Array = P_ACTS[nm]
+		p.act(nm, 0.0, p.to_global(Vector3(0.6, 0.4, -1.2)) if nm in ["point", "pat"] else null)
+		var mv := []
+		for f in int(float(spec[0]) * 60.0):
+			_run(p, 1)
+			for b in p.moved(base, p.snapshot(), 0.02):
+				if not (b in mv):
+					mv.append(b)
+		var missing: Array = (spec[1] as Array).filter(func(b): return not (b in mv))
+		_run(p, int((float(CastPerson.ACTS[nm]) - float(spec[0])) * 60.0) + 150)
+		var ended := p.acting() == ""
+		var left := p.moved(base, p.snapshot(), 0.02)
+		info[nm] = {"missing": missing, "ended": ended, "left": left}
+		if not missing.is_empty() or not ended or not left.is_empty():
+			bad.append(nm)
+	var refused := not p.act("juggle")
+	p.queue_free()
+	# every resident's own gesture plays
+	var sig := {}
+	for role in CastResidents.ROLES:
+		var q := _person(role)
+		sig[role] = q.signature() and q.acting() == CastResidents.ROLES[role]["gesture"]
+		q.queue_free()
+	var sig_ok := not sig.values().has(false)
+	return {"pass": bad.is_empty() and refused and sig_ok, "acts": P_ACTS.size(), "bad": bad, "refused_unknown": refused, "signatures": sig,
+		"detail": info if not bad.is_empty() else {}}
+
+func _case_person_poses() -> Dictionary:
+	var res := {}
+	var p := _person("old_lady")
+	p.set_channels(P_NEUTRAL)
+	_run(p, 60)
+	var stand_foot := p.bone_global("foot_l").origin.y
+	p.set_pose("sit")
+	_run(p, 150)
+	var sit_hips := p.bone_global("hips").origin.y
+	var sit_knee := p.bone_global("leg1_l").origin
+	p.set_pose("kneel")
+	_run(p, 150)
+	var kneel_knee := p.bone_global("leg1_l").origin.y
+	p.set_pose("stand")
+	_run(p, 150)
+	var back := p.bone_global("hips").origin.y
+	var want_seat: float = p.shin + p.ankle
+	res = {"stand_ankle": snappedf(stand_foot, 0.001), "sit_hips": snappedf(sit_hips, 0.001), "seat": snappedf(want_seat * 1.02, 0.001),
+		"sit_knee_fwd": snappedf(-sit_knee.z, 0.001), "kneel_knee": snappedf(kneel_knee, 0.001), "stand_hips": snappedf(back, 0.001), "leg": snappedf(p.leg, 0.001)}
+	p.queue_free()
+	var ok: bool = absf(stand_foot - p.ankle) < 0.01 and absf(sit_hips - want_seat * 1.02) < 0.03 and -sit_knee.z > 0.2 and kneel_knee < 0.12 and absf(back - p.leg) < 0.01
+	return {"pass": ok, "poses": res}
+
+func _case_person_gait() -> Dictionary:
+	var p := _person("postman")
+	p.set_channels(P_NEUTRAL)
+	p.speed_override = 1.2
+	p.speed = 1.2
+	var zl := []
+	var lift := 0.0
+	for i in 150:
+		_run(p, 1)
+		zl.append(p.bone_global("foot_l").origin.z - p.bone_global("foot_r").origin.z)
+		lift = maxf(lift, p.bone_global("foot_l").origin.y - p.ankle)
+	var lo: float = zl.min()
+	var hi: float = zl.max()
+	var gn := p.gait_now
+	p.queue_free()
+	return {"pass": gn == "walk" and hi - lo > 0.4 and lift > 0.03, "gait": gn, "stride_swing_m": snappedf(hi - lo, 0.01), "foot_lift_m": snappedf(lift, 0.001)}
+
+## Kind or cross from six metres: the mouth corners against the mouth's middle
+## and the brows' inner ends, in pixels on an 844 x 390 phone through the chase lens.
+func _case_face_reads() -> Dictionary:
+	var cam := Camera3D.new()
+	cam.fov = 58.0
+	add_child(cam)
+	var res := {}
+	var p := _person()
+	p.rotation.y = PI
+	for d in [2.0, 6.0]:
+		cam.global_transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(-9.0), 0, 0)), Vector3(0, 0.79, d))
+		var vp: Vector2 = get_viewport().get_visible_rect().size
+		var k := 390.0 / vp.y
+		var faces := {}
+		for m in ["kind", "cross"]:
+			p.set_channels({})
+			p.set_mood(m)
+			_run(p, 90)
+			var gt := p.global_transform
+			var c: Vector2 = cam.unproject_position(gt * p.bone_global("mouth_c").origin) * k
+			var l: Vector2 = cam.unproject_position(gt * p.bone_global("mouth_l").origin) * k
+			var r: Vector2 = cam.unproject_position(gt * p.bone_global("mouth_r").origin) * k
+			var hd: Vector2 = cam.unproject_position(gt * p.bone_global("head").origin) * k
+			var top: Vector2 = cam.unproject_position(gt * (p.bone_global("head").origin + Vector3(0, p.hr, 0))) * k
+			# + : corners above the middle (a smile)
+			faces[m] = {"corner_lift_px": snappedf(c.y - (l.y + r.y) * 0.5, 0.01), "head_px": snappedf((hd.y - top.y) * 2.0, 0.1)}
+		res[str(d)] = faces
+	p.queue_free()
+	cam.queue_free()
+	var d6: Dictionary = res["6.0"]
+	var swing: float = d6["kind"]["corner_lift_px"] - d6["cross"]["corner_lift_px"]
+	return {"pass": swing > 0.8 and d6["kind"]["corner_lift_px"] > 0.0 and d6["cross"]["corner_lift_px"] < 0.0, "kind_minus_cross_px_at_6m": snappedf(swing, 0.01), "faces": res,
+		"note": "the mouth alone; posture, brows and gestures carry the rest at 6 m"}
+
+## The scruffy dog next door: the dog's own body with other numbers. Not ginger,
+## smaller, one mesh, and the dog's channels still move it.
+func _case_scruffy_dog() -> Dictionary:
+	var d: Node3D = load("res://cast/scruffy_dog.gd").new()
+	add_child(d)
+	for f in 30:
+		d.set_channels({"ear_l": 0.0})
+		d.animate(DT, 0.0, 0.5, false, false, false)
+	var ear0: Transform3D = d.ears[0].transform
+	var tail0: Transform3D = d.tail[1].transform
+	for f in 30:
+		d.set_channels({"ear_l": -1.0, "tail_height": 1.0, "tail_wag": 1.0})
+		d.animate(DT, 0.0, 0.5, false, false, false)
+	var ear_moved: bool = not d.ears[0].transform.is_equal_approx(ear0)
+	var tail_moved: bool = not d.tail[1].transform.is_equal_approx(tail0)
+	var ginger := 0
+	for c in d._C:
+		var hdeg: float = c.h * 360.0
+		if c.s > 0.42 and c.v > 0.35 and hdeg > 14.0 and hdeg < 42.0:
+			ginger += 1
+	var share: float = float(ginger) / d._C.size()
+	var meshes := d.find_children("*", "MeshInstance3D", true, false).size()
+	var r := {"pass": ear_moved and tail_moved and share < 0.03 and meshes == 1 and d.scale.x < 0.8 and d.tris < 9000,
+		"tris": d.tris, "ginger_share": snappedf(share, 0.001), "scale": d.scale.x, "ear_moved": ear_moved, "tail_moved": tail_moved, "meshes": meshes}
+	d.queue_free()
+	return r
+
+## Every mode of the STORY lane's cat maps onto the body, and the body shows it.
+func _case_story_modes() -> Dictionary:
+	var c := _cat()
+	var want := {"wall": ["loaf", ""], "puff": ["stand", "arch"], "flee": ["stand", ""], "away": ["stand", ""], "back": ["stand", "jump_down"],
+		"down": ["stand", "jump_down"], "rub": ["stand", "rub"], "follow": ["stand", ""], "to_step": ["stand", ""], "call": ["sit", "call"],
+		"fussed": ["sit", "purr"], "home": ["stand", ""], "up": ["stand", "jump_up"], "to_fish": ["stand", ""], "eat": ["crouch", ""]}
+	var bad := []
+	for m in want:
+		c.stop_act()
+		c.story_mode(m)
+		_run(c, 2)
+		var w: Array = want[m]
+		if c.pose_name != w[0] or (w[1] != "" and c.acting() != w[1]):
+			bad.append(m)
+	c.queue_free()
+	return {"pass": bad.is_empty(), "modes": want.size(), "bad": bad}
+
+## A figure made BEFORE it is added to the tree (as CastMake does) must still draw
+## its poses: the mesh detaches skeletons when it enters the tree, so the rig
+## attaches its own again on every entry (the bug the first browser sheet showed:
+## every figure in its rest pose). Checked by the attach count and a re-parenting.
+func _case_skeleton_attached() -> Dictionary:
+	var f: CastRig = CastMake.figure({"who": "resident", "role": "old_lady"})
+	var before: int = f.attach_count
+	add_child(f)
+	var after_add: int = f.attach_count
+	var other := Node3D.new()
+	add_child(other)
+	f.reparent(other)
+	var after_move: int = f.attach_count
+	var c: CastRig = CastMake.figure({"who": "cat"})
+	add_child(c)
+	var ok: bool = after_add > before and after_move > after_add and c.attach_count >= 2 and f.mesh_inst.tree_entered.is_connected(f._attach_skel)
+	other.queue_free()
+	c.queue_free()
+	return {"pass": ok, "made": before, "added": after_add, "moved": after_move, "cat": c.attach_count}

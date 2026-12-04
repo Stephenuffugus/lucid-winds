@@ -4,9 +4,21 @@
 - Branch `biscuit-cast-dec04`, worktree `/tmp/lw-biscuit-cast`, port 8962, scratch `/tmp/biscuit-scratch-cast/`.
 - Owns `game/cast/`, `test/cast-*`, `NOTES-cast.md` and nothing else. No shared file changed.
 - DONE: 1 THE CAT (commit "CAT READY"): `game/cast/cat.tscn` + `cat_body.gd` on the shared rig `cast_rig.gd`.
-  Rules: `test/cast-rules.sh` (8/8 at CAT READY). Quick look without the browser: `POSES=x.json test/cast-look.sh out.png "pose:view"`.
-- NEXT: 2 the person kit (`game/cast/person.gd`), 3 the first residents, 4 a second cat coat + the scruffy dog next door,
-  then the browser sheet `sheets/cast.png`.
+  2 THE PERSON KIT `game/cast/person.gd` (class `CastPerson`). 3 THE FIRST RESIDENTS `game/cast/residents.gd`
+  (`CastResidents.make(role)`: old_lady, postman, child, gardener, shopkeeper). 4 THE SCRUFFY DOG NEXT DOOR
+  `game/cast/scruffy_dog.gd` (the dog's body worn with other numbers; no dog file changed). The cat's three coats
+  are the second (and third) cat.
+  Rules: `test/cast-rules.sh` (15/15). Quick look without the browser: `POSES=x.json test/cast-look.sh out.png "pose:view"`.
+  The show for pictures: `game/cast/cast_show.tscn` (eleven shots via the bridge), `test/cast-shots.mjs`, `test/cast-sheet.py`.
+- 22:30 FIXED (found only by opening the first browser sheet): every cast member drew its REST pose in the web build,
+  because a MeshInstance3D detaches any skeleton when it enters the tree and `CastMake` builds a figure before it is
+  added. The rig now re-attaches on every `tree_entered` (rule `skeleton_attached`). Anything merged before
+  a14343df2 shows standing statues: take this head.
+- NEXT: the third picture run (queued 22:30) -> `sheets/cast.png`, then what it shows wrong.
+- To rebuild the pictures: `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_SCENE=res://cast/cast_show.tscn tools/build-web.sh`,
+  `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 tools/serve.sh start`, then under the lock
+  `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/cast-shots.mjs`,
+  then `python3 test/cast-sheet.py /tmp/biscuit-scratch-cast/shots <faces.png> out.png`.
 
 ## THE CAT: the contract (for the STORY lane)
 
@@ -26,6 +38,7 @@ run above). Everything else is these calls and channels. Local -Z is forward, th
 | `air_k() -> float` | during `jump_up`, `jump_down` and `pounce`: 0..1 across the part in the air, else -1. Move the node along `CastCat.hop(from, to, air_k(), height)` while it is >= 0 (from and to are where the feet stand) |
 | `set_gait(g)` | `"auto"` (default, from its own speed) or force `"stand"` `"walk"` `"trot"` `"run"` |
 | `set_shadow(mode)` | `"real"` (default: the engine's shadow, one more draw of the mesh), `"blob"` (a 12-triangle soft disc, for far away), `"none"` |
+| `set_far(far: bool)` | far: the blob shadow and posed every third frame (cheaper on the CPU); near: the real shadow, every frame |
 | `cost() -> Dictionary` | tris, draws, shadow draws, blob draws, bones |
 | `idle` (bool, default true) | blinks, ear twitches, breathing and a small head sway by itself; the rule tests turn it off |
 | `CastCat.hop(a, b, k, h := 0.25) -> Vector3` | a point on a jump from a to b at k, peaking h above the higher end |
@@ -57,6 +70,10 @@ the rest on blobs.
 **How big it reads** (rule `cat_reads`, a lens like the chase camera's at 844 x 390): 27 px tall at 6 m, 78 px at
 2 m, standing and facing the lens. The dog is about 1.5 times its height.
 
+**One line for the STORY lane:** every tick, `body.story_mode(mode, hop_b.y - hop_a.y)` maps the cat's own modes
+(wall, puff, flee, away, back, down, up, hop, rub, follow, to_step, call, fussed, home, to_fish, eat) onto the
+body (rule `story_modes`); it acts only when the mode changes. Call `body.act("call")` again at each extra call.
+
 **For `story_cat.gd` (STORY lane, its file, its call):** keep `cat` (the node it moves) and put the body under it
 instead of `model` and `tail`: `body = CastCat.new(0); cat.add_child(body)`. Then, by mode: `wall` →
 `set_pose("loaf")` (or `"sit"`), `puff` → `act("arch")`, `flee`/`away` → `act("bolt")`, `down`/`up` →
@@ -66,8 +83,81 @@ instead of `model` and `tail`: `body = CastCat.new(0); cat.add_child(body)`. The
 `model.scale`, `model.rotation`, `model.position` and `tail.rotation`: the body does all of that. The Label3D
 bubble stays the story's own.
 
+## PEOPLE: the contract (for STORY, TOWN, WORLD)
+
+`CastPerson.new(spec)` (then add it), or a resident: `CastResidents.make("old_lady")`. Like the cat, it has no
+brain: move the node, and the legs walk (under 2.2 m/s) or run by themselves from its speed.
+
+| Spec key (all optional) | Means |
+|---|---|
+| `height` (m), `build` (0 slim .. 1 round), `age` | `"child"` `"grown"` `"old"` (old: a stoop, shorter steps, grey brows, rosy cheeks) |
+| `skin` `hair` `top` `bottom` `shoes` `eyes` `hat_col` `bag_col` | colours |
+| `hair_style` | `"short"` `"bun"` `"curly"` `"pony"` `"bald"` |
+| `hat` | `""` `"cap"` (with `cap_badge`) `"sunhat"` `"beanie"` |
+| `top_kind`, `bottom_kind` | `"shirt"` `"cardigan"` `"jacket"`; `"trousers"` `"skirt"` `"shorts"` |
+| `glasses`, `chain`, `cheeks` | bools |
+| `apron` | a colour (absent: none) |
+| `bag` | `""` `"satchel"` `"handbag"` |
+| `hand_r`, `hand_l` | `""` `"ball"` `"can"` `"letters"` `"cup"` `"sandwich"` `"pad"` `"trowel"` |
+| `laugh_whole` | 0..1: the laugh takes the whole body (the old lady's) |
+
+| Call | Means |
+|---|---|
+| `set_pose(p)` | `"stand"` `"sit"` (hips to the channel `seat`, default knee height: put a seat under them) `"kneel"` |
+| `set_mood(m)` | `"neutral"` `"kind"` `"happy"` `"cross"` `"worried"` `"surprised"` `"nervous"` `"sleepy"` (the face's defaults) |
+| `act(name, seconds := 0.0, at = null) -> bool` | `"wave"` `"point"` (at a world point) `"tut"` (the wagging finger) `"shoo"` `"startle"` `"laugh"` `"eat"` `"sip"` (hand to mouth twice) `"pat"` (bends and pats at a world point: the dog's head) `"glance"` (a nervous look over the shoulder) `"bounce"` (on the toes) `"water"` (the can tips) `"shake_head"` (slow, arms folded) `"dig"` (on the knees). False for an unknown name |
+| `signature(at = null)` | the resident's own gesture: old lady `laugh` (whole body), postman `glance`, child `bounce`, gardener `water`, shopkeeper `shake_head` (arms folded is his standing pose) |
+| `stop_act()`, `acting()`, `act_k()`, `set_gait()`, `set_shadow()`, `set_far()`, `cost()`, `idle` | as the cat |
+
+| Channel | Range | Moves |
+|---|---|---|
+| `smile` | -1 frown .. +1 smile | the mouth's corners (and its middle) |
+| `mouth_open` | 0..1 | the open mouth (dark, the top teeth) and the lower lip: a gasp at 0.6, a laugh with `smile` |
+| `brow` | -1 cross (inner ends down) .. +1 raised | both brows |
+| `worry` | 0..1 | the brows' inner ends up |
+| `eye_open` | 0..1.3 (1 normal, 1.3 wide) | the eyes |
+| `eye_happy` | 0..1 | the eyes squeezed (a laugh, a pat) |
+| `blink` | 0..1 | |
+| `look` | Vector3 in the world, or absent | the neck and head turn, the eyes lead |
+| `carry` | 0..1 | both forearms forward, hands together in front (put the carried thing at the hands) |
+| `fold` | 0..1 | arms folded |
+| `seat` | metres | the seat's height for `"sit"` |
+
+**What each costs** (triangles; each is 1 draw call, plus 1 shadow draw of the same triangles with `"real"`
+shadows, or one 12-triangle blob draw instead): old lady 2,390, child 2,384, gardener 2,306, postman 2,210,
+shopkeeper 1,902, a plain person 1,966; the cat 2,826. Ten of the cast together (rule `crowd`, five residents,
+four cats and a person): 10 draws, 23,724 triangles, 47,448 counting the shadow pass.
+
+**CPU, not only the GPU:** posing a walking cat each frame costs about 0.37 ms on this box (loaded, two cores),
+a walking person about 0.12 ms (headless timing, 600 frames). A phone's CPU running the web build may be two or
+three times slower, so ten of the cast near the dog could take several ms of a 16.6 ms frame. `set_far(true)`
+puts a figure on its blob shadow and poses it only every third frame (time is kept; rule `crowd`): use it for
+anyone more than about 8 m from the dog.
+
+**Kind or cross from six metres** (rule `face_reads`): the head is 21 px tall at 6 m on an 844 x 390 phone through
+the chase lens (69 px at 2 m). A kind mouth's corners stand 1.3 px above its middle and a cross one's 1.0 px below
+(3.7 and -4.1 px at 2 m): at six metres the mouth alone is about two pixels of difference, so the posture
+carries it (the tut, the shoo, the folded arms, the laugh, the wave) and the brows; at two metres the face reads.
+
+## THE SCRUFFY DOG NEXT DOOR
+
+`load("res://cast/scruffy_dog.gd").new()` is the dog's own body of shapes (`dog_body.gd`, the DOG lane's, read and
+never changed) with other numbers: it extends it, lets it build, then recolours the shapes (a pepper-grey wire coat,
+tan legs and paws, a red collar instead of the blue, never ginger), roughs the coat with a little mottling and adds a
+terrier's beard, brows over the eyes and a crest along the back; the node is scaled to 0.72 (`size`). It keeps the
+whole body contract (channels, `animate()`, `mouth`, `head`), so a second dog brain, or the story's own simple
+driver, wears it the way the dog wears its body. Cost: 8,103 triangles, 1 draw + its shadow: as dear as the
+dog itself. If the neighbourhood wants him often, a cheaper dog wants its own build (asked of nobody yet).
+
 ## Asked of other lanes
-- STORY: wear the cat (above). Nothing in `game/story/` is touched by this lane.
+- STORY: wear the cat (above: `story_mode()` is one line a tick). Take the head at or after a14343df2 (the pose fix).
+  Prefer people who BEND to the dog (`act("pat", ...)`, `set_pose("sit")`): only then is a grown-up's face in the
+  player's frame. Use `set_far(true)` for anyone more than about 8 m away.
+- DOG (the camera): at 2 m the chase camera's frame ends at a grown-up's chest: the postman's and the gardener's
+  heads are above the top of the picture (`sheets/cast.png`, "at 2 m"). When a person within about 3 m speaks or
+  gestures to the dog, could the camera pull back and tilt up a little so the face is in frame?
+- WORLD: the budget with the cast: ten of them near the dog with real shadows is about 47,000 triangles before the
+  dog and the street; the scruffy dog alone is 16,000 with its shadow. Far ones on `set_far(true)` (blob shadow).
 
 ## Shared changes
 - none

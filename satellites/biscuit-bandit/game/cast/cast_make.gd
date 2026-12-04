@@ -8,5 +8,26 @@ static func figure(p: Dictionary) -> CastRig:
 		var c := CastCat.new(int(p.get("coat", 0)))
 		c.make()
 		return c
+	if who == "scruffy":
+		var d: CastRig = null
+		push_error("CastMake: the scruffy dog is the dog's body, not a cast rig: use load(\"res://cast/scruffy_dog.gd\").new()")
+		return d
+	if who == "resident":
+		return CastResidents.make(str(p.get("role", "old_lady")))
+	if who == "person":
+		var q := CastPerson.new(colours(p.get("spec", {})))
+		q.make()
+		return q
 	push_error("CastMake: no figure kind " + who)
 	return null
+
+## A spec read from JSON: [r, g, b] lists become colours.
+static func colours(d: Dictionary) -> Dictionary:
+	var out := {}
+	for k in d:
+		var v = d[k]
+		if v is Array and (v.size() == 3 or v.size() == 4):
+			out[k] = Color(float(v[0]), float(v[1]), float(v[2]))
+		else:
+			out[k] = v
+	return out

@@ -51,6 +51,11 @@ var yaw_rate := 0.0
 var _last_yaw := 0.0
 var t := 0.0
 var built := false
+## Far away: pose only every `pose_every` frames (time is kept), and set_far()
+## also swaps the real shadow for the blob.
+var pose_every := 1
+var _skip := 0
+var _acc := 0.0
 
 # ------------------------------------------------------------------ bones
 func bone(nm: String, parent: String, pos: Vector3, rot := Vector3.ZERO) -> void:
@@ -269,15 +274,19 @@ func make() -> void:
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_mat = _material()
 	am.surface_set_material(0, _mat)
+	_skel = RenderingServer.skeleton_create()
+	RenderingServer.skeleton_allocate_data(_skel, _parent.size())
 	mesh_inst = MeshInstance3D.new()
 	mesh_inst.name = "CastMesh"
 	mesh_inst.mesh = am
 	mesh_inst.skeleton = NodePath("")
 	mesh_inst.custom_aabb = _aabb()
+	# A MeshInstance3D detaches any skeleton when it enters the tree (it resolves
+	# its own empty skeleton path), so ours is attached again every time it does:
+	# a figure made before it is added would otherwise draw only its rest pose.
+	mesh_inst.tree_entered.connect(_attach_skel)
 	add_child(mesh_inst)
-	_skel = RenderingServer.skeleton_create()
-	RenderingServer.skeleton_allocate_data(_skel, _parent.size())
-	RenderingServer.instance_attach_skeleton(mesh_inst.get_instance(), _skel)
+	_attach_skel()
 	blob = MeshInstance3D.new()
 	blob.name = "Blob"
 	blob.mesh = _blob_mesh()
@@ -288,6 +297,14 @@ func make() -> void:
 	set_shadow(shadow_mode)
 	process_priority = 100            # pose after the brains have moved us
 	_flush()
+
+var attach_count := 0
+func _attach_skel() -> void:
+	if mesh_inst == null:
+		return
+	attach_count += 1                 # counted even headless (the dummy renderer makes no skeleton)
+	if _skel.is_valid():
+		RenderingServer.instance_attach_skeleton(mesh_inst.get_instance(), _skel)
 
 ## One material per figure kind would also do; one per figure is still one draw.
 static var _shared_mat: StandardMaterial3D
@@ -449,8 +466,19 @@ func _process(dt: float) -> void:
 	_last_yaw = gy
 	if speed_override >= 0.0:
 		speed = speed_override
-	pose_frame(dt)
+	_acc += dt
+	_skip += 1
+	if _skip < pose_every:
+		return
+	_skip = 0
+	pose_frame(_acc)
+	_acc = 0.0
 	_flush()
+
+## Near (the real shadow, posed every frame) or far (a blob, posed every third frame).
+func set_far(far: bool) -> void:
+	set_shadow("blob" if far else "real")
+	pose_every = 3 if far else 1
 
 ## Subclasses: pose `_loc` for this frame (reset_pose(), pose(), ik2() ...).
 func pose_frame(_dt: float) -> void:
