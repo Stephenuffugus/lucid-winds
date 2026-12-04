@@ -431,6 +431,7 @@ func _ready() -> void:
 	for i in 4:
 		_bone("hip%d" % i, "root", hip_pos[i])
 		_bone("knee%d" % i, "hip%d" % i, Vector3(0, -0.17, 0))
+		_bone("paw%d" % i, "knee%d" % i, Vector3(0, -0.118, -0.004))   # the wrist or the hock's foot: keeps the paw flat
 	_bone("tail0", "root", Vector3(0, 0.45, 0.3))
 	for i in range(1, 5):
 		_bone("tail%d" % i, "tail%d" % (i - 1), Vector3(0, 0, 0.07))
@@ -693,27 +694,57 @@ func _build_shapes() -> void:
 		var zz := -0.12 + i * 0.1
 		_tuft("root", Vector3((0.012 if i % 2 == 0 else -0.012), 0.47 + (0.01 if i == 3 else 0.0), zz), Vector3((0.15 if i % 2 == 0 else -0.15), 0.35, 1), 0.06, 0.03, C_SADDLE, C_SADDLE_D, Vector3(0, -0.3, 0), 0.5, 6, UP)
 	_mark("fur")
-	# ---- legs that taper: a thick top, a narrow wrist or hock, a chunky pale paw
+	# ---- legs: a young dog's. Each is ONE smooth skin from inside the body to the
+	# paw (blended over the body, the hip, the knee and the paw bones: no joint
+	# shows), a thick shoulder or a round thigh growing out of the body, a narrow
+	# wrist or hock, a big soft paw that stays flat on the ground (its own bone)
 	for i in 4:
 		var h := "hip%d" % i
 		var k := "knee%d" % i
+		var pw := "paw%d" % i
 		var front := i < 2
 		var sx2 := -1.0 if i % 2 == 0 else 1.0
-		var trousers := [[Vector3(0, -0.3, 1).normalized(), 0.25, 0.7, C_CREAM]]
+		var H: Vector3 = _rest_global[h].origin
+		var K: Vector3 = _rest_global[k].origin
+		var rt: int = B["root"]
+		var bh: int = B[h]
+		var bk: int = B[k]
+		var bp: int = B[pw]
+		var lp := []
+		var lr := []
+		var lw := []
+		var lc := []
 		if front:
-			_sph(h, 0.066, Vector3(-sx2 * 0.008, 0.0, 0.004), C_COAT, Vector3(0.88, 1.3, 1.15), 8, 5)
-			_cyl(h, 0.06, 0.048, 0.15, Vector3(0, -0.095, 0), C_COAT, 8)
-			_tuft(h, Vector3(0, -0.07, 0.03), Vector3(sx2 * 0.1, -1, 0.6), 0.042, 0.026, C_COAT, C_TUFT, Vector3(0, -0.2, 0), 0.5, 5, BACK)
+			# shoulder (inside the chest, then a bulge), upper arm back to the elbow,
+			# a straight forearm narrowing to the wrist, the pastern into the paw
+			lp = [H + Vector3(-sx2 * 0.03, 0.08, 0.01), H + Vector3(-sx2 * 0.004, 0.02, -0.006), H + Vector3(0, -0.045, 0.004),
+				H + Vector3(0, -0.105, 0.014), H + Vector3(0, -0.15, 0.02), K + Vector3(0, -0.025, 0.012),
+				K + Vector3(0, -0.07, 0.002), K + Vector3(0, -0.112, -0.002), K + Vector3(0, -0.138, -0.012)]
+			lr = [0.045, 0.064, 0.06, 0.053, 0.047, 0.042, 0.035, 0.029, 0.033]
+			lw = [[rt, bh, 0.0], [rt, bh, 0.5], [rt, bh, 1.0], [bh, bk, 0.0], [bh, bk, 0.3], [bh, bk, 0.85], [bk, bp, 0.0], [bk, bp, 0.45], [bk, bp, 1.0]]
 		else:
-			_sph(h, 0.09, Vector3(-sx2 * 0.02, -0.015, 0.005), C_COAT, Vector3(0.66, 1.08, 1.2), 10, 6, C_SADDLE, C_BELLY, 0.35, -0.3,
-				[[Vector3(0, -0.35, 1).normalized(), 0.5, 0.95, C_TUFT]])
-			_cyl(h, 0.06, 0.045, 0.14, Vector3(0, -0.1, 0), C_COAT, 8)
-			_trousers(h, sx2, 0.108, -0.015, 0.097)
-		_sph(k, 0.048 if front else 0.045, Vector3.ZERO, C_COAT, Vector3.ONE, 8, 4)
-		_cyl(k, 0.047 if front else 0.044, 0.034 if front else 0.03, 0.125, Vector3(0, -0.062, 0), C_COAT, 8)
-		_sph(k, 0.054, Vector3(0, -0.148, -0.028), C_WHITE, Vector3(1.08, 0.62, 1.3), 10, 5)
-		for tx in [-0.024, 0.0, 0.024]:
-			_sph(k, 0.019, Vector3(tx, -0.156, -0.09 + absf(tx) * 0.4), C_WHITE, Vector3(1, 0.8, 1.05), 5, 3)
+			# a round thigh out of the rump, the stifle forward, the gaskin back to a
+			# narrow hock, then down to the paw: a dog's hind leg, not a tube
+			lp = [H + Vector3(-sx2 * 0.035, 0.07, 0.0), H + Vector3(-sx2 * 0.012, 0.015, 0.002), H + Vector3(0, -0.04, -0.012),
+				H + Vector3(0, -0.095, 0.002), H + Vector3(0, -0.14, 0.016), K + Vector3(0, -0.002, 0.024),
+				K + Vector3(0, -0.05, 0.01), K + Vector3(0, -0.108, -0.004), K + Vector3(0, -0.135, -0.012)]
+			lr = [0.05, 0.092, 0.085, 0.062, 0.043, 0.032, 0.029, 0.029, 0.034]
+			lw = [[rt, bh, 0.0], [rt, bh, 0.55], [rt, bh, 1.0], [bh, bk, 0.0], [bh, bk, 0.2], [bh, bk, 0.65], [bk, bp, 0.0], [bk, bp, 0.45], [bk, bp, 1.0]]
+		for j in lp.size():
+			lc.append(C_COAT.lerp(C_WHITE, _ss(6.5, 8.0, float(j))))
+		var lobes := []
+		for j in lp.size():
+			lobes.append(0.0)
+		_loft(lp, lr, lc, lw, 10, lobes, 0, 0.0, C_SADDLE if not front else NOCOL, C_BELLY, Vector3.RIGHT, Vector2(1.0, 0.84 if not front else 0.9), false)
+		if front:
+			# a soft tuft at the elbow breaks the outline
+			_tuft(h, Vector3(0, -0.13, 0.035), Vector3(sx2 * 0.1, -0.8, 1.0), 0.045, 0.026, C_COAT, C_TUFT, Vector3(0, -0.3, 0), 0.5, 5, Vector3.RIGHT)
+		else:
+			_trousers(h, sx2, 0.082, -0.005, 0.075)
+		# the paw: big, soft and pale, three toes
+		_sph(pw, 1.0, Vector3(0, -0.03, -0.024), C_WHITE, Vector3(0.056, 0.034, 0.068), 10, 6)
+		for tx in [-0.025, 0.0, 0.025]:
+			_sph(pw, 0.02, Vector3(tx, -0.04, -0.082 + absf(tx) * 0.4), C_WHITE, Vector3(1, 0.8, 1.05), 6, 3)
 	_mark("legs")
 	# ---- the tail: a round, full brush, ONE smooth skin over its five joints
 	# (blended weights: no segment rings), ginger like her back with only the last
@@ -800,6 +831,7 @@ var _leg := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]   # per leg
 var paws_a := 0.0                # how far she has reared up (radians), paws up
 var paws_hi := 0.0               # 0 for a low table, 1 for a high counter
 var bow_a := 0.0                 # how far the front is down in a play bow (radians, nose down)
+const PAW_LEVEL := 0.85         # how much of the leg's tilt the paw takes back (flat paws)
 const PAWS_EDGE := 0.42          # the edge is this far ahead of her middle (the brain stands her there)
 const PAWS_A0 := 0.62            # how far she rears for an edge 0.5 m up ...
 const PAWS_AK := 1.1             # ... and how much more for each metre higher
@@ -1024,6 +1056,10 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		var l: Vector3 = _leg[i]
 		_pose("hip%d" % i, Vector3(l.x, 0, l.z))
 		_pose("knee%d" % i, Vector3(l.y, 0, 0))
+		# the paw keeps most of its own level: flat on the ground standing, sitting,
+		# bowing, lying and on a top; in the swing of a step it lags and curls
+		var lev := -(root_rot.x + l.x + l.y) * PAW_LEVEL
+		_pose("paw%d" % i, Vector3(lev, 0, 0))
 	_pose("root", root_rot, root_pos, Vector3(1.0 + squash * 0.08, 1.0 - squash * 0.12, 1.0))
 	# head: bark lift, carry weight, guilt, the look, the tilt, the shake
 	var want_y := 0.0
