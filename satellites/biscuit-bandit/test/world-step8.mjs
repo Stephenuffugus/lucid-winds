@@ -43,6 +43,10 @@ try {
   const w0 = await q(page, 'world');
   console.log('first frame', Math.round(firstFrameMs), 'ms; places', w0.places.map(p => p.id + '=' + p.name).join(' '), '; start', w0.current);
   ok(w0.current === PART, `opened in ${PART}`);
+  // the town and HOME stream their blocks in at 3 ms a frame: a phone's first second is about 60 frames
+  // (some 180 ms of building), this page's is two or three; so, pictures only, give these few frames
+  // the phone's first second of building (60 ms each), then shoot what the phone shows at second one
+  if (PART === 'town' || PART === 'home') { await q(page, 'town_budget', 60000); await frames(3); await q(page, 'town_budget', 3000); }
   await frames(2);
   const st = await q(page, 'state');
   const cam = (st && st.cam) || {};
