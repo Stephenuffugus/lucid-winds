@@ -1,26 +1,75 @@
 # NOTES-story.md: the STORY lane (the old lady's corner, "Her lunch", "Hide and seek with the cat")
 
 ## RESUME (third pass, brief 105 "worth staying in", 4 Dec from 22:40 UTC; keep this true)
-Merged first: `biscuit-world-dec04` 33de5ae9c, `biscuit-cast-dec04` a8772aa75, `biscuit-dec04` aa924420c (no conflicts); 22/22.
-DONE:
+Merged first: `biscuit-world-dec04` 33de5ae9c, `biscuit-cast-dec04` a8772aa75, `biscuit-dec04` aa924420c (no conflicts).
+Rules: `node test/story-rules.mjs` 30/30 (about 100 s); `node test/story-rules.mjs answers_10min` by name (3 min).
+DONE (a commit each):
 - 1 THE SAUSAGES (8fd5da876): WHY they did not show, shot on the page with `test/story-probe.mjs` (front, side,
   behind, a red control box on her mouth): the sausage ACROSS her mouth always drew (from the chase camera her
   head and ears cover it); the two hanging STRINGS are one MultiMesh, and the web renderer culled it by the
   MultiMesh's OWN bounds, worked out round her plate and never moved (the instance's custom_aabb alone did not
-  stop it): the moment she left her room they were gone. Fixed with `MultiMesh.custom_aabb`. The strings are
-  now four fatter links a side with a twist between, pinker than her coat, swung out and back beside her shoulders.
+  stop it): the moment she left her room they were gone. Fixed with `MultiMesh.custom_aabb` (the town's pigeons
+  already did this). The strings are four fatter links a side with a twist between, pinker than her coat,
+  swung out and back beside her shoulders; they bounce on the ground at a trot. Seen from behind on the page.
 - WHY SHE FACED THE LENS in the last sheet: the DOG lane's camera swings round to her face after 5 s standing
-  still (`follow_cam.gd FRONT_AFTER`); the picture script left her standing with `cam_hold: 0`. Pictures now
-  use `cam_hold: -100` (the camera stays behind) and `drive` to shoot her on the move.
+  still (`follow_cam.gd FRONT_AFTER`); the picture script left her standing with `cam_hold: 0`. The new picture
+  script `test/story-sheet3.mjs` holds the camera behind (`cam_hold: -100`) and drives her (`drive`).
 - 2 SMALL THINGS (a8cdaca9e): ten things in `story/story_things.gd`, the answers as data (`ANSWERS`: three rows a
   thing; `lady` line if she watches, `cat` line if only the cat on its wall does, nobody otherwise), a mark that
-  stays for the visit (holes, boot, can where it rolled, wet paw prints, crooked bell, feathers, sock on her head,
-  pegs, glove on the basket, sun hat on the old lady, trowel in a pot, hose unrolled, wool trail). New: the bird
-  bath (#16), slippers (#15, kicked off on the lawn under her window), hose (#20), wool trail (#18). `tidy()` no
-  longer tidies (a new day would). Rules `answers_each` (in the default run) and `answers_10min` (by name, 3 min:
-  156 answers, 0 repeats). 23/23.
-NEXT: 3 hide and seek (M12), 4 the old lady's face (CAST "OLD LADY READY": not there at 23:33), 5 the pink wall,
-6 M4 only if CAST "CHILD READY" + DOG "give" (neither at 23:33).
+  stays for the visit (holes, boot, the can where it rolled, wet paw prints, crooked bell, feathers, a sock on
+  her head, pegs, glove on the basket, sun hat on the old lady, trowel in a pot, hose unrolled, wool trail).
+  Four new from the book: the bird bath (#16), slippers (#15), hose (#20), wool trail (#18). `tidy()` no longer
+  tidies (a new day would). Rules `answers_each` and `answers_10min` (156 answers in 10 min, 0 repeats).
+- 3 HIDE AND SEEK (a48488080): data `StoryData.MISSIONS["hide_seek"]`, the game `story/story_hide.gd`. Asked by a
+  SOFT BARK at the foot of the cat's wall (`StoryHide.WALL_FOOT`); count (the dog lane's `cam.shot` swung to her
+  face, a number over her); the cat runs its route to a spot (never the last one); its green "animal" ribbon
+  (the SNIFF lane's `snout/scent.gd`) along its way; a new Sniff button (`story_ui.gd layout_for/_draw_button`,
+  key V) glides into her eyes (the SNIFF lane's `snout/snout_cam.gd`, used as is); near it, sit or soft bark:
+  found; between rounds it waits at the wall foot; three finds: rub, Purr, cat to 3, stamp `found_you`.
+  Turns low / high / turned (the cat counts to ten and patrols; 20 s still in a hiding place wins). Wrong: a run
+  or a loud bark near it, it slips to another spot; 90 s nobody comes, it goes back up; turned, out in the open
+  or any bark near it: found. Panel: `offered()` shows one, the other's title beside it ("or ...").
+  Rules hs_low, hs_wrong, hs_high, hs_turned, hs_turned_wrong, hs_panel.
+- 4 HER FACE (86a329c48): no "OLD LADY READY" on the CAST lane (checked 23:33, 23:50, 23:54): `story/story_face.gd`
+  on the street figure's head: eyes with a light, brows, round gold glasses, rosy cheeks, a smile that becomes
+  an O while she says something surprised. Rule `face`. (The commit says "00:10": it was 23:52.)
+- 5 THE PINK WALL (267c3c98a): eave band + its shadow line, damp band, weathered patches, blue shutters, a
+  drainpipe with hopper, brackets and shoe, a window box under the front window, the rose's dappled shadow.
+- 6 M4 "The ball over the wall": NOT BUILT. The DOG lane's give is on `biscuit-dec04` (ce2dd144a) but the CAST
+  lane has no "CHILD READY" (checked 23:54). What it needs: under "Asked of", third pass.
+NEXT (00:00): the sheet `sheets/story-corner-3.png` (`test/story-sheet3.mjs` in four runs, log
+`/tmp/biscuit-scratch-story/sheet3-runs.log`), the budget table (`test/story-look.mjs` ten views), the report
+`/home/codespace/lw-drafts/week-dec03/reports/105-biscuit-worth-staying-in.md`.
+
+## Asked of the other lanes (third pass)
+- DOG: (1) the portrait swing (`FRONT_AFTER` 5 s) turns the camera to her face whenever she stands still: in
+  hide and seek's seek and while a small thing answers, the player loses the view they were using; a way for a
+  scene to hold the chase camera behind (a flag, or a longer wait while she is "busy") would help. (2) A drink
+  pose and a dig pose still asked (the dig channel is used: `dog.dig`). (3) A sniff verb of the dog's own (head
+  down, nose working) for the Sniff button; tonight only the eye camera glides. (4) A roll (for the long grass).
+- CAST: (1) the old lady's body ("OLD LADY READY"), then `story_face.gd` goes. (2) The child ("CHILD READY") for
+  M4: a child who stands on tiptoe ("Oh no!"), who picks up what is dropped at her feet, who cheers arms up and
+  throws a ball (three throws of fetch); her own sound. (3) The cat acts asked before (chatter, sniff, eat) and
+  a "peek" pose for hide and seek (crouched low with only the head and the tail tip showing).
+- TOWN: (1) every MultiMesh that moves must carry `MultiMesh.custom_aabb` (the pigeons do; the stack, the puddle
+  and the line's pegs: check they never leave their first bounds). (2) The book's hiding spots outside this
+  corner (the gardener's deckchair, the baker's awning, the puppy's basket, a lock-up, the postman's bike basket)
+  are `StoryHide.SPOTS` rows when HOME's places exist: a position, a way there, low or high.
+- WORLD: nothing shared changed. The corner now uses `res://snout/scent.gd` and `res://snout/snout_cam.gd` from
+  the SNIFF lane (read only): keep them in the build.
+- For M4 (when the child is ready): the child at her front on the street; the ball (the town's `ball` carry)
+  kicked over the cat's wall into the old lady's rose bed; the rose bed bends under a quiet walk and flattens
+  under a trot (a story-side reaction); the hand-over via the dog lane's `dog.give(to)` / `dog.hand_over()`.
+
+## Decisions made alone (third pass)
+- Hide and seek is asked for with a SOFT BARK under the wall, not by sitting (the book's beat 1): sitting near a
+  friend cat already brings it down to follow her for "Her lunch".
+- The corner's hiding spots are its own (the book's eight are across the whole neighbourhood, not built yet).
+- A Sniff button in the corner (left of Jump), a toggle; a sprint or 12 s ends it.
+- The panel offers one mission and names the other beside it; "Her lunch" first on a fresh save.
+- The old lady's own face, the dig's order (boot, carrot, worm: the carrot came up under her nose and the next
+  grab picked it up instead of digging), slippers moved to the lawn under her window (by the can they stole the
+  can's grab).
 
 ## RESUME (second pass, kept for the record)
 Branch `biscuit-story-dec04` (fast-forwarded to `biscuit-world-dec04` d3ed2d97a first: the dog's new verbs).
