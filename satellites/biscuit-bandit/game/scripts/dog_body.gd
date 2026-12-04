@@ -270,7 +270,7 @@ func _chain_w(prefix: String, n: int, z0: float, step: float, z: float) -> Array
 ## bends smoothly. rad, cols, lobe: per ring; lobe ridges of fur run round it
 ## (twisting by `twist` radians a metre), 0 is smooth. Colour runs darker on top
 ## and paler underneath like _add. The far end closes in a soft round cap.
-func _loft(path: Array, rad: Array, cols: Array, wts: Array, sides: int, lobe: Array, lobes := 0, twist := 0.0, top := NOCOL, bot := NOCOL, ref := Vector3.UP, scl := Vector2.ONE, cap_end := true) -> void:
+func _loft(path: Array, rad: Array, cols: Array, wts: Array, sides: int, lobe: Array, lobes := 0, twist := 0.0, top := NOCOL, bot := NOCOL, ref := Vector3.UP, scl := Vector2.ONE, cap_end := true, paints := []) -> void:
 	var n := path.size()
 	var base := _V.size()
 	var s_acc := 0.0
@@ -306,6 +306,8 @@ func _loft(path: Array, rad: Array, cols: Array, wts: Array, sides: int, lobe: A
 				c = c.lerp(top, _ss(0.45, 1.0, nn.y) * 0.55)
 			if bot.a > 0.0:
 				c = c.lerp(bot, _ss(-0.3, -1.0, nn.y) * 0.6)
+			for pt in paints:
+				c = c.lerp(pt[3], _ss(pt[1], pt[2], nn.dot(pt[0])))
 			_C.append(c)
 			_BI.append_array([w[0], w[1], 0, 0])
 			_BW.append_array([1.0 - (w[2] as float), w[2], 0.0, 0.0])
@@ -699,6 +701,19 @@ func _build_shapes() -> void:
 	for sx in [-1.0, 1.0]:
 		_sph("head", 0.025, Vector3(sx * 0.024, -0.068, -0.172), C_MUZZLE, Vector3(1.0, 0.82, 1.05), 8, 5)    # the upper lips
 	_sph("head", 0.032, Vector3(0, -0.074, -0.15), C_MOUTH, Vector3(1.1, 0.42, 1.3), 6, 3)     # inside the mouth: shows when it opens
+	# where the muzzle meets the skull: a soft flare that grows into it (no crease)
+	var fz := [-0.055, -0.09, -0.12, -0.145]
+	var fpth := []
+	var frd := []
+	var fcl := []
+	var fwt := []
+	for j in 4:
+		fpth.append(_rest_global["head"].origin + Vector3(0, -0.03 - j * 0.004, fz[j]))
+		frd.append([0.085, 0.072, 0.06, 0.05][j])
+		fcl.append(C_COAT.lerp(C_MUZZLE, _ss(0.5, 3.0, float(j))))
+		fwt.append([B["head"], B["head"], 0.0])
+	_loft(fpth, frd, fcl, fwt, 12, [0.0, 0.0, 0.0, 0.0], 0, 0.0, NOCOL, NOCOL, Vector3.UP, Vector2(1.0, 0.85), false,
+		[[Vector3(0, 1, -0.3).normalized(), 0.42, 0.72, C_COAT]])
 	_sph("head", 0.015, Vector3(0, -0.022, -0.214), C_NOSE, Vector3(1.42, 1.0, 0.95), 8, 5)    # the nose, at the muzzle's end
 	_sph("head", 0.0042, Vector3(-0.007, -0.013, -0.226), C_GLINT, Vector3.ONE, 4, 2)          # a wet shine on it
 	_mark("muzzle")
@@ -723,27 +738,40 @@ func _build_shapes() -> void:
 		_tuft(bw, Vector3(-sx * 0.02, -0.002, 0.006), Vector3(sx, 0.22, -0.25), 0.046, 0.0125, C_BROW, C_BROW.lightened(0.2), Vector3(0, -0.15, 0), 0.5, 5, Vector3(0, 0.3, -1))
 	_mark("eyes")
 	for sx in [-1.0, 1.0]:
-		# cheeks: two soft tufts each side, out and back
-		for k in 2:
-			var sp: Array = _surf(Vector3(0, -0.02, 0), HR, sx * (1.15 + k * 0.35), -0.3 - k * 0.25)
+		# cheeks: soft tufts lying back along the cheek toward the neck (fur that
+		# flows, not balls stuck on)
+		for k in 3:
+			var sp: Array = _surf(Vector3(0, -0.02, 0), HR, sx * (1.2 + k * 0.28), -0.28 - k * 0.2)
 			var nrm: Vector3 = sp[1]
-			_tuft("head", sp[0] - nrm * 0.012, nrm * 0.6 + Vector3(sx * 0.1, -0.45, 0.55), 0.055 - k * 0.006, 0.027, C_COAT, C_TUFT, Vector3(0, -0.2, 0.05), 0.55, 6, nrm)
-		# ears: two soft flaps set high and out, hanging past the head's outline;
-		# the left one dark (the stray's mark), the right one ginger with a dark tip
+			_tuft("head", sp[0] - nrm * 0.014, nrm * 0.4 + Vector3(sx * 0.15, -0.35, 1.0), 0.066 - k * 0.006, 0.024, C_COAT, C_TUFT, Vector3(0, -0.2, 0.05), 0.45, 6, nrm)
+		# ears: ONE soft flap each, skinned over its two bones (no two balls
+		# stacked), narrow at the root, broad in the middle, a rounded tip; set high
+		# and out, hanging past the head's outline. The left one dark (the stray's
+		# mark), the right one ginger with a dark tip; pinkish inside
 		var s := "l" if sx < 0 else "r"
 		var oc := C_EAR_DARK if sx < 0 else C_COAT
 		var tc := C_EAR_DARKER if sx < 0 else C_EAR_TIP
-		_sph("ear_" + s + "1", 0.062, Vector3(sx * 0.012, -0.05, 0), oc, Vector3(0.28, 1.0, 0.78), 8, 5)
-		_sph("ear_" + s + "1", 0.052, Vector3(sx * -0.004, -0.05, 0), C_EAR_IN, Vector3(0.12, 0.9, 0.66), 6, 3)
-		_sph("ear_" + s + "2", 0.062, Vector3(sx * 0.005, -0.044, 0.004), oc, Vector3(0.26, 1.0, 0.9), 8, 5, NOCOL, tc, 0.35, 0.15)
-		_sph("ear_" + s + "2", 0.051, Vector3(sx * -0.007, -0.04, 0.004), C_EAR_IN, Vector3(0.1, 0.9, 0.76), 6, 3)
+		var e1: Vector3 = _rest_global["ear_" + s + "1"].origin
+		var e2: Vector3 = _rest_global["ear_" + s + "2"].origin
+		var hb: int = B["head"]
+		var b1: int = B["ear_" + s + "1"]
+		var b2: int = B["ear_" + s + "2"]
+		var ep := [e1 + Vector3(-sx * 0.004, 0.012, 0.0), e1 + Vector3(sx * 0.006, -0.02, 0.0), e1 + Vector3(sx * 0.011, -0.06, 0.0),
+			e2 + Vector3(sx * 0.007, 0.0, 0.002), e2 + Vector3(sx * 0.006, -0.045, 0.004), e2 + Vector3(sx * 0.004, -0.078, 0.004)]
+		var er := [0.026, 0.046, 0.056, 0.06, 0.057, 0.043]
+		var ew := [[hb, b1, 0.6], [hb, b1, 1.0], [b1, b2, 0.0], [b1, b2, 0.5], [b1, b2, 1.0], [b1, b2, 1.0]]
+		var ec := []
+		for j in 6:
+			ec.append(oc.lerp(tc, _ss(3.0, 5.0, float(j))))
+		_loft(ep, er, ec, ew, 10, [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 0, 0.0, NOCOL, NOCOL, Vector3.RIGHT, Vector2(1.0, 0.3), true,
+			[[Vector3(-sx, 0, 0), 0.35, 0.85, C_EAR_IN.lerp(oc, 0.25)]])
 	_mark("ears_cheeks")
 	# a scruffy topknot: two soft tufts on the crown
 	_tuft("head", Vector3(0.008, 0.1, -0.02), Vector3(0.1, 0.55, -1), 0.065, 0.032, C_CROWN, C_COAT, Vector3(0, -0.45, 0), 0.45, 6, Vector3(0, 1, -0.3))
 	# the lower jaw, a little beard
-	_cap("jaw", 0.028, 0.135, Vector3(0, -0.004, -0.066), C_WHITE, Vector3(PI * 0.5, 0, 0), Vector3(1.3, 0.72, 1), 10)
+	_cap("jaw", 0.026, 0.12, Vector3(0, 0.002, -0.07), C_MUZZLE, Vector3(PI * 0.5, 0, 0), Vector3(1.3, 0.62, 1), 10)
 	for bx in [-0.014, 0.014]:
-		_tuft("jaw", Vector3(bx, -0.016, -0.085 + absf(bx)), Vector3(bx * 10.0, -1, 0.2), 0.036, 0.018, C_MUZZLE, C_BELLY, Vector3(0, 0, 0.25), 0.6, 5)
+		_tuft("jaw", Vector3(bx, -0.012, -0.085 + absf(bx)), Vector3(bx * 8.0, -0.6, -0.5), 0.028, 0.017, C_MUZZLE, C_BELLY, Vector3(0, -0.1, 0.1), 0.6, 5)
 	_box("tongue", Vector3(0.046, 0.01, 0.075), Vector3(0, 0.012, -0.03), C_TONGUE)
 	_sph("tongue", 0.024, Vector3(0, 0.012, -0.068), C_TONGUE, Vector3(1, 0.35, 1), 6, 3)
 	_mark("jaw_topknot")
