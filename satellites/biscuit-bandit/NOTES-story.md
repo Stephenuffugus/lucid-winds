@@ -147,7 +147,7 @@ builds of 18:21 to 18:40 (the wider passage). Limit: 150 draw calls, 60,000 tria
 | Second one: the opening look, her sandwich and her, through the side window | 47 | 30,045 |
 | Second five: behind the dog in her garden (cottage, the cat on its wall, the guide paw) | 57 | 54,467 |
 | Sitting by the cat at the foot of its wall | 33 | 43,070 |
-| Her front step: she at the door, the cat on the step | 53 | 49,968 |
+| Her front step: she at the door, the cat on the step | 54 | 50,100 |
 | On the sill, looking into her room | 54 | 51,537 |
 | On the box at her plate (camera at the window) | 55 | 50,228 |
 | Her front path with the lunch, she at the empty plate | 56 | 52,263 |
@@ -197,8 +197,9 @@ casts none either. If the margin is needed: the dog's shadow as a blob (as the s
    it hid within 2.4 m of the dog and the dog starts 2.2 m from it; now it hides within 1.2 m.)
 3. Sitting by the cat: from this side the dog's sit reads as lying with its tail flat on the grass (the
    dog lane's pose); the cat, its "Purr" and the coursed wall with ivy read well.
-4. Her step: she, the cat and the dog read; the cat is small and half behind her legs, and her pat lands
-   in the air above it.
+4. Her step (reshot 19:35): she bends well over to the cat at the near end of her step, the dog on the
+   path watching. Wrong: the cat is still small at this distance. (Before: her pat landed in the air and
+   the cat sat hidden behind her skirt and the dog.)
 5. The sill and 6. the plate: her room reads (table, cloth, jug, dresser, range, the door opened inward);
    the pale sill fills the bottom third of the plate shot, the raised sash's glass reads as a strip of
    sky, and from the player's camera the dog's own head hides the plate at the moment it takes the lunch.
