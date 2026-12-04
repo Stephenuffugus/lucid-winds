@@ -11,7 +11,7 @@ against 683 ms, gap 1,000 against 1,017 on the same page). Budget at the north s
 something alive in sight from all 92 points) and the far land. Town rules 27/27, street 15/15. Sheets:
 `sheets/funnel.png`, `sheets/town-intricate.png`. Since the sheet: a train over the viaduct now and
 then (on since its second look), a cue at each gap, a bark echo in the passage, the paw prints
-without their dark bar. Head for the 20:45 take: 79de606b1.
+without their dark bar, the reactive puddle in the passage. Head for the 20:45 take: a736726f2.
 
 ## Evening, 4 Dec: the funnel (the owner's sections, proven on the town we have)
 
@@ -274,6 +274,10 @@ What is wrong in the pictures:
   One mesh, about 600 triangles, every 90 s one way and then the other.
 - Views that hand over to another (train, runk, look, block) now keep their own name (the page waited
   for a name that never came).
+- **The arches passage has the street's reactive puddle** (a splash, wet paw prints that fade) where a
+  painted one was: something to do in the stretch where nothing can be seen. It belongs to the funnel,
+  to neither section (the rule `sec_closed` counts things inside a funnel apart). Looked at (arch_mid):
+  an oval of water with a muddy rim on the passage floor, just ahead of the dog.
 
 ### Decisions made alone (evening)
 1. **The closed line is a railway viaduct**, not a terrace, a wall, a hedge or the river: it is the one
