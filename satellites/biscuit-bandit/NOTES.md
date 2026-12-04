@@ -96,8 +96,31 @@ kitchen 3.5 s with a head sweep; walk to the sink; face it 6 s; "Hm"; look 3 s; 
 Beside the cook (the stool, the loaf) the dog's head is inside the cone while they chop: take
 the loaf while they are at the sink. The table hides the sausages' end from the work spot.
 
-## What I saw wrong in the pictures (see the end of RESUME.md for the shot list)
-(filled in as pictures are taken)
+## What I saw wrong in the pictures (opened, 844 x 390 and 390 x 844)
+
+Shots are in `/tmp/biscuit-scratch/shots/` (scratch; re-make with `test/shots.mjs`).
+
+First set (06:30):
+1. **Second one:** dog, bed, coat stand, the door ajar with the kitchen beyond all read. But
+   the three shapes on the bed are small from the start view; the motes did not show.
+   FIXED: the bed's rim now glows gold and pulses, motes are bigger. Still small: a stranger
+   reads the goal from the tracker at the top first, the bed second.
+2. **Walls washed out to white** where the sun hits the kitchen walls. FIXED: sun 0.9,
+   ambient 0.78.
+3. **The camera passes very close to the coat stand** (second ten: the pole fills the left
+   third). NOT FIXED: thin poles do not push the camera; a fade for near props is the fix
+   (04 §2.2 "occluders dither").
+4. **In a corner the camera is squeezed by walls** (the sausage swing shot: a wall fills half
+   the frame). NOT FIXED: canon's Corner Cam (04 §2.3) is the answer; not built.
+5. **The "Hey" shot pointed away from the cook** and the under-table and swing shots overshot
+   their spots: set-up mistakes in `test/shots.mjs`, FIXED there.
+6. **Upright:** not broken, but the dog is small and half the screen was ceiling; the goal
+   tracker overlapped the "In development" line. FIXED: upright the camera looks further
+   down and the tracker sits lower.
+7. **The loaf in the dog's mouth is hard to see from behind** (a thin pale stick). FIXED
+   (darker crust, a little thicker); not yet re-shot at the time of writing.
+8. The kitchen at dog height is all chair legs and table legs: the signature image the design
+   asks for. The hanging sausages read well from under the table.
 
 ## Facts to check
 None shown to the player.
