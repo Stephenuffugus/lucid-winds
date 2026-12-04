@@ -16,12 +16,24 @@ func setup(m: Node) -> void:
 	main = m
 	var lady_head := CornerWorld.CHAIR + Vector3(0.45, 1.05, 0.0)
 	var cat_at := CornerWorld.SUN_SPOT + Vector3(0, 0.25, 0)
-	keys = [
-		[Vector3(0.55, 1.45, -2.35), lady_head, 0.0],
-		[Vector3(0.45, 1.4, -2.5), lady_head + Vector3(0.1, -0.05, 0.0), 2.0],
-		[Vector3(2.2, 1.55, -0.6), cat_at, 1.6],
-		[Vector3(2.3, 1.5, -0.8), cat_at, 1.2],
-	]
+	var plate := CornerWorld.PLATE + Vector3(0, 0.06, 0)
+	var open: bool = main.corner.window_mode == "open"
+	if open:
+		# through her open side window: her sandwich on the plate in front, her face behind it
+		keys = [
+			[Vector3(3.4, 1.3, -6.3), plate, 0.0],
+			[Vector3(2.75, 1.22, -6.28), plate.lerp(lady_head, 0.45), 2.4],
+			[Vector3(3.1, 1.6, -4.7), cat_at, 1.8],
+			[Vector3(3.0, 1.6, -4.5), cat_at, 1.0],
+		]
+	else:
+		# the side window is down: through her front window instead
+		keys = [
+			[Vector3(0.55, 1.45, -2.35), lady_head, 0.0],
+			[Vector3(0.45, 1.4, -2.5), lady_head + Vector3(0.1, -0.05, 0.0), 2.0],
+			[Vector3(2.2, 1.55, -0.6), cat_at, 1.6],
+			[Vector3(2.3, 1.5, -0.8), cat_at, 1.2],
+		]
 
 func _ready() -> void:
 	fov = 48.0

@@ -635,9 +635,21 @@ func _moving_parts() -> void:
 	# the lower sash of the side window: up out of the way, or down to a crack
 	sash = Node3D.new()
 	add_child(sash)
+	# the pane is real glass (one more draw call): her room shows through when it is down
+	var pane := MeshInstance3D.new()
+	var pm := BoxMesh.new()
+	pm.size = Vector3(0.02, 0.46, WIN_Z.y - WIN_Z.x - 0.08)
+	pane.mesh = pm
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = Color(0.82, 0.9, 1.0, 0.22)
+	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gm.roughness = 0.1
+	gm.metallic_specular = 0.9
+	pane.material_override = gm
+	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sash.add_child(pane)
 	sash.add_child(StreetGeo.baked(func(gg: StreetGeo):
 		var w := WIN_Z.y - WIN_Z.x
-		gg.box(Vector3(0.04, 0.5, w - 0.06), Vector3(0, 0, 0), C_GLASS.lerp(Color(0.8, 0.9, 0.95), 0.4), false)
 		gg.box(Vector3(0.06, 0.05, w), Vector3(0, 0.25, 0), C_FRAME, false)
 		gg.box(Vector3(0.06, 0.05, w), Vector3(0, -0.25, 0), C_FRAME, false)
 		gg.box(Vector3(0.06, 0.5, 0.05), Vector3(0, 0, -w * 0.5), C_FRAME, false)
