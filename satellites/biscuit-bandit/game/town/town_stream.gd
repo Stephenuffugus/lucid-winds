@@ -36,31 +36,166 @@ var slow: Array = []             # steps over 30 ms: [level, kind, piece index (
 var tris_of := {}                # level_kind -> triangles of one block
 var step_max := {}               # the longest single step (one piece, or a finish) per level
 
+## SECTIONS (TownData.sectioned): only the section the dog stands in is built;
+## the other is skyline only. In a FUNNEL both may exist: the section ahead is
+## built in slices (its blocks round the far mouth), the section behind is
+## hidden and, once the section ahead is ready and the dog is past LETGO of the
+## way, let go (one block a step). A dog that turns round makes the section
+## behind the section ahead again: it is rebuilt the same way.
+const LETGO := 0.6               # of the funnel's length, toward the section ahead
+var here := -1                   # the section the dog stands in, -1 in a funnel
+var fun := -1                    # the funnel the dog is in
+var fun_s := 0.0                 # metres along it from the north mouth
+var toward := 1                  # the section the dog is heading for in a funnel
+var let_go := false
+var plan_key := ""
+var sec_root: Array = []         # one Node3D per section: its blocks' whole and shell roots hang here
+var shown := [true, true]        # which section's roots are drawn
+var drop_q: Array = []           # blocks waiting to be let go, one a step
+var slice_us: Array = []         # every build step's time this crossing (for the timer)
+var log_slices := false
+var ready_frame := -1            # the frame the section ahead was ready (this crossing)
+var letgo_frame := -1
+var fun_frames := 0              # frames in the current funnel
+var slice_cpu: Array = []        # the same slices by the thread's own CPU clock (native only: the box's load is not in it)
+var slice_tag: Array = []        # what each slice was ("whole homes 3", "finish shops", "drop", "sky", "plan")
+
+## The main thread's own CPU time, nanoseconds (Linux; -1 elsewhere). Measuring only.
+static func cpu_ns() -> int:
+	var f := FileAccess.open("/proc/thread-self/schedstat", FileAccess.READ)
+	if f == null:
+		return -1
+	return int(f.get_line().split(" ")[0])
+
 func setup(d: TownData, h: Node3D) -> void:
 	data = d
 	host = h
+	for k in 2:
+		var r := Node3D.new()
+		r.name = "Section_" + TownData.SEC_NAMES[k]
+		host.add_child(r)
+		sec_root.append(r)
 	for j in data.n:
 		for i in data.n:
 			blocks.append({"i": i, "j": j, "kind": data.kind(i, j), "at": data.centre(i, j), "far": null,
-				"shell": null, "whole": null, "whole_ok": false, "want": -1, "in_sky": false, "bins": [], "seed": data.block_seed(i, j)})
+				"shell": null, "whole": null, "whole_ok": false, "want": -1, "in_sky": false, "bins": [], "seed": data.block_seed(i, j),
+				"sec": data.section_of(i, j) if data.sectioned else 0, "dropping": false})
 
+## How far a block is from where building is centred: the dog's block; in a
+## funnel, the mouth block of the block's own section; 99 for the section that
+## is not wanted (it is skyline only).
 func ring_of(b: Dictionary) -> int:
+	if data.sectioned:
+		var c := centre
+		if fun >= 0:
+			if b.sec != toward and let_go:
+				return 99
+			c = data.funnels[fun].blocks[b.sec]
+		elif b.sec != here:
+			return 99
+		return maxi(absi(b.i - c.x), absi(b.j - c.y))
 	return maxi(absi(b.i - centre.x), absi(b.j - centre.y))
+
+## Is the section ahead ready: every block it wants whole is whole?
+func sec_ready(sec: int) -> bool:
+	for b in blocks:
+		if b.sec == sec and b.want == TownKinds.WHOLE and not b.whole_ok:
+			return false
+	return true
+
+## What exists of each section now: [whole blocks, shells] (dropping ones count until they are gone).
+func sec_alive() -> Array:
+	var out := [0, 0]
+	for b in blocks:
+		if b.whole != null or b.shell != null:
+			out[b.sec] += 1
+	return out
+
+func _focus(p: Vector3) -> String:
+	var c := data.block_at(p)
+	if not data.sectioned:
+		centre = c
+		return "b%d,%d" % [c.x, c.y]
+	var fa := data.funnel_at(p)
+	if int(fa[0]) >= 0:
+		var L: float = data.funnels[int(fa[0])].len
+		if fun != int(fa[0]):
+			fun = int(fa[0])
+			toward = 1 if float(fa[1]) < L * 0.5 else 0      # came in at the north mouth: heading south
+			fun_frames = 0
+			ready_frame = -1
+			letgo_frame = -1
+		elif float(fa[1]) > fun_s + 0.01:
+			toward = 1
+		elif float(fa[1]) < fun_s - 0.01:
+			toward = 0
+		fun_s = float(fa[1])
+		fun_frames += 1
+		here = -1
+		var past := fun_s > L * LETGO if toward == 1 else fun_s < L * (1.0 - LETGO)
+		var rdy := sec_ready(toward) and _plan_is(toward)
+		if rdy and ready_frame < 0:
+			ready_frame = fun_frames
+		let_go = past and rdy
+		if let_go and letgo_frame < 0:
+			letgo_frame = fun_frames
+		return "f%d:%d:%d" % [fun, toward, int(let_go)]
+	fun = -1
+	let_go = false
+	here = data.section_at(p)
+	# the dog's block, kept inside its own section
+	var lo := 0 if here == 0 else data.cut
+	var hi := data.cut - 1 if here == 0 else data.n - 1
+	centre = Vector2i(c.x, clampi(c.y, lo, hi))
+	return "s%d:%d,%d" % [here, centre.x, centre.y]
+
+## Has the plan for the current funnel and direction been made (so `want` is about it)?
+var _planned_for := ""
+func _plan_is(sec: int) -> bool:
+	return _planned_for == "f%d:%d" % [fun, sec]
 
 ## Call every frame with the dog's position. Returns this frame's work in microseconds.
 func update(p: Vector3) -> int:
 	frames += 1
 	var t0 := Time.get_ticks_usec()
-	var c := data.block_at(p)
-	if c != centre:
-		centre = c
+	var key := _focus(p)
+	if key != plan_key:
+		plan_key = key
+		_planned_for = "f%d:%d" % [fun, toward] if fun >= 0 else ""
 		_replan()
 		var plan_us := Time.get_ticks_usec() - t0
 		if plan_us > int(step_max.get("plan", 0)):
 			step_max["plan"] = plan_us
-	while not jobs.is_empty():
+		if log_slices:
+			slice_us.append(plan_us)
+			slice_cpu.append(-1)
+			slice_tag.append("plan")
+	_show_sections()
+	while not jobs.is_empty() or not drop_q.is_empty():
+		if not drop_q.is_empty():
+			# letting go: one block a step (its reactions, then its shapes)
+			var d0 := Time.get_ticks_usec()
+			var c0 := cpu_ns() if log_slices else 0
+			var db: Dictionary = drop_q.pop_front()
+			_drop_one(db)
+			_apply()
+			var dus := Time.get_ticks_usec() - d0
+			if dus > int(step_max.get("drop", 0)):
+				step_max["drop"] = dus
+			if log_slices:
+				slice_us.append(dus)
+				slice_cpu.append((cpu_ns() - c0) / 1000)
+				slice_tag.append("drop " + str(db.kind))
+			if Time.get_ticks_usec() - t0 >= budget_us:
+				break
+			continue
 		var jb: Dictionary = jobs[0]
 		var p0 := Time.get_ticks_usec()
+		var c1 := cpu_ns() if log_slices else 0
+		var what := ""
+		if log_slices:
+			var lv: String = "sky plan" if jb.lod == 9 else ("sky chunk" if jb.lod == 10 else ["whole", "shell", "far"][jb.lod])
+			what = "%s %s %s" % [lv, jb.b.kind if jb.has("b") else "", "start" if jb.k < 0 else ("finish" if jb.k >= (jb.pieces as Array).size() else str(jb.k))]
 		if jb.k < 0:
 			_start(jb)
 		elif jb.k < (jb.pieces as Array).size():
@@ -72,6 +207,10 @@ func update(p: Vector3) -> int:
 			_finish(jb)
 		var step_us := Time.get_ticks_usec() - p0
 		jb.us += step_us
+		if log_slices:
+			slice_us.append(step_us)
+			slice_cpu.append((cpu_ns() - c1) / 1000)
+			slice_tag.append(what)
 		var tag: String = "plan_sky" if jb.lod == 9 else ("sky" if jb.lod == 10 else ["whole", "shell", "far"][jb.lod])
 		if step_us > int(step_max.get(tag, 0)):
 			step_max[tag] = step_us
@@ -87,13 +226,41 @@ func update(p: Vector3) -> int:
 	return work_us
 
 func settled() -> bool:
-	return jobs.is_empty()
+	return jobs.is_empty() and drop_q.is_empty()
+
+## Which section is drawn: outside a funnel the dog's own; in a funnel the half
+## the dog is in (from its middle stretch neither mouth can be seen, so the
+## swap is never in view). The skyline is always drawn.
+func _show_sections() -> void:
+	var want := [true, true]
+	if data.sectioned:
+		if fun >= 0:
+			var half: int = 0 if fun_s < float(data.funnels[fun].len) * 0.5 else 1
+			want = [half == 0, half == 1]
+		elif here >= 0:
+			want = [here == 0, here == 1]
+	for k in 2:
+		if shown[k] != want[k]:
+			shown[k] = want[k]
+			(sec_root[k] as Node3D).visible = want[k]
+
+func _root_of(b: Dictionary) -> Node3D:
+	return sec_root[b.sec]
 
 # ---------------------------------------------------------------- planning
 func _replan() -> void:
 	for b in blocks:
 		var r := ring_of(b)
 		b.want = TownKinds.WHOLE if r <= WHOLE_R else (TownKinds.SHELL if r <= SHELL_R else TownKinds.FAR)
+		# a block waiting to be let go that is wanted again (the dog turned round) is kept as it is
+		if b.dropping:
+			if b.whole != null and b.want == TownKinds.WHOLE:
+				b.dropping = false
+				b.whole_ok = true
+				drop_q.erase(b)
+			elif b.whole == null and b.shell != null and b.want <= TownKinds.SHELL:
+				b.dropping = false
+				drop_q.erase(b)
 	# drop queued work that is no longer wanted (a half-built block is thrown away)
 	var keep := []
 	for jb in jobs:
@@ -112,6 +279,8 @@ func _replan() -> void:
 				host.remove_reactor(r)
 			b.bins = []
 			jb.root.free()
+		elif not still and jb.lod == TownKinds.SHELL and jb.has("root") and jb.root == null:
+			pass
 	jobs = keep
 	queued.clear()
 	for jb in jobs:
@@ -119,6 +288,12 @@ func _replan() -> void:
 			queued[jb.key] = true
 	var order := blocks.duplicate()
 	order.sort_custom(func(a, b2): return ring_of(a) < ring_of(b2))
+	if data.sectioned and fun >= 0:
+		# in a funnel: the section ahead first (its mouth block first), then the one behind
+		order.sort_custom(func(a, b2):
+			var ka: int = (0 if a.sec == toward else 100) + ring_of(a)
+			var kb: int = (0 if b2.sec == toward else 100) + ring_of(b2)
+			return ka < kb)
 	if frames <= 1:
 		# the very first plan: the dog's own 3 by 3, then the whole town as skyline (cheap), then the shells
 		for b in order:
@@ -136,6 +311,9 @@ func _replan() -> void:
 	for b in order:
 		if b.far == null:
 			_queue(b, TownKinds.FAR)
+	if data.sectioned and (let_go or fun < 0):
+		# a section let go: its far shapes go into the skyline FIRST, so its blocks can be freed at once
+		jobs.insert(0, {"lod": 9, "k": 0, "pieces": [], "us": 0})
 	jobs.append({"lod": 9, "k": 0, "pieces": [], "us": 0})     # the skyline, last
 
 func _queue(b: Dictionary, lod: int) -> void:
@@ -167,7 +345,7 @@ func _start(jb: Dictionary) -> void:
 	jb.k = 0
 	if lod == TownKinds.WHOLE:
 		root.visible = false
-		host.add_child(root)          # in the tree now: colliders go live as pieces bake
+		_root_of(b).add_child(root)   # in the tree now: colliders go live as pieces bake
 		root.global_position = b.at
 		b.whole = root
 		b.whole_ok = false
@@ -199,7 +377,7 @@ func _finish(jb: Dictionary) -> void:
 			for mi in g.finish():
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			root.visible = false
-			host.add_child(root)
+			_root_of(b).add_child(root)
 			root.global_position = b.at
 			b.shell = root
 			built["shell"].append(jb.us)
@@ -237,13 +415,25 @@ func _make(b: Dictionary, spec: Dictionary) -> void:
 	b.bins.append(r)
 
 func _drop_whole(b: Dictionary) -> void:
-	var t0 := Time.get_ticks_usec()
-	for r in b.bins:
-		host.remove_reactor(r)
-	b.bins = []
-	(b.whole as Node3D).free()
-	b.whole = null
+	# hidden now (its far shape is in the skyline already); freed by the queue, one block a step
+	(b.whole as Node3D).visible = false
 	b.whole_ok = false
+	if not b.dropping:
+		b.dropping = true
+		drop_q.append(b)
+
+func _drop_one(b: Dictionary) -> void:
+	var t0 := Time.get_ticks_usec()
+	b.dropping = false
+	if b.whole != null and not b.whole_ok:
+		for r in b.bins:
+			host.remove_reactor(r)
+		b.bins = []
+		(b.whole as Node3D).free()
+		b.whole = null
+	elif b.shell != null and b.want == TownKinds.FAR and b.in_sky:
+		b.shell.free()
+		b.shell = null
 	drops_us.append(Time.get_ticks_usec() - t0)
 
 ## Who is shown: the best ready level for what is wanted; never a hole.
@@ -259,6 +449,8 @@ func _apply() -> void:
 	for b in blocks:
 		var want: int = b.want
 		var shell_ok: bool = b.shell != null
+		if b.dropping and b.whole != null:
+			continue
 		if want == TownKinds.WHOLE and b.whole_ok:
 			b.whole.visible = true
 			if shell_ok:
@@ -271,11 +463,15 @@ func _apply() -> void:
 				if shell_ok:
 					b.shell.visible = false
 				continue                  # keep it until something replaces it
+		if b.dropping:
+			continue
 		if shell_ok:
 			b.shell.visible = want <= TownKinds.SHELL or not b.in_sky
-			if want == TownKinds.FAR and b.in_sky and ring_of(b) > SHELL_R + 1:
-				b.shell.free()            # memory: shells two rings out are rebuilt when needed
-				b.shell = null
+			if want == TownKinds.FAR and b.in_sky and (ring_of(b) > SHELL_R + 1 or ring_of(b) >= 99):
+				# memory: shells two rings out (and all of a section let go) are freed, one a step
+				b.shell.visible = false
+				b.dropping = true
+				drop_q.append(b)
 
 ## The skyline is cut into chunks of 3 by 3 blocks, each its own mesh (one draw
 ## call, culled when off screen). A replan only rebuilds the chunks whose blocks

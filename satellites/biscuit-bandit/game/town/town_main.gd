@@ -59,6 +59,7 @@ func _ready() -> void:
 	_args()
 	test_mode = args.get("test", "") == "1" or DisplayServer.get_name() == "headless"
 	data = TownData.new(int(args.get("n", "5")), int(args.get("seed", "4122")))
+	data.sectioned = str(args.get("sections", "1")) != "0"
 	_env()
 	tw = TownWorld.new()
 	tw.data = data
@@ -122,6 +123,13 @@ func _ready() -> void:
 	run_mode = args.get("run", "")
 	if run_mode == "1":
 		run_mode = "measure"
+	if run_mode == "cross":
+		var tc := TownCross.new()
+		tc.name = "Cross"
+		var names: Array = Array(str(args.get("legs", "plain_trot,arch_trot,plain_sprint,arch_sprint,turn_arch,gap_trot,gap_sprint,turn_gap")).split(","))
+		tc.setup(self, names, int(args.get("trips", "5")))
+		add_child(tc)
+	gap_cap = str(args.get("gap_cap", "1")) != "0"
 	_bridge()
 
 func _args() -> void:
@@ -226,6 +234,7 @@ func _physics_process(dt: float) -> void:
 		if drive.length() > 0.01:
 			dog.move_input = drive
 			dog.sprint_input = drive_run
+		_funnel_pace()
 	cam.portrait = get_viewport().get_visible_rect().size.y > get_viewport().get_visible_rect().size.x
 	mischief_tick(dt)
 	folk_t += 1
@@ -258,6 +267,28 @@ func _process(dt: float) -> void:
 	var c: Camera3D = get_viewport().get_camera_3d()
 	if c:
 		dome.global_position = c.global_position
+
+# ---------------------------------------------------------------- the funnels
+## The dog's pace in the gap (the dog-only funnel): no sprint among the junk,
+## at most a trot inside the lock-up and a walk while she squeezes under the
+## boards. That, and not the gap's length, is what gives the section ahead
+## time to be built (the arch is long enough at a sprint).
+var gap_cap := true
+var squeeze := 0.0
+func _funnel_pace() -> void:
+	var fa := data.funnel_at(dog.global_position)
+	var in_gap: bool = int(fa[0]) >= 0 and data.funnels[int(fa[0])].kind == "gap"
+	var under := false
+	if in_gap and gap_cap:
+		dog.sprint_input = false
+		under = absf(dog.global_position.z - data.line_z()) > float(data.funnels[int(fa[0])].half) - 0.2
+		var cap := 0.5 if under else 0.9
+		if dog.move_input.length() > cap:
+			dog.move_input = dog.move_input.normalized() * cap
+	# she squashes down to get under the boards (the body is scaled from outside, never edited)
+	squeeze = move_toward(squeeze, 1.0 if under else 0.0, get_physics_process_delta_time() * 5.0)
+	if dog.body and (squeeze > 0.0 or dog.body.scale != Vector3.ONE):
+		dog.body.scale = Vector3(1.0 + 0.08 * squeeze, 1.0 - 0.22 * squeeze, 1.0 + 0.06 * squeeze)
 
 # ---------------------------------------------------------------- the book, per part of town
 func _part_stamp(id: String, part: String) -> void:
@@ -333,7 +364,8 @@ func _make_person(sp: Dictionary) -> void:
 	pe.dog = dog
 	pe.far_end = PEOPLE_FAR
 	pe.config(sp.role, sp.cols, route, sp.at, sp.yaw)
-	add_child(pe)
+	# a person hangs under its section's root: hidden with it in a funnel
+	stream.sec_root[data.section_at(sp.at) if data.sectioned else 0].add_child(pe)
 	people.append(pe)
 	folk[sp.id] = pe
 

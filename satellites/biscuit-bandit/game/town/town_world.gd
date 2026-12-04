@@ -15,6 +15,7 @@ var gate_at := Vector3.ZERO
 var bridge_at := Vector3.ZERO
 var lighthouse_at := Vector3.ZERO
 var base_ms := 0.0
+var line: TownLine               # the closed line between the two sections (null when sectioned is off)
 
 const C_LAND := Color(0.42, 0.5, 0.34)
 const C_ROAD2 := Color(0.2, 0.21, 0.24)
@@ -79,6 +80,8 @@ func _base(g: TownGeo) -> void:
 	_edges(g, W, E, N, Q)
 	_tower(g)
 	_hills(g, W, E, N, Q)
+	if data.sectioned:
+		line = TownLine.build(self, data)
 
 const C_QUAY_WALL := Color(0.55, 0.52, 0.47)
 
@@ -86,6 +89,8 @@ const C_QUAY_WALL := Color(0.55, 0.52, 0.47)
 ## street, so no street runs straight out into an empty sky.
 func _end_stops(g: TownGeo, E: float, n: int) -> void:
 	for j in n + 1:
+		if data.sectioned and j == data.cut:
+			continue                 # the viaduct runs on over the river there: it closes that view itself
 		var z := data.road_z(j)
 		var c: Color = TownKinds.HOME_WALLS[(j * 2 + data.seed) % TownKinds.HOME_WALLS.size()].darkened(0.08)
 		var h := 13.0 + float((j * 7 + data.seed) % 3) * 2.0
@@ -135,7 +140,10 @@ func _edges(g: TownGeo, W: float, E: float, N: float, Q: float) -> void:
 	for x in range(int(W), int(E), 4):
 		g.box(Vector3(0.16, 1.3, 0.16), Vector3(x, 0.65, Q - 0.3), TownKinds.C_WHITE, false)
 	# the bridge under repair, on the middle east-west road
-	bridge_at = Vector3(E + 9, 0, data.road_z(n / 2))
+	var bj := n / 2
+	if data.sectioned and bj == data.cut:
+		bj += 1                      # the viaduct crosses the river on the line: the bridge under repair is one street south
+	bridge_at = Vector3(E + 9, 0, data.road_z(bj))
 	var bz := bridge_at.z
 	g.box(Vector3(5.5, 0.4, 7.0), Vector3(E + 5.0, -0.2, bz), C_QUAY_WALL, false)
 	g.box(Vector3(5.5, 0.4, 7.0), Vector3(E + 13.0, -0.2, bz), C_QUAY_WALL, false)
