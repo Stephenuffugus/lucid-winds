@@ -49,6 +49,8 @@ var sm := {}
 var w_sit := 0.0
 var w_kneel := 0.0
 var idle := true
+## Mood shows in how they stand (hands on hips, clasped, at the chest); false: arms at rest.
+var stance_on := true
 var _blink_t := 2.5
 var _blink := 0.0
 var _look := Vector2.ZERO
@@ -654,6 +656,43 @@ func pose_frame(dt: float) -> void:
 			arms[0][0] += 0.8 * up
 			arms[0][3] += 0.4 * up
 			nk_p += 0.35 * up
+	# a standing posture by mood, so kind and cross read from a distance with no
+	# gesture playing: cross, hands on the hips and the chin up; kind or happy,
+	# hands clasped in front and the head on one side; worried or nervous, hands
+	# together at the chest, the shoulders up. Off while acting, moving, sitting,
+	# kneeling, folding or carrying (and the clasp only with empty hands).
+	var empty := str(spec.get("hand_r", "")) == "" and str(spec.get("hand_l", "")) == "" and str(spec.get("bag", "")) != "handbag"
+	var busy := a != "" or moving or w_sit > 0.5 or w_kneel > 0.5 or fold > 0.3 or carry > 0.3
+	var st := _sm("stance", 0.0 if (busy or not stance_on) else 1.0, 5.0, dt)
+	if st > 0.001:
+		for i in 2:
+			var sx := -1.0 if i == 0 else 1.0
+			match mood:
+				"cross":
+					arms[i][0] += -0.22 * st
+					arms[i][1] += 0.62 * st
+					arms[i][3] += 1.35 * st
+					arms[i][4] += 1.3 * sx * st
+				"kind", "happy":
+					if empty:
+						arms[i][0] += 0.3 * st
+						arms[i][1] += -0.12 * st
+						arms[i][3] += 1.0 * st
+						arms[i][4] += 0.95 * sx * st
+				"worried", "nervous":
+					if empty:
+						arms[i][0] += 0.42 * st
+						arms[i][3] += 1.7 * st
+						arms[i][4] += 1.1 * sx * st
+		match mood:
+			"cross":
+				hd_p += 0.08 * st
+				sp_p += 0.05 * st
+			"kind", "happy":
+				hd_r += 0.1 * st
+			"worried", "nervous":
+				chest_up += 0.015 * s * st
+				hd_p += -0.08 * st
 	# folded arms (the shopkeeper) and carrying
 	if fold > 0.001:
 		for i in 2:

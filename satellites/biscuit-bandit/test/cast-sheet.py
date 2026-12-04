@@ -21,7 +21,8 @@ except OSError:
 LABEL = {
     'lineup': 'the whole cast beside the dog (and the scruffy dog next door)',
     'six': "the player's camera: everyone at 6 m",
-    'kind_cross': 'kind or cross at 6 m: she laughs, a friendly cat; he tuts, a cross cat',
+    'kind_cross': 'kind or cross at 6 m, no gesture: kind (hands clasped), cross (hands on hips); cats friendly, cross',
+    'kind_cross_g': 'kind or cross at 6 m mid-gesture: she laughs, he tuts',
     'two_a': "the player's camera at 2 m: the cat, the old lady",
     'two_b': 'at 2 m: the postman, the child',
     'two_c': 'at 2 m: the gardener, the shopkeeper (arms folded)',
@@ -36,7 +37,7 @@ LABEL = {
     'lady_g2': 'the old lady: point, tut, shoo, startle, eat, sip, pat',
     'pat': "the player's camera: she bends to pat the dog (her face comes into frame)",
 }
-order = ['lineup', 'six', 'kind_cross', 'two_a', 'two_b', 'pat', 'cat_g1', 'cat_g2', 'lady_g1', 'lady_g2', 'crowd', 'worst', 'worst_cat']
+order = ['lineup', 'six', 'kind_cross', 'kind_cross_g', 'two_a', 'two_b', 'pat', 'cat_g1', 'cat_g2', 'lady_g1', 'lady_g2', 'crowd', 'worst', 'worst_cat']
 TW, TH = 600, int(600 * 390 / 844)
 tiles = []
 for k in order:
