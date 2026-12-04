@@ -32,6 +32,10 @@ func _ready() -> void:
 	var gg := TownGeo.new(self)
 	_base(gg)
 	baked = gg.finish()
+	# the always-there mesh casts no sun shadow: it spans the town, so the shadow pass drew all of
+	# it again in every view (8,006 triangles at 9 by 9) for the few metres of shadow near the dog
+	for mi in baked:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	base_ms = (Time.get_ticks_usec() - t0) / 1000.0
 
 func _process(_dt: float) -> void:
