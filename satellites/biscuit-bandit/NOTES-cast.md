@@ -15,8 +15,9 @@
   added. The rig now re-attaches on every `tree_entered` (rule `skeleton_attached`). Anything merged before
   a14343df2 shows standing statues: take this head.
 - 22:42 the sheet `sheets/cast.png` (opened): runs 3 and 4 after the fix, 13 browser shots + a strip of faces.
-- NEXT (if time): standing postures by mood for people (hands on hips when cross, clasped when kind) so kind and
-  cross read at 6 m without a gesture playing; then reshoot `kind_cross`.
+- 22:47 DONE: people stand by their mood (cross: hands on hips; kind: hands clasped; worried: hands at the chest);
+  `kind_cross` reshot without gestures; the sheet replaced (runs 3, 4, 5). Rules 17/17.
+- NEXT for a later shift: the asks below; the people's plainness (item 4 of "What the sheet shows").
 - To rebuild the pictures: `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_SCENE=res://cast/cast_show.tscn tools/build-web.sh`,
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 tools/serve.sh start`, then under the lock
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/cast-shots.mjs`,
@@ -152,10 +153,11 @@ driver, wears it the way the dog wears its body. Cost: 8,103 triangles, 1 draw +
 dog itself. If the neighbourhood wants him often, a cheaper dog wants its own build (asked of nobody yet).
 
 ## What the sheet shows (opened 22:42, `sheets/cast.png`)
-Straight answers: **from six metres on a phone, no, you cannot tell kind from cross by the face** (the head is 21 px
-tall, the mouth's corners move about two pixels between kind and cross). You can while a gesture plays (the tut's
-raised finger, the laugh's hands on the belly) and, for the cat, by its tail (straight up and hooked, or low and
-lashing): the cat's tail is the clearest kind-or-cross signal in the sheet. **Is the cat someone you want to make
+Straight answers: **from six metres on a phone, not by the face** (the head is 21 px tall, the mouth's corners move
+about two pixels between kind and cross), **but yes by how they stand**, since 22:47: a cross person stands with
+hands on hips (elbows out: a silhouette that reads at 6 m), a kind one with hands clasped in front, and every gesture
+(the tut, the laugh) reads while it plays. The cat: by its tail (straight up and hooked, or low and lashing), the
+clearest kind-or-cross signal in the sheet. **Is the cat someone you want to make
 friends with? At two metres yes** (big green eyes, white muzzle and socks, the tail up when friendly, the wrapped
 sit, the loaf); at six metres it is a small grey cat-shaped thing, readable as a cat, not yet as a character.
 Wrong, heaviest first:

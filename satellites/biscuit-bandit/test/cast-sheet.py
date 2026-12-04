@@ -79,7 +79,7 @@ for r in range(rows):
             break
         im, lab = tiles[i]
         x = pad + c * (TW + pad)
-        dr.text((x + 2, y + 2), lab[:92], fill=(239, 227, 207), font=font)
+        dr.text((x + 2, y + 2), lab if dr.textlength(lab, font=font) < TW - 4 else lab[:int(len(lab) * (TW - 20) / dr.textlength(lab, font=font))] + '...', fill=(239, 227, 207), font=font)
         sheet.paste(im, (x, y + lab_h))
     y += row_h[r] + lab_h + pad
 q = sheet.quantize(colors=240, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
