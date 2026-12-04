@@ -224,6 +224,9 @@ func _hills(g: TownGeo, W: float, E: float, N: float, Q: float) -> void:
 	for k in 5:
 		ring.append(Vector3(W - 160 - rng.randf_range(0, 60), 0, N + k * (Q - N) / 4.0))
 		ring.append(Vector3(E + 160 + rng.randf_range(0, 60), 0, N + k * (Q - N) / 4.0))
+	if data.fine.x >= 0:
+		_land(ring, rng)          # the evening's far land: fields on the hills, a little haze, no white
+		return
 	for p in ring:
 		var r := rng.randf_range(60, 110)
 		g.sphere(r, p, Color(0.3, 0.42, 0.26).lerp(Color(0.4, 0.48, 0.42), rng.randf()), Vector3(1, rng.randf_range(0.28, 0.45), 1), 10, 4, "ground")
@@ -269,3 +272,64 @@ func path(a: Vector3, b: Vector3) -> PackedVector3Array:
 	if hidden(b):
 		return PackedVector3Array([Vector3(a.x, ground_y(a.x, a.z), a.z)])
 	return PackedVector3Array([Vector3(b.x, ground_y(b.x, b.z), b.z)])
+
+## THE FAR LAND (evening): the hills were domes in the fog, white blobs that read
+## as snow. Now each is a low dome cut into fields (a patchwork of greens, wheat and
+## ploughed brown, one colour a facet), darker in its folds, with the haze painted
+## in (a quarter toward the sky's blue-grey) and the fog left off, so it reads as
+## land at any distance. One mesh, its own material, no shadow.
+const FIELDS := [Color(0.36, 0.52, 0.25), Color(0.48, 0.58, 0.28), Color(0.66, 0.62, 0.32), Color(0.3, 0.44, 0.22),
+	Color(0.55, 0.47, 0.3), Color(0.42, 0.56, 0.33), Color(0.26, 0.38, 0.2)]
+const HAZE := Color(0.62, 0.7, 0.75)
+func _land(ring: Array, rng: RandomNumberGenerator) -> void:
+	var V := PackedVector3Array()
+	var Nn := PackedVector3Array()
+	var C := PackedColorArray()
+	var seg := 12
+	var rings := 5
+	for p in ring:
+		var r := rng.randf_range(70, 120)
+		var hs := rng.randf_range(0.26, 0.4)
+		var haze := 0.22 + 0.12 * clampf((Vector3(p).length() - 250.0) / 200.0, 0.0, 1.0)
+		for a in seg:
+			for b in rings:
+				var col: Color = FIELDS[rng.randi() % FIELDS.size()]
+				if b == rings - 1:
+					col = col.lerp(FIELDS[3], 0.4)            # the tops: rough grazing, darker
+				col = col.darkened(0.06 * float(a % 2)).lerp(HAZE, haze)
+				var q := []
+				for da in [0, 1]:
+					for db in [0, 1]:
+						var th := TAU * float(a + da) / seg
+						var ph := (PI * 0.5) * float(b + db) / rings
+						q.append(Vector3(p.x + cos(th) * cos(ph) * r, sin(ph) * r * hs - 2.0, p.z + sin(th) * cos(ph) * r))
+				for tri in [[0, 1, 3], [0, 3, 2]]:
+					var v0: Vector3 = q[tri[0]]
+					var v1: Vector3 = q[tri[1]]
+					var v2: Vector3 = q[tri[2]]
+					var nrm := (v1 - v0).cross(v2 - v0).normalized()
+					if nrm.y < 0.0:
+						nrm = -nrm
+					for v in [v0, v1, v2]:
+						V.append(v)
+						Nn.append(nrm)
+						C.append(col)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = V
+	arr[Mesh.ARRAY_NORMAL] = Nn
+	arr[Mesh.ARRAY_COLOR] = C
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 1.0
+	m.disable_fog = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.disable_receive_shadows = true
+	var mi := MeshInstance3D.new()
+	mi.name = "FarLand"
+	mi.mesh = am
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)

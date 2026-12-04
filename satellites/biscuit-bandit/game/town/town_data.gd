@@ -43,6 +43,9 @@ var sectioned := true
 var cut := 2
 const LINE_HALF := 4.0        # the viaduct fills the 8 m road: z = line_z -4 .. +4
 const SEC_NAMES := ["north", "south"]
+## The sample block finished to intricate detail (evening step 5): the homes block
+## where play starts, Vector2i(0, 0). Off (-1, -1) until steps 1 to 4 are proven (page ?fine=1).
+var fine := Vector2i(-1, -1)
 var funnels: Array = []       # [{"id", "kind", "pts": PackedVector3Array north mouth to south mouth, "len", "blocks": [north block, south block], "half": metres either side of the path}]
 
 func _init(size := 5, s := 4122) -> void:

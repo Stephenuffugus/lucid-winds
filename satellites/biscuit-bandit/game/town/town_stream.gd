@@ -47,7 +47,7 @@ const LETGO := 0.6               # of the funnel's length, toward the section ah
 ## runs slices until this is spent, so its build is at most this plus one slice, and
 ## no crossing frame is longer than an ordinary frame. The section ahead is still
 ## ready within about 5 m of the mouth at a sprint (natively).
-var fun_budget_us := 1200
+var fun_budget_us := 700
 var here := -1                   # the section the dog stands in, -1 in a funnel
 var fun := -1                    # the funnel the dog is in
 var fun_s := 0.0                 # metres along it from the north mouth
@@ -342,6 +342,16 @@ func _start(jb: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = b.seed
 	jb.pieces = TownKinds.pieces(b.kind, lod, g, rng)
+	if lod == TownKinds.WHOLE and b.kind == "homes" and Vector2i(b.i, b.j) == data.fine:
+		# the sample block: its small things (each a job), then its animals (two jobs)
+		var rf := RandomNumberGenerator.new()
+		rf.seed = b.seed + 99
+		jb.pieces.append_array(TownFine.pieces(g, rf))
+		var cr := TownCritters.new()
+		cr.setup(host)
+		root.add_child(cr)
+		jb.pieces.append(func(): cr.build_a())
+		jb.pieces.append(func(): cr.build_b())
 	if lod == TownKinds.WHOLE:
 		for spec in TownMischief.plan(b.kind, b.i, b.j, b.at, b.seed):
 			jb.pieces.append(func(): _make(b, spec))
@@ -387,7 +397,11 @@ func _finish(jb: Dictionary) -> void:
 			b.shell = root
 			built["shell"].append(jb.us)
 		TownKinds.WHOLE:
-			g.finish()
+			for mi in g.finish():
+				if str(mi.name).contains("fine"):
+					# the sample block's small things: no sun shadow, not drawn past the reactions' distance
+					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					mi.visibility_range_end = MISCHIEF_FAR
 			b.whole_ok = true
 			built["whole"].append(jb.us)
 			if ring_of(b) == 0 and first_whole_frame < 0:

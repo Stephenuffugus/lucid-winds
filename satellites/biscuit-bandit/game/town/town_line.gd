@@ -233,7 +233,7 @@ func _funnel_body(f: Dictionary, lo: float, hi: float) -> void:
 	var hw := TownData.LINE_HALF
 	var h: float = f.half                    # the passage's half width
 	var arch: bool = f.kind == "arch"
-	var ow := 3.0 if arch else 1.2           # opening width
+	var ow := 3.0 if arch else 1.5           # opening width
 	var oh := 3.4 if arch else 0.75          # opening height
 	var ceil := 3.4 if arch else 3.0         # inside
 	var xn := pts[0].x
@@ -309,11 +309,11 @@ func _lockup(f: Dictionary, lo: float, hi: float, h: float, ceil: float) -> void
 			var bx := lo + 0.5 + (k + 0.5) * w / nb
 			var bh := 3.6
 			var by := bh * 0.5
-			if absf(bx - xo) < 0.65:
+			if absf(bx - xo) < 0.8:
 				bh = 3.6 - 0.78
 				by = 0.78 + bh * 0.5
 			vb(Vector3(w / nb - 0.04, bh, 0.05), Vector3(bx, by, zf + side * 0.04), C_BOARD[k % 3], false)
-		vb(Vector3(0.45, 1.1, 0.05), Vector3(xo + 0.62, 0.7, zf + side * 0.12), C_BOARD[2], false, Basis(Vector3(0, 0, 1), side * 0.35))
+		vb(Vector3(0.45, 1.1, 0.05), Vector3(xo + 0.85, 0.7, zf + side * 0.12), C_BOARD[2], false, Basis(Vector3(0, 0, 1), side * 0.35))
 		# two arches knocked into one lock-up: two rings over the boards, a pier between them
 		var ar := (hi - lo) * 0.25 - 0.5
 		for q in [0.25, 0.75]:
@@ -322,22 +322,22 @@ func _lockup(f: Dictionary, lo: float, hi: float, h: float, ceil: float) -> void
 			half_disc(ax, 3.2, ar, zf + side * 0.02, C_BOARD[1].darkened(0.15), 8)
 		vb(Vector3(0.9, H - 0.4, 0.25), Vector3((lo + hi) * 0.5, 3.6 + (H - 4.0) * 0.5, zf + side * 0.14), C_PIER, false)
 		# the dark of the gap, the worn earth and paw marks outside it, a tuft of grass
-		vb(Vector3(1.2, 0.74, 0.02), Vector3(xo, 0.4, zf + side * 0.02), Color(0.08, 0.07, 0.06), false)
+		vb(Vector3(1.5, 0.74, 0.02), Vector3(xo, 0.4, zf + side * 0.02), Color(0.08, 0.07, 0.06), false)
 		vb(Vector3(1.4, 0.02, 1.6), Vector3(xo, 0.045, zf + side * 0.8), C_EARTH, false)
 		for k in 4:
 			vb(Vector3(0.12, 0.02, 0.16), Vector3(xo - 0.25 + (k % 2) * 0.5, 0.06, zf + side * (0.5 + k * 0.4)), C_EARTH.darkened(0.4), false)
 		g.sphere(0.3, Vector3(xo - 0.85, 0.12, zf + side * 0.25), C_IVY.lightened(0.2), Vector3(1, 0.6, 1), 6, 3, _grp(xo))
 	# inside: dim, the junk pile across the middle (solid), an armchair, a wheel, a tarpaulin, tins
 	var mx := (xn + xs) * 0.5
-	vb(Vector3(1.2, 1.6, h * 2.0 - 1.4), Vector3(mx, 0.8, z - 0.7), TownKinds.C_WOOD.darkened(0.2))
+	vb(Vector3(1.2, 1.6, h * 2.0 - 1.8), Vector3(mx, 0.8, z - 0.9), TownKinds.C_WOOD.darkened(0.2))
 	vb(Vector3(0.9, 1.0, 0.9), Vector3(mx - 1.3, 0.5, z - 1.6), TownKinds.C_WOOD)
 	vb(Vector3(1.1, 0.8, 0.9), Vector3(mx + 1.6, 0.4, z - 1.7), Color(0.62, 0.22, 0.2))          # the armchair
 	vb(Vector3(1.1, 0.5, 0.25), Vector3(mx + 1.6, 1.05, z - 2.05), Color(0.62, 0.22, 0.2), false)
 	g.cyl(0.55, 0.06, Vector3(mx - 0.3, 1.9, z - 1.2), TownKinds.C_TAR, -1.0, 10, _grp(mx), Basis(Vector3.RIGHT, PI * 0.5))
-	g.sphere(0.9, Vector3(mx + 0.2, 1.7, z - 0.4), Color(0.2, 0.36, 0.6), Vector3(1.3, 0.5, 1.0), 6, 3, _grp(mx))
+	g.sphere(0.9, Vector3(mx + 0.2, 1.7, z - 0.7), Color(0.2, 0.36, 0.6), Vector3(1.3, 0.5, 0.9), 6, 3, _grp(mx))
 	for k in 3:
 		g.cyl(0.12, 0.25, Vector3(mx + 3.4 + k * 0.3, 0.13, z - 2.2), Color(0.65, 0.65, 0.6), -1.0, 6, _grp(mx))
 	# a chewed tennis ball in the dust (somebody has been through here before)
-	g.sphere(0.08, Vector3(mx - 2.6, 0.1, z + 1.0), Color(0.8, 0.9, 0.2), Vector3.ONE, 6, 3, _grp(mx))
+	g.sphere(0.08, Vector3(mx - 2.6, 0.1, z + 2.3), Color(0.8, 0.9, 0.2), Vector3.ONE, 6, 3, _grp(mx))
 	# a dim lamp hanging from the ceiling
 	vb(Vector3(0.3, 0.3, 0.3), Vector3(mx, ceil - 0.6, z + 0.6), C_LAMP.darkened(0.3), false)

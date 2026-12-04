@@ -60,6 +60,8 @@ func _ready() -> void:
 	test_mode = args.get("test", "") == "1" or DisplayServer.get_name() == "headless"
 	data = TownData.new(int(args.get("n", "5")), int(args.get("seed", "4122")))
 	data.sectioned = str(args.get("sections", "1")) != "0"
+	if args.has("fine"):
+		data.fine = Vector2i(-1, -1) if str(args["fine"]) == "0" else Vector2i(0, 0)
 	_env()
 	tw = TownWorld.new()
 	tw.data = data
@@ -280,10 +282,12 @@ func _funnel_pace() -> void:
 	var fa := data.funnel_at(dog.global_position)
 	var in_gap: bool = int(fa[0]) >= 0 and data.funnels[int(fa[0])].kind == "gap"
 	var under := false
-	# a slow device: while the section ahead is not ready, no sprint in any funnel (counted: pace_held)
+	# a slow device: past a funnel's middle with the section ahead not ready, no sprint (counted: pace_held)
 	if int(fa[0]) >= 0 and stream.ready_frame < 0 and dog.sprint_input:
-		dog.sprint_input = false
-		pace_held += 1
+		var half := float(data.funnels[int(fa[0])].len) * 0.5
+		if (stream.toward == 1 and float(fa[1]) > half) or (stream.toward == 0 and float(fa[1]) < half):
+			dog.sprint_input = false
+			pace_held += 1
 	if in_gap and gap_cap:
 		dog.sprint_input = false
 		under = absf(dog.global_position.z - data.line_z()) > float(data.funnels[int(fa[0])].half) - 0.2
