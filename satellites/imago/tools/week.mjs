@@ -112,7 +112,7 @@ const PLAN = {
   Sleeper: [BOTS.Sleeper, BOTS.Sleeper, BOTS.Sleeper, BOTS.Sleeper, BOTS.Sleeper, BOTS.Sleeper, BOTS.Sleeper],
 };
 export const NIGHTS = +(process.env.NIGHTS || 7); // night seven
-export function week(name, seed, forms) {
+export function week(name, seed, forms, each) { // each(S, night): after every tick (tools that look inside a night)
   const S = newWorld(seed);
   const rows = [];
   for (let n = 1; n <= NIGHTS; n++) {
@@ -140,6 +140,7 @@ export function week(name, seed, forms) {
       }
       if (S.tick === 600) r.dusk = activeCount(S);
       if (forms && n === 3 && S.tick === 600) forms(S);
+      if (each) each(S, n);
       let act = 0; for (const id of S.thingIds) { const o = S.things[id].owner.k; if (o === 'world' || o === 'flight') act++; } if (act > r.peak) r.peak = act;
     }
     for (const k of ['throws', 'lays', 'homecomings', 'emptied', 'sat', 'evicted', 'presses', 'pours', 'gusts', 'winds']) r[k] = (S.stats[k] || 0) - (s0[k] || 0);
