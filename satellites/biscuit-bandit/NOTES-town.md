@@ -177,6 +177,11 @@ against 367 ms) because the page builds a slice in each of them.
 frame bar fails here on the page**: the worst frame in the funnel was 1,200 ms (median 717) against
 933 ms (median 500) on the same page before the funnel: about 270 ms over. The gap's page run held the
 bar, the arch's did not; both hold it natively.
+**Once through the arch on the page again, build d131410a4 (people built over three frames):** it
+completed (ready 15.9 m in, whole at the exit, never two sections outside), and **the bar held on the
+page**: the worst frame in the funnel was 583 ms (median 317) against 683 ms (median 300) on the same
+page before the funnel; the longest slice on the page 436 ms (it was 928). Building a person in one go
+was the biggest slice on the page as well as natively.
 What was done for slow devices since (71f0cc94f): the section ahead counts as ready when the blocks
 within 40 m of its mouth (the two that flank the street she steps into) are whole, and they are built
 first; the rest of its ring streams in as she walks on. At 10 times slower building the arch now takes
