@@ -162,4 +162,11 @@ The headless `full_round` case carries all three in one go, 54 game seconds.
    project to scratch and would otherwise make new ones each time.
 9. **`yaw` angles grow without end unless wrapped** (`wrapf(a, -PI, PI)`): a test comparing
    angles failed for a whole round because of it.
-
+10. **A Skeleton3D built in code drew only its rest pose in the web build** (4 Dec, DOG lane):
+    bone poses set every frame were right when read back headless, yet every browser picture
+    showed the rest pose, with an automatic skin and with an explicit `Skin` alike. Driving the
+    skin straight through `RenderingServer.skeleton_create / skeleton_allocate_data /
+    skeleton_bone_set_transform` and `instance_attach_skeleton` (pose in the mesh's frame times
+    the rest inverse) works: the dog's tail and ears move in the browser. Why the node did not
+    is not known. The HERO lane's imported skeleton does pose; it was not compared further.
+    `dog_body.gd` keeps `?pivots=1` (one mesh per moving part) as a fallback.

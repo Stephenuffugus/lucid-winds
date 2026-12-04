@@ -66,9 +66,10 @@ drops the jaw wide and jolts the body; panting shows the tongue.
 
 **The body of shapes** is one skinned mesh on a Skeleton3D (28 bones, rigid binding, one
 material with vertex colours): **1 draw call (2 with its shadow), 5,644 triangles.** The look
-table (candidate A) is at the top of `dog_body.gd`. The socket `head` is computed from the poses
-just set, never read back from the skeleton (reading it mid-frame is suspected of stopping the
-pose reaching the screen on the web; see "What I saw").
+table (candidate A) is at the top of `dog_body.gd`. The bones are a RenderingServer skeleton set every frame
+from the pose tree below (a Skeleton3D node drew only the rest pose in the web build: PIPELINE
+lesson 10). `?pivots=1` builds the same dog as one mesh per moving part (28 draw calls), a
+fallback if a phone ever shows the dog stuck in its rest pose.
 
 **The pose tree (for the merge):** the body keeps the old body's node names and places
 (`model`, `head`, `jaw`, `ears[2]`, `hips[4]`, `knees[4]`, `tail[5]`, `mouth` under `head`); the
