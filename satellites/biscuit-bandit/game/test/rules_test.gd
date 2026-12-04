@@ -22,7 +22,7 @@ func _ready() -> void:
 	var cases := ["speeds", "one_mouth", "loaf_gap_blocked", "loaf_gap_turned", "empty_gap", "platter_gap", "sausages_dangle",
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
-		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake"]
+		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -62,6 +62,7 @@ func _ready() -> void:
 			"controls_clear": r = await case_controls_clear()
 			"kerb_hop": r = await case_kerb_hop()
 			"dig_shake": r = await case_dig_shake()
+			"debug_text": r = await case_debug_text()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -1160,3 +1161,18 @@ func case_dig_shake() -> Dictionary:
 	if has_pose:
 		ok = ok and head_min < -0.4 and hip_hi - hip_lo > 0.8 and roll_max > 0.2
 	return {"pass": ok, "dig_sent": sent, "head_pitch": snappedf(head_min, 0.01), "paw_swing": snappedf(hip_hi - hip_lo, 0.01), "shake_frames": shook, "roll_max": snappedf(roll_max, 0.01), "shake_after": after}
+
+## The street lane's ask: the bridge and the debug command take plain text.
+## JSON text reads as what it says; other text stays text; nothing errors.
+func case_debug_text() -> Dictionary:
+	var BR := preload("res://scripts/bridge.gd")
+	var a = BR.parse_text('{"mood": ["curious"]}')
+	var b = BR.parse_text("hello")
+	var c = BR.parse_text("")
+	g._debug('{"mood": ["guilty", 1.0, 0.0]}')
+	await frames(2)
+	var m: String = g.dog.mood.mood_name()
+	g._debug("not json")
+	await frames(1)
+	var ok: bool = a is Dictionary and b == "hello" and c == null and m == "guilty"
+	return {"pass": ok, "json": a is Dictionary, "text": b, "empty": c == null, "mood_from_text": m}
