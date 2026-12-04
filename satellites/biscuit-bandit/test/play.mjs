@@ -142,10 +142,13 @@ try {
   await precise(true);
   // crosswise, the loaf catches on the gap: the Turn button appears
   let bumped = false;
-  for (let i = 0; i < 60 && !bumped; i++) {
-    s = await q(page, 'state');
-    if (s.dog.turn_prompt) { bumped = true; break; }
-    await th.stick(s, [-gu[0], -gu[2]], 0.8); await frames(page, 1);
+  for (let tries = 0; tries < 3 && !bumped; tries++) {
+    if (tries) { log('  no catch yet (dog at ' + JSON.stringify(s.dog.pos) + '), lining up again'); await drive(G2, { tol: 0.2, mag: 0.6 }); }
+    for (let i = 0; i < 60 && !bumped; i++) {
+      s = await q(page, 'state');
+      if (s.dog.turn_prompt) { bumped = true; break; }
+      await th.stick(s, [-gu[0], -gu[2]], 0.8); await frames(page, 1);
+    }
   }
   await th.release();
   assert(bumped, 'the crosswise loaf caught on the door gap and the Turn button showed');
