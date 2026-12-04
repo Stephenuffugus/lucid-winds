@@ -107,7 +107,7 @@ func case_boot() -> void:
 
 ## A dog that runs at the cat sends it up and away; it is still a stranger.
 func case_cat_run() -> void:
-	dbg({"dog": [1.5, 0.02, -0.7], "yaw": -PI * 0.5})
+	dbg({"dog": [1.5, 0.02, -2.8], "yaw": -PI * 0.5})
 	await wait(5)
 	var fled := false
 	for i in 120:
@@ -134,9 +134,9 @@ func case_cat_bark() -> void:
 
 ## A dog that comes slowly and sits near it: the cat comes down, rubs along her, friends.
 func case_cat_sit() -> void:
-	dbg({"dog": [-0.5, 0.02, -0.7], "yaw": -PI * 0.5})
+	dbg({"dog": [-0.5, 0.02, -2.8], "yaw": -PI * 0.5})
 	await wait(5)
-	await steer_to(Vector3(2.0, 0, -0.7), 300, false, 0.2, true)
+	await steer_to(Vector3(2.0, 0, -2.8), 300, false, 0.2, true)
 	var lv1: int = s.level("cat")
 	dbg({"sit": true})
 	var came := false
@@ -206,8 +206,8 @@ func go_home_back() -> bool:
 
 func case_full_turn1() -> void:
 	# 1. make friends: walk up slowly, sit, wait
-	dbg({"dog": [-0.5, 0.02, -0.7], "yaw": -PI * 0.5})
-	await steer_to(Vector3(2.0, 0, -0.7), 300, false, 0.2, true)
+	dbg({"dog": [-0.5, 0.02, -2.8], "yaw": -PI * 0.5})
+	await steer_to(Vector3(2.0, 0, -2.8), 300, false, 0.2, true)
 	dbg({"sit": true})
 	for i in 420:
 		await get_tree().physics_frame
@@ -500,7 +500,7 @@ func case_kind_acts() -> void:
 	await wait(10)
 	var lv_lady: int = s.level("old_lady")
 	dbg({"level": {"cat": 2}})
-	dbg({"give": "fish", "dog": [3.3, 0.02, -0.7], "yaw": -PI * 0.5})
+	dbg({"give": "fish", "dog": [3.3, 0.02, -2.8], "yaw": -PI * 0.5})
 	await wait(5)
 	s._grab()
 	for i in 400:
@@ -542,8 +542,8 @@ func case_turn2_time() -> void:
 func case_cat_levels() -> void:
 	var res := {}
 	# level 1: walk right up to the wall foot, no sitting: it stays
-	dbg({"level": {"cat": 1}, "dog": [1.5, 0.02, -0.7], "yaw": -PI * 0.5})
-	await steer_to(Vector3(3.7, 0, -0.7), 300, false, 0.15, true)
+	dbg({"level": {"cat": 1}, "dog": [1.5, 0.02, -2.8], "yaw": -PI * 0.5})
+	await steer_to(Vector3(3.7, 0, -2.8), 300, false, 0.15, true)
 	await wait(60)
 	res["l1_walk_up"] = s.cat.mode
 	# level 2: a bark from 9 m brings it down to the dog
@@ -556,9 +556,9 @@ func case_cat_levels() -> void:
 			break
 	res["l2_bark"] = s.cat.mode
 	# level 3: just come near, it comes down at once
-	dbg({"cat_home": true, "level": {"cat": 3}, "dog": [1.0, 0.02, -0.7], "yaw": -PI * 0.5})
+	dbg({"cat_home": true, "level": {"cat": 3}, "dog": [1.0, 0.02, -2.8], "yaw": -PI * 0.5})
 	await wait(5)
-	await steer_to(Vector3(1.6, 0, -0.7), 200, false, 0.15, true)
+	await steer_to(Vector3(1.6, 0, -2.8), 200, false, 0.15, true)
 	for i in 120:
 		await get_tree().physics_frame
 		if s.cat.mode in ["hop", "rub", "follow"]:

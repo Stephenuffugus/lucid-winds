@@ -20,6 +20,7 @@ const FOLLOW_SPEED := 3.9
 const LEASH := 22.0              # it will not follow further than this from its wall
 const CALL_GAP := 2.4
 const CALL_MAX := 12.0           # calls this long with nobody coming, then goes home
+const REST_YAW := 2.6            # on its wall it looks south-west, over her garden
 
 var story: Node                  # StoryMain
 var corner: CornerWorld
@@ -60,8 +61,7 @@ func build() -> void:
 	model.add_child(StreetGeo.baked(func(g: StreetGeo):
 		g.sphere(0.11, Vector3(0, 0.16, 0.02), fur, Vector3(0.8, 1.15, 1.25), 10, 5)
 		g.sphere(0.07, Vector3(0, 0.2, -0.08), white, Vector3(0.9, 1.1, 0.6), 8, 4)
-		for k in 3:
-			g.box(Vector3(0.17, 0.02, 0.03), Vector3(0, 0.2 + k * 0.05, 0.12), dark, false)
+		g.sphere(0.1, Vector3(0, 0.24, 0.07), dark.lerp(fur, 0.4), Vector3(0.82, 0.5, 1.0), 8, 4)
 		g.sphere(0.078, Vector3(0, 0.32, -0.06), fur, Vector3.ONE, 10, 5)
 		g.sphere(0.036, Vector3(0, 0.3, -0.125), white, Vector3(1.1, 0.8, 0.8), 6, 3)
 		g.sphere(0.01, Vector3(0, 0.312, -0.155), Color(0.85, 0.5, 0.55), Vector3.ONE, 4, 2)
@@ -86,8 +86,8 @@ func build() -> void:
 	bubble = Label3D.new()
 	bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	bubble.position = Vector3(0, 0.62, 0)
-	bubble.font_size = 80
-	bubble.pixel_size = 0.004
+	bubble.font_size = 56
+	bubble.pixel_size = 0.0032
 	bubble.outline_size = 24
 	bubble.outline_modulate = Color(0.15, 0.1, 0.08)
 	bubble.no_depth_test = true
@@ -104,7 +104,7 @@ func _to_wall() -> void:
 	mode = "wall"
 	t = 0.0
 	p = spot
-	cy = -PI * 0.5 + 0.35          # facing along the wall, looking out at the street and the sun
+	cy = REST_YAW                   # looking out over her garden to the street, in the sun
 	cat.visible = true
 	sit_t = 0.0
 	quiet_t = 0.0
@@ -171,7 +171,7 @@ func tick(dt: float) -> void:
 			tail.rotation.z = sin(t * 1.6) * 0.5
 			# it watches a dog that is near
 			var to := dog.global_position - p
-			var want := atan2(-to.x, -to.z) if dflat < 6.0 else -PI * 0.5 + 0.35
+			var want := atan2(-to.x, -to.z) if dflat < 6.0 else REST_YAW
 			cy += clampf(wrapf(want - cy, -PI, PI), -dt * 1.5, dt * 1.5)
 			if _fish_near():
 				_come_down("to_fish")

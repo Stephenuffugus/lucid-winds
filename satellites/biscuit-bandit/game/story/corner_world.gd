@@ -41,7 +41,7 @@ const PASSAGE := Rect2(2.0, -12.0, 2.0, 8.0)
 const BACK := Rect2(-7.6, -12.0, 11.6, 3.0)      # her back garden
 const CAT_WALL_X := Vector2(4.0, 4.3)
 const CAT_WALL_H := 1.25
-const SUN_SPOT := Vector3(4.15, 1.25, -0.7)      # the sunny spot on the wall
+const SUN_SPOT := Vector3(4.15, 1.25, -2.8)      # the sunny spot on the wall, by the passage
 const HOLE_Z := Vector2(-11.1, -10.3)            # the hole in the cat's wall, at the back
 const HOLE_H := 0.78
 const FRONT_WALL_Z := 2.6
@@ -61,8 +61,8 @@ const BASKET := Vector3(-2.0, 0.0, -3.7)          # her basket by the step: brin
 const FISH := Vector3(-4.6, 0.0, 11.3)            # the fish parcel on a doorstep opposite
 const SAUCER := Vector3(-0.42, 0.0, -3.62)        # the cat's saucer by the step
 const SMALL_PLATE := Vector3(-1.55, 0.14, -3.62)  # turn three: the small plate on the step
-const DOG_START := Vector3(1.6, 0.02, 4.0)           # on the pavement by her gate, looking at the cottage
-const DOG_YAW := 0.32
+const DOG_START := Vector3(1.0, 0.02, 1.6)       # just inside her gate: her window, her step and the cat in one look
+const DOG_YAW := -0.2
 
 const C_WALL := Color(0.9, 0.84, 0.72)           # her cottage: cream render
 const C_WALL2 := Color(0.82, 0.74, 0.6)
@@ -110,6 +110,8 @@ func _ready() -> void:
 	_far()
 	baked = g.finish()
 	for mi in baked:
+		if mi.name.begins_with("Baked_deco"):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # flowers and leaves: no shadow pass (triangles)
 		if mi.name.begins_with("Baked_room"):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # her room is lit, not a dark box
 			room_meshes.append(mi)
@@ -163,15 +165,15 @@ func _cottage() -> void:
 	g.default_group = "room"
 	# south wall: door gap and front window gap
 	_wall_x(-2.0, DOOR_X.x, z1 - T, z1, 0.0, H, C_WALL)
-	_wall_x(DOOR_X.y, -0.45, z1 - T, z1, 0.0, H, C_WALL)
+	_wall_x(DOOR_X.y, -0.6, z1 - T, z1, 0.0, H, C_WALL)
 	_wall_x(0.85, x1, z1 - T, z1, 0.0, H, C_WALL)
 	_wall_x(DOOR_X.x, DOOR_X.y, z1 - T, z1, 2.0, H, C_WALL)          # over the door
-	_wall_x(-0.45, 0.85, z1 - T, z1, 0.0, 0.95, C_WALL)              # under the front window
-	_wall_x(-0.45, 0.85, z1 - T, z1, 2.0, H, C_WALL)                 # over it
+	_wall_x(-0.6, 0.85, z1 - T, z1, 0.0, 0.95, C_WALL)               # under the front window
+	_wall_x(-0.6, 0.85, z1 - T, z1, 2.0, H, C_WALL)                  # over it
 	# the front window: glass (solid), white frame, curtains drawn back
-	g.box(Vector3(1.3, 1.05, 0.04), Vector3(0.2, 1.475, z1 - 0.12), C_GLASS.lerp(Color(0.75, 0.85, 0.9), 0.25), true)
-	_frame(Vector3(0.2, 1.475, z1 - 0.02), 1.3, 1.05, true)
-	g.box(Vector3(1.42, 0.06, 0.18), Vector3(0.2, 0.93, z1 + 0.06), C_CREAM, false)
+	g.box(Vector3(1.45, 1.05, 0.04), Vector3(0.125, 1.475, z1 - 0.12), C_GLASS.lerp(Color(0.75, 0.85, 0.9), 0.55), true)
+	_frame(Vector3(0.125, 1.475, z1 - 0.02), 1.45, 1.05, false)
+	g.box(Vector3(1.57, 0.06, 0.18), Vector3(0.125, 0.93, z1 + 0.06), C_CREAM, false)
 	# east wall (the passage side): the side window gap
 	_wall_z(x1 - T, x1, z0, WIN_Z.x, 0.0, H, C_WALL2)
 	_wall_z(x1 - T, x1, WIN_Z.y, z1, 0.0, H, C_WALL2)
@@ -207,10 +209,12 @@ func _cottage() -> void:
 	g.cyl(0.04, H, Vector3(x0 + 0.1, H * 0.5, z1 + 0.06), C_METAL, -1.0, 6)
 	g.cyl(0.04, H, Vector3(x1 + 0.06, H * 0.5, z0 + 1.0), C_METAL, -1.0, 6)
 	# a climbing rose by the door
+	g.default_group = "deco"
 	for k in 9:
 		g.sphere(0.12, Vector3(-1.95 + sin(k * 1.7) * 0.12, 0.3 + k * 0.24, z1 + 0.08), Color(0.28, 0.45, 0.24), Vector3(1.3, 1.0, 0.6), 6, 3)
 		if k % 2 == 1:
 			g.sphere(0.05, Vector3(-1.9 + sin(k * 2.3) * 0.16, 0.36 + k * 0.24, z1 + 0.16), Color(0.92, 0.45, 0.55), Vector3.ONE, 5, 3)
+	g.default_group = ""
 	# the front door's frame, a lamp, a number-less plaque
 	g.box(Vector3(0.1, 2.1, 0.1), Vector3(DOOR_X.x - 0.05, 1.05, z1 + 0.04), C_CREAM, false)
 	g.box(Vector3(0.1, 2.1, 0.1), Vector3(DOOR_X.y + 0.05, 1.05, z1 + 0.04), C_CREAM, false)
@@ -341,6 +345,7 @@ func _front_garden() -> void:
 	rng.seed = 11
 	g.box(Vector3(5.2, 0.06, 0.8), Vector3(-4.6, 0.03, FRONT_WALL_Z - 0.45), C_SOIL, false, Basis(), "ground")
 	g.box(Vector3(3.2, 0.06, 0.7), Vector3(1.7, 0.03, FRONT_WALL_Z - 0.4), C_SOIL, false, Basis(), "ground")
+	g.default_group = "deco"
 	for k in 22:
 		var bx := -7.0 + k * 0.5 if k < 11 else 0.3 + (k - 11) * 0.3
 		var col: Color = [Color(0.9, 0.3, 0.4), Color(0.95, 0.85, 0.3), Color(0.6, 0.45, 0.85), Color(0.95, 0.95, 0.9), Color(0.95, 0.55, 0.3)][rng.randi() % 5]
@@ -349,6 +354,7 @@ func _front_garden() -> void:
 		g.sphere(rng.randf_range(0.06, 0.1), Vector3(bx, hh, FRONT_WALL_Z - 0.45 + rng.randf_range(-0.2, 0.2)), col, Vector3(1, 0.8, 1), 6, 3)
 	for k in 6:
 		g.sphere(rng.randf_range(0.18, 0.26), Vector3(-6.8 + k * 0.95, 0.15, FRONT_WALL_Z - 0.5), Color(0.27, 0.45, 0.24).lerp(Color(0.35, 0.5, 0.25), rng.randf()), Vector3(1.2, 0.8, 1.0), 6, 3)
+	g.default_group = ""
 	# her pots by the step with the watering can (a group with a reason)
 	var pots := [[Vector3(-2.35, 0, -3.55), 0.17], [Vector3(-2.75, 0, -3.65), 0.13], [Vector3(-2.55, 0, -3.25), 0.1], [Vector3(0.2, 0, -3.62), 0.15]]
 	for p in pots:
@@ -419,8 +425,10 @@ func _passage_and_back() -> void:
 	for x in range(int(WEST), int(EAST) + 1, 2):
 		g.box(Vector3(0.1, 1.9, 0.1), Vector3(x, 0.95, NORTH - 0.12), C_WOOD, false)
 	g.box(Vector3(0.8, 1.7, NORTH * -1.0 + FRONT_WALL_Z), Vector3(WEST - 0.4, 0.85, (NORTH + FRONT_WALL_Z) * 0.5), C_HEDGE)
+	g.default_group = "deco"
 	for k in 14:
 		g.sphere(0.45, Vector3(WEST - 0.15, 1.5 + (k % 3) * 0.08, NORTH + 1.0 + k * 1.05), C_HEDGE.lerp(Color(0.3, 0.5, 0.28), (k % 4) * 0.2), Vector3(0.7, 0.6, 1.2), 6, 3)
+	g.default_group = ""
 	# a dark gap at the hedge's foot (dog height) and a fork left leaning
 	g.box(Vector3(0.05, 0.3, 0.5), Vector3(WEST + 0.01, 0.15, -6.5), Color(0.12, 0.18, 0.1), false)
 	g.box(Vector3(0.03, 1.1, 0.03), Vector3(WEST + 0.2, 0.52, -2.3), C_WOOD, false, Basis(Vector3.BACK, -0.25))
@@ -532,8 +540,10 @@ func _opposite() -> void:
 		g.box(Vector3(0.5, 0.85, 0.5), Vector3(8.3 + k * 0.6, 0.425, SOUTH - 0.4), [Color(0.25, 0.4, 0.3), Color(0.3, 0.3, 0.32)][k])
 	# a long trough of herbs under the blue house's window
 	g.box(Vector3(1.6, 0.3, 0.3), Vector3(-2.6, 0.15, SOUTH - 0.2), C_WOOD)
+	g.default_group = "deco"
 	for k in 6:
 		g.sphere(0.12, Vector3(-3.25 + k * 0.26, 0.36, SOUTH - 0.2), Color(0.3, 0.55, 0.3), Vector3(1, 1.3, 1), 5, 3)
+	g.default_group = ""
 
 # ---------------------------------------------------------------- bounds and the far view
 func _bounds() -> void:
