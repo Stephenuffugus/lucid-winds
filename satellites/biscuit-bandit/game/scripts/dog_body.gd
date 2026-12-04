@@ -24,7 +24,7 @@ extends Node3D
 ## | ear inside        | 0.86 0.56 0.52       | shows when an ear flips      |
 ## | eyes              | iris 0.36 0.20 0.10  | r 0.026 (big), white glint   |
 ## | nose              | 0.08 0.06 0.06       | r 0.03                       |
-## | legs              | coat, pale socks     | upper 0.17 r 0.036, lower 0.16 r 0.025 |
+## | legs              | coat, pale paws      | upper 0.17 r 0.039, lower 0.16 r 0.028 |
 ## | tail              | coat, pale tuft      | 5 joints + tuft, 0.34 long   |
 
 const C_COAT := Color(0.68, 0.45, 0.29)
@@ -323,7 +323,7 @@ func _build_shapes() -> void:
 	_sph("head", 0.106, Vector3(0, 0.0, 0.0), C_COAT, Vector3(1, 0.92, 1.0), 10, 7)
 	_cap("head", 0.044, 0.15, Vector3(0, -0.03, -0.11), C_WHITE, Vector3(PI * 0.5, 0, 0), Vector3(1.0, 1.0, 0.85))
 	_sph("head", 0.05, Vector3(0, -0.012, -0.075), C_COAT, Vector3(1.15, 0.8, 1.0), 10, 6)     # the stop of the nose
-	_sph("head", 0.023, Vector3(0, -0.006, -0.188), C_NOSE, Vector3(1.3, 0.95, 0.9), 8, 5)
+	_sph("head", 0.02, Vector3(0, -0.004, -0.186), C_NOSE, Vector3(1.3, 0.95, 0.9), 8, 5)
 	for sx in [-1.0, 1.0]:
 		_sph("head", 0.03, Vector3(sx * 0.07, -0.035, -0.05), C_WHITE, Vector3(1, 1.1, 1.2), 6, 4)   # cheek tufts
 		_sph("head", 0.026, Vector3(sx * 0.026, -0.05, -0.13), C_WHITE, Vector3(1, 0.9, 1.3), 6, 4)  # beard
@@ -348,12 +348,12 @@ func _build_shapes() -> void:
 	for i in 4:
 		var h := "hip%d" % i
 		var k := "knee%d" % i
-		_cap(h, 0.036, 0.2, Vector3(0, -0.085, 0), C_COAT, Vector3.ZERO, Vector3.ONE, 8)
+		_cap(h, 0.039, 0.2, Vector3(0, -0.085, 0), C_COAT, Vector3.ZERO, Vector3.ONE, 8)
 		_sph(h, 0.045, Vector3(0, 0.0, 0), C_COAT, Vector3(1, 1.1, 1.1), 6, 4)       # shoulder or hip ball
 		if i >= 2:
 			_sph(h, 0.062, Vector3(0, -0.04, 0.01), C_COAT, Vector3(0.8, 1.2, 1.2))   # haunch
-		_sph(k, 0.03, Vector3.ZERO, C_COAT if i >= 2 else C_WHITE, Vector3.ONE, 6, 3)  # the knee: no gap
-		_cap(k, 0.025, 0.18, Vector3(0, -0.08, 0), C_WHITE if i < 2 else C_COAT, Vector3.ZERO, Vector3.ONE, 6)
+		_sph(k, 0.031, Vector3.ZERO, C_COAT, Vector3.ONE, 6, 3)  # the knee: no gap
+		_cap(k, 0.028, 0.18, Vector3(0, -0.08, 0), C_COAT, Vector3.ZERO, Vector3.ONE, 6)
 		_sph(k, 0.038, Vector3(0, -0.16, -0.025), C_WHITE, Vector3(1, 0.6, 1.35), 6, 4)
 	# tail: five joints, scruffy, a pale tuft at the tip
 	for i in 5:
@@ -478,8 +478,8 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 				hip_a = lerpf(hip_a, 1.45, lie)
 				knee_a = lerpf(knee_a, -0.2, lie)
 			else:
-				hip_a = lerpf(hip_a, -1.3, lie)
-				knee_a = lerpf(knee_a, 2.4, lie)
+				hip_a = lerpf(hip_a, 1.35, lie)
+				knee_a = lerpf(knee_a, -2.3, lie)
 			hip_z = (0.25 if i % 2 == 1 else -0.25) * lie
 		# the ear scratch: the right hind leg kicks fast up by the ear
 		if scratch > 0.0 and i == 3:
@@ -607,6 +607,8 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool) -> voi
 			var a := (spin_ph - i * 0.06) * TAU
 			xx += (sin(a) * (0.55 if i == 0 else 0.25)) * spin
 			yy += (cos(a) * (0.9 if i == 0 else 0.3)) * spin
+		# lying down, the tail wraps round beside the body
+		yy += 0.32 * _c("lie")
 		# a scruffy tail is a little floppy at the tip
 		if i >= 3:
 			xx += 0.05 * (1.0 - stiff)
@@ -645,8 +647,8 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float) -> voi
 		tgt.y += bark_k * 0.35 + 0.08 * moving
 		var tgt2 := Vector2(0.0, 0.1) if base >= 0.0 else Vector2(lerpf(0.0, -0.35, -base), 0.1)
 		if i == 1 and alert > 0.0:            # the ALERT ear: up, the tip folds over
-			tgt = tgt.lerp(Vector2(-0.1, 2.75), alert)
-			tgt2 = tgt2.lerp(Vector2(1.1, 0.25), alert)
+			tgt = tgt.lerp(Vector2(-0.1, 2.35), alert)
+			tgt2 = tgt2.lerp(Vector2(1.5, 0.3), alert)
 		if i == 0 and flip > 0.0:             # inside out: over the top of the head
 			tgt = tgt.lerp(Vector2(-0.3, -2.55), flip)
 			tgt2 = tgt2.lerp(Vector2(0.0, -0.4), flip)
