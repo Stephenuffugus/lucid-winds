@@ -447,6 +447,7 @@ func _lamps(node: Node, strength: float) -> void:
 	node.add_child(holder)
 	_extras.append(holder)
 	var warm := Color(1.0, 0.74, 0.4)
+	print("light: %d lamps on %s (%s)" % [spots.size(), _place_id, "real omni lights" if real_lamps else "painted pools"])
 	if real_lamps:
 		for s in spots:
 			var ol := OmniLight3D.new()

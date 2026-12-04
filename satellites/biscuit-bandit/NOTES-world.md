@@ -235,6 +235,37 @@ mixed with old data. `sw.js` is `no-store` there: an update is seen at the next 
 - The box ran at load 8 to 9.5 this hour: the headless page closed itself twice mid-run; a first frame
   took 11 to 21 s.
 
+## The four lights (evening, a LOOK proof; `game/world/world_light.gd`, `test/world-light.mjs`)
+The drawer's "Light" pick: Morning, Midday, Evening, Night (buttons "Morning light" ...). **Midday is the
+places' own light, untouched, and the default**; no clock runs, nobody keeps a routine. It works in the
+Street, the Town and the story's corner; the Kitchen, the Garden and Meet the dog keep their own light.
+`?light=night` on the page opens in that light; `?lamps=real` and `?doglight=0` are for measuring.
+- **How it is put on (no other lane's file edited):** each place's own sun, environment and sky dome are
+  found, their values kept, changed, and put back on the next pick or change of place. The sky is a NEW
+  dome made on the CPU (24 x 12, both windings, one draw call) coloured horizon to zenith with a glow on
+  the sun's side: reading the place's dome back cost 2 to 3 s a pick here (the GPU read-back stall of the
+  town's warm-up); now a pick costs 4 to 40 ms. The three new materials (night windows, moon, lamp glow)
+  are drawn once, sub-pixel, under the loading screen with the town's warm-up.
+- **The stand-ins chosen** (cheapest that looks right):
+  - windows glow by their own colour: the places' one shared vertex-colour material is swapped, while
+    Evening or Night is on, for a shader that lights any pixel whose vertex colour is window glass
+    (`C_GLASS`) or a lamp pane (`C_LAMP`) from inside: **0 draw calls**; the town's streamed blocks are
+    dressed as they arrive (`node_added`);
+  - lamps: a soft pool on the ground, a bulb and a faint see-through cone, all in ONE additive mesh a row
+    of blocks (the street: 6 lamps, one mesh; the town: a post at every block corner and mid-side, 150,
+    one mesh of posts and one of glow a row, drawn to 120 m): **+1 to +2 draw calls, about 2k triangles**;
+  - the moon and 90 stars: one unshaded mesh riding with the dome: **+1 draw call**;
+  - the sun and the sky: a tint, an angle and a dome: **0**;
+  - the dog's own light (all four lights, and the step 6 fix): **0 measured** (51 / 50,313 at midday with
+    and without it; 54 and 53 at night).
+- **Real lamps, measured:** six OmniLight3D (range 7.5 m, energy 2.2, no shadow) at the street's lamp heads
+  at Night: 54 draw calls / 50,533 triangles, the same as the painted pools (54 / 50,821), and **no light
+  visible on the ground at all** in the browser here (`light-street-night-real.png`), though the headless
+  run says the six are made. Whether a phone's driver draws them is not known; the painted pools are what
+  shows here, so they are the answer tonight.
+- **Numbers (draw calls / triangles), the Street's opening view:** Morning 54 / 52,625; Midday 51 / 50,313;
+  Evening 68 / 55,143 (a turned view; see the sheet); Night 54 / 50,821; the back lane at night 40 / 32,085.
+
 ## Step 6 (released 16:31 UTC, `biscuit-web-dec04` 24b4bd55e, from biscuit-world-dec04 23b0a1f03)
 - At the 16:15 cut: merged `biscuit-dec04` b7227ede6 (the dog lane: the dog to hug, a closer camera,
   lighter buttons) and `biscuit-town-dec04` 46f772d38 (the town lane: colour, mischief and people in
