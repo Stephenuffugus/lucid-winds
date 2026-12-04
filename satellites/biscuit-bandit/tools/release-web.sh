@@ -12,6 +12,7 @@ SAT="$(dirname "$HERE")"
 SRC_WT="$(git -C "$SAT" rev-parse --show-toplevel)"
 SCR="${BB_SCRATCH:-/tmp/biscuit-scratch-world}"
 case "$SCR" in /tmp/*) ;; *) echo "release-web: scratch must be under /tmp" >&2; exit 2;; esac
+mkdir -p "$SCR"
 SLUG=dog-dev
 REL_BRANCH=biscuit-web-dec04
 REL_WT=/tmp/lw-biscuit-web
