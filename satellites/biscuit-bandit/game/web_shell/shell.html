@@ -93,7 +93,7 @@ window.bbQuery = function (cmd, arg) {
     b.addEventListener('click', function () { fn(); close(); }); return b;
   }
   function close() {
-    drawer.hidden = true; tag.setAttribute('aria-expanded', 'false');
+    drawer.hidden = true; tag.setAttribute('aria-expanded', 'false'); bar.style.visibility = '';
     var c = document.getElementById('canvas'); if (c) c.focus();
   }
   function note(text) { var n = document.createElement('p'); n.className = 'note'; n.textContent = text; drawer.appendChild(n); }
@@ -118,6 +118,7 @@ window.bbQuery = function (cmd, arg) {
   tag.addEventListener('click', function () {
     if (!drawer.hidden) { close(); return; }
     fill(); drawer.hidden = false; tag.setAttribute('aria-expanded', 'true');
+    bar.style.visibility = 'hidden';   // the strip covers the line; its wider tail would peek out beside it
   });
   document.addEventListener('pointerdown', function (e) {
     if (!drawer.hidden && !drawer.contains(e.target) && !tag.contains(e.target)) close();

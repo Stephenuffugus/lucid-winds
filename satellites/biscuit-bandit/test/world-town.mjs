@@ -50,29 +50,34 @@ try {
       slow: st.slow, first_whole_frame: st.first_whole_frame, ring1_frame: st.ring1_frame, frames: st.frames, settled_ms: settledAt, counts: town.counts }));
     ok(true, `stall (${QUERY || 'warm on'}): longest build step ${longest.toFixed(0)} ms, worst frame ${Math.round(worstEver)} ms, entering ${w.switch_ms} ms`);
   } else {
-    // the drawer, by touch, then Town
     const tap = async (x, y) => { await t.down(3, x, y); await sleep(60); await t.up(3); };
-    const center = async (sel) => page.$eval(sel, e => { const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2, b.width, b.height, b.bottom]; });
-    let r = await center('#devtag'); await tap(r[0], r[1]); await frames(1);
-    const box = await page.$eval('#drawer', e => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; });
-    ok(!(await page.$eval('#drawer', e => e.hidden)), `the drawer opens by touch: ${box.map(Math.round).join(', ')} (x, y, w, h); a fifth of ${W} is ${W / 5}`);
-    ok(box[2] <= W / 5 + 0.5, `the drawer is ${Math.round(box[2])} px wide, a fifth of the width at most`);
-    const s0 = await state();
-    const stickTop = s0.ui && s0.ui.stick_home ? (s0.ui.stick_home[1] - s0.ui.stick_r) / s0.ui.u : -1;
-    ok(stickTop < 0 || box[1] + box[3] <= stickTop + 2, `the drawer ends at y ${Math.round(box[1] + box[3])}, the stick's top is at ${Math.round(stickTop)}`);
-    const sizes = await page.$$eval('#drawer button', bs => bs.map(b => [b.textContent, Math.round(b.getBoundingClientRect().width), Math.round(b.getBoundingClientRect().height)]));
-    console.log('drawer buttons', JSON.stringify(sizes));
-    ok(sizes.every(b => b[1] >= 48 && b[2] >= 48), 'every drawer button is 48 px or more each way');
-    await shot('drawer');
-    const h = await page.evaluateHandle(() => [...document.querySelectorAll('#drawer button')].find(b => b.textContent === 'Town'));
-    const tb = await h.boundingBox();
-    await tap(tb.x + tb.width / 2, tb.y + tb.height / 2);
-    for (let i = 0; i < 150 && (await page.evaluate('window.bbPlace')) !== 'town'; i++) await sleep(200);
-    ok(await page.$eval('#drawer', e => e.hidden), 'the drawer closed itself on the pick');
+    if (PART === 'run') {
+      await q(page, 'world_go', 'town');
+      for (let i = 0; i < 150 && (await page.evaluate('window.bbPlace')) !== 'town'; i++) await sleep(200);
+    } else {
+      // the drawer, by touch, then Town
+      const center = async (sel) => page.$eval(sel, e => { const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2, b.width, b.height, b.bottom]; });
+      let r = await center('#devtag'); await tap(r[0], r[1]); await frames(1);
+      const box = await page.$eval('#drawer', e => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; });
+      ok(!(await page.$eval('#drawer', e => e.hidden)), `the drawer opens by touch: ${box.map(Math.round).join(', ')} (x, y, w, h); a fifth of ${W} is ${W / 5}`);
+      ok(box[2] <= W / 5 + 0.5, `the drawer is ${Math.round(box[2])} px wide, a fifth of the width at most`);
+      const s0 = await state();
+      const stickTop = s0.ui && s0.ui.stick_home ? (s0.ui.stick_home[1] - s0.ui.stick_r) / s0.ui.u : -1;
+      ok(stickTop < 0 || box[1] + box[3] <= stickTop + 2, `the drawer ends at y ${Math.round(box[1] + box[3])}, the stick's top is at ${Math.round(stickTop)}`);
+      const sizes = await page.$$eval('#drawer button', bs => bs.map(b => [b.textContent, Math.round(b.getBoundingClientRect().width), Math.round(b.getBoundingClientRect().height)]));
+      console.log('drawer buttons', JSON.stringify(sizes));
+      ok(sizes.every(b => b[1] >= 48 && b[2] >= 48), 'every drawer button is 48 px or more each way');
+      await shot('drawer');
+      const h = await page.evaluateHandle(() => [...document.querySelectorAll('#drawer button')].find(b => b.textContent === 'Town'));
+      const tb = await h.boundingBox();
+      await tap(tb.x + tb.width / 2, tb.y + tb.height / 2);
+      for (let i = 0; i < 150 && (await page.evaluate('window.bbPlace')) !== 'town'; i++) await sleep(200);
+      ok(await page.$eval('#drawer', e => e.hidden), 'the drawer closed itself on the pick');
+    }
     let s = await state();
     ok(s.place === 'town', `the Town chosen by touch, entered in ${(await q(page, 'world')).switch_ms} ms (built now, not at start)`);
-    for (let i = 0; i < 300; i++) { s = await state(); if (s.t >= 1.0) break; await sleep(200); }
-    await shot('t01');
+    for (let i = 0; i < 300; i++) { s = await state(); if (s.t >= (PART === 'run' ? 0.3 : 1.0)) break; await sleep(200); }
+    if (PART !== 'run') await shot('t01');
     const n1 = await nums();
     ok(true, `town second one: ${numsLine(n1)}; dog at ${JSON.stringify(s.dog.pos)}`);
     // a 60 m run along the north road, by thumb, Run on
@@ -86,9 +91,9 @@ try {
     if (run && !ui.run_on) { await tap(run.c[0] / u, run.c[1] / u); await frames(1); }
     const sx = ui.stick_home[0] / u, sy = ui.stick_home[1] / u, sr = ui.stick_r / u;
     await t.down(1, sx, sy);
-    let worstRun = 0, d = 0, maxDc = 0, maxTris = 0;
+    let worstRun = 0, d = 0, maxDc = 0, maxTris = 0, lastTen = 0;
     const tRun = Date.now();
-    while (d < 60 && Date.now() - tRun < 90000 && Date.now() - T0 < 185000) {
+    while (d < 60 && Date.now() - tRun < 90000 && Date.now() - T0 < 172000) {
       // steer along the road: east, and back to the road's line if the dog drifts
       const cy = s.cam.yaw, dx = 1, dz = Math.max(-0.4, Math.min(0.4, (p0[2] - s.dog.pos[2]) * 0.3));
       const fx = -Math.sin(cy), fz = -Math.cos(cy), rx = Math.cos(cy), rz = -Math.sin(cy);
@@ -99,15 +104,16 @@ try {
       d = Math.hypot(s.dog.pos[0] - p0[0], s.dog.pos[2] - p0[2]);
       const p = await q(page, 'perf'); maxDc = Math.max(maxDc, p.draw_calls); maxTris = Math.max(maxTris, p.primitives);
       worstRun = Math.max(worstRun, await page.evaluate('window.bbWorst()'));
+      if (Math.floor(d / 10) > lastTen) { lastTen = Math.floor(d / 10); console.log(`  run ${d.toFixed(1)} m at ${((Date.now() - T0) / 1000).toFixed(0)} s; ${maxDc} / ${maxTris}`); }
     }
     await t.up(1);
-    await shot('run60');
     const n2 = await nums();
     ok(d >= 60, `the thumb ran the dog ${d.toFixed(1)} m along the north road in ${((Date.now() - tRun) / 1000).toFixed(0)} s; at the end ${numsLine(n2)}`);
     ok(maxDc <= 150 && maxTris <= 60000, `during the run at most ${maxDc} draw calls and ${maxTris} triangles (150 and 60,000 the budget)`);
     console.log('readout', await page.$eval('#readout', e => e.textContent));
     const town = await q(page, 'town');
     console.log('TOWNRUN ' + JSON.stringify({ worst_run_ms: Math.round(worstRun), step_max: town.stats.step_max, slow: town.stats.slow, counts: town.counts }));
+    await shot('run60');
   }
   const errs = logs.filter(l => /^pageerror|SCRIPT ERROR|USER ERROR|\bERROR:/.test(l));
   ok(errs.length === 0, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' || ') : ''));
