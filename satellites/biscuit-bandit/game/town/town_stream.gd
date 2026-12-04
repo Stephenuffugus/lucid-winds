@@ -64,6 +64,7 @@ func update(p: Vector3) -> int:
 			jb.k += 1
 		else:
 			jobs.pop_front()          # first: a finish may put new jobs at the front
+			queued.erase(jb.get("key", -1))
 			_finish(jb)
 		var step_us := Time.get_ticks_usec() - p0
 		jb.us += step_us
@@ -105,6 +106,10 @@ func _replan() -> void:
 				b.whole = null
 			jb.root.free()
 	jobs = keep
+	queued.clear()
+	for jb in jobs:
+		if jb.has("key"):
+			queued[jb.key] = true
 	var order := blocks.duplicate()
 	order.sort_custom(func(a, b2): return ring_of(a) < ring_of(b2))
 	if frames <= 1:
@@ -127,10 +132,13 @@ func _replan() -> void:
 	jobs.append({"lod": 9, "k": 0, "pieces": [], "us": 0})     # the skyline, last
 
 func _queue(b: Dictionary, lod: int) -> void:
-	for jb in jobs:
-		if jb.lod == lod and jb.has("b") and is_same(jb.b, b):
-			return
-	jobs.append({"b": b, "lod": lod, "pieces": [], "k": -1, "us": 0})
+	var key: int = (b.j * data.n + b.i) * 4 + lod
+	if queued.has(key):
+		return
+	queued[key] = true
+	jobs.append({"b": b, "lod": lod, "pieces": [], "k": -1, "us": 0, "key": key})
+
+var queued := {}                 # block and level already in the queue (a set: planning stays flat as the town grows)
 
 ## A job's shapes are listed only when it starts, so planning stays cheap.
 func _start(jb: Dictionary) -> void:
