@@ -246,7 +246,7 @@ static func drift(src: Vector3, length: float, rise: float, bend: float, steps :
 		var s := float(i) / steps
 		# it lifts off the source, then settles with age to below nose height
 		# (0.15 m), so a dog following it looks DOWN along it like a path
-		var up := rise * smoothstep(0.0, 0.18, s) * (1.0 - 0.85 * smoothstep(0.18, 0.75, s)) + 0.08 + 0.07 * s
+		var up := rise * smoothstep(0.0, 0.32, s) * (1.0 - 0.85 * smoothstep(0.32, 0.85, s)) + 0.08 + 0.07 * s
 		var p := src + w * (length * s) + side * (sin(s * PI * 1.2) * bend * s) + Vector3(0, up, 0)
 		out.append(p)
 	return out

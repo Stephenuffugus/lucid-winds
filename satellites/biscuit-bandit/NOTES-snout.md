@@ -57,7 +57,7 @@ A back garden (`game/snout/`), start scene `res://snout/garden.tscn`, using the 
 - Sound: loudest sample 0.45 (the muffled loop); 6 sniffs in 2 s on a ribbon; none after leaving.
 
 ## What I saw wrong in the pictures
-- First person near the basket: the gold wavy ribbon climbs steeply and reads like a lightning bolt, a scribble, there; its near end smears past the lens. Seen from the side or walking down it, it reads as a smell. The dots read as a trail, the zigzag and the dashes read.
+- First person near the basket: the gold wavy ribbon climbed steeply and read like a lightning bolt, a scribble. Gentler climb since (0.32 m over the first third): it now reads as a wavy plume for most of its length; its near end still smears past the lens. The dots read as a trail; the zigzag and the dashes read.
 - The Sniff button sits top right over the sky, about 350 px from the thumb's corner on a phone: a stretch for a small hand.
 - The dig is small from the follow camera: the hole and the bone are a few pixels.
 - The owner at the gate is small (head and shoulders over the gate); the glove in their hand cannot be seen.

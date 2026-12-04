@@ -249,7 +249,7 @@ func _make_ribbons() -> void:
 	var f = R.new()
 	f.name = "food"
 	f.kind = "food"
-	f.pts = ScentScript.drift(g.BASKET + Vector3(0, 0.18, 0), 5.6, 0.5, 0.9, 44)
+	f.pts = ScentScript.drift(g.BASKET + Vector3(0, 0.18, 0), 5.6, 0.32, 0.9, 44)
 	f.source = g.BASKET
 	f.source_r = 0.85
 	scent.add_ribbon(f)
