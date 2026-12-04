@@ -17,6 +17,7 @@ extends Node
 ##   "bb_muted" = "1"), a hidden page and "?mute=1" all silence it.
 
 const Synth := preload("res://sound/synth.gd")
+const Gains := preload("res://sound/gains.gd")
 const VOICES := 12
 const BUDGET_MS := 3.0
 const UNIT := 4.0                 # metres at full loudness; -6 dB each doubling past it
@@ -29,72 +30,72 @@ const CLASS_DB := {"voice": -16.0, "steps": -20.0, "body": -19.0, "cat": -18.0, 
 
 ## name: [class, variants, gain dB at play, rate, loop, pitch spread, board group, plain name]
 const R := {
-	"paw_pavement": ["steps", 4, -2.0, 22050, false, 0.05, "dog", "paw on pavement"],
-	"paw_grass": ["steps", 4, -3.0, 22050, false, 0.05, "dog", "paw on grass"],
-	"paw_wood": ["steps", 4, -2.0, 22050, false, 0.05, "dog", "paw on a wood floor"],
-	"paw_gravel": ["steps", 4, -2.0, 22050, false, 0.05, "dog", "paw on gravel"],
-	"jingle": ["steps", 3, -5.0, 22050, false, 0.03, "dog", "collar tag"],
-	"scrabble": ["steps", 2, -1.0, 22050, false, 0.04, "dog", "scrabble"],
-	"bark": ["voice", 3, 0.0, 22050, false, 0.04, "dog", "bark"],
-	"bark_soft": ["voice", 2, -6.0, 22050, false, 0.04, "dog", "soft bark"],
-	"bark_muffled": ["voice", 2, -6.0, 22050, false, 0.04, "dog", "bark with her mouth full"],
-	"yip": ["voice", 3, -2.0, 22050, false, 0.05, "dog", "happy yip"],
-	"whine": ["voice", 2, -5.0, 22050, false, 0.03, "dog", "guilty whine"],
-	"growl": ["voice", 2, -5.0, 22050, false, 0.04, "dog", "play growl"],
-	"huff": ["body", 3, -4.0, 22050, false, 0.05, "dog", "huff"],
-	"yawn": ["voice", 1, -6.0, 22050, false, 0.04, "dog", "yawn"],
-	"pant": ["body", 3, -6.0, 22050, false, 0.04, "dog", "pant"],
-	"sniff": ["body", 2, -4.0, 22050, false, 0.05, "dog", "sniff"],
-	"thump": ["body", 3, -4.0, 22050, false, 0.06, "dog", "tail thump"],
-	"chomp": ["body", 2, -2.0, 22050, false, 0.05, "dog", "chomp"],
-	"gulp": ["body", 2, -3.0, 22050, false, 0.05, "dog", "gulp"],
-	"thud": ["body", 2, -2.0, 22050, false, 0.05, "dog", "landing thud"],
-	"oof": ["voice", 2, -5.0, 22050, false, 0.04, "dog", "oof"],
-	"hop": ["body", 2, -6.0, 22050, false, 0.05, "dog", "hop"],
-	"shake": ["body", 1, -3.0, 22050, false, 0.03, "dog", "shake"],
-	"miaow": ["cat", 3, -2.0, 22050, false, 0.04, "cat", "miaow"],
-	"cat_call": ["cat", 2, -2.0, 22050, false, 0.03, "cat", "calls at the door"],
-	"purr": ["cat", 3, -6.0, 22050, false, 0.03, "cat", "purr"],
-	"hiss": ["cat", 1, -6.0, 22050, false, 0.03, "cat", "hiss"],
-	"laugh": ["people", 2, -1.0, 22050, false, 0.03, "people", "laugh"],
-	"tut": ["people", 2, -2.0, 22050, false, 0.02, "people", "tut tut"],
-	"ooh": ["people", 2, -2.0, 22050, false, 0.03, "people", "ooh"],
-	"hey": ["people", 2, -2.0, 22050, false, 0.03, "people", "hey there"],
-	"hm": ["people", 2, -3.0, 22050, false, 0.03, "people", "hmm"],
-	"oh": ["people", 2, -2.0, 22050, false, 0.03, "people", "oh"],
-	"sigh": ["people", 1, -5.0, 22050, false, 0.03, "people", "sigh"],
-	"door_open": ["things", 2, -3.0, 22050, false, 0.03, "things", "door opens"],
-	"door_shut": ["things", 2, -3.0, 22050, false, 0.03, "things", "door shuts"],
-	"sash": ["things", 2, -3.0, 22050, false, 0.03, "things", "window sash"],
-	"cat_flap": ["things", 2, -3.0, 22050, false, 0.04, "things", "cat flap"],
-	"plate": ["things", 2, -4.0, 22050, false, 0.03, "things", "plate"],
-	"bin_lid": ["things", 2, -3.0, 22050, false, 0.04, "things", "bin lid"],
-	"bump": ["things", 2, -3.0, 22050, false, 0.05, "things", "bump"],
-	"pegs": ["things", 2, -3.0, 22050, false, 0.05, "things", "pegs off a line"],
-	"pigeons": ["things", 2, -4.0, 22050, false, 0.04, "things", "pigeons go up"],
-	"crash": ["things", 2, -2.0, 22050, false, 0.04, "things", "crates tumble"],
-	"splash": ["things", 2, -3.0, 22050, false, 0.04, "things", "splash"],
-	"dig": ["things", 2, -4.0, 22050, false, 0.05, "things", "digging"],
-	"bounce": ["things", 2, -4.0, 22050, false, 0.05, "things", "ball bounce"],
-	"squeak": ["things", 2, -6.0, 22050, false, 0.04, "things", "squeaky toy"],
-	"tweet": ["air", 3, -4.0, 22050, false, 0.06, "air", "bird: tweet"],
-	"teechu": ["air", 3, -4.0, 22050, false, 0.05, "air", "bird: tee chu"],
-	"warble": ["air", 3, -5.0, 22050, false, 0.05, "air", "bird: warble"],
-	"trill": ["air", 3, -5.0, 22050, false, 0.05, "air", "bird: trill"],
-	"coo": ["air", 2, -6.0, 22050, false, 0.04, "air", "pigeon coo"],
-	"breeze": ["air", 3, -7.0, 11025, false, 0.06, "air", "breeze in leaves"],
-	"bees": ["air", 3, -8.0, 22050, false, 0.05, "air", "bees"],
-	"clock": ["air", 1, -8.0, 22050, true, 0.0, "air", "her clock"],
+	"paw_pavement": ["steps", 3, -2.0, 16000, false, 0.05, "dog", "paw on pavement"],
+	"paw_grass": ["steps", 3, -3.0, 16000, false, 0.05, "dog", "paw on grass"],
+	"paw_wood": ["steps", 3, -2.0, 16000, false, 0.05, "dog", "paw on a wood floor"],
+	"paw_gravel": ["steps", 3, -2.0, 16000, false, 0.05, "dog", "paw on gravel"],
+	"jingle": ["steps", 2, -5.0, 16000, false, 0.03, "dog", "collar tag"],
+	"scrabble": ["steps", 2, -1.0, 16000, false, 0.04, "dog", "scrabble"],
+	"bark": ["voice", 2, 0.0, 16000, false, 0.04, "dog", "bark"],
+	"bark_soft": ["voice", 2, -6.0, 16000, false, 0.04, "dog", "soft bark"],
+	"bark_muffled": ["voice", 2, -6.0, 16000, false, 0.04, "dog", "bark with her mouth full"],
+	"yip": ["voice", 2, -2.0, 16000, false, 0.05, "dog", "happy yip"],
+	"whine": ["voice", 2, -5.0, 16000, false, 0.03, "dog", "guilty whine"],
+	"growl": ["voice", 2, -5.0, 16000, false, 0.04, "dog", "play growl"],
+	"huff": ["body", 2, -4.0, 16000, false, 0.05, "dog", "huff"],
+	"yawn": ["voice", 1, -6.0, 16000, false, 0.04, "dog", "yawn"],
+	"pant": ["body", 2, -6.0, 16000, false, 0.04, "dog", "pant"],
+	"sniff": ["body", 2, -4.0, 16000, false, 0.05, "dog", "sniff"],
+	"thump": ["body", 2, -4.0, 16000, false, 0.06, "dog", "tail thump"],
+	"chomp": ["body", 2, -2.0, 16000, false, 0.05, "dog", "chomp"],
+	"gulp": ["body", 2, -3.0, 16000, false, 0.05, "dog", "gulp"],
+	"thud": ["body", 2, -2.0, 16000, false, 0.05, "dog", "landing thud"],
+	"oof": ["voice", 2, -5.0, 16000, false, 0.04, "dog", "oof"],
+	"hop": ["body", 2, -6.0, 16000, false, 0.05, "dog", "hop"],
+	"shake": ["body", 1, -3.0, 16000, false, 0.03, "dog", "shake"],
+	"miaow": ["cat", 2, -2.0, 16000, false, 0.04, "cat", "miaow"],
+	"cat_call": ["cat", 2, -2.0, 16000, false, 0.03, "cat", "calls at the door"],
+	"purr": ["cat", 2, -6.0, 16000, false, 0.03, "cat", "purr"],
+	"hiss": ["cat", 1, -6.0, 16000, false, 0.03, "cat", "hiss"],
+	"laugh": ["people", 2, -1.0, 16000, false, 0.03, "people", "laugh"],
+	"tut": ["people", 2, -2.0, 16000, false, 0.02, "people", "tut tut"],
+	"ooh": ["people", 2, -2.0, 16000, false, 0.03, "people", "ooh"],
+	"hey": ["people", 2, -2.0, 16000, false, 0.03, "people", "hey there"],
+	"hm": ["people", 2, -3.0, 16000, false, 0.03, "people", "hmm"],
+	"oh": ["people", 2, -2.0, 16000, false, 0.03, "people", "oh"],
+	"sigh": ["people", 1, -5.0, 16000, false, 0.03, "people", "sigh"],
+	"door_open": ["things", 2, -3.0, 16000, false, 0.03, "things", "door opens"],
+	"door_shut": ["things", 2, -3.0, 16000, false, 0.03, "things", "door shuts"],
+	"sash": ["things", 2, -3.0, 16000, false, 0.03, "things", "window sash"],
+	"cat_flap": ["things", 2, -3.0, 16000, false, 0.04, "things", "cat flap"],
+	"plate": ["things", 2, -4.0, 16000, false, 0.03, "things", "plate"],
+	"bin_lid": ["things", 2, -3.0, 16000, false, 0.04, "things", "bin lid"],
+	"bump": ["things", 2, -3.0, 16000, false, 0.05, "things", "bump"],
+	"pegs": ["things", 2, -3.0, 16000, false, 0.05, "things", "pegs off a line"],
+	"pigeons": ["things", 2, -4.0, 16000, false, 0.04, "things", "pigeons go up"],
+	"crash": ["things", 2, -2.0, 16000, false, 0.04, "things", "crates tumble"],
+	"splash": ["things", 2, -3.0, 16000, false, 0.04, "things", "splash"],
+	"dig": ["things", 2, -4.0, 16000, false, 0.05, "things", "digging"],
+	"bounce": ["things", 2, -4.0, 16000, false, 0.05, "things", "ball bounce"],
+	"squeak": ["things", 2, -6.0, 16000, false, 0.04, "things", "squeaky toy"],
+	"tweet": ["air", 2, -4.0, 16000, false, 0.06, "air", "bird: tweet"],
+	"teechu": ["air", 2, -4.0, 16000, false, 0.05, "air", "bird: tee chu"],
+	"warble": ["air", 2, -5.0, 16000, false, 0.05, "air", "bird: warble"],
+	"trill": ["air", 2, -5.0, 16000, false, 0.05, "air", "bird: trill"],
+	"coo": ["air", 2, -6.0, 16000, false, 0.04, "air", "pigeon coo"],
+	"breeze": ["air", 2, -7.0, 11025, false, 0.06, "air", "breeze in leaves"],
+	"bees": ["air", 2, -8.0, 16000, false, 0.05, "air", "bees"],
+	"clock": ["air", 1, -8.0, 16000, true, 0.0, "air", "her clock"],
 	"train": ["air", 1, -9.0, 11025, false, 0.03, "air", "far train"],
-	"pick": ["cues", 1, -2.0, 22050, false, 0.01, "cues", "picked up"],
-	"drop": ["cues", 1, -3.0, 22050, false, 0.01, "cues", "put down"],
-	"deliver": ["cues", 1, 0.0, 22050, false, 0.0, "cues", "brought home"],
-	"win": ["cues", 1, 0.0, 22050, false, 0.0, "cues", "well done"],
-	"turn": ["cues", 1, -4.0, 22050, false, 0.01, "cues", "turn"],
-	"snag": ["cues", 1, -3.0, 22050, false, 0.03, "cues", "snagged"],
-	"thunk": ["cues", 1, -2.0, 22050, false, 0.04, "cues", "thunk"],
-	"pat": ["cues", 1, -2.0, 22050, false, 0.02, "cues", "a pat"],
-	"stamp": ["cues", 1, -1.0, 22050, false, 0.0, "cues", "the book's stamp"],
+	"pick": ["cues", 1, -2.0, 16000, false, 0.01, "cues", "picked up"],
+	"drop": ["cues", 1, -3.0, 16000, false, 0.01, "cues", "put down"],
+	"deliver": ["cues", 1, 0.0, 16000, false, 0.0, "cues", "brought home"],
+	"win": ["cues", 1, 0.0, 16000, false, 0.0, "cues", "well done"],
+	"turn": ["cues", 1, -4.0, 16000, false, 0.01, "cues", "turn"],
+	"snag": ["cues", 1, -3.0, 16000, false, 0.03, "cues", "snagged"],
+	"thunk": ["cues", 1, -2.0, 16000, false, 0.04, "cues", "thunk"],
+	"pat": ["cues", 1, -2.0, 16000, false, 0.02, "cues", "a pat"],
+	"stamp": ["cues", 1, -1.0, 16000, false, 0.0, "cues", "the book's stamp"],
 }
 
 ## Names other files already call, and the sound each one now is.
@@ -105,6 +106,7 @@ static var bake_us := {}          # name -> microseconds its baking took (all va
 static var armed := false         # true after the first touch, key or click
 static var muted := false         # the page's mute, a hidden page or ?mute=1
 static var master_db := 0.0
+static var last_gain := 1.0       # the gain the last finish() gave (the rule test reads it)
 
 var queue: Array = []
 var p3: Array = []
@@ -316,7 +318,7 @@ static func bake(nm: String) -> void:
 	var out := []
 	for v in int(meta[1]):
 		var x := raw(nm, v + 1)
-		out.append(to_wav(finish(x, int(meta[3]), float(CLASS_DB[meta[0]]), bool(meta[4])), int(meta[3]), bool(meta[4])))
+		out.append(to_wav(finish(x, int(meta[3]), float(CLASS_DB[meta[0]]), bool(meta[4]), "%s_%d" % [nm, v + 1]), int(meta[3]), bool(meta[4])))
 	cache[nm] = out
 	bake_us[nm] = Time.get_ticks_usec() - t0
 
@@ -363,23 +365,11 @@ static func raw(nm: String, v: int) -> PackedFloat32Array:
 		"pick", "drop", "deliver", "win", "turn", "snag", "thunk", "pat", "stamp": return Synth.cue(nm, v)
 	return Synth.thing(nm, v)
 
-## No steady offset, soft ends, loudness to its class, never over -1 dB.
-static func finish(x: PackedFloat32Array, rate: int, target_db: float, loop := false) -> PackedFloat32Array:
+## Soft ends, no steady offset, loudness to its class, never over -1 dB.
+static func finish(x: PackedFloat32Array, rate: int, target_db: float, loop := false, key := "") -> PackedFloat32Array:
 	var n := x.size()
 	if n == 0:
 		return x
-	var mean := 0.0
-	for i in n:
-		mean += x[i]
-	mean /= n
-	var x1 := 0.0
-	var y1 := 0.0
-	for i in n:
-		var v := x[i] - mean
-		var y := v - x1 + 0.995 * y1
-		x1 = v
-		y1 = y
-		x[i] = y
 	if not loop:
 		var fi := mini(int(0.004 * rate), n / 4)
 		var fo := mini(int(0.015 * rate), n / 3)
@@ -387,11 +377,24 @@ static func finish(x: PackedFloat32Array, rate: int, target_db: float, loop := f
 			x[i] *= 0.5 - 0.5 * cos(PI * float(i) / fi)
 		for i in fo:
 			x[n - 1 - i] *= 0.5 - 0.5 * cos(PI * float(i) / fo)
-	var l := loudness_db(x, rate)
-	var g := pow(10.0, (target_db - l) / 20.0)
+	# the steady offset out, shaped by a window so the ends stay at zero
+	var sx := 0.0
+	var sw := 0.0
+	for i in n:
+		sx += x[i]
+		sw += 0.5 - 0.5 * cos(TAU * float(i) / n)
+	var m := sx / maxf(sw, 1.0)
 	var pk := 0.0
 	for i in n:
+		x[i] -= m * (0.5 - 0.5 * cos(TAU * float(i) / n))
 		pk = maxf(pk, absf(x[i]))
+	# loudness: the gain measured once by the rule test (gains.gd), else measured now
+	var g := 1.0
+	if key != "" and Gains.G.has(key):
+		g = Gains.G[key]
+	else:
+		g = pow(10.0, (target_db - loudness_db(x, rate)) / 20.0)
+	last_gain = g
 	if pk * g > 0.89:
 		g = 0.89 / pk
 	for i in n:

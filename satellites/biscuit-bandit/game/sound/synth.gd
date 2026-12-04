@@ -6,7 +6,7 @@ extends RefCounted
 ## few harmonics through two or three vowel filters, knocks are damped
 ## resonators, rustles are filtered noise. Nothing here plays: see sound.gd.
 
-const RATE := 22050
+const RATE := 16000
 
 # ---------------------------------------------------------------- control curves
 ## Piecewise-linear curve [[t, v], ...] sampled every 32 samples (one value per
@@ -183,7 +183,7 @@ static func vowel(src: PackedFloat32Array, forms: Array, rate := RATE) -> Packed
 
 const VOWELS := {
 	"a": [800.0, 1250.0, 2500.0], "o": [520.0, 900.0, 2400.0], "u": [360.0, 820.0, 2300.0],
-	"e": [480.0, 1900.0, 2600.0], "i": [330.0, 2200.0, 2900.0], "m": [280.0, 1100.0, 2300.0],
+	"e": [480.0, 1900.0, 2600.0], "i": [330.0, 2200.0, 2900.0], "m": [380.0, 1150.0, 2300.0],
 }
 
 ## The warm wordless voice of people (a toy talking): notes [dur, f pts (relative
@@ -216,7 +216,7 @@ static func toy_voice(notes: Array, base := 1.0, seed := 1, rate := RATE) -> Pac
 		var A: Array = VOWELS[v0]
 		var B: Array = VOWELS[v1]
 		var forms := []
-		var gains := [1.0, 0.55, 0.18] if v0 != "m" else [1.0, 0.18, 0.05]
+		var gains := [1.0, 0.55, 0.18] if v0 != "m" else [0.55, 0.5, 0.15]
 		for k in 3:
 			forms.append([[[0.0, A[k]], [d, B[k]]], 4.0 + k, gains[k]])
 		var v := vowel(src, forms, rate)
@@ -235,7 +235,7 @@ static func paw(ground: String, v: int) -> PackedFloat32Array:
 	match ground:
 		"pavement":
 			# a soft pad and two claw ticks
-			ping(b, 0.0, [[430.0 * j, 0.016, 0.9], [880.0 * j, 0.007, 0.35]])
+			ping(b, 0.0, [[470.0 * j, 0.016, 0.9], [900.0 * j, 0.007, 0.4]])
 			ping(b, 0.002, [[2500.0 * j, 0.0035, 0.35]])
 			ping(b, 0.011 + rng.randf() * 0.006, [[1900.0 * j, 0.004, 0.22]])
 		"grass":
@@ -391,7 +391,7 @@ static func thud(v: int) -> PackedFloat32Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1500 + v
 	var b := buf(0.18)
-	ping(b, 0.0, [[170.0, 0.05, 0.7], [380.0 * (1.0 + v * 0.03), 0.03, 0.9], [820.0, 0.01, 0.3]])
+	ping(b, 0.0, [[260.0, 0.035, 0.45], [400.0 * (1.0 + v * 0.03), 0.03, 0.9], [820.0, 0.012, 0.4]])
 	add(b, filt(noise(0.05, [[0.0, 0.0], [0.004, 0.5], [0.05, 0.0]], rng.randi()), "bp", 650.0, 0.7), 0.6)
 	return b
 
@@ -466,8 +466,8 @@ static func person(kind: String, v: int) -> PackedFloat32Array:
 		"laugh":
 			return toy_voice([[0.12, [[0.0, 430.0], [0.12, 410.0]], "o", true], [0.05, 0.0, "o"], [0.12, [[0.0, 395.0], [0.12, 375.0]], "o", true], [0.05, 0.0, "o"], [0.17, [[0.0, 360.0], [0.17, 320.0]], ["o", "u"], true]], base, 2400 + v)
 		"tut":
-			var b := toy_voice([[0.03, 0.0, "m"], [0.13, [[0.0, 330.0], [0.13, 300.0]], "m"], [0.09, 0.0, "m"], [0.17, [[0.0, 300.0], [0.17, 255.0]], "m"]], base, 2500 + v)
-			ping(b, 0.0, [[1900.0, 0.003, 0.25]])
+			var b := toy_voice([[0.03, 0.0, "m"], [0.13, [[0.0, 400.0], [0.13, 370.0]], "m"], [0.09, 0.0, "m"], [0.17, [[0.0, 370.0], [0.17, 320.0]], "m"]], base, 2500 + v)
+			ping(b, 0.012, [[1900.0, 0.003, 0.25]])
 			ping(b, 0.25, [[1900.0, 0.003, 0.25]])
 			return b
 		"ooh":
@@ -475,7 +475,7 @@ static func person(kind: String, v: int) -> PackedFloat32Array:
 		"hey":
 			return toy_voice([[0.11, [[0.0, 330.0], [0.11, 360.0]], "e", true], [0.03, 0.0, "e"], [0.2, [[0.0, 440.0], [0.2, 480.0]], ["e", "a"]]], base, 2700 + v)
 		"hm":
-			return toy_voice([[0.32, [[0.0, 280.0], [0.15, 305.0], [0.32, 265.0]], "m"]], base, 2800 + v)
+			return toy_voice([[0.32, [[0.0, 350.0], [0.15, 385.0], [0.32, 335.0]], "m"]], base, 2800 + v)
 		"oh":
 			return toy_voice([[0.26, [[0.0, 300.0], [0.26, 440.0]], "o", true]], base, 2900 + v)
 		"sigh":
@@ -493,12 +493,12 @@ static func thing(kind: String, v: int) -> PackedFloat32Array:
 	match kind:
 		"door_open":
 			var b := buf(0.5)
-			ping(b, 0.0, [[1750.0 * j, 0.004, 0.6], [2600.0 * j, 0.003, 0.4], [600.0, 0.01, 0.4]])
-			add(b, filt(noise(0.35, [[0.0, 0.0], [0.12, 0.35], [0.35, 0.0]], rng.randi()), "bp", 700.0, 0.7), 1.0, int(0.07 * RATE))
+			ping(b, 0.01, [[1750.0 * j, 0.004, 0.3], [2600.0 * j, 0.003, 0.2], [600.0, 0.01, 0.3]])
+			add(b, filt(noise(0.35, [[0.0, 0.0], [0.12, 0.6], [0.35, 0.0]], rng.randi()), "bp", 700.0, 0.7), 1.0, int(0.07 * RATE))
 			return b
 		"door_shut":
 			var b := buf(0.32)
-			ping(b, 0.0, [[190.0 * j, 0.05, 0.6], [430.0 * j, 0.035, 0.9], [900.0 * j, 0.014, 0.35]])
+			ping(b, 0.0, [[300.0 * j, 0.04, 0.45], [450.0 * j, 0.035, 0.9], [900.0 * j, 0.014, 0.4]])
 			ping(b, 0.035, [[1750.0 * j, 0.004, 0.35], [2600.0, 0.003, 0.2]])
 			return b
 		"sash":
@@ -534,7 +534,7 @@ static func thing(kind: String, v: int) -> PackedFloat32Array:
 			return filt(b, "lp", 4500.0, 0.6)
 		"bump":
 			var b := buf(0.2)
-			ping(b, 0.0, [[300.0 * j, 0.03, 0.8], [720.0 * j, 0.015, 0.4], [1270.0, 0.02, 0.12]])
+			ping(b, 0.0, [[420.0 * j, 0.03, 0.8], [760.0 * j, 0.015, 0.5], [1270.0, 0.02, 0.15]])
 			return b
 		"pegs":
 			var b := buf(0.28)
@@ -558,7 +558,7 @@ static func thing(kind: String, v: int) -> PackedFloat32Array:
 			var b := buf(0.6)
 			for k in 4:
 				var t0: float = [0.0, 0.09, 0.2, 0.33][k] + rng.randf() * 0.02
-				ping(b, t0, [[rng.randf_range(260.0, 420.0), 0.04, 0.8 / (1.0 + k * 0.4)], [rng.randf_range(700.0, 1000.0), 0.015, 0.4 / (1.0 + k * 0.4)]])
+				ping(b, t0, [[rng.randf_range(380.0, 520.0), 0.035, 0.8 / (1.0 + k * 0.4)], [rng.randf_range(750.0, 1100.0), 0.015, 0.5 / (1.0 + k * 0.4)]])
 				add(b, filt(noise(0.03, [[0.0, 0.0], [0.003, 0.3], [0.03, 0.0]], rng.randi()), "bp", 1500.0, 0.7), 1.0, int(t0 * RATE))
 			return b
 		"splash":
@@ -643,8 +643,8 @@ static func bees(v: int) -> PackedFloat32Array:
 ## Her clock: tick, tock, one a second (a clock is the one loop that should come round).
 static func clock() -> PackedFloat32Array:
 	var b := buf(2.0)
-	ping(b, 0.0, [[2600.0, 0.004, 0.7], [1500.0, 0.006, 0.4], [700.0, 0.012, 0.15]])
-	ping(b, 1.0, [[1950.0, 0.005, 0.6], [1100.0, 0.008, 0.4], [620.0, 0.012, 0.15]])
+	ping(b, 0.02, [[2600.0, 0.004, 0.7], [1500.0, 0.006, 0.4], [700.0, 0.012, 0.15]])
+	ping(b, 1.02, [[1950.0, 0.005, 0.6], [1100.0, 0.008, 0.4], [620.0, 0.012, 0.15]])
 	return b
 
 ## A far train on the viaduct: a long low roll and the wheels' clack, coming and going.
@@ -702,7 +702,7 @@ static func cue(kind: String, v: int) -> PackedFloat32Array:
 			return vowel(src, [[600.0, 2.0, 1.0], [1200.0, 3.0, 0.4]])
 		"thunk":
 			var b := buf(0.2)
-			ping(b, 0.0, [[230.0 * j, 0.035, 0.7], [500.0 * j, 0.02, 0.8], [1050.0, 0.008, 0.2]])
+			ping(b, 0.0, [[360.0 * j, 0.03, 0.6], [560.0 * j, 0.02, 0.8], [1050.0, 0.01, 0.3]])
 			return b
 		"pat":
 			var b := buf(0.45)
