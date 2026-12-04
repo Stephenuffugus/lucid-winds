@@ -24,11 +24,11 @@ const WIN_Z := Vector2(-6.95, -5.65)             # the side window (east wall), 
 const SILL_Y := 0.95
 const SILL_X := Vector2(1.6, 2.3)                # the sill, inside board to outside ledge
 const WIN_TOP := 2.0
-const BOX := Rect2(0.85, -7.0, 0.9, 1.4)          # the box under the window, inside (x, z)
-const BOX_H := 0.5
+const BOX := Rect2(1.15, -6.95, 0.6, 0.5)         # her footstool under the window's north half: the way back UP to the sill (x, z)
+const BOX_H := 0.45                               # (the lunch is taken by paws up at her table, from the floor)
 const TABLE := Rect2(-0.4, -6.9, 0.95, 1.2)
 const TABLE_H := 0.74
-const PLATE := Vector3(0.24, 0.752, -6.3)        # the big plate, on the table by the window
+const PLATE := Vector3(0.24, 0.752, -6.1)        # the big plate, on the table by the window (a dog with her paws up on its east edge reaches it)
 const CHAIR := Vector3(-0.8, 0.0, -6.3)          # her chair (she faces the window, east)
 const CHAIR_SEAT := 0.46
 const BACK_DOOR_X := Vector2(0.8, 1.6)           # north wall
@@ -267,9 +267,14 @@ func _room() -> void:
 	g.cyl(0.8, 0.012, Vector3(-0.6, 0.006, -7.6), Color(0.72, 0.42, 0.38), -1.0, 14)
 	g.cyl(0.55, 0.014, Vector3(-0.6, 0.008, -7.6), Color(0.45, 0.55, 0.7), -1.0, 14)
 	_wall_z(-2.0, -1.75, r.position.y, r.end.y, 0.0, 2.7, C_ROOM)
-	# the box under the window, a cushion on it (the way down from the sill)
-	g.box(Vector3(BOX.size.x, BOX_H - 0.06, BOX.size.y), Vector3(BOX.get_center().x, (BOX_H - 0.06) * 0.5, BOX.get_center().y), C_WOOD)
-	g.box(Vector3(BOX.size.x - 0.04, 0.06, BOX.size.y - 0.04), Vector3(BOX.get_center().x, BOX_H - 0.03, BOX.get_center().y), Color(0.75, 0.35, 0.35))
+	# her footstool under the window, a cushion on it (the dog's step back up to the sill)
+	var bc := BOX.get_center()
+	g.box(Vector3(BOX.size.x, 0.08, BOX.size.y), Vector3(bc.x, BOX_H - 0.1, bc.y), C_WOOD_D)
+	g.collide(Vector3(BOX.size.x, BOX_H - 0.06, BOX.size.y), Transform3D(Basis(), Vector3(bc.x, (BOX_H - 0.06) * 0.5, bc.y)))
+	for sx in [-0.25, 0.25]:
+		for sz in [-0.2, 0.2]:
+			g.box(Vector3(0.05, BOX_H - 0.1, 0.05), Vector3(bc.x + sx, (BOX_H - 0.1) * 0.5, bc.y + sz), C_WOOD_D, false)
+	g.box(Vector3(BOX.size.x - 0.04, 0.08, BOX.size.y - 0.04), Vector3(bc.x, BOX_H - 0.03, bc.y), Color(0.62, 0.22, 0.3), false)
 	# the table: a gingham cloth, four legs; the top is camera-skip furniture
 	var tc := Vector3(TABLE.get_center().x, TABLE_H, TABLE.get_center().y)
 	g.box(Vector3(TABLE.size.x, 0.04, TABLE.size.y), tc + Vector3(0, -0.02, 0), C_WOOD, false)

@@ -207,6 +207,24 @@ func _dog_shadow() -> void:
 			[Vector3(0, 1.62, 0), Vector3(0.13, 0.14, 0.13)]], lady.model)
 
 # ---------------------------------------------------------------- input
+## Grab in her room by her table: PAWS UP at the table's edge and take the lunch
+## off her plate (the dog lane's verb; the table is solid to the dog higher than
+## it looks, so the story names the point). Anything else: the street's grab.
+func _grab() -> void:
+	if dog.carrying == null and _paws_at_table():
+		return
+	super()
+
+func _paws_at_table() -> bool:
+	if lunch == null or not is_instance_valid(lunch) or lunch.state != "home":
+		return false
+	if not corner.in_room(dog.global_position) or not dog.is_on_floor():
+		return false
+	var gp: Vector3 = lunch.grab_point()
+	if Vector2(gp.x - dog.global_position.x, gp.z - dog.global_position.z).length() > 1.3:
+		return false
+	return DogVerbs.paws_up(dog, gp)
+
 func _on_ui(id: String) -> void:
 	match id:
 		"grab": _grab()
@@ -470,6 +488,10 @@ func cat_calls() -> void:
 
 func lady_coming() -> bool:
 	return lady.plan in ["hear", "rise", "to_door"]
+
+## A friend cat plays when the dog bows to it, unless the dog has something in her mouth.
+func may_play() -> bool:
+	return dog.carrying == null
 
 func lady_fussing() -> bool:
 	return lady.plan == "fuss"
