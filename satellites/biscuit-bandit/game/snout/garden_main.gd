@@ -742,6 +742,7 @@ func _process(dt: float) -> void:
 				first_ribbon_t = game_t
 				break
 	_pose(dt)
+	_edge_hint()
 	# the screen layer
 	sui.snout_k = scam.e
 	sui.snout_on = snout
@@ -758,6 +759,39 @@ func _process(dt: float) -> void:
 	for k in items:
 		if items[k].state != "eaten":
 			items[k].tick_idle(dt, game_t)
+
+## In sniff vision with no smell in view: which edge to turn toward, and in
+## what colour. Checked every tenth frame only.
+var _hint_frame := 0
+func _edge_hint() -> void:
+	if scam.e < 0.9:
+		sui.edge_hint = []
+		return
+	_hint_frame += 1
+	if _hint_frame % 10 != 1:
+		return
+	var best_d := 1e9
+	var best_p := Vector3.ZERO
+	var best_k := ""
+	for k in ribbons:
+		if done[k] and not (k == "person" and not finds["glove"]):
+			continue
+		if k == "person" and finds["glove"]:
+			continue
+		if _ribbon_on_screen(k):
+			sui.edge_hint = []
+			return
+		for p in ribbons[k].pts:
+			var d: float = p.distance_squared_to(dog.global_position)
+			if d < best_d:
+				best_d = d
+				best_p = p
+				best_k = k
+	if best_k == "":
+		sui.edge_hint = []
+		return
+	var local: Vector3 = scam.global_transform.affine_inverse() * best_p
+	sui.edge_hint = [1.0 if local.x > 0.0 else -1.0, ScentScript.KINDS[ribbons[best_k].kind]["col"]]
 
 func _ribbon_on_screen(k: String) -> bool:
 	var vs := get_viewport().get_visible_rect().size

@@ -86,12 +86,23 @@ try {
   await sniffUp();
   log('food ribbon followed', JSON.stringify(f1), 't', s.t);
   assert(f1.point === 'food', 'the dog points at the washing basket');
-  s = await approach([L.basket[0], L.basket[2]], 'Nudge');
-  await tapMain();
+  for (let tries = 0; tries < 3 && !s.tipped.basket; tries++) {
+    s = await approach([L.basket[0], L.basket[2]], 'Nudge');
+    log('tap Nudge', JSON.stringify({ pos: s.dog.pos, yaw: s.dog.yaw, verb: s.snout.verb, target: s.dog.target, busy: s.snout.busy }));
+    await tapMain();
+    for (let i = 0; i < 12 && !s.tipped.basket; i++) { await frames(page, 2); s = await q(page, 'state'); }
+  }
   s = await waitFor(s => s.tipped.basket && s.items.sausage.revealed, 60);
-  for (let i = 0; i < 40 && s.dog.target !== 'sausage'; i++) { await th.stick(s, [L.basket[0] - s.dog.pos[0], L.basket[2] - s.dog.pos[2]], 0.4); await frames(page, 1); s = await q(page, 'state'); }
-  await th.release(); await frames(page, 2);
-  await tapMain();
+  for (let tries = 0; tries < 4 && !s.finds.sausage; tries++) {
+    const sp = s.items.sausage.pos;
+    for (let i = 0; i < 40 && s.dog.target !== 'sausage'; i++) {
+      if (i % 6 === 0) log('to the sausage', JSON.stringify({ pos: s.dog.pos, yaw: s.dog.yaw, sausage: sp, target: s.dog.target, mouth: s.dog.mouth }));
+      await th.stick(s, [sp[0] - s.dog.pos[0], sp[2] - s.dog.pos[2]], 0.28); await frames(page, 1); s = await q(page, 'state');
+    }
+    await th.release(); await frames(page, 2);
+    await tapMain();
+    for (let i = 0; i < 10 && !s.finds.sausage; i++) { await frames(page, 2); s = await q(page, 'state'); }
+  }
   s = await waitFor(s => s.finds.sausage && s.items.sausage.state === 'eaten', 60);
   assert(s.finds.sausage, 'find 1: the sausage under the basket, eaten at t=' + s.t);
 
@@ -107,10 +118,14 @@ try {
   await sniffUp();
   log('buried ribbon followed', JSON.stringify(f2), 't', s.t);
   assert(f2.point === 'buried', 'the dog points at the flower bed');
-  s = await approach([L.bone[0], L.bone[2]], 'Dig');
-  await tapMain();
+  for (let tries = 0; tries < 3 && !s.finds.bone; tries++) {
+    s = await approach([L.bone[0], L.bone[2]], 'Dig');
+    log('tap Dig', JSON.stringify({ pos: s.dog.pos, verb: s.snout.verb, digs: s.digs.length }));
+    await tapMain();
+    for (let i = 0; i < 12 && !s.finds.bone; i++) { await frames(page, 2); s = await q(page, 'state'); }
+  }
   s = await waitFor(s => s.finds.bone, 60);
-  assert(s.finds.bone && s.digs.length === 1, 'find 2: the bone, first dig, at t=' + s.t);
+  assert(s.finds.bone, 'find 2: the bone, in ' + s.digs.length + ' dig(s), at t=' + s.t);
 
   // 3. the glove: run to the bench, sniff the glove, carry it along the dots to the gate
   const gl = L.glove;

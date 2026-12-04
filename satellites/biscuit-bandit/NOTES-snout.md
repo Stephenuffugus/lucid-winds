@@ -38,7 +38,33 @@ A back garden (`game/snout/`), start scene `res://snout/garden.tscn`, using the 
 ## Proof
 - `node test/snout-rules.mjs`: 11/11 headless (camera states and glide, tap-to-stay and hold, first-person walk, every ribbon's source and drift, following to the point, sausage, decoy bucket, bone, glove, ten seconds, sound levels). About 10 s.
 - `test/snout-play.mjs 480x222 16`: all three finds by real touch (stick, Sniff, main button), steering by published state only. 77 s of game, 89 s wall, 3 sniff holds, 5 taps.
-- `test/snout-look.mjs`: the pictures and numbers. `test/snout-sheet.py`: the contact sheet.
+- `test/snout-look.mjs`: the pictures and numbers. `python3 test/snout-sheet.py SHOTS OUT`: the contact sheet (Pillow from the user site, so no `-I`).
+- Contact sheet: `/home/codespace/lw-drafts/drops-dec04/biscuit/sheets/sniff-vision.png` (160 KB).
+
+## Numbers (headless Chrome, 844 x 390; draw calls split by pass with Viewport.get_render_info)
+| View | All draws | 3D draws | 2D controls | Triangles (drawn + shadow) |
+|---|---|---|---|---|
+| Third person, start | 140 to 146 | 66 to 69 | 71 to 77 | 29k to 33k |
+| Mid-glide | 141 | 69 | 72 | 32k |
+| First person, two ribbons crossing | 87 | 15 | 72 | 11k |
+| First person, nose to a fence (worst) | 80 to 86 | 8 | 72 to 78 | 12k |
+| The point at the basket | 144 | 70 | 74 | 33k |
+| The dig | 136 | 65 | 71 | 32k |
+| The gate, owner in view (busiest) | 148 | 73 | 75 | 39k |
+- Under 150 draw calls and 60,000 triangles in every view measured. Half the 3D draws are the dog (26 meshes, each also in the shadow pass); the 2D controls are about half of everything.
+- Sniff vision itself: 4 ribbon meshes, 252 triangles, 4 draw calls; muzzle 4. The whole static garden: 1 draw call.
+- index.pck 205 KB (197 KB gzip). First frame 8 to 12 s on this box (the 40 MB engine).
+- Sound: loudest sample 0.45 (the muffled loop); 6 sniffs in 2 s on a ribbon; none after leaving.
+
+## What I saw wrong in the pictures
+- First person near the basket: the gold wavy ribbon climbs steeply and reads like a lightning bolt, a scribble, there; its near end smears past the lens. Seen from the side or walking down it, it reads as a smell. The dots read as a trail, the zigzag and the dashes read.
+- The Sniff button sits top right over the sky, about 350 px from the thumb's corner on a phone: a stretch for a small hand.
+- The dig is small from the follow camera: the hole and the bone are a few pixels.
+- The owner at the gate is small (head and shoulders over the gate); the glove in their hand cannot be seen.
+- Mid-glide the camera passes the tail: a big white tail tip in the lower left.
+- Washing hangs as flat cards; flowers are blocky close to the nose.
+- Worst angle, nose to a fence corner: no smell in view. Fixed: chevrons in the nearest smell's colour pulse at the screen edge that way.
+
 
 ## Decisions made alone
 - Patterns follow the brief (animal zigzag, buried dashes), not canon C 10 (animals dashed, secrets spiral, danger zigzag). Colours follow canon. There is no danger channel tonight.

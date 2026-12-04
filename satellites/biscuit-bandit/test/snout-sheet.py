@@ -1,5 +1,5 @@
 """Contact sheet for the sniff lane: six pictures in a 3 x 2 grid with a short
-label each, as one small PNG. Usage: python3 -I test/snout-sheet.py SHOTS OUT"""
+label each, as one small PNG. Usage: python3 test/snout-sheet.py SHOTS OUT  (needs Pillow from the user site)"""
 import sys
 from PIL import Image, ImageDraw, ImageFont
 shots, out = sys.argv[1], sys.argv[2]

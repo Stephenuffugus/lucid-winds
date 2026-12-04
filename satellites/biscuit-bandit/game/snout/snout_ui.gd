@@ -36,6 +36,7 @@ var snout_on := false
 var stay := false
 var hint := true
 var verb := ""                     # "", "Nudge", "Dig", "Give"
+var edge_hint: Array = []          # [side -1 or 1, colour]: turn this way to find a smell
 var finds := {"sausage": false, "bone": false, "glove": false}
 var say_text := ""
 var say_pos := Vector2.ZERO
@@ -153,6 +154,8 @@ func _on_draw() -> void:
 		var pos := Vector2((vs.x - tw) * 0.5, vs.y - 48 * u)
 		canvas.draw_rect(Rect2(pos.x - 10 * u, pos.y - fs - 6 * u, tw + 20 * u, fs + 14 * u), Color(0.08, 0.06, 0.05, 0.55 * a))
 		canvas.draw_string(font, pos, line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(C_INK, a))
+	if edge_hint.size() == 2:
+		_draw_edge_hint(vs)
 	if say_a > 0.01 and say_text != "":
 		_draw_say(vs)
 	if ended:
@@ -256,6 +259,19 @@ func _draw_verb() -> void:
 	var tw := font.get_string_size(verb, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	canvas.draw_string(font, c + Vector2(-tw * 0.5, r * 0.64), verb, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, C_INK)
 
+## Soft chevrons at one edge, in a smell's colour: "it is this way".
+func _draw_edge_hint(vs: Vector2) -> void:
+	var side: float = edge_hint[0]
+	var col: Color = edge_hint[1]
+	var x := 34.0 * u if side < 0.0 else vs.x - 34.0 * u
+	var y := vs.y * 0.45
+	for i in 3:
+		var a := clampf(sin(t * 4.0 - i * 0.8) * 0.5 + 0.5, 0.15, 1.0)
+		var cx := x + side * i * 13.0 * u
+		var pts := PackedVector2Array([Vector2(cx - side * 9 * u, y - 16 * u), Vector2(cx + side * 5 * u, y), Vector2(cx - side * 9 * u, y + 16 * u)])
+		canvas.draw_polyline(pts, Color(0.05, 0.04, 0.05, 0.5 * a), 7.0 * u)
+		canvas.draw_polyline(pts, Color(col, a), 4.0 * u)
+
 # ---------------------------------------------------------------- the finds
 func _draw_finds(vs: Vector2) -> void:
 	var cx := vs.x * 0.5
@@ -356,5 +372,5 @@ func snapshot() -> Dictionary:
 	for id in end_rects:
 		var rr: Rect2 = end_rects[id]
 		er[id] = [rr.position.x + rr.size.x * 0.5, rr.position.y + rr.size.y * 0.5]
-	return {"sniff": button_rect(), "hint": hint, "verb": verb, "say": say_text if say_a > 0.5 else "", "ended": ended,
+	return {"sniff": button_rect(), "hint": hint, "verb": verb, "edge_hint": edge_hint[0] if edge_hint.size() > 0 else 0, "say": say_text if say_a > 0.5 else "", "ended": ended,
 		"edge": snappedf(edge.modulate.a, 0.01), "end_buttons": er, "u": u}
