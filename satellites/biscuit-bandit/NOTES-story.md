@@ -44,8 +44,12 @@ DONE (a commit each):
   from 52 to 82 draw calls and 42.6k to 53.9k triangles); removed, her figure glows warm instead.
 - ALSO: a set camera high in her room's north-east corner while the dog is down in the room (the chase
   camera was crushed into the dog's back there; seen in the first look); the stick goes by it.
-NEXT: the after budget table (looks running: `/tmp/biscuit-scratch-story/look-*.log`), the sheet
-`sheets/story-corner-2.png`, the report. Then: the cast adapter when "CAT READY" lands.
+NEXT (state 22:21): the after table and the sheet `sheets/story-corner-2.png` from the last picture runs
+(`/tmp/biscuit-scratch-story/final-*.log`, `extra-*.log`; the sheet: `/tmp/biscuit-scratch-story/make-sheet.sh`),
+then the report `/home/codespace/lw-drafts/week-dec03/reports/72-biscuit-the-corner-becomes-a-place.md`.
+Pictures: `BB_SCRATCH=/tmp/biscuit-scratch-story BB_PORT=8961 flock -w 900 /tmp/batch-browser.lock timeout 200
+node test/story-look.mjs a,b` (only TWO views fit in one run on this box tonight). Build into a second scratch
+and rsync the web folder in, so a run that is loading never gets half a package.
 Before (same ten views, the merged head, 844 x 390, draw calls/triangles): first 47/32,681; start 57/54,671;
 cat 30/43,178; step 54/50,304; sill 57/50,598; plate 50/48,083; away 57/52,455; worst 57/53,392;
 edge 21/34,820; yard 60/56,888 (worst).
