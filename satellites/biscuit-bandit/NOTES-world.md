@@ -79,9 +79,45 @@ with the dog where it was left, no console errors. ALL PASSED.
 ROOM lane's own route, inside the world build): the sausages carried home by touch, game 22.5 s,
 no "Hey".
 
+## Merges
+- SNIFF (`biscuit-sniff-dec04` 2e4c640b4) at 08:03, after its report: clean.
+- STREET (`biscuit-street-dec04` 6504d7b8f) at 08:57, after its report (08:48): two one-line
+  conflicts in shared files, `test/harness.mjs` (took the street's `BB_PORT` line) and
+  `tools/build-web.sh` (a comment). Rule tests after it: room 22/22, street 15/15, sniff 11/11.
+- Step 3 plan (09:45): `biscuit-dec04` (the dog) and `biscuit-hero-dec04` (the painted dog); the
+  page shell conflicts are taken from this lane (the dog lane's change there was a darker pill
+  behind "In development": kept, same numbers). A trial merge of the dog lane at 09:16 passed room
+  29/29 and sniff 11/11 but the street's `ball` case failed: the new dog scrabbles before a sprint
+  from a stand, so the case's 40-frame sprint (0.67 s) never reaches the ball (kicked 0.02 m).
+  With 90 frames it kicks it 7.84 m. The fix is that one number in the test, a merge fix, said here.
+
+## Step 2 proof (real touch, 844 x 390, release b3543b888)
+`test/world-play.mjs`: second one in the Street (112 draw calls, 46,202 triangles); a thumb from
+second 2.5 moved the dog 4.00 m by second ten; drawer by touch; Kitchen in 2.8 ms (249 / 51,886),
+the thumb moved that dog 1.96 m; Garden in 12.9 ms (144 / 30,986), moved 4.15 m; Sniff held by
+touch, into the eyes (126 / 27,754). Then the headless page closed itself (the box's known fault,
+also in the street lane's notes) before the last check (back to the street). Builds at start: street
+571 ms, kitchen 1,075 ms, garden 711 ms (browser, software drawing).
+
+## The host (read from the site's .htaccess on main, not changed)
+It packs (gzip) html, css, js, json, svg, manifest. NOT `.wasm` and NOT `.pck`: unless the host's
+own defaults pack them, the first visit is about 40 MB, not 10. One line each in that file
+(`AddType application/wasm .wasm` and `AddOutputFilterByType DEFLATE application/wasm
+application/octet-stream`) would make it about 10. That file is the whole site's: the owner's call.
+`.pck` has no cache rule (host default); the service worker asks every time, so an update is never
+mixed with old data. `sw.js` is `no-store` there: an update is seen at the next visit.
+
 ## Decisions made alone
 - Licences inside privacy.html (above), about 100 KB (30 KB packed), read only when opened.
 - The loading line counts what the host says it sends (`content-length`), so it reads about
   10 MB on a host that packs and 40 MB on one that does not. Both are the truth.
 - Network first for the page and the data (a dev build should always be the newest); cache first
   for the engine.
+- Every place is built once under the loading screen (1 to 3 s more there on this box) so that
+  every change of place is a few milliseconds. The loading screen stays until the first picture.
+- Places are kept when you leave them: coming back finds the food and the dog where they were.
+- The Painted dog is worn in the Street and the Kitchen; the Garden keeps the block dog (its sniff
+  poses write onto that body's own bones). Meet the dog is the painted dog by itself.
+- The painted dog's texture ships as a lossy image (data file 1.2 MB instead of 6.3 MB).
+- The numbers sit inside the 48 px "In development" button (as a second line), so the pill is
+  48 px tall and clears the street's book button.
