@@ -86,20 +86,22 @@ everyone). Checked headless at 08:52: the SNIFF garden scene and the STREET scen
 this dog, run 400 frames with no script error. The STREET lane's shadow thinning finds the one
 mesh and switches its shadow off as before.
 
-**What I saw in the dog sheet** (`sheets/dog-sheet.png`, 09:27, opened; the poses are set by
+**What I saw in the dog sheet** (`sheets/dog-sheet.png`, first whole at 09:27, parts re-shot
+at 09:40 and 09:50 as the box got busy, opened each time; the poses are set by
 test hooks: real moods and channels, the same body code the game runs):
 1. Reads: from behind at a trot the tail curls up and one ear flies out; curious has the alert
    ear straight up with its pink lining and the head tilted; guilty has the head down, the eyes
    looking up and worried brows; asleep lies flat with the chin down; proud carries the loaf
    across the jaw, sticking out both sides, tail high.
-2. Would a seven-year-old want to hug it? Not yet. What stops them: the legs are thin sticks
-   with blocky pale socks; the body is separate lumps (a seam at the neck, a chest ball, a rump
+2. Would a seven-year-old want to hug it? Not yet. What stops them: the legs were thin sticks
+   with blocky pale socks (now a little thicker, coat coloured, pale paws only); the body is separate lumps (a seam at the neck, a chest ball, a rump
    ball) with no fluff; the nose is a big black ball; the beard tufts read as white blobs.
-3. The guilty ears stood up like little horns (the dropped head tipped them up): FIXED after the
-   sheet (they lie back along the neck), not re-shot.
-4. The alert ear is tall, like a rabbit's (0.17 m standing straight). NOT FIXED: fold the tip
-   over sooner, or lift it less (to about 2.3 rad).
-5. Asleep: the hind legs stretch out behind like a frog's; a curled sleep would be lovelier.
+3. The guilty ears stood up like little horns (the dropped head tipped them up): FIXED (they lie
+   back along the neck), re-shot 09:50: they read as pressed back.
+4. The alert ear is tall, like a rabbit's. Lowered to 2.35 rad with the tip folded over more
+   (re-shot 09:50): better, still tall. Next: a shorter second flap only while alert.
+5. Asleep: the hind legs stretched out behind like a frog's. FIXED (tucked under, the tail wraps
+   round, re-shot 09:40). The sheet's camera cuts the head off in that picture (framing only).
 6. Mid-skid reads only as "turning": the back end's swing is small at this camera.
 7. Opening frame (09:20): the dog hides the sausage outline at the bed's east end; the left wall
    is still pale yellow in the sun.
