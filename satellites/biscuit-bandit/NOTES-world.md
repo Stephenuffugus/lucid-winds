@@ -361,6 +361,10 @@ Street, the Town and the story's corner; the Kitchen, the Garden and Meet the do
     camera's distance (a slight warm tint round the post, not a pool a child would run to); real lamps
     at ten times flood the whole street. Somewhere between is the night to show him. The back lane was
     shot before its wall lamp (added 20:08, in step 7, not shot again).
+  - AFTER step 7 (21:13 to 21:25, on this branch, for the next build): the pools brighter and tighter
+    (radius 1.5 / 3.6 m, a strong warm heart): a clear warm pool round the post and on the wall top; the
+    back lane's wall lamp at half strength (at full, its pool and cone washed the narrow lane nearly
+    white). Street at Night 56 / 52,197; the back lane at Night 25 / 32,375. Step 7 keeps the fainter pools.
 - **Which would I walk a dog in?** Evening first (gold light, long shadows, a peach sky), **Night second**
   (the high street with every shop window lit is the most inviting picture on the sheet), Morning third,
   Midday last.
