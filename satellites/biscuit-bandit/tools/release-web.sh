@@ -20,6 +20,54 @@ GODOT="${GODOT:-/tmp/godot/bin/Godot_v4.7.2-stable_linux.x86_64}"
 STAGE="$SCR/release/$SLUG"
 MODE="${1:-}"
 
+# 0. The painted dog (HERO lane) is not in git: its model and texture are paid files made under
+#    /tmp/biscuit-scratch-hero/work by tools/hero/build-hero.sh. When the hero body is in this tree,
+#    they are copied into game/hero/assets/ (git-ignored there; checked) and ship inside index.pck.
+#    The texture goes in as a lossy image (WebP, quality 0.85) instead of the hero lane's GPU-compressed
+#    pair (one copy per GPU family): the data file is 1.2 MB instead of 6.3 MB. Looked at: fine.
+HW=/tmp/biscuit-scratch-hero/work
+HA="$SAT/game/hero/assets"
+if [ -f "$SAT/game/hero/hero_body.gd" ] && [ -f "$HW/dog_rigged.glb" ]; then
+  mkdir -p "$HA"
+  git -C "$SAT" check-ignore -q "$HA/dog_rigged.glb" || { echo "release-web: game/hero/assets is not git-ignored; refusing to copy paid files"; exit 1; }
+  TEX="$HW/dog_albedo_padded.png"; [ -f "$TEX" ] || TEX="$HW/dog_clean_albedo.png"
+  cp "$HW/dog_rigged.glb" "$HA/dog_rigged.glb"
+  cp "$TEX" "$HA/dog_albedo.png"
+  cat > "$HA/dog_albedo.png.import" <<'IMP'
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+
+[deps]
+
+source_file="res://hero/assets/dog_albedo.png"
+
+[params]
+
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.85
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=0
+IMP
+  echo "painted dog: $(sha256sum "$HA/dog_rigged.glb" | cut -c1-12) dog_rigged.glb, $(sha256sum "$HA/dog_albedo.png" | cut -c1-12) $(basename "$TEX")" | tee "$SCR/HERO-FILES.txt"
+else
+  rm -f "$SCR/HERO-FILES.txt"
+fi
+
 # 1. The web export, into $SCR/web (build-web.sh: import, export, fill the page from game_info.gd).
 #    The phone build starts in the world scene (game/world/), which holds every place.
 export BB_SCENE="${BB_SCENE:-res://world/world.tscn}"
