@@ -42,8 +42,8 @@ func _base(g: TownGeo) -> void:
 	var N := data.north_edge()
 	var Q := data.quay_z()
 	# land (west of the river and north of the quay), the far bank, the sea
-	g.box(Vector3(1400, 1.0, Q + 700), Vector3((-700 + E + 2) * 0.5 - 0.0, -0.5, (Q - 700) * 0.5), C_LAND, false, Basis(), "ground")
-	g.box(Vector3(E + 2 + 700, 1.0, Q + 700), Vector3((E + 2 - 700) * 0.5, -0.5, (Q - 700) * 0.5), C_LAND, false, Basis(), "ground")
+	# the land's top sits 5 cm under the roads: 5 mm was lost to depth precision and roads drew green
+	g.box(Vector3(E + 2 + 700, 1.0, Q + 700), Vector3((E + 2 - 700) * 0.5, -0.55, (Q - 700) * 0.5), C_LAND, false, Basis(), "ground")
 	g.collide(Vector3(E - W + 40, 1.0, Q - N + 40), Transform3D(Basis(), Vector3((W + E) * 0.5, -0.5, (N + Q) * 0.5)))
 	g.box(Vector3(700, 1.0, Q + 700), Vector3(E + 16 + 350, -0.5, (Q - 700) * 0.5), C_LAND.darkened(0.05), false, Basis(), "ground")
 	g.box(Vector3(1600, 0.2, 800), Vector3(0, -1.3, Q + 400), C_SEA, false, Basis(), "ground")
@@ -93,7 +93,10 @@ func _edges(g: TownGeo, W: float, E: float, N: float, Q: float) -> void:
 		var a := k * 0.7 - 1.05
 		g.sphere(0.09, Vector3(gx + sin(a) * 0.32, 2.2 + cos(a) * 0.32, N + 0.3), TownKinds.C_TAR, Vector3(1, 1, 0.3), 6, 3)
 	# the quay railing (solid) along the harbour, the river railing along the east
-	g.box(Vector3(E + 2 - W, 1.1, 0.3), Vector3((W + E + 2) * 0.5, 0.55, Q - 0.3), C_QUAY_WALL.darkened(0.1), true)
+	# the quay railing: open rails so the sea shows at dog height; solid to the dog
+	g.box(Vector3(E + 2 - W, 0.08, 0.1), Vector3((W + E + 2) * 0.5, 1.05, Q - 0.3), TownKinds.C_WHITE, false)
+	g.box(Vector3(E + 2 - W, 0.06, 0.08), Vector3((W + E + 2) * 0.5, 0.55, Q - 0.3), TownKinds.C_WHITE, false)
+	g.collide(Vector3(E + 2 - W, 1.1, 0.3), Transform3D(Basis(), Vector3((W + E + 2) * 0.5, 0.55, Q - 0.3)))
 	g.box(Vector3(0.3, 1.1, Q - N), Vector3(E + 1.8, 0.55, (N + Q) * 0.5), C_QUAY_WALL.darkened(0.1), true)
 	for x in range(int(W), int(E), 4):
 		g.box(Vector3(0.16, 1.3, 0.16), Vector3(x, 0.65, Q - 0.3), TownKinds.C_WHITE, false)
