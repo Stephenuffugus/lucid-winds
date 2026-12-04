@@ -368,7 +368,7 @@ func case_turn3_small() -> void:
 	dbg({"done": 2, "level": {"cat": 2, "old_lady": 2}})
 	await wait(5)
 	var a0 := st()
-	dbg({"dog": [-1.55, 0.02, -2.4], "yaw": 0.0})
+	dbg({"dog": [CornerWorld.SMALL_PLATE.x, 0.02, -2.4], "yaw": 0.0})
 	await wait(5)
 	await face(Vector3(0, 0, -1))
 	for i in 60:
@@ -432,7 +432,7 @@ func case_keep() -> void:
 func case_stuck_cat() -> void:
 	dbg({"level": {"cat": 2}})
 	s.lunch.take_away()                # the plate is empty: she will not come for the cat
-	dbg({"cat": [CornerWorld.STEP.x - 0.15, CornerWorld.STEP.y, CornerWorld.STEP.z + 0.08, "call"], "dog": [-3.0, 0.02, 1.5], "yaw": 0.0})
+	dbg({"cat": [CornerWorld.CAT_CALL.x, CornerWorld.CAT_CALL.y, CornerWorld.CAT_CALL.z, "call"], "dog": [-3.0, 0.02, 1.5], "yaw": 0.0})
 	var left := false
 	var back_on_wall := false
 	for i in 60 * 45:

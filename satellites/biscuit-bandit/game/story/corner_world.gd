@@ -60,7 +60,8 @@ const WOOL := Vector3(-3.2, 0.0, -1.6)            # her ball of wool, dropped on
 const BASKET := Vector3(-2.0, 0.0, -3.7)          # her basket by the step: bring things back here
 const FISH := Vector3(-4.6, 0.0, 11.3)            # the fish parcel on a doorstep opposite
 const SAUCER := Vector3(-0.42, 0.0, -3.62)        # the cat's saucer by the step
-const SMALL_PLATE := Vector3(-1.55, 0.14, -3.62)  # turn three: the small plate on the step
+const SMALL_PLATE := Vector3(-0.78, 0.14, -3.62)  # turn three: the small plate on the step (its east end)
+const CAT_CALL := Vector3(-1.5, 0.13, -3.55)       # where the cat sits and calls: the step's west end, in view of a dog on the path
 const DOG_START := Vector3(1.6, 0.02, -0.2)      # in her front garden: her at her table through the window, the cat on its wall
 const DOG_YAW := -0.06
 

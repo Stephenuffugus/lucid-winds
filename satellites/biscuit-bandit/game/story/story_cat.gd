@@ -269,8 +269,7 @@ func tick(dt: float) -> void:
 		"follow":
 			moving = _follow(dt)
 		"to_step":
-			var st := CornerWorld.STEP
-			moving = _walk_to(Vector3(st.x - 0.15, st.y, st.z + 0.08), 1.6, dt)
+			moving = _walk_to(CornerWorld.CAT_CALL, 1.6, dt)
 			if not moving:
 				mode = "call"
 				t = 0.0
