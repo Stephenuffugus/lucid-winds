@@ -1094,7 +1094,7 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float, stream
 		f.y += -acc.y * 0.9                   # a bounce: the ears flap up
 		f.y += sin(t * TAU * 13.0) * 220.0 * shake
 		# every footfall of a trot bounces the ears up and lets them flop
-		f.y += sin(phase * TAU * 2.0 + 0.6) * 75.0 * trot_w
+		f.y += sin(phase * TAU + 0.6 + i * 0.5) * 150.0 * trot_w
 		v1 += f * h
 		a1 += v1 * h
 		a1 = Vector2(clampf(a1.x, -1.6, 1.3), clampf(a1.y, -2.9, 2.9))
@@ -1113,8 +1113,8 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float, stream
 	var ta: Vector2 = tag_s[0]
 	var tv: Vector2 = tag_s[1]
 	var tfo := -ta * 90.0 - tv * 4.0
-	tfo.x += acc.z * 2.2 + sin(phase * TAU * 2.0) * 40.0 * maxf(trot_w, moving * 0.4)
-	tfo.y += -acc.x * 2.2 + sin(t * TAU * 7.0) * 90.0 * shake
+	tfo.x += acc.z * 2.2 + sin(phase * TAU) * 190.0 * maxf(trot_w, moving * 0.4)
+	tfo.y += -acc.x * 2.2 + sin(t * TAU * 7.0) * 90.0 * shake + cos(phase * TAU) * 90.0 * maxf(trot_w, moving * 0.4)
 	tv += tfo * h
 	ta += tv * h
 	ta = Vector2(clampf(ta.x, -0.9, 0.9), clampf(ta.y, -0.9, 0.9))
