@@ -331,7 +331,9 @@ float tideD(vec3 p,float n,out float part){ // what shows above The Tide's water
 float vaneD(vec3 p,float turn,out float part);
 float sundialD(vec3 p,out float part);
 float wellD(vec3 p,float n,out float part);
+float doorD(vec3 p,out float part);
 float huskD(vec3 p,float lampPost,out float part){part=0.;
+  if(lampPost>6.75)return doorD(p,part);       // a door (night seven): what an emptied Landlord leaves
   if(lampPost>5.5)return wellD(p,floor(fract(lampPost)*10.+.5),part); // a well (night six): what an Appetite leaves
   if(lampPost>4.5)return sundialD(p,part);                            // a sundial (night six): what a Creditor leaves
   if(lampPost>2.5)return vaneD(p,fract(lampPost),part); // a weathervane (night five)
@@ -511,6 +513,38 @@ float vaneD(vec3 p,float turn,out float part){ // a Weather's husk: a weathervan
   float tail=max(sdBox(q-vec3(-2.1,0.,0.),vec3(.5,.65,.05)),abs(q.y)-.25-(-q.x-1.6)*.9);
   if(tail<d){d=tail;part=1.;}
   return d;}
+// ---------- night seven: The Landlord, the table it sits on, and the door it leaves ----------
+float landlordD(vec3 p,float ph,float n,float sit,out float part){ // As wide as the plain: a terrace of seven house fronts on ten short legs,
+  // its front (with a shut door in the middle and two eyes over it) to the house. Sitting, it rests on a long table, its legs hanging
+  // over the table's near edge. Its windows (lit for each Thing still inside) are the material's: matOf, kind 12.
+  float base=sit>.5?2.75:2.3,d,y0=base+4.4;part=0.;
+  float body=sdBox(p-vec3(0.,base+2.2,0.),vec3(27.6,2.2,1.7))-.1;
+  body=max(body,-sdBox(p-vec3(0.,base+1.2,-1.85),vec3(1.25,1.3,.3)));           // the front door, set into the wall
+  float hi=clamp(floor((p.x+28.)/8.),0.,6.),hx=p.x-(hi*8.-24.);
+  float gab=max(max(abs(p.z)-1.55,y0-.1-p.y),(abs(hx)*2.2+(p.y-y0)*3.9-8.58)/4.48);   // seven gables, one over each column
+  d=min(body,gab);if(gab<body)part=1.;
+  float k=clamp(floor((p.x+28.)/5.6),0.,9.),lx=k*5.6-25.2,a=(ph+k*.5)*2.*PI;
+  vec3 hip=vec3(lx,base+.2,0.),foot=sit>.5?vec3(lx,base-1.7,-3.):vec3(lx,.15+.45*max(cos(a),0.),.85*sin(a));
+  float lg=sit>.5?min(sdCap(p,hip,vec3(lx,base+.15,-2.6),.3,.26),sdCap(p,vec3(lx,base+.15,-2.6),foot,.26,.2)):sdCap(p,hip,foot,.32,.22);
+  lg=smin(lg,sdEll(p-(foot+vec3(0.,-.02,-.25)),vec3(.36,.15,.52)),.12);
+  if(lg<d){d=lg;part=2.;}
+  float ey=1e9;for(int s=0;s<2;s++){float sg=s==0?-1.:1.;ey=min(ey,length(p-vec3(sg*1.35,base+3.35,-1.6))-.62);}
+  if(ey<d){d=ey;part=4.;}
+  if(sit>.5){ // the table: a long top on four pairs of legs
+    vec3 tq=vec3(abs(p.x),p.y,abs(p.z));
+    float tb=sdBox(p-vec3(0.,2.42,0.),vec3(27.8,.22,2.75))-.06;
+    tb=min(tb,min(sdBox(tq-vec3(26.9,1.1,2.35),vec3(.28,1.12,.28)),sdBox(tq-vec3(9.2,1.1,2.35),vec3(.28,1.12,.28))));
+    if(tb<d){d=tb;part=3.;}}
+  return d;}
+float doorD(vec3 p,out float part){ // its husk: a door standing on the plain in its frame, swung open, with warm light coming out of the doorway
+  float d=sdBox(p-vec3(0.,2.9,0.),vec3(1.75,2.95,.3));part=20.;
+  d=max(d,-sdBox(p-vec3(0.,2.75,0.),vec3(1.4,2.75,.6)));                    // the frame (two posts and a lintel)
+  float lt=sdBox(p-vec3(0.,2.72,.05),vec3(1.38,2.7,.04));if(lt<d){d=lt;part=22.;}   // the doorway is all light
+  vec3 q=p-vec3(-1.42,0.,-.25);q.xz*=rot(-1.15);                              // the door, swung back on its hinge toward the house
+  float lf=sdBox(q-vec3(1.35,2.75,0.),vec3(1.33,2.7,.1));if(lf<d){d=lf;part=21.;}
+  float kn=length(q-vec3(2.3,2.75,-.18))-.16;if(kn<d){d=kn;part=23.;}
+  float st=sdBox(p-vec3(0.,.06,-.9),vec3(2.,.08,.9));if(st<d){d=st;part=20.;}      // a step in front
+  return d;}
 //@map
 float map(vec3 p){
   float d=1e9;
@@ -519,7 +553,7 @@ float map(vec3 p){
     vec4 A=uMovA[i],B=uMovB[i],C=uMovC[i];float s=A.w;
     float kind=B.x;float R,hh;
     if(kind<1.5){R=4.5*s;hh=(C.z+5.6)*s;}else if(kind<2.5){R=2.9*s;hh=17.8*s;}else if(kind<3.5){R=(B.y>1.5?4.3:2.1)*s;hh=9.8*s;}else if(kind<4.5){R=4.*s;hh=4.6*s;}else if(kind<5.5){R=4.6*s;hh=11.4*s;}else if(kind<6.5){R=4.6*s;hh=100.;}else if(kind<7.5){R=3.6*s;hh=14.2*s;}else if(kind<8.5){R=10.*s;hh=2.4*s;}else if(kind<9.5){R=5.8*s;hh=17.6*s;}else if(kind<10.5){R=3.2*s;hh=11.9*s;}else{R=4.4*s;hh=10.6*s;}
-    vec3 rel=p-A.xyz;float bd=max(length(rel.xz)-R,rel.y-hh);
+    vec3 rel=p-A.xyz;float bd=kind>11.5?max(max(abs(rel.x)-28.8,abs(rel.z)-(B.z>.5?3.9:2.5)),rel.y-9.5):max(length(rel.xz)-R,rel.y-hh);   // the Landlord is a long box, not a round one
     if(bd>.6){d=min(d,bd);continue;}
     vec3 q=(p-A.xyz)/s;float dd,part=0.;
     if(kind<1.5){ // a body on legs, facing where it goes
@@ -539,6 +573,9 @@ float map(vec3 p){
     }else if(kind<3.5){
       dd=huskD(q,B.y,part)*s;
       if(dd<d){d=dd;gKind=3.;gAux=part;gQ=q;}
+    }else if(kind>11.5){ // The Landlord (night seven); B.y the Things still inside, B.z sitting at the table
+      dd=landlordD(q,C.y,B.y,B.z,part)*s;
+      if(dd<d){d=dd;gKind=12.;gA=B.y;gK=B.z;gAux=part;gQ=q;gSeed=C.x;gS=s;}
     }else if(kind>10.5){ // The Appetite (night six); B.z how far it has turned inside out
       dd=appetiteD(q,C.y,B.y,B.z,part)*s;
       if(dd<d){d=dd;gKind=11.;gAux=part;gQ=q;gK=B.z;gSeed=C.x;}
@@ -1036,6 +1073,20 @@ void matOf(float kind,float fa,float fb,float fk,float seed,float aux,float sc,v
       if(aux<.5){alb=vec3(.68,.58,.76)*(.9+.14*fbm(q.xy*2.+q.z));spec=.35;gloss=38.;sss=.25;}
       else if(aux<1.5){alb=vec3(.74,.17,.10);spec=.3;gloss=26.;}
       else{alb=vec3(1.,.8,.3);emi=vec3(2.6,1.7,.5);}
+    }else if(kind>11.5){ // The Landlord: plum walls, slate roofs, twelve windows (lit gold for each Thing inside, dark for each laid), a brown door, white eyes, dark legs, a wooden table
+      if(aux<.5){alb=vec3(.46,.3,.46)*(.85+.22*fbm(q.xy*.9+q.z));spec=.12;gloss=12.;sss=.1;
+        float hi=clamp(floor((q.x+28.)/8.),0.,6.),hx=q.x-(hi*8.-24.),yb=q.y-(fk>.5?2.75:2.3);
+        if(n.z<-.6){
+          if(hi>2.5&&hi<3.5){if(abs(hx)<1.3&&yb<2.55){alb=vec3(.48,.29,.18)*(.85+.2*fbm(vec2(hx*4.,yb*.5)));spec=.3;gloss=30.;if(length(vec2(hx-.85,yb-1.25))<.16){alb=vec3(.95,.75,.3);spec=1.;gloss=80.;}}}
+          else{float row=yb>2.3?0.:1.,wy=row<.5?3.25:1.45,j=hi<3.?hi:hi-1.,i=j+6.*row;
+            vec2 w=vec2(abs(hx),abs(yb-wy));
+            if(w.x<1.35&&w.y<.68){bool on=i<fa-.5;
+              if(w.x>1.12||w.y>.5)alb=vec3(.88,.8,.66);
+              else{alb=on?vec3(1.,.82,.4):vec3(.1,.08,.12);if(on)emi=vec3(1.6,1.05,.35)*(.9+.1*sin(uTime*1.3+i));spec=on?.2:1.;gloss=on?10.:90.;if(w.x<.05||w.y<.04)alb=vec3(.88,.8,.66)*(on?1.:.5);}}}}}
+      else if(aux<1.5){alb=abs(n.z)>.7?vec3(.46,.3,.46)*(.85+.22*fbm(q.xy*.9)):vec3(.2,.17,.23)*(.8+.3*step(.5,fract(q.y*2.2)));spec=.25;gloss=24.;}
+      else if(aux<2.5){alb=vec3(.2,.14,.17);spec=.2;gloss=18.;}
+      else if(aux<3.5){alb=mix(vec3(.4,.26,.14),vec3(.6,.42,.24),fbm(vec2(q.x*.35,q.z*3.)));spec=.35;gloss=30.;}
+      else{vec3 e=normalize(q-vec3(q.x<0.?-1.35:1.35,(fk>.5?2.75:2.3)+3.35,-1.6));alb=dot(e,normalize(vec3(0.,-.25,-1.)))>.8?vec3(.05,.04,.06):vec3(.96,.94,.88);spec=1.;gloss=100.;}
     }else if(kind>10.5){ // The Appetite: red flesh, darker lips, bone teeth, a dark mouth and a pink tongue; inside out, its pale lining
       if(aux<.5){alb=mix(vec3(.78,.25,.18)*(.85+.25*fbm(q.xy*1.3+q.z)),vec3(.95,.68,.64)*(.9+.15*sin(q.x*6.+q.y*5.)),fk);spec=mix(.35,.6,fk);gloss=30.;sss=.55;}
       else if(aux<1.5){alb=vec3(.55,.09,.1);spec=.7;gloss=50.;sss=.4;}
@@ -1080,8 +1131,9 @@ void matOf(float kind,float fa,float fb,float fk,float seed,float aux,float sc,v
     }else if(kind>4.5){
       if(aux>.5){alb=vec3(.96,.94,.88);spec=.4;gloss=44.;sss=.5;}
       else{alb=mix(vec3(.2,.19,.26),vec3(.9,.86,.96),fk);spec=.1;gloss=10.;sss=.6;emi=vec3(.26,.22,.34)*fk;}
-    }else if(aux>9.5){ // night six's husks: a sundial (10 stone, 11 its plate, 12 the gnomon), a well (13 stones, 14 water, 15 wood, 16 rope and bucket, 17 what is down it)
-      if(aux<10.5){alb=vec3(.66,.6,.52)*(.8+.3*fbm(q.xy*1.5+q.z));spec=.15;gloss=14.;}
+    }else if(aux>9.5){ // night six's husks: a sundial (10 stone, 11 its plate, 12 the gnomon), a well (13 stones, 14 water, 15 wood, 16 rope and bucket, 17 what is down it); night seven's door (20 frame, 21 the door, 22 light, 23 its knob)
+      if(aux>19.5){if(aux<20.5){alb=vec3(.86,.8,.68)*(.9+.12*fbm(q.xy*2.));spec=.2;gloss=20.;}else if(aux<21.5){alb=vec3(.48,.29,.18)*(.85+.2*fbm(vec2(q.x*3.,q.y*.6)));spec=.3;gloss=30.;}else if(aux<22.5){alb=vec3(1.,.9,.6);emi=vec3(2.4,1.85,.9);}else{alb=vec3(.95,.75,.3);spec=1.1;gloss=80.;}}
+      else if(aux<10.5){alb=vec3(.66,.6,.52)*(.8+.3*fbm(q.xy*1.5+q.z));spec=.15;gloss=14.;}
       else if(aux<11.5){float r=length(q.xz),an=atan(q.x,-q.z);alb=vec3(.92,.86,.72)*(.92+.08*vnoise(q.xz*3.));spec=.4;gloss=40.;
         float tk=smoothstep(.1,.04,abs(fract(an/(2.*PI)*12.+.5)-.5)*r*.52)*smoothstep(1.1,1.25,r)*smoothstep(1.62,1.5,r);
         alb=mix(alb,vec3(.15,.11,.09),tk*.9);alb=mix(alb,vec3(.15,.11,.09),smoothstep(.06,.02,abs(r-1.05))*.7);
@@ -1272,16 +1324,17 @@ vec3 gustAir(vec3 ro,vec3 rd,float dist){
 void main(){
   light();
   vec2 uv=((gl_FragCoord.xy-uVP.xy)*2.-uVP.zw)/uVP.w;
+  if(uPhase.z!=0.)uv=rot(uPhase.z)*uv*(1.-.12*abs(uPhase.z));   // night seven: the room turns (the Landlord sat at the table)
   vec3 ro=vec3(0.,30.,-40.);
   vec3 fw=vec3(0.,-.2334,.9724),rt=vec3(1.,0.,0.),up=cross(fw,rt);
   vec3 rd=normalize(uv.x*rt+uv.y*up+2.675*fw);
   float tg=rd.y<0.?-ro.y/rd.y:1e5;
   // where anything can be: the board's low box and each mover's sphere
   float tmin=1e5,tmax=0.;
-  {vec3 inv=1./rd,t0=(vec3(-28.4,0.,-.4)-ro)*inv,t1=(vec3(28.4,9.6,64.4)-ro)*inv;vec3 a=min(t0,t1),b=max(t0,t1);
+  {vec3 inv=1./rd,t0=(vec3(-28.4,0.,-.4)-ro)*inv,t1=(vec3(28.4,9.6,max(64.4,uPhase.w))-ro)*inv;vec3 a=min(t0,t1),b=max(t0,t1);
     float tn=max(max(a.x,a.y),a.z),tf=min(min(b.x,b.y),b.z);if(tf>max(tn,0.)){tmin=min(tmin,max(tn,0.));tmax=max(tmax,tf);}}
   for(int i=0;i<24;i++){if(i>=uMovN)break;vec4 A=uMovA[i],B=uMovB[i],C=uMovC[i];float s=A.w,R,cy;
-    if(B.x<1.5){R=(C.z*.5+3.9)*s;cy=(C.z*.5+2.2)*s;}else if(B.x<2.5){R=9.9*s;cy=7.8*s;}else if(B.x<3.5){R=5.4*s;cy=4.6*s;}else if(B.x<4.5){R=3.9*s;cy=1.9*s;}else if(B.x<5.5){R=6.6*s;cy=6.8*s;}else if(B.x<6.5){R=52.;cy=47.;}else if(B.x<7.5){R=8.2*s;cy=7.*s;}else if(B.x<8.5){R=10.4*s;cy=.6*s;}else if(B.x<9.5){R=9.6*s;cy=8.2*s;}else if(B.x<10.5){R=7.*s;cy=5.9*s;}else{R=6.5*s;cy=5.2*s;}
+    if(B.x<1.5){R=(C.z*.5+3.9)*s;cy=(C.z*.5+2.2)*s;}else if(B.x<2.5){R=9.9*s;cy=7.8*s;}else if(B.x<3.5){R=5.4*s;cy=4.6*s;}else if(B.x<4.5){R=3.9*s;cy=1.9*s;}else if(B.x<5.5){R=6.6*s;cy=6.8*s;}else if(B.x<6.5){R=52.;cy=47.;}else if(B.x<7.5){R=8.2*s;cy=7.*s;}else if(B.x<8.5){R=10.4*s;cy=.6*s;}else if(B.x<9.5){R=9.6*s;cy=8.2*s;}else if(B.x<10.5){R=7.*s;cy=5.9*s;}else if(B.x<11.5){R=6.5*s;cy=5.2*s;}else{R=0.;cy=0.;}   // the Landlord stands inside the board's box
     vec3 oc=ro-(A.xyz+vec3(0.,cy,0.));float b=dot(oc,rd),c=dot(oc,oc)-R*R,dsc=b*b-c;
     if(dsc>0.){float sq=sqrt(dsc);float ta=-b-sq,tb=-b+sq;if(tb>0.){tmin=min(tmin,max(ta,0.));tmax=max(tmax,tb);}}}
   float lim=min(tmax,tg),t=tmin;bool hit=false;float h=0.;

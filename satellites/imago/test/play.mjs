@@ -380,7 +380,7 @@ try {
     await page.goto(BASE + 'index.html?new&seed=1&speed=4' + QS, { waitUntil: 'load' });
     await untilTick(() => window.__imago && window.__imago.state().tick >= 8);
     if (!ONLY || ONLY.includes('1')) await shot('1-first-second');
-    ok(await G(() => window.__imago.DEV_LINE === 'In development, 3 Dec'), `${tag} the dev line comes from one constant`);
+    ok(await G(() => window.__imago.DEV_LINE === 'In development, 4 Dec'), `${tag} the dev line comes from one constant`);
 
     // ---- free running speed, measured in ticks ----
     const rate = async (n) => G(async (n) => { const I = window.__imago; const t0 = I.state().tick, m0 = performance.now(); await new Promise((res) => { const f = () => (I.state().tick >= t0 + n ? res() : requestAnimationFrame(f)); f(); }); return (performance.now() - m0) / (I.state().tick - t0); }, n);

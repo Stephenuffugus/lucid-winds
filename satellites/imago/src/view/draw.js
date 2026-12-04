@@ -1720,8 +1720,9 @@ function drawN7(ctx, S, L, V) {
     const v = S.visitors[vid];
     if (v.kind !== 'landlord' || v.state !== 'walk' || !v.bounce || S.tick - v.bounce.at > 30) continue;
     const row = Math.trunc(cellAt(v.x, v.z) / 7), cell = row * 7 + v.bounce.col;
-    for (const w of (V.win3d ? ['table'] : ['table', 'window'])) {
-      const [x, y, ww] = cellRect(L, cell, w);
+    for (const w of ['table', 'window']) {
+      let [x, y, ww] = cellRect(L, cell, w);
+      if (w === 'window' && V.win3d) { const p = V.win3d.project((v.bounce.col + 0.5 - 3.5) * 8, 10.5, v.z / U * 8); if (!(p[2] > 0)) continue; x = p[0] - ww / 2; y = p[1]; } // the 3D window: over its roof, above the column it was hit in
       ctx.save(); ctx.font = '700 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const text = 'seen it', tw = ctx.measureText(text).width + 12, bx = Math.max(tw / 2 + 2, Math.min(L.W - tw / 2 - 2, x + ww / 2)), by = y - 2;
       ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx - tw / 2, by - 9, tw, 18, 8) : ctx.rect(bx - tw / 2, by - 9, tw, 18); ctx.fill(); ctx.stroke();
@@ -1746,6 +1747,7 @@ export function weekCardLines(S) {
 function drawWeekCard(ctx, S, L, V) {
   const lines = S.over ? weekCardLines(S) : null; if (!lines) return;
   const we = weekEnd(S), pad = 16, w = L.W - 28, x = 14;
+  if (V.win3d && we === 'turned' && V.anim.turnedAt && V.now - V.anim.turnedAt < 1700) return; // the 3D window shows the room turning first
   ctx.save(); ctx.font = '600 15px system-ui, sans-serif';
   const body = []; lines.forEach((l, i) => { for (const p of wrapText(ctx, l, w - pad * 2)) body.push({ text: p, head: i === 0 }); });
   const pic = Math.min(110, L.view * 0.22), h = pad * 2 + pic + body.length * 21 + 8, y = Math.max(8, Math.min(L.view - h - 8, (L.view - h) / 2));
@@ -1758,7 +1760,7 @@ function drawWeekCard(ctx, S, L, V) {
     ctx.fillStyle = '#7A6A8A'; ctx.fillRect(-pic * 0.3, -pic * 0.22, pic * 0.35, pic * 0.3); ctx.strokeRect(-pic * 0.3, -pic * 0.22, pic * 0.35, pic * 0.3); // the window
     ctx.fillStyle = PLUM; ctx.fillRect(-pic * 0.45, pic * 0.12, pic * 0.9, pic * 0.12); ctx.strokeRect(-pic * 0.45, pic * 0.12, pic * 0.9, pic * 0.12); // the table, the Landlord on it
     ctx.restore();
-  } else drawDoor(ctx, L.W / 2, y + pad + pic, pic, we === 'door');
+  } else if (!(TOYWIN && we === 'door' && drawVisitorSlot(ctx, TOYWIN, { kind: 'landlord', state: 'husk' }, L.W / 2, y + pad + pic, pic * 0.9, pic))) drawDoor(ctx, L.W / 2, y + pad + pic, pic, we === 'door'); // the 3D look: the door's baked piece
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   body.forEach((b, i) => { ctx.font = (b.head ? '700 17px' : '500 15px') + ' system-ui, sans-serif'; ctx.fillStyle = b.head ? PLUM : INK; ctx.fillText(b.text, L.W / 2, y + pad + pic + 8 + i * 21); });
   ctx.restore();

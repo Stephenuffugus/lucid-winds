@@ -13,7 +13,7 @@ import { makeWindow3D } from './view3d/window3d.js';
 import { makeSound } from './audio/sound.js'; // sound (imago-sound branch)
 const { tableXY } = project;
 
-export const DEV_LINE = 'In development, 3 Dec';
+export const DEV_LINE = 'In development, 4 Dec';
 const PREFS_KEY = 'imago.prefs.v1';
 const SAVE_EVERY = 150; // ticks: a night closed in the middle comes back at most five seconds earlier
 const SAVE_KEY = 'imago.save.v1';
@@ -346,5 +346,5 @@ requestAnimationFrame(frame);
 
 // for the one browser test: read-only views of the game, no way to change it except commands
 window.__imago = { win, cmd: (c) => api.command(c), skip: (n) => { const t = performance.now(); for (let i = 0; i < n && !S.over; i++) runTick(t); }, state: () => S, layout: () => L, stats, drag, dragging: () => dragging, aimSpeed: AIM_SPEED, DEV_LINE, sim, project, panel: () => panel.open, teach,
-  paused: () => paused, pause: () => pause(), goOn: () => goOn(), freeze: (v) => { frozen = !!v; }, prefs, diary, preview: () => pv, footLine: () => footLine(), picture: () => pictureLine(false),
+  anim: () => A, paused: () => paused, pause: () => pause(), goOn: () => goOn(), freeze: (v) => { frozen = !!v; }, prefs, diary, preview: () => pv, footLine: () => footLine(), picture: () => pictureLine(false),
   coach: () => { const text = S.over || drag.heldFrom(S) !== null ? '' : coachLine(); return { text, step: coach.step, done: coach.done, box: text ? coachBox() : null }; }, COACH, COACH_CARRY, COACH_TOOL, howto: () => howto.open };
