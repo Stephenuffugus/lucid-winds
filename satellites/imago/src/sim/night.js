@@ -8,6 +8,7 @@ import { ev } from './world.js';
 import { ashore, waterDawn } from './water.js';
 import { spillStep } from './containers.js';
 import { windDawn } from './wind.js';
+import { wellsReturn } from './eaters.js';
 
 export function phaseOf(tick) {
   return tick >= PHASE.dawn ? 'dawn' : tick >= PHASE.small ? 'small' : tick >= PHASE.visit ? 'visit' : 'dusk';
@@ -27,6 +28,7 @@ export function toSack(S, t) {
 // visitors become dormant tokens.
 export function dawn(S) {
   // what rests on Salt does not take the dawn's Time step, though the Salt itself curls up first (M6a; handoff: an Egg on Salt waits for ever)
+  S.clock.sorry = null; // night six: a Bent clock's sorry not yet run out at dawn turns nothing back
   windDawn(S); // night five: what is gliding comes down where it is, before anything else at dawn
   const kept = new Set(S.thingIds.filter((id) => onSalt(S, S.things[id])));
   for (const id of S.thingIds) { const t = S.things[id]; if (t.fix && t.fix.until > 0) unfix(S, t); }
@@ -76,6 +78,9 @@ export function nextNight(S) {
   S.glass.readyAt = Math.max(0, back(S.glass.readyAt)); S.glass.at = -1; S.glass.cell = -1;
   for (const r of S.rains) if (r.fish) S.glass.drunk = r.fish;
   S.rains = [];
+  S.clock.readyAt = Math.max(0, back(S.clock.readyAt)); S.clock.at = -1; S.clock.row = -1; S.clock.sorry = null; // night six
+  for (const vid of S.visitorIds) S.visitors[vid].aged = S.visitors[vid].aged || [];
+  wellsReturn(S); // night six: what fell down a well comes back at dusk
   S.gusts = []; S.breath.readyAt = Math.max(0, back(S.breath.readyAt)); S.breath.at = -1; S.breath.cell = -1; // night five
   S.finger.readyAt = Math.max(0, back(S.finger.readyAt)); S.finger.at = -1; S.finger.cell = -1; S.finger.id = 0;
   const cy = S.tools.shelf.cycle;

@@ -6,6 +6,7 @@ import { findCell, restAt, placeOrParcel, arrive, duskParcel } from './place.js'
 import { draw } from './rng.js';
 import { coat, ashore } from './water.js';
 import { windBecome } from './wind.js';
+import { sundials } from './eaters.js';
 
 // M6a: a cell covered by Salt (Bone + Press). Nothing resting on it changes or ages; legs will not cross it (movers.js).
 export const salted = (S, cell) => { const g = cell >= 0 ? S.ter[cell] : null; return !!g && g.k === 'fix' && !!S.things[g.id].fix && S.things[g.id].fix.effect === 'salt'; };
@@ -172,11 +173,12 @@ export function soilStep(S) {
 
 // Step 5: natural ageing. Walking counts. Fixtures, shelf, guests and visitors' insides do not.
 export function ageStep(S) {
+  const dial = sundials(S); // night six: a Creditor's husk
   for (const id of S.thingIds) {
     const t = S.things[id];
     if (t.owner.k !== 'world' || t.fix || (t.mode !== 'rest' && t.mode !== 'walk')) continue;
     if (t.changedAt === S.tick || onSalt(S, t)) continue; // nothing on Salt ages (M6a)
-    t.age += onDoormat(S, t) ? 2 : 1;
+    t.age += onDoormat(S, t) || (dial && t.mode === 'rest' && dial.indexOf(t.cell) >= 0) ? 2 : 1;
     if (!t.agedOut && t.age >= AGE[t.fam]) { ashore(S, t); if (become(S, t, 'Time') === false) t.agedOut = true; } // a Lifeboat sets its passenger down first (M6b)
   }
 }

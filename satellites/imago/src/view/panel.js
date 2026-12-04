@@ -1,5 +1,5 @@
 // The inspect panel: words live over the trays, never over the play area.
-import { nameOf, formsOf, whereOf, nextArrival } from '../sim/index.js';
+import { nameOf, formsOf, whereOf, nextArrival, sackNext } from '../sim/index.js';
 const SHOWN = { Tuber: 'Potato' };
 export function makePanel(root) {
   const el = document.createElement('div');
@@ -57,6 +57,7 @@ const VSAYS = {
   Tumbler: 'A walker blown over. It rolls through every visitor in its way, then curls up into an egg.',
   'Runaway Button': 'An egg with two holes, rolling on its edge. It rolls to the end of the wind and bumps nobody.',
   'The Whistling Finger': 'A bone with a bent finger that whistles in the wind. Visitors in its row stop and look for four seconds.',
+  Watcher: 'A potato with its eyes open. It shows what every visitor in its row is carrying.',
   'Forwarding Addresses': 'A plant folded into an envelope, flying. Three little plants land where the wind takes them.',
 };
 export function linesForVisitor(S, v) {
@@ -71,6 +72,16 @@ export function linesForVisitor(S, v) {
     if (v.state === 'husk') return ['The Tide, emptied', 'A pond: its square stays wet for good.'];
     const inside = v.stack.map((id) => SHOWN[S.things[id].fam] || S.things[id].fam);
     return ['The Tide', v.state === 'sit' ? 'Sitting in the glass: no rain until you throw at the roof.' : 'A puddle with a face. It wants the glass. Everything it covers gets wet and changes.', inside.length ? 'Carrying ' + inside.length + ': ' + inside.join(', ') : 'Carrying nothing'];
+  }
+  if (v.kind === 'creditor') { // night six
+    if (v.state === 'husk') return ['The Creditor, emptied', 'A sundial: things resting on its square get older twice as fast.'];
+    const inside = v.stack.map((id) => SHOWN[S.things[id].fam] || S.things[id].fam);
+    return ['The Creditor', v.state === 'sit' ? 'Sitting on the clock: no winding until you throw at the roof.' : 'It walks backwards and wants the clock. Everything next to it gets one step older as it passes.', inside.length ? 'Carrying ' + inside.length + ': ' + inside.join(', ') : 'Carrying nothing'];
+  }
+  if (v.kind === 'appetite') { // night six
+    if (v.state === 'husk') return ['The Appetite, emptied', 'A well: throw a Thing into it and you get it back next night, on the shelf.'];
+    const inside = v.stack.map((id) => SHOWN[S.things[id].fam] || S.things[id].fam);
+    return ['The Appetite', v.state === 'sit' ? 'Sitting on the potato sack. The sack still gives potatoes: throw them at the roof.' : 'A mouth on legs. It wants the potato sack and eats what lies in its way. Salt turns it inside out.', inside.length ? 'Carrying ' + inside.length + ': ' + inside.join(', ') : 'Carrying nothing'];
   }
   if (v.kind === 'weather') { // night five
     if (v.state === 'husk') { const n = nextArrival(S); return ['The Weather, emptied', 'A weathervane: it points to where the next visitor will come in.', n ? 'Next: ' + n.type.replace(/^The /, 'the ') + ', in column ' + (n.col + 1) + '.' : 'Nobody else is coming tonight.']; }
@@ -87,6 +98,8 @@ export function linesForVisitor(S, v) {
 // the sack's panel: what it does, and the Tuber guest's souvenir if one is waiting
 export function linesForSack(S) {
   const out = ['The potato sack', 'It never runs out.', 'Drag a potato onto the table.'];
+  if (S.tools.sack.bent) { const n = sackNext(S); out.push('Bent: every third potato comes out with its eyes open. ' + (n === 1 ? 'The next one does.' : n === 2 ? 'The one after next does.' : 'The third from now does.')); } // night six
+  if (S.tools.sack.sat.length) out.push('The Appetite is sitting on it. It still gives potatoes.');
   if (S.sackLegs) { const n = S.sackLegs.left; out.push(n === 1 ? 'The next potato has legs.' : 'The ' + ['', '', '2nd', '3rd', '4th', '5th'][n] + ' potato from now has legs.'); }
   if (S.sackHome) out.push(S.sackHome === 1 ? '1 potato came home last night.' : S.sackHome + ' potatoes came home last night.');
   if (S.parcels.length) { const n = S.parcels.filter((id) => S.things[id].owner.dusk).length; if (n) out.push(n + ' waiting until dusk.'); }

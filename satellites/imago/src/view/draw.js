@@ -176,6 +176,7 @@ export function drawVisitorPiece(ctx, v, x, y, d, wobble) {
   ctx.save(); ctx.translate(x, y + Math.sin(wobble * 20) * wobble * 2);
   const r = d / 2;
   if (v.kind === 'twins') { ctx.restore(); drawTwinPiece(ctx, S0, v, x, y, d, wobble); return; }
+  if (v.kind === 'creditor' || v.kind === 'appetite') { ctx.restore(); drawN6Piece(ctx, S0, v, x, y, d, wobble); return; } // night six
   if (v.kind === 'weather') { ctx.restore(); drawWeatherPiece(ctx, S0, v, x, y, d, wobble); return; } // night five
   if (v.kind === 'tide') { ctx.restore(); if (v.state !== 'husk') drawTidePiece(ctx, v, x, y, d, wobble, d / 0.92); return; } // M6b: its husk is the pond (drawWater)
   if (v.state === 'husk' && v.kind === 'moths') { ctx.restore(); drawLamp(ctx, x, y + d * 0.3, d * 0.8, true, false); return; }
@@ -413,6 +414,8 @@ export function drawScene(ctx, S, L, V) {
       if (!(it.v.kind === 'tide' && husk(it))) shadow(ctx, px, py, s * (it.v.kind === 'tide' ? 2.6 : 1.4)); // a pond has no shadow
       if (it.v.kind === 'twins') drawTwin(ctx, S, it.v, px, py, s, it.v.state === 'walk' ? it.z / U * 6 : 0, wobbleOf(V.anim, it.v.id, V.now), husk(it));
       else if (it.v.kind === 'tide') { if (!husk(it)) drawTide(ctx, it.v, px, py, s, wobbleOf(V.anim, it.v.id, V.now), cw * sc); } // M6b
+      else if (it.v.kind === 'creditor') drawCreditor(ctx, it.v, px, py, s, it.v.state === 'walk' ? it.z / U * 6 : 0, wobbleOf(V.anim, it.v.id, V.now), husk(it)); // night six
+      else if (it.v.kind === 'appetite') drawAppetite(ctx, S, it.v, px, py, s, it.v.state === 'walk' ? it.z / U * 6 : 0, wobbleOf(V.anim, it.v.id, V.now), husk(it)); // night six
       else if (it.v.kind === 'weather') drawWeather(ctx, it.v, px, py, s, V.now / 200, wobbleOf(V.anim, it.v.id, V.now), husk(it), S); // night five
       else if (it.v.kind === 'moths') drawMoths(ctx, it.v, px, py, s, V.now / 300 + it.v.id, husk(it));
       else drawUsher(ctx, it.v, px, py, s, it.v.state === 'walk' ? it.z / U * 6 : 0, wobbleOf(V.anim, it.v.id, V.now), husk(it));
@@ -480,6 +483,7 @@ export function drawScene(ctx, S, L, V) {
   drawM6a(ctx, S, L, V);
   drawM6b(ctx, S, L, V);
   drawN5(ctx, S, L, V); // night five: gusts, whistles, the weathervane's marker
+  drawN6(ctx, S, L, V); // night six: the clock's tick on its row, the sorry, the Creditor's reach, the Appetite's next bite
   drawSill(ctx, S, L, V);
   drawLatchSitter(ctx, S, L, V);
   drawGuests(ctx, S, L, V);
@@ -487,6 +491,7 @@ export function drawScene(ctx, S, L, V) {
   drawFingerToken(ctx, S, L, V);
   drawGlassToken(ctx, S, L, V);
   drawBreathToken(ctx, S, L, V);
+  drawClockToken(ctx, S, L, V); drawJarToken(ctx, S, L, V); // night six
   // flights over everything: falling from the sky in the window, arcing from the tray on the table
   for (const it of items) if (it.k === 'f' && it.f) drawFlight(ctx, S, L, V, it.t, it.f);
   drawAim(ctx, S, L, V);
@@ -495,7 +500,7 @@ export function drawScene(ctx, S, L, V) {
   drawStrip(ctx, S, L, V);
   // the night's number (the flat build has no clock face: it sits at the left of the bottom strip, and on the sky)
   if (!V.coach) lastCoach = null;
-  if (!S.over && !V.coach) { ctx.fillStyle = 'rgba(242,229,199,0.8)'; ctx.font = '600 13px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('Night ' + S.night, 12, L.footY + (L.H - L.footY) / 2); }
+  if (!S.over && !V.coach) { ctx.fillStyle = 'rgba(242,229,199,0.8)'; ctx.font = '600 13px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('Night ' + S.night, 12 + stripLeft(S, L), L.footY + (L.H - L.footY) / 2); }
 }
 
 // two tiny clock hands on a small paper dial (ten past ten, so they never read as a letter); `flat` squashes the dial onto the ground
@@ -510,8 +515,10 @@ function clockHands(ctx, x, y, r, flat) {
 }
 // a Bent shelf's eighth slot is drawn in the tool row's column 5 (an empty outline before), so the seven keep their columns
 export const EIGHTH_COL = 5, LAMP_COL = 1;
-function slotBox(L, i) { return i === 7 ? [EIGHTH_COL * L.cw, L.toolY] : [i * L.cw, L.shelfY]; }
-function slotCentre(L, kind, i) { if (kind === 'shelf' && i === 7) return [EIGHTH_COL * L.cw + L.cw / 2, L.toolY + L.tray / 2]; return [i * L.cw + L.cw / 2, (kind === 'shelf' ? L.shelfY : L.toolY) + L.tray / 2]; }
+const eighthY = (L) => (S0 && S0.night >= 6 ? Math.max(L.footY - 2, L.H - L.tray) : L.toolY); // night six: the clock takes column 5, the slot hangs below
+const eighthX = (L) => (S0 && S0.night >= 6 ? 0 : EIGHTH_COL * L.cw); // night six: under the sack, at the left of the bottom strip (the pause button and the speaker hold its right)
+function slotBox(L, i) { return i === 7 ? [eighthX(L), eighthY(L)] : [i * L.cw, L.shelfY]; }
+function slotCentre(L, kind, i) { if (kind === 'shelf' && i === 7) return [eighthX(L) + L.cw / 2, eighthY(L) + L.tray / 2]; return [i * L.cw + L.cw / 2, (kind === 'shelf' ? L.shelfY : L.toolY) + L.tray / 2]; }
 function drawFlight(ctx, S, L, V, t, f) {
   const p = Math.max(0, Math.min(1, (S.tick + V.alpha - (f.land - 12)) / 12));
   const s = Math.min(L.cw, L.ch) * 0.78;
@@ -614,16 +621,16 @@ function drawTrays(ctx, S, L, V) {
   const bent = S.shelf.length > 7;
   for (let i = 0; i < 7; i++) {
     const x = i * cw, y = toolY;
-    if (bent && i === EIGHTH_COL) continue;
+    if (bent && i === EIGHTH_COL && S.night < 6) continue;
     ctx.setLineDash(i ? [4, 4] : []); ctx.strokeStyle = i ? 'rgba(242,229,199,0.18)' : 'rgba(242,229,199,0.35)'; ctx.lineWidth = 1;
     ctx.strokeRect(x + 3.5, y + 3.5, cw - 7, tray - 7); ctx.setLineDash([]);
   }
   if (bent) {
     // the eighth slot: a piece of shelf board hung below on a bent bracket
-    const x = EIGHTH_COL * cw, y = toolY;
+    const x = eighthX(L), y = eighthY(L);
     ctx.fillStyle = '#4A3A30'; ctx.fillRect(x + 2, y + 2, cw - 4, tray - 4);
     ctx.fillStyle = '#5E3D28'; ctx.fillRect(x + 2, y + tray - 7, cw - 4, 5);
-    ctx.strokeStyle = '#8A6A48'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + cw / 2, shelfY + tray - 2); ctx.lineTo(x + cw / 2 + 6, y + 6); ctx.lineTo(x + cw / 2, y + 12); ctx.stroke();
+    ctx.strokeStyle = '#8A6A48'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + cw / 2, (S.night >= 6 ? toolY + tray : shelfY + tray) - 2); ctx.lineTo(x + cw / 2 + 6, y + 6); ctx.lineTo(x + cw / 2, y + 12); ctx.stroke();
   }
   const telling = S.guests.map((id) => S.things[id]).find((g) => g.gTell && g.gTell.kind === 'room');
   for (let i = 0; i < S.shelf.length; i++) {
@@ -666,7 +673,7 @@ function drawTrays(ctx, S, L, V) {
 }
 function drawSack(ctx, x, y, s, S) {
   ctx.save(); ctx.translate(x, y);
-  if (!(TOYWIN && drawProp(ctx, TOYWIN, 1, 0, 0.5 * s, s * 1.04, s * 1.12))) {
+  if (!(TOYWIN && drawProp(ctx, TOYWIN, 1, 0, 0.5 * s, s * 1.04, s * 1.12, 0, !!(S.tools.sack && S.tools.sack.bent)))) { // night six: a Bent sack has a patch and a potato with all its eyes open
   ctx.beginPath(); ctx.moveTo(-0.32 * s, 0.4 * s); ctx.quadraticCurveTo(-0.45 * s, -0.1 * s, -0.2 * s, -0.25 * s); ctx.lineTo(0.2 * s, -0.25 * s); ctx.quadraticCurveTo(0.45 * s, -0.1 * s, 0.32 * s, 0.4 * s); ctx.closePath();
   ctx.fillStyle = '#B79C72'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
   lumpy(ctx, 0.02 * s, -0.3 * s, 0.17 * s, 0.11 * s); ctx.fillStyle = TINT.Tuber; ctx.fill(); ctx.stroke();
@@ -697,6 +704,8 @@ function drawAim(ctx, S, L, V) {
   if (d.from === 'finger') drawFingertip(ctx, d.puckX, d.puckY + 14, 14);
   else if (d.from === 'glass') glassAt(ctx, d.puckX, d.puckY + 11, 26, 1, S.glass.bent);
   else if (d.from === 'breath') breathAt(ctx, d.puckX - 3, d.puckY + 12, 30, S.breath.bent);
+  else if (d.from === 'clock') clockAt(ctx, d.puckX, d.puckY, 10, S.clock.bent, S.tick / 900); // night six
+  else if (d.from === 'jar' && TOYWIN) jarAt(ctx, d.puckX, d.puckY + 13, 22, 28, d.thing || (S.jar ? S.things[S.jar] : null));
   else if (d.from === 'lamp') {
     lampAt(ctx, d.puckX, d.puckY + 12, 26, true, S.lamp.bent);
   } else {
@@ -760,6 +769,7 @@ function drawPreview(ctx, S, L, V, p) {
     return;
   }
   if (p.gust && p.gust.length) { drawGustPreview(ctx, S, L, V, p); return; } // night five: the breath's line
+  if (p.clock && p.clock.length) { drawClockPreview(ctx, S, L, V, p); return; } // night six: the row
   if (p.pour && p.pour.length) { // the glass: the cells it will rain on
     for (const c of p.pour) for (const w of wheres) { const [x, y, ww, hh] = cellRect(L, c, w); ctx.fillStyle = 'rgba(95,168,200,0.35)'; ctx.fillRect(x, y, ww, hh); ctx.strokeStyle = 'rgba(95,168,200,0.8)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.strokeRect(x + 3, y + 3, ww - 6, hh - 6); ctx.setLineDash([]); }
     return;
@@ -809,7 +819,7 @@ function coachFit(ctx, text, room) {
   return { px: 11, lines: [text] };
 }
 function drawCoach(ctx, S, L, V) {
-  const x0 = 6, x1 = (V.pauseRect ? V.pauseRect.x : L.W) - 4, padX = 10;
+  const x0 = 6 + stripLeft(S, L), x1 = (V.pauseRect ? V.pauseRect.x : L.W) - 4, padX = 10;
   const fit = coachFit(ctx, V.coach, x1 - x0 - 2 * padX), lh = fit.px + 4;
   ctx.font = '600 ' + fit.px + 'px system-ui, sans-serif';
   const textW = Math.max(...fit.lines.map((t) => ctx.measureText(t).width));
@@ -828,7 +838,7 @@ function drawStrip(ctx, S, L, V) {
   else if (V.footLine) {
     ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = V.hold !== null && V.hold !== undefined ? 'rgba(242,229,199,0.95)' : 'rgba(242,229,199,0.55)';
-    const x0 = S.over ? 12 : 70, x1 = V.pauseRect ? V.pauseRect.x - 4 : W - 12, room = x1 - x0, cx = (x0 + x1) / 2;
+    const x0 = (S.over ? 12 : 70) + stripLeft(S, L), x1 = V.pauseRect ? V.pauseRect.x - 4 : W - 12, room = x1 - x0, cx = (x0 + x1) / 2;
     if (ctx.measureText(V.footLine).width <= room) ctx.fillText(V.footLine, cx, mid);
     else {
       // two lines: break at the first " · ", else at ": ", else at the last word that still fits
@@ -1442,6 +1452,7 @@ export function drawVariantN5(ctx, o, s) {
   else if (v === 'Tumbler') { ctx.beginPath(); ctx.arc(0, -0.35 * s, 0.32 * s, 0.3, 5.6); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0.3 * s, -0.5 * s); ctx.lineTo(0.38 * s, -0.36 * s); ctx.lineTo(0.22 * s, -0.36 * s); ctx.stroke(); }
   else if (v === 'Runaway Button') { ctx.fillStyle = INK; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * 0.08 * s, -0.36 * s, Math.max(1.4, 0.045 * s), 0, 7); ctx.fill(); } ctx.beginPath(); ctx.moveTo(-0.4 * s, -0.04 * s); ctx.lineTo(-0.6 * s, -0.04 * s); ctx.moveTo(-0.38 * s, -0.16 * s); ctx.lineTo(-0.55 * s, -0.16 * s); ctx.stroke(); }
   else if (v === 'The Whistling Finger') { ctx.lineWidth = Math.max(2, s * 0.08); ctx.strokeStyle = SKIN; ctx.beginPath(); ctx.moveTo(0, -0.8 * s); ctx.lineTo(0.22 * s, -0.98 * s); ctx.lineTo(0.42 * s, -0.9 * s); ctx.stroke(); ctx.fillStyle = INK; ctx.font = '700 ' + Math.max(8, Math.round(s * 0.3)) + 'px system-ui'; ctx.fillText('♪', 0.35 * s, -1.05 * s); }
+  else if (v === 'Watcher') { ctx.fillStyle = '#FBF5E6'; for (const sx of [-0.12, 0.1]) { ctx.beginPath(); ctx.arc(sx * s, -0.36 * s, 0.075 * s + 0.8, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(sx * s, -0.36 * s, 0.03 * s + 0.6, 0, 7); ctx.fill(); ctx.fillStyle = '#FBF5E6'; } } // night six: a Bent sack's potato, eyes open
   else if (v === 'Forwarding Addresses') { ctx.fillStyle = PAPER; ctx.beginPath(); ctx.rect(-0.22 * s, -0.62 * s, 0.44 * s, 0.28 * s); fillStroke(ctx, PAPER, Math.max(1, s * 0.04)); ctx.beginPath(); ctx.moveTo(-0.22 * s, -0.62 * s); ctx.lineTo(0, -0.46 * s); ctx.lineTo(0.22 * s, -0.62 * s); ctx.stroke(); }
   ctx.restore();
 }
@@ -1453,3 +1464,185 @@ function drawGustPreview(ctx, S, L, V, p) {
   }
 }
 export function drawN5(ctx, S, L, V) { drawGusts(ctx, S, L, V); drawWhistles(ctx, S, L, V); drawVanes(ctx, S, L, V); }
+
+
+// ---------- Night six: the clock, the jar, The Creditor, The Appetite, the sundial, the well (flat pictures) ----------
+const CLOCK_COL = 5, JAR_COL = 6, COAT = '#4E6B52', MOUTH = '#C8484A', STONE = '#9C9486';
+// the bottom strip's words start after a Bent shelf's eighth slot when it hangs there (night six)
+function stripLeft(S, L) { return S.shelf.length > 7 && S.night >= 6 ? L.cw : 0; }
+// a clock face: a cream disc, twelve ticks, two hands; Bent: the hands' arrow runs backwards (anticlockwise)
+export function drawClockFace(ctx, x, y, r, bent, turn) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); fillStroke(ctx, PAPER, Math.max(1.5, r * 0.12));
+  ctx.strokeStyle = INK; ctx.lineWidth = 1;
+  for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * 0.78, Math.sin(a) * r * 0.78); ctx.lineTo(Math.cos(a) * r * 0.9, Math.sin(a) * r * 0.9); ctx.stroke(); }
+  const a = (turn || 0) * Math.PI * 2 * (bent ? -1 : 1);
+  ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.5, r * 0.12);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.sin(a) * r * 0.7, -Math.cos(a) * r * 0.7); ctx.stroke();
+  ctx.lineWidth = Math.max(1.5, r * 0.16); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.sin(a / 12 + 2) * r * 0.45, -Math.cos(a / 12 + 2) * r * 0.45); ctx.stroke();
+  // the way it runs: a small arc arrow over the top (clockwise, or backwards when Bent)
+  ctx.strokeStyle = bent ? VERM : POND; ctx.lineWidth = Math.max(1.5, r * 0.1);
+  ctx.beginPath(); ctx.arc(0, 0, r * 1.25, -Math.PI * 0.8, -Math.PI * 0.2); ctx.stroke();
+  const ex = bent ? Math.cos(-Math.PI * 0.8) * r * 1.25 : Math.cos(-Math.PI * 0.2) * r * 1.25, ey = Math.sin(-Math.PI * 0.2) * r * 1.25, k = r * 0.28;
+  ctx.beginPath(); ctx.moveTo(ex + (bent ? k : -k), ey - k * 0.6); ctx.lineTo(ex, ey); ctx.lineTo(ex + (bent ? k * 0.2 : -k * 0.2), ey - k * 1.1); ctx.stroke();
+  ctx.restore();
+}
+// the clock token in the tool row's column 5: winds over 16 s (a ring closing); dark under a sitting Creditor
+function drawClockToken(ctx, S, L, V) {
+  if (S.night < 6) return;
+  newTool(ctx, S, L, V, CLOCK_COL, 6);
+  const { cw, tray, toolY } = L, dx = shakeOf(V.anim, 'tool', CLOCK_COL, V.now);
+  const x = CLOCK_COL * cw + dx, lift = V.hold === 'clock' ? 6 : 0, y = toolY - lift;
+  ctx.fillStyle = 'rgba(242,229,199,0.08)'; ctx.fillRect(x + 4, y + 4, cw - 8, tray - 8);
+  if (lift) heldRing(ctx, x, y, cw, tray);
+  const away = V.drag && V.drag.active && V.drag.from === 'clock', r = Math.min(cw, tray) * 0.27;
+  if (!away) clockAt(ctx, x + cw / 2, y + tray / 2 + 3, r, S.clock.bent, S.tick / 900);
+  const left = S.clock.readyAt - S.tick;
+  if (left > 0) { ctx.strokeStyle = 'rgba(242,229,199,0.75)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x + cw / 2, y + tray / 2 + 3, r * 1.55, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - left / 480)); ctx.stroke(); }
+  if (S.tools.clock.sat.length) { ctx.fillStyle = 'rgba(20,18,26,0.55)'; ctx.fillRect(x + 3, y + 3, cw - 6, tray - 6); const sv = S.visitors[S.tools.clock.sat[0]]; if (!(TOYWIN && drawVisitorSlot(ctx, TOYWIN, sv, x + cw / 2, y + tray - 4, cw * 0.8, tray * 0.9))) drawCreditor(ctx, sv, x + cw / 2, y + tray - 4, tray * 0.5, 0, 0, false); }
+}
+// the jar token in column 6: a glass jar with a lid; the kept Thing inside, small; lifted while it is in hand
+export function drawJar(ctx, x, y, w, h) { // feet at (x, y)
+  ctx.save(); ctx.translate(x, y);
+  ctx.beginPath(); ctx.moveTo(-w * 0.42, -h * 0.82); ctx.lineTo(-w * 0.46, -h * 0.12); ctx.quadraticCurveTo(-w * 0.46, 0, -w * 0.32, 0); ctx.lineTo(w * 0.32, 0); ctx.quadraticCurveTo(w * 0.46, 0, w * 0.46, -h * 0.12); ctx.lineTo(w * 0.42, -h * 0.82); ctx.closePath();
+  ctx.fillStyle = 'rgba(200,226,232,0.28)'; ctx.fill(); ctx.strokeStyle = '#DDEBEE'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#B48C44'; ctx.fillRect(-w * 0.46, -h, w * 0.92, h * 0.16); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.strokeRect(-w * 0.46, -h, w * 0.92, h * 0.16);
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-w * 0.3, -h * 0.7); ctx.lineTo(-w * 0.32, -h * 0.25); ctx.stroke();
+  ctx.restore();
+}
+function drawJarToken(ctx, S, L, V) {
+  if (S.night < 6) return;
+  newTool(ctx, S, L, V, JAR_COL, 6);
+  const { cw, tray, toolY } = L, dx = shakeOf(V.anim, 'tool', JAR_COL, V.now);
+  const x = JAR_COL * cw + dx, lift = V.hold === 'jar' ? 6 : 0, y = toolY - lift;
+  ctx.fillStyle = 'rgba(242,229,199,0.08)'; ctx.fillRect(x + 4, y + 4, cw - 8, tray - 8);
+  if (lift) heldRing(ctx, x, y, cw, tray);
+  // a shelf Thing carried over the jar: it glows to say "let go here"
+  if (V.drag && V.drag.active && V.drag.toJar) { ctx.fillStyle = 'rgba(231,185,67,0.35)'; ctx.fillRect(x + 3, y + 3, cw - 6, tray - 6); }
+  const jw = Math.min(cw, tray) * 0.72, jh = tray * 0.78, by = y + tray - 6;
+  const away = V.drag && V.drag.active && V.drag.from === 'jar';
+  jarAt(ctx, x + cw / 2, by, jw, jh, S.jar && !away ? S.things[S.jar] : null);
+}
+// the 3D look: the clock and the jar as baked pieces (shader.js propD, selectors 6 and 7), else the flat drawings. The clock's hands are
+// baked at eight places round the face; the jar's glass is see-through, so the Thing it keeps (its own piece) is drawn first, behind it.
+function clockAt(ctx, x, y, r, bent, turn) { if (!(TOYWIN && drawProp(ctx, TOYWIN, 6, x, y + r * 1.25, r * 2.9, r * 2.6, Math.round((((turn || 0) % 1) + 1) % 1 * 8) % 8 / 8, bent))) drawClockFace(ctx, x, y, r, bent, turn); }
+function jarAt(ctx, x, by, jw, jh, t) {
+  if (TOYWIN && TOYWIN.prop(7, 0, false)) {
+    if (t && !drawSlotPiece(ctx, TOYWIN, t, x, by - jh * 0.22, jw * 0.86, jh * 0.62)) drawForm(ctx, t, x, by - 4, jw * 0.62, 0);
+    drawProp(ctx, TOYWIN, 7, x, by, jw * 1.05, jh * 1.05); return;
+  }
+  if (t) drawForm(ctx, t, x, by - 4, jw * 0.62, 0);
+  drawJar(ctx, x, by, jw, jh);
+}
+// the clock's preview: the whole row, with clock hands in each square (backwards in red when Bent)
+function drawClockPreview(ctx, S, L, V, p) {
+  for (const w of (V.win3d ? ['table'] : ['table', 'window'])) for (const c of p.clock) {
+    const [x, y, ww, hh] = cellRect(L, c, w);
+    ctx.fillStyle = S.clock.bent ? 'rgba(207,89,62,0.18)' : 'rgba(231,185,67,0.22)'; ctx.fillRect(x, y, ww, hh);
+    if (w === 'table') clockHands(ctx, x + ww * 0.2, y + hh * 0.22, Math.min(ww, hh) * 0.13); // small, in the corner: what rests there stays in sight
+  }
+}
+// The Creditor in the window: a tall figure in a long green coat seen from BEHIND (it walks backwards toward the house): the back
+// of a round head, a ledger under its arm, a clock face sewn on its back; its stack as pale buttons down the coat. Husk: a sundial.
+export function drawCreditor(ctx, v, x, y, s, phase, wobble, husk) {
+  ctx.save(); ctx.translate(x + Math.sin(wobble * 20) * wobble * 2, y);
+  if (husk) {
+    ctx.beginPath(); ctx.ellipse(0, -0.12 * s, 0.5 * s, 0.16 * s, 0, 0, 7); fillStroke(ctx, '#D9CDB2', Math.max(1.5, s * 0.04));
+    ctx.beginPath(); ctx.moveTo(-0.05 * s, -0.12 * s); ctx.lineTo(0.2 * s, -0.55 * s); ctx.lineTo(0.2 * s, -0.12 * s); ctx.closePath(); fillStroke(ctx, '#8A7A5A', 1.5);
+    ctx.strokeStyle = INK; ctx.lineWidth = 1; for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(k * 0.16 * s, -0.12 * s); ctx.lineTo(k * 0.2 * s, -0.04 * s); ctx.stroke(); }
+    ctx.restore(); return;
+  }
+  const lw = Math.max(1, s * 0.05), sw = Math.sin(phase) * 0.08 * s;
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, s * 0.06); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-0.1 * s, -0.5 * s); ctx.lineTo(-0.12 * s - sw, 0); ctx.moveTo(0.1 * s, -0.5 * s); ctx.lineTo(0.12 * s + sw, 0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-0.28 * s, -0.45 * s); ctx.lineTo(-0.2 * s, -1.35 * s); ctx.lineTo(0.2 * s, -1.35 * s); ctx.lineTo(0.28 * s, -0.45 * s); ctx.closePath(); fillStroke(ctx, COAT, lw);
+  ctx.beginPath(); ctx.arc(0, -1.55 * s, 0.17 * s, 0, 7); fillStroke(ctx, '#C9B59A', lw); // the back of its head: no face
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(0, -1.62 * s, 0.1 * s, Math.PI, 0); ctx.fill(); // hair
+  ctx.fillStyle = '#7A5A3A'; ctx.fillRect(0.2 * s, -1.05 * s, 0.16 * s, 0.26 * s); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.strokeRect(0.2 * s, -1.05 * s, 0.16 * s, 0.26 * s); // the ledger
+  drawClockFace(ctx, 0, -1.08 * s, 0.11 * s, false, 0.15);
+  const n = v.stack.length; ctx.fillStyle = 'rgba(242,229,199,0.9)';
+  for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc(0, -0.85 * s + i * 0.12 * s, Math.max(1.6, s * 0.04), 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+// The Appetite in the window: a big round mouth on two legs, lips and a row of teeth, two small eyes on top; its stack as pips on
+// its tongue. Husk: a well (a ring of stones round dark water)
+export function drawAppetite(ctx, S, v, x, y, s, phase, wobble, husk) {
+  ctx.save(); ctx.translate(x + Math.sin(wobble * 20) * wobble * 2, y);
+  if (husk) { drawWell(ctx, s, S ? wellCount(S, v) : 0); ctx.restore(); return; }
+  const lw = Math.max(1, s * 0.05), sw = Math.sin(phase) * 0.1 * s, open = 0.12 + 0.06 * Math.abs(Math.sin(phase * 1.7));
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, s * 0.07); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-0.14 * s, -0.4 * s); ctx.lineTo(-0.18 * s + sw, 0); ctx.moveTo(0.14 * s, -0.4 * s); ctx.lineTo(0.18 * s - sw, 0); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, -0.75 * s, 0.42 * s, 0.38 * s, 0, 0, 7); fillStroke(ctx, MOUTH, lw);
+  ctx.beginPath(); ctx.ellipse(0, -0.72 * s, 0.3 * s, open * s, 0, 0, 7); ctx.fillStyle = '#3A1418'; ctx.fill();
+  ctx.fillStyle = '#FBF5E6'; for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(k * 0.1 * s - 0.04 * s, -0.72 * s - open * s * 0.9); ctx.lineTo(k * 0.1 * s + 0.04 * s, -0.72 * s - open * s * 0.9); ctx.lineTo(k * 0.1 * s, -0.72 * s - open * s * 0.4); ctx.closePath(); ctx.fill(); }
+  const n = v.stack.length; ctx.fillStyle = 'rgba(242,229,199,0.9)';
+  for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc((i - (n - 1) / 2) * 0.12 * s, -0.66 * s, Math.max(1.6, s * 0.04), 0, 7); ctx.fill(); }
+  ctx.fillStyle = INK; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * 0.14 * s, -1.06 * s, Math.max(1.4, s * 0.045), 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+const wellCount = (S, v) => { let n = 0; for (const id of S.thingIds) { const o = S.things[id].owner; if (o.k === 'well' && o.at === v.id) n++; } return n; };
+function drawWell(ctx, s, n) {
+  ctx.beginPath(); ctx.ellipse(0, -0.15 * s, 0.48 * s, 0.2 * s, 0, 0, 7); fillStroke(ctx, STONE, Math.max(1.5, s * 0.05));
+  ctx.beginPath(); ctx.ellipse(0, -0.17 * s, 0.32 * s, 0.11 * s, 0, 0, 7); ctx.fillStyle = '#1C2A33'; ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1; for (const k of [-0.36, -0.12, 0.12, 0.36]) { ctx.beginPath(); ctx.moveTo(k * s, -0.05 * s); ctx.lineTo(k * s + 0.04 * s, -0.15 * s); ctx.stroke(); }
+  for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc((i - (n - 1) / 2) * 0.1 * s, -0.18 * s, Math.max(1.6, s * 0.035), 0, 7); ctx.fillStyle = PAPER; ctx.fill(); } // what is down there
+}
+// on the table: The Creditor a green disc with a clock face, its eyes on the FAR side (it walks backwards); The Appetite a red disc
+// that is mostly mouth. Husks: a sundial tile; a well.
+function drawN6Piece(ctx, S, v, x, y, d, wobble) {
+  ctx.save(); ctx.translate(x, y + Math.sin(wobble * 20) * wobble * 2);
+  const r = d / 2;
+  if (v.state === 'husk') {
+    if (v.kind === 'appetite') { ctx.translate(0, r * 0.3); drawWell(ctx, d * 0.95, S ? wellCount(S, v) : 0); }
+    else { ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(0, 0, r * 0.62, 0, 7); fillStroke(ctx, '#D9CDB2', 1.5); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(r * 0.45, -r * 0.3); ctx.lineTo(r * 0.45, 0); ctx.closePath(); fillStroke(ctx, '#8A7A5A', 1.2); }
+    ctx.restore(); return;
+  }
+  const n = v.stack.length, pr = Math.max(2.6, r * 0.2), gap = pr * 2.5;
+  if (v.kind === 'creditor') {
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); fillStroke(ctx, COAT, Math.max(2.5, d * 0.1));
+    drawClockFace(ctx, 0, -r * 0.18, r * 0.36, false, 0.15);
+    ctx.fillStyle = INK; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * r * 0.28, r * 0.72, Math.max(1.4, r * 0.1), 0, 7); ctx.fill(); } // eyes away from the house
+    for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc((i - (n - 1) / 2) * gap, r * 0.38, pr * 0.8, 0, 7); ctx.fillStyle = PAPER; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = INK; ctx.stroke(); }
+  } else {
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); fillStroke(ctx, MOUTH, Math.max(2.5, d * 0.1));
+    ctx.beginPath(); ctx.ellipse(0, -r * 0.2, r * 0.62, r * 0.3, 0, 0, 7); ctx.fillStyle = '#3A1418'; ctx.fill();
+    ctx.fillStyle = '#FBF5E6'; for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(k * r * 0.22 - r * 0.07, -r * 0.48); ctx.lineTo(k * r * 0.22 + r * 0.07, -r * 0.48); ctx.lineTo(k * r * 0.22, -r * 0.3); ctx.closePath(); ctx.fill(); }
+    for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc((i - (n - 1) / 2) * gap, r * 0.45, pr, 0, 7); ctx.fillStyle = PAPER; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.stroke(); }
+  }
+  ctx.restore();
+}
+// on the board: the clock's tick (a gold band along its row for 2/3 s), a Bent clock's sorry (a bubble and a dashed row, then a red
+// band), each Creditor's reach (a dashed green square round its 3x3), each Appetite's next bite (open teeth on the next square)
+function drawN6(ctx, S, L, V) {
+  if (S.night < 6 && !S.visitorIds.some((id) => S.visitors[id].kind === 'creditor' || S.visitors[id].kind === 'appetite')) return;
+  const wheres = V.win3d ? ['table'] : ['table', 'window'];
+  const C = S.clock;
+  if (C && C.at >= 0 && S.tick - C.at < 20 && !C.sorry && !C.bent) band(ctx, L, wheres, C.row, `rgba(231,185,67,${0.5 * (1 - (S.tick - C.at) / 20)})`);
+  if (C && C.bent && C.at >= 0 && !C.sorry && S.tick - C.at - 30 < 20 && S.tick - C.at >= 30) band(ctx, L, wheres, C.row, `rgba(207,89,62,${0.45 * (1 - (S.tick - C.at - 30) / 20)})`);
+  if (C && C.sorry) {
+    for (const w of wheres) for (let c = 0; c < 7; c++) { const [x, y, ww, hh] = cellRect(L, C.sorry.row * 7 + c, w); ctx.save(); ctx.strokeStyle = 'rgba(207,89,62,0.8)'; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5; ctx.strokeRect(x + 2, y + 2, ww - 4, hh - 4); ctx.restore(); }
+    const [x, y, , hh] = cellRect(L, C.sorry.row * 7 + 3, 'table');
+    ctx.save(); ctx.font = '700 13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const tw = ctx.measureText('sorry').width + 14, bx = x + L.cw / 2, by = y + hh / 2;
+    ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx - tw / 2, by - 10, tw, 20, 9) : ctx.rect(bx - tw / 2, by - 10, tw, 20); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = VERM; ctx.fillText('sorry', bx, by + 1); ctx.restore();
+  }
+  for (const vid of S.visitorIds) {
+    const v = S.visitors[vid];
+    if (v.state !== 'walk' || v.z >= 8 * U) continue;
+    const c = cellAt(v.x, v.z);
+    if (v.kind === 'creditor') {
+      const c0 = c % 7, r0 = Math.trunc(c / 7), a = Math.max(0, c0 - 1), b = Math.min(6, c0 + 1), top = Math.max(0, r0 - 1), bot = Math.min(7, r0 + 1);
+      const [x0, y0] = cellRect(L, top * 7 + a, 'table'), [x1, y1, w1, h1] = cellRect(L, bot * 7 + b, 'table');
+      ctx.save(); ctx.strokeStyle = 'rgba(78,107,82,0.85)'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.strokeRect(x0 + 2, y0 + 2, x1 + w1 - x0 - 4, y1 + h1 - y0 - 4); ctx.restore();
+    } else if (v.kind === 'appetite' && v.tx >= 0) {
+      const n = cellAt(v.tx, v.tz); if (n === c) continue;
+      const [x, y, w, h] = cellRect(L, n, 'table'), k = Math.min(w, h) * 0.32, cx = x + w / 2, cy = y + h / 2;
+      ctx.save(); ctx.globalAlpha = 0.55 + 0.25 * Math.sin(V.now / 180); ctx.strokeStyle = MOUTH; ctx.lineWidth = 2;
+      ctx.beginPath(); for (let i = 0; i < 5; i++) { const px = cx - k + i * k / 2; ctx.moveTo(px, cy - k * 0.5); ctx.lineTo(px + k / 4, cy - k * 0.1); ctx.lineTo(px + k / 2, cy - k * 0.5); } ctx.stroke();
+      ctx.beginPath(); for (let i = 0; i < 5; i++) { const px = cx - k + i * k / 2; ctx.moveTo(px, cy + k * 0.5); ctx.lineTo(px + k / 4, cy + k * 0.1); ctx.lineTo(px + k / 2, cy + k * 0.5); } ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+function band(ctx, L, wheres, row, fill) { ctx.fillStyle = fill; for (const w of wheres) for (let c = 0; c < 7; c++) { const [x, y, ww, hh] = cellRect(L, row * 7 + c, w); ctx.fillRect(x, y, ww, hh); } }

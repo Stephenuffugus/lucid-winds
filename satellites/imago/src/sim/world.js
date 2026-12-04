@@ -12,7 +12,9 @@ import { BROOD } from './rules.js';
 // Schema 6 (night five): the breath (S.breath) and its gusts (S.gusts, S.nextGust), S.tools.breath, a Thing's glide (glide), the
 // direction a Lifeboat sails (sail), the last gust's direction (gustDir), latch.gust holds the id of the gust that moved it; a
 // visitor's next gust (blowAt, The Weather).
-export const SCHEMA = 6;
+// Schema 7 (night six): the clock (S.clock: readyAt, row, at, bent, sorry), S.tools.clock, the Bent sack (S.tools.sack.bent, n), the
+// jar in use, a Creditor's aged list (v.aged), a Thing's place in its lineage after a Bent clock (back), owner {k:"well"}.
+export const SCHEMA = 7;
 export function newWorld(seed, night = 1) {
   return {
     schema: SCHEMA, rules: 'w1.0', seed: seed >>> 0, tick: 0, night, attempt: 1, phase: 'dusk', over: false,
@@ -21,13 +23,15 @@ export function newWorld(seed, night = 1) {
     visitors: {}, visitorIds: [],
     shelf: new Array(7).fill(0), jar: 0, sack: [], sackHome: 0, guests: [], latchOpen: false, admitAt: 0, admitNext: 0,
     setting: 'proper', rude: 0, rudeMax: 1, sackLegs: null,
-    tools: { sack: { sat: [] }, shelf: { sat: [], bent: false, cycle: null }, lamp: { sat: [] }, finger: { sat: [] }, latch: { sat: [], bent: false }, glass: { sat: [] }, breath: { sat: [] } },
+    tools: { sack: { sat: [], bent: false, n: 0 }, clock: { sat: [] }, shelf: { sat: [], bent: false, cycle: null }, lamp: { sat: [] }, finger: { sat: [] }, latch: { sat: [], bent: false }, glass: { sat: [] }, breath: { sat: [] } },
     // M6b: S.glass: full again at readyAt; the last pour (cell, tick); Bent; drunk = the Fish guest that drank it (its souvenir: the
     // next pour leaves a Fish). S.rains: what is falling now, each {cell, cells, at, until, fish}
     glass: { readyAt: 0, cell: -1, at: -1, bent: false, drunk: 0 }, rains: [],
     // night five: S.breath: the next tick a gust is allowed; the last gust (cell, dir, tick); Bent (blows both ways). S.gusts: the
     // gusts on the board now (wind.js), each {id, by, cell, dir, parts: [{dir, cells}], at, until}
     breath: { readyAt: 0, cell: -1, dir: 0, at: -1, bent: false }, gusts: [], nextGust: 1,
+    // night six: S.clock: the next tick a wind is allowed; the last wind (row, tick); Bent (turns a row back, after a sorry: {row, at})
+    clock: { readyAt: 0, row: -1, at: -1, bent: false, sorry: null },
     // M6a: S.finger: the next tick a press is allowed; the last press (cell, tick, what it touched)
     finger: { readyAt: 0, cell: -1, at: -1, id: 0 }, lamp: { cell: -1, bent: false, movedAt: -1 }, throwReadyAt: 0, flights: [], parcels: [], visitorParcels: [],
     schedule: scheduleFor(night),
@@ -55,6 +59,7 @@ export function newThing(S, fam, o = {}) {
     changedAt: -1, slowUntil: 0, tx: -1, tz: -1, parked: false, gArr: 0, gTell: null, copyEp: -1, turned: [], turnUntil: 0, chalked: [], follow: null, arched: [],
     pourAt: -1, driftAt: 0, coatFish: [], coated: false, coatAt: 0, // M6b
     glide: null, sail: -1, gustDir: -1, gustLine: null, // night five
+    back: null, // night six: where a Bent clock left it in its lineage
   };
   S.things[id] = t;
   S.thingIds.push(id);

@@ -14,7 +14,8 @@ uniform vec2 uRes; uniform float uTime; uniform vec4 uPhase;
 //   row 1 (CB): size, a count (a nest's eggs), what lies on the ground (1 Doormat, 2 Previous Version, 3 Salt, 4 Chalk Line), that one's seed
 //   row 2 (CC): a husk (1 a signpost, 2 a streetlamp, 3 an arch; 0 none), where in the cell it stands (x, z), the cell's own small light
 //   row 3 (CD): wet (0 or 1), the way a gust bends what stands here (x, z, times its life), spare
-//   (row 2's husk 4 is a weathervane: the fraction on its code is where its arrow points, a turn from 0 to 1)
+//   (row 2's husk 4 is a weathervane: the fraction on its code is where its arrow points, a turn from 0 to 1; husk 6 a sundial, 7 a well, the fraction how many Things are down it, tenths)
+//   row 3's .w (night six): 1 a walking Creditor's reach (it ages what it passes), 2 an Appetite's next bite
 uniform highp sampler2D uCells;
 #define CA(i) texelFetch(uCells,ivec2(i,0),0)
 #define CB(i) texelFetch(uCells,ivec2(i,1),0)
@@ -32,6 +33,7 @@ uniform vec4 uPort;  // the close shot of a guest at the glass: on, body form, e
 uniform vec4 uPort2; // knock lean, seconds since it came, leg length, grow (0 to 1)
 uniform vec4 uBake;  // a piece for the table (uPort.x is 2): kind, count (what an Usher or a Moth Choir carries, a nest's eggs, a streetlamp), leg length, half the frame's height in metres
 uniform vec4 uBake2; // the frame's middle height, how steeply it is looked down on, solid (a Moth Choir in light), spare
+uniform vec4 uClock;   // night six: the clock's row (z), how far along (0 to 1), what (0 a wind, 1 a Bent clock's sorry, 2 a Bent wind going back), strength
 uniform vec4 uGust[4]; // night five: a gust's line in the air: its first cell (x, z), dir + 4 * whose (0 the breath, 1 a Weather, 2 a Weather's tell), life (0 to 1)
 out vec4 fragColor;
 #define PI 3.14159265
@@ -327,7 +329,11 @@ float tideD(vec3 p,float n,out float part){ // what shows above The Tide's water
   for(int i=0;i<2;i++){float sx=i==0?-1.:1.;float e=length(p-vec3(sx*2.5,.8+.14*sin(uTime*1.7+sx),-.7))-1.05;if(e<d){d=e;part=1.;}}
   return d;}
 float vaneD(vec3 p,float turn,out float part);
+float sundialD(vec3 p,out float part);
+float wellD(vec3 p,float n,out float part);
 float huskD(vec3 p,float lampPost,out float part){part=0.;
+  if(lampPost>5.5)return wellD(p,floor(fract(lampPost)*10.+.5),part); // a well (night six): what an Appetite leaves
+  if(lampPost>4.5)return sundialD(p,part);                            // a sundial (night six): what a Creditor leaves
   if(lampPost>2.5)return vaneD(p,fract(lampPost),part); // a weathervane (night five)
   if(lampPost>1.5){ // an arch: what an emptied twin leaves, bent over until its head meets the ground
     float d=max(sdTorus(p,3.3,.42),-p.y);
@@ -382,6 +388,116 @@ float weatherD(vec3 p,float ph,float n,float puff,out float part){ // The Weathe
   pole=min(pole,arr);if(pole<d){d=pole;part=5.;}
   d*=SC;if(dleg<d){part=4.;return dleg;}
   return d;}
+// ---------- night six: The Creditor, The Appetite, and what they leave ----------
+float creditorD(vec3 p,float ph,float n,out float part){ // The Creditor walks backwards toward the house, so the window sees its back: a long green coat, a bowler hat,
+  // and strapped on its back like a pack a long-case clock, its pendulum swinging in the trunk and one weight on a chain for each Thing it carries
+  float H=5.3+.1*sin(ph*4.*PI);float d=1e9;part=5.;
+  for(int s=0;s<2;s++){float sg=s==0?-1.:1.;
+    float ps=fract(ph+(s==0?0.:.5)),off,lift=0.;
+    if(ps<.6)off=-1.4+2.8*(ps/.6);else{float u=(ps-.6)/.4;off=1.4-2.8*u;lift=.8*sin(PI*u);}
+    vec3 hip=vec3(sg*.5,H,0.),foot=vec3(sg*.62,lift+.1,off);
+    vec3 hf=foot-hip;float L=2.75,dl=min(length(hf),2.*L-.02);vec3 dir=normalize(hf);
+    vec3 mid=hip+dir*dl*.5,fw=vec3(0.,.15,1.),nn=normalize(fw-dir*dot(fw,dir));   // its knees bend away from the house: it is walking backwards
+    vec3 knee=mid+nn*sqrt(max(L*L-dl*dl*.25,0.));
+    float l=min(sdCap(p,hip,knee,.24,.17),sdCap(p,knee,foot,.17,.12));
+    l=smin(l,sdEll(p-(foot+vec3(0.,.02,.24)),vec3(.3,.14,.55)),.1);
+    d=min(d,l);}
+  vec3 c=p;c.x-=.06*sin(ph*2.*PI)*(p.y-3.);
+  float coat=sdCap(c,vec3(0.,3.4,0.),vec3(0.,7.5,0.),1.5,.95);
+  coat=max(coat,2.75-c.y);
+  coat=smin(coat,sdEll(c-vec3(0.,7.8,0.),vec3(1.4,.55,.8)),.4);
+  coat=smin(coat,sdCap(c,vec3(-1.25,7.6,0.),vec3(-1.5,4.7,.15),.32,.26),.2);
+  coat=smin(coat,sdCap(c,vec3(1.25,7.6,0.),vec3(1.5,4.7,.15),.32,.26),.2);
+  if(coat<d){d=coat;part=0.;}
+  float hd=length(c-vec3(0.,9.25,.15))-.75;hd=smin(hd,sdCap(c,vec3(0.,7.9,.1),vec3(0.,8.8,.12),.34,.3),.2);
+  if(hd<d){d=hd;part=6.;}
+  float hat=min(sdEll(c-vec3(0.,9.85,.15),vec3(.8,.58,.8)),sdCyl(c-vec3(0.,9.6,.15),.04,1.2)-.03);   // a bowler
+  if(hat<d){d=hat;part=9.;}
+  float lg=sdBox(c-vec3(-1.78,5.6,.25),vec3(.17,.78,.58))-.04;   // its ledger, under its arm
+  if(lg<d){d=lg;part=7.;}
+  // the clock on its back: a trunk with a glass door, a hood with the dial, an arched top
+  vec3 k=c-vec3(0.,0.,-1.3);
+  float cs=sdBox(k-vec3(0.,5.6,0.),vec3(.7,2.,.38))-.05;
+  float hood=sdBox(k-vec3(0.,8.3,0.),vec3(.88,.75,.46))-.05;
+  hood=min(hood,max(sdCyl(k.xzy-vec3(0.,0.,9.05),.46,.88),9.-k.y));
+  cs=min(cs,hood);
+  cs=max(cs,-sdBox(k-vec3(0.,5.5,-.45),vec3(.45,1.4,.3)));       // the trunk's window
+  cs=min(cs,sdBox(k-vec3(0.,3.55,0.),vec3(.8,.12,.48)));              // a foot to the case
+  if(cs<d){d=cs;part=1.;}
+  float dial=sdCyl((k-vec3(0.,8.35,-.5)).xzy,.05,.66);
+  if(dial<d){d=dial;part=2.;}
+  float sw=.32*sin(uTime*2.6);vec3 pk=k-vec3(0.,6.85,-.1);pk.xy*=rot(sw);
+  float pe=min(sdCap(pk,vec3(0.),vec3(0.,-2.3,0.),.05,.05),sdCyl((pk-vec3(0.,-2.45,0.)).xzy,.06,.3));
+  if(pe<d){d=pe;part=3.;}
+  for(int i=0;i<4;i++){if(float(i)>=n)break;float fi=float(i),x=(fi<.5?-.3:fi<1.5?.3:fi<2.5?-.16:.16),y=6.1-.45*fi;
+    float w=min(sdCyl(k-vec3(x,y,-.12),.3,.1)-.02,sdCap(k,vec3(x,y,-.12),vec3(x,6.9,-.12),.018,.018));
+    if(w<d){d=w;part=4.;}}
+  float st=1e9;for(int s=0;s<2;s++){float sg=s==0?-1.:1.;st=min(st,sdCap(c,vec3(sg*.55,7.9,-.95),vec3(sg*.62,8.25,0.),.1,.1));}
+  if(st<d){d=st;part=8.;}
+  return d;}
+float appetiteD(vec3 p,float ph,float n,float inv,out float part){ // The Appetite: a great round mouth on two short legs, its mouth to the house, chewing as it walks; its belly swells
+  // with each Thing it has eaten. Turned inside out (inv, 0 to 1) its red lining shows, its teeth point out, and it sinks into the well it becomes
+  float sc=1.-.5*inv;p.y+=inv*inv*3.5;p/=sc;
+  float d=1e9;part=4.;
+  float H=2.6+.2*abs(sin(ph*2.*PI));
+  if(inv<.5)for(int s=0;s<2;s++){float sg=s==0?-1.:1.;
+    float ps=fract(ph+(s==0?0.:.5)),off,lift=0.;
+    if(ps<.6)off=-1.1+2.2*(ps/.6);else{float u=(ps-.6)/.4;off=1.1-2.2*u;lift=.6*sin(PI*u);}
+    vec3 hip=vec3(sg*1.05,H+.4,0.),foot=vec3(sg*1.2,lift+.1,off);
+    vec3 hf=foot-hip;float L=1.65,dl=min(length(hf),2.*L-.02);vec3 dir=normalize(hf);
+    vec3 mid=hip+dir*dl*.5,fw=vec3(0.,.15,-1.),nn=normalize(fw-dir*dot(fw,dir));
+    vec3 knee=mid+nn*sqrt(max(L*L-dl*dl*.25,0.));
+    float l=min(sdCap(p,hip,knee,.42,.32),sdCap(p,knee,foot,.32,.26));
+    l=smin(l,sdEll(p-(foot+vec3(0.,.04,-.3)),vec3(.5,.22,.75)),.12);
+    d=min(d,l);}
+  float nn2=min(n,4.);
+  vec3 C=vec3(0.,H+3.,0.),R=vec3(3.+.2*nn2,2.75+.08*nn2,2.6+.18*nn2);R.y*=1.-.35*inv;
+  vec3 b=p-C;
+  float body=sdEll(b,R);
+  body+=.07*sin(b.x*2.3)*sin(b.y*2.1+1.)*sin(b.z*1.9);
+  for(int i=0;i<4;i++){if(float(i)>=nn2)break;float a=float(i)*1.9+.7;body=smin(body,sdEll(b-vec3(cos(a)*2.1,-1.3+.5*float(i),1.1+sin(a)*.9),vec3(1.05,.95,1.)),.7);}   // what it has eaten, bulging
+  float o=(.28+.55*abs(sin(ph*2.*PI+.6)))*(1.-inv);                    // it chews as it walks
+  vec3 m=b-vec3(0.,-.25,-R.z+.25);
+  float cut=sdEll(m,vec3(2.1,.12+o,1.6));
+  float lip=length(vec2(length(m.xy/vec2(2.2,.3+o))-1.,m.z/1.6))*.85-.26;
+  if(inv<.99){body=smin(max(body,-cut),lip,.2);}
+  float bp=inv>.99?0.:-cut>body-.02?3.:lip<body+.03?1.:0.;if(body<d){d=body;part=bp;}
+  if(inv<.99)for(int i=0;i<5;i++){float x=(float(i)-2.)*.72*(1.-.12*abs(float(i)-2.));
+    float tu=sdCap(m,vec3(x,o+.2,-.18),vec3(x,o-.55,-.3),.24,.03);
+    float tl=sdCap(m,vec3(x+.36,-o-.2,-.12),vec3(x+.36,-o+.5,-.24),.22,.03);
+    float t=min(tu,tl);if(t<d){d=t;part=2.;}}
+  if(inv>.05)for(int i=0;i<8;i++){float a=float(i)*.785+.3;vec3 dr=vec3(cos(a),0.,sin(a));   // inside out: its teeth all round the outside
+    float t=sdCap(b,dr*R.x*.92,dr*(R.x+.95*inv),.3*inv,.02);if(t<d){d=t;part=2.;}}
+  float tg=sdEll(b-vec3(0.,-.7,-R.z+1.1),vec3(1.1,.35,1.2));if(tg<d&&inv<.99){d=tg;part=10.;}
+  for(int s=0;s<2;s++){float sg=s==0?-1.:1.;                          // two small eyes on stalks
+    vec3 e0=C+vec3(sg*.9,R.y-.45,-.4),e1=e0+vec3(sg*.35,1.05,-.25);
+    float stalk=sdCap(p,e0,e1,.16,.12);if(stalk<d){d=stalk;part=6.;}
+    float ey=length(p-e1)-.42;if(ey<d){d=ey;part=5.;}}
+  return d*sc;}
+float sundialD(vec3 p,out float part){ // a Creditor's husk: a sundial on a stone post; its gnomon casts the real sun's shadow
+  part=10.;
+  float d=sdCyl(p-vec3(0.,.22,0.),.22,1.2)-.05;
+  d=smin(d,sdCap(p,vec3(0.,.4,0.),vec3(0.,2.45,0.),.52,.4),.25);
+  d=smin(d,sdCyl(p-vec3(0.,2.5,0.),.1,.75),.2);
+  float pl=sdCyl(p-vec3(0.,2.72,0.),.1,1.75)-.04;if(pl<d){d=pl;part=11.;}
+  vec3 g=p-vec3(0.,2.85,0.);g.xz*=rot(.9);
+  float gn=max(max(abs(g.z)-.07,max(-1.15-g.x,-g.y)),(g.y-1.45*(1.05-g.x)/2.2)*.8);
+  if(gn<d){d=gn;part=12.;}
+  return d;}
+float wellD(vec3 p,float n,out float part){ // an Appetite's husk: a well of stones, a frame with a rope and a bucket; what has dropped in floats on the dark water
+  part=13.;float r=length(p.xz),an=atan(p.z,p.x);
+  float d=max(abs(r-2.05)-.42,abs(p.y-.7)-.7)-.06;
+  d+=.07*smoothstep(.3,.7,vnoise(vec2(an*5.,p.y*3.2)));
+  float w=max(r-1.65,abs(p.y-.62)-.04);if(w<d){d=w;part=14.;}
+  float fr=min(sdCap(p,vec3(-2.05,1.,0.),vec3(-2.05,4.3,0.),.15,.12),sdCap(p,vec3(2.05,1.,0.),vec3(2.05,4.3,0.),.15,.12));
+  fr=min(fr,sdCap(p,vec3(-2.4,4.35,0.),vec3(2.4,4.35,0.),.17,.17));
+  if(fr<d){d=fr;part=15.;}
+  float rp=sdCap(p,vec3(.35,4.3,0.),vec3(.35,2.85,0.),.045,.045);
+  rp=min(rp,max(sdCyl(p-vec3(.35,2.5,0.),.36,.4),-sdCyl(p-vec3(.35,2.75,0.),.36,.32)));
+  if(rp<d){d=rp;part=16.;}
+  for(int i=0;i<4;i++){if(float(i)>=n)break;float a=float(i)*2.3+.5;
+    float e=sdEll(p-vec3(cos(a)*.85,.66+.06*sin(uTime*1.5+float(i)),sin(a)*.85),vec3(.42,.32,.42));if(e<d){d=e;part=17.;}}
+  return d;}
 float vaneD(vec3 p,float turn,out float part){ // a Weather's husk: a weathervane whose arrow points at where the next visitor enters
   float d=sdCap(p,vec3(0.),vec3(0.,7.4,0.),.13,.08);d=min(d,sdCap(p,vec3(0.,.12,0.),vec3(0.,.45,0.),.5,.25));part=0.;
   d=min(d,sdCap(p,vec3(-1.,6.,0.),vec3(1.,6.,0.),.05,.05));d=min(d,sdCap(p,vec3(0.,6.,-1.),vec3(0.,6.,1.),.05,.05));
@@ -402,7 +518,7 @@ float map(vec3 p){
   for(int i=0;i<24;i++){if(i>=uMovN)break;
     vec4 A=uMovA[i],B=uMovB[i],C=uMovC[i];float s=A.w;
     float kind=B.x;float R,hh;
-    if(kind<1.5){R=4.5*s;hh=(C.z+5.6)*s;}else if(kind<2.5){R=2.9*s;hh=17.8*s;}else if(kind<3.5){R=(B.y>1.5?4.3:2.1)*s;hh=9.8*s;}else if(kind<4.5){R=4.*s;hh=4.6*s;}else if(kind<5.5){R=4.6*s;hh=11.4*s;}else if(kind<6.5){R=4.6*s;hh=100.;}else if(kind<7.5){R=3.6*s;hh=14.2*s;}else if(kind<8.5){R=10.*s;hh=2.4*s;}else{R=5.8*s;hh=17.6*s;}
+    if(kind<1.5){R=4.5*s;hh=(C.z+5.6)*s;}else if(kind<2.5){R=2.9*s;hh=17.8*s;}else if(kind<3.5){R=(B.y>1.5?4.3:2.1)*s;hh=9.8*s;}else if(kind<4.5){R=4.*s;hh=4.6*s;}else if(kind<5.5){R=4.6*s;hh=11.4*s;}else if(kind<6.5){R=4.6*s;hh=100.;}else if(kind<7.5){R=3.6*s;hh=14.2*s;}else if(kind<8.5){R=10.*s;hh=2.4*s;}else if(kind<9.5){R=5.8*s;hh=17.6*s;}else if(kind<10.5){R=3.2*s;hh=11.9*s;}else{R=4.4*s;hh=10.6*s;}
     vec3 rel=p-A.xyz;float bd=max(length(rel.xz)-R,rel.y-hh);
     if(bd>.6){d=min(d,bd);continue;}
     vec3 q=(p-A.xyz)/s;float dd,part=0.;
@@ -423,6 +539,12 @@ float map(vec3 p){
     }else if(kind<3.5){
       dd=huskD(q,B.y,part)*s;
       if(dd<d){d=dd;gKind=3.;gAux=part;gQ=q;}
+    }else if(kind>10.5){ // The Appetite (night six); B.z how far it has turned inside out
+      dd=appetiteD(q,C.y,B.y,B.z,part)*s;
+      if(dd<d){d=dd;gKind=11.;gAux=part;gQ=q;gK=B.z;gSeed=C.x;}
+    }else if(kind>9.5){ // The Creditor (night six)
+      dd=creditorD(q,C.y,B.y,part)*s;
+      if(dd<d){d=dd;gKind=10.;gAux=part;gQ=q;gSeed=C.x;}
     }else if(kind>8.5){ // The Weather (night five)
       dd=weatherD(q,C.y,B.y,B.z,part)*s;
       if(dd<d){d=dd;gKind=9.;gAux=part;gQ=q;gK=B.z;gSeed=C.x;}
@@ -590,6 +712,19 @@ vec3 gustGround(vec2 x,vec3 a){
     a=mix(a,a*1.18+vec3(.08,.06,.03),smoothstep(.5,.8,sand)*edge*G.w*.8);
     a=mix(a,tint,chev*edge*(who<.5?.85:.62)*G.w);}
   return a;}
+// night six: a wound row ages. A band of warm light sweeps along it; a Bent clock holds the row in shadow for its sorry (a red edge
+// that trembles and does not start), then a shadow runs back along it the other way.
+vec3 clockWash(vec3 p,vec3 col){
+  float dz=abs(p.z-uClock.x);if(dz>4.4||abs(p.x)>29.)return col;
+  float inr=smoothstep(4.4,3.5,dz)*uClock.w,m=uClock.z;
+  if(m<.5){float X=-36.+72.*uClock.y,b=exp(-pow((p.x-X+2.)/5.5,2.)),tr=smoothstep(X+1.,X-30.,p.x)*step(p.x,X)*(1.-uClock.y);
+    float hand=smoothstep(1.2,.3,abs(p.x-X-1.8));                     // its leading edge is a clock hand's shadow
+    return mix(col*(1.+2.2*b*inr+.35*tr*inr)+vec3(1.1,.75,.3)*(b*.5+tr*.08)*inr,col*.35,hand*inr*.8);}
+  if(m<1.5){float edge=exp(-pow((p.x-28.)/3.2,2.))*(.55+.45*sin(uTime*22.));
+    return mix(col*(1.-.68*inr*smoothstep(0.,.3,uClock.y)),vec3(1.,.3,.16),edge*.75*inr);}
+  float X=36.-72.*uClock.y,b=exp(-pow((p.x-X)/6.,2.)),tr=smoothstep(X-1.,X+30.,p.x)*step(X,p.x)*(1.-uClock.y);
+  float rim=smoothstep(1.4,.3,abs(p.x-X+3.));
+  return mix(col*(1.-.75*b*inr-.3*tr*inr),vec3(1.,.28,.15),rim*.7*inr);}
 vec3 ground(vec3 p,float t,out vec3 n){
   vec2 x=p.xz;gWet=0.;
   float big=fbm(x*.035),fine=fbm(x*1.2);
@@ -611,6 +746,17 @@ vec3 ground(vec3 p,float t,out vec3 n){
        vec2 q=(fract(g)-.5)*8.;float inn=1.-smoothstep(3.2,4.3,max(abs(q.x),abs(q.y))-.7*vnoise(x*.7));
        float rip=sin(length(q-vec2(1.2,-.8))*4.5-uTime*4.)*.5+.5;
        a=mix(a,a*vec3(.5,.54,.6)*(.9+.1*rip),wet*inn*.9);gWet=wet*inn;}}   // wet sand is the same sand, darker; the sky it holds is added where the ground is lit
+    {float mk=CD(idx).w;   // night six
+     if(mk>.5){vec2 q=(fract(g)-.5)*8.;
+       if(mk<1.5){ // a Creditor's reach: the ground goes old, paler and brown, with an hour ring
+         float r=length(q),an=atan(q.x,-q.y);
+         float tk=smoothstep(.3,.12,abs(fract(an/(2.*PI)*12.+.5)-.5)*r*.52)*smoothstep(.55,.2,abs(r-2.9));
+         float ring=smoothstep(.22,.08,abs(r-3.45));
+         a=mix(a,vec3(dot(a,vec3(.33)))*vec3(.95,.9,.78),.6*fract(mk));a=mix(a,vec3(.16,.27,.2),max(tk,ring)*.85*fract(mk));}
+       else{ // an Appetite's next bite: two rows of red teeth marks, opening and shutting
+         float zg=abs(fract(q.x/1.3)-.5)*1.3,op=1.2+.5*sin(uTime*5.);
+         float tooth=max(smoothstep(.17,.05,abs(q.y-(op+.6-zg))),smoothstep(.17,.05,abs(q.y+(op+.6-zg))))*step(abs(q.x),3.25);
+         a=mix(a,vec3(.82,.18,.13),tooth*.9);a=mix(a,a*.7,step(abs(q.y),op+.6-zg)*step(abs(q.x),3.25)*.5);}}}
     if(B.z>.5&&B.z<1.5){ // Yesterday's Doormat lies here: a mat with an hour ring and two hands
       vec2 q=(fract(g)-.5)*8.;float m=max(abs(q.x),abs(q.y));
       float inside=1.-smoothstep(3.3,3.42,m);
@@ -836,10 +982,11 @@ void matOf(float kind,float fa,float fb,float fk,float seed,float aux,float sc,v
   { // the room's own things (only the table's pieces know them)
     if(aux<.5){float wv=sin(q.x*46.+q.z*14.)*sin(q.y*46.);alb=mix(vec3(.38,.29,.18),vec3(.56,.45,.29),.5+.3*wv)*(.8+.3*fbm(q.xy*1.2+q.z));
       float st=smoothstep(.08,.04,abs(q.y-3.05))+smoothstep(.2,.15,abs(q.y-2.55));alb=mix(alb,vec3(.6,.17,.1),clamp(st,0.,1.)*.75);   // two red stripes, as on a grain sack
-      if(q.y>6.45&&length(q.xz-vec2(.07*q.y,0.))<.95)alb*=.22;spec=.05;gloss=8.;sss=.35;}
+      if(q.y>6.45&&length(q.xz-vec2(.07*q.y,0.))<.95)alb*=.22;spec=.05;gloss=8.;sss=.35;
+      if(uBake2.z>.5&&q.z<0.&&max(abs(q.x+.7),abs(q.y-1.7))<.75){alb=vec3(.62,.2,.12)*(.9+.1*sin(q.x*30.));if(max(abs(q.x+.7),abs(q.y-1.7))>.62&&fract((q.x+q.y)*6.)<.5)alb=vec3(.9,.85,.7);}}   // Bent: a red patch sewn on
     else if(aux<1.5){alb=vec3(.86,.78,.58);spec=.1;gloss=10.;}
     else if(aux<2.5){vec3 l=(q-vec3(.05+.07*q.y,5.85,-.1))/.33;alb=mix(vec3(.60,.42,.24),vec3(.75,.58,.36),fbm(l.xy*.65+l.z*.35));alb*=.86+.2*smoothstep(.45,.6,vnoise(l.xy*4.5+l.z*2.5));sss=.35;
-      vec3 E=vec3(-.2,2.5,-1.86);float de=length(l-E);if(de<.42){alb=vec3(.95,.93,.87);if(length(l-E-vec3(.05,.1,-.1))<.26)alb=vec3(.16,.5,.48);if(length(l-E-vec3(.05,.1,-.14))<.13)alb=vec3(.03);spec=1.;gloss=120.;}else if(de<.5)alb*=.45;}
+      vec3 E=vec3(-.2,2.5,-1.86);if(uBake2.z>.5){vec3 E2=vec3(1.1,2.85,-1.5),E3=vec3(-1.4,1.3,-1.4);if(length(l-E2)<length(l-E))E=E2;if(length(l-E3)<length(l-E))E=E3;}float de=length(l-E);   /* Bent: its eyes all open */if(de<.42){alb=vec3(.95,.93,.87);if(length(l-E-vec3(.05,.1,-.1))<.26)alb=vec3(.16,.5,.48);if(length(l-E-vec3(.05,.1,-.14))<.13)alb=vec3(.03);spec=1.;gloss=120.;}else if(de<.5)alb*=.45;}
     else if(aux<3.5){alb=vec3(.56,.4,.15);spec=.9;gloss=50.;sss=0.;}
     else if(aux<4.5){float lit=uBake.z;bool inner=dot(n.xz,q.xz)<0.;alb=mix(vec3(.6,.54,.4),vec3(.84,.7,.44),lit);alb*=.86+.14*sin(atan(q.z,q.x)*40.);emi=lit*(inner?vec3(1.5,1.1,.5):vec3(.42,.27,.1))*(.86+.14*sin(atan(q.z,q.x)*40.));spec=.15;gloss=14.;sss=.7;}
     else if(aux<5.5){float lit=uBake.z;alb=vec3(.92,.9,.84);emi=lit*vec3(3.,2.3,1.1);spec=.9;gloss=90.;}
@@ -854,7 +1001,20 @@ void matOf(float kind,float fa,float fb,float fk,float seed,float aux,float sc,v
     else if(aux<11.5){alb=vec3(.96,.92,.84)*(.94+.08*vnoise(q.xy*3.+q.z));spec=.15;gloss=16.;sss=.6;}   // the breath's face and its cloud
     else if(aux<12.5){alb=vec3(.9,.38,.34);spec=.35;gloss=30.;sss=.5;}                                 // cheeks and lips
     else if(aux<13.5){alb=vec3(.06,.05,.06);}                                                            // eyes shut tight
-    else{alb=vec3(.72,.86,.96);emi=vec3(.18,.24,.3);spec=.6;gloss=50.;sss=.4;}                         // the wind it blows
+    else if(aux<14.5){alb=vec3(.72,.86,.96);emi=vec3(.18,.24,.3);spec=.6;gloss=50.;sss=.4;}                         // the wind it blows
+    else if(aux<15.5){alb=vec3(.16,.45,.44)*(.9+.12*vnoise(q.xy*4.));spec=.9;gloss=70.;}                      // the clock: teal enamel
+    else if(aux<16.5){vec3 c=q;if(uBake2.z>.5)c.xy*=rot(.2);c.yz*=rot(-.55);vec2 dq=c.xy-vec2(0.,2.45);float r=length(dq),an=atan(dq.x,dq.y);
+      alb=vec3(.95,.91,.8);spec=.6;gloss=60.;
+      float tk=smoothstep(.13,.05,abs(fract(an/(2.*PI)*12.+.5)-.5)*r*.52)*smoothstep(1.2,1.3,r)*smoothstep(1.6,1.5,r);
+      float t=uBake.z*(uBake2.z>.5?-1.:1.)*2.*PI,a1=an-t,a2=an-t/12.-2.;
+      float h1=smoothstep(.1,.05,abs(sin(a1)*r))*step(0.,cos(a1))*step(r,1.3),h2=smoothstep(.14,.07,abs(sin(a2)*r))*step(0.,cos(a2))*step(r,.85);
+      vec3 hc=uBake2.z>.5?vec3(.82,.22,.12):vec3(.1,.08,.08);
+      alb=mix(alb,vec3(.1,.08,.08),max(tk,h2));alb=mix(alb,hc,h1);if(r<.14)alb=hc;
+      if(uBake2.z>.5){float ar=smoothstep(.1,.04,abs(r-1.05))*step(.35,an)*step(an,1.9);alb=mix(alb,vec3(.82,.22,.12),ar);}}   // Bent: a red arrow round the face, backwards
+    else if(aux<17.5){alb=vec3(.92,.7,.28);spec=1.2;gloss=90.;}                                              // its bells
+    else if(aux<18.5){alb=vec3(.14,.11,.1);spec=.4;gloss=30.;}
+    else if(aux<19.5){alb=vec3(.86,.94,.95);spec=1.4;gloss=120.;sss=.2;}                                     // the jar's glass
+    else{alb=vec3(.75,.55,.2)*(.85+.2*vnoise(q.xz*6.));spec=1.;gloss=70.;}                                 // its lid
     return;
   }
 #endif
@@ -876,6 +1036,31 @@ void matOf(float kind,float fa,float fb,float fk,float seed,float aux,float sc,v
       if(aux<.5){alb=vec3(.68,.58,.76)*(.9+.14*fbm(q.xy*2.+q.z));spec=.35;gloss=38.;sss=.25;}
       else if(aux<1.5){alb=vec3(.74,.17,.10);spec=.3;gloss=26.;}
       else{alb=vec3(1.,.8,.3);emi=vec3(2.6,1.7,.5);}
+    }else if(kind>10.5){ // The Appetite: red flesh, darker lips, bone teeth, a dark mouth and a pink tongue; inside out, its pale lining
+      if(aux<.5){alb=mix(vec3(.78,.25,.18)*(.85+.25*fbm(q.xy*1.3+q.z)),vec3(.95,.68,.64)*(.9+.15*sin(q.x*6.+q.y*5.)),fk);spec=mix(.35,.6,fk);gloss=30.;sss=.55;}
+      else if(aux<1.5){alb=vec3(.55,.09,.1);spec=.7;gloss=50.;sss=.4;}
+      else if(aux<2.5){alb=vec3(.97,.95,.88);spec=.9;gloss=70.;sss=.2;}
+      else if(aux<3.5){alb=vec3(.16,.03,.05);spec=.2;gloss=20.;}
+      else if(aux<4.5){alb=vec3(.42,.14,.12);spec=.3;gloss=24.;sss=.3;}
+      else if(aux<5.5){alb=dot(n,normalize(vec3(0.,-.2,-1.)))>.82?vec3(.04,.03,.05):vec3(.96,.94,.88);spec=1.;gloss=110.;}
+      else if(aux<6.5){alb=vec3(.7,.22,.17);sss=.5;}
+      else{alb=vec3(.93,.45,.5);spec=.6;gloss=40.;sss=.6;}
+    }else if(kind>9.5){ // The Creditor: a green coat, a black bowler, a wooden clock with a bone dial and a brass pendulum, bone weights, a red ledger
+      if(aux<.5){alb=vec3(.2,.34,.25)*(.85+.22*fbm(q.xy*2.+q.z));spec=.12;gloss=12.;sss=.2;}
+      else if(aux<1.5){alb=mix(vec3(.36,.2,.09),vec3(.6,.37,.17),fbm(vec2(q.x*3.,q.y*.4)+q.z));spec=.45;gloss=40.;
+        if(q.z<-1.72&&abs(q.y-5.5)<1.45&&abs(q.x)<.5)alb=vec3(.06,.05,.05);}   // inside the trunk's window: dark
+      else if(aux<2.5){vec2 dq=vec2(q.x,q.y-8.35)*1.18;float r=length(dq),an=atan(dq.x,dq.y);alb=vec3(.94,.9,.78);spec=.3;gloss=30.;
+        float tk=smoothstep(.12,.05,abs(fract(an/(2.*PI)*12.+.5)-.5)*r*1.2)*smoothstep(.5,.6,r)*smoothstep(.74,.66,r);
+        float a1=an-uTime*1.7,a2=an-uTime*.14;
+        float h1=smoothstep(.07,.03,abs(sin(a1)*r))*step(0.,cos(a1))*step(r,.62),h2=smoothstep(.09,.04,abs(sin(a2)*r))*step(0.,cos(a2))*step(r,.42);
+        alb=mix(alb,vec3(.1,.08,.08),max(max(tk,h1),h2));alb=mix(alb,vec3(.6,.42,.18),smoothstep(.7,.76,r));}
+      else if(aux<3.5){alb=vec3(.95,.72,.25);spec=1.2;gloss=90.;emi=vec3(.25,.16,.04);}
+      else if(aux<4.5){alb=vec3(.9,.86,.76);spec=.5;gloss=50.;sss=.3;}
+      else if(aux<5.5){alb=vec3(.13,.14,.16);spec=.2;gloss=18.;}
+      else if(aux<6.5){alb=q.z<.2&&q.y>8.75?vec3(.16,.11,.08):vec3(.82,.66,.54);spec=.2;gloss=20.;sss=.5;}   // the back of its head: hair
+      else if(aux<7.5){alb=vec3(.62,.14,.09);spec=.3;gloss=24.;}
+      else if(aux<8.5){alb=vec3(.3,.2,.12);}
+      else{alb=vec3(.08,.07,.08);spec=.5;gloss=50.;}
     }else if(kind>8.5){ // The Weather: a cloud that darkens as it draws its breath, red cheeks, raindrops for what it carries, a gold vane
       if(aux<.5){alb=mix(vec3(.74,.79,.87),vec3(.38,.43,.55),fk)*(.86+.2*fbm(q.xy*1.6+q.z))*mix(.8,1.06,smoothstep(1.,2.6,q.y));spec=.1;gloss=10.;sss=.7;}
       else if(aux<1.5){alb=vec3(.9,.36,.32);spec=.3;gloss=24.;sss=.5;}
@@ -895,6 +1080,19 @@ void matOf(float kind,float fa,float fb,float fk,float seed,float aux,float sc,v
     }else if(kind>4.5){
       if(aux>.5){alb=vec3(.96,.94,.88);spec=.4;gloss=44.;sss=.5;}
       else{alb=mix(vec3(.2,.19,.26),vec3(.9,.86,.96),fk);spec=.1;gloss=10.;sss=.6;emi=vec3(.26,.22,.34)*fk;}
+    }else if(aux>9.5){ // night six's husks: a sundial (10 stone, 11 its plate, 12 the gnomon), a well (13 stones, 14 water, 15 wood, 16 rope and bucket, 17 what is down it)
+      if(aux<10.5){alb=vec3(.66,.6,.52)*(.8+.3*fbm(q.xy*1.5+q.z));spec=.15;gloss=14.;}
+      else if(aux<11.5){float r=length(q.xz),an=atan(q.x,-q.z);alb=vec3(.92,.86,.72)*(.92+.08*vnoise(q.xz*3.));spec=.4;gloss=40.;
+        float tk=smoothstep(.1,.04,abs(fract(an/(2.*PI)*12.+.5)-.5)*r*.52)*smoothstep(1.1,1.25,r)*smoothstep(1.62,1.5,r);
+        alb=mix(alb,vec3(.15,.11,.09),tk*.9);alb=mix(alb,vec3(.15,.11,.09),smoothstep(.06,.02,abs(r-1.05))*.7);
+        if(abs(an)<.1&&r>1.1)alb=vec3(.82,.25,.15);}
+      else if(aux<12.5){alb=vec3(.85,.62,.24);spec=1.1;gloss=80.;}
+      else if(aux<13.5){float an=atan(q.z,q.x);vec2 st=vec2(an*5.,q.y*3.2);alb=vec3(.62,.58,.52)*(.7+.35*hash1(floor(st+vec2(0.,floor(q.y*3.2)*.5))));
+        alb*=.55+.45*smoothstep(.0,.12,min(abs(fract(st.x+.5*floor(st.y))-.5),abs(fract(st.y)-.5)));spec=.1;gloss=10.;}
+      else if(aux<14.5){alb=vec3(.03,.1,.13);spec=1.4;gloss=120.;emi=vec3(.02,.07,.08)*(.6+.4*sin(length(q.xz)*6.-uTime*2.));}
+      else if(aux<15.5){alb=mix(vec3(.3,.2,.12),vec3(.52,.36,.2),fbm(vec2(q.x*.6,q.y*6.)+q.z));spec=.15;gloss=12.;}
+      else if(aux<16.5){alb=vec3(.58,.46,.3);spec=.2;gloss=16.;}
+      else{alb=vec3(.95,.93,.88);spec=.6;gloss=60.;sss=.5;emi=vec3(.06,.1,.1);}
     }else{
       if(aux<.5){alb=vec3(.6,.55,.62)*(.85+.2*fbm(q.xy*2.));spec=.2;gloss=20.;}else if(aux>6.5){alb=vec3(.8,.83,.88)*(.9+.12*fbm(q.xy*2.));sss=.6;}else if(aux>5.5){alb=vec3(.95,.7,.2);spec=.9;gloss=60.;}else if(aux>1.5){alb=vec3(1.,.92,.7);emi=vec3(2.3,1.75,.8);}else{alb=vec3(.7,.2,.12);}
     }
@@ -936,6 +1134,21 @@ float propD(vec3 p,out float part){
     float inner=max(length(q.xz)-(r-.15),.42-q.y);
     d=max(outer,-inner)*.8;part=6.;
     if(uBake.z>.03){float w=max(length(q.xz)-(r-.16),max(q.y-(.4+uBake.z*3.7),.4-q.y))*.8;if(w<d){d=w;part=7.;}}
+  }else if(sel>6.5){ // the jar (night six): a glass jar with a brass lid; what it keeps is drawn behind its glass by the table
+    d=(sdCyl(p-vec3(0.,2.05,0.),1.75,1.35)-.28)*.9;part=19.;
+    d=smin(d,sdCyl(p-vec3(0.,4.15,0.),.22,1.12),.25);
+    float lid=sdCyl(p-vec3(0.,4.62,0.),.3,1.3)-.06;lid+=.03*smoothstep(.2,.8,sin(atan(p.z,p.x)*28.));
+    if(lid<d){d=lid;part=20.;}
+  }else if(sel>5.5){ // the clock (night six): an alarm clock on two feet, two bells on its head; Bent, it leans and its hands run backwards in red
+    vec3 q=p;if(uBake2.z>.5)q.xy*=rot(.2);q.yz*=rot(-.55);
+    vec3 c=q-vec3(0.,2.45,0.);
+    d=sdCyl(c.xzy,.55,1.9)-.15;part=15.;
+    float face=sdCyl((c-vec3(0.,0.,-.74)).xzy,.04,1.68);if(face<d){d=face;part=16.;}
+    float bl=1e9;for(int i=0;i<2;i++){float sg=i==0?-1.:1.;vec3 b=c-vec3(sg*1.15,1.95,0.);b.xy*=rot(sg*-.5);bl=min(bl,max(length(b)-.78,-b.y-.05));}
+    bl=min(bl,sdCap(c,vec3(0.,1.95,0.),vec3(0.,2.75,0.),.1,.1));bl=min(bl,length(c-vec3(0.,2.8,0.))-.22);
+    if(bl<d){d=bl;part=17.;}
+    float ft=min(sdCap(q,vec3(-1.1,.05,0.),vec3(-1.3,.9,0.),.18,.14),sdCap(q,vec3(1.1,.05,0.),vec3(1.3,.9,0.),.18,.14));
+    if(ft<d){d=ft;part=18.;}
   }else if(sel>4.5){ // the breath (night five): a round face with puffed cheeks on a small cloud, blowing three streaks of wind; Bent, both ways
     vec3 q=p;if(uBake2.z>.5)q.xy*=rot(.18);
     vec3 C=vec3(0.,2.45,0.),F=normalize(vec3(.75,0.,-.66)),S=vec3(F.z,0.,-F.x),Y=vec3(0.,1.,0.);
@@ -981,6 +1194,10 @@ float mapB(vec3 p){ // KIND is fixed when the program is built: each kind of pie
   d=fingerD(p,part);gKind=6.;gAux=part;gQ=p;
 #elif KIND==9
   vec3 pp=p/1.5;d=propD(pp,part)*1.5;gKind=9.;gAux=part;gQ=pp;
+#elif KIND==11
+  d=creditorD(p,.13,uBake.y,part);gKind=10.;gAux=part;gQ=p;
+#elif KIND==12
+  d=appetiteD(p,.2,uBake.y,0.,part);gKind=11.;gAux=part;gQ=p;gK=0.;
 #elif KIND==10
   d=weatherD(p,.13,uBake.y,uBake2.z,part);gKind=9.;gAux=part;gQ=p;gK=uBake2.z;
 #elif KIND==8
@@ -1008,6 +1225,7 @@ void bake(vec2 uv){
   matOf(kind,uPort.y,uPort.y,kind>4.5?fk:0.,uPort.z,aux,1.,q,n,-d*30.+vec3(0.,4.,0.),alb,emi,spec,gloss,sss);
   if(kind>.5&&kind<1.5&&aux>2.5&&aux<3.5)alb=mix(alb,vec3(.86,.78,.64),.75);   // on a dark board the stilts are pale wood
 #if KIND==9
+  if(aux>18.5&&aux<19.5){float fr=pow(1.-max(dot(n,-d),0.),1.6);a*=mix(.1,.9,fr);if(q.y<.35)a=max(a,.55);}   // the jar is glass: what it keeps shows through
   if(aux>5.5&&aux<6.5){bool wet=uBake.z>.03&&q.y<.4+uBake.z*3.7&&q.y>.3;float fr=pow(1.-max(dot(n,-d),0.),1.5);a*=wet?.92:q.y>4.42?.95:q.y<.42?.6:mix(.13,.9,fr);}   // glass: the table shows through it, except at its edges, its lip, its foot, and where water stands behind
 #endif
   // the room's light: a warm lamp over the player's left shoulder, the window's blue from the far side, the tabletop's bounce
@@ -1063,7 +1281,7 @@ void main(){
   {vec3 inv=1./rd,t0=(vec3(-28.4,0.,-.4)-ro)*inv,t1=(vec3(28.4,9.6,64.4)-ro)*inv;vec3 a=min(t0,t1),b=max(t0,t1);
     float tn=max(max(a.x,a.y),a.z),tf=min(min(b.x,b.y),b.z);if(tf>max(tn,0.)){tmin=min(tmin,max(tn,0.));tmax=max(tmax,tf);}}
   for(int i=0;i<24;i++){if(i>=uMovN)break;vec4 A=uMovA[i],B=uMovB[i],C=uMovC[i];float s=A.w,R,cy;
-    if(B.x<1.5){R=(C.z*.5+3.9)*s;cy=(C.z*.5+2.2)*s;}else if(B.x<2.5){R=9.9*s;cy=7.8*s;}else if(B.x<3.5){R=5.4*s;cy=4.6*s;}else if(B.x<4.5){R=3.9*s;cy=1.9*s;}else if(B.x<5.5){R=6.6*s;cy=6.8*s;}else if(B.x<6.5){R=52.;cy=47.;}else if(B.x<7.5){R=8.2*s;cy=7.*s;}else if(B.x<8.5){R=10.4*s;cy=.6*s;}else{R=9.6*s;cy=8.2*s;}
+    if(B.x<1.5){R=(C.z*.5+3.9)*s;cy=(C.z*.5+2.2)*s;}else if(B.x<2.5){R=9.9*s;cy=7.8*s;}else if(B.x<3.5){R=5.4*s;cy=4.6*s;}else if(B.x<4.5){R=3.9*s;cy=1.9*s;}else if(B.x<5.5){R=6.6*s;cy=6.8*s;}else if(B.x<6.5){R=52.;cy=47.;}else if(B.x<7.5){R=8.2*s;cy=7.*s;}else if(B.x<8.5){R=10.4*s;cy=.6*s;}else if(B.x<9.5){R=9.6*s;cy=8.2*s;}else if(B.x<10.5){R=7.*s;cy=5.9*s;}else{R=6.5*s;cy=5.2*s;}
     vec3 oc=ro-(A.xyz+vec3(0.,cy,0.));float b=dot(oc,rd),c=dot(oc,oc)-R*R,dsc=b*b-c;
     if(dsc>0.){float sq=sqrt(dsc);float ta=-b-sq,tb=-b+sq;if(tb>0.){tmin=min(tmin,max(ta,0.));tmax=max(tmax,tb);}}}
   float lim=min(tmax,tg),t=tmin;bool hit=false;float h=0.;
@@ -1090,6 +1308,7 @@ void main(){
     col+=SUNC*pow(max(dot(n,hv),0.),gloss)*spec*sh+sky(reflect(rd,n))*pow(1.-max(dot(n,-rd),0.),4.)*spec*.5;
     col+=alb*SUNC*sss*.2*pow(clamp(1.-abs(dot(n,rd)),0.,1.),2.)*sh;
     col+=emi;dist=t;
+    if(uClock.w>.01)col=clockWash(p,col);
   }else if(rd.y<0.){
     vec3 p=ro+rd*tg;vec3 n;
     vec3 alb=ground(p,tg,n);
@@ -1104,6 +1323,7 @@ void main(){
     col=mix(col,sky(reflect(rd,vec3(0.,1.,0.)))*.75+SUNC*.25*pow(max(dot(reflect(rd,vec3(0.,1.,0.)),SUN),0.),60.)*sh,gWet*.4);   // wet ground holds the sky
     for(int i=0;i<4;i++){vec4 r=uRing[i];if(r.z>0.&&r.z<1.){float rr=length(p.xz-r.xy);float ring=smoothstep(1.1,0.,abs(rr-(1.6+r.z*5.5)))*(1.-r.z);
       col=mix(col,r.w>.5?vec3(1.,.9,.7):vec3(1.,.55,.35),ring*.5);}}
+    if(uClock.w>.01)col=clockWash(p,col);
     dist=tg;
   }else{col=sky(rd);dist=1e5;
     {float hk=skyHand(uv);if(hk>.001){vec3 under=mix(vec3(.2,.12,.16),vec3(.012,.016,.045),uPhase.x);under=mix(under,vec3(.3,.2,.24),uPhase.y);

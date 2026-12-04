@@ -28,6 +28,12 @@ export const VISITORS = {
   // night five: brings its own wind; every WEATHER_EVERY ticks (a WEATHER_TELL tell first) it gusts from the cell in front of it
   // toward the house (wind.js); its husk is a weathervane that shows where the next visitor will enter
   'The Weather': { stack: ['Plant', 'Plant', 'Fish'], want: 'breath', speed: USHER, width: 1, kind: 'weather' },
+  // night six: walks backwards; everything within one cell of it ages a step as it passes (once per Thing); its husk is a sundial:
+  // what rests on its cell ages at double speed (eaters.js)
+  'The Creditor': { stack: ['Bone', 'Bone', 'Egg'], want: 'clock', speed: USHER, width: 1, kind: 'creditor' },
+  // night six: a mouth on legs; eats the resting Things on its path onto the top of its stack; on Salt it turns inside out, lays
+  // everything at once and the Salt folds back into Bone; its husk is a well: a Thing thrown in comes back next night (eaters.js)
+  'The Appetite': { stack: ['Tuber'], want: 'sack', speed: USHER, width: 1, kind: 'appetite' },
 };
 export const LAMP_NIGHT = 2; // the night the Lamp is given
 // M6a: the Finger (handoff 8: given at dusk of night three) and the Twins
@@ -48,6 +54,10 @@ export const GUST = 15;                             // a gust lives on its line 
 export const GLIDE = 4369;                          // what a gust moves (a Rolling Spud, a Flying Fish, a Tumbler, a Runaway Button, a seedling) travels two cells a second
 export const WHISTLE = 120;                         // The Whistling Finger: every visitor in its row stops and looks 4 s, once per gust
 export const WEATHER_EVERY = 300, WEATHER_TELL = 60; // The Weather gusts every 10 s on the plain, with a 2 s tell
+// Night six: the Clock and the Jar (handoff 8: given at dusk of night six), The Creditor and The Appetite
+export const CLOCK_NIGHT = 6, CLOCK_RECOVERY = 480; // the clock ages a row one Time step, then winds for 16 s (handoff 2)
+export const SORRY = 30;                            // a Bent clock says sorry for 1 s before it turns the row back
+export const SACK_EYES = 3;                         // a Bent sack: every third potato comes out with its eyes open (a Watcher)
 
 const stub = (name, ms) => ({ op: 'stub', name, ms });
 export const BECOME = {
@@ -103,15 +113,15 @@ export const BECOME = {
 export const STUBS = [];
 for (const f of FAMS) for (const c of Object.keys(BECOME[f])) if (BECOME[f][c].op === 'stub') STUBS.push(f + '/' + c + ': ' + BECOME[f][c].name + ' (' + BECOME[f][c].ms + ')');
 STUBS.push('Walker/Soil: Sitter when pinned by the finger (M6); built for a parked Walker (a guest that walked back)');
-STUBS.push('Traits Slick, Shadowed, Many, Loud, Glass: recorded and shown, no effect (M6); Hollow is built (M3)');
+STUBS.push('Traits Slick, Shadowed, Many, Loud, Glass: recorded and shown, no effect (M6), except that the Appetite cannot eat a Glass Thing (night six); Hollow is built (M3)');
 STUBS.push('Light rows not built in M4 (time ran out, in the brief\'s order): Plant The Long Wrist');
-STUBS.push('Nights 6 and 7 have no cast of their own (the Creditor and the Appetite, the Landlord): they play night five\'s schedule again (nights/index.js). Tools past the Breath are not given');
-STUBS.push('Tuber/Water: Potato\'s Breath hides resting Things from the Twins\' reach; later nights\' eaters (the Appetite) are not built');
+STUBS.push('Night 7 has no cast of its own (the Landlord): it plays night six\'s schedule again (nights/index.js). The clock and the jar are given at night six (night six); the chimney is not built');
+STUBS.push('Tuber/Water: Potato\'s Breath hides resting Things from the Twins\' reach and the Appetite\'s mouth (night six)');
 STUBS.push('The Bent finger (presses the cell and its mirror): not built, nothing in week one sits on the finger (the Thimble is in the pool)');
 STUBS.push('Dawn: permanent fixtures cannot be packed into tokens yet; Bent tools cannot be straightened in the sink');
 STUBS.push('Guest mischief of a Plant with legs (the flower box): not built, it walks back and rests. A Fish with legs drinks the glass from night four (M6b); before it, it walks back');
-STUBS.push('Bent tools: the Bent shelf, lamp, latch, glass and breath are built; straightening a Bent tool in the sink at dawn, and offering it first, are not');
+STUBS.push('Bent tools: the Bent shelf, lamp, latch, glass, breath, clock and sack are built; straightening a Bent tool in the sink at dawn, and offering it first, are not');
 STUBS.push('Guest settings Gentle and Rude: only Proper is built (one big rudeness a night)');
-STUBS.push('Generation footprints are built; the Breath is built (night five); Set Down, clock, jar, chimney: not built. The Upper Room (echoes) is built (M4); a lost night\'s attempt is not, so nothing is ever left out of the sky for it');
+STUBS.push('Generation footprints are built; the Breath is built (night five); the clock and the jar are built (night six); Set Down and the chimney: not built. The Upper Room (echoes) is built (M4); a lost night\'s attempt is not, so nothing is ever left out of the sky for it');
 STUBS.push('Parcels: a Thing with no free cell waits and is placed when a cell frees; tokens and arrivals past 64 Things wait for dusk (the parcel rule, during dusk). Visitors past 12 wait in S.visitorParcels and are dropped at the next night (no Thing is made for them, so nothing is lost; NOTES). The player does not unpack by hand yet');
 STUBS.push('Splits: Three Little Excuses (M6a), Fish in a Coat (M6b) and Forwarding Addresses (night five) are built; Many is not');

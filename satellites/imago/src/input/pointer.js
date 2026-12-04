@@ -5,8 +5,12 @@
 // glass throws at the square it rested on) and the same command path.
 import { tableCellF, snapCell, windowXY, tableXY, depthScale } from '../view/project.js';
 import { U } from '../sim/fixed.js';
-export const PUCK = 56, SLOP = 8, LAMP_COL = 1, FINGER_COL = 2, GLASS_COL = 3, BREATH_COL = 4; // M6a: the finger token in the tool row's column 2; M6b: the glass in column 3; night five: the breath in column 4
-const TOOL = (s) => s === 'lamp' || s === 'finger' || s === 'glass' || s === 'breath'; // a token, not a Thing: no roof, no puck Thing
+export const PUCK = 56, SLOP = 8, LAMP_COL = 1, FINGER_COL = 2, GLASS_COL = 3, BREATH_COL = 4, CLOCK_COL = 5, JAR_COL = 6; // M6a: the finger token in the tool row's column 2; M6b: the glass in column 3; night five: the breath in column 4
+const TOOL = (s) => s === 'lamp' || s === 'finger' || s === 'glass' || s === 'breath' || s === 'clock'; // a token, not a Thing: no roof, no puck Thing
+// night six: the clock in the tool row's column 5 and the jar in column 6 (handoff 2: sack, five tools, jar). A Bent shelf's eighth
+// slot hung in column 5 until then; from night six it hangs below the tool row, at the left of the bottom strip under the sack (NOTES).
+export const eighthInStrip = (S) => S.night >= 6;
+const inTool = (L, x, y, col) => y >= L.toolY && y < L.toolY + L.tray && Math.floor(x / L.cw) === col;
 export const LIFT_WIN = 120, LIFT_REST = 12, LIFT_BACK = 80, CHANGE_WIN = 150, HOLD_MS = 8000;
 
 // The lift rule (part 1), pure so node can prove it. `hist`: the aim points {t, x, y, cell, roof} in order, the last one at the
@@ -75,9 +79,12 @@ export function attachPointer(canvas, api) {
     if (S.night >= 3 && y >= L.toolY && y < L.toolY + L.tray && Math.floor(x / L.cw) === FINGER_COL) return 'finger';
     if (S.night >= 4 && y >= L.toolY && y < L.toolY + L.tray && Math.floor(x / L.cw) === GLASS_COL) return 'glass';
     if (S.night >= 5 && y >= L.toolY && y < L.toolY + L.tray && Math.floor(x / L.cw) === BREATH_COL) return 'breath';
+    if (S.night >= 6 && inTool(L, x, y, CLOCK_COL)) return 'clock';
+    if (S.night >= 6 && inTool(L, x, y, JAR_COL)) return 'jar'; // full or empty: an empty jar only shows its panel
+    if (S.shelf.length > 7 && eighthInStrip(S) && y >= L.footY - 2 && Math.floor(x / L.cw) === 0) return S.shelf[7] ? 7 : null;
     if (y >= L.shelfY && y < L.shelfY + L.tray) { const i = Math.floor(x / L.cw); if (i >= 0 && i < 7 && S.shelf[i]) return i; }
     // a Bent shelf's eighth slot hangs in the tool row's column 5
-    if (S.shelf.length > 7 && y >= L.toolY && y < L.toolY + L.tray && Math.floor(x / L.cw) === 5 && S.shelf[7]) return 7;
+    if (S.shelf.length > 7 && !eighthInStrip(S) && y >= L.toolY && y < L.toolY + L.tray && Math.floor(x / L.cw) === 5 && S.shelf[7]) return 7;
     return null;
   }
   // what is in hand, as a command's `from` (a shelf Thing's slot today), or null if it has gone (taken by a guest, thrown)
@@ -85,12 +92,13 @@ export function attachPointer(canvas, api) {
     const h = D.held;
     if (h === null) return null;
     if (h === 'sack' || TOOL(h)) return h;
+    if (h === 'jar') return S.jar ? 'jar' : null; // night six: the kept Thing, until it is thrown
     const i = S.shelf.indexOf(h.id);
     return i >= 0 ? i : null;
   }
   function putBack(why) { if (D.held === null) return; D.held = null; api.putBack && api.putBack(why); }
   function take(src, S, t) {
-    D.held = src === 'sack' || TOOL(src) ? src : { id: S.shelf[src] };
+    D.held = src === 'sack' || src === 'jar' || TOOL(src) ? src : { id: S.shelf[src] };
     D.heldAt = t;
     api.inHand && api.inHand();
   }
@@ -108,10 +116,13 @@ export function attachPointer(canvas, api) {
     D.hist.push({ t, x, y, cell: D.cell, roof: D.roof });
     if (D.hist.length > 64) D.hist.splice(0, D.hist.length - 64);
     if (D.from === 'breath') D.dir = gustDirOf(D.hist, D.cell); // night five: the way the finger is moving
+    // night six: a shelf Thing carried onto the jar (the finger itself over the jar's square) goes into the jar on release
+    D.toJar = typeof D.from === 'number' && D.way === 'drag' && inTool(L, x, y, JAR_COL) && api.state().night >= 6 && !api.state().jar;
+    if (D.toJar) { D.cell = -1; D.roof = false; D.hist[D.hist.length - 1].cell = -1; D.hist[D.hist.length - 1].roof = false; }
   }
   function startAim(L, S, from, way, x, y, t) {
     D.active = true; D.from = from; D.way = way; D.cell = -1; D.roof = false; D.hist = []; D.aimT0 = t; D.dir = 0;
-    D.thing = from === 'sack' || TOOL(from) ? null : S.things[S.shelf[from]];
+    D.thing = from === 'sack' || TOOL(from) ? null : from === 'jar' ? S.things[S.jar] : S.things[S.shelf[from]];
     api.setDragging(true);
     aim(L, x, y, t);
   }
@@ -139,7 +150,7 @@ export function attachPointer(canvas, api) {
     if (!D.active) {
       if (Math.hypot(x - D.down.x, y - D.down.y) < SLOP) return;
       const src = sourceAt(L, S, D.down.x, D.down.y);
-      if (src === null) return;
+      if (src === null || (src === 'jar' && !S.jar)) return; // an empty jar has nothing to carry
       if (api.panelOpen()) api.closePanel();
       // a drag from a source puts back whatever was in hand and carries this one instead (not counted as put back when it is
       // the same source: that is the same intent, carried another way)
@@ -164,8 +175,10 @@ export function attachPointer(canvas, api) {
       const changed = changedAtEnd(D.hist);
       D.lastLift = pick && { rested: pick.rested, travel: Math.round(pick.travel * 10) / 10, last: D.hist[D.hist.length - 1].cell, chosen: pick.cell, way: D.way };
       let cmd = null;
-      if (!cancelled && pick) {
-        if (D.from === 'lamp') { if (pick.cell >= 0) cmd = { k: 'lamp', cell: pick.cell }; }
+      if (!cancelled && D.toJar) cmd = { k: 'jar', from: D.from }; // night six
+      else if (!cancelled && pick) {
+        if (D.from === 'clock') { if (pick.cell >= 0) cmd = { k: 'clock', row: Math.trunc(pick.cell / 7) }; } // night six: the row of the square
+        else if (D.from === 'lamp') { if (pick.cell >= 0) cmd = { k: 'lamp', cell: pick.cell }; }
         else if (D.from === 'finger') { if (pick.cell >= 0) cmd = { k: 'press', cell: pick.cell }; }
         else if (D.from === 'glass') { if (pick.cell >= 0) cmd = { k: 'pour', cell: pick.cell }; } // M6b: put back after a pour
         else if (D.from === 'breath') { if (pick.cell >= 0) cmd = { k: 'gust', cell: pick.cell, dir: gustDirOf(D.hist, pick.cell) }; } // night five: put back after a gust
@@ -184,7 +197,7 @@ export function attachPointer(canvas, api) {
       D.heldAt = e.timeStamp;
       D.active = false; api.setDragging(false);
     } else if (!cancelled && Math.hypot(x - D.down.x, y - D.down.y) < SLOP && !(api.paused && api.paused())) tap(L, S, x, y, e.timeStamp);
-    D.down = null; D.from = null; D.thing = null; D.cell = -1; D.roof = false; D.way = null; D.hist = [];
+    D.down = null; D.from = null; D.thing = null; D.cell = -1; D.roof = false; D.way = null; D.hist = []; D.toJar = false;
   }
   canvas.addEventListener('pointerup', (e) => end(e, false));
   canvas.addEventListener('pointercancel', (e) => end(e, true));
@@ -193,6 +206,9 @@ export function attachPointer(canvas, api) {
     const src = sourceAt(L, S, x, y);
     // a Spare Room's tell is running: a tap on a shelf Thing changes its mind, before anything else
     if (src !== null && src !== 'sack' && !TOOL(src) && api.command({ k: 'point', slot: src })) return;
+    // night six: a shelf Thing in hand, a tap on the empty jar: it goes in
+    if (src === 'jar' && typeof D.held === 'object' && D.held !== null && !S.jar && S.night >= 6) { const from = heldFrom(S); putBack('gone'); if (from !== null && api.command({ k: 'jar', from })) return; }
+    if (src === 'jar' && !S.jar) { if (D.held !== null) putBack('elsewhere'); else if (api.panelOpen()) { api.closePanel(); return; } inspectSource(S, src); return; }
     if (D.held !== null) {
       const same = src !== null && (src === D.held || (typeof src === 'number' && D.held.id === S.shelf[src]));
       if (same) { putBack('again'); inspectSource(S, src); return; } // tap again: its panel, and it goes back
@@ -218,6 +234,8 @@ export function attachPointer(canvas, api) {
     else if (src === 'finger') api.inspect({ finger: true });
     else if (src === 'glass') api.inspect({ glass: true });
     else if (src === 'breath') api.inspect({ breath: true });
+    else if (src === 'clock') api.inspect({ clock: true });
+    else if (src === 'jar') api.inspect({ jar: true });
     else api.inspect({ thing: S.shelf[src] });
   }
   // called each frame: anything in hand goes back by itself after HOLD_MS with no touch, or when it has gone from the shelf
