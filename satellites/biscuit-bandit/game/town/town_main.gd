@@ -282,6 +282,8 @@ func _process(dt: float) -> void:
 ## time to be built (the arch is long enough at a sprint).
 var gap_cap := true
 var squeeze := 0.0
+var squeeze_base := Vector3.ONE
+var squeeze_body := 0
 var pace_held := 0               # physics frames a sprint was held to a trot because the section ahead was not ready
 func _funnel_pace() -> void:
 	var fa := data.funnel_at(dog.global_position)
@@ -299,10 +301,16 @@ func _funnel_pace() -> void:
 		var cap := 0.5 if under else 0.9
 		if dog.move_input.length() > cap:
 			dog.move_input = dog.move_input.normalized() * cap
-	# she squashes down to get under the boards (the body is scaled from outside, never edited)
+	# she squashes down to get under the boards (the body is scaled from outside, never edited;
+	# whatever scale the body had of its own is kept and given back)
+	var was := squeeze
 	squeeze = move_toward(squeeze, 1.0 if under else 0.0, get_physics_process_delta_time() * 5.0)
-	if dog.body and (squeeze > 0.0 or dog.body.scale != Vector3.ONE):
-		dog.body.scale = Vector3(1.0 + 0.08 * squeeze, 1.0 - 0.22 * squeeze, 1.0 + 0.06 * squeeze)
+	if dog.body == null or (was == 0.0 and squeeze == 0.0):
+		return
+	if was == 0.0 or squeeze_body != dog.body.get_instance_id():
+		squeeze_body = dog.body.get_instance_id()
+		squeeze_base = dog.body.scale
+	dog.body.scale = squeeze_base * Vector3(1.0 + 0.08 * squeeze, 1.0 - 0.22 * squeeze, 1.0 + 0.06 * squeeze)
 
 # ---------------------------------------------------------------- the book, per part of town
 func _part_stamp(id: String, part: String) -> void:
