@@ -194,9 +194,13 @@ func case_small_things() -> void:
 
 func _run() -> void:
 	var cases := ["boot", "cat_run", "cat_bark", "cat_sit", "full_turn1", "seen", "shoo", "turn2", "turn3_small",
-		"turn3_big", "turn2_time", "cat_levels", "door_pat", "intro", "keep", "stuck_cat", "stuck_room", "refill", "kind_acts", "hello_play", "small_things"]
+		"turn3_big", "turn2_time", "cat_levels", "door_pat", "intro", "keep", "stuck_cat", "stuck_room", "refill", "kind_acts", "hello_play", "small_things", "answers_each", "answers_10min"]
+	# the long ones (minutes of game time) run only when named: node test/story-rules.mjs answers_10min
+	var LONG := ["answers_10min"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
+			continue
+		if only.size() == 0 and LONG.has(c):
 			continue
 		await fresh()
 		await call("case_" + c)
@@ -726,3 +730,214 @@ func case_intro() -> void:
 	await wait(2)
 	var back2: bool = s.get_viewport().get_camera_3d() == s.cam
 	ok("intro", on and back1 and back2, {"on": on, "ends_by_itself": back1, "key_skips": back2, "seconds": snappedf(it2.length() if is_instance_valid(it2) else 0.0, 0.1)})
+
+# ---------------------------------------------------------------- third pass: small things worth doing twice
+## Each of the ten small things, done three times: three DIFFERENT answers in turn; then a
+## fourth time that comes round again; her line when she watches, the cat's when only it
+## does, nobody's when neither; and the marks that stay.
+func _id(T: StoryThings, k := "") -> String:
+	return (T.said.get(k, T.last_key) as String).split(":")[1]
+
+func case_answers_each() -> void:
+	var T: StoryThings = s.things
+	var got := {}
+	var log := {}
+	var cat_spot: Vector3 = s.cat.p
+	# the things done at a spot: the dog put there, the real verb
+	var at := {"dig": [Vector3(3.45, 0.02, -6.0), func(): T._dig()],
+		"drink": [Vector3(-2.45, 0.02, -3.5), func(): T._drink()],
+		"bell": [Vector3(-1.86, 0.02, 1.95), func(): T._ring()],
+		"bath": [Vector3(-3.95, 0.02, -1.1), func(): T._bath()],
+		"hose": [Vector3(3.2, 0.02, -6.9), func(): T._hose()]}
+	s.lady.table_t = 4.0                       # she looks down at her plate: the cat answers
+	for k in at:
+		got[k] = []
+		for i in 4:
+			dbg({"dog": [at[k][0].x, at[k][0].y, at[k][0].z], "yaw": 0.0})
+			await wait(4)
+			if k == "drink":
+				dbg({"dog": [T.can_at.x + 0.7, 0.02, T.can_at.z], "yaw": 0.0})
+				await wait(2)
+			(at[k][1] as Callable).call()
+			got[k].append(_id(T, k))
+			await wait(260)                    # the can stands up again, the swing dies
+	# the town's birds and line, answered (their own fire is the kit's)
+	for k in ["birds", "line"]:
+		got[k] = []
+		for i in 4:
+			if k == "birds":
+				T.birds_up({"pos": StoryThings.BATH})
+			else:
+				T.line_pulled({"pos": Vector3(-1.6, 0.0, -11.35)})
+			got[k].append(_id(T, k))
+			await wait(30)
+	# carried things: slippers (to the mat, then away), the wool, the lost glove/hat/trowel
+	got["slipper"] = []
+	for i in 3:
+		var sl: StoryCarry = s.slippers[i % 2]
+		var to: Vector3 = StoryThings.MAT + Vector3(0, -0.12, 0.3) if i == 0 else Vector3(1.0 + i, 0.02, -1.0)
+		dbg({"dog": [to.x, 0.02, to.z], "yaw": 0.0})
+		await wait(3)
+		s.dog.grab(sl)
+		await wait(10)
+		s.dog.drop()
+		await wait(20)
+		got["slipper"].append(_id(T, "slipper"))
+	got["wool"] = []
+	for i in 3:
+		dbg({"dog": [-3.2, 0.02, -1.0], "yaw": 0.0})
+		await wait(3)
+		s.dog.grab(s.wool)
+		await steer_to(Vector3(-1.5, 0, 0.5), 200)
+		got["wool"].append(_id(T, "wool"))
+		s.dog.drop()
+		await wait(10)
+	got["lost"] = []
+	for i in 3:
+		var it: StoryCarry = s.lost[s.lost_i]
+		if it.state != "home":
+			it.return_home()
+		dbg({"dog": [CornerWorld.BASKET.x + 0.6, 0.02, CornerWorld.BASKET.z + 0.4], "yaw": 0.0})
+		await wait(3)
+		s.dog.grab(it)
+		await wait(5)
+		s.dog.drop()
+		await wait(10)
+		got["lost"].append(_id(T, "lost"))
+	# three different answers in turn for every thing; the fourth comes round to the first
+	var three := true
+	for k in got:
+		var g: Array = got[k]
+		if g.size() < 3 or g[0] == g[1] or g[1] == g[2] or g[0] == g[2]:
+			three = false
+		if g.size() >= 4 and g[3] != g[0]:
+			three = false
+	# who answers: the lady looking out, the cat on its wall, nobody
+	dbg({"dog": [3.45, 0.02, -6.0], "yaw": 0.0})
+	await wait(4)
+	s.lady.table_t = 9.4
+	T._dig()
+	log["who_lady"] = (T.said["dig"] as String).split(":")[2]
+	await wait(5)
+	s.lady.table_t = 4.0
+	T._dig()
+	log["who_cat"] = (T.said["dig"] as String).split(":")[2]
+	s.cat.pose_at(Vector3(9.0, 0.0, -4.0), "follow")
+	await wait(5)
+	T._dig()
+	log["who_none"] = (T.said["dig"] as String).split(":")[2]
+	var sn := T.snapshot()
+	log["marks"] = {"holes": sn["holes"], "prints": sn["prints"], "trail": sn["trail"], "crook": sn["crook"], "feathers": sn["feathers"],
+		"sock": sn["sock"], "hose": sn["hose"], "hat": sn["hat"], "boot": T.boot != null, "pegs": T.pegs != null, "trowel": T.trowel != null}
+	log["got"] = got
+	log["repeats"] = T.repeats
+	var m: Dictionary = log["marks"]
+	ok("answers_each", three and T.repeats == 0 and log["who_lady"] == "lady" and log["who_cat"] == "cat" and log["who_none"] == ""
+		and m["holes"] == 3 and m["prints"] > 4 and m["trail"] > 3 and m["crook"] > 0.3 and m["feathers"] >= 1 and m["sock"]
+		and m["hose"] > 1.0 and m["hat"] and m["boot"] and m["pegs"] and m["trowel"], log)
+
+## TEN MINUTES of a dog driven with the stick doing only small things, in a shuffled order and
+## often the same thing twice running: never the same answer twice in a row.
+func case_answers_10min() -> void:
+	var T: StoryThings = s.things
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 105
+	var f0 := Engine.get_physics_frames()
+	var done := {}
+	var stuck := 0
+	var prev := ""
+	var bag: Array = []
+	var twice := 0
+	while Engine.get_physics_frames() - f0 < 36000:
+		if bag.is_empty():
+			bag = ["dig", "drink", "bell", "bath", "hose", "birds", "slipper", "wool", "lost"]
+			for i in range(bag.size() - 1, 0, -1):
+				var j := rng.randi_range(0, i)
+				var t = bag[i]
+				bag[i] = bag[j]
+				bag[j] = t
+		var k: String = prev if prev != "" and rng.randf() < 0.35 and twice == 0 else bag.pop_back()
+		twice = 1 if k == prev else 0
+		prev = k
+		var n0 := T.answer_log.size()
+		if not await _do_thing(k):
+			stuck += 1
+		if T.answer_log.size() > n0:
+			done[k] = int(done.get(k, 0)) + 1
+		await wait(rng.randi_range(60, 200))
+	ok("answers_10min", T.repeats == 0 and T.answer_log.size() >= 60 and done.size() >= 8,
+		{"answers": T.answer_log.size(), "repeats": T.repeats, "per_thing": done, "stuck": stuck,
+		"game_s": snappedf((Engine.get_physics_frames() - f0) / 60.0, 0.1), "last": T.answer_log.slice(T.answer_log.size() - 6)})
+
+## Go to a small thing with the stick and do it. False if the dog could not get there
+## (she is then put there, so the ten minutes go on).
+func _go(p: Vector3, via := []) -> bool:
+	var ok_ := true
+	for q in via:
+		if not await steer_to(q, 360, false, 0.35):
+			ok_ = false
+			break
+	if ok_ and not await steer_to(p, 360, false, 0.2):
+		ok_ = false
+	if not ok_:
+		dbg({"dog": [p.x, 0.02, p.z]})
+		await wait(3)
+	return ok_
+
+func _passage(p: Vector3) -> Array:
+	# into the passage by its mouth when she is out on the lawn, out again the same way
+	return [Vector3(3.3, 0, -3.2)] if (dpos().z > -4.2) != (p.z > -4.2) else []
+
+func _do_thing(k: String) -> bool:
+	var T: StoryThings = s.things
+	var r := true
+	match k:
+		"dig":
+			r = await _go(Vector3(3.45, 0, -6.0), _passage(Vector3(0, 0, -6)))
+			await face(Vector3(1, 0, 0))
+			s._grab()
+		"hose":
+			r = await _go(Vector3(3.25, 0, -6.95), _passage(Vector3(0, 0, -6)))
+			await face(Vector3(0.3, 0, -0.7))
+			s._grab()
+		"drink":
+			r = await _go(T.can_at + Vector3(0.75, 0, 0), _passage(Vector3(0, 0, 0)))
+			await face(Vector3(-1, 0, 0))
+			s._grab()
+		"bell":
+			r = await _go(Vector3(-1.86, 0, 1.95), _passage(Vector3(0, 0, 0)))
+			await face(Vector3(0, 0, 1))
+			s._grab()
+		"bath":
+			r = await _go(Vector3(-3.9, 0, -1.1), _passage(Vector3(0, 0, 0)))
+			await face(Vector3(-1, 0, 0))
+			s._grab()
+		"birds":
+			r = await _go(Vector3(-3.4, 0, -0.2), _passage(Vector3(0, 0, 0)))
+			s.dog.bark_cd = 0.0
+			s.dog.bark()
+		"slipper":
+			var sl: StoryCarry = s.slippers[0] if s.slippers[0].pos().distance_to(dpos()) < s.slippers[1].pos().distance_to(dpos()) else s.slippers[1]
+			r = await _go(sl.pos() + (dpos() - sl.pos()).normalized() * 0.55, _passage(Vector3(0, 0, 0)))
+			s.dog.grab(sl)
+			await wait(5)
+			var to: Vector3 = StoryThings.MAT + Vector3(0, 0, 0.45) if s.things.n.get("slipper", 0) % 2 == 0 else Vector3(-2.5 + randf() * 5.0, 0, -0.5 + randf())
+			await steer_to(to, 300)
+			s.dog.drop()
+		"wool":
+			r = await _go(s.wool.pos() + (dpos() - s.wool.pos()).normalized() * 0.5, _passage(Vector3(0, 0, 0)))
+			s.dog.grab(s.wool)
+			await wait(5)
+			await steer_to(CornerWorld.BASKET + Vector3(0.5, 0, 0.6), 400)
+			s.dog.drop()
+		"lost":
+			var it: StoryCarry = s.lost[s.lost_i]
+			if it.state != "home" and it.state != "dropped":
+				return true                    # the next lost thing has not turned up yet
+			r = await _go(it.pos() + (dpos() - it.pos()).normalized() * 0.5, _passage(Vector3(0, 0, 0)))
+			s.dog.grab(it)
+			await wait(5)
+			await steer_to(CornerWorld.BASKET + Vector3(0.5, 0, 0.6), 400)
+			s.dog.drop()
+	await wait(10)
+	return r

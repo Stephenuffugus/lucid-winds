@@ -275,8 +275,7 @@ func _cottage() -> void:
 	# the front step, the mat, her slippers, the boot scraper, the milk
 	g.box(STEP_SIZE, Vector3(STEP.x, STEP.y * 0.5, STEP.z), C_STONE)
 	g.box(Vector3(0.7, 0.012, 0.36), Vector3(STEP.x, STEP.y + 0.006, STEP.z + 0.04), Color(0.55, 0.42, 0.26), false)
-	for sx in [-0.09, 0.09]:
-		g.sphere(0.06, Vector3(STEP.x + 0.42 + sx, STEP.y + 0.03, STEP.z - 0.1), Color(0.78, 0.35, 0.45), Vector3(0.75, 0.45, 1.6), 6, 3)
+	# (her slippers are things a dog can carry now: story_main puts them under her bench)
 	g.box(Vector3(0.3, 0.16, 0.05), Vector3(-2.05, 0.08, -3.85), C_METAL, false)
 	g.cyl(0.035, 0.2, Vector3(-0.66, STEP.y + 0.1, STEP.z - 0.16), C_CREAM, 0.03, 6)
 

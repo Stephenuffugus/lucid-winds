@@ -41,6 +41,10 @@ var rounds := 0
 var catching := false
 var intro: StoryIntro = null
 var glove: StoryCarry
+var slippers: Array[StoryCarry] = []
+var lost: Array = []                    # glove, hat, trowel: one at a time inside her gate
+var lost_i := 0
+var lost_t := -1.0
 var things: StoryThings
 var birds: StreetReactor
 var line: StreetReactor
@@ -153,12 +157,26 @@ func _small_things() -> void:
 	add_child(birds)
 	add_reactor(birds)
 	birds.fired.connect(func(ev: Dictionary): cat.notice(ev["pos"], "birds"))
+	birds.fired.connect(things.birds_up)
 	line = preload("res://street/r_line.gd").new()
 	line.place(Vector3(-1.6, 0.0, -11.35), PI * 0.5, 3)
 	line.name = "line"
 	line.setup(self, "line")
 	add_child(line)
 	add_reactor(line)
+	line.fired.connect(things.line_pulled)
+	# her slippers under the bench (the book's #15): carried to her mat, or anywhere else
+	for k in 2:
+		slippers.append(_spawn_story("slipper", Transform3D(Basis(Vector3.UP, 0.2 + k * 0.5), StoryThings.SLIPPERS + Vector3(k * 0.2, 0, k * 0.08))))
+	# the lost things, one at a time inside her gate: the glove, then her sun hat, then her trowel
+	lost = [glove, _spawn_story("hat", Transform3D(Basis(Vector3.UP, 0.3), GLOVE_AT + Vector3(0, 0.01, 0))),
+		_spawn_story("trowel", Transform3D(Basis(Vector3.UP, 1.1), GLOVE_AT))]
+	lost[1].take_away()
+	lost[2].take_away()
+
+## Where her head is on her figure (a sun hat sits on it).
+func lady_head_h() -> float:
+	return 1.62
 
 ## Her own warm light: her figure's material with a soft warm emission, as if lit by her lamp.
 func _lady_glow() -> void:
@@ -346,6 +364,10 @@ func _story_tick(dt: float) -> void:
 	corner.aim_gap(dog.global_position)
 	# the plate cannot be taken while she is in her room
 	lunch.grab_enabled = not lady.in_room() and lunch.state == "home" or lunch.state == "dropped"
+	if lost_t >= 0.0:
+		lost_t -= dt
+		if lost_t < 0.0:
+			lost[lost_i].return_home()
 	if lunch_back_t >= 0.0:
 		lunch_back_t -= dt
 		if lunch_back_t < 0.0:
@@ -691,6 +713,8 @@ func cat_ate_fish(f: StreetCarry) -> void:
 func _on_grabbed(it: Item) -> void:
 	if it == treat and treat != null:
 		_eat(treat)
+	elif it == wool:
+		things.wool_taken(wool.pos())
 
 func _on_dropped(it: Item, _delivered: bool) -> void:
 	if catching:
@@ -699,14 +723,19 @@ func _on_dropped(it: Item, _delivered: bool) -> void:
 		var p := lunch.pos()
 		if not corner.in_her_ground(p) and not corner.in_room(p) and not corner.on_sill(p):
 			_eat(lunch)
-	elif it == glove:
-		var gp := glove.pos()
+	elif it is StoryCarry and lost.has(it) and it == lost[lost_i]:
+		var gp := (it as StoryCarry).pos()
 		if gp.distance_to(CornerWorld.BASKET) < 1.2 or gp.distance_to(CornerWorld.STEP) < 1.0 or gp.distance_to(lady.global_position) < 2.0:
-			glove.take_away()
-			lady.say("My glove! Thank you, dear", 2.0)
+			(it as StoryCarry).take_away()
+			things.lost_returned((it as StoryCarry).street_kind, gp)
 			lady.lines["thanks"] += 1
-			_stamp("glove", "")
+			if it == glove:
+				_stamp("glove", "")
 			raise("old_lady", "glove")
+			lost_i = (lost_i + 1) % lost.size()
+			lost_t = 25.0                      # the next one turns up inside her gate a little later
+	elif it is StoryCarry and (it as StoryCarry).street_kind == "slipper":
+		things.slipper_dropped((it as StoryCarry).pos())
 	elif it == wool:
 		var p := wool.pos()
 		if p.distance_to(CornerWorld.BASKET) < 1.2 or p.distance_to(lady.global_position) < 2.0:
@@ -773,7 +802,8 @@ func state() -> Dictionary:
 		"zone": corner.room_of(dog.global_position), "flags": round_flags, "events": story_events.slice(maxi(0, story_events.size() - 12)),
 		"panel": {"line": ui.mission_line, "residents": ui.residents}, "frames": Engine.get_physics_frames(),
 		"shoos": shoos, "hop_queue": hop_queue.size(), "cam": cam.snapshot(),
-		"intro": intro != null and is_instance_valid(intro) and not intro.done, "glances": glances, "glance_on": glance_cam != null}
+		"intro": intro != null and is_instance_valid(intro) and not intro.done, "glances": glances, "glance_on": glance_cam != null,
+		"things": things.snapshot()}
 
 func _debug(a) -> Variant:
 	if not (test_mode or DisplayServer.get_name() == "headless"):
@@ -899,6 +929,10 @@ func _debug(a) -> Variant:
 			"dig": things._dig()
 			"drink": things._drink()
 			"bell": things._ring()
+			"bath": things._bath()
+			"hose": things._hose()
+			"birds": things.birds_up({"pos": StoryThings.BATH})
+			"line": things.line_pulled({"pos": Vector3(-1.6, 0.0, -11.35)})
 	if d.has("birds"):
 		birds.on_bark(Vector3(-4.6, 0.0, -0.55), 9.0)
 	if d.has("look_out"):

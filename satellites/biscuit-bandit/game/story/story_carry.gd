@@ -14,6 +14,9 @@ func _box_size() -> Vector3:
 		"wool": return Vector3(0.13, 0.13, 0.13)
 		"carrot": return Vector3(0.24, 0.07, 0.07)
 		"glove": return Vector3(0.2, 0.05, 0.12)
+		"slipper": return Vector3(0.11, 0.07, 0.24)
+		"hat": return Vector3(0.36, 0.08, 0.36)
+		"trowel": return Vector3(0.06, 0.04, 0.28)
 	return super()
 
 func _shape(g: StreetGeo, k: String, r: float, bs: Vector3) -> void:
@@ -46,6 +49,20 @@ func _shape(g: StreetGeo, k: String, r: float, bs: Vector3) -> void:
 				g.box(Vector3(0.02, 0.026, 0.07), Vector3(-0.036 + f * 0.024, 0, -0.08), gc, false)
 			g.box(Vector3(0.025, 0.026, 0.06), Vector3(0.065, 0, -0.02), gc, false, Basis(Vector3.UP, -0.6))
 			g.box(Vector3(0.11, 0.035, 0.05), Vector3(0, 0, 0.07), Color(0.95, 0.9, 0.8), false)
+		"slipper":
+			# a pink felt slipper with a pom-pom
+			g.sphere(0.06, Vector3(0, 0, 0), Color(0.82, 0.38, 0.5), Vector3(0.9, 0.55, 2.0), 7, 3)
+			g.box(Vector3(0.1, 0.012, 0.22), Vector3(0, -0.025, 0), Color(0.45, 0.3, 0.25), false)
+			g.sphere(0.03, Vector3(0, 0.035, -0.06), Color(0.98, 0.92, 0.95), Vector3.ONE, 5, 3)
+		"hat":
+			# her straw sun hat with a ribbon
+			g.cyl(0.18, 0.012, Vector3.ZERO, Color(0.92, 0.82, 0.5), -1.0, 14)
+			g.cyl(0.1, 0.08, Vector3(0, 0.04, 0), Color(0.92, 0.82, 0.5), 0.09, 12)
+			g.cyl(0.102, 0.025, Vector3(0, 0.015, 0), Color(0.85, 0.35, 0.45), -1.0, 12)
+		"trowel":
+			# a garden trowel: a wooden handle, a steel blade (blunt, rounded)
+			g.cyl(0.018, 0.12, Vector3(0, 0, 0.08), Color(0.55, 0.32, 0.15), -1.0, 6, "build", Basis(Vector3.RIGHT, PI * 0.5))
+			g.sphere(0.045, Vector3(0, 0, -0.06), Color(0.72, 0.74, 0.78), Vector3(0.9, 0.25, 1.6), 6, 3)
 		_:
 			super(g, k, r, bs)
 
