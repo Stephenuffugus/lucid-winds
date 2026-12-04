@@ -15,19 +15,19 @@ extends Node3D
 ##
 ## | part              | colour (sRGB)        | size                         |
 ## |-------------------|----------------------|------------------------------|
-## | coat (ginger)     | 0.76 0.44 0.21       | torso r 0.115, length 0.56   |
-## | saddle (wiry back)| 0.58 0.31 0.14       | over the back, rough tufts   |
-## | chest, muzzle     | 0.92 0.76 0.56       | bib, snout, paws             |
-## | dark ear (left)   | 0.30 0.17 0.10       | 0.16 long, two segments      |
+## | coat (ginger)     | 0.72 0.46 0.26       | torso r 0.115, length 0.56   |
+## | saddle (wiry back)| 0.55 0.33 0.18       | over the back, rough tufts   |
+## | chest, muzzle     | 0.93 0.80 0.62       | bib, snout, paws             |
+## | dark ear (left)   | 0.30 0.17 0.10       | 0.17 long, two round flaps   |
 ## | ear inside        | 0.86 0.56 0.52       | shows when an ear flips      |
 ## | eyes              | iris 0.36 0.20 0.10  | r 0.026 (big), white glint   |
 ## | nose              | 0.08 0.06 0.06       | r 0.03                       |
 ## | legs              | coat, pale paws      | upper 0.17, lower 0.16, slim |
-## | tail              | coat, pale tuft      | 5 joints + tuft, 0.46 long   |
+## | tail              | coat, pale tuft      | 5 joints + tuft, 0.34 long   |
 
-const C_COAT := Color(0.76, 0.44, 0.21)
-const C_SADDLE := Color(0.58, 0.31, 0.14)
-const C_WHITE := Color(0.92, 0.76, 0.56)
+const C_COAT := Color(0.72, 0.46, 0.26)
+const C_SADDLE := Color(0.55, 0.33, 0.18)
+const C_WHITE := Color(0.93, 0.80, 0.62)
 const C_EAR_DARK := Color(0.30, 0.17, 0.10)
 const C_EAR_IN := Color(0.86, 0.56, 0.52)
 const C_IRIS := Color(0.36, 0.20, 0.10)
@@ -116,7 +116,7 @@ func _add(bone: String, m: PrimitiveMesh, local: Transform3D, col: Color) -> voi
 	for k in ix:
 		_I.append(base + k)
 
-func _sph(bone: String, r: float, pos: Vector3, col: Color, scl := Vector3.ONE, seg := 10, rings := 6) -> void:
+func _sph(bone: String, r: float, pos: Vector3, col: Color, scl := Vector3.ONE, seg := 8, rings := 5) -> void:
 	var s := SphereMesh.new()
 	s.radius = r
 	s.height = r * 2.0
@@ -152,15 +152,15 @@ func _ready() -> void:
 		_bone("eye_" + s[0], "head", Vector3(sx * 0.046, 0.028, -0.072))
 		_bone("pupil_" + s[0], "eye_" + s[0], Vector3.ZERO)
 		_bone("brow_" + s[0], "head", Vector3(sx * 0.045, 0.062, -0.07))
-		_bone("ear_" + s[0] + "1", "head", Vector3(sx * 0.072, 0.07, 0.015))
-		_bone("ear_" + s[0] + "2", "ear_" + s[0] + "1", Vector3(sx * 0.012, -0.075, 0))
+		_bone("ear_" + s[0] + "1", "head", Vector3(sx * 0.078, 0.065, 0.02))
+		_bone("ear_" + s[0] + "2", "ear_" + s[0] + "1", Vector3(sx * 0.008, -0.08, 0))
 	var hip_pos := [Vector3(-0.075, 0.34, -0.17), Vector3(0.075, 0.34, -0.17), Vector3(-0.075, 0.35, 0.2), Vector3(0.075, 0.35, 0.2)]
 	for i in 4:
 		_bone("hip%d" % i, "root", hip_pos[i])
 		_bone("knee%d" % i, "hip%d" % i, Vector3(0, -0.17, 0))
 	_bone("tail0", "root", Vector3(0, 0.45, 0.31))
-	for i in range(1, 6):
-		_bone("tail%d" % i, "tail%d" % (i - 1), Vector3(0, 0, 0.08))
+	for i in range(1, 5):
+		_bone("tail%d" % i, "tail%d" % (i - 1), Vector3(0, 0, 0.065))
 	_build_shapes()
 	var am := ArrayMesh.new()
 	var arrays := []
@@ -182,6 +182,11 @@ func _ready() -> void:
 	mesh_inst.name = "DogMesh"
 	mesh_inst.mesh = am
 	skel.add_child(mesh_inst)      # skeleton path ".." by default
+	# bind every bone to its rest explicitly (not left to the automatic skin)
+	var skin := Skin.new()
+	for nm in B:
+		skin.add_bind(B[nm], (_rest_global[nm] as Transform3D).affine_inverse())
+	mesh_inst.skin = skin
 	# the contract's sockets: plain nodes moved onto the head bone every frame
 	head = Node3D.new()
 	head.name = "Head"
@@ -197,52 +202,53 @@ func _build_shapes() -> void:
 	_cap("root", 0.115, 0.56, Vector3(0, 0.37, 0.04), C_COAT, Vector3(PI * 0.5, 0, 0), Vector3.ONE, 12)
 	_cap("root", 0.085, 0.4, Vector3(0, 0.42, 0.06), C_SADDLE, Vector3(PI * 0.5, 0, 0), Vector3(1.15, 0.72, 1))
 	for i in 5:
-		_sph("root", 0.035, Vector3((i % 2) * 0.03 - 0.015, 0.47 - absf(i - 2) * 0.004, -0.12 + i * 0.085), C_SADDLE, Vector3(1.2, 0.7, 1.5), 6, 4)
+		_sph("root", 0.026, Vector3((i % 2) * 0.026 - 0.013, 0.462 - absf(i - 2) * 0.004, -0.12 + i * 0.085), C_SADDLE, Vector3(1.1, 0.6, 1.4), 6, 4)
 	_sph("root", 0.135, Vector3(0, 0.36, -0.15), C_COAT, Vector3(0.95, 1.08, 1.1))
 	_sph("root", 0.095, Vector3(0, 0.30, -0.21), C_WHITE, Vector3(0.95, 1.15, 0.85))
 	_sph("root", 0.12, Vector3(0, 0.38, 0.22), C_COAT)
 	_cap("neck", 0.07, 0.22, Vector3(0, 0.0, -0.03), C_COAT, Vector3(-0.75, 0, 0))
 	_sph("neck", 0.05, Vector3(0, -0.035, -0.06), C_WHITE, Vector3(1, 1.2, 1))     # pale throat
 	# head: a round skull, a pale muzzle, a big black nose, scruffy cheeks
-	_sph("head", 0.098, Vector3(0, 0.0, 0.0), C_COAT, Vector3(1, 0.93, 1.05), 12, 8)
-	_box("head", Vector3(0.09, 0.062, 0.14), Vector3(0, -0.026, -0.115), C_WHITE)
-	_sph("head", 0.047, Vector3(0, -0.012, -0.14), C_WHITE, Vector3(1.0, 0.8, 1.3), 8, 5)
-	_sph("head", 0.03, Vector3(0, 0.005, -0.192), C_NOSE, Vector3(1.25, 0.9, 0.9), 8, 5)
+	_sph("head", 0.106, Vector3(0, 0.0, 0.0), C_COAT, Vector3(1, 0.92, 1.0), 12, 7)
+	_cap("head", 0.044, 0.15, Vector3(0, -0.03, -0.11), C_WHITE, Vector3(PI * 0.5, 0, 0), Vector3(1.0, 1.0, 0.85))
+	_sph("head", 0.05, Vector3(0, -0.012, -0.075), C_COAT, Vector3(1.15, 0.8, 1.0), 10, 6)     # the stop of the nose
+	_sph("head", 0.023, Vector3(0, -0.006, -0.188), C_NOSE, Vector3(1.3, 0.95, 0.9), 8, 5)
 	for sx in [-1.0, 1.0]:
-		_sph("head", 0.03, Vector3(sx * 0.07, -0.035, -0.05), C_WHITE, Vector3(1, 1.1, 1.2), 6, 4)   # beard tufts
+		_sph("head", 0.03, Vector3(sx * 0.07, -0.035, -0.05), C_WHITE, Vector3(1, 1.1, 1.2), 6, 4)   # cheek tufts
+		_sph("head", 0.026, Vector3(sx * 0.026, -0.05, -0.13), C_WHITE, Vector3(1, 0.9, 1.3), 6, 4)  # beard
 		var e := "eye_l" if sx < 0 else "eye_r"
 		var p := "pupil_l" if sx < 0 else "pupil_r"
-		_sph(e, 0.027, Vector3.ZERO, C_SCLERA, Vector3(1, 1, 0.8), 10, 6)
-		_sph(p, 0.021, Vector3(0, 0, -0.012), C_IRIS, Vector3(1, 1, 0.55), 10, 6)
-		_sph(p, 0.012, Vector3(0, 0, -0.019), C_PUPIL, Vector3(1, 1, 0.5), 8, 4)
-		_sph(p, 0.0065, Vector3(sx * 0.004 + 0.006, 0.008, -0.024), C_SCLERA, Vector3.ONE, 6, 3)
+		_sph(e, 0.027, Vector3.ZERO, C_SCLERA, Vector3(1, 1, 0.8), 8, 5)
+		_sph(p, 0.021, Vector3(0, 0, -0.012), C_IRIS, Vector3(1, 1, 0.55), 8, 5)
+		_sph(p, 0.012, Vector3(0, 0, -0.019), C_PUPIL, Vector3(1, 1, 0.5), 6, 3)
+		_sph(p, 0.0065, Vector3(sx * 0.004 + 0.006, 0.008, -0.024), C_SCLERA, Vector3.ONE, 4, 2)
 		_box("brow_l" if sx < 0 else "brow_r", Vector3(0.036, 0.011, 0.018), Vector3.ZERO, C_BROW)
 		# ears: two segments, outside colour + an inside lining toward the head
 		var s := "l" if sx < 0 else "r"
 		var oc := C_EAR_DARK if sx < 0 else C_COAT
-		_box("ear_" + s + "1", Vector3(0.022, 0.085, 0.078), Vector3(sx * 0.012, -0.035, 0), oc)
-		_box("ear_" + s + "1", Vector3(0.006, 0.075, 0.064), Vector3(sx * 0.0, -0.035, 0), C_EAR_IN)
-		_sph("ear_" + s + "2", 0.042, Vector3(sx * 0.004, -0.03, 0), oc, Vector3(0.3, 1.0, 0.92), 8, 4)
-		_sph("ear_" + s + "2", 0.036, Vector3(sx * -0.006, -0.028, 0), C_EAR_IN, Vector3(0.12, 0.9, 0.8), 6, 4)
-	_box("jaw", Vector3(0.078, 0.026, 0.125), Vector3(0, -0.006, -0.058), C_WHITE)
+		_sph("ear_" + s + "1", 0.05, Vector3(sx * 0.01, -0.04, 0), oc, Vector3(0.26, 1.0, 0.85), 8, 4)
+		_sph("ear_" + s + "1", 0.043, Vector3(sx * 0.0, -0.04, 0), C_EAR_IN, Vector3(0.12, 0.92, 0.75), 6, 3)
+		_sph("ear_" + s + "2", 0.054, Vector3(sx * 0.004, -0.036, 0), oc, Vector3(0.24, 1.0, 0.95), 8, 4)
+		_sph("ear_" + s + "2", 0.046, Vector3(sx * -0.006, -0.034, 0), C_EAR_IN, Vector3(0.1, 0.9, 0.82), 6, 3)
+	_cap("jaw", 0.026, 0.12, Vector3(0, -0.004, -0.06), C_WHITE, Vector3(PI * 0.5, 0, 0), Vector3(1.3, 0.75, 1))
 	_box("tongue", Vector3(0.046, 0.01, 0.075), Vector3(0, 0.012, -0.03), C_TONGUE)
 	_sph("tongue", 0.024, Vector3(0, 0.012, -0.068), C_TONGUE, Vector3(1, 0.35, 1), 6, 3)
 	# legs: long and slim; pale socks and paws
 	for i in 4:
 		var h := "hip%d" % i
 		var k := "knee%d" % i
-		_cap(h, 0.04, 0.2, Vector3(0, -0.085, 0), C_COAT)
+		_cap(h, 0.04, 0.2, Vector3(0, -0.085, 0), C_COAT, Vector3.ZERO, Vector3.ONE, 8)
 		if i >= 2:
 			_sph(h, 0.062, Vector3(0, -0.04, 0.01), C_COAT, Vector3(0.8, 1.2, 1.2))   # haunch
-		_cap(k, 0.029, 0.18, Vector3(0, -0.08, 0), C_WHITE if i < 2 else C_COAT, Vector3.ZERO, Vector3.ONE, 8)
-		_sph(k, 0.038, Vector3(0, -0.16, -0.025), C_WHITE, Vector3(1, 0.6, 1.35), 8, 4)
+		_cap(k, 0.029, 0.18, Vector3(0, -0.08, 0), C_WHITE if i < 2 else C_COAT, Vector3.ZERO, Vector3.ONE, 6)
+		_sph(k, 0.038, Vector3(0, -0.16, -0.025), C_WHITE, Vector3(1, 0.6, 1.35), 6, 4)
 	# tail: five joints, scruffy, a pale tuft at the tip
-	for i in 6:
+	for i in 5:
 		var r := 0.03 - i * 0.003
-		_cap("tail%d" % i, r, 0.1, Vector3(0, 0, 0.04), C_COAT if i < 4 else C_TUFT, Vector3(PI * 0.5, 0, 0), Vector3.ONE, 8)
-		if i >= 2:
-			_sph("tail%d" % i, r * 1.25, Vector3((i % 2) * 0.01 - 0.005, 0.012, 0.04), C_COAT if i < 4 else C_TUFT, Vector3(1.0, 0.8, 1.3), 6, 3)
-	_sph("tail5", 0.032, Vector3(0, 0.005, 0.085), C_TUFT, Vector3(0.9, 0.8, 1.5), 6, 4)
+		_cap("tail%d" % i, r, 0.09, Vector3(0, 0, 0.03), C_COAT if i < 3 else C_TUFT, Vector3(PI * 0.5, 0, 0), Vector3.ONE, 6)
+		if i >= 1:
+			_sph("tail%d" % i, r * 1.3, Vector3((i % 2) * 0.012 - 0.006, 0.01, 0.035), C_COAT if i < 3 else C_TUFT, Vector3(1.0, 0.75, 1.2), 6, 3)
+	_sph("tail4", 0.03, Vector3(0, 0.004, 0.075), C_TUFT, Vector3(0.95, 0.8, 1.5), 6, 4)
 
 # ---------------------------------------------------------------- contract
 func set_gait(g: String) -> void:
@@ -266,14 +272,23 @@ func do_bark() -> void:
 func land(strength: float) -> void:
 	squash = clampf(strength, 0.0, 1.0)
 
+var _local := {}
 func _pose(nm: String, rot: Vector3, off := Vector3.ZERO, scl := Vector3.ONE) -> void:
 	var i: int = B[nm]
+	var q := Quaternion.from_euler(rot)
 	skel.set_bone_pose_position(i, _rest_pos[i] + off)
-	skel.set_bone_pose_rotation(i, Quaternion.from_euler(rot))
+	skel.set_bone_pose_rotation(i, q)
 	skel.set_bone_pose_scale(i, scl)
+	if nm == "root" or nm == "neck" or nm == "head":
+		_local[nm] = Transform3D(Basis(q).scaled(scl), _rest_pos[i] + off)
 
+## The head socket from the poses just set (never read back from the skeleton:
+## reading it forces the skeleton's update early, in the middle of the frame).
 func _sync_sockets() -> void:
-	var g := skel.get_bone_global_pose(B["head"])
+	if not _local.has("head"):
+		head.transform = _rest_global["head"]
+		return
+	var g: Transform3D = _local["root"] * _local["neck"] * _local["head"]
 	head.transform = Transform3D(g.basis.orthonormalized(), g.origin)
 
 ## speed: real ground speed m/s. pleased: 0..1. sitting, airborne, guilty.
@@ -473,17 +488,17 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool) -> voi
 		base_x = lerpf(-0.2, -1.15, h)
 		seg_x = lerpf(0.08, -0.12, h)
 	var stiff := clampf((rate - 4.5) / 3.0, 0.0, 1.0) * (1.0 - w)     # proud: quick and small
-	var amp := (0.1 + 0.8 * w) * (1.0 - spin * 0.7)
+	var amp := (0.1 + 0.55 * w) * (1.0 - spin * 0.7)
 	var lag := lerpf(0.85, 0.25, stiff)
-	for i in 6:
-		var yy := sin((tail_ph - i * lag / TAU) * TAU) * amp * (0.55 + 0.22 * i) / (1.0 + i * 0.35)
+	for i in 5:
+		var yy := sin((tail_ph - i * lag / TAU) * TAU) * amp * (0.7 + 0.15 * i) / (1.0 + i * 0.5)
 		var xx := seg_x if i > 0 else base_x
 		if spin > 0.0:
 			var a := (spin_ph - i * 0.06) * TAU
 			xx += (sin(a) * (0.55 if i == 0 else 0.25)) * spin
 			yy += (cos(a) * (0.9 if i == 0 else 0.3)) * spin
 		# a scruffy tail is a little floppy at the tip
-		if i >= 4:
+		if i >= 3:
 			xx += 0.05 * (1.0 - stiff)
 		_pose("tail%d" % i, Vector3(xx, yy, 0))
 

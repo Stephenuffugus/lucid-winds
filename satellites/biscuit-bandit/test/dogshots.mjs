@@ -9,7 +9,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const MODE = process.argv[2] || 'open';
 const browser = await launch();
 const log = (...a) => console.log(...a);
-const W = MODE === 'sheet' ? { width: 420, height: 420, touch: true } : { width: 844, height: 390, touch: true };
+const W = MODE === 'sheet' ? { width: 400, height: 400, touch: true } : { width: 844, height: 390, touch: true };
 try {
   const { page, firstFrameMs } = await open(browser, W, 'test=1&nohud=' + (MODE === 'sheet' ? 1 : 0));
   log('first frame', Math.round(firstFrameMs), 'ms');
@@ -25,11 +25,25 @@ try {
     await shot('open-kitchen');
   } else {
     const poses = JSON.parse(fs.readFileSync(new URL('./dogsheet.json', import.meta.url)));
+    await page.evaluate(() => { const d = document.getElementById('devtag'); if (d) d.style.display = 'none'; });
+    const only = process.argv[3] ? process.argv[3].split(',') : null;
+    const files = [];
     for (const p of poses) {
+      if (only && !only.some(o => p.name.startsWith(o))) continue;
       await q(page, 'debug', p.setup);
       if (p.frames) await frames(page, p.frames);
-      if (p.then) { await q(page, 'debug', p.then); await frames(page, p.frames2 || 2); }
       await shot('sheet-' + p.name);
+      files.push([`${SHOTS}/dog-sheet-${p.name}.png`, p.label]);
+      log('ch', JSON.stringify(s.dog.ch).slice(0, 300));
     }
+    // one small sheet: 4 x 2 tiles of 300 px with a label under each
+    const all = poses.map(p => [`${SHOTS}/dog-sheet-${p.name}.png`, p.label]).filter(f => fs.existsSync(f[0]));
+    const tiles = all.map(([f, l]) => `<figure><img src="data:image/png;base64,${fs.readFileSync(f).toString('base64')}"><figcaption>${l}</figcaption></figure>`).join('');
+    const sheet = await browser.newPage();
+    await sheet.setViewport({ width: 1216, height: 660, deviceScaleFactor: 1 });
+    await sheet.setContent(`<html><body style="margin:0;background:#1b1612;font:14px sans-serif;color:#efe3cf;display:grid;grid-template-columns:repeat(4,300px);gap:4px;padding:4px">${tiles}<style>figure{margin:0}img{width:300px;height:300px;display:block}figcaption{padding:3px 6px;height:20px}</style></body></html>`);
+    const out = process.env.BB_SHEET || '/home/codespace/lw-drafts/drops-dec04/biscuit/sheets/dog-sheet.png';
+    await sheet.screenshot({ path: out });
+    log('sheet', out, fs.statSync(out).size, 'bytes');
   }
 } finally { await browser.close(); }

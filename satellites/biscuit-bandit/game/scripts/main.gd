@@ -436,6 +436,7 @@ func _debug(a) -> Variant:
 			dog.rotation.y = dog.heading
 		cam.cam_yaw = dog.heading
 		cam.snap()
+		dog.mood.on_input()      # a new place: the idle chain starts again
 	if d.has("cam_yaw"):
 		cam.cam_yaw = d["cam_yaw"]
 		cam.idle_t = d.get("cam_hold", 0.0)
