@@ -459,6 +459,32 @@ and 6). `test/sound.mjs` (server on 9010, flat window, real graph), two new hold
 - A Thing with a long Wind chain lands with its home note every time: on a windy night every landing of a family plays the same
   note (by the brief: "ends on the home note"). If night five sounds samey, let a landing keep the Thing's chain note instead.
 
+**The two reds of 4 Dec, settled (the sound builder of the two reds, 4 Dec 2026, from 01:28 UTC).** On a quiet box night five read 9/10
+(4 lifts) and night six 6/7 (no pop); both had passed on the busy box the night before. One was the game, one was the test.
+- **Night five, 4 lifts: the GAME was wrong.** The design is three lifts at most in one gust; the score capped them per tick (per
+  `plan()` call). A gust lives 15 ticks and whatever walks onto its line meanwhile touches Wind a tick later. The test seeds a
+  second Walker at cell 36, one row under the gust; a node replay of the test (seed 1, nights one to four skipped) shows it
+  walking onto row 4 seven ticks into the gust when the gust comes 30 to 39 ticks after the seeding, and not otherwise. How many
+  ticks pass there is the page's own time (the offline renders of 17 voices run in between), so a busy box missed the window.
+  Fix: the score remembers each live gust's lifts (`mem.gustLifts`, by gust id, forgotten when the gust ends) and keeps the
+  three-a-tick cap. `score.mjs`: the gust case brings a Thing onto the line a tick later (red before: one more lift; green).
+- **Night six, no pop: the TEST was wrong.** At k 15 the crowded minute throws from the sack, then read `throwReadyAt` at once
+  and threw from the jar. A command is only queued until the next tick, so on a quiet box (round trips under a frame) the test
+  read the hand of the previous throw, queued both throws for one tick, and the sim applied the sack's and refused the jar's
+  (hand not ready). The jar stayed shut with its Thing safe inside: nothing lost, nothing to pop. Node replay: both in one tick,
+  jar still full, pop 0; the jar a tick later, pop 1. Fix: the test waits one tick before reading the hand, and logs the hand
+  read at once against after a tick, and the jar after its throw.
+- **Seen, not fixed:** `api.command` checks a command against the state before its tick, so two throws queued in one frame both
+  say yes and the second is refused silently at the tick (no shake). A thumb cannot do that through the token row; a test can.
+  The night-five test still needs the gust within about 70 ticks of the seeding (by then the row's Things have walked off and
+  the whistle and flutter checks would fail); it is about 30 today.
+- **Proof (4 Dec, 01:35 to 02:08 UTC, final code, server 8993, one run at a time inside the lock):** `N56=5` 10/10 three times
+  (load at the start 1.98, 3.82, 3.94; the gust 42.5, 45.8, 40.7 ms; three lifts each time; run two met the very case of the red,
+  the Walker from cell 36 tumbling in seven ticks late, now with no lift); `N56=6` 7/7 three times (load 5.52, 2.80, 1.88; the
+  hand read at once 1744, a tick later 1804, every run: the old test would have thrown into the same tick each time; the jar
+  empty after its throw, one pop). Crowded-minute peaks: night five 0.809, 0.742, 0.780; night six 0.741, 0.749, 0.739.
+  `node test/score.mjs` 34/34. Night five's 0.809 is the highest peak yet (a Tuber, a thud and two knocks in 0.4 s), under 0.85.
+
 # M3: a crowded minute (builder of M3, 2 Dec 2026, late)
 
 ## Decisions the builder made (where the handoff was silent)

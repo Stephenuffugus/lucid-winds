@@ -1,3 +1,11 @@
+# Sound, the two reds settled (4 Dec 2026, 01:28 to about 02:20 UTC; branch `imago-sound56-dec03`, never pushed)
+- **Night five, a fourth lift: the game was wrong.** The score capped Wind's lifts per tick, the design says per gust; a Thing
+  walking onto a gust's line late made a fourth. Now `mem.gustLifts` counts each live gust (and three a tick stays). `score.mjs` case.
+- **Night six, no pop: the test was wrong.** It read the hand before its own sack throw had reached the sim, queued the jar throw
+  into the same tick, and the sim refused it (the jar stayed shut, its Thing safe). The test now waits a tick first.
+- **Proved:** `N56=5` 10/10 x3, `N56=6` 7/7 x3 (load 1.88 to 5.52), score 34/34. NOTES "Sound, fourth pass", last block.
+- **Next:** branch `imago-dec04` (from `imago-dec02` + this branch) carries both to the test page; IMAGO has no cache name to bump.
+
 # Night six (the night-six builder, 3 Dec 2026, from 19:08 UTC). Branch `imago-n6`, never pushed.
 - **Built:** the Clock (`{k:"clock", row}`, `src/sim/clock.js`: every Thing in the row one Time step; 16 s to wind; token column 5 by
   tap or drag, the row is the preview; Bent: a 1 s sorry, then the row one step back in its lineage); the Jar (`{k:"jar", from}` and
