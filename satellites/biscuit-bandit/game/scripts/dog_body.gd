@@ -442,10 +442,10 @@ func _build_shapes() -> void:
 	# a ginger bridge, a small nose, big eyes set wide, scruffy cheeks
 	var HR := Vector3(0.138, 0.125, 0.13)
 	_sph("head", 1.0, Vector3.ZERO, C_COAT, HR, 16, 11, C_CROWN, C_BELLY, 0.5, -0.45)
-	_sph("head", 0.068, Vector3(0, -0.047, -0.106), C_MUZZLE, Vector3(1.14, 0.76, 0.92), 14, 9, C_COAT, NOCOL, 0.55)
+	_sph("head", 0.065, Vector3(0, -0.047, -0.104), C_MUZZLE, Vector3(1.14, 0.76, 0.92), 14, 9, C_COAT, NOCOL, 0.55)
 	_sph("head", 0.034, Vector3(0, -0.076, -0.118), C_MOUTH, Vector3(1.1, 0.45, 1.25), 6, 3)     # inside the mouth: shows when it opens
-	_sph("head", 0.011, Vector3(0, -0.024, -0.166), C_NOSE, Vector3(1.45, 1.0, 0.95), 8, 5)     # the nose: a third of the old one
-	_sph("head", 0.0032, Vector3(-0.005, -0.016, -0.175), C_GLINT, Vector3.ONE, 4, 2)          # a wet shine on it
+	_sph("head", 0.011, Vector3(0, -0.025, -0.162), C_NOSE, Vector3(1.45, 1.0, 0.95), 8, 5)     # the nose: a third of the old one
+	_sph("head", 0.0032, Vector3(-0.005, -0.017, -0.171), C_GLINT, Vector3.ONE, 4, 2)          # a wet shine on it
 	for sx in [-1.0, 1.0]:
 		var e := "eye_l" if sx < 0 else "eye_r"
 		var pu := "pupil_l" if sx < 0 else "pupil_r"
@@ -475,7 +475,7 @@ func _build_shapes() -> void:
 		_sph(e, 0.0045, fw * 0.031 + Vector3(0.008, -0.009, 0), C_GLINT, Vector3.ONE, 4, 3)
 		# brows: a soft dark smudge and one wiry hair
 		var bw := "brow_l" if sx < 0 else "brow_r"
-		_add(bw, _ball(0.016, 8, 4), Transform3D(Basis(Vector3.UP, -yw * 0.6) * Basis.from_scale(Vector3(1.25, 0.32, 0.55)), Vector3.ZERO), C_BROW)
+		_add(bw, _ball(0.016, 6, 3), Transform3D(Basis(Vector3.UP, -yw * 0.6) * Basis.from_scale(Vector3(1.25, 0.32, 0.55)), Vector3.ZERO), C_BROW)
 		# cheeks: pale tufts out to the side and back
 		_patch("head", Vector3(0, -0.02, 0), HR, sx * 0.95, sx * 1.6, -0.6, 0.1, 5, Vector3(sx * 0.1, -0.45, 0.75), 0.55, 0.04, 0.022, C_BELLY, C_TUFT, Vector3(0, -0.2, 0.1))
 		# ears: two flaps, darker toward the tip so they read from behind; a lining
@@ -498,7 +498,7 @@ func _build_shapes() -> void:
 	_sph("tongue", 0.024, Vector3(0, 0.012, -0.068), C_TONGUE, Vector3(1, 0.35, 1), 6, 3)
 	# ---- fur: a pale ruff on the chest, scruff round the neck, along the back,
 	# a fringe under the belly, round the rump
-	_patch("root", CH_C, CH_R, -0.95, 0.95, -0.8, 0.25, 11, Vector3(0, -0.8, -0.1), 0.5, 0.042, 0.024, C_WHITE, C_BELLY, Vector3(0, -0.25, 0.05))
+	_patch("root", CH_C, CH_R, -0.95, 0.95, -0.8, 0.25, 10, Vector3(0, -0.8, -0.1), 0.45, 0.044, 0.026, C_WHITE, C_WHITE.lerp(C_BELLY, 0.3), Vector3(0, -0.25, 0.05))
 	for sx in [-1.0, 1.0]:
 		_lock("neck", Vector3(sx * 0.07, 0.03, -0.01), Vector3(sx * 0.9, 0.1, 0.65), 0.05, 0.022, C_COAT, C_TUFT)
 		_lock("neck", Vector3(sx * 0.065, -0.03, -0.05), Vector3(sx * 0.8, -0.5, 0.3), 0.045, 0.02, C_COAT, C_TUFT)
@@ -527,8 +527,7 @@ func _build_shapes() -> void:
 			_cap(h, 0.05, 0.21, Vector3(0, -0.08, 0), C_COAT, Vector3.ZERO, Vector3(1.0, 1.0, 1.1), 8)
 			_lock(h, Vector3(0, -0.06, 0.06), Vector3(sx2 * 0.15, -0.6, 1), 0.045, 0.024, C_COAT, C_COAT.lerp(C_TUFT, 0.5))
 			_lock(h, Vector3(0, -0.11, 0.04), Vector3(0, -0.9, 1), 0.038, 0.02, C_COAT, C_COAT.lerp(C_TUFT, 0.5))
-		_sph(k, 0.045, Vector3(0, 0.004, 0), C_COAT, Vector3(1.0, 1.0, 1.06), 6, 4)
-		_cap(k, 0.044, 0.16, Vector3(0, -0.07, 0), C_COAT, Vector3.ZERO, Vector3(1.0, 1.0, 1.06), 8)
+		_cap(k, 0.045, 0.18, Vector3(0, -0.068, 0), C_COAT, Vector3.ZERO, Vector3(1.0, 1.0, 1.06), 10)
 		if not front:
 			_lock(k, Vector3(0, -0.02, 0.03), Vector3(0, -0.7, 1), 0.03, 0.018, C_COAT, C_COAT.lerp(C_TUFT, 0.5))
 		_sph(k, 0.056, Vector3(0, -0.15, -0.03), C_WHITE, Vector3(1.08, 0.6, 1.32), 10, 5)
@@ -538,7 +537,7 @@ func _build_shapes() -> void:
 	for i in 5:
 		var r := 0.038 - i * 0.0035
 		var col := C_COAT if i < 3 else C_TUFT
-		_cap("tail%d" % i, r, 0.095, Vector3(0, 0, 0.03), col, Vector3(PI * 0.5, 0, 0), Vector3.ONE, 6)
+		_cap("tail%d" % i, r, 0.1, Vector3(0, 0, 0.03), col, Vector3(PI * 0.5, 0, 0), Vector3.ONE, 8)
 		if i >= 1:
 			var sd := 1.0 if i % 2 == 0 else -1.0
 			_lock("tail%d" % i, Vector3(sd * r * 0.5, r * 0.4, 0.02), Vector3(sd * 0.7, 0.35, 1), 0.045 + i * 0.006, r * 0.62, col, C_TUFT, Vector3(0, -0.2, 0))
