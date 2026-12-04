@@ -93,7 +93,7 @@ var hb_len := 1.0
 
 func take_back(from: Camera3D, seconds := 1.0) -> void:
 	hb_len = maxf(seconds, 0.05)
-	hb_t = 0.0
+	hb_t = hb_len if legacy else 0.0
 	if from:
 		hb_from = from.global_transform
 		hb_fov = from.fov
@@ -104,7 +104,17 @@ func take_back(from: Camera3D, seconds := 1.0) -> void:
 func handback() -> float:
 	return clampf(hb_t / hb_len, 0.0, 1.0)
 
+## Pictures only (the OLD half of an old-beside-new sheet): the camera as it was
+## before brief 79 (no tight-place search, no perch, the old sprint numbers, no
+## glide on a hand back). Set by a debug command or `?oldcam=1` on a test page.
+var legacy := false
+const OLD_SPRINT := {"boom": 1.8, "pivot": 0.5, "fov": 64.0, "pitch": -9.0, "hz": 8.0}
+
 func _ready() -> void:
+	if OS.has_feature("web"):
+		var q = JavaScriptBridge.eval("location.search", true)
+		if q is String and q.find("test=1") >= 0 and q.find("oldcam=1") >= 0:
+			legacy = true
 	probe = SphereShape3D.new()
 	probe.radius = 0.12
 	near = 0.05
@@ -142,6 +152,8 @@ func _physics_process(dt: float) -> void:
 		new_mode = "sprint"
 	mode = new_mode
 	var m: Dictionary = MODES[mode]
+	if legacy and mode == "sprint":
+		m = OLD_SPRINT
 	if opening and dog.ground_speed > 0.6:
 		opening = false
 	if shot is Dictionary:
@@ -188,6 +200,8 @@ func _physics_process(dt: float) -> void:
 	# standing on something: how far the ground round her drops away
 	perch_h = _perch_height()
 	var pw := clampf((perch_h - PERCH_MIN) / (PERCH_FULL - PERCH_MIN), 0.0, 1.0)
+	if legacy:
+		pw = 0.0
 	perch = move_toward(perch, pw, dt * (1.6 if pw > perch else 0.8))
 	var target := dog.global_position + Vector3(0, pivot_h, 0) + dog.forward() * PERCH_AHEAD * perch
 	var ks := 1.0 - exp(-dt * TAU * hz * 0.5)
@@ -239,7 +253,7 @@ func _place(dt: float) -> void:
 	var best_i := 0
 	var best_d := -1.0
 	var flat := Vector3(-sin(cam_yaw), 0, -cos(cam_yaw))
-	for i in TIGHT.size():
+	for i in (1 if legacy else TIGHT.size()):
 		var pp := clampf(p + float(TIGHT[i][0]), -1.4, 0.7)
 		var bk := float(TIGHT[i][2])
 		var d := 0.0

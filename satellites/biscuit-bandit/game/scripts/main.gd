@@ -524,6 +524,51 @@ func _debug(a) -> Variant:
 		dog.mood.on_delivered()
 	if d.has("hud"):
 		ui.visible = bool(d["hud"])
+	# brief 79, pictures and tests: the camera as it was (old beside new); any of the
+	# dog's verbs by name {"call": [name, arg...]} (a 3-number list is a point); a
+	# sheet to wear; another camera that hands the picture back
+	if d.has("cam_legacy"):
+		cam.legacy = bool(d["cam_legacy"])
+	if d.has("follower"):
+		var fp = d["follower"]
+		dog.follower = Vector3(fp[0], fp[1], fp[2]) if fp is Array else null
+	if d.has("call"):
+		var c: Array = d["call"]
+		var args := []
+		for ca in c.slice(1):
+			args.append(Vector3(ca[0], ca[1], ca[2]) if ca is Array and ca.size() == 3 else ca)
+		if dog.has_method(str(c[0])):
+			dog.callv(str(c[0]), args)
+	if d.has("wear_sheet"):
+		var sh := MeshInstance3D.new()
+		sh.name = "TestSheet"
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.62, 0.05, 1.0)
+		sh.mesh = bm
+		var smat := StandardMaterial3D.new()
+		smat.albedo_color = Color(0.95, 0.95, 0.92)
+		sh.material_override = smat
+		for sx in [-1.0, 1.0]:
+			var side := MeshInstance3D.new()
+			var sm := BoxMesh.new()
+			sm.size = Vector3(0.04, 0.42, 0.95)
+			side.mesh = sm
+			side.material_override = smat
+			side.position = Vector3(sx * 0.3, -0.2, 0.0)
+			sh.add_child(side)
+		sh.position = Vector3(0, 0.04, 0.05)
+		dog.wear(sh, float(d["wear_sheet"]))
+	if d.has("handback"):
+		var hv: Array = d["handback"]
+		var oc := Camera3D.new()
+		oc.name = "TestOtherCam"
+		add_child(oc)
+		oc.fov = 48.0
+		oc.global_position = Vector3(hv[0], hv[1], hv[2])
+		oc.look_at(Vector3(hv[3], hv[4], hv[5]), Vector3.UP)
+		oc.current = true
+		if hv.size() > 6 and float(hv[6]) > 0.0:
+			cam.take_back(oc, float(hv[6]))
 	if d.has("deliver"):
 		for k in d["deliver"]:
 			items[k].deliver()
