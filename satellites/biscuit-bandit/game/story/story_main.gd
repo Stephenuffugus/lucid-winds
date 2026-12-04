@@ -262,10 +262,13 @@ func _on_bark(p: Vector3, radius: float, _muffled: bool) -> void:
 # ---------------------------------------------------------------- per frame
 func _physics_process(dt: float) -> void:
 	_glance_tick(dt)
+	_room_cam_tick(dt)
 	var v := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if ui.move_vec.length() > v.length():
 		v = ui.move_vec
 	var cy: float = cam.cam_yaw
+	if room_cam != null and room_cam.current:
+		cy = room_cam.global_rotation.y        # in her room the stick goes by the room's camera
 	var fwd := Vector3(-sin(cy), 0, -cos(cy))
 	var right := Vector3(cos(cy), 0, -sin(cy))
 	var w := right * v.x - fwd * v.y
@@ -498,6 +501,39 @@ func cat_calls() -> void:
 		if lady.plan == "hear":
 			maybe_glance()
 
+## HER ROOM'S CAMERA: the room is 3.5 by 4.5 m and the chase camera is crushed into the
+## dog's back in it (seen in the pictures). While the dog is down in her room, a set
+## camera high in the room's north-east corner watches her (the table, her paws up,
+## the front door she will come back through); the stick goes by it. Out of the room
+## (on the sill, through the flap) the chase camera has her again.
+const ROOM_CAM_AT := Vector3(1.45, 2.35, -8.45)
+var room_cam: Camera3D = null
+var room_cam_on := false
+func _room_cam_tick(dt: float) -> void:
+	var inside := corner.in_room(dog.global_position) and dog.global_position.y < CornerWorld.SILL_Y - 0.2 \
+		and (intro == null or not is_instance_valid(intro) or intro.done) and glance_cam == null
+	if inside and room_cam == null:
+		room_cam = Camera3D.new()
+		room_cam.name = "RoomCam"
+		room_cam.fov = 64.0
+		room_cam.near = 0.05
+		add_child(room_cam)
+		room_cam.global_position = ROOM_CAM_AT
+		room_cam.look_at(dog.global_position + Vector3(0, 0.45, 0), Vector3.UP)
+	if room_cam == null:
+		return
+	if inside != room_cam_on:
+		room_cam_on = inside
+		if inside:
+			room_cam.global_position = ROOM_CAM_AT
+			room_cam.look_at(dog.global_position + Vector3(0, 0.45, 0), Vector3.UP)
+			room_cam.current = true
+		elif room_cam.current:
+			cam.current = true
+	if inside:
+		var want := room_cam.global_transform.looking_at(dog.global_position + Vector3(0, 0.45, 0), Vector3.UP)
+		room_cam.global_transform = room_cam.global_transform.interpolate_with(want, minf(1.0, dt * 4.0))
+
 ## THE GLANCE: the very first time the cat calls her out (ever, it is kept), the
 ## camera looks in at her through her front window for two seconds as she gets
 ## up and leaves her table, then comes back to the dog. No words: it is how a
@@ -531,7 +567,10 @@ func _glance_tick(dt: float) -> void:
 	var want := glance_cam.global_transform.looking_at(lady.global_position + Vector3(0, 1.0, 0), Vector3.UP)
 	glance_cam.global_transform = glance_cam.global_transform.interpolate_with(want, minf(1.0, dt * 3.0))
 	if glance_t >= GLANCE_S:
-		cam.current = true
+		if room_cam_on and room_cam != null:
+			room_cam.current = true
+		else:
+			cam.current = true
 		glance_cam.queue_free()
 		glance_cam = null
 

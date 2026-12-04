@@ -57,6 +57,7 @@ func _ready() -> void:
 		for i in 6:
 			var mi := MeshInstance3D.new()
 			mi.mesh = mesh
+			mi.material_override = StreetGeo.shared_mat()
 			mi.top_level = true
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mi)
@@ -107,32 +108,39 @@ func _process(dt: float) -> void:
 				var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.3, 0), at - Vector3(0, 2.0, 0), Mk.L_WORLD | Mk.L_CAM_SKIP)
 				var hit := get_world_3d().direct_space_state.intersect_ray(q)
 				_ground[side] = (hit["position"] as Vector3).y if hit else o.y - 0.6
-		var h := minf(dt, 1.0 / 30.0)
-		for side in 2:
-			var sx := -1.0 if side == 0 else 1.0
-			var i0 := side * 4
-			lp[i0] = o + b.x * (sx * SIDE)
-			lq[i0] = lp[i0]
+		var n := clampi(int(ceil(dt * 60.0)), 1, 30)        # substeps: a slow frame still settles
+		for step in n:
+			_verlet(b, o, 1.0 / 60.0)
+	_place_links(b)
+
+func _verlet(b: Basis, o: Vector3, h: float) -> void:
+	for side in 2:
+		var sx := -1.0 if side == 0 else 1.0
+		var i0 := side * 4
+		lp[i0] = o + b.x * (sx * SIDE)
+		lq[i0] = lp[i0]
+		for k in range(1, 4):
+			var i := i0 + k
+			var cur := lp[i]
+			var vel := (cur - lq[i]) * 0.96
+			lq[i] = cur
+			# a little outward push, so the strings swing out beside her head and read from behind
+			lp[i] = cur + vel + (Vector3(0, -9.8, 0) + b.x * sx * 2.2) * h * h
+		for it in 3:
 			for k in range(1, 4):
 				var i := i0 + k
-				var cur := lp[i]
-				var vel := (cur - lq[i]) * 0.96
-				lq[i] = cur
-				# a little outward push, so the strings swing out beside her head and read from behind
-				lp[i] = cur + vel + (Vector3(0, -9.8, 0) + b.x * sx * 2.2) * h * h
-			for it in 3:
-				for k in range(1, 4):
-					var i := i0 + k
-					var d := lp[i] - lp[i - 1]
-					var L := d.length()
-					if L > 0.0001:
-						var fix := d * (1.0 - LINK / L)
-						if k == 1:
-							lp[i] -= fix
-						else:
-							lp[i] -= fix * 0.5
-							lp[i - 1] += fix * 0.5
-					lp[i].y = maxf(lp[i].y, float(_ground[side]) + SAUS_R)
+				var d := lp[i] - lp[i - 1]
+				var L := d.length()
+				if L > 0.0001:
+					var fix := d * (1.0 - LINK / L)
+					if k == 1:
+						lp[i] -= fix
+					else:
+						lp[i] -= fix * 0.5
+						lp[i - 1] += fix * 0.5
+				lp[i].y = maxf(lp[i].y, float(_ground[side]) + SAUS_R)
+
+func _place_links(b: Basis) -> void:
 	# each sausage between its two points
 	for side in 2:
 		for k in 3:

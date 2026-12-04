@@ -218,6 +218,7 @@ func window_job() -> Dictionary:
 	await steer_to(Vector3(0.98, 0, CornerWorld.PLATE.z), 200, false, 0.08, true)
 	await face(Vector3(-1, 0, 0))
 	log["target"] = s.lunch.state == "home"
+	log["room_cam"] = s.room_cam_on and s.room_cam.current
 	var pc0: int = int(s.dog.paws_count)
 	s._grab()
 	var paws_seen := 0.0
@@ -244,6 +245,7 @@ func window_job() -> Dictionary:
 	await wait(30)
 	log["out"] = snappedf(dpos().y, 0.02)
 	log["zone_out"] = s.corner.room_of(dpos())
+	log["chase_cam_back"] = s.cam.current
 	return log
 
 ## Home by the back: the back garden, the hole in the cat's wall, the dog's yard.
@@ -285,7 +287,7 @@ func case_full_turn1() -> void:
 	var a := st()
 	var g1: int = s.glances
 	var again: bool = s.maybe_glance()
-	ok("full_turn1", friend and out and job.get("carrying", false) and job.get("paws", 0) >= 1 and a["flags"].get("lunch_eaten", false)
+	ok("full_turn1", friend and out and job.get("carrying", false) and job.get("paws", 0) >= 1 and job.get("room_cam", false) and job.get("chase_cam_back", false) and a["flags"].get("lunch_eaten", false)
 		and g1 == 1 and not again and s.glance_cam == null and s.cam.current
 		and a["mission"]["done"] == 1 and not a["mission"]["running"] and a["stamps"].has("lunch") and a["lady"]["lines"]["tut"] == 0,
 		{"glances": g1, "glance_again": again, "friend": friend, "out": out, "step_at_out": mid["mission"]["step"], "cat_at_out": mid["cat"]["mode"], "job": job,

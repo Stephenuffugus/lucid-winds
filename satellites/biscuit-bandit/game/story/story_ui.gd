@@ -1,6 +1,6 @@
 extends "res://street/street_ui.gd"
 ## The street's controls, paw prints and book (unchanged), plus THE STORY'S
-## PANEL (STORY lane): small and quiet, top left under the book. One line says
+## PANEL (STORY lane): quiet, top left beside the book, big enough to read on a phone. One line says
 ## the mission in a few words; under it, each resident met with a face and three
 ## hearts (friendship: none filled = stranger, one = knows you, two = friend,
 ## three = best friend). A heart that has just filled pulses. No numbers.
@@ -24,39 +24,46 @@ func _on_draw() -> void:
 	if hud_on and not book_open:
 		_draw_panel()
 
+## Readable on a phone (844 x 390): the words 18 px (their capitals about 13 px tall),
+## the title 14 px, hearts twice the old size; BESIDE the book at the top left, so it
+## is clear of the stick below and never over the middle of the view.
+const PANEL_FS := 18
+const PANEL_TITLE_FS := 14
+const HEART := 8.4
 func _draw_panel() -> void:
 	var f := ThemeDB.fallback_font
-	var fs := int(13 * u)
-	var x := 14.0 * u
-	var y := book_rect.end.y + 16.0 * u
+	var fs := int(PANEL_FS * u)
+	var x := book_rect.end.x + 10.0 * u
+	var y := book_rect.position.y
 	if canvas.get_viewport_rect().size.y < 360.0 * u:
-		_draw_panel_compact(f, x, book_rect.end.y + 8.0 * u)
+		_draw_panel_compact(f, x, y)
 		return
 	var line := mission_line
 	var tw := f.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var tw0 := f.get_string_size(mission_title, HORIZONTAL_ALIGNMENT_LEFT, -1, int(11 * u)).x
-	var w := maxf(maxf(tw, tw0) + 20 * u, 46.0 * u * maxi(1, residents.size()) + 20 * u)
-	var h := (38.0 if residents.is_empty() else 62.0) * u
+	var tw0 := f.get_string_size(mission_title, HORIZONTAL_ALIGNMENT_LEFT, -1, int(PANEL_TITLE_FS * u)).x
+	var per := 92.0 * u
+	var w := maxf(maxf(tw, tw0) + 24 * u, per * maxi(1, residents.size()) + 16 * u)
+	var h := (50.0 if residents.is_empty() else 80.0) * u
 	panel_rect = Rect2(x, y, w, h)
-	_b_rect(panel_rect, Color(0.08, 0.06, 0.05, 0.32))
+	_b_rect(panel_rect, Color(0.08, 0.06, 0.05, 0.4))
 	_b_rect(Rect2(x, y, 3 * u, h), Color(1.0, 0.8, 0.45, 0.85))
 	# the residents met: a face and three hearts each
 	for i in residents.size():
 		var who: String = residents[i][0]
 		var lv: int = residents[i][1]
-		var c := Vector2(x + 22 * u + i * 46 * u, y + h - 16 * u)
+		var c := Vector2(x + 22 * u + i * per, y + h - 16 * u)
 		var pz := 1.0 + 0.25 * sin(float(pulse.get(who, 0.0)) * 12.0) if float(pulse.get(who, 0.0)) > 0.0 else 1.0
-		_face(who, c, 8.5 * u)
+		_face(who, c, 11.0 * u)
 		for k in 3:
-			var hc := c + Vector2(13 * u + k * 9.5 * u, 0)
+			var hc := c + Vector2(24 * u + k * 19 * u, 0)
 			var filled := k < lv
-			_heart(hc, 4.2 * u * (pz if filled and k == lv - 1 else 1.0), Color(0.95, 0.42, 0.42) if filled else Color(0.98, 0.94, 0.86, 0.35), filled)
+			_heart(hc, HEART * u * (pz if filled and k == lv - 1 else 1.0), Color(0.95, 0.42, 0.42) if filled else Color(0.98, 0.94, 0.86, 0.45), filled)
 	_b_flush()
-	var tc := Vector2(x + 10 * u, y + 14 * u)
-	canvas.draw_string_outline(f, tc, mission_title, HORIZONTAL_ALIGNMENT_LEFT, -1, int(11 * u), int(4 * u), Color(0.1, 0.07, 0.05, 0.7))
-	canvas.draw_string(f, tc, mission_title, HORIZONTAL_ALIGNMENT_LEFT, -1, int(11 * u), Color(1.0, 0.8, 0.45))
-	var lc := Vector2(x + 10 * u, y + 30 * u)
-	canvas.draw_string_outline(f, lc, line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(4 * u), Color(0.1, 0.07, 0.05, 0.75))
+	var tc := Vector2(x + 12 * u, y + 18 * u)
+	canvas.draw_string_outline(f, tc, mission_title, HORIZONTAL_ALIGNMENT_LEFT, -1, int(PANEL_TITLE_FS * u), int(4 * u), Color(0.1, 0.07, 0.05, 0.7))
+	canvas.draw_string(f, tc, mission_title, HORIZONTAL_ALIGNMENT_LEFT, -1, int(PANEL_TITLE_FS * u), Color(1.0, 0.8, 0.45))
+	var lc := Vector2(x + 12 * u, y + 40 * u)
+	canvas.draw_string_outline(f, lc, line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(5 * u), Color(0.1, 0.07, 0.05, 0.8))
 	canvas.draw_string(f, lc, line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.99, 0.95, 0.88))
 
 ## A short screen (a small phone on its side): no box, no title, the step's words and the
@@ -65,13 +72,13 @@ func _draw_panel_compact(f: Font, x: float, y: float) -> void:
 	for i in residents.size():
 		var who: String = residents[i][0]
 		var lv: int = residents[i][1]
-		var c := Vector2(x + 8 * u + i * 44 * u, y + 30 * u)
-		_face(who, c, 7.0 * u)
+		var c := Vector2(x + 10 * u + i * 80 * u, y + 34 * u)
+		_face(who, c, 9.0 * u)
 		for k in 3:
-			_heart(c + Vector2(11 * u + k * 8.5 * u, 0), 3.6 * u, Color(0.95, 0.42, 0.42) if k < lv else Color(0.98, 0.94, 0.86, 0.45), k < lv)
+			_heart(c + Vector2(20 * u + k * 16 * u, 0), 7.2 * u, Color(0.95, 0.42, 0.42) if k < lv else Color(0.98, 0.94, 0.86, 0.45), k < lv)
 	_b_flush()
-	var fs := int(12 * u)
-	var lc := Vector2(x, y + 12 * u)
+	var fs := int(16 * u)
+	var lc := Vector2(x, y + 14 * u)
 	canvas.draw_string_outline(f, lc, mission_line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(4 * u), Color(0.1, 0.07, 0.05, 0.8))
 	canvas.draw_string(f, lc, mission_line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.99, 0.95, 0.88))
 
