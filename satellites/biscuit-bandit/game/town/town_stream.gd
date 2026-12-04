@@ -105,12 +105,27 @@ func ring_of(b: Dictionary) -> int:
 		return maxi(absi(b.i - c.x), absi(b.j - c.y))
 	return maxi(absi(b.i - centre.x), absi(b.j - centre.y))
 
-## Is the section ahead ready: every block it wants whole is whole?
+## Is the section ahead ready? Outside a funnel: every block it wants whole is whole. In a funnel:
+## the blocks within MOUTH_NEAR of its mouth (the two that flank the street the dog steps out into);
+## the rest of its ring comes in as she walks on, as the town has always streamed. On a slow device
+## that is about a third of the work before she may step out.
+const MOUTH_NEAR := 40.0
 func sec_ready(sec: int) -> bool:
+	var mp := Vector3.INF
+	if fun >= 0:
+		var pts: PackedVector3Array = data.funnels[fun].pts
+		mp = pts[0] if sec == 0 else pts[pts.size() - 1]
 	for b in blocks:
 		if b.sec == sec and b.want == TownKinds.WHOLE and not b.whole_ok:
-			return false
+			if mp == Vector3.INF or Vector2(b.at.x - mp.x, b.at.z - mp.z).length() < MOUTH_NEAR:
+				return false
 	return true
+
+## How far a block is from the mouth the dog will step out of (build order in a funnel).
+func _mouth_d(b: Dictionary) -> float:
+	var pts: PackedVector3Array = data.funnels[fun].pts
+	var mp: Vector3 = pts[0] if b.sec == 0 else pts[pts.size() - 1]
+	return Vector2(b.at.x - mp.x, b.at.z - mp.z).length()
 
 ## What exists of each section now: [whole blocks, shells] (dropping ones count until they are gone).
 func sec_alive() -> Array:
@@ -313,8 +328,8 @@ func _replan() -> void:
 	if data.sectioned and fun >= 0:
 		# in a funnel: the section ahead first (its mouth block first), then the one behind
 		order.sort_custom(func(a, b2):
-			var ka: int = (0 if a.sec == toward else 100) + ring_of(a)
-			var kb: int = (0 if b2.sec == toward else 100) + ring_of(b2)
+			var ka: float = (0.0 if a.sec == toward else 10000.0) + _mouth_d(a)
+			var kb: float = (0.0 if b2.sec == toward else 10000.0) + _mouth_d(b2)
 			return ka < kb)
 	if frames <= 1:
 		# the very first plan: the dog's own 3 by 3, then the whole town as skyline (cheap), then the shells
