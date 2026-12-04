@@ -40,6 +40,7 @@ var settle_frames := 0
 var view_name := ""
 var hold := false
 var blob: MeshInstance3D
+var env: Environment
 
 func _ready() -> void:
 	InputSetup.ensure()
@@ -115,6 +116,7 @@ func _env() -> void:
 	e.fog_density = 0.0028
 	e.fog_sky_affect = 0.0
 	we.environment = e
+	env = e
 	add_child(we)
 	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-52, 35, 0)
@@ -358,6 +360,8 @@ func view(nm: String) -> Dictionary:
 	if over_cam:
 		over_cam.current = false
 		cam.current = true
+	env.fog_enabled = kind != "map"
+	ui.visible = kind != "map"
 	match kind:
 		"map":
 			if over_cam == null:
@@ -366,8 +370,8 @@ func view(nm: String) -> Dictionary:
 				over_cam.far = 2500.0
 			var span := data.n * TownData.CELL_W
 			over_cam.fov = 50.0
-			over_cam.global_position = Vector3(0, span * 0.95, data.n * TownData.CELL_D * 0.62)
-			over_cam.look_at(Vector3(0, 0, data.n * 0.04 * TownData.CELL_D), Vector3.UP)
+			over_cam.global_position = Vector3(0, span * 0.78, data.n * TownData.CELL_D * 0.95)
+			over_cam.look_at(Vector3(0, 0, data.n * 0.06 * TownData.CELL_D), Vector3.UP)
 			over_cam.current = true
 		"at":
 			# at:x:z:yaw[:pitch]  (the dog stands at x, z; the camera behind it)
