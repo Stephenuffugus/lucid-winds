@@ -94,6 +94,13 @@ The head joint is still 4 cm left of the centreline (the neck clamp); the mouth 
 - `tools/hero/find_eyes.py`: maps every very dark texel onto the mesh through the triangle whose UVs hold
   it, clusters on the head: nose (most forward), two pupils (R at -0.068 0.605 -0.387, L at -0.125 0.605
   -0.353, radius 1.1 cm), and samples the coat in a ring 1.2-2.2 cm round each eye: (0.72, 0.51, 0.30).
+- **Verdict: OUT (off by default, `lids_on = false`; the proof scene switches them on with `"lids": true`).**
+  Round 1 sat on the pupils (1 cm toward the nose) in a dark orange; round 2 (`sheets/hero-eyes-1024.png`)
+  is centred between pupil and painted whites in a lighter measured coat colour. Shut, they still read as
+  two flat orange discs (stickers): the coat round the eyes renders paler than its sampled colour and the
+  dome has no fur. Half shut, with the lash line, they read as sleepy lids and are tolerable. The fix that
+  would work: give the lid the face's own texture (UVs copied from the skin above the eye), or a person
+  sculpts lids. "eye_happy" reads as a squint at 1.3 m.
 - Lids (`hero_body.gd`): a flattened dome over each painted eye on the head bone; a shader shows only the
   part above the upper lid line (`blink`) and below the lower one (`eye_happy`), with a dark lash line at
   the cut. Hidden when open (no cost). `eye_wide` = lids fully back (which is how the eyes are painted, so
@@ -120,6 +127,13 @@ cameras for 6 and 7, a close camera behind for 8.
    out flat, the back is a straight column. Only a sculpted haunch (a person) fixes this.
 
 ## Numbers in play
+- The body costs **2 draw calls and 20,000 triangles** in a room view (mesh + its shadow pass), measured in
+  the same frozen view with the body shown and hidden (`sheets/hero-eyes-1024.png`, last row): 142 / 51,374
+  against 140 / 31,374. The room views with it measured 138 to 159 draw calls and 44,000 to 52,000
+  triangles; the 159 view (sit from behind, round 2) is the ROOM over the 150 budget, not the dog.
+- 52,000 of the 60,000 triangle budget is tight: a lower-detail shadow for the dog would save about 7,500
+  (not done).
+
 ## 6. For the phone: textures, sizes, and how the WORLD lane gets the dog into a build
 
 Measured 4 Dec 08:44 (`index.pck` of an export with start scene `show.tscn`, no lump, this box):
@@ -131,7 +145,9 @@ Measured 4 Dec 08:44 (`index.pck` of an export with start scene `show.tscn`, no 
 - The mesh with its skin is about 0.43 MB of either. The source PNGs are 4.2 MB (2048) and 1.3 MB (1024).
 - The texture is stored TWICE because the export asks for both desktop (S3TC) and mobile (ETC2) formats
   (`export_presets.cfg`, a shared file: not mine to change). A phone-only export would halve that part.
-- Recommendation for the phone: 1024. How it looks close up at 1024 is NOT yet checked by picture (see below).
+- **Recommendation for the phone: 1024.** Looked at (`sheets/hero-eyes-1024.png`): at the closest face
+  framing, closer than any game camera, the iris and the edge of the eye white are a little softer than at
+  2048 and the face reads the same; "Meet the dog" pinched close at 1024 reads well.
 
 **How the WORLD lane gets the painted dog into a build on this box (six lines):**
 1. The dog's made files live in `/tmp/biscuit-scratch-hero/work/` (rigged glb, padded texture); if /tmp was wiped, step 2 remakes them from `/tmp/biscuit-art/raw/dog-a@71.refine.glb` with the box's Blender in about 5 s (the raw is also in the vault release `meshy-biscuit-20261204`).
