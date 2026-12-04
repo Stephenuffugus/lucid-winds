@@ -240,8 +240,15 @@ func case_sausages_dangle() -> Dictionary:
 	await place(Vector3(-3.5, 0.02, 0.6), -PI * 0.5)
 	await give("sausages")
 	stick(Vector3(1, 0, 0))
-	await frames(70)
-	var mid: Dictionary = st()["items"]["sausages"]
+	await frames(40)
+	# the most links on the floor at any frame of the trot (one frame alone is chance)
+	var mid: Dictionary = {"floor_links": 0}
+	for i in 40:
+		await frames(1)
+		var fl: int = st()["items"]["sausages"]["floor_links"]
+		if fl > mid["floor_links"]:
+			mid["floor_links"] = fl
+	var mouth_y: float = g.dog.mouth_pos().y
 	# a hard turn: the string swings out
 	stick(Vector3(-1, 0, 0.2))
 	await frames(40)
@@ -249,7 +256,7 @@ func case_sausages_dangle() -> Dictionary:
 	await frames(20)
 	var s: Dictionary = st()["items"]["sausages"]
 	var ok: bool = mid["floor_links"] >= 1 and s["max_swing"] > 0.25 and g.dog.carrying != null
-	return {"pass": ok, "floor_links_trotting": mid["floor_links"], "max_swing": s["max_swing"], "stretch": s["stretch"]}
+	return {"pass": ok, "floor_links_trotting": mid["floor_links"], "max_swing": s["max_swing"], "stretch": s["stretch"], "mouth_y": snappedf(mouth_y, 0.001)}
 
 func case_sausages_snag() -> Dictionary:
 	# trot a tight circle round the coat stand with the string trailing: it catches, yanks, lets go

@@ -121,6 +121,10 @@ func _build_door() -> void:
 	gap_mid = (gap_a + gap_b) * 0.5
 	gap_dir = u   # walking along the panel takes the dog from the doorway into the kitchen
 
+## The rug is the one floor with grip; everything else is smooth (paws scrabble).
+func is_rug(p: Vector3) -> bool:
+	return absf(p.x + 2.3) < 1.3 and absf(p.z + 0.3) < 1.1
+
 func _build_living() -> void:
 	# rug
 	var rug := Mk.box(self, Vector3(2.6, 0.012, 2.2), Vector3(-2.3, 0.006, -0.3), C_RUG)

@@ -80,7 +80,9 @@ func _ready() -> void:
 	dog.barked.connect(_on_bark)
 	dog.grabbed.connect(_on_grab)
 	dog.dropped.connect(_on_drop)
-	watcher.said.connect(func(t): sfx.play("hey" if t == "Hey" else "hm"))
+	watcher.said.connect(func(t):
+		sfx.play("hey" if t == "Hey" else "hm")
+		dog.hear_person(watcher.global_position + Vector3(0, 1.55, 0), t))
 	_bridge()
 
 func _env() -> void:
@@ -356,6 +358,8 @@ func _on_bun_fell(info: Dictionary) -> void:
 
 func _on_bark(p: Vector3, radius: float, muffled: bool) -> void:
 	var heard := watcher.hear_bark(p, radius)
+	if heard:
+		dog.on_bark_answered()
 	# a ring that grows from the dog's head: the bark's reach, drawn
 	var mi := MeshInstance3D.new()
 	var tm := TorusMesh.new()

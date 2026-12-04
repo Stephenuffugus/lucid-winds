@@ -56,7 +56,31 @@ var jump_count := 0
 var bark_count := 0
 var last_bark_pos := Vector3.ZERO
 
-var body: Node3D                  # DogBody
+var body: Node3D                  # DogBody (or any body that keeps the contract)
+var mood := DogMood.new()         # the feelings and the dumb and cute timing (dog_mood.gd)
+var look_hint = null              # a point the dog may look at when idle (the camera, in a portrait)
+var turn_off := 0.0               # radians between where the dog faces and where the thumb asks
+var _was_sprinting := false
+var _slide_dir := Vector3.ZERO    # the way the dog actually slides (a skid lags the heading)
+var _zoom_a := 0.0
+
+## The one call every lane uses: pleased, excited, proud, curious, guilty, sleepy.
+## seconds 0 holds the mood until the next held call (see dog_mood.gd).
+func set_mood(name: String, strength := 1.0, seconds := 0.0) -> void:
+	mood.set_mood(name, strength, seconds)
+
+## A person nearby said something ("Hm"): the head tilts, the alert ear pops up.
+func hear_person(pos: Vector3, text := "") -> void:
+	if text == "Hey":
+		return
+	mood.on_person_spoke(pos, global_position)
+
+## The watcher heard the bark and turned: someone answered.
+func on_bark_answered() -> void:
+	mood.on_bark_answered()
+
+func still_time() -> float:
+	return mood.still_t
 var proxy_cs: CollisionShape3D
 var room: Node3D
 var items: Array = []
@@ -101,6 +125,16 @@ func _physics_process(dt: float) -> void:
 	bump_cd = maxf(0.0, bump_cd - dt)
 	turn_prompt = maxf(0.0, turn_prompt - dt)
 	var mi := move_input
+	var auto_sprint := false
+	if mi.length() < 0.05 and guilty_t <= 0.0 and carrying == null:
+		if mood.zoom_t > 0.0 and not sitting:
+			# zoomies: a quick tight loop, only while the thumb is off the stick
+			_zoom_a += dt * 3.2
+			mi = Vector3(-sin(heading + 1.2), 0, -cos(heading + 1.2))
+			auto_sprint = true
+		elif mood.chase_t > 0.0:
+			# chasing its tail: spin on the spot
+			heading = wrapf(heading + dt * 8.5, -PI, PI)
 	if guilty_t > 0.0:
 		mi = Vector3.ZERO
 	var m := minf(mi.length(), 1.0)
@@ -111,9 +145,9 @@ func _physics_process(dt: float) -> void:
 	var target_speed := 0.0
 	var sprinting := false
 	if m > 0.05 and not sitting:
-		if sprint_input and m > 0.3:
-			target_speed = SPRINT
-			sprinting = true
+		if (sprint_input and m > 0.3) or auto_sprint:
+			target_speed = SPRINT if not auto_sprint else 4.8
+			sprinting = not auto_sprint
 		elif walk_input or m < 0.55:
 			target_speed = WALK * clampf(m / 0.55, 0.35, 1.0)
 		else:
@@ -121,6 +155,7 @@ func _physics_process(dt: float) -> void:
 		target_speed *= mult
 		var want := atan2(-mi.x, -mi.z)
 		var delta := wrapf(want - heading, -PI, PI)
+		turn_off = delta
 		var rate := TURN_STAND
 		if ground_speed > 0.2:
 			rate = TURN_WALK if ground_speed < 2.4 else (TURN_TROT if ground_speed < 4.8 else TURN_SPRINT)
@@ -136,19 +171,34 @@ func _physics_process(dt: float) -> void:
 		# far off the wanted direction: slow down and turn first
 		var c := cos(clampf(absf(delta), 0.0, PI * 0.5))
 		target_speed *= maxf(c, 0.15)
+	if m <= 0.05 and not auto_sprint:
+		turn_off = 0.0
+	# a sprint from a near stand on a smooth floor: the paws scrabble first
+	var sprint_start := sprinting and not _was_sprinting and ground_speed < 2.0
+	_was_sprinting = sprinting
 	var acc := HEAVY_ACCEL if heavy else (ACCEL if target_speed > speed else DECEL)
+	if mood.scrabble_t > 0.0 and target_speed > speed:
+		acc *= DogMood.SCRABBLE_GRIP
 	speed = move_toward(speed, target_speed, acc * dt)
 	if yank_t > 0.0:
 		speed *= 0.2
-	var hv := forward() * speed
+	# a skid: the dog slides on along the old way for a moment while it turns
+	var f0 := forward()
+	if mood.skid_t > 0.0 and _slide_dir != Vector3.ZERO:
+		_slide_dir = _slide_dir.slerp(f0, minf(1.0, dt * 5.0)).normalized()
+	else:
+		_slide_dir = f0
+	var hv := _slide_dir * speed
 	_gap_assist(hv, dt)
-	hv = forward() * speed + _gap_lateral
+	hv = _slide_dir * speed + _gap_lateral
+	_feel_ctx = {"sprint_start": sprint_start}
 	# jump (buffer + coyote)
 	var on_floor := is_on_floor()
 	coyote_t = COYOTE if on_floor else maxf(0.0, coyote_t - dt)
 	buffer_t = maxf(0.0, buffer_t - dt)
 	var vy := velocity.y
 	if hop_t >= 0.0:
+		_feel(dt)
 		_hop_step(dt)
 		return
 	if buffer_t > 0.0 and coyote_t > 0.0 and not sitting:
@@ -182,6 +232,7 @@ func _physics_process(dt: float) -> void:
 		air_peak = maxf(air_peak, -velocity.y)
 	elif was_air:
 		body.land(air_peak / 6.0)
+		mood.on_land(air_peak / 6.0)
 		if air_peak > 2.0:
 			sound.emit("land")
 		air_peak = 0.0
@@ -209,7 +260,32 @@ func _physics_process(dt: float) -> void:
 	if yank_t > 0.0:
 		hx += sin(yank_t / 0.4 * PI) * 0.3
 	body.head_extra = Vector3(hx, 0, sin(bump_t * 20.0) * 0.08 if bump_t > 0.0 else 0.0)
-	body.animate(dt, real if is_on_floor() else real, pleasure, sitting, not is_on_floor() and absf(velocity.y) > 0.5, guilty_t > 0.0)
+	_feel(dt)
+	body.animate(dt, real, pleasure, sitting or mood.brake_t > 0.0, not is_on_floor() and absf(velocity.y) > 0.5, guilty_t > 0.0)
+
+var _feel_ctx := {}
+var channels := {}
+## The brain's frame: what the dog is doing goes in, the channels go to the body.
+func _feel(dt: float) -> void:
+	var ahead := global_position + Vector3(0, 0.3, 0)
+	var hv := Vector3(velocity.x, 0, velocity.z)
+	ahead += (hv.normalized() if hv.length() > 0.3 else forward()) * 2.0
+	var smooth := true
+	if room and room.has_method("is_rug"):
+		smooth = not room.is_rug(global_position)
+	var ctx := {
+		"speed": ground_speed, "input": move_input.length(), "sprint_start": _feel_ctx.get("sprint_start", false),
+		"turn_off": turn_off, "smooth_floor": smooth, "carrying": carrying.kind if carrying else "",
+		"heavy": carrying != null and carrying.heavy, "sitting": sitting, "airborne": not is_on_floor(),
+		"guilty": guilty_t > 0.0, "target": target.grab_point() if target else null, "ahead": ahead,
+		"look_hint": look_hint, "tail_pos": global_transform * Vector3(0, 0.45, 0.65),
+	}
+	_feel_ctx = {}
+	channels = mood.tick(dt, ctx)
+	while mood.voice_q.size() > 0:
+		sound.emit(mood.voice_q.pop_front())
+	if body.has_method("set_channels"):
+		body.set_channels(channels)
 
 ## Assisted hop (Simple Controls "B: hop / highlighted traversal", canon C§13.1):
 ## Jump beside a top the dog can reach (a stool, the sofa, a chair) lands it on
@@ -404,6 +480,7 @@ func drop(forced := false) -> void:
 	if delivered:
 		it.deliver()
 		happy_t = 2.5
+		mood.on_delivered()
 		sound.emit("deliver")
 	else:
 		it.on_dropped(p, heading)
@@ -463,6 +540,7 @@ func caught() -> void:
 	guilty_t = 1.3
 	sitting = false
 	speed = 0.0
+	mood.on_caught()
 
 var yank_count := 0
 func on_snag(_it) -> void:
@@ -481,5 +559,12 @@ func snapshot() -> Dictionary:
 		"target": target.kind if target else "", "in_cover": in_cover(), "room": room.room_of(global_position),
 		"guilty": guilty_t > 0.0, "turn_prompt": turn_prompt > 0.0, "pleasure": snappedf(pleasure, 0.01),
 		"wag": snappedf(body.wag, 0.01), "jumps": jump_count, "barks": bark_count, "mouth": Item._v(mouth_pos()),
-		"proxy_on": not proxy_cs.disabled,
+		"proxy_on": not proxy_cs.disabled, "mood": mood.snapshot(), "ch": _ch_snap(),
 	}
+
+func _ch_snap() -> Dictionary:
+	var d := {}
+	for k in channels:
+		var v = channels[k]
+		d[k] = Item._v(v) if v is Vector3 else snappedf(float(v), 0.01)
+	return d
