@@ -152,7 +152,7 @@ func _env() -> void:
 	add_child(we)
 	_sky_dome()
 	sun = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-50, 145, 0)       # from the south and a little east: on her front and the cat's wall
+	sun.rotation_degrees = Vector3(-50, 145, 0)       # from the north-east, high: shadows fall toward the street; her room and the garden lit
 	sun.light_energy = 0.8
 	sun.light_color = Color(1.0, 0.95, 0.85)
 	sun.shadow_enabled = true

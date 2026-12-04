@@ -177,6 +177,9 @@ casts none either. If the margin is needed: the dog's shadow as a blob (as the s
   calling with nobody coming goes home); stuck_room (out of her room in every turn; shut in, the flap
   opens); refill (it comes round: the plate is full, she sits, the next turn); kind_acts (the wool to her
   basket, a fish to the cat).
+- By REAL touches in the browser (`test/story-touch.mjs`, 19:19, all passed): a tap on the Sit button
+  beside a stranger cat: the dog sat, the cat came down (wall > hop > rub > follow), level 2; the cat back
+  on its wall, the dog 6 m off standing, a tap on Bark: the friend cat came (rub). No console errors.
 - In the browser (`story-look.mjs reload`, 18:47): friendship set, the page loaded again: `{"cat": 3,
   "old_lady": 2}` came back and the panel went straight to "Walk the cat to her front step".
 - Inherited suites on this branch: the room `rules.mjs` 34/34, `street-rules.mjs` 15/15,
