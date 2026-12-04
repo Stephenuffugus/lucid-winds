@@ -1,5 +1,36 @@
 # NOTES-world.md: the WORLD lane (the merge and the phone build), 4 Dec 2026
 
+## Step 8 (brief 77, started 22:31 UTC) — RESUME (keep true)
+- MERGED at 22:33 to 22:36, no conflicts, all five branched from 48ff94b8f: dog `biscuit-dec04` 518fc7998
+  (fast-forward), story 8ac62998d, cast 624b46dc9 (has the pose fix a14343df2), sound 2ba68b825, town
+  bce0993d4 (STILL AT WORK at the take: HOME's shell and join, no picture of it by its lane yet).
+- Rules on the merge (04a78debf): room 38/38, story 22/22, cast 17/17, home 3/3, town 28/28, street 15/15,
+  sniff 11/11, hero 38/39 (paws_up, the painted body, as step 7), world-town 10/15 (the three sprint
+  cases as step 7, her block whole at frame 11; plus two "no script errors" from sfx's deferred hook in a
+  place built out of view: MERGE FIX in `scripts/sfx.gd _hook`, 55fe1dc27). sound: its runner reads WAVs
+  its Godot side writes to the hard-coded `/tmp/biscuit-scratch-sound/wav/` (run it with that scratch).
+- BUILT (game/world/): the drawer in step 8's order (Home, Her lunch, Town, Street, Meet the neighbours,
+  Sounds, then Kitchen, Garden, Meet the dog); the page still opens in the Street (`START_PLACE`);
+  `lineup.tscn` + `lineup_main.gd` ("Meet the neighbours": the cast's cat, five residents and the scruffy
+  dog along a garden lane; each looks at her inside 7 m and answers once inside 2.6 m, again after 6 s
+  away; a bark near them gets a second answer; a caption names the nearest by role; real shadows inside
+  6 m, the cast's soft blob beyond); `_settle()` (every place opens on its follow camera behind her: the
+  portrait drift put back, a kept place swings behind her); `_shade_dogs()` (the dog's shadow: real, the
+  story lane's skinned stand-in (default), or a soft blob; the street keeps its own blob); Light: Evening
+  cooler (lilac-blue shade, haze and sky, the warm kept to the sun's side, sun 0.62 a little higher), the
+  market's six lamps and a bulb over each stall at Night, the town's two other glass colours glow, Home
+  takes the lights (no stand-in lamps in Home itself). Page: "Sound on/off" (window.bbMuted, kept).
+- NEXT: the browser runs (`test/world-step8.mjs street|corner|town|home|lineup`), the budget table,
+  the release, the sheet `sheets/world-step8.png`.
+
+## Asked of the SOUND lane (step 8)
+1. `test/sound-rules.mjs` reads WAVs from `$BB_SCRATCH/wav/` but `sound/test/*.gd` writes them to the fixed
+   `/tmp/biscuit-scratch-sound/wav/`: on any other scratch the runner dies (ENOENT). Read the path from the
+   command line or the environment.
+2. `scripts/sfx.gd _hook` ran while its place was out of the tree (the phone build makes every place once
+   and takes it straight out): engine errors `!is_inside_tree()` from `dog_sound.ground_under`. Merge fix in
+   place (hook on the next `tree_entered`); keep it or do better.
+
 ## Asked of the DOG lane (evening, from the director's step 6 look)
 1. **The varnish.** The body of shapes' material has `rim = 0.12`, `rim_tint = 0.5` at roughness 0.9: when
    the camera looks INTO the sun (the town's shops and homes shots of step 6) the rim lights her whole
