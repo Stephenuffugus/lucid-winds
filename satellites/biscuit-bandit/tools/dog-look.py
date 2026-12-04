@@ -219,7 +219,7 @@ def main():
         dr.text((x + 2, y + 1), label, fill=(239, 227, 207), font=font)
         sheet.paste(im, (x, y + lab))
     sheet.save(out)
-    print(out, sheet.size, "tris", d.get("tris"))
+    print(out, sheet.size, "tris", d.get("tris"), d.get("tri_log", ""))
 
 if __name__ == "__main__":
     main()

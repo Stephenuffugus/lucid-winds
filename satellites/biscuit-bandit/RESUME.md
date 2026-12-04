@@ -1,5 +1,19 @@
 # RESUME.md (keep the top block true)
 
+**State, 4 Dec 2026, evening, the DOG lane (on `biscuit-dec04`):** the dog reads from behind (a
+dark left ear and a ginger one flared past the head, a plume tail with a white tip that wags side
+to side, cream trousers, a blue collar with a gold tag that swings, a darker saddle, a bottom that
+wiggles at a trot), has a dog's face (a real short muzzle, bright eyes with a white rim, no dark
+patches), soft round tufts instead of spikes, tapered legs, and carries low and to one side. Four
+verbs for the first mission: the quiet walk (`dog.quiet`), the step hop (crate, sill, open window),
+paws up at a table or counter (Grab), the hello and the play bow (`dog.hello(point)`,
+`dog.play_bow()`, for the story to call). Channels added: `sneak`, `paws_up`, `paws_h`, `hello`,
+`bow`. 38 rule tests (`node test/rules.mjs`). The quick look without a browser:
+`tools/dog-look.sh OUT.png "pose:view" ...` (poses in `test/dogpose.json`). Read the evening DOG
+section at the top of `NOTES.md` (the table there is what the STORY and HERO lanes read). Not
+pushed, not deployed.
+
+
 **State, 4 Dec 2026, afternoon, the DOG lane (on `biscuit-dec04`):** the dog is big on the
 screen and built to be hugged. The chase camera came in (`follow_cam.gd`: the dog is 33 % of the
 screen's height standing, never under 24 % at a sprint, at 844 x 390; rule test `dog_share`).
