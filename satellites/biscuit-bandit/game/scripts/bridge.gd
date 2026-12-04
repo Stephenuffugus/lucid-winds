@@ -38,14 +38,27 @@ func handle(name: String, fn: Callable) -> void:
 func _on_call(args: Array) -> void:
 	var cmd := str(args[0]) if args.size() > 0 else ""
 	var arg = args[1] if args.size() > 1 else null
+	if arg is JavaScriptObject:
+		# a test passed a JavaScript object straight to bbCall: read it as JSON text
+		var js_json: JavaScriptObject = JavaScriptBridge.get_interface("JSON")
+		arg = str(js_json.stringify(arg))
 	if arg is String:
-		arg = JSON.parse_string(arg) if arg != "" else null
+		# plain text: JSON if it reads as JSON, else the text itself
+		arg = parse_text(arg)
 	var out = null
 	if _handlers.has(cmd):
 		out = _handlers[cmd].call(arg)
 	else:
 		out = {"error": "unknown command " + cmd}
 	_win.bbOut = JSON.stringify(out)
+
+## Text from a test: what it says as JSON if it is JSON, else the text itself
+## (an empty text is nothing). Never prints an error.
+static func parse_text(s: String) -> Variant:
+	if s == "":
+		return null
+	var j := JSON.new()
+	return j.data if j.parse(s) == OK else s
 
 func perf() -> Dictionary:
 	return {

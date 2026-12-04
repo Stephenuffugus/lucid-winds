@@ -428,6 +428,9 @@ func state() -> Dictionary:
 func _debug(a) -> Variant:
 	if not (test_mode or DisplayServer.get_name() == "headless"):
 		return {"error": "debug commands need ?test=1"}
+	# the argument may come as text (a headless test, or a page that sends JSON text)
+	if a is String:
+		a = preload("res://scripts/bridge.gd").parse_text(a)
 	var d: Dictionary = a if a is Dictionary else {}
 	if d.has("dog"):
 		var p: Array = d["dog"]
@@ -483,6 +486,11 @@ func _debug(a) -> Variant:
 		watcher.said.emit(d["say"])
 	if d.has("caught"):
 		dog.caught()
+	if d.has("sit"):
+		dog.sitting = bool(d["sit"])
+		dog.speed = 0.0
+	if d.has("zoomies"):
+		dog.mood.on_delivered()
 	if d.has("hud"):
 		ui.visible = bool(d["hud"])
 	if d.has("deliver"):

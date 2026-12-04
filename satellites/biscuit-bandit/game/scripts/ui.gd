@@ -9,8 +9,6 @@ signal pressed(id: String)
 signal orbit(dx: float, dy: float)
 
 const C_INK := Color(0.98, 0.94, 0.86)
-const C_FACE := Color(0.12, 0.09, 0.07, 0.5)
-const C_RING := Color(0.98, 0.94, 0.86, 0.75)
 const C_HOT := Color(1.0, 0.8, 0.4)
 
 var canvas: Control
@@ -56,34 +54,47 @@ func _ready() -> void:
 func _layout() -> void:
 	u = maxf(1.0, DisplayServer.screen_get_scale())
 	var vs := canvas.get_viewport_rect().size
-	var w := vs.x / u
-	var h := vs.y / u
-	var portrait := h > w
-	var B := {}
-	if portrait:
-		stick_home = Vector2(96, h - 130)
-		B["grab"] = [Vector2(w - 80, h - 96), 46.0]
-		B["jump"] = [Vector2(w - 182, h - 58), 36.0]
-		B["bark"] = [Vector2(w - 60, h - 202), 34.0]
-		B["run"] = [Vector2(w - 168, h - 166), 32.0]
-		B["sit"] = [Vector2(w - 60, h - 298), 30.0]
-		B["turn"] = [Vector2(w - 172, h - 268), 38.0]
-	else:
-		stick_home = Vector2(124, h - 118)
-		B["grab"] = [Vector2(w - 92, h - 92), 48.0]
-		B["jump"] = [Vector2(w - 208, h - 62), 38.0]
-		B["bark"] = [Vector2(w - 66, h - 212), 36.0]
-		B["run"] = [Vector2(w - 196, h - 180), 34.0]
-		B["sit"] = [Vector2(w - 66, h - 318), 30.0]
-		B["turn"] = [Vector2(w - 304, h - 140), 40.0]
+	var L := layout_for(vs.x / u, vs.y / u)
+	stick_home = L["stick"]
+	var B: Dictionary = L["buttons"]
 	buttons.clear()
 	for k in B:
 		buttons[k] = {"c": B[k][0] * u, "r": B[k][1] * u}
 	stick_home *= u
-	stick_r = 64.0 * u
+	stick_r = float(L["stick_r"]) * u
+	_layout_n += 1
 	if stick_idx < 0:
 		stick_origin = stick_home
 		stick_pos = stick_home
+
+var _layout_n := 0
+
+## Where the stick and the buttons go on a screen of w x h CSS pixels:
+## {"stick": centre, "stick_r", "buttons": {id: [centre, radius]}}. The buttons
+## are a small cluster in the bottom right corner and the stick sits bottom left,
+## so the middle of the picture, where the dog is, stays clear; every button is
+## whole on screen from 568 x 320 up (the Sit button too). Touch areas are the
+## drawn circle plus 8 px, never under 48 px across (_hit_button).
+func layout_for(w: float, h: float) -> Dictionary:
+	var B := {}
+	var st: Vector2
+	if h > w:
+		st = Vector2(92, h - 124)
+		B["grab"] = [Vector2(w - 72, h - 86), 36.0]
+		B["jump"] = [Vector2(w - 166, h - 58), 29.0]
+		B["bark"] = [Vector2(w - 58, h - 180), 29.0]
+		B["run"] = [Vector2(w - 152, h - 150), 29.0]
+		B["sit"] = [Vector2(w - 58, h - 262), 27.0]
+		B["turn"] = [Vector2(w - 156, h - 240), 31.0]
+	else:
+		st = Vector2(112, h - 104)
+		B["grab"] = [Vector2(w - 70, h - 70), 36.0]
+		B["jump"] = [Vector2(w - 160, h - 50), 29.0]
+		B["bark"] = [Vector2(w - 56, h - 160), 29.0]
+		B["run"] = [Vector2(w - 142, h - 136), 29.0]
+		B["sit"] = [Vector2(w - 56, h - 236), 27.0]
+		B["turn"] = [Vector2(w - 150, h - 222), 31.0]
+	return {"stick": st, "stick_r": 58.0, "buttons": B}
 
 func button_visible(id: String) -> bool:
 	if id == "turn":
@@ -96,7 +107,7 @@ func _hit_button(p: Vector2) -> String:
 			continue
 		var b: Dictionary = buttons[id]
 		# the hit area is a little larger than the drawing (and never under 48 px)
-		var r: float = maxf(b["r"] + 8.0 * u, 24.0 * u)
+		var r: float = maxf(b["r"] + 8.0 * u, 26.0 * u)
 		if p.distance_to(b["c"]) <= r:
 			return id
 	return ""
@@ -168,22 +179,49 @@ func _process(dt: float) -> void:
 	canvas.queue_redraw()
 
 # ---------------------------------------------------------------- drawing
+# Light controls (4 Dec afternoon): thin pale outlines round a soft see-through
+# fill (a dark tint at 20 %, so the game shows through and a pale icon still
+# reads over a white road line), with a dark halo outside the outline. Every shape the controls and the goal tracker draw goes into ONE
+# triangle array (one draw call); the labels follow as one run of text. The
+# buttons' shapes are kept and only rebuilt when something on them changes.
+const C_FILL := Color(0.1, 0.08, 0.06, 0.2)
+const C_LINE := Color(1.0, 0.96, 0.88, 0.8)
+const C_HALO := Color(0.06, 0.04, 0.03, 0.34)
+const C_ICON := Color(1.0, 0.97, 0.9, 0.95)
+const C_DOWN := Color(1.0, 0.85, 0.5, 0.4)
+var _kp := PackedVector2Array()
+var _kc := PackedColorArray()
+var _ki := PackedInt32Array()
+var _labels: Array = []            # [text, baseline position, font size], after the shapes
+var _kcache := {}
+
 func _on_draw() -> void:
 	var vs := canvas.get_viewport_rect().size
-	_draw_goals(vs)
+	_kp = PackedVector2Array()
+	_kc = PackedColorArray()
+	_ki = PackedInt32Array()
+	_labels = []
 	if touch_mode:
+		_k_buttons()
 		_draw_stick()
-		for id in buttons:
-			if button_visible(id):
-				_draw_button(id)
-	elif key_line_t < 25.0:
+	_draw_goals(vs)
+	_k_flush()
+	if not _labels.is_empty():
+		for pass_i in 2:              # a 1 px dark shadow under every label, then the labels
+			for l in _labels:
+				var pos: Vector2 = l[1]
+				if pass_i == 0:
+					canvas.draw_string(font, pos + Vector2(0, 1) * u, l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, l[2], Color(0, 0, 0, 0.45))
+				else:
+					canvas.draw_string(font, pos, l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, l[2], C_ICON)
+	if not touch_mode and key_line_t < 25.0:
 		var line := "Move: WASD   Run: Shift   Grab or drop: E   Jump: Space   Bark: Q   Sit: R"
 		var fs := int(13 * u)
 		var tw := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var a := clampf((25.0 - key_line_t) / 3.0, 0.0, 1.0)
-		var pos := Vector2((vs.x - tw) * 0.5, vs.y - 16 * u)
-		canvas.draw_rect(Rect2(pos.x - 10 * u, pos.y - fs - 6 * u, tw + 20 * u, fs + 14 * u), Color(0.08, 0.06, 0.05, 0.55 * a))
-		canvas.draw_string(font, pos, line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(C_INK, a))
+		var pos2 := Vector2((vs.x - tw) * 0.5, vs.y - 16 * u)
+		canvas.draw_rect(Rect2(pos2.x - 10 * u, pos2.y - fs - 6 * u, tw + 20 * u, fs + 14 * u), Color(0.08, 0.06, 0.05, 0.55 * a))
+		canvas.draw_string(font, pos2, line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(C_INK, a))
 	if turn_prompt and not touch_mode:
 		var s := "Press T to turn the loaf"
 		var fs2 := int(16 * u)
@@ -194,13 +232,101 @@ func _on_draw() -> void:
 	if won:
 		_draw_end(vs)
 
+## The buttons' shapes and labels, from the kept copy unless something changed.
+func _k_buttons() -> void:
+	var key := str([carrying, run_on, held.keys(), can_turn, u, _layout_n])
+	if _kcache.get("key", "") != key:
+		for id in buttons:
+			if button_visible(id):
+				_draw_button(id)
+		_kcache = {"key": key, "p": _kp.duplicate(), "c": _kc.duplicate(), "i": _ki.duplicate(), "l": _labels.duplicate()}
+	else:
+		_kp = (_kcache["p"] as PackedVector2Array).duplicate()
+		_kc = (_kcache["c"] as PackedColorArray).duplicate()
+		_ki = (_kcache["i"] as PackedInt32Array).duplicate()
+		_labels = (_kcache["l"] as Array).duplicate()
+	if can_turn and buttons.has("turn"):
+		var b: Dictionary = buttons["turn"]
+		var pulse := 0.5 + 0.5 * sin(t * 6.0)
+		_k_ring(b["c"], float(b["r"]) + (4.0 + 5.0 * pulse) * u, 2.0 * u, Color(1.0, 0.8, 0.35, 0.55 * pulse))
+
+func _k_flush() -> void:
+	if not _ki.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), _ki, _kp, _kc)
+	_kp = PackedVector2Array()
+	_kc = PackedColorArray()
+	_ki = PackedInt32Array()
+
+## A filled disc with a 1 px soft edge.
+func _k_disc(c: Vector2, r: float, col: Color, seg := 24) -> void:
+	var n := _kp.size()
+	_kp.append(c)
+	_kc.append(col)
+	var clear := Color(col, 0.0)
+	for i in seg:
+		var d := Vector2.from_angle(TAU * i / seg)
+		_kp.append(c + d * r)
+		_kp.append(c + d * (r + 1.0 * u))
+		_kc.append_array([col, clear])
+	for i in seg:
+		var a := n + 1 + i * 2
+		var b := n + 1 + ((i + 1) % seg) * 2
+		_ki.append_array([n, a, b, a, a + 1, b, b, a + 1, b + 1])
+
+## An arc (or a whole ring) of width w, soft on both edges.
+func _k_arc(c: Vector2, r: float, a0: float, a1: float, w: float, col: Color, seg := 32) -> void:
+	var n := _kp.size()
+	var clear := Color(col, 0.0)
+	var f := 1.0 * u
+	for i in seg + 1:
+		var d := Vector2.from_angle(lerpf(a0, a1, float(i) / seg))
+		_kp.append_array([c + d * (r + w * 0.5 + f), c + d * (r + w * 0.5), c + d * (r - w * 0.5), c + d * (r - w * 0.5 - f)])
+		_kc.append_array([clear, col, col, clear])
+	for i in seg:
+		var a := n + i * 4
+		var b := a + 4
+		for k in 3:
+			_ki.append_array([a + k, b + k, a + k + 1, a + k + 1, b + k, b + k + 1])
+
+func _k_ring(c: Vector2, r: float, w: float, col: Color, seg := 32) -> void:
+	_k_arc(c, r, 0.0, TAU, w, col, seg)
+
+## A stroke from a to b, w wide, soft on both sides, with round-ish caps.
+func _k_line(a: Vector2, b: Vector2, w: float, col: Color) -> void:
+	var d := b - a
+	if d.length() < 0.001:
+		return
+	var nrm := Vector2(-d.y, d.x).normalized()
+	var ex := d.normalized() * w * 0.35
+	var h := w * 0.5
+	var f := 1.0 * u
+	var clear := Color(col, 0.0)
+	var n := _kp.size()
+	var pa := a - ex
+	var pb := b + ex
+	_kp.append_array([pa + nrm * (h + f), pa + nrm * h, pa - nrm * h, pa - nrm * (h + f),
+		pb + nrm * (h + f), pb + nrm * h, pb - nrm * h, pb - nrm * (h + f)])
+	_kc.append_array([clear, col, col, clear, clear, col, col, clear])
+	for k in 3:
+		_ki.append_array([n + k, n + 4 + k, n + k + 1, n + k + 1, n + 4 + k, n + 5 + k])
+
+func _k_poly(pts: PackedVector2Array, w: float, col: Color) -> void:
+	for i in pts.size() - 1:
+		_k_line(pts[i], pts[i + 1], w, col)
+
+func _k_rect(r: Rect2, col: Color) -> void:
+	var n := _kp.size()
+	_kp.append_array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+	_kc.append_array([col, col, col, col])
+	_ki.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
+
 func _draw_goals(vs: Vector2) -> void:
 	# three outlines across the top, filled as each food reaches the bed
 	var cx := vs.x * 0.5
 	# upright, the page's "In development" line sits top left: drop below it
 	var y := (52.0 if vs.y > vs.x else 30.0) * u
 	var gap := 64.0 * u
-	canvas.draw_rect(Rect2(cx - gap * 1.6, y - 20 * u, gap * 3.2, 40 * u), Color(0.08, 0.06, 0.05, 0.45))
+	_k_rect(Rect2(cx - gap * 1.6, y - 20 * u, gap * 3.2, 40 * u), Color(0.08, 0.06, 0.05, 0.3))
 	# loaf
 	var lc := Color(1.0, 0.78, 0.3)
 	_pill(Vector2(cx - gap, y), 22 * u, 7 * u, lc, goals["loaf"])
@@ -209,21 +335,21 @@ func _draw_goals(vs: Vector2) -> void:
 	for i in 4:
 		var p := Vector2(cx - 15 * u + i * 10 * u, y + sin(i * 1.4) * 3 * u)
 		if goals["sausages"]:
-			canvas.draw_circle(p, 5.5 * u, sc)
+			_k_disc(p, 5.5 * u, sc, 12)
 		else:
-			canvas.draw_arc(p, 5.5 * u, 0, TAU, 16, sc, 2.0 * u)
+			_k_ring(p, 5.5 * u, 2.0 * u, sc, 12)
 	# platter with its three buns
 	var pc := Color(0.55, 0.8, 1.0)
 	var pp := Vector2(cx + gap, y)
-	canvas.draw_arc(pp, 15 * u, 0, TAU, 24, pc, 2.0 * u)
+	_k_ring(pp, 15 * u, 2.0 * u, pc, 24)
 	var n: int = goals["platter"]
 	var bo := [Vector2(-6, 3), Vector2(6, 3), Vector2(0, -6)]
 	for i in 3:
 		var bp: Vector2 = pp + bo[i] * u
 		if i < n:
-			canvas.draw_circle(bp, 4.0 * u, lc)
+			_k_disc(bp, 4.0 * u, lc, 10)
 		else:
-			canvas.draw_arc(bp, 4.0 * u, 0, TAU, 12, Color(lc, 0.8), 1.5 * u)
+			_k_ring(bp, 4.0 * u, 1.5 * u, Color(lc, 0.8), 10)
 
 func _pill(c: Vector2, hw: float, hh: float, col: Color, filled: bool) -> void:
 	var pts := PackedVector2Array()
@@ -234,87 +360,101 @@ func _pill(c: Vector2, hw: float, hh: float, col: Color, filled: bool) -> void:
 		var a := -PI * 0.5 + PI * i / 12.0
 		pts.append(c + Vector2(hw - hh, 0) + Vector2(cos(a), sin(a)) * hh)
 	if filled:
-		canvas.draw_colored_polygon(pts, col)
+		var tri := Geometry2D.triangulate_polygon(pts)
+		var n := _kp.size()
+		_kp.append_array(pts)
+		for i in pts.size():
+			_kc.append(col)
+		for k in tri:
+			_ki.append(n + k)
 	else:
 		pts.append(pts[0])
-		canvas.draw_polyline(pts, col, 2.0 * u)
+		_k_poly(pts, 2.0 * u, col)
 
 func _draw_stick() -> void:
 	var o := stick_origin
-	canvas.draw_circle(o, stick_r, Color(0.1, 0.07, 0.05, 0.28))
-	canvas.draw_arc(o, stick_r, 0, TAU, 40, C_RING, 2.5 * u)
+	_k_disc(o, stick_r, Color(0.1, 0.08, 0.06, 0.1), 36)
+	_k_ring(o, stick_r + 1.5 * u, 2.0 * u, C_HALO, 40)
+	_k_ring(o, stick_r, 1.5 * u, Color(C_LINE, 0.6), 40)
 	var k := stick_pos
 	if stick_idx < 0:
 		k = o
-	canvas.draw_circle(k, 30 * u, Color(0.98, 0.94, 0.86, 0.55))
-	canvas.draw_arc(k, 30 * u, 0, TAU, 28, C_INK, 2.0 * u)
+	_k_disc(k, 24 * u, Color(1.0, 0.97, 0.9, 0.3), 24)
+	_k_ring(k, 24 * u, 1.5 * u, C_LINE, 28)
 	if not stick_used:
 		# the first seconds: a thumb drawing that slides up from the stick
 		var ph := fposmod(t, 1.6) / 1.6
 		var tp := o + Vector2(0, -stick_r * 0.9 * sin(ph * PI))
-		canvas.draw_circle(tp, 18 * u, Color(1.0, 0.85, 0.55, 0.7 * (1.0 - ph * 0.5)))
+		_k_disc(tp, 15 * u, Color(1.0, 0.85, 0.55, 0.6 * (1.0 - ph * 0.5)), 18)
 		for i in 3:
-			var ap := o + Vector2(0, -stick_r - 14 * u - i * 9 * u)
+			var ap := o + Vector2(0, -stick_r - 12 * u - i * 9 * u)
 			var a := clampf(sin(t * 4.0 - i * 0.9) * 0.5 + 0.5, 0.0, 1.0)
-			canvas.draw_polyline(PackedVector2Array([ap + Vector2(-8, 5) * u, ap, ap + Vector2(8, 5) * u]), Color(C_HOT, a), 3.0 * u)
+			_k_poly(PackedVector2Array([ap + Vector2(-8, 5) * u, ap, ap + Vector2(8, 5) * u]), 2.5 * u, Color(C_HOT, a))
 
 func _draw_button(id: String) -> void:
 	var b: Dictionary = buttons[id]
 	var c: Vector2 = b["c"]
 	var r: float = b["r"]
-	var down := held.has(id)
-	var face := C_FACE
-	if down:
-		face = Color(0.98, 0.8, 0.45, 0.6)
+	var face := C_FILL
+	var line := C_LINE
+	if held.has(id):
+		face = C_DOWN
 	if id == "run" and run_on:
-		face = Color(0.95, 0.6, 0.25, 0.7)
+		face = Color(1.0, 0.72, 0.35, 0.34)
+		line = Color(1.0, 0.82, 0.45, 0.95)
 	if id == "turn":
-		var pulse := 0.5 + 0.5 * sin(t * 6.0)
-		canvas.draw_circle(c, r + 6 * u * pulse, Color(1.0, 0.8, 0.35, 0.35 * pulse))
-		face = Color(0.85, 0.55, 0.2, 0.75)
-	canvas.draw_circle(c, r, face)
-	canvas.draw_arc(c, r, 0, TAU, 36, C_RING, 2.5 * u)
-	var ic := c + Vector2(0, -6 * u)
+		face = Color(1.0, 0.7, 0.3, 0.32)
+		line = Color(1.0, 0.82, 0.45, 0.95)
+	_k_disc(c, r, face, 28)
+	_k_ring(c, r + 1.6 * u, 2.0 * u, C_HALO, 36)
+	_k_ring(c, r, 1.6 * u, line, 36)
+	var ic0 := c + Vector2(0, -6 * u) * (r / 36.0)
 	var s := r / 40.0
-	var w := 3.0 * u
-	match id:
-		"grab":
-			if carrying:
-				# down arrow onto a line: put down
-				canvas.draw_line(ic + Vector2(0, -16) * u * s, ic + Vector2(0, 8) * u * s, C_INK, w)
-				canvas.draw_polyline(PackedVector2Array([ic + Vector2(-9, -1) * u * s, ic + Vector2(0, 9) * u * s, ic + Vector2(9, -1) * u * s]), C_INK, w)
-				canvas.draw_line(ic + Vector2(-16, 14) * u * s, ic + Vector2(16, 14) * u * s, C_INK, w)
-			else:
-				# a bone: something to carry
-				canvas.draw_line(ic + Vector2(-12, 0) * u * s, ic + Vector2(12, 0) * u * s, C_INK, 7 * u * s)
-				for sx in [-1, 1]:
-					for sy in [-1, 1]:
-						canvas.draw_circle(ic + Vector2(14 * sx, 5 * sy) * u * s, 5.5 * u * s, C_INK)
-		"jump":
-			canvas.draw_line(ic + Vector2(0, 12) * u * s, ic + Vector2(0, -14) * u * s, C_INK, w)
-			canvas.draw_polyline(PackedVector2Array([ic + Vector2(-10, -3) * u * s, ic + Vector2(0, -14) * u * s, ic + Vector2(10, -3) * u * s]), C_INK, w)
-			canvas.draw_line(ic + Vector2(-14, 14) * u * s, ic + Vector2(14, 14) * u * s, C_INK, w * 0.8)
-		"bark":
-			canvas.draw_circle(ic + Vector2(-12, 0) * u * s, 4.5 * u * s, C_INK)
-			for i in 3:
-				canvas.draw_arc(ic + Vector2(-12, 0) * u * s, (9 + i * 7) * u * s, -0.8, 0.8, 10, C_INK, w * 0.8)
-		"run":
-			for i in 3:
-				var yy := -8.0 + i * 8.0
-				canvas.draw_line(ic + Vector2(-16.0 + i * 3.0, yy) * u * s, ic + Vector2(2.0, yy) * u * s, C_INK, w * 0.8)
-			canvas.draw_polyline(PackedVector2Array([ic + Vector2(6, -10) * u * s, ic + Vector2(15, 0) * u * s, ic + Vector2(6, 10) * u * s]), C_INK, w)
-		"sit":
-			canvas.draw_arc(ic + Vector2(0, 2) * u * s, 11 * u * s, PI, TAU, 14, C_INK, w)
-			canvas.draw_line(ic + Vector2(-15, 10) * u * s, ic + Vector2(15, 10) * u * s, C_INK, w)
-		"turn":
-			canvas.draw_arc(ic, 13 * u * s, -2.6, 1.9, 18, C_INK, w)
-			var tip := ic + Vector2(cos(1.9), sin(1.9)) * 13 * u * s
-			canvas.draw_polyline(PackedVector2Array([tip + Vector2(-8, -4) * u * s, tip, tip + Vector2(2, -9) * u * s]), C_INK, w)
-			canvas.draw_line(ic + Vector2(-5, -5) * u * s, ic + Vector2(5, 5) * u * s, C_HOT, 5 * u * s)
+	var w := 2.4 * u
+	var k := u * s
+	# the icon twice: a dark shadow 1 px down, then the pale icon (one draw call still)
+	for pass_i in 2:
+		var col := Color(0.05, 0.03, 0.02, 0.55) if pass_i == 0 else C_ICON
+		var ic := ic0 + (Vector2(0, 1.2) * u if pass_i == 0 else Vector2.ZERO)
+		match id:
+			"grab":
+				if carrying:
+					# down arrow onto a line: put down
+					_k_line(ic + Vector2(0, -15) * k, ic + Vector2(0, 7) * k, w, col)
+					_k_poly(PackedVector2Array([ic + Vector2(-9, -1) * k, ic + Vector2(0, 8) * k, ic + Vector2(9, -1) * k]), w, col)
+					_k_line(ic + Vector2(-15, 14) * k, ic + Vector2(15, 14) * k, w, col)
+				else:
+					# a bone outline: something to carry
+					_k_line(ic + Vector2(-11, -2.5) * k, ic + Vector2(11, -2.5) * k, w, col)
+					_k_line(ic + Vector2(-11, 2.5) * k, ic + Vector2(11, 2.5) * k, w, col)
+					for sx in [-1.0, 1.0]:
+						_k_arc(ic + Vector2(14 * sx, -4.5) * k, 4.6 * k, 0.0, TAU, w * 0.9, col, 12)
+						_k_arc(ic + Vector2(14 * sx, 4.5) * k, 4.6 * k, 0.0, TAU, w * 0.9, col, 12)
+			"jump":
+				_k_line(ic + Vector2(0, 11) * k, ic + Vector2(0, -13) * k, w, col)
+				_k_poly(PackedVector2Array([ic + Vector2(-9, -3) * k, ic + Vector2(0, -13) * k, ic + Vector2(9, -3) * k]), w, col)
+				_k_line(ic + Vector2(-13, 14) * k, ic + Vector2(13, 14) * k, w * 0.8, col)
+			"bark":
+				_k_disc(ic + Vector2(-12, 0) * k, 4.0 * k, col, 10)
+				for i in 3:
+					_k_arc(ic + Vector2(-12, 0) * k, (9 + i * 7) * k, -0.8, 0.8, w * 0.8, col, 8)
+			"run":
+				for i in 3:
+					var yy := -8.0 + i * 8.0
+					_k_line(ic + Vector2(-15.0 + i * 3.0, yy) * k, ic + Vector2(1.0, yy) * k, w * 0.8, col)
+				_k_poly(PackedVector2Array([ic + Vector2(6, -10) * k, ic + Vector2(15, 0) * k, ic + Vector2(6, 10) * k]), w, col)
+			"sit":
+				_k_arc(ic + Vector2(0, 2) * k, 11 * k, PI, TAU, w, col, 12)
+				_k_line(ic + Vector2(-15, 10) * k, ic + Vector2(15, 10) * k, w, col)
+			"turn":
+				_k_arc(ic, 13 * k, -2.6, 1.9, w, col, 16)
+				var tip := ic + Vector2(cos(1.9), sin(1.9)) * 13 * k
+				_k_poly(PackedVector2Array([tip + Vector2(-8, -4) * k, tip, tip + Vector2(2, -9) * k]), w, col)
+				_k_line(ic + Vector2(-5, -5) * k, ic + Vector2(5, 5) * k, 4.0 * k, C_HOT)
 	var label: String = {"grab": "Drop" if carrying else "Grab", "jump": "Jump", "bark": "Bark", "run": "Run", "sit": "Sit", "turn": "Turn"}[id]
 	var fs := int(12 * u)
 	var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	canvas.draw_string(font, c + Vector2(-tw * 0.5, r * 0.62), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, C_INK)
+	_labels.append([label, c + Vector2(-tw * 0.5, r * 0.7), fs])
 
 func _draw_end(vs: Vector2) -> void:
 	var w := 300.0 * u

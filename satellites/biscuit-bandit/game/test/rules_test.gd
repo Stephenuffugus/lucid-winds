@@ -22,7 +22,7 @@ func _ready() -> void:
 	var cases := ["speeds", "one_mouth", "loaf_gap_blocked", "loaf_gap_turned", "empty_gap", "platter_gap", "sausages_dangle",
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
-		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait"]
+		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -58,6 +58,11 @@ func _ready() -> void:
 			"moves_cute": r = await case_moves_cute()
 			"eyes_mouth": r = await case_eyes_mouth()
 			"front_portrait": r = await case_front_portrait()
+			"dog_share": r = await case_dog_share()
+			"controls_clear": r = await case_controls_clear()
+			"kerb_hop": r = await case_kerb_hop()
+			"dig_shake": r = await case_dig_shake()
+			"debug_text": r = await case_debug_text()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -807,7 +812,7 @@ func case_ears_spring() -> Dictionary:
 		spread = maxf(spread, absf(e["l"][1] - e["r"][1]))
 	_release_all()
 	await frames(90)
-	# the alert ear: up when curious, flops back after
+	# the alert ear: half lifts when curious (out to the side, not a horn), flops back after
 	g.dog.set_mood("curious", 1.0, 1.0)
 	await frames(40)
 	var up: Dictionary = g.dog.body.ear_state()
@@ -817,8 +822,8 @@ func case_ears_spring() -> Dictionary:
 	g.dog.set_mood("guilty", 1.0, 1.0)
 	await frames(40)
 	var flat: Dictionary = g.dog.body.ear_state()
-	var ok: bool = back < -0.25 and spread > 0.2 and up["r"][1] > 2.0 and up["l"][1] < 1.0 and down["r"][1] < 1.0 and flat["l"][0] < -0.6 and flat["r"][0] < -0.6
-	return {"pass": ok, "rest": rest, "stream_back": snappedf(back, 0.01), "turn_spread": snappedf(spread, 0.01), "alert_up": up, "alert_after": down, "guilty": flat}
+	var ok: bool = back < -0.25 and spread > 0.2 and up["r"][1] > 1.0 and up["r"][1] < 1.9 and up["l"][1] < 1.0 and down["r"][1] < 1.0 and flat["l"][0] < -0.6 and flat["r"][0] < -0.6
+	return {"pass": ok, "kerb_hops": g.dog.get("kerb_hops"), "counts": mood().counts, "pos": Item._v(g.dog.global_position), "rest": rest, "stream_back": snappedf(back, 0.01), "turn_spread": snappedf(spread, 0.01), "alert_up": up, "alert_after": down, "guilty": flat}
 
 func case_moves_cute() -> Dictionary:
 	var out := {}
@@ -848,14 +853,19 @@ func case_moves_cute() -> Dictionary:
 	stick(Vector3(-0.3, 0, 1))
 	var skid_max := 0.0
 	var skid_frames := 0
+	var swing_max := 0.0
+	var has_pose: bool = g.dog.body.has_method("bone_pose")
 	for i in 40:
 		await frames(1)
 		var sk: float = chn()["skid"]
 		skid_max = maxf(skid_max, absf(sk))
 		if absf(sk) > 0.02:
 			skid_frames += 1
-	out["skid"] = [snappedf(skid_max, 0.01), skid_frames, mood().counts["skid"]]
-	var ok_skid: bool = skid_max > 0.5 and skid_frames <= 30
+		if has_pose:
+			swing_max = maxf(swing_max, absf(g.dog.body.bone_pose("root").basis.get_euler().y))
+	out["skid"] = [snappedf(skid_max, 0.01), skid_frames, mood().counts["skid"], snappedf(swing_max, 0.01)]
+	# bold: the back end swings at least 0.45 rad (26 degrees) in the body
+	var ok_skid: bool = skid_max > 0.5 and skid_frames <= 30 and (swing_max > 0.45 or not has_pose)
 	# let go at a sprint: it slides and sits down too late; the thumb still rules
 	await frames(20)
 	_release_all()
@@ -869,7 +879,22 @@ func case_moves_cute() -> Dictionary:
 	out["brake"] = [braking, cf]
 	var ok_brake: bool = braking and cf <= 30
 	_release_all()
-	return {"pass": ok_scr and ok_skid and ok_brake, "out": out}
+	# the zoomies: the tight fast loop leans the body into it (a bold lean) and
+	# swings the back end out
+	await place(Vector3(-2.6, 0.02, -0.2), -PI * 0.5)
+	await frames(30)
+	mood().on_delivered()
+	var lean_max := 0.0
+	var zswing := 0.0
+	for i in 120:
+		await frames(1)
+		if has_pose:
+			var e: Vector3 = g.dog.body.bone_pose("root").basis.get_euler()
+			lean_max = maxf(lean_max, absf(e.z))
+			zswing = maxf(zswing, absf(e.y))
+	out["zoomies"] = [snappedf(lean_max, 0.01), snappedf(zswing, 0.01), snappedf(g.dog.body.get("turn_rate") if has_pose else 0.0, 0.01)]
+	var ok_zoom: bool = (lean_max > 0.3 and zswing > 0.2) or not has_pose
+	return {"pass": ok_scr and ok_skid and ok_brake and ok_zoom, "out": out}
 
 func case_eyes_mouth() -> Dictionary:
 	var out := {}
@@ -923,3 +948,231 @@ func case_front_portrait() -> Dictionary:
 	var behind: float = to_cam2.normalized().dot(g.dog.forward())
 	var ok: bool = early < 0.05 and w > 0.9 and in_front > 0.8 and at_lens and cf <= 30 and g.cam.front_w < 0.05 and behind < -0.8
 	return {"pass": ok, "before_5s": snappedf(early, 0.01), "front_w": snappedf(w, 0.01), "cam_in_front": snappedf(in_front, 0.01), "eyes_on_lens": at_lens, "control_frames": cf, "cam_behind_after": snappedf(behind, 0.01)}
+
+## The dog fills its share of the screen (844 x 390, a phone on its side): its
+## drawn height (the posed body projected through the live camera) is at least
+## 30 % of the screen standing still with the camera at rest, at least 22 % at a
+## full sprint. Measured on open ground far below the room (a street has no
+## walls to pull the boom in), then a lap of the kitchen checks the camera never
+## sits inside the furniture.
+func case_dog_share() -> Dictionary:
+	var VP := {"w": 844, "h": 390}
+	var ground := StaticBody3D.new()
+	ground.collision_layer = Mk.L_WORLD
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = Vector3(400, 1, 400)
+	cs.shape = bx
+	ground.add_child(cs)
+	ground.position = Vector3(0, -50.5, 0)
+	g.add_child(ground)
+	g.cam.opening = false
+	await place(Vector3(0, -49.98, 0), 0.0)
+	g.cam.idle_t = 10.0
+	await frames(240)
+	var stand: Dictionary = g.dog.screen_box(VP)
+	# a full sprint, straight, long enough for the camera to settle into it
+	Input.action_press("sprint")
+	var lo := 9.0
+	var mode := ""
+	var spd := 0.0
+	for i in 300:
+		stick(g.dog.forward(), 1.0)
+		await frames(1)
+		if i >= 150:
+			var b: Dictionary = g.dog.screen_box(VP)
+			lo = minf(lo, b["h"])
+			mode = b["cam"]
+			spd = b["speed"]
+	_release_all()
+	ground.queue_free()
+	await frames(2)
+	# a lap of the kitchen round the table: the lens never inside furniture
+	var tc: Vector3 = g.room.TABLE_CENTER
+	await place(Vector3(tc.x - 1.4, 0.02, tc.z + 1.0), -PI * 0.5)
+	g.cam.idle_t = 10.0
+	var inside := 0
+	var lap_f := 0
+	var probe := SphereShape3D.new()
+	probe.radius = 0.05
+	var pts := [Vector3(tc.x + 1.3, 0, tc.z + 1.0), Vector3(tc.x + 1.3, 0, tc.z - 0.9), Vector3(tc.x - 1.4, 0, tc.z - 0.9), Vector3(tc.x - 1.4, 0, tc.z + 1.0)]
+	for p in pts:
+		for i in 240:
+			var d: Vector3 = p - g.dog.global_position
+			d.y = 0
+			if d.length() < 0.25:
+				break
+			stick(d, 0.8)
+			await frames(1)
+			lap_f += 1
+			var qp := PhysicsShapeQueryParameters3D.new()
+			qp.shape = probe
+			qp.transform = Transform3D(Basis(), g.cam.global_position)
+			qp.collision_mask = Mk.L_WORLD
+			if not g.get_world_3d().direct_space_state.intersect_shape(qp, 1).is_empty():
+				inside += 1
+	_release_all()
+	var ok: bool = stand["h"] >= 0.30 and lo >= 0.22 and mode == "sprint" and spd > 6.0 and inside == 0 and lap_f > 100
+	# the body of shapes: one mesh, one surface, 9,000 triangles at most (another
+	# body worn over the contract, the painted dog, is not checked here)
+	var mine: bool = "tris" in g.dog.body and "mesh_inst" in g.dog.body
+	var bt: int = int(g.dog.body.get("tris")) if mine else 0
+	var mi = g.dog.body.get("mesh_inst") if mine else null
+	var surf: int = (mi as MeshInstance3D).mesh.get_surface_count() if mi is MeshInstance3D else -1
+	if mine and mi is MeshInstance3D:
+		ok = ok and bt <= 9000 and surf == 1
+	return {"pass": ok, "dog_tris": bt, "dog_surfaces": surf, "body_checked": mine and mi is MeshInstance3D, "stand_h": stand["h"], "stand_box": stand["box"], "sprint_h_min": snappedf(lo, 0.001), "sprint_mode": mode, "sprint_speed": spd, "kitchen_lap_frames": lap_f, "lens_inside_furniture": inside}
+
+## The light controls on three phones on their side (844 x 390, 667 x 375,
+## 568 x 320): every button whole on screen (Sit too), every touch area at least
+## 48 px across, no two touch areas overlapping, and none of them (nor the stick)
+## over the dog standing still or running, as drawn through the live camera.
+func case_controls_clear() -> Dictionary:
+	var ground := StaticBody3D.new()
+	ground.collision_layer = Mk.L_WORLD
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = Vector3(400, 1, 400)
+	cs.shape = bx
+	ground.add_child(cs)
+	ground.position = Vector3(0, -50.5, 0)
+	g.add_child(ground)
+	g.cam.opening = false
+	await place(Vector3(0, -49.98, 0), 0.0)
+	g.cam.idle_t = 10.0
+	await frames(240)
+	var sizes := [Vector2(844, 390), Vector2(667, 375), Vector2(568, 320)]
+	var boxes := []
+	for sz in sizes:
+		boxes.append(g.dog.screen_box({"w": sz.x, "h": sz.y}))
+	# and at a run
+	Input.action_press("sprint")
+	for i in 150:
+		stick(g.dog.forward(), 1.0)
+		await frames(1)
+	var run_boxes := []
+	for sz in sizes:
+		run_boxes.append(g.dog.screen_box({"w": sz.x, "h": sz.y}))
+	_release_all()
+	ground.queue_free()
+	var out := {}
+	var ok := true
+	for k in sizes.size():
+		var sz: Vector2 = sizes[k]
+		var L: Dictionary = g.ui.layout_for(sz.x, sz.y)
+		var bad := []
+		var hits := {}
+		for id in L["buttons"]:
+			var c: Vector2 = L["buttons"][id][0]
+			var r: float = L["buttons"][id][1]
+			var hr := maxf(r + 8.0, 26.0)
+			hits[id] = [c, hr]
+			if c.x - r < 0 or c.y - r < 0 or c.x + r > sz.x or c.y + r > sz.y:
+				bad.append(id + " off screen")
+			if hr * 2.0 < 48.0:
+				bad.append(id + " small")
+		var ids: Array = hits.keys()
+		for a in ids.size():
+			for b in range(a + 1, ids.size()):
+				var ha: Array = hits[ids[a]]
+				var hb: Array = hits[ids[b]]
+				if (ha[0] as Vector2).distance_to(hb[0]) < float(ha[1]) + float(hb[1]):
+					bad.append(ids[a] + "/" + ids[b] + " overlap")
+		hits["stick"] = [L["stick"], float(L["stick_r"])]
+		for bb in [boxes[k], run_boxes[k]]:
+			var bxr := Rect2(bb["box"][0], bb["box"][1], bb["box"][2], bb["box"][3])
+			for id in hits:
+				var c2: Vector2 = hits[id][0]
+				var near := Vector2(clampf(c2.x, bxr.position.x, bxr.end.x), clampf(c2.y, bxr.position.y, bxr.end.y))
+				if near.distance_to(c2) < float(hits[id][1]):
+					bad.append(id + " over the dog")
+		out["%dx%d" % [sz.x, sz.y]] = {"bad": bad, "dog": boxes[k]["box"], "dog_run": run_boxes[k]["box"], "sit": [L["buttons"]["sit"][0].x, L["buttons"]["sit"][0].y]}
+		ok = ok and bad.is_empty()
+	out["pass"] = ok
+	return out
+
+## A kerb (0.14 m) in the way at a trot: the dog hops up it by itself. A low
+## wall (0.45 m): it does not (that needs the jump button).
+func case_kerb_hop() -> Dictionary:
+	var out := {}
+	var ok := true
+	for hgt in [0.14, 0.45]:
+		var root := Node3D.new()
+		g.add_child(root)
+		for spec in [[Vector3(400, 1, 400), Vector3(0, -50.5, 0)], [Vector3(6, hgt, 6), Vector3(0, -50.0 + hgt * 0.5, -4.0)]]:
+			var sb := StaticBody3D.new()
+			sb.collision_layer = Mk.L_WORLD
+			var cs := CollisionShape3D.new()
+			var bx := BoxShape3D.new()
+			bx.size = spec[0]
+			cs.shape = bx
+			sb.add_child(cs)
+			sb.position = spec[1]
+			root.add_child(sb)
+		await place(Vector3(0, -49.98, 0), 0.0)
+		var h0: int = g.dog.kerb_hops
+		var top := -1000.0
+		for i in 150:
+			stick(Vector3(0, 0, -1), 0.9)
+			await frames(1)
+			if g.dog.global_position.z < -1.2 and g.dog.is_on_floor():
+				top = maxf(top, g.dog.global_position.y)
+		_release_all()
+		var up: bool = top > -50.0 + hgt - 0.03 and top < -40.0
+		out["%.2f" % hgt] = {"on_top": up, "y": snappedf(top + 50.0, 0.01), "hops": g.dog.kerb_hops - h0, "end": Item._v(g.dog.global_position + Vector3(0, 50, 0))}
+		ok = ok and (up if hgt < 0.3 else not up)
+		root.queue_free()
+		await frames(2)
+	out["pass"] = ok
+	return out
+
+## The street lane's asks: digging (dog.dig, the channel "dig") puts the nose
+## down and scrapes the front paws in turn; dog.shake_off() shakes the whole
+## body, a wave from the head to the tail, then stops by itself.
+func case_dig_shake() -> Dictionary:
+	await place(Vector3(-2.4, 0.02, -0.4), -PI * 0.5)
+	await frames(20)
+	var has_pose: bool = g.dog.body.has_method("bone_pose")
+	g.dog.dig = 1.0
+	var head_min := 9.0
+	var hip_lo := 9.0
+	var hip_hi := -9.0
+	for i in 60:
+		await frames(1)
+		if has_pose:
+			head_min = minf(head_min, g.dog.body.bone_pose("head").basis.get_euler().x)
+			var e: float = g.dog.body.hips[0].rotation.x
+			hip_lo = minf(hip_lo, e)
+			hip_hi = maxf(hip_hi, e)
+	var sent: bool = float(g.dog.channels.get("dig", 0.0)) > 0.9
+	g.dog.dig = 0.0
+	await frames(30)
+	g.dog.shake_off(0.8)
+	var roll_max := 0.0
+	var shook := 0
+	for i in 70:
+		await frames(1)
+		if float(g.dog.channels.get("shake", 0.0)) > 0.5:
+			shook += 1
+		if has_pose:
+			roll_max = maxf(roll_max, absf(g.dog.body.bone_pose("root").basis.get_euler().z))
+	var after: float = float(g.dog.channels.get("shake", 0.0))
+	var ok: bool = sent and shook >= 40 and shook <= 55 and after == 0.0
+	if has_pose:
+		ok = ok and head_min < -0.4 and hip_hi - hip_lo > 0.8 and roll_max > 0.2
+	return {"pass": ok, "dig_sent": sent, "head_pitch": snappedf(head_min, 0.01), "paw_swing": snappedf(hip_hi - hip_lo, 0.01), "shake_frames": shook, "roll_max": snappedf(roll_max, 0.01), "shake_after": after}
+
+## The street lane's ask: the bridge and the debug command take plain text.
+## JSON text reads as what it says; other text stays text; nothing errors.
+func case_debug_text() -> Dictionary:
+	var BR := preload("res://scripts/bridge.gd")
+	var a = BR.parse_text('{"mood": ["curious"]}')
+	var b = BR.parse_text("hello")
+	var c = BR.parse_text("")
+	g._debug('{"mood": ["guilty", 1.0, 0.0]}')
+	await frames(2)
+	var m: String = g.dog.mood.mood_name()
+	g._debug("not json")
+	await frames(1)
+	var ok: bool = a is Dictionary and b == "hello" and c == null and m == "guilty"
+	return {"pass": ok, "json": a is Dictionary, "text": b, "empty": c == null, "mood_from_text": m}
