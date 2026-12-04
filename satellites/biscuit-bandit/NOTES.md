@@ -68,6 +68,12 @@ JavaScript object or plain JSON text for any command (`Bridge.parse_text`), and 
 moves_cute and ears_spring check the bolder moves). `dog_share` checks triangles only on this
 body, so the HERO suite (painted body worn) passes too (asked by the WORLD lane).
 
+**Other lanes' suites with this dog** (run on a copy of `biscuit-world-dec04` 43f101965 with
+this branch's `game/scripts/` and `rules_test.gd` over it, 4 Dec about 16:00): the street's
+`street-rules.mjs` 15/15, the sniff lane's `snout-rules.mjs` 11/11, the hero suite
+`hero-rules.mjs` (these rules with the painted body worn) 35/35. The street and garden scenes run
+300 to 400 frames headless with no script error after every body commit.
+
 **Numbers** (`test/hud-cost.mjs`, `test/dog-onscreen.mjs`, 844 x 390, headless Chrome): the room
 view 179 -> 132 draw calls (under the 150 budget for the first time), 53,750 triangles; the
 street at second one 87 -> 49 draw calls, 48,100 triangles; the garden 94 -> 46, 33,500. The
