@@ -9,6 +9,7 @@ extends RefCounted
 ## Switch: StoryCat.USE_CAST (false wears the story's own cat of shapes).
 
 const COAT := 1                  # black and white, yellow eyes: the cat the corner already had
+const SCALE := 1.3               # worn a little bigger than the cast's true size, so it reads from where the dog starts (6 m on a phone)
 var body: Node3D                 # the CastCat
 var last_mode := ""
 var last_calls := 0
@@ -21,6 +22,7 @@ func wear(holder: Node3D) -> Node3D:
 		return null
 	body = script.new(COAT)
 	body.name = "CastCat"
+	body.scale = Vector3.ONE * SCALE
 	holder.add_child(body)
 	# the shadow as a soft blob (12 triangles): the real one is the whole cat again (2,826)
 	if body.has_method("set_shadow"):
@@ -76,7 +78,7 @@ func drive(sc: Node, _dt: float) -> void:
 		"follow", "to_step":
 			ch = {"look": dog_head} if sc.dog_dist(sc.p) < 3.0 else {}
 	body.set_channels(ch)
-	sc.bubble.position.y = 0.72
+	sc.bubble.position.y = 0.72 * SCALE
 
 func _enter(sc: Node, mode: String) -> void:
 	match mode:
