@@ -17,8 +17,8 @@ var lighthouse_at := Vector3.ZERO
 var base_ms := 0.0
 
 const C_LAND := Color(0.42, 0.5, 0.34)
-const C_ROAD2 := Color(0.3, 0.31, 0.34)
-const C_PLATE := Color(0.56, 0.55, 0.53)
+const C_ROAD2 := Color(0.2, 0.21, 0.24)
+const C_PLATE := Color(0.66, 0.63, 0.58)
 const C_SEA := Color(0.18, 0.38, 0.5)
 const C_STONE := Color(0.8, 0.75, 0.64)
 const C_COPPER := Color(0.36, 0.6, 0.52)
