@@ -781,20 +781,24 @@ func _repeats() -> void:
 	pm.size = Vector2(0.4, 0.3)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
-	var xfs: Array[Transform3D] = []
-	var cols: Array[Color] = []
-	var x := STREET_W + 0.3
-	var row := 0
-	while x < V0 - 0.3:
-		var z := LANE.x + 0.25 + (0.18 if row % 2 == 1 else 0.0)
-		while z < LANE.y - 0.2:
-			if absf(z - (LANE.x + LANE.y) * 0.5) > 0.3 and rng.randf() < 0.42:
-				xfs.append(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.1, 0.1)), Vector3(x + rng.randf_range(-0.05, 0.05), 0.006, z)))
-				cols.append(C_COBBLE.lightened(rng.randf_range(-0.16, 0.16)))
-			z += 0.36
-		x += 0.46
-		row += 1
-	mm.append(_multi(pm, xfs, cols, "lane_cobbles", 28.0))
+	# in three 24 m pieces: a draw range is judged from a piece's middle (one 70 m piece vanished from either end)
+	for piece in 3:
+		var xfs: Array[Transform3D] = []
+		var cols: Array[Color] = []
+		var xa := STREET_W + piece * (V0 - STREET_W) / 3.0
+		var xb := STREET_W + (piece + 1) * (V0 - STREET_W) / 3.0
+		var x := xa + 0.3
+		var row := 0
+		while x < xb - 0.2:
+			var z := LANE.x + 0.25 + (0.18 if row % 2 == 1 else 0.0)
+			while z < LANE.y - 0.2:
+				if absf(z - (LANE.x + LANE.y) * 0.5) > 0.3 and rng.randf() < 0.42:
+					xfs.append(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.1, 0.1)), Vector3(x + rng.randf_range(-0.05, 0.05), 0.006, z)))
+					cols.append(C_COBBLE.lightened(rng.randf_range(-0.16, 0.16)))
+				z += 0.36
+			x += 0.46
+			row += 1
+		mm.append(_multi(pm, xfs, cols, "lane_cobbles%d" % piece, 26.0))
 	_daisies()
 
 ## Daisies and clover over the green: one MultiMesh of tiny flat flowers (a lawn people sit on, not a carpet).
