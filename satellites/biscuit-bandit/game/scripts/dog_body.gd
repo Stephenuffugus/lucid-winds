@@ -687,6 +687,7 @@ func _pose_b(nm: String, b: Basis) -> void:
 	_bone_local[i] = Transform3D(b, _rest_pos[i])
 
 var wag_swing := 0.0             # the tail root's sideways angle this frame (the rump follows)
+const CARRY_TAIL_SIDE := 0.55    # radians the tail leans to her left while she carries
 var _leg := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]   # per leg (hip, knee, hip sideways) before the last poses
 var paws_a := 0.0                # how far she has reared up (radians), paws up
 var paws_hi := 0.0               # 0 for a low table, 1 for a high counter
@@ -1029,6 +1030,11 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool) -> voi
 		# a scruffy tail is a little floppy at the tip
 		if i >= 3:
 			xx += 0.05 * (1.0 - stiff)
+		# carrying something (the loaf sticks out on her right): the tail is held
+		# curved off to her left, so from the chase camera her head and what she
+		# carries show beside it
+		if i <= 1:
+			yy -= CARRY_TAIL_SIDE * clampf(jaw_open / 0.12, 0.0, 1.0) * (1.0 if i == 0 else 0.5)
 		# pitch, then the wag about the tail's own up: a tail held high still wags
 		# side to side (seen from behind), not round in a cone
 		_pose_b("tail%d" % i, Basis(Vector3.RIGHT, xx) * Basis(Vector3.UP, yy))
