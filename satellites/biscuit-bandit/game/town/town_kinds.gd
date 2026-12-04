@@ -18,6 +18,7 @@ const WHOLE := 0
 const SHELL := 1
 const FAR := 2
 const HX := 26.0
+const ROOF_TOP := 2.95         # the garage roofs in the lanes: the second height
 const HZ := 18.0
 
 const HOME_WALLS := [Color(0.86, 0.6, 0.56), Color(0.9, 0.83, 0.64), Color(0.62, 0.74, 0.58), Color(0.6, 0.72, 0.84),
@@ -315,13 +316,20 @@ static func _lanes(lod: int, g: TownGeo, rng: RandomNumberGenerator) -> Array:
 		var xm := -18.0 + k * 12.0
 		var h := 5.0 + float(rng.randi() % 2)
 		out.append(func(): _house(g, lod, xm, 12.0, -15.5, -1.0, 9.0, h, C_BRICK.lightened(0.05 * (k % 2)), C_SLATE, DOORS[k % 4], 2.0))
-	# garages facing the lane from the south: black flat roofs, coloured doors
+	# garages facing the lane from the south: black flat roofs, coloured doors.
+	# A SECOND HEIGHT: a ramp in the yard behind them climbs onto the roofs, a 45 m run.
 	out.append(func():
 		for k in 8:
 			var xm := -21.0 + k * 6.0
 			_house(g, lod, xm, 5.6, 2.2, -1.0, 5.6, 2.6, Color(0.6, 0.58, 0.54), C_TAR, DOORS[k % 4], 0.0, true)
 			if lod == WHOLE:
-				g.box(Vector3(4.0, 2.0, 0.08), Vector3(xm, 1.0, 2.15), DOORS[(k + 2) % 4], false))
+				g.box(Vector3(4.0, 2.0, 0.08), Vector3(xm, 1.0, 2.15), DOORS[(k + 2) % 4], false)
+				g.collide(Vector3(6.0, 0.35, 5.8), Transform3D(Basis(), Vector3(xm, ROOF_TOP - 0.05 - 0.175, 5.0)))
+		if lod != FAR:
+			g.slope(Vector3(-9.0, 0.05, 14.0), Vector3(-9.0, ROOF_TOP, 7.8), 2.4, C_WOOD, 0.25, "build")
+			if lod == WHOLE:
+				for sz in [-1.0, 1.0]:
+					g.box(Vector3(0.08, 0.9, 6.4), Vector3(-9.0 + sz * 1.25, ROOF_TOP * 0.5 + 0.5, 10.9), C_WOOD.darkened(0.3), false, Basis(Vector3.RIGHT, -atan2(ROOF_TOP, 6.2))))
 	if lod == FAR:
 		return out
 	out.append(func():

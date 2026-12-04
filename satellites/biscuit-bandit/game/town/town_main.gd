@@ -204,7 +204,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 		dog.toggle_sit()
 
 func _physics_process(dt: float) -> void:
-	if hold:
+	if run_mode == "climb":
+		pass
+	elif hold:
 		dog.move_input = Vector3.ZERO
 	else:
 		var v := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -222,6 +224,9 @@ func _physics_process(dt: float) -> void:
 	_blob()
 
 func _process(dt: float) -> void:
+	if run_mode == "climb":
+		_climb()
+		return
 	if run_mode == "census":
 		stream.update(dog.global_position)
 		if stream.settled() and Engine.get_process_frames() > 5:
@@ -318,6 +323,36 @@ func _run_done() -> void:
 		print("TOWNRUN " + js)
 		get_tree().quit()
 
+## Headless proof of the second height: the dog is put at the foot of the ramp
+## in the first lanes block and steered up it, then east along the garage roofs.
+var climb_t := 0
+var climb_top := 0.0
+func _climb() -> void:
+	stream.update(dog.global_position)
+	var lane := Vector2i(-1, -1)
+	for j in data.n:
+		for i in data.n:
+			if lane.x < 0 and data.kind(i, j) == "lanes":
+				lane = Vector2i(i, j)
+	var c := data.centre(lane.x, lane.y)
+	if climb_t == 0:
+		dog.global_position = c + Vector3(-9.0, 0.2, 15.0)
+		hold = true
+	climb_t += 1
+	if not stream.settled() and climb_t < 2000 and climb_t < 30:
+		return
+	var p := dog.global_position - c
+	if p.z > 6.0:
+		dog.move_input = Vector3(0, 0, -1)        # up the ramp, north
+	else:
+		dog.move_input = Vector3(1, 0, 0)         # along the roofs, east
+	dog.sprint_input = false
+	climb_top = maxf(climb_top, p.y)
+	if climb_t % 60 == 0 or climb_t > 900:
+		print("CLIMB t=%d local=(%.1f, %.2f, %.1f) top=%.2f floor=%s" % [climb_t, p.x, p.y, p.z, climb_top, str(dog.is_on_floor())])
+	if climb_t > 900:
+		get_tree().quit()
+
 ## Triangles of everything shown, by owner (no culling: an upper bound of one pass).
 func census() -> Dictionary:
 	var out := {}
@@ -404,10 +439,21 @@ func view(nm: String) -> Dictionary:
 				"gate": [world.gate_at + Vector3(-3.0, 0, 12.0), 0.25],
 				"join": [data.run_path(2.0)[3] + Vector3(4, 0, 4), -PI * 0.75],
 			}
+			var lane := Vector2i(0, 0)
+			for j in n:
+				for i in n:
+					if data.kind(i, j) == "lanes" and lane == Vector2i(0, 0):
+						lane = Vector2i(i, j)
+			places["roof"] = [data.centre(lane.x, lane.y) + Vector3(-4.0, TownKinds.ROOF_TOP + 0.05, 5.0), -PI * 0.5]
 			if places.has(kind):
 				var pl: Array = places[kind]
 				var p: Vector3 = pl[0]
-				return view("at:%f:%f:%f" % [p.x, p.z, pl[1]])
+				dog.global_position = p + Vector3(0, 0.1, 0)
+				dog.velocity = Vector3.ZERO
+				dog.heading = pl[1]
+				dog.rotation.y = dog.heading
+				cam.cam_yaw = dog.heading
+				cam.snap()
 	return {"ok": true, "dog": Item._v(dog.global_position)}
 
 # ---------------------------------------------------------------- the dog's shadow (as the street lane does it)
