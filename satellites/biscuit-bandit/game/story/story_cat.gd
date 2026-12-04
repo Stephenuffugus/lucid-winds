@@ -20,6 +20,7 @@ const FOLLOW_SPEED := 3.9
 const LEASH := 22.0              # it will not follow further than this from its wall
 const CALL_GAP := 2.4
 const CALL_MAX := 12.0           # calls this long with nobody coming, then goes home
+const SIZE := 1.6              # the cat drawn this many times its old size (two thirds of the dog)
 const REST_YAW := 2.6            # on its wall it looks south-west, over her garden
 
 var story: Node                  # StoryMain
@@ -53,41 +54,47 @@ func build() -> void:
 	add_child(cat)
 	model = Node3D.new()
 	cat.add_child(model)
-	# a ginger and white cat, sitting; the dog's own world is gingers and creams, so this one is
-	# a tabby grey with white socks and a white bib, to read apart from the dog
-	var fur := Color(0.46, 0.44, 0.42)
-	var dark := Color(0.28, 0.27, 0.27)
-	var white := Color(0.95, 0.93, 0.88)
+	# A TUXEDO cat (black, with one strong white blaze: face, bib and socks), so it reads at
+	# six metres on a phone against the red-brown wall, the green lawn and the ginger dog.
+	# SCALE: about two thirds of the dog's length (0.55 m nose to rump), sat tall on its wall.
+	# Until the CAST lane's cat is ready ("Biscuit Bandit cast: CAT READY"), this is the cat.
+	var fur := Color(0.13, 0.12, 0.13)
+	var dark := Color(0.06, 0.06, 0.07)
+	var white := Color(0.97, 0.95, 0.9)
+	cat.scale = Vector3.ONE * SIZE
 	model.add_child(StreetGeo.baked(func(g: StreetGeo):
 		g.sphere(0.11, Vector3(0, 0.16, 0.02), fur, Vector3(0.8, 1.15, 1.25), 10, 5)
-		g.sphere(0.07, Vector3(0, 0.2, -0.08), white, Vector3(0.9, 1.1, 0.6), 8, 4)
-		g.sphere(0.1, Vector3(0, 0.24, 0.07), dark.lerp(fur, 0.4), Vector3(0.82, 0.5, 1.0), 8, 4)
+		g.sphere(0.075, Vector3(0, 0.19, -0.085), white, Vector3(0.95, 1.35, 0.6), 8, 4)
+		g.sphere(0.1, Vector3(0, 0.24, 0.07), dark, Vector3(0.82, 0.5, 1.0), 8, 4)
 		g.sphere(0.078, Vector3(0, 0.32, -0.06), fur, Vector3.ONE, 10, 5)
-		g.sphere(0.036, Vector3(0, 0.3, -0.125), white, Vector3(1.1, 0.8, 0.8), 6, 3)
-		g.sphere(0.01, Vector3(0, 0.312, -0.155), Color(0.85, 0.5, 0.55), Vector3.ONE, 4, 2)
+		# the blaze: a white muzzle and a white stripe up between the eyes
+		g.sphere(0.042, Vector3(0, 0.297, -0.122), white, Vector3(1.25, 0.85, 0.8), 6, 3)
+		g.sphere(0.03, Vector3(0, 0.35, -0.118), white, Vector3(0.45, 1.3, 0.5), 5, 3)
+		g.sphere(0.012, Vector3(0, 0.312, -0.157), Color(0.9, 0.5, 0.58), Vector3.ONE, 4, 2)
 		for sx in [-0.042, 0.042]:
-			g.cyl(0.03, 0.065, Vector3(sx, 0.405, -0.05), fur, 0.003, 4)
-			g.cyl(0.016, 0.045, Vector3(sx, 0.4, -0.055), Color(0.85, 0.6, 0.6), 0.002, 4)
-			g.sphere(0.016, Vector3(sx * 0.8, 0.338, -0.128), Color(0.75, 0.85, 0.25), Vector3.ONE, 6, 3)
-			g.sphere(0.008, Vector3(sx * 0.8, 0.338, -0.141), Color(0.05, 0.05, 0.05), Vector3(0.6, 1.4, 0.6), 4, 2)
+			g.cyl(0.032, 0.07, Vector3(sx, 0.405, -0.05), fur, 0.003, 4)
+			g.cyl(0.017, 0.048, Vector3(sx, 0.4, -0.056), Color(0.9, 0.62, 0.62), 0.002, 4)
+			g.sphere(0.021, Vector3(sx * 0.82, 0.338, -0.126), Color(0.86, 0.9, 0.3), Vector3.ONE, 6, 3)
+			g.sphere(0.01, Vector3(sx * 0.82, 0.338, -0.144), Color(0.03, 0.03, 0.03), Vector3(0.6, 1.5, 0.6), 4, 2)
+			g.sphere(0.005, Vector3(sx * 0.82 + 0.006, 0.346, -0.146), Color(1, 1, 1), Vector3.ONE, 3, 2)
 		for lx in [-0.05, 0.05]:
 			g.cyl(0.022, 0.12, Vector3(lx, 0.06, -0.08), fur, -1.0, 6)
-			g.sphere(0.024, Vector3(lx, 0.012, -0.1), white, Vector3(1, 0.6, 1.3), 6, 3)
+			g.sphere(0.026, Vector3(lx, 0.016, -0.1), white, Vector3(1, 0.8, 1.3), 6, 3)
 			g.cyl(0.026, 0.12, Vector3(lx, 0.06, 0.1), fur, -1.0, 6)
-			g.sphere(0.026, Vector3(lx, 0.012, 0.08), white, Vector3(1, 0.6, 1.3), 6, 3)))
+			g.sphere(0.028, Vector3(lx, 0.016, 0.08), white, Vector3(1, 0.8, 1.3), 6, 3)))
 	tail = Node3D.new()
 	tail.position = Vector3(0, 0.14, 0.15)
 	model.add_child(tail)
 	tail.add_child(StreetGeo.baked(func(g: StreetGeo):
-		g.cyl(0.022, 0.3, Vector3(0, 0.15, 0), fur, 0.018, 6)
-		for k in 3:
-			g.cyl(0.024, 0.03, Vector3(0, 0.06 + k * 0.09, 0), dark, -1.0, 6)
-		g.sphere(0.02, Vector3(0, 0.3, 0), dark, Vector3.ONE, 5, 3)))
+		g.cyl(0.024, 0.3, Vector3(0, 0.15, 0), fur, 0.02, 6)
+		g.sphere(0.026, Vector3(0, 0.3, 0), white, Vector3(1, 1.4, 1), 5, 3)))
+	# its shadow from two cheap shapes (the budget); the cat itself casts none
+	ShadowProxy.for_figure(model, [[Vector3(0, 0.17, 0.02), Vector3(0.09, 0.13, 0.14)], [Vector3(0, 0.33, -0.06), Vector3(0.075, 0.08, 0.075)]], model)
 	bubble = Label3D.new()
 	bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	bubble.position = Vector3(0, 0.62, 0)
 	bubble.font_size = 48
-	bubble.pixel_size = 0.0022
+	bubble.pixel_size = 0.0017
 	bubble.outline_size = 24
 	bubble.outline_modulate = Color(0.15, 0.1, 0.08)
 	bubble.no_depth_test = false           # a cat's purr is not heard through her walls
