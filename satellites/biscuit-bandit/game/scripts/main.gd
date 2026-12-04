@@ -529,6 +529,8 @@ func _debug(a) -> Variant:
 	# sheet to wear; another camera that hands the picture back
 	if d.has("cam_legacy"):
 		cam.legacy = bool(d["cam_legacy"])
+	if d.has("cam_open"):
+		cam.opening = bool(d["cam_open"])
 	if d.has("follower"):
 		var fp = d["follower"]
 		dog.follower = Vector3(fp[0], fp[1], fp[2]) if fp is Array else null
