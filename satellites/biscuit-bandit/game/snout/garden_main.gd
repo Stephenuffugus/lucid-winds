@@ -60,6 +60,7 @@ var sniff_rate := 0.0
 var point_kind := ""
 var point_w := 0.0
 var point_t := 0.0
+var point_hold := false         # after a point the stick is ignored until it is let go once
 var points := []                # [kind, game time] each time the dog pointed
 var busy_t := 0.0               # digging or nudging: the dog is still
 var busy := ""
@@ -563,6 +564,10 @@ func _physics_process(dt: float) -> void:
 	var fp: bool = snout or scam.k > 0.5
 	if busy_t > 0.0 or chew_t > 0.0 or ended:
 		v = Vector2.ZERO
+	if point_hold:
+		if v.length() < 0.2:
+			point_hold = false
+		v = Vector2.ZERO
 	if point_w > 0.0 and v.length() > 0.25:
 		point_kind = ""
 	if fp:
@@ -652,6 +657,7 @@ func _follow_and_point(dt: float) -> void:
 func _point(k: String) -> void:
 	point_kind = k
 	point_t = 0.0
+	point_hold = true
 	points.append([k, snappedf(game_t, 0.01)])
 	audio.play("point", -4.0)
 	if k == "animal":
@@ -833,7 +839,7 @@ func state() -> Dictionary:
 			"bright": snappedf(scent.bright[k], 0.01), "done": done[k]}
 	return {"t": snappedf(game_t, 0.01), "dog": dog.snapshot(), "cam": scam.snapshot(), "follow_yaw": snappedf(cam.cam_yaw, 0.001),
 		"snout": {"on": snout, "stay": stay, "held": held, "k": snappedf(scam.k, 0.001), "enters": enter_count, "first_ribbon_t": snappedf(first_ribbon_t, 0.01),
-			"first_snout_t": snappedf(first_snout_t, 0.01), "rate": snappedf(sniff_rate, 0.01), "point": point_kind, "point_w": snappedf(point_w, 0.01),
+			"first_snout_t": snappedf(first_snout_t, 0.01), "rate": snappedf(sniff_rate, 0.01), "point": point_kind, "point_w": snappedf(point_w, 0.01), "point_hold": point_hold,
 			"points": points, "verb": context(), "busy": busy, "tease": snappedf(tease_t, 0.01)},
 		"ribbons": st, "items": its, "finds": finds, "tipped": tipped, "digs": digs, "ended": ended, "say": say_text,
 		"ui": ui.snapshot(), "sui": sui.snapshot(), "events": log_events.slice(-12), "frames": Engine.get_physics_frames()}

@@ -311,7 +311,11 @@ func case_follow_food() -> Dictionary:
 	await frames(45)
 	var res: Dictionary = await follow_ribbon("food")
 	var tr: Array = res["trace"]
+	# a child keeps the stick pushed: the point must hold all the same
+	Input.action_press("move_forward", 1.0)
 	await frames(30)
+	var held_point: bool = g.point_kind == "food" and g.dog.ground_speed < 0.2
+	_release_all()
 	var b = g.dog.body
 	var pose = {"tail0": snappedf(b.tail[0].rotation.x, 0.01), "knee0": snappedf(b.knees[0].rotation.x, 0.01), "wag": snappedf(b.tail[1].rotation.y, 0.01)}
 	var out_of_fp: bool = not g.snout
@@ -321,8 +325,8 @@ func case_follow_food() -> Dictionary:
 	var last: Array = tr[tr.size() - 1] if tr.size() > 0 else [0, 0, 0, 1]
 	OS.delay_msec(320)
 	act("snout", false)
-	var ok: bool = res["point"] == "food" and last[1] > first[1] + 0.3 and last[2] > first[2] + 1.0 and out_of_fp and absf(pose["tail0"] - 0.05) < 0.05 and pose["knee0"] < -1.6 and absf(pose["wag"]) < 0.05 and side > 0.6
-	return {"pass": ok, "point": res["point"], "start": first, "end": last, "samples": tr.size(), "pose": pose, "view_left_fp": out_of_fp, "side_view_rad": snappedf(side, 0.01), "verb_after": g.context()}
+	var ok: bool = res["point"] == "food" and held_point and last[1] > first[1] + 0.3 and last[2] > first[2] + 1.0 and out_of_fp and absf(pose["tail0"] - 0.05) < 0.05 and pose["knee0"] < -1.6 and absf(pose["wag"]) < 0.05 and side > 0.6
+	return {"pass": ok, "point": res["point"], "point_holds_with_stick_pushed": held_point, "start": first, "end": last, "samples": tr.size(), "pose": pose, "view_left_fp": out_of_fp, "side_view_rad": snappedf(side, 0.01), "verb_after": g.context()}
 
 func case_sausage() -> Dictionary:
 	var B: Vector3 = g.garden.BASKET
