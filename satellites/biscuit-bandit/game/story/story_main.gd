@@ -1056,6 +1056,52 @@ func _debug(a) -> Variant:
 		var dv: Array = d["drive"]
 		drive = Vector3(float(dv[0]), 0, float(dv[1])).normalized() * float(dv[2]) if float(dv[2]) > 0.0 else Vector3.ZERO
 		drive_run = dv.size() > 3 and bool(dv[3])
+	if d.has("drop"):
+		dog.drop()
+	if d.has("hs"):
+		# hide and seek, staged for pictures: ask (at the wall foot), a spot, the sniff view, the win
+		match str(d["hs"]):
+			"ask":
+				save_file.set_level("cat", maxi(2, level("cat")))
+				hide.ask(dog.global_position)
+			"won":
+				hide._win()
+	if d.has("hs_spot"):
+		var sid := str(d["hs_spot"])
+		hide.spot_id = sid
+		hide.state = "seek"
+		hide.t = 0.0
+		cat.mode = "hs"
+		hide.path = [cat.p]
+		for q in StoryHide.SPOTS[sid]["via"]:
+			hide.path.append(q)
+		hide.path.append(StoryHide.SPOTS[sid]["at"])
+		hide._build_ribbon()
+		hide.path_i = hide.path.size() - 1
+		cat.p = StoryHide.SPOTS[sid]["at"]
+	if d.has("sniff"):
+		hide._set_sniff(bool(d["sniff"]))
+		hide.scam.debug_k = 1.0 if bool(d["sniff"]) else -1.0
+	if d.has("face_cam"):
+		# a close camera on the old lady's face (NOT the player's camera: labelled so on the sheet)
+		if over_cam == null:
+			over_cam = Camera3D.new()
+			add_child(over_cam)
+		var fm: Node3D = lady.model
+		over_cam.global_position = fm.to_global(Vector3(0.12, 1.66, -0.62))
+		over_cam.look_at(fm.to_global(Vector3(0, 1.61, 0)), Vector3.UP)
+		over_cam.fov = 40.0
+		over_cam.current = true
+	if d.has("give_slipper"):
+		var sl: StoryCarry = slippers[int(d["give_slipper"])]
+		if dog.carrying == null:
+			dog.grab(sl)
+	if d.has("give_lost"):
+		var it: StoryCarry = lost[lost_i]
+		if it.state != "home":
+			it.return_home()
+		if dog.carrying == null:
+			dog.grab(it)
 	if d.has("probe"):
 		return _probe()
 	if d.has("count"):
