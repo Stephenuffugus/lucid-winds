@@ -323,11 +323,15 @@ Street, the Town and the story's corner; the Kitchen, the Garden and Meet the do
   - the sun and the sky: a tint, an angle and a dome: **0**;
   - the dog's own light (all four lights, and the step 6 fix): **0 measured** (51 / 50,313 at midday with
     and without it; 54 and 53 at night).
-- **Real lamps, measured:** six OmniLight3D (range 7.5 m, energy 2.2, no shadow) at the street's lamp heads
-  at Night: 54 draw calls / 50,533 triangles, the same as the painted pools (54 / 50,821), and **no light
-  visible on the ground at all** in the browser here (`light-street-night-real.png`), though the headless
-  run says the six are made. Whether a phone's driver draws them is not known; the painted pools are what
-  shows here, so they are the answer tonight.
+- **Real lamps, measured:** six OmniLight3D at the street's lamp heads at Night, no shadow. At energy 2.2,
+  range 7.5: 54 draw calls / 50,533 triangles, the same as the painted pools (54 / 50,821), and too faint
+  to see on the ground (`light-street-night-real.png`; I first wrote "no light drawn": wrong). At energy 22,
+  range 15 (21:10): 56 / 51,945 against the pools' 55 / 52,065, and the whole street washed warm pink
+  (`light-street-night-real-x10.png`). So in this renderer an omni light with no shadow adds **no draw
+  call**: it is lit in the same pass. Its cost is per pixel, on the phone's graphics chip, which these
+  counters cannot show; only the owner's phone can. The painted pools stay tonight's answer (a pool with
+  an edge, a known cost); real lamps tuned between the two (energy about 5, range about 6) are worth one
+  look on his phone.
 - **Numbers (draw calls / triangles), browser, the engine's own counters, 4 Dec 19:00 to 20:04:**
 
   | View | Morning | Midday | Evening | Night |
@@ -337,7 +341,7 @@ Street, the Town and the story's corner; the Kitchen, the Garden and Meet the do
   | Town market (the town lane's named view) | 30 / 47,565 | 30 / 47,565 | 30 / 47,565 | 35 / 48,489 |
   | Town shops, the busiest corner (one settled view) | 42 / 56,105 | (24 / 35,395, the camera had turned; step 6: 41 / 54,125) | 46 / 56,157 | 45 / 55,485 |
   | Night, the back lane (alley), facing away from every lamp | | | | 24 / 30,851 |
-  | Night, 6 real omni lamps instead of the pools | | | | 54 / 50,533 |
+  | Night, 6 real omni lamps instead of the pools (2.2 / 7.5; and x10) | | | | 54 / 50,533; 56 / 51,945 |
 
   Highest of all: 66 draw calls, 56,157 triangles. Under 150 and 60,000 everywhere. A first try with
   evening lamps and the town's lamps in long row meshes reached 58,567 in the market: cut (no lamps in
