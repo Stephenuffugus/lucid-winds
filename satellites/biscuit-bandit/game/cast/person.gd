@@ -31,6 +31,9 @@ const ACTS := {"wave": 2.2, "point": 2.0, "tut": 2.2, "shoo": 2.0, "startle": 1.
 	"pat": 3.0, "glance": 1.8, "bounce": 2.4, "water": 3.0, "shake_head": 2.6, "dig": 3.0}
 
 var spec := {}
+var role := ""                   # a resident's role ("old_lady" ...), "" for anyone
+var signature_act := ""          # the one gesture that is theirs
+var base_ch := {}                # the role's own standing channels (the shopkeeper's folded arms)
 var mood := "neutral"
 var pose_name := "stand"         # "stand" "sit" "kneel"
 var gait := "auto"
@@ -97,6 +100,10 @@ func act(nm: String, seconds := 0.0, at = null) -> bool:
 func stop_act() -> void:
 	act_name = ""
 
+## The resident's own gesture (see CastResidents), aimed at `at` if it needs a point.
+func signature(at = null) -> bool:
+	return act(signature_act, 0.0, at) if signature_act != "" else false
+
 func acting() -> String:
 	return act_name
 
@@ -155,7 +162,7 @@ func _build() -> void:
 		bone("arm1_" + e[0], "arm0_" + e[0], Vector3(0, -ua, 0))
 		bone("hand_" + e[0], "arm1_" + e[0], Vector3(0, -fa, 0))
 		bone("finger_" + e[0], "hand_" + e[0], Vector3(0, -0.055 * s, -0.012 * s))
-		bone("leg0_" + e[0], "hips", Vector3(sx * hw, -0.03 * s, 0))
+		bone("leg0_" + e[0], "hips", Vector3(sx * hw, 0, 0))
 		bone("leg1_" + e[0], "leg0_" + e[0], Vector3(0, -thigh, 0))
 		bone("foot_" + e[0], "leg1_" + e[0], Vector3(0, -shin, 0))
 	_shapes()
@@ -177,14 +184,14 @@ func _shapes() -> void:
 		var x := sx * hw
 		var lc := bottom if bottom_kind == "trousers" else skin
 		var r0 := (0.088 + 0.03 * bk) * s
-		var cols := [bottom, bottom if bottom_kind != "skirt" else skin, lc, lc, lc]
+		var cols := [bottom, bottom, lc if bottom_kind != "skirt" else skin, lc, lc]
 		if bottom_kind == "shorts":
 			cols = [bottom, bottom, skin, skin, skin]
 		tube([Vector3(x, leg + 0.02, 0), Vector3(x, leg - thigh * 0.45, 0), Vector3(x, leg - thigh, 0), Vector3(x, leg - thigh - shin * 0.5, 0), Vector3(x, ankle + 0.01, 0)],
 			[r0, r0 * 0.82, r0 * 0.62, r0 * 0.55, r0 * 0.42],
 			[["leg0_" + e[0], "leg0_" + e[0], 0.0], ["leg0_" + e[0], "leg0_" + e[0], 0.0], ["leg0_" + e[0], "leg1_" + e[0], 0.5], ["leg1_" + e[0], "leg1_" + e[0], 0.0], ["leg1_" + e[0], "foot_" + e[0], 0.5]],
 			cols, 8, false, false)
-		sph("foot_" + e[0], 0.064 * s, Vector3(0, -ankle * 0.4, -0.05 * s), shoes, Vector3(0.9, 0.65, 1.6), 8, 4)
+		sph("foot_" + e[0], 0.064 * s, Vector3(0, -ankle * 0.4, -0.05 * s), shoes, Vector3(0.9, 0.65, 1.6), 7, 3)
 	mark("legs")
 	# ---- the body: hips to shoulders, round with build; the top over the bottom
 	var rings := [[0.0, 0.85, 0.9, bottom], [0.12, 1.0, 1.0, bottom], [0.235, 1.0 + 0.1 * bk, 1.02 + 0.22 * bk, bottom], [0.265, 1.0 + 0.11 * bk, 1.03 + 0.24 * bk, top],
@@ -214,15 +221,15 @@ func _shapes() -> void:
 			w = ["chest", "chest", 0.0]
 		wts.append(w)
 		cols2.append(r[3])
-	tube(path, rad, wts, cols2, 12, true, true, Vector3(0, 0, -1))
+	tube(path, rad, wts, cols2, 10, true, true, Vector3(0, 0, -1))
 	if bottom_kind == "skirt":
-		cone("hips", (0.2 + 0.03 * bk) * s, thigh * 0.95, Vector3(0, -thigh * 0.95, 0), bottom, Vector3.ZERO, Vector3(1.0, 1.0, 0.8), 12, (0.155 + 0.03 * bk) * s)
+		cone("hips", (0.23 + 0.05 * bk) * s, thigh * 0.95, Vector3(0, -thigh * 0.95, 0), bottom, Vector3.ZERO, Vector3(1.0, 1.0, 0.85), 10, (0.17 + 0.05 * bk) * s)
 	if top_kind == "cardigan":
 		# an open cardigan: the blouse down the front, three buttons
 		var fz := -(0.115 + 0.045 * bk) * s * (1.02 + 0.3 * bk) - 0.002
 		boxm("spine", Vector3(0.055 * s, T * 0.46, 0.012), Vector3(0, T * 0.14, fz), top.lerp(Color(0.95, 0.9, 0.86), 0.7))
 		for k in 3:
-			sph("spine", 0.011 * s, Vector3(0.05 * s, T * (0.02 + 0.13 * k), fz - 0.004), top.darkened(0.45), Vector3(1, 1, 0.5), 5, 3)
+			sph("spine", 0.012 * s, Vector3(0.045 * s, T * (0.02 + 0.13 * k), fz - 0.004), top.darkened(0.45), Vector3(1, 1, 0.5), 4, 2)
 	if top_kind == "jacket":
 		boxm("chest", Vector3(0.025 * s, T * 0.5, 0.012), Vector3(0, -T * 0.1, -(0.115 + 0.045 * bk) * s * (1.0 + 0.2 * bk) - 0.002), top.darkened(0.35))
 	if spec.has("apron"):
@@ -244,24 +251,24 @@ func _shapes() -> void:
 			[r0, r0 * 0.9, r0 * 0.78, r0 * 0.7, r0 * 0.6],
 			[["arm0_" + e[0], "arm0_" + e[0], 0.0], ["arm0_" + e[0], "arm0_" + e[0], 0.0], ["arm0_" + e[0], "arm1_" + e[0], 0.5], ["arm1_" + e[0], "arm1_" + e[0], 0.0], ["arm1_" + e[0], "arm1_" + e[0], 0.0]],
 			[sleeve, sleeve, sleeve if fore == top else skin, fore, fore], 8, false, false)
-		sph("arm0_" + e[0], r0 * 1.12, Vector3(0, -0.01 * s, 0), sleeve, Vector3(1.0, 0.9, 1.0), 7, 4)    # a round shoulder
+		sph("arm0_" + e[0], r0 * 1.12, Vector3(0, -0.01 * s, 0), sleeve, Vector3(1.0, 0.9, 1.0), 6, 3)    # a round shoulder
 		sph("hand_" + e[0], 0.05 * s, Vector3(0, -0.035 * s, 0), skin, Vector3(0.85, 1.1, 0.7), 6, 4)
-		sph("hand_" + e[0], 0.017 * s, Vector3(-sx * 0.03 * s, -0.022 * s, -0.012 * s), skin, Vector3(1, 1.4, 1), 5, 3)    # the thumb
+		sph("hand_" + e[0], 0.018 * s, Vector3(-sx * 0.03 * s, -0.022 * s, -0.012 * s), skin, Vector3(1, 1.4, 1), 4, 2)    # the thumb
 		var fb: String = "finger_" + e[0]
 		var fg := CapsuleMesh.new()
 		fg.radius = 0.011 * s
 		fg.height = 0.06 * s
-		fg.radial_segments = 5
+		fg.radial_segments = 4
 		fg.rings = 1
 		prim(fb, fg, Transform3D(Basis(), Vector3(0, -0.02 * s, 0)), skin)
 	mark("arms")
 	# ---- the neck and the head
 	tube([Vector3(0, leg + T * 0.94, 0), Vector3(0, leg + T + 0.05 * s, 0), Vector3(0, leg + T + 0.05 * s + hr * 0.4, 0)],
 		[0.065 * s, 0.058 * s, 0.055 * s], [["chest", "chest", 0.0], ["neck", "neck", 0.0], ["head", "head", 0.0]], skin, 8, false, false)
-	sph("head", hr, Vector3.ZERO, skin, Vector3(1.0, 1.04, 0.95), 12, 8)
+	sph("head", hr, Vector3.ZERO, skin, Vector3(1.0, 1.04, 0.95), 12, 7)
 	for sx in [-1.0, 1.0]:
-		sph("head", 0.2 * hr, Vector3(sx * 0.97 * hr, -0.02 * hr, 0.02 * hr), skin.darkened(0.04), Vector3(0.6, 1.0, 0.85), 6, 3)    # ears
-	sph("head", 0.17 * hr, Vector3(0, -0.15 * hr, -0.95 * hr), skin.darkened(0.06), Vector3(0.9, 1.0, 0.9), 7, 4)   # the nose
+		sph("head", 0.2 * hr, Vector3(sx * 0.97 * hr, -0.02 * hr, 0.02 * hr), skin.darkened(0.04), Vector3(0.6, 1.0, 0.85), 5, 3)    # ears
+	sph("head", 0.17 * hr, Vector3(0, -0.15 * hr, -0.95 * hr), skin.darkened(0.06), Vector3(0.9, 1.0, 0.9), 6, 3)   # the nose
 	if bool(spec.get("cheeks", age != "grown")):
 		for sx in [-1.0, 1.0]:
 			sph("head", 0.2 * hr, Vector3(sx * 0.5 * hr, -0.26 * hr, -0.76 * hr), skin.lerp(Color(0.95, 0.5, 0.48), 0.5), Vector3(1.0, 0.75, 0.45), 6, 3)
@@ -269,14 +276,14 @@ func _shapes() -> void:
 	# ---- the face: big dark eyes with a white catch-light, thick brows, the mouth
 	for e in [["l", -1.0], ["r", 1.0]]:
 		var sx: float = e[1]
-		sph("eye_" + e[0], 0.2 * hr, Vector3.ZERO, Color(0.98, 0.97, 0.94), Vector3(0.9, 1.1, 0.45), 8, 4)
+		sph("eye_" + e[0], 0.2 * hr, Vector3.ZERO, Color(0.98, 0.97, 0.94), Vector3(0.9, 1.1, 0.45), 7, 3)
 		sph("iris_" + e[0], 0.155 * hr, Vector3(0, -0.01 * hr, -0.06 * hr), eyes, Vector3(0.9, 1.05, 0.4), 7, 3)
 		sph("iris_" + e[0], 0.045 * hr, Vector3(0.05 * hr, 0.06 * hr, -0.12 * hr), Color(1, 1, 1), Vector3(1, 1, 0.5), 4, 2)
 		var bc := hair.darkened(0.15) if age != "old" else Color(0.55, 0.52, 0.5)
 		var cm := CapsuleMesh.new()
 		cm.radius = 0.06 * hr
 		cm.height = 0.5 * hr
-		cm.radial_segments = 6
+		cm.radial_segments = 4
 		cm.rings = 1
 		prim("brow_" + e[0], cm, Transform3D(Basis(Vector3(0, 0, 1), PI * 0.5).scaled(Vector3(1, 1, 0.6)), Vector3.ZERO), bc)
 	# the mouth: a soft dark line whose corners and middle move
@@ -286,7 +293,7 @@ func _shapes() -> void:
 		[["mouth_l", "mouth_l", 0.0], ["mouth_l", "mouth_c", 0.5], ["mouth_c", "mouth_c", 0.0], ["mouth_c", "mouth_r", 0.5], ["mouth_r", "mouth_r", 0.0]],
 		lips, 5, true, true, Vector3(0, 0, -1))
 	# the open mouth (hidden when shut): dark, with the top teeth
-	sph("mouth_o", 0.2 * hr, Vector3.ZERO, Color(0.28, 0.06, 0.07), Vector3(1.15, 0.85, 0.3), 8, 4)
+	sph("mouth_o", 0.2 * hr, Vector3.ZERO, Color(0.28, 0.06, 0.07), Vector3(1.15, 0.85, 0.3), 7, 3)
 	boxm("mouth_o", Vector3(0.24 * hr, 0.06 * hr, 0.04 * hr), Vector3(0, 0.11 * hr, -0.04 * hr), Color(0.98, 0.97, 0.93))
 	mark("face")
 	# ---- hair and hats
@@ -298,12 +305,12 @@ func _shapes() -> void:
 		"short":
 			sph("head", hr * 0.42, Vector3(0.12 * hr, 0.66 * hr, -0.5 * hr), hair, Vector3(1.6, 0.6, 1.0), 8, 4, Vector3(0.3, 0, -0.15))
 		"bun":
-			sph("head", hr * 0.4, Vector3(0, 0.78 * hr, 0.5 * hr), hair, Vector3.ONE, 8, 5)
+			sph("head", hr * 0.4, Vector3(0, 0.78 * hr, 0.5 * hr), hair, Vector3.ONE, 7, 4)
 			for sx in [-1.0, 1.0]:
-				sph("head", hr * 0.3, Vector3(sx * 0.78 * hr, 0.3 * hr, -0.15 * hr), hair, Vector3(0.7, 1.0, 1.0), 6, 4)
+				sph("head", hr * 0.3, Vector3(sx * 0.78 * hr, 0.3 * hr, -0.15 * hr), hair, Vector3(0.7, 1.0, 1.0), 5, 3)
 		"curly":
-			for k in 6:
-				var a := TAU * (k + 0.5) / 6.0
+			for k in 5:
+				var a := TAU * (k + 0.5) / 5.0
 				sph("head", hr * 0.38, Vector3(cos(a) * 0.8 * hr, 0.5 * hr + sin(a * 2.0) * 0.1 * hr, sin(a) * 0.55 * hr + 0.22 * hr), hair, Vector3.ONE, 6, 3)
 		"pony":
 			tube([Vector3(0, leg + T + 0.05 * s + hr * 0.92 + hr * 0.55, hr * 0.85), Vector3(0, leg + T + 0.05 * s + hr * 0.92 + hr * 0.1, hr * 1.15), Vector3(0, leg + T + 0.05 * s + hr * 0.92 - hr * 0.45, hr * 1.1)],
@@ -334,8 +341,8 @@ func _shapes() -> void:
 			var ring := []
 			var rr := []
 			var ww := []
-			for k in 9:
-				var a := TAU * k / 8.0
+			for k in 7:
+				var a := TAU * k / 6.0
 				ring.append(Vector3(c.x + cos(a) * 0.25 * hr, c.y + sin(a) * 0.22 * hr, c.z - 0.02 * hr + absf(cos(a)) * 0.04 * hr))
 				rr.append(0.028 * hr)
 				ww.append(["head", "head", 0.0])
@@ -405,6 +412,8 @@ func _item(hb: String, it: String) -> void:
 func _cv(k: String) -> float:
 	if ch.has(k):
 		return float(ch[k])
+	if base_ch.has(k):
+		return float(base_ch[k])
 	return float((MOODS[mood] as Dictionary).get(k, 0.0))
 
 func _sm(k: String, target: float, rate: float, dt: float) -> float:
@@ -491,6 +500,7 @@ func pose_frame(dt: float) -> void:
 	var legs := [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]      # [thigh, knee, foot] per side
 	var arms := [[0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0]]   # [fwd, out, twist, elbow, hand twist]
 	var finger := [0.0, 0.0]
+	var pour := 0.0
 	var chest_up := 0.0
 	# rest: arms a little out and the elbows soft
 	for i in 2:
@@ -586,12 +596,18 @@ func pose_frame(dt: float) -> void:
 			sp_p += -0.35 * big * _ss(0.3, 0.6, k) * up
 			root_y += -0.04 * big * s * bob * up
 			for i in 2:
-				arms[i][0] += 0.45 * up
-				arms[i][1] += -0.15 * up + 0.12 * bob * up
-				arms[i][3] += 1.2 * up
+				var sx := -1.0 if i == 0 else 1.0
+				arms[i][0] += 0.3 * up
+				arms[i][1] += (-0.1 + 0.15 * bob) * up
+				arms[i][3] += 1.45 * up
+				arms[i][4] += 0.9 * sx * up          # both hands on the belly
 			if big > 0.0:
-				arms[1][0] += 0.4 * up         # a hand to her chest
-				arms[1][3] += 0.4 * up
+				arms[1][0] += 0.35 * up        # one hand up to her chest
+				arms[1][3] += 0.35 * up
+			legs[0][1] += -0.15 * big * bob * up
+			legs[1][1] += -0.15 * big * bob * up
+			legs[0][0] += 0.08 * big * bob * up
+			legs[1][0] += 0.08 * big * bob * up
 		"eat", "sip":
 			var hb := fmod(k * 2.0, 1.0)
 			var up := _ss(0.05, 0.25, hb) * (1.0 - _ss(0.6, 0.85, hb))
@@ -628,7 +644,7 @@ func pose_frame(dt: float) -> void:
 			var up := _ss(0.0, 0.2, k) * (1.0 - _ss(0.85, 1.0, k))
 			arms[1][0] += 1.05 * up
 			arms[1][3] += 0.2 * up
-			arms[1][2] += 0.0
+			pour = _ss(0.25, 0.4, k) * (1.0 - _ss(0.75, 0.9, k))
 			sp_p += -0.12 * up
 			nk_p += 0.25 * up
 		"dig":
@@ -689,7 +705,7 @@ func pose_frame(dt: float) -> void:
 		var A: Array = arms[i]
 		pose("arm0_" + e, Vector3(float(A[0]), float(A[2]) * 0.0, sx * float(A[1])))
 		pose("arm1_" + e, Vector3(float(A[3]), float(A[4]), sx * float(A[2]) * 0.6))
-		pose("hand_" + e, Vector3(0, 0, sx * float(A[2]) * 0.4))
+		pose("hand_" + e, Vector3(-0.9 * pour * float(i == 1), 0, sx * float(A[2]) * 0.4))
 		pose("finger_" + e, Vector3(0.3 * (1.0 - finger[i]), 0, 0), Vector3.ZERO, Vector3.ONE * maxf(0.001, finger[i]))
 		var L: Array = legs[i]
 		pose("leg0_" + e, Vector3(float(L[0]), 0, sx * 0.02))

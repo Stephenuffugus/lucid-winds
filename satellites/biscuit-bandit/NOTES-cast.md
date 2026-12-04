@@ -4,9 +4,11 @@
 - Branch `biscuit-cast-dec04`, worktree `/tmp/lw-biscuit-cast`, port 8962, scratch `/tmp/biscuit-scratch-cast/`.
 - Owns `game/cast/`, `test/cast-*`, `NOTES-cast.md` and nothing else. No shared file changed.
 - DONE: 1 THE CAT (commit "CAT READY"): `game/cast/cat.tscn` + `cat_body.gd` on the shared rig `cast_rig.gd`.
-  Rules: `test/cast-rules.sh` (8/8 at CAT READY). Quick look without the browser: `POSES=x.json test/cast-look.sh out.png "pose:view"`.
-- NEXT: 2 the person kit (`game/cast/person.gd`), 3 the first residents, 4 a second cat coat + the scruffy dog next door,
-  then the browser sheet `sheets/cast.png`.
+  2 THE PERSON KIT `game/cast/person.gd` (class `CastPerson`). 3 THE FIRST RESIDENTS `game/cast/residents.gd`
+  (`CastResidents.make(role)`: old_lady, postman, child, gardener, shopkeeper).
+  Rules: `test/cast-rules.sh` (14/14). Quick look without the browser: `POSES=x.json test/cast-look.sh out.png "pose:view"`.
+- NEXT: the browser sheet `sheets/cast.png` (a show scene `game/cast/cast_show.tscn` with the dog's body beside the
+  cast), then 4: the scruffy dog next door (the dog's body with other numbers, if it allows) and a second cat.
 
 ## THE CAT: the contract (for the STORY lane)
 
@@ -65,6 +67,56 @@ instead of `model` and `tail`: `body = CastCat.new(0); cat.add_child(body)`. The
 `act("purr")`, `eat` → `set_pose("crouch")` + `set_channels({"look": fish_pos})`. Drop the lines that set
 `model.scale`, `model.rotation`, `model.position` and `tail.rotation`: the body does all of that. The Label3D
 bubble stays the story's own.
+
+## PEOPLE: the contract (for STORY, TOWN, WORLD)
+
+`CastPerson.new(spec)` (then add it), or a resident: `CastResidents.make("old_lady")`. Like the cat, it has no
+brain: move the node, and the legs walk (under 2.2 m/s) or run by themselves from its speed.
+
+| Spec key (all optional) | Means |
+|---|---|
+| `height` (m), `build` (0 slim .. 1 round), `age` | `"child"` `"grown"` `"old"` (old: a stoop, shorter steps, grey brows, rosy cheeks) |
+| `skin` `hair` `top` `bottom` `shoes` `eyes` `hat_col` `bag_col` | colours |
+| `hair_style` | `"short"` `"bun"` `"curly"` `"pony"` `"bald"` |
+| `hat` | `""` `"cap"` (with `cap_badge`) `"sunhat"` `"beanie"` |
+| `top_kind`, `bottom_kind` | `"shirt"` `"cardigan"` `"jacket"`; `"trousers"` `"skirt"` `"shorts"` |
+| `glasses`, `chain`, `cheeks` | bools |
+| `apron` | a colour (absent: none) |
+| `bag` | `""` `"satchel"` `"handbag"` |
+| `hand_r`, `hand_l` | `""` `"ball"` `"can"` `"letters"` `"cup"` `"sandwich"` `"pad"` `"trowel"` |
+| `laugh_whole` | 0..1: the laugh takes the whole body (the old lady's) |
+
+| Call | Means |
+|---|---|
+| `set_pose(p)` | `"stand"` `"sit"` (hips to the channel `seat`, default knee height: put a seat under them) `"kneel"` |
+| `set_mood(m)` | `"neutral"` `"kind"` `"happy"` `"cross"` `"worried"` `"surprised"` `"nervous"` `"sleepy"` (the face's defaults) |
+| `act(name, seconds := 0.0, at = null) -> bool` | `"wave"` `"point"` (at a world point) `"tut"` (the wagging finger) `"shoo"` `"startle"` `"laugh"` `"eat"` `"sip"` (hand to mouth twice) `"pat"` (bends and pats at a world point: the dog's head) `"glance"` (a nervous look over the shoulder) `"bounce"` (on the toes) `"water"` (the can tips) `"shake_head"` (slow, arms folded) `"dig"` (on the knees). False for an unknown name |
+| `signature(at = null)` | the resident's own gesture: old lady `laugh` (whole body), postman `glance`, child `bounce`, gardener `water`, shopkeeper `shake_head` (arms folded is his standing pose) |
+| `stop_act()`, `acting()`, `act_k()`, `set_gait()`, `set_shadow()`, `cost()`, `idle` | as the cat |
+
+| Channel | Range | Moves |
+|---|---|---|
+| `smile` | -1 frown .. +1 smile | the mouth's corners (and its middle) |
+| `mouth_open` | 0..1 | the open mouth (dark, the top teeth) and the lower lip: a gasp at 0.6, a laugh with `smile` |
+| `brow` | -1 cross (inner ends down) .. +1 raised | both brows |
+| `worry` | 0..1 | the brows' inner ends up |
+| `eye_open` | 0..1.3 (1 normal, 1.3 wide) | the eyes |
+| `eye_happy` | 0..1 | the eyes squeezed (a laugh, a pat) |
+| `blink` | 0..1 | |
+| `look` | Vector3 in the world, or absent | the neck and head turn, the eyes lead |
+| `carry` | 0..1 | both forearms forward, hands together in front (put the carried thing at the hands) |
+| `fold` | 0..1 | arms folded |
+| `seat` | metres | the seat's height for `"sit"` |
+
+**What each costs** (triangles; each is 1 draw call, plus 1 shadow draw of the same triangles with `"real"`
+shadows, or one 12-triangle blob draw instead): old lady 2,390, child 2,384, gardener 2,306, postman 2,210,
+shopkeeper 1,902, a plain person 1,966; the cat 2,826. Ten of the cast together (rule `crowd`, five residents,
+four cats and a person): 10 draws, 23,724 triangles, 47,448 counting the shadow pass.
+
+**Kind or cross from six metres** (rule `face_reads`): the head is 21 px tall at 6 m on an 844 x 390 phone through
+the chase lens (69 px at 2 m). A kind mouth's corners stand 1.3 px above its middle and a cross one's 1.0 px below
+(3.7 and -4.1 px at 2 m): at six metres the mouth alone is about two pixels of difference, so the posture
+carries it (the tut, the shoo, the folded arms, the laugh, the wave) and the brows; at two metres the face reads.
 
 ## Asked of other lanes
 - STORY: wear the cat (above). Nothing in `game/story/` is touched by this lane.

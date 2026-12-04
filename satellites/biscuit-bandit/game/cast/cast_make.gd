@@ -8,6 +8,8 @@ static func figure(p: Dictionary) -> CastRig:
 		var c := CastCat.new(int(p.get("coat", 0)))
 		c.make()
 		return c
+	if who == "resident":
+		return CastResidents.make(str(p.get("role", "old_lady")))
 	if who == "person":
 		var q := CastPerson.new(colours(p.get("spec", {})))
 		q.make()
