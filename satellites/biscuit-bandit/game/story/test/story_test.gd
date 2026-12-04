@@ -86,7 +86,7 @@ func hop(dir: Vector3) -> void:
 
 func _run() -> void:
 	var cases := ["boot", "cat_run", "cat_bark", "cat_sit", "full_turn1", "seen", "shoo", "turn2", "turn3_small",
-		"turn3_big", "turn2_time", "cat_levels", "door_pat", "keep", "stuck_cat", "stuck_room", "refill", "kind_acts"]
+		"turn3_big", "turn2_time", "cat_levels", "door_pat", "intro", "keep", "stuck_cat", "stuck_room", "refill", "kind_acts"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
@@ -580,3 +580,33 @@ func case_door_pat() -> void:
 	var lv2: int = s.level("old_lady")
 	var a := st()
 	ok("door_pat", lv1 == 1 and lv2 == 1 and a["lady"]["counts"]["pat"] >= 2 and a["stamps"].has("pat"), {"lv": [lv1, lv2], "counts": a["lady"]["counts"], "stamps": a["stamps"]})
+
+## The opening look: it ends by itself and hands the camera back; a key press ends it at once.
+func case_intro() -> void:
+	var it := StoryIntro.new()
+	it.setup(s)
+	s.add_child(it)
+	s.intro = it
+	await wait(2)
+	var on: bool = s.get_viewport().get_camera_3d() == it
+	var n := int(it.length() * 60.0) + 30
+	await wait(n)
+	var back1: bool = s.get_viewport().get_camera_3d() == s.cam and not is_instance_valid(it)
+	var it2 := StoryIntro.new()
+	it2.setup(s)
+	s.add_child(it2)
+	await wait(3)
+	var ev := InputEventKey.new()
+	ev.pressed = true
+	ev.keycode = KEY_W
+	ev.physical_keycode = KEY_W
+	Input.parse_input_event(ev)
+	await wait(3)
+	var ev2 := InputEventKey.new()
+	ev2.pressed = false
+	ev2.keycode = KEY_W
+	ev2.physical_keycode = KEY_W
+	Input.parse_input_event(ev2)
+	await wait(2)
+	var back2: bool = s.get_viewport().get_camera_3d() == s.cam
+	ok("intro", on and back1 and back2, {"on": on, "ends_by_itself": back1, "key_skips": back2, "seconds": snappedf(it2.length() if is_instance_valid(it2) else 0.0, 0.1)})

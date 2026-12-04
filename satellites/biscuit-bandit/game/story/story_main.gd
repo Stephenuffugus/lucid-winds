@@ -39,6 +39,7 @@ var story_events: Array = []
 var shoos := 0
 var rounds := 0
 var catching := false
+var intro: StoryIntro = null
 
 func _ready() -> void:
 	InputSetup.ensure()
@@ -114,6 +115,12 @@ func _ready() -> void:
 		lunch.take_away()             # done for today: her plate is empty until it comes round
 	_bridge()
 	_panel()
+	# the opening look, once per page load (never in headless rule tests)
+	if not StoryIntro.played and DisplayServer.get_name() != "headless":
+		intro = StoryIntro.new()
+		intro.name = "Intro"
+		intro.setup(self)
+		add_child(intro)
 
 func _enter_tree() -> void:
 	if mission:
@@ -586,7 +593,8 @@ func state() -> Dictionary:
 		"treat": treat.snapshot() if treat else {}, "window": corner.window_mode, "flap": corner.flap_open,
 		"zone": corner.room_of(dog.global_position), "flags": round_flags, "events": story_events.slice(maxi(0, story_events.size() - 12)),
 		"panel": {"line": ui.mission_line, "residents": ui.residents}, "frames": Engine.get_physics_frames(),
-		"shoos": shoos, "hop_queue": hop_queue.size(), "cam": cam.snapshot()}
+		"shoos": shoos, "hop_queue": hop_queue.size(), "cam": cam.snapshot(),
+		"intro": intro != null and is_instance_valid(intro) and not intro.done}
 
 func _debug(a) -> Variant:
 	if not (test_mode or DisplayServer.get_name() == "headless"):
@@ -613,6 +621,8 @@ func _debug(a) -> Variant:
 		save_file.mission("her_lunch")["done_at"] = 0.0
 		mission.running = false
 		begin_round()
+	if (d.has("dog") or d.has("follow_cam") or d.has("no_intro")) and intro != null and is_instance_valid(intro):
+		intro.finish()
 	if d.has("dog"):
 		var p: Array = d["dog"]
 		dog.global_position = Vector3(p[0], p[1], p[2])
