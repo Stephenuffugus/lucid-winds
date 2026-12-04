@@ -159,6 +159,31 @@ dog is 8,905 triangles drawn twice (its own shadow): 17,810. The whole corner is
 20 meshes (headless count); flowers, ivy, hedge tops and herbs cast no shadow (a "deco" group), her room
 casts none either. If the margin is needed: the dog's shadow as a blob (as the street does) saves 8,900.
 
+## Proof
+- `node test/story-rules.mjs`: **20/20** headless rule tests (about 50 s), the real corner scene at 60 fps,
+  driven by the same stick as a player (`drive`) and the Jump and Grab presses: boot; cat_run, cat_bark
+  (a run or a bark sends a stranger cat away); cat_sit (a slow dog that sits: it comes down, rubs, friends);
+  full_turn1 (the whole mission by a driven dog: friends, lead, she comes out, butt, sill, box, grab, sill,
+  out, round the back, through the hole in the wall, home, eaten; 9.7 s from her at the door to out of the
+  window); empty_plate ("Well I never", then a laugh; her window measured 24.1 s); seen ("Tut tut", the
+  lunch back on the plate, a paw print, her friendship down one, the mission back to "lead"); shoo (a
+  stranger is hopped off the sill, a friend is patted and stays); turn2 (window down to a crack: the dog
+  cannot get through; in and out by the cat flap; done 2); turn2_time (7.9 s from her step round the back,
+  in and out, against her 21 s); turn3_small (the plate on the step: done the kind way, her friendship
+  kept); turn3_big (the big plate anyway: done, her friendship down one); cat_levels (level 1 lets a dog
+  walk right up, level 2 comes to a bark, level 3 comes when near); door_pat (a pat at her door raises her
+  once a day); intro (the opening look ends by itself and hands back the camera; a key ends it); keep
+  (rises, once a day, falls never under 1, still there after the scene is loaded again); stuck_cat (the cat
+  calling with nobody coming goes home); stuck_room (out of her room in every turn; shut in, the flap
+  opens); refill (it comes round: the plate is full, she sits, the next turn); kind_acts (the wool to her
+  basket, a fish to the cat).
+- In the browser (`story-look.mjs reload`, 18:47): friendship set, the page loaded again: `{"cat": 3,
+  "old_lady": 2}` came back and the panel went straight to "Walk the cat to her front step".
+- Inherited suites on this branch: the room `rules.mjs` 34/34, `street-rules.mjs` 15/15,
+  `town-rules.mjs` 21/21 (18:30).
+- Not run: a whole round by real touches in the browser (the box draws 1 to 4 frames a second; the
+  room lane found a stealthy round by thumb needs a faster test browser).
+
 ## What I saw in the sheet (`sheets/story-her-lunch.png`, opened 18:41 UTC)
 1. Second one (the opening look): she reads at once (lilac cardigan, grey bun, glasses, at her table
    with the jug of flowers, the dresser, the range). Her lunch on the plate is too small to read from the
