@@ -8,18 +8,40 @@ var birds: Array = []            # each: {n: Node3D, wl, wr, state, t, from, to,
 var rng := RandomNumberGenerator.new()
 var perches: Array[Vector3] = []
 var scatters := 0
+var gull := false                # the harbour's gulls: white, bigger, the same flock rules
+var stamp_id := "pigeons"
+var origin := Vector3.ZERO       # the flock's MultiMeshes sit here (instance transforms are relative)
+
+## Town: perches (world points: roofs, a bandstand, masts) and "gull" for the harbour.
+func config(perch_pts: Array, kind := "pigeon") -> void:
+	for p in perch_pts:
+		perches.append(p)
+	gull = kind == "gull"
+	if gull:
+		stamp_id = "gulls"
 
 func build() -> void:
-	rng.seed = 5
+	rng.seed = 5 if not placed else seed
+	if placed:
+		centre = at
+		origin = at
+		_build_flock()
+		return
 	centre = Vector3(StreetWorld.PATH_X + 0.1, StreetWorld.PAV, 11.0)
 	perches = [Vector3(-11.4, 5.2, 13.6), Vector3(-12.2, 4.9, 14.4), Vector3(-20, 4.4, 6.1), Vector3(-4, 4.4, 6.1),
 		Vector3(-17.2, 6.3, -12.2), Vector3(-24.7, 6.3, -12.2), Vector3(-15.4, StreetWorld.PAV + 0.7, 6.6) + Vector3(-3, 0, 0),
 		Vector3(-10.0, 6.3, -12.2), Vector3(-20, 4.4, -6.1)]
+	_build_flock()
+
+func _build_flock() -> void:
 	# the flock is drawn as two MultiMeshes (bodies, wings): 2 draw calls for all
-	var grey := Color(0.5, 0.52, 0.58)
+	var grey := Color(0.5, 0.52, 0.58) if not gull else Color(0.95, 0.95, 0.93)
+	var wing_col := grey.darkened(0.15) if not gull else Color(0.6, 0.64, 0.7)
 	var bm := StreetGeo.baked(func(g: StreetGeo): _pigeon_body(g, grey))
 	var wm := StreetGeo.baked(func(g: StreetGeo):
-		g.box(Vector3(0.34, 0.012, 0.13), Vector3(0, 0, 0.02), grey.darkened(0.15), false))
+		g.box(Vector3(0.34, 0.012, 0.13), Vector3(0, 0, 0.02), wing_col, false)
+		if gull:
+			g.box(Vector3(0.36, 0.013, 0.05), Vector3(0, 0.001, 0.08), Color(0.15, 0.15, 0.17), false))
 	mm_body = _mm(bm.mesh)
 	mm_wing = _mm(wm.mesh)
 	bm.free()
@@ -34,6 +56,8 @@ func build() -> void:
 		var p := _ground_spot()
 		n.global_position = p
 		n.rotation.y = rng.randf() * TAU
+		if gull:
+			n.scale = Vector3.ONE * 1.6
 		birds.append({"n": n, "wl": wings[0], "wr": wings[1], "state": "ground", "t": rng.randf() * 3.0,
 			"from": p, "to": p, "dur": 1.0, "peck": 0.0, "walk": Vector3.ZERO})
 
@@ -50,25 +74,26 @@ func _mm(mesh: Mesh) -> MultiMesh:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.top_level = true
 	add_child(mi)
-	mi.global_transform = Transform3D()
-	mm.custom_aabb = AABB(Vector3(-40, -1, -25), Vector3(80, 12, 50))
+	mi.global_transform = Transform3D(Basis(), origin)
+	mm.custom_aabb = AABB(Vector3(-40, -1, -25), Vector3(80, 12, 50)) if not placed else AABB(Vector3(-22, -1, -22), Vector3(44, 26, 44))
 	return mm
 
 func _pigeon_body(g: StreetGeo, grey: Color) -> void:
 	g.sphere(0.1, Vector3(0, 0.12, 0), grey, Vector3(0.75, 0.75, 1.25), 8, 4)
 	g.sphere(0.06, Vector3(0, 0.22, -0.1), grey.darkened(0.1), Vector3.ONE, 6, 3)
-	g.sphere(0.045, Vector3(0, 0.17, -0.06), Color(0.35, 0.55, 0.5), Vector3(1.2, 1, 1), 6, 3)
-	g.box(Vector3(0.03, 0.02, 0.05), Vector3(0, 0.21, -0.17), Color(0.85, 0.6, 0.4), false)
+	g.sphere(0.045, Vector3(0, 0.17, -0.06), Color(0.35, 0.55, 0.5) if not gull else grey, Vector3(1.2, 1, 1), 6, 3)
+	g.box(Vector3(0.03, 0.02, 0.05), Vector3(0, 0.21, -0.17), Color(0.85, 0.6, 0.4) if not gull else Color(0.98, 0.8, 0.2), false)
 	g.box(Vector3(0.12, 0.02, 0.14), Vector3(0, 0.12, 0.16), grey.darkened(0.25), false)
 	for sx in [-0.03, 0.03]:
 		g.box(Vector3(0.015, 0.07, 0.015), Vector3(sx, 0.035, 0), Color(0.85, 0.45, 0.4), false)
 
 func _draw_flock() -> void:
+	var off := Transform3D(Basis(), -origin)
 	for i in birds.size():
 		var n: Node3D = birds[i]["n"]
 		var w: Node3D = birds[i]["wl"]
-		mm_body.set_instance_transform(i, n.global_transform)
-		mm_wing.set_instance_transform(i, w.global_transform)
+		mm_body.set_instance_transform(i, off * n.global_transform)
+		mm_wing.set_instance_transform(i, off * w.global_transform)
 
 func _ground_spot() -> Vector3:
 	var a := rng.randf() * TAU
@@ -119,7 +144,7 @@ func _scatter(from: Vector3) -> void:
 	if any:
 		scatters += 1
 		street.sfx.play("flap")
-		fire("pigeons", centre, 4.0, "laugh")
+		fire(stamp_id, centre, 4.0, "laugh")
 
 func _bird(b: Dictionary, dt: float) -> void:
 	var n: Node3D = b["n"]

@@ -14,6 +14,11 @@ class_name StreetReactor
 ##      the dog's grab list). `tidy()` puts everything back; it runs on its own
 ##      `reset_after` seconds after the last mischief, once the dog is far away.
 ##   6. One line in street_main.gd REACTORS, and the stamp in street_ui.gd STAMPS.
+## THE KIT (the town): `place(at, yaw, seed)` before it joins the tree puts a
+## reaction anywhere. Its shapes are then built in its own frame (`wp(local)`
+## gives a world point), `vis_range` stops its meshes being drawn past that many
+## metres, and `forget()` tidies it away for good when its block drops a level.
+## Without place() a reaction stands where the street block wants it.
 
 signal fired(ev: Dictionary)
 
@@ -26,6 +31,30 @@ var since := 0.0                 # seconds since the last mischief
 var reset_after := 75.0
 var fires := 0
 var carries: Array = []          # StreetCarry made by this reactor
+var placed := false              # set by place(): built in its own frame, not at the street's spots
+var at := Vector3.ZERO
+var yaw := 0.0
+var seed := 0
+var frame := Transform3D()       # world <- local (placed reactions)
+var vis_range := 0.0             # > 0: its meshes are not drawn past this distance
+var stamp_part := ""             # the part of town it belongs to (the book counts per part)
+
+## THE KIT: stand here, facing yaw, built from this seed. Call before add_child.
+func place(p: Vector3, y := 0.0, s := 0) -> StreetReactor:
+	placed = true
+	at = p
+	yaw = y
+	seed = s
+	frame = Transform3D(Basis(Vector3.UP, y), p)
+	return self
+
+## A local point of a placed reaction, in the world.
+func wp(local: Vector3) -> Vector3:
+	return frame * local
+
+## Where people and the tidy-up measure from.
+func anchor() -> Vector3:
+	return at if placed else global_position
 
 func setup(s: Node, id: String) -> void:
 	street = s
@@ -35,6 +64,24 @@ func setup(s: Node, id: String) -> void:
 
 func _ready() -> void:
 	build()
+	if vis_range > 0.0:
+		_far_off(self)
+
+func _far_off(n: Node) -> void:
+	for c in n.get_children():
+		if c is GeometryInstance3D:
+			(c as GeometryInstance3D).visibility_range_end = vis_range
+			(c as GeometryInstance3D).visibility_range_end_margin = 2.0
+		_far_off(c)
+
+## Gone for good (its block dropped a level): what the dog carries stays with the dog.
+func forget() -> void:
+	for c in carries.duplicate():
+		if c.state == "carried":
+			carries.erase(c)
+			continue
+		drop_carry(c)
+	queue_free()
 
 func build() -> void:
 	pass
@@ -74,6 +121,8 @@ func make_carry(k: String, xf: Transform3D) -> StreetCarry:
 	street.add_child(c)
 	carries.append(c)
 	street.register_carry(c)
+	if vis_range > 0.0:
+		_far_off(c)
 	c.taken.connect(on_taken)
 	return c
 
