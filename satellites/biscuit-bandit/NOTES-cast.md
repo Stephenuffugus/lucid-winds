@@ -5,10 +5,16 @@
 - Owns `game/cast/`, `test/cast-*`, `NOTES-cast.md` and nothing else. No shared file changed.
 - DONE: 1 THE CAT (commit "CAT READY"): `game/cast/cat.tscn` + `cat_body.gd` on the shared rig `cast_rig.gd`.
   2 THE PERSON KIT `game/cast/person.gd` (class `CastPerson`). 3 THE FIRST RESIDENTS `game/cast/residents.gd`
-  (`CastResidents.make(role)`: old_lady, postman, child, gardener, shopkeeper).
-  Rules: `test/cast-rules.sh` (14/14). Quick look without the browser: `POSES=x.json test/cast-look.sh out.png "pose:view"`.
-- NEXT: the browser sheet `sheets/cast.png` (a show scene `game/cast/cast_show.tscn` with the dog's body beside the
-  cast), then 4: the scruffy dog next door (the dog's body with other numbers, if it allows) and a second cat.
+  (`CastResidents.make(role)`: old_lady, postman, child, gardener, shopkeeper). 4 THE SCRUFFY DOG NEXT DOOR
+  `game/cast/scruffy_dog.gd` (the dog's body worn with other numbers; no dog file changed). The cat's three coats
+  are the second (and third) cat.
+  Rules: `test/cast-rules.sh` (15/15). Quick look without the browser: `POSES=x.json test/cast-look.sh out.png "pose:view"`.
+  The show for pictures: `game/cast/cast_show.tscn` (eleven shots via the bridge), `test/cast-shots.mjs`, `test/cast-sheet.py`.
+- NEXT: the browser sheet `sheets/cast.png` (queued on the browser lock at 22:15), then what the sheet shows wrong.
+- To rebuild the pictures: `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_SCENE=res://cast/cast_show.tscn tools/build-web.sh`,
+  `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 tools/serve.sh start`, then under the lock
+  `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/cast-shots.mjs`,
+  then `python3 test/cast-sheet.py /tmp/biscuit-scratch-cast/shots <faces.png> out.png`.
 
 ## THE CAT: the contract (for the STORY lane)
 
@@ -117,6 +123,16 @@ four cats and a person): 10 draws, 23,724 triangles, 47,448 counting the shadow 
 the chase lens (69 px at 2 m). A kind mouth's corners stand 1.3 px above its middle and a cross one's 1.0 px below
 (3.7 and -4.1 px at 2 m): at six metres the mouth alone is about two pixels of difference, so the posture
 carries it (the tut, the shoo, the folded arms, the laugh, the wave) and the brows; at two metres the face reads.
+
+## THE SCRUFFY DOG NEXT DOOR
+
+`load("res://cast/scruffy_dog.gd").new()` is the dog's own body of shapes (`dog_body.gd`, the DOG lane's, read and
+never changed) with other numbers: it extends it, lets it build, then recolours the shapes (a pepper-grey wire coat,
+tan legs and paws, a red collar instead of the blue, never ginger), roughs the coat with a little mottling and adds a
+terrier's beard, brows over the eyes and a crest along the back; the node is scaled to 0.72 (`size`). It keeps the
+whole body contract (channels, `animate()`, `mouth`, `head`), so a second dog brain, or the story's own simple
+driver, wears it the way the dog wears its body. Cost: 8,103 triangles, 1 draw + its shadow: as dear as the
+dog itself. If the neighbourhood wants him often, a cheaper dog wants its own build (asked of nobody yet).
 
 ## Asked of other lanes
 - STORY: wear the cat (above). Nothing in `game/story/` is touched by this lane.
