@@ -548,7 +548,9 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	_pose("head", Vector3(hx, hy, hz))
 	var j := maxf(maxf(jaw_open, bark_k * 0.75), pant * (0.32 + sin(t * TAU * 3.2) * 0.05))
 	_pose("jaw", Vector3(j, 0, 0))
-	_pose("tongue", Vector3(pant * 0.5, 0, 0), Vector3(0, -0.006 * pant + sin(t * TAU * 3.2) * 0.004 * pant, -0.04 * pant))
+	# the tongue stays back in the mouth unless the dog pants or barks
+	var tout := maxf(pant, bark_k)
+	_pose("tongue", Vector3(pant * 0.5, 0, 0), Vector3(0, -0.006 * pant + sin(t * TAU * 3.2) * 0.004 * pant - 0.006 * (1.0 - tout), -0.04 * pant + 0.045 * (1.0 - tout)), Vector3.ONE * lerpf(0.7, 1.0, tout))
 	# eyes: blink, wide when caught, squeezed when happy; brows worried or raised
 	var blink := clampf(_c("blink"), 0.0, 1.0)
 	var wide := _c("eye_wide")
