@@ -9,6 +9,8 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8991/';
 const QS = process.env.IMAGO_QS || '&q=0.25';
 const OUT = process.env.SHOTS || '/tmp/imago-m1/shots';
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
+// The earlier suite in two parts, each under two minutes on this box: PART=1 the long night (nights one to five on one page), PART=2 How to play and storage.
+const PART = process.env.PART || '';
 let pass = 0, fail = 0;
 const ok = (v, m) => { if (v) { pass++; console.log('ok   ' + m); } else { fail++; console.log('FAIL ' + m); } };
 
@@ -324,7 +326,7 @@ try {
     { const de = await page.evaluate(() => window.__imagoDrawErrors || []); ok(de.length === 0, `${tag} no drawing error was swallowed ${de.slice(0, 2).join(' | ')}`); }
     await page.close();
   }
-  for (const [w, h] of (process.env.ONLY_HOWTO || process.env.ONLY_N5 || process.env.ONLY_N6 || process.env.ONLY_N7 ? [] : sizes)) {
+  for (const [w, h] of (process.env.ONLY_HOWTO || process.env.ONLY_N5 || process.env.ONLY_N6 || process.env.ONLY_N7 || PART === '2' ? [] : sizes)) {
     const tag = `${w}x${h}`;
     const page = await browser.newPage();
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -640,7 +642,7 @@ try {
   }
   // ---- How to play (3 Dec): the card on a first visit, the coach line through a scripted first night, the new tool at dusk ----
   const HOWTO = process.env.HOWTO_SHOTS || '/home/codespace/lw-drafts/imago/howto';
-  for (const [w, h] of (process.env.ONLY_N5 || process.env.ONLY_N6 || process.env.ONLY_N7 ? [] : sizes)) {
+  for (const [w, h] of (process.env.ONLY_N5 || process.env.ONLY_N6 || process.env.ONLY_N7 || PART === '1' ? [] : sizes)) {
     const tag = `${w}x${h} how to play:`;
     const page = await browser.newPage();
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -745,7 +747,7 @@ try {
     await page.close();
   }
   // ---- a private page in a sandboxed frame: storage throws. A whole night must still play, and Again starts night one ----
-  for (const [w, h, how] of (process.env.ONLY_HOWTO || process.env.ONLY_N5 || process.env.ONLY_N6 || process.env.ONLY_N7 ? [] : [[390, 844, 'setItem'], [360, 640, 'getter']])) {
+  for (const [w, h, how] of (process.env.ONLY_HOWTO || process.env.ONLY_N5 || process.env.ONLY_N6 || process.env.ONLY_N7 || PART === '1' ? [] : [[390, 844, 'setItem'], [360, 640, 'getter']])) {
     const tag = `${w}x${h} storage ${how} throws:`;
     const page = await browser.newPage();
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });

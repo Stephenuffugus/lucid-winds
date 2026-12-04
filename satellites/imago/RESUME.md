@@ -1,3 +1,12 @@
+# The whole week on one branch (the week builder, 4 Dec 2026, from 22:47 UTC). Branch `imago-dec02`, never pushed.
+- **Done, part 1 (the merge, 15766b43f):** `imago-levers-dec03` (night seven + the six levers) merged into `imago-dec02` (night six in 3D
+  + the sound fixes). Every switch in `src/sim/rules.js` stays OFF. Proved on it: `node test/sim.mjs` 152, `node test/score.mjs` 34,
+  `node test/levers.mjs` 10; play.mjs at 390x844 (`IMAGO_QS='&flat=1' ONLY_SIZE=390x844`, server on 9038): `PART=1` 57 passed (49 s),
+  `PART=2` 30 passed (86 s; 57 + 30 = the earlier suite's 87), `ONLY_N6=1` 12 passed, `ONLY_N7=1` 12 passed. `PART` is new in play.mjs
+  (1 = nights one to five on one page, 2 = How to play and storage) so each part fits under two minutes.
+- **Next:** part 2, night seven in the 3D window (the Landlord, the table, the room turning, the week's card); part 3, fuzz seeds 17
+  to 30; part 4, the dev line date; part 5, polish; an old save from a20aec2c6 opened after the merge.
+
 # The three levers (the rules builder, 4 Dec 2026, 13:23 to 15:50 UTC). Branch `imago-levers-dec03` (from night seven's head), never pushed.
 - **Built (all OFF in `src/sim/rules.js`, so every save, fuzz line and test plays as before):** A `ECHO_MELT` (an echo nothing picked
   up melts into the sky at dawn, `S.melted`, event `melt`), B `BODY_CAP` (the cap counts bodies only, 40 instead of 64, ground not
