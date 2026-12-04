@@ -352,6 +352,7 @@ func _start(jb: Dictionary) -> void:
 		root.add_child(cr)
 		jb.pieces.append(func(): cr.build_a())
 		jb.pieces.append(func(): cr.build_b())
+		jb.pieces.append(func(): cr.build_c())
 	if lod == TownKinds.WHOLE:
 		for spec in TownMischief.plan(b.kind, b.i, b.j, b.at, b.seed):
 			jb.pieces.append(func(): _make(b, spec))

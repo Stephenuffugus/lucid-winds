@@ -82,7 +82,7 @@ func stamp(id: String) -> bool:
 func _run() -> void:
 	var cases := ["kit", "same_seed", "bin", "crate", "line", "bed", "cat", "pigeons", "stall", "ball", "puddle", "gulls",
 		"stack", "hide", "forget", "one_book", "people_six", "seen_follow_caught", "no_lane", "pat", "treats",
-		"line_closed", "sec_closed", "two_max", "turnround", "same_seed_sections"]
+		"line_closed", "sec_closed", "two_max", "turnround", "same_seed_sections", "fine_life"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
@@ -668,3 +668,52 @@ func case_same_seed_sections() -> void:
 	for j in a.n:
 		secs.append(a.section_of_row(j))
 	ok("same_seed_sections", same and moved and secs == [0, 0, 1, 1, 1], {"cut": a.cut, "rows_by_section": secs, "arch": a.funnels[0].pts, "gap": a.funnels[1].pts})
+
+## The sample homes block (step 5, ?fine=1): from every 4 m of its pavements, front
+## gardens, back gardens and terrace ends, a person or an animal is in clear sight
+## (a ray at the dog's eye, not blocked by anything solid) within 25 m.
+func case_fine_life() -> void:
+	var tm = load("res://town/town_main.gd")
+	tm.test_args = {"fine": "1"}
+	await fresh()
+	tm.test_args = {}
+	var d: TownData = s.data
+	var c := d.centre(0, 0)
+	await put(c + Vector3(0, 0, -16.8))
+	await wait(30)
+	var cr: Node3D = null
+	for b in s.stream.blocks:
+		if b.i == 0 and b.j == 0 and b.whole != null:
+			cr = (b.whole as Node3D).get_node_or_null("Critters")
+	var life := []
+	if cr:
+		life.append_array(cr.life_points())
+	for pe in s.people:
+		if is_instance_valid(pe):
+			life.append([str(pe.role), (pe as Node3D).global_position + Vector3(0, 1.0, 0)])
+	for k in s.reactors:
+		if (k as String).ends_with("_cat") and (k as String).begins_with("ho_0_0"):
+			life.append(["cat", s.reactors[k].spot + Vector3(0, 0.3, 0)])
+	var pts := []
+	for x in range(-24, 25, 4):
+		for z in [-16.8, -14.0, -2.5, 2.5, 14.0, 16.8]:
+			pts.append(c + Vector3(x, 0.5, z))
+	for z in range(-12, 13, 4):
+		pts.append(c + Vector3(-25.2, 0.5, z))
+		pts.append(c + Vector3(25.2, 0.5, z))
+	var space: PhysicsDirectSpaceState3D = s.get_world_3d().direct_space_state
+	var blind := []
+	for p in pts:
+		var seen := ""
+		for lf in life:
+			var q: Vector3 = lf[1]
+			if p.distance_to(q) > 25.0:
+				continue
+			var ray := PhysicsRayQueryParameters3D.create(p, q, Mk.L_WORLD)
+			if space.intersect_ray(ray).is_empty():
+				seen = lf[0]
+				break
+		if seen == "":
+			blind.append([snappedf(p.x - c.x, 0.1), snappedf(p.z - c.z, 0.1)])
+	ok("fine_life", cr != null and cr.get_child_count() >= 8 and blind.is_empty(),
+		{"living": life.map(func(l): return l[0]), "points": pts.size(), "blind": blind})

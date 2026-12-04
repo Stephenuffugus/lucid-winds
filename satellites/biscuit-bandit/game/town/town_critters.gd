@@ -94,6 +94,52 @@ func build_b() -> void:
 		g.box(Vector3(0.035, 0.16, 0.03), Vector3(0.035, 0.33, 0.1), C_WHITE, false, Basis(Vector3.FORWARD, -0.15))
 		g.sphere(0.02, Vector3(0, 0.19, 0.2), C_PINK, Vector3.ONE, 4, 2)), Transform3D(Basis(), hp + Vector3(0.15, 0.49, 0.05)))
 
+## Robins on the central garden fence (one a pair of back gardens: the fences shut each
+## garden off at the dog's eye), a blackbird on a gutter, a cat on the east water butt
+## that watches the dog, a hen pecking in a front garden.
+var robins: Array = []
+func build_c() -> void:
+	for k in 6:
+		robins.append(Vector3(-20.0 + k * 8.0 + 1.5, 1.12, 0.0))
+	_add("robins", StreetGeo.baked(func(g: StreetGeo):
+		for p in robins:
+			g.sphere(0.07, p + Vector3(0, 0.06, 0), Color(0.45, 0.35, 0.25), Vector3(1.3, 1.0, 1.0), 5, 2)
+			g.sphere(0.055, p + Vector3(0.03, 0.08, 0.04), Color(0.9, 0.4, 0.15), Vector3.ONE, 4, 2)
+			g.sphere(0.04, p + Vector3(0.08, 0.14, 0), Color(0.42, 0.33, 0.24), Vector3.ONE, 4, 2)), Transform3D())
+	_add("blackbird", StreetGeo.baked(func(g: StreetGeo):
+		g.sphere(0.09, Vector3(0, 0.07, 0), C_BLACK, Vector3(1.4, 0.9, 0.9), 5, 2)
+		g.sphere(0.05, Vector3(0.11, 0.14, 0), C_BLACK, Vector3.ONE, 4, 2)
+		g.box(Vector3(0.05, 0.015, 0.015), Vector3(0.17, 0.14, 0), Color(0.95, 0.7, 0.1), false)), Transform3D(Basis(Vector3.UP, 0.4), Vector3(20.5, 6.42, -12.5 - 0.22)), {"ph": 0.6})
+	_add("watch", StreetGeo.baked(func(g: StreetGeo):
+		g.sphere(0.17, Vector3(0, 0.15, 0), C_BLACK, Vector3(1.0, 1.3, 0.9), 6, 3)
+		g.sphere(0.1, Vector3(0, 0.12, 0.12), C_WHITE, Vector3(0.9, 1.1, 0.5), 5, 2)
+		g.sphere(0.13, Vector3(0, 0.42, 0.04), C_BLACK, Vector3.ONE, 6, 3)
+		g.box(Vector3(0.06, 0.09, 0.04), Vector3(-0.07, 0.55, 0.04), C_BLACK, false, Basis(Vector3.FORWARD, 0.25))
+		g.box(Vector3(0.06, 0.09, 0.04), Vector3(0.07, 0.55, 0.04), C_BLACK, false, Basis(Vector3.FORWARD, -0.25))
+		g.box(Vector3(0.12, 0.06, 0.03), Vector3(0, 0.37, 0.16), C_WHITE, false)
+		g.sphere(0.025, Vector3(-0.05, 0.45, 0.15), Color(0.85, 0.75, 0.2), Vector3.ONE, 4, 2)
+		g.sphere(0.025, Vector3(0.05, 0.45, 0.15), Color(0.85, 0.75, 0.2), Vector3.ONE, 4, 2)), Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(24.49, 0.93, -5.6)))
+	_add("hen", StreetGeo.baked(func(g: StreetGeo):
+		g.sphere(0.16, Vector3(0, 0.2, 0), Color(0.6, 0.35, 0.18), Vector3(1.3, 1.0, 0.9), 6, 3)
+		g.sphere(0.08, Vector3(0.18, 0.34, 0), Color(0.6, 0.35, 0.18), Vector3.ONE, 5, 2)
+		g.box(Vector3(0.06, 0.06, 0.02), Vector3(0.18, 0.43, 0), Color(0.85, 0.12, 0.12), false)
+		g.box(Vector3(0.06, 0.02, 0.02), Vector3(0.27, 0.33, 0), Color(0.95, 0.7, 0.15), false)
+		g.box(Vector3(0.12, 0.14, 0.04), Vector3(-0.2, 0.3, 0), Color(0.45, 0.25, 0.12), false, Basis(Vector3.FORWARD, -0.5))
+		for lz in [-0.05, 0.05]:
+			g.box(Vector3(0.02, 0.1, 0.02), Vector3(0, 0.05, lz), Color(0.95, 0.7, 0.15), false)), Transform3D(Basis(Vector3.UP, 2.4), Vector3(21.5, 0.05, 14.0)))
+
+## Where each animal is, in the world (for the rule test: something alive in sight from everywhere).
+func life_points() -> Array:
+	var out := []
+	for p in parts:
+		var mi: MeshInstance3D = p[0]
+		if p[1] == "robins":
+			for r in robins:
+				out.append([p[1], to_global(r + Vector3(0, 0.1, 0))])
+		elif p[1] != "hutch":
+			out.append([p[1], mi.global_position + Vector3(0, 0.12, 0)])
+	return out
+
 func _add(kind: String, mi: MeshInstance3D, xf: Transform3D, data := {}) -> void:
 	mi.name = kind
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -130,7 +176,11 @@ func _process(dt: float) -> void:
 				var u := fmod(t * 0.05, span * 2.0)
 				var x: float = data.x0 + (u if u < span else span * 2.0 - u)
 				mi.transform = Transform3D(Basis(Vector3.UP, 0.0 if u < span else PI), Vector3(x, base.origin.y, base.origin.z))
-			"pigeon":
+			"hen":
+				# pecks: tips forward now and then
+				var pk := maxf(0.0, sin(t * 2.3) * 2.0 - 1.0)
+				mi.transform = Transform3D(base.basis * Basis(Vector3.FORWARD, -0.6 * pk), base.origin)
+			"pigeon", "blackbird":
 				var ph: float = p[3].ph
 				var bob := maxf(0.0, sin(t * 3.0 + ph))
 				mi.transform = Transform3D(base.basis * Basis(Vector3.FORWARD, -0.35 * bob), base.origin)

@@ -134,7 +134,12 @@ func _ready() -> void:
 	gap_cap = str(args.get("gap_cap", "1")) != "0"
 	_bridge()
 
+## Tests may set page-style options before the scene is made (e.g. {"fine": "1"}).
+static var test_args := {}
+
 func _args() -> void:
+	for k in test_args:
+		args[k] = test_args[k]
 	if OS.has_feature("web"):
 		var q := str(JavaScriptBridge.eval("location.search", true)).trim_prefix("?")
 		for kv in q.split("&", false):
@@ -635,6 +640,14 @@ func view(nm: String) -> Dictionary:
 						ln = Vector2i(i, data.cut - 1)
 				if ln.x >= 0:
 					places["roof_line"] = [data.centre(ln.x, ln.y) + Vector3(-6.0, TownKinds.ROOF_TOP + 0.05, 5.5), PI]
+			# the sample homes block (step 5), block-local spots in block (0, 0)
+			var c00 := data.centre(0, 0)
+			places["fine_door"] = [c00 + Vector3(-13.0, 0, -17.0), PI * 0.92]
+			places["fine_row"] = [c00 + Vector3(-23.0, 0, -16.9), -PI * 0.42]
+			places["fine_south"] = [c00 + Vector3(6.5, 0, 16.9), -PI * 0.1]
+			places["fine_end"] = [c00 + Vector3(-25.3, 0, -10.5), -PI * 0.75]
+			places["fine_back"] = [c00 + Vector3(-2.0, 0, -2.2), PI * 0.5]
+			places["fine_hills"] = [c00 + Vector3(-6.0, 0, -17.2), 0.35]
 			# the quay of the second-to-last harbour block, facing the lighthouse
 			var lp: Vector3 = data.centre(n - 2, n - 1) + Vector3(-2.0, 0, 13.0)
 			var ld: Vector3 = tw.lighthouse_at - lp

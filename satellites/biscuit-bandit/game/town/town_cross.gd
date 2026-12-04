@@ -90,7 +90,11 @@ func _start_leg() -> void:
 	var nm: String = legs[li]
 	var p := nm.split("_")
 	var f := 0 if nm.contains("arch") else 1
-	var pts := plain() if p[0] == "plain" else crossing(f)
+	var pts := plain() if p[0].begins_with("plain") else crossing(f)
+	if p[0] == "plainwest":
+		# the plain run east to west: the north-west blocks (the sample block) are built while it is timed
+		pts = plain()
+		pts.reverse()
 	if p[0] == "plainshort":
 		# on the page: a plain run as long as a crossing (the headless page is slow)
 		var zr := data.road_z(data.cut - 1)

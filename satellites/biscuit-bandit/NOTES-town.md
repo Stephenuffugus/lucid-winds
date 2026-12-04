@@ -1,4 +1,86 @@
-# NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts)
+# NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts; then: the funnel)
+
+**State, 4 Dec 2026 evening (brief 66, PROVE THE FUNNEL), being written:** the town is two SECTIONS
+closed by a brick railway viaduct, with two FUNNELS through it (the arches passage; the gap under a
+lock-up's boards, dog only). Only the dog's section is built; the other is skyline. Timer, budget,
+sheet and the sample block below in "Evening". Town rules 26/26, street 15/15.
+
+## Evening, 4 Dec: the funnel (the owner's sections, proven on the town we have)
+
+### What was built (steps 1 and 2)
+- **The line** (`game/town/town_line.gd`, `TownData.cut`, `line_z()`): a brick railway viaduct on the
+  east-west road north of row 2, from 60 m beyond the west hedge to the river, over the river on its own
+  span and on into the far fields. 6.5 m to the deck, a 1.1 m parapet (7.6 m): higher than the camera
+  from a garage roof (at most 5.7 m). Solid colliders the full length. North of it, section 0 (rows 0 and
+  1: homes, back lanes, the park, the top of the high street); south of it, section 1 (rows 2 to 4: the
+  market and the clock tower, the shops, the harbour, the lighthouse). Its faces are a street, not a
+  wall: piers every 8 m, an arch in every bay holding a lock-up (a garage door), a workshop (a door, a
+  lit window, a crate, a pot), a bricked-up arch with a small barred window, or boards; posters, a
+  drainpipe or a lamp on the piers, ivy at their feet, telegraph posts over the parapet. Built in 40 m
+  meshes (one draw call each, culled off screen); it casts no sun shadow (like the world mesh).
+- **The arches passage** (people and dogs, `funnels[0]`, kind "arch"): the north street at the middle
+  column ends in an open arch in the viaduct; inside, a tiled passage (cream tiles with a green band at
+  the dog's eye, lamps, a drain, a puddle) runs 15.6 m along INSIDE the viaduct and turns out through an
+  open arch at the end of the south street. The two streets never line up (the rows are staggered), so
+  the dogleg is the town's own shape. Path 23.5 m. From either mouth you see only the passage's back wall.
+- **The gap** (dog only, `funnels[1]`, kind "gap"): on the back lanes' pavement, a lock-up arch boarded
+  up, one board hanging loose over a 1.5 m by 0.75 m hole at its foot, worn earth and paw marks in front;
+  inside, a knocked-through lock-up with a pile of junk across the middle (crates, a red armchair, a
+  bicycle wheel, a blue tarpaulin, tins, a chewed tennis ball), so the two holes never see each other;
+  out under the boards on the shops' pavement 10 m further east. She squashes down under the boards
+  (the body is scaled from outside, never edited).
+- **Streaming by section** (`town_stream.gd`): outside a funnel, the old rings (whole 3 by 3, shells,
+  skyline) apply only inside the dog's section; every block of the other section is skyline only, its
+  whole and shell levels let go. In a funnel, each section's blocks round ITS mouth are wanted (the
+  section ahead first, its mouth block first); the section behind is hidden, and once the section ahead
+  is ready and the dog is past 60 % of the way it is let go (its far shapes go into the skyline first,
+  then one block is freed a step). A dog that turns round makes it the section ahead again; a block
+  waiting to be freed that is wanted again is simply kept. Only the half of the funnel the dog is in is
+  drawn: from the middle stretch neither mouth can be seen.
+- **Switches**: `?sections=0` is the old open town; `?fine=1` the sample block (step 5).
+
+### The funnel's length or the dog's pace (the brief's question)
+- **The arch: its LENGTH.** The 15.6 m dogleg the stagger gives is enough at a sprint: natively the
+  section ahead is whole 3 to 7 m in, 16 m before the far mouth. The safety for a slow phone is the
+  pace: past the middle, if the section ahead is still not ready, the sprint is held to a trot until it
+  is (counted as `pace_held`; natively it never fired in 22 crossings).
+- **The gap: the dog's PACE.** No sprint among the junk, at most a trot inside the lock-up, a walk while
+  she squeezes under the boards. That is for the charm and for turning into a 1.5 m hole (at 1.0 and 1.2 m
+  the sprinting dog wedged on its edge), not for the build: the section ahead is whole 1.5 to 7.5 m in.
+- **The frame budget in a funnel is 0.7 ms** (3 ms in the open): a frame runs build slices until 0.7 ms
+  is spent, so its build is at most that plus one slice. At 3 ms (and at 1.2 ms) crossing frames were
+  1.3 ms (0.3 to 1.2 ms) longer than the plain run's worst; at 0.7 ms they are not, and the section ahead
+  is still ready long before the far mouth.
+
+### The timer (step 3), natively: measured on a45177ffa (the build that is committed; step 5 off)
+The real dog steered like a stick (`run=cross`, `game/town/town_cross.gd`): through each funnel north
+to south and back FIVE times at a trot and at a sprint, once turning round in the middle of each, and
+a plain run inside the north section with no crossing (240 m along its middle road and back). Every
+frame's time is kept twice: by the wall clock, and by the main thread's own CPU clock
+(`/proc/thread-self/schedstat`, which leaves out the other lanes' load: the box ran at a load of 7 to 8
+on 2 cores all evening, so the wall clock mostly measures who else was running). **The CPU clock moves
+in 1 ms ticks: a single frame or slice is good to about 1 ms.** A "slice" is one build step (a house, a
+row of trees, a finish, a reaction, a block let go, a skyline chunk, a plan).
+
+| Run | Frames (in funnels) | Worst frame CPU: all / in funnel | p99 CPU: all / in funnel | Worst frame wall (box loaded) | Longest slice CPU (wall) | Slices over 4 ms CPU | Ready at (m into the funnel) | Out of a funnel with both sections | Stepped out into a whole block |
+|---|---|---|---|---|---|---|---|---|---|
+| plain trot | 9731 (0) | 7.38 / - ms | 1.81 / - ms | 67.8 ms | 2.18 (19.4) ms | 0 of 342 | - | 0 frames | - |
+| arch trot | 11589 (3556) | 6.07 / 5.88 ms | 3.37 / 4.44 ms | 34.3 ms | 1.98 (7.2) ms | 0 of 2763 | 3.0 to 4.7 | 0 frames | 10 of 10 |
+| gap trot | 15324 (3275) | 6.27 / 6.27 ms | 3.50 / 4.64 ms | 35.5 ms | 2.32 (11.5) ms | 0 of 2859 | 1.5 to 1.7 | 0 frames | 10 of 10 |
+| plain sprint | 5059 (0) | 6.14 / - ms | 3.43 / - ms | 22.7 ms | 2.00 (8.6) ms | 0 of 328 | - | 0 frames | - |
+| arch sprint | 6524 (1959) | 6.50 / 5.94 ms | 4.23 / 5.13 ms | 28.1 ms | 2.12 (10.6) ms | 0 of 3274 | 6.4 to 6.9 | 0 frames | 10 of 10 |
+| gap sprint | 9758 (2823) | 6.53 / 6.53 ms | 3.93 / 4.88 ms | 48.6 ms | 2.27 (28.9) ms | 0 of 2865 | 3.8 to 7.5 | 0 frames | 10 of 10 |
+| turn arch | 646 (259) | 6.09 / 5.05 ms | 4.10 / 4.57 ms | 20.4 ms | 2.22 (5.3) ms | 0 of 299 | 6.9 to 6.9 | 0 frames | 1 of 1 |
+| turn gap | 958 (381) | 6.27 / 6.27 ms | 4.03 / 4.83 ms | 24.6 ms | 1.59 (15.7) ms | 0 of 265 | 3.9 to 3.9 | 0 frames | 1 of 1 |
+
+**The bar, natively: met, within the clock's 1 ms grain.** No frame in a funnel is longer than the
+plain run's worst at the same pace (trot 5.88 / 6.27 against 7.38; sprint 5.94 / 6.53 against 6.14: the
+gap at a sprint is 0.4 ms over, inside the grain). No slice is over 4 ms of CPU (the longest 2.32 ms;
+p99 1.4 to 2.0 ms). What a crossing does cost: the p99 frame is 1 to 3 ms longer inside a funnel
+(4.4 to 5.1 against 1.8 to 3.4 ms), because the funnel builds in every frame; that is the price, and it
+is spent where nothing can be seen. By the wall clock on this loaded box the worst frames are 20 to
+68 ms everywhere, plain runs included: those are other processes, not the town.
+
 
 **State, 4 Dec 2026 15:30 UTC (afternoon, final unless a later block says so):** the street's nine
 reactions are a KIT (`StreetReactor.place(at, yaw, seed)`, one shared host `MischiefHost` for the paw
