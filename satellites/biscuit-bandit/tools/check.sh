@@ -5,7 +5,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SAT="$(dirname "$HERE")"
-SCR="${BISCUIT_SCRATCH:-/tmp/biscuit-scratch}"
+SCR="${BB_SCRATCH:-${BISCUIT_SCRATCH:-/tmp/biscuit-scratch}}"
 GODOT="${GODOT:-/tmp/godot/bin/Godot_v4.7.2-stable_linux.x86_64}"
 [ -x "$GODOT" ] || "$HERE/get-godot.sh"
 FR="${1:-240}"; SCENE="${2:-res://main.tscn}"; shift $(( $# > 2 ? 2 : $# )) || true

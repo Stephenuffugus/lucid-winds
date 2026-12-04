@@ -1,0 +1,160 @@
+extends StreetReactor
+## 4. Pigeons by the bench (the person there feeds them). A run past them or a
+## bark sends them up to the roofs, the tree and the lamps; they come back.
+
+const N := 6
+var centre := Vector3.ZERO
+var birds: Array = []            # each: {n: Node3D, wl, wr, state, t, from, to, dur, perch, peck}
+var rng := RandomNumberGenerator.new()
+var perches: Array[Vector3] = []
+var scatters := 0
+
+func build() -> void:
+	rng.seed = 5
+	centre = Vector3(StreetWorld.PATH_X + 0.1, StreetWorld.PAV, 11.0)
+	perches = [Vector3(-11.4, 5.2, 13.6), Vector3(-12.2, 4.9, 14.4), Vector3(-20, 4.4, 6.1), Vector3(-4, 4.4, 6.1),
+		Vector3(-17.2, 6.3, -12.2), Vector3(-24.7, 6.3, -12.2), Vector3(-15.4, StreetWorld.PAV + 0.7, 6.6) + Vector3(-3, 0, 0),
+		Vector3(-10.0, 6.3, -12.2), Vector3(-20, 4.4, -6.1)]
+	for i in N:
+		var n := Node3D.new()
+		add_child(n)
+		var grey := Color(0.56, 0.58, 0.64).lerp(Color(0.4, 0.42, 0.5), rng.randf())
+		var body := StreetGeo.baked(func(g: StreetGeo):
+			g.sphere(0.1, Vector3(0, 0.12, 0), grey, Vector3(0.75, 0.75, 1.25), 8, 5)
+			g.sphere(0.06, Vector3(0, 0.22, -0.1), grey.darkened(0.1), Vector3.ONE, 8, 4)
+			g.sphere(0.045, Vector3(0, 0.17, -0.06), Color(0.35, 0.55, 0.5), Vector3(1.2, 1, 1), 6, 3)
+			g.box(Vector3(0.03, 0.02, 0.05), Vector3(0, 0.21, -0.17), Color(0.85, 0.6, 0.4), false)
+			g.box(Vector3(0.12, 0.02, 0.14), Vector3(0, 0.12, 0.16), grey.darkened(0.25), false)
+			for sx in [-0.03, 0.03]:
+				g.box(Vector3(0.015, 0.07, 0.015), Vector3(sx, 0.035, 0), Color(0.85, 0.45, 0.4), false)
+			for sx in [-0.026, 0.026]:
+				g.sphere(0.009, Vector3(sx, 0.235, -0.135), Color(0.95, 0.5, 0.2), Vector3.ONE, 4, 2))
+		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(body)
+		var wing := Node3D.new()
+		wing.position = Vector3(0, 0.15, 0.0)
+		n.add_child(wing)
+		var wm := StreetGeo.baked(func(g: StreetGeo):
+			g.box(Vector3(0.34, 0.012, 0.13), Vector3(0, 0, 0.02), grey.darkened(0.15), false))
+		wm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		wing.add_child(wm)
+		var wings := [wing, wing]
+		var p := _ground_spot()
+		n.global_position = p
+		n.rotation.y = rng.randf() * TAU
+		birds.append({"n": n, "wl": wings[0], "wr": wings[1], "state": "ground", "t": rng.randf() * 3.0,
+			"from": p, "to": p, "dur": 1.0, "peck": 0.0, "walk": Vector3.ZERO})
+
+func _ground_spot() -> Vector3:
+	var a := rng.randf() * TAU
+	var r := rng.randf_range(0.4, 1.8)
+	return centre + Vector3(cos(a) * r * 0.8, 0.005, sin(a) * r)
+
+func on_bark(p: Vector3, radius: float) -> void:
+	if p.distance_to(centre) < minf(radius, 9.0):
+		_scatter(p)
+
+func tick(dt: float) -> void:
+	since += dt
+	var near_run := false
+	var on_ground := 0
+	for b in birds:
+		var n: Node3D = b["n"]
+		if b["state"] == "ground":
+			on_ground += 1
+			if dog_dist(n.global_position) < 2.6 and dog.ground_speed > 1.8:
+				near_run = true
+	if near_run and on_ground > 0:
+		_scatter(dog.global_position)
+	for b in birds:
+		_bird(b, dt)
+
+func _scatter(from: Vector3) -> void:
+	var any := false
+	for b in birds:
+		if b["state"] != "ground":
+			continue
+		any = true
+		var n: Node3D = b["n"]
+		var away := n.global_position - from
+		away.y = 0
+		var best := perches[0]
+		var bs := -1e9
+		for pp in perches:
+			var s := Vector3(pp.x - n.global_position.x, 0, pp.z - n.global_position.z).normalized().dot(away.normalized()) + rng.randf() * 0.8
+			if s > bs:
+				bs = s
+				best = pp
+		b["state"] = "fly"
+		b["from"] = n.global_position
+		b["to"] = best + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.4, 0.4))
+		b["dur"] = n.global_position.distance_to(b["to"]) / 5.0 + 0.3
+		b["t"] = 0.0
+	if any:
+		scatters += 1
+		street.sfx.play("flap")
+		fire("pigeons", centre, 4.0, "laugh")
+
+func _bird(b: Dictionary, dt: float) -> void:
+	var n: Node3D = b["n"]
+	var wl: Node3D = b["wl"]
+	var wr: Node3D = b["wr"]
+	b["t"] += dt
+	var t: float = b["t"]
+	match b["state"]:
+		"ground":
+			# peck and potter about
+			wl.scale = Vector3(0.45, 1, 1)
+			var ph := fposmod(t, 2.4)
+			n.rotation.x = 0.5 if ph < 0.25 else 0.0
+			if ph > 1.2 and ph < 1.8:
+				var f := Vector3(-sin(n.rotation.y), 0, -cos(n.rotation.y))
+				n.global_position += f * 0.25 * dt
+				if n.global_position.distance_to(centre) > 2.2:
+					n.rotation.y += PI * 0.8
+			if ph < dt:
+				n.rotation.y += rng.randf_range(-1.2, 1.2)
+		"fly", "back":
+			var k := clampf(t / float(b["dur"]), 0.0, 1.0)
+			var a: Vector3 = b["from"]
+			var c: Vector3 = b["to"]
+			var p := a.lerp(c, k)
+			p.y += sin(k * PI) * 1.5 + (0.0 if b["state"] == "fly" else 0.0)
+			var dir := (c - a)
+			n.rotation.y = atan2(-dir.x, -dir.z)
+			n.rotation.x = -0.25 if b["state"] == "fly" else 0.15
+			n.global_position = p
+			var fl := sin(t * 40.0)
+			wl.scale = Vector3(0.55 + 0.45 * absf(fl), 1, 1)
+			wl.position.y = 0.15 + fl * 0.04
+			if k >= 1.0:
+				b["state"] = "perch" if b["state"] == "fly" else "ground"
+				b["t"] = 0.0
+				b["dur"] = rng.randf_range(6.0, 11.0)
+				n.rotation.x = 0.0
+		"perch":
+			wl.scale = Vector3(0.45, 1, 1)
+			if t > float(b["dur"]) and dog_dist(centre) > 3.5:
+				b["state"] = "back"
+				b["from"] = n.global_position
+				b["to"] = _ground_spot()
+				b["dur"] = n.global_position.distance_to(b["to"]) / 4.0 + 0.4
+				b["t"] = 0.0
+
+func poke() -> void:
+	_scatter(centre + Vector3(1.5, 0, -1.5))
+
+func counts() -> Dictionary:
+	var c := {"ground": 0, "fly": 0, "perch": 0, "back": 0}
+	for b in birds:
+		c[b["state"]] += 1
+	return c
+
+func snapshot() -> Dictionary:
+	var c := counts()
+	c["scatters"] = scatters
+	var top := 0.0
+	for b in birds:
+		top = maxf(top, (b["n"] as Node3D).global_position.y)
+	c["highest"] = snappedf(top, 0.01)
+	return c

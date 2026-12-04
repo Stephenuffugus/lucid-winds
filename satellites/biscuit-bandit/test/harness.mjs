@@ -4,8 +4,8 @@
 import { createRequire } from 'module';
 const require = createRequire('/workspaces/sws-tools/package.json');
 export const puppeteer = require('puppeteer');
-export const BASE = process.env.BB_URL || 'http://127.0.0.1:8955/';
-export const SHOTS = process.env.BB_SHOTS || '/tmp/biscuit-scratch/shots';
+export const BASE = process.env.BB_URL || 'http://127.0.0.1:' + (process.env.BB_PORT || 8955) + '/';
+export const SHOTS = process.env.BB_SHOTS || (process.env.BB_SCRATCH || '/tmp/biscuit-scratch') + '/shots';
 
 export async function launch() {
   return puppeteer.launch({
