@@ -23,7 +23,7 @@ func _ready() -> void:
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
-		"quiet_walk"]
+		"quiet_walk", "step_hop"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -65,6 +65,7 @@ func _ready() -> void:
 			"dig_shake": r = await case_dig_shake()
 			"debug_text": r = await case_debug_text()
 			"quiet_walk": r = await case_quiet_walk()
+			"step_hop": r = await case_step_hop()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -1098,7 +1099,7 @@ func case_controls_clear() -> Dictionary:
 func case_kerb_hop() -> Dictionary:
 	var out := {}
 	var ok := true
-	for hgt in [0.14, 0.45]:
+	for hgt in [0.14, 0.45, 0.7]:
 		var root := Node3D.new()
 		g.add_child(root)
 		for spec in [[Vector3(400, 1, 400), Vector3(0, -50.5, 0)], [Vector3(6, hgt, 6), Vector3(0, -50.0 + hgt * 0.5, -4.0)]]:
@@ -1122,7 +1123,7 @@ func case_kerb_hop() -> Dictionary:
 		_release_all()
 		var up: bool = top > -50.0 + hgt - 0.03 and top < -40.0
 		out["%.2f" % hgt] = {"on_top": up, "y": snappedf(top + 50.0, 0.01), "hops": g.dog.kerb_hops - h0, "end": Item._v(g.dog.global_position + Vector3(0, 50, 0))}
-		ok = ok and (up if hgt < 0.3 else not up)
+		ok = ok and (up if hgt < 0.6 else not up)
 		root.queue_free()
 		await frames(2)
 	out["pass"] = ok
@@ -1247,3 +1248,70 @@ func case_quiet_walk() -> Dictionary:
 		ok = ok and nose_s < nose_t - 0.04
 	return {"pass": ok, "still_quiet": still_quiet, "quiet_frames_of_80": q, "sneak": snappedf(sneak_max, 0.01), "walk_gait": gait_s, "walk_speed": snappedf(spd, 0.01),
 		"nose_sneak": snappedf(nose_s + 50.0, 0.01), "nose_trot": snappedf(nose_t + 50.0, 0.01), "trot_loud_frames_of_50": loud, "trot_gait": gait_t, "stop_quiet": stop_quiet, "bark_quiet": bark_quiet, "after_quiet": after_quiet}
+
+## Up by a step (4 Dec evening): the stick held forward, no button. From the
+## ground she hops onto a 0.45 m crate, from the crate onto a sill 0.45 m higher,
+## walks on through the open window, drops inside and lands. A 0.7 m block is no
+## step. A 0.45 m shelf too shallow to stand on (a wall behind it) is refused, and
+## so is a top with no head room (under a shelf): never a hop onto something she
+## cannot stand on or leave.
+func case_step_hop() -> Dictionary:
+	var Y := -50.0
+	var fl := _far_floor([
+		[Vector3(1.2, 0.45, 1.0), Vector3(0, Y + 0.225, -1.5)],          # the crate
+		[Vector3(2.4, 0.9, 0.25), Vector3(0, Y + 0.45, -2.125)],         # the wall under the sill
+		[Vector3(0.8, 0.7, 0.25), Vector3(-0.8, Y + 1.25, -2.125)],      # the window's sides
+		[Vector3(0.8, 0.7, 0.25), Vector3(0.8, Y + 1.25, -2.125)],
+		[Vector3(2.4, 0.3, 0.25), Vector3(0, Y + 1.75, -2.125)],         # over the window
+		[Vector3(1.2, 0.7, 1.0), Vector3(6, Y + 0.35, -1.5)],            # a 0.7 m block
+		[Vector3(1.2, 0.45, 0.22), Vector3(12, Y + 0.225, -1.11)],       # a shallow shelf...
+		[Vector3(2.0, 2.0, 0.3), Vector3(12, Y + 1.0, -1.37)],           # ...against a wall
+		[Vector3(1.2, 0.45, 1.0), Vector3(18, Y + 0.225, -1.5)],         # a crate...
+		[Vector3(1.4, 0.1, 1.4), Vector3(18, Y + 0.45 + 0.3 + 0.05, -1.5)],   # ...under a shelf 0.3 above it
+	])
+	var lands := [0]
+	var cb := func(nm): if nm == "land": lands[0] += 1
+	g.dog.sound.connect(cb)
+	await place(Vector3(0, Y + 0.02, 0), 0.0)
+	var h0: int = g.dog.step_hops
+	var on_crate := false
+	var on_sill := false
+	var trace := []
+	for i in 360:
+		stick(Vector3(0, 0, -1), 0.9)
+		await frames(1)
+		var p: Vector3 = g.dog.global_position
+		if g.dog.is_on_floor() and absf(p.y - (Y + 0.45)) < 0.05:
+			on_crate = true
+		if g.dog.is_on_floor() and absf(p.y - (Y + 0.9)) < 0.05:
+			on_sill = true
+		if i % 30 == 0:
+			trace.append([snappedf(p.z, 0.01), snappedf(p.y - Y, 0.01), g.dog.step_hops - h0])
+		if p.z < -2.9 and g.dog.is_on_floor():
+			break
+	_release_all()
+	await frames(10)
+	var endp: Vector3 = g.dog.global_position
+	var inside: bool = endp.z < -2.4 and absf(endp.y - Y) < 0.05 and g.dog.is_on_floor()
+	var hops: int = g.dog.step_hops - h0
+	var landed: int = lands[0]
+	# the tall block, the shallow shelf, the top with no head room: no hop
+	var refused := {}
+	for spec in [["tall", 6.0], ["shallow", 12.0], ["no_head_room", 18.0]]:
+		await place(Vector3(spec[1], Y + 0.02, 0), 0.0)
+		var hb: int = g.dog.step_hops
+		var top := -100.0
+		for i in 150:
+			stick(Vector3(0, 0, -1), 0.9)
+			await frames(1)
+			if g.dog.is_on_floor():
+				top = maxf(top, g.dog.global_position.y - Y)
+		_release_all()
+		refused[spec[0]] = [g.dog.step_hops - hb, snappedf(top, 0.01)]
+	g.dog.sound.disconnect(cb)
+	fl.queue_free()
+	await frames(2)
+	var ok: bool = on_crate and on_sill and inside and hops == 2 and landed >= 1
+	for k in refused:
+		ok = ok and refused[k][0] == 0 and refused[k][1] < 0.1
+	return {"pass": ok, "on_crate": on_crate, "on_sill": on_sill, "inside": inside, "hops": hops, "landings": landed, "end": Item._v(endp - Vector3(0, Y, 0)), "refused": refused, "trace": trace}

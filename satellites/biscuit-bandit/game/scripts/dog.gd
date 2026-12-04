@@ -216,6 +216,83 @@ func _kerb_hop(hv: Vector3) -> void:
 	velocity.y = sqrt(2.0 * GRAVITY * (rise + 0.08))
 	kerb_hops += 1
 
+## Up by a step (4 Dec evening). Pushed at a thing higher than a kerb and up to
+## STEP_H (a crate, a low wall, then from there a sill) for STEP_PUSH seconds, she
+## hops onto it on a short arc. She lands with her middle on the top, as far in as
+## it goes; a narrow sill is fine. Never a hop onto something she cannot stand on
+## or cannot leave: the landing spot must fit her whole body (a top under a shelf,
+## or a narrow ledge against a wall, is refused). Down is a plain jump or a walk
+## off the edge; through an open window she walks on, drops in and lands.
+## State: step_hops (a count), hopping (in the air on a hop).
+const STEP_H := 0.52
+const STEP_PUSH := 0.12
+var step_hops := 0
+var _push_t := 0.0
+
+func _step_up(dt: float) -> void:
+	var heavy := carrying != null and carrying.heavy
+	var mi := Vector3(move_input.x, 0, move_input.z)
+	if not (is_on_floor() and is_on_wall()) or heavy or sitting or mi.length() < 0.3 or guilty_t > 0.0:
+		_push_t = 0.0
+		return
+	var fwd := forward()
+	var n := get_wall_normal()
+	n.y = 0.0
+	if n.length() < 0.1 or n.normalized().dot(fwd) > -0.5 or mi.normalized().dot(-n.normalized()) < 0.5:
+		_push_t = 0.0
+		return
+	var space := get_world_3d().direct_space_state
+	var top := _top_at(space, fwd, 0.45, STEP_H)
+	if top.is_empty():
+		_push_t = 0.0
+		return
+	var rise: float = top["y"] - global_position.y
+	if rise <= KERB_H + 0.02 or rise > STEP_H:
+		_push_t = 0.0
+		return
+	_push_t += dt
+	if _push_t < STEP_PUSH:
+		return
+	# where she lands: her middle as far onto the top as it goes, and her whole
+	# body must fit there (head room, nothing in the way): else no hop
+	for d in [0.77, 0.67, 0.57]:
+		var t2 := _top_at(space, fwd, d, STEP_H)
+		if t2.is_empty() or absf(float(t2["y"]) - float(top["y"])) > 0.04:
+			continue
+		var to: Vector3 = Vector3(global_position.x, float(t2["y"]), global_position.z) + fwd * d
+		if not _fits_at(to + Vector3(0, 0.04, 0)):
+			continue
+		hop_from = global_position
+		hop_to = to + Vector3(0, 0.02, 0)
+		hop_t = 0.0
+		hop_dur = 0.46
+		hop_arc = 0.12 + rise * 0.3
+		speed = 0.0
+		_push_t = 0.0
+		step_hops += 1
+		sound.emit("hop")
+		return
+
+## A flat top just ahead at distance d (a ray down from above it), no higher
+## than h over the paws: {"y": its height} or {}.
+func _top_at(space: PhysicsDirectSpaceState3D, fwd: Vector3, d: float, h: float) -> Dictionary:
+	var from := global_position + fwd * d + Vector3(0, h + 0.1, 0)
+	var q := PhysicsRayQueryParameters3D.create(from, from - Vector3(0, h + 0.1, 0), Mk.L_WORLD, [get_rid()])
+	var hit := space.intersect_ray(q)
+	if hit.is_empty() or (hit["normal"] as Vector3).y < 0.85:
+		return {}
+	return {"y": (hit["position"] as Vector3).y}
+
+## Would the dog's body fit standing at p (facing as now)?
+func _fits_at(p: Vector3) -> bool:
+	var cs: CollisionShape3D = get_child(0) as CollisionShape3D
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = cs.shape
+	q.transform = Transform3D(global_transform.basis, p) * cs.transform
+	q.collision_mask = collision_mask
+	q.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
 func forward() -> Vector3:
 	return Vector3(-sin(heading), 0, -cos(heading))
 
@@ -334,6 +411,7 @@ func _physics_process(dt: float) -> void:
 	move_and_slide()
 	if is_on_floor() and is_on_wall() and speed > 0.4 and not heavy:
 		_kerb_hop(hv)
+	_step_up(dt)
 	var real := Vector2(velocity.x, velocity.z).length()
 	ground_speed = real
 	# a blocked dog does not keep a big commanded speed
@@ -433,6 +511,8 @@ var hop_t := -1.0
 var hop_from := Vector3.ZERO
 var hop_to := Vector3.ZERO
 const HOP_DUR := 0.42
+var hop_dur := HOP_DUR
+var hop_arc := 0.22
 
 func _try_assisted_hop(jm: float) -> bool:
 	var space := get_world_3d().direct_space_state
@@ -455,15 +535,22 @@ func _try_assisted_hop(jm: float) -> bool:
 		hop_from = global_position
 		hop_to = hit.position + Vector3(0, 0.02, 0)
 		hop_t = 0.0
+		hop_dur = HOP_DUR
+		hop_arc = 0.22
 		speed = 0.0
 		return true
 	return false
 
 func _hop_step(dt: float) -> void:
 	hop_t += dt
-	var k := minf(hop_t / HOP_DUR, 1.0)
-	var arc := 4.0 * 0.22 * k * (1.0 - k)
-	global_position = hop_from.lerp(hop_to, k) + Vector3(0, arc + (hop_to.y - hop_from.y) * (k * (2.0 - k) - k), 0)
+	var k := minf(hop_t / hop_dur, 1.0)
+	var arc := 4.0 * hop_arc * k * (1.0 - k)
+	# up first, then over: the rise leads the reach so the paws clear the edge
+	var up_k := 1.0 - pow(1.0 - k, 3.0)
+	var fw_k := k * k * (3.0 - 2.0 * k)
+	var p := hop_from.lerp(hop_to, fw_k)
+	p.y = lerpf(hop_from.y, hop_to.y, up_k) + arc
+	global_position = p
 	velocity = Vector3.ZERO
 	body.animate(dt, 0.0, pleasure, false, k < 0.9, false)
 	if k >= 1.0:
@@ -699,7 +786,7 @@ func snapshot() -> Dictionary:
 		"guilty": guilty_t > 0.0, "turn_prompt": turn_prompt > 0.0, "pleasure": snappedf(pleasure, 0.01),
 		"wag": snappedf(body.wag, 0.01), "jumps": jump_count, "barks": bark_count, "mouth": Item._v(mouth_pos()),
 		"proxy_on": not proxy_cs.disabled, "mood": mood.snapshot(), "ch": _ch_snap(),
-		"quiet": quiet, "sneaking": sneaking,
+		"quiet": quiet, "sneaking": sneaking, "step_hops": step_hops, "hopping": hop_t >= 0.0,
 		"body_tris": body.get("tris") if body.get("tris") != null else -1,
 	}
 
