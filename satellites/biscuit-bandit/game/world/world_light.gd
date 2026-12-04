@@ -445,7 +445,7 @@ func _lamps(node: Node, strength: float) -> void:
 	holder.name = "NightLamps"
 	node.add_child(holder)
 	_extras.append(holder)
-	var warm := Color(1.0, 0.74, 0.4)
+	var warm := Color(1.0, 0.6, 0.24)     # deep enough to stay gold over the moon's blue (0.74 read as white)
 	print("light: %d lamps on %s (%s)" % [spots.size(), _place_id, "real omni lights" if real_lamps else "painted pools"])
 	if real_lamps:
 		for s in spots:
@@ -602,7 +602,7 @@ func _glow(a: Array, head: Vector3, gy: float, warm: Color, k: float, pool: bool
 		var g0 := Vector3(head.x + cos(a0) * rc, gy + 0.05, head.z + sin(a0) * rc)
 		var g1 := Vector3(head.x + cos(a1) * rc, gy + 0.05, head.z + sin(a1) * rc)
 		V.append(top); V.append(g0); V.append(g1)
-		C.append(Color(warm, 0.13 * k)); C.append(Color(warm, 0.0)); C.append(Color(warm, 0.0))
+		C.append(Color(warm, 0.07 * k)); C.append(Color(warm, 0.0)); C.append(Color(warm, 0.0))
 
 # ---------------------------------------------------------------- the dog's own light
 func _tag_dogs() -> void:
