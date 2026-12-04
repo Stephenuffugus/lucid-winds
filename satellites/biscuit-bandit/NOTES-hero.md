@@ -25,7 +25,12 @@ The dog on a plain round floor that fades into the dark, cycling (27 s): stand, 
 turn left then right (alert ear up while it looks), sit, sit with a big wag, stand. Nothing to read. One
 finger (or the mouse) drags round it, pitch held above the floor; two fingers pinch to come closer (0.75
 to 3.2 m; or the wheel). Left alone 4 s, the camera drifts round by itself. The dog walks and trots on the
-spot (the floor has no marks, so nothing shows the paws sliding but the shadow). 4 draw calls, 20,576
+spot (the floor has no marks, so nothing shows the paws sliding but the shadow).
+**Thumb test** (`test/hero-show-touch.mjs`, real touches through Chrome's touch input at 844 x 390, 09:37):
+one finger 200 px left turns the camera 1.82 rad round the dog; a finger up stops at the floor (pitch
+0.04); two fingers apart come to 0.75 m; together go back to 3.2 m. All pass. Worst angle it allows
+(3.2 m, camera at the floor, scratch `shots/hs-touch-end.png`): the dog clean in profile with its shadow,
+but the round floor's edge shows as a hard curved horizon (the fog does not hide it), and the dog is small. 4 draw calls, 20,576
 triangles (dog 10,000 x 2 for its shadow). Bridge: `show {"yaw","pitch","dist","step","t","idle"}`.
 
 ## 2. The body (`game/hero/hero_body.gd`)
@@ -117,7 +122,8 @@ The head joint is still 4 cm left of the centreline (the neck clamp); the mouth 
 
 ## The in-play sheet (`sheets/hero-in-play.png`, eight cells, opened) and what is wrong in it
 The dog lane's game with this body worn; live chase camera snapped to its rest place (cells 1-5), close
-cameras for 6 and 7, a close camera behind for 8.
+cameras for 6 and 7, a close camera behind for 8. Cell 2 is from round 4 (spine bend); the others from round 2, before
+the spine bend and the shadow copy (at these distances they look the same).
 1. **Trot, chase camera:** reads as the painted dog trotting away. At the camera's 2.6 m and FOV 70 the dog
    is a fifth of the frame high: the fur and face are lost; it reads as "a golden dog", not as this dog.
 2. **Hard turn:** reads side-on. The trunk was one rigid piece; since 09:15 the spine and chest bend into
