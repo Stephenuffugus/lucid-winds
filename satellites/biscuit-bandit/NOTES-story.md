@@ -1,8 +1,12 @@
 # NOTES-story.md: the STORY lane (the old lady's corner, the mission "Her lunch")
 
-**Early report (17:05 UTC 4 Dec, replaced at the end):** the corner (`res://story/corner.tscn`) and the
-whole mission play end to end with a driven dog in headless rule tests, all three turns, friendship kept
-in `user://story.json`; 16/16 story rules (`node test/story-rules.mjs`). Not yet looked at in a browser.
+**State, 4 Dec 18:40 UTC:** the old lady's corner (`res://story/corner.tscn`) and the mission "Her lunch"
+play end to end with a driven dog: make friends with the cat, lead it to her step, in by the window while
+she fusses over it, the lunch, home to the kennel, eaten; she comes back to an empty plate ("Well I never",
+then a laugh). Three turns played through (the window; the cat flap; the small plate on her step).
+Friendship for the cat and the old lady, kept in `user://story.json` (mirrored to localStorage on the web).
+20/20 story rules (`node test/story-rules.mjs`, about 50 s); the room 34/34, street 15/15 and town 21/21
+suites pass on this branch. Pictures: `sheets/story-her-lunch.png` (see "What I saw").
 
 Branch `biscuit-story-dec04`, worktree `/tmp/lw-biscuit-story`, scratch `/tmp/biscuit-scratch-story/`
 (`BB_SCRATCH`), port 8961 (`BB_PORT`), start scene `res://story/corner.tscn` (`BB_SCENE`).
@@ -17,6 +21,18 @@ Branch `biscuit-story-dec04`, worktree `/tmp/lw-biscuit-story`, scratch `/tmp/bi
 5. (The camera) When the dog is up on furniture taking something (the box at her plate), the chase
    camera sits straight behind and the dog's own head hides the plate at the moment it takes the lunch:
    a camera that rises and looks down over the dog when it stands on something would show the take.
+
+## Run it
+```
+BB=/tmp/lw-biscuit-story/satellites/biscuit-bandit; export BB_SCRATCH=/tmp/biscuit-scratch-story BB_PORT=8961
+flock /tmp/get-godot.lock $BB/tools/get-godot.sh
+$BB/tools/check.sh 1 res://story/corner.tscn && node $BB/test/story-rules.mjs      # 20 rules, about 50 s
+BB_SCENE=res://story/corner.tscn $BB/tools/build-web.sh; $BB/tools/serve.sh start   # OUTSIDE the lock
+flock -w 600 /tmp/batch-browser.lock timeout 200 node $BB/test/story-look.mjs first,cat,step,sill   # then plate,away,worst / reload
+python3 $BB/test/town-sheet.py out.png 'label|shot.png' ...                           # the contact sheet
+$BB/tools/serve.sh stop
+```
+A new class_name needs an import before the rules see it (`check.sh` does it).
 
 ## Shared changes
 None. Every file of this lane is in `game/story/`, `test/story-*.mjs` and this file.
