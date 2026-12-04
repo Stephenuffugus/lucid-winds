@@ -1,5 +1,96 @@
 # NOTES.md: Biscuit Bandit, the ROOM lane, then the DOG lane
 
+## The DOG lane (4 Dec 2026, afternoon): a dog a child wants to hug, big on the screen
+
+**Shared changes:** none. Every edit is in `game/scripts/`, `game/test/rules_test.gd` and the
+room's tests (`test/dogsheet.json`, `test/dogshots.mjs`, new `test/dog-onscreen.mjs`,
+`test/hud-cost.mjs`, `test/dog-sheet.py`).
+
+**1. The dog fills its share of the screen** (`follow_cam.gd`). The canon's chase camera (explore
+boom 2.6 m, FOV 70; sprint 3.2, FOV 80) left the dog at 20 % of the screen's height standing and
+10 % at a sprint. Now explore boom 2.0, FOV 58, pitch -9; sprint boom 1.8, FOV 64, a stiffer
+spring (8 Hz); heavy 2.2, FOV 60. Decision: the owner's "the dog is the star" wins over the
+canon numbers. Measured by the rule test `dog_share` (the posed body's vertices projected
+through the live camera at 844 x 390 on open ground): standing 33 to 35 %, a full sprint never
+under 24 to 26 % (the pull back is the spring's lag plus the wider lens). The same case laps the
+kitchen table and checks the lens is never inside furniture; `camera_under_table` still passes.
+The camera no longer assumes a table: the Tablecloth fade runs only when the room's script has
+`TABLE_CENTER`, `TABLE_SIZE` and `table_top_mat`. New bridge command `dog_screen` (any place,
+registered by the dog when it enters the tree): the dog's drawn box as fractions of the screen.
+In the phone build at second one (`test/dog-onscreen.mjs`): street 21 % -> 34 %, garden
+36 % -> 45 %, kitchen 38 % both (its opening frame is a close shot until the first move).
+
+**2. The body** (`dog_body.gd _build_shapes`), still ONE skinned mesh, one draw call (two with
+its shadow), 8,910 triangles (was 5,948; limit 9,000, checked in `dog_share`). Proportions: a
+big round skull (radii 0.138 / 0.125 / 0.13 m, a puppy's share), a short soft tan muzzle with a
+ginger bridge, a nose a third the size, big dark eyes set wide (iris 0.032 m filling the front,
+two catch-lights that stay put while the eye looks round), soft brow smudges, a round barrel
+(r 0.135) with a pale chest that sticks out, a round rump, short thick legs (r 0.05 / 0.044)
+with big pale paws and three toes each, a tail thick at the root with a round brush at the tip.
+The scruff is fur LOCKS (`_lock`, `_patch`: curved tapering tufts, 4 or 5 sides, rooted inside
+the body) at the cheeks, a fringe on the head, the beard, a chest ruff, the neck, along the
+back, under the belly, round the rump, at the elbows, behind the hind legs and hocks, along the
+tail and at the ear tips. Colours: candidate A's table as before, plus countershading in the
+vertex colours (darker back, paler belly, a darker crown), darker ear tips (both ears) so the
+ears read from behind, an inside of the mouth that shows when it opens, a soft rim light
+(rim 0.25) so the edges read like fur. The head bone, the mouth socket and every pose-tree name
+and place are unchanged (the garden writes `head.position` from `HEAD_BASE`); the hips moved
+out 1 cm for the wider barrel (others only rotate them).
+
+**3. Bold:** the alert ear half lifts (1.2 rad, was 2.2: out to the side with the tip flopped
+over, lower while the head tilts); a skid swings the back end 50 degrees and leans; a fast turn
+(the zoomies) leans the body into the loop (0.5 rad) with the hind legs tucked and the back end
+out, read from the dog's own turning (no channel); the ears stream back at a run and in a skid
+(back along the head, never up). The sheet frames the whole dog lying and asleep.
+
+**4. Controls** (`ui.gd`): thin pale outlines round a soft see-through fill with a faint dark
+halo, a small cluster bottom right, the stick bottom left; `layout_for(w, h)` is the one place
+the layout lives. Every shape of the controls AND the goal tracker is one triangle array; the
+labels are one run of text (with a 1 px shadow). Measured in the browser (HUD shown minus
+hidden): 49 draw calls before, 2 now; the room view 179 -> 132. The buttons' shapes are kept and
+rebuilt only when something on them changes. `controls_clear`: at 844x390, 667x375 and 568x320
+every button whole on screen (Sit too: it was off the top at 568 x 320), touch areas 48 px or
+more, none overlapping, none over the dog standing or running.
+
+**5. Asked by the street lane:** a kerb hop (`dog.gd _kerb_hop`, up to 0.22 m: a ray finds a
+flat step top ahead, head room and room beyond are checked, then a small hop); `dog.dig`
+(0 to 1) sent as the NEW channel `dig` (nose down, front paws scraping in turn, the rear up);
+`dog.shake_off(seconds)` drives the contract's `shake` channel, now a bolder wet-dog shake (the
+body rolls 0.3 rad at 7 Hz, the head and the tail follow a beat behind); the bridge takes a
+JavaScript object or plain JSON text for any command (`Bridge.parse_text`), and `debug` takes text.
+
+**Channels added:** `dig` (this afternoon), `roll` (this morning). Nothing renamed.
+**Rule tests:** 34 (29 this morning + dog_share, controls_clear, kerb_hop, dig_shake; and
+moves_cute and ears_spring check the bolder moves). `dog_share` checks triangles only on this
+body, so the HERO suite (painted body worn) passes too (asked by the WORLD lane).
+
+**Numbers** (`test/hud-cost.mjs`, `test/dog-onscreen.mjs`, 844 x 390, headless Chrome): the room
+view 179 -> 132 draw calls (under the 150 budget for the first time), 53,750 triangles; the
+street at second one 87 -> 49 draw calls, 48,100 triangles; the garden 94 -> 46, 33,500. The
+dog: 1 draw call (+1 shadow), 8,910 triangles. The controls and the goal tracker: 2 draw calls
+(49 before: the brief's "about 37" was the buttons alone).
+
+**What I saw wrong in my sheets** (`sheets/dog-hug.png`, `sheets/dog-on-screen.png`, opened):
+1. Would a seven-year-old hug it? From the front and caught (big dark eyes, round head, the
+   fluffy chest), I think yes now; from behind and from the side, not yet: the legs read as
+   jointed tubes (shoulder, knee and paw show as separate rounds), the body from the side is
+   still a long barrel, and the fur locks read as a pattern of scales on the chest rather than
+   fluff. The muzzle is a large pale ball.
+2. The alert ear, half lifted, still shows its pink lining square to the camera: it reads as
+   an ear, no longer a horn, but it is the loudest thing in the curious picture.
+3. The zoomies lean is clear in the rule test (0.5 rad) but mild in a still picture.
+4. The dog's colour reads darker brown in the street's shade (the painted dog's problem too).
+5. Over a white road line the Jump button's ring is still faint (the icon and label read).
+
+**Decisions made alone:** the canon camera numbers give way to the dog's share of the screen;
+the dog's head bone and mouth socket stay where they were (carrying rules, the garden's poses);
+the controls' labels stay (12 px, a shadow under) so a child knows what each does; the controls
+got a soft DARK see-through fill (pale on pale vanished over the road line); the alert ear test
+now asks for a lifted ear below a horn (1.0 to 1.9 rad, was over 2.0); the zoomies lean and the
+skid swing come from the dog's own turning, so no new channel was needed for them.
+
+---
+
 ## Shared changes (DOG lane, 4 Dec morning)
 - `game/web_shell/shell.html`: the `#devtag` CSS only (a dark pill behind "In development", text
   brighter). One rule changed, nothing else in the page.

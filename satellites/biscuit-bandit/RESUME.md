@@ -1,6 +1,24 @@
 # RESUME.md (keep the top block true)
 
-**State, 4 Dec 2026, 10:05 UTC, end of the DOG lane's morning (on `biscuit-dec04`):**
+**State, 4 Dec 2026, afternoon, the DOG lane (on `biscuit-dec04`):** the dog is big on the
+screen and built to be hugged. The chase camera came in (`follow_cam.gd`: the dog is 33 % of the
+screen's height standing, never under 24 % at a sprint, at 844 x 390; rule test `dog_share`).
+The body of shapes (`dog_body.gd`) is a puppy-proportioned dog with a big round head, big dark
+eyes with catch-lights, a small nose, a round barrel, short thick legs with big paws, and soft
+fur locks all round its outline: still ONE skinned mesh, one draw call, about 8,900 triangles.
+Bolder skid, zoomies lean, a half-lifting alert ear. Light screen controls (`ui.gd`): 2 draw
+calls for every control and the goal tracker, Sit on screen down to 568 x 320, nothing over the
+dog (`controls_clear`). For the street lane: a kerb hop (`kerb_hop`), `dog.dig` (new channel
+`dig`), `dog.shake_off()`, the bridge takes plain text. Rule tests: `node test/rules.mjs`.
+Sheets: `lw-drafts/drops-dec04/biscuit/sheets/dog-hug.png` and `dog-on-screen.png`. Read the
+afternoon DOG section at the top of `NOTES.md` (what is still wrong is listed there). Not
+pushed, not deployed; the owner has not played it.
+
+**The morning (10:05, the DOG lane):** the dog's brain (`dog_mood.gd`, `dog.set_mood()`), every
+channel of the body contract plus `roll`, the cute moves as rules with numbers, the skinned body
+through a RenderingServer skeleton (PIPELINE lesson 10), `?pivots=1` as a fallback.
+
+**Earlier: state, 4 Dec 2026, 10:05 UTC, end of the DOG lane's morning (on `biscuit-dec04`):**
 The dog has a brain (`game/scripts/dog_mood.gd`): `dog.set_mood(name, strength, seconds)` with
 six moods drives the tail, the ears, the eyes and a voice; the dumb and cute moves (scrabble,
 skid, late sit, head tilt, ear scratch, tail chase and fall, sleep, zoomies, panting, the
@@ -40,8 +58,11 @@ Read `PIPELINE.md` first (how to build, serve, test, measure on this box), then 
 S=satellites/biscuit-bandit
 $S/tools/get-godot.sh      # Godot 4.7.2 + the no-threads web template into /tmp/godot (seconds)
 $S/tools/check.sh 1        # copy game/ to scratch, import, run headless: prints script errors
-node $S/test/rules.mjs     # 29 rule tests in headless Godot, about 30 s (needs check.sh first)
-flock /tmp/batch-browser.lock timeout 220 node $S/test/dogshots.mjs sheet   # the dog sheet (and: open)
+node $S/test/rules.mjs     # 34 rule tests in headless Godot, about 45 s (needs check.sh first)
+flock /tmp/batch-browser.lock timeout 220 node $S/test/dogshots.mjs sheet 01,02,03,04,05   # the dog sheet in two runs (then 06,07,08,09,10)
+flock -w 600 /tmp/batch-browser.lock timeout 200 node $S/test/hud-cost.mjs http://127.0.0.1:8955/ x 844x390,568x320   # what the controls cost, and where Sit is
+# the dog in each place at second one: serve a phone build (the WORLD lane's start scene) and
+#   node $S/test/dog-onscreen.mjs <its url> <tag>   ; python3 $S/test/dog-sheet.py makes the sheets
 $S/tools/build-web.sh      # export to /tmp/biscuit-scratch/web (about 15 s), prints sizes
 $S/tools/serve.sh start    # http://127.0.0.1:8955/  (OUTSIDE the browser lock)
 flock /tmp/batch-browser.lock timeout 230 node $S/test/play.mjs loaf      # then sausages, platter
