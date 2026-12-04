@@ -36,6 +36,12 @@ DONE (a commit each):
   "Ha ha, you", "Oh!") from where she is, only if she was looking; the cat turns its head to each.
 - 8 THE PANEL: beside the book (x 80, y 64 at 844 x 390), words 18 px, title 14 px, hearts 8.4 (were 4.2),
   faces 11; clear of the stick and the middle.
+- THE CAST CAT IS WORN (22:00): `biscuit-cast-dec04` merged at "CAT READY" (4a790ccbe); `story/cast_adapter.gd`
+  is the ONE file that drives it from the story cat's modes (coat 1, black and white; shadow "blob" for the
+  budget: the real one is the whole 2,826-triangle cat again). `StoryCat.USE_CAST = false` wears the story's
+  own tuxedo cat of shapes again. The cat's brain, positions and the bubble stay in `story_cat.gd`.
+- BUDGET LESSON: an OmniLight (her lamp) drew every lit thing again in this renderer (her room's view went
+  from 52 to 82 draw calls and 42.6k to 53.9k triangles); removed, her figure glows warm instead.
 - ALSO: a set camera high in her room's north-east corner while the dog is down in the room (the chase
   camera was crushed into the dog's back there; seen in the first look); the stick goes by it.
 NEXT: the after budget table (looks running: `/tmp/biscuit-scratch-story/look-*.log`), the sheet
@@ -57,11 +63,14 @@ edge 21/34,820; yard 60/56,888 (worst).
 ## Asked of the WORLD lane
 1. The corner adds one OmniLight (her lamp over the table, 1.4, range 3.4, no shadow): check it under the
    four lights. Nothing shared changed. To show the second pass: the PLACES line from the first pass stands.
-## Asked of the CAST lane (what the story's cat does, for `cast_adapter.gd` when the cat is ready)
-sit on a wall facing a yaw; watch a point (head); puff and bolt; hop to a point (an arc); walk to a point;
-rub round a sitting dog (a circle); nose to nose (stand facing the dog's nose); call at a door (mew, tail up);
-purr; crouch and pounce; run at speed along a path; chatter at birds (crouched, tail lashing); eat at a
-point. Today these are positions and three node turns in `story_cat.gd`.
+## Asked of the CAST lane (what the contract lacks, from wearing the cat in `cast_adapter.gd`)
+1. A CHATTER act (at birds: crouched, jaw going fast, tail lashing): today crouch + `mouth` + `tail_lash` by hand.
+2. A SNIFF or nose-to-nose act (the hello when it makes friends with the dog): today `look` + ears + whiskers.
+3. An EAT act (head down, chewing) for the fish: today a crouch and a look.
+4. The jump acts are 0.8 and 0.95 s; the story's hop is 0.55 s and moves the node itself: say whether
+   `act("jump_up", 0.55)` scales the act to that length (then the story will use `air_k()`).
+5. The old lady next (her body; what she does stays the story's: the 9 s table round, looking out, the
+   fuss bent over at her door, hands on hips, the laugh in her shoulders, the tut).
 
 **State, 4 Dec 19:40 UTC (final for tonight):** the old lady's corner (`res://story/corner.tscn`) and the
 mission "Her lunch" play end to end with a driven dog: a five-second opening look (her sandwich, her, the
