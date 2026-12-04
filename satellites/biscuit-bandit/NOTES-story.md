@@ -144,8 +144,8 @@ Measured by `test/story-look.mjs` (the engine's own counters, shadow pass, HUD a
 builds of 18:21 to 18:40 (the wider passage). Limit: 150 draw calls, 60,000 triangles.
 | View (from where the player stands) | Draw calls | Triangles |
 |---|---|---|
-| Second one: the opening look, her at her lunch through the front window | 42 | 24,847 |
-| Second five: behind the dog in her garden (cottage, her window, the cat on its wall) | 54 | 53,767 |
+| Second one: the opening look, her sandwich and her, through the side window | 47 | 30,045 |
+| Second five: behind the dog in her garden (cottage, the cat on its wall, the guide paw) | 57 | 54,467 |
 | Sitting by the cat at the foot of its wall | 33 | 43,070 |
 | Her front step: she at the door, the cat on the step | 53 | 49,968 |
 | On the sill, looking into her room | 54 | 51,537 |
@@ -185,12 +185,13 @@ casts none either. If the margin is needed: the dog's shadow as a blob (as the s
   room lane found a stealthy round by thumb needs a faster test browser).
 
 ## What I saw in the sheet (`sheets/story-her-lunch.png`, opened 18:41 UTC)
-1. Second one (the opening look): she reads at once (lilac cardigan, grey bun, glasses, at her table
-   with the jug of flowers, the dresser, the range). Her lunch on the plate is too small to read from the
-   window: nothing yet says "this is what you are after".
-2. Second five: the cat is small and sits just under the paw-print strip, top right. The guide paw was
-   missing: it hid within 2.4 m of the dog, and the dog starts 2.2 m from it (fixed after this sheet:
-   hides within 1.2 m; reshot only if the box allowed, see below).
+1. Second one (the opening look, final): through her open side window, her at her table facing us, her
+   big sandwich (cocktail stick, red bead) on the plate in front of her, the jug of flowers, the dresser,
+   the range. Wrong: her face is in shade and reads greyish; the pale sill fills the bottom of the frame.
+   (The first version looked through the front window: she was small and the sandwich unreadable.)
+2. Second five: behind the dog; the glowing paw on the grass by the cat's wall says "sit here". Wrong: the
+   cat itself is small and sits just under the paw-print strip, top right. (The first version had no paw:
+   it hid within 2.4 m of the dog and the dog starts 2.2 m from it; now it hides within 1.2 m.)
 3. Sitting by the cat: from this side the dog's sit reads as lying with its tail flat on the grass (the
    dog lane's pose); the cat, its "Purr" and the coursed wall with ivy read well.
 4. Her step: she, the cat and the dog read; the cat is small and half behind her legs, and her pat lands
@@ -209,7 +210,7 @@ help? Partly, and no for the whole plan.** The opening look says "an old lady at
 a wall"; the panel says "Sit quietly near the cat" and the glowing paw on the grass says where. Nothing
 says WHY the cat matters until it calls her out. What would fix it: in the opening look, let the cat hop
 down, call from her step, and let her come to the door for two seconds (the whole trick shown once,
-wordless), and a close look at the sandwich on her plate first.
+wordless). The close look at the sandwich on her plate is now in (18:50).
 
 ## Decisions made alone
 1. **Her room is reached by a box under the window inside** (not by the dog lane's "paws up"): sill
