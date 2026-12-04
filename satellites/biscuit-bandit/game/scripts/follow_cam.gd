@@ -63,9 +63,11 @@ func _physics_process(dt: float) -> void:
 	mode = new_mode
 	var m: Dictionary = MODES[mode]
 	var k := 1.0 - exp(-dt * 2.5)
-	boom = lerpf(boom, m["boom"] + (0.5 if portrait else 0.0), k)
+	# upright: a little further back and looking further down, so the floor
+	# (where the dog is) fills the tall screen instead of the ceiling
+	boom = lerpf(boom, m["boom"] + (0.3 if portrait else 0.0), k)
 	pivot_h = lerpf(pivot_h, m["pivot"], k)
-	pitch = lerpf(pitch, m["pitch"], k)
+	pitch = lerpf(pitch, m["pitch"] - (9.0 if portrait and mode != "table" else 0.0), k)
 	fov_t = lerpf(fov_t, m["fov"], k)
 	hz = m["hz"]
 	# auto-follow: swing round behind the dog as it moves; faster when idle long
