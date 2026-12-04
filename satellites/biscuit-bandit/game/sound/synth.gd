@@ -355,10 +355,10 @@ static func yawn(v: int) -> PackedFloat32Array:
 static func growl(v: int) -> PackedFloat32Array:
 	var j := 1.0 + (v - 1) * 0.05
 	var d := 0.55
-	var src := voice(d, [[0.0, 150.0 * j], [0.3, 165.0 * j], [d, 215.0 * j]], [[0.0, 0.0], [0.06, 1.0], [0.42, 0.9], [d, 0.0]], 10, 0.75, 0.1, 1100 + v)
+	var src := voice(d, [[0.0, 150.0 * j], [0.3, 165.0 * j], [d, 215.0 * j]], [[0.0, 0.0], [0.06, 1.0], [0.42, 0.9], [d, 0.0]], 7, 0.6, 0.08, 1100 + v)
 	for i in src.size():
-		src[i] *= 0.6 + 0.4 * sin(TAU * 27.0 * i / RATE)
-	return vowel(src, [[600.0, 2.0, 1.0], [1150.0, 3.0, 0.6], [2300.0, 4.0, 0.15]])
+		src[i] *= 0.72 + 0.28 * sin(TAU * 24.0 * i / RATE)
+	return filt(vowel(src, [[560.0, 2.0, 1.0], [1100.0, 3.0, 0.5]]), "lp", 1800.0, 0.7)
 
 ## The tail thumping the floor: a soft dull knock.
 static func thump(v: int) -> PackedFloat32Array:
@@ -450,8 +450,8 @@ static func purr(v: int) -> PackedFloat32Array:
 		var t := float(i) / RATE
 		ph += (23.0 if t < 0.5 else 26.0) / RATE
 		var pulse := 0.5 + 0.5 * sin(TAU * ph)
-		nz[i] *= pulse * pulse * pulse
-	return vowel(nz, [[420.0, 1.2, 1.0], [1150.0, 1.5, 0.45], [2200.0, 2.0, 0.1]])
+		nz[i] *= 0.25 + 0.75 * pulse * pulse
+	return filt(vowel(nz, [[420.0, 1.2, 1.0], [900.0, 1.5, 0.5]]), "lp", 1400.0, 0.7)
 
 static func hiss(v: int) -> PackedFloat32Array:
 	var rng := RandomNumberGenerator.new()
@@ -649,8 +649,8 @@ static func bees(v: int) -> PackedFloat32Array:
 	var f0: float = [205.0, 230.0, 255.0][v % 3]
 	f0 = round(f0 * d) / d
 	var ext := d + 0.15
-	var src := voice(ext, f0, 1.0, 8, 0.8, 0.04, rng.randi())
-	return loopify(vowel(src, [[900.0, 1.5, 1.0], [2000.0, 2.0, 0.45]]), int(d * RATE))
+	var src := voice(ext, f0, 1.0, 6, 0.65, 0.04, rng.randi())
+	return loopify(filt(vowel(src, [[700.0, 1.5, 1.0], [1500.0, 2.0, 0.35]]), "lp", 2200.0, 0.7), int(d * RATE))
 
 ## Her clock: tick, tock, one a second (a clock is the one loop that should come round).
 static func clock() -> PackedFloat32Array:
