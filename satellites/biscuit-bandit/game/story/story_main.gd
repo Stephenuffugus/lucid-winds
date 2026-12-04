@@ -41,6 +41,9 @@ var rounds := 0
 var catching := false
 var intro: StoryIntro = null
 var glove: StoryCarry
+var hide: StoryHide
+var hs_mission: StoryMission
+var last_done := ""                     # the mission done last: the panel offers the other
 var slippers: Array[StoryCarry] = []
 var lost: Array = []                    # glove, hat, trowel: one at a time inside her gate
 var lost_i := 0
@@ -120,6 +123,13 @@ func _ready() -> void:
 	dog.dropped.connect(_on_dropped)
 	dog.grabbed.connect(_on_grabbed)
 	mission = StoryMission.new("her_lunch", self, save_file)
+	hide = StoryHide.new()
+	hide.name = "hide"
+	add_child(hide)
+	hide.setup(self)
+	hs_mission = StoryMission.new("hide_seek", self, save_file)
+	if hs_mission.done_count() == 0 or hs_mission.due():
+		_begin_hide()
 	if mission.done_count() == 0 or mission.due():
 		begin_round()
 	else:
@@ -307,8 +317,12 @@ func _on_ui(id: String) -> void:
 		"bark": dog.bark()
 		"sit": dog.toggle_sit()
 		"turn": dog.turn_item()
+		"sniff": hide.toggle_sniff()
 
 func _unhandled_input(ev: InputEvent) -> void:
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.physical_keycode == KEY_V:
+		hide.toggle_sniff()                    # the keyboard's sniff (the button: story_ui "sniff")
+		return
 	if ev.is_action_pressed("grab"):
 		_grab()
 	elif ev.is_action_pressed("jump"):
@@ -323,6 +337,15 @@ func _unhandled_input(ev: InputEvent) -> void:
 		cam.orbit(-ev.relative.x * 0.006, -ev.relative.y * 0.005)
 
 func _on_bark(p: Vector3, radius: float, _muffled: bool) -> void:
+	# hide and seek: a soft bark under a friend cat's wall asks for the game; in the game a
+	# soft bark near the hidden cat finds it, a loud one sends it off to another spot
+	var soft := DogVerbs.bark_soft(dog)
+	if soft and hide.ask(dog.global_position):
+		for k in reactors:
+			if reactors[k] != cat:
+				reactors[k].on_bark(p, radius)
+		return
+	hide.on_dog_signal(soft)
 	cat.on_bark(p, radius)
 	for k in reactors:
 		if reactors[k] != cat:
@@ -403,6 +426,12 @@ func _story_tick(dt: float) -> void:
 		mission.tick()
 	elif mission.due():
 		begin_round()
+	hide.tick(dt)
+	ui.set_sniff(hide.sniffing)
+	if hs_mission.running:
+		hs_mission.tick()
+	elif hs_mission.due() and hide.state == "idle":
+		_begin_hide()
 	_panel()
 
 ## Nothing may be left stuck: a dog in her room with no way out gets one.
@@ -410,8 +439,25 @@ func _unstick() -> void:
 	if corner.in_room(dog.global_position) and corner.window_mode != "open" and not corner.flap_open:
 		corner.set_flap(true)
 
+## The panel offers ONE mission, never in an order: the one she is in the middle of, else
+## the one not just done; the other's title rides beside, small ("or ...").
+func offered() -> StoryMission:
+	if hs_mission.running and hs_mission.step >= 2:
+		return hs_mission                      # in the middle of the game
+	if mission.running and (mission.step >= 2 or cat.mode in ["follow", "to_step", "call", "fussed"]):
+		return mission                         # in the middle of taking her lunch
+	if last_done == "her_lunch" and hs_mission.running:
+		return hs_mission
+	if mission.running:
+		return mission
+	return hs_mission
+
 func _panel() -> void:
-	ui.mission_line = mission.say() if mission.running else "Done for today"
+	var m := offered()
+	var other := hs_mission if m == mission else mission
+	ui.mission_title = str(m.def["title"])
+	ui.mission_line = m.say() if m.running else "Done for today"
+	ui.mission_other = str(other.def["title"]) if other.running else ""
 	var rs := []
 	for who in save_file.data["met"]:
 		rs.append([who, level(who)])
@@ -476,13 +522,49 @@ func fact(f: String) -> bool:
 			return lunch.state == "home" and not bool(round_flags.get("lunch_eaten", false))
 		"lady_back":
 			return lady.in_room() and lady.plan in ["back", "table"] and lunch.state == "home"
+		"hs_counting":
+			return hide.state in ["count", "seek", "found", "between", "cat_count", "cat_seek"]
+		"hs_seeking":
+			return hide.state in ["seek", "cat_seek"]
+		"hs_between":
+			return hide.state == "between"
+		"hs_off":
+			return hide.state == "idle"
+		"hs_won":
+			return hide.won
 		"seen":
 			var s := seen_flag
 			seen_flag = false
 			return s
 	return false
 
+func _begin_hide() -> void:
+	hs_mission.begin()
+	hide.set_turn(hs_mission.turn)
+
+func do_hs_mark() -> void:
+	if offered() == hs_mission:
+		corner.mark(Vector3(StoryHide.WALL_FOOT.x - 0.4, 0.0, StoryHide.WALL_FOOT.z), 0.75)
+
+func do_hs_unmark() -> void:
+	if offered() == hs_mission:
+		corner.mark(null)
+
+func do_hs_done() -> void:
+	last_done = "hide_seek"
+	_stamp("found_you", "")
+	raise("cat", "hide")
+	if mission.running:
+		mission._enter()               # the lunch's guide back where it was
+	_note("hide and seek done: " + str(hs_mission.done_count()))
+
+## Hide and seek may start: the cat up on its wall, nothing in her mouth, not in the
+## middle of taking the lunch.
+func may_hide_seek() -> bool:
+	return hs_mission.running and dog.carrying == null and not (mission.running and mission.step >= 2)
+
 func do_lunch_done() -> void:
+	last_done = "her_lunch"
 	if bool(round_flags.get("treat_eaten", false)):
 		_stamp("treat", "")
 	if bool(round_flags.get("lunch_eaten", false)):
@@ -803,7 +885,7 @@ func state() -> Dictionary:
 		"panel": {"line": ui.mission_line, "residents": ui.residents}, "frames": Engine.get_physics_frames(),
 		"shoos": shoos, "hop_queue": hop_queue.size(), "cam": cam.snapshot(),
 		"intro": intro != null and is_instance_valid(intro) and not intro.done, "glances": glances, "glance_on": glance_cam != null,
-		"things": things.snapshot()}
+		"things": things.snapshot(), "hide": hide.snapshot(), "hs": hs_mission.snapshot(), "offered": offered().id}
 
 func _debug(a) -> Variant:
 	if not (test_mode or DisplayServer.get_name() == "headless"):

@@ -34,12 +34,33 @@ const MISSIONS := {
 		"fail_if": ["seen"], "fail_to": "lead",
 		"on_done": "lunch_done",       # (and the guide goes away)
 	},
+	# The book's M12. No new resident: pure play with the cat the whole corner hangs on,
+	# and the place the sniff view is learned. The game itself is story_hide.gd.
+	"hide_seek": {
+		"title": "Hide and seek with the cat",
+		"wait": 60.0,
+		"turns": [
+			{"after": 0, "id": "low", "finds": 3},            # it hides low: behind the butt, in the cabbages, under her bench, by her pots, behind the coal bunker, in the dog's kennel
+			{"after": 1, "id": "high", "finds": 3},           # up high: on the butt, on her sill, on the coal bunker, on the kennel roof, the far end of its wall
+			{"after": 2, "id": "turned", "finds": 1},         # turned round: the cat counts, the dog hides (keep still 20 s)
+		],
+		"steps": [
+			{"id": "friend", "say": "Make friends with the cat", "until": ["cat_friend"], "enter": []},
+			{"id": "ask", "say": "Bark softly under the cat's wall", "until": ["hs_counting"], "enter": ["hs_mark"]},
+			{"id": "count", "say": "Count to three by the wall", "say_turn": {"turned": "Hide! The cat is counting"},
+				"until": ["hs_seeking"], "back_if": ["hs_off"], "back_to": "ask", "enter": ["hs_unmark"]},
+			{"id": "seek", "say": "Find the cat. Sniff for it", "say_turn": {"high": "Find the cat. Sniff, and look up", "turned": "Keep still. Shh..."},
+				"until": ["hs_won"], "back_if": ["hs_between", "hs_off"], "back_to": "count"},
+		],
+		"fail_if": [], "fail_to": "ask",
+		"on_done": "hs_done",
+	},
 }
 
 const RESIDENTS := {
 	"cat": {
 		"who": "the cat", "rests": "wall",
-		"raise": {"quiet": {"min": 1}, "sit": {"min": 2}, "fish": {"min": 3}},
+		"raise": {"quiet": {"min": 1}, "sit": {"min": 2}, "fish": {"min": 3}, "hide": {"min": 3}},
 		"lower": {},
 		"levels": ["runs from a run or a bark", "lets you come near slowly", "comes to a soft bark and follows you",
 			"follows at once and waits longer on her step"],

@@ -77,6 +77,21 @@ func drive(sc: Node, _dt: float) -> void:
 				body.act("pounce")
 		"follow", "to_step":
 			ch = {"look": dog_head} if sc.dog_dist(sc.p) < 3.0 else {}
+		"hs":
+			# hide and seek: running to its spot, crouched there (tail flicking), sat waiting at its wall
+			var hs = sc.story.hide
+			if hs.state in ["cat_count"]:
+				body.set_pose("loaf")
+				ch = {"blink": 1.0}
+			elif int(hs.path.size()) - 1 - int(hs.path_i) > 0 or hs.state == "cat_seek":
+				body.set_pose("stand")
+				ch = {"look": dog_head} if hs.state == "found" else {}
+			elif hs.state == "between":
+				body.set_pose("sit")
+				ch = {"look": dog_head, "tail_flick": 0.6}
+			else:
+				body.set_pose("crouch")
+				ch = {"tail_flick": 1.0, "ear_l": 1.0, "ear_r": 1.0, "pupil": 1.0}
 	body.set_channels(ch)
 	sc.bubble.position.y = 0.72 * SCALE
 
@@ -102,6 +117,8 @@ func _enter(sc: Node, mode: String) -> void:
 		"call":
 			body.set_mood("friendly")
 			body.set_pose("sit")
+		"hs":
+			body.set_mood("playful")
 		"fussed":
 			body.set_mood("friendly")
 			body.set_pose("sit")

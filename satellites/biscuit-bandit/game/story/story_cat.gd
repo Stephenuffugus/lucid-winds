@@ -407,6 +407,8 @@ func tick(dt: float) -> void:
 				far_t = 0.0
 		"home":
 			moving = _go_home_step(dt)
+		"hs":
+			moving = story.hide.cat_tick(self, dt)
 	cat.global_position = p
 	cat.rotation = Vector3(0, cy, 0)
 	if mode != "eat":

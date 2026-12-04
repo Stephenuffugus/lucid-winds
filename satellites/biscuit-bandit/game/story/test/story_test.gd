@@ -194,7 +194,8 @@ func case_small_things() -> void:
 
 func _run() -> void:
 	var cases := ["boot", "cat_run", "cat_bark", "cat_sit", "full_turn1", "seen", "shoo", "turn2", "turn3_small",
-		"turn3_big", "turn2_time", "cat_levels", "door_pat", "intro", "keep", "stuck_cat", "stuck_room", "refill", "kind_acts", "hello_play", "small_things", "answers_each", "answers_10min"]
+		"turn3_big", "turn2_time", "cat_levels", "door_pat", "intro", "keep", "stuck_cat", "stuck_room", "refill", "kind_acts", "hello_play", "small_things", "answers_each", "answers_10min",
+		"hs_low", "hs_wrong", "hs_high", "hs_turned", "hs_turned_wrong", "hs_panel"]
 	# the long ones (minutes of game time) run only when named: node test/story-rules.mjs answers_10min
 	var LONG := ["answers_10min"]
 	for c in cases:
@@ -941,3 +942,245 @@ func _do_thing(k: String) -> bool:
 			s.dog.drop()
 	await wait(10)
 	return r
+
+# ---------------------------------------------------------------- hide and seek with the cat (the book's M12)
+## Ask for the game: a friend cat, the dog standing still at the foot of its wall, a soft bark.
+func _hs_ask(done_before := 0) -> bool:
+	s.save_file.mission("hide_seek")["done"] = done_before
+	s.save_file.mission("hide_seek")["done_at"] = 0.0
+	s.hs_mission.running = false
+	s._begin_hide()
+	dbg({"level": {"cat": 2}})
+	dbg({"dog": [StoryHide.WALL_FOOT.x - 0.3, 0.02, StoryHide.WALL_FOOT.z], "yaw": -PI * 0.5})
+	await wait(20)
+	s.dog.bark_cd = 0.0
+	s.dog.bark()
+	await wait(2)
+	return s.hide.state in ["count", "cat_count"]
+
+func _hs_until(states: Array, n: int) -> void:
+	for i in n:
+		if s.hide.state in states:
+			return
+		await get_tree().physics_frame
+
+## Go near where the cat hid (as a player who followed the ribbon would) and sit.
+func _hs_find() -> bool:
+	var at: Vector3 = StoryHide.SPOTS[s.hide.spot_id]["at"]
+	for i in 900:
+		if s.hide.path_i >= s.hide.path.size() - 1:
+			break
+		await get_tree().physics_frame
+	var from := Vector3(at.x, 0, at.z) + (StoryHide.WALL_FOOT - Vector3(at.x, 0, at.z)).normalized() * 1.1
+	dbg({"dog": [from.x, 0.02, from.z]})
+	await wait(10)
+	s.dog.sitting = true
+	await wait(4)
+	s.dog.sitting = false
+	return s.hide.state == "found"
+
+func case_hs_low() -> void:
+	var log := {}
+	log["asked"] = await _hs_ask(0)
+	log["turn"] = s.hide.turn_id
+	log["count_shot"] = s.cam.shot != null
+	log["count_label"] = s.hide.count_label.visible
+	log["panel_count"] = s.ui.mission_line
+	await wait(int(StoryHide.COUNT_S * 60) + 10)
+	log["seek"] = s.hide.state
+	log["shot_after"] = s.cam.shot == null
+	log["panel_seek"] = s.ui.mission_line
+	log["ribbon"] = s.hide.ribbon_on
+	# the sniff view: the button glides into her eyes; the cat's ribbon shows
+	s._on_ui("sniff")
+	await wait(50)
+	log["sniff_k"] = snappedf(s.hide.scam.k, 0.01)
+	log["ribbon_vis"] = snappedf(float(s.hide.scent.vis.get("animal", 0.0)), 0.01)
+	log["sniff_cam"] = get_viewport().get_camera_3d() == s.hide.scam
+	s._on_ui("sniff")
+	await wait(50)
+	log["back_cam"] = get_viewport().get_camera_3d() == s.cam
+	var spots := []
+	var found := 0
+	var low := true
+	for r in 3:
+		spots.append(s.hide.spot_id)
+		if float((StoryHide.SPOTS[s.hide.spot_id]["at"] as Vector3).y) > 0.4 and s.hide.spot_id != "veg":
+			low = false
+		if await _hs_find():
+			found += 1
+		await _hs_until(["between", "done"], 900)
+		if r < 2:
+			log["between_%d" % r] = s.hide.state
+			dbg({"dog": [StoryHide.WALL_FOOT.x - 0.3, 0.02, StoryHide.WALL_FOOT.z]})
+			await wait(10)
+			log["again_%d" % r] = s.hide.state
+			await _hs_until(["seek"], 400)
+	await wait(30)
+	var a := st()
+	log["spots"] = spots
+	log["found"] = found
+	log["won"] = s.hide.won
+	log["done"] = a["hs"]["done"]
+	log["cat_lv"] = s.level("cat")
+	log["stamp"] = s.stamp_log.has("found_you")
+	var fresh: bool = spots.size() == 3 and spots[0] != spots[1] and spots[1] != spots[2]
+	ok("hs_low", log["asked"] and log["turn"] == "low" and log["count_shot"] and log["count_label"] and log["seek"] == "seek"
+		and log["shot_after"] and log["ribbon"] and log["sniff_k"] > 0.95 and log["ribbon_vis"] > 0.9 and log["sniff_cam"] and log["back_cam"]
+		and found == 3 and fresh and low and log["won"] and log["done"] == 1 and log["cat_lv"] == 3 and log["stamp"]
+		and log["between_0"] == "between" and log["again_0"] == "count", log)
+
+## The way it goes wrong: a run near its spot or a loud bark sends it to another spot; a
+## soft bark too far away finds nothing; nobody coming for a long while: it gives up.
+func case_hs_wrong() -> void:
+	var log := {}
+	await _hs_ask(0)
+	await wait(int(StoryHide.COUNT_S * 60) + 10)
+	for i in 900:
+		if s.hide.path_i >= s.hide.path.size() - 1:
+			break
+		await get_tree().physics_frame
+	var sp0: String = s.hide.spot_id
+	var at: Vector3 = StoryHide.SPOTS[sp0]["at"]
+	# a sprint toward it from 4 m
+	var from := Vector3(at.x, 0, at.z) + (StoryHide.WALL_FOOT - Vector3(at.x, 0, at.z)).normalized() * 4.5
+	dbg({"dog": [from.x, 0.02, from.z]})
+	await wait(5)
+	await steer_to(Vector3(at.x, 0, at.z), 90, true, 2.0)
+	await wait(10)
+	log["slip_run"] = [sp0, s.hide.spot_id, s.hide.slips]
+	# a loud bark near it (running, so not soft)
+	for i in 900:
+		if s.hide.path_i >= s.hide.path.size() - 1:
+			break
+		await get_tree().physics_frame
+	var sp1: String = s.hide.spot_id
+	var at1: Vector3 = StoryHide.SPOTS[sp1]["at"]
+	dbg({"dog": [at1.x + 3.0, 0.02, at1.z]})
+	await wait(5)
+	s.drive = Vector3(0, 0, 1)
+	await wait(30)
+	s.dog.bark_cd = 0.0
+	s.dog.bark()
+	s.drive = Vector3.ZERO
+	await wait(10)
+	log["slip_bark"] = [sp1, s.hide.spot_id, s.hide.slips]
+	# a soft bark far from it: nothing
+	dbg({"dog": [StoryHide.WALL_FOOT.x - 3.0, 0.02, StoryHide.WALL_FOOT.z + 2.0]})
+	await wait(30)
+	s.dog.bark_cd = 0.0
+	s.dog.bark()
+	await wait(10)
+	log["far_soft"] = s.hide.state
+	# nobody comes: bored, back up its wall; the mission goes back to asking
+	s.hide.t = StoryHide.BORED_S + 1.0
+	await wait(10)
+	log["bored"] = s.hide.state
+	await wait(30)
+	log["step_after"] = st()["hs"]["step"]
+	log["cat_mode"] = s.cat.mode
+	ok("hs_wrong", log["slip_run"][2] >= 1 and log["slip_run"][0] != log["slip_run"][1] and log["slip_bark"][2] >= 2
+		and log["slip_bark"][0] != log["slip_bark"][1] and log["far_soft"] == "seek" and log["bored"] == "idle"
+		and log["step_after"] == "ask" and log["cat_mode"] == "wall", log)
+
+## The second time: it hides UP HIGH, and the ribbon climbs to it.
+func case_hs_high() -> void:
+	var log := {}
+	log["asked"] = await _hs_ask(1)
+	log["turn"] = s.hide.turn_id
+	await wait(int(StoryHide.COUNT_S * 60) + 10)
+	var high := 0
+	var found := 0
+	for r in 3:
+		if float((StoryHide.SPOTS[s.hide.spot_id]["at"] as Vector3).y) > 0.4:
+			high += 1
+		var top := 0.0
+		for p in (s.hide.scent.ribbons[0].pts as PackedVector3Array):
+			top = maxf(top, p.y)
+		log["ribbon_top_%d" % r] = snappedf(top, 0.01)
+		if await _hs_find():
+			found += 1
+		await _hs_until(["between", "done"], 900)
+		if r < 2:
+			dbg({"dog": [StoryHide.WALL_FOOT.x - 0.3, 0.02, StoryHide.WALL_FOOT.z]})
+			await wait(10)
+			await _hs_until(["seek"], 400)
+	await wait(30)
+	log["high"] = high
+	log["found"] = found
+	log["won"] = s.hide.won
+	log["say"] = StoryData.MISSIONS["hide_seek"]["steps"][3]["say_turn"]["high"]
+	ok("hs_high", log["asked"] and log["turn"] == "high" and high == 3 and found == 3 and log["won"] and log["ribbon_top_0"] > 0.5, log)
+
+## Turned round (the third time): the cat counts on its wall; the dog hides behind the
+## water butt and keeps still for 20 s: she wins, and the cat comes to her.
+func case_hs_turned() -> void:
+	var log := {}
+	log["asked"] = await _hs_ask(2)
+	log["turn"] = s.hide.turn_id
+	log["state"] = s.hide.state
+	log["panel"] = s.ui.mission_line
+	# hide: into the passage behind the butt, with the stick, walking
+	await route([Vector3(3.3, 0, -3.8), Vector3(3.3, 0, -6.4), StoryHide.DOG_HIDES[0]], 400, false, true)
+	log["hid_at"] = s.hide.hiding_spot()
+	await wait(int(StoryHide.CAT_COUNT_S * 60))
+	log["seeking"] = s.hide.state
+	var t0 := Engine.get_physics_frames()
+	for i in int((StoryHide.HOLD_S + 3.0) * 60):
+		await get_tree().physics_frame
+		if s.hide.won:
+			break
+	log["held_s"] = snappedf(s.hide.hold_t, 0.1)
+	log["won"] = s.hide.won
+	await wait(30)
+	log["done"] = st()["hs"]["done"]
+	ok("hs_turned", log["asked"] and log["turn"] == "turned" and log["state"] == "cat_count" and log["hid_at"] == 0
+		and log["seeking"] == "cat_seek" and log["won"] and log["held_s"] >= StoryHide.HOLD_S - 0.5 and log["done"] == 3, log)
+
+## Turned round, going wrong: out in the open when it opens its eyes ("Mew!", found, ask
+## again); hidden but barking while it is near: found.
+func case_hs_turned_wrong() -> void:
+	var log := {}
+	await _hs_ask(2)
+	dbg({"dog": [0.0, 0.02, -1.0]})
+	await wait(int((StoryHide.CAT_COUNT_S + 3.5) * 60))
+	log["open"] = [s.hide.state, s.hide.caught_by_cat]
+	await wait(30)
+	log["step_after"] = st()["hs"]["step"]
+	await _hs_ask(2)
+	dbg({"dog": [StoryHide.DOG_HIDES[0].x, 0.02, StoryHide.DOG_HIDES[0].z]})
+	await wait(int(StoryHide.CAT_COUNT_S * 60) + 10)
+	# let the cat come near, then bark
+	for i in 900:
+		await get_tree().physics_frame
+		if Vector2(s.cat.p.x - dpos().x, s.cat.p.z - dpos().z).length() < 4.5:
+			break
+	s.dog.bark_cd = 0.0
+	s.dog.bark()
+	await wait(5)
+	log["bark"] = [s.hide.state, s.hide.caught_by_cat]
+	ok("hs_turned_wrong", log["open"][0] == "idle" and log["open"][1] == 1 and log["step_after"] == "ask"
+		and log["bark"][0] == "idle" and log["bark"][1] == 2, log)
+
+## The panel offers one mission and names the other beside it; never an order: after her
+## lunch is done it offers hide and seek; asking for the game is refused with something in her mouth.
+func case_hs_panel() -> void:
+	var log := {}
+	await wait(5)
+	log["start"] = [st()["offered"], s.ui.mission_title, s.ui.mission_other]
+	s.last_done = "her_lunch"
+	s.mission.running = false
+	await wait(3)
+	log["after_lunch"] = [st()["offered"], s.ui.mission_title, s.ui.mission_other]
+	s.mission.begin()
+	dbg({"level": {"cat": 2}})
+	dbg({"dog": [StoryHide.WALL_FOOT.x - 0.3, 0.02, StoryHide.WALL_FOOT.z], "give": "wool"})
+	await wait(10)
+	s.dog.bark_cd = 0.0
+	s.dog.bark()
+	await wait(3)
+	log["with_wool"] = s.hide.state
+	ok("hs_panel", log["start"][0] == "her_lunch" and log["start"][2] == "Hide and seek with the cat"
+		and log["after_lunch"][0] == "hide_seek" and log["after_lunch"][1] == "Hide and seek with the cat"
+		and log["with_wool"] == "idle", log)
+
