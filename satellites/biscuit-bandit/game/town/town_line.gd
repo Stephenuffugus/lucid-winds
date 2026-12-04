@@ -55,12 +55,33 @@ static func build(parent: Node3D, d: TownData) -> TownLine:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.name = "Line_" + str(mi.name)
 		t.meshes.append(mi)
+		if str(mi.name).ends_with("_f0"):
+			t.faces[0].append(mi)
+		elif str(mi.name).ends_with("_f1"):
+			t.faces[1].append(mi)
 		for si in mi.mesh.get_surface_count():
 			t.tris += (mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 	return t
 
+var part := "b"                  # "b" the body; "f0" / "f1" the north / south face's things (drawn with their section)
+var faces := [[], []]            # the face meshes of each section
+
 func _grp(x: float) -> String:
-	return "via%d" % floori(x / CHUNK)
+	return "via%d_%s" % [floori(x / CHUNK), part]
+
+## A flat quad on the face plane z = zf (two triangles): infills, doors, boards, posters.
+func vq(cx: float, cy: float, w: float, h: float, zf: float, col: Color) -> void:
+	var a := Vector3(cx - w * 0.5, cy - h * 0.5, zf)
+	var b := Vector3(cx + w * 0.5, cy - h * 0.5, zf)
+	var c := Vector3(cx + w * 0.5, cy + h * 0.5, zf)
+	var d := Vector3(cx - w * 0.5, cy + h * 0.5, zf)
+	vtri(a, b, c, col)
+	vtri(a, c, d, col)
+
+## A flat quad on the ground at height y.
+func gq(cx: float, cz: float, w: float, d: float, y: float, col: Color) -> void:
+	vtri(Vector3(cx - w * 0.5, y, cz - d * 0.5), Vector3(cx + w * 0.5, y, cz - d * 0.5), Vector3(cx + w * 0.5, y, cz + d * 0.5), col)
+	vtri(Vector3(cx - w * 0.5, y, cz - d * 0.5), Vector3(cx + w * 0.5, y, cz + d * 0.5), Vector3(cx - w * 0.5, y, cz + d * 0.5), col)
 
 ## A box of the viaduct: drawn in its 40 m chunk; solid unless told.
 func vb(size: Vector3, pos: Vector3, col: Color, solid := true, rot := Basis()) -> void:
@@ -134,10 +155,12 @@ func _build() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = data.seed * 31 + 7
 	for s in [-1.0, 1.0]:
-		var bx := x0 + 2.0
+		var bx := W - 6.0
+		part = "f0" if s < 0 else "f1"
 		while bx + BAY < x1:
 			_bay(bx, bx + BAY, s, rng)
 			bx += BAY
+		part = "b"
 
 const C_TRUNK := Color(0.32, 0.24, 0.17)
 
@@ -189,34 +212,34 @@ func _bay(xa: float, xb: float, s: float, rng: RandomNumberGenerator) -> void:
 	var what := "bricked" if roll < 0.3 else ("lockup" if roll < 0.62 else ("workshop" if roll < 0.86 else "boarded"))
 	var col: Color = C_INFILL if what != "boarded" else C_BOARD[1]
 	half_disc(cx, spring, r, zf + s * 0.02, col)
-	vb(Vector3(r * 2.0, spring, 0.04), Vector3(cx, spring * 0.5, zf + s * 0.02), col, false)
+	vq(cx, spring * 0.5, r * 2.0, spring, zf + s * 0.02, col)
 	match what:
 		"bricked":
-			vb(Vector3(0.9, 0.6, 0.05), Vector3(cx, 3.3, zf + s * 0.05), TownKinds.C_GLASS.darkened(0.3), false)
+			vq(cx, 3.3, 0.9, 0.6, zf + s * 0.04, TownKinds.C_GLASS.darkened(0.3))
 			for k in 3:
-				vb(Vector3(0.05, 0.6, 0.06), Vector3(cx - 0.3 + k * 0.3, 3.3, zf + s * 0.07), TownKinds.C_TAR, false)
+				vq(cx - 0.3 + k * 0.3, 3.3, 0.05, 0.6, zf + s * 0.05, TownKinds.C_TAR)
 		"lockup":
 			var gc: Color = C_GARAGE[rng.randi() % C_GARAGE.size()]
-			vb(Vector3(r * 1.5, 2.3, 0.06), Vector3(cx, 1.15, zf + s * 0.05), gc, false)
+			vq(cx, 1.15, r * 1.5, 2.3, zf + s * 0.04, gc)
 			for k in 5:
-				vb(Vector3(r * 1.5, 0.04, 0.07), Vector3(cx, 0.3 + k * 0.42, zf + s * 0.06), gc.darkened(0.18), false)
-			vb(Vector3(0.3, 0.08, 0.1), Vector3(cx, 0.9, zf + s * 0.1), Color(0.75, 0.75, 0.72), false)
+				vq(cx, 0.3 + k * 0.42, r * 1.5, 0.04, zf + s * 0.05, gc.darkened(0.18))
+			vq(cx, 0.9, 0.3, 0.08, zf + s * 0.06, Color(0.75, 0.75, 0.72))
 		"workshop":
-			vb(Vector3(1.0, 2.1, 0.06), Vector3(cx - r * 0.45, 1.05, zf + s * 0.05), TownKinds.DOORS[rng.randi() % 4], false)
-			vb(Vector3(r * 0.9, 1.2, 0.06), Vector3(cx + r * 0.35, 1.5, zf + s * 0.05), Color(0.62, 0.52, 0.32), false)
+			vq(cx - r * 0.45, 1.05, 1.0, 2.1, zf + s * 0.04, TownKinds.DOORS[rng.randi() % 4])
+			vq(cx + r * 0.35, 1.5, r * 0.9, 1.2, zf + s * 0.04, Color(0.62, 0.52, 0.32))
 			vb(Vector3(r * 0.9 + 0.16, 0.08, 0.2), Vector3(cx + r * 0.35, 0.86, zf + s * 0.1), C_COPING, false)
 			# a crate and a pot outside (low things at the dog's eye)
 			vb(Vector3(0.6, 0.45, 0.5), Vector3(cx + r * 0.6, 0.23, zf + s * 0.45), TownKinds.C_WOOD, true)
-			g.cyl(0.22, 0.4, Vector3(cx - r * 0.95, 0.2, zf + s * 0.35), Color(0.7, 0.38, 0.24), 0.28, 7, _grp(cx))
-			g.sphere(0.32, Vector3(cx - r * 0.95, 0.55, zf + s * 0.35), C_IVY.lightened(0.15), Vector3(1, 0.8, 1), 6, 3, _grp(cx))
+			g.cyl(0.22, 0.4, Vector3(cx - r * 0.95, 0.2, zf + s * 0.35), Color(0.7, 0.38, 0.24), 0.28, 6, _grp(cx))
+			g.sphere(0.32, Vector3(cx - r * 0.95, 0.55, zf + s * 0.35), C_IVY.lightened(0.15), Vector3(1, 0.8, 1), 5, 2, _grp(cx))
 		"boarded":
 			for k in 7:
 				var bw := r * 2.0 / 7.0
-				vb(Vector3(bw - 0.03, spring + r * 0.6, 0.05), Vector3(cx - r + bw * (k + 0.5), (spring + r * 0.6) * 0.5, zf + s * 0.04), C_BOARD[k % 3], false)
+				vq(cx - r + bw * (k + 0.5), (spring + r * 0.6) * 0.5, bw - 0.03, spring + r * 0.6, zf + s * 0.04, C_BOARD[k % 3])
 	# on the pier: a poster, a drainpipe or a lamp; ivy at the foot of some
 	var pr := rng.randf()
 	if pr < 0.35:
-		vb(Vector3(0.7, 0.95, 0.03), Vector3(xa, 1.55, zf + s * 0.32), C_POSTER[rng.randi() % C_POSTER.size()], false)
+		vq(xa, 1.55, 0.7, 0.95, zf + s * 0.31, C_POSTER[rng.randi() % C_POSTER.size()])
 	elif pr < 0.6:
 		vb(Vector3(0.12, H - 0.5, 0.12), Vector3(xa + 0.32, (H - 0.5) * 0.5, zf + s * 0.36), TownKinds.C_TAR, false)
 		vb(Vector3(0.3, 0.1, 0.3), Vector3(xa + 0.32, 0.08, zf + s * 0.4), TownKinds.C_TAR, false)
@@ -224,7 +247,7 @@ func _bay(xa: float, xb: float, s: float, rng: RandomNumberGenerator) -> void:
 		vb(Vector3(0.1, 0.1, 0.5), Vector3(xa, 3.4, zf + s * 0.5), TownKinds.C_TAR, false)
 		vb(Vector3(0.3, 0.35, 0.3), Vector3(xa, 3.2, zf + s * 0.72), C_LAMP, false)
 	if rng.randf() < 0.3:
-		g.sphere(0.8, Vector3(xa + 0.6, 0.35, zf + s * 0.35), C_IVY, Vector3(1.2, 0.7, 0.5), 6, 3, _grp(xa))
+		g.sphere(0.8, Vector3(xa + 0.6, 0.35, zf + s * 0.35), C_IVY, Vector3(1.2, 0.7, 0.5), 5, 2, _grp(xa))
 
 ## The stretch of the line a funnel passes through: walls, the passage inside,
 ## a ceiling under the deck, the openings. All boxes solid except the dressing.
@@ -277,10 +300,12 @@ func _passage(f: Dictionary, lo: float, hi: float, h: float, ceil: float) -> voi
 			vb(Vector3(b - a, 0.12, 0.05), Vector3((a + b) * 0.5, 2.5, zw - side * 0.005), C_TILE_BAND, false)
 		# the opening's reveals and an arch ring on the street face
 		var zf: float = z + side * TownData.LINE_HALF
+		part = "f0" if side < 0 else "f1"
 		ring(xo, 3.4, 1.5, 2.05, zf + side * 0.04, C_RING, 8)
 		half_disc(xo, 3.4, 1.5, zf + side * 0.03, C_PASS_CEIL, 8)
 		# cobbles out onto the pavement: the way in reads from up the street
-		vb(Vector3(3.0, 0.03, 3.0), Vector3(xo, 0.04, zf + side * 1.5), TownKinds.C_COBBLE, false)
+		gq(xo, zf + side * 1.5, 3.0, 3.0, 0.045, TownKinds.C_COBBLE)
+		part = "b"
 	# lamps on the inner walls every 5 m, alternating sides; a drain grate; a puddle
 	var x := lo + 2.5
 	var k := 0
@@ -302,6 +327,7 @@ func _lockup(f: Dictionary, lo: float, hi: float, h: float, ceil: float) -> void
 	for side in [-1.0, 1.0]:
 		var zf: float = z + side * TownData.LINE_HALF
 		var xo := xn if side < 0 else xs
+		part = "f0" if side < 0 else "f1"
 		# the boards across the whole arch, with the gap at xo (one board hangs askew beside it)
 		var w := hi - lo - 1.0
 		var nb := int(w / 0.5)
@@ -312,7 +338,7 @@ func _lockup(f: Dictionary, lo: float, hi: float, h: float, ceil: float) -> void
 			if absf(bx - xo) < 0.8:
 				bh = 3.6 - 0.78
 				by = 0.78 + bh * 0.5
-			vb(Vector3(w / nb - 0.04, bh, 0.05), Vector3(bx, by, zf + side * 0.04), C_BOARD[k % 3], false)
+			vq(bx, by, w / nb - 0.04, bh, zf + side * 0.04, C_BOARD[k % 3])
 		vb(Vector3(0.45, 1.1, 0.05), Vector3(xo + 0.85, 0.7, zf + side * 0.12), C_BOARD[2], false, Basis(Vector3(0, 0, 1), side * 0.35))
 		# two arches knocked into one lock-up: two rings over the boards, a pier between them
 		var ar := (hi - lo) * 0.25 - 0.5
@@ -322,11 +348,12 @@ func _lockup(f: Dictionary, lo: float, hi: float, h: float, ceil: float) -> void
 			half_disc(ax, 3.2, ar, zf + side * 0.02, C_BOARD[1].darkened(0.15), 8)
 		vb(Vector3(0.9, H - 0.4, 0.25), Vector3((lo + hi) * 0.5, 3.6 + (H - 4.0) * 0.5, zf + side * 0.14), C_PIER, false)
 		# the dark of the gap, the worn earth and paw marks outside it, a tuft of grass
-		vb(Vector3(1.5, 0.74, 0.02), Vector3(xo, 0.4, zf + side * 0.02), Color(0.08, 0.07, 0.06), false)
-		vb(Vector3(1.4, 0.02, 1.6), Vector3(xo, 0.045, zf + side * 0.8), C_EARTH, false)
+		vq(xo, 0.4, 1.5, 0.74, zf + side * 0.03, Color(0.08, 0.07, 0.06))
+		gq(xo, zf + side * 0.8, 1.4, 1.6, 0.045, C_EARTH)
 		for k in 4:
-			vb(Vector3(0.12, 0.02, 0.16), Vector3(xo - 0.25 + (k % 2) * 0.5, 0.06, zf + side * (0.5 + k * 0.4)), C_EARTH.darkened(0.4), false)
-		g.sphere(0.3, Vector3(xo - 0.85, 0.12, zf + side * 0.25), C_IVY.lightened(0.2), Vector3(1, 0.6, 1), 6, 3, _grp(xo))
+			gq(xo - 0.25 + (k % 2) * 0.5, zf + side * (0.5 + k * 0.4), 0.12, 0.16, 0.05, C_EARTH.darkened(0.4))
+		g.sphere(0.3, Vector3(xo - 0.85, 0.12, zf + side * 0.25), C_IVY.lightened(0.2), Vector3(1, 0.6, 1), 5, 2, _grp(xo))
+		part = "b"
 	# inside: dim, the junk pile across the middle (solid), an armchair, a wheel, a tarpaulin, tins
 	var mx := (xn + xs) * 0.5
 	vb(Vector3(1.2, 1.6, h * 2.0 - 1.8), Vector3(mx, 0.8, z - 0.9), TownKinds.C_WOOD.darkened(0.2))

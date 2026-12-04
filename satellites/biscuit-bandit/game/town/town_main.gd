@@ -115,6 +115,8 @@ func _ready() -> void:
 	stream.name = "Stream"
 	add_child(stream)
 	stream.setup(data, self)
+	if tw.line:
+		stream.face_nodes = tw.line.faces
 	if args.has("budget"):
 		stream.budget_us = int(args["budget"])
 	broom_range = 22.0

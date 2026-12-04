@@ -56,6 +56,7 @@ var let_go := false
 var plan_key := ""
 var sec_root: Array = []         # one Node3D per section: its blocks' whole and shell roots hang here
 var shown := [true, true]        # which section's roots are drawn
+var face_nodes := [[], []]       # the viaduct's face meshes on each section's side (TownLine.faces)
 var drop_q: Array = []           # blocks waiting to be let go, one a step
 var slice_us: Array = []         # every build step's time this crossing (for the timer)
 var log_slices := false
@@ -248,6 +249,9 @@ func _show_sections() -> void:
 		if shown[k] != want[k]:
 			shown[k] = want[k]
 			(sec_root[k] as Node3D).visible = want[k]
+			# the viaduct's face on this section's side (its arches, lock-ups, posters) goes with it
+			for mi in (face_nodes[k] as Array):
+				(mi as Node3D).visible = want[k]
 
 func _root_of(b: Dictionary) -> Node3D:
 	return sec_root[b.sec]

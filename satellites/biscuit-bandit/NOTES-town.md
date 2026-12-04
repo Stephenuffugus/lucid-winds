@@ -100,6 +100,45 @@ Branch `biscuit-town-dec04` (cut from `biscuit-street-dec04` 6504d7b8f), worktre
 scratch `/tmp/biscuit-scratch-town/` (`BB_SCRATCH`), port 8960, start scene `res://town/town.tscn` (`BB_SCENE`).
 Everything of this lane: `game/town/`, `test/town-*.mjs`, this file.
 
+### Decisions made alone (evening)
+1. **The closed line is a railway viaduct**, not a terrace, a wall, a hedge or the river: it is the one
+   thing that is naturally long, straight, unbroken and taller than the camera on a garage roof (7.6 m
+   against 5.7 m), and its arches give both the ways through and a street of lock-ups and workshops on
+   both its faces (so it reads as town, not as a wall round a level).
+2. **The cut is between rows 1 and 2** of the 5 by 5: north = homes, back lanes, the park and the top
+   of the high street (10 blocks); south = the market and its tower, the shops and the harbour (15
+   blocks). The table was not changed (the two shops blocks of row 1 stay north).
+3. **The arch's bend is the stagger of the rows** (15.6 m along inside the viaduct): no street was moved.
+4. **The gap is paced** (walk under the boards, trot inside, no sprint); 1.5 m wide after 1.0 and 1.2 m
+   wedged a sprinting dog on its edge.
+5. **In a funnel the frame's build budget is 0.7 ms** (3 ms in the open); the section ahead is built
+   first (its mouth block first); the section behind is hidden in the funnel and let go once the
+   section ahead is ready and the dog is past 60 % of the way; only the half of the funnel the dog is
+   in is drawn.
+6. **A sprint is held to a trot only past a funnel's middle and only while the section ahead is not
+   ready** (a safety for a slow phone; natively it never fired).
+7. The bridge under repair moved one street south (it stood on the line); no end gable where the
+   viaduct runs on over the river.
+8. **Native frames are timed by the thread's CPU clock** as well as the wall clock: on this box (load 7
+   to 8 on 2 cores all evening) the wall clock mostly measures other lanes.
+9. The sample block is the start block (0, 0); its small things are one mesh of their own (no sun
+   shadow, not drawn past 32 m); it and the far land are behind one switch (`?fine=1`) until steps 1
+   to 4 are proven.
+
+### Run it (evening)
+```
+BB=/tmp/lw-biscuit-town/satellites/biscuit-bandit; export BB_SCRATCH=/tmp/biscuit-scratch-town BB_PORT=8960
+$BB/tools/check.sh 1 res://town/town.tscn && node $BB/test/town-rules.mjs     # 27 town rules (6 new: line_closed, sec_closed, two_max, turnround, same_seed_sections, fine_life)
+GODOT=/tmp/godot/bin/Godot_v4.7.2-stable_linux.x86_64
+$GODOT --headless --path $BB_SCRATCH/proj --fixed-fps 60 res://town/town.tscn -- run=cross legs=arch_sprint,turn_arch trips=5   # the native timer: CROSSLEG {json} per leg
+#   legs: plain_trot plain_sprint plainwest_trot plainshort_* arch_trot arch_sprint gap_trot gap_sprint turn_arch turn_gap
+BB_SCENE=res://town/town.tscn $BB/tools/build-web.sh; $BB/tools/serve.sh start
+flock -w 600 /tmp/batch-browser.lock timeout 200 node $BB/test/town-cross.mjs plainshort_sprint,arch_sprint 1 320x148   # the page timer
+BB_TOWN_Q='route=north&step=16' flock -w 600 /tmp/batch-browser.lock timeout 200 node $BB/test/town-run.mjs 5 0 200 80 844x390   # counters inside one section
+flock -w 600 /tmp/batch-browser.lock timeout 200 node $BB/test/town-look.mjs arch_a,gap_a,line_a,roof_line,line_w 5   # views: arch_a arch_in arch_mid arch_b arch_back gap_a gap_in gap_b gap_back line_a line_b line_w line_e roof_line fine_door fine_row fine_south fine_end fine_back fine_hills
+```
+Page options: `?sections=0` (the old open town), `?fine=1` (the sample block and the far land).
+
 ## Afternoon, 4 Dec: the town reacts (the kit, mischief per block kind, people, colour)
 
 ### The kit (step 1)
