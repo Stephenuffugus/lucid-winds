@@ -95,7 +95,11 @@ $S/tools/serve.sh stop
 - `game/test/rules_test.gd` the headless cases; `test/*.mjs` node runners and browser scripts.
 - `web/` the page's privacy, manifest, icon; `game/web_shell/shell.html` the page itself.
 
-## Next steps (in order)
-1. Finish the browser touch play (three runs) and the six pictures; fix what the pictures show.
-2. The owner plays it on his phone: needs a deploy line (not this brief).
-3. Then the design team's step 2 (the neighbourhood proof block).
+## Next steps (in order; the DOG lane, 4 Dec evening)
+1. The owner plays the dog on his phone (step 7): ask how she feels at a trot and whether the
+   quiet walk is found without being told (the stick part way).
+2. The HERO lane's painted body: show the new channels `sneak`, `paws_up`/`paws_h`, `hello`, `bow`.
+3. Watch the step hop in the town: every wall, bench and planter up to 0.52 m is now climbable
+   (a closed section line must be higher, or not a flat top).
+4. The play bow's front paws stand on their pads at an angle (the paw has no bone of its own);
+   a paw bone would let the forearms lie flat.
