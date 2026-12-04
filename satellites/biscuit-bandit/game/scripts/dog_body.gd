@@ -786,13 +786,9 @@ func _build_shapes() -> void:
 	for sx in [-1.0, 1.0]:
 		_tuft("neck", Vector3(sx * 0.07, 0.03, 0.0), Vector3(sx * 0.8, 0.1, 0.7), 0.05, 0.026, C_COAT, C_TUFT, Vector3(0, -0.3, 0), 0.55, 5, Vector3(sx, 0.3, 0))
 	for nt in [[0.056, 0.058, 0.06], [0.104, 0.012, 0.052]]:
-		_tuft("neck", Vector3(0.0, nt[0], nt[1]), Vector3(0, 0.25, 1), nt[2], 0.032, C_SADDLE, C_COAT, Vector3(0, -0.4, 0), 0.5, 6, UP)
-	# (rooted just under the one-skin topline and rising clear of it: tufts sitting
-	# at the skin poke through as a row of dark dashes)
-	var crest_y := [0.497, 0.489, 0.494, 0.502]
-	for i in 4:
-		var zz := -0.12 + i * 0.1
-		_tuft("root", Vector3((0.012 if i % 2 == 0 else -0.012), (crest_y[i] as float) - 0.016, zz), Vector3((0.15 if i % 2 == 0 else -0.15), 0.6, 1), 0.06, 0.028, C_SADDLE, C_SADDLE_D, Vector3(0, -0.3, 0), 0.5, 6, UP)
+		_tuft("neck", Vector3(0.0, nt[0], nt[1]), Vector3(0, 0.25, 1), nt[2], 0.032, C_COAT, C_TUFT, Vector3(0, -0.4, 0), 0.5, 6, UP)
+	# (no dark crest along the back any more: on the one smooth skin its tufts lay
+	# flat and read as a row of dark spots down her spine; the saddle colour stays)
 	_mark("fur")
 	# ---- legs: a young dog's. Each is ONE smooth skin from inside the body to the
 	# paw (blended over the body, the hip, the knee and the paw bones: no joint
