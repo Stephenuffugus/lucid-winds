@@ -52,7 +52,7 @@ sheet and the sample block below in "Evening". Town rules 26/26, street 15/15.
   1.3 ms (0.3 to 1.2 ms) longer than the plain run's worst; at 0.7 ms they are not, and the section ahead
   is still ready long before the far mouth.
 
-### The timer (step 3), natively: measured on 9dc3042bb (the timing code of the head; step 5 off)
+### The timer (step 3), natively: measured on 71f0cc94f (the timing code of the head; step 5 off)
 The real dog steered like a stick (`run=cross`, `game/town/town_cross.gd`): through each funnel north
 to south and back FIVE times at a trot and at a sprint, once turning round in the middle of each, and
 a plain run inside the north section with no crossing (240 m along its middle road and back). Every
@@ -62,28 +62,28 @@ on 2 cores all evening, so the wall clock mostly measures who else was running).
 in 1 ms ticks: a single frame or slice is good to about 1 ms.** A "slice" is one build step (a house, a
 row of trees, a finish, a reaction, a block let go, a skyline chunk, a plan, and now a person).
 
-| Run | Frames (in funnels) | Worst frame, CPU: in the funnel (whole run) | p99, CPU: in the funnel (whole run) | Worst frame, wall (box loaded) | Longest slice, CPU (wall) | Slices over 4 ms CPU | Section ahead whole at (m into the funnel) | Frames out of a funnel with both sections | Stepped out into a whole block | Held / stopped (physics frames) |
+| Run | Frames (in funnels) | Worst frame, CPU: in the funnel (whole run) | p99, CPU: in the funnel (whole run) | Worst frame, wall (box loaded) | Longest slice, CPU (wall) | Slices over 4 ms CPU | Section ahead ready at (m into the funnel) | Frames out of a funnel with both sections | Stepped out into a whole block | Held / stopped (physics frames) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| plain trot | 9731 (0) | (**5.83**) ms | (2.13) ms | 27.6 ms | 3.02 (10.8) ms | 0 of 360 | - | 0 | - | 0 / 0 |
-| arch trot | 11589 (3556) | **5.17** (5.17) ms | 4.38 (3.50) ms | 21.3 ms | 3.28 (10.8) ms | 0 of 2838 | 3.2 to 4.9 | 0 | 10 of 10 | 0 / 0 |
-| gap trot | 15324 (3275) | **6.19** (6.19) ms | 4.58 (3.75) ms | 43.7 ms | 3.02 (16.8) ms | 0 of 2958 | 1.6 to 1.9 | 0 | 10 of 10 | 0 / 0 |
-| plain sprint | 5059 (0) | (**4.95**) ms | (3.49) ms | 23.9 ms | 3.06 (10.8) ms | 0 of 344 | - | 0 | - | 0 / 0 |
-| arch sprint | 6524 (1958) | **6.01** (6.01) ms | 4.61 (4.27) ms | 24.6 ms | 3.13 (20.9) ms | 0 of 3361 | 6.6 to 7.6 | 0 | 10 of 10 | 13 / 0 |
-| gap sprint | 9758 (2823) | **5.71** (6.67) ms | 4.46 (3.95) ms | 28.0 ms | 3.01 (11.1) ms | 0 of 2964 | 3.9 to 7.3 | 0 | 10 of 10 | 100 / 0 |
-| turn arch | 647 (260) | **5.42** (5.42) ms | 4.23 (3.91) ms | 26.8 ms | 2.96 (12.2) ms | 0 of 306 | 7.5 to 7.5 | 0 | 1 of 1 | 17 / 0 |
-| turn gap | 958 (381) | **4.75** (4.75) ms | 4.41 (3.97) ms | 16.7 ms | 2.90 (13.9) ms | 0 of 276 | 4.0 to 4.0 | 0 | 1 of 1 | 101 / 0 |
+| plain trot | 9731 (0) | (**5.34**) ms | (2.27) ms | 38.2 ms | 3.05 (17.8) ms | 0 of 360 | - | 0 | - | 0 / 0 |
+| arch trot | 11589 (3556) | **5.34** (5.34) ms | 4.45 (3.44) ms | 50.2 ms | 3.09 (28.1) ms | 0 of 2839 | 1.2 to 1.6 | 0 | 10 of 10 | 0 / 0 |
+| gap trot | 15324 (3275) | **5.50** (5.50) ms | 4.23 (3.52) ms | 49.6 ms | 3.12 (16.7) ms | 0 of 2951 | 0.4 to 0.6 | 0 | 10 of 10 | 0 / 0 |
+| plain sprint | 5059 (0) | (**4.75**) ms | (3.34) ms | 31.9 ms | 2.98 (11.1) ms | 0 of 344 | - | 0 | - | 0 / 0 |
+| arch sprint | 6524 (1959) | **5.33** (5.33) ms | 4.47 (4.12) ms | 43.7 ms | 3.00 (18.6) ms | 0 of 3361 | 2.3 to 3.0 | 0 | 10 of 10 | 0 / 0 |
+| gap sprint | 9758 (2823) | **5.76** (5.76) ms | 4.49 (3.94) ms | 35.7 ms | 3.27 (21.6) ms | 0 of 2958 | 0.7 to 1.2 | 0 | 10 of 10 | 0 / 0 |
+| turn arch | 648 (260) | **5.08** (5.08) ms | 4.30 (3.77) ms | 28.0 ms | 2.66 (5.5) ms | 0 of 306 | 2.2 to 2.2 | 0 | 1 of 1 | 1 / 0 |
+| turn gap | 958 (381) | **4.76** (4.76) ms | 4.39 (3.74) ms | 22.3 ms | 2.64 (15.8) ms | 0 of 275 | 1.2 to 1.2 | 0 | 1 of 1 | 1 / 0 |
 
 **The bar, natively: met within the CPU clock's 1 ms grain, not provably beyond it.** Slices: yes,
-clearly: none over 4 ms of CPU (the longest 3.3 ms is a person being built; the stream's own slices
-stay under 2.4 ms). Frames: in this run the worst frame in a funnel is 5.2 / 6.2 ms at a trot against
-the plain run's 5.8, and 6.0 / 5.7 ms at a sprint against 5.0; over the four full runs of the evening
-the worst funnel frames were 5.0 to 6.5 ms and the worst plain frames 5.0 to 7.4 ms: the same size,
-and which is bigger flips from run to run. The crossing's real cost is steady, not a spike: its p99 is
-about 1 to 2 ms higher (4.4 to 4.6 against 2.1 to 3.5 ms) because it builds a little every frame. What
+clearly: none over 4 ms of CPU (the longest, 3.0 to 3.3 ms, is a person being built; the stream's own
+slices stay under 2.4 ms). Frames: in this run the worst frame in a funnel is 5.3 / 5.5 ms at a trot
+against the plain run's 5.3, and 5.3 / 5.8 ms at a sprint against 4.8; over the five full runs of the
+evening the worst funnel frames were 4.8 to 6.5 ms and the worst plain frames 4.8 to 7.4 ms: the same
+size, and which is bigger flips from run to run. The crossing's real cost is steady, not a spike: its
+p99 is 1 to 2 ms higher (4.2 to 4.5 against 2.3 to 3.3 ms) because it builds a little every frame. What
 would give a clear margin: building a person (3 to 3.3 ms, the street's StreetPerson, built in one go)
-in two or three frames; the crossing builds the people of the section ahead, so it builds more of them
-than a plain run does. By the wall clock on this loaded box the worst frames are 17 to 44 ms everywhere,
-plain runs included: those are other processes.
+over two or three frames; a crossing builds the people of the section ahead, so it builds more of them
+than a plain run does. By the wall clock on this loaded box (load 7 to 9) the worst frames are 22 to
+50 ms everywhere, plain runs included: those are other processes.
 How the bar was reached: at a 3 ms frame budget in funnels the crossing's worst frames were 1.3 ms
 longer than plain ones; at 1.2 ms, 0.3 to 1.2 ms; at 0.7 ms (a45177ffa) they matched; a frame that
 builds a person now builds nothing else (feed8e47b).
