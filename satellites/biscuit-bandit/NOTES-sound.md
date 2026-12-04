@@ -4,8 +4,8 @@
 
 ## RESUME (keep this true after every step)
 - Branch `biscuit-sound-dec04`, worktree `/tmp/lw-biscuit-sound`, port 8963, scratch `/tmp/biscuit-scratch-sound/`.
-- DONE: 1 the engine; 2 the dog; 3 the corner's cast, things and the air; 4 the board; the rule test (4 cases); the board by touch in the browser.
-- NEXT: the sheet `sheets/sounds.png` (maker: `test/sound-sheet.py`); then listening on a phone (the owner).
+- DONE: 1 the engine; 2 the dog; 3 the corner's cast, things and the air; 4 the board; the rule test (5 cases: every_sound, bake, paws, board, and the five real minutes `run`); the board by touch in the browser; the sheet `/home/codespace/lw-drafts/drops-dec04/biscuit/sheets/sounds.png` (opened).
+- NEXT: the owner listens on his phone (the board); then the long voices made in slices (see Next); then tune by ear.
 - Commands:
   - check: `BB_SCRATCH=/tmp/biscuit-scratch-sound tools/check.sh 400 res://main.tscn`
   - rules: `BB_SCRATCH=/tmp/biscuit-scratch-sound node test/sound-rules.mjs` (bake, paws: 20 s); `... sound-rules.mjs run` (five REAL minutes)
@@ -46,6 +46,12 @@ None. `game/scripts/sfx.gd` was handed to this lane by the DOG lane tonight. Eve
 - The collar tag: on her first leg's footfall, 85 % of strides at a trot, 50 % at a gallop, 12 % at a walk, never sneaking.
 - The breeze, the bees and the far train are short seamless loops whose loudness and pitch are moved as they play (a long baked buffer stalled a frame for 805 ms in the first run).
 - The board's groups: the dog, the cat, people, things, the air, and "Game" (the pick, drop, win cues).
+
+## What I saw in the sheet (opened 22:26) and the sounds I trust least
+1. **The play growl**: still a dense deep pulse train, the loudest of the dog's voices (-15 dB) and the most weight under 300 Hz (86 % in band). It could read as a real growl, not a game: the one a parent might mute.
+2. **The purr**: a comb of 23 to 26 pulses a second over soft noise. On a small speaker it may be a rattle or a motor, not a purr.
+3. **The birds** (tweet, tee chu, warble, trill): each one near pure tone at 2.5 to 4 kHz (one sharp spike in its spectrum): thin electronic beeps rather than birds, and they go on the whole time outdoors.
+Also: the bees are a comb of harmonics (a buzz, kept quiet and swelled); the hiss is broad noise up to 6 kHz; the landing thud and the far train keep a fifth of their weight under 300 Hz, so a phone plays them thin. The board: the dog's 24 buttons now fit one screen; "Stop" looks like a group tab.
 
 ## Next
 - **Stalls on a phone:** the long voices (the cat's call, laughs, the growl, the yawn) take 50 to 220 ms to make. Making them in stages over frames helps (done for the three stages: make, finish, pack); the next step is a recipe that makes itself in slices (a voice note by note). Or, faster and simpler on the web: make the samples in the page's JavaScript (fifty or more times quicker) and hand them to the engine as base64; the GDScript recipes stay for the tests. Needs the owner's phone to say how bad it is first.
