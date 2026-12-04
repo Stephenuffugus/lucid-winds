@@ -122,7 +122,8 @@ The head joint is still 4 cm left of the centreline (the neck clamp); the mouth 
 
 ## The in-play sheet (`sheets/hero-in-play.png`, eight cells, opened) and what is wrong in it
 The dog lane's game with this body worn; live chase camera snapped to its rest place (cells 1-5), close
-cameras for 6 and 7, a close camera behind for 8.
+cameras for 6 and 7, a close camera behind for 8. Cell 2 is from round 4 (spine bend); the others from round 2, before
+the spine bend and the shadow copy (at these distances they look the same).
 1. **Trot, chase camera:** reads as the painted dog trotting away. At the camera's 2.6 m and FOV 70 the dog
    is a fifth of the frame high: the fur and face are lost; it reads as "a golden dog", not as this dog.
 2. **Hard turn:** reads side-on. The trunk was one rigid piece; since 09:15 the spine and chest bend into
