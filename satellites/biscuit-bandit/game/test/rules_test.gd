@@ -989,4 +989,7 @@ func case_dog_share() -> Dictionary:
 				inside += 1
 	_release_all()
 	var ok: bool = stand["h"] >= 0.30 and lo >= 0.22 and mode == "sprint" and spd > 6.0 and inside == 0 and lap_f > 100
-	return {"pass": ok, "stand_h": stand["h"], "stand_box": stand["box"], "sprint_h_min": snappedf(lo, 0.001), "sprint_mode": mode, "sprint_speed": spd, "kitchen_lap_frames": lap_f, "lens_inside_furniture": inside}
+	var mi: MeshInstance3D = g.dog.body.get("mesh_inst")
+	var ok_body: bool = g.dog.body.tris <= 9000 and mi != null and mi.mesh.get_surface_count() == 1
+	ok = ok and ok_body
+	return {"pass": ok, "dog_tris": g.dog.body.tris, "dog_surfaces": mi.mesh.get_surface_count() if mi else -1, "stand_h": stand["h"], "stand_box": stand["box"], "sprint_h_min": snappedf(lo, 0.001), "sprint_mode": mode, "sprint_speed": spd, "kitchen_lap_frames": lap_f, "lens_inside_furniture": inside}
