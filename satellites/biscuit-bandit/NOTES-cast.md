@@ -14,7 +14,10 @@
   because a MeshInstance3D detaches any skeleton when it enters the tree and `CastMake` builds a figure before it is
   added. The rig now re-attaches on every `tree_entered` (rule `skeleton_attached`). Anything merged before
   a14343df2 shows standing statues: take this head.
-- NEXT: the third picture run (queued 22:30) -> `sheets/cast.png`, then what it shows wrong.
+- 22:42 the sheet `sheets/cast.png` (opened): runs 3 and 4 after the fix, 13 browser shots + a strip of faces.
+- 22:47 DONE: people stand by their mood (cross: hands on hips; kind: hands clasped; worried: hands at the chest);
+  `kind_cross` reshot without gestures; the sheet replaced (runs 3, 4, 5). Rules 17/17.
+- NEXT for a later shift: the asks below; the people's plainness (item 4 of "What the sheet shows").
 - To rebuild the pictures: `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_SCENE=res://cast/cast_show.tscn tools/build-web.sh`,
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 tools/serve.sh start`, then under the lock
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/cast-shots.mjs`,
@@ -148,6 +151,27 @@ terrier's beard, brows over the eyes and a crest along the back; the node is sca
 whole body contract (channels, `animate()`, `mouth`, `head`), so a second dog brain, or the story's own simple
 driver, wears it the way the dog wears its body. Cost: 8,103 triangles, 1 draw + its shadow: as dear as the
 dog itself. If the neighbourhood wants him often, a cheaper dog wants its own build (asked of nobody yet).
+
+## What the sheet shows (opened 22:42, `sheets/cast.png`)
+Straight answers: **from six metres on a phone, not by the face** (the head is 21 px tall, the mouth's corners move
+about two pixels between kind and cross), **but yes by how they stand**, since 22:47: a cross person stands with
+hands on hips (elbows out: a silhouette that reads at 6 m), a kind one with hands clasped in front, and every gesture
+(the tut, the laugh) reads while it plays. The cat: by its tail (straight up and hooked, or low and lashing), the
+clearest kind-or-cross signal in the sheet. **Is the cat someone you want to make
+friends with? At two metres yes** (big green eyes, white muzzle and socks, the tail up when friendly, the wrapped
+sit, the loaf); at six metres it is a small grey cat-shaped thing, readable as a cat, not yet as a character.
+Wrong, heaviest first:
+1. From the player's camera at 2 m a grown-up's head is above the frame (the postman, the gardener): the face only
+   reads when they bend to the dog (the pat shot). Asked of the DOG lane (camera), and of STORY (bend people down).
+2. At 6 m the faces do not read and the cats are about 20 px tall.
+3. The whole cast with BOTH dogs in one view is 68,000 to 71,000 triangles with shadows: over the 60,000 budget.
+   The two dogs are half of it (the scruffy dog is the dog's own 8,103-triangle body). Far ones need `set_far`.
+4. The people are plainer and stiffer than the dog: tube limbs, square shoulders, flat panels for the apron and the
+   cardigan's front. They read as one family with the cat (round heads, big eyes), less so with the dog's fur.
+5. The worst angle (above and behind, the dog running past): nothing broken or see-through; the old lady is a white
+   bun on a lilac cardigan, the postman a cap and a red jacket; the cat at her feet reads as a cat (tail up).
+6. Seen almost side-on, the "call" cat in the gesture row reads as lying down (it is sitting; the quick look shows it).
+7. The first sheet (now replaced) showed every figure as a standing statue: the skeleton bug fixed at a14343df2.
 
 ## Asked of other lanes
 - STORY: wear the cat (above: `story_mode()` is one line a tick). Take the head at or after a14343df2 (the pose fix).

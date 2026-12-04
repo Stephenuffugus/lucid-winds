@@ -5,7 +5,7 @@ extends Node3D
 ## through the bridge: bbQuery("cast_shot", name). test/cast-look.mjs takes them.
 ## The dog's body is only worn here (dog_body.gd is read, never changed).
 
-const SHOTS := ["lineup", "six", "two_a", "two_b", "two_c", "cat_gestures", "lady_gestures", "crowd", "worst", "worst_cat", "kind_cross", "cat_g1", "cat_g2", "lady_g1", "lady_g2", "pat"]
+const SHOTS := ["lineup", "six", "two_a", "two_b", "two_c", "cat_gestures", "lady_gestures", "crowd", "worst", "worst_cat", "kind_cross", "cat_g1", "cat_g2", "lady_g1", "lady_g2", "pat", "kind_cross_g"]
 
 var cam: Camera3D
 var dog: Node3D
@@ -244,6 +244,19 @@ func set_shot(name: String) -> Dictionary:
 			c.set_mood("cross")
 			_cam(Vector3(0.1, 1.45, 1.05), Vector3(0.3, 0.15, -0.45), 64.0)
 		"kind_cross":
+			# no gesture playing: the same old lady kind (hands clasped) and cross (hands on hips),
+			# a friendly cat (tail up) and a cross one (low, lashing), all at 6 m
+			_dog(Vector3.ZERO, 0.0)
+			var k1 := _fig({"who": "resident", "role": "old_lady"}, Vector3(-0.7, 0, -4.0), face)
+			_freeze(k1, _cat_setup.bind("kind", "stand"))
+			var x1 := _fig({"who": "resident", "role": "old_lady"}, Vector3(0.7, 0, -4.0), face)
+			_freeze(x1, _cat_setup.bind("cross", "stand"))
+			var c1 := _fig({"who": "cat", "coat": 0}, Vector3(-1.5, 0, -3.8), face + 1.3)
+			_freeze(c1, _cat_setup.bind("friendly", "stand"))
+			var c2 := _fig({"who": "cat", "coat": 0}, Vector3(1.5, 0, -3.8), face - 1.3)
+			_freeze(c2, _cat_setup.bind("cross", "stand"), "", 0.0, 100)
+			_chase()
+		"kind_cross_g":
 			# frozen at the heart of each gesture: she laughs, he tuts; one cat friendly, one cross
 			_dog(Vector3.ZERO, 0.0)
 			var k := _fig({"who": "resident", "role": "old_lady"}, Vector3(-0.8, 0, -4.0), face)
