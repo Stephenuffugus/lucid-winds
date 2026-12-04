@@ -600,7 +600,7 @@ func _build_shapes() -> void:
 	for rf in ruff:
 		var sp: Array = _surf(Vector3(0, 0.35, -0.155), Vector3(0.136, 0.155, 0.145), rf[0], rf[1])
 		var nrm: Vector3 = sp[1]
-		_tuft("root", sp[0] - nrm * 0.02, nrm * 0.55 + Vector3(0, -0.8, 0), rf[2], 0.036, C_WHITE, C_CREAM, Vector3(0, -0.15, 0.1), 0.55, 6, nrm)
+		_tuft("root", sp[0] - nrm * 0.02, nrm * 0.5 + Vector3(0, -0.85, 0), rf[2] * 1.1, 0.036, C_WHITE.lerp(C_BELLY, 0.45), C_WHITE_TIP, Vector3(0, -0.15, 0.1), 0.5, 6, nrm)
 	for sx in [-1.0, 1.0]:
 		_tuft("neck", Vector3(sx * 0.07, 0.03, 0.0), Vector3(sx * 0.8, 0.1, 0.7), 0.05, 0.026, C_COAT, C_TUFT, Vector3(0, -0.3, 0), 0.55, 5, Vector3(sx, 0.3, 0))
 	for i in 4:
