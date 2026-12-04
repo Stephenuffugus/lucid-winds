@@ -2,7 +2,7 @@
   "name": "@GAME_TITLE@",
   "short_name": "@GAME_TITLE@",
   "description": "A stray dog sneaks into a house and carries snacks home in its mouth. Nobody is ever hurt. In development.",
-  "id": "/satellites/biscuit-bandit/",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

@@ -1,0 +1,408 @@
+extends Node
+## The phone build's start scene (WORLD lane). It puts ONE place at a time into the tree as the
+## current scene, exactly as that place runs on its own, and stays alive beside it at the root
+## (like an autoload, with no change to project.godot). The page's drawer talks to it through
+## the bridge: "world" (what there is), "world_go" (change place). Each place keeps its own dog,
+## camera and controls; changing place removes the old one from the tree first, so two places
+## never share a physics frame.
+
+## "painted": may this place's dog wear the painted body? The garden may not: the sniff lane's
+## poses (nose low, the point, the dig) write onto the block dog's own bones every frame.
+const PLACES := [
+	{"id": "street", "name": "Street", "scene": "res://street/street.tscn", "painted": true},
+	# the town is NOT built under the loading screen: it streams its blocks in while the dog runs,
+	# and that is what the owner's phone is testing (the "worst" number on the pill)
+	{"id": "town", "name": "Town", "scene": "res://town/town.tscn", "painted": true, "prebuild": false},
+	# the STORY lane's corner: the old lady's cottage, the cat, the mission "Her lunch" (in the drawer once
+	# its scene is in the build: every place here is skipped while its scene is missing)
+	{"id": "corner", "name": "Her lunch", "scene": "res://story/corner.tscn", "painted": true},
+	{"id": "kitchen", "name": "Kitchen", "scene": "res://main.tscn", "painted": true},
+	{"id": "garden", "name": "Garden", "scene": "res://snout/garden.tscn", "painted": false},
+	{"id": "meet", "name": "Meet the dog", "scene": "res://hero/show.tscn", "painted": false},
+]
+## The painted dog (HERO lane): a body on the body contract, over a model that is not in git.
+const HERO_BODY := "res://hero/hero_body.gd"
+const HERO_MODEL := "res://hero/assets/dog_rigged.glb"
+
+var places: Array = []          # the PLACES whose scene is in this build
+var current := ""
+var place: Node = null
+var last_switch_ms := 0.0
+var switches: Array = []        # [id, ms, built] for every change, the first one included
+var builds := {}                # id -> ms its first build took
+var _packed := {}
+var _built := {}            # id -> the place, kept out of the tree while another is in view
+var dog_look := "blocks"        # "blocks" (the dog lane's shapes) or "painted" (the hero lane's model)
+var _bodies := {}               # dog instance id -> {"blocks": body, "painted": body}, kept out of the tree when not worn
+var warm := true                # draw the town's materials once, hidden, under the loading screen
+var warm_ms := -1.0             # how long that one frame of warm-up took to set up
+var town_t := 0.0               # game seconds spent in the town (the town keeps no clock of its own)
+var light: Node = null          # the four lights (world_light.gd): a look proof behind the drawer's Light pick
+
+func _ready() -> void:
+	name = "World"
+	for p in PLACES:
+		if ResourceLoader.exists(p["scene"]):
+			places.append(p)
+	Bridge.handle("world", func(_a): return info())
+	Bridge.handle("world_go", func(a): return go(str(a)))
+	Bridge.handle("world_set", func(a): return choose(a))
+	light = preload("res://world/world_light.gd").new()
+	add_child(light)
+	Bridge.handle("light", func(_a): return light.info())
+	# measuring the lights: real omni lamps instead of the painted pools, the dog's own light off
+	Bridge.handle("light_opts", func(a):
+		var d: Dictionary = a if a is Dictionary else {}
+		if d.has("real"):
+			light.set("real_lamps", bool(d["real"]))
+		if d.has("dog"):
+			light.set("dog_light_on", bool(d["dog"]))
+		if d.has("energy"):
+			light.set("real_energy", float(d["energy"]))
+		if d.has("range"):
+			light.set("real_range", float(d["range"]))
+		return light.pick(str(light.get("which"))))
+	# pictures only: hold the place's follow camera at a dog-relative spot (null lets go)
+	Bridge.handle("cam_shot", func(a):
+		var c = place.get("cam") if place != null else null
+		if c == null or not ("shot" in c):
+			return {"error": "no follow camera"}
+		c.set("shot", a if a is Dictionary else null)
+		return {"ok": true})
+	var start: String = places[0]["id"] if places.size() > 0 else ""
+	var prebuild := true
+	if OS.has_feature("web"):
+		var q := str(JavaScriptBridge.eval("location.search", true))
+		var m := RegEx.create_from_string("place=([a-z]+)").search(q)
+		if m and _find(m.get_string(1)).size() > 0:
+			start = m.get_string(1)
+		prebuild = q.find("prebuild=0") < 0
+		warm = q.find("warm=0") < 0
+	else:
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--place="):
+				start = a.substr(8)
+			elif a.begins_with("--dog="):     # headless: wear this body from the start
+				_choose_later.call_deferred(a.substr(6))
+			elif a == "--no-prebuild":
+				prebuild = false
+			elif a == "--no-warm":
+				warm = false
+			elif a.begins_with("--tour="):    # headless measure: change place every second
+				_tour.call_deferred(a.substr(7).split(","))
+	if start != "":
+		_start.call_deferred(start, prebuild)
+
+## Build every place once, before the first frame (under the page's "Starting the game"), each
+## put in and taken straight out of the tree in the same moment, so no two places ever share a
+## physics step. Then every change of place is a swap that takes a few milliseconds.
+func _start(start: String, all: bool) -> void:
+	if all:
+		for p in places:
+			if p["id"] == start or not bool(p.get("prebuild", true)):
+				continue
+			var t0 := Time.get_ticks_usec()
+			var node: Node = (load(p["scene"]) as PackedScene).instantiate()
+			get_tree().root.add_child(node)
+			get_tree().root.remove_child(node)
+			_built[p["id"]] = node
+			builds[p["id"]] = snappedf((Time.get_ticks_usec() - t0) / 1000.0, 0.1)
+	_switch(start)
+	builds[start] = snappedf(last_switch_ms, 0.1)
+	if warm and not _find("town").is_empty():
+		_warm_up()
+
+## The cheap cure tried for the town's once-a-page stall: the first frame (still under the loading
+## screen) also draws one tiny thing, far smaller than a pixel, just in front of the lens, with every
+## material and mesh kind the town uses, so their shaders are made before the town is ever entered.
+## The town has four: the shared vertex-colour material on an indexed mesh that casts a shadow (blocks,
+## bins), the same on a plain triangle list with no shadow (shells, the skyline), the sky dome's
+## (unshaded, inside out, no fog) and the dog's round shadow (see-through, unshaded).
+func _warm_up() -> void:
+	var t0 := Time.get_ticks_usec()
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var holder := Node3D.new()
+	holder.name = "WarmUp"
+	cam.add_child(holder)
+	holder.position = Vector3(0, 0, -0.5)
+	holder.scale = Vector3.ONE * 0.001
+	var tri := PackedVector3Array([Vector3(-1, -1, 0), Vector3(1, -1, 0), Vector3(0, 1, 0), Vector3(0, 0, -1)])
+	var nrm := PackedVector3Array([Vector3(0, 0, 1), Vector3(0, 0, 1), Vector3(0, 0, 1), Vector3(0, 0, 1)])
+	var col := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+	var kinds := [
+		[PackedInt32Array([0, 1, 2, 0, 2, 3]), StreetGeo.shared_mat(), true],
+		[null, StreetGeo.shared_mat(), false],
+	]
+	var dm := StandardMaterial3D.new()
+	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dm.vertex_color_use_as_albedo = true
+	dm.cull_mode = BaseMaterial3D.CULL_FRONT
+	dm.disable_fog = true
+	dm.disable_receive_shadows = true
+	kinds.append([null, dm, false])
+	var bm := StandardMaterial3D.new()
+	bm.albedo_color = Color(0.05, 0.05, 0.08, 0.38)
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	kinds.append([null, bm, false])
+	if light != null:
+		for lm in light.warm_mats():
+			kinds.append([null, lm, false])
+	for k in kinds:
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = tri if k[0] != null else tri.slice(0, 3)
+		arr[Mesh.ARRAY_NORMAL] = nrm if k[0] != null else nrm.slice(0, 3)
+		arr[Mesh.ARRAY_COLOR] = col if k[0] != null else col.slice(0, 3)
+		if k[0] != null:
+			arr[Mesh.ARRAY_INDEX] = k[0]
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mi := MeshInstance3D.new()
+		mi.mesh = am
+		mi.material_override = k[1]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if k[2] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.extra_cull_margin = 1.0
+		holder.add_child(mi)
+	_warm_shapes()
+	warm_ms = (Time.get_ticks_usec() - t0) / 1000.0
+	# drawn in this frame and the next (process_frame comes before each draw; frame_post_draw never
+	# comes in a headless run), then gone
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	holder.queue_free()
+	print("world: warm-up drawn (%.1f ms to set up)" % warm_ms)
+
+## The stall itself (found 4 Dec, 13:35): the street's shape baker keeps each round shape it has used
+## (a cylinder of a given taper, a sphere) in a cache, and the FIRST use of each one asks the renderer
+## for the shape's points back (PrimitiveMesh.get_mesh_arrays), which makes the page wait until the
+## GPU has finished everything before it. Drawn in software here that is a whole frame, 1 to 2.5 s;
+## on a phone it is one GPU frame. The town uses 15 shapes the street does not (tapered trunks, posts,
+## the bandstand). So under the loading screen every block's pieces are run once into a holder that is
+## never put in the scene (no colliders, nothing drawn, thrown away): only the shape cache is kept.
+var shapes_ms := -1.0
+var shapes_new := 0
+func _warm_shapes() -> void:
+	var t0 := Time.get_ticks_usec()
+	var geo_s = load("res://street/geo.gd")
+	var before: int = (geo_s.get("_prims") as Dictionary).size() if geo_s and geo_s.get("_prims") != null else 0
+	var TD = load("res://town/town_data.gd")
+	var TG = load("res://town/town_geo.gd")
+	var TK = load("res://town/town_kinds.gd")
+	if TD == null or TG == null or TK == null:
+		return
+	var n := 5
+	var sd := 4122
+	if OS.has_feature("web"):
+		var q := str(JavaScriptBridge.eval("location.search", true))
+		var mn := RegEx.create_from_string("[?&]n=([0-9]+)").search(q)
+		var ms := RegEx.create_from_string("[?&]seed=([0-9]+)").search(q)
+		if mn: n = int(mn.get_string(1))
+		if ms: sd = int(ms.get_string(1))
+	# the shapes of the town's ground, edges and landmarks (built in the frame the town is entered),
+	# as the town asked for them on 4 Dec; a shape it no longer uses costs one tiny wait here, nothing else
+	var g0 = TG.new(Node3D.new())
+	for key in ["cyl|0.120|8", "cyl|0.940|12", "cyl|0.936|12", "cyl|0.932|12", "cyl|0.927|12", "cyl|0.921|12",
+			"cyl|0.914|12", "cyl|0.111|10", "cyl|1.000|16", "cyl|0.042|8"]:
+		g0._prim(key)
+	g0.parent.free()
+	var data = TD.new(n, sd)
+	for j in n:
+		for i in n:
+			for lod in [0, 1, 2]:
+				var root := Node3D.new()
+				var g = TG.new(root)
+				if lod != 0:
+					g.one_group = "shell" if lod == 1 else "far"
+				var rng := RandomNumberGenerator.new()
+				rng.seed = data.block_seed(i, j)
+				var ps: Array = TK.pieces(data.kind(i, j), lod, g, rng)
+				g.solid_ok = false
+				for pc in ps:
+					(pc as Callable).call()
+				g.chunks.clear()
+				root.free()
+	shapes_new = ((geo_s.get("_prims") as Dictionary).size() if geo_s.get("_prims") != null else 0) - before
+	shapes_ms = (Time.get_ticks_usec() - t0) / 1000.0
+	print("world: town shapes warmed, %d new, %.1f ms" % [shapes_new, shapes_ms])
+
+## The town keeps no game clock and answers no "state"; the drawer's tests and the pill need both.
+func _physics_process(dt: float) -> void:
+	if current == "town":
+		town_t += dt
+
+func _town_bridge(node: Node) -> void:
+	# pictures only: the town's build budget a frame, in microseconds (normal 3000)
+	Bridge.handle("town_budget", func(a):
+		var st: Node = node.get("stream")
+		if st == null:
+			return {"error": "no stream"}
+		st.set("budget_us", int(a))
+		return {"ok": true, "budget_us": st.get("budget_us")})
+	# put the dog down at x, z facing yaw and let it go (the town's own "view" holds it for a picture)
+	Bridge.handle("town_at", func(a):
+		var v: Array = a if a is Array else [0, 0, 0]
+		var r = node.call("view", "at:%f:%f:%f" % [float(v[0]), float(v[1]), float(v[2])])
+		node.set("hold", false)
+		node.set("view_name", "")
+		return r)
+	Bridge.handle("state", func(_a):
+		var d: Node = node.get("dog")
+		var ui: Node = node.get("ui")
+		var cam: Node = node.get("cam")
+		var td = node.get("data")
+		var w0: Vector3 = td.run_path(2.0)[0] if td else Vector3.ZERO
+		return {"t": snappedf(town_t, 0.01), "dog": d.snapshot() if d and d.has_method("snapshot") else {},
+			"ui": ui.snapshot() if ui and ui.has_method("snapshot") else {},
+			"cam": cam.snapshot() if cam and cam.has_method("snapshot") else {}, "corner": [w0.x, w0.z], "place": "town"})
+
+func info() -> Dictionary:
+	return {"places": places.map(func(p): return {"id": p["id"], "name": p["name"]}),
+		"current": current, "switch_ms": snappedf(last_switch_ms, 0.1), "switches": switches, "builds": builds,
+		"choices": choices(), "warm": warm, "warm_ms": snappedf(warm_ms, 0.1),
+		"notes": ["The light changes outdoors: the Street, the Town, Her lunch."] if light != null else [],
+		"shapes_ms": snappedf(shapes_ms, 0.1), "shapes_new": shapes_new}
+
+## Other choices the drawer shows: [{id, name, current, options: [{id, name}]}].
+func choices() -> Array:
+	var out := []
+	if light != null:
+		out.append(light.choice())
+	if has_painted():
+		out.append({"id": "dog", "name": "Dog", "current": dog_look,
+			"options": [{"id": "blocks", "name": "Blocks"}, {"id": "painted", "name": "Painted"}]})
+	return out
+
+func has_painted() -> bool:
+	return ResourceLoader.exists(HERO_BODY) and ResourceLoader.exists(HERO_MODEL)
+
+func choose(a) -> Dictionary:
+	var d: Dictionary = a if a is Dictionary else {}
+	if str(d.get("key", "")) == "light" and light != null:
+		return light.pick(str(d.get("value", "")))
+	if str(d.get("key", "")) == "dog" and has_painted():
+		var want := str(d.get("value", ""))
+		if want != "blocks" and want != "painted":
+			return {"error": "no dog " + want}
+		dog_look = want
+		var t0 := Time.get_ticks_usec()
+		for id in _built:
+			_dress(id, _built[id])
+		if get_tree().current_scene != _built.get(current):
+			_dress(current, get_tree().current_scene)    # the place in view was reloaded by its own restart
+		if light != null:
+			light.call("_tag_dogs")
+		return {"ok": true, "dog": dog_look, "ms": snappedf((Time.get_ticks_usec() - t0) / 1000.0, 0.1)}
+	return {"error": "no such choice"}
+
+## Put the chosen body on every dog in a place, as the body contract says (from outside, no edit to
+## the dog). The body taken off is kept, not freed, so changing back costs nothing and keeps what the
+## place did to it (the street's thinner shadows).
+func _dress(id: String, node) -> void:
+	if not is_instance_valid(node):
+		return
+	var want := dog_look if bool(_find(id).get("painted", false)) else "blocks"
+	for n in node.find_children("*", "CharacterBody3D", true, false):
+		if not (n is Dog):
+			continue
+		var cur: Node3D = n.get("body")
+		if cur == null:
+			continue
+		var key: int = n.get_instance_id()
+		if not _bodies.has(key):
+			_bodies[key] = {"blocks": cur}
+		var have: Dictionary = _bodies[key]
+		if not have.has(want):
+			have[want] = (load(HERO_BODY) as GDScript).new()
+		var nb: Node3D = have[want]
+		if nb == cur:
+			continue
+		n.remove_child(cur)
+		nb.name = "Body"
+		n.add_child(nb)
+		nb.transform = cur.transform
+		n.set("body", nb)
+
+func go(id: String) -> Dictionary:
+	if _find(id).is_empty():
+		return {"error": "no place " + id}
+	if id != current:
+		_switch.call_deferred(id)
+	return {"ok": true, "going": id}
+
+func _tour(ids: PackedStringArray) -> void:
+	for id in ids:
+		await get_tree().create_timer(1.0).timeout
+		var t0 := Time.get_ticks_usec()
+		_switch(id)
+		await get_tree().process_frame
+		print("world: %s first frame after %.1f ms" % [id, (Time.get_ticks_usec() - t0) / 1000.0])
+
+func _choose_later(v: String) -> void:
+	await get_tree().process_frame
+	print("world: dog ", choose({"key": "dog", "value": v}))
+
+func _find(id: String) -> Dictionary:
+	for p in places:
+		if p["id"] == id:
+			return p
+	return {}
+
+func _switch(id: String) -> void:
+	var p := _find(id)
+	if p.is_empty():
+		return
+	var t0 := Time.get_ticks_usec()
+	var tree := get_tree()
+	var root := tree.root
+	var old := tree.current_scene
+	if old != null and old != self:
+		root.remove_child(old)       # out of the tree now: its bodies leave the physics space at once
+		_built[current] = old         # kept, not freed: coming back takes no time and finds it as it was
+	var t1 := t0
+	var node: Node = _built.get(id)
+	var fresh := node == null or not is_instance_valid(node)
+	if fresh:
+		if not _packed.has(id):
+			_packed[id] = load(p["scene"])
+		t1 = Time.get_ticks_usec()
+		node = (_packed[id] as PackedScene).instantiate()
+		_built[id] = node
+	root.add_child(node)
+	tree.current_scene = node
+	place = node
+	current = id
+	if dog_look != "blocks":
+		_dress(id, node)
+	if id == "town":
+		_town_bridge(node)
+	if light != null:
+		light.show(id, node)
+	if not fresh:
+		# the bridge answers for the place in view again (each place registers in _bridge)
+		if node.has_method("_bridge") and node.get_method_argument_count("_bridge") == 0:
+			node.call("_bridge")
+		var cams := node.find_children("*", "Camera3D", true, false)
+		for c in cams:
+			if (c as Camera3D).current:
+				(c as Camera3D).make_current()
+				break
+	last_switch_ms = (Time.get_ticks_usec() - t0) / 1000.0
+	switches.append([id, snappedf(last_switch_ms, 0.1), fresh])
+	print("world: %s in %.1f ms (%s, load %.1f ms), camera %s" % [id, last_switch_ms, "built" if fresh else "kept",
+		(t1 - t0) / 1000.0, str(get_viewport().get_camera_3d().get_path()) if get_viewport().get_camera_3d() else "none"])
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.bbPlace = '%s'; if (window.bbOnPlace) window.bbOnPlace('%s');" % [id, id], true)
+
+func _exit_tree() -> void:
+	for k in _built:
+		var n = _built[k]
+		if is_instance_valid(n) and n.get_parent() == null:
+			n.queue_free()
+	for k in _bodies:
+		for b in _bodies[k].values():
+			if is_instance_valid(b) and b.get_parent() == null:
+				b.queue_free()

@@ -1,0 +1,459 @@
+# NOTES-world.md: the WORLD lane (the merge and the phone build), 4 Dec 2026
+
+## Asked of the DOG lane (evening, from the director's step 6 look)
+1. **The varnish.** The body of shapes' material has `rim = 0.12`, `rim_tint = 0.5` at roughness 0.9: when
+   the camera looks INTO the sun (the town's shops and homes shots of step 6) the rim lights her whole
+   silhouette and she reads glossy, like a varnished wooden toy, while her face is in the dark. The world
+   lane now gives her a light of her own (`game/world/world_light.gd`, `DogLight`: no shadow, no shine,
+   reaches only render layer 19, which the world puts on every dog mesh) that comes up as the camera
+   turns toward the sun, so her front is lit in every place. The shine itself is yours: a smaller rim
+   (0.04 to 0.06) would stop the varnish at the source. Please keep layer 19 free.
+
+## Asked of the TOWN lane (evening)
+1. **The haze.** The town's fog `fog_light_color` (0.78, 0.84, 0.9) bleaches the far houses toward white
+   (STEP6-LOOK 2). The world lane sets it, from outside and only while the Town is in view, to
+   (0.6, 0.71, 0.86) with the sky dome's horizon at (0.72, 0.81, 0.91): far things go toward the sky's
+   blue and keep their colour. The fix belongs in `town_main.gd _env()`; until then it rides in the world.
+2. **Lamps.** The town has no street lamps. At Night the world lane stands its own (a post at every block
+   corner and mid-side, a pool of light under each): stand-ins for the look proof. Real lamps in the blocks
+   (posts with a lamp-coloured pane, `C_LAMP`) would glow by themselves at night (see "The four lights").
+3. Keep window glass `C_GLASS` (0.26, 0.36, 0.48) and lamp panes `C_LAMP` (1.0, 0.93, 0.66): the night
+   shader lights exactly those vertex colours. A new glass colour stays dark at night.
+4. **The town builds slower round a sprinting dog than at step 6** (my `world-town-rules.mjs run`, natively,
+   the 5 by 5 sprint corner to corner at the normal 3 ms budget, the box at load 7.5, 20:14 UTC):
+   step 6 town: her block whole at frame 5, the 3 by 3 at 17, 4 frames standing in a block not yet whole;
+   the evening town (73e03d4d1), sectioned: 9, 19, 12; open (`sections=0`): 9, 23, 8. The limits I set at
+   step 5 are 6, 15, 5, so the case fails at step 7 (said in the release line). On a phone that is a block
+   seen popping in at a sprint. Your own suite passes (27/27); please look at what in the evening blocks
+   costs the stream (the critters? the fine details? the line's 40 m meshes?).
+5. The market at night has no lamp in sight (the world lane's stand-in lamps stand at block corners): a
+   lamp or a string of lights over the stalls is what the square wants. The named view "market" still
+   faces the blank beige door with the clock tower out of frame (STEP6-LOOK 3).
+
+## Asked of the STORY lane (evening)
+1. The night's lamp pool in the corner is placed at your lamp's head (-3.5, 4.0, 3.75) by number; if the
+   lamp moves, say so. Your windows use the street's `C_GLASS`, so they glow at night.
+
+## Shared changes (made by this lane)
+- `game/web_shell/shell.html` (the page shell, owned by this lane): `noindex`; a loading line in
+  megabytes; "best on its side" hint when upright; the service worker registered after the game starts.
+- `web/privacy.html`: `noindex`, "In development", what the browser keeps (the game's files), an
+  "Open source" section; the release fills the engine's licences in at `<!--@LICENCES@-->`.
+- `web/manifest.webmanifest`: `"id": "./"` (was the old folder name).
+- New: `tools/release-web.sh`, `test/world-serve.py`, `test/world-load.mjs`.
+- Step 5 (afternoon): `game/street/street_ui.gd` `_draw_goals`, the paw prints moved from the top
+  middle to the top right, left of any button in the top band (one block; `game/street/` is the TOWN
+  lane's this afternoon, so a step 6 conflict there is mine to take). New: `test/world-town.mjs`,
+  `test/world-town-rules.mjs`. The page shell's drawer rewritten (this lane's file).
+
+## Step 5 (released 14:07 UTC, `biscuit-web-dec04` 8a2d2f287, from biscuit-world-dec04 b217f75f0)
+- Merged `biscuit-town-dec04` 794761c7e (only new files: `game/town/`, two tests, NOTES-town). Clean.
+- **Town** is a place in the drawer (Street, Town, Kitchen, Garden, Meet the dog; still opens in the
+  Street). It is the only place NOT built under the loading screen (`"prebuild": false` in PLACES):
+  choosing it builds the town's base (ground, roads, edges, tower) in that one frame, then the blocks
+  stream round the dog as it runs, as on its own. Headless entry 0.4 to 0.6 s; browser here 1.5 to 2.8 s.
+  The town keeps no clock and answers no `state`, so `world_main.gd` answers `state` for it (town
+  seconds, dog, controls, camera, the route's corner) and `town_at` (put the dog down and let go).
+  Both dogs run in it: headless tours into the town with Blocks and with Painted, no script errors.
+  **The painted dog in the town was not run in the browser** (not shot, no numbers).
+- **The stall, found:** it was NOT a material being compiled. The street's shape baker (`StreetGeo._prim`,
+  a static cache) asks the renderer for a shape's points back (`PrimitiveMesh.get_mesh_arrays()`) the
+  first time each shape is used, and reading back from the GPU makes the page wait until the GPU has
+  finished all it was given: in software that is a whole frame (1 to 2.5 s); on a phone, one GPU frame.
+  The street fills 30 shapes at start; the town needs 15 more (tapered trunks, posts, the bandstand;
+  10 in its base, 5 in the park's and others' blocks). **The warm-up** (`_warm_up` + `_warm_shapes`,
+  first frame, under the loading screen): one sub-pixel triangle with each of the town's four material
+  kinds in front of the lens for three frames, and a dry run of every block's pieces at every level into
+  a holder never put in the scene (no colliders), so only the shape cache stays; plus the base's 10
+  shapes by name. Cost 102 to 154 ms in the browser here (132 ms headless). `?warm=0` turns it off.
+- **The two numbers** (browser, software drawing, 40 s in the town from entry, `world-town.mjs stall`):
+  warm-up OFF: longest single build step **1,920 ms** (park shell pieces: 959 and 1,919 ms), entry
+  1,912 ms, blocks done in 31 s. Warm-up ON: longest build step **3 ms**, no step over 30 ms, entry
+  1,496 ms, blocks done in 18.5 s. The worst frame stays about 3.9 s in both: that is the entry frame
+  (software drawing here is about 1 frame a second, so frame times say nothing else).
+- **The hitch meter:** in the town the numbers line reads `1 fps · worst 967 ms · 42 draw calls · 20.8k
+  triangles`. "worst" is the longest gap between two drawn frames in the last ten seconds, timed by the
+  page (requestAnimationFrame), cleared when the page is hidden. The entry frame counts for ten seconds.
+- **Drawer:** a strip `20vw` wide (169 px at 844), two columns (one when upright), eight buttons of
+  48 px: five places, Blocks dog / Painted dog, Numbers on/off. A pick closes it, so does a touch outside
+  it; the pill hides while it is open. At 844 x 390 it ends at y 206, the stick's top is at 208.
+- **Paw prints** top right (at 844 x 390 x 485 to 738, left of Sit), off the middle of the picture.
+- Rules on the merged tree: room 29/29, hero 30/30, street 15/15, sniff 11/11, town 15/15
+  (`test/world-town-rules.mjs`: the 5 by 5 sprint run, the roof climb, the world scene into the town
+  three times with each dog).
+- Browser by real touch (`world-town.mjs look` then `run`): the drawer opens by touch, Town by touch, the
+  drawer closed on the pick; second one in the town 61 draw calls / 31,854 triangles (51 / 25,570 on the
+  next run); a thumb with Run on along the north road **55.4 m** (my time guard stopped it short of 60;
+  the page here draws about 1 frame a second), at most 71 draw calls / 38,922 triangles on the way, no
+  build step over 15 ms, no console errors.
+- What is wrong in the pictures (sheet `sheets/world-step5.png`): the run ended on the verge against
+  the north hedge, a flat green wall filling two thirds of the frame (the hedge reads as a slab; and my
+  steering let the dog drift onto the verge); the dog is a fifth of the height in the town too; the
+  first view is mostly empty grey road under a pale sky; the paw prints' dark box sits over the trees.
+
+## The phone build (release branch `biscuit-web-dec04`, folder `satellites/dog-dev/`)
+`tools/release-web.sh` builds the export (`tools/build-web.sh`), lays out the served files, commits
+exactly that folder on `biscuit-web-dec04` (worktree `/tmp/lw-biscuit-web`, only that folder checked
+out) and runs the site's wrapper with `DRY=1` against a pin in `$BB_SCRATCH/pins/`. It never pushes
+and never runs the wrapper without `DRY=1`. `--stage` builds and lays out only.
+
+Served files: `index.html`, `sw.js`, `index.pck` (change with the game); `index.wasm`, `index.js`,
+`index.audio.worklet.js`, `index.audio.position.worklet.js` (the engine: byte for byte the same in
+every build); `privacy.html`, `manifest.webmanifest`, `icon.svg`. `index.png` (the engine's boot
+splash) is not used by our page and is left out.
+
+### Addresses blanked in the engine's script (the wrapper refuses any absolute address)
+The scheme `https://` is dropped (the words stay) from exactly three addresses, each inside a
+comment, so nothing can ever ask for them; any other address in a later engine stops the release:
+- `index.js`: `https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises`, in the
+  engine's doc comment for its start-up API.
+- `index.audio.worklet.js`, `index.audio.position.worklet.js`: `https://godotengine.org`, in the
+  licence header comment ("This file is part of GODOT ENGINE"). The copyright and permission
+  notice in the same header are kept whole.
+
+### Wrong types from the host
+Served locally by `test/world-serve.py` with `.wasm` as `text/plain` and `.pck` as
+`application/octet-stream`: the game loads (first frame 17.0 s with the network slowed to about
+40 Mbit/s, no console errors). The engine itself re-wraps the `.wasm` as `application/wasm`
+before compiling (`index.js`, "new Response(... 'content-type', 'application/wasm')"), and reads
+the `.pck` as bytes, so no type from the host matters. A patch of my own for this was written,
+proved unnecessary by a probe, and removed.
+
+### Service worker
+Two caches: `dog-dev-engine-<engine version>-<engine bytes hash>` (cache first, kept across
+updates) and `dog-dev-<game version>-<build hash>` (`SHELL_VERSION`; page, data, privacy,
+manifest, icon; network first so a new build shows at once, the copy when offline). Registered
+only after the game has started, so a first visit never downloads the engine twice. Proved: a
+reload took the engine and the data from the service worker; first frame 3.0 s instead of 17.
+
+### Licences
+`release-web.sh` asks the engine itself (`Engine.get_license_text()`, `get_copyright_info()`,
+`get_license_info()`, headless) and puts the texts at the end of `privacy.html`, linked from its
+"Open source" section. They live there, not in a file of their own, because privacy.html is the
+one served page the wrapper lets hold plain text addresses, and the licence texts hold some.
+
+## Places in one build (game/world/)
+`world/world.tscn` is the phone build's start scene (`release-web.sh` exports with
+`BB_SCENE=res://world/world.tscn`; the project's main scene is unchanged). `world_main.gd` builds
+every place once before the first frame (each put into the tree and taken out in the same moment,
+so no two places ever share a physics step), then puts the start place in as the current scene and
+stays beside it at the root. Changing place takes the old one out of the tree (kept, not freed),
+puts the other in, makes its camera current and calls its `_bridge()` so the bridge answers for the
+place in view. Start place: the first of Street, Kitchen, Garden in the build; `?place=garden` on
+the page picks another. Bridge: `world` (places, current, build and change times), `world_go`.
+
+Measured (browser, software drawing, loaded box): building Kitchen 0.5 to 0.8 s and Garden 1.1
+to 2.2 s at start (under "Starting the game"); every change after that 4 to 12 ms. Headless: 1 to
+3 ms. The first build of a place on its own took up to 1.9 s here, so building at start is what
+keeps a change under a second.
+
+## The drawer and the numbers (page shell)
+A touch on "In development" (a 48 px button) opens a small panel: Places (one button each, the
+current one lit), any choices the game lists (`choices` in `world`), Numbers on/off, Close. The
+numbers sit under the line, on by default: frames a second, draw calls and triangles this frame,
+from `Bridge.perf()` (the engine's own counters), read twice a second.
+
+## Proof (real touch, 844 x 390, build of 08:12 with Kitchen + Garden)
+`test/world-play.mjs`: second one in the start place, a thumb from second 2.5 moved the dog 2.16 m
+by second ten, the drawer opened by touch, Garden entered by touch in 11.7 ms and the thumb moved
+that dog 4.15 m, Sniff held by touch (the view went into the eyes), back to the Kitchen in 4.3 ms
+with the dog where it was left, no console errors. ALL PASSED.
+`test/play.mjs sausages 844x390 10` with `BB_URL='http://127.0.0.1:8959/?place=kitchen&x='` (the
+ROOM lane's own route, inside the world build): the sausages carried home by touch, game 22.5 s,
+no "Hey".
+
+## Merges
+- SNIFF (`biscuit-sniff-dec04` 2e4c640b4) at 08:03, after its report: clean.
+- STREET (`biscuit-street-dec04` 6504d7b8f) at 08:57, after its report (08:48): two one-line
+  conflicts in shared files, `test/harness.mjs` (took the street's `BB_PORT` line) and
+  `tools/build-web.sh` (a comment). Rule tests after it: room 22/22, street 15/15, sniff 11/11.
+- Step 3 plan (09:45): `biscuit-dec04` (the dog) and `biscuit-hero-dec04` (the painted dog); the
+  page shell conflicts are taken from this lane (the dog lane's change there was a darker pill
+  behind "In development": kept, same numbers). A trial merge of the dog lane at 09:16 passed room
+  29/29 and sniff 11/11 but the street's `ball` case failed: the new dog scrabbles before a sprint
+  from a stand, so the case's 40-frame sprint (0.67 s) never reaches the ball (kicked 0.02 m).
+  With 90 frames it kicks it 7.84 m. The fix is that one number in the test, a merge fix, said here.
+
+## Step 3 (released 10:00 UTC, `biscuit-web-dec04` 020ea2f02)
+- Merged `biscuit-dec04` and `biscuit-hero-dec04` at 09:36 and again at the 09:45 cut (dog
+  cd1c6da72, hero 2f28be8c1; the cut added notes and test files only, no game code). Conflicts:
+  the page shell (taken from this lane, the dog lane's darker pill kept), `test/harness.mjs` (the
+  `BB_PORT` line). Merge fix: the street's `ball` case sprints 90 frames, not 40 (the new scrabble).
+- Rule tests on the merged tree: room 29/29, hero 30/30, street 15/15, sniff 11/11.
+- Drawer: Places Street, Kitchen, Garden, Meet the dog; Dog: Blocks / Painted.
+- Files (release 020ea2f02): index.wasm 39,514,754 (gzip 10,054,758), index.js 279,807 (68,465),
+  audio worklets 7,290 and 2,965, index.pck 1,366,868 (1,335,330), index.html, sw.js 3,110,
+  privacy.html 101,005 (30,255), manifest 554, icon 446. First visit 11.5 MB if the host packs,
+  41.2 MB if not; an update (page, sw.js, data) 1.34 MB.
+- Browser by real touch on this game content: second one in the street (87 draw calls, 42,922
+  triangles), second ten moved 4.63 m, drawer opened (part `tour`). Part `places` (10:02, ALL
+  PASSED): Kitchen by touch in 2.3 ms (179 / 44,630), thumb moved the dog 1.34 m; Garden in 6.6 ms
+  (94 / 24,426), moved 3.68 m; Sniff held by touch (76 / 21,194); back to the street in 1.9 ms with
+  the dog where it was left; no script errors. Part `dog` (Painted by touch, the painted dog moved
+  3.68 m in the street, Meet the dog by touch in 7.6 ms) passed on a trial merge at 09:34.
+  On the final build the `dog` part was NOT run: it queued 7 minutes for the browser lock and gave
+  up at 10:12. Headless on the final tree, the painted dog worn through Street, Kitchen, Meet the
+  dog and Garden: no script errors (`check.sh 420 res://world/world.tscn -- --dog=painted --tour=...`).
+- Sheet: `/home/codespace/lw-drafts/drops-dec04/biscuit/sheets/world-phone-build.png`.
+- Release 020ea2f02 was built from biscuit-world-dec04 2687c1ab9 (the commits after it are notes).
+
+## Start here (a fresh builder)
+```
+S=satellites/biscuit-bandit; export BB_SCRATCH=/tmp/biscuit-scratch-world BISCUIT_SCRATCH=/tmp/biscuit-scratch-world
+$S/tools/release-web.sh --stage            # build + lay out satellites/dog-dev in scratch (no commit)
+$S/tools/release-web.sh                    # the same, commit on biscuit-web-dec04, wrapper DRY=1 proof
+python3 -I $S/test/world-serve.py 8959 $BB_SCRATCH/release/dog-dev &   # OUTSIDE the lock, pid saved
+BB_URL=http://127.0.0.1:8959/ flock /tmp/batch-browser.lock timeout 220 node $S/test/world-play.mjs '' tour   # then places, dog
+BB_URL=http://127.0.0.1:8959/ flock /tmp/batch-browser.lock timeout 220 node $S/test/world-load.mjs
+node $S/test/world-town-rules.mjs          # the town's rules, headless (after tools/check.sh 1 res://world/world.tscn)
+BB_URL=http://127.0.0.1:8959/ flock -w 600 /tmp/batch-browser.lock timeout 200 node $S/test/world-town.mjs look   # then: run; stall warm=0; stall
+BB_URL=http://127.0.0.1:8959/ flock -w 600 /tmp/batch-browser.lock timeout 200 node $S/test/world-step6.mjs street   # then: town (corners settle with town_budget)
+# evening, 4 Dec: the page here lives about two minutes and draws a light in about 50 s: two or three jobs a run
+BB_URL=http://127.0.0.1:8959/ flock -w 600 /tmp/batch-browser.lock timeout 200 node $S/test/world-light.mjs street:night,street:evening   # close:<l> backlane costs reallamps market:<l> shopsall
+BB_URL=http://127.0.0.1:8959/ flock -w 600 /tmp/batch-browser.lock timeout 200 node $S/test/world-step7.mjs street   # then: corner, town
+COLS=4 python3 $S/test/world-sheet.py out.png a.png "label" b.png "label" ...   # four across ("-" leaves a cell empty)
+```
+The suites on a merge, one after another (about five minutes): the script `suites.sh` in this lane's scratch runs
+`rules hero-rules street-rules snout-rules town-rules story-rules world-town-rules` after `tools/check.sh 1
+res://world/world.tscn`. The painted dog's model is not in git: copy `game/hero/assets/` into any second
+worktree before its hero suite, or every hero case fails for want of a body.
+
+## Step 2 proof (real touch, 844 x 390, release b3543b888)
+`test/world-play.mjs`: second one in the Street (112 draw calls, 46,202 triangles); a thumb from
+second 2.5 moved the dog 4.00 m by second ten; drawer by touch; Kitchen in 2.8 ms (249 / 51,886),
+the thumb moved that dog 1.96 m; Garden in 12.9 ms (144 / 30,986), moved 4.15 m; Sniff held by
+touch, into the eyes (126 / 27,754). Then the headless page closed itself (the box's known fault,
+also in the street lane's notes) before the last check (back to the street). Builds at start: street
+571 ms, kitchen 1,075 ms, garden 711 ms (browser, software drawing).
+
+## The host (read from the site's .htaccess on main, not changed)
+It packs (gzip) html, css, js, json, svg, manifest. NOT `.wasm` and NOT `.pck`: unless the host's
+own defaults pack them, the first visit is about 40 MB, not 10. One line each in that file
+(`AddType application/wasm .wasm` and `AddOutputFilterByType DEFLATE application/wasm
+application/octet-stream`) would make it about 10. That file is the whole site's: the owner's call.
+`.pck` has no cache rule (host default); the service worker asks every time, so an update is never
+mixed with old data. `sw.js` is `no-store` there: an update is seen at the next visit.
+
+## Between step 5 and step 6 (14:10 to 14:40)
+- **Meet the dog as it opens** (picture opened): at step 4's 1.1 m the face filled the top right corner
+  and the frame cut the ears and the top of the head off. My number: `show.gd` `dist` 1.1 to 1.5. Now
+  the whole dog stands in frame, the head about a third of the screen's height, the face (eyes to chin)
+  about a fifth; the ear tip nearly touches the top edge; the dog sits right of centre; the fur reads
+  shredded close up (HERO lane's model). 4 draw calls, 20,576 triangles. Not in a release yet (step 6).
+- **The garden through the dog's eyes** (opened): at step 4's grey (x1.15) the lawn, the fence and the
+  bed were all dark grey; only the flower heads read. My number: the grey x1.5 (`garden_world.gd`
+  shader and `garden_main.gd` `_apply_desat`). Now the lawn is a light grey-green floor, the fence a
+  mid-grey wall of planks, the flower heads pale discs on a dark bed: told apart. Still wrong: the house
+  wall at the back right stays near black, the cyan smell ribbon runs under the Sniff button. 76 draw
+  calls, 21,194 triangles. Sniff rules 11/11 after it.
+- **Painted dog in the town** (browser): second one 61 draw calls / 35,906 triangles, the thumb moved it
+  3.70 m with at most 64 / 40,616; no console errors. It wears its own shadow and the town's round one.
+  In the street the painted dog reaches 89 / 58,090 (close to the 60k line).
+- Painted chosen by touch from the new drawer, then Meet the dog by touch: passed (`world-play.mjs dog`).
+- The box ran at load 8 to 9.5 this hour: the headless page closed itself twice mid-run; a first frame
+  took 11 to 21 s.
+
+## Step 7 (released 20:52 UTC, `biscuit-web-dec04` 0f886d481, from biscuit-world-dec04 155692dc5)
+- At the 20:45 cut: merged `biscuit-dec04` 093de8d38 (the dog: a round ginger tail, feathered thighs,
+  shorter legs, one smooth body, the four verbs), `biscuit-town-dec04` eab8d0dff (two sections, two
+  funnels through the viaduct) and `biscuit-story-dec04` 860e71933 (the old lady's corner, "Her lunch").
+  One conflict, the paw prints (below), fixed by script. Nothing left out.
+- Rules on the merged tree: room 38/38, hero 38/39 (`paws_up`, the painted body), street 15/15, sniff
+  11/11, town 27/27, story 20/20, world-town 12/15 (the three `run` cases; asked of the TOWN lane, 4).
+- In the drawer: Street, Town, Her lunch, Kitchen, Garden, Meet the dog; Light (four); Dog (two); Numbers.
+- Sizes: data file 1,738,788 B; first visit 11.8 MB packed / 41.6 MB not; an update 1.70 MB. DRY green.
+- The deploy wrapper read main at 7858cff5c (step 5's deploy): step 6 is not on it as this box sees main; step 7 is an update.
+
+- Browser on the release (`test/world-step7.mjs street|corner|town`, 20:51 to 21:06, engine counters):
+  the Street at second one 49 / 49,517; "Her lunch" chosen by TOUCH from the drawer, entered in 7.5 ms,
+  47 / 32,704 (that run's two minutes ran out before its picture); Her lunch opened directly: second one
+  47 / 32,704, at Night 46 / 52,639; the Town at second one 26 / 31,137; the arches funnel's north mouth
+  21 / 39,261; the gap's mouth 33 / 38,201, at Night 27 / 33,263. "worst N ms" on the line in all three;
+  no console errors (the street's known deferred-shadow error when the game starts elsewhere is filtered,
+  it is not this step's). ALL PASSED in the corner and town parts.
+- Sheet `sheets/world-step7.png` (146 KB), opened. What is wrong:
+  - the Street at second one: she is NOT seen from behind; she has turned three-quarters to the lens;
+  - Her lunch at second one (the story lane's opening look through her window): her room is washed out,
+    cream on white, she is a pale grey figure, and the dog is not in the frame. Second one there is
+    readable but not inviting;
+  - Her lunch at Night: the lit windows across the road and the cat on its wall read well, but the dog
+    sits bottom right under the Run and Grab buttons;
+  - the Town at second one is dull: an empty pale road, a flat green verge, a white sky (said plainly,
+    as STEP6-LOOK 3 asked); the viaduct is far off;
+  - the arches funnel's mouth reads as a dark door in a brick wall more than a way through;
+  - the gap at Night: the dog is warm and clear in a blue lane, but the gap itself is not in the frame.
+
+### Before the take
+- Trial merges at 18:55 and 20:05 (not committed): no conflict at 18:55; at 20:05 ONE, in
+  `game/street/street_ui.gd _draw_goals`: the TOWN lane took the dark bar away from behind the paw prints
+  (a soft shadow under each paw) and put them back at the top middle; the WORLD lane had moved them top
+  right at step 5 (clear of people's heads, left of Sit). Merge fix: my place, their look
+  (`/tmp/biscuit-scratch-world/resolve-street-ui.py`, applied by the take script).
+- Trial suites (20:05 heads dog b2fc5c1a4, town 73e03d4d1, story 860e71933): room 38/38, hero 38/39,
+  street 15/15, sniff 11/11, town 27/27, story 20/20, world-town 12/15.
+  - hero `paws_up`: the painted body does not show paws up (the dog lane wrote this as asked of the HERO
+    lane; the brain does the take, the painted dog simply stands). Not a merge fault.
+  - world-town `run` (3 cases): the town builds slower round a sprinting dog (asked of the TOWN lane, 4).
+  - My first trial's hero 33/39 was my mistake: the painted dog's model is not in git and was not copied
+    into the trial worktree (no body worn).
+- The corner is the place "Her lunch" (PLACES, built under the loading screen like the others; the
+  story lane's line, with my label). The Light pick works there (36 windows, one lamp, the moon).
+- "worst N ms" is on the numbers line in every place now (was the town only).
+
+## The four lights (evening, a LOOK proof; `game/world/world_light.gd`, `test/world-light.mjs`)
+The drawer's "Light" pick: Morning, Midday, Evening, Night (buttons "Morning light" ...). **Midday is the
+places' own light, untouched, and the default**; no clock runs, nobody keeps a routine. It works in the
+Street, the Town and the story's corner; the Kitchen, the Garden and Meet the dog keep their own light.
+`?light=night` on the page opens in that light; `?lamps=real` and `?doglight=0` are for measuring.
+- **How it is put on (no other lane's file edited):** each place's own sun, environment and sky dome are
+  found, their values kept, changed, and put back on the next pick or change of place. The sky is a NEW
+  dome made on the CPU (24 x 12, both windings, one draw call) coloured horizon to zenith with a glow on
+  the sun's side: reading the place's dome back cost 2 to 3 s a pick here (the GPU read-back stall of the
+  town's warm-up); now a pick costs 4 to 40 ms. The three new materials (night windows, moon, lamp glow)
+  are drawn once, sub-pixel, under the loading screen with the town's warm-up.
+- **The stand-ins chosen** (cheapest that looks right):
+  - windows glow by their own colour: the places' one shared vertex-colour material is swapped, while
+    Evening or Night is on, for a shader that lights any pixel whose vertex colour is window glass
+    (`C_GLASS`) or a lamp pane (`C_LAMP`) from inside: **0 draw calls**; the town's streamed blocks are
+    dressed as they arrive (`node_added`);
+  - lamps: a soft pool on the ground, a bulb and a faint see-through cone, all in ONE additive mesh a row
+    of blocks (the street: 6 lamps, one mesh; the town: a post at every block corner and mid-side, 150,
+    one mesh of posts and one of glow a row, drawn to 120 m): **+1 to +2 draw calls, about 2k triangles**;
+  - the moon and 90 stars: one unshaded mesh riding with the dome: **+1 draw call**;
+  - the sun and the sky: a tint, an angle and a dome: **0**;
+  - the dog's own light (all four lights, and the step 6 fix): **0 measured** (51 / 50,313 at midday with
+    and without it; 54 and 53 at night).
+- **Real lamps, measured:** six OmniLight3D at the street's lamp heads at Night, no shadow. At energy 2.2,
+  range 7.5: 54 draw calls / 50,533 triangles, the same as the painted pools (54 / 50,821), and too faint
+  to see on the ground (`light-street-night-real.png`; I first wrote "no light drawn": wrong). At energy 22,
+  range 15 (21:10): 56 / 51,945 against the pools' 55 / 52,065, and the whole street washed warm pink
+  (`light-street-night-real-x10.png`). So in this renderer an omni light with no shadow adds **no draw
+  call**: it is lit in the same pass. Its cost is per pixel, on the phone's graphics chip, which these
+  counters cannot show; only the owner's phone can. The painted pools stay tonight's answer (a pool with
+  an edge, a known cost); real lamps tuned between the two (energy about 5, range about 6) are worth one
+  look on his phone.
+- **Numbers (draw calls / triangles), browser, the engine's own counters, 4 Dec 19:00 to 20:04:**
+
+  | View | Morning | Midday | Evening | Night |
+  |---|---|---|---|---|
+  | Street, opening view (same view: dog put back, postman held) | 54 / 52,625 | 51 / 50,313 | 66 / 54,735 | 56 / 50,725 |
+  | The dog close (held portrait) | 48 / 43,915 | 34 / 33,357 | 35 / 34,425 | 34 / 31,133 |
+  | Town market (the town lane's named view) | 30 / 47,565 | 30 / 47,565 | 30 / 47,565 | 35 / 48,489 |
+  | Town shops, the busiest corner (one settled view) | 42 / 56,105 | (24 / 35,395, the camera had turned; step 6: 41 / 54,125) | 46 / 56,157 | 45 / 55,485 |
+  | Night, the back lane (alley), facing away from every lamp | | | | 24 / 30,851 |
+  | Night, 6 real omni lamps instead of the pools (2.2 / 7.5; and x10) | | | | 54 / 50,533; 56 / 51,945 |
+
+  Highest of all: 66 draw calls, 56,157 triangles. Under 150 and 60,000 everywhere. A first try with
+  evening lamps and the town's lamps in long row meshes reached 58,567 in the market: cut (no lamps in
+  the evening; the town's lamps at block corners only, a small mesh a block drawn to 70 m).
+- **Sheet** `lw-drafts/drops-dec04/biscuit/sheets/four-lights.png` (255 KB), opened. What is wrong:
+  - the back lane at night (the worst on purpose) is readable and the dog is clear, but it is a flat blue
+    box with nothing warm in it but her: no lamp, no window, no reason to go down it at night;
+  - the market view faces the blank beige door in every light (STEP6-LOOK 3; the town lane's view), and
+    the market at night has no lamp in sight (my lamps stand at block corners): a dull blue square;
+    the market's evening barely differs from its morning;
+  - the van's side panel glares white in the evening (a big white surface square to the low sun);
+  - the night pools in these pictures are the first, whitish ones and the cone reads as a searchlight
+    wedge: both changed after (deeper orange pool, cone alpha 0.13 to 0.07), shot again in step 7;
+  - the morning's far end is a pale glare, nearly the town's old white haze (the mist was thinned once);
+  - the dog's light makes her a touch orange at night (wanted: she is the warm thing in a blue picture).
+  - after the sheet's first version (21:11, the last row): the warmer pools are still FAINT at the chase
+    camera's distance (a slight warm tint round the post, not a pool a child would run to); real lamps
+    at ten times flood the whole street. Somewhere between is the night to show him. The back lane was
+    shot before its wall lamp (added 20:08, in step 7, not shot again).
+  - AFTER step 7 (21:13 to 21:25, on this branch, for the next build): the pools brighter and tighter
+    (radius 1.5 / 3.6 m, a strong warm heart): a clear warm pool round the post and on the wall top; the
+    back lane's wall lamp at half strength (at full, its pool and cone washed the narrow lane nearly
+    white). Street at Night 56 / 52,197; the back lane at Night 25 / 32,375. Step 7 keeps the fainter pools.
+- **Which would I walk a dog in?** Evening first (gold light, long shadows, a peach sky), **Night second**
+  (the high street with every shop window lit is the most inviting picture on the sheet), Morning third,
+  Midday last.
+
+## Step 6 (released 16:31 UTC, `biscuit-web-dec04` 24b4bd55e, from biscuit-world-dec04 23b0a1f03)
+- At the 16:15 cut: merged `biscuit-dec04` b7227ede6 (the dog lane: the dog to hug, a closer camera,
+  lighter buttons) and `biscuit-town-dec04` 46f772d38 (the town lane: colour, mischief and people in
+  every near block). No conflicts, no merge fixes (both lanes had fixed the two cases the 14:36 trial
+  found). Nothing left out.
+- Rules on the merged tree: room 34/34, hero 35/35, street 15/15, sniff 11/11, town 21/21 (the town
+  lane's `test/town-rules.mjs`), world-town 15/15.
+- Browser by touch (`world-step6.mjs`), engine counters of the drawn frame: street second one 49 draw
+  calls / 48,097 triangles; the dog close 44 / 38,765; town second one 34 / 32,915 (entered in 1.65 s);
+  corners with the build budget raised for the picture: shops 41 / 54,125 (the busiest), homes 37 /
+  44,741, market 30 / 46,701, harbour 12 / 27,505. No view over 150 or 60,000. No console errors.
+  Draw calls fell by half since step 5 (the dog lane's lighter buttons, the town's merged world mesh).
+- Sizes: data file 1,495,384 B; first visit 11.6 MB packed / 41.3 MB not; an update 1.46 MB.
+- The deploy wrapper found `satellites/dog-dev/` already on main (7858cff5c "dog-dev first deploy ...
+  from 8a2d2f287"): step 5 was deployed after 14:07, not by this lane. Step 6 would be an update.
+- Wrong in the pictures (sheet `sheets/world-step6.png`, opened): a pale blotch on the dog's rump reads
+  as a stain from behind (street, town, market); at the shops corner the dog side-on in shade reads as a
+  cluster of brown balls; the postman passing in the dog-close shot is cut off at the top of the frame;
+  the town's first view is half empty pale road and a flat green verge; the shops street ends in haze
+  with a flat dark hedge slab; the numbers pill covers part of a market awning; a scene object shows
+  through the paw bar's see-through box.
+
+## Step 6 preparation (14:35 to 14:55)
+- A trial merge at 14:36 (heads biscuit-dec04 135d57c0a, biscuit-town-dec04 241375e79), not committed,
+  undone: no conflicts (`street_ui.gd` merged by itself, my paw prints and the book at y 64 kept).
+  Suites: room 30/30, street 15/15, sniff 11/11, world-town 15/15; hero 30/31 (the dog lane's new
+  `dog_share` read `body.tris`, which the painted body has not) and the town lane's own 20/21 (`ball`:
+  the new dog's scrabble). Both lanes were told; both fixed it on their branches (dog 46da76184, town
+  bd351a9cd).
+- `test/world-step6.mjs street|town`: second one in the Street, the dog close (nobody touches; the
+  camera comes round to the face after a few still seconds), Town by touch, second one at the normal
+  budget, then the town's named corners with the build budget raised (`town_budget`, pictures only).
+  Tried on the step 5 build: street 87 / 42,922, dog close 88 / 34,446; town second one 68 / 36,640
+  (61 / 31,854 on other runs); corners: shops 82 / 47,778, homes 80 / 43,368, market 72 / 39,790.
+
+## Packing the engine with a .htaccess inside satellites/dog-dev/ (4 Dec, 14:25; looked up, NOT done)
+The director decides; the site's root `.htaccess` is not touched and none was added to the release.
+- **Cloudflare (in front) packs `application/wasm` itself.** It is on Cloudflare's default list of
+  compressed types (developers.cloudflare.com, speed/optimization/content/compression), as are
+  text/plain and javascript: a browser that asks for it gets the engine packed (Zstandard on the free
+  plan, Brotli on Pro), whatever LiteSpeed does. So the one thing a folder `.htaccess` can usefully
+  set is the TYPE the host gives the engine file.
+- **LiteSpeed's own packing is set for the whole server** (its WebAdmin "Compressible Types"); a
+  LiteSpeed staff answer on their forum says Apache's `AddOutputFilterByType` is not supported in
+  `.htaccess`. So a DEFLATE line in the folder may do nothing on this host; it is harmless if ignored.
+- **The data file does not need packing:** `index.pck` packs from 1,428,224 to 1,391,674 bytes (2.6%);
+  it is mostly the painted dog's already-packed picture. Only the engine (39.5 MB, 10.05 MB packed)
+  matters.
+- The three lines, for `satellites/dog-dev/.htaccess`:
+  ```
+  AddType application/wasm .wasm
+  <IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE application/wasm
+  </IfModule>
+  ```
+  (the last three are one block; the first line is the one that counts behind Cloudflare). Before
+  adding anything: on any phone or computer, open the live page once, then the browser's network
+  list, `index.wasm`: if `content-encoding` already says `zstd`, `br` or `gzip`, the first visit is
+  already about 10 MB and nothing is needed. Not checked from this box: the host answers this box
+  with a robot check and then blocks it, so the live site is never asked from here.
+- The release tool would need one more file in the served set (and the deploy wrapper's list of
+  allowed files may refuse a `.htaccess`): not tried.
+
+## Decisions made alone
+- (evening) **Midday in the Town is not exactly step 6's look:** its far haze goes toward the sky's blue
+  (STEP6-LOOK 2). Midday in the Street and the corner is exactly the places' own light.
+- (evening) **The dog's own light is on in every outdoor place in every light, Midday included**: it is
+  strong only when the camera faces the sun, so the Street's usual view barely changes (51 draw calls
+  with and without it). It is what makes her the same dog in the Town.
+- (evening) Evening has lit windows and no lamps (the brief asks for windows starting to glow; town lamps
+  at evening took the market to 58,567 triangles).
+- (evening) The Town has no lamps of its own, so at Night the world lane stands 100 stand-in posts at
+  block corners; the Street gets one wall lamp of mine over the shop's back door, for the back lane.
+- (evening) The Light pick changes only the outdoor places; the drawer says so in one line.
+- (evening) `?light=morning|evening|night` on the page opens in that light (pictures, and for the owner).
+- Licences inside privacy.html (above), about 100 KB (30 KB packed), read only when opened.
+- The loading line counts what the host says it sends (`content-length`), so it reads about
+  10 MB on a host that packs and 40 MB on one that does not. Both are the truth.
+- Network first for the page and the data (a dev build should always be the newest); cache first
+  for the engine.
+- Every place is built once under the loading screen (1 to 3 s more there on this box) so that
+  every change of place is a few milliseconds. The loading screen stays until the first picture.
+- Places are kept when you leave them: coming back finds the food and the dog where they were.
+- The Painted dog is worn in the Street and the Kitchen; the Garden keeps the block dog (its sniff
+  poses write onto that body's own bones). Meet the dog is the painted dog by itself.
+- The painted dog's texture ships as a lossy image (data file 1.2 MB instead of 6.3 MB).
+- The numbers sit inside the 48 px "In development" button (as a second line), so the pill is
+  48 px tall and clears the street's book button.

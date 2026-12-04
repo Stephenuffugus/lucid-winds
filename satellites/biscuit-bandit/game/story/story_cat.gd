@@ -1,0 +1,445 @@
+class_name StoryCat
+extends StreetReactor
+## THE CAT ON THE WALL (STORY lane), a resident with a friendship level
+## (StoryData.RESIDENTS["cat"]). Its sunny spot is on the wall between her
+## garden and the dog's yard. What it does depends on the level:
+##   0 stranger:  a dog that runs at it (or walks right up) or barks sends it
+##                up the wall and away for a while; a dog that comes near slowly
+##                is let near (level 1); a dog that SITS near it and waits is a
+##                dog it comes down to: it rubs along her (level 2, friends).
+##   1 knows you: only a run close by or a bark sends it off.
+##   2 friend:    comes down to a soft bark or a sitting dog, follows a little way.
+##   3 best:      comes down as soon as the dog is near; waits longer on her step.
+## A friend cat led to her front step sits and calls; she comes out to it.
+## A fish dropped near it: it eats it (best friend).
+
+const SIT_NEED := 2.5            # seconds sitting near it before it comes down
+const NEAR_SIT := 3.6            # how near a sitting dog must be (flat, to the spot)
+const AWAY_T := 20.0             # gone this long after a fright
+const FOLLOW_SPEED := 3.9
+const LEASH := 22.0              # it will not follow further than this from its wall
+const CALL_GAP := 2.4
+const CALL_MAX := 12.0           # calls this long with nobody coming, then goes home
+const REST_YAW := 2.6            # on its wall it looks south-west, over her garden
+
+var story: Node                  # StoryMain
+var corner: CornerWorld
+var spot := CornerWorld.SUN_SPOT
+var cat: Node3D
+var model: Node3D
+var tail: Node3D
+var bubble: Label3D
+var mode := "wall"               # wall puff flee away back down rub follow to_step call fussed home up to_fish eat
+var next_mode := ""
+var t := 0.0
+var p := Vector3.ZERO            # where the cat is (its feet)
+var cy := 0.0                    # the cat's yaw
+var sit_t := 0.0
+var quiet_t := 0.0
+var far_t := 0.0
+var stuck_t := 0.0
+var call_t := 0.0
+var bubble_t := 0.0
+var hop_a := Vector3.ZERO
+var hop_b := Vector3.ZERO
+var hop_k := 0.0
+var fish: StreetCarry = null
+var counts := {"spooks": 0, "comes": 0, "rubs": 0, "calls": 0, "fish": 0, "homes": 0}
+var walk_ph := 0.0
+
+func build() -> void:
+	reset_after = 0.0
+	cat = Node3D.new()
+	add_child(cat)
+	model = Node3D.new()
+	cat.add_child(model)
+	# a ginger and white cat, sitting; the dog's own world is gingers and creams, so this one is
+	# a tabby grey with white socks and a white bib, to read apart from the dog
+	var fur := Color(0.46, 0.44, 0.42)
+	var dark := Color(0.28, 0.27, 0.27)
+	var white := Color(0.95, 0.93, 0.88)
+	model.add_child(StreetGeo.baked(func(g: StreetGeo):
+		g.sphere(0.11, Vector3(0, 0.16, 0.02), fur, Vector3(0.8, 1.15, 1.25), 10, 5)
+		g.sphere(0.07, Vector3(0, 0.2, -0.08), white, Vector3(0.9, 1.1, 0.6), 8, 4)
+		g.sphere(0.1, Vector3(0, 0.24, 0.07), dark.lerp(fur, 0.4), Vector3(0.82, 0.5, 1.0), 8, 4)
+		g.sphere(0.078, Vector3(0, 0.32, -0.06), fur, Vector3.ONE, 10, 5)
+		g.sphere(0.036, Vector3(0, 0.3, -0.125), white, Vector3(1.1, 0.8, 0.8), 6, 3)
+		g.sphere(0.01, Vector3(0, 0.312, -0.155), Color(0.85, 0.5, 0.55), Vector3.ONE, 4, 2)
+		for sx in [-0.042, 0.042]:
+			g.cyl(0.03, 0.065, Vector3(sx, 0.405, -0.05), fur, 0.003, 4)
+			g.cyl(0.016, 0.045, Vector3(sx, 0.4, -0.055), Color(0.85, 0.6, 0.6), 0.002, 4)
+			g.sphere(0.016, Vector3(sx * 0.8, 0.338, -0.128), Color(0.75, 0.85, 0.25), Vector3.ONE, 6, 3)
+			g.sphere(0.008, Vector3(sx * 0.8, 0.338, -0.141), Color(0.05, 0.05, 0.05), Vector3(0.6, 1.4, 0.6), 4, 2)
+		for lx in [-0.05, 0.05]:
+			g.cyl(0.022, 0.12, Vector3(lx, 0.06, -0.08), fur, -1.0, 6)
+			g.sphere(0.024, Vector3(lx, 0.012, -0.1), white, Vector3(1, 0.6, 1.3), 6, 3)
+			g.cyl(0.026, 0.12, Vector3(lx, 0.06, 0.1), fur, -1.0, 6)
+			g.sphere(0.026, Vector3(lx, 0.012, 0.08), white, Vector3(1, 0.6, 1.3), 6, 3)))
+	tail = Node3D.new()
+	tail.position = Vector3(0, 0.14, 0.15)
+	model.add_child(tail)
+	tail.add_child(StreetGeo.baked(func(g: StreetGeo):
+		g.cyl(0.022, 0.3, Vector3(0, 0.15, 0), fur, 0.018, 6)
+		for k in 3:
+			g.cyl(0.024, 0.03, Vector3(0, 0.06 + k * 0.09, 0), dark, -1.0, 6)
+		g.sphere(0.02, Vector3(0, 0.3, 0), dark, Vector3.ONE, 5, 3)))
+	bubble = Label3D.new()
+	bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	bubble.position = Vector3(0, 0.62, 0)
+	bubble.font_size = 48
+	bubble.pixel_size = 0.0022
+	bubble.outline_size = 24
+	bubble.outline_modulate = Color(0.15, 0.1, 0.08)
+	bubble.no_depth_test = false           # a cat's purr is not heard through her walls
+	bubble.render_priority = 3
+	bubble.outline_render_priority = 2
+	bubble.visible = false
+	cat.add_child(bubble)
+	_to_wall()
+
+func level() -> int:
+	return story.level("cat")
+
+func _to_wall() -> void:
+	mode = "wall"
+	t = 0.0
+	p = spot
+	cy = REST_YAW                   # looking out over her garden to the street, in the sun
+	cat.visible = true
+	sit_t = 0.0
+	quiet_t = 0.0
+
+func say(s: String, d := 1.4) -> void:
+	bubble.text = s
+	bubble.visible = true
+	bubble_t = d
+
+func on_bark(at: Vector3, radius: float) -> void:
+	var d := Vector2(at.x - p.x, at.z - p.z).length()
+	if mode == "wall":
+		if level() >= 2 and DogVerbs.bark_soft(dog) and d < 15.0:
+			say("Mew", 1.0)
+			_come_down("rub")
+		elif level() >= 2:
+			say("Mew", 1.0)      # a friend: a loud bark only turns its ears
+			if d < 15.0:
+				_come_down("rub")
+		elif d < minf(radius, 9.0):
+			_spook()
+	elif mode == "follow":
+		say("Mew", 0.8)
+
+func _spook() -> void:
+	mode = "puff"
+	t = 0.0
+	counts["spooks"] += 1
+	street.sfx.play("hiss")
+	say("Hiss", 0.8)
+
+func _come_down(after: String) -> void:
+	counts["comes"] += 1
+	var side := dog.global_basis.x.normalized()
+	var to := dog.global_position + side * 0.55 + dog.forward() * 0.1
+	# land on the dog's side of the wall
+	if dog.global_position.x < CornerWorld.CAT_WALL_X.x:
+		to.x = minf(to.x, CornerWorld.CAT_WALL_X.x - 0.25)
+	else:
+		to.x = maxf(to.x, CornerWorld.CAT_WALL_X.y + 0.25)
+	to.y = world.ground_y(to.x, to.z)
+	_hop(to, after)
+
+func _hop(to: Vector3, after: String) -> void:
+	hop_a = p
+	hop_b = to
+	hop_k = 0.0
+	mode = "hop"
+	next_mode = after
+	t = 0.0
+
+func tick(dt: float) -> void:
+	t += dt
+	bubble_t = maxf(0.0, bubble_t - dt)
+	if bubble_t <= 0.0:
+		bubble.visible = false
+	var moving := false
+	var lvl := level()
+	var dflat := dog_dist(p)
+	if dflat < 7.0 and cat.visible:
+		story.meet("cat")
+	match mode:
+		"wall":
+			tail.rotation.z = sin(t * 1.6) * 0.5
+			# it watches a dog that is near
+			var to := dog.global_position - p
+			var want := atan2(-to.x, -to.z) if dflat < 6.0 else REST_YAW
+			cy += clampf(wrapf(want - cy, -PI, PI), -dt * 1.5, dt * 1.5)
+			if _fish_near():
+				_come_down("to_fish")
+				return
+			if lvl <= 1:
+				var run_r := 5.0 if lvl == 0 else 3.2
+				if DogVerbs.running(dog) and dflat < run_r:
+					_spook()
+					return
+				if lvl == 0 and not DogVerbs.sitting(dog) and dflat < 1.0 and dog.ground_speed > 0.05:
+					_spook()
+					return
+				if dflat < 6.0 and DogVerbs.quiet(dog):
+					quiet_t += dt
+					if quiet_t > 2.0 and lvl == 0:
+						story.raise("cat", "quiet")
+				if DogVerbs.sitting(dog) and dflat < NEAR_SIT:
+					sit_t += dt
+					if sit_t > SIT_NEED:
+						_come_down("rub")
+				else:
+					sit_t = maxf(0.0, sit_t - dt * 2.0)
+			else:
+				if (DogVerbs.sitting(dog) and dflat < 5.0) or (lvl >= 3 and dflat < 3.5):
+					sit_t += dt
+					if sit_t > (0.8 if lvl == 2 else 0.2):
+						_come_down("rub")
+				else:
+					sit_t = 0.0
+		"puff":
+			var k := minf(1.0, t / 0.2)
+			model.scale = Vector3(1.0 + 0.25 * k, 1.0 + 0.35 * k, 1.0 + 0.1 * k)
+			tail.rotation.x = -0.9 * k
+			if t > 0.6:
+				mode = "flee"
+				t = 0.0
+				cy = 0.0                  # along the wall top to the north, and over
+		"flee":
+			model.scale = model.scale.lerp(Vector3.ONE, minf(1.0, dt * 5.0))
+			p += Vector3(0, 0, -4.5 * dt)
+			p.y = spot.y + absf(sin(t * 16.0)) * 0.06
+			moving = true
+			if p.z < -9.5:
+				mode = "away"
+				t = 0.0
+				cat.visible = false
+		"away":
+			if t > AWAY_T and dog_dist(spot) > 5.0:
+				mode = "back"
+				t = 0.0
+				cat.visible = true
+				p = Vector3(spot.x, spot.y, -9.5)
+				cy = PI
+				tail.rotation.x = 0.0
+		"back":
+			p.z += 1.1 * dt
+			p.y = spot.y
+			moving = true
+			if p.z >= spot.z:
+				_to_wall()
+		"hop":
+			hop_k = minf(1.0, hop_k + dt / 0.55)
+			var hh := 0.35 + maxf(0.0, hop_b.y - hop_a.y)
+			p = hop_a.lerp(hop_b, hop_k) + Vector3(0, 4.0 * hh * hop_k * (1.0 - hop_k), 0)
+			var hd := hop_b - hop_a
+			if Vector2(hd.x, hd.z).length() > 0.05:
+				cy = atan2(-hd.x, -hd.z)
+			if hop_k >= 1.0:
+				mode = next_mode
+				t = 0.0
+				if mode == "wall":
+					_to_wall()
+		"rub":
+			# along her flank, tail up, round the back of her and along the other side
+			var a := t * 1.5
+			var dpos := dog.global_position
+			var r := 0.42
+			var tgt := dpos + Vector3(cos(a), 0, sin(a)) * r
+			tgt.y = world.ground_y(tgt.x, tgt.z) if dog.is_on_floor() else dpos.y
+			if not dog.is_on_floor() or dpos.y > 0.4:
+				tgt = p
+			p = p.lerp(tgt, minf(1.0, dt * 6.0))
+			cy = a + PI
+			tail.rotation.x = -0.6
+			moving = true
+			if t > 0.2 and t - dt <= 0.2:
+				say("Purr", 1.8)
+				counts["rubs"] += 1
+				DogVerbs.greet(dog, 2.5)
+			if t > 2.4:
+				story.raise("cat", "sit")
+				mode = "follow"
+				t = 0.0
+				far_t = 0.0
+		"follow":
+			moving = _follow(dt)
+		"to_step":
+			moving = _walk_to(CornerWorld.CAT_CALL, 1.6, dt)
+			if not moving:
+				mode = "call"
+				t = 0.0
+				call_t = 0.0
+				cy = 0.0                   # facing her door (north)
+		"call":
+			tail.rotation.z = sin(t * 2.0) * 0.4
+			tail.rotation.x = -0.4
+			call_t += dt
+			if fposmod(t, CALL_GAP) < dt:
+				say("Mew", 1.2)
+				counts["calls"] += 1
+				street.sfx.play("squeak", -6.0)
+				story.cat_calls()
+			if story.lady_coming():
+				call_t = 0.0
+			if story.lady_fussing():
+				mode = "fussed"
+				t = 0.0
+			elif call_t > CALL_MAX + (6.0 if lvl >= 3 else 0.0):
+				say("Mew", 1.0)
+				_go_home()
+		"fussed":
+			tail.rotation.x = -0.7
+			tail.rotation.z = sin(t * 3.0) * 0.3
+			if fposmod(t, 3.0) < dt:
+				say("Purr", 1.5)
+			if not story.lady_fussing():
+				_go_home()
+		"to_fish":
+			if fish == null or not is_instance_valid(fish) or fish.state != "dropped":
+				fish = null
+				_go_home()
+			else:
+				moving = _walk_to(fish.pos(), 1.8, dt)
+				if not moving or Vector2(fish.pos().x - p.x, fish.pos().z - p.z).length() < 0.3:
+					mode = "eat"
+					t = 0.0
+					say("Purr", 2.0)
+		"eat":
+			model.rotation.x = 0.35
+			if t > 2.2:
+				model.rotation.x = 0.0
+				if fish and is_instance_valid(fish):
+					story.cat_ate_fish(fish)
+				fish = null
+				counts["fish"] += 1
+				story.raise("cat", "fish")
+				mode = "follow"
+				t = 0.0
+				far_t = 0.0
+		"home":
+			moving = _go_home_step(dt)
+	cat.global_position = p
+	cat.rotation = Vector3(0, cy, 0)
+	if mode != "eat":
+		model.rotation.x = 0.12 if moving else 0.0
+	if moving:
+		walk_ph += dt * 12.0
+		model.position.y = absf(sin(walk_ph)) * 0.02
+
+## Follow the dog a little way: behind and to one side, never into her room.
+func _follow(dt: float) -> bool:
+	var d := dog.global_position
+	var up := d.y > 0.35 or corner.in_room(d)
+	if story.want_cat_call() and Vector2(p.x - CornerWorld.STEP.x, p.z - CornerWorld.STEP.z).length() < 2.6 \
+			and Vector2(d.x - CornerWorld.STEP.x, d.z - CornerWorld.STEP.z).length() < 4.0:
+		mode = "to_step"
+		t = 0.0
+		return false
+	if _fish_near():
+		mode = "to_fish"
+		return false
+	var dist := Vector2(d.x - p.x, d.z - p.z).length()
+	far_t = far_t + dt if dist > 9.0 else 0.0
+	if far_t > 6.0 or Vector2(p.x - spot.x, p.z - spot.z).length() > LEASH:
+		say("Mew", 1.0)
+		_go_home()
+		return false
+	if up:
+		tail.rotation.z = sin(t * 2.0) * 0.4
+		return false
+	var behind := d - dog.forward() * 0.85 + dog.global_basis.x.normalized() * 0.35
+	behind.y = world.ground_y(behind.x, behind.z)
+	if Vector2(behind.x - p.x, behind.z - p.z).length() < 0.35:
+		tail.rotation.z = sin(t * 2.0) * 0.4
+		return false
+	var spd := clampf(dist * 1.6, 0.6, FOLLOW_SPEED)
+	return _walk_to(behind, spd, dt)
+
+## Walk on the ground toward q; a wall in the way: it stops (and soon goes home).
+func _walk_to(q: Vector3, spd: float, dt: float) -> bool:
+	var dd := Vector3(q.x - p.x, 0, q.z - p.z)
+	var L := dd.length()
+	if L < 0.08:
+		return false
+	var step := minf(L, spd * dt)
+	var np := p + dd / L * step
+	if _blocked(p, np):
+		stuck_t += dt
+		if stuck_t > 4.0:
+			stuck_t = 0.0
+			_go_home()
+		return false
+	stuck_t = 0.0
+	np.y = q.y if L < 0.3 else world.ground_y(np.x, np.z)
+	p = np
+	cy = atan2(-dd.x, -dd.z)
+	tail.rotation.x = -0.5
+	return true
+
+func _blocked(a: Vector3, b: Vector3) -> bool:
+	var dir := (b - a)
+	dir.y = 0
+	if dir.length() < 0.001:
+		return false
+	var from := a + Vector3(0, 0.15, 0)
+	var to := from + dir.normalized() * 0.25
+	var q := PhysicsRayQueryParameters3D.create(from, to, Mk.L_WORLD | Mk.L_CAM_SKIP, [dog.get_rid()])
+	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+func _go_home() -> void:
+	mode = "home"
+	t = 0.0
+	counts["homes"] += 1
+
+## Home: walk to the foot of its wall on whichever side it is, hop up. If the way
+## is long or blocked it slips off out of sight and is back on the wall later.
+func _go_home_step(dt: float) -> bool:
+	var foot := Vector3(CornerWorld.CAT_WALL_X.x - 0.3 if p.x < spot.x else CornerWorld.CAT_WALL_X.y + 0.3, 0.0, spot.z)
+	var moving := _walk_to(foot, 2.2, dt)
+	if not moving and Vector2(foot.x - p.x, foot.z - p.z).length() < 0.2:
+		_hop(spot, "wall")
+		return false
+	if t > 12.0:
+		cat.visible = false
+		mode = "away"
+		t = AWAY_T - 6.0
+	return moving
+
+func _fish_near() -> bool:
+	for c in street.carries:
+		var sc := c as StreetCarry
+		if sc == null or sc.street_kind != "fish" or sc.state != "dropped":
+			continue
+		var fp := sc.pos()
+		var ref := p if mode != "wall" else Vector3(spot.x, 0, spot.z)
+		if Vector2(fp.x - ref.x, fp.z - ref.z).length() < 2.2:
+			fish = sc
+			return true
+	return false
+
+## Tests and pictures: make it react as if the dog had barked at it.
+func poke() -> void:
+	if mode == "wall":
+		_spook()
+
+## Put it back on its wall (the mission's tidy-up and the bridge).
+func reset_home() -> void:
+	_to_wall()
+	model.scale = Vector3.ONE
+	tail.rotation = Vector3.ZERO
+
+## For pictures: stand it at q in a mode.
+func pose_at(q: Vector3, m: String) -> void:
+	p = q
+	mode = m
+	t = 0.0
+	cat.visible = true
+
+func snapshot() -> Dictionary:
+	return {"mode": mode, "level": level(), "pos": Item._v(p), "visible": cat.visible, "counts": counts,
+		"sit_t": snappedf(sit_t, 0.01)}
