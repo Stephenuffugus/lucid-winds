@@ -1,0 +1,489 @@
+extends Node3D
+## THE TOWN: the start scene of the TOWN lane (BB_SCENE=res://town/town.tscn).
+## The street lane's dog, camera, controls, sounds and bins, in a town of
+## blocks read from TownData and streamed by TownStream. Size and mode:
+##   web:      ?n=7&seed=4122&test=1&run=1   (run=1: the measuring run, see below)
+##   headless: godot ... res://town/town.tscn -- n=7 run=real
+## run=measure: the dog is set down every 2 m along a corner-to-corner road
+##   route, all building finishes before the frame is drawn, and the engine's own
+##   counters of that drawn frame are logged (draw calls, triangles, objects, memory).
+## run=real: the dog runs the same route at sprint speed (7 m/s, 60 frames a
+##   second) with the normal per-frame budget; logs the town's own work per frame.
+
+const CamScript := preload("res://scripts/follow_cam.gd")
+const SPEED := 7.0
+
+var data: TownData
+var world: TownWorld
+var stream: TownStream
+var dog: Dog
+var cam: Camera3D
+var ui: CanvasLayer
+var sfx: Node
+var sun: DirectionalLight3D
+var dome: MeshInstance3D
+var over_cam: Camera3D
+var reactors := {}
+var carries: Array = []
+var stamps := {}
+var test_mode := false
+var args := {}
+var run_mode := ""
+var run_path := PackedVector3Array()
+var run_k := -1
+var run_k1 := 0
+var run_d := 0.0
+var run_log: Array = []
+var run_next_mark := 0.0
+var run_peak := {}
+var settle_frames := 0
+var view_name := ""
+var hold := false
+var blob: MeshInstance3D
+var env: Environment
+
+func _ready() -> void:
+	InputSetup.ensure()
+	_args()
+	test_mode = args.get("test", "") == "1" or DisplayServer.get_name() == "headless"
+	data = TownData.new(int(args.get("n", "5")), int(args.get("seed", "4122")))
+	_env()
+	world = TownWorld.new()
+	world.data = data
+	world.name = "World"
+	add_child(world)
+	sfx = preload("res://street/street_sfx.gd").new()
+	add_child(sfx)
+	dog = Dog.new()
+	dog.name = "Dog"
+	dog.room = world
+	add_child(dog)
+	var start := data.run_path(2.0)
+	dog.global_position = start[3] + Vector3(0, 0.1, 0)
+	dog.heading = atan2(-(start[6] - start[3]).x, -(start[6] - start[3]).z)
+	_thin_dog_shadows.call_deferred()
+	cam = CamScript.new()
+	cam.name = "Camera"
+	cam.dog = dog
+	cam.room = world
+	add_child(cam)
+	cam.far = 700.0
+	cam.current = true
+	cam.cam_yaw = dog.heading
+	cam.user_pitch = -0.12
+	cam.idle_t = -1.0
+	cam.snap()
+	ui = preload("res://street/street_ui.gd").new()
+	add_child(ui)
+	ui.pressed.connect(_on_ui)
+	ui.orbit.connect(func(dx, dy): cam.orbit(dx, dy))
+	dog.sound.connect(func(nm): sfx.play(nm))
+	dog.barked.connect(func(p, r, _m):
+		for k in reactors:
+			reactors[k].on_bark(p, r))
+	stream = TownStream.new()
+	stream.name = "Stream"
+	add_child(stream)
+	stream.setup(data, self)
+	if args.has("budget"):
+		stream.budget_us = int(args["budget"])
+	run_mode = args.get("run", "")
+	if run_mode == "1":
+		run_mode = "measure"
+	_bridge()
+
+func _args() -> void:
+	if OS.has_feature("web"):
+		var q := str(JavaScriptBridge.eval("location.search", true)).trim_prefix("?")
+		for kv in q.split("&", false):
+			var p := kv.split("=")
+			args[p[0]] = p[1] if p.size() > 1 else "1"
+	for a in OS.get_cmdline_user_args():
+		var p := a.split("=")
+		args[p[0]] = p[1] if p.size() > 1 else "1"
+
+func _env() -> void:
+	var we := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color(0.74, 0.82, 0.9)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.66, 0.72, 0.8)
+	e.ambient_light_energy = 0.45
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	e.fog_enabled = true
+	e.fog_light_color = Color(0.78, 0.84, 0.9)
+	e.fog_density = 0.0028
+	e.fog_sky_affect = 0.0
+	we.environment = e
+	env = e
+	add_child(we)
+	sun = DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-52, 35, 0)
+	sun.light_energy = 0.8
+	sun.light_color = Color(1.0, 0.95, 0.85)
+	sun.shadow_enabled = true
+	sun.shadow_opacity = 0.7
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 18.0
+	add_child(sun)
+	# the sky: one dome that rides with the camera (one draw call)
+	var sm := SphereMesh.new()
+	sm.radius = 640.0
+	sm.height = 1280.0
+	sm.radial_segments = 16
+	sm.rings = 8
+	var arr := sm.get_mesh_arrays()
+	var cols := PackedColorArray()
+	for v in (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+		var k := clampf(v.y / 640.0, -1.0, 1.0)
+		var c := Color(0.8, 0.86, 0.9).lerp(Color(0.34, 0.56, 0.86), clampf(k * 1.6, 0.0, 1.0))
+		if k < 0.0:
+			c = Color(0.8, 0.86, 0.9).lerp(Color(0.55, 0.6, 0.55), clampf(-k * 3.0, 0.0, 1.0))
+		cols.append(c)
+	arr[Mesh.ARRAY_COLOR] = cols
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_FRONT
+	m.disable_fog = true
+	m.disable_receive_shadows = true
+	dome = MeshInstance3D.new()
+	dome.mesh = am
+	dome.material_override = m
+	dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dome.name = "SkyDome"
+	add_child(dome)
+
+# ---------------------------------------------------------------- what the bins ask of their street
+func add_reactor(r: StreetReactor) -> void:
+	reactors[r.rid] = r
+	r.fired.connect(_fired)
+
+func remove_reactor(r: StreetReactor) -> void:
+	for c in r.carries.duplicate():
+		unregister_carry(c)
+		c.queue_free()
+	reactors.erase(r.rid)
+
+func register_carry(c: StreetCarry) -> void:
+	carries.append(c)
+	dog.items = carries.duplicate()
+
+func unregister_carry(c: StreetCarry) -> void:
+	carries.erase(c)
+	dog.items = carries.duplicate()
+	if dog.target == c:
+		dog.target = null
+
+func _fired(ev: Dictionary) -> void:
+	if not stamps.has(ev.stamp):
+		stamps[ev.stamp] = true
+		ui.show_stamp(ev.stamp)
+		sfx.play("stamp")
+
+# ---------------------------------------------------------------- input and frames
+func _on_ui(id: String) -> void:
+	match id:
+		"grab": dog.act()
+		"jump": dog.jump()
+		"bark": dog.bark()
+		"sit": dog.toggle_sit()
+		"turn": dog.turn_item()
+
+func _unhandled_input(ev: InputEvent) -> void:
+	if ev.is_action_pressed("grab"):
+		dog.act()
+	elif ev.is_action_pressed("jump"):
+		dog.jump()
+	elif ev.is_action_pressed("bark"):
+		dog.bark()
+	elif ev.is_action_pressed("sit"):
+		dog.toggle_sit()
+
+func _physics_process(dt: float) -> void:
+	if run_mode == "climb":
+		pass
+	elif hold:
+		dog.move_input = Vector3.ZERO
+	else:
+		var v := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		if ui.move_vec.length() > v.length():
+			v = ui.move_vec
+		var cy: float = cam.cam_yaw
+		var fwd := Vector3(-sin(cy), 0, -cos(cy))
+		var right := Vector3(cos(cy), 0, -sin(cy))
+		var w := right * v.x - fwd * v.y
+		dog.move_input = w.normalized() if w.length() > 1.0 else w
+		dog.sprint_input = Input.is_action_pressed("sprint") or ui.run_on
+	cam.portrait = get_viewport().get_visible_rect().size.y > get_viewport().get_visible_rect().size.x
+	for k in reactors:
+		reactors[k].tick(dt)
+	_blob()
+
+func _process(dt: float) -> void:
+	if run_mode == "climb":
+		_climb()
+		return
+	if run_mode == "census":
+		stream.update(dog.global_position)
+		if stream.settled() and Engine.get_process_frames() > 5:
+			print("CENSUS " + JSON.stringify(census()))
+			get_tree().quit()
+		return
+	if run_mode == "measure" or run_mode == "real":
+		_run(dt)
+	else:
+		stream.update(dog.global_position)
+		if view_name != "" and stream.settled():
+			settle_frames += 1
+			if settle_frames == 3 and OS.has_feature("web"):
+				JavaScriptBridge.eval("window.bbView = '%s';" % view_name, true)
+	var c: Camera3D = get_viewport().get_camera_3d()
+	if c:
+		dome.global_position = c.global_position
+
+# ---------------------------------------------------------------- the measuring runs
+func _place(p: Vector3, nxt: Vector3) -> void:
+	var d := nxt - p
+	dog.global_position = p + Vector3(0, 0.06, 0)
+	dog.velocity = Vector3.ZERO
+	if d.length() > 0.01:
+		dog.heading = atan2(-d.x, -d.z)
+		dog.rotation.y = dog.heading
+		cam.cam_yaw = dog.heading
+	cam.snap()
+
+func _perf() -> Array:
+	return [int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+		int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
+		int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
+		int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0 * 10) / 10.0,
+		int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0 * 10) / 10.0]
+
+func _run(dt: float) -> void:
+	if run_path.is_empty():
+		run_path = data.run_path(2.0)
+		dog.set_physics_process(false)
+		hold = true
+		run_k = int(args.get("k0", "0"))
+		run_k1 = mini(int(args.get("k1", "100000")), run_path.size())
+		_place(run_path[run_k], run_path[mini(run_k + 1, run_path.size() - 1)])
+		if run_mode == "measure":
+			stream.budget_us = 1 << 30
+		return
+	if run_mode == "measure":
+		# the counters now are those of the frame drawn with the dog at run_k - 1
+		if run_k > int(args.get("k0", "0")):
+			var pf := _perf()
+			var c := stream.counts()
+			run_log.append([run_k - 1, pf[0], pf[1], pf[2], pf[3], pf[4], c.whole, c.shell, c.sky, c.bins])
+		if run_k >= run_k1:
+			_run_done()
+			return
+		if run_k % 10 == 0 and OS.has_feature("web"):
+			JavaScriptBridge.eval("window.bbTownK = %d;" % run_k, true)
+		_place(run_path[run_k], run_path[mini(run_k + 1, run_path.size() - 1)])
+		stream.update(dog.global_position)
+		run_k += 1
+		return
+	# real: sprint speed, normal budget, log every 2 m
+	run_d += SPEED * dt
+	var k := int(run_d / 2.0)
+	if k >= run_path.size() - 1:
+		_run_done()
+		return
+	var f := run_d / 2.0 - k
+	_place(run_path[k].lerp(run_path[k + 1], f), run_path[k + 1])
+	var us := stream.update(dog.global_position)
+	run_peak["us"] = maxi(int(run_peak.get("us", 0)), us)
+	if not stream.counts().here_whole:
+		run_peak["not_whole_frames"] = int(run_peak.get("not_whole_frames", 0)) + 1
+	if run_d >= run_next_mark:
+		run_next_mark += 2.0
+		var c := stream.counts()
+		run_log.append([k, run_peak.get("us", 0), c.whole, c.shell, c.sky, c.jobs, c.here_whole,
+			int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0 * 10) / 10.0])
+		run_peak["us"] = 0
+
+func _run_done() -> void:
+	var out := {"mode": run_mode, "n": data.n, "seed": data.seed, "path_m": (run_path.size() - 1) * 2.0,
+		"samples": run_log.size(), "stream": stream.stats(), "table_bytes": data.table_bytes(),
+		"base_ms": world.base_ms, "not_whole_frames": run_peak.get("not_whole_frames", 0),
+		"objects": Performance.get_monitor(Performance.OBJECT_COUNT), "nodes": Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+		"mem_static_mb": Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
+		"mem_peak_mb": Performance.get_monitor(Performance.MEMORY_STATIC_MAX) / 1048576.0, "log": run_log}
+	run_mode = "done"
+	var js := JSON.stringify(out)
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.bbTown = %s;" % js, true)
+	else:
+		print("TOWNRUN " + js)
+		get_tree().quit()
+
+## Headless proof of the second height: the dog is put at the foot of the ramp
+## in the first lanes block and steered up it, then east along the garage roofs.
+var climb_t := 0
+var climb_top := 0.0
+func _climb() -> void:
+	stream.update(dog.global_position)
+	var lane := Vector2i(-1, -1)
+	for j in data.n:
+		for i in data.n:
+			if lane.x < 0 and data.kind(i, j) == "lanes":
+				lane = Vector2i(i, j)
+	var c := data.centre(lane.x, lane.y)
+	if climb_t == 0:
+		dog.global_position = c + Vector3(-9.0, 0.2, 15.0)
+		hold = true
+	climb_t += 1
+	if not stream.settled() and climb_t < 2000 and climb_t < 30:
+		return
+	var p := dog.global_position - c
+	if p.z > 6.0:
+		dog.move_input = Vector3(0, 0, -1)        # up the ramp, north
+	else:
+		dog.move_input = Vector3(1, 0, 0)         # along the roofs, east
+	dog.sprint_input = false
+	climb_top = maxf(climb_top, p.y)
+	if climb_t % 60 == 0 or climb_t > 900:
+		print("CLIMB t=%d local=(%.1f, %.2f, %.1f) top=%.2f floor=%s" % [climb_t, p.x, p.y, p.z, climb_top, str(dog.is_on_floor())])
+	if climb_t > 900:
+		get_tree().quit()
+
+## Triangles of everything shown, by owner (no culling: an upper bound of one pass).
+func census() -> Dictionary:
+	var out := {}
+	for m in find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if not mi.is_visible_in_tree() or mi.mesh == null:
+			continue
+		var path_parts := str(mi.get_path()).split("/")
+		var owner_name: String = path_parts[3] if path_parts.size() > 3 else str(mi.name)
+		if owner_name.begins_with("B"):
+			owner_name = owner_name.split("_")[2] if owner_name.split("_").size() > 2 else owner_name
+		if owner_name.begins_with("Sky_"):
+			owner_name = "skyline"
+		var tris := 0
+		for si in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(si)
+			var ix = arr[Mesh.ARRAY_INDEX]
+			tris += (ix as PackedInt32Array).size() / 3 if ix != null and (ix as PackedInt32Array).size() > 0 else (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+		if not out.has(owner_name):
+			out[owner_name] = [0, 0, 0]
+		out[owner_name][0] += 1
+		out[owner_name][1] += tris
+		if mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			out[owner_name][2] += tris
+	return out
+
+# ---------------------------------------------------------------- pictures
+func _bridge() -> void:
+	Bridge.handle("town", func(_a): return {"stats": stream.stats(), "counts": stream.counts(), "perf": _perf(),
+		"dog": Item._v(dog.global_position), "block": [stream.centre.x, stream.centre.y], "n": data.n})
+	Bridge.handle("view", func(a): return view(str(a)))
+
+## Named views for the contact sheet. The dog (and so the whole ring) goes there.
+func view(nm: String) -> Dictionary:
+	var parts := nm.split(":")
+	var kind := parts[0]
+	view_name = nm
+	settle_frames = 0
+	hold = true
+	if over_cam:
+		over_cam.current = false
+		cam.current = true
+	env.fog_enabled = kind != "map"
+	ui.visible = kind != "map"
+	for key in stream.sky_chunks:
+		(stream.sky_chunks[key] as MeshInstance3D).visibility_range_end = 0.0 if kind == "map" else TownStream.SKY_FAR
+	match kind:
+		"map":
+			if over_cam == null:
+				over_cam = Camera3D.new()
+				add_child(over_cam)
+				over_cam.far = 2500.0
+				over_cam.near = 2.0
+			var span := data.n * TownData.CELL_W
+			over_cam.fov = 50.0
+			over_cam.global_position = Vector3(0, span * 0.78, data.n * TownData.CELL_D * 0.95)
+			over_cam.look_at(Vector3(0, 0, data.n * 0.06 * TownData.CELL_D), Vector3.UP)
+			over_cam.current = true
+		"at":
+			# at:x:z:yaw[:pitch]  (the dog stands at x, z; the camera behind it)
+			var p := Vector3(float(parts[1]), 0, float(parts[2]))
+			dog.global_position = p + Vector3(0, 0.1, 0)
+			dog.velocity = Vector3.ZERO
+			dog.heading = float(parts[3])
+			dog.rotation.y = dog.heading
+			cam.cam_yaw = dog.heading
+			if parts.size() > 4:
+				cam.user_pitch = float(parts[4])
+			cam.snap()
+		"block":
+			# block:i:j:dx:dz:yaw  (a point in block i,j, local offset)
+			var c := data.centre(int(parts[1]), int(parts[2])) + Vector3(float(parts[3]), 0, float(parts[4]))
+			return view("at:%f:%f:%s" % [c.x, c.z, parts[5]])
+		_:
+			# the contact sheet's named places (yaw 0 faces north, -PI/2 east)
+			var n := data.n
+			var E := data.east_edge()
+			var places := {
+				"start": [data.run_path(2.0)[3], atan2(-(data.run_path(2.0)[6] - data.run_path(2.0)[3]).x, -(data.run_path(2.0)[6] - data.run_path(2.0)[3]).z)],
+				"homes": [Vector3(data.centre(0, 1).x - 8.0, 0, data.road_z(1) + 1.5), -PI * 0.5],
+				"shops": [Vector3(data.centre(1, 1).x - 22.0, 0, data.road_z(2) - 1.0), -PI * 0.5],
+				"market": [data.centre(n / 2, n / 2) + Vector3(-3.0, 0, 15.0), 0.15],
+				"harbour": [Vector3(data.centre(1, n - 1).x, 0, data.road_z(n) + 1.0), -PI * 0.5],
+				"lanes": [data.centre(0, 3) + Vector3(-20.0, 0, 0.0), -PI * 0.5],
+				"park": [data.centre(n - 1, 3) + Vector3(-1.0, 0, 12.0), 0.3],
+				"edge": [Vector3(E - 9.0, 0, data.road_z(n / 2) + 1.0), -PI * 0.5],
+				"gate": [world.gate_at + Vector3(-3.0, 0, 12.0), 0.25],
+				"join": [data.run_path(2.0)[3] + Vector3(4, 0, 4), -PI * 0.75],
+			}
+			var lane := Vector2i(0, 0)
+			for j in n:
+				for i in n:
+					if data.kind(i, j) == "lanes" and lane == Vector2i(0, 0):
+						lane = Vector2i(i, j)
+			places["roof"] = [data.centre(lane.x, lane.y) + Vector3(-4.0, TownKinds.ROOF_TOP + 0.05, 5.0), -PI * 0.5]
+			if places.has(kind):
+				var pl: Array = places[kind]
+				var p: Vector3 = pl[0]
+				dog.global_position = p + Vector3(0, 0.1, 0)
+				dog.velocity = Vector3.ZERO
+				dog.heading = pl[1]
+				dog.rotation.y = dog.heading
+				cam.cam_yaw = dog.heading
+				cam.snap()
+	return {"ok": true, "dog": Item._v(dog.global_position)}
+
+# ---------------------------------------------------------------- the dog's shadow (as the street lane does it)
+func _thin_dog_shadows() -> void:
+	for m in dog.find_children("*", "GeometryInstance3D", true, false):
+		(m as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	blob = MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.34
+	cm.bottom_radius = 0.34
+	cm.height = 0.004
+	cm.radial_segments = 16
+	cm.rings = 0
+	cm.cap_bottom = false
+	blob.mesh = cm
+	var bm := StandardMaterial3D.new()
+	bm.albedo_color = Color(0.05, 0.05, 0.08, 0.38)
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	blob.material_override = bm
+	blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(blob)
+
+func _blob() -> void:
+	if blob == null:
+		return
+	var p := dog.global_position
+	blob.global_position = Vector3(p.x, 0.065, p.z)
+	blob.rotation.y = dog.heading
+	blob.scale = Vector3(0.75, 1, 1.25)

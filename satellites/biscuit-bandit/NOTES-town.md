@@ -1,0 +1,164 @@
+# NOTES-town.md: the TOWN lane (how big a town can a phone browser hold)
+
+**State, 4 Dec 2026 10:27 UTC (final):** parts 1 to 5 built and committed (the town is data; only
+what is near is real; measured along a corner-to-corner run; landmark, bending streets, kinds,
+kind edges; a second height: a ramp onto the garage roofs in the lanes). Numbers below; pictures in
+`/home/codespace/lw-drafts/drops-dec04/biscuit/sheets/town-run.png`.
+
+Branch `biscuit-town-dec04` (cut from `biscuit-street-dec04` 6504d7b8f), worktree `/tmp/lw-biscuit-town`,
+scratch `/tmp/biscuit-scratch-town/` (`BB_SCRATCH`), port 8960, start scene `res://town/town.tscn` (`BB_SCENE`).
+Everything of this lane: `game/town/`, `test/town-*.mjs`, this file.
+
+## Shared changes
+None. The street's pieces are used as they stand: `TownGeo extends StreetGeo` (one mesh per
+block per group instead of one per 20 m cell), `TownWorld extends StreetWorld` (only for the room
+interface the dog and the camera ask for; none of the street block is built), the street's
+`r_bin.gd` bins, `street_ui.gd` (controls + HUD), `street_sfx.gd`.
+
+## Asked of the dog lane
+1. `follow_cam.gd` sets `far = 40` in `_ready()`; the town sets 700 after adding it.
+2. The camera still asks the room for a table (`TABLE_CENTER` ...); the town answers with the street's dummy.
+3. The dog costs about 35 draw calls in every view (the street lane measured it); in a town that
+   is a quarter of the budget. Merging its parts would buy room for people.
+
+## Run it
+```
+BB=/tmp/lw-biscuit-town/satellites/biscuit-bandit; export BB_SCRATCH=/tmp/biscuit-scratch-town BB_PORT=8960
+$BB/tools/check.sh 20000 res://town/town.tscn -- n=9 run=real     # headless sprint run, prints TOWNRUN {json}
+BB_SCENE=res://town/town.tscn $BB/tools/build-web.sh                 # export, about 30 s
+$BB/tools/serve.sh start                                             # OUTSIDE the lock
+flock /tmp/batch-browser.lock timeout 230 node $BB/test/town-run.mjs 5 0 130 45 320x148   # counters, samples 0..130
+flock /tmp/batch-browser.lock timeout 230 node $BB/test/town-run.mjs 5 130 260 45 320x148
+node $BB/test/town-run.mjs 5 sum                                     # merged summary
+flock /tmp/batch-browser.lock timeout 230 node $BB/test/town-look.mjs first,map,homes,shops,market,harbour,edge,join 5
+$BB/tools/serve.sh stop
+```
+Page options: `?n=7&seed=4122&test=1&run=1&k0=0&k1=45&budget=3000`.
+
+## The method (what a later builder follows)
+1. **The town is a table**: `TownData` holds an n by n grid of letters (H homes, S shops, M market,
+   P park, B harbour, L lanes) and a seed. The 5 by 5 is written by hand; bigger towns grow by rule
+   (harbour row south, market in the middle, shops round it). 68 bytes for 5 by 5, 136 for 9 by 9.
+2. **One function builds one block** (`TownKinds.pieces(kind, lod, g, rng)`) as a list of small jobs
+   (a house, a row of trees), at three levels: WHOLE (every shape, colliders, bins), SHELL (walls,
+   roofs, awnings, the big ground colours; one mesh, no colliders), FAR (a box and a roof per mass).
+3. **Rings round the dog** (`TownStream`): its block and the 8 around it WHOLE; the next ring SHELL;
+   the rest FAR, merged into skyline chunks of 3 by 3 blocks (one mesh each). Ground, roads, the
+   edges, the clock tower and the lighthouse are two always-there meshes.
+4. **A little each frame**: jobs run until 3 ms of the frame is spent; a level is swapped in only
+   when the new one is finished, so nothing ever goes missing; the old whole block is freed when
+   its shell or skyline is ready. A replan throws away half-built work that is no longer wanted.
+
+## Numbers
+**Engine counters in the web build** (headless Chrome, software WebGL 2; the counts carry to a phone,
+the frame times do not). `test/town-run.mjs`: the dog set down every 2 m along the road route from the
+north-west corner to the south-east corner, each frame drawn after building finished.
+
+| Town | Route | Samples | Worst draw calls | Worst triangles | Median | Video memory |
+|---|---|---|---|---|---|---|
+| 5 x 5 (300 x 220 m), build of 09:17 (one skyline mesh) | 518 m | 260 | 113 (at 64 m) | 57,272 (at 180 m, town centre) | 98 / 41,148 | 15 MB |
+| 5 x 5, final build (chunks, cheap far, 420 m), first half | 0 to 260 m | 130 | 115 | 56,252 | | 15 MB |
+| **9 x 9 (540 x 400 m)**, before the shadow change, from the start corner | 0 to 180 m | 90 | 125 | **62,498: over 60k** | | |
+| **9 x 9, only the dog's block casts the sun's shadow (bc3c8e44a), the whole run** | **934 m** | **468** | **123 (at 156 m)** | **59,592 (at 358 m)** | 102 / 46,494 | 16 MB |
+
+The first second at the start corner (60 frames, normal budget): 98 draw calls, 38k triangles,
+the dog's block and 3 neighbours whole, 16 blocks as skyline, shells not yet built.
+
+**Where the triangles go** (census, start corner, everything shown, no culling, one pass):
+the dog 9,228 (35 meshes); ground, roads, edges, tower 8,198 (2 meshes, 4,198 cast shadows);
+the 3 x 3 whole 10,522 (22 meshes with the bins; 10,114 cast shadows, drawn again in the shadow
+pass); shells 2,956 (5); skyline 3,666 (4 chunks); sky 288. One block: whole 0.8k (harbour) to 3.2k
+(shops), shell 0.25k to 1.5k (park), far 24 (shops) to 252 (park).
+
+**The town's own work per frame** (native headless, 60 frames a second fixed, the dog running the
+route at 7 m/s, 3 ms budget; the box was loaded 3 to 4 times over, so these are high):
+
+| Town | Route | Longest frame | p99 | Dog's block whole at frame | Its 3 x 3 at frame | Frames the dog stood in a not-whole block | Memory peak | Table |
+|---|---|---|---|---|---|---|---|---|
+| 5 x 5 | 518 m | 7.0 ms | 2.4 ms | 3 | 7 | 2 | 47.0 MB | 68 B |
+| 7 x 7 | 728 m | 11.6 ms | 3.1 ms | 3 | 8 | 2 | 47.0 MB | 98 B |
+| 9 x 9 | 934 m | 20.1 ms | 3.5 ms | 2 | 8 | 1 | 47.0 MB | 136 B |
+| 11 x 11 | 1,142 m | 11.5 ms | 3.6 ms | 2 | 7 | 1 | 47.0 MB | 183 B |
+| 15 x 15 | 1,558 m | 14.1 ms | 3.9 ms | 3 | 7 | 2 | 47.0 MB | 299 B |
+| 21 x 21 (1.3 x 0.9 km) | 2,180 m | 32.0 ms | 4.7 ms | 4 | 10 | 3 | 49.2 MB | 533 B |
+(final build 3ab8567f7; the longest frame is one indivisible step plus the budget, and it jumps
+about with the box's load; p99 is the steady number.)
+
+The longest single steps natively: a whole block's piece or finish 5 to 31 ms, a shell 4 to 7 ms,
+a skyline chunk 1 to 10 ms, a replan 0.4 ms (5 x 5) to 25 ms (21 x 21). The game data file
+(index.pck) is 316 KB at every size: the town is code plus a table.
+
+**In the browser** the same steps are slower (wasm): a block's finish 48 to 91 ms, and once in each
+fresh page one step of 0.3 to 1.0 s (park piece 2, harbour finish). Natively that step is 6 ms. Not
+explained; my guess is the page waiting for the software renderer to finish the previous frame
+when a new mesh is uploaded. **This needs the owner's phone.**
+
+## What broke first as the town grew
+**In the browser: triangles, at 9 x 9, at the start corner (62,498 of 60,000).** What grows with
+the town is what is always drawn: the ground, roads, pavements, hedges, railing posts and hills are
+one mesh (8.2k triangles at 5 x 5, 10.9k at 9 x 9) and the skyline chunks within 420 m (3.7k, 8.8k).
+Done at 10:15: shadows come only from the dog's own block (bc3c8e44a): the whole 9 x 9 run then
+stays inside, worst 59,592 (408 to spare): 9 x 9 is the ceiling of this method as it stands. Next fixes, in order: cut the always-there ground into chunks like the skyline (and
+drop the far ones), lower SKY_FAR to 300 m, merge the dog's 35 parts (9k triangles, 35 calls). Natively, before any of that:
+1. **Frame time, from one merged skyline mesh**: rebuilt in one step it took 10 ms (5 x 5), 29 ms
+   (7 x 7), 42 ms (9 x 9) natively. Fixed: chunks of 3 x 3 blocks, each rebuilt alone when its
+   blocks change.
+2. **Frame time, from the replan**: a duplicate check scanned the whole queue for every block:
+   166 ms at 21 x 21. Fixed with a set: 20 ms (still grows; next fix: plan only the 7 x 7 window).
+3. **Triangles would have been next**: the skyline's triangles grow with the town. Fixed: far shapes
+   are one box and one roof a row, and skyline chunks are not drawn past 420 m (inside the fog), so
+   what is drawn stops growing with the town.
+4. Draw calls, memory and the data file never came near a limit (memory 47 MB to 15 x 15, 49 MB
+   at 21 x 21; the table 533 bytes; the game data file 316 KB whatever the size).
+5. A bug found by the census: the skyline planner put jobs at the front of the queue and the loop
+   then popped the wrong one, so the queue could stall until the dog changed block. Fixed (ef75e4d79).
+
+## Pictures (opened; sheet `sheets/town-run.png`, roof view `sheets/town-roof.png`)
+Counters of each shot (844 x 390, the engine's own): homes 113 calls / 50k triangles, shops 118 / 57k
+(the busiest view found), market 107 / 46k, lanes 115 / 45k, harbour 93 / 32k, edge 80 / 24k,
+the corner looking in 114 / 44k, from the garage roof 104 / 41k, the first second 98 / 38k.
+What is wrong in them:
+1. **Roads drew green** in homes, shops, harbour, the corner: the land under the east-west roads was
+   5 mm lower and the software renderer's depth lost it. Fixed after the shots (2c8ca19ae: 5 cm), not re-shot.
+2. **The quay railing was a solid band** that hid the sea from dog height. Fixed after (open rails), not re-shot.
+3. **The shops street runs dead straight** to a pale, nearly empty horizon (the east-west streets do
+   not bend; only north-south ones do). The far end needs a building or the tower in line.
+4. **The market is overexposed** (cream paving in full sun) and a lamp post stood between the camera
+   and the dog; the clock tower is cut off at the top of the frame there.
+5. From above: far shops blocks were roofless white boxes (fixed, 5e103b784); the hills were pale
+   blobs (darkened); the river is barely visible; the tower is hard to find from above.
+6. At the edge, the river water is out of sight below the road behind the barrier; a dark band
+   (the far bank's wall) sits behind it.
+7. Garages carry a house door and window on top of their big door (the shared house shape): messy.
+8. The 9 x 9 map from 420 m up lost roads and plates to depth precision and the skyline to its
+   420 m draw limit (fixed in the map view, a835d4da2, not re-shot). The 9 x 9 first-second page died
+   ("Target closed", the headless tab lifetime the street lane found).
+Not seen in any shot: a pop-in next to the dog or a gap at the whole/shell join (all named views
+are shot settled; only the first second shows building in progress: shells not yet there, skyline
+already standing).
+
+## The second height (part 5)
+In every lanes block a wooden ramp in the yard behind the garages climbs 2.95 m onto their flat
+roofs: a 45 m run along eight garages (0.3 m gaps the dog runs over). `-- run=climb` (headless):
+the dog walks up the ramp, runs 30 m east along the roofs at 2.9 m and drops off the end onto the
+pavement. The roof's collider sits 5 cm under the ramp's top: level with it the dog stopped at the
+lip (it has no step-up). Picture: view `roof`.
+
+## Decisions made alone
+1. Blocks are 52 x 36 m on a 60 x 44 m grid (8 m roads): the street lane's block is 59 x 38.
+2. The town is flat (kerbs painted, not stepped): the dog has no auto-hop (street lane note 2).
+3. Rows slide 5 to 9 m east or west of each other, so every north-south street bends at each
+   crossing and ends on a building. East-west streets run straight to the river or the hedge.
+4. The edge: the sea and a quay railing south, the river east (stone banks, a railing, a bridge
+   under repair with a striped barrier, scaffolding and a gap), a tall hedge north and west with a
+   closed gate, an orange flag and a board with a paw (no words), fields and hills beyond.
+5. Landmark: a clock tower in the market (35 m), drawn always; a lighthouse at the end of the
+   harbour wall as the second mark.
+6. Whole blocks get only the street's bins (2 per homes and lanes block, 1 per shops block); no
+   people tonight (they need the street's path graph). Bins are not tidied; a block rebuilt after
+   the dog has left gets fresh bins.
+7. Shells and the skyline cast no shadow (the sun's shadow reaches 18 m, as in the street).
+8. First plan: the dog's 3 by 3 first, then the whole town as skyline, then the shells.
+9. A drop of 2.9 m off the garage roofs is allowed (a cartoon dog lands; nothing hurts).
+10. The `.gd.uid` files Godot writes on import are not committed (the import runs in scratch);
+   the import re-creates them with a warning.
