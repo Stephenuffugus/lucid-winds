@@ -88,12 +88,17 @@ shadow: it spans the town, so the shadow pass drew all of it again in every view
 9 by 9, census at the start). Lost: the tower's and the hedges' shadows near the dog.
 All nine whole blocks keep their mischief (cutting the whole ring to five was not needed). Natively
 (load average 7 on 2 cores) the town's work per frame: p99 3.1 ms, the longest whole-block step
-4.7 ms; a person is built alone (4 to 10 ms here). The 9 by 9 town was NOT re-measured: it had 408
-triangles to spare this morning, so with people and bunting it is very likely over.
+4.7 ms; a person is built alone (4 to 10 ms here). **9 by 9 with the town alive** (final build, 934 m, 468 samples): worst
+127 draw calls (at 156 m), 60,670 triangles at 70 m: ONE sample of 468 over 60,000 (4 over 58,000),
+median 101 / 46,122, 31 reactions live at the median, 35 at most. Before the world-shadow cut it was
+68,676. Next cut if 9 by 9 is wanted: bunting only on the dog's own block (about 300 triangles a homes
+block), or reactions drawn to 26 m instead of 32 m.
 
 ### Pictures (afternoon, opened; sheet `sheets/town-alive.png`)
 Shot on 0fdb9e638; market, back lane and river reshot on the final build aff2e98e9 (the sheet says
-which). The other five differ from the final build only by the tower's windows and the river's blue.
+which), the busiest corner on the final build ea3154b46 (the ghost sheet). The others differ from the
+final build by the tower's windows, the river's blue and the world's shadow (their triangle counts in
+the labels are about 5k higher than the final build would show).
 What is wrong in them:
 1. Second one: the pavement is still pale where the sun hits it (darkened twice); the washing line is
    thin from 5 m; the dog is small on screen (the camera is the dog lane's).
