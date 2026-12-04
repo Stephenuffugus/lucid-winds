@@ -211,6 +211,28 @@ mixed with old data. `sw.js` is `no-store` there: an update is seen at the next 
 - The box ran at load 8 to 9.5 this hour: the headless page closed itself twice mid-run; a first frame
   took 11 to 21 s.
 
+## Step 6 (released 16:31 UTC, `biscuit-web-dec04` 24b4bd55e, from biscuit-world-dec04 23b0a1f03)
+- At the 16:15 cut: merged `biscuit-dec04` b7227ede6 (the dog lane: the dog to hug, a closer camera,
+  lighter buttons) and `biscuit-town-dec04` 46f772d38 (the town lane: colour, mischief and people in
+  every near block). No conflicts, no merge fixes (both lanes had fixed the two cases the 14:36 trial
+  found). Nothing left out.
+- Rules on the merged tree: room 34/34, hero 35/35, street 15/15, sniff 11/11, town 21/21 (the town
+  lane's `test/town-rules.mjs`), world-town 15/15.
+- Browser by touch (`world-step6.mjs`), engine counters of the drawn frame: street second one 49 draw
+  calls / 48,097 triangles; the dog close 44 / 38,765; town second one 34 / 32,915 (entered in 1.65 s);
+  corners with the build budget raised for the picture: shops 41 / 54,125 (the busiest), homes 37 /
+  44,741, market 30 / 46,701, harbour 12 / 27,505. No view over 150 or 60,000. No console errors.
+  Draw calls fell by half since step 5 (the dog lane's lighter buttons, the town's merged world mesh).
+- Sizes: data file 1,495,384 B; first visit 11.6 MB packed / 41.3 MB not; an update 1.46 MB.
+- The deploy wrapper found `satellites/dog-dev/` already on main (7858cff5c "dog-dev first deploy ...
+  from 8a2d2f287"): step 5 was deployed after 14:07, not by this lane. Step 6 would be an update.
+- Wrong in the pictures (sheet `sheets/world-step6.png`, opened): a pale blotch on the dog's rump reads
+  as a stain from behind (street, town, market); at the shops corner the dog side-on in shade reads as a
+  cluster of brown balls; the postman passing in the dog-close shot is cut off at the top of the frame;
+  the town's first view is half empty pale road and a flat green verge; the shops street ends in haze
+  with a flat dark hedge slab; the numbers pill covers part of a market awning; a scene object shows
+  through the paw bar's see-through box.
+
 ## Step 6 preparation (14:35 to 14:55)
 - A trial merge at 14:36 (heads biscuit-dec04 135d57c0a, biscuit-town-dec04 241375e79), not committed,
   undone: no conflicts (`street_ui.gd` merged by itself, my paw prints and the book at y 64 kept).
