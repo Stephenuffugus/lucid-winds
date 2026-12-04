@@ -9,6 +9,7 @@ extends Node
 
 const FUSS := ["Who's a lovely puss", "There you are", "Aren't you soft", "Hello, puss", "Hello, puss?"]
 
+const SoundEngine := preload("res://sound/sound.gd")
 var eng: Node
 var story: Node
 var cat_n: Node = null            # StoryCat (its `cat` is the Node3D)
@@ -46,6 +47,11 @@ func _lady_head():
 	return lady.global_position + Vector3(0, 1.45, 0)
 
 func _process(dt: float) -> void:
+	var w0 := Time.get_ticks_usec()
+	_tick(dt)
+	SoundEngine.work_us += Time.get_ticks_usec() - w0
+
+func _tick(dt: float) -> void:
 	if eng == null:
 		return
 	_sash_cd -= dt

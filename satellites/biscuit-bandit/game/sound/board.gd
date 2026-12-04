@@ -18,7 +18,7 @@ var group := "dog"
 var trot_q: Array = []            # [seconds from now, sound, gain] for the four grounds
 var trot_t := 0.0
 var last_name := ""
-var font_size := 18
+var font_size := 16
 
 func _ready() -> void:
 	eng = SoundEngine.new()
@@ -32,10 +32,30 @@ func _ready() -> void:
 	col.set_anchors_preset(Control.PRESET_FULL_RECT)
 	col.offset_left = 10
 	col.offset_right = -10
-	col.offset_top = 6
+	col.offset_top = 4
 	col.offset_bottom = -6
 	col.add_theme_constant_override("separation", 6)
 	add_child(col)
+	# the top line sits beside the page's "In development" strip, never under it
+	title = Label.new()
+	title.text = "Tap a sound to hear it. Every sound is made in code."
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	title.custom_minimum_size = Vector2(0, 34)
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_color", Color(CREAM, 0.75))
+	title.add_theme_font_size_override("font_size", 14)
+	col.add_child(title)
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(sc)
+	grid = GridContainer.new()
+	grid.columns = 4
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	sc.add_child(grid)
+	# the groups along the bottom, where a thumb rests on a phone held sideways
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 6)
 	col.add_child(bar)
@@ -47,23 +67,8 @@ func _ready() -> void:
 	var stop := _button("Stop", true)
 	stop.pressed.connect(func(): eng.stop_all(); trot_q.clear())
 	bar.add_child(stop)
-	var sc := ScrollContainer.new()
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	col.add_child(sc)
-	grid = GridContainer.new()
-	grid.columns = 4
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
-	sc.add_child(grid)
-	title = Label.new()
-	title.text = "Tap a sound to hear it. Every sound here is made in code."
-	title.add_theme_color_override("font_color", Color(CREAM, 0.7))
-	title.add_theme_font_size_override("font_size", 14)
-	col.add_child(title)
 	_show("dog")
-	if Engine.has_singleton("JavaScriptBridge") or OS.has_feature("web") or true:
+	if true:
 		var br = get_node_or_null("/root/Bridge")
 		if br and br.has_method("handle"):
 			br.handle("board", _bridge)
@@ -73,6 +78,7 @@ func _button(txt: String, tab := false) -> Button:
 	b.text = txt
 	b.custom_minimum_size = Vector2(0, 50 if tab else 52)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.add_theme_font_size_override("font_size", 16 if tab else font_size)
 	b.add_theme_color_override("font_color", CREAM)
 	b.add_theme_color_override("font_hover_color", CREAM)
@@ -96,7 +102,9 @@ func _show(g: String) -> void:
 		var on: bool = t[0] == g
 		(t[1] as Button).add_theme_color_override("font_color", GOLD if on else CREAM)
 	for c in grid.get_children():
+		grid.remove_child(c)
 		c.queue_free()
+	grid.columns = 5 if g == "dog" else 4
 	if g == "dog":
 		var tb := _button("The dog trots across four grounds")
 		tb.add_theme_color_override("font_color", GOLD)
@@ -153,9 +161,16 @@ func _bridge(a) -> Variant:
 	if d.has("show"):
 		_show(str(d["show"]))
 	if d.get("bake_all", false):
+		# from nothing: every sound's every variant, timed in this browser
+		eng.queue.clear()
+		SoundEngine.cache.clear()
+		SoundEngine.bake_us.clear()
 		var t0 := Time.get_ticks_usec()
 		SoundEngine.bake_all()
-		return {"bake_all_ms": (Time.get_ticks_usec() - t0) / 1000.0, "baked": SoundEngine.cache.size()}
+		var dog_first := 0.0
+		for nm in ["paw_pavement", "paw_grass", "paw_wood", "paw_gravel", "jingle", "bark", "hop", "thud"]:
+			dog_first += SoundEngine.bake_us[nm] / 1000.0
+		return {"bake_all_ms": (Time.get_ticks_usec() - t0) / 1000.0, "dog_first_ms": dog_first, "baked": SoundEngine.cache.size()}
 	if d.has("play"):
 		eng.play(str(d["play"]))
 	var by := {}

@@ -106,6 +106,7 @@ static var bake_us := {}          # name -> microseconds its baking took (all va
 static var armed := false         # true after the first touch, key or click
 static var muted := false         # the page's mute, a hidden page or ?mute=1
 static var master_db := 0.0
+static var work_us := 0             # time spent in sound code (the run test reads it per frame)
 static var last_gain := 1.0       # the gain the last finish() gave (the rule test reads it)
 
 var queue: Array = []
@@ -149,6 +150,11 @@ func _input(e: InputEvent) -> void:
 		armed = true
 
 func _process(dt: float) -> void:
+	var w0 := Time.get_ticks_usec()
+	_tick(dt)
+	work_us += Time.get_ticks_usec() - w0
+
+func _tick(dt: float) -> void:
 	# bake a few sounds inside the frame's budget
 	if not queue.is_empty():
 		var t0 := Time.get_ticks_usec()
@@ -202,6 +208,12 @@ func voices() -> int:
 ## Play a sound. `at`: null (flat), a Vector3, or a Node3D it follows.
 ## Returns the player (to change its loudness while it sounds), or null.
 func play(nm: String, vol_db := 0.0, at = null, pitch := 1.0) -> Node:
+	var w0 := Time.get_ticks_usec()
+	var r := _play(nm, vol_db, at, pitch)
+	work_us += Time.get_ticks_usec() - w0
+	return r
+
+func _play(nm: String, vol_db: float, at, pitch: float) -> Node:
 	nm = ALIAS.get(nm, nm)
 	if not R.has(nm):
 		return null

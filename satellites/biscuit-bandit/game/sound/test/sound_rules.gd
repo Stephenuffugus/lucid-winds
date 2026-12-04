@@ -137,6 +137,9 @@ func case_paws() -> void:
 
 # ---------------------------------------------------------------- the driven run
 func case_run() -> void:
+	# real time (the runner gives no --fixed-fps for this case): a sound lasts as
+	# long in game time as it does to the ear, so the voice count is honest
+	Engine.max_fps = 60
 	var places := [["street", "res://street/street.tscn"], ["corner", "res://story/corner.tscn"], ["town", "res://town/town.tscn"]]
 	var secs := 100.0
 	var all_ok := true
@@ -155,11 +158,13 @@ func case_run() -> void:
 		var cam: Node = place.get("cam")
 		var maxv := 0
 		var ft: Array = []
-		var last := Time.get_ticks_usec()
+		var sw: Array = []
 		var nf := int(secs * 60.0)
 		var change := 0
 		var dir := Vector3(1, 0, 0)
 		var mag := 0.8
+		var w_last: int = SoundEngine.work_us
+		var t_start := Time.get_ticks_msec()
 		for f in nf:
 			if f >= change:
 				change = f + rng.randi_range(30, 180)
@@ -190,19 +195,22 @@ func case_run() -> void:
 				for a2 in ["move_left", "move_right", "move_forward", "move_back"]:
 					Input.action_release(a2)
 			await frames(1)
-			var now := Time.get_ticks_usec()
-			ft.append((now - last) / 1000.0)
-			last = now
+			ft.append((Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0)
+			sw.append((SoundEngine.work_us - w_last) / 1000.0)
+			w_last = SoundEngine.work_us
 			maxv = maxi(maxv, eng.voices())
 		_release()
 		var early := _mean(ft.slice(60, 60 + 1200))
 		var late := _mean(ft.slice(ft.size() - 1200))
-		var grew := late > early * 1.3 + 1.0
+		var s_early := _mean(sw.slice(60, 60 + 1200))
+		var s_late := _mean(sw.slice(sw.size() - 1200))
+		var grew := s_late > s_early * 1.5 + 0.2
 		var good: bool = maxv <= 12 and not grew and eng.stats["played"] > 50
 		all_ok = all_ok and good
-		report[pl[0]] = {"max_voices": maxv, "played": eng.stats["played"], "dropped": eng.stats["dropped"], "stolen": eng.stats["stolen"],
+		report[pl[0]] = {"max_voices": maxv, "played": eng.stats["played"], "dropped": eng.stats["dropped"], "stolen": eng.stats["stolen"], "wall_s": (Time.get_ticks_msec() - t_start) / 1000.0,
+			"sound_ms_a_frame_first_20s": snappedf(s_early, 0.001), "sound_ms_a_frame_last_20s": snappedf(s_late, 0.001), "sound_ms_max": snappedf(sw.max(), 0.01),
 			"frame_ms_first_20s": snappedf(early, 0.01), "frame_ms_last_20s": snappedf(late, 0.01), "dog": ds.counts if ds else {}, "grounds": ds.by_ground if ds else {},
-			"air": place.sfx.air.counts if place.sfx.air else {}, "ok": good}
+			"air": place.sfx.air.counts if place.sfx.air else {}, "cast": place.sfx.cast.counts if place.sfx.cast else {}, "ok": good}
 		place.queue_free()
 		await frames(10)
 	emit({"case": "run", "pass": all_ok, "game_seconds": secs * places.size(), "places": report})

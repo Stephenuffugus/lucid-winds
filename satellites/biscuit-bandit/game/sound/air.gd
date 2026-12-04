@@ -10,6 +10,7 @@ extends Node
 
 const BIRD_SONGS := ["tweet", "teechu", "warble", "trill"]
 
+const SoundEngine := preload("res://sound/sound.gd")
 var eng: Node
 var host: Node
 var kind := "outdoors"            # "room" "street" "garden" "corner" "town" "board" "outdoors"
@@ -88,6 +89,11 @@ func _bird_pos(b: Dictionary) -> Vector3:
 	return b["at"]
 
 func _process(dt: float) -> void:
+	var w0 := Time.get_ticks_usec()
+	_tick(dt)
+	SoundEngine.work_us += Time.get_ticks_usec() - w0
+
+func _tick(dt: float) -> void:
 	if not enabled or eng == null:
 		return
 	for k in timers:

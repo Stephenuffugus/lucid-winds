@@ -9,6 +9,7 @@ const FOOD := ["loaf", "sausages", "platter", "bun", "lunch", "sandwich", "fish"
 ## The body of shapes' stride: metres a cycle and each leg's offset, by gait.
 const STRIDE := {"walk": [0.55, [0.0, 0.5, 0.75, 0.25]], "trot": [0.95, [0.0, 0.5, 0.5, 0.0]], "gallop": [1.55, [0.0, 0.12, 0.55, 0.65]], "sprint": [1.55, [0.0, 0.12, 0.55, 0.65]]}
 
+const SoundEngine := preload("res://sound/sound.gd")
 var eng: Node                     # sound.gd
 var dog: Node3D
 var own_phase := 0.0
@@ -30,6 +31,11 @@ func setup(e: Node, d: Node3D) -> void:
 	dog = d
 
 func _physics_process(dt: float) -> void:
+	var w0 := Time.get_ticks_usec()
+	_tick(dt)
+	SoundEngine.work_us += Time.get_ticks_usec() - w0
+
+func _tick(dt: float) -> void:
 	if dog == null or not is_instance_valid(dog) or not dog.is_inside_tree() or dog.body == null:
 		return
 	t += dt
