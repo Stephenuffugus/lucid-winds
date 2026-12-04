@@ -139,10 +139,12 @@ var SHELL_NAMES = SHELL_FILES.map(base).concat(['index.html']);
 
 self.addEventListener('install', function (e) {
   e.waitUntil(Promise.all([
-    caches.open(SHELL_VERSION).then(function (c) { return c.addAll(SHELL_FILES); }),
+    caches.open(SHELL_VERSION).then(function (c) {
+      return c.addAll(SHELL_FILES.map(function (f) { return new Request(f, { cache: 'no-cache' }); }));
+    }),
     caches.open(ENGINE_CACHE).then(function (c) {
       return Promise.all(ENGINE_FILES.map(function (f) {
-        return c.match(f).then(function (hit) { return hit || c.add(f); });
+        return c.match(f).then(function (hit) { return hit || c.add(new Request(f, { cache: 'no-cache' })); });
       }));
     })
   ]).then(function () { return self.skipWaiting(); }));
@@ -171,7 +173,10 @@ self.addEventListener('fetch', function (e) {
     return;
   }
   if (req.mode === 'navigate' || SHELL_NAMES.indexOf(name) >= 0) {
-    e.respondWith(fetch(req).then(function (r) {
+    // no-cache: ask the host every time (a 304 costs nothing), so a new page never meets old data
+    // that the browser kept (this host gives .pck no cache rule of its own).
+    var ask = req.mode === 'navigate' ? req : new Request(req, { cache: 'no-cache' });
+    e.respondWith(fetch(ask).then(function (r) {
       if (r.ok && req.mode !== 'navigate') {
         var copy = r.clone();
         caches.open(SHELL_VERSION).then(function (c) { c.put(req, copy); });
@@ -221,7 +226,7 @@ if [ ! -d "$REL_WT/.git" ] && [ ! -f "$REL_WT/.git" ]; then
     git -C "$REPO" worktree add --no-checkout "$REL_WT" "$REL_BRANCH"
   else
     git -C "$REPO" fetch -q origin main
-    git -C "$REPO" worktree add --no-checkout -b "$REL_BRANCH" "$REL_WT" origin/main
+    git -C "$REPO" worktree add --no-checkout --no-track -b "$REL_BRANCH" "$REL_WT" origin/main
   fi
   git -C "$REL_WT" sparse-checkout set --no-cone "/satellites/$SLUG/"
   git -C "$REL_WT" checkout -q "$REL_BRANCH"
