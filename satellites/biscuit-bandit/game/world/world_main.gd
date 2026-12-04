@@ -57,6 +57,10 @@ func _ready() -> void:
 			light.set("real_lamps", bool(d["real"]))
 		if d.has("dog"):
 			light.set("dog_light_on", bool(d["dog"]))
+		if d.has("energy"):
+			light.set("real_energy", float(d["energy"]))
+		if d.has("range"):
+			light.set("real_range", float(d["range"]))
 		return light.pick(str(light.get("which"))))
 	# pictures only: hold the place's follow camera at a dog-relative spot (null lets go)
 	Bridge.handle("cam_shot", func(a):

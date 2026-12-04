@@ -84,6 +84,13 @@ try {
       await set('midday'); await q(page, 'light_opts', { dog: false }); await settle(1);
       await num('street-midday-no-dog-light');
       await q(page, 'light_opts', { dog: true });
+    } else if (kind === 'reallamps') {
+      // do real omni lamps draw at all here? ten times the energy, twice the range, a picture each
+      await set('night'); await home(); await settle(1);
+      await q(page, 'light_opts', { real: true, energy: 22, range: 15 }); await settle(2);
+      await num('street-night-real-x10'); await shot('street-night-real-x10');
+      await q(page, 'light_opts', { real: false }); await settle(1);
+      await num('street-night-pools-now'); await shot('street-night-pools-now');
     } else if (kind === 'shopsall') {
       // the busiest corner settled once, then measured in every light (only the first light is shot)
       await view('shops');

@@ -56,6 +56,8 @@ const ORDER := ["morning", "midday", "evening", "night"]
 var which := "midday"
 var real_lamps := false             # ?lamps=real : omni lights instead of the painted pools (to measure)
 var dog_light_on := true            # ?doglight=0 : no light of the dog's own (to measure)
+var real_energy := 2.2               # the real lamps' energy and range (measuring only)
+var real_range := 7.5
 var _place: Node = null
 var _place_id := ""
 var _kept := {}                      # place instance id -> what was there before we touched it
@@ -455,8 +457,8 @@ func _lamps(node: Node, strength: float) -> void:
 			var ol := OmniLight3D.new()
 			ol.position = s[0] - Vector3(0, 0.3, 0)
 			ol.light_color = warm
-			ol.light_energy = 2.2 * strength
-			ol.omni_range = 7.5
+			ol.light_energy = real_energy * strength
+			ol.omni_range = real_range
 			ol.shadow_enabled = false
 			holder.add_child(ol)
 	# the posts we stand ourselves (the town's): one mesh a row of blocks, lit like the rest, no shadow
