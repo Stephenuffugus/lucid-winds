@@ -135,7 +135,7 @@ The panel shows each resident met with a face and three hearts; a heart that has
    tests. It is the answer to "what is this place about" at second one.
 13. **The first guide is a glowing paw on the grass by the cat's wall** (the street's marker shape):
    "sit here". Each step moves it (her step, the butt or the flap, the kennel); it hides when the dog
-   is within 2.4 m of it or the lens is near it, and goes when the mission is done for the day.
+   is within 1.2 m of it or the lens is near it, and goes when the mission is done for the day.
 14. **No new stamp art outside my folder:** the story's book (lunch, cat_friend, wool, fish, treat, pat,
    getaway) draws its own icons in `story_ui.gd`; the street's book and prints are used unchanged.
 

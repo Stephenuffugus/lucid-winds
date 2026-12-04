@@ -383,7 +383,7 @@ func do_lunch_done() -> void:
 ## The guide paw, moved by each step on entry (StoryData "enter").
 func do_mark_cat() -> void:
 	# a glowing paw on the grass near the foot of its wall: sit here
-	corner.mark(Vector3(cat.spot.x - 1.6, 0.0, cat.spot.z + 0.9), 0.75)
+	corner.mark(Vector3(cat.spot.x - 1.3, 0.0, cat.spot.z + 0.3), 0.75)
 
 func do_mark_step() -> void:
 	corner.mark(CornerWorld.STEP + Vector3(0, 0, 0.45), 0.75)

@@ -729,7 +729,7 @@ func _process(dt: float) -> void:
 	if guide and guide_on:
 		var c0 := get_viewport().get_camera_3d()
 		var dog_n := get_parent().get("dog") as Node3D
-		guide.visible = dog_n == null or Vector2(dog_n.global_position.x - guide.global_position.x, dog_n.global_position.z - guide.global_position.z).length() > 2.4
+		guide.visible = dog_n == null or Vector2(dog_n.global_position.x - guide.global_position.x, dog_n.global_position.z - guide.global_position.z).length() > 1.2
 		if c0 and c0.global_position.distance_to(guide.global_position + Vector3(0, guide_hover.position.y, 0)) < 2.0:
 			guide.visible = false
 	if guide and guide.visible:
