@@ -1115,7 +1115,8 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	# digging: nose down, the rear up
 	root_pos.y += dig * 0.03
 	root_pos.y -= 0.04 * sneak
-	var root_rot := Vector3(pitch + sit_e * 0.42 - guilty_w * 0.06 - lie * 0.06 + tuck * 0.12 - dig * 0.2, ry, rz)
+	root_pos.y += 0.02 * clampf(_c("give"), 0.0, 1.0) * sit_e
+	var root_rot := Vector3(pitch + sit_e * 0.42 + 0.08 * clampf(_c("give"), 0.0, 1.0) * sit_e - guilty_w * 0.06 - lie * 0.06 + tuck * 0.12 - dig * 0.2, ry, rz)
 	# paws up at an edge (channels paws_up 0..1, paws_h the edge's height over her
 	# paws): she rears onto her hind legs, the hind feet step in under her, front
 	# paws on the edge PAWS_EDGE ahead, her head out over the top
@@ -1163,6 +1164,14 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 				_leg[i] = l.lerp(Vector3(1.02, 0.62, (-0.1 if i == 0 else 0.1)), bw)
 			else:
 				_leg[i] = l.lerp(Vector3(0.42, 0.0, (-0.06 if i == 2 else 0.06)), bw)
+	# give (channel give): sitting tall to offer, the right front paw lifting and
+	# patting the air now and then, as a dog does when it wants you to take it
+	var gv := clampf(_c("give"), 0.0, 1.0)
+	gv = gv * gv * (3.0 - 2.0 * gv)
+	if gv > 0.0:
+		var pat := maxf(0.0, sin(t * TAU * 0.6)) * (0.5 + 0.5 * sin(t * TAU * 3.0))
+		var l1: Vector3 = _leg[1]
+		_leg[1] = l1.lerp(Vector3(0.85 + 0.3 * pat, -1.55 + 0.25 * pat, 0.06), gv)
 	for i in 4:
 		var l: Vector3 = _leg[i]
 		_pose("hip%d" % i, Vector3(l.x, 0, l.z))
@@ -1214,6 +1223,10 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	var greet_off := Vector3(0, -0.05, -0.1) * hw
 	if hw > 0.0:
 		hx += -0.1 * hw + sin(t * TAU * 7.0) * 0.03 * hw * (1.0 if sin(t * TAU * 0.7) > 0.0 else 0.0)
+	# give: the nose comes up to them (the thing held up), a little forward
+	if gv > 0.0:
+		hx += 0.12 * gv
+		greet_off += Vector3(0, 0.02, -0.02) * gv
 	_pose("head", Vector3(hx, hy, hz), paws_off + greet_off)
 	var j := maxf(maxf(jaw_open, bark_k * 0.75), pant * (0.32 + sin(t * TAU * 3.2) * 0.05))
 	_pose("jaw", Vector3(j, 0, 0))
@@ -1235,6 +1248,7 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		_pose("brow_" + s[0], Vector3(0, 0, sx * -brow * 0.35 * (1.0 if brow < 0.0 else 0.4)), Vector3(0, 0.012 * absf(brow) + wide * 0.008, 0))
 	# tail
 	_animate_tail(dt, has_ch, pleased, guilty, clampf((speed - 3.0) / 3.5, 0.0, 1.0))
+	sprint_w = move_toward(sprint_w, clampf((speed - 4.6) / 2.0, 0.0, 1.0), dt * 3.0)
 	_animate_ears(dt, moving, bark_k, shake, maxf(clampf((speed - 3.0) / 3.5, 0.0, 1.0), absf(skid)))
 	_copy_to_bones()
 
@@ -1314,6 +1328,7 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool, run :=
 
 const EAR_OUT := 0.42           # the ears flare out from the head at rest (seen past its outline from behind)
 const EAR_FOLD := -0.32         # and fold down at their middle, so the tips hang
+var sprint_w := 0.0             # how much of a full sprint this is (the ears lie back)
 var trot_w := 0.0               # how much of a trot this is (0 at a stand or a sprint), for the bounces
 var tag_s := [Vector2.ZERO, Vector2.ZERO]   # the tag's swing [angle (x fore/aft, y sideways), velocity]
 
@@ -1353,6 +1368,10 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float, stream
 		# ...but flared OUT past the head's outline, so the dark ear shows from
 		# behind at a trot and a sprint (never up like a cat's)
 		tgt.y = lerpf(tgt.y, 0.75, stream * 0.8)
+		# at a full sprint they lie back along the neck, only a little out: flared
+		# wide at that speed they read as wings from the chase camera (brief 79)
+		tgt.y = lerpf(tgt.y, 0.4, sprint_w * 0.75)
+		tgt.x -= 0.35 * sprint_w
 		# the flap folds down again at its middle: the tip hangs, so the ear flops
 		var tgt2 := Vector2(0.0, EAR_FOLD) if base >= 0.0 else Vector2(lerpf(0.0, -0.35, -base), 0.1)
 		if i == 1 and alert > 0.0:            # the ALERT ear: a floppy ear that half lifts, out
