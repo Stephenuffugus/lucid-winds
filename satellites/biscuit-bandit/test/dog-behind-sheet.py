@@ -24,8 +24,8 @@ rows.append(("front, profile, three quarters, guilty, carrying: OLD (top) and NE
              [(p(f"verbs-old-{n}.png"), f"old {n}") for n in ("front", "profile", "three-quarters", "guilty", "carry-front", "carry-behind")]))
 rows.append(("", 172, 172,
              [(p(f"verbs-new-{n}.png"), f"new {n}") for n in ("front", "profile", "three-quarters", "guilty", "carry-front", "carry-behind")]))
-rows.append(("the new verbs", 147, 147,
-             [(p(f"verbs-new-{n}.png"), n.replace("-", " ")) for n in ("quiet-walk", "on-crate", "on-sill", "in-the-window", "hello", "play-bow", "paws-up")]))
+rows.append(("the new verbs, and the worst angle on purpose", 129, 129,
+             [(p(f"verbs-new-{n}.png"), n.replace("-", " ")) for n in ("quiet-walk", "on-crate", "on-sill", "in-the-window", "hello", "play-bow", "paws-up", "worst-low-behind")]))
 
 pad, lab = 4, 17
 W = max(len(r[3]) * (r[1] + pad) + pad for r in rows)
