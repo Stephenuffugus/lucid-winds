@@ -1,12 +1,20 @@
 # RESUME.md (keep the top block true)
 
-**State, 4 Dec 2026, second evening pass, the DOG lane (on `biscuit-dec04`, IN PROGRESS):** the
-director's seven from the close-up sheet, a commit each, rules 38/38 at every one. DONE: (1) the
-tail is a round brush, one smooth skin over its joints (`_loft` in `dog_body.gd`, blended bone
-weights), ginger with the last third cream, under her head from the chase camera; (2) the trousers
-are a fringe of tufts on each thigh's back edge (`_trousers`). NEXT: (3) legs, (4) body, (5) head
-side, (6) dark ear at a trot, (7) the bow's paws; then the sheet `sheets/dog-fur.png`. The quick
-look (`tools/dog-look.sh`) now blends bone weights and has the view `lowb` and poses `sit`, `walk`.
+**State, 4 Dec 2026, second evening pass, the DOG lane (on `biscuit-dec04`, 20:37 UTC):** the
+director's seven from the close-up sheet are all in, a commit each, rules 38/38 at every commit:
+(1) the tail is a round brush, one smooth skin over its joints, ginger with the last third cream,
+arcing back and down and curling to her right when high, level at a run: it stays off her head
+from the chase camera; (2) the trousers are a fringe of tufts on each thigh's back edge; (3) each
+leg is one smooth skin from inside the body to a big soft paw (new paw bones keep paws flat),
+thick shoulder, round thigh, narrow wrist and hock; (4) the body is one smooth skin, chest deeper
+than the waist, tufts at elbows, under the belly, on the back of the neck; (5) each ear is one
+flap, cheeks are tufts lying back, the muzzle grows into the skull (skull, eyes, nose untouched);
+(6) at speed the ears flare out past the head; (7) the bow's paws lie flat. The tools: `_loft`,
+`_chain_w`, `_body_skin` in `dog_body.gd` (blended bone weights). 7,905 triangles, 1 draw call
+plus shadow, 33 bones. The quick look blends weights; view `lowb`, poses `sit` `walk` `proud`
+`pleased`. Next: the sheet `sheets/dog-fur.png` (`test/dog-fur-sheet.py`; room views in
+`test/dog-verbs.mjs views` now include `three-quarters-behind`, `sit`, `paws-up-behind`). Read the
+second evening DOG section at the top of `NOTES.md` once written.
 
 **State, 4 Dec 2026, evening, the DOG lane (on `biscuit-dec04`):** the dog reads from behind (a
 dark left ear and a ginger one flared past the head, a plume tail with a white tip that wags side
