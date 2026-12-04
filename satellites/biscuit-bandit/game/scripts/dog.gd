@@ -131,7 +131,7 @@ func _physics_process(dt: float) -> void:
 		if mood.zoom_t > 0.0 and not sitting:
 			# zoomies: a quick tight loop, only while the thumb is off the stick
 			_zoom_a += dt * 3.2
-			mi = Vector3(-sin(heading + 1.2), 0, -cos(heading + 1.2))
+			mi = Vector3(-sin(heading + 0.55), 0, -cos(heading + 0.55))   # a fast loop about 1 m across
 			auto_sprint = true
 		elif mood.chase_t > 0.0:
 			# chasing its tail: spin on the spot
@@ -147,7 +147,7 @@ func _physics_process(dt: float) -> void:
 	var sprinting := false
 	if m > 0.05 and not sitting:
 		if (sprint_input and m > 0.3) or auto_sprint:
-			target_speed = SPRINT if not auto_sprint else 4.8
+			target_speed = SPRINT if not auto_sprint else 5.6
 			sprinting = not auto_sprint
 		elif walk_input or m < 0.55:
 			target_speed = WALK * clampf(m / 0.55, 0.35, 1.0)
