@@ -95,7 +95,7 @@ try {
     s = await q(page, 'state');
     if (s.items[k].state !== 'delivered') {
       // missed the bed: a player picks it up, steps closer and puts it down again
-      log('  missed the bed: dog', JSON.stringify(s.dog.pos), 'yaw', s.dog.yaw, 'item', JSON.stringify(s.items[k]), 'guilty', s.dog.guilty, 'hey', s.watcher.hey);
+      log('  missed the bed: dog', JSON.stringify(s.dog.pos), 'yaw', s.dog.yaw, 'item', JSON.stringify(s.items[k]), 'guilty', s.dog.guilty, 'hey', s.watcher.hey, 'last hey', JSON.stringify(s.watcher.last_hey));
       await frames(page, 2);
       s = await q(page, 'state');
       if (s.dog.target === k) { await th.tap('grab'); await frames(page, 2); }
@@ -187,8 +187,9 @@ try {
   // slow and fiddly at the gap: wait for the long window at the counter
   await waitWindow(6.0, 'platter', [1]);
   await grab('platter');
-  await precise(false);
+  // the round platter must line up with the gap: keep the fine steering through it
   await path([G2, G1], { tol: 0.4 });
+  await precise(false);
   await deliver('platter');
   s = await q(page, 'state');
   assert(s.platter_count === 3, 'all three buns arrived on the platter');
