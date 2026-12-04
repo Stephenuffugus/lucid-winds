@@ -229,6 +229,46 @@ func _cottage() -> void:
 		var a := k * TAU / 6.0
 		g.sphere(0.05, hb + Vector3(cos(a) * 0.17, 0.06 - (k % 2) * 0.12, sin(a) * 0.17), [Color(0.95, 0.85, 0.3), Color(0.6, 0.4, 0.85), Color(0.98, 0.98, 0.95)][k % 3], Vector3.ONE, 5, 3)
 	g.default_group = ""
+	# THIRD PASS (the director: close up, the pink wall filled the frame with one flat colour):
+	# a lighter band under the eaves with the eave's dark shadow line over it, a damp band over
+	# the foot, weathered patches, blue shutters by the side window, a drainpipe beside it, a
+	# window box under the front window, the rose's dappled shadow by her door. All baked.
+	g.default_group = "deco"
+	var light := C_WALL.lerp(C_CREAM, 0.45)
+	var damp := C_WALL2.darkened(0.13)
+	g.box(Vector3(0.02, 0.34, z1 - z0), Vector3(x1 + 0.012, H - 0.36, (z0 + z1) * 0.5), light, false)
+	g.box(Vector3(0.022, 0.07, z1 - z0), Vector3(x1 + 0.014, H - 0.04, (z0 + z1) * 0.5), C_WALL2.darkened(0.35), false)
+	g.box(Vector3(x1 - x0, 0.34, 0.02), Vector3((x0 + x1) * 0.5, H - 0.36, z1 + 0.012), light, false)
+	g.box(Vector3(x1 - x0, 0.07, 0.022), Vector3((x0 + x1) * 0.5, H - 0.04, z1 + 0.014), C_WALL2.darkened(0.35), false)
+	g.box(Vector3(0.02, 0.26, z1 - z0), Vector3(x1 + 0.011, 0.38 + 0.13, (z0 + z1) * 0.5), damp, false)
+	for seg in [[x0, DOOR_X.x], [DOOR_X.y, x1]]:
+		g.box(Vector3(seg[1] - seg[0], 0.26, 0.02), Vector3((seg[0] + seg[1]) * 0.5, 0.38 + 0.13, z1 + 0.011), damp, false)
+	# weathered patches on the passage wall (a lighter one, a darker one, here and there)
+	for k in 7:
+		var pz: float = [-8.6, -8.0, -7.4, -5.2, -4.8, -4.4, -7.9][k]
+		var py: float = [1.2, 0.85, 1.7, 1.0, 1.75, 0.8, 2.05][k]
+		g.box(Vector3(0.016, 0.22 + (k % 3) * 0.08, 0.3 + (k % 2) * 0.22), Vector3(x1 + 0.009, py, pz), C_WALL2.lightened(0.07) if k % 2 == 0 else C_WALL2.darkened(0.06), false)
+	# shutters either side of the side window (flat to the wall, nothing to stand on)
+	for zz in [WIN_Z.x - 0.24, WIN_Z.y + 0.24]:
+		g.box(Vector3(0.04, WIN_TOP - SILL_Y + 0.1, 0.4), Vector3(x1 + 0.03, (SILL_Y + WIN_TOP) * 0.5, zz), C_BLUE, false)
+		for k in 4:
+			g.box(Vector3(0.012, 0.02, 0.34), Vector3(x1 + 0.055, SILL_Y + 0.2 + k * 0.24, zz), C_BLUE.darkened(0.25), false)
+	# a drainpipe down the passage wall beside the window: a hopper at the top, brackets, a shoe
+	var dz := WIN_Z.y + 0.62
+	g.cyl(0.04, H - 0.2, Vector3(x1 + 0.07, (H - 0.2) * 0.5, dz), C_METAL, -1.0, 6)
+	g.box(Vector3(0.14, 0.16, 0.16), Vector3(x1 + 0.08, H - 0.2, dz), C_METAL.darkened(0.1), false)
+	for k in 3:
+		g.box(Vector3(0.07, 0.025, 0.1), Vector3(x1 + 0.04, 0.6 + k * 0.6, dz), C_METAL.darkened(0.2), false)
+	g.box(Vector3(0.16, 0.05, 0.1), Vector3(x1 + 0.12, 0.05, dz), C_METAL.darkened(0.1), false)
+	g.box(Vector3(0.24, 0.012, 0.24), Vector3(x1 + 0.14, 0.006, dz), Color(0.18, 0.17, 0.16), false)
+	# a window box under the front window, geraniums in it
+	g.box(Vector3(1.3, 0.16, 0.2), Vector3(0.125, 0.78, z1 + 0.13), C_BLUE.darkened(0.1))
+	for k in 7:
+		g.sphere(0.075, Vector3(-0.42 + k * 0.18, 0.9, z1 + 0.13), [Color(0.92, 0.22, 0.28), Color(0.3, 0.55, 0.28), Color(0.95, 0.45, 0.55)][k % 3], Vector3(1, 0.75, 1), 6, 3)
+	# the rose's shadow on the wall by her door: soft darker blobs where the sun throws it
+	for k in 9:
+		g.sphere(0.13, Vector3(-2.35 + sin(k * 1.9) * 0.25 + k * 0.05, 0.6 + k * 0.2, z1 + 0.006), C_WALL.darkened(0.16), Vector3(1.2, 0.8, 0.04), 7, 2)
+	g.default_group = ""
 	# the dark foot all round (a tarred plinth), so the pink sits on the ground and never floats
 	var F := 0.38
 	for seg in [[x0, DOOR_X.x], [DOOR_X.y, x1]]:
