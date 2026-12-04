@@ -877,6 +877,27 @@ func _debug(a) -> Variant:
 			cat.say(sy[1], 30.0)
 	if d.has("fog"):
 		we_env.fog_enabled = bool(d["fog"])
+	# pictures of the second pass: the hello, the play, the glance, the small things
+	if d.has("hello"):
+		cat.pose_at(dog.global_position + dog.forward() * 0.9, "rub")
+		cat.t = 0.0
+	if d.has("play"):
+		cat.pose_at(dog.global_position + dog.forward() * 1.2, "follow")
+		cat.start_play()
+		cat.t = float(d["play"])
+	if d.has("glance"):
+		save_file.data["glance_seen"] = false
+		lady.set_plan("hear")
+		maybe_glance()
+	if d.has("thing"):
+		match str(d["thing"]):
+			"dig": things._dig()
+			"drink": things._drink()
+			"bell": things._ring()
+	if d.has("birds"):
+		birds.on_bark(Vector3(-4.6, 0.0, -0.55), 9.0)
+	if d.has("look_out"):
+		lady.table_t = 9.3 if bool(d["look_out"]) else 4.0
 	if d.has("count"):
 		return _count_meshes()
 	if d.has("next"):

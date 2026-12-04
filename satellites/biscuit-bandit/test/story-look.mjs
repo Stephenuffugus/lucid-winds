@@ -38,6 +38,17 @@ const VIEWS = {
   worst: { steps: [{ lady: 'fuss' }, { dog: [3.1, 0.02, -6.3], yaw: PI * 0.5, cam_off: 0.0, cam_hold: 0 }], wait: 8 },
   // the map's east end past the planters
   edge: { steps: [{ dog: [12.0, 0.02, 4.0], yaw: -PI * 0.5, cam_hold: 0 }], wait: 8 },
+  // second pass: nose to nose with the cat (making friends)
+  hello: { steps: [{ level: { cat: 0 } }, { dog: [3.2, 0.02, -2.5], yaw: -PI * 0.5 - 0.3, cam_off: 0.7, cam_hold: 0 }, { hello: true }], wait: 4 },
+  // the play: she has bowed, the cat runs rings round her lawn
+  play: { steps: [{ level: { cat: 2 } }, { dog: [-2.0, 0.02, -0.6], yaw: 0.0, cam_off: 0.0, cam_hold: 0 }, { play: 2.6 }], wait: 4 },
+  // the glance (the first time ever the cat calls her out): in at her front window
+  glance: { steps: [{ level: { cat: 2 } }, { dog: [-0.4, 0.02, -1.6], yaw: 0.2, cam_hold: 0 }, { glance: true }], wait: 3 },
+  // the small things: the carrot dug up (she looks out), the can tipped, the birds up
+  dig: { steps: [{ dog: [3.45, 0.02, -6.0], yaw: -PI * 0.5, cam_off: 0.5, cam_hold: 0 }, { look_out: true }, { thing: 'dig' }, { thing: 'dig' }], wait: 3 },
+  drink: { steps: [{ dog: [-2.45, 0.02, -3.0], yaw: PI * 0.5 + 0.5, cam_off: -0.6, cam_hold: 0 }, { thing: 'drink' }], wait: 5 },
+  birds: { steps: [{ dog: [-3.2, 0.02, 1.4], yaw: 0.5, cam_off: 0.0, cam_hold: 0 }, { birds: true }], wait: 3 },
+  bell: { steps: [{ dog: [-1.86, 0.02, 1.9], yaw: 0.0, cam_off: 0.6, cam_hold: 0 }, { thing: 'bell' }], wait: 3 },
   // the dog's own yard, looking back at the cottage and the cat's wall (budget view)
   yard: { steps: [{ dog: [9.0, 0.02, -1.0], yaw: PI * 0.5 - 0.2, cam_hold: 0 }], wait: 8 },
 };
