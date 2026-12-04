@@ -63,6 +63,24 @@ func sees(q: Vector3) -> bool:
 	var rq := PhysicsRayQueryParameters3D.create(e, end, Mk.L_WORLD, [dog.get_rid()])
 	return get_world_3d().direct_space_state.intersect_ray(rq).is_empty()
 
+## At her table she eats, sips and looks DOWN at her plate most of the time; now
+## and then she sits up and looks out of her window (LOOK_S of every TABLE_CYCLE
+## seconds). Only then does she see her garden: a player learns to move when she
+## looks down. Away from her table she sees as anyone does (sees()).
+const TABLE_CYCLE := 9.0
+const LOOK_S := 2.6
+var table_t := 0.0
+func looking_out() -> bool:
+	return plan == "table" and fposmod(table_t, TABLE_CYCLE) < LOOK_S
+
+## Does she see a thing happen at p (the small things, mischief in her garden)?
+func watching(q: Vector3) -> bool:
+	if plan == "table":
+		return looking_out() and sees(q)
+	if plan in ["fuss", "to_door", "back", "empty", "tut"]:
+		return sees(q)
+	return false
+
 func sees_the_dog() -> bool:
 	return sees(dog.global_position + Vector3(0, 0.3, 0))
 
@@ -203,12 +221,13 @@ func _physics_process(dt: float) -> void:
 	rotation.y = yaw
 
 ## At the table: the dog up on her sill or in her room.
-func _table(_dt: float) -> void:
+func _table(dt: float) -> void:
+	table_t += dt
 	if state != "sit" and state != "react" and state != "pat":
 		state = "sit"
 	if not _dog_in_her_room() and not corner.on_sill(dog.global_position):
-		# a friend in her garden, seen from her chair: a wave now and then
-		if level() >= 3 and wave_cd <= 0.0 and dog.global_position.distance_to(global_position) < 9.0 and sees_the_dog():
+		# a friend in her garden, seen from her chair when she looks out: a wave now and then
+		if level() >= 3 and wave_cd <= 0.0 and dog.global_position.distance_to(global_position) < 9.0 and looking_out() and sees_the_dog():
 			wave_cd = 25.0
 			say("Hello, you", 1.6)
 		return
@@ -299,15 +318,34 @@ func _pose_extra() -> void:
 				arm_l.rotation.z = -0.75
 				arm_r.rotation.z = 0.75
 			else:
-				arm_l.rotation.x = 0.6
-				arm_r.rotation.x = 0.6
-				model.rotation.x = sin(t * 18.0) * 0.06
+				# the laugh is in her SHOULDERS: bent a little, hands to her middle, shaking
+				var sh := absf(sin(t * 15.0))
+				arm_l.rotation.x = 0.75
+				arm_r.rotation.x = 0.75
+				arm_l.rotation.z = -0.25 - sh * 0.22
+				arm_r.rotation.z = 0.25 + sh * 0.22
+				model.rotation.x = -0.14 - sh * 0.05
+				model.position.y += sh * 0.035
+		"table":
+			# eats, sips, mostly looks down at her plate; now and then sits up and looks out
+			var c := fposmod(table_t, TABLE_CYCLE)
+			var up := smoothstep(0.0, 0.35, c) * (1.0 - smoothstep(LOOK_S - 0.35, LOOK_S, c))
+			model.rotation.x = lerpf(-0.2, 0.06, up)
+			model.rotation.y = up * 0.3 * sin(table_t * 0.9)
+			model.position.y += up * 0.04
+			if c > 3.0 and c < 4.6:
+				arm_r.rotation.x = 1.75 * sin((c - 3.0) / 1.6 * PI)      # a bite
+			elif c > 5.8 and c < 7.6:
+				arm_l.rotation.x = 1.9 * sin((c - 5.8) / 1.8 * PI)       # a sip of her tea
+				arm_l.rotation.z = -0.15
 		"tut":
 			arm_r.rotation.x = 1.2
 			arm_r.rotation.z = 0.0
 			model.rotation.x = -0.15
 		_:
 			arm_r.rotation.z = 0.0
+	if plan != "table":
+		model.rotation.y = 0.0
 
 func snapshot() -> Dictionary:
 	var d := super()

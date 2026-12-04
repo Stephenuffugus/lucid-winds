@@ -160,6 +160,15 @@ func _env() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 18.0
 	add_child(sun)
+	# a warm lamp over her table: her face and her lunch lit (it was in shade); no shadow, no draw call
+	var lamp := OmniLight3D.new()
+	lamp.name = "HerLamp"
+	lamp.position = Vector3(0.0, 2.2, -6.15)
+	lamp.light_color = Color(1.0, 0.84, 0.62)
+	lamp.light_energy = 1.4
+	lamp.omni_range = 3.4
+	lamp.shadow_enabled = false
+	add_child(lamp)
 
 func _sky_dome() -> void:
 	var sm := SphereMesh.new()
