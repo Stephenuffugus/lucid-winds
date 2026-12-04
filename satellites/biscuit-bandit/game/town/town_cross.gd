@@ -32,6 +32,7 @@ var stuck_t := 0.0
 var last_p := Vector3.ZERO
 var started_ms := 0
 var last_cpu := 0
+var last_stop := 0
 
 func setup(h, names: Array, n_trips: int) -> void:
 	host = h
@@ -223,10 +224,16 @@ func _process(_dt: float) -> void:
 	in_fun_prev = in_fun
 	# the end of a leg of the trip
 	var at_end := (dir > 0 and s >= L - 1.2) or (dir < 0 and s <= 1.2)
-	stuck_t = stuck_t + 1.0 if p.distance_to(last_p) < 0.01 else 0.0
+	# standing still because the funnel holds her for the build is not stuck
+	stuck_t = stuck_t + 1.0 if p.distance_to(last_p) < 0.01 and host.pace_stop == last_stop else 0.0
+	last_stop = host.pace_stop
 	last_p = p
 	if (cur.frames_us as Array).size() % 600 == 0:
-		print("CROSSPOS leg=%s trip=%d dir=%d s=%.1f/%.1f p=%s fun=%s" % [nm, trip, int(dir), s, L, str(Item._v(p)), str(fa)])
+		print("CROSSPOS leg=%s trip=%d dir=%d s=%.1f/%.1f p=%s fun=%s | toward=%d ahead_ready=%s let_go=%s alive=%s jobs=%d drops=%d key=%s planned=%s" % [nm, trip, int(dir), s, L, str(Item._v(p)), str(fa),
+			stream.toward, str(stream.ahead_ready), str(stream.let_go), str(stream.sec_alive()), stream.jobs.size(), stream.drop_q.size(), stream.plan_key, stream._planned_for])
+		for b in stream.blocks:
+			if (b.whole != null or b.shell != null) and b.sec != stream.toward:
+				print("  ALIVE %d,%d %s want=%d whole=%s ok=%s shell=%s in_sky=%s far=%s dropping=%s ring=%d" % [b.i, b.j, b.kind, b.want, str(b.whole != null), str(b.whole_ok), str(b.shell != null), str(b.in_sky), str(b.far != null), str(b.dropping), stream.ring_of(b)])
 	if (cur.frames_us as Array).size() > 20000:
 		cur["gave_up_at"] = Item._v(p)
 		_end_leg()
@@ -236,6 +243,10 @@ func _process(_dt: float) -> void:
 		at_end = true
 		stuck_t = 0
 	if at_end:
+		if nm.begins_with("once"):
+			# one crossing north to south (the slow page lives about 175 s)
+			_end_leg()
+			return
 		if nm.begins_with("plain") or nm.begins_with("turn"):
 			trip += 1
 			if trip >= (1 if nm.begins_with("turn") else 2):
@@ -265,7 +276,7 @@ func _end_leg() -> void:
 		"cpu_slice_max_ms": _ms(_mx(sc)), "cpu_slice_p99_ms": _ms(_pc(sc, 0.99)), "cpu_slices_over_4ms": sc.filter(func(v): return v > 4000).size(),
 		"cpu_big_slices": _big(sc, stream.slice_tag),
 		"two_sections_outside_funnel_frames": cur.two_outside, "frames_out_of_funnel_in_unbuilt_block": cur.not_whole_out,
-		"max_sections_alive": cur.max_alive, "crossings": cur.crossings, "pace_held_frames": host.pace_held}
+		"max_sections_alive": cur.max_alive, "crossings": cur.crossings, "pace_held_frames": host.pace_held, "pace_stop_frames": host.pace_stop}
 	if cur.has("stuck_at"):
 		r["stuck_at"] = cur.stuck_at
 	# the worst five frames and the slices over 4 ms, for the notes

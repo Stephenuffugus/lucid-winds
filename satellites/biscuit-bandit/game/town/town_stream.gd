@@ -48,7 +48,8 @@ const LETGO := 0.6               # of the funnel's length, toward the section ah
 ## no crossing frame is longer than an ordinary frame. The section ahead is still
 ## ready within about 5 m of the mouth at a sprint (natively).
 var fun_budget_us := 700
-var spent_us := 0                # building already done this frame outside the stream (a person), taken off the budget
+var spent_us := 0
+var slow_every := 1              # test only (?slow=N): build only every Nth frame, as a device N times slower would                # building already done this frame outside the stream (a person), taken off the budget
 var here := -1                   # the section the dog stands in, -1 in a funnel
 var fun := -1                    # the funnel the dog is in
 var fun_s := 0.0                 # metres along it from the north mouth
@@ -61,7 +62,8 @@ var face_nodes := [[], []]       # the viaduct's face meshes on each section's s
 var drop_q: Array = []           # blocks waiting to be let go, one a step
 var slice_us: Array = []         # every build step's time this crossing (for the timer)
 var log_slices := false
-var ready_frame := -1            # the frame the section ahead was ready (this crossing)
+var ready_frame := -1            # the frame the section ahead was first ready (this crossing, for the timer)
+var ahead_ready := false         # is the section the dog is heading for ready NOW (recomputed every frame in a funnel)
 var letgo_frame := -1
 var fun_frames := 0              # frames in the current funnel
 var slice_cpu: Array = []        # the same slices by the thread's own CPU clock (native only: the box's load is not in it)
@@ -141,6 +143,7 @@ func _focus(p: Vector3) -> String:
 		here = -1
 		var past := fun_s > L * LETGO if toward == 1 else fun_s < L * (1.0 - LETGO)
 		var rdy := sec_ready(toward) and _plan_is(toward)
+		ahead_ready = rdy
 		if rdy and ready_frame < 0:
 			ready_frame = fun_frames
 		let_go = past and rdy
@@ -181,6 +184,8 @@ func update(p: Vector3) -> int:
 	# what else was built this frame (a person) comes out of the budget; a frame that is already spent builds nothing more
 	var cap := (fun_budget_us if fun >= 0 else budget_us) - spent_us
 	spent_us = 0
+	if slow_every > 1 and frames % slow_every != 0:
+		cap = 0                  # test switch: a device this many times slower at building
 	if cap <= 0:
 		work_us = Time.get_ticks_usec() - t0
 		frame_us.append(work_us)
@@ -332,6 +337,7 @@ func _replan() -> void:
 		# a section let go: its far shapes go into the skyline FIRST, so its blocks can be freed at once
 		jobs.insert(0, {"lod": 9, "k": 0, "pieces": [], "us": 0})
 	jobs.append({"lod": 9, "k": 0, "pieces": [], "us": 0})     # the skyline, last
+	_apply()                      # what is let go and already in the skyline goes now (no chunk job may come)
 
 func _queue(b: Dictionary, lod: int) -> void:
 	var key: int = (b.j * data.n + b.i) * 4 + lod
@@ -382,6 +388,7 @@ func _finish(jb: Dictionary) -> void:
 	var lod: int = jb.lod
 	if lod == 9:
 		_build_sky()
+		_apply()                  # a block already in the skyline (its chunk unchanged) can be let go now
 		return
 	if lod == 10:
 		_build_chunk(jb)

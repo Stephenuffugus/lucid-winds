@@ -119,6 +119,8 @@ func _ready() -> void:
 		stream.face_nodes = tw.line.faces
 	if args.has("budget"):
 		stream.budget_us = int(args["budget"])
+	if args.has("slow"):
+		stream.slow_every = int(args["slow"])
 	broom_range = 22.0
 	on_stamp = _part_stamp
 	for k in PART_STAMPS:
@@ -297,17 +299,34 @@ var gap_cap := true
 var squeeze := 0.0
 var squeeze_base := Vector3.ONE
 var squeeze_body := 0
-var pace_held := 0               # physics frames a sprint was held to a trot because the section ahead was not ready
+var pace_held := 0
+var pace_stop := 0               # physics frames the dog stood short of the far mouth waiting for the build               # physics frames a sprint was held to a trot because the section ahead was not ready
 func _funnel_pace() -> void:
 	var fa := data.funnel_at(dog.global_position)
 	var in_gap: bool = int(fa[0]) >= 0 and data.funnels[int(fa[0])].kind == "gap"
 	var under := false
-	# a slow device: past a funnel's middle with the section ahead not ready, no sprint (counted: pace_held)
-	if int(fa[0]) >= 0 and stream.ready_frame < 0 and dog.sprint_input:
-		var half := float(data.funnels[int(fa[0])].len) * 0.5
-		if (stream.toward == 1 and float(fa[1]) > half) or (stream.toward == 0 and float(fa[1]) < half):
-			dog.sprint_input = false
-			pace_held += 1
+	# A SLOW DEVICE: the build is tied to the dog's progress, not to frames. While the section ahead
+	# is not ready (or the one behind not yet let go), the dog is slowed as she nears the far mouth:
+	# past 30 % no sprint, past 60 % a walk, in the last 15 % she stops short of the mouth (she may
+	# always turn back). On a fast device none of it happens (counted: pace_held, pace_stop).
+	if int(fa[0]) >= 0 and dog.move_input.length() > 0.01:
+		var fl := float(data.funnels[int(fa[0])].len)
+		var prog: float = float(fa[1]) / fl if stream.toward == 1 else 1.0 - float(fa[1]) / fl
+		var behind_alive: int = stream.sec_alive()[1 - stream.toward]
+		var late: bool = not stream.ahead_ready or (prog > 0.85 and behind_alive > 0)
+		if late and prog > 0.3:
+			# which way along the funnel is "on" (toward the far mouth), here
+			var s0 := float(fa[1])
+			var ahead := data.funnel_point(int(fa[0]), s0 + (0.5 if stream.toward == 1 else -0.5)) - data.funnel_point(int(fa[0]), s0)
+			var on := dog.move_input.dot(ahead.normalized()) > 0.0
+			if on:
+				dog.sprint_input = false
+				pace_held += 1
+				if prog > 0.85:
+					dog.move_input = Vector3.ZERO
+					pace_stop += 1
+				elif prog > 0.6 and dog.move_input.length() > 0.5:
+					dog.move_input = dog.move_input.normalized() * 0.5
 	if in_gap and gap_cap:
 		dog.sprint_input = false
 		under = absf(dog.global_position.z - data.line_z()) > float(data.funnels[int(fa[0])].half) - 0.2
