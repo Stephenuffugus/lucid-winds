@@ -78,6 +78,7 @@ window.bbQuery = function (cmd, arg) {
 // The numbers under the line: frames a second, draw calls and triangles this frame (the engine's own
 // counters, read twice a second), and in every place the longest single frame of the last ten seconds
 // ("worst 84 ms"): a hitch the player would feel, timed by the page between two drawn frames.
+try { window.bbMuted = localStorage.getItem('bb_muted') === '1' || /[?&]mute=1/.test(location.search); } catch (e) {}
 (function () {
   var bar = document.getElementById('devbar');
   var drawer = document.getElementById('drawer');
@@ -112,6 +113,12 @@ window.bbQuery = function (cmd, arg) {
     });
     drawer.appendChild(button('Numbers ' + (showNums ? 'on' : 'off'), false, function () {
       showNums = !showNums; readout.style.display = showNums ? '' : 'none';
+    }, 'sep'));
+    // the page's mute (the SOUND lane's engine reads window.bbMuted twice a second); kept for next time
+    var muted = window.bbMuted === true;
+    drawer.appendChild(button('Sound ' + (muted ? 'off' : 'on'), false, function () {
+      window.bbMuted = !muted;
+      try { localStorage.setItem('bb_muted', window.bbMuted ? '1' : '0'); } catch (e) {}
     }, 'sep'));
     (w.notes || []).forEach(note);
   }
@@ -160,7 +167,7 @@ window.bbQuery = function (cmd, arg) {
 </script>
 <script src="index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":1738788,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2078300,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 (function () {
@@ -196,7 +203,7 @@ const engine = new Engine(GODOT_CONFIG);
     // Keep the engine and this build on the phone for next time. Registered after the game
     // has started, so the first visit never downloads the engine twice.
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
-      navigator.serviceWorker.register('./sw.js?v=1e04a64d8c').catch(function () {});
+      navigator.serviceWorker.register('./sw.js?v=a00c04eb5a').catch(function () {});
     }
   }, fail);
 }());
