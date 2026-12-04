@@ -196,5 +196,26 @@ func room_of(p: Vector3) -> String:
 	var b := data.block_at(p)
 	return data.kind(b.x, b.y)
 
-func hidden(_p: Vector3) -> bool:
-	return false
+## Hiding places: in a lanes block, the lane itself, the yards behind the
+## garages and the garage roofs (TownMischief.LANE_HIDES). Out of sight there.
+func hidden(p: Vector3) -> bool:
+	var b := data.block_at(p)
+	if data.kind(b.x, b.y) != "lanes":
+		return false
+	var c := data.centre(b.x, b.y)
+	var q := Vector2(p.x - c.x, p.z - c.z)
+	for r in TownMischief.LANE_HIDES:
+		if (r as Rect2).has_point(q):
+			return true
+	return p.y > 2.4 and Rect2(-24.0, 2.0, 48.0, 6.0).has_point(q)
+
+## People walk straight (pavements are open); into a hiding place they do not go:
+## they stop where they are and look round.
+var nav_named := {}
+func nav_point(nm: String) -> Vector3:
+	return nav_named.get(nm, Vector3.ZERO)
+
+func path(a: Vector3, b: Vector3) -> PackedVector3Array:
+	if hidden(b):
+		return PackedVector3Array([Vector3(a.x, ground_y(a.x, a.z), a.z)])
+	return PackedVector3Array([Vector3(b.x, ground_y(b.x, b.z), b.z)])

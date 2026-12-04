@@ -303,8 +303,6 @@ static func _harbour(lod: int, g: TownGeo, rng: RandomNumberGenerator) -> Array:
 				g.cyl(0.07, 5.0, p + Vector3(1.0, 3.4, 0), C_WOOD, -1.0, 6))
 	if lod == WHOLE:
 		out.append(func():
-			for k in 6:
-				g.box(Vector3(1.2, 0.8, 1.2), Vector3(-6.0 + (k % 3) * 1.25, 0.4 + float(k / 3) * 0.8, 6.0), C_WOOD, true)
 			for k in 5:
 				g.cyl(0.25, 0.7, Vector3(-22.0 + k * 11.0, 0.35, 17.2), C_TAR, 0.18, 8)
 			g.box(Vector3(3.0, 0.9, 2.0), Vector3(14.0, 0.45, 6.0), AWNINGS[0], true))

@@ -7,6 +7,7 @@ var stand_h := 0.4               # the crate sits this high (the street: on its 
 var top_dy := -0.1               # the dog above at.y + top_dy and close: it landed on the crate
 var push_r := 0.45
 var fruit_col := Color(0.98, 0.56, 0.1)
+var stamp_id := "oranges"
 var crate: Node3D
 var fruit: MeshInstance3D
 var burst := false
@@ -16,8 +17,9 @@ var fall_t := -1.0
 ## Town: "ground" (a crate on the pavement by a shop door) or "stall" (on a market counter).
 func config(style: String) -> void:
 	if style == "stall":
-		stand_h = 0.92
-		push_r = 0.62
+		stamp_id = "stall"
+		stand_h = 0.905
+		push_r = 1.25                # the stall is 2.6 m long: a bump at either end counts
 		top_dy = -0.1
 	else:
 		stand_h = 0.0
@@ -132,7 +134,7 @@ func _burst() -> void:
 	for i in 2:
 		var slat := Mk.box(self, Vector3(0.5, 0.07, 0.03), Vector3.ZERO, Color(0.66, 0.5, 0.32))
 		StreetReactor.fling(self, slat, at + frame.basis * Vector3(0, 0.2, 0.2 * (i * 2 - 1)), frame.basis * Vector3(-1.0, 2.6, 1.4 * (i * 2 - 1)), 1.0)
-	fire("oranges", at, 15.0, "gasp")
+	fire(stamp_id, at, 15.0, "gasp")
 
 func poke() -> void:
 	if not burst:

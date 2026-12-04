@@ -1,4 +1,4 @@
-extends Node3D
+extends MischiefHost
 ## THE TOWN: the start scene of the TOWN lane (BB_SCENE=res://town/town.tscn).
 ## The street lane's dog, camera, controls, sounds and bins, in a town of
 ## blocks read from TownData and streamed by TownStream. Size and mode:
@@ -14,18 +14,11 @@ const CamScript := preload("res://scripts/follow_cam.gd")
 const SPEED := 7.0
 
 var data: TownData
-var world: TownWorld
+var tw: TownWorld
 var stream: TownStream
-var dog: Dog
-var cam: Camera3D
-var ui: CanvasLayer
-var sfx: Node
 var sun: DirectionalLight3D
 var dome: MeshInstance3D
 var over_cam: Camera3D
-var reactors := {}
-var carries: Array = []
-var stamps := {}
 var test_mode := false
 var args := {}
 var run_mode := ""
@@ -41,6 +34,8 @@ var view_name := ""
 var hold := false
 var blob: MeshInstance3D
 var env: Environment
+var drive := Vector3.ZERO        # headless tests steer here (world direction), as a stick would
+var drive_run := false
 
 func _ready() -> void:
 	InputSetup.ensure()
@@ -48,10 +43,11 @@ func _ready() -> void:
 	test_mode = args.get("test", "") == "1" or DisplayServer.get_name() == "headless"
 	data = TownData.new(int(args.get("n", "5")), int(args.get("seed", "4122")))
 	_env()
-	world = TownWorld.new()
-	world.data = data
-	world.name = "World"
-	add_child(world)
+	tw = TownWorld.new()
+	tw.data = data
+	tw.name = "World"
+	world = tw
+	add_child(tw)
 	sfx = preload("res://street/street_sfx.gd").new()
 	add_child(sfx)
 	dog = Dog.new()
@@ -80,7 +76,10 @@ func _ready() -> void:
 	dog.sound.connect(func(nm): sfx.play(nm))
 	dog.barked.connect(func(p, r, _m):
 		for k in reactors:
-			reactors[k].on_bark(p, r))
+			reactors[k].on_bark(p, r)
+		for pe in people:
+			pe.on_bark(p, r))
+	ui.stamp_list = (ui.STAMPS as Array) + ["stall", "gulls", "crates"]
 	stream = TownStream.new()
 	stream.name = "Stream"
 	add_child(stream)
@@ -157,37 +156,10 @@ func _env() -> void:
 	dome.name = "SkyDome"
 	add_child(dome)
 
-# ---------------------------------------------------------------- what the bins ask of their street
-func add_reactor(r: StreetReactor) -> void:
-	reactors[r.rid] = r
-	r.fired.connect(_fired)
-
-func remove_reactor(r: StreetReactor) -> void:
-	for c in r.carries.duplicate():
-		unregister_carry(c)
-		c.queue_free()
-	reactors.erase(r.rid)
-
-func register_carry(c: StreetCarry) -> void:
-	carries.append(c)
-	dog.items = carries.duplicate()
-
-func unregister_carry(c: StreetCarry) -> void:
-	carries.erase(c)
-	dog.items = carries.duplicate()
-	if dog.target == c:
-		dog.target = null
-
-func _fired(ev: Dictionary) -> void:
-	if not stamps.has(ev.stamp):
-		stamps[ev.stamp] = true
-		ui.show_stamp(ev.stamp)
-		sfx.play("stamp")
-
 # ---------------------------------------------------------------- input and frames
 func _on_ui(id: String) -> void:
 	match id:
-		"grab": dog.act()
+		"grab": _grab()
 		"jump": dog.jump()
 		"bark": dog.bark()
 		"sit": dog.toggle_sit()
@@ -195,7 +167,7 @@ func _on_ui(id: String) -> void:
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev.is_action_pressed("grab"):
-		dog.act()
+		_grab()
 	elif ev.is_action_pressed("jump"):
 		dog.jump()
 	elif ev.is_action_pressed("bark"):
@@ -218,9 +190,11 @@ func _physics_process(dt: float) -> void:
 		var w := right * v.x - fwd * v.y
 		dog.move_input = w.normalized() if w.length() > 1.0 else w
 		dog.sprint_input = Input.is_action_pressed("sprint") or ui.run_on
+		if drive.length() > 0.01:
+			dog.move_input = drive
+			dog.sprint_input = drive_run
 	cam.portrait = get_viewport().get_visible_rect().size.y > get_viewport().get_visible_rect().size.x
-	for k in reactors:
-		reactors[k].tick(dt)
+	mischief_tick(dt)
 	_blob()
 
 func _process(dt: float) -> void:
@@ -311,7 +285,7 @@ func _run(dt: float) -> void:
 func _run_done() -> void:
 	var out := {"mode": run_mode, "n": data.n, "seed": data.seed, "path_m": (run_path.size() - 1) * 2.0,
 		"samples": run_log.size(), "stream": stream.stats(), "table_bytes": data.table_bytes(),
-		"base_ms": world.base_ms, "not_whole_frames": run_peak.get("not_whole_frames", 0),
+		"base_ms": tw.base_ms, "not_whole_frames": run_peak.get("not_whole_frames", 0),
 		"objects": Performance.get_monitor(Performance.OBJECT_COUNT), "nodes": Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 		"mem_static_mb": Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
 		"mem_peak_mb": Performance.get_monitor(Performance.MEMORY_STATIC_MAX) / 1048576.0, "log": run_log}
@@ -439,7 +413,7 @@ func view(nm: String) -> Dictionary:
 				"lanes": [data.centre(0, 3) + Vector3(-20.0, 0, 0.0), -PI * 0.5],
 				"park": [data.centre(n - 1, 3) + Vector3(-1.0, 0, 12.0), 0.3],
 				"edge": [Vector3(E - 9.0, 0, data.road_z(n / 2) + 1.0), -PI * 0.5],
-				"gate": [world.gate_at + Vector3(-3.0, 0, 12.0), 0.25],
+				"gate": [tw.gate_at + Vector3(-3.0, 0, 12.0), 0.25],
 				"join": [data.run_path(2.0)[3] + Vector3(4, 0, 4), -PI * 0.75],
 			}
 			var lane := Vector2i(0, 0)
