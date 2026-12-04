@@ -62,7 +62,7 @@ edge 21/34,820; yard 60/56,888 (worst).
 | By the cat at its wall (after: the hello view, same spot) | 30 / 43,178 | 35 / 44,045 |
 | Her step, she at the door | 54 / 50,304 | 69 / 48,123 |
 | On the sill | 57 / 50,598 | 70 / 49,399 |
-| At her plate (after: paws up, the room's own camera) | 50 / 48,083 | 75 / 54,702 |
+| At her plate (after: paws up, the room's own camera) | 50 / 48,083 | 76 / 55,027 (camera off the shelf, 22:30) |
 | Away with the lunch, she at the empty plate | 57 / 52,455 | 74 / 52,674 |
 | The passage, worst angle | 57 / 53,392 | 71 / 49,476 |
 | The street's east end | 21 / 34,820 | 23 / 29,103 |
@@ -75,7 +75,11 @@ the dog's own 7,689 triangles (the DOG lane's), crossed cards for flowers (would
 
 ## What is wrong in `sheets/story-corner-2.png` (opened 22:29)
 1. From the start the cat on its wall was a speck (fixed at 22:05, nearer start and the cat worn 1.3x; not re-shot).
-2. The sausages did not show from behind (strings widened 22:12; not re-shot). 3. A shelf of jars blurred the left
+2. THE SAUSAGES DO NOT DRAW IN HER MOUTH in the browser (re-shot 22:30 after widening: still nothing; paws up
+empties the plate, the Drop button shows). Headless says the carried lunch is visible and at her mouth
+(vis at the mouth socket, the strings 0.24 m either side): NOT FOUND. First suspects for the next shift: the
+MultiMesh of links (top_level with a huge custom AABB) and the crosswise sausage in the "build" group of the
+baked mesh; try one in a plain MeshInstance3D in the browser. 3. A shelf of jars blurred the left
 of the room camera (moved; not re-shot). 4. The tipped can is hidden behind the dog; the bell is unreadable.
 5. The pink wall close up (sill, passage) is still one flat colour. 6. Her face is pale with no features; the
 dresser behind her is a plain block. 7. The cast cat is small beside the dog in the hello. 8. Draw calls up.
