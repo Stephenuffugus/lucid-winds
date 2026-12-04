@@ -192,9 +192,19 @@ func _sky_dome() -> void:
 	mi.name = "SkyDome"
 	add_child(mi)
 
-## The dog keeps its own one-mesh shadow (one draw call); a soft blob would hide where it stands on the sill.
+## The budget: the dog (7,700 triangles) and the old lady were each drawn twice, once
+## for their shadow. Their shadows now come from a few hundred cheap shapes: the
+## dog's skinned to her own skeleton (it sits, walks, bows as she does), so the
+## shadow on the sill or the lawn is the same shape (ShadowProxy). The painted dog
+## keeps its own.
+var shadow_proxy_tris := {}
 func _dog_shadow() -> void:
-	pass
+	shadow_proxy_tris["dog"] = ShadowProxy.for_dog(dog.body)
+	if lady.model:
+		shadow_proxy_tris["old_lady"] = ShadowProxy.for_figure(lady.model, [
+			[Vector3(0, 0.62, 0), Vector3(0.22, 0.5, 0.18)],
+			[Vector3(0, 1.22, 0), Vector3(0.2, 0.3, 0.15)],
+			[Vector3(0, 1.62, 0), Vector3(0.13, 0.14, 0.13)]], lady.model)
 
 # ---------------------------------------------------------------- input
 func _on_ui(id: String) -> void:
