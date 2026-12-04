@@ -76,7 +76,7 @@ try {
     const over = rows.filter(r => r[1] > 150 || r[2] > 60000);
     ok(over.length === 0, over.length ? 'OVER BUDGET ' + JSON.stringify(over) : 'every view under 150 draw calls and 60,000 triangles');
     console.log(results.filter(r => r.startsWith('FAIL')).length ? 'SOME FAILED' : 'ALL PASSED');
-    process.exit(0);
+    await browser.close(); process.exit(0);
   }
   const w0 = await q(page, 'world');
   console.log('first frame', Math.round(firstFrameMs), 'ms; places', w0.places.map(p => p.id + '=' + p.name).join(' '), '; start', w0.current);
