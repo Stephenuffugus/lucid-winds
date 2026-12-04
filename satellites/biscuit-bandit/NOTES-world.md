@@ -191,6 +191,25 @@ application/octet-stream`) would make it about 10. That file is the whole site's
 `.pck` has no cache rule (host default); the service worker asks every time, so an update is never
 mixed with old data. `sw.js` is `no-store` there: an update is seen at the next visit.
 
+## Between step 5 and step 6 (14:10 to 14:40)
+- **Meet the dog as it opens** (picture opened): at step 4's 1.1 m the face filled the top right corner
+  and the frame cut the ears and the top of the head off. My number: `show.gd` `dist` 1.1 to 1.5. Now
+  the whole dog stands in frame, the head about a third of the screen's height, the face (eyes to chin)
+  about a fifth; the ear tip nearly touches the top edge; the dog sits right of centre; the fur reads
+  shredded close up (HERO lane's model). 4 draw calls, 20,576 triangles. Not in a release yet (step 6).
+- **The garden through the dog's eyes** (opened): at step 4's grey (x1.15) the lawn, the fence and the
+  bed were all dark grey; only the flower heads read. My number: the grey x1.5 (`garden_world.gd`
+  shader and `garden_main.gd` `_apply_desat`). Now the lawn is a light grey-green floor, the fence a
+  mid-grey wall of planks, the flower heads pale discs on a dark bed: told apart. Still wrong: the house
+  wall at the back right stays near black, the cyan smell ribbon runs under the Sniff button. 76 draw
+  calls, 21,194 triangles. Sniff rules 11/11 after it.
+- **Painted dog in the town** (browser): second one 61 draw calls / 35,906 triangles, the thumb moved it
+  3.70 m with at most 64 / 40,616; no console errors. It wears its own shadow and the town's round one.
+  In the street the painted dog reaches 89 / 58,090 (close to the 60k line).
+- Painted chosen by touch from the new drawer, then Meet the dog by touch: passed (`world-play.mjs dog`).
+- The box ran at load 8 to 9.5 this hour: the headless page closed itself twice mid-run; a first frame
+  took 11 to 21 s.
+
 ## Packing the engine with a .htaccess inside satellites/dog-dev/ (4 Dec, 14:25; looked up, NOT done)
 The director decides; the site's root `.htaccess` is not touched and none was added to the release.
 - **Cloudflare (in front) packs `application/wasm` itself.** It is on Cloudflare's default list of

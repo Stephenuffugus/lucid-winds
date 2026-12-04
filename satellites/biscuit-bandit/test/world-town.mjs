@@ -51,7 +51,8 @@ try {
     ok(true, `stall (${QUERY || 'warm on'}): longest build step ${longest.toFixed(0)} ms, worst frame ${Math.round(worstEver)} ms, entering ${w.switch_ms} ms`);
   } else {
     const tap = async (x, y) => { await t.down(3, x, y); await sleep(60); await t.up(3); };
-    if (PART === 'run') {
+    if (PART === 'run' || PART === 'painted') {
+      if (PART === 'painted') { await q(page, 'world_set', { key: 'dog', value: 'painted' }); ok((await q(page, 'world')).choices[0].current === 'painted', 'Painted dog chosen (through the bridge; by touch is proven in world-play.mjs dog)'); }
       await q(page, 'world_go', 'town');
       for (let i = 0; i < 150 && (await page.evaluate('window.bbPlace')) !== 'town'; i++) await sleep(200);
     } else {
