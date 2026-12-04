@@ -1,6 +1,7 @@
 // Draw calls and triangles at the busiest views, and what each group costs.
 // BB_SCRATCH=/tmp/biscuit-scratch-street BB_PORT=8956 flock /tmp/batch-browser.lock timeout 230 node test/street-budget.mjs
-import { launch, open, q, frames } from './harness.mjs';
+import { launch, open, q } from './harness.mjs';
+import { rafFrames as frames } from './street-frames.mjs';
 const browser = await launch();
 try {
   const { page, logs } = await open(browser, { width: 844, height: 390, touch: true }, 'test=1');

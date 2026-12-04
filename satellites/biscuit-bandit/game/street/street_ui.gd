@@ -131,7 +131,7 @@ func _paw(c: Vector2, s: float, col: Color, filled: bool) -> void:
 func _draw_pop(vs: Vector2) -> void:
 	# the new stamp: in big, then into the book
 	var k := pop_t / 1.6
-	var c := Vector2(vs.x * 0.5, vs.y * 0.3)
+	var c := Vector2(book_rect.end.x + 58 * u, book_rect.get_center().y + 34 * u)
 	var sz := 44.0 * u
 	var a := 1.0
 	if k < 0.15:

@@ -31,7 +31,7 @@ const PEOPLE := [
 	["feeder", [Color(0.36, 0.55, 0.42), Color(0.42, 0.36, 0.3), Color(0.9, 0.74, 0.62), Color(0.85, 0.85, 0.82)],
 		[], Vector3(StreetWorld.BENCH.x - 0.02, StreetWorld.PAV, StreetWorld.BENCH.z), PI * 0.5],
 	["shopkeeper", [Color(0.85, 0.6, 0.25), Color(0.25, 0.25, 0.28), Color(0.7, 0.5, 0.38), Color(0.18, 0.14, 0.12)],
-		[], Vector3(StreetWorld.SHOP_DOOR.x + 0.9, StreetWorld.FORECOURT_Y, StreetWorld.SHOP_DOOR.z + 0.6), PI],
+		[], Vector3(StreetWorld.SHOP_DOOR.x + 0.9, StreetWorld.FORECOURT_Y, StreetWorld.SHOP_DOOR.z + 0.6), PI - 0.6],
 ]
 
 var world: StreetWorld
@@ -409,6 +409,18 @@ func _update_rings(dt: float) -> void:
 func _bridge() -> void:
 	Bridge.handle("state", func(_a): return state())
 	Bridge.handle("layout", func(_a): return layout())
+	# a tiny pose for steering tests: the page dies after about 180 KB of bridge answers in all
+	Bridge.handle("p", func(_a): return [snappedf(dog.global_position.x, 0.01), snappedf(dog.global_position.z, 0.01),
+		snappedf(cam.cam_yaw, 0.01), 1 if ui.run_on else 0, 1 if reactors["bin_b"].tipped else 0, 1 if reactors["crate"].burst else 0,
+		reactors["puddle"].splashes, reactors["pigeons"].scatters, stamp_log.size(), Engine.get_process_frames(),
+		snappedf(reactors["ball"].ball.pos().x, 0.01), snappedf(reactors["ball"].ball.pos().z, 0.01),
+		1 if dog.target == reactors["ball"].ball else 0, 1 if dog.carrying == reactors["ball"].ball else 0])
+	Bridge.handle("pose", func(_a): return {"dog": Item._v(dog.global_position), "yaw": snappedf(dog.heading, 0.001),
+		"cam_yaw": snappedf(cam.cam_yaw, 0.001), "move": [snappedf(ui.move_vec.x, 0.01), snappedf(ui.move_vec.y, 0.01)],
+		"input": Item._v(dog.move_input), "frames": Engine.get_process_frames(), "t": snappedf(game_t, 0.01), "stamps": stamp_log,
+		"run_on": ui.run_on, "bin_b": reactors["bin_b"].tipped, "crate": reactors["crate"].burst,
+		"splashes": reactors["puddle"].splashes, "scatters": reactors["pigeons"].scatters, "heat": heat.snapshot(),
+		"stick_idx": ui.stick_idx, "carrying": dog.carrying.street_kind if dog.carrying else ""})
 	Bridge.handle("audio", func(_a): return {"peak_db": AudioServer.get_bus_peak_volume_left_db(0, 0), "played": sfx.played})
 	Bridge.handle("debug", func(a): return _debug(a))
 

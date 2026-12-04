@@ -21,14 +21,12 @@ var placed := 0
 
 func build() -> void:
 	reset_after = 0.0
-	var water := Mk.mat(Color(0.42, 0.52, 0.62), 0.08)
-	water.metallic = 0.35
-	var pd := Mk.cyl(self, R, 0.012, at + Vector3(0, 0.016, 0), water, "Puddle", -1.0, 20)
-	pd.scale = Vector3(1.0, 1.0, 0.7)
+	var pd := StreetGeo.baked(func(g: StreetGeo):
+		g.cyl(1.0, 0.012, at + Vector3(0, 0.016, 0), Color(0.36, 0.46, 0.58), -1.0, 20, "build", Basis.from_scale(Vector3(R, 1.0, R * 0.7)))
+		g.cyl(1.0, 0.008, at + Vector3(0, 0.013, 0), Color(0.42, 0.38, 0.33), -1.0, 20, "build", Basis.from_scale(Vector3(R + 0.1, 1.0, (R + 0.1) * 0.72)))
+		g.sphere(0.12, at + Vector3(-0.25, 0.024, -0.1), Color(0.75, 0.85, 0.95), Vector3(1.6, 0.05, 0.5), 8, 2))
 	pd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var rim := Mk.cyl(self, R + 0.1, 0.008, at + Vector3(0, 0.013, 0), Color(0.5, 0.46, 0.4), "", -1.0, 20)
-	rim.scale = Vector3(1.0, 1.0, 0.72)
-	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(pd)
 	spray = CPUParticles3D.new()
 	spray.emitting = false
 	spray.one_shot = true

@@ -2,17 +2,18 @@
 //   BB_SCRATCH=/tmp/biscuit-scratch-street BB_PORT=8956 flock /tmp/batch-browser.lock timeout 230 node test/street-look.mjs [shot,shot] [WxH]
 // Each shot sets the scene up through the bridge's debug command (?test=1), lets
 // the game run in game frames, then shoots and records draw calls and triangles.
-import { launch, open, q, frames, SHOTS } from './harness.mjs';
+import { rafFrames as frames } from './street-frames.mjs';
+import { launch, open, q, SHOTS } from './harness.mjs';
 import fs from 'fs';
 const want = (process.argv[2] || 'street,alley,sheet,pigeons,hey,above').split(',');
 const [w, h] = (process.argv[3] || '844x390').split('x').map(Number);
 const W = -25.5;   // washing line x
 const SETS = {
   street: [{ f: 30 }],
-  alley: [{ d: { dog: [3.25, 0.13, -8.6], yaw: 0.05, cam_off: 0.0 } }, { f: 4 }, { d: { poke: 'bin_a' } }, { d: { poke: 'bin_b' } }, { f: 70 }],
+  alley: [{ d: { dog: [3.3, 0.13, -10.4], yaw: 0.05, cam_off: 0.0 } }, { f: 4 }, { d: { poke: 'bin_a' } }, { d: { poke: 'bin_b' } }, { f: 24 }],
   sheet: [{ d: { dog: [W + 0.9, 0.13, 12.6], yaw: -Math.PI / 2 } }, { f: 3 }, { d: { poke: 'line' } }, { f: 3 },
     { d: { dog: [-21.5, 0.13, 11.8], yaw: -2.2, cam_off: 2.4, cam_hold: -30 } }, { f: 16 }],
-  pigeons: [{ d: { dog: [-18.2, 0.13, 10.4], yaw: -1.35 } }, { f: 6 }, { d: { poke: 'pigeons' } }, { f: 2 }],
+  pigeons: [{ d: { dog: [-18.2, 0.13, 10.4], yaw: -1.35 } }, { f: 6 }, { d: { poke: 'pigeons' } }, { f: 4 }],
   hey: [{ d: { person: 'walker', at: [-24.2, -6.0], pyaw: 0.35, pause: 60 } }, { d: { person: 'postman', at: [-14, -5.1], pause: 60 } },
     { d: { dog: [-27.0, 0.13, -9.4], yaw: -2.6, cam_off: 0.0 } }, { f: 6 }, { d: { poke: 'dig' } }, { f: 3 }],
   above: [{ d: { ui: false, fog: false, overview: [0, 62, 40, 0, 0, -2], fov: 52 } }, { f: 6 }],

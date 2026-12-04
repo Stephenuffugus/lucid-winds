@@ -41,10 +41,13 @@ func build() -> void:
 	dm.material = Mk.mat(Color(0.36, 0.25, 0.16))
 	dirt.mesh = dm
 	add_child(dirt)
-	hole = Mk.cyl(self, 0.22, 0.01, Vector3.ZERO, Color(0.16, 0.11, 0.08), "", -1.0, 14)
+	hole = StreetGeo.baked(func(g: StreetGeo):
+		g.cyl(0.22, 0.01, Vector3.ZERO, Color(0.16, 0.11, 0.08), -1.0, 14)
+		g.sphere(0.2, Vector3(0, 0, 0.45), Color(0.4, 0.28, 0.18), Vector3(1.3, 0.35, 1.0), 10, 4))
+	hole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(hole)
 	hole.visible = false
-	mound = Mk.sphere(self, 0.2, Vector3.ZERO, Color(0.4, 0.28, 0.18), "", Vector3(1.3, 0.35, 1.0))
-	mound.visible = false
+	mound = hole
 
 func in_bed(p: Vector3) -> bool:
 	return bed.grow(0.15).has_point(Vector2(p.x, p.z))
@@ -72,10 +75,9 @@ func _dig() -> void:
 	dog.body.land(0.5)
 	street.sfx.play("dig")
 	hole.global_position = spot + Vector3(0, 0.005, 0)
+	hole.rotation.y = dog.heading
 	hole.visible = true
 	hole.scale = Vector3.ONE * (0.5 + 0.25 * minf(digs, DIGS))
-	mound.global_position = spot - f * 0.45 + Vector3(0, 0.0, 0)
-	mound.visible = true
 	if digs == DIGS:
 		# a bone turns up, and a flower goes flying
 		bone = make_carry("bone", Transform3D(Basis(Vector3.UP, dog.heading + 0.4), spot + Vector3(0, 0.1, 0)))

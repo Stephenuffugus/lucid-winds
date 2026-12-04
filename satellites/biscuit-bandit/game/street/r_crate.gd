@@ -15,7 +15,7 @@ func build() -> void:
 	crate = Node3D.new()
 	add_child(crate)
 	crate.global_position = at
-	var body := StreetGeo.baked(func(g: StreetGeo):
+	body_mesh = StreetGeo.baked(func(g: StreetGeo):
 		g.box(Vector3(0.62, 0.04, 0.45), Vector3(0, 0.02, 0), Color(0.62, 0.46, 0.3), false)
 		for y in [0.09, 0.22]:
 			g.box(Vector3(0.62, 0.08, 0.03), Vector3(0, y, -0.21), Color(0.66, 0.5, 0.32), false)
@@ -25,11 +25,21 @@ func build() -> void:
 		for cx in [-0.3, 0.3]:
 			for cz in [-0.21, 0.21]:
 				g.box(Vector3(0.04, 0.3, 0.04), Vector3(cx, 0.15, cz), Color(0.5, 0.36, 0.22), false))
+	var body := body_mesh
 	crate.add_child(body)
 	fruit = StreetGeo.baked(func(g: StreetGeo):
 		for i in 12:
 			g.sphere(0.065, Vector3(-0.2 + (i % 4) * 0.135, 0.28 + (0.04 if i % 3 == 0 else 0.0), -0.13 + (i / 4) * 0.13), Color(0.98, 0.56, 0.1), Vector3.ONE, 8, 4))
 	crate.add_child(fruit)
+	# the fruit rides in the crate mesh while full (one draw call)
+	body.visible = false
+	full = MeshInstance3D.new()
+	full.material_override = StreetGeo.shared_mat()
+	var arr_a: Array = body.mesh.surface_get_arrays(0)
+	var arr_b: Array = fruit.mesh.surface_get_arrays(0)
+	full.mesh = _join(arr_a, arr_b)
+	crate.add_child(full)
+	fruit.visible = false
 	# a little stand collider so the dog bumps into it rather than through it
 	var sb := StaticBody3D.new()
 	sb.collision_layer = Mk.L_WORLD
@@ -43,6 +53,29 @@ func build() -> void:
 	crate_body = sb
 
 var crate_body: StaticBody3D
+var full: MeshInstance3D
+var body_mesh: MeshInstance3D
+
+func _join(a: Array, b: Array) -> ArrayMesh:
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	var V := PackedVector3Array(a[Mesh.ARRAY_VERTEX])
+	var N := PackedVector3Array(a[Mesh.ARRAY_NORMAL])
+	var C := PackedColorArray(a[Mesh.ARRAY_COLOR])
+	var I := PackedInt32Array(a[Mesh.ARRAY_INDEX])
+	var base := V.size()
+	V.append_array(b[Mesh.ARRAY_VERTEX])
+	N.append_array(b[Mesh.ARRAY_NORMAL])
+	C.append_array(b[Mesh.ARRAY_COLOR])
+	for k in (b[Mesh.ARRAY_INDEX] as PackedInt32Array):
+		I.append(base + k)
+	out[Mesh.ARRAY_VERTEX] = V
+	out[Mesh.ARRAY_NORMAL] = N
+	out[Mesh.ARRAY_COLOR] = C
+	out[Mesh.ARRAY_INDEX] = I
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	return am
 
 func tick(dt: float) -> void:
 	since += dt
@@ -67,7 +100,8 @@ func tick(dt: float) -> void:
 func _burst() -> void:
 	burst = true
 	fall_t = 0.0
-	fruit.visible = false
+	full.visible = false
+	body_mesh.visible = true
 	crate_body.collision_layer = 0
 	street.sfx.play("crash")
 	var rng := RandomNumberGenerator.new()
@@ -95,7 +129,8 @@ func tidy() -> void:
 	fall_t = -1.0
 	crate.rotation = Vector3.ZERO
 	crate.global_position = at
-	fruit.visible = true
+	full.visible = true
+	body_mesh.visible = false
 	crate_body.collision_layer = Mk.L_WORLD
 	push_t = 0.0
 	dirty = false
