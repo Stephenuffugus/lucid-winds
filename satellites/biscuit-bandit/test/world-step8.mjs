@@ -108,7 +108,14 @@ try {
       if (!late(150)) { await light('evening'); await num('town-market-evening'); await shot('town-market-evening'); }
     } else {
       await light('night'); await num('home-night'); await shot('home-night');
-      if (!late(150)) { await light('evening'); await num('home-evening'); await shot('home-evening'); }
+      await light('midday');
+      // HOME from the green (the town lane's named view, the player's camera), then the worst on purpose
+      for (const v of ['h:green_street', 'h:along_viaduct']) {
+        if (late(150)) break;
+        await page.evaluate('window.bbView = null'); await q(page, 'view', v);
+        for (let i = 0; i < 60 && (await page.evaluate('window.bbView')) !== v && !late(160); i++) await sleep(250);
+        await frames(3); await num('home-' + v.slice(2)); await shot('home-' + v.slice(2));
+      }
     }
   } else if (PART === 'lineup') {
     // the dog's shadow, the same view: the skinned stand-in (default), real, the round blob
