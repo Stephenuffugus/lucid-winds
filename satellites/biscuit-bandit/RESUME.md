@@ -1,5 +1,13 @@
 # RESUME.md (keep the top block true)
 
+**State, 4 Dec 2026, second evening pass, the DOG lane (on `biscuit-dec04`, IN PROGRESS):** the
+director's seven from the close-up sheet, a commit each, rules 38/38 at every one. DONE: (1) the
+tail is a round brush, one smooth skin over its joints (`_loft` in `dog_body.gd`, blended bone
+weights), ginger with the last third cream, under her head from the chase camera; (2) the trousers
+are a fringe of tufts on each thigh's back edge (`_trousers`). NEXT: (3) legs, (4) body, (5) head
+side, (6) dark ear at a trot, (7) the bow's paws; then the sheet `sheets/dog-fur.png`. The quick
+look (`tools/dog-look.sh`) now blends bone weights and has the view `lowb` and poses `sit`, `walk`.
+
 **State, 4 Dec 2026, evening, the DOG lane (on `biscuit-dec04`):** the dog reads from behind (a
 dark left ear and a ginger one flared past the head, a plume tail with a white tip that wags side
 to side, cream trousers, a blue collar with a gold tag that swings, a darker saddle, a bottom that
