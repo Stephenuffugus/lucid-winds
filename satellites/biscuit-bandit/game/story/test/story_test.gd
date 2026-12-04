@@ -1,0 +1,612 @@
+extends Node
+## Headless rule tests for the old lady's corner (STORY lane), through the
+## bridge's own commands ("debug" to set up, "story" to read back) and the
+## same stick the player has (the scene's `drive`), one fresh corner per case.
+## Run: node test/story-rules.mjs [case,case]
+
+const SCENE := "res://story/corner.tscn"
+var s: Node
+var only: Array = []
+var results: Array = []
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.substr(7).split(",")
+	_run.call_deferred()
+
+func dbg(d: Dictionary) -> Dictionary:
+	return Bridge._handlers["debug"].call(d)
+
+func st() -> Dictionary:
+	return Bridge._handlers["story"].call(null)
+
+func wait(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+## A fresh corner. keep: keep what is saved (a reload); else clear it first.
+func fresh(keep := false) -> void:
+	if s:
+		s.queue_free()
+		await get_tree().process_frame
+	if not keep:
+		StorySave.new().clear()
+	s = load(SCENE).instantiate()
+	add_child(s)
+	await wait(3)
+
+func ok(name: String, pass_: bool, info := {}) -> void:
+	info["case"] = name
+	info["pass"] = pass_
+	results.append(info)
+	print("RESULT " + JSON.stringify(info))
+
+func dpos() -> Vector3:
+	return s.dog.global_position
+
+## Steer the dog toward a point (the stick, in world terms) for up to n frames.
+func steer_to(p: Vector3, n: int, run := false, stop := 0.25, walk := false) -> bool:
+	for i in n:
+		var d := Vector3(p.x - dpos().x, 0, p.z - dpos().z)
+		if d.length() < stop:
+			s.drive = Vector3.ZERO
+			return true
+		s.drive = d.normalized() * (0.45 if walk else 1.0)
+		s.drive_run = run
+		await get_tree().physics_frame
+	s.drive = Vector3.ZERO
+	s.drive_run = false
+	return false
+
+## Follow a list of points.
+func route(pts: Array, n_each := 400, run := false, walk := false) -> bool:
+	for p in pts:
+		if not await steer_to(p, n_each, run, 0.3, walk):
+			return false
+	await wait(20)
+	return true
+
+## Turn on the spot to face a world direction (a tiny push of the stick).
+func face(dir: Vector3) -> void:
+	for i in 40:
+		var want := atan2(-dir.x, -dir.z)
+		if absf(wrapf(want - s.dog.heading, -PI, PI)) < 0.04:
+			break
+		s.drive = dir.normalized() * 0.12
+		await get_tree().physics_frame
+	s.drive = Vector3.ZERO
+	await wait(8)
+
+## Face dir and press Jump: the dog's own assisted hop.
+func hop(dir: Vector3) -> void:
+	await face(dir)
+	s.dog.jump()
+	await wait(40)
+
+func _run() -> void:
+	var cases := ["boot", "cat_run", "cat_bark", "cat_sit", "full_turn1", "seen", "shoo", "turn2", "turn3_small",
+		"turn3_big", "turn2_time", "cat_levels", "door_pat", "intro", "keep", "stuck_cat", "stuck_room", "refill", "kind_acts"]
+	for c in cases:
+		if only.size() > 0 and not only.has(c):
+			continue
+		await fresh()
+		await call("case_" + c)
+	StorySave.new().clear()
+	print("DONE %d" % results.size())
+	get_tree().quit()
+
+# ---------------------------------------------------------------- cases
+func case_boot() -> void:
+	var a := st()
+	var mouth: float = s.dog.mouth_pos().y - s.dog.global_position.y
+	ok("boot", a["mission"]["step"] == "friend" and a["lady"]["plan"] == "table" and a["cat"]["mode"] == "wall"
+		and a["lunch"]["state"] == "home" and a["window"] == "open" and not a["flap"] and a["panel"]["line"] != "",
+		{"step": a["mission"]["step"], "lady": a["lady"]["plan"], "cat": a["cat"]["mode"], "mouth_h": snappedf(mouth, 0.01),
+		"line": a["panel"]["line"], "met": a["met"]})
+
+## A dog that runs at the cat sends it up and away; it is still a stranger.
+func case_cat_run() -> void:
+	dbg({"dog": [1.5, 0.02, -2.8], "yaw": -PI * 0.5})
+	await wait(5)
+	var fled := false
+	for i in 120:
+		s.drive = Vector3(1, 0, 0)
+		s.drive_run = true
+		await get_tree().physics_frame
+		if s.cat.mode in ["puff", "flee", "away"]:
+			fled = true
+			break
+	s.drive = Vector3.ZERO
+	await wait(90)
+	var a := st()
+	ok("cat_run", fled and a["cat"]["mode"] in ["flee", "away"] and a["cat"]["level"] == 0,
+		{"mode": a["cat"]["mode"], "level": a["cat"]["level"], "speed": a["dog"]["speed"]})
+
+func case_cat_bark() -> void:
+	dbg({"dog": [0.0, 0.02, -0.5], "yaw": -PI * 0.5})
+	await wait(10)
+	dbg({"bark": true})
+	await wait(60)
+	var a := st()
+	ok("cat_bark", a["cat"]["mode"] in ["flee", "away"] and a["cat"]["counts"]["spooks"] == 1 and a["cat"]["level"] == 0,
+		{"mode": a["cat"]["mode"], "counts": a["cat"]["counts"]})
+
+## A dog that comes slowly and sits near it: the cat comes down, rubs along her, friends.
+func case_cat_sit() -> void:
+	dbg({"dog": [-0.5, 0.02, -2.8], "yaw": -PI * 0.5})
+	await wait(5)
+	await steer_to(Vector3(2.0, 0, -2.8), 300, false, 0.2, true)
+	var lv1: int = s.level("cat")
+	dbg({"sit": true})
+	var came := false
+	for i in 400:
+		await get_tree().physics_frame
+		if s.cat.mode in ["hop", "rub"]:
+			came = true
+		if s.cat.mode == "follow":
+			break
+	var a := st()
+	ok("cat_sit", came and a["cat"]["mode"] == "follow" and a["cat"]["level"] == 2 and lv1 <= 1 and a["stamps"].has("cat_friend")
+		and a["cat"]["counts"]["spooks"] == 0 and a["mission"]["step"] == "lead",
+		{"mode": a["cat"]["mode"], "level": a["cat"]["level"], "lv_on_arrival": lv1, "step": a["mission"]["step"], "counts": a["cat"]["counts"]})
+
+## The way in by the window, out the same way, home: the steps a player does.
+func window_job() -> Dictionary:
+	var log := {}
+	# round the side, down the passage to the water butt
+	log["passage"] = await route([Vector3(3.0, 0, -3.6), Vector3(3.0, 0, -5.4), Vector3(3.1, 0, -6.3)], 300, false)
+	await steer_to(Vector3(3.05, 0, -6.3), 60, false, 0.1, true)
+	await hop(Vector3(-1, 0, 0))
+	log["on_butt"] = snappedf(dpos().y, 0.01)
+	await hop(Vector3(-1, 0, 0))
+	log["on_sill"] = snappedf(dpos().y, 0.01)
+	# along the sill and down onto the box inside
+	for i in 50:
+		s.drive = Vector3(-0.5, 0, 0)
+		await get_tree().physics_frame
+	s.drive = Vector3.ZERO
+	await wait(30)
+	log["on_box"] = snappedf(dpos().y, 0.01)
+	log["box_x"] = snappedf(dpos().x, 0.01)
+	await face(Vector3(-1, 0, 0))
+	# nose to the plate, the Grab button
+	for i in 30:
+		if s.dog.target == s.lunch:
+			break
+		s.drive = Vector3(-0.15, 0, 0)
+		await get_tree().physics_frame
+	s.drive = Vector3.ZERO
+	await wait(3)
+	log["target"] = s.dog.target == s.lunch
+	s._grab()
+	await wait(10)
+	log["carrying"] = s.dog.carrying == s.lunch
+	# back up onto the sill and out, down into the passage
+	await hop(Vector3(1, 0, 0))
+	log["back_on_sill"] = snappedf(dpos().y, 0.01)
+	for i in 70:
+		s.drive = Vector3(0.6, 0, 0)
+		await get_tree().physics_frame
+	s.drive = Vector3.ZERO
+	await wait(30)
+	log["out"] = snappedf(dpos().y, 0.02)
+	log["zone_out"] = s.corner.room_of(dpos())
+	return log
+
+## Home by the back: the back garden, the hole in the cat's wall, the dog's yard.
+func go_home_back() -> bool:
+	var pts := [Vector3(3.0, 0, -9.5), Vector3(3.2, 0, -10.67), Vector3(5.2, 0, -10.67), Vector3(5.4, 0, -7.0), Vector3(8.8, 0, -4.0)]
+	for p in pts:
+		if not await steer_to(p, 400, false, 0.3):
+			print("ROUTE stuck before ", p, " at ", dpos())
+			return false
+	await wait(20)
+	return true
+
+func case_full_turn1() -> void:
+	# 1. make friends: walk up slowly, sit, wait
+	dbg({"dog": [-0.5, 0.02, -2.8], "yaw": -PI * 0.5})
+	await steer_to(Vector3(2.0, 0, -2.8), 300, false, 0.2, true)
+	dbg({"sit": true})
+	for i in 420:
+		await get_tree().physics_frame
+		if s.cat.mode == "follow":
+			break
+	var friend: bool = s.cat.mode == "follow"
+	# 2. lead the cat to her step: walk to the path in front of it, wait
+	await route([Vector3(0.8, 0, -1.6), Vector3(-1.15, 0, -2.4)], 300, false, true)
+	var out := false
+	for i in 900:
+		await get_tree().physics_frame
+		if s.lady.plan == "fuss":
+			out = true
+			break
+	var t_out: float = s.game_t
+	var mid := st()
+	# 3. the job, while she fusses over the cat
+	var job := await window_job()
+	var t_job: float = s.game_t - t_out
+	# 4. away home with it
+	var home := await go_home_back()
+	await wait(30)
+	var a := st()
+	ok("full_turn1", friend and out and job.get("carrying", false) and a["flags"].get("lunch_eaten", false)
+		and a["mission"]["done"] == 1 and not a["mission"]["running"] and a["stamps"].has("lunch") and a["lady"]["lines"]["tut"] == 0,
+		{"friend": friend, "out": out, "step_at_out": mid["mission"]["step"], "cat_at_out": mid["cat"]["mode"], "job": job,
+		"job_s": snappedf(t_job, 0.1), "home": home, "done": a["mission"]["done"], "lady": a["lady"]["plan"], "lines": a["lady"]["lines"],
+		"zone": a["zone"], "log": a["mission"]["log"]})
+	# 5. she comes back to an empty plate: hands on hips, then she laughs
+	var never := false
+	for i in 1800:
+		await get_tree().physics_frame
+		if s.lady.plan == "empty":
+			never = true
+		if never and s.lady.plan == "table":
+			break
+	a = st()
+	ok("empty_plate", never and a["lady"]["lines"]["never"] == 1 and a["lady"]["lines"]["laugh"] == 1 and a["lady"]["plan"] == "table"
+		and a["lady"]["last_window"] > 20.0 and a["lady"]["last_window"] < 32.0,
+		{"plan": a["lady"]["plan"], "lines": a["lady"]["lines"], "window_s": a["lady"]["last_window"]})
+
+## Seen: she comes back while the dog is still at her plate with her lunch.
+func case_seen() -> void:
+	dbg({"level": {"cat": 2, "old_lady": 2}, "lady": "fuss"})
+	await wait(5)
+	var job := await window_job_in_only()
+	var lv0: int = s.level("old_lady")
+	s.lady.pt = 999.0                  # her fuss ends now
+	var tut := false
+	var peak := 0.0
+	for i in 600:
+		await get_tree().physics_frame
+		peak = maxf(peak, s.heat.heat)
+		if s.lady.plan == "tut":
+			tut = true
+		if tut and s.lady.plan == "table":
+			break
+	await wait(120)
+	var a := st()
+	ok("seen", tut and a["lunch"]["state"] == "home" and peak >= 10.0 and a["mission"]["step"] == "lead"
+		and a["mission"]["fails"] == 1 and s.level("old_lady") == lv0 - 1 and not s.corner.in_room(dpos()) and not s.corner.on_sill(dpos()),
+		{"job": job, "lunch": a["lunch"]["state"], "heat_peak": peak, "step": a["mission"]["step"], "lv": [lv0, s.level("old_lady")],
+		"zone": a["zone"], "lines": a["lady"]["lines"], "log": a["mission"]["log"]})
+
+## In by the window and take the lunch, but stay on the box.
+func window_job_in_only() -> Dictionary:
+	dbg({"dog": [3.05, 0.02, -6.3], "yaw": PI * 0.5})
+	await wait(5)
+	await hop(Vector3(-1, 0, 0))
+	await hop(Vector3(-1, 0, 0))
+	for i in 50:
+		s.drive = Vector3(-0.5, 0, 0)
+		await get_tree().physics_frame
+	s.drive = Vector3.ZERO
+	await wait(30)
+	await face(Vector3(-1, 0, 0))
+	for i in 30:
+		if s.dog.target == s.lunch:
+			break
+		s.drive = Vector3(-0.15, 0, 0)
+		await get_tree().physics_frame
+	s.drive = Vector3.ZERO
+	await wait(3)
+	s._grab()
+	await wait(10)
+	return {"carrying": s.dog.carrying == s.lunch, "y": snappedf(dpos().y, 0.01)}
+
+## At her table she shoos a stranger off the sill; a friend gets a pat instead.
+func case_shoo() -> void:
+	dbg({"dog": [3.05, 0.02, -6.3], "yaw": PI * 0.5})
+	await wait(5)
+	await hop(Vector3(-1, 0, 0))
+	await hop(Vector3(-1, 0, 0))
+	var on_sill: bool = s.corner.on_sill(dpos())
+	await wait(150)
+	var a := st()
+	var shooed: bool = a["lady"]["lines"]["shoo"] >= 1 and not s.corner.on_sill(dpos()) and not s.corner.in_room(dpos())
+	# a friend: pats on the sill and lets the dog stay
+	dbg({"level": {"old_lady": 2}})
+	await hop(Vector3(-1, 0, 0))
+	await hop(Vector3(-1, 0, 0))
+	dbg({"sit": true})
+	await wait(150)
+	var b := st()
+	ok("shoo", on_sill and shooed and b["lady"]["lines"]["pat_sill"] >= 1 and s.corner.on_sill(dpos()) and b["lunch"]["state"] == "home",
+		{"on_sill": on_sill, "shoo_lines": a["lady"]["lines"], "zone_after_shoo": a["zone"], "pat": b["lady"]["lines"], "zone_friend": b["zone"],
+		"lady_lv": s.level("old_lady")})
+
+## Turn two: the window is nearly shut; the way in is the cat flap.
+func case_turn2() -> void:
+	dbg({"done": 1, "level": {"cat": 2}})
+	await wait(5)
+	var a0 := st()
+	# the window will not let a dog through now
+	dbg({"dog": [3.05, 0.02, -6.3], "yaw": PI * 0.5})
+	await hop(Vector3(-1, 0, 0))
+	await hop(Vector3(-1, 0, 0))
+	for i in 60:
+		s.drive = Vector3(-0.5, 0, 0)
+		await get_tree().physics_frame
+	s.drive = Vector3.ZERO
+	await wait(60)
+	var blocked: bool = not s.corner.in_room(dpos())
+	# she goes to the door (the cat has called); the dog goes in by the flap
+	dbg({"lady": "fuss", "dog": [1.2, 0.02, -10.2], "yaw": 0.0})
+	await wait(10)
+	var thru := await steer_to(Vector3(1.2, 0, -8.2), 300, false, 0.2)
+	var inside: bool = s.corner.in_room(dpos())
+	# onto the box under the window (from the floor), nose to the plate
+	await route([Vector3(1.3, 0, -7.6)], 200)
+	await hop(Vector3(0, 0, 1))
+	var up := snappedf(dpos().y, 0.01)
+	await steer_to(Vector3(1.15, 0, -6.3), 120, false, 0.15, true)
+	await face(Vector3(-1, 0, 0))
+	for i in 30:
+		if s.dog.target == s.lunch:
+			break
+		s.drive = Vector3(-0.15, 0, 0)
+		await get_tree().physics_frame
+	s.drive = Vector3.ZERO
+	await wait(3)
+	s._grab()
+	await wait(10)
+	var got: bool = s.dog.carrying == s.lunch
+	# down, out the flap, home by the back
+	await route([Vector3(1.2, 0, -7.9), Vector3(1.2, 0, -8.4), Vector3(1.2, 0, -9.7)], 300)
+	var out: bool = not s.corner.in_room(dpos())
+	await go_home_back()
+	await wait(30)
+	var a := st()
+	ok("turn2", a0["mission"]["turn"] == "flap" and a0["window"] == "crack" and a0["flap"] and blocked and thru and inside and got and out
+		and a["mission"]["done"] == 2,
+		{"turn": a0["mission"]["turn"], "say": a0["mission"]["say"], "blocked": blocked, "thru": thru, "inside": inside, "up": up, "got": got,
+		"out": out, "done": a["mission"]["done"], "zone": a["zone"], "log": a["mission"]["log"]})
+
+## Turn three, the kind way: the small plate on her step.
+func case_turn3_small() -> void:
+	dbg({"done": 2, "level": {"cat": 2, "old_lady": 2}})
+	await wait(5)
+	var a0 := st()
+	dbg({"dog": [CornerWorld.SMALL_PLATE.x, 0.02, -2.4], "yaw": 0.0})
+	await wait(5)
+	await face(Vector3(0, 0, -1))
+	for i in 60:
+		if s.dog.target == s.treat:
+			break
+		s.drive = Vector3(0, 0, -0.3)
+		await get_tree().physics_frame
+	s.drive = Vector3.ZERO
+	s._grab()
+	await wait(20)
+	var a := st()
+	ok("turn3_small", a0["mission"]["turn"] == "small_plate" and a0["treat"].get("state", "") == "home" and a["flags"].get("treat_eaten", false)
+		and a["mission"]["done"] == 3 and s.level("old_lady") == 2 and a["stamps"].has("treat"),
+		{"turn": a0["mission"]["turn"], "say": a0["mission"]["say"], "flags": a["flags"], "done": a["mission"]["done"], "lady_lv": s.level("old_lady")})
+
+## Turn three, the cheeky way: the big plate anyway. Costs her friendship a little.
+func case_turn3_big() -> void:
+	dbg({"done": 2, "level": {"cat": 2, "old_lady": 2}, "lady": "fuss"})
+	await wait(5)
+	dbg({"dog": [1.2, 0.02, -10.2], "yaw": 0.0})
+	await steer_to(Vector3(1.2, 0, -8.2), 300, false, 0.2)
+	await route([Vector3(1.3, 0, -7.6)], 200)
+	await hop(Vector3(0, 0, 1))
+	await steer_to(Vector3(1.15, 0, -6.3), 120, false, 0.15, true)
+	await face(Vector3(-1, 0, 0))
+	for i in 30:
+		if s.dog.target == s.lunch:
+			break
+		s.drive = Vector3(-0.15, 0, 0)
+		await get_tree().physics_frame
+	s.drive = Vector3.ZERO
+	await wait(3)
+	s._grab()
+	await wait(10)
+	await route([Vector3(1.2, 0, -7.9), Vector3(1.2, 0, -8.4), Vector3(1.2, 0, -9.7)], 300)
+	await go_home_back()
+	await wait(30)
+	var a := st()
+	ok("turn3_big", a["mission"]["done"] == 3 and a["flags"].get("lunch_eaten", false) and s.level("old_lady") == 1,
+		{"done": a["mission"]["done"], "flags": a["flags"], "lady_lv": s.level("old_lady"), "log": a["mission"]["log"]})
+
+## Friendship rises, falls (never under "knows you"), and is there after a reload.
+func case_keep() -> void:
+	var r1: bool = s.raise("old_lady", "pat")
+	var r2: bool = s.raise("old_lady", "pat")          # once a day
+	var r3: bool = s.raise("old_lady", "wool")
+	var r4: bool = s.raise("cat", "sit")
+	var lv_before := [s.level("cat"), s.level("old_lady")]
+	await fresh(true)                                 # the page loaded again: what was kept is there
+	var lv_after := [s.level("cat"), s.level("old_lady")]
+	var met: Array = st()["met"]
+	s.lower("old_lady", "caught")
+	var down1: int = s.level("old_lady")
+	s.lower("old_lady", "caught")
+	s.lower("old_lady", "caught")
+	var floor_lv: int = s.level("old_lady")
+	ok("keep", r1 and not r2 and r3 and r4 and lv_before == [2, 2] and lv_after == [2, 2] and down1 == 1 and floor_lv == 1 and met.has("cat"),
+		{"raised": [r1, r2, r3, r4], "before": lv_before, "after": lv_after, "down": [down1, floor_lv], "met": met})
+
+## The cat calling from her step with nobody coming goes home; it never stays there.
+func case_stuck_cat() -> void:
+	dbg({"level": {"cat": 2}})
+	s.lunch.take_away()                # the plate is empty: she will not come for the cat
+	dbg({"cat": [CornerWorld.CAT_CALL.x, CornerWorld.CAT_CALL.y, CornerWorld.CAT_CALL.z, "call"], "dog": [-3.0, 0.02, 1.5], "yaw": 0.0})
+	var left := false
+	var back_on_wall := false
+	for i in 60 * 45:
+		await get_tree().physics_frame
+		if s.cat.mode == "home":
+			left = true
+		if left and s.cat.mode == "wall":
+			back_on_wall = true
+			break
+	var a := st()
+	ok("stuck_cat", left and back_on_wall and a["lady"]["plan"] == "table",
+		{"mode": a["cat"]["mode"], "counts": a["cat"]["counts"], "frames": a["frames"]})
+
+## A dog in her room can always get out, in every turn.
+func case_stuck_room() -> void:
+	var outs := []
+	for done in [0, 1]:
+		dbg({"done": done, "lady": "fuss"})
+		await wait(3)
+		dbg({"dog": [0.6, 0.02, -7.7], "yaw": 0.0})
+		await wait(5)
+		if done == 0:
+			# floor -> box -> sill -> out
+			await route([Vector3(1.35, 0, -7.7)], 200)
+			await hop(Vector3(0, 0, 1))
+			await face(Vector3(1, 0, 0))
+			s.dog.jump()
+			await wait(40)
+			for i in 70:
+				s.drive = Vector3(0.6, 0, 0)
+				await get_tree().physics_frame
+			s.drive = Vector3.ZERO
+			await wait(40)
+		else:
+			await route([Vector3(1.2, 0, -8.3), Vector3(1.2, 0, -9.7)], 300)
+		outs.append(not s.corner.in_room(dpos()) and not s.corner.on_sill(dpos()))
+	# the window nearly shut and the flap latched with a dog inside: the flap opens
+	dbg({"dog": [0.6, 0.02, -7.7]})
+	s.corner.set_window("crack")
+	s.corner.set_flap(false)
+	await wait(5)
+	var unstuck: bool = s.corner.flap_open
+	ok("stuck_room", outs == [true, true] and unstuck, {"outs": outs, "unstuck": unstuck, "zone": st()["zone"]})
+
+## After it is done, it comes round again: the plate fills, she sits, the turn moves on.
+func case_refill() -> void:
+	dbg({"level": {"cat": 2}, "lady": "fuss"})
+	dbg({"give": "lunch"})
+	dbg({"dog": [8.8, 0.02, -3.5]})
+	await wait(30)
+	var a := st()
+	var done1: bool = a["mission"]["done"] == 1 and not a["mission"]["running"] and a["lunch"]["state"] == "fetched"
+	dbg({"next": true})
+	await wait(10)
+	var b := st()
+	ok("refill", done1 and b["mission"]["running"] and b["lunch"]["state"] == "home" and b["lady"]["plan"] == "table" and b["mission"]["turn"] == "flap"
+		and b["panel"]["line"] != "Done for today",
+		{"done1": done1, "after": [b["mission"]["running"], b["lunch"]["state"], b["lady"]["plan"], b["mission"]["turn"]], "line": b["panel"]["line"]})
+
+## Kind acts: her wool brought back to her basket; a fish brought to the cat.
+func case_kind_acts() -> void:
+	dbg({"give": "wool", "dog": [-2.0, 0.02, -3.0], "yaw": 0.0})
+	await wait(5)
+	s._grab()
+	await wait(10)
+	var lv_lady: int = s.level("old_lady")
+	dbg({"level": {"cat": 2}})
+	dbg({"give": "fish", "dog": [3.3, 0.02, -2.8], "yaw": -PI * 0.5})
+	await wait(5)
+	s._grab()
+	for i in 400:
+		await get_tree().physics_frame
+		if s.level("cat") == 3:
+			break
+	var a := st()
+	ok("kind_acts", lv_lady == 1 and s.level("cat") == 3 and a["stamps"].has("wool") and a["stamps"].has("fish"),
+		{"lady": lv_lady, "cat": s.level("cat"), "cat_mode": a["cat"]["mode"], "stamps": a["stamps"]})
+
+## Turn two timed as a player would do it: from her step, round to the back, in by the flap,
+## the lunch, out again, before she is back (her 21 s at the door).
+func case_turn2_time() -> void:
+	dbg({"done": 1, "level": {"cat": 2}})
+	dbg({"lady": "fuss", "dog": [-1.15, 0.02, -2.4], "yaw": -PI * 0.5})
+	await wait(5)
+	var t0: float = s.game_t
+	await route([Vector3(3.0, 0, -3.6), Vector3(3.0, 0, -9.5), Vector3(1.2, 0, -9.8), Vector3(1.2, 0, -8.2), Vector3(1.3, 0, -7.6)], 400)
+	await hop(Vector3(0, 0, 1))
+	await steer_to(Vector3(1.15, 0, -6.3), 120, false, 0.15, true)
+	await face(Vector3(-1, 0, 0))
+	for i in 30:
+		if s.dog.target == s.lunch:
+			break
+		s.drive = Vector3(-0.15, 0, 0)
+		await get_tree().physics_frame
+	s.drive = Vector3.ZERO
+	await wait(3)
+	s._grab()
+	await wait(10)
+	var got: bool = s.dog.carrying == s.lunch
+	await route([Vector3(1.2, 0, -7.9), Vector3(1.2, 0, -8.4), Vector3(1.2, 0, -9.7)], 300)
+	var t_out: float = s.game_t - t0
+	var a := st()
+	ok("turn2_time", got and not s.corner.in_room(dpos()) and a["lady"]["lines"]["tut"] == 0 and t_out < 21.0,
+		{"got": got, "out_s": snappedf(t_out, 0.1), "window_s": s.lady.fuss_for, "lady": a["lady"]["plan"], "zone": a["zone"]})
+
+## What the cat's level changes: 1 lets a walking dog right up; 2 comes to a bark; 3 comes when near.
+func case_cat_levels() -> void:
+	var res := {}
+	# level 1: walk right up to the wall foot, no sitting: it stays
+	dbg({"level": {"cat": 1}, "dog": [1.5, 0.02, -2.8], "yaw": -PI * 0.5})
+	await steer_to(Vector3(3.7, 0, -2.8), 300, false, 0.15, true)
+	await wait(60)
+	res["l1_walk_up"] = s.cat.mode
+	# level 2: a bark from 9 m brings it down to the dog
+	dbg({"cat_home": true, "level": {"cat": 2}, "dog": [-4.5, 0.02, -0.5], "yaw": -PI * 0.5})
+	await wait(10)
+	dbg({"bark": true})
+	for i in 200:
+		await get_tree().physics_frame
+		if s.cat.mode in ["rub", "follow"]:
+			break
+	res["l2_bark"] = s.cat.mode
+	# level 3: just come near, it comes down at once
+	dbg({"cat_home": true, "level": {"cat": 3}, "dog": [1.0, 0.02, -2.8], "yaw": -PI * 0.5})
+	await wait(5)
+	await steer_to(Vector3(1.6, 0, -2.8), 200, false, 0.15, true)
+	for i in 120:
+		await get_tree().physics_frame
+		if s.cat.mode in ["hop", "rub", "follow"]:
+			break
+	res["l3_near"] = s.cat.mode
+	ok("cat_levels", res["l1_walk_up"] == "wall" and res["l2_bark"] in ["rub", "follow"] and res["l3_near"] in ["hop", "rub", "follow"], res)
+
+## Sitting for a pat by her at her door raises her friendship (once a day); a friend pats on the sill.
+func case_door_pat() -> void:
+	dbg({"lady": "fuss", "dog": [-0.4, 0.02, -3.2], "yaw": 0.6})
+	await wait(5)
+	dbg({"sit": true})
+	await wait(90)
+	var lv1: int = s.level("old_lady")
+	dbg({"sit": false})
+	await wait(5)
+	dbg({"sit": true})
+	await wait(900)
+	var lv2: int = s.level("old_lady")
+	var a := st()
+	ok("door_pat", lv1 == 1 and lv2 == 1 and a["lady"]["counts"]["pat"] >= 2 and a["stamps"].has("pat"), {"lv": [lv1, lv2], "counts": a["lady"]["counts"], "stamps": a["stamps"]})
+
+## The opening look: it ends by itself and hands the camera back; a key press ends it at once.
+func case_intro() -> void:
+	var it := StoryIntro.new()
+	it.setup(s)
+	s.add_child(it)
+	s.intro = it
+	await wait(2)
+	var on: bool = s.get_viewport().get_camera_3d() == it
+	var n := int(it.length() * 60.0) + 30
+	await wait(n)
+	var back1: bool = s.get_viewport().get_camera_3d() == s.cam and not is_instance_valid(it)
+	var it2 := StoryIntro.new()
+	it2.setup(s)
+	s.add_child(it2)
+	await wait(3)
+	var ev := InputEventKey.new()
+	ev.pressed = true
+	ev.keycode = KEY_W
+	ev.physical_keycode = KEY_W
+	Input.parse_input_event(ev)
+	await wait(3)
+	var ev2 := InputEventKey.new()
+	ev2.pressed = false
+	ev2.keycode = KEY_W
+	ev2.physical_keycode = KEY_W
+	Input.parse_input_event(ev2)
+	await wait(2)
+	var back2: bool = s.get_viewport().get_camera_3d() == s.cam
+	ok("intro", on and back1 and back2, {"on": on, "ends_by_itself": back1, "key_skips": back2, "seconds": snappedf(it2.length() if is_instance_valid(it2) else 0.0, 0.1)})
