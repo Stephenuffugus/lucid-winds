@@ -47,6 +47,10 @@ var warm := true                # draw the town's materials once, hidden, under 
 var warm_ms := -1.0             # how long that one frame of warm-up took to set up
 var town_t := 0.0               # game seconds spent in the town (the town keeps no clock of its own)
 var light: Node = null          # the four lights (world_light.gd): a look proof behind the drawer's Light pick
+## The dog's shadow in every place (step 8): "real" (her whole mesh drawn again into the shadow map),
+## "proxy" (the STORY lane's stand-in: a few hundred triangles on her own skeleton, the same pose),
+## "blob" (a soft round disc under her, no shadow pass). `?dogshadow=` picks; the bridge "dog_shadow".
+var dog_shadow := "proxy"
 
 func _ready() -> void:
 	name = "World"
@@ -56,6 +60,10 @@ func _ready() -> void:
 	Bridge.handle("world", func(_a): return info())
 	Bridge.handle("world_go", func(a): return go(str(a)))
 	Bridge.handle("world_set", func(a): return choose(a))
+	Bridge.handle("dog_shadow", func(a):
+		if str(a) in ["real", "proxy", "blob"]:
+			dog_shadow = str(a)
+		return {"ok": true, "dog_shadow": dog_shadow, "tris": _shade_dogs(place)})
 	light = preload("res://world/world_light.gd").new()
 	add_child(light)
 	Bridge.handle("light", func(_a): return light.info())
@@ -88,6 +96,9 @@ func _ready() -> void:
 		if m and _find(m.get_string(1)).size() > 0:
 			start = m.get_string(1)
 		prebuild = q.find("prebuild=0") < 0
+		var ms := RegEx.create_from_string("dogshadow=([a-z]+)").search(q)
+		if ms and ms.get_string(1) in ["real", "proxy", "blob"]:
+			dog_shadow = ms.get_string(1)
 		warm = q.find("warm=0") < 0
 	else:
 		for a in OS.get_cmdline_user_args():
@@ -95,6 +106,8 @@ func _ready() -> void:
 				start = a.substr(8)
 			elif a.begins_with("--dog="):     # headless: wear this body from the start
 				_choose_later.call_deferred(a.substr(6))
+			elif a.begins_with("--dogshadow="):
+				dog_shadow = a.substr(12)
 			elif a == "--no-prebuild":
 				prebuild = false
 			elif a == "--no-warm":
@@ -402,6 +415,7 @@ func _switch(id: String) -> void:
 				(c as Camera3D).make_current()
 				break
 	_settle(node)
+	_shade_dogs.call_deferred(node)
 	last_switch_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	switches.append([id, snappedf(last_switch_ms, 0.1), fresh])
 	print("world: %s in %.1f ms (%s, load %.1f ms), camera %s" % [id, last_switch_ms, "built" if fresh else "kept",
@@ -437,6 +451,75 @@ func _settle(node: Node) -> void:
 			c.set("cam_yaw", float(d.get("heading")))
 		if c.has_method("snap"):
 			c.call("snap")
+
+## Put the chosen shadow on every dog of shapes in a place, from outside (no edit to the dog's files).
+## Returns the shadow triangles of the dogs it dressed. A painted dog keeps its own stand-in.
+func _shade_dogs(node) -> int:
+	if node == null or not is_instance_valid(node) or not node.is_inside_tree():
+		return -1
+	if node.get("blob") is MeshInstance3D:
+		return -2          # the street lays its own soft blob under her (the street lane's choice): left alone
+	var tris := 0
+	for n in node.find_children("*", "CharacterBody3D", true, false):
+		if not (n is Dog):
+			continue
+		var body = n.get("body")
+		var mi = body.get("mesh_inst") if body != null else null
+		if not (mi is MeshInstance3D):
+			continue
+		var holder: Node = (mi as MeshInstance3D).get_parent()
+		var proxy: Node = holder.get_node_or_null("ShadowProxy")
+		var blob: Node = n.get_node_or_null("WorldBlob")
+		if dog_shadow == "proxy" and proxy == null:
+			tris = ShadowProxy.for_dog(body)
+			proxy = holder.get_node_or_null("ShadowProxy")
+		if proxy != null:
+			(proxy as GeometryInstance3D).visible = dog_shadow == "proxy"
+			if dog_shadow == "proxy":
+				tris = ((proxy as MeshInstance3D).mesh.surface_get_array_index_len(0) / 3) if (proxy as MeshInstance3D).mesh else 0
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if dog_shadow == "real" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if dog_shadow == "real":
+			tris = (mi as MeshInstance3D).mesh.surface_get_array_index_len(0) / 3 if (mi as MeshInstance3D).mesh else 0
+		if dog_shadow == "blob" and blob == null:
+			blob = _blob()
+			blob.name = "WorldBlob"
+			n.add_child(blob)
+		if blob != null:
+			(blob as Node3D).visible = dog_shadow == "blob"
+			if dog_shadow == "blob":
+				tris = 16
+	return tris
+
+## A soft round shadow: a 16-sided disc, dark in the middle and clear at the rim, unshaded, just
+## above the ground under the dog (one draw call, 16 triangles, no shadow pass).
+func _blob() -> MeshInstance3D:
+	var V := PackedVector3Array([Vector3(0, 0.012, 0)])
+	var C := PackedColorArray([Color(0.1, 0.08, 0.12, 0.42)])
+	var I := PackedInt32Array()
+	for i in 16:
+		var a := TAU * i / 16.0
+		V.append(Vector3(cos(a) * 0.3, 0.012, sin(a) * 0.48))
+		C.append(Color(0.1, 0.08, 0.12, 0.0))
+		I.append_array([0, 1 + i, 1 + (i + 1) % 16])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = V
+	arr[Mesh.ARRAY_COLOR] = C
+	arr[Mesh.ARRAY_INDEX] = I
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.disable_receive_shadows = true
+	var mi := MeshInstance3D.new()
+	mi.mesh = am
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.top_level = false
+	return mi
 
 func _exit_tree() -> void:
 	for k in _built:
