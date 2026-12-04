@@ -233,7 +233,15 @@ func _drop_whole(b: Dictionary) -> void:
 	drops_us.append(Time.get_ticks_usec() - t0)
 
 ## Who is shown: the best ready level for what is wanted; never a hole.
+## Only the dog's own block casts the sun's shadow (its neighbours' 10k triangles
+## were drawn twice for it; the shadow reaches 18 m from the camera anyway).
 func _apply() -> void:
+	for b in blocks:
+		if b.whole_ok and is_instance_valid(b.whole):
+			var on: bool = ring_of(b) == 0
+			for mi in (b.whole as Node3D).get_children():
+				if mi is MeshInstance3D and str(mi.name).begins_with("Baked_build"):
+					(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for b in blocks:
 		var want: int = b.want
 		var shell_ok: bool = b.shell != null
