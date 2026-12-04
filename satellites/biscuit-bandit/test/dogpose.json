@@ -86,5 +86,18 @@
 "eye_happy": 0.35,
 "brow": 0.35
 }
+},
+{
+"name": "sneak",
+"frames": 70,
+"speed": 0.75,
+"ch": {
+"sneak": 1.0,
+"tail_height": -0.2,
+"tail_wag": 0.1,
+"tail_rate": 1.5,
+"ear_l": -0.3,
+"ear_r": -0.3
+}
 }
 ]

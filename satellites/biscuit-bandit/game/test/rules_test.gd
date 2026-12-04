@@ -11,7 +11,7 @@ var only := ""
 
 func _ready() -> void:
 	# a watchdog: never hang a box
-	get_tree().create_timer(240.0, true, false, true).timeout.connect(func():
+	get_tree().create_timer(480.0, true, false, true).timeout.connect(func():
 		print("RESULT " + JSON.stringify({"case": "watchdog", "pass": false}))
 		print("DONE")
 		get_tree().quit(2))
@@ -22,7 +22,8 @@ func _ready() -> void:
 	var cases := ["speeds", "one_mouth", "loaf_gap_blocked", "loaf_gap_turned", "empty_gap", "platter_gap", "sausages_dangle",
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
-		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text"]
+		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
+		"quiet_walk"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -63,6 +64,7 @@ func _ready() -> void:
 			"kerb_hop": r = await case_kerb_hop()
 			"dig_shake": r = await case_dig_shake()
 			"debug_text": r = await case_debug_text()
+			"quiet_walk": r = await case_quiet_walk()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -1176,3 +1178,72 @@ func case_debug_text() -> Dictionary:
 	await frames(1)
 	var ok: bool = a is Dictionary and b == "hello" and c == null and m == "guilty"
 	return {"pass": ok, "json": a is Dictionary, "text": b, "empty": c == null, "mood_from_text": m}
+
+## A wide floor far below the room (open ground, no walls) for the dog's verbs.
+func _far_floor(extra := []) -> Node3D:
+	var root := Node3D.new()
+	g.add_child(root)
+	for spec in [[Vector3(400, 1, 400), Vector3(0, -50.5, 0)]] + extra:
+		var sb := StaticBody3D.new()
+		sb.collision_layer = Mk.L_WORLD
+		var cs := CollisionShape3D.new()
+		var bx := BoxShape3D.new()
+		bx.size = spec[0]
+		cs.shape = bx
+		sb.add_child(cs)
+		sb.position = spec[1]
+		root.add_child(sb)
+	return root
+
+func _nose_y() -> float:
+	if not g.dog.body.has_method("bone_pose"):
+		return 0.0
+	return (g.dog.body.bone_pose("head") * Vector3(0, -0.022, -0.214)).y
+
+## The quiet walk (4 Dec evening): the stick part way is a soft-footed walk (gait
+## walk, the channel sneak, the nose lower than at a trot) and dog.quiet holds the
+## whole way; the stick pushed fully is the trot, never quiet; standing still is
+## quiet again; a bark is not quiet for a moment, then it is.
+func case_quiet_walk() -> Dictionary:
+	var fl := _far_floor()
+	await place(Vector3(0, -49.98, 0), 0.0)
+	await frames(30)
+	var still_quiet: bool = g.dog.quiet
+	var q := 0
+	var sneak_max := 0.0
+	var spd := 0.0
+	var nose_s := 0.0
+	for i in 120:
+		stick(Vector3(0, 0, -1), 0.4)
+		await frames(1)
+		if i >= 40:
+			q += 1 if g.dog.quiet else 0
+			sneak_max = maxf(sneak_max, float(chn().get("sneak", 0.0)))
+			spd = maxf(spd, g.dog.ground_speed)
+			nose_s += _nose_y() / 80.0
+	var gait_s: String = g.dog.gait()
+	var loud := 0
+	var nose_t := 0.0
+	for i in 100:
+		stick(Vector3(0, 0, -1), 1.0)
+		await frames(1)
+		if i >= 50:
+			loud += 0 if g.dog.quiet else 1
+			nose_t += _nose_y() / 50.0
+	var gait_t: String = g.dog.gait()
+	var sneak_t := float(chn().get("sneak", 0.0))
+	_release_all()
+	await frames(60)
+	var stop_quiet: bool = g.dog.quiet
+	await press("bark")
+	await frames(3)
+	var bark_quiet: bool = g.dog.quiet
+	await frames(70)
+	var after_quiet: bool = g.dog.quiet
+	fl.queue_free()
+	await frames(2)
+	var ok: bool = still_quiet and q == 80 and sneak_max > 0.9 and gait_s == "walk" and spd <= 1.75 and loud == 50 and gait_t == "trot" and sneak_t < 0.1 and stop_quiet and not bark_quiet and after_quiet
+	if g.dog.body.has_method("bone_pose"):
+		ok = ok and nose_s < nose_t - 0.04
+	return {"pass": ok, "still_quiet": still_quiet, "quiet_frames_of_80": q, "sneak": snappedf(sneak_max, 0.01), "walk_gait": gait_s, "walk_speed": snappedf(spd, 0.01),
+		"nose_sneak": snappedf(nose_s + 50.0, 0.01), "nose_trot": snappedf(nose_t + 50.0, 0.01), "trot_loud_frames_of_50": loud, "trot_gait": gait_t, "stop_quiet": stop_quiet, "bark_quiet": bark_quiet, "after_quiet": after_quiet}

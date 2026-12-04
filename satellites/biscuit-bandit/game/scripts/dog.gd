@@ -91,6 +91,24 @@ func shake_off(seconds := 0.8) -> void:
 
 func still_time() -> float:
 	return mood.still_t
+
+## The quiet walk (4 Dec evening). The stick pushed part way (under QUIET_STICK)
+## is a soft-footed walk: head low, careful paws (the body's channel "sneak").
+## `quiet` is true while the dog walks softly or stands still and has made no
+## startling sound (a bark, a hard landing, a bump, a scrabble, a skid, a drop)
+## for QUIET_AFTER seconds. A trot or a sprint is never quiet. A cat or a person
+## in a story asks `dog.quiet` (the bridge: state's dog.quiet). No new button.
+const QUIET_STICK := 0.55
+const QUIET_AFTER := 0.8
+const LOUD := ["bark", "bark_muffled", "land", "thunk", "drop", "snag", "deliver"]
+var quiet := true
+var sneaking := false             # moving, softly (the quiet walk)
+var sneak := 0.0                  # the same, eased 0..1 (the body's channel)
+var noisy_t := 9.0                # seconds since the last startling sound
+
+func _on_own_sound(nm: String) -> void:
+	if LOUD.has(nm):
+		noisy_t = 0.0
 var proxy_cs: CollisionShape3D
 var room: Node3D
 var items: Array = []
@@ -116,6 +134,7 @@ func _ready() -> void:
 	body.name = "Body"
 	add_child(body)
 	rotation.y = heading
+	sound.connect(_on_own_sound)
 
 ## The test bridge's "dog_screen": the dog in view, its drawn box as fractions
 ## of the screen. Each dog takes the command over when it enters the tree (the
@@ -228,6 +247,7 @@ func _physics_process(dt: float) -> void:
 	if guilty_t > 0.0:
 		mi = Vector3.ZERO
 	var m := minf(mi.length(), 1.0)
+	noisy_t += dt
 	if m > 0.15 and sitting:
 		sitting = false
 	var mult := carrying.speed_mult if carrying else 1.0
@@ -330,6 +350,12 @@ func _physics_process(dt: float) -> void:
 		air_peak = 0.0
 	was_air = not is_on_floor()
 	_check_gap_bump(target_speed, real, dt)
+	# the quiet walk: a part-way stick, on the ground, at a walk
+	sneaking = is_on_floor() and not sprinting and not auto_sprint and m > 0.05 and (m < QUIET_STICK or walk_input) and real <= WALK + 0.15
+	if mood.scrabble_t > 0.0 or mood.skid_t > 0.0:
+		noisy_t = 0.0
+	sneak = move_toward(sneak, 1.0 if sneaking else 0.0, dt * 4.0)
+	quiet = is_on_floor() and noisy_t >= QUIET_AFTER and (sneaking or real < 0.2)
 	# carried thing
 	if carrying:
 		# the sausages hang from one corner of the mouth, not its middle
@@ -378,6 +404,14 @@ func _feel(dt: float) -> void:
 	}
 	_feel_ctx = {}
 	channels = mood.tick(dt, ctx)
+	if sneak > 0.0:
+		# creeping: the tail low and nearly still, the ears a little back
+		channels = channels.duplicate()
+		channels["sneak"] = sneak
+		channels["tail_height"] = lerpf(float(channels.get("tail_height", 0.0)), -0.45, sneak * 0.8)
+		channels["tail_wag"] = float(channels.get("tail_wag", 0.0)) * (1.0 - 0.75 * sneak)
+		for e in ["ear_l", "ear_r"]:
+			channels[e] = lerpf(float(channels.get(e, 0.0)), -0.3, sneak * 0.6)
 	if dig > 0.0:
 		channels = channels.duplicate()
 		channels["dig"] = dig
@@ -665,6 +699,7 @@ func snapshot() -> Dictionary:
 		"guilty": guilty_t > 0.0, "turn_prompt": turn_prompt > 0.0, "pleasure": snappedf(pleasure, 0.01),
 		"wag": snappedf(body.wag, 0.01), "jumps": jump_count, "barks": bark_count, "mouth": Item._v(mouth_pos()),
 		"proxy_on": not proxy_cs.disabled, "mood": mood.snapshot(), "ch": _ch_snap(),
+		"quiet": quiet, "sneaking": sneaking,
 		"body_tris": body.get("tris") if body.get("tris") != null else -1,
 	}
 

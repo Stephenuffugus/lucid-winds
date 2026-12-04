@@ -541,10 +541,10 @@ func _build_shapes() -> void:
 	var HR := Vector3(0.138, 0.125, 0.13)
 	_sph("head", 1.0, Vector3.ZERO, C_COAT, HR, 14, 10, C_CROWN, C_BELLY, 0.5, -0.45)
 	# the muzzle: cream, a ginger bridge running down its top from the forehead
-	_sph("head", 1.0, Vector3(0, -0.042, -0.128), C_MUZZLE, Vector3(0.06, 0.05, 0.088), 12, 8, NOCOL, NOCOL, 0.35, -0.3,
-		[[Vector3(0, 1, -0.15).normalized(), 0.62, 0.86, C_COAT]])
+	_sph("head", 1.0, Vector3(0, -0.042, -0.128), C_MUZZLE, Vector3(0.054, 0.048, 0.088), 12, 8, NOCOL, NOCOL, 0.35, -0.3,
+		[[Vector3(0, 1, -0.3).normalized(), 0.42, 0.72, C_COAT]])
 	for sx in [-1.0, 1.0]:
-		_sph("head", 0.029, Vector3(sx * 0.027, -0.07, -0.172), C_MUZZLE, Vector3(1.0, 0.82, 1.05), 8, 5)    # the upper lips
+		_sph("head", 0.025, Vector3(sx * 0.024, -0.068, -0.172), C_MUZZLE, Vector3(1.0, 0.82, 1.05), 8, 5)    # the upper lips
 	_sph("head", 0.032, Vector3(0, -0.074, -0.15), C_MOUTH, Vector3(1.1, 0.42, 1.3), 6, 3)     # inside the mouth: shows when it opens
 	_sph("head", 0.015, Vector3(0, -0.022, -0.214), C_NOSE, Vector3(1.42, 1.0, 0.95), 8, 5)    # the nose, at the muzzle's end
 	_sph("head", 0.0042, Vector3(-0.007, -0.013, -0.226), C_GLINT, Vector3.ONE, 4, 2)          # a wet shine on it
@@ -755,6 +755,9 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	if speed >= 0.08:
 		phase = fposmod(phase + dt * speed / stride, 1.0)
 	var moving := clampf(speed / 0.6, 0.0, 1.0)
+	# the quiet walk: a lower body, a shorter step, each paw lifted high and set down with care
+	var sneak := clampf(_c("sneak"), 0.0, 1.0)
+	amp *= 1.0 - 0.35 * sneak
 	# scrabble: paws spin fast and short, whatever the speed
 	scr_ph = fposmod(scr_ph + dt * 7.0, 1.0)
 	sit_w = move_toward(sit_w, 1.0 if sitting else 0.0, dt * 5.0)
@@ -769,7 +772,7 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		else:
 			var q := (p - duty) / (1.0 - duty)
 			a = lerpf(-amp, amp, (1.0 - cos(q * PI)) * 0.5)
-			k = sin(q * PI) * (0.9 if i < 2 else 0.7)
+			k = sin(q * PI) * (0.9 if i < 2 else 0.7) * (1.0 + 0.9 * sneak)
 		a *= moving
 		k *= moving
 		if scrabble > 0.0:
@@ -830,7 +833,7 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		bob = sin(phase * TAU) * 0.03
 		pitch = sin(phase * TAU + 0.6) * 0.09
 	elif gait == "walk":
-		bob = sin(phase * TAU * 2.0) * 0.006
+		bob = sin(phase * TAU * 2.0) * 0.006 * (1.0 - sneak)
 	if scrabble > 0.0:
 		bob += sin(scr_ph * TAU * 2.0) * 0.012 * scrabble
 		pitch += 0.12 * scrabble
@@ -847,6 +850,7 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	root_pos.x += roll * 0.32
 	# digging: nose down, the rear up
 	root_pos.y += dig * 0.03
+	root_pos.y -= 0.04 * sneak
 	var root_rot := Vector3(pitch + sit_e * 0.42 - guilty_w * 0.06 - lie * 0.06 + tuck * 0.12 - dig * 0.2, ry, rz)
 	_pose("root", root_rot, root_pos, Vector3(1.0 + squash * 0.08, 1.0 - squash * 0.12, 1.0))
 	# head: bark lift, carry weight, guilt, the look, the tilt, the shake
@@ -876,6 +880,7 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	var hy := head_extra.y + look_y + sin(t * 0.7) * 0.05 * (1.0 - moving) * (0.0 if lp is Vector3 else 1.0) - wig
 	var hz := head_extra.z + tilt + sin(t * TAU * 7.0 + 0.9) * 0.6 * shake
 	hx -= dig * 0.6
+	hx -= 0.32 * sneak
 	if scratch > 0.0:
 		hz += 0.35 * scratch
 		hy += 0.25 * scratch
