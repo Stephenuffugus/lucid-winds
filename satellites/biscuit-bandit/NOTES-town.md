@@ -167,6 +167,13 @@ the software renderer (SwiftShader on 2 shared cores at a load of 7) before it c
 phone draws with a real GPU and would not wait like that. **The owner's "worst N ms" pill on his phone
 is the test this box cannot do.** If the phone shows the same: hand a block's meshes to the GPU in
 smaller pieces (one surface a frame), and give the funnel fewer, smaller meshes to build.
+**Once through the gap on the page, build 71f0cc94f (the mouth readiness below):** it completed: the
+section ahead ready 6.6 m in, the one behind let go at 10.9 m, 55 page frames in the funnel, stepped
+out into a whole block, never two sections outside. Page frames in the funnel: worst 1,000 ms, median
+583 ms; on the same page before the funnel: worst 1,017 ms, median 367 ms (and the plain run's worst
+on cdb2b3062 was 917 ms). The longest slice on the page: 241 ms. So through the gap the bar holds on
+the page against the same page's own frames; the funnel's frames are steadier-longer (median 583
+against 367 ms) because the page builds a slice in each of them.
 What was done for slow devices since (71f0cc94f): the section ahead counts as ready when the blocks
 within 40 m of its mouth (the two that flank the street she steps into) are whole, and they are built
 first; the rest of its ring streams in as she walks on. At 10 times slower building the arch now takes
