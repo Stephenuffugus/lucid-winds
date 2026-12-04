@@ -108,7 +108,21 @@ no "Hey".
   (94 / 24,426), moved 3.68 m; Sniff held by touch (76 / 21,194); back to the street in 1.9 ms with
   the dog where it was left; no script errors. Part `dog` (Painted by touch, the painted dog moved
   3.68 m in the street, Meet the dog by touch in 7.6 ms) passed on a trial merge at 09:34.
+  On the final build the `dog` part was NOT run: it queued 7 minutes for the browser lock and gave
+  up at 10:12. Headless on the final tree, the painted dog worn through Street, Kitchen, Meet the
+  dog and Garden: no script errors (`check.sh 420 res://world/world.tscn -- --dog=painted --tour=...`).
 - Sheet: `/home/codespace/lw-drafts/drops-dec04/biscuit/sheets/world-phone-build.png`.
+- Release 020ea2f02 was built from biscuit-world-dec04 2687c1ab9 (the commits after it are notes).
+
+## Start here (a fresh builder)
+```
+S=satellites/biscuit-bandit; export BB_SCRATCH=/tmp/biscuit-scratch-world BISCUIT_SCRATCH=/tmp/biscuit-scratch-world
+$S/tools/release-web.sh --stage            # build + lay out satellites/dog-dev in scratch (no commit)
+$S/tools/release-web.sh                    # the same, commit on biscuit-web-dec04, wrapper DRY=1 proof
+python3 -I $S/test/world-serve.py 8959 $BB_SCRATCH/release/dog-dev &   # OUTSIDE the lock, pid saved
+BB_URL=http://127.0.0.1:8959/ flock /tmp/batch-browser.lock timeout 220 node $S/test/world-play.mjs '' tour   # then places, dog
+BB_URL=http://127.0.0.1:8959/ flock /tmp/batch-browser.lock timeout 220 node $S/test/world-load.mjs
+```
 
 ## Step 2 proof (real touch, 844 x 390, release b3543b888)
 `test/world-play.mjs`: second one in the Street (112 draw calls, 46,202 triangles); a thumb from
