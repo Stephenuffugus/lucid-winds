@@ -11,12 +11,13 @@
  * FIND (3.10): the piece above a carving of regions; the child taps the region that is the piece. The chosen region stays marked
  * and the piece's own region is outlined, the same on both paths, with one thunk; then go on.
  */
-import { settings, tokens, audio, store, SETTINGS_DEFAULTS, rng, parseConfig } from '../math/core/core.js?v=20261122a';
-import { dealSession, dealFind, seatCheck, keyStep, scoreTurn, tierFor, stageAfter, revealPlan, revealAt, SESSION_LENGTH, KEY_STEP } from './engine.js?v=20261122a';
-import { COPY, PALETTE_TOKENS } from './content.js?v=20261122a';
-import { NOTCH_SCHEMA } from './config.js?v=20261122a';
-import { mountBench, doorPicture, piecePicture } from './render.js?v=20261122a';
-import { mountVillage } from './village.js?v=20261122a';
+import { settings, tokens, audio, store, SETTINGS_DEFAULTS, rng, parseConfig } from '../math/core/core.js?v=20261204a';
+import { dealSession, dealFind, seatCheck, keyStep, scoreTurn, tierFor, stageAfter, revealPlan, revealAt, SESSION_LENGTH, KEY_STEP } from './engine.js?v=20261204a';
+import { COPY, PALETTE_TOKENS } from './content.js?v=20261204a';
+import { NOTCH_SCHEMA } from './config.js?v=20261204a';
+import { mountBench, doorPicture, piecePicture } from './render.js?v=20261204a';
+import { mountTally, showHand } from './tally.js?v=20261204a';
+import { mountVillage } from './village.js?v=20261204a';
 
 const KEEP_SESSIONS = 10, BENCH = 420;
 const SCHEMA = { v: 1, fresh: () => ({ v: 1, collect: [], adapt: { sessions: [] }, settings: Object.assign({}, SETTINGS_DEFAULTS) }) };
@@ -98,7 +99,15 @@ const reduced = () => document.documentElement.classList.contains('lw-reduced-mo
 const kept = () => { const rec = store.load('notch', SCHEMA); return Object.assign({ sessions: [] }, rec.adapt || {}); };
 let r = rng(SEED >>> 0), MODE = 'turn';
 /* the village, over the round that follows a clean session; go returns to the round */
-const village = mountVillage({ host: document.body, copy: { again: COPY.go }, store, gameId: 'notch', schema: SCHEMA, onGo: () => { el('play').inert = false; if (byKey) svg.focus(); } });
+const village = mountVillage({ host: document.body, copy: { again: COPY.go }, store, gameId: 'notch', schema: SCHEMA,
+  onGo: () => { tally.clear(el('shelf')); tally.reset(SESSION_LENGTH); el('play').inert = false; if (byKey) svg.focus(); } });
+/* the wordless nine (3 Dec): the count of a set of twelve, TURN's session or FIND's twelve; a session is kept in memory until
+   it ends, so a reload starts the count again, as the session does */
+/* N7: no numeral anywhere a child can see, so Notch's count is twelve small marks, filled as the set is done */
+const tally = mountTally({ gameId: 'notch', store, copy: { of: COPY.of, arcade: COPY.arcade }, total: SESSION_LENGTH, scope: 'turn', marks: true });
+let hand = null;
+/* a set's end with no building: the finish on a screen of its own */
+const finishPanel = then => { el('play').inert = true; tally.panel({ why: COPY.whyVillage, again: COPY.go, byKey, onAgain: () => { el('play').inert = false; then(); } }); };
 const results = [], revealLog = [];
 let sessions = kept().sessions.slice(-KEEP_SESSIONS);
 /* the device's own stage, unless a link names one */
@@ -114,7 +123,11 @@ function startRound() {
   if (index >= SESSION_LENGTH) {
     if (sessionResults.length) {
       /* a clean session (ten or more of twelve right) earns a building; the round waits inert under the village (CREASE's sp5) */
-      if (sessionResults.filter(x => x.correct).length >= 10) { village.earn(byKey); el('play').inert = true; }
+      if (sessionResults.filter(x => x.correct).length >= 10) {
+        village.earn(byKey);
+        el('play').inert = true;
+        tally.finish(el('shelf'), { why: COPY.whyVillage, before: el('shelf-go') });
+      } else finishPanel(() => { if (byKey) svg.focus(); });
       sessions.push({ stage, results: sessionResults.map(x => ({ correct: x.correct })) });
       sessions = sessions.slice(-KEEP_SESSIONS);
       store.update('notch', SCHEMA, rec => { rec.adapt = Object.assign({ sessions: [] }, rec.adapt || {}, { sessions }); });
@@ -186,6 +199,7 @@ function finish(setAside) {
     scoreTurn(current, { finalAngle: angle, setAside, rtMs: rt, turns }));
   results.push(result);
   sessionResults.push(result);
+  tally.solve();
   phase = 'reveal';
   asideBtn.hidden = true;
   runReveal(result);
@@ -251,6 +265,7 @@ function chooseRegion(slot) {
   const g = panelNow.regions.find(x => x.slot === slot), piece = panelNow.regions.find(x => x.pieceId === panelNow.pieceId && !x.mirror && (x.turn || 0) === 0);
   const result = { round: results.length, mode: 'find', stage, pieceId: panelNow.pieceId, slot, pieceSlot: piece.slot, correct: g === piece, rtMs: performance.now() - t0, byKey };
   results.push(result);
+  tally.solve();
   phase = 'reveal';
   const buttons = Array.from(el('panel').querySelectorAll('.region'));
   buttons.forEach(b => { if (Number(b.dataset.slot) === slot) b.setAttribute('aria-pressed', 'true'); b.disabled = true; });
@@ -264,7 +279,13 @@ function chooseRegion(slot) {
 }
 
 function next() {
-  if (MODE === 'find') { if (!findReveal || !findReveal.done) return; startFind(); return; }
+  if (MODE === 'find') {
+    if (!findReveal || !findReveal.done) return;
+    /* FIND has no end of its own: a set of twelve, then the finish */
+    if (tally.done >= SESSION_LENGTH) { finishPanel(() => { startFind(); }); return; }
+    startFind();
+    return;
+  }
   if (!reveal || !reveal.done) return;
   startRound();
   if (byKey) svg.focus();
@@ -277,9 +298,21 @@ function begin(mode) {
   r = rng(SEED >>> 0);
   el('first').hidden = true;
   el('find').hidden = mode !== 'find';
-  if (mode === 'find') { startFind(); return; }
+  tally.reset(SESSION_LENGTH, mode);
+  if (mode === 'find') { startFind(); teach(); return; }
   startRound();
   if (byKey) svg.focus();
+  teach();
+}
+/* puzzle one teaches its one move to a hand that never played here: a drag down the bench's right side turns the piece; in
+   FIND, a tap on the region that holds the piece */
+function teach() {
+  if (!tally.fresh || hand) return;
+  if (MODE === 'find') {
+    const piece = panelNow.regions.find(x => x.pieceId === panelNow.pieceId && !x.mirror && (x.turn || 0) === 0);
+    const b = piece && el('panel').querySelector('.region[data-slot="' + piece.slot + '"]');
+    if (b) hand = showHand({ at: b });
+  } else hand = showHand({ at: { el: svg, x: 0.85, y: 0.3 }, to: { el: svg, x: 0.85, y: 0.7 } });
 }
 
 window.addEventListener('keydown', () => { byKey = true; }, true);
@@ -322,4 +355,4 @@ window.NOTCH = {
 };
 
 /* the offline shell: one worker for the game, its address carrying the stamp */
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261122a').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261204a').catch(() => {});

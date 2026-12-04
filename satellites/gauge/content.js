@@ -21,7 +21,12 @@ export const COPY = Object.freeze({
   putHere: 'Put it here',
   sameValue: 'The same value',
   notSame: 'Not the same value',
-  pairOf: 'Two measures to compare'
+  pairOf: 'Two measures to compare',
+  /* the wordless nine (3 Dec): the count, the finish's reason to come back and the way back to the arcade */
+  of: ' of ',
+  whyCase: 'Play on for a new set and one more instrument for the case.',
+  whyMore: 'Play on for a new set.',
+  arcade: 'Back to the arcade'
 });
 
 /* CORE's colour tokens for GAUGE's page: the bench's pale wood, the ink, brass */

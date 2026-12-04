@@ -15,12 +15,13 @@
  *
  * One sound a round, guarded. With less motion every pour and demonstration lands at once.
  */
-import { settings, tokens, audio, SETTINGS_DEFAULTS, rng, parseConfig } from '../math/core/core.js?v=20261122a';
-import { dealCompare, dealFill, dealScales, scoreCompare, scoreFill, scoreScales } from './engine.js?v=20261122a';
-import { DYES, mixLinear } from './colour.js?v=20261122a';
-import { COPY, SITUATIONS, PALETTE_TOKENS } from './content.js?v=20261122a';
-import { TINT_SCHEMA } from './config.js?v=20261122a';
-import { fit, drawRecipe, drawPour, drawPoured, clothCentre, drawCloth, drawDemo, demoModel, STREAM_MS, RESOLVE_MS, CLOTH_MS } from './render.js?v=20261122a';
+import { settings, tokens, audio, store, SETTINGS_DEFAULTS, rng, parseConfig } from '../math/core/core.js?v=20261204a';
+import { mountTally, showHand } from './tally.js?v=20261204a';
+import { dealCompare, dealFill, dealScales, scoreCompare, scoreFill, scoreScales } from './engine.js?v=20261204a';
+import { DYES, mixLinear } from './colour.js?v=20261204a';
+import { COPY, SITUATIONS, PALETTE_TOKENS } from './content.js?v=20261204a';
+import { TINT_SCHEMA } from './config.js?v=20261204a';
+import { fit, drawRecipe, drawPour, drawPoured, clothCentre, drawCloth, drawDemo, demoModel, STREAM_MS, RESOLVE_MS, CLOTH_MS } from './render.js?v=20261204a';
 
 const SCHEMA = { v: 1, fresh: () => ({ v: 1, collect: [], adapt: {}, settings: Object.assign({}, SETTINGS_DEFAULTS) }) };
 /* a teacher's link (config.js): the seed, the door a link names, the stage */
@@ -103,6 +104,10 @@ let r = rng(SEED >>> 0), MODE = 'compare';
 const results = [];
 let seen = new Set(), tasks = [], index = -1, current = null, phase = 'idle', pour = null, byKey = false, session = -1;
 let fillTask = null, whiteValue = 0, tableRows = 1, fillReveal = null, scalesTask = null, demo = null;
+/* the wordless nine (3 Dec): the count of the deal on the table (twenty, or ten in DOES IT SCALE); the game keeps nothing between
+   visits, so the count starts at nought on every load, as the deal does */
+const tally = mountTally({ gameId: 'tint', store, copy: { of: COPY.of, arcade: COPY.arcade }, total: 20, scope: MODE });
+let hand = null;
 
 function showView(mode) {
   document.body.dataset.mode = mode;
@@ -120,6 +125,7 @@ function nextTask() {
     else if (MODE === 'fill') { const d = dealFill(r, { stage: STAGE, seen }); seen = d.seen; tasks = d.tasks; }
     else tasks = dealScales(r);
     index = 0;
+    tally.reset(tasks.length, MODE);
   }
   return tasks[index];
 }
@@ -151,6 +157,7 @@ function chooseCompare(choice) {
   const s = scoreCompare(current, choice);
   const result = { mode: 'compare', round: results.length, session, index, left: current.left.slice(), right: current.right.slice(), dye: current.dye, representation: current.representation, errorTarget: current.errorTarget, answer: current.answer, choice, correct: s.correct, byKey };
   results.push(result);
+  tally.solve();
   (choice === 'same' ? sameBtn : differentBtn).setAttribute('aria-pressed', 'true');
   sameBtn.disabled = true; differentBtn.disabled = true;
   phase = 'pour';
@@ -236,6 +243,7 @@ function pourFill() {
   const s = scoreFill(fillTask, whiteValue);
   const result = { mode: 'fill', round: results.length, session, index, kind: fillTask.kind, recipe: fillTask.recipe.slice(), dye: fillTask.dye, answer: fillTask.answer, choice: whiteValue, correct: s.correct, rows: tableRows, byKey };
   results.push(result);
+  tally.solve();
   for (const id of ['white-less', 'white-more', 'fill-pour', 'add-row']) el(id).disabled = true;
   /* the table, the stepper and pour give their room to the cloths and the paint's answer (index.html) */
   el('fill-view').dataset.poured = '';
@@ -291,6 +299,7 @@ function chooseScales(choice) {
   const s = scoreScales(scalesTask, choice);
   const result = { mode: 'scales', round: results.length, session, index, id: scalesTask.id, isProportional: scalesTask.isProportional, choice, correct: s.correct, byKey };
   results.push(result);
+  tally.solve();
   el(choice === 'scales' ? 'scales-yes' : 'scales-no').setAttribute('aria-pressed', 'true');
   el('scales-yes').disabled = true; el('scales-no').disabled = true;
   /* on a short screen the situation's words give their room to the demonstration (index.html) */
@@ -324,6 +333,11 @@ function roundDone() {
 }
 function next() {
   if (!roundDone()) return;
+  /* the deal played through: the finish, and go on deals the next */
+  if (tally.done >= tally.total && !tally.open) {
+    tally.panel({ why: COPY.whyNew, again: COPY.go, byKey, onAgain: () => { if (MODE === 'compare') startCompare(); else if (MODE === 'fill') startFill(); else startScales(); } });
+    return;
+  }
   if (MODE === 'compare') startCompare(); else if (MODE === 'fill') startFill(); else startScales();
 }
 /* a door: its mode, dealt fresh from the seed */
@@ -334,6 +348,14 @@ function begin(mode) {
   el('first').hidden = true;
   showView(mode);
   if (mode === 'compare') startCompare(); else if (mode === 'fill') startFill(); else startScales();
+  /* puzzle one teaches its one move to a hand that never played here: the choice the paint will show, or in FILL THE VAT the
+     white going in */
+  if (tally.fresh && !hand) {
+    const b = mode === 'compare' ? (current.answer === 'same' ? sameBtn : differentBtn)
+      : mode === 'fill' ? el('white-more') : el(scalesTask.isProportional ? 'scales-yes' : 'scales-no');
+    /* the fingertip on the button's lower edge, so the hand hides as few of its words as it can */
+    hand = showHand({ at: { el: b, x: 0.5, y: 0.85 } });
+  }
 }
 
 window.addEventListener('keydown', () => { byKey = true; }, true);
@@ -385,4 +407,4 @@ window.TINT = {
 };
 
 /* the offline shell: one worker for the game, its address carrying the stamp */
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261122a').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261204a').catch(() => {});

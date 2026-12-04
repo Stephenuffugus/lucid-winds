@@ -9,31 +9,32 @@
    - SHELL_VERSION moves with CREASE's stamp, and so does the ?v= on the registration in main.js. The precache list
      names CORE's own modules by CORE's stamp, because that is the address core.js imports them from. */
 
-const SHELL_VERSION = 'crease-shell-20261123m';
+const SHELL_VERSION = 'crease-shell-20261204a';
 const NET_TIMEOUT_MS = 4000;
 
 const SHELL_ASSETS = [
   './',
   './index.html',
   './privacy.html',
-  './main.js?v=20261122a',
-  './engine.js?v=20261122a',
-  './bank.js?v=20261122a',
-  './content.js?v=20261122a',
-  './config.js?v=20261122a',
-  './render.js?v=20261122a',
-  './draw.js?v=20261122a',
-  './sprites.js?v=20261122a',
-  './shelf.js?v=20261122a',
-  './manifest.webmanifest?v=20261122a',
+  './main.js?v=20261204a',
+  './tally.js?v=20261204a',
+  './engine.js?v=20261204a',
+  './bank.js?v=20261204a',
+  './content.js?v=20261204a',
+  './config.js?v=20261204a',
+  './render.js?v=20261204a',
+  './draw.js?v=20261204a',
+  './sprites.js?v=20261204a',
+  './shelf.js?v=20261204a',
+  './manifest.webmanifest?v=20261204a',
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',
-  '../math/core/core.css?v=20261122a',
-  '../math/core/core.js?v=20261122a',
+  '../math/core/core.css?v=20261204a',
+  '../math/core/core.js?v=20261204a',
   /* ⛔ engine.js imports pure.js at CREASE's stamp and core.js imports it at CORE's: two addresses, both needed offline. The
      first list held only CORE's, and a reload with no network never loaded the engine (test/offline.mjs, law 2 and 4) */
-  '../math/core/pure.js?v=20261122a',
+  '../math/core/pure.js?v=20261204a',
   '../math/core/pure.js?v=20260915e',
   '../math/core/STAMP.js?v=20260915e'
 ];

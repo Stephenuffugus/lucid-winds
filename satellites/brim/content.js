@@ -19,7 +19,12 @@ export const COPY = Object.freeze({
   and: 'and',
   glass: 'Glass',
   goal: 'Make it read',
-  splitInto: 'Cut each part into'
+  splitInto: 'Cut each part into',
+  /* the wordless nine (3 Dec): the count, the finish's reason to come back and the way back to the arcade */
+  of: ' of ',
+  whyShelf: 'Play on for new glasses and one more bottle for the shelf.',
+  whyMore: 'Play on for new glasses.',
+  arcade: 'Back to the arcade'
 });
 
 /* the reveal's caption, a fact and never a verdict (G7): the larger named first, or the two equal */

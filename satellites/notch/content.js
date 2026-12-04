@@ -13,7 +13,11 @@ export const COPY = Object.freeze({
   aside: 'Set it aside, it will not fit',
   findTarget: 'The piece to find',
   region: 'A shape in the carving',
-  again: 'Again'
+  again: 'Again',
+  /* the wordless nine (3 Dec): the count, the finish's reason to come back and the way back to the arcade */
+  of: ' of ',
+  whyVillage: 'Play on. A set done well builds a house in the village.',
+  arcade: 'Back to the arcade'
 });
 
 /* CORE's colour tokens for NOTCH's page: the dim workshop, the ink, the lamp */

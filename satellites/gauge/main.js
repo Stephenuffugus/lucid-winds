@@ -15,12 +15,13 @@
  *
  * SAME VALUE: a decimal and its partner with zeros added or moved; the child says the same value or not; the true answer is lit.
  */
-import { settings, tokens, audio, store, SETTINGS_DEFAULTS, rng, parseConfig } from '../math/core/core.js?v=20261122a';
-import { generateComparisonSet, classifyRun, predict, dealZoom, zoomPath, scoreZoom, subdivide, dealSame, scoreSame } from './engine.js?v=20261122a';
-import { parse } from './decimal.js?v=20261122a';
-import { COPY, PALETTE_TOKENS } from './content.js?v=20261122a';
-import { GAUGE_SCHEMA } from './config.js?v=20261122a';
-import { mountCase } from './case.js?v=20261122a';
+import { settings, tokens, audio, store, SETTINGS_DEFAULTS, rng, parseConfig } from '../math/core/core.js?v=20261204a';
+import { generateComparisonSet, classifyRun, predict, dealZoom, zoomPath, scoreZoom, subdivide, dealSame, scoreSame } from './engine.js?v=20261204a';
+import { parse } from './decimal.js?v=20261204a';
+import { COPY, PALETTE_TOKENS } from './content.js?v=20261204a';
+import { GAUGE_SCHEMA } from './config.js?v=20261204a';
+import { mountCase, CASE_SIZE } from './case.js?v=20261204a';
+import { mountTally, showHand } from './tally.js?v=20261204a';
 
 const SCHEMA = { v: 1, fresh: () => ({ v: 1, collect: [], adapt: { code: null }, settings: Object.assign({}, SETTINGS_DEFAULTS) }) };
 const CONFIG = parseConfig(location.search, GAUGE_SCHEMA);
@@ -88,6 +89,10 @@ const later = (ms, fn) => { const t0 = performance.now(); const tick = now => (n
 let r = rng(SEED >>> 0), MODE = 'compare';
 const results = [];
 let set = [], index = -1, current = null, phase = 'idle', reveal = null, byKey = false, runIndex = -1, code = null, responses = [];
+/* the wordless nine (3 Dec): the count of the set on the table; a set is kept in memory until it ends, so the count starts at
+   nought on every load, as the set does */
+const tally = mountTally({ gameId: 'gauge', store, copy: { of: COPY.of, arcade: COPY.arcade }, total: 20, scope: MODE });
+let hand = null;
 
 function showView(mode) {
   document.body.dataset.mode = mode;
@@ -104,6 +109,7 @@ function startCompare() {
     set = generateComparisonSet(r);
     index = 0;
     responses = [];
+    tally.reset(set.length, MODE);
   }
   current = set[index];
   reveal = null;
@@ -122,6 +128,7 @@ function chooseCompare(answer) {
   const truth = predict.truth(current);
   const result = { mode: 'compare', run: runIndex, index, left: current.left, right: current.right, trap: current.trap || null, answer, truth, correct: answer === truth, byKey };
   results.push(result);
+  tally.solve();
   responses.push({ item: { left: current.left, right: current.right }, answer });
   /* GA1: the pattern, never the score; GA7: kept, never drawn */
   code = classifyRun(responses);
@@ -188,7 +195,7 @@ function drawZoom() {
 
 function startZoom() {
   zoomIndex++;
-  if (zoomIndex >= zoomValues.length) { runIndex++; zoomValues = dealZoom(r); zoomIndex = 0; }
+  if (zoomIndex >= zoomValues.length) { runIndex++; zoomValues = dealZoom(r); zoomIndex = 0; tally.reset(zoomValues.length, MODE); }
   target = zoomValues[zoomIndex];
   zoomReveal = null;
   levels = [startLevel(target)];
@@ -225,6 +232,7 @@ function commitZoom() {
   const path = levels.slice(1).map(l => l.chose).concat([at]);
   const s = scoreZoom(target, path);
   const truth = zoomPath(target);
+  tally.solve();
   results.push({ mode: 'zoom', run: runIndex, index: zoomIndex, target, path, truth: truth.map(t => t.index), correct: s.correct, byKey });
   for (const id of ['zoom-left', 'zoom-right', 'zoom-in', 'zoom-out', 'zoom-commit']) el(id).disabled = true;
   phase = 'reveal';
@@ -248,7 +256,7 @@ function commitZoom() {
 let sameItems = [], sameIndex = -1, sameItem = null, sameReveal = null;
 function startSame() {
   sameIndex++;
-  if (sameIndex >= sameItems.length) { runIndex++; sameItems = dealSame(r); sameIndex = 0; }
+  if (sameIndex >= sameItems.length) { runIndex++; sameItems = dealSame(r); sameIndex = 0; tally.reset(sameItems.length, MODE); }
   sameItem = sameItems[sameIndex];
   sameReveal = null;
   el('same-left').textContent = sameItem.left;
@@ -261,6 +269,7 @@ function startSame() {
 function chooseSame(choice) {
   if (MODE !== 'same' || phase !== 'answer') return;
   const s = scoreSame(sameItem, choice);
+  tally.solve();
   results.push({ mode: 'same', run: runIndex, index: sameIndex, left: sameItem.left, right: sameItem.right, kind: sameItem.kind, answer: sameItem.answer, choice, correct: s.correct, byKey });
   el(choice === 'same' ? 'same-yes' : 'same-no').setAttribute('aria-pressed', 'true');
   el('same-yes').disabled = true; el('same-no').disabled = true;
@@ -285,10 +294,16 @@ function next() {
   const ended = MODE === 'compare' ? index + 1 >= set.length : MODE === 'zoom' ? zoomIndex + 1 >= zoomValues.length : sameIndex + 1 >= sameItems.length;
   if (MODE === 'compare') startCompare(); else if (MODE === 'zoom') startZoom(); else startSame();
   /* ⛔ CREASE's plant sp5: a keyboard could reach the round under the case; the round is inert while the case covers it */
-  if (ended) { instruments.earn(byKey); el('play').inert = true; }
+  if (ended) {
+    instruments.earn(byKey);
+    el('play').inert = true;
+    tally.finish(el('case'), { why: store.load('gauge', SCHEMA).collect.length < CASE_SIZE ? COPY.whyCase : COPY.whyMore, before: el('case-go') });
+  }
 }
 const instruments = mountCase({ host: document.body, copy: { again: COPY.go }, store, gameId: 'gauge', schema: SCHEMA,
   onGo: () => {
+    tally.clear(el('case'));
+    tally.show(true);
     el('play').inert = false;
     if (byKey) (MODE === 'compare' ? leftBtn : MODE === 'zoom' ? el('zoom-right') : el('same-yes')).focus();
   } });
@@ -299,6 +314,13 @@ function begin(mode) {
   el('first').hidden = true;
   showView(mode);
   if (mode === 'compare') startCompare(); else if (mode === 'zoom') startZoom(); else startSame();
+  /* puzzle one teaches its one move to a hand that never played here: a tap on the one that is more (SAME VALUE: the true
+     choice; ZOOM: the marker's first step) */
+  if (tally.fresh && !hand) {
+    const b = mode === 'compare' ? ({ left: leftBtn, right: rightBtn, same: sameBtn })[predict.truth(current)]
+      : mode === 'zoom' ? el('zoom-right') : el(sameItem.answer === 'same' ? 'same-yes' : 'same-no');
+    if (b) hand = showHand({ at: { el: b, x: 0.5, y: 0.85 } });
+  }
 }
 
 window.addEventListener('keydown', e => {
@@ -324,7 +346,7 @@ nextBtn.addEventListener('click', next);
 el('start').addEventListener('click', () => begin('compare'));
 el('start-zoom').addEventListener('click', () => begin('zoom'));
 el('start-same').addEventListener('click', () => begin('same'));
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261122a').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261204a').catch(() => {});
 /* a link that names a mode shows its one door */
 if (NAMED_MODE) for (const [id, m] of [['start', 'compare'], ['start-zoom', 'zoom'], ['start-same', 'same']]) if (m !== CONFIG.mode) el(id).hidden = true;
 

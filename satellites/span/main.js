@@ -15,10 +15,11 @@
  * A run is `count` items. The last item's next ends the run: one arch goes on the viaduct (thirty at most), and
  * start plays the next mode on the next seed, unless a teacher's link named the mode.
  */
-import { settings, store, tokens, audio, SETTINGS_DEFAULTS, parseConfig, rng, collectOnce } from '../math/core/core.js?v=20261122a';
-import { generateSet, evaluate, valueOf } from './engine.js?v=20261122a';
-import { COPY, PALETTE } from './content.js?v=20261122a';
-import { SPAN_SCHEMA } from './config.js?v=20261122a';
+import { settings, store, tokens, audio, SETTINGS_DEFAULTS, parseConfig, rng, collectOnce } from '../math/core/core.js?v=20261204a';
+import { generateSet, evaluate, valueOf } from './engine.js?v=20261204a';
+import { COPY, PALETTE } from './content.js?v=20261204a';
+import { SPAN_SCHEMA } from './config.js?v=20261204a';
+import { mountTally, showHand } from './tally.js?v=20261204a';
 
 const SCHEMA = { v: 1, fresh: () => ({ v: 1, collect: [], adapt: {}, settings: Object.assign({}, SETTINGS_DEFAULTS) }) };
 const MODES = SPAN_SCHEMA.mode.values;
@@ -84,6 +85,10 @@ const reduced = () => document.documentElement.classList.contains('lw-reduced-mo
   || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const results = [];
 let index = 0, count = 0, laid = false, reveal = null, selected = 'left';
+/* the wordless nine (3 Dec): the count of this run, kept under its own key; a run is known by its link and its number */
+const scopeOf = n => [CONFIG.seed, SIZE, FIXED ? MODE : '', n].join('|');
+const tally = mountTally({ gameId: 'span', store, copy: { of: COPY.of, arcade: COPY.arcade }, total: SIZE, scope: scopeOf(0) });
+let hand = null;
 
 const eq = () => SET[index];
 const blankSide = () => eq().left.some(t => t.blank) ? 'left' : 'right';
@@ -208,6 +213,7 @@ function lay(choice) {
   const result = { item: index, fill, same: evaluate(eq(), fill), revealAt: performance.now() };
   if (JUDGED) result.choice = choice;
   results.push(result);
+  tally.solve();
   audio.play('seat');
   const lift = reduced() ? 0 : LIFT;
   const state = { done: false };
@@ -269,6 +275,7 @@ function startRun(n) {
   /* in RELATIONAL each source carries its numeral, the quantity on the object */
   sources.forEach(src => { src.textContent = MODE === 'relational' ? src.dataset.value : ''; });
   index = 0;
+  tally.reset(SET.length, scopeOf(n));
   clearItem();
 }
 
@@ -295,6 +302,7 @@ function finishRun(byKey) {
     r.collect = shelf.length < ARCHES ? collectOnce(shelf, 'arch-' + (shelf.length + 1)) : shelf;
   });
   drawViaduct(Math.min(ARCHES, rec.collect.length));
+  tally.finish(viaduct, { why: rec.collect.length < ARCHES ? COPY.whyArch : COPY.whyMore, before: againBtn });
   viaduct.hidden = false;
   audio.play('seat');
   /* focus follows a keyboard; a thumb gets no ring it did not ask for */
@@ -358,13 +366,31 @@ sameBtn.addEventListener('click', () => lay('same'));
 apartBtn.addEventListener('click', () => lay('apart'));
 nextBtn.addEventListener('click', () => next(false));
 againBtn.addEventListener('click', () => { viaduct.hidden = true; startRun(run + 1); });
-el('start').addEventListener('click', () => { el('first').hidden = true; drawBuild(); });
+el('start').addEventListener('click', () => {
+  el('first').hidden = true;
+  drawBuild();
+  /* puzzle one teaches its one move to a hand that never played here: a stone carried onto the blank's pier, or in TRUE OR
+     NOT the choice the canyon will show */
+  if (tally.fresh && index === 0 && !laid && !hand) {
+    hand = JUDGED ? showHand({ at: evaluate(eq(), null) ? sameBtn : apartBtn })
+      : showHand({ at: sources[0], to: { el: blankPier(), x: 0.5, y: 0.25 } });
+  }
+});
 
-startRun(0);
+/* a run this device was part way through opens where it was: its mode, its item, its count */
+const kept = (() => {
+  const rec = store.get('span', 'tally', null);
+  if (!rec || rec.v !== 1 || typeof rec.scope !== 'string') return null;
+  const parts = rec.scope.split('|'), n = Number(parts[3]);
+  return parts.length === 4 && parts.slice(0, 3).join('|') === scopeOf(0).split('|').slice(0, 3).join('|') && n >= 0 && n < 1000
+    && rec.done > 0 && rec.done < SIZE ? { run: n, done: rec.done } : null;
+})();
+startRun(kept ? kept.run : 0);
+if (kept) { index = kept.done; tally.set(kept.done); clearItem(); }
 requestAnimationFrame(() => drawBuild());
 
 /* the offline shell: one worker for the game and its screener (sw.js), its address carrying the stamp */
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261122a').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261204a').catch(() => {});
 
 /* the loudest a child can make: a stone put on every quarter second, and each second a span laid 40 ms after one */
 const loudest = seconds => {

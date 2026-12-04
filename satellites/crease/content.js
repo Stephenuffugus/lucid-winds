@@ -16,7 +16,12 @@ export const COPY = Object.freeze({
   less: 'Less than a half',
   more: 'More than a half',
   half: 'Exactly a half',
-  over: 'over'
+  over: 'over',
+  /* the wordless nine (3 Dec): the count, the finish's reason to come back and the way back to the arcade */
+  of: ' of ',
+  whyShelf: 'Play on for a new strip and one more fold for the shelf.',
+  whyMore: 'Play on for a new strip.',
+  arcade: 'Back to the arcade'
 });
 
 /* one palette for the strip; nothing here means right or wrong (the reveal contract, rule 6) */

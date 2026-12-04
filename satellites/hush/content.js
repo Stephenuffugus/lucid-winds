@@ -36,7 +36,11 @@ export const COPY = Object.freeze({
   simonGo: 'Begin',
   again: 'Again',
   home: 'Back to the clearing',
-  living: 'The creatures who settled in your clearing'
+  living: 'The creatures who settled in your clearing',
+  /* the wordless nine (3 Dec): the count, the finish's reason to come back and the way back to the arcade */
+  of: ' of ',
+  whyNext: 'Play on. The next creature waits at the edge of the clearing.',
+  arcade: 'Back to the arcade'
 });
 
 /* CORE's colour tokens for HUSH's page: the dawn paper, the ink, the low sun */

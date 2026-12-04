@@ -10,29 +10,30 @@
    - ⛔ a module imported at two addresses must be precached at both: core.js imports pure.js and STAMP.js at CORE's stamp;
      NOTCH's engine.js ALSO imports pure.js at NOTCH's stamp, so pure.js is precached at both addresses (CREASE's scar). */
 
-const SHELL_VERSION = 'notch-shell-20261123m';
+const SHELL_VERSION = 'notch-shell-20261204a';
 const NET_TIMEOUT_MS = 4000;
 
 const SHELL_ASSETS = [
   './',
   './index.html',
   './privacy.html',
-  './main.js?v=20261122a',
-  './engine.js?v=20261122a',
-  './pieces.js?v=20261122a',
-  './project.js?v=20261122a',
-  './render.js?v=20261122a',
-  './content.js?v=20261122a',
-  './config.js?v=20261122a',
-  './village.js?v=20261122a',
-  './sprites.js?v=20261122a',
-  './manifest.webmanifest?v=20261122a',
+  './main.js?v=20261204a',
+  './tally.js?v=20261204a',
+  './engine.js?v=20261204a',
+  './pieces.js?v=20261204a',
+  './project.js?v=20261204a',
+  './render.js?v=20261204a',
+  './content.js?v=20261204a',
+  './config.js?v=20261204a',
+  './village.js?v=20261204a',
+  './sprites.js?v=20261204a',
+  './manifest.webmanifest?v=20261204a',
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',
-  '../math/core/core.css?v=20261122a',
-  '../math/core/core.js?v=20261122a',
-  '../math/core/pure.js?v=20261122a',
+  '../math/core/core.css?v=20261204a',
+  '../math/core/core.js?v=20261204a',
+  '../math/core/pure.js?v=20261204a',
   '../math/core/pure.js?v=20260915e',
   '../math/core/STAMP.js?v=20260915e'
 ];

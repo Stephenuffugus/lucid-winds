@@ -7,13 +7,14 @@
  *
  * Rounds come in sessions of twelve from dealSession, which builds B2, B3 and B6 in; the page never picks a pair itself.
  */
-import { settings, tokens, audio, store, SETTINGS_DEFAULTS, parseConfig, rng } from '../math/core/core.js?v=20261122a';
-import { spriteCanvas } from './draw.js?v=20261122a';
-import { mountShelf } from './shelf.js?v=20261122a';
-import { dealSession, scoreChoice, SESSION_LENGTH } from './engine.js?v=20261122a';
-import { COPY, PALETTE, caption, brimCaption } from './content.js?v=20261122a';
-import { BRIM_SCHEMA } from './config.js?v=20261122a';
-import { mountVessel, setFraction, clearFill, fillTo, brightenHalf, lightEmpty, holdLevel, etch, fadeEtch, clearEtch } from './render.js?v=20261122a';
+import { settings, tokens, audio, store, SETTINGS_DEFAULTS, parseConfig, rng } from '../math/core/core.js?v=20261204a';
+import { spriteCanvas } from './draw.js?v=20261204a';
+import { mountShelf, SHELF_SIZE } from './shelf.js?v=20261204a';
+import { mountTally, showHand } from './tally.js?v=20261204a';
+import { dealSession, scoreChoice, SESSION_LENGTH } from './engine.js?v=20261204a';
+import { COPY, PALETTE, caption, brimCaption } from './content.js?v=20261204a';
+import { BRIM_SCHEMA } from './config.js?v=20261204a';
+import { mountVessel, setFraction, clearFill, fillTo, brightenHalf, lightEmpty, holdLevel, etch, fadeEtch, clearEtch } from './render.js?v=20261204a';
 
 const SCHEMA = { v: 1, fresh: () => ({ v: 1, collect: [], adapt: {}, settings: Object.assign({}, SETTINGS_DEFAULTS) }) };
 const CONFIG = parseConfig(location.search, BRIM_SCHEMA);
@@ -131,6 +132,11 @@ let r = rng(CONFIG.seed >>> 0);
 let streak = 0, halfOpen = false;
 /* rounds finished in this run; kept in memory only, so a reload in the middle of a run earns nothing */
 let runRounds = 0;
+/* the wordless nine (3 Dec): the count of this run, kept under its own key; a reload in the middle of a run earns nothing
+   (this game's law), so the count starts again with the run */
+const scopeOf = mode => [CONFIG.seed, RUN, GRADE, mode].join('|');
+const tally = mountTally({ gameId: 'brim', store, copy: { of: COPY.of, arcade: COPY.arcade }, total: RUN, scope: scopeOf(MODE) });
+let hand = null;
 let session = 0, pairs = dealSession(r, { mode: MODE, grade: GRADE, session, sameSideOpen: halfOpen }), index = -1, round = -1;
 let pair = null, reveal = null, byKey = false;
 const results = [];
@@ -180,6 +186,7 @@ function chooseSplit(k) {
   const correct = k === pair.split;
   const result = { round, session, index, split: k, truth: pair.split, correct, target: pair.target, want: pair.want, byKey, revealAt: performance.now() };
   results.push(result);
+  tally.solve();
   /* A1: one tap for the split chosen */
   sound('tap');
   splitBtns.forEach(b => { b.setAttribute('aria-disabled', 'true'); if (Number(b.dataset.k) === k) b.setAttribute('aria-pressed', 'true'); });
@@ -218,6 +225,7 @@ function choose(side) {
   const result = { round, session, index, side, correct: s.correct, larger: s.larger, left: pair.left, right: pair.right,
     caseType: pair.caseType, byKey, revealAt: performance.now() };
   results.push(result);
+  tally.solve();
   streak = s.correct ? streak + 1 : 0;
   if (MODE === 'half' && streak >= STREAK_FOR_SAME_SIDE) halfOpen = true;
   /* A1: one tap for the glass chosen, one pour for the fill */
@@ -266,7 +274,11 @@ function next() {
   if (ended) runRounds = 0;
   startRound();
   /* ⛔ CREASE's plant sp5: a keyboard could reach the round under the shelf; the round is inert while the shelf covers it */
-  if (ended) { shelf.earn(byKey); el('play').inert = true; }
+  if (ended) {
+    shelf.earn(byKey);
+    el('play').inert = true;
+    tally.finish(el('shelf'), { why: store.load('brim', SCHEMA).collect.length < SHELF_SIZE ? COPY.whyShelf : COPY.whyMore, before: el('shelf-go') });
+  }
   else if (byKey) focusRound();
 }
 /* focus follows a keyboard onto the round's first control: a glass, or in LEVEL the first split */
@@ -289,17 +301,24 @@ function begin(mode) {
     session = 0; index = -1; round = -1; streak = 0; halfOpen = false; runRounds = 0;
     results.length = 0;
     pairs = dealSession(r, { mode: MODE, grade: GRADE, session, sameSideOpen: halfOpen });
+    tally.reset(RUN, scopeOf(mode));
     startRound();
   }
   el('first').hidden = true;
   if (byKey) focusRound();
+  /* puzzle one teaches its one move to a hand that never played here: a tap on the glass the fill will show, or in LEVEL
+     on the true split */
+  if (tally.fresh && round === 0 && !reveal && !hand) {
+    hand = showHand({ at: MODE === 'level' ? splitBtns.find(b => Number(b.dataset.k) === pair.split) || splitBtns[0]
+      : { el: el(scoreChoice(pair, 'left').correct ? 'left' : 'right'), x: 0.5, y: 0.3 } });
+  }
 }
 el('start').addEventListener('click', () => begin(el('start').dataset.mode));
 for (const m of ['half', 'brim', 'level']) el('start-' + m).addEventListener('click', () => begin(m));
 
 /* the shelf, over the round that follows a run's end; go returns to it */
 const shelf = mountShelf({ host: document.body, copy: { again: COPY.again }, store, gameId: 'brim', schema: SCHEMA,
-  onGo: () => { el('play').inert = false; if (byKey) focusRound(); } });
+  onGo: () => { tally.clear(el('shelf')); tally.reset(RUN); el('play').inert = false; if (byKey) focusRound(); } });
 
 startRound();
 
@@ -361,4 +380,4 @@ function ringPeaks() {
 }
 
 /* the offline shell: one worker for the game, its address carrying the stamp */
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261122a').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261204a').catch(() => {});

@@ -10,7 +10,12 @@ export const COPY = Object.freeze({
   road: 'The road',
   flag: 'Flag',
   track: 'Squares',
-  card: 'Card'
+  card: 'Card',
+  /* the wordless nine (3 Dec): the count, the finish's reason to come back and the way back to the arcade */
+  of: ' of ',
+  whyPiece: 'Play on for a new road and one more piece of the map.',
+  whyMore: 'Play on for a new road.',
+  arcade: 'Back to the arcade'
 });
 
 /* one palette for the road; nothing here means right or wrong (the reveal contract, rule 6) */

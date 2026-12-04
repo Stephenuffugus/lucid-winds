@@ -8,12 +8,13 @@
  * numeral comes. FRAME shows its frame with the flash, and at the reveal its empty cells glow. The same reveal on every path,
  * right or wrong. Nothing on the screen shows time (GL3).
  */
-import { settings, tokens, audio, store, SETTINGS_DEFAULTS, parseConfig, rng, adaptTier, schedule } from '../math/core/core.js?v=20261122a';
-import { mountJournal } from './journal.js?v=20261122a';
-import { dealSession, scoreAnswer, flashMs, padsFor, padRows, arrange, SESSION_LENGTH, TENFRAME_STEP } from './engine.js?v=20261122a';
-import { COPY, PALETTE } from './content.js?v=20261122a';
-import { GLIMPSE_SCHEMA } from './config.js?v=20261122a';
-import { glowCanvas, fitMeadow, drawNight, drawFireflies, drawFrame, drawMask, padPattern, padSymbol, doorPicture } from './render.js?v=20261122a';
+import { settings, tokens, audio, store, SETTINGS_DEFAULTS, parseConfig, rng, adaptTier, schedule } from '../math/core/core.js?v=20261204a';
+import { mountJournal, JOURNAL_SIZE } from './journal.js?v=20261204a';
+import { mountTally, showHand } from './tally.js?v=20261204a';
+import { dealSession, scoreAnswer, flashMs, padsFor, padRows, arrange, SESSION_LENGTH, TENFRAME_STEP } from './engine.js?v=20261204a';
+import { COPY, PALETTE } from './content.js?v=20261204a';
+import { GLIMPSE_SCHEMA } from './config.js?v=20261204a';
+import { glowCanvas, fitMeadow, drawNight, drawFireflies, drawFrame, drawMask, padPattern, padSymbol, doorPicture } from './render.js?v=20261204a';
 
 const SCHEMA = { v: 1, fresh: () => ({ v: 1, collect: [], adapt: {}, settings: Object.assign({}, SETTINGS_DEFAULTS) }) };
 const CONFIG = parseConfig(location.search, GLIMPSE_SCHEMA);
@@ -79,6 +80,11 @@ const results = [], flashLog = [];
 let session = -1, pairs = [], index = SESSION_LENGTH, round = -1, current = null, phase = 'idle', shownAt = 0, reveal = null, byKey = false;
 /* rounds finished in this run; kept in memory only, so a reload in the middle of a run earns nothing */
 let runRounds = 0;
+/* the wordless nine (3 Dec): the count of this run, kept under its own key; a reload in the middle of a run earns nothing
+   (this game's law), so the count starts again with the run */
+const scopeOf = mode => [CONFIG.seed, RUN, CONFIG.flash, mode].join('|');
+const tally = mountTally({ gameId: 'glimpse', store, copy: { of: COPY.of, arcade: COPY.arcade }, total: RUN, scope: scopeOf(MODE) });
+let hand = null;
 /* a slow right answer counts and does not climb (GL3): it is left out of what the tier reads */
 const tierNow = () => adaptTier(results.filter(x => x.correct === x.climbs || !x.correct).map(x => x.correct), TIER_CONFIG);
 const countOf = x => (x.mode === 'spread' ? Math.max(x.a.n, x.b.n) : x.count);
@@ -174,6 +180,12 @@ function runFlash(forRound) {
     drawNight(ctx, W);
     phase = 'answer';
     setPads(true);
+    /* round one teaches its one move to a hand that never played here: a tap on the pad that names what was there */
+    if (tally.fresh && round === 0 && !hand) {
+      const pad = Array.from(padsEl.querySelectorAll('.pad')).find(b => parse(b.dataset.value) === current.answer);
+      /* GL3: nothing on the screen changes while a child decides, so this hand stands still */
+      if (pad) hand = showHand({ at: pad, still: true });
+    }
     if (byKey) { const first = padsEl.querySelector('.pad'); if (first) first.focus(); }
   });
 }
@@ -183,6 +195,7 @@ function choose(value) {
   const rt = performance.now() - shownAt, s = scoreAnswer(current, value, rt);
   const result = { round, session, index, mode: current.mode, answer: value, truth: current.answer, correct: s.correct, climbs: s.climbs, rt, byKey, revealAt: performance.now() };
   results.push(result);
+  tally.solve();
   phase = 'reveal';
   padsEl.querySelectorAll('.pad').forEach(b => { if (parse(b.dataset.value) === value) b.setAttribute('aria-pressed', 'true'); });
   setPads(false);
@@ -235,7 +248,11 @@ function next() {
   const ended = runRounds >= RUN;
   if (ended) runRounds = 0;
   /* ⛔ CREASE's plant sp5: a keyboard could reach the round under the journal; the round is inert while the journal covers it */
-  if (ended) { journal.earn(byKey); el('play').inert = true; }
+  if (ended) {
+    journal.earn(byKey);
+    el('play').inert = true;
+    tally.finish(el('shelf'), { why: store.load('glimpse', SCHEMA).collect.length < JOURNAL_SIZE ? COPY.whyPage : COPY.whyMore, before: el('shelf-go') });
+  }
   startRound();
 }
 
@@ -247,6 +264,7 @@ function begin(mode) {
     r = rng(CONFIG.seed >>> 0);
     session = -1; index = SESSION_LENGTH; round = -1; runRounds = 0;
     results.length = 0; flashLog.length = 0;
+    tally.reset(RUN, scopeOf(mode));
   }
   el('first').hidden = true;
   startRound();
@@ -254,7 +272,7 @@ function begin(mode) {
 
 /* the journal, over the round that follows a run's end; go returns to the round, whose flash waits for it */
 const journal = mountJournal({ host: document.body, copy: { again: COPY.again }, store, gameId: 'glimpse', schema: SCHEMA,
-  onGo: () => { el('play').inert = false; } });
+  onGo: () => { tally.clear(el('shelf')); tally.reset(RUN); el('play').inert = false; } });
 
 window.addEventListener('keydown', () => { byKey = true; }, true);
 window.addEventListener('pointerdown', () => { byKey = false; }, true);
@@ -307,4 +325,4 @@ window.GLIMPSE = {
 };
 
 /* the offline shell: one worker for the game, its address carrying the stamp */
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261122a').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261204a').catch(() => {});

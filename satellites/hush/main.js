@@ -11,13 +11,14 @@
  * switchable in settings. The three staircases read the last twenty runs kept on this device (3.3), and the steps a run ends on
  * carry to the next (3.5).
  */
-import { settings, tokens, audio, store, SETTINGS_DEFAULTS, rng, schedule, parseConfig } from '../math/core/core.js?v=20261122a';
-import { dealRun, scoreTrial, stepsDelta, approach, tierOf, settled, adaptAxes, GRACE_MS } from './engine.js?v=20261122a';
-import { COPY, PALETTE_TOKENS } from './content.js?v=20261122a';
-import { HUSH_SCHEMA } from './config.js?v=20261122a';
-import { SPECIES } from './sprites.js?v=20261122a';
-import { buildCreatures, creaturesBuilt, fitClearing, drawClearing, drawCreature, stonePicture, doorPicture, spritePicture } from './render.js?v=20261122a';
-import { mountLiving } from './clearing.js?v=20261122a';
+import { settings, tokens, audio, store, SETTINGS_DEFAULTS, rng, schedule, parseConfig } from '../math/core/core.js?v=20261204a';
+import { dealRun, scoreTrial, stepsDelta, approach, tierOf, settled, adaptAxes, GRACE_MS, SETTLE } from './engine.js?v=20261204a';
+import { mountTally, showHand } from './tally.js?v=20261204a';
+import { COPY, PALETTE_TOKENS } from './content.js?v=20261204a';
+import { HUSH_SCHEMA } from './config.js?v=20261204a';
+import { SPECIES } from './sprites.js?v=20261204a';
+import { buildCreatures, creaturesBuilt, fitClearing, drawClearing, drawCreature, stonePicture, doorPicture, spritePicture } from './render.js?v=20261204a';
+import { mountLiving } from './clearing.js?v=20261204a';
 
 const KEEP_RUNS = 20;
 const SCHEMA = { v: 1, fresh: () => ({ v: 1, collect: [], adapt: { runs: [], steps: 0, forked: false, settles: 0 }, settings: Object.assign({ quick: false }, SETTINGS_DEFAULTS) }) };
@@ -129,7 +130,12 @@ const reduced = () => document.documentElement.classList.contains('lw-reduced-mo
   || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 /* the living clearing (3.10), over the round that follows a settle; go returns to it */
 const living = mountLiving({ host: document.body, copy: { again: COPY.go }, store, gameId: 'hush', schema: SCHEMA, reduced,
-  onGo: () => { el('play').inert = false; if (byKey) nextBtn.focus(); } });
+  onGo: () => { tally.clear(el('living')); tally.reset(SETTLE); el('play').inert = false; if (byKey) nextBtn.focus(); } });
+/* the wordless nine (3 Dec): the count is the approach, steps of eighteen to the settle; the game already keeps the steps, so an
+   old save opens with its own count */
+const tally = mountTally({ gameId: 'hush', store, copy: { of: COPY.of, arcade: COPY.arcade }, total: SETTLE, scope: 'approach' });
+tally.set(steps);
+let hand = null;
 
 function paint(pose, hidden) {
   const { ctx, W, H } = fitClearing(canvas);
@@ -176,6 +182,7 @@ async function playRun() {
     const s = scoreTrial(live);
     const before = steps;
     steps = approach(steps, stepsDelta(s.outcome, F));
+    tally.set(steps);
     voice(s.outcome, before);
     const record = Object.assign({}, live, { outcome: s.outcome, rtMs: s.rtMs, stepsAfter: steps, shownMs: res.hiddenAt - res.shownAt, requestedAt: res.requestedAt });
     trials.push(record);
@@ -197,6 +204,7 @@ async function playRun() {
     store.update('hush', SCHEMA, rec => { rec.adapt = Object.assign(adaptOf(rec), { settles }); });
     living.earn(byKey);
     el('play').inert = true;
+    tally.finish(el('living'), { why: COPY.whyNext, before: el('living-go') });
     return;
   }
   if (byKey) nextBtn.focus();
@@ -222,6 +230,8 @@ function next() {
 function begin() {
   el('first').hidden = true;
   playRun();
+  /* the first trial teaches its one move to a hand that never played here: a press on the stone while the creature grazes */
+  if (tally.fresh && !runs.length && !hand) hand = showHand({ at: stone });
 }
 
 window.addEventListener('keydown', e => {
@@ -270,4 +280,4 @@ window.HUSH = {
   poseOnce: durationMs => schedule.flash({ durationMs, onShow: () => paint('up', false), onHide: () => paint('graze', true), onMasked: () => {} })
 };
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261122a').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261204a').catch(() => {});

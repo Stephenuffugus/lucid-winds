@@ -22,13 +22,14 @@
  * The first screen offers two pictures, the road (FLAG) and a row of squares (THE RACE); a link that names a mode opens
  * that one and the start opens it.
  */
-import { settings, store, tokens, audio, SETTINGS_DEFAULTS, parseConfig, rng, numberline, lineGeometry, fromNormalized } from '../math/core/core.js?v=20261122a';
-import { generateStage, scoreEstimate, pitchFor, PROBE_TABLE, freshSession, planStage, recordStage, milepostRounds } from './engine.js?v=20261122a';
-import { COPY, PALETTE } from './content.js?v=20261122a';
-import { YONDER_SCHEMA } from './config.js?v=20261122a';
-import { mountRace } from './race.js?v=20261122a';
-import { mountMap } from './map.js?v=20261122a';
-import { spriteCanvas, drawInto, WALK_FRAMES } from './draw.js?v=20261122a';
+import { settings, store, tokens, audio, SETTINGS_DEFAULTS, parseConfig, rng, numberline, lineGeometry, fromNormalized } from '../math/core/core.js?v=20261204a';
+import { generateStage, scoreEstimate, pitchFor, PROBE_TABLE, freshSession, planStage, recordStage, milepostRounds } from './engine.js?v=20261204a';
+import { COPY, PALETTE } from './content.js?v=20261204a';
+import { YONDER_SCHEMA } from './config.js?v=20261204a';
+import { mountRace } from './race.js?v=20261204a';
+import { mountMap, MAP_PIECES } from './map.js?v=20261204a';
+import { mountTally, showHand } from './tally.js?v=20261204a';
+import { spriteCanvas, drawInto, WALK_FRAMES } from './draw.js?v=20261204a';
 
 const SCHEMA = { v: 1, fresh: () => ({ v: 1, collect: [], adapt: {}, settings: Object.assign({}, SETTINGS_DEFAULTS) }) };
 const CONFIG = parseConfig(location.search, YONDER_SCHEMA);
@@ -136,6 +137,11 @@ let plan = null, rounds = [], index = 0, round = -1, geom = null, line = null, w
 let posts = [];
 /* rounds finished in this run; kept in memory only, so a reload in the middle of a run earns nothing */
 let runRounds = 0;
+/* the wordless nine (3 Dec): the count of this run, kept under its own key; a reload in the middle of a run earns nothing
+   (this game's law), so the count starts again with the run */
+const tally = mountTally({ gameId: 'yonder', store, copy: { of: COPY.of, arcade: COPY.arcade }, total: RUN,
+  scope: [CONFIG.seed, RUN, NAMED_ROAD ? CONFIG.road : ''].join('|') });
+let hand = null;
 
 function startStage() {
   plan = planStage(session, planRng());
@@ -204,6 +210,7 @@ function plant(value) {
     pae: scoreEstimate(placement, target, { min: 0, max }), isProbe, walkMs, byKey,
     geom: { offsetPct: geom.offsetPct, widthPct: geom.widthPct }, revealAt: performance.now() };
   results.push(result);
+  tally.solve();
   if (kind === 'flag') stageEstimates.push({ target, placement });
   audio.play('plant');
   const W = road.getBoundingClientRect().width;
@@ -255,7 +262,10 @@ function next() {
   index++;
   if (index >= rounds.length) endStage();
   startRound();
-  if (ended) map.earn(byKey);
+  if (ended) {
+    map.earn(byKey);
+    tally.finish(el('map'), { why: store.load('yonder', SCHEMA).collect.length < MAP_PIECES ? COPY.whyPiece : COPY.whyMore, before: el('map-go') });
+  }
   else if (byKey) line.stone.focus();
 }
 
@@ -265,9 +275,11 @@ const race = mountRace({ host: el('race'), seed: CONFIG.seed, copy: { track: COP
 
 /* the map, over whichever screen ended its run; go returns to it */
 const map = mountMap({ host: document.body, copy: { again: COPY.again }, store, gameId: 'yonder', schema: SCHEMA,
-  onGo: () => { if (!byKey) return; if (!el('race').hidden) el('race-again').focus(); else line.stone.focus(); } });
+  onGo: () => { if (tally.done >= RUN) { tally.clear(el('map')); tally.reset(RUN); } if (!byKey) return; if (!el('race').hidden) el('race-again').focus(); else line.stone.focus(); } });
 
 function openRace() {
+  /* THE RACE is one race with its own end; the count is the road's */
+  tally.show(false);
   el('first').hidden = true;
   el('play').hidden = true;
   el('race').hidden = false;
@@ -283,6 +295,12 @@ el('start').addEventListener('click', () => {
   if (NAMED_MODE && CONFIG.mode === 'race') { openRace(); return; }
   el('first').hidden = true;
   if (byKey) line.stone.focus();
+  /* puzzle one teaches its one move to a hand that never played here: the flag carried along the road to its place */
+  if (tally.fresh && round === 0 && !walk && !hand) {
+    const target = rounds[index].target / plan.max;
+    hand = showHand({ at: line.stone, to: () => { const rr = road.getBoundingClientRect(), s = line.stone.getBoundingClientRect();
+      return { x: rr.left + fromNormalized(target, geom, rr.width), y: s.top + s.height / 2 }; } });
+  }
 });
 el('start-race').addEventListener('click', openRace);
 
@@ -292,7 +310,7 @@ startRound();
 const startRoad = String(session.home);
 
 /* the offline shell: one worker for the game, its address carrying the stamp */
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261122a').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261204a').catch(() => {});
 
 /* the loudest a child can make: a flag put down every half second and a slow walk begun each time, and on the squares a
    card and two steps a second */

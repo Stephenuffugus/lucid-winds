@@ -13,13 +13,14 @@
  * The tier ladder is CORE's adaptTier on this page's own results; the tier only sets how close counts as close, and nothing
  * on the screen shows it.
  */
-import { settings, tokens, audio, store, SETTINGS_DEFAULTS, parseConfig, rng, numberline, adaptTier } from '../math/core/core.js?v=20261122a';
-import { spriteCanvas } from './draw.js?v=20261122a';
-import { mountShelf } from './shelf.js?v=20261122a';
-import { freshRun, generateTask, scoreAttempt, TIER_CONFIG, judgeHalf } from './engine.js?v=20261122a';
-import { COPY, PALETTE } from './content.js?v=20261122a';
-import { CREASE_SCHEMA } from './config.js?v=20261122a';
-import { placePins, clearReveal, buildReveal, setReveal, foldTo, clearFolds, markMiddle } from './render.js?v=20261122a';
+import { settings, tokens, audio, store, SETTINGS_DEFAULTS, parseConfig, rng, numberline, adaptTier, fromNormalized } from '../math/core/core.js?v=20261204a';
+import { spriteCanvas } from './draw.js?v=20261204a';
+import { mountShelf, SHELF_SIZE } from './shelf.js?v=20261204a';
+import { mountTally, showHand } from './tally.js?v=20261204a';
+import { freshRun, generateTask, scoreAttempt, TIER_CONFIG, judgeHalf } from './engine.js?v=20261204a';
+import { COPY, PALETTE } from './content.js?v=20261204a';
+import { CREASE_SCHEMA } from './config.js?v=20261204a';
+import { placePins, clearReveal, buildReveal, setReveal, foldTo, clearFolds, markMiddle } from './render.js?v=20261204a';
 
 const SCHEMA = { v: 1, fresh: () => ({ v: 1, collect: [], adapt: {}, settings: Object.assign({}, SETTINGS_DEFAULTS) }) };
 const CONFIG = parseConfig(location.search, CREASE_SCHEMA);
@@ -125,6 +126,11 @@ const results = [], tasks = [];
 let task = null, round = -1, line = null, reveal = null, byKey = false, parts = 1, streak = 0, halfOpen = false, roundStart = 0;
 /* rounds finished in this run; kept in memory only, so a reload in the middle of a run earns nothing */
 let runRounds = 0;
+/* the wordless nine (3 Dec): the count of this run, kept under its own key; a reload in the middle of a run earns nothing
+   (this game's law), so the count starts again with the run */
+const scopeOf = mode => [CONFIG.seed, RUN, CONFIG.grade, mode].join('|');
+const tally = mountTally({ gameId: 'crease', store, copy: { of: COPY.of, arcade: COPY.arcade }, total: RUN, scope: scopeOf(MODE) });
+let hand = null;
 /* a round left alone is no mark: it is not in the history the tier reads */
 const tierNow = () => adaptTier(results.filter(x => !x.timedOut).map(x => x.correct), TIER_CONFIG);
 
@@ -185,6 +191,7 @@ function runReveal(result, clipNorm, stack = []) {
   buildReveal(strip, { geom: task.strip, parts: task.whole * task.denominator, perUnit: task.denominator, trueK: task.numerator,
     label: task.numerator + '/' + task.denominator, clipNorm, truthNorm: task.numerator / task.denominator / task.whole, stack });
   const ms = reduced() ? REVEAL_REDUCED : REVEAL;
+  tally.solve();
   const state0 = { done: false };
   reveal = state0;
   setFoldControls();
@@ -263,7 +270,11 @@ function next() {
   startRound();
   /* ⛔ plant sp5 showed a keyboard could still reach the round under the shelf and play it unseen; the round is inert while
      the shelf covers it */
-  if (ended) { shelf.earn(byKey); el('play').inert = true; }
+  if (ended) {
+    shelf.earn(byKey);
+    el('play').inert = true;
+    tally.finish(el('shelf'), { why: store.load('crease', SCHEMA).collect.length < SHELF_SIZE ? COPY.whyShelf : COPY.whyMore, before: el('shelf-go') });
+  }
   else if (byKey) (HALFWAY ? el('less') : line.stone).focus();
 }
 
@@ -284,10 +295,19 @@ function begin(mode) {
     state = freshRun({ grade: Number(CONFIG.grade), mode });
     results.length = 0; tasks.length = 0;
     round = -1; streak = 0; halfOpen = false; runRounds = 0;
+    tally.reset(RUN, scopeOf(mode));
     startRound();
   }
   el('first').hidden = true;
   if (byKey) (HALFWAY ? el('less') : line.stone).focus();
+  /* puzzle one teaches its one move to a hand that never played here: the clip carried along the strip to its place, or
+     in HALFWAY the side the strip will show */
+  if (tally.fresh && round === 0 && !reveal && !hand) {
+    const truth = task.numerator / task.denominator / task.whole;
+    hand = HALFWAY ? showHand({ at: el(judgeHalf(task)) })
+      : showHand({ at: line.stone, to: () => { const sr = strip.getBoundingClientRect(), s = line.stone.getBoundingClientRect();
+        return { x: sr.left + fromNormalized(truth, task.strip, sr.width), y: s.top + s.height / 2 }; } });
+  }
 }
 el('start').addEventListener('click', () => begin(el('start').dataset.mode));
 el('start-crease').addEventListener('click', () => begin('crease'));
@@ -295,7 +315,7 @@ el('start-halfway').addEventListener('click', () => begin('halfway'));
 
 /* the shelf, over the round that follows a run's end; go returns to it */
 const shelf = mountShelf({ host: document.body, copy: { again: COPY.again }, store, gameId: 'crease', schema: SCHEMA,
-  onGo: () => { el('play').inert = false; if (byKey) (HALFWAY ? el('less') : line.stone).focus(); } });
+  onGo: () => { tally.clear(el('shelf')); tally.reset(RUN); el('play').inert = false; if (byKey) (HALFWAY ? el('less') : line.stone).focus(); } });
 
 startRound();
 
@@ -326,4 +346,4 @@ window.CREASE = {
 };
 
 /* the offline shell: one worker for the game, its address carrying the stamp */
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261122a').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261204a').catch(() => {});

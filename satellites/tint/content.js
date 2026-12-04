@@ -37,7 +37,11 @@ export const COPY = Object.freeze({
   clothMine: 'Your cloth',
   clothRecipe: 'The recipe cloth',
   demo: 'What happens',
-  answerIs: 'The answer is'
+  answerIs: 'The answer is',
+  /* the wordless nine (3 Dec): the count, the finish's reason to come back and the way back to the arcade */
+  of: ' of ',
+  whyNew: 'Play on for a new set of colours.',
+  arcade: 'Back to the arcade'
 });
 
 /* DOES IT SCALE (Mode 4): each item of engine.js's NONLINEAR_BANK, asked, and why its answer is what it is */

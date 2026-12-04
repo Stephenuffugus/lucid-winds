@@ -23,7 +23,11 @@ export const COPY = Object.freeze({
   correct: 'Correct: ',
   nonstandardCorrect: 'Nonstandard correct: ',
   reached: 'Reached: ',
-  of: ' of '
+  of: ' of ',
+  /* the wordless nine (3 Dec): the finish's reason to come back and the way back to the arcade */
+  whyArch: 'Play on for a new canyon and one more arch.',
+  whyMore: 'Play on for a new canyon.',
+  arcade: 'Back to the arcade'
 });
 
 /* one palette for the whole canyon; nothing here means right or wrong (the reveal contract, rule 6) */
