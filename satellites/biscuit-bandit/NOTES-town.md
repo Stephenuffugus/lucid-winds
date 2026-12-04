@@ -153,6 +153,31 @@ frames of no-sprint and never stopped. Two bugs this found and fixed: readiness 
 dog turned round (now recomputed every frame), and a let-go block that was already in the skyline was
 never freed (now every plan frees what it can).
 
+### Intricate, one block (step 5): the sample homes block and the far land (`?fine=1`)
+The start block (0, 0), where play begins, finished at the dog's eye height (`game/town/town_fine.gd`,
+`town_critters.gd`), as a sample of the detail a neighbourhood is made of. Every front: a painted door
+in a white frame with a stone step, a brass number (house numbers 1 to 12, as seven-segment figures),
+a letterbox and a knob, a boot scraper, one or two milk bottles with coloured caps, a pot by the door,
+white glazing bars, a stone sill and a window box of flowers (another under every other upstairs
+window), a gutter and a drainpipe with its shoe, an air brick. Every back: a back door with its step,
+a small window with a plant on the sill, a pot or a watering can, a drainpipe. The four terrace ends: a
+water butt, a gas meter box, an outside tap and a hose reel, a bicycle or a stack of pots. The front
+gardens: clumps of flowers, a gnome, a tricycle. **Animals so one is always in sight** (19 of them):
+a ginger cat asleep on a sill (breathing), a grey cat at an upstairs window and a black-and-white cat on
+the east water butt that turn to watch the dog, next door's old dog asleep across a step whose tail
+thumps when she comes within 5 m, a tortoise crossing a front garden very slowly, two pigeons bobbing
+on a ridge, a blackbird on a gutter, six robins on the back gardens' fence, a hen pecking, a rabbit in
+a hutch. Rule `fine_life`: from all 92 points of the block (every 4 m of its pavements, front and back
+gardens, terrace ends) a person or an animal is in clear sight within 25 m (the first try found the
+back gardens and the east end blind: the 1.1 m fences shut each garden off at the dog's eye).
+Cost: the small things are ONE mesh of their own (8,912 triangles, no sun shadow, not drawn past
+32 m), the animals 13 meshes (1,804 triangles): 14 draw calls and 10,700 triangles for the block, about
+740 triangles a house. Each house is two build jobs, the ends, the gardens and the animals one each
+(all well under 2 ms of CPU). The first version was 19,700 triangles and cast shadows (drawn twice).
+**The far land**: the hills were fogged domes that read as snow; now each is a low dome cut into fields
+(greens, wheat, ploughed brown, a facet each), darker on top, the haze painted in a quarter toward the
+sky's blue-grey and the fog left off (one mesh, its own material).
+
 ### Decisions made alone (evening)
 1. **The closed line is a railway viaduct**, not a terrace, a wall, a hedge or the river: it is the one
    thing that is naturally long, straight, unbroken and taller than the camera on a garage roof (7.6 m

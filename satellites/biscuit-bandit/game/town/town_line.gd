@@ -269,8 +269,20 @@ func _funnel_body(f: Dictionary, lo: float, hi: float) -> void:
 		vb(Vector3(xo - ow * 0.5 - lo, H, d), Vector3((lo + xo - ow * 0.5) * 0.5, H * 0.5, zc), C_VIA)
 		vb(Vector3(hi - (xo + ow * 0.5), H, d), Vector3((xo + ow * 0.5 + hi) * 0.5, H * 0.5, zc), C_VIA)
 		vb(Vector3(ow, H - oh, d), Vector3(xo, oh + (H - oh) * 0.5, zc), C_VIA)
-		# the wall's inside face, in shade
-		vb(Vector3(hi - lo - 0.6, ceil, 0.03), Vector3((lo + hi) * 0.5, ceil * 0.5, z + side * (h - 0.012)), C_VIA.darkened(0.55), false)
+		# the wall's inside face, in shade: either side of the opening and above it, never across it
+		# (the first version ran straight across: a ghost wall closed both mouths to the eye)
+		var zi: float = z + side * (h - 0.012)
+		var shade := C_VIA.darkened(0.55)
+		var a0 := lo + 0.3
+		var a1 := xo - ow * 0.5
+		var b0 := xo + ow * 0.5
+		var b1 := hi - 0.3
+		if a1 - a0 > 0.05:
+			vb(Vector3(a1 - a0, ceil, 0.03), Vector3((a0 + a1) * 0.5, ceil * 0.5, zi), shade, false)
+		if b1 - b0 > 0.05:
+			vb(Vector3(b1 - b0, ceil, 0.03), Vector3((b0 + b1) * 0.5, ceil * 0.5, zi), shade, false)
+		if ceil - oh > 0.05:
+			vb(Vector3(ow, ceil - oh, 0.03), Vector3(xo, oh + (ceil - oh) * 0.5, zi), shade, false)
 	# the ceiling (the deck's underside) and the floor
 	vb(Vector3(hi - lo, H - ceil, h * 2.0), Vector3((lo + hi) * 0.5, ceil + (H - ceil) * 0.5, z), C_PASS_CEIL)
 	# the ends of the passage inside
@@ -355,7 +367,6 @@ func _lockup(f: Dictionary, lo: float, hi: float, h: float, ceil: float) -> void
 			half_disc(ax, 3.2, ar, zf + side * 0.02, C_BOARD[1].darkened(0.15), 8)
 		vb(Vector3(0.9, H - 0.4, 0.25), Vector3((lo + hi) * 0.5, 3.6 + (H - 4.0) * 0.5, zf + side * 0.14), C_PIER, false)
 		# the dark of the gap, the worn earth and paw marks outside it, a tuft of grass
-		vq(xo, 0.4, 1.5, 0.74, zf + side * 0.03, Color(0.08, 0.07, 0.06))
 		gq(xo, zf + side * 0.8, 1.4, 1.6, 0.045, C_EARTH)
 		for k in 4:
 			gq(xo - 0.25 + (k % 2) * 0.5, zf + side * (0.5 + k * 0.4), 0.12, 0.16, 0.05, C_EARTH.darkened(0.4))
