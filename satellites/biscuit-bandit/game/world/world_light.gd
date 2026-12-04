@@ -439,7 +439,9 @@ func _lamp_spots() -> Array:
 						out.append([mc + Vector3(-20.0 + k * 8.0, 4.1, 16.6), null, 0.8])
 					for k in 8:
 						var a := k * TAU / 8.0 + 0.3
-						out.append([mc + Vector3(cos(a) * 11.0, 2.8, sin(a) * 9.0 + 3.0), null, 0.6])
+						# its pool on the square itself (a 4th value: the ground's height): the ray down from above
+						# found the stall's counter, at the chase camera's eye, and the pool read as a white streak
+						out.append([mc + Vector3(cos(a) * 11.0, 2.8, sin(a) * 9.0 + 3.0), null, 0.6, 0.0])
 			if _place_id == "home":
 				return out
 			var hw := TownData.ROAD * 0.5 + 0.9
@@ -497,7 +499,7 @@ func _lamps(node: Node, strength: float) -> void:
 			_post(posts[row], s[1], head)
 		if not glows.has(row):
 			glows[row] = [PackedVector3Array(), PackedColorArray()]
-		var gy := _ground(head, 0.12 if _place_id == "street" else 0.02) + 0.035
+		var gy := (float(s[3]) if s.size() > 3 else _ground(head, 0.12 if _place_id == "street" else 0.02)) + 0.035
 		_glow(glows[row], head, gy, warm, strength * (float(s[2]) if s.size() > 2 else 1.0), not real_lamps)
 	for row in posts:
 		var a: Array = posts[row]
