@@ -20,6 +20,7 @@ const FOLLOW_SPEED := 3.9
 const LEASH := 22.0              # it will not follow further than this from its wall
 const CALL_GAP := 2.4
 const CALL_MAX := 12.0           # calls this long with nobody coming, then goes home
+const USE_CAST := true          # wear the CAST lane's cat (cast_adapter.gd); false: the story's own cat of shapes
 const SIZE := 1.6              # the cat drawn this many times its old size (two thirds of the dog)
 const HELLO_T := 1.3            # nose to nose this long before it rubs along her
 const PLAY_T := 7.0             # the chase round the lawn lasts this long
@@ -49,6 +50,7 @@ var hop_k := 0.0
 var fish: StreetCarry = null
 var counts := {"spooks": 0, "comes": 0, "rubs": 0, "calls": 0, "fish": 0, "homes": 0}
 var walk_ph := 0.0
+var cast: StoryCastAdapter = null
 var play_c := Vector3.ZERO       # the middle of the lawn they chase round
 var play_dir := 1.0
 var play_a := Vector3.ZERO
@@ -111,6 +113,15 @@ func build() -> void:
 	bubble.outline_render_priority = 2
 	bubble.visible = false
 	cat.add_child(bubble)
+	if USE_CAST:
+		cast = StoryCastAdapter.new()
+		if cast.wear(cat):
+			model.visible = false
+			cat.scale = Vector3.ONE           # the cast's cat has its own size (two thirds of the dog)
+			bubble.pixel_size = 0.0026
+			bubble.position = Vector3(0, 0.72, 0)
+		else:
+			cast = null
 	_to_wall()
 
 ## Something happened at p (a small thing, the birds going up): a cat on its wall
@@ -403,6 +414,8 @@ func tick(dt: float) -> void:
 	if moving:
 		walk_ph += dt * 12.0
 		model.position.y = absf(sin(walk_ph)) * 0.02
+	if cast != null:
+		cast.drive(self, dt)
 
 ## Follow the dog a little way: behind and to one side, never into her room.
 func _play(dt: float) -> bool:
