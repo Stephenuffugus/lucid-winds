@@ -15,6 +15,59 @@ Branch `biscuit-town-dec04` (cut from `biscuit-street-dec04` 6504d7b8f), worktre
 scratch `/tmp/biscuit-scratch-town/` (`BB_SCRATCH`), port 8960, start scene `res://town/town.tscn` (`BB_SCENE`).
 Everything of this lane: `game/town/`, `test/town-*.mjs`, this file.
 
+## Afternoon, 4 Dec: the town reacts (the kit, mischief per block kind, people, colour)
+
+### The kit (step 1)
+Every reaction of the street (`game/street/r_*.gd`, `extends StreetReactor`) can now stand anywhere:
+`r.place(at, yaw, seed)` before `add_child` builds it in its own frame (`wp(local)` gives a world
+point), `vis_range` stops its meshes being drawn past that many metres, `forget()` tidies it away
+for good (what the dog carries stays with the dog). Without `place()` it stands where the street
+block wants it, so the street is unchanged (15/15). ONE host, `game/street/mischief_host.gd`
+(`MischiefHost`), holds the paw-print meter (`StreetHeat`), the book (stamps), the people and the
+loose things; `StreetMain` and `TownMain` both extend it. New in the kit: `r_stack.gd` (a stack of
+fish crates that tumbles: six rigid boxes, one MultiMesh), `r_treat.gd` (a fish on a sack, loaves on
+a baker's tray: something to carry home), gulls (`r_pigeons.gd` with `config(perches, "gull")`),
+the market stall (`r_crate.gd` with `config("stall")`), a ground crate by a shop door
+(`config("ground")`).
+
+### Mischief per block kind (step 2) `game/town/town_mischief.gd`
+| Kind | Reactions (placed by the block seed) | People offered |
+|---|---|---|
+| homes | 2 bins, a washing line in a front garden, a flower bed to dig (a bone), a cat on a garden wall | someone at the washing; a postman on a round of the block (every other homes block) |
+| shops | an orange crate by a shop door (half the blocks: two), loaves on a baker's tray, a bin | the shopkeeper of the crate shop |
+| market | pigeons round the clock tower (perches: the tower ledge, stall roofs, cafes, lamps), a fruit crate on one stall to bump | a stallholder behind that stall |
+| park | the ball, a puddle on the path, pigeons by the bench (perches: the park's own tree tops, the bandstand) | a child by the ball (laughs, never chases, pats) |
+| harbour | gulls (white, bigger, the pigeons' rules; perches: shed ridges, bollards, the railing), a stack of fish crates, fish on a sack | a walker on the quay |
+| lanes | 2 bins, a cat on the yard wall; the lane, the yards and the garage roofs are HIDING places (`TownWorld.hidden`): prints fade at 5 a second, nobody follows in | none |
+
+Average: 3.2 reactions a block at the morning's count, 3.6 with the treats (5 by 5, seed 4122:
+homes 5, shops 3 or 4, market 2, park 3, harbour 3, lanes 3). Mischief exists only in WHOLE blocks
+(the dog's 3 by 3); each reaction is one job after its block's shapes (natively the longest whole
+step stays under 3 ms), shown with its block, forgotten when the block drops (a tipped bin is upright
+when she comes back). The same seed gives the same town (rule `same_seed`).
+
+### People (step 4)
+Every whole block offers its people (same seed); the six nearest the dog are built, one further
+away is let go unless it is busy with the dog. They are the street's `StreetPerson` (notice, scold,
+shoo, follow, forgive, pat a sitting dog; caught = "Tut tut", the thing goes back, prints out).
+In the town a person walks straight lines (`TownWorld.path`); into a hiding place nobody goes (they
+stop and look round). At two prints only shopkeepers within 22 m come out with the broom
+(`broom_range`; the street keeps all). Not drawn past 40 m; past 14 m one mesh (the street's rule).
+
+### Colour (step 5)
+Terraces are a run of six seaside colours from a seeded start and direction per street side;
+bunting loops gutter to gutter on every whole homes block (one triangle a flag); the market is mid
+stone (the cream glared), its stalls striped as before; the sea is a real blue with a pale line
+where it meets the quay, the river banks and the harbour wall; the water is raised (top at -0.55 m)
+so the river shows from the road and under the bridge; a tall gable on the far bank closes every
+east-west street (the shops street no longer runs into an empty sky); the lighthouse is 31 m, red
+and white. Play starts on the pavement facing the first block's washing line and bins.
+
+### The book per part of town (step 6)
+`TownMain.PART_STAMPS`: what each kind of block has to find. A stamp counts for the part it was
+earned in ("Harbour 1 of 3" shows under the book for 3.5 s; the open book lists every part).
+The book has 17 stamps in the town (the street's 12 + stall, gulls, crates, fish, loaf).
+
 ## Shared changes
 None. The street's pieces are used as they stand: `TownGeo extends StreetGeo` (one mesh per
 block per group instead of one per 20 m cell), `TownWorld extends StreetWorld` (only for the room

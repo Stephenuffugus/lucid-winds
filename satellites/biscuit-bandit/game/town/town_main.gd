@@ -81,7 +81,7 @@ func _ready() -> void:
 		for sp in TownMischief.plan("homes", 0, 0, c0, data.block_seed(0, 0)):
 			if (sp.id as String).ends_with("_line"):
 				var face := signf(sp.at.z - c0.z)
-				dog.global_position = Vector3(sp.at.x - 7.5, 0.1, c0.z + face * 16.9)
+				dog.global_position = Vector3(clampf(sp.at.x - 5.0, c0.x - 23.0, c0.x + 23.0), 0.1, c0.z + face * 16.8)
 				dog.heading = -PI * 0.5
 	start_at = Vector3(dog.global_position.x, 0, dog.global_position.z)
 	start_yaw = dog.heading
