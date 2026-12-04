@@ -58,7 +58,8 @@ north-west corner to the south-east corner, each frame drawn after building fini
 |---|---|---|---|---|---|---|
 | 5 x 5 (300 x 220 m), build of 09:17 (one skyline mesh) | 518 m | 260 | 113 (at 64 m) | 57,272 (at 180 m, town centre) | 98 / 41,148 | 15 MB |
 | 5 x 5, final build (chunks, cheap far, 420 m), first half | 0 to 260 m | 130 | 115 | 56,252 | | 15 MB |
-| **9 x 9 (540 x 400 m)**, final build, from the start corner | 0 to 90 m | 45 | 121 | **62,498: over 60k** | | |
+| **9 x 9 (540 x 400 m)**, before the shadow change, from the start corner | 0 to 180 m | 90 | 125 | **62,498: over 60k** | | |
+| 9 x 9, only the dog's block casts the sun's shadow (bc3c8e44a) | 0 to 90 m | 45 | 119 | 57,822 | 106 / 49,699 | 13 MB |
 
 The first second at the start corner (60 frames, normal budget): 98 draw calls, 38k triangles,
 the dog's block and 3 neighbours whole, 16 blocks as skyline, shells not yet built.
@@ -96,9 +97,9 @@ when a new mesh is uploaded. **This needs the owner's phone.**
 **In the browser: triangles, at 9 x 9, at the start corner (62,498 of 60,000).** What grows with
 the town is what is always drawn: the ground, roads, pavements, hedges, railing posts and hills are
 one mesh (8.2k triangles at 5 x 5, 10.9k at 9 x 9) and the skyline chunks within 420 m (3.7k, 8.8k).
-Next fixes, in order: cut the always-there ground into chunks like the skyline (and drop the far
-ones), take shadows off the 8 neighbours (the 3 x 3's 10k triangles are drawn twice, once for the
-sun's shadow), lower SKY_FAR to 300 m. Natively, before any of that:
+Done at 10:15: shadows come only from the dog's own block (bc3c8e44a): back to 57,822 at the
+same corner. Next fixes, in order: cut the always-there ground into chunks like the skyline (and
+drop the far ones), lower SKY_FAR to 300 m, merge the dog's 35 parts (9k triangles, 35 calls). Natively, before any of that:
 1. **Frame time, from one merged skyline mesh**: rebuilt in one step it took 10 ms (5 x 5), 29 ms
    (7 x 7), 42 ms (9 x 9) natively. Fixed: chunks of 3 x 3 blocks, each rebuilt alone when its
    blocks change.
