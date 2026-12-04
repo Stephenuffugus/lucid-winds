@@ -304,6 +304,21 @@ func _notification(what: int) -> void:
 		RenderingServer.free_rid(_rs_skel)
 		_rs_skel = RID()
 
+## The drawn box of the posed body on a screen of size vp seen by cam (tests:
+## the dog's share of the screen). Every third vertex, skinned on the CPU as
+## the bones are now. Test-only: never called per frame.
+func screen_rect(cam: Camera3D, vp: Vector2) -> Rect2:
+	var M: Array[Transform3D] = []
+	for i in _G.size():
+		M.append(global_transform * _G[i] * _rest_inv[i])
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for k in range(0, _V.size(), 3):
+		var p := Dog.project(cam, vp, M[_BI[k * 4]] * _V[k])
+		lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
+		hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
+	return Rect2(lo, hi - lo)
+
 ## A bone's pose in the body's frame, as last sent (tests and pictures).
 func bone_pose(nm: String) -> Transform3D:
 	return _G[B[nm]]

@@ -108,6 +108,54 @@ func _ready() -> void:
 	add_child(body)
 	rotation.y = heading
 
+## The test bridge's "dog_screen": the dog in view, its drawn box as fractions
+## of the screen. Each dog takes the command over when it enters the tree (the
+## phone build swaps places in and out).
+var _born_f := 0
+func _enter_tree() -> void:
+	_born_f = Engine.get_physics_frames()
+	Bridge.handle("dog_screen", func(a): return screen_box(a))
+
+## The dog's drawn box on screen: h and w as fractions of the screen, the box in
+## pixels, the camera's mode. a may give {"w", "h"}: measure as on that screen.
+func screen_box(a = null) -> Dictionary:
+	var cam := get_viewport().get_camera_3d()
+	var vp := get_viewport().get_visible_rect().size
+	if a is Dictionary and a.has("w"):
+		vp = Vector2(float(a["w"]), float(a["h"]))
+	if cam == null or body == null:
+		return {"error": "no camera"}
+	var r := Rect2()
+	if body.has_method("screen_rect"):
+		r = body.screen_rect(cam, vp)
+	else:
+		# another body: the corners of its meshes' boxes
+		var lo := Vector2(INF, INF)
+		var hi := Vector2(-INF, -INF)
+		for mi in body.find_children("*", "VisualInstance3D", true, false):
+			var bb: AABB = (mi as VisualInstance3D).get_aabb()
+			for c in 8:
+				var p := project(cam, vp, (mi as Node3D).global_transform * bb.get_endpoint(c))
+				lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
+				hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
+		r = Rect2(lo, hi - lo)
+	return {"h": snappedf(r.size.y / vp.y, 0.001), "w": snappedf(r.size.x / vp.x, 0.001),
+		"box": [roundi(r.position.x), roundi(r.position.y), roundi(r.size.x), roundi(r.size.y)],
+		"vp": [vp.x, vp.y], "speed": snappedf(ground_speed, 0.01), "t": snappedf((Engine.get_physics_frames() - _born_f) / 60.0, 0.01), "cam": str(cam.get("mode")), "fov": snappedf(cam.fov, 0.1)}
+
+## Where a world point lands on a screen of size vp seen by cam (pixels). Done
+## by hand so a headless test can ask for any screen size.
+static func project(cam: Camera3D, vp: Vector2, p: Vector3) -> Vector2:
+	var l := cam.global_transform.affine_inverse() * p
+	var z := maxf(-l.z, 0.01)
+	var t := tan(deg_to_rad(cam.fov) * 0.5)
+	var tx := t * vp.x / vp.y
+	var ty := t
+	if cam.keep_aspect == Camera3D.KEEP_WIDTH:
+		tx = t
+		ty = t * vp.y / vp.x
+	return Vector2((l.x / (z * tx) * 0.5 + 0.5) * vp.x, (0.5 - l.y / (z * ty) * 0.5) * vp.y)
+
 func forward() -> Vector3:
 	return Vector3(-sin(heading), 0, -cos(heading))
 

@@ -22,7 +22,7 @@ func _ready() -> void:
 	var cases := ["speeds", "one_mouth", "loaf_gap_blocked", "loaf_gap_turned", "empty_gap", "platter_gap", "sausages_dangle",
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
-		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait"]
+		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -58,6 +58,7 @@ func _ready() -> void:
 			"moves_cute": r = await case_moves_cute()
 			"eyes_mouth": r = await case_eyes_mouth()
 			"front_portrait": r = await case_front_portrait()
+			"dog_share": r = await case_dog_share()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -923,3 +924,69 @@ func case_front_portrait() -> Dictionary:
 	var behind: float = to_cam2.normalized().dot(g.dog.forward())
 	var ok: bool = early < 0.05 and w > 0.9 and in_front > 0.8 and at_lens and cf <= 30 and g.cam.front_w < 0.05 and behind < -0.8
 	return {"pass": ok, "before_5s": snappedf(early, 0.01), "front_w": snappedf(w, 0.01), "cam_in_front": snappedf(in_front, 0.01), "eyes_on_lens": at_lens, "control_frames": cf, "cam_behind_after": snappedf(behind, 0.01)}
+
+## The dog fills its share of the screen (844 x 390, a phone on its side): its
+## drawn height (the posed body projected through the live camera) is at least
+## 30 % of the screen standing still with the camera at rest, at least 22 % at a
+## full sprint. Measured on open ground far below the room (a street has no
+## walls to pull the boom in), then a lap of the kitchen checks the camera never
+## sits inside the furniture.
+func case_dog_share() -> Dictionary:
+	var VP := {"w": 844, "h": 390}
+	var ground := StaticBody3D.new()
+	ground.collision_layer = Mk.L_WORLD
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = Vector3(400, 1, 400)
+	cs.shape = bx
+	ground.add_child(cs)
+	ground.position = Vector3(0, -50.5, 0)
+	g.add_child(ground)
+	g.cam.opening = false
+	await place(Vector3(0, -49.98, 0), 0.0)
+	g.cam.idle_t = 10.0
+	await frames(240)
+	var stand: Dictionary = g.dog.screen_box(VP)
+	# a full sprint, straight, long enough for the camera to settle into it
+	Input.action_press("sprint")
+	var lo := 9.0
+	var mode := ""
+	var spd := 0.0
+	for i in 300:
+		stick(g.dog.forward(), 1.0)
+		await frames(1)
+		if i >= 150:
+			var b: Dictionary = g.dog.screen_box(VP)
+			lo = minf(lo, b["h"])
+			mode = b["cam"]
+			spd = b["speed"]
+	_release_all()
+	ground.queue_free()
+	await frames(2)
+	# a lap of the kitchen round the table: the lens never inside furniture
+	var tc: Vector3 = g.room.TABLE_CENTER
+	await place(Vector3(tc.x - 1.4, 0.02, tc.z + 1.0), -PI * 0.5)
+	g.cam.idle_t = 10.0
+	var inside := 0
+	var lap_f := 0
+	var probe := SphereShape3D.new()
+	probe.radius = 0.05
+	var pts := [Vector3(tc.x + 1.3, 0, tc.z + 1.0), Vector3(tc.x + 1.3, 0, tc.z - 0.9), Vector3(tc.x - 1.4, 0, tc.z - 0.9), Vector3(tc.x - 1.4, 0, tc.z + 1.0)]
+	for p in pts:
+		for i in 240:
+			var d: Vector3 = p - g.dog.global_position
+			d.y = 0
+			if d.length() < 0.25:
+				break
+			stick(d, 0.8)
+			await frames(1)
+			lap_f += 1
+			var qp := PhysicsShapeQueryParameters3D.new()
+			qp.shape = probe
+			qp.transform = Transform3D(Basis(), g.cam.global_position)
+			qp.collision_mask = Mk.L_WORLD
+			if not g.get_world_3d().direct_space_state.intersect_shape(qp, 1).is_empty():
+				inside += 1
+	_release_all()
+	var ok: bool = stand["h"] >= 0.30 and lo >= 0.22 and mode == "sprint" and spd > 6.0 and inside == 0 and lap_f > 100
+	return {"pass": ok, "stand_h": stand["h"], "stand_box": stand["box"], "sprint_h_min": snappedf(lo, 0.001), "sprint_mode": mode, "sprint_speed": spd, "kitchen_lap_frames": lap_f, "lens_inside_furniture": inside}

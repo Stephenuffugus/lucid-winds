@@ -1,17 +1,24 @@
 extends Camera3D
-## Third-person follow camera by the canon's numbers (C§11, 04 §2):
-##   Explore  boom 2.6  pivot 0.55  FOV 70  pitch -8   spring 6 Hz
-##   Sprint   boom 3.2  pivot 0.60  FOV 80  pitch -10  spring 4 Hz
-##   Heavy    boom 2.9  pivot 0.60  FOV 70  pitch -10  spring 5 Hz
+## Third-person follow camera. The canon (C§11, 04 §2) had explore boom 2.6 /
+## FOV 70, sprint 3.2 / 80, heavy 2.9 / 70: the dog was a fifth of the screen
+## or less. The dog is the star (4 Dec afternoon): at 844 x 390 it stands at
+## 33 % of the screen's height and a full sprint never drops under 24 % (the
+## rule test dog_share measures the drawn body through this camera):
+##   Explore  boom 2.0  pivot 0.48  FOV 58  pitch -9   spring 6 Hz
+##   Sprint   boom 1.8  pivot 0.50  FOV 64  pitch -9   spring 8 Hz (the pull back
+##            is the spring's lag plus the wider lens: about a quarter smaller)
+##   Heavy    boom 2.2  pivot 0.52  FOV 60  pitch -10  spring 5 Hz
 ##   Table    boom 1.1  pivot 0.40  FOV 72  pitch +2   (Tablecloth Cam: under the table)
+## The room need not have a table (the street has none): the Tablecloth fade
+## runs only when the room offers table_top_mat, TABLE_CENTER and TABLE_SIZE.
 ## A 0.12 m sphere cast pulls the boom in at once and lets it out over 0.5 s,
 ## never below 0.7 m. Auto-follow behind the dog; the player may orbit;
 ## auto-centre after 2.5 s idle (always on in Simple Controls).
 
 const MODES := {
-	"explore": {"boom": 2.6, "pivot": 0.55, "fov": 70.0, "pitch": -8.0, "hz": 6.0},
-	"sprint": {"boom": 3.2, "pivot": 0.6, "fov": 80.0, "pitch": -10.0, "hz": 4.0},
-	"heavy": {"boom": 2.9, "pivot": 0.6, "fov": 70.0, "pitch": -10.0, "hz": 5.0},
+	"explore": {"boom": 2.0, "pivot": 0.48, "fov": 58.0, "pitch": -9.0, "hz": 6.0},
+	"sprint": {"boom": 1.8, "pivot": 0.5, "fov": 64.0, "pitch": -9.0, "hz": 8.0},
+	"heavy": {"boom": 2.2, "pivot": 0.52, "fov": 60.0, "pitch": -10.0, "hz": 5.0},
 	"table": {"boom": 1.1, "pivot": 0.4, "fov": 72.0, "pitch": 2.0, "hz": 7.0},
 }
 const MIN_BOOM := 0.7
@@ -157,15 +164,34 @@ func _place(dt: float) -> void:
 		keep_aspect = Camera3D.KEEP_HEIGHT
 	fov = f
 	# Tablecloth Cam: a table top within 1.2 m of the lens dithers to 20%
-	if room.table_top_mat:
+	var tm = _table_mat()
+	if tm:
 		var near_top := global_position.y < 0.95 and _near_table(1.2)
-		var a: float = room.table_top_mat.albedo_color.a
+		var a: float = tm.albedo_color.a
 		var want_a := 0.2 if near_top else 1.0
 		var na := move_toward(a, want_a, dt * 3.0)
 		if na != a:
-			var c: Color = room.table_top_mat.albedo_color
+			var c: Color = tm.albedo_color
 			c.a = na
-			room.table_top_mat.albedo_color = c
+			tm.albedo_color = c
+
+## The room's table, if it has one: [centre, size] from its constants, else [].
+var _table = null
+func _table_info() -> Array:
+	if _table == null:
+		_table = []
+		var sc = room.get_script() if room else null
+		if sc:
+			var cm: Dictionary = sc.get_script_constant_map()
+			if cm.has("TABLE_CENTER") and cm.has("TABLE_SIZE"):
+				_table = [cm["TABLE_CENTER"], cm["TABLE_SIZE"]]
+	return _table
+
+func _table_mat() -> StandardMaterial3D:
+	if room == null or _table_info().is_empty():
+		return null
+	var m = room.get("table_top_mat")
+	return m as StandardMaterial3D if m is StandardMaterial3D else null
 
 func _place_shot(sh: Dictionary) -> void:
 	var yaw: float = dog.heading + float(sh.get("yaw_off", 0.0))
@@ -181,8 +207,11 @@ func _place_shot(sh: Dictionary) -> void:
 		dog.look_hint = global_position
 
 func _near_table(m: float) -> bool:
-	var tc: Vector3 = room.TABLE_CENTER
-	var ts: Vector3 = room.TABLE_SIZE
+	var ti := _table_info()
+	if ti.is_empty():
+		return false
+	var tc: Vector3 = ti[0]
+	var ts: Vector3 = ti[1]
 	var dx := maxf(absf(global_position.x - tc.x) - ts.x * 0.5, 0.0)
 	var dz := maxf(absf(global_position.z - tc.z) - ts.z * 0.5, 0.0)
 	return sqrt(dx * dx + dz * dz) < m
@@ -212,7 +241,8 @@ func snapshot() -> Dictionary:
 	d["pos"] = Item._v(global_position)
 	d["yaw"] = snappedf(cam_yaw, 0.001)
 	d["fov"] = snappedf(fov, 0.1)
-	d["table_alpha"] = snappedf(room.table_top_mat.albedo_color.a, 0.01)
+	var tm := _table_mat()
+	d["table_alpha"] = snappedf(tm.albedo_color.a, 0.01) if tm else 1.0
 	d["front"] = snappedf(front_w, 0.01)
 	d["opening"] = opening
 	return d
