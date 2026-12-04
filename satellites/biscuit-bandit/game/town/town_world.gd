@@ -15,6 +15,7 @@ var gate_at := Vector3.ZERO
 var bridge_at := Vector3.ZERO
 var lighthouse_at := Vector3.ZERO
 var base_ms := 0.0
+var home: HomeWorld              # HOME, when it is the north section (TownMain sets it)
 var line: TownLine               # the closed line between the two sections (null when sectioned is off)
 var train: TownTrain             # a short train over the viaduct now and then
 
@@ -51,8 +52,16 @@ func _base(g: TownGeo) -> void:
 	var Q := data.quay_z()
 	# land (west of the river and north of the quay), the far bank, the sea
 	# the land's top sits 5 cm under the roads: 5 mm was lost to depth precision and roads drew green
-	g.box(Vector3(E + 2 + 700, 1.0, Q + 700), Vector3((E + 2 - 700) * 0.5, -0.55, (Q - 700) * 0.5), C_LAND, false, Basis(), "ground")
-	g.collide(Vector3(E - W + 40, 1.0, Q - N + 40), Transform3D(Basis(), Vector3((W + E) * 0.5, -0.5, (N + Q) * 0.5)))
+	if data.home:
+		# HOME is the north section: its own ground (its road is 0.12 under the land's top), so the land
+		# north of the viaduct is sunk out of its way and the town's floor starts at the viaduct
+		var lz := data.line_z() - TownData.LINE_HALF
+		g.box(Vector3(E + 2 + 700, 1.0, Q - lz), Vector3((E + 2 - 700) * 0.5, -0.55, (Q + lz) * 0.5), C_LAND, false, Basis(), "ground")
+		g.box(Vector3(E + 2 + 700, 1.0, lz + 700), Vector3((E + 2 - 700) * 0.5, -1.2, (lz - 700) * 0.5), C_LAND, false, Basis(), "ground")
+		g.collide(Vector3(E - W + 40, 1.0, Q + 20 - lz), Transform3D(Basis(), Vector3((W + E) * 0.5, -0.5, (lz + Q + 20) * 0.5)))
+	else:
+		g.box(Vector3(E + 2 + 700, 1.0, Q + 700), Vector3((E + 2 - 700) * 0.5, -0.55, (Q - 700) * 0.5), C_LAND, false, Basis(), "ground")
+		g.collide(Vector3(E - W + 40, 1.0, Q - N + 40), Transform3D(Basis(), Vector3((W + E) * 0.5, -0.5, (N + Q) * 0.5)))
 	g.box(Vector3(700, 1.0, Q + 700), Vector3(E + 16 + 350, -0.5, (Q - 700) * 0.5), C_LAND.darkened(0.05), false, Basis(), "ground")
 	g.box(Vector3(1600, 0.2, 800), Vector3(0, SEA_Y - 0.1, Q + 400), C_SEA, false, Basis(), "ground")
 	g.box(Vector3(14, 0.2, Q + 700), Vector3(E + 9, SEA_Y - 0.12, (Q - 700) * 0.5), C_SEA.darkened(0.06), false, Basis(), "ground")
@@ -69,8 +78,12 @@ func _base(g: TownGeo) -> void:
 	g.box(Vector3(1.0, 1.8, Q + 700), Vector3(E + 15.5, -0.9, (Q - 700) * 0.5), C_QUAY_WALL, false, Basis(), "ground")
 	# roads (east-west straight, north-south jog at every row) and block plates
 	for j in n + 1:
+		if data.home and j < data.cut:
+			continue
 		g.box(Vector3(E - W, 0.01, TownData.ROAD), Vector3((W + E) * 0.5, 0.0, data.road_z(j)), C_ROAD2, false, Basis(), "ground")
 	for j in n:
+		if data.home and j < data.cut:
+			continue
 		for i in n + 1:
 			var x := data.road_x(i, j)
 			g.box(Vector3(TownData.ROAD, 0.012, TownData.CELL_D), Vector3(x, 0.001, data.centre(0, j).z), C_ROAD2, false, Basis(), "ground")
@@ -83,6 +96,13 @@ func _base(g: TownGeo) -> void:
 	_hills(g, W, E, N, Q)
 	if data.sectioned:
 		line = TownLine.build(self, data)
+		# the gap is found from across the yard: a loose board that sways and a butterfly that comes and goes
+		for k in line.cue_at.size():
+			var cue := TownGapCue.new()
+			cue.name = "GapCue%d" % k
+			cue.setup(line.cue_at[k][0], float(line.cue_at[k][1]), k * 3.7)
+			add_child.call_deferred(cue)
+			line.faces[0 if float(line.cue_at[k][1]) < 0.0 else 1].append(cue)
 		if data.train:
 			train = TownTrain.new()
 			train.setup(line, data.east_edge() + 90.0)
@@ -96,6 +116,8 @@ func _end_stops(g: TownGeo, E: float, n: int) -> void:
 	for j in n + 1:
 		if data.sectioned and j == data.cut:
 			continue                 # the viaduct runs on over the river there: it closes that view itself
+		if data.home and j < data.cut:
+			continue
 		var z := data.road_z(j)
 		var c: Color = TownKinds.HOME_WALLS[(j * 2 + data.seed) % TownKinds.HOME_WALLS.size()].darkened(0.08)
 		var h := 13.0 + float((j * 7 + data.seed) % 3) * 2.0
@@ -111,24 +133,28 @@ func _edges(g: TownGeo, W: float, E: float, N: float, Q: float) -> void:
 	# hedge, north and west: tall, thick, solid; a gate in the north one
 	gate_at = Vector3(data.centre(n / 2, 0).x + 30.0, 0, N)
 	var gx := gate_at.x
-	g.box(Vector3(gx - 2.0 - (W - 1), 2.6, 1.6), Vector3((W - 1 + gx - 2.0) * 0.5, 1.3, N), TownKinds.C_HEDGE, true)
-	g.box(Vector3(E + 2 - (gx + 2.0), 2.6, 1.6), Vector3((E + 2 + gx + 2.0) * 0.5, 1.3, N), TownKinds.C_HEDGE, true)
-	g.box(Vector3(1.6, 2.6, Q - N), Vector3(W - 1, 1.3, (N + Q) * 0.5), TownKinds.C_HEDGE, true)
-	# the gate: closed, two posts, a flag and a board with a paw (for later)
-	for s in [-1.0, 1.0]:
-		g.box(Vector3(0.35, 2.4, 0.35), Vector3(gx + s * 2.0, 1.2, N), TownKinds.C_WOOD.darkened(0.3), true)
-	for k in 5:
-		g.box(Vector3(0.12, 1.6, 0.1), Vector3(gx - 1.6 + k * 0.8, 0.9, N), TownKinds.C_WOOD, false)
-	g.box(Vector3(3.8, 0.16, 0.12), Vector3(gx, 0.5, N), TownKinds.C_WOOD, false)
-	g.box(Vector3(3.8, 0.16, 0.12), Vector3(gx, 1.5, N), TownKinds.C_WOOD, false)
-	g.collide(Vector3(4.0, 2.0, 0.4), Transform3D(Basis(), Vector3(gx, 1.0, N)))
-	g.cyl(0.04, 3.4, Vector3(gx + 2.0, 1.7, N + 0.3), TownKinds.C_WHITE, -1.0, 5)
-	g.box(Vector3(0.9, 0.55, 0.03), Vector3(gx + 2.45, 3.1, N + 0.3), C_ORANGE, false)
-	g.box(Vector3(1.4, 1.0, 0.08), Vector3(gx, 2.2, N + 0.25), C_ORANGE.lightened(0.3), false)
-	g.sphere(0.2, Vector3(gx, 2.2, N + 0.3), TownKinds.C_TAR, Vector3(1, 1.1, 0.3), 6, 3)
-	for k in 4:
-		var a := k * 0.7 - 1.05
-		g.sphere(0.09, Vector3(gx + sin(a) * 0.32, 2.2 + cos(a) * 0.32, N + 0.3), TownKinds.C_TAR, Vector3(1, 1, 0.3), 6, 3)
+	if data.home:
+		N = data.line_z() - TownData.LINE_HALF        # HOME closes the north itself: no hedge, no gate up there
+		g.box(Vector3(1.6, 2.6, Q - N), Vector3(W - 1, 1.3, (N + Q) * 0.5), TownKinds.C_HEDGE, true)
+	else:
+		g.box(Vector3(gx - 2.0 - (W - 1), 2.6, 1.6), Vector3((W - 1 + gx - 2.0) * 0.5, 1.3, N), TownKinds.C_HEDGE, true)
+		g.box(Vector3(E + 2 - (gx + 2.0), 2.6, 1.6), Vector3((E + 2 + gx + 2.0) * 0.5, 1.3, N), TownKinds.C_HEDGE, true)
+		g.box(Vector3(1.6, 2.6, Q - N), Vector3(W - 1, 1.3, (N + Q) * 0.5), TownKinds.C_HEDGE, true)
+		# the gate: closed, two posts, a flag and a board with a paw (for later)
+		for s in [-1.0, 1.0]:
+			g.box(Vector3(0.35, 2.4, 0.35), Vector3(gx + s * 2.0, 1.2, N), TownKinds.C_WOOD.darkened(0.3), true)
+		for k in 5:
+			g.box(Vector3(0.12, 1.6, 0.1), Vector3(gx - 1.6 + k * 0.8, 0.9, N), TownKinds.C_WOOD, false)
+		g.box(Vector3(3.8, 0.16, 0.12), Vector3(gx, 0.5, N), TownKinds.C_WOOD, false)
+		g.box(Vector3(3.8, 0.16, 0.12), Vector3(gx, 1.5, N), TownKinds.C_WOOD, false)
+		g.collide(Vector3(4.0, 2.0, 0.4), Transform3D(Basis(), Vector3(gx, 1.0, N)))
+		g.cyl(0.04, 3.4, Vector3(gx + 2.0, 1.7, N + 0.3), TownKinds.C_WHITE, -1.0, 5)
+		g.box(Vector3(0.9, 0.55, 0.03), Vector3(gx + 2.45, 3.1, N + 0.3), C_ORANGE, false)
+		g.box(Vector3(1.4, 1.0, 0.08), Vector3(gx, 2.2, N + 0.25), C_ORANGE.lightened(0.3), false)
+		g.sphere(0.2, Vector3(gx, 2.2, N + 0.3), TownKinds.C_TAR, Vector3(1, 1.1, 0.3), 6, 3)
+		for k in 4:
+			var a := k * 0.7 - 1.05
+			g.sphere(0.09, Vector3(gx + sin(a) * 0.32, 2.2 + cos(a) * 0.32, N + 0.3), TownKinds.C_TAR, Vector3(1, 1, 0.3), 6, 3)
 	# the quay railing (solid) along the harbour, the river railing along the east
 	# the quay railing: open rails so the sea shows at dog height; solid to the dog
 	g.box(Vector3(E + 2 - W, 0.08, 0.1), Vector3((W + E + 2) * 0.5, 1.05, Q - 0.3), TownKinds.C_WHITE, false)
@@ -180,6 +206,8 @@ func _edges(g: TownGeo, W: float, E: float, N: float, Q: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = data.seed + 3
 	for j in n:
+		if data.home and j < data.cut:
+			continue
 		var xw := data.road_x(0, j) - 4.0
 		var k := 0
 		while xw - k * 7.0 > W + 3.0 and k < 3:
@@ -257,6 +285,8 @@ func room_of(p: Vector3) -> String:
 ## Hiding places: in a lanes block, the lane itself, the yards behind the
 ## garages and the garage roofs (TownMischief.LANE_HIDES). Out of sight there.
 func hidden(p: Vector3) -> bool:
+	if home and data.section_at(p) == 0:
+		return home.hidden_local(home.to_local(p))
 	var b := data.block_at(p)
 	if data.kind(b.x, b.y) != "lanes":
 		return false

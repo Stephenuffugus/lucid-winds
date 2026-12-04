@@ -36,6 +36,18 @@ const C_EARTH := Color(0.36, 0.27, 0.18)
 const C_GARAGE := [Color(0.3, 0.42, 0.5), Color(0.52, 0.2, 0.18), Color(0.26, 0.38, 0.28), Color(0.58, 0.55, 0.5)]
 const C_POSTER := [Color(0.95, 0.75, 0.2), Color(0.85, 0.3, 0.3), Color(0.3, 0.55, 0.85), Color(0.95, 0.95, 0.9), Color(0.4, 0.7, 0.4)]
 const C_IVY := Color(0.2, 0.38, 0.18)
+const GAP_H := 1.05              # the hole under the boards (was 0.75: the camera could not follow her through)
+const GAP_SKIN := 0.3            # the boards and their frame, at the face
+const GAP_RW := 3.0              # the lock-up's doorway behind the boards: a recess the camera's line passes through
+const GAP_RH := 2.1
+const GAP_W := 2.0               # two boards are missing (was one, 1.5 m: a camera trailing her turn cut the boards beside it)
+const GAP_HEAP := 3.6            # each heap of junk reaches this far from its wall: a chicane between them
+
+## The way through the gap inside the lock-up (north mouth to south mouth): straight in 5.5 m, round the
+## west heap's end, between the heaps, round the east heap's end, straight out 5.5 m.
+static func gap_inner(xn: float, xs: float, z: float) -> PackedVector3Array:
+	var mx := (xn + xs) * 0.5
+	return PackedVector3Array([Vector3(xn, 0, z + 1.6), Vector3(mx, 0, z + 1.6), Vector3(mx, 0, z - 1.6), Vector3(xs, 0, z - 1.6)])
 
 var data: TownData
 var g: TownGeo
@@ -63,6 +75,7 @@ static func build(parent: Node3D, d: TownData) -> TownLine:
 			t.tris += (mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 	return t
 
+var cue_at: Array = []           # [foot of the gap's hole on a face, side] for TownGapCue
 var part := "b"                  # "b" the body; "f0" / "f1" the north / south face's things (drawn with their section)
 var faces := [[], []]            # the face meshes of each section
 
@@ -256,8 +269,8 @@ func _funnel_body(f: Dictionary, lo: float, hi: float) -> void:
 	var hw := TownData.LINE_HALF
 	var h: float = f.half                    # the passage's half width
 	var arch: bool = f.kind == "arch"
-	var ow := 3.0 if arch else 1.5           # opening width
-	var oh := 3.4 if arch else 0.75          # opening height
+	var ow := 3.0 if arch else GAP_W         # opening width
+	var oh := 3.4 if arch else GAP_H         # opening height
 	var ceil := 3.4 if arch else 3.0         # inside
 	var xn := pts[0].x
 	var xs := pts[3].x
@@ -266,23 +279,43 @@ func _funnel_body(f: Dictionary, lo: float, hi: float) -> void:
 		var xo := xn if side < 0 else xs
 		var zc: float = z + side * (hw + h) * 0.5
 		var d := hw - h
-		vb(Vector3(xo - ow * 0.5 - lo, H, d), Vector3((lo + xo - ow * 0.5) * 0.5, H * 0.5, zc), C_VIA)
-		vb(Vector3(hi - (xo + ow * 0.5), H, d), Vector3((xo + ow * 0.5 + hi) * 0.5, H * 0.5, zc), C_VIA)
-		vb(Vector3(ow, H - oh, d), Vector3(xo, oh + (H - oh) * 0.5, zc), C_VIA)
+		var shade := C_VIA.darkened(0.55)
+		var rw := ow                         # the opening seen from inside (the gap: a deep recess behind the boards)
+		var rh := oh
+		if arch:
+			vb(Vector3(xo - ow * 0.5 - lo, H, d), Vector3((lo + xo - ow * 0.5) * 0.5, H * 0.5, zc), C_VIA)
+			vb(Vector3(hi - (xo + ow * 0.5), H, d), Vector3((xo + ow * 0.5 + hi) * 0.5, H * 0.5, zc), C_VIA)
+			vb(Vector3(ow, H - oh, d), Vector3(xo, oh + (H - oh) * 0.5, zc), C_VIA)
+		else:
+			# THE GAP (night of 4 Dec, the director's picture 7: squeezing out, the camera was inside the dog).
+			# The wall was 1.4 m of brick with a 0.75 m hole: the camera's cast hit its top and the boom fell to
+			# its 0.7 m floor. Now the boards are a thin skin (GAP_SKIN) with the hole GAP_H high, and behind them
+			# the lock-up's own doorway is a deep recess (GAP_RW by GAP_RH): from 2 m out either way the camera's
+			# line to her passes under the boards and through the recess, so it stays behind her.
+			var t := GAP_SKIN
+			rw = GAP_RW
+			rh = GAP_RH
+			var zo: float = z + side * (hw - t * 0.5)
+			var zr: float = z + side * (h + (d - t) * 0.5)
+			vb(Vector3(xo - ow * 0.5 - lo, H, t), Vector3((lo + xo - ow * 0.5) * 0.5, H * 0.5, zo), C_VIA)
+			vb(Vector3(hi - (xo + ow * 0.5), H, t), Vector3((xo + ow * 0.5 + hi) * 0.5, H * 0.5, zo), C_VIA)
+			vb(Vector3(ow, H - oh, t), Vector3(xo, oh + (H - oh) * 0.5, zo), C_VIA)
+			vb(Vector3(xo - rw * 0.5 - lo, H, d - t), Vector3((lo + xo - rw * 0.5) * 0.5, H * 0.5, zr), shade)
+			vb(Vector3(hi - (xo + rw * 0.5), H, d - t), Vector3((xo + rw * 0.5 + hi) * 0.5, H * 0.5, zr), shade)
+			vb(Vector3(rw, H - rh, d - t), Vector3(xo, rh + (H - rh) * 0.5, zr), shade)
 		# the wall's inside face, in shade: either side of the opening and above it, never across it
 		# (the first version ran straight across: a ghost wall closed both mouths to the eye)
 		var zi: float = z + side * (h - 0.012)
-		var shade := C_VIA.darkened(0.55)
 		var a0 := lo + 0.3
-		var a1 := xo - ow * 0.5
-		var b0 := xo + ow * 0.5
+		var a1 := xo - rw * 0.5
+		var b0 := xo + rw * 0.5
 		var b1 := hi - 0.3
 		if a1 - a0 > 0.05:
 			vb(Vector3(a1 - a0, ceil, 0.03), Vector3((a0 + a1) * 0.5, ceil * 0.5, zi), shade, false)
 		if b1 - b0 > 0.05:
 			vb(Vector3(b1 - b0, ceil, 0.03), Vector3((b0 + b1) * 0.5, ceil * 0.5, zi), shade, false)
-		if ceil - oh > 0.05:
-			vb(Vector3(ow, ceil - oh, 0.03), Vector3(xo, oh + (ceil - oh) * 0.5, zi), shade, false)
+		if ceil - rh > 0.05:
+			vb(Vector3(rw, ceil - rh, 0.03), Vector3(xo, rh + (ceil - rh) * 0.5, zi), shade, false)
 	# the ceiling (the deck's underside) and the floor
 	vb(Vector3(hi - lo, H - ceil, h * 2.0), Vector3((lo + hi) * 0.5, ceil + (H - ceil) * 0.5, z), C_PASS_CEIL)
 	# the ends of the passage inside
@@ -354,11 +387,12 @@ func _lockup(f: Dictionary, lo: float, hi: float, h: float, ceil: float) -> void
 			var bx := lo + 0.5 + (k + 0.5) * w / nb
 			var bh := 3.6
 			var by := bh * 0.5
-			if absf(bx - xo) < 0.8:
-				bh = 3.6 - 0.78
-				by = 0.78 + bh * 0.5
+			if absf(bx - xo) < GAP_W * 0.5 + 0.05:
+				bh = 3.6 - GAP_H
+				by = GAP_H + bh * 0.5
 			vq(bx, by, w / nb - 0.04, bh, zf + side * 0.04, C_BOARD[k % 3])
-		vb(Vector3(0.45, 1.1, 0.05), Vector3(xo + 0.85, 0.7, zf + side * 0.12), C_BOARD[2], false, Basis(Vector3(0, 0, 1), side * 0.35))
+		# (the board that hangs loose beside the hole moves: TownGapCue, with a butterfly that lives inside)
+		cue_at.append([Vector3(xo, 0.0, zf), side])
 		# two arches knocked into one lock-up: two rings over the boards, a pier between them
 		var ar := (hi - lo) * 0.25 - 0.5
 		for q in [0.25, 0.75]:
@@ -385,17 +419,25 @@ func _lockup(f: Dictionary, lo: float, hi: float, h: float, ceil: float) -> void
 		vb(Vector3(0.5, 0.3, 0.08), Vector3(xo, 0.42, z - side * (h - 0.05)), C_LAMP, false)
 		g.sphere(0.3, Vector3(xo - 0.85, 0.12, zf + side * 0.25), C_IVY.lightened(0.2), Vector3(1, 0.6, 1), 5, 2, _grp(xo))
 		part = "b"
-	# inside: dim, the junk pile across the middle (solid), an armchair, a wheel, a tarpaulin, tins
+	# inside: dim, two heaps of junk that make a chicane (solid): the west heap from the north wall, the east
+	# heap from the south wall. The two holes never see each other, and the way to each hole ends in a
+	# straight 5.5 m run at it (the camera has swung in behind her before she ducks under the boards).
 	var mx := (xn + xs) * 0.5
-	vb(Vector3(1.2, 1.6, h * 2.0 - 1.8), Vector3(mx, 0.8, z - 0.9), TownKinds.C_WOOD.darkened(0.2))
-	vb(Vector3(0.9, 1.0, 0.9), Vector3(mx - 1.3, 0.5, z - 1.6), TownKinds.C_WOOD)
-	vb(Vector3(1.1, 0.8, 0.9), Vector3(mx + 1.6, 0.4, z - 1.7), Color(0.62, 0.22, 0.2))          # the armchair
-	vb(Vector3(1.1, 0.5, 0.25), Vector3(mx + 1.6, 1.05, z - 2.05), Color(0.62, 0.22, 0.2), false)
-	g.cyl(0.55, 0.06, Vector3(mx - 0.3, 1.9, z - 1.2), TownKinds.C_TAR, -1.0, 10, _grp(mx), Basis(Vector3.RIGHT, PI * 0.5))
-	g.sphere(0.9, Vector3(mx + 0.2, 1.7, z - 0.7), Color(0.2, 0.36, 0.6), Vector3(1.3, 0.5, 0.9), 6, 3, _grp(mx))
+	var zb := z + h
+	# the west heap (from the north wall): a wardrobe on its back, crates, a pram wheel, a tarpaulin
+	vb(Vector3(1.2, 1.6, GAP_HEAP), Vector3(mx - 2.0, 0.8, z - h + GAP_HEAP * 0.5), TownKinds.C_WOOD.darkened(0.2))
+	vb(Vector3(0.9, 1.0, 0.9), Vector3(mx - 2.0, 2.0, z - h + 0.8), TownKinds.C_WOOD)
+	g.cyl(0.55, 0.06, Vector3(mx - 1.36, 1.0, z - 1.2), TownKinds.C_TAR, -1.0, 10, _grp(mx), Basis(Vector3.BACK, PI * 0.5))
+	g.sphere(0.8, Vector3(mx - 2.0, 1.75, z - 0.8), Color(0.2, 0.36, 0.6), Vector3(0.9, 0.45, 1.3), 6, 3, _grp(mx))
+	# the east heap (from the south wall): the red armchair on top of crates, deckchairs, paint tins (lids on)
+	vb(Vector3(1.2, 1.2, GAP_HEAP), Vector3(mx + 2.0, 0.6, zb - GAP_HEAP * 0.5), TownKinds.C_WOOD)
+	vb(Vector3(1.1, 0.8, 0.9), Vector3(mx + 2.0, 1.6, zb - 0.9), Color(0.62, 0.22, 0.2))          # the armchair
+	vb(Vector3(1.1, 0.5, 0.25), Vector3(mx + 2.0, 2.25, zb - 0.5), Color(0.62, 0.22, 0.2), false)
 	for k in 3:
-		g.cyl(0.12, 0.25, Vector3(mx + 3.4 + k * 0.3, 0.13, z - 2.2), Color(0.65, 0.65, 0.6), -1.0, 6, _grp(mx))
+		vb(Vector3(0.06, 1.3, 0.55), Vector3(mx + 1.3, 0.65, zb - 1.0 - k * 0.5), Color(0.3, 0.5, 0.75) if k % 2 == 0 else Color(0.9, 0.85, 0.7), false, Basis(Vector3.BACK, 0.25))
+	for k in 3:
+		g.cyl(0.12, 0.25, Vector3(mx + 3.0 + k * 0.3, 0.13, zb - 0.3), Color(0.65, 0.65, 0.6), -1.0, 6, _grp(mx))
 	# a chewed tennis ball in the dust (somebody has been through here before)
-	g.sphere(0.08, Vector3(mx - 2.6, 0.1, z + 2.3), Color(0.8, 0.9, 0.2), Vector3.ONE, 6, 3, _grp(mx))
+	g.sphere(0.08, Vector3(mx - 0.4, 0.1, z + 0.3), Color(0.8, 0.9, 0.2), Vector3.ONE, 6, 3, _grp(mx))
 	# a dim lamp hanging from the ceiling
 	vb(Vector3(0.3, 0.3, 0.3), Vector3(mx, ceil - 0.6, z + 0.6), C_LAMP.darkened(0.3), false)

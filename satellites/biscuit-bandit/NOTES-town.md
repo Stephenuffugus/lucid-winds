@@ -1,4 +1,16 @@
-# NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts; then: the funnel)
+# NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts; then: the funnel; then: `home`)
+
+**RESUME (night shift, brief 73, 4 to 5 Dec; keep this block true):**
+- DONE: merged `biscuit-world-dec04` 48ff94b8f (fast-forward). (1) the gap's faults: 9a8251fd5 (camera holds 2.0 m
+  both ways, rule gap_cam; a loose board that sways and a butterfly that comes and goes). (2)+(3) HOME's shell and the
+  join: 571d7dd02 (`game/town/home/home.tscn`, or the town with `?home=1`); rules home_census, home_edge, home_join.
+- Rules at 571d7dd02: town 28/28, street 15/15, home 3/3 (`node test/town-home-rules.mjs`).
+- NEXT: look at it (no picture of HOME yet); then (4) spots in the 7.2 order; (5) the budget table; the timer; the sheet.
+- Plan: `home` is the town's NORTH SECTION when `home=1` (no town blocks north of the viaduct; the south section
+  streams as before). Home's +x (east, toward the viaduct) is the town's +z (south). The arch's north mouth is at
+  home's street end (the arch is tonight's, unchanged), the gap's at home's back lane end (its south mouth 14 m east,
+  in the market's open north edge).
+
 
 **State, 4 Dec 2026 evening (brief 66, PROVE THE FUNNEL), 19:55 UTC:** the town is two SECTIONS closed by
 a brick railway viaduct, with two FUNNELS through it (the arches passage, a tiled underpass with a

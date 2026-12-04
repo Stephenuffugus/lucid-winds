@@ -1,0 +1,754 @@
+class_name HomeWorld
+extends Node3D
+## HOME: the dog's own corner of the town (NEIGHBOURHOOD-ONE.md, part 2), laid
+## by hand. One closed section: a play street west to east, the cobbled back
+## lane behind the north houses, the green with the squirrel's big tree at the
+## west end, the railway viaduct across the east end with the ARCH at the
+## street and the GAP at the lane (the town's funnels). The STORY lane's corner
+## (the old lady's cottage and gardens, the side passage, the cat's wall, the
+## dog's yard) sits in it as it stands (HomeCorner); its numbers are HOME's.
+## Coordinates: the corner's own. x east, z south, metres; gardens and
+## pavements at 0, the road 0.12 lower. TownMain hangs this node under the
+## town's north section, turned so that HOME's east is the town's south.
+## Where the book's measures and the corner differ, the corner wins: the plots
+## north of the street are 14.6 m deep (the book: 29), the street 9.6 m
+## (the book: 11), the section about 77 by 41 m (the book: 95 by 56).
+## Every closing line is a wall 2 m or more, a house, or the viaduct: nothing
+## a dog can hop (0.52 m) or jump (1.1 m) onto from inside.
+
+const V0 := 52.8                       # the viaduct's west face (the east end of HOME)
+const WEST := -24.0                    # the churchyard wall's inner face
+const LANE := Vector2(-16.2, -12.0)    # the back lane, z (its north wall beyond)
+const PAVE_N := Vector2(2.6, 5.2)      # the north pavement (the corner's front walls stand on its back edge)
+const ROAD := Vector2(5.2, 10.2)
+const PAVE_S := Vector2(10.2, 12.4)
+const FRONT_S := 18.0                  # the south houses' front walls
+const BACK_S := 24.0                   # their backs: the closing line
+const STREET_W := -17.0                # the planters close the road here
+const ROAD_Y := -0.12
+const HOUSE_Z := Vector2(-9.0, -3.5)   # the north houses (as the cottage)
+const POSTMAN := Vector2(12.8, 22.8)
+const QUIET := Vector2(22.8, 32.8)
+const YARD := Vector2(32.8, V0)
+const GARDENER := Vector2(-17.0, 4.0)
+const CHILD := Vector2(4.0, 18.0)
+const SMALL := Vector2(18.0, 36.0)
+const BAKER := Vector2(36.0, V0)
+const TREE := Vector3(-20.0, 0.0, -9.5)        # the squirrel's big tree, leaning over the lane's west end
+const BENCH := Vector3(-19.5, 0.0, -2.0)        # on the green, facing the tree
+const LAMP := Vector3(17.0, 0.0, 4.75)          # the lamp in the middle of the street (north pavement)
+const POSTBOX := Vector3(37.2, 0.0, 10.75)      # the red postbox by the baker's
+const DRAIN := Vector3(9.0, ROAD_Y, 9.75)       # the drain, a puddle beside it
+const KERB_W := 0.25
+
+## The spots of the book (2.2), where they are and how big: the tests, the views and the map read these.
+const SPOTS := {
+	"street": Rect2(STREET_W, PAVE_N.x, V0 - STREET_W, PAVE_S.y - PAVE_N.x),
+	"green": Rect2(WEST, LANE.x, STREET_W - WEST + 8.6, BACK_S - LANE.x),
+	"lane": Rect2(STREET_W, LANE.x, V0 - STREET_W, LANE.y - LANE.x),
+	"corner": Rect2(-8.4, -12.0, 21.2, 14.6),
+	"postman": Rect2(POSTMAN.x, -12.0, POSTMAN.y - POSTMAN.x, 14.6),
+	"quiet": Rect2(QUIET.x, -12.0, QUIET.y - QUIET.x, 14.6),
+	"lockup": Rect2(YARD.x, -12.0, YARD.y - YARD.x, 14.6),
+	"gardener": Rect2(GARDENER.x, PAVE_S.y, GARDENER.y - GARDENER.x, FRONT_S - PAVE_S.y),
+	"child": Rect2(CHILD.x, PAVE_S.y, CHILD.y - CHILD.x, FRONT_S - PAVE_S.y),
+	"small": Rect2(SMALL.x, PAVE_S.y, SMALL.y - SMALL.x, FRONT_S - PAVE_S.y),
+	"baker": Rect2(BAKER.x, PAVE_S.y, BAKER.y - BAKER.x, FRONT_S - PAVE_S.y),
+}
+
+const C_GRASS := Color(0.33, 0.5, 0.25)
+const C_GRASS_D := Color(0.29, 0.45, 0.22)
+const C_PAV := Color(0.5, 0.49, 0.47)
+const C_KERB := Color(0.64, 0.63, 0.6)
+const C_ROAD := Color(0.3, 0.31, 0.33)
+const C_COBBLE := Color(0.44, 0.42, 0.4)
+const C_BRICK := Color(0.55, 0.32, 0.25)
+const C_BRICK2 := Color(0.6, 0.38, 0.3)
+const C_COPING := Color(0.75, 0.72, 0.66)
+const C_STONE := Color(0.66, 0.63, 0.58)
+const C_FRAME := Color(0.95, 0.94, 0.9)
+const C_GLASS := Color(0.28, 0.38, 0.5)
+const C_WOOD := Color(0.6, 0.44, 0.29)
+const C_WOOD_D := Color(0.42, 0.3, 0.2)
+const C_METAL := Color(0.25, 0.27, 0.29)
+const C_BRASS := Color(0.85, 0.68, 0.28)
+const C_IRON := Color(0.12, 0.12, 0.13)
+const C_SLATE := Color(0.36, 0.34, 0.4)
+const C_TILE := Color(0.62, 0.3, 0.22)
+const C_HEDGE := Color(0.24, 0.42, 0.22)
+const C_LEAF := Color(0.27, 0.48, 0.24)
+const C_SOIL := Color(0.38, 0.27, 0.18)
+const C_EARTH := Color(0.4, 0.31, 0.21)
+const C_RED := Color(0.8, 0.16, 0.14)
+const WALLS := [Color(0.86, 0.62, 0.52), Color(0.72, 0.78, 0.62), Color(0.88, 0.8, 0.6), Color(0.62, 0.7, 0.8), Color(0.84, 0.66, 0.72), Color(0.92, 0.84, 0.7)]
+const DOORS := [Color(0.2, 0.35, 0.68), Color(0.75, 0.2, 0.2), Color(0.2, 0.5, 0.36), Color(0.55, 0.3, 0.55), Color(0.15, 0.15, 0.18), Color(0.85, 0.62, 0.2)]
+const FLOWERS := [Color(0.92, 0.3, 0.4), Color(0.97, 0.85, 0.3), Color(0.62, 0.45, 0.88), Color(0.97, 0.97, 0.92), Color(0.98, 0.55, 0.3)]
+const SEG := ["abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abfgcd"]
+
+var g: TownGeo
+var corner: HomeCorner
+var meshes: Array = []           # baked spot meshes
+var spot_meshes := {}            # spot -> [MeshInstance3D]
+var mm: Array = []               # MultiMeshInstance3D repeats
+var tris := 0
+var build_ms := 0.0
+var hide_rects := {}             # hiding places (prints fade fast, nobody follows in)
+var cue_board: Node3D
+
+func _ready() -> void:
+	var t0 := Time.get_ticks_usec()
+	corner = HomeCorner.new()
+	corner.name = "Corner"
+	add_child(corner)
+	g = TownGeo.new(self)
+	_ground()
+	_street()
+	_green()
+	_lane()
+	_north_houses()
+	_yard()
+	_south_fronts()
+	_baker()
+	_ring()
+	for mi in g.finish():
+		var nm := str(mi.name).replace("Baked_", "")
+		if nm == "ground" or nm == "far":
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if nm.ends_with("_fine"):
+			# a spot's small things: no sun shadow, not drawn past 36 m (the walls and houses are the screens)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visibility_range_end = 36.0
+		mi.name = "Home_" + nm
+		meshes.append(mi)
+		var spot := nm.split("_")[0]
+		if not spot_meshes.has(spot):
+			spot_meshes[spot] = []
+		spot_meshes[spot].append(mi)
+		for si in mi.mesh.get_surface_count():
+			tris += (mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	_repeats()
+	hide_rects = {
+		"lane": Rect2(STREET_W, LANE.x, V0 - STREET_W, LANE.y - LANE.x),
+		"lockup": Rect2(YARD.x, -12.0, YARD.y - YARD.x, 6.0),
+		"passage": Rect2(2.0, -9.0, 2.5, 4.6),
+		"back": Rect2(-7.6, -12.0, 11.6, 3.0),
+	}
+	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
+
+# ---------------------------------------------------------------- helpers
+func B(size: Vector3, pos: Vector3, col: Color, solid := true, grp := "", rot := Basis()) -> void:
+	g.box(size, pos, col, solid, rot, grp)
+
+## A wall along x (z0..z1 thick) from xa to xb, h high, with a sloped coping (no flat top to stand on).
+func wall_x(xa: float, xb: float, z0: float, z1: float, h: float, col: Color, grp: String) -> void:
+	B(Vector3(xb - xa, h, z1 - z0), Vector3((xa + xb) * 0.5, h * 0.5, (z0 + z1) * 0.5), col, true, grp)
+	_roof(xb - xa, z1 - z0 + 0.1, 0.22, Vector3((xa + xb) * 0.5, h, (z0 + z1) * 0.5), C_COPING, Basis(), 0.0, grp)
+
+func wall_z(za: float, zb: float, x0: float, x1: float, h: float, col: Color, grp: String) -> void:
+	B(Vector3(x1 - x0, h, zb - za), Vector3((x0 + x1) * 0.5, h * 0.5, (za + zb) * 0.5), col, true, grp)
+	_roof(zb - za, x1 - x0 + 0.1, 0.22, Vector3((x0 + x1) * 0.5, h, (za + zb) * 0.5), C_COPING, Basis(Vector3.UP, PI * 0.5), 0.0, grp)
+
+func _roof(w: float, d: float, h: float, base: Vector3, col: Color, rot: Basis, over: float, grp: String) -> void:
+	var dg := g.default_group
+	g.default_group = grp
+	g.roof(w, d, h, base, col, rot, over)
+	g.default_group = dg
+
+## A low front wall (flat brick, 0.6 m: inside a spot, not a closing line) with a gap for a gate.
+func low_wall(xa: float, xb: float, z: float, gate_a: float, gate_b: float, grp: String, col := C_BRICK) -> void:
+	for seg in [[xa, gate_a], [gate_b, xb]]:
+		var a: float = seg[0]
+		var b: float = seg[1]
+		if b - a < 0.05:
+			continue
+		B(Vector3(b - a, 0.6, 0.25), Vector3((a + b) * 0.5, 0.3, z), col, true, grp)
+		B(Vector3(b - a + 0.04, 0.06, 0.3), Vector3((a + b) * 0.5, 0.63, z), C_COPING, false, grp)
+	for x in [gate_a, gate_b]:
+		B(Vector3(0.3, 0.9, 0.3), Vector3(x + (-0.15 if x == gate_a else 0.15), 0.45, z), col, true, grp)
+		g.sphere(0.13, Vector3(x + (-0.15 if x == gate_a else 0.15), 0.98, z), C_COPING, Vector3.ONE, 6, 3, grp)
+
+## A flat quad on the plane z = zf (numbers, chalk, posters), facing +z or -z.
+func Q(cx: float, cy: float, w: float, h: float, zf: float, col: Color, grp: String) -> void:
+	var a := Vector3(cx - w * 0.5, cy - h * 0.5, zf)
+	var b := Vector3(cx + w * 0.5, cy - h * 0.5, zf)
+	var c := Vector3(cx + w * 0.5, cy + h * 0.5, zf)
+	var d := Vector3(cx - w * 0.5, cy + h * 0.5, zf)
+	g.tri(a, b, c, col, grp)
+	g.tri(a, c, d, col, grp)
+
+## A flat quad on the ground (chalk, a worn track, a mat), y up.
+func GQ(cx: float, cz: float, w: float, d: float, y: float, col: Color, grp: String, yaw := 0.0) -> void:
+	var bs := Basis(Vector3.UP, yaw)
+	var c := Vector3(cx, y, cz)
+	var a := c + bs * Vector3(-w * 0.5, 0, -d * 0.5)
+	var b := c + bs * Vector3(w * 0.5, 0, -d * 0.5)
+	var e := c + bs * Vector3(w * 0.5, 0, d * 0.5)
+	var f := c + bs * Vector3(-w * 0.5, 0, d * 0.5)
+	g.tri(a, f, e, col, grp)
+	g.tri(a, e, b, col, grp)
+
+func digit(d: int, x: float, y: float, zf: float, h: float, col: Color, grp: String) -> void:
+	var w := h * 0.55
+	var t := h * 0.13
+	var hw := w * 0.5
+	var hh := h * 0.5
+	for c in SEG[d]:
+		match c:
+			"a": Q(x, y + hh, w, t, zf, col, grp)
+			"g": Q(x, y, w, t, zf, col, grp)
+			"d": Q(x, y - hh, w, t, zf, col, grp)
+			"b": Q(x + hw, y + hh * 0.5, t, hh, zf, col, grp)
+			"c": Q(x + hw, y - hh * 0.5, t, hh, zf, col, grp)
+			"f": Q(x - hw, y + hh * 0.5, t, hh, zf, col, grp)
+			"e": Q(x - hw, y - hh * 0.5, t, hh, zf, col, grp)
+
+## A front door on a wall plane zf facing `face` (+1 south, -1 north): frame, fanlight, step,
+## a brass number, a letterbox, a knob. Every front in HOME has one (the book: "a door, a number,
+## a step and a letterbox on every front").
+func door(xd: float, zf: float, face: float, col: Color, num: int, grp: String, y0 := 0.0) -> void:
+	var fg := grp + "_fine"
+	B(Vector3(0.95, 2.05, 0.06), Vector3(xd, y0 + 1.04, zf + face * 0.03), col, false, grp)
+	B(Vector3(0.12, 2.28, 0.1), Vector3(xd - 0.56, y0 + 1.14, zf + face * 0.05), C_FRAME, false, grp)
+	B(Vector3(0.12, 2.28, 0.1), Vector3(xd + 0.56, y0 + 1.14, zf + face * 0.05), C_FRAME, false, grp)
+	B(Vector3(1.3, 0.14, 0.12), Vector3(xd, y0 + 2.22, zf + face * 0.06), C_FRAME, false, grp)
+	B(Vector3(0.9, 0.28, 0.05), Vector3(xd, y0 + 2.48, zf + face * 0.04), C_GLASS.lightened(0.2), false, grp)
+	B(Vector3(1.4, 0.16, 0.5), Vector3(xd, y0 + 0.08, zf + face * 0.25), C_STONE, true, grp)
+	var zp := zf + face * 0.07
+	B(Vector3(0.36, 0.24, 0.02), Vector3(xd, y0 + 1.6, zp), C_BRASS, false, fg)
+	var zn := zp + face * 0.012
+	if num >= 10:
+		digit(num / 10, xd - 0.07, y0 + 1.6, zn, 0.15, C_IRON, fg)
+		digit(num % 10, xd + 0.07, y0 + 1.6, zn, 0.15, C_IRON, fg)
+	else:
+		digit(num, xd, y0 + 1.6, zn, 0.15, C_IRON, fg)
+	B(Vector3(0.34, 0.08, 0.03), Vector3(xd, y0 + 1.0, zp), C_BRASS, false, fg)
+	B(Vector3(0.08, 0.08, 0.06), Vector3(xd + 0.32, y0 + 1.05, zp + face * 0.02), C_BRASS, false, fg)
+
+## A window with a white frame and bars, a stone sill, on the plane zf.
+func window(xw: float, yc: float, zf: float, face: float, w: float, h: float, grp: String, box := false, rng: RandomNumberGenerator = null) -> void:
+	B(Vector3(w, h, 0.04), Vector3(xw, yc, zf + face * 0.02), C_GLASS, false, grp)
+	B(Vector3(w + 0.12, 0.08, 0.06), Vector3(xw, yc + h * 0.5, zf + face * 0.04), C_FRAME, false, grp)
+	B(Vector3(w + 0.12, 0.08, 0.06), Vector3(xw, yc - h * 0.5, zf + face * 0.04), C_FRAME, false, grp)
+	B(Vector3(0.08, h, 0.06), Vector3(xw - w * 0.5, yc, zf + face * 0.04), C_FRAME, false, grp)
+	B(Vector3(0.08, h, 0.06), Vector3(xw + w * 0.5, yc, zf + face * 0.04), C_FRAME, false, grp)
+	B(Vector3(0.05, h, 0.05), Vector3(xw, yc, zf + face * 0.05), C_FRAME, false, grp)
+	B(Vector3(w + 0.2, 0.07, 0.2), Vector3(xw, yc - h * 0.5 - 0.06, zf + face * 0.1), C_STONE, false, grp)
+	if box and rng:
+		var fg := grp + "_fine"
+		var y := yc - h * 0.5 - 0.06
+		B(Vector3(w, 0.22, 0.24), Vector3(xw, y - 0.12, zf + face * 0.22), [Color(0.3, 0.45, 0.62), Color(0.82, 0.3, 0.25), Color(0.25, 0.42, 0.3)][rng.randi() % 3], false, fg)
+		B(Vector3(w - 0.1, 0.16, 0.2), Vector3(xw, y + 0.06, zf + face * 0.22), C_LEAF, false, fg)
+		for k in 4:
+			B(Vector3(0.15, 0.12, 0.14), Vector3(xw - w * 0.36 + k * w * 0.24, y + 0.16, zf + face * (0.2 + 0.05 * (k % 2))), FLOWERS[rng.randi() % FLOWERS.size()], false, fg)
+
+## A house: a box with a roof (ridge along x), a chimney; its front on zf facing `face`.
+func house(xa: float, xb: float, za: float, zb: float, h: float, col: Color, roof_col: Color, grp: String) -> void:
+	B(Vector3(xb - xa, h, zb - za), Vector3((xa + xb) * 0.5, h * 0.5, (za + zb) * 0.5), col, true, grp)
+	_roof(xb - xa, zb - za, 1.9, Vector3((xa + xb) * 0.5, h, (za + zb) * 0.5), roof_col, Basis(), 0.3, grp)
+	B(Vector3(0.7, 1.3, 0.6), Vector3(xb - 0.9, h + 1.5, (za + zb) * 0.5), C_BRICK, false, grp)
+	g.cyl(0.09, 0.35, Vector3(xb - 1.05, h + 2.3, (za + zb) * 0.5), Color(0.72, 0.4, 0.26), -1.0, 6, grp)
+	# the gutter and a drainpipe on the front and the back
+	for zf in [za, zb]:
+		var f := -1.0 if zf == za else 1.0
+		B(Vector3(xb - xa, 0.12, 0.16), Vector3((xa + xb) * 0.5, h - 0.06, zf + f * 0.1), C_METAL, false, grp)
+		B(Vector3(0.1, h - 0.2, 0.1), Vector3(xb - 0.25, (h - 0.2) * 0.5, zf + f * 0.08), C_METAL, false, grp)
+
+# ---------------------------------------------------------------- the ground
+func _ground() -> void:
+	# the green (west strip, full depth; and between the lane and the street west of her hedge)
+	g.ground(WEST, STREET_W, LANE.x, BACK_S, 0.0, C_GRASS)
+	g.ground(STREET_W, -8.4, LANE.y, PAVE_N.x, 0.0, C_GRASS)
+	# the back lane: cobbles, a gutter down the middle
+	g.ground(STREET_W, V0, LANE.x, LANE.y, 0.0, C_COBBLE)
+	GQ((STREET_W + V0) * 0.5, (LANE.x + LANE.y) * 0.5, V0 - STREET_W, 0.3, 0.004, C_COBBLE.darkened(0.3), "ground")
+	# the pavements and the road (a kerb lower), the road ramps up to the arch
+	g.ground(STREET_W, V0, PAVE_N.x, PAVE_N.y, 0.0, C_PAV)
+	g.ground(STREET_W, V0, PAVE_S.x, PAVE_S.y, 0.0, C_PAV)
+	var r1 := V0 - 5.0
+	g.ground(STREET_W, r1, ROAD.x + KERB_W, ROAD.y - KERB_W, ROAD_Y, C_ROAD)
+	var rc := (STREET_W + r1) * 0.5
+	g.slope(Vector3(rc, 0.0, ROAD.x), Vector3(rc, ROAD_Y, ROAD.x + KERB_W), r1 - STREET_W, C_KERB)
+	g.slope(Vector3(rc, ROAD_Y, ROAD.y - KERB_W), Vector3(rc, 0.0, ROAD.y), r1 - STREET_W, C_KERB)
+	g.slope(Vector3(r1, ROAD_Y, (ROAD.x + ROAD.y) * 0.5), Vector3(r1 + 1.8, 0.0, (ROAD.x + ROAD.y) * 0.5), ROAD.y - ROAD.x, C_COBBLE)
+	g.ground(r1 + 1.8, V0, ROAD.x, ROAD.y, 0.0, C_COBBLE)
+	# the north plots (the postman's, the quiet house's): yards behind, front gardens; the lock-up yard
+	for p in [POSTMAN, QUIET]:
+		g.ground(p.x, p.y, -12.0, HOUSE_Z.x, 0.0, C_STONE.darkened(0.25))
+		g.ground(p.x, p.y, HOUSE_Z.y, PAVE_N.x, 0.0, C_GRASS_D)
+	g.ground(YARD.x, YARD.y, -12.0, PAVE_N.x, 0.0, C_EARTH.lightened(0.1))
+	# the south fronts (front gardens and forecourts to the house fronts)
+	g.ground(GARDENER.x, GARDENER.y, PAVE_S.y, FRONT_S, 0.0, C_GRASS)
+	g.ground(CHILD.x, CHILD.y, PAVE_S.y, FRONT_S, 0.0, C_GRASS_D)
+	g.ground(SMALL.x, SMALL.y, PAVE_S.y, FRONT_S, 0.0, C_PAV.lightened(0.08))
+	g.ground(BAKER.x, BAKER.y, PAVE_S.y, FRONT_S, 0.0, C_PAV.lightened(0.12))
+
+# ---------------------------------------------------------------- C. the street
+func _street() -> void:
+	var gr := "street"
+	# the planters across the road's west end (a play street: no cars, ever)
+	for k in 4:
+		var pz := ROAD.x + 0.7 + k * 1.2
+		B(Vector3(0.9, 0.62, 0.9), Vector3(STREET_W + 0.5, ROAD_Y + 0.31, pz), Color(0.55, 0.5, 0.45), true, gr)
+		g.sphere(0.5, Vector3(STREET_W + 0.5, ROAD_Y + 0.8, pz), C_LEAF, Vector3(1, 0.7, 1), 7, 3, gr)
+		g.sphere(0.13, Vector3(STREET_W + 0.7, ROAD_Y + 1.0, pz - 0.1), FLOWERS[k % 5], Vector3.ONE, 5, 3, gr)
+	# a white bicycle painted on the road, the play street sign
+	var bc := Vector3(-4.0, ROAD_Y + 0.006, 7.7)
+	for sx in [-0.75, 0.75]:
+		for k in 10:
+			var a := k / 10.0 * TAU
+			GQ(bc.x + sx + cos(a) * 0.42, bc.z + sin(a) * 0.42, 0.14, 0.07, bc.y, Color(0.92, 0.92, 0.9), gr, -a)
+	GQ(bc.x, bc.z - 0.2, 1.5, 0.08, bc.y, Color(0.92, 0.92, 0.9), gr)
+	GQ(bc.x - 0.2, bc.z - 0.05, 0.08, 0.5, bc.y, Color(0.92, 0.92, 0.9), gr)
+	B(Vector3(0.06, 2.2, 0.06), Vector3(STREET_W + 1.4, 1.1, PAVE_S.x + 0.6), C_METAL, true, gr)
+	B(Vector3(0.6, 0.6, 0.04), Vector3(STREET_W + 1.4, 2.0, PAVE_S.x + 0.6), C_FRAME, false, gr)
+	g.sphere(0.12, Vector3(STREET_W + 1.4, 2.05, PAVE_S.x + 0.58), Color(0.2, 0.35, 0.68), Vector3(1, 1, 0.2), 6, 3, gr)
+	# the lamp in the middle (a lamp post with a lantern head)
+	g.cyl(0.07, 4.3, LAMP + Vector3(0, 2.15, 0), Color(0.18, 0.22, 0.2), 0.05, 8, gr)
+	g.cyl(0.14, 0.5, LAMP + Vector3(0, 0.25, 0), Color(0.18, 0.22, 0.2), 0.08, 8, gr)
+	B(Vector3(0.1, 0.08, 0.7), LAMP + Vector3(0, 4.25, 0.3), Color(0.18, 0.22, 0.2), false, gr)
+	B(Vector3(0.32, 0.4, 0.32), LAMP + Vector3(0, 4.0, 0.62), Color(1.0, 0.92, 0.66), false, gr)
+	B(Vector3(0.42, 0.08, 0.42), LAMP + Vector3(0, 4.24, 0.62), Color(0.18, 0.22, 0.2), false, gr)
+	B(Vector3(0.05, 0.05, 0.4), LAMP + Vector3(0, 3.4, 0.2), Color(0.18, 0.22, 0.2), false, gr)       # a bar a ladder leans on
+	# the postbox by the baker's: red, a black base, a slot, a white plate
+	g.cyl(0.25, 1.2, POSTBOX + Vector3(0, 0.6, 0), C_RED, -1.0, 12, gr)
+	g.sphere(0.26, POSTBOX + Vector3(0, 1.2, 0), C_RED, Vector3(1, 0.45, 1), 10, 3, gr)
+	g.cyl(0.27, 0.1, POSTBOX + Vector3(0, 0.05, 0), C_IRON, -1.0, 12, gr)
+	B(Vector3(0.26, 0.04, 0.05), POSTBOX + Vector3(0, 0.98, -0.245), C_IRON, false, gr)
+	B(Vector3(0.2, 0.14, 0.02), POSTBOX + Vector3(0, 0.72, -0.255), C_FRAME, false, gr)
+	# the drain by the kerb (the puddle beside it is the kit's: a splash, wet paw prints)
+	GQ(DRAIN.x, ROAD.y - KERB_W - 0.25, 0.7, 0.4, ROAD_Y + 0.005, C_IRON, gr)
+	for k in 5:
+		GQ(DRAIN.x - 0.28 + k * 0.14, ROAD.y - KERB_W - 0.25, 0.05, 0.36, ROAD_Y + 0.008, Color(0.35, 0.35, 0.37), gr)
+	# a bottle top, bright, in the drain grate (the squirrel wants it)
+	g.cyl(0.04, 0.012, Vector3(DRAIN.x + 0.18, ROAD_Y + 0.012, ROAD.y - KERB_W - 0.18), Color(0.95, 0.78, 0.2), -1.0, 8, gr)
+	# a second lamp at each end (wall lamps on the green's side and by the arch)
+	for lx in [STREET_W + 2.5, V0 - 3.5]:
+		g.cyl(0.06, 3.6, Vector3(lx, 1.8, PAVE_S.y - 0.35), Color(0.18, 0.22, 0.2), 0.045, 8, gr)
+		B(Vector3(0.28, 0.34, 0.28), Vector3(lx, 3.7, PAVE_S.y - 0.35), Color(1.0, 0.92, 0.66), false, gr)
+	# chalk on the south pavement: a hopscotch, a sun, a dog, a row of hearts (the child's)
+	var cg := "street_fine"
+	var hx := 8.6
+	var cols := [Color(0.98, 0.98, 0.95), Color(0.98, 0.7, 0.8), Color(0.65, 0.85, 0.98), Color(0.98, 0.92, 0.55)]
+	for k in 8:
+		var sx := hx + k * 0.55
+		var two := k == 3 or k == 5
+		for s in ([-0.3, 0.3] if two else [0.0]):
+			var c: Color = cols[k % 4]
+			GQ(sx, PAVE_S.x + 1.1 + s, 0.5, 0.04, 0.006, c, cg)
+			GQ(sx, PAVE_S.x + 1.1 + s, 0.04, 0.5, 0.006, c, cg)
+	for k in 12:
+		var a := k / 12.0 * TAU
+		GQ(13.8 + cos(a) * 0.45, PAVE_S.x + 1.0 + sin(a) * 0.45, 0.2, 0.05, 0.006, cols[3], cg, -a)
+		if k % 2 == 0:
+			GQ(13.8 + cos(a) * 0.7, PAVE_S.x + 1.0 + sin(a) * 0.7, 0.28, 0.04, 0.006, cols[3], cg, -a)
+	GQ(15.6, PAVE_S.x + 1.0, 0.7, 0.35, 0.006, cols[1], cg)
+	GQ(15.2, PAVE_S.x + 0.8, 0.25, 0.25, 0.006, cols[1], cg)
+	for k in 3:
+		GQ(15.3 + k * 0.28, PAVE_S.x + 1.3, 0.05, 0.25, 0.006, cols[1], cg)
+	for k in 5:
+		GQ(17.0 + k * 0.4, PAVE_S.x + 1.5, 0.2, 0.2, 0.006, cols[1], cg, 0.785)
+	# bunting from the postman's gutter across the street to the child's
+	var b0 := Vector3(16.0, 5.4, HOUSE_Z.y + 0.1)
+	var b1 := Vector3(13.0, 5.2, FRONT_S - 0.1)
+	var n := 16
+	for k in n:
+		var t0 := float(k) / n
+		var t1 := float(k + 1) / n
+		var p0 := b0.lerp(b1, t0) + Vector3(0, -sin(t0 * PI) * 1.3, 0)
+		var p1 := b0.lerp(b1, t1) + Vector3(0, -sin(t1 * PI) * 1.3, 0)
+		g.tri(p0, p1, (p0 + p1) * 0.5 + Vector3(0, -0.32, 0), TownKinds.BUNTING[k % TownKinds.BUNTING.size()], gr)
+	# telegraph pole on the south pavement with its wires to the houses
+	g.cyl(0.12, 7.0, Vector3(26.0, 3.5, PAVE_S.y - 0.3), C_WOOD_D, 0.1, 6, gr)
+	B(Vector3(1.4, 0.1, 0.1), Vector3(26.0, 6.7, PAVE_S.y - 0.3), C_WOOD_D, false, gr)
+
+# ---------------------------------------------------------------- the green (west end)
+func _green() -> void:
+	var gr := "green"
+	# the big tree: a thick trunk leaning over the lane, roots, a hollow at the dog's height, a wide crown
+	var t := TREE
+	g.cyl(0.62, 3.2, t + Vector3(0, 1.6, 0), Color(0.42, 0.32, 0.23), 0.48, 10, gr)
+	g.cyl(0.4, 3.0, t + Vector3(0.3, 4.3, -0.6), Color(0.42, 0.32, 0.23), 0.28, 8, gr, Basis(Vector3.RIGHT, -0.35))
+	for k in 6:
+		var a := k / 6.0 * TAU + 0.3
+		g.cyl(0.16, 1.4, t + Vector3(cos(a) * 0.9, 0.12, sin(a) * 0.9), Color(0.4, 0.3, 0.22), 0.08, 5, gr, Basis(Vector3(-sin(a), 0, cos(a)), 1.35))
+	B(Vector3(0.5, 0.55, 0.12), t + Vector3(0.3, 0.55, 0.58), Color(0.12, 0.09, 0.07), false, gr, Basis(Vector3.UP, 0.5))   # the hollow
+	for c in [Vector3(0, 6.2, -1.2), Vector3(-1.8, 5.6, 0.4), Vector3(1.9, 5.8, -0.2), Vector3(0.6, 6.6, -3.2), Vector3(-0.6, 5.4, 1.6)]:
+		g.sphere(2.3, t + c, TownKinds.C_TREE[int(c.x * 3.0 + 9.0) % 3], Vector3(1.0, 0.75, 1.0), 9, 4, gr)
+	# a rope swing? no: that is her garden's. Conkers under the tree, leaves
+	for k in 9:
+		g.sphere(0.04, t + Vector3(cos(k * 2.1) * 1.8, 0.04, sin(k * 2.1) * 1.6), Color(0.5, 0.25, 0.12), Vector3.ONE, 5, 3, gr + "_fine")
+	# the bench facing the tree, the noticeboard, a bin for dog bags
+	var b := BENCH
+	B(Vector3(1.6, 0.06, 0.45), b + Vector3(0, 0.46, 0), C_WOOD, true, gr)
+	B(Vector3(1.6, 0.4, 0.06), b + Vector3(0, 0.78, 0.22), C_WOOD, false, gr)
+	for sx in [-0.7, 0.7]:
+		B(Vector3(0.08, 0.46, 0.42), b + Vector3(sx, 0.23, 0), C_IRON, false, gr)
+	B(Vector3(1.2, 0.03, 0.12), b + Vector3(0, 0.62, 0.22), C_BRASS, false, gr + "_fine")      # a plaque, no words
+	var nb := Vector3(-22.6, 0.0, 6.0)
+	for sx in [-0.7, 0.7]:
+		B(Vector3(0.1, 1.9, 0.1), nb + Vector3(0, 0.95, sx), C_WOOD_D, true, gr)
+	B(Vector3(0.08, 1.0, 1.6), nb + Vector3(0, 1.4, 0), C_WOOD_D, false, gr)
+	B(Vector3(0.05, 0.85, 1.42), nb + Vector3(0.04, 1.4, 0), Color(0.62, 0.5, 0.36), false, gr)
+	_roof(1.8, 0.5, 0.2, nb + Vector3(0, 1.9, 0), C_SLATE, Basis(Vector3.UP, PI * 0.5), 0.05, gr)
+	for k in 4:
+		B(Vector3(0.02, 0.3, 0.24), nb + Vector3(0.07, 1.5 + (k % 2) * 0.12, -0.45 + k * 0.3), [Color(0.95, 0.9, 0.6), Color(0.95, 0.95, 0.95), Color(0.65, 0.8, 0.95), Color(0.98, 0.7, 0.6)][k], false, gr + "_fine")
+	g.cyl(0.18, 0.75, Vector3(-18.2, 0.375, -2.4), Color(0.25, 0.45, 0.3), 0.2, 8, gr)
+	# a gravel path across the green from the street to the lane, the churchyard wall (closing the west)
+	GQ(-18.5, -4.0, 1.4, 22.0, 0.004, Color(0.66, 0.6, 0.5), gr)
+	wall_z(LANE.x - 0.4, BACK_S + 0.4, WEST - 0.5, WEST, 2.4, Color(0.6, 0.58, 0.52), "ring")
+	# the closed iron gate in it, with the church path beyond
+	var gz := 4.0
+	for k in 9:
+		B(Vector3(0.05, 1.9, 0.05), Vector3(WEST + 0.06, 0.95, gz - 1.0 + k * 0.25), C_IRON, false, gr)
+	B(Vector3(0.06, 0.06, 2.1), Vector3(WEST + 0.06, 1.9, gz), C_IRON, false, gr)
+	B(Vector3(0.06, 0.06, 2.1), Vector3(WEST + 0.06, 0.25, gz), C_IRON, false, gr)
+	# the green's south end: the churchyard wall turns (closing the corner behind the gardener's)
+	wall_x(WEST - 0.5, STREET_W, BACK_S, BACK_S + 0.4, 2.4, Color(0.6, 0.58, 0.52), "ring")
+	# a hedge between the green and the gardener's (inside: 1.3 m)
+	B(Vector3(0.8, 1.3, FRONT_S - PAVE_S.y), Vector3(STREET_W - 0.4, 0.65, (PAVE_S.y + FRONT_S) * 0.5), C_HEDGE, true, gr)
+	B(Vector3(0.8, 1.8, BACK_S - FRONT_S), Vector3(STREET_W - 0.4, 0.9, (FRONT_S + BACK_S) * 0.5), C_HEDGE, true, gr)
+
+# ---------------------------------------------------------------- H. the back lane
+func _lane() -> void:
+	var gr := "lane"
+	# its north wall (the closing line: 2 m, a sloped coping), the back gates of the houses beyond in it
+	wall_x(WEST - 0.5, V0, LANE.x - 0.4, LANE.x, 2.0, C_BRICK2, "ring")
+	for gx in [-4.0, 8.0, 21.0, 34.0, 45.0]:
+		B(Vector3(1.0, 1.75, 0.06), Vector3(gx, 0.9, LANE.x + 0.04), [C_WOOD, Color(0.3, 0.45, 0.4), Color(0.55, 0.3, 0.25)][int(gx) % 3], false, gr)
+		B(Vector3(0.06, 0.06, 0.06), Vector3(gx + 0.35, 0.95, LANE.x + 0.09), C_IRON, false, gr)
+	# ivy over the wall in places, weeds at its foot
+	for c in [-10.0, 3.0, 15.0, 27.0, 40.0]:
+		for k in 6:
+			g.sphere(0.32, Vector3(c + (k - 3) * 0.35, 1.2 + sin(k * 1.7) * 0.5, LANE.x + 0.08), C_LEAF.darkened(0.1 * (k % 3)), Vector3(1.1, 1.0, 0.35), 6, 3, gr)
+	# the lost glove on a gatepost (the gardener's: sniff vision says so)
+	B(Vector3(0.12, 0.18, 0.05), Vector3(8.6, 1.85, LANE.x + 0.1), Color(0.75, 0.55, 0.3), false, gr + "_fine")
+	# the gap's worn track: bare earth down the lane's middle to the hole, scuffed by paws
+	GQ(V0 - 3.5, (LANE.x + LANE.y) * 0.5, 7.0, 0.9, 0.008, C_EARTH, gr)
+	GQ(V0 - 0.8, (LANE.x + LANE.y) * 0.5, 1.6, 2.0, 0.009, C_EARTH.darkened(0.1), gr)
+	for k in 7:
+		GQ(V0 - 6.5 + k * 0.85, (LANE.x + LANE.y) * 0.5 + (0.15 if k % 2 == 0 else -0.15), 0.16, 0.2, 0.012, C_EARTH.darkened(0.45), gr + "_fine")
+
+# ---------------------------------------------------------------- the north houses: the postman's, the quiet house
+func _north_houses() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41
+	for k in 2:
+		var p: Vector2 = [POSTMAN, QUIET][k]
+		var gr: String = ["postman", "quiet"][k]
+		var col: Color = [WALLS[0], WALLS[2]][k]
+		house(p.x, p.y, HOUSE_Z.x, HOUSE_Z.y, 5.6, col, [C_SLATE, C_TILE][k], gr)
+		var xd: float = p.x + 2.2
+		door(xd, HOUSE_Z.y, 1.0, DOORS[k], [7, 9][k], gr)
+		window(p.x + 6.2, 1.45, HOUSE_Z.y, 1.0, 2.0, 1.2, gr, true, rng)
+		window(p.x + 2.4, 4.2, HOUSE_Z.y, 1.0, 1.3, 1.1, gr)
+		window(p.x + 6.6, 4.2, HOUSE_Z.y, 1.0, 1.3, 1.1, gr, k == 0, rng)
+		# the back: a door, a small window
+		B(Vector3(0.9, 2.0, 0.06), Vector3(p.x + 7.5, 1.0, HOUSE_Z.x - 0.03), DOORS[(k + 2) % 6], false, gr)
+		window(p.x + 4.0, 1.6, HOUSE_Z.x, -1.0, 0.9, 0.8, gr)
+		# front walls with a gate gap, the path to the step
+		low_wall(p.x, p.y, PAVE_N.x + 0.12, xd - 0.55, xd + 0.55, gr)
+		GQ(xd, (HOUSE_Z.y + PAVE_N.x) * 0.5, 1.0, PAVE_N.x - HOUSE_Z.y, 0.006, C_STONE, gr)
+		# the party wall between the plots (front: 1 m; back yard: 1.8 m)
+		if k == 1:
+			B(Vector3(0.25, 1.0, PAVE_N.x - HOUSE_Z.y), Vector3(p.x, 0.5, (HOUSE_Z.y + PAVE_N.x) * 0.5), C_BRICK, true, gr)
+			wall_z(-12.0, HOUSE_Z.x, p.x - 0.12, p.x + 0.12, 1.8, C_BRICK, gr)
+		# the back yard's wall on the lane, with an open back gate
+		var bg: float = p.x + 1.5
+		wall_x(p.x, bg, -12.0, -11.75, 1.8, C_BRICK, gr)
+		wall_x(bg + 1.1, p.y, -12.0, -11.75, 1.8, C_BRICK, gr)
+		B(Vector3(0.06, 1.7, 1.0), Vector3(bg + 0.05, 0.88, -11.35), C_WOOD, false, gr, Basis(Vector3.UP, 0.4))
+	# the postman's front: his bike by the door with its basket, a washing line (socks up high), the step he sits on
+	var pf := "postman_fine"
+	var bx := POSTMAN.x + 3.6
+	for wx in [-0.55, 0.55]:
+		g.cyl(0.34, 0.04, Vector3(bx + wx, 0.36, HOUSE_Z.y + 0.45), C_IRON, -1.0, 12, "postman", Basis(Vector3.BACK, PI * 0.5) * Basis(Vector3.UP, PI * 0.5))
+	B(Vector3(1.1, 0.05, 0.05), Vector3(bx, 0.62, HOUSE_Z.y + 0.45), C_RED, false, "postman")
+	B(Vector3(0.05, 0.4, 0.05), Vector3(bx - 0.3, 0.6, HOUSE_Z.y + 0.45), C_RED, false, "postman")
+	B(Vector3(0.36, 0.26, 0.3), Vector3(bx + 0.62, 0.78, HOUSE_Z.y + 0.45), Color(0.72, 0.55, 0.3), false, "postman")
+	B(Vector3(0.3, 0.06, 0.3), Vector3(bx + 0.62, 0.86, HOUSE_Z.y + 0.45), Color(0.95, 0.92, 0.85), false, pf)     # letters in it
+	for pz in [HOUSE_Z.y + 1.0, PAVE_N.x - 0.5]:
+		g.cyl(0.04, 2.0, Vector3(POSTMAN.y - 1.0, 1.0, pz), C_FRAME, -1.0, 6, "postman")
+	# (the line and its socks are the kit's washing line: it moves)
+	# the quiet house: curtains drawn, milk on the step, a newspaper, bins by the gate (people out all day)
+	var qf := "quiet_fine"
+	B(Vector3(1.9, 1.1, 0.02), Vector3(QUIET.x + 6.2, 1.45, HOUSE_Z.y + 0.05), Color(0.75, 0.62, 0.45), false, qf)
+	for k in 3:
+		B(Vector3(0.1, 0.2, 0.1), Vector3(QUIET.x + 1.7 + k * 0.14, 0.26, HOUSE_Z.y + 0.33), Color(0.97, 0.97, 0.95), false, qf)
+		B(Vector3(0.07, 0.04, 0.07), Vector3(QUIET.x + 1.7 + k * 0.14, 0.38, HOUSE_Z.y + 0.33), [Color(0.85, 0.2, 0.2), Color(0.2, 0.4, 0.85), Color(0.8, 0.7, 0.2)][k], false, qf)
+	B(Vector3(0.36, 0.06, 0.26), Vector3(QUIET.x + 2.6, 0.19, HOUSE_Z.y + 0.3), Color(0.9, 0.9, 0.86), false, qf, Basis(Vector3.UP, 0.3))
+
+# ---------------------------------------------------------------- the lock-up yard
+func _yard() -> void:
+	var gr := "lockup"
+	# its west wall (the quiet house's side), its lane wall with a wide gate, its street fence with an open gate
+	wall_z(-12.0, PAVE_N.x, YARD.x - 0.12, YARD.x + 0.12, 1.8, C_BRICK, gr)
+	wall_x(YARD.x, 49.0, -12.0, -11.75, 1.8, C_BRICK, gr)       # its lane side: open at the east end, by the gap
+	for fx in [[YARD.x, 40.0], [44.0, YARD.y]]:
+		var a: float = fx[0]
+		var b: float = fx[1]
+		B(Vector3(b - a, 1.6, 0.1), Vector3((a + b) * 0.5, 0.8, PAVE_N.x + 0.1), C_WOOD_D, true, gr)
+		var x := a + 0.1
+		while x < b:
+			B(Vector3(0.12, 1.75, 0.04), Vector3(x, 0.87, PAVE_N.x + 0.17), C_WOOD, false, gr)
+			x += 0.3
+	# the gate, swung open on the street
+	for k in 6:
+		B(Vector3(0.1, 1.5, 0.04), Vector3(40.2, 0.75, PAVE_N.x - 0.3 - k * 0.32), C_WOOD, false, gr)
+	B(Vector3(0.05, 0.1, 1.9), Vector3(40.2, 1.2, PAVE_N.x - 1.0), C_WOOD_D, false, gr)
+	# three lock-ups along the yard's north side: brick, up-and-over doors in three colours, one ajar
+	for k in 3:
+		var lx := 37.5 + k * 4.2
+		B(Vector3(4.0, 2.6, 5.0), Vector3(lx, 1.3, -9.4), C_BRICK2, true, gr)
+		B(Vector3(4.2, 0.15, 5.3), Vector3(lx, 2.66, -9.4), Color(0.3, 0.32, 0.33), false, gr)
+		var dc: Color = [Color(0.3, 0.45, 0.6), Color(0.6, 0.25, 0.2), Color(0.35, 0.5, 0.35)][k]
+		B(Vector3(2.8, 2.1 if k != 1 else 1.6, 0.06), Vector3(lx, 1.05 if k != 1 else 1.3, -6.88), dc, false, gr)
+		B(Vector3(0.2, 0.06, 0.08), Vector3(lx, 1.0, -6.84), C_METAL, false, gr)
+	B(Vector3(2.8, 0.5, 0.06), Vector3(41.7, 0.25, -6.87), Color(0.08, 0.07, 0.07), false, gr)     # the dark under the ajar one
+	# junk and long grass: tyres, a pallet, a cable drum, a broken pram, nettles and tall grass by the walls
+	for k in 3:
+		g.cyl(0.38, 0.22, Vector3(34.6, 0.11 + k * 0.22, -1.0), C_IRON, -1.0, 12, gr)
+	B(Vector3(1.2, 0.15, 1.0), Vector3(47.5, 0.3, -2.2), C_WOOD, true, gr)
+	B(Vector3(1.2, 0.15, 1.0), Vector3(47.5, 0.08, -2.2), C_WOOD.darkened(0.2), true, gr)
+	g.cyl(0.6, 0.9, Vector3(50.6, 0.6, -1.0), C_WOOD.darkened(0.1), -1.0, 12, gr, Basis(Vector3.RIGHT, PI * 0.5))
+	g.cyl(0.25, 0.92, Vector3(50.6, 0.6, -1.0), C_WOOD_D, -1.0, 8, gr, Basis(Vector3.RIGHT, PI * 0.5))
+	B(Vector3(0.8, 0.5, 0.5), Vector3(36.2, 0.55, -4.6), Color(0.3, 0.32, 0.42), false, gr)
+	for wx in [-0.3, 0.3]:
+		g.cyl(0.2, 0.04, Vector3(36.2 + wx, 0.2, -4.4), C_IRON, -1.0, 10, gr, Basis(Vector3.BACK, PI * 0.5) * Basis(Vector3.UP, PI * 0.5))
+	g.collide(Vector3(0.9, 0.8, 0.6), Transform3D(Basis(), Vector3(36.2, 0.4, -4.5)))
+
+# ---------------------------------------------------------------- I. the south fronts
+func _south_fronts() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 53
+	var zf := FRONT_S
+	# the gardener's: his house at the east of his plot, the west of it all lawn and shed
+	var gr := "gardener"
+	house(-7.0, GARDENER.y, zf, BACK_S, 5.8, WALLS[3], C_SLATE, gr)
+	door(-4.6, zf, -1.0, DOORS[2], 2, gr)
+	window(-0.6, 1.45, zf, -1.0, 2.2, 1.2, gr, true, rng)
+	window(-4.6, 4.3, zf, -1.0, 1.2, 1.1, gr)
+	window(-0.6, 4.3, zf, -1.0, 1.4, 1.1, gr, true, rng)
+	wall_x(GARDENER.x, -7.0, zf, zf + 0.3, 2.0, C_BRICK, gr)
+	low_wall(GARDENER.x, GARDENER.y, PAVE_S.y + 0.12, -5.15, -4.05, gr)
+	GQ(-4.6, (PAVE_S.y + zf) * 0.5, 1.0, zf - PAVE_S.y, 0.006, C_STONE, gr)
+	# the child's: her house to the east, the side to the west with a tree and its swing
+	gr = "child"
+	house(8.0, CHILD.y, zf, BACK_S, 5.6, WALLS[4], C_TILE, gr)
+	door(10.2, zf, -1.0, DOORS[0], 4, gr)
+	window(14.4, 1.45, zf, -1.0, 2.0, 1.2, gr, true, rng)
+	window(10.4, 4.2, zf, -1.0, 1.2, 1.1, gr, true, rng)
+	window(14.6, 4.2, zf, -1.0, 1.4, 1.1, gr)
+	wall_x(CHILD.x, 8.0, zf, zf + 0.3, 2.0, C_BRICK, gr)
+	low_wall(CHILD.x, CHILD.y, PAVE_S.y + 0.12, 9.7, 10.7, gr, Color(0.85, 0.85, 0.82))
+	GQ(10.2, (PAVE_S.y + zf) * 0.5, 1.0, zf - PAVE_S.y, 0.006, C_STONE, gr)
+	# three small fronts: a door, a mat, a bin, a milk crate, a herb trough; nobody you can meet
+	for k in 3:
+		gr = "small"
+		var xa: float = SMALL.x + k * 6.0
+		house(xa, xa + 6.0, zf, BACK_S, 5.4 + k * 0.2, WALLS[(k + 5) % 6], [C_SLATE, C_TILE][k % 2], gr)
+		var xd := xa + 1.5
+		door(xd, zf, -1.0, DOORS[(k + 3) % 6], 6 + k * 2, gr)
+		window(xa + 4.2, 1.45, zf, -1.0, 1.8, 1.2, gr, k != 1, rng)
+		window(xa + 2.0, 4.1, zf, -1.0, 1.2, 1.0, gr)
+		window(xa + 4.4, 4.1, zf, -1.0, 1.2, 1.0, gr, k == 1, rng)
+		low_wall(xa, xa + 6.0, PAVE_S.y + 0.12, xd - 0.55, xd + 0.55, gr, [C_BRICK, Color(0.85, 0.85, 0.82), C_BRICK2][k])
+		GQ(xd, (PAVE_S.y + zf) * 0.5, 1.0, zf - PAVE_S.y, 0.006, C_STONE, gr)
+		if k > 0:
+			B(Vector3(0.2, 0.9, zf - PAVE_S.y - 0.3), Vector3(xa, 0.45, (PAVE_S.y + zf) * 0.5 + 0.1), C_BRICK, true, gr)
+		var sf := "small_fine"
+		B(Vector3(0.8, 0.02, 0.45), Vector3(xd, 0.17, zf - 0.32), [Color(0.55, 0.42, 0.26), Color(0.45, 0.3, 0.3), Color(0.35, 0.45, 0.35)][k], false, sf)
+		match k:
+			0:
+				B(Vector3(0.4, 0.24, 0.3), Vector3(xa + 0.6, 0.12, zf - 0.4), Color(0.3, 0.55, 0.8), true, sf)
+				for m in 4:
+					g.cyl(0.035, 0.2, Vector3(xa + 0.5 + (m % 2) * 0.18, 0.32, zf - 0.47 + (m / 2) * 0.14), Color(0.97, 0.97, 0.95), 0.03, 6, sf)
+			1:
+				B(Vector3(1.6, 0.3, 0.32), Vector3(xa + 4.2, 0.15, zf - 0.25), C_WOOD, true, sf)
+				for m in 7:
+					g.sphere(0.12, Vector3(xa + 3.5 + m * 0.23, 0.36, zf - 0.25), C_LEAF.lightened(0.1 * (m % 2)), Vector3(1, 1.3, 1), 5, 3, sf)
+			2:
+				B(Vector3(0.36, 0.22, 0.3), Vector3(xd + 0.95, 0.27, zf - 0.32), Color(0.85, 0.82, 0.75), false, sf)    # the fish parcel (some mornings)
+	# the closing line's corners: from the baker's back to the viaduct (the shop is the line)
+	wall_x(BAKER.x, 38.0, zf, zf + 0.3, 2.0, C_BRICK, "baker")
+
+# ---------------------------------------------------------------- the baker's corner (outside only tonight)
+func _baker() -> void:
+	var gr := "baker"
+	var x0 := 38.0
+	var x1 := V0
+	var zf := 13.6
+	# the shop: one storey of shop with a flat above, its front close to the pavement
+	B(Vector3(x1 - x0, 6.0, BACK_S - zf), Vector3((x0 + x1) * 0.5, 3.0, (zf + BACK_S) * 0.5), Color(0.9, 0.82, 0.68), true, gr)
+	_roof(x1 - x0, BACK_S - zf, 2.0, Vector3((x0 + x1) * 0.5, 6.0, (zf + BACK_S) * 0.5), C_SLATE, Basis(), 0.3, gr)
+	# the shop front: a painted fascia, two big windows, the door between, a striped awning
+	B(Vector3(x1 - x0 - 0.4, 0.6, 0.12), Vector3((x0 + x1) * 0.5, 3.1, zf - 0.06), Color(0.2, 0.36, 0.3), false, gr)
+	for wx in [x0 + 3.5, x0 + 10.5]:
+		B(Vector3(5.0, 2.0, 0.05), Vector3(wx, 1.5, zf - 0.03), C_GLASS.lightened(0.1), false, gr)
+		B(Vector3(5.2, 0.3, 0.2), Vector3(wx, 0.35, zf - 0.1), Color(0.2, 0.36, 0.3), false, gr)
+		B(Vector3(5.2, 0.1, 0.1), Vector3(wx, 2.55, zf - 0.05), C_FRAME, false, gr)
+	door(x0 + 7.0, zf, -1.0, Color(0.2, 0.36, 0.3), 1, gr)
+	# the awning: stripes, sloping out over the forecourt
+	var aw := Basis(Vector3.RIGHT, 0.32)
+	for k in 14:
+		var ax := x0 + 0.6 + k * (x1 - x0 - 1.2) / 14.0
+		B(Vector3((x1 - x0 - 1.2) / 14.0, 0.04, 1.8), Vector3(ax + (x1 - x0 - 1.2) / 28.0, 2.55, zf - 0.85), Color(0.95, 0.95, 0.92) if k % 2 == 0 else Color(0.2, 0.5, 0.42), false, gr, aw)
+	# long loaves on a cooling tray in the window, a bench outside, a bowl of water for dogs, a bell over the door
+	var bf := "baker_fine"
+	for k in 5:
+		g.cyl(0.07, 0.62, Vector3(x0 + 2.0 + k * 0.6, 1.0, zf + 0.25), Color(0.86, 0.6, 0.3), -1.0, 8, bf, Basis(Vector3.BACK, PI * 0.5) * Basis(Vector3.UP, 0.3))
+	B(Vector3(3.4, 0.04, 0.6), Vector3(x0 + 3.2, 0.92, zf + 0.25), C_METAL, false, bf)
+	for k in 6:
+		g.sphere(0.13, Vector3(x0 + 9.0 + k * 0.5, 1.02, zf + 0.25), Color(0.82, 0.55, 0.28), Vector3(1, 0.7, 1), 6, 3, bf)
+	B(Vector3(1.8, 0.06, 0.45), Vector3(x0 + 11.5, 0.46, zf - 0.75), C_WOOD, true, gr)
+	for sx in [-0.8, 0.8]:
+		B(Vector3(0.08, 0.46, 0.42), Vector3(x0 + 11.5 + sx, 0.23, zf - 0.75), C_IRON, false, gr)
+	g.cyl(0.18, 0.08, Vector3(x0 + 6.0, 0.04, zf - 0.45), Color(0.3, 0.5, 0.85), 0.15, 10, gr)
+	g.cyl(0.15, 0.01, Vector3(x0 + 6.0, 0.085, zf - 0.45), Color(0.55, 0.75, 0.95), -1.0, 10, bf)
+	g.cyl(0.11, 0.14, Vector3(x0 + 7.0, 2.5, zf - 0.2), C_BRASS, 0.05, 8, gr)
+	B(Vector3(0.03, 0.5, 0.03), Vector3(x0 + 7.75, 1.95, zf - 0.08), C_BRASS, false, bf)       # the bell pull
+	g.sphere(0.05, Vector3(x0 + 7.75, 1.68, zf - 0.08), C_BRASS, Vector3.ONE, 6, 3, bf)
+	# its side on the street's end: posters for the fair
+	for k in 3:
+		B(Vector3(0.7, 1.0, 0.03), Vector3(x0 + 1.0 + k * 0.85, 4.4, zf - 0.03), [Color(0.95, 0.75, 0.2), Color(0.85, 0.3, 0.3), Color(0.3, 0.55, 0.85)][k], false, bf)
+	# its forecourt's west side: a low wall to the small fronts
+	B(Vector3(0.2, 0.9, zf - PAVE_S.y), Vector3(x0 - 0.1, 0.45, (PAVE_S.y + zf) * 0.5), C_BRICK, true, gr)
+
+# ---------------------------------------------------------------- the ring (skyline only: never walked)
+func _ring() -> void:
+	var gr := "far"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	# roofs and chimneys behind the lane (north), climbing to the allotment hill
+	for i in 12:
+		var x := WEST + 2.0 + i * 6.4
+		var h := rng.randf_range(5.0, 6.8)
+		B(Vector3(6.2, h, 6.0), Vector3(x, h * 0.5, LANE.x - 4.6), WALLS[i % 6].darkened(0.12), false, gr)
+		_roof(6.2, 6.0, 2.0, Vector3(x, h, LANE.x - 4.6), [C_SLATE, C_TILE][i % 2], Basis(), 0.25, gr)
+		B(Vector3(0.6, 1.2, 0.6), Vector3(x + 1.8, h + 1.6, LANE.x - 4.6), C_BRICK, false, gr)
+	# the allotment hill: a long green rise with sheds and bean poles on its face
+	g.sphere(30.0, Vector3(18.0, -16.0, LANE.x - 40.0), Color(0.34, 0.5, 0.28), Vector3(2.2, 1.0, 1.0), 12, 5, gr)
+	for k in 9:
+		var sx := -10.0 + k * 7.5
+		B(Vector3(2.0, 1.6, 1.6), Vector3(sx, 9.0 + sin(k * 1.3) * 1.2, LANE.x - 26.0), C_WOOD.darkened(0.1 * (k % 3)), false, gr)
+	# the church beyond the churchyard wall: nave, tower and spire; yews
+	B(Vector3(9.0, 8.0, 16.0), Vector3(WEST - 14.0, 4.0, -2.0), Color(0.66, 0.62, 0.56), false, gr)
+	_roof(16.0, 9.0, 4.0, Vector3(WEST - 14.0, 8.0, -2.0), C_SLATE, Basis(Vector3.UP, PI * 0.5), 0.3, gr)
+	B(Vector3(4.0, 14.0, 4.0), Vector3(WEST - 14.0, 7.0, 8.0), Color(0.64, 0.6, 0.55), false, gr)
+	g.cyl(2.6, 9.0, Vector3(WEST - 14.0, 18.5, 8.0), C_SLATE, 0.0, 6, gr)
+	for k in 5:
+		g.sphere(1.6, Vector3(WEST - 3.5, 2.2, -10.0 + k * 7.0), Color(0.16, 0.3, 0.18), Vector3(1, 1.6, 1), 7, 4, gr)
+	# roofs over the south houses (the next street), a tall tree or two
+	for i in 12:
+		var x := STREET_W + 1.0 + i * 6.0
+		var h := rng.randf_range(5.6, 7.2)
+		B(Vector3(5.8, h, 6.0), Vector3(x, h * 0.5, BACK_S + 9.0), WALLS[(i + 2) % 6].darkened(0.15), false, gr)
+		_roof(5.8, 6.0, 2.0, Vector3(x, h, BACK_S + 9.0), [C_TILE, C_SLATE][i % 2], Basis(), 0.25, gr)
+	for c in [Vector3(-12.0, 0, BACK_S + 4.0), Vector3(30.0, 0, BACK_S + 4.0), Vector3(-26.0, 0, BACK_S + 2.0)]:
+		g.cyl(0.3, 4.0, c + Vector3(0, 2.0, 0), TownKinds.C_TRUNK, -1.0, 6, gr)
+		g.sphere(3.0, c + Vector3(0, 6.0, 0), TownKinds.C_TREE[int(absf(c.x)) % 3], Vector3(1, 0.9, 1), 8, 4, gr)
+
+# ---------------------------------------------------------------- repeats (one MultiMesh each)
+func _repeats() -> void:
+	# cobbles in the lane: little raised stones, one MultiMesh
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.22, 0.03, 0.16)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var xfs: Array[Transform3D] = []
+	var cols: Array[Color] = []
+	var x := STREET_W + 0.2
+	while x < V0 - 0.2:
+		var z := LANE.x + 0.15
+		while z < LANE.y - 0.1:
+			if absf(z - (LANE.x + LANE.y) * 0.5) > 0.2 and rng.randf() < 0.55:
+				xfs.append(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.2, 0.2)), Vector3(x + rng.randf_range(-0.04, 0.04), 0.012, z)))
+				cols.append(C_COBBLE.lightened(rng.randf_range(-0.12, 0.12)))
+			z += 0.2
+		x += 0.26
+	mm.append(_multi(bm, xfs, cols, "lane_cobbles", 30.0))
+
+func _multi(mesh: Mesh, xfs: Array[Transform3D], cols: Array[Color], nm: String, vis := 0.0) -> MultiMeshInstance3D:
+	var m := MultiMesh.new()
+	m.transform_format = MultiMesh.TRANSFORM_3D
+	m.use_colors = true
+	m.mesh = mesh
+	m.instance_count = xfs.size()
+	for k in xfs.size():
+		m.set_instance_transform(k, xfs[k])
+		m.set_instance_color(k, cols[k])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = m
+	mi.name = "Home_" + nm
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.95
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if vis > 0.0:
+		mi.visibility_range_end = vis
+	add_child(mi)
+	return mi
+
+# ---------------------------------------------------------------- queries (home-local points)
+func hidden_local(p: Vector3) -> bool:
+	for k in hide_rects:
+		if (hide_rects[k] as Rect2).has_point(Vector2(p.x, p.z)):
+			return true
+	return false
+
+## Which spot a home-local point is in ("" if none).
+static func spot_at(p: Vector3) -> String:
+	for k in SPOTS:
+		if (SPOTS[k] as Rect2).has_point(Vector2(p.x, p.z)):
+			return k
+	return ""
+
+# ---------------------------------------------------------------- the kit in HOME (the street lane's reactions)
+## Every reaction HOME places, in WORLD coordinates (xf: home -> world): [{id, script, at, yaw, cfg, part}].
+## In each spot at least three things answer the dog (the book, part 5).
+func kit(xf: Transform3D) -> Array:
+	var out := []
+	var turn := xf.basis.get_euler().y
+	var add := func(id: String, sc: Script, local: Vector3, yaw: float, cfg: Array, part: String) -> void:
+		out.append({"id": "home_" + id, "script": sc, "at": xf * local, "yaw": yaw + turn, "cfg": cfg, "part": part})
+	var bin := func(id: String, local: Vector3, yaw: float, rnd: bool, part: String) -> void:
+		add.call(id, TownMischief.R_BIN, local, 0.0, [xf * (local + Vector3(0, 0.05, 0)), yaw + turn, rnd], part)
+	# C. the street: the puddle by the drain, pigeons on the road (they perch on the ridges), a bin on the corner
+	add.call("puddle", TownMischief.R_PUDDLE, Vector3(DRAIN.x - 1.4, ROAD_Y + 0.03, ROAD.y - 1.1), 0.0, [], "street")
+	var perch := [Vector3(17.8, 7.45, -6.25), Vector3(20.5, 7.45, -6.25), Vector3(27.0, 7.45, -6.25), Vector3(12.6, 7.4, 21.0), Vector3(44.0, 7.9, 18.8), Vector3(LAMP.x, 4.35, LAMP.z + 0.6)]
+	var pw := []
+	for p in perch:
+		pw.append(xf * p)
+	add.call("pigeons", TownMischief.R_PIGEONS, Vector3(21.0, ROAD_Y + 0.03, 7.4), 0.0, [pw, "pigeon"], "street")
+	bin.call("bin_corner", Vector3(STREET_W + 2.4, 0.0, PAVE_S.x + 0.5), 0.2, true, "street")
+	# the child's front: her ball (fetch, push it), the bin by her gate
+	add.call("ball", TownMischief.R_BALL, Vector3(6.2, 0.03, 15.6), 0.0, [], "child")
+	bin.call("bin_child", Vector3(CHILD.y - 0.6, 0.0, PAVE_S.y + 0.6), 0.0, false, "child")
+	# the gardener's front: his flower bed (the dog's own bone is buried in it)
+	add.call("bed", TownMischief.R_DIG, Vector3(-11.5, 0.0, 16.6), 0.0, [], "gardener")
+	# H. the back lane: the quiet house's washing line across it (the big sheet: the ghost), bins at the gates
+	add.call("line", TownMischief.R_LINE, Vector3(QUIET.x + 2.05, 0.0, -12.6), 0.0, [], "lane")
+	bin.call("bin_lane0", Vector3(POSTMAN.x + 3.2, 0.0, LANE.y - 0.5), 0.0, false, "lane")
+	bin.call("bin_lane1", Vector3(QUIET.x + 3.6, 0.0, LANE.y - 0.5), 0.0, false, "lane")
+	bin.call("bin_lane2", Vector3(-3.0, 0.0, LANE.y - 0.5), 0.0, true, "lane")
+	# the quiet house's front: two bins by its gate
+	bin.call("bin_quiet", Vector3(QUIET.x + 3.4, 0.0, PAVE_N.x - 0.5), 0.0, false, "quiet")
+	# the lock-up yard: a cat on its wall that runs along it, a bin knocked about
+	add.call("cat", TownMischief.R_CAT, Vector3(YARD.x, 1.92, -9.0), PI * 0.5, [], "lockup")
+	bin.call("bin_yard", Vector3(45.0, 0.0, 1.6), 0.4, true, "lockup")
+	# the small fronts: a bin at each
+	for k in 3:
+		bin.call("bin_small%d" % k, Vector3(SMALL.x + k * 6.0 + 3.1, 0.0, FRONT_S - 0.5), 0.0, k == 1, "small")
+	return out
+
+## Four people standing in the street (the budget's people), in WORLD coordinates. Roles only.
+func folk(xf: Transform3D) -> Array:
+	var turn := xf.basis.get_euler().y
+	var P := func(id: String, role: String, cols: Array, local: Vector3, yaw: float) -> Dictionary:
+		return {"id": "home_" + id, "role": role, "cols": cols, "at": xf * local, "yaw": yaw + turn, "route": []}
+	return [
+		P.call("postman", "postman", [Color(0.32, 0.42, 0.72), Color(0.22, 0.26, 0.42), Color(0.87, 0.68, 0.55), Color(0.25, 0.18, 0.12)], Vector3(POSTMAN.x + 2.2, 0.05, PAVE_N.x + 0.9), PI),
+		P.call("child", "child", [Color(0.95, 0.75, 0.3), Color(0.3, 0.35, 0.5), Color(0.6, 0.42, 0.32), Color(0.12, 0.1, 0.1)], Vector3(7.0, 0.05, 14.6), 0.4),
+		P.call("gardener", "feeder", [Color(0.4, 0.65, 0.45), Color(0.45, 0.35, 0.25), Color(0.95, 0.8, 0.68), Color(0.85, 0.85, 0.82)], Vector3(-9.0, 0.05, 14.2), 0.0),
+		P.call("baker", "shopkeeper", [Color(0.96, 0.95, 0.92), Color(0.3, 0.35, 0.5), Color(0.87, 0.68, 0.55), Color(0.75, 0.55, 0.3)], Vector3(BAKER.x + 9.0, 0.05, 12.9), 0.0),
+	]

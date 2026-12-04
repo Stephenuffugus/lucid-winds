@@ -5,6 +5,7 @@ extends Node
 ## (as a stick would), barking or pressing Grab. Run: node test/town-rules.mjs
 
 const SCENE := "res://town/town.tscn"
+var MAIN_SCENE := SCENE          # HOME's tests (game/town/home/test) set their own
 var s: Node                      # TownMain
 var only: Array = []
 var results: Array = []
@@ -23,7 +24,7 @@ func fresh() -> void:
 	if s:
 		s.queue_free()
 		await get_tree().process_frame
-	s = load(SCENE).instantiate()
+	s = load(MAIN_SCENE).instantiate()
 	add_child(s)
 	await wait(2)
 	s.stream.budget_us = 1 << 30
@@ -82,7 +83,7 @@ func stamp(id: String) -> bool:
 func _run() -> void:
 	var cases := ["kit", "same_seed", "bin", "crate", "line", "bed", "cat", "pigeons", "stall", "ball", "puddle", "gulls",
 		"stack", "hide", "forget", "one_book", "people_six", "seen_follow_caught", "no_lane", "pat", "treats",
-		"line_closed", "sec_closed", "two_max", "turnround", "same_seed_sections", "fine_life"]
+		"line_closed", "sec_closed", "two_max", "turnround", "same_seed_sections", "fine_life", "gap_cam"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
@@ -586,13 +587,18 @@ func case_sec_closed() -> void:
 ## Drive the dog through a funnel, frame by frame: never more than two sections,
 ## and both only while the dog is inside a funnel; the block she steps out into
 ## is whole.
-func dog_through(f: int, pace: String, turn := false) -> Dictionary:
+func dog_through(f: int, pace: String, turn := false, back := false) -> Dictionary:
 	var d: TownData = s.data
 	var tc := TownCross.new()
 	tc.host = s
 	tc.data = d
 	tc.stream = s.stream
 	var pts: PackedVector3Array = tc.crossing(f)
+	if back:
+		pts.reverse()
+	var mouths: Array = [d.funnels[f].pts[0], d.funnels[f].pts[3]]      # the holes, on the two faces
+	var cam_min := 99.0          # the camera's distance from its pivot (her shoulders) near either mouth
+	var cam_min_at := Vector3.ZERO
 	tc._set_path(pts)
 	var L: float = tc.path_s[tc.path_s.size() - 1]
 	var dir := 1.0
@@ -618,6 +624,13 @@ func dog_through(f: int, pace: String, turn := false) -> Dictionary:
 		s.drive_run = pace == "sprint"
 		await get_tree().physics_frame
 		frames += 1
+		var dp: Vector3 = s.dog.global_position
+		for m in mouths:
+			if Vector2(dp.x - m.x, dp.z - m.z).length() < 2.5:
+				var cd: float = s.cam.global_position.distance_to(s.cam.pivot)
+				if cd < cam_min:
+					cam_min = cd
+					cam_min_at = dp - (m as Vector3)
 		var al: Array = s.stream.sec_alive()
 		var nsec := (1 if al[0] > 0 else 0) + (1 if al[1] > 0 else 0)
 		most = maxi(most, nsec)
@@ -634,7 +647,7 @@ func dog_through(f: int, pace: String, turn := false) -> Dictionary:
 	s.stream.budget_us = 1 << 30
 	tc.free()
 	await settle()
-	return {"most_sections": most, "two_outside_frames": two_out, "exits": exits, "frames": frames,
+	return {"most_sections": most, "two_outside_frames": two_out, "exits": exits, "frames": frames, "cam_min": snappedf(cam_min, 0.01), "cam_min_at": [snappedf(cam_min_at.x, 0.1), snappedf(cam_min_at.z, 0.1)],
 		"end_side": d.section_at(s.dog.global_position), "other_after": sec_nodes(1 - d.section_at(s.dog.global_position))}
 
 func case_two_max() -> void:
@@ -647,6 +660,15 @@ func case_two_max() -> void:
 			good = good and e.here_whole == 1
 		good = good and r.other_after.blocks == 0 and r.other_after.nodes == 0
 	ok("two_max", good, {"arch": a, "gap": b})
+
+## THE GAP'S CAMERA (night of 4 Dec, the director's picture 7): squeezing out under the boards the camera
+## ended inside the dog (its 0.7 m floor). Through the gap both ways at a trot, within 2.5 m of either
+## mouth, the camera never comes closer to her shoulders than 1.5 m (the explore boom is 2.0).
+func case_gap_cam() -> void:
+	var a: Dictionary = await dog_through(1, "trot")
+	var b: Dictionary = await dog_through(1, "trot", false, true)
+	ok("gap_cam", a.cam_min >= 1.5 and b.cam_min >= 1.5 and a.end_side == 1 and b.end_side == 0,
+		{"south": {"cam_min": a.cam_min, "at": a.cam_min_at, "end": a.end_side}, "north": {"cam_min": b.cam_min, "at": b.cam_min_at, "end": b.end_side}})
 
 ## A dog that turns round in the middle of the arch goes back out into the north
 ## section, which is there and whole; the south one is let go again.
