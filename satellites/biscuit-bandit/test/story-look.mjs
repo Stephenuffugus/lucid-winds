@@ -31,9 +31,9 @@ const VIEWS = {
   // on the box under the window, nose over her plate
   plate: { steps: [{ lady: 'fuss' }, { dog: [1.08, 0.52, -6.3], yaw: PI * 0.5, cam_hold: 0 }], wait: 8 },
   // away down the passage with her lunch; through the window she is back at an empty plate
-  away: { steps: [{ give: 'lunch', dog: [3.3, 0.02, -6.9], yaw: -PI * 0.5 - 0.5, cam_off: PI - 0.15, cam_hold: 0 }, { lady: 'empty' }], wait: 6 },
+  away: { steps: [{ lady: 'empty' }, { give: 'lunch', dog: [0.45, 0.02, -1.1], yaw: 0.12, cam_off: 0.0, cam_hold: 0 }], wait: 6 },
   // the worst angle on purpose: in her room, the camera squeezed into the corner by the range
-  worst: { steps: [{ lady: 'table' }, { dog: [-1.3, 0.02, -8.2], yaw: -PI * 0.75, cam_off: 0.0, cam_hold: 0 }], wait: 8 },
+  worst: { steps: [{ lady: 'fuss' }, { dog: [3.2, 0.02, -6.3], yaw: PI * 0.5, cam_off: 0.0, cam_hold: 0 }], wait: 8 },
   // the map's east end past the planters
   edge: { steps: [{ dog: [12.0, 0.02, 4.0], yaw: -PI * 0.5, cam_hold: 0 }], wait: 8 },
   // the dog's own yard, looking back at the cottage and the cat's wall (budget view)

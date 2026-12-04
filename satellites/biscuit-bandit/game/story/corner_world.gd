@@ -606,7 +606,17 @@ func _far() -> void:
 	g.cyl(2.0, 7.0, Vector3(-26.0, 15.5, -26.0), C_SLATE, 0.0, 6)
 	for i in 6:
 		var a := i / 6.0 * TAU + 0.4
-		g.sphere(22.0, Vector3(cos(a) * 90.0, -12.0, sin(a) * 90.0), Color(0.42, 0.55, 0.4).lerp(C_FAR, 0.35), Vector3(1.6, 1.0, 1.0), 10, 4)
+		g.sphere(22.0, Vector3(cos(a) * 95.0, -15.0, sin(a) * 95.0), Color(0.36, 0.52, 0.32).lerp(C_FAR, 0.12), Vector3(1.6, 1.0, 1.0), 10, 4)
+	# the road's far ends: it bends away behind a house whose side closes the view, as in the town
+	for side in [-1.0, 1.0]:
+		var ex: float = 33.0 * side + (2.0 if side > 0 else 0.0)
+		g.box(Vector3(5.0, 6.5, 16.0), Vector3(ex, 3.25, 7.0), Color(0.8, 0.66, 0.52))
+		g.roof(16.0, 5.0, 2.0, Vector3(ex, 6.5, 7.0), C_TILE, Basis(Vector3.UP, PI * 0.5), 0.3)
+		for k in 3:
+			var wz := 2.0 + k * 5.0
+			g.box(Vector3(0.06, 1.2, 1.0), Vector3(ex - 2.52 * side, 1.6, wz), C_GLASS, false)
+			g.box(Vector3(0.06, 1.2, 1.0), Vector3(ex - 2.52 * side, 4.2, wz), C_GLASS, false)
+		g.box(Vector3(0.06, 2.0, 0.9), Vector3(ex - 2.52 * side, 1.0, 9.5), C_RED if side > 0 else C_BLUE, false)
 	g.default_group = ""
 
 # ---------------------------------------------------------------- the parts that move
