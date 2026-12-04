@@ -6,7 +6,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SAT="$(dirname "$HERE")"
-SCR="${BISCUIT_SCRATCH:-/tmp/biscuit-scratch}"
+SCR="${BB_SCRATCH:-${BISCUIT_SCRATCH:-/tmp/biscuit-scratch}}"
 case "$SCR" in /tmp/*) ;; *) echo "build-web: scratch must be under /tmp" >&2; exit 2;; esac
 GODOT="${GODOT:-/tmp/godot/bin/Godot_v4.7.2-stable_linux.x86_64}"
 [ -x "$GODOT" ] || "$HERE/get-godot.sh"
@@ -16,6 +16,8 @@ mkdir -p "$PROJ" "$OUT"
 
 # 1. Scratch copy of the project (keeps the import cache .godot/ there, not in git).
 rsync -a --delete --exclude '.godot/' "$SAT/game/" "$PROJ/"
+# A side lane builds its own start scene into its own scratch copy (the repo's main scene is never changed).
+if [ -n "${BB_SCENE:-}" ]; then sed -i "s|^run/main_scene=.*|run/main_scene=\"$BB_SCENE\"|" "$PROJ/project.godot"; fi
 
 # 2. Import, then export. --headless: no display, no GPU.
 t0=$(date +%s.%N)

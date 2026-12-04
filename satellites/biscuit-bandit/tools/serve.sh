@@ -2,7 +2,7 @@
 # Serve the web export on port 8955. start | stop | status. Pid kept in scratch.
 # Start it OUTSIDE the browser lock (a server started inside a flock keeps the lock).
 set -u
-SCR="${BISCUIT_SCRATCH:-/tmp/biscuit-scratch}"
+SCR="${BB_SCRATCH:-${BISCUIT_SCRATCH:-/tmp/biscuit-scratch}}"
 PORT="${BB_PORT:-8955}"
 PID="$SCR/serve.pid"
 case "${1:-start}" in
