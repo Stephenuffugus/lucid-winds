@@ -1,10 +1,13 @@
 # NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts)
 
-**State, 4 Dec 2026 afternoon (in progress, kept true after every step):** the street's nine
-reactions are a KIT (`StreetReactor.place(at, yaw, seed)`, one shared host `MischiefHost` for the
-paw prints and the book); every block kind places its own mischief by its seed
-(`game/town/town_mischief.gd`); kind people, six at most; the town in colour. Town rules 20/20
-(`node test/town-rules.mjs`), street rules 15/15. Counters and pictures: see "Afternoon" below.
+**State, 4 Dec 2026 15:30 UTC (afternoon, final unless a later block says so):** the street's nine
+reactions are a KIT (`StreetReactor.place(at, yaw, seed)`, one shared host `MischiefHost` for the paw
+prints and the book); every block kind places its own mischief by its seed
+(`game/town/town_mischief.gd`, 3.6 reactions a block on average); kind people, six at most; the town
+in colour; the book counts per part of town; a fish and loaves to carry. Town rules 21/21
+(`node test/town-rules.mjs`, also 21/21 with the dog lane's 135d57c0a scripts overlaid), street
+rules 15/15. Final counters (aff2e98e9): worst 124 draw calls, 57,268 triangles; median 96 / 42,810.
+Sheet: `/home/codespace/lw-drafts/drops-dec04/biscuit/sheets/town-alive.png`. Details: "Afternoon" below.
 
 **State, 4 Dec 2026 10:27 UTC (final):** parts 1 to 5 built and committed (the town is data; only
 what is near is real; measured along a corner-to-corner run; landmark, bending streets, kinds,
@@ -74,7 +77,7 @@ The book has 17 stamps in the town (the street's 12 + stall, gulls, crates, fish
 | morning 09:17 (bins only) | 113 | 57,272 | 98 / 41,148 | |
 | mischief, no people or colour (163de7bed) | 117 (at 58 m) | 51,112 (at 146 m) | 96 / 37,596 | |
 | with people, colour, treats (0fdb9e638) | 124 (at 64 m) | 56,884 (at 148 m, the town centre, 9 whole blocks) | 96 / 42,426 | 22, 32 |
-FINAL_ROW
+| **final (aff2e98e9: + tower doors and windows, open river rail, eye cue)** | **124 (at 64 m)** | **57,268 (at 148 m)** | **96 / 42,810** | 22, 32 |
 Nothing over 150 calls or 60,000 triangles anywhere on the run. What was traded to stay inside:
 reactions are not drawn past 32 m and people past 40 m (past 14 m a person is one mesh); each flock
 and the crate stack is one or two MultiMeshes; no reaction casts a new shadow; the morning's bins were
@@ -85,7 +88,8 @@ All nine whole blocks keep their mischief (cutting the whole ring to five was no
 triangles to spare this morning, so with people and bunting it is very likely over.
 
 ### Pictures (afternoon, opened; sheet `sheets/town-alive.png`)
-Shot on 0fdb9e638 (market, back lane and river reshot on the final build, see the sheet's labels).
+Shot on 0fdb9e638; market, back lane and river reshot on the final build aff2e98e9 (the sheet says
+which). The other five differ from the final build only by the tower's windows and the river's blue.
 What is wrong in them:
 1. Second one: the pavement is still pale where the sun hits it (darkened twice); the washing line is
    thin from 5 m; the dog is small on screen (the camera is the dog lane's).
