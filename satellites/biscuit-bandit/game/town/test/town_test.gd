@@ -328,7 +328,15 @@ func case_forget() -> void:
 	for k in s.reactors:
 		if (k as String).begins_with("pa_%d_%d_" % [bi.x, bi.y]):
 			others_gone = false
-	ok("forget", had and gone and others_gone and still, {"had": had, "gone": gone, "kept_in_mouth": still, "reactors_now": s.reactors.size()})
+	# dropped far from its forgotten block, then left behind: it is cleared away
+	s.dog.act()
+	await wait(20)
+	var dropped: bool = s.dog.carrying == null
+	await put(s.dog.global_position + Vector3(0, 0, 50.0 if s.dog.global_position.z < 0 else -50.0))
+	await wait(130)
+	var cleared: bool = not is_instance_valid(b) or not s.carries.has(b)
+	ok("forget", had and gone and others_gone and still and dropped and cleared, {"had": had, "gone": gone, "kept_in_mouth": still,
+		"dropped": dropped, "stray_cleared": cleared, "reactors_now": s.reactors.size()})
 
 func case_one_book() -> void:
 	# two kinds of mischief in two different blocks land in the same book and the same meter
@@ -356,7 +364,7 @@ func case_people_six() -> void:
 	for j in s.data.n:
 		for i in s.data.n:
 			await put(s.data.centre(i, j) + Vector3(0, 0, 0.5))
-			await wait(35)
+			await wait(100)
 			most = maxi(most, s.people.size())
 			for pe in s.people:
 				roles[pe.role] = true
@@ -367,12 +375,12 @@ func case_people_six() -> void:
 ## orange is reached: "Tut tut", the orange goes back, the prints go out. Kind.
 func case_seen_follow_caught() -> void:
 	var r = await find("shops", "_crate")
-	await wait(35)
+	await wait(100)
 	var keeper := person("shopkeeper", r.at)
 	var out: Vector3 = r.frame.basis * Vector3(-1, 0, 0)
 	var side := Vector3(-out.z, 0, out.x)
 	await put(r.at + side * 1.4, -side)
-	await wait(35)
+	await wait(100)
 	keeper = person("shopkeeper", r.at)
 	await hold(-side, 70)
 	await wait(20)
@@ -412,7 +420,7 @@ func case_no_lane() -> void:
 				lane = Vector2i(i, j)
 	var c: Vector3 = s.data.centre(lane.x, lane.y)
 	await put(c + Vector3(-31.0, 0, 0.0), Vector3(1, 0, 0))
-	await wait(35)
+	await wait(100)
 	# a follower right behind the dog on the road
 	var pe: StreetPerson = s.people[0] if s.people.size() > 0 else null
 	if pe == null:
@@ -439,7 +447,7 @@ func case_no_lane() -> void:
 
 func case_pat() -> void:
 	var r = await find("homes", "_line")
-	await wait(35)
+	await wait(100)
 	var w := person("washer", r.at)
 	if w == null:
 		ok("pat", false, {"error": "no washer"})

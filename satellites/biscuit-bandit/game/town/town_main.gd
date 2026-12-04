@@ -229,8 +229,10 @@ func _physics_process(dt: float) -> void:
 	cam.portrait = get_viewport().get_visible_rect().size.y > get_viewport().get_visible_rect().size.x
 	mischief_tick(dt)
 	folk_t += 1
-	if folk_t % 30 == 1 or run_mode == "measure":
+	if folk_t % 15 == 1 or run_mode == "measure":
 		_people()
+	if folk_t % 120 == 7:
+		_strays()
 	_blob()
 
 func _process(dt: float) -> void:
@@ -278,7 +280,8 @@ func _show_parts() -> void:
 ## Every WHOLE block offers its people (TownMischief.people, from its seed): a
 ## shopkeeper at each greengrocer, someone hanging washing, a postman on his
 ## round, a child with the ball, a stallholder, a walker on the quay. The six
-## nearest the dog are built; one further away is let go (unless busy with the dog).
+## nearest the dog are built, one a call (every 15 frames); one further away is
+## let go (unless busy with the dog).
 func _people() -> void:
 	var want := []
 	var dp := dog.global_position
@@ -299,12 +302,23 @@ func _people() -> void:
 			keep[id] = null                # it finishes with the dog first
 			continue
 		_let_go(id)
+	# one new person a call (a person is 7 small meshes: 4 to 10 ms on this box), nearest first
 	for id in keep:
 		if folk.has(id) or keep[id] == null:
 			continue
 		if folk.size() >= PEOPLE_MAX:
 			break
 		_make_person(keep[id])
+		break
+
+## Something the dog carried out of a block that has since been forgotten, then
+## dropped: once she is 40 m away it goes (nobody would find it again anyway).
+func _strays() -> void:
+	for c in carries.duplicate():
+		if c.owner_id == "postman" or reactors.has(c.owner_id) or c.state == "carried":
+			continue
+		if c.pos().distance_to(dog.global_position) > 40.0:
+			remove_carry(c)
 
 func _make_person(sp: Dictionary) -> void:
 	var route := []
