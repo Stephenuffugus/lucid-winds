@@ -23,7 +23,7 @@ func _ready() -> void:
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
-		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on"]
+		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -76,6 +76,7 @@ func _ready() -> void:
 			"nose": r = await case_nose()
 			"wear": r = await case_wear()
 			"come_on": r = await case_come_on()
+			"shake_wave": r = await case_shake_wave()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -1904,3 +1905,48 @@ func case_come_on() -> Dictionary:
 	var ok: bool = plain and heard.size() == 1 and peak >= 0.9 and side > 0 and head_dot > body_dot + 0.6 and soft and ahead_plain
 	return {"pass": ok, "plain_bark_no_call": plain, "calls": heard.size(), "come_on": snappedf(peak, 0.01), "side": side,
 		"head_toward": snappedf(head_dot, 0.01), "body_toward": snappedf(body_dot, 0.01), "soft": soft, "ahead_plain": ahead_plain}
+
+## Brief 79, Shake: dog.shake_off(1.2) is the whole-body shake from nose to tail:
+## the contract's shake channel is 1 throughout, shake_wave runs 0 to 1, the
+## head shakes hardest first and the tail last (the frame of the head's fastest
+## roll comes at least 0.3 s before the tail's fastest swing), the legs brace
+## wide, her eyes squeeze; after it she is pleased (a happy face).
+func case_shake_wave() -> Dictionary:
+	var fl := _far_floor()
+	await place(Vector3(0, -49.98, 0), 0.0)
+	await frames(30)
+	g.dog.shake_off(1.2)
+	var head_peak := [0.0, -1]
+	var tail_peak := [0.0, -1]
+	var last_h := 0.0
+	var last_t := 0.0
+	var waves := []
+	var all_shake := true
+	var blink := 0.0
+	for i in 72:
+		await frames(1)
+		var c := chn()
+		if i < 66 and float(c.get("shake", 0.0)) < 1.0:
+			all_shake = false
+		waves.append(float(c.get("shake_wave", 0.0)))
+		blink = maxf(blink, float(c.get("blink", 0.0)))
+		var hr: float = g.dog.body.bone_pose("head").basis.get_euler().z
+		var tr: float = g.dog.body.bone_pose("tail3").basis.get_euler().y
+		if i > 0:
+			if absf(hr - last_h) > head_peak[0]:
+				head_peak = [absf(hr - last_h), i]
+			if absf(tr - last_t) > tail_peak[0]:
+				tail_peak = [absf(tr - last_t), i]
+		last_h = hr
+		last_t = tr
+	var rising := true
+	for k in range(1, waves.size()):
+		if waves[k] + 0.001 < waves[k - 1] and waves[k - 1] < 0.99:
+			rising = false
+	await frames(20)
+	var happy := float(chn().get("eye_happy", 0.0))
+	var pleased: bool = g.dog.mood.mood_name() == "pleased"
+	fl.queue_free()
+	var ok: bool = all_shake and rising and waves.max() > 0.95 and head_peak[1] >= 0 and tail_peak[1] - head_peak[1] >= 18 and blink > 0.6 and pleased and g.dog.shakes == 1
+	return {"pass": ok, "shake_all_along": all_shake, "wave_rises": rising, "wave_max": snappedf(waves.max(), 0.01), "head_fastest_frame": head_peak[1], "tail_fastest_frame": tail_peak[1],
+		"blink": snappedf(blink, 0.01), "after_pleased": pleased, "eye_happy_after": snappedf(happy, 0.01), "shakes": g.dog.shakes}

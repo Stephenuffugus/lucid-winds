@@ -84,10 +84,33 @@ func on_bark_answered() -> void:
 ## channel "dig" (head down, front paws scraping, the rear up). Added 4 Dec.
 var dig := 0.0
 
-## The whole-body shake as a real pose (after being caught, out of a puddle):
-## the shake channel for this many seconds.
-func shake_off(seconds := 0.8) -> void:
+## The whole-body shake (brief 79; after water, a puddle, a flower bed; the TOWN
+## lane calls it at the puddle): a wave that starts at her nose and rolls back
+## through her shoulders and hips to the end of her tail, legs braced wide, eyes
+## squeezed shut, ears flapping; then a happy face and a wag (pure joy). The
+## contract's shake channel is 1 the whole time (a body that only knows `shake`
+## shows its own shake); this body also reads shake_body (0..1, the weight) and
+## shake_wave (0 at her nose to 1 at her tail end: where the wave has got to).
+## State shakes. A worn thing slips off at a shake.
+var shake_body_t := 0.0
+var shake_body_len := 1.0
+var shake_body_w := 0.0
+var shakes := 0
+func shake_off(seconds := 1.2) -> void:
 	mood.shake_t = maxf(mood.shake_t, seconds)
+	if shake_body_t <= 0.0:
+		shakes += 1
+		sound.emit("shake")
+	shake_body_len = maxf(seconds, 0.4)
+	shake_body_t = shake_body_len
+
+func _shake_tick(dt: float) -> void:
+	if shake_body_t > 0.0:
+		shake_body_t = maxf(0.0, shake_body_t - dt)
+		if shake_body_t <= 0.0:
+			happy_t = maxf(happy_t, 2.0)
+			mood.set_mood("pleased", 1.0, 2.0)
+	shake_body_w = move_toward(shake_body_w, 1.0 if shake_body_t > 0.0 else 0.0, dt * 8.0)
 
 func still_time() -> float:
 	return mood.still_t
@@ -448,6 +471,7 @@ func _physics_process(dt: float) -> void:
 	_nose_tick(dt)
 	_wear_tick(dt)
 	_come_tick(dt)
+	_shake_tick(dt)
 	# the quiet walk: a part-way stick, on the ground, at a walk
 	sneaking = is_on_floor() and not sprinting and not auto_sprint and m > 0.05 and (m < QUIET_STICK or walk_input) and real <= WALK + 0.15
 	if mood.scrabble_t > 0.0 or mood.skid_t > 0.0:
@@ -566,6 +590,12 @@ func _feel(dt: float) -> void:
 		channels["eye_happy"] = maxf(float(channels.get("eye_happy", 0.0)), 0.3 * tug_w)
 		if tugging:
 			channels["look"] = tug_at
+	if shake_body_w > 0.0:
+		channels = channels.duplicate()
+		channels["shake"] = 1.0 if shake_body_t > 0.0 else float(channels.get("shake", 0.0))
+		channels["shake_body"] = shake_body_w
+		channels["shake_wave"] = clampf(1.0 - shake_body_t / shake_body_len, 0.0, 1.0)
+		channels["blink"] = maxf(float(channels.get("blink", 0.0)), 0.75 * shake_body_w)
 	if come_w > 0.0:
 		# come on: a look back over her shoulder, ears up, tail high and going
 		channels = channels.duplicate()
@@ -1531,7 +1561,7 @@ func snapshot() -> Dictionary:
 		"paws_up": snappedf(paws_w, 0.01), "paws_took": paws_took, "paws_count": paws_count,
 		"hello": snappedf(hello_w, 0.01), "bow": snappedf(bow_w, 0.01),
 		"give": snappedf(give_w, 0.01), "giving": giving(), "gives": gives,
-		"come_on": snappedf(come_w, 0.01), "calls": calls,
+		"come_on": snappedf(come_w, 0.01), "calls": calls, "shake_body": snappedf(shake_body_w, 0.01), "shakes": shakes,
 		"wearing": str(wearing.name) if wearing else "", "wear": snappedf(wear_w, 0.01), "peep": snappedf(peep_w, 0.01),
 		"nose": snappedf(nose_w, 0.01), "nosed": last_nosed, "noses": noses,
 		"tugging": tugging, "tug_force": snappedf(tug_force, 0.01), "tug_shakes": tug_shakes, "tumbles": tumbles, "tumble": snappedf(tumble_w, 0.01),

@@ -1089,6 +1089,8 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 			else:
 				hip_a = lerpf(hip_a, -0.3, dig)
 				knee_a = lerpf(knee_a, 0.35, dig)
+		# the whole-body shake: legs braced wide
+		hip_z += (-0.14 if i % 2 == 0 else 0.14) * clampf(_c("shake_body"), 0.0, 1.0)
 		# the zoomies' tuck: hind legs come forward under the body
 		if tuck > 0.0 and i >= 2:
 			hip_a -= 0.35 * tuck
@@ -1116,8 +1118,17 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	# with a big wag, the rump swings with the tail (the whole back end wags)
 	trot_w = clampf(1.0 - absf(speed - 3.3) / 1.8, 0.0, 1.0) * moving
 	var wig := sin(phase * TAU) * 0.11 * trot_w + wag_swing * 0.22 * wag * (1.0 - moving) * (1.0 - lie)
-	var ry := skid * 0.88 + swing + wig
-	var rz := roll * 1.35 + sin(t * TAU * 7.0) * 0.3 * shake + lean + skid * 0.28 + sin(phase * TAU) * 0.06 * trot_w
+	# the whole-body shake (shake_body, shake_wave): a bump of shaking that rolls
+	# from the nose (wave 0) to the tail's end (wave 1); here the shoulders and hips
+	var sb := clampf(_c("shake_body"), 0.0, 1.0)
+	var sw := clampf(_c("shake_wave"), 0.0, 1.0)
+	sk_head = sb * _bump(sw, 0.18, 0.3)
+	sk_shoulder = sb * _bump(sw, 0.4, 0.3)
+	sk_hip = sb * _bump(sw, 0.62, 0.3)
+	sk_tail = sb * _bump(sw, 0.85, 0.3)
+	var shake_old := shake * (1.0 - sb)
+	var ry := skid * 0.88 + swing + wig + sin(t * TAU * 7.5 - 1.6) * 0.32 * sk_hip
+	var rz := roll * 1.35 + sin(t * TAU * 7.0) * 0.3 * shake_old + sin(t * TAU * 7.5 - 0.8) * 0.42 * sk_shoulder + lean + skid * 0.28 + sin(phase * TAU) * 0.06 * trot_w
 	var root_pos := Vector3(0.26 * sin(ry), bob + bark_k * 0.018 - sit_e * 0.075 - guilty_w * 0.06 - squash * 0.04 - lie * 0.2 + breathe + roll * 0.04, 0)
 	root_pos.x += roll * 0.32
 	# digging: nose down, the rear up
@@ -1248,7 +1259,7 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	# under the platter the head tips back
 	var hx := bark_k * 0.28 - guilty_w * 0.32 + heavy * 0.34 - sit_e * 0.3 + head_extra.x + look_p - lie * 0.25
 	var hy := head_extra.y + look_y + sin(t * 0.7) * 0.05 * (1.0 - moving) * (0.0 if lp is Vector3 else 1.0) - wig
-	var hz := head_extra.z + tilt + sin(t * TAU * 7.0 + 0.9) * 0.6 * shake
+	var hz := head_extra.z + tilt + sin(t * TAU * 7.0 + 0.9) * 0.6 * shake_old + sin(t * TAU * 7.5 + 0.9) * 0.75 * sk_head
 	hx -= dig * 0.6
 	hx -= 0.32 * sneak
 	if scratch > 0.0:
@@ -1378,7 +1389,7 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool, run :=
 		# lying down, the tail wraps round beside the body
 		yy += 0.32 * _c("lie")
 		# the shake runs on down the tail, a beat behind the body
-		yy += sin(t * TAU * 7.0 - 1.2 - i * 0.5) * 0.5 * _c("shake")
+		yy += sin(t * TAU * 7.0 - 1.2 - i * 0.5) * 0.5 * _c("shake") * (1.0 - clampf(_c("shake_body"), 0.0, 1.0)) + sin(t * TAU * 7.5 - 2.4 - i * 0.5) * 0.7 * sk_tail
 		# a scruffy tail is a little floppy at the tip
 		if i >= 3:
 			xx += 0.05 * (1.0 - stiff)
@@ -1403,10 +1414,19 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool, run :=
 
 const EAR_OUT := 0.42           # the ears flare out from the head at rest (seen past its outline from behind)
 const EAR_FOLD := -0.32         # and fold down at their middle, so the tips hang
+var sk_head := 0.0              # the whole-body shake's weight at the head, shoulders, hips, tail
+var sk_shoulder := 0.0
+var sk_hip := 0.0
+var sk_tail := 0.0
 var tug_a := 0.0                # the tug's forward pitch of the body (front low, rump up)
 var sprint_w := 0.0             # how much of a full sprint this is (the ears lie back)
 var trot_w := 0.0               # how much of a trot this is (0 at a stand or a sprint), for the bounces
 var tag_s := [Vector2.ZERO, Vector2.ZERO]   # the tag's swing [angle (x fore/aft, y sideways), velocity]
+
+## A soft bump: 1 at c, 0 at c +- w.
+static func _bump(x: float, c: float, w: float) -> float:
+	var k := clampf(1.0 - absf(x - c) / w, 0.0, 1.0)
+	return k * k * (3.0 - 2.0 * k)
 
 func _animate_ears(dt: float, moving: float, bark_k: float, shake: float, stream := 0.0) -> void:
 	# the head's acceleration, in the body's frame: the ears lag behind it
