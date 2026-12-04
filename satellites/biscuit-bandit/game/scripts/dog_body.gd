@@ -855,9 +855,9 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	# the bottom wiggles: at a trot the back end sways with the stride; standing
 	# with a big wag, the rump swings with the tail (the whole back end wags)
 	trot_w = clampf(1.0 - absf(speed - 3.3) / 1.8, 0.0, 1.0) * moving
-	var wig := sin(phase * TAU) * 0.085 * trot_w + wag_swing * 0.22 * wag * (1.0 - moving) * (1.0 - lie)
+	var wig := sin(phase * TAU) * 0.11 * trot_w + wag_swing * 0.22 * wag * (1.0 - moving) * (1.0 - lie)
 	var ry := skid * 0.88 + swing + wig
-	var rz := roll * 1.35 + sin(t * TAU * 7.0) * 0.3 * shake + lean + skid * 0.28 + sin(phase * TAU) * 0.05 * trot_w
+	var rz := roll * 1.35 + sin(t * TAU * 7.0) * 0.3 * shake + lean + skid * 0.28 + sin(phase * TAU) * 0.06 * trot_w
 	var root_pos := Vector3(0.26 * sin(ry), bob + bark_k * 0.018 - sit_e * 0.075 - guilty_w * 0.06 - squash * 0.04 - lie * 0.2 + breathe + roll * 0.04, 0)
 	root_pos.x += roll * 0.32
 	# digging: nose down, the rear up
