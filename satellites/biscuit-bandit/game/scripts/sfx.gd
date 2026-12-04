@@ -37,11 +37,13 @@ func _hook() -> void:
 		dog_sound.name = "DogSound"
 		dog_sound.setup(engine, d)
 		add_child(dog_sound)
+		engine.prefer(["paw_" + dog_sound.ground_under(), "jingle", "bark", "bark_soft", "hop", "thud", "pant", "yip", "huff", "whine", "scrabble"])
 	if cast == null and (host.get("cat") != null or host.get("lady") != null) and host.get("story_events") != null:
 		cast = CastScript.new()
 		cast.name = "CastSound"
 		cast.setup(engine, host)
 		add_child(cast)
+		engine.prefer(["paw_pavement", "paw_grass", "miaow", "cat_call", "hiss", "purr", "laugh", "tut", "oh", "hm", "hey", "ooh"])
 	if air == null:
 		air = AirScript.new()
 		air.name = "Air"

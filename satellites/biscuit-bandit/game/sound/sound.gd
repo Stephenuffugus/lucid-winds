@@ -83,10 +83,10 @@ const R := {
 	"warble": ["air", 2, -5.0, 16000, false, 0.05, "air", "bird: warble"],
 	"trill": ["air", 2, -5.0, 16000, false, 0.05, "air", "bird: trill"],
 	"coo": ["air", 2, -6.0, 16000, false, 0.04, "air", "pigeon coo"],
-	"breeze": ["air", 2, -7.0, 11025, false, 0.06, "air", "breeze in leaves"],
-	"bees": ["air", 2, -8.0, 16000, false, 0.05, "air", "bees"],
+	"breeze": ["air", 2, -7.0, 8000, true, 0.06, "air", "breeze in leaves"],
+	"bees": ["air", 2, -8.0, 16000, true, 0.05, "air", "bees"],
 	"clock": ["air", 1, -8.0, 16000, true, 0.0, "air", "her clock"],
-	"train": ["air", 1, -9.0, 11025, false, 0.03, "air", "far train"],
+	"train": ["air", 1, -9.0, 8000, true, 0.03, "air", "far train"],
 	"pick": ["cues", 1, -2.0, 16000, false, 0.01, "cues", "picked up"],
 	"drop": ["cues", 1, -3.0, 16000, false, 0.01, "cues", "put down"],
 	"deliver": ["cues", 1, 0.0, 16000, false, 0.0, "cues", "brought home"],
@@ -103,6 +103,7 @@ const ALIAS := {"tip": "bin_lid", "pop": "pegs", "flap": "pigeons", "land": "thu
 
 static var cache := {}            # name -> Array of AudioStreamWAV (its variants)
 static var bake_us := {}          # name -> microseconds its baking took (all variants)
+static var bake_max_us := 0       # the longest single variant's baking (the worst stall it can cause)
 static var armed := false         # true after the first touch, key or click
 static var muted := false         # the page's mute, a hidden page or ?mute=1
 static var master_db := 0.0
@@ -113,7 +114,7 @@ var queue: Array = []
 var p3: Array = []
 var p2: Array = []
 var slots: Array = []             # playing voices: {p, three, base, t0, len, follow, name}
-var stats := {"played": 0, "dropped": 0, "stolen": 0, "held": 0, "max_voices": 0, "baked_now": 0}
+var stats := {"played": 0, "dropped": 0, "stolen": 0, "held": 0, "max_voices": 0, "baked_now": 0, "not_ready": 0}
 var last_v := {}
 var rng := RandomNumberGenerator.new()
 var _poll := 0.0
@@ -138,7 +139,7 @@ func _ready() -> void:
 		add_child(b)
 		p2.append(b)
 	for nm in R:
-		if not cache.has(nm):
+		if not cache.has(nm) or (cache[nm] as Array).size() < int(R[nm][1]):
 			queue.append(nm)
 	if _web:
 		_check_page()
@@ -159,9 +160,9 @@ func _tick(dt: float) -> void:
 	if not queue.is_empty():
 		var t0 := Time.get_ticks_usec()
 		while not queue.is_empty() and Time.get_ticks_usec() - t0 < BUDGET_MS * 1000.0:
-			var nm: String = queue.pop_front()
-			if not cache.has(nm):
-				bake(nm)
+			var nm: String = queue[0]
+			if bake_one(nm):
+				queue.pop_front()
 	# voices that follow a thing; forget the finished ones
 	var i := slots.size() - 1
 	while i >= 0:
@@ -221,8 +222,13 @@ func _play(nm: String, vol_db: float, at, pitch: float) -> Node:
 		stats["held"] += 1
 		return null
 	var meta: Array = R[nm]
-	if not cache.has(nm):
-		bake(nm)
+	if not cache.has(nm) or (cache[nm] as Array).is_empty():
+		if meta[0] == "air":
+			# the air is never worth a stall: it waits for the baker
+			prefer([nm])
+			stats["not_ready"] += 1
+			return null
+		bake_one(nm)
 		stats["baked_now"] += 1
 	var vars: Array = cache[nm]
 	var k := 0
@@ -320,19 +326,40 @@ func _cam_dist(p: Vector3) -> float:
 static func _att(d: float) -> float:
 	return -20.0 * log(maxf(d, UNIT) / UNIT) / log(10.0)
 
+## Move these to the front of the baker's queue (the place's own sounds first).
+func prefer(names: Array) -> void:
+	var front := []
+	for nm in names:
+		nm = ALIAS.get(nm, nm)
+		if R.has(nm) and (not cache.has(nm) or (cache[nm] as Array).size() < int(R[nm][1])):
+			queue.erase(nm)
+			front.append(nm)
+	queue = front + queue
+
 # ---------------------------------------------------------------- baking
+## Make the next variant of a sound not yet made. True when all its variants are made.
+static func bake_one(nm: String) -> bool:
+	if not R.has(nm):
+		return true
+	var meta: Array = R[nm]
+	if not cache.has(nm):
+		cache[nm] = []
+	var have: Array = cache[nm]
+	if have.size() >= int(meta[1]):
+		return true
+	var t0 := Time.get_ticks_usec()
+	var v := have.size() + 1
+	var x := raw(nm, v)
+	have.append(to_wav(finish(x, int(meta[3]), float(CLASS_DB[meta[0]]), bool(meta[4]), "%s_%d" % [nm, v]), int(meta[3]), bool(meta[4])))
+	var us := Time.get_ticks_usec() - t0
+	bake_us[nm] = bake_us.get(nm, 0) + us
+	bake_max_us = maxi(bake_max_us, us)
+	return have.size() >= int(meta[1])
+
 ## Make a sound's every variant now (and keep them for every place).
 static func bake(nm: String) -> void:
-	if cache.has(nm) or not R.has(nm):
-		return
-	var t0 := Time.get_ticks_usec()
-	var meta: Array = R[nm]
-	var out := []
-	for v in int(meta[1]):
-		var x := raw(nm, v + 1)
-		out.append(to_wav(finish(x, int(meta[3]), float(CLASS_DB[meta[0]]), bool(meta[4]), "%s_%d" % [nm, v + 1]), int(meta[3]), bool(meta[4])))
-	cache[nm] = out
-	bake_us[nm] = Time.get_ticks_usec() - t0
+	while not bake_one(nm):
+		pass
 
 static func bake_all() -> void:
 	for nm in R:

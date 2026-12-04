@@ -613,32 +613,44 @@ static func bird(kind: String, v: int) -> PackedFloat32Array:
 			add(b, tr)
 	return filt(b, "lp", 5000.0, 0.6)
 
-## A gust in the leaves: a swell of filtered air with leaves ticking in it.
-static func breeze(v: int, rate := 11025) -> PackedFloat32Array:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4500 + v
-	var d := 2.6 + v * 0.3
-	var nz := noise(d, [[0.0, 0.0], [d * 0.4, 1.0], [d * 0.6, 0.85], [d, 0.0]], rng.randi(), rate)
-	var out := filt(nz, "bp", [[0.0, 650.0], [d * 0.45, 1300.0], [d, 750.0]], 0.6, rate)
-	var leaves := buf(d, rate)
-	var n := leaves.size()
-	for k in int(d * 70):
-		var i := rng.randi_range(0, n - 30)
-		var env := sin(PI * float(i) / n)
-		if rng.randf() < env:
-			for q in 12:
-				leaves[i + q] += rng.randf_range(-1.0, 1.0) * (1.0 - q / 12.0) * 0.6 * env
-	add(out, filt(leaves, "bp", 2400.0, 0.9, rate), 0.6)
+## Make a seamless loop of n samples from x (n + m long): the last m samples are
+## faded into the first m, so the sample after the end is the one at the start.
+static func loopify(x: PackedFloat32Array, n: int) -> PackedFloat32Array:
+	var m := x.size() - n
+	var out := x.slice(0, n)
+	for i in m:
+		var k := float(i) / m
+		out[i] = x[i] * k + x[n + i] * (1.0 - k)
 	return out
 
-## A bee going by: a soft buzz that swells and fades, its pitch wandering.
+## Air in the leaves: a short seamless loop of soft rustle. The air node plays it
+## as a gust, swelling and fading and sliding in pitch, so it never comes round the same.
+static func breeze(v: int, rate := 8000) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4500 + v
+	var d := 1.6 + v * 0.2
+	var ext := d + 0.25
+	var nz := noise(ext, 1.0, rng.randi(), rate)
+	var out := filt(nz, "bp", 1050.0 + v * 120.0, 0.6, rate)
+	var leaves := buf(ext, rate)
+	var n := leaves.size()
+	for k in int(ext * 60):
+		var i := rng.randi_range(0, n - 30)
+		for q in 10:
+			leaves[i + q] += rng.randf_range(-1.0, 1.0) * (1.0 - q / 10.0) * 0.6
+	add(out, filt(leaves, "bp", 2300.0, 0.9, rate), 0.5)
+	return loopify(out, int(d * rate))
+
+## A bee: a short seamless buzz (a whole number of cycles), shaped as it plays.
 static func bees(v: int) -> PackedFloat32Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4600 + v
-	var d := 2.0
+	var d := 0.6
 	var f0: float = [205.0, 230.0, 255.0][v % 3]
-	var src := voice(d, [[0.0, f0], [0.7, f0 * 1.04], [1.3, f0 * 0.97], [d, f0 * 1.02]], [[0.0, 0.0], [0.6, 1.0], [1.4, 0.9], [d, 0.0]], 12, 0.82, 0.05, rng.randi(), 0.012, 9.0)
-	return vowel(src, [[900.0, 1.5, 1.0], [2000.0, 2.0, 0.45]])
+	f0 = round(f0 * d) / d
+	var ext := d + 0.15
+	var src := voice(ext, f0, 1.0, 8, 0.8, 0.04, rng.randi())
+	return loopify(vowel(src, [[900.0, 1.5, 1.0], [2000.0, 2.0, 0.45]]), int(d * RATE))
 
 ## Her clock: tick, tock, one a second (a clock is the one loop that should come round).
 static func clock() -> PackedFloat32Array:
@@ -647,23 +659,20 @@ static func clock() -> PackedFloat32Array:
 	ping(b, 1.02, [[1950.0, 0.005, 0.6], [1100.0, 0.008, 0.4], [620.0, 0.012, 0.15]])
 	return b
 
-## A far train on the viaduct: a long low roll and the wheels' clack, coming and going.
-static func train(v: int, rate := 11025) -> PackedFloat32Array:
+## A far train on the viaduct: a short seamless loop of the low roll and two of
+## the wheels' clacks; the air node plays it for seconds, coming and going.
+static func train(v: int, rate := 8000) -> PackedFloat32Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4700 + v
-	var d := 7.0
-	var env := [[0.0, 0.0], [2.5, 1.0], [4.5, 1.0], [d, 0.0]]
-	var nz := noise(d, env, rng.randi(), rate)
-	var out := filt(nz, "lp", 380.0, 0.7, rate)
-	add(out, filt(nz, "bp", 560.0, 0.8, rate), 0.6)
-	var e := ctl(env, out.size(), rate)
-	var t := 0.2
-	while t < d - 0.3:
-		var a := e[int(t * rate) >> 5]
-		ping(out, t, [[430.0, 0.025, 0.5 * a], [900.0, 0.01, 0.25 * a]], rate)
-		ping(out, t + 0.12, [[410.0, 0.025, 0.45 * a], [870.0, 0.01, 0.2 * a]], rate)
-		t += 0.74
-	return out
+	var d := 1.48
+	var ext := d + 0.2
+	var nz := noise(ext, 1.0, rng.randi(), rate)
+	var out := filt(nz, "lp", 420.0, 0.7, rate)
+	add(out, filt(nz, "bp", 620.0, 0.8, rate), 1.1)
+	for t in [0.2, 0.94]:
+		ping(out, t, [[430.0, 0.025, 0.5], [900.0, 0.01, 0.25]], rate)
+		ping(out, t + 0.12, [[410.0, 0.025, 0.45], [870.0, 0.01, 0.2]], rate)
+	return loopify(out, int(d * rate))
 
 # ---------------------------------------------------------------- cues (rewards, picks)
 static func marimba(into: PackedFloat32Array, t0: float, f: float, amp := 1.0) -> void:

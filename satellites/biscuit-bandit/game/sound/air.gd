@@ -24,6 +24,7 @@ var clock_p: Node = null
 var timers := {"bird": 2.0, "breeze": 3.0, "bees": 4.0, "coo": 8.0, "train": 40.0}
 var counts := {"bird": 0, "answer": 0, "breeze": 0, "bees": 0, "coo": 0, "train": 0, "clock": 0}
 var _answers: Array = []          # [time left, bird index]
+var shaped: Array = []            # loops played as a swell: {p, t, dur, db, p0, p1, wob}
 
 func setup(e: Node, h: Node) -> void:
 	eng = e
@@ -120,17 +121,31 @@ func _tick(dt: float) -> void:
 			counts["answer"] += 1
 			_answers.remove_at(a)
 		a -= 1
+	# the swells: each loop's loudness and pitch moved along its own curve, then stopped
+	var si := shaped.size() - 1
+	while si >= 0:
+		var sh: Dictionary = shaped[si]
+		sh["t"] += dt
+		var p = sh["p"]
+		var k: float = sh["t"] / sh["dur"]
+		if k >= 1.0 or not is_instance_valid(p) or not p.playing:
+			if is_instance_valid(p):
+				p.stop()
+			shaped.remove_at(si)
+		else:
+			var env := pow(sin(PI * k), 1.5)
+			p.volume_db = sh["db"] + 20.0 * log(maxf(env, 0.001)) / log(10.0)
+			p.pitch_scale = lerpf(sh["p0"], sh["p1"], sin(PI * k)) * (1.0 + sh["wob"] * sin(sh["t"] * 9.0))
+		si -= 1
 	# a breeze in the leaves (flat: it is everywhere)
 	if timers["breeze"] <= 0.0 and kind != "room":
 		timers["breeze"] = rng.randf_range(5.0, 14.0)
-		eng.play("breeze", rng.randf_range(-4.0, 0.0), null, rng.randf_range(0.9, 1.1))
-		counts["breeze"] += 1
+		_swell("breeze", rng.randf_range(-4.0, 0.0), null, rng.randf_range(2.2, 3.6), rng.randf_range(0.85, 0.95), rng.randf_range(1.05, 1.2), 0.0)
 	# bees by the flowers
 	if timers["bees"] <= 0.0 and not flowers.is_empty():
 		timers["bees"] = rng.randf_range(6.0, 15.0)
 		var f: Vector3 = flowers[rng.randi_range(0, flowers.size() - 1)]
-		eng.play("bees", 0.0, f + Vector3(rng.randf_range(-0.6, 0.6), 0.3, rng.randf_range(-0.6, 0.6)))
-		counts["bees"] += 1
+		_swell("bees", 0.0, f + Vector3(rng.randf_range(-0.6, 0.6), 0.3, rng.randf_range(-0.6, 0.6)), rng.randf_range(1.6, 2.8), 0.97, rng.randf_range(1.0, 1.06), 0.035)
 	# pigeons on the roofs of the street and the town
 	if timers["coo"] <= 0.0 and (kind == "street" or kind == "town"):
 		timers["coo"] = rng.randf_range(10.0, 25.0)
@@ -146,8 +161,15 @@ func _tick(dt: float) -> void:
 	# a far train on the viaduct, now and then (flat and quiet: it is far)
 	if timers["train"] <= 0.0 and (kind == "town" or kind == "corner" or kind == "street"):
 		timers["train"] = rng.randf_range(80.0, 170.0)
-		eng.play("train", 0.0)
-		counts["train"] += 1
+		_swell("train", 0.0, null, 7.0, 0.98, 1.0, 0.0)
+
+func _swell(nm: String, db: float, at, dur: float, p0: float, p1: float, wob: float) -> void:
+	var p = eng.play(nm, db - 60.0, at, p0)
+	if p == null:
+		return
+	counts[nm] += 1
+	var base: float = float(SoundEngine.R[nm][2]) + db
+	shaped.append({"p": p, "t": 0.0, "dur": dur, "db": base, "p0": p0, "p1": p1, "wob": wob})
 
 func _sing(i: int, vol: float) -> void:
 	var b: Dictionary = birds[i]

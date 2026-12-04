@@ -43,6 +43,7 @@ func case_bake() -> void:
 	# the engine's own path, timed, from nothing
 	SoundEngine.cache.clear()
 	SoundEngine.bake_us.clear()
+	SoundEngine.bake_max_us = 0
 	var t0 := Time.get_ticks_usec()
 	SoundEngine.bake_all()
 	var total := Time.get_ticks_usec() - t0
@@ -59,7 +60,7 @@ func case_bake() -> void:
 	var dog_first := 0
 	for nm in ["paw_pavement", "paw_grass", "paw_wood", "paw_gravel", "jingle", "bark", "hop", "thud"]:
 		dog_first += SoundEngine.bake_us[nm]
-	emit({"case": "bake", "pass": true, "sounds": SoundEngine.R.size(), "total_ms": snappedf(total / 1000.0, 0.1), "dog_first_ms": snappedf(dog_first / 1000.0, 0.1), "at_load_ms": 0, "budget_ms_a_frame": SoundEngine.BUDGET_MS})
+	emit({"case": "bake", "pass": true, "sounds": SoundEngine.R.size(), "total_ms": snappedf(total / 1000.0, 0.1), "dog_first_ms": snappedf(dog_first / 1000.0, 0.1), "at_load_ms": 0, "budget_ms_a_frame": SoundEngine.BUDGET_MS, "worst_single_variant_ms": snappedf(SoundEngine.bake_max_us / 1000.0, 0.1)})
 
 ## Measure every variant's gain to its class once, and write it as data (gains.gd).
 func case_gains() -> void:

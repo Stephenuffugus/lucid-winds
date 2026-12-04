@@ -5,7 +5,7 @@ extends Control
 ## tag). Uses the same engine as the game (res://sound/sound.gd), flat.
 
 const SoundEngine := preload("res://sound/sound.gd")
-const GROUPS := [["dog", "The dog"], ["cat", "The cat"], ["people", "People"], ["things", "Things"], ["air", "The air"], ["cues", "Game sounds"]]
+const GROUPS := [["dog", "The dog"], ["cat", "The cat"], ["people", "People"], ["things", "Things"], ["air", "The air"], ["cues", "Game"]]
 const CREAM := Color(0.96, 0.91, 0.82)
 const GOLD := Color(0.93, 0.74, 0.32)
 const BROWN := Color(0.2, 0.14, 0.1, 0.92)
@@ -106,7 +106,7 @@ func _show(g: String) -> void:
 		c.queue_free()
 	grid.columns = 5 if g == "dog" else 4
 	if g == "dog":
-		var tb := _button("The dog trots across four grounds")
+		var tb := _button("Trot on four grounds")
 		tb.add_theme_color_override("font_color", GOLD)
 		tb.pressed.connect(trot_four)
 		grid.add_child(tb)

@@ -67,7 +67,7 @@ function analyse({ x, rate }, loop) {
   let best = 0;
   for (let i0 = 0; ; i0 += hop) { const i1 = Math.min(i0 + w, n); let s = 0; for (let i = i0; i < i1; i++) { const v = re[i] / N; s += v * v; } best = Math.max(best, s / w); if (i1 >= n) break; }
   return { len: +(n / rate).toFixed(3), peak: +pk.toFixed(3), clip, dc: +(sum / n).toFixed(5), start: +(s0 / pk).toFixed(3), end: +(s1 / pk).toFixed(3),
-    seam: loop ? +(Math.abs(x[0] - x[n - 1]) / pk).toFixed(3) : null, band: +(eBand / Math.max(eAll, 1e-12)).toFixed(3), loud: +(10 * Math.log10(Math.max(best, 1e-12))).toFixed(2) };
+    seam: loop ? +(Math.abs(x[0] - x[n - 1]) / Math.max(...Array.from({ length: n - 1 }, (_, i) => Math.abs(x[i + 1] - x[i])))).toFixed(3) : null, band: +(eBand / Math.max(eAll, 1e-12)).toFixed(3), loud: +(10 * Math.log10(Math.max(best, 1e-12))).toFixed(2) };
 }
 
 const table = [];
@@ -78,7 +78,7 @@ for (const s of sounds) {
     if (a.peak > 0.95 || a.clip) reasons.push('peak');
     if (Math.abs(a.dc) > 0.002) reasons.push('offset');
     if (!s.loop && (a.start > 0.2 || a.end > 0.2)) reasons.push('click at an end');
-    if (s.loop && a.seam > 0.1) reasons.push('loop seam');
+    if (s.loop && a.seam > 1.0) reasons.push('loop seam');   // the jump across the seam is no bigger than the biggest jump inside
     if (a.band < 0.6) reasons.push('band');
     if (Math.abs(a.loud - s.target) > 3) reasons.push('loudness');
     if (a.len > 7.5) reasons.push('long');
@@ -93,7 +93,8 @@ if (sounds.length) {
   for (const t of table) (byCls[t.cls] ||= []).push(t.loud);
   const spread = Object.fromEntries(Object.entries(byCls).map(([k, v]) => [k, +(Math.max(...v) - Math.min(...v)).toFixed(2)]));
   const bands = table.map(t => t.band).sort((a, b) => a - b);
-  ok(bad.length === 0, 'every_sound', { sounds: sounds.length, buffers: table.length, failing: bad.map(t => t.name), loudness_spread_db_by_class: spread,
+  const slow = sounds.map(s => [s.name, +(s.us / s.variants / 1000).toFixed(1)]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  ok(bad.length === 0, 'every_sound', { slowest_variant_ms: slow, sounds: sounds.length, buffers: table.length, failing: bad.map(t => t.name), loudness_spread_db_by_class: spread,
     band_share_min: bands[0], band_share_median: bands[bands.length >> 1], longest_s: Math.max(...table.map(t => t.len)) });
 }
 for (const res of results) { const { case: name, pass, ...rest } = res; ok(pass, name, rest); }
