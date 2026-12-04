@@ -173,7 +173,7 @@ func _hills(g: TownGeo, W: float, E: float, N: float, Q: float) -> void:
 		ring.append(Vector3(E + 160 + rng.randf_range(0, 60), 0, N + k * (Q - N) / 4.0))
 	for p in ring:
 		var r := rng.randf_range(60, 110)
-		g.sphere(r, p, Color(0.4, 0.52, 0.36).lerp(Color(0.55, 0.62, 0.6), rng.randf()), Vector3(1, rng.randf_range(0.28, 0.45), 1), 10, 4, "ground")
+		g.sphere(r, p, Color(0.3, 0.42, 0.26).lerp(Color(0.4, 0.48, 0.42), rng.randf()), Vector3(1, rng.randf_range(0.28, 0.45), 1), 10, 4, "ground")
 	# woods on the near hills
 	for k in 24:
 		var p := Vector3(rng.randf_range(W - 90, E + 90), 0, N - 60 - rng.randf_range(0, 60))

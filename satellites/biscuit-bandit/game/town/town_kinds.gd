@@ -76,6 +76,8 @@ static func _house(g: TownGeo, lod: int, xm: float, w: float, zf: float, face: f
 		g.box(Vector3(w - 0.4, h - 0.3, depth - 0.4), Vector3(xm, (h - 0.3) * 0.5, zc), wall, false)
 		if not flat:
 			g.roof(w - 0.6, depth - 0.6, roof_h * 0.85, Vector3(xm, h - 0.3, zc), roof, Basis(), 0.0)
+		else:
+			g.box(Vector3(w - 0.3, 0.3, depth - 0.3), Vector3(xm, h - 0.2, zc), roof, false)
 		return
 	g.box(Vector3(w, h, depth), Vector3(xm, h * 0.5, zc), wall, lod == WHOLE)
 	if flat:

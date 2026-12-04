@@ -49,6 +49,61 @@ Page options: `?n=7&seed=4122&test=1&run=1&k0=0&k1=45&budget=3000`.
    when the new one is finished, so nothing ever goes missing; the old whole block is freed when
    its shell or skyline is ready. A replan throws away half-built work that is no longer wanted.
 
+## Numbers
+**Engine counters in the web build** (headless Chrome, software WebGL 2; the counts carry to a phone,
+the frame times do not). `test/town-run.mjs`: the dog set down every 2 m along the road route from the
+north-west corner to the south-east corner, each frame drawn after building finished.
+
+| Town | Route | Samples | Worst draw calls | Worst triangles | Median | Video memory |
+|---|---|---|---|---|---|---|
+| 5 x 5 (300 x 220 m), build e8f5e09b6 | 518 m | 260 | 113 (at 64 m) | 57,272 (at 180 m, town centre) | 98 / 41,148 | 15 MB |
+
+The first second at the start corner (60 frames, normal budget): 98 draw calls, 38k triangles,
+the dog's block and 3 neighbours whole, 16 blocks as skyline, shells not yet built.
+
+**Where the triangles go** (census, start corner, everything shown, no culling, one pass):
+the dog 9,228 (35 meshes); ground, roads, edges, tower 8,198 (2 meshes, 4,198 cast shadows);
+the 3 x 3 whole 10,522 (22 meshes with the bins; 10,114 cast shadows, drawn again in the shadow
+pass); shells 2,956 (5); skyline 3,666 (4 chunks); sky 288. One block: whole 0.8k (harbour) to 3.2k
+(shops), shell 0.25k to 1.5k (park), far 24 (shops) to 252 (park).
+
+**The town's own work per frame** (native headless, 60 frames a second fixed, the dog running the
+route at 7 m/s, 3 ms budget; the box was loaded 3 to 4 times over, so these are high):
+
+| Town | Route | Longest frame | p99 | Dog's block whole at frame | Its 3 x 3 at frame | Frames the dog stood in a not-whole block | Memory peak | Table |
+|---|---|---|---|---|---|---|---|---|
+| 5 x 5 | 518 m | 7.0 ms | 2.4 ms | 3 | 7 | 2 | 47.0 MB | 68 B |
+| 7 x 7 | 728 m | 11.6 ms | 3.1 ms | 3 | 8 | 2 | 47.0 MB | 98 B |
+| 9 x 9 | 934 m | 20.1 ms | 3.5 ms | 2 | 8 | 1 | 47.0 MB | 136 B |
+| 11 x 11 | 1,142 m | 11.5 ms | 3.6 ms | 2 | 7 | 1 | 47.0 MB | 183 B |
+| 15 x 15 | 1,558 m | 14.1 ms | 3.9 ms | 3 | 7 | 2 | 47.0 MB | 299 B |
+| 21 x 21 (1.3 x 0.9 km) | 2,180 m | 32.0 ms | 4.7 ms | 4 | 10 | 3 | 49.2 MB | 533 B |
+(final build 3ab8567f7; the longest frame is one indivisible step plus the budget, and it jumps
+about with the box's load; p99 is the steady number.)
+
+The longest single steps natively: a whole block's piece or finish 5 to 31 ms, a shell 4 to 7 ms,
+a skyline chunk 1 to 10 ms, a replan 0.4 ms (5 x 5) to 25 ms (21 x 21). The game data file
+(index.pck) is 316 KB at every size: the town is code plus a table.
+
+**In the browser** the same steps are slower (wasm): a block's finish 48 to 91 ms, and once in each
+fresh page one step of 0.3 to 1.0 s (park piece 2, harbour finish). Natively that step is 6 ms. Not
+explained; my guess is the page waiting for the software renderer to finish the previous frame
+when a new mesh is uploaded. **This needs the owner's phone.**
+
+## What broke first as the town grew
+1. **Frame time, from one merged skyline mesh**: rebuilt in one step it took 10 ms (5 x 5), 29 ms
+   (7 x 7), 42 ms (9 x 9) natively. Fixed: chunks of 3 x 3 blocks, each rebuilt alone when its
+   blocks change.
+2. **Frame time, from the replan**: a duplicate check scanned the whole queue for every block:
+   166 ms at 21 x 21. Fixed with a set: 20 ms (still grows; next fix: plan only the 7 x 7 window).
+3. **Triangles would have been next**: the skyline's triangles grow with the town. Fixed: far shapes
+   are one box and one roof a row, and skyline chunks are not drawn past 420 m (inside the fog), so
+   what is drawn stops growing with the town.
+4. Draw calls, memory and the data file never came near a limit (memory 47 MB to 15 x 15, 49 MB
+   at 21 x 21; the table 533 bytes; the game data file 316 KB whatever the size).
+5. A bug found by the census: the skyline planner put jobs at the front of the queue and the loop
+   then popped the wrong one, so the queue could stall until the dog changed block. Fixed (ef75e4d79).
+
 ## Decisions made alone
 1. Blocks are 52 x 36 m on a 60 x 44 m grid (8 m roads): the street lane's block is 59 x 38.
 2. The town is flat (kerbs painted, not stepped): the dog has no auto-hop (street lane note 2).
