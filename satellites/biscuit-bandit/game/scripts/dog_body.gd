@@ -1125,7 +1125,8 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	root_pos.y -= 0.04 * sneak
 	root_pos.y += 0.02 * clampf(_c("give"), 0.0, 1.0) * sit_e
 	root_pos.z -= 0.05 * clampf(_c("nose"), 0.0, 1.0)
-	var root_rot := Vector3(pitch + sit_e * 0.42 + 0.08 * clampf(_c("give"), 0.0, 1.0) * sit_e - guilty_w * 0.06 - lie * 0.06 + tuck * 0.12 - dig * 0.2, ry, rz)
+	var cw0 := clampf(_c("come_on"), 0.0, 1.0)
+	var root_rot := Vector3(pitch + sit_e * 0.42 + 0.08 * clampf(_c("give"), 0.0, 1.0) * sit_e - guilty_w * 0.06 - lie * 0.06 + tuck * 0.12 - dig * 0.2, ry + 0.3 * signf(_c("come_on_side", 1.0)) * cw0, rz)
 	# paws up at an edge (channels paws_up 0..1, paws_h the edge's height over her
 	# paws): she rears onto her hind legs, the hind feet step in under her, front
 	# paws on the edge PAWS_EDGE ahead, her head out over the top
@@ -1272,6 +1273,15 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		greet_off += Vector3(0, 0, 0.03 * tpull) * tg
 	if tb > 0.0:
 		hx += 0.25 * tb
+	# come on (channels come_on, come_on_side): the body twists and the head
+	# turns right round over one shoulder, chin up, to look back at the follower
+	var cw := clampf(_c("come_on"), 0.0, 1.0)
+	cw = cw * cw * (3.0 - 2.0 * cw)
+	if cw > 0.0:
+		var cs := signf(_c("come_on_side", 1.0))
+		hy += 1.45 * cs * cw
+		hx += 0.12 * cw
+		hz += 0.18 * cs * cw
 	# wear (channel wear): under the sheet her head is lower and her ears flat;
 	# peep (channel peep): now and then her face pokes out at the front edge and
 	# looks one way, then the other

@@ -244,5 +244,39 @@
 "tail_wag": 0.8,
 "tail_rate": 6.0
 }
+},
+{
+"name": "come_on",
+"frames": 40,
+"ch": {
+"come_on": 1.0,
+"come_on_side": 1.0,
+"tail_height": 0.6,
+"tail_wag": 1.0,
+"tail_rate": 6.0,
+"brow": 0.6,
+"ear_l": 0.3,
+"ear_r": 0.3
+}
+},
+{
+"name": "wear_peep",
+"frames": 60,
+"ch": {
+"wear": 1.0,
+"peep": 1.0,
+"ear_l": -0.3,
+"ear_r": -0.3
+}
+},
+{
+"name": "nose",
+"frames": 30,
+"ch": {
+"nose": 1.0,
+"tail_height": 0.4,
+"tail_wag": 0.6,
+"tail_rate": 4.0
+}
 }
 ]

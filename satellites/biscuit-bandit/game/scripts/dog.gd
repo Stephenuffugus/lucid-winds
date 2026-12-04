@@ -447,6 +447,7 @@ func _physics_process(dt: float) -> void:
 	_give_tick(dt)
 	_nose_tick(dt)
 	_wear_tick(dt)
+	_come_tick(dt)
 	# the quiet walk: a part-way stick, on the ground, at a walk
 	sneaking = is_on_floor() and not sprinting and not auto_sprint and m > 0.05 and (m < QUIET_STICK or walk_input) and real <= WALK + 0.15
 	if mood.scrabble_t > 0.0 or mood.skid_t > 0.0:
@@ -565,6 +566,18 @@ func _feel(dt: float) -> void:
 		channels["eye_happy"] = maxf(float(channels.get("eye_happy", 0.0)), 0.3 * tug_w)
 		if tugging:
 			channels["look"] = tug_at
+	if come_w > 0.0:
+		# come on: a look back over her shoulder, ears up, tail high and going
+		channels = channels.duplicate()
+		channels["come_on"] = come_w
+		channels["come_on_side"] = come_side
+		channels["tail_height"] = lerpf(float(channels.get("tail_height", 0.0)), 0.6, come_w)
+		channels["tail_wag"] = lerpf(float(channels.get("tail_wag", 0.0)), 1.0, come_w)
+		channels["tail_rate"] = lerpf(float(channels.get("tail_rate", 2.0)), 6.0, come_w)
+		channels["brow"] = lerpf(float(channels.get("brow", 0.0)), 0.6, come_w)
+		for e in ["ear_l", "ear_r"]:
+			channels[e] = lerpf(float(channels.get(e, 0.0)), 0.3, come_w)
+		channels.erase("look")
 	if wear_w > 0.0:
 		channels = channels.duplicate()
 		channels["wear"] = wear_w
@@ -1093,6 +1106,59 @@ func _tug_step(dt: float) -> void:
 	ground_speed = Vector2(velocity.x, velocity.z).length()
 	speed = 0.0
 
+## Come on (brief 79; M9 lead the puppy, lead the cat). A look back over her
+## shoulder and a soft bark that tells a follower to come. The story sets
+## dog.follower (a Vector3, or a Node3D) while something could follow her; then
+## Bark with it behind her (more than 60 degrees off her nose, within 12 m) is
+## "come on" instead of a plain bark, and dog.come_on(at) does it when the story
+## asks. The brain reports it (signal called(at), state calls), the STORY moves
+## the follower. Channels come_on (0..1), come_on_side (+1 over her LEFT
+## shoulder, -1 over her right: the head's turn). Works standing or on the move.
+const COME_R := 12.0
+signal called(at: Vector3)
+var follower = null
+var come_t := 0.0
+var come_w := 0.0
+var come_at := Vector3.ZERO
+var come_side := 0.0
+var calls := 0
+
+func _follower_pos():
+	if follower is Vector3:
+		return follower
+	if follower is Node3D and is_instance_valid(follower):
+		return (follower as Node3D).global_position
+	return null
+
+func come_on(at: Vector3) -> bool:
+	if guilty_t > 0.0:
+		return false
+	var d := at - global_position
+	d.y = 0.0
+	if d.length() > COME_R:
+		return false
+	var f := forward()
+	come_side = signf(f.x * d.z - f.z * d.x) if d.length() > 0.01 else 1.0
+	if come_side == 0.0:
+		come_side = 1.0
+	come_side = -come_side
+	come_at = at
+	come_t = 1.1
+	calls += 1
+	bark_cd = BARK_CD
+	bark_soft = true
+	body.do_bark()
+	bark_count += 1
+	last_bark_pos = body.head.global_position
+	sound.emit("come_on")
+	barked.emit(last_bark_pos, 6.0, false)
+	called.emit(at)
+	return true
+
+func _come_tick(dt: float) -> void:
+	come_t = maxf(0.0, come_t - dt)
+	come_w = move_toward(come_w, 1.0 if come_t > 0.15 else 0.0, dt * (6.0 if come_t > 0.15 else 3.0))
+
 ## Wear (brief 79; M11 the silly ghost). dog.wear(thing, seconds) hangs a
 ## Node3D (a sheet, a hat; the story makes it and sets its offset) from the
 ## body's socket `wear` (on top of her back at the shoulders; a body without one:
@@ -1404,6 +1470,14 @@ var bark_soft := false
 func bark() -> void:
 	if bark_cd > 0.0 or guilty_t > 0.0:
 		return
+	# with a follower behind her, a bark is "come on"
+	var fp = _follower_pos()
+	if fp is Vector3 and carrying == null:
+		var d: Vector3 = (fp as Vector3) - global_position
+		d.y = 0.0
+		if d.length() <= COME_R and d.length() > 0.3 and forward().dot(d.normalized()) < 0.5:
+			come_on(fp)
+			return
 	bark_cd = BARK_CD
 	bark_soft = sitting or ground_speed < 0.3
 	var r := 14.0
@@ -1457,6 +1531,7 @@ func snapshot() -> Dictionary:
 		"paws_up": snappedf(paws_w, 0.01), "paws_took": paws_took, "paws_count": paws_count,
 		"hello": snappedf(hello_w, 0.01), "bow": snappedf(bow_w, 0.01),
 		"give": snappedf(give_w, 0.01), "giving": giving(), "gives": gives,
+		"come_on": snappedf(come_w, 0.01), "calls": calls,
 		"wearing": str(wearing.name) if wearing else "", "wear": snappedf(wear_w, 0.01), "peep": snappedf(peep_w, 0.01),
 		"nose": snappedf(nose_w, 0.01), "nosed": last_nosed, "noses": noses,
 		"tugging": tugging, "tug_force": snappedf(tug_force, 0.01), "tug_shakes": tug_shakes, "tumbles": tumbles, "tumble": snappedf(tumble_w, 0.01),

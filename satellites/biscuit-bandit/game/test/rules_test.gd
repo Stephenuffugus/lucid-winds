@@ -23,7 +23,7 @@ func _ready() -> void:
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
-		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear"]
+		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -75,6 +75,7 @@ func _ready() -> void:
 			"tug": r = await case_tug()
 			"nose": r = await case_nose()
 			"wear": r = await case_wear()
+			"come_on": r = await case_come_on()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -1856,3 +1857,50 @@ func case_wear() -> Dictionary:
 		and on_ground and heard.size() == 2 and put2 and shook_off >= 0 and shook_off < 30
 	return {"pass": ok, "put": put, "on_socket": on_socket, "trotted": snappedf(moved, 0.01), "sheet_from_shoulders_max": snappedf(follow, 0.01),
 		"wear": wear_c, "peep_max": snappedf(peep, 0.01), "slipped_off_after_frames": off_at, "on_ground": on_ground, "unworn": heard, "shaken_off_in_frames": shook_off}
+
+## Brief 79, Come on: with no follower, Bark is a plain bark (no call). The story
+## sets dog.follower 3 m behind her and to her left: Bark is "come on": the signal
+## called(at) fires, the bark is soft, channel come_on reaches 0.9 with
+## come_on_side +1 (over her left shoulder), and her head turns round toward it
+## (the head's nose direction points more toward the follower than her body's).
+## A follower out ahead of her: Bark is a plain bark again.
+func case_come_on() -> Dictionary:
+	var fl := _far_floor()
+	await place(Vector3(0, -49.98, 0), 0.0)
+	var heard := []
+	g.dog.called.connect(func(at): heard.append(at))
+	await press("bark")
+	await frames(10)
+	var plain: bool = heard.is_empty() and g.dog.calls == 0
+	await frames(130)
+	var pt: Vector3 = g.dog.global_position + Vector3(-1.4, 0, 2.6)    # behind her, to her left (she faces -z)
+	g.dog.follower = pt
+	await press("bark")
+	var peak := 0.0
+	var side := 0.0
+	var head_dot := -2.0
+	var to: Vector3 = (pt - g.dog.global_position)
+	to.y = 0
+	to = to.normalized()
+	for i in 40:
+		await frames(1)
+		var c := chn()
+		if float(c.get("come_on", 0.0)) > peak:
+			peak = float(c.get("come_on", 0.0))
+			side = float(c.get("come_on_side", 0.0))
+		var hb: Basis = g.dog.body.head.global_transform.basis
+		var nz: Vector3 = -hb.z
+		nz.y = 0
+		head_dot = maxf(head_dot, nz.normalized().dot(to))
+	var body_dot: float = g.dog.forward().dot(to)
+	var soft: bool = g.dog.bark_soft
+	await frames(130)
+	g.dog.follower = g.dog.global_position + Vector3(0, 0, -3.0)
+	await press("bark")
+	await frames(10)
+	var ahead_plain: bool = heard.size() == 1
+	g.dog.follower = null
+	fl.queue_free()
+	var ok: bool = plain and heard.size() == 1 and peak >= 0.9 and side > 0 and head_dot > body_dot + 0.6 and soft and ahead_plain
+	return {"pass": ok, "plain_bark_no_call": plain, "calls": heard.size(), "come_on": snappedf(peak, 0.01), "side": side,
+		"head_toward": snappedf(head_dot, 0.01), "body_toward": snappedf(body_dot, 0.01), "soft": soft, "ahead_plain": ahead_plain}
