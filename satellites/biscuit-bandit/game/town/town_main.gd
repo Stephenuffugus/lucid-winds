@@ -759,7 +759,7 @@ func view(nm: String) -> Dictionary:
 				places["gap_a"] = [Vector3(fg[0].x - 6.5, 0, z - hw - 1.3), -PI * 0.56]     # along the lanes' narrow pavement, the hole ahead on the right
 				places["gap_in"] = [Vector3(fg[0].x + 0.6, 0, z + 1.9), -PI * 0.5]
 				places["gap_b"] = [Vector3(fg[3].x, 0, z + 3.2), PI]
-				places["gap_back"] = [Vector3(fg[3].x + 6.5, 0, z + hw + 1.0), PI * 0.62]
+				places["gap_back"] = [Vector3(fg[3].x + 6.0, 0, z + hw + 1.2), PI * 0.437]     # along the shops' pavement, facing the hole
 				places["line_a"] = [Vector3(data.road_x(1, data.cut - 1), 0, z - hw - 22.0), PI]
 				places["line_b"] = [Vector3(data.road_x(data.n - 1, data.cut), 0, z + hw + 20.0), 0.0]
 				places["line_w"] = [Vector3(data.west_edge() + 4.0, 0, z - hw - 1.3), -PI * 0.5]
