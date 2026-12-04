@@ -34,6 +34,12 @@ try {
     await wait(d => d && d.speed >= 3.0, 20000);
     await sleep(700);
     await shot('trot');
+    if (place === 'garden') {
+      // the lawn is only 11 m: start the sprint again from its west end, so it is a sprint
+      await page.keyboard.up('KeyW');
+      await q(page, 'debug', { dog: [-5.2, 0.02, 3.0], yaw: -1.5708, cam_yaw: -1.5708 }); await sleep(600);
+      await page.keyboard.down('KeyW');
+    }
     await page.keyboard.down('ShiftLeft');
     await wait(d => d && d.speed >= 6.0, 20000);
     await sleep(500);

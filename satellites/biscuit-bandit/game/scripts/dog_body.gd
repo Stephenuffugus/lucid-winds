@@ -785,11 +785,14 @@ func _build_shapes() -> void:
 		_tuft("root", sp[0] - nrm * 0.022, nrm * 0.32 + Vector3(0, -0.9, 0), rf[2] * 1.1, 0.044, C_WHITE.lerp(C_BELLY, 0.2), C_WHITE.lerp(C_WHITE_TIP, 0.5), Vector3(0, -0.1, 0.08), 0.42, 6, nrm)
 	for sx in [-1.0, 1.0]:
 		_tuft("neck", Vector3(sx * 0.07, 0.03, 0.0), Vector3(sx * 0.8, 0.1, 0.7), 0.05, 0.026, C_COAT, C_TUFT, Vector3(0, -0.3, 0), 0.55, 5, Vector3(sx, 0.3, 0))
-	for nt in [[0.045, 0.045, 0.06], [0.092, 0.0, 0.052]]:
+	for nt in [[0.056, 0.058, 0.06], [0.104, 0.012, 0.052]]:
 		_tuft("neck", Vector3(0.0, nt[0], nt[1]), Vector3(0, 0.25, 1), nt[2], 0.032, C_SADDLE, C_COAT, Vector3(0, -0.4, 0), 0.5, 6, UP)
+	# (rooted just under the one-skin topline and rising clear of it: tufts sitting
+	# at the skin poke through as a row of dark dashes)
+	var crest_y := [0.497, 0.489, 0.494, 0.502]
 	for i in 4:
 		var zz := -0.12 + i * 0.1
-		_tuft("root", Vector3((0.012 if i % 2 == 0 else -0.012), 0.47 + (0.01 if i == 3 else 0.0), zz), Vector3((0.15 if i % 2 == 0 else -0.15), 0.35, 1), 0.06, 0.03, C_SADDLE, C_SADDLE_D, Vector3(0, -0.3, 0), 0.5, 6, UP)
+		_tuft("root", Vector3((0.012 if i % 2 == 0 else -0.012), (crest_y[i] as float) - 0.016, zz), Vector3((0.15 if i % 2 == 0 else -0.15), 0.6, 1), 0.06, 0.028, C_SADDLE, C_SADDLE_D, Vector3(0, -0.3, 0), 0.5, 6, UP)
 	_mark("fur")
 	# ---- legs: a young dog's. Each is ONE smooth skin from inside the body to the
 	# paw (blended over the body, the hip, the knee and the paw bones: no joint
@@ -876,7 +879,7 @@ func _build_shapes() -> void:
 		for k in 4:
 			var a := TAU * (k + 0.5 * (ri % 2)) / 4.0 + 0.4
 			var u := Vector3(cos(a), sin(a), 0)
-			_tuft("tail%d" % bi, Vector3(u.x * r * 0.55, u.y * r * 0.55, z - bz), u * 0.38 + Vector3(0, 0, 1), 0.075 + ri * 0.008, 0.03, c0, c1, Vector3(0, -0.1, 0.02), 0.5, 5, u)
+			_tuft("tail%d" % bi, Vector3(u.x * r * 0.75, u.y * r * 0.75, z - bz), u * 0.55 + Vector3(0, 0, 1), 0.075 + ri * 0.008, 0.03, c0, c1, Vector3(0, -0.1, 0.02), 0.5, 5, u)
 	# the soft end
 	_tuft("tail4", Vector3(0, 0, 0.1), Vector3(0, -0.06, 1), 0.07, 0.034, C_CREAM, C_CREAM.lightened(0.12), Vector3(0, -0.15, 0), 0.75, 6)
 	_mark("tail")
