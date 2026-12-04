@@ -357,6 +357,10 @@ Street, the Town and the story's corner; the Kitchen, the Garden and Meet the do
     wedge: both changed after (deeper orange pool, cone alpha 0.13 to 0.07), shot again in step 7;
   - the morning's far end is a pale glare, nearly the town's old white haze (the mist was thinned once);
   - the dog's light makes her a touch orange at night (wanted: she is the warm thing in a blue picture).
+  - after the sheet's first version (21:11, the last row): the warmer pools are still FAINT at the chase
+    camera's distance (a slight warm tint round the post, not a pool a child would run to); real lamps
+    at ten times flood the whole street. Somewhere between is the night to show him. The back lane was
+    shot before its wall lamp (added 20:08, in step 7, not shot again).
 - **Which would I walk a dog in?** Evening first (gold light, long shadows, a peach sky), **Night second**
   (the high street with every shop window lit is the most inviting picture on the sheet), Morning third,
   Midday last.
