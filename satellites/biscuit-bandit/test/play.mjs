@@ -93,6 +93,17 @@ try {
     await face([0, -1], 8);
     await th.tap('grab'); await frames(page, 3);
     s = await q(page, 'state');
+    if (s.items[k].state !== 'delivered') {
+      // missed the bed: a player picks it up, steps closer and puts it down again
+      log('  missed the bed: dog', JSON.stringify(s.dog.pos), 'yaw', s.dog.yaw, 'item', JSON.stringify(s.items[k]), 'guilty', s.dog.guilty, 'hey', s.watcher.hey);
+      await frames(page, 2);
+      s = await q(page, 'state');
+      if (s.dog.target === k) { await th.tap('grab'); await frames(page, 2); }
+      await drive([BA[0], 0, BA[2] - 0.15], { tol: 0.12, mag: 0.5 });
+      await face([0, -1], 8);
+      await th.tap('grab'); await frames(page, 3);
+      s = await q(page, 'state');
+    }
     assert(s.items[k].state === 'delivered', `${k} is on the bed (game time ${(s.t - t0).toFixed(1)} s)`);
     await precise(false);
   }

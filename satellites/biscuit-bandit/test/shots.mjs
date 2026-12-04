@@ -29,10 +29,11 @@ try {
   await th.release();
   if (MODE === 'upright') { log('done'); process.exit(0); }
   const L = await q(page, 'layout');
-  // under the table: the dog walks in from the west end
-  await q(page, 'debug', { dog: [L.table[0] - 1.5, 0.02, L.table[2]], yaw: -Math.PI / 2 });
-  for (let i = 0; i < 40; i++) { s = await q(page, 'state'); if (s.dog.pos[0] > L.table[0] - 0.1) break; await th.stick(s, [1, 0], 0.5); }
-  await th.release(); await frames(page, 4);
+  // under the table: the dog walks in from the west end (fine steps: 2 physics steps a frame)
+  await q(page, 'debug', { catchup: 2 });
+  await q(page, 'debug', { dog: [L.table[0] - 1.3, 0.02, L.table[2]], yaw: -Math.PI / 2 });
+  for (let i = 0; i < 80; i++) { s = await q(page, 'state'); if (s.dog.pos[0] > L.table[0] - 0.35) break; await th.stick(s, [1, 0], 0.5); }
+  await th.release(); await frames(page, 12);
   await shot('under-table');
   // the loaf at the door gap: crosswise, it catches; the Turn button shows
   const gm = L.gap_mid, gu = L.gap_dir;
@@ -41,19 +42,19 @@ try {
   await frames(page, 1);
   await shot('loaf-gap');
   await th.release();
-  // the sausages mid swing: trot, then turn hard
-  await q(page, 'debug', { dog: [-3.3, 0.02, 0.9], yaw: -Math.PI / 2 });
+  // the sausages mid swing: trot, then turn hard (in the open living room)
+  await q(page, 'debug', { dog: [-3.6, 0.02, -0.2], yaw: -Math.PI / 2 });
   await frames(page, 1);
   s = await q(page, 'state');
   if (s.dog.carrying) { await th.tap('grab'); await frames(page, 1); }
   await q(page, 'debug', { give: 'sausages' });
-  for (let i = 0; i < 8; i++) { s = await q(page, 'state'); await th.stick(s, [1, 0], 1); }
-  for (let i = 0; i < 3; i++) { s = await q(page, 'state'); await th.stick(s, [-0.3, -1], 1); }
+  for (let i = 0; i < 30; i++) { s = await q(page, 'state'); if (s.dog.pos[0] > -2.4) break; await th.stick(s, [1, 0], 1); }
+  for (let i = 0; i < 6; i++) { s = await q(page, 'state'); await th.stick(s, [-0.2, 1], 1); }
   await shot('sausages-swing');
   await th.release();
   // the watcher's "Hey": in plain view in the kitchen, the dog picks up the platter
   await th.tap('grab'); await frames(page, 2);
-  await q(page, 'debug', { dog: [L.platter[0], 0.02, L.platter[2] + 0.68], yaw: 0, watcher_step: 3, watcher_pos: [4.5, 0, 0.3], watcher_yaw: Math.PI / 2, cam_yaw: Math.PI * 0.62, cam_hold: -6 });
+  await q(page, 'debug', { dog: [L.platter[0], 0.02, L.platter[2] + 0.68], yaw: 0, watcher_step: 3, watcher_pos: [4.5, 0, 0.3], watcher_yaw: Math.PI / 2, cam_yaw: -1.85, cam_hold: -6 });
   await frames(page, 3);
   await th.tap('grab');
   await frames(page, 2);
