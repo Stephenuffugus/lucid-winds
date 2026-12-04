@@ -1,4 +1,4 @@
-# The three levers (the rules builder, 4 Dec 2026, 13:23 to 15:55 UTC). Branch `imago-levers-dec03` (from night seven's head), never pushed.
+# The three levers (the rules builder, 4 Dec 2026, 13:23 to 15:50 UTC). Branch `imago-levers-dec03` (from night seven's head), never pushed.
 - **Built (all OFF in `src/sim/rules.js`, so every save, fuzz line and test plays as before):** A `ECHO_MELT` (an echo nothing picked
   up melts into the sky at dawn, `S.melted`, event `melt`), B `BODY_CAP` (the cap counts bodies only, 40 instead of 64, ground not
   counted; the rest wait as dusk parcels in `S.parcels`), C `DAWN_PACK` (untouched permanent fixtures packed into tokens at dawn,
