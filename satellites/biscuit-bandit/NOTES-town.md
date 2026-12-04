@@ -4,8 +4,8 @@
 a brick railway viaduct, with two FUNNELS through it (the arches passage, a tiled underpass with a
 dogleg; the gap under a lock-up's loose boards, dog only, through its junk). Only the dog's section is
 built; the other is skyline. The build follows the dog, not the frames (on a slow device she is slowed
-and then held short of the far mouth). Natively the bar is met (funnel frames 4.2 to 4.9 ms against the
-plain run's 4.8 to 5.8, no slice over 2.9 ms); on this box's page the last runs held it too (arch 583
+and then held short of the far mouth). Natively the bar is met (funnel frames 4.0 to 4.8 ms against the
+plain run's 5.2 to 5.9, no slice over 2.7 ms); on this box's page the last runs held it too (arch 583
 against 683 ms, gap 1,000 against 1,017 on the same page). Budget at the north section's worst view:
 126 calls, 47,814 triangles (24 and 12,186 free). Step 5 is ON: the sample homes block (19 animals,
 something alive in sight from all 92 points) and the far land. Town rules 27/27, street 15/15. Sheets:
@@ -60,7 +60,7 @@ without their dark bar, the reactive puddle in the passage. Head for the 20:45 t
   1.3 ms (0.3 to 1.2 ms) longer than the plain run's worst; at 0.7 ms they are not, and the section ahead
   is still ready long before the far mouth.
 
-### The timer (step 3), natively: measured on d131410a4 (the timing code of the head: people built over three frames; step 5 ON)
+### The timer (step 3), natively: measured on a736726f2 (the final head: people built over three frames, step 5, the train and the passage puddle all ON)
 The real dog steered like a stick (`run=cross`, `game/town/town_cross.gd`): through each funnel north
 to south and back FIVE times at a trot and at a sprint, once turning round in the middle of each, and
 a plain run inside the north section with no crossing (240 m along its middle road and back). Every
@@ -72,22 +72,22 @@ row of trees, a finish, a reaction, a block let go, a skyline chunk, a plan, and
 
 | Run | Frames (in funnels) | Worst frame, CPU: in the funnel (whole run) | p99, CPU: in the funnel (whole run) | Worst frame, wall (box loaded) | Longest slice, CPU (wall) | Slices over 4 ms CPU | Section ahead ready at (m into the funnel) | Frames out of a funnel with both sections | Stepped out into a whole block | Held / stopped (physics frames) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| plain trot | 9731 (0) | (**5.79**) ms | (2.30) ms | 21.6 ms | 2.42 (8.9) ms | 0 of 425 | - | 0 | - | 0 / 0 |
-| arch trot | 11589 (3556) | **4.21** (6.09) ms | 3.38 (3.25) ms | 26.1 ms | 2.38 (11.5) ms | 0 of 3107 | 1.2 to 1.6 | 0 | 10 of 10 | 0 / 0 |
-| gap trot | 15324 (3275) | **4.54** (5.94) ms | 3.64 (3.23) ms | 56.4 ms | 2.93 (30.0) ms | 0 of 3135 | 0.4 to 0.6 | 0 | 10 of 10 | 0 / 0 |
-| plain sprint | 5059 (0) | (**4.82**) ms | (3.31) ms | 35.7 ms | 2.01 (9.9) ms | 0 of 405 | - | 0 | - | 0 / 0 |
-| arch sprint | 6524 (1959) | **4.24** (5.69) ms | 3.72 (3.88) ms | 40.2 ms | 2.62 (16.9) ms | 0 of 3680 | 2.1 to 3.1 | 0 | 10 of 10 | 0 / 0 |
-| gap sprint | 9758 (2823) | **4.91** (5.28) ms | 3.66 (3.46) ms | 41.2 ms | 2.42 (15.0) ms | 0 of 3141 | 0.7 to 1.3 | 0 | 10 of 10 | 0 / 0 |
-| turn arch | 648 (260) | **3.50** (4.72) ms | 3.38 (3.71) ms | 30.6 ms | 2.03 (12.3) ms | 0 of 349 | 2.4 to 2.4 | 0 | 1 of 1 | 1 / 0 |
-| turn gap | 958 (381) | **3.81** (3.81) ms | 3.50 (3.23) ms | 26.1 ms | 1.47 (7.6) ms | 0 of 295 | 1.2 to 1.2 | 0 | 1 of 1 | 1 / 0 |
+| plain trot | 9731 (0) | (**5.92**) ms | (2.13) ms | 28.6 ms | 2.01 (5.5) ms | 0 of 425 | - | 0 | - | 0 / 0 |
+| arch trot | 11589 (3556) | **4.60** (5.92) ms | 3.45 (3.28) ms | 33.4 ms | 2.04 (16.2) ms | 0 of 3107 | 1.2 to 1.4 | 0 | 10 of 10 | 0 / 0 |
+| gap trot | 15324 (3275) | **4.04** (5.16) ms | 3.56 (3.16) ms | 46.0 ms | 2.27 (14.7) ms | 0 of 3138 | 0.4 to 0.6 | 0 | 10 of 10 | 0 / 0 |
+| plain sprint | 5059 (0) | (**5.17**) ms | (3.13) ms | 18.6 ms | 2.01 (7.1) ms | 0 of 405 | - | 0 | - | 0 / 0 |
+| arch sprint | 6524 (1959) | **4.73** (5.38) ms | 3.74 (3.96) ms | 55.6 ms | 2.66 (24.4) ms | 0 of 3680 | 2.1 to 3.2 | 0 | 10 of 10 | 0 / 0 |
+| gap sprint | 9758 (2823) | **4.82** (6.05) ms | 3.62 (3.48) ms | 32.6 ms | 2.38 (13.2) ms | 0 of 3141 | 0.7 to 1.2 | 0 | 10 of 10 | 0 / 0 |
+| turn arch | 648 (260) | **4.07** (4.39) ms | 3.79 (3.73) ms | 43.0 ms | 1.93 (12.1) ms | 0 of 349 | 2.7 to 2.7 | 0 | 1 of 1 | 1 / 0 |
+| turn gap | 958 (381) | **4.13** (4.13) ms | 3.75 (3.07) ms | 14.5 ms | 1.55 (3.9) ms | 0 of 295 | 1.3 to 1.3 | 0 | 1 of 1 | 1 / 0 |
 
-**The bar, natively: MET** (d131410a4). The worst frame inside a funnel is under the plain run's
-worst at the same pace in three of four (trot: arch 4.21, gap 4.54 against 5.79 ms; sprint: arch 4.24
-against 4.82) and ties in the fourth (gap at a sprint 4.91 against 4.82: 0.09 ms, inside the CPU
-clock's 1 ms grain). No slice is over 4 ms of CPU: the longest is 2.93 ms (p99 about 2 ms). The
-crossing's steady cost: its p99 is about 3.4 to 3.7 ms in a funnel against 2.3 to 3.3 ms outside.
-By the wall clock on this loaded box (load 8 to 9) the worst frames are 21 to 56 ms everywhere, plain
-runs included: those are other processes.
+**The bar, natively: MET, in all four** (a736726f2). The worst frame inside a funnel is under the plain
+run's worst at the same pace: trot, arch 4.60 and gap 4.04 against 5.92 ms; sprint, arch 4.73 and gap
+4.82 against 5.17 ms (the run before, on d131410a4, had one tie inside the clock's 1 ms grain: gap at a
+sprint 4.91 against 4.82). No slice is over 4 ms of CPU: the longest is 2.66 ms. The crossing's steady
+cost: its p99 is about 3.5 to 3.8 ms in a funnel against 2.1 to 3.1 ms outside. By the wall clock on
+this loaded box (load 7 to 8) the worst frames are 15 to 56 ms everywhere, plain runs included: those
+are other processes.
 How the bar was reached: at a 3 ms frame budget in funnels the crossing's worst frames were 1.3 ms
 longer than plain ones; at 1.2 ms, 0.3 to 1.2 ms; at 0.7 ms (a45177ffa) they matched; a frame that
 builds a person now builds nothing else (feed8e47b); a person (3 to 3.3 ms in one go) is built over
