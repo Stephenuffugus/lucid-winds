@@ -238,8 +238,22 @@ func case_ball() -> void:
 	var r = await find("park", "_ball")
 	var b: StreetCarry = r.ball
 	var p2: Vector3 = b.pos()
-	await put(p2 + Vector3(2.0, 0, 0), Vector3(-1, 0, 0))
-	await hold(Vector3(-1, 0, 0), 40, true)
+	# run at it from 4 m (a dog that scrabbles before a sprint from a stand still gets there), until it flies
+	var dir := Vector3(-1, 0, 0)
+	for d in [Vector3(-1, 0, 0), Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 0, 1)]:
+		var q := PhysicsRayQueryParameters3D.create(p2 - d * 4.0 + Vector3(0, 0.4, 0), p2 + Vector3(0, 0.4, 0), Mk.L_WORLD)
+		if s.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+			dir = d
+			break
+	await put(p2 - dir * 4.0, dir)
+	for i in 150:
+		s.drive = dir
+		s.drive_run = true
+		await get_tree().physics_frame
+		if b.pos().distance_to(p2) > 0.8:
+			break
+	s.drive = Vector3.ZERO
+	s.drive_run = false
 	await wait(5)
 	var moved: float = b.pos().distance_to(p2)
 	await wait(150)

@@ -18,11 +18,11 @@ var base_ms := 0.0
 
 const C_LAND := Color(0.42, 0.5, 0.34)
 const C_ROAD2 := Color(0.2, 0.21, 0.24)
-const C_PLATE := Color(0.66, 0.63, 0.58)
+const C_PLATE := Color(0.54, 0.52, 0.5)          # pavements: the paler one glared near white in full sun
 const C_SEA := Color(0.1, 0.42, 0.7)
 const C_FOAM := Color(0.86, 0.93, 0.96)
 const SEA_Y := -0.55             # the water's top: high enough that the river shows from the road
-const C_STONE := Color(0.8, 0.75, 0.64)
+const C_STONE := Color(0.68, 0.61, 0.52)          # the tower: the paler stone was a blank cream slab at its foot
 const C_COPPER := Color(0.36, 0.6, 0.52)
 const C_ORANGE := Color(0.95, 0.5, 0.15)
 

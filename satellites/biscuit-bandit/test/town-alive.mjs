@@ -43,7 +43,8 @@ try {
     }
     await page.evaluate('window.bbView = ""');
     await q(page, 'view', spec);
-    await page.waitForFunction(`window.bbView === ${JSON.stringify(spec)}`, { timeout: 80000, polling: 500 });
+    // a view may hand over to another (runk: and look: become at:), so wait for any finished view
+    await page.waitForFunction(`typeof window.bbView === 'string' && window.bbView.length > 0`, { timeout: 80000, polling: 500 });
     await rafFrames(page, 3);
     if (pk) {
       const [r, fr] = pk.split('+');

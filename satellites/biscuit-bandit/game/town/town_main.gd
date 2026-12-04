@@ -575,6 +575,10 @@ func view(nm: String) -> Dictionary:
 					if data.kind(i, j) == "lanes" and lane == Vector2i(0, 0):
 						lane = Vector2i(i, j)
 			places["roof"] = [data.centre(lane.x, lane.y) + Vector3(-4.0, TownKinds.ROOF_TOP + 0.05, 5.0), -PI * 0.5]
+			# the same roof, facing the clock tower across the town
+			var rp: Vector3 = data.centre(lane.x, lane.y) + Vector3(8.0, TownKinds.ROOF_TOP + 0.05, 5.0)
+			var rd: Vector3 = tw.tower_at - rp
+			places["roof2"] = [rp, atan2(-rd.x, -rd.z)]
 			if places.has(kind):
 				var pl: Array = places[kind]
 				var p: Vector3 = pl[0]
