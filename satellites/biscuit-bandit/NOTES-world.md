@@ -20,8 +20,13 @@
   cooler (lilac-blue shade, haze and sky, the warm kept to the sun's side, sun 0.62 a little higher), the
   market's six lamps and a bulb over each stall at Night, the town's two other glass colours glow, Home
   takes the lights (no stand-in lamps in Home itself). Page: "Sound on/off" (window.bbMuted, kept).
-- NEXT: the browser runs (`test/world-step8.mjs street|corner|town|home|lineup`), the budget table,
-  the release, the sheet `sheets/world-step8.png`.
+- THE CUT (22:56 UTC): the lanes kept working, so their heads were taken again before any picture: dog
+  ce2dd144a (Give), story a7e7403de, cast 048cf3168, town 2a65bd1f5 (HOME's spots), sound unchanged
+  2ba68b825; all clean (a6b16f4f9). Step 8 is THIS cut; anything later is the next build. After the sfx
+  merge fix world-town is 12/15 (only the three sprint cases, her block whole at frame 12).
+- NEXT: the suites on the cut (`lane.sh cut ...`), the stage in `/tmp/biscuit-scratch-world/b3`, then the
+  browser runs on it (`test/world-step8.mjs street|corner|town|home|lineup|budgetA|budgetB`), the release,
+  the sheet `sheets/world-step8.png`.
 
 ## Asked of the SOUND lane (step 8)
 1. `test/sound-rules.mjs` reads WAVs from `$BB_SCRATCH/wav/` but `sound/test/*.gd` writes them to the fixed
