@@ -1,8 +1,8 @@
 # NOTES-town.md: the TOWN lane (how big a town can a phone browser hold)
 
-**State, 4 Dec 2026 09:35 UTC:** parts 1 to 4 built and committed (the town is data; only
+**State, 4 Dec 2026 10:00 UTC:** parts 1 to 5 built and committed (the town is data; only
 what is near is real; measured along a corner-to-corner run; landmark, bending streets, kinds,
-kind edges). Part 5 (roofs to run on) not started. Numbers below; pictures in
+kind edges; a second height: a ramp onto the garage roofs in the lanes). Numbers below; pictures in
 `/home/codespace/lw-drafts/drops-dec04/biscuit/sheets/town-run.png`.
 
 Branch `biscuit-town-dec04` (cut from `biscuit-street-dec04` 6504d7b8f), worktree `/tmp/lw-biscuit-town`,
@@ -104,6 +104,13 @@ when a new mesh is uploaded. **This needs the owner's phone.**
 5. A bug found by the census: the skyline planner put jobs at the front of the queue and the loop
    then popped the wrong one, so the queue could stall until the dog changed block. Fixed (ef75e4d79).
 
+## The second height (part 5)
+In every lanes block a wooden ramp in the yard behind the garages climbs 2.95 m onto their flat
+roofs: a 45 m run along eight garages (0.3 m gaps the dog runs over). `-- run=climb` (headless):
+the dog walks up the ramp, runs 30 m east along the roofs at 2.9 m and drops off the end onto the
+pavement. The roof's collider sits 5 cm under the ramp's top: level with it the dog stopped at the
+lip (it has no step-up). Picture: view `roof`.
+
 ## Decisions made alone
 1. Blocks are 52 x 36 m on a 60 x 44 m grid (8 m roads): the street lane's block is 59 x 38.
 2. The town is flat (kerbs painted, not stepped): the dog has no auto-hop (street lane note 2).
@@ -119,5 +126,6 @@ when a new mesh is uploaded. **This needs the owner's phone.**
    the dog has left gets fresh bins.
 7. Shells and the skyline cast no shadow (the sun's shadow reaches 18 m, as in the street).
 8. First plan: the dog's 3 by 3 first, then the whole town as skyline, then the shells.
-9. The `.gd.uid` files Godot writes on import are not committed (the import runs in scratch);
+9. A drop of 2.9 m off the garage roofs is allowed (a cartoon dog lands; nothing hurts).
+10. The `.gd.uid` files Godot writes on import are not committed (the import runs in scratch);
    the import re-creates them with a warning.
