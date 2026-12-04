@@ -34,6 +34,7 @@ var _bodies := {}               # dog instance id -> {"blocks": body, "painted":
 var warm := true                # draw the town's materials once, hidden, under the loading screen
 var warm_ms := -1.0             # how long that one frame of warm-up took to set up
 var town_t := 0.0               # game seconds spent in the town (the town keeps no clock of its own)
+var light: Node = null          # the four lights (world_light.gd): a look proof behind the drawer's Light pick
 
 func _ready() -> void:
 	name = "World"
@@ -43,6 +44,24 @@ func _ready() -> void:
 	Bridge.handle("world", func(_a): return info())
 	Bridge.handle("world_go", func(a): return go(str(a)))
 	Bridge.handle("world_set", func(a): return choose(a))
+	light = preload("res://world/world_light.gd").new()
+	add_child(light)
+	Bridge.handle("light", func(_a): return light.info())
+	# measuring the lights: real omni lamps instead of the painted pools, the dog's own light off
+	Bridge.handle("light_opts", func(a):
+		var d: Dictionary = a if a is Dictionary else {}
+		if d.has("real"):
+			light.set("real_lamps", bool(d["real"]))
+		if d.has("dog"):
+			light.set("dog_light_on", bool(d["dog"]))
+		return light.pick(str(light.get("which"))))
+	# pictures only: hold the place's follow camera at a dog-relative spot (null lets go)
+	Bridge.handle("cam_shot", func(a):
+		var c = place.get("cam") if place != null else null
+		if c == null or not ("shot" in c):
+			return {"error": "no follow camera"}
+		c.set("shot", a if a is Dictionary else null)
+		return {"ok": true})
 	var start: String = places[0]["id"] if places.size() > 0 else ""
 	var prebuild := true
 	if OS.has_feature("web"):
@@ -121,6 +140,9 @@ func _warm_up() -> void:
 	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	kinds.append([null, bm, false])
+	if light != null:
+		for lm in light.warm_mats():
+			kinds.append([null, lm, false])
 	for k in kinds:
 		var arr := []
 		arr.resize(Mesh.ARRAY_MAX)
@@ -239,6 +261,8 @@ func info() -> Dictionary:
 ## Other choices the drawer shows: [{id, name, current, options: [{id, name}]}].
 func choices() -> Array:
 	var out := []
+	if light != null:
+		out.append(light.choice())
 	if has_painted():
 		out.append({"id": "dog", "name": "Dog", "current": dog_look,
 			"options": [{"id": "blocks", "name": "Blocks"}, {"id": "painted", "name": "Painted"}]})
@@ -249,6 +273,8 @@ func has_painted() -> bool:
 
 func choose(a) -> Dictionary:
 	var d: Dictionary = a if a is Dictionary else {}
+	if str(d.get("key", "")) == "light" and light != null:
+		return light.pick(str(d.get("value", "")))
 	if str(d.get("key", "")) == "dog" and has_painted():
 		var want := str(d.get("value", ""))
 		if want != "blocks" and want != "painted":
@@ -259,6 +285,8 @@ func choose(a) -> Dictionary:
 			_dress(id, _built[id])
 		if get_tree().current_scene != _built.get(current):
 			_dress(current, get_tree().current_scene)    # the place in view was reloaded by its own restart
+		if light != null:
+			light.call("_tag_dogs")
 		return {"ok": true, "dog": dog_look, "ms": snappedf((Time.get_ticks_usec() - t0) / 1000.0, 0.1)}
 	return {"error": "no such choice"}
 
@@ -343,6 +371,8 @@ func _switch(id: String) -> void:
 		_dress(id, node)
 	if id == "town":
 		_town_bridge(node)
+	if light != null:
+		light.show(id, node)
 	if not fresh:
 		# the bridge answers for the place in view again (each place registers in _bridge)
 		if node.has_method("_bridge") and node.get_method_argument_count("_bridge") == 0:

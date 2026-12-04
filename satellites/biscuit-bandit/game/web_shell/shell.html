@@ -76,7 +76,7 @@ window.bbQuery = function (cmd, arg) {
 // one button per place (the current one lit), the choices the game lists under "world" (the dog),
 // and Numbers on/off. A pick closes it; so does a touch anywhere outside it.
 // The numbers under the line: frames a second, draw calls and triangles this frame (the engine's own
-// counters, read twice a second), and in the town the longest single frame of the last ten seconds
+// counters, read twice a second), and in every place the longest single frame of the last ten seconds
 // ("worst 84 ms"): a hitch the player would feel, timed by the page between two drawn frames.
 (function () {
   var bar = document.getElementById('devbar');
@@ -139,7 +139,7 @@ window.bbQuery = function (cmd, arg) {
     var p = q('perf');
     if (!p || p.fps === undefined) return;
     var t = p.primitives >= 10000 ? (p.primitives / 1000).toFixed(1) + 'k' : String(Math.round(p.primitives));
-    readout.textContent = Math.round(p.fps) + ' fps' + (window.bbPlace === 'town' ? ' \u00b7 worst ' + Math.round(window.bbWorst()) + ' ms' : '') +
+    readout.textContent = Math.round(p.fps) + ' fps \u00b7 worst ' + Math.round(window.bbWorst()) + ' ms' +
       ' \u00b7 ' + Math.round(p.draw_calls) + ' draw calls \u00b7 ' + t + ' triangles';
   }, 500);
 })();

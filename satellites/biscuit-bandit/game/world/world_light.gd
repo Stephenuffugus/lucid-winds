@@ -1,0 +1,647 @@
+extends Node
+## THE FOUR LIGHTS (WORLD lane, 4 Dec evening): a LOOK proof behind the drawer's "Light" pick, so the
+## owner can SEE what a day in four parts would look like. Midday is the places' own light, untouched,
+## and stays the default. No clock runs and nobody keeps a routine: a pick changes the light, nothing else.
+##
+## Everything is put on a place from OUTSIDE (no edit to the street's, the town's or the story's files):
+## its sun, its environment and its sky dome are found, their values kept, changed, and put back. The
+## cheap stand-ins, chosen by measuring (NOTES-world "The four lights"):
+##   - the sky: the dome's own vertex colours, recoloured (still one draw call), brighter toward the sun;
+##   - windows that glow by their own colour: the places' one shared vertex-colour material is swapped
+##     for a shader that lights any pixel whose vertex colour is window glass (or a lamp's) from inside:
+##     no extra draw call, no extra pass;
+##   - lamps: a soft bright patch on the ground, a bulb and a faint see-through cone, all in ONE additive
+##     mesh (one draw call, no light, no pass); `?lamps=real` puts real omni lights there instead, for
+##     the honest comparison;
+##   - the moon and the stars: one unshaded mesh riding with the dome;
+##   - the dog's own light: a directional light with no shadow that reaches ONLY the dog (its layer),
+##     coming from the camera's side. It is strong only when the camera looks into the sun (the view in
+##     which the player sees the dog's dark side), so the dog is the same dog in every place and every
+##     light; at night it is a warm lamp-coloured light on her, always.
+
+const DOG_LAYER := 1 << 18          # render layer 19: nothing else in the game uses it
+const GLASS := [Color(0.3, 0.42, 0.55), Color(0.26, 0.36, 0.48)]    # the street's and the town's window glass
+const LAMP_KEY := Color(1.0, 0.93, 0.66)                              # the town's lamp boxes (town_line.gd)
+
+## The three lights that are not midday. Angles in degrees (x: down from level, y: the sun's yaw).
+const PRESETS := {
+	"morning": {
+		"sun_rot": Vector3(-17, 72, 0), "sun_col": Color(1.0, 0.8, 0.52), "sun_e": 0.95, "shadow": 0.72,
+		"amb_col": Color(0.52, 0.64, 0.86), "amb_e": 0.5,
+		"fog_col": Color(0.84, 0.82, 0.8), "fog_d": 0.0085,
+		"sky": [Color(0.96, 0.84, 0.66), Color(0.44, 0.62, 0.88), Color(0.5, 0.54, 0.52)], "sky_glow": [Color(1.0, 0.86, 0.56), 0.75],
+		"glow": 0.0, "lamps": 0.0, "moon": false,
+		"dog": [Color(1.0, 0.92, 0.82), 0.08, 0.5],
+	},
+	"evening": {
+		"sun_rot": Vector3(-13, -68, 0), "sun_col": Color(1.0, 0.7, 0.48), "sun_e": 0.85, "shadow": 0.68,
+		"amb_col": Color(0.58, 0.55, 0.7), "amb_e": 0.44,
+		"fog_col": Color(0.86, 0.66, 0.62), "fog_d": 0.006,
+		"sky": [Color(1.0, 0.7, 0.52), Color(0.36, 0.38, 0.64), Color(0.42, 0.36, 0.4)], "sky_glow": [Color(1.0, 0.56, 0.38), 0.8],
+		"glow": 0.55, "lamps": 0.35, "moon": false,
+		"dog": [Color(1.0, 0.86, 0.74), 0.1, 0.55],
+	},
+	"night": {
+		"sun_rot": Vector3(-42, -150, 0), "sun_col": Color(0.62, 0.72, 1.0), "sun_e": 0.34, "shadow": 0.55,
+		"amb_col": Color(0.36, 0.42, 0.72), "amb_e": 0.78,
+		"fog_col": Color(0.12, 0.16, 0.32), "fog_d": 0.007,
+		"sky": [Color(0.18, 0.24, 0.46), Color(0.04, 0.07, 0.2), Color(0.1, 0.12, 0.2)], "sky_glow": [Color(0.3, 0.36, 0.6), 0.4],
+		"glow": 1.0, "lamps": 1.0, "moon": true,
+		"dog": [Color(1.0, 0.84, 0.62), 0.55, 0.75],
+	},
+}
+const NAMES := {"morning": "Morning", "midday": "Midday", "evening": "Evening", "night": "Night"}
+const ORDER := ["morning", "midday", "evening", "night"]
+
+var which := "midday"
+var real_lamps := false             # ?lamps=real : omni lights instead of the painted pools (to measure)
+var dog_light_on := true            # ?doglight=0 : no light of the dog's own (to measure)
+var _place: Node = null
+var _place_id := ""
+var _kept := {}                      # place instance id -> what was there before we touched it
+var _swapped: Array = []             # [MeshInstance3D, the material it had]
+var _extras: Array = []              # nodes this light put into the place (moon, lamps)
+var _dog_light: DirectionalLight3D
+var _night_mat: ShaderMaterial
+var _moon_mat: StandardMaterial3D
+var _glow_mat: StandardMaterial3D
+var _tag_t := 0
+var _sun_dir := Vector3(0, -1, 0)    # where the place's sun light travels (for the dog's light)
+
+func _ready() -> void:
+	name = "Light"
+	_dog_light = DirectionalLight3D.new()
+	_dog_light.name = "DogLight"
+	_dog_light.light_cull_mask = DOG_LAYER
+	_dog_light.shadow_enabled = false
+	_dog_light.light_specular = 0.0        # a fill, not a shine: the dog must not look varnished
+	_dog_light.visible = false
+	add_child(_dog_light)
+	_shader_mat()
+	_moon_mat = StandardMaterial3D.new()
+	_moon_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_moon_mat.vertex_color_use_as_albedo = true
+	_moon_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_moon_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_moon_mat.disable_fog = true
+	_moon_mat.disable_receive_shadows = true
+	_glow_mat = StandardMaterial3D.new()
+	_glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_glow_mat.vertex_color_use_as_albedo = true
+	_glow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_glow_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_glow_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_glow_mat.disable_fog = true
+	_glow_mat.disable_receive_shadows = true
+	if OS.has_feature("web"):
+		var q := str(JavaScriptBridge.eval("location.search", true))
+		real_lamps = q.find("lamps=real") >= 0
+		dog_light_on = q.find("doglight=0") < 0
+		var m := RegEx.create_from_string("[?&]light=([a-z]+)").search(q)
+		if m and (PRESETS.has(m.get_string(1)) or m.get_string(1) == "midday"):
+			which = m.get_string(1)
+	else:
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--light="):
+				which = a.substr(8)
+			elif a == "--lamps=real":
+				real_lamps = true
+
+func choice() -> Dictionary:
+	return {"id": "light", "name": "Light", "current": which,
+		"options": ORDER.map(func(k): return {"id": k, "name": NAMES[k]})}
+
+## The place in view changed (or the light did): take ours off the old place, put it on the new.
+func show(id: String, node: Node) -> void:
+	if _place != null and is_instance_valid(_place):
+		_undo(_place)
+	_place = node
+	_place_id = id
+	_apply()
+
+func pick(w: String) -> Dictionary:
+	if w != "midday" and not PRESETS.has(w):
+		return {"error": "no light " + w}
+	var t0 := Time.get_ticks_usec()
+	which = w
+	if _place != null and is_instance_valid(_place):
+		_undo(_place)
+		_apply()
+	return {"ok": true, "light": which, "ms": snappedf((Time.get_ticks_usec() - t0) / 1000.0, 0.1)}
+
+## May this place wear the four lights? The outdoor ones: the street, the town, the story's corner.
+static func outdoor(id: String) -> bool:
+	return id in ["street", "town", "corner"]
+
+# ---------------------------------------------------------------- putting it on, taking it off
+func _parts(node: Node) -> Dictionary:
+	var sun = node.get("sun")
+	if not (sun is DirectionalLight3D):
+		sun = null
+		for l in node.find_children("*", "DirectionalLight3D", true, false):
+			sun = l
+			break
+	var env: Environment = null
+	for we in node.find_children("*", "WorldEnvironment", true, false):
+		env = (we as WorldEnvironment).environment
+		break
+	var dome = node.get("sky_dome")
+	if not (dome is MeshInstance3D):
+		dome = node.get("dome")
+	if not (dome is MeshInstance3D):
+		dome = node.find_child("SkyDome", true, false)
+	return {"sun": sun, "env": env, "dome": dome}
+
+func _apply() -> void:
+	var node := _place
+	if node == null or not is_instance_valid(node) or not node.is_inside_tree():
+		return
+	_dog_light.visible = false
+	if not outdoor(_place_id):
+		return
+	var p := _parts(node)
+	var key := node.get_instance_id()
+	if not _kept.has(key):
+		var k := {}
+		if p.sun:
+			var s: DirectionalLight3D = p.sun
+			k["sun"] = [s.rotation_degrees, s.light_color, s.light_energy, s.shadow_opacity]
+		if p.env:
+			var e: Environment = p.env
+			k["env"] = [e.ambient_light_color, e.ambient_light_energy, e.fog_light_color, e.fog_density, e.background_color]
+		if p.dome:
+			k["dome"] = (p.dome as MeshInstance3D).mesh
+		_kept[key] = k
+	var pr: Dictionary = PRESETS.get(which, {})
+	if which == "midday":
+		# the places' own light; only the town's far haze is put right (STEP6-LOOK 2: it bleached the far
+		# houses white): toward the sky's blue, so far things keep their colour
+		if _place_id == "town" and p.env:
+			(p.env as Environment).fog_light_color = Color(0.6, 0.71, 0.86)
+			if p.dome:
+				_recolour_dome(p.dome, [Color(0.72, 0.81, 0.91), Color(0.34, 0.56, 0.86), Color(0.55, 0.6, 0.55)], [Color.WHITE, 0.0])
+	else:
+		if p.sun:
+			var s: DirectionalLight3D = p.sun
+			s.rotation_degrees = pr["sun_rot"]
+			s.light_color = pr["sun_col"]
+			s.light_energy = pr["sun_e"]
+			s.shadow_opacity = pr["shadow"]
+		if p.env:
+			var e: Environment = p.env
+			e.ambient_light_color = pr["amb_col"]
+			e.ambient_light_energy = pr["amb_e"]
+			e.fog_light_color = pr["fog_col"]
+			e.fog_density = pr["fog_d"]
+			e.background_color = (pr["sky"] as Array)[0]
+		if p.dome:
+			_recolour_dome(p.dome, pr["sky"], pr["sky_glow"])
+		if float(pr["glow"]) > 0.0:
+			_glow_windows(node, float(pr["glow"]))
+		if bool(pr["moon"]) and p.dome:
+			_moon(p.dome)
+		if float(pr["lamps"]) > 0.0:
+			_lamps(node, float(pr["lamps"]))
+	if p.sun:
+		_sun_dir = -(p.sun as DirectionalLight3D).global_basis.z
+	_dog_light.visible = dog_light_on
+	var dl: Array = pr.get("dog", [Color(1.0, 0.95, 0.88), 0.0, 0.42])
+	_dog_light.light_color = dl[0]
+	_dog_light.set_meta("e", [dl[1], dl[2]])
+	_tag_dogs()
+	print("light: %s on %s (sun %s, windows %d, extras %d)" % [which, _place_id, p.sun != null, _swapped.size(), _extras.size()])
+
+func _undo(node: Node) -> void:
+	for pair in _swapped:
+		if is_instance_valid(pair[0]):
+			(pair[0] as MeshInstance3D).material_override = pair[1]
+	_swapped.clear()
+	if get_tree().node_added.is_connected(_on_added):
+		get_tree().node_added.disconnect(_on_added)
+	for x in _extras:
+		if is_instance_valid(x):
+			x.queue_free()
+	_extras.clear()
+	_dog_light.visible = false
+	var key := node.get_instance_id()
+	if not _kept.has(key):
+		return
+	var k: Dictionary = _kept[key]
+	var p := _parts(node)
+	if p.sun and k.has("sun"):
+		var s: DirectionalLight3D = p.sun
+		s.rotation_degrees = k["sun"][0]
+		s.light_color = k["sun"][1]
+		s.light_energy = k["sun"][2]
+		s.shadow_opacity = k["sun"][3]
+	if p.env and k.has("env"):
+		var e: Environment = p.env
+		e.ambient_light_color = k["env"][0]
+		e.ambient_light_energy = k["env"][1]
+		e.fog_light_color = k["env"][2]
+		e.fog_density = k["env"][3]
+		e.background_color = k["env"][4]
+	if p.dome and k.has("dome"):
+		(p.dome as MeshInstance3D).mesh = k["dome"]
+
+# ---------------------------------------------------------------- the sky
+## The dome keeps its shape and its one draw call; only its vertex colours change: horizon to zenith,
+## the ground colour below the horizon, and a glow low in the sky on the sun's side.
+func _recolour_dome(dome: MeshInstance3D, sky: Array, glow: Array) -> void:
+	# a NEW sphere made here on the CPU, the dome's size: reading the dome's own points back would make the
+	# page wait for the graphics chip (2 to 3 s a pick here; see the town's warm-up in world_main.gd)
+	var r := dome.get_aabb().size.y * 0.5
+	if r <= 0.0:
+		return
+	var sun_from := Vector3.ZERO
+	var pr: Dictionary = PRESETS.get(which, {})
+	if pr.has("sun_rot"):
+		var b := Basis.from_euler(Vector3(deg_to_rad(pr["sun_rot"].x), deg_to_rad(pr["sun_rot"].y), 0))
+		sun_from = b.z           # the light travels along -z: the sun sits at +z
+		sun_from.y = 0.0
+		sun_from = sun_from.normalized()
+	var radial := 24
+	var rings := 12
+	var V := PackedVector3Array()
+	var C := PackedColorArray()
+	for j in rings + 1:
+		var ph := PI * float(j) / rings          # 0 at the top
+		for i in radial + 1:
+			var th := TAU * float(i) / radial
+			var d := Vector3(sin(ph) * cos(th), cos(ph), sin(ph) * sin(th))
+			V.append(d * r)
+			var k := d.y
+			var c: Color = (sky[0] as Color).lerp(sky[1], clampf(k * 1.6, 0.0, 1.0))
+			if k < 0.0:
+				c = (sky[0] as Color).lerp(sky[2], clampf(-k * 3.0, 0.0, 1.0))
+			if float(glow[1]) > 0.0 and sun_from != Vector3.ZERO:
+				var dh := Vector3(d.x, 0, d.z).normalized()
+				var g := pow(maxf(dh.dot(sun_from), 0.0), 3.0) * (1.0 - clampf(absf(k) * 2.2, 0.0, 1.0))
+				c = c.lerp(glow[0], g * float(glow[1]))
+			C.append(c)
+	var I := PackedInt32Array()
+	for j in rings:
+		for i in radial:
+			var a := j * (radial + 1) + i
+			var b2 := a + radial + 1
+			# both windings: whichever way the place's dome material culls, one of each pair is drawn
+			I.append_array([a, b2, a + 1, a + 1, b2, b2 + 1, a, a + 1, b2, a + 1, b2 + 1, b2])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = V
+	arr[Mesh.ARRAY_COLOR] = C
+	arr[Mesh.ARRAY_INDEX] = I
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	dome.mesh = am
+
+## The moon and a scatter of stars: one unshaded mesh, a child of the dome (so it rides with the
+## town's dome), drawn inside it.
+func _moon(dome: MeshInstance3D) -> void:
+	var r := dome.get_aabb().size.y * 0.5 * 0.86
+	if r <= 1.0:
+		return
+	var V := PackedVector3Array()
+	var C := PackedColorArray()
+	var b0 := Basis.from_euler(Vector3(deg_to_rad(-42), deg_to_rad(-150), 0))
+	var md := b0.z.normalized()      # the moon sits where the night's light comes from
+	md.y = 0.0
+	md = (md.normalized() + Vector3(0, 0.62, 0)).normalized()
+	var mc := md * r
+	var u := md.cross(Vector3.UP).normalized()
+	var w := u.cross(md).normalized()
+	var mr := r * 0.06
+	for ring in [[mr * 2.4, Color(0.5, 0.56, 0.82, 0.5)], [mr, Color(1.0, 0.97, 0.86, 1)]]:
+		var rr: float = ring[0]
+		for i in 20:
+			var a0 := TAU * i / 20.0
+			var a1 := TAU * (i + 1) / 20.0
+			V.append(mc + (u * cos(a0) + w * sin(a0)) * rr - md * (0.5 if rr > mr else 1.0))
+			V.append(mc + (u * cos(a1) + w * sin(a1)) * rr - md * (0.5 if rr > mr else 1.0))
+			V.append(mc - md * (0.5 if rr > mr else 1.0))
+			C.append(Color(ring[1], 0.0) if rr > mr else ring[1])
+			C.append(Color(ring[1], 0.0) if rr > mr else ring[1])
+			C.append(ring[1])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 90:
+		var d := Vector3(rng.randf_range(-1, 1), rng.randf_range(0.18, 1.0), rng.randf_range(-1, 1)).normalized()
+		var p := d * r * 0.98
+		var su := d.cross(Vector3.UP if absf(d.y) < 0.95 else Vector3.RIGHT).normalized()
+		var sw := su.cross(d).normalized()
+		var s := r * rng.randf_range(0.0022, 0.0045)
+		var c := Color(1, 1, 0.95, 1).lerp(Color(0.8, 0.86, 1.0, 1), rng.randf())
+		for t in [[su, sw], [-su, -sw]]:
+			V.append(p + t[0] * s)
+			V.append(p + t[1] * s)
+			V.append(p - t[0] * s * 0.2 - t[1] * s * 0.2)
+			C.append(c); C.append(c); C.append(c)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = V
+	arr[Mesh.ARRAY_COLOR] = C
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := MeshInstance3D.new()
+	mi.name = "MoonAndStars"
+	mi.mesh = am
+	mi.material_override = _moon_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# the dome is drawn scaled by nothing and centred on itself: so is this
+	dome.add_child(mi)
+	_extras.append(mi)
+
+# ---------------------------------------------------------------- windows that glow by their own colour
+func _shader_mat() -> ShaderMaterial:
+	if _night_mat == null:
+		var sh := Shader.new()
+		sh.code = """
+shader_type spatial;
+render_mode cull_disabled;
+uniform float glow = 1.0;
+uniform vec3 glass_a = vec3(0.3, 0.42, 0.55);
+uniform vec3 glass_b = vec3(0.26, 0.36, 0.48);
+uniform vec3 lamp_key = vec3(1.0, 0.93, 0.66);
+uniform vec3 warm = vec3(1.0, 0.72, 0.38);
+void fragment() {
+	vec3 c = COLOR.rgb;
+	float dg = min(distance(c, glass_a), distance(c, glass_b));
+	float kg = 1.0 - smoothstep(0.025, 0.06, dg);
+	float kl = 1.0 - smoothstep(0.025, 0.06, distance(c, lamp_key));
+	ALBEDO = mix(c, c * 0.35, kg * glow);
+	ROUGHNESS = 0.9;
+	EMISSION = warm * (kg * 0.95 + kl * 1.3) * glow;
+}
+"""
+		_night_mat = ShaderMaterial.new()
+		_night_mat.shader = sh
+	return _night_mat
+
+func _glow_windows(node: Node, g: float) -> void:
+	var nm := _shader_mat()
+	nm.set_shader_parameter("glow", g)
+	var shared := StreetGeo.shared_mat()
+	for mi in node.find_children("*", "MeshInstance3D", true, false):
+		if (mi as MeshInstance3D).material_override == shared:
+			_swapped.append([mi, shared])
+			(mi as MeshInstance3D).material_override = nm
+	# the town builds its blocks while the dog runs: dress each new one as it arrives
+	if not get_tree().node_added.is_connected(_on_added):
+		get_tree().node_added.connect(_on_added)
+
+func _on_added(n: Node) -> void:
+	if n is MeshInstance3D and _place != null and _place.is_ancestor_of(n):
+		_dress_later.call_deferred(n)
+
+func _dress_later(n) -> void:
+	if not is_instance_valid(n) or _night_mat == null or not (n is MeshInstance3D):
+		return
+	if (n as MeshInstance3D).material_override == StreetGeo.shared_mat():
+		_swapped.append([n, StreetGeo.shared_mat()])
+		(n as MeshInstance3D).material_override = _night_mat
+
+# ---------------------------------------------------------------- lamps
+## Where the lamps of each place stand: [the bulb, the post's foot or null when the place has its own post].
+func _lamp_spots() -> Array:
+	var out := []
+	match _place_id:
+		"street":
+			# StreetWorld._street_things: posts at x -20, -4, 12, both sides of the road, heads leaning in
+			for lx in [-20.0, -4.0, 12.0]:
+				for sz in [-6.1, 6.1]:
+					out.append([Vector3(lx, StreetWorld.PAV + 4.1, sz + (0.3 if sz < 0 else -0.3)), null])
+		"town":
+			# the town has no street lamps of its own yet: ours, at the corners of every block
+			var td = _place.get("data")
+			if td == null:
+				return out
+			var hw := TownData.ROAD * 0.5 + 0.9
+			for j in td.n:
+				for i in td.n:
+					var x0: float = td.road_x(i, j) + hw
+					var x1: float = td.road_x(i + 1, j) - hw
+					var z0: float = td.road_z(j) + hw
+					var z1: float = td.road_z(j + 1) - hw
+					for c in [Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3(x0, 0, z1), Vector3(x1, 0, z1),
+							Vector3((x0 + x1) * 0.5, 0, z0), Vector3((x0 + x1) * 0.5, 0, z1)]:
+						out.append([c + Vector3(0, 4.1, 0), c])
+		"corner":
+			# the story's corner (corner_world.gd _street): one lamp on the pavement, its head toward the road
+			out.append([Vector3(-3.5, 4.0, 3.75), null])
+	return out
+
+func _ground(p: Vector3, fallback: float) -> float:
+	var space := (_place as Node3D).get_world_3d().direct_space_state if _place is Node3D else null
+	if space == null:
+		return fallback
+	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, 6.0, p.z), Vector3(p.x, -2.0, p.z))
+	var hit := space.intersect_ray(q)
+	return float(hit.position.y) if hit else fallback
+
+func _lamps(node: Node, strength: float) -> void:
+	var spots := _lamp_spots()
+	if spots.is_empty():
+		return
+	var holder := Node3D.new()
+	holder.name = "NightLamps"
+	node.add_child(holder)
+	_extras.append(holder)
+	var warm := Color(1.0, 0.74, 0.4)
+	if real_lamps:
+		for s in spots:
+			var ol := OmniLight3D.new()
+			ol.position = s[0] - Vector3(0, 0.3, 0)
+			ol.light_color = warm
+			ol.light_energy = 2.2 * strength
+			ol.omni_range = 7.5
+			ol.shadow_enabled = false
+			holder.add_child(ol)
+	# the posts we stand ourselves (the town's): one mesh a row of blocks, lit like the rest, no shadow
+	var posts := {}
+	# the glow: pool on the ground, bulb, a faint cone: additive, one mesh a row of blocks
+	var glows := {}
+	for s in spots:
+		var head: Vector3 = s[0]
+		var row := int(floor(head.z / 44.0))
+		if s[1] != null:
+			if not posts.has(row):
+				posts[row] = [PackedVector3Array(), PackedVector3Array(), PackedColorArray()]
+			_post(posts[row], s[1], head)
+		if not glows.has(row):
+			glows[row] = [PackedVector3Array(), PackedColorArray()]
+		var gy := _ground(head, 0.12 if _place_id == "street" else 0.02) + 0.035
+		_glow(glows[row], head, gy, warm, strength, not real_lamps)
+	for row in posts:
+		var a: Array = posts[row]
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = a[0]
+		arr[Mesh.ARRAY_NORMAL] = a[1]
+		arr[Mesh.ARRAY_COLOR] = a[2]
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mi := MeshInstance3D.new()
+		mi.mesh = am
+		mi.material_override = _swap_target()
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = 120.0
+		holder.add_child(mi)
+	var gm := _glow_mat
+	for row in glows:
+		var a: Array = glows[row]
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = a[0]
+		arr[Mesh.ARRAY_COLOR] = a[1]
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mi := MeshInstance3D.new()
+		mi.name = "LampGlow"
+		mi.mesh = am
+		mi.material_override = gm
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = 120.0
+		holder.add_child(mi)
+
+func _swap_target() -> Material:
+	return _night_mat if _night_mat != null else StreetGeo.shared_mat()
+
+func _post(a: Array, foot: Vector3, head: Vector3) -> void:
+	var dark := Color(0.2, 0.22, 0.24)
+	var h := head.y - foot.y
+	var seg := 6
+	for i in seg:
+		var a0 := TAU * i / seg
+		var a1 := TAU * (i + 1) / seg
+		var o0 := Vector3(cos(a0), 0, sin(a0))
+		var o1 := Vector3(cos(a1), 0, sin(a1))
+		var r := 0.07
+		var p0 := foot + o0 * r
+		var p1 := foot + o1 * r
+		var q0 := p0 + Vector3(0, h + 0.15, 0)
+		var q1 := p1 + Vector3(0, h + 0.15, 0)
+		for v in [p0, q0, q1, p0, q1, p1]:
+			a[0].append(v)
+			a[1].append(((v - foot) * Vector3(1, 0, 1)).normalized())
+			a[2].append(dark)
+	# the lamp's hood: a small box at the top, a lamp-coloured pane underneath (it glows by its colour)
+	var hc := head + Vector3(0, 0.22, 0)
+	_box(a, hc, Vector3(0.36, 0.16, 0.36), dark)
+	_box(a, hc - Vector3(0, 0.1, 0), Vector3(0.28, 0.04, 0.28), LAMP_KEY)
+
+func _box(a: Array, c: Vector3, s: Vector3, col: Color) -> void:
+	var h := s * 0.5
+	var faces := [[Vector3.UP, Vector3.RIGHT, Vector3.BACK], [Vector3.DOWN, Vector3.RIGHT, Vector3.FORWARD],
+		[Vector3.RIGHT, Vector3.UP, Vector3.FORWARD], [Vector3.LEFT, Vector3.UP, Vector3.BACK],
+		[Vector3.BACK, Vector3.UP, Vector3.RIGHT], [Vector3.FORWARD, Vector3.UP, Vector3.LEFT]]
+	for f in faces:
+		var n: Vector3 = f[0]
+		var u: Vector3 = f[1]
+		var v: Vector3 = f[2]
+		var o := c + n * h
+		var uu := u * h
+		var vv := v * h
+		var p00 := o - uu - vv
+		var p10 := o + uu - vv
+		var p11 := o + uu + vv
+		var p01 := o - uu + vv
+		for p in [p00, p10, p11, p00, p11, p01]:
+			a[0].append(p)
+			a[1].append(n)
+			a[2].append(col)
+
+## A pool of light on the ground (soft edge), a bright bulb and a faint cone between them.
+func _glow(a: Array, head: Vector3, gy: float, warm: Color, k: float, pool: bool) -> void:
+	var V: PackedVector3Array = a[0]
+	var C: PackedColorArray = a[1]
+	var seg := 16
+	var c0 := Vector3(head.x, gy, head.z)
+	if pool:
+		var r1 := 2.0
+		var r2 := 4.4
+		for i in seg:
+			var a0 := TAU * i / seg
+			var a1 := TAU * (i + 1) / seg
+			var d0 := Vector3(cos(a0), 0, sin(a0))
+			var d1 := Vector3(cos(a1), 0, sin(a1))
+			var fit := _place_id == "street"     # the street's kerbs: follow the ground; the town is flat
+			var y0 := _ground(c0 + d0 * r1, gy - 0.035) + 0.035 if fit else gy
+			var y1 := _ground(c0 + d1 * r1, gy - 0.035) + 0.035 if fit else gy
+			var z0 := _ground(c0 + d0 * r2, gy - 0.035) + 0.035 if fit else gy
+			var z1 := _ground(c0 + d1 * r2, gy - 0.035) + 0.035 if fit else gy
+			var i0 := Vector3(c0.x, 0, c0.z) + d0 * r1
+			var i1 := Vector3(c0.x, 0, c0.z) + d1 * r1
+			var o0 := Vector3(c0.x, 0, c0.z) + d0 * r2
+			var o1 := Vector3(c0.x, 0, c0.z) + d1 * r2
+			i0.y = y0; i1.y = y1; o0.y = z0; o1.y = z1
+			var cc := Color(warm, 0.8 * k)
+			var cm := Color(warm, 0.5 * k)
+			var ce := Color(warm, 0.0)
+			for t in [[c0, cc], [i0, cm], [i1, cm], [i0, cm], [o0, ce], [o1, ce], [i0, cm], [o1, ce], [i1, cm]]:
+				V.append(t[0])
+				C.append(t[1])
+	# the bulb: a small double pyramid under the hood, bright
+	var b := head
+	var bs := 0.16
+	var tips := [b + Vector3(0, bs * 0.6, 0), b - Vector3(0, bs, 0)]
+	for t in tips:
+		for i in 4:
+			var a0 := TAU * i / 4.0
+			var a1 := TAU * (i + 1) / 4.0
+			V.append(t)
+			V.append(b + Vector3(cos(a0), 0, sin(a0)) * bs)
+			V.append(b + Vector3(cos(a1), 0, sin(a1)) * bs)
+			C.append(Color(1.0, 0.9, 0.7, 1.0 * k)); C.append(Color(1.0, 0.85, 0.6, 0.9 * k)); C.append(Color(1.0, 0.85, 0.6, 0.9 * k))
+	# the cone: faint at the top, gone at the ground
+	var top := head - Vector3(0, 0.1, 0)
+	var rc := 2.2
+	for i in 12:
+		var a0 := TAU * i / 12.0
+		var a1 := TAU * (i + 1) / 12.0
+		var g0 := Vector3(head.x + cos(a0) * rc, gy + 0.05, head.z + sin(a0) * rc)
+		var g1 := Vector3(head.x + cos(a1) * rc, gy + 0.05, head.z + sin(a1) * rc)
+		V.append(top); V.append(g0); V.append(g1)
+		C.append(Color(warm, 0.13 * k)); C.append(Color(warm, 0.0)); C.append(Color(warm, 0.0))
+
+# ---------------------------------------------------------------- the dog's own light
+func _tag_dogs() -> void:
+	if _place == null or not is_instance_valid(_place):
+		return
+	for d in _place.find_children("*", "CharacterBody3D", true, false):
+		if not (d is Dog):
+			continue
+		for gi in d.find_children("*", "GeometryInstance3D", true, false):
+			(gi as GeometryInstance3D).layers |= DOG_LAYER
+
+func _process(_dt: float) -> void:
+	var cs := get_tree().current_scene
+	if _place_id != "" and cs != null and cs != _place and cs.get_parent() == get_tree().root and cs.name != "World":
+		show(_place_id, cs)      # the place in view restarted itself (a new scene of the same place)
+	if not _dog_light.visible:
+		return
+	_tag_t += 1
+	if _tag_t % 30 == 0:
+		_tag_dogs()      # a body put on since (Blocks / Painted) gets the layer too
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var f := -cam.global_basis.z
+	var fh := Vector3(f.x, 0, f.z).normalized()
+	var sh := Vector3(_sun_dir.x, 0, _sun_dir.z).normalized()
+	# 0 when the camera looks the way the sunlight goes (the dog's lit side to us), 1 looking into the sun
+	var against := clampf((0.25 - fh.dot(sh)) / 1.25, 0.0, 1.0)
+	var e: Array = _dog_light.get_meta("e", [0.0, 0.42])
+	_dog_light.light_energy = lerpf(e[0], e[1], against)
+	var right := cam.global_basis.x
+	var d := (fh + Vector3(0, -0.55, 0) + right * 0.3).normalized()
+	_dog_light.global_basis = Basis.looking_at(d, Vector3.UP)
+
+## The materials a light change would otherwise make the page compile on first sight: world_main draws
+## each once, sub-pixel, under the loading screen (with the town's warm-up).
+func warm_mats() -> Array:
+	return [_night_mat, _moon_mat, _glow_mat]
+
+func info() -> Dictionary:
+	return {"light": which, "place": _place_id, "outdoor": outdoor(_place_id), "swapped": _swapped.size(),
+		"extras": _extras.size(), "real_lamps": real_lamps, "dog_light": _dog_light.visible,
+		"dog_e": snappedf(_dog_light.light_energy, 0.01)}
