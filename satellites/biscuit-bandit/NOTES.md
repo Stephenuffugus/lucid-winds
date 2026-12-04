@@ -49,7 +49,8 @@ else outside `game/scripts/`, `game/test/` and the room's tests.
 
 **1. The dog from behind** (`dog_body.gd`). Ears set higher and further out (bone at 0.106,
 0.082, 0.03), flared 0.42 rad from the head at rest and folded down at their middle (-0.32), so
-both show past the head's outline from behind and flop; every footfall of a trot bounces them.
+both show past the head's outline from behind and flop; at a trot they flop once a stride, a beat
+apart (0.12 to 0.86 rad measured headless).
 The left ear is the dark one (the stray's mark), the right ginger with a dark tip. The tail is a
 plume: five soft cores growing fuller toward the end, soft tufts splayed both ways from the second
 joint on, coat at the root to cream to a big white brush at the tip; it is carried up a little at
@@ -57,9 +58,11 @@ joint on, coat at the root to cream to a big white brush at the tip; it is carri
 tail's own frame (pitch, then the wag), so a high tail still wags side to side (amplitude 0.16 +
 0.7 x wag, was 0.1 + 0.55). Pale cream trousers on the backs of the thighs (a colour run plus one
 long soft tuft each). A blue collar (0.09, 0.36, 0.86: opposite the ginger) with a gold tag on its
-own bone (29 bones now), a little pendulum knocked by every step and lurch. A darker saddle down
+own bone (29 bones now), a little pendulum knocked by every stride and lurch (about 0.4 rad
+each way at a trot). A darker saddle down
 the back and a darker cap over the top of the rump, seen from behind. The bottom wiggles: at a
-trot the back end sways with the stride (0.085 rad yaw, 0.05 roll, the head counter-turns), and
+trot the back end sways with the stride (0.11 rad yaw, about 5 cm at the rump; 0.06 roll; the
+head counter-turns), and
 standing with a big wag the rump swings with the tail.
 
 **2. The face.** A real short muzzle (cream, 0.088 m deep, a ginger bridge running down its top)
