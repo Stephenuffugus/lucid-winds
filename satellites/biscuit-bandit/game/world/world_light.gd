@@ -414,7 +414,7 @@ func _lamp_spots() -> Array:
 					out.append([Vector3(lx, StreetWorld.PAV + 4.1, sz + (0.3 if sz < 0 else -0.3)), null])
 			# the back lane (the alley between house 5 and the shop): a wall lamp over the shop's back door,
 			# so a dog facing away from every street lamp still has something warm ahead of her
-			out.append([Vector3(StreetWorld.SHOP_X.x - 0.25, StreetWorld.PAV + 2.5, -16.0), null])
+			out.append([Vector3(StreetWorld.SHOP_X.x - 0.25, StreetWorld.PAV + 2.5, -16.0), null, 0.45])   # low, in a narrow lane: half
 		"town":
 			# the town has no street lamps of its own yet: ours, at the corners of every block
 			var td = _place.get("data")
@@ -476,7 +476,7 @@ func _lamps(node: Node, strength: float) -> void:
 		if not glows.has(row):
 			glows[row] = [PackedVector3Array(), PackedColorArray()]
 		var gy := _ground(head, 0.12 if _place_id == "street" else 0.02) + 0.035
-		_glow(glows[row], head, gy, warm, strength, not real_lamps)
+		_glow(glows[row], head, gy, warm, strength * (float(s[2]) if s.size() > 2 else 1.0), not real_lamps)
 	for row in posts:
 		var a: Array = posts[row]
 		var arr := []
@@ -563,8 +563,8 @@ func _glow(a: Array, head: Vector3, gy: float, warm: Color, k: float, pool: bool
 	var seg := 12
 	var c0 := Vector3(head.x, gy, head.z)
 	if pool:
-		var r1 := 2.0
-		var r2 := 4.4
+		var r1 := 1.5
+		var r2 := 3.6
 		for i in seg:
 			var a0 := TAU * i / seg
 			var a1 := TAU * (i + 1) / seg
@@ -580,8 +580,8 @@ func _glow(a: Array, head: Vector3, gy: float, warm: Color, k: float, pool: bool
 			var o0 := Vector3(c0.x, 0, c0.z) + d0 * r2
 			var o1 := Vector3(c0.x, 0, c0.z) + d1 * r2
 			i0.y = y0; i1.y = y1; o0.y = z0; o1.y = z1
-			var cc := Color(warm, 0.8 * k)
-			var cm := Color(warm, 0.5 * k)
+			var cc := Color(warm, 0.95 * k)    # a strong warm heart, so the pool reads from the chase camera
+			var cm := Color(warm, 0.7 * k)
 			var ce := Color(warm, 0.0)
 			for t in [[c0, cc], [i0, cm], [i1, cm], [i0, cm], [o0, ce], [o1, ce], [i0, cm], [o1, ce], [i1, cm]]:
 				V.append(t[0])
