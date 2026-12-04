@@ -18,9 +18,7 @@ const { browser, page, errors } = await open(s.base, { width: 667, height: 375, 
 await waitFrames(page, 2);
 
 /* ---- the first puzzle, reached by a thumb ---- */
-await tap(page, '#btnPuzzles');
-await waitFrames(page, 2);
-await tap(page, '#puzzleList .card');
+await tap(page, '#btnPuzzles');   /* no star yet: straight into the first puzzle (3 Dec) */
 await waitFrames(page, 3);
 say((await page.evaluate(() => WHISTLESTOP_TEST.screen())) === 'Play', 'the first puzzle opens');
 

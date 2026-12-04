@@ -56,8 +56,8 @@ for (const [w, h] of SIZES) {
 
   /* ---- the title ---- */
   await group(page, at, 'the title', '#scrTitle .btn', 3);
-  const big = await centre(page, '#btnBuild');
-  say(!!big && big.h >= 56, at + ' the title: BUILD is the big one (' + (big ? big.h.toFixed(0) : '?') + ' px)');
+  const big = await centre(page, '#btnPuzzles');
+  say(!!big && big.h >= 56, at + ' the title: PUZZLES is the big one (' + (big ? big.h.toFixed(0) : '?') + ' px)');
 
   /* ---- how to play ---- */
   await tap(page, '#btnHow');
@@ -69,16 +69,8 @@ for (const [w, h] of SIZES) {
   await tap(page, '#btnHowBack');
   await waitFrames(page, 2);
 
-  /* ---- the puzzle list ---- */
+  /* ---- a puzzle, being played: with no star yet the big button opens the first one (3 Dec) ---- */
   await tap(page, '#btnPuzzles');
-  await waitFrames(page, 2);
-  const PUZZLE_COUNT = await page.evaluate(() => WHISTLESTOP_TEST.puzzleCount());
-  say(PUZZLE_COUNT >= PUZZLE_FLOOR, at + ' the game has at least ' + PUZZLE_FLOOR + ' puzzles (' + PUZZLE_COUNT + ')');
-  await group(page, at, 'the puzzle list', '#puzzleList .card', PUZZLE_COUNT, 64);
-  await group(page, at, 'the puzzle list', '#scrSelect .btn.ghost', 1);
-
-  /* ---- a puzzle, being played ---- */
-  await tap(page, '#puzzleList .card');
   await waitFrames(page, 3);
   say((await page.evaluate(() => WHISTLESTOP_TEST.screen())) === 'Play', at + ' a puzzle opens');
   await group(page, at, 'the puzzle screen', '#chrome > .btn:not([hidden])', 3);
@@ -127,6 +119,14 @@ for (const [w, h] of SIZES) {
     await tap(page, '#btnWinMenu');
     await waitFrames(page, 2);
   }
+
+  /* ---- the puzzle list, now that there is a star (the win card's MENU opens it) ---- */
+  const PUZZLE_COUNT = await page.evaluate(() => WHISTLESTOP_TEST.puzzleCount());
+  say(PUZZLE_COUNT >= PUZZLE_FLOOR, at + ' the game has at least ' + PUZZLE_FLOOR + ' puzzles (' + PUZZLE_COUNT + ')');
+  await group(page, at, 'the puzzle list', '#puzzleList .card', PUZZLE_COUNT, 64);
+  await group(page, at, 'the puzzle list', '#scrSelect .btn.ghost', 1);
+  const marked = await page.evaluate(() => [...document.querySelectorAll('#puzzleList .card.next')].map(c => c.getAttribute('data-puzzle')));
+  say(marked.length === (won ? 1 : 0) && (!won || marked[0] === '1'), at + ' the puzzle list: the next one is marked (' + marked.join(',') + ')');
 
   /* ---- building ---- */
   await tap(page, '#btnSelectBack');

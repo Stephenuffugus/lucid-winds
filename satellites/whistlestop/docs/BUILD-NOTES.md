@@ -80,3 +80,23 @@ carrying to another game:
 sweep against an override without editing the shipped file, and throws on a key
 it cannot find, so a typo in a tuning pass can never silently measure the
 shipped numbers and call them tuned.
+
+## The first screen (3 Dec)
+
+PUZZLES is the first and biggest button on the title; BUILD sits below it, one
+size smaller; HOW is unchanged. With no star yet, PUZZLES starts The First
+Switch at once (only that one is open, so the list would be one card and a
+wasted tap). With a star it opens the list, the next unsolved puzzle in gold
+with "Next up." before its goal. Saves are untouched: an old build's stars still
+show (checked by winning puzzle one on the old build, then loading this one).
+The first puzzle's hint now names the goal and the button: "Get Red to the red
+station. Tap the switch, then TOOT." Stamp 20261203a.
+
+Seen in the pictures and not fixed (each is more than a cheap change):
+1. On a tall phone the first puzzle's railway sits in the lower half; the top
+   third of the rug is empty wood under the hint.
+2. Nothing on the rug says which station is the red one except the roof colour;
+   a stranger has to guess that the red roof with the flag is Red's home.
+3. The puzzle list runs past the bottom of a 390 x 844 screen with twelve
+   puzzles; BACK is below the fold and ten of the cards are locked grey.
+4. At 360 x 640 the title's demo train and cow touch the WHISTLESTOP word.

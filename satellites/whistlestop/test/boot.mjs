@@ -23,13 +23,12 @@ for (const [w, h, tag] of [[667, 375, 'landscape'], [375, 667, 'portrait']]) {
   const puzzles = await centre(page, '#btnPuzzles');
   say(!!puzzles && puzzles.h >= 48 && puzzles.onTop, tag + ': PUZZLES is a reachable 48 px target ('
     + (puzzles ? puzzles.w.toFixed(0) + 'x' + puzzles.h.toFixed(0) : 'missing') + ')');
+  /* since 3 Dec PUZZLES is the big one, and with no star yet it opens the first puzzle itself */
+  const build = await centre(page, '#btnBuild');
+  say(!!build && puzzles.h > build.h && puzzles.y < build.y, tag + ': PUZZLES is above BUILD and bigger than it');
   await tap(page, '#btnPuzzles');
-  await waitFrames(page, 2);
-  const card = await centre(page, '#puzzleList .card');
-  say(!!card && card.h >= 64 && card.onTop, tag + ': the first puzzle card is a 64 px target on top');
-  await tap(page, '#puzzleList .card');
   await waitFrames(page, 3);
-  say((await page.evaluate(() => WHISTLESTOP_TEST.screen())) === 'Play', tag + ': and two taps put a rug on the screen');
+  say((await page.evaluate(() => WHISTLESTOP_TEST.screen())) === 'Play', tag + ': and one tap puts a rug on the screen');
 
   const st = await page.evaluate(() => {
     const S = WHISTLESTOP_TEST.state();

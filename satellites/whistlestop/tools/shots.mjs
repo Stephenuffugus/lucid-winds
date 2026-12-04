@@ -74,10 +74,8 @@ for (const [w, h, tag] of [[667, 375, 'wide'], [375, 667, 'tall']]) {
   await withPage(w, h, async (page, shot) => {
     await waitFrames(page, 3);
     if (want('p3-title')) await shot('p3-title-' + tag);
-    await tap(page, '#btnPuzzles');
-    await waitFrames(page, 2);
-    if (want('p3-puzzles')) await shot('p3-puzzles-' + tag);
-    await tap(page, '#btnSelectBack');
+    /* p3-puzzles is gone since 3 Dec: with no star, PUZZLES opens the first puzzle
+       itself (that picture is p2-first); the list shows only after a win */
     await tap(page, '#btnHow');
     await waitFrames(page, 2);
     if (want('p3-how')) await shot('p3-how-' + tag);
@@ -88,8 +86,6 @@ for (const [w, h, tag] of [[667, 375, 'wide'], [375, 667, 'tall']]) {
 for (const [w, h, tag] of [[667, 375, 'wide'], [375, 667, 'tall']]) {
   await withPage(w, h, async (page, shot) => {
     await tap(page, '#btnPuzzles');
-    await waitFrames(page, 2);
-    await tap(page, '#puzzleList .card');
     await settle(page);
     if (want('p2-first')) await shot('p2-first-' + tag);
     const j = (await page.evaluate(() => WHISTLESTOP_TEST.junctions()))[0];
