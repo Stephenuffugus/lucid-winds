@@ -86,11 +86,11 @@ func build() -> void:
 	bubble = Label3D.new()
 	bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	bubble.position = Vector3(0, 0.62, 0)
-	bubble.font_size = 56
-	bubble.pixel_size = 0.0032
+	bubble.font_size = 48
+	bubble.pixel_size = 0.0022
 	bubble.outline_size = 24
 	bubble.outline_modulate = Color(0.15, 0.1, 0.08)
-	bubble.no_depth_test = true
+	bubble.no_depth_test = false           # a cat's purr is not heard through her walls
 	bubble.render_priority = 3
 	bubble.outline_render_priority = 2
 	bubble.visible = false

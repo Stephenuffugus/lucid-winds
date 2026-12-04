@@ -61,8 +61,8 @@ const BASKET := Vector3(-2.0, 0.0, -3.7)          # her basket by the step: brin
 const FISH := Vector3(-4.6, 0.0, 11.3)            # the fish parcel on a doorstep opposite
 const SAUCER := Vector3(-0.42, 0.0, -3.62)        # the cat's saucer by the step
 const SMALL_PLATE := Vector3(-1.55, 0.14, -3.62)  # turn three: the small plate on the step
-const DOG_START := Vector3(1.0, 0.02, 1.6)       # just inside her gate: her window, her step and the cat in one look
-const DOG_YAW := -0.2
+const DOG_START := Vector3(1.0, 0.02, -0.2)      # in her front garden: her window, her step and the cat in one look
+const DOG_YAW := -0.3
 
 const C_WALL := Color(0.9, 0.84, 0.72)           # her cottage: cream render
 const C_WALL2 := Color(0.82, 0.74, 0.6)
@@ -75,6 +75,7 @@ const C_STONE := Color(0.62, 0.6, 0.55)
 const C_FLAG := Color(0.58, 0.56, 0.52)
 const C_LAWN := Color(0.33, 0.5, 0.25)
 const C_RED := Color(0.78, 0.25, 0.2)
+const C_WALLBRICK := Color(0.62, 0.38, 0.3)      # the cat's wall: warmer and lighter than the street's brick
 const C_POT := Color(0.72, 0.4, 0.26)
 const C_CREAM := Color(0.96, 0.93, 0.85)
 const C_MOSS := Color(0.36, 0.46, 0.25)
@@ -92,6 +93,7 @@ var flap_swing := 0.0
 var _bob := 0.0
 var room_meshes: Array[MeshInstance3D] = []
 var guide: Node3D
+var guide_on := false
 var guide_hover: Node3D
 
 func _ready() -> void:
@@ -171,7 +173,7 @@ func _cottage() -> void:
 	_wall_x(-0.6, 0.85, z1 - T, z1, 0.0, 0.95, C_WALL)               # under the front window
 	_wall_x(-0.6, 0.85, z1 - T, z1, 2.0, H, C_WALL)                  # over it
 	# the front window: glass (solid), white frame, curtains drawn back
-	g.box(Vector3(1.45, 1.05, 0.04), Vector3(0.125, 1.475, z1 - 0.12), C_GLASS.lerp(Color(0.75, 0.85, 0.9), 0.55), true)
+	g.collide(Vector3(1.45, 1.05, 0.04), Transform3D(Basis(), Vector3(0.125, 1.475, z1 - 0.12)))   # clean glass: seen through, solid
 	_frame(Vector3(0.125, 1.475, z1 - 0.02), 1.45, 1.05, false)
 	g.box(Vector3(1.57, 0.06, 0.18), Vector3(0.125, 0.93, z1 + 0.06), C_CREAM, false)
 	# east wall (the passage side): the side window gap
@@ -191,7 +193,7 @@ func _cottage() -> void:
 	# the threshold under the flap, so it reads as a way in
 	g.box(Vector3(FLAP.size.x + 0.1, 0.02, 0.4), Vector3(FLAP.get_center().x, 0.01, z0 + 0.12), Color(0.4, 0.3, 0.22), false)
 	# the side window: an outside ledge and the sill through the wall, a frame
-	g.box(Vector3(SILL_X.y - SILL_X.x, 0.06, WIN_Z.y - WIN_Z.x + 0.1), Vector3((SILL_X.x + SILL_X.y) * 0.5, SILL_Y - 0.03, (WIN_Z.x + WIN_Z.y) * 0.5), C_CREAM)
+	g.box(Vector3(SILL_X.y - SILL_X.x, 0.06, WIN_Z.y - WIN_Z.x + 0.1), Vector3((SILL_X.x + SILL_X.y) * 0.5, SILL_Y - 0.03, (WIN_Z.x + WIN_Z.y) * 0.5), Color(0.6, 0.58, 0.54))
 	_frame_z(Vector3(x1 + 0.02, (SILL_Y + WIN_TOP) * 0.5, (WIN_Z.x + WIN_Z.y) * 0.5), WIN_Z.y - WIN_Z.x, WIN_TOP - SILL_Y)
 	g.default_group = ""
 	# the roof: slate, a gable along x; a chimney; it casts no shadow into her room (own group)
@@ -439,10 +441,27 @@ func _cat_wall() -> void:
 	var x := (CAT_WALL_X.x + CAT_WALL_X.y) * 0.5
 	var w := CAT_WALL_X.y - CAT_WALL_X.x
 	# brick, with a hole at the back a dog can get through (the dog's own way)
-	_wall_z(CAT_WALL_X.x, CAT_WALL_X.y, NORTH, HOLE_Z.x, 0.0, CAT_WALL_H, C_BRICK)
-	_wall_z(CAT_WALL_X.x, CAT_WALL_X.y, HOLE_Z.y, FRONT_WALL_Z + 0.25, 0.0, CAT_WALL_H, C_BRICK)
-	_wall_z(CAT_WALL_X.x, CAT_WALL_X.y, HOLE_Z.x, HOLE_Z.y, HOLE_H, CAT_WALL_H, C_BRICK)
+	_wall_z(CAT_WALL_X.x, CAT_WALL_X.y, NORTH, HOLE_Z.x, 0.0, CAT_WALL_H, C_WALLBRICK)
+	_wall_z(CAT_WALL_X.x, CAT_WALL_X.y, HOLE_Z.y, FRONT_WALL_Z + 0.25, 0.0, CAT_WALL_H, C_WALLBRICK)
+	_wall_z(CAT_WALL_X.x, CAT_WALL_X.y, HOLE_Z.x, HOLE_Z.y, HOLE_H, CAT_WALL_H, C_WALLBRICK)
 	g.box(Vector3(w + 0.06, 0.06, FRONT_WALL_Z + 0.25 - NORTH), Vector3(x, CAT_WALL_H + 0.03, (NORTH + FRONT_WALL_Z + 0.25) * 0.5), C_COPING, false)
+	# brick courses on both faces, a few lighter bricks, ivy over it in three places
+	for side in [-1.0, 1.0]:
+		var fx: float = x + side * (w * 0.5 + 0.005)
+		for k in 4:
+			g.box(Vector3(0.01, 0.025, FRONT_WALL_Z - NORTH), Vector3(fx, 0.28 + k * 0.27, (NORTH + FRONT_WALL_Z) * 0.5), C_BRICK.darkened(0.25), false)
+		for k in 9:
+			g.box(Vector3(0.012, 0.075, 0.22), Vector3(fx, 0.15 + (k % 4) * 0.27, -11.5 + k * 1.55), C_BRICK.lightened(0.18), false)
+	g.default_group = "deco"
+	for c in [Vector2(-6.0, 0.9), Vector2(-8.6, 0.6), Vector2(0.9, 0.8)]:
+		for k in 7:
+			g.sphere(0.2, Vector3(CAT_WALL_X.x - 0.06, c.y + sin(k * 1.9) * 0.3, c.x + (k - 3) * 0.22), Color(0.26, 0.44, 0.22).lerp(Color(0.34, 0.52, 0.26), (k % 3) * 0.4), Vector3(0.35, 1.0, 1.1), 6, 3)
+	g.default_group = ""
+	g.box(Vector3(0.36, 0.3, 1.1), Vector3(CAT_WALL_X.x - 0.2, 0.15, -6.0), C_WOOD)
+	g.default_group = "deco"
+	for k in 5:
+		g.sphere(0.1, Vector3(CAT_WALL_X.x - 0.2, 0.36, -6.45 + k * 0.22), [Color(0.95, 0.75, 0.3), Color(0.85, 0.35, 0.55), Color(0.95, 0.95, 0.9)][k % 3], Vector3(1, 0.8, 1), 6, 3)
+	g.default_group = ""
 	# loose bricks round the hole, moss low down, a tap, a trough at the back
 	for k in 4:
 		g.box(Vector3(0.22, 0.07, 0.1), Vector3(CAT_WALL_X.x - 0.25 - k * 0.07, 0.035 + (k % 2) * 0.07, HOLE_Z.x - 0.3 + k * 0.18), C_BRICK.lightened(0.1), false, Basis(Vector3.UP, k * 0.5))
@@ -667,8 +686,10 @@ func _guide() -> void:
 func mark(p, h := 0.9, ground := true) -> void:
 	if p == null:
 		guide.visible = false
+		guide_on = false
 		return
 	guide.visible = true
+	guide_on = true
 	guide.global_position = p
 	guide_hover.position.y = h
 	guide.get_child(0).visible = ground
@@ -694,6 +715,12 @@ func open_door(open: bool) -> void:
 	door_want = 1.0 if open else 0.0
 
 func _process(dt: float) -> void:
+	if guide and guide_on:
+		var c0 := get_viewport().get_camera_3d()
+		var dog_n := get_parent().get("dog") as Node3D
+		guide.visible = dog_n == null or Vector2(dog_n.global_position.x - guide.global_position.x, dog_n.global_position.z - guide.global_position.z).length() > 2.4
+		if c0 and c0.global_position.distance_to(guide.global_position + Vector3(0, guide_hover.position.y, 0)) < 2.0:
+			guide.visible = false
 	if guide and guide.visible:
 		var tt := Time.get_ticks_msec() * 0.001
 		guide_hover.position.y += (sin(tt * 2.2) * 0.06 - _bob) 

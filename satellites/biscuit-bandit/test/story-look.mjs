@@ -25,7 +25,7 @@ const VIEWS = {
     { cat: [3.45, 0.0, -2.6, 'rub'] }], wait: 8 },
   // the cat on her step, she is at her door fussing over it; the dog behind on the path
   step: { steps: [{ level: { cat: 2 } }, { lady: 'fuss' }, { cat: [-1.3, 0.13, -3.64, 'fussed'] },
-    { dog: [-0.6, 0.02, -1.5], yaw: 0.25, cam_off: 0.15, cam_hold: 0 }], wait: 8 },
+    { dog: [-0.3, 0.02, -2.4], yaw: 0.46, cam_off: -0.45, cam_hold: 0 }], wait: 8 },
   // up on the sill from the water butt, looking into her room (she is out at the door)
   sill: { steps: [{ lady: 'fuss' }, { dog: [2.05, 0.97, -6.3], yaw: PI * 0.5, cam_hold: 0 }], wait: 8 },
   // on the box under the window, nose over her plate
