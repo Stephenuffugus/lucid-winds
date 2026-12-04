@@ -1,0 +1,1076 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b2340">
+<meta name="description" content="A step puzzle about a figure above the water and its reflection below, moved by the same hand.">
+<link rel="manifest" href="./manifest.webmanifest?v=20261204a">
+<link rel="icon" href="./icon-192.png">
+<title></title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#17131f;color:#efe3cb;overflow:hidden;
+  font:400 16px/1.4 ui-serif,Georgia,"Iowan Old Style","Times New Roman",serif;
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;
+  padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+#bar{width:100%;max-width:640px;height:52px;flex:0 0 52px;display:flex;align-items:center;justify-content:space-between;padding:2px 6px}
+#dots{display:flex;gap:9px;align-items:center}
+#dots i{width:9px;height:9px;border-radius:50%;border:1.5px solid #b9a98c;display:block}
+#dots i.done{background:#e9c46a;border-color:#e9c46a}
+#dots i.cur{box-shadow:0 0 0 3px rgba(233,196,106,.35)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.ib{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#e8d9bb}
+.ib:focus-visible,.pb:focus-visible,.rb:focus-visible,.tg:focus-visible{outline:2px solid #e9c46a;outline-offset:2px}
+.ib svg,.pb svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#stage{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;position:relative}
+#board{display:block;border-radius:6px;box-shadow:0 6px 30px rgba(0,0,0,.45)}
+#pad{flex:0 0 auto;display:grid;gap:8px 10px;padding:8px 0 4px;
+  grid-template-columns:repeat(5,56px);grid-template-rows:repeat(3,54px);
+  grid-template-areas:". . up . ." ". left wait right ." "undo . down . ."}
+#pad.compact{grid-template-columns:repeat(6,52px);grid-template-rows:52px;grid-template-areas:"undo left up wait down right";gap:6px;padding:6px 0 2px}
+.pb{border-radius:16px;background:#2a2337;border:1.5px solid #4a3f5c;color:#f1e4c9;display:flex;align-items:center;justify-content:center;min-width:48px;min-height:48px}
+.pb:active,.pb.hit{background:#3b3150;border-color:#e9c46a}
+.pb svg{width:26px;height:26px;stroke-width:2.8}
+#b-undo{grid-area:undo;background:#231d2e}
+#b-left{grid-area:left}#b-right{grid-area:right}#b-up{grid-area:up}#b-down{grid-area:down}#b-wait{grid-area:wait}
+.pb.hint{animation:hint 1.6s ease-in-out infinite}
+@keyframes hint{0%,100%{box-shadow:0 0 0 0 rgba(233,196,106,0)}50%{box-shadow:0 0 0 7px rgba(233,196,106,.45);border-color:#e9c46a}}
+#foot{flex:0 0 auto;height:18px;font-size:12px;color:#8d8197;letter-spacing:.04em}
+.panel{position:fixed;inset:0;background:rgba(14,11,20,.86);display:none;align-items:center;justify-content:center;z-index:5;padding:16px}
+.panel.on{display:flex}
+.card{width:100%;max-width:400px;max-height:100%;overflow:auto;background:#221c2d;border:1.5px solid #4a3f5c;border-radius:18px;padding:18px 18px 14px;touch-action:pan-y}
+.card h2{font-size:20px;letter-spacing:.12em;color:#e9c46a;margin-bottom:2px}
+.card .dev{font-size:12px;color:#8d8197;margin-bottom:12px}
+.card p{margin:6px 0;color:#e6d8bf;font-size:16px}
+.rooms{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 12px}
+.rb{min-height:64px;border-radius:14px;background:#2d2540;border:1.5px solid #4a3f5c;font-size:22px;color:#f1e4c9;position:relative}
+.rb.cur{border-color:#e9c46a}
+.rb.done::after{content:"";position:absolute;right:8px;top:8px;width:10px;height:10px;border-radius:50%;background:#e9c46a}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.tg{min-height:48px;padding:0 16px;border-radius:14px;background:#2d2540;border:1.5px solid #4a3f5c;color:#f1e4c9;font-size:16px}
+.tg[aria-pressed="true"]{border-color:#e9c46a}
+.tg[aria-pressed="false"]{color:#8d8197;text-decoration:line-through}
+.close{display:block;margin:14px auto 0;min-height:48px;padding:0 26px;border-radius:14px;background:#3b3150;border:1.5px solid #e9c46a;font-size:16px}
+.card a{color:#cdbb95;font-size:14px;display:inline-flex;min-height:48px;align-items:center}
+ul.rules{list-style:none;margin:8px 0}
+ul.rules li{padding:5px 0 5px 18px;position:relative;font-size:16px}
+ul.rules li::before{content:"";position:absolute;left:2px;top:13px;width:7px;height:7px;border-radius:50%;background:#e9c46a}
+/* a wide screen: the board takes the full height, the pad sits beside it */
+@media (min-aspect-ratio:11/10) and (min-width:700px){
+  #app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:52px minmax(0,1fr) 22px;grid-template-areas:"bar bar" "stage pad" "foot foot";justify-items:stretch;align-items:stretch}
+  #bar{grid-area:bar;max-width:none}
+  #stage{grid-area:stage;justify-content:flex-end;padding-right:12px}
+  #pad{grid-area:pad;align-self:center;justify-self:start;margin:0 12px 0 28px}
+  #foot{grid-area:foot;justify-self:center}
+}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="bar">
+    <button class="ib" id="b-rooms" aria-label="Rooms"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></button>
+    <div id="dots" aria-hidden="true"></div>
+    <div style="display:flex">
+      <button class="ib" id="b-help" aria-label="Help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4V14"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button>
+      <button class="ib" id="b-sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 10h3l5-4v12l-5-4H4z"/><path class="w1" d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path class="w2" d="M18.5 7a7 7 0 0 1 0 10"/><path class="x" d="M16 9l5 6M21 9l-5 6" style="display:none"/></svg></button>
+    </div>
+  </header>
+  <main id="stage">
+    <canvas id="board" role="img" aria-describedby="desc"></canvas>
+  </main>
+  <nav id="pad" aria-label="Moves">
+    <button class="pb" id="b-undo" aria-label="Undo one turn"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12h-1" transform="translate(0,-6)"/></svg></button>
+    <button class="pb" id="b-left" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="pb" id="b-up" aria-label="Climb"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>
+    <button class="pb" id="b-wait" aria-label="Wait"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg></button>
+    <button class="pb" id="b-down" aria-label="Descend"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
+    <button class="pb" id="b-right" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </nav>
+  <div id="foot"></div>
+  <p id="desc" class="sr"></p>
+  <p id="live" class="sr" aria-live="polite"></p>
+</div>
+
+<div class="panel" id="p-rooms" role="dialog" aria-modal="true" aria-labelledby="t-title">
+  <div class="card">
+    <h2 id="t-title"></h2>
+    <div class="dev" id="t-dev"></div>
+    <div class="rooms" id="room-list"></div>
+    <p id="t-end" style="display:none">All six rooms are done. More are on the way.</p>
+    <a href="./privacy.html">Privacy</a>
+    <button class="close" data-close>Close</button>
+  </div>
+</div>
+<div class="panel" id="p-help" role="dialog" aria-modal="true" aria-labelledby="h-title">
+  <div class="card">
+    <h2 id="h-title">How it works</h2>
+    <ul class="rules" id="rules"></ul>
+    <div class="row">
+      <button class="tg" id="t-ripple" aria-pressed="true">Ripple</button>
+      <button class="tg" id="t-motion" aria-pressed="true">Motion</button>
+      <button class="tg" id="t-sound" aria-pressed="true">Sound</button>
+    </div>
+    <button class="close" data-close>Close</button>
+  </div>
+</div>
+
+<script src="./turn.js?v=20261204a"></script>
+<script src="./rooms.js?v=20261204a"></script>
+<script>
+(function () {
+'use strict';
+
+/* The one place the name lives. The name is not cleared: change it here. */
+var GAME_TITLE = 'UNDERSELF';
+/* The quiet line for unseen work. Set to '' to switch it off. */
+var IN_DEV = 'In development 0.1';
+
+var T = window.UnderselfTurn;
+var ROOM_TEXT = window.UnderselfRooms.list;
+var ROOMS = ROOM_TEXT.map(function (R) { var r = T.parseRoom(R.text); r.id = R.id; return r; });
+document.title = GAME_TITLE;
+
+/* ---------------- save ---------------- */
+var SAVE_KEY = 'underself_v1';
+function loadSave() {
+  try {
+    var s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (s && s.v === 1) return s;
+  } catch (e) {}
+  return { v: 1, solved: {}, room: 0, moves: '', sound: true, ripple: null, motion: null };
+}
+var save = loadSave();
+function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+var prefersReduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function rippleOn() { return save.ripple === null ? !prefersReduced : save.ripple; }
+function motionOn() { return save.motion === null ? !prefersReduced : save.motion; }
+
+/* ---------------- rules for help (one short sentence per new rule) ---------------- */
+var RULES = [
+  [0, 'Swipe, or press an arrow: both figures take the same step.'],
+  [0, 'Bring each figure to its glowing door.'],
+  [1, 'A figure that is blocked stays where it is.'],
+  [1, 'No one may step into the water.'],
+  [3, 'A plate opens the gate with the same mark, even in the other room.'],
+  [3, 'Climb and descend only on a ladder.'],
+  [4, 'The figure below now moves two turns late. The arrows beside it are its next two moves.']
+];
+
+/* ---------------- sound (all synthesized, nothing before the first touch) ---------------- */
+var Snd = (function () {
+  var ctx = null, master, sfx, echo, mus, noise, timer = null, nextBeat = 0, beat = 0, meter = null, peak = 0, buf32 = null;
+  var BEAT = 0.75;
+  var PHRASES = [[74, 77, 81, 79], [76, 79, 74, 72], [74, 81, 79, 77]];
+  function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  function init() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    master = ctx.createGain(); master.gain.value = save.sound ? 0.8 : 0; master.connect(ctx.destination);
+    var comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+    comp.connect(master);
+    meter = ctx.createAnalyser(); meter.fftSize = 2048; master.connect(meter);
+    sfx = ctx.createGain(); sfx.gain.value = 0.9; sfx.connect(comp);
+    mus = ctx.createGain(); mus.gain.value = 0.32; mus.connect(comp);
+    // the echo below: darker, a little later, with a watery tail
+    echo = ctx.createBiquadFilter(); echo.type = 'lowpass'; echo.frequency.value = 900;
+    var d = ctx.createDelay(1); d.delayTime.value = 0.13;
+    var fb = ctx.createGain(); fb.gain.value = 0.3;
+    echo.connect(sfx); echo.connect(d); d.connect(fb); fb.connect(d); fb.connect(sfx);
+    var len = ctx.sampleRate, buf = ctx.createBuffer(1, len, ctx.sampleRate), ch = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+    noise = buf;
+    nextBeat = ctx.currentTime + 0.3;
+    timer = setInterval(schedule, 200);
+  }
+  function env(g, t, a, peak, dec) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec);
+  }
+  function tone(t, f, type, peak, dec, bus, a) {
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    env(g, t, a || 0.006, peak, dec);
+    o.connect(g); g.connect(bus); o.start(t); o.stop(t + (a || 0.006) + dec + 0.05);
+    return o;
+  }
+  function hiss(t, f, q, peak, dec, bus) {
+    var s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noise; bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q;
+    env(g, t, 0.004, peak, dec);
+    s.connect(bp); bp.connect(g); g.connect(bus); s.start(t, Math.random() * 0.5); s.stop(t + dec + 0.05);
+  }
+  function now(dt) { return ctx.currentTime + (dt || 0) / 1000; }
+  var api = {
+    wake: init,
+    on: function (v) { if (master) master.gain.setTargetAtTime(v ? 0.8 : 0, ctx.currentTime, 0.05); },
+    step: function (r, dt) {
+      if (!ctx) return;
+      var t = now(dt);
+      if (r === 0) { hiss(t, 1900, 1.4, 0.35, 0.05, sfx); tone(t, 210, 'sine', 0.35, 0.09, sfx); }
+      else { hiss(t, 1300, 1.2, 0.3, 0.06, echo); tone(t, 150, 'sine', 0.32, 0.12, echo); }
+    },
+    bump: function (r, dt) {
+      if (!ctx) return;
+      var t = now(dt), o = tone(t, 120, 'sine', 0.4, 0.12, r ? echo : sfx);
+      o.frequency.exponentialRampToValueAtTime(70, t + 0.12);
+      hiss(t, 500, 2, 0.18, 0.04, r ? echo : sfx);
+    },
+    land: function (r, dt) { if (!ctx) return; var t = now(dt); tone(t, 90, 'sine', 0.4, 0.14, r ? echo : sfx); hiss(t, 300, 1, 0.15, 0.08, r ? echo : sfx); },
+    push: function (r, dt) { if (!ctx) return; hiss(now(dt), 700, 3, 0.22, 0.16, r ? echo : sfx); },
+    gate: function (open, dt) {
+      if (!ctx) return;
+      var t = now(dt);
+      tone(t, open ? hz(69) : hz(76), 'triangle', 0.16, 0.3, sfx);
+      tone(t + 0.09, open ? hz(76) : hz(69), 'triangle', 0.14, 0.4, sfx);
+    },
+    water: function (dt) {
+      if (!ctx) return;
+      var t = now(dt);
+      hiss(t, 600, 0.7, 0.22, 0.35, echo);
+      var o = tone(t, 520, 'sine', 0.12, 0.3, echo); o.frequency.exponentialRampToValueAtTime(260, t + 0.3);
+    },
+    splash: function (dt) { if (!ctx) return; hiss(now(dt), 900, 0.8, 0.3, 0.4, echo); },
+    undo: function () { if (!ctx) return; var t = now(); hiss(t, 2400, 0.8, 0.08, 0.12, sfx); },
+    win: function (room, dt) {
+      if (!ctx) return;
+      var t = now(dt), ph = PHRASES[room % PHRASES.length];
+      ph.forEach(function (m, i) {
+        tone(t + i * 0.12, hz(m), 'triangle', 0.16, 0.7, sfx);
+        tone(t + 0.5 + i * 0.12, hz(2 * ph[0] - m - 12), 'sine', 0.16, 0.9, echo, 0.02);
+      });
+    },
+    // The music: a phrase above, answered by its mirror below. In a lag room the answer trails by two beats.
+    room: 0, lag: 0,
+    // for the test: the loudest sample at the master since the last read (0 before the first touch)
+    peak: function () {
+      if (!meter) return { started: false, peak: 0 };
+      buf32 = buf32 || new Float32Array(meter.fftSize);
+      meter.getFloatTimeDomainData(buf32);
+      for (var i = 0; i < buf32.length; i++) peak = Math.max(peak, Math.abs(buf32[i]));
+      var p = peak; peak = 0; return { started: true, peak: p, state: ctx.state };
+    }
+  };
+  function schedule() {
+    if (!ctx || !save.sound) { if (ctx) nextBeat = Math.max(nextBeat, ctx.currentTime + 0.2); return; }
+    while (nextBeat < ctx.currentTime + 1.0) {
+      var ph = PHRASES[api.room % PHRASES.length], b = beat % 12, start = api.lag ? 6 : 4;
+      if (b < 4) {
+        tone(nextBeat, hz(ph[b]), 'triangle', b === 3 ? 0.1 : 0.08, b === 3 ? 2.2 : 1.1, mus, 0.01);
+      }
+      if (b >= start && b < start + 4) {
+        tone(nextBeat, hz(2 * ph[0] - ph[b - start] - 12), 'sine', 0.11, b === start + 3 ? 2.6 : 1.5, mus, 0.04);
+      }
+      nextBeat += BEAT; beat++;
+    }
+  }
+  return api;
+}());
+
+function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+/* ---------------- state of the page ---------------- */
+var canvas = document.getElementById('board'), ctx = canvas.getContext('2d');
+var cur = 0, game = null, anim = null, lean = null, fx = [], gateAnim = {}, facing = [1, 1];
+var cs = 40, band = 14, bx = 0, by = 0, W = 0, H = 0, dpr = 1;
+var bgCanvas = null, geoCanvas = null, sprite = null;
+var transition = null, winAt = 0, firstMove = false, idleSince = performance.now();
+var PAL = [
+  { ink: '#1b1311', cut: '#f6e6c6', gouge: '#5a4334', glow: '#ffd27a', door: '#f2bf4f', water: '#4d7fa2', waterHi: '#bfe0f0', dot: 'rgba(27,19,17,.26)' },
+  { ink: '#d4e5ea', cut: '#0b1a27', gouge: '#7f9cab', glow: '#a9f1f2', door: '#9be6ea', water: '#3b8fb8', waterHi: '#d8f2ff', dot: 'rgba(212,229,234,.22)' }
+];
+var MARK = { a: '#f2a83a', b: '#43c7b4', c: '#ff7f9e', d: '#b8e35c', e: '#bb93ff', f: '#ffffff' };
+
+/* ---------------- layout ---------------- */
+var pad = document.getElementById('pad'), stage = document.getElementById('stage');
+function layout() {
+  var wide = innerWidth >= 700 && innerWidth > innerHeight * 1.1;
+  pad.classList.toggle('compact', !wide && innerHeight < 720);
+  var sw = stage.clientWidth - 8, sh = stage.clientHeight - 8;
+  cs = Math.max(20, Math.floor(Math.min(sw / 9, sh / (12 + 0.34), 76)));
+  band = Math.round(cs * 0.34);
+  W = cs * 9; H = cs * 12 + band; bx = 0; by = 0;
+  dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  buildBackground(); buildGeometry(); buildSprite();
+}
+
+function cellTop(r, x, h) { return [bx + x * cs, r === 0 ? by + (5 - h) * cs : by + 6 * cs + band + h * cs]; }
+function center(r, fx, fh) { return [bx + (fx + 0.5) * cs, r === 0 ? by + (5 - fh + 0.5) * cs : by + 6 * cs + band + (fh + 0.5) * cs]; }
+// Draw in a cell's own frame: origin at its centre, "up" (away from the water) is -y in both rooms.
+function inCell(c, r, fx, fh, fn) {
+  var p = center(r, fx, fh);
+  c.save(); c.translate(p[0], p[1]); if (r === 1) c.scale(1, -1); fn(c); c.restore();
+}
+
+/* ---------------- painting: backgrounds (painted once per size) ---------------- */
+function rnd(seed) { var s = seed % 2147483647 || 7; return function () { s = s * 16807 % 2147483647; return s / 2147483647; }; }
+function buildBackground() {
+  bgCanvas = document.createElement('canvas'); bgCanvas.width = canvas.width; bgCanvas.height = canvas.height;
+  var c = bgCanvas.getContext('2d'); c.scale(dpr, dpr);
+  var top = 6 * cs, waterY = top + band;
+  // desert at dusk
+  var g = c.createLinearGradient(0, 0, 0, top);
+  g.addColorStop(0, '#6f5f8e'); g.addColorStop(0.55, '#a9829a'); g.addColorStop(1, '#d6a58f');
+  c.fillStyle = g; c.fillRect(0, 0, W, top);
+  // a low sun, half sunk
+  var sx = W * 0.72, sy = top - cs * 0.9;
+  var sg = c.createRadialGradient(sx, sy, 0, sx, sy, cs * 2.4);
+  sg.addColorStop(0, 'rgba(255,226,170,.55)'); sg.addColorStop(1, 'rgba(255,226,170,0)');
+  c.fillStyle = sg; c.fillRect(0, 0, W, top);
+  c.fillStyle = 'rgba(255,236,196,.5)'; c.beginPath(); c.arc(sx, sy, cs * 0.55, 0, Math.PI * 2); c.fill();
+  // dunes: three soft bands, low contrast so no cell edge is lost
+  var R = rnd(91);
+  [['#b88b8f', 2.4], ['#a77a86', 1.5], ['#946c7f', 0.7]].forEach(function (d, k) {
+    c.fillStyle = d[0]; c.beginPath(); c.moveTo(0, top);
+    var base = top - d[1] * cs, x = 0;
+    c.lineTo(0, base + R() * cs * 0.4);
+    while (x < W) {
+      var nx = x + cs * (2 + R() * 2.5), ny = base + (R() - 0.5) * cs * 0.8;
+      c.quadraticCurveTo(x + (nx - x) / 2, ny - cs * (0.2 + R() * 0.5), nx, ny);
+      x = nx;
+    }
+    c.lineTo(W, top); c.closePath(); c.globalAlpha = 0.55 + k * 0.12; c.fill(); c.globalAlpha = 1;
+  });
+  // painterly streaks in the sky
+  c.strokeStyle = 'rgba(255,230,210,.10)'; c.lineWidth = Math.max(1, cs * 0.05);
+  for (var i = 0; i < 7; i++) {
+    var y = R() * top * 0.6, x0 = R() * W;
+    c.beginPath(); c.moveTo(x0, y); c.quadraticCurveTo(x0 + cs * 1.5, y - cs * 0.15, x0 + cs * (3 + R() * 3), y + cs * 0.05); c.stroke();
+  }
+  // deep water below
+  var w = c.createLinearGradient(0, waterY, 0, H);
+  w.addColorStop(0, '#1d5274'); w.addColorStop(0.35, '#123a59'); w.addColorStop(1, '#0a1f33');
+  c.fillStyle = w; c.fillRect(0, waterY, W, H - waterY);
+  // the dusk, reflected: the sky painted again upside down in broken strips, fading with depth (painted once)
+  var sky = document.createElement('canvas'); sky.width = bgCanvas.width; sky.height = Math.ceil(top * dpr);
+  sky.getContext('2d').drawImage(bgCanvas, 0, 0, bgCanvas.width, sky.height, 0, 0, bgCanvas.width, sky.height);
+  var strip = Math.max(2, Math.round(cs * 0.08));
+  for (var sy2 = 0; sy2 < top; sy2 += strip) {
+    var depth = sy2 / top, srcY = top - sy2 - strip;
+    if (srcY < 0) break;
+    c.globalAlpha = 0.2 * (1 - depth) * (0.7 + 0.3 * Math.sin(sy2 * 0.9));
+    var off = Math.sin(sy2 * 0.37) * cs * 0.12 * (0.4 + depth);
+    c.drawImage(sky, 0, srcY * dpr, sky.width, strip * dpr, off - cs * 0.3, waterY + sy2, W + cs * 0.6, strip);
+  }
+  c.globalAlpha = 1;
+  c.strokeStyle = 'rgba(160,210,235,.06)'; c.lineWidth = Math.max(1, cs * 0.04);
+  for (var j = 0; j < 14; j++) {
+    var yy = waterY + cs * 0.4 + R() * (H - waterY - cs), xx = R() * W;
+    c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx + cs * (1 + R() * 2.5), yy); c.stroke();
+  }
+  // the band between: water all along, the banks are drawn on top of it
+  var bg = c.createLinearGradient(0, top, 0, waterY);
+  bg.addColorStop(0, '#5c8db0'); bg.addColorStop(1, '#2a6488');
+  c.fillStyle = bg; c.fillRect(0, top, W, band);
+}
+
+/* ---------------- painting: fixed pieces (painted once per room and size) ---------------- */
+function blockShape(c, P, s, kind, seed, capped) {
+  // a flat cut shape filling the cell, with a gouged face and a light cut edge on the side away from the water
+  var h = s / 2 - 0.5, R = rnd(seed * 7 + 3);
+  c.fillStyle = P.ink; c.fillRect(-h, -h, 2 * h, 2 * h);
+  c.strokeStyle = P.gouge; c.lineWidth = Math.max(1, s * 0.045); c.lineCap = 'round';
+  if (kind === '#') {
+    // stone: a joint and a few chisel nicks
+    c.beginPath(); c.moveTo(-h, (R() - 0.5) * s * 0.3); c.lineTo(h, (R() - 0.5) * s * 0.3); c.stroke();
+    for (var i = 0; i < 3; i++) { var x = (R() - 0.5) * s * 0.7, y = (R() - 0.5) * s * 0.7; c.beginPath(); c.moveTo(x, y); c.lineTo(x + s * 0.12, y + s * 0.04); c.stroke(); }
+  } else {
+    // timber ledge: long grain
+    for (var k = 0; k < 3; k++) { var yy = -h + s * (0.28 + k * 0.24); c.beginPath(); c.moveTo(-h + s * 0.1 + R() * s * 0.1, yy); c.lineTo(h - s * 0.1 - R() * s * 0.1, yy + (R() - 0.5) * 2); c.stroke(); }
+  }
+  if (capped) return;
+  c.strokeStyle = P.cut; c.lineWidth = Math.max(1.5, s * 0.07);
+  c.beginPath(); c.moveTo(-h + 1, -h + s * 0.06); c.lineTo(h - 1, -h + s * 0.06); c.stroke();
+}
+function ladderShape(c, P, s) {
+  var w = s * 0.26, h = s / 2;
+  c.strokeStyle = P.ink; c.lineWidth = Math.max(2, s * 0.09); c.lineCap = 'butt';
+  c.beginPath(); c.moveTo(-w, -h); c.lineTo(-w, h); c.moveTo(w, -h); c.lineTo(w, h);
+  for (var i = 0; i < 3; i++) { var y = -h + s * (0.2 + i * 0.32); c.moveTo(-w, y); c.lineTo(w, y); }
+  c.stroke();
+  c.strokeStyle = P.cut; c.lineWidth = Math.max(1, s * 0.03);
+  c.beginPath(); c.moveTo(-w - s * 0.03, -h); c.lineTo(-w - s * 0.03, h); c.stroke();
+}
+function doorShape(c, P, s) {
+  var w = s * 0.3, h = s / 2;
+  c.lineWidth = Math.max(2, s * 0.07); c.strokeStyle = P.ink;
+  c.beginPath(); c.moveTo(-w, h); c.lineTo(-w, -h * 0.25); c.arc(0, -h * 0.25, w, Math.PI, 0); c.lineTo(w, h); c.stroke();
+  c.lineWidth = Math.max(1.5, s * 0.045); c.strokeStyle = P.door;
+  c.beginPath(); c.moveTo(-w, h); c.lineTo(-w, -h * 0.25); c.arc(0, -h * 0.25, w, Math.PI, 0); c.lineTo(w, h); c.stroke();
+}
+function markShape(c, L, x, y, r) {
+  c.beginPath();
+  if (L === 'a') c.arc(x, y, r, 0, Math.PI * 2);
+  else if (L === 'b') { c.moveTo(x, y - r); c.lineTo(x + r, y + r * 0.8); c.lineTo(x - r, y + r * 0.8); c.closePath(); }
+  else if (L === 'c') c.rect(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7);
+  else if (L === 'd') { c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath(); }
+  else if (L === 'e') { for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); }
+  else { c.moveTo(x - r, y); c.lineTo(x + r, y); c.moveTo(x, y - r); c.lineTo(x, y + r); }
+}
+function reedsShape(c, s) {
+  c.strokeStyle = '#4f6b3a'; c.lineWidth = Math.max(1.5, s * 0.05); c.lineCap = 'round';
+  [-0.3, -0.12, 0.05, 0.22, 0.34].forEach(function (x, i) {
+    c.beginPath(); c.moveTo(x * s, s / 2); c.quadraticCurveTo(x * s + s * 0.05, 0, x * s + (i % 2 ? 0.08 : -0.06) * s, -s * (0.25 + (i % 3) * 0.08)); c.stroke();
+  });
+  c.fillStyle = '#6b4a2b';
+  [-0.12, 0.22].forEach(function (x) { c.fillRect(x * s - s * 0.03, -s * 0.28, s * 0.06, s * 0.16); });
+}
+function buildGeometry() {
+  if (!game) return;
+  geoCanvas = document.createElement('canvas'); geoCanvas.width = canvas.width; geoCanvas.height = canvas.height;
+  var c = geoCanvas.getContext('2d'); c.scale(dpr, dpr);
+  var room = game.room;
+  for (var r = 0; r < 2; r++) {
+    var P = PAL[r];
+    // grid dots, so cells can be counted
+    c.fillStyle = P.dot;
+    for (var gx = 1; gx < 9; gx++) for (var gh = 1; gh < 6; gh++) {
+      var p = cellTop(r, gx, r === 0 ? gh : gh - 1);
+      c.beginPath(); c.arc(p[0], r === 0 ? p[1] : p[1] + cs, Math.max(1, cs * 0.035), 0, Math.PI * 2); c.fill();
+    }
+    for (var h = 0; h < 6; h++) for (var x = 0; x < 9; x++) {
+      var f = room.fix[r][h * 9 + x];
+      (function (f, x, h) {
+        if (f === '#' || f === '=') { var up = h < 5 ? room.fix[r][(h + 1) * 9 + x] : '.'; inCell(c, r, x, h, function (k) { blockShape(k, P, cs, f, r * 100 + h * 9 + x, up === '#' || up === '='); }); }
+        else if (f === 'H') inCell(c, r, x, h, function (k) { ladderShape(k, P, cs); });
+        else if (f === '*') inCell(c, r, x, h, function (k) { doorShape(k, P, cs); });
+        else if (f === '"') inCell(c, r, x, h, function (k) { reedsShape(k, cs); });
+      }(f, x, h));
+      if (h === 0) {
+        // the bank: earth under ground cells, open water where the bank is water
+        var top = cellTop(r, x, 0), ey = r === 0 ? top[1] + cs : top[1] - band / 2, eh = band / 2;
+        if (f !== '~') {
+          c.fillStyle = P.ink; c.fillRect(top[0], ey, cs, eh);
+          c.fillStyle = P.cut; c.fillRect(top[0], r === 0 ? ey : ey + eh - Math.max(1.5, cs * 0.05), cs, Math.max(1.5, cs * 0.05));
+        } else {
+          // open water: a lighter pool reaching into the bank, with wave cuts, plain in both rooms
+          var wy = r === 0 ? top[1] + cs * 0.5 : top[1];
+          c.fillStyle = P.water; c.fillRect(top[0], wy, cs, cs * 0.5);
+          c.fillRect(top[0], ey, cs, eh);
+          c.strokeStyle = P.waterHi; c.lineWidth = Math.max(1.2, cs * 0.04); c.lineCap = 'round';
+          for (var wv = 0; wv < 2; wv++) {
+            var yy = r === 0 ? wy + cs * (0.06 + wv * 0.2) : wy + cs * (0.44 - wv * 0.2);
+            c.beginPath(); c.moveTo(top[0] + cs * 0.12, yy);
+            c.quadraticCurveTo(top[0] + cs * 0.3, yy - cs * 0.06, top[0] + cs * 0.5, yy);
+            c.quadraticCurveTo(top[0] + cs * 0.7, yy + cs * 0.06, top[0] + cs * 0.88, yy); c.stroke();
+          }
+        }
+      }
+    }
+  }
+  // the waterline itself
+  c.fillStyle = 'rgba(255,244,220,.55)'; c.fillRect(0, 6 * cs + band / 2 - 0.75, W, 1.5);
+}
+
+/* ---------------- painting: the figure (the Image is the same drawing, turned over, paler) ---------------- */
+function figureShape(c, s, dir, pale) {
+  var u = s / 10;
+  c.save(); c.scale(dir, 1);
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  // legs
+  c.strokeStyle = '#1b1311'; c.lineWidth = Math.max(1.6, u * 0.9);
+  c.beginPath(); c.moveTo(-u * 1.1, u * 2.6); c.lineTo(-u * 1.3, u * 4.7); c.moveTo(u * 1.1, u * 2.6); c.lineTo(u * 1.5, u * 4.7); c.stroke();
+  // cloak: a cut shape with a light edge
+  c.fillStyle = pale ? '#efa684' : '#dd5f2c';
+  c.beginPath(); c.moveTo(-u * 0.6, -u * 2.6); c.lineTo(u * 1.2, -u * 2.4); c.lineTo(u * 2.6, u * 2.9); c.lineTo(-u * 2.5, u * 2.9); c.closePath();
+  c.fill(); c.strokeStyle = '#1b1311'; c.lineWidth = Math.max(1.4, u * 0.55); c.stroke();
+  c.strokeStyle = pale ? '#fff0e0' : '#ffd9b0'; c.lineWidth = Math.max(1, u * 0.35);
+  c.beginPath(); c.moveTo(u * 1.25, -u * 1.9); c.lineTo(u * 2.3, u * 2.4); c.stroke();
+  // head and hood
+  c.fillStyle = pale ? '#fbeee2' : '#f5dcc0';
+  c.beginPath(); c.arc(u * 0.4, -u * 3.6, u * 1.45, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#1b1311'; c.lineWidth = Math.max(1.4, u * 0.55); c.stroke();
+  c.fillStyle = '#1b1311'; c.beginPath(); c.arc(u * 0.95, -u * 3.75, u * 0.28, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+function buildSprite() {
+  // the Image's drawing on its own little canvas, so it can be drawn in rippling strips
+  sprite = document.createElement('canvas');
+  var S = Math.ceil(cs * 1.2 * dpr);
+  sprite.width = S; sprite.height = S;
+  sprite.dir = 0;
+}
+function paintSprite(dir) {
+  var c = sprite.getContext('2d'), S = sprite.width;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, S, S);
+  c.setTransform(dpr, 0, 0, -dpr, S / 2, S / 2); // turned over
+  figureShape(c, cs, dir, true);
+  sprite.dir = dir;
+}
+
+/* ---------------- painting: moving pieces, every frame ---------------- */
+function ease(t) { return t < 0 ? 0 : t > 1 ? 1 : 1 - (1 - t) * (1 - t); }
+function easeIn(t) { return t < 0 ? 0 : t > 1 ? 1 : t * t; }
+function D() { return motionOn() ? 1 : 0.5; }
+var T_MOVE = 170, T_FALL = 70, T_LAG = 170;
+
+function figurePos(r, t) {
+  var st = game.state;
+  if (!anim) { var p = T.xh(st.f[r]); return [p[0], p[1], 0]; }
+  var mv = anim.ev.moves[r], a = T.xh(mv.from), b = T.xh(mv.to), e = T.xh(anim.next.f[r]);
+  var tt = t - (r === 1 && game.room.lag ? T_LAG * D() : 0), tm = T_MOVE * D();
+  if (tt <= 0) return [a[0], a[1], 0];
+  if (mv.blocked) {
+    var dd = { l: [-1, 0], r: [1, 0], u: [0, 1], d: [0, -1], w: [0, 0] }[mv.act];
+    var k = tt < tm ? Math.sin(Math.PI * tt / tm) * 0.12 : 0;
+    if (tt >= tm) return fallPart(a, e, tt - tm);
+    return [a[0] + dd[0] * k, a[1] + dd[1] * k, 0];
+  }
+  if (tt < tm) { var q = ease(tt / tm); return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, 0]; }
+  return fallPart(b, e, tt - tm);
+}
+function fallPart(b, e, tf) {
+  var rows = b[1] - e[1];
+  if (rows <= 0) return [e[0], e[1], 0];
+  var dur = rows * T_FALL * D();
+  if (tf >= dur) return [e[0], e[1], 0];
+  return [b[0], b[1] - rows * easeIn(tf / dur), 1];
+}
+function animLength(a) {
+  var len = 0;
+  for (var r = 0; r < 2; r++) {
+    var mv = a.ev.moves[r], b = T.xh(mv.blocked ? mv.from : mv.to), e = T.xh(a.next.f[r]);
+    len = Math.max(len, (r === 1 && game.room.lag ? T_LAG : 0) * D() + T_MOVE * D() + Math.max(0, b[1] - e[1]) * T_FALL * D());
+  }
+  return len + 60 + a.ev.crateFell.length * 90;
+}
+
+function cratePositions(r, t) {
+  var st = game.state, out = [];
+  if (!anim) return st.c[r].map(function (c) { var p = T.xh(c); return [p[0], p[1]]; });
+  var mv = anim.ev.moves[r], tm = T_MOVE * D();
+  st.c[r].forEach(function (c) {
+    var fell = anim.ev.crateFell.filter(function (f) { return f.r === r && f.to === c; })[0];
+    var mid = fell ? fell.from : c;
+    var start = mid === mv.pushTo ? mv.push : mid;
+    var a = T.xh(start), m = T.xh(mid), e = T.xh(c);
+    if (t < tm) { var q = ease(t / tm); out.push([a[0] + (m[0] - a[0]) * q, a[1] + (m[1] - a[1]) * q]); }
+    else { var p = fallPart(m, e, t - tm); out.push([p[0], p[1]]); }
+  });
+  return out;
+}
+function crateShape(c, P, s) {
+  var h = s * 0.44;
+  c.fillStyle = P.ink; c.fillRect(-h, -h, 2 * h, 2 * h);
+  c.strokeStyle = P.cut; c.lineWidth = Math.max(1.2, s * 0.05);
+  c.strokeRect(-h + s * 0.08, -h + s * 0.08, 2 * h - s * 0.16, 2 * h - s * 0.16);
+  c.beginPath(); c.moveTo(-h + s * 0.1, h - s * 0.1); c.lineTo(h - s * 0.1, -h + s * 0.1); c.stroke();
+}
+function shellShape(c, P, s) {
+  c.fillStyle = P.ink; c.beginPath(); c.moveTo(-s * 0.46, s * 0.46); c.quadraticCurveTo(-s * 0.46, -s * 0.46, 0, -s * 0.46); c.quadraticCurveTo(s * 0.46, -s * 0.46, s * 0.46, s * 0.46); c.closePath(); c.fill();
+  c.strokeStyle = P.cut; c.lineWidth = Math.max(1, s * 0.04);
+  c.beginPath(); c.arc(0, s * 0.08, s * 0.24, Math.PI, Math.PI * 2.6); c.stroke();
+}
+function flowerShape(c, s) {
+  c.strokeStyle = '#4f6b3a'; c.lineWidth = Math.max(1.5, s * 0.05);
+  c.beginPath(); c.moveTo(0, s / 2); c.lineTo(0, -s * 0.05); c.stroke();
+  c.fillStyle = '#f7c6d4';
+  for (var i = 0; i < 5; i++) { var a = i * Math.PI * 0.4; c.beginPath(); c.arc(Math.cos(a) * s * 0.13, -s * 0.15 + Math.sin(a) * s * 0.13, s * 0.1, 0, Math.PI * 2); c.fill(); }
+  c.fillStyle = '#f2bf4f'; c.beginPath(); c.arc(0, -s * 0.15, s * 0.06, 0, Math.PI * 2); c.fill();
+}
+function hatchShape(c, P, s, L, open) {
+  // a gate in a ladder is a hatch: the ladder runs behind it, two planks meet across it when shut
+  var h = s / 2, bars = 1 - open, m = L.toLowerCase();
+  c.globalAlpha = 0.55; ladderShape(c, P, s); c.globalAlpha = 1;
+  c.fillStyle = P.ink;
+  var y = h - s * 0.16, th = s * 0.16, half = s * 0.46 * Math.max(0.12, bars);
+  c.fillRect(-h + 1, y, half, th); c.fillRect(h - 1 - half, y, half, th);
+  c.fillStyle = P.cut; c.fillRect(-h + 1, y, half, Math.max(1.2, s * 0.035)); c.fillRect(h - 1 - half, y, half, Math.max(1.2, s * 0.035));
+  c.fillStyle = MARK[m]; c.strokeStyle = MARK[m]; c.lineWidth = Math.max(1.5, s * 0.05);
+  markShape(c, m, bars > 0.5 ? 0 : -h + s * 0.1, y + th / 2, s * 0.06);
+  if (m === 'f') c.stroke(); else c.fill();
+}
+function gateShape(c, P, s, L, open) {
+  // a framed doorway: two posts and a lintel with the mark; the bars drop from the lintel when shut
+  var h = s / 2, bars = 1 - open, pw = Math.max(2, s * 0.08), lw = s * 0.16;
+  c.fillStyle = P.ink;
+  c.fillRect(-h + 1, -h, pw, s); c.fillRect(h - 1 - pw, -h, pw, s);
+  c.fillRect(-h + 1, -h, s - 2, lw);
+  c.fillStyle = P.cut; c.fillRect(-h + 1, -h, s - 2, Math.max(1.2, s * 0.035));
+  if (bars > 0.02) {
+    c.strokeStyle = P.ink; c.lineWidth = Math.max(2, s * 0.085); c.lineCap = 'butt';
+    c.beginPath();
+    [-0.2, 0, 0.2].forEach(function (x) { c.moveTo(x * s, -h + lw); c.lineTo(x * s, -h + lw + (s - lw) * bars); });
+    c.stroke();
+  }
+  var m = L.toLowerCase();
+  c.fillStyle = MARK[m]; c.strokeStyle = MARK[m]; c.lineWidth = Math.max(1.5, s * 0.05);
+  markShape(c, m, 0, -h + lw / 2, s * 0.06);
+  if (m === 'f') c.stroke(); else c.fill();
+}
+function plateShape(c, P, s, L, down) {
+  var y = s / 2 - s * (down ? 0.07 : 0.15);
+  c.fillStyle = P.ink; c.fillRect(-s * 0.42, y, s * 0.84, s / 2 - y);
+  c.fillStyle = P.cut; c.fillRect(-s * 0.42, y, s * 0.84, Math.max(1.5, s * 0.04));
+  c.fillStyle = MARK[L]; c.strokeStyle = MARK[L]; c.lineWidth = Math.max(1.5, s * 0.06);
+  c.globalAlpha = down ? 1 : 0.85;
+  if (down) { var gg = c.createRadialGradient(0, y, 0, 0, y, s * 0.5); gg.addColorStop(0, hexA(MARK[L], 0.55)); gg.addColorStop(1, hexA(MARK[L], 0)); c.fillStyle = gg; c.fillRect(-s / 2, y - s / 2, s, s / 2); c.fillStyle = MARK[L]; }
+  markShape(c, L, 0, y - s * 0.17, s * 0.12);
+  if (L === 'f') c.stroke(); else c.fill();
+  c.globalAlpha = 1;
+}
+function arrowGlyph(c, x, y, k, size, alpha, bright) {
+  // in screen terms: the Image's climb goes DOWN the screen. The next move is a light disc with a dark mark.
+  c.save(); c.translate(x, y); c.globalAlpha = alpha;
+  c.fillStyle = bright ? '#eef8fb' : 'rgba(238,248,251,.55)';
+  c.beginPath(); c.arc(0, 0, size, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#0d2233'; c.lineWidth = Math.max(1, size * 0.12); c.stroke();
+  c.strokeStyle = '#0d2233'; c.fillStyle = '#0d2233';
+  c.lineWidth = Math.max(1.8, size * 0.26); c.lineCap = 'round'; c.lineJoin = 'round';
+  if (k === 'w') { c.beginPath(); c.arc(0, 0, size * 0.26, 0, Math.PI * 2); c.fill(); }
+  else {
+    var ang = { r: 0, l: Math.PI, u: Math.PI / 2, d: -Math.PI / 2 }[k];
+    c.rotate(ang); c.beginPath(); c.moveTo(-size * 0.5, 0); c.lineTo(size * 0.45, 0); c.moveTo(size * 0.05, -size * 0.42); c.lineTo(size * 0.47, 0); c.lineTo(size * 0.05, size * 0.42); c.stroke();
+  }
+  c.restore();
+}
+function draw(now) {
+  var t = anim ? now - anim.t0 : 0;
+  if (anim && t >= anim.len) { anim = null; t = 0; }
+  var c = ctx;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.globalAlpha = 1;
+  c.drawImage(bgCanvas, 0, 0, W, H);
+  var room = game.room, st = game.state, sec = now / 1000;
+  // water shimmer in the band and in open-water bank cells
+  c.strokeStyle = 'rgba(220,240,250,.28)'; c.lineWidth = 1;
+  for (var i = 0; i < 6; i++) {
+    var sx = ((sec * 9 * (i % 2 ? 1 : -1) + i * 67) % W + W) % W;
+    c.beginPath(); c.moveTo(sx, 6 * cs + band * (0.3 + 0.12 * (i % 3))); c.lineTo(sx + cs * 0.6, 6 * cs + band * (0.3 + 0.12 * (i % 3))); c.stroke();
+  }
+  c.drawImage(geoCanvas, 0, 0, W, H);
+  // thresholds glow, slowly
+  var pulse = 0.8 + 0.2 * Math.sin(sec * 2.1);
+  c.globalCompositeOperation = 'lighter';
+  for (var r = 0; r < 2; r++) {
+    var th = room.thresholds[r];
+    if (th < 0) continue;
+    var p = T.xh(th), cc = center(r, p[0], p[1]), on = st.f[r] === th;
+    var g = c.createRadialGradient(cc[0], cc[1], 0, cc[0], cc[1], cs * (on || winAt ? 1.05 : 0.8));
+    g.addColorStop(0, hexA(PAL[r].glow, (on ? 0.6 : 0.42) * pulse + (winAt ? 0.25 : 0)));
+    g.addColorStop(1, hexA(PAL[r].glow, 0));
+    c.fillStyle = g; c.fillRect(cc[0] - cs * 1.1, cc[1] - cs * 1.1, cs * 2.2, cs * 2.2);
+  }
+  c.globalCompositeOperation = 'source-over';
+  // plates and gates
+  Object.keys(room.plates).forEach(function (L) {
+    room.plates[L].forEach(function (pl) {
+      var p = T.xh(pl.cell), down = st.f[pl.r] === pl.cell || st.c[pl.r].indexOf(pl.cell) >= 0;
+      inCell(c, pl.r, p[0], p[1], function (k) { plateShape(k, PAL[pl.r], cs, L, down); });
+    });
+  });
+  room.letters.forEach(function (L) {
+    var open = T.gateOpen(room, st, L) ? 1 : 0, ga = gateAnim[L];
+    if (!ga || ga.target !== open) { ga = gateAnim[L] = { target: open, from: ga ? ga.value : open, t0: now, value: ga ? ga.value : open }; }
+    ga.value = ga.from + (ga.target - ga.from) * ease((now - ga.t0) / (220 * D()));
+    room.gates[L].forEach(function (gt) {
+      var p = T.xh(gt.cell);
+      var hatch = T.fixAt(room, gt.r, p[0], p[1] - 1) === 'H' || T.fixAt(room, gt.r, p[0], p[1] + 1) === 'H';
+      inCell(c, gt.r, p[0], p[1], function (k) { (hatch ? hatchShape : gateShape)(k, PAL[gt.r], cs, L, ga.value); });
+    });
+  });
+  // flowers, shells, crates
+  st.fl.forEach(function (f) { var p = T.xh(f); inCell(c, 1, p[0], p[1], function (k) { flowerShape(k, cs); }); });
+  for (r = 0; r < 2; r++) {
+    st.s[r].forEach(function (s) { var p = T.xh(s); inCell(c, r, p[0], p[1], function (k) { shellShape(k, PAL[r], cs); }); });
+    var R = r;
+    cratePositions(r, t).forEach(function (p) { inCell(c, R, p[0], p[1], function (k) { crateShape(k, PAL[R], cs); }); });
+  }
+  // the Walker
+  var wp = figurePos(0, t), lw = leanOffset(0, now);
+  inCell(c, 0, wp[0] + lw[0], wp[1] + lw[1], function (k) { k.rotate(lw[2]); figureShape(k, cs, facing[0], false); });
+  // the Image: the same drawing turned over, paler, in slow rippling strips
+  var ip = figurePos(1, t), li = leanOffset(1, now);
+  if (sprite.dir !== facing[1]) paintSprite(facing[1]);
+  var ic = center(1, ip[0] + li[0], ip[1] + li[1]), S = sprite.width / dpr;
+  c.save(); c.globalAlpha = 0.9;
+  if (li[2]) { c.translate(ic[0], ic[1]); c.rotate(-li[2]); c.translate(-ic[0], -ic[1]); }
+  if (rippleOn()) {
+    var strip = lowPower ? 5 : 2, rows = Math.ceil(S / strip);
+    for (var y = 0; y < rows; y++) {
+      var off = Math.sin(sec * 1.6 + y * 0.45) * cs * 0.025;
+      c.drawImage(sprite, 0, y * strip * dpr, sprite.width, strip * dpr, ic[0] - S / 2 + off, ic[1] - S / 2 + y * strip, S, strip);
+    }
+  } else c.drawImage(sprite, ic[0] - S / 2, ic[1] - S / 2, S, S);
+  c.restore();
+  // the queue: the Image's next two moves, beside the Image itself
+  if (room.lag) drawQueue(c, ic, t, now);
+  // effects: ripples on refused water, rings on a win
+  fx = fx.filter(function (e) { return now - e.t0 < e.len; });
+  c.globalCompositeOperation = 'lighter';
+  fx.forEach(function (e) {
+    var q = (now - e.t0) / e.len, p = T.xh(e.cell), cc = center(e.r, p[0], p[1]);
+    if (q < 0) return;
+    if (e.kind === 'mote') {
+      // a mote of light drifting away from the water, in each room's own sense of away
+      var away = e.r === 0 ? -1 : 1, my = cc[1] + away * cs * (0.1 + q * 1.3), mx = cc[0] + e.dx * cs * q;
+      c.fillStyle = hexA(e.color, (1 - q) * 0.95);
+      c.beginPath(); c.arc(mx, my, Math.max(1.5, cs * 0.05 * (1 - q * 0.5)), 0, Math.PI * 2); c.fill();
+      return;
+    }
+    var y = e.r === 0 ? cc[1] + cs * 0.3 : cc[1] - cs * 0.3;
+    c.strokeStyle = hexA(e.color, (1 - q) * 0.9); c.lineWidth = Math.max(1.5, cs * 0.05);
+    for (var n = 0; n < 2; n++) {
+      var qq = Math.max(0, q - n * 0.25);
+      c.beginPath(); c.ellipse(cc[0], y, cs * (0.15 + qq * 0.5), cs * (0.05 + qq * 0.12), 0, 0, Math.PI * 2); c.stroke();
+    }
+  });
+  c.globalCompositeOperation = 'source-over';
+  // the turn between rooms
+  if (transition) {
+    var tq = (now - transition.t0) / transition.len;
+    var a = tq < 0.5 ? tq * 2 : (1 - tq) * 2;
+    if (tq >= 0.5 && !transition.swapped) { transition.swapped = true; transition.swap(); }
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.fillStyle = 'rgba(16,40,62,' + Math.max(0, Math.min(1, a)).toFixed(3) + ')'; c.fillRect(0, 0, W, H);
+    if (tq >= 1) transition = null;
+  }
+}
+function drawQueue(c, ic, t, now) {
+  var st = game.state, room = game.room;
+  var shown = T.nextImageMoves(room, st);
+  var side = (T.xh(st.f[1])[0] >= 8) ? -1 : 1, size = Math.max(9, cs * 0.2);
+  var x1 = ic[0] + side * cs * 0.62, x2 = ic[0] + side * cs * 1.04, y = ic[1];
+  if (anim && t < T_LAG * D()) {
+    // the arrow about to be used pulses once, then is spent
+    var q = t / (T_LAG * D()), s = 1 + 0.5 * Math.sin(Math.PI * q);
+    arrowGlyph(c, x1, y, anim.arrows[0], size * (motionOn() ? s : 1), 1, true);
+    arrowGlyph(c, x2, y, anim.arrows[1], size * 0.8, 0.9, false);
+    return;
+  }
+  var fade = anim ? ease((t - T_LAG * D()) / 120) : 1;
+  arrowGlyph(c, x1, y, shown[0], size, fade, true);
+  arrowGlyph(c, x2, y, shown[1], size * 0.8, 0.9 * fade, false);
+}
+function hexA(hex, a) {
+  var n = parseInt(hex.slice(1), 16);
+  return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + Math.max(0, Math.min(1, a)).toFixed(3) + ')';
+}
+function leanOffset(r, now) {
+  if (!lean || lean.r.indexOf(r) < 0) return [0, 0, 0];
+  var q = (now - lean.t0) / lean.len;
+  if (q >= 1) { lean = null; return [0, 0, 0]; }
+  var k = Math.sin(Math.PI * Math.min(1, q * 1.6)) * (q < 0.62 ? 1 : 0);
+  var d = lean.dir[r];
+  return [d[0] * 0.16 * k, d[1] * 0.16 * k, d[0] * 0.22 * k * (r === 1 ? -1 : 1)];
+}
+
+/* ---------------- playing ---------------- */
+var live = document.getElementById('live');
+function say(s) { live.textContent = ''; setTimeout(function () { live.textContent = s; }, 30); }
+var WORD = { l: 'left', r: 'right', u: 'climbs', d: 'descends', w: 'waits' };
+function input(k) {
+  Snd.wake();
+  if (transition || winAt) return;
+  closePanels();
+  if (anim) anim = null;
+  idleSince = performance.now();
+  if (!firstMove) { firstMove = true; document.querySelectorAll('.pb.hint').forEach(function (b) { b.classList.remove('hint'); }); }
+  var prev = game.state, arrows = T.nextImageMoves(game.room, prev);
+  var ev = game.play(k);
+  var now = performance.now();
+  if (k === 'l' || k === 'r') facing[0] = k === 'l' ? -1 : 1;
+  if (ev.refused) {
+    var dirs = {};
+    ev.wet.forEach(function (r, i) {
+      var a = T.xh(prev.f[r]), b = T.xh(ev.wetAt[i]);
+      dirs[r] = [Math.sign(b[0] - a[0]), Math.sign(b[1] - a[1]) || -1];
+      fx.push({ r: r, cell: ev.wetAt[i], t0: now, len: 900, color: PAL[r].waterHi });
+    });
+    lean = { r: ev.wet, dir: dirs, t0: now, len: 480 };
+    Snd.water(0); buzz(12);
+    say('The water stops that step.');
+    return;
+  }
+  var ia = ev.moves[1].act;
+  if (ia === 'l' || ia === 'r') facing[1] = ia === 'l' ? -1 : 1;
+  anim = { t0: now, prev: prev, next: game.state, ev: ev, arrows: arrows };
+  anim.len = animLength(anim);
+  save.moves += k; persist();
+  // sound: a step above, its echo below
+  var lagD = game.room.lag ? T_LAG * D() : 60;
+  [0, 1].forEach(function (r) {
+    var mv = ev.moves[r], dt = r ? lagD : 0;
+    if (mv.act === 'w') return;
+    if (mv.blocked) Snd.bump(r, dt); else Snd.step(r, dt);
+    if (r === 0 && !mv.blocked) buzz(5);
+    if (mv.push >= 0) Snd.push(r, dt + 20);
+    if (ev.fell[r]) Snd.land(r, dt + T_MOVE * D() + ev.fell[r] * T_FALL * D());
+  });
+  if (ev.moves[0].blocked || ev.moves[1].blocked) buzz(8);
+  ev.gates.forEach(function (g) { Snd.gate(g.open, T_MOVE * D()); });
+  if (ev.lost.length) ev.lost.forEach(function (l) { Snd.splash(T_MOVE * D() + 120); fx.push({ r: l.r, cell: l.cell, t0: now + T_MOVE * D(), len: 900, color: PAL[l.r].waterHi }); });
+  var m0 = ev.moves[0], m1 = ev.moves[1];
+  say('Walker ' + (m0.blocked ? 'is blocked' : WORD[m0.act]) + '. Image ' + (m1.blocked ? 'is blocked' : WORD[m1.act]) + '.' +
+    (ev.gates.length ? ' A gate ' + (ev.gates[0].open ? 'opens.' : 'shuts.') : '') + (ev.won ? ' Both are home.' : ''));
+  if (ev.won) won(now);
+  describe();
+}
+function won(now) {
+  winAt = now;
+  if (motionOn()) {
+    [0, 1].forEach(function (r) {
+      for (var m = 0; m < 9; m++) fx.push({ kind: 'mote', r: r, cell: game.room.thresholds[r], t0: now + (anim ? anim.len : 0) + m * 45, len: 1000,
+        dx: (Math.random() - 0.5) * 0.9, color: PAL[r].glow });
+    });
+  }
+  save.solved[game.room.id] = true; save.moves = '';
+  if (cur + 1 < ROOMS.length) save.room = cur + 1; // a reload during the pause opens the next room
+  persist();
+  Snd.win(cur, anim ? anim.len : 0); buzz([10, 60, 10]);
+  dots();
+  setTimeout(function () {
+    var next = cur + 1;
+    if (next >= ROOMS.length) { winAt = 0; openRooms(true); return; }
+    go(next);
+  }, (anim ? anim.len : 0) + 1100);
+}
+function undo() {
+  Snd.wake();
+  if (transition || winAt) return;
+  closePanels();
+  anim = null; lean = null;
+  if (game.undo()) { save.moves = save.moves.slice(0, -1); persist(); Snd.undo(); say('One turn back.'); describe(); }
+}
+function go(i) {
+  closePanels();
+  transition = { t0: performance.now(), len: motionOn() ? 700 : 300, swapped: false, swap: function () { enter(i, ''); winAt = 0; } };
+}
+function enter(i, moves) {
+  cur = i; game = T.createGame(ROOMS[i]); anim = null; lean = null; fx = []; gateAnim = {}; facing = [1, 1];
+  save.room = i; save.moves = '';
+  if (moves) {
+    for (var k = 0; k < moves.length; k++) {
+      var ev = game.play(moves.charAt(k));
+      if (ev.refused || game.won) { game.restart(); break; }
+      save.moves += moves.charAt(k);
+    }
+    if (save.moves !== moves) save.moves = '';
+  }
+  persist();
+  Snd.room = i; Snd.lag = game.room.lag;
+  buildGeometry(); dots(); describe();
+  say('Room ' + (i + 1) + ' of ' + ROOMS.length + '. ' + game.room.say);
+}
+
+/* ---------------- words for screen readers ---------------- */
+var NAME = { '#': 'wall', '=': 'ledge', 'H': 'ladder', '*': 'door', '"': 'reeds' };
+function rowWord(h) { return h === 0 ? 'on the bank' : h + (h === 1 ? ' row up' : ' rows up'); }
+function where(cell) { var p = T.xh(cell); return 'column ' + (p[0] + 1) + (p[1] === 0 ? ' on the bank' : ', ' + rowWord(p[1])); }
+// "columns 1 to 4 on the bank; column 7, 2 rows up": runs in a row read as one
+function places(cells) {
+  var rows = {};
+  cells.forEach(function (c) { var p = T.xh(c); (rows[p[1]] = rows[p[1]] || []).push(p[0]); });
+  return Object.keys(rows).map(Number).sort(function (a, b) { return a - b; }).map(function (h) {
+    var xs = rows[h].sort(function (a, b) { return a - b; }), runs = [], a = xs[0], b = xs[0];
+    for (var i = 1; i <= xs.length; i++) {
+      if (i < xs.length && xs[i] === b + 1) { b = xs[i]; continue; }
+      runs.push(a === b ? String(a + 1) : (a + 1) + ' to ' + (b + 1));
+      a = b = xs[i];
+    }
+    var many = xs.length > 1;
+    return (many ? 'columns ' : 'column ') + runs.join(' and ') + (h === 0 ? ' on the bank' : ', ' + rowWord(h));
+  }).join('; ');
+}
+function describe() {
+  var room = game.room, st = game.state, out = ['Room ' + (cur + 1) + ' of ' + ROOMS.length + '.', room.say];
+  ['The Walker\'s room, above the water.', 'The Image\'s room, below the water, upside down.'].forEach(function (head, r) {
+    var parts = [head, (r ? 'The Image' : 'The Walker') + ' is at ' + where(st.f[r]) + '.'];
+    var groups = {};
+    room.fix[r].forEach(function (f, cell) {
+      var name = NAME[f] || (f === '~' ? 'open water' : f >= 'a' && f <= 'f' ? 'plate ' + f.toUpperCase() : f >= 'A' && f <= 'F' ? 'gate ' + f + (T.gateOpen(room, st, f) ? ' (open)' : ' (shut)') : null);
+      if (name) (groups[name] = groups[name] || []).push(cell);
+    });
+    st.c[r].forEach(function (c) { (groups.crate = groups.crate || []).push(c); });
+    Object.keys(groups).forEach(function (n) { parts.push(n.charAt(0).toUpperCase() + n.slice(1) + ': ' + places(groups[n]) + '.'); });
+    out.push(parts.join(' '));
+  });
+  if (room.lag) { var q = T.nextImageMoves(room, st); out.push('The Image\'s next moves: ' + WORD[q[0]] + ', then ' + WORD[q[1]] + '.'); }
+  document.getElementById('desc').textContent = out.join(' ');
+  canvas.setAttribute('aria-label', 'Room ' + (cur + 1) + ' of ' + ROOMS.length);
+}
+
+/* ---------------- chrome ---------------- */
+function dots() {
+  var d = document.getElementById('dots');
+  d.innerHTML = '';
+  ROOMS.forEach(function (R, i) {
+    var e = document.createElement('i');
+    if (save.solved[R.id]) e.className = 'done';
+    if (i === cur) e.className += ' cur';
+    d.appendChild(e);
+  });
+}
+function openRooms(end) {
+  var list = document.getElementById('room-list');
+  list.innerHTML = '';
+  ROOMS.forEach(function (R, i) {
+    var b = document.createElement('button');
+    b.className = 'rb' + (save.solved[R.id] ? ' done' : '') + (i === cur ? ' cur' : '');
+    b.textContent = String(i + 1);
+    b.setAttribute('aria-label', 'Room ' + (i + 1) + (save.solved[R.id] ? ', solved' : ''));
+    b.onclick = function () { if (i === cur && !end) { closePanels(); return; } go(i); };
+    list.appendChild(b);
+  });
+  document.getElementById('t-end').style.display = end ? 'block' : 'none';
+  show('p-rooms');
+}
+function openHelp() {
+  var ul = document.getElementById('rules'), reach = Math.max(cur, maxSeen());
+  ul.innerHTML = '';
+  RULES.forEach(function (r) { if (r[0] <= reach) { var li = document.createElement('li'); li.textContent = r[1]; ul.appendChild(li); } });
+  syncToggles();
+  show('p-help');
+}
+function maxSeen() { var m = 0; ROOMS.forEach(function (R, i) { if (save.solved[R.id]) m = Math.max(m, i + 1); }); return Math.min(m, ROOMS.length - 1); }
+var openPanel = null;
+function show(id) { closePanels(); openPanel = document.getElementById(id); openPanel.classList.add('on'); var b = openPanel.querySelector('button'); if (b) b.focus(); }
+function closePanels() { if (openPanel) { openPanel.classList.remove('on'); openPanel = null; } }
+function syncToggles() {
+  [['t-ripple', rippleOn()], ['t-motion', motionOn()], ['t-sound', !!save.sound]].forEach(function (p) { document.getElementById(p[0]).setAttribute('aria-pressed', String(p[1])); });
+  var sb = document.getElementById('b-sound');
+  sb.setAttribute('aria-pressed', String(!!save.sound));
+  sb.querySelector('.x').style.display = save.sound ? 'none' : '';
+  sb.querySelector('.w1').style.display = sb.querySelector('.w2').style.display = save.sound ? '' : 'none';
+}
+function setSound(v) { save.sound = v; persist(); Snd.wake(); Snd.on(v); syncToggles(); }
+
+document.getElementById('t-title').textContent = GAME_TITLE;
+document.getElementById('t-dev').textContent = IN_DEV;
+document.getElementById('foot').textContent = IN_DEV;
+document.getElementById('b-rooms').onclick = function () { Snd.wake(); openRooms(false); };
+document.getElementById('b-help').onclick = function () { Snd.wake(); openHelp(); };
+document.getElementById('b-sound').onclick = function () { setSound(!save.sound); };
+document.getElementById('t-sound').onclick = function () { setSound(!save.sound); };
+document.getElementById('t-ripple').onclick = function () { save.ripple = !rippleOn(); persist(); syncToggles(); };
+document.getElementById('t-motion').onclick = function () { save.motion = !motionOn(); persist(); syncToggles(); };
+document.querySelectorAll('[data-close]').forEach(function (b) { b.onclick = closePanels; });
+document.querySelectorAll('.panel').forEach(function (p) { p.addEventListener('pointerdown', function (e) { if (e.target === p) closePanels(); }); });
+var BTN = { 'b-left': 'l', 'b-right': 'r', 'b-up': 'u', 'b-down': 'd', 'b-wait': 'w' };
+Object.keys(BTN).forEach(function (id) {
+  var b = document.getElementById(id);
+  b.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); input(BTN[id]); });
+  b.addEventListener('click', function (e) { if (e.detail === 0) input(BTN[id]); }); // keyboard activation
+});
+var ub = document.getElementById('b-undo');
+ub.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); undo(); });
+ub.addEventListener('click', function (e) { if (e.detail === 0) undo(); });
+
+// swipe anywhere (decided from the touch's own start and end points, never from frames)
+var swipe = null;
+document.getElementById('app').addEventListener('pointerdown', function (e) {
+  if (e.target.closest('button') || openPanel) return;
+  swipe = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  Snd.wake();
+});
+window.addEventListener('pointerup', function (e) {
+  if (!swipe || e.pointerId !== swipe.id) return;
+  var dx = e.clientX - swipe.x, dy = e.clientY - swipe.y, min = Math.max(22, cs * 0.45);
+  swipe = null;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < min) return;
+  if (Math.abs(dx) > Math.abs(dy)) input(dx > 0 ? 'r' : 'l'); else input(dy < 0 ? 'u' : 'd');
+});
+window.addEventListener('pointercancel', function () { swipe = null; });
+var KEYS = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'u', w: 'u', ArrowDown: 'd', s: 'd', ' ': 'w', '.': 'w' };
+window.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') { closePanels(); return; }
+  if (openPanel) return;
+  if (e.target && e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return; // the button does it
+  if (e.key === 'z' || e.key === 'u' || e.key === 'Backspace') { e.preventDefault(); undo(); return; }
+  var k = KEYS[e.key] || KEYS[e.key.toLowerCase && e.key.toLowerCase()];
+  if (k) { e.preventDefault(); input(k); }
+});
+window.addEventListener('resize', function () { layout(); });
+
+// The first visit: after three quiet seconds, the right arrow breathes.
+function hintCheck(now) {
+  if (!firstMove && cur === 0 && !Object.keys(save.solved).length && now - idleSince > 3000) {
+    var b = document.getElementById('b-right');
+    if (!b.classList.contains('hint')) b.classList.add('hint');
+  }
+}
+
+// Idle (nothing moving but the slow ripple and glow) draws at about 30 frames a second; a slow
+// phone (median frame over 22 ms) gets coarser ripple strips. Both decided once, outside the draw.
+var lastDraw = 0, deltas = [], lowPower = false, costs = [];
+function frame(now) {
+  var busy = anim || lean || transition || fx.length || winAt;
+  if (busy || now - lastDraw > 31) {
+    if (lastDraw) { deltas.push(now - lastDraw); if (deltas.length > 60) deltas.shift(); }
+    if (deltas.length === 60 && !lowPower) {
+      var sorted = deltas.slice().sort(function (a, b) { return a - b; });
+      if (sorted[30] > (busy ? 22 : 45)) lowPower = true;
+    }
+    var d0 = performance.now(); draw(now); costs.push(performance.now() - d0); if (costs.length > 200) costs.shift(); lastDraw = now;
+  }
+  hintCheck(now);
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- start ---------------- */
+enter(Math.min(save.room || 0, ROOMS.length - 1), save.moves || '');
+layout();
+syncToggles();
+requestAnimationFrame(frame);
+
+/* offline shell: bump the ?v= here and SHELL_VERSION in sw.js together */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=20261204a').catch(function () {}); });
+}
+
+/* test hook */
+window.__underself = {
+  title: GAME_TITLE,
+  state: function () { return T.clone(game.state); },
+  room: function () { return cur; },
+  won: function () { return !!winAt; },
+  busy: function () { return !!(anim || transition || winAt); },
+  moving: function () { return !!(anim || transition || lean); },
+  arrows: function () { return T.nextImageMoves(game.room, game.state); },
+  solved: function () { return Object.keys(save.solved); },
+  history: function () { return game.history.length; },
+  cell: function (r, x, h) { var rc = canvas.getBoundingClientRect(), p = center(r, x, h); return [rc.left + p[0], rc.top + p[1]]; },
+  board: function () { var rc = canvas.getBoundingClientRect(); return { x: rc.left, y: rc.top, w: rc.width, h: rc.height, cs: cs }; },
+  icon: function (size, maskable) {
+    // the app icon, drawn by the game's own figure: the Walker on its bank, the Image under the waterline
+    var c = document.createElement('canvas'); c.width = c.height = size;
+    var k = c.getContext('2d'), u = size / 512, sc = maskable ? 0.8 : 1;
+    var sky = k.createLinearGradient(0, 0, 0, size / 2);
+    sky.addColorStop(0, '#6f5f8e'); sky.addColorStop(1, '#d6a58f');
+    k.fillStyle = sky; k.fillRect(0, 0, size, size / 2);
+    var sea = k.createLinearGradient(0, size / 2, 0, size);
+    sea.addColorStop(0, '#1d5274'); sea.addColorStop(1, '#0a1f33');
+    k.fillStyle = sea; k.fillRect(0, size / 2, size, size / 2);
+    k.fillStyle = '#1b1311'; k.fillRect(0, size / 2 - 14 * u, size, 14 * u);
+    k.fillStyle = '#f6e6c6'; k.fillRect(0, size / 2 - 14 * u, size, 4 * u);
+    k.fillStyle = '#d4e5ea'; k.fillRect(0, size / 2, size, 14 * u);
+    k.save(); k.translate(size / 2, size / 2); k.scale(sc, sc); k.translate(-size / 2, -size / 2);
+    var fs = 205 * u;
+    k.save(); k.translate(size / 2 - fs * 0.04, size / 2 - 14 * u - fs * 0.47); figureShape(k, fs, 1, false); k.restore();
+    k.save(); k.globalAlpha = 0.9; k.translate(size / 2 - fs * 0.04, size / 2 + 14 * u + fs * 0.47); k.scale(1, -1); figureShape(k, fs, 1, true); k.restore();
+    k.restore();
+    return c.toDataURL('image/png');
+  },
+  go: function (i) { enter(i, ''); },
+  // try any room text (for the design team's grids): not saved, not in the list
+  tryRoom: function (text) {
+    var rm = T.parseRoom(text); rm.id = 'try';
+    game = T.createGame(rm); anim = null; lean = null; fx = []; gateAnim = {}; facing = [1, 1];
+    Snd.lag = rm.lag; buildGeometry(); describe();
+  },
+  settings: function () { return { sound: save.sound, ripple: rippleOn(), motion: motionOn() }; },
+  audio: function () { return Snd.peak(); },
+  lowPower: function () { return lowPower; },
+  drawCost: function () { var a = costs.slice().sort(function (x, y) { return x - y; }); return { n: a.length, median: a[a.length >> 1], p95: a[Math.floor(a.length * 0.95)], max: a[a.length - 1] }; }
+};
+}());
+</script>
+</body>
+</html>
