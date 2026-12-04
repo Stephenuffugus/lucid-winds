@@ -71,7 +71,7 @@ func _ready() -> void:
 			out["c"] = Array(C)
 			out["i"] = Array(b._I)
 			out["tris"] = b.tris
-			out["tri_log"] = b._tri_log
+			out["tri_log"] = b.get("_tri_log")
 		out["poses"].append(pe)
 		b.queue_free()
 		await get_tree().process_frame
