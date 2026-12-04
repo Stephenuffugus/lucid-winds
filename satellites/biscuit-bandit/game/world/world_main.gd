@@ -257,6 +257,27 @@ func _warm_shapes() -> void:
 func _physics_process(dt: float) -> void:
 	if current == "town" or current == "home":
 		town_t += dt
+	_hold_behind()
+
+## While a place's own opening look plays (the story's "Her lunch": about six seconds on its own camera),
+## the chase camera underneath would count her as idle and drift round to her face, so the opening look
+## handed over to a camera IN FRONT of her (STEP7-LOOK: "she sat under the Run and Grab buttons"). Hold
+## the chase camera behind her until the opening look is done; the look itself is the story lane's.
+func _hold_behind() -> void:
+	if place == null or not is_instance_valid(place):
+		return
+	var it = place.get("intro")
+	if it == null or not is_instance_valid(it) or bool(it.get("done")):
+		return
+	var c = place.get("cam")
+	var d = place.get("dog")
+	if c == null or d == null:
+		return
+	c.set("idle_t", 0.0)
+	c.set("front_w", 0.0)
+	var m = d.get("mood")
+	if m != null and "still_t" in m:
+		m.set("still_t", 0.0)
 
 func _town_bridge(node: Node) -> void:
 	# pictures only: the town's build budget a frame, in microseconds (normal 3000)
