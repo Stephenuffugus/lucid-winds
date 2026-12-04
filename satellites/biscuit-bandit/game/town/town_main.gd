@@ -727,21 +727,29 @@ func view(nm: String) -> Dictionary:
 			var tx := data.road_x(1, data.cut - 1)
 			if tw.train:
 				tw.train.hold_at(tx + 22.0)
-			return view("at:%f:%f:%f:0.25" % [tx, tz, PI])
+			var r := view("at:%f:%f:%f:0.25" % [tx, tz, PI])
+			view_name = nm
+			return r
 		"runk":
 			# runk:K  (the dog at sample K of the corner-to-corner run, facing along it)
 			var rp := data.run_path(2.0)
 			var k := clampi(int(parts[1]), 0, rp.size() - 2)
 			var d := rp[k + 1] - rp[k]
-			return view("at:%f:%f:%f" % [rp[k].x, rp[k].z, atan2(-d.x, -d.z)])
+			var r := view("at:%f:%f:%f" % [rp[k].x, rp[k].z, atan2(-d.x, -d.z)])
+			view_name = nm
+			return r
 		"look":
 			# look:x:z:tx:tz[:pitch]  (the dog at x, z facing the point tx, tz: the lighthouse, the tower)
 			var d2 := Vector3(float(parts[3]) - float(parts[1]), 0, float(parts[4]) - float(parts[2]))
-			return view("at:%s:%s:%f%s" % [parts[1], parts[2], atan2(-d2.x, -d2.z), (":" + parts[5]) if parts.size() > 5 else ""])
+			var r := view("at:%s:%s:%f%s" % [parts[1], parts[2], atan2(-d2.x, -d2.z), (":" + parts[5]) if parts.size() > 5 else ""])
+			view_name = nm
+			return r
 		"block":
 			# block:i:j:dx:dz:yaw  (a point in block i,j, local offset)
 			var c := data.centre(int(parts[1]), int(parts[2])) + Vector3(float(parts[3]), 0, float(parts[4]))
-			return view("at:%f:%f:%s" % [c.x, c.z, parts[5]])
+			var r := view("at:%f:%f:%s" % [c.x, c.z, parts[5]])
+			view_name = nm
+			return r
 		_:
 			# the contact sheet's named places (yaw 0 faces north, -PI/2 east)
 			var n := data.n
