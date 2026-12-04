@@ -4,8 +4,14 @@
   `node test/levers.mjs` 10; play.mjs at 390x844 (`IMAGO_QS='&flat=1' ONLY_SIZE=390x844`, server on 9038): `PART=1` 57 passed (49 s),
   `PART=2` 30 passed (86 s; 57 + 30 = the earlier suite's 87), `ONLY_N6=1` 12 passed, `ONLY_N7=1` 12 passed. `PART` is new in play.mjs
   (1 = nights one to five on one page, 2 = How to play and storage) so each part fits under two minutes.
-- **Next:** part 2, night seven in the 3D window (the Landlord, the table, the room turning, the week's card); part 3, fuzz seeds 17
-  to 30; part 4, the dev line date; part 5, polish; an old save from a20aec2c6 opened after the merge.
+- **Done, an old save (2b646fab0):** the test page's saves are schema 7 and would have started a new week; `save.js upgrade()` steps 7 to 8.
+  `test/sim.mjs` W.1 (sim 153) and `play.mjs ONLY_OLD=1` (4 passed) prove a real a20aec2c6 save (`test/saves/`) opens and plays the same.
+- **Done, part 4:** the dev line says "In development, 4 Dec" (main.js and play.mjs together).
+- **Part 2, first pass committed (c6b68a10b), pictures being taken:** the Landlord in 3D (mover kind 12), its table and the room's
+  turn (`uPhase.z`), its door (husk 8), the door card's baked picture. `tools/shoot3d.mjs` takes stills and frame times;
+  `tools/glcheck.mjs` (fourteen programs compile). Night-seven saves for stills: `/tmp/imago-wk/state7.mjs` (scratch).
+- **Part 3, running:** fuzz seeds 17 to 30, one a part (`node test/fuzz.mjs 1 <seed>`); 17, 18, 19 clean so far.
+- **Next:** look at the pictures, polish, NOTES "The whole week on one branch", the DRY run of the wrapper.
 
 # The three levers (the rules builder, 4 Dec 2026, 13:23 to 15:50 UTC). Branch `imago-levers-dec03` (from night seven's head), never pushed.
 - **Built (all OFF in `src/sim/rules.js`, so every save, fuzz line and test plays as before):** A `ECHO_MELT` (an echo nothing picked
