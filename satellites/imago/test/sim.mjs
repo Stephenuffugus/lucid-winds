@@ -803,7 +803,7 @@ t('M4.5 save and resume keep the sequence: the night, the sky, the draft, the la
     play(C);
     eq(hash(C), h, 'saved on night ' + night + ' at ' + tick);
   }
-  eq(A.schema, SCHEMA); eq(SCHEMA, 7); // night six: schema 7
+  eq(A.schema, SCHEMA); eq(SCHEMA, 8); // night seven: schema 8
   const old = JSON.parse(save(newWorld(9))); old.schema = 1; old.night = 1; old.tick = 3000;
   const R = resume(JSON.stringify(old), 77); eq([R.schema, R.seed, R.night, R.tick], [SCHEMA, 77, 1, 0], 'an older save starts a new week');
   eq(resume('not json', 78).seed, 78);
@@ -1475,11 +1475,11 @@ t('N5.4 a Weather at the house sits on the breath; evicted by the roof, the brea
   blowNow(S, cellOf(3, 4), 0); ok(until(S, () => settled(S, a.id) && settled(S, b.id) && a.mode === 'rest', 200));
   eq([a.cell, Math.trunc(b.cell / 7)], [cellOf(3, 7), 0], 'one blown away from the house, one toward it (row 0; the door\'s cell holds the roof\'s potatoes)');
 });
-t('N5.5 night five\'s schedule: Ushers, a Moth Choir, the Twins, a Tide and two Weathers, the first not before 30 s, all home by 230 s; night 6 has its own cast and 7 replays 6', () => {
+t('N5.5 night five\'s schedule: Ushers, a Moth Choir, the Twins, a Tide and two Weathers, the first not before 30 s, all home by 230 s; night 6 and night 7 have their own casts', () => {
   const N = scheduleFor(5);
   eq(N.filter((e) => e.type === 'The Weather').length, 2); ok(N.filter((e) => e.type === 'The Weather').every((e) => e.tick >= 900));
   ok(['Usher', 'Moth Choir', 'Twins', 'The Tide'].every((k) => N.some((e) => e.type === k))); ok(N.every((e) => e.tick + e.cross <= 6900));
-  eq(scheduleFor(7), scheduleFor(6)); ok(JSON.stringify(scheduleFor(6)) !== JSON.stringify(N));
+  ok(JSON.stringify(scheduleFor(7)) !== JSON.stringify(scheduleFor(6))); ok(JSON.stringify(scheduleFor(6)) !== JSON.stringify(N));
   const S = newWorld(3, 5); let gusts = 0; while (!S.over) { step(S); for (const e of S.events) if (e.t === 'gust') gusts++; }
   eq(S.stats.sat, N.length + 1, 'every visitor sat (the Twins are two)'); ok(gusts >= 10, 'the Weathers gusted: ' + gusts);
 });
@@ -1620,11 +1620,11 @@ t('N6.5 The Appetite sits on the sack and the sack still hands out potatoes; evi
   for (let i = 0; i < 6; i++) { S.throwReadyAt = 0; apply(S, { k: 'throw', from: 'sack', cell: cellOf(i, 6) }); made.push(S.flights[S.flights.length - 1].id); watch(S, 1); }
   eq(made.map((id) => S.things[id].variant), ['', '', 'Watcher', '', '', 'Watcher']);
 });
-t('N6.6 night six\'s schedule: two Creditors and two Appetites with Ushers, a Moth Choir and a Weather; the first not before 30 s; all home by 230 s; night 7 replays it', () => {
+t('N6.6 night six\'s schedule: two Creditors and two Appetites with Ushers, a Moth Choir and a Weather; the first not before 30 s; all home by 230 s; night 7 has its own cast', () => {
   const N = scheduleFor(6);
   eq(N.filter((e) => e.type === 'The Creditor').length, 2); eq(N.filter((e) => e.type === 'The Appetite').length, 2);
   ok(N.filter((e) => e.type === 'The Creditor' || e.type === 'The Appetite').every((e) => e.tick >= 900)); ok(N.every((e) => e.tick + e.cross <= 6900));
-  eq(scheduleFor(7), N);
+  ok(scheduleFor(7).some((e) => e.type === 'The Landlord'));
   const S = newWorld(3, 6); while (!S.over) step(S);
   eq(S.stats.sat, N.length, 'every visitor sat'); eq([S.tools.clock.sat.length, S.tools.sack.sat.length], [0, 0], 'dawn empties the tools');
 });
@@ -1650,6 +1650,95 @@ t('N6.8 panel words: The Creditor and The Appetite walking, sitting and emptied;
   const f = shelfThing(S, 'Fish', 0); apply(S, { k: 'jar', from: 0 }); ok(linesForThing(f, S).some((l) => /In the jar/.test(l)));
   const g = put(S, 'Egg', 5, 5); S.occ[g.cell] = 0; g.cell = -1; g.mode = 'wait'; g.owner = { k: 'well', at: a.id }; ok(linesForThing(g, S).some((l) => /Down the well/.test(l)));
   S.tools.sack.bent = true; S.tools.sack.n = 1; ok(lfs6(S).some((l) => /eyes open\. The one after next does/.test(l)));
+});
+
+// ---------- Night seven: The Landlord, the turned room, the end of the week ----------
+import { weekEnd, doorAt, weekTally, LANDLORD_LEN, canAgain } from '../src/sim/index.js';
+const q7 = (seed = 1) => { const S = newWorld(seed, 7); S.schedule = []; S.tick = 700; return S; };
+const landlord = (S, cross = 6000) => { spawn(S, { type: 'The Landlord', col: 3, cross }); return S.visitors[S.visitorIds[S.visitorIds.length - 1]]; };
+const hurl = (S, from, cell) => { S.throwReadyAt = 0; const okd = apply(S, { k: 'throw', from, cell }); return okd; };
+const rowOfV = (v) => Math.trunc(cellAt(v.x, v.z) / 7);
+t('N7.1 The Landlord stands in the middle of the far row and its body is the whole row: a potato at any column of that row makes it lay, behind it in that column', () => {
+  const S = q7(); const L = landlord(S);
+  eq([cellAt(L.x, L.z), L.stack.length, L.kind, L.want], [cellOf(3, 7), 12, 'landlord', 'table']);
+  eq(visitorCells(L), [0, 1, 2, 3, 4, 5, 6].map((c) => cellOf(c, 7)));
+  L.speed = 0; hurl(S, 'sack', cellOf(0, 7)); watch(S, 14);
+  const lay1 = evs.find((e) => e.t === 'lay'); ok(lay1, 'it laid');
+  ok(S.things[lay1.thing].cell % 7 <= 1, 'laid at the throw\'s side, not the middle: ' + S.things[lay1.thing].cell);
+  eq(L.stack.length, 11); eq(S.things[lay1.thing].traits, ['Heavy']);
+});
+t('N7.2 in each row it feels each form only once: a second potato bounces off ("seen", no lay); a Fish then lays; Heavy lays two; Sharp from the bottom; a row nearer, it has forgotten', () => {
+  const S = q7(); const L = landlord(S); L.speed = 0;
+  hurl(S, 'sack', cellOf(2, 7)); watch(S, 40); eq(L.stack.length, 11);
+  hurl(S, 'sack', cellOf(4, 7)); watch(S, 14); eq(L.stack.length, 11, 'a second potato'); ok(evs.some((e) => e.t === 'seen' && e.form === 'Potato'));
+  shelfThing(S, 'Fish', 0); hurl(S, 0, cellOf(5, 7)); watch(S, 40); eq(L.stack.length, 10, 'a Fish is new');
+  const b = shelfThing(S, 'Bone', 1); b.traits = ['Heavy', 'Sharp']; const bottom = L.stack.slice(-2).reverse();
+  hurl(S, 1, cellOf(1, 7)); watch(S, 14); eq(L.stack.length, 8, 'Heavy lays two');
+  eq(evs.filter((e) => e.t === 'lay').map((e) => e.thing), bottom, 'Sharp: from the bottom');
+  eq(L.struck, ['Potato', 'Fish', 'Bone']);
+  const w = shelfThing(S, 'Bone', 2); w.traits = ['Heavy']; hurl(S, 2, cellOf(3, 7)); watch(S, 14); eq(L.stack.length, 8, 'Heavy is not a new form');
+  L.speed = 4000; watch(S, 40); ok(evs.some((e) => e.t === 'forget'), 'a step into row six'); eq(L.struck, []);
+  L.speed = 0; hurl(S, 'sack', cellOf(4, rowOfV(L))); watch(S, 14); eq(L.stack.length, 7, 'a new row: a potato lays again');
+});
+t('N7.3 it crosses in a fixed time: straight down the middle; a Rib Fence, a Potato Vine and The Apology in its way do not slow or stop it; at the house it sits on the table and the room turns at once', () => {
+  const S = q7(); const fence = put(S, 'Bone', 3, 4); become(S, fence, 'Soil'); const vine = put(S, 'Tuber', 3, 5); become(S, vine, 'Soil');
+  const ap = put(S, 'Tuber', 3, 2); become(S, ap, 'Press');
+  const L = landlord(S, 3000); const t0 = S.tick; eq(L.speed, Math.trunc((LANDLORD_LEN + 2999) / 3000));
+  shelfThing(S, 'Egg', 0); let thrown = false;
+  const done = until(S, () => S.over, 3100, (W) => { if (!thrown && L.z < L.speed * 6) { thrown = true; return [{ k: 'throw', from: 0, cell: cellOf(6, 6) }]; } return null; });
+  ok(done && S.turned, 'the room turned'); ok(S.tick - t0 <= 3001, 'on time: ' + (S.tick - t0));
+  eq(L.state, 'dormant'); eq(S.turned.visitor, L.id); eq(weekEnd(S), 'turned'); ok(canAgain(S)); ok(!check(S, { k: 'next' }), 'no next night after a turn');
+  eq(S.flights.length, 0, 'what was in the air came down'); eq(S.draft.length, 0, 'the failed attempt is not tomorrow\'s sky');
+  ok(Object.keys(S.tools).every((k) => !S.tools[k].sat.length)); invariants(S);
+});
+t('N7.4 emptied with twelve lays (six Heavy forms), it is a door; at the end of night seven the week ends with the door; no next night', () => {
+  const S = q7(); const L = landlord(S); L.speed = 0;
+  ['Tuber', 'Fish', 'Plant', 'Walker', 'Egg', 'Bone'].forEach((f, i) => { const x = shelfThing(S, f, i); x.traits = ['Heavy']; if (f === 'Walker') x.parked = true; });
+  for (let i = 0; i < 6; i++) { hurl(S, i, cellOf(i, 7)); watch(S, 30); }
+  eq(L.stack.length, 0); eq(L.state, 'husk'); eq(doorAt(S), cellOf(3, 7));
+  while (!S.over) step(S); invariants(S);
+  eq(weekEnd(S), 'door'); ok(!check(S, { k: 'next' }) && !check(S, { k: 'again' }));
+  const T = weekTally(S); eq(T.laid, 12); ok(T.throws >= 6);
+});
+t('N7.5 the room turned: {k:"again"} plays night seven again from the board as it stood; attempt two; the old Landlord stays a dormant token with what it carried; nothing lost', () => {
+  const S = newWorld(4, 7); const f = shelfThing(S, 'Fish', 3);
+  while (!S.over) { step(S); invariants(S); }
+  eq(weekEnd(S), 'turned'); const n = S.thingIds.length, old = S.turned.visitor, inside = S.visitors[old].stack.slice();
+  ok(apply(S, { k: 'again' })); eq([S.night, S.tick, S.attempt, S.over, S.turned], [7, 0, 2, false, null]);
+  eq(S.shelf[3], f.id); eq(S.thingIds.length, n); eq(S.visitors[old].state, 'dormant'); eq(S.visitors[old].stack, inside);
+  while (!S.over) { step(S); invariants(S); }
+  eq(weekEnd(S), 'turned'); eq(S.visitorIds.filter((id) => S.visitors[id].kind === 'landlord').length, 2);
+});
+t('N7.6 the save (schema 8): mid night seven with the forms it has felt, and a turned room, come back the same; the next ticks match and {k:"again"} matches', () => {
+  const S = q7(); const L = landlord(S, 4000); hurl(S, 'sack', cellOf(1, 7)); watch(S, 30); shelfThing(S, 'Fish', 0); hurl(S, 0, cellOf(5, 7)); watch(S, 2);
+  const str = save(S), C = resume(str, 9); eq(save(C), str); eq(C.visitors[L.id].struck, ['Potato']);
+  while (!S.over) { step(S); step(C); } eq(hash(C), hash(S)); ok(S.turned);
+  const D = resume(save(S), 9); apply(S, { k: 'again' }); apply(D, { k: 'again' }); for (let i = 0; i < 900; i++) { step(S); step(D); } eq(hash(D), hash(S)); invariants(D);
+});
+t('N7.7 night seven\'s schedule: the Landlord first at 20 s crossing in 200 s, then one of every visitor of the week; the whole week from night one with nobody playing ends with the room turned', () => {
+  const N = scheduleFor(7); eq(N[0].type, 'The Landlord'); eq(N[0].col, 3); ok(N.every((e) => e.tick + e.cross <= 6900));
+  ok(['Usher', 'Moth Choir', 'Twins', 'The Tide', 'The Weather', 'The Creditor', 'The Appetite'].every((k) => N.some((e) => e.type === k)));
+  const S = newWorld(5); while (true) { while (!S.over) step(S); invariants(S); if (!apply(S, { k: 'next' })) break; }
+  eq(S.night, 7); eq(weekEnd(S), 'turned'); eq(S.turned.squat.indexOf('The Landlord') >= 0, true);
+});
+
+import { linesForVisitor as lfv7 } from '../src/view/panel.js';
+import { weekCardLines } from '../src/view/draw.js';
+t('N7.8 words: the Landlord walking (what it has felt in this row), sitting and emptied; the week\'s card for a door and for a turned room', () => {
+  const S = q7(); const L = landlord(S); L.speed = 0;
+  ok(lfv7(S, L).some((l) => /feels each kind of Thing only once/.test(l)) && lfv7(S, L).some((l) => /Nothing felt in this row yet/.test(l)));
+  hurl(S, 'sack', cellOf(2, 7)); watch(S, 30); ok(lfv7(S, L).some((l) => /Felt in this row: Potato\./.test(l)));
+  L.state = 'husk'; ok(lfv7(S, L).some((l) => /A door/.test(l)));
+  S.over = true; S.tick = 7200; ok(weekCardLines(S)[1].indexOf('left a door') >= 0);
+  const T = newWorld(4, 7); while (!T.over) step(T); ok(weekCardLines(T).some((l) => /room turned/.test(l)));
+  eq(weekCardLines(newWorld(1)), null);
+});
+
+t('N7.9 after a turned room, a timed fixture keeps the time it had left (no dawn curled it): a Potato Vine made just before the turn', () => {
+  const S = q7(); const L = landlord(S, 300); const p = put(S, 'Tuber', 1, 3); become(S, p, 'Soil'); ok(p.fix && p.fix.until > 0);
+  const left = p.fix.until; until(S, () => S.over, 400); ok(S.turned); const end = S.tick;
+  apply(S, { k: 'again' }); eq(p.fix.until, left - end); invariants(S);
+  until(S, () => !p.fix, left - end + 2); ok(!p.fix, 'it curls up when its time is out');
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

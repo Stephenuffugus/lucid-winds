@@ -9,6 +9,7 @@ import { ashore, waterDawn } from './water.js';
 import { spillStep } from './containers.js';
 import { windDawn } from './wind.js';
 import { wellsReturn } from './eaters.js';
+import { meltEchoes, packFixtures } from './levers.js';
 
 export function phaseOf(tick) {
   return tick >= PHASE.dawn ? 'dawn' : tick >= PHASE.small ? 'small' : tick >= PHASE.visit ? 'visit' : 'dusk';
@@ -30,8 +31,10 @@ export function dawn(S) {
   // what rests on Salt does not take the dawn's Time step, though the Salt itself curls up first (M6a; handoff: an Egg on Salt waits for ever)
   S.clock.sorry = null; // night six: a Bent clock's sorry not yet run out at dawn turns nothing back
   windDawn(S); // night five: what is gliding comes down where it is, before anything else at dawn
+  meltEchoes(S); // lever A (off unless switched on): an echo nothing picked up tonight melts back into the sky
   const kept = new Set(S.thingIds.filter((id) => onSalt(S, S.things[id])));
   for (const id of S.thingIds) { const t = S.things[id]; if (t.fix && t.fix.until > 0) unfix(S, t); }
+  packFixtures(S); // lever C (off unless switched on): the permanent fixtures the player left alone tonight are packed
   let home = 0;
   for (const id of S.thingIds) { const t = S.things[id]; if (rollsHome(t)) { toSack(S, t); home++; } }
   S.sackHome = home;
@@ -51,20 +54,42 @@ export function dawn(S) {
 // {k:"next"}: the next night on the SAME plain (handoff 8). The tick starts again at 0; Things, fixtures, husks, the shelf, Bent
 // state and guests carry over; every timer kept as a tick is moved back by one night so it means the same thing. Ids never restart.
 // Dormant visitors stay dormant (their Things inside them, owned); arrivals that waited past 12 visitors are dropped (no Thing exists).
-export const canNext = (S) => S.over && S.night < WEEK;
+export const canNext = (S) => S.over && !S.turned && S.night < WEEK;
 export function nextNight(S) {
-  const back = (v) => (v > 0 ? v - NIGHT : v);
   S.night++;
+  S.log.last = S.log.tonight;
+  startNight(S);
+  ev(S, { t: 'night', n: S.night });
+}
+// Night seven: {k:"again"} after the room turned (handoff 7, losing a night): the same night restarts with the board as it stood at
+// the turn. The intruders are already dormant tokens (landlord.js turnRoom); the shelf, the jar, guests and Bent tools are as they
+// were; yesterday's sky falls again; the failed attempt's throws were dropped from the draft. The schedule comes again, Landlord too.
+export const canAgain = (S) => S.over && !!S.turned;
+export function againNight(S) {
+  S.turned = null;
+  S.attempt = (S.attempt || 1) + 1;
+  startNight(S);
+  ev(S, { t: 'again', n: S.night, attempt: S.attempt });
+}
+// A night starts on the plain as it stands. Every timer kept as a tick moves back by the length of the night just played (a whole
+// night, or up to the turn) so it means the same thing.
+function startNight(S) {
+  const end = S.tick;
+  const back = (v) => (v > 0 ? v - end : v);
   S.tick = 0; S.over = false; S.phase = 'dusk';
   S.schedule = scheduleFor(S.night);
   S.visitorParcels = [];
   S.throwReadyAt = 0; S.admitAt = 0; S.admitNext = 0; S.rude = 0;
+  if (S.sackReadyAt) S.sackReadyAt = 0; // lever E (only a world that played with it on has one)
   S.flights = []; S.shadows = [];
-  S.log.last = S.log.tonight; S.log.tonight = [];
+  S.log.tonight = [];
   for (const id of S.thingIds) {
     const t = S.things[id];
     t.driftAt = 0; t.coatAt = Math.max(0, back(t.coatAt)); // M6b
     if (t.fix && t.fix.grow) { t.fix.grow.nextAt = Math.max(0, back(t.fix.grow.nextAt)); t.fix.nextLay = Math.max(0, back(t.fix.nextLay || 0)); }
+    // night seven: after a turned room no dawn curled the timed fixtures up; one that lasts a while keeps the time it had left (one
+    // that lasts until dawn still does). After a whole night there are none (dawn curls them all).
+    if (t.fix && t.fix.until > 0 && t.fix.until !== PHASE.dawn) t.fix.until = Math.max(1, back(t.fix.until));
     t.changedAt = -1; t.epStart = back(t.epStart); t.settle = back(t.settle); t.slowUntil = back(t.slowUntil); t.turnUntil = back(t.turnUntil);
     if (t.owner.k === 'guest') { t.gArr = 0; t.gTell = null; } // guests who waited outside start the new dusk Polite
     if (t.fix && t.fix.produce) {
@@ -86,5 +111,4 @@ export function nextNight(S) {
   const cy = S.tools.shelf.cycle;
   if (cy) cy.at = Math.max(0, back(cy.at));
   S.events = [];
-  ev(S, { t: 'night', n: S.night });
 }

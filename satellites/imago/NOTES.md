@@ -1774,3 +1774,676 @@ times (1.7 Things); the clock as a habit is untested by these bots, as the glass
   1 failed, twice (`thrown again it makes the Usher lay two (lays 1)`: a real drag at a walking Usher on night one). The untouched base
   commit 211d9a00c, served from an archive on the same box minutes later, failed two other timing tests and crashed before reaching that
   one, so the loaded box (load 9 to 11) is the likely cause; it is NOT proved. Nothing in that test's path changed (flat window).
+
+# Night seven (the night-seven builder, 3 Dec 2026, from 21:18 UTC). Branch `imago-n7`, never pushed.
+
+## What was built
+- **The Landlord** (`VISITORS['The Landlord']`, kind `landlord`, wants `table`, `src/sim/landlord.js`): twelve Things, two of each
+  family (Bone, Egg, Walker, Plant, Fish, Tuber, twice, top first). **As wide as the horizon:** its body is its whole row
+  (`visitorCells` gives all seven cells), so any throw or echo whose footprint touches that row hits it; what it lays lands behind it
+  **in the column of the impact** (`landlordBehind`), so the garden grows across the plain, not in one column. **A fixed time:** it
+  stands in column 3 and walks straight down it at the speed of its line (`LANDLORD_LEN` = 7.5 cells / `cross`), every tick; nothing
+  slows, holds, turns, detours or blocks it (vines, The Apology, Blooms, Shadow Twins, a rattle, fences: all ignored; it never
+  squeezes). **It feels each form once per row:** a striker whose form (`formName`: Potato, Watcher, Fish, Trouser Fish, Bones...)
+  already made it lay in the row it stands in bounces off (event `seen`, `v.bounce`, no lay, no cooldown spent); a step into the next
+  row and it has forgotten (`v.struck` cleared, event `forget`). Heavy lays two, Sharp from the bottom, as for everyone.
+- **The table** (`S.tools.table`): if the Landlord reaches the door it sits there and **the room turns at once** (`turnRoom`): every
+  visitor walking or sitting becomes a dormant token, the tools are free (not Bent: nobody was evicted), what is in the air comes
+  down on its target (placement rule; cap respected), what glides comes down where it is, a sorry is dropped, tonight's draft is
+  emptied (handoff 7: a failed attempt's throws are never the sky), `S.turned = {visitor, tick, attempt, squat}`, and the night is over.
+- **`{k:"again"}`** (`againNight`): after a turn, night seven starts again from the board as it stood (handoff 7.3): tick 0, attempt
+  two, the shelf, jar, guests, Bent tools and the plain kept, yesterday's sky falls again, the schedule (Landlord too) comes again;
+  the old Landlord stays a dormant token with what it carried. `nextNight` and `againNight` share `startNight`, which now moves
+  every kept timer back by the length of the night actually played (`S.tick` at the end), not always 7200.
+- **Its husk is a door.** The end of the week is derived, never saved: `weekEnd(S)` = `null` | `'turned'` | `'door'` | `'dawn'`;
+  `doorAt`, `weekTally` (homecomings, throws, the oldest Thing kept, how many the Landlord laid).
+- **What the player is shown:** a paper card over the window. Door: "The week is over. The Landlord is empty. It left a door on the
+  plain. You go outside for the first time, walk across your own garden, get smaller at the far edge, and land on a table in a bigger
+  room." with how many came home this week and the oldest Thing kept, a picture of the open door; the button says **A new week**.
+  Turned: "The Landlord sat at the table. The room turned. Everything on your shelf is still yours, and so is the plain as it stands.
+  Try night seven again from here...", a picture of the room on its side; buttons **Night 7 again** and **A new week**. A turned save
+  opened again comes back to its card (main.js no longer starts a fresh week for it).
+- **Flat pictures:** in the window a long plum terrace of seven gabled house fronts on ten short legs, the whole width of the window
+  at its depth, twelve windows lit for each Thing still inside and dark for each one laid, a shut front door in the middle with two
+  eyes over it; drawn behind what rests in its own row. On the table a plum bar across the whole table on the far half of its row
+  (what rests in the row shows on the near half), twelve small windows, a door and eyes on the house side. A bounce: a "seen it"
+  bubble over the square of the impact for one second, in both views. Its husk: a door standing open with light coming out.
+- **Panel words:** "As wide as the plain. It wants the table. A throw anywhere in its row hits it." / "In each row it feels each kind
+  of Thing only once." / "Felt in this row: Potato, Fish." (or "Nothing felt in this row yet.") / what it carries. Emptied: "A door.
+  When the night is over, the week is over: you go out through it." A tap anywhere on its row picks it (pointer.js).
+- **Night seven's schedule** (`nights/n7.js`): the Landlord at 20 s crossing in 200 s (at the table by 220 s), then one of every
+  visitor of the week: an Usher, a Moth Choir, The Tide, The Weather, the Twins, The Creditor, The Appetite. **SCHEMA 8.** Coach line
+  at dusk: "Tonight: the Landlord. In each row it feels each kind of Thing once, so throw different things."
+
+## Decisions where the handoff was silent
+1. **What stops a potato machine gun on night seven.** The handoff's M6 test: "throwing potatoes as fast as possible is not the best
+   plan", and the night is "a race to empty it with everything the plain has become". With plain laying rules any spammer empties
+   twelve in ten seconds. First rule tried: it feels each form once **for the whole night**: no bot emptied it (best 8.3 of 12; a
+   Gardener that aims new forms at it got 4.7). Kept: **once per row, forgetting as it steps** (eight rows): potatoes alone lay at most
+   eight; a potato and one other form in some rows, or a few Heavy Things, empty it. Bots: the Spammer lays 8.3 and loses every seed;
+   both Gardeners and the Newcomer get the door (table below). The words for a ten year old: "In each row it feels each kind of Thing
+   only once."
+2. **"A form"** is the form's shown name (`formName`): a Watcher and a plain potato are two forms; traits do not make a new form
+   (Heavy Potato is still Potato). A fixture striker (Coral) counts as its family.
+3. **"Crosses the plain in a fixed time"** = straight down the middle column, nothing slows, holds or blocks it, it never squeezes.
+   Its line's column is always 3; it is never a visitor parcel (the 12 cap never holds it back).
+4. **"The room turns at once"** ends the night where it stands. The handoff's whole lost night (a scene as a Thing, Appendix C forms,
+   the Thing carrying the shelf back) is **not built**; what is built is its rule core: the same night restarts from the board as it
+   stood, intruders dormant, Bent tools stay Bent, the failed throws are not the sky. There is no count of three squatters (the
+   15 s countdown) yet: only the Landlord turns the room.
+5. **No dawn Time step after a turn** (the room turned before dawn). Dormant Landlords keep their Things (nothing is lost).
+6. **The week's end is a card and two buttons**, not a scene: walking out through the door and landing in a bigger room is told in
+   words. There is no Week 2 yet: **A new week** starts a fresh week one with the next seed (the old "Dawn. Again").
+7. **Night seven's cast** is one of every earlier visitor behind the Landlord: they are its ammunition (what they lay and carry
+   becomes new forms) and a reason to use every tool; they sit as usual (the twelve cap is never near: nine at most).
+8. **The bar on the table covers the far half of its row** so a Thing resting in the Landlord's row stays visible and tappable.
+
+## For the 3D window (night seven)
+- A visitor's `kind` may be `'landlord'`: `visitorCells(v)` is its whole row; it stands at `x = cx(3)`; `v.stack.length` of 12 (lit
+  windows); `v.struck` the forms felt in its row now; `v.bounce = {at, col, form}` the last bounce (draw "seen it" over
+  `row*7+col` for 30 ticks); husk: a door (`sim.doorAt(S)`).
+- `S.tools.table.sat` (the Landlord sitting, only within the tick it turns the room); `S.turned = {visitor, tick, attempt, squat}`
+  (null otherwise); `S.attempt`. `sim.weekEnd(S)`, `sim.weekTally(S)`, `sim.canAgain(S)`.
+- Events: `seen {visitor, id, form, col}`, `felt {visitor, form, n}`, `forget {visitor, row}`, `sit {tool:'table'}`,
+  `roomTurn {visitor, squat}`, `land` with `turned: true` (came down at the turn), `again {n, attempt}`.
+- New forms: the Landlord (a terrace on legs as wide as the plain), its door (husk), the week's card (door / room on its side). The
+  3D window was not touched: there the Landlord shows as the Usher fallback and the card is drawn by the flat layer over it.
+
+## The bots across seven nights (`node tools/week.mjs 3`, seeds 1 to 3, mean; 3 Dec). Nights 1 to 6 are unchanged; night seven:
+New columns: lays by the Landlord (throws that bounced off it, Things left in it at the end), and how many of the three weeks ended with the door or a turned room. The Gardeners on night seven aim at the Landlord with the shelf Thing of a form it has not felt in that row, Heavy first, else a potato (`withLandlord`, `NOLANDLORD=1` turns it off).
+| Bot | night | throws (counted for tomorrow) | refused for the cap | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (became parcels) | lays by echoes (visitors emptied) | throws that became parcels | potatoes rolled home at dawn (in the sack) | active at dusk | most Things active | presses | pours | Water contacts (Trouser Fish made, home) | gusts by the breath (by Weathers) | Wind contacts | hits by a Spud or Tumbler | winds of the clock (Things aged) | aged by Creditors | eaten by Appetites (inside out) | into a well | Landlord lays (bounced, left in it) | door / turned |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spammer | 1 | 21 (21) | 0 | 7 | 0 | 8 | 7 of 7 | 5.3 | - | - | 0 | 18.7 (18.7) | 0 | 46.3 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | - | - |
+| Spammer | 7 | 250 (31) | 0 | 7 | 1 | 0 | 7 of 7 | 0.3 | 31 (23) | 1 (0) | 227 | 0 (0) | 64 | 65 | 0 | 0 | 4.3 (0, 0) | 0 (4) | 5.7 | 0.7 | 0 (0) | 13.7 | 23 (0) | 8 | 8.3 (246.7, 3.7) | 0 / 1 |
+| Gardener | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | - | - |
+| Gardener | 7 | 26.3 (23) | 0 | 8.7 | 3.3 | 1.3 | 0 of 8 | 0 | 19 (13) | 5.3 (1) | 21 | 0 (0) | 64 | 65 | 0 | 0 | 10.3 (0.3, 0) | 6.3 (7) | 8.3 | 7.7 | 0 (0) | 2.3 | 0 (0) | 8.3 | 11.3 (105, 0.7) | 0.7 / 0.3 |
+| Gardener, spams night 2 | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | - | - |
+| Gardener, spams night 2 | 2 | 25 (25) | 0 | 6 | 0 | 0.7 | 7 of 7 | 1.3 | - | - | 7 | 1 (1) | 10.3 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | - | - |
+| Gardener, spams night 2 | 7 | 29.3 (29.3) | 0 | 9 | 0 | 15 | 2 of 8 | 0.3 | 26.3 (21.7) | 4 (0) | 18.3 | 0 (0) | 64 | 65 | 2.3 | 0 | 10.7 (4, 1.3) | 9 (4.3) | 13.7 | 10 | 0.7 (1.3) | 5.3 | 0 (0) | 4 | 12 (8.3, 0) | 1 / 0 |
+| Newcomer | 1 | 20 (20) | 0 | 7 | 0 | 25 | 7 of 7 | 7.7 | - | - | 0 | 2 (2) | 1 | 11 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | - | - |
+| Newcomer | 7 | 26 (21.7) | 0 | 8.7 | 1.7 | 17.7 | 0.7 of 7.7 | 0 | 23.3 (18.3) | 14.7 (2.7) | 11.7 | 0 (0) | 64 | 65 | 0 | 0 | 6.3 (2.7, 1) | 0 (2.3) | 2 | 0 | 0 (0) | 10 | 2.7 (0) | 3 | 11.7 (1296, 0.3) | 0.7 / 0.3 |
+| Sleeper | 1 | 0 (0) | 0 | 0 | 7 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | - | - |
+| Sleeper | 7 | 0 (0) | 0 | 0 | 8 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (6) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0, 12) | 0 / 1 |
+
+**What night seven did to each bot.** The **Spammer** throws 250 potatoes at the Landlord's row; 247 bounce, it lays 8.3 (once a
+row) and sits at the table in every seed: the room turns. The **Gardener** (aiming new forms) gets the door in 2 of 3 weeks (11.3
+lays, 0.7 left); the **spamming Gardener** in all three (12 lays, only 8 bounces). The **Newcomer**, which never aims at it on purpose,
+gets the door in 2 of 3: echoes of its own night-six throws fall across the Landlord's row and many are new forms (14.7 lays by echoes on all visitors that
+night; 1296 bounces off the Landlord). The **Sleeper** loses the week: the room turns with all twelve inside.
+
+## The chimney: not built (part 4), and how I would build it
+Not started: twenty sky objects, a gesture, pictures and tests did not fit whole in the time left after night seven, and the brief
+says whole or not at all. What I decided, so the next builder starts from here:
+- **The gesture.** The model house over column 3 stays the roof (a throw). The chimney is **its own target: a brick stack on the sill
+  over column 4**, against the house's right wall, a full column wide and the same 48 px band as the house (two targets each >= 48
+  px; splitting the house's own 59 px in two would make both too small). By drag: carry a shelf (or jar) Thing onto the stack; by
+  tap: the Thing in hand, tap the stack. **Only shelf and jar Things** go down it (a sack potato would make rare potatoes for ever).
+  It is **not a throw**: no flight, no recovery, not in the sky's draft (handoff 9: Set Down and tools are not recorded).
+- **The rule.** `{k:"chimney", from}` (night five on; refused while the shelf is sat on). Owner `{k:"hearth", at: tick + 240}`; at
+  `at` it lands on the first free shelf slot (else it waits on the hearth, still owned, until a slot frees; carried over at dawn).
+  The first trip a Thing makes each night (`t.chimneyNight !== S.night`) ages it one generation and gives it one rare trait drawn
+  from the `chimneyTrait` stream (rng.js already has it); later trips that night are transport only, and the preview line says so
+  ("Down the chimney: one generation older and something rare" / "Down the chimney: just a ride tonight").
+- **The sky object.** The first use each night draws one of Appendix B's twenty from `chimneyObject` (and its cell from the same
+  stream), warns 60 ticks (a shadow on the cell), lands as a Thing whose variant is the object's name, does its one thing, and folds
+  into its family (lineage `[fam, '']`). Most map onto helpers that exist: the Chair (The Apology's hold), the Boot (`become` Time on
+  the plus), the Second Moon (a 10 s lit 3x3 in `litMap`), the Teaspoon (`become` Water on the row), the Tooth (a 12 s Chalk Line
+  fixture), the Sock and the Ruler (`gArr` of a guest), the Button and the Sandwich (a mirrored move/swap, as the arch), the Key
+  (`latchOpen`), the Marble (`blow` outward), the Postcard (`nextArrival`, view only), the Receipt (view only, 8 s), the Hat
+  (`addTrait` Legged). New work: the Umbrella (reverse the next gust that crosses it), the Comb (three homecomers to one column),
+  the Sleeping Saucer (a cell asleep 6 s), the Glove (a homecomer safe 8 s), the Doorknob (a way through one fence 8 s) and the
+  Smallest Table (one Thing safe from the environment until dusk). Schema 9 for the hearth and the object.
+
+## What I saw in my own stills (`/home/codespace/lw-drafts/imago/n7/`, 412x915, flat window, opened one by one)
+- **1 the Landlord:** in the window a plum terrace of seven gables across the whole width on ten legs, twelve lit windows, a door
+  with two eyes in the middle; the Plant and Fish in its row stand in front of its legs (first shot: they were hidden behind it;
+  fixed by drawing it behind its own row). On the table a plum bar over the far half of row 5 with twelve small windows; the
+  counters in its row show their top halves. Wrong: in the window it is so tall that what rests in the rows **behind** it is hidden
+  (a laid Bone at row 6 cannot be seen there, only on the table); the bar's windows on the table are tiny and read as dots.
+- **2 seen it:** a "seen it" bubble over the square of the bounce in both views, and one window gone dark for the lay. Reads.
+  Wrong: in the window the bubble sits over the Landlord's own windows; nothing marks which forms it felt except the panel.
+- **3 its panel:** title, three short lines and what it carries (first shot: the words ran off the bottom of the screen; shortened,
+  reshot, fits). Wrong: "Carrying 11" is a long list a child will not read.
+- **4 the door:** the door stands open with light at column 3 among twelve laid Things in rows 5 to 7. Wrong: on the table the door
+  tile is half covered by the Egg resting on the same square.
+- **5 the week's card:** the open door, "The week is over." and the walk out in three lines, the homecomings and the oldest Thing
+  kept; one gold button, **A new week**. Wrong: the card covers the plain the player just won on; there is no walk, only words.
+- **6 the turned room:** the room on its side, the words, **Night 7 again** gold and **A new week** paper (first shot: the other way
+  round; fixed). Wrong: the room on its side is a crude picture (a tilted box); the plain under the card is empty because this
+  scene was played with nobody throwing.
+
+## Proof (night seven, 3 Dec 2026)
+- `node test/sim.mjs` 152 passed, 0 failed (143 before; 9 new N7 cases: the row and the lay behind in the impact column, each form
+  once per row and forgetting, the fixed crossing and the turn, the door and the week's end, Night 7 again, the save (schema 8), the
+  schedule and a whole week with nobody playing, words and cards, timed fixtures after a turn). `node test/score.mjs` 24 passed.
+- `ONLY_N7=1 ONLY_SIZE=412x915 IMAGO_QS='&flat=1' BASE=http://127.0.0.1:9001/ node test/play.mjs`: 12 passed, 0 failed (the Landlord
+  met by a potato by tap, a bounce, a Fish by drag, its panel by a tap on its row, a save and return in the middle, the turn and its
+  buttons, Night 7 again, the door, the week over, A new week); the same at 390x844: 12 passed. `ONLY_SIZE=390x844 ...` (the whole
+  earlier suite): 84 passed, 0 failed, cut by the four minute cap inside its last section (the 360x640 storage check, 3 cases not reached).
+- `tools/week.mjs 3`: seven nights (above). Stills: `tools/n7shots.mjs` into `lw-drafts/imago/n7/`.
+- `node test/fuzz.mjs 30` (seven nights, a turned night played again once): **stopped at my one hour limit, not finished.** It
+  reported two failures, seeds 6 and 8: "same seed and commands gave a different hash". Cause: the fuzz's own replay keyed commands
+  by night and tick, and a night played again (attempt two) has the same night and ticks, so the replay applied attempt one's
+  commands twice. Fixed in the harness (the key carries the attempt); the two seeds re-run alone: see the line below. A full 30-seed
+  run at seven nights takes over an hour on this box (night seven: a crowd plus twelve more Things, and the turned night played twice).
+- Re-run with the fixed harness: `node test/fuzz.mjs 1 6` and `node test/fuzz.mjs 1 8`: 0 failed each (seed 8 plays all seven nights:
+  980 Things, 165 lays, 40 sittings, 158 s). Seeds 1 to 5 and 7 passed in the stopped run (it reported only 6 and 8). Seeds 9 to 16:
+  the next line, if it finished before I stopped.
+- `node test/fuzz.mjs 8 9` (seeds 9 to 16, fixed harness): **8 seeds, 0 failed**, 912 s; seen 1985, felt 62, forget 29, **roomTurn 0,
+  again 0**: in these seeds the random thrower (whose throws land all over the plain, so every row's throw hits a Landlord) always
+  emptied it, so the turned room and Night 7 again were never met by the fuzz there; `test/sim.mjs` N7.3, N7.5, N7.6, N7.9 prove them.
+  Seeds 17 to 30 were not run.
+
+# The three levers (the builder, 3 Dec). Built 4 Dec 2026 from 13:23 UTC on branch `imago-levers-dec03` (night seven's head), never pushed.
+
+The plain sits at its 64 cap from night two for anyone who throws (the director after M4c). Six switches, each one exported
+`let` in `src/sim/rules.js`, ALL OFF, so the page, every save and every fuzz line play exactly as before. A tool or a test turns
+them on with `setSwitches(switchesFrom('A,D'))`; the bots read `IMAGO_SWITCH=A,D` (`NIGHTS=6 node tools/week.mjs 3`).
+
+## The switches, one line each
+For the full plain:
+- **A. `ECHO_MELT`**: an echo that nothing picked up on the night it fell (it hit no visitor, never changed form, carries nothing,
+  and no command of the player's touched it) melts back into the sky at dawn, before the potatoes roll home: owner `{k:"sky"}`,
+  kept in `S.melted`, event `melt {id}`. Only one resting on the plain or waiting as a parcel melts (`src/sim/levers.js`).
+- **B. `BODY_CAP`** (on = 40): the cap counts bodies only (everything active but a ground fixture: The Previous Version, Doormat,
+  Chalk Line, Coral, Salt, The Apology, Welcome Tongue), at most 40 **instead of** the 64; the ground is not counted at all. What does
+  not fit does its impact and waits as a dusk parcel, in `S.parcels` as before (the panel already says "n waiting until dusk.").
+  One test for every cap: `capFull(S, self)` in `src/sim/world.js`, used by every place that tested the 64 (laying, landing,
+  arriving, producers, coats, addresses, the dusk unpacking).
+- **C. `DAWN_PACK`**: at dawn, after the timed fixtures curl up and before the Time step, every permanent fixture (Tree, Nest, The
+  Previous Version, Coral, The Apology) that the player did not touch all night is packed into a dormant token: off the plain,
+  owner `{k:"packed", at: its first cell}`, its fixture kept in `t.packed`, listed in `S.packed`, event `pack {id, kind}`. Rule only:
+  nothing places a token again (that is the dusk screen, not built), so a packed token waits for ever, kept.
+- A **touch** (A and C): the Thing a throw threw, and whatever rests (body or ground) on the cells a command aimed at: a throw's
+  target cell, a press, a pour's rain, a gust's line, a wound clock's row, the lamp's patch where it was put. Marked once per
+  accepted command (`touch` in `levers.js`, called from `apply`), never per tick; only when A or C is on.
+For pressure:
+- **D. `VISITOR_EXTRA`** (on = 1): on night n every visitor but the Landlord carries n - 1 more Things, its own stack's pattern again
+  from the start (an Usher on night three: Fish Fish Egg Fish Fish; on night six it carries 8).
+- **E. `SACK_READY`** (on = 60 ticks, 2 s): after a throw from the sack the sack is ready again only 60 ticks later; a shelf
+  throw still waits the arm's 24. A new night starts with the sack ready.
+- **F. `NO_HEAVY_EARLY`**: on nights one and two, what a potato (any Tuber) makes a visitor lay is born with no trait instead of
+  Heavy. Heavy is two things: a Heavy Thing walks home at half speed, and a Heavy Thing thrown makes a visitor lay two.
+
+## Decisions where the brief was silent
+1. **A switch is an exported `let`**, not a `const`: one binding per switch that a tool can set (`setSwitches`), read live by every
+   importer. `setSwitches` sets all six at once (missing = off), so no test leaks a switch into the next.
+2. **"Picked up" (A) is "changed at all"**: an echo's lineage length is remembered when it falls; any becoming (soil, light, water,
+   wind, press, a Creditor, the clock) makes it longer. Taking soil is the common case: a potato echo resting on bare soil becomes a
+   Vine 60 ticks after it lands, so **in practice A melts the echoes that waited as dusk parcels at the cap**, the echoes that fell
+   in the last two seconds, and the ones that landed on ground with no soil.
+3. **A walking echo does not melt** (a Walker on its way home is picked up by the house); one inside a visitor, a well, a coat or
+   a guest is not on the plain and does not melt. Only echoes that fell **that night** melt; an echo kept one night is kept.
+4. **B replaces the 64; it does not add to it.** I built it first as "the 64 and also 40 bodies" and the baseline showed why that is
+   nothing: at dawn every thrower's plain is 64 Things of which only about 29 are bodies (about 35 are ground, mostly The Previous
+   Version), so the 64 holds the bodies near 29 and a 40 never bites. So B is the director's tried rule (ground not counted) with his
+   readable number put back as the cap: at most 40 bodies, however much ground lies under them. Ground cannot run away: a ground
+   fixture needs bare soil, one per cell, so the plain holds at most 40 bodies on 56 cells over at most 56 ground fixtures.
+5. **B counts as the 64 always has**: a fresh Thing owned by the world counts itself (a split's children), a laid Thing or a guest
+   walking back does not.
+6. **C packs before the Time step**, so a Bone that becomes The Previous Version at this dawn lies through the next night and is
+   packed at the next dawn if nobody touched it. Packing after the step would pack every new Previous Version before anyone saw it.
+7. **C packs what was made tonight too** (a Nest an Egg made at midnight): "did not touch all night" is about the player, not the
+   fixture's age. A fixture carrying a passenger is never packed.
+8. **E is for the sack only.** The sack is the bottomless source; the shelf is seven Things the player earned.
+9. **F is for any Tuber striker** (a Watcher, a Rolling Spud), since the trait is the family's leave.
+10. **D's extra Things are new Things**, made when the visitor arrives, like its stack (`stats.born` counts them).
+
+## The runs (`NIGHTS=6 node tools/week.mjs 3` with `IMAGO_SWITCH`, seeds 1 to 3, mean, every bot)
+Columns as the night-six table, then three new ones: the plain at dawn (every Thing on it after dawn, bodies in brackets),
+the parcels at dawn (all; those waiting for dusk in brackets), and how many echoes melted and fixtures were packed at that dawn.
+The load on the box was high all afternoon (a browser run of another builder): each run waited up to 8 minutes for it to fall under 2, then ran anyway; each note says which.
+
+### Baseline, every switch off (`every switch off`)
+Run note: gave up waiting: load 5.93 at 13:50:18; running anyway; done rc=0 in 148 s at 13:52:46.
+| Bot | night | throws (counted) | refused | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (parcels) | lays by echoes (emptied) | throws that became parcels | rolled home (sack) | active at dusk | most active | presses | pours | Water (Trouser, home) | gusts by breath (Weathers) | Wind contacts | Spud/Tumbler hits | winds (aged) | aged by Creditors | eaten (inside out) | into a well | plain at dawn (bodies) | parcels at dawn (for dusk) | melted / packed |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spammer | 1 | 21 (21) | 0 | 7 | 0 | 8 | 7 of 7 | 5.3 | - | - | 0 | 18.7 (18.7) | 0 | 46.3 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 27.7 (17.3) | 0 (0) | 0 / 0 |
+| Spammer | 2 | 25 (25) | 0 | 6 | 0 | 0.7 | 7 of 7 | 0 | - | - | 14.7 | 2.3 (2.3) | 42.7 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 61.7 (29) | 67.3 (67.3) | 0 / 0 |
+| Spammer | 3 | 26 (26) | 0 | 9 | 0 | 0.3 | 7 of 7 | 4.3 | 25 (25) | 3 (1) | 22.7 | 1 (1) | 64 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 59 (25.7) | 166 (166) | 0 / 0 |
+| Spammer | 4 | 30 (30) | 0 | 9 | 0 | 0 | 7 of 7 | 0 | 26 (26) | 6 (2) | 29 | 2.3 (2.3) | 64 | 65 | 0 | 0 | 2.7 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 61.7 (26.3) | 271.3 (271.3) | 0 / 0 |
+| Spammer | 5 | 27 (27) | 0 | 9 | 0 | 0 | 7 of 7 | 0 | 30 (30) | 3 (1) | 25.7 | 1 (1) | 64 | 65 | 0 | 0 | 0.3 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63 (28.3) | 373.3 (373.3) | 0 / 0 |
+| Spammer | 6 | 36.3 (36.3) | 0 | 8 | 0 | 0 | 7 of 7 | 0 | 27 (25.7) | 16 (5) | 21.3 | 0 (0) | 64 | 65 | 0 | 0 | 0.7 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 4.7 | 15.3 (0) | 2 | 64 (29.3) | 477.7 (477.7) | 0 / 0 |
+| Gardener | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 9.3 (3.7) | 0 (0) | 0 / 0 |
+| Gardener | 2 | 21 (21) | 0 | 6 | 0 | 15.7 | 7 of 7 | 4.3 | - | - | 3 | 0 (1) | 10 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63.3 (37.3) | 38.7 (38.7) | 0 / 0 |
+| Gardener | 3 | 25 (25) | 0 | 9 | 1 | 10 | 2.3 of 7.7 | 1.3 | 21 (16.7) | 3 (2) | 17.3 | 1.3 (1.3) | 64 | 65 | 42 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 62.7 (32) | 142.3 (142.3) | 0 / 0 |
+| Gardener | 4 | 27 (27) | 0 | 9 | 1.3 | 11.7 | 0.3 of 7.7 | 0 | 25 (24.3) | 6 (2) | 17.3 | 0.3 (0.3) | 64 | 65 | 3 | 0.3 | 11 (4.7, 0.7) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63.3 (29.7) | 249.7 (249.7) | 0 / 0 |
+| Gardener | 5 | 21 (21) | 0 | 9 | 1 | 9.7 | 0.7 of 7.7 | 0 | 27 (25.3) | 4 (1.3) | 18 | 1 (1) | 64 | 65 | 0.3 | 0 | 18.3 (2, 1) | 5.3 (4.7) | 18.3 | 6.7 | 0 (0) | 0 | 0 (0) | 0 | 62.7 (30.3) | 341 (341) | 0 / 0 |
+| Gardener | 6 | 22 (21.3) | 0 | 7.7 | 2.3 | 9.3 | 2 of 7.7 | 0.3 | 21 (17.3) | 16.3 (3.3) | 10.3 | 0.3 (0.3) | 64 | 65 | 0 | 0 | 19.3 (1.3, 0.7) | 5.7 (3) | 12.7 | 6 | 0 (0) | 13.7 | 9.7 (0) | 3 | 63 (29) | 417.7 (417.7) | 0 / 0 |
+| Gardener, spams night 2 | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 9.3 (3.7) | 0 (0) | 0 / 0 |
+| Gardener, spams night 2 | 2 | 25 (25) | 0 | 6 | 0 | 0.7 | 7 of 7 | 0.7 | - | - | 9.7 | 2 (2) | 10 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 61.7 (29.3) | 81.3 (81.3) | 0 / 0 |
+| Gardener, spams night 2 | 3 | 25.7 (25.7) | 0 | 9 | 1.7 | 8 | 0.7 of 7.7 | 0 | 25 (23) | 3 (1) | 19.3 | 1.7 (1.7) | 64 | 65 | 20.3 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 62 (27.3) | 179 (179) | 0 / 0 |
+| Gardener, spams night 2 | 4 | 25 (24.3) | 0 | 8.7 | 4.7 | 6.3 | 0 of 7.7 | 0 | 25.7 (25.7) | 7.3 (3) | 20.7 | 1 (1) | 64 | 65 | 1.3 | 0 | 9.7 (1.7, 0.7) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63.7 (28.7) | 276 (276) | 0 / 0 |
+| Gardener, spams night 2 | 5 | 21.7 (21.7) | 0 | 9 | 0 | 14.7 | 2 of 7.7 | 0 | 24.3 (22.3) | 4 (1.3) | 10.7 | 1.7 (1.7) | 64 | 65 | 0 | 0 | 7 (1.3, 0.7) | 6 (2.3) | 23 | 11.7 | 0 (0) | 0 | 0 (0) | 0 | 61 (27) | 360.3 (360.3) | 0 / 0 |
+| Gardener, spams night 2 | 6 | 17 (17) | 0 | 8 | 0 | 8.3 | 1.3 of 7.7 | 0 | 21.7 (18.3) | 9.7 (2.3) | 10.3 | 0 (0) | 64 | 65 | 0.7 | 0 | 2 (1, 0.3) | 5.3 (0.7) | 13.3 | 5.3 | 0.7 (2) | 9 | 1.3 (0) | 3 | 63 (28) | 431.3 (431.3) | 0 / 0 |
+| Newcomer | 1 | 20 (20) | 0 | 7 | 0 | 25 | 7 of 7 | 7.7 | - | - | 0 | 2 (2) | 1 | 11 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 6.3 (4) | 0 (0) | 0 / 0 |
+| Newcomer | 2 | 23.3 (23.3) | 0 | 6 | 0 | 22.3 | 7 of 7 | 14 | - | - | 0 | 1 (2) | 4.3 | 46.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 45.3 (35.7) | 2.3 (2.3) | 0 / 0 |
+| Newcomer | 3 | 28.7 (28.7) | 0 | 9 | 0 | 28 | 7 of 7 | 17.3 | 23.3 (6.3) | 4.7 (1.7) | 8 | 0 (1) | 51.3 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 60.7 (37.7) | 101.7 (101.7) | 0 / 0 |
+| Newcomer | 4 | 28 (28) | 0 | 9 | 0.3 | 23.7 | 4.7 of 7 | 4.3 | 28.7 (20.3) | 9.7 (2.7) | 15.3 | 0 (0) | 64 | 65 | 0 | 0 | 19.3 (12, 4.7) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63.3 (36.3) | 229.3 (229.3) | 0 / 0 |
+| Newcomer | 5 | 19.3 (19.3) | 0 | 9 | 2.3 | 14 | 3.3 of 7.3 | 0.7 | 28 (25.3) | 10.3 (2) | 14 | 0 (0) | 64 | 65 | 0 | 0 | 5 (2, 1.3) | 0 (6.7) | 11.7 | 2 | 0 (0) | 0 | 0 (0) | 0 | 61.3 (33) | 338.7 (338.7) | 0 / 0 |
+| Newcomer | 6 | 25.7 (25.7) | 0 | 8 | 2.7 | 13 | 1 of 7.3 | 0 | 19.3 (14.3) | 12 (3) | 17 | 0 (0) | 64 | 65 | 0 | 0 | 9.3 (2.7, 1) | 0 (2) | 0.3 | 0 | 0 (0) | 16.3 | 10 (0) | 1.7 | 63.3 (33.3) | 426.7 (426.7) | 0 / 0 |
+| Sleeper | 1 | 0 (0) | 0 | 0 | 7 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 2 | 0 (0) | 0 | 0 | 6 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 3 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 4 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 5 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (15) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 6 | 0 (0) | 0 | 0 | 8 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (6) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+
+### A alone, ECHO_MELT (`ECHO_MELT=true`)
+Run note: gave up waiting: load 5.83 at 14:00:47; running anyway; done rc=0 in 150 s at 14:03:17.
+| Bot | night | throws (counted) | refused | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (parcels) | lays by echoes (emptied) | throws that became parcels | rolled home (sack) | active at dusk | most active | presses | pours | Water (Trouser, home) | gusts by breath (Weathers) | Wind contacts | Spud/Tumbler hits | winds (aged) | aged by Creditors | eaten (inside out) | into a well | plain at dawn (bodies) | parcels at dawn (for dusk) | melted / packed |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spammer | 1 | 21 (21) | 0 | 7 | 0 | 8 | 7 of 7 | 5.3 | - | - | 0 | 18.7 (18.7) | 0 | 46.3 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 27.7 (17.3) | 0 (0) | 0 / 0 |
+| Spammer | 2 | 25 (25) | 0 | 6 | 0 | 0.7 | 7 of 7 | 0 | - | - | 14.7 | 2.3 (2.3) | 42.7 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 61.7 (29) | 67.3 (67.3) | 0 / 0 |
+| Spammer | 3 | 26 (26) | 0 | 9 | 0 | 0.3 | 7 of 7 | 4.3 | 25 (25) | 3 (1) | 22.7 | 1 (1) | 64 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 59 (25.7) | 144 (144) | 22 / 0 |
+| Spammer | 4 | 30 (30) | 0 | 9 | 0 | 0 | 7 of 7 | 0 | 26 (26) | 6 (2) | 29 | 2.3 (2.3) | 64 | 65 | 0 | 0 | 2.7 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 61.7 (26.3) | 229.3 (229.3) | 20 / 0 |
+| Spammer | 5 | 27 (27) | 0 | 9 | 0 | 0 | 7 of 7 | 0 | 30 (30) | 3 (1) | 25.7 | 1 (1) | 64 | 65 | 0 | 0 | 0.3 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63 (28.3) | 304.3 (304.3) | 27 / 0 |
+| Spammer | 6 | 36.3 (36.3) | 0 | 8 | 0 | 0 | 7 of 7 | 0 | 27 (25.7) | 16 (5) | 21.3 | 0 (0) | 64 | 65 | 0 | 0 | 0.7 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 4.7 | 15.3 (0) | 2 | 64 (29.3) | 397.7 (397.7) | 11 / 0 |
+| Gardener | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 9.3 (3.7) | 0 (0) | 0 / 0 |
+| Gardener | 2 | 21 (21) | 0 | 6 | 0 | 15.7 | 7 of 7 | 4.3 | - | - | 3 | 0 (1) | 10 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63.3 (37.3) | 38.7 (38.7) | 0 / 0 |
+| Gardener | 3 | 25 (25) | 0 | 9 | 1 | 10 | 2.3 of 7.7 | 1.3 | 21 (16.7) | 3 (2) | 17.3 | 1.3 (1.3) | 64 | 65 | 42 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 62.7 (32) | 127 (127) | 15.3 / 0 |
+| Gardener | 4 | 27 (27) | 0 | 9 | 1.3 | 11.7 | 0.3 of 7.7 | 0 | 25 (24.3) | 6 (2) | 17.3 | 0.3 (0.3) | 64 | 65 | 3 | 0.3 | 11 (4.7, 0.7) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63.3 (29.7) | 214.7 (214.7) | 19.7 / 0 |
+| Gardener | 5 | 21 (21) | 0 | 9 | 1 | 9.7 | 0.7 of 7.7 | 0 | 27 (25.3) | 4 (1.3) | 18 | 1 (1) | 64 | 65 | 0.3 | 0 | 18.3 (2, 1) | 5.3 (4.7) | 18.3 | 6.7 | 0 (0) | 0 | 0 (0) | 0 | 62.3 (30) | 283.7 (283.7) | 22.7 / 0 |
+| Gardener | 6 | 22.7 (22) | 0 | 7.7 | 2.3 | 10 | 2 of 7.7 | 0.3 | 21 (17.3) | 16.3 (3.3) | 10.7 | 0.3 (0.3) | 64 | 65 | 0 | 0 | 19.7 (1.7, 1) | 5.7 (3) | 12.7 | 6 | 0.3 (1.3) | 13.3 | 9.7 (0) | 3 | 63 (29) | 354.7 (354.7) | 6 / 0 |
+| Gardener, spams night 2 | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 9.3 (3.7) | 0 (0) | 0 / 0 |
+| Gardener, spams night 2 | 2 | 25 (25) | 0 | 6 | 0 | 0.7 | 7 of 7 | 0.7 | - | - | 9.7 | 2 (2) | 10 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 61.7 (29.3) | 81.3 (81.3) | 0 / 0 |
+| Gardener, spams night 2 | 3 | 25.7 (25.7) | 0 | 9 | 1.7 | 8 | 0.7 of 7.7 | 0 | 25 (23) | 3 (1) | 19.3 | 1.7 (1.7) | 64 | 65 | 20.3 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 62 (27.3) | 159 (159) | 20 / 0 |
+| Gardener, spams night 2 | 4 | 25 (24.3) | 0 | 8.7 | 4.7 | 6.3 | 0 of 7.7 | 0 | 25.7 (25.7) | 7.3 (3) | 20.7 | 1 (1) | 64 | 65 | 1.3 | 0 | 9.7 (1.7, 0.7) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63.7 (28.7) | 235.7 (235.7) | 20.3 / 0 |
+| Gardener, spams night 2 | 5 | 21.7 (21.7) | 0 | 9 | 0 | 14.7 | 2 of 7.7 | 0 | 24.3 (22.3) | 4 (1.3) | 10.7 | 1.7 (1.7) | 64 | 65 | 0 | 0 | 7 (1.3, 0.7) | 6 (2.3) | 23 | 11.7 | 0 (0) | 0 | 0 (0) | 0 | 60.7 (26.7) | 299.7 (299.7) | 20.7 / 0 |
+| Gardener, spams night 2 | 6 | 18.7 (18.7) | 0 | 8 | 0 | 9.3 | 0.7 of 7.7 | 0 | 21.7 (18) | 10 (2.7) | 10 | 0 (0) | 64 | 65 | 0.7 | 0 | 3 (1.7, 1) | 4.7 (0.7) | 10.7 | 5 | 0.7 (2.3) | 6.7 | 1.3 (0) | 3 | 64 (28) | 358.3 (358.3) | 11.3 / 0 |
+| Newcomer | 1 | 20 (20) | 0 | 7 | 0 | 25 | 7 of 7 | 7.7 | - | - | 0 | 2 (2) | 1 | 11 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 6.3 (4) | 0 (0) | 0 / 0 |
+| Newcomer | 2 | 23.3 (23.3) | 0 | 6 | 0 | 22.3 | 7 of 7 | 14 | - | - | 0 | 1 (2) | 4.3 | 46.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 45.3 (35.7) | 2.3 (2.3) | 0 / 0 |
+| Newcomer | 3 | 28.7 (28.7) | 0 | 9 | 0 | 28 | 7 of 7 | 17.3 | 23.3 (6.3) | 4.7 (1.7) | 8 | 0 (1) | 51.3 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 60.3 (37.3) | 96.3 (96.3) | 5.7 / 0 |
+| Newcomer | 4 | 28 (28) | 0 | 9 | 0.3 | 23.7 | 4.7 of 7 | 4.3 | 28.7 (20.3) | 9.7 (2.7) | 15.3 | 0 (0) | 64 | 65 | 0 | 0 | 19.3 (12, 4.7) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63.3 (36.3) | 207.7 (207.7) | 16 / 0 |
+| Newcomer | 5 | 19.3 (19.3) | 0 | 9 | 2.3 | 14 | 3.3 of 7.3 | 0.7 | 28 (25.3) | 10.3 (2) | 14 | 0 (0) | 64 | 65 | 0 | 0 | 5 (2, 1.3) | 0 (6.3) | 11.7 | 2 | 0 (0) | 0 | 0 (0) | 0 | 61.3 (33) | 296 (296) | 21 / 0 |
+| Newcomer | 6 | 24.7 (24.7) | 0 | 8 | 2.7 | 12.3 | 1 of 7.3 | 0 | 19.3 (15) | 12 (3) | 16.7 | 0 (0) | 64 | 65 | 0 | 0 | 13.7 (2.3, 0.7) | 0 (2) | 0.3 | 0 | 0 (0) | 16.3 | 8.3 (0) | 1.7 | 62.7 (32.7) | 376 (376) | 8.3 / 0 |
+| Sleeper | 1 | 0 (0) | 0 | 0 | 7 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 2 | 0 (0) | 0 | 0 | 6 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 3 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 4 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 5 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (15) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 6 | 0 (0) | 0 | 0 | 8 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (6) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+
+### B alone, BODY_CAP 40 (`BODY_CAP=40`)
+Run note: gave up waiting: load 5.73 at 14:11:18; running anyway; done rc=0 in 142 s at 14:13:40.
+| Bot | night | throws (counted) | refused | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (parcels) | lays by echoes (emptied) | throws that became parcels | rolled home (sack) | active at dusk | most active | presses | pours | Water (Trouser, home) | gusts by breath (Weathers) | Wind contacts | Spud/Tumbler hits | winds (aged) | aged by Creditors | eaten (inside out) | into a well | plain at dawn (bodies) | parcels at dawn (for dusk) | melted / packed |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spammer | 1 | 21 (21) | 0 | 7 | 0 | 8 | 7 of 7 | 5.3 | - | - | 0 | 18.7 (18.7) | 0 | 46.3 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 27.7 (17.3) | 0 (0) | 0 / 0 |
+| Spammer | 2 | 25 (25) | 0 | 6 | 0 | 0.7 | 7 of 7 | 1 | - | - | 4.3 | 4.7 (4.7) | 42.7 | 71 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 65.3 (33.7) | 54.3 (54.3) | 0 / 0 |
+| Spammer | 3 | 26 (26) | 0 | 9 | 0 | 0 | 7 of 7 | 0 | 25 (23.3) | 3 (1) | 23 | 1 (1) | 71.7 | 74.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 71.3 (36.3) | 153.7 (153.7) | 0 / 0 |
+| Spammer | 4 | 30 (30) | 0 | 9 | 0 | 0 | 7 of 7 | 0 | 26 (21.3) | 6 (2) | 26.3 | 2.3 (2.3) | 75 | 78 | 0 | 0 | 2 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 74.3 (36.3) | 257 (257) | 0 / 0 |
+| Spammer | 5 | 27 (27) | 0 | 9 | 0 | 0.3 | 7 of 7 | 0 | 30 (29) | 3.7 (1) | 24.3 | 2 (2) | 78 | 79.7 | 0 | 0 | 0.3 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 76.7 (38) | 359.3 (359.3) | 0 / 0 |
+| Spammer | 6 | 27.3 (27.3) | 0 | 8 | 0 | 0.3 | 7 of 7 | 0 | 27 (22.7) | 16.7 (4.7) | 19 | 1.3 (1.3) | 78 | 79.7 | 0 | 0 | 1 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 6.3 | 6.3 (0) | 6 | 76.7 (38.3) | 451 (451) | 0 / 0 |
+| Gardener | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 9.3 (3.7) | 0 (0) | 0 / 0 |
+| Gardener | 2 | 21 (21) | 0 | 6 | 0 | 15.7 | 7 of 7 | 6 | - | - | 5.3 | 0 (1) | 10 | 57 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 56.3 (34.3) | 43.3 (43.3) | 0 / 0 |
+| Gardener | 3 | 24.7 (24.7) | 0 | 9 | 0 | 12.7 | 3.3 of 7 | 0.7 | 21 (14) | 3.3 (2.3) | 15.7 | 2.3 (2.3) | 60.7 | 67.7 | 55 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 64.3 (35.3) | 144.7 (144.7) | 0 / 0 |
+| Gardener | 4 | 27.7 (27.3) | 0 | 9 | 1.3 | 14.7 | 1.7 of 7 | 0.3 | 24.7 (20.7) | 8.7 (2.3) | 18 | 0.3 (0.3) | 68.3 | 74 | 20.7 | 0 | 8.3 (2.3, 0.7) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 71.3 (37.7) | 237.3 (237.3) | 0 / 0 |
+| Gardener | 5 | 23 (23) | 0 | 9 | 0 | 16.3 | 4 of 7 | 0.3 | 27.3 (24) | 4.7 (2) | 16.3 | 2.3 (2.3) | 73.3 | 76 | 5.7 | 0 | 5.3 (0, 0) | 3.7 (1.3) | 19.7 | 4 | 0 (0) | 0 | 0 (0) | 0 | 69.7 (34) | 331.7 (331.7) | 0 / 0 |
+| Gardener | 6 | 23 (23) | 0 | 8 | 0 | 13.7 | 2.7 of 7 | 0 | 23 (15.7) | 13 (3.3) | 15.3 | 1 (1) | 75.3 | 78 | 4.3 | 0 | 4 (1.7, 0.7) | 0.7 (0.7) | 3 | 0.7 | 2.3 (10.3) | 9.3 | 3 (0) | 5.3 | 71.7 (34.7) | 405.7 (405.7) | 0 / 0 |
+| Gardener, spams night 2 | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 9.3 (3.7) | 0 (0) | 0 / 0 |
+| Gardener, spams night 2 | 2 | 25 (25) | 0 | 6 | 0 | 0.7 | 7 of 7 | 4.7 | - | - | 6 | 1 (1) | 10 | 65.3 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 62.7 (34.7) | 61.7 (61.7) | 0 / 0 |
+| Gardener, spams night 2 | 3 | 25.7 (25.7) | 0 | 9 | 1.3 | 9.3 | 2.3 of 7.7 | 0 | 25 (20.3) | 3 (1) | 20.3 | 3 (3) | 67.3 | 74.3 | 29 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 70.3 (36.7) | 160.3 (160.3) | 0 / 0 |
+| Gardener, spams night 2 | 4 | 25 (25) | 0 | 8.7 | 2 | 8.7 | 0 of 7.7 | 0 | 25.7 (22) | 7 (2.7) | 20.3 | 0.7 (0.7) | 73 | 75.7 | 3.7 | 0.3 | 11.3 (2.3, 1.3) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 74 (37.7) | 253.7 (253.7) | 0 / 0 |
+| Gardener, spams night 2 | 5 | 21.7 (21.7) | 0 | 9 | 0 | 17.7 | 5 of 7.7 | 1.7 | 25 (19.3) | 5 (2.7) | 15.3 | 2.3 (2.3) | 76 | 77.7 | 0 | 0 | 8.3 (2, 1) | 4.3 (0.7) | 28 | 4.7 | 0 (0) | 0 | 0 (0) | 0 | 69.7 (34) | 337.3 (337.3) | 0 / 0 |
+| Gardener, spams night 2 | 6 | 21.3 (21.3) | 0 | 8 | 0 | 11.3 | 3 of 7.7 | 0 | 21.7 (14) | 14 (4) | 15.7 | 0.7 (0.7) | 75.3 | 78.3 | 3 | 0 | 1.7 (0.7, 0.3) | 1.3 (0) | 8.7 | 1.3 | 1.3 (4.3) | 6 | 1.7 (0) | 4.7 | 75 (36.3) | 406 (406) | 0 / 0 |
+| Newcomer | 1 | 20 (20) | 0 | 7 | 0 | 25 | 7 of 7 | 7.7 | - | - | 0 | 2 (2) | 1 | 11 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 6.3 (4) | 0 (0) | 0 / 0 |
+| Newcomer | 2 | 23.3 (23.3) | 0 | 6 | 0 | 22.3 | 7 of 7 | 13.3 | - | - | 0 | 1 (2) | 4.3 | 43.3 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 42 (33) | 6.3 (6.3) | 0 / 0 |
+| Newcomer | 3 | 27.7 (27.7) | 0 | 9 | 0 | 27 | 7 of 7 | 11.7 | 23.3 (9.3) | 8 (3) | 9.3 | 0 (1) | 44.7 | 57 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 49.7 (32.3) | 102.3 (102.3) | 0 / 0 |
+| Newcomer | 4 | 30 (30) | 0 | 9 | 0 | 28.7 | 6.3 of 7 | 4 | 27.7 (17.3) | 11.7 (3.3) | 12.3 | 0 (0) | 57 | 63.3 | 0 | 0 | 15 (10.3, 2.7) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 60 (33.3) | 219.3 (219.3) | 0 / 0 |
+| Newcomer | 5 | 24 (24) | 0 | 9 | 0 | 22.7 | 5.7 of 7 | 1.7 | 30 (23) | 10.3 (3) | 14.3 | 0 (0) | 65.7 | 70 | 0 | 0 | 7.7 (4, 1.7) | 0 (0.7) | 2.3 | 0.3 | 0 (0) | 0 | 0 (0) | 0 | 67.3 (37.3) | 314.7 (314.7) | 0 / 0 |
+| Newcomer | 6 | 16.7 (16.7) | 0 | 8 | 0.7 | 9.3 | 1.3 of 7.3 | 0 | 24 (21.3) | 14.3 (5.7) | 11.7 | 0 (0) | 69.7 | 71.3 | 0 | 0 | 1.3 (0.7, 0.3) | 0 (0.7) | 0.7 | 0 | 0 (0) | 11 | 0 (0) | 2.3 | 69 (38.7) | 406 (406) | 0 / 0 |
+| Sleeper | 1 | 0 (0) | 0 | 0 | 7 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 2 | 0 (0) | 0 | 0 | 6 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 3 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 4 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 5 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (15) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 6 | 0 (0) | 0 | 0 | 8 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (6) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+
+### C alone, DAWN_PACK (`DAWN_PACK=true`)
+Run note: gave up waiting: load 4.72 at 14:21:40; running anyway; done rc=0 in 141 s at 14:24:01.
+| Bot | night | throws (counted) | refused | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (parcels) | lays by echoes (emptied) | throws that became parcels | rolled home (sack) | active at dusk | most active | presses | pours | Water (Trouser, home) | gusts by breath (Weathers) | Wind contacts | Spud/Tumbler hits | winds (aged) | aged by Creditors | eaten (inside out) | into a well | plain at dawn (bodies) | parcels at dawn (for dusk) | melted / packed |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spammer | 1 | 21 (21) | 0 | 7 | 0 | 8 | 7 of 7 | 5.3 | - | - | 0 | 18.7 (18.7) | 0 | 46.3 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 13.7 (6) | 0 (0) | 0 / 14 |
+| Spammer | 2 | 25 (25) | 0 | 6 | 0 | 0.7 | 7 of 7 | 0.3 | - | - | 6 | 4.7 (4.7) | 11.3 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 34.3 (18) | 52 (52) | 0 / 25 |
+| Spammer | 3 | 26 (26) | 0 | 9 | 0 | 0.3 | 7 of 7 | 0 | 25 (17.7) | 3 (1) | 13.7 | 12.7 (12.7) | 41.7 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 37.3 (16) | 132 (132) | 0 / 14 |
+| Spammer | 4 | 30 (30) | 0 | 9 | 0 | 0.3 | 7 of 7 | 0 | 26 (18.7) | 10.7 (3.7) | 17.7 | 11.7 (11.7) | 64 | 65 | 0 | 0 | 3.3 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 41.3 (15.3) | 215.7 (215.7) | 0 / 11 |
+| Spammer | 5 | 27 (27) | 0 | 9 | 0 | 0 | 7 of 7 | 0 | 30 (29) | 7.3 (2.3) | 21 | 7 (7) | 64 | 65 | 0 | 0 | 1.7 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 44 (17.3) | 304.7 (304.7) | 0 / 13 |
+| Spammer | 6 | 36.3 (36.3) | 0 | 8 | 0 | 0 | 7 of 7 | 0 | 27 (21.3) | 17 (4.7) | 17 | 6 (6) | 64 | 65 | 0 | 0 | 1.3 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 6.7 | 15.3 (0) | 4.7 | 48.3 (22) | 386 (385.7) | 0 / 9.3 |
+| Gardener | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 5.3 (0.7) | 0 (0) | 0 / 4 |
+| Gardener | 2 | 22 (22) | 0 | 6 | 0 | 16.7 | 7 of 7 | 5 | - | - | 0 | 0 (1) | 4.3 | 60.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 44.3 (35.7) | 14 (14) | 0 / 16 |
+| Gardener | 3 | 24.7 (24.7) | 0 | 9 | 0.7 | 8 | 0.3 of 7.3 | 0 | 22 (18) | 3 (2) | 15.3 | 1.3 (1.3) | 32 | 65 | 48 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 51.3 (31.7) | 141.7 (141.7) | 0 / 11.3 |
+| Gardener | 4 | 28.3 (28.3) | 0 | 9 | 0.3 | 18.3 | 0.3 of 7.3 | 0 | 24.7 (21) | 5 (2) | 21.7 | 0.7 (0.7) | 64 | 65 | 35 | 0 | 4 (1, 0.3) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 50 (20.3) | 237.7 (237.7) | 0 / 13.3 |
+| Gardener | 5 | 25.3 (25.3) | 0 | 9 | 0 | 18.3 | 2 of 7.3 | 0 | 28.3 (25.3) | 3 (1) | 19.7 | 1.3 (1.3) | 64 | 65 | 17 | 0 | 4.3 (1.3, 0.3) | 2 (0) | 3.7 | 2.7 | 0 (0) | 0 | 0 (0) | 0 | 45.3 (16.7) | 317.3 (317.3) | 0 / 18 |
+| Gardener | 6 | 23 (23) | 0 | 8 | 0 | 16.7 | 3.3 of 7.3 | 0 | 25.3 (20) | 15.3 (5.3) | 14 | 0.7 (0.7) | 64 | 65 | 36 | 0 | 4 (3, 0.3) | 0 (0) | 0 | 0 | 4.7 (18.7) | 6 | 2 (0) | 6 | 53.3 (21.7) | 380.3 (380.3) | 0 / 10 |
+| Gardener, spams night 2 | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 5.3 (0.7) | 0 (0) | 0 / 4 |
+| Gardener, spams night 2 | 2 | 25 (25) | 0 | 6 | 0 | 0.7 | 7 of 7 | 1.3 | - | - | 8.3 | 4 (4) | 4.3 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 39 (30) | 48 (48) | 0 / 21 |
+| Gardener, spams night 2 | 3 | 25.3 (25.3) | 0 | 9 | 1.3 | 8 | 0.3 of 7.7 | 0 | 25 (21.7) | 3 (1) | 19.3 | 3.7 (3.7) | 35.3 | 65 | 40.7 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 48 (18) | 167.7 (167.7) | 0 / 12.3 |
+| Gardener, spams night 2 | 4 | 27.7 (27.3) | 0 | 8.7 | 0.3 | 20.7 | 2.7 of 7.7 | 0 | 25.3 (20) | 5.7 (2.3) | 19 | 0.7 (0.7) | 64 | 65 | 28 | 0 | 6.3 (2.3, 1) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 45 (18.3) | 246.3 (246.3) | 0 / 18.3 |
+| Gardener, spams night 2 | 5 | 24.3 (24.3) | 0 | 9 | 0 | 15 | 2.3 of 7.7 | 0 | 27.3 (23.7) | 2.3 (0) | 17 | 2.7 (2.7) | 64 | 65 | 36.3 | 0 | 1.3 (0.3, 0) | 3 (1) | 7.7 | 3.7 | 0 (0) | 0 | 0 (0) | 0 | 54 (24) | 309 (309) | 0 / 7.3 |
+| Gardener, spams night 2 | 6 | 24.7 (24.7) | 0 | 8 | 0 | 19.7 | 5 of 7.7 | 0 | 24.3 (17) | 15.3 (4.3) | 11.3 | 2.7 (2.7) | 64 | 65 | 38 | 0 | 0.7 (0, 0) | 0 (0) | 0 | 0 | 4 (18.7) | 8 | 4.7 (0.3) | 5.7 | 57 (22.3) | 362 (362) | 0 / 5 |
+| Newcomer | 1 | 20 (20) | 0 | 7 | 0 | 25 | 7 of 7 | 7.7 | - | - | 0 | 2 (2) | 1 | 11 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 6 (3.7) | 0 (0) | 0 / 0.3 |
+| Newcomer | 2 | 23 (23) | 0 | 6 | 0 | 22.3 | 7 of 7 | 9.7 | - | - | 0 | 1 (2) | 4.3 | 52.3 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 33 (27.3) | 2 (2) | 0 / 18 |
+| Newcomer | 3 | 28 (28) | 0 | 9 | 0 | 27.3 | 7 of 7 | 12.3 | 23 (6.7) | 6 (1.3) | 6 | 0.3 (1.3) | 19.3 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 25.3 (21) | 94.7 (94.7) | 0 / 28.3 |
+| Newcomer | 4 | 30.7 (30.7) | 0 | 9 | 0 | 29.7 | 7 of 7 | 9.7 | 28 (19.7) | 10.3 (3.7) | 6.7 | 0 (0.3) | 58.3 | 65 | 0 | 0 | 29 (18.3, 4.3) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 38.7 (23.3) | 210 (210) | 0 / 23 |
+| Newcomer | 5 | 27 (27) | 0 | 9 | 0 | 26 | 7 of 7 | 3 | 30.7 (16) | 7.7 (2.7) | 9.3 | 0 (0) | 64 | 65 | 0 | 0 | 11 (6.7, 0.7) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 36.7 (22.7) | 305.7 (305.7) | 0 / 25.3 |
+| Newcomer | 6 | 21.7 (21.7) | 0 | 8 | 0 | 21.7 | 7 of 7 | 3.7 | 27 (17) | 14.7 (5) | 7.3 | 0 (0) | 64 | 65 | 0 | 0 | 4.7 (2.3, 1) | 0 (0) | 0 | 0 | 0 (0) | 11 | 2 (0) | 4.3 | 36 (24) | 369.3 (369.3) | 0 / 26.3 |
+| Sleeper | 1 | 0 (0) | 0 | 0 | 7 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 2 | 0 (0) | 0 | 0 | 6 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 3 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 4 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 5 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (15) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 6 | 0 (0) | 0 | 0 | 8 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (6) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+
+### D alone, VISITOR_EXTRA 1 (`VISITOR_EXTRA=1`)
+Run note: gave up waiting: load 8.35 at 14:32:02; running anyway; done rc=0 in 211 s at 14:35:33.
+| Bot | night | throws (counted) | refused | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (parcels) | lays by echoes (emptied) | throws that became parcels | rolled home (sack) | active at dusk | most active | presses | pours | Water (Trouser, home) | gusts by breath (Weathers) | Wind contacts | Spud/Tumbler hits | winds (aged) | aged by Creditors | eaten (inside out) | into a well | plain at dawn (bodies) | parcels at dawn (for dusk) | melted / packed |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spammer | 1 | 21 (21) | 0 | 7 | 0 | 8 | 7 of 7 | 5.3 | - | - | 0 | 18.7 (18.7) | 0 | 46.3 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 27.7 (17.3) | 0 (0) | 0 / 0 |
+| Spammer | 2 | 31 (31) | 0 | 6 | 0 | 0.7 | 7 of 7 | 0 | - | - | 17.3 | 2.7 (2.7) | 42.7 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 61.3 (27.3) | 76 (76) | 0 / 0 |
+| Spammer | 3 | 44 (44) | 0 | 9 | 0 | 0.3 | 7 of 7 | 0 | 31 (30) | 4 (0) | 39.3 | 2 (2) | 64 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 62 (26) | 218 (218) | 0 / 0 |
+| Spammer | 4 | 57 (57) | 0 | 9 | 0 | 0 | 7 of 7 | 0 | 44 (44) | 10 (0) | 55.7 | 0 (0) | 64 | 65 | 0 | 0 | 2.7 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 64 (26.7) | 400 (400) | 0 / 0 |
+| Spammer | 5 | 63.3 (63.3) | 0 | 9 | 0 | 0 | 7 of 7 | 0 | 57 (57) | 6 (0) | 62.3 | 1 (1) | 64 | 65 | 0 | 0 | 2.3 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63 (26.7) | 607.3 (607.3) | 0 / 0 |
+| Spammer | 6 | 82.3 (82.3) | 0 | 8 | 0 | 0 | 7 of 7 | 0 | 63.3 (57.7) | 40.3 (0.3) | 66 | 0.7 (0.7) | 64 | 65 | 0 | 0 | 1 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 7.3 | 21.3 (0) | 2.3 | 63.3 (27.7) | 834.7 (834.7) | 0 / 0 |
+| Gardener | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 9.3 (3.7) | 0 (0) | 0 / 0 |
+| Gardener | 2 | 30.3 (30.3) | 0 | 6 | 0 | 25 | 7 of 7 | 6 | - | - | 4 | 0 (1) | 10 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63.3 (35.7) | 49 (49) | 0 / 0 |
+| Gardener | 3 | 41 (41) | 0 | 9 | 3.3 | 17.3 | 2.7 of 7.7 | 0.7 | 30.3 (23.3) | 5.7 (2.7) | 27 | 1 (1) | 64 | 65 | 35 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 62.7 (31.3) | 202.7 (202.7) | 0 / 0 |
+| Gardener | 4 | 51.3 (51) | 0 | 9 | 6 | 18.7 | 0.3 of 8 | 0 | 41 (40) | 9.3 (0.7) | 37.7 | 0.7 (0.7) | 64 | 65 | 0.3 | 0.3 | 16.3 (5.3, 3.7) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63.7 (32) | 372.3 (372.3) | 0 / 0 |
+| Gardener | 5 | 25.7 (25.7) | 0 | 6.7 | 1.7 | 8.3 | 0 of 8 | 0 | 51 (50) | 13.7 (2.3) | 18 | 0 (0) | 64 | 65 | 0 | 0.7 | 44.7 (4, 1.7) | 21.7 (14.7) | 34 | 27.7 | 0 (0) | 0 | 0 (0) | 0 | 64 (33.3) | 529 (529) | 0 / 0 |
+| Gardener | 6 | 33 (32.7) | 0 | 6.3 | 3.7 | 7.3 | 0 of 8 | 0 | 25.7 (23.7) | 18 (0.3) | 24 | 0.3 (0.3) | 64 | 65 | 0 | 0 | 66.7 (3, 0) | 17.7 (9) | 20.7 | 29.3 | 0.7 (3.3) | 28.7 | 8 (0) | 0.7 | 63.3 (33) | 667.7 (667.7) | 0 / 0 |
+| Gardener, spams night 2 | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 9.3 (3.7) | 0 (0) | 0 / 0 |
+| Gardener, spams night 2 | 2 | 31 (31) | 0 | 6 | 0 | 0.7 | 7 of 7 | 3.3 | - | - | 11.3 | 2.3 (2.3) | 10 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 61.7 (28.3) | 91.3 (91.3) | 0 / 0 |
+| Gardener, spams night 2 | 3 | 40.7 (40.3) | 0 | 8.7 | 2 | 21 | 1.7 of 7.3 | 0.3 | 31 (30.3) | 4 (0) | 21.7 | 1.7 (1.7) | 64 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 60.7 (26.3) | 219 (219) | 0 / 0 |
+| Gardener, spams night 2 | 4 | 42.3 (41.7) | 0 | 8.7 | 3.7 | 20.3 | 0.7 of 8 | 0 | 40.3 (36) | 20.7 (3.3) | 28.7 | 1.3 (1.3) | 64 | 65 | 0.3 | 0.7 | 20.3 (7.3, 3.3) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 62.7 (30.3) | 369.3 (369.3) | 0 / 0 |
+| Gardener, spams night 2 | 5 | 26.3 (26.3) | 0 | 9 | 0 | 18.7 | 2 of 8 | 0 | 41.7 (36.7) | 16 (1.7) | 14.3 | 0.7 (0.7) | 64 | 65 | 0 | 0 | 35.3 (4, 1.3) | 26 (9.7) | 59 | 47 | 0 (0) | 0 | 0 (0) | 0 | 63 (33.7) | 520.7 (520.7) | 0 / 0 |
+| Gardener, spams night 2 | 6 | 47.3 (45.7) | 0 | 6.7 | 3 | 23 | 0.7 of 8 | 2 | 26.3 (17.3) | 33 (0.3) | 21.3 | 1 (1) | 64 | 65 | 0 | 0 | 28.3 (2.7, 1.3) | 25.3 (7.3) | 47.7 | 44 | 1.3 (6.3) | 35 | 39.7 (0) | 0 | 63 (32.7) | 648 (648) | 0 / 0 |
+| Newcomer | 1 | 20 (20) | 0 | 7 | 0 | 25 | 7 of 7 | 7.7 | - | - | 0 | 2 (2) | 1 | 11 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 6.3 (4) | 0 (0) | 0 / 0 |
+| Newcomer | 2 | 29 (29) | 0 | 6 | 0 | 28 | 7 of 7 | 12 | - | - | 0 | 1 (2) | 4.3 | 48 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 47 (38) | 3.3 (3.3) | 0 / 0 |
+| Newcomer | 3 | 46 (46) | 0 | 9 | 0 | 45 | 7 of 7 | 15.3 | 29 (6) | 8 (1.3) | 7 | 0 (1) | 42.3 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 62.7 (39.7) | 113.7 (113.7) | 0 / 0 |
+| Newcomer | 4 | 51 (50.7) | 0 | 9 | 1.7 | 40.3 | 4.3 of 7.3 | 2 | 46 (36) | 20 (3.3) | 29 | 0 (0) | 64 | 65 | 0 | 0 | 22.7 (14.3, 5) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 62 (34.3) | 293.3 (293.3) | 0 / 0 |
+| Newcomer | 5 | 38.7 (38) | 0 | 9 | 1.3 | 30.3 | 1.7 of 7.3 | 0 | 50.7 (47.3) | 14.7 (2.7) | 24.3 | 0 (0) | 64 | 65 | 0 | 0 | 11.3 (5, 1) | 0 (4.3) | 10 | 0.3 | 0 (0) | 0 | 0 (0) | 0 | 62.7 (33) | 457 (457) | 0 / 0 |
+| Newcomer | 6 | 30.7 (30) | 0 | 7.7 | 4 | 12.7 | 1 of 8 | 3 | 38 (31.7) | 27 (1) | 16.7 | 0 (0) | 64 | 65 | 0 | 0 | 4.3 (2.7, 0.3) | 0 (4.3) | 4.7 | 0 | 0 (0) | 21 | 14 (0) | 0.3 | 63.7 (33) | 603.3 (603.3) | 0 / 0 |
+| Sleeper | 1 | 0 (0) | 0 | 0 | 7 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 2 | 0 (0) | 0 | 0 | 6 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 3 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 4 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 5 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (15) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 6 | 0 (0) | 0 | 0 | 8 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (6) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+
+### E alone, SACK_READY 60 (`SACK_READY=60`)
+Run note: gave up waiting: load 7.49 at 14:43:33; running anyway; done rc=0 in 179 s at 14:46:32.
+| Bot | night | throws (counted) | refused | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (parcels) | lays by echoes (emptied) | throws that became parcels | rolled home (sack) | active at dusk | most active | presses | pours | Water (Trouser, home) | gusts by breath (Weathers) | Wind contacts | Spud/Tumbler hits | winds (aged) | aged by Creditors | eaten (inside out) | into a well | plain at dawn (bodies) | parcels at dawn (for dusk) | melted / packed |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spammer | 1 | 21 (21) | 0 | 7 | 0 | 8 | 7 of 7 | 5.3 | - | - | 0 | 18.7 (18.7) | 0 | 45 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 26.3 (16) | 0 (0) | 0 / 0 |
+| Spammer | 2 | 25 (25) | 0 | 6 | 0 | 0 | 7 of 7 | 5.3 | - | - | 9.7 | 3 (3) | 37 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 57.3 (22) | 66.3 (66.3) | 0 / 0 |
+| Spammer | 3 | 29.3 (29.3) | 0 | 9 | 0 | 0 | 7 of 7 | 0 | 25 (24) | 3 (1) | 26.3 | 0.7 (0.7) | 64 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63.3 (26) | 173 (173) | 0 / 0 |
+| Spammer | 4 | 32 (32) | 0 | 9 | 0 | 0 | 7 of 7 | 0 | 29.3 (29.3) | 6 (2) | 31 | 0 (0) | 64 | 65 | 0 | 0 | 4.3 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 64 (25.3) | 285.7 (285.7) | 0 / 0 |
+| Spammer | 5 | 29 (29) | 0 | 9 | 0 | 0 | 7 of 7 | 0 | 32 (32) | 2.7 (0.7) | 28 | 1 (1) | 64 | 65 | 0 | 0 | 1.7 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63 (25.3) | 395.7 (395.7) | 0 / 0 |
+| Spammer | 6 | 25 (25) | 0 | 8 | 0 | 0 | 7 of 7 | 0 | 29 (27) | 15.7 (4.7) | 19.3 | 0 (0) | 64 | 65 | 0 | 0 | 1 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 6 | 4 (0) | 4 | 64 (26) | 488.7 (488.7) | 0 / 0 |
+| Gardener | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 9.3 (3.7) | 0 (0) | 0 / 0 |
+| Gardener | 2 | 21 (21) | 0 | 6 | 0 | 15.7 | 7 of 7 | 4.3 | - | - | 3 | 0 (1) | 10 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63.3 (37.3) | 38.7 (38.7) | 0 / 0 |
+| Gardener | 3 | 25 (25) | 0 | 9 | 1.3 | 9 | 2.3 of 7.7 | 6.3 | 21 (19.7) | 3 (2) | 18.7 | 1.7 (1.7) | 64 | 65 | 32.3 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 62.3 (33.3) | 135.7 (135.7) | 0 / 0 |
+| Gardener | 4 | 28.7 (28.7) | 0 | 9 | 3.7 | 9.3 | 0 of 7.7 | 0 | 25 (24.3) | 5.3 (1.7) | 20.3 | 0 (0) | 64 | 65 | 16.7 | 0 | 9.3 (2.7, 2.3) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 64 (30.3) | 251.3 (251.3) | 0 / 0 |
+| Gardener | 5 | 18 (18) | 0 | 9 | 0.3 | 12.3 | 4 of 7.7 | 0.3 | 28.7 (24.7) | 4.7 (1.7) | 10 | 0.7 (0.7) | 64 | 65 | 0 | 0 | 15.3 (1.3, 0.7) | 10 (5.3) | 29.7 | 12 | 0 (0) | 0 | 0 (0) | 0 | 61 (28) | 340.7 (340.7) | 0 / 0 |
+| Gardener | 6 | 18 (18) | 0 | 8 | 1.3 | 4 | 0.3 of 7.7 | 0 | 18 (16) | 12.3 (3) | 11.3 | 0.3 (0.3) | 64 | 65 | 2.3 | 0 | 22.3 (0, 0) | 5 (2.3) | 7.7 | 5.3 | 0.7 (3) | 11.7 | 3.7 (0) | 3.3 | 63.3 (30) | 415.3 (415.3) | 0 / 0 |
+| Gardener, spams night 2 | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 9.3 (3.7) | 0 (0) | 0 / 0 |
+| Gardener, spams night 2 | 2 | 25 (25) | 0 | 6 | 0 | 0.7 | 7 of 7 | 2 | - | - | 6.3 | 2.3 (2.3) | 10 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 61.3 (27.3) | 80.3 (80.3) | 0 / 0 |
+| Gardener, spams night 2 | 3 | 25.7 (25.7) | 0 | 9 | 3.7 | 3.7 | 1.3 of 7.7 | 0.3 | 25 (25) | 1 (0) | 21 | 1.3 (1.3) | 64 | 65 | 0.7 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 62 (27.3) | 182 (182) | 0 / 0 |
+| Gardener, spams night 2 | 4 | 27.7 (27.3) | 0 | 8.7 | 3 | 9.3 | 0.3 of 8 | 0 | 25.7 (25) | 5 (2) | 20.3 | 0.7 (0.7) | 64 | 65 | 0 | 0 | 19 (3, 2.7) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63.3 (29.3) | 285 (285) | 0 / 0 |
+| Gardener, spams night 2 | 5 | 17.7 (17.7) | 0 | 9 | 0 | 9.7 | 1.3 of 8 | 0 | 27.3 (25.7) | 3 (0.7) | 10 | 0 (0) | 64 | 65 | 0 | 0 | 53 (5, 5) | 10.3 (3) | 31 | 11.3 | 0 (0) | 0 | 0 (0) | 0 | 63.7 (30.7) | 378.7 (378.7) | 0 / 0 |
+| Gardener, spams night 2 | 6 | 13.7 (13.7) | 0 | 8 | 1 | 3.3 | 1 of 8 | 0 | 17.7 (15.7) | 11.3 (4) | 9.3 | 0.3 (0.3) | 64 | 65 | 0 | 0 | 61.3 (0.7, 0) | 8.7 (4.3) | 12.3 | 9.3 | 0 (0) | 14.3 | 4 (0) | 1.7 | 63.3 (31.3) | 456.7 (456.7) | 0 / 0 |
+| Newcomer | 1 | 20 (20) | 0 | 7 | 0 | 25 | 7 of 7 | 7.7 | - | - | 0 | 2 (2) | 1 | 11 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 6.3 (4) | 0 (0) | 0 / 0 |
+| Newcomer | 2 | 23.3 (23.3) | 0 | 6 | 0 | 22.3 | 7 of 7 | 14 | - | - | 0 | 1 (2) | 4.3 | 46.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 45.3 (35.7) | 2.3 (2.3) | 0 / 0 |
+| Newcomer | 3 | 28.7 (28.7) | 0 | 9 | 0 | 28 | 7 of 7 | 17.3 | 23.3 (6.3) | 4.7 (1.7) | 8 | 0 (1) | 51.3 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 60.7 (37.7) | 101.7 (101.7) | 0 / 0 |
+| Newcomer | 4 | 28 (28) | 0 | 9 | 0.7 | 23.7 | 5 of 7 | 4.3 | 28.7 (20.3) | 9.7 (2.7) | 15.3 | 0 (0) | 64 | 65 | 0 | 0 | 19.3 (12, 4.7) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63.3 (36.3) | 228.7 (228.7) | 0 / 0 |
+| Newcomer | 5 | 21.7 (21.7) | 0 | 9 | 1.7 | 16 | 3.3 of 7.3 | 0.7 | 28 (25) | 9.3 (2) | 16.3 | 0 (0) | 64 | 65 | 0 | 0 | 6.7 (2.3, 1) | 0 (3.3) | 8 | 1.7 | 0 (0) | 0 | 0 (0) | 0 | 61.3 (32.7) | 339 (339) | 0 / 0 |
+| Newcomer | 6 | 19.3 (19.3) | 0 | 7.3 | 2 | 11 | 1 of 7.3 | 0 | 21.7 (15.3) | 13.3 (3) | 11 | 0 (0) | 64 | 65 | 0 | 0 | 3 (1.7, 0) | 0 (0.3) | 0.3 | 0 | 0 (0) | 13.3 | 9.7 (0) | 2.3 | 63.7 (33.7) | 419 (419) | 0 / 0 |
+| Sleeper | 1 | 0 (0) | 0 | 0 | 7 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 2 | 0 (0) | 0 | 0 | 6 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 3 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 4 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 5 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (15) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 6 | 0 (0) | 0 | 0 | 8 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (6) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+
+### F alone, NO_HEAVY_EARLY (`NO_HEAVY_EARLY=true`)
+Run note: gave up waiting: load 5.29 at 14:54:33; running anyway; done rc=0 in 117 s at 14:56:30.
+| Bot | night | throws (counted) | refused | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (parcels) | lays by echoes (emptied) | throws that became parcels | rolled home (sack) | active at dusk | most active | presses | pours | Water (Trouser, home) | gusts by breath (Weathers) | Wind contacts | Spud/Tumbler hits | winds (aged) | aged by Creditors | eaten (inside out) | into a well | plain at dawn (bodies) | parcels at dawn (for dusk) | melted / packed |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spammer | 1 | 21 (21) | 0 | 7 | 0 | 7 | 7 of 7 | 4 | - | - | 0 | 19 (19) | 0 | 51 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 32 (21.7) | 0 (0) | 0 / 0 |
+| Spammer | 2 | 25 (25) | 0 | 6 | 0 | 0 | 7 of 7 | 0 | - | - | 19 | 1 (1) | 50 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63 (33) | 75.7 (75.7) | 0 / 0 |
+| Spammer | 3 | 26 (26) | 0 | 9 | 0 | 1 | 7 of 7 | 10 | 25 (22.7) | 3 (1) | 17.3 | 3.7 (3.7) | 64 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 50.7 (18.7) | 166 (166) | 0 / 0 |
+| Spammer | 4 | 30 (30) | 0 | 9 | 0 | 0 | 7 of 7 | 0 | 26 (26) | 6.7 (2) | 28.7 | 4 (4) | 64 | 65 | 0 | 0 | 2.3 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 60 (23.7) | 263 (263) | 0 / 0 |
+| Spammer | 5 | 27 (27) | 0 | 9 | 0 | 0.3 | 7 of 7 | 0 | 30 (29.7) | 3 (1) | 24.7 | 1 (1) | 64 | 65 | 0 | 0 | 0.3 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63 (25.3) | 355.3 (355.3) | 0 / 0 |
+| Spammer | 6 | 28.7 (28.7) | 0 | 8 | 0 | 0 | 7 of 7 | 0 | 27 (25.7) | 16 (5) | 18.7 | 0.7 (0.7) | 64 | 65 | 0 | 0 | 1 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 4.7 | 7.7 (0) | 3.3 | 63.3 (25) | 442.7 (442.7) | 0 / 0 |
+| Gardener | 1 | 21 (21) | 0 | 7 | 0 | 21.7 | 7 of 7 | 9.3 | - | - | 0 | 6.3 (6.3) | 0 | 18 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 8.3 (3.7) | 0 (0) | 0 / 0 |
+| Gardener | 2 | 25.7 (25.7) | 0 | 6 | 0 | 20 | 7 of 7 | 11 | - | - | 0 | 0 (0.3) | 4.7 | 64 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 64 (42.3) | 29 (29) | 0 / 0 |
+| Gardener | 3 | 26 (26) | 0 | 9 | 0.3 | 14 | 4.7 of 7.3 | 0.3 | 25.7 (20.3) | 3.3 (1.3) | 17.3 | 0.7 (0.7) | 64 | 65 | 49.7 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63 (31.7) | 172 (172) | 0 / 0 |
+| Gardener | 4 | 27.3 (27.3) | 0 | 9 | 1 | 10.7 | 0 of 7.3 | 0 | 26 (24.3) | 6.7 (2.3) | 20.7 | 0.3 (0.3) | 64 | 65 | 19.3 | 0.3 | 11 (3, 1) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63.7 (29.3) | 284.7 (284.7) | 0 / 0 |
+| Gardener | 5 | 16.7 (16.7) | 0 | 9 | 0 | 9.7 | 2 of 7.3 | 0 | 27.3 (24.7) | 4.3 (1.7) | 10 | 1.3 (1.3) | 64 | 65 | 0 | 0 | 22 (2.7, 1) | 10 (5.3) | 28 | 11 | 0 (0) | 0 | 0 (0) | 0 | 62 (29) | 379.3 (379.3) | 0 / 0 |
+| Gardener | 6 | 13.7 (13.3) | 0 | 8 | 0.3 | 3.7 | 0.3 of 7.3 | 0 | 16.7 (14.3) | 11.3 (3.3) | 10 | 0.3 (0.3) | 64 | 65 | 0 | 0 | 27.3 (0, 0) | 5.7 (2) | 5 | 5.7 | 0.3 (0.7) | 10 | 0.7 (0) | 3.3 | 63.3 (29) | 451 (451) | 0 / 0 |
+| Gardener, spams night 2 | 1 | 21 (21) | 0 | 7 | 0 | 21.7 | 7 of 7 | 9.3 | - | - | 0 | 6.3 (6.3) | 0 | 18 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 8.3 (3.7) | 0 (0) | 0 / 0 |
+| Gardener, spams night 2 | 2 | 25 (25) | 0 | 6 | 0 | 0.3 | 7 of 7 | 0 | - | - | 8 | 2.3 (2.3) | 4.7 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 61.7 (37.7) | 47 (47) | 0 / 0 |
+| Gardener, spams night 2 | 3 | 26 (26) | 0 | 9 | 0 | 13.3 | 3.3 of 7 | 1.3 | 25 (18) | 3 (1) | 15.3 | 5.3 (5.3) | 64 | 65 | 35.7 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 58.7 (26.7) | 150.7 (150.7) | 0 / 0 |
+| Gardener, spams night 2 | 4 | 27.7 (27.7) | 0 | 9 | 1 | 13.7 | 0.7 of 7 | 0 | 26 (24) | 9 (2) | 23.3 | 0 (0) | 64 | 65 | 9.3 | 0 | 6.3 (1, 0.7) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63.7 (28.3) | 240.7 (240.7) | 0 / 0 |
+| Gardener, spams night 2 | 5 | 20 (20) | 0 | 9 | 0 | 14 | 3.7 of 7 | 0 | 27.7 (23.7) | 8 (4) | 13 | 1.7 (1.7) | 64 | 65 | 0 | 0 | 10 (1.7, 1.7) | 6.7 (1.3) | 23.7 | 7.3 | 0 (0) | 0 | 0 (0) | 0 | 60 (25) | 321.7 (321.7) | 0 / 0 |
+| Gardener, spams night 2 | 6 | 19.7 (19.7) | 0 | 8 | 0 | 9 | 1 of 7 | 0 | 20 (16) | 15.7 (4.3) | 10.7 | 1.3 (1.3) | 64 | 65 | 0.7 | 0 | 5 (1.3, 0.3) | 4 (1) | 7 | 3.7 | 0.7 (3.3) | 6 | 4.3 (0) | 4 | 61.7 (25.7) | 386.3 (386.3) | 0 / 0 |
+| Newcomer | 1 | 22 (22) | 0 | 7 | 0 | 28 | 7 of 7 | 5.7 | - | - | 0 | 2 (2) | 1 | 15.3 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 13.3 (7) | 0 (0) | 0 / 0 |
+| Newcomer | 2 | 23.3 (23.3) | 0 | 6 | 0 | 22.3 | 7 of 7 | 10.7 | - | - | 0 | 0.7 (1.7) | 7 | 42.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 36.3 (24.7) | 5.3 (5.3) | 0 / 0 |
+| Newcomer | 3 | 28 (28) | 0 | 9 | 0 | 27.3 | 7 of 7 | 4 | 23.3 (6.3) | 5.3 (2.3) | 5.3 | 0 (0.7) | 39.3 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 62.3 (37) | 97.7 (97.7) | 0 / 0 |
+| Newcomer | 4 | 29.3 (29.3) | 0 | 9 | 0.3 | 26.3 | 5.3 of 7 | 5 | 28 (18.7) | 12.3 (2.7) | 12.7 | 0 (0) | 64 | 65 | 0 | 0 | 17.3 (11, 3) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 62.3 (31.7) | 205 (205) | 0 / 0 |
+| Newcomer | 5 | 23.7 (23.7) | 0 | 9 | 0.7 | 20.7 | 3.7 of 7.3 | 0 | 29.3 (25.7) | 14.3 (4.7) | 14.3 | 0 (0) | 64 | 65 | 0 | 0 | 7.3 (4.7, 1.7) | 0 (0.3) | 1.3 | 0 | 0 (0) | 0 | 0 (0) | 0 | 62 (29.7) | 303.3 (303.3) | 0 / 0 |
+| Newcomer | 6 | 13.3 (13.3) | 0 | 8 | 1.3 | 7 | 1.7 of 7.7 | 0 | 23.7 (21.7) | 18.3 (5.7) | 5.7 | 0 (0) | 64 | 65 | 0 | 0 | 3.7 (3, 0.3) | 0 (1) | 1.3 | 0 | 0 (0) | 4.3 | 6 (0) | 0.7 | 63.3 (29.3) | 382 (382) | 0 / 0 |
+| Sleeper | 1 | 0 (0) | 0 | 0 | 7 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 2 | 0 (0) | 0 | 0 | 6 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 3 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 4 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 5 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (15) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 6 | 0 (0) | 0 | 0 | 8 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (6) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+
+### The pairs, and why these two
+A+C for the full plain: the two act on different parts (A cuts what flows into the pile, C clears what sits unused on the plain), so they should add; B overlaps with C (both make room for bodies) and makes the plain show more Things than today. A+D for pressure: D is the only pressure switch that changed anything, but alone it floods the pile, mostly with the echoes of the extra throws, and A is the one switch that removes exactly those. The pairs waited at most 3 minutes for the load (it never fell under 2 all afternoon).
+
+### Pair A+C (`ECHO_MELT=true DAWN_PACK=true`)
+Run note: gave up waiting: load 5.11 at 15:24:05; running anyway; done rc=0 in 145 s at 15:26:30.
+| Bot | night | throws (counted) | refused | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (parcels) | lays by echoes (emptied) | throws that became parcels | rolled home (sack) | active at dusk | most active | presses | pours | Water (Trouser, home) | gusts by breath (Weathers) | Wind contacts | Spud/Tumbler hits | winds (aged) | aged by Creditors | eaten (inside out) | into a well | plain at dawn (bodies) | parcels at dawn (for dusk) | melted / packed |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spammer | 1 | 21 (21) | 0 | 7 | 0 | 8 | 7 of 7 | 5.3 | - | - | 0 | 18.7 (18.7) | 0 | 46.3 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 13.7 (6) | 0 (0) | 0 / 14 |
+| Spammer | 2 | 25 (25) | 0 | 6 | 0 | 0.7 | 7 of 7 | 0.3 | - | - | 6 | 4.7 (4.7) | 11.3 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 34.3 (18) | 52 (52) | 0 / 25 |
+| Spammer | 3 | 26 (26) | 0 | 9 | 0 | 0.3 | 7 of 7 | 0 | 25 (17.7) | 3 (1) | 13.7 | 12.7 (12.7) | 41.7 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 37.3 (16) | 114.7 (114.7) | 17.3 / 14 |
+| Spammer | 4 | 30 (30) | 0 | 9 | 0 | 0.3 | 7 of 7 | 0 | 26 (19) | 10.7 (3.7) | 17.7 | 10.3 (10.3) | 64 | 65 | 0 | 0 | 3.7 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 41 (14.7) | 188.7 (188.7) | 13.3 / 12.7 |
+| Spammer | 5 | 27 (27) | 0 | 9 | 0 | 0.3 | 7 of 7 | 0 | 30 (26.7) | 6.3 (2) | 19 | 9 (9) | 64 | 65 | 0 | 0 | 2 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 44.3 (18.7) | 248 (248) | 24 / 10.3 |
+| Spammer | 6 | 37.3 (37.3) | 0 | 8 | 0 | 0 | 7 of 7 | 0 | 27 (19) | 17.7 (4.7) | 16 | 6.7 (6.7) | 64 | 65 | 0 | 0 | 1 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 7 | 16.3 (0) | 6 | 49.3 (22.3) | 323.3 (323.3) | 5.7 / 8 |
+| Gardener | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 5.3 (0.7) | 0 (0) | 0 / 4 |
+| Gardener | 2 | 22 (22) | 0 | 6 | 0 | 16.7 | 7 of 7 | 5 | - | - | 0 | 0 (1) | 4.3 | 60.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 44.3 (35.7) | 14 (14) | 0 / 16 |
+| Gardener | 3 | 24.7 (24.7) | 0 | 9 | 0.7 | 8 | 0.3 of 7.3 | 0 | 22 (18) | 3 (2) | 15.3 | 1.3 (1.3) | 32 | 65 | 48 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 51.3 (31.7) | 124.3 (124.3) | 17.3 / 11.3 |
+| Gardener | 4 | 28.3 (28.3) | 0 | 9 | 0.3 | 18.3 | 0.3 of 7.3 | 0 | 24.7 (21) | 5 (2) | 21.7 | 0.7 (0.7) | 64 | 65 | 35 | 0 | 4 (1, 0.3) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 50 (20.3) | 203.7 (203.7) | 16.7 / 13.3 |
+| Gardener | 5 | 25.3 (25.3) | 0 | 9 | 0 | 18.3 | 2 of 7.3 | 0 | 28.3 (25.3) | 3 (1) | 19.7 | 1.3 (1.3) | 64 | 65 | 17 | 0 | 4.3 (1.3, 0.3) | 2 (0) | 3.7 | 2.7 | 0 (0) | 0 | 0 (0) | 0 | 45.3 (16.7) | 260 (260) | 23.3 / 18 |
+| Gardener | 6 | 23 (23) | 0 | 8 | 0 | 16.7 | 3.3 of 7.3 | 0 | 25.3 (20) | 15.3 (5.3) | 14 | 0.7 (0.7) | 64 | 65 | 36 | 0 | 4 (3, 0.3) | 0 (0) | 0 | 0 | 4.7 (18.7) | 6 | 2 (0) | 6 | 53.3 (21.7) | 317.7 (317.7) | 5.3 / 10 |
+| Gardener, spams night 2 | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 5.3 (0.7) | 0 (0) | 0 / 4 |
+| Gardener, spams night 2 | 2 | 25 (25) | 0 | 6 | 0 | 0.7 | 7 of 7 | 1.3 | - | - | 8.3 | 4 (4) | 4.3 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 39 (30) | 48 (48) | 0 / 21 |
+| Gardener, spams night 2 | 3 | 25.3 (25.3) | 0 | 9 | 1.3 | 8 | 0.3 of 7.7 | 0 | 25 (21.7) | 3 (1) | 19.3 | 3.7 (3.7) | 35.3 | 65 | 40.7 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 48 (18) | 146 (146) | 21.7 / 12.3 |
+| Gardener, spams night 2 | 4 | 27.7 (27.3) | 0 | 8.7 | 0.3 | 20.7 | 2.7 of 7.7 | 0 | 25.3 (20) | 5.7 (2.3) | 19 | 0.7 (0.7) | 64 | 65 | 28 | 0 | 6.3 (2.3, 1) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 45 (18.3) | 207.7 (207.7) | 17 / 18.3 |
+| Gardener, spams night 2 | 5 | 24.3 (24.3) | 0 | 9 | 0 | 15 | 2.3 of 7.7 | 0 | 27.3 (23.7) | 2.3 (0) | 17 | 2.7 (2.7) | 64 | 65 | 36.3 | 0 | 1.3 (0.3, 0) | 3 (1) | 7.7 | 3.7 | 0 (0) | 0 | 0 (0) | 0 | 54 (24) | 248.7 (248.7) | 21.7 / 7.3 |
+| Gardener, spams night 2 | 6 | 24.7 (24.7) | 0 | 8 | 0 | 19.7 | 5 of 7.7 | 0 | 24.3 (17) | 15.3 (4.3) | 11.3 | 2.7 (2.7) | 64 | 65 | 38 | 0 | 0.7 (0, 0) | 0 (0) | 0 | 0 | 4 (18.7) | 8 | 4.7 (0.3) | 5.7 | 57 (22.3) | 296.7 (296.7) | 5 / 5 |
+| Newcomer | 1 | 20 (20) | 0 | 7 | 0 | 25 | 7 of 7 | 7.7 | - | - | 0 | 2 (2) | 1 | 11 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 6 (3.7) | 0 (0) | 0 / 0.3 |
+| Newcomer | 2 | 23 (23) | 0 | 6 | 0 | 22.3 | 7 of 7 | 9.7 | - | - | 0 | 1 (2) | 4.3 | 52.3 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 33 (27.3) | 2 (2) | 0 / 18 |
+| Newcomer | 3 | 28 (28) | 0 | 9 | 0 | 27.3 | 7 of 7 | 12.3 | 23 (6.7) | 6 (1.3) | 6 | 0.3 (1.3) | 19.3 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 24.7 (20.3) | 88 (88) | 7.3 / 28.3 |
+| Newcomer | 4 | 30.7 (30.7) | 0 | 9 | 0 | 29.7 | 7 of 7 | 5.3 | 28 (15) | 9 (2) | 7 | 0 (0.3) | 53 | 65 | 0 | 0 | 20 (14.3, 4.7) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 37 (24.7) | 182 (182) | 15.7 / 24.7 |
+| Newcomer | 5 | 24.3 (24.3) | 0 | 9 | 0 | 24 | 7 of 7 | 6.3 | 30.7 (14.7) | 11 (3) | 8.3 | 0 (0) | 64 | 65 | 0 | 0 | 11.3 (7.7, 1) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 36.7 (21.7) | 262.3 (262.3) | 15 / 27 |
+| Newcomer | 6 | 22.7 (22.7) | 0 | 8 | 0 | 20.7 | 6 of 7 | 7.3 | 24.3 (15.7) | 16 (4) | 5.3 | 0 (0) | 64 | 65 | 0 | 0 | 6.7 (3.7, 0) | 0 (0) | 0 | 0 | 0 (0) | 11.7 | 4 (0) | 3.7 | 33.7 (21.3) | 327.7 (327.7) | 8 / 21.3 |
+| Sleeper | 1 | 0 (0) | 0 | 0 | 7 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 2 | 0 (0) | 0 | 0 | 6 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 3 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 4 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 5 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (15) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 6 | 0 (0) | 0 | 0 | 8 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (6) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+
+### Pair A+D (`ECHO_MELT=true VISITOR_EXTRA=1`)
+Run note: gave up waiting: load 4.43 at 15:29:30; running anyway; done rc=0 in 177 s at 15:32:27.
+| Bot | night | throws (counted) | refused | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (parcels) | lays by echoes (emptied) | throws that became parcels | rolled home (sack) | active at dusk | most active | presses | pours | Water (Trouser, home) | gusts by breath (Weathers) | Wind contacts | Spud/Tumbler hits | winds (aged) | aged by Creditors | eaten (inside out) | into a well | plain at dawn (bodies) | parcels at dawn (for dusk) | melted / packed |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spammer | 1 | 21 (21) | 0 | 7 | 0 | 8 | 7 of 7 | 5.3 | - | - | 0 | 18.7 (18.7) | 0 | 46.3 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 27.7 (17.3) | 0 (0) | 0 / 0 |
+| Spammer | 2 | 31 (31) | 0 | 6 | 0 | 0.7 | 7 of 7 | 0 | - | - | 17.3 | 2.7 (2.7) | 42.7 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 61.3 (27.3) | 76 (76) | 0 / 0 |
+| Spammer | 3 | 44 (44) | 0 | 9 | 0 | 0.3 | 7 of 7 | 0 | 31 (30) | 4 (0) | 39.3 | 2 (2) | 64 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 62 (26) | 192 (192) | 26 / 0 |
+| Spammer | 4 | 57 (57) | 0 | 9 | 0 | 0 | 7 of 7 | 0 | 44 (44) | 10 (0) | 55.7 | 0 (0) | 64 | 65 | 0 | 0 | 2.7 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 64 (26.7) | 340 (340) | 34 / 0 |
+| Spammer | 5 | 63.3 (63.3) | 0 | 9 | 0 | 0 | 7 of 7 | 0 | 57 (57) | 6 (0) | 62.3 | 1 (1) | 64 | 65 | 0 | 0 | 2.3 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63 (26.7) | 496.3 (496.3) | 51 / 0 |
+| Spammer | 6 | 82.3 (82.3) | 0 | 8 | 0 | 0 | 7 of 7 | 0 | 63.3 (57.7) | 40.3 (0.3) | 66 | 0.7 (0.7) | 64 | 65 | 0 | 0 | 1 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 7.3 | 21.3 (0) | 2.3 | 63.3 (27.7) | 706.3 (706.3) | 17.3 / 0 |
+| Gardener | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 9.3 (3.7) | 0 (0) | 0 / 0 |
+| Gardener | 2 | 30.3 (30.3) | 0 | 6 | 0 | 25 | 7 of 7 | 6 | - | - | 4 | 0 (1) | 10 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63.3 (35.7) | 49 (49) | 0 / 0 |
+| Gardener | 3 | 41 (41) | 0 | 9 | 3.3 | 17.3 | 2.7 of 7.7 | 0.7 | 30.3 (23.3) | 5.7 (2.7) | 27 | 1 (1) | 64 | 65 | 35 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 62.7 (31.3) | 182 (182) | 20.7 / 0 |
+| Gardener | 4 | 51.3 (51) | 0 | 9 | 6 | 18.7 | 0.3 of 8 | 0 | 41 (40) | 9.3 (0.7) | 37.7 | 0.7 (0.7) | 64 | 65 | 0.3 | 0.3 | 16.3 (5.3, 3.7) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 63.7 (32) | 321 (321) | 30.7 / 0 |
+| Gardener | 5 | 25.7 (25.7) | 0 | 6.7 | 1.7 | 8.3 | 0 of 8 | 0 | 51 (50) | 13.7 (2.3) | 18 | 0 (0) | 64 | 65 | 0 | 0.7 | 44.7 (4, 1.7) | 21.7 (14.7) | 34 | 27.7 | 0 (0) | 0 | 0 (0) | 0 | 64 (33.3) | 435.3 (435.3) | 42.3 / 0 |
+| Gardener | 6 | 33 (32.7) | 0 | 6.3 | 3.7 | 7.3 | 0 of 8 | 0 | 25.7 (23.7) | 18 (0.3) | 24 | 0.3 (0.3) | 64 | 65 | 0 | 0 | 66.7 (3, 0) | 17.7 (9) | 20.7 | 29.3 | 0.7 (3.3) | 28.7 | 8 (0) | 0.7 | 63.3 (33) | 563 (563) | 11 / 0 |
+| Gardener, spams night 2 | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 9.3 (3.7) | 0 (0) | 0 / 0 |
+| Gardener, spams night 2 | 2 | 31 (31) | 0 | 6 | 0 | 0.7 | 7 of 7 | 3.3 | - | - | 11.3 | 2.3 (2.3) | 10 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 61.7 (28.3) | 91.3 (91.3) | 0 / 0 |
+| Gardener, spams night 2 | 3 | 40.7 (40.3) | 0 | 8.7 | 2 | 21 | 1.7 of 7.3 | 0.3 | 31 (30.3) | 4 (0) | 21.7 | 1.7 (1.7) | 64 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 60.7 (26.3) | 192.7 (192.7) | 26.3 / 0 |
+| Gardener, spams night 2 | 4 | 42.3 (41.7) | 0 | 8.7 | 3.7 | 20.3 | 0.7 of 8 | 0 | 40.3 (36) | 20.7 (3.3) | 28.7 | 1.3 (1.3) | 64 | 65 | 0.3 | 0.7 | 20.3 (7.3, 3.3) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 62.3 (30) | 319.3 (319.3) | 24 / 0 |
+| Gardener, spams night 2 | 5 | 26 (26) | 0 | 8.7 | 0 | 17.7 | 1.3 of 8 | 0 | 41.7 (37.7) | 11.7 (1) | 14.7 | 0.7 (0.7) | 64 | 65 | 0 | 0 | 36 (3.3, 1.3) | 27.3 (10) | 62.3 | 48.3 | 0 (0) | 0 | 0 (0) | 0 | 63 (33.7) | 439.7 (439.7) | 30.7 / 0 |
+| Gardener, spams night 2 | 6 | 46.7 (45.3) | 0 | 6.7 | 2.3 | 26.3 | 1.3 of 8 | 2 | 26 (16.3) | 32.3 (1.3) | 19.3 | 0.3 (0.3) | 64 | 65 | 0 | 0 | 33.7 (5, 2.7) | 25.3 (6.7) | 48.7 | 40.7 | 2 (9.7) | 33.7 | 36.3 (0) | 2.3 | 63.3 (33.3) | 557 (557) | 6.3 / 0 |
+| Newcomer | 1 | 20 (20) | 0 | 7 | 0 | 25 | 7 of 7 | 7.7 | - | - | 0 | 2 (2) | 1 | 11 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 6.3 (4) | 0 (0) | 0 / 0 |
+| Newcomer | 2 | 29 (29) | 0 | 6 | 0 | 28 | 7 of 7 | 12 | - | - | 0 | 1 (2) | 4.3 | 48 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 47 (38) | 3.3 (3.3) | 0 / 0 |
+| Newcomer | 3 | 46 (46) | 0 | 9 | 0 | 45 | 7 of 7 | 15.3 | 29 (6) | 8 (1.3) | 7 | 0 (1) | 42.3 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 62.7 (39.7) | 105.7 (105.7) | 8 / 0 |
+| Newcomer | 4 | 51 (50.7) | 0 | 9 | 1.7 | 40.3 | 4.3 of 7.3 | 2 | 46 (36) | 20 (3.3) | 29 | 0 (0) | 64 | 65 | 0 | 0 | 22.7 (14.3, 5) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 61.7 (34) | 258.7 (258.7) | 27 / 0 |
+| Newcomer | 5 | 39 (38.3) | 0 | 9 | 1.3 | 29.7 | 0.7 of 7.3 | 0 | 50.7 (46.7) | 15.7 (2.3) | 22.7 | 0 (0) | 64 | 65 | 0 | 0 | 11 (6.3, 2) | 0 (5) | 9.3 | 0.3 | 0 (0) | 0 | 0 (0) | 0 | 64 (35) | 381.3 (381.3) | 38.3 / 0 |
+| Newcomer | 6 | 28.7 (27.7) | 0 | 7.7 | 4 | 11.3 | 1 of 8 | 3 | 38.3 (30.3) | 27.3 (1.7) | 16.3 | 0 (0) | 64 | 65 | 0 | 0 | 4 (1.7, 0) | 0 (4.3) | 4 | 0 | 0 (0) | 21 | 14.3 (0) | 2.3 | 63.7 (34) | 514.7 (514.7) | 10 / 0 |
+| Sleeper | 1 | 0 (0) | 0 | 0 | 7 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 2 | 0 (0) | 0 | 0 | 6 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 3 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 4 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 5 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (15) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 6 | 0 (0) | 0 | 0 | 8 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (6) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+
+## What the singles say (night six unless named; the summary below is built from the tables above)
+**Read the night-six numbers with care:** three seeds, and a small change early sends every later night down another path. F only
+touches nights one and two, yet the Gardener's night-six homecomings moved from 9.3 to 3.7. Only differences that are large and
+show for every thrower count below.
+- **A (echo melt)** melts about 20 echoes a dawn from night three (of about 25 that fall) for every thrower: nearly all of them are
+  the echoes that waited as dusk parcels at the cap. The pile at the sixth dawn is 80 smaller for the Spammer (398 against 478) and
+  63 for the Gardener. The plain itself does not change (64 Things, 29 bodies): an echo that rested took soil and is kept.
+- **B (40 bodies, ground not counted)** lets the plain hold more: 72 to 77 Things at the sixth dawn, 35 to 38 of them bodies (29
+  today). The Gardener gets home more (13.7 against 9.3) and is sat on less (1.3 times in six nights against 5.6), but the pile is
+  the same (451 against 478) and the plain shows more Things than it does today.
+- **C (dawn pack)** packs 10 to 25 untouched permanent fixtures a dawn (mostly The Previous Version and Trees). The plain at dawn is
+  36 to 57 Things instead of 64, 22 bodies; at dusk the parcels refill it, but the night that follows has room: homecomings on
+  night six about double for all three throwers (Gardener 16.7 against 9.3, the spamming Gardener 19.7 against 8.3, the Newcomer
+  21.7 against 13). The pile is about 90 smaller. The packed tokens wait for ever (no screen places them again).
+- **D (visitor extra)** is the only switch that makes the night harder for the bots: over six nights the Gardener is sat on 14.7
+  times against 5.6 and empties 44 visitors against 47.7, though every visitor still carries more. It floods the pile: 835 parcels
+  at the sixth dawn for the Spammer, 668 for the Gardener (the extra Things are laid at the cap, and the extra throws fall again
+  as echoes the next night).
+- **E (sack ready, 2 s)** changes almost nothing for these bots: they throw about once every 7 s on average, so a 2 s sack wait
+  rarely binds (night one is identical for every bot; the Spammer throws 25 on night six against 36). It would bite only a player
+  who hammers the sack, as night seven's Spammer does (250 throws).
+- **F (no Heavy early)** is not pressure: night one takes the Gardener 21 throws instead of 17 (a potato's lay no longer lays two
+  when thrown back) but 21.7 Things come home instead of 17 (nothing is born slow), and every bot still empties all seven Ushers.
+- **None of the six stops the pile growing** by 70 to 100 Things a night for anyone who throws, because the plain is full at every
+  dusk from night three. One seed of the Spammer (`/tmp` probe, `week()`'s new `each` hook): its pile at the sixth dawn is 414,
+  of which 144 were laid by visitors at the cap, 104 are echoes, 102 its own throws, 60 born (Trees, Nests). **206 of the 414 are
+  plain potatoes**: they would roll home to the sack at dawn if they had ever rested, but the plain was full, so they wait for ever
+  (the Gardener: 49 of 367). Not built, and the cheapest lever I saw: **a plain potato waiting as a parcel rolls home at dawn too.**
+
+### Summary of every run (from the tables above; homecomings and plain at the sixth dawn)
+| Run | Spammer n2: plain (bodies), parcels | Spammer n6: plain (bodies), parcels | Gardener n2: plain (bodies), parcels | Gardener n6: plain (bodies), parcels | homecomings n6: Gardener / spams n2 / Newcomer | Gardener, nights 1 to 6: emptied, sat on a tool | melted / packed n6 (Spammer, Gardener) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline (all off) | 61.7 (29), 67.3 | 64 (29.3), 477.7 | 63.3 (37.3), 38.7 | 63 (29), 417.7 | 9.3 / 8.3 / 13 | 47.7, 5.6 | 0 / 0; 0 / 0 |
+| A echo melt | 61.7 (29), 67.3 | 64 (29.3), 397.7 | 63.3 (37.3), 38.7 | 63 (29), 354.7 | 10 / 9.3 / 12.3 | 47.7, 5.6 | 11 / 0; 6 / 0 |
+| B body cap 40 | 65.3 (33.7), 54.3 | 76.7 (38.3), 451 | 56.3 (34.3), 43.3 | 71.7 (34.7), 405.7 | 13.7 / 11.3 / 9.3 | 48, 1.3 | 0 / 0; 0 / 0 |
+| C dawn pack | 34.3 (18), 52 | 48.3 (22), 386 | 44.3 (35.7), 14 | 53.3 (21.7), 380.3 | 16.7 / 19.7 / 21.7 | 48, 1 | 0 / 9.3; 0 / 10 |
+| D visitor extra | 61.3 (27.3), 76 | 63.3 (27.7), 834.7 | 63.3 (35.7), 49 | 63.3 (33), 667.7 | 7.3 / 23 / 12.7 | 44, 14.7 | 0 / 0; 0 / 0 |
+| E sack ready | 57.3 (22), 66.3 | 64 (26), 488.7 | 63.3 (37.3), 38.7 | 63.3 (30), 415.3 | 4 / 3.3 / 11 | 48, 6.6 | 0 / 0; 0 / 0 |
+| F no Heavy early | 63 (33), 75.7 | 63.3 (25), 442.7 | 64 (42.3), 29 | 63.3 (29), 451 | 3.7 / 9 / 7 | 48, 1.6 | 0 / 0; 0 / 0 |
+| Pair A+C | 34.3 (18), 52 | 49.3 (22.3), 323.3 | 44.3 (35.7), 14 | 53.3 (21.7), 317.7 | 16.7 / 19.7 / 20.7 | 48, 1 | 5.7 / 8; 5.3 / 10 |
+| Pair A+D | 61.3 (27.3), 76 | 63.3 (27.7), 706.3 | 63.3 (35.7), 49 | 63.3 (33), 563 | 7.3 / 26.3 / 11.3 | 44, 14.7 | 17.3 / 0; 11 / 0 |
+
+## Proof (the three levers, 4 Dec 2026). No pictures, node only.
+Every switch off, night seven's head (`f6c449c23`, exported untouched to `/tmp`) against this branch's final rules code, run once each:
+- `node test/sim.mjs`: **152 passed, 0 failed** before; **152 passed, 0 failed** after (output identical line for line, timings aside).
+- `node test/score.mjs`: **24 passed** before; **24 passed** after (identical).
+- `node test/fuzz.mjs 4` (four seeds by seven nights; seed 3 plays nights six and seven): before **4 seeds, 0 failed; 4195 Things made,
+  532 lays, 158 homecomings, 96 sittings**; after the same four numbers and the same events line (echo 1580, parcel 3841, ...). 30
+  seeds was not run: 4 seeds took 9 minutes a side on a loaded box.
+- `test/invariants.mjs` is not a suite on its own; it runs inside the three above, extended to know the sky and the packed tokens
+  (absent with every switch off, so it checks exactly what it did).
+- `NIGHTS=6 node tools/week.mjs 3`, every switch off: night seven's code and this branch give the **same 25 columns on all 30 rows**.
+  So the baseline here differs from the night-six table above (the Spammer's night six was 31 throws there, 36.3 now) because of
+  night seven's own changes, not the switches. Every table in this part is beside this baseline, not the old one.
+- Each switch on: `node test/levers.mjs` **10 passed, 0 failed** (one test a switch, each beside the same scene with it off, plus one
+  for the switches' defaults): A melts the one untouched late echo and keeps the ones that took soil, were thrown at, or hit an
+  Usher; B rests the 40th body over 40 Previous Versions (79 active) and parcels the 41st and a thrown potato; C packs an untouched
+  Tree and Previous Version and keeps a Tree that was thrown at, and a packed Tree drops no Egg the next night; D gives an Usher 3,
+  then 5 on night three, the Twins 3 each on night two, the Landlord 12; E holds the sack 60 ticks and the shelf 24; F gives a
+  potato's lay no trait on nights one and two, Heavy on night three.
+- A smoke run with all six on (the raw Spammer and Gardener, seed 1, four nights, the invariants every 50 ticks) ran clean, but
+  with B's first version (the 64 and 40 bodies); B's final version is proved by its test and its table, not by that smoke run.
+
+### An extra run beyond the brief: A+C+D (run because A+D showed A alone cannot carry D; it decides the pressure answer)
+### A+C+D (`ECHO_MELT=true DAWN_PACK=true VISITOR_EXTRA=1`)
+Run note: gave up waiting: load 5.86 at 15:43:29; running anyway; done rc=0 in 168 s at 15:46:17.
+| Bot | night | throws (counted) | refused | emptied | sat on a tool | homecomings | shelf at dawn | guests at dawn | echoes fell (parcels) | lays by echoes (emptied) | throws that became parcels | rolled home (sack) | active at dusk | most active | presses | pours | Water (Trouser, home) | gusts by breath (Weathers) | Wind contacts | Spud/Tumbler hits | winds (aged) | aged by Creditors | eaten (inside out) | into a well | plain at dawn (bodies) | parcels at dawn (for dusk) | melted / packed |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spammer | 1 | 21 (21) | 0 | 7 | 0 | 8 | 7 of 7 | 5.3 | - | - | 0 | 18.7 (18.7) | 0 | 46.3 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 13.7 (6) | 0 (0) | 0 / 14 |
+| Spammer | 2 | 31 (31) | 0 | 6 | 0 | 0.7 | 7 of 7 | 2.7 | - | - | 8.3 | 3.7 (3.7) | 11.3 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 36 (20.7) | 61.3 (61.3) | 0 / 23.3 |
+| Spammer | 3 | 44 (44) | 0 | 9 | 0 | 1 | 7 of 7 | 0 | 31 (25.7) | 4 (0) | 31 | 12.3 (12.3) | 51.7 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 34.7 (12.3) | 159.7 (159.7) | 24.7 / 17 |
+| Spammer | 4 | 57 (57) | 0 | 9 | 0 | 0 | 7 of 7 | 0 | 44 (43) | 11.7 (0.3) | 45.3 | 6.7 (6.7) | 64 | 65 | 0 | 0 | 4.3 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 45.3 (17.7) | 291 (291) | 33.7 / 12 |
+| Spammer | 5 | 63.3 (63.3) | 0 | 9 | 0 | 0 | 7 of 7 | 0 | 57 (55.7) | 6 (0) | 55.3 | 9 (9) | 64 | 65 | 0 | 0 | 3 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 46 (16.7) | 422 (422) | 50.3 / 9 |
+| Spammer | 6 | 71.7 (71.7) | 0 | 8 | 0 | 0 | 7 of 7 | 0 | 63.3 (58.7) | 38.3 (0.7) | 53.7 | 10.3 (10.3) | 64 | 65 | 0 | 0 | 1.3 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 10 | 10.7 (0) | 2.3 | 48.7 (19.3) | 588 (587.7) | 22.7 / 4.7 |
+| Gardener | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 5.3 (0.7) | 0 (0) | 0 / 4 |
+| Gardener | 2 | 30.3 (30.3) | 0 | 6 | 0 | 25 | 7 of 7 | 6.3 | - | - | 0 | 0.3 (1.3) | 4.3 | 62.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 43 (30) | 17.7 (17.7) | 0 / 19 |
+| Gardener | 3 | 38.7 (37.7) | 0 | 8.3 | 1.7 | 20.3 | 1.7 of 7 | 0 | 30.3 (21) | 6.7 (2) | 23 | 1 (1) | 37 | 65 | 53.7 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 48.3 (26.3) | 150.7 (150.7) | 19 / 14 |
+| Gardener | 4 | 50.7 (50.7) | 0 | 8.3 | 1.3 | 38.7 | 2.3 of 7.3 | 2.3 | 37.7 (31.3) | 11.3 (1.3) | 29 | 0 (0) | 64 | 65 | 19.3 | 0.7 | 17 (10.3, 2.3) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 57.7 (29) | 257.3 (257.3) | 26.7 / 7 |
+| Gardener | 5 | 47.3 (47) | 0 | 9 | 2 | 32 | 2.3 of 7.3 | 2.3 | 50.7 (41.7) | 20 (2.7) | 26.7 | 0.3 (0.3) | 64 | 65 | 6.3 | 0 | 9 (3.3, 2) | 14 (7) | 35 | 18 | 0 (0) | 0 | 0 (0) | 0 | 58.7 (27.7) | 381.7 (381.7) | 31.3 / 3.7 |
+| Gardener | 6 | 50.3 (49.7) | 0 | 6.7 | 2.3 | 29.7 | 3 of 7.3 | 4 | 47 (33.7) | 32.3 (1) | 21.7 | 0.3 (0.3) | 64 | 65 | 4.3 | 0 | 5 (3, 1) | 14 (6.3) | 41 | 19 | 4.3 (17) | 25.3 | 28.7 (0) | 0.7 | 60.3 (26.7) | 499.3 (499.3) | 16.3 / 0.7 |
+| Gardener, spams night 2 | 1 | 17 (17) | 0 | 7 | 0 | 17 | 7 of 7 | 13.7 | - | - | 0 | 7 (7) | 0 | 18.7 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 5.3 (0.7) | 0 (0) | 0 / 4 |
+| Gardener, spams night 2 | 2 | 31 (31) | 0 | 6 | 0 | 0.7 | 7 of 7 | 0.7 | - | - | 10 | 5.3 (5.3) | 4.3 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 36.7 (25) | 66 (66) | 0 / 22 |
+| Gardener, spams night 2 | 3 | 44 (44) | 0 | 9 | 2 | 20.3 | 0.3 of 7.7 | 0 | 31 (25) | 4 (0) | 27.7 | 3.7 (3.7) | 45.3 | 65 | 42.7 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 52.7 (24.3) | 169.7 (169.7) | 25 / 7.3 |
+| Gardener, spams night 2 | 4 | 51.7 (51.7) | 0 | 9 | 0.3 | 43 | 1.3 of 7.7 | 0 | 44 (35.3) | 14.7 (2.3) | 23.7 | 1 (1) | 64 | 65 | 9.7 | 0 | 12.7 (3.7, 2.3) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 53.3 (22) | 269.3 (269.3) | 31 / 9.3 |
+| Gardener, spams night 2 | 5 | 41.3 (41.3) | 0 | 8.7 | 0.3 | 35 | 5 of 7.7 | 1 | 51.7 (42.3) | 19.7 (1.7) | 15.7 | 2 (2) | 64 | 65 | 3 | 0.3 | 18.3 (6.7, 2.3) | 13 (8.3) | 37.3 | 16.7 | 0 (0) | 0 | 0 (0) | 0 | 56.3 (24) | 378 (378) | 34 / 4.7 |
+| Gardener, spams night 2 | 6 | 50 (48.7) | 0 | 6 | 2 | 17.3 | 0 of 8 | 3.3 | 41.3 (31) | 28.7 (2.3) | 25.7 | 1 (1) | 64 | 65 | 7.3 | 0 | 8.3 (3.7, 0) | 21 (5) | 39.7 | 27.3 | 2.3 (10.3) | 28.7 | 35.7 (0) | 2 | 61.3 (24) | 495 (495) | 15.3 / 0.7 |
+| Newcomer | 1 | 20 (20) | 0 | 7 | 0 | 25 | 7 of 7 | 7.7 | - | - | 0 | 2 (2) | 1 | 11 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 6 (3.7) | 0 (0) | 0 / 0.3 |
+| Newcomer | 2 | 28.7 (28.7) | 0 | 6 | 0 | 28 | 7 of 7 | 19.7 | - | - | 0 | 1 (2) | 4.3 | 48.3 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 32 (26.7) | 4.3 (4.3) | 0 / 14.7 |
+| Newcomer | 3 | 46.3 (46.3) | 0 | 9 | 0 | 45.3 | 7 of 7 | 7 | 28.7 (9.3) | 6.7 (0.3) | 10 | 0.3 (1.3) | 30 | 65 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 32.3 (22.7) | 125.7 (125.7) | 11.7 / 29.7 |
+| Newcomer | 4 | 55 (55) | 0 | 9 | 0 | 54 | 7 of 7 | 9 | 46.3 (19.3) | 11.7 (1.3) | 12.3 | 0 (0.3) | 64 | 65 | 0 | 0 | 63.3 (33, 10) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 48 (29.7) | 236.7 (236.7) | 18 / 17.7 |
+| Newcomer | 5 | 56 (56) | 0 | 9 | 0 | 55.3 | 7 of 7 | 6.3 | 55 (43.7) | 13.7 (1.7) | 25.7 | 0 (0) | 64 | 65 | 0 | 0 | 33 (16.7, 2.7) | 0 (0.3) | 1.3 | 0 | 0 (0) | 0 | 0 (0) | 0 | 41.3 (20) | 371.7 (371.7) | 39.3 / 22.7 |
+| Newcomer | 6 | 69.3 (69.3) | 0 | 8 | 0 | 68.3 | 7 of 7 | 7.7 | 56 (38.3) | 36.3 (2.7) | 22.3 | 0 (0) | 64 | 65 | 0 | 0 | 27.3 (12.7, 0.7) | 0 (0.3) | 1.7 | 0 | 0 (0) | 23 | 16.7 (0) | 4.7 | 44.7 (19.7) | 486.3 (486.3) | 20.7 / 18.3 |
+| Sleeper | 1 | 0 (0) | 0 | 0 | 7 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 2 | 0 (0) | 0 | 0 | 6 | 0 | 0 of 7 | 0 | - | - | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 3 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 4 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (0) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 5 | 0 (0) | 0 | 0 | 9 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (15) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+| Sleeper | 6 | 0 (0) | 0 | 0 | 8 | 0 | 0 of 7 | 0 | 0 (0) | 0 (0) | 0 | 0 (0) | 0 | 0 | 0 | 0 | 0 (0, 0) | 0 (6) | 0 | 0 | 0 (0) | 0 | 0 (0) | 0 | 0 (0) | 0 (0) | 0 / 0 |
+
+### The summary again with A+C+D
+| Run | Spammer n2: plain (bodies), parcels | Spammer n6: plain (bodies), parcels | Gardener n2: plain (bodies), parcels | Gardener n6: plain (bodies), parcels | homecomings n6: Gardener / spams n2 / Newcomer | Gardener, nights 1 to 6: emptied, sat on a tool | melted / packed n6 (Spammer, Gardener) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline (all off) | 61.7 (29), 67.3 | 64 (29.3), 477.7 | 63.3 (37.3), 38.7 | 63 (29), 417.7 | 9.3 / 8.3 / 13 | 47.7, 5.6 | 0 / 0; 0 / 0 |
+| Pair A+C | 34.3 (18), 52 | 49.3 (22.3), 323.3 | 44.3 (35.7), 14 | 53.3 (21.7), 317.7 | 16.7 / 19.7 / 20.7 | 48, 1 | 5.7 / 8; 5.3 / 10 |
+| Pair A+D | 61.3 (27.3), 76 | 63.3 (27.7), 706.3 | 63.3 (35.7), 49 | 63.3 (33), 563 | 7.3 / 26.3 / 11.3 | 44, 14.7 | 17.3 / 0; 11 / 0 |
+| A+C+D | 36 (20.7), 61.3 | 48.7 (19.3), 588 | 43 (30), 17.7 | 60.3 (26.7), 499.3 | 29.7 / 17.3 / 68.3 | 45.3, 7.3 | 22.7 / 4.7; 16.3 / 0.7 |
+
+## The recommendation
+**For the full plain: A+C (echo melt and dawn pack) together.** At the sixth dawn the Spammer's plain holds 49 Things, 22 of them
+bodies (64 and 29 with everything off), and 323 parcels wait instead of 478; the Gardener's 53 (22) and 318 instead of 63 (29) and
+418. Things come home about twice as often on night six: the Gardener 16.7 against 9.3, the Gardener who spammed night two 19.7
+against 8.3, the Newcomer 20.7 against 13. C does the plain and the homecomings, A takes the echoes nobody caught out of the pile;
+together they add (A alone: 398 parcels, C alone: 386). B I would not turn on: it keeps the bodies under 40 but shows more Things
+than today (69 to 77 at dawn) and leaves the pile as it is (451).
+- Night two, to a player: you wake to a tidier plain; the Trees and old ground nobody touched yesterday are packed away (a fast
+  thrower's plain at the second dawn: 34 Things instead of 62), so there is room to see and to throw. Nothing melts yet.
+- Night six, to a player: the plain still fills by dusk, but what you make reaches home about twice as often, and each dawn the
+  echoes nobody caught fade back into the sky; the pile of waiting parcels still grows, by 60 to 75 a night instead of about 100.
+
+**For pressure: D (a visitor carries one more Thing each night), only on top of A+C.** It is the only one of the three that makes the
+night harder for the bots: with A+C+D the Gardener throws 50 times on night six instead of 22, is sat on 7.3 times in six nights
+against 5.6 and empties 45 visitors against 48, and because the plain has room the extra Things walk home: 29.7 homecomings on night
+six against 9.3 (the Newcomer 68 against 13). Without A+C, D is the wrong lever: alone it nearly doubles the pile (835) and fewer
+Things get home (Gardener 7.3); A+D still leaves 706. E (sack ready, 2 s) changes nothing at the pace these bots throw (it would
+only slow a player who hammers the sack, as night seven's Spammer does). F (no Heavy early) is not pressure: it makes night one a
+little longer (21 throws against 17) and kinder (21.7 home against 17).
+- Night two, to a player: an Usher carries four instead of three; a careful player throws about nine more times (30 against 21)
+  and still empties all six visitors; the plain at dawn is 43 Things.
+- Night six, to a player: visitors come in fat (an Usher carries eight); you throw twice as often and are sat on as often as today
+  (2.3 times that night), but three times as many Things walk home, and the waiting pile is larger than today (a fast thrower: 588 against 478).
+
+**What none of them does, and the next lever to try (not built):** the pile still grows every night for anyone who throws, because the
+plain is full at every dusk from night three. Half of the Spammer's pile is plain potatoes that never rested (206 of 414, one seed),
+so under the 2 Dec ruling they would have rolled home. **A plain potato waiting as a parcel rolls home to the sack at dawn too**: one
+line in `night.js` (`rollsHome` for a dusk parcel), and by these numbers about half of a fast thrower's pile.

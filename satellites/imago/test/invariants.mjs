@@ -12,6 +12,18 @@ export function invariants(S) {
     inSack.add(id);
   }
   for (const id of S.thingIds) if (S.things[id].owner.k === 'sack' && !inSack.has(id)) throw new Error('#' + id + ' owned by the sack but not in it');
+  // the three levers (3 Dec), only when switched on: a melted echo is in the sky (S.melted, owner {k:"sky"}), a packed fixture is a
+  // token (S.packed, owner {k:"packed"}); each there once, off the plain, then left out of the checks below as the sack is
+  for (const [list, k] of [[S.melted, 'sky'], [S.packed, 'packed']]) {
+    if (!list) continue;
+    for (const id of list) {
+      const t = S.things[id];
+      if (!t || t.owner.k !== k || t.mode !== 'wait' || t.cell !== -1 || t.fix) throw new Error('#' + id + ' in ' + k + ' is not owned by it at tick ' + S.tick);
+      if (inSack.has(id)) throw new Error('#' + id + ' twice (' + k + ')');
+      inSack.add(id);
+    }
+  }
+  for (const id of S.thingIds) { const k = S.things[id].owner.k; if ((k === 'sky' || k === 'packed') && !inSack.has(id)) throw new Error('#' + id + ' owned by ' + k + ' but not listed'); }
   baseInvariants(inSack.size ? Object.assign({}, S, { thingIds: S.thingIds.filter((id) => !inSack.has(id)), stats: Object.assign({}, S.stats, { born: S.stats.born - inSack.size }) }) : S);
 }
 function baseInvariants(S) {

@@ -10,6 +10,7 @@ import { arriveHome } from './home.js';
 import { pickup } from './containers.js';
 import { smellStep, blooms } from './water.js';
 import { TROUSER_NUM, TROUSER_DEN } from './rules.js';
+import { landlordWalk, turnRoom } from './landlord.js';
 
 const INF = 9999;
 const blocked = (S, cell) => { const id = S.occ[cell]; return id !== 0 && !!S.things[id].fix && S.things[id].fix.blocks; };
@@ -157,6 +158,13 @@ export function moveStep(S) {
   for (const vid of S.visitorIds) {
     const v = S.visitors[vid];
     if (v.state !== 'walk') continue;
+    if (v.kind === 'landlord') { // night seven: straight down the middle at its fixed speed; nothing slows, holds or turns it
+      if (!landlordWalk(S, v)) continue;
+      v.state = 'sit'; S.tools.table.sat.push(v.id); S.stats.sat++;
+      ev(S, { t: 'sit', visitor: v.id, tool: 'table' });
+      turnRoom(S, v); // the room turns at once
+      return;
+    }
     if (S.tick < (v.lookUntil || 0)) continue; // stopped to look at a Shadow Twin
     if (S.tick < (v.heldUntil || 0)) continue; // held by The Apology (M6a)
     let sp = v.speed;
@@ -235,7 +243,7 @@ function arches(S, t) {
 function signposts(S, t) {
   for (const vid of S.visitorIds) {
     const v = S.visitors[vid];
-    if (v.state !== 'husk' || v.kind === 'twins' || v.kind === 'tide' || v.kind === 'creditor' || v.kind === 'appetite' || t.turned.indexOf(vid) >= 0) continue; // a twin's husk is an arch, not a signpost
+    if (v.state !== 'husk' || v.kind === 'twins' || v.kind === 'tide' || v.kind === 'creditor' || v.kind === 'appetite' || v.kind === 'landlord' || t.turned.indexOf(vid) >= 0) continue; // a twin's husk is an arch, not a signpost
     if (Math.max(Math.abs(v.x - t.x), Math.abs(v.z - t.z)) > HALF) continue;
     t.turned.push(vid);
     t.turnUntil = S.tick + TURN;

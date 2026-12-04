@@ -73,6 +73,15 @@ export function linesForVisitor(S, v) {
     const inside = v.stack.map((id) => SHOWN[S.things[id].fam] || S.things[id].fam);
     return ['The Tide', v.state === 'sit' ? 'Sitting in the glass: no rain until you throw at the roof.' : 'A puddle with a face. It wants the glass. Everything it covers gets wet and changes.', inside.length ? 'Carrying ' + inside.length + ': ' + inside.join(', ') : 'Carrying nothing'];
   }
+  if (v.kind === 'landlord') { // night seven
+    if (v.state === 'husk') return ['The Landlord, emptied', 'A door. When the night is over, the week is over: you go out through it.'];
+    const inside = v.stack.map((id) => SHOWN[S.things[id].fam] || S.things[id].fam);
+    const felt = (v.struck || []).map((f) => f.replace(/^The /, 'the '));
+    if (v.state === 'sit') return ['The Landlord', 'It sat at the table. The room turned.', inside.length ? 'Carrying ' + inside.length + ': ' + inside.join(', ') : 'Carrying nothing'];
+    return ['The Landlord', 'As wide as the plain. It wants the table. A throw anywhere in its row hits it.',
+      'In each row it feels each kind of Thing only once.', felt.length ? 'Felt in this row: ' + felt.join(', ') + '.' : 'Nothing felt in this row yet.',
+      inside.length ? 'Carrying ' + inside.length + ': ' + inside.join(', ') : 'Carrying nothing'];
+  }
   if (v.kind === 'creditor') { // night six
     if (v.state === 'husk') return ['The Creditor, emptied', 'A sundial: things resting on its square get older twice as fast.'];
     const inside = v.stack.map((id) => SHOWN[S.things[id].fam] || S.things[id].fam);

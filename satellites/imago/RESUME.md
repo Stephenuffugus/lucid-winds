@@ -1,3 +1,19 @@
+# The three levers (the rules builder, 4 Dec 2026, 13:23 to 15:50 UTC). Branch `imago-levers-dec03` (from night seven's head), never pushed.
+- **Built (all OFF in `src/sim/rules.js`, so every save, fuzz line and test plays as before):** A `ECHO_MELT` (an echo nothing picked
+  up melts into the sky at dawn, `S.melted`, event `melt`), B `BODY_CAP` (the cap counts bodies only, 40 instead of 64, ground not
+  counted; the rest wait as dusk parcels in `S.parcels`), C `DAWN_PACK` (untouched permanent fixtures packed into tokens at dawn,
+  `S.packed`, event `pack`; no screen to place them again), D `VISITOR_EXTRA` (night n: n - 1 more Things a visitor), E `SACK_READY`
+  (60 ticks between sack throws), F `NO_HEAVY_EARLY` (nights 1 and 2: a potato's lay is not Heavy). Rules in `src/sim/levers.js`
+  (A, C) and `world.js capFull` (B, every cap test goes through it).
+- **Turn on:** `setSwitches(switchesFrom('A,C'))`; the bots: `IMAGO_SWITCH=A,C NIGHTS=6 node tools/week.mjs 3` (`BOTS=` to pick bots).
+- **Proved:** every switch off, sim 152 / score 24 / fuzz 4 seeds (4195 Things, 532 lays) identical to night seven's head, and the
+  week baseline identical on 25 columns x 30 rows; `node test/levers.mjs` 10 passed (each switch on beside the same scene off).
+- **Recommendation (NOTES "The recommendation"):** A+C for the full plain (sixth dawn: Spammer 49 Things and 323 parcels against 64
+  and 478; homecomings about double). D for pressure, only on top of A+C (A+C+D: twice the throws, three times the homecomings; D
+  alone nearly doubles the pile). Not B, E or F. Next lever, not built: a plain potato waiting as a parcel rolls home at dawn
+  (half of a fast thrower's pile).
+- **Not done:** no screen for packed tokens; the fuzz with any switch on; seven nights with switches on (night seven not played).
+
 # Sound, the two reds settled (4 Dec 2026, 01:28 to about 02:20 UTC; branch `imago-sound56-dec03`, never pushed)
 - **Night five, a fourth lift: the game was wrong.** The score capped Wind's lifts per tick, the design says per gust; a Thing
   walking onto a gust's line late made a fourth. Now `mem.gustLifts` counts each live gust (and three a tick stays). `score.mjs` case.
@@ -9,6 +25,17 @@
   0 failed (load 4.65); the same with `ONLY_N6=1` 12 passed, 0 failed (load 1.86). IMAGO has no cache name (no service worker,
   no versioned file names, no rule in RESUME): none bumped. The dev line still says 3 Dec (play.mjs checks it word for word).
 
+# Night seven (the night-seven builder, 3 Dec 2026, from 21:18 UTC). Branch `imago-n7`, never pushed.
+- **Built:** The Landlord (`src/sim/landlord.js`): its whole row is its body; straight down the middle in a fixed time (nothing slows
+  or stops it); in each row it feels each form once (a repeat bounces, "seen it"; a step nearer and it forgets); twelve Things, a door.
+  At the house it sits on the table (`S.tools.table`) and the room turns at once: the night ends, intruders dormant, the draft
+  dropped; `{k:"again"}` plays night seven again from the board as it stood. `weekEnd(S)`: the week's card (door / turned) with
+  **A new week** and **Night 7 again**. `nights/n7.js` (the Landlord + one of every visitor), SCHEMA 8, coach line, flat pictures, panel words.
+- **Not built:** the whole lost night (a scene as a Thing, Appendix C, the three-squatter countdown), Week 2, the 3D Landlord.
+  **The chimney: not built** (whole or not at all; its gesture and plan are decided in NOTES "The chimney: not built").
+- **Proved:** `node test/sim.mjs` 152 (143 before); score 24; play.mjs `ONLY_N7=1` 12 passed at 412x915 and 390x844; the earlier suite at
+  390x844 84 passed, 0 failed (cut by the 4 min cap in its last section); fuzz 16 seeds by seven nights 0 failed after a harness fix (seeds 17 to 30 not run; see NOTES "Proof (night seven)"). Stills in `lw-drafts/imago/n7/`.
+- **Read first:** NOTES "Night seven" (decisions 1 to 8, "For the 3D window (night seven)", the bots' table).
 # Night six in 3D (the night-six 3D builder, 3 Dec 2026, 20:57 to about 22:45 UTC). Branch `imago-n6-3d`, never pushed.
 - **Drawn:** The Creditor (mover 10, bake kind 11: seen from behind, a coat, a bowler, a long-case clock on its back with a pendulum and a
   weight per Thing carried; its reach ages the ground with an hour ring) and The Appetite (mover 11, bake kind 12: a mouth on legs, teeth,

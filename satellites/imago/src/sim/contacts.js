@@ -1,7 +1,7 @@
 // Becomings (rules.js rows), Soil episodes, natural ageing, fixture timers and producers.
 import { COLS, colOf, rowOf, cellOf, cellAt } from './fixed.js';
 import { BECOME, LEAVES, AGE, SOIL, SOIL_EGG, SOIL_ROOTING, PHASE, FAMS, RARE, MAX_THINGS } from './rules.js';
-import { addTrait, ev, newThing, activeCount } from './world.js';
+import { addTrait, ev, newThing, capFull } from './world.js';
 import { findCell, restAt, placeOrParcel, arrive, duskParcel } from './place.js';
 import { draw } from './rng.js';
 import { coat, ashore } from './water.js';
@@ -194,7 +194,7 @@ export function fixtureStep(S) {
     if (!p || p.made >= p.max || S.tick < p.nextAt) continue;
     if (S.brood[t.root] <= 0) { p.made++; t.produced = p.made; p.nextAt = S.tick + p.every; ev(S, { t: 'brood', id: t.id }); }
     else {
-      const full = activeCount(S) >= MAX_THINGS;
+      const full = capFull(S);
       const cell = full ? -1 : findCell(S, f.cells[0]);
       if (cell < 0 && !full) continue; // no room: try again next tick
       const child = newThing(S, p.fam, { root: t.root, parents: [t.id] });
