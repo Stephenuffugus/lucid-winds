@@ -275,10 +275,15 @@ func _process(dt: float) -> void:
 ## time to be built (the arch is long enough at a sprint).
 var gap_cap := true
 var squeeze := 0.0
+var pace_held := 0               # physics frames a sprint was held to a trot because the section ahead was not ready
 func _funnel_pace() -> void:
 	var fa := data.funnel_at(dog.global_position)
 	var in_gap: bool = int(fa[0]) >= 0 and data.funnels[int(fa[0])].kind == "gap"
 	var under := false
+	# a slow device: while the section ahead is not ready, no sprint in any funnel (counted: pace_held)
+	if int(fa[0]) >= 0 and stream.ready_frame < 0 and dog.sprint_input:
+		dog.sprint_input = false
+		pace_held += 1
 	if in_gap and gap_cap:
 		dog.sprint_input = false
 		under = absf(dog.global_position.z - data.line_z()) > float(data.funnels[int(fa[0])].half) - 0.2
@@ -399,6 +404,9 @@ func _perf() -> Array:
 func _run(dt: float) -> void:
 	if run_path.is_empty():
 		run_path = data.run_path(2.0)
+		if args.has("route"):
+			# step 4: a route inside one section (route=north|south), samples every `step` metres
+			run_path = data.section_path(0 if args["route"] == "north" else 1, float(args.get("step", "2")))
 		dog.set_physics_process(false)
 		hold = true
 		run_k = int(args.get("k0", "0"))
@@ -442,7 +450,7 @@ func _run(dt: float) -> void:
 		run_peak["us"] = 0
 
 func _run_done() -> void:
-	var out := {"mode": run_mode, "n": data.n, "seed": data.seed, "path_m": (run_path.size() - 1) * 2.0,
+	var out := {"mode": run_mode, "n": data.n, "seed": data.seed, "path_m": (run_path.size() - 1) * float(args.get("step", "2")), "step": float(args.get("step", "2")),
 		"samples": run_log.size(), "stream": stream.stats(), "table_bytes": data.table_bytes(),
 		"base_ms": tw.base_ms, "not_whole_frames": run_peak.get("not_whole_frames", 0),
 		"objects": Performance.get_monitor(Performance.OBJECT_COUNT), "nodes": Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
@@ -597,6 +605,32 @@ func view(nm: String) -> Dictionary:
 				"gate": [tw.gate_at + Vector3(-3.0, 0, 12.0), 0.25],
 				"join": [data.run_path(2.0)[3] + Vector3(4, 0, 4), -PI * 0.75],
 			}
+			# the funnels and the closed line (evening): the player's camera at each mouth, inside, the look back
+			if data.sectioned:
+				var z := data.line_z()
+				var hw := TownData.LINE_HALF
+				var fa: PackedVector3Array = data.funnels[0].pts
+				var fg: PackedVector3Array = data.funnels[1].pts
+				var ea := -PI * 0.5 if fa[3].x > fa[0].x else PI * 0.5
+				places["arch_a"] = [Vector3(fa[0].x, 0, z - hw - 14.0), PI]
+				places["arch_in"] = [Vector3(fa[0].x + signf(fa[3].x - fa[0].x) * 1.5, 0, z), ea]
+				places["arch_mid"] = [Vector3((fa[0].x + fa[3].x) * 0.5, 0, z), ea]
+				places["arch_b"] = [Vector3(fa[3].x, 0, z + 1.2), PI]
+				places["arch_back"] = [Vector3(fa[3].x, 0, z + hw + 12.0), 0.0]
+				places["gap_a"] = [Vector3(fg[0].x - 7.0, 0, z - hw - 1.1), -PI * 0.62]
+				places["gap_in"] = [Vector3(fg[0].x + 0.6, 0, z + 1.9), -PI * 0.5]
+				places["gap_b"] = [Vector3(fg[3].x, 0, z + 1.9), PI]
+				places["gap_back"] = [Vector3(fg[3].x + 6.5, 0, z + hw + 1.0), PI * 0.62]
+				places["line_a"] = [Vector3(data.road_x(1, data.cut - 1), 0, z - hw - 22.0), PI]
+				places["line_b"] = [Vector3(data.road_x(data.n - 1, data.cut), 0, z + hw + 20.0), 0.0]
+				places["line_w"] = [Vector3(data.west_edge() + 4.0, 0, z - hw - 1.3), -PI * 0.5]
+				places["line_e"] = [Vector3(data.east_edge() - 5.0, 0, z + hw + 1.3), PI * 0.5]
+				var ln := Vector2i(-1, -1)
+				for i in data.n:
+					if data.kind(i, data.cut - 1) == "lanes":
+						ln = Vector2i(i, data.cut - 1)
+				if ln.x >= 0:
+					places["roof_line"] = [data.centre(ln.x, ln.y) + Vector3(-6.0, TownKinds.ROOF_TOP + 0.05, 5.5), PI]
 			# the quay of the second-to-last harbour block, facing the lighthouse
 			var lp: Vector3 = data.centre(n - 2, n - 1) + Vector3(-2.0, 0, 13.0)
 			var ld: Vector3 = tw.lighthouse_at - lp

@@ -43,6 +43,11 @@ var step_max := {}               # the longest single step (one piece, or a fini
 ## way, let go (one block a step). A dog that turns round makes the section
 ## behind the section ahead again: it is rebuilt the same way.
 const LETGO := 0.6               # of the funnel's length, toward the section ahead
+## In a funnel the frame's build budget is smaller than in the open (3 ms): a frame
+## runs slices until this is spent, so its build is at most this plus one slice, and
+## no crossing frame is longer than an ordinary frame. The section ahead is still
+## ready within about 5 m of the mouth at a sprint (natively).
+var fun_budget_us := 1200
 var here := -1                   # the section the dog stands in, -1 in a funnel
 var fun := -1                    # the funnel the dog is in
 var fun_s := 0.0                 # metres along it from the north mouth
@@ -186,7 +191,7 @@ func update(p: Vector3) -> int:
 				slice_us.append(dus)
 				slice_cpu.append((cpu_ns() - c0) / 1000)
 				slice_tag.append("drop " + str(db.kind))
-			if Time.get_ticks_usec() - t0 >= budget_us:
+			if Time.get_ticks_usec() - t0 >= (fun_budget_us if fun >= 0 else budget_us):
 				break
 			continue
 		var jb: Dictionary = jobs[0]
@@ -216,7 +221,7 @@ func update(p: Vector3) -> int:
 			step_max[tag] = step_us
 		if step_us > 30000 and slow.size() < 24:
 			slow.append([tag, jb.b.kind if jb.has("b") else "", jb.k, step_us / 1000])
-		if Time.get_ticks_usec() - t0 >= budget_us:
+		if Time.get_ticks_usec() - t0 >= (fun_budget_us if fun >= 0 else budget_us):
 			break
 	work_us = Time.get_ticks_usec() - t0
 	frame_us.append(work_us)

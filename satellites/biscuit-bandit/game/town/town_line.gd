@@ -26,10 +26,10 @@ const C_RING := Color(0.68, 0.45, 0.32)
 const C_INFILL := Color(0.43, 0.26, 0.21)
 const C_PIER := Color(0.52, 0.31, 0.25)
 const C_COPING := Color(0.62, 0.6, 0.56)
-const C_TILE := Color(0.86, 0.83, 0.72)
-const C_TILE_BAND := Color(0.2, 0.46, 0.36)
-const C_PASS_FLOOR := Color(0.34, 0.33, 0.32)
-const C_PASS_CEIL := Color(0.2, 0.19, 0.2)
+const C_TILE := Color(0.5, 0.48, 0.42)          # in the shade under the deck (nothing casts a shadow there)
+const C_TILE_BAND := Color(0.12, 0.3, 0.24)
+const C_PASS_FLOOR := Color(0.19, 0.19, 0.2)
+const C_PASS_CEIL := Color(0.1, 0.09, 0.1)
 const C_LAMP := Color(1.0, 0.93, 0.66)
 const C_BOARD := [Color(0.5, 0.38, 0.26), Color(0.44, 0.33, 0.22), Color(0.56, 0.43, 0.3)]
 const C_EARTH := Color(0.36, 0.27, 0.18)
@@ -152,12 +152,17 @@ func _solid(xa: float, xb: float, solid := true) -> void:
 		vb(Vector3(nx - x, H, TownData.LINE_HALF * 2.0), Vector3((x + nx) * 0.5, H * 0.5, z), C_VIA, solid)
 		x = nx
 
-## Is x inside a funnel's stretch of the line (no arch bay is drawn there)?
-func _in_funnel(xa: float, xb: float) -> Dictionary:
+## Does a funnel open on this face between xa and xb (no arch bay is drawn there)?
+## The arch: only its opening on this face; the gap: the boards along its whole stretch.
+func _in_funnel(xa: float, xb: float, s := 0.0) -> Dictionary:
 	for f in data.funnels:
 		var pts: PackedVector3Array = f.pts
 		var lo := minf(pts[0].x, pts[3].x) - 2.4
 		var hi := maxf(pts[0].x, pts[3].x) + 2.4
+		if f.kind == "arch" and s != 0.0:
+			var xo: float = pts[0].x if s < 0 else pts[3].x
+			lo = xo - 2.3
+			hi = xo + 2.3
 		if xb > lo and xa < hi:
 			return f
 	return {}
@@ -168,7 +173,7 @@ func _bay(xa: float, xb: float, s: float, rng: RandomNumberGenerator) -> void:
 	var cx := (xa + xb) * 0.5
 	var r := (xb - xa - 1.0) * 0.5          # the arch's radius
 	var spring := 2.6                       # where the arch springs
-	var f := _in_funnel(xa, xb)
+	var f := _in_funnel(xa, xb, s)
 	var roll := rng.randf()
 	if not f.is_empty():
 		# a funnel's own body draws its openings; a pier is drawn only clear of them
@@ -228,7 +233,7 @@ func _funnel_body(f: Dictionary, lo: float, hi: float) -> void:
 	var hw := TownData.LINE_HALF
 	var h: float = f.half                    # the passage's half width
 	var arch: bool = f.kind == "arch"
-	var ow := 3.0 if arch else 1.0           # opening width
+	var ow := 3.0 if arch else 1.2           # opening width
 	var oh := 3.4 if arch else 0.75          # opening height
 	var ceil := 3.4 if arch else 3.0         # inside
 	var xn := pts[0].x
@@ -241,11 +246,13 @@ func _funnel_body(f: Dictionary, lo: float, hi: float) -> void:
 		vb(Vector3(xo - ow * 0.5 - lo, H, d), Vector3((lo + xo - ow * 0.5) * 0.5, H * 0.5, zc), C_VIA)
 		vb(Vector3(hi - (xo + ow * 0.5), H, d), Vector3((xo + ow * 0.5 + hi) * 0.5, H * 0.5, zc), C_VIA)
 		vb(Vector3(ow, H - oh, d), Vector3(xo, oh + (H - oh) * 0.5, zc), C_VIA)
+		# the wall's inside face, in shade
+		vb(Vector3(hi - lo - 0.6, ceil, 0.03), Vector3((lo + hi) * 0.5, ceil * 0.5, z + side * (h - 0.012)), C_VIA.darkened(0.55), false)
 	# the ceiling (the deck's underside) and the floor
 	vb(Vector3(hi - lo, H - ceil, h * 2.0), Vector3((lo + hi) * 0.5, ceil + (H - ceil) * 0.5, z), C_PASS_CEIL)
 	# the ends of the passage inside
 	for ex in [lo, hi]:
-		vb(Vector3(0.3, ceil, h * 2.0), Vector3(ex + (0.15 if ex == lo else -0.15), ceil * 0.5, z), C_VIA)
+		vb(Vector3(0.3, ceil, h * 2.0), Vector3(ex + (0.15 if ex == lo else -0.15), ceil * 0.5, z), C_VIA.darkened(0.55))
 	vb(Vector3(hi - lo, 0.03, h * 2.0), Vector3((lo + hi) * 0.5, 0.02, z), C_PASS_FLOOR if arch else C_EARTH.darkened(0.2), false)
 	if arch:
 		_passage(f, lo, hi, h, ceil)
@@ -302,7 +309,7 @@ func _lockup(f: Dictionary, lo: float, hi: float, h: float, ceil: float) -> void
 			var bx := lo + 0.5 + (k + 0.5) * w / nb
 			var bh := 3.6
 			var by := bh * 0.5
-			if absf(bx - xo) < 0.55:
+			if absf(bx - xo) < 0.65:
 				bh = 3.6 - 0.78
 				by = 0.78 + bh * 0.5
 			vb(Vector3(w / nb - 0.04, bh, 0.05), Vector3(bx, by, zf + side * 0.04), C_BOARD[k % 3], false)
@@ -315,7 +322,7 @@ func _lockup(f: Dictionary, lo: float, hi: float, h: float, ceil: float) -> void
 			half_disc(ax, 3.2, ar, zf + side * 0.02, C_BOARD[1].darkened(0.15), 8)
 		vb(Vector3(0.9, H - 0.4, 0.25), Vector3((lo + hi) * 0.5, 3.6 + (H - 4.0) * 0.5, zf + side * 0.14), C_PIER, false)
 		# the dark of the gap, the worn earth and paw marks outside it, a tuft of grass
-		vb(Vector3(1.0, 0.74, 0.02), Vector3(xo, 0.4, zf + side * 0.02), Color(0.08, 0.07, 0.06), false)
+		vb(Vector3(1.2, 0.74, 0.02), Vector3(xo, 0.4, zf + side * 0.02), Color(0.08, 0.07, 0.06), false)
 		vb(Vector3(1.4, 0.02, 1.6), Vector3(xo, 0.045, zf + side * 0.8), C_EARTH, false)
 		for k in 4:
 			vb(Vector3(0.12, 0.02, 0.16), Vector3(xo - 0.25 + (k % 2) * 0.5, 0.06, zf + side * (0.5 + k * 0.4)), C_EARTH.darkened(0.4), false)

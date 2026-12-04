@@ -62,12 +62,12 @@ func crossing(f: int) -> PackedVector3Array:
 		var xr := data.road_x(mini(data.n / 2 + 2, data.n), data.cut - 1)
 		var xr2 := data.road_x(mini(data.n / 2 + 2, data.n), data.cut)
 		out_p.append(Vector3(xr, 0, z - hw - 14.0))
-		out_p.append(Vector3(xr, 0, z - hw - 1.1))
-		out_p.append(Vector3(xn, 0, z - hw - 1.1))
+		out_p.append(Vector3(xr, 0, z - hw - 2.0))
+		out_p.append(Vector3(xn, 0, z - hw - 2.0))
 		out_p.append(Vector3(xn, 0, z + 1.9))
 		out_p.append(Vector3(xs, 0, z + 1.9))
-		out_p.append(Vector3(xs, 0, z + hw + 0.9))
-		out_p.append(Vector3(xr2, 0, z + hw + 0.9))
+		out_p.append(Vector3(xs, 0, z + hw + 2.0))
+		out_p.append(Vector3(xr2, 0, z + hw + 2.0))
 		out_p.append(Vector3(xr2, 0, z + hw + 14.0))
 	return out_p
 
@@ -91,11 +91,16 @@ func _start_leg() -> void:
 	var p := nm.split("_")
 	var f := 0 if nm.contains("arch") else 1
 	var pts := plain() if p[0] == "plain" else crossing(f)
+	if p[0] == "plainshort":
+		# on the page: a plain run as long as a crossing (the headless page is slow)
+		var zr := data.road_z(data.cut - 1)
+		var x0 := data.road_x(1, data.cut - 1) + 4.0
+		pts = PackedVector3Array([Vector3(x0, 0, zr), Vector3(x0 + 72.0, 0, zr)])
 	_set_path(pts)
 	trip = 0
 	turn_done = false
 	_tag(nm + ":out")
-	cur = {"leg": nm, "pace": p[1] if p.size() > 1 and p[0] != "turn" else "sprint", "frames_us": [], "slices_us": [], "crossings": [], "frames_cpu": [],
+	cur = {"leg": nm, "pace": p[1] if p.size() > 1 and p[0] != "turn" else "sprint", "frames_us": [], "slices_us": [], "crossings": [], "frames_cpu": [], "fun_us": [], "fun_cpu": [],
 		"two_outside": 0, "not_whole_out": 0, "max_alive": 0}
 	_place_at(0.0, 1.0)
 
@@ -161,6 +166,9 @@ func _process(_dt: float) -> void:
 		return
 	(cur.frames_us as Array).append(fr)
 	(cur.frames_cpu as Array).append(fcpu)
+	if in_fun_prev:
+		(cur.fun_us as Array).append(fr)
+		(cur.fun_cpu as Array).append(fcpu)
 	var dog: Dog = host.dog
 	var p := dog.global_position
 	var s := _s_of(p)
@@ -247,11 +255,13 @@ func _end_leg() -> void:
 	var sc: Array = stream.slice_cpu.duplicate()
 	var r := {"leg": cur.leg, "frames": fu.size(), "worst_ms": _ms(_mx(fu)), "p99_ms": _ms(_pc(fu, 0.99)), "median_ms": _ms(_pc(fu, 0.5)),
 		"cpu_worst_ms": _ms(_mx(fc)), "cpu_p99_ms": _ms(_pc(fc, 0.99)), "cpu_median_ms": _ms(_pc(fc, 0.5)),
+		"in_funnel_frames": (cur.fun_us as Array).size(), "in_funnel_worst_ms": _ms(_mx(cur.fun_us)), "in_funnel_p99_ms": _ms(_pc(cur.fun_us, 0.99)),
+		"in_funnel_cpu_worst_ms": _ms(_mx(cur.fun_cpu)), "in_funnel_cpu_p99_ms": _ms(_pc(cur.fun_cpu, 0.99)),
 		"slices": sl.size(), "slice_max_ms": _ms(_mx(sl)), "slice_p99_ms": _ms(_pc(sl, 0.99)), "slices_over_4ms": sl.filter(func(v): return v > 4000).size(),
 		"cpu_slice_max_ms": _ms(_mx(sc)), "cpu_slice_p99_ms": _ms(_pc(sc, 0.99)), "cpu_slices_over_4ms": sc.filter(func(v): return v > 4000).size(),
 		"cpu_big_slices": _big(sc, stream.slice_tag),
 		"two_sections_outside_funnel_frames": cur.two_outside, "frames_out_of_funnel_in_unbuilt_block": cur.not_whole_out,
-		"max_sections_alive": cur.max_alive, "crossings": cur.crossings}
+		"max_sections_alive": cur.max_alive, "crossings": cur.crossings, "pace_held_frames": host.pace_held}
 	if cur.has("stuck_at"):
 		r["stuck_at"] = cur.stuck_at
 	# the worst five frames and the slices over 4 ms, for the notes

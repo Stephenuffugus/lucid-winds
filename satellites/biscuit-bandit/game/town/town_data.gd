@@ -228,3 +228,42 @@ func funnel_point(id: int, s: float) -> Vector3:
 			return pts[k - 1].lerp(pts[k], clampf((s - acc) / L, 0.0, 1.0))
 		acc += L
 	return pts[pts.size() - 1]
+
+## A measuring route that stays inside one section: a serpentine along its
+## east-west roads and the pavement at the viaduct's foot, joined at the ends.
+func section_path(sec: int, step := 2.0) -> PackedVector3Array:
+	var lz := line_z()
+	var lines := []                # [z, row whose north-south roads give the ends]
+	if sec == 0:
+		for j in cut:
+			lines.append([road_z(j), j])
+		lines.append([lz - LINE_HALF - 1.2, cut - 1])
+	else:
+		lines.append([lz + LINE_HALF + 1.2, cut])
+		for j in range(cut + 1, n + 1):
+			lines.append([road_z(j), mini(j, n - 1)])
+	var way: Array[Vector3] = []
+	for k in lines.size():
+		var zz: float = lines[k][0]
+		var r: int = lines[k][1]
+		var xa := road_x(0, r)
+		var xb := road_x(n, r)
+		if k % 2 == 1:
+			var t := xa
+			xa = xb
+			xb = t
+		way.append(Vector3(xa, 0, zz))
+		way.append(Vector3(xb, 0, zz))
+	var out := PackedVector3Array()
+	out.append(way[0])
+	var carry := 0.0
+	for k in range(1, way.size()):
+		var a: Vector3 = way[k - 1]
+		var b: Vector3 = way[k]
+		var L := a.distance_to(b)
+		var t := step - carry
+		while t <= L:
+			out.append(a.lerp(b, t / L))
+			t += step
+		carry = L - (t - step)
+	return out
