@@ -24,6 +24,7 @@ var shake_t := 0.0
 var kick_cd := {}
 var dug_press := 0
 var on_stamp := Callable()       # the town counts stamps per part of town
+var broom_range := 1e9           # at two prints, shopkeepers this near come out with the broom (the town: only near ones)
 
 # ---------------------------------------------------------------- reactions
 func add_reactor(r: StreetReactor) -> void:
@@ -124,7 +125,8 @@ func _wanted(dt: float) -> void:
 	# two prints: the shopkeeper comes out with the broom
 	if heat.tier() >= 2:
 		for pe in people:
-			if pe.role == "shopkeeper" and pe.state != "follow" and not pe.busy() and pe.state != "react":
+			if pe.role == "shopkeeper" and pe.state != "follow" and not pe.busy() and pe.state != "react" \
+					and pe.global_position.distance_to(dog.global_position) < broom_range:
 				pe.say("Shoo", 1.4)
 				pe.start_follow()
 

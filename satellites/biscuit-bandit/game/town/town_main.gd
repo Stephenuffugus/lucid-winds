@@ -34,6 +34,10 @@ var view_name := ""
 var hold := false
 var blob: MeshInstance3D
 var env: Environment
+const PEOPLE_MAX := 6            # people built at once (the nearest of the dog's 3 by 3)
+const PEOPLE_FAR := 40.0         # a person further than this is not drawn
+var folk := {}                   # spec id -> StreetPerson
+var folk_t := 0
 var drive := Vector3.ZERO        # headless tests steer here (world direction), as a stick would
 var drive_run := false
 
@@ -86,6 +90,7 @@ func _ready() -> void:
 	stream.setup(data, self)
 	if args.has("budget"):
 		stream.budget_us = int(args["budget"])
+	broom_range = 22.0
 	run_mode = args.get("run", "")
 	if run_mode == "1":
 		run_mode = "measure"
@@ -195,6 +200,9 @@ func _physics_process(dt: float) -> void:
 			dog.sprint_input = drive_run
 	cam.portrait = get_viewport().get_visible_rect().size.y > get_viewport().get_visible_rect().size.x
 	mischief_tick(dt)
+	folk_t += 1
+	if folk_t % 30 == 1 or run_mode == "measure":
+		_people()
 	_blob()
 
 func _process(dt: float) -> void:
@@ -218,6 +226,64 @@ func _process(dt: float) -> void:
 	var c: Camera3D = get_viewport().get_camera_3d()
 	if c:
 		dome.global_position = c.global_position
+
+# ---------------------------------------------------------------- people, a few, kind ones
+## Every WHOLE block offers its people (TownMischief.people, from its seed): a
+## shopkeeper at each greengrocer, someone hanging washing, a postman on his
+## round, a child with the ball, a stallholder, a walker on the quay. The six
+## nearest the dog are built; one further away is let go (unless busy with the dog).
+func _people() -> void:
+	var want := []
+	var dp := dog.global_position
+	for b in stream.blocks:
+		if not b.whole_ok:
+			continue
+		for sp in TownMischief.people(b.kind, b.i, b.j, b.at, b.seed):
+			want.append([Vector2(sp.at.x - dp.x, sp.at.z - dp.z).length(), sp])
+	want.sort_custom(func(a, c): return a[0] < c[0])
+	var keep := {}
+	for k in mini(PEOPLE_MAX, want.size()):
+		keep[want[k][1].id] = want[k][1]
+	for id in folk.keys():
+		var pe: StreetPerson = folk[id]
+		if keep.has(id):
+			continue
+		if pe.state == "follow" or pe.busy():
+			keep[id] = null                # it finishes with the dog first
+			continue
+		_let_go(id)
+	for id in keep:
+		if folk.has(id) or keep[id] == null:
+			continue
+		if folk.size() >= PEOPLE_MAX:
+			break
+		_make_person(keep[id])
+
+func _make_person(sp: Dictionary) -> void:
+	var route := []
+	for k in (sp.route as Array).size():
+		var nm := "%s_%d" % [sp.id, k]
+		tw.nav_named[nm] = sp.route[k]
+		route.append([nm, 1.2 if k % 2 == 0 else 0.0])
+	var pe := StreetPerson.new()
+	pe.name = sp.id
+	pe.street = self
+	pe.world = world
+	pe.dog = dog
+	pe.far_end = PEOPLE_FAR
+	pe.config(sp.role, sp.cols, route, sp.at, sp.yaw)
+	add_child(pe)
+	people.append(pe)
+	folk[sp.id] = pe
+
+func _let_go(id: String) -> void:
+	var pe: StreetPerson = folk[id]
+	for c in pe.letters:
+		if is_instance_valid(c) and c.state != "carried":
+			remove_carry(c)
+	people.erase(pe)
+	folk.erase(id)
+	pe.queue_free()
 
 # ---------------------------------------------------------------- the measuring runs
 func _place(p: Vector3, nxt: Vector3) -> void:

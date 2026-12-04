@@ -58,6 +58,7 @@ var arm_r: Node3D
 var hips: Array[Node3D] = []
 var knees: Array[Node3D] = []
 var broom: Node3D
+var far_end := 0.0               # the town: beyond this a person is not drawn at all
 var bubble: Label3D
 
 func config(r: String, cols: Array, rt: Array, pos: Vector3, y: float) -> void:
@@ -77,7 +78,7 @@ func _ready() -> void:
 	if role == "feeder":
 		state = "sit"
 		rest_state = "sit"
-	elif role == "shopkeeper":
+	elif role == "shopkeeper" or role == "washer" or role == "child":
 		state = "stand"
 		rest_state = "stand"
 	rotation.y = yaw
@@ -124,6 +125,8 @@ func _build() -> void:
 			arm_l = arm
 		else:
 			arm_r = arm
+	if role == "child":
+		model.scale = Vector3.ONE * 0.66
 	if role == "shopkeeper":
 		broom = Node3D.new()
 		broom.position = Vector3(0, -0.6, 0)
@@ -140,6 +143,8 @@ func _build() -> void:
 	# beyond FAR_LOD the person is one mesh (1 draw call instead of 7)
 	var far := StreetGeo.baked(func(g: StreetGeo): _far_body(g))
 	far.visibility_range_begin = FAR_LOD
+	if far_end > 0.0:
+		far.visibility_range_end = far_end
 	model.add_child(far)
 	bubble = Label3D.new()
 	bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -166,6 +171,14 @@ func _extras(g: StreetGeo) -> void:
 		"feeder":
 			g.sphere(0.13, Vector3(0, 1.72, 0), Color(0.75, 0.3, 0.35), Vector3(1.05, 0.55, 1.05), 10, 4)
 			g.box(Vector3(0.3, 0.08, 0.26), Vector3(0, 1.42, 0), Color(0.85, 0.75, 0.3))
+		"washer":
+			# an apron and a peg bag
+			g.box(Vector3(0.36, 0.55, 0.03), Vector3(0, 1.0, -0.15), Color(0.95, 0.85, 0.88))
+			g.box(Vector3(0.18, 0.16, 0.08), Vector3(0.0, 1.0, -0.18), Color(0.35, 0.55, 0.85))
+		"child":
+			# a cap with a peak
+			g.sphere(0.13, Vector3(0, 1.71, 0.01), Color(0.95, 0.3, 0.25), Vector3(1.05, 0.55, 1.05), 10, 4)
+			g.box(Vector3(0.18, 0.025, 0.14), Vector3(0, 1.69, -0.15), Color(0.95, 0.3, 0.25))
 		"walker":
 			g.box(Vector3(0.3, 0.38, 0.14), Vector3(0, 1.2, 0.18), Color(0.85, 0.55, 0.2))
 
@@ -219,6 +232,8 @@ func busy() -> bool:
 func react(mood: String, at: Vector3, first: bool) -> void:
 	if busy():
 		return
+	if role == "child":
+		mood = "laugh"               # a child laughs at whatever the dog does
 	react_at = at
 	if state != "follow":
 		if state == "routine" or state == "sit" or state == "stand":
@@ -245,7 +260,7 @@ func react(mood: String, at: Vector3, first: bool) -> void:
 			street.sfx.play("laugh")
 
 func start_follow() -> void:
-	if busy() or state == "follow":
+	if busy() or state == "follow" or role == "child":
 		return
 	if state == "routine" or state == "sit" or state == "stand":
 		rest_state = state

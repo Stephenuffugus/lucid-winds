@@ -19,7 +19,9 @@ var base_ms := 0.0
 const C_LAND := Color(0.42, 0.5, 0.34)
 const C_ROAD2 := Color(0.2, 0.21, 0.24)
 const C_PLATE := Color(0.66, 0.63, 0.58)
-const C_SEA := Color(0.18, 0.38, 0.5)
+const C_SEA := Color(0.1, 0.42, 0.7)
+const C_FOAM := Color(0.86, 0.93, 0.96)
+const SEA_Y := -0.55             # the water's top: high enough that the river shows from the road
 const C_STONE := Color(0.8, 0.75, 0.64)
 const C_COPPER := Color(0.36, 0.6, 0.52)
 const C_ORANGE := Color(0.95, 0.5, 0.15)
@@ -46,8 +48,15 @@ func _base(g: TownGeo) -> void:
 	g.box(Vector3(E + 2 + 700, 1.0, Q + 700), Vector3((E + 2 - 700) * 0.5, -0.55, (Q - 700) * 0.5), C_LAND, false, Basis(), "ground")
 	g.collide(Vector3(E - W + 40, 1.0, Q - N + 40), Transform3D(Basis(), Vector3((W + E) * 0.5, -0.5, (N + Q) * 0.5)))
 	g.box(Vector3(700, 1.0, Q + 700), Vector3(E + 16 + 350, -0.5, (Q - 700) * 0.5), C_LAND.darkened(0.05), false, Basis(), "ground")
-	g.box(Vector3(1600, 0.2, 800), Vector3(0, -1.3, Q + 400), C_SEA, false, Basis(), "ground")
-	g.box(Vector3(14, 0.2, Q + 700), Vector3(E + 9, -1.4, (Q - 700) * 0.5), C_SEA.lightened(0.08), false, Basis(), "ground")
+	g.box(Vector3(1600, 0.2, 800), Vector3(0, SEA_Y - 0.1, Q + 400), C_SEA, false, Basis(), "ground")
+	g.box(Vector3(14, 0.2, Q + 700), Vector3(E + 9, SEA_Y - 0.12, (Q - 700) * 0.5), C_SEA.lightened(0.06), false, Basis(), "ground")
+	# a pale line where the water meets the stone: the quay, both river banks, both sides of the harbour wall
+	g.box(Vector3(E + 2 + 700, 0.02, 1.2), Vector3((E + 2 - 700) * 0.5, SEA_Y + 0.01, Q + 1.6), C_FOAM, false, Basis(), "ground")
+	for bx in [E + 3.6, E + 14.4]:
+		g.box(Vector3(1.2, 0.02, Q + 700), Vector3(bx, SEA_Y + 0.005, (Q - 700) * 0.5), C_FOAM, false, Basis(), "ground")
+	for sx in [-1.0, 1.0]:
+		g.box(Vector3(1.0, 0.02, 44.0), Vector3(E - 12.0 + sx * 3.5, SEA_Y + 0.01, Q + 22.0), C_FOAM, false, Basis(), "ground")
+	_end_stops(g, E, n)
 	# the quay wall and the river banks: stone faces you can see
 	g.box(Vector3(E + 2 - (-700), 1.8, 1.0), Vector3((E + 2 - 700) * 0.5, -0.9, Q + 0.5), C_QUAY_WALL, false, Basis(), "ground")
 	g.box(Vector3(1.0, 1.8, Q + 700), Vector3(E + 2.5, -0.9, (Q - 700) * 0.5), C_QUAY_WALL, false, Basis(), "ground")
@@ -68,6 +77,20 @@ func _base(g: TownGeo) -> void:
 	_hills(g, W, E, N, Q)
 
 const C_QUAY_WALL := Color(0.55, 0.52, 0.47)
+
+## A tall gable on the far bank of the river at the end of every east-west
+## street, so no street runs straight out into an empty sky.
+func _end_stops(g: TownGeo, E: float, n: int) -> void:
+	for j in n + 1:
+		var z := data.road_z(j)
+		var c: Color = TownKinds.HOME_WALLS[(j * 2 + data.seed) % TownKinds.HOME_WALLS.size()].darkened(0.08)
+		var h := 13.0 + float((j * 7 + data.seed) % 3) * 2.0
+		var x := E + 26.0
+		g.box(Vector3(9.0, h, 11.0), Vector3(x, h * 0.5 - 0.5, z), c, false)
+		g.roof(11.0, 9.0, 4.0, Vector3(x, h - 0.5, z), TownKinds.HOME_ROOFS[j % 3], Basis(Vector3.UP, PI * 0.5), 0.3)
+		for wy in [3.5, 7.0, 10.5]:
+			for wz in [-2.5, 0.0, 2.5]:
+				g.box(Vector3(0.1, 1.4, 1.0), Vector3(x - 4.52, wy, z + wz), TownKinds.C_GLASS, false)
 
 func _edges(g: TownGeo, W: float, E: float, N: float, Q: float) -> void:
 	var n := data.n
@@ -123,10 +146,12 @@ func _edges(g: TownGeo, W: float, E: float, N: float, Q: float) -> void:
 	# the harbour wall into the sea, the lighthouse at its end
 	lighthouse_at = Vector3(E - 12.0, 0, Q + 46.0)
 	g.box(Vector3(6, 1.8, 44), Vector3(E - 12.0, -0.9, Q + 22.0), C_QUAY_WALL, false)
-	for k in 6:
-		g.cyl(2.0 - k * 0.12, 3.0, lighthouse_at + Vector3(0, 1.5 + k * 3.0, 0), TownKinds.C_WHITE if k % 2 == 0 else Color(0.82, 0.2, 0.2), (2.0 - (k + 1) * 0.12), 12)
-	g.cyl(1.4, 2.0, lighthouse_at + Vector3(0, 19.0, 0), Color(1.0, 0.92, 0.6), -1.0, 10)
-	g.cyl(1.8, 1.6, lighthouse_at + Vector3(0, 20.8, 0), Color(0.82, 0.2, 0.2), 0.2, 10)
+	# the lighthouse: red and white bands, 31 m, seen down the north-south streets and from the roofs
+	for k in 8:
+		g.cyl(2.4 - k * 0.14, 3.4, lighthouse_at + Vector3(0, 1.7 + k * 3.4, 0), TownKinds.C_WHITE if k % 2 == 0 else Color(0.85, 0.18, 0.18), (2.4 - (k + 1) * 0.14), 12)
+	g.cyl(2.2, 0.3, lighthouse_at + Vector3(0, 27.35, 0), TownKinds.C_TAR, -1.0, 12)
+	g.cyl(1.25, 2.2, lighthouse_at + Vector3(0, 28.6, 0), Color(1.0, 0.95, 0.65), -1.0, 10)
+	g.cyl(1.7, 1.8, lighthouse_at + Vector3(0, 30.6, 0), Color(0.85, 0.18, 0.18), 0.2, 10)
 	# trees in the strip outside the town, inside the hedge
 	var rng := RandomNumberGenerator.new()
 	rng.seed = data.seed + 3

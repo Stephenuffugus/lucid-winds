@@ -81,7 +81,7 @@ func stamp(id: String) -> bool:
 
 func _run() -> void:
 	var cases := ["kit", "same_seed", "bin", "crate", "line", "bed", "cat", "pigeons", "stall", "ball", "puddle", "gulls",
-		"stack", "hide", "forget", "one_book"]
+		"stack", "hide", "forget", "one_book", "people_six", "seen_follow_caught", "no_lane", "pat"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
@@ -119,9 +119,9 @@ func case_kit() -> void:
 	ok("kit", all_have and live >= 9 and live <= 60, {"per_kind": per, "mean_per_block": snappedf(total / float(blocks), 0.01), "live_now": live})
 
 func case_same_seed() -> void:
-	var a := TownMischief.plan("homes", 0, 0, Vector3.ZERO, 777)
-	var b := TownMischief.plan("homes", 0, 0, Vector3.ZERO, 777)
-	var c := TownMischief.plan("homes", 0, 0, Vector3.ZERO, 778)
+	var a: Array = TownMischief.plan("homes", 0, 0, Vector3.ZERO, 777)
+	var b: Array = TownMischief.plan("homes", 0, 0, Vector3.ZERO, 777)
+	var c: Array = TownMischief.plan("homes", 0, 0, Vector3.ZERO, 778)
 	var same := a.size() == b.size()
 	var diff := false
 	for k in a.size():
@@ -341,3 +341,111 @@ func case_one_book() -> void:
 	var books: int = s.stamps.size()
 	ok("one_book", stamp("crates") and stamp("bin") and books >= 2 and s.ui.stamp_list.size() == 15 and s.heat.events >= 0,
 		{"stamps": s.stamp_log, "book_size": s.ui.stamp_list.size()})
+
+# ---------------------------------------------------------------- people
+func person(role: String, near: Vector3) -> StreetPerson:
+	var best: StreetPerson = null
+	for pe in s.people:
+		if pe.role == role and (best == null or pe.global_position.distance_to(near) < best.global_position.distance_to(near)):
+			best = pe
+	return best
+
+func case_people_six() -> void:
+	var most := 0
+	var roles := {}
+	for j in s.data.n:
+		for i in s.data.n:
+			await put(s.data.centre(i, j) + Vector3(0, 0, 0.5))
+			await wait(35)
+			most = maxi(most, s.people.size())
+			for pe in s.people:
+				roles[pe.role] = true
+	ok("people_six", most <= 6 and most >= 3 and roles.has("shopkeeper") and roles.has("postman") and roles.has("washer") and roles.has("child"),
+		{"most_at_once": most, "roles": roles.keys()})
+
+## The shopkeeper sees the crate go over, says so and follows; the dog with an
+## orange is reached: "Tut tut", the orange goes back, the prints go out. Kind.
+func case_seen_follow_caught() -> void:
+	var r = await find("shops", "_crate")
+	await wait(35)
+	var keeper := person("shopkeeper", r.at)
+	var out: Vector3 = r.frame.basis * Vector3(-1, 0, 0)
+	var side := Vector3(-out.z, 0, out.x)
+	await put(r.at + side * 1.4, -side)
+	await wait(35)
+	keeper = person("shopkeeper", r.at)
+	await hold(-side, 70)
+	await wait(20)
+	var said: String = keeper.bubble.text if keeper else ""
+	var tier: int = s.heat.tier()
+	var st_after: String = keeper.state if keeper else ""
+	# take an orange and wait where the keeper can reach
+	var it: StreetCarry = null
+	for c in r.carries:
+		if it == null or c.pos().distance_to(s.dog.global_position) < it.pos().distance_to(s.dog.global_position):
+			it = c
+	var had := false
+	if it:
+		var ip: Vector3 = it.pos()
+		await put(ip + Vector3(0.55, 0, 0), Vector3(-1, 0, 0))
+		await wait(3)
+		s._grab()
+		await wait(3)
+		had = s.dog.carrying != null
+	var caught := false
+	for i in 900:
+		await wait(1)
+		if s.heat.caught_count > 0:
+			caught = true
+			break
+	await wait(10)
+	var gave_back: bool = s.dog.carrying == null
+	ok("seen_follow_caught", keeper != null and tier >= 1 and (st_after == "follow" or st_after == "react") and had and caught and gave_back and s.heat.heat == 0.0,
+		{"said": said, "tier": tier, "keeper_state": st_after, "had": had, "caught": caught, "gave_back": gave_back, "keeper": keeper.snapshot() if keeper else {}})
+
+## A follower never walks into a back lane: the dog runs into one, the prints fade.
+func case_no_lane() -> void:
+	var lane := Vector2i(-1, -1)
+	for j in s.data.n:
+		for i in s.data.n:
+			if lane.x < 0 and s.data.kind(i, j) == "lanes":
+				lane = Vector2i(i, j)
+	var c: Vector3 = s.data.centre(lane.x, lane.y)
+	await put(c + Vector3(-31.0, 0, 0.0), Vector3(1, 0, 0))
+	await wait(35)
+	# a follower right behind the dog on the road
+	var pe: StreetPerson = s.people[0] if s.people.size() > 0 else null
+	if pe == null:
+		ok("no_lane", false, {"error": "nobody"})
+		return
+	pe.global_position = c + Vector3(-35.0, 0.05, 0.0)
+	pe.base_pos = pe.global_position
+	s.heat.heat = 30.0
+	s.heat.peak = 30.0
+	pe.start_follow()
+	var went_in := false
+	# the dog runs east into the lane, then waits there
+	for i in 520:
+		s.drive = Vector3(1, 0, 0) if i < 90 else Vector3.ZERO
+		s.drive_run = true
+		await get_tree().physics_frame
+		if s.world.hidden(pe.global_position):
+			went_in = true
+	s.drive = Vector3.ZERO
+	s.drive_run = false
+	var in_lane: bool = s.world.hidden(s.dog.global_position)
+	ok("no_lane", not went_in and in_lane and s.heat.tier() == 0, {"dog_hidden": in_lane, "follower_went_in": went_in,
+		"heat": snappedf(s.heat.heat, 0.1), "follower": pe.state})
+
+func case_pat() -> void:
+	var r = await find("homes", "_line")
+	await wait(35)
+	var w := person("washer", r.at)
+	if w == null:
+		ok("pat", false, {"error": "no washer"})
+		return
+	await put(w.global_position + w.facing() * 1.1, -w.facing())
+	await wait(5)
+	s.dog.sitting = true
+	await wait(90)
+	ok("pat", stamp("pat") and w.counts["pat"] >= 1, {"washer": w.snapshot()})
