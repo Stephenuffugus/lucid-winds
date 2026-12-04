@@ -1374,6 +1374,29 @@ func case_paws_up() -> Dictionary:
 		await frames(2)
 	fl.queue_free()
 	await frames(2)
+	# the room's own kitchen table (furniture is on the camera-skip layer): a bun at its end
+	var tc: Vector3 = g.room.TABLE_CENTER
+	var ts: Vector3 = g.room.TABLE_SIZE
+	var kb := Item.new()
+	var kp := Vector3(tc.x + ts.x * 0.5 - 0.13, ts.y + 0.03, tc.z)
+	kb.setup("bun", Transform3D(Basis(), kp), Transform3D(Basis(), kp))
+	g.add_child(kb)
+	await frames(1)
+	g.dog.items.append(kb)
+	g.watcher.process_mode = Node.PROCESS_MODE_DISABLED
+	await place(Vector3(tc.x + ts.x * 0.5 + 0.45, 0.02, tc.z), PI * 0.5)
+	await frames(20)
+	await press("grab")
+	await frames(100)
+	var kitchen_ok: bool = g.dog.carrying == kb and g.dog.paws_count > 0
+	out["kitchen_table"] = {"carrying": g.dog.carrying.kind if g.dog.carrying else "", "paws_count": g.dog.paws_count}
+	ok = ok and kitchen_ok
+	if g.dog.carrying:
+		g.dog.drop(true)
+	g.dog.items.erase(kb)
+	kb.queue_free()
+	g.watcher.process_mode = Node.PROCESS_MODE_INHERIT
+	await frames(2)
 	out["pass"] = ok
 	return out
 

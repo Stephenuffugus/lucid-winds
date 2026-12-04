@@ -279,7 +279,7 @@ func _step_up(dt: float) -> void:
 ## than h over the paws: {"y": its height} or {}.
 func _top_at(space: PhysicsDirectSpaceState3D, fwd: Vector3, d: float, h: float) -> Dictionary:
 	var from := global_position + fwd * d + Vector3(0, h + 0.1, 0)
-	var q := PhysicsRayQueryParameters3D.create(from, from - Vector3(0, h + 0.1, 0), Mk.L_WORLD, [get_rid()])
+	var q := PhysicsRayQueryParameters3D.create(from, from - Vector3(0, h + 0.1, 0), collision_mask, [get_rid()])
 	var hit := space.intersect_ray(q)
 	if hit.is_empty() or (hit["normal"] as Vector3).y < 0.85:
 		return {}
@@ -769,7 +769,7 @@ func paws_target() -> Dictionary:
 		if forward().dot(dir) < 0.2:
 			continue
 		# the top it lies on
-		var q := PhysicsRayQueryParameters3D.create(gp + Vector3(0, 0.25, 0), gp - Vector3(0, 0.5, 0), Mk.L_WORLD, [get_rid()])
+		var q := PhysicsRayQueryParameters3D.create(gp + Vector3(0, 0.25, 0), gp - Vector3(0, 0.5, 0), collision_mask, [get_rid()])
 		var top := space.intersect_ray(q)
 		if top.is_empty() or (top["normal"] as Vector3).y < 0.85:
 			continue
@@ -778,7 +778,7 @@ func paws_target() -> Dictionary:
 			continue
 		# its edge: straight from her toward it, just under the top
 		var from := Vector3(global_position.x, global_position.y + h - 0.03, global_position.z)
-		var q2 := PhysicsRayQueryParameters3D.create(from, from + dir * (dist + 0.05), Mk.L_WORLD, [get_rid()])
+		var q2 := PhysicsRayQueryParameters3D.create(from, from + dir * (dist + 0.05), collision_mask, [get_rid()])
 		var side := space.intersect_ray(q2)
 		if side.is_empty():
 			continue
@@ -792,7 +792,7 @@ func paws_target() -> Dictionary:
 	return best
 
 func _on_high_top(gp: Vector3) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(gp + Vector3(0, 0.05, 0), gp - Vector3(0, 0.12, 0), Mk.L_WORLD, [get_rid()])
+	var q := PhysicsRayQueryParameters3D.create(gp + Vector3(0, 0.05, 0), gp - Vector3(0, 0.12, 0), collision_mask, [get_rid()])
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	return not hit.is_empty() and (hit["position"] as Vector3).y - global_position.y >= PAWS_MIN
 
