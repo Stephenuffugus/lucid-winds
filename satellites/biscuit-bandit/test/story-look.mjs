@@ -47,6 +47,18 @@ try {
   out.first_frame_ms = Math.round(o.firstFrameMs);
   for (const name of want) {
     if (Date.now() > tEnd - 25000) { console.log('out of time before', name); break; }
+    if (name === 'reload') {
+      // kept across a page load: set friendship (it saves), load the page again, read it back
+      await q(page, 'debug', JSON.stringify({ level: { cat: 3, old_lady: 2 } }));
+      await rafFrames(page, 30);
+      await page.reload({ waitUntil: 'load', timeout: 120000 });
+      await page.waitForFunction('window.bbFirstFrame || window.bbFailed', { timeout: 150000, polling: 500 });
+      await rafFrames(page, 3);
+      const st = await q(page, 'story');
+      out.reload = { friends: st.friends, met: st.met, panel: st.panel };
+      console.log('reload', JSON.stringify(out.reload));
+      continue;
+    }
     const v = VIEWS[name];
     if (name === 'first') {
       await q(page, 'story_reset');

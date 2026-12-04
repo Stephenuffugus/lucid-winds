@@ -86,7 +86,7 @@ func hop(dir: Vector3) -> void:
 
 func _run() -> void:
 	var cases := ["boot", "cat_run", "cat_bark", "cat_sit", "full_turn1", "seen", "shoo", "turn2", "turn3_small",
-		"turn3_big", "turn2_time", "keep", "stuck_cat", "stuck_room", "refill", "kind_acts"]
+		"turn3_big", "turn2_time", "cat_levels", "door_pat", "keep", "stuck_cat", "stuck_room", "refill", "kind_acts"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
@@ -537,3 +537,46 @@ func case_turn2_time() -> void:
 	var a := st()
 	ok("turn2_time", got and not s.corner.in_room(dpos()) and a["lady"]["lines"]["tut"] == 0 and t_out < 21.0,
 		{"got": got, "out_s": snappedf(t_out, 0.1), "window_s": s.lady.fuss_for, "lady": a["lady"]["plan"], "zone": a["zone"]})
+
+## What the cat's level changes: 1 lets a walking dog right up; 2 comes to a bark; 3 comes when near.
+func case_cat_levels() -> void:
+	var res := {}
+	# level 1: walk right up to the wall foot, no sitting: it stays
+	dbg({"level": {"cat": 1}, "dog": [1.5, 0.02, -0.7], "yaw": -PI * 0.5})
+	await steer_to(Vector3(3.7, 0, -0.7), 300, false, 0.15, true)
+	await wait(60)
+	res["l1_walk_up"] = s.cat.mode
+	# level 2: a bark from 9 m brings it down to the dog
+	dbg({"cat_home": true, "level": {"cat": 2}, "dog": [-4.5, 0.02, -0.5], "yaw": -PI * 0.5})
+	await wait(10)
+	dbg({"bark": true})
+	for i in 200:
+		await get_tree().physics_frame
+		if s.cat.mode in ["rub", "follow"]:
+			break
+	res["l2_bark"] = s.cat.mode
+	# level 3: just come near, it comes down at once
+	dbg({"cat_home": true, "level": {"cat": 3}, "dog": [1.0, 0.02, -0.7], "yaw": -PI * 0.5})
+	await wait(5)
+	await steer_to(Vector3(1.6, 0, -0.7), 200, false, 0.15, true)
+	for i in 120:
+		await get_tree().physics_frame
+		if s.cat.mode in ["hop", "rub", "follow"]:
+			break
+	res["l3_near"] = s.cat.mode
+	ok("cat_levels", res["l1_walk_up"] == "wall" and res["l2_bark"] in ["rub", "follow"] and res["l3_near"] in ["hop", "rub", "follow"], res)
+
+## Sitting for a pat by her at her door raises her friendship (once a day); a friend pats on the sill.
+func case_door_pat() -> void:
+	dbg({"lady": "fuss", "dog": [-0.4, 0.02, -3.2], "yaw": 0.6})
+	await wait(5)
+	dbg({"sit": true})
+	await wait(90)
+	var lv1: int = s.level("old_lady")
+	dbg({"sit": false})
+	await wait(5)
+	dbg({"sit": true})
+	await wait(900)
+	var lv2: int = s.level("old_lady")
+	var a := st()
+	ok("door_pat", lv1 == 1 and lv2 == 1 and a["lady"]["counts"]["pat"] >= 2 and a["stamps"].has("pat"), {"lv": [lv1, lv2], "counts": a["lady"]["counts"], "stamps": a["stamps"]})

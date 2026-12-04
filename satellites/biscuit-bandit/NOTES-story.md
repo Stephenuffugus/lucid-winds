@@ -18,6 +18,13 @@ Branch `biscuit-story-dec04`, worktree `/tmp/lw-biscuit-story`, scratch `/tmp/bi
 ## Shared changes
 None. Every file of this lane is in `game/story/`, `test/story-*.mjs` and this file.
 
+## For the WORLD lane (the 20:45 take)
+To put the corner in the phone build: one line in `world_main.gd` PLACES,
+`{"id": "corner", "name": "Her corner", "scene": "res://story/corner.tscn", "painted": true}`.
+The corner re-registers its bridge commands when it re-enters the tree; its save is `user://story.json`.
+Bridge: `story` (state), `story_reset` (clear what is kept), `story_next` (the mission comes round now),
+`debug` (test pages only: `?test=1`), `p` (a tiny pose).
+
 ## The place: the old lady's corner (`game/story/corner_world.gd`, every number a constant there)
 About 20 by 26 m of play inside a closed ring, x east, z south. Her cottage (x -6..2, z -9..-4): ONE
 real room (x -1.75..1.75, z -8.75..-4.25) with her table by the open side window, her chair facing the

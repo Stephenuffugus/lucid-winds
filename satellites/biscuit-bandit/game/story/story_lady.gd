@@ -110,6 +110,7 @@ func _physics_process(dt: float) -> void:
 			super(dt)
 			return
 	t += dt
+	pat_cd = maxf(0.0, pat_cd - dt)
 	bubble_t = maxf(0.0, bubble_t - dt)
 	if bubble_t <= 0.0:
 		bubble.visible = false
