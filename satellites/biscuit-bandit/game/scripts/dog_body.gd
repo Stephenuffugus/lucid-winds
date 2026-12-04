@@ -46,6 +46,7 @@ const C_EAR_DARKER := Color(0.20, 0.11, 0.07) # the dark ear's tip
 const C_MOUTH := Color(0.36, 0.13, 0.14)
 const C_GLINT := Color(1.0, 1.0, 1.0)
 const C_MUZZLE := Color(0.88, 0.73, 0.55)    # the short soft muzzle, a warm cream (paler glared in the game light)
+const TAIL_END := Color(0.86, 0.71, 0.52)      # the tail's end: a warm cream, not white (brief 79)
 const C_SADDLE_D := Color(0.40, 0.24, 0.13)  # the wiry crest along the back
 const C_CREAM := Color(0.97, 0.89, 0.74)     # trousers, the tail's end
 const C_WHITE_TIP := Color(1.0, 0.97, 0.9)   # the tail's tip
@@ -675,6 +676,24 @@ func _build_shapes() -> void:
 		[0.16, 0.386, 0.133, 0.126], [0.215, 0.387, 0.13, 0.12], [0.26, 0.388, 0.11, 0.1],
 		[0.29, 0.389, 0.075, 0.068], [0.304, 0.39, 0.032, 0.03]], 16, C_COAT, NOCOL, C_BELLY,
 		[saddle, cap, [Vector3(0, -0.35, -1).normalized(), 0.15, 0.55, C_WHITE]])
+	# the line of her back (brief 79: it was one bare smooth line): a soft ridge of
+	# fur along the top from the withers to the rump, low and wide, the saddle's own
+	# colour with a little light on its top, fur ridges spiralling along it. One
+	# continuous ridge, so it can never read as a row of spots.
+	var rp := []
+	var rr := []
+	var rc := []
+	var rw := []
+	var rl := []
+	var tops := [[-0.2, 0.497], [-0.13, 0.501], [-0.07, 0.499], [-0.012, 0.491], [0.045, 0.49], [0.1, 0.497], [0.16, 0.503], [0.215, 0.498], [0.26, 0.48]]
+	for i in tops.size():
+		var s := float(i) / float(tops.size() - 1)
+		rp.append(Vector3(0, float(tops[i][1]) - 0.004, float(tops[i][0])))
+		rr.append(lerpf(0.012, 0.027, sin(s * PI)))
+		rc.append(C_SADDLE.lerp(C_COAT, 0.15))
+		rw.append([B["root"], B["root"], 0.0])
+		rl.append(0.34 * sin(s * PI))
+	_loft(rp, rr, rc, rw, 8, rl, 4, 38.0, C_SADDLE.lerp(C_COAT, 0.35), NOCOL, Vector3.UP, Vector2(1.6, 0.72), true)
 	# soft tufts under the belly (lying back along it, a fringe, not a row of
 	# teats) and along the back of the neck
 	for bz in [[-0.085, 0.05], [-0.03, 0.045], [-0.06, 0.0]]:
@@ -879,8 +898,8 @@ func _build_shapes() -> void:
 		var z := 0.285 + s * TL
 		tp.append(Vector3(0, 0.45, z))
 		# slim at the root, fullest two thirds along, closing to a soft round end
-		trd.append(lerpf(0.03, 0.06, _ss(0.0, 0.62, s)) * (1.0 - 0.55 * _ss(0.8, 1.0, s)))
-		tcl.append(C_COAT.lerp(C_CREAM, _ss(0.6, 0.92, s)))
+		trd.append(lerpf(0.03, 0.06, _ss(0.0, 0.62, s)) * (1.0 - 0.78 * _ss(0.74, 1.0, s)))
+		tcl.append(C_COAT.lerp(TAIL_END, _ss(0.68, 0.97, s)))
 		twt.append(_chain_w("tail", 5, 0.3, 0.07, z))
 		tlb.append(lerpf(0.05, 0.2, _ss(0.1, 0.6, s)))
 	_loft(tp, trd, tcl, twt, 12, tlb, 6, 11.0, C_SADDLE, C_TUFT)
@@ -892,14 +911,17 @@ func _build_shapes() -> void:
 		var bi := clampi(int(round((z - 0.3) / 0.07)), 0, 4)
 		var bz := 0.3 + bi * 0.07
 		var r := lerpf(0.03, 0.06, _ss(0.0, 0.62, s))
-		var c0 := C_COAT.lerp(C_CREAM, _ss(0.6, 0.92, s))
-		var c1 := C_COAT.lerp(C_CREAM, _ss(0.6, 0.92, s + 0.12)).lerp(C_TUFT, 0.2)
+		var c0 := C_COAT.lerp(TAIL_END, _ss(0.68, 0.97, s))
+		var c1 := C_COAT.lerp(TAIL_END, _ss(0.68, 0.97, s + 0.12)).lerp(C_TUFT, 0.2)
 		for k in 4:
 			var a := TAU * (k + 0.5 * (ri % 2)) / 4.0 + 0.4
 			var u := Vector3(cos(a), sin(a), 0)
 			_tuft("tail%d" % bi, Vector3(u.x * r * 0.7, u.y * r * 0.7, z - bz), u * (0.45 - ri * 0.1) + Vector3(0, 0, 1), 0.075 + ri * 0.004, 0.03, c0, c1, Vector3(0, -0.1, 0.02), 0.5, 5, u)
 	# the soft end
-	_tuft("tail4", Vector3(0, 0, 0.1), Vector3(0, -0.06, 1), 0.06, 0.03, C_CREAM, C_CREAM.lightened(0.08), Vector3(0, -0.15, 0), 0.75, 6)
+	# (brief 79: from three quarters behind the cream end read as a cotton puff:
+	# now the cream is warmer and only the last quarter, and the end is a soft
+	# point lying in line, not a ball)
+	_tuft("tail4", Vector3(0, 0, 0.1), Vector3(0, -0.04, 1), 0.075, 0.02, TAIL_END, TAIL_END.lightened(0.05), Vector3(0, -0.1, 0), 0.5, 6)
 	_mark("tail")
 
 func _ball(r: float, seg: int, rings: int) -> SphereMesh:
