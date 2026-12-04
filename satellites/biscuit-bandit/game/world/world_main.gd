@@ -6,11 +6,17 @@ extends Node
 ## camera and controls; changing place removes the old one from the tree first, so two places
 ## never share a physics frame.
 
+## "painted": may this place's dog wear the painted body? The garden may not: the sniff lane's
+## poses (nose low, the point, the dig) write onto the block dog's own bones every frame.
 const PLACES := [
-	{"id": "street", "name": "Street", "scene": "res://street/street.tscn"},
-	{"id": "kitchen", "name": "Kitchen", "scene": "res://main.tscn"},
-	{"id": "garden", "name": "Garden", "scene": "res://snout/garden.tscn"},
+	{"id": "street", "name": "Street", "scene": "res://street/street.tscn", "painted": true},
+	{"id": "kitchen", "name": "Kitchen", "scene": "res://main.tscn", "painted": true},
+	{"id": "garden", "name": "Garden", "scene": "res://snout/garden.tscn", "painted": false},
+	{"id": "meet", "name": "Meet the dog", "scene": "res://hero/show.tscn", "painted": false},
 ]
+## The painted dog (HERO lane): a body on the body contract, over a model that is not in git.
+const HERO_BODY := "res://hero/hero_body.gd"
+const HERO_MODEL := "res://hero/assets/dog_rigged.glb"
 
 var places: Array = []          # the PLACES whose scene is in this build
 var current := ""
@@ -20,6 +26,8 @@ var switches: Array = []        # [id, ms, built] for every change, the first on
 var builds := {}                # id -> ms its first build took
 var _packed := {}
 var _built := {}            # id -> the place, kept out of the tree while another is in view
+var dog_look := "blocks"        # "blocks" (the dog lane's shapes) or "painted" (the hero lane's model)
+var _bodies := {}               # dog instance id -> {"blocks": body, "painted": body}, kept out of the tree when not worn
 
 func _ready() -> void:
 	name = "World"
@@ -41,6 +49,8 @@ func _ready() -> void:
 		for a in OS.get_cmdline_user_args():
 			if a.begins_with("--place="):
 				start = a.substr(8)
+			elif a.begins_with("--dog="):     # headless: wear this body from the start
+				_choose_later.call_deferred(a.substr(6))
 			elif a == "--no-prebuild":
 				prebuild = false
 			elif a.begins_with("--tour="):    # headless measure: change place every second
@@ -70,12 +80,59 @@ func info() -> Dictionary:
 		"current": current, "switch_ms": snappedf(last_switch_ms, 0.1), "switches": switches, "builds": builds,
 		"choices": choices()}
 
-## Other choices the drawer shows (none yet): [{id, name, current, options: [{id, name}]}].
+## Other choices the drawer shows: [{id, name, current, options: [{id, name}]}].
 func choices() -> Array:
-	return []
+	var out := []
+	if has_painted():
+		out.append({"id": "dog", "name": "Dog", "current": dog_look,
+			"options": [{"id": "blocks", "name": "Blocks"}, {"id": "painted", "name": "Painted"}]})
+	return out
 
-func choose(_a) -> Dictionary:
-	return {"error": "no choices in this build"}
+func has_painted() -> bool:
+	return ResourceLoader.exists(HERO_BODY) and ResourceLoader.exists(HERO_MODEL)
+
+func choose(a) -> Dictionary:
+	var d: Dictionary = a if a is Dictionary else {}
+	if str(d.get("key", "")) == "dog" and has_painted():
+		var want := str(d.get("value", ""))
+		if want != "blocks" and want != "painted":
+			return {"error": "no dog " + want}
+		dog_look = want
+		var t0 := Time.get_ticks_usec()
+		for id in _built:
+			_dress(id, _built[id])
+		if get_tree().current_scene != _built.get(current):
+			_dress(current, get_tree().current_scene)    # the place in view was reloaded by its own restart
+		return {"ok": true, "dog": dog_look, "ms": snappedf((Time.get_ticks_usec() - t0) / 1000.0, 0.1)}
+	return {"error": "no such choice"}
+
+## Put the chosen body on every dog in a place, as the body contract says (from outside, no edit to
+## the dog). The body taken off is kept, not freed, so changing back costs nothing and keeps what the
+## place did to it (the street's thinner shadows).
+func _dress(id: String, node) -> void:
+	if not is_instance_valid(node):
+		return
+	var want := dog_look if bool(_find(id).get("painted", false)) else "blocks"
+	for n in node.find_children("*", "CharacterBody3D", true, false):
+		if not (n is Dog):
+			continue
+		var cur: Node3D = n.get("body")
+		if cur == null:
+			continue
+		var key: int = n.get_instance_id()
+		if not _bodies.has(key):
+			_bodies[key] = {"blocks": cur}
+		var have: Dictionary = _bodies[key]
+		if not have.has(want):
+			have[want] = (load(HERO_BODY) as GDScript).new()
+		var nb: Node3D = have[want]
+		if nb == cur:
+			continue
+		n.remove_child(cur)
+		nb.name = "Body"
+		n.add_child(nb)
+		nb.transform = cur.transform
+		n.set("body", nb)
 
 func go(id: String) -> Dictionary:
 	if _find(id).is_empty():
@@ -91,6 +148,10 @@ func _tour(ids: PackedStringArray) -> void:
 		_switch(id)
 		await get_tree().process_frame
 		print("world: %s first frame after %.1f ms" % [id, (Time.get_ticks_usec() - t0) / 1000.0])
+
+func _choose_later(v: String) -> void:
+	await get_tree().process_frame
+	print("world: dog ", choose({"key": "dog", "value": v}))
 
 func _find(id: String) -> Dictionary:
 	for p in places:
@@ -122,6 +183,8 @@ func _switch(id: String) -> void:
 	tree.current_scene = node
 	place = node
 	current = id
+	if dog_look != "blocks":
+		_dress(id, node)
 	if not fresh:
 		# the bridge answers for the place in view again (each place registers in _bridge)
 		if node.has_method("_bridge"):
@@ -143,3 +206,7 @@ func _exit_tree() -> void:
 		var n = _built[k]
 		if is_instance_valid(n) and n.get_parent() == null:
 			n.queue_free()
+	for k in _bodies:
+		for b in _bodies[k].values():
+			if is_instance_valid(b) and b.get_parent() == null:
+				b.queue_free()
