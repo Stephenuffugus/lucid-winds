@@ -12,7 +12,9 @@ import { launch, open, q, frames, Touch, SHOTS } from './harness.mjs';
 import fs from 'fs';
 fs.mkdirSync(SHOTS, { recursive: true });
 const QUERY = process.argv[2] || '';
-const PART = process.argv[3] || 'tour';   // tour: the places; dog: Painted from the drawer, then Meet the dog
+const PART = process.argv[3] || 'tour';   // tour: second one, second ten, the drawer; places: each place by touch,
+// sniff once, back; dog: Painted from the drawer, then Meet the dog. Three short runs: on this box the
+// headless page closes itself after a minute or two, so no one run holds it long.
 const browser = await launch();
 const log = (...a) => console.log(...a);
 const results = [];
@@ -78,6 +80,7 @@ try {
     log(results.filter(r => r.startsWith('FAIL')).length ? 'SOME FAILED' : 'ALL PASSED');
   }
   if (PART !== 'dog') {
+  if (PART === 'tour') {
   // second one and second ten in the start place
   const tStart = s.t;
   s = await untilT(tStart + 1.0); await shot('t01');
@@ -96,7 +99,11 @@ try {
   ok(!(await page.$eval('#drawer', e => e.hidden)), 'the drawer opens at a touch on the In development line');
   await shot('drawer');
   log('readout', await page.$eval('#readout', e => e.textContent));
+  }
+  if (PART === 'places') {
+  const p1 = (await state()).dog.pos;
   for (const p of w0.places) {
+    if (p.id === 'meet') continue;
     if (p.id === w0.current) continue;
     await tapPlace(p.name);
     await page.waitForFunction((id) => window.bbPlace === id, { timeout: 60000 }, p.id);
@@ -121,7 +128,8 @@ try {
   await tapPlace(w0.places.find(p => p.id === w0.current).name);
   await page.waitForFunction((id) => window.bbPlace === id, { timeout: 60000 }, w0.current);
   s = await state();
-  ok(Math.hypot(s.dog.pos[0] - p1[0], s.dog.pos[2] - p1[2]) > 0.5, `back in the ${w0.current}: the dog is where it was left (${JSON.stringify(s.dog.pos)}), in ${(await q(page, 'world')).switch_ms} ms`);
+  ok(Math.hypot(s.dog.pos[0] - p1[0], s.dog.pos[2] - p1[2]) < 0.3, `back in the ${w0.current}: the dog is where it was left (${JSON.stringify(s.dog.pos)}), in ${(await q(page, 'world')).switch_ms} ms`);
+  }
   const errs = logs.filter(l => /^pageerror|SCRIPT ERROR|USER ERROR|\bERROR:/.test(l));
   ok(errs.length === 0, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' || ') : ''));
   log(results.filter(r => r.startsWith('FAIL')).length ? 'SOME FAILED' : 'ALL PASSED');
