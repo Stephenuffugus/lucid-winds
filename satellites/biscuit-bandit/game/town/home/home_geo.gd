@@ -7,7 +7,17 @@ extends TownGeo
 ## further than FINE_FAR. A spot's houses, walls, roofs and trees stay in its
 ## main mesh: they are the screens and the shadows.
 
-const FINE_FAR := 26.0
+const FINE_FAR := 22.0
+const CELL_M := 24.0             # a spot's meshes are cut in 24 m pieces: a 70 m street was drawn whole in the
+                                 # shadow pass, and its detail range was judged from its middle
+
+func _chunk(group: String, at: Vector3) -> Array:
+	if group == "ground" or group == "far" or group == "ring":
+		return super(group, at)
+	var key := "%s|%d|%d" % [group, floori(at.x / CELL_M), floori(at.z / CELL_M)]
+	if not chunks.has(key):
+		chunks[key] = [PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedInt32Array(), group]
+	return chunks[key]
 
 func _add(arrays: Array, xf: Transform3D, col: Color, group: String) -> void:
 	if group != "ground" and group != "far" and group != "ring" and not group.ends_with("_fine"):

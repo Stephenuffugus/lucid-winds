@@ -90,8 +90,11 @@ func plain() -> PackedVector3Array:
 		# HOME: a loop of it: along the street to the yard gate, through the lock-up yard, back up the lane, down the green
 		var xf := data.home_xf()
 		var pts := PackedVector3Array()
-		for p in [Vector3(-15.0, 0, 7.7), Vector3(42.0, 0, 7.7), Vector3(42.0, 0, -1.0), Vector3(50.5, 0, -6.0), Vector3(50.5, 0, -14.1), Vector3(-19.0, 0, -14.1), Vector3(-19.0, 0, 7.7), Vector3(-15.0, 0, 7.7)]:
-			pts.append(xf * p)
+		# four laps, so the plain run has as many frames as a leg of five crossings there and back
+		for lap in 4:
+			for p in [Vector3(-12.0, 0, 7.7), Vector3(42.0, 0, 7.7), Vector3(42.0, 0, -1.0), Vector3(50.5, 0, -6.0), Vector3(50.5, 0, -14.1), Vector3(-14.0, 0, -14.1), Vector3(-14.0, 0, 3.8)]:
+				pts.append(xf * p)
+		pts.append(xf * Vector3(-12.0, 0, 7.7))
 		return pts
 	var zr := data.road_z(data.cut - 1)
 	return PackedVector3Array([Vector3(data.road_x(0, data.cut - 1) + 4.0, 0, zr), Vector3(data.road_x(data.n, data.cut - 1) - 4.0, 0, zr)])

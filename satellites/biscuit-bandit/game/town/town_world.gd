@@ -15,6 +15,7 @@ var gate_at := Vector3.ZERO
 var bridge_at := Vector3.ZERO
 var lighthouse_at := Vector3.ZERO
 var base_ms := 0.0
+var gs: TownGeo                  # HOME: the south section's own pieces of the base (else the same as the base)
 var home: HomeWorld              # HOME, when it is the north section (TownMain sets it)
 var line: TownLine               # the closed line between the two sections (null when sectioned is off)
 var train: TownTrain             # a short train over the viaduct now and then
@@ -33,8 +34,16 @@ func _ready() -> void:
 	table_top_mat.albedo_color = Color(1, 1, 1, 1)
 	var t0 := Time.get_ticks_usec()
 	var gg := TownGeo.new(self)
+	gs = TownGeo.new(self) if data.home and data.sectioned else gg
 	_base(gg)
 	baked = gg.finish()
+	if gs != gg:
+		# HOME: what only the south section can see (the harbour, the river, the bridge, the lighthouse, the
+		# far gables) is its own mesh, drawn with the south section's face of the viaduct
+		for mi in gs.finish():
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.name = "SouthOnly_" + str(mi.name)
+			line.faces[1].append(mi)
 	# the always-there mesh casts no sun shadow: it spans the town, so the shadow pass drew all of
 	# it again in every view (8,006 triangles at 9 by 9) for the few metres of shadow near the dog
 	for mi in baked:
@@ -113,6 +122,7 @@ const C_QUAY_WALL := Color(0.55, 0.52, 0.47)
 ## A tall gable on the far bank of the river at the end of every east-west
 ## street, so no street runs straight out into an empty sky.
 func _end_stops(g: TownGeo, E: float, n: int) -> void:
+	g = gs
 	for j in n + 1:
 		if data.sectioned and j == data.cut:
 			continue                 # the viaduct runs on over the river there: it closes that view itself
@@ -155,6 +165,7 @@ func _edges(g: TownGeo, W: float, E: float, N: float, Q: float) -> void:
 		for k in 4:
 			var a := k * 0.7 - 1.05
 			g.sphere(0.09, Vector3(gx + sin(a) * 0.32, 2.2 + cos(a) * 0.32, N + 0.3), TownKinds.C_TAR, Vector3(1, 1, 0.3), 6, 3)
+	g = gs                       # from here on: only the south section sees it (HOME: drawn with that section)
 	# the quay railing (solid) along the harbour, the river railing along the east
 	# the quay railing: open rails so the sea shows at dog height; solid to the dog
 	g.box(Vector3(E + 2 - W, 0.08, 0.1), Vector3((W + E + 2) * 0.5, 1.05, Q - 0.3), TownKinds.C_WHITE, false)

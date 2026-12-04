@@ -112,9 +112,10 @@ func _ready() -> void:
 	_ring()
 	for mi in g.finish():
 		var nm := str(mi.name).replace("Baked_", "")
+		var grp := nm.split("_")[0] + ("_fine" if nm.contains("_fine") else "")
 		if nm == "ground" or nm == "far":
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if nm.ends_with("_fine"):
+		if grp.ends_with("_fine"):
 			# a spot's small things: no sun shadow, not drawn past 36 m (the walls and houses are the screens)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.visibility_range_end = HomeGeo.FINE_FAR
@@ -304,6 +305,7 @@ func _street() -> void:
 	g.sphere(0.12, Vector3(STREET_W + 1.4, 2.05, PAVE_S.x + 0.58), Color(0.2, 0.35, 0.68), Vector3(1, 1, 0.2), 6, 3, gr)
 	# the lamp in the middle (a lamp post with a lantern head)
 	g.cyl(0.07, 4.3, LAMP + Vector3(0, 2.15, 0), Color(0.18, 0.22, 0.2), 0.05, 8, gr)
+	g.collide(Vector3(0.3, 1.0, 0.3), Transform3D(Basis(), LAMP + Vector3(0, 0.5, 0)))
 	g.cyl(0.14, 0.5, LAMP + Vector3(0, 0.25, 0), Color(0.18, 0.22, 0.2), 0.08, 8, gr)
 	B(Vector3(0.1, 0.08, 0.7), LAMP + Vector3(0, 4.25, 0.3), Color(0.18, 0.22, 0.2), false, gr)
 	B(Vector3(0.32, 0.4, 0.32), LAMP + Vector3(0, 4.0, 0.62), Color(1.0, 0.92, 0.66), false, gr)
@@ -311,6 +313,7 @@ func _street() -> void:
 	B(Vector3(0.05, 0.05, 0.4), LAMP + Vector3(0, 3.4, 0.2), Color(0.18, 0.22, 0.2), false, gr)       # a bar a ladder leans on
 	# the postbox by the baker's: red, a black base, a slot, a white plate
 	g.cyl(0.25, 1.2, POSTBOX + Vector3(0, 0.6, 0), C_RED, -1.0, 12, gr)
+	g.collide(Vector3(0.5, 1.3, 0.5), Transform3D(Basis(), POSTBOX + Vector3(0, 0.65, 0)))
 	g.sphere(0.26, POSTBOX + Vector3(0, 1.2, 0), C_RED, Vector3(1, 0.45, 1), 10, 3, gr)
 	g.cyl(0.27, 0.1, POSTBOX + Vector3(0, 0.05, 0), C_IRON, -1.0, 12, gr)
 	B(Vector3(0.26, 0.04, 0.05), POSTBOX + Vector3(0, 0.98, -0.245), C_IRON, false, gr)
@@ -359,6 +362,9 @@ func _street() -> void:
 		g.tri(p0, p1, (p0 + p1) * 0.5 + Vector3(0, -0.32, 0), TownKinds.BUNTING[k % TownKinds.BUNTING.size()], gr)
 	# telegraph pole on the south pavement with its wires to the houses
 	g.cyl(0.12, 7.0, Vector3(26.0, 3.5, PAVE_S.y - 0.3), C_WOOD_D, 0.1, 6, gr)
+	g.collide(Vector3(0.26, 2.0, 0.26), Transform3D(Basis(), Vector3(26.0, 1.0, PAVE_S.y - 0.3)))
+	for lx in [STREET_W + 2.5, V0 - 3.5]:
+		g.collide(Vector3(0.2, 1.0, 0.2), Transform3D(Basis(), Vector3(lx, 0.5, PAVE_S.y - 0.35)))
 	B(Vector3(1.4, 0.1, 0.1), Vector3(26.0, 6.7, PAVE_S.y - 0.3), C_WOOD_D, false, gr)
 
 # ---------------------------------------------------------------- the green (west end)
@@ -367,6 +373,7 @@ func _green() -> void:
 	# the big tree: a thick trunk leaning over the lane, roots, a hollow at the dog's height, a wide crown
 	var t := TREE
 	g.cyl(0.62, 3.2, t + Vector3(0, 1.6, 0), Color(0.42, 0.32, 0.23), 0.48, 10, gr)
+	g.collide(Vector3(1.1, 3.0, 1.1), Transform3D(Basis(), t + Vector3(0, 1.5, 0)))
 	g.cyl(0.4, 3.0, t + Vector3(0.3, 4.3, -0.6), Color(0.42, 0.32, 0.23), 0.28, 8, gr, Basis(Vector3.RIGHT, -0.35))
 	for k in 6:
 		var a := k / 6.0 * TAU + 0.3
@@ -624,6 +631,7 @@ func _child_front(rng: RandomNumberGenerator) -> void:
 	# the tree in the side garden, a strong branch over the lawn for the swing
 	var t := Vector3(5.4, 0, 16.6)
 	g.cyl(0.24, 2.6, t + Vector3(0, 1.3, 0), Color(0.45, 0.34, 0.24), 0.18, 8, gr)
+	g.collide(Vector3(0.45, 2.6, 0.45), Transform3D(Basis(), t + Vector3(0, 1.3, 0)))
 	g.cyl(0.11, 2.2, t + Vector3(0.95, 2.75, -1.2), Color(0.45, 0.34, 0.24), 0.07, 6, gr, Basis(Vector3.RIGHT, -1.15))
 	for c in [Vector3(0, 3.8, 0), Vector3(1.2, 3.4, -1.4), Vector3(-0.8, 3.3, -0.4)]:
 		g.sphere(1.3, t + c, TownKinds.C_TREE[1], Vector3(1, 0.8, 1), 8, 4, gr)

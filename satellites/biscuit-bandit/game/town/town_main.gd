@@ -155,6 +155,8 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- HOME (the dog's own corner)
 var home: HomeWorld
+const HOME_REACT_FAR := 24.0      # HOME: a reaction's meshes are not drawn further away (the town's: 32 m)
+const HOME_PEOPLE_FAR := 30.0     # HOME: a person further than this is not drawn (the town's: 40 m)
 var view_still := false          # a HOME view holds the camera's idle clock (the dog does not turn round to the lens while it settles)
 ## HOME's views for pictures and the budget table: [x, z, facing x, facing z, pitch] in HOME's own coordinates.
 const HOME_VIEWS := {
@@ -182,7 +184,7 @@ func _home_build() -> void:
 		r.place(spec.at, spec.yaw, data.seed + (spec.id as String).hash() % 1000)
 		if not (spec.cfg as Array).is_empty():
 			r.callv("config", spec.cfg)
-		r.vis_range = TownStream.MISCHIEF_FAR
+		r.vis_range = HOME_REACT_FAR
 		r.stamp_part = "homes"
 		r.set_meta("spot", spec.part)
 		r.top_level = true
@@ -539,7 +541,7 @@ func _make_person_now(sp: Dictionary) -> void:
 	pe.street = self
 	pe.world = world
 	pe.dog = dog
-	pe.far_end = PEOPLE_FAR
+	pe.far_end = HOME_PEOPLE_FAR if data.home and data.section_at(sp.at) == 0 else PEOPLE_FAR
 	pe.config(sp.role, sp.cols, route, sp.at, sp.yaw)
 	pe.staged = true
 	# a person hangs under its section's root: hidden with it in a funnel
