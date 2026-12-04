@@ -10,6 +10,7 @@ const RATE := 22050
 const SoundEngine := preload("res://sound/sound.gd")
 const DogSound := preload("res://sound/dog_sound.gd")
 const AirScript := preload("res://sound/air.gd")
+const CastScript := preload("res://sound/cast_sound.gd")
 var streams := {}                 # old streams still made by files that extend this one
 var players: Array[AudioStreamPlayer] = []
 var next := 0
@@ -17,6 +18,7 @@ var played := {}
 var engine: Node
 var dog_sound: Node = null
 var air: Node = null
+var cast: Node = null
 
 func _ready() -> void:
 	engine = SoundEngine.new()
@@ -35,6 +37,11 @@ func _hook() -> void:
 		dog_sound.name = "DogSound"
 		dog_sound.setup(engine, d)
 		add_child(dog_sound)
+	if cast == null and (host.get("cat") != null or host.get("lady") != null) and host.get("story_events") != null:
+		cast = CastScript.new()
+		cast.name = "CastSound"
+		cast.setup(engine, host)
+		add_child(cast)
 	if air == null:
 		air = AirScript.new()
 		air.name = "Air"
@@ -44,6 +51,8 @@ func _hook() -> void:
 func play(name: String, vol_db := 0.0) -> void:
 	played[name] = played.get(name, 0) + 1
 	if dog_sound != null and dog_sound.voice(name, vol_db):
+		return
+	if cast != null and cast.voice(name, vol_db):
 		return
 	if engine.has_sound(name):
 		engine.play(name, vol_db)
