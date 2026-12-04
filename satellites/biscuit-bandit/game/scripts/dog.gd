@@ -1,0 +1,417 @@
+extends CharacterBody3D
+class_name Dog
+## The player's dog. Canon C§2.1 numbers: walk 1.6, trot 3.6 (default),
+## sprint 7.0 m/s; turn 300 / 260 / 150 deg/s; jump 0.9 m standing, 1.1 m
+## from a sprint; coyote 0.12 s, buffer 0.15 s; standing shape a horizontal
+## capsule, radius 0.22, length 0.80. The mouth is the inventory: one thing.
+
+signal barked(pos: Vector3, radius: float, muffled: bool)
+signal grabbed(it: Item)
+signal dropped(it: Item, delivered: bool)
+signal bumped(kind: String)
+signal sound(name: String)
+
+const WALK := 1.6
+const TROT := 3.6
+const SPRINT := 7.0
+const TURN_STAND := 360.0
+const TURN_WALK := 300.0
+const TURN_TROT := 260.0
+const TURN_SPRINT := 150.0
+const GRAVITY := 18.0
+const JUMP_H := 0.9
+const JUMP_H_SPRINT := 1.1
+const COYOTE := 0.12
+const BUFFER := 0.15
+const ACCEL := 10.0
+const DECEL := 7.5          # stopping takes ~0.5 s from a trot: a little weight
+const HEAVY_ACCEL := 3.0    # the platter: slow to start, slow to stop
+const REACH := 0.62
+const REACH_DY := 0.32
+const BARK_CD := 2.0
+
+var move_input := Vector3.ZERO    # world space, length 0..1
+var sprint_input := false
+var walk_input := false
+var heading := 0.0
+var speed := 0.0                  # commanded forward speed
+var ground_speed := 0.0           # measured
+var sitting := false
+var carrying: Item = null
+var target: Item = null
+var pleasure := 0.35
+var happy_t := 0.0
+var guilty_t := 0.0
+var bark_cd := 0.0
+var coyote_t := 0.0
+var buffer_t := 0.0
+var was_air := false
+var air_peak := 0.0
+var yank_t := 0.0
+var bump_t := 0.0
+var bump_cd := 0.0
+var turn_prompt := 0.0            # > 0 while the loaf is stuck at the gap
+var stuck_t := 0.0
+var jump_count := 0
+var bark_count := 0
+var last_bark_pos := Vector3.ZERO
+
+var body: Node3D                  # DogBody
+var proxy_cs: CollisionShape3D
+var room: Node3D
+var items: Array = []
+
+func _ready() -> void:
+	collision_layer = Mk.L_DOG
+	collision_mask = Mk.L_WORLD | Mk.L_CAM_SKIP
+	floor_snap_length = 0.12
+	floor_max_angle = deg_to_rad(46)
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.22
+	cap.height = 0.8
+	cs.shape = cap
+	cs.rotation.x = PI * 0.5
+	cs.position = Vector3(0, 0.22, 0.02)
+	add_child(cs)
+	proxy_cs = CollisionShape3D.new()
+	proxy_cs.shape = BoxShape3D.new()
+	proxy_cs.disabled = true
+	add_child(proxy_cs)
+	body = preload("res://scripts/dog_body.gd").new()
+	body.name = "Body"
+	add_child(body)
+	rotation.y = heading
+
+func forward() -> Vector3:
+	return Vector3(-sin(heading), 0, -cos(heading))
+
+func mouth_pos() -> Vector3:
+	return body.mouth.global_position
+
+func in_cover() -> bool:
+	return room.in_cover(global_position) and is_on_floor()
+
+func _physics_process(dt: float) -> void:
+	bark_cd = maxf(0.0, bark_cd - dt)
+	guilty_t = maxf(0.0, guilty_t - dt)
+	happy_t = maxf(0.0, happy_t - dt)
+	yank_t = maxf(0.0, yank_t - dt)
+	bump_t = maxf(0.0, bump_t - dt)
+	bump_cd = maxf(0.0, bump_cd - dt)
+	turn_prompt = maxf(0.0, turn_prompt - dt)
+	var mi := move_input
+	if guilty_t > 0.0:
+		mi = Vector3.ZERO
+	var m := minf(mi.length(), 1.0)
+	if m > 0.15 and sitting:
+		sitting = false
+	var mult := carrying.speed_mult if carrying else 1.0
+	var heavy := carrying != null and carrying.heavy
+	var target_speed := 0.0
+	var sprinting := false
+	if m > 0.05 and not sitting:
+		if sprint_input and m > 0.3:
+			target_speed = SPRINT
+			sprinting = true
+		elif walk_input or m < 0.55:
+			target_speed = WALK * clampf(m / 0.55, 0.35, 1.0)
+		else:
+			target_speed = lerpf(WALK, TROT, clampf((m - 0.55) / 0.35, 0.0, 1.0))
+		target_speed *= mult
+		var want := atan2(-mi.x, -mi.z)
+		var delta := wrapf(want - heading, -PI, PI)
+		var rate := TURN_STAND
+		if ground_speed > 0.2:
+			rate = TURN_WALK if ground_speed < 2.4 else (TURN_TROT if ground_speed < 4.8 else TURN_SPRINT)
+		rate = deg_to_rad(rate)
+		if heavy:
+			rate *= 0.7
+			if not sprinting:
+				# keep the turn gentle enough that the buns stay put (v * w <= 3 m/s2)
+				rate = minf(rate, 3.0 / maxf(ground_speed, 0.6))
+		if absf(delta) > deg_to_rad(100) and ground_speed < 1.0:
+			rate *= 1.6
+		heading += clampf(delta, -rate * dt, rate * dt)
+		# far off the wanted direction: slow down and turn first
+		var c := cos(clampf(absf(delta), 0.0, PI * 0.5))
+		target_speed *= maxf(c, 0.15)
+	var acc := HEAVY_ACCEL if heavy else (ACCEL if target_speed > speed else DECEL)
+	speed = move_toward(speed, target_speed, acc * dt)
+	if yank_t > 0.0:
+		speed *= 0.2
+	var hv := forward() * speed
+	_gap_assist(hv, dt)
+	hv = forward() * speed + _gap_lateral
+	# jump (buffer + coyote)
+	var on_floor := is_on_floor()
+	coyote_t = COYOTE if on_floor else maxf(0.0, coyote_t - dt)
+	buffer_t = maxf(0.0, buffer_t - dt)
+	var vy := velocity.y
+	if buffer_t > 0.0 and coyote_t > 0.0 and not sitting:
+		var jm := carrying.jump_mult if carrying else 1.0
+		if jm > 0.0:
+			var h := (JUMP_H_SPRINT if ground_speed > 4.5 else JUMP_H) * jm
+			vy = sqrt(2.0 * GRAVITY * h)
+			coyote_t = 0.0
+			jump_count += 1
+			sound.emit("hop")
+		else:
+			bumped.emit("heavy")
+		buffer_t = 0.0
+	if not on_floor:
+		vy -= GRAVITY * dt
+	velocity = Vector3(hv.x, vy, hv.z)
+	rotation.y = heading
+	move_and_slide()
+	var real := Vector2(velocity.x, velocity.z).length()
+	ground_speed = real
+	# a blocked dog does not keep a big commanded speed
+	if speed > real + 0.6 and is_on_floor():
+		speed = real + 0.6
+	# landing squash
+	if not is_on_floor():
+		air_peak = maxf(air_peak, -velocity.y)
+	elif was_air:
+		body.land(air_peak / 6.0)
+		if air_peak > 2.0:
+			sound.emit("land")
+		air_peak = 0.0
+	was_air = not is_on_floor()
+	_check_gap_bump(target_speed, real, dt)
+	# carried thing
+	if carrying:
+		carrying.tick(dt, mouth_pos(), velocity, global_transform.basis, sprinting, global_position.y)
+		_update_proxy()
+	_pick_target()
+	# pleasure: the tail is a gauge
+	var p := 0.35
+	if carrying:
+		p = 0.8
+	if sitting:
+		p = maxf(p, 0.55)
+	if happy_t > 0.0:
+		p = 1.0
+	pleasure = p
+	body.heavy = 1.0 if heavy else 0.0
+	body.jaw_open = 0.12 if carrying else 0.0
+	var hx := 0.0
+	if bump_t > 0.0:
+		hx = sin(bump_t / 0.4 * PI) * -0.25
+	if yank_t > 0.0:
+		hx += sin(yank_t / 0.4 * PI) * 0.3
+	body.head_extra = Vector3(hx, 0, sin(bump_t * 20.0) * 0.08 if bump_t > 0.0 else 0.0)
+	body.animate(dt, real if is_on_floor() else real, pleasure, sitting, not is_on_floor() and absf(velocity.y) > 0.5, guilty_t > 0.0)
+
+var _gap_lateral := Vector3.ZERO
+## Simple Controls assist at the marked gap: near the door, ease the dog onto
+## the line through the gap so a thumb does not have to be exact.
+func _gap_assist(hv: Vector3, dt: float) -> void:
+	_gap_lateral = Vector3.ZERO
+	if room == null or speed < 0.2:
+		return
+	var w: Vector3 = global_position - room.gap_mid
+	w.y = 0
+	var u: Vector3 = room.gap_dir
+	var along: float = w.dot(u)
+	if absf(along) > 1.0:
+		return
+	var f := forward()
+	var fa := f.dot(u)
+	if absf(fa) < 0.4:
+		return
+	var lateral: Vector3 = w - u * along
+	if lateral.length() > 0.5:
+		return
+	_gap_lateral = -lateral * 2.5
+	# turn the nose along the passage too
+	var want := atan2(-u.x * signf(fa), -u.z * signf(fa))
+	heading += clampf(wrapf(want - heading, -PI, PI), -2.0 * dt, 2.0 * dt)
+
+func _check_gap_bump(target_speed: float, real: float, dt: float) -> void:
+	if carrying == null or not carrying.long or carrying.orient != "cross" or room == null:
+		stuck_t = 0.0
+		return
+	var near := global_position.distance_to(room.gap_mid) < 1.25
+	if near and target_speed > 0.4 and real < target_speed * 0.35:
+		stuck_t += dt
+	else:
+		stuck_t = maxf(0.0, stuck_t - dt * 2.0)
+	if stuck_t > 0.12:
+		turn_prompt = 2.5
+		if bump_cd <= 0.0:
+			bump_t = 0.4
+			bump_cd = 1.2
+			bumped.emit("gap")
+			sound.emit("thunk")
+
+func _update_proxy() -> void:
+	var pr := carrying.proxy()
+	var bs := proxy_cs.shape as BoxShape3D
+	if bs.size != pr["size"] or proxy_cs.position != pr["pos"]:
+		bs.size = pr["size"]
+		proxy_cs.position = pr["pos"]
+	if proxy_cs.disabled:
+		# only switch the proxy on when it does not overlap anything (no shove)
+		if not _proxy_overlaps():
+			proxy_cs.disabled = false
+
+func _proxy_overlaps() -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = proxy_cs.shape
+	q.transform = global_transform * proxy_cs.transform
+	q.collision_mask = collision_mask
+	q.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).size() > 0
+
+func _pick_target() -> void:
+	var best: Item = null
+	if carrying == null and guilty_t <= 0.0:
+		var mp := mouth_pos()
+		var best_s := 1e9
+		for it in items:
+			if not is_instance_valid(it) or not it.can_grab():
+				continue
+			var gp: Vector3 = it.grab_point()
+			var d := gp - mp
+			if absf(d.y) > REACH_DY:
+				continue
+			var dist := d.length()
+			if dist > REACH:
+				continue
+			var flat := Vector3(d.x, 0, d.z)
+			var facing := forward().dot(flat.normalized()) if flat.length() > 0.01 else 1.0
+			var s := dist - 0.25 * facing
+			if s < best_s:
+				best_s = s
+				best = it
+	if best != target:
+		if target and is_instance_valid(target):
+			target.highlight = 0.0
+		target = best
+	if target:
+		target.highlight = 1.0
+
+## One button: grab the highlighted thing, or put down what is in the mouth.
+func act() -> void:
+	if guilty_t > 0.0:
+		return
+	if carrying:
+		drop()
+	elif target:
+		grab(target)
+
+func grab(it: Item) -> void:
+	sitting = false
+	carrying = it
+	it.highlight = 0.0
+	target = null
+	it.on_grabbed(self, body.mouth)
+	var pr := it.proxy()
+	(proxy_cs.shape as BoxShape3D).size = pr["size"]
+	proxy_cs.position = pr["pos"]
+	proxy_cs.disabled = _proxy_overlaps()
+	sound.emit("pick")
+	grabbed.emit(it)
+
+func drop(forced := false) -> void:
+	if carrying == null:
+		return
+	var it := carrying
+	carrying = null
+	proxy_cs.disabled = true
+	# the surface under the mouth (or in front of the dog's chest if the mouth is over a wall)
+	var space := get_world_3d().direct_space_state
+	var mp := mouth_pos()
+	var from := Vector3(mp.x, mp.y + 0.3, mp.z)
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -3, 0), Mk.L_WORLD | Mk.L_CAM_SKIP, [get_rid()])
+	var hit := space.intersect_ray(q)
+	var p := Vector3(mp.x, global_position.y, mp.z)
+	if hit:
+		p = hit.position
+	var delivered := false
+	if not forced and room.on_bed(p) and absf(p.y - 0.0) < 0.3:
+		delivered = true
+	elif not forced and room.on_bed(global_position) and is_on_floor() and global_position.y < 0.3:
+		delivered = true
+	if delivered:
+		it.deliver()
+		happy_t = 2.5
+		sound.emit("deliver")
+	else:
+		it.on_dropped(p, heading)
+		sound.emit("drop")
+	dropped.emit(it, delivered)
+
+func turn_item() -> void:
+	if carrying == null or not carrying.long:
+		return
+	carrying.turn_item()
+	var pr := carrying.proxy()
+	(proxy_cs.shape as BoxShape3D).size = pr["size"]
+	proxy_cs.position = pr["pos"]
+	if _proxy_overlaps():
+		# no room to turn here: turn back, bump
+		carrying.turn_item()
+		var pr2 := carrying.proxy()
+		(proxy_cs.shape as BoxShape3D).size = pr2["size"]
+		proxy_cs.position = pr2["pos"]
+		bump_t = 0.4
+		sound.emit("thunk")
+		return
+	turn_prompt = 0.0
+	stuck_t = 0.0
+	sound.emit("turn")
+
+func jump() -> void:
+	buffer_t = BUFFER
+
+func bark() -> void:
+	if bark_cd > 0.0 or guilty_t > 0.0:
+		return
+	bark_cd = BARK_CD
+	var r := 14.0
+	var muffled := false
+	if carrying:
+		r = carrying.bark_radius
+		muffled = true
+	body.do_bark()
+	bark_count += 1
+	last_bark_pos = body.head.global_position
+	sound.emit("bark_muffled" if muffled else "bark")
+	barked.emit(last_bark_pos, r, muffled)
+
+func toggle_sit() -> void:
+	if not is_on_floor():
+		return
+	sitting = not sitting
+	if sitting:
+		speed = 0.0
+
+## The watcher caught the dog carrying food: put it down, look sorry.
+func caught() -> void:
+	if carrying:
+		drop(true)
+	guilty_t = 1.3
+	sitting = false
+	speed = 0.0
+
+var yank_count := 0
+func on_snag(_it) -> void:
+	yank_count += 1
+	yank_t = 0.4
+	sound.emit("snag")
+
+func gait() -> String:
+	return body.gait
+
+func snapshot() -> Dictionary:
+	return {
+		"pos": Item._v(global_position), "yaw": snappedf(heading, 0.001), "speed": snappedf(ground_speed, 0.01),
+		"cmd_speed": snappedf(speed, 0.01), "gait": body.gait, "on_floor": is_on_floor(), "sitting": sitting,
+		"carrying": carrying.kind if carrying else "", "orient": carrying.orient if carrying else "",
+		"target": target.kind if target else "", "in_cover": in_cover(), "room": room.room_of(global_position),
+		"guilty": guilty_t > 0.0, "turn_prompt": turn_prompt > 0.0, "pleasure": snappedf(pleasure, 0.01),
+		"wag": snappedf(body.wag, 0.01), "jumps": jump_count, "barks": bark_count, "mouth": Item._v(mouth_pos()),
+		"proxy_on": not proxy_cs.disabled,
+	}

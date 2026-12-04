@@ -1,0 +1,434 @@
+extends Node3D
+## A dog in a room. Wires the room, the dog, the three foods, the watcher, the
+## camera, the controls and the test bridge. The goal is drawn on the dog bed:
+## three outlines, one for each food. Carry all three home.
+
+const RoomScript := preload("res://scripts/room.gd")
+const WatcherScript := preload("res://scripts/watcher.gd")
+const CamScript := preload("res://scripts/follow_cam.gd")
+const UiScript := preload("res://scripts/ui.gd")
+const SfxScript := preload("res://scripts/sfx.gd")
+
+var room: Node3D
+var dog: Dog
+var watcher: Watcher
+var cam: Camera3D
+var ui: CanvasLayer
+var sfx: Node
+var items := {}                    # kind -> Item (buns appear as "bun0".. when they fall)
+var outlines := {}                 # kind -> Node3D
+var outline_mats := {}
+var game_t := 0.0
+var won := false
+var won_t := -1.0
+var rings: Array = []              # bark rings: [MeshInstance3D, age]
+var test_mode := false
+var mouse_orbit := false
+var started_ms := 0
+
+func _ready() -> void:
+	started_ms = Time.get_ticks_msec()
+	InputSetup.ensure()
+	if OS.has_feature("web"):
+		var q = JavaScriptBridge.eval("location.search", true)
+		test_mode = str(q).find("test=1") >= 0
+	_env()
+	room = RoomScript.new()
+	room.name = "Room"
+	add_child(room)
+	sfx = SfxScript.new()
+	add_child(sfx)
+	dog = Dog.new()
+	dog.name = "Dog"
+	dog.room = room
+	add_child(dog)
+	dog.global_position = Vector3(-2.2, 0.02, 0.55)
+	dog.heading = deg_to_rad(-50.0)     # facing north-east: the bed ahead-left, the door ahead-right
+	_make_items()
+	_make_bed_outlines()
+	watcher = WatcherScript.new()
+	watcher.name = "Watcher"
+	watcher.dog = dog
+	watcher.room = room
+	add_child(watcher)
+	cam = CamScript.new()
+	cam.name = "Camera"
+	cam.dog = dog
+	cam.room = room
+	add_child(cam)
+	cam.current = true
+	# the first frame: the dog beside its bed, the camera off its shoulder so the
+	# bed with its three glowing outlines and the door are both in the picture
+	cam.cam_yaw = deg_to_rad(-45.0)
+	cam.user_pitch = -0.2
+	cam.idle_t = -1.0
+	cam.snap()
+	ui = UiScript.new()
+	add_child(ui)
+	ui.pressed.connect(_on_ui)
+	ui.orbit.connect(func(dx, dy): cam.orbit(dx, dy))
+	dog.sound.connect(func(n): sfx.play(n))
+	dog.barked.connect(_on_bark)
+	dog.grabbed.connect(_on_grab)
+	dog.dropped.connect(_on_drop)
+	watcher.said.connect(func(t): sfx.play("hey" if t == "Hey" else "hm"))
+	_bridge()
+
+func _env() -> void:
+	var we := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color(0.11, 0.09, 0.08)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.72, 0.66, 0.6)
+	e.ambient_light_energy = 0.75
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	we.environment = e
+	add_child(we)
+	# a steep sun through a ceiling that casts no shadow: soft shadows under the
+	# table and chairs, so the dark under the table reads as a hiding place
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-68, 28, 0)
+	sun.light_energy = 0.85
+	sun.light_color = Color(1.0, 0.95, 0.86)
+	sun.shadow_enabled = true
+	sun.shadow_opacity = 0.75
+	sun.directional_shadow_max_distance = 14.0
+	add_child(sun)
+	for p in [[Vector3(-2.4, 2.2, 0.0), Color(1.0, 0.82, 0.6), 0.9], [Vector3(2.8, 2.2, 0.2), Color(1.0, 0.95, 0.85), 0.8]]:
+		var l := OmniLight3D.new()
+		l.position = p[0]
+		l.light_color = p[1]
+		l.light_energy = p[2]
+		l.omni_range = 6.5
+		add_child(l)
+
+func _make_items() -> void:
+	var bed: Vector3 = room.BED_CENTER
+	var slots := {
+		"loaf": Transform3D(Basis(Vector3.UP, PI * 0.5), bed + Vector3(-0.4, 0.12, 0.0)),
+		"platter": Transform3D(Basis(), bed + Vector3(0.02, 0.12, 0.0)),
+		"sausages": Transform3D(Basis(Vector3.UP, PI * 0.5), bed + Vector3(0.42, 0.12, 0.0)),
+	}
+	var homes := {
+		"loaf": Transform3D(Basis(Vector3.UP, PI * 0.5), room.LOAF_HOME),
+		"sausages": Transform3D(Basis(), room.SAUSAGE_HOME),
+		"platter": Transform3D(Basis(), room.PLATTER_HOME),
+	}
+	for k in ["loaf", "sausages", "platter"]:
+		var it := Item.new()
+		it.name = k
+		it.setup(k, homes[k], slots[k])
+		it._dog_hint = dog
+		it.posts = room.snag_posts
+		add_child(it)
+		items[k] = it
+		it.snagged.connect(dog.on_snag)
+	items["platter"].bun_fell.connect(_on_bun_fell)
+	dog.items = items.values()
+
+func _make_bed_outlines() -> void:
+	var bed: Vector3 = room.BED_CENTER
+	var top := bed + Vector3(0, 0.125, 0)
+	for k in ["loaf", "sausages", "platter"]:
+		var col: Color = items[k].glow_col
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = col
+		outline_mats[k] = m
+	# loaf: a long rounded outline across the bed
+	outlines["loaf"] = Mk.outline_rect(self, 0.11, 0.66, top + Vector3(-0.4, 0, 0), outline_mats["loaf"], 0.03)
+	# platter: a circle, with three small bun circles inside
+	var pl := Mk.outline_circle(self, 0.22, top + Vector3(0.02, 0, 0), outline_mats["platter"], 0.03, 22)
+	for o in [Vector2(-0.075, 0.045), Vector2(0.075, 0.045), Vector2(0.0, -0.08)]:
+		Mk.outline_circle(pl, 0.05, Vector3(o.x, 0, o.y), outline_mats["loaf"], 0.016, 10)
+	outlines["platter"] = pl
+	# sausages: a chain of link outlines
+	var ss := Node3D.new()
+	ss.position = top + Vector3(0.42, 0, 0)
+	add_child(ss)
+	for i in 6:
+		var l := Mk.outline_rect(ss, 0.045, 0.1, Vector3(sin(i * 1.3) * 0.025, 0, -0.3 + i * 0.11), outline_mats["sausages"], 0.022)
+		l.rotation.y = sin(i * 1.3) * 0.3
+	outlines["sausages"] = ss
+	_make_ghosts(top)
+	# a warm light and slow rising motes over the bed: the eye goes there first
+	var bl := OmniLight3D.new()
+	bl.position = bed + Vector3(0, 0.9, 0.3)
+	bl.light_color = Color(1.0, 0.8, 0.5)
+	bl.light_energy = 1.2
+	bl.omni_range = 2.2
+	add_child(bl)
+	var motes := CPUParticles3D.new()
+	motes.amount = 14
+	motes.lifetime = 3.0
+	motes.position = bed + Vector3(0, 0.15, 0)
+	motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	motes.emission_box_extents = Vector3(room.BED_RX * 0.8, 0.02, room.BED_RZ * 0.8)
+	motes.direction = Vector3.UP
+	motes.spread = 12.0
+	motes.gravity = Vector3(0, 0.05, 0)
+	motes.initial_velocity_min = 0.15
+	motes.initial_velocity_max = 0.3
+	var mm := SphereMesh.new()
+	mm.radius = 0.018
+	mm.height = 0.036
+	mm.radial_segments = 6
+	mm.rings = 3
+	var mmat := StandardMaterial3D.new()
+	mmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mmat.albedo_color = Color(1.0, 0.9, 0.55)
+	mm.material = mmat
+	motes.mesh = mm
+	motes.scale_amount_curve = null
+	add_child(motes)
+	bed_motes = motes
+
+## The empty places on the bed, drawn as glowing see-through shapes of the
+## three foods, so the goal reads from across the room at dog height.
+var bed_motes: CPUParticles3D
+var ghosts := {}
+var ghost_mats := {}
+func _make_ghosts(top: Vector3) -> void:
+	for k in ["loaf", "sausages", "platter"]:
+		var c: Color = items[k].glow_col
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_color = Color(c.r, c.g, c.b, 0.6)
+		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		ghost_mats[k] = m
+		var n := Node3D.new()
+		add_child(n)
+		ghosts[k] = n
+	var gl := Mk.capsule(ghosts["loaf"], 0.05, 0.62, top + Vector3(-0.4, 0.05, 0), ghost_mats["loaf"])
+	gl.rotation.x = PI * 0.5
+	for i in 6:
+		var gs := Mk.capsule(ghosts["sausages"], 0.034, 0.13, top + Vector3(0.42 + sin(i * 1.3) * 0.025, 0.035, -0.3 + i * 0.11), ghost_mats["sausages"])
+		gs.rotation.x = PI * 0.5
+	Mk.cyl(ghosts["platter"], 0.21, 0.02, top + Vector3(0.02, 0.012, 0), ghost_mats["platter"], "", 0.21, 24)
+	for o in [Vector2(-0.075, 0.045), Vector2(0.075, 0.045), Vector2(0.0, -0.08)]:
+		Mk.sphere(ghosts["platter"], 0.048, top + Vector3(0.02 + o.x, 0.05, o.y), ghost_mats["loaf"], "", Vector3(1, 0.68, 1))
+
+func _on_ui(id: String) -> void:
+	match id:
+		"grab": dog.act()
+		"jump": dog.jump()
+		"bark": dog.bark()
+		"sit": dog.toggle_sit()
+		"turn": dog.turn_item()
+		"restart": get_tree().reload_current_scene()
+
+func _unhandled_input(ev: InputEvent) -> void:
+	if won and ev.is_action_pressed("restart"):
+		get_tree().reload_current_scene()
+		return
+	if ev.is_action_pressed("grab"):
+		dog.act()
+	elif ev.is_action_pressed("jump"):
+		dog.jump()
+	elif ev.is_action_pressed("bark"):
+		dog.bark()
+	elif ev.is_action_pressed("sit"):
+		dog.toggle_sit()
+	elif ev.is_action_pressed("turn"):
+		dog.turn_item()
+	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_RIGHT:
+		mouse_orbit = ev.pressed
+	elif ev is InputEventMouseMotion and mouse_orbit:
+		cam.orbit(-ev.relative.x * 0.006, -ev.relative.y * 0.005)
+
+func _physics_process(dt: float) -> void:
+	game_t += dt
+	# movement: keyboard / gamepad stick and the touch stick, relative to the camera
+	var v := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if ui.move_vec.length() > v.length():
+		v = ui.move_vec
+	var cy: float = cam.cam_yaw
+	var fwd := Vector3(-sin(cy), 0, -cos(cy))
+	var right := Vector3(cos(cy), 0, -sin(cy))
+	var w := right * v.x - fwd * v.y
+	if w.length() > 1.0:
+		w = w.normalized()
+	dog.move_input = w
+	dog.sprint_input = Input.is_action_pressed("sprint") or ui.run_on
+	dog.walk_input = Input.is_action_pressed("walk")
+	if ui.run_on and v.length() < 0.05 and dog.ground_speed < 0.2:
+		ui.run_on = false
+	var rs := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
+	if rs.length() > 0.1:
+		cam.orbit(-rs.x * 2.2 * dt, -rs.y * 1.6 * dt)
+	cam.portrait = get_viewport().get_visible_rect().size.y > get_viewport().get_visible_rect().size.x
+	_update_rings(dt)
+
+func _process(dt: float) -> void:
+	var t := game_t
+	for k in items:
+		items[k].tick_idle(dt, t)
+	# outlines pulse until their food is home
+	for k in outline_mats:
+		var done := _delivered(k)
+		var m: StandardMaterial3D = outline_mats[k]
+		var c: Color = items[k].glow_col
+		var a := 0.55 + 0.45 * sin(t * 3.0)
+		m.albedo_color = Color(c.r, c.g, c.b) if not done else Color(c.r * 0.5, c.g * 0.5, c.b * 0.5)
+		if not done:
+			m.albedo_color = Color(c.r, c.g, c.b).lerp(Color(1, 1, 1), 0.3 * a)
+		ghosts[k].visible = not done
+		var gm: StandardMaterial3D = ghost_mats[k]
+		gm.albedo_color.a = 0.45 + 0.4 * a
+	ui.carrying = dog.carrying != null
+	ui.can_turn = dog.carrying != null and dog.carrying.long
+	ui.turn_prompt = dog.turn_prompt > 0.0
+	ui.goals = {"loaf": _delivered("loaf"), "sausages": _delivered("sausages"), "platter": _platter_count()}
+	if not won and _delivered("loaf") and _delivered("sausages") and _platter_count() == 3:
+		won = true
+		won_t = game_t
+		ui.won = true
+		bed_motes.amount = 40
+		dog.happy_t = 30.0
+		sfx.play("win")
+
+func _delivered(k: String) -> bool:
+	return items[k].state == "delivered"
+
+## buns home: on the delivered platter, plus fallen buns delivered on their own
+func _platter_count() -> int:
+	var n := 0
+	if _delivered("platter"):
+		n += items["platter"].buns_aboard()
+	for k in items:
+		if k.begins_with("bun") and items[k].state == "delivered":
+			n += 1
+	return n
+
+func _on_grab(it: Item) -> void:
+	watcher.on_dog_grabbed(it)
+
+func _on_drop(it: Item, delivered: bool) -> void:
+	if delivered and it.kind == "bun" and _delivered("platter"):
+		# a fallen bun goes back onto the delivered platter
+		var p: Item = items["platter"]
+		p.add_bun(it.bun_index)
+		items.erase(it.name)
+		dog.items = items.values()
+		it.queue_free()
+
+func _on_bun_fell(info: Dictionary) -> void:
+	var b := Item.new()
+	var id: int = info["index"]
+	b.name = "bun%d" % id
+	var pos: Vector3 = info["pos"]
+	# it lands on the surface below
+	var q := PhysicsRayQueryParameters3D.create(pos + Vector3(0, 0.2, 0), pos + Vector3(0, -3, 0), Mk.L_WORLD | Mk.L_CAM_SKIP, [dog.get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var ground := Vector3(pos.x, 0.0, pos.z)
+	if hit:
+		ground = hit.position
+	var p: Item = items["platter"]
+	var home := Transform3D(Basis(), p.home.origin + Vector3([-0.075, 0.075, 0.0][id], 0.03, [0.045, 0.045, -0.08][id]))
+	var slot := Transform3D(Basis(), p.bun_world_slot(id) + Vector3(0, 0.03, 0))
+	b.setup("bun", home, slot)
+	b.bun_index = id
+	b._dog_hint = dog
+	add_child(b)
+	b.on_dropped(ground, 0.0)
+	items[b.name] = b
+	dog.items = items.values()
+	sfx.play("drop")
+
+func _on_bark(p: Vector3, radius: float, muffled: bool) -> void:
+	var heard := watcher.hear_bark(p, radius)
+	# a ring that grows from the dog's head: the bark's reach, drawn
+	var mi := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.9
+	tm.outer_radius = 1.0
+	tm.rings = 32
+	tm.ring_segments = 4
+	mi.mesh = tm
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(1, 0.95, 0.8, 0.8) if not muffled else Color(0.8, 0.75, 0.7, 0.6)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(p.x, 0.05, p.z)
+	mi.scale = Vector3.ONE * 0.1
+	add_child(mi)
+	rings.append([mi, 0.0, maxf(radius, 0.6) * 0.35])
+	last_bark = {"pos": Item._v(p), "radius": radius, "heard": heard, "muffled": muffled}
+
+var last_bark := {}
+
+func _update_rings(dt: float) -> void:
+	var i := 0
+	while i < rings.size():
+		var r: Array = rings[i]
+		r[1] += dt
+		var k: float = r[1] / 0.6
+		if k >= 1.0:
+			r[0].queue_free()
+			rings.remove_at(i)
+			continue
+		r[0].scale = Vector3(1, 0.3, 1) * (0.2 + k * r[2])
+		r[0].material_override.albedo_color.a = 0.8 * (1.0 - k)
+		i += 1
+
+# ---------------------------------------------------------------- test bridge
+func _bridge() -> void:
+	Bridge.handle("state", func(_a): return state())
+	Bridge.handle("layout", func(_a): return {
+		"bed": Item._v(room.BED_CENTER), "gap_mid": Item._v(room.gap_mid), "gap_dir": Item._v(room.gap_dir),
+		"gap_width": snappedf(room.gap_width, 0.001), "gap_a": Item._v(room.gap_a), "gap_b": Item._v(room.gap_b),
+		"loaf": Item._v(room.LOAF_HOME), "stool": Item._v(room.STOOL_POS), "sausages": Item._v(items["sausages"].grab_point()),
+		"platter": Item._v(room.PLATTER_HOME), "table": Item._v(room.TABLE_CENTER), "work": Item._v(watcher.WORK), "sink": Item._v(watcher.SINK),
+	})
+	Bridge.handle("audio", func(_a): return {"peak_db": AudioServer.get_bus_peak_volume_left_db(0, 0), "played": sfx.played})
+	Bridge.handle("debug", func(a): return _debug(a))
+
+func state() -> Dictionary:
+	var its := {}
+	for k in items:
+		its[k] = items[k].snapshot()
+	return {"t": snappedf(game_t, 0.01), "dog": dog.snapshot(), "items": its, "watcher": watcher.snapshot(),
+		"cam": cam.snapshot(), "ui": ui.snapshot(), "won": won, "won_t": won_t, "platter_count": _platter_count(),
+		"last_bark": last_bark, "frames": Engine.get_physics_frames()}
+
+## Test-only setup (pictures and rule tests): only on ?test=1 pages or headless runs.
+func _debug(a) -> Variant:
+	if not (test_mode or DisplayServer.get_name() == "headless"):
+		return {"error": "debug commands need ?test=1"}
+	var d: Dictionary = a if a is Dictionary else {}
+	if d.has("dog"):
+		var p: Array = d["dog"]
+		dog.global_position = Vector3(p[0], p[1], p[2])
+		dog.velocity = Vector3.ZERO
+		dog.speed = 0.0
+		if d.has("yaw"):
+			dog.heading = d["yaw"]
+			dog.rotation.y = dog.heading
+		cam.cam_yaw = dog.heading
+		cam.snap()
+	if d.has("cam_yaw"):
+		cam.cam_yaw = d["cam_yaw"]
+		cam.idle_t = d.get("cam_hold", 0.0)
+		cam.snap()
+	if d.has("watcher_step"):
+		watcher.step = d["watcher_step"]
+		watcher.step_t = 0.0
+		watcher.path = PackedVector3Array()
+		watcher.state = "routine"
+	if d.has("watcher_pos"):
+		var wp: Array = d["watcher_pos"]
+		watcher.global_position = Vector3(wp[0], 0, wp[2])
+	if d.has("watcher_yaw"):
+		watcher.yaw = d["watcher_yaw"]
+	if d.has("give"):
+		var it: Item = items[d["give"]]
+		if dog.carrying == null:
+			dog.grab(it)
+	if d.has("deliver"):
+		for k in d["deliver"]:
+			items[k].deliver()
+	return state()

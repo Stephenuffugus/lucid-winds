@@ -75,3 +75,45 @@ export async function rafTimes(page, ms = 3000) {
 }
 
 export function assert(cond, msg) { if (!cond) { throw new Error('ASSERT FAILED: ' + msg); } console.log('ok  ' + msg); }
+
+// Multi-touch through Chrome's own input system (CDP), so Godot gets real
+// touchstart/touchmove/touchend events with separate ids, like two thumbs.
+export class Touch {
+  constructor(page) { this.page = page; this.pts = new Map(); this.cdp = null; }
+  async init() { this.cdp = await this.page.createCDPSession(); return this; }
+  list() { return [...this.pts.entries()].map(([id, p]) => ({ x: p.x, y: p.y, id, radiusX: 10, radiusY: 10, force: 1 })); }
+  async down(id, x, y) { this.pts.set(id, { x, y }); await this.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: this.list() }); }
+  async move(id, x, y) { this.pts.set(id, { x, y }); await this.cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: this.list() }); }
+  async up(id) { this.pts.delete(id); await this.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: this.list() }); }
+}
+
+// A thumb on the game's stick and on its buttons, steering in world directions.
+export class Thumbs {
+  constructor(page, touch) { this.page = page; this.t = touch; this.stickDown = false; this.ui = null; this.origin = null; }
+  async layout() { const s = await q(this.page, 'state'); this.ui = s.ui; return s; }
+  // dir: world [x, z]; mag 0..1. Uses the live camera yaw, as a player's eyes do.
+  async stick(s, dir, mag = 1) {
+    if (!this.ui) this.ui = s.ui;
+    const cy = s.cam.yaw;
+    const fwd = [-Math.sin(cy), -Math.cos(cy)], right = [Math.cos(cy), -Math.sin(cy)];
+    const l = Math.hypot(dir[0], dir[1]) || 1;
+    const d = [dir[0] / l * mag, dir[1] / l * mag];
+    const vx = d[0] * right[0] + d[1] * right[1];
+    const vy = -(d[0] * fwd[0] + d[1] * fwd[1]);
+    const r = this.ui.stick_r / this.ui.u;       // CSS px
+    if (!this.stickDown) {
+      this.origin = [this.ui.stick_home[0] / this.ui.u, this.ui.stick_home[1] / this.ui.u];
+      await this.t.down(1, this.origin[0], this.origin[1]);
+      this.stickDown = true;
+    }
+    await this.t.move(1, this.origin[0] + vx * r * 0.97, this.origin[1] + vy * r * 0.97);
+  }
+  async release() { if (this.stickDown) { await this.t.up(1); this.stickDown = false; } }
+  async tap(id) {
+    const b = this.ui.buttons[id];
+    const x = b.c[0] / this.ui.u, y = b.c[1] / this.ui.u;
+    await this.t.down(2, x, y);
+    await frames(this.page, 1);
+    await this.t.up(2);
+  }
+}

@@ -1,0 +1,159 @@
+extends Camera3D
+## Third-person follow camera by the canon's numbers (C§11, 04 §2):
+##   Explore  boom 2.6  pivot 0.55  FOV 70  pitch -8   spring 6 Hz
+##   Sprint   boom 3.2  pivot 0.60  FOV 80  pitch -10  spring 4 Hz
+##   Heavy    boom 2.9  pivot 0.60  FOV 70  pitch -10  spring 5 Hz
+##   Table    boom 1.1  pivot 0.40  FOV 72  pitch +2   (Tablecloth Cam: under the table)
+## A 0.12 m sphere cast pulls the boom in at once and lets it out over 0.5 s,
+## never below 0.7 m. Auto-follow behind the dog; the player may orbit;
+## auto-centre after 2.5 s idle (always on in Simple Controls).
+
+const MODES := {
+	"explore": {"boom": 2.6, "pivot": 0.55, "fov": 70.0, "pitch": -8.0, "hz": 6.0},
+	"sprint": {"boom": 3.2, "pivot": 0.6, "fov": 80.0, "pitch": -10.0, "hz": 4.0},
+	"heavy": {"boom": 2.9, "pivot": 0.6, "fov": 70.0, "pitch": -10.0, "hz": 5.0},
+	"table": {"boom": 1.1, "pivot": 0.4, "fov": 72.0, "pitch": 2.0, "hz": 7.0},
+}
+const MIN_BOOM := 0.7
+
+var dog: Dog
+var room: Node3D
+var mode := "explore"
+var cam_yaw := 0.0
+var user_pitch := 0.0
+var boom := 2.6
+var cur_boom := 2.6
+var pivot_h := 0.55
+var pitch := -8.0
+var fov_t := 70.0
+var hz := 6.0
+var pivot := Vector3.ZERO
+var idle_t := 10.0           # seconds since the player touched the camera
+var portrait := false
+var probe: SphereShape3D
+
+func _ready() -> void:
+	probe = SphereShape3D.new()
+	probe.radius = 0.12
+	near = 0.05
+	far = 40.0
+
+func snap() -> void:
+	pivot = dog.global_position + Vector3(0, pivot_h, 0)
+	cur_boom = boom
+	_place(1.0)
+
+## Player orbit input (radians).
+func orbit(dyaw: float, dpitch: float) -> void:
+	cam_yaw += dyaw
+	user_pitch = clampf(user_pitch + dpitch, -0.6, 0.5)
+	idle_t = 0.0
+
+func _physics_process(dt: float) -> void:
+	if dog == null:
+		return
+	idle_t += dt
+	var new_mode := "explore"
+	if dog.in_cover():
+		new_mode = "table"
+	elif dog.carrying and dog.carrying.heavy:
+		new_mode = "heavy"
+	elif dog.ground_speed > 4.6:
+		new_mode = "sprint"
+	mode = new_mode
+	var m: Dictionary = MODES[mode]
+	var k := 1.0 - exp(-dt * 2.5)
+	boom = lerpf(boom, m["boom"] + (0.5 if portrait else 0.0), k)
+	pivot_h = lerpf(pivot_h, m["pivot"], k)
+	pitch = lerpf(pitch, m["pitch"], k)
+	fov_t = lerpf(fov_t, m["fov"], k)
+	hz = m["hz"]
+	# auto-follow: swing round behind the dog as it moves; faster when idle long
+	var behind := dog.heading
+	var follow := 0.0
+	if idle_t > 1.5:
+		follow = 0.35 + 0.45 * dog.ground_speed
+		if idle_t > 2.5 and dog.ground_speed > 0.3:
+			follow += 0.8
+	if mode == "table":
+		follow = maxf(follow, 2.5)
+	cam_yaw += wrapf(behind - cam_yaw, -PI, PI) * (1.0 - exp(-dt * follow))
+	if idle_t > 2.5:
+		user_pitch = move_toward(user_pitch, 0.0, dt * 0.4)
+	var target := dog.global_position + Vector3(0, pivot_h, 0)
+	var ks := 1.0 - exp(-dt * TAU * hz * 0.5)
+	pivot = pivot.lerp(target, ks)
+	_place(dt)
+
+func _place(dt: float) -> void:
+	var p := deg_to_rad(pitch) + user_pitch
+	var look := Vector3(-sin(cam_yaw) * cos(p), sin(p), -cos(cam_yaw) * cos(p))
+	var want := pivot - look * boom
+	# sphere cast from the pivot to where the camera wants to be
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = probe
+	q.transform = Transform3D(Basis(), pivot)
+	q.motion = want - pivot
+	q.collision_mask = Mk.L_WORLD
+	q.exclude = [dog.get_rid()]
+	var r := get_world_3d().direct_space_state.cast_motion(q)
+	var free_d := boom * (r[0] if r.size() > 0 else 1.0)
+	free_d = maxf(free_d, MIN_BOOM)
+	if free_d < cur_boom:
+		cur_boom = free_d                       # pull in at once
+	else:
+		cur_boom = minf(free_d, cur_boom + boom / 0.5 * dt)   # ease out over 0.5 s
+	global_position = pivot - look * cur_boom
+	look_at(pivot + look * 2.0, Vector3.UP)
+	var f := fov_t
+	if portrait:
+		keep_aspect = Camera3D.KEEP_WIDTH
+		f = f + 8.0
+	else:
+		keep_aspect = Camera3D.KEEP_HEIGHT
+	fov = f
+	# Tablecloth Cam: a table top within 1.2 m of the lens dithers to 20%
+	if room.table_top_mat:
+		var near_top := global_position.y < 0.95 and _near_table(1.2)
+		var a: float = room.table_top_mat.albedo_color.a
+		var want_a := 0.2 if near_top else 1.0
+		var na := move_toward(a, want_a, dt * 3.0)
+		if na != a:
+			var c: Color = room.table_top_mat.albedo_color
+			c.a = na
+			room.table_top_mat.albedo_color = c
+
+func _near_table(m: float) -> bool:
+	var tc: Vector3 = room.TABLE_CENTER
+	var ts: Vector3 = room.TABLE_SIZE
+	var dx := maxf(absf(global_position.x - tc.x) - ts.x * 0.5, 0.0)
+	var dz := maxf(absf(global_position.z - tc.z) - ts.z * 0.5, 0.0)
+	return sqrt(dx * dx + dz * dz) < m
+
+## Can the player see the dog? On screen and not hidden behind a wall.
+func dog_visible() -> Dictionary:
+	var vp := get_viewport().get_visible_rect().size
+	var pts := [dog.global_position + Vector3(0, 0.4, 0), dog.mouth_pos()]
+	var on := 0
+	var clear := 0
+	for p in pts:
+		if is_position_behind(p):
+			continue
+		var s := unproject_position(p)
+		if s.x >= 0 and s.y >= 0 and s.x <= vp.x and s.y <= vp.y:
+			on += 1
+		var q := PhysicsRayQueryParameters3D.create(global_position, p, Mk.L_WORLD | Mk.L_CAM_SKIP, [dog.get_rid()])
+		if get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+			clear += 1
+	var c := unproject_position(dog.global_position + Vector3(0, 0.35, 0))
+	return {"on_screen": on, "clear": clear, "screen": [snappedf(c.x / vp.x, 0.01), snappedf(c.y / vp.y, 0.01)]}
+
+func snapshot() -> Dictionary:
+	var d := dog_visible()
+	d["mode"] = mode
+	d["boom"] = snappedf(cur_boom, 0.01)
+	d["pos"] = Item._v(global_position)
+	d["yaw"] = snappedf(cam_yaw, 0.001)
+	d["fov"] = snappedf(fov, 0.1)
+	d["table_alpha"] = snappedf(room.table_top_mat.albedo_color.a, 0.01)
+	return d
