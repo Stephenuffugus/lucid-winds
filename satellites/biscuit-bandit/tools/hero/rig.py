@@ -345,6 +345,24 @@ bpy.ops.export_scene.gltf(filepath=out_glb, export_format='GLB', use_selection=T
                           export_apply=False, export_animations=False, export_materials='NONE',
                           export_texcoords=True, export_normals=True, export_skins=True)
 lap("exported")
+# ---- 5. a low-detail copy for the SHADOW only (same armature, so the same bones): the dog's shadow pass
+# drew the full 10,000 triangles; a quarter is enough for a shadow on the floor ----
+shadow_glb = out_glb[:-4] + "_shadow.glb"
+bpy.ops.object.select_all(action='DESELECT')
+obj.select_set(True); bpy.context.view_layer.objects.active = obj
+bpy.ops.object.duplicate()
+sh = bpy.context.active_object
+sh.name = "dog_shadow"
+dm = sh.modifiers.new("decimate", 'DECIMATE')
+dm.ratio = float(os.environ.get("RIG_SHADOW_RATIO", "0.25"))
+bpy.ops.object.modifier_move_to_index(modifier=dm.name, index=0)
+bpy.ops.object.modifier_apply(modifier=dm.name)
+bpy.ops.object.select_all(action='DESELECT')
+sh.select_set(True); arm.select_set(True)
+bpy.ops.export_scene.gltf(filepath=shadow_glb, export_format='GLB', use_selection=True, export_yup=True,
+                          export_apply=False, export_animations=False, export_materials='NONE',
+                          export_texcoords=False, export_normals=True, export_skins=True)
+lap("shadow copy: %d triangles -> %s" % (sum(len(p.vertices) - 2 for p in sh.data.polygons), shadow_glb))
 rep.update({"unweighted_after_auto": unweighted, "labelled": int((label != '').sum()),
             "wrong_after_auto": wrong0, "wrong_by_part_after_auto": by0,
             "wrong_after_fix": wrong1, "wrong_by_part_after_fix": by1, "fixed": len(fix_ids),

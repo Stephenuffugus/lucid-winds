@@ -76,7 +76,7 @@ func _selftest() -> void:
 		_process(1.0 / 60.0)
 		seen[dog.gait + ("/sit" if dog.want_sit else "")] = true
 	print("SHOW gaits ", JSON.stringify(seen.keys()), " state ", JSON.stringify(dog.state()).left(300))
-	print("SHOW mouth ", dog.mouth.global_position, " head ", dog.head.global_position, " mouth_rest ", dog.mouth_rest)
+	print("SHOW shadow_proxy ", dog.shadow_mesh != null, " cast full ", dog.mesh.cast_shadow, " mouth ", dog.mouth.global_position, " head ", dog.head.global_position, " mouth_rest ", dog.mouth_rest)
 	var sk: Skeleton3D = dog.skel
 	for al in [1.0, 0.0]:
 		dog.ch = {"ear_alert": al}

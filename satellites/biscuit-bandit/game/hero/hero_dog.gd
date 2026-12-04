@@ -91,6 +91,7 @@ func _ready() -> void:
 	m.roughness = 0.92
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	mesh.material_override = m
+	_shadow_proxy()
 	for i in skel.get_bone_count():
 		bi[skel.get_bone_name(i)] = i
 		var r: Transform3D = skel.get_bone_rest(i)
@@ -192,6 +193,39 @@ func _solve_fold(p: Dictionary) -> Dictionary:
 		var g_pw := _ang_x(toe - hock, toe_t - T)
 		out[sd] = [g_th - pitch, g_sh - g_th, g_pw - g_sh]
 	return out
+
+const SHADOW_PATH := "res://hero/assets/dog_shadow.glb"
+var shadow_mesh: MeshInstance3D
+
+## The dog's shadow is drawn from a low-detail copy (2,500 triangles, same armature, made by rig.py) bound
+## to THIS skeleton; the full mesh then casts none. Saves 7,500 triangles in every view with a shadow.
+## Skipped (full mesh casts as before) if the copy is missing or its bones do not match.
+func _shadow_proxy() -> void:
+	if not ResourceLoader.exists(SHADOW_PATH):
+		return
+	var ps = load(SHADOW_PATH)
+	if ps == null:
+		return
+	var inst: Node = ps.instantiate()
+	var sk2 := _find(inst, "Skeleton3D") as Skeleton3D
+	var mi2 := _find(inst, "MeshInstance3D") as MeshInstance3D
+	if sk2 == null or mi2 == null or mi2.skin == null or sk2.get_bone_count() != skel.get_bone_count():
+		inst.free()
+		return
+	for i in skel.get_bone_count():
+		if sk2.get_bone_name(i) != skel.get_bone_name(i):
+			inst.free()
+			return
+	shadow_mesh = MeshInstance3D.new()
+	shadow_mesh.name = "ShadowMesh"
+	shadow_mesh.mesh = mi2.mesh
+	shadow_mesh.skin = mi2.skin
+	shadow_mesh.transform = mi2.transform
+	shadow_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	inst.free()
+	skel.add_child(shadow_mesh)
+	shadow_mesh.skeleton = NodePath("..")
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _find(n: Node, cls: String) -> Node:
 	if n.is_class(cls):
@@ -464,7 +498,7 @@ func state() -> Dictionary:
 	for si in am.get_surface_count():
 		var arr: Array = am.surface_get_arrays(si)
 		tris += (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
-	return {"ok": true, "bones": skel.get_bone_count(), "tris": tris, "gait": gait, "phase": phase, "sit": sit_w,
+	return {"ok": true, "bones": skel.get_bone_count(), "tris": tris, "shadow_proxy": shadow_mesh != null, "gait": gait, "phase": phase, "sit": sit_w,
 		"t": t, "fix_head_deg": rad_to_deg(fix_head), "fix_neck_deg": rad_to_deg(fix_neck), "fix_tail_deg": rad_to_deg(fix_tail),
 		"earL": [ears["L"]["a"].x, ears["L"]["a"].y], "earR": [ears["R"]["a"].x, ears["R"]["a"].y],
 		"head_dir": [head_dir.x, head_dir.y, head_dir.z], "head_pos": [head_prev_pos.x, head_prev_pos.y, head_prev_pos.z], "bob": bob_y, "sit_ang": sit_ang}

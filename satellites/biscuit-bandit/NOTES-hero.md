@@ -5,7 +5,8 @@
 `sheets/hero-in-play.png` (the eight asked for), `hero-sit-study.png`, `hero-eyes-1024.png`.
 1 show scene: done. 2 body on the contract: done (`HeroBody.wear(dog)`). 3 sit: "low" with the tail aside.
 4 proof: the real game wearing this body; the dog lane's 22 rule tests pass with it on (23/23 with the
-worn check). 5 lids: built, judged stickers when shut, OFF by default. 6 phone: 1024 texture, adds 1.83 MB.
+worn check). 5 lids: built, judged stickers when shut, OFF by default. 6 phone: 1024 texture, adds 1.83 MB;
+the dog's shadow from a 2,500-triangle copy (the body: 2 draw calls, 12,500 triangles a view).
 Two defects of last night found and fixed: the head was turned 48 deg the wrong way; the left eye was
 skinned to the floppy ear.
 
@@ -141,8 +142,11 @@ cameras for 6 and 7, a close camera behind for 8.
   triangles; the 159 view (sit from behind, round 2) is the ROOM over the 150 budget, not the dog.
 - 52,000 of the 60,000 triangle budget is tight. Mesh LOD does not help: `lod_bias` 0.2 on the dog changed
   nothing (51,382 triangles against 51,374), so the engine draws this skinned mesh at full detail in both
-  passes. A lower-detail SHADOW would need a second decimated mesh skinned to the same bones (about 7,500
-  triangles saved; not done).
+  passes. So since 09:25 the dog's SHADOW is drawn from a 2,500-triangle copy that `rig.py` exports with
+  the same armature (`dog_rigged_shadow.glb`, 74 KB), bound to the live skeleton; the full mesh casts none.
+  Looked at (round 5, scratch `round5-keep.png`): the shadow follows the walk and the sit, attached at the
+  paws. **The body now costs 2 draw calls and 12,500 triangles**: the chase view went 51,374 -> 43,874,
+  "Meet the dog" 20,576 -> 13,076. If the copy is missing the full mesh casts as before.
 
 ## 6. For the phone: textures, sizes, and how the WORLD lane gets the dog into a build
 
@@ -191,6 +195,7 @@ Measured 4 Dec 08:44 (`index.pck` of an export with start scene `show.tscn`, no 
 - Pictures snap the live chase camera to its rest place (it lags on this box, never on a phone).
 - The proof uses the dog lane's real room with its three foods; only the loaf is driven ("one food").
 - 1024 texture recommended for the phone.
+- The dog's shadow is drawn from a quarter-detail copy (saves 7,500 triangles a view).
 
 # FIRST SHIFT (4 Dec night): can scripts turn the generated dog into the game dog?
 
