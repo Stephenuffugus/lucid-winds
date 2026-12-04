@@ -85,7 +85,7 @@ the box shared with three other builders.
 | index.pck (the game's data) | 7,604 B | 109,788 B (gzip 105,047) |
 | index.wasm, index.js, both worklets | unchanged, byte for byte, across every build of the day (sha256 `fc74679e...`, `33c94cb3...`, `5b476a9c...`, `be33985b...`) | same |
 | Load to first frame | 8.8 s | 9.6 s (9.0 to 16.3 s across runs, depending on the box's load) |
-| Draw calls / triangles / objects | 15 / 180 / 15 | 249 / 51,886 / 271 (shadow pass included) |
+| Draw calls / triangles / objects | 15 / 180 / 15 | 249 / 51,886 / 271 (shadow pass included); 179 / 44,630 / 201 with the skinned dog (09:10) |
 | Frame time 1x (mean, median, p95) | 218, 217, 250 ms | 403, 383, 517 ms |
 | Frame time 4x CPU throttle | 323, 283, 600 ms | 532, 517, 667 ms |
 | Script time per physics step (headless, native) | | `full_round` runs 54 game seconds in about 3 s of wall time |

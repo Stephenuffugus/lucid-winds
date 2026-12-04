@@ -71,6 +71,13 @@ from the pose tree below (a Skeleton3D node drew only the rest pose in the web b
 lesson 10). `?pivots=1` builds the same dog as one mesh per moving part (28 draw calls), a
 fallback if a phone ever shows the dog stuck in its rest pose.
 
+**Numbers, measured 09:10** (`test/measure.mjs`, 844 x 390, the whole room scene, shadow pass
+included): draw calls **179** (was 249 with the old dog of 26 meshes), triangles 44,630 (was
+51,886), objects 201 (was 271). The dog alone: 1 mesh, 1 surface, 1 draw call plus 1 in the
+shadow pass, 5,948 triangles. The scene is still over the 150 draw-call budget: the room, the
+cook and the screen controls are the rest (not this lane's job this morning; the cook is the
+next big one, built of pivots like the old dog).
+
 **The pose tree (for the merge):** the body keeps the old body's node names and places
 (`model`, `head`, `jaw`, `ears[2]`, `hips[4]`, `knees[4]`, `tail[5]`, `mouth` under `head`); the
 body poses those nodes, anything outside may change them after `animate()` (the SNIFF lane's
