@@ -15,7 +15,11 @@
 })(this, function () {
   'use strict';
 
-  var SCHEMA = 1;
+  /* SCHEMA 2 (round two): Hearthmoss spacing 6 to 7.5 and dominance 0.15 to 0.17,
+     which widens its even-table win from about 12 steps to about 32. A plant keeps
+     the numbers of the version it was started under (s.v), so a version 1 save or
+     plate replays exactly as it was made (test/fixtures/round1-store.json). */
+  var SCHEMA = 2;
 
   /* Starting values from the spec, with every number the tuning pass moved
      marked "tuned". NOTES.md has the table these produce. */
@@ -52,9 +56,19 @@
                   words: ['Balanced', 'Taller at bloom', 'Settles at a normal pace'] },
     tallow:     { key: 'tallow',     name: 'Tallow',     D: 0.6,  stretch: 1.9, recover: 0.035, spacing: 10,
                   words: ['Keeps to one stem', 'Much taller at bloom', 'Slow to settle'] },
-    hearthmoss: { key: 'hearthmoss', name: 'Hearthmoss', D: 0.15, stretch: 1.0, recover: 0.07,  spacing: 6,
+    hearthmoss: { key: 'hearthmoss', name: 'Hearthmoss', D: 0.17, stretch: 1.0, recover: 0.07,  spacing: 7.5,
                   words: ['Bushy', 'Barely taller at bloom', 'Settles fast'] }
   };
+  // what each older version used, where it differs
+  var VARIETY_WAS = { 1: { hearthmoss: { D: 0.15, spacing: 6 } } };
+  var varCache = {};
+  function varOf(s) {
+    var ver = s.v || 1, was = VARIETY_WAS[ver] && VARIETY_WAS[ver][s.variety], base = VARIETIES[s.variety];
+    if (!was) return base;
+    var key = ver + s.variety, c = varCache[key];
+    if (!c || c.base !== base) { c = { base: base, v: {} }; for (var k in base) c.v[k] = base[k]; for (k in was) c.v[k] = was[k]; varCache[key] = c; }
+    return c.v;
+  }
   var VARIETY_ORDER = ['emberbell', 'tallow', 'hearthmoss'];
 
   var ORDERS = {
@@ -66,9 +80,19 @@
                   minW: 30, startShoot: 1 },   // tuned
     even:       { key: 'even', name: 'The even table', budget: 360,
                   ask: 'Six blooms at one height',
-                  needN: 6, band: 8, minW: 4.75 }   // tuned: a level bloom must weigh 4.75 or more
+                  needN: 6, band: 8, minW: 4.75 },  // tuned: a level bloom must weigh 4.75 or more
+    /* round two: three orders that pull other ways (NOTES.md has their rows) */
+    late:       { key: 'late', kind: 'windowsill', name: 'Late light', budget: 120,
+                  ask: 'Three bright blooms before dark',
+                  needA: 3, minW: 7 },               // a short day: one early cut is about all there is time for
+    lowshelf:   { key: 'lowshelf', kind: 'count', name: 'The low shelf', budget: 240,
+                  ask: 'Four blooms on a very low plant',
+                  needN: 4, minW: 5, maxH: 38 },     // won by laying the young stem flat (and topping it)
+    archway:    { key: 'archway', kind: 'apart', name: 'The archway', budget: 300,
+                  ask: 'Two big blooms, far apart',
+                  minW: 12, gap: 32 }                // won by topping, tying both heads out and plucking the rest
   };
-  var ORDER_ORDER = ['windowsill', 'specimen', 'even'];
+  var ORDER_ORDER = ['windowsill', 'specimen', 'even', 'late', 'lowshelf', 'archway'];
 
   // ---- seeded random (mulberry32), state lives in s.rng ----
   function rand(s) {
@@ -167,12 +191,13 @@
   }
   function addStress(s, v) {
     s.stress = Math.min(C.STRESS_MAX, s.stress + v);
+    s.smax = Math.max(s.smax || 0, s.stress);   // the highest stress it ever reached (a plate's stamp)
     if (s.stress > C.STRESS_SHOCK && !s.shocked) {
       s.shocked = true; s.shocks++; s.vigour *= (1 - C.VIGOUR_LOSS);
     }
   }
   function settle(s) {
-    var v = VARIETIES[s.variety];
+    var v = varOf(s);
     s.stress = Math.max(0, s.stress - v.recover);
     if (s.shocked && s.stress < C.STRESS_CLEAR) s.shocked = false;
   }
@@ -184,15 +209,16 @@
     return ix;
   }
 
-  function newPlant(variety, orderKey, seed) {
-    var v = VARIETIES[variety], o = ORDERS[orderKey];
-    if (!v || !o) throw new Error('unknown variety or order');
+  function newPlant(variety, orderKey, seed, ver) {
+    var o = ORDERS[orderKey];
+    if (!VARIETIES[variety] || !o) throw new Error('unknown variety or order');
     var s = {
-      v: SCHEMA, variety: variety, order: orderKey, seed: seedOf(seed), rng: seedOf(seed),
+      v: ver || SCHEMA, variety: variety, order: orderKey, seed: seedOf(seed), rng: seedOf(seed),
       step: 0, budget: o.budget, nodes: [], shoots: [],
-      stress: 0, vigour: 1, shocked: false, shocks: 0, ties: C.TIES,
+      stress: 0, smax: 0, vigour: 1, shocked: false, shocks: 0, ties: C.TIES,
       log: [], lastE: 0
     };
+    var v = varOf(s);
     s.shoots.push({ b: -1, side: 0, n: [], st: 'tip', acc: 0, ox: 50, oy: 0, up: true, lw: -999, tie: 0 });
     var prev = -1;
     for (var k = 1; k <= C.START_NODES; k++) {
@@ -378,7 +404,7 @@
   }
 
   function dominance(s, Hmax, h) {
-    var v = VARIETIES[s.variety];
+    var v = varOf(s);
     return Math.exp(-v.D * (Hmax - h) / 10);
   }
   function tallestTip(s) {
@@ -439,7 +465,7 @@
   /* One step of growth. Returns false when the daylight has run out. */
   function step(s) {
     if (s.step >= s.budget) return false;
-    var v = VARIETIES[s.variety];
+    var v = varOf(s);
     var L = light(s);
     var E = Math.min(L.captured * C.LIGHT_GAIN, C.ROOT_CAP);
     s.lastE = E;
@@ -475,7 +501,7 @@
   /* Bloom: stretch then flowering, on the state given (pass a copy to
      forecast). Growth has ended; leaves do not move. */
   function bloom(s) {
-    var v = VARIETIES[s.variety], o = ORDERS[s.order], i, k;
+    var v = varOf(s), o = ORDERS[s.order], i, k;
     var L = light(s), act = activeShoots(s);
     var grown = {};
     for (i = 0; i < act.length; i++) {
@@ -517,43 +543,129 @@
   }
 
   function judge(res, o) {
-    var b = res.blooms, i, j;
-    if (o.key === 'windowsill') {
+    var b = res.blooms, i, j, kind = o.kind || o.key;
+    if (kind === 'apart') return judgeApart(res, o);
+    if (kind === 'count') return judgeCount(res, o);
+    if (kind === 'windowsill') {
       var nA = 0, small = 0;
-      for (i = 0; i < b.length; i++) if (b[i].grade === 'A') { if (b[i].weight >= o.minW) nA++; else small++; }
+      for (i = 0; i < b.length; i++) { b[i].counts = b[i].grade === 'A' && b[i].weight >= o.minW; if (b[i].grade === 'A') { if (b[i].counts) nA++; else small++; } }
+      res.need = o.needA; res.have = nA;
       res.nA = nA; res.small = small;
-      res.win = nA >= o.needA && res.tallest < o.maxH;
+      var under = !o.maxH || res.tallest < o.maxH;   // an order with no line asks no height
+      res.win = nA >= o.needA && under;
       res.line = 'Bright blooms ' + (nA >= o.needA ? nA + ' (' + o.needA + ' asked)' : nA + ' of ' + o.needA + (small ? ' (' + small + ' still small)' : '')) +
-                 '. Tallest ' + Math.round(res.tallest) + ' of ' + o.maxH + '.';
-      res.score = Math.min(1, nA / o.needA) * (res.tallest < o.maxH ? 1 : 0.5);
-    } else if (o.key === 'specimen') {
+                 (o.maxH ? '. Tallest ' + Math.round(res.tallest) + ' of ' + o.maxH + '.' : '.');
+      res.short = nA + ' of ' + o.needA + ' bright' + (small && nA < o.needA ? ', ' + small + ' still small' : '') + (o.maxH ? ', tallest ' + Math.round(res.tallest) : '');
+      res.score = Math.min(1, nA / o.needA) * (under ? 1 : 0.5);
+    } else if (kind === 'specimen') {
       var mx = 0; for (i = 0; i < b.length; i++) mx = Math.max(mx, b[i].weight);
-      res.big = mx;
+      for (i = 0; i < b.length; i++) b[i].counts = b[i].weight >= o.minW;
+      res.big = mx; res.need = o.minW; res.meter = { label: 'Biggest bloom', value: mx, need: o.minW };
       res.win = mx >= o.minW;
       res.line = 'Biggest bloom ' + Math.round(mx) + ' of ' + o.minW + '.';
+      res.short = 'biggest bloom ' + Math.round(mx) + ' of ' + o.minW;
       res.score = Math.min(1, mx / o.minW);
     } else {
-      var best = 0, ok = [], small2 = 0;
-      for (i = 0; i < b.length; i++) if (b[i].weight >= o.minW) ok.push(b[i].y); else small2++;
-      ok.sort(function (a, c) { return a - c; });
+      var best = 0, ok = [], small2 = 0, from = 0;
+      for (i = 0; i < b.length; i++) { b[i].counts = false; if (b[i].weight >= o.minW) ok.push(b[i]); else small2++; }
+      ok.sort(function (a, c) { return a.y - c.y; });
       for (i = 0; i < ok.length; i++) {
-        for (j = i; j < ok.length && ok[j] - ok[i] <= o.band + 1e-9; j++) {}
-        best = Math.max(best, j - i);
+        for (j = i; j < ok.length && ok[j].y - ok[i].y <= o.band + 1e-9; j++) {}
+        if (j - i > best) { best = j - i; from = i; }
       }
-      res.level = best;
+      for (i = from; i < from + best; i++) ok[i].counts = true;
+      res.level = best; res.need = o.needN; res.have = best;
       res.win = best >= o.needN;
       res.line = 'Blooms level ' + (best >= o.needN ? best + ' (' + o.needN + ' asked)' : best + ' of ' + o.needN + (small2 ? ' (' + small2 + ' still small)' : '')) + '.';
+      res.short = best + ' of ' + o.needN + ' level' + (small2 && best < o.needN ? ', ' + small2 + ' still small' : '');
       res.score = Math.min(1, best / o.needN);
     }
     return res;
   }
+  /* "apart": two big blooms (o.minW or more) at least o.gap apart, side to side */
+  function judgeApart(res, o) {
+    var b = res.blooms, ok = [], small = 0, i;
+    for (i = 0; i < b.length; i++) { b[i].counts = false; if (b[i].weight >= o.minW) ok.push(b[i]); else small++; }
+    ok.sort(function (a, c) { return a.x - c.x; });
+    var spread = ok.length >= 2 ? ok[ok.length - 1].x - ok[0].x : 0;
+    if (ok.length >= 2) { ok[0].counts = true; ok[ok.length - 1].counts = true; }
+    res.spread = spread; res.big2 = ok.length;
+    res.win = ok.length >= 2 && spread >= o.gap;
+    if (ok.length < 2) {
+      res.line = 'Big blooms ' + ok.length + ' of 2' + (small ? ' (' + small + ' too small)' : '') + '.';
+      res.short = ok.length + ' of 2 big blooms';
+      res.score = 0.25 * ok.length;
+    } else {
+      res.line = 'Big blooms ' + Math.round(spread) + ' apart (' + o.gap + ' asked).';
+      res.short = 'big blooms ' + Math.round(spread) + ' apart';
+      res.score = 0.5 + 0.5 * Math.min(1, spread / o.gap);
+    }
+    res.need = o.gap; res.have = Math.round(spread); res.meter = { label: 'Apart', value: spread, need: o.gap };
+    return res;
+  }
+  /* "count": o.needN blooms of o.minW or more, under o.maxH if it has one */
+  function judgeCount(res, o) {
+    var b = res.blooms, n = 0, small = 0, i;
+    for (i = 0; i < b.length; i++) { b[i].counts = b[i].weight >= o.minW; if (b[i].counts) n++; else small++; }
+    var under = !o.maxH || res.tallest < o.maxH;
+    res.win = n >= o.needN && under;
+    res.line = 'Blooms ' + (n >= o.needN ? n + ' (' + o.needN + ' asked)' : n + ' of ' + o.needN + (small ? ' (' + small + ' still small)' : '')) +
+               (o.maxH ? '. Tallest ' + Math.round(res.tallest) + ' of ' + o.maxH + '.' : '.');
+    res.short = n + ' of ' + o.needN + ' blooms' + (small && n < o.needN ? ', ' + small + ' still small' : '') + (o.maxH ? ', tallest ' + Math.round(res.tallest) : '');
+    res.score = Math.min(1, n / o.needN) * (under ? 1 : 0.5);
+    res.need = o.needN; res.have = n;
+    return res;
+  }
   function forecast(s) { return bloom(clone(s)); }
+
+  /* A clean win earns stamps on its plate: no shock, stress never over 4, days to spare
+     (a fifth of the daylight or more left). A lost order earns none. */
+  var SPARE = 0.2;
+  function stamps(s, res) {
+    if (!res || !res.win) return [];
+    var out = [];
+    if (!s.shocks) out.push('noshock');
+    if ((s.smax || 0) <= C.STRESS_FREE) out.push('calm');
+    if (s.step <= (1 - SPARE) * s.budget) out.push('spare');
+    return out;
+  }
+
+  /* Heading: where the plant is going if left alone from here. A copy grows on
+     to the end of the daylight and is bloomed every `every` steps on the way;
+     the heading is the best of those (the earliest, on a tie). The end of the
+     day alone is not enough: a topped plant left to the end overgrows its line,
+     so "if it bloomed at the end" would make the first cut look like a loss.
+     It runs a few steps at a time (headingRun), so the page never stalls.
+     Because growth is deterministic, the same plant with no new action follows
+     exactly this path, so a projection stays true until an action changes. */
+  function headingStart(s, every) { return { c: clone(s), every: every || 4, out: [], done: false }; }
+  function headingRun(job, n) {
+    while (n-- > 0 && !job.done) {
+      var c = job.c;
+      if (c.step % job.every === 0 || c.step >= c.budget) job.out.push({ step: c.step, res: forecast(c) });
+      if (c.step >= c.budget) { job.done = true; break; }
+      step(c);
+    }
+    return job.done;
+  }
+  function headingBest(out, nowStep, nowRes) {
+    var best = { step: nowStep, res: nowRes };
+    for (var i = 0; i < out.length; i++) {
+      if (out[i].step <= nowStep) continue;
+      if (out[i].res.score > best.res.score + 1e-9) best = out[i];
+    }
+    return best;
+  }
+  function heading(s, every) {
+    var job = headingStart(s, every); headingRun(job, 1e9);
+    return headingBest(job.out, s.step, forecast(s));
+  }
 
   /* Rebuild a plant from a save: same variety, order, seed and actions in
      order at their steps. Actions with an older or same step apply before
      that step grows, the way a Resume commits them. */
   function replay(save, upTo) {
-    var s = newPlant(save.variety, save.order, save.seed);
+    var s = newPlant(save.variety, save.order, save.seed, save.v || 1);
     var acts = save.log || [], a = 0, end = upTo == null ? save.step : upTo;
     while (true) {
       while (a < acts.length && acts[a].s <= s.step) { var x = {}; for (var k in acts[a]) if (k !== 's') x[k] = acts[a][k]; apply(s, x); a++; }
@@ -563,7 +675,7 @@
     return s;
   }
   function toSave(s) {
-    return { v: SCHEMA, variety: s.variety, order: s.order, seed: s.seed, step: s.step, log: s.log.slice() };
+    return { v: s.v || 1, variety: s.variety, order: s.order, seed: s.seed, step: s.step, log: s.log.slice() };
   }
   function digest(s) {
     // a short text that changes if anything about the plant does
@@ -576,9 +688,10 @@
   }
 
   return {
-    SCHEMA: SCHEMA, C: C, VARIETIES: VARIETIES, VARIETY_ORDER: VARIETY_ORDER, ORDERS: ORDERS, ORDER_ORDER: ORDER_ORDER,
+    SCHEMA: SCHEMA, C: C, VARIETIES: VARIETIES, varOf: varOf, VARIETY_ORDER: VARIETY_ORDER, ORDERS: ORDERS, ORDER_ORDER: ORDER_ORDER,
     newPlant: newPlant, step: step, apply: apply, valid: valid, bloom: bloom, forecast: forecast, judge: judge,
     clone: clone, replay: replay, toSave: toSave, digest: digest,
+    stamps: stamps, heading: heading, headingStart: headingStart, headingRun: headingRun, headingBest: headingBest,
     light: light, siteLight: siteLight, rayX: rayX, rayE0: rayE0, rayAt: rayAt, leafSpan: leafSpan,
     tipPos: tipPos, lastPoint: lastPoint, shootDir: shootDir, activeShoots: activeShoots, subtree: subtree,
     leanOf: leanOf, tieAngle: tieAngle, cutNode: cutNode, bornPos: bornPos, budPos: budPos,
