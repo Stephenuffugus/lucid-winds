@@ -1,7 +1,9 @@
 class_name StoryCarry
 extends StreetCarry
 ## The story's things to carry (STORY lane), on the street's carry rules:
-## "lunch" (her lunch: a fat sandwich, on the big plate), "treat" (a sausage on
+## "lunch" (her lunch: A STRING OF SAUSAGES, the food a cartoon dog steals: one held
+## crosswise in her mouth, a string swinging from each side of her muzzle, so it
+## reads from behind the dog; coiled on her plate at home), "treat" (a sausage on
 ## the small plate, turn three), "wool" (her ball of wool, dropped on the lawn).
 ## Food at home sits still (frozen) until a dog takes it; nothing kicks it.
 
@@ -15,20 +17,12 @@ func _box_size() -> Vector3:
 func _shape(g: StreetGeo, k: String, r: float, bs: Vector3) -> void:
 	match k:
 		"lunch":
-			# a big cartoon sandwich, wider than the dog's head so it shows from behind when carried:
-			# crust, ham, lettuce, tomato slices, a cocktail stick with a red bead
-			var bread := Color(0.93, 0.84, 0.62)
-			var crust := Color(0.72, 0.5, 0.28)
-			g.box(Vector3(0.33, 0.026, 0.15), Vector3(0, -0.032, 0), crust, false)
-			g.box(Vector3(0.32, 0.02, 0.14), Vector3(0, -0.03, 0), bread, false)
-			g.box(Vector3(0.345, 0.014, 0.16), Vector3(0, -0.012, 0), Color(0.45, 0.72, 0.3), false)
-			g.box(Vector3(0.325, 0.02, 0.145), Vector3(0, 0.004, 0), Color(0.92, 0.55, 0.55), false)
-			for tx in [-0.09, 0.0, 0.09]:
-				g.cyl(0.035, 0.012, Vector3(tx, 0.018, 0.02), Color(0.85, 0.2, 0.18), -1.0, 8)
-			g.box(Vector3(0.33, 0.026, 0.15), Vector3(0, 0.032, 0), crust, false)
-			g.box(Vector3(0.32, 0.024, 0.14), Vector3(0, 0.034, 0), bread, false)
-			g.cyl(0.004, 0.12, Vector3(0.1, 0.07, 0), Color(0.85, 0.75, 0.55), -1.0, 4)
-			g.sphere(0.014, Vector3(0.1, 0.13, 0), Color(0.9, 0.15, 0.15), Vector3.ONE, 6, 3)
+			# the sausage held crosswise in her mouth (sticks out both sides of her muzzle) and its two knots
+			g.cyl(SAUS_R, 0.2, Vector3.ZERO, SAUS, -1.0, 8, "build", Basis(Vector3.BACK, PI * 0.5))
+			for sx in [-0.1, 0.1]:
+				g.sphere(SAUS_R, Vector3(sx, 0, 0), SAUS, Vector3.ONE, 8, 4)
+				g.sphere(0.012, Vector3(sx * 1.3, 0, 0), SAUS_TIE, Vector3.ONE, 4, 2)
+			g.box(Vector3(0.05, 0.012, 0.012), Vector3(0.0, SAUS_R * 0.95, 0), SAUS.lightened(0.35), false)
 		"treat":
 			g.cyl(0.025, 0.17, Vector3.ZERO, Color(0.7, 0.36, 0.25), -1.0, 8, "build", Basis(Vector3.BACK, PI * 0.5))
 			for sx in [-0.085, 0.085]:
@@ -41,10 +35,116 @@ func _shape(g: StreetGeo, k: String, r: float, bs: Vector3) -> void:
 		_:
 			super(g, k, r, bs)
 
+const SAUS := Color(0.9, 0.38, 0.36)        # a bright pink-red: the most coloured thing in her room
+const SAUS_TIE := Color(0.55, 0.2, 0.18)
+const SAUS_R := 0.034
+const LINK := 0.12                           # one sausage of the hanging strings
+const SIDE := 0.1                            # each string hangs from this far either side of the middle
+var links: Array[MeshInstance3D] = []        # [side][k] flattened: side 0 = links 0..2, side 1 = 3..5
+var lp: Array[Vector3] = []                  # each string's points: 4 per side (0 is the knot at her mouth)
+var lq: Array[Vector3] = []
+var _ground_t := 0.0
+var _ground := [0.0, 0.0]
+
 func _ready() -> void:
 	super()
 	if street_kind == "lunch" or street_kind == "treat":
 		rb.freeze = true
+	if street_kind == "lunch":
+		var tmp := StreetGeo.baked(_link_shape)
+		var mesh: Mesh = tmp.mesh
+		tmp.free()
+		for i in 6:
+			var mi := MeshInstance3D.new()
+			mi.mesh = mesh
+			mi.top_level = true
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mi)
+			links.append(mi)
+		for i in 8:
+			lp.append(Vector3.ZERO)
+			lq.append(Vector3.ZERO)
+		_lay_home()
+
+func _link_shape(g: StreetGeo) -> void:
+	g.cyl(SAUS_R, LINK - 0.03, Vector3.ZERO, SAUS, -1.0, 8)
+	for sy in [-0.5, 0.5]:
+		g.sphere(SAUS_R, Vector3(0, sy * (LINK - 0.03), 0), SAUS, Vector3.ONE, 8, 3)
+	g.sphere(0.011, Vector3(0, LINK * 0.5, 0), SAUS_TIE, Vector3.ONE, 4, 2)
+
+## Coiled on her plate: the two strings curl round the middle one in an S.
+const COIL := [Vector3(-0.1, 0, 0), Vector3(-0.13, 0, 0.11), Vector3(-0.03, 0, 0.17), Vector3(0.08, 0, 0.13)]
+func _lay_home() -> void:
+	var b := vis.global_transform.basis.orthonormalized()
+	var o := vis.global_position
+	for side in 2:
+		for k in 4:
+			var c: Vector3 = COIL[k]
+			if side == 1:
+				c = -c
+			lp[side * 4 + k] = o + b * c
+			lq[side * 4 + k] = lp[side * 4 + k]
+
+func _process(dt: float) -> void:
+	if street_kind != "lunch" or links.is_empty():
+		return
+	var show := vis.is_visible_in_tree()
+	for mi in links:
+		mi.visible = show
+	if not show:
+		return
+	var b := vis.global_transform.basis.orthonormalized()
+	var o := vis.global_position
+	if state == "home":
+		_lay_home()
+	else:
+		# two short strings on verlet: gravity, a little damping, the ground under them
+		_ground_t -= dt
+		if _ground_t <= 0.0:
+			_ground_t = 0.1
+			for side in 2:
+				var at := o + b.x * (SIDE * 2.0 if side else -SIDE * 2.0)
+				var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.3, 0), at - Vector3(0, 2.0, 0), Mk.L_WORLD | Mk.L_CAM_SKIP)
+				var hit := get_world_3d().direct_space_state.intersect_ray(q)
+				_ground[side] = (hit["position"] as Vector3).y if hit else o.y - 0.6
+		var h := minf(dt, 1.0 / 30.0)
+		for side in 2:
+			var sx := -1.0 if side == 0 else 1.0
+			var i0 := side * 4
+			lp[i0] = o + b.x * (sx * SIDE)
+			lq[i0] = lp[i0]
+			for k in range(1, 4):
+				var i := i0 + k
+				var cur := lp[i]
+				var vel := (cur - lq[i]) * 0.96
+				lq[i] = cur
+				# a little outward push, so the strings swing out beside her head and read from behind
+				lp[i] = cur + vel + (Vector3(0, -9.8, 0) + b.x * sx * 2.2) * h * h
+			for it in 3:
+				for k in range(1, 4):
+					var i := i0 + k
+					var d := lp[i] - lp[i - 1]
+					var L := d.length()
+					if L > 0.0001:
+						var fix := d * (1.0 - LINK / L)
+						if k == 1:
+							lp[i] -= fix
+						else:
+							lp[i] -= fix * 0.5
+							lp[i - 1] += fix * 0.5
+					lp[i].y = maxf(lp[i].y, float(_ground[side]) + SAUS_R)
+	# each sausage between its two points
+	for side in 2:
+		for k in 3:
+			var a := lp[side * 4 + k]
+			var c := lp[side * 4 + k + 1]
+			var y := c - a
+			if y.length() < 0.001:
+				y = Vector3(0, -LINK, 0)
+			var yn := y.normalized()
+			var xn := yn.cross(b.z if absf(yn.dot(b.z)) < 0.9 else b.x).normalized()
+			var zn := xn.cross(yn).normalized()
+			links[side * 3 + k].global_transform = Transform3D(Basis(xn, yn, zn), (a + c) * 0.5)
 
 ## The plate's food: the mouth reaches it where it is (no lift for floor things).
 func grab_point() -> Vector3:
