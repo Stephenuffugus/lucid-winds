@@ -1,0 +1,437 @@
+extends Node
+## The sound engine. One per place (sfx.gd makes it); what it bakes is shared by
+## all of them (static cache), so a place visited twice costs nothing.
+##
+## - Sounds are made in code (synth.gd) and baked LAZILY: none at load, then a
+##   few each frame inside a small time budget (BUDGET_MS), most needed first.
+##   A sound asked for before its turn is baked on the spot.
+## - A pool of players: at most VOICES sound at once; when full, the quietest
+##   (by its loudness where the camera is, and how far through it is) is dropped
+##   for a louder newcomer, or the newcomer is dropped.
+## - A sound may sit in the world (a point or a node it follows) and fades with
+##   distance from the camera; or it plays flat (the board, the cues).
+## - Every play has a little random pitch and loudness, and a sound with several
+##   variants never plays the same one twice running.
+## - One master level and a mute. Nothing plays before the first touch, a key or
+##   a click; on the web the page's mute (window.bbMuted or localStorage
+##   "bb_muted" = "1"), a hidden page and "?mute=1" all silence it.
+
+const Synth := preload("res://sound/synth.gd")
+const VOICES := 12
+const BUDGET_MS := 3.0
+const UNIT := 4.0                 # metres at full loudness; -6 dB each doubling past it
+const FAR := 45.0                 # metres: not played at all past this
+
+## Loudness of each class (dB below full scale, measured as a small phone
+## speaker hears it: 300 Hz to 6 kHz, the loudest tenth of a second).
+const CLASS_DB := {"voice": -16.0, "steps": -20.0, "body": -19.0, "cat": -18.0, "people": -17.0,
+	"things": -17.0, "air": -21.0, "cues": -18.0}
+
+## name: [class, variants, gain dB at play, rate, loop, pitch spread, board group, plain name]
+const R := {
+	"paw_pavement": ["steps", 4, -2.0, 22050, false, 0.05, "dog", "paw on pavement"],
+	"paw_grass": ["steps", 4, -3.0, 22050, false, 0.05, "dog", "paw on grass"],
+	"paw_wood": ["steps", 4, -2.0, 22050, false, 0.05, "dog", "paw on a wood floor"],
+	"paw_gravel": ["steps", 4, -2.0, 22050, false, 0.05, "dog", "paw on gravel"],
+	"jingle": ["steps", 3, -5.0, 22050, false, 0.03, "dog", "collar tag"],
+	"scrabble": ["steps", 2, -1.0, 22050, false, 0.04, "dog", "scrabble"],
+	"bark": ["voice", 3, 0.0, 22050, false, 0.04, "dog", "bark"],
+	"bark_soft": ["voice", 2, -6.0, 22050, false, 0.04, "dog", "soft bark"],
+	"bark_muffled": ["voice", 2, -6.0, 22050, false, 0.04, "dog", "bark with her mouth full"],
+	"yip": ["voice", 3, -2.0, 22050, false, 0.05, "dog", "happy yip"],
+	"whine": ["voice", 2, -5.0, 22050, false, 0.03, "dog", "guilty whine"],
+	"growl": ["voice", 2, -5.0, 22050, false, 0.04, "dog", "play growl"],
+	"huff": ["body", 3, -4.0, 22050, false, 0.05, "dog", "huff"],
+	"yawn": ["voice", 1, -6.0, 22050, false, 0.04, "dog", "yawn"],
+	"pant": ["body", 3, -6.0, 22050, false, 0.04, "dog", "pant"],
+	"sniff": ["body", 2, -4.0, 22050, false, 0.05, "dog", "sniff"],
+	"thump": ["body", 3, -4.0, 22050, false, 0.06, "dog", "tail thump"],
+	"chomp": ["body", 2, -2.0, 22050, false, 0.05, "dog", "chomp"],
+	"gulp": ["body", 2, -3.0, 22050, false, 0.05, "dog", "gulp"],
+	"thud": ["body", 2, -2.0, 22050, false, 0.05, "dog", "landing thud"],
+	"oof": ["voice", 2, -5.0, 22050, false, 0.04, "dog", "oof"],
+	"hop": ["body", 2, -6.0, 22050, false, 0.05, "dog", "hop"],
+	"shake": ["body", 1, -3.0, 22050, false, 0.03, "dog", "shake"],
+	"miaow": ["cat", 3, -2.0, 22050, false, 0.04, "cat", "miaow"],
+	"cat_call": ["cat", 2, -2.0, 22050, false, 0.03, "cat", "calls at the door"],
+	"purr": ["cat", 3, -6.0, 22050, false, 0.03, "cat", "purr"],
+	"hiss": ["cat", 1, -6.0, 22050, false, 0.03, "cat", "hiss"],
+	"laugh": ["people", 2, -1.0, 22050, false, 0.03, "people", "laugh"],
+	"tut": ["people", 2, -2.0, 22050, false, 0.02, "people", "tut tut"],
+	"ooh": ["people", 2, -2.0, 22050, false, 0.03, "people", "ooh"],
+	"hey": ["people", 2, -2.0, 22050, false, 0.03, "people", "hey there"],
+	"hm": ["people", 2, -3.0, 22050, false, 0.03, "people", "hmm"],
+	"oh": ["people", 2, -2.0, 22050, false, 0.03, "people", "oh"],
+	"sigh": ["people", 1, -5.0, 22050, false, 0.03, "people", "sigh"],
+	"door_open": ["things", 2, -3.0, 22050, false, 0.03, "things", "door opens"],
+	"door_shut": ["things", 2, -3.0, 22050, false, 0.03, "things", "door shuts"],
+	"sash": ["things", 2, -3.0, 22050, false, 0.03, "things", "window sash"],
+	"cat_flap": ["things", 2, -3.0, 22050, false, 0.04, "things", "cat flap"],
+	"plate": ["things", 2, -4.0, 22050, false, 0.03, "things", "plate"],
+	"bin_lid": ["things", 2, -3.0, 22050, false, 0.04, "things", "bin lid"],
+	"bump": ["things", 2, -3.0, 22050, false, 0.05, "things", "bump"],
+	"pegs": ["things", 2, -3.0, 22050, false, 0.05, "things", "pegs off a line"],
+	"pigeons": ["things", 2, -4.0, 22050, false, 0.04, "things", "pigeons go up"],
+	"crash": ["things", 2, -2.0, 22050, false, 0.04, "things", "crates tumble"],
+	"splash": ["things", 2, -3.0, 22050, false, 0.04, "things", "splash"],
+	"dig": ["things", 2, -4.0, 22050, false, 0.05, "things", "digging"],
+	"bounce": ["things", 2, -4.0, 22050, false, 0.05, "things", "ball bounce"],
+	"squeak": ["things", 2, -6.0, 22050, false, 0.04, "things", "squeaky toy"],
+	"tweet": ["air", 3, -4.0, 22050, false, 0.06, "air", "bird: tweet"],
+	"teechu": ["air", 3, -4.0, 22050, false, 0.05, "air", "bird: tee chu"],
+	"warble": ["air", 3, -5.0, 22050, false, 0.05, "air", "bird: warble"],
+	"trill": ["air", 3, -5.0, 22050, false, 0.05, "air", "bird: trill"],
+	"coo": ["air", 2, -6.0, 22050, false, 0.04, "air", "pigeon coo"],
+	"breeze": ["air", 3, -7.0, 11025, false, 0.06, "air", "breeze in leaves"],
+	"bees": ["air", 3, -8.0, 22050, false, 0.05, "air", "bees"],
+	"clock": ["air", 1, -8.0, 22050, true, 0.0, "air", "her clock"],
+	"train": ["air", 1, -9.0, 11025, false, 0.03, "air", "far train"],
+	"pick": ["cues", 1, -2.0, 22050, false, 0.01, "cues", "picked up"],
+	"drop": ["cues", 1, -3.0, 22050, false, 0.01, "cues", "put down"],
+	"deliver": ["cues", 1, 0.0, 22050, false, 0.0, "cues", "brought home"],
+	"win": ["cues", 1, 0.0, 22050, false, 0.0, "cues", "well done"],
+	"turn": ["cues", 1, -4.0, 22050, false, 0.01, "cues", "turn"],
+	"snag": ["cues", 1, -3.0, 22050, false, 0.03, "cues", "snagged"],
+	"thunk": ["cues", 1, -2.0, 22050, false, 0.04, "cues", "thunk"],
+	"pat": ["cues", 1, -2.0, 22050, false, 0.02, "cues", "a pat"],
+	"stamp": ["cues", 1, -1.0, 22050, false, 0.0, "cues", "the book's stamp"],
+}
+
+## Names other files already call, and the sound each one now is.
+const ALIAS := {"tip": "bin_lid", "pop": "pegs", "flap": "pigeons", "land": "thud", "hiss_cat": "hiss"}
+
+static var cache := {}            # name -> Array of AudioStreamWAV (its variants)
+static var bake_us := {}          # name -> microseconds its baking took (all variants)
+static var armed := false         # true after the first touch, key or click
+static var muted := false         # the page's mute, a hidden page or ?mute=1
+static var master_db := 0.0
+
+var queue: Array = []
+var p3: Array = []
+var p2: Array = []
+var slots: Array = []             # playing voices: {p, three, base, t0, len, follow, name}
+var stats := {"played": 0, "dropped": 0, "stolen": 0, "held": 0, "max_voices": 0, "baked_now": 0}
+var last_v := {}
+var rng := RandomNumberGenerator.new()
+var _poll := 0.0
+var _web := false
+
+func _ready() -> void:
+	rng.randomize()
+	_web = OS.has_feature("web")
+	if not _web:
+		armed = true
+	for i in VOICES:
+		var a := AudioStreamPlayer3D.new()
+		a.unit_size = UNIT
+		a.max_db = 0.0
+		a.max_distance = FAR
+		a.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		a.panning_strength = 0.6
+		a.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
+		add_child(a)
+		p3.append(a)
+		var b := AudioStreamPlayer.new()
+		add_child(b)
+		p2.append(b)
+	for nm in R:
+		if not cache.has(nm):
+			queue.append(nm)
+	if _web:
+		_check_page()
+
+func _input(e: InputEvent) -> void:
+	if armed:
+		return
+	if (e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventKey) and e.is_pressed():
+		armed = true
+
+func _process(dt: float) -> void:
+	# bake a few sounds inside the frame's budget
+	if not queue.is_empty():
+		var t0 := Time.get_ticks_usec()
+		while not queue.is_empty() and Time.get_ticks_usec() - t0 < BUDGET_MS * 1000.0:
+			var nm: String = queue.pop_front()
+			if not cache.has(nm):
+				bake(nm)
+	# voices that follow a thing; forget the finished ones
+	var i := slots.size() - 1
+	while i >= 0:
+		var s: Dictionary = slots[i]
+		var p = s["p"]
+		if not p.playing:
+			slots.remove_at(i)
+		elif s["follow"] != null:
+			if is_instance_valid(s["follow"]) and s["follow"].is_inside_tree():
+				p.global_position = (s["follow"] as Node3D).global_position
+			else:
+				p.stop()
+				slots.remove_at(i)
+		i -= 1
+	if _web:
+		_poll -= dt
+		if _poll <= 0.0:
+			_poll = 0.5
+			_check_page()
+
+func _check_page() -> void:
+	var r = JavaScriptBridge.eval("(function(){try{return (window.bbMuted||localStorage.getItem('bb_muted')==='1'||document.hidden||/[?&]mute=1/.test(location.search))?1:0}catch(e){return 0}})()", true)
+	set_muted(int(r) == 1)
+
+static func set_muted(m: bool) -> void:
+	muted = m
+	AudioServer.set_bus_mute(0, m)
+
+static func set_master(db: float) -> void:
+	master_db = db
+	AudioServer.set_bus_volume_db(0, db)
+
+func has_sound(nm: String) -> bool:
+	return R.has(ALIAS.get(nm, nm))
+
+## How many voices are sounding now.
+func voices() -> int:
+	var n := 0
+	for s in slots:
+		if s["p"].playing:
+			n += 1
+	return n
+
+## Play a sound. `at`: null (flat), a Vector3, or a Node3D it follows.
+## Returns the player (to change its loudness while it sounds), or null.
+func play(nm: String, vol_db := 0.0, at = null, pitch := 1.0) -> Node:
+	nm = ALIAS.get(nm, nm)
+	if not R.has(nm):
+		return null
+	if not armed or muted:
+		stats["held"] += 1
+		return null
+	var meta: Array = R[nm]
+	if not cache.has(nm):
+		bake(nm)
+		stats["baked_now"] += 1
+	var vars: Array = cache[nm]
+	var k := 0
+	if vars.size() > 1:
+		k = rng.randi_range(0, vars.size() - 1)
+		if k == last_v.get(nm, -1):
+			k = (k + 1) % vars.size()
+	last_v[nm] = k
+	var st: AudioStreamWAV = vars[k]
+	var base: float = float(CLASS_DB[meta[0]]) + float(meta[2]) + vol_db
+	var three := at != null
+	var pos := Vector3.ZERO
+	if three:
+		pos = (at as Node3D).global_position if at is Node3D else at
+		var d := _cam_dist(pos)
+		if d > FAR:
+			stats["dropped"] += 1
+			return null
+		base += _att(d)
+	# a free voice, or the quietest one if it is quieter than this
+	var n := voices()
+	if n >= VOICES:
+		var qi := -1
+		var ql := 1e9
+		var now := Time.get_ticks_msec()
+		for j in slots.size():
+			var s: Dictionary = slots[j]
+			if not s["p"].playing:
+				continue
+			var l: float = s["base"] - 30.0 * clampf((now - s["t0"]) / 1000.0 / maxf(s["len"], 0.01), 0.0, 1.0)
+			if l < ql:
+				ql = l
+				qi = j
+		if qi < 0 or ql >= base:
+			stats["dropped"] += 1
+			return null
+		slots[qi]["p"].stop()
+		slots.remove_at(qi)
+		stats["stolen"] += 1
+	var pool: Array = p3 if three else p2
+	var p: Node = null
+	for c in pool:
+		if not c.playing:
+			p = c
+			break
+	if p == null:
+		stats["dropped"] += 1
+		return null
+	var spread: float = meta[5]
+	p.stream = st
+	p.volume_db = float(meta[2]) + vol_db + rng.randf_range(-1.2, 1.2)
+	p.pitch_scale = pitch * (1.0 + rng.randf_range(-spread, spread))
+	if three:
+		(p as AudioStreamPlayer3D).global_position = pos
+	p.play()
+	slots.append({"p": p, "three": three, "base": base, "t0": Time.get_ticks_msec(), "len": INF if meta[4] else st.get_length() / p.pitch_scale, "follow": at if at is Node3D else null, "name": nm})
+	stats["played"] += 1
+	stats["max_voices"] = maxi(stats["max_voices"], voices())
+	return p
+
+## A stream made elsewhere (an old sound another file still builds) through
+## the same pool, cap and mute, flat and at its own loudness.
+func play_stream(nm: String, st: AudioStream, vol_db := 0.0) -> Node:
+	if not armed or muted:
+		stats["held"] += 1
+		return null
+	if voices() >= VOICES:
+		stats["dropped"] += 1
+		return null
+	for c in p2:
+		if not c.playing:
+			c.stream = st
+			c.volume_db = vol_db
+			c.pitch_scale = 1.0 + rng.randf_range(-0.03, 0.03)
+			c.play()
+			slots.append({"p": c, "three": false, "base": vol_db - 18.0, "t0": Time.get_ticks_msec(), "len": st.get_length(), "follow": null, "name": nm})
+			stats["played"] += 1
+			stats["max_voices"] = maxi(stats["max_voices"], voices())
+			return c
+	stats["dropped"] += 1
+	return null
+
+func stop_all() -> void:
+	for s in slots:
+		s["p"].stop()
+	slots.clear()
+
+func _cam_dist(p: Vector3) -> float:
+	var vp := get_viewport()
+	var cam := vp.get_camera_3d() if vp else null
+	if cam == null:
+		return UNIT
+	return cam.global_position.distance_to(p)
+
+static func _att(d: float) -> float:
+	return -20.0 * log(maxf(d, UNIT) / UNIT) / log(10.0)
+
+# ---------------------------------------------------------------- baking
+## Make a sound's every variant now (and keep them for every place).
+static func bake(nm: String) -> void:
+	if cache.has(nm) or not R.has(nm):
+		return
+	var t0 := Time.get_ticks_usec()
+	var meta: Array = R[nm]
+	var out := []
+	for v in int(meta[1]):
+		var x := raw(nm, v + 1)
+		out.append(to_wav(finish(x, int(meta[3]), float(CLASS_DB[meta[0]]), bool(meta[4])), int(meta[3]), bool(meta[4])))
+	cache[nm] = out
+	bake_us[nm] = Time.get_ticks_usec() - t0
+
+static func bake_all() -> void:
+	for nm in R:
+		bake(nm)
+
+## The raw samples of one variant (for the board, the tests and the sheet too).
+static func raw(nm: String, v: int) -> PackedFloat32Array:
+	match nm:
+		"paw_pavement": return Synth.paw("pavement", v)
+		"paw_grass": return Synth.paw("grass", v)
+		"paw_wood": return Synth.paw("wood", v)
+		"paw_gravel": return Synth.paw("gravel", v)
+		"jingle": return Synth.jingle(v)
+		"scrabble": return Synth.scrabble(v)
+		"bark": return Synth.bark(v, "full")
+		"bark_soft": return Synth.bark(v, "soft")
+		"bark_muffled": return Synth.bark(v, "muffled")
+		"yip": return Synth.yip(v)
+		"whine": return Synth.whine(v)
+		"growl": return Synth.growl(v)
+		"huff": return Synth.huff(v)
+		"yawn": return Synth.yawn(v)
+		"pant": return Synth.pant(v)
+		"sniff": return Synth.sniff(v)
+		"thump": return Synth.thump(v)
+		"chomp": return Synth.chomp(v)
+		"gulp": return Synth.gulp(v)
+		"thud": return Synth.thud(v)
+		"oof": return Synth.oof(v)
+		"hop": return Synth.hop(v)
+		"shake": return Synth.shake(v)
+		"miaow": return Synth.miaow(v)
+		"cat_call": return Synth.cat_call(v)
+		"purr": return Synth.purr(v)
+		"hiss": return Synth.hiss(v)
+		"laugh", "tut", "ooh", "hey", "hm", "oh", "sigh": return Synth.person(nm, v)
+		"tweet", "teechu", "warble", "trill": return Synth.bird(nm, v)
+		"breeze": return Synth.breeze(v)
+		"bees": return Synth.bees(v)
+		"clock": return Synth.clock()
+		"train": return Synth.train(v)
+		"pick", "drop", "deliver", "win", "turn", "snag", "thunk", "pat", "stamp": return Synth.cue(nm, v)
+	return Synth.thing(nm, v)
+
+## No steady offset, soft ends, loudness to its class, never over -1 dB.
+static func finish(x: PackedFloat32Array, rate: int, target_db: float, loop := false) -> PackedFloat32Array:
+	var n := x.size()
+	if n == 0:
+		return x
+	var mean := 0.0
+	for i in n:
+		mean += x[i]
+	mean /= n
+	var x1 := 0.0
+	var y1 := 0.0
+	for i in n:
+		var v := x[i] - mean
+		var y := v - x1 + 0.995 * y1
+		x1 = v
+		y1 = y
+		x[i] = y
+	if not loop:
+		var fi := mini(int(0.004 * rate), n / 4)
+		var fo := mini(int(0.015 * rate), n / 3)
+		for i in fi:
+			x[i] *= 0.5 - 0.5 * cos(PI * float(i) / fi)
+		for i in fo:
+			x[n - 1 - i] *= 0.5 - 0.5 * cos(PI * float(i) / fo)
+	var l := loudness_db(x, rate)
+	var g := pow(10.0, (target_db - l) / 20.0)
+	var pk := 0.0
+	for i in n:
+		pk = maxf(pk, absf(x[i]))
+	if pk * g > 0.89:
+		g = 0.89 / pk
+	for i in n:
+		x[i] *= g
+	return x
+
+## Loudness as a small phone speaker hears it: the band 300 Hz to 6 kHz, the
+## loudest tenth of a second (RMS), in dB below full scale.
+static func loudness_db(x: PackedFloat32Array, rate: int) -> float:
+	var w := Synth.filt(Synth.filt(x, "hp", 300.0, 0.707, rate), "lp", minf(6000.0, rate * 0.45), 0.707, rate)
+	var win := int(0.1 * rate)
+	var hop := int(0.025 * rate)
+	var best := 0.0
+	var sq := PackedFloat32Array()
+	sq.resize(w.size() + 1)
+	var acc := 0.0
+	for i in w.size():
+		acc += w[i] * w[i]
+		sq[i + 1] = acc
+	var i0 := 0
+	while true:
+		var i1 := mini(i0 + win, w.size())
+		best = maxf(best, (sq[i1] - sq[i0]) / win)
+		if i1 >= w.size():
+			break
+		i0 += hop
+	return 10.0 * log(maxf(best, 1e-12)) / log(10.0)
+
+static func to_wav(x: PackedFloat32Array, rate: int, loop := false) -> AudioStreamWAV:
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = rate
+	w.stereo = false
+	var b := PackedByteArray()
+	b.resize(x.size() * 2)
+	for i in x.size():
+		b.encode_s16(i * 2, int(clampf(x[i], -1.0, 1.0) * 32767.0))
+	w.data = b
+	if loop:
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_begin = 0
+		w.loop_end = x.size()
+	return w
