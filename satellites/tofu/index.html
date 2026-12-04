@@ -74,15 +74,15 @@ html,body{height:100%;background:#1c1e24;overflow:hidden;font-family:system-ui,-
 .stickHint{position:absolute;left:max(22px,env(safe-area-inset-left));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 96px);font-size:11px;opacity:.35;letter-spacing:.2em}
 @media (pointer:fine){.pad,.stickHint{display:none}}
 /* ── Overlay cards ── */
-#overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(14,15,20,.72);backdrop-filter:blur(8px);pointer-events:auto;padding:16px;overflow:auto}
-.card{width:min(560px,100%);text-align:center}
+#overlay{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;background:rgba(14,15,20,.72);backdrop-filter:blur(8px);pointer-events:auto;padding:16px;overflow:auto}
+.card{width:min(560px,100%);text-align:center;margin:auto}   /* auto margins centre it, and a card taller than the screen scrolls from its top instead of losing it */
 .card h1{font-size:clamp(56px,16vw,96px);font-weight:900;letter-spacing:.18em;line-height:1;margin:6px 0 0}
 .card h2{font-size:clamp(28px,8vw,44px);font-weight:900;letter-spacing:.12em;margin:4px 0 8px}
 .card .eyebrow{font-size:11px;letter-spacing:.3em;opacity:.6;font-weight:700}
 .card .tag{opacity:.8;font-size:17px;line-height:1.5;margin:8px auto 0;max-width:420px}
 .card .sub{opacity:.7;font-size:16px;margin:0 auto 10px;max-width:420px;line-height:1.5}
 .card .hint{opacity:.85;font-size:16px;background:rgba(255,255,255,.06);border-radius:12px;padding:10px 14px;margin:14px auto;max-width:440px;line-height:1.5}
-.card .chips{justify-content:center;margin:10px 0}
+.card .chips{justify-content:center;margin:10px auto;max-width:none}
 .card .chip{font-size:12px;padding:6px 12px}
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
 .act{pointer-events:auto;border:0;border-radius:14px;padding:14px 22px;font-weight:900;letter-spacing:.1em;font-size:14px;background:#f6f1e7;color:#1c1e24;min-width:120px;min-height:48px}
@@ -102,10 +102,34 @@ html,body{height:100%;background:#1c1e24;overflow:hidden;font-family:system-ui,-
 .dish{display:block;width:min(240px,62vw);height:auto;aspect-ratio:4/3;margin:4px auto 0;object-fit:contain}
 .foot{font-size:16px;opacity:.55;margin-top:14px;line-height:1.6}
 .chip.ok:after,.dishBtn.done b:after{content:"";display:inline-block;width:4px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-left:7px;vertical-align:1px}
-.land{display:none;font-size:16px;opacity:.7;margin:10px auto 0;max-width:420px;line-height:1.5}
-@media (orientation:portrait) and (max-width:820px){.land{display:block}}
+.foot .tside{display:none}
+@media (pointer:coarse){.foot .kb{display:none}}
+@media (pointer:coarse) and (orientation:landscape){.foot .tside{display:block}}
 /* a short screen (a phone held sideways): the buttons sit side by side and the status shrinks so the kitchen stays in view */
 @media (max-height:400px){.pad{flex-direction:row;gap:8px}.btn,.btn.big{width:80px;height:80px;font-size:12px}.state{font-size:17px}.tags{margin-bottom:3px}.bar{width:96px;height:7px}.dish small{display:none}#hint{top:58px}.stickHint{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 70px)}}
+/* UPRIGHT (a phone held upright, 4 Dec 2026; body.up is set by resize()): the kitchen fills the width at the top and a
+   panel of drawn buttons sits under it, the move arrows under the left thumb, JUMP and SQUEEZE under the right */
+#movePad{display:none}
+body.up .bottom{left:0;right:0;bottom:0;padding:10px max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:#15171c;border-top:1px solid rgba(255,255,255,.1);display:grid;grid-template-columns:auto 1fr;grid-template-areas:"status status" "move pad";align-items:end;row-gap:10px}
+body.up .status{grid-area:status;display:grid;grid-template-columns:1fr 132px;column-gap:12px;align-items:center;min-width:0}
+body.up .state{grid-column:1;grid-row:1;font-size:20px}
+body.up .tags{grid-column:1;grid-row:2;margin:0}
+body.up .status .bar{grid-column:2;width:132px;margin:2px 0}
+body.up .status .bar:nth-child(3){grid-row:1}
+body.up .status .bar:nth-child(4){grid-row:2}
+body.up #movePad{grid-area:move;display:flex;gap:8px;pointer-events:auto;touch-action:none}
+#movePad b{width:min(84px,21vw);height:min(84px,21vw);border-radius:20px;border:2px solid rgba(255,255,255,.25);background:rgba(246,241,231,.12);display:flex;align-items:center;justify-content:center}
+#movePad b.on{background:rgba(246,241,231,.4);border-color:#fff}
+#movePad svg{width:40%;height:40%;fill:#f3efe6}
+body.up .pad{grid-area:pad;display:flex;flex-direction:row;justify-content:flex-end;align-items:flex-end;gap:10px}
+body.up .btn{width:min(80px,20vw);height:min(80px,20vw)}
+body.up .btn.big{width:min(96px,24vw);height:min(96px,24vw)}
+body.up .stickHint{display:none}
+body.up .btn{position:relative}
+body.up #pressBtn::after,body.up #jumpBtn::after{position:absolute;left:-10px;right:-10px;bottom:-14px;font-size:9px;font-weight:800;letter-spacing:.12em;opacity:.55;text-align:center}
+body.up #pressBtn::after{content:"SQUEEZE"}
+body.up #jumpBtn::after{content:"JUMP"}
+body.up .chips{max-width:56vw}
 .stats{font-size:16px;opacity:.75;margin:4px 0 6px}
 .meets{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0}
 .meet{width:min(260px,44vw);height:auto;aspect-ratio:3/2;border-radius:12px}
@@ -129,6 +153,7 @@ html,body{height:100%;background:#1c1e24;overflow:hidden;font-family:system-ui,-
       <div class="bar"><i id="barFirm"></i><b>FIRM</b></div>
       <div class="bar"><i id="barFlav"></i><b id="barFlavLabel">FLAVOR</b></div>
     </div>
+    <div id="movePad" aria-label="Move"><b data-d="-1"><svg viewBox="0 0 10 10"><path d="M7.5 1 L2 5 L7.5 9 Z"/></svg></b><b data-d="1"><svg viewBox="0 0 10 10"><path d="M2.5 1 L8 5 L2.5 9 Z"/></svg></b></div>
     <div class="pad">
       <button class="btn" id="pressBtn">SQUEEZE<small>hold</small></button>
       <button class="btn big" id="jumpBtn">JUMP</button>
@@ -186,6 +211,7 @@ const TH = CFG.thresholds;
 const LEVELS = [
 { dish: 'PLATED', sub: 'Tofu, as it comes. Nothing added.', recipe: ['PLAIN'],
   hint: 'Left side: drag to move. Right side: JUMP. Reach the bowl as you are.',
+  hintUp: 'Hold an arrow to move. Tap JUMP to hop up. Reach the bowl as you are.', hintKeys: 'Arrow keys to move, space to JUMP. Reach the bowl as you are.',
   map: [
   '############################',
   '#..........................#',
@@ -452,13 +478,17 @@ function onAsset(key) {
 // ───────────────────────────── 4. STATE ────────────────────────────
 const canvas = $('#c'), ctx = canvas.getContext('2d');
 const hudEl = $('#hud'), overlay = $('#overlay'), card = $('#card');
+const topEl = $('.top'), bottomEl = $('.bottom'), movePad = $('#movePad');
 const statusEl = $('.status'), jumpBtn = $('#jumpBtn'), pressBtn = $('#pressBtn'), menuBtn = $('#menuBtn'), hintEl = $('#hint');
 const el = { dishName: $('#dishName'), dishSub: $('#dishSub'), chips: $('#chips'), stateMain: $('#stateMain'), stateTags: $('#stateTags'), barFirm: $('#barFirm'), barFlav: $('#barFlav'), barFlavLabel: $('#barFlavLabel') };
 
 let dpr = 1, mode = 'title', world = null, cardLevel = 0;
 let poolT = 0, poolHinted = false; try { poolHinted = localStorage.getItem('tofu.hintPool') === '1'; } catch (e) {}
 let animT = 0, levelTime = 0, deaths = 0, spotted = 0, rejectCd = 0, grateOpen = false, recipeOk = false;
-const cam = { x: 0, y: 0, ts: 40, ox: 0, oy: 0 };
+const cam = { x: 0, y: 0, ts: 40, ox: 0, oy: 0, lead: 0 };
+let up = false, viewDirty = true; const view = { t: 0, b: 0 };   // up: a phone held upright; view: the kitchen's band of the screen there
+const TOUCH = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
+const hintOf = L => (up && L.hintUp) || (!TOUCH && L.hintKeys) || L.hint;
 const P = {};             // the tofu
 const parts = [], toasts = [];
 let progress = 0, best = {}, muted = false;
@@ -891,8 +921,27 @@ function updateParts(dt) {
 function toast(text, dur = 1.4) { toasts.push({ text, t: 0, dur, x: P.x, y: P.y - P.hh - 0.35 }); }
 
 // ───────────────────────────── 8. RENDER ───────────────────────────
-function resize() { dpr = Math.min(window.devicePixelRatio || 1, 2); canvas.width = Math.floor(innerWidth * dpr); canvas.height = Math.floor(innerHeight * dpr); }
+function resize() { dpr = Math.min(window.devicePixelRatio || 1, 2); canvas.width = Math.floor(innerWidth * dpr); canvas.height = Math.floor(innerHeight * dpr);
+  up = innerHeight > innerWidth * 1.2 && innerWidth <= 760; document.body.classList.toggle('up', up); viewDirty = true; }
+function measureView() { // upright only: the band between the top bar and the button panel (read once per resize or level, never per frame)
+  viewDirty = false; const t = topEl.getBoundingClientRect(), b = bottomEl.getBoundingClientRect();
+  if (!b.height) { viewDirty = true; view.t = 64; view.b = innerHeight - 230; return; }
+  view.t = t.bottom + 6; view.b = b.top;
+}
+function layoutUp(dt) { // upright: the kitchen fills the width, about twelve tiles across, and looks a little ahead of the tofu
+  if (viewDirty) measureView();
+  const vw = innerWidth, vh = view.b - view.t;
+  const ts = clamp(Math.min(vw / 12, vh / world.H), 26, CFG.tile.max); cam.ts = ts;
+  const vwT = vw / ts, vhT = vh / ts, face = P.face || 1;
+  cam.lead = dt === null ? face * 1.5 : approach(cam.lead, face * 1.5, dt * 2.5);
+  const tx = world.W <= vwT ? world.W / 2 : clamp(P.x + cam.lead, vwT / 2, world.W - vwT / 2);
+  const ty = world.H <= vhT ? world.H - vhT / 2 + 0.25 : clamp(P.y, vhT / 2, world.H - vhT / 2);   // a short kitchen sits on the panel; the hint gets the room above
+  const k = dt === null ? 1 : 1 - Math.pow(0.002, dt);
+  cam.x = lerp(cam.x, tx, k); cam.y = lerp(cam.y, ty, k);
+  cam.ox = Math.round(vw / 2 - cam.x * ts); cam.oy = Math.round(view.t + vh / 2 - cam.y * ts);
+}
 function layout(dt) {
+  if (up) return layoutUp(dt);
   const vw = innerWidth, vh = innerHeight;
   const ts = clamp(Math.min(vw / world.W, vh / world.H), CFG.tile.min, CFG.tile.max); cam.ts = ts;
   const vwT = vw / ts, vhT = vh / ts;
@@ -915,6 +964,19 @@ function draw(dt) {
   drawBg(); drawTiles(); drawLabels(); drawShadows(); drawCones(); drawEyes(); drawChops(); if (world.eat) drawEaters(); drawPlayer(); if (world.eat) drawFx(); drawParts();
   ctx.restore();
   drawToasts(); if (world.eat && (mode === 'play' || mode === 'served')) drawPips();
+  if (mode === 'play') drawBowlMark();
+}
+function drawBowlMark() { // the bowl off screen: a marker on the kitchen's edge points the way to it
+  const b = world.bowl; if (!b) return;
+  const sx = cam.ox + (b.x + 0.5) * cam.ts, vw = innerWidth; if (sx > 0 && sx < vw) return;
+  const right = sx >= vw, r = 22, x = right ? vw - r - 9 : r + 9, top = up ? view.t : 0, bot = up ? view.b : innerHeight;
+  const y = clamp(cam.oy + (b.y + 0.5) * cam.ts, top + r + 8, bot - r - 8), d = right ? 1 : -1, s = spr('bowl');
+  ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 0.75 + 0.25 * Math.sin(animT * 4);
+  ctx.fillStyle = 'rgba(10,11,16,0.78)'; ctx.strokeStyle = 'rgba(246,241,231,0.75)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  if (s) ctx.drawImage(s.img, 0, 0, s.fw, s.fh, x - 16, y - 16, 32, 32); else { ctx.fillStyle = '#f6f1e7'; ctx.fillRect(x - 9, y - 2, 18, 8); }
+  ctx.fillStyle = '#f6f1e7'; ctx.beginPath(); ctx.moveTo(x + d * (r + 8), y); ctx.lineTo(x + d * (r + 1), y - 7); ctx.lineTo(x + d * (r + 1), y + 7); ctx.fill();
+  ctx.restore();
 }
 function drawBg() {
   if (world.eat) { // the dining room: one far picture that covers the level, a middle layer that drifts a little
@@ -1086,7 +1148,7 @@ function drawEaters() {
 function drawFx() { for (const f of world.fx) { const s = spr(f.key); if (s) drawSpr(s, f.x - f.size / 2, f.y - f.size / 2, f.size, f.size, Math.min(f.frames - 1, f.t * 12)); } }
 function drawPips() { // the bite meter: six cubes beside the state readout (the top belongs to the hint), the ones the bowl wants marked
   ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const st = statusEl.getBoundingClientRect(), n = 6, sz = innerWidth < 500 ? 21 : 26, gap = 3, x0 = st.right + 12, y0 = st.bottom - sz - 8, full = spr('bite_pip_full'), empty = spr('bite_pip_empty');
+  const st = up ? null : statusEl.getBoundingClientRect(), n = 6, sz = innerWidth < 500 ? 21 : 26, gap = 3, x0 = up ? 12 : st.right + 12, y0 = up ? view.t + 4 : st.bottom - sz - 8, full = spr('bite_pip_full'), empty = spr('bite_pip_empty');
   for (let i = 0; i < n; i++) { const x = x0 + i * (sz + gap), on = i < P.bites, s = on ? full : empty;
     if (s) ctx.drawImage(s.img, x, y0, sz, sz); else { ctx.fillStyle = on ? '#f6f1e7' : 'rgba(255,255,255,0.18)'; ctx.fillRect(x + 3, y0 + 3, sz - 6, sz - 6); }
     if (i < world.keep) { ctx.fillStyle = on ? '#7ddc8a' : '#ff7a7a'; ctx.fillRect(x + 4, y0 + sz + 2, sz - 8, 3); } }
@@ -1190,13 +1252,21 @@ function drawToasts() {
 // ───────────────────────────── 9. INPUT & AUDIO ────────────────────
 const input = { move: 0, press: false, jumpQueued: false, keys: {} };
 const stick = { id: null, startX: 0, x: 0 };
+const pad = { id: null, dir: 0 };   // the drawn arrows (upright): the left half of the pad is left, the right half is right, a thumb may slide across
+function padAt(e) { const r = movePad.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2); return Math.abs(dx) < 4 ? 0 : sgn(dx); }
+function padShow() { const b = movePad.children; b[0].classList.toggle('on', pad.dir < 0); b[1].classList.toggle('on', pad.dir > 0); }
+function padEnd(e) { if (e && e.pointerId !== pad.id) return; pad.id = null; pad.dir = 0; padShow(); }
+movePad.addEventListener('pointerdown', e => { e.preventDefault(); SFX.unlock(); if (mode !== 'play') return; pad.id = e.pointerId; pad.dir = padAt(e); padShow(); try { movePad.setPointerCapture(e.pointerId); } catch (err) {} });
+movePad.addEventListener('pointermove', e => { if (e.pointerId === pad.id) { pad.dir = padAt(e); padShow(); } });
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) movePad.addEventListener(ev, padEnd);
 canvas.addEventListener('pointerdown', e => {
   SFX.unlock(); if (mode !== 'play') return;
+  if (up && e.clientY > view.b && e.clientX < innerWidth * 0.5) { pad.id = e.pointerId; pad.dir = padAt(e); padShow(); try { canvas.setPointerCapture(e.pointerId); } catch (err) {} return; }   // a thumb that misses the arrows still moves
   if (e.clientX < innerWidth * 0.5) { if (stick.id === null) { stick.id = e.pointerId; stick.startX = stick.x = e.clientX; try { canvas.setPointerCapture(e.pointerId); } catch (err) {} } }
   else input.jumpQueued = true;
 });
-canvas.addEventListener('pointermove', e => { if (e.pointerId === stick.id) stick.x = e.clientX; });
-const endStick = e => { if (e.pointerId === stick.id) stick.id = null; };
+canvas.addEventListener('pointermove', e => { if (e.pointerId === stick.id) stick.x = e.clientX; else if (e.pointerId === pad.id) { pad.dir = padAt(e); padShow(); } });
+const endStick = e => { if (e.pointerId === stick.id) stick.id = null; else if (e.pointerId === pad.id) padEnd(e); };
 canvas.addEventListener('pointerup', endStick); canvas.addEventListener('pointercancel', endStick);
 jumpBtn.addEventListener('pointerdown', e => { e.preventDefault(); SFX.unlock(); input.jumpQueued = true; });
 pressBtn.addEventListener('pointerdown', e => { e.preventDefault(); SFX.unlock(); input.press = true; pressBtn.classList.add('on'); try { pressBtn.setPointerCapture(e.pointerId); } catch (err) {} });
@@ -1216,7 +1286,8 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { const k = e.key.toLowerCase(); input.keys[k] = false; if (k === 's' || k === 'arrowdown' || k === 'shift') input.press = false; });
 function pollInput() {
-  if (stick.id !== null) { let dx = (stick.x - stick.startX) / 42; if (dx > 1) { stick.startX = stick.x - 42; dx = 1; } if (dx < -1) { stick.startX = stick.x + 42; dx = -1; } input.move = Math.abs(dx) < 0.12 ? 0 : dx; }
+  if (pad.id !== null) input.move = pad.dir;
+  else if (stick.id !== null) { let dx = (stick.x - stick.startX) / 42; if (dx > 1) { stick.startX = stick.x - 42; dx = 1; } if (dx < -1) { stick.startX = stick.x + 42; dx = -1; } input.move = Math.abs(dx) < 0.12 ? 0 : dx; }
   else input.move = ((input.keys.arrowright || input.keys.d) ? 1 : 0) - ((input.keys.arrowleft || input.keys.a) ? 1 : 0);
 }
 const SFX = (() => {
@@ -1260,15 +1331,14 @@ function showTitle() {
     <p class="sub">Every level is a recipe. You are the ingredient.</p>
     <div class="grid">${LEVELS.map((L, i) => { const eat = EAT && i >= EAT_FROM, locked = i > progress && !DEV && !eat; const done = i < progress && !eat; return `<button class="dishBtn ${locked ? 'locked' : ''} ${done ? 'done' : ''}" data-act="pick" data-i="${i}" ${locked ? 'disabled' : ''}><b>${L.dish}${locked ? ' · LOCKED' : ''}</b><span>arrive: ${L.recipe.map(r => RECIPE_LABEL[r]).join(' + ')}</span>${best[i] ? `<em>best ${best[i]}s</em>` : ''}</button>`; }).join('')}</div>
     <div class="row"><button class="act" data-act="pick" data-i="${Math.min(progress, LEVELS.length - 1)}">${progress ? 'CONTINUE' : 'START'}</button><button class="act ghost" data-act="mute">${muted ? 'SOUND OFF' : 'SOUND ON'}</button></div>
-    <p class="land">Best played sideways. Turn your phone for a wider kitchen.</p>
-    <p class="foot">Touch: drag on the left side to move, tap JUMP, hold SQUEEZE.<br>Keys: arrows or A and D to move, space to jump, S to squeeze, R to restart, M to mute.</p>`;
+    <p class="foot"><span class="tside">Touch: drag on the left side to move, tap JUMP, hold SQUEEZE.</span><span class="kb">Keys: arrows or A and D to move, space to jump, S to squeeze, R to restart, M to mute.</span></p>`;
 }
 function showRecipe(i) {
   mode = 'card'; cardLevel = i; loadLevel(i); overlay.classList.remove('hidden'); const L = LEVELS[i];
   const meet = (L.meet || []).map(k => `<img class="meet" src="${assetUrl('meet_' + k)}" alt="" onerror="this.remove()">`).join('');
   card.innerHTML = `<div class="eyebrow">${L.eat ? 'THE EATERS · ' + (i - EAT_FROM + 1) + ' / ' + EAT_LEVELS.length : "TONIGHT'S DISH · " + (i + 1) + ' / ' + EAT_FROM}</div>${dishImg(i)}<h2>${L.dish}</h2><p class="sub">${L.sub}</p>${meet ? '<div class="meets">' + meet + '</div>' : ''}
     <div class="chips"><span class="chip" style="opacity:.6;border:0">ARRIVE</span>${recipeChips(L)}${L.eat ? '<span class="chip">' + (L.keep || 1) + ' OF 6 BITES LEFT</span>' : ''}</div>
-    <div class="hint">${L.hint}</div>
+    <div class="hint">${hintOf(L)}</div>
     <div class="row"><button class="act" data-act="start">COOK</button><button class="act ghost" data-act="title">MENU</button></div>`;
 }
 function showServed() {
@@ -1280,15 +1350,16 @@ function showServed() {
     <div class="row">${world.idx + 1 < LEVELS.length ? `<button class="act" data-act="next">NEXT DISH</button>` : `<button class="act" data-act="title">THAT'S THE MENU</button>`}<button class="act ghost" data-act="restart">AGAIN</button><button class="act ghost" data-act="title">MENU</button></div>`;
 }
 function showPaused() {
-  mode = 'paused'; overlay.classList.remove('hidden'); input.press = false; stick.id = null;
-  card.innerHTML = `<div class="eyebrow">PAUSED</div><h2>${world.L.dish}</h2><div class="chips">${recipeChips(world.L)}</div><div class="hint">${world.L.hint}</div>
+  mode = 'paused'; overlay.classList.remove('hidden'); input.press = false; stick.id = null; padEnd();
+  card.innerHTML = `<div class="eyebrow">PAUSED</div><h2>${world.L.dish}</h2><div class="chips">${recipeChips(world.L)}</div><div class="hint">${hintOf(world.L)}</div>
     <div class="row"><button class="act" data-act="resume">RESUME</button><button class="act ghost" data-act="restart">RESTART</button><button class="act ghost" data-act="mute">${muted ? 'SOUND OFF' : 'SOUND ON'}</button><button class="act ghost" data-act="title">MENU</button></div>`;
 }
 function refreshCard() { if (mode === 'title') showTitle(); else if (mode === 'paused') showPaused(); }
-function startLevel(i) { loadLevel(i); mode = 'play'; overlay.classList.add('hidden'); lastChips = lastState = lastTags = ''; el.dishName.textContent = LEVELS[i].dish; el.dishSub.textContent = 'arrive: ' + LEVELS[i].recipe.map(r => RECIPE_LABEL[r]).join(' + ') + (world.eat && world.keep > 1 ? ', ' + world.keep + ' bites left' : ''); showHint(LEVELS[i].hint); }
+function startLevel(i) { loadLevel(i); mode = 'play'; overlay.classList.add('hidden'); lastChips = lastState = lastTags = ''; el.dishName.textContent = LEVELS[i].dish; el.dishSub.textContent = 'arrive: ' + LEVELS[i].recipe.map(r => RECIPE_LABEL[r]).join(' + ') + (world.eat && world.keep > 1 ? ', ' + world.keep + ' bites left' : ''); showHint(hintOf(LEVELS[i]));
+  if (up) { hudEl.classList.remove('hidden'); viewDirty = true; layout(null); } }
 function restartLevel() { startLevel(world.idx); }
 function nextLevel() { if (world.idx + 1 < LEVELS.length) showRecipe(world.idx + 1); else showTitle(); }
-function resume() { mode = 'play'; overlay.classList.add('hidden'); }
+function resume() { mode = 'play'; overlay.classList.add('hidden'); hudEl.classList.remove('hidden'); viewDirty = true; }
 let hintTimer = 0;
 function showHint(t) { hintEl.textContent = t; hintEl.classList.add('show'); clearTimeout(hintTimer); hintTimer = setTimeout(() => hintEl.classList.remove('show'), 7000); }
 overlay.addEventListener('click', e => {
@@ -1301,7 +1372,7 @@ overlay.addEventListener('click', e => {
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') showPaused(); });
 
 // PWA: manifest.webmanifest beside the page; the service worker is network first (sw.js)
-try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=2').catch(() => {}); } catch (e) {}
+try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=3').catch(() => {}); } catch (e) {}
 
 // ───────────────────────────── LOOP ────────────────────────────────
 const STEP = 1 / 120; let last = performance.now(), acc = 0;

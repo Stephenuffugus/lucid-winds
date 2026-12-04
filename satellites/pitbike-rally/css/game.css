@@ -325,3 +325,16 @@ body.tt #hud-style{ background:rgba(20,21,26,0.82); border:2px solid #3a3d46; co
 /* progression locks */
 .part.locked{ opacity:.6; }
 .part.locked .pprice{ color:#c9a25f; }
+
+/* ---- UPRIGHT (4 Dec 2026, src-up1204): the race plays upright with the track turned a quarter. The new code sets
+   body.pbr-v2 (so the Rotate card above stays for any older page still open) and body.pbr-up on a screen taller than
+   wide. The left NITRO sits in the band under the track, between the thumbs, its pips just above it. ---- */
+body.pbr-v2 #rotate-ov{ display:none; }
+body.pbr-up #btn-nitro-l{ top:auto; left:calc(50% - 32px); bottom:calc(6px + env(safe-area-inset-bottom)); width:64px; height:64px; font-size:12px; }
+body.pbr-up.ctl-analog #nitro-pips{ top:auto; left:calc(50% - 32px); bottom:calc(76px + env(safe-area-inset-bottom)); width:64px; }
+body.pbr-up #joy-hint, body.pbr-up #thr-hint{ bottom:calc(10px + env(safe-area-inset-bottom)); font-size:10.5px; letter-spacing:.5px; max-width:calc(50% - 50px); }
+body.pbr-up #joy-hint{ left:10px; } body.pbr-up #thr-hint{ right:10px; text-align:right; }
+/* narrow screens (an upright phone): the garage's one column may shrink to the screen (its parts list and swatches
+   pushed it past the right edge), and a screen head keeps BACK and the wallet on one line each */
+@media (max-width:760px){ .garage-grid > *{ min-width:0; } }
+@media (max-width:480px){ .scr-head{ gap:8px; } .scr-head h2{ font-size:21px; } .scr-head .ghost-btn{ white-space:nowrap; padding:10px 12px; } .scr-head .wallet-chip{ white-space:nowrap; padding:7px 11px; font-size:15px; } }
