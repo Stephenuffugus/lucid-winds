@@ -8,9 +8,10 @@
 import { launch, open, q, frames, assert, Touch, Thumbs } from './harness.mjs';
 const [W, H] = (process.argv[2] || '844x390').split('x').map(Number);
 const browser = await launch();
-const log = (...a) => console.log(...a);
+const T0 = Date.now();
+const log = (...a) => console.log(((Date.now() - T0) / 1000).toFixed(0) + 's', ...a);
 try {
-  const { page, firstFrameMs } = await open(browser, { width: W, height: H, touch: true }, 'catchup=8');
+  const { page, firstFrameMs } = await open(browser, { width: W, height: H, touch: true }, 'catchup=' + (process.argv[3] || '16'));
   const touch = await new Touch(page).init();
   const th = new Thumbs(page, touch);
   const L = await q(page, 'layout');
@@ -34,13 +35,15 @@ try {
       s = await q(page, 'state');
       const d = [target[0] - s.dog.pos[0], target[2] - s.dog.pos[2]], dist = Math.hypot(...d);
       if (dist < tol) { await th.release(); await frames(page, 2); return s; }
-      await th.stick(s, d, dist < 1.0 ? Math.max(0.45, dist) : 1);
+      // slow down well before the point: one slow frame here is up to a quarter second of game
+      if (i % 25 === 0) log('  drive', label, JSON.stringify({ pos: s.dog.pos, dist: +dist.toFixed(2), speed: s.dog.speed, t: s.t }));
+      await th.stick(s, d, dist < 2.0 ? Math.max(0.3, dist / 2.0) : 1);
       await frames(page, 1);
     }
     throw new Error('drive timed out: ' + label + ' at ' + JSON.stringify(s.dog.pos));
   }
   // first person: walk a ribbon to its source until the dog points
-  async function follow(name, max = 220) {
+  async function follow(name, max = 220, toEnd = false) {
     const pts = L.ribbons[name].pts, src = L.ribbons[name].source;
     let b0 = null;
     for (let i = 0; i < max; i++) {
@@ -51,7 +54,7 @@ try {
       const nose = [p[0] - Math.sin(yaw) * 0.5, p[2] - Math.cos(yaw) * 0.5];
       let bi = 0, bd = 1e9;
       pts.forEach((q2, j) => { const dd = Math.hypot(q2[0] - nose[0], q2[2] - nose[1]); if (dd < bd) { bd = dd; bi = j; } });
-      const tgt = bi <= 2 ? src : pts[Math.max(bi - 3, 0)];
+      const tgt = toEnd ? (bi >= pts.length - 3 ? src : pts[Math.min(bi + 3, pts.length - 1)]) : (bi <= 2 ? src : pts[Math.max(bi - 3, 0)]);
       const want = Math.atan2(-(tgt[0] - p[0]), -(tgt[2] - p[2]));
       let dl = want - yaw; while (dl > Math.PI) dl -= 2 * Math.PI; while (dl < -Math.PI) dl += 2 * Math.PI;
       const turn = Math.max(-1, Math.min(1, -dl * 2.5));
@@ -60,6 +63,17 @@ try {
     }
     await th.release();
     return { bright0: b0, bright1: s.ribbons[name].max, point: s.snout.point };
+  }
+  // step toward a thing, slowly, until the main button offers the wanted word
+  async function approach(xz, verb, max = 40) {
+    for (let i = 0; i < max; i++) {
+      s = await q(page, 'state');
+      if (s.snout.verb === verb && s.snout.k <= 0) { await th.release(); await frames(page, 2); return s; }
+      if (s.snout.k > 0) { await frames(page, 2); continue; }
+      await th.stick(s, [xz[0] - s.dog.pos[0], xz[1] - s.dog.pos[2]], 0.3); await frames(page, 1);
+    }
+    await th.release();
+    throw new Error('approach ' + verb + ' failed at ' + JSON.stringify({ pos: s.dog.pos, yaw: s.dog.yaw, verb: s.snout.verb, target: s.dog.target, point: s.snout.point }));
   }
   async function waitFor(pred, max = 200) { for (let i = 0; i < max; i++) { s = await q(page, 'state'); if (pred(s)) return s; await frames(page, 2); } throw new Error('waitFor timed out ' + JSON.stringify(s.snout)); }
 
@@ -72,7 +86,7 @@ try {
   await sniffUp();
   log('food ribbon followed', JSON.stringify(f1), 't', s.t);
   assert(f1.point === 'food', 'the dog points at the washing basket');
-  s = await waitFor(s => s.snout.k <= 0 && s.snout.verb === 'Nudge', 60);
+  s = await approach([L.basket[0], L.basket[2]], 'Nudge');
   await tapMain();
   s = await waitFor(s => s.tipped.basket && s.items.sausage.revealed, 60);
   for (let i = 0; i < 40 && s.dog.target !== 'sausage'; i++) { await th.stick(s, [L.basket[0] - s.dog.pos[0], L.basket[2] - s.dog.pos[2]], 0.4); await frames(page, 1); s = await q(page, 'state'); }
@@ -83,38 +97,59 @@ try {
 
   // 2. the bone: go to the old end of the turquoise dashes, sniff, follow, dig
   const bp = L.ribbons.buried.pts, btail = bp[bp.length - 1];
-  await drive([btail[0], 0, btail[2]], 0.4, 300, 'buried tail');
+  await drive([L.basket[0] - 0.2, 0, L.basket[2] + 1.0], 0.45, 200, 'round the tipped basket');
+  log('round the basket, t', s.t);
+  await drive([btail[0], 0, btail[2]], 0.5, 300, 'buried tail');
+  log('at the old end of the dashes, t', s.t);
   await sniffDown();
   s = await waitFor(s => s.snout.k >= 1, 60);
   const f2 = await follow('buried');
   await sniffUp();
   log('buried ribbon followed', JSON.stringify(f2), 't', s.t);
   assert(f2.point === 'buried', 'the dog points at the flower bed');
-  s = await waitFor(s => s.snout.k <= 0 && s.snout.verb === 'Dig', 60);
+  s = await approach([L.bone[0], L.bone[2]], 'Dig');
   await tapMain();
   s = await waitFor(s => s.finds.bone, 60);
   assert(s.finds.bone && s.digs.length === 1, 'find 2: the bone, first dig, at t=' + s.t);
 
   // 3. the glove: run to the bench, sniff the glove, carry it along the dots to the gate
   const gl = L.glove;
-  await drive([gl[0] + 1.6, 0, gl[2] + 0.1], 0.4, 400, 'near the glove');
+  await drive([gl[0] + 1.25, 0, gl[2] + 0.1], 0.4, 400, 'near the glove');
+  log('near the glove, t', s.t);
   await sniffDown();
   s = await waitFor(s => s.snout.k >= 1, 60);
-  const f3 = await follow('person', 120);
+  const f3 = await follow('person', 120, true);
   await sniffUp();
   log('person trail', JSON.stringify(f3), 't', s.t);
   assert(f3.point === 'person', 'the dog points at the glove');
   s = await waitFor(s => s.snout.k <= 0, 60);
-  for (let i = 0; i < 40 && s.dog.target !== 'glove'; i++) { await th.stick(s, [gl[0] - s.dog.pos[0], gl[2] - s.dog.pos[2]], 0.4); await frames(page, 1); s = await q(page, 'state'); }
-  await th.release(); await frames(page, 2);
-  await tapMain();
+  for (let tries = 0; tries < 4 && s.dog.carrying !== 'glove'; tries++) {
+    for (let i = 0; i < 60 && s.dog.target !== 'glove'; i++) {
+      const d = [gl[0] - s.dog.pos[0], gl[2] - s.dog.pos[2]];
+      if (i % 4 === 0) log('to the glove', JSON.stringify({ pos: s.dog.pos, yaw: s.dog.yaw, d: Math.hypot(...d).toFixed(2), target: s.dog.target, mouth: s.dog.mouth, point: s.snout.point, hold: s.snout.point_hold }));
+      await th.stick(s, d, 0.3); await frames(page, 1); s = await q(page, 'state');
+    }
+    await th.release(); await frames(page, 2);
+    s = await q(page, 'state');
+    log('tap grab with target', s.dog.target, 'verb', s.snout.verb);
+    await tapMain();
+    for (let i = 0; i < 8 && s.dog.carrying !== 'glove'; i++) { await frames(page, 2); s = await q(page, 'state'); }
+  }
   s = await waitFor(s => s.dog.carrying === 'glove', 30);
   assert(s.ribbons.person.vis > 0.3, 'the dotted trail stays in sight while the glove is carried');
   const gt = L.gate;
-  await drive([gt[0] - 0.8, 0, gt[2]], 0.3, 500, 'the gate');
-  for (let i = 0; i < 12; i++) { s = await q(page, 'state'); await th.stick(s, [1, 0], 0.3); await frames(page, 1); }
+  await drive([gt[0] - 0.8, 0, gt[2]], 0.4, 500, 'the gate');
+  log('at the gate, t', s.t);
+  // face the gate: nudge toward its middle until the nose points at it, then let go
+  for (let i = 0; i < 20; i++) {
+    s = await q(page, 'state');
+    if (Math.abs(s.dog.yaw + Math.PI / 2) < 0.35 || s.snout.verb === 'Give') break;
+    await th.stick(s, [gt[0] - s.dog.pos[0], gt[2] - s.dog.pos[2]], 0.25); await frames(page, 1);
+  }
   await th.release(); await frames(page, 3);
-  s = await waitFor(s => s.snout.verb === 'Give', 20);
+  s = await q(page, 'state');
+  log('at the gate:', JSON.stringify({ pos: s.dog.pos, yaw: s.dog.yaw, mouth: s.dog.mouth, carrying: s.dog.carrying, verb: s.snout.verb }));
+  s = await approach([gt[0], gt[2]], 'Give');
   await tapMain();
   s = await waitFor(s => s.say !== '', 80);
   log('the owner says:', s.say, 't', s.t);

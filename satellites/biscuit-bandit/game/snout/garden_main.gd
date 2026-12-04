@@ -452,7 +452,7 @@ func nose_pos() -> Vector3:
 	return dog.global_position + dog.forward() * 0.5
 
 func near_gate(p: Vector3) -> bool:
-	return p.x > garden.GATE.x - 1.5 and absf(p.z - garden.GATE.z) < 0.9
+	return p.x > garden.GATE.x - 1.6 and absf(p.z - garden.GATE.z) < 1.2
 
 func _tippable() -> String:
 	var n := nose_pos()

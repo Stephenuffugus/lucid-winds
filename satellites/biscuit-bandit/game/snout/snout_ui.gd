@@ -83,8 +83,10 @@ func _layout() -> void:
 		btn_c = Vector2(w - 180, h - 382)
 		btn_r = 42.0
 	else:
-		btn_c = Vector2(w - 196, h - 292)
-		btn_r = 44.0
+		# left of Run and Jump, clear of every dog-lane button at any phone height
+		# (the Turn button shares this spot, but it never shows in the garden)
+		btn_c = Vector2(w - 310, h - 146)
+		btn_r = 42.0
 	btn_c *= u
 	btn_r *= u
 
