@@ -104,7 +104,8 @@ window.bbQuery = function (cmd, arg) {
     var w = q('world');
     placesEl.textContent = ''; more.textContent = '';
     if (!w || !w.places) {
-      var n = document.createElement('p'); n.className = 'note'; n.textContent = 'This build has one place.';
+      var n = document.createElement('p'); n.className = 'note';
+      n.textContent = window.bbCall ? 'This build has one place.' : 'Still loading.';
       placesEl.appendChild(n); return;
     }
     w.places.forEach(function (p) {
