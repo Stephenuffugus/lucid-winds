@@ -429,12 +429,12 @@ func _build_shapes() -> void:
 	var pale_tip := Color(0.98, 0.91, 0.78)
 	# ---- the body: a round barrel (darker along the back, paler underneath), a
 	# pale chest that sticks out in front, a round rump
-	_cap("root", 0.135, 0.52, Vector3(0, 0.37, 0.03), C_COAT, Vector3(PI * 0.5, 0, 0), Vector3(1.0, 0.96, 1.0), 16, C_SADDLE, C_BELLY, 4)
-	var CH_C := Vector3(0, 0.335, -0.165)
-	var CH_R := Vector3(0.122, 0.132, 0.114)
+	_cap("root", 0.124, 0.5, Vector3(0, 0.375, 0.03), C_COAT, Vector3(PI * 0.5, 0, 0), Vector3(1.0, 0.95, 1.0), 16, C_SADDLE, C_BELLY, 4)
+	var CH_C := Vector3(0, 0.33, -0.175)
+	var CH_R := Vector3(0.132, 0.146, 0.124)
 	_sph("root", 1.0, CH_C, C_WHITE, CH_R, 12, 8, C_COAT, NOCOL, 0.45)
-	var RU_C := Vector3(0, 0.385, 0.2)
-	var RU_R := Vector3(0.132, 0.128, 0.13)
+	var RU_C := Vector3(0, 0.385, 0.205)
+	var RU_R := Vector3(0.14, 0.134, 0.132)
 	_sph("root", 1.0, RU_C, C_COAT, RU_R, 12, 8, C_SADDLE, C_BELLY)
 	# the neck, pale underneath
 	_cap("neck", 0.09, 0.22, Vector3(0, 0.0, -0.03), C_COAT, Vector3(-0.75, 0, 0), Vector3.ONE, 12, C_SADDLE, C_WHITE)
@@ -780,9 +780,9 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	var blink := clampf(_c("blink"), 0.0, 1.0)
 	var wide := _c("eye_wide")
 	var happy := _c("eye_happy")
-	var open_y := maxf(0.08, (1.0 - blink * 0.92) * (1.0 - happy * 0.6) * (1.0 + wide * 0.3))
+	var open_y := maxf(0.08, (1.0 - blink * 0.92) * (1.0 - happy * 0.32) * (1.0 + wide * 0.3))
 	var eye_s := Vector3(1.0 + wide * 0.22, open_y, 1.0)
-	var brow := _c("brow")
+	var brow := clampf(_c("brow") + happy * 0.45, -1.0, 1.0)   # a happy face lifts the brows
 	for s in [["l", -1.0], ["r", 1.0]]:
 		var sx: float = s[1]
 		_pose("eye_" + s[0], Vector3.ZERO, Vector3(0, happy * 0.004, 0), eye_s)
