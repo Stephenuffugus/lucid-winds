@@ -75,8 +75,28 @@ Files, as exported (`SIZES.txt`):
   draw call and triangle counts are real and carry over to a phone: they are the numbers to
   watch. A real frame time needs the owner's phone (or any machine with a GPU).
 
-## Numbers for Part 2 (the dog in a room)
-(see the table at the end of this file; filled from `test/measure.mjs`)
+## Numbers for Part 2 (the dog in a room), 4 Dec 2026
+
+Measured by `test/measure.mjs` at 844 x 390 (a phone on its side), headless Chrome, SwiftShader,
+the box shared with three other builders.
+
+| | Part 1 (box) | Part 2 (dog in a room) |
+|---|---|---|
+| index.pck (the game's data) | 7,604 B | 109,788 B (gzip 105,047) |
+| index.wasm, index.js, both worklets | unchanged, byte for byte, across every build of the day (sha256 `fc74679e...`, `33c94cb3...`, `5b476a9c...`, `be33985b...`) | same |
+| Load to first frame | 8.8 s | 9.6 s (9.0 to 16.3 s across runs, depending on the box's load) |
+| Draw calls / triangles / objects | 15 / 180 / 15 | 249 / 51,886 / 271 (shadow pass included) |
+| Frame time 1x (mean, median, p95) | 218, 217, 250 ms | 403, 383, 517 ms |
+| Frame time 4x CPU throttle | 323, 283, 600 ms | 532, 517, 667 ms |
+| Script time per physics step (headless, native) | | `full_round` runs 54 game seconds in about 3 s of wall time |
+
+**What the frame numbers tell and do not tell.** Chrome's CPU throttle slows the page's main
+thread (the game's WebAssembly), not the GPU process where SwiftShader draws. So 1x to 4x
+adding about 130 ms means the game's own main-thread work is roughly 40 ms a frame on this
+loaded box at 1x, and the remaining ~360 ms is software drawing. A phone's GPU draws this scene
+in a few milliseconds; its CPU is slower than this box's. The draw-call count (249) is the
+number to watch for a phone: it should stay under ~300 for cheap Android phones in WebGL 2.
+The camera, the dog and the watcher are most of it; the room is 28 merged meshes.
 
 ## What a builder cannot do here, and the nearest thing that works
 
