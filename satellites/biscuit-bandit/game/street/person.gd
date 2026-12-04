@@ -73,8 +73,34 @@ func config(r: String, cols: Array, rt: Array, pos: Vector3, y: float) -> void:
 	position = pos
 	yaw = y
 
+## The town builds a person over three frames (`staged`, then `build_next()` once a frame), so no
+## frame pays for all seven meshes at once; the street builds one in a go, as before.
+var staged := false
+var stage := 0
+
 func _ready() -> void:
+	if staged:
+		set_physics_process(false)
+		visible = false
+		return
 	_build()
+	_start()
+
+## One more part of a staged person: the body, then the limbs, then the far mesh and the bubble.
+## True when it is whole (it is shown and starts living then).
+func build_next() -> bool:
+	match stage:
+		0: _build_a()
+		1: _build_b()
+		_:
+			_build_c()
+			_start()
+			visible = true
+			set_physics_process(true)
+	stage += 1
+	return stage >= 3
+
+func _start() -> void:
 	if role == "feeder":
 		state = "sit"
 		rest_state = "sit"
@@ -84,6 +110,11 @@ func _ready() -> void:
 	rotation.y = yaw
 
 func _build() -> void:
+	_build_a()
+	_build_b()
+	_build_c()
+
+func _build_a() -> void:
 	model = Node3D.new()
 	add_child(model)
 	var torso := StreetGeo.baked(func(g: StreetGeo):
@@ -97,6 +128,8 @@ func _build() -> void:
 		g.box(Vector3(0.36, 0.1, 0.24), Vector3(0, 0.92, 0), trousers)
 		_extras(g))
 	model.add_child(torso)
+
+func _build_b() -> void:
 	for sx in [-0.1, 0.1]:
 		var hip := Node3D.new()
 		hip.position = Vector3(sx, 0.88, 0)
@@ -135,6 +168,8 @@ func _build() -> void:
 			g.cyl(0.018, 1.3, Vector3(0, -0.2, -0.1), Color(0.6, 0.45, 0.3), -1.0, 6, "build", Basis(Vector3.RIGHT, -0.3))
 			g.box(Vector3(0.36, 0.12, 0.1), Vector3(0, -0.82, -0.3), Color(0.35, 0.28, 0.2)))
 		broom.add_child(bm)
+
+func _build_c() -> void:
 	for m in model.find_children("*", "GeometryInstance3D", true, false):
 		var gi := m as GeometryInstance3D
 		if m.get_parent() != model:

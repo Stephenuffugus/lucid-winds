@@ -249,6 +249,8 @@ func _physics_process(dt: float) -> void:
 		_funnel_pace()
 	cam.portrait = get_viewport().get_visible_rect().size.y > get_viewport().get_visible_rect().size.x
 	mischief_tick(dt)
+	if building != null and building.stage > 0:
+		_person_step()
 	folk_t += 1
 	if folk_t % 15 == 1 or run_mode == "measure":
 		_people()
@@ -391,7 +393,14 @@ func _people() -> void:
 			keep[id] = null                # it finishes with the dog first
 			continue
 		_let_go(id)
-	# one new person a call (a person is 7 small meshes: 4 to 10 ms on this box), nearest first
+	# a person still being built who is no longer wanted is dropped
+	if building != null and not keep.has(building_id):
+		building.queue_free()
+		building = null
+		building_id = ""
+	# one new person a call, built over three frames (a person is 7 small meshes), nearest first
+	if building != null:
+		return
 	for id in keep:
 		if folk.has(id) or keep[id] == null:
 			continue
@@ -409,16 +418,36 @@ func _strays() -> void:
 		if c.pos().distance_to(dog.global_position) > 40.0:
 			remove_carry(c)
 
+## The person being built (three frames: TownMain._physics_process calls _person_step), not yet among the people.
+var building: StreetPerson = null
+var building_id := ""
+
 func _make_person(sp: Dictionary) -> void:
-	# a person is built in one go: timed as a build slice like the stream's (the crossing timer)
+	_make_person_now(sp)
+	_person_step()
+
+## One stage of the person being built, timed as a build slice like the stream's (the crossing
+## timer) and taken off this frame's building budget; when whole it joins the people.
+func _person_step() -> void:
+	if building == null:
+		return
+	if not is_instance_valid(building):
+		building = null
+		return
 	var t0 := Time.get_ticks_usec()
 	var c0 := TownStream.cpu_ns() if stream.log_slices else 0
-	_make_person_now(sp)
+	var st := building.stage
+	var done := building.build_next()
 	stream.spent_us += Time.get_ticks_usec() - t0     # this frame's building budget is spent on the person
 	if stream.log_slices:
 		stream.slice_us.append(Time.get_ticks_usec() - t0)
 		stream.slice_cpu.append((TownStream.cpu_ns() - c0) / 1000)
-		stream.slice_tag.append("person " + str(sp.role))
+		stream.slice_tag.append("person %s %d" % [str(building.role), st])
+	if done:
+		people.append(building)
+		folk[building_id] = building
+		building = null
+		building_id = ""
 
 func _make_person_now(sp: Dictionary) -> void:
 	var route := []
@@ -433,10 +462,11 @@ func _make_person_now(sp: Dictionary) -> void:
 	pe.dog = dog
 	pe.far_end = PEOPLE_FAR
 	pe.config(sp.role, sp.cols, route, sp.at, sp.yaw)
+	pe.staged = true
 	# a person hangs under its section's root: hidden with it in a funnel
 	stream.sec_root[data.section_at(sp.at) if data.sectioned else 0].add_child(pe)
-	people.append(pe)
-	folk[sp.id] = pe
+	building = pe
+	building_id = sp.id
 
 func _let_go(id: String) -> void:
 	var pe: StreetPerson = folk[id]
