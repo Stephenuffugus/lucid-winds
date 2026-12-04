@@ -27,9 +27,9 @@ const CYCLE := [
 
 var dog: Node3D
 var cam: Camera3D
-var yaw := -0.9
-var pitch := 0.32
-var dist := 2.0
+var yaw := 2.55      # front three-quarter: the face toward the camera (the dog looks down -Z)
+var pitch := 0.2
+var dist := 1.1      # the head about a quarter of the screen high
 var idle := 99.0
 var touches := {}
 var pinch0 := 0.0
