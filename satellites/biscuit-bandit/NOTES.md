@@ -1,5 +1,127 @@
 # NOTES.md: Biscuit Bandit, the ROOM lane, then the DOG lane
 
+## The DOG lane (4 Dec 2026, second evening pass): from the side and from behind, a dog and not parts
+
+The director's seven, from the close-up sheet, in his order, a commit and a rules run (38/38) each.
+Nothing changed in the face from the front (skull, eyes, brows, nose), the collar, the verbs, the
+channels or the body contract. Still ONE skinned mesh, 1 draw call plus its shadow.
+
+**The tools that made it possible** (`dog_body.gd`):
+- `_loft(path, rad, cols, wts, ...)`: a tube laid along a path, ONE smooth skin (each ring shared
+  with the next), each ring skinned between two bones with blended weights (`wts`: [bone a, bone b,
+  weight of b]), so it bends smoothly and no joint or ring shows. Optional fur ridges (`lobe`), a
+  squashed cross-section (`scl`), colour runs like `_add` (`top`, `bot`, `paints`).
+- `_chain_w(prefix, n, z0, step, z)`: the two bones a point lies between along a chain.
+- `_body_skin(rings, ...)`: the body as one skin of elliptical rings along the spine, normals
+  averaged over its own faces.
+- Vertices now carry up to two bones each (the GPU blends them; the pivot fallback `?pivots=1`
+  still binds each to its first bone). `game/test/dog_dump.gd` blends the same way, so the quick
+  look (`tools/dog-look.sh`) shows the real skin. New quick-look view `lowb` (low, close behind),
+  new poses `sit` and `walk`.
+- Four new bones `paw0`..`paw3` (33 bones), posed every frame to take back most of the leg's tilt
+  (`PAW_LEVEL` 0.85): paws stay flat on the ground standing, sitting, bowing, lying, on a top.
+
+**1. The tail is a tail.** A round brush, `_loft` over `tail0`..`tail4` (13 rings, 12 sides, soft
+fur ridges that twist), slim at the root (r 0.03), fullest two thirds along (r 0.06), closing to a
+soft round end; ginger like her back (darker on top) with only the last third going to cream; 12
+soft tufts lying BACK along its fuller part all round (shingles, not petals) and a soft end tuft.
+Round from every side: never a sheet. The wag is as big as before (same amplitude). The carriage
+changed so it never hides her head from the chase camera: it arcs back and down along its length
+(a sabre: `seg_x` 0.18 a joint), "out behind" starts at -0.45 rad (was -0.6), "high" is -0.85
+(was -1.3: upright, it stood right in front of her head; seen in the phone build in the garden at
+rest), a high tail leans to her RIGHT at the root (`HIGH_TAIL_SIDE` 0.3, away from her dark left
+ear) and curls on round to that side along its length (`HIGH_TAIL_CURL` 0.2 a joint), so from
+behind it reads as an arc, not end-on as a pale blob; at a run it streams out level
+(`_animate_tail(..., run)`), so a sprint never points it up over her head. Carrying: still to her
+left, as before.
+
+**2. The trousers are feathering** (`_trousers`): five soft tufts growing out of the back edge of
+each thigh, ginger at the root going to cream at the end, longer at the top, hanging back and
+down, flat across the leg (they show in the leg's outline from the side); the thigh's very back
+goes a lighter ginger so the cream comes in through the fur. No cream oval painted on the rump.
+
+**3. A young dog's legs.** Each leg is ONE `_loft` from inside the body to the paw, rings
+blended over root, hip, knee and paw bones, so the shoulder and the thigh grow out of the body and
+no knee or elbow ball shows. Front: a shoulder bulge (r 0.064), the upper arm back to the elbow, a
+straight forearm narrowing to a wrist (r 0.029), the pastern into the paw. Where a leg grows out of the body, its top three rings take the body's
+light (normals turned toward the body ellipsoid's, 100 / 75 / 35 %), so no crease or ball shows
+at the shoulder or the thigh. Hind: a round thigh out
+of the rump (r 0.092, a little flat side to side), the stifle forward, the gaskin back to a narrow
+hock (r 0.028, 2.4 cm behind the line), down to the paw; the thigh's top sits 2 cm in from the
+hip so it does not bulge out of the rump like a ball. Big soft pale paws (5.6 x 3.4 x 6.8 cm,
+three toes) on their own bones, kept flat. The capsule, the bone lengths and the hip places did
+not change; the legs read shorter because the chest is deeper (4). Walk, trot, sprint, sit, the
+quiet walk, paws up, the bow checked in the quick look; the step hop and paws up rule tests pass.
+
+**4. The body** (`_body_skin`): 14 elliptical rings along the spine, 16 sides, one skin, normals
+averaged over its faces: a chest deeper than the waist (bottom at 0.166 m, was 0.195), the belly
+tucked up to 0.264 m at the waist, a round rump; the saddle, the cap over the rump, the bib and the
+belly colour as before. The outline is broken by tufts: at each elbow (on the front legs), a soft
+fringe lying back under the belly (five, coat to pale; long and low so they do not read as a row
+of teats), two along the back of the neck. The four dark crest tufts along the back are GONE: on
+the smooth skin they lay flat and read in the game's light as a row of dark spots down her spine
+(seen in the room's pictures at 20:38; the quick look did not show it). The saddle colour stays.
+
+**5. The head from the side.** The skull, the eyes, the brows, the nose, the collar: untouched,
+so the front is the front it was. Each ear is ONE soft flap (`_loft` over the two ear bones and
+the head: narrow root, broad middle r 0.06, a round tip; thin, 0.3 of its width; pinkish-tan on
+the inside face): no two balls stacked. The cheeks are three soft tufts a side lying back toward
+the neck (were two round puffs). A flare grows the muzzle into the skull (4 rings, coat to muzzle
+cream, the ginger bridge on top), so there is no crease where a ball met a ball. The chin is
+slimmer and muzzle-coloured, its two little tufts laid forward (they hung like teeth).
+
+**6. The dark ear at a trot and a sprint.** At speed the ears stream back less (0.6, was 0.85)
+and flare OUT (toward 0.75 rad, was IN toward 0.35): both show past the head's outline from
+behind at every pace, the dark one on her left, still flopping once a stride.
+
+**7. The play bow's front paws lie flat**: the new paw bones (above) take back 85 % of the leg's
+tilt, so in the bow, the sit, lying down and paws up the paws lie flat.
+
+**Numbers.** The dog: 7,905 triangles (was 8,055; body 889, collar 340, head and muzzle 956, eyes 898, ears
+and cheeks 544, jaw and forelock 384, fur 684, legs 2,316, tail 894; the crest removal took 192 off,
+the last count printed by the quick look is from before it), one mesh,
+1 draw call plus its shadow, 33 bones (four paw bones added). Rules 38/38 at every commit. In the
+phone build (the WORLD branch 4320673d4 with these scripts over it): street 15/15, sniff 11/11,
+town 21/21, no script errors; the street at rest 49 draw calls, 49.7k triangles.
+
+**The sheet** `lw-drafts/drops-dec04/biscuit/sheets/dog-fur.png` (1084 x 1491, 265 KB), every
+picture OLD above or beside NEW: from behind at rest, trot and sprint in the street and the garden
+from the player's chase camera at 844 x 390 (phone build: the WORLD branch 4320673d4 with these
+scripts over it; OLD = the 17:45 pictures of the last pass's dog), then in the room: low and close
+behind (the worst angle), the side, three quarters from behind, carrying from behind, sitting, paws
+up, and the front and the guilty face big. Made by `test/dog-behind.mjs` (the garden sprint now
+starts again from the lawn's west end: a real sprint, speed 7), `test/dog-verbs.mjs views` (new:
+`three-quarters-behind`, `sit`, `paws-up-behind`; after paws up she keeps the bun, so "carrying"
+shows the bun in OLD and NEW alike) and `test/dog-fur-sheet.py`. Opened at 20:50.
+
+**What I saw wrong in it:**
+1. Low and close behind, the trouser fringe still reads as two pale strips down the backs of the
+   thighs (it hangs straight toward that camera). Better than the ovals; not yet "only outline".
+2. From the side the hind thigh is a round haunch with its own outline (a ball, softer than
+   before); the legs read sturdier but not much shorter (the bones did not change, only the chest
+   got deeper); the back is a smooth line with nothing breaking it now the crest is gone.
+3. Three quarters from behind, the tail's cream end with its tufts reads as a cotton puff.
+4. At a sprint in the street she is small on the screen (the camera's pull back; not this pass).
+5. The front is as sweet as before (skull, eyes, nose untouched); the ears from the front are a
+   little straighter-edged leaves than the old ovals.
+6. The quick look (`tools/dog-look.sh`) did NOT show the dark crest spots; only the game's own
+   render did. A shape change is not seen until the room's views are shot.
+
+**Straight answer.** From behind, where the player is, at phone size: a dog. A ginger dog with a
+brush tail held off to one side, both ears out, the dark one on her left, feathered thighs. From
+the side, close: no longer a toy made of parts (no rings, no balls stacked, no jointed tubes), but
+still a plush toy of a dog: smooth tubes for legs, a round haunch, one smooth coat with few breaks.
+Toy, a soft one, from the side.
+
+**Decisions I made alone.** The high tail is 49 degrees at the root, not upright, and leans and
+curls to her RIGHT (away from the dark left ear); a running tail streams level. The trousers and
+the paws stay pale (the painted candidate has ginger paws; the pale paws were the afternoon's
+choice and read as "big soft paws"). Four paw bones (33 bones). No crest along the back. The
+skeleton, the bone lengths, the capsule and the mouth socket did not change, so the legs are not
+truly shorter; a deeper chest makes them read shorter. Vertices may now carry two bones (the
+`?pivots=1` fallback binds each to its first).
+
+
 ## The DOG lane (4 Dec 2026, evening): the dog from behind, a dog's face, four verbs
 
 **For the STORY and HERO lanes: what the dog adds tonight (nothing renamed, nothing removed).**
