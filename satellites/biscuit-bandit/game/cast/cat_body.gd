@@ -19,7 +19,7 @@ extends CastRig
 ## forces one. Local -Z is forward, the feet at y = 0.
 
 const COATS := [
-	{"name": "silver tabby", "base": Color(0.60, 0.585, 0.565), "dark": Color(0.25, 0.24, 0.25), "white": Color(0.96, 0.95, 0.91),
+	{"name": "silver tabby", "base": Color(0.56, 0.565, 0.58), "dark": Color(0.22, 0.22, 0.24), "white": Color(0.96, 0.95, 0.91),
 		"iris": Color(0.62, 0.82, 0.22), "stripes": true, "bib": true, "socks": true, "points": false, "nose": Color(0.86, 0.52, 0.55)},
 	{"name": "black and white", "base": Color(0.13, 0.125, 0.15), "dark": Color(0.08, 0.075, 0.09), "white": Color(0.96, 0.95, 0.92),
 		"iris": Color(0.9, 0.82, 0.2), "stripes": false, "bib": true, "socks": true, "points": false, "nose": Color(0.82, 0.48, 0.52), "muzzle": true},
@@ -44,6 +44,7 @@ const MOODS := {
 	"sleepy":   {"ear_l": -0.1, "ear_r": -0.1, "tail_up": -0.2, "tail_hook": 0.2, "tail_lash": 0.0, "tail_flick": 0.0, "eye_narrow": 0.85, "pupil": 0.25, "whisker": -0.1, "eye_slant": -0.1, "puff": 0.0, "crouch": 0.0, "mouth": 0.0},
 }
 const ACTS := {"wash": 3.4, "call": 1.1, "purr": 4.0, "arch": 2.6, "pounce": 1.8, "play": 2.4, "rub": 3.0, "jump_up": 0.95, "jump_down": 0.8, "bolt": 1.6}
+const WRAP_YAW := [0.0, 1.0, 0.9, 0.7, 0.45, 0.2, 0.25]
 const AIR := {"jump_up": [0.34, 0.68], "jump_down": [0.2, 0.6], "pounce": [0.55, 0.77]}
 
 var coat := 0
@@ -68,6 +69,8 @@ var _twitch := 0.0
 var _look := Vector2.ZERO
 var _look_w := 0.0
 var _rub_side := 1.0
+## false: no blinks, ear twitches, breathing or idle sway (the rule tests)
+var idle := true
 
 func _init(c := 0) -> void:
 	coat = c
@@ -474,13 +477,13 @@ func pose_frame(dt: float) -> void:
 		wrap_want = maxf(w_sit, w_loaf)
 	var wrap := _sm("tail_wrap", wrap_want, 3.0, dt)
 	# ---- autonomic: blinks and ear twitches
-	_blink_t -= dt
+	_blink_t -= dt if idle else 0.0
 	if _blink_t <= 0.0:
 		_blink_t = randf_range(2.0, 5.5)
 		_blink = 1.0
 	_blink = maxf(0.0, _blink - dt * 7.0)
 	var blink := maxf(sin(PI * _blink) if _blink > 0.0 else 0.0, _cv("blink"))
-	_twitch_t -= dt
+	_twitch_t -= dt if idle else 0.0
 	if _twitch_t <= 0.0:
 		_twitch_t = randf_range(2.5, 6.0)
 		_twitch = 1.0 if randf() < 0.5 else -1.0
@@ -606,7 +609,7 @@ func pose_frame(dt: float) -> void:
 			h_pitch += 0.3 * sin(PI * k)
 			n_pitch += 0.1 * sin(PI * k)
 	# breathing
-	var breath := 1.0 + 0.012 * sin(t * (2.0 if a != "purr" else 4.5))
+	var breath := 1.0 + (0.012 * sin(t * (2.0 if a != "purr" else 4.5)) if idle else 0.0)
 	pose("root", Vector3.ZERO, Vector3(0, body_y, 0))
 	pose("pelvis", Vector3(p_pitch, yaw_w, roll))
 	pose("mid", Vector3(m_pitch, -yaw_w * 0.5, 0), Vector3(0, mid_up, 0))
@@ -627,7 +630,7 @@ func pose_frame(dt: float) -> void:
 	var ly := _look.x * _look_w
 	var lp := _look.y * _look_w
 	pose("neck", Vector3(n_pitch + lp * 0.4, ly * 0.4 + h_yaw * 0.3, 0))
-	pose("head", Vector3(h_pitch + lp * 0.6 + 0.03 * sin(t * 0.9), ly * 0.6 + h_yaw * 0.7, h_roll + e_turn * 0.0))
+	pose("head", Vector3(h_pitch + lp * 0.6 + (0.03 * sin(t * 0.9) if idle else 0.0), ly * 0.6 + h_yaw * 0.7, h_roll + e_turn * 0.0))
 	pose("jaw", Vector3(-0.75 * mouth, 0, 0))
 	# the eyes: open, narrowed (content or cross), a blink; slit or round pupils
 	var eo := lerpf(1.0, 0.36, narrow) * (1.0 - 0.9 * blink)
@@ -678,15 +681,16 @@ func _tail(dt: float, up: float, hook: float, lash: float, flick: float, wrap: f
 		var el := 0.0                 # this joint's rise (+ curls the tail up, then forward)
 		var ry := 0.0
 		if i == 0:
-			el = base * (1.0 - wrap) + wrap * -1.3
+			el = base * (1.0 - wrap) + wrap * -0.15
 		else:
 			# a gentle J when low, a hook at the tip when high
 			var low := (1.0 - _ss(0.2, 0.8, up)) * 0.12
 			var hk := hook * (0.0 if i < 4 else 0.62) * _ss(0.3, 0.9, up)
 			el = (low + hk + (0.04 if up > 0.5 else 0.0)) * stiff * (1.0 - wrap)
 			if i == 1:
-				el += wrap * 1.3
-			ry += wrap * (0.0 if i < 1 else 0.46)
+				el += wrap * 0.15
+			# round the haunch and forward along the side, the tip curling in
+			ry += wrap * float(WRAP_YAW[i])
 		# lashing: a travelling wave, bigger toward the tip
 		ry += lash_a * (0.6 + i * 0.25) * sin(ph * 2.2 - i * 0.7) * (1.0 - wrap * 0.7)
 		# the flick of an interested tip, a sway at the walk
@@ -698,7 +702,9 @@ func _tail(dt: float, up: float, hook: float, lash: float, flick: float, wrap: f
 		if i == 0 and puff > 0.01:
 			sc = Vector3(1.0 + 0.5 * puff, 1.0 + 0.5 * puff, 1.0)
 		var rx := -el - (pp if i == 0 else 0.0)
-		pose("tail%d" % i, Vector3(rx, ry, 0), Vector3.ZERO, sc)
+		# pitch, then the sideways swing in the joint's own frame (so a raised
+		# tail lashes side to side and a wrapped one curls along the ground)
+		pose_b("tail%d" % i, Basis(Vector3.RIGHT, rx) * Basis(Vector3.UP, ry) * Basis.from_scale(sc))
 
 func _legs(g: String, duty: float, stride: float, lift: float, offs: Array, moving: float, crouch: float, reach_leg: String, k: float, a: String, front_air: float, hind_air: float) -> void:
 	var names := ["l", "r"]
