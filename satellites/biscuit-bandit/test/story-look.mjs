@@ -31,7 +31,7 @@ const VIEWS = {
   // up on the sill from the water butt, looking into her room (she is out at the door)
   sill: { steps: [{ lady: 'fuss' }, { dog: [2.05, 0.97, -6.3], yaw: PI * 0.5, cam_hold: 0 }], wait: 8 },
   // on the box under the window, nose over her plate
-  plate: { steps: [{ lady: 'fuss' }, { dog: [1.08, 0.52, -6.3], yaw: PI * 0.5, cam_hold: 0 }], wait: 8 },
+  plate: { steps: [{ lady: 'fuss' }, { dog: [0.98, 0.02, -6.1], yaw: PI * 0.5, cam_hold: 0 }, { grab: true }], wait: 5 },
   // away down the passage with her lunch; through the window she is back at an empty plate
   away: { steps: [{ lady: 'empty' }, { give: 'lunch', dog: [0.45, 0.02, -1.1], yaw: 0.12, cam_off: 0.0, cam_hold: 0 }], wait: 6 },
   // the worst angle on purpose: in her room, the camera squeezed into the corner by the range

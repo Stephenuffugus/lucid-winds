@@ -1,5 +1,26 @@
 # NOTES-story.md: the STORY lane (the old lady's corner, the mission "Her lunch")
 
+## RESUME (second pass, brief "the corner becomes a place", 4 Dec from 21:12 UTC; keep this true)
+Branch `biscuit-story-dec04` (fast-forwarded to `biscuit-world-dec04` d3ed2d97a first: the dog's new verbs).
+DONE (a commit each, 21/21 rules at every one):
+- Budget: the dog's shadow from a ~400-triangle proxy skinned to her OWN skeleton (`story/shadow_proxy.gd`,
+  added from `story_main._dog_shadow`, the dog's files untouched; the painted dog keeps its own); the old
+  lady's and the cat's shadows from a few ellipsoids. Headless count tool `story/test/tri_count.tscn`.
+- 1 the dog's verbs: making friends is nose to nose (`hello`), a soft bark to a friend cat on the ground is a
+  `play_bow` and the cat answers (crouch, pounce, a 7 s chase round her lawn, doubling back); the lunch is
+  taken by PAWS UP at her table from the floor (`story_main._grab` -> `DogVerbs.paws_up`); the box is gone,
+  a small footstool under the window's north half is only the way back up to the sill. Rule `hello_play`.
+- 2 the cat (mine until the CAST lane's "CAT READY"): 1.6 times its size, a tuxedo with a white blaze, its
+  seat moved to z -3.2 and the dog's start turned (yaw -0.3) so it sits in view.
+- 3 the cottage: pink render, dark foot, cobalt door, a rose on a trellis; inside rose paper over dark
+  panelling, beams, a darker ceiling, a big clock, a green check cloth, a blue plate.
+- 4 the lunch is a STRING OF SAUSAGES (one crosswise in her mouth, a string swinging each side).
+NEXT: the look (`story-look.mjs`), the after budget table, 5 the glance, 6 the old lady, 7 six small things,
+8 the panel, the sheet `sheets/story-corner-2.png`, the report.
+Before (same ten views, merged head, 844 x 390): first 47/32,681; start 57/54,671; cat 30/43,178;
+step 54/50,304; sill 57/50,598; plate 50/48,083; away 57/52,455; worst 57/53,392; edge 21/34,820;
+yard 60/56,888 (worst).
+
 **State, 4 Dec 19:40 UTC (final for tonight):** the old lady's corner (`res://story/corner.tscn`) and the
 mission "Her lunch" play end to end with a driven dog: a five-second opening look (her sandwich, her, the
 cat), sit quietly by the cat (it comes down, rubs, friends), lead it to her step (it calls, she goes to her
