@@ -2,24 +2,66 @@
 
 ## RESUME (second pass, brief "the corner becomes a place", 4 Dec from 21:12 UTC; keep this true)
 Branch `biscuit-story-dec04` (fast-forwarded to `biscuit-world-dec04` d3ed2d97a first: the dog's new verbs).
-DONE (a commit each, 21/21 rules at every one):
-- Budget: the dog's shadow from a ~400-triangle proxy skinned to her OWN skeleton (`story/shadow_proxy.gd`,
-  added from `story_main._dog_shadow`, the dog's files untouched; the painted dog keeps its own); the old
-  lady's and the cat's shadows from a few ellipsoids. Headless count tool `story/test/tri_count.tscn`.
-- 1 the dog's verbs: making friends is nose to nose (`hello`), a soft bark to a friend cat on the ground is a
-  `play_bow` and the cat answers (crouch, pounce, a 7 s chase round her lawn, doubling back); the lunch is
-  taken by PAWS UP at her table from the floor (`story_main._grab` -> `DogVerbs.paws_up`); the box is gone,
-  a small footstool under the window's north half is only the way back up to the sill. Rule `hello_play`.
-- 2 the cat (mine until the CAST lane's "CAT READY"): 1.6 times its size, a tuxedo with a white blaze, its
-  seat moved to z -3.2 and the dog's start turned (yaw -0.3) so it sits in view.
-- 3 the cottage: pink render, dark foot, cobalt door, a rose on a trellis; inside rose paper over dark
-  panelling, beams, a darker ceiling, a big clock, a green check cloth, a blue plate.
-- 4 the lunch is a STRING OF SAUSAGES (one crosswise in her mouth, a string swinging each side).
-NEXT: the look (`story-look.mjs`), the after budget table, 5 the glance, 6 the old lady, 7 six small things,
-8 the panel, the sheet `sheets/story-corner-2.png`, the report.
-Before (same ten views, merged head, 844 x 390): first 47/32,681; start 57/54,671; cat 30/43,178;
-step 54/50,304; sill 57/50,598; plate 50/48,083; away 57/52,455; worst 57/53,392; edge 21/34,820;
-yard 60/56,888 (worst).
+22 story rules (`node test/story-rules.mjs`, about 40 s), green at every commit.
+DONE (a commit each):
+- BUDGET: the dog's shadow from a ~400-triangle proxy skinned to her OWN skeleton (`story/shadow_proxy.gd`,
+  added from `story_main._dog_shadow`; the dog's files untouched; the painted dog keeps its own). The old
+  lady's and the cat's shadows from a few ellipsoids. Headless count: `story/test/tri_count.tscn`.
+- 1 VERBS: making friends is nose to nose (`hello`, the cat sits at her nose 1.3 s, then rubs); a SOFT BARK
+  to a friend cat on the ground is a `play_bow` and the cat answers (crouch, pounce, 7 s chase round her
+  lawn just ahead of the dog, doubling back when she gets close: rule `hello_play`, 23 m of chase); the
+  lunch is taken by PAWS UP at her table from the floor (`story_main._grab` -> `DogVerbs.paws_up`). The
+  box is GONE: a small footstool under the window's north half is only the way back up to the sill (the
+  sill is 0.95 m, over the dog's hop). `dog.quiet` and `dog.bark_soft` were already read in `dog_verbs.gd`.
+- 2 THE CAT (mine until the CAST lane says "CAT READY"; at 21:46 its branch has a cat, not that line):
+  1.6 times the size (two thirds of the dog), a tuxedo (black, a white blaze, bib, socks, tail tip),
+  yellow eyes; its seat moved to z -3.2 and the dog's start turned (yaw -0.3) so it sits in view.
+- 3 THE COTTAGE: warm pink render over a dark tarred foot, a cobalt front door, a climbing rose on a
+  trellis over the door; inside rose paper over dark panelling, beams, a darker ceiling, a big clock, a
+  green and cream check cloth hanging over the table edge, a blue plate; kettle and flowers muted.
+- 4 THE LUNCH: a STRING OF SAUSAGES: one crosswise in her mouth, a 3-sausage string swinging from each side
+  of her muzzle (verlet, pushed outward so they show beside her head from behind), coiled on the plate.
+- 5 THE GLANCE: the first time EVER the cat calls her out, 2 s of a camera in at her front window as she
+  gets up and leaves her table, then back; kept in the save (`glance_seen`), never again; no words.
+- 6 THE OLD LADY: a warm lamp over her table (her face lit; no draw call), the opening look's second key in
+  at the window close; at her table a 9 s round: looks out 2.6 s (sits up, turns a little), a bite, looks
+  down, a sip, looks down; she sees her garden ONLY while looking out (`watching()`); her laugh is in her
+  shoulders. Still never chases.
+- 7 SIX SMALL THINGS (on the town's kit; rule `small_things`): dig her vegetable box (two digs, a carrot comes
+  up, carryable), drink from her watering can (it tips, a puddle), ring her gate bell with the nose (she
+  looks out at once: a counter-trick), the birds at her bird bath (`r_pigeons` placed; the cat on its wall
+  chatters "Ek ek ek"), the town's washing line by her back door (`r_line` placed: the sheet ghost works
+  here too), and a KIND one: her glove dropped inside the gate, brought to her basket ("My glove!",
+  friendship up). Grab with nothing in reach does the thing in front of the dog. She answers ("Tut tut",
+  "Ha ha, you", "Oh!") from where she is, only if she was looking; the cat turns its head to each.
+- 8 THE PANEL: beside the book (x 80, y 64 at 844 x 390), words 18 px, title 14 px, hearts 8.4 (were 4.2),
+  faces 11; clear of the stick and the middle.
+- ALSO: a set camera high in her room's north-east corner while the dog is down in the room (the chase
+  camera was crushed into the dog's back there; seen in the first look); the stick goes by it.
+NEXT: the after budget table (looks running: `/tmp/biscuit-scratch-story/look-*.log`), the sheet
+`sheets/story-corner-2.png`, the report. Then: the cast adapter when "CAT READY" lands.
+Before (same ten views, the merged head, 844 x 390, draw calls/triangles): first 47/32,681; start 57/54,671;
+cat 30/43,178; step 54/50,304; sill 57/50,598; plate 50/48,083; away 57/52,455; worst 57/53,392;
+edge 21/34,820; yard 60/56,888 (worst).
+
+## Asked of the DOG lane (second pass)
+1. A ROLL on her back on the lawn (one of the brief's small things; there is no verb, so it is not built).
+2. A drink pose (head down, lapping) and a dig pose (front paws going) for the small things; tonight they
+   use only moods.
+3. The camera still does not rise when she stands on the sill; in her room the story now uses its own set
+   camera (`story_main._room_cam_tick`), so the room is no longer asked of you.
+## Asked of the TOWN lane
+1. `r_line` takes its length from the street (`LINE_Z`, 7.2 m): a length for a garden line would let it
+   end at a post. Placed at (-1.6, 0, -11.35) along x in her back garden, it reaches from her shed to the bin.
+2. `r_dig` only ever gives a bone: the vegetable box is my own small reactor (`story/story_things.gd`).
+## Asked of the WORLD lane
+1. The corner adds one OmniLight (her lamp over the table, 1.4, range 3.4, no shadow): check it under the
+   four lights. Nothing shared changed. To show the second pass: the PLACES line from the first pass stands.
+## Asked of the CAST lane (what the story's cat does, for `cast_adapter.gd` when the cat is ready)
+sit on a wall facing a yaw; watch a point (head); puff and bolt; hop to a point (an arc); walk to a point;
+rub round a sitting dog (a circle); nose to nose (stand facing the dog's nose); call at a door (mew, tail up);
+purr; crouch and pounce; run at speed along a path; chatter at birds (crouched, tail lashing); eat at a
+point. Today these are positions and three node turns in `story_cat.gd`.
 
 **State, 4 Dec 19:40 UTC (final for tonight):** the old lady's corner (`res://story/corner.tscn`) and the
 mission "Her lunch" play end to end with a driven dog: a five-second opening look (her sandwich, her, the
