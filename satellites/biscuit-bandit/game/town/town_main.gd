@@ -161,8 +161,8 @@ var view_still := false          # a HOME view holds the camera's idle clock (th
 ## HOME's views for pictures and the budget table: [x, z, facing x, facing z, pitch] in HOME's own coordinates.
 const HOME_VIEWS := {
 	"green_street": [-12.0, 7.7, 1, 0], "arch_street": [49.0, 7.7, -1, 0], "gate": [-1.15, 4.6, 0, -1], "lane_join": [10.5, -14.6, -1, 0.15],
-	"child": [11.0, 11.0, 0.2, 1], "green": [-15.0, 1.5, -0.6, -1], "postman": [17.8, 4.0, 0, -1], "lane": [-14.0, -14.1, 1, 0],
-	"gardener": [-8.0, 11.0, -0.3, 1], "lockup": [42.0, 1.0, 0.3, -1], "baker": [43.5, 11.0, 0.15, 1], "arch_out": [46.0, 7.7, 1, 0],
+	"child": [11.0, 11.0, 0.2, 1], "green": [-14.0, -1.0, -1, -0.45], "postman": [17.8, 4.0, 0, -1], "lane": [-14.0, -14.1, 1, 0],
+	"gardener": [-4.6, 13.2, -0.55, 1], "lockup": [42.0, 1.0, 0.3, -1], "baker": [43.5, 11.0, 0.15, 1], "arch_out": [46.0, 7.7, 1, 0],
 	"gap_out": [42.0, -14.1, 1, 0], "over_wall": [25.5, -13.6, 0, 1, -0.45], "along_viaduct": [51.2, -9.5, 0, 1], "bench_back": [-19.5, -1.2, 1, 0.1],
 	"street_mid": [20.0, 7.7, 1, 0], "small": [27.0, 11.0, 0, 1],
 }

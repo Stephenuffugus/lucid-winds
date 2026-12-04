@@ -168,14 +168,28 @@ func low_wall(xa: float, xb: float, z: float, gate_a: float, gate_b: float, grp:
 		B(Vector3(0.3, 0.9, 0.3), Vector3(x + (-0.15 if x == gate_a else 0.15), 0.45, z), col, true, grp)
 		g.sphere(0.13, Vector3(x + (-0.15 if x == gate_a else 0.15), 0.98, z), C_COPING, Vector3.ONE, 6, 3, grp)
 
-## A flat quad on the plane z = zf (numbers, chalk, posters), facing +z or -z.
-func Q(cx: float, cy: float, w: float, h: float, zf: float, col: Color, grp: String) -> void:
+## One triangle facing n, wound as the engine wants its front faces (clockwise seen from the front):
+## TownGeo.tri winds the other way, so a flat mark on the ground was lit from below and read black.
+func T(a: Vector3, b: Vector3, c: Vector3, n: Vector3, col: Color, grp: String) -> void:
+	if (b - a).cross(c - a).dot(n) > 0.0:
+		var t := b
+		b = c
+		c = t
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = PackedVector3Array([a, b, c])
+	arr[Mesh.ARRAY_NORMAL] = PackedVector3Array([n, n, n])
+	arr[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2])
+	g._add(arr, Transform3D(), col, grp)
+
+## A flat quad on the plane z = zf (numbers, chalk, posters), facing +z (face 1) or -z (face -1).
+func Q(cx: float, cy: float, w: float, h: float, zf: float, col: Color, grp: String, face := 1.0) -> void:
 	var a := Vector3(cx - w * 0.5, cy - h * 0.5, zf)
 	var b := Vector3(cx + w * 0.5, cy - h * 0.5, zf)
 	var c := Vector3(cx + w * 0.5, cy + h * 0.5, zf)
 	var d := Vector3(cx - w * 0.5, cy + h * 0.5, zf)
-	g.tri(a, b, c, col, grp)
-	g.tri(a, c, d, col, grp)
+	T(a, b, c, Vector3(0, 0, face), col, grp)
+	T(a, c, d, Vector3(0, 0, face), col, grp)
 
 ## A flat quad on the ground (chalk, a worn track, a mat), y up.
 func GQ(cx: float, cz: float, w: float, d: float, y: float, col: Color, grp: String, yaw := 0.0) -> void:
@@ -185,23 +199,23 @@ func GQ(cx: float, cz: float, w: float, d: float, y: float, col: Color, grp: Str
 	var b := c + bs * Vector3(w * 0.5, 0, -d * 0.5)
 	var e := c + bs * Vector3(w * 0.5, 0, d * 0.5)
 	var f := c + bs * Vector3(-w * 0.5, 0, d * 0.5)
-	g.tri(a, f, e, col, grp)
-	g.tri(a, e, b, col, grp)
+	T(a, f, e, Vector3.UP, col, grp)
+	T(a, e, b, Vector3.UP, col, grp)
 
-func digit(d: int, x: float, y: float, zf: float, h: float, col: Color, grp: String) -> void:
+func digit(d: int, x: float, y: float, zf: float, h: float, col: Color, grp: String, face := 1.0) -> void:
 	var w := h * 0.55
 	var t := h * 0.13
 	var hw := w * 0.5
 	var hh := h * 0.5
 	for c in SEG[d]:
 		match c:
-			"a": Q(x, y + hh, w, t, zf, col, grp)
-			"g": Q(x, y, w, t, zf, col, grp)
-			"d": Q(x, y - hh, w, t, zf, col, grp)
-			"b": Q(x + hw, y + hh * 0.5, t, hh, zf, col, grp)
-			"c": Q(x + hw, y - hh * 0.5, t, hh, zf, col, grp)
-			"f": Q(x - hw, y + hh * 0.5, t, hh, zf, col, grp)
-			"e": Q(x - hw, y - hh * 0.5, t, hh, zf, col, grp)
+			"a": Q(x, y + hh, w, t, zf, col, grp, face)
+			"g": Q(x, y, w, t, zf, col, grp, face)
+			"d": Q(x, y - hh, w, t, zf, col, grp, face)
+			"b": Q(x + hw, y + hh * 0.5, t, hh, zf, col, grp, face)
+			"c": Q(x + hw, y - hh * 0.5, t, hh, zf, col, grp, face)
+			"f": Q(x - hw, y + hh * 0.5, t, hh, zf, col, grp, face)
+			"e": Q(x - hw, y - hh * 0.5, t, hh, zf, col, grp, face)
 
 ## A front door on a wall plane zf facing `face` (+1 south, -1 north): frame, fanlight, step,
 ## a brass number, a letterbox, a knob. Every front in HOME has one (the book: "a door, a number,
@@ -218,10 +232,10 @@ func door(xd: float, zf: float, face: float, col: Color, num: int, grp: String, 
 	B(Vector3(0.36, 0.24, 0.02), Vector3(xd, y0 + 1.6, zp), C_BRASS, false, fg)
 	var zn := zp + face * 0.012
 	if num >= 10:
-		digit(num / 10, xd - 0.07, y0 + 1.6, zn, 0.15, C_IRON, fg)
-		digit(num % 10, xd + 0.07, y0 + 1.6, zn, 0.15, C_IRON, fg)
+		digit(num / 10, xd - 0.07, y0 + 1.6, zn, 0.15, C_IRON, fg, face)
+		digit(num % 10, xd + 0.07, y0 + 1.6, zn, 0.15, C_IRON, fg, face)
 	else:
-		digit(num, xd, y0 + 1.6, zn, 0.15, C_IRON, fg)
+		digit(num, xd, y0 + 1.6, zn, 0.15, C_IRON, fg, face)
 	B(Vector3(0.34, 0.08, 0.03), Vector3(xd, y0 + 1.0, zp), C_BRASS, false, fg)
 	B(Vector3(0.08, 0.08, 0.06), Vector3(xd + 0.32, y0 + 1.05, zp + face * 0.02), C_BRASS, false, fg)
 
@@ -261,7 +275,7 @@ func _ground() -> void:
 	g.ground(STREET_W, -8.4, LANE.y, PAVE_N.x, 0.0, C_GRASS)
 	# the back lane: cobbles, a gutter down the middle
 	g.ground(STREET_W, V0, LANE.x, LANE.y, 0.0, C_COBBLE)
-	GQ((STREET_W + V0) * 0.5, (LANE.x + LANE.y) * 0.5, V0 - STREET_W, 0.3, 0.004, C_COBBLE.darkened(0.3), "ground")
+	GQ((STREET_W + V0) * 0.5, (LANE.x + LANE.y) * 0.5, V0 - STREET_W, 0.22, 0.004, C_COBBLE.darkened(0.14), "ground")
 	# the pavements and the road (a kerb lower), the road ramps up to the arch
 	g.ground(STREET_W, V0, PAVE_N.x, PAVE_N.y, 0.0, C_PAV)
 	g.ground(STREET_W, V0, PAVE_S.x, PAVE_S.y, 0.0, C_PAV)
