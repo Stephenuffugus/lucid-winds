@@ -430,6 +430,9 @@ func _debug(a) -> Variant:
 		var it: Item = items[d["give"]]
 		if dog.carrying == null:
 			dog.grab(it)
+	if d.has("catchup"):
+		# test harness only: how many physics steps may run per drawn frame
+		Engine.max_physics_steps_per_frame = clampi(int(d["catchup"]), 1, 30)
 	if d.has("deliver"):
 		for k in d["deliver"]:
 			items[k].deliver()

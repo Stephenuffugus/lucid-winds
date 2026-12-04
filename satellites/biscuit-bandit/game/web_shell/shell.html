@@ -38,9 +38,11 @@ $GODOT_HEAD_INCLUDE
 </div>
 <script>
 // Test helper: the game answers window.bbCall(cmd, arg) by writing JSON to window.bbOut.
+// Arguments travel as JSON text: a JavaScript object would reach GDScript as a
+// JavaScriptObject, not a Dictionary.
 window.bbQuery = function (cmd, arg) {
   if (!window.bbCall) return null;
-  window.bbCall(cmd, arg === undefined ? null : arg);
+  window.bbCall(cmd, arg === undefined || arg === null ? '' : JSON.stringify(arg));
   return JSON.parse(window.bbOut);
 };
 (function () {

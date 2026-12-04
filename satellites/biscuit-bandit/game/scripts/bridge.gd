@@ -38,6 +38,8 @@ func handle(name: String, fn: Callable) -> void:
 func _on_call(args: Array) -> void:
 	var cmd := str(args[0]) if args.size() > 0 else ""
 	var arg = args[1] if args.size() > 1 else null
+	if arg is String:
+		arg = JSON.parse_string(arg) if arg != "" else null
 	var out = null
 	if _handlers.has(cmd):
 		out = _handlers[cmd].call(arg)
