@@ -53,7 +53,7 @@ func case_beat_walls() -> void:
 			for i in 20:
 				await get_tree().physics_frame
 			lady.global_position = lp
-			lady.look_at(Vector3(dp.x, lp.y, dp.z), Vector3.UP, true)
+			lady.look_at(Vector3(dp.x, lp.y, dp.z), Vector3.UP)    # a cast person faces -Z
 			for i in 4:
 				await get_tree().physics_frame
 			lady.perform("tut_tut", s.dog)

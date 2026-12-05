@@ -742,7 +742,7 @@ func _debug(a) -> Variant:
 			add_child(dbg_lady)
 		dbg_lady.global_position = Vector3(la[0], la[1], la[2])
 		var tl: Vector3 = dog.global_position
-		dbg_lady.look_at(Vector3(tl.x, dbg_lady.global_position.y, tl.z), Vector3.UP, true)
+		dbg_lady.look_at(Vector3(tl.x, dbg_lady.global_position.y, tl.z), Vector3.UP)    # a cast person faces -Z (as the cast's own shows place them)
 	if d.has("tut") and dbg_lady != null and is_instance_valid(dbg_lady):
 		dbg_lady.perform("tut_tut", dog)
 		if bool(d["tut"]):

@@ -3490,7 +3490,7 @@ func case_beat_lens() -> Dictionary:
 	g.add_child(lady)
 	var f: Vector3 = g.dog.forward()
 	lady.global_position = g.dog.global_position + f * 0.85
-	lady.look_at(g.dog.global_position, Vector3.UP, true)
+	lady.look_at(Vector3(g.dog.global_position.x, lady.global_position.y, g.dog.global_position.z), Vector3.UP)    # a cast person faces -Z
 	await frames(10)
 	var old_px := _beat_head_px(lady, VP)
 	var played := lady.perform("tut_tut", g.dog)
@@ -3507,6 +3507,7 @@ func case_beat_lens() -> Dictionary:
 	var max_turn := 0.0
 	var b0: Basis = cam.global_transform.basis
 	var frames_on := 0
+	var face_on := 0
 	var low_at := []
 	for i in 300:
 		await frames(1)
@@ -3533,6 +3534,11 @@ func case_beat_lens() -> Dictionary:
 		var r := Rect2(Vector2.ZERO, VP)
 		if not cam.is_position_behind(top) and not cam.is_position_behind(dh) and r.has_point(Dog.project(cam, VP, top)) and r.has_point(Dog.project(cam, VP, dh)):
 			ok_both += 1
+		# her FACE toward the lens (a cast person faces -Z): not her back
+		var lf: Vector3 = -lady.global_transform.basis.z
+		var tc: Vector3 = cam.global_position - lady.global_position
+		if Vector2(lf.x, lf.z).normalized().dot(Vector2(tc.x, tc.z).normalized()) > 0.0:
+			face_on += 1
 		var mid: Vector3 = (top + g.dog.global_position) * 0.5
 		var dd := Vector2(cam.global_position.x - mid.x, cam.global_position.z - mid.z).length()
 		min_d = minf(min_d, dd)
@@ -3582,9 +3588,9 @@ func case_beat_lens() -> Dictionary:
 		"head_45": [ok_head, n], "both_heads_in": [ok_both, n], "dist_m": [snappedf(min_d, 0.01), snappedf(max_d, 0.01)],
 		"lens_in_wall_frames": in_wall, "max_turn_per_frame_deg": snappedf(rad_to_deg(max_turn), 0.1),
 		"back_turn_per_frame_deg": snappedf(rad_to_deg(back_turn), 0.1), "behind_after_0.37s": snappedf(behind_after, 0.01),
-		"stick_ends_at_once": stick_ended, "on_before_stick": on_before_stick, "first_20s_declined": calm_declined, "apart_ends": apart_ended, "low_at": low_at}
+		"stick_ends_at_once": stick_ended, "on_before_stick": on_before_stick, "first_20s_declined": calm_declined, "apart_ends": apart_ended, "her_face_to_lens": [face_on, n], "low_at": low_at}
 	out["pass"] = played and beat_taken and n > 120 and ok_head == n and ok_both == n and in_wall == 0 and ended_by in ["beat", "time"] \
-		and rad_to_deg(max_turn) < 8.0 and behind_after < -0.5 and on_before_stick and stick_ended and calm_declined and apart_ended
+		and rad_to_deg(max_turn) < 8.0 and behind_after < -0.5 and on_before_stick and stick_ended and calm_declined and apart_ended and face_on == n
 	return out
 
 ## Her head's height on a 844 x 390 screen through the live lens (twice the half-height `hr`).
