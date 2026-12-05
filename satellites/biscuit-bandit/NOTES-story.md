@@ -1,6 +1,46 @@
 # NOTES-story.md: the STORY lane (the old lady's corner, "Her lunch", "Hide and seek with the cat")
 
-## RESUME (third pass, brief 105 "worth staying in", 4 Dec from 22:40 UTC; keep this true)
+## RESUME (5 Dec from 01:37 UTC, after the box restarted at 00:29; keep this true)
+The owner played step 8 at 01:30 and asked to interact with the people: the hello contract (BISCUIT-COMMON,
+"Added 01:40 UTC 5 Dec") came FIRST, then brief 105 goes on (its steps 1 to 5 were already committed).
+Merged: world 90fd57aa0, cast c0707fddd (no OLD LADY READY, no CHILD READY at 02:17), dog 7f3fbd59c (HELLO READY).
+Rules: `node test/story-rules.mjs` 39/39 (about 200 to 290 s under tonight's load).
+DONE (5 Dec):
+- b54f6c144 rule hs_wrong starts its run 2.5 m or more back along the cat's way (flaky after the merge).
+- 64ec1b59d / 99cb8b025 / 12b1eb8a4 THE HELLO CONTRACT, the story's side (section "The hello" below): the cat and the old
+  lady are `greetable`; what a hello is worth (StoryData); three things with each, each with a tell; she knits on
+  her front bench when her lunch is done for today; 9 rules (hello_contract, hello_cat, hello_cat_play,
+  hello_cat_nap, hello_lady, hello_lady_give, hello_lady_trick, hello_worth, lady_bench). Every hello goes through
+  the DOG lane's `dog.say_hello` (its paw sits in Turn's place in the corner too: the corner's controls extend
+  the dog's). Found on the way: her table pose (look out, bite, sip) never drew: the plan returned first.
+NEXT: the sheet `sheets/story-corner-3.png` (`test/story-sheet3.mjs`, add the hello pictures), the budget table
+(`test/story-look.mjs` ten views + hide and seek's two busiest + the bench), the report
+`/home/codespace/lw-drafts/week-dec03/reports/105-biscuit-worth-staying-in.md`. Stop at 05:37 UTC.
+
+## The hello (the contract of 01:40 UTC 5 Dec, the story's side)
+- WORTH: one kind act a day per resident, the gentlest the book has. The cat: a stranger on its wall gives her the
+  slow blink and knows her (act `hello`, min 1); one who knows her comes down nose to nose, rubs, follows: a friend
+  (the old `sit` act). The old lady: one heart a day (`hello`, add 1, max 2): never past friend on hellos alone
+  (best friend needs a deed). A hello NEVER lowers anyone: her lunch brought to her is a give, not a theft. A
+  second hello within 20 s answers differently and is worth nothing more.
+- THE CAT, three things: (1) NOSE: hello on its wall (the tell: it watches her, the paw shows at its wall foot).
+  (2) PLAY: following her, when she stands still it runs round IN FRONT of her nose and crouches, rump wiggling,
+  tail lashing (the invite; the paw shows a ball): hello (or a soft bark) = play bow and the chase. (3) NAP: she
+  sits: it comes and sits against her shoulder and purrs; 6 s more and it curls up asleep; a hello opens one eye;
+  she walks off: it stretches and follows.
+- THE OLD LADY, three things: (1) PAT: hello, she bends, a hand comes down; a second hello is a scratch under the
+  chin. (2) GIVE: anything in the dog's mouth near her: her hand comes out, palm up (the dog's paw says "Give"):
+  her glove, hat, trowel, wool (thanks, a heart), a carrot ("For my soup?"), the fish ("That's for puss"), her
+  LUNCH: a laugh, no Tut tut, no paw print, no fall, the try goes back a step. The book's give rule at her door: a
+  friend who sees her with the lunch holds out her hand 3 s ("Ah ah ah...") before the Tut tut. (3) TRICK: after
+  the chin scratch (a friend: after any pat) a biscuit comes out of her pinny, held up: "Sit!", "Speak!" (a bark),
+  "Up!" (a jump), one straight after another; wrong: "Ha ha, no. Sit!"; ignored 16 s: "Well, I'll have it then";
+  three biscuits a day.
+- WHERE SHE CAN BE REACHED: at her door fussing the cat (the mission), on her sill at level 1+ (a pat in her
+  chair), and on her FRONT BENCH, knitting, from when her lunch is done for today until it comes round (she goes in
+  only when nobody has been busy with her for 15 s). Switch: `StoryMain.BENCH_AFTER_LUNCH`.
+
+## RESUME (third pass, brief 105 "worth staying in", 4 Dec from 22:40 UTC; kept for the record)
 Merged first: `biscuit-world-dec04` 33de5ae9c, `biscuit-cast-dec04` a8772aa75, `biscuit-dec04` aa924420c (no conflicts).
 Rules: `node test/story-rules.mjs` 30/30 (about 100 s); `node test/story-rules.mjs answers_10min` by name (3 min).
 DONE (a commit each):
