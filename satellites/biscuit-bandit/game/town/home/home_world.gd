@@ -552,7 +552,7 @@ func blob(cx: float, cz: float, r: float, y: float, col: Color, grp: String, sd:
 	var ix := PackedInt32Array()
 	for k in n:
 		var a := k * TAU / n
-		var rr := r * rng.randf_range(0.7, 1.15)
+		var rr := r * rng.randf_range(0.55, 1.25)
 		v.append(Vector3(cx, y, cz) + bs * Vector3(cos(a) * rr, 0, sin(a) * rr * squash))
 		nr.append(Vector3.UP)
 	for k in n:
@@ -585,8 +585,9 @@ func _green_worn() -> void:
 	rng.seed = 2025
 	var lush := C_GRASS.darkened(0.13)
 	var dry := C_GRASS.lerp(Color(0.5, 0.52, 0.3), 0.3)
-	var worn := C_GRASS.lerp(Color(0.4, 0.37, 0.25), 0.55)        # trodden grass is darker and browner than lawn,
-	var earth := Color(0.4, 0.32, 0.23)                           # never paler (pale read as spilt paint in the sun)
+	var worn := C_GRASS.lerp(Color(0.4, 0.37, 0.25), 0.35)        # trodden grass is darker and browner than lawn,
+	var earth := C_GRASS.lerp(Color(0.38, 0.3, 0.2), 0.7)         # never paler (pale read as spilt paint in the sun);
+	                                                              # close to the lawn, ragged: stronger read as cut-outs
 	# the lawn's tones: lush along the churchyard wall and the corner's hedge, dry patches in the open
 	for k in 9:
 		blob(WEST + 1.6 + rng.randf_range(0, 1.2), LANE.x + 2.0 + k * 4.4, rng.randf_range(1.2, 1.8), 0.003, lush, ns, 300 + k, 7, 1.6)
@@ -598,12 +599,12 @@ func _green_worn() -> void:
 	blob(TREE.x + 1.2, TREE.z + 1.0, 3.4, 0.004, C_GRASS.darkened(0.24), ns, 340, 10, 0.8)
 	for k in 6:
 		var a := k * TAU / 6.0 + 0.5
-		blob(TREE.x + cos(a) * 1.1, TREE.z + sin(a) * 1.1, 0.7, 0.008, earth.lightened(0.05 * (k % 2)), ns, 350 + k, 6)
+		blob(TREE.x + cos(a) * 1.1, TREE.z + sin(a) * 1.1, 0.7, 0.008, earth.darkened(0.04 * (k % 2)), ns, 350 + k, 9)
 	# ragged worn edges along both sides of the gravel path (the path is at x -18.5, 1.4 wide)
 	var z := -14.6
 	while z < 6.8:
 		for side in [-1.0, 1.0]:
-			blob(-18.5 + side * rng.randf_range(0.55, 0.8), z, rng.randf_range(0.3, 0.45), 0.003, worn, ns, int(z * 10.0) + int(side * 500.0), 6)
+			blob(-18.5 + side * rng.randf_range(0.55, 0.8), z, rng.randf_range(0.3, 0.45), 0.003, worn, ns, int(z * 10.0) + int(side * 500.0), 9)
 		z += 1.25
 	# the desire line: from the street's north-west corner across the grass to the bench, and on to the tree
 	var line := [Vector2(STREET_W + 0.3, PAVE_N.x + 0.4), Vector2(BENCH.x + 0.4, BENCH.z - 0.6), Vector2(TREE.x + 1.4, TREE.z + 1.6)]
@@ -613,11 +614,11 @@ func _green_worn() -> void:
 		var n := int(a.distance_to(e) / 0.55)
 		for k in n:
 			var p := a.lerp(e, (k + 0.5) / n)
-			blob(p.x + rng.randf_range(-0.08, 0.08), p.y, rng.randf_range(0.26, 0.36), 0.006, worn, ns, 400 + s * 50 + k, 6)
+			blob(p.x + rng.randf_range(-0.08, 0.08), p.y, rng.randf_range(0.26, 0.36), 0.006, worn, ns, 400 + s * 50 + k, 9)
 			if k % 3 == 1:
-				blob(p.x, p.y, 0.14, 0.008, earth.lightened(0.12), ns, 460 + s * 50 + k, 5)
+				blob(p.x, p.y, 0.14, 0.008, earth, ns, 460 + s * 50 + k, 7)
 	# under the bench: feet have worn the grass to earth
-	blob(BENCH.x, BENCH.z - 0.55, 0.75, 0.008, earth.lightened(0.08), ns, 480, 8, 0.55)
+	blob(BENCH.x, BENCH.z - 0.55, 0.75, 0.008, earth, ns, 480, 10, 0.55)
 	blob(BENCH.x, BENCH.z - 0.5, 1.15, 0.005, worn, ns, 481, 8, 0.6)
 	# mud under the dog's tap by the kiosk, two paw prints in it
 	blob(-21.0, 11.75, 0.55, 0.008, earth.darkened(0.15), ns, 490, 7)
