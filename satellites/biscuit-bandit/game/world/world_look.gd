@@ -498,6 +498,37 @@ func _tour(steps: Array) -> void:
 			r["tris"] = Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
 			if ground != null:
 				r["ground"] = (ground.get("stats") as Dictionary).duplicate()
+			if d.has("px") and cam != null:
+				# brightness (luminance 0..1, a 9 x 9 pixel box) of the drawn picture at spots on the ground given
+				# in HOME's metres: [[name, x, z], ...] (the pool rule: a lamp's pool against the ground 5 m off)
+				var pim := get_viewport().get_texture().get_image()
+				var hxf: Transform3D = _place.get("data").call("home_xf") if _place.get("data") != null else Transform3D()
+				var pxo := {}
+				for sp in d["px"]:
+					var wp := hxf * Vector3(float(sp[1]), 0.0, float(sp[2]))
+					var gy := 0.0
+					var ss := (_place as Node3D).get_world_3d().direct_space_state
+					var hit := ss.intersect_ray(PhysicsRayQueryParameters3D.create(wp + Vector3(0, 3, 0), wp - Vector3(0, 3, 0)))
+					if not hit.is_empty():
+						gy = float(hit.position.y)
+					wp.y = gy + 0.04
+					if cam.is_position_behind(wp):
+						pxo[str(sp[0])] = -1.0
+						continue
+					var sc := cam.unproject_position(wp) * (float(pim.get_width()) / get_viewport().get_visible_rect().size.x)
+					var acc := 0.0
+					var nacc := 0
+					for yy in range(-4, 5):
+						for xx in range(-4, 5):
+							var px := int(sc.x) + xx
+							var py := int(sc.y) + yy
+							if px >= 0 and py >= 0 and px < pim.get_width() and py < pim.get_height():
+								var pc := pim.get_pixel(px, py)
+								acc += 0.2126 * pc.r + 0.7152 * pc.g + 0.0722 * pc.b
+								nacc += 1
+					pxo[str(sp[0])] = snappedf(acc / maxf(1.0, nacc), 0.001) if nacc > 0 else -1.0
+					pxo[str(sp[0]) + "_at"] = [int(sc.x), int(sc.y)]
+				r["px"] = pxo
 			if d.has("shot"):
 				var img := get_viewport().get_texture().get_image()
 				if img != null and not img.is_empty():
@@ -591,6 +622,13 @@ func _rules() -> void:
 	await _frames(5)
 	var c := get_viewport().get_camera_3d()
 	_rule(c != null and c.name == "TitleCam" and str(light.get("which")) == "evening", "the title: Home at evening on the title's camera (%s, %s)" % [c.name if c else "none", str(light.get("which"))])
+	# brief 129 item 6: the title's picture is her, asleep in her basket, close (a third of the frame)
+	var bk = title.get("basket")
+	var dg = _place.get("dog")
+	var in_b: bool = bk is Node3D and dg is Node3D and Vector2((dg as Node3D).global_position.x - (bk as Node3D).global_position.x, (dg as Node3D).global_position.z - (bk as Node3D).global_position.z).length() < 0.3
+	_rule(in_b and bool(dg.get("napping")), "the title: she is asleep in her basket (%s%s, napping %s)" % [str(bk.name) if bk is Node else "no basket", " STAND-IN" if bool(title.get("standin")) else "", str(dg.get("napping")) if dg else "-"])
+	var cd: float = c.global_position.distance_to((dg as Node3D).global_position) if c != null and dg is Node3D else 99.0
+	_rule(cd > 0.8 and cd < 2.4, "the title: the lens is close by her (%.2f m: she is about a third of the frame)" % cd)
 	var p0 := c.global_position if c else Vector3.ZERO
 	await _frames(60)
 	_rule(c != null and c.global_position.distance_to(p0) > 0.01, "the title's camera drifts (%.3f m in a second)" % (c.global_position.distance_to(p0) if c else 0.0))
@@ -598,6 +636,31 @@ func _rules() -> void:
 	await _frames(5)
 	var c2 := get_viewport().get_camera_3d()
 	_rule(c2 != null and c2.name != "TitleCam" and "front_w" in c2 and not bool(r.get("on", true)), "Play: the follow camera is back (%s)" % (c2.name if c2 else "none"))
+	# second one: she wakes in the basket, the lens behind her (it looks the way she faces)
+	var dg2 = _place.get("dog")
+	if c2 != null and dg2 is Node3D:
+		var lf := -c2.global_basis.z
+		var df: Vector3 = dg2.call("forward") if dg2.has_method("forward") else -(dg2 as Node3D).global_basis.z
+		var behind := Vector2(lf.x, lf.z).normalized().dot(Vector2(df.x, df.z).normalized())
+		_rule(not bool(dg2.get("napping")) and behind > 0.5 and (bk == null or (dg2 as Node3D).global_position.distance_to((bk as Node3D).global_position) < 1.0),
+			"second one: she is waking in her basket, the lens behind her (facing together %.2f)" % behind)
+	# 7. brief 129 item 4, no surface screams: the grade's 3D table holds a hot red and a hot yellow down, and
+	# leaves her ginger alone
+	var ev: Dictionary = (light.get("FULL") as Dictionary)["evening"]["grade"]
+	var lut := grade_lut3(ev["lift"], ev["gain"])
+	var probe := func(col: Color) -> Color:
+		var n := LUT_N - 1
+		var im: Image = lut[clampi(int(round(col.b * n)), 0, n)]
+		return im.get_pixel(clampi(int(round(col.r * n)), 0, n), clampi(int(round(col.g * n)), 0, n))
+	var hot_red: Color = probe.call(Color(0.93, 0.2, 0.13))
+	var hot_yel: Color = probe.call(Color(1.0, 0.87, 0.2))
+	var ginger_in := Color(0.87, 0.53, 0.2)
+	var ginger: Color = probe.call(ginger_in)
+	var g_ref := Color(ev["lift"].r + ginger_in.r * (ev["gain"].r - ev["lift"].r), ev["lift"].g + ginger_in.g * (ev["gain"].g - ev["lift"].g), ev["lift"].b + ginger_in.b * (ev["gain"].b - ev["lift"].b))
+	_rule(hot_red.s <= SAT_CEIL + 0.1 and hot_yel.s <= SAT_CEIL + 0.1 and hot_yel.v <= VAL_CEIL + 0.06,
+		"no surface screams: a hot red wall is held to saturation %.2f, a hot yellow front to %.2f at brightness %.2f (ceiling %.2f / %.2f)" % [hot_red.s, hot_yel.s, hot_yel.v, SAT_CEIL, VAL_CEIL])
+	_rule(absf(ginger.s - g_ref.s) < 0.05 and absf(ginger.v - g_ref.v) < 0.05, "no surface screams: her ginger is not touched (saturation %.2f, was %.2f)" % [ginger.s, g_ref.s])
+	_rule(e != null and (not ceiling or e.adjustment_color_correction is Texture3D), "the grade is the 3D table with the ceiling (%s)" % (e.adjustment_color_correction.get_class() if e and e.adjustment_color_correction else "none"))
 	print("LOOKRULES DONE")
 
 # ---------------------------------------------------------------- shared pieces

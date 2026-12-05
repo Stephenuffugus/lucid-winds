@@ -54,7 +54,7 @@ const TOURS = {
     { view: 'h:gate', settle: 2 }, { part: 'night', shot: 'n-gate' },
     { view: 'h:green', settle: 2 }, { part: 'night', shot: 'n-green' },
     { hat: [15.6, 6.2, 1, 0], settle: 3 }, { part: 'night', shot: 'n-pool-east' },
-    { hat: [24.5, 7.0, -1, 0], settle: 3 }, { part: 'night', shot: 'n-pool-from-10m' },
+    { hat: [24.5, 7.0, -1, 0], settle: 3 }, { part: 'night', shot: 'n-pool-from-10m', px: [['pool', 17.0, 5.6], ['off5', 12.0, 5.6]] },
     { view: 'h:green_street', settle: 2 }, { part: 'night', shot: 'n-green_street' },
     { view: 'h:lane', settle: 2 }, { part: 'night', shot: 'n-worst-lane' },
     { view: 'h:along_viaduct', settle: 2 }, { part: 'night', shot: 'n-worst-viaduct' },
