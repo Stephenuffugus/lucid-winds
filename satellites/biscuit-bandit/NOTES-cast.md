@@ -1,6 +1,33 @@
 # NOTES-cast.md: Biscuit Bandit, the CAST lane (brief 73, 4 Dec 2026 evening)
 
 ## RESUME (keep this true after every commit)
+- SHIFT 4 (brief 125, "every face reads, whatever its skin", from 07:21 UTC 5 Dec). STOPPED at 07:53 because
+  `reports/108-biscuit-step-nine.done` appeared after item 2's second commit. Two of three browser runs used.
+- WHY THE FACES WENT DARK (item 1, measured in browser pictures): the 06:01 shader (27cba2f91) turned vertex
+  colours sRGB -> linear ALWAYS; StandardMaterial3D (the old cast material, the dog, the town) does it only
+  `if (!OUTPUT_IS_SRGB)`, and the Compatibility renderer's output IS sRGB: the cast was darkened twice. The bench
+  (StandardMaterial3D 0.55/0.38/0.24) reached the screen at 203/141/92; a cast skin 0.6/0.42/0.3 at 112/65/50; the
+  darkest skin 0.33/0.21/0.15 at about 47/41/40 against brows 25/25/28 (the fog's black at 4 m). On top: every
+  feature was "darker than the skin" or the hair's colour (nothing to be darker than on a dark skin), and the eye
+  whites and catch-lights glowed (the two white dots).
+- MENDED (item 2, 80ff7fd0e + 1bb43244e): the colour path of StandardMaterial3D (`SHADER`; `SHADER_V1` kept
+  only for OLD pictures, `CastRig.face_v = 1`); skins kept in a window (luma floor 0.3, a knee above 0.5: the
+  fixed path turned a 0.93 skin white, 255/255/253 in run 2); features at a FIXED share of the skin's luma
+  (brows 0.4, pupils 0.3, the lid crease 0.55, lips 0.42 to 0.55 and redder, a light on the lower lip, the
+  nose's bridge and the cheekbones lit, whites 0.9/0.88/0.84 not glowing); ONE fill over each face
+  (`CastRig.face_fill(skin)`, more on a darker face, the same on every part of it); a soft light round every
+  outline (`edge_light` 0.35) for dark clothes on a dark wall. Person cap 2,900 -> 3,000 (old lady 2,962).
+- RULES 59/59: new `face_contrast` (headless, every tone the game uses + the four test tones); `faces_read`'s
+  light check now asks for one fill per face, darker face >= lighter. The browser rule:
+  `python3 test/cast-faces.py SHOTS --v 2 --check FLOOR` (pixels at the points show 4 gives; see the table).
+- MEASURED (run 2, BEFORE the knee, the per-face fill, the deeper lips and the edge light; 50 NEW faces, six
+  tones, five moods, sun and porch shade, 4 m): worst feature 1.36:1 (the darkest test tone, shade, fond, the
+  closed mouth); medians brows 4.68, eyes 8.01, mouth 3.20. OLD (run 1): brows 1.02 to 1.42, the darkest face's
+  closed mouth in shade 1.26. Pale faces were WHITE in the sun in run 2 (fixed after, not yet seen).
+- NOT DONE (needs the third browser run): re-shoot of tones 0-3 + 5 after 1bb43244e (the build on port 8962,
+  index.pck md5 1e4356e9..., IS that commit): `flock -w 1200 /tmp/batch-browser.lock timeout 200 node
+  test/cast-faces.mjs tone0_v2,tone1_v2,tone2_v2,tone3_v2,lv_b`, then set the floor (planned 1.5:1) from the
+  table; the sheet `cast-faces.png` (not made); the friend strip (lv_a/b/c); the bigger breathing cat.
 - SHIFT 3 (the director's short brief of 05:15 UTC 5 Dec, after sheet 2; stop at 07:40 or when
   `reports/108-biscuit-step-nine.done` exists; never start step 10). Order: 1 friendship by what they DO,
   2 faces that read, 3 the old lady's bench (STORY), 4 greet_spot/crouch/hand_over (DOG), 5 small things, then
