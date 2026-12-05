@@ -124,7 +124,9 @@ func look() -> void:
 		cam.near = 1.0
 		cam.far = 900.0
 		add_child(cam)
-	var eye := foot + Vector3(0, REST_H + 0.45, 0) + (foot + Vector3(0, REST_H + 0.45, 0)).direction_to(aim) * -0.5
+	# the lens stands just past the tube's far end (from behind its eyepiece it saw the tube's own inside)
+	var piv := foot + Vector3(0, REST_H + 0.45, 0)
+	var eye := piv + piv.direction_to(aim) * 0.95
 	cam.global_position = eye
 	cam.look_at(aim, Vector3.UP)
 	_prev_cam = get_viewport().get_camera_3d()
