@@ -74,6 +74,15 @@
   with everyone out from x 7.4 (run 9, before the far build): 70 draw calls / 64,716 triangles, OVER; the cast
   19,944 of it (5 people, puppy, squirrel, cat). After `set_lod` (people beyond 10 m: 828-978 triangles) from
   x 12 (run 10): 71 / 53,922. The "Tut tut" two-shot: 47 / 49,861. The markers: 1 draw; a bubble: 2.
+- SEEN (run 11, opened, 4 shots): the hello from the chase lens: the dog's body hid the kneeling child (only
+  her head and the marker showed); the plate: the dog on the butt hid the window (no old lady, no plate): both
+  reframed (from the side; from the passage); the night: the hedge hid the postman on his step (reframed from
+  in front of his); the worst angle (low in the road into the evening sun): the child backlit still reads, a
+  piece of the stand-in dog fills a corner. Measured: hello 55/56,131; plate 59/48,859; night 55/38,167;
+  worst 69/59,405 (the closest to the cap: the whole street from low in the road).
+- MEASURED (run 13, the face rows in the WORLD lane's evening and night, with a STAND-IN cast rim light in the
+  show, layer 20): 36/40 over the floor 1.5; under it, all "fond": the darkest test tone at night (eyes 1.39,
+  squeezed to slits), the old lady at night (grey brows 1.12 under the blue). Mended in 68d3f6d0c, NOT re-shot.
 - SEEN (run 10, opened): the markers draw (a face over hearts) over the child, the puppy, the postman; the
   "Tut tut" reads (hands on hips, the finger up, the bubble) but a rose bush cut into the bubble's card (fixed:
   drawn over everything) and the frame cut her marker (reframed); the cat on its wall is ~25 px long from the
