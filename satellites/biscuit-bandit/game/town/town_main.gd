@@ -151,7 +151,24 @@ func _ready() -> void:
 		tc.setup(self, names, int(args.get("trips", "5")))
 		add_child(tc)
 	gap_cap = str(args.get("gap_cap", "1")) != "0"
+	_warm_bubbles()
 	_bridge()
+
+## The first speech bubble in a session cost about 10 ms of CPU in one frame (its letters drawn at 96 points with
+## an outline, the first time): the timer found it as HOME's one long plain frame, at the street's pigeons. The
+## letters are drawn once now, while the scene loads, out of sight, as a bubble draws them.
+func _warm_bubbles() -> void:
+	var warm := Label3D.new()
+	warm.name = "BubbleWarm"
+	warm.font_size = 96
+	warm.pixel_size = 0.004
+	warm.outline_size = 28
+	warm.outline_modulate = Color(0.15, 0.1, 0.08)
+	warm.no_depth_test = true
+	warm.text = "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 !?.,'-"
+	warm.position = Vector3(0, -60, 0)
+	add_child(warm)
+	get_tree().create_timer(1.0).timeout.connect(warm.queue_free)
 
 # ---------------------------------------------------------------- HOME (the dog's own corner)
 var home: HomeWorld
