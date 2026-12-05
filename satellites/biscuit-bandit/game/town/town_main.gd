@@ -193,6 +193,8 @@ const HOME_VIEWS := {
 	# (second shift: each seen over her back, the lens tipped down: straight ahead they hid behind her; the hose from
 	# the strip's front end, where a player comes down it: from her back garden the cottage's corner hid the reel)
 	"junk": [46.4, -5.4, 0.62, -0.78, -0.42], "conkers": [-19.0, 14.9, -0.72, 0.69, -0.42], "hose": [-7.0, -5.6, 0.06, -1, -0.5], "hopscotch": [-10.2, 7.0, 1, 0.05],
+	# ("Home eye") second one turned round: from her basket back into the kitchen (the table, the fridge, the range)
+	"basket_turn": [9.3, -7.8, -0.25, -0.97],
 }
 ## The one wind in HOME (HomeLife): world direction the air goes, times strength 0..1 (zero outside HOME).
 func wind() -> Vector3:
