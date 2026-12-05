@@ -50,6 +50,12 @@
   night place needs (the postman's porch lamp, her table lamp, her door lamp: where, colour, reach, strength)
   for TOWN's lamps and WORLD's look; add_stand_in_lights() for a show; rule night_lit. Show street_nt: the
   postman from 10 m under the stand-in porch lamp. NOT YET SEEN.
+  PICTURES 11:51: the box draws a frame in 7-12 s; a run opens the page in ~40 s, sets a shot in ~8 s and its
+  screenshot took 20-35 s: ONE shot a run. The chain /tmp/biscuit-scratch-cast/runs127.sh runs in tmux
+  "cast127" (log runs127.log); the page's pck swapped 11:50:58 for the bubble fix (d8300173; engine files
+  identical). Shot so far: tt_two_05/23 (frame_two as is), tt_ask_05/23, tt_chase_05/23. The sheet:
+  `python3 test/cast-sheet-evening2.py /tmp/biscuit-scratch-cast/shots /tmp/biscuit-scratch-cast/shots-127
+  /home/codespace/lw-drafts/drops-dec04/biscuit/sheets/cast-evening.png OUT.png` (empty tiles say "not shot").
   NEXT: shoot tt_ask + tt_chase at 05 23 36 60 72 84 (3 a run), OLD (tut_tut_v1) chase 2 frames; marks_2/4/6;
   steps_12/7; street_nt; the faces rows tone0_v2(_ev,_nt) + tone5_v2_nt (test/cast-faces.mjs, then
   test/cast-faces.py --check). Sheet: sheets/cast-evening-2.png.
