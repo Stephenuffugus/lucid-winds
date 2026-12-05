@@ -112,8 +112,8 @@ func _open(where: String) -> void:
 			_put(Vector3(21.5, CityStreet.roof_y(), -16.5), Vector3(0.6, 0, 1))
 		"quay":
 			chunks["street"].build_now()
-			# on the quay north of the berth: the boat side-on to the right, the statue across the water
-			_put(Vector3(42.5, CityStreet.PAV, -10.5), Vector3(1, 0, 0.22))
+			# on the quay just north of the berth: the boat side-on filling the middle, the statue clear of it on the left
+			_put(Vector3(44.3, CityStreet.PAV, -6.0), Vector3(1, 0, 0.42))
 		"lobby":
 			chunks["street"].build_now()
 			_put(Vector3(21.5, CityStreet.PAV, -13.5), Vector3(0, 0, -1))
@@ -678,7 +678,7 @@ const VIEWS := {
 	"lobby": ["street", 23.0, 0.0, -15.6, -0.25, -1.0, 0.05],
 	"lobby_in": ["street", 26.9, 0.0, -9.0, -0.1, -1.0, 0.05],
 	"roof": ["roof", 12.1, 0.0, -20.0, -1.0, 0.1, -0.38],
-	"quay": ["street", 42.5, 0.0, -10.5, 1.0, 0.22, 0.08],
+	"quay": ["street", 44.3, 0.0, -6.0, 1.0, 0.42, 0.08],
 	"deck_ahead": ["", 100.0, 0.0, 0.0, 1.0, 0.0, 0.12],
 	"deck_back": ["", 100.0, 0.0, 0.0, -1.0, 0.0, 0.08],
 	"lawn": ["island", 164.0, 0.0, 0.6, 1.0, 0.0, 0.1],
