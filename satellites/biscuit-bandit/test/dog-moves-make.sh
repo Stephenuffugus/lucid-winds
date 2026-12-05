@@ -7,7 +7,8 @@
 #   shots/gap-<old|new>-<k>.png    test/dog-gap.mjs (the town build, townweb/)
 #   worldweb/shots/sprint-new.png  test/dog-sprint.mjs new (the phone build's street)
 #   oldcells/*.png                 cut from the 23:55 4 Dec sheet (dog-moves-2355.png): the staged
-#                                  tight place, the crate, the hand back and the six moves
+#                                  tight place, the crate, the hand back and the six moves; and the
+#                                  02:25 5 Dec two-shot (hello-two-shot-0225.png, cut from the 04:02 sheet)
 # Usage: GAP_OLD=1 GAP_NEW=1 test/dog-moves-make.sh [OUT.png]
 set -euo pipefail
 S=/tmp/biscuit-scratch
@@ -34,13 +35,15 @@ python3 "$HERE/dog-moves-sheet.py" "$OUT" \
   "HELLO: no one in reach, no paw|$SH/hello-none.png" \
   "HELLO: someone in reach, the paw pops in (pat: a heart)|$SH/hello-paw.png" \
   "HELLO: a real tap on the paw, she turns to them|$SH/hello-said.png" \
-  "HELLO: the lens swung to her side, a two-shot|$SH/hello-said-side.png" \
+  "HELLO: the lens swung to her side, a two-shot (02:25 run)|$O/hello-two-shot-0225.png" \
   "HELLO carrying: the paw says Give|$SH/hello-give-paw.png" \
   "HELLO = GIVE: she sits and offers the sausages up|$SH/hello-give.png" \
   "HELLO worst: lens held in front, they are behind it|$SH/hello-worst-paw.png" \
-  "HELLO worst: after the tap, lens held (shot before play = a bow)|$SH/hello-worst-said.png" \
+  "HELLO worst, a play neighbour: she play bows at them|$SH/hello-worst-said.png" \
   "the paw close (pat: a heart)|$SH/hello-paw.png|$PAW" \
-  "the paw close (give: an open hand, label Give)|$SH/hello-give-paw.png|$PAW" \
+  "the paw close (give: a cupped palm with a ball, label Give)|$SH/hello-give-paw.png|$PAW" \
+  "HELLO, 5 s later, still: the lens drifts to her face (as before)|$SH/hello-said-side.png" \
+  "|" \
   "GIVE (by call): sits and offers it|$O/give.png" \
   "GIVE worst: straight behind her|$O/give-worst.png" \
   "TUG: front low, rump up, heaving|$O/tug.png" \

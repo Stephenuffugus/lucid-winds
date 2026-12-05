@@ -20,28 +20,31 @@ the CAST and STORY lanes build against (the contract is in BISCUIT-COMMON.md, 01
 With this dog (5 Dec, 02:10 UTC, each lane's own suite in its own scratch under /tmp/biscuit-scratch/lanes):
 story 22/22, street 15/15, sniff 11/11, town 28/28, home 5/5.
 
-### The sheet `lw-drafts/drops-dec04/biscuit/sheets/dog-moves.png` (remade 04:05 UTC 5 Dec, opened)
-Made by `test/dog-moves-make.sh` (480 KB): the four camera faults OLD beside NEW, the hello button, the six
+### The sheet `lw-drafts/drops-dec04/biscuit/sheets/dog-moves.png` (remade 05:05 UTC 5 Dec, opened)
+Made by `test/dog-moves-make.sh` (510 KB): the four camera faults OLD beside NEW, the hello button, the six
 moves at their best and at their worst angle, all from the player's camera at 844 x 390 with the controls
 on. Last night's sheet is kept beside it as `dog-moves-before-hello.png`; its cells (the staged tight place,
-the crate, the hand back, the six moves) are reused, cut from it. What is still wrong in it:
-- **Three cells are NOT SHOT** in the 04:02 sheet: the real gap OLD and NEW and the room sprint OLD/NEW (the
-  runs were served the wrong build: see "Why three pictures were missing" below; a retake is queued). Camera fault 3 has only the street NEW (34 % of the height at
-  6.3 m/s) and the rule `dog_share`; fault 1 only the staged lock-up.
-- **The paw reads:** a gold disc that pops in and pulses, a white paw print, the heart for pat. The open
-  hand for Give was too small to read at phone size; after the sheet the sign is half again as big and
-  Give is a cupped palm holding a ball (50c606cf4).
-- **The two-shot works but faces do not meet:** she is in profile looking up at the stand-in, whose head is
-  at the top edge. A grown-up 1.6 m off is mostly legs from a dog's-eye lens: the CAST lane's crouch is what
-  makes the hello read. Her face in profile is dark (the dark left ear over her cheek, in shade).
-- **The worst angle:** with the player holding the lens in front of her, the paw lights for someone behind
-  the lens; nothing on screen says who.
-- **HELLO no one:** the lens had not settled after the test placed her (she fills the middle). A staging
-  frame, not the game.
-- **Her tail from behind and three quarters read as a splayed whisk** (the last ring of tufts sat where the
-  tail narrows and fanned out in fingers). MENDED after the sheet (50c606cf4): the tufts all sit on the full
-  part and lie close; a soft brush to a cream point (`sheets/dog-tail.png`, the quick look before and after).
-- The last worst-angle frame was shot before a `play` neighbour got the play bow (it shows the hello pose).
+the crate, the hand back, the six moves) are reused, cut from it. The hello frames are the 04:48 retake on
+the newest build, except the two-shot (the 02:25 run: in the retake the frame came late and the old drift
+to her face after five still seconds had taken over; that frame is in the sheet too). What is still wrong:
+- **NOT SHOT: the real gap OLD and NEW.** On the right town build too (04:52, checked by sha1) the town's
+  cross runner never reported her in the gap within 175 s. Fault 1 has only the staged lock-up pair and the
+  TOWN lane's own rule `gap_cam` (the lens never nearer her shoulders than 2.0 m at a trot).
+- **The room sprint OLD/NEW:** the 04:48 run moved her but overshot to the kitchen before the shot (the box
+  had sped up); a finer run is queued (`pics3.sh`); if it is not in the sheet it did not land in time. Fault 3
+  has the street NEW (34 % of the height at 6.3 m/s) and the rule `dog_share`.
+- **The paw reads:** gold, pops in, pulses; the heart is clear; Give (a cupped palm with a ball) reads as a
+  ball in a bowl, the word does the work.
+- **The two-shot works but faces do not meet:** the stand-in's head is at the top edge; a grown-up 1.6 m off
+  is mostly legs from a dog's-eye lens: the CAST lane's crouch is what makes the hello read. Her face in
+  profile is dark (the dark left ear over her cheek, in shade).
+- **The worst angle:** the player holding the lens in front of her: the paw lights for someone behind the
+  lens. The play bow itself reads from there (front down, rump up, tail high) and is the best hello frame.
+- **After a hand-over the sausages stand on end beside her like a post** (old, the item's rest; the CAST
+  lane's hands should take them before it shows).
+- **HELLO no one:** the lens had not settled after the test placed her (she fills the middle). Staging.
+- **Her tail** is a soft brush to a cream point now from behind and three quarters (the whisk of fingers is
+  gone, 50c606cf4; `sheets/dog-tail.png`).
 
 ### Why three pictures were missing (5 Dec, 04:40: MY mistake, not a fault in the game)
 A server I started at 02:33 for the street build (`tools/serve.sh` with `BB_SCRATCH=.../worldweb`) kept port

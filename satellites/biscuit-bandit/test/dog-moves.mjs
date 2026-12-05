@@ -50,9 +50,10 @@ try {
     await page.touchscreen.tap(430, 120); await sleep(600);    // a page with no touch yet holds her still
     for (const legacy of [true, false]) {
       await dbg({ catchup: 12, props: [], dog: [-4.25, 0.02, 1.15], yaw: -1.5708, stop: true, cam_legacy: legacy, cam_open: false }); await gameWait(0.5, 8000);
+      await dbg({ catchup: 2 });            // fine steps, so the shot lands while she is at a full sprint
       await dbg({ move: [1.0, 0.0, true] });
       const w0 = Date.now();
-      for (;;) { s = await q(page, 'state'); if (s.dog.pos[0] >= -2.2 || Date.now() - w0 > 20000) break; }
+      for (;;) { s = await q(page, 'state'); if (s.dog.speed >= 6.0 || s.dog.pos[0] >= -1.4 || Date.now() - w0 > 20000) break; }
       await shot(legacy ? 'sprint-old' : 'sprint-new');
       const ds = await q(page, 'dog_screen'); console.log(JSON.stringify({ legacy, h: ds.h, speed: ds.speed, cam: ds.cam, fov: ds.fov }));
       await dbg({ stop: true }); await gameWait(0.3, 5000);
