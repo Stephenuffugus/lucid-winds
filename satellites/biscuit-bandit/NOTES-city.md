@@ -212,6 +212,35 @@ How it stays inside (what is shared or batched):
 - The skyline is ONE mesh of 288 triangles (48 towers: a front, a side and a top each); the shells round the chunk
   one mesh of 2,116; the street's own buildings far off one mesh of 972; her far shape 277.
 
+## THE SHEET `sheets/city-second.png` (second shift, composed and OPENED 10:12 UTC; 20 frames, 370 KB)
+Old (cut from `city-first.png`, labels in rose) beside new for each of the six, then the worst angle of each
+place. Every new frame is from this shift's builds (checked by the served pck's hash before each run); the lawn
+frame was shot before the lookout's flowers were made small (they are small in the lookout frame).
+
+Straight answers:
+- **"I want to go there"**: frame 5, through the telescope: the statue whole and green in a brass ring, her
+  torch glowing, over the blue bay. Next to it, the lookout (frame 11): she towers over the dog.
+- **"That looks broken"**: frame 15, a tower's top from its door: pink and white slabs at a slant, no top of a
+  building to read. Close behind it the lookout's dog, whose head twists back to the lens while her body faces
+  the statue (it reads as a broken neck: the dog lane's held-view turn).
+
+What is wrong in it (worst first):
+1. The dog faces or twists to the lens in most held frames (roof east, mid-crossing, lookout, far side, deck
+   back): the dog lane's open fault, worst at the lookout.
+2. The roof's east view is the weakest new frame: the follow camera is pushed in by the pergola; deck, a bed and
+   a post fill it, the bay is a strip. The roof's reward is the view straight down over the corner (boats,
+   water tanks, roof gardens, the harbour), where the telescope fills a third.
+3. The lawn at the default camera: she is a pedestal with no figure (she is 38 m now); only the lookout lifts the
+   camera. The lookout itself has two lamp posts as black bars at the frame's edges.
+4. The quay at second one: a berth lamp post stands in front of the boat's middle, the railing crosses the hull,
+   gulls bunch before the gangway, and the boat is smaller than in the old frame (the spot moved back so the
+   statue fits too). The hull does show: blue, a white line.
+5. The tower's top from its door: no awning now and the sky is blue, but the shop's pink fascia fills a third
+   from 0.5 m and the tower's top is lost behind its own setbacks.
+6. The street at second one: people now (eight in frame, a puppy), but small and thin at 6 to 15 m, and the
+   nearest walks right behind the dog's head.
+7. The deck facing back: the camera still climbs over the cabin and looks straight down (first shift's fault).
+
 ## THE SHEET `sheets/city-first.png` (opened 05:05, remade and opened again 05:18 with frames 6 and 11 shot again; 15 frames, 286 KB)
 Straight answers:
 - **Does it feel like a BIG city from a dog's height?** Yes from her eyes looking up (frame 2: the 30-floor tower's
