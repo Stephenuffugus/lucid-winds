@@ -67,6 +67,13 @@
     31,719: the DARK SLAB is still there, and from above (`s9-home-viaduct-above.png`) it is a long narrow dark box,
     about 0.35 m wide and 3 m or more long, lying on the ground along the foot of the viaduct's west face (home-local
     x about 52.2, z -9 to -5, beside the view `h:along_viaduct`); close to the lens it reads as a pit. TOWN lane's.
+  * HER LUNCH on the release (`s9-lunch-0..3.png`, the run `handback`): at story second 0.85 the frame is the corner of
+    her cottage (wall, drainpipe, quoins) and the dog is behind the lens: MY FAULT, the shot I put in front of the
+    opening look GLIDES from behind the dog to her window and passes the cottage's corner. Mended on the branch
+    (909c7bc06: the dog shot held 1.8 s, then a CUT to the window), not released; said in the release line. From
+    second 2.2 on the opening reads well (through her window, the old lady at her table, the sausages, easing in).
+    The HAND-BACK was NOT SEEN: on this page the game clock advanced about one second in 45 real seconds and the page
+    died at story second 4.3 (the look lasts about 9). It needs a page that lives longer or a faster box.
 - AFTER THE RELEASE: `chain6.sh` (lights, handback, Kitchen + Garden budget, the Town re-shoot, worst), the sheet.
 
 ## Asked of the DOG lane (step 9)
