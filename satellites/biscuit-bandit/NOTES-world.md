@@ -16,7 +16,8 @@
   `dog_hello_side` fail: "Invalid access to property or key 'mesh_inst' on a base object of type 'Node3D
   (hero_body.gd)'" (19/21 on fd2b6a375).
 - **SNIFF (whoever holds game/snout now):** `camera_states` max_step_m 0.668 on the merged camera (10/11).
-- **DOG:** the plan's rim hook on her own material (`set_rim(strength)` on dog_body.gd and the painted dog); the world
+- **DOG:** (1) a sleep pose for the title with her chin on the basket's rim, face to the lens (the curl tucks her face
+  below the rim: the title's picture never shows it); (2) the plan's rim hook on her own material (`set_rim(strength)` on dog_body.gd and the painted dog); the world
   lights her rim with a real light until then.
 - **TOWN:** test/town-home-rules.mjs and town-rules.mjs stop at 230 s: under load 16 they finish 7 of 13 and 21 of 28
   (every case that ran passed); a longer limit, or say the cases come in two runs.
@@ -79,7 +80,21 @@
   Seen so far: b03 (gate, evening) 78 / 40,223; title (old) 93 / 37,770, (mended once) 95 / 38,786.
 - CENSUS: an estimate only (15 % low to 40 % high against the browser); worst estimate the steal/Tut tut at midday
   ~121 / 54,000.
-- STEP10-DONE.md drafted (lw-drafts/drops-dec04/biscuit/). NEXT: the title picture, release, PHONE-BUILD, the sheet.
+- RELEASED (each DRY green, not pushed): 18:16 2fe0cba9d (from e3d3b0f0c), 18:39 0e9ccb16e (from 9b88b4ece: the
+  budget mend), 19:05 **1c9a1f0b7 (from cedfcf08e: Play no longer re-lights the same evening) = STEP 10**.
+  PHONE-BUILD.txt line one written (the step 9 lines kept under it). STEP10-DONE.md: 34 yes, 3 no, 1 not checked.
+- THE BUDGET MEND (7288f2148): the sun's shadow 5 m from the lens at every part, none while the lens or the dog is in
+  the old lady's room (world_light `_indoor_shadow`). Before it the census put the steal, away and the Tut tut at
+  60,008 to 61,728 at morning and night; the browser measured the Tut tut at night 118 / 58,172 (before the mend).
+- THE BROWSER TODAY: 16 to 90 s to the first frame (load 8 to 16), 5 to 50 s a frame; EVERY tap on the title's Play
+  stalled the page 100 s and more (never shot after Play); headless the Play call is 65 ms (rule loop_play_ms).
+  Second one after Play is proven by rule only (loop_second_one); the sheet's "second one" is the page opened at Home.
+- THE TITLE (seen 17:13, 17:28, 17:52, 18:09): released with the 17:52 framing: she lies across the line to the open
+  kitchen door, her nose three quarters to the lens, the lens 1.45 m off and 0.95 m over her; the evening through the
+  door, the words and Play clear, she about 40 % of the height; HER FACE DOES NOT SHOW (the curled sleep tucks it into
+  the basket below the rim; from 1.35 m up the door showed the floor and the face still did not read). Asked of DOG.
+- THE BUDGET TABLE: `python3 -I test/world-budget10.py census.json shots/` (browser rows in bold lead; census rows
+  "est."). Final numbers in the report and STEP10-DONE.md.
 
 ## Step 10, FINISH THE LOOK (brief 132, from 12:05 UTC 5 Dec) — RESUME (keep true)
 - Order: (1) measure Home's 12 views at evening + night with the cast; (2) shoot the seven cells (midday x3, the
