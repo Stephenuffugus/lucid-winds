@@ -427,6 +427,10 @@ func cat_tick(c: StoryCat, dt: float) -> bool:
 	# found: at her nose it stops for a boop and a slow blink (the moment the player sees),
 	# then runs back to its wall
 	if state == "found" and path_i == 1 and nose_t < NOSE_S:
+		if nose_t <= 0.0:
+			# nose to nose NOW (the dog lane's hello pose: within 1 m it also swings the lens to her side,
+			# so the player sees them both; at the find the cat was still at its spot, too far for it)
+			DogVerbs.greet(dog, NOSE_S + 0.4, c.p + Vector3(0, 0.3, 0))
 		nose_t += dt
 		var tn := dog.global_position - c.p
 		c.cy = atan2(-tn.x, -tn.z)

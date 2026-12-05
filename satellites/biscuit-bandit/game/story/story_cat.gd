@@ -328,6 +328,11 @@ func tick(dt: float) -> void:
 				cy = atan2(-to.x, -to.z)
 				if t - dt <= 0.0:
 					counts["hellos"] = int(counts.get("hellos", 0)) + 1
+					rub_greeted = false
+				# the dog's hello pose once it is really at her nose (from further, it never took, and the
+				# lens never swung to her side: the win's rub was hidden behind her)
+				if not rub_greeted and Vector2(tg.x - p.x, tg.z - p.z).length() < 0.3:
+					rub_greeted = true
 					DogVerbs.greet(dog, HELLO_T + 0.6, p + Vector3(0, 0.28 * SIZE, 0))
 				tail.rotation.x = -0.8
 			else:
@@ -673,6 +678,7 @@ var invite_cd := 2.0
 var sit_with_t := 0.0
 var lean_t := 0.0
 var up_t := 0.0
+var rub_greeted := false
 
 func _enter_tree() -> void:
 	add_to_group("greetable")

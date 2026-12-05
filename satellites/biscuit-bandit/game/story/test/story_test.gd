@@ -197,7 +197,7 @@ func _run() -> void:
 		"turn3_big", "turn2_time", "cat_levels", "door_pat", "intro", "keep", "stuck_cat", "stuck_room", "refill", "kind_acts", "hello_play", "small_things", "answers_each", "answers_10min",
 		"hs_low", "hs_wrong", "hs_high", "hs_turned", "hs_turned_wrong", "hs_panel", "face",
 		"hello_contract", "hello_cat", "hello_cat_play", "hello_cat_nap", "hello_lady", "hello_lady_give", "hello_lady_trick",
-		"hello_worth", "lady_bench", "hs_bench_spot"]
+		"hello_worth", "lady_bench", "hs_bench_spot", "hs_found_two_shot"]
 	# the long ones (minutes of game time) run only when named: node test/story-rules.mjs answers_10min
 	var LONG := ["answers_10min"]
 	for c in cases:
@@ -1569,3 +1569,31 @@ func case_hs_bench_spot() -> void:
 		picks[s.hide.spot_id] = int(picks.get(s.hide.spot_id, 0)) + 1
 	var a := st()
 	ok("hs_bench_spot", not picks.has("bench") and picks.size() >= 4 and a["lady"]["plan"] == "bench", {"picks": picks})
+
+## Found, the cat stays at her nose 1.6 s and the dog's hello pose takes (so the dog lane's lens swings to her
+## side and the player sees them both: from straight behind, her head hid the cat).
+func case_hs_found_two_shot() -> void:
+	dbg({"level": {"cat": 2}})
+	dbg({"hs_spot": "butt"})
+	for i in 400:
+		await get_tree().physics_frame
+		if s.hide.path_i >= s.hide.path.size() - 1:
+			break
+	var at: Vector3 = StoryHide.SPOTS["butt"]["at"]
+	dbg({"dog": [at.x + 0.55, 0.02, at.z + 0.9], "yaw": atan2(0.55, 0.9), "cam_hold": 0})
+	await wait(5)
+	dbg({"sit": true})
+	var found := false
+	var hw := 0.0
+	var tw := 0.0
+	var nose_s := 0.0
+	for i in 240:
+		await get_tree().physics_frame
+		if s.hide.state == "found":
+			found = true
+			hw = maxf(hw, float(s.dog.hello_w))
+			tw = maxf(tw, float(s.cam.get("two_w")) if s.cam.get("two_w") != null else 0.0)
+			if s.hide.path_i == 1:
+				nose_s += 1.0 / 60.0
+	ok("hs_found_two_shot", found and hw > 0.3 and nose_s >= StoryHide.NOSE_S - 0.1 and (tw > 0.3 or s.cam.get("two_w") == null),
+		{"found": found, "hello_w": snappedf(hw, 0.01), "two_w": snappedf(tw, 0.01), "nose_s": snappedf(nose_s, 0.01)})
