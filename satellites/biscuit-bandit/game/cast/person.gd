@@ -1804,10 +1804,11 @@ func pose_frame(dt: float) -> void:
 				legs[i][1] += -0.72 * up
 				legs[i][2] += 0.36 * up
 			root_y += -0.065 * H * up
-			# the free left hand opens, palm up, low and out to the side: "come here"
-			arms[0][0] += 0.55 * up
-			arms[0][1] += 0.55 * up
-			arms[0][3] += 1.1 * up
+			# the free left hand opens, palm up, at the waist (the upper arm stays down at the side;
+			# sheet 3: held out sideways it read as an arm stretched out): "come here"
+			arms[0][0] += 0.25 * up
+			arms[0][1] += 0.18 * up
+			arms[0][3] += 1.35 * up
 			arms[0][4] += 1.2 * up
 			# pats on the right knee, two or three, to call her
 			var pat := maxf(0.0, sin((act_t - 0.6) * 15.0)) * _ss(0.25, 0.32, k) * (1.0 - _ss(0.8, 0.88, k))
