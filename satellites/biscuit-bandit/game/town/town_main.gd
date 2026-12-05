@@ -190,7 +190,9 @@ const HOME_VIEWS := {
 	"basket": [9.3, -7.8, 0.17, 0.98], "door": [8.0, -7.1, 0.05, 1], "yard": [8.25, -3.2, 0.05, 1], "her_gate": [8.3, 1.9, 0.1, 1],
 	"out": [8.3, 6.6, 1, 0.12], "kitchen": [11.3, -11.3, -1, 0.9, -0.05], "edge_sw": [-22.6, 17.2, 1, -1],
 	# ("Home fits") the three filled spots from where the grid found nothing, and the hopscotch under the lens
-	"junk": [46.0, -5.6, 0.75, -0.66], "conkers": [-19.4, 14.6, -0.6, 0.8], "hose": [-4.4, -10.6, -0.92, 0.38], "hopscotch": [-10.2, 7.0, 1, 0.05],
+	# (second shift: each seen over her back, the lens tipped down: straight ahead they hid behind her; the hose from
+	# the strip's front end, where a player comes down it: from her back garden the cottage's corner hid the reel)
+	"junk": [46.4, -5.4, 0.62, -0.78, -0.42], "conkers": [-19.0, 14.9, -0.72, 0.69, -0.42], "hose": [-7.0, -5.6, 0.06, -1, -0.5], "hopscotch": [-10.2, 7.0, 1, 0.05],
 }
 ## The one wind in HOME (HomeLife): world direction the air goes, times strength 0..1 (zero outside HOME).
 func wind() -> Vector3:
