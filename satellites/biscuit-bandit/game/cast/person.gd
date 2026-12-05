@@ -1592,19 +1592,19 @@ func pose_frame(dt: float) -> void:
 			nk_p += -0.08 * nod
 			var lift := _ss(0.18, 0.34, k) * (1.0 - _ss(0.66, 0.86, k))
 			# the right hand up by the head, the elbow bent, palm toward her: "hi"
-			act_reach.append(["r", global_transform * Vector3(sw + 0.1 * H, 0.88 * H, -0.07 * H), lift, "grip"])
+			act_reach.append(["r", global_transform * Vector3(sw + 0.19 * H, 0.9 * H + 0.012 * H * sin(act_t * 9.0), -0.1 * H), lift, "palm_out"])
 			hd_r += 0.06 * lift
 		"call_pat":
 			var up := _ss(0.0, 0.2, k) * (1.0 - _ss(0.82, 1.0, k))
-			sp_p += -0.32 * up
-			ch_p += -0.08 * up
-			hd_p += 0.22 * up              # the face stays up to her while the body leans
-			hd_r += 0.14 * up
+			sp_p += -0.4 * up
+			ch_p += -0.1 * up
+			hd_p += 0.28 * up              # the face stays up to her while the body leans
+			hd_r += 0.16 * up
 			for i in 2:
-				legs[i][0] += 0.22 * up
-				legs[i][1] += -0.42 * up
-				legs[i][2] += 0.2 * up
-			root_y += -0.035 * H * up
+				legs[i][0] += 0.36 * up
+				legs[i][1] += -0.72 * up
+				legs[i][2] += 0.36 * up
+			root_y += -0.065 * H * up
 			# pats on the right knee, two or three, to call her: "come here"
 			var pat := maxf(0.0, sin((act_t - 0.6) * 15.0)) * _ss(0.25, 0.32, k) * (1.0 - _ss(0.8, 0.88, k))
 			late.append(["r", "leg1_r", "leg0_r", 0.5, Vector3(0.01 * H, 0.02 * H + 0.1 * H * pat, -0.05 * H), up, "rest"])
@@ -1626,10 +1626,10 @@ func pose_frame(dt: float) -> void:
 			var hug := _ss(0.5, 0.62, k) * (1.0 - _ss(0.84, 0.97, k))
 			for i in 2:
 				var sx := -1.0 if i == 0 else 1.0
-				arms[i][0] += 0.55 * op
-				arms[i][1] += 1.05 * op
-				arms[i][3] += 0.55 * op
-				arms[i][4] += -0.5 * sx * op
+				arms[i][0] += 0.4 * op
+				arms[i][1] += 1.25 * op
+				arms[i][3] += 0.35 * op
+				arms[i][4] += -0.6 * sx * op
 			for sx in [-1.0, 1.0]:
 				late.append(["r" if sx > 0.0 else "l", "chest", "chest", 0.0, Vector3(-sx * 0.04 * H, 0.1 * H, -0.17 * H), hug, "grip"])
 			hd_r += 0.12 * (op + hug)
@@ -1645,9 +1645,9 @@ func pose_frame(dt: float) -> void:
 				legs[i][0] += 0.45 * lift * up
 				legs[i][1] += -0.85 * lift * up
 				legs[i][2] += 0.3 * lift * up
-				arms[i][0] += (0.55 + 0.45 * sin(ph + PI * float(i))) * up
-				arms[i][1] += 0.25 * up
-				arms[i][3] += 1.55 * up
+				arms[i][0] += (0.75 + 0.6 * sin(ph + PI * float(i))) * up
+				arms[i][1] += 0.6 * up
+				arms[i][3] += 1.5 * up
 			ch_r += 0.12 * sin(ph) * up
 			hd_r += 0.12 * sin(ph * 0.5) * up
 			hip_p += 0.0
@@ -1656,10 +1656,15 @@ func pose_frame(dt: float) -> void:
 			var up := _ss(0.0, 0.14, k) * (1.0 - _ss(0.82, 1.0, k))
 			var back := _ss(0.0, 0.2, k) * (1.0 - _ss(0.4, 0.55, k))
 			hd_p += 0.3 * back
-			sp_p += 0.1 * back - 0.25 * _ss(0.4, 0.55, k) * up
+			sp_p += 0.12 * back - 0.3 * _ss(0.4, 0.55, k) * up
+			for i in 2:
+				var sx := -1.0 if i == 0 else 1.0
+				arms[i][1] += 2.2 * back
+				arms[i][3] += 0.6 * back
+				arms[i][4] += 0.5 * sx * back
 			var sl := maxf(0.0, sin((act_t - 0.75) * 9.0)) * _ss(0.38, 0.45, k)
 			for e in ["l", "r"]:
-				late.append([e, "leg1_" + e, "leg0_" + e, 0.45, Vector3(0, 0.03 * H + 0.06 * H * sl, -0.05 * H), up * (0.35 + 0.65 * _ss(0.3, 0.45, k)), "rest"])
+				late.append([e, "leg1_" + e, "leg0_" + e, 0.45, Vector3(0, 0.03 * H + 0.08 * H * sl, -0.05 * H), up * _ss(0.38, 0.48, k), "rest"])
 			for i in 2:
 				legs[i][0] += 0.15 * up
 				legs[i][1] += -0.3 * up
@@ -1674,6 +1679,7 @@ func pose_frame(dt: float) -> void:
 				arms[i][0] += 0.35 * up
 				arms[i][3] += 0.55 * up
 				arms[i][4] += 0.6 * sx * up
+				arms[i][2] += 0.4 * sin(act_t * 10.0 + float(i)) * up
 				legs[i][2] += -0.35 * bob * up
 			root_y += 0.025 * H * bob * up
 			hd_p += 0.12 * up
@@ -2014,6 +2020,10 @@ func _reach_ik(rc: Array) -> void:
 			pose("hand_" + e, Vector3(-0.7 * w, 0, 0))
 		"grip":
 			pose("arm1_" + e, Vector3(float(r[1]), sx * 0.8 * w, 0))
+		"palm_out":
+			# the hand up, the palm turned out to whoever is greeted ("hi")
+			pose("arm1_" + e, Vector3(float(r[1]), -sx * 0.9 * w, 0))
+			pose("hand_" + e, Vector3(0.35 * w, 0, 0))
 
 ## The child's ball leaves the hand and flies to `to` (a CastBall beside us).
 func _spawn_ball(from: Vector3, to: Vector3) -> void:

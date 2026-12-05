@@ -1,6 +1,16 @@
 # NOTES-cast.md: Biscuit Bandit, the CAST lane (brief 73, 4 Dec 2026 evening)
 
 ## RESUME (keep this true after every commit)
+- SHIFT 3 (the director's short brief of 05:15 UTC 5 Dec, after sheet 2; stop at 07:40 or when
+  `reports/108-biscuit-step-nine.done` exists; never start step 10). Order: 1 friendship by what they DO,
+  2 faces that read, 3 the old lady's bench (STORY), 4 greet_spot/crouch/hand_over (DOG), 5 small things, then
+  sheet `sheets/cast-3.png`.
+- DONE 1 (05:58): `react()` on approach (REACT_R 5 m, re-armed beyond 7.5 m): 0 `notice`, 1 `nod_lift`,
+  2 `call_pat` + `voice("greet")`, 3 BEST by role (old lady `clap`, postman `open_arms`, child `dance`,
+  gardener `slap`, baker `delight`); signals `reacted(level, what)`, `voice(what)`; friends face her within
+  5.5 m; the best friend's held open arms are GONE (a warm ordinary stand). Bug fixed: the head's look ignored
+  the root bone's own turn (a turned person looked past her). Rules 49/49 (`friend_react`, `no_straight_arms`).
+- NEXT: item 2 faces.
 - Branch `biscuit-cast-dec04`, worktree `/tmp/lw-biscuit-cast`, port 8962, scratch `/tmp/biscuit-scratch-cast/`.
 - Owns `game/cast/`, `test/cast-*`, `NOTES-cast.md` and nothing else. No shared file changed.
 - SHIFT 2 (brief 106 amended, from 01:38 UTC 5 Dec): merged `biscuit-world-dec04` 90fd57aa0 (fast-forward), rules green.
