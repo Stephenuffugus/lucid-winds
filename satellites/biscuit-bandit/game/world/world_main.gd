@@ -46,6 +46,7 @@ var _bodies := {}               # dog instance id -> {"blocks": body, "painted":
 var warm := true                # draw the town's materials once, hidden, under the loading screen
 var warm_ms := -1.0             # how long that one frame of warm-up took to set up
 var town_t := 0.0               # game seconds spent in the town (the town keeps no clock of its own)
+var probe: Node = null          # step 9's proofs (world_probe.gd): which way she faces
 var light: Node = null          # the four lights (world_light.gd): a look proof behind the drawer's Light pick
 ## The dog's shadow in every place (step 8): "real" (her whole mesh drawn again into the shadow map),
 ## "proxy" (the STORY lane's stand-in: a few hundred triangles on her own skeleton, the same pose),
@@ -67,6 +68,11 @@ func _ready() -> void:
 	light = preload("res://world/world_light.gd").new()
 	add_child(light)
 	Bridge.handle("light", func(_a): return light.info())
+	# step 9: which way she faces (world_probe.gd), with her forward as an arrow in screen pixels
+	probe = preload("res://world/world_probe.gd").new()
+	probe.set("world", self)
+	add_child(probe)
+	Bridge.handle("facing", func(_a): return probe.call("measure", true))
 	# measuring the lights: real omni lamps instead of the painted pools, the dog's own light off
 	Bridge.handle("light_opts", func(a):
 		var d: Dictionary = a if a is Dictionary else {}
@@ -114,6 +120,9 @@ func _ready() -> void:
 				warm = false
 			elif a.begins_with("--tour="):    # headless measure: change place every second
 				_tour.call_deferred(a.substr(7).split(","))
+			elif a.begins_with("--facing="):  # headless proof: which way she faces at second one (world_probe.gd)
+				probe.call_deferred("facing", a.substr(9).split(","))
+				start = ""
 	if start != "":
 		_start.call_deferred(start, prebuild)
 

@@ -1,0 +1,91 @@
+extends Node
+## Headless proofs for the WORLD lane (step 9). Started from the world scene's command line:
+##   --facing=street,town,...   at second one in each place: which way she faces against the lens, where
+##                              her head is (nearer the lens or farther), then the stick held forward for
+##                              one second and the same again. One line "FACING {json}" a place.
+## The player's dog is the one the follow camera chases (a place may hold other dogs).
+## Her forward is `dog.forward()` (the node's -Z, the way she walks); the lens's is the active camera's -Z.
+## Her head is the body contract's `head` node: on the body of shapes the skinned mesh follows it, so
+## "head farther from the lens than her middle" is what a player sees as "the back of her head".
+
+var world: Node
+
+func facing(ids: PackedStringArray) -> void:
+	for id in ids:
+		world.call("_switch", id)
+		for i in 60:
+			await get_tree().physics_frame
+		var a := measure()
+		var row := {"place": id, "second_one": a}
+		if a.has("error"):
+			print("FACING " + JSON.stringify(row))
+			continue
+		Input.action_press("move_forward", 1.0)
+		for i in 60:
+			await get_tree().physics_frame
+		Input.action_release("move_forward")
+		var b := measure()
+		row["after_push"] = b
+		if not b.has("error"):
+			var mv := Vector3(b["pos"][0] - a["pos"][0], 0, b["pos"][2] - a["pos"][2])
+			var cf := Vector3(a["cam_fwd"][0], 0, a["cam_fwd"][2])
+			row["moved_m"] = snappedf(mv.length(), 0.01)
+			row["moved_away"] = snappedf(mv.normalized().dot(cf) if mv.length() > 0.05 else 0.0, 0.01)
+			row["depth_gain_m"] = snappedf(float(b["depth"]) - float(a["depth"]), 0.01)
+		print("FACING " + JSON.stringify(row))
+		for i in 6:
+			await get_tree().physics_frame
+	get_tree().quit()
+
+## The player's dog: the one the active camera follows, else the one any follow camera in the place follows.
+func player_dog(cam: Camera3D) -> Node3D:
+	if cam != null and "dog" in cam and cam.get("dog") is Node3D:
+		return cam.get("dog")
+	var p: Node = world.get("place")
+	if p != null:
+		var d = p.get("dog")
+		if d is Node3D:
+			return d
+		for c in p.find_children("*", "Camera3D", true, false):
+			if "cam_yaw" in c and c.get("dog") is Node3D:
+				return c.get("dog")
+	return null
+
+func measure(screen := false) -> Dictionary:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return {"error": "no camera"}
+	var dog := player_dog(cam)
+	if dog == null or not dog.has_method("forward"):
+		return {"error": "no dog", "cam": str(cam.get_path())}
+	var cf3 := -cam.global_basis.z
+	var cf := Vector3(cf3.x, 0, cf3.z).normalized()
+	var df: Vector3 = dog.call("forward")
+	df = Vector3(df.x, 0, df.z).normalized()
+	var body = dog.get("body")
+	var head_p: Vector3 = dog.global_position
+	var head_ok := false
+	if body != null and body.get("head") is Node3D:
+		head_p = (body.get("head") as Node3D).global_position
+		head_ok = true
+	var mid := dog.global_position + Vector3(0, head_p.y - dog.global_position.y, 0)
+	var head_off := Vector3(head_p.x - dog.global_position.x, 0, head_p.z - dog.global_position.z)
+	var depth := (dog.global_position - cam.global_position).dot(cf3)
+	var scr := {}
+	if screen:
+		var vp := get_viewport().get_visible_rect().size
+		var up := Vector3(0, 0.45, 0)
+		var pts := {"mid": dog.global_position + up, "nose": dog.global_position + up + df * 0.9,
+			"head": head_p, "tail": dog.global_position + up - df * 0.6}
+		for k in pts:
+			var w: Vector3 = pts[k]
+			scr[k] = null if cam.is_position_behind(w) else [snappedf(cam.unproject_position(w).x, 0.1), snappedf(cam.unproject_position(w).y, 0.1)]
+		scr["vp"] = [vp.x, vp.y]
+	return {"screen": scr, "cam": str(cam.name), "follow": "cam_yaw" in cam, "dot": snappedf(df.dot(cf), 0.001),
+		"head_dot": snappedf(head_off.normalized().dot(cf) if head_off.length() > 0.01 else 0.0, 0.001),
+		"head_farther_m": snappedf((head_p - cam.global_position).dot(cf3) - (mid - cam.global_position).dot(cf3), 0.001),
+		"head_ok": head_ok, "depth": snappedf(depth, 0.01),
+		"pos": [snappedf(dog.global_position.x, 0.01), snappedf(dog.global_position.y, 0.01), snappedf(dog.global_position.z, 0.01)],
+		"cam_fwd": [snappedf(cf3.x, 0.001), snappedf(cf3.y, 0.001), snappedf(cf3.z, 0.001)],
+		"heading": snappedf(float(dog.get("heading")), 0.001),
+		"cam_yaw": snappedf(float(cam.get("cam_yaw")), 0.001) if "cam_yaw" in cam else null}
