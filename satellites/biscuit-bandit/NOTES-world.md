@@ -32,7 +32,11 @@
 | Vignette (a gradient picture, no read of the picture) | yes: the corners 0.20 darker at strength 0.5 | +1 draw call | 1.7 s | yes, at 0.1 (a tenth) |
 | Depth fog (the haze) | yes: off, 67 % moved | 0 | 3.4 s (noise) | yes, a haze per part |
 | Two real lamp lights (omni, no shadow) | yes, 53 % moved | 0 more by the counter | 2.5 s | yes, the two lamps nearest her at night |
-- NEXT: read chain10's runs, fill the step 1 table, the reads table, the budget table; the sheet `sheets/look.png`.
+- RULES: `test/world-look-rules.mjs` (headless) 22/22 at f71acb3ce; world-facing 39/39.
+- PICTURES: `/tmp/biscuit-scratch-world/chain11.sh` (reads1, special, title, reads2, budget on build b7; logs
+  run11-*.log). b8 = the head after f71acb3ce. The sheet: `/tmp/biscuit-scratch-world/make-look-sheet.sh`;
+  the tables: `python3 -I test/world-look10-tables.py /tmp/biscuit-scratch-world/shots`.
+- NEXT: the reads table, the budget table, the sheet `sheets/look.png` (open it, write what is wrong), report 118.
 
 ## Asked of the STORY lane (step 10, the look)
 1. **The part of the day:** call `get_tree().call_group("day_listener", "on_day_part", part, fade_seconds)`; the look
