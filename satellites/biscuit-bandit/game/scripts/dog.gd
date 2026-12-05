@@ -978,7 +978,9 @@ func _greet_tick(dt: float) -> void:
 ## edge). The screen controls show ONE paw button while it is set; the paw, or the
 ## E key, calls say_hello(): she turns to it, it is told (on_dog_hello(self)) and
 ## the signal said_hello(node) fires. Carrying a thing and close enough to give,
-## the hello is a give (she sits and offers it up: signal offered, as Give).
+## the hello is a give (she sits and offers it up: signal offered, as Give);
+## otherwise what she does matches the paw's sign: pat the hello pose, play a
+## play bow, ask the hello pose with a head tilt.
 ## State: greet_near (its name or ""), greet_kind, hellos, said_to.
 const GREET_R := 2.2
 const GREET_CONE := deg_to_rad(70.0)
@@ -1074,12 +1076,24 @@ func say_hello(node = null) -> bool:
 	if carrying != null and can_give(spot):
 		gave = give(spot)
 	if not gave and move_input.length() <= 0.15:
-		# the hello pose toward them, close or not (hello() asks for 1 m)
+		# what she does matches the paw's sign, close or not (hello() asks for 1 m):
+		# play, a play bow at them; ask, the hello pose with a head tilt (what is it?);
+		# pat (and anything else), the hello pose, nose up to them, tail going
 		hello_at = spot
-		hello_t = 1.8
-		bow_t = 0.0
 		sitting = false
 		speed = 0.0
+		match greet_kind(node):
+			"play":
+				bow_t = 1.4
+				hello_t = 0.0
+				mood.set_mood("excited", 1.0, 1.8)
+			"ask":
+				hello_t = 1.8
+				bow_t = 0.0
+				mood.on_person_spoke(spot, global_position)
+			_:
+				hello_t = 1.8
+				bow_t = 0.0
 	if node.has_method("on_dog_hello"):
 		node.on_dog_hello(self)
 	said_hello.emit(node)

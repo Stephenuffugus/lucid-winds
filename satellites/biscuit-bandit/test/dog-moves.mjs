@@ -43,6 +43,20 @@ try {
     await dbg({ props: [[0.9, 0.7, 0.9, 2.6, 0.35, 0.85]], bun: [2.6, 0.78, 0.12] });
     await dbg({ dog: [2.6, 0.72, 0.85], yaw: 0.0, stop: true, cam_legacy: true, cam_open: false }); await gameWait(1.2); await shot('perch-old');
     await dbg({ dog: [2.6, 0.72, 0.85], yaw: 0.0, stop: true, cam_legacy: false, cam_open: false }); await gameWait(1.6); await shot('perch-new');
+  } else if (mode === 'sprint') {
+    // camera fault 3 in the room (5 Dec: the street's old-camera run would not move her on a
+    // busy box): a sprint the length of the living room, +x, OLD (cam_legacy) then NEW; the shot
+    // when she is past x = -1.9 at a sprint
+    await page.touchscreen.tap(430, 120); await sleep(600);    // a page with no touch yet holds her still
+    for (const legacy of [true, false]) {
+      await dbg({ catchup: 12, props: [], dog: [-4.25, 0.02, 1.15], yaw: -1.5708, stop: true, cam_legacy: legacy, cam_open: false }); await gameWait(0.5, 8000);
+      await dbg({ move: [1.0, 0.0, true] });
+      const w0 = Date.now();
+      for (;;) { s = await q(page, 'state'); if (s.dog.pos[0] >= -2.2 || Date.now() - w0 > 20000) break; }
+      await shot(legacy ? 'sprint-old' : 'sprint-new');
+      const ds = await q(page, 'dog_screen'); console.log(JSON.stringify({ legacy, h: ds.h, speed: ds.speed, cam: ds.cam, fov: ds.fov }));
+      await dbg({ stop: true }); await gameWait(0.3, 5000);
+    }
   } else if (mode === 'hand') {
     // 3. the hand back: another camera looking past her (she is at its bottom right), then take_back
     await dbg({ props: [], dog: [-2.4, 0.02, 1.0], yaw: -1.5708, stop: true });

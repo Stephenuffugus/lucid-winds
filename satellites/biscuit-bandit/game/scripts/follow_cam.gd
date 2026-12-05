@@ -195,7 +195,7 @@ func _physics_process(dt: float) -> void:
 	if not legacy:
 		verb = maxf(float(dog.get("give_w") if dog.get("give_w") != null else 0.0), float(dog.get("tug_w") if dog.get("tug_w") != null else 0.0))
 		# 5 Dec: a hello too (she turns to them; from her side both are in the frame)
-		verb = maxf(verb, float(dog.get("hello_w") if dog.get("hello_w") != null else 0.0))
+		verb = maxf(verb, maxf(float(dog.get("hello_w") if dog.get("hello_w") != null else 0.0), float(dog.get("bow_w") if dog.get("bow_w") != null else 0.0)))
 	if verb > 0.5 and idle_t > 1.0 and not want_front:
 		var cur := wrapf(cam_yaw - dog.heading, -PI, PI)
 		var sgn := 1.0 if cur >= 0.0 else -1.0
@@ -221,7 +221,7 @@ func _physics_process(dt: float) -> void:
 	# it is and only its AIM leans toward them (up to 0.9 m, 45 % of the way), so
 	# from her side both are in the frame (see _place).
 	var ha = dog.get("hello_at")
-	var hw := float(dog.get("hello_w") if dog.get("hello_w") != null else 0.0)
+	var hw := maxf(float(dog.get("hello_w") if dog.get("hello_w") != null else 0.0), float(dog.get("bow_w") if dog.get("bow_w") != null else 0.0))
 	two_w = move_toward(two_w, 1.0 if (hw > 0.3 and ha is Vector3 and not legacy) else 0.0, dt * 1.5)
 	if ha is Vector3:
 		two_lean = Vector3((ha as Vector3).x - dog.global_position.x, 0, (ha as Vector3).z - dog.global_position.z)
