@@ -155,9 +155,9 @@ Seen (opened) and mended before the sheet, in the order found:
 | lobby | the lobby | not measured | |
 | lobby_in | in at the held-open side door (the doorman) | not measured | |
 | roof | the roof, the city below | 17 | 39,739 |
-| firstquay | the quay at second one, the boat in (a fresh page) | not measured | |
-| deck_ahead | the deck mid-water, the statue ahead | not measured | |
-| deck_back | the deck mid-water, facing back (the city behind) | not measured | |
+| firstquay | the quay at second one, the boat in (a fresh page) | 29 | 38,646 |
+| deck_ahead | the deck mid-water, the statue ahead | 16 | 24,252 |
+| deck_back | the deck mid-water, facing back (the city behind) | 11 | 25,561 |
 | lawn | the lawn facing the statue | 22 | 42,323 |
 | join | WORST: the join, built street to skyline | 22 | 37,567 |
 | tower_foot | WORST: a tower's top from its foot | 24 | 33,119 |
@@ -167,8 +167,8 @@ Seen (opened) and mended before the sheet, in the order found:
 | roof_east | the roof's east railing, the bay below | 23 | 46,176 |
 | scope | through the telescope's eyepiece | 19 | 30,106 |
 | roof_down | WORST: straight down over the roof's corner | 23 | 41,048 |
-| lookout | the island's lookout: she towers over the dog | 23 | 37,197 |
-| isle_back | WORST: the island's far side, out to sea | not measured | |
+| lookout | the island's lookout: she towers over the dog | 26 | 45,839 |
+| isle_back | WORST: the island's far side, out to sea | 13 | 28,081 |
 
 The worst line: **the street at second one, 66 draw calls, 57,735 triangles** (with the people; it was 69,902
 at the first look this shift and 61,715 at the second: what was given up is under "Decisions made alone").
