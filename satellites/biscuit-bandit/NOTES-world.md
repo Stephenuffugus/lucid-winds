@@ -43,6 +43,25 @@
   limit: b10/c-kinds-merge/out.log). Town-home, town, street: still running at 21:08.
 - MORE ROWS (844): the steal (evening) 101 / 49,412; the basket 73 / 35,596; the dream 14 / 6,388; woken at night
   102 / 47,120; worst (her kitchen corner) 34 / 28,417; night Tut tut just after its end 112 / 58,923.
+- THE SHEET `sheets/step10-loop.png` (21:09, 277 KB, 16 cells, 0 NOT SHOT, all 844 x 390 from the player's camera with
+  the buttons; step 10's kept as step10-loop-a.png; b10/sheet.sh). OPENED. WRONG IN IT: (0) the title: her face still
+  tucked in the basket, the cupboard and the door leaf outweigh the evening; (1) second one, now AFTER Play: she sits
+  seen from behind in the basket with her bowls and lead beside her (reads "a dog lives here"), but small in a big empty
+  floor; (2) out of the door: good, her coat reads pale and glassy; (3) the street: nobody in her lens now (a neighbour
+  far behind her), but her own pickets and gate leaf fill both sides; (4) the hello: the child's face is UNDER the goal
+  line, a puppy cut by the left edge under the joystick; (5) THE CAT: still nothing but rose leaves and brick (no dog, no
+  cat): the rose's fade does not take in this page's frame although ev_seen_cat passes headless: the worst frame of the
+  evening; (6) her window: reads; (6) the steal: the old lady cut by the top under the steps row, a stool bottom left,
+  the sausages do not read; (7) Tut tut 1 (2.9 s left): the dog's head in (her muzzle cut by the bottom), her face
+  under her "Tut tut!" bubble, which also sits on the goal line, "Ha ha, you" written over her portrait; (7) Tut tut 2
+  (1.2 s, its own run, the lens on the other side): the best of the three, both faces in, finger out, but her "Go on,
+  you." bubble sits on the steps row, the dog's back half under the joystick; (7) Tut tut 3 (its last frame): the beat
+  is over, the lens behind her again, the old lady's head under the goal line; (x) her gate: reads, the dog in the
+  gap between the pillars (placed, not mid-slide); (8) the basket: the door leaf a third of the frame, the kitchen
+  washed yellow; (9) the dream: unchanged, flat, the moon's sausages a pizza, nothing says a touch ends it; (10) night:
+  reads as night, the kennel's red roof the loudest thing, no lamp pool in the frame, the cat on the fence near the
+  menu button; WORST on purpose (her kitchen corner): she reads against the pale wall now, the room washed yellow.
+- THE GATE (evening, 844): 106 / 46,532.
 - world-beats.mjs: b09b/b09c step the Tut tut by the GAME's clock (2.0 s and 0.6 s left); b18 the old lady's front
   gate with the dog in the gap off the pavement (placed, not caught mid-slide).
 
