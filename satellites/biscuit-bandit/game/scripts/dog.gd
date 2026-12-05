@@ -748,6 +748,8 @@ func _blocked_along(xf: Transform3D, motion: Vector3) -> bool:
 	if not test_move(xf, motion, _wall_col):
 		return false
 	var nn := _wall_col.get_normal()
+	if _wall_col.get_position().y - xf.origin.y < 0.2:
+		return false                       # a doorstep or a kerb along the way (met low): hers to hop, not a corner
 	return absf(nn.y) <= 0.5 and Vector3(nn.x, 0, nn.z).normalized().dot(motion.normalized()) < -0.3
 
 func _wall_help(mi: Vector3, dt: float) -> Vector3:
