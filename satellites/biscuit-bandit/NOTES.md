@@ -1,6 +1,6 @@
 # NOTES.md: Biscuit Bandit, the ROOM lane, then the DOG lane
 
-## The DOG lane, 5 Dec 2026, brief 133 (the beat lens and the asks): what changed
+## The DOG lane, 5 Dec 2026, brief 136 (the beat lens and the asks; the commits of 16:05-17:14 say "brief 133" by mistake: it is 136): what changed
 
 - **THE BEAT LENS (BEAT LENS READY):** when a person PERFORMS a beat at her (the old lady's `perform("tut_tut", dog)`; any person
   with `frame_points()`), the lens frames that person's head, hands and hips and the dog's head: from her side swung 20 degrees

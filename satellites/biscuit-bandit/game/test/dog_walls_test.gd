@@ -25,7 +25,7 @@ func _run() -> void:
 	print("DONE %d" % results.size())
 	get_tree().quit()
 
-## Brief 133: THE BEAT LENS at the old lady's cottage: she performs "Tut tut" on her front step and at the
+## Brief 136: THE BEAT LENS at the old lady's cottage: she performs "Tut tut" on her front step and at the
 ## foot of it, the dog 0.85 m from her at five angles round her (from along her front wall on one side to
 ## along it on the other); the beat lens is called as the STORY lane calls it (frame_two after perform).
 ## Every frame of every beat: the lens never inside a solid (the cottage's wall and door, the step, her

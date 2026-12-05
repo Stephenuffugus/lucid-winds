@@ -733,7 +733,7 @@ func _debug(a) -> Variant:
 			args.append(Vector3(ca[0], ca[1], ca[2]) if ca is Array and ca.size() == 3 else ca)
 		if dog.has_method(str(c[0])):
 			dog.callv(str(c[0]), args)
-	# brief 133 picture page: the old lady (the CAST lane's CastPerson), her "Tut tut" with the beat lens
+	# brief 136 picture page: the old lady (the CAST lane's CastPerson), her "Tut tut" with the beat lens
 	# (tut true: as the STORY lane calls it) or from the chase lens (tut false: no camera call)
 	if d.has("lady"):
 		var la: Array = d["lady"]

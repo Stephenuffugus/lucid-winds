@@ -210,7 +210,7 @@ func _wake_move(mi: Vector3, dt: float) -> Vector3:
 		return forward() * 0.5           # out of the basket: a few slow steps
 	return Vector3.ZERO
 
-## ASLEEP, SHE BREATHES (brief 133): while she naps the brain sends a slow breath (channel `breath`,
+## ASLEEP, SHE BREATHES (brief 136): while she naps the brain sends a slow breath (channel `breath`,
 ## NAP_BREATH s a breath, in over 40 % of it, out over the rest), an ear that twitches now and then
 ## (`ear_l` / `ear_r`, a double flick of about 0.35 s every 3.5 to 8 s), and a paw that runs in a
 ## dream once in a while (`dream_run`, 1.8 s every 10 to 18 s, the first at about 7 s, a tail thump
@@ -325,7 +325,7 @@ const STEAL_SNAP := 0.12
 const STEAL_GULP := 0.55
 const STEAL_LOCK := 0.45
 const STEAL_SPIN := 1.6
-const STEAL_LICK := 0.55         # brief 133: the lick of the lips after the gulp
+const STEAL_LICK := 0.55         # brief 136: the lick of the lips after the gulp
 const STEAL_BUZZ_MS := 45
 signal ate(item: Node3D)
 var steal_t := -1.0
@@ -442,7 +442,7 @@ func _steal_channels() -> void:
 		# the gulp travels down her throat: 0 at the jaw, 1 at her chest
 		channels["gulp"] = clampf((t1 - STEAL_SNAP) / STEAL_GULP, 0.0, 1.0)
 	body.head_extra = body.head_extra + Vector3(-0.5 * gulp, 0, 0)
-	# brief 133: a lick of the lips after the gulp (0.55 s)
+	# brief 136: a lick of the lips after the gulp (0.55 s)
 	var tl := t1 - (STEAL_SNAP + STEAL_GULP)
 	if tl > 0.0 and tl < STEAL_LICK:
 		channels["lick"] = sin(tl / STEAL_LICK * PI)
@@ -490,7 +490,7 @@ func _caught_channels() -> void:
 	channels["tail_wag"] = 0.9 * hope * (1.0 - clampf((hl * 0.25 - caught_t) / 0.2, 0.0, 1.0))
 	channels["tail_rate"] = 1.3
 	channels["caught"] = low
-	# brief 133: from behind, she turns her head toward the lens (one wide eye shows) and lifts the paw on
+	# brief 136: from behind, she turns her head toward the lens (one wide eye shows) and lifts the paw on
 	# that side; the side is fixed when she is caught (+1 the lens on her right)
 	channels["caught_side"] = _caught_side
 	if mood.person_pos != Vector3.ZERO and mood.person_t > 0.0:

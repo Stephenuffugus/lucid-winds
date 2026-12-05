@@ -707,7 +707,7 @@ func _copy_to_bones() -> void:
 			else:
 				RenderingServer.skeleton_bone_set_transform(_rs_skel, i, g * _rest_inv[i])
 
-## ASLEEP, SHE BREATHES (brief 133, asked by WORLD for the title and the basket). Channel `breath`
+## ASLEEP, SHE BREATHES (brief 136, asked by WORLD for the title and the basket). Channel `breath`
 ## (0 out .. 1 in, the brain's slow rhythm while she naps) times `lie`: the barrel of her body (the
 ## skin weighted to the root only) swells about BREATH_AT: the top of her back rises about 2.5 cm and
 ## her flanks widen about 1.3 cm each side at the top of a breath (4 to 5 px from two metres at
@@ -1090,17 +1090,17 @@ func _pose_b(nm: String, b: Basis) -> void:
 	_bone_local[i] = Transform3D(b, _rest_pos[i])
 
 var wag_swing := 0.0             # the tail root's sideways angle this frame (the rump follows)
-## Brief 133, THE LEAN THAT READS AS A LEAN: in a turn at speed the head LEADS into it (HEAD_LEAD x the
+## Brief 136, THE LEAN THAT READS AS A LEAN: in a turn at speed the head LEADS into it (HEAD_LEAD x the
 ## lean, yaw) and the tail STREAMS OUT the other way (TAIL_STREAM x the lean, more toward the tip), so
 ## a still from behind shows a curve (nose in, body tipped in, tail out) and never "turning on the spot".
 const HEAD_LEAD := 0.6
 const TAIL_STREAM := 0.55
 var lean_now := 0.0
-## Brief 133: the gulp's swell is twice the girth it was (0.32, 0.12), and a LICK of the lips after
+## Brief 136: the gulp's swell is twice the girth it was (0.32, 0.12), and a LICK of the lips after
 ## (channel `lick` 0..1: the tongue out and up over the nose, across and back).
 const GULP_X := 0.64
 const GULP_Y := 0.24
-## Brief 133, CAUGHT FROM BEHIND: channel `caught_side` (+1 the lens is on her right, -1 her left):
+## Brief 136, CAUGHT FROM BEHIND: channel `caught_side` (+1 the lens is on her right, -1 her left):
 ## the head turns CAUGHT_TURN toward the lens (one wide eye shows from straight behind) and the paw
 ## she lifts is the front paw on that side.
 const CAUGHT_TURN := 0.75
@@ -1475,7 +1475,7 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		var pat := maxf(0.0, sin(t * TAU * 0.6)) * (0.5 + 0.5 * sin(t * TAU * 3.0))
 		var l1: Vector3 = _leg[1]
 		_leg[1] = l1.lerp(Vector3(0.85 + 0.3 * pat, -1.55 + 0.25 * pat, 0.06), gv)
-	# asleep (brief 133): a paw that runs in a dream (channel dream_run 0..1): the front legs paddle
+	# asleep (brief 136): a paw that runs in a dream (channel dream_run 0..1): the front legs paddle
 	# from the shoulder and the wrist, the hind ones a little, out of step
 	var dr := clampf(_c("dream_run"), 0.0, 1.0) * clampf((lie - 0.5) * 2.0, 0.0, 1.0)
 	if dr > 0.0:

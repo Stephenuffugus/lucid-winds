@@ -1,4 +1,4 @@
-// The DOG lane's pictures for brief 133 (the beat lens and the asks), from the PLAYER'S camera at
+// The DOG lane's pictures for brief 136 (the beat lens and the asks), from the PLAYER'S camera at
 // 844 x 390 with the touch controls on, on the room build (?test=1 debug commands). Modes, each under
 // two minutes:
 //   tut:   the old lady's "Tut tut" 0.85 m in front of her: six frames from the chase lens (OLD: no camera

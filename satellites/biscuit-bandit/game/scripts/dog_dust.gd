@@ -43,7 +43,7 @@ const MARK := {
 	"puddle": Color(0.2, 0.25, 0.3, 0.4),
 	"water": Color(0.2, 0.25, 0.3, 0.4),
 }
-## Brief 133, DUST THAT BELONGS TO THE HOUR: the puffs are drawn unshaded (one draw call, no light
+## Brief 136, DUST THAT BELONGS TO THE HOUR: the puffs are drawn unshaded (one draw call, no light
 ## passes), so they carry the light themselves: the part of day (group `day_listener`,
 ## on_day_part(part, fade): LIGHT below, eased over the fade) times their own colour, and inside a
 ## lamp's pool (group `lamp`, its `colour` and `reach` as metas, `on` true) the lamp's warmth added

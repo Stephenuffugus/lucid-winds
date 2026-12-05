@@ -1,4 +1,4 @@
-"""Brief 133's sheet (the beat lens and the asks), from the player's camera at 844 x 390.
+"""Brief 136's sheet (the beat lens and the asks), from the player's camera at 844 x 390.
 Usage: python3 -I test/dog-lens-sheet.py SHOTS_DIR OLD_SHEET OUT.png
 OLD for item 5's moves is cut from the brief 127 sheet (dog-feel-2.png: same lens, the old dog)."""
 import sys, os
@@ -57,7 +57,7 @@ if 'sheet' in olds:
 H += oldrow_h
 sheet = Image.new('RGB', (W, H), (24, 20, 18))
 d = ImageDraw.Draw(sheet)
-d.text((8, 8), 'BISCUIT BANDIT, the DOG lane, brief 133: the beat lens and the asks. The player\'s camera at 844 x 390, the controls on (room build, this head)', fill=(240, 200, 110), font=F)
+d.text((8, 8), 'BISCUIT BANDIT, the DOG lane, brief 136: the beat lens and the asks. The player\'s camera at 844 x 390, the controls on (room build, this head)', fill=(240, 200, 110), font=F)
 y = 34
 for t, cs in rows:
     d.text((8, y), t, fill=(240, 200, 110), font=F); y += 22

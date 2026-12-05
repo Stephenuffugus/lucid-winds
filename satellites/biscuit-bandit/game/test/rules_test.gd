@@ -3469,7 +3469,7 @@ func case_frame_share() -> Dictionary:
 	tab["pass"] = total > 0.0 and total < 2000.0
 	return tab
 
-## Brief 133, THE BEAT LENS: the old lady performs "Tut tut" at the dog and the STORY lane's own
+## Brief 136, THE BEAT LENS: the old lady performs "Tut tut" at the dog and the STORY lane's own
 ## call (frame_two(lady, dog, 4)) takes the beat lens. While it holds (after its 0.4 s ease in):
 ## her head at least 45 px tall at 844 x 390, her head and the dog's both inside the frame, the
 ## lens between 1.3 and 2.6 m from them; a wall on one side: the lens takes the other side and is
@@ -3586,7 +3586,7 @@ func _beat_head_px(p: CastPerson, vp: Vector2) -> float:
 		return 0.0
 	return 2.0 * p.hr * vp.y / (2.0 * depth * tan(deg_to_rad(float(g.cam.fov)) * 0.5))
 
-## Brief 133 (asked by KINDS): her paw's hello to ANOTHER DOG is a dog-sized two-shot from the side that
+## Brief 136 (asked by KINDS): her paw's hello to ANOTHER DOG is a dog-sized two-shot from the side that
 ## holds until the other dog's circle and bow end (2.2 s + 1.2 s here, past the 2.4 s it asks), both whole
 ## dogs in the 844 x 390 frame, the lens never under 0.45 m off the ground nor nearer than 0.9 m to either
 ## dog; then back behind her. The same beside an old dog LYING down (its head 0.2 m up). And the goal
@@ -3671,7 +3671,7 @@ func case_dog_hello_held() -> Dictionary:
 	out["pass"] = ok
 	return out
 
-## Brief 133 (asked by WORLD): asleep, she BREATHES: over 12 s of a nap the top of her back rises and
+## Brief 136 (asked by WORLD): asleep, she BREATHES: over 12 s of a nap the top of her back rises and
 ## falls at least 2 cm (at least 3 px seen from two metres at 844 x 390), about 19 breaths a minute;
 ## an ear twitches at least once; a paw runs in a dream at least once; she stays lying with her eyes
 ## shut all the while; the stick still wakes her at once.
@@ -3729,7 +3729,7 @@ func case_asleep_breathes() -> Dictionary:
 	out["pass"] = rise >= 0.02 and rise * px_per_m >= 3.0 and tops >= 3 and tops <= 5 and ears >= 1 and dream > 0.9 and lie_min >= 1.0 and blink_min >= 1.0 and woke and hip1 - hip0 > 0.4
 	return out
 
-## Brief 133 (asked by WORLD): dust that BELONGS TO THE HOUR. The same pavement puff at midday, at night
+## Brief 136 (asked by WORLD): dust that BELONGS TO THE HOUR. The same pavement puff at midday, at night
 ## out of any pool, and at night at the foot of a lamp (group lamp, on, warm, reach 5 m): at night it is
 ## at most a third as bright as at midday (no white blob); in the pool it is at least twice as bright as
 ## out of it and warm (red over blue); the part of day fades in over its seconds; still ONE MultiMesh.
@@ -3776,7 +3776,7 @@ func case_dust_by_hour() -> Dictionary:
 		and half > night and half < 0.9 and mmi == 1 and res["evening"][3] < mid and res["evening"][3] > night
 	return out
 
-## Brief 133 (5), what a stranger could not name from behind: (a) CAUGHT: with the lens behind and a
+## Brief 136 (5), what a stranger could not name from behind: (a) CAUGHT: with the lens behind and a
 ## little to her left, her head turns at least 0.5 rad toward the lens and the paw she lifts is the
 ## LEFT front one; to her right: the right one; (b) THE GULP: the throat swells at least 1.5 x its girth
 ## and a lick of the lips follows; (c) THE LEAN: in a turn at a trot the head leads INTO the turn (at

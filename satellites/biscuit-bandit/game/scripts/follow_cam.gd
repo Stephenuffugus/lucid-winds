@@ -280,7 +280,7 @@ func frame_two(a: Node3D, b: Node3D, seconds := 4.0) -> void:
 	two_shot = {"a": a, "b": b, "t": 0.0, "len": seconds, "from": global_transform, "fov0": fov, "side": 0.0,
 		"dogs": is_dog_like(a) and is_dog_like(b)}
 
-## A DOG-TO-DOG HELLO (brief 133, asked by KINDS): frame_two(dog, another dog, s) is a dog-sized two-shot:
+## A DOG-TO-DOG HELLO (brief 136, asked by KINDS): frame_two(dog, another dog, s) is a dog-sized two-shot:
 ## out to the SIDE of the line between them (the side with room, then the side the lens is on), far enough
 ## that both whole dogs are in the frame with 12 % to spare, the lens at least DOGS_UP off the ground
 ## and never nearer than DOGS_NOSE to either dog (never on the grass beside a lying dog), never in a wall.
@@ -396,7 +396,7 @@ func end_two() -> void:
 	if was_beat:
 		beat_lens["on"] = false
 
-## THE BEAT LENS (brief 133, the CAST lane's show-5 fit, asked in NOTES-cast 13:45). When a person
+## THE BEAT LENS (brief 136, the CAST lane's show-5 fit, asked in NOTES-cast 13:45). When a person
 ## performs a beat AT the dog (the old lady's perform("tut_tut") first; any person that offers
 ## `frame_points()`: the top of her head, both hands, her hips, in the world, this frame) the lens
 ## leaves the chase place and frames those points AND the dog's head and chest with 12 % to spare:
@@ -634,7 +634,7 @@ func _two_step(dt: float) -> void:
 		var ke := 1.0 - exp(-dt * (BEAT_EASE if beat else 4.0))
 		global_transform = Transform3D(global_transform.basis.slerp(want.basis, ke).orthonormalized(), global_transform.origin.lerp(want.origin, ke))
 		fov = 55.0
-	# (brief 133) on the WAY there too the lens never passes through anything: a straight glide from the chase
+	# (brief 136) on the WAY there too the lens never passes through anything: a straight glide from the chase
 	# place to the side cut through a stack of pots at the cottage; pulled in along the line to the aim
 	if (beat or dogs) and two_shot.get("aim") is Vector3:
 		var am: Vector3 = two_shot["aim"]

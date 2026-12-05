@@ -1,5 +1,5 @@
 extends Node3D
-## Picture pages and tests only (brief 133): ANOTHER DOG to say hello to, as the KINDS lane's town dog
+## Picture pages and tests only (brief 136): ANOTHER DOG to say hello to, as the KINDS lane's town dog
 ## behaves (group town_dog, greetable, `play`): on a hello it circles her nose to tail for 2.2 s, then a
 ## play bow for 1.2 s, then stands; it wears the dog lane's body of shapes, a little smaller and greyer.
 var state := "stand"
