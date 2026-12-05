@@ -83,6 +83,11 @@
 - MEASURED (run 13, the face rows in the WORLD lane's evening and night, with a STAND-IN cast rim light in the
   show, layer 20): 36/40 over the floor 1.5; under it, all "fond": the darkest test tone at night (eyes 1.39,
   squeezed to slits), the old lady at night (grey brows 1.12 under the blue). Mended in 68d3f6d0c, NOT re-shot.
+- MEASURED (run 17, after the mend 68d3f6d0c, evening + night rows, the stand-in rim): 34/40 over 1.5, WORSE
+  for the old lady: her FAR brow (the weaker of the pair counts) sits at the head's edge against her white
+  hair in the three-quarter view: 1.04-1.09 in 4 of 5 night shade moods; by eye (crops opened, the points
+  marked) the near brow reads as a dark stroke. The darkest test tone's "fond" eyes still under (1.4). So the
+  night rule is NOT met; next: measure the near brow when the head is turned, or darken her brows further.
 - SEEN (run 10, opened): the markers draw (a face over hearts) over the child, the puppy, the postman; the
   "Tut tut" reads (hands on hips, the finger up, the bubble) but a rose bush cut into the bubble's card (fixed:
   drawn over everything) and the frame cut her marker (reframed); the cat on its wall is ~25 px long from the
