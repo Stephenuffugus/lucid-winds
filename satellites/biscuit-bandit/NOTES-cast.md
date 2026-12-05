@@ -332,16 +332,32 @@
   and `set_mood("pleased", 1, 1.2)` at the ruffle. Your own later `set_mood("guilty", 1, 4)` would push the wag
   past her laugh. Put the dog within ~0.9 m of her for the ruffle (she reaches 0.6 m). Friendship markers:
   `marks.met(node)` on a first hello, or the DOG lane's `said_hello` does it once `marks.dog` is the dog.
-- DOG: frame_two for a STANDING grown-up and the dog: today it aims at the lower + 0.7 m with the lens 0.3 m
-  over: her head touches the top edge, her raised arm and the bubble leave the frame, and from the side she is
-  in profile (the back of her head when she bends to the dog). ASKED: aim at her chest (her feet + 0.6 of her
-  height), the lens LOW at the dog's eye (dog's feet + 0.55 m), swung ~34 degrees toward the dog's side (over
-  its shoulder, looking up into her face), 2.3 m out. Show 5's "tt_ask_*" frames are that framing.
+- DOG (13:45 replaces the 11:22 ask): THE BEAT LENS. frame_two for a grown-up's beat and the dog: today it aims
+  at the lower + 0.7 m from 2.3 m, 0.3 m over: her head touches the top edge, her raised arm and the bubble
+  leave the frame, she is in profile, her face ~25 px. ASKED: when `a.has_method("frame_points")` (every
+  CastPerson has it), keep IN the frame her `frame_points()` (top of her head, both fingers, her hips; world
+  points, read every frame) plus the dog's head (+0.12 m) and chest (feet + 0.2 m): aim at the middle of
+  their box; the lens at the dog's eye height (feet + 0.55 m), on the side you pick swung 0.6 rad (34 deg)
+  toward the dog (over its shoulder, up into her face); distance = the least that keeps every point inside
+  the frame with 12 % to spare (FOV 55, the screen's own aspect), clamped 1.3 to 2.6 m; eased at your own
+  rate (1 - exp(-4 dt)). The lens then BREATHES with the beat: 1.88 m at the gasp, 1.84 at the finger
+  wound up over her head, 1.33-1.41 m bent down to the dog for the wag, the fight, the laugh, the ruffle.
+  Show 5's `_fit_beat` (game/cast/cast_show5.gd) is the whole of it in 30 lines: copy it. Still your
+  `_free()` pull-in against walls.
 - TOWN: (1) lamps at the residents' night places, CastRounds.NIGHT_LIGHTS (the postman's porch lamp over his
   door, her table lamp by her window, a lamp over her door: where, colour, reach, strength); (2) the rose arch's
   bush by her door in the `cam_fade` group (it fills a third of every two-shot at her door).
-- WORLD: nothing new for the rim (set_rim + layer 20 stand); the cheap build now starts at 8 m (was 10) for
-  your over-cap evening street (63,687): measure it again with this head.
+- WORLD (the rim, exactly; 13:50): from the cast you need nothing more than is there: every cast body's
+  meshes on layer 20 (`CastRig.CAST_LAYER`, bit 19, still on layer 1) and the ONE shared material's
+  `CastRig.rim_all(s)` (you call it: night 0.35, evening 0.2, dream 0.25, else 0.06; keep those). Your
+  RimCast (night 0.5, evening 0.25, from behind toward the lens, following `_rim`) is what the night face
+  rows of sheets/cast-evening-2.png were measured under (show 5 wears YOUR step 10 light, full look, from
+  biscuit-world-dec04 42f8a8345, put in a scratch copy only; my stand-in rim is dark when yours is there).
+  What the cast needs from the LIGHTS (not the rim): CastRounds.NIGHT_LIGHTS, the three places someone
+  stands at night: the postman's porch lamp over his door (15.0, 2.35, -3.35), her table lamp (-0.35, 1.25,
+  -6.75), a lamp over her door (-1.15, 2.3, -4.45): warm, 3.2-4.5 m reach, no shadow (each is one omni: 3
+  lights). Your full look has 3 street lamps on Home ((17.0, 4.0, 5.37) is the nearest to his step: 8 m off,
+  it does not light him). The cheap build starts at 8 m (was 10) for your over-cap evening street.
 - SOUND: new voice ids: `<role>.call` (a best friend's hail from 12 m, CastWords "call"), and "hail".
 
 ## STEP 10: COSTS (browser, 844 x 390, the page's own counts for the WHOLE view; HOME as laid without the
