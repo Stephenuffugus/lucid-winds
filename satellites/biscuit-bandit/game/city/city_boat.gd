@@ -45,8 +45,8 @@ static func far_shape(g: CityGeo) -> void:
 	for i in full.size():
 		if i % 2 == 0 or i == full.size() - 1:
 			o.append(full[i])
-	g.prism(o, Vector3.ZERO, -1.4, -0.9, C_RED, C_RED)
-	g.prism(o, Vector3.ZERO, -0.9, P - 0.25, C_HULL, C_HULL)
+	g.prism(o, Vector3.ZERO, -1.4 - CityFerry.RISE, -0.9 - CityFerry.RISE, C_RED, C_RED)
+	g.prism(o, Vector3.ZERO, -0.9 - CityFerry.RISE, P - 0.25, C_HULL, C_HULL)
 	g.prism(o, Vector3.ZERO, P - 0.25, P, C_WHITE, C_DECK)
 	g.slab(Vector3(-1.7, P, -0.2), Vector3(1.7, P + 2.1, 4.6), C_WHITE)
 	g.slab(Vector3(-1.72, P + 1.0, -0.2), Vector3(1.72, P + 1.6, 4.62), C_WIN)
@@ -59,8 +59,11 @@ static func shape(g: CityGeo) -> void:
 	var P := CityFerry.P
 	var L := CityFerry.L * 0.5
 	# the hull: red below the water, blue above, a white stripe at the top, the deck
-	g.prism(outline(0.92), Vector3.ZERO, -1.55, -1.05, C_RED, C_RED)
-	g.prism(outline(1.0), Vector3.ZERO, -1.05, P - 0.28, C_HULL, C_HULL)
+	var R := CityFerry.RISE
+	g.prism(outline(0.92), Vector3.ZERO, -1.55 - R, -1.05 - R, C_RED, C_RED)
+	g.prism(outline(1.0), Vector3.ZERO, -1.05 - R, P - 0.28, C_HULL, C_HULL)
+	# a second white line low on the hull (the toy's look; it reads the hull's height from the quay)
+	g.prism(outline(1.01), Vector3.ZERO, -0.98 - R, -0.9 - R, C_WHITE, C_WHITE)
 	g.prism(outline(1.02), Vector3.ZERO, P - 0.28, P - 0.02, C_WHITE, C_DECK)
 	g.prism(outline(0.97), Vector3.ZERO, P - 0.02, P, C_DECK, C_DECK)
 	# portholes along both sides, tyre fenders

@@ -14,6 +14,11 @@ extends Node3D
 const L := 14.0               # bow to stern
 const BEAM := 5.0
 const P := 0.12
+## (5 Dec, second shift: "the boat is wanted") She rides 0.8 m higher than the quay: from the quay her
+## blue hull shows, not only her cabin. Her hull is drawn that much deeper to meet the water, and her
+## gangway slopes down from the bow to the quay or the stage.
+const RISE := 0.8
+const RAMP := 2.6             # the gangway's length along the ground
 const DOCK_QUAY := Vector3(CityStreet.X1 + 0.4 + 7.0, 0, 0.0)          # her bow at the quay's edge, pointing west
 const DOCK_ISLE := Vector3(CityIsland.STAGE.position.x - 0.4 - 7.0, 0, 0.0)   # her bow at the stage's end, pointing east
 const YAW_QUAY := PI * 0.5
@@ -77,7 +82,7 @@ func setup(m) -> void:
 			(gi as GeometryInstance3D).visibility_range_end = 45.0
 
 func _place(p: Vector3, yaw: float) -> void:
-	global_transform = Transform3D(Basis.from_euler(Vector3(0, yaw, 0)), p)
+	global_transform = Transform3D(Basis.from_euler(Vector3(0, yaw, 0)), Vector3(p.x, p.y + RISE, p.z))
 
 # ---------------------------------------------------------------- the boat
 func _build() -> void:
@@ -162,12 +167,21 @@ func _build() -> void:
 	_cs(Vector3(3.2, 2.2, 3.6), Vector3(0, P + 1.1, 2.6), Mk.L_WORLD)
 	gate_cs = _cs(Vector3(1.8, 4.4, 0.3), Vector3(0, P + 2.2, -L * 0.5 + 0.25), Mk.L_WORLD)
 	# the gangway: a plate from the bow to the shore (only while she lies at a berth)
-	plank_cs = _cs(Vector3(1.6, 0.12, 1.2), Vector3(0, P - 0.06, -L * 0.5 - 0.5), Mk.L_WORLD)
+	var ang := atan2(RISE, RAMP)
+	var rlen := sqrt(RISE * RISE + RAMP * RAMP) + 0.3
+	var rot := Basis.from_euler(Vector3(-ang, 0, 0))
+	var mid := Vector3(0, P - RISE * 0.5 - 0.06, -L * 0.5 - RAMP * 0.5 + 0.1)
+	plank_cs = _cs(Vector3(1.6, 0.12, rlen), mid, Mk.L_WORLD)
+	plank_cs.basis = rot
 	var pg := CityGeo.new()
 	pg.begin("plank")
-	pg.slab(Vector3(-0.8, P - 0.1, -L * 0.5 - 1.1), Vector3(0.8, P + 0.005, -L * 0.5 + 0.1), Color(0.55, 0.42, 0.3))
-	for k in 5:
-		pg.slab(Vector3(-0.8, P, -L * 0.5 - 1.0 + k * 0.25), Vector3(0.8, P + 0.03, -L * 0.5 - 0.95 + k * 0.25), Color(0.4, 0.3, 0.22))
+	pg.box(Vector3(1.6, 0.1, rlen), mid + rot * Vector3(0, 0.0, 0), Color(0.55, 0.42, 0.3), rot)
+	for k in 9:
+		pg.box(Vector3(1.6, 0.03, 0.06), mid + rot * Vector3(0, 0.06, -rlen * 0.5 + 0.2 + k * (rlen - 0.4) / 8.0), Color(0.4, 0.3, 0.22), rot)
+	for sx: float in [-0.8, 0.8]:
+		pg.box(Vector3(0.05, 0.05, rlen), mid + rot * Vector3(sx, 0.75, 0), Color(0.95, 0.95, 0.92), rot)
+		for k in 3:
+			pg.box(Vector3(0.05, 0.75, 0.05), mid + rot * Vector3(sx, 0.38, -rlen * 0.4 + k * rlen * 0.4), Color(0.95, 0.95, 0.92), rot)
 	plank = MeshInstance3D.new()
 	plank.name = "Gangway"
 	plank.mesh = pg.one_mesh()
@@ -175,11 +189,11 @@ func _build() -> void:
 	add_child(plank)
 	# the horn's puff of steam (shown a moment when it sounds)
 	puff = MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.4
-	sm.height = 0.8
-	sm.radial_segments = 8
-	sm.rings = 4
+	var sm := TorusMesh.new()
+	sm.inner_radius = 0.22
+	sm.outer_radius = 0.42
+	sm.rings = 16
+	sm.ring_segments = 6
 	puff.mesh = sm
 	var pm := StandardMaterial3D.new()
 	pm.albedo_color = Color(1, 1, 1, 0.8)
@@ -268,10 +282,25 @@ func aboard(p: Vector3) -> bool:
 	return on_deck(p) and l.z > -L * 0.5 + 1.2
 
 # ---------------------------------------------------------------- every physics frame, before the dog moves
+var _greeted := false
+var _greet_t := -1.0
+var greets := 0
 func tick(dt: float) -> void:
 	var dog: Node3D = main.dog
 	var before := global_transform
 	horn_cd = maxf(0.0, horn_cd - dt)
+	# the boat says hello when she first comes near it at a berth: a toot, a ring of steam, the skipper waves
+	var near_boat := dog.global_position.distance_to(global_position) < 20.0
+	if state == "docked" and near_boat and not _greeted:
+		_greeted = true
+		_greet_t = 0.8
+	elif not near_boat and dog.global_position.distance_to(global_position) > 28.0:
+		_greeted = false
+	if _greet_t >= 0.0:
+		_greet_t -= dt
+		if _greet_t < 0.0:
+			greets += 1
+			horn()
 	match state:
 		"docked":
 			var on: bool = aboard(dog.global_position) and not main.rescuing
@@ -342,8 +371,9 @@ func tick(dt: float) -> void:
 	if puff_t >= 0.0:
 		puff_t += dt
 		puff.visible = true
-		puff.position = Vector3(0.0, P + 4.0 + puff_t * 1.5, 3.55 - puff_t * 0.6)
-		puff.scale = Vector3.ONE * (0.6 + puff_t * 2.0)
+		# a ring of steam rising from the funnel's top, widening and thinning as it goes
+		puff.position = Vector3(0.0, P + 4.0 + puff_t * 1.8, 3.55 - puff_t * 0.5)
+		puff.scale = Vector3(1.0 + puff_t * 2.2, 0.8 + puff_t * 0.6, 1.0 + puff_t * 2.2)
 		(puff.material_override as StandardMaterial3D).albedo_color.a = clampf(0.85 - puff_t * 0.7, 0.0, 1.0)
 		if puff_t > 1.2:
 			puff_t = -1.0
@@ -398,11 +428,11 @@ func horn() -> void:
 	if skipper:
 		skipper.act("wave")
 	if main.sfx and main.sfx.has_method("play"):
-		main.sfx.play("horn")
+		main.sfx.play("ferry_horn")      # asked of the SOUND lane by this name; until it exists the ring of steam says it
 
 ## A bark near the boat gets an answer from the horn.
 func on_bark(p: Vector3) -> void:
-	if p.distance_to(global_position) < 16.0:
+	if p.distance_to(global_position) < 20.0:
 		get_tree().create_timer(0.45).timeout.connect(horn)
 
 func sailing() -> bool:

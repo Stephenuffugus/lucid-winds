@@ -689,7 +689,8 @@ static func _quay(ch: CityChunk, g: CityGeo) -> void:
 	for seg: Array in [[Z0, BERTH.x], [BERTH.y, STEPS_Z.x - 0.3], [STEPS_Z.y + 0.3, Z1]]:
 		var za: float = seg[0]
 		var zb: float = seg[1]
-		g.slab(Vector3(xe - 0.3, PAV, za), Vector3(xe + 0.3, PAV + 0.3, zb), Color(0.7, 0.68, 0.64))
+		# (5 Dec: the coping a kerb now, 0.1 m: the boat's hull shows over it from the quay)
+		g.slab(Vector3(xe - 0.3, PAV, za), Vector3(xe + 0.3, PAV + 0.1, zb), Color(0.7, 0.68, 0.64))
 		var z := za + 0.2
 		while z < zb:
 			g.box(Vector3(0.08, 1.0, 0.08), Vector3(xe, PAV + 0.8, z), C_GREEN)
@@ -730,7 +731,7 @@ static func _quay(ch: CityChunk, g: CityGeo) -> void:
 		ch.solid(Vector3(X1 - QX, 2.6, 0.5), Vector3((QX + X1) * 0.5, 1.3, ze))
 		ch.solid(Vector3(X1 - QX, 4.0, 0.5), Vector3((QX + X1) * 0.5, 4.6, ze), Mk.L_CAM_SKIP)
 	# the ticket hut by the berth (a little striped kiosk with a round window)
-	var tk := Vector3(39.5, PAV, -6.5)
+	var tk := Vector3(39.5, PAV, -16.0)
 	g.slab(tk + Vector3(-1.2, 0, -1.0), tk + Vector3(1.2, 2.5, 1.0), Color(0.95, 0.92, 0.85))
 	g.slab(tk + Vector3(-1.35, 2.5, -1.15), tk + Vector3(1.35, 2.75, 1.15), Color(0.2, 0.45, 0.7))
 	g.cyl(0.35, 0.04, tk + Vector3(1.22, 1.5, 0), Color(0.3, 0.42, 0.55), 1.0, 10, Basis.from_euler(Vector3(0, 0, PI * 0.5)))

@@ -22,12 +22,12 @@
   the east railing on a stone stand with a paw rest; Grab in front of it, a hello, or just stopping in front of it
   puts her paws up (the DOG lane's `paws_up`) and the view goes into a round eyepiece for 4.5 s on the island's
   own near statue (built once at load, hidden but then). Rule `roof`. Rules 8/8. Not yet looked at in the browser.
-- DONE 3 (07:52): THE STREET'S ENDS. The painted boards are gone. West: a railway bridge over the avenue (green
+- DONE 3 (07:46): THE STREET'S ENDS. The painted boards are gone. West: a railway bridge over the avenue (green
   riveted girders, brick abutments against the end buildings, a lamp under it each side) and under it a row of big
   stone planters with flowers and gold-tipped bollards: the eye goes over them and on down the avenue between the
   shells. South end of the cross street: the same planters. Three meshes now (west 3,540, north railing 2,772,
   south 2,148) so a view draws only the end it faces (they were one box of 4,422 over the whole west). Rules 8/8.
-- DONE 4 (08:23): THE STATUE. She is 1.8 times bigger (37.8 m: every part built at her origin, its mesh scaled
+- DONE 4 (08:00): THE STATUE. She is 1.8 times bigger (37.8 m: every part built at her origin, its mesh scaled
   where she stands; the island widened to 76 by 60 m, the ring path out to 22 m), her copper a truer verdigris
   green, a warm glow round the torch (a 2-triangle additive card, seen from everywhere), the haze thinner and
   bluer over the water and on the island (0.0008; the street 0.0012, was 0.0016). THE LOOKOUT: a round of pale
@@ -39,7 +39,15 @@
   triangles, OVER): crowds 7 -> 6 a pavement; the skipper not drawn past 45 m; the ferry past 45 m a 200-triangle
   shape of itself; the lift car not past 30 m; the street's ends cast no shadow. Native colour pass of that view
   51,374 -> 43,217. Rules 9/9. Browser not yet measured again.
-- NEXT: 5 the boat seen whole from the quay; then the browser table.
+- DONE 5 (08:20): THE BOAT IS WANTED. She rides 0.8 m higher than the quay (`CityFerry.RISE`: the hull drawn
+  that much deeper with a second white line low on it, so it still meets the water), the gangway a ramp from the
+  bow down to the quay or the stage (2.6 m, 17 degrees, rails), the quay's coping a 0.1 m kerb. The quay's start
+  spot moved back to (38, -7.5) by the avenue's end and the ticket hut out of the way: at second one the bow,
+  the stern, the portholes on the hull (over the quay's edge), the funnel, the skipper and the statue are all in
+  the frame. The boat greets her when she first comes within 20 m: `sfx.play("ferry_horn")` (asked of the SOUND
+  lane by that name), a RING of steam rising and widening from the funnel, the skipper waves; her bark gets the
+  same answer. Rule `boat`. Rules 10/10.
+- NEXT: 6 a tower's top from its foot; then the browser table, the timers, the sheet.
 
 ## Run it
 ```

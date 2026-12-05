@@ -120,8 +120,9 @@ func _open(where: String) -> void:
 			_put(Vector3(21.5, CityStreet.roof_y(), -16.5), Vector3(0.6, 0, 1))
 		"quay":
 			chunks["street"].build_now()
-			# on the quay just north of the berth: the boat side-on filling the middle, the statue clear of it on the left
-			_put(Vector3(44.3, CityStreet.PAV, -6.0), Vector3(1, 0, 0.42))
+			# on the quay north of the berth: the whole boat side-on in the middle (bow, hull, funnel, the skipper),
+			# the statue clear of it on the left (5 Dec: back a little so the bow is in the frame too)
+			_put(Vector3(38.0, CityStreet.PAV, -7.5), Vector3(0.94, 0, 0.34))
 		"lobby":
 			chunks["street"].build_now()
 			_put(Vector3(21.5, CityStreet.PAV, -13.5), Vector3(0, 0, -1))
@@ -918,7 +919,7 @@ const VIEWS := {
 	"roof": ["roof", 12.1, 0.0, -20.0, -1.0, 0.1, -0.38],
 	"roof_east": ["roof", 29.6, 0.0, -16.6, 1.0, 0.25, -0.3],
 	"scope": ["roof", 29.85, 0.0, -15.35, 1.0, 0.1, 0.0],
-	"quay": ["street", 44.3, 0.0, -6.0, 1.0, 0.42, 0.08],
+	"quay": ["street", 38.0, 0.0, -7.5, 0.94, 0.34, 0.08],
 	"deck_ahead": ["", 100.0, 0.0, 0.0, 1.0, 0.0, 0.12],
 	"deck_back": ["", 100.0, 0.0, 0.0, -1.0, 0.0, 0.08],
 	"lawn": ["island", 164.0, 0.0, 0.6, 1.0, 0.0, 0.1],
@@ -959,7 +960,7 @@ func view(nm: String) -> Dictionary:
 		ferry._place(bp, CityFerry.YAW_ISLE)
 		ferry._gate(false)
 		# on the fore deck facing the bow (the statue ahead), or on the side deck by the cabin facing back (the city behind)
-		_put(bp + (Vector3(4.6, CityFerry.P, 0.0) if nm == "deck_ahead" else Vector3(1.0, CityFerry.P, 1.95)), Vector3(v[4], 0, v[5]))
+		_put(bp + (Vector3(4.6, CityFerry.P + CityFerry.RISE, 0.0) if nm == "deck_ahead" else Vector3(1.0, CityFerry.P + CityFerry.RISE, 1.95)), Vector3(v[4], 0, v[5]))
 		_freeze_ferry = true
 	else:
 		_freeze_ferry = false

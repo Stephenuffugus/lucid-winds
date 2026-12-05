@@ -18,13 +18,13 @@ func _ready() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	var cases := ["census", "edges", "lift_round", "ferry_round", "water", "stranded", "people", "roof", "statue"]
+	var cases := ["census", "edges", "lift_round", "ferry_round", "water", "stranded", "people", "roof", "statue", "boat"]
 	if only.size() > 0 and (str(only[0]).begins_with("timer") or str(only[0]) == "dump" or str(only[0]).begins_with("drawn")):
 		cases = only
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
-		await fresh("quay" if c in ["ferry_round", "water", "timer_ferry"] else ("island" if c == "stranded" else ("roof" if c == "roof" else ("quay" if c == "statue" else "street"))))
+		await fresh("quay" if c in ["ferry_round", "water", "timer_ferry"] else ("island" if c == "stranded" else ("roof" if c == "roof" else ("quay" if c in ["statue", "boat"] else "street"))))
 		await call("case_" + c)
 	print("DONE %d" % results.size())
 	get_tree().quit()
@@ -232,6 +232,61 @@ func case_statue() -> void:
 		and samples.size() >= 8 and worst_bearing < 0.45 and grows and last > 1.8 * float(samples[0][1]) \
 		and bool(sp["in"]) and float(sp["top_y"]) < 0.25 and float(sp["top_y"]) > -0.02 and float(sp["foot_y"]) > 0.5 and float(sp["h"]) > 2.2 * float(sp["dog_h"]) and float(sp["top_y"]) < float(sp["dog_head_y"])
 	ok("statue", good, res)
+
+## The boat is wanted (5 Dec, second shift): from the quay's start spot at second one the whole boat is in
+## the player's frame: the bow, the stern, the hull's portholes over the quay's edge (not hidden by it), the
+## funnel and the skipper; the boat greets her (the horn by its name, a ring of steam, the skipper waves);
+## her bark gets the same answer.
+func _clear_of_quay(c: Vector3, q: Vector3) -> bool:
+	# where the sight line crosses the quay's coping and edge it must pass over them
+	for x: float in [CityStreet.X1 - 0.6, CityStreet.X1]:
+		if (c.x - x) * (q.x - x) < 0.0:
+			var k := (x - c.x) / (q.x - c.x)
+			if c.y + (q.y - c.y) * k < CityStreet.PAV + 0.12:
+				return false
+	return true
+
+func case_boat() -> void:
+	var f: CityFerry = s.ferry
+	var waved := false
+	var puffed := false
+	for i in 120:
+		await get_tree().physics_frame
+		if f.skipper and f.skipper.act_name == "wave":
+			waved = true
+		if f.puff.visible:
+			puffed = true
+	var c := get_viewport().get_camera_3d()
+	var X := f.global_transform
+	var hw := CityFerry.BEAM * 0.5
+	var pts := {
+		"bow": X * Vector3(0, CityFerry.P + 1.0, -CityFerry.L * 0.5),
+		"stern": X * Vector3(0, CityFerry.P + 1.0, CityFerry.L * 0.5),
+		"hull_fore": X * Vector3(hw, -0.55, -2.0),
+		"hull_mid": X * Vector3(hw, -0.55, 0.0),
+		"hull_aft": X * Vector3(hw, -0.55, 4.0),
+		"funnel": X * Vector3(0, CityFerry.P + 3.9, 3.55),
+		"skipper": f.skipper.global_position + Vector3(0, 1.0, 0),
+	}
+	var res := {}
+	var all_ok := true
+	for k in pts:
+		var q: Vector3 = pts[k]
+		var sp := _on_screen(c, q)
+		var inside := c.is_position_in_frustum(q) and sp.x > 0.03 and sp.x < 0.97 and sp.y > 0.03 and sp.y < 0.97
+		var clear := _clear_of_quay(c.global_position, q)
+		res[k] = [snappedf(sp.x, 0.01), snappedf(sp.y, 0.01), inside, clear]
+		if not (inside and clear):
+			all_ok = false
+	var horns0: int = int(s.sfx.played.get("ferry_horn", 0))
+	res["greeted"] = {"greets": f.greets, "waved": waved, "puffed": puffed, "ferry_horn": horns0}
+	# her bark: the horn answers (after its cooldown)
+	await wait(180)
+	dog().bark()
+	await wait(60)
+	res["bark_answered"] = int(s.sfx.played.get("ferry_horn", 0)) > horns0
+	var good: bool = all_ok and f.greets >= 1 and waved and puffed and horns0 >= 1 and bool(res.bark_answered)
+	ok("boat", good, res)
 
 ## The street's people (5 Dec, second shift): at second one the player's camera sees five people
 ## or more; the two crowds walk and stop at windows; a person she comes near turns the head to her
