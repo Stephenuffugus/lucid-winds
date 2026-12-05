@@ -2013,7 +2013,18 @@ func case_hello_button() -> Dictionary:
 	var off: float = g.dog.forward().angle_to(Vector3(to.x, 0, to.z).normalized())
 	var pose := float(chn().get("hello", 0.0))
 	var by_dog: bool = gs.told_by == g.dog
-	await frames(30)
+	await frames(60)
+	# the player is not holding the camera: the lens has swung round to her side
+	var side_yaw: float = absf(wrapf(g.cam.cam_yaw - g.dog.heading, -PI, PI))
+	# and both on screen: her box and the neighbour's head inside the picture
+	var vp := Vector2(844, 390)
+	var dbox: Dictionary = g.dog.screen_box({"w": vp.x, "h": vp.y})
+	var hp: Vector2 = Dog.project(g.cam, vp, gs.global_position + Vector3(0, 1.6, 0))
+	var two_shot: bool = Rect2(Vector2(20, 10), vp - Vector2(40, 20)).has_point(hp) and float(dbox["h"]) > 0.2
+	var cam_at: Dictionary = g.cam.snapshot()
+	cam_at["dog_to_lens"] = snappedf(g.cam.global_position.distance_to(g.dog.global_position), 0.01)
+	cam_at["gs"] = Item._v(gs.global_position)
+	cam_at["dogp"] = Item._v(g.dog.global_position)
 	# E with the sausages in her mouth: away from the neighbour, E drops them (Grab)
 	g.ui.touch_mode = false
 	gs.global_position = Vector3(0, Y, 6.0)
@@ -2054,10 +2065,10 @@ func case_hello_button() -> Dictionary:
 	fl.queue_free()
 	await frames(2)
 	var ok: bool = no_one and shown and kind_seen == "play" and near_name == "Neighbour" and told1 == 1 and told_again == 1 and heard.size() >= 1 and heard[0] == "Neighbour" \
-		and off < deg_to_rad(15.0) and pose > 0.5 and by_dog and e_dropped and kind_carry == "give" and e_gave and heard.size() == 2 and share1 and share2 and place_ok
+		and off < deg_to_rad(15.0) and pose > 0.5 and by_dog and side_yaw > 0.6 and two_shot and e_dropped and kind_carry == "give" and e_gave and heard.size() == 2 and share1 and share2 and place_ok
 	return {"pass": ok, "no_one": no_one, "paw_at": spots, "kind": kind_seen, "near": near_name, "told_by_touch": told1, "second_tap_at_once": told_again,
-		"said_hello": heard, "facing_off_deg": snappedf(rad_to_deg(off), 0.1), "hello_pose": snappedf(pose, 0.01), "told_by_dog": by_dog,
-		"E_far_drops": e_dropped, "kind_carrying": kind_carry, "E_near_gives": e_gave, "giving": sd["giving"], "told": told_n, "shared_place": [share1, share2], "place_ok": place_ok}
+		"said_hello": heard, "facing_off_deg": snappedf(rad_to_deg(off), 0.1), "hello_pose": snappedf(pose, 0.01), "told_by_dog": by_dog, "camera_round_to_her_side": snappedf(side_yaw, 0.01),
+		"two_shot": {"head_px": [roundi(hp.x), roundi(hp.y)], "dog_h": dbox["h"], "dog_box": dbox["box"], "ok": two_shot, "cam": cam_at}, "E_far_drops": e_dropped, "kind_carrying": kind_carry, "E_near_gives": e_gave, "giving": sd["giving"], "told": told_n, "shared_place": [share1, share2], "place_ok": place_ok}
 
 func _key_e() -> void:
 	var k := InputEventKey.new()
