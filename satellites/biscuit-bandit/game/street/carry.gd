@@ -166,8 +166,19 @@ func _shape(g: StreetGeo, k: String, r: float, bs: Vector3) -> void:
 			g.box(Vector3(0.12, 0.07, 0.03), Vector3(0.03, -0.26, 0), Color(0.3, 0.45, 0.85), false)
 			g.box(Vector3(0.075, 0.05, 0.035), Vector3(0, -0.02, 0), Color(0.95, 0.95, 0.95), false)
 		"sheet":
-			g.box(Vector3(1.0, 0.8, 0.015), Vector3(0, -0.4, 0), Color(0.96, 0.95, 0.9), false)
-			g.box(Vector3(1.0, 0.06, 0.017), Vector3(0, -0.72, 0), Color(0.55, 0.75, 0.95), false)
+			# cloth, not a board (5 Dec: seen edge-on over a wall it was a white bar): five panels in folds, the
+			# hem blown out a little by the wind, a sag in the middle, off-white with two blue stripes
+			var wind := Basis(Vector3.RIGHT, 0.16)
+			for i in 5:
+				var xa := -0.5 + i * 0.2
+				var za := 0.0 if i % 2 == 0 else 0.09
+				var zb := 0.09 if i % 2 == 0 else 0.0
+				var hh := 0.8 + 0.05 * (1.0 - absf(i - 2.0) / 2.0)
+				var yaw := atan2(-(zb - za), 0.2)
+				var lean := wind * Basis(Vector3.UP, yaw)
+				g.box(Vector3(0.205, hh, 0.012), wind * Vector3(xa + 0.1, -hh * 0.5, (za + zb) * 0.5), Color(0.93, 0.92, 0.87).darkened(0.05 * (i % 2)), false, lean)
+				g.box(Vector3(0.207, 0.05, 0.014), wind * Vector3(xa + 0.1, -hh + 0.09, (za + zb) * 0.5), Color(0.55, 0.75, 0.95), false, lean)
+				g.box(Vector3(0.207, 0.025, 0.014), wind * Vector3(xa + 0.1, -hh + 0.17, (za + zb) * 0.5), Color(0.55, 0.75, 0.95), false, lean)
 
 func pos() -> Vector3:
 	if rb:

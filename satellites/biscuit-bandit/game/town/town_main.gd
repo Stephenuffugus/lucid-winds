@@ -183,6 +183,8 @@ const HOME_VIEWS := {
 	"gap_out": [42.0, -14.1, 1, 0], "over_wall": [25.5, -13.6, 0, 1, -0.45], "along_viaduct": [51.2, -9.5, 0, 1], "bench_back": [-19.5, -1.2, 1, 0.1],
 	"street_mid": [20.0, 7.7, 1, 0], "small": [27.0, 11.0, 0, 1],
 	"leaves": [-18.4, -5.6, -1, -0.45], "grass": [-22.7, -2.6, -0.15, 1],
+	# (5 Dec) the finished fronts from her eye at the step, the first small front from the pavement
+	"child_step": [10.5, 16.6, 0.3, 1, 0.02], "postman_step": [15.3, -2.4, 0.25, -1, 0.02], "small0": [21.0, 11.6, 0, 1], "small_step": [19.8, 16.7, 0.3, 1, 0.02],
 }
 ## HOME is laid by hand under the north section's root (drawn with it, hidden with it in a funnel);
 ## its reactions and its people are always there (it is small); play starts at the old lady's gate.

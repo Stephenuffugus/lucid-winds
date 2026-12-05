@@ -346,7 +346,7 @@ func _ground() -> void:
 	for p in [POSTMAN, QUIET]:
 		g.ground(p.x, p.y, -12.0, HOUSE_Z.x, 0.0, C_STONE.darkened(0.25))
 		g.ground(p.x, p.y, HOUSE_Z.y, PAVE_N.x, 0.0, C_GRASS_D)
-	g.ground(YARD.x, YARD.y, -12.0, PAVE_N.x, 0.0, C_EARTH.lightened(0.1))
+	g.ground(YARD.x, YARD.y, -12.0, PAVE_N.x, 0.0, Color(0.52, 0.51, 0.48))      # old concrete (it was beige earth: a sandpit)
 	# the south fronts (front gardens and forecourts to the house fronts)
 	g.ground(GARDENER.x, GARDENER.y, PAVE_S.y, FRONT_S, 0.0, C_GRASS)
 	g.ground(CHILD.x, CHILD.y, PAVE_S.y, FRONT_S, 0.0, C_GRASS_D)
@@ -872,6 +872,122 @@ func _lane() -> void:
 	GQ(V0 - 0.8, (LANE.x + LANE.y) * 0.5, 1.6, 2.0, 0.009, C_EARTH.darkened(0.1), gr)
 	for k in 7:
 		GQ(V0 - 6.5 + k * 0.85, (LANE.x + LANE.y) * 0.5 + (0.15 if k % 2 == 0 else -0.15), 0.16, 0.2, 0.012, C_EARTH.darkened(0.45), gr + "_fine")
+	_lane_used()
+
+## THE BACK LANE IS A LANE (5 Dec: "a brown corridor"): the gutter down the middle is a channel of dark setts with
+## two grates, the back gates differ (a ledged plank gate, a tall one with a round top, an iron one with bars, one
+## left ajar, a number painted on each), a bike leans on a wall, ivy pours over the north wall and red valerian
+## grows out of it, weeds line both walls' feet, a water butt and a broken chair wait by a gate. All of it the
+## lane's small things ("lane_fine": not drawn from outside the lane, the walls are the screens) but the ivy.
+func _lane_used() -> void:
+	var lf := "lane_fine"
+	var mid := (LANE.x + LANE.y) * 0.5
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2412
+	# the gutter: a channel of darker setts down the middle, two grates
+	qd((STREET_W + V0 - 7.0) * 0.5, mid, V0 - 7.0 - STREET_W, 0.36, 0.007, C_COBBLE.darkened(0.3), lf)
+	for gx in [2.0, 30.0]:
+		qd(gx, mid, 0.5, 0.36, 0.009, C_IRON, lf)
+		for k in 4:
+			qd(gx - 0.18 + k * 0.12, mid, 0.04, 0.3, 0.011, Color(0.35, 0.35, 0.37), lf)
+	# the gates differ: each gate in the north wall gets its own look
+	for i in 5:
+		var gx: float = [-4.0, 8.0, 21.0, 34.0, 45.0][i]
+		var zg := LANE.x + 0.08
+		match i:
+			0:   # ledged and braced planks, a diagonal brace, a number
+				for k in 2:
+					B(Vector3(0.96, 0.1, 0.05), Vector3(gx, 0.35 + k * 1.05, zg + 0.03), C_WOOD.darkened(0.2), false, lf)
+				B(Vector3(0.08, 1.2, 0.05), Vector3(gx, 0.9, zg + 0.035), C_WOOD.darkened(0.2), false, lf, Basis(Vector3.BACK, 0.72))
+			1:   # tall with a round top
+				g.sphere(0.5, Vector3(gx, 1.78, LANE.x + 0.04), Color(0.3, 0.45, 0.4), Vector3(1.0, 0.45, 0.06), 8, 3, "lane")
+			2:   # an iron gate with bars, the yard's green showing through
+				B(Vector3(0.9, 1.6, 0.04), Vector3(gx, 0.85, LANE.x + 0.02), Color(0.3, 0.42, 0.25), false, lf)
+				for k in 7:
+					B(Vector3(0.04, 1.75, 0.04), Vector3(gx - 0.42 + k * 0.14, 0.9, zg + 0.04), C_IRON, false, lf)
+			3:   # left ajar: a dark slot of the yard beyond, the gate swung in
+				B(Vector3(0.3, 1.7, 0.04), Vector3(gx + 0.38, 0.88, zg + 0.035), Color(0.08, 0.08, 0.07), false, lf)
+			4:   # painted bright, a cat flap at the foot
+				B(Vector3(0.96, 1.75, 0.05), Vector3(gx, 0.9, zg + 0.02), Color(0.85, 0.65, 0.2), false, lf)
+				B(Vector3(0.22, 0.2, 0.02), Vector3(gx - 0.2, 0.2, zg + 0.055), Color(0.25, 0.25, 0.27), false, lf)
+		qv(gx, 1.45, 0.14, 0.12, zg + 0.07, [C_FRAME, C_FRAME, C_BRASS, C_FRAME, C_IRON][i], lf, 1.0)
+	# a bike leaning on the wall by the second gate (wheels, frame, a basket)
+	var bk := Vector3(10.0, 0.0, LANE.x + 0.35)
+	for wx in [-0.52, 0.52]:
+		g.cyl(0.32, 0.035, bk + Vector3(wx, 0.33, 0.0), C_IRON, -1.0, 12, lf, Basis(Vector3.BACK, PI * 0.5) * Basis(Vector3.UP, PI * 0.5))
+	B(Vector3(1.0, 0.04, 0.04), bk + Vector3(0, 0.55, 0), Color(0.2, 0.5, 0.75), false, lf, Basis(Vector3.BACK, 0.08))
+	B(Vector3(0.04, 0.5, 0.04), bk + Vector3(-0.2, 0.55, 0), Color(0.2, 0.5, 0.75), false, lf, Basis(Vector3.BACK, -0.35))
+	B(Vector3(0.04, 0.45, 0.04), bk + Vector3(0.38, 0.6, 0), Color(0.2, 0.5, 0.75), false, lf, Basis(Vector3.BACK, 0.3))
+	B(Vector3(0.3, 0.2, 0.26), bk + Vector3(0.62, 0.88, 0), Color(0.72, 0.55, 0.3), false, lf)
+	B(Vector3(0.2, 0.05, 0.1), bk + Vector3(-0.3, 0.83, 0), Color(0.15, 0.15, 0.16), false, lf)
+	# ivy pouring over the north wall (seen from the street over the houses' roofs? no: from the lane and the green)
+	for c in [-13.0, 6.0, 24.0, 37.0]:
+		for k in 9:
+			var a := k * 0.7
+			g.sphere(0.28, Vector3(c + sin(a) * 0.9 + (k - 4) * 0.12, 2.1 - k * 0.17 + absf(sin(a)) * 0.2, LANE.x + 0.1), C_LEAF.darkened(0.08 * (k % 3)), Vector3(1.2, 0.9, 0.35), 6, 3, lf)
+	# red valerian out of the wall's joints, weeds along both walls' feet
+	for k in 5:
+		var vx := -8.0 + k * 11.0
+		g.sphere(0.16, Vector3(vx, 1.3 + (k % 2) * 0.3, LANE.x + 0.12), C_LEAF.lightened(0.1), Vector3(1.4, 0.8, 0.5), 5, 3, lf)
+		for m in 3:
+			g.sphere(0.06, Vector3(vx - 0.12 + m * 0.12, 1.42 + (k % 2) * 0.3 + (m % 2) * 0.05, LANE.x + 0.16), Color(0.85, 0.3, 0.35), Vector3.ONE, 5, 3, lf)
+	var x := STREET_W + 0.6
+	while x < V0 - 1.0:
+		for side in [LANE.x + 0.12, LANE.y - 0.12]:
+			if rng.randf() < 0.45:
+				qd(x + rng.randf_range(-0.3, 0.3), side, rng.randf_range(0.3, 0.8), 0.16, 0.008, Color(0.32, 0.45, 0.22).lerp(Color(0.45, 0.52, 0.25), rng.randf()), lf, rng.randf_range(-0.1, 0.1))
+				if rng.randf() < 0.35:
+					g.sphere(0.09, Vector3(x, 0.06, side), C_LEAF.lightened(0.05), Vector3(1.2, 1.4, 1.0), 5, 2, lf)
+		x += 0.9
+	# a water butt and a broken chair by the third gate
+	g.cyl(0.3, 0.85, Vector3(22.0, 0.425, LANE.x + 0.45), Color(0.25, 0.35, 0.3), 0.32, 10, lf)
+	B(Vector3(0.42, 0.04, 0.4), Vector3(19.6, 0.42, LANE.x + 0.5), C_WOOD, false, lf, Basis(Vector3.BACK, 0.12))
+	for k in 3:
+		B(Vector3(0.04, 0.42, 0.04), Vector3(19.42 + (k % 2) * 0.36, 0.21, LANE.x + 0.32 + (k / 2) * 0.36), C_WOOD_D, false, lf)
+	B(Vector3(0.42, 0.45, 0.04), Vector3(19.6, 0.68, LANE.x + 0.3), C_WOOD, false, lf, Basis(Vector3.RIGHT, -0.25))
+
+## THE LOCK-UP YARD IS A YARD (5 Dec: "a beige sandpit"): old concrete in slabs with dark joints, cracks with weeds
+## in them, oil stains where cars once stood, a tyre lying flat, puddle marks, moss at the walls' feet, and the
+## loose board of the gap seen from the yard (the gap's own cue: TownGapCue). Flat things batched, no shadow.
+func _yard_used() -> void:
+	var yf := "lockup_fine"
+	var yn := "lockup_fine"      # flat marks: not drawn past 22 m like the yard's small things
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3203
+	# slab joints every 3 m both ways
+	var x := YARD.x + 3.0
+	while x < V0:
+		qd(x, (-12.0 + PAVE_N.x) * 0.5, 0.05, PAVE_N.x + 12.0, 0.004, Color(0.36, 0.35, 0.33), yn)
+		x += 3.0
+	for z in [-6.0, -3.0, 0.0]:
+		qd((YARD.x + V0) * 0.5, z, V0 - YARD.x, 0.05, 0.004, Color(0.36, 0.35, 0.33), yn)
+	# slabs a shade apart
+	for k in 10:
+		qd(YARD.x + 1.5 + (k % 6) * 3.0 + 0.0, -4.5 + (k / 6) * 3.0, 2.9, 2.9, 0.003, Color(0.52, 0.51, 0.48).darkened(rng.randf_range(-0.06, 0.08)), yn)
+	# oil stains where cars stood in front of the lock-ups (dark, irregular, two or three)
+	for c in [Vector2(37.6, -5.4), Vector2(41.9, -5.0), Vector2(46.0, -5.6), Vector2(44.5, -2.2)]:
+		blob(c.x, c.y, rng.randf_range(0.45, 0.7), 0.006, Color(0.2, 0.2, 0.21), yn, int(c.x * 7.0), 9, 0.7)
+		blob(c.x + 0.2, c.y + 0.1, 0.22, 0.008, Color(0.14, 0.14, 0.16), yn, int(c.x * 7.0) + 1, 7)
+	# cracks (zig-zags) with weeds in them; moss along the walls' feet
+	for k in 6:
+		var p := Vector2(rng.randf_range(YARD.x + 1.5, V0 - 2.0), rng.randf_range(-6.0, 1.5))
+		var pts := [p]
+		for m in 5:
+			p += Vector2(rng.randf_range(0.3, 0.6), rng.randf_range(-0.35, 0.35))
+			pts.append(p)
+		stroke(pts, 0.007, 0.04, Color(0.25, 0.25, 0.24), yn)
+		for m in [1, 3]:
+			var q: Vector2 = pts[m]
+			g.sphere(0.1, Vector3(q.x, 0.05, q.y), C_LEAF.lightened(0.08), Vector3(1.3, 1.1, 1.0), 5, 2, yf)
+			g.sphere(0.07, Vector3(q.x + 0.12, 0.05, q.y + 0.05), C_LEAF, Vector3(1.0, 1.4, 1.0), 5, 2, yf)
+	for k in 14:
+		qd(YARD.x + 0.25, -11.0 + k * 1.0, 0.25, rng.randf_range(0.5, 0.95), 0.006, Color(0.33, 0.44, 0.22), yn)
+	for k in 10:
+		qd(YARD.x + 0.4 + k * 1.6, PAVE_N.x - 0.22, rng.randf_range(0.6, 1.2), 0.2, 0.006, Color(0.35, 0.46, 0.23), yn)
+	# a tyre lying flat near the drum, a dried puddle's ring
+	g.cyl(0.38, 0.2, Vector3(48.6, 0.1, 0.4), C_IRON, -1.0, 12, "lockup")
+	g.cyl(0.2, 0.21, Vector3(48.6, 0.1, 0.4), Color(0.42, 0.42, 0.4), -1.0, 10, yf)
+	blob(39.0, -1.0, 1.0, 0.005, Color(0.45, 0.44, 0.42), yn, 777, 10, 0.6)
 
 # ---------------------------------------------------------------- the north houses: the postman's, the quiet house
 func _north_houses() -> void:
@@ -964,6 +1080,7 @@ func _yard() -> void:
 	for wx in [-0.3, 0.3]:
 		g.cyl(0.2, 0.04, Vector3(36.2 + wx, 0.2, -4.4), C_IRON, -1.0, 10, gr, Basis(Vector3.BACK, PI * 0.5) * Basis(Vector3.UP, PI * 0.5))
 	g.collide(Vector3(0.9, 0.8, 0.6), Transform3D(Basis(), Vector3(36.2, 0.4, -4.5)))
+	_yard_used()
 
 # ---------------------------------------------------------------- I. the south fronts
 func _south_fronts() -> void:
@@ -1366,7 +1483,7 @@ const GROUND := [
 	["gravel", Rect2(-19.2, -15.0, 1.4, 22.0)],                                  # the gravel path across the green
 	["cobble", Rect2(STREET_W, LANE.x, V0 - STREET_W, LANE.y - LANE.x)],         # the back lane
 	["cobble", Rect2(V0 - 5.0, ROAD.x, 5.0, ROAD.y - ROAD.x)],                   # the setts up to the arch
-	["gravel", Rect2(YARD.x, -12.0, YARD.y - YARD.x, 14.6)],                     # the lock-up yard (grit and cinders)
+	["pavement", Rect2(YARD.x, -12.0, YARD.y - YARD.x, 14.6)],                   # the lock-up yard (old concrete)
 	["grass", Rect2(WEST, LANE.x, STREET_W - WEST, BACK_S - LANE.x)],            # the green
 	["grass", Rect2(STREET_W, LANE.y, -8.4 - STREET_W, PAVE_N.x - LANE.y)],
 	["grass", Rect2(-8.4, -12.0, 21.2, 14.6)],                                   # her gardens, the dog's yard

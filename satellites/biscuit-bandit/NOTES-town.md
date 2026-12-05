@@ -24,7 +24,15 @@
   call** (it joins its spot's meshes; most of it is the spot's no-shadow detail, drawn to 22 m): Home tris
   21,812 -> 23,540 for three. So every front of Home (eleven) is about 4,600 more triangles in the whole section,
   and a view sees two to four fronts close: about 1,200 to 2,300 a view.
-- NEXT: 4 the four eyesores, then the sheet `sheets/home-fronts.png` (and the budget on the world page).
+- DONE 4 (three of four, 07:55): the child's front no longer glares (brick ground floor, a muted rose render,
+  a brick low wall: item 3); the lock-up yard is old concrete in slabs with oil stains, cracks with weeds, moss
+  at the walls, a tyre lying flat (`_yard_used`); the back lane has a gutter channel with two grates, five
+  different back gates with numbers, a bike, ivy pouring over the wall, red valerian, weeds at both feet, a water
+  butt and a broken chair (`_lane_used`, all "lane_fine": hidden from outside the lane); the sheet on the line
+  is five panels in folds, blown out at the hem (carry.gd "sheet"). NOT YET: the dark strip along the viaduct:
+  it is no mesh (a probe found only HOME's ground there), so a shadow; to be looked at in the browser.
+  Home tris 23,540 -> 28,652 (the lane's ivy and valerian, the yard's weeds), lock-up meshes 5 -> 9.
+- NEXT: look at the viaduct strip; the sheet `sheets/home-fronts.png` (HOME's page) and the budget on the world page.
 
 **RESUME (brief 78, 5 Dec from 01:34 UTC; keep this block true):**
 - Brief 73's five steps were DONE last night (below). This shift: merged `biscuit-world-dec04` 90fd57aa0 (step 8:
