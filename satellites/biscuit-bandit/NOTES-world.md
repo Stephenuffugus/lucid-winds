@@ -35,6 +35,14 @@
 - FOUND: 422 and 844 are NOT the same count (step 10 said they were): the evening Tut tut at 844 is ~15,000 triangles
   over the night one at 422. Likely the painted dog's imported model (Godot makes LODs on import and picks them by
   pixels on screen), so a 422 row reads LOW against a phone. Night re-measured at 844 (b10/chain5.log, n7, n1, n3, n8).
+- SUITES on 289743756 (m/final-289743756/summary.txt + b10/cases-summary.txt, each its own user://): world-loop 6/6,
+  dog 71/72 (camera_walls, as the DOG lane's own), cast 80/80, sound 6/6, world-facing 39/39, world-look 31 + 5 picture
+  rows not measured (as step 10), story 67/71 (ev_title_unseen/caught as step 10, asked of STORY then; turn2 and
+  turn3_big NEW: the DOG head's, see the asks), snout 9/11 in the full run (camera_states as step 10; tap_to_stay 1/1
+  alone on the merge and on the dog head: load), kinds 6/8 "runner did not finish" under load (re-run alone with a long
+  limit: b10/c-kinds-merge/out.log). Town-home, town, street: still running at 21:08.
+- MORE ROWS (844): the steal (evening) 101 / 49,412; the basket 73 / 35,596; the dream 14 / 6,388; woken at night
+  102 / 47,120; worst (her kitchen corner) 34 / 28,417; night Tut tut just after its end 112 / 58,923.
 - world-beats.mjs: b09b/b09c step the Tut tut by the GAME's clock (2.0 s and 0.6 s left); b18 the old lady's front
   gate with the dog in the gap off the pavement (placed, not caught mid-slide).
 
@@ -45,6 +53,11 @@
   own yard 2 m west of her kitchen door, walking home to the basket (after_nap "home"). The merge adds TOWN a4ec08f3d and
   CAST ab3b5e298 to the dog's head; neither adds a solid thing there (the only new collider is the squirrel's stump),
   so my guess is somebody standing in her way on the new rounds (a stop, a step aside, the following cat). Not traced.
+- **DOG:** the STORY suite's `turn2` and `turn3_big` (the corner game's second and third visits: in by the cat flap,
+  onto the box under her window, nose to the plate) pass on the STORY head f95b9de8c alone (2/2) and FAIL on the DOG
+  head dcf13b025 alone (0/2) and on the merge (0/2): `blocked true, thru true, inside true, up 0.39, got false` (she
+  gets in and up, never to the plate). Likely the slide/hop of NO STICK AT GATES on the box or the sill. The corner game
+  is a drawer place, not on the title-to-basket evening; I kept the dog (its gate mend is this step's first fault).
 - **STORY:** ev_tut_lens should start the lens on the room side too (the DOG lane asked it; 10 of 10 runs here are the
   same run, side 1).
 - **TOWN (report 135):** the lamps' pools onto the road and the windows' spill reaching it: not a one-line change, not
