@@ -45,15 +45,16 @@ names = ['0 a stranger', '1 knows her', '2 a friend', '3 a best friend']
 strip_imgs = []
 for lv in range(4):
     cx = -2.3 + 1.55 * lv
-    x0, y0 = proj(cx - 0.72, 1.95, -3.2)
-    x1, y1 = proj(cx + 0.72, 0.0, -3.2)
+    x0, y0 = proj(cx - 0.66, 1.95, -3.2)
+    x1, y1 = proj(cx + 0.66, 0.0, -3.2)
     box = (int(x0), int(y0) - 4, int(x1), int(y1) + 6)
     tiles = []
+    k = (W - 12) / 2 / 3 / (box[2] - box[0]) * 0.97
     for m in moments:
         if m is None:
             continue
         c = m.crop(box)
-        c = c.resize((c.width * 2, c.height * 2), Image.LANCZOS)
+        c = c.resize((int(c.width * k), int(c.height * k)), Image.LANCZOS)
         tiles.append(c)
     if not tiles:
         continue
@@ -69,7 +70,7 @@ if strip_imgs:
     blk = Image.new('RGB', (sw * 2 + 12, sh * 2 + 8), BG)
     for i, st in enumerate(strip_imgs):
         blk.paste(st, ((i % 2) * (sw + 12), (i // 2) * (sh + 8)))
-    add_row(blk, 'THE FOUR LEVELS as what they DO when she comes within 5 m (chase camera, crops x2; the eight people are one shot ' + cost('lv_b') + ')')
+    add_row(blk, 'THE FOUR LEVELS as what they DO when she comes within 5 m (crops of the chase camera, postman and old lady; the eight people are one shot ' + cost('lv_b') + ')')
 
 # 2. faces at four metres: full frames (sun, under a porch) and the four faces x3
 for nm, lab in [('faces_sun', 'in the sun'), ('faces_shade', 'under a porch (the face\'s own light)')]:
@@ -79,8 +80,8 @@ for nm, lab in [('faces_sun', 'in the sun'), ('faces_shade', 'under a porch (the
     crops = []
     for i in range(4):
         x = -1.2 + 0.8 * i
-        hx, hy = proj(x, 1.55, -2.0)
-        c = im.crop((int(hx) - 22, int(hy) - 22, int(hx) + 22, int(hy) + 22)).resize((132, 132), Image.LANCZOS)
+        hx, hy = proj(x, 1.5, -2.0)
+        c = im.crop((int(hx) - 20, int(hy) - 18, int(hx) + 20, int(hy) + 22)).resize((132, 132), Image.LANCZOS)
         crops.append(c)
     full = im.resize((600, int(600 * im.height / im.width)), Image.LANCZOS)
     blk = Image.new('RGB', (W, max(full.height, 132) + 4), BG)
@@ -91,13 +92,15 @@ for nm, lab in [('faces_sun', 'in the sun'), ('faces_shade', 'under a porch (the
     add_row(blk, f'FOUR FACES AT 4 m, {lab}: the frame, then each face x3 (happy, cross, surprised, fond) ' + cost(nm))
 
 # 3. the old lady's five poses on her bench + the sleeping cat
-def grid(names, labels, cols, label):
+def grid(names, labels, cols, label, zoom=None):
     ims = [shot(n) for n in names]
+    if zoom:
+        ims = [i.crop(zoom) if i is not None else None for i in ims]
     ims = [(i, l, n) for i, l, n in zip(ims, labels, names) if i is not None]
     if not ims:
         return
     tw = (W - (cols - 1) * 8) // cols
-    th = int(tw * 390 / 844)
+    th = int(tw * (ims[0][0].height / ims[0][0].width))
     nrows = (len(ims) + cols - 1) // cols
     blk = Image.new('RGB', (W, nrows * (th + 20)), BG)
     d = ImageDraw.Draw(blk)
@@ -109,7 +112,7 @@ def grid(names, labels, cols, label):
 
 grid(['bench_knit', 'bench_look', 'bench_pat', 'bench_hand', 'bench_up', 'cat_sleep'],
      ['knitting, hands low', 'looks up, fond', 'a pat from the seat', 'a hand held out', 'a biscuit held up', 'the cat curled asleep'], 3,
-     'THE OLD LADY ON HER BENCH, five poses (the player\'s chase camera), and THE CAT ASLEEP')
+     'THE OLD LADY ON HER BENCH, five poses, and THE CAT ASLEEP (the middle of the player\'s chase camera, x2)', zoom=(211, 60, 633, 255))
 grid(['give_her', 'take_a', 'take_b', 'worst3'],
      ['she offers: the biscuit at the mouth', 'the dog gives: a palm under it', '... the loaf in his hand', 'WORST on purpose: low, behind the bench'], 2,
      'A HAND-OVER EACH WAY (the two-shot from her side, as the DOG lane\'s hello swings it) and the worst angle')
