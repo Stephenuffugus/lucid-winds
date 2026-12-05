@@ -697,7 +697,7 @@ func near_things() -> Array:
 		out.append([h.to_global(extra[0]), extra[1]])
 	return out
 
-const NEAR_CEILING := 124
+const NEAR_CEILING := 86          # (step 10, "Home fits": 124 -> 86, the three empty spots filled)
 func case_home_near() -> void:
 	var h: HomeWorld = s.home
 	var pts: Array = h.grid_points(5.0)
