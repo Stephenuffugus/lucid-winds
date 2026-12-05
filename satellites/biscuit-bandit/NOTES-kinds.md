@@ -1,6 +1,28 @@
 # NOTES-kinds.md: Biscuit Bandit, the KINDS lane (brief 110, 5 Dec 2026; brief 126 from 10:19 UTC)
 
-## RESUME, brief 126 (faces and the first screen), keep this block true
+## RESUME, brief 133 (eyes, faces, the hall, the bulldog, the green, the hand-off), keep this block true
+- 13:35 merged the DOG head `biscuit-dec04` 8f950b3da (00b11a35d): 17/17 on the merge (429 s).
+- (1) EYES DONE: every kind's eye is ONE dark bead (`kind_body.gd` `eye_place`, `_build_eyes`): pole along the eye's
+  forward so the pupil is a round patch of its rings, a dark rim, ONE catch-light standing just proud of it, at most
+  1/7 of the face's width (pug, tiny one: up to 0.185), its middle 0.4 of its radius under the skin (a bead, not a
+  sunk disc). The husky keeps blue round a dark pupil. The ginger (today's dog, `exact`) keeps every triangle but
+  its eyes (`_drop_bones`, then the same bead): rule `ginger_exact` now compares everything but the eyes.
+  WHAT PAINTED THE STRIPES: (a) my quick look (`kinds-look.py`) drew each triangle in ONE flat colour in painter's
+  order: a marking's soft edge across the head's ten latitude rings became flat horizontal bands, and a fold lying
+  1.5 mm under the skin lost the depth sort; (b) in the game too, the old eyes were three surfaces within 1.5 mm
+  (white ball, iris, pupil: the speckle); the head patch (spaniel, terrier) and the pug's mask were cut by a straight
+  horizontal line at the eyes; the bulldog's/pug's folds were straight bars under the skin across brow and eyes.
+  Mended: round head patches with a blaze between, a round mask, folds as short raised ARCHES (`_crease`).
+  New quick look `test/kinds-zr.py` (depth buffer, colours and normals interpolated as the engine does).
+  New rules (`test/kinds-face-rules.py`, run by `kinds-rules.mjs` from a head-only dump): `face_eyes` (pale inside
+  each socket under 1/4, size), `face_one_skin` (no two colours within 1.5 mm depth over 1.5 % of the face, front
+  and 3/4: the OLD faces fail it in 13 of 17). A band rule was tried and is NOT a rule: it cannot tell a stripe
+  from a blaze or mask the data asked for (old and new score alike); printed as INFO.
+  Full run on the step-1 tree: 19/19 (346 s).
+- NEXT: (2) the five faces (whippet, collie, sausage, ginger, spotted) + grids front and 3/4 (work in progress
+  set aside in /tmp/biscuit-scratch-kinds/s2wip if the box stops, it is gone: redo from this block).
+
+## RESUME, brief 126 (faces and the first screen), DONE (kept for history)
 - 10:20 merged the DOG head `biscuit-dec04` 5d7f63179 (d5f8bfe48). On the merge, 13/14: `reach_tiny_fluffy` failed two NEW
   DOG cases, both on LOOK not reach: `quiet_walk` (asks a 4 cm nose drop in the sneak; a 0.42 dog drops 4 cm x size) and
   `hello_button` (the two-shot put the grown-up's head at y=9 px, the margin is 10: the DOG lane's two-shot aims at her

@@ -27,6 +27,26 @@ const only = process.argv[2] ? ['--', '--only=' + process.argv[2]] : [];
 const want = process.argv[2] ? process.argv[2].split(',') : null;
 const ownCases = ['kinds_build', 'ginger_exact', 'ground', 'stride_rates', 'moves_kind', 'temper_data', 'cheap_body', 'town_dog_patch', 'town_dog_hello', 'choice_boot', 'choose_scene', 'choose_no_overlap', 'green_second_one', 'dog_hello_side', 'street_example'];
 if (!want || want.some(c => ownCases.includes(c))) run('res://kinds/test/kinds_rules.tscn', want ? ['--', '--only=' + want.filter(c => ownCases.includes(c)).join(',')] : []);
+// brief 133: the face rules (face_eyes, face_one_skin) from a head-only dump, drawn by the depth-buffered quick look
+import { writeFileSync } from 'fs';
+const faceCases = ['face_eyes', 'face_one_skin'];
+if (!want || want.some(c => faceCases.includes(c))) {
+  const dir = (process.env.BB_SCRATCH || '/tmp/biscuit-scratch-kinds');
+  const ids = ['bulldog', 'collie', 'corgi', 'ginger', 'great_shaggy', 'hound', 'husky', 'mop', 'poodle', 'pug', 'sausage', 'shepherd', 'spaniel', 'spotted', 'terrier', 'tiny_fluffy', 'whippet'];
+  writeFileSync(dir + '/faces-rule-spec.json', JSON.stringify(ids.map(k => ({ key: k, id: k, frames: 20, head_only: true, ch: { blink: 0.0 } }))));
+  spawnSync(GODOT, ['--headless', '--path', PROJ, 'res://kinds/test/kinds_dump.tscn', '--', '--spec=' + dir + '/faces-rule-spec.json', '--out=' + dir + '/faces-rule.json'], { encoding: 'utf8', timeout: 240000 });
+  const here = new URL('.', import.meta.url).pathname;
+  const r = spawnSync('python3', [here + 'kinds-face-rules.py', dir + '/faces-rule.json'], { encoding: 'utf8', timeout: 400000, maxBuffer: 1 << 26 });
+  const out = (r.stdout || '');
+  const res = out.split('\n').filter(l => l.startsWith('RESULT ')).map(l => JSON.parse(l.slice(7)));
+  for (const x of res) {
+    if (want && !want.includes(x.case)) continue;
+    total++; if (!x.pass) fail++;
+    const { case: name, pass, ...rest } = x;
+    console.log((pass ? 'ok   ' : 'FAIL ') + String(name).padEnd(22) + JSON.stringify(rest).slice(0, process.env.KINDS_FULL ? 1e6 : 700));
+  }
+  if (res.length < 2) { console.log('face rules did not finish: ' + (r.stderr || '').slice(-400)); fail++; total++; }
+}
 // The DOG lane's reach, jump and control cases with the smallest and the largest kind as the player's dog.
 const REACH = 'speeds,one_mouth,loaf_gap_blocked,loaf_gap_turned,empty_gap,platter_gap,sausages_dangle,deliver,sofa_jump,stool_loaf,full_round,kerb_hop,step_hop,paws_up,give,nose,hello_button,quiet_walk';
 // A case that fails only on how the body LOOKS (a lower drawn mouth, a shorter nose push) passes

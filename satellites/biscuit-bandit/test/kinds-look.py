@@ -19,7 +19,9 @@ def load(path):
             continue
         out[k] = {"v": np.array(m["v"], np.float32).reshape(-1, 3), "n": np.array(m["n"], np.float32).reshape(-1, 3),
                   "c": np.array(m["c"], np.float32).reshape(-1, 3), "i": np.array(m["i"], np.int64).reshape(-1, 3),
-                  "tris": m["tris"], "size": m.get("size", 1.0)}
+                  "tris": m["tris"], "size": m.get("size", 1.0),
+                  "t": np.array(json.loads(m["t"]) if isinstance(m.get("t"), str) else m.get("t", [0] * (len(m["v"]) // 3)), np.int8), "face_w": m.get("face_w", 0.0),
+                  "eye_r": m.get("eye_r", 0.0), "face": m.get("face", {})}
     return out
 
 def look_at(eye, tgt):

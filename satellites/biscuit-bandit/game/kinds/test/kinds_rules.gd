@@ -108,7 +108,11 @@ func case_ginger_exact() -> Dictionary:
 	var b: Node3D = DB.new()
 	holder.add_child(b)
 	await get_tree().process_frame
-	var same_mesh: bool = a._V == b._V and a._C == b._C and a._I == b._I and a._BI == b._BI and a._BW == b._BW
+	# brief 133: every triangle but the eyes' is today's dog's, byte for byte (the eyes are the kinds' dark beads)
+	var ta := _tris_but_eyes(a)
+	var tb := _tris_but_eyes(b)
+	var same_mesh: bool = ta == tb
+	var eyes_new: bool = a._C.size() > 0 and a.eye_tag.size() == 2
 	var worst := 0.0
 	var speeds := [0.0, 1.0, 3.0, 6.5, 2.0, 0.0]
 	for f in 360:
@@ -119,7 +123,25 @@ func case_ginger_exact() -> Dictionary:
 			d.animate(1.0 / 60.0, sp, 0.6, f > 300, false, false)
 		for i in a._G.size():
 			worst = maxf(worst, (a._G[i].origin - b._G[i].origin).length())
-	return {"pass": same_mesh and worst < 1e-5 and a.tris == b.tris, "same_mesh": same_mesh, "tris": [a.tris, b.tris], "worst_bone_m": worst}
+	return {"pass": same_mesh and eyes_new and worst < 1e-5 and ta.size() > 1000, "same_mesh_but_eyes": same_mesh, "tris": [a.tris, b.tris], "tris_compared": ta.size(), "worst_bone_m": worst}
+
+## Every triangle not hanging wholly from an eye or a pupil bone, as [corners, colours, bones].
+func _tris_but_eyes(b: Node3D) -> Array:
+	var eyes := {}
+	for nm in ["eye_l", "eye_r", "pupil_l", "pupil_r"]:
+		eyes[int(b.B[nm])] = true
+	var out := []
+	for t in range(0, b._I.size(), 3):
+		var all := true
+		var row := []
+		for k in 3:
+			var v: int = b._I[t + k]
+			if not eyes.has(b._BI[v * 4]):
+				all = false
+			row.append([b._V[v], b._C[v], b._BI[v * 4], b._BW[v * 4]])
+		if not all:
+			out.append(row)
+	return out
 
 ## Every kind's paws meet the ground in every gait (no kind floats or sinks), the
 ## body never goes into the ground, and in a sit and lying down it rests on it.

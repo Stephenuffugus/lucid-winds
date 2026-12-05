@@ -89,4 +89,19 @@ func _skin(b: Node3D, head_only := false) -> Dictionary:
 			if hd.has(b._BI[I[t] * 4]) and hd.has(b._BI[I[t + 1] * 4]) and hd.has(b._BI[I[t + 2] * 4]):
 				keep.append_array([I[t], I[t + 1], I[t + 2]])
 		I = keep
-	return {"v": V, "n": N, "c": C, "i": I, "tris": b.tris, "size": b.get("sz") if b.get("sz") != null else 1.0}
+	# brief 133: which vertices are an eye's bead (1) or its catch-light (2), and the face's width (m)
+	var T := PackedByteArray()
+	T.resize(b._V.size())
+	T.fill(0)
+	var et = b.get("eye_tag")
+	if et != null:
+		for row in et:
+			for k in range(int(row[0]), int(row[1])):
+				T[k] = 1
+			for k in range(int(row[1]), int(row[2])):
+				T[k] = 2
+	var szv: float = b.get("sz") if b.get("sz") != null else 1.0
+	var hr: Vector3 = (b.G.get("HR", Vector3(0.138, 0.125, 0.13)) as Vector3) if b.get("G") != null else Vector3(0.138, 0.125, 0.13)
+	return {"v": V, "n": N, "c": C, "i": I, "t": Array(T), "tris": b.tris, "size": szv, "face_w": 2.0 * hr.x * szv,
+		"eye_r": (b.eye_place(1.0)[2] as float) * szv if b.has_method("eye_place") else 0.0,
+		"face": b.K.get("face", {}) if b.get("K") != null else {}}
