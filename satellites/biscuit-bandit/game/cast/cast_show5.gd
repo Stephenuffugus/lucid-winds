@@ -21,6 +21,7 @@ var meal: CastMeal = null
 var cat: CastCat = null
 var sdog: Node3D = null
 var dog_ch := {"tail_wag": 0.6, "tail_rate": 2.5, "tail_height": 0.4}
+var _lady: CastPerson = null      # the old lady of the "Tut tut" (for the frames that go on)
 var focus: CastRig = null         # while set, only this one is posed every frame (the page is slow); all for the last 12
 
 func _ready() -> void:
@@ -41,6 +42,7 @@ func _ready() -> void:
 func _clear() -> void:
 	super._clear()
 	rounds = null
+	_lady = null
 	focus = null
 	marks = null
 	meal = null
@@ -48,6 +50,22 @@ func _clear() -> void:
 	sdog = null
 	dog_ch = {"tail_wag": 0.6, "tail_rate": 2.5, "tail_height": 0.4}
 	CastRig.rim_all(0.14)
+
+## Keep the street between shots: the dog and the camera go, everyone else is settled again.
+func _reuse() -> void:
+	if sdog != null and is_instance_valid(sdog):
+		sdog.queue_free()
+		stage.remove_child(sdog)
+	sdog = null
+	dog = null
+	focus = null
+	for role in rounds.members:
+		var f = rounds.members[role]
+		if f.has_method("stop_act"):
+			f.stop_act()
+		if f.get("hello_step") != null:
+			f.set("hello_step", "")
+			f.set("_h_down", 0.0)
 
 func _light(part: String) -> void:
 	light.call("show", "home", self)
@@ -142,14 +160,31 @@ func set_shot(name: String) -> Dictionary:
 		home.visible = true
 	if not (name in SHOTS5):
 		return super.set_shot(name)
-	_clear()
+	# the page draws about one frame a second: the "Tut tut" goes ON from the frame before (no
+	# rebuild), and the street shots keep the street they share (everyone settled again)
+	if TUT_K.has(name) and TUT_K.has(shot) and name != "tut_chase" and shot != "tut_chase" and float(TUT_K[name]) > float(TUT_K[shot]) and _lady != null and is_instance_valid(_lady):
+		_step(int((float(TUT_K[name]) - float(TUT_K[shot])) * 240.0))
+		shot = name
+		_cam(Vector3(1.35, 1.05, -2.0), Vector3(-1.15, 0.85, -3.15), 50.0)
+		return {"ok": true, "shot": name, "k": TUT_K[name], "went_on": true,
+			"bubble": str(_lady.bubble.get("text")) if _lady.bubble != null and _lady.bubble.visible else ""}
+	var keep := rounds != null and is_instance_valid(rounds) and name in ["street_ev", "street_nt", "worst", "hello_ev", "plate"] and shot in ["street_ev", "street_nt", "worst", "hello_ev", "plate"]
+	if not keep:
+		_clear()
+	else:
+		_reuse()
 	shot = name
 	var out := {"ok": true, "shot": name}
 	match name:
 		"street_ev", "street_nt", "worst":
 			var part := "night" if name == "street_nt" else "evening"
 			_light(part)
-			_street(part)
+			if not keep:
+				_street(part)
+			else:
+				rounds.settle(part)
+				meal.on_day_part(part, 0.0)
+				cat.position = Vector3(4.65, 1.25, -3.2) if part != "night" else Vector3(1.95, 0.95, -6.3)
 			if name == "worst":
 				# low in the road among the catch game, looking west into the evening sun (backlit faces)
 				_the_dog(Vector3(5.6, -0.12, 7.6), PI * 0.5)
@@ -168,7 +203,10 @@ func set_shot(name: String) -> Dictionary:
 				_chase_yaw(Vector3(12.0, 0, 4.2), 1.29)
 		"hello_ev":
 			_light("evening")
-			_street("evening")
+			if not keep:
+				_street("evening")
+			else:
+				rounds.settle("evening")
 			var ch: CastPerson = rounds.members["child"]
 			_the_dog(ch.position + Vector3(0.9, 0, 0.05), PI * 0.5)
 			rounds.members["child"].call("on_dog_hello", sdog)
@@ -196,6 +234,7 @@ func set_shot(name: String) -> Dictionary:
 			_light("evening")
 			_street("evening")
 			var lady: CastPerson = rounds.members["old_lady"]
+			_lady = lady
 			lady.position = Vector3(-1.15, 0.13, -3.72)
 			lady.rotation.y = PI
 			lady.set_pose("stand")
@@ -217,10 +256,13 @@ func set_shot(name: String) -> Dictionary:
 			out["bubble"] = str(lady.bubble.get("text")) if lady.bubble != null and lady.bubble.visible else ""
 		"plate":
 			_light("evening")
-			_street("evening")
+			if not keep:
+				_street("evening")
+			else:
+				rounds.settle("evening")
+				meal.on_day_part("evening", 0.0)
 			meal.take()
 			var lady2: CastPerson = rounds.members["old_lady"]
-			rounds.members.erase("old_lady")
 			lady2.stop_act()
 			_the_dog(Vector3(2.55, 0.56, -6.3), PI * 0.5)
 			focus = lady2
