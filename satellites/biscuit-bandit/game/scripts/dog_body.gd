@@ -104,6 +104,14 @@ var t := 0.0
 var sit_w := 0.0
 var bark_t := 0.0
 var squash := 0.0
+var crouch_w := 0.0              # brief 127: the jump's crouch, eased in two frames
+var air_w := 0.0                 # how much of the air pose (eased in and out)
+var air_v := 0.0                 # channel air_v: +1 rising fast, -1 falling fast
+const CROUCH_PITCH := -0.36      # the crouch: nose down about the hips (radians)
+const CROUCH_DROP := -0.08       # and the whole of her lower (m)
+const AIR_PITCH := 0.3           # nose up rising, down coming down (radians at full speed)
+const LEAN_K := 0.08             # roll per (rad/s of turn x m/s): twice step 10's 0.04
+const LEAN_MAX := 0.8            # radians
 var guilty_w := 0.0
 var tail_ph := 0.0
 ## The tail LAGS (step 10): a spring on the brush, x pitch, y sideways; pushed by her
@@ -116,7 +124,7 @@ var _tl_seen := false
 const TAIL_LAG_K := 70.0
 const TAIL_LAG_D := 5.0
 const TAIL_LAG_TURN := 8.0
-const TAIL_LAG_ACC := 1.6
+const TAIL_LAG_ACC := 3.2      # brief 127: doubled, the tail overshoots when she stops
 var spin_ph := 0.0
 var scr_ph := 0.0
 var look_y := 0.0                # head yaw toward the look point (smoothed)
@@ -1095,6 +1103,14 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	var skid := _c("skid")
 	var roll := _c("roll")
 	var pant := _c("pant")
+	# brief 127, the jump you can SEE: a deep crouch before the spring (channel
+	# crouch, snapped in within two frames), a stretch off the ground, all four
+	# tucked at the top, the front reaching down to land (channel air_v: +1
+	# rising fast, -1 falling fast), and a real squash on landing (land())
+	var cr_in := clampf(_c("crouch"), 0.0, 1.0)
+	crouch_w = move_toward(crouch_w, cr_in, dt * (40.0 if cr_in > crouch_w else 7.0))
+	air_v = clampf(_c("air_v"), -1.0, 1.0)
+	air_w = move_toward(air_w, 1.0 if airborne else 0.0, dt * (12.0 if airborne else 16.0))
 	# a fast turn (the zoomies, a sharp corner at a run): the body leans into it
 	# and the back end swings out; read from the dog's own turning, no channel
 	var yaw_now := global_transform.basis.get_euler().y
@@ -1106,8 +1122,9 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	turn_rate = lerpf(turn_rate, clampf(yr, -12.0, 12.0), minf(1.0, dt * 8.0))
 	# step 10: she leans into EVERY turn, a little at a walk, more at a trot and a run
 	var fast := clampf((speed - 0.6) / 2.6, 0.0, 1.0)
-	var lean := clampf(turn_rate * speed * 0.04, -0.5, 0.5) * fast
-	var swing := clampf(turn_rate * 0.16, -0.42, 0.42) * fast
+	# brief 127: twice the roll (to 0.8 rad at a run), the rump swinging out twice as far
+	var lean := clampf(turn_rate * speed * LEAN_K, -LEAN_MAX, LEAN_MAX) * fast
+	var swing := clampf(turn_rate * 0.3, -0.6, 0.6) * fast
 	var tuck := absf(lean) / 0.5
 	var target_off: Array
 	var stride := 0.5
@@ -1189,7 +1206,12 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 			hip_z = lerpf(hip_z, 0.7, scratch)
 		# a skid: legs braced wide toward the slide, the hind ones most
 		if skid != 0.0:
-			hip_z += -skid * 0.6 * (1.0 if i >= 2 else 0.4)
+			hip_z += -skid * 0.95 * (1.0 if i >= 2 else 0.5)
+			# brief 127: the front paws scrabble for grip while the back end swings
+			if i < 2:
+				var sp2 := fposmod(scr_ph * 1.6 + i * 0.5, 1.0)
+				hip_a = lerpf(hip_a, 0.25 + sin(sp2 * TAU) * 0.7, absf(skid))
+				knee_a = lerpf(knee_a, -maxf(0.0, cos(sp2 * TAU)) * 1.1, absf(skid))
 		# digging: the front paws scrape fast in turn, the hind legs brace back
 		if dig > 0.0:
 			if i < 2:
@@ -1237,9 +1259,9 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	sk_hip = sb * _bump(sw, 0.62, 0.3)
 	sk_tail = sb * _bump(sw, 0.85, 0.3)
 	var shake_old := shake * (1.0 - sb)
-	var ry := skid * 0.88 + swing + wig + sin(t * TAU * 7.5 - 1.6) * 0.32 * sk_hip
-	var rz := roll * 1.35 + sin(t * TAU * 7.0) * 0.3 * shake_old + sin(t * TAU * 7.5 - 0.8) * 0.42 * sk_shoulder + lean + skid * 0.28 + sin(phase * TAU) * 0.06 * trot_w
-	var root_pos := Vector3(0.26 * sin(ry), bob + bark_k * 0.018 - sit_e * 0.075 - guilty_w * 0.06 - squash * 0.04 - lie * 0.2 + breathe + roll * 0.04, 0)
+	var ry := skid * 1.25 + swing + wig + sin(t * TAU * 7.5 - 1.6) * 0.32 * sk_hip
+	var rz := roll * 1.35 + sin(t * TAU * 7.0) * 0.3 * shake_old + sin(t * TAU * 7.5 - 0.8) * 0.42 * sk_shoulder + lean + skid * 0.5 + sin(phase * TAU) * 0.06 * trot_w
+	var root_pos := Vector3(0.26 * sin(ry), bob + bark_k * 0.018 - sit_e * 0.075 - guilty_w * 0.06 - squash * 0.09 - lie * 0.2 - absf(lean) * 0.05 + breathe + roll * 0.04, 0)
 	root_pos.x += roll * 0.32
 	# digging: nose down, the rear up
 	root_pos.y += dig * 0.03
@@ -1295,6 +1317,46 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 				_leg[i] = l.lerp(Vector3(1.02, 0.62, (-0.1 if i == 0 else 0.1)), bw)
 			else:
 				_leg[i] = l.lerp(Vector3(0.42, 0.0, (-0.06 if i == 2 else 0.06)), bw)
+	# brief 127: the crouch before the spring: chest nearly to the floor, the rump
+	# up, hind legs coiled (ears back and tail up: _animate_ears, _animate_tail)
+	if crouch_w > 0.0:
+		var cw2 := crouch_w * crouch_w * (3.0 - 2.0 * crouch_w)
+		var ca := CROUCH_PITCH * cw2
+		var R5 := Basis(Vector3.RIGHT, ca)
+		var hr5 := Vector3(0, 0.35, 0.2)
+		root_rot.x += ca
+		root_pos += hr5 - R5 * hr5 + Vector3(0, CROUCH_DROP * cw2, 0)
+		for i in 4:
+			var l: Vector3 = _leg[i]
+			if i < 2:
+				_leg[i] = l.lerp(Vector3(1.1, 0.85, (-0.12 if i == 0 else 0.12)), cw2)
+			else:
+				_leg[i] = l.lerp(Vector3(0.95, -1.35, (-0.1 if i == 2 else 0.1)), cw2)
+	# in the air: hind legs thrust out behind off the ground, all four tucked at
+	# the top, the front reaching down and forward to land; nose up rising, down falling
+	if air_w > 0.0 and ch.has("air_v"):
+		var up := clampf(air_v, 0.0, 1.0)
+		var dn := clampf(-air_v, 0.0, 1.0)
+		var top := 1.0 - maxf(up, dn)
+		for i in 4:
+			var l: Vector3 = _leg[i]
+			var tg2: Vector3
+			if i < 2:
+				tg2 = Vector3(1.0, -1.6, 0.0) * up + Vector3(1.25, -2.0, 0.0) * top + Vector3(0.55, -0.15, 0.0) * dn
+			else:
+				tg2 = Vector3(-1.35, 0.45, 0.0) * up + Vector3(1.25, -2.1, 0.0) * top + Vector3(0.25, -0.5, 0.0) * dn
+			_leg[i] = l.lerp(tg2, air_w * (1.0 - crouch_w))
+		root_rot.x += AIR_PITCH * air_v * air_w
+	# the landing: legs fold to take her weight (with the squash of the root)
+	if squash > 0.05 and crouch_w < 0.05 and air_w < 0.5:
+		var sq := clampf(squash, 0.0, 1.0) * 0.8
+		root_rot.x += -0.12 * sq
+		for i in 4:
+			var l: Vector3 = _leg[i]
+			if i < 2:
+				_leg[i] = l.lerp(Vector3(0.7, 0.6, (-0.1 if i == 0 else 0.1)), sq)
+			else:
+				_leg[i] = l.lerp(Vector3(0.75, -1.05, (-0.08 if i == 2 else 0.08)), sq)
 	# tug (channels tug, tug_pull, tug_shake): front low and braced, rump up, the
 	# whole body heaving back; the tumble (channel tumble): down on her bottom with
 	# the front paws coming up, a bump
@@ -1343,7 +1405,7 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		# bowing, lying and on a top; in the swing of a step it lags and curls
 		var lev := -(root_rot.x + l.x + l.y) * PAW_LEVEL
 		_pose("paw%d" % i, Vector3(lev, 0, 0))
-	_pose("root", root_rot, root_pos, Vector3(1.0 + squash * 0.08, 1.0 - squash * 0.12, 1.0))
+	_pose("root", root_rot, root_pos, Vector3(1.0 + squash * 0.16, 1.0 - squash * 0.24, 1.0 + squash * 0.06))
 	# head: bark lift, carry weight, guilt, the look, the tilt, the shake
 	var want_y := 0.0
 	var want_p := 0.0
@@ -1372,6 +1434,9 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	var hz := head_extra.z + tilt + sin(t * TAU * 7.0 + 0.9) * 0.6 * shake_old + sin(t * TAU * 7.5 + 0.9) * 0.75 * sk_head
 	hx -= dig * 0.6
 	hx -= 0.32 * sneak
+	# brief 127: in the crouch the head stays up, eyes on where she is going
+	hx -= CROUCH_PITCH * crouch_w * 0.8
+	hz += lean * 0.5
 	if scratch > 0.0:
 		hz += 0.35 * scratch
 		hy += 0.25 * scratch
@@ -1505,6 +1570,9 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool, run :=
 		# right in front of her head from the chase camera)
 		base_x = lerpf(-0.45, -0.85, h) - (paws_a + bow_a) * 0.85
 		seg_x = lerpf(0.18, 0.2, h)    # held high, the brush still falls back at its end
+	# brief 127: the tail flags up in the crouch and lifts in the air
+	var lift := maxf(crouch_w, air_w * (1.0 - maxf(air_v, 0.0) * 0.6))
+	base_x = lerpf(base_x, minf(base_x, -1.05), lift)
 	# at a run the brush streams out level behind her (never pointing up at the
 	# chase camera, over her head)
 	base_x = lerpf(base_x, maxf(base_x, -0.12), run)
@@ -1611,6 +1679,10 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float, stream
 		# back and DOWN along the sides of her neck, close in, long, the tips
 		# fluttering in the wind (SPRINT_EAR)
 		tgt = tgt.lerp(SPRINT_EAR, sprint_w)
+		# brief 127: pinned back in the crouch; streaming down off the ground, then
+		# floating up and out as she tops out and comes down
+		tgt = tgt.lerp(Vector2(-0.95, 0.3), crouch_w)
+		tgt = tgt.lerp(Vector2(-0.25, 1.45), air_w * clampf(0.5 - air_v, 0.0, 1.0))
 		# the flap folds down again at its middle: the tip hangs, so the ear flops
 		var tgt2 := Vector2(0.0, EAR_FOLD) if base >= 0.0 else Vector2(lerpf(0.0, -0.35, -base), 0.1)
 		if sprint_w > 0.0:
@@ -1631,7 +1703,7 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float, stream
 		var v2: Vector2 = st[3]
 		# forces: spring to the target, damping, the head's acceleration
 		var f := (tgt - a1) * 140.0 - v1 * 7.0
-		f.x += acc.z * 4.0                    # speeding up (acc.z < 0): the tips stream back
+		f.x += acc.z * 8.0                    # speeding up (acc.z < 0): the tips stream back; brief 127: doubled, they fling forward when she stops
 		f.y += -acc.x * sx * 2.6              # a turn: the outside ear swings out
 		f.y += -acc.y * 0.9                   # a bounce: the ears flap up
 		f.y += sin(t * TAU * 13.0) * 220.0 * shake

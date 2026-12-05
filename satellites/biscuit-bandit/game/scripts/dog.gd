@@ -23,6 +23,14 @@ const JUMP_H := 0.9
 const JUMP_H_SPRINT := 1.1
 const COYOTE := 0.12
 const JUMP_CROUCH := 0.05    # step 10: the crouch before the spring (press to air under 120 ms)
+## brief 127: longer in the air at the SAME top height (the canon's 0.9 / 1.1 m):
+## gravity is HANG_G of itself while she moves slower than HANG_V up or down near
+## the top of a jump, and she leaves the ground a little slower to match, so she
+## hangs about a fifth longer (0.63 s became 0.77 s standing)
+const HANG_V := 1.4
+const HANG_G := 0.5
+var hang := false                 # in the air from a jump of her own (the camera holds its height)
+var jump_base_y := 0.0            # where her feet were when she last stood on the ground
 signal jumped
 signal landed(strength: float)
 var crouch_t := -1.0
@@ -837,14 +845,15 @@ func _physics_step(dt: float) -> void:
 		if crouch_t < 0.0:
 			if coyote_t > 0.0 or on_floor:
 				var h := (JUMP_H_SPRINT if ground_speed > 4.5 else JUMP_H) * _crouch_jm
-				vy = sqrt(2.0 * GRAVITY * h)
+				vy = sqrt(maxf(0.5, 2.0 * GRAVITY * h - HANG_V * HANG_V * (1.0 / HANG_G - 1.0)))
+				hang = true
 				coyote_t = 0.0
 				jump_count += 1
 				sound.emit("hop")
 				jumped.emit()
 			crouch_t = -1.0
 	if not on_floor:
-		vy -= GRAVITY * dt
+		vy -= GRAVITY * dt * (HANG_G if hang and absf(vy) < HANG_V else 1.0)
 	velocity = Vector3(hv.x, vy, hv.z)
 	rotation.y = heading
 	move_and_slide()
@@ -860,6 +869,7 @@ func _physics_step(dt: float) -> void:
 	if not is_on_floor():
 		air_peak = maxf(air_peak, -velocity.y)
 	elif was_air:
+		hang = false
 		body.land(air_peak / 6.0)
 		landed.emit(air_peak / 6.0)
 		mood.on_land(air_peak / 6.0)
@@ -867,6 +877,8 @@ func _physics_step(dt: float) -> void:
 			sound.emit("land")
 		air_peak = 0.0
 	was_air = not is_on_floor()
+	if not was_air:
+		jump_base_y = global_position.y
 	_check_gap_bump(target_speed, real, dt)
 	_dust_tick(dt, real)
 	_steal_tick(dt)
@@ -1084,6 +1096,7 @@ func _feel(dt: float) -> void:
 	_treat_channels()
 	_caught_channels()
 	_wake_channels()
+	_jump_channels()
 	if not test_channels.is_empty():
 		channels = channels.duplicate()
 		for k in test_channels:
@@ -1093,6 +1106,13 @@ func _feel(dt: float) -> void:
 		sound.emit(mood.voice_q.pop_front())
 	if body.has_method("set_channels"):
 		body.set_channels(channels)
+
+## brief 127: the jump's channels for the body: crouch (1 while she gathers
+## herself) and air_v (+1 rising fast .. -1 falling fast, 0 on the ground).
+func _jump_channels() -> void:
+	channels = channels.duplicate()
+	channels["crouch"] = 1.0 if crouch_t >= 0.0 else 0.0
+	channels["air_v"] = 0.0 if is_on_floor() else clampf(velocity.y / 5.0, -1.0, 1.0)
 
 ## Assisted hop (Simple Controls "B: hop / highlighted traversal", canon C§13.1):
 ## Jump beside a top the dog can reach (a stool, the sofa, a chair) lands it on

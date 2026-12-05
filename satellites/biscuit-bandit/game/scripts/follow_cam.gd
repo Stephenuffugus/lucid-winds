@@ -24,6 +24,7 @@ const MODES := {
 	"table": {"boom": 1.1, "pivot": 0.4, "fov": 72.0, "pitch": 2.0, "hz": 7.0},
 }
 const MIN_BOOM := 0.7
+const JUMP_FOLLOW := 0.3      # brief 127: the share of her jump's rise the lens follows
 ## Brief 79, the tight place: when the lens cannot stay behind her at its distance
 ## (a wall, the junk in the lock-up, the boards she squeezes under) it does not
 ## slide in onto her back: it RISES and looks down over her (then, only if it
@@ -510,6 +511,14 @@ func _cam_step(dt: float) -> void:
 		pw = 0.0
 	perch = move_toward(perch, pw, dt * (1.6 if pw > perch else 0.8))
 	var target := dog.global_position + Vector3(0, pivot_h, 0) + dog.forward() * PERCH_AHEAD * perch
+	# brief 127: in a jump of her own the lens keeps nearly the height she left
+	# from (a third of her rise), so the jump reads as a jump on screen and the
+	# ground stays in the frame; below where she left it follows her down at once
+	if not legacy and dog.get("hang") == true:
+		var by: float = float(dog.get("jump_base_y"))
+		var dy: float = dog.global_position.y
+		if dy > by:
+			target.y = by + (dy - by) * JUMP_FOLLOW + pivot_h
 	# 5 Dec, the hello: a two-shot. While she greets someone the lens stays where
 	# it is and only its AIM leans toward them (up to 0.9 m, 45 % of the way), so
 	# from her side both are in the frame (see _place).
