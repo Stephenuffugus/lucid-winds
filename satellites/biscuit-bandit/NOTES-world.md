@@ -1,5 +1,17 @@
 # NOTES-world.md: the WORLD lane (the merge and the phone build), 4 Dec 2026
 
+## Asked of other lanes (brief 119, step 10)
+- **STORY:** (1) play the SOUND lane's evening voices where you now play older ones: `goal_pop` for the "pat" at a goal
+  change (story_evening.gd ~172), `lady_tut` for the old "tut" (story_lady.gd ~387), `lady_pleased` for her laugh at the
+  fuss; the world plays nap, dream, wake, friend_up and her gasp (`lady_surprised`) itself (world_cues.gd): drop those
+  five from world_cues if you call them. (2) `StoryClock.tell()` runs deferred after `_ready` and errors when its place
+  was built and taken out of the tree (the drawer's prebuild did that to "Her lunch"; the world no longer prebuilds it):
+  `if not is_inside_tree(): return`.
+- **DOG:** the plan's rim hook on her own material (`set_rim(strength)` on dog_body.gd and the painted dog); the world
+  lights her rim with a real light until then.
+- **TOWN:** test/town-home-rules.mjs and town-rules.mjs stop at 230 s: under load 16 they finish 7 of 13 and 21 of 28
+  (every case that ran passed); a longer limit, or say the cases come in two runs.
+
 ## Step 10, THE TAKE AND THE RELEASE (brief 119, from 16:07 UTC 5 Dec) — RESUME (keep true)
 - TAKEN (16:08-16:20): STORY c75e4d378 (0e0a676e9, RESUME.md conflict only), TOWN db55e04eb (e52dd6394, clean),
   CAST 7154098de = FAR BUILDS READY (88d2dc78d, clean), SOUND 9e6105241 (3a66362cf, clean), DOG 993204983 = after
@@ -17,6 +29,22 @@
   (load 16 on 2 cores): the rest to run by name. m1-story (0e0a676e9) running.
 - BUDGET + SHEET: test/world-beats.mjs (PART, W, SHOT=1, TITLE=1, TAG; rows in $BB_SHOTS/beats-TAG.json). Stage:
   `tools/release-web.sh --stage`, served from /tmp/biscuit-scratch-world/release/dog-dev on 8959.
+- THE CONTRACTS OF PART 4 (both sides, checked in code on the merge; the rules that prove them in brackets):
+  | Contract | Side A | Side B | Joined? |
+  |---|---|---|---|
+  | Part of day | STORY's clock tells `day_listener` | WORLD look, SOUND bed (air.gd), CAST rounds + meal, TOWN lamps (h_lights) + life (h_life) all in the group; the drawer's Light pick SETS the clock (bd40ffd98) | yes (story clock_parts, look-rules) |
+  | The ground | TOWN's `ground_kind` on HOME | SOUND's dog_sound and DOG's dust + dog.gd ask it | yes (home_ground, story ev_joined) |
+  | The context button | DOG's paw | `hello_kind` take (STORY's PlatePaw), nap (TOWN's HomeBasket -> STORY's nap) | yes (story ev bots) |
+  | The steal beat | STORY calls `steal_beat` | DOG: held picture, jaw, gulp; SOUND "steal" via the dog's sound signal, "gulp" by dog_sound; the page's buzz: `window.buzz` (bd40ffd98) | yes; the buzz unfelt (no phone here) |
+  | "Tut tut" | STORY calls CAST `perform("tut_tut", dog)` + `frame_two` | CAST's beat; DOG's frame_two takes the BEAT LENS; the dog's guilty is CAST's to call; SOUND: the old "tut" plays, the new `lady_tut` is NOT called | yes but the new voice: no |
+  | The goal line | STORY draws it | DOG keeps the top middle clear | yes (dog controls rules) |
+  | Friend faces | STORY's steps + row on screen | CAST's markers over heads (one draw call) | yes (joined in STORY 768bec6d7) |
+  | Saving | STORY, group `remembers` | clock, evening, CAST rounds + meal | yes (story ev_save, my loop_continue) |
+  | The title | WORLD | STORY's `story_loop` (has_save, start_evening); held from the first frame (1077fe27b) | yes (loop_second_one) |
+  | The look | WORLD | TOWN's 13 lamps in group `lamp`; CAST's `set_rim`/`rim_all`; DOG's rim hook NOT there (a real rim light from the world stands in) | lamps, cast: yes; dog hook: no |
+- THE EVENING'S SOUNDS (SOUND report 117): steal yes (dog), gulp yes (dog_sound), title button yes (world_title), nap,
+  dream, wake, friend_up yes and the old lady's gasp `lady_surprised` yes (world_cues.gd, 33504a043); goal_pop NO (the
+  story plays its old "pat"), lady_tut NO (the old "tut"), lady_pleased NO (the old "laugh"): one line each, asked.
 - NEXT: the late take (DOG last), all suites once on that head, play by touch, budget 4 parts, Done list, release, sheet.
 
 ## Step 10, FINISH THE LOOK (brief 132, from 12:05 UTC 5 Dec) — RESUME (keep true)
