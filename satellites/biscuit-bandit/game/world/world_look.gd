@@ -61,6 +61,8 @@ func _ready() -> void:
 	_grade_layer.add_child(_vig)
 	if light != null:
 		light.set("full", mode == "full")
+	if not OS.has_feature("web") and "--look-rules" in OS.get_cmdline_user_args():
+		_rules.call_deferred()
 	ground = preload("res://world/world_ground.gd").new()
 	ground.set("look", self)
 	add_child(ground)
@@ -489,6 +491,97 @@ func _tour(steps: Array) -> void:
 			(tour_out["rows"] as Array).append(r)
 			print("TOUR ", JSON.stringify(r))
 	tour_out["done"] = true
+
+# ---------------------------------------------------------------- the rules (headless: test/world-look-rules.mjs)
+func _rule(ok: bool, what: String) -> void:
+	print(("LOOKRULE ok   " if ok else "LOOKRULE FAIL ") + what)
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+func _rules() -> void:
+	await _frames(20)
+	# 1. Home in the full look: the ground's two meshes, a shadow under her and every cast member, the vignette
+	world.call("_switch", "home")
+	await _frames(30)
+	set_mode("full")
+	await _frames(6)
+	var st: Dictionary = ground.get("stats")
+	var dogs := get_tree().get_nodes_in_group("player_dog").filter(func(d): return _place.is_ancestor_of(d))
+	var greet := get_tree().get_nodes_in_group("greetable").filter(func(d): return _place.is_ancestor_of(d) and (d as Node).is_inside_tree())
+	_rule(_place.find_child("ContactShadows", true, false) != null and _place.find_child("GroundShade", true, false) != null, "home, full: the contact shadows and the ground shade are in the place (two meshes)")
+	_rule(int(st.get("movers", 0)) >= dogs.size() + mini(greet.size(), 1), "home, full: %d things shaded as they move (%d dog, %d greetable)" % [int(st.get("movers", 0)), dogs.size(), greet.size()])
+	var unshaded := []
+	var movers: Array = ground.get("_movers")
+	for g in greet + dogs:
+		var found := false
+		for m in movers:
+			if m[0] == g or (m[0] as Node).is_ancestor_of(g) or g.is_ancestor_of(m[0]):
+				found = true
+				break
+		if not found:
+			unshaded.append(str(g.name))
+	_rule(unshaded.is_empty(), "home, full: every greetable and the dog has a contact shadow (missing: %s)" % ", ".join(unshaded))
+	_rule(int(st.get("dyn_tris", 0)) > 0 and int(st.get("dyn_tris", 0)) < 3000, "home, full: the moving shadows are %d triangles (under 3,000)" % int(st.get("dyn_tris", 0)))
+	_rule(int(st.get("still", 0)) > 10 and int(st.get("walls", 0)) > 10 and int(st.get("still_tris", 0)) < 3000, "home, full: %d still things, %d walls shaded, %d triangles (under 3,000)" % [int(st.get("still", 0)), int(st.get("walls", 0)), int(st.get("still_tris", 0))])
+	_rule(_vig.visible and _grade_layer.layer < 0, "the vignette is on, under every button (canvas layer %d)" % _grade_layer.layer)
+	var g0: Gradient = (_vig.texture as GradientTexture2D).gradient
+	_rule(absf(g0.colors[g0.colors.size() - 1].a - 0.1) < 0.001 and g0.colors[0].a == 0.0, "the vignette: clear in the middle, the corners a tenth darker")
+	# 2. a part of the day fades in over its seconds, and ends exactly on the part
+	on_day_part("night", 0.0)
+	await _frames(3)
+	var e: Environment = _parts()["env"]
+	var amb_night := e.ambient_light_color if e else Color.BLACK
+	on_day_part("morning", 1.0)
+	await _frames(15)
+	var mid := e.ambient_light_color if e else Color.BLACK
+	await _frames(60)
+	var amb_morning: Color = light.FULL["morning"]["amb_col"]
+	_rule(e != null and not mid.is_equal_approx(amb_night) and not mid.is_equal_approx(amb_morning), "night to morning over 1 s: a quarter second in, the shade is between the two (%s)" % str(mid))
+	_rule(e != null and e.ambient_light_color.is_equal_approx(amb_morning) and str(light.get("which")) == "morning", "night to morning: after the fade the shade is the morning's exactly")
+	_rule(e != null and e.adjustment_enabled and e.adjustment_color_correction != null, "the grade is on the place's own environment (colour correction %s, saturation %.2f)" % [str(e.adjustment_color_correction != null), e.adjustment_saturation if e else 0.0])
+	# 3. night, by the lamp in the middle of the street: the lamps pool, the near lights stand at the lamps,
+	# the rim is on
+	if _place.has_method("view"):
+		_place.call("view", "h:postman")
+	on_day_part("night", 0.0)
+	await _frames(40)
+	var spots: Array = light.get("_spots_now")
+	var near: Array = light.get("_near_lights")
+	var lit := near.filter(func(l): return is_instance_valid(l) and (l as OmniLight3D).visible)
+	_rule(spots.size() >= 3, "home, night: %d lamps pool light" % spots.size())
+	_rule(lit.size() >= 1 and lit.size() <= 2, "home, night: %d real lights at the lamps nearest her (at most 2)" % lit.size())
+	_rule((light.get("_rim") as DirectionalLight3D).visible and (light.get("_rim") as DirectionalLight3D).light_energy > 1.0, "home, night: the rim on her (energy %.2f)" % (light.get("_rim") as DirectionalLight3D).light_energy)
+	# 4. the dream comes and goes, back to the part it was
+	dream(true, 0.0)
+	await _frames(3)
+	_rule(str(light.get("which")) == "dream", "the dream look comes")
+	dream(false, 0.0)
+	await _frames(3)
+	_rule(str(light.get("which")) == "night", "and goes, back to the night (%s)" % str(light.get("which")))
+	# 5. the light look is step 9's: no ground meshes, no vignette, no grade, no near lights
+	set_mode("light")
+	await _frames(8)
+	_rule(_place.find_child("ContactShadows", true, false) == null and not _vig.visible, "light look: no contact shadows, no vignette")
+	_rule(not (e.adjustment_enabled and e.adjustment_color_correction == _lut), "light look: no grade")
+	_rule((light.get("_near_lights") as Array).is_empty() and not (light.get("_rim") as DirectionalLight3D).visible, "light look: no near lights, no rim")
+	set_mode("full")
+	await _frames(8)
+	# 6. the title: Home at evening, its own camera; Play gives the follow camera back, behind her
+	var title: Node = world.get("title")
+	title.call("handle", {"on": true})
+	await _frames(5)
+	var c := get_viewport().get_camera_3d()
+	_rule(c != null and c.name == "TitleCam" and str(light.get("which")) == "evening", "the title: Home at evening on the title's camera (%s, %s)" % [c.name if c else "none", str(light.get("which"))])
+	var p0 := c.global_position if c else Vector3.ZERO
+	await _frames(60)
+	_rule(c != null and c.global_position.distance_to(p0) > 0.01, "the title's camera drifts (%.3f m in a second)" % (c.global_position.distance_to(p0) if c else 0.0))
+	var r: Dictionary = title.call("handle", {"play": true})
+	await _frames(5)
+	var c2 := get_viewport().get_camera_3d()
+	_rule(c2 != null and c2.name != "TitleCam" and "front_w" in c2 and not bool(r.get("on", true)), "Play: the follow camera is back (%s)" % (c2.name if c2 else "none"))
+	print("LOOKRULES DONE")
 
 # ---------------------------------------------------------------- shared pieces
 const SCREEN_GRADE := """

@@ -57,6 +57,8 @@ func put_on(on: bool) -> void:
 func clear() -> void:
 	for m in [_dyn, _stat]:
 		if m != null and is_instance_valid(m):
+			if m.get_parent() != null:
+				m.get_parent().remove_child(m)      # out at once: a new one of the same name is coming
 			m.queue_free()
 	_dyn = null
 	_stat = null
