@@ -36,6 +36,34 @@
 - RUNNING (12:05): `/tmp/biscuit-scratch-town/shoot.sh` x2 (logs shoot-1.log, shoot-2.log), then budget.sh
   (budget-final.log), then sweep-final-ev-extras.log; then `fits-sheet.sh` -> sheets/home-fits.png; report 130.
 
+### HOME FITS (brief 130, step 10): the budget table, before and after
+Page counters, `test/town-home-sweep.mjs` / `test/town-home-budget.mjs` at 422x195 (the 844x390 frustum and
+counters). BEFORE: the merged build ccf01a30, eight passers-by (the residents could not be put in HOME's page
+then). AFTER: final build 5fa6539a/f3820d8f, the residents on their evening rounds AND eight passers-by
+(`rounds=1&extras=8`): a harder test than before.
+| View | BEFORE evening | BEFORE night | AFTER evening, everyone |
+|---|---|---|---|
+| green_street | 118 / 61,744 | 115 / 60,674 | 137 / 62,481 OVER |
+| hopscotch (new view) | | | 125 / 61,514 OVER |
+| arch_street | 98 / 53,088 | 105 / 55,210 | 120 / 58,161 (over the margin) |
+| door | 84 / 57,492 | 75 / 54,112 | 105 / 57,222 |
+| basket (now sees the street) | 57 / 51,291 | 53 / 49,693 | 105 / 56,600 |
+| bench_back | 124 / 59,735 | 117 / 53,861 | 123 / 54,725 |
+| yard | 96 / 58,869 | 88 / 55,151 | 102 / 52,860 |
+| out | 110 / 54,339 | 108 / 54,663 | 95 / 51,646 |
+| postman | 128 / 57,351 | 108 / 52,861 | 125 / 51,002 |
+| lane_join | 72 / 56,600 | 71 / 56,654 | 93 / 50,010 |
+| postman_step | 88 / 55,410 | 78 / 52,792 | 79 / 46,043 |
+The rest of the 35 views are under 50,000 at evening. Night AFTER: see the RESUME (the run was queued).
+Where the green end goes (page split, everyone in, evening): HOME's spots with the residents 24,077, the old
+lady's corner 11,365, the dog 8,765, the viaduct and train 5,904, the reactions 2,915. The residents' catch game
+in the road (three people and the puppy, full builds within 10 m of her) and eight passers-by are about
+12,000 there with their shadows; the dog 8,765. HOME's own share at the green end fell by about 8,000.
+What was cut (nothing a player can see is gone): the culls (kitchen portals; hedges, the north houses, the
+cottage as screens; the viaduct's far face from inside HOME), pieces so the frustum and the shadow pass can
+leave things out, cylinders' hidden rings, undersides on the ground, small things to 16 m (was 22) in 8 m
+pieces, the corner's flowers to 12 m (was 15), the flower beds' heads 6x2.
+
 **RESUME (brief 115, step 10 "Home alive", 5 Dec from 07:55 UTC; stop by 11:00 (the box) or 4 h; keep true):**
 - STATE 10:36 (DONE for this brief): items 1 to 5 built with rules (home 13/13, town 28/28, street 15/15 on 9914834bf); item 6 measured
   (over with the passers-by, below); report 115 written; sheets `home-fronts.png` (10) and `home-alive.png` (9:
