@@ -24,7 +24,7 @@
   goes to the SIDE of the line between them, both whole dogs in frame, >= 0.45 m up, a nose from either; glides back.
   Rule `dog_hello_side` green (tiny one and the old lying one: both in 844 x 390, view square to the line).
 - 11:11 fb92b6ded: `ground` green again (the shaggy's legs back to 1.3, fold sit; at 1.12 the sit floated 3.3 cm). Head run
-  before it: 15/16, only `ground` red; `dog_hello_side` green alone. Final full run on fb92b6ded: see the report.
+  before it: 15/16, only `ground` red; `dog_hello_side` green alone. Final full run on fb92b6ded: 17/17 (396 s).
 - Sheet `sheets/dogs-2.png` (888 KB, opened). Costs at 844 x 390: chooser 121 draw calls / 24,206 triangles (the hall is
   many small meshes of many colours: merge by colour next); the green at second one 44 / 54,946 (close to 60,000).
 - WRONG in the sheet: (a) faces: the whippet, collie, sausage, ginger and spotted are round balls from straight in front
