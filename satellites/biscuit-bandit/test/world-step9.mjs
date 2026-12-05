@@ -93,6 +93,7 @@ try {
         if (late(165)) break;
         await light(l);
         const a = await q(page, 'perf');
+        if (l === 'midday') { await shot(`t01-${id}`); fact({ tag: id, when: 'second one', ...(await q(page, 'facing')) }); }
         let best = [a.draw_calls, a.primitives, 'second one'];
         for (const yo of [1.57, 3.14, -1.57]) {
           if (late(170)) break;
@@ -129,7 +130,9 @@ try {
   } else if (PART === 'lights') {
     await light('evening'); await num('street-evening'); await shot('street-evening');
     if (!late(100) && await go('town')) { await q(page, 'town_budget', 400000); await view('market'); await light('night'); await frames(2); await num('market-night'); await shot('market-night'); }
-    if (!late(140) && await go('home')) { await q(page, 'town_budget', 400000); await light('midday'); await view('h:along_viaduct'); await frames(3); await num('home-viaduct'); await shot('home-viaduct'); }
+    if (!late(140) && await go('home')) { await q(page, 'town_budget', 400000); await light('midday'); await view('h:along_viaduct'); await frames(3); await num('home-viaduct'); await shot('home-viaduct');
+      // the dark slab at her feet: looked at from above and ahead of her
+      if (!late(165)) { await q(page, 'cam_shot', { yaw_off: 0.0, boom: -2.5, h: 4.5, look_h: 0.0, fov: 60 }); await frames(2); await shot('home-viaduct-above'); await q(page, 'cam_shot', null); } }
   } else if (PART === 'worst') {
     // Her lunch at Night after the opening look, the dog left still for her portrait drift to swing round
     await q(page, 'debug', { no_intro: true }); await light('night'); await frames(2);   // 'debug' needs BB_EXTRA='&test=1'
