@@ -194,6 +194,29 @@
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/cast-shots.mjs`,
   then `python3 test/cast-sheet.py /tmp/biscuit-scratch-cast/shots <faces.png> out.png`.
 
+## STEP 10: Asked of the other lanes (5 Dec, shift 5; for the WORLD take)
+- **STORY:** (1) add ONE `CastRounds` under HOME (`var r := CastRounds.new(); home_world.add_child(r);
+  r.populate()`); it is a `day_listener` and in `remembers`. Your old lady and cat stay yours: their spots are
+  `CastRounds.spot("old_lady"/"cat", part)`; to let the rounds walk your CAST old lady: `r.adopt("old_lady", lady)`,
+  then `r.visit("old_lady", "lady_door", face)` when the cat calls and `r.come_back("old_lady")`. (2) The meal:
+  `var m := CastMeal.new(); corner.add_child(m); m.position = CornerWorld.PLATE - Vector3(0, 0.01, 0); r.meal = m`;
+  `m.take()` at the steal; when she finds it: `lady.perform("gasp")`; caught: `lady.perform("tut_tut")` (4 s);
+  `lady.perform("laugh")`. (3) Friend markers: ONE `CastFriendMarks` (`marks.dog = dog; marks.watch_rounds(r);
+  marks.watch(lady); marks.watch(cat)`), and on every friendship change `marks.set_step(node, level)`. (4) The
+  cat's walk, one line in `story_cat._walk_to` callers: `_walk_to(CastCatWay.next(p, target), spd, dt)`, and
+  `cast_adapter` can call `body.set_trust(level)` (the tail reads at 8 m). (5) Every word: `CastWords.LINES`
+  (37 lines, 4 words at most, `CastWords.sound(role, what)` for the SOUND lane); the owner's question 5 is one
+  switch, `CastWords.WORDS_ON`.
+- **SOUND:** each `voice(what)` signal of a person is `CastWords.sound(role, what)` ("old_lady.tut_tut",
+  "old_lady.gasp", "old_lady.laugh", "<role>.hello" ...): one file each when the owner's files come.
+- **WORLD:** the look's rim hook is on every cast body (`set_rim`, layer 20, asked in NOTES-world). The markers
+  are 1 draw call; a bubble 2 while it shows; the meal 2.
+- **TOWN:** the rounds walk HOME's pavements by numbers (Z_N 3.9, Z_S 11.3, the gates at x -1.15, 8.3, 15.0,
+  10.2, -4.6, the baker's door 45.0): say if a gate or a front moves. A lamp, a bin or the postbox on a walking
+  line is walked through (the rounds do not collide).
+- **DOG:** the two-shot of the "Tut tut": she stands on her step facing the path; the dog 1.3 m in front of her
+  frames well from the side (show 5's tut shots).
+
 ## SHEET 3 (`sheets/cast-3.png`): what it shows, what is wrong, the straight answers
 
 Five browser runs on one shared lock (the page closes itself after about six shots; two builds were replaced
