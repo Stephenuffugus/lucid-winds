@@ -441,6 +441,7 @@ func _reads_all(a: Dictionary) -> void:
 ##   {"num": name}            the same without the picture
 ##   {"frames": n}            wait n frames
 ##   {"reach": m}             the sun's real shadow reach (0: no real sun shadow), to measure its cost
+##   {"sun_x": deg}           the sun's height (rotation x), to measure what a low sun's shadow column costs
 var tour_out := {"done": false, "rows": [], "at": 0}
 var tour_png: Array = []
 func _tour(steps: Array) -> void:
@@ -487,6 +488,12 @@ func _tour(steps: Array) -> void:
 				for n in get_tree().get_nodes_in_group("day_listener"):
 					if n is CastRounds:
 						(n as CastRounds).settle(str(d["part"]))
+		if d.has("sun_x"):
+			# brief 132 (the budget): the sun's height (its rotation's x, degrees: -11 is 11 degrees up), to measure
+			# what a low sun's long shadow column costs
+			var sx = _parts()["sun"]
+			if sx is DirectionalLight3D:
+				(sx as DirectionalLight3D).rotation_degrees.x = float(d["sun_x"])
 		if d.has("reach"):
 			# brief 132 (the budget): the sun's real shadow reach in metres, 0 = no real sun shadow (what it costs)
 			var sn = _parts()["sun"]
@@ -958,7 +965,14 @@ func _dream_world(on: bool) -> void:
 	var d = _place.get("dog")
 	var at: Vector3 = (d as Node3D).global_position if d is Node3D else (_place as Node3D).global_position
 	var fwd := Vector3.FORWARD
-	if d is Node3D:
+	# brief 132 (seen on b18): ahead of the LENS, not of her (she can face the lens: then every thing floated
+	# behind it and the dream showed none of them)
+	var dcam := get_viewport().get_camera_3d()
+	if dcam != null:
+		fwd = -dcam.global_basis.z
+		fwd.y = 0.0
+		fwd = fwd.normalized() if fwd.length() > 0.01 else Vector3.FORWARD
+	elif d is Node3D:
 		fwd = -(d as Node3D).global_basis.z
 		fwd.y = 0.0
 		fwd = fwd.normalized() if fwd.length() > 0.01 else Vector3.FORWARD

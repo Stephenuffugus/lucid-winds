@@ -75,6 +75,9 @@ const TOURS = {
   // brief 132: what the evening sun's shadow costs where Home is over (green_street) and at the gate
   hbx: { q: '?place=home&title=0&light=evening', steps: [].concat(...['green_street', 'gate'].map(v => [{ view: 'h:' + v, settle: 2 }, { part: 'evening', num: `hbx-${v}-7.5` },
     { reach: 5, num: `hbx-${v}-5` }, { reach: 3.5, num: `hbx-${v}-3.5` }, { reach: 0, num: `hbx-${v}-off` }, { reach: 7.5, part: 'night', num: `hbx-${v}-night` }, { reach: 0, num: `hbx-${v}-night-off` }, { reach: 7.0 }])) },
+  // brief 132: what the evening sun's HEIGHT costs (a low sun's casters reach far toward it): green_street, gate, lane
+  hbs: { q: '?place=home&title=0&light=evening', steps: [].concat(...['green_street', 'gate', 'lane'].map(v => [{ view: 'h:' + v, settle: 2 }, { part: 'evening', num: `hbs-${v}-now` },
+    { sun_x: -11, num: `hbs-${v}-11` }, { sun_x: -15, num: `hbs-${v}-15` }, { sun_x: -19, num: `hbs-${v}-19` }, { sun_x: -24, num: `hbs-${v}-24` }, { part: 'night', num: `hbs-${v}-night` }])) },
   // the budget, full look, evening and night, every place in the drawer (cast present where the place has one)
   budget: { q: '?place=street&title=0&light=evening', steps: [].concat(...['street', 'corner', 'town', 'lineup', 'kitchen', 'garden', 'meet'].map(pl => [
     { place: pl }, { part: 'evening', num: `b-${pl}-evening` }, { part: 'night', num: `b-${pl}-night` }, { look: 'light', num: `b-${pl}-night-light` }, { look: 'full' }])) },

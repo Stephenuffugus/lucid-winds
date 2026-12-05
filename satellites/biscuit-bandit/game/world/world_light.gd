@@ -79,22 +79,27 @@ const FULL := {
 	# a bluer sky; the grade's top end down so pale paving and road sit at a mid tone; her own fill and a rim
 	# of sun up, so the ginger dog is the warmest, brightest, most saturated thing in the frame
 	"midday": {
-		"sun_rot": Vector3(-54, 35, 0), "sun_col": Color(1.0, 0.94, 0.82), "sun_e": 0.92, "shadow": 0.86,
-		"amb_col": Color(0.46, 0.58, 0.88), "amb_e": 0.4,
-		"fog_col": Color(0.66, 0.78, 0.94), "fog_d": 0.0032,
+		# brief 132 (seen on b18): it read, but cold: a blue-grey street and the shaded walls a near-black navy.
+		# The sun a touch warmer, the shade lighter and less blue (a shaded wall stays its own colour, darker),
+		# the haze less blue, the grade's top warm at the same brightness (her read is unchanged by it)
+		"sun_rot": Vector3(-54, 35, 0), "sun_col": Color(1.0, 0.92, 0.76), "sun_e": 0.95, "shadow": 0.74,
+		"amb_col": Color(0.56, 0.62, 0.78), "amb_e": 0.47,
+		"fog_col": Color(0.76, 0.81, 0.9), "fog_d": 0.0032,
 		"sky": [Color(0.66, 0.8, 0.96), Color(0.2, 0.44, 0.86), Color(0.48, 0.54, 0.5)], "sky_glow": [Color(1.0, 0.97, 0.88), 0.3],
 		"glow": 0.0, "lamps": 0.0, "moon": false,
-		"grade": {"lift": Color(0.015, 0.02, 0.04), "gain": Color(0.86, 0.87, 0.88), "sat": 1.12},
+		"grade": {"lift": Color(0.02, 0.02, 0.035), "gain": Color(0.9, 0.87, 0.8), "sat": 1.1},
 		"dog": [Color(1.0, 0.9, 0.76), 0.62, 0.85], "rim": [0.7, 0.14],
 	},
 	"evening": {
-		"sun_rot": Vector3(-11, -66, 0), "sun_col": Color(1.0, 0.7, 0.4), "sun_e": 1.0, "shadow": 0.62,
-		"amb_col": Color(0.54, 0.52, 0.8), "amb_e": 0.64,
-		"fog_col": Color(0.92, 0.72, 0.66), "fog_d": 0.005,
+		# brief 132 (seen on b18, the gate): the whole frame pink, a salmon-red wall band and a mauve road. The
+		# sun more gold than orange, the haze gold rather than rose, the blacks less violet, the colour a step down
+		"sun_rot": Vector3(-11, -66, 0), "sun_col": Color(1.0, 0.75, 0.45), "sun_e": 1.0, "shadow": 0.62,
+		"amb_col": Color(0.54, 0.54, 0.76), "amb_e": 0.64,
+		"fog_col": Color(0.9, 0.77, 0.62), "fog_d": 0.005,
 		"sky": [Color(1.0, 0.74, 0.52), Color(0.3, 0.36, 0.7), Color(0.4, 0.34, 0.44)], "sky_glow": [Color(1.0, 0.6, 0.34), 1.0],
 		"glow": 0.5, "lamps": 0.25, "moon": false, "reach": 7.5,
 		"dog": [Color(1.0, 0.86, 0.72), 0.12, 0.55], "rim": [0.55, 0.25],
-		"grade": {"lift": Color(0.05, 0.03, 0.09), "gain": Color(1.0, 0.94, 0.84), "sat": 1.12},
+		"grade": {"lift": Color(0.04, 0.03, 0.065), "gain": Color(1.0, 0.94, 0.84), "sat": 1.02},
 	},
 	"night": {
 		# step 10, second pass (brief 129, "night is a light blue day"): NIGHT. The moon and the shade about
@@ -119,11 +124,13 @@ const FULL := {
 	"dream": {
 		"sun_rot": Vector3(-24, 30, 0), "sun_col": Color(1.0, 0.8, 0.92), "sun_e": 0.75, "shadow": 0.25,
 		"amb_col": Color(0.7, 0.8, 0.95), "amb_e": 0.72,
-		"fog_col": Color(0.98, 0.88, 0.96), "fog_d": 0.045,
+		"fog_col": Color(0.98, 0.88, 0.96), "fog_d": 0.03,
 		"sky": [Color(0.7, 0.97, 0.86), Color(0.42, 0.26, 0.72), Color(0.98, 0.88, 0.96)], "sky_glow": [Color(1.0, 0.86, 0.72), 1.0],
 		"glow": 0.3, "lamps": 0.5, "moon": true,
-		"dog": [Color(1.0, 0.92, 0.96), 0.45, 0.7], "rim": [1.0, 0.5],
-		"grade": {"lift": Color(0.12, 0.08, 0.16), "gain": Color(1.0, 0.94, 0.98), "sat": 0.82},
+		# brief 132 (seen on b18): a pale wash she melted into (+0.04). Less lift and haze near her, more colour,
+		# more of her own light: she is the one solid warm thing in a soft world
+		"dog": [Color(1.0, 0.9, 0.84), 0.7, 0.95], "rim": [1.2, 0.6],
+		"grade": {"lift": Color(0.07, 0.045, 0.1), "gain": Color(1.0, 0.94, 0.98), "sat": 0.95},
 	},
 }
 const NAMES := {"morning": "Morning", "midday": "Midday", "evening": "Evening", "night": "Night", "dream": "Dream"}
