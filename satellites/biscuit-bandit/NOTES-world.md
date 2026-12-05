@@ -40,6 +40,24 @@
 - NEXT: the release's own pictures (`world-step8.mjs extra`: market at Night, HOME from the green, along the
   viaduct, Sounds), the sheet `sheets/world-step8.png`, the report.
 
+### The sheet `sheets/world-step8.png` (opened 00:17): what is wrong
+- Her lunch at second one is the story's opening look (now a rich room: pink wallpaper, the check cloth,
+  sausages, the old lady), not the dog from behind: that opening is the story lane's.
+- WORST of the build (on purpose, the corner at Night some seconds after the opening look): the chase
+  camera's five-second portrait drifted round to her face ACROSS the cat's wall; she is hidden behind it
+  with the cat lying in front (asked of the DOG lane).
+- The market at Night (release): the streak is gone, but from its named view it is still mostly flat blue;
+  the stall bulbs and the market's lamps I lit are out of this frame (the view faces the blank door).
+- Evening: no longer one muddy orange-brown and the van no longer burns white, the dog is warm against
+  cool, but it now reads more like an overcast dusk than a golden evening (the sun at 0.62 is weak; try
+  0.72 with a warmer gold while keeping the lilac shade, and LOOK at the van).
+- The Town at second one: the terraces, people and colour on the right; the left half is still bare grey
+  road and a green bank. HOME: the gate and the dark brick posts fill the left third; white shrub balls
+  read as snow; over budget.
+- Meet the neighbours: the residents are small at the chase camera's distance and their faces do not read;
+  the old lady's pat ended before the held picture.
+- The Street at second one is from behind, but the back of her head reads as a face (asked of the DOG lane).
+
 ### The budget table, step 8 (browser, the engine's own counters, draw calls / triangles, cast present)
 The page here draws about one frame a second and lives two to three minutes, so the four-way sweep (`budgetA`,
 `budgetB`) finished only the Street and HOME; the other "busiest" cells are the busiest views I shot.
