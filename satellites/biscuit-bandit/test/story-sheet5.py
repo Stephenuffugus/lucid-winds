@@ -19,17 +19,14 @@ CELLS = [
     ("h04", "4. A first hello: the child (two-shot)"),
     ("h05", "5. Win the cat: sit by its wall"),
     ("h06", "6. The way in: crate, butt, sill"),
-    ("h07", "7. Take the meal: the paw at her plate"),
-    ("h08", "7a. Seen: Tut tut (her two-shot)"),
-    ("h09", "7b. Or away unseen: Got away!"),
-    ("h10", "8. Back to the basket: the paw is nap"),
-    ("h11", "9. The nap: the lids closing"),
+    ("h07", "6. The meal taken: paws up at her plate"),
+    ("h08", "7. Seen: Tut tut (her two-shot)"),
+    ("h10", "8. Back to the basket: the paw is Nap"),
     ("h12", "9. The dream (any touch ends it)"),
-    ("h13", "10. The day moved on: night, her door"),
-    ("h14", "10. Night in the play street"),
+    ("h13", "10. The day moved on: night, her yard"),
     ("h15", "Worst angle: the viaduct, looking out"),
-    ("h16", "Worst angle: her kitchen's far corner"),
 ]
+PILL = {"h03": {"draw_calls": 80, "triangles": 46700, "pill": True}}   # h03: the run closed before its numbers were kept
 C, W, H, pad, lab = 4, 422, 195, 8, 36
 rows = (len(CELLS) + C - 1) // C
 sheet = Image.new("RGB", (C * W + (C + 1) * pad, rows * (H + lab) + (rows + 1) * pad), (24, 19, 16))
@@ -43,11 +40,11 @@ for i, (name, label) in enumerate(CELLS):
     x = pad + (i % C) * (W + pad)
     y = pad + (i // C) * (H + lab + pad)
     d.text((x + 2, y + 1), label, fill=(245, 232, 210), font=font)
-    n = nums.get(name)
+    n = nums.get(name) or PILL.get(name)
     if n:
         over = (n.get("draw_calls") or 0) >= 150 or (n.get("triangles") or 0) >= 60000
         d.text((x + 2, y + 18), "%s draw calls, %s triangles%s" % (n.get("draw_calls"), format(n.get("triangles", 0), ","),
-               "  OVER" if over else ""), fill=(240, 120, 100) if over else (200, 190, 160), font=small)
+               ("  OVER" if over else "") + ("  (the pill)" if n.get("pill") else "")), fill=(240, 120, 100) if over else (200, 190, 160), font=small)
     p = os.path.join(shots, "ev2-%s.png" % name)
     if os.path.exists(p):
         sheet.paste(Image.open(p).convert("RGB").resize((W, H), Image.LANCZOS), (x, y + lab))
