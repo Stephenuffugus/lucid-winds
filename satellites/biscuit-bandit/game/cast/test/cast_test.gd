@@ -35,7 +35,7 @@ func _ready() -> void:
 			only = a.substr(7).split(",")
 	var cases := ["cat_cost", "cat_channels", "cat_acts", "cat_poses", "cat_gait", "cat_coats", "cat_reads",
 		"person_cost", "person_channels", "person_acts", "person_poses", "person_gait", "face_reads", "scruffy_dog", "story_modes", "skeleton_attached", "crowd",
-		"hello_contract", "hello_answers", "hello_second", "hello_take", "hello_animals"]
+		"hello_contract", "hello_answers", "hello_second", "hello_take", "hello_animals", "extras_cost", "extras_walk"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -318,8 +318,9 @@ const P_CH := {
 	"worry": [1.0, ["brow_l", "brow_r"]], "eye_open": [1.3, ["eye_l", "eye_r"]], "eye_happy": [1.0, ["eye_l", "eye_r"]],
 	"blink": [1.0, ["eye_l", "eye_r"]], "look": [Vector3(-2.0, 1.0, -1.0), ["neck", "head"]],
 	"carry": [1.0, ["arm0_l", "arm1_l", "arm1_r"]], "fold": [1.0, ["arm0_l", "arm1_l", "arm1_r"]],
+	"lean": [1.0, ["spine", "chest"]], "behind": [1.0, ["arm0_l", "arm0_r", "arm1_l"]],
 }
-const P_NEUTRAL := {"smile": 0.0, "mouth_open": 0.0, "brow": 0.0, "worry": 0.0, "eye_open": 1.0, "eye_happy": 0.0, "blink": 0.0, "carry": 0.0, "fold": 0.0}
+const P_NEUTRAL := {"smile": 0.0, "mouth_open": 0.0, "brow": 0.0, "worry": 0.0, "eye_open": 1.0, "eye_happy": 0.0, "blink": 0.0, "carry": 0.0, "fold": 0.0, "lean": 0.0, "behind": 0.0}
 const P_ACTS := {
 	"wave": [0.9, ["arm0_r", "arm1_r"]], "point": [0.8, ["arm0_r", "finger_r"]], "tut": [0.8, ["arm1_r", "finger_r", "brow_l"]],
 	"shoo": [0.7, ["arm0_l", "arm0_r"]], "startle": [0.3, ["root", "arm0_l", "mouth_o"]], "laugh": [1.0, ["chest", "mouth_o", "arm1_l"]],
@@ -723,3 +724,84 @@ func _case_hello_animals() -> Dictionary:
 	sd.queue_free()
 	d.queue_free()
 	return {"pass": ok, "cat": cat_answers, "other_dog": dog_answers, "bow": snappedf(bow_seen, 0.01)}
+
+
+# ------------------------------------------------------------------ extras (5 Dec)
+## Eight extras in six looks are ONE mesh (one surface, one draw) under 900
+## triangles a head, with one MultiMesh of blob shadows; every look different.
+func _case_extras_cost() -> Dictionary:
+	var x := CastExtras.new()
+	x.setup([Vector3(-12, 0, 0), Vector3(12, 0, 0)], [], 8)
+	add_child(x)
+	var c := x.cost()
+	var meshes := x.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.visible).size()
+	var tops := {}
+	for l in CastExtras.LOOKS:
+		tops[str(l["top"])] = true
+	var per_ok := true
+	for n in c["per_look"]:
+		per_ok = per_ok and int(n) <= 900
+	var ok: bool = int(c["tris"]) <= 8 * 900 and per_ok and x.mesh_inst.mesh.get_surface_count() == 1 and meshes == 1 \
+		and x.blobs.multimesh.instance_count == 8 and tops.size() == 6 and CastExtras.LOOKS.size() == 6 and x.figs.size() == 8
+	var r := {"pass": ok, "cost": c, "visible_meshes": meshes, "looks": tops.size()}
+	x.queue_free()
+	return r
+
+## They walk (alone and in twos side by side), some stop at the window and face it,
+## and a head turns to the dog when she comes within eight metres.
+func _case_extras_walk() -> Dictionary:
+	var x := CastExtras.new()
+	var win := [Vector3(0, 0, 0.0), Vector3(0, 1.5, -3.0)]
+	x.setup([Vector3(-15, 0, 0), Vector3(15, 0, 0)], [win], 8)
+	add_child(x)
+	var start := []
+	for f in x.figs:
+		start.append((f as Node3D).global_position)
+	var moved := []
+	moved.resize(8)
+	moved.fill(0.0)
+	var last := start.duplicate()
+	var pair_gap := 0.0
+	var stopped := 0
+	var faced := false
+	for i in 40 * 60:
+		x._place(DT)
+		for k in 8:
+			var f: CastPerson = x.figs[k]
+			f.t += DT
+			if i % 2 == 0:
+				f.pose_frame(DT * 2.0)
+			moved[k] += (f.global_position as Vector3).distance_to(last[k])
+			last[k] = f.global_position
+			if int(x.st[k]["win"]) >= 0:
+				stopped += 1
+				var fw := -(f.global_basis.z)
+				var to := (win[1] as Vector3) - f.global_position
+				if Vector2(fw.x, fw.z).angle_to(Vector2(to.x, to.z)) < 0.5:
+					faced = true
+		for p in x.pairs:
+			pair_gap = maxf(pair_gap, (x.figs[p[0]] as Node3D).global_position.distance_to((x.figs[p[1]] as Node3D).global_position))
+	# the dog comes near extra 0: does its head turn to her?
+	var f0: CastPerson = x.figs[0]
+	var d := _fake_dog(f0.global_position + f0.global_basis * Vector3(-2.5, 0, -2.5))
+	var hd0: Transform3D = f0.global_transform * f0.bone_global("head")
+	var dh := CastRig.dog_head_of(d)
+	var a0 := Vector2(-hd0.basis.z.x, -hd0.basis.z.z).angle_to(Vector2(dh.x - hd0.origin.x, dh.z - hd0.origin.z))
+	CastRig.the_dog = d
+	x.st[0]["stop"] = 5.0
+	for i in 60:
+		x._place(DT)
+		f0.t += DT
+		f0.pose_frame(DT)
+	var hd1: Transform3D = f0.global_transform * f0.bone_global("head")
+	var a1 := Vector2(-hd1.basis.z.x, -hd1.basis.z.z).angle_to(Vector2(dh.x - hd1.origin.x, dh.z - hd1.origin.z))
+	CastRig.the_dog = null
+	var all_moved := true
+	for m in moved:
+		all_moved = all_moved and float(m) > 4.0
+	var ok: bool = all_moved and pair_gap < 1.2 and stopped > 0 and faced and absf(a1) < absf(a0) - 0.3 and absf(a1) < 0.45
+	var r := {"pass": ok, "walked_m": moved.map(func(m): return snappedf(m, 0.1)), "pair_gap_m": snappedf(pair_gap, 0.01), "window_frames": stopped, "faced_window": faced,
+		"head_to_dog_rad": [snappedf(a0, 0.01), snappedf(a1, 0.01)]}
+	x.queue_free()
+	d.queue_free()
+	return r

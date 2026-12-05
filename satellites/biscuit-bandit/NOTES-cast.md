@@ -6,13 +6,15 @@
 - SHIFT 2 (brief 106 amended, from 01:38 UTC 5 Dec): merged `biscuit-world-dec04` 90fd57aa0 (fast-forward), rules green.
   Order: (A) realistic people, (B) the hello contract "HELLO READY", (C) extras, then 1 life when idle, 2 moods
   at 6 m + the four friendship looks, 3 down to her level, 7 the crow "CROW READY", 4 puppy, 5 squirrel, 6 baker.
-- DONE (A) 02:35: the person kit rebuilt to real proportions (seven heads grown-up, six and a half old, six a child
+- DONE (A) 01:58: the person kit rebuilt to real proportions (seven heads grown-up, six and a half old, six a child
   of eight; neck, waist, hips, arms to mid-thigh, hands with a thumb, shoes, shaped hair, one clothing detail
   each); the residents re-dressed. People cost 2,220 to 2,872 triangles (cap raised 2,500 -> 2,900, rule
   `person_cost`). Head at 6 m: 15 px (was 21): the face reads less from afar; item 2 answers with the body.
-- DONE (B) 03:05 "HELLO READY": every person, the cat and the scruffy dog are `greetable` and answer (table below).
+- DONE (B) 02:11 "HELLO READY": every person, the cat and the scruffy dog are `greetable` and answer (table below).
   Rules 22/22 (`hello_contract`, `hello_answers`, `hello_second`, `hello_take`, `hello_animals`, five new acts in `person_acts`).
-- NEXT: (C) extras.
+- DONE (C) 02:30 EXTRAS: `CastExtras` (game/cast/extras.gd), six looks on the cheap build, ONE mesh for all.
+  Rules 24/24 (`extras_cost`, `extras_walk`; channels `lean`, `behind` in `person_channels`).
+- NEXT: item 1, life when they do nothing (the kit).
 - Quick look (no browser): `POSES=x.json test/cast-look.sh out.png "pose:view"`; rules `test/cast-rules.sh` (17/17).
 - First shift (4 Dec): the cat ("CAT READY"), the person kit, five residents, the scruffy dog, the show, sheet
   `sheets/cast.png`. The skeleton re-attach fix (a14343df2) stands.
@@ -60,6 +62,27 @@ The cat: `rub` (friendly), then `purr`, then `wash`. The scruffy dog: a play bow
 helicopter tail and a bark, then an ear scratch, merged over whatever channels its driver sets.
 New acts on every person: `throw` (at a point), `cheeks`, `tip_cap`, `jump_arms`, `hmph`, `dust`, `give` and
 `take` (a hand held out to a point, palm up). New calls: `hand_socket(side)`, `show_held(side, on)`.
+
+## EXTRAS: the contract (for TOWN, CITY, WORLD)
+
+`var x := CastExtras.new(); x.setup(path, windows, 8); parent.add_child(x)`. `path`: world points through a
+place; the extras walk it end to end and back, spread out, alone or in twos (extras 2 and 3, 6 and 7 walk side by
+side, now and then looking at each other). `windows`: `[[a point by the path, the point they look at], ...]`:
+passing one, an extra (sometimes) stops 3 to 5 s, turns to it, leans in with hands behind the back. The dog within
+8 m: the head turns to her and a small smile. Each extra is a child `Extra<n>` (a `CastPerson`), greetable (a pat
+and a smile; the crowd holds it and its partner still while it answers).
+
+| | Eight extras |
+|---|---|
+| Triangles | 6,422 (six looks: 846, 822, 778, 884, 742, 682; the cheap build, spec `"lod": 1`) |
+| Draw calls | **1** for all eight (one merged skinned mesh on one skeleton of 256 bones) |
+| Shadows | `"blob"` (default): +1 draw, 96 triangles (one MultiMesh of soft discs); `"real"`: +1 draw of 6,422; `"none"` |
+| CPU | each extra posed every second frame (about 0.06 ms an extra on this box) |
+| Bounds | one box round the whole path (+3 m): the crowd is drawn whenever any part of the path is in view |
+
+They are counted apart from the book's cap of four people and three animals near her. New person channels for
+anyone: `lean` (0..1, a lean from the hips) and `behind` (0..1, hands clasped behind the back). New spec key
+`"lod": 1` (the cheap build: same bones and pose, about 800 triangles) for anyone far away.
 
 ## THE CAT: the contract (for the STORY lane)
 

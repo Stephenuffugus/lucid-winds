@@ -56,6 +56,11 @@ var built := false
 var pose_every := 1
 var _skip := 0
 var _acc := 0.0
+## Drawn by a host (CastExtras: many cheap figures as ONE mesh): no mesh of its own;
+## each frame its bones are written into the host's skeleton from bone host_off on.
+var host: Node3D = null
+var host_skel := RID()
+var host_off := 0
 
 # ------------------------------------------------------------------ the dog
 ## The dog every cast member watches and answers. Whoever owns a scene may set it
@@ -305,6 +310,9 @@ func make() -> void:
 	built = true
 	_build()
 	tris = _I.size() / 3
+	if host != null:
+		process_priority = 100
+		return
 	var am := ArrayMesh.new()
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -443,6 +451,12 @@ func _compute() -> void:
 
 func _flush() -> void:
 	_compute()
+	if host != null:
+		if host_skel.is_valid():
+			var xf := host.global_transform.affine_inverse() * global_transform
+			for i in _G.size():
+				RenderingServer.skeleton_bone_set_transform(host_skel, host_off + i, xf * _G[i] * _rest_inv[i])
+		return
 	if _skel.is_valid():
 		for i in _G.size():
 			RenderingServer.skeleton_bone_set_transform(_skel, i, _G[i] * _rest_inv[i])
