@@ -24,7 +24,7 @@ func _ready() -> void:
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
 		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave", "hello_button",
-		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after"]
+		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -84,6 +84,7 @@ func _ready() -> void:
 			"take_from": r = await case_take_from()
 			"paw_her_front": r = await case_paw_her_front()
 			"sausages_after": r = await case_sausages_after()
+			"lens_up": r = await case_lens_up()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -2520,3 +2521,99 @@ func case_sausages_after() -> Dictionary:
 	await frames(2)
 	var ok: bool = ok_give and lying and hang0 < 0.03 and below > 0.5 and swing > 0.08 and settled < 0.03
 	return {"pass": ok, "gave": ok_give, "dropped_top_m": snappedf(top, 0.001), "lying": lying, "in_hand": {"plumb_off_m": snappedf(hang0, 0.001), "hangs_m": snappedf(below, 0.01), "swing_m": snappedf(swing, 0.01), "settled_m": snappedf(settled, 0.001)}}
+
+## The aim's elevation above level, in degrees (+ up).
+func _aim_deg() -> float:
+	var f: Vector3 = -g.cam.global_transform.basis.z
+	return rad_to_deg(asin(clampf(f.y, -1.0, 1.0)))
+
+## 5 Dec, asked by the CITY lane: the lens can LOOK UP. A real drag upward on the
+## free right half of the screen tilts the view up to about 55 degrees (never past
+## 56), the lens itself staying above the ground and clear of her; standing still,
+## the tilt stays; when she runs it eases back to within 12 degrees of the usual
+## pitch inside a second. The hook: a tall thing (top 18 m up) 4 m from her, she
+## stands still: the lens turns toward it and rises until its top is in the picture;
+## the stick: back level inside a second. Out of its reach: no rise.
+func case_lens_up() -> Dictionary:
+	var fl := _far_floor()
+	var Y := -49.98
+	await place(Vector3(0, Y, 0), 0.0)
+	g.cam.opening = false
+	await frames(30)
+	var level := _aim_deg()
+	var vs: Vector2 = g.get_viewport().get_visible_rect().size
+	var start := Vector2(vs.x * 0.72, vs.y * 0.7)
+	var t := InputEventScreenTouch.new()
+	t.index = 4
+	t.position = start
+	t.pressed = true
+	Input.parse_input_event(t)
+	await frames(1)
+	var pos := start
+	var lowest := 99.0
+	var nearest := 99.0
+	var top_deg := -99.0
+	for i in 30:
+		var dr := InputEventScreenDrag.new()
+		dr.index = 4
+		dr.relative = Vector2(0, -14)
+		pos += dr.relative
+		dr.position = pos
+		Input.parse_input_event(dr)
+		await frames(1)
+		top_deg = maxf(top_deg, _aim_deg())
+		lowest = minf(lowest, g.cam.global_position.y - Y)
+		nearest = minf(nearest, g.cam.global_position.distance_to(g.dog.global_position + Vector3(0, 0.4, 0)))
+	var t2 := t.duplicate()
+	t2.pressed = false
+	t2.position = pos
+	Input.parse_input_event(t2)
+	await frames(20)
+	var up := _aim_deg()
+	await frames(150)
+	var still_up := _aim_deg()
+	lowest = minf(lowest, g.cam.global_position.y - Y)
+	# she runs: back level
+	Input.action_press("move_forward")
+	await frames(60)
+	var after_run := _aim_deg()
+	_release_all()
+	await frames(30)
+	# the hook: something tall 4 m ahead-left of her, its top 18 m up
+	await place(Vector3(0, Y, 0), 0.0)
+	g.cam.idle_t = 5.0
+	var foot := Vector3(-2.0, Y, -3.5)
+	g.cam.add_tall("tower", foot, Y + 18.0, 8.0)
+	await frames(60)
+	var before_rise := _aim_deg()
+	await frames(240)
+	var risen := _aim_deg()
+	var topp := Vector3(foot.x, Y + 18.0, foot.z)
+	var tp: Vector2 = g.cam.unproject_position(topp)
+	# its top in the upper half of the picture, near the middle across
+	var top_in: bool = not g.cam.is_position_behind(topp) and tp.y >= 0.0 and tp.y <= vs.y * 0.5 and absf(tp.x - vs.x * 0.5) <= vs.x * 0.25
+	var tall_lowest: float = g.cam.global_position.y - Y
+	var dd := Vector2(foot.x - g.dog.global_position.x, foot.z - g.dog.global_position.z)
+	var yaw_off: float = rad_to_deg(absf(wrapf(atan2(-dd.x, -dd.y) - g.cam.cam_yaw, -PI, PI)))
+	Input.action_press("move_forward")
+	await frames(60)
+	var tall_after := _aim_deg()
+	_release_all()
+	await frames(20)
+	# out of reach: no rise
+	await place(Vector3(0, Y, 0), 0.0)
+	g.cam.idle_t = 5.0
+	g.cam.remove_tall("tower")
+	g.cam.add_tall("far", Vector3(0, Y, -12.0), Y + 18.0, 8.0)
+	await frames(240)
+	var far_deg := _aim_deg()
+	g.cam.remove_tall("far")
+	fl.queue_free()
+	await frames(2)
+	var ok: bool = top_deg >= 45.0 and top_deg <= 56.0 and up >= 45.0 and still_up >= 45.0 and lowest > 0.1 and nearest > 0.5 \
+		and absf(after_run - level) < 12.0 and before_rise < level + 6.0 and risen > 30.0 and top_in and tall_lowest > 0.1 and yaw_off < 10.0 \
+		and absf(tall_after - level) < 12.0 and absf(far_deg - level) < 6.0
+	return {"pass": ok, "level_deg": snappedf(level, 0.1), "drag_top_deg": snappedf(top_deg, 0.1), "after_drag_deg": snappedf(up, 0.1), "standing_2_5s_deg": snappedf(still_up, 0.1),
+		"lens_lowest_m": snappedf(lowest, 0.01), "lens_nearest_her_m": snappedf(nearest, 0.01), "after_1s_run_deg": snappedf(after_run, 0.1),
+		"tall": {"before_deg": snappedf(before_rise, 0.1), "risen_deg": snappedf(risen, 0.1), "top_in_picture": top_in, "top_px": [roundi(tp.x), roundi(tp.y)], "lens_y": snappedf(tall_lowest, 0.01), "yaw_off_deg": snappedf(yaw_off, 0.1), "page": [vs.x, vs.y], "after_1s_stick_deg": snappedf(tall_after, 0.1)},
+		"out_of_reach_deg": snappedf(far_deg, 0.1)}

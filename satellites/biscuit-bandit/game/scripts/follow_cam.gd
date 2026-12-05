@@ -187,10 +187,52 @@ func snap() -> void:
 	cur_boom = boom
 	_place(1.0)
 
+## 5 Dec (asked by the CITY lane): the lens can LOOK UP. Beside a tower, the
+## statue or the viaduct the chase camera stopped at the second floor. The player's
+## own camera drag (a drag on the free right half of the screen, the same drag that
+## turns the lens; the right stick or I/K on a pad or keys) now tilts the view up to
+## TILT_MAX above level. Past POS_PITCH_MAX only the AIM tilts: the lens itself stays
+## low behind her (it never dives under her or the ground) and looks up past her.
+## While she stands still the tilt stays (so a player can look); it eases back level
+## when she runs (LEVEL_RATE).
+## A place's hook, "something tall is here": cam.add_tall(id, foot, top_y, reach)
+## (and remove_tall(id)). Standing still TALL_AFTER s within `reach` of `foot`, with
+## nobody holding the camera, the lens turns to look past her toward it and rises
+## to take in its top (`top_y`, a world height), gently; the stick ends it.
+const TILT_MAX := 0.96            # 55 degrees above level
+const POS_PITCH_MAX := 0.12       # the lens itself never goes further under her middle than this
+const LEVEL_RATE := 1.6           # rad/s: the upward tilt eases back level while she runs
+const TALL_AFTER := 1.5
+var tall := {}                    # id -> [foot: Vector3, top_y: float, reach: float]
+var tall_w := 0.0
+var tall_tilt := 0.0
+var aim_pitch := 0.0              # the aim's pitch this frame (radians, + up), for tests and pictures
+
+func add_tall(id: String, foot: Vector3, top_y: float, reach := 8.0) -> void:
+	tall[id] = [foot, top_y, reach]
+
+func remove_tall(id: String) -> void:
+	tall.erase(id)
+
+## The nearest tall thing whose reach she is in: [foot, top_y, reach], or [].
+func tall_here() -> Array:
+	var best := []
+	var bd := INF
+	if dog == null:
+		return best
+	for k in tall:
+		var t: Array = tall[k]
+		var f: Vector3 = t[0]
+		var d := Vector2(f.x - dog.global_position.x, f.z - dog.global_position.z).length()
+		if d <= float(t[2]) and d < bd:
+			bd = d
+			best = t
+	return best
+
 ## Player orbit input (radians).
 func orbit(dyaw: float, dpitch: float) -> void:
 	cam_yaw += dyaw
-	user_pitch = clampf(user_pitch + dpitch, -0.6, 0.5)
+	user_pitch = clampf(user_pitch + dpitch, -0.6, TILT_MAX + 0.2)
 	idle_t = 0.0
 	opening = false
 
@@ -218,8 +260,16 @@ func _physics_process(dt: float) -> void:
 	ret_t += dt
 	var still: float = dog.still_time() if dog.has_method("still_time") else 0.0
 	var ta := touch_age()
+	# something tall here, she stands still at its foot: the lens takes it in
+	var th := tall_here() if not legacy else []
+	var want_tall := not th.is_empty() and still >= TALL_AFTER and idle_t > 1.0 and not dog.in_cover() and not opening
+	tall_w = move_toward(tall_w, 1.0 if want_tall else 0.0, dt * (0.5 if want_tall else 2.5))
+	if want_tall:
+		var foot: Vector3 = th[0]
+		var hd := Vector2(foot.x - global_position.x, foot.z - global_position.z).length()
+		tall_tilt = clampf(atan2(float(th[1]) - global_position.y, maxf(hd, 0.5)) + 0.08, 0.0, TILT_MAX)
 	var want_front := front_drift and not opening and place_t >= PLACE_CALM and still >= FRONT_AFTER and idle_t >= FRONT_AFTER \
-		and ta >= FRONT_AFTER and not dog.in_cover() and not legacy and not goal_wait()
+		and ta >= FRONT_AFTER and not dog.in_cover() and not legacy and not goal_wait() and not want_tall
 	if legacy:
 		want_front = not opening and still >= 5.0 and idle_t >= 5.0 and not dog.in_cover()
 	# the portrait broken: the stick moves (or a touch off the camera): back behind
@@ -292,8 +342,19 @@ func _physics_process(dt: float) -> void:
 			front_yaw = dog.heading + PI
 		off = wrapf(front_yaw - cam_yaw, -PI, PI)
 		follow = 0.7
+	if want_tall and tall_w > 0.0:
+		# turn to look past her toward the tall thing (the lens on her far side from it)
+		var tf: Vector3 = th[0]
+		var dd := Vector2(tf.x - dog.global_position.x, tf.z - dog.global_position.z)
+		if dd.length() > 0.3:
+			off = wrapf(atan2(-dd.x, -dd.y) - cam_yaw, -PI, PI)
+			follow = 0.9
 	cam_yaw = wrapf(cam_yaw + off * (1.0 - exp(-dt * follow)), -PI, PI)
-	if idle_t > 2.5:
+	# the look up stays while she stands (the player is looking); it eases back
+	# level when she runs. A downward tilt recentres after 2.5 s as before.
+	if user_pitch > 0.0 and dog.ground_speed > 1.0:
+		user_pitch = move_toward(user_pitch, 0.0, dt * LEVEL_RATE)
+	elif idle_t > 2.5 and (user_pitch < 0.0 or dog.ground_speed > 0.3):
 		user_pitch = move_toward(user_pitch, 0.0, dt * 0.4)
 	# standing on something: how far the ground round her drops away
 	perch_h = _perch_height()
@@ -350,7 +411,11 @@ func _perch_height() -> float:
 	return best
 
 func _place(dt: float) -> void:
-	var p := deg_to_rad(pitch) + user_pitch + PERCH_PITCH * perch
+	# what the view asks (the player's tilt, a tall thing): up to TILT_MAX for the aim;
+	# the lens itself stands where a pitch of at most POS_PITCH_MAX puts it
+	var p_want := deg_to_rad(pitch) + user_pitch + PERCH_PITCH * perch
+	p_want = lerpf(p_want, maxf(p_want, tall_tilt), tall_w)
+	var p := minf(p_want, POS_PITCH_MAX)
 	# standing on something the lens also steps over her right shoulder, so her
 	# own head does not hide what is in front of her
 	var yaw_keep := cam_yaw
@@ -416,7 +481,14 @@ func _place(dt: float) -> void:
 		cur_boom = minf(free_d, cur_boom + boom / 0.5 * dt)   # ease out over 0.5 s
 	global_position = pv - look * cur_boom
 	# a rise that starts behind her still aims at her, not at the point behind her
-	look_at((pivot + look * 2.0 if back > 0.0 else pv + look * 2.0) + two_lean * two_w, Vector3.UP)
+	aim_pitch = p
+	var ap := clampf(p_want + rise, -1.4, TILT_MAX)   # the same rise as the lens (a tight place looks down over her)
+	if ap > p + 0.005 and not legacy:
+		# looking up past her: only the aim tilts
+		aim_pitch = ap
+		look_at(global_position + _look_dir(ap) * (cur_boom + 2.0) + two_lean * two_w, Vector3.UP)
+	else:
+		look_at((pivot + look * 2.0 if back > 0.0 else pv + look * 2.0) + two_lean * two_w, Vector3.UP)
 	var f := fov_t
 	if portrait:
 		keep_aspect = Camera3D.KEEP_WIDTH
@@ -513,6 +585,8 @@ func snapshot() -> Dictionary:
 	d["table_alpha"] = snappedf(tm.albedo_color.a, 0.01) if tm else 1.0
 	d["front"] = snappedf(front_w, 0.01)
 	d["place_t"] = snappedf(place_t, 0.1)
+	d["aim_pitch_deg"] = snappedf(rad_to_deg(aim_pitch), 0.1)
+	d["tall"] = snappedf(tall_w, 0.01)
 	d["goal_wait"] = goal_wait()
 	d["drift"] = front_drift
 	d["tight"] = tight_i
