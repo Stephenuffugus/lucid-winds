@@ -37,7 +37,8 @@ func _ready() -> void:
 		"person_cost", "person_channels", "person_acts", "person_poses", "person_gait", "face_reads", "scruffy_dog", "story_modes", "skeleton_attached", "crowd",
 		"hello_contract", "hello_answers", "hello_second", "hello_take", "hello_animals", "extras_cost", "extras_walk",
 		"idle_alive", "head_follows", "turns_body", "walk_styles", "mouth_shapes", "friend_levels", "down_default",
-		"crow_cost", "crow_channels", "crow_acts", "crow_fly", "crow_reads", "crow_gait"]
+		"crow_cost", "crow_channels", "crow_acts", "crow_fly", "crow_reads", "crow_gait",
+		"dog_cost", "dog_channels", "dog_acts", "dog_poses", "dog_gait"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -599,6 +600,8 @@ func _case_hello_contract() -> Dictionary:
 	add_child(sd)
 	figs.append(["scruffy", sd])
 	figs.append(["crow", _crow()])
+	figs.append(["puppy", _dog("puppy")])
+	figs.append(["scruffy_cheap", _dog("scruffy")])
 	for f in figs:
 		var n: Node = f[1]
 		var kind = n.call("hello_kind") if n.has_method("hello_kind") else ""
@@ -1204,4 +1207,171 @@ func _case_crow_gait() -> Dictionary:
 		res[str(v)] = {"gait": c.gait_now, "rise_m": snappedf(rise, 0.001), "feet_apart_m": snappedf(apart, 0.001)}
 		c.queue_free()
 	var ok: bool = res["0.4"]["gait"] == "walk" and res["1.4"]["gait"] == "hop" and res["0.4"]["feet_apart_m"] > 0.02 and res["1.4"]["rise_m"] > 0.05 and res["1.4"]["feet_apart_m"] < res["0.4"]["feet_apart_m"]
+	return {"pass": ok, "gaits": res}
+
+
+# ------------------------------------------------------------------ the puppy and the cheap scruffy dog (item 4)
+const DOG_CH := {
+	"ear_l": [1.0, ["ear_l"]], "ear_r": [1.0, ["ear_r"]], "tail_wag": [1.0, ["tail0", "tail2"]], "tail_up": [1.0, ["tail0"]],
+	"look": [Vector3(-1.5, 0.3, -1.0), ["neck", "head"]], "mouth": [1.0, ["jaw"]], "tongue": [1.0, ["tongue"]], "blink": [1.0, ["eye_l", "eye_r"]],
+	"crouch": [1.0, ["pelvis", "hl1_l"]], "head_tilt": [0.8, ["head"]], "bow": [1.0, ["pelvis", "fl1_l"]],
+}
+const DOG_N := {"ear_l": 0.0, "ear_r": 0.0, "tail_wag": 0.0, "tail_up": 0.0, "mouth": 0.0, "tongue": 0.0, "blink": 0.0, "crouch": 0.0, "head_tilt": 0.0, "bow": 0.0}
+const DOG_ACTS := {
+	"bounce": [0.8, ["fl0_l", "fl1_l", "pelvis"]], "tumble": [1.0, ["root", "fl0_l", "hl0_l"]], "bow": [0.8, ["pelvis", "fl0_l"]],
+	"tug": [1.2, ["head", "pelvis", "jaw"]], "sit": [0.5, ["pelvis", "hl0_l"]], "yap": [0.4, ["jaw", "head"]], "spin": [0.7, ["root"]], "shake": [0.5, ["root", "head"]],
+}
+
+func _dog(k := "puppy") -> CastDog:
+	var d := CastDog.new(k)
+	d.idle = false
+	add_child(d)
+	return d
+
+## Both kinds under 3,000 triangles, one draw; the cheap scruffy dog against the old one.
+func _case_dog_cost() -> Dictionary:
+	var res := {}
+	var ok := true
+	for k in CastDog.KINDS:
+		var d := _dog(k)
+		var meshes := d.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.visible).size()
+		res[k] = {"tris": d.tris, "bones": d._parent.size()}
+		ok = ok and d.tris <= 3000 and meshes == 1 and d.mesh_inst.mesh.get_surface_count() == 1
+		d.queue_free()
+	var old = load("res://cast/scruffy_dog.gd").new()
+	add_child(old)
+	var old_tris := 0
+	for m in old.find_children("*", "MeshInstance3D", true, false):
+		if (m as MeshInstance3D).mesh is ArrayMesh:
+			var am: ArrayMesh = (m as MeshInstance3D).mesh
+			for si in am.get_surface_count():
+				old_tris += am.surface_get_array_index_len(si) / 3
+	old.queue_free()
+	return {"pass": ok, "kinds": res, "old_scruffy_tris": old_tris}
+
+func _case_dog_channels() -> Dictionary:
+	var bad := []
+	var seen := {}
+	for kd in ["puppy", "scruffy"]:
+		var d := _dog(kd)
+		var base: Array = _snap_after(d, DOG_N, 90)
+		for key in DOG_CH:
+			var sp: Array = DOG_CH[key]
+			var chs := DOG_N.duplicate()
+			chs[key] = sp[0]
+			var mv := []
+			for f in 60:
+				d.set_channels(chs)
+				_run(d, 1)
+				for b in d.moved(base, d.snapshot(), 0.02):
+					if not (b in mv):
+						mv.append(b)
+			var missing: Array = (sp[1] as Array).filter(func(b): return not (b in mv))
+			var back: Array = _snap_after(d, DOG_N, 180)
+			var left := d.moved(base, back, 0.02)
+			if not missing.is_empty() or not left.is_empty():
+				bad.append(kd + ":" + key)
+				seen[kd + ":" + key] = {"missing": missing, "left": left}
+		d.queue_free()
+	return {"pass": bad.is_empty(), "channels": DOG_CH.size(), "bad": bad, "detail": seen}
+
+func _case_dog_acts() -> Dictionary:
+	var d := _dog("puppy")
+	d.set_channels(DOG_N)
+	_run(d, 60)
+	var base: Array = d.snapshot()
+	var bad := []
+	var info := {}
+	var yaps := [0]
+	d.yapped.connect(func(): yaps[0] += 1)
+	for nm in DOG_ACTS:
+		var sp: Array = DOG_ACTS[nm]
+		d.act(nm)
+		var mv := []
+		for f in int(float(CastDog.ACTS[nm]) * 60.0):
+			_run(d, 1)
+			for b in d.moved(base, d.snapshot(), 0.02):
+				if not (b in mv):
+					mv.append(b)
+		var missing: Array = (sp[1] as Array).filter(func(b): return not (b in mv))
+		_run(d, 180)
+		var ended := d.acting() == ""
+		var left := d.moved(base, d.snapshot(), 0.02)
+		info[nm] = {"missing": missing, "ended": ended, "left": left}
+		if not missing.is_empty() or not ended or not left.is_empty():
+			bad.append(nm)
+	var refused := not d.act("juggle")
+	# the hello: the puppy bounces, tumbles, yaps; the dog next door bows, spins, shakes
+	var fd := _fake_dog(d.global_position + Vector3(0, 0, -1.0))
+	var pa := []
+	for n in 3:
+		d.on_dog_hello(fd)
+		pa.append(d.hello_answer)
+		_run(d, 20)
+	var s2 := _dog("scruffy")
+	var sa := []
+	for n in 3:
+		s2.on_dog_hello(fd)
+		sa.append(s2.hello_answer)
+		_run(s2, 20)
+	var sock := d.mouth_socket()
+	var ok: bool = bad.is_empty() and refused and yaps[0] >= 2 and pa == ["bounce", "tumble", "yap"] and sa == ["bow", "spin", "shake"] and sock != null and d.hello_kind() == "play"
+	d.queue_free()
+	s2.queue_free()
+	fd.queue_free()
+	return {"pass": ok, "acts": DOG_ACTS.size(), "bad": bad, "yaps": yaps[0], "hello": {"puppy": pa, "scruffy": sa}, "refused_unknown": refused, "detail": info if not bad.is_empty() else {}}
+
+## Sit (the rump down, every paw on the ground), the bow (the chest low, the rump high), lie.
+func _case_dog_poses() -> Dictionary:
+	var res := {}
+	var ok := true
+	for kd in ["puppy", "scruffy"]:
+		var d := _dog(kd)
+		d.set_channels(DOG_N)
+		_run(d, 60)
+		var p0 := d.bone_global("pelvis").origin.y
+		var c0 := d.bone_global("chest").origin.y
+		d.set_pose("sit")
+		_run(d, 90)
+		var p_sit := d.bone_global("pelvis").origin.y
+		var paws := []
+		for b in ["fl2_l", "fl2_r", "hl2_l", "hl2_r"]:
+			paws.append(snappedf(d.bone_global(b).origin.y, 0.001))
+		d.set_pose("stand")
+		d.set_channels({"bow": 1.0})
+		_run(d, 90)
+		var p_bow := d.bone_global("pelvis").origin.y
+		var c_bow := d.bone_global("chest").origin.y
+		d.set_channels(DOG_N)
+		_run(d, 120)
+		var p_back := d.bone_global("pelvis").origin.y
+		var paws_ok := true
+		for y in paws:
+			paws_ok = paws_ok and float(y) < float(d.K["paw_r"]) * 1.2
+		var good: bool = p_sit < p0 - 0.05 and paws_ok and c_bow < c0 - 0.03 and p_bow > c_bow + 0.03 and absf(p_back - p0) < 0.005
+		res[kd] = {"pelvis_stand_sit_bow": [snappedf(p0, 0.001), snappedf(p_sit, 0.001), snappedf(p_bow, 0.001)], "chest_stand_bow": [snappedf(c0, 0.001), snappedf(c_bow, 0.001)], "sit_paws_y": paws, "ok": good}
+		ok = ok and good
+		d.queue_free()
+	return {"pass": ok, "poses": res}
+
+## Walks, trots and bounds by its own speed; the paws come off the ground in turn.
+func _case_dog_gait() -> Dictionary:
+	var res := {}
+	var ok := true
+	for v in [0.5, 1.4, 3.0]:
+		var d := _dog("puppy")
+		d.speed_override = v
+		d.speed = v
+		var lift := 0.0
+		var swing := 0.0
+		var zs := []
+		for i in 120:
+			_run(d, 1)
+			lift = maxf(lift, d.bone_global("fl2_l").origin.y)
+			zs.append(d.bone_global("fl2_l").origin.z)
+		swing = zs.max() - zs.min()
+		res[str(v)] = {"gait": d.gait_now, "paw_lift_m": snappedf(lift, 0.001), "paw_swing_m": snappedf(swing, 0.001)}
+		ok = ok and lift > float(d.K["paw_r"]) * 0.9 and swing > 0.05
+		d.queue_free()
+	ok = ok and res["0.5"]["gait"] == "walk" and res["1.4"]["gait"] == "trot" and res["3.0"]["gait"] == "bound"
 	return {"pass": ok, "gaits": res}

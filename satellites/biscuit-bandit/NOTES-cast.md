@@ -24,7 +24,9 @@
 - DONE item 3 02:37 DOWN TO HER LEVEL by default (crouch, the old bend, the child kneels; hands on knees); through
   the chase lens at her hello distance the postman's head goes from cut off (-3 px) to 64 px inside. Rules 31/31.
 - DONE item 7 02:58 "CROW READY": `game/cast/crow.gd` (CastCrow), 1,076 triangles, 20 bones. Rules 37/37 (six crow rules).
-- NEXT: item 4 the puppy (and the scruffy dog cheap), 5 the squirrel, 6 the baker; then the sheet cast-2.png.
+- DONE item 4 03:20 "PUPPY READY": `game/cast/dog_kind.gd` (CastDog, kinds "puppy" 1,568 triangles and "scruffy"
+  1,824: the dog next door made cheap, was 8,103). Rules 42/42 (five dog rules).
+- NEXT: 5 the squirrel, 6 the baker; then the sheet cast-2.png.
 - Quick look (no browser): `POSES=x.json test/cast-look.sh out.png "pose:view"`; rules `test/cast-rules.sh` (17/17).
 - First shift (4 Dec): the cat ("CAT READY"), the person kit, five residents, the scruffy dog, the show, sheet
   `sheets/cast.png`. The skeleton re-attach fix (a14343df2) stands.
@@ -136,6 +138,37 @@ and a smile; the crowd holds it and its partner still while it answers).
 They are counted apart from the book's cap of four people and three animals near her. New person channels for
 anyone: `lean` (0..1, a lean from the hips) and `behind` (0..1, hands clasped behind the back). New spec key
 `"lod": 1` (the cheap build: same bones and pose, about 800 triangles) for anyone far away.
+
+## THE PUPPY AND OTHER DOGS: the contract (for STORY, WORLD and the DOG lane's kinds of dog)
+
+`var pup := CastDog.new("puppy"); parent.add_child(pup)` (or `CastDog.new("scruffy")` for the dog next door, now
+cheap). Kinds are DATA (`CastDog.KINDS`: withers, body, head, muzzle, ears "drop"/"fold", legs, paws, tail, colours,
+a wire coat): a new kind of dog is a table entry, never a new body (the owner, 5 Dec: "a lot of kinds of dog").
+The puppy: all paws and ears, a big head, a tricolour coat (white, a black saddle, tan ears and face, a white
+blaze), a green collar; never ginger. No brain: move the node; under 0.8 m/s it walks, under 2 trots, faster it
+BOUNDS (front paws together, then the hind), its ears flopping on a spring and its bottom wiggling.
+
+| Call | Means |
+|---|---|
+| `set_mood(m)` | `happy`, `excited` (the puppy's default: tail going, ears up, tongue out), `calm`, `sad` (behind the gate: ears down, tail low, head low), `sleepy` |
+| `set_pose(p)` | `stand`, `sit` (rump down, every paw on the ground), `lie` |
+| `act(name, seconds := 0, at = null)` | `bounce` 1.6 s (front paws hopping, tail flat out), `tumble` 1.9 s (the book's gesture: the front paws fold, over onto his side with his legs going, up again with a head shake), `bow` 1.6 s (play bow), `tug` 2.4 s (braced, rump low, head shaking side to side: a rope in `mouth_socket()`), `sit` 1.1 s (sits when told and is up again at once), `yap` 0.8 s (two squeaky yaps: signal `yapped` each), `spin` 1.4 s (a circle after its tail), `shake` 1.0 s (the whole-body shake). False for an unknown name |
+| `mouth_socket()` | a node in the mouth: a rope, a slipper, a ball |
+| hello | greetable, `hello_kind()` "play"; the puppy: `bounce` (and asks her to play bow), then `tumble`, then `yap`; the dog next door: `bow`, then `spin`, then `shake` |
+| `set_shadow`, `set_far`, `cost()`, `idle` | as the cat |
+
+| Channel | Range | Moves |
+|---|---|---|
+| `ear_l`, `ear_r` | -1 back .. 0 hanging .. 1 perked | each ear (they flop by themselves when it moves) |
+| `tail_wag`, `tail_up` | 0..1, -1..1 | the wag (its rate grows with it); the tail's carriage |
+| `look` | Vector3 | neck and head turn to it |
+| `mouth`, `tongue` | 0..1 | the jaw; the tongue out (panting opens the mouth a little) |
+| `blink`, `crouch`, `head_tilt`, `bow` | 0..1 (tilt -1..1) | the eyes; low and braced; the puppy's head on one side; the play bow held |
+
+**Cost:** puppy 1,568 triangles, scruffy 1,824 (the old scruffy, the dog's own body recoloured: 8,103), 29 bones,
+1 draw + 1 shadow draw (or a blob). The old `scruffy_dog.gd` stays for the lineup until WORLD switches to
+`CastDog.new("scruffy")`. Rules `dog_cost`, `dog_channels` (11, both kinds), `dog_acts` (8, the yaps, the hellos),
+`dog_poses` (sit, bow), `dog_gait` (walk, trot, bound).
 
 ## THE CROW: the contract (for STORY and the animal-friends design)
 
