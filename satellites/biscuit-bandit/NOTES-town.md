@@ -18,12 +18,25 @@
 - DONE 34bf3611b: (2) the sink window's roller blind most of the way down (from her basket the sky in it outshone the
   open door). DONE 6022cb532: the filled spots' views tip the lens down to see over her back; the hose from the
   strip's front end (the 14:55 pictures: the reel behind the cottage's corner, the heap and the duck behind her body).
-- Pictures: shots/ (14:53, build 6dd35981: basket before the blind, green_street, hopscotch; 15:07, eed15ef6:
-  junk, conkers, hose from the old views); shots2/ (build d562791d: basket, hose, junk, conkers, along_viaduct,
-  queued 15:12 as shoot-final2.sh). The OLD basket tile is keep/old-basket.png (from the 12:36 sheet).
-- NEXT: compose sheets/home-fits.png (test/town-home-sheet.py), OPEN it, report 130 (an early 3-line one is there).
+- DONE cb7923f17: the lit-window panes are one-sided, facing out (from inside her kitchen the street's lit pane over
+  the sink was a glowing panel brighter than the door: the blind alone did not mend it). Seen 15:30: from the basket
+  the door is now the brightest thing; from the street the windows are still lit.
+- DONE 15:33: sheet `sheets/home-fits.png` (9 pictures, 632 KB, OPENED): OLD/NEW second one, the hopscotch and the
+  green end with everyone in, hose, junk heap + duck (from the viaduct path), conkers, out of her gate, the pane
+  before the fix. `/tmp/biscuit-scratch-town/fits-sheet3.sh` recomposes it (shots, shots2, shots3, keep/).
+- Wrong in it: a resident stands against the lens at her gate (a third of the frame); the hopscotch box at the
+  lens is a speckled panel and its arc rings her; the conkers read as a brown mound; the junk's own view still
+  shows the heap behind her (the viaduct path shows it); the side strip is a flat purple wall; the tiles still
+  read brick-red at evening.
+- Rules at the end: home 13/13 (ratchet 86 of 712), the budget rule passes at evening and night (34 views each),
+  town 28/28, street 15/15 (on cb7923f17), story 41/41 (on 34bf3611b). Report 130 written.
+- NEXT (next shift): ask answered by CAST (squirrel, puppy, the passers-by's far build: they swing a view by 7,600;
+  the worst case at the hopscotch with all eight in view is about 57,700); the junk's view; the conkers bigger or
+  in a scuffed ring of earth; the hopscotch box at the lens.
 - Asked of CAST: the squirrel keeps its full build (1,166) at 53 m from the green end and the puppy (dog_kind.gd)
-  1,568 at 17 m: a cheap build or no drawing beyond 10 to 20 m, as the people have.
+  1,568 at 17 m: a cheap build or no drawing beyond 10 to 20 m, as the people have; a cheaper far build for the
+  passers-by (about 950 each, eight of them in one view at the hopscotch: 7,600); a resident stood against the lens
+  at her gate (the `out` view, 15:30): people keep a metre from the dog's camera.
 
 **RESUME (brief "Home fits", step 10, 5 Dec from 10:44 UTC; stop 13:15 or at the box; keep true):**
 - Order: (1) the budget with the cast, all 24 views at evening and night, every view under 58,000 / 150; a rule that
