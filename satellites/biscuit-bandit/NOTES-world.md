@@ -62,6 +62,11 @@
   reads as night, the kennel's red roof the loudest thing, no lamp pool in the frame, the cat on the fence near the
   menu button; WORST on purpose (her kitchen corner): she reads against the pale wall now, the room washed yellow.
 - THE GATE (evening, 844): 106 / 46,532.
+- SUITES, the rest (21:22): town-home 15/16 (home_basket: only its frame-time part, worst 119 ms against 50 in the first
+  frames in the basket, alone on the merge too; she reaches 15.9 of 16.4 m, never stuck: wall clock), town 27/28 and
+  street 14/15 (both `bin`: the DOG head's, see the asks), kinds alone 14/16 (choose_no_overlap, dog_hello_side: the
+  painted dog's model, as step 10).
+- NIGHT ROWS (844): second one 76 / 36,959; the steal 100 / 49,316; her gate 104 / 46,828; the green end 102 / 47,662.
 - world-beats.mjs: b09b/b09c step the Tut tut by the GAME's clock (2.0 s and 0.6 s left); b18 the old lady's front
   gate with the dog in the gap off the pavement (placed, not caught mid-slide).
 
@@ -72,6 +77,11 @@
   own yard 2 m west of her kitchen door, walking home to the basket (after_nap "home"). The merge adds TOWN a4ec08f3d and
   CAST ab3b5e298 to the dog's head; neither adds a solid thing there (the only new collider is the squirrel's stump),
   so my guess is somebody standing in her way on the new rounds (a stop, a step aside, the following cat). Not traced.
+- **DOG (first):** she no longer TIPS A BIN. The STREET suite's `bin` and the TOWN suite's `bin` pass on the STORY head
+  f95b9de8c and the TOWN head a4ec08f3d (1/1 each) and FAIL on the DOG head dcf13b025 alone and on the merge (0/1 each):
+  `tipped false, spilled false, up 1`. Likely NO STICK AT GATES: she slides along the bin instead of pushing into it.
+  A thing that tips (a bin, anything light) should still go over when she runs into it. Kept the dog anyway (the brief
+  names that head; the gate stick was the first-five-minutes fault).
 - **DOG:** the STORY suite's `turn2` and `turn3_big` (the corner game's second and third visits: in by the cat flap,
   onto the box under her window, nose to the plate) pass on the STORY head f95b9de8c alone (2/2) and FAIL on the DOG
   head dcf13b025 alone (0/2) and on the merge (0/2): `blocked true, thru true, inside true, up 0.39, got false` (she
