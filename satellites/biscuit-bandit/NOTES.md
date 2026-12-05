@@ -1,5 +1,24 @@
 # NOTES.md: Biscuit Bandit, the ROOM lane, then the DOG lane
 
+## The DOG lane, 5 Dec 2026, the short job (the director's asks after the sheet of 05:15 UTC)
+
+Branch `biscuit-dec04`, from c0aef336a. A commit and a rule each; 54/54 rules at the end. What the other
+lanes can call now (nothing of the body contract was renamed or removed; the KINDS lane's `dog_body.gd`
+functions are all still there):
+
+| Piece | What it is | Rule |
+|---|---|---|
+| The lens rests BEHIND her (`follow_cam.gd`) | The drift to her face (the portrait) happens only when she has stood still `FRONT_AFTER` (8 s) with no touch, key or camera drag (`ui.touch_age`, the controls are in group `bb_controls`), the place is older than `PLACE_CALM` (20 s, `cam.place_t`; a section crossing that keeps the same camera calls `cam.new_place()`), and no goal or mission step waits. The switch: `cam.front_drift = false` (never). The goal hook: `cam.goal_waiting = true/false` set by the place; left `null`, the camera asks up the tree for `goal_waiting()` (the room: a food not home) or `in_mission() != null` (the STORY corner). The stick (or a touch off the camera) breaks the portrait: the stick steers from behind her at once and the picture ORBITS back behind her in 0.3 s (never through her). After a hello, a give or a tug, the two-shot holds 1 s, then the lens swings back behind her (`VERB_HOLD`, `VERB_BACK`). | `lens_rests`, `front_portrait` |
+| The STORY lane's asks | The paw goes the moment its someone leaves the group `greetable` (a hiding cat), back when it rejoins. A hello given sitting stays sitting: the paw's pat and ask, and the paw's play sign as a SEATED excited wag (a bow would stand her up), and the story's `greet()` / `hello()`. `play_bow()` itself still stands her up. | `hello_asks` |
+| Take (the CAST lane's ask) | `dog.take_from(thing: Node3D) -> bool`: the mirror of Give. Anything held out (the cast's CastTreat, a letter, a ball, or an Item): she looks at it, turns to it, reaches her nose up with her mouth softly open (channel `take`), and at 0.9 s it glides the last centimetres into her jaws. She carries it as an Item of the new kind `held` (`Item.wrap_held(thing)`; not food: given, not stolen); Grab puts it down, Give gives it on. Meta `mouth_xf` (Transform3D) on the thing sets how it sits in her jaws. Refused (false) if she carries something, is in the air, caught, tugging, or the thing is more than 1.6 m off. The thumb moving before the take calls it off (it stays in the hand). Signals `took(thing, item)`, `take_refused(thing)`; state `taking`, `takes`, `take`; sound name `take`. `dog.can_take(thing)`. | `take_from` |
+| The paw only for someone in front of HER | It always was measured from her nose and middle (never the lens): the sheet's "worst" stand-in was 1.93 m at 68.7 degrees, inside her cone. The margin that keeps a chosen one is now 2.3 m and 75 degrees (was 2.5 and 85). | `paw_her_front` |
+| Sausages after a hand-over | A string nobody carries simulates itself (`Item._physics_process`): in a hand (`on_fetched`) it hangs and swings and settles in about 2 s; put down it falls and lies along the ground, then rests. | `sausages_after` |
+| Sprint ears, profile | At a sprint the ears stream back and DOWN along the neck, close in, 20 % longer, tips unfolded and fluttering (`SPRINT_EAR`, `SPRINT_TIP`, `SPRINT_EAR_LONG`). The cheek tufts are a warm cream (`C_CHEEK`), the dark ear a shade lighter, hanging a little further back at rest (`EAR_BACK`). | (pictures; `dog_share`, `ears_spring` still pass) |
+| The lens can look UP (the CITY lane's ask) | The player's own camera drag (the free right half of the screen; the right stick; I and K) tilts the view up to 55 degrees. Past 7 degrees only the AIM tilts: the lens stays low behind her, never under her or the ground. Standing still the tilt stays; it eases back level when she runs (1.6 rad/s). The place's hook: `cam.add_tall(id, foot: Vector3, top_y: float, reach := 8.0)` and `cam.remove_tall(id)`: standing still 1.5 s within `reach` of `foot`, nobody holding the camera, the lens turns to look past her toward it and rises to take in its top; the stick ends it. `cam.aim_pitch`, snapshot `aim_pitch_deg`, `tall`. | `lens_up` |
+
+Pictures: `test/dog-asks.mjs new|old` on the room build (debug commands `cam_goal`, `cam_place`, `hand`,
+`hand_crust`, `take_crust`, `hand_fetch`: test pages only).
+
 ## The DOG lane, 5 Dec 2026 (after the owner played step 8): HELLO READY, the hello contract's dog side
 
 Branch `biscuit-dec04` with the world's step 8 head (90fd57aa0) merged in first (47/47 on it). What
