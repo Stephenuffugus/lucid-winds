@@ -528,8 +528,51 @@ static func bake_all() -> void:
 	for nm in R:
 		bake(nm)
 
-## The raw samples of one variant (for the board, the tests and the sheet too).
+## STEP 10, the board walked with three measures (test/sound-rules.mjs: a bare tone, harsh
+## between 2 and 5 kHz, a click at the start). A sound that failed is MENDED here:
+## name: [breath (Synth.breathe's amount), dull (a low pass at this Hz, 0 = none)].
+## What still fails after its mend is turned well down in levels.gd (MADE_TURNED, 8 dB or more).
+## raw_old() is the sound as it was (the board plays old beside new).
+const MEND := {
+	# voices: a beep gets breath (a toy whistle reads as a creature)
+	"bark": [0.9, 0], "bark_soft": [0.9, 0], "bark_muffled": [0.9, 0], "yip": [0.8, 0], "whine": [1.0, 0],
+	"oof": [1.2, 0], "yawn": [1.0, 0], "miaow": [1.0, 0], "cat_call": [1.0, 0],
+	"laugh": [1.0, 0], "tut": [1.0, 0], "ooh": [1.2, 0], "hey": [1.0, 0], "hm": [1.2, 0], "oh": [1.0, 0],
+	# knocks: a ringing tone becomes a knock with a body
+	"thud": [1.4, 0], "thump": [1.4, 0], "bump": [1.4, 0], "door_shut": [1.2, 0], "crash": [1.2, 0],
+	"bin_lid": [1.0, 2600], "gulp": [1.2, 0], "bounce": [1.0, 0], "pegs": [0.8, 0], "squeak": [1.0, 0],
+	# the screen's own sounds: a mallet's breath under the note
+	"pick": [0.7, 0], "drop": [0.8, 0], "deliver": [0.8, 0], "win": [0.8, 0], "turn": [1.2, 0],
+	"snag": [0.7, 0], "pat": [1.0, 0], "stamp": [0.9, 0],
+	# harsh ones: duller
+	"scrabble": [0.6, 1800], "sniff": [0.0, 1900], "hiss": [0.0, 2000], "plate": [0.3, 2200],
+	"pigeons": [0.0, 2000], "shake": [0.0, 2000], "splash": [0.0, 2200], "jingle": [0.6, 2600],
+	# the air
+	"coo": [1.2, 0], "tweet": [1.0, 0], "teechu": [1.0, 0], "warble": [1.0, 0], "trill": [1.0, 0],
+}
+
+## The raw samples of one variant, mended (for the game, the board, the tests and the sheet).
 static func raw(nm: String, v: int) -> PackedFloat32Array:
+	var x := recipe(nm, v)
+	if MEND.has(nm):
+		var m: Array = MEND[nm]
+		var rate := int(R[nm][3]) if R.has(nm) else Synth.RATE
+		if float(m[0]) > 0.0:
+			x = Synth.breathe(x, float(m[0]), 31 * v + nm.length(), rate)
+		if float(m[1]) > 0.0:
+			x = Synth.filt(Synth.filt(x, "lp", float(m[1]), 0.707, rate), "lp", float(m[1]), 0.707, rate)
+	return x
+
+## The sound as it was before step 10 (the board's "old"): no mend, the old paw.
+static func raw_old(nm: String, v: int) -> PackedFloat32Array:
+	if nm.begins_with("paw_"):
+		var g := nm.substr(4)
+		g = {"cobble": "pavement", "carpet": "grass", "tile": "wood"}.get(g, g)
+		return Synth.paw_old(g, v)
+	return recipe(nm, v)
+
+## The recipe of one variant, as made.
+static func recipe(nm: String, v: int) -> PackedFloat32Array:
 	match nm:
 		"paw_pavement", "paw_cobble", "paw_grass", "paw_gravel", "paw_wood", "paw_carpet", "paw_tile":
 			return Synth.paw(nm.substr(4), v)

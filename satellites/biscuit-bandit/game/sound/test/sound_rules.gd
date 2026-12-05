@@ -71,7 +71,7 @@ func case_bake() -> void:
 			w.loop_mode = AudioStreamWAV.LOOP_DISABLED
 			w.save_to_wav(OUT + "%s_%d.wav" % [nm, v + 1])
 			w.loop_mode = keep
-		print("SOUND " + JSON.stringify({"name": nm, "class": meta[0], "variants": meta[1], "gain": meta[2], "rate": meta[3], "loop": meta[4], "group": meta[6], "plain": meta[7], "target": SoundEngine.CLASS_DB[meta[0]], "us": SoundEngine.bake_us[nm]}))
+		print("SOUND " + JSON.stringify({"name": nm, "class": meta[0], "variants": meta[1], "gain": meta[2], "rate": meta[3], "loop": meta[4], "group": meta[6], "plain": meta[7], "target": SoundEngine.CLASS_DB[meta[0]], "us": SoundEngine.bake_us[nm], "turned": Levels.made_db(nm) - Levels.MADE_DB, "well_down": Levels.WELL_DOWN, "mended": SoundEngine.MEND.has(nm)}))
 	# the background baker's worst single stage: run it from nothing on a fresh engine
 	SoundEngine.cache.clear()
 	SoundEngine.stage_max_us = 0
@@ -381,7 +381,7 @@ func case_files() -> void:
 		and out["breeze"]["src"] == "file" and out["breeze"]["stream"] and out["breeze"]["loops"] and most <= 12 and out["engine_max_voices"] <= 12 and out["players_sounding"] <= 12 \
 		and SoundEngine.file_stats["broken"] == 1 \
 		and out["bed"]["name"] == "air_sound_rules" and out["bed"]["playing"] and out["bed"]["stream"] \
-		and out["board_real"] == [4, 67] and out["board_marks"]["Paw on pavement"] == true and out["board_marks"]["Bark"] == true \
+		and out["board_real"] == [4, SoundEngine.R.size() + 1] and out["board_marks"]["Paw on pavement"] == true and out["board_marks"]["Bark"] == true \
 		and out["board_marks"]["Paw on grass"] == false and out["board_marks"]["Play growl"] == false
 	out["case"] = "files"
 	out["pass"] = ok

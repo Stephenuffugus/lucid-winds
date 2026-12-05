@@ -13,8 +13,12 @@ const PAWS_DB := -8.0      # the footsteps (the owner named them). -14 until 5 D
 const GROWL_DB := -10.0    # the play growl
 const PURR_DB := -10.0     # the cat's purr
 const BIRDS_DB := -12.0    # the four birds (tweet, tee chu, warble, trill)
+## Step 10: still harsh (2 to 5 kHz) after their mend (sound.gd MEND), so turned well down:
+const JINGLE_DB := -8.0    # the collar tag (a bright metal tinkle by nature)
+## The rule (test/sound-rules.mjs): a made sound that fails a measure must sit WELL_DOWN or lower.
+const WELL_DOWN := -8.0
 ## Any other made sound by its name, turned the same way (e.g. "pant": -4.0).
-const MADE_TURNED := {"paws": PAWS_DB, "growl": GROWL_DB, "purr": PURR_DB, "birds": BIRDS_DB}
+const MADE_TURNED := {"paws": PAWS_DB, "growl": GROWL_DB, "purr": PURR_DB, "birds": BIRDS_DB, "jingle": JINGLE_DB}
 const GROUPS := {"paws": ["paw_pavement", "paw_cobble", "paw_grass", "paw_gravel", "paw_wood", "paw_carpet", "paw_tile"], "birds": ["tweet", "teechu", "warble", "trill"]}
 
 # ------------------------------------------------------------ the sound FILES

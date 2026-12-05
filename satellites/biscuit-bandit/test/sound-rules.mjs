@@ -97,8 +97,61 @@ function analyse({ x, rate }, loop) {
   const w = Math.round(rate * 0.1), hop = Math.round(rate * 0.025);
   let best = 0;
   for (let i0 = 0; ; i0 += hop) { const i1 = Math.min(i0 + w, n); let s = 0; for (let i = i0; i < i1; i++) { const v = re[i] / N; s += v * v; } best = Math.max(best, s / w); if (i1 >= n) break; }
-  return { len: +(n / rate).toFixed(3), peak: +pk.toFixed(3), clip, dc: +(sum / n).toFixed(5), start: +(s0 / pk).toFixed(3), end: +(s1 / pk).toFixed(3),
+  // STEP 10 (his note: "a lot of the sound effects were not good"): three measures of a bad sound.
+  const m3 = measures3(x, rate);
+  return { ...m3, len: +(n / rate).toFixed(3), peak: +pk.toFixed(3), clip, dc: +(sum / n).toFixed(5), start: +(s0 / pk).toFixed(3), end: +(s1 / pk).toFixed(3),
     seam: loop ? +(Math.abs(x[0] - x[n - 1]) / Math.max(...Array.from({ length: n - 1 }, (_, i) => Math.abs(x[i + 1] - x[i])))).toFixed(3) : null, band: +(eBand / Math.max(eAll, 1e-12)).toFixed(3), loud: +(10 * Math.log10(Math.max(best, 1e-12))).toFixed(2) };
+}
+
+// The three measures (step 10), each from the samples alone:
+//  tone:  a BARE TONE. Frames of 32 ms (Hann), the band 300 Hz to 6 kHz; in each frame the share of the
+//         band's energy within two bins of its strongest peak (a sine gives about 0.9+, a voice of
+//         several harmonics 0.3 to 0.6, noise under 0.1); weighted by each frame's energy.
+//  harsh: HARSH between 2 and 5 kHz: the share of the band's energy (300 Hz to 6 kHz) that lies in
+//         2 to 5 kHz, where the ear is most sensitive and a phone speaker is loudest.
+//  click: a CLICK AT THE START: from the first sample at 5 % of the loudest 1 ms, how fast (ms) the
+//         1-ms level climbs to half the loudest (rise_ms), and how much of the first 6 ms of sound lies
+//         above 3 kHz (onset_hi). A click is a fast climb AND a bright onset.
+export function measures3(x, rate) {
+  const n = x.length, F = 512, H = 256;
+  const win = Float64Array.from({ length: F }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / F));
+  let wsum = 0, tsum = 0;
+  for (let i0 = 0; i0 < Math.max(1, n - F / 2); i0 += H) {
+    const re = new Float64Array(F), im = new Float64Array(F);
+    for (let i = 0; i < F && i0 + i < n; i++) re[i] = x[i0 + i] * win[i];
+    fft(re, im);
+    const e = new Float64Array(F / 2); let tot = 0, kb = 0, best = -1;
+    for (let k = 1; k < F / 2; k++) { const f = k * rate / F; if (f < 300 || f > 6000) continue; e[k] = re[k] * re[k] + im[k] * im[k]; tot += e[k]; if (e[k] > best) { best = e[k]; kb = k; } }
+    if (tot <= 1e-12) continue;
+    let pk = 0; for (let k = Math.max(1, kb - 2); k <= Math.min(F / 2 - 1, kb + 2); k++) pk += e[k];
+    wsum += tot; tsum += tot * pk / tot;
+  }
+  const tone = wsum > 0 ? tsum / wsum : 0;
+  let N = 1; while (N < n) N <<= 1;
+  const re = new Float64Array(N), im = new Float64Array(N); re.set(x); fft(re, im);
+  let eb = 0, eh = 0;
+  for (let k = 1; k < N / 2; k++) { const f = k * rate / N, e = re[k] * re[k] + im[k] * im[k]; if (f >= 300 && f <= 6000) eb += e; if (f >= 2000 && f <= 5000) eh += e; }
+  const harsh = eb > 0 ? eh / eb : 0;
+  const w = Math.max(2, Math.round(rate * 0.001)), env = new Float64Array(n);
+  let acc = 0; for (let i = 0; i < n; i++) { acc += x[i] * x[i]; if (i >= w) acc -= x[i - w] * x[i - w]; env[i] = Math.sqrt(Math.max(acc, 0) / w); }
+  let emax = 0; for (const v of env) emax = Math.max(emax, v);
+  let i5 = 0; while (i5 < n && env[i5] < 0.05 * emax) i5++;
+  let i50 = i5; while (i50 < n && env[i50] < 0.5 * emax) i50++;
+  const rise_ms = (i50 - i5) * 1000 / rate;
+  const M = 128, ro = new Float64Array(M), io = new Float64Array(M), L = Math.min(Math.round(rate * 0.006), M, n - i5);
+  for (let i = 0; i < L; i++) ro[i] = x[i5 + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / L));
+  fft(ro, io);
+  let oa = 0, oh = 0; for (let k = 1; k < M / 2; k++) { const f = k * rate / M, e = ro[k] * ro[k] + io[k] * io[k]; oa += e; if (f >= 3000) oh += e; }
+  const onset_hi = oa > 0 ? oh / oa : 0;
+  return { tone: +tone.toFixed(3), harsh: +harsh.toFixed(3), rise_ms: +rise_ms.toFixed(2), onset_hi: +onset_hi.toFixed(3) };
+}
+export const BAD3 = { tone: 0.6, harsh: 0.35, rise_ms: 2.5, onset_hi: 0.25 };
+export function bad3(a, loop) {
+  const r = [];
+  if (a.tone > BAD3.tone) r.push('bare tone');
+  if (a.harsh > BAD3.harsh) r.push('harsh 2-5 kHz');
+  if (!loop && a.rise_ms < BAD3.rise_ms && a.onset_hi > BAD3.onset_hi) r.push('click at the start');
+  return r;
 }
 
 const table = [];
@@ -113,7 +166,10 @@ for (const s of sounds) {
     if (a.band < 0.6) reasons.push('band');
     if (Math.abs(a.loud - s.target) > 3) reasons.push('loudness');
     if (a.len > 7.5) reasons.push('long');
-    table.push({ name: `${s.name}_${v}`, group: s.group, cls: s.class, target: s.target, ...a, bake_ms: v === 1 ? +(s.us / 1000).toFixed(1) : null, bad: reasons });
+    // step 10: a made sound that fails one of the three measures is mended, or turned well down
+    const b3 = bad3(a, s.loop);
+    if (b3.length && !(s.turned <= s.well_down)) reasons.push(...b3);
+    table.push({ name: `${s.name}_${v}`, group: s.group, cls: s.class, target: s.target, turned: s.turned, mended: s.mended, fails3: b3, ...a, bake_ms: v === 1 ? +(s.us / 1000).toFixed(1) : null, bad: reasons });
   }
 }
 if (sounds.length) {
@@ -125,7 +181,8 @@ if (sounds.length) {
   const spread = Object.fromEntries(Object.entries(byCls).map(([k, v]) => [k, +(Math.max(...v) - Math.min(...v)).toFixed(2)]));
   const bands = table.map(t => t.band).sort((a, b) => a - b);
   const slow = sounds.map(s => [s.name, +(s.us / s.variants / 1000).toFixed(1)]).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  ok(bad.length === 0, 'every_sound', { slowest_variant_ms: slow, sounds: sounds.length, buffers: table.length, failing: bad.map(t => t.name), loudness_spread_db_by_class: spread,
+  const down = [...new Set(table.filter(t => t.fails3.length).map(t => t.name.replace(/_\d+$/, '') + ' ' + t.turned + ' dB'))];
+  ok(bad.length === 0, 'every_sound', { three_measures: BAD3, mended: sounds.filter(s => s.mended).length, still_failing_turned_down: down, worst_tone: Math.max(...table.map(t => t.tone)), worst_harsh_not_down: Math.max(...table.filter(t => !(t.turned <= -8)).map(t => t.harsh)), slowest_variant_ms: slow, sounds: sounds.length, buffers: table.length, failing: bad.map(t => t.name), loudness_spread_db_by_class: spread,
     band_share_min: bands[0], band_share_median: bands[bands.length >> 1], longest_s: Math.max(...table.map(t => t.len)) });
 }
 for (const res of results) { const { case: name, pass, ...rest } = res; ok(pass, name, rest); }

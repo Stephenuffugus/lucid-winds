@@ -226,6 +226,38 @@ static func toy_voice(notes: Array, base := 1.0, seed := 1, rate := RATE) -> Pac
 		t += d
 	return out
 
+# ---------------------------------------------------------------- the mend (step 10)
+## Breath under a sound: noise that follows the sound's own loudness (fast up, slower down),
+## kept inside 300 Hz to 2.4 kHz, mixed so its energy is `amt` times the sound's. A bare tone
+## (a whistle, a beep) gets a body of air; the rule's tone measure falls. Same seed, same result.
+static func breathe(x: PackedFloat32Array, amt: float, seed := 7, rate := RATE) -> PackedFloat32Array:
+	var n := x.size()
+	if n == 0 or amt <= 0.0:
+		return x
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var nz := PackedFloat32Array()
+	nz.resize(n)
+	var up := 1.0 - exp(-1.0 / (0.001 * rate))
+	var dn := 1.0 - exp(-1.0 / (0.012 * rate))
+	var e := 0.0
+	for i in n:
+		var a := absf(x[i])
+		e += (a - e) * (up if a > e else dn)
+		nz[i] = rng.randf_range(-1.0, 1.0) * e
+	nz = filt(filt(nz, "hp", 300.0, 0.707, rate), "lp", 2400.0, 0.707, rate)
+	var ex := 0.0
+	var en := 0.0
+	for i in n:
+		ex += x[i] * x[i]
+		en += nz[i] * nz[i]
+	var g := sqrt(amt * ex / maxf(en, 1e-12))
+	var y := PackedFloat32Array()
+	y.resize(n)
+	for i in n:
+		y[i] = x[i] + nz[i] * g
+	return y
+
 # ---------------------------------------------------------------- the dog
 ## THE PAW, remade 5 Dec (step 10; his note: "Even the footsteps were bad"): a soft short pat.
 ## A low thump of band-filtered noise under a tick of band-filtered noise, 40 to 70 ms, no
