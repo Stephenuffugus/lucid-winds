@@ -1799,7 +1799,12 @@ func pose_frame(dt: float) -> void:
 				legs[i][1] += -0.72 * up
 				legs[i][2] += 0.36 * up
 			root_y += -0.065 * H * up
-			# pats on the right knee, two or three, to call her: "come here"
+			# the free left hand opens, palm up, low and out to the side: "come here"
+			arms[0][0] += 0.55 * up
+			arms[0][1] += 0.55 * up
+			arms[0][3] += 1.1 * up
+			arms[0][4] += 1.2 * up
+			# pats on the right knee, two or three, to call her
 			var pat := maxf(0.0, sin((act_t - 0.6) * 15.0)) * _ss(0.25, 0.32, k) * (1.0 - _ss(0.8, 0.88, k))
 			late.append(["r", "leg1_r", "leg0_r", 0.5, Vector3(0.01 * H, 0.02 * H + 0.1 * H * pat, -0.05 * H), up, "rest"])
 		"clap":
@@ -1820,10 +1825,12 @@ func pose_frame(dt: float) -> void:
 			var hug := _ss(0.5, 0.62, k) * (1.0 - _ss(0.84, 0.97, k))
 			for i in 2:
 				var sx := -1.0 if i == 0 else 1.0
-				arms[i][0] += 0.4 * op
-				arms[i][1] += 1.25 * op
-				arms[i][3] += 0.35 * op
-				arms[i][4] += -0.6 * sx * op
+				# forward and wide, the elbows bent: "come here" (never a T: seen from the front a
+				# straight sideways arm is the pose of a broken model)
+				arms[i][0] += 1.05 * op
+				arms[i][1] += 0.7 * op
+				arms[i][3] += 0.75 * op
+				arms[i][4] += -0.5 * sx * op
 			for sx in [-1.0, 1.0]:
 				late.append(["r" if sx > 0.0 else "l", "chest", "chest", 0.0, Vector3(-sx * 0.04 * H, 0.1 * H, -0.17 * H), hug, "grip"])
 			hd_r += 0.12 * (op + hug)
