@@ -1,27 +1,33 @@
 # NOTES-story.md: the STORY lane (the old lady's corner, "Her lunch", "Hide and seek with the cat", "The ball over the wall")
 
-## RESUME, BRIEF 139 (STEP 10 "one corner you can live in", the director's notes on story-evening-2; from 16:07 UTC 5 Dec)
+## RESUME, BRIEF 139 (STEP 10 "one corner you can live in", the director's notes on story-evening-2; 16:07 to 18:37 UTC 5 Dec)
 Brief: `/home/codespace/lw-drafts/week-dec03/briefs/139-biscuit-story-the-cat-seen.md`. Report: `/home/codespace/lw-drafts/week-dec03/reports/139-biscuit-story-the-cat-seen.md`.
-- DONE merges: town db55e04eb (095105645), dog 993204983 with BEAT LENS READY e2ac70748 (carries cast 478985c58)
-  (b201f26bc). Rules on it: the first 55 green (the runner hit its old 30 min cap under load 14), the other 12 green
-  on a96490ab3 (1299 s). The cap is 60 min now.
-- DONE (1) CAT SEEN 5fc19ab61 (16:30): her climbing rose + window-box geraniums are the "rose" group, faded for the lens
-  by points (`story/fade_proxy.gd`, StoryFadeProxy) in the DOG lane's `cam_fade` group. NOT the mesh itself: a
-  VisualInstance3D in that group stops the lens's whole step (follow_cam.gd 542: AABB.intersects_segment is a
-  Variant put into a bool): asked of DOG. Rules `ev_seen_cat` (cover 0.16), and a96490ab3: `ev_seen_gate` (the
-  TOWN lane's fence piece and gate leaf faded by points from story_home: 0.27 -> 0.12), `ev_seen_door` (box round her
-  clear, the lens 1.18 m off her, opaque). The framing measure: rays against the real meshes (test-only colliders).
-- DONE (4) e116dfbf4 the tut asks `cam.frame_beat(lady, dog)`; it held only 0.2 s because OUR code broke her
-  performance (her friend step changed during it -> CAST friend markers played her signature laugh; and the dog was
-  put out of the window at the old 1.8 s). Rule `ev_tut_lens` (235 frames held; the dog's head at y <= 370 of 390).
-- DONE (3) fbd997bb7 ONE MEAL: one string of four pink 12 cm sausages (story_carry PER 1, SIDE 0.12), drawn on her
-  plate; the CAST plate's food handed our mash. Rule `ev_one_meal`.
-- (2) budget: `ev_budget` (named only) is a headless estimate (uncalibrated: plate 30k, tut 36k est. vs the page's
-  63.5k/61.1k on the old heads); the real numbers come from the picture run's counters.
-- RUNNING: `ev_clumsy` (named only; log /tmp/biscuit-scratch-story/clumsy1.log), the web build of world.tscn
-  (/tmp/biscuit-scratch-story-b, log build4.log). Old pictures kept in /tmp/biscuit-scratch-story/old2/.
-- NEXT: the clumsy bot's two worst places mended; pictures (cat x4, gate, meal x3, tut, away, lids, worst angle,
-  clumsy before/after) -> `sheets/story-evening-3.png`; the report.
+- Merges: town db55e04eb (095105645), dog 993204983 with BEAT LENS READY e2ac70748, carrying cast 478985c58 (b201f26bc).
+- (1) DONE CAT SEEN 5fc19ab61 (16:30): her rose + window-box geraniums ("rose" group) fade for the lens through POINTS in
+  the DOG lane's `cam_fade` group (`story/fade_proxy.gd`). Never the mesh itself: a VisualInstance3D in that group
+  stops the lens's whole step (follow_cam.gd 542, AABB.intersects_segment is a Variant put into a bool): asked of DOG.
+  a96490ab3: the TOWN lane's fence piece and gate leaf faded the same way from story_home. Rules ev_seen_cat (cover
+  0.16), ev_seen_gate (0.27 -> 0.12), ev_seen_door (the doorway frames her on purpose: the box round her clear, the
+  lens 1.18 m off her, her meshes opaque: the "see-through" dog is not the lens IN her; a look matter).
+- (4) DONE e116dfbf4: the tut asks `cam.frame_beat(lady, dog)`; OUR code broke her performance in 0.2 s (her step
+  changed during it -> the CAST markers played her signature laugh; the dog put out of the window at 1.8 s). Rule
+  ev_tut_lens BY NAME ONLY since 0e97d9bfa: 2 of 3 runs pass; when the beat lens takes the room side (side -1) the
+  dog's head leaves the frame on the left and her table covers it (asked of DOG).
+- (3) DONE fbd997bb7 ONE MEAL: one string of four pink 12 cm sausages (story_carry PER 1, SIDE 0.12) drawn on the
+  plate; the CAST plate's food handed our mash. Rule ev_one_meal (28 cm across the mouth, about 31 px in her room).
+- (2) NOT DONE: no browser picture was taken (the lock not granted in 20 min once; the page took 152 s to load
+  and closed itself once). The headless estimate ev_budget (by name) is uncalibrated.
+- (5) PARTLY: ev_clumsy (by name; CLUMSY_N runs, prints each "CLUMSY {...}"). Before the mends runs 0 and 1 both
+  stuck at her front gate (pushed at the wall beside the 1 m gap from the pavement) and its bark sent the cat off.
+  Mended 0e97d9bfa: gate 1.5 m, the cat forgives ONE bark in the evening. After: /tmp/biscuit-scratch-story/clumsy3-mended.log.
+- 91425b430 found by the clumsy player: the paw-print hint built an empty mesh 0.6 to 0.9 m from the way.
+- RULES: full run on 91425b430 70/72 (ev_joined: fixed in 0e97d9bfa; ev_tut_lens: by name). Full run on
+  0e97d9bfa: /tmp/biscuit-scratch-story/rules-full-final.log. ALL my scratch copies get their own user:// dir
+  (/tmp/biscuit-scratch-story/isolate.sh SCRATCH NAME after check.sh): parallel runs shared one save and failed.
+- NEXT: the pictures (test/story-evening3.mjs c1..c4 g1 m1..m3 t1 a1 l1 w1 k1; /tmp/biscuit-scratch-story/shoot4.sh
+  pauses ALL my runs while it holds the lock; build 79bedfc6 = fbd997bb7 served from /tmp/biscuit-scratch-story/web),
+  then `python3 test/story-sheet6.py sheets/story-evening-3.png` (OLD pictures in /tmp/biscuit-scratch-story/old2);
+  the budget at the plate and the tut from the page's counters; the clumsy count to 8 of 10.
 
 ## RESUME, BRIEF 131 (STEP 10 "the evening lives in Home"; the box stopped about 12:30, restarted 13:28 UTC): DONE 16:10
 Brief: `/home/codespace/lw-drafts/week-dec03/briefs/131-biscuit-story-the-evening-lives-in-home.md`. Report:
