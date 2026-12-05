@@ -1,5 +1,219 @@
 # NOTES.md: Biscuit Bandit, the ROOM lane, then the DOG lane
 
+## The DOG lane, 5 Dec 2026, brief 127 (the feel you can SEE): what changed, what is wrong
+
+Commits (66/66 at each, press table unchanged, worst line the jump at 83 ms): eb3c127da (1), 6ce0f328e (2) (3) (5), 48e4fd424 the
+sheet maker. Nothing of the body contract renamed or removed (KINDS: `dog_body.gd` has new vars and channels only).
+
+| Piece | What it is now |
+|---|---|
+| New body channels | `crouch` (0..1, snapped in within 2 frames), `air_v` (+1 rising .. -1 falling), `lunge` (the steal), `gulp` (0 jaw .. 1 chest, the throat's swell), `caught` (already sent: now drives a low body, flat ears `CAUGHT_EAR`, a lifted trembling paw), `yawn` (head thrown back), `stretch` (the long bow). A body that ignores them is still correct. |
+| The jump | `JUMP_CROUCH` unchanged (0.05 s): the crouch is DEEPER, not longer (chest down, rump up, ears back, tail flagged). In the air: hind legs thrust back rising, all four tucked at the top, front reaching falling, ears and tail lifting. `HANG_V` 1.4 / `HANG_G` 0.5: a fifth longer in the air at the canon's SAME top height (0.9 / 1.1 m); a jump carries about a fifth further. `dog.hang`, `dog.jump_base_y`. The lens follows only `JUMP_FOLLOW` 0.3 of her rise. Landing squash twice as deep, legs fold. |
+| Lean, skid, ears | `LEAN_K` 0.08 (was 0.04), `LEAN_MAX` 0.8 rad, rump swing x2; skid swing 1.25 rad, roll 0.5, front paws scrabble; ear and tail overshoot on a stop x2 (`TAIL_LAG_ACC` 3.2). |
+| Dust | `DogDust`: 64 quads, ONE draw call; two-toned puffs (light core, darker rim); `GROUND` tones (darker on tile and wood, light on street); `BITS` (grass flecks, gravel grit, puddle drops); `MARK` (flat skid marks, 2.2 s). `dust.puff(p, v, size, col, life, grav)`, `dust.bits(kind, p, v, scale)`, `dust.mark(kind, p, way, width, life)`. Ground kinds `puddle` and `water` splash if TOWN ever answers them. |
+| The steal | the held picture is the LUNGE; `cam.push_in()` (32 % in 0.16 s, back over 0.9 s; only nearer her along the free line); eyes squeezed shut through the gulp. |
+| The lens in tight places | it first comes in LOW behind her shoulder (`TIGHT[7]`, swung `SHOULDER_YAW` 0.55 rad to the open side, looking a little down, 1.3 m back), never while she is perched; only then does it rise over her. `SHOULDER_ON` switches it. |
+
+### Asked of other lanes (brief 127)
+- **STORY**: the meal she steals: give it its real shape (a chop, a sausage, a pie slice) in your corner; the room's picture page uses a
+  chop (meat and bone) until then. At this camera distance a 15 cm brown chop disappears against her ginger coat: make the meal LIGHT
+  or bright against her (a pink ham slice, a white fish, a golden pie), or 20 cm or more.
+- **TOWN**: `ground_kind` could answer `puddle` (and `water`) where there is one: she splashes.
+- **WORLD**: nothing new; the dust is still one draw call (64 quads, 128 triangles at most).
+
+### What is wrong in `sheets/dog-feel-2.png` (opened 10:56 UTC)
+- The NEW jump frames are from IN FRONT of her (the debug `cam_yaw` was overruled by the place's snap): high in the air and tucked,
+  but not from the chase camera's place. The crouch frame is a side view and reads as a crouch only half.
+- The steal: the chop is NOT visible in any frame (small, brown on ginger, behind her head from this side); the lunge reads as a head
+  dropped, not as a whole-body shot at the food; the lens push-in shows (she is bigger in "snap" and "gulp"); the tail spin, the caught
+  look and the kitchen corner were shot in a second run (mode `caught`, 11:02): the cower from her side reads (low, head down,
+  ears back); from BEHIND it reads as a dog standing still with two round ears; the kitchen corner NEW (item 4 off) is lower than
+  the old one but she stands at the left edge beside a pale wall that fills a third of the frame. The tail spin is not in the sheet.
+- Dust: lawn flecks and gravel grit read; on the dark street and the pale tile the puffs are still a few small dots in the sheet
+  (shot before e0b70e327 made skid puffs bigger and more solid at birth; that commit is NOT yet shot).
+- The caught look from straight behind reads as two round mouse ears (the flat flaps end-on).
+
+### The straight answer: shown each strip with its label hidden, which would a stranger still not name?
+The skid on dark or pale ground (the dust is too small), the lean (not re-shot), the gulp (the throat's swell is not visible at phone
+size; the head going up is), and the caught look from behind (it reads as a dog standing still). A stranger WOULD name the jump's
+top (high, tucked), the crouch in the quick look, the yawn and the stretch (quick look), the lawn and gravel skids.
+
+### Item 4 (the low lens) is NOT done
+With `TRY_ORDER = [0, 7, 1, ...]` (the low over-the-shoulder place tried before any rise), rule camera_walls put the lens INSIDE a
+solid once (the room's east side, tight 7, the lens under the floor line: y -0.71) and 0.36 m from her (14 frames under the limit);
+camera_tight's lock-up chose it at rest (lens 0.53 m up) and she was over 62 % of the screen for 15 frames. Likely cause: the shoulder
+test casts from the pivot with the yaw swung, but the place then eases its YAW through `dodge` while `low` and `rise` ease separately,
+so the eased lens passes through places that were never cast; and the pitch +0.04 under a -9 degree base still drops the lens to the
+floor line in the room's corner.
+Second try (11:03 to 11:08, now in follow_cam.gd behind `SHOULDER_ON := false`): the shoulder always looks a little DOWN
+(TIGHT[7] = [-0.06, -0.08, 0]) and must stand 1.3 m back; leaving it cuts the swing home; the swing waits while a rise is held; the
+shoulder place cuts to its own swing when taken. Results, ON: camera_tight PASSES (re-cut: at rest the lens may be low behind her
+shoulder, tight 7, 1.5 m back, 0.72 m up, she is 47 % of the height); camera_walls: never inside a solid, but 10 frames nearer than
+0.72 m (0.55 m) on leg 4, a perched rise right after the shoulder. Next: when she is perched (cam.perch > 0) never take the shoulder
+(the perch already swings the lens to her right shoulder), then run the full sweep and HOME's test/dog-walls.mjs before turning it on.
+**Third try, 11:14: DONE and ON.** The shoulder is never taken while she is perched. ON: camera_walls 1,520 frames, never in a solid,
+nearest 1.12 m (as before); camera_tight passes (at rest LOW behind her shoulder, 1.5 m back, 0.72 m up, she is 47 % of the height);
+camera_perch passes; HOME's sweep (test/dog-walls.mjs, TOWN's home.tscn in /tmp/biscuit-scratch/lanes) 2,230 frames, never in a
+solid, nearest 1.78 m; 66/66. The switch: `SHOULDER_ON` in follow_cam.gd.
+
+## The DOG lane, 5 Dec 2026, STEP 10 (brief 114, the feel): what other lanes call now
+
+Branch `biscuit-dec04`, the world's step 9 head (0ced1f3ff) merged in first (22d2acfbd, 54/54 on it). Built on
+the plan's recommendations for: none of the ten questions directly; "Tut tut is the worst" (a comic beat: the
+caught look ends in a hopeful wag) and "she may eat what she steals" (the gulp) are the owner's own order.
+A commit and a rule each; the rules are 66 (`node test/rules.mjs`, about 3 to 4 minutes on this busy box) plus
+`node test/dog-walls.mjs` (HOME, the camera's wall sweep).
+
+### Asked of other lanes (step 10)
+- **STORY**: call `dog.steal_beat(item)` at the take (it hides the item, never frees it; `ate(item)` says when);
+  for "Tut tut" `dog.set_mood("guilty", 1, 4)` and `cam.frame_two(lady, dog, 4)` (`cam.end_two()` ends it early);
+  the nap: `dog.nap()` then `dog.wake_up()` (signal `woke`); `dog.is_sneaking()` and `dog.heard_r` (metres)
+  for the cat and the old lady; your Sniff button can go into the paused panel with one line,
+  `ui.add_action("sniff", "Sniff", "nose", hide.toggle_sniff)` (on screen it sits 3 px into Bark's touch area
+  at 844 x 390; the nearer centre wins, so it still works); the plate and the basket join `greetable` with
+  `hello_kind()` "take" and "nap" (the paw says Take / Nap and calls their `on_dog_hello`).
+- **WORLD**: the page's `window.buzz(ms)` (the dog calls it at the steal; without it she uses
+  navigator.vibrate). Her shadow's stand-in is on her own body now (a "ShadowProxy" beside DogMesh,
+  SHADOWS_ONLY, 452 triangles): `_shade_dogs` finds it and still flips real/blob as before. The dust is ONE
+  more draw call (MultiMesh "PawDust", at most 96 triangles, none indoors on carpet).
+- **SOUND**: names `steal`, `gulp`, `yawn`, `sneak_on`, `sneak_off` (plus `hello`). Footsteps by
+  `dog.ground_kind()` and quieter while `dog.is_sneaking()`.
+- **TOWN**: `ground_kind(p)` on the section root is read (`dog.room`); things that should FADE between the lens
+  and her instead of stopping the lens (lamp posts, branches, signs): add them to the group `cam_fade`.
+- **CAST**: your `offers(what, at)` after a hello is now answered: she takes a biscuit or a crust and gulps
+  (`dog.eat_treat(at)`); hide the offer mesh at about 1.0 s (she closes on it at 0.9 s).
+
+| Piece | What it is | Rule |
+|---|---|---|
+| The screen (ui.gd) | Stick left; Jump (bottom right) and Bark (left of it); the paw ABOVE them only while something is in reach (a greetable; a food in reach in the room, "Take"; the bed while carrying, "Drop"); Turn shares the paw's place; one small Actions button top right. Every button 48 px+ as drawn, SAFE_SIDE 48 px from the sides (a notch on its side is 47), SAFE_BOTTOM 22 (the home bar); upright 16/47/34. Nothing above 44 px between a quarter and three quarters of the width. The touch nearest a button's centre wins. | `screen_layout`, `controls_clear` |
+| The Actions panel | `ui.open_actions()` / `close_actions()` (the button or Tab; Escape closes; keys 1-9 pick). PAUSES the game (`get_tree().paused`, the ui runs ALWAYS). Sit, Lie down, Shake, Sneak, Grab/Drop (88 px buttons with pictures), then the lanes' own: `ui.add_action(id, label, picture, callable)`, `ui.remove_action(id)`; pressing closes the panel first. A touch outside the card closes it. Keys: C sneak, X lie down, H shake. | `screen_layout` |
+| Gait by reach | The touch stick: under 0.42 of its reach a walk, a trot by 0.72, from 0.9 a run (`ui.run_on`, every scene already reads it), back to a trot under 0.8. Keyboard: keys trot, Shift runs, Alt walks. | `gait_sneak` |
+| Sneak | `dog.toggle_sneak()`, `set_sneak(on)`, `is_sneaking()`; belly low (channel sneak 1, standing too), at most 1.1 m/s, quiet, no dust, a mark over the stick. The part-way walk keeps careful paws (sneak 0.35). `dog.heard_r` / `heard_radius()`: still 1 m, walk 4.6, trot 7.8, run 13.2; x0.3 sneaking; 10 m for 0.8 s after a bark, a landing, a skid. | `gait_sneak`, `quiet_walk` |
+| Lie down | `dog.toggle_lie()`, `lying()`: lies with her head up (lie 0.8); the stick or Jump gets her up. | `screen_layout` |
+| The feel | A crouch before the jump (0.05 s; signal `jumped`, `landed(strength)`); the scrabble never holds her off the mark (only the run's kick past a trot is late); a lean into every turn from a walk; the skid slides 1.7x on tile and wood, 0.6x on carpet (`dog.ground_kind()`, `skid_slip()`); the tail LAGS on a spring (`body.tail_lag`); paw dust by ground in ONE MultiMesh (`DogDust`). | `feel`, `press_motion`, `moves_cute` |
+| The steal | `dog.steal_beat(item)`: the picture holds 0.1 s (her pose and the lens, `cam.hold()`; clock and sound run on), the jaw snaps, the food glides in, a gulp, the tail spins; `buzz(ms)`; control back at 0.45 s. `stealing()`, `held_picture()`. | `steal_caught` |
+| The caught look | `set_mood("guilty", 1, s)`: ears flat, eyes wide, tail low, a cower, no walking for 0.8 s; the last quarter (at most 0.9 s) one hopeful wag, ears half up. | `steal_caught`, `ears_spring` |
+| Waking | `dog.nap()`, `dog.wake_up()` (2.87 s: head up, yawn, stretch, shake, steps out; the stick or Jump cuts it at once), signal `woke`. | `wake_up` |
+| The camera | Look-ahead on the aim (`cam.ahead`); `cam.frame_two(a, b, s)`, `end_two()`, `two_shot_on()`; `cam.hold(s)`; the fade group `cam_fade`; never in a wall (cut to the tight place, a DODGE round her out of a corner, a false perch mended); a take or a treat swings it to her side. | `camera_walls`, `frame_two`, `hand_two_shot`, test/dog-walls.mjs |
+| Her shadow | The body builds its own ShadowProxy (452 shadow triangles instead of 8,095). | `shadow_standin` |
+| From behind | No pale underside or pale nape tips; a ruff over the collar's back; one dark ear only. 8,095 triangles. | `faces_away` (lens dot -0.97, head 0.26 m farther than her middle) |
+
+### Press to motion (rule `press_motion`, physics frames at 60 a second, through the input actions)
+| Move | Before (step 9 head) | After | Limit |
+|---|---|---|---|
+| Jump (press to 1 cm up) | 2 frames, 33 ms | 5 frames, 83 ms (the crouch) | 120 ms |
+| Start (still to 5 cm/s) | 1, 17 ms | 1, 17 ms | 2 frames |
+| Stop (let go at a trot to slowing) | 1, 17 ms | 1, 17 ms | 2 frames |
+| Turn (stick swung 90 degrees to her heading moving) | 1, 17 ms | 1, 17 ms | the frame the stick moves |
+| Run start (full stick + run, to 0.5 m/s) | **10, 167 ms** (the scrabble held her) | 4, 67 ms | 4 frames |
+Worst line now: the jump, 83 ms (by design: the crouch).
+
+### The camera's wall tests
+- Room (`camera_walls`): both rooms' eight walls, hugging and straight into each, 1,520 frames: never in a solid,
+  never nearer her middle than 0.72 m after the first 8 frames of a leg (nearest 1.12 m); right after the test
+  teleports her into the NW corner the lens is 0.66 m for two frames (not a place a player reaches).
+- HOME (`test/dog-walls.mjs`, TOWN's home.tscn): the passage (in, both sides, at a run), the back lane (north
+  wall, south wall, at a run), the churchyard wall, the viaduct's face (along both ways, at a run): 2,230
+  frames, never in a solid, nearest 1.78 m. Before the fixes: 7 frames inside the lane's north wall (a false
+  perch) and 22 in the room (the 0.7 m floor pushed the lens into walls).
+
+### Her scripts' share of a frame (rule `frame_share`, headless, this busy 2-core box, 600 frames of trotting,
+turns, runs and skids): brain 290 us, body 391 us, camera 248 us, dust 30 us = 0.96 ms a frame. A phone four
+times slower: 3.8 ms, 23 % of a 60 Hz frame. Not measured: the ui's drawing (in the page's 2D pass).
+
+### Budget (her part)
+She is 8,095 triangles (was 7,825: the nape ruff), 1 draw call; her shadow 452 triangles (was 7,825 drawn
+again); the dust 1 draw call, at most 96 triangles; the controls unchanged (one triangle array + labels).
+
+### Other lanes' suites with this dog (5 Dec, 09:30-09:45, own scratch /tmp/biscuit-scratch/lanes)
+story 41/41, town-home 5/5, sniff 11/11 (after keeping the walk's old speed ramp: its first-person walk was
+tuned to it), street 14/15: `ball` FAILS on STAGING, not on her: the kick puts her 2 m east of wherever the
+carried ball came to rest, and with the step 10 body (the lean moves her mouth) the dropped ball rolls 2 m
+further west, with a static (`Static1`) between her and it; she runs into it. **Asked of the TOWN lane:** stage
+the kick at a fixed open spot (or ray-check the 2 m). Not edited (their file).
+
+### The sheet `lw-drafts/drops-dec04/biscuit/sheets/dog-feel.png` (opened). What is wrong in it
+- Builds: the layout and the panel from 7f43e274 (before the softer ruff); the moves, the steal and the skid
+  from the served build of their run (f48cff35 from 09:48 on). The proof from behind is the quick look (her
+  mesh, not the game's light).
+- The crouch before the jump is hard to see at this size (0.05 s, a squash); the jump is low from her side.
+- The lean frame does not show a clear lean (she is near the door frame, the turn is gentle).
+- The steal: the jaw snap and the gulp's head-up are small at phone size; the food is a plain yellow block
+  (the STORY lane's meal will be the real thing); the tail spin reads as a curl, not a spin, in a still.
+- The kitchen corner: the lens climbs high and looks steeply down on her (the tight rise), she is small.
+- From behind at 0.9 m the nape ruff still shows three soft lumps.
+- The skid (re-shot along the kitchen's open side at 10:08, from 6 m/s): the back end swings wide and she leans
+  at step 4, turns by 11, trots off by 23; the DUST does not show (gravel-coloured puffs on the pale tile floor,
+  a few pixels). The first skid shots ran into the partition wall (she rears up against it: a frame worth a
+  look by itself, running into a wall at a sprint makes her rear up).
+
+### The two straight answers
+- **Which move still answers late?** None by the limits. The latest is the jump, 83 ms (the crouch, on
+  purpose; the limit is 120). The run's KICK past a trot is late on smooth ground for 0.35 s on purpose (the
+  scrabble); she leaves the mark at once (67 ms to 0.5 m/s).
+- **Where can the camera still be pushed into a wall?** In the sweeps (3,750 frames, the room and HOME's
+  passage, lane, churchyard wall and viaduct) nowhere. Still possible: (1) inside a MESH with no collider (a
+  tree crown, a washing line): the lens casts only against colliders; (2) during a glide (frame_two's hand
+  back, take_back) the lens moves on a straight line that is not cast, so it can cut a wall's corner for a
+  few frames; (3) right after a place moves her (a teleport into a corner) it comes to 0.66 m of her for two
+  frames; (4) the player's own drag toward a wall is pulled in by the cast, but not swept in every place;
+  (5) the STORY corner's cottage kitchen was not swept (TOWN's home.tscn was).
+
+### Decided alone
+- Bark sits LEFT of Jump on the bottom row (not above it), the paw above both; Actions at the top RIGHT corner
+  (the STORY lane's panel is top left).
+- The paw also answers a food in reach in the room (Take) and the bed while carrying (Drop), so the room plays
+  without opening the panel.
+- The part-way stick is a careful walk (sneak 0.35), the Sneak toggle is the belly-low creep.
+- Old rules re-cut to the brief: `moves_cute` (the scrabble may not slow her off the mark; the skid may last
+  longer on tile), `camera_tight` (8 frames over 62 % allowed: she stands taller in the walk), `quiet_walk`,
+  `under_table` (stick values mapped to the new reach). The watchdog 900 s, the runner 420 s.
+- At a run the lens does not ease further back (the director wanted her a third of the screen at a sprint,
+  brief 79); the look-ahead eases out instead.
+- The fade: no lane's geometry fades today (none is in `cam_fade` yet); the room's table still dithers.
+
+
+## The DOG lane, 5 Dec 2026, the short job (the director's asks after the sheet of 05:15 UTC)
+
+Branch `biscuit-dec04`, from c0aef336a. A commit and a rule each; 54/54 rules at the end. What the other
+lanes can call now (nothing of the body contract was renamed or removed; the KINDS lane's `dog_body.gd`
+functions are all still there):
+
+| Piece | What it is | Rule |
+|---|---|---|
+| The lens rests BEHIND her (`follow_cam.gd`) | The drift to her face (the portrait) happens only when she has stood still `FRONT_AFTER` (8 s) with no touch, key or camera drag (`ui.touch_age`, the controls are in group `bb_controls`), the place is older than `PLACE_CALM` (20 s, `cam.place_t`; a section crossing that keeps the same camera calls `cam.new_place()`), and no goal or mission step waits. The switch: `cam.front_drift = false` (never). The goal hook: `cam.goal_waiting = true/false` set by the place; left `null`, the camera asks up the tree for `goal_waiting()` (the room: a food not home) or `in_mission() != null` (the STORY corner). The stick (or a touch off the camera) breaks the portrait: the stick steers from behind her at once and the picture ORBITS back behind her in 0.3 s (never through her). After a hello, a give or a tug, the two-shot holds 1 s, then the lens swings back behind her (`VERB_HOLD`, `VERB_BACK`). | `lens_rests`, `front_portrait` |
+| The STORY lane's asks | The paw goes the moment its someone leaves the group `greetable` (a hiding cat), back when it rejoins. A hello given sitting stays sitting: the paw's pat and ask, and the paw's play sign as a SEATED excited wag (a bow would stand her up), and the story's `greet()` / `hello()`. `play_bow()` itself still stands her up. | `hello_asks` |
+| Take (the CAST lane's ask) | `dog.take_from(thing: Node3D) -> bool`: the mirror of Give. Anything held out (the cast's CastTreat, a letter, a ball, or an Item): she looks at it, turns to it, reaches her nose up with her mouth softly open (channel `take`), and at 0.9 s it glides the last centimetres into her jaws. She carries it as an Item of the new kind `held` (`Item.wrap_held(thing)`; not food: given, not stolen); Grab puts it down, Give gives it on. Meta `mouth_xf` (Transform3D) on the thing sets how it sits in her jaws. Refused (false) if she carries something, is in the air, caught, tugging, or the thing is more than 1.6 m off. The thumb moving before the take calls it off (it stays in the hand). Signals `took(thing, item)`, `take_refused(thing)`; state `taking`, `takes`, `take`; sound name `take`. `dog.can_take(thing)`. | `take_from` |
+| The paw only for someone in front of HER | It always was measured from her nose and middle (never the lens): the sheet's "worst" stand-in was 1.93 m at 68.7 degrees, inside her cone. The margin that keeps a chosen one is now 2.3 m and 75 degrees (was 2.5 and 85). | `paw_her_front` |
+| Sausages after a hand-over | A string nobody carries simulates itself (`Item._physics_process`): in a hand (`on_fetched`) it hangs and swings and settles in about 2 s; put down it falls and lies along the ground, then rests. | `sausages_after` |
+| Sprint ears, profile | At a sprint the ears stream back and DOWN along the neck, close in, 20 % longer, tips unfolded and fluttering (`SPRINT_EAR`, `SPRINT_TIP`, `SPRINT_EAR_LONG`). The cheek tufts are a warm cream (`C_CHEEK`), the dark ear a shade lighter, hanging a little further back at rest (`EAR_BACK`). | (pictures; `dog_share`, `ears_spring` still pass) |
+| The lens can look UP (the CITY lane's ask) | The player's own camera drag (the free right half of the screen; the right stick; I and K) tilts the view up to 55 degrees. Past 7 degrees only the AIM tilts: the lens stays low behind her, never under her or the ground. Standing still the tilt stays; it eases back level when she runs (1.6 rad/s). The place's hook: `cam.add_tall(id, foot: Vector3, top_y: float, reach := 8.0)` and `cam.remove_tall(id)`: standing still 1.5 s within `reach` of `foot`, nobody holding the camera, the lens turns to look past her toward it and rises to take in its top; the stick ends it. `cam.aim_pitch`, snapshot `aim_pitch_deg`, `tall`. | `lens_up` |
+
+Pictures: `test/dog-asks.mjs new|old` on the room build (debug commands `cam_goal`, `cam_place`, `hand`,
+`hand_crust`, `take_crust`, `hand_fetch`: test pages only).
+
+### The sheet `lw-drafts/drops-dec04/biscuit/sheets/dog-asks.png` (07:45 UTC, 443 KB, opened)
+From the player's camera at 844 x 390 with the controls on; builds checked by sha1 before each run (NEW 8bb364cb
+for the sprint, 7b5ac453 for the rest: the same game but the sprint ears; OLD 21e67aac = 0aec9d9a8). Runs:
+`test/dog-asks.mjs` modes old, newa, newb, sprint_old, sprint_new (each under two minutes), sheet by
+`test/dog-asks-sheet.py`. What is wrong in it:
+- **Second one and second eight:** the lens is behind her both times. But at second eight her ear scratch (the
+  idle chain at six still seconds) turns her head back over her shoulder, so a bit of her face shows from behind.
+  Sparkles from the bed's goal outline float beside her.
+- **The sprint OLD and NEW are not one staging:** the OLD run on this box did not reach full speed in its time
+  (5.4 m/s), so OLD is last shift's 7.1 m/s frame in the living room and NEW is 7.0 m/s along the kitchen. NEW:
+  the ears hang lower, at the sides of her head, not as two discs on top; but at this size and from a lens 1 m
+  up still rising off the partition wall, they read as short rounded flaps, not long streaming ears. The quick
+  look from straight behind (no browser) shows them long and pointed: the game frame is weaker than that.
+- **Profile OLD and NEW:** the change is small at this size: a cream cheek and a lighter ear set a little back;
+  the dark ear still covers the back half of the side of her head.
+- **Sausages handed over and not taken:** they lie down (the rule `sausages_after` proves it), but in the crop
+  they are a small pink heap half hidden by her paws, beside the crust she dropped.
+- **Sausages in the hand:** they swing in an arc (no post), but the stand-in hand is out of the frame, so the
+  string seems to hang from nothing.
+- **Take:** it reads at 2x: she reaches, then the crust is in her mouth and Drop is up. The stand-in hand is a pale
+  disc on a blue stick with no person, and the crust is small. The CAST lane's people will make this frame.
+
 ## The DOG lane, 5 Dec 2026 (after the owner played step 8): HELLO READY, the hello contract's dog side
 
 Branch `biscuit-dec04` with the world's step 8 head (90fd57aa0) merged in first (47/47 on it). What

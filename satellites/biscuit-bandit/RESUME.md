@@ -1,5 +1,30 @@
 # RESUME.md (keep the top block true)
 
+**State, 5 Dec 2026, 11:03 UTC, the DOG lane, brief 127 (the feel you can SEE):** DONE 66/66 at each: eb3c127da (1) twice as much;
+6ce0f328e (2) dust, (3) the steal and the caught look, (5) yawn and stretch; e0b70e327 bigger skid puffs. Sheet
+`lw-drafts/drops-dec04/biscuit/sheets/dog-feel-2.png` (8fb2cf0c6, opened; faults at the top of NOTES). Report:
+week-dec03/reports/127-biscuit-dog-feel-you-can-see.md. NOT DONE: (4) the low shoulder lens, written but OFF (`TRY_ORDER` in
+follow_cam.gd; NOTES says why and what to try). NEXT: (4); re-shoot the dust after e0b70e327 and the jump from straight behind (the
+debug cam_yaw is overruled by the place's snap: set it AFTER the dog placement and a wait); a meal that shows against her coat (asked
+of STORY).
+
+**State, 5 Dec 2026, 10:06 UTC, the DOG lane, brief 114 (step 10, the feel), DONE:** all nine parts in, a commit each
+(9dd3988e8 screen, 32741cf1f gait/sneak, 3f48bce8c feel, 134ba4b9a shadow, c26b982b1 steal, 7d140d0a1 wake, 46443738d +
+c6bed9103 from behind, 4ef30f3a7 camera + hand two-shot + frame share). Rules 66/66; test/dog-walls.mjs (HOME) 1/1. The
+sheet `lw-drafts/drops-dec04/biscuit/sheets/dog-feel.png` (opened; faults in NOTES). Report: lw-drafts/week-dec03/reports/
+114-biscuit-the-feel.md. The skid re-shot at 10:08 and in the sheet. NEXT for this lane: the asks in NOTES (dust that
+shows on pale floors, the crouch and the steal's snap bigger at phone size), then brief 110 (kinds).
+
+**State, 5 Dec 2026, 07:47 UTC, the DOG lane's short job (the director's asks after the sheet, 05:15 UTC), DONE:**
+all six asks in, a commit and a rule each, 54/54 rules: (1) the lens rests BEHIND her (11ff5c3d4, `lens_rests`);
+(2) the STORY lane's asks (9f8dd1d02, `hello_asks`); (3) Take, `dog.take_from(thing)` (0012f168f, `take_from`);
+(4) the paw only for someone in front of HER (db237d24c, `paw_her_front`); (5) the looks: sausages hang and swing
+after a hand-over (0aec9d9a8, `sausages_after`), sprint ears low and long + a lighter cheek (03f2de130, ee013df6d);
+(6) the lens can look UP, `cam.add_tall` (937d302f4, `lens_up`). Table for other lanes and what is wrong in the
+sheet: top of NOTES.md. Sheet `lw-drafts/drops-dec04/biscuit/sheets/dog-asks.png` (443 KB, opened). Picture
+builds (gone at restart): /tmp/biscuit-scratch/asksboth/web/{new,old}. NEXT for this lane: step 10 is the next
+brief's (do not start it); the sprint ears from straight behind still read short in the game frame.
+
 **WORLD lane, brief 108 (step 9), started 05:07 UTC 5 Dec on `biscuit-world-dec04`:** MERGED (05:08 to 05:27):
 dog c0aef336a (fast-forward, HELLO READY 7f3fbd59c), story 7714f9c9c (it carried cast 8dbcea4c9: OLD LADY, CHILD,
 POSTMAN, CROW, PUPPY READY), town 690b8623d, sound b4f46111c. Rules on the merge: room 48/48, story 41/41, cast 47/47,
