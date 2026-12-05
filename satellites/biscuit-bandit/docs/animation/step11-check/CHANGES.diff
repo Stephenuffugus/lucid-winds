@@ -1,0 +1,1190 @@
+diff -ruN orig-game/friends/crow.gd host/game/friends/crow.gd
+--- orig-game/friends/crow.gd	2026-12-05 15:16:55.786655471 +0000
++++ host/game/friends/crow.gd	2026-12-05 15:34:44.610470891 +0000
+@@ -39,19 +39,23 @@
+ 	{"name": "wing_r", "shape": "sphere", "size": Vector3(0.035, 0.12, 0.29), "pos": Vector3(0.085, 0.185, 0.04), "rot": Vector3(12, -6, 0), "mat": 0, "rig": "wing"},
+ 	{"name": "wing_l", "shape": "sphere", "size": Vector3(0.035, 0.12, 0.29), "pos": Vector3(-0.085, 0.185, 0.04), "rot": Vector3(12, 6, 0), "mat": 0, "rig": "wing"},
+ 	{"name": "white_feather", "shape": "sphere", "size": Vector3(0.016, 0.036, 0.17), "pos": Vector3(0.103, 0.17, 0.075), "rot": Vector3(12, -6, 0), "mat": 1, "rig": "wing", "seg": Vector2i(6, 2)},
+-	{"name": "tail", "shape": "cylinder", "top": 1.0, "bottom": 0.35, "size": Vector3(0.12, 0.16, 0.025), "pos": Vector3(0.0, 0.13, 0.25), "rot": Vector3(100, 0, 0), "mat": 0},
++	{"name": "tail", "shape": "cylinder", "top": 1.0, "bottom": 0.35, "size": Vector3(0.12, 0.16, 0.025), "pos": Vector3(0.0, 0.13, 0.25), "rot": Vector3(100, 0, 0), "mat": 0, "rig": "tail"},
+ 	{"name": "leg_r", "shape": "cylinder", "size": Vector3(0.013, 0.09, 0.013), "pos": Vector3(0.033, 0.045, 0.01), "rot": Vector3(0, 0, 0), "mat": 0, "seg": Vector2i(4, 0), "col": Color(0.16, 0.16, 0.17)},
+ 	{"name": "leg_l", "shape": "cylinder", "size": Vector3(0.013, 0.09, 0.013), "pos": Vector3(-0.033, 0.045, 0.01), "rot": Vector3(0, 0, 0), "mat": 0, "seg": Vector2i(4, 0), "col": Color(0.16, 0.16, 0.17)},
+ 	{"name": "foot_r", "shape": "prism", "size": Vector3(0.05, 0.065, 0.01), "pos": Vector3(0.033, 0.005, -0.012), "rot": Vector3(-90, 0, 0), "mat": 0, "col": Color(0.16, 0.16, 0.17)},
+ 	{"name": "foot_l", "shape": "prism", "size": Vector3(0.05, 0.065, 0.01), "pos": Vector3(-0.033, 0.005, -0.012), "rot": Vector3(-90, 0, 0), "mat": 0, "col": Color(0.16, 0.16, 0.17)},
+ ]
+ 
+-# Blend shapes (no extra draw calls): head tilt, blink, wing flap, sleep tuck.
++# Blend shapes (no extra draw calls): head tilt, blink, wing flap, sleep tuck; look_l / look_r / tail for the life layer.
+ const RIG := {
+ 	"tilt": {"groups": ["head", "eye"], "pivot": Vector3(0.0, 0.25, -0.1), "rot": Vector3(0, 14, 24)},
+ 	"blink": {"groups": ["eye"], "self_pivot": true, "scale": Vector3(1.0, 0.12, 1.0)},
+ 	"flap": {"groups": ["wing"], "pivot": Vector3(0.08, 0.24, -0.02), "rot": Vector3(0, 0, 80), "mirror": true},
+ 	"tuck": {"groups": ["head", "eye"], "pivot": Vector3(0.0, 0.24, -0.08), "rot": Vector3(-30, 140, 0), "move": Vector3(0.0, -0.02, 0.04)},
++	# Life layer (game/friends/life/friend_life.gd): head turn left / right for the look-at, tail flick.
++	"look_l": {"groups": ["head", "eye"], "pivot": Vector3(0.0, 0.25, -0.1), "rot": Vector3(0, 40, 0)},
++	"look_r": {"groups": ["head", "eye"], "pivot": Vector3(0.0, 0.25, -0.1), "rot": Vector3(0, -40, 0)},
++	"tail": {"groups": ["tail"], "pivot": Vector3(0.0, 0.15, 0.17), "rot": Vector3(-28, 0, 0)},
+ }
+ 
+ # Where it is by part of day: Marker3D "crow_<spot>" in group friend_spot.
+diff -ruN orig-game/friends/friend.gd host/game/friends/friend.gd
+--- orig-game/friends/friend.gd	2026-12-05 15:16:55.786689354 +0000
++++ host/game/friends/friend.gd	2026-12-05 15:36:32.770472201 +0000
+@@ -61,6 +61,11 @@
+ @export var help_from_step := 1
+ ## Uniform size of the whole animal (1.0 = the size in its PARTS table).
+ @export var body_scale := 1.0
++## The life layer (game/friends/life/friend_life.gd: springs, squash and stretch,
++## look-at, breathing, blinks). Off = the step 11 idle only.
++@export var life_enabled := true
++
++const LIFE_SCRIPT := "res://game/friends/life/friend_life.gd"
+ 
+ var _step := 0
+ var _part := "evening"
+@@ -76,6 +81,7 @@
+ var _keepsake_nodes: Array[Node3D] = []
+ var _dog_ref: Node3D
+ var _sfx_ref: Node
++var _life: Node
+ 
+ # Idle life state. Subclasses may switch idle_tilt / idle_blink off (asleep).
+ var idle_tilt := true
+@@ -301,6 +307,11 @@
+ 	_tilt_clock = randf_range(0.5, 2.0)
+ 	_blink_clock = randf_range(1.0, 4.0)
+ 	_friend_ready()
++	if life_enabled and ResourceLoader.exists(LIFE_SCRIPT):
++		var life_script: GDScript = load(LIFE_SCRIPT)
++		_life = life_script.new()
++		_life.name = "Life"
++		add_child(_life)
+ 
+ func _process(delta: float) -> void:
+ 	_t += delta
+@@ -526,8 +537,10 @@
+ 
+ func _idle_life(delta: float) -> void:
+ 	# Breathing: a small swell, mostly upward, so it is never frozen.
+-	var b := 0.5 + 0.5 * sin(_t * TAU / BREATH_SECONDS)
+-	_visual.scale = body_scale * Vector3(1.0 + 0.012 * b, 1.0 + 0.03 * b, 1.0 + 0.012 * b)
++	# (With the life layer on, it owns the Visual's transform instead.)
++	if _life == null:
++		var b := 0.5 + 0.5 * sin(_t * TAU / BREATH_SECONDS)
++		_visual.scale = body_scale * Vector3(1.0 + 0.012 * b, 1.0 + 0.03 * b, 1.0 + 0.012 * b)
+ 
+ 	# Head tilt: a new goal every 2 to 4 seconds, eased, with a tiny drift.
+ 	if idle_tilt:
+diff -ruN orig-game/friends/life/breath.gd host/game/friends/life/breath.gd
+--- orig-game/friends/life/breath.gd	1970-01-01 00:00:00.000000000 +0000
++++ host/game/friends/life/breath.gd	2026-12-05 15:34:55.599488906 +0000
+@@ -0,0 +1,143 @@
++extends RefCounted
++## breath.gd: the idle layer that keeps a standing character from ever being
++## frozen. Breathing, blinks, slow weight shift, layered noise, sniffing and
++## panting. Values only; apply them to bones yourself or with apply_to().
++##
++## API
++##   var idle := Breath.new(seed)
++##   idle.rate = 0.28        # breaths per second at rest
++##   idle.excite = 1.0       # 0 calm .. 1 out of breath (faster, shallower, mouth open)
++##   idle.update(delta)
++##   idle.breath  -1..1      # inhale positive
++##   idle.blink    0..1      # 1 = lids shut
++##   idle.shift   Vector3    # slow weight shift offset (metres, character space)
++##   idle.sway    float      # slow -1..1 noise for small body roll
++##   idle.sniff   float      # quick nose bobs while sniffing (radians, add to head pitch)
++##   idle.pant    float      # 0..1 mouth open while panting
++##   idle.blink_now(); idle.start_sniff(seconds)
++##   Breath.noise1(x, seed) -> -1..1 smooth value noise; Breath.layered(x, seed, octaves)
++
++
++var rate := 0.28
++var depth := 1.0
++var excite := 0.0
++var blink_min := 1.8
++var blink_max := 5.0
++## Life copy addition: how long one blink takes (the kit original is fixed at 0.17 s).
++var blink_seconds := 0.17
++var shift_amount := 0.012
++var shift_speed := 0.18
++var enabled := true
++
++var breath := 0.0
++var blink := 0.0
++var shift := Vector3.ZERO
++var sway := 0.0
++var sniff := 0.0
++var pant := 0.0
++
++var _t := 0.0
++var _phase := 0.0
++var _seed := 1
++var _rng := RandomNumberGenerator.new()
++var _next_blink := 2.0
++var _blink_t := -1.0
++var _double := false
++var _sniff_left := 0.0
++
++
++func _init(seed_value := 1) -> void:
++	_seed = seed_value
++	_rng.seed = seed_value
++	_next_blink = _rng.randf_range(0.8, 2.5)
++
++
++func blink_now() -> void:
++	if _blink_t < 0.0:
++		_blink_t = 0.0
++
++
++func start_sniff(seconds := 0.8) -> void:
++	_sniff_left = seconds
++
++
++func update(dt: float) -> void:
++	if not enabled:
++		breath = 0.0
++		blink = 0.0
++		shift = Vector3.ZERO
++		sniff = 0.0
++		pant = 0.0
++		return
++	_t += dt
++	# Breathing: a slightly uneven rhythm (noise on the rate) so it never ticks.
++	var r := lerpf(rate, 2.6, excite) * (1.0 + 0.15 * noise1(_t * 0.3, _seed + 11))
++	_phase = fposmod(_phase + r * dt, 1.0)
++	# Inhale is quicker than exhale: skew the sine.
++	var ph := _phase
++	var skew := 0.5 * (1.0 - cos(TAU * ph)) if ph < 0.4 else 0.5 * (1.0 + cos(PI * (ph - 0.4) / 0.6))
++	var d := depth * lerpf(1.0, 0.6, excite)
++	breath = (skew * 2.0 - 1.0) * d
++	pant = clampf(excite * 1.4 - 0.2, 0.0, 1.0) * (0.55 + 0.45 * skew)
++	# Blinks: random gaps, sometimes a double blink.
++	if _blink_t < 0.0:
++		_next_blink -= dt
++		if _next_blink <= 0.0:
++			_blink_t = 0.0
++	if _blink_t >= 0.0:
++		_blink_t += dt
++		var bt := _blink_t / blink_seconds
++		# Shut fast (35% of the time), open slower.
++		blink = bt / 0.35 if bt < 0.35 else 1.0 - (bt - 0.35) / 0.65
++		blink = smoothstep(0.0, 1.0, clampf(blink * 1.25, 0.0, 1.0))
++		if bt >= 1.0:
++			_blink_t = -1.0
++			blink = 0.0
++			if not _double and _rng.randf() < 0.2:
++				_double = true
++				_next_blink = 0.08
++			else:
++				_double = false
++				_next_blink = _rng.randf_range(blink_min, blink_max)
++	# Weight shift and sway: two octaves of slow noise.
++	shift = Vector3(layered(_t * shift_speed, _seed + 3, 2), 0.0, layered(_t * shift_speed * 0.7, _seed + 5, 2) * 0.5) * shift_amount
++	sway = layered(_t * 0.23, _seed + 9, 2)
++	# Sniff: quick small nods, a few per second, while sniffing.
++	if _sniff_left > 0.0:
++		_sniff_left -= dt
++		var env := clampf(_sniff_left * 4.0, 0.0, 1.0)
++		sniff = (0.5 + 0.5 * sin(_t * TAU * 6.5)) * 0.07 * env
++	else:
++		sniff = move_toward(sniff, 0.0, dt * 0.5)
++
++
++# (Life copy: apply_to() and the rig_pose.gd preload are left out; the friends have no bones.)
++
++
++## Smooth 1D value noise in -1..1 (deterministic, no allocation).
++static func noise1(x: float, seed_value: int) -> float:
++	var i := floori(x)
++	var fr := x - float(i)
++	var a := _hash(i, seed_value)
++	var c := _hash(i + 1, seed_value)
++	var u := fr * fr * (3.0 - 2.0 * fr)
++	return lerpf(a, c, u)
++
++
++static func layered(x: float, seed_value: int, octaves := 2) -> float:
++	var sum := 0.0
++	var amp := 1.0
++	var norm := 0.0
++	var fx := x
++	for o in octaves:
++		sum += noise1(fx, seed_value + o * 31) * amp
++		norm += amp
++		amp *= 0.5
++		fx *= 2.13
++	return sum / norm
++
++
++static func _hash(i: int, s: int) -> float:
++	var h := (i * 374761393 + s * 668265263) & 0x7fffffff
++	h = ((h ^ (h >> 13)) * 1274126177) & 0x7fffffff
++	return float(h & 0xffff) / 32767.5 - 1.0
+diff -ruN orig-game/friends/life/friend_life.gd host/game/friends/life/friend_life.gd
+--- orig-game/friends/life/friend_life.gd	1970-01-01 00:00:00.000000000 +0000
++++ host/game/friends/life/friend_life.gd	2026-12-05 16:29:50.229830799 +0000
+@@ -0,0 +1,542 @@
++extends Node
++## Biscuit Bandit step 11: the friends' life layer (crow, mole, otter).
++##
++## A child of a BBFriend (friend.gd adds it when `life_enabled` is on). It runs
++## after the friend's own _process (it is a child, and process_priority is
++## higher), reads what the friend's brain decided this frame (its mood, its
++## move, where the dog is) and owns the look of it: the Visual node's
++## transform and the blend shape weights. The brain still decides WHAT the
++## friend does; this layer decides HOW it moves.
++##
++## Same mesh, same 2 draw calls, same triangles: everything here is node
++## transforms and blend shapes (the look_l / look_r / tail / ears / whisk rows
++## in each friend's RIG table).
++##
++##   crow   hops with anticipation (crouch), stretch in the air, land squash and
++##          a tail flick; its head snaps toward the dog in quick bird-like
++##          jerks (look-at with a hold), cocks to one side; wings flick at a
++##          Bark; quick bird breathing and fast blinks.
++##   mole   pops up with anticipation (the hill twitches, it dips) and a
++##          springy overshoot, stretches as it rises; its star nose twitches in
++##          fast bursts of sniffs; its snout follows the dog's smell.
++##   otter  bobs on a slow underdamped spring, rolls onto its back and past it
++##          and back (underdamped); ears and whiskers lag behind its head and
++##          flick; slow deep breathing and slow blinks.
++##
++## Uses the life kit (spring.gd, squash.gd, breath.gd), copied next to this
++## file so it preloads by relative path.
++
++const Spring := preload("spring.gd")
++const Squash := preload("squash.gd")
++const Breath := preload("breath.gd")
++
++## Per friend: breathing (breaths per second, and scale amplitude x, y, z),
++## blinks (seconds between, length), the look-at spring and the head turn the
++## look_l / look_r blend shapes give at weight 1 (keep in step with the RIG).
++const PROFILES := {
++	"crow": {"seed": 11, "breath_rate": 1.15, "breath_amp": Vector3(0.035, 0.02, 0.03),
++		"blink_min": 1.0, "blink_max": 3.0, "blink_seconds": 0.09,
++		"look_f": 6.5, "look_zeta": 0.42, "look_deg": 40.0, "hold_deg": 9.0, "hold_min": 0.35, "hold_max": 1.1},
++	"mole": {"seed": 23, "breath_rate": 1.7, "breath_amp": Vector3(0.035, 0.045, 0.02),
++		"blink_min": 99.0, "blink_max": 99.0, "blink_seconds": 0.1,
++		"look_f": 2.4, "look_zeta": 0.5, "look_deg": 32.0, "hold_deg": 6.0, "hold_min": 0.6, "hold_max": 1.6},
++	"otter": {"seed": 37, "breath_rate": 0.36, "breath_amp": Vector3(0.045, 0.04, 0.0),
++		"blink_min": 2.4, "blink_max": 5.5, "blink_seconds": 0.2,
++		"look_f": 1.7, "look_zeta": 0.5, "look_deg": 35.0, "hold_deg": 5.0, "hold_min": 0.8, "hold_max": 2.2},
++}
++
++# Crow hop feel.
++const HOP_CROUCH := 0.1        # seconds of anticipation
++const HOP_CROUCH_SQUASH := 0.3
++const HOP_MIN := 0.11          # metres
++const HOP_MAX := 0.22
++const HOP_HEIGHT := 0.07       # plus 0.3 x the hop length
++const HOP_RANGE := 0.32        # stays this near where the brain last put it
++# On a narrow perch (chimney pot, washing line, gutter) set meta "hop_range" on
++# the friend or on its friend_spot node to 0: it then hops on the spot (a turn).
++const HOP_EVERY := Vector2(1.1, 2.6)
++
++# Mole feel.
++const MOLE_UNDER := -0.3
++const MOLE_PEEK := -0.1
++const MOLE_ANTIC := 0.2        # seconds the hill trembles and it dips before the pop
++const MOLE_SHOW_Y := -0.2      # visible above this depth
++
++# Otter feel.
++const OTTER_AXIS_Y := 0.17     # it rolls about its own body line (as otter.gd)
++const OTTER_SWIM := -0.12
++
++var friend: BBFriend
++var kind := ""
++var enabled := true
++
++var _p: Dictionary
++var _rng := RandomNumberGenerator.new()
++var _breath: Breath
++var _squash: Squash
++var _t := 0.0
++var _dog_hooked: Node = null
++
++# Look-at, shared.
++var _look: Spring.Float
++var _look_goal := 0.0
++var _look_hold := 0.0
++var _look_prev := 0.0
++var _look_vel := 0.0
++
++# Crow.
++var _anchor := Vector3.ZERO
++var _anchor_dirty := false
++var _hop_phase := ""
++var _hop_t := 0.0
++var _hop_clock := 1.0
++var _hop_from := Vector3.ZERO
++var _hop_to := Vector3.ZERO
++var _hop_dur := 0.25
++var _hop_h := 0.1
++var _hop_yaw_from := 0.0
++var _hop_yaw_to := 0.0
++var _prev_pos := Vector3.ZERO
++var _prev_leg_t := 0.0
++var _wing: Spring.Float
++var _wing_goal := 0.0
++var _shuffle_clock := 5.0
++var _tail: Spring.Float
++var _tilt: Spring.Float
++var _tilt_goal := 0.0
++var _prev_flap_pulse := 0.0
++
++# Mole.
++var _depth: Spring.Float
++var _pitch: Spring.Float
++var _last_mood := ""
++var _antic := 0.0
++var _flinch := 0.0
++var _sniff_left := 0
++var _sniff_phase := 0.0
++var _sniff_pause := 0.5
++var _hands: Spring.Float
++var _hand_clock := 2.0
++var _popped := false
++
++# Otter.
++var _bob: Spring.Float
++var _roll: Spring.Float
++var _rock: Spring.Float
++var _ears: Spring.Float
++var _whisk: Spring.Float
++var _otail: Spring.Float
++var _ear_clock := 3.0
++var _bob_prev := 0.0
++
++
++func _ready() -> void:
++	friend = get_parent() as BBFriend
++	if friend == null:
++		push_warning("friend_life.gd: parent is not a BBFriend; life off")
++		set_process(false)
++		return
++	process_priority = 10
++	kind = friend.kind()
++	if not PROFILES.has(kind):
++		set_process(false)
++		return
++	_p = PROFILES[kind]
++	_rng.seed = int(_p["seed"])
++	_breath = Breath.new(int(_p["seed"]))
++	_breath.rate = float(_p["breath_rate"])
++	_breath.blink_min = float(_p["blink_min"])
++	_breath.blink_max = float(_p["blink_max"])
++	_breath.blink_seconds = float(_p["blink_seconds"])
++	_breath.shift_amount = 0.0
++	_squash = Squash.new()
++	_look = Spring.Float.new(float(_p["look_f"]), float(_p["look_zeta"]), 0.0, 0.0)
++	_tilt = Spring.Float.new(3.0, 0.45, 0.0, 0.0)
++	_anchor = friend.global_position
++	_prev_pos = friend.global_position
++	match kind:
++		"crow":
++			_squash.stretch_per_speed = 0.11
++			_squash.max_stretch = 0.16
++			_squash.set_bounce(4.2, 0.33)
++			_wing = Spring.Float.new(4.2, 0.2, 0.0, 0.0)
++			_tail = Spring.Float.new(3.4, 0.24, 0.0, 0.15)
++			_hop_clock = _rng.randf_range(0.6, 1.4)
++		"mole":
++			_squash.stretch_per_speed = 0.3
++			_squash.max_stretch = 0.2
++			_squash.set_bounce(3.6, 0.3)
++			_depth = Spring.Float.new(2.3, 0.3, 0.0, MOLE_UNDER)
++			_pitch = Spring.Float.new(2.2, 0.38, 0.0, 0.0)
++			_hands = Spring.Float.new(5.0, 0.28, 0.0, 0.0)
++		"otter":
++			_squash.stretch_per_speed = 0.0
++			_squash.set_bounce(2.2, 0.3)
++			_bob = Spring.Float.new(0.85, 0.22, 0.0, OTTER_SWIM)
++			_roll = Spring.Float.new(0.45, 0.5, 0.0, 0.0)
++			_rock = Spring.Float.new(1.1, 0.4, 0.0, 0.0)
++			_ears = Spring.Float.new(3.0, 0.2, 0.0, 0.0)
++			_whisk = Spring.Float.new(2.4, 0.18, 0.0, 0.3)
++			_otail = Spring.Float.new(1.2, 0.3, 0.0, 0.4)
++			_bob_prev = OTTER_SWIM
++
++
++func _process(delta: float) -> void:
++	if not enabled or friend == null or delta <= 0.0:
++		return
++	_t += delta
++	_hook_dog()
++	_breath.update(delta)
++	_update_look(delta)
++	match kind:
++		"crow":
++			_crow(delta)
++		"mole":
++			_mole(delta)
++		"otter":
++			_otter(delta)
++	_prev_pos = friend.global_position
++
++
++# ------------------------------------------------------------ THE DOG ---
++
++func _hook_dog() -> void:
++	if is_instance_valid(_dog_hooked):
++		return
++	var dog := friend.dog_node()
++	if dog == null:
++		return
++	_dog_hooked = dog
++	if dog.has_signal("barked") and not dog.is_connected("barked", _on_bark):
++		dog.connect("barked", _on_bark)
++
++func _on_bark(p: Vector3) -> void:
++	if friend.global_position.distance_to(p) > 25.0:
++		return
++	_look_hold = 0.0   # snap to her now
++	match kind:
++		"crow":
++			_wing.yd += 26.0          # a flick out, then it rings shut
++			_tail.yd += 7.0
++			_squash.impact(0.22)      # a startle
++			_tilt_goal = 0.0
++		"mole":
++			_flinch = 0.28            # ducks a little, then sniffs hard
++			_sniff_left = 6
++			_sniff_pause = 0.0
++		"otter":
++			_ears.yd += 14.0
++			_whisk.yd += 6.0
++			_bob.yd -= 0.25           # a little startled dip
++
++
++# ---------------------------------------------------------------- LOOK ---
++
++## Head yaw toward the dog in friend space, held until she drifts past
++## hold_deg (so it moves in quick turns, not a smooth stare), with now and
++## then a glance away. Drives the look_l / look_r blend shapes.
++func _update_look(delta: float) -> void:
++	var dog := friend.dog_node()
++	var max_rad := deg_to_rad(float(_p["look_deg"]))
++	var want := _look_goal
++	if dog != null:
++		var target := dog.global_position + Vector3.UP * 0.4
++		var local := friend.global_transform.affine_inverse() * target
++		var yaw := atan2(-local.x, -local.z)
++		if absf(yaw) < deg_to_rad(120.0):
++			want = clampf(yaw, -max_rad * 1.15, max_rad * 1.15)
++		else:
++			want = 0.0
++	_look_hold -= delta
++	if _look_hold <= 0.0 or absf(want - _look_goal) > deg_to_rad(float(_p["hold_deg"])) * 2.5:
++		if _look_hold <= 0.0 or absf(want - _look_goal) > deg_to_rad(float(_p["hold_deg"])):
++			_look_goal = want
++			if _rng.randf() < 0.12:
++				_look_goal = clampf(want + _rng.randf_range(-0.5, 0.5), -max_rad, max_rad)   # a glance away
++			_look_hold = _rng.randf_range(float(_p["hold_min"]), float(_p["hold_max"]))
++			if kind == "crow":
++				_tilt_goal = _rng.randf_range(0.3, 1.0) if _rng.randf() < 0.55 else 0.0
++	var y := _look.update(delta, _look_goal)
++	_look_vel = (y - _look_prev) / delta
++	_look_prev = y
++	var w := y / max_rad
++	friend.set_shape("look_l", clampf(w, 0.0, 1.0))
++	friend.set_shape("look_r", clampf(-w, 0.0, 1.0))
++
++
++func _breath_scale() -> Vector3:
++	var amp: Vector3 = _p["breath_amp"]
++	return Vector3.ONE + amp * _breath.breath
++
++func _blink() -> void:
++	# The brain switches idle_blink off when the friend sleeps (blink held at 1).
++	if friend.idle_blink:
++		friend.set_shape("blink", _breath.blink)
++
++func _compose(pos: Vector3, rot: Vector3) -> void:
++	var vis := friend._visual
++	if vis == null:
++		return
++	var b := Basis.from_euler(rot) * _squash.basis * Basis.from_scale(_breath_scale() * friend.body_scale)
++	vis.transform = Transform3D(b, pos)
++
++
++# ---------------------------------------------------------------- CROW ---
++
++func _crow(delta: float) -> void:
++	var brain_state := str(friend.get("_state"))
++	var flying := friend._move_mode == "fly"
++	var idle := not friend.is_moving() and not friend.is_busy() and brain_state == "perch" and friend.idle_tilt
++
++	# Idle hops: the brain only hops when it follows her, so the life layer adds
++	# little hops on the spot, turning to keep her in view.
++	# Where the brain last put it is home for the idle hops (re-taken after each move).
++	if friend.is_moving() or friend.is_busy():
++		_anchor_dirty = true
++	elif _hop_phase == "" and (_anchor_dirty or friend.global_position.distance_to(_anchor) > 0.8):
++		# (the distance test catches a teleport, which is not a move)
++		_anchor_dirty = false
++		_anchor = friend.global_position
++	if _hop_phase == "" and idle:
++		_hop_clock -= delta
++		if _hop_clock <= 0.0:
++			_start_hop()
++	elif _hop_phase != "" and (friend.is_moving() or friend.is_busy()):
++		_hop_phase = ""   # the brain has a move of its own: drop the idle hop
++	_tick_hop(delta)
++
++	# The brain's own hops (following her tail): land squash at each leg end.
++	if friend._move_mode == "hop" and friend._leg_t < _prev_leg_t:
++		_land(0.25)
++	_prev_leg_t = friend._leg_t
++
++	# Velocity for the stretch, in the Visual's parent (the friend) space.
++	var world_v := (friend.global_position - _prev_pos) / delta
++	var local_v := friend.global_transform.basis.inverse() * world_v
++	if not flying and _hop_phase != "air" and friend._move_mode != "hop":
++		local_v = Vector3.ZERO
++	_squash.hold_target = HOP_CROUCH_SQUASH if _hop_phase == "crouch" else 0.0
++	_squash.update(delta, local_v)
++	_compose(Vector3.ZERO, Vector3.ZERO)
++
++	# Wings: a spring that rings, so a Bark is a flick-flick, not a buzz.
++	var pulse := float(friend.get("_flap_pulse"))
++	if pulse > _prev_flap_pulse + 0.05 and pulse < 0.95:
++		_wing.yd += 9.0   # a caw: a small flick (a Bark is handled in _on_bark)
++	_prev_flap_pulse = pulse
++	_shuffle_clock -= delta
++	if _shuffle_clock <= 0.0 and idle:
++		_shuffle_clock = _rng.randf_range(3.5, 7.0)
++		_wing.yd += 6.0   # settles its wings
++	var wing := _wing.update(delta, _wing_goal)
++	if not flying:
++		friend.set_shape("flap", clampf(wing, 0.0, 1.0))
++
++	# Tail: rests a little up, flicks on landing, rides the breath.
++	var tail := _tail.update(delta, 0.15 + 0.05 * _breath.breath + (0.35 if _hop_phase == "crouch" else 0.0))
++	friend.set_shape("tail", clampf(tail, 0.0, 1.0))
++
++	# Head cock (the "tilt" shape), only while the brain is not using it.
++	if idle:
++		var near := friend.dog_distance() < 4.0
++		var tilt := _tilt.update(delta, _tilt_goal if near else _tilt_goal * 0.5)
++		friend.set_shape("tilt", clampf(tilt, 0.0, 1.0))
++	_blink()
++
++func _start_hop() -> void:
++	var here := friend.global_position
++	var dog := friend.dog_node()
++	var to_dog := Vector3.FORWARD
++	if dog != null:
++		to_dog = dog.global_position - here
++		to_dog.y = 0.0
++		if to_dog.length() < 0.01:
++			to_dog = Vector3.FORWARD
++		to_dog = to_dog.normalized()
++	# Mostly sideways to her, a little toward; back toward its spot if it strays.
++	var side := 1.0 if _rng.randf() < 0.5 else -1.0
++	var dir := to_dog.rotated(Vector3.UP, side * _rng.randf_range(0.5, 1.4))
++	var flat_anchor := Vector3(_anchor.x, here.y, _anchor.z)
++	var hop_range := _hop_range()
++	var length := _rng.randf_range(HOP_MIN, HOP_MAX) if hop_range > 0.05 else 0.0
++	var to := here + dir * length
++	if to.distance_to(flat_anchor) > hop_range:
++		to = here + (flat_anchor - here).normalized() * length if length > 0.0 else here
++	_hop_from = here
++	_hop_to = Vector3(to.x, _anchor.y, to.z)   # never below or above its perch
++	_hop_dur = 0.2 + length * 0.5
++	_hop_h = HOP_HEIGHT + length * 0.3
++	_hop_yaw_from = friend.rotation.y
++	var face := (dog.global_position if dog != null else here + to_dog) - _hop_to
++	_hop_yaw_to = atan2(-face.x, -face.z) if face.length() > 0.01 else _hop_yaw_from
++	_hop_phase = "crouch"
++	_hop_t = 0.0
++
++## HOP_RANGE, or meta "hop_range" on the friend or on its nearest friend_spot.
++func _hop_range() -> float:
++	if friend.has_meta("hop_range"):
++		return float(friend.get_meta("hop_range"))
++	for n in friend.get_tree().get_nodes_in_group("friend_spot"):
++		var spot := n as Node3D
++		if spot != null and spot.has_meta("hop_range") and spot.global_position.distance_to(_anchor) < 0.5:
++			return float(spot.get_meta("hop_range"))
++	return HOP_RANGE
++
++func _tick_hop(delta: float) -> void:
++	if _hop_phase == "":
++		_wing_goal = 0.0
++		return
++	_hop_t += delta
++	if _hop_phase == "crouch":
++		_wing_goal = 0.05
++		if _hop_t >= HOP_CROUCH:
++			_hop_phase = "air"
++			_hop_t = 0.0
++			_squash.impact(-0.12)   # the push off: a pop out of the crouch
++		return
++	var k := clampf(_hop_t / _hop_dur, 0.0, 1.0)
++	var p := _hop_from.lerp(_hop_to, k)
++	p.y += _hop_h * 4.0 * k * (1.0 - k)
++	friend.global_position = p
++	friend.rotation.y = lerp_angle(_hop_yaw_from, _hop_yaw_to, smoothstep(0.0, 0.8, k))
++	_wing_goal = 0.3 * sin(k * PI)
++	if k >= 1.0:
++		_hop_phase = ""
++		_land(0.34)
++		_hop_clock = 0.14 if _rng.randf() < 0.3 else _rng.randf_range(HOP_EVERY.x, HOP_EVERY.y)
++
++func _land(strength: float) -> void:
++	_squash.impact(strength)
++	if _tail != null:
++		_tail.yd += 9.0
++	if _wing != null:
++		_wing.yd += 3.0
++
++
++# ---------------------------------------------------------------- MOLE ---
++
++func _mole(delta: float) -> void:
++	var mood := str(friend.get("_mood"))
++	var goal := MOLE_UNDER
++	if mood == "peek":
++		goal = MOLE_PEEK
++	elif mood == "out":
++		goal = 0.0
++	# Anticipation: when it comes up, the hill trembles (the brain calls the
++	# hill's twitch) and the mole dips first, then pops with an overshoot.
++	if _last_mood == "under" and mood != "under":
++		_antic = MOLE_ANTIC
++		_popped = false
++	if _last_mood != "under" and mood == "under":
++		_depth.yd += 0.25   # a little lift before it drops away
++	_last_mood = mood
++	var target := goal
++	if _antic > 0.0:
++		_antic -= delta
++		target = MOLE_UNDER - 0.05
++		if _antic <= 0.0:
++			_depth.yd += 1.6   # the pop
++			_hands.yd += 14.0  # hands shove the earth aside
++			_squash.impact(-0.15)
++			_popped = true
++	if _flinch > 0.0:
++		_flinch -= delta
++		target -= 0.06
++	var y := _depth.update(delta, target)
++	var vy := _depth.yd
++	# Landing back on its goal after the overshoot: a small squash.
++	if _popped and vy < -0.15 and y < goal + 0.01:
++		_squash.impact(0.18)
++		_popped = false
++	_squash.update(delta, Vector3(0.0, vy, 0.0) if y > MOLE_SHOW_Y else Vector3.ZERO)
++
++	# Nose up when peeking (springy), plus a nod with each sniff.
++	var sniff := _sniff(delta, y > MOLE_SHOW_Y)
++	var pitch := _pitch.update(delta, 0.45 if mood == "peek" else 0.0) + 0.05 * sniff
++	_compose(Vector3(0.0, y, 0.0), Vector3(pitch, 0.0, 0.0))
++	var vis := friend._visual
++	if vis != null:
++		vis.visible = not friend._hidden and y > MOLE_SHOW_Y
++
++	# Hands: a paddle now and then while it is up (the brain's dig wins while it digs).
++	if float(friend.get("_dig")) <= 0.001:
++		_hand_clock -= delta
++		if _hand_clock <= 0.0 and y > MOLE_SHOW_Y:
++			_hand_clock = _rng.randf_range(1.8, 3.8)
++			_hands.yd += 6.0
++		friend.set_shape("dig", clampf(_hands.update(delta, 0.0), 0.0, 1.0))
++
++## Bursts of 3 to 6 quick sniffs (about 8 a second), then a pause. Returns the
++## sniff weight 0..1 and sets the "sniff" blend shape.
++func _sniff(delta: float, up: bool) -> float:
++	var w := 0.0
++	if not up:
++		friend.set_shape("sniff", 0.0)
++		return 0.0
++	if _sniff_left <= 0:
++		_sniff_pause -= delta
++		if _sniff_pause <= 0.0:
++			var eager := float(friend.get("_sniff_t")) > 0.0
++			_sniff_left = _rng.randi_range(3, 6)
++			_sniff_phase = 0.0
++			_sniff_pause = _rng.randf_range(0.15, 0.5) if eager else _rng.randf_range(0.4, 1.3)
++	else:
++		_sniff_phase += delta * 8.0
++		if _sniff_phase >= 1.0:
++			_sniff_phase -= 1.0
++			_sniff_left -= 1
++		var s := sin(_sniff_phase * PI)
++		w = s * s
++	friend.set_shape("sniff", w)
++	return w
++
++
++# --------------------------------------------------------------- OTTER ---
++
++func _otter(delta: float) -> void:
++	var mood := str(friend.get("_mood"))
++	var y_goal := 0.0
++	var pitch_goal := 0.0
++	if mood == "swim":
++		# A slow swell under it, never a metronome.
++		y_goal = OTTER_SWIM + 0.022 * Breath.layered(_t * 0.4, 5, 2) + 0.01 * sin(_t * 1.7)
++	elif mood == "under":
++		y_goal = -0.5
++	elif mood == "sleep":
++		y_goal = -0.02
++	if friend._move_mode == "walk":
++		pitch_goal = 0.12 * sin(_t * 9.0)
++		y_goal += 0.025 * absf(sin(_t * 9.0))
++	elif friend._move_mode == "slide":
++		pitch_goal = -0.25
++	var roll_goal := float(friend.get("_roll_goal"))
++	var roll := _roll.update(delta, roll_goal)
++	# Rolling stirs the water: it sinks a touch while it turns.
++	var y := _bob.update(delta, y_goal - 0.015 * absf(_roll.yd))
++	var vy := (y - _bob_prev) / delta
++	_bob_prev = y
++	# It noses up as it rises, down as it sinks, and keeps rocking a little after.
++	var rock := _rock.update(delta, pitch_goal + clampf(-vy * 0.6, -0.12, 0.12))
++	var yaw_drift := 0.07 * Breath.layered(_t * 0.25, 9, 2)
++	_squash.update(delta, Vector3.ZERO)
++	var pos := Vector3(OTTER_AXIS_Y * sin(roll), y + OTTER_AXIS_Y * (1.0 - cos(roll)), 0.0)
++	_compose(pos, Vector3(rock, yaw_drift, roll))
++	var vis := friend._visual
++	if vis != null:
++		vis.visible = not friend._hidden and mood != "under"
++
++	# Ears and whiskers lag: pushed back by the head turning and the body
++	# moving, then they spring forward past rest and settle.
++	var head_speed := absf(_look_vel) + absf(_roll.yd) * 0.6 + absf(vy) * 3.0
++	_ear_clock -= delta
++	if _ear_clock <= 0.0:
++		_ear_clock = _rng.randf_range(2.5, 5.5)
++		_ears.yd += 10.0   # a wet ear flick
++	friend.set_shape("ears", clampf(_ears.update(delta, clampf(head_speed * 0.35, 0.0, 0.8)), 0.0, 1.0))
++	friend.set_shape("whisk", clampf(_whisk.update(delta, 0.3 + clampf(head_speed * 0.5, 0.0, 0.6)), 0.0, 1.0))
++	# Tail: sculls slowly, lifts as it bobs down (follow-through).
++	var tail_goal := 0.4 + 0.25 * sin(_t * 0.9) - vy * 2.0
++	if friend.is_moving():
++		tail_goal = 0.5 + 0.5 * sin(_t * 6.0)
++	friend.set_shape("tail", clampf(_otail.update(delta, tail_goal), 0.0, 1.0))
++	_blink()
+diff -ruN orig-game/friends/life/spring.gd host/game/friends/life/spring.gd
+--- orig-game/friends/life/spring.gd	1970-01-01 00:00:00.000000000 +0000
++++ host/game/friends/life/spring.gd	2026-12-05 15:34:55.577193826 +0000
+@@ -0,0 +1,202 @@
++extends RefCounted
++## spring.gd: second-order dynamics, after t3ssel8r's "Giving Personality to
++## Procedural Animations using Math" (2022). One small object follows a target
++## value with a personality you set with three numbers:
++##
++##   f     natural frequency in Hz: how quickly it answers (1 = lazy, 6 = snappy).
++##   zeta  damping: 0 rings forever, 0.3 to 0.6 overshoots and settles (lively),
++##         1 is critical (no overshoot), above 1 is sluggish.
++##   r     initial response: 0 eases in, 1 follows at once (no lag on steady
++##         motion), above 1 overshoots at the start, below 0 anticipates (moves
++##         the wrong way first, like a wind-up).
++##
++## Stable at any frame time: k2 is clamped (the talk's semi-implicit Euler
++## trick) and a very long frame is split into sub-steps.
++##
++## Use (preload, no class_name needed):
++##   const Spring := preload("res://kit/spring.gd")
++##   var s := Spring.Vec3.new(2.0, 0.5, 1.0, start_position)
++##   node.position = s.update(delta, target_position)
++## Variants: Spring.Float, Spring.Angle (wraps at PI), Spring.Vec3, Spring.Rot
++## (Quaternion, integrates an angular velocity, so it never flips).
++## Each has update(dt, x), update_v(dt, x, x_velocity), reset(x), set_params(f, zeta, r),
++## and public y (value) / yd (velocity) you can read or kick.
++
++const MAX_STEP := 1.0 / 30.0
++
++
++## The three coefficients k1, k2, k3 for (f, zeta, r).
++static func coeffs(f: float, zeta: float, r: float) -> Vector3:
++	var w := TAU * maxf(f, 0.001)
++	return Vector3(zeta / (PI * maxf(f, 0.001)), 1.0 / (w * w), r * zeta / w)
++
++
++## Damped value toward 0, frame-rate independent (for simple decays).
++static func decay(value: float, rate: float, dt: float) -> float:
++	return value * exp(-rate * dt)
++
++
++class Float:
++	extends RefCounted
++	var y := 0.0
++	var yd := 0.0
++	var _xp := 0.0
++	var _k := Vector3.ZERO
++
++	func _init(f := 2.0, zeta := 0.5, r := 0.0, x0 := 0.0) -> void:
++		set_params(f, zeta, r)
++		reset(x0)
++
++	func set_params(f: float, zeta: float, r: float) -> void:
++		var w := TAU * maxf(f, 0.001)
++		_k = Vector3(zeta / (PI * maxf(f, 0.001)), 1.0 / (w * w), r * zeta / w)
++
++	func reset(x: float) -> void:
++		y = x
++		_xp = x
++		yd = 0.0
++
++	func update(dt: float, x: float) -> float:
++		if dt <= 0.0:
++			return y
++		var xd := (x - _xp) / dt
++		_xp = x
++		return update_v(dt, x, xd)
++
++	func update_v(dt: float, x: float, xd: float) -> float:
++		var n := maxi(1, ceili(dt / 0.0334))
++		var h := dt / float(n)
++		var k2 := maxf(_k.y, maxf(h * h * 0.5 + h * _k.x * 0.5, h * _k.x))
++		for i in n:
++			y += h * yd
++			yd += h * (x + _k.z * xd - y - _k.x * yd) / k2
++		return y
++
++
++class Angle:
++	extends RefCounted
++	## Like Float, for an angle in radians: always takes the short way round.
++	var y := 0.0
++	var yd := 0.0
++	var _xp := 0.0
++	var _k := Vector3.ZERO
++
++	func _init(f := 2.0, zeta := 0.5, r := 0.0, x0 := 0.0) -> void:
++		set_params(f, zeta, r)
++		reset(x0)
++
++	func set_params(f: float, zeta: float, r: float) -> void:
++		var w := TAU * maxf(f, 0.001)
++		_k = Vector3(zeta / (PI * maxf(f, 0.001)), 1.0 / (w * w), r * zeta / w)
++
++	func reset(x: float) -> void:
++		y = x
++		_xp = x
++		yd = 0.0
++
++	func update(dt: float, x: float) -> float:
++		if dt <= 0.0:
++			return y
++		var xu := y + wrapf(x - y, -PI, PI)
++		var xd := wrapf(x - _xp, -PI, PI) / dt
++		_xp = x
++		var n := maxi(1, ceili(dt / 0.0334))
++		var h := dt / float(n)
++		var k2 := maxf(_k.y, maxf(h * h * 0.5 + h * _k.x * 0.5, h * _k.x))
++		for i in n:
++			y += h * yd
++			yd += h * (xu + _k.z * xd - y - _k.x * yd) / k2
++		return y
++
++
++class Vec3:
++	extends RefCounted
++	var y := Vector3.ZERO
++	var yd := Vector3.ZERO
++	var _xp := Vector3.ZERO
++	var _k := Vector3.ZERO
++
++	func _init(f := 2.0, zeta := 0.5, r := 0.0, x0 := Vector3.ZERO) -> void:
++		set_params(f, zeta, r)
++		reset(x0)
++
++	func set_params(f: float, zeta: float, r: float) -> void:
++		var w := TAU * maxf(f, 0.001)
++		_k = Vector3(zeta / (PI * maxf(f, 0.001)), 1.0 / (w * w), r * zeta / w)
++
++	func reset(x: Vector3) -> void:
++		y = x
++		_xp = x
++		yd = Vector3.ZERO
++
++	func update(dt: float, x: Vector3) -> Vector3:
++		if dt <= 0.0:
++			return y
++		var xd := (x - _xp) / dt
++		_xp = x
++		return update_v(dt, x, xd)
++
++	func update_v(dt: float, x: Vector3, xd: Vector3) -> Vector3:
++		var n := maxi(1, ceili(dt / 0.0334))
++		var h := dt / float(n)
++		var k2 := maxf(_k.y, maxf(h * h * 0.5 + h * _k.x * 0.5, h * _k.x))
++		for i in n:
++			y += h * yd
++			yd += h * (x + _k.z * xd - y - _k.x * yd) / k2
++		return y
++
++
++class Rot:
++	extends RefCounted
++	## A rotation that follows a target Quaternion. yd is an angular velocity
++	## (axis * radians per second, in the same space as the quaternions).
++	var y := Quaternion.IDENTITY
++	var yd := Vector3.ZERO
++	var _xp := Quaternion.IDENTITY
++	var _k := Vector3.ZERO
++
++	func _init(f := 2.0, zeta := 0.5, r := 0.0, x0 := Quaternion.IDENTITY) -> void:
++		set_params(f, zeta, r)
++		reset(x0)
++
++	func set_params(f: float, zeta: float, r: float) -> void:
++		var w := TAU * maxf(f, 0.001)
++		_k = Vector3(zeta / (PI * maxf(f, 0.001)), 1.0 / (w * w), r * zeta / w)
++
++	func reset(x: Quaternion) -> void:
++		y = x.normalized()
++		_xp = y
++		yd = Vector3.ZERO
++
++	func update(dt: float, x: Quaternion) -> Quaternion:
++		if dt <= 0.0:
++			return y
++		var xn := x.normalized()
++		var xd := Rot.log_map(xn * _xp.inverse()) / dt
++		_xp = xn
++		var n := maxi(1, ceili(dt / 0.0334))
++		var h := dt / float(n)
++		var k2 := maxf(_k.y, maxf(h * h * 0.5 + h * _k.x * 0.5, h * _k.x))
++		for i in n:
++			y = (Rot.exp_map(yd * h) * y).normalized()
++			var err := Rot.log_map(xn * y.inverse())
++			yd += h * (err + _k.z * xd - _k.x * yd) / k2
++		return y
++
++	## Quaternion to rotation vector (axis * angle), shortest way.
++	static func log_map(q: Quaternion) -> Vector3:
++		var qq := q
++		if qq.w < 0.0:
++			qq = -qq
++		var v := Vector3(qq.x, qq.y, qq.z)
++		var s := v.length()
++		if s < 0.000001:
++			return v * 2.0
++		return v / s * (2.0 * atan2(s, qq.w))
++
++	## Rotation vector (axis * angle) to Quaternion.
++	static func exp_map(v: Vector3) -> Quaternion:
++		var a := v.length()
++		if a < 0.000000001:
++			return Quaternion.IDENTITY
++		return Quaternion(v / a, a)
+diff -ruN orig-game/friends/life/squash.gd host/game/friends/life/squash.gd
+--- orig-game/friends/life/squash.gd	1970-01-01 00:00:00.000000000 +0000
++++ host/game/friends/life/squash.gd	2026-12-05 15:34:55.598627470 +0000
+@@ -0,0 +1,78 @@
++extends RefCounted
++## squash.gd: volume-preserving squash and stretch.
++##
++## Two sources, multiplied: a stretch along the velocity (fast things get a
++## little longer and thinner), and an impact squash on a bouncy spring (a
++## landing or a sit flattens, then pops past round and settles). Volume is kept:
++## if one axis grows by s, the other two shrink by 1/sqrt(s).
++##
++## Put the character's visual under its own Node3D whose origin is at the feet,
++## so the squash pivots on the ground.
++##
++## API
++##   var sq := Squash.new()
++##   sq.impact(0.25)                           # 0..1, how hard
++##   var b := sq.update(delta, local_velocity) # velocity in the node's parent space
++##   visual_node.basis = b                     # or sq.apply(visual_node)
++##   sq.stretch_per_speed = 0.02; sq.max_stretch = 0.08; sq.f / zeta of the bounce
++
++const Spring := preload("spring.gd")   # life copy: relative path (kit original preloads res://kit/spring.gd)
++
++var stretch_per_speed := 0.018
++var max_stretch := 0.07
++var max_squash := 0.35
++var enabled := true
++var basis := Basis.IDENTITY
++var amount := 0.0
++## Life copy addition: a held squash target (0..1) the bounce settles to, for a crouch.
++var hold_target := 0.0
++
++var _bounce := Spring.Float.new(3.2, 0.32, 0.0, 0.0)
++var _stretch := Spring.Float.new(4.0, 0.8, 0.0, 0.0)
++
++
++func set_bounce(f: float, zeta: float) -> void:
++	_bounce.set_params(f, zeta, 0.0)
++
++
++## A hit: positive squashes (flatter), the spring then overshoots into a stretch.
++func impact(strength: float) -> void:
++	_bounce.yd -= strength * 14.0
++
++
++## A held squash (a crouch): call every frame with a target 0..1.
++func hold(target: float, dt: float) -> void:
++	_bounce.update(dt, -target)
++
++
++static func along(dir: Vector3, s: float) -> Basis:
++	# Scale s along dir, 1/sqrt(s) across it.
++	var d := dir.normalized()
++	var p := 1.0 / sqrt(maxf(s, 0.01))
++	var m := Basis.IDENTITY
++	var cols := [Vector3.RIGHT, Vector3.UP, Vector3.BACK]
++	var out: Array[Vector3] = []
++	for c in cols:
++		var v: Vector3 = c
++		out.append(v * p + d * d.dot(v) * (s - p))
++	m = Basis(out[0], out[1], out[2])
++	return m
++
++
++func update(dt: float, velocity: Vector3 = Vector3.ZERO) -> Basis:
++	if not enabled:
++		basis = Basis.IDENTITY
++		return basis
++	amount = clampf(_bounce.update(dt, -hold_target), -max_squash, max_squash)
++	var up := along(Vector3.UP, 1.0 + amount)
++	var spd := velocity.length()
++	var st := _stretch.update(dt, minf(spd * stretch_per_speed, max_stretch))
++	if spd > 0.05 and st > 0.001:
++		basis = along(velocity / spd, 1.0 + st) * up
++	else:
++		basis = up
++	return basis
++
++
++func apply(node: Node3D) -> void:
++	node.basis = basis
+diff -ruN orig-game/friends/mole.gd host/game/friends/mole.gd
+--- orig-game/friends/mole.gd	2026-12-05 15:16:55.786727081 +0000
++++ host/game/friends/mole.gd	2026-12-05 15:34:44.611016974 +0000
+@@ -52,11 +52,14 @@
+ 	{"name": "foot_l", "shape": "sphere", "size": Vector3(0.045, 0.022, 0.075), "pos": Vector3(-0.062, 0.016, 0.11), "rot": Vector3(-12, 25, 0), "mat": 1, "seg": Vector2i(4, 2)},
+ ]
+ 
+-# Blend shapes (no extra draw calls): head turn, nose sniff (the star flares), digging hands.
++# Blend shapes (no extra draw calls): head turn, nose sniff (the star flares), digging hands; look_l / look_r for the life layer.
+ const RIG := {
+ 	"tilt": {"groups": ["head", "nose"], "pivot": Vector3(0.0, 0.08, -0.1), "rot": Vector3(0, 16, 14)},
+ 	"sniff": {"groups": ["nose"], "pivot": Vector3(0.0, 0.08, -0.236), "scale": Vector3(1.3, 1.3, 1.0), "move": Vector3(0.0, 0.006, -0.01)},
+ 	"dig": {"groups": ["hand"], "pivot": Vector3(0.07, 0.07, -0.09), "rot": Vector3(-50, 0, 0), "mirror": true},
++	# Life layer (game/friends/life/friend_life.gd): snout turn left / right for the look-at.
++	"look_l": {"groups": ["head", "nose"], "pivot": Vector3(0.0, 0.08, -0.09), "rot": Vector3(0, 32, 0)},
++	"look_r": {"groups": ["head", "nose"], "pivot": Vector3(0.0, 0.08, -0.09), "rot": Vector3(0, -32, 0)},
+ }
+ 
+ # It stays on the green: Marker3D "mole_home", "mole_hill_2", "mole_hill_3" (group friend_spot).
+diff -ruN orig-game/friends/otter.gd host/game/friends/otter.gd
+--- orig-game/friends/otter.gd	2026-12-05 15:16:55.786747434 +0000
++++ host/game/friends/otter.gd	2026-12-05 15:34:44.612567824 +0000
+@@ -38,14 +38,14 @@
+ 	{"name": "eye_l", "shape": "sphere", "size": Vector3(0.03, 0.03, 0.03), "pos": Vector3(-0.056, 0.288, -0.44), "rot": Vector3(0, 0, 0), "mat": 0, "rig": "eye", "seg": Vector2i(6, 3), "col": Color(0.02, 0.02, 0.02)},
+ 	{"name": "glint_r", "shape": "sphere", "size": Vector3(0.01, 0.01, 0.01), "pos": Vector3(0.065, 0.296, -0.452), "rot": Vector3(0, 0, 0), "mat": 1, "rig": "eye", "seg": Vector2i(4, 1), "col": Color(1.0, 1.0, 1.0)},
+ 	{"name": "glint_l", "shape": "sphere", "size": Vector3(0.01, 0.01, 0.01), "pos": Vector3(-0.065, 0.296, -0.452), "rot": Vector3(0, 0, 0), "mat": 1, "rig": "eye", "seg": Vector2i(4, 1), "col": Color(1.0, 1.0, 1.0)},
+-	{"name": "ear_r", "shape": "sphere", "size": Vector3(0.045, 0.045, 0.022), "pos": Vector3(0.076, 0.315, -0.35), "rot": Vector3(0, -20, 0), "mat": 0, "rig": "head", "seg": Vector2i(4, 2)},
+-	{"name": "ear_l", "shape": "sphere", "size": Vector3(0.045, 0.045, 0.022), "pos": Vector3(-0.076, 0.315, -0.35), "rot": Vector3(0, 20, 0), "mat": 0, "rig": "head", "seg": Vector2i(4, 2)},
+-	{"name": "whisker_r1", "shape": "box", "size": Vector3(0.12, 0.004, 0.004), "pos": Vector3(0.075, 0.244, -0.475), "rot": Vector3(0, -15, 8), "mat": 1, "rig": "head", "col": Color(0.93, 0.91, 0.86)},
+-	{"name": "whisker_r2", "shape": "box", "size": Vector3(0.12, 0.004, 0.004), "pos": Vector3(0.075, 0.236, -0.475), "rot": Vector3(0, -22, 0), "mat": 1, "rig": "head", "col": Color(0.93, 0.91, 0.86)},
+-	{"name": "whisker_r3", "shape": "box", "size": Vector3(0.12, 0.004, 0.004), "pos": Vector3(0.075, 0.228, -0.47), "rot": Vector3(0, -28, -8), "mat": 1, "rig": "head", "col": Color(0.93, 0.91, 0.86)},
+-	{"name": "whisker_l1", "shape": "box", "size": Vector3(0.12, 0.004, 0.004), "pos": Vector3(-0.075, 0.244, -0.475), "rot": Vector3(0, 15, -8), "mat": 1, "rig": "head", "col": Color(0.93, 0.91, 0.86)},
+-	{"name": "whisker_l2", "shape": "box", "size": Vector3(0.12, 0.004, 0.004), "pos": Vector3(-0.075, 0.236, -0.475), "rot": Vector3(0, 22, 0), "mat": 1, "rig": "head", "col": Color(0.93, 0.91, 0.86)},
+-	{"name": "whisker_l3", "shape": "box", "size": Vector3(0.12, 0.004, 0.004), "pos": Vector3(-0.075, 0.228, -0.47), "rot": Vector3(0, 28, 8), "mat": 1, "rig": "head", "col": Color(0.93, 0.91, 0.86)},
++	{"name": "ear_r", "shape": "sphere", "size": Vector3(0.045, 0.045, 0.022), "pos": Vector3(0.076, 0.315, -0.35), "rot": Vector3(0, -20, 0), "mat": 0, "rig": "ear", "seg": Vector2i(4, 2)},
++	{"name": "ear_l", "shape": "sphere", "size": Vector3(0.045, 0.045, 0.022), "pos": Vector3(-0.076, 0.315, -0.35), "rot": Vector3(0, 20, 0), "mat": 0, "rig": "ear", "seg": Vector2i(4, 2)},
++	{"name": "whisker_r1", "shape": "box", "size": Vector3(0.12, 0.004, 0.004), "pos": Vector3(0.075, 0.244, -0.475), "rot": Vector3(0, -15, 8), "mat": 1, "rig": "whisker", "col": Color(0.93, 0.91, 0.86)},
++	{"name": "whisker_r2", "shape": "box", "size": Vector3(0.12, 0.004, 0.004), "pos": Vector3(0.075, 0.236, -0.475), "rot": Vector3(0, -22, 0), "mat": 1, "rig": "whisker", "col": Color(0.93, 0.91, 0.86)},
++	{"name": "whisker_r3", "shape": "box", "size": Vector3(0.12, 0.004, 0.004), "pos": Vector3(0.075, 0.228, -0.47), "rot": Vector3(0, -28, -8), "mat": 1, "rig": "whisker", "col": Color(0.93, 0.91, 0.86)},
++	{"name": "whisker_l1", "shape": "box", "size": Vector3(0.12, 0.004, 0.004), "pos": Vector3(-0.075, 0.244, -0.475), "rot": Vector3(0, 15, -8), "mat": 1, "rig": "whisker", "col": Color(0.93, 0.91, 0.86)},
++	{"name": "whisker_l2", "shape": "box", "size": Vector3(0.12, 0.004, 0.004), "pos": Vector3(-0.075, 0.236, -0.475), "rot": Vector3(0, 22, 0), "mat": 1, "rig": "whisker", "col": Color(0.93, 0.91, 0.86)},
++	{"name": "whisker_l3", "shape": "box", "size": Vector3(0.12, 0.004, 0.004), "pos": Vector3(-0.075, 0.228, -0.47), "rot": Vector3(0, 28, 8), "mat": 1, "rig": "whisker", "col": Color(0.93, 0.91, 0.86)},
+ 	{"name": "leg_fr", "shape": "sphere", "size": Vector3(0.07, 0.13, 0.08), "pos": Vector3(0.085, 0.065, -0.2), "rot": Vector3(0, 0, 0), "mat": 0, "seg": Vector2i(6, 2)},
+ 	{"name": "leg_fl", "shape": "sphere", "size": Vector3(0.07, 0.13, 0.08), "pos": Vector3(-0.085, 0.065, -0.2), "rot": Vector3(0, 0, 0), "mat": 0, "seg": Vector2i(6, 2)},
+ 	{"name": "leg_hr", "shape": "sphere", "size": Vector3(0.085, 0.13, 0.12), "pos": Vector3(0.095, 0.065, 0.24), "rot": Vector3(0, 0, 0), "mat": 0, "seg": Vector2i(6, 2)},
+@@ -54,11 +54,16 @@
+ 	{"name": "tail", "shape": "cylinder", "top": 0.3, "bottom": 1.0, "size": Vector3(0.16, 0.36, 0.06), "pos": Vector3(0.0, 0.11, 0.53), "rot": Vector3(95, 0, 0), "mat": 0, "rig": "tail"},
+ ]
+ 
+-# Blend shapes (no extra draw calls): head tilt, blink, tail lift.
++# Blend shapes (no extra draw calls): head tilt, blink, tail lift; look_l / look_r / ears / whisk for the life layer.
+ const RIG := {
+-	"tilt": {"groups": ["head", "eye"], "pivot": Vector3(0.0, 0.23, -0.3), "rot": Vector3(8, 18, 16)},
++	"tilt": {"groups": ["head", "eye", "ear", "whisker"], "pivot": Vector3(0.0, 0.23, -0.3), "rot": Vector3(8, 18, 16)},
+ 	"blink": {"groups": ["eye"], "self_pivot": true, "scale": Vector3(1.0, 0.12, 1.0)},
+ 	"tail": {"groups": ["tail"], "pivot": Vector3(0.0, 0.14, 0.34), "rot": Vector3(-22, 0, 0)},
++	# Life layer (game/friends/life/friend_life.gd): head turn for the look-at, ears and whiskers that lag.
++	"look_l": {"groups": ["head", "eye", "ear", "whisker"], "pivot": Vector3(0.0, 0.23, -0.3), "rot": Vector3(0, 35, 0)},
++	"look_r": {"groups": ["head", "eye", "ear", "whisker"], "pivot": Vector3(0.0, 0.23, -0.3), "rot": Vector3(0, -35, 0)},
++	"ears": {"groups": ["ear"], "self_pivot": true, "rot": Vector3(50, 0, 0)},
++	"whisk": {"groups": ["whisker"], "pivot": Vector3(0.0, 0.24, -0.46), "rot": Vector3(0, -30, 14), "mirror": true},
+ }
+ 
+ # Where it is by part of day: Marker3D "otter_<spot>" in group friend_spot.
+diff -ruN orig-game/look/look_director.gd host/game/look/look_director.gd
+--- orig-game/look/look_director.gd	2026-12-05 15:16:55.786983604 +0000
++++ host/game/look/look_director.gd	2026-12-05 16:24:10.646976017 +0000
+@@ -128,14 +128,14 @@
+ 	if _dreaming or grade_rect == null:
+ 		return
+ 	_dreaming = true
+-	var mat := grade_rect.material as ShaderMaterial
+ 	_dream_tween = create_tween()
+ 	_dream_tween.set_parallel(true)
+ 	_dream_tween.tween_method(_set_dream, 0.0, 1.0, DREAM_IN)
+-	_dream_tween.tween_method(func(t: float) -> void: mat.set_shader_parameter("dream_time", t), 0.0, DREAM_IN + DREAM_HOLD, DREAM_IN + DREAM_HOLD)
++	_dream_tween.tween_method(_set_dream_time, 0.0, DREAM_IN + DREAM_HOLD, DREAM_IN + DREAM_HOLD)
+ 	_dream_tween.chain().tween_method(_set_dream, 1.0, 0.0, DREAM_OUT)
+-	await _dream_tween.finished
+-	_end_dream()
++	# A signal, not an await (and no lambda holding the material): quitting
++	# mid-dream left a suspended coroutine that leaked at exit on 4.4.1.
++	_dream_tween.finished.connect(_end_dream)
+ 
+ 
+ func skip_dream() -> void:
+@@ -147,8 +147,7 @@
+ 	var from_amount: float = mat.get_shader_parameter("dream")
+ 	var out := create_tween()
+ 	out.tween_method(_set_dream, from_amount, 0.0, 0.25)
+-	await out.finished
+-	_end_dream()
++	out.finished.connect(_end_dream)
+ 
+ 
+ func _unhandled_input(event: InputEvent) -> void:
+@@ -165,6 +164,10 @@
+ 	dream_finished.emit()
+ 
+ 
++func _set_dream_time(t: float) -> void:
++	(grade_rect.material as ShaderMaterial).set_shader_parameter("dream_time", t)
++
++
+ func _set_dream(amount: float) -> void:
+ 	(grade_rect.material as ShaderMaterial).set_shader_parameter("dream", amount)
+ 
+diff -ruN orig-game/look/look_test.gd host/game/look/look_test.gd
+--- orig-game/look/look_test.gd	2026-12-05 15:16:55.787002855 +0000
++++ host/game/look/look_test.gd	2026-12-05 15:37:54.328844055 +0000
+@@ -359,9 +359,9 @@
+ 		var arrays := prim.get_mesh_arrays()
+ 		var size: Vector3 = p.get("size", Vector3.ONE)
+ 		var rot: Vector3 = p.get("rot", Vector3.ZERO)
+-		var basis := Basis.from_euler(rot * (PI / 180.0), EULER_ORDER_YXZ) * Basis.from_scale(size)
+-		var xf := Transform3D(basis, p.get("pos", Vector3.ZERO))
+-		var nb := basis.inverse().transposed()
++		var part_basis := Basis.from_euler(rot * (PI / 180.0), EULER_ORDER_YXZ) * Basis.from_scale(size)
++		var xf := Transform3D(part_basis, p.get("pos", Vector3.ZERO))
++		var nb := part_basis.inverse().transposed()
+ 		var col: Color = p.get("col", Color.WHITE)
+ 		var base := verts.size()
+ 		var pv: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+@@ -424,7 +424,7 @@
+ 	sm.shader = load("res://game/look/corner_surface.gdshader")
+ 	sm.set_shader_parameter("base_color", s["color"])
+ 	sm.set_shader_parameter("pattern", int(s.get("pattern", 0)))
+-	sm.set_shader_parameter("walls", AO_WALLS)
++	sm.set_shader_parameter("walls", AO_WALLS.duplicate())   # a copy: 4.4.1 errors at exit clearing a read-only const array
+ 	sm.set_shader_parameter("wall_count", AO_WALLS.size())
+ 	sm.set_shader_parameter("chalk", 1.0 if s["name"] == "cobble" else 0.0)
+ 	return sm

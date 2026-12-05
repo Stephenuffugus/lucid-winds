@@ -1,0 +1,18 @@
+; Step 11 check host project (minimal). Compatibility renderer, phone landscape.
+config_version=5
+
+[application]
+
+config/name="BB Step11 Check"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=844
+window/size/viewport_height=390
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_3d=2
