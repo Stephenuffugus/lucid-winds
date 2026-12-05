@@ -40,6 +40,10 @@ const B = {
   b08: { label: '7a away unseen', steps: [{ ev_end: 'away' }, { dog: [7.3, 0.02, -1.6], yaw: 0.4, cam_off: 0, cam_hold: H }] },
   // 7b. seen: "Tut tut" (the beat lens)
   b09: { label: '7b Tut tut', steps: [{ cam_age: 30 }, { lady: 'fuss' }, { give: 'lunch', dog: [-1.15, 0.02, -2.3], yaw: 0.0, cam_off: 0, cam_hold: H }, { cam_age: 30 }, { ev_end: 'tut' }, { frames: 3 }] },
+  // step 10b: the "Tut tut" through the beat lens, two more frames by the GAME's clock (the beat is 3.9 s): about the
+  // middle (2.0 s left) and near its end (0.6 s left); run right after b09, the part of the day not told again
+  b09b: { label: '7b Tut tut, the middle', steps: [{ tut_left: 2.0 }] },
+  b09c: { label: '7b Tut tut, near its end', steps: [{ tut_left: 0.6 }] },
   // 8. back to the basket
   // (seen 18:32: placed at the kitchen door facing out, the lens snapped into the house's outside wall) from inside
   // her kitchen, walking to the basket
@@ -120,15 +124,24 @@ try {
       if (s.wait_ms) { await new Promise(r => setTimeout(r, s.wait_ms)); continue; }
       if (s.frames) { await rafFrames(page, s.frames); continue; }
       if (s.cam_age) { await q(page, 'cam_age', s.cam_age); continue; }
+      if (s.tut_left !== undefined) {         // step a frame at a time until the beat has this much left (or ended)
+        for (let i = 0; i < 400 && Date.now() < tEnd - 15000; i++) {
+          const ev = ((await q(page, 'story')) || {}).evening || {};
+          if (!(+ev.tut > s.tut_left)) break;
+          await rafFrames(page, 1);
+        }
+        continue;
+      }
       await q(page, 'debug', JSON.stringify(s));
     }
     // the part of the day this run measures (a nap or a wake moves it on: put it back, except for the wake itself)
-    if (name !== 'b12' && name !== 'b13' && name !== 'b17') await q(page, 'debug', JSON.stringify({ ev_part: PART }));
+    if (!['b12', 'b13', 'b17', 'b09', 'b09b', 'b09c'].includes(name)) await q(page, 'debug', JSON.stringify({ ev_part: PART }));
     await rafFrames(page, 1);
     const p = await q(page, 'perf');
     const st = await q(page, 'story');
     const key = name + '_' + PART;
     out[key] = { label: v.label, draw_calls: p.draw_calls, triangles: p.primitives, part: st && st.clock ? st.clock.part : '', goal: st ? st.goal : '' };
+    if (st && st.evening && st.evening.tut !== undefined && +st.evening.tut > 0) out[key].tut_left = +(+st.evening.tut).toFixed(2);
     if (SHOT) { const f = `${SHOTS}/beat-${TAG}-${name}.png`; out[key].how = await grab(page, f); out[key].shot = f; }
     console.log(el(), key, JSON.stringify(out[key]));
     fs.writeFileSync(pf, JSON.stringify(out, null, 1));
