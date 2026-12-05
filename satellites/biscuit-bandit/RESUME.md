@@ -7,8 +7,8 @@ mistake: it is 141 in ORDER.txt), 18:28 to 19:58 UTC 5 Dec, story f95b9de8c merg
 straight-into phase, she now slips round the obstacle by the fridge and the lens comes within 0.43 m of her for 7 frames, never
 in a solid; frame_share green at load 7), dog-walls.mjs 4/4 (gate_through 12/12, worst 2.13 s). Press table unchanged (worst:
 the jump, 83 ms). STORY's ev_clumsy (/tmp/biscuit-scratch/clumsy-split2.sh, logs clumsy-{c,d,e}-*.log): on a597702db 10/10
-through her gate, 8/10 evenings (k3, k6 stuck at the kitchen doorstep in the dog's own yard); on 7361e407d k3 and k6 finish;
-the other eight re-run on 7361e407d: see the report. ev_tut_lens by name 20/20 + 2/2, all identical (the case always starts the
+through her gate, 8/10 evenings (k3, k6 stuck at the kitchen doorstep in the dog's own yard); on 7361e407d 10/10 through the
+gate and 10/10 evenings (5 log one short stop at (8.8, -6.2) by the kitchen door, then finish). ev_tut_lens by name 20/20 + 2/2, all identical (the case always starts the
 lens on side 1). NOT DONE: the ROOM side of the "Tut tut": forced there (scratch-only TUT_FLIP patch of story_test.gd in
 /tmp/biscuit-scratch/tutC) it fails even with the field of view opened to 80 degrees (the dog's head drops out one frame, a
 baked room mesh with no collider hides the dog). NEXT: the room side (raise the lens or refuse that side when the dog's head
