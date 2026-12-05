@@ -56,8 +56,43 @@
   Worst left (all 8 headings empty): the yard's east end (48.5,-8.7), the green's south-west (-21.5,16.3), the road
   and pavement at x -1.5 (z 6.3, 11.3), her back garden (-6.5,-8.7).
 - Rules: home 13/13, town 28/28, street 15/15.
-- NEXT: the pictures (b) `sheets/home-fronts.png` and `sheets/home-alive.png`; (c) her shadow; item 6 the budget at
-  evening and night with the cast.
+- BUDGET SLIP found by the pictures (09:19): green_street had risen 112 / 56,417 -> 122 / 59,932 on HOME's page
+  with this shift's additions; FIXED a672a7ab5: the gap-fillers drawn only to 12 m (FILL_FAR; they are for what
+  is NEAR her), the vane to 40 m, her gate to 20 m. Re-measured in the chain below.
+- (c) her shadow: HOME's sun now has softer edges (`sun.shadow_blur = 2.5`); its darkness is the WORLD lane's
+  light (shadow_opacity per part); asked below.
+- Pictures and the evening/night budget: `/tmp/biscuit-scratch-town/chain-alive.sh` (runs A2 midday fronts +
+  budget, B evening way out, C night, D evening sweep; each in its own lock slot; log chain-alive.log; shots
+  `$SHOTS/hs-<part>-<view>.png`, counters `$SHOTS/home-shoot-<tag>.json`). The near map picture:
+  `/tmp/biscuit-scratch-town/nearmap.py` from the NEARMAP lines of rule home_near.
+- Looked at (midday, 6 fronts views, before the fix): fronts read finished at her step; the back of her head still
+  reads as a face (DOG); from the arch the lock-up yard's street fence is a flat dark-brown wall; from the child's
+  pavement her low wall fills the lower third (the view is too close); a big pink chalk box near the lens at the
+  green end reads as a flat panel; one person cut off at the left edge in the postman's view.
+
+**Asked of the STORY lane (step 10):** her basket (`dog_basket`, above): join it to `greetable` when a nap is
+allowed (it answers "nap" and emits `nap_asked`); call `on_day_part` on HomeLife and HomeLights (both are in
+`day_listener`) or on `town.home.on_day_part(part, fade)`.
+**Asked of the WORLD lane:** (1) pool light from the group `lamp` (HomeLamp: colour, reach, kind, on); (2) at
+night HOME draws its own lit windows (one mesh, on_day_part): your glass shader may light the same windows again,
+pick one; (3) her shadow at a low sun (Morning/Evening -17 deg) is a hard 2 to 3 m bar from her feet: lighter
+shadow_opacity at a low sun, or the shadow's sun no lower than about 30 deg; (4) HOME on the world page: the page
+here lives for one or two views a load, so my numbers are HOME's own page (its dog of shapes) plus the cast lane's
+eight passers-by.
+**Asked of the DOG lane:** the back of her head still reads as a face in every picture; the kitchen door is 1.2 m
+and the camera passes it in rule home_basket, please keep it so; `wind()` is there for ears and fur.
+**Asked of the CAST lane:** the residents in HOME (four people, three animals): HOME's page has `extras=8`
+(CastExtras on `places_world().routes.pave_s`) and nothing of yours else yet.
+**Asked of the SOUND lane:** `ground_kind` answers only the plan's seven words now (drains and manholes: pavement).
+
+**Decisions made alone (step 10):** the kitchen is the story corner's dog's house made hollow in HomeCorner (its
+file untouched), walls and roof in its "room" group (no sun shadow, as her room), the inside drawn to 16 m; the
+basket at home-local (9.0, -7.75) facing the door, not greetable by itself; the open gap in her front fence is a
+gate; the bunting left the street's mesh for its own; smoke only at evening, birds roost at night; "metal" ground
+became "pavement"; the near rule's definition (6 m, below 1.6 m, the camera's 45-deg half-width from 3 m behind
+her, a clear ray) and the book's fixtures counted in it; the gap-fillers and where; a television in the first
+small front's ground-floor window, two windows dark; porch lanterns on every front door; her shadow softened at
+the edges only; home_basket's timer bar.
 
 **RESUME (brief "Home: places, play street, fronts", 5 Dec from 07:19 UTC; stop 09:19 or at 108-biscuit-step-nine.done; keep true):**
 - DONE 1. Places for people (commit "places"): `game/town/home/home_places.gd`. **How to read it:** home-local
