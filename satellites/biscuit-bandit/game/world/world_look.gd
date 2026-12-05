@@ -440,6 +440,7 @@ func _reads_all(a: Dictionary) -> void:
 ##   {"shot": name}           one frame, then: the reads measure, the counters, and the picture kept as PNG
 ##   {"num": name}            the same without the picture
 ##   {"frames": n}            wait n frames
+##   {"reach": m}             the sun's real shadow reach (0: no real sun shadow), to measure its cost
 var tour_out := {"done": false, "rows": [], "at": 0}
 var tour_png: Array = []
 func _tour(steps: Array) -> void:
@@ -486,6 +487,13 @@ func _tour(steps: Array) -> void:
 				for n in get_tree().get_nodes_in_group("day_listener"):
 					if n is CastRounds:
 						(n as CastRounds).settle(str(d["part"]))
+		if d.has("reach"):
+			# brief 132 (the budget): the sun's real shadow reach in metres, 0 = no real sun shadow (what it costs)
+			var sn = _parts()["sun"]
+			if sn is DirectionalLight3D:
+				(sn as DirectionalLight3D).shadow_enabled = float(d["reach"]) > 0.0
+				if float(d["reach"]) > 0.0:
+					(sn as DirectionalLight3D).directional_shadow_max_distance = float(d["reach"])
 		if d.has("frames"):
 			for f in int(d["frames"]):
 				await RenderingServer.frame_post_draw
@@ -603,7 +611,22 @@ func _rules() -> void:
 	var near: Array = light.get("_near_lights")
 	var lit := near.filter(func(l): return is_instance_valid(l) and (l as OmniLight3D).visible)
 	_rule(spots.size() >= 3, "home, night: %d lamps pool light" % spots.size())
-	_rule(lit.size() >= 1 and lit.size() <= 2, "home, night: %d real lights at the lamps nearest her (at most 2)" % lit.size())
+	_rule(lit.size() >= 1 and lit.size() <= int(light.NEAR_LIGHTS), "home, night: %d real lights at the lamps nearest her (at most %d): a pool is light, not paint" % [lit.size(), int(light.NEAR_LIGHTS)])
+	# brief 132 item 3: the ground under the nearest lit lamp gets real light (energy x the range's window / height)
+	var li: Array = light.get("_lamp_info")
+	var foot := 0.0
+	for l in lit:
+		var ol := l as OmniLight3D
+		var ii: int = ol.get_meta("i", -1)
+		if ii < 0 or ii >= li.size():
+			continue
+		var hh: float = maxf(ol.global_position.y - float(li[ii][1]), 0.5)
+		var ww := pow(maxf(1.0 - pow(hh / ol.omni_range, 4.0), 0.0), 2.0)
+		foot = maxf(foot, ol.light_energy * ww / hh)
+	_rule(li.size() == spots.size() and foot >= 0.4, "home, night: every lamp (%d) has its light; under the nearest the ground gets %.2f (at least 0.40), the painted disc gone" % [li.size(), foot])
+	_rule(_place.find_child("LampPostShadows", true, false) != null, "home, night: a faint shadow of each lamp's post across its pool (one mesh)")
+	var wls: Array = (light.get("_win_lights") as Array).filter(func(l): return is_instance_valid(l) and (l as OmniLight3D).visible)
+	_rule((light.get("_win_spots") as Array).size() > 0 and wls.size() <= int(light.WIN_LIGHTS), "home, night: %d lit ground-floor windows can throw real light, %d lit near her now (at most %d)" % [(light.get("_win_spots") as Array).size(), wls.size(), int(light.WIN_LIGHTS)])
 	_rule((light.get("_rim") as DirectionalLight3D).visible and (light.get("_rim") as DirectionalLight3D).light_energy > 0.5, "home, night: the rim on her (energy %.2f)" % (light.get("_rim") as DirectionalLight3D).light_energy)
 	# 4. the dream comes and goes, back to the part it was
 	dream(true, 0.0)
@@ -617,7 +640,7 @@ func _rules() -> void:
 	await _frames(8)
 	_rule(_place.find_child("ContactShadows", true, false) == null and not _vig.visible, "light look: no contact shadows, no vignette")
 	_rule(not (e.adjustment_enabled and e.adjustment_color_correction == _lut), "light look: no grade")
-	_rule((light.get("_near_lights") as Array).is_empty() and not (light.get("_rim") as DirectionalLight3D).visible, "light look: no near lights, no rim")
+	_rule((light.get("_near_lights") as Array).is_empty() and (light.get("_win_lights") as Array).is_empty() and not (light.get("_rim") as DirectionalLight3D).visible, "light look: no near lights, no rim")
 	set_mode("full")
 	await _frames(8)
 	# 6. the title: Home at evening, its own camera; Play gives the follow camera back, behind her

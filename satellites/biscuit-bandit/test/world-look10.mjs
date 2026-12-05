@@ -23,9 +23,11 @@ function readsTour(views) {
 const TOURS = {
   // Home: the twelve views at the four parts (the reads table), the three sheet views shot
   // four views a run: the page here lives about 150 s after its first frame, a view and its four parts ~35 s
-  reads1: { q: '?place=home&title=0&light=evening', steps: readsTour(H12.slice(0, 4)) },
-  reads2: { q: '?place=home&title=0&light=evening', steps: readsTour(H12.slice(4, 8)) },
-  reads3: { q: '?place=home&title=0&light=evening', steps: readsTour(H12.slice(8)) },
+  // brief 132: three views a run (a view's four parts ~40 s here; four views a run lost the last view twice)
+  reads1: { q: '?place=home&title=0&light=evening', steps: readsTour(H12.slice(0, 3)) },
+  reads2: { q: '?place=home&title=0&light=evening', steps: readsTour(H12.slice(3, 6)) },
+  reads3: { q: '?place=home&title=0&light=evening', steps: readsTour(H12.slice(6, 9)) },
+  reads4: { q: '?place=home&title=0&light=evening', steps: readsTour(H12.slice(9)) },
   // the specials: light beside full, the dream, night close and far, the worst angles
   special: { q: '?place=home&title=0&light=evening', steps: [
     { view: 'h:gate', settle: 2 }, { part: 'evening', look: 'light', shot: 'light-gate-evening' }, { look: 'full' },
@@ -70,6 +72,9 @@ const TOURS = {
   // a quarter of the pixels, so 12 rows fit the page's life); the cast's rounds are in Home by default
   hb1: { q: '?place=home&title=0&light=evening', steps: [].concat(...H12.slice(0, 6).map(v => [{ view: 'h:' + v, settle: 2 }, { part: 'evening', num: `hb-${v}-evening` }, { part: 'night', num: `hb-${v}-night` }])) },
   hb2: { q: '?place=home&title=0&light=evening', steps: [].concat(...H12.slice(6).map(v => [{ view: 'h:' + v, settle: 2 }, { part: 'evening', num: `hb-${v}-evening` }, { part: 'night', num: `hb-${v}-night` }])) },
+  // brief 132: what the evening sun's shadow costs where Home is over (green_street) and at the gate
+  hbx: { q: '?place=home&title=0&light=evening', steps: [].concat(...['green_street', 'gate'].map(v => [{ view: 'h:' + v, settle: 2 }, { part: 'evening', num: `hbx-${v}-7.5` },
+    { reach: 5, num: `hbx-${v}-5` }, { reach: 3.5, num: `hbx-${v}-3.5` }, { reach: 0, num: `hbx-${v}-off` }, { reach: 7.5, part: 'night', num: `hbx-${v}-night` }, { reach: 0, num: `hbx-${v}-night-off` }, { reach: 7.0 }])) },
   // the budget, full look, evening and night, every place in the drawer (cast present where the place has one)
   budget: { q: '?place=street&title=0&light=evening', steps: [].concat(...['street', 'corner', 'town', 'lineup', 'kitchen', 'garden', 'meet'].map(pl => [
     { place: pl }, { part: 'evening', num: `b-${pl}-evening` }, { part: 'night', num: `b-${pl}-night` }, { look: 'light', num: `b-${pl}-night-light` }, { look: 'full' }])) },

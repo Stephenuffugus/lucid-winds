@@ -214,14 +214,16 @@ window.bbBuzz = function (ms) { try { if (navigator.vibrate) navigator.vibrate(M
   var de = document.documentElement;
   var canFull = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) && !!(de.requestFullscreen || de.webkitRequestFullscreen);
   full.hidden = !canFull;
-  function close() { el.hidden = true; window.bbTitleOn = false; }
+  // brief 132: the "In development" pill (and its numbers) is not on the title's picture; it is back after Play
+  var devbar = document.getElementById('devbar');
+  function close() { el.hidden = true; window.bbTitleOn = false; if (devbar) devbar.style.visibility = ''; }
   function start(fresh) { var r = q('title', fresh ? { play: true } : { 'continue': true }); close(); window.bbTitleLast = r; }
   window.bbTitle = function () {
     if (!window.bbTitleWanted) return;
     var r = q('title', { on: true }) || {};
     cont.hidden = !r.has_save;
     paintMute();
-    el.hidden = false; window.bbTitleOn = true;
+    el.hidden = false; window.bbTitleOn = true; if (devbar) devbar.style.visibility = 'hidden';
   };
   play.addEventListener('click', function () {
     var r = q('title', null) || {};
