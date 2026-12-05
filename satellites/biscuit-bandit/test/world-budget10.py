@@ -13,6 +13,8 @@ for f in files:
         if isinstance(v, dict) and 'draw_calls' in v:
             if k.startswith('b00_') and tag != pref:
                 continue                      # the title: only the run of the released framing
+            if str(v.get('goal', '')).startswith('Zzz') and not (k.startswith('b11_') or k.startswith('b12_')):
+                continue                      # measured while the dream was up (a tour that napped first): not that view
             br[k] = v
 parts = ['morning', 'midday', 'evening', 'night']
 beats = sorted({k.rsplit('_', 1)[0] for k in cen} | {k.rsplit('_', 1)[0] for k in br})
