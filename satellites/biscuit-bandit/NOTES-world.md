@@ -37,6 +37,27 @@
   pool = the lamp's whole reach, post shadow 0.4; door fanlight spill), 6372c0726 (the title's frame).
 - b19 = d8f4f3885 serves on 8959 from 14:21 (chain b19: reads1..4, special3, night2). trial = merge-tree of 6372c0726
   + TOWN 970708c80 (pictures only, never committed; scratch `/tmp/biscuit-scratch-world/trial`), tour trial1 + title.
+- ITEM 1 DONE, THE TABLE (b19 = d8f4f3885, W=844, the cast's rounds in Home, full look; reads1..4 at 14:21-15:04):
+  every view of Home at all four parts under 150 / 60,000. Worst: green_street at evening 99 / 57,449 (was 63,291
+  on b18). Cells: draws / triangles (the shadow pass's share), her read (d = her against the ring round her).
+  Reads first: morning 11 of 12 (child +0.061), midday 9 of 12 (child -0.028, gardener +0.067, lane +0.052),
+  evening 12 of 12, night 12 of 12. Midday mended in 202e35599 (her fill and rim up); b20 measures midday (readsM).
+
+| View | morning | midday | evening | night |
+|---|---|---|---|---|
+| green_street | 101 / 56,065 (5,534 shadow), +0.215 | 103 / 56,785 (6,594 shadow), +0.125 | 99 / 57,449 (998 shadow), +0.250 | 97 / 51,711 (5,510 shadow), +0.314 |
+| gate | 72 / 50,089 (5,000 shadow), +0.119 | 76 / 52,969 (7,054 shadow), +0.107 | 75 / 54,645 (6,570 shadow), +0.173 | 70 / 49,979 (5,024 shadow), +0.225 |
+| street_mid | 81 / 38,750 (3,136 shadow), +0.251 | 79 / 35,566 (3,346 shadow), +0.141 | 77 / 38,456 (1,750 shadow), +0.246 | 79 / 35,748 (3,216 shadow), +0.327 |
+| postman | 92 / 43,225 (4,236 shadow), +0.177 | 92 / 47,393 (6,114 shadow), +0.133 | 93 / 44,365 (5,634 shadow), +0.154 | 92 / 45,901 (4,296 shadow), +0.152 |
+| child | 69 / 40,290 (6,226 shadow), +0.061 FAIL | 61 / 35,032 (3,304 shadow), -0.028 FAIL | 58 / 32,018 (1,472 shadow), +0.109 | 59 / 32,950 (3,172 shadow), +0.187 |
+| baker | 69 / 41,763 (2,778 shadow), +0.202 | 68 / 38,513 (2,922 shadow), +0.084 | 66 / 37,773 (1,338 shadow), +0.098 | 65 / 34,849 (2,574 shadow), +0.223 |
+| arch_street | 93 / 50,120 (1,374 shadow), +0.228 | 91 / 43,960 (1,542 shadow), +0.166 | 93 / 48,326 (1,422 shadow), +0.237 | 92 / 45,148 (2,418 shadow), +0.244 |
+| lane_join | 60 / 39,012 (2,568 shadow), +0.201 | 62 / 41,146 (5,162 shadow), +0.126 | 67 / 42,118 (5,748 shadow), +0.178 | 62 / 40,696 (4,386 shadow), +0.228 |
+| green | 37 / 29,301 (2,904 shadow), +0.125 | 37 / 30,127 (2,904 shadow), +0.095 | 40 / 28,629 (2,186 shadow), +0.205 | 36 / 27,397 (1,134 shadow), +0.223 |
+| gardener | 46 / 36,626 (5,752 shadow), +0.129 | 44 / 35,512 (6,328 shadow), +0.067 FAIL | 41 / 31,362 (1,792 shadow), +0.164 | 40 / 27,882 (1,106 shadow), +0.222 |
+| lane | 87 / 47,487 (5,064 shadow), +0.171 | 90 / 47,667 (5,580 shadow), +0.052 FAIL | 97 / 54,191 (7,210 shadow), +0.140 | 88 / 47,357 (5,064 shadow), +0.257 |
+| along_viaduct | 59 / 36,141 (246 shadow), +0.265 | 57 / 33,287 (786 shadow), +0.173 | 59 / 34,503 (450 shadow), +0.125 | 57 / 30,139 (246 shadow), +0.256 |
+
 
 ## Step 10, THE LOOK'S SECOND PASS (brief 129, "night is night", from 10:35 UTC 5 Dec) — RESUME (keep true)
 - MERGED: the dog eb3c127da (0cbf06f20), the cast ef5dea5f8 (50c4da98e). NOT the town or the story (brief 119).
