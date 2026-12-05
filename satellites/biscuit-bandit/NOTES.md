@@ -21,24 +21,26 @@ sheet maker. Nothing of the body contract renamed or removed (KINDS: `dog_body.g
 - **TOWN**: `ground_kind` could answer `puddle` (and `water`) where there is one: she splashes.
 - **WORLD**: nothing new; the dust is still one draw call (64 quads, 128 triangles at most).
 
-### What is wrong in `sheets/dog-feel-2.png` (opened 10:56 UTC)
-- The NEW jump frames are from IN FRONT of her (the debug `cam_yaw` was overruled by the place's snap): high in the air and tucked,
-  but not from the chase camera's place. The crouch frame is a side view and reads as a crouch only half.
-- The steal: the chop is NOT visible in any frame (small, brown on ginger, behind her head from this side); the lunge reads as a head
-  dropped, not as a whole-body shot at the food; the lens push-in shows (she is bigger in "snap" and "gulp"); the tail spin, the caught
-  look and the kitchen corner were shot in a second run (mode `caught`, 11:02): the cower from her side reads (low, head down,
-  ears back); from BEHIND it reads as a dog standing still with two round ears; the kitchen corner NEW (item 4 off) is lower than
-  the old one but she stands at the left edge beside a pale wall that fills a third of the frame. The tail spin is not in the sheet.
-- Dust: lawn flecks and gravel grit read; on the dark street and the pale tile the puffs are still a few small dots in the sheet
-  (shot before e0b70e327 made skid puffs bigger and more solid at birth; that commit is NOT yet shot).
-- The caught look from straight behind reads as two round mouse ears (the flat flaps end-on).
+### What is wrong in `sheets/dog-feel-2.png` (final, made 11:52 UTC from 6c333a729, 386 KB, opened)
+- The top of the jump: she is high and tucked, but her ears touch the goal strip at the top of the screen (the lens followed 0.5 of
+  her rise; 0.6 after this sheet, not shot). From behind the crouch is HELD for the picture (the real one is three frames).
+- The lean still does not read in a still from behind at a trot: she is small, the roll is lost in her outline. In motion it shows;
+  as one frame a stranger would call it "turning".
+- The steal: the pink chop shows at her nose before and in the lunge, but is small (about 15 px); the lunge reads as "head down to
+  it" more than "the whole of her shot forward"; the push-in reads (she is bigger in snap); the gulp's swell down her throat cannot be
+  seen at this size (the head going up can); the tail spin reads only as a high tail in a still.
+- The caught look: from her side it reads (low, head down, ears flat); from straight behind she is a low small lump.
+- Dust: dark street (two big light puffs), lawn (flecks), gravel (grit and rings) read; on the pale tile it is two small grey rings.
+- The kitchen corner NEW: the lens is low behind her shoulder (0.83 m up, was 1.59), not staring down; but she stands half against
+  a pale wall that fills a third of the frame, and the counter's top cuts across behind her.
+- The yawn and the stretch are quick looks (no browser frame of waking in the sheet).
 
 ### The straight answer: shown each strip with its label hidden, which would a stranger still not name?
-The skid on dark or pale ground (the dust is too small), the lean (not re-shot), the gulp (the throat's swell is not visible at phone
-size; the head going up is), and the caught look from behind (it reads as a dog standing still). A stranger WOULD name the jump's
-top (high, tucked), the crouch in the quick look, the yawn and the stretch (quick look), the lawn and gravel skids.
+The lean (it reads as "turning"), the gulp (the throat's swell is invisible at phone size: "she ate it" reads, "she gulped" does not),
+the caught look from straight behind (a low lump), and the tile dust (too faint). Named without help: the jump (crouch, top, landing),
+the skid on gravel and lawn, the steal's lunge and push-in, the cower from the side, the yawn and the stretch (quick look).
 
-### Item 4 (the low lens) is NOT done
+### Item 4 (the low lens): the history (now DONE, see the third try)
 With `TRY_ORDER = [0, 7, 1, ...]` (the low over-the-shoulder place tried before any rise), rule camera_walls put the lens INSIDE a
 solid once (the room's east side, tight 7, the lens under the floor line: y -0.71) and 0.36 m from her (14 frames under the limit);
 camera_tight's lock-up chose it at rest (lens 0.53 m up) and she was over 62 % of the screen for 15 frames. Likely cause: the shoulder
