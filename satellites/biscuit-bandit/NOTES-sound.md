@@ -7,7 +7,8 @@
 ### RESUME (brief 109; keep true after every step)
 - Branch `biscuit-sound-dec04`, merged the head of `biscuit-world-dec04` (90fd57aa0, a fast-forward). Rules 5/5 after the merge (every_sound, bake, paws, board, run).
 - DONE: 1 how the phone build plays files (below); 2 a file replaces a made sound (`game/sound/files/`, `sound.gd`); 3 music (`game/sound/music/`, `music.gd`); 4 the made sounds turned down (`levels.gd`, top). Rules 6/6 (+ the five-minute `run`, green after the merge).
-- NEXT: 5 `/home/codespace/lw-drafts/drops-dec04/biscuit/SOUNDS-TO-BRING.md`; 6 the board shows what is real; then the browser proof (test files in place) and the report.
+- DONE: 5 THE LIST `/home/codespace/lw-drafts/drops-dec04/biscuit/SOUNDS-TO-BRING.md` (127 sounds, 278 takes; 81 play the moment a file lands; top twenty first; formats and what a file must be free of). Also: the air of a place as one file (`air_<place>[_<part>]`, `air.gd`), paws on cobble/carpet/tile/metal.
+- NEXT: 6 the board shows what is real; then the browser proof (test files in place) and the report.
 - Test files: `node test/sound-test-files.mjs <dir> [--long]` then `/tmp/blender-4.0.2-linux-x64/blender --background --factory-startup --python test/sound-encode.py -- <dir>` (Blender's own ffmpeg is the only Ogg/MP3 encoder on this box; get it with `flock /tmp/get-blender.lock tools/hero/get-blender.sh`). Never committed: scratch only.
 - Probe: `OUT=/tmp/biscuit-scratch-sound/webp test/sound-files-build.sh res://sound/test/files_probe.tscn <files>`, serve that `web/` on 8963, `BB_PORT=8963 flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/sound-files-probe.mjs`.
 
