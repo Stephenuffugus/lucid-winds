@@ -1,8 +1,29 @@
-# NOTES-sound.md: Biscuit Bandit, the SOUND lane (4 Dec 2026, evening)
+# NOTES-sound.md: Biscuit Bandit, the SOUND lane
 
 **I have not heard any of these sounds.** Everything below is numbers and pictures of sound.
 
-## RESUME (keep this true after every step)
+## 5 Dec, brief 109: REAL FILES WILL REPLACE THE MADE SOUNDS (the owner judged the made ones not good)
+
+### RESUME (brief 109; keep true after every step)
+- Branch `biscuit-sound-dec04`, merged the head of `biscuit-world-dec04` (90fd57aa0, a fast-forward). Rules 5/5 after the merge (every_sound, bake, paws, board, run).
+- DONE: 1 (how the phone build plays files, below).
+- NEXT: 2 a file replaces a made sound; 3 music; 4 the worst ones down; 5 SOUNDS-TO-BRING.md; 6 the board shows what is real.
+- Test files: `node test/sound-test-files.mjs <dir> [--long]` then `/tmp/blender-4.0.2-linux-x64/blender --background --factory-startup --python test/sound-encode.py -- <dir>` (Blender's own ffmpeg is the only Ogg/MP3 encoder on this box; get it with `flock /tmp/get-blender.lock tools/hero/get-blender.sh`). Never committed: scratch only.
+- Probe: `OUT=/tmp/biscuit-scratch-sound/webp test/sound-files-build.sh res://sound/test/files_probe.tscn <files>`, serve that `web/` on 8963, `BB_PORT=8963 flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/sound-files-probe.mjs`.
+
+### Step 1: how the phone build plays sound files (PROVEN in headless Chrome, 5 Dec 02:45, Chrome started with the phone's rule `--autoplay-policy=user-gesture-required`; Web Audio watched from inside the page)
+- **Playback kind:** Godot 4.7.2's web default is **Sample** (`audio/general/default_playback_type.web` = 1): when a sound first plays, the engine decodes the WHOLE sound itself (in WebAssembly) and hands the browser a float buffer; the browser plays it with a Web Audio buffer source. The browser's own decoder is never used (0 `decodeAudioData` calls), so **Ogg plays on an iPhone too**: the engine decodes it, not Safari.
+- **Formats:** a WAV, an Ogg Vorbis and an MP3 dropped into the project all imported, loaded (1 to 8 ms) and played after the first touch (level at the speaker 0.0005 to 0.037 RMS, short blips). A broken file (text named `.ogg`) does not import; loading it returns nothing with an engine error line, no crash.
+- **Size in the download (the pck):** Ogg and MP3 are packed as they are (5,114-byte Ogg -> 5,296; 2.88 MB MP3 -> 2.88 MB). A WAV is squeezed about 4x on import (7,982 -> 2,007 bytes, QOA). gzip does not shrink Ogg or MP3.
+- **A three-minute song (stereo, 44.1 kHz) the default way (Sample): the first play() froze the game 1,347 ms (worst frame 1,431 ms) and the browser held 121 MB of buffers (JS heap 16 -> 135 MB).** Not usable on a phone.
+- **The same song as a STREAM (`playback_type = STREAM` on its player): play() 0.2 ms, no new browser buffer, worst frame 98 ms (this box's normal), plays (level 0.16).** The engine decodes it a slice at a time as it plays. In this no-threads build that mixing runs on the game's main thread: a very long frame could stutter the music; short sound effects (Samples) are not affected.
+- **What a song costs the first visit:** a three-minute song at 128 kbps is 2.9 MB (the test MP3 is 2,881,871 bytes; Ogg at about 112 kbps about 2.5 MB). The first visit today is about 14 MB over the wire, so **each song in the pck adds about a fifth**. Decision: **music is NOT packed: it sits beside the page in `music/` and is fetched only after the game has started, when its place first wants it** (see step 3).
+- **Rules that follow:** a sound effect file is a Sample (decoded once, small); anything longer than 8 seconds (an air loop, music) plays as a Stream. Sound effects: mono, 22 or 44.1 kHz, Ogg or WAV, under 3 s; a 30-second stereo loop as a Sample would be 10 MB of buffer and a 0.2 s stall.
+- Not proven here: a real phone. The owner's phone is a Pixel (Chrome), which this run imitates; an iPhone's Safari is not tested.
+
+## 4 Dec: the made sounds (brief 75)
+
+### RESUME of 4 Dec (kept for the record)
 - Branch `biscuit-sound-dec04`, worktree `/tmp/lw-biscuit-sound`, port 8963, scratch `/tmp/biscuit-scratch-sound/`.
 - DONE: 1 the engine; 2 the dog; 3 the corner's cast, things and the air; 4 the board; the rule test (5 cases: every_sound, bake, paws, board, and the five real minutes `run`); the board by touch in the browser; the sheet `/home/codespace/lw-drafts/drops-dec04/biscuit/sheets/sounds.png` (opened).
 - NEXT: the owner listens on his phone (the board); then the long voices made in slices (see Next); then tune by ear.
