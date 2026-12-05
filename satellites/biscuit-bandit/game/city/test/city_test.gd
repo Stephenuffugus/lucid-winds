@@ -144,6 +144,8 @@ func case_roof() -> void:
 	res["look_frames"] = f
 	var c := get_viewport().get_camera_3d()
 	res["through_eyepiece"] = c == sc.cam
+	# the lens must stand past the tube's far end (behind the eyepiece it saw the tube's own inside: 5 Dec)
+	res["lens_past_tube"] = sc.cam.global_position.distance_to(sc.foot + Vector3(0, CityScope.REST_H + 0.45, 0)) > 0.75
 	await wait(30)
 	var S := CityIsland.STATUE_AT
 	var torch := _on_screen(sc.cam, S + Vector3(0, CityStatue.height(), 0))
@@ -170,7 +172,7 @@ func case_roof() -> void:
 	res["below_in_street"] = s.below.visible
 	var fig_h: float = heel.y - torch.y
 	var good: bool = bool(res.below_on_roof) and not bool(res.below_in_street) and up and f >= 0 and bool(res.through_eyepiece) and fig_h > 0.3 \
-		and torch.y > 0.08 and heel.y < 0.92 and absf(torch.x - 0.5) < 0.3 and bool(res.near_statue_shown) and back > 0 and bool(res.cam_back) and f2 >= 0 and int(res.looks) == 2
+		and torch.y > 0.08 and heel.y < 0.92 and absf(torch.x - 0.5) < 0.3 and bool(res.near_statue_shown) and bool(res.lens_past_tube) and back > 0 and bool(res.cam_back) and f2 >= 0 and int(res.looks) == 2
 	ok("roof", good, res)
 
 ## The statue has presence (5 Dec, second shift): from the quay's start spot at second one she is in
