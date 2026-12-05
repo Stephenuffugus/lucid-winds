@@ -79,3 +79,26 @@ tag or mouth: 1,473 (sausage, whippet) to 2,477 (mop) triangles, ONE surface (on
 to 8,324 (today's dog 7,825). Rule `cheap_body`: every kind under 2,500, one surface, its outline from behind (a
 splatted silhouette, the dog's own height) 0.82 (bulldog) to 0.94 (terrier) the same as the full body's, ears and the
 tail moving at a trot, the same stride as the full body.
+
+## Step 5: a town dog's brain (DONE)
+`game/kinds/town_dog.gd` (`class_name TownDog`, wears a cheap body): stands, wanders its PATCH (a circle), sniffs,
+lies in the sun, sits; notices the player's dog within 6 m (ears up, looks, its tail shows its temper; an old one stays
+lying and wags). Greetable under the hello contract (`greetable`, `on_dog_hello`, `greet_spot` = its head,
+`hello_kind` = `play`). On a hello: the two circle and sniff (2.2 s), then by temper: bold and lively, a play bow and a
+run to be chased (up to three times, inside its patch); shy (bold under 0.4), backs off with its ears back and its tail
+low, comes round and sniffs when she SITS; tiny (size under 0.5), yaps and hides behind the nearest legs (its owner's
+spot, else the nearest greetable that is not a dog), peeping out; old (lively under 0.4), lies and only thumps its tail.
+There is no state in which a dog fights, snaps, growls or frightens (rule: every state seen is in the friendly list).
+When she comes near outside a greeting it gets up and walks aside, round her, along its patch.
+Rules `town_dog_patch` (six kinds, one minute, her walking straight through the patch again and again: never outside the
+patch, never within a snout of her (its middle to hers: 0.45 m + 0.35 x size x body length), never a step over 10 cm in
+a frame) and `town_dog_hello` (the four tempers, as above).
+
+### For the SOUND lane
+A town dog emits `barked(pitch)` with `DogKinds.bark_pitch(kind)` (table in step 2): multiply a bark's pitch by it.
+Today's dog is 1.0; the tiny fluffy 1.8; the great shaggy 0.6.
+
+### For the CAST and STORY lanes: one line
+`var d = TownDog.place(parent, "spaniel", patch_centre, 3.0, owner_spot)`: a town dog of a kind in a circle of 3 m round
+`patch_centre`, with `owner_spot` (a Vector3, or null) where its person stands: it stays near it, hides behind it, and
+the person can be its "owner" in the story by standing there (`d.greeted` fires on every hello; `d.hellos` counts).

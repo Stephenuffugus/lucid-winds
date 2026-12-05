@@ -17,7 +17,7 @@ func _ready() -> void:
 		if a.begins_with("--only="):
 			only = a.substr(7)
 	await get_tree().process_frame
-	var cases := ["kinds_build", "ginger_exact", "ground", "stride_rates", "moves_kind", "temper_data", "cheap_body", "silhouettes_data"]
+	var cases := ["kinds_build", "ginger_exact", "ground", "stride_rates", "moves_kind", "temper_data", "cheap_body", "town_dog_patch", "town_dog_hello"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -395,5 +395,108 @@ func case_cheap_body() -> Dictionary:
 		ch.get_parent().queue_free()
 	return {"pass": ok, "kinds": rows}
 
-func case_silhouettes_data() -> Dictionary:
-	return {"pass": true, "todo": "step 3"}
+const FAKE := preload("res://kinds/test/fake_player.gd")
+const FRIENDLY := ["stand", "wander", "sniff", "sun", "sit", "notice", "circle", "bow", "run", "wait_chase", "shy", "come_round", "yap", "hide", "thump"]
+
+func _ground_plane() -> void:
+	var sb := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = Vector3(60, 1, 60)
+	cs.shape = bx
+	cs.position = Vector3(0, -0.5, 0)
+	sb.add_child(cs)
+	add_child(sb)
+
+## A town dog never leaves its patch, and never comes within a snout of the player's dog
+## except while greeting her: a minute of game time, her walking back and forth through it.
+func case_town_dog_patch() -> Dictionary:
+	_ground_plane()
+	var pl: Node3D = FAKE.new()
+	add_child(pl)
+	pl.global_position = Vector3(-6, 0, 0.4)
+	pl.path = [Vector3(6, 0, 0.4), Vector3(0.5, 0, 0.0), Vector3(-6, 0, -1.0), Vector3(0, 0, 2.5), Vector3(1.0, 0, -0.5)]
+	pl.speed = 2.4
+	var dogs := []
+	for id in ["spotted", "whippet", "tiny_fluffy", "hound", "terrier", "mop"]:
+		dogs.append(TownDog.place(self, id, Vector3.ZERO, 3.0))
+	await get_tree().physics_frame
+	var worst_out := 0.0
+	var nearest := INF
+	var states := {}
+	var last := {}
+	var max_step := 0.0
+	for f in 3600:
+		await get_tree().physics_frame
+		for d in dogs:
+			if last.has(d):
+				max_step = maxf(max_step, (d.global_position - last[d]).length())
+			last[d] = d.global_position
+			var o: Vector3 = d.global_position - d.patch
+			o.y = 0
+			worst_out = maxf(worst_out, o.length() - d.radius)
+			var q: Vector3 = d.global_position - pl.global_position
+			q.y = 0
+			if d.greet_t <= 0.0:
+				nearest = minf(nearest, q.length() - d.snout())
+			states[d.state] = true
+	var friendly := true
+	for st in states:
+		if not FRIENDLY.has(st):
+			friendly = false
+	return {"pass": worst_out < 0.01 and nearest > -0.01 and friendly and max_step < 0.1, "largest_step_in_a_frame_m": snappedf(max_step, 0.001), "worst_outside_patch_m": snappedf(worst_out, 0.001), "nearest_minus_snout_m": snappedf(nearest, 0.001), "states_seen": states.keys(), "friendly_only": friendly}
+
+## A hello, by temper: circle and sniff, then a play bow and a run to be chased (bold and
+## lively), backing off and coming round when she sits (shy), yaps and hiding behind legs
+## (tiny), only a thumping tail (old). Nothing but friendly states.
+func case_town_dog_hello() -> Dictionary:
+	_ground_plane()
+	var out := {}
+	var ok := true
+	for id in ["spotted", "whippet", "tiny_fluffy", "great_shaggy"]:
+		var pl: Node3D = FAKE.new()
+		add_child(pl)
+		var legs := Node3D.new()
+		legs.add_to_group("greetable")
+		add_child(legs)
+		legs.global_position = Vector3(2.0, 0, -1.5)
+		var d: Node3D = TownDog.place(self, id, Vector3.ZERO, 3.0)
+		pl.global_position = Vector3(0, 0, 1.6)
+		for f in 30:
+			await get_tree().physics_frame
+		d.on_dog_hello(pl)
+		var bow_max := 0.0
+		var lie_max := 0.0
+		var wag_max := 0.0
+		var ear_back := 0.0
+		var circled := false
+		for f in 600:
+			await get_tree().physics_frame
+			bow_max = maxf(bow_max, float(d._ch.get("bow", 0.0)))
+			lie_max = maxf(lie_max, float(d._ch.get("lie", 0.0)))
+			wag_max = maxf(wag_max, float(d._ch.get("tail_wag", 0.0)))
+			ear_back = minf(ear_back, float(d._ch.get("ear_l", 0.0)))
+			if d.state == "circle":
+				circled = true
+			if f == 260 and id == "whippet":
+				pl.sitting = true
+		var hide_d: float = (d.global_position - legs.global_position).length()
+		var row := {"states": d.log_states, "bow": snappedf(bow_max, 0.01), "lie": snappedf(lie_max, 0.01), "wag": snappedf(wag_max, 0.01),
+			"ears_back": snappedf(ear_back, 0.01), "barks": d.barks, "circled": circled, "near_legs_m": snappedf(hide_d, 0.01)}
+		var good := circled
+		match id:
+			"spotted": good = good and bow_max > 0.9 and d.log_states.has("run")
+			"whippet": good = good and d.log_states.has("shy") and d.log_states.has("come_round") and ear_back < -0.5
+			"tiny_fluffy": good = good and d.barks >= 2 and d.log_states.has("hide")
+			"great_shaggy": good = good and d.log_states.has("thump") and lie_max > 0.8 and wag_max > 0.7
+		for st in d.log_states:
+			if not FRIENDLY.has(st):
+				good = false
+		row["ok"] = good
+		ok = ok and good
+		out[id] = row
+		d.queue_free()
+		pl.queue_free()
+		legs.queue_free()
+		await get_tree().physics_frame
+	return {"pass": ok, "kinds": out}
