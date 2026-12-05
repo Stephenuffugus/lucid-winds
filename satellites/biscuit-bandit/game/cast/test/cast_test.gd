@@ -2613,8 +2613,8 @@ func _case_bubble_on_screen() -> Dictionary:
 	_run(p, 10)
 	var res := {}
 	var ok := true
-	for view in ["chase_on_step", "right_edge"]:
-		var eye := Vector3(0, 0.79, 3.3) if view == "chase_on_step" else Vector3(-1.9, 1.2, 3.0)
+	for view in ["chase_on_step", "right_edge", "far_14m"]:
+		var eye := Vector3(0, 0.79, 3.3) if view == "chase_on_step" else (Vector3(-1.9, 1.2, 3.0) if view == "right_edge" else Vector3(0, 0.79, 14.0))
 		cam.global_transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(-9.0), 0, 0)), eye)
 		p.perform("tut_tut")
 		_run(p, int(0.25 * 3.9 * 60.0))
@@ -2623,8 +2623,9 @@ func _case_bubble_on_screen() -> Dictionary:
 		var r := b.screen_rect(cam)
 		var inside := r.position.y >= 0.0 and r.end.y <= 390.0 and r.position.x >= 0.0 and r.end.x <= 844.0
 		var head := cam.unproject_position(p.global_transform * p.bone_global("head").origin)
-		res[view] = {"rect": [int(r.position.x), int(r.position.y), int(r.end.x), int(r.end.y)], "head_px": [int(head.x), int(head.y)], "inside": inside, "text": b.text}
-		ok = ok and inside and b.visible
+		var words_px := r.size.y / 2.2
+		res[view] = {"rect": [int(r.position.x), int(r.position.y), int(r.end.x), int(r.end.y)], "head_px": [int(head.x), int(head.y)], "inside": inside, "text": b.text, "words_px": snappedf(words_px, 0.1)}
+		ok = ok and inside and b.visible and words_px >= 10.5
 		p.stop_act()
 		_run(p, 2)
 	sv.queue_free()

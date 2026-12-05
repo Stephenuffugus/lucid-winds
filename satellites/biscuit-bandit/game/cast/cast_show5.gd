@@ -232,9 +232,10 @@ func set_shot(name: String) -> Dictionary:
 				# the CAST lane asks of TOWN (CastRounds.NIGHT_LIGHTS; here a labelled stand-in)
 				if _night_lights.is_empty():
 					_night_lights = CastRounds.add_stand_in_lights(stage)
-				_the_dog(Vector3(13.6, 0, 5.0), -0.18)
+				# she looks a little to the left of him (as a player turning): he stands clear of her head
+				_the_dog(Vector3(13.6, 0, 5.0), 0.1)
 				_step(50)
-				_chase_yaw(Vector3(13.6, 0, 5.0), -0.18)
+				_chase_yaw(Vector3(13.6, 0, 5.0), 0.1)
 				out["postman_from_lens_m"] = snappedf(cam.global_position.distance_to(Vector3(15.0, 0.9, -2.75)), 0.1)
 			else:
 				# coming along the pavement toward her gate and the old lady's front: the cat on its wall
@@ -448,7 +449,7 @@ func _far_shot(name: String) -> Dictionary:
 	_light("evening")
 	var dd := float(name.split("_")[1])
 	var dog_at := Vector3(17.0, -0.12, 6.6)
-	var yaw := PI * 0.5            # facing -x, along the road
+	var yaw := PI * 0.5 - 0.22     # along the road, a little to the right of them: her head clear of the group
 	var out := {"ok": true, "shot": name}
 	if name.begins_with("marks_"):
 		_the_dog(dog_at, yaw)
