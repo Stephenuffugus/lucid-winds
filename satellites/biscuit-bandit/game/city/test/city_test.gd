@@ -1,0 +1,283 @@
+extends Node
+## Headless rule tests and the native timer for the CITY lane.
+##   node test/city-rules.mjs [case,case]      (rules)
+##   node test/city-rules.mjs timer_lift        (the timer: ten rides each way and a plain street walk)
+## A case: she enters, rides up, walks the roof, comes down; boards, crosses, lands, returns; she is
+## never left in the water or on a shore with no boat for more than a minute; nothing of a chunk she
+## has left is alive; every far shape is inside its cap.
+
+const SCENE := "res://city/city.tscn"
+var s: CityMain
+var only: Array = []
+var results: Array = []
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.substr(7).split(",")
+	_run.call_deferred()
+
+func _run() -> void:
+	var cases := ["census", "lift_round", "ferry_round", "water", "stranded"]
+	if only.size() > 0 and str(only[0]).begins_with("timer"):
+		cases = only
+	for c in cases:
+		if only.size() > 0 and not only.has(c):
+			continue
+		await fresh("quay" if c in ["ferry_round", "water", "timer_ferry"] else ("island" if c == "stranded" else "street"))
+		await call("case_" + c)
+	print("DONE %d" % results.size())
+	get_tree().quit()
+
+func fresh(open: String) -> void:
+	if s:
+		s.queue_free()
+		await get_tree().process_frame
+	CityMain.test_args = {"open": open}
+	s = load(SCENE).instantiate()
+	add_child(s)
+	await wait(3)
+
+func wait(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+func ok(name: String, pass_: bool, info := {}) -> void:
+	info["case"] = name
+	info["pass"] = pass_
+	results.append(info)
+	print("RESULT " + JSON.stringify(info))
+
+func dog() -> Dog:
+	return s.dog
+
+## Steer her to a point like a stick would; true if she got there.
+func go(to: Vector3, max_frames := 900, run := false) -> bool:
+	for i in max_frames:
+		var d := to - dog().global_position
+		d.y = 0
+		if d.length() < 0.45:
+			s.drive = Vector3.ZERO
+			await wait(2)
+			return true
+		s.drive = d.normalized()
+		s.drive_run = run
+		await get_tree().physics_frame
+	s.drive = Vector3.ZERO
+	return false
+
+func until(cond: Callable, max_frames: int) -> int:
+	for i in max_frames:
+		if cond.call():
+			return i
+		await get_tree().physics_frame
+	return -1
+
+func V(v: Vector3) -> Array:
+	return [snappedf(v.x, 0.1), snappedf(v.y, 0.1), snappedf(v.z, 0.1)]
+
+# ---------------------------------------------------------------- cases
+func case_census() -> void:
+	var st: CityChunk = s.chunks["street"]
+	var c := st.cost()
+	var sky := CityFar.tris_of(s.cw.far["skyline"])
+	var sf := CityFar.tris_of(s.cw.far["statue"])
+	var shells := CityFar.tris_of(s.cw.far["shells"])
+	var selfb := CityFar.tris_of(s.cw.far["self_body"])
+	# the island's statue, near
+	s.chunks["island"].build_now()
+	var near := 0
+	var parts := 0
+	for mi in s.chunks["island"].root.find_children("statue_*", "MeshInstance3D", true, false):
+		near += CityFar.tris_of(mi)
+		parts += 1
+	var wc := CityStreet.window_count()
+	var movers := 0
+	for m in st.movers:
+		if is_instance_valid(m):
+			movers += 1
+	var good: bool = st.state == "ready" and sky < CityFar.SKY_CAP and sf < CityFar.STATUE_CAP and near < 12000 and near > 0 and movers == 11
+	ok("census", good, {"street_meshes": c[0], "street_tris": c[1], "jobs_ms": snappedf(st.build_us / 1000.0, 0.1), "job_max_ms": snappedf(st.job_max_us / 1000.0, 0.1), "job_max": st.job_max_name,
+		"skyline_tris": sky, "skyline_towers": s.cw.far["skyline"].get_meta("towers"), "statue_far_tris": sf, "statue_near_tris": near, "statue_parts": parts, "statue_h": CityStatue.height(),
+		"shells_tris": shells, "self_far_tris": selfb, "windows": wc, "movers": movers})
+
+## In by the held-open side door, across the lobby, into the lift; up; out onto the roof and round
+## it; back in; down; out to the street. The chunk left behind is dead each time.
+func case_lift_round() -> void:
+	var P := CityStreet.PAV
+	var R := CityStreet.roof_y()
+	s._put(Vector3(26.9, P, -8.4), Vector3(0, 0, -1))
+	await wait(5)
+	var log := {}
+	log["in_door"] = await go(Vector3(26.9, P, -12.6))
+	log["to_lift"] = await go(Vector3(21.5, P, -14.5)) and await go(Vector3(21.5, P, -20.6))
+	log["in_car"] = await go(Vector3(21.5, P, -23.4))
+	var up := await until(func(): return s.lift.state == "open" and s.lift.at_top, 60 * 40)
+	await wait(2)
+	var street_left: Dictionary = s.chunks["street"].alive()
+	log["up_frames"] = up
+	log["roof_ready"] = s.chunks["roof"].state == "ready"
+	log["dog_up"] = V(dog().global_position)
+	log["out_roof"] = await go(Vector3(21.5, R, -18.0))
+	log["walk_roof"] = await go(Vector3(26.0, R, -16.0)) and await go(Vector3(16.0, R, -16.5))
+	log["on_roof"] = absf(dog().global_position.y - R) < 0.3
+	log["back_in"] = await go(Vector3(21.5, R, -19.5)) and await go(Vector3(21.5, R, -23.4))
+	var down := await until(func(): return s.lift.state == "open" and not s.lift.at_top, 60 * 40)
+	await wait(2)
+	var roof_left: Dictionary = s.chunks["roof"].alive()
+	log["down_frames"] = down
+	log["out_lobby"] = await go(Vector3(21.5, P, -14.5)) and await go(Vector3(26.9, P, -12.6)) and await go(Vector3(26.9, P, -8.4))
+	log["street_after"] = s.chunks["street"].state
+	var dead_s: bool = street_left.nodes == 0 and street_left.shapes == 0 and street_left.movers == 0
+	var dead_r: bool = roof_left.nodes == 0 and roof_left.shapes == 0 and roof_left.movers == 0
+	var good: bool = log.in_door and log.to_lift and log.in_car and up > 0 and log.roof_ready and log.out_roof and log.walk_roof and log.on_roof and log.back_in and down > 0 and log.out_lobby and dead_s and dead_r and s.lift.rides == 2
+	log["street_left_alive"] = street_left
+	log["roof_left_alive"] = roof_left
+	log["held_frames"] = s.lift.held_frames
+	ok("lift_round", good, log)
+
+## From the quay onto the boat; it leaves; it crosses; she steps off onto the island's stage and the
+## lawn; back aboard; back across; off onto the quay. Never stranded, never in the water.
+func case_ferry_round() -> void:
+	var P := CityStreet.PAV
+	var log := {}
+	log["board"] = await go(Vector3(46.5, P, 0.0)) and await go(Vector3(52.0, P, 0.0))
+	var t0 := Time.get_ticks_msec()
+	var f0 := Engine.get_physics_frames()
+	var arrived := await until(func(): return s.ferry.state == "docked" and s.ferry.side == "isle", 60 * 70)
+	log["out_frames"] = arrived
+	log["out_s"] = snappedf((Engine.get_physics_frames() - f0) / 60.0, 0.1)
+	var street_left: Dictionary = s.chunks["street"].alive()
+	log["island_ready"] = s.chunks["island"].state == "ready"
+	log["dog_at_isle"] = V(dog().global_position)
+	log["land"] = await go(Vector3(152.0, P, 0.0)) and await go(Vector3(165.0, CityIsland.PAV, 0.4))
+	log["on_lawn"] = s.place_of(dog().global_position) == "island"
+	await wait(30)
+	log["reboard"] = await go(Vector3(150.5, P, 0.0)) and await go(Vector3(145.0, P, 0.0))
+	var back := await until(func(): return s.ferry.state == "docked" and s.ferry.side == "quay", 60 * 70)
+	log["back_frames"] = back
+	var isl_left: Dictionary = s.chunks["island"].alive()
+	log["ashore"] = await go(Vector3(46.0, P, 0.0)) and await go(Vector3(42.0, P, 0.5))
+	log["place"] = s.place_of(dog().global_position)
+	log["crossings"] = s.ferry.crossings
+	log["worst_without_boat_s"] = snappedf(s.ferry.worst_ashore_without, 0.1)
+	log["rescues"] = s.rescues
+	log["held_frames"] = s.ferry.held_frames
+	var dead_s: bool = street_left.nodes == 0 and street_left.shapes == 0 and street_left.movers == 0
+	var dead_i: bool = isl_left.nodes == 0 and isl_left.shapes == 0 and isl_left.movers == 0
+	log["street_left_alive"] = street_left
+	log["island_left_alive"] = isl_left
+	var good: bool = log.board and arrived > 0 and log.island_ready and log.land and log.on_lawn and log.reboard and back > 0 and log.ashore and log.place == "quay" \
+		and s.ferry.crossings == 2 and s.ferry.worst_ashore_without < 60.0 and s.rescues == 0 and dead_s and dead_i
+	ok("ferry_round", good, log)
+
+## If she ever gets into the water she paddles to the steps, climbs out and shakes: under a minute.
+func case_water() -> void:
+	dog().global_position = Vector3(56.0, CityStreet.WATER_Y + 0.2, 12.0)
+	dog().velocity = Vector3.ZERO
+	var out := await until(func(): return s.rescues > 0 and not s.rescuing, 60 * 60)
+	await wait(10)
+	var p := dog().global_position
+	var good: bool = out > 0 and s.place_of(p) == "quay" and absf(p.y - CityStreet.PAV) < 0.3 and s.worst_water_t < 60.0
+	ok("water", good, {"frames": out, "s": snappedf(out / 60.0, 0.1), "dog": V(p), "place": s.place_of(p), "worst_water_s": snappedf(s.worst_water_t, 0.1)})
+
+## She is on the island and the boat lies at the quay with nobody aboard: it comes for her in under a minute.
+func case_stranded() -> void:
+	var f := s.ferry
+	f.side = "quay"
+	f.state = "docked"
+	f._place(CityFerry.DOCK_QUAY, CityFerry.YAW_QUAY)
+	f._gate(true)
+	f.worst_ashore_without = 0.0
+	var came := await until(func(): return f.state == "docked" and f.side == "isle", 60 * 75)
+	var good: bool = came > 0 and came < 60 * 60 and f.worst_ashore_without < 60.0
+	ok("stranded", good, {"frames": came, "s": snappedf(came / 60.0, 0.1), "worst_without_boat_s": snappedf(f.worst_ashore_without, 0.1), "empty_runs": f.empty_runs})
+
+# ---------------------------------------------------------------- the native timer
+## A plain walk in the street (the bar: its worst frame), then ten rides each way.
+func case_timer_lift() -> void:
+	var P := CityStreet.PAV
+	var R := CityStreet.roof_y()
+	s.log_frames = true
+	# the bar: the street, her trotting to and fro along the avenue, everyone about
+	for lap in 3:
+		await go(Vector3(-30.0, P, 8.6), 1200)
+		await go(Vector3(30.0, P, 8.6), 1200)
+	var plain := s.frame_log.duplicate()
+	s.frame_log.clear()
+	await go(Vector3(26.9, P, -8.4))
+	await go(Vector3(26.9, P, -12.6))
+	await go(Vector3(21.5, P, -14.5))
+	await go(Vector3(21.5, P, -20.6))
+	var rides: Array = []
+	for k in 10:
+		for dir in [1, -1]:
+			var y := P if dir > 0 else R
+			await go(Vector3(21.5, y, -23.4))
+			s.frame_log.clear()
+			var n := await until(func(): return s.lift.state == "open" and s.lift.at_top == (dir > 0) and s.lift.door_k >= 1.0, 60 * 40)
+			rides.append({"dir": dir, "frames": s.frame_log.duplicate(), "ok": n > 0, "slices": (s.chunks["roof" if dir > 0 else "street"] as CityChunk).slices.duplicate()})
+			await go(Vector3(21.5, y + (R - P if dir > 0 else P - R), -19.5))
+	_report("lift", plain, rides)
+
+func case_timer_ferry() -> void:
+	var P := CityStreet.PAV
+	s.log_frames = true
+	for lap in 2:
+		await go(Vector3(-30.0, P, 8.6), 1200)
+		await go(Vector3(30.0, P, 8.6), 1200)
+	var plain := s.frame_log.duplicate()
+	await go(Vector3(44.0, P, 0.0), 900)
+	var trips: Array = []
+	for k in 10:
+		for side in ["isle", "quay"]:
+			if side == "isle":
+				await go(Vector3(46.5, P, 0.0))
+				await go(Vector3(52.0, P, 0.0))
+			else:
+				await go(Vector3(150.5, P, 0.0))
+				await go(Vector3(145.0, P, 0.0))
+			await until(func(): return s.ferry.state != "docked", 600)
+			s.frame_log.clear()
+			var n := await until(func(): return s.ferry.state == "docked" and s.ferry.side == side, 60 * 70)
+			trips.append({"dir": 1 if side == "isle" else -1, "frames": s.frame_log.duplicate(), "ok": n > 0, "s": n / 60.0, "slices": (s.chunks["island" if side == "isle" else "street"] as CityChunk).slices.duplicate()})
+			if side == "isle":
+				await go(Vector3(152.0, P, 0.0))
+			else:
+				await go(Vector3(46.0, P, 0.0))
+	_report("ferry", plain, trips)
+
+static func _pct(a: Array, q: float) -> float:
+	if a.is_empty():
+		return 0.0
+	var b := a.duplicate()
+	b.sort()
+	return b[clampi(int(q * (b.size() - 1)), 0, b.size() - 1)]
+
+func _report(kind: String, plain: Array, runs: Array) -> void:
+	var pw: Array = plain.map(func(f): return f[0])
+	var pc: Array = plain.map(func(f): return f[1])
+	var out := {"kind": kind, "plain": {"frames": pw.size(), "worst_ms": snappedf(_pct(pw, 1.0) / 1000.0, 0.01), "p99_ms": snappedf(_pct(pw, 0.99) / 1000.0, 0.01),
+		"median_ms": snappedf(_pct(pw, 0.5) / 1000.0, 0.01), "cpu_worst_ms": snappedf(_pct(pc, 1.0) / 1000.0, 0.01), "cpu_p99_ms": snappedf(_pct(pc, 0.99) / 1000.0, 0.01)}}
+	for dir in [1, -1]:
+		var w: Array = []
+		var c: Array = []
+		var sl: Array = []
+		var n := 0
+		var good := 0
+		var secs: Array = []
+		for r in runs:
+			if r.dir != dir:
+				continue
+			n += 1
+			good += 1 if r.ok else 0
+			secs.append((r.frames as Array).size() / 60.0)
+			for f in r.frames:
+				w.append(f[0])
+				c.append(f[1])
+			sl.append_array(r.slices)
+		out["up" if dir > 0 else "down"] = {"runs": n, "ok": good, "frames": w.size(), "worst_ms": snappedf(_pct(w, 1.0) / 1000.0, 0.01), "p99_ms": snappedf(_pct(w, 0.99) / 1000.0, 0.01),
+			"median_ms": snappedf(_pct(w, 0.5) / 1000.0, 0.01), "cpu_worst_ms": snappedf(_pct(c, 1.0) / 1000.0, 0.01), "cpu_p99_ms": snappedf(_pct(c, 0.99) / 1000.0, 0.01),
+			"slice_worst_ms": snappedf(_pct(sl, 1.0) / 1000.0, 0.01), "ride_s_mean": snappedf(secs.reduce(func(a, b): return a + b, 0.0) / maxf(secs.size(), 1), 0.1)}
+	print("TIMER " + JSON.stringify(out))
+	ok("timer_" + kind, true, out)

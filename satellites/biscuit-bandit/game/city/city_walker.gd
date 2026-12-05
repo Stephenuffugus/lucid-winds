@@ -1,0 +1,115 @@
+class_name CityWalker
+extends Node3D
+## A passer-by or a dog in the city: walks a path to and fro (or stands, or sits),
+## or keeps beside the person it walks with. People are the CAST lane's people
+## (CastPerson: they walk by themselves from their own speed; on their blob
+## shadow and posed every third frame past 8 m). Dogs are the CAST lane's scruffy
+## dog (the dog's own body with other numbers) near, and past FAR_DOG a small
+## stand-in of one mesh (the body's 8,000 triangles are for close up).
+
+const FAR_DOG := 14.0
+var path := PackedVector3Array()
+var speed := 1.3
+var s := 0.0
+var dir := 1.0
+var pause_t := 0.0
+var figure: Node3D
+var is_dog := false
+var sitting := false
+var follow: CityWalker
+var offset := Vector3(0.9, 0, 0.5)
+var far_dog: MeshInstance3D
+var main
+var _last := Vector3.ZERO
+var _seen := false
+var v_now := 0.0
+var near := true
+
+func _ready() -> void:
+	if path.size() > 0 and follow == null:
+		global_position = path[0]
+
+func _process(dt: float) -> void:
+	if dt <= 0.0:
+		return
+	var p := global_position
+	if follow != null and is_instance_valid(follow):
+		var want: Vector3 = follow.global_position + follow.global_transform.basis * offset
+		var d := want - p
+		d.y = 0
+		var step := minf(d.length(), maxf(follow.v_now * 1.15, 0.4) * dt) if d.length() > 0.05 else 0.0
+		if step > 0.0:
+			p += d.normalized() * step
+			rotation.y = lerp_angle(rotation.y, atan2(-d.x, -d.z), minf(1.0, dt * 6.0))
+		elif follow.v_now < 0.1:
+			rotation.y = lerp_angle(rotation.y, follow.rotation.y, minf(1.0, dt * 2.0))
+		global_position = p
+	elif path.size() > 1:
+		if pause_t > 0.0:
+			pause_t -= dt
+		else:
+			var a := path[0]
+			var b := path[path.size() - 1]
+			var L := 0.0
+			for k in path.size() - 1:
+				L += path[k].distance_to(path[k + 1])
+			s += dir * speed * dt
+			if s >= L or s <= 0.0:
+				s = clampf(s, 0.0, L)
+				dir = -dir
+				pause_t = 1.5
+			var q := _at(s)
+			var d := q - p
+			d.y = 0
+			if d.length() > 0.001:
+				rotation.y = lerp_angle(rotation.y, atan2(-d.x, -d.z), minf(1.0, dt * 5.0))
+			global_position = q
+	# how fast it really moved (dogs' legs follow it)
+	if _seen:
+		v_now = lerpf(v_now, Vector2(global_position.x - _last.x, global_position.z - _last.z).length() / dt, minf(1.0, dt * 6.0))
+	_seen = true
+	_last = global_position
+	# near or far (the camera's distance)
+	var c := get_viewport().get_camera_3d()
+	var dist := c.global_position.distance_to(global_position) if c else 0.0
+	if is_dog:
+		var nn := dist < FAR_DOG
+		if nn != near:
+			near = nn
+			figure.visible = near
+			if far_dog:
+				far_dog.visible = not near
+		if near and figure.has_method("animate"):
+			figure.call("set_gait", "walk" if v_now > 0.2 else "stand")
+			figure.call("set_channels", {"tail_wag": 0.8, "tail_rate": 2.6, "tail_height": 0.55})
+			figure.call("animate", dt, v_now, 0.7, sitting and v_now < 0.1, false, false)
+	elif figure is CastRig:
+		var nn2 := dist < 8.0
+		if nn2 != near:
+			near = nn2
+			(figure as CastRig).set_far(not near)
+
+func _at(d: float) -> Vector3:
+	for k in path.size() - 1:
+		var seg := path[k].distance_to(path[k + 1])
+		if d <= seg:
+			return path[k].lerp(path[k + 1], d / maxf(seg, 0.001))
+		d -= seg
+	return path[path.size() - 1]
+
+## A small dog of one mesh for far off (about 150 triangles), coloured like the scruffy dog.
+static func far_dog_mesh() -> ArrayMesh:
+	var g := CityGeo.new()
+	g.begin("fd")
+	var grey := Color(0.45, 0.45, 0.47)
+	var tan := Color(0.62, 0.48, 0.34)
+	var s := 0.72
+	g.sph(0.2 * s, Vector3(0, 0.42 * s, 0), grey, Vector3(1.0, 0.9, 1.9), 6, 3)
+	g.sph(0.15 * s, Vector3(0, 0.62 * s, -0.42 * s), grey, Vector3(1, 1, 1.2), 6, 3)
+	g.box(Vector3(0.1, 0.12, 0.16) * s, Vector3(0, 0.56 * s, -0.58 * s), Color(0.85, 0.84, 0.8))
+	for sx: float in [-0.1, 0.1]:
+		g.box(Vector3(0.05, 0.14, 0.08) * s, Vector3(sx * s, 0.7 * s, -0.4 * s), grey.darkened(0.2))
+		for sz: float in [-0.22, 0.22]:
+			g.box(Vector3(0.07, 0.32, 0.07) * s, Vector3(sx * s, 0.16 * s, sz * s), tan)
+	g.beam(Vector3(0, 0.5 * s, 0.35 * s), Vector3(0, 0.75 * s, 0.55 * s), 0.05 * s, 0.05 * s, grey)
+	return g.one_mesh()
