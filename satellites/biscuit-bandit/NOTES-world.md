@@ -42,7 +42,15 @@
 - BUDGET so far (browser, engine counters, cast present): Street Midday 49 / 49,653 (busiest 63 / 47,129), Night
   70 / 52,131; Town Midday 56 / 48,385 (busiest 53 / 52,997), Night 40 / 46,771 (busiest 62 / 54,001); HOME at second
   one 87 / 56,726 (step 8: 87 / 68,619: the town lane's cut did it, nothing removed by me).
-- NOT RELEASED YET (06:42).
+- BUDGET, more: Meet the neighbours at second one 69 / 58,779 (the thinnest margin: the old lady and the postman
+  near her with real shadows, eight extras, the puppy); Meet the dog 4 / 20,576; Her lunch's opening look at her window
+  69 / 40.7k (the page's pill; its sweep was lost when the page died). Each sweep after second one died with the page
+  (the box's 150 to 170 s), so most "busiest" cells are second one.
+- RELEASED 07:16 UTC: step 9 = `biscuit-web-dec04` 390a42a51648064fd4ad3dca36055baaaf351627, from biscuit-world-dec04
+  5a5fa8677, DRY green (main 40628a87a has dog-dev: an update). First visit 12.5 MB packed / 42.2 MB not; an update
+  2.34 MB. DO NOT RELEASE STEP 9 AGAIN. PHONE-BUILD.txt line one written (the file before: `/tmp/biscuit-scratch-world/
+  PHONE-BUILD.before9.txt`). The server on 8959 now serves the release (`/tmp/biscuit-scratch-world/release/dog-dev`).
+- AFTER THE RELEASE: `chain6.sh` (lights, handback, Kitchen + Garden budget, the Town re-shoot, worst), the sheet.
 
 ## Asked of the DOG lane (step 9)
 1. **What reads as a face from behind, exactly** (`shots/s9-face-street-t01.png` zoomed, the chase camera at 844 x 390,

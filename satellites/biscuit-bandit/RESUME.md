@@ -8,9 +8,9 @@ street 15/15, sniff 11/11, hero 42/49, world-town 12/15 (her block whole at fram
 BUILT: she faces away (proven), every place opens on a three-quarter view behind her right shoulder, the portrait
 guard, Her lunch opens on the dog, Meet the neighbours opens between the old lady (face 43 px) and the postman with
 extras and the puppy, the van's rear dressed, Evening warmer, the market lit in its view, the music plumbing.
-Step 9 NOT released yet (05:46). NOW: browser runs on candidate two (`/tmp/biscuit-scratch-world/b2/release/dog-dev`,
-served on 8959): `chain1b.sh` (face, green, lineup, handback) then `chain2.sh` (lights, budget x3, worst); then the
-viaduct slab, the budget table, the release (`tools/release-web.sh`), the sheet `sheets/world-step9.png`, report 108.
+**07:16 RELEASED step 9: biscuit-web-dec04 390a42a51 from 5a5fa8677, DRY green (never release step 9 again);
+PHONE-BUILD.txt line one written.** NOW: `chain6.sh` (lights, handback, Kitchen + Garden, Town re-shoot, worst) on the
+release served on 8959, then the sheet `sheets/world-step9.png` and report 108 (an early one is written).
 
 **State, 5 Dec 2026, 05:10 UTC, the DOG lane after the owner played step 8 (brief 79 amended at its top), DONE
 but for three pictures:** the box restarted 00:29 (scratch rebuilt: `tools/check.sh 1`). The world's step 8
