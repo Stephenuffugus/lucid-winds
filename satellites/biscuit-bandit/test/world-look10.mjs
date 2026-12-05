@@ -28,6 +28,9 @@ const TOURS = {
   reads2: { q: '?place=home&title=0&light=evening', steps: readsTour(H12.slice(3, 6)) },
   reads3: { q: '?place=home&title=0&light=evening', steps: readsTour(H12.slice(6, 9)) },
   reads4: { q: '?place=home&title=0&light=evening', steps: readsTour(H12.slice(9)) },
+  // brief 132: midday alone, all twelve views, numbers only (W=422, the same frustum: twelve rows fit one page's life);
+  // the rules read these rows after reads1..4 (they replace the midday rows of a build before a midday-only change)
+  readsM: { q: '?place=home&title=0&light=evening', steps: [].concat(...H12.map(v => [{ view: 'h:' + v, settle: 2 }, { part: 'midday', num: `h-${v}-midday` }])) },
   // the specials: light beside full, the dream, night close and far, the worst angles
   special: { q: '?place=home&title=0&light=evening', steps: [
     { view: 'h:gate', settle: 2 }, { part: 'evening', look: 'light', shot: 'light-gate-evening' }, { look: 'full' },

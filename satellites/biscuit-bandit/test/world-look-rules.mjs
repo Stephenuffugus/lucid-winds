@@ -36,8 +36,11 @@ else {
 }
 const READS_FLOOR = 0.08;     // brief 118's floor: |her - the ring round her| in luminance
 const byPart = {};
-for (const n of ['reads1', 'reads2', 'reads3', 'reads4']) for (const r of (rows(n) || [])) {
-  if (!r.name || !r.name.startsWith('h-')) continue;
+const byName = {};           // a later tour's row of the same view and part replaces an earlier one (readsM: midday)
+for (const n of ['reads1', 'reads2', 'reads3', 'reads4', 'readsM']) for (const r of (rows(n) || [])) {
+  if (r.name && r.name.startsWith('h-')) byName[r.name] = r;
+}
+for (const r of Object.values(byName)) {
   const part = r.name.split('-').pop();
   byPart[part] = byPart[part] || { pass: 0, n: 0, below: [] };
   byPart[part].n++;
