@@ -240,6 +240,20 @@ func case_home_answers() -> void:
 	s.dog.jump()
 	await wait(40)
 	out["bell"] = be.snapshot()
+	# the leaf heap (5 Dec): trot west into it from the gravel path; it bursts, leaves fly and land off the heap
+	var lv := R("leaves")
+	await put(W(-18.4, -6.8), xf().basis * Vector3(-1, 0, 0))
+	await hold(xf().basis * Vector3(-1, 0, 0), 70)
+	await wait(300)
+	out["leaves"] = lv.snapshot()
+	# the long grass (5 Dec): walk west into it toward the churchyard wall; the tufts round her lean away
+	var gs := R("grass")
+	await put(W(-20.6, -1.0), xf().basis * Vector3(-1, 0, 0))
+	await hold(xf().basis * Vector3(-1, 0, 0), 55)
+	out["grass"] = gs.snapshot()
+	out["grass"]["hidden"] = s.home.hidden_local(s.home.to_local(s.dog.global_position))
 	var good: bool = int(out.chalk.chalk_prints) >= 4 and int(out.chalk.visits) >= 1 and int(out.conkers.visits) >= 1 \
-		and int(out.swing.pushes) >= 1 and float(out.swing.most) > 0.1 and int(out.bell.rung) >= 1
+		and int(out.swing.pushes) >= 1 and float(out.swing.most) > 0.1 and int(out.bell.rung) >= 1 \
+		and int(out.leaves.bursts) >= 1 and int(out.leaves.off_heap) >= 20 and int(out.leaves.flying) == 0 \
+		and int(out.grass.entered) >= 1 and int(out.grass.most_bent) >= 3 and bool(out.grass.hidden)
 	ok("home_answers", good, out)

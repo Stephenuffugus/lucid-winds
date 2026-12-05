@@ -135,36 +135,41 @@ func _ready() -> void:
 		"lockup": Rect2(YARD.x, -12.0, YARD.y - YARD.x, 6.0),
 		"passage": Rect2(2.0, -9.0, 2.5, 4.6),
 		"back": Rect2(-7.6, -12.0, 11.6, 3.0),
+		"grass": Rect2(WEST + 0.3, LANE.x + 0.6, 1.9, BACK_S - LANE.x - 1.2),     # the long grass by the churchyard wall
 	}
-	for mi in meshes:
-		if str(mi.name).begins_with("Home_lane_fine"):
-			lane_low.append(mi)
-	for m in mm:
-		if str(m.name).begins_with("Home_lane_cobbles"):
-			lane_low.append(m)
+	for n in meshes + mm:
+		var nm := str(n.name)
+		if nm.begins_with("Home_lane_fine") or nm.begins_with("Home_lane_cobbles"):
+			var box: AABB = (n as GeometryInstance3D).get_aabb()
+			lane_low.append([n, box.position.x < LANE_HIDE_X.x])
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
 
 ## The back lane's floor and its small things (the setts, the bins' shapes, the glove, the gutter's bits:
-## nothing taller than 1.5 m) cannot be seen from the street: between them stand the north houses and
-## 1.8 to 2.0 m back walls, and the camera there is lower than the walls. They are not drawn while the
-## camera is down on the street side, east of the green (open to the lane) and west of the lock-up yard
-## (open to it through its gates). The walls, gates, washing line and reactions stay as they are.
-## (The budget, the book's 2.3: the street from the green end drew 1,140 triangles of setts behind houses.)
-var lane_low: Array = []
-var lane_shown := true
-const LANE_HIDE_X := Vector2(-8.0, 30.0)   # camera x between these (home-local): no line of sight into the lane
-const LANE_HIDE_Z := 2.0                   # camera south of this (the north front gardens' back walls are at -3.5)
-const LANE_HIDE_Y := 1.7                   # and lower than this above the ground (a perched camera sees over)
+## nothing taller than 1.5 m) are seen only from the lane itself, from the lock-up yard (open to it) and,
+## for the lane's west end, from the green (open to its mouth). From anywhere else the north houses, the
+## corner's hedge and 1.8 to 2.0 m back walls stand between, and the camera is lower than they are. So a
+## piece is not drawn while the camera is low (under 1.7 m: a perched camera sees over) and out of the
+## lane (south of its south wall), west of the yard, and, for the west piece, not on the green either.
+## The walls, gates, washing line and reactions stay as they are. (The budget, the book's 2.3: the street
+## from the green end drew 1,140 triangles of setts behind houses; the bench 1,900 behind the corner.)
+var lane_low: Array = []          # [node, is the lane's west piece (seen from the green)]
+var lane_key := -1
+const LANE_HIDE_X := Vector2(-8.0, 30.0)   # the green's east edge (the corner's hedge), the lock-up yard's west
+const LANE_SOUTH := -11.6                  # the lane's south wall (a camera north of this is in the lane)
+const LANE_HIDE_Y := 1.7                   # a camera this high above the ground sees over the back walls
 func _process(_dt: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null or lane_low.is_empty():
 		return
 	var c := to_local(cam.global_position)
-	var show := not (c.z > LANE_HIDE_Z and c.x > LANE_HIDE_X.x and c.x < LANE_HIDE_X.y and c.y < LANE_HIDE_Y)
-	if show != lane_shown:
-		lane_shown = show
-		for n in lane_low:
-			(n as Node3D).visible = show
+	var all := c.z < LANE_SOUTH or c.x > LANE_HIDE_X.y or c.y >= LANE_HIDE_Y
+	var west := all or c.x < LANE_HIDE_X.x
+	var key := int(all) * 2 + int(west)
+	if key == lane_key:
+		return
+	lane_key = key
+	for e in lane_low:
+		(e[0] as Node3D).visible = west if e[1] else all
 
 # ---------------------------------------------------------------- helpers
 func B(size: Vector3, pos: Vector3, col: Color, solid := true, grp := "", rot := Basis()) -> void:
@@ -428,13 +433,20 @@ func _green() -> void:
 	# a rope swing? no: that is her garden's. Conkers under the tree, leaves
 	for k in 9:
 		g.sphere(0.04, t + Vector3(cos(k * 2.1) * 1.8, 0.04, sin(k * 2.1) * 1.6), Color(0.5, 0.25, 0.12), Vector3.ONE, 5, 3, gr + "_fine")
-	# the bench facing the tree, the noticeboard, a bin for dog bags
+	# the bench facing the tree, the noticeboard, a bin for dog bags. The bench is slats on two cast-iron
+	# ends (a front leg, a back leg rising to the back, an arm): it was a plank on two black boxes, and it is
+	# the thing nearest the lens in the worst view on purpose (from the bench, looking back)
 	var b := BENCH
-	B(Vector3(1.6, 0.06, 0.45), b + Vector3(0, 0.46, 0), C_WOOD, true, gr)
-	B(Vector3(1.6, 0.4, 0.06), b + Vector3(0, 0.78, 0.22), C_WOOD, false, gr)
-	for sx in [-0.7, 0.7]:
-		B(Vector3(0.08, 0.46, 0.42), b + Vector3(sx, 0.23, 0), C_IRON, false, gr)
-	B(Vector3(1.2, 0.03, 0.12), b + Vector3(0, 0.62, 0.22), C_BRASS, false, gr + "_fine")      # a plaque, no words
+	g.collide(Vector3(1.6, 0.06, 0.45), Transform3D(Basis(), b + Vector3(0, 0.46, 0)))
+	for k in 3:
+		B(Vector3(1.62, 0.045, 0.13), b + Vector3(0, 0.47, -0.15 + k * 0.15), C_WOOD.darkened(0.04 * k), false, gr)
+	for k in 2:
+		B(Vector3(1.62, 0.12, 0.035), b + Vector3(0, 0.68 + k * 0.17, 0.215 + k * 0.025), C_WOOD.darkened(0.06 * k), false, gr, Basis(Vector3.RIGHT, -0.15))
+	for sx in [-0.74, 0.74]:
+		B(Vector3(0.06, 0.46, 0.06), b + Vector3(sx, 0.23, -0.17), C_IRON, false, gr)
+		B(Vector3(0.06, 0.94, 0.06), b + Vector3(sx, 0.47, 0.2), C_IRON, false, gr, Basis(Vector3.RIGHT, -0.15))
+		B(Vector3(0.07, 0.05, 0.46), b + Vector3(sx, 0.66, 0.0), C_IRON, false, gr)
+	B(Vector3(0.5, 0.03, 0.12), b + Vector3(0, 0.77, 0.255), C_BRASS, false, gr + "_fine", Basis(Vector3.RIGHT, -0.15))      # a plaque, no words
 	var nb := Vector3(-22.6, 0.0, 6.0)
 	for sx in [-0.7, 0.7]:
 		B(Vector3(0.1, 1.9, 0.1), nb + Vector3(0, 0.95, sx), C_WOOD_D, true, gr)
@@ -489,6 +501,112 @@ func _green() -> void:
 	# a hedge between the green and the gardener's (inside: 1.3 m)
 	B(Vector3(0.8, 1.3, FRONT_S - PAVE_S.y), Vector3(STREET_W - 0.4, 0.65, (PAVE_S.y + FRONT_S) * 0.5), C_HEDGE, true, gr)
 	B(Vector3(0.8, 1.8, BACK_S - FRONT_S), Vector3(STREET_W - 0.4, 0.9, (FRONT_S + BACK_S) * 0.5), C_HEDGE, true, gr)
+	_green_worn()
+
+## An irregular flat patch on the ground (worn grass, a bald patch, a lusher or a drier bit of lawn): a fan
+## with a ragged edge, so it never reads as a rectangle.
+func blob(cx: float, cz: float, r: float, y: float, col: Color, grp: String, sd: int, n := 7, squash := 1.0, yaw := 0.0) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = sd
+	var bs := Basis(Vector3.UP, yaw)
+	var v := PackedVector3Array([Vector3(cx, y, cz)])
+	var nr := PackedVector3Array([Vector3.UP])
+	var ix := PackedInt32Array()
+	for k in n:
+		var a := k * TAU / n
+		var rr := r * rng.randf_range(0.7, 1.15)
+		v.append(Vector3(cx, y, cz) + bs * Vector3(cos(a) * rr, 0, sin(a) * rr * squash))
+		nr.append(Vector3.UP)
+	for k in n:
+		ix.append_array([0, k + 1, (k + 1) % n + 1])       # wound as T winds a face up (the engine's front faces)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = nr
+	arr[Mesh.ARRAY_INDEX] = ix
+	g._add(arr, Transform3D(), col, grp)                 # one call a patch (a call a triangle cost the build ~0.1 ms each)
+
+## A flat quad on the plane x = xf (stones on a wall running along z), facing +x (face 1) or -x.
+func QX(cz: float, cy: float, w: float, h: float, xf: float, col: Color, grp: String, face := 1.0) -> void:
+	var a := Vector3(xf, cy - h * 0.5, cz - w * 0.5)
+	var b := Vector3(xf, cy - h * 0.5, cz + w * 0.5)
+	var c := Vector3(xf, cy + h * 0.5, cz + w * 0.5)
+	var d := Vector3(xf, cy + h * 0.5, cz - w * 0.5)
+	T(a, b, c, Vector3(face, 0, 0), col, grp)
+	T(a, c, d, Vector3(face, 0, 0), col, grp)
+
+## THE GREEN IS USED (5 Dec: standing on it, it read as a set, "a flat lawn of one colour with props on
+## it"): the lawn is never one green (lusher by the walls and in the tree's shade, drier in the open), the
+## grass is worn where people walk (ragged edges along the gravel path, a desire line cut across from the
+## street's corner to the bench and the tree, a bald patch under the bench where feet go, bare earth round
+## the tree's roots, mud by the dog's bowl under the tap), the churchyard wall is laid stone, not a blank,
+## and the churchyard's tallest stones show over it. All flat or far: no shadow ("_ns").
+func _green_worn() -> void:
+	var ns := "green_ns"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2025
+	var lush := C_GRASS.darkened(0.13)
+	var dry := C_GRASS.lerp(Color(0.62, 0.6, 0.36), 0.32)
+	var worn := C_GRASS.lerp(Color(0.6, 0.55, 0.38), 0.6)
+	var earth := Color(0.47, 0.38, 0.27)
+	# the lawn's tones: lush along the churchyard wall and the corner's hedge, dry patches in the open
+	for k in 9:
+		blob(WEST + 1.6 + rng.randf_range(0, 1.2), LANE.x + 2.0 + k * 4.4, rng.randf_range(1.2, 1.8), 0.003, lush, ns, 300 + k, 7, 1.6)
+	for k in 6:
+		blob(rng.randf_range(-15.5, -10.0), rng.randf_range(LANE.y + 1.0, PAVE_N.x - 1.0), rng.randf_range(0.9, 1.6), 0.003, dry, ns, 320 + k)
+	for k in 4:
+		blob(rng.randf_range(WEST + 3.0, STREET_W - 1.0), rng.randf_range(PAVE_N.y, PAVE_S.y + 4.0), rng.randf_range(0.9, 1.5), 0.003, dry, ns, 330 + k)
+	# the big tree's shade, and the earth worn bare round its roots
+	blob(TREE.x + 1.2, TREE.z + 1.0, 3.4, 0.004, C_GRASS.darkened(0.24), ns, 340, 10, 0.8)
+	for k in 6:
+		var a := k * TAU / 6.0 + 0.5
+		blob(TREE.x + cos(a) * 1.1, TREE.z + sin(a) * 1.1, 0.7, 0.008, earth.lightened(0.05 * (k % 2)), ns, 350 + k, 6)
+	# ragged worn edges along both sides of the gravel path (the path is at x -18.5, 1.4 wide)
+	var z := -14.6
+	while z < 6.8:
+		for side in [-1.0, 1.0]:
+			blob(-18.5 + side * rng.randf_range(0.55, 0.8), z, rng.randf_range(0.3, 0.45), 0.003, worn, ns, int(z * 10.0) + int(side * 500.0), 6)
+		z += 1.25
+	# the desire line: from the street's north-west corner across the grass to the bench, and on to the tree
+	var line := [Vector2(STREET_W + 0.3, PAVE_N.x + 0.4), Vector2(BENCH.x + 0.4, BENCH.z - 0.6), Vector2(TREE.x + 1.4, TREE.z + 1.6)]
+	for s in line.size() - 1:
+		var a: Vector2 = line[s]
+		var e: Vector2 = line[s + 1]
+		var n := int(a.distance_to(e) / 0.55)
+		for k in n:
+			var p := a.lerp(e, (k + 0.5) / n)
+			blob(p.x + rng.randf_range(-0.08, 0.08), p.y, rng.randf_range(0.26, 0.36), 0.006, worn, ns, 400 + s * 50 + k, 6)
+			if k % 3 == 1:
+				blob(p.x, p.y, 0.14, 0.008, earth.lightened(0.12), ns, 460 + s * 50 + k, 5)
+	# under the bench: feet have worn the grass to earth
+	blob(BENCH.x, BENCH.z - 0.55, 0.75, 0.008, earth.lightened(0.08), ns, 480, 8, 0.55)
+	blob(BENCH.x, BENCH.z - 0.5, 1.15, 0.005, worn, ns, 481, 8, 0.6)
+	# mud under the dog's tap by the kiosk, two paw prints in it
+	blob(-21.0, 11.75, 0.55, 0.008, earth.darkened(0.15), ns, 490, 7)
+	for k in 2:
+		blob(-20.7 + k * 0.18, 12.25 + k * 0.22, 0.06, 0.01, earth.darkened(0.35), ns, 491 + k, 5)
+	# the churchyard wall, laid stone: courses, stones of a few tones, the mortar lines
+	var cs := Color(0.6, 0.58, 0.52)
+	var wz := LANE.x + 0.1
+	var gate_z := 4.0
+	for k in 5:
+		QX((LANE.x + BACK_S) * 0.5, 0.55 + k * 0.4, BACK_S - LANE.x - 0.2, 0.022, WEST + 0.004, cs.darkened(0.2), ns)
+	for row in 4:
+		wz = LANE.x + 0.1 + rng.randf_range(0.0, 0.5)
+		while wz < BACK_S - 0.8:
+			var w := rng.randf_range(0.35, 0.7)
+			var mz := fmod(wz + w * 0.5 - (LANE.x + 2.0) + 60.0, 6.0)
+			if absf(wz - gate_z) > 1.6 and mz > 0.5 and mz < 5.5:
+				QX(wz + w * 0.5, 0.75 + row * 0.4, w - 0.04, 0.34, WEST + 0.006, cs.lerp([Color(0.52, 0.5, 0.46), Color(0.68, 0.64, 0.56), Color(0.58, 0.55, 0.47)][rng.randi() % 3], 0.6), ns)
+			wz += w * rng.randf_range(1.3, 2.6)
+	# over the wall: the churchyard's tallest stones (an obelisk, a cross, a stone angel's plinth and wings)
+	g.cyl(0.32, 3.4, Vector3(WEST - 2.2, 1.7, -6.5), Color(0.7, 0.68, 0.62), 0.12, 4, "far")
+	B(Vector3(0.22, 3.1, 0.22), Vector3(WEST - 1.8, 1.55, 9.5), Color(0.66, 0.64, 0.6), false, "far")
+	B(Vector3(0.22, 0.2, 0.9), Vector3(WEST - 1.8, 2.7, 9.5), Color(0.66, 0.64, 0.6), false, "far")
+	B(Vector3(0.6, 2.4, 0.6), Vector3(WEST - 2.6, 1.2, 17.0), Color(0.62, 0.6, 0.55), false, "far")
+	g.sphere(0.32, Vector3(WEST - 2.6, 2.75, 17.0), Color(0.74, 0.72, 0.68), Vector3(1, 1.3, 1), 6, 3, "far")
+	for sz in [-1.0, 1.0]:
+		B(Vector3(0.12, 0.7, 0.5), Vector3(WEST - 2.6, 2.95, 17.0 + sz * 0.38), Color(0.74, 0.72, 0.68), false, "far", Basis(Vector3.RIGHT, sz * 0.5))
 
 # ---------------------------------------------------------------- H. the back lane
 func _lane() -> void:
@@ -914,6 +1032,17 @@ func kit(xf: Transform3D) -> Array:
 	var gp := [xf * (TREE + Vector3(0, 6.6, -1.2)), xf * (TREE + Vector3(-1.8, 6.0, 0.4)), xf * (BENCH + Vector3(0, 1.0, 0.22)), xf * Vector3(-22.6, 2.05, 6.0)]
 	add.call("gpigeons", TownMischief.R_PIGEONS, Vector3(-19.0, 0.03, 3.0), 0.0, [gp, "pigeon"], "green")
 	bin.call("bin_green", Vector3(-18.2, 0.0, -2.4), 0.0, true, "green")
+	# (5 Dec) a heap of fallen leaves under the tree to burst through, long grass along the churchyard wall
+	add.call("leaves", H_SMALL, Vector3(-21.0, 0.0, -6.8), 0.0, ["leaves"], "green")
+	var gc := Vector3(WEST + 1.25, 0.0, (LANE.x + BACK_S) * 0.5)
+	var skips := []
+	for r in [Rect2(WEST, 2.3, 3.0, 3.4), Rect2(-23.1, 5.0, 1.2, 2.0), Rect2(-22.9, 10.2, 1.5, 2.2)]:   # lych-gate, noticeboard, kiosk
+		skips.append(Rect2((r as Rect2).position - Vector2(gc.x, gc.z), (r as Rect2).size))
+	var bz := LANE.x + 2.0
+	while bz < BACK_S - 1.0:                                                                    # the buttresses
+		skips.append(Rect2(Vector2(WEST - 0.1 - gc.x, bz - 0.45 - gc.z), Vector2(0.75, 0.9)))
+		bz += 6.0
+	add.call("grass", H_SMALL, gc, 0.0, ["grass", 1.9, BACK_S - LANE.x - 1.2, skips], "green")
 	# the child's front: her ball (fetch, push it), the bin by her gate
 	add.call("ball", TownMischief.R_BALL, Vector3(6.2, 0.03, 15.6), 0.0, [], "child")
 	bin.call("bin_child", Vector3(CHILD.y - 0.6, 0.0, PAVE_S.y + 0.6), 0.0, false, "child")
