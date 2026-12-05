@@ -17,6 +17,11 @@ except OSError:
     font = ImageFont.load_default()
 for i, (path, label) in enumerate(items):
     if path == "-":
+        if label:
+            x = pad + (i % C) * (W + pad)
+            y = pad + (i // C) * (H + lab + pad)
+            d.text((x + 2, y + 2), label, fill=(200, 120, 100), font=font)
+            d.rectangle([x, y + lab, x + W - 1, y + lab + H - 1], outline=(90, 70, 60))
         continue
     im = Image.open(path).convert("RGB").resize((W, H), Image.LANCZOS)
     x = pad + (i % C) * (W + pad)

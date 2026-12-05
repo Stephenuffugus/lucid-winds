@@ -38,6 +38,19 @@ var turn_prompt := false
 var goals := {"loaf": false, "sausages": false, "platter": 0}
 var won := false
 var restart_rect := Rect2()
+## The hello button (the hello contract, 5 Dec): ONE paw that appears while the
+## dog has someone in reach (dog.greet_near) and goes when she leaves. It shares
+## the Turn button's place (Turn shows only with a long thing in her mouth; the
+## paw wins that place while it is up, except while the loaf is stuck at the gap).
+## Pressing it calls the dog's say_hello() directly, so every scene that uses
+## these controls has it without a line of its own. The picture: a paw print and
+## a small sign for what the one in reach offers (pat a heart, play a ball, give
+## an open hand, ask a question mark).
+var dog_ref: Node = null
+var hello_on := false
+var hello_kind := ""
+var hello_pop := 0.0             # seconds since the paw appeared (it pops in, then pulses a little)
+var hello_giving := false        # she carries a thing and is within Give's reach: the paw says Give
 
 func _ready() -> void:
 	layer = 5
@@ -86,6 +99,7 @@ func layout_for(w: float, h: float) -> Dictionary:
 		B["run"] = [Vector2(w - 152, h - 150), 29.0]
 		B["sit"] = [Vector2(w - 58, h - 262), 27.0]
 		B["turn"] = [Vector2(w - 156, h - 240), 31.0]
+		B["hello"] = [Vector2(w - 156, h - 240), 34.0]
 	else:
 		st = Vector2(112, h - 104)
 		B["grab"] = [Vector2(w - 70, h - 70), 36.0]
@@ -94,6 +108,7 @@ func layout_for(w: float, h: float) -> Dictionary:
 		B["run"] = [Vector2(w - 142, h - 136), 29.0]
 		B["sit"] = [Vector2(w - 56, h - 236), 27.0]
 		B["turn"] = [Vector2(w - 150, h - 222), 31.0]
+		B["hello"] = [Vector2(w - 150, h - 222), 34.0]
 	return {"stick": st, "stick_r": 58.0, "buttons": B}
 
 ## The part of a w x h screen clear of the stick, every button and every strip
@@ -110,10 +125,34 @@ func clear_rect(w: float, h: float) -> Rect2:
 	var y0 := h * (0.3 if h > w else 0.3)
 	return Rect2(x0, y0, maxf(x1 - x0, 0.0), h - 4.0 - y0)
 
+## Buttons that share one place and never show together.
+const SHARED := [["turn", "hello"]]
+
 func button_visible(id: String) -> bool:
+	if id == "hello":
+		return hello_on and not (can_turn and turn_prompt)
 	if id == "turn":
-		return can_turn
+		return can_turn and not button_visible("hello")
 	return true
+
+## The player's dog: the scene's own `dog` (main, street, town, story), else the
+## first in the group player_dog.
+func _the_dog() -> Node:
+	if dog_ref != null and is_instance_valid(dog_ref) and dog_ref.is_inside_tree():
+		return dog_ref
+	dog_ref = null
+	var par := get_parent()
+	var d = par.get("dog") if par != null else null
+	if d is Node and is_instance_valid(d) and (d as Node).has_method("say_hello"):
+		dog_ref = d
+	elif is_inside_tree():
+		dog_ref = get_tree().get_first_node_in_group("player_dog")
+	return dog_ref
+
+func _say_hello() -> void:
+	var d := _the_dog()
+	if d != null and d.has_method("say_hello"):
+		d.say_hello()
 
 func _hit_button(p: Vector2) -> String:
 	for id in buttons:
@@ -141,7 +180,10 @@ func _input(ev: InputEvent) -> void:
 				held[id] = ev.index
 				if id == "run":
 					run_on = not run_on
-				pressed.emit(id)
+				if id == "hello":
+					_say_hello()
+				else:
+					pressed.emit(id)
 			elif p.x < vs.x * 0.45 and p.y > vs.y * 0.2 and stick_idx < 0:
 				stick_idx = ev.index
 				stick_origin = p
@@ -188,6 +230,12 @@ func _input(ev: InputEvent) -> void:
 
 func _process(dt: float) -> void:
 	t += dt
+	var d := _the_dog()
+	var was := hello_on
+	hello_on = d != null and d.get("greet_near") != null
+	hello_kind = d.greet_kind() if hello_on else ""
+	hello_giving = hello_on and hello_kind == "give" and d.get("carrying") != null
+	hello_pop = hello_pop + dt if (hello_on and was) else 0.0
 	if keys_seen:
 		key_line_t += dt
 	canvas.queue_redraw()
@@ -223,6 +271,8 @@ func _on_draw() -> void:
 		_k_buttons()
 		_draw_stick()
 	_draw_goals(vs)
+	if hello_on and not touch_mode:
+		_draw_hello_key(vs)
 	_k_flush()
 	if not _labels.is_empty():
 		for pass_i in 2:              # a 1 px dark shadow under every label, then the labels
@@ -252,7 +302,7 @@ func _on_draw() -> void:
 
 ## The buttons' shapes and labels, from the kept copy unless something changed.
 func _k_buttons() -> void:
-	var key := str([carrying, run_on, held.keys(), can_turn, u, _layout_n])
+	var key := str([carrying, run_on, held.keys(), can_turn, u, _layout_n, button_visible("hello"), hello_kind, hello_giving, snappedf(minf(hello_pop, 0.25), 0.05)])
 	if _kcache.get("key", "") != key:
 		for id in buttons:
 			if button_visible(id):
@@ -263,7 +313,13 @@ func _k_buttons() -> void:
 		_kc = (_kcache["c"] as PackedColorArray).duplicate()
 		_ki = (_kcache["i"] as PackedInt32Array).duplicate()
 		_labels = (_kcache["l"] as Array).duplicate()
-	if can_turn and buttons.has("turn"):
+	if button_visible("hello") and buttons.has("hello"):
+		# the paw's soft pulse: strong for its first two seconds, then a slow glow
+		var bh: Dictionary = buttons["hello"]
+		var ph := 0.5 + 0.5 * sin(t * (6.0 if hello_pop < 2.0 else 3.0))
+		var str_a := 0.6 if hello_pop < 2.0 else 0.3
+		_k_ring(bh["c"], float(bh["r"]) * _pop_s() + (4.0 + 6.0 * ph) * u, 2.4 * u, Color(1.0, 0.82, 0.42, str_a * ph))
+	if button_visible("turn") and buttons.has("turn"):
 		var b: Dictionary = buttons["turn"]
 		var pulse := 0.5 + 0.5 * sin(t * 6.0)
 		_k_ring(b["c"], float(b["r"]) + (4.0 + 5.0 * pulse) * u, 2.0 * u, Color(1.0, 0.8, 0.35, 0.55 * pulse))
@@ -411,10 +467,17 @@ func _draw_stick() -> void:
 			var a := clampf(sin(t * 4.0 - i * 0.9) * 0.5 + 0.5, 0.0, 1.0)
 			_k_poly(PackedVector2Array([ap + Vector2(-8, 5) * u, ap, ap + Vector2(8, 5) * u]), 2.5 * u, Color(C_HOT, a))
 
+## The paw pops in: 0.6 of its size to 1.08 and back to 1 in a quarter second.
+func _pop_s() -> float:
+	var k := clampf(hello_pop / 0.25, 0.0, 1.0)
+	return 0.6 + 0.4 * k + 0.08 * sin(k * PI)
+
 func _draw_button(id: String) -> void:
 	var b: Dictionary = buttons[id]
 	var c: Vector2 = b["c"]
 	var r: float = b["r"]
+	if id == "hello":
+		r *= _pop_s()
 	var face := C_FILL
 	var line := C_LINE
 	if held.has(id):
@@ -425,6 +488,9 @@ func _draw_button(id: String) -> void:
 	if id == "turn":
 		face = Color(1.0, 0.7, 0.3, 0.32)
 		line = Color(1.0, 0.82, 0.45, 0.95)
+	if id == "hello":
+		face = Color(1.0, 0.76, 0.38, 0.42) if not held.has(id) else Color(1.0, 0.86, 0.5, 0.6)
+		line = Color(1.0, 0.86, 0.5, 1.0)
 	_k_disc(c, r, face, 28)
 	_k_ring(c, r + 2.6 * u, 3.0 * u, C_HALO, 36)
 	_k_ring(c, r + 1.5 * u, 1.3 * u, C_EDGE, 36)
@@ -473,10 +539,74 @@ func _draw_button(id: String) -> void:
 				var tip := ic + Vector2(cos(1.9), sin(1.9)) * 13 * k
 				_k_poly(PackedVector2Array([tip + Vector2(-8, -4) * k, tip, tip + Vector2(2, -9) * k]), w, col)
 				_k_line(ic + Vector2(-5, -5) * k, ic + Vector2(5, 5) * k, 4.0 * k, C_HOT)
-	var label: String = {"grab": "Drop" if carrying else "Grab", "jump": "Jump", "bark": "Bark", "run": "Run", "sit": "Sit", "turn": "Turn"}[id]
+			"hello":
+				_k_paw(ic + Vector2(-4, 3) * k * 0.95, k * 0.92, col)
+				_k_hello_sign(ic + Vector2(15, -12) * k, k * 1.45, col, "give" if hello_giving else hello_kind)
+	var label: String = {"grab": "Drop" if carrying else "Grab", "jump": "Jump", "bark": "Bark", "run": "Run", "sit": "Sit", "turn": "Turn",
+		"hello": "Give" if hello_giving else "Hello"}[id]
 	var fs := int(12 * u)
 	var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	_labels.append([label, c + Vector2(-tw * 0.5, r * 0.7), fs])
+
+## A paw print: a wide heel pad and four toes in an arc (filled).
+func _k_paw(c: Vector2, k: float, col: Color) -> void:
+	_k_oval(c + Vector2(0, 6) * k, 9.5 * k, 7.5 * k, col)
+	for i in 4:
+		var a := lerpf(-2.45, -0.69, i / 3.0)
+		var tp := c + Vector2(0, 5) * k + Vector2(cos(a), sin(a)) * 15.5 * k
+		_k_oval(tp, 3.6 * k, 4.6 * k, col, a + PI * 0.5)
+
+## The small sign at the paw's top right: pat a heart, play a ball, give an open
+## hand (a cup with something over it), ask a question mark.
+func _k_hello_sign(c: Vector2, k: float, col: Color, kind: String) -> void:
+	match kind:
+		"play":
+			_k_ring(c, 5.0 * k, 1.8 * k, col, 14)
+			_k_arc(c + Vector2(-6.5, 0) * k, 6.0 * k, -0.7, 0.7, 1.4 * k, col, 6)
+		"give":
+			# a cupped palm (a bowl) with a ball held up in it
+			_k_arc(c + Vector2(0, -2) * k, 6.2 * k, 0.15, PI - 0.15, 2.2 * k, col, 10)
+			_k_disc(c + Vector2(0, -2.2) * k, 3.1 * k, col, 10)
+		"ask":
+			_k_arc(c + Vector2(0, -3) * k, 3.8 * k, PI * 1.05, PI * 2.45, 1.9 * k, col, 10)
+			_k_line(c + Vector2(0.6, 0.6) * k, c + Vector2(0, 3) * k, 1.9 * k, col)
+			_k_disc(c + Vector2(0, 6.4) * k, 1.4 * k, col, 6)
+		_:
+			# a heart
+			_k_disc(c + Vector2(-2.4, -1.5) * k, 3.0 * k, col, 10)
+			_k_disc(c + Vector2(2.4, -1.5) * k, 3.0 * k, col, 10)
+			var n := _kp.size()
+			_kp.append_array([c + Vector2(-5.2, -0.6) * k, c + Vector2(5.2, -0.6) * k, c + Vector2(0, 5.6) * k])
+			_kc.append_array([col, col, col])
+			_ki.append_array([n, n + 1, n + 2])
+
+## A filled oval (rx, ry), turned by rot, soft edged.
+func _k_oval(c: Vector2, rx: float, ry: float, col: Color, rot := 0.0, seg := 16) -> void:
+	var n := _kp.size()
+	_kp.append(c)
+	_kc.append(col)
+	var clear := Color(col, 0.0)
+	for i in seg:
+		var a := TAU * i / seg
+		var d := Vector2(cos(a) * rx, sin(a) * ry).rotated(rot)
+		_kp.append(c + d)
+		_kp.append(c + d + d.normalized() * 1.0 * u)
+		_kc.append_array([col, clear])
+	for i in seg:
+		var a2 := n + 1 + i * 2
+		var b2 := n + 1 + ((i + 1) % seg) * 2
+		_ki.append_array([n, a2, b2, a2, a2 + 1, b2, b2, a2 + 1, b2 + 1])
+
+## The keyboard's hello: a small card above the key line while someone is in reach.
+func _draw_hello_key(vs: Vector2) -> void:
+	var s := "E  Give it" if hello_giving else "E  Say hello"
+	var fs := int(15 * u)
+	var tw := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var w := tw + 52 * u
+	var pos := Vector2((vs.x - w) * 0.5, vs.y - 74 * u)
+	_k_rect(Rect2(pos.x, pos.y, w, fs + 18 * u), Color(0.1, 0.07, 0.05, 0.62))
+	_k_paw(pos + Vector2(20, (fs + 18 * u) / u * 0.5 - 2) * u, 0.55 * u, C_HOT)
+	_labels.append([s, pos + Vector2(38 * u, fs + 4 * u), fs])
 
 func _draw_end(vs: Vector2) -> void:
 	var w := 300.0 * u

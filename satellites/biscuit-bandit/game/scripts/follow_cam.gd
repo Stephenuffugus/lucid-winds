@@ -48,6 +48,7 @@ const PERCH_FULL := 0.6
 const PERCH_PITCH := -0.42
 const PERCH_AHEAD := 0.35
 const PERCH_SIDE := -0.5         # radians round to her right shoulder
+const VERB_SIDE := 1.0          # give and tug: the lens swings this far round to her side
 var perch := 0.0         # 0 on the ground, 1 standing on something 0.6 m up or more
 var perch_h := 0.0       # how high above the ground round her she stands (m)
 
@@ -93,7 +94,7 @@ var hb_len := 1.0
 
 func take_back(from: Camera3D, seconds := 1.0) -> void:
 	hb_len = maxf(seconds, 0.05)
-	hb_t = 0.0
+	hb_t = hb_len if legacy else 0.0
 	if from:
 		hb_from = from.global_transform
 		hb_fov = from.fov
@@ -104,7 +105,17 @@ func take_back(from: Camera3D, seconds := 1.0) -> void:
 func handback() -> float:
 	return clampf(hb_t / hb_len, 0.0, 1.0)
 
+## Pictures only (the OLD half of an old-beside-new sheet): the camera as it was
+## before brief 79 (no tight-place search, no perch, the old sprint numbers, no
+## glide on a hand back). Set by a debug command or `?oldcam=1` on a test page.
+var legacy := false
+const OLD_SPRINT := {"boom": 1.8, "pivot": 0.5, "fov": 64.0, "pitch": -9.0, "hz": 8.0}
+
 func _ready() -> void:
+	if OS.has_feature("web"):
+		var q = JavaScriptBridge.eval("location.search", true)
+		if q is String and q.find("test=1") >= 0 and q.find("oldcam=1") >= 0:
+			legacy = true
 	probe = SphereShape3D.new()
 	probe.radius = 0.12
 	near = 0.05
@@ -142,6 +153,8 @@ func _physics_process(dt: float) -> void:
 		new_mode = "sprint"
 	mode = new_mode
 	var m: Dictionary = MODES[mode]
+	if legacy and mode == "sprint":
+		m = OLD_SPRINT
 	if opening and dog.ground_speed > 0.6:
 		opening = false
 	if shot is Dictionary:
@@ -176,6 +189,18 @@ func _physics_process(dt: float) -> void:
 		follow *= 0.1 + 0.9 * al * al
 	if mode == "table":
 		follow = maxf(follow, 2.5)
+	# brief 79: a move that reads from the side (give, tug, hello) swings the lens round
+	# to her side (the side it is already on), unless the player holds the camera
+	var verb := 0.0
+	if not legacy:
+		verb = maxf(float(dog.get("give_w") if dog.get("give_w") != null else 0.0), float(dog.get("tug_w") if dog.get("tug_w") != null else 0.0))
+		# 5 Dec: a hello too (she turns to them; from her side both are in the frame)
+		verb = maxf(verb, maxf(float(dog.get("hello_w") if dog.get("hello_w") != null else 0.0), float(dog.get("bow_w") if dog.get("bow_w") != null else 0.0)))
+	if verb > 0.5 and idle_t > 1.0 and not want_front:
+		var cur := wrapf(cam_yaw - dog.heading, -PI, PI)
+		var sgn := 1.0 if cur >= 0.0 else -1.0
+		off = wrapf(dog.heading + sgn * VERB_SIDE - cam_yaw, -PI, PI)
+		follow = 1.6
 	if front_w > 0.0 and want_front:
 		# drift round to the front, slowly, for the portrait (not chasing the tail chase)
 		if dog.mood.chase_t <= 0.0 and dog.mood.fall_t <= 0.0:
@@ -188,11 +213,25 @@ func _physics_process(dt: float) -> void:
 	# standing on something: how far the ground round her drops away
 	perch_h = _perch_height()
 	var pw := clampf((perch_h - PERCH_MIN) / (PERCH_FULL - PERCH_MIN), 0.0, 1.0)
+	if legacy:
+		pw = 0.0
 	perch = move_toward(perch, pw, dt * (1.6 if pw > perch else 0.8))
 	var target := dog.global_position + Vector3(0, pivot_h, 0) + dog.forward() * PERCH_AHEAD * perch
+	# 5 Dec, the hello: a two-shot. While she greets someone the lens stays where
+	# it is and only its AIM leans toward them (up to 0.9 m, 45 % of the way), so
+	# from her side both are in the frame (see _place).
+	var ha = dog.get("hello_at")
+	var hw := maxf(float(dog.get("hello_w") if dog.get("hello_w") != null else 0.0), float(dog.get("bow_w") if dog.get("bow_w") != null else 0.0))
+	two_w = move_toward(two_w, 1.0 if (hw > 0.3 and ha is Vector3 and not legacy) else 0.0, dt * 1.5)
+	if ha is Vector3:
+		two_lean = Vector3((ha as Vector3).x - dog.global_position.x, 0, (ha as Vector3).z - dog.global_position.z)
+		two_lean = two_lean.limit_length(2.0) * 0.45
 	var ks := 1.0 - exp(-dt * TAU * hz * 0.5)
 	pivot = pivot.lerp(target, ks)
 	_place(dt)
+
+var two_w := 0.0
+var two_lean := Vector3.ZERO
 
 func _look_dir(p: float) -> Vector3:
 	return Vector3(-sin(cam_yaw) * cos(p), sin(p), -cos(cam_yaw) * cos(p))
@@ -239,7 +278,7 @@ func _place(dt: float) -> void:
 	var best_i := 0
 	var best_d := -1.0
 	var flat := Vector3(-sin(cam_yaw), 0, -cos(cam_yaw))
-	for i in TIGHT.size():
+	for i in (1 if legacy else TIGHT.size()):
 		var pp := clampf(p + float(TIGHT[i][0]), -1.4, 0.7)
 		var bk := float(TIGHT[i][2])
 		var d := 0.0
@@ -292,7 +331,7 @@ func _place(dt: float) -> void:
 		cur_boom = minf(free_d, cur_boom + boom / 0.5 * dt)   # ease out over 0.5 s
 	global_position = pv - look * cur_boom
 	# a rise that starts behind her still aims at her, not at the point behind her
-	look_at(pivot + look * 2.0 if back > 0.0 else pv + look * 2.0, Vector3.UP)
+	look_at((pivot + look * 2.0 if back > 0.0 else pv + look * 2.0) + two_lean * two_w, Vector3.UP)
 	var f := fov_t
 	if portrait:
 		keep_aspect = Camera3D.KEEP_WIDTH

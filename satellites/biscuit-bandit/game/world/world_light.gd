@@ -38,8 +38,10 @@ const PRESETS := {
 	# warm things stand against something; the sun is weaker and a little higher, so a pale side square
 	# to it no longer burns out. Was: sun (-13, -68) 1.0/0.7/0.48 x0.85, shade 0.58/0.55/0.7 x0.44,
 	# haze 0.86/0.66/0.62, sky horizon 1.0/0.7/0.52.
+	# step 9 (STEP8-LOOK 7: "an overcast dusk, the sun has gone with the mud"): the sun a warmer gold and
+	# stronger (0.62 -> 0.74), the lilac shade and haze kept, so the warmth is in the light, not the air.
 	"evening": {
-		"sun_rot": Vector3(-17, -68, 0), "sun_col": Color(1.0, 0.76, 0.54), "sun_e": 0.62, "shadow": 0.74,
+		"sun_rot": Vector3(-17, -68, 0), "sun_col": Color(1.0, 0.72, 0.44), "sun_e": 0.74, "shadow": 0.74,
 		"amb_col": Color(0.44, 0.5, 0.8), "amb_e": 0.5,
 		"fog_col": Color(0.56, 0.56, 0.74), "fog_d": 0.0055,
 		"sky": [Color(0.72, 0.64, 0.8), Color(0.2, 0.28, 0.6), Color(0.32, 0.31, 0.4)], "sky_glow": [Color(1.0, 0.62, 0.4), 0.95],
@@ -437,6 +439,15 @@ func _lamp_spots() -> Array:
 					var mc: Vector3 = td.centre(i, j)
 					for k in 6:
 						out.append([mc + Vector3(-20.0 + k * 8.0, 4.1, 16.6), null, 0.8])
+					# step 9 (STEP8-LOOK 6: "the lamps that were lit are out of the frame a player gets"): the
+					# market's view looks north across the square from its south edge, so its far side gets a row
+					# of our lit posts too, and two stand mid-square on either hand
+					for k in 6:
+						var foot := mc + Vector3(-20.0 + k * 8.0, 0.0, -16.6)
+						out.append([foot + Vector3(0, 4.1, 0), foot, 0.8])
+					for sx in [-13.0, 13.0]:
+						var foot2 := mc + Vector3(sx, 0.0, 1.0)
+						out.append([foot2 + Vector3(0, 4.1, 0), foot2, 0.8])
 					for k in 8:
 						var a := k * TAU / 8.0 + 0.3
 						# its pool on the square itself (a 4th value: the ground's height): the ray down from above
