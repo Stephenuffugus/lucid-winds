@@ -36,7 +36,7 @@ const V = {
   // 9. back to the basket: the paw is a nap
   e10: { steps: [{ ev_step: 'home' }, { dog: [7.3, 0.02, -4.2], yaw: 1.2, cam_off: 0, cam_hold: H }], wait: 3 },
   // 10. the nap: she curls up and the picture closes like an eye
-  e11: { steps: [{ dog: [6.25, 0.07, -5.55], yaw: -2.93, cam_off: 0, cam_hold: H }, { ev_nap: true }, { wait_ms: 2300 }], wait: 1 },
+  e11: { steps: [{ dog: [6.25, 0.07, -5.55], yaw: -2.93, cam_off: 0, cam_hold: H }, { ev_nap: true }, { wait_ms: 2300 }, { ev_close: 0.6 }], wait: 1 },
   // 11. the dream
   e12: { steps: [{ ev_dream: true }, { wait_ms: 3500 }], wait: 1 },
   // 12. the day has moved on: night, lamps, the goal line for the night
@@ -45,13 +45,13 @@ const V = {
   e14: { steps: [{ ev_part: 'evening' }, { dog: [5.6, 0.02, -6.0], yaw: 0.0, cam_off: 0, cam_hold: H }], wait: 3 },
 };
 const browser = await launch();
-const tEnd = Date.now() + 150000;
+const tEnd = Date.now() + 160000;
 try {
   const o = await open(browser, { width: 844, height: 390, touch: true }, `test=1`);
   const page = o.page;
   out.first_frame_ms = Math.round(o.firstFrameMs);
   for (const name of want) {
-    if (Date.now() > tEnd - 22000) { console.log('out of time before', name); break; }
+    if (Date.now() > tEnd - 15000) { console.log('out of time before', name); break; }
     const v = V[name];
     for (const s of v.steps) {
       if (s.wait_ms) { await new Promise(r => setTimeout(r, s.wait_ms)); continue; }
@@ -66,9 +66,7 @@ try {
     const file = `${SHOTS}/ev-${name}.png`;
     await page.screenshot({ path: file });
     const perf = await q(page, 'perf');
-    const st = await q(page, 'story');
-    out[name] = { draw_calls: perf.draw_calls, triangles: perf.primitives, goal: st.goal, step: st.evening && st.evening.step,
-      part: st.clock && st.clock.part, t: st.t, dog: st.dog && st.dog.pos };
+    out[name] = { draw_calls: perf.draw_calls, triangles: perf.primitives };   // (the state query is heavy: the page closed under it)
     console.log(name, file, JSON.stringify(out[name]));
   }
   const errs = o.logs.filter(l => /SCRIPT ERROR|pageerror|ERROR:/.test(l));

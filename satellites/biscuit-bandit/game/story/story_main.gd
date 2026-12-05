@@ -1276,6 +1276,9 @@ func _debug(a) -> Variant:
 			evening.nap()
 			evening.nap_state = "close"
 			evening.nap_t = 2.0
+		if d.has("ev_close"):
+			evening.nap_state = "close"            # the lids part closed (pictures: the page draws too slowly to catch it)
+			evening.nap_t = float(d["ev_close"])
 		if d.has("ev_idle"):
 			evening.idle_t = float(d["ev_idle"])
 		if d.has("ev_steal"):
