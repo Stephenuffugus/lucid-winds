@@ -47,7 +47,7 @@
 - To finish the sheet: build (`BB_SCRATCH=/tmp/biscuit-scratch-cast BB_SCENE=res://cast/cast_show3.tscn
   tools/build-web.sh`), serve on 8962, check the served index.pck's md5, then under the lock
   `node test/cast-shots3.mjs <shots>` (at most 6 a run: the page closes itself), then
-  `python3 -I test/cast-sheet3.py /tmp/biscuit-scratch-cast/shots sheets/cast-3.png`.
+  `python3 test/cast-sheet3.py /tmp/biscuit-scratch-cast/shots sheets/cast-3.png`.
 - Branch `biscuit-cast-dec04`, worktree `/tmp/lw-biscuit-cast`, port 8962, scratch `/tmp/biscuit-scratch-cast/`.
 - Owns `game/cast/`, `test/cast-*`, `NOTES-cast.md` and nothing else. No shared file changed.
 - SHIFT 2 (brief 106 amended, from 01:38 UTC 5 Dec): merged `biscuit-world-dec04` 90fd57aa0 (fast-forward), rules green.

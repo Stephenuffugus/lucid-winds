@@ -86,12 +86,12 @@ func set_shot(name: String) -> Dictionary:
 			ol.react_near = false
 			match name:
 				"bench_knit":
-					d.position = Vector3(0, 0, 0.6)
+					d.position = Vector3(0.55, 0, 0.6)
 					ol.down_to_her = false
 					ol.set_knitting(true)
 					_step(150)
 				"bench_look":
-					d.position = Vector3(0, 0, 0.2)
+					d.position = Vector3(0.55, 0, 0.2)
 					ol.down_to_her = false
 					ol.set_mood("fond")
 					_step(150)
@@ -101,16 +101,17 @@ func set_shot(name: String) -> Dictionary:
 					ol.on_dog_hello(d)
 					_step(80)
 				"bench_hand":
-					d.position = Vector3(0.0, 0, -0.75)
+					d.position = Vector3(0.35, 0, -0.75)
 					_step(60)
 					ol.act("take", 0.0, CastRig.dog_mouth_of(d))
 					_step(60)
 				"bench_up":
-					d.position = Vector3(0.0, 0, -0.55)
+					d.position = Vector3(0.35, 0, -0.55)
 					_step(60)
 					ol.act("treat_up", 0.0, CastRig.dog_head_of(d))
 					_step(72)
-			_chase(d.position)
+			# the player stands a little to her side, so the dog's own body does not hide her
+			_chase(d.position + Vector3(0.35, 0, 0.0))
 		"cat_sleep":
 			_dog()
 			var c := _add(CastCat.new(0), Vector3(0.75, 0, -1.25), PI * 0.3) as CastCat

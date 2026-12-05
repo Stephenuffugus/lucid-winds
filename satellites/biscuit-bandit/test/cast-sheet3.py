@@ -1,6 +1,6 @@
 """The CAST lane's sheet 3 (brief of 05:15 UTC 5 Dec): composes the web build's shots of
 game/cast/cast_show3.tscn (test/cast-shots3.mjs) into one PNG under 1 MB.
-Usage: python3 -I test/cast-sheet3.py SHOTS_DIR OUT.png"""
+Usage: python3 test/cast-sheet3.py SHOTS_DIR OUT.png"""
 import sys, json, math, os
 from PIL import Image, ImageDraw, ImageFont
 
