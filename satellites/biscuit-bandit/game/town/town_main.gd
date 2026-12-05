@@ -192,10 +192,21 @@ const HOME_VIEWS := {
 	# ("Home fits") the three filled spots from where the grid found nothing, and the hopscotch under the lens
 	# (second shift: each seen over her back, the lens tipped down: straight ahead they hid behind her; the hose from
 	# the strip's front end, where a player comes down it: from her back garden the cottage's corner hid the reel)
-	"junk": [46.4, -5.4, 0.62, -0.78, -0.42], "conkers": [-19.0, 14.9, -0.72, 0.69, -0.42], "hose": [-7.0, -5.6, 0.06, -1, -0.5], "hopscotch": [-10.2, 7.0, 1, 0.05],
+	# ("Home eye" item 5) at the DEFAULT camera now (the tipped-down lens is not what a player has)
+	"junk": [46.4, -5.4, 0.62, -0.78], "conkers": [-19.0, 14.9, -0.72, 0.69], "hose": [-7.0, -5.6, 0.06, -1], "hopscotch": [-10.2, 7.0, 1, 0.05],
 	# ("Home eye") second one turned round: from her basket back into the kitchen (the table, the fridge, the range)
 	"basket_turn": [9.3, -7.8, -0.25, -0.97],
 }
+## ("Home eye" item 6) THE GROUND AND INDOORS, ON HOME'S ROOT (asked by the SOUND lane, report 117): the paws
+## pick their step by `ground_kind(p)` (seven words: pavement, cobble, grass, gravel, wood, carpet, tile), the
+## air's bed goes indoors by `is_indoors(p)`. World points. The same two answer on `dog.room` (TownWorld here,
+## HomeCorner in the STORY lane's evening) and on HomeWorld itself.
+func ground_kind(p: Vector3) -> String:
+	return tw.ground_kind(p)
+
+func is_indoors(p: Vector3) -> bool:
+	return tw.is_indoors(p)
+
 ## The one wind in HOME (HomeLife): world direction the air goes, times strength 0..1 (zero outside HOME).
 func wind() -> Vector3:
 	return home.wind() if home else Vector3.ZERO
@@ -301,7 +312,8 @@ func _home_page_options() -> void:
 	if args.has("rounds"):
 		# (step 10, "Home fits") the cast's residents on their rounds, settled at the page's part of the day:
 		# the budget with everyone in it (the STORY lane adds the same one node in the game)
-		var r: Node = (load("res://cast/rounds.gd") as Script).new()
+		# ("Home eye" item 2) HomeRounds: the cast's rounds with HOME's lens-clear stops (HomePlaces.RESIDENT_STOPS)
+		var r: Node = (load("res://town/home/h_rounds.gd") as Script).new()
 		r.name = "Rounds"
 		home.add_child(r)
 		r.call("populate")

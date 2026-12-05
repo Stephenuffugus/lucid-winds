@@ -99,6 +99,7 @@ var windows: Array = []          # [x, y, zf, face, w, h, spot] every window's g
 var doors: Array = []            # [x, zf, face, y0, spot] every front door (its porch lantern)
 var lights: HomeLights           # lamps (group "lamp") and lit windows by part of day (step 10)
 var life: HomeLife               # the wind and the idle life (step 10)
+var road: HomeRoad               # ("Home eye" item 3) the road's things at her eye height, ONE mesh for the street
 
 func _ready() -> void:
 	var t0 := Time.get_ticks_usec()
@@ -122,6 +123,8 @@ func _ready() -> void:
 	_ring()
 	_three_spots()
 	_qflush()
+	road = HomeRoad.new()
+	add_child(road)
 	for k in HomePlaces.PADS:
 		var pp: Vector3 = HomePlaces.PERCHES.crow[k]
 		g.collide(Vector3(0.3, 0.1, 0.3), Transform3D(Basis(), pp - Vector3(0, 0.05, 0)), L_PERCH)
@@ -269,6 +272,10 @@ func _cull(cam: Camera3D, c: Vector3) -> void:
 	var t0 := Time.get_ticks_usec()
 	_cull_inside = inside
 	_cull_eye = c
+	# ("Home eye", paying for the kitchen) from inside her kitchen the road's things are a few pixels at 12 m and
+	# more through the door: the one road mesh (1,735 triangles, drawn whole when any of it is in view) is not drawn
+	if road:
+		road.visible = not inside
 	var want := {}
 	var list := _cull_list()
 	var inv := global_transform.affine_inverse()
@@ -664,7 +671,7 @@ func _street() -> void:
 		g.sphere(0.5, Vector3(STREET_W + 0.5, ROAD_Y + 0.8, pz), C_LEAF, Vector3(1, 0.7, 1), 7, 3, gr)
 		g.sphere(0.13, Vector3(STREET_W + 0.7, ROAD_Y + 1.0, pz - 0.1), FLOWERS[k % 5], Vector3.ONE, 5, 3, gr)
 	# a white bicycle painted on the road, the play street sign
-	var bc := Vector3(-4.0, ROAD_Y + 0.006, 7.7)
+	var bc := Vector3(-2.4, ROAD_Y + 0.006, 7.7)          # ("Home eye" item 4: was -4.0; the hopscotch is here now)
 	for sx in [-0.75, 0.75]:
 		for k in 10:
 			var a := k / 10.0 * TAU
@@ -705,8 +712,9 @@ func _street() -> void:
 	var cols := [Color(0.98, 0.98, 0.95), Color(0.98, 0.7, 0.8), Color(0.65, 0.85, 0.98), Color(0.98, 0.92, 0.55)]
 	var z0 := PAVE_S.x + 1.1
 	var boxes := [[0.0], [0.0], [0.0], [-0.27, 0.27], [0.0], [-0.27, 0.27], [0.0]]
+	var px0 := 5.2                     # ("Home eye" item 4: was 8.6; the child's view started her on its fifth box)
 	for k in boxes.size():
-		var bx := 8.6 + k * 0.56
+		var bx := px0 + k * 0.56
 		for sz in boxes[k]:
 			var c: Color = cols[k % 4]
 			if k % 2 == 1:
@@ -714,7 +722,8 @@ func _street() -> void:
 			for e in [-0.25, 0.25]:
 				GQ(bx + e, z0 + sz, 0.07, 0.54, 0.007, c, cg)
 				GQ(bx, z0 + sz + e, 0.54, 0.07, 0.007, c, cg)
-	blob(8.6 + 7 * 0.56 + 0.05, z0, 0.3, 0.007, cols[3].lerp(C_PAV, 0.45), cg, 61, 6, 1.6)      # "home", a half moon
+			chalk_loops.append([Vector2(bx - 0.27, z0 + sz - 0.27), Vector2(bx + 0.27, z0 + sz - 0.27), Vector2(bx + 0.27, z0 + sz + 0.27), Vector2(bx - 0.27, z0 + sz + 0.27)])
+	blob(px0 + 7 * 0.56 + 0.05, z0, 0.3, 0.007, cols[3].lerp(C_PAV, 0.45), cg, 61, 6, 1.6)      # "home", a half moon
 	blob(13.8, PAVE_S.x + 1.0, 0.36, 0.006, cols[3].lerp(C_PAV, 0.3), cg, 62, 10)               # the sun, filled
 	for k in 10:
 		var a := k / 10.0 * TAU
@@ -734,6 +743,10 @@ func _street() -> void:
 	var rg := "street_ns"
 	var rc := Vector3(28.0, ROAD_Y + 0.006, (ROAD.x + ROAD.y) * 0.5)
 	var rcols := [cols[1], cols[2], cols[3], cols[0]]
+	var race := []
+	for k in 36:
+		race.append(Vector2(rc.x + cos(k / 36.0 * TAU) * 5.2, rc.z + sin(k / 36.0 * TAU) * 1.55))
+	chalk_loops.append(race)
 	for k in 36:
 		var a := k / 36.0 * TAU
 		if k % 2 == 0:
@@ -810,6 +823,26 @@ func ring(cx: float, cz: float, r: float, y: float, w: float, col: Color, grp: S
 		var a := k * TAU / n
 		pts.append(Vector2(cx + cos(a) * r, cz + sin(a) * r * squash))
 	stroke(pts, y, w, col, grp)
+	chalk_loops.append(pts)
+
+## ("Home eye" item 4) every closed chalk shape and arc, as points (x, z): the rule home_chalk keeps each a metre
+## or more from where she stands at every view's first second (a ring round her read as a selection ring).
+var chalk_loops: Array = []
+## A closed chalk outline through pts (x, z), recorded.
+func loop(pts: Array, y: float, w: float, col: Color, grp: String) -> void:
+	stroke(pts + [pts[0]], y, w, col, grp)
+	chalk_loops.append(pts)
+
+## A chalk digit (seven strokes' worth), its top toward `up` (a unit Vector2 in x, z), h tall.
+func chalk_digit(d: int, c: Vector2, up: Vector2, h: float, y: float, w: float, col: Color, grp: String) -> void:
+	var rt := Vector2(-up.y, up.x)          # her right as she reads it (facing `up`)
+	var hw := h * 0.28
+	var hh := h * 0.5
+	var P := func(u: float, v: float) -> Vector2: return c + rt * u + up * v
+	var segs := {"a": [P.call(-hw, hh), P.call(hw, hh)], "b": [P.call(hw, hh), P.call(hw, 0.0)], "c": [P.call(hw, 0.0), P.call(hw, -hh)],
+		"d": [P.call(-hw, -hh), P.call(hw, -hh)], "e": [P.call(-hw, 0.0), P.call(-hw, -hh)], "f": [P.call(-hw, hh), P.call(-hw, 0.0)], "g": [P.call(-hw, 0.0), P.call(hw, 0.0)]}
+	for ch in (SEG[d] as String):
+		stroke(segs[ch], y, w, col, grp)
 
 ## The baker's material, dithered away within NEAR_FADE metres of the lens (opaque pass: no sorting, no cost).
 const NEAR_FADE := Vector2(0.9, 2.4)
@@ -859,11 +892,14 @@ func _qflush() -> void:
 ## Marks are flat (batched, no shadow, drawn to 22 m); the things are few. ROAD_THINGS lists where each is:
 ## the rule `home_road` checks that from any spot in the street the nearest is under 8 m.
 const ROAD_THINGS := {
-	"hopscotch": Vector2(-11.6, 7.0), "leaves": Vector2(-13.5, 6.2), "bike": Vector2(-4.0, 7.7), "sun": Vector2(2.5, 6.6),
+	"hopscotch": Vector2(-6.4, 7.0), "leaves": Vector2(-13.5, 6.2), "bike": Vector2(-2.4, 7.7), "sun": Vector2(2.5, 6.6),
+	"stars": Vector2(-1.7, 6.0), "cat": Vector2(10.5, 8.55),
 	"drain": Vector2(9.0, 9.7), "puddle": Vector2(7.6, 9.1), "manhole_w": Vector2(3.0, 8.3), "dog": Vector2(15.0, 8.4),
 	"rope": Vector2(20.6, 6.3), "race_w": Vector2(22.8, 7.7), "race_e": Vector2(33.2, 7.7), "drain_n": Vector2(31.0, 5.65),
 	"manhole_e": Vector2(38.5, 8.3), "patch": Vector2(41.0, 6.9), "target": Vector2(44.2, 9.5), "ball": Vector2(45.6, 9.6),
 }
+const HOP_X0 := -8.6                    # ("Home eye" item 4) the road hopscotch's first box (was -14.0, under the lens)
+const CHALK_CAT := Vector2(10.2, 8.55)  # the chalk cat (body; the head east of it)
 func _play_street() -> void:
 	var fg := "street_fine"
 	var y := ROAD_Y + 0.007
@@ -894,11 +930,16 @@ func _play_street() -> void:
 		var lx := rng.randf_range(STREET_W + 0.6, -8.0)
 		var lz := ROAD.x + 0.35 + absf(rng.randfn(0.0, 1.1)) if k % 3 != 0 else rng.randf_range(ROAD.x + 0.4, ROAD.y - 0.4)
 		qd(lx, lz, 0.13, 0.08, ROAD_Y + 0.009, [Color(0.66, 0.36, 0.12), Color(0.78, 0.56, 0.2), Color(0.5, 0.3, 0.14), Color(0.72, 0.28, 0.12)][k % 4], fg, rng.randf() * TAU)
-	# the hopscotch on the road by the green: boxes 1, 1, 2, 1, 2, 1, 1, the half moon, two filled in
+	# the hopscotch on the road by the green: boxes 1, 1, 2, 1, 2, 1, 1, the half moon, two filled in.
+	# ("Home eye" item 4) it lay UNDER the lens of her at the green end, its half moon round her feet (a selection
+	# ring) and a coloured box dithered to a speckled panel under the lens: now it starts 1.3 m AHEAD of her, a
+	# number chalked in every box (1 to 9, 10 in the half moon), read the way she looks (east)
 	var hz := 7.0
+	var hx0 := HOP_X0
 	var cells := [[0.0], [0.0], [-0.31, 0.31], [0.0], [-0.31, 0.31], [0.0], [0.0]]
+	var num := 1
 	for k in cells.size():
-		var cx := -14.0 + k * 0.62
+		var cx := hx0 + k * 0.62
 		for sz in cells[k]:
 			var c: Color = [white, yellow, pink, blue][k % 4]
 			if k == 2 or k == 5:
@@ -906,11 +947,44 @@ func _play_street() -> void:
 			for e in [-0.3, 0.3]:
 				qd(cx + e, hz + sz, 0.07, 0.62, y, c, fg)
 				qd(cx, hz + sz + e, 0.62, 0.07, y, c, fg)
+			chalk_loops.append([Vector2(cx - 0.31, hz + sz - 0.31), Vector2(cx + 0.31, hz + sz - 0.31), Vector2(cx + 0.31, hz + sz + 0.31), Vector2(cx - 0.31, hz + sz + 0.31)])
+			chalk_digit(num, Vector2(cx, hz + sz), Vector2(1, 0), 0.3, y + 0.001, 0.045, white if k % 4 != 0 else yellow, fg)
+			num += 1
 	var hm := []
 	for k in 9:
 		var a := -PI * 0.5 + k * PI / 8.0
-		hm.append(Vector2(-14.0 + 6.5 * 0.62 + 0.3 + cos(a) * 0.45, hz + sin(a) * 0.45))
+		hm.append(Vector2(hx0 + 6.5 * 0.62 + 0.3 + cos(a) * 0.45, hz + sin(a) * 0.45))
 	stroke(hm, y, 0.07, white, fg)
+	chalk_loops.append(hm)
+	chalk_digit(1, Vector2(hx0 + 6.5 * 0.62 + 0.5, hz - 0.12), Vector2(1, 0), 0.28, y + 0.001, 0.045, white, fg)
+	chalk_digit(0, Vector2(hx0 + 6.5 * 0.62 + 0.5, hz + 0.1), Vector2(1, 0), 0.28, y + 0.001, 0.045, white, fg)
+	# a wobbly line of stars along the north side of the road, a cat with whiskers by the drain
+	var srng := RandomNumberGenerator.new()
+	srng.seed = 4507
+	for k in 7:
+		var sc2 := Vector2(-4.4 + k * 0.9, 5.98 + sin(k * 1.7) * 0.12)
+		var r := srng.randf_range(0.17, 0.24)
+		var spin := srng.randf_range(-0.3, 0.3)
+		var pts := []
+		for j in 10:
+			var a := -PI * 0.5 + spin + j * TAU / 10.0
+			pts.append(sc2 + Vector2(cos(a), sin(a)) * (r if j % 2 == 0 else r * 0.45))
+		loop(pts, y, 0.045, [yellow, blue, pink, white][k % 4], fg)
+	var cc := CHALK_CAT
+	var cbody := []
+	for k in 12:
+		var a := k * TAU / 12.0
+		cbody.append(cc + Vector2(cos(a) * 0.42 + sin(k * 1.9) * 0.02, sin(a) * 0.27))
+	loop(cbody, y, 0.06, white, fg)
+	var chead := cc + Vector2(0.62, -0.02)
+	ring(chead.x, chead.y, 0.22, y, 0.06, white, fg, 12)
+	for e in [-1.0, 1.0]:
+		stroke([chead + Vector2(0.16, e * 0.1), chead + Vector2(0.36, e * 0.17), chead + Vector2(0.2, e * 0.2)], y, 0.05, white, fg)   # the ears
+		qd(chead.x + 0.06, chead.y + e * 0.08, 0.06, 0.06, y + 0.001, green, fg)                                                    # the eyes
+		for j in 3:
+			stroke([chead + Vector2(-0.04 + j * 0.05, e * 0.06), chead + Vector2(-0.08 + j * 0.09, e * 0.42)], y + 0.001, 0.025, white, fg)   # whiskers
+	qd(chead.x - 0.04, chead.y, 0.05, 0.05, y + 0.001, pink, fg)                                                                  # the nose
+	stroke([cc + Vector2(-0.4, 0.05), cc + Vector2(-0.68, 0.25), cc + Vector2(-0.7, 0.5), cc + Vector2(-0.55, 0.6)], y, 0.06, white, fg)   # a curly tail
 	# a sun with a face, rays round it
 	var sc := Vector2(2.5, 6.6)
 	blob(sc.x, sc.y, 0.55, y - 0.001, yellow.lerp(C_ROAD, 0.3), fg, 501, 12)
@@ -932,11 +1006,13 @@ func _play_street() -> void:
 		var a := k * TAU / 12.0
 		body.append(dc + Vector2(cos(a) * 0.75 + sin(k * 2.3) * 0.04, sin(a) * 0.38))
 	stroke(body, y, 0.08, pink, fg)
+	chalk_loops.append(body)
 	var head := []
 	for k in 11:
 		var a := k * TAU / 10.0
 		head.append(dc + Vector2(-0.95, -0.42) + Vector2(cos(a) * 0.3, sin(a) * 0.27))
 	stroke(head, y, 0.08, pink, fg)
+	chalk_loops.append(head)
 	stroke([dc + Vector2(-1.15, -0.62), dc + Vector2(-1.32, -0.3), dc + Vector2(-1.2, -0.2)], y, 0.08, pink, fg)        # a floppy ear
 	for k in 4:
 		var lx := -0.5 + k * 0.33
@@ -1784,6 +1860,15 @@ func _multi(mesh: Mesh, xfs: Array[Transform3D], cols: Array[Color], nm: String,
 ## from here inside HOME). Home-local; the first rect that holds the point wins; else "pavement" (the
 ## pavements, the road's tarmac, the forecourts, the stone yards and paths).
 const MANHOLES := [Vector2(3.0, 8.3), Vector2(38.5, 8.3)]
+## ("Home eye" item 5) the three filled spots, placed against their views (town_main HOME_VIEWS junk, conkers, hose)
+const JUNK := Vector3(49.9, 0.0, -6.45)             # was (48.6, -8.5): straight ahead of her from the junk view (now 22 deg to her right)
+const CONKER_DOG := Vector3(-19.0, 0.0, 14.9)       # the conkers view: where she stands, and her nose's way
+const CONKER_FACE := Vector3(-0.72, 0.0, 0.69)
+const CONKER_TREE := Vector3(-20.5, 0.0, 18.1)      # the hawthorn (to her left)
+const CONKER_STUMP := Vector3(-21.2, 0.0, 15.8)     # the sawn stump (to her right): the squirrel's evening seat
+const HOSE_REEL := Vector3(-6.03, 0.72, -7.0)       # on the cottage's west wall (x -6.0), at the side strip
+const HOSE_TAP := Vector3(-6.03, 0.5, -7.85)
+const WATER_CAN := Vector3(-6.45, 0.0, -6.55)
 const GROUND := [
 	# her kitchen (step 10): the basket's blanket, the door mat, the bowls' mat, the quarry tiles; her yard
 	["carpet", Rect2(8.92, -8.18, 0.76, 0.76)], ["carpet", Rect2(7.5, -7.05, 1.0, 0.5)], ["carpet", Rect2(9.98, -7.82, 0.7, 0.4)],
@@ -1813,6 +1898,20 @@ const GROUND := [
 	["pavement", Rect2(9.7, PAVE_S.y, 1.0, FRONT_S - PAVE_S.y)],
 	["grass", Rect2(GARDENER.x, PAVE_S.y, CHILD.y - GARDENER.x, FRONT_S - PAVE_S.y)],
 ]
+## ("Home eye" item 6) the same in world points, for whoever holds HOME (STORY's evening: one line on its root).
+func ground_kind(p: Vector3) -> String:
+	return ground_kind_local(to_local(p))
+
+func is_indoors(p: Vector3) -> bool:
+	return is_indoors_local(to_local(p))
+
+## Indoors: her kitchen (inside its walls) and the old lady's room, below their ceilings.
+func is_indoors_local(p: Vector3) -> bool:
+	var q := Vector2(p.x, p.z)
+	if p.y > HomeCorner.KCEIL:
+		return false
+	return Rect2(HomeCorner.KX.x + HomeCorner.KT, HomeCorner.KZ.x + HomeCorner.KT, HomeCorner.KX.y - HomeCorner.KX.x - 2.0 * HomeCorner.KT, HomeCorner.KZ.y - HomeCorner.KZ.x - 2.0 * HomeCorner.KT).has_point(q) or CornerWorld.ROOM.has_point(q)
+
 func ground_kind_local(p: Vector3) -> String:
 	var q := Vector2(p.x, p.z)
 	for m in MANHOLES:
@@ -1834,17 +1933,23 @@ func ground_kind_local(p: Vector3) -> String:
 ## her hose on its reel by the back wall (20: the book puts it in the passage; its tap is there, the hose runs
 ## along her wall to it). Fixtures (sniff, nose, sit by); none of them is a new move.
 func _three_spots() -> void:
-	# 1. the junk heap at the lock-up yard's east end, the squeaky duck on top
+	# ("Home eye" item 5) each spot READS AT SECOND ONE FROM THE DEFAULT CAMERA (its view's lens at the default
+	# pitch): beside her in the frame, not behind her body, at her eye height, in colours that carry at evening.
+	# 1. the junk heap at the lock-up yard's east end, the squeaky duck on top (moved 2 m to her right as she
+	# comes up from the yard: straight ahead it hid behind her)
 	var gr := "lockup"
-	var j := Vector3(48.6, 0.0, -8.5)
+	var j := JUNK
 	B(Vector3(1.3, 0.5, 0.9), j + Vector3(0, 0.25, 0), Color(0.45, 0.32, 0.24), true, gr, Basis(Vector3.UP, 0.3))       # an old armchair's seat
 	B(Vector3(1.3, 0.8, 0.22), j + Vector3(-0.12, 0.7, -0.42), Color(0.42, 0.3, 0.22), false, gr, Basis(Vector3.UP, 0.3) * Basis(Vector3.RIGHT, -0.25))   # its back
 	for sx in [-0.62, 0.62]:
 		B(Vector3(0.2, 0.62, 0.86), j + Vector3(sx * cos(0.3), 0.31, -sx * sin(0.3)), Color(0.38, 0.27, 0.2), false, gr, Basis(Vector3.UP, 0.3))   # arms
+	B(Vector3(1.0, 0.1, 0.62), j + Vector3(0.02, 0.53, 0.06), Color(0.62, 0.36, 0.3), false, gr, Basis(Vector3.UP, 0.3))     # its cushion, faded red
 	g.cyl(0.42, 0.22, j + Vector3(1.2, 0.11, 0.6), Color(0.12, 0.12, 0.13), -1.0, 10, gr)          # a tyre on the ground
 	g.cyl(0.2, 0.23, j + Vector3(1.2, 0.115, 0.6), Color(0.3, 0.3, 0.31), -1.0, 8, gr)
 	B(Vector3(0.7, 0.32, 0.5), j + Vector3(-1.1, 0.16, 0.5), Color(0.62, 0.64, 0.66), false, gr, Basis(Vector3.UP, -0.4))   # a tin bath
 	B(Vector3(0.6, 0.04, 0.4), j + Vector3(-1.1, 0.33, 0.5), Color(0.5, 0.52, 0.54), false, gr, Basis(Vector3.UP, -0.4))
+	g.cyl(0.3, 0.05, j + Vector3(-0.85, 0.32, -0.55), Color(0.8, 0.72, 0.3), -1.0, 10, gr, Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.BACK, 0.2))   # a pram wheel leant on it
+	g.cyl(0.07, 0.07, j + Vector3(-0.85, 0.32, -0.5), Color(0.3, 0.3, 0.32), -1.0, 6, gr, Basis(Vector3.RIGHT, PI * 0.5))
 	# the duck: bright yellow, an orange beak, sitting up on the chair's cushion (you see it from the yard's gate)
 	var d := j + Vector3(0.05, 0.6, 0.05)
 	g.sphere(0.13, d + Vector3(0, 0.1, 0), Color(0.99, 0.84, 0.15), Vector3(1.25, 0.85, 1.0), 8, 4, gr)
@@ -1852,38 +1957,88 @@ func _three_spots() -> void:
 	B(Vector3(0.09, 0.03, 0.06), d + Vector3(0.22, 0.25, 0), Color(0.98, 0.5, 0.12), false, gr)
 	B(Vector3(0.02, 0.02, 0.02), d + Vector3(0.17, 0.3, 0.05), Color(0.1, 0.1, 0.1), false, gr)
 	B(Vector3(0.02, 0.02, 0.02), d + Vector3(0.17, 0.3, -0.05), Color(0.1, 0.1, 0.1), false, gr)
-	# 2. the squirrel's buried conkers in the green's south-west corner: a hawthorn, a scratched-up mound, conkers
+	# 2. the squirrel's conkers in the green's south-west corner, spread across the grass in front of her: glossy
+	# conkers (a pale shine on each), green spiky cases split open, the hawthorn to her left, a sawn stump to her
+	# right with the scratched hole where they were buried (the squirrel sits on the stump at evening: HomePlaces)
 	gr = "green"
-	var c := Vector3(-21.6, 0.0, 17.6)
-	g.cyl(0.09, 1.5, c + Vector3(-0.6, 0.75, 0.9), C_WOOD_D, 0.06, 6, gr)
-	g.sphere(0.95, c + Vector3(-0.6, 1.9, 0.9), Color(0.26, 0.42, 0.22), Vector3(1.1, 0.8, 1.0), 8, 4, gr)
-	g.sphere(0.5, c + Vector3(0.1, 0.0, 0.0), C_EARTH, Vector3(1.4, 0.35, 1.1), 8, 3, gr)                   # the mound
-	g.sphere(0.25, c + Vector3(0.55, 0.0, 0.3), C_EARTH.darkened(0.15), Vector3(1.2, 0.3, 1.0), 6, 3, gr)   # thrown earth
-	for k in 6:
-		var a := k * 1.1
-		g.sphere(0.05, c + Vector3(0.1 + cos(a) * 0.55, 0.05, sin(a) * 0.45), Color(0.45, 0.22, 0.1), Vector3.ONE, 6, 3, gr)
-	for k in 3:
-		g.sphere(0.07, c + Vector3(-0.3 + k * 0.28, 0.06, 0.62), Color(0.35, 0.55, 0.25), Vector3(1, 0.7, 1), 6, 3, gr)   # split green shells
-	# 3. the old lady's hose on its reel by her back wall (her back garden, its west end)
+	var ht := CONKER_TREE
+	g.cyl(0.09, 1.5, ht + Vector3(0, 0.75, 0), C_WOOD_D, 0.06, 6, gr)
+	g.sphere(0.95, ht + Vector3(0, 1.9, 0), Color(0.26, 0.42, 0.22), Vector3(1.1, 0.8, 1.0), 8, 4, gr)
+	var st := CONKER_STUMP
+	g.cyl(0.26, 0.45, st + Vector3(0, 0.225, 0), Color(0.42, 0.3, 0.2), 0.24, 10, gr)                      # the stump
+	g.collide(Vector3(0.45, 0.45, 0.45), Transform3D(Basis(), st + Vector3(0, 0.225, 0)))
+	g.cyl(0.235, 0.01, st + Vector3(0, 0.452, 0), Color(0.78, 0.64, 0.44), -1.0, 10, gr)                  # its sawn face
+	g.cyl(0.12, 0.012, st + Vector3(0, 0.455, 0), Color(0.68, 0.54, 0.36), -1.0, 8, gr)                   # a ring
+	g.sphere(0.32, st + Vector3(-0.55, 0.0, 0.35), C_EARTH, Vector3(1.2, 0.3, 1.0), 7, 3, gr)             # the scratched hole's earth
+	g.sphere(0.16, st + Vector3(-0.5, 0.01, 0.32), C_EARTH.darkened(0.35), Vector3(1.0, 0.2, 1.0), 6, 2, gr)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2207
+	var fw := Vector2(CONKER_FACE.x, CONKER_FACE.z).normalized()            # her nose's way in the conkers view
+	var rt := Vector2(-fw.y, fw.x)
+	var dv := Vector2(CONKER_DOG.x, CONKER_DOG.z)
+	for k in 14:
+		var q := dv + fw * rng.randf_range(1.1, 3.0) + rt * rng.randf_range(-1.3, 1.3)
+		var cp := Vector3(q.x, 0.035, q.y)
+		g.sphere(0.036, cp, Color(0.46, 0.18, 0.08), Vector3(1.0, 0.85, 1.0), 6, 3, gr)                  # a conker, mahogany
+		g.sphere(0.016, cp + Vector3(0.008, 0.02, -0.01), Color(0.95, 0.82, 0.68), Vector3(1.2, 0.4, 0.8), 4, 2, gr)   # its shine
+		g.sphere(0.017, cp + Vector3(-0.02, -0.004, 0.012), Color(0.82, 0.72, 0.52), Vector3(1.0, 0.6, 1.0), 4, 2, gr)  # its pale eye
+	for k in 5:
+		var q := dv + fw * rng.randf_range(1.4, 2.8) + rt * rng.randf_range(-1.2, 1.2)
+		var cc := Vector3(q.x, 0.04, q.y)
+		var yaw := rng.randf() * TAU
+		for half in [-1.0, 1.0]:                                                                           # a case split in two halves
+			var hc := cc + Basis(Vector3.UP, yaw) * Vector3(half * 0.07, 0, 0)
+			g.sphere(0.06, hc, Color(0.42, 0.62, 0.22), Vector3(1.0, 0.55, 1.0), 6, 3, gr)
+			g.sphere(0.045, hc + Vector3(0, 0.012, 0), Color(0.92, 0.88, 0.72), Vector3(1.0, 0.4, 1.0), 6, 2, gr)   # the white inside
+			for sp in 5:
+				var a := sp * TAU / 5.0 + yaw
+				B(Vector3(0.012, 0.05, 0.012), hc + Vector3(cos(a) * 0.05, 0.015, sin(a) * 0.05), Color(0.48, 0.66, 0.26), false, gr, Basis(Vector3(sin(a), 0, -cos(a)), 0.9))
+		if k < 3:
+			g.sphere(0.036, cc + Vector3(0.0, 0.0, 0.0), Color(0.46, 0.18, 0.08), Vector3(1.0, 0.85, 1.0), 6, 3, gr)   # its conker still in it
+	# 3. the old lady's hose: a bright reel ON her cottage's west wall at the side strip (from the strip's front end
+	# it was a speck at the top of the frame), the hose trailing down in a loop to a dripping tap on the same wall,
+	# her watering can tipped over in a dark wet patch
 	gr = "corner"
-	var r := Vector3(-6.85, 0.0, -8.2)
-	B(Vector3(0.06, 0.62, 0.06), r + Vector3(-0.22, 0.31, 0), C_IRON, false, gr)
-	B(Vector3(0.06, 0.62, 0.06), r + Vector3(0.22, 0.31, 0), C_IRON, false, gr)
-	g.cyl(0.26, 0.36, r + Vector3(0, 0.36, 0), Color(0.25, 0.55, 0.3), -1.0, 12, gr, Basis(Vector3.BACK, PI * 0.5))   # the wound hose
-	g.cyl(0.29, 0.03, r + Vector3(-0.19, 0.36, 0), Color(0.75, 0.3, 0.2), -1.0, 12, gr, Basis(Vector3.BACK, PI * 0.5))
-	g.cyl(0.29, 0.03, r + Vector3(0.19, 0.36, 0), Color(0.75, 0.3, 0.2), -1.0, 12, gr, Basis(Vector3.BACK, PI * 0.5))
-	B(Vector3(0.05, 0.05, 0.3), r + Vector3(0.3, 0.36, 0), C_IRON, false, gr)                                       # the handle
-	# the hose runs off the reel along her back wall to the tap in the side passage (the book's 20: pulled off,
-	# it unrolls along the passage), its brass nozzle hung on the tap's pipe there
-	var hz := -9.25
-	stroke([Vector2(r.x + 0.1, r.z - 0.25), Vector2(r.x + 0.5, hz), Vector2(-2.0, hz - 0.05), Vector2(1.9, hz), Vector2(2.6, hz + 0.4), Vector2(3.0, -8.4)], 0.03, 0.05, Color(0.25, 0.55, 0.3), "corner_fine")
-	B(Vector3(0.06, 0.9, 0.06), Vector3(3.0, 0.45, -8.4), C_IRON, false, gr)                         # the standpipe
-	B(Vector3(0.1, 0.06, 0.06), Vector3(3.0, 0.82, -8.33), Color(0.85, 0.65, 0.2), false, gr)       # the tap
-	g.cyl(0.18, 0.08, Vector3(3.0, 0.5, -8.3), Color(0.25, 0.55, 0.3), -1.0, 10, gr, Basis(Vector3.RIGHT, PI * 0.5))   # a coil hung on it
-	B(Vector3(0.05, 0.05, 0.12), Vector3(3.12, 0.38, -8.22), Color(0.85, 0.65, 0.2), false, gr)     # the nozzle
+	var r := HOSE_REEL
+	var face := -1.0                                                                                     # the wall faces west
+	B(Vector3(0.05, 0.5, 0.36), r + Vector3(face * 0.025, 0.0, 0.0), C_IRON, false, gr)                  # the wall plate
+	for e in [-0.17, 0.17]:
+		B(Vector3(0.18, 0.04, 0.04), r + Vector3(face * 0.1, 0.0, e), C_IRON, false, gr)                 # the brackets
+		g.cyl(0.25, 0.025, r + Vector3(face * 0.2, 0.0, e), Color(0.98, 0.8, 0.12), -1.0, 12, gr, Basis(Vector3.RIGHT, PI * 0.5))   # yellow side plates
+	g.cyl(0.19, 0.32, r + Vector3(face * 0.2, 0.0, 0.0), Color(0.3, 0.72, 0.3), -1.0, 12, gr, Basis(Vector3.RIGHT, PI * 0.5))   # the wound hose, bright
+	for k in 4:
+		g.cyl(0.195, 0.012, r + Vector3(face * 0.2, 0.0, -0.12 + k * 0.08), Color(0.22, 0.58, 0.24), -1.0, 12, gr, Basis(Vector3.RIGHT, PI * 0.5))   # its coils
+	B(Vector3(0.04, 0.2, 0.04), r + Vector3(face * 0.2, -0.12, -0.21), Color(0.85, 0.2, 0.15), false, gr)   # the crank
+	B(Vector3(0.12, 0.04, 0.04), r + Vector3(face * 0.25, -0.22, -0.21), Color(0.85, 0.2, 0.15), false, gr)
+	var tp := HOSE_TAP
+	B(Vector3(0.05, 0.06, 0.06), tp + Vector3(face * 0.03, 0.0, 0.0), Color(0.85, 0.65, 0.2), false, gr)   # the tap
+	B(Vector3(0.1, 0.03, 0.03), tp + Vector3(face * 0.07, -0.02, 0.0), Color(0.85, 0.65, 0.2), false, gr)
+	B(Vector3(0.03, 0.03, 0.1), tp + Vector3(face * 0.06, 0.05, 0.0), Color(0.75, 0.2, 0.15), false, gr)    # its handle
+	for k in 3:                                                                                          # drips falling
+		g.sphere(0.012, tp + Vector3(face * 0.11, -0.07 - k * 0.11, 0.0), Color(0.72, 0.86, 0.98), Vector3(0.8, 1.6, 0.8), 4, 3, gr)
+	blob(tp.x + face * 0.15, tp.z, 0.22, 0.012, Color(0.4, 0.5, 0.58), gr, 931, 9)                     # the drip's puddle
+	blob(tp.x + face * 0.2, tp.z + 0.1, 0.42, 0.008, C_SOIL.darkened(0.25), gr, 932, 9)                  # wet ground round it
+	# the hose: off the reel's bottom, down to the ground, a loose loop on the grass, up to the tap's nozzle
+	var hy := 0.03
+	stroke([Vector2(r.x + face * 0.2, r.z + 0.05), Vector2(r.x + face * 0.45, r.z + 0.35), Vector2(r.x + face * 0.8, r.z), Vector2(r.x + face * 0.7, r.z - 0.5),
+		Vector2(tp.x + face * 0.55, tp.z + 0.2), Vector2(tp.x + face * 0.15, tp.z + 0.05)], hy, 0.05, Color(0.3, 0.72, 0.3), "corner_fine")
+	B(Vector3(0.04, r.y - 0.2, 0.04), Vector3(r.x + face * 0.22, (r.y - 0.2) * 0.5, r.z + 0.03), Color(0.3, 0.72, 0.3), false, gr)   # hanging down
+	B(Vector3(0.04, tp.y, 0.04), Vector3(tp.x + face * 0.14, tp.y * 0.5, tp.z + 0.02), Color(0.3, 0.72, 0.3), false, gr)
+	# her watering can, tipped on its side in a dark wet patch: a blue body, a long spout, a rose, a handle
+	var wc := WATER_CAN
+	var wb := Basis(Vector3.UP, 0.6) * Basis(Vector3.BACK, PI * 0.5)
+	blob(wc.x + 0.25, wc.z - 0.15, 0.4, 0.007, C_SOIL.darkened(0.3), gr, 933, 9)
+	g.cyl(0.12, 0.28, wc + Vector3(0, 0.12, 0), Color(0.25, 0.5, 0.82), -1.0, 10, gr, wb)
+	g.cyl(0.11, 0.01, wc + Vector3(0, 0.12, 0) + wb * Vector3(0, 0.145, 0), Color(0.2, 0.42, 0.7), -1.0, 10, gr, wb)
+	g.cyl(0.02, 0.42, wc + Vector3(0, 0.1, 0) + Basis(Vector3.UP, 0.6) * Vector3(0.2, 0.0, 0.18), Color(0.25, 0.5, 0.82), 0.015, 6, gr, Basis(Vector3.UP, 0.6) * Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.BACK, -0.5))
+	g.cyl(0.04, 0.03, wc + Vector3(0, 0.06, 0) + Basis(Vector3.UP, 0.6) * Vector3(0.36, 0.0, 0.33), Color(0.2, 0.42, 0.7), -1.0, 8, gr, Basis(Vector3.UP, 0.6) * Basis(Vector3.RIGHT, PI * 0.5))
+	B(Vector3(0.03, 0.03, 0.22), wc + Vector3(0, 0.25, 0) + Basis(Vector3.UP, 0.6) * Vector3(-0.02, 0, -0.02), Color(0.2, 0.42, 0.7), false, gr, Basis(Vector3.UP, 0.6))
 
 func near_extra() -> Array:
 	var out := NEAR_EXTRA.duplicate()
+	for k in HomeRoad.THINGS:            # ("Home eye" item 3) the road's things: a manhole, a mitten, a puddle...
+		var q: Vector2 = HomeRoad.THINGS[k]
+		out.append([Vector3(q.x, ROAD_Y, q.y), "the road: " + k])
 	for d in doors:
 		out.append([Vector3(float(d[0]), 0.1, float(d[1]) + float(d[2]) * 0.45), "a step to sit on (" + str(d[4]) + ")"])
 	return out
@@ -1924,6 +2079,8 @@ func on_day_part(p: String, fade_seconds := 0.0) -> void:
 		life.on_day_part(p, fade_seconds)
 	if lights:
 		lights.on_day_part(p, fade_seconds)
+	if road:
+		road.on_day_part(p, fade_seconds)
 
 ## HomePlaces (routes, stands, windows, surfaces, perches) in world points, for whoever places people and animals.
 func places_world() -> Dictionary:
@@ -2013,7 +2170,7 @@ func kit(xf: Transform3D) -> Array:
 	add.call("conkers", H_SMALL, TREE, 0.0, ["conkers"], "green")
 	var gp := [xf * (TREE + Vector3(0, 6.6, -1.2)), xf * (TREE + Vector3(-1.8, 6.0, 0.4)), xf * (BENCH + Vector3(0, 1.0, 0.22)), xf * Vector3(-22.6, 2.05, 6.0)]
 	add.call("gpigeons", TownMischief.R_PIGEONS, Vector3(-19.0, 0.03, 3.0), 0.0, [gp, "pigeon"], "green")
-	bin.call("bin_green", Vector3(-18.2, 0.0, -2.4), 0.0, true, "green")
+	bin.call("bin_green", Vector3(-16.7, 0.0, -2.2), 0.0, true, "green")      # ("Home eye" item 2: east of the path, was at the bench's east end: the walkers to the tree pass the bench there now, clear of the leaf heap's lens)
 	# (5 Dec) a heap of fallen leaves under the tree to burst through, long grass along the churchyard wall
 	add.call("leaves", H_SMALL, Vector3(-21.0, 0.0, -6.8), 0.0, ["leaves"], "green")
 	var gc := Vector3(WEST + 1.25, 0.0, (LANE.x + BACK_S) * 0.5)

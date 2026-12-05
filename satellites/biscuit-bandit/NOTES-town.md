@@ -1,5 +1,89 @@
 # NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts; then: the funnel; then: `home`)
 
+**RESUME (brief "Home eye", 5 Dec from 15:53 UTC; stop 18:20; keep true):**
+- DONE 15:58: merged the cast's 01b86f9b5 (9abdf22f7; the dog had not moved): home 13/13, street 15/15, town 28/28.
+- DONE db55e04eb (1) the kitchen: cream/terracotta check, cupboards with plinth/drawers/panels/brass, her lead on a
+  peg and her bowls on a paw mat where the second-one lens sees them (they were behind the open door leaf), muddy
+  prints, tea towel on the oven door, a child's drawing of her on the fridge, the clock lower. View basket_turn.
+- DONE 8a6557d8e (2) nobody in her lens: rule home_lens (35 views = the budget's 34 + basket_turn; small0 skipped:
+  she stands in the walkers' line there); HomePlaces.LENS_CLEAR 2.5, RESIDENT_STOPS (CAST's places moved, worn by
+  HomeRounds h_rounds.gd in HOME's page only); bench bin to (-16.7, -2.2); worst body 7.8 % (was 44 % at her gate).
+- DONE a3378258f (3) HomeRoad, 4dd8193f8 (4) chalk, 714e66164 (5) the spots, f11c2cbcb (6) ground + indoors,
+  e8ad317a7 the kitchen's tones after the 17:06 look. Each state's home suite green before its commit (split/S3..S6:
+  14/14, 15/15, 16/16, 16/16); the final tree street 15/15, town 28/28. Ratchet 86 -> 81 -> 80.
+- DONE 3df6b32cd: the one road mesh not drawn while the lens is in her kitchen (second one 97 / 54,613 -> 93 / 51,534).
+  Page budget on build b9f85573 (== 3df6b32cd's game/): evening, the worst 16 views, PASS, worst hopscotch 129 / 56,916
+  (table below). NOT RUN: night; the other 18 views (the lock had 8-9 waiters on 2 cores, load 12-17).
+- DONE 18:12 sheet `sheets/home-eye.png` (9 tiles, 575 KB, OPENED): OLD/NEW second one + 1:1, OLD/NEW her gate at
+  evening + 1:1 of the road, OLD turned round, NEW before the tones. Wrong in it: cupboards still slate in the shade,
+  the check loud, the prints specks, the road's patches faint at evening and a damp patch reads as a hole, a flat tan
+  disc at her gate's bottom right (not traced). NOT SHOT: the chalk, the three spots, the night road, a worst angle.
+  Report 135 written (final).
+- NEXT (next shift): night budget + the 18 other views; shoot hopscotch, conkers, hose, junk, out at night, basket_turn
+  (shoot one view a run: the page takes 80-117 s to come up on this box); warm the cupboards (cream?) and quiet the
+  check; trace edge_sw 25k -> 53k and kitchen 33k -> 40.5k; the tan disc; merge the cast's far builds (7154098de).
+- Asked (see the end of this block): CAST, STORY, WORLD, SOUND.
+- Asked of CAST: (a) read HomePlaces.RESIDENT_STOPS in CastRounds.spot/place_of (by place name, and "role/part"
+  keys first) so the STORY evening has the moved stops too (today only HOME's page wears them, via HomeRounds);
+  (b) the squirrel's far build (it sits at the conkers at evening now, 4 m from that view's lens).
+- Asked of STORY: on story_home, `func is_indoors(p): return home.is_indoors(p)` (SOUND's air asks the host).
+- Asked of WORLD: the lamps' pools ON the road (HomeLamp reach 6-7 m from the kerb; your brief-132 code reads it)
+  and the lit windows' spill reaching the road where a front faces it (your spill reach is 1.3-3.2 m; the fronts
+  are 6-8 m back): a meta `spill_reach` on HomeLights' window rows, if you want it, is mine to add.
+- SOUND: `dog.room.ground_kind(p)` already answers in HOME's page (TownWorld) and in STORY's evening (HomeCorner);
+  for indoors call `host.is_indoors(p)` and, when the host has none, `dog.room.is_indoors(p)`.
+
+
+### HOME EYE (brief 135, 5 Dec 15:53 on): what was built, the rules, the asks
+- (1) db55e04eb THE KITCHEN a dog lives in (HomeCorner._kitchen_inside): the check floor (cream and terracotta), the
+  cupboards (plinth, drawers, sunk panels, brass bars and knobs; olive after the 17:06 look: sage read slate-blue),
+  her lead on a peg between the door and the window and her bowls on a paw mat left of her basket (both stood
+  WEST of the door, behind its open leaf: never in a frame), four muddy prints in from the mat, a tea towel on the
+  oven door, a child's drawing of her on the fridge under a red magnet, the clock at 1.78 m. No name anywhere.
+  View `basket_turn` (second one turned round): the lens is squeezed against the south wall there and looks down.
+- (2) 8a6557d8e NOBODY IN HER LENS: HomePlaces.LENS_CLEAR 2.5 m from every lens point (frames 1, 30, 60) of the
+  35 views (the budget's 34 + basket_turn; small0 skipped: she stands in the walkers' own line there).
+  RESIDENT_STOPS moves CAST's places (by place name, or "role/part"); HomeRounds (h_rounds.gd) wears it in HOME's
+  page. Rule home_lens also projects every resident's drawn box at evening and night: none over a tenth of the frame.
+- (3) a3378258f HomeRoad (h_road.gd): ONE MeshInstance3D, one surface, StreetGeo.shared_mat, no shadow; THINGS lists
+  what is on it (near things for the ratchet); `lit` swaps the two puddles' reflection colours at evening/night
+  (on_day_part; no light). Rule home_road: one mesh, <= 2,000 tris, lit only at evening and night.
+- (4) 4dd8193f8 CHALK: HOP_X0 -8.6 (was -14.0), numbers via chalk_digit (SEG), stars and the cat (CHALK_CAT), every
+  closed shape recorded in HomeWorld.chalk_loops; the chalk box is 3D boxes in HomeRoad. Rule home_chalk (1 m).
+- (5) 714e66164 THE SPOTS at the default camera (the views lost their tipped-down pitch): JUNK (49.9, -6.45), CONKER_STUMP,
+  CONKER_TREE, HOSE_REEL on the cottage's west wall, HOSE_TAP, WATER_CAN; the squirrel's evening seat on the stump
+  ("squirrel/evening" in RESIDENT_STOPS). Rule home_spots_seen: each thing in the frame and outside her body's box.
+- (6) f11c2cbcb GROUND AND INDOORS: ground_kind(p) and is_indoors(p) on town_main (Home's root), TownWorld (dog.room in HOME's
+  page), HomeWorld (world points) and HomeCorner (dog.room in STORY's evening). The road answers "pavement" (the
+  seven words have no "tarmac"). Rule home_ground checks all four from the root, the room and the corner.
+
+#### HOME EYE: the page budget (brief 135), everyone in (residents on their rounds + eight passers-by), 422x195
+BEFORE: last shift's AFTER (b58a517f3, build 6dd35981). AFTER: 3df6b32cd (build b9f85573), evening, the budget's
+worst 16 views + basket_turn in one load (the box at load 12-17 on 2 cores; the lock had 8 waiters: the other 18
+views and the night load did not get a run before 18:20; they read under 50,000 last shift). Rule: PASS, 16 views.
+| View | BEFORE evening | AFTER evening |
+|---|---|---|
+| hopscotch | 127 / 55,817 | 129 / 56,916 |
+| door | 96 / 51,494 | 95 / 53,966 |
+| out | 85 / 49,018 | 110 / 53,572 |
+| edge_sw | 30 / 25,217 | 114 / 53,562 |
+| basket | 96 / 51,288 | 93 / 51,534 |
+| yard | 88 / 46,026 | 103 / 50,398 |
+| green_street | 125 / 54,724 | 123 / 49,241 |
+| bench_back | 115 / 49,044 | 110 / 49,119 |
+| arch_street | 116 / 46,955 | 114 / 48,726 |
+| her_gate | 87 / 47,785 | 85 / 48,023 |
+| junk | 59 / 26,404 | 99 / 45,643 |
+| kitchen | 34 / 32,999 | 58 / 40,548 |
+| hose | 66 / 33,133 | 69 / 35,267 |
+| small_step | 48 / 33,404 | 49 / 35,110 |
+| basket_turn | new view | 51 / 32,994 |
+| conkers | 28 / 24,224 | 39 / 30,798 |
+Worst line: BEFORE hopscotch 127 / 55,817, AFTER hopscotch 129 / 56,916 (the road mesh is one draw and is drawn
+whole; the chalk and the stars are ahead of her now). edge_sw rose 25,217 -> 53,562: not looked into yet (the catch
+game now plays at x 13-14, in that view's line down the street, and the squirrel sits at the stump near it).
+Second one: 93 / 51,534 (the road mesh not drawn from the kitchen); before the cull the page read 97 / 54,613.
+
 **RESUME (brief "Home fits" again, second shift, 5 Dec from 13:27 UTC after the 13:03 box restart; stop 15:55; keep true):**
 - DONE 13:30: merged the dog's 8f950b3da (25605fd50) and the cast's 7f876d456 (970708c80): home 13/13, town 28/28,
   street 15/15. Engine was already back in /tmp/godot. Report 130 was EMPTY (0 bytes at 13:27): write it again.

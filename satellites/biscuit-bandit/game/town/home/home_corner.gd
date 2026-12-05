@@ -23,6 +23,18 @@ func _ground() -> void:
 		g.box(Vector3(w, 0.03, rng.randf_range(0.36, 0.48)), Vector3(-1.15 + rng.randf_range(-0.06, 0.06), 0.012, z), C_FLAG.lerp(C_STONE, rng.randf()), false, Basis(Vector3.UP, rng.randf_range(-0.12, 0.12)), "ground")
 		z -= 0.55
 
+## ("Home eye" item 6) the ground and indoors when this corner is `dog.room` (the STORY lane's evening in HOME):
+## HomeWorld answers in its own metres (her kitchen's tiles, the lawns, the road, the gravel path).
+func ground_kind(p: Vector3) -> String:
+	var hw := get_parent()
+	if hw is HomeWorld:
+		return (hw as HomeWorld).ground_kind(p)
+	return "pavement"
+
+func is_indoors(p: Vector3) -> bool:
+	var hw := get_parent()
+	return hw is HomeWorld and (hw as HomeWorld).is_indoors(p)
+
 ## In HOME the corner's flowers and leaves (its "deco" meshes, no shadow already) are not drawn from
 ## further than DECO_FAR: from the far end of the street they are specks (the budget, the book's 2.3).
 ## Only this instance's drawing is set; the corner's file and its own scene are as they are.
@@ -104,9 +116,9 @@ const BASKET_AT := Vector3(9.3, 0.0, -7.8)    # her basket: just inside the door
 const BASKET_FACE := Vector3(9.47, 0.0, -6.82)
 const C_HOUSE := Color(0.72, 0.5, 0.42)
 const C_KPAINT := Color(0.88, 0.8, 0.58)       # a butter-yellow kitchen
-const C_KTILE := Color(0.78, 0.7, 0.56)        # ("Home eye") a warm cream and terracotta check (the quarry reds read as
-const C_KTILE2 := Color(0.66, 0.38, 0.26)      # brick at evening: one flat red floor); muted, so the door stays the bright thing
-const C_UNIT := Color(0.55, 0.6, 0.46)         # painted cupboards, an old sage (the cool duck-egg read as blue slabs at evening)
+const C_KTILE := Color(0.72, 0.64, 0.5)         # ("Home eye") a warm cream and terracotta check (the quarry reds read as
+const C_KTILE2 := Color(0.6, 0.36, 0.25)       # brick at evening: one flat red floor); muted, so the door stays the bright thing
+const C_UNIT := Color(0.6, 0.57, 0.38)         # painted cupboards, a warm olive (sage and duck-egg both read as blue slabs at evening)
 const C_MUD := Color(0.33, 0.24, 0.16)
 const C_SCRUB := Color(0.82, 0.72, 0.56)       # the scrubbed table
 const C_DRESSER := Color(0.33, 0.48, 0.52)     # a painted dresser
