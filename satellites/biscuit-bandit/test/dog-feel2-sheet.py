@@ -23,9 +23,9 @@ row('JUMP: OLD crouch, OLD top (three-quarter) | NEW crouch, NEW top (the lens k
 row('the jump, NEW, quick look (her shape, no game light): crouch, rising, the top, coming down', [('crouch', os.path.join(quick, 'crouch.png')), ('rising', os.path.join(quick, 'rise.png')), ('top', os.path.join(quick, 'apex.png')), ('falling', os.path.join(quick, 'fall.png'))], 300, 300)
 row('THE STEAL, OLD: before, held, snap, gulp, gulp', [('OLD before', O('steal-0')), ('OLD held', O('steal-1hold')), ('OLD snap', O('steal-2snap')), ('OLD gulp', O('steal-3gulp'))])
 row('THE STEAL, NEW: before (a chop), the held LUNGE, the snap (lens pushed in), the gulp', [('NEW before', N('steal-0')), ('NEW held lunge', N('steal-1hold')), ('NEW snap', N('steal-2snap')), ('NEW gulp', N('steal-3gulp'))])
-row('the steal NEW (cont.) | THE CAUGHT LOOK: OLD cower, NEW (quick look) cower', [('NEW gulp end', N('steal-4gulp')), ('NEW tail spin', N('steal-5spin')), ('OLD cower', O('caught-cower')), ('NEW cower (quick look)', os.path.join(quick, 'caught.png'))])
+row('the steal NEW (cont.) | THE CAUGHT LOOK: OLD cower, NEW cower (game), NEW from behind', [('NEW gulp end', N('steal-4gulp')), ('OLD cower', O('caught-cower')), ('NEW cower', N('caught-cower')), ('NEW cower from behind', N('caught-behind'))])
 row('DUST from behind after a skid, NEW, on four grounds (a test patch laid under her): dark street, pale tile, lawn, gravel', [('street (dark)', N('dust-street')), ('tile (pale)', N('dust-tile')), ('lawn', N('dust-lawn')), ('gravel', N('dust-gravel'))])
-row('OLD skid on the pale tile (dust did not show) | the lean OLD | the kitchen corner OLD (item 4 NOT done: unchanged)', [('OLD skid 11', O('skid-11')), ('OLD lean', O('lean')), ('OLD kitchen corner', O('cam-kitchen-corner')), ('NEW yawn | stretch (quick look)', os.path.join(quick, 'yawnstretch.png'))])
+row('OLD skid on the pale tile (dust did not show) | the kitchen corner OLD and NEW (item 4 NOT done) | yawn and stretch', [('OLD skid 11', O('skid-11')), ('OLD kitchen corner', O('cam-kitchen-corner')), ('NEW kitchen corner (item 4 off)', N('cam-kitchen-corner')), ('NEW yawn | stretch (quick look)', os.path.join(quick, 'yawnstretch.png'))])
 W = 4 * CW + 5 * 6
 H = 34
 for t, cs in rows:
