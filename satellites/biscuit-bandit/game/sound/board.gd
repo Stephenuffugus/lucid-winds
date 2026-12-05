@@ -3,9 +3,14 @@ extends Control
 ## in groups, so the owner can hear them all on his phone in a minute. Plus "The
 ## dog trots across four grounds" (pavement, grass, wood floor, gravel, with her
 ## tag). Uses the same engine as the game (res://sound/sound.gd), flat.
+## Since 5 Dec (brief 109): every button says whether it plays a real FILE or the
+## sound MADE in code, the top line counts "Real files: N of M", and the group
+## "Music" plays the songs of levels.gd's table and switches the music on and off.
 
 const SoundEngine := preload("res://sound/sound.gd")
-const GROUPS := [["dog", "The dog"], ["cat", "The cat"], ["people", "People"], ["things", "Things"], ["air", "The air"], ["cues", "Game"]]
+const MusicScript := preload("res://sound/music.gd")
+const GROUPS := [["dog", "The dog"], ["cat", "The cat"], ["people", "People"], ["things", "Things"], ["air", "The air"], ["cues", "Game"], ["music", "Music"]]
+const SAGE := Color(0.62, 0.82, 0.5)
 const CREAM := Color(0.96, 0.91, 0.82)
 const GOLD := Color(0.93, 0.74, 0.32)
 const BROWN := Color(0.2, 0.14, 0.1, 0.92)
@@ -38,7 +43,7 @@ func _ready() -> void:
 	add_child(col)
 	# the top line sits beside the page's "In development" strip, never under it
 	title = Label.new()
-	title.text = "Tap a sound to hear it. Every sound is made in code."
+	title.text = _title()
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	title.custom_minimum_size = Vector2(0, 34)
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -68,10 +73,33 @@ func _ready() -> void:
 	stop.pressed.connect(func(): eng.stop_all(); trot_q.clear(); swells.clear())
 	bar.add_child(stop)
 	_show("dog")
+	MusicScript.ensure(get_tree())
 	if true:
 		var br = get_node_or_null("/root/Bridge")
 		if br and br.has_method("handle"):
 			br.handle("board", _bridge)
+
+## Every sound the board has: the made ones, and names that only a file gives.
+func _names() -> Array:
+	if not SoundEngine.files_found:
+		SoundEngine.find_files()
+	var a: Array = SoundEngine.R.keys()
+	for k in SoundEngine.files:
+		if not a.has(k):
+			a.append(k)
+	return a
+
+func real_count() -> Array:
+	var n := 0
+	var all := _names()
+	for nm in all:
+		if SoundEngine.source(nm) == "file":
+			n += 1
+	return [n, all.size()]
+
+func _title() -> String:
+	var rc := real_count()
+	return "Real files: %d of %d   (FILE = a real file, made = made in code)" % [rc[0], rc[1]]
 
 func _button(txt: String, tab := false) -> Button:
 	var b := Button.new()
@@ -110,14 +138,57 @@ func _show(g: String) -> void:
 		tb.add_theme_color_override("font_color", GOLD)
 		tb.pressed.connect(trot_four)
 		grid.add_child(tb)
-	for nm in SoundEngine.R:
-		var meta: Array = SoundEngine.R[nm]
-		if meta[6] != g:
+	if g == "music":
+		_show_music()
+		return
+	for nm in _names():
+		var meta: Array = SoundEngine.R.get(nm, SoundEngine.FILE_META)
+		var mg: String = meta[6] if SoundEngine.R.has(nm) else "things"
+		if mg != g:
 			continue
-		var plain: String = meta[7]
-		var b := _button(plain.substr(0, 1).to_upper() + plain.substr(1))
+		var plain: String = meta[7] if SoundEngine.R.has(nm) else nm.replace("_", " ")
+		var real := SoundEngine.source(nm) == "file"
+		var b := _button(plain.substr(0, 1).to_upper() + plain.substr(1) + ("\nFILE" if real else "\nmade"))
+		if real:
+			for st in ["normal", "hover", "focus"]:
+				var sb := (b.get_theme_stylebox(st) as StyleBoxFlat).duplicate()
+				sb.border_color = SAGE
+				sb.set_border_width_all(3)
+				b.add_theme_stylebox_override(st, sb)
+		b.set_meta("real", real)
 		b.pressed.connect(_play.bind(nm))
 		grid.add_child(b)
+	title.text = _title()
+
+## The music group: on and off, every song of the table, stop.
+func _show_music() -> void:
+	grid.columns = 3
+	var m = MusicScript.it
+	var on: bool = m == null or not is_instance_valid(m) or m.on()
+	var t := _button("Music is ON (tap: off)" if on else "Music is OFF (tap: on)")
+	t.add_theme_color_override("font_color", GOLD)
+	t.pressed.connect(func():
+		MusicScript.set_on(not MusicScript.it.on() if MusicScript.it else false)
+		_show("music"))
+	grid.add_child(t)
+	var tbl: Dictionary = m.table if m != null and is_instance_valid(m) else MusicScript.Levels.MUSIC
+	var n := 0
+	for place in tbl:
+		if str(place).begins_with("__"):
+			continue
+		for f in tbl[place].get("files", []):
+			var b := _button("%s: %s" % [place, f])
+			b.pressed.connect(func(): if MusicScript.it: MusicScript.it.audition(f))
+			grid.add_child(b)
+			n += 1
+	if n == 0:
+		var e := _button("No music yet: songs go in game/sound/music/, named in levels.gd")
+		e.disabled = true
+		grid.add_child(e)
+	var st := _button("Stop the music")
+	st.pressed.connect(func(): if MusicScript.it: MusicScript.it._fade_out_all(1.0))
+	grid.add_child(st)
+	title.text = _title()
 
 ## A loop (the breeze, the bees, her clock, the far train) is played as the game
 ## plays it: swelling in, a few seconds, fading out, then stopped.
@@ -126,11 +197,11 @@ var swells: Array = []
 
 func _play(nm: String) -> void:
 	last_name = nm
-	var meta: Array = SoundEngine.R[nm]
+	var meta: Array = SoundEngine.R.get(nm, SoundEngine.FILE_META)
 	if meta[4]:
 		var p = eng.play(nm, -60.0)
 		if p:
-			swells.append({"p": p, "t": 0.0, "dur": LOOP_S.get(nm, 3.0), "db": float(meta[2]), "fade": 0.3 if nm == "clock" else LOOP_S.get(nm, 3.0) * 0.4})
+			swells.append({"p": p, "t": 0.0, "dur": LOOP_S.get(nm, 3.0), "db": float(p.get_meta("gain_db", meta[2])), "fade": 0.3 if nm == "clock" else LOOP_S.get(nm, 3.0) * 0.4})
 		return
 	eng.play(nm)
 
@@ -203,4 +274,12 @@ func _bridge(a) -> Variant:
 	var by := {}
 	for k in SoundEngine.bake_us:
 		by[k] = SoundEngine.bake_us[k] / 1000.0
-	return {"group": group, "buttons": grid.get_child_count(), "baked": SoundEngine.cache.size(), "queue": eng.queue.size(), "armed": SoundEngine.armed, "muted": SoundEngine.muted, "stats": eng.stats, "bake_ms": by}
+	var rc := real_count()
+	var marks := {}
+	for c in grid.get_children():
+		if c.has_meta("real"):
+			marks[(c as Button).text.replace("\n", " ")] = c.get_meta("real")
+	if d.has("music"):
+		return MusicScript.it.cmd(d["music"]) if MusicScript.it else {}
+	return {"real": rc[0], "of": rc[1], "title": title.text, "marks": marks, "voices": eng.voices(), "file_stats": SoundEngine.file_stats, "last_file": eng.last_f,
+		"group": group, "buttons": grid.get_child_count(), "baked": SoundEngine.cache.size(), "queue": eng.queue.size(), "armed": SoundEngine.armed, "muted": SoundEngine.muted, "stats": eng.stats, "bake_ms": by}
