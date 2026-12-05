@@ -27,7 +27,7 @@ extends StreetReactor
 ##   bath    (#16) drinking from her bird bath: two sparrows complain; nose in too deep,
 ##           a sneeze; a sparrow sits on her head. Stays: wet paw prints, a splash.
 ##   slipper (#15) her slippers on the lawn under her window, carried: to her mat ("aren't you clever"),
-##           anywhere else ("Come back here with that!"). Stays: where they are dropped.
+##           anywhere else ("Come back here!"). Stays: where they are dropped.
 ##   hose    (#20) the hose on its reel in the passage, tugged: it unrolls in a long green
 ##           line; it drips on her nose; the reel rattles. Stays: unrolled.
 ##   wool    (#18) her ball of wool, carried: a red trail unwinds behind her. Stays: the trail.
@@ -36,7 +36,7 @@ const VEG := Vector3(4.28, 0.0, -6.0)          # her vegetable box, against the 
 const VEG_SIZE := Vector3(0.4, 0.3, 1.2)
 const CAN := Vector3(-3.15, 0.0, -3.5)         # her watering can, by her pots at the step
 const BELL := Vector3(-1.86, 0.66, 2.62)       # the bell on the gate's west post, at a dog's nose
-const BATH := Vector3(-4.6, 0.0, -1.1)         # the bird bath on her lawn (its bowl at 0.68)
+const BATH := Vector3(-6.3, 0.0, -0.7)         # the bird bath on her lawn by the west hedge (its bowl at 0.64; moved 5 Dec: it filled the bench views)
 const REEL := Vector3(3.55, 0.0, -7.6)         # the hose reel in the passage
 const MAT := Vector3(-1.15, 0.14, -3.68)       # her mat on the step
 const SLIPPERS := Vector3(0.3, 0.03, -2.3)     # her slippers, kicked off on the lawn under her window
@@ -48,39 +48,39 @@ const REACH := 0.95
 ## only for the naughty ones); cat: what the cat on its wall says if she is not.
 const ANSWERS := {
 	"dig": [
-		{"id": "boot", "lady": "So THAT'S where my boot went!", "mood": "laugh", "heat": 0.0, "cat": "Mew!"},
+		{"id": "boot", "lady": "So THAT'S my boot!", "mood": "laugh", "heat": 0.0, "cat": "Mew!"},
 		{"id": "carrot", "lady": "My carrots!", "mood": "hey", "heat": 6.0, "cat": "Mrrp?"},
-		{"id": "worm", "lady": "Ha ha! Not so brave now", "mood": "laugh", "heat": 0.0, "cat": "Ek ek ek"}],
+		{"id": "worm", "lady": "Not so brave now!", "mood": "laugh", "heat": 0.0, "cat": "Ek ek ek"}],
 	"drink": [
 		{"id": "tip", "lady": "That's for my roses!", "mood": "laugh", "heat": 2.0, "cat": "Mrrow"},
 		{"id": "roll", "lady": "Oh, my can!", "mood": "oh", "heat": 2.0, "cat": "Mew?"},
-		{"id": "spray", "lady": "Ha ha! Serves you right", "mood": "laugh", "heat": 0.0, "cat": "Prrt!"}],
+		{"id": "spray", "lady": "Ha! Serves you right", "mood": "laugh", "heat": 0.0, "cat": "Prrt!"}],
 	"bell": [
 		{"id": "ding", "lady": "Hello? Who's there?", "mood": "oh", "heat": 1.0, "cat": "Mrrp?"},
-		{"id": "dingding", "lady": "I can see you, you know!", "mood": "laugh", "heat": 1.0, "cat": "Mew"},
+		{"id": "dingding", "lady": "I can see you!", "mood": "laugh", "heat": 1.0, "cat": "Mew"},
 		{"id": "dingaling", "lady": "Is that you AGAIN?", "mood": "laugh", "heat": 1.0, "cat": "Mrrow!"}],
 	"birds": [
 		{"id": "up", "lady": "Leave my birds be!", "mood": "hey", "heat": 0.0, "cat": "Ek ek ek"},
 		{"id": "feather", "lady": "Ha ha! Bless you", "mood": "laugh", "heat": 0.0, "cat": "Ek ek!"},
-		{"id": "splash", "lady": "Ha ha, they got you!", "mood": "laugh", "heat": 0.0, "cat": "Mrrp"}],
+		{"id": "splash", "lady": "Ha! They got you!", "mood": "laugh", "heat": 0.0, "cat": "Mrrp"}],
 	"line": [
 		{"id": "sheet", "lady": "Is that my sheet?!", "mood": "laugh", "heat": 0.0, "cat": "Mew!"},
-		{"id": "sock", "lady": "Ha ha! It suits you", "mood": "laugh", "heat": 0.0, "cat": "Mrrp?"},
+		{"id": "sock", "lady": "Ha! It suits you", "mood": "laugh", "heat": 0.0, "cat": "Mrrp?"},
 		{"id": "pegs", "lady": "My pegs!", "mood": "oh", "heat": 0.0, "cat": "Prrt!"}],
 	"lost": [
-		{"id": "glove", "lady": "My glove! Thank you, dear", "mood": "", "heat": 0.0, "cat": "Mrrp", "later": "Now how did my glove get there?"},
-		{"id": "hat", "lady": "My hat! Aren't you clever", "mood": "", "heat": 0.0, "cat": "Mrrp", "later": "My hat! Well I never"},
-		{"id": "trowel", "lady": "My trowel! What would I do without you", "mood": "", "heat": 0.0, "cat": "Mrrp", "later": "Who brought my trowel back?"}],
+		{"id": "glove", "lady": "My glove! Thank you!", "mood": "", "heat": 0.0, "cat": "Mrrp", "later": "My glove? How odd!"},
+		{"id": "hat", "lady": "My hat! Clever dog!", "mood": "", "heat": 0.0, "cat": "Mrrp", "later": "Ooh, my hat!"},
+		{"id": "trowel", "lady": "My trowel! Good dog!", "mood": "", "heat": 0.0, "cat": "Mrrp", "later": "My trowel's back!"}],
 	"bath": [
 		{"id": "cheep", "lady": "That's for the birds!", "mood": "laugh", "heat": 0.0, "cat": "Ek ek ek"},
 		{"id": "sneeze", "lady": "Ha ha! Bless you", "mood": "laugh", "heat": 0.0, "cat": "Mew?"},
 		{"id": "perch", "lady": "Look at you two!", "mood": "laugh", "heat": 0.0, "cat": "Ek ek!"}],
 	"slipper": [
-		{"id": "one", "lady": "Come back here with that!", "mood": "laugh", "heat": 3.0, "cat": "Mrrp?", "kind": "Well, aren't you clever"},
-		{"id": "two", "lady": "Not my other one too!", "mood": "laugh", "heat": 3.0, "cat": "Mew!", "kind": "Neat as a pin. Good dog"},
-		{"id": "pair", "lady": "Ha ha! What will you do with them?", "mood": "laugh", "heat": 3.0, "cat": "Prrt", "kind": "Both on my mat. Clever dog"}],
+		{"id": "one", "lady": "Come back here!", "mood": "laugh", "heat": 3.0, "cat": "Mrrp?", "kind": "Well, aren't you clever"},
+		{"id": "two", "lady": "Not the other one!", "mood": "laugh", "heat": 3.0, "cat": "Mew!", "kind": "Neat as a pin!"},
+		{"id": "pair", "lady": "Ha! What now, then?", "mood": "laugh", "heat": 3.0, "cat": "Prrt", "kind": "Both! Clever dog"}],
 	"hose": [
-		{"id": "unroll", "lady": "Who's been at my hose?", "mood": "hey", "heat": 2.0, "cat": "Mrrp?"},
+		{"id": "unroll", "lady": "Who's at my hose?", "mood": "hey", "heat": 2.0, "cat": "Mrrp?"},
 		{"id": "drip", "lady": "Ha ha! Bless you", "mood": "laugh", "heat": 0.0, "cat": "Mew!"},
 		{"id": "rattle", "lady": "What a racket!", "mood": "oh", "heat": 2.0, "cat": "Mrrow!"}],
 	"wool": [
@@ -171,12 +171,18 @@ func build() -> void:
 			g.sphere(0.12, VEG + Vector3(0, VEG_SIZE.y + 0.08, z), Color(0.45, 0.62, 0.38), Vector3(1, 0.85, 1), 7, 3))
 	veg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(veg)
-	# three holes in the bed, shown one per dig (they stay): dark soil with a rim of clods
+	# three holes in the bed, shown one per dig (they stay): a near-black pit with a raised rim
+	# of fresh light soil, and a spray of clods thrown out over the bed's edge onto the paving
+	# behind her (5 Dec: the first holes were 0.1 m specks from the chase camera)
 	for k in 3:
 		var h := StreetGeo.baked(func(g: StreetGeo):
-			g.cyl(0.1, 0.012, Vector3.ZERO, Color(0.16, 0.11, 0.07), -1.0, 9)
-			for a in 5:
-				g.sphere(0.03, Vector3(cos(a * 1.26) * 0.12, 0.01, sin(a * 1.26) * 0.12), Color(0.36, 0.25, 0.16), Vector3(1, 0.6, 1), 4, 2))
+			g.cyl(0.19, 0.014, Vector3.ZERO, Color(0.07, 0.05, 0.035), -1.0, 12)
+			for a in 8:
+				var ra := a * TAU / 8.0
+				g.sphere(0.06, Vector3(cos(ra) * 0.21, 0.015, sin(ra) * 0.21), Color(0.55, 0.38, 0.22), Vector3(1.3, 0.55, 1.0), 5, 2)
+			for a in 7:
+				var fx := -0.3 - (a % 3) * 0.12
+				g.sphere(0.045 - (a % 2) * 0.012, Vector3(fx, -VEG_SIZE.y + 0.02 + 0.03, (a - 3) * 0.09), Color(0.5, 0.34, 0.2), Vector3(1.2, 0.6, 1.0), 5, 2))
 		h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		h.position = VEG + Vector3(-0.04, VEG_SIZE.y + 0.006, [-0.32, 0.05, 0.3][k])
 		h.visible = false
@@ -191,7 +197,7 @@ func build() -> void:
 		g.cyl(0.02, 0.36, Vector3(0.2, 0.2, 0), Color(0.3, 0.55, 0.48), 0.012, 5, "", Basis(Vector3.BACK, 0.9))
 		g.box(Vector3(0.03, 0.12, 0.03), Vector3(0, 0.3, 0), Color(0.3, 0.55, 0.48), false, Basis(Vector3.BACK, 1.57))
 		g.cyl(0.1, 0.01, Vector3(0, 0.235, 0), Color(0.45, 0.62, 0.85), -1.0, 10)))
-	puddle = _disc(0.4, Color(0.45, 0.6, 0.8))
+	puddle = _disc(0.65, Color(0.38, 0.55, 0.85))
 	puddle.position = CAN + Vector3(0.3, 0.006, 0.1)
 	puddle.scale = Vector3(0.01, 1, 0.01)
 	puddle.visible = false
@@ -206,10 +212,10 @@ func build() -> void:
 		g.cyl(0.06, 0.09, Vector3(0, -0.06, 0), Color(0.9, 0.7, 0.25), 0.025, 10)
 		g.sphere(0.018, Vector3(0, -0.11, 0), Color(0.6, 0.45, 0.2), Vector3.ONE, 5, 3)))
 	# wet paw prints and the wool trail: one draw call each, laid where she goes, kept
-	prints = _mm_of(StreetGeo.baked(func(g: StreetGeo):
-		g.cyl(0.04, 0.004, Vector3(0, 0, 0.012), Color(0.24, 0.27, 0.3), -1.0, 7)
-		for t in 3:
-			g.cyl(0.016, 0.004, Vector3((t - 1) * 0.03, 0, -0.04 + absf(t - 1) * 0.008), Color(0.24, 0.27, 0.3), -1.0, 5)), PRINTS_MAX)
+	# (5 Dec: twice the size and darker, wet mud on the grass: the first were specks from the chase camera;
+	# FLAT fans, 26 triangles a print: as little cylinders the 64 prints cost up to 8,400 and a lawn view
+	# with wet prints read 61.0k)
+	prints = _mm_of(_print_mesh(), PRINTS_MAX)
 	trail = _mm_of(StreetGeo.baked(func(g: StreetGeo):
 		g.cyl(0.012, 1.0, Vector3.ZERO, Color(0.9, 0.25, 0.38), -1.0, 4, "", Basis(Vector3.RIGHT, PI * 0.5))), TRAIL_MAX)
 	# the bath's two sparrows on its rim, and the splash it leaves on the grass
@@ -222,7 +228,7 @@ func build() -> void:
 		b.position = Vector3(0.27 if k == 0 else -0.2, 0.0, -0.08 if k == 0 else 0.18)
 		b.rotation.y = 0.6 if k == 0 else 2.4
 		sparrows.add_child(b)
-	splash = _disc(0.34, Color(0.42, 0.56, 0.42))
+	splash = _disc(0.55, Color(0.3, 0.45, 0.5))
 	splash.position = BATH + Vector3(0.35, 0.004, 0.25)
 	splash.visible = false
 	add_child(splash)
@@ -277,6 +283,42 @@ func _disc(r: float, col: Color) -> MeshInstance3D:
 	return mi
 
 ## A MultiMesh that the web renderer will not cull by stale bounds (see story_carry.gd).
+## One wet paw print as flat fans 3 mm over the ground: a pad (8 triangles) and four toes (6 each... 4 + 5 x 4).
+func _print_mesh() -> MeshInstance3D:
+	var V := PackedVector3Array()
+	var N := PackedVector3Array()
+	var C := PackedColorArray()
+	var I := PackedInt32Array()
+	var col := Color(0.33, 0.24, 0.16)       # wet mud (pure dark read as holes in the 5 Dec sheet)
+	var fans := [[Vector3(0, 0.003, 0.022), 0.075, 8]]
+	for t in 4:
+		fans.append([Vector3((t - 1.5) * 0.045, 0.003, -0.07 + absf(t - 1.5) * 0.014), 0.028, 5])
+	for f in fans:
+		var c: Vector3 = f[0]
+		var r: float = f[1]
+		var n: int = f[2]
+		var b := V.size()
+		V.append(c)
+		for k in n:
+			var a := k * TAU / n          # clockwise seen from above: the face Godot draws
+			V.append(c + Vector3(cos(a) * r, 0, sin(a) * r))
+		for k in n + 1:
+			N.append(Vector3.UP)
+			C.append(col)
+		for k in n:
+			I.append_array([b, b + 1 + k, b + 1 + (k + 1) % n])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = V
+	arr[Mesh.ARRAY_NORMAL] = N
+	arr[Mesh.ARRAY_COLOR] = C
+	arr[Mesh.ARRAY_INDEX] = I
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := MeshInstance3D.new()
+	mi.mesh = m
+	return mi
+
 func _mm_of(tmp: MeshInstance3D, count: int) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -415,11 +457,12 @@ func _throw_boot() -> void:
 		boot = Node3D.new()
 		add_child(boot)
 		boot.add_child(_no_shadow(StreetGeo.baked(func(g: StreetGeo):
-			var bc := Color(0.3, 0.2, 0.14)
-			g.box(Vector3(0.11, 0.2, 0.11), Vector3(0, 0.1, 0.04), bc)
-			g.box(Vector3(0.12, 0.08, 0.26), Vector3(0, 0.04, -0.04), bc)
-			g.box(Vector3(0.13, 0.02, 0.28), Vector3(0, 0.01, -0.04), Color(0.15, 0.12, 0.1))
-			g.box(Vector3(0.115, 0.04, 0.02), Vector3(0, 0.19, 0.1), Color(0.5, 0.4, 0.3), false))))
+			# a big old green wellington (5 Dec: the brown boot was a speck on the grey paving)
+			var bc := Color(0.2, 0.48, 0.24)
+			g.box(Vector3(0.16, 0.34, 0.16), Vector3(0, 0.17, 0.06), bc)
+			g.box(Vector3(0.17, 0.11, 0.36), Vector3(0, 0.055, -0.05), bc)
+			g.box(Vector3(0.18, 0.03, 0.38), Vector3(0, 0.015, -0.05), Color(0.12, 0.1, 0.08))
+			g.box(Vector3(0.165, 0.05, 0.02), Vector3(0, 0.32, 0.145), Color(0.85, 0.82, 0.3), false))))
 	var from := VEG + Vector3(-0.1, VEG_SIZE.y + 0.1, 0.0)
 	var to := VEG + Vector3(-1.05, 0.0, 0.35 * (float(n.get("dig", 0)) - 2.0))
 	boot.position = from

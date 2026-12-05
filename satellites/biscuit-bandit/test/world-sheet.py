@@ -7,6 +7,8 @@ out, pairs = sys.argv[1], sys.argv[2:]
 items = list(zip(pairs[0::2], pairs[1::2]))
 C = int(os.environ.get("COLS", "3"))
 W, H = (560, 259) if C == 3 else (422, 195)
+if os.environ.get("CELL_W"):          # a smaller cell to keep a big sheet under 1 MB (844 x 390 kept in shape)
+    W = int(os.environ["CELL_W"]); H = round(W * 390 / 844)
 pad, lab = 8, 22
 rows = (len(items) + C - 1) // C
 sheet = Image.new("RGB", (C * W + (C + 1) * pad, rows * (H + lab) + (rows + 1) * pad), (24, 19, 16))

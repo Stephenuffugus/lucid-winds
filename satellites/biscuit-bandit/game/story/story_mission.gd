@@ -26,10 +26,13 @@ func _init(mission_id: String, p: Node, s: StorySave) -> void:
 func done_count() -> int:
 	return int(save.mission(id)["done"])
 
-## THE ONE LINE "tomorrow" replaces: tonight a mission comes round again after
-## a short real-time wait (def "wait" seconds) since it was last done.
+## "Tomorrow" (step 10, the book's 6.4): a mission done comes round again on the next DAY of the
+## story's clock (StoryClock.today; a nap at night brings a new morning). Never done (done_at 0): due.
 func due() -> bool:
-	return Time.get_unix_time_from_system() - float(save.mission(id)["done_at"]) >= float(def["wait"])
+	var m := save.mission(id)
+	if float(m["done_at"]) == 0.0:
+		return true
+	return StoryClock.today > int(m.get("done_day", StoryClock.today))
 
 func pick_turn() -> Dictionary:
 	var n := done_count()
@@ -106,6 +109,7 @@ func _finish() -> void:
 	var m := save.mission(id)
 	m["done"] = int(m["done"]) + 1
 	m["done_at"] = Time.get_unix_time_from_system()
+	m["done_day"] = StoryClock.today
 	m["active"] = false
 	_note("done (%d)" % int(m["done"]))
 	if def.has("on_done"):

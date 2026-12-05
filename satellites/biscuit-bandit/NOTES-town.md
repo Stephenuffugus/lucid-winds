@@ -1,5 +1,345 @@
 # NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts; then: the funnel; then: `home`)
 
+**RESUME (brief "Home fits" again, second shift, 5 Dec from 13:27 UTC after the 13:03 box restart; stop 15:55; keep true):**
+- DONE 13:30: merged the dog's 8f950b3da (25605fd50) and the cast's 7f876d456 (970708c80): home 13/13, town 28/28,
+  street 15/15. Engine was already back in /tmp/godot. Report 130 was EMPTY (0 bytes at 13:27): write it again.
+- BEFORE this shift (page, evening, everyone in, merged build 2b5dd941): green_street 137 / 60,747 OVER; the page died
+  after 22 of 34 views (box load 5 to 10).
+- DONE 2a4bdb1dc: the old lady's corner's small things (no side over 0.75 m in the world) go to "_fine" pieces drawn
+  to 16 m, no sun shadow (StreetGeo.fine_split, set only while HOME bakes the corner): corner at the green end
+  12,376 -> 7,896. Census honours visibility_range_begin (it had counted the viaduct's far face, ~1,900).
+- DONE b58a517f3: with rounds=1 the page no longer also makes the town's four stand-in folk (the same postman,
+  child, gardener, baker twice; the STORY lane's evening never had them): about 1,600 to 2,300 at the green end.
+- Page after 2a4bdb1dc (build 8d1793f0): hopscotch 130 / 57,585 then 59,285 a run later (the eight passers-by
+  walking in and out of view swing a view by up to 7,600), green_street 56,628 / 50,982.
+- DONE 14:46: the budget on the page, all 34 views at evening and night (build 6dd35981 = b58a517f3): EVERY view under
+  58,000 and 150; worst evening hopscotch 127 / 55,817, night hopscotch 116 / 49,590 (table below). story 41/41 on
+  this head (the corner's change reaches the STORY lane's evening through HomeWorld).
+- DONE 34bf3611b: (2) the sink window's roller blind most of the way down (from her basket the sky in it outshone the
+  open door). DONE 6022cb532: the filled spots' views tip the lens down to see over her back; the hose from the
+  strip's front end (the 14:55 pictures: the reel behind the cottage's corner, the heap and the duck behind her body).
+- DONE cb7923f17: the lit-window panes are one-sided, facing out (from inside her kitchen the street's lit pane over
+  the sink was a glowing panel brighter than the door: the blind alone did not mend it). Seen 15:30: from the basket
+  the door is now the brightest thing; from the street the windows are still lit.
+- DONE 15:33: sheet `sheets/home-fits.png` (9 pictures, 632 KB, OPENED): OLD/NEW second one, the hopscotch and the
+  green end with everyone in, hose, junk heap + duck (from the viaduct path), conkers, out of her gate, the pane
+  before the fix. `/tmp/biscuit-scratch-town/fits-sheet3.sh` recomposes it (shots, shots2, shots3, keep/).
+- Wrong in it: a resident stands against the lens at her gate (a third of the frame); the hopscotch box at the
+  lens is a speckled panel and its arc rings her; the conkers read as a brown mound; the junk's own view still
+  shows the heap behind her (the viaduct path shows it); the side strip is a flat purple wall; the tiles still
+  read brick-red at evening.
+- Rules at the end: home 13/13 (ratchet 86 of 712), the budget rule passes at evening and night (34 views each),
+  town 28/28, street 15/15 (on cb7923f17), story 41/41 (on 34bf3611b). Report 130 written.
+- NEXT (next shift): ask answered by CAST (squirrel, puppy, the passers-by's far build: they swing a view by 7,600;
+  the worst case at the hopscotch with all eight in view is about 57,700); the junk's view; the conkers bigger or
+  in a scuffed ring of earth; the hopscotch box at the lens.
+- Asked of CAST: the squirrel keeps its full build (1,166) at 53 m from the green end and the puppy (dog_kind.gd)
+  1,568 at 17 m: a cheap build or no drawing beyond 10 to 20 m, as the people have; a cheaper far build for the
+  passers-by (about 950 each, eight of them in one view at the hopscotch: 7,600); a resident stood against the lens
+  at her gate (the `out` view, 15:30): people keep a metre from the dog's camera.
+
+**RESUME (brief "Home fits", step 10, 5 Dec from 10:44 UTC; stop 13:15 or at the box; keep true):**
+- Order: (1) the budget with the cast, all 24 views at evening and night, every view under 58,000 / 150; a rule that
+  fails over 60,000; (2) second one: the door the brightest thing, not behind her; the kitchen warm, not red; (3) the
+  three empty spots (yard east end, green SW, her back garden) one thing each, ratchet 124 -> under 90; (4) chalk
+  never under her at a place's start nor a ring; chalk near the lens thins; nothing big within 2 m of the lens on
+  the viaduct path; the sheet on the line reads as cloth at evening. Sheet `sheets/home-fits.png`. Report 1xx.
+- DONE 10:52: merged the dog's head eb3c127da (9368efe40) and the cast's ef5dea5f8 (68c45fe9c): home 13/13,
+  town 28/28, street 15/15. Engine fetched under /tmp/get-godot.lock.
+- BEFORE (page, 422x195 = the same frustum, `BB_SWEEP_VP`, all 31 views in ONE load, merged build ccf01a30):
+  evening + 8 passers-by worst green_street 118 / 61,744, bench_back 124 / 59,735, yard 58,869, door 57,492;
+  night worst green_street 115 / 60,674. Copies: `$SHOTS/before-evening.json`, `before-night.json`.
+  Page split (green_street, bench_back): corner 14,164 / 13,000, HOME's spots 17,595 / 24,058, dog 8,765, base
+  (viaduct, train) 6,104 / 5,402, reactions 3,035 / 3,890.
+- DONE 4cb659676, 9d6fec0b8 (home 13/13; town 28/28 + street 15/15 on 4cb659676): the corner and the far ring
+  cut in pieces (HomeGeo.resplit, same triangles; corner 6 m, low/high at 1.3 m); THE CULLS in HomeWorld._cull
+  (kitchen portals + OCCLUDERS: hedges, north houses, the cottage; a hidden caster keeps its shadow; people
+  never touched); cylinders without middle rings + no undersides at the ground (StreetGeo.cyl_rings /
+  floor_y, HOME only); fine things in 8 m pieces to 16 m; corner flowers to 12 m; `?rounds=1` (the cast's
+  residents in HOME's page); her basket at (9.3, -7.8) facing the sink window (the door clear at her
+  shoulder); quieter kitchen tiles, door, tartan. Tools: home_tris (view=all, census=1, piece_m=), sweep.sh,
+  split.sh in /tmp/biscuit-scratch-town.
+- DONE db6249ba8, 394a0a211, d1d6f7427 (home 13/13, street 15/15; town 28/28 on 4cb659676): (3) the three
+  spots: junk heap + squeaky duck (48.6, -8.5), the squirrel's conkers under a hawthorn (-21.6, 17.6), her hose
+  reel (-6.85, -8.2) running to the passage tap (3.0, -8.4); counted: the cat's wall foot, her gate; ratchet
+  NEAR_CEILING 124 -> 86 (712 views, 89 spots: the junk's seat covers one); (4) street_fine (road chalk, leaves)
+  dithered away within 2.4 m of the lens; the target is a chalk goal at the kerb; the crate stack moved to
+  (46.4, -7.6) (off the viaduct path and the join walk); the sheet: two fold tones, lit through, no shadow on
+  itself; the viaduct's far face pieces hidden from inside HOME (visibility_range_begin); flower heads 6x2.
+  NEW rule `test/town-home-budget.mjs <part>` (page; everyone in; fails over 60,000 or 150).
+- PAGE, evening, EVERYONE (residents + 8 passers-by), build 970b52c8: green_street 141 / 64,387 (OVER), door
+  108 / 58,350, arch_street 58,161, basket 57,728 (it sees the street through the door now), bench 56,631.
+  Night (build e95775ec): green_street 127 / 57,413 worst. Page split green_street (everyone): HOME's spots +
+  residents 24,077, corner 11,365, dog 8,765, viaduct/train 5,904, reactions 2,915.
+- STATE 12:40 (DONE for this brief; report 130 written): the budget RULE on the final build (f3820d8f), everyone
+  in: EVENING FAILS, 35 views, two over 60,000 (green_street 137 / 62,481, hopscotch 125 / 61,514), arch_street
+  58,161 over the 58,000 margin, the rest under (table below); NIGHT PASSES, worst green_street 123 / 53,714.
+  Sheet `sheets/home-fits.png` (10 pictures, OPENED; the hose tile misses the reel). Logs: /tmp/biscuit-scratch-
+  town/budget-final.log, shoot-1..4.log; `fits-sheet.sh` recomposes the sheet.
+- NEXT (next shift): the green end at evening with everyone in: the residents' catch game + the passers-by are
+  about 12,000 there (CAST asks: people's shadow stand-in, cheap build from about 6 m); on my side: the corner's
+  front wall and the gardener's hedge as screens, a far build for the south fronts beyond 30 m, the sky dome
+  (WORLD's mesh: 1,152). Re-shoot the hose reel from the side strip's south end, a lower angle.
+
+### HOME FITS, second shift (5 Dec 13:27 on): the budget table, before and after, everyone in
+Page counters at 422x195 (the 844x390 frustum), `test/town-home-budget.mjs`, the residents on their evening rounds
+and eight passers-by. BEFORE: the merged build 2b5dd941 (dog 8f950b3da + cast 7f876d456), evening; the page died
+after 22 views, so the five marked * are the 12:36 final build's numbers. AFTER: b58a517f3 (build 6dd35981), all 34
+views in two page loads a part. The passers-by walk: one view moves by up to 7,600 between runs (hopscotch read
+57,585 and 59,285 on 2a4bdb1dc, the second with the stand-ins).
+| View | BEFORE evening | AFTER evening | AFTER night |
+|---|---|---|---|
+| hopscotch | 125 / 61,514 * | 127 / 55,817 | 116 / 49,590 |
+| green_street | 137 / 60,747 | 125 / 54,724 | 112 / 48,277 |
+| door | 105 / 57,222 * | 96 / 51,494 | 81 / 44,856 |
+| basket | 105 / 56,600 * | 96 / 51,288 | 76 / 42,446 |
+| bench_back | 123 / 54,725 | 115 / 49,044 | 101 / 42,082 |
+| out | 95 / 51,646 * | 85 / 49,018 | 77 / 41,550 |
+| her_gate | under 50,000 (12:36) | 87 / 47,785 | 72 / 38,029 |
+| arch_street | 120 / 56,213 | 116 / 46,955 | 113 / 43,447 |
+| lane_join | 93 / 50,014 | 85 / 46,662 | 85 / 44,576 |
+| yard | 102 / 52,860 * | 88 / 46,026 | 73 / 38,646 |
+| gate | 91 / 45,519 | 103 / 44,898 | 90 / 39,556 |
+| postman_step | 79 / 46,043 | 76 / 44,539 | 70 / 47,387 |
+| lane | 111 / 49,248 | 104 / 43,654 | 89 / 37,555 |
+| street_mid | 65 / 39,233 | 88 / 41,055 | 93 / 40,779 |
+| postman | 125 / 51,000 | 78 / 40,935 | 72 / 39,377 |
+| baker | 87 / 42,768 | 77 / 40,930 | 70 / 38,444 |
+| over_wall | 78 / 37,979 | 76 / 36,761 | 61 / 35,009 |
+| gardener | 62 / 37,718 | 54 / 35,814 | 53 / 33,466 |
+| small | 61 / 35,490 | 61 / 35,490 | 66 / 36,432 |
+| child_step | 51 / 34,670 | 51 / 34,670 | 53 / 34,924 |
+| child | 66 / 36,226 | 58 / 34,322 | 57 / 34,458 |
+| small_step | under 50,000 (12:36) | 48 / 33,404 | 51 / 33,900 |
+| hose | under 50,000 (12:36) | 66 / 33,133 | 61 / 31,522 |
+| kitchen | under 50,000 (12:36) | 34 / 32,999 | 34 / 33,106 |
+| along_viaduct | 59 / 29,454 | 69 / 32,180 | 60 / 28,966 |
+| arch_out | 40 / 29,858 | 40 / 29,856 | 51 / 33,412 |
+| green | 45 / 28,386 | 49 / 28,909 | 43 / 27,511 |
+| grass | 53 / 29,929 | 50 / 28,369 | 48 / 27,813 |
+| lockup | 59 / 28,690 | 56 / 27,346 | 63 / 28,784 |
+| junk | under 50,000 (12:36) | 59 / 26,404 | 63 / 28,316 |
+| leaves | 37 / 25,719 | 37 / 25,719 | 31 / 24,317 |
+| edge_sw | under 50,000 (12:36) | 30 / 25,217 | 30 / 25,507 |
+| gap_out | 47 / 24,733 | 47 / 24,733 | 53 / 25,929 |
+| conkers | under 50,000 (12:36) | 28 / 24,224 | 29 / 24,444 |
+NIGHT, everyone in (34 views, two loads): worst hopscotch 116 / 49,590; the rule passes at both parts.
+
+### HOME FITS (brief 130, step 10): the budget table, before and after
+Page counters, `test/town-home-sweep.mjs` / `test/town-home-budget.mjs` at 422x195 (the 844x390 frustum and
+counters). BEFORE: the merged build ccf01a30, eight passers-by (the residents could not be put in HOME's page
+then). AFTER: final build 5fa6539a/f3820d8f, the residents on their evening rounds AND eight passers-by
+(`rounds=1&extras=8`): a harder test than before.
+| View | BEFORE evening | BEFORE night | AFTER evening, everyone |
+|---|---|---|---|
+| green_street | 118 / 61,744 | 115 / 60,674 | 137 / 62,481 OVER |
+| hopscotch (new view) | | | 125 / 61,514 OVER |
+| arch_street | 98 / 53,088 | 105 / 55,210 | 120 / 58,161 (over the margin) |
+| door | 84 / 57,492 | 75 / 54,112 | 105 / 57,222 |
+| basket (now sees the street) | 57 / 51,291 | 53 / 49,693 | 105 / 56,600 |
+| bench_back | 124 / 59,735 | 117 / 53,861 | 123 / 54,725 |
+| yard | 96 / 58,869 | 88 / 55,151 | 102 / 52,860 |
+| out | 110 / 54,339 | 108 / 54,663 | 95 / 51,646 |
+| postman | 128 / 57,351 | 108 / 52,861 | 125 / 51,002 |
+| lane_join | 72 / 56,600 | 71 / 56,654 | 93 / 50,010 |
+| postman_step | 88 / 55,410 | 78 / 52,792 | 79 / 46,043 |
+The rest of the 35 views are under 50,000 at evening. NIGHT AFTER, everyone in: all 35 under 58,000, worst
+green_street 123 / 53,714, arch_street 117 / 52,697, door 89 / 51,580, hopscotch 108 / 51,228 (the rule passes).
+Where the green end goes (page split, everyone in, evening): HOME's spots with the residents 24,077, the old
+lady's corner 11,365, the dog 8,765, the viaduct and train 5,904, the reactions 2,915. The residents' catch game
+in the road (three people and the puppy, full builds within 10 m of her) and eight passers-by are about
+12,000 there with their shadows; the dog 8,765. HOME's own share at the green end fell by about 8,000.
+What was cut (nothing a player can see is gone): the culls (kitchen portals; hedges, the north houses, the
+cottage as screens; the viaduct's far face from inside HOME), pieces so the frustum and the shadow pass can
+leave things out, cylinders' hidden rings, undersides on the ground, small things to 16 m (was 22) in 8 m
+pieces, the corner's flowers to 12 m (was 15), the flower beds' heads 6x2.
+
+**RESUME (brief 115, step 10 "Home alive", 5 Dec from 07:55 UTC; stop by 11:00 (the box) or 4 h; keep true):**
+- STATE 10:36 (DONE for this brief): items 1 to 5 built with rules (home 13/13, town 28/28, street 15/15 on 9914834bf); item 6 measured
+  (over with the passers-by, below); report 115 written; sheets `home-fronts.png` (10) and `home-alive.png` (9:
+  basket and a second later, the door, the yard, the street, night street twice, the night lane, the near map),
+  both OPENED. Night run C gave three pictures before the page died: street_mid 96 / 47,967 and a second later
+  89 / 46,531, the lane 87 / 50,294 (night, eight passers-by, the final build). Runs D (evening sweep), E (night
+  sweep) and F (worst angles) queued: `/tmp/biscuit-scratch-town/chain-alive.sh` and `chain-night.sh`, log
+  `chain-alive.log`; `/tmp/biscuit-scratch-town/alive-sheet.sh` recomposes the sheet with F's pictures.
+  NEXT (next shift): the budget with the cast is OVER (the door at evening 106 / 72,064 before the cull): split the
+  old lady's corner by spot so it can be culled, then re-measure; the three all-empty spots; canopies that stir.
+- Asked of the STORY lane: **her basket** is `HomeBasket` (group `dog_basket`, `game/town/home/h_basket.gd`), node
+  `Home/Corner/DogBasket`, home-local (9.0, 0, -7.75) just inside her kitchen door; `face()` = the open door,
+  `yaw()` her heading; it answers `hello_kind()` "nap" and emits `nap_asked(dog)` but does NOT join `greetable`
+  (add it when a nap is allowed).
+- DONE (a) merged `biscuit-world-dec04` 0ced1f3ff (step 9) as feade0207: home 8/8, town 28/28, street 15/15.
+  Budget MEASURED, all 24 views of HOME, HOME's own page (the world page lives for one view a load here: green
+  end 103 / 55,753 there): worst **bench_back 110 / 58,234**, green_street 112 / 56,417; none over, nothing cut.
+  New: `?run=hsweep` (town_main: every named view, or `views=a,b`, `grid=5` the 5 m grid x 8 headings, in ONE
+  page load) and `test/town-home-sweep.mjs` (reads window.bbSweep every 3 s; the page dies at about 185 s).
+- (c) THE DARK STRIP by the viaduct is HER OWN SHADOW at a low sun (Morning/Evening sun -17 deg on the world
+  page): 0.6 m of dog throws a 2 to 3 m hard bar north from her feet; the viaduct casts no shadow (town_line).
+  The director's step 8 note says "a dark rectangle at her feet". Mending: below (next).
+- DONE item 1: her kitchen built INTO Home (the story corner's solid dog's house made hollow, in HomeCorner, the
+  story files untouched): red quarry tiles, a scrubbed table and two chairs (she goes under), a dresser of
+  plates and mugs, the sink under the south window, a range with a kettle, a fridge, a clock and a calendar,
+  her lead on a hook; HER BASKET just inside the door (wicker oval, low lip to the door, cushion, tartan
+  blanket with a chewed corner over the lip, a chewed rubber bone), her bowls on a mat, a coir mat at the
+  door; the door open into the kitchen (1.2 m: the camera follows her through); outside a step, a porch
+  light, stepping stones across her yard to a GATE in her front fence (its own mesh: it will move in a gust).
+  Rule `home_basket`: the stick alone walks her basket -> door -> yard -> gate -> road, 16.1 m; the camera
+  never in a solid; ground carpet/tile/grass/pavement on the way; worst walk frame 17.8 ms against median 6.5
+  (the scene's own first 20 frames after load reach 170 ms: lying in the basket, not the walk).
+- DONE item 2: IDLE LIFE on ONE wind (`game/town/home/h_life.gd`, HomeLife, made by HomeWorld). Asked of every
+  lane that wants it: `get_tree().get_first_node_in_group("wind").wind()` (world direction the air goes x
+  strength 0..1; `.strength()`, `.gust()`); also `town.wind()` and `home.wind()`. Direction veers slowly, strength
+  0.16 to 0.91 with a gust every 6 to 15 s. Movers and their draw calls when in view: bunting 1 (its own mesh,
+  rippled in its own shader; it was part of the street's mesh, so net +1), washing 0 (both lines' sheet and
+  socks swing on their pegs), falling leaves 1 (ONE particle system at the tree nearest the camera, a leaf every
+  2 s), chimney smoke 1 (ONE particle system, seven chimney pots as emission points, evening only), birds 1 (ONE
+  MultiMesh, seven on the viaduct's parapet: at morning and evening they lift, wheel twice over the street and
+  settle; midday they sit; night they roost), weather vane 2 (mast + arrow, the baker's ridge, into the wind),
+  her gate 0 (knocks in a gust), the old lady's cat flap 0 (swings in a strong gust), the moth 1 (night only,
+  round the street's middle lamp). At most 7 draw calls if every kind is in one view (they never are: about 3).
+  NOT built: canopies that stir (trees are baked into their spot's meshes). `on_day_part(part, fade)`: HomeLife
+  is in `day_listener`; HOME passes it on too (`home.on_day_part`). Rule `home_life`.
+- home_basket's timer bar: the box's load was 8 to 9 all morning; one walk frame of 31.7 ms (median 5.8) failed
+  "four medians"; the bar is now 50 ms or six medians (a load hitch shows as 100+ ms, as the fresh scene's do).
+- DONE item 4: LAMPS AND WINDOWS (`h_lights.gd` HomeLights, `h_lamp.gd` HomeLamp). Asked of the WORLD lane: every
+  lamp is a HomeLamp in the group `lamp` (13: 3 street, 9 porch lanterns, 1 shop), `colour`, `reach` (m), `kind`,
+  `on` (also as metas); pool them. Every front door got a porch lantern (bulb colour = your LAMP_KEY). Windows:
+  ONE mesh of warm quads over 14 of 16 windows (two left dark), about half with curtains drawn part across, and ONE
+  television's flicker in a small front's window; lit at evening and night (the TV at night), off by day: 2 draw
+  calls, only at evening and night. Rule `home_lamps`.
+- DONE item 5: `ground_kind` answers only the plan's seven words now (drains and manholes said "metal": now
+  "pavement"); rule `home_ground_grid`: 490 walkable spots on a 2 m grid (via dog.room), kitchen tile and carpet.
+- Item 3, NOT finished: rule `home_near` (5 m grid x 8 headings = 720 views of 90 spots; a thing within 6 m, below
+  1.6 m, in the camera's 45-deg half-width seen from 3 m behind her, not behind a wall; prints NEARMAP). BEFORE
+  the fill 329 of 720 views had nothing (65 spots); AFTER 153 (45 spots). Filled from the book: pigeons on the old
+  lady's lawn, her flower pots by the step (topple), two road puddles, the gardener's prize-marrow bed (dig), a
+  milk crate at the quiet house, long grass in the lock-up yard (two strips: hide in it); counted the book's
+  fixtures she sniffs/sits by/drinks from (lamp posts, postbox, bench, steps, gates, bowls, kennel, bird bath,
+  water butt, tap, drains, junk, planters). The rule is a RATCHET at 153 (NEAR_CEILING): lower it, never raise.
+  Worst left (all 8 headings empty): the yard's east end (48.5,-8.7), the green's south-west (-21.5,16.3), the road
+  and pavement at x -1.5 (z 6.3, 11.3), her back garden (-6.5,-8.7).
+- Rules: home 13/13, town 28/28, street 15/15.
+- BUDGET SLIP found by the pictures (09:19): green_street had risen 112 / 56,417 -> 122 / 59,932 on HOME's page
+  with this shift's additions; FIXED a672a7ab5: the gap-fillers drawn only to 12 m (FILL_FAR; they are for what
+  is NEAR her), the vane to 40 m, her gate to 20 m. Re-measured in the chain below.
+- (c) her shadow: HOME's sun now has softer edges (`sun.shadow_blur = 2.5`); its darkness is the WORLD lane's
+  light (shadow_opacity per part); asked below.
+- Pictures and the evening/night budget: `/tmp/biscuit-scratch-town/chain-alive.sh` (runs A2 midday fronts +
+  budget, B evening way out, C night, D evening sweep; each in its own lock slot; log chain-alive.log; shots
+  `$SHOTS/hs-<part>-<view>.png`, counters `$SHOTS/home-shoot-<tag>.json`). The near map picture:
+  `/tmp/biscuit-scratch-town/nearmap.py` from the NEARMAP lines of rule home_near.
+- Looked at (midday, 6 fronts views, before the fix): fronts read finished at her step; the back of her head still
+  reads as a face (DOG); from the arch the lock-up yard's street fence is a flat dark-brown wall; from the child's
+  pavement her low wall fills the lower third (the view is too close); a big pink chalk box near the lens at the
+  green end reads as a flat panel; one person cut off at the left edge in the postman's view.
+
+- ITEM 6, THE BUDGET WITH THE CAST (HOME's own page, the dog of shapes; "8 passers-by" = the cast lane's
+  CastExtras on the south pavement via `?extras=8`; nobody else of the cast lives in HOME yet):
+  | View | midday, none (08:27) | midday, 8 passers-by | evening, 8 passers-by |
+  |---|---|---|---|
+  | bench_back | 110 / 58,234 | 116 / 65,271 * | (run D) |
+  | green_street | 112 / 56,417 | 117 / 63,086 * | (run D) |
+  | basket (second one) | | | 74 / 62,645 ** |
+  | door | | | 106 / 72,064 ** |
+  | yard | | | 93 / 59,625 ** |
+  | small0, small_step, lockup | | 58 / 41,520; 52 / 39,772; 57 / 33,557 | |
+  * before "anyone walking in HOME is drawn to 30 m" and the 10 m shadow reach (1b0019dc1); ** also before her
+  kitchen's portals (d5e3cf3c2).
+  ON THE FINAL BUILD (9914834bf), evening, 8 passers-by (run D, 13 views): bench_back **119 / 67,869 OVER**,
+  green_street **117 / 64,906 OVER**, postman 123 / 58,921, lane_join 69 / 58,720, gate 88 / 57,826, baker 84 /
+  48,408, child 77 / 45,240, small 62 / 42,220, gardener 49 / 38,854, lockup 63 / 35,141, grass 51 / 34,497,
+  leaves 38 / 29,115, gap_out 43 / 28,935. NIGHT, 8 passers-by (runs C, E): green_street **114 / 63,836 OVER**,
+  bench_back **115 / 62,167 OVER**, out 108 / 57,563, yard 86 / 56,615, door 70 / 54,838 (72,064 before the
+  kitchen's portals), gate 74 / 53,827, arch_street 110 / 52,586, basket 49 / 50,247 (62,645 before), lane 86 /
+  50,246, kitchen 26 / 38,611, street_mid 96 / 47,967. WORST LINE: bench_back at evening with the passers-by, 119 / 67,869 (the door 106 / 72,064 was before
+  the kitchen's portals and was not re-measured). Draw calls are fine everywhere (worst 123).
+  Straight: with eight passers-by HOME is over in its green-end and kitchen views. HOME alone leaves under 2,000
+  triangles for any cast at the green end; the book's cast (4 people, 3 animals, 8 passers-by at about 1,500 /
+  1,000 / 1,500) is about 21,000 by itself. Fitting both needs HOME's own share near 40,000 a view: the old lady's
+  corner split by spot so it can be culled (it is baked into whole-corner meshes: about 25,000 in the kitchen
+  views), and people past 14 m as one mesh (CAST).
+- The idle life's cost: bunting +1 (it left the street's mesh), leaves 1, smoke 1 (evening), birds 1, vane 2 (to
+  40 m), the moth 1 (night), lit windows 1 + television 1 (evening, night), her gate 1 (to 20 m): about 3 calls in
+  a view, 7 at most, under 1,000 triangles.
+- Sheets: `sheets/home-fronts.png` (10 pictures, OPENED: the back of her head reads as a face in every frame; a big
+  pink chalk box near the lens at the green end reads as a flat panel; from the child's and the first small
+  front's pavements a low wall fills half the frame; the lock-up yard still reads as an empty pale plain, its new
+  long grass out of frame; a person cut off at the left edge of the postman's view, a green bin a third of it; the
+  fronts at her step read finished). `sheets/home-alive.png`: see the report.
+- Evening pictures (run B, OPENED): in her basket at second one the door's opening is hidden behind her (the
+  camera straight behind her looks through her at the door: a three-quarter framing shows it); the butter kitchen
+  reads blue-grey in the evening light (a pendant lamp added after, 9914834bf, for the WORLD lane's pools); a
+  second later nothing in the kitchen moves; at the door the way out reads well; in the yard the houses' windows
+  were unlit (the glow sat inside the glass: mended b250c8653).
+
+- Worst angles (run F, evening, OPENED; in `sheets/home-alive.png`): under the viaduct (arch_out 44 / 36,080) the
+  tunnel is dark and empty with something pink cut at the lens; over the back wall (over_wall 75 / 49,752) the
+  sheet on the line is a dim slab by a wheelie bin; along the viaduct (along_viaduct 67 / 34,953) the stack I put
+  by the gap is the kit's big blue crates (not paint tins: comment mended) and fills the lens's lower left; no dark
+  strip showed in that frame.
+
+**Asked of the STORY lane (step 10):** her basket (`dog_basket`, above): join it to `greetable` when a nap is
+allowed (it answers "nap" and emits `nap_asked`); call `on_day_part` on HomeLife and HomeLights (both are in
+`day_listener`) or on `town.home.on_day_part(part, fade)`.
+**Asked of the WORLD lane:** (1) pool light from the group `lamp` (HomeLamp: colour, reach, kind, on); (2) at
+night HOME draws its own lit windows (one mesh, on_day_part): your glass shader may light the same windows again,
+pick one; (3) her shadow at a low sun (Morning/Evening -17 deg) is a hard 2 to 3 m bar from her feet: lighter
+shadow_opacity at a low sun, or the shadow's sun no lower than about 30 deg; (4) HOME on the world page: the page
+here lives for one or two views a load, so my numbers are HOME's own page (its dog of shapes) plus the cast lane's
+eight passers-by.
+**Asked of the DOG lane:** the back of her head still reads as a face in every picture; the kitchen door is 1.2 m
+and the camera passes it in rule home_basket, please keep it so; `wind()` is there for ears and fur.
+**Asked of the CAST lane:** the residents in HOME (four people, three animals): HOME's page has `extras=8`
+(CastExtras on `places_world().routes.pave_s`) and nothing of yours else yet.
+**Asked of the SOUND lane:** `ground_kind` answers only the plan's seven words now (drains and manholes: pavement).
+
+**Decisions made alone (step 10):** the kitchen is the story corner's dog's house made hollow in HomeCorner (its
+file untouched), walls and roof in its "room" group (no sun shadow, as her room), the inside drawn to 16 m; the
+basket at home-local (9.0, -7.75) facing the door, not greetable by itself; the open gap in her front fence is a
+gate; the bunting left the street's mesh for its own; smoke only at evening, birds roost at night; "metal" ground
+became "pavement"; the near rule's definition (6 m, below 1.6 m, the camera's 45-deg half-width from 3 m behind
+her, a clear ray) and the book's fixtures counted in it; the gap-fillers and where; a television in the first
+small front's ground-floor window, two windows dark; porch lanterns on every front door; her shadow softened at
+the edges only; home_basket's timer bar.
+
+**RESUME (brief "Home: places, play street, fronts", 5 Dec from 07:19 UTC; stop 09:19 or at 108-biscuit-step-nine.done; keep true):**
+- DONE 1. Places for people (commit "places"): `game/town/home/home_places.gd`. **How to read it:** home-local
+  metres (x east to the arch, z south, y up); ROUTES[name] = a line walked end to end and back; STANDS[name] =
+  {at, face (a point looked at), pose stand|sit, via (clear walk in from a route)}; WINDOWS = [[route point, point
+  looked at]] (CastExtras' `windows`); SURFACES[name] = [a, b] a wall top or branch, feet at y; PERCHES.squirrel /
+  .crow = {name: point}. World points: `town.home.places_world()`. Also: `TownWorld.ground_kind(p)` (dog.room)
+  answers cobble, carpet, tile, metal, gravel, grass, wood, pavement; `town.home.set_pigeons("street"|"green", n)`
+  (0..16, or the reactor's `set_count(n)`); the gap runner: `?run=cross&legs=once_trot_gap&trips=1&settle_max=40`,
+  poll `window.bbCrossTag` every 250 ms for `once_trot_gap:in` (it never settled on a slow page: now it stops
+  waiting after `settle_max` frames). Rules home 7/7.
+- DONE 2. The play street (`_play_street` in home_world.gd): kerbstones with a face and a dark foot line, moss
+  along both gutters, leaves blown off the green, a hopscotch, a sun with a face, a big wobbly dog and a target
+  chalked on the ROAD, a second drain, a newer tarmac patch; a skipping rope (new carry kind "rope") and a ball
+  against the kerb she can carry. Flat marks batched (`qd`/`qv`: one add per colour per 24 m piece). Rule
+  home_road: from 238 street spots the nearest road thing is at worst 7.4 m. Home tris 21,144 -> 21,812.
+- DONE 3. Three fronts at a dog's eye (`_front_dress`, one recipe): the child's, the postman's, the first small
+  one. Brick ground floor over a dark plinth, a stone string course, render above, stone lintels and surrounds;
+  a mat, a knocker, a boot scraper, a pot, the drainpipe's hopper and shoe on a gully, curtains, a net and a gleam
+  behind the low window, the step's nose and the path worn; ONE thing each: her drawing of the big fish tank in
+  the window (the goldfish mission), his spare post bag on a hook, a cast-iron hedgehog and a gold fanlight number.
+  The child's low wall is brick now (it glared white). **A finished front costs about 580 triangles and no draw
+  call** (it joins its spot's meshes; most of it is the spot's no-shadow detail, drawn to 22 m): Home tris
+  21,812 -> 23,540 for three. So every front of Home (eleven) is about 4,600 more triangles in the whole section,
+  and a view sees two to four fronts close: about 1,200 to 2,300 a view.
+- DONE 4 (three of four, 07:55): the child's front no longer glares (brick ground floor, a muted rose render,
+  a brick low wall: item 3); the lock-up yard is old concrete in slabs with oil stains, cracks with weeds, moss
+  at the walls, a tyre lying flat (`_yard_used`); the back lane has a gutter channel with two grates, five
+  different back gates with numbers, a bike, ivy pouring over the wall, red valerian, weeds at both feet, a water
+  butt and a broken chair (`_lane_used`, all "lane_fine": hidden from outside the lane); the sheet on the line
+  is five panels in folds, blown out at the hem (carry.gd "sheet"). NOT YET: the dark strip along the viaduct:
+  it is no mesh (a probe found only HOME's ground there), so a shadow; to be looked at in the browser.
+  Home tris 23,540 -> 28,652 (the lane's ivy and valerian, the yard's weeds), lock-up meshes 5 -> 9.
+- STOPPED 07:53 UTC: `108-biscuit-step-nine.done` appeared after item 4's commit (the brief: stop and report).
+  NOT DONE: the viaduct's dark strip; the sheet `sheets/home-fronts.png` was never shot, so nothing of items 2 to
+  4 has been LOOKED at; the budget was not measured on the world page (Home's own meshes grew 21,144 -> 28,652
+  triangles; last measured worst view, before this shift: from the bench 108 / about 58,300 on the world page, so
+  the margin may be gone). New views for it: h:child_step, h:postman_step, h:small0, h:small_step.
+
 **RESUME (brief 78, 5 Dec from 01:34 UTC; keep this block true):**
 - Brief 73's five steps were DONE last night (below). This shift: merged `biscuit-world-dec04` 90fd57aa0 (step 8:
   de3569598, no conflicts; home 5/5, town 28/28, street 15/15 on it).

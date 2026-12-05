@@ -22,11 +22,11 @@ const MISSIONS := {
 		],
 		"steps": [
 			{"id": "friend", "say": "Sit quietly near the cat", "until": ["cat_friend", "treat_eaten"], "enter": ["mark_cat"]},
-			{"id": "lead", "say": "Walk the cat to her front step",
-				"say_turn": {"small_plate": "A plate on the step for you"},
+			{"id": "lead", "say": "Walk the cat to her door",
+				"say_turn": {"small_plate": "A plate on her step!"},
 				"until": ["lady_out", "lunch_taken", "treat_eaten"], "enter": ["mark_step"]},
-			{"id": "take", "say": "In by the window. Take her lunch",
-				"say_turn": {"flap": "In by the cat flap. Take her lunch", "small_plate": "In by the cat flap, or the plate on the step"},
+			{"id": "take", "say": "In her window! Take her sausages",
+				"say_turn": {"flap": "Cat flap! Take her sausages", "small_plate": "Cat flap, or the step's plate"},
 				"until": ["lunch_taken", "treat_eaten"], "back_if": ["lady_back"], "back_to": "lead", "enter": ["mark_way_in"]},
 			{"id": "away", "say": "Take it home and eat it", "until": ["lunch_eaten", "treat_eaten"],
 				"back_if": ["lunch_home"], "back_to": "lead", "enter": ["mark_home"]},
@@ -49,11 +49,33 @@ const MISSIONS := {
 			{"id": "ask", "say": "Bark softly under the cat's wall", "until": ["hs_counting"], "enter": ["hs_mark"]},
 			{"id": "count", "say": "Count to three by the wall", "say_turn": {"turned": "Hide! The cat is counting"},
 				"until": ["hs_seeking"], "back_if": ["hs_off"], "back_to": "ask", "enter": ["hs_unmark"]},
-			{"id": "seek", "say": "Find the cat. Sniff for it", "say_turn": {"high": "Find the cat. Sniff, and look up", "turned": "Keep still. Shh..."},
+			{"id": "seek", "say": "Find the cat. Sniff for it", "say_turn": {"high": "Sniff for the cat. Look up!", "turned": "Keep still. Shh..."},
 				"until": ["hs_won"], "back_if": ["hs_between", "hs_off"], "back_to": "count"},
 		],
 		"fail_if": [], "fail_to": "ask",
 		"on_done": "hs_done",
+	},
+	# The book's M4, the first KIND mission: carry a thing to someone and give it. The game
+	# itself is story_ball.gd (the child, the ball's flight, the roses, the fetch).
+	"ball": {
+		"title": "The ball over the wall",
+		"wait": 60.0,
+		"turns": [
+			{"after": 0, "id": "roses"},     # in the old lady's rose bed: walk softly, a trot flattens them
+			{"after": 1, "id": "bunker"},    # on her coal bunker's lid: paws up
+			{"after": 2, "id": "butt"},      # in the water butt under her window: paws up
+		],
+		"steps": [
+			{"id": "kick", "say": "Catch!", "until": ["ball_over"], "enter": ["ball_kick"]},
+			{"id": "find", "say": "Her ball's in the roses!",
+				"say_turn": {"bunker": "Ball on the coal bunker!", "butt": "Ball in the water butt!"},
+				"until": ["ball_held", "ball_given"], "enter": ["ball_mark"]},
+			{"id": "carry", "say": "Take it back to her", "until": ["ball_given"], "back_if": ["ball_loose"], "back_to": "find",
+				"enter": ["ball_mark_child"]},
+			{"id": "fetch", "say": "Fetch! Bring it back", "until": ["fetch_done"], "enter": ["ball_unmark"]},
+		],
+		"fail_if": [], "fail_to": "find",
+		"on_done": "ball_done",
 	},
 }
 
@@ -71,6 +93,19 @@ const RESIDENTS := {
 		"lower": {"caught": {"sub": 1}, "big_plate": {"sub": 1}},
 		"levels": ["shoos you off the sill", "shoos you, kindly, by your look", "pats you on the sill instead",
 			"pats you and waves from her chair"],
+	},
+	"postman": {
+		"who": "the postman", "rests": "pillar box (evening)",
+		"raise": {"hello": {"min": 1}},
+		"lower": {},
+		"levels": ["glances at her nervously", "tips his cap", "holds out a letter for her", "(later: a whistle and a pat)"],
+	},
+	"child": {
+		"who": "the child", "rests": "pavement",
+		"raise": {"hello": {"min": 1}, "fetch": {"min": 2}},
+		"lower": {},
+		"levels": ["holds her ball behind her back", "waves; plays ball on the pavement", "throws the ball for you (fetch)",
+			"(not built yet: a drawing of you in her window)"],
 	},
 }
 
@@ -120,12 +155,12 @@ const TRICKS := [
 ## What she says to a thing brought to her (by its street_kind); "" = her own default.
 const GIVE_LINES := {
 	"lunch": ["Good dog... I think", "Oh, you!"],
-	"carrot": ["For my soup? Thank you"],
+	"carrot": ["For my soup? Ta!"],
 	"boot": ["That's not mine!"],
 	"worm": ["Oh! No thank you!"],
-	"sock": ["That's off my line, you"],
-	"fish": ["That's for puss, that is"],
-	"slipper": ["My slipper! Thank you, dear"],
+	"sock": ["Off my line, you!"],
+	"fish": ["That's puss's, that is"],
+	"slipper": ["My slipper! Thank you!"],
 	"bone": ["Keep it, keep it"],
 	"": ["For me? Thank you", "Well I never"],
 }

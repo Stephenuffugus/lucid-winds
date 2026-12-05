@@ -48,6 +48,8 @@ var warm_ms := -1.0             # how long that one frame of warm-up took to set
 var town_t := 0.0               # game seconds spent in the town (the town keeps no clock of its own)
 var probe: Node = null          # step 9's proofs (world_probe.gd): which way she faces
 var light: Node = null          # the four lights (world_light.gd): a look proof behind the drawer's Light pick
+var look: Node = null           # step 10's look (world_look.gd): the drawer's "Look: full / light"
+var title: Node = null          # step 10's title (world_title.gd): the world behind the page's title
 ## The dog's shadow in every place (step 8): "real" (her whole mesh drawn again into the shadow map),
 ## "proxy" (the STORY lane's stand-in: a few hundred triangles on her own skeleton, the same pose),
 ## "blob" (a soft round disc under her, no shadow pass). `?dogshadow=` picks; the bridge "dog_shadow".
@@ -68,6 +70,14 @@ func _ready() -> void:
 	light = preload("res://world/world_light.gd").new()
 	add_child(light)
 	Bridge.handle("light", func(_a): return light.info())
+	title = preload("res://world/world_title.gd").new()
+	title.set("world", self)
+	add_child(title)
+	Bridge.handle("title", func(a): return title.call("handle", a))
+	look = preload("res://world/world_look.gd").new()
+	look.set("world", self)
+	look.set("light", light)
+	add_child(look)
 	# step 9: which way she faces (world_probe.gd), with her forward as an arrow in screen pixels
 	probe = preload("res://world/world_probe.gd").new()
 	probe.set("world", self)
@@ -438,6 +448,8 @@ func info() -> Dictionary:
 ## Other choices the drawer shows: [{id, name, current, options: [{id, name}]}].
 func choices() -> Array:
 	var out := []
+	if look != null:
+		out.append(look.choice())
 	if light != null:
 		out.append(light.choice())
 	if has_painted():
@@ -450,8 +462,15 @@ func has_painted() -> bool:
 
 func choose(a) -> Dictionary:
 	var d: Dictionary = a if a is Dictionary else {}
+	if str(d.get("key", "")) == "look" and look != null:
+		return look.set_mode(str(d.get("value", "")))
 	if str(d.get("key", "")) == "light" and light != null:
-		return light.pick(str(d.get("value", "")))
+		# step 10: the drawer's pick is the same call the STORY lane's clock makes (plan part 4)
+		var w := str(d.get("value", ""))
+		if w != "midday" and not light.PRESETS.has(w) and not light.FULL.has(w):
+			return {"error": "no light " + w}
+		get_tree().call_group("day_listener", "on_day_part", w, float(d.get("fade", 0.0)))
+		return {"ok": true, "light": light.get("which"), "look": look.get("mode") if look else ""}
 	if str(d.get("key", "")) == "dog" and has_painted():
 		var want := str(d.get("value", ""))
 		if want != "blocks" and want != "painted":
@@ -550,6 +569,10 @@ func _switch(id: String) -> void:
 		_town_bridge(node)
 	if light != null:
 		light.show(id, node)
+	if look != null:
+		look.show(id, node)
+	if id == "home" or id == "town":
+		_home_cast.call_deferred(node)
 	if not fresh:
 		# the bridge answers for the place in view again (each place registers in _bridge)
 		if node.has_method("_bridge") and node.get_method_argument_count("_bridge") == 0:
@@ -687,3 +710,56 @@ func _exit_tree() -> void:
 		for b in _bodies[k].values():
 			if is_instance_valid(b) and b.get_parent() == null:
 				b.queue_free()
+
+## Step 10 (brief 129, the look's second pass): the CAST lane's neighbours on their rounds stand in Home,
+## so every view of Home is measured, and played, with the cast present. Added ONCE under the place's
+## HomeWorld at its origin, as the cast's notes say. If the STORY lane's evening (or anyone) has put a
+## CastRounds there already, nothing is added. `?cast=0` leaves Home empty (the old measure).
+func _home_cast(node: Node) -> void:
+	if OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('cast') || ''", true)) == "0":
+		return
+	for k in 60:
+		if not is_instance_valid(node) or not node.is_inside_tree():
+			return
+		var hw = node.get("home")
+		if hw is Node3D and is_instance_valid(hw):
+			for c in (hw as Node).get_children():
+				if c is CastRounds:
+					return
+			for n in get_tree().get_nodes_in_group("day_listener"):
+				if n is CastRounds:
+					return
+			var r := CastRounds.new()
+			r.name = "CastRounds"
+			(hw as Node).add_child(r)
+			r.populate()
+			var lp = look.get("part") if look != null else null
+			if lp is String and str(lp) in CastRounds.PARTS:
+				r.settle(str(lp))
+			print("world: the cast's rounds in Home (%d), at %s" % [r.members.size(), r.part])
+			_home_cast_keep(node, r)
+			return
+		await get_tree().process_frame
+
+## While the cast's rounds stand in Home: (1) the TOWN lane's stand-in residents of the same roles
+## (HomeWorld.folk: a postman, a child, a gardener, a baker) are put away, so there are never two postmen in
+## one street (hidden and disabled, which takes them out of physics; the town keeps them as "kept" and does
+## not build them again); (2) a figure further than 30 m is not drawn (the TOWN lane's own rule for Home,
+## HOME_PEOPLE_FAR); (3) anything small added since the full look came on casts no real shadow.
+const HOME_PEOPLE_FAR := 30.0
+func _home_cast_keep(node: Node, r: Node) -> void:
+	while is_instance_valid(node) and is_instance_valid(r) and node.is_inside_tree():
+		var fk = node.get("folk")
+		if fk is Dictionary:
+			for role in r.get("drive"):
+				var pe = (fk as Dictionary).get("home_" + str(role))
+				if pe is Node3D and is_instance_valid(pe) and (pe as Node3D).visible:
+					(pe as Node3D).visible = false
+					(pe as Node).process_mode = Node.PROCESS_MODE_DISABLED
+		for g in r.find_children("*", "GeometryInstance3D", true, false):
+			var gi := g as GeometryInstance3D
+			if gi.visibility_range_end <= 0.0 or gi.visibility_range_end > HOME_PEOPLE_FAR:
+				gi.visibility_range_end = HOME_PEOPLE_FAR
+		if light != null and light.get("full"):
+			light.call("_shadow_cut", node, true)
+		await get_tree().create_timer(1.0).timeout

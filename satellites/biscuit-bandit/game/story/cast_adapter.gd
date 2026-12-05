@@ -153,7 +153,7 @@ func _enter(sc: Node, mode: String) -> void:
 		"nap":
 			body.stop_act()                  # the purr of the lean ends as it falls asleep
 			body.set_mood("sleepy")
-			body.set_pose("loaf")
+			body.set_pose("curl")            # curled up asleep (CAST shift 3; the loaf read as sitting up)
 		"wake":
 			body.stop_act()
 			body.set_mood("friendly")

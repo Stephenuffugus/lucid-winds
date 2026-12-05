@@ -11,12 +11,23 @@ var mat: StandardMaterial3D
 var chunks := {}                 # key -> [verts, normals, colors, indices, group]
 var bodies := {}                 # layer -> StaticBody3D
 static var _prims := {}
+## Rings along a cylinder's height (CylinderMesh.rings). A straight, one-colour cylinder's middle rings add
+## triangles and nothing anyone can see; HOME bakes with 0 (step 10, "Home fits": a third of every
+## cylinder). Everyone else's bakes are as they were (1).
+static var cyl_rings := 1
+## Below this height (the baker's own space) a face looking straight down is left out: the underside of
+## anything standing on the ground. INF: off (everyone else's bakes). HOME bakes with 0.03 (step 10).
+static var floor_y := INF
 
 func _init(p: Node3D) -> void:
 	parent = p
 	mat = shared_mat()
 
+static var prim_count := {}      # measuring only (home_tris census=1): shapes baked per kind
+static var count_prims := false
 func _prim(key: String) -> Array:
+	if count_prims:
+		prim_count[key] = int(prim_count.get(key, 0)) + 1
 	if _prims.has(key):
 		return _prims[key]
 	var m: PrimitiveMesh
@@ -31,7 +42,7 @@ func _prim(key: String) -> Array:
 			c.top_radius = float(parts[1])
 			c.height = 1.0
 			c.radial_segments = int(parts[2])
-			c.rings = 1
+			c.rings = int(parts[3]) if parts.size() > 3 else 1
 			m = c
 		"sph":
 			var s := SphereMesh.new()
@@ -51,7 +62,22 @@ func _chunk(group: String, at: Vector3) -> Array:
 		chunks[key] = [PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedInt32Array(), group]
 	return chunks[key]
 
+## (step 10, "Home fits") HOME places the STORY lane's corner as it stands; while it is baked, its main group's
+## SMALL things (no side over fine_split metres: a pot, a latch, a lamp's head) go into the group "_fine", which
+## HOME draws only near (its spots' own rule, HomeGeo). 0 = off (everywhere else).
+static var fine_split := 0.0
 func _add(arrays: Array, xf: Transform3D, col: Color, group: String) -> void:
+	if fine_split > 0.0 and group == "":
+		# its true size in the world (a sphere's width, not its radius): a bush stays, a pot goes
+		var lo := Vector3.INF
+		var hi := -Vector3.INF
+		for v in (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			var w := xf.basis * v
+			lo = lo.min(w)
+			hi = hi.max(w)
+		var ext := hi - lo
+		if maxf(ext.x, maxf(ext.y, ext.z)) < fine_split:
+			group = "_fine"
 	var ch := _chunk(group, xf.origin)
 	var vs: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var ns: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
@@ -66,8 +92,20 @@ func _add(arrays: Array, xf: Transform3D, col: Color, group: String) -> void:
 		V.append(xf * vs[k])
 		N.append((nb * ns[k]).normalized())
 		C.append(col)
-	for k in ix:
-		I.append(base + k)
+	if floor_y == INF:
+		for k in ix:
+			I.append(base + k)
+	else:
+		# a face that looks straight down from at or below the ground is never seen: left out
+		for t in range(0, ix.size(), 3):
+			var a := base + ix[t]
+			var b := base + ix[t + 1]
+			var c := base + ix[t + 2]
+			if N[a].y < -0.98 and N[b].y < -0.98 and N[c].y < -0.98 and V[a].y <= floor_y and V[b].y <= floor_y and V[c].y <= floor_y:
+				continue
+			I.append(a)
+			I.append(b)
+			I.append(c)
 	ch[0] = V
 	ch[1] = N
 	ch[2] = C
@@ -107,7 +145,7 @@ func cyl(r: float, h: float, pos: Vector3, col: Color, r_top := -1.0, seg := 12,
 	if group == "":
 		group = default_group
 	var rt := 1.0 if r_top < 0.0 else r_top / r
-	_add(_prim("cyl|%.3f|%d" % [rt, seg]), Transform3D(rot * Basis.from_scale(Vector3(r, h, r)), pos), col, group)
+	_add(_prim(("cyl|%.3f|%d" % [rt, seg]) if cyl_rings == 1 else ("cyl|%.3f|%d|%d" % [rt, seg, cyl_rings])), Transform3D(rot * Basis.from_scale(Vector3(r, h, r)), pos), col, group)
 
 func sphere(r: float, pos: Vector3, col: Color, scl := Vector3.ONE, seg := 10, rings := 5, group := "") -> void:
 	if group == "":
