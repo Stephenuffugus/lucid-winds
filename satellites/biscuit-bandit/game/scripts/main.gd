@@ -88,6 +88,11 @@ func _ready() -> void:
 		dog.hear_person(watcher.global_position + Vector3(0, 1.55, 0), t))
 	_bridge()
 
+## The camera asks (5 Dec, the lens rests behind her): while a food is still to
+## bring home, a goal is waiting and the lens never drifts round to her face.
+func goal_waiting() -> bool:
+	return not won
+
 func _env() -> void:
 	var we := WorldEnvironment.new()
 	var e := Environment.new()

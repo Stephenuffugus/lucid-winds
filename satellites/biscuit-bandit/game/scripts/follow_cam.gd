@@ -70,12 +70,65 @@ var portrait := false
 ## eases out to the canon numbers the first time the dog moves or the player
 ## turns the camera.
 var opening := false
-## The portrait: after FRONT_AFTER still seconds (no thumb, no camera touch) the
-## camera drifts round to the dog's face; the dog looks into the lens. The first
-## touch ends it: the dog runs off away from the lens and the follow swings in.
-const FRONT_AFTER := 5.0
+## The portrait, a TREAT and never the resting view (5 Dec, the director: at
+## second one of steps 7 and 8 she showed her face, because the drift came after
+## five still seconds and a place's opening look had already used them up). The
+## lens rests BEHIND her. It drifts round to her face only when ALL of these hold:
+##   the switch `front_drift` is on;
+##   she has stood still FRONT_AFTER seconds, and nobody has touched the screen,
+##   a key or the camera for as long (the controls' `touch_age`, `idle_t`);
+##   the place is older than PLACE_CALM seconds (`place_t`; a place that changes
+##   section without a new camera calls `new_place()`);
+##   no goal or mission step is waiting (`goal_waiting`, or else the place's own
+##   `goal_waiting()` or `in_mission()`, asked up the tree).
+## The moment the stick moves (or the screen is touched off the camera), the lens
+## goes back behind her heading within RET_TIME, ORBITING round her at its
+## distance (never through her), and the stick steers from behind her at once.
+const FRONT_AFTER := 8.0         # THE WAIT: still seconds before the drift to her face
+var front_drift := true          # THE SWITCH: false = the lens never drifts to her face
+const PLACE_CALM := 20.0         # never in the first twenty seconds of a place
+const RET_TIME := 0.3            # back behind her within a third of a second
+var place_t := 0.0
+var goal_waiting = null          # a place may set true / false; null = ask the place
+var ret_off := 0.0               # the visual yaw still to swing back (radians), eased out over RET_TIME
+var ret_t := 1.0
+var verb_back := 0.0             # after a hello, a give or a tug: seconds left to swing back behind her
+const VERB_BACK := 3.6           # the hold and the swing back, after the move
+const VERB_HOLD := 1.0           # the two-shot holds this long after the move ends
 var front_w := 0.0
 var front_yaw := 0.0             # held while the dog spins after its tail
+
+## A section crossing with the same camera: the place's clock starts again.
+func new_place() -> void:
+	place_t = 0.0
+
+## Is a goal or a mission step waiting? The place's own word first (`goal_waiting`
+## set on this camera), else the nearest ancestor that answers `goal_waiting()` or
+## `in_mission()` (the STORY lane's corner), else no.
+func goal_wait() -> bool:
+	if goal_waiting is bool:
+		return goal_waiting
+	var n := get_parent()
+	while n != null:
+		if n.has_method("goal_waiting"):
+			return bool(n.goal_waiting())
+		if n.has_method("in_mission"):
+			return n.in_mission() != null
+		n = n.get_parent()
+	return false
+
+## Seconds since the player last touched the screen (the controls keep it).
+func touch_age() -> float:
+	var c := get_tree().get_first_node_in_group("bb_controls") if is_inside_tree() else null
+	if c != null and c.get("touch_age") != null:
+		return float(c.touch_age)
+	return 99.0
+
+## The yaw still to swing back after a broken portrait (0 when settled).
+func _ret_yaw() -> float:
+	if ret_t >= RET_TIME:
+		return 0.0
+	return ret_off * (1.0 - smoothstep(0.0, RET_TIME, ret_t))
 ## Test pictures only: hold the camera at a dog-relative place
 ## {"yaw_off": radians from behind (PI = in front), "boom", "h", "look_h"}.
 var shot = null
@@ -130,6 +183,7 @@ func snap() -> void:
 	rise = 0.0
 	low = 0.0
 	back = 0.0
+	ret_t = RET_TIME
 	cur_boom = boom
 	_place(1.0)
 
@@ -160,8 +214,25 @@ func _physics_process(dt: float) -> void:
 	if shot is Dictionary:
 		_place_shot(shot)
 		return
+	place_t += dt
+	ret_t += dt
 	var still: float = dog.still_time() if dog.has_method("still_time") else 0.0
-	var want_front := not opening and still >= FRONT_AFTER and idle_t >= FRONT_AFTER and not dog.in_cover()
+	var ta := touch_age()
+	var want_front := front_drift and not opening and place_t >= PLACE_CALM and still >= FRONT_AFTER and idle_t >= FRONT_AFTER \
+		and ta >= FRONT_AFTER and not dog.in_cover() and not legacy and not goal_wait()
+	if legacy:
+		want_front = not opening and still >= 5.0 and idle_t >= 5.0 and not dog.in_cover()
+	# the portrait broken: the stick moves (or a touch off the camera): back behind
+	# her heading at once. The logical yaw (what the stick steers by) is there now;
+	# the picture orbits there over RET_TIME.
+	var stick_on: bool = dog.move_input.length() > 0.1
+	if front_w > 0.05 and not want_front and not legacy and (stick_on or (ta < 0.1 and idle_t > 0.2)):
+		ret_off = wrapf(cam_yaw + _ret_yaw() - dog.heading, -PI, PI)
+		ret_t = 0.0
+		cam_yaw = dog.heading
+		front_w = 0.0
+		verb_back = 0.0
+		idle_t = maxf(idle_t, 1.6)      # the follow keeps her from behind as she runs off
 	front_w = move_toward(front_w, 1.0 if want_front else 0.0, dt * (0.4 if want_front else 2.0))
 	dog.look_hint = global_position if front_w > 0.35 else null
 	var k := 1.0 - exp(-dt * 2.5)
@@ -201,6 +272,20 @@ func _physics_process(dt: float) -> void:
 		var sgn := 1.0 if cur >= 0.0 else -1.0
 		off = wrapf(dog.heading + sgn * VERB_SIDE - cam_yaw, -PI, PI)
 		follow = 1.6
+		verb_back = VERB_BACK
+	elif verb_back > 0.0 and not legacy:
+		# 5 Dec: the move is over: the two-shot holds a beat (VERB_HOLD), then the
+		# lens goes back behind her (she rests seen from behind), unless the player
+		# holds the camera
+		verb_back = maxf(0.0, verb_back - dt)
+		if idle_t > 1.0 and not want_front:
+			if verb_back > VERB_BACK - VERB_HOLD:
+				var cur2 := wrapf(cam_yaw - dog.heading, -PI, PI)
+				off = wrapf(dog.heading + (1.0 if cur2 >= 0.0 else -1.0) * VERB_SIDE - cam_yaw, -PI, PI)
+				follow = 1.6
+			else:
+				off = wrapf(behind - cam_yaw, -PI, PI)
+				follow = maxf(follow, 2.6)
 	if front_w > 0.0 and want_front:
 		# drift round to the front, slowly, for the portrait (not chasing the tail chase)
 		if dog.mood.chase_t <= 0.0 and dog.mood.fall_t <= 0.0:
@@ -269,7 +354,7 @@ func _place(dt: float) -> void:
 	# standing on something the lens also steps over her right shoulder, so her
 	# own head does not hide what is in front of her
 	var yaw_keep := cam_yaw
-	cam_yaw = cam_yaw + PERCH_SIDE * perch
+	cam_yaw = cam_yaw + PERCH_SIDE * perch + _ret_yaw()
 	# the tight place: the first of TIGHT whose lens can stand at least her length
 	# back (the normal place first); none can: the one that goes furthest back. A
 	# lower choice (back down to normal) must hold 0.4 s first, so it never flickers.
@@ -427,6 +512,9 @@ func snapshot() -> Dictionary:
 	var tm := _table_mat()
 	d["table_alpha"] = snappedf(tm.albedo_color.a, 0.01) if tm else 1.0
 	d["front"] = snappedf(front_w, 0.01)
+	d["place_t"] = snappedf(place_t, 0.1)
+	d["goal_wait"] = goal_wait()
+	d["drift"] = front_drift
 	d["tight"] = tight_i
 	d["handback"] = snappedf(handback(), 0.01)
 	d["rise"] = snappedf(rise, 0.01)

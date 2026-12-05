@@ -23,7 +23,8 @@ func _ready() -> void:
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
-		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave", "hello_button"]
+		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave", "hello_button",
+		"lens_rests"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -78,6 +79,7 @@ func _ready() -> void:
 			"come_on": r = await case_come_on()
 			"shake_wave": r = await case_shake_wave()
 			"hello_button": r = await case_hello_button()
+			"lens_rests": r = await case_lens_rests()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -939,14 +941,17 @@ func case_eyes_mouth() -> Dictionary:
 	return {"pass": blinks >= 1 and blinks <= 3 and on_food and pant >= 1.0 and pant_loaf == 0.0, "out": out}
 
 func case_front_portrait() -> Dictionary:
-	# five still seconds: the camera drifts round to the face and the dog looks
-	# into the lens; the first touch: the dog moves at once, the camera swings back
+	# eight still seconds (5 Dec: was five) in a place older than 20 s with no goal
+	# waiting: the camera drifts round to the face and the dog looks into the lens;
+	# the first touch: the dog moves at once, the camera swings back
 	await place(Vector3(-2.3, 0.02, -0.3), -PI * 0.5)
 	g.cam.opening = false
 	g.cam.idle_t = 10.0
-	await frames(int(4.5 * 60))
+	g.cam.place_t = 30.0
+	g.cam.goal_waiting = false
+	await frames(int(7.5 * 60))
 	var early: float = g.cam.front_w
-	await frames(int(4.0 * 60))
+	await frames(int(4.5 * 60))
 	var f: Vector3 = g.dog.forward()
 	var to_cam: Vector3 = g.cam.global_position - g.dog.global_position
 	to_cam.y = 0
@@ -955,14 +960,16 @@ func case_front_portrait() -> Dictionary:
 	var at_lens: bool = lk is Vector3 and (lk as Vector3).distance_to(g.cam.global_position) < 0.3
 	var w: float = g.cam.front_w
 	var cf := await control_frames(-f)
-	stick(-f)
+	# the thumb stays up on the stick (a screen direction, as a player holds it):
+	# the lens went back behind her at once and she runs on away from it
+	Input.action_press("move_forward")
 	await frames(150)
 	_release_all()
 	var to_cam2: Vector3 = g.cam.global_position - g.dog.global_position
 	to_cam2.y = 0
 	var behind: float = to_cam2.normalized().dot(g.dog.forward())
 	var ok: bool = early < 0.05 and w > 0.9 and in_front > 0.8 and at_lens and cf <= 30 and g.cam.front_w < 0.05 and behind < -0.8
-	return {"pass": ok, "before_5s": snappedf(early, 0.01), "front_w": snappedf(w, 0.01), "cam_in_front": snappedf(in_front, 0.01), "eyes_on_lens": at_lens, "control_frames": cf, "cam_behind_after": snappedf(behind, 0.01)}
+	return {"pass": ok, "before_8s": snappedf(early, 0.01), "front_w": snappedf(w, 0.01), "cam_in_front": snappedf(in_front, 0.01), "eyes_on_lens": at_lens, "control_frames": cf, "cam_behind_after": snappedf(behind, 0.01)}
 
 ## The dog fills its share of the screen (844 x 390, a phone on its side): its
 ## drawn height (the posed body projected through the live camera) is at least
@@ -2107,3 +2114,110 @@ func _key_e() -> void:
 	k2.pressed = false
 	Input.parse_input_event(k2)
 	await frames(1)
+
+## How far round from behind her the lens stands: -1 straight behind, +1 in front.
+func _lens_dot() -> float:
+	var to_cam: Vector3 = g.cam.global_position - g.dog.global_position
+	to_cam.y = 0
+	return to_cam.normalized().dot(g.dog.forward())
+
+## 5 Dec, the lens rests BEHIND her (the director: "a face is a treat, not the
+## resting view"). At second one of a place she is seen from behind. Standing still
+## and untouched for 12 s inside the place's first 20 s: still behind. Past 20 s,
+## still 8 s and more, but the room's goal waits (a food not home): still behind.
+## With no goal waiting the drift comes (the treat). The stick moves: behind her
+## within a third of a second, the lens never nearer her middle than her length on
+## the way (it orbits round her, never through her). The switch off: never. Five
+## seconds after a hello (the lens had swung to her side for the two-shot): behind.
+func case_lens_rests() -> Dictionary:
+	# second one of the room (the fresh scene, its own opening)
+	await frames(57)
+	var first := _lens_dot()
+	var first_front: float = g.cam.front_w
+	var fl := _far_floor()
+	var Y := -49.98
+	await place(Vector3(0, Y, 0), 0.0)
+	g.cam.opening = false
+	g.cam.place_t = 0.0
+	g.cam.idle_t = 0.0
+	var worst_early := -1.0
+	var front_early := 0.0
+	var spun := 0
+	for i in 12 * 6:
+		await frames(10)
+		front_early = maxf(front_early, g.cam.front_w)
+		# her tail chase spins HER (two turns in 1.5 s), not the lens: not counted
+		if mood().chase_t > 0.0 or mood().fall_t > 0.0:
+			spun += 1
+			continue
+		worst_early = maxf(worst_early, _lens_dot())
+	var still12: float = g.dog.still_time()
+	# past the place's 20 s, the goal waiting (the room's foods are not home)
+	g.cam.place_t = 21.0
+	var goal_seen: bool = g.cam.goal_wait()
+	var front_goal := 0.0
+	for i in 3 * 6:
+		await frames(10)
+		front_goal = maxf(front_goal, g.cam.front_w)
+	var dot_goal := _lens_dot()
+	# no goal: the treat comes
+	g.cam.goal_waiting = false
+	await frames(int(3.2 * 60))
+	var treat: float = g.cam.front_w
+	var dot_treat := _lens_dot()
+	# the stick moves (held up): behind her within 20 frames, never through her
+	var h0: float = g.dog.heading
+	Input.action_press("move_forward")
+	var nearest := 99.0
+	var yaw_at_once := 0.0
+	for i in 20:
+		await frames(1)
+		if i == 0:
+			yaw_at_once = absf(wrapf(g.cam.cam_yaw - g.dog.heading, -PI, PI))
+		nearest = minf(nearest, g.cam.global_position.distance_to(g.dog.global_position + Vector3(0, 0.42, 0)))
+	var dot_back := _lens_dot()
+	var turned: float = absf(wrapf(g.dog.heading - h0, -PI, PI))
+	_release_all()
+	await frames(30)
+	# the switch off: still and untouched for 10 s in a calm place, no drift
+	g.cam.front_drift = false
+	await place(Vector3(0, Y, 0), 0.0)
+	g.cam.place_t = 30.0
+	g.cam.idle_t = 10.0
+	var front_off := 0.0
+	for i in 10 * 6:
+		await frames(10)
+		front_off = maxf(front_off, g.cam.front_w)
+	g.cam.front_drift = true
+	# a hello 50 degrees off her nose: the two-shot swings the lens to her side;
+	# five seconds after the hello it is behind her again (the drift is allowed:
+	# a calm place, no goal, the drift switch on)
+	await place(Vector3(0, Y, 0), 0.0)
+	g.cam.place_t = 30.0
+	g.cam.idle_t = 10.0
+	var gs: GreeterStub = preload("res://scripts/greeter_stub.gd").new()
+	gs.name = "Neighbour"
+	g.add_child(gs)
+	var a := deg_to_rad(50.0)
+	gs.global_position = Vector3(sin(a) * 1.5, Y, -cos(a) * 1.5)
+	await frames(3)
+	await _key_e()
+	var side := 0.0
+	for i in 5 * 6:
+		await frames(10)
+		side = maxf(side, absf(wrapf(g.cam.cam_yaw - g.dog.heading, -PI, PI)))
+	var told := gs.told
+	var dot_hello := _lens_dot()
+	var front_hello: float = g.cam.front_w
+	gs.queue_free()
+	fl.queue_free()
+	g.cam.goal_waiting = null
+	await frames(2)
+	var ok: bool = first < -0.8 and first_front == 0.0 and worst_early < -0.8 and front_early == 0.0 and still12 > 11.0 \
+		and goal_seen and front_goal == 0.0 and dot_goal < -0.8 and treat > 0.9 and dot_treat > 0.8 \
+		and dot_back < -0.8 and nearest >= 0.9 and yaw_at_once < 0.2 and turned < 0.5 and front_off == 0.0 \
+		and told == 1 and side > 0.6 and dot_hello < -0.8 and front_hello == 0.0
+	return {"pass": ok, "second_one": snappedf(first, 0.01), "first_20s_worst": snappedf(worst_early, 0.01), "front_first_20s": front_early, "spinning_samples_skipped": spun, "still_s": snappedf(still12, 0.1),
+		"goal_waiting": goal_seen, "front_goal": front_goal, "dot_goal": snappedf(dot_goal, 0.01), "treat_front": snappedf(treat, 0.01), "treat_dot": snappedf(dot_treat, 0.01),
+		"stick": {"dot_after_20f": snappedf(dot_back, 0.01), "nearest_m": snappedf(nearest, 0.01), "yaw_off_at_once": snappedf(yaw_at_once, 0.01), "her_turn": snappedf(turned, 0.01)},
+		"switch_off_front": front_off, "hello": {"told": told, "side_max": snappedf(side, 0.01), "dot_5s_after": snappedf(dot_hello, 0.01), "front": front_hello}}

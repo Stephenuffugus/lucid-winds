@@ -51,9 +51,14 @@ var hello_on := false
 var hello_kind := ""
 var hello_pop := 0.0             # seconds since the paw appeared (it pops in, then pulses a little)
 var hello_giving := false        # she carries a thing and is within Give's reach: the paw says Give
+## 5 Dec (the lens rests behind her): seconds since the player last touched the
+## screen, pressed a key or a mouse button, or moved a pad's stick. The camera reads
+## it (group "bb_controls") so the portrait waits for a screen left alone.
+var touch_age := 99.0
 
 func _ready() -> void:
 	layer = 5
+	add_to_group("bb_controls")
 	canvas = Control.new()
 	canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -166,6 +171,10 @@ func _hit_button(p: Vector2) -> String:
 	return ""
 
 func _input(ev: InputEvent) -> void:
+	if ev is InputEventScreenTouch or ev is InputEventScreenDrag or (ev is InputEventKey and ev.pressed) \
+			or (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventJoypadMotion and absf(ev.axis_value) > 0.3) \
+			or (ev is InputEventJoypadButton and ev.pressed):
+		touch_age = 0.0
 	if ev is InputEventScreenTouch:
 		touch_mode = true
 		var p: Vector2 = ev.position
@@ -230,6 +239,7 @@ func _input(ev: InputEvent) -> void:
 
 func _process(dt: float) -> void:
 	t += dt
+	touch_age += dt
 	var d := _the_dog()
 	var was := hello_on
 	hello_on = d != null and d.get("greet_near") != null
