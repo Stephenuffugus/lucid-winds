@@ -37,7 +37,7 @@ var mesh_inst: MeshInstance3D
 var blob: MeshInstance3D
 var shadow_mode := "real"
 var _skel := RID()
-var _mat: StandardMaterial3D
+var _mat: Material
 ## Paint: a Callable(p: Vector3, n: Vector3, col: Color, tag: String) -> Color,
 ## called for every vertex as it is built (rest frame): stripes, bibs, socks.
 var paint: Callable
@@ -135,10 +135,19 @@ func _col(p: Vector3, n: Vector3, c: Color) -> Color:
 		return paint.call(p, n, c, paint_tag)
 	return c
 
+## A soft light of their own (5 Dec, item 2: "a dark face keeps its features in shade"):
+## while building, `glow` (0..1, plus `glow_front` times how much a vertex faces forward)
+## goes into the vertex colour's alpha as 1 - glow; the material adds that share of the
+## colour as its own light. Everything else is built with glow 0 (alpha 1: no light).
+var glow := 0.0
+var glow_front := 0.0
+
 func _vert(p: Vector3, n: Vector3, c: Color, b0: int, b1 := 0, w1 := 0.0) -> void:
 	_V.append(p)
 	_N.append(n)
-	_C.append(_col(p, n, c))
+	var cc := _col(p, n, c)
+	cc.a = 1.0 - clampf(glow + glow_front * clampf(-n.z, 0.0, 1.0), 0.0, 1.0)
+	_C.append(cc)
 	_BI.append_array([b0, b1, 0, 0])
 	_BW.append_array([1.0 - w1, w1, 0.0, 0.0])
 
@@ -342,6 +351,7 @@ func make() -> void:
 	# its own empty skeleton path), so ours is attached again every time it does:
 	# a figure made before it is added would otherwise draw only its rest pose.
 	mesh_inst.tree_entered.connect(_attach_skel)
+	mesh_inst.layers |= CAST_LAYER
 	add_child(mesh_inst)
 	_attach_skel()
 	blob = MeshInstance3D.new()
@@ -364,16 +374,151 @@ func _attach_skel() -> void:
 		RenderingServer.instance_attach_skeleton(mesh_inst.get_instance(), _skel)
 
 ## One material per figure kind would also do; one per figure is still one draw.
-static var _shared_mat: StandardMaterial3D
-func _material() -> StandardMaterial3D:
+## (5 Dec) A small shader doing what the old StandardMaterial3D did (vertex colours as
+## sRGB albedo, roughness 0.9, rim 0.14 tinted 0.5) plus the face's own soft light: the
+## vertex alpha says how much of its colour a vertex gives off (alpha 1: none).
+## (5 Dec, brief 125: EVERY FACE READS) WHY THE FACES WENT DARK: the first version of this
+## shader (06:01) turned the vertex colours from sRGB to linear ALWAYS. StandardMaterial3D
+## (the old cast material, the dog, the town) does it only `if (!OUTPUT_IS_SRGB)`, and in
+## the Compatibility renderer the output IS sRGB: the cast was darkened twice. Measured in
+## the browser (sheet 3): the bench's back, colour 0.55/0.38/0.24 in a StandardMaterial3D,
+## reaches the screen at 203/141/92; a cast skin of 0.6/0.42/0.3 facing the same way at
+## 112/65/50; the darkest skin 0.33/0.21/0.15 at 47/41/40 (black hair and brows 25/25/28,
+## the fog's floor): nothing left to read but the eyes' glowing whites. SHADER is the
+## mended one; SHADER_V1 is kept only so a picture can show OLD beside NEW (face_v 1).
+const SHADER := """
+shader_type spatial;
+render_mode cull_back;
+uniform float self_light = 0.55;
+uniform float edge_light = 0.35;
+uniform float rim = 0.14;            // the ONE material hook (CastRig.set_rim): the WORLD lane's night rim
+varying float v_glow;
+void vertex() {
+	// sRGB vertex colours, converted exactly where StandardMaterial3D converts them
+	if (!OUTPUT_IS_SRGB) {
+		vec3 c = COLOR.rgb;
+		COLOR.rgb = mix(pow((c + vec3(0.055)) * (1.0 / 1.055), vec3(2.4)), c * (1.0 / 12.92), lessThan(c, vec3(0.04045)));
+	}
+	v_glow = 1.0 - COLOR.a;
+}
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 0.9;
+	RIM = rim;
+	RIM_TINT = 0.5;
+	// the face's own soft light is a FILL: the same share of every colour on the face, so a
+	// brow keeps its contrast against the skin in sun and in shade (shade lowers it evenly)
+	EMISSION = COLOR.rgb * v_glow * self_light;
+	// a soft light round the outline (sun or shade): dark clothes part from a dark wall
+	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	EMISSION += mix(COLOR.rgb, vec3(0.3, 0.29, 0.27), 0.5) * fr * edge_light;
+}
+"""
+const SHADER_V1 := """
+shader_type spatial;
+render_mode cull_back;
+uniform float self_light = 0.55;
+varying float v_glow;
+void vertex() {
+	vec3 c = COLOR.rgb;
+	COLOR.rgb = mix(pow((c + vec3(0.055)) * (1.0 / 1.055), vec3(2.4)), c * (1.0 / 12.92), lessThan(c, vec3(0.04045)));
+	v_glow = 1.0 - COLOR.a;
+}
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 0.9;
+	RIM = 0.14;
+	RIM_TINT = 0.5;
+	float lum = dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722));
+	EMISSION = COLOR.rgb * clamp(0.12 / max(lum, 0.004), 1.0, 3.0) * v_glow * self_light;
+}
+"""
+## 2 = the mended faces (this shader, features at a fixed contrast against any skin);
+## 1 = sheet 3's faces, ONLY for OLD-beside-NEW pictures (a show sets it while building
+## a figure and puts it back). Never set it in the game.
+static var face_v := 2
+## The face's fill (vertex glow on the whole face, features included) and the skin's floor
+## (sRGB luma 0.3/0.59/0.11): no skin darker than this, its hue kept.
+const FACE_FILL := 0.6
+const SKIN_FLOOR := 0.3
+## Above this luma a skin is pressed down (the town's sun turns a skin of 0.93 white: run 2
+## measured 255/255/253 on the pale faces); 0.81 -> 0.62.
+const SKIN_KNEE := 0.5
+
+## The face's fill for a skin: more for a darker face (it sits nearer the black of the fog
+## in shade), the SAME over every part of that face, so its contrasts are kept.
+static func face_fill(skin: Color) -> float:
+	return lerpf(1.0, 0.45, clampf((luma(skin) - SKIN_FLOOR) / 0.3, 0.0, 1.0))
+
+static func luma(c: Color) -> float:
+	return c.r * 0.3 + c.g * 0.59 + c.b * 0.11
+
+## A skin is a mid colour with warmth in it, never near black: lifted to SKIN_FLOOR with
+## its hue kept, red over green over blue.
+static func safe_skin(c: Color) -> Color:
+	var y := luma(c)
+	if y < SKIN_FLOOR:
+		var k := SKIN_FLOOR / maxf(y, 0.01)
+		c = Color(minf(c.r * k, 1.0), minf(c.g * k, 1.0), minf(c.b * k, 1.0))
+	elif y > SKIN_KNEE:
+		var k2 := (SKIN_KNEE + (y - SKIN_KNEE) * 0.4) / y
+		c = Color(c.r * k2, c.g * k2, c.b * k2)
+	c.r = maxf(c.r, minf(c.g * 1.2, 1.0))
+	c.b = minf(c.b, c.g * 0.85)
+	return c
+
+## `c` made no lighter than `ratio` of `than`'s luma (its hue kept): a brow, a pupil, a
+## lip keep a fixed contrast against the skin they sit on, whatever the skin.
+static func darker(c: Color, than: Color, ratio: float) -> Color:
+	var y := luma(c)
+	var t := luma(than) * ratio
+	if y <= t:
+		return c
+	var k := t / maxf(y, 0.001)
+	return Color(c.r * k, c.g * k, c.b * k)
+
+## Lips: deeper AND redder than the skin (a hue of their own, not just a darker skin).
+static func lip_of(skin: Color) -> Color:
+	# deeper on a darker skin (a closed mouth on a dark face in shade read at 1.36:1 in run 2)
+	var ratio := lerpf(0.42, 0.55, clampf((luma(skin) - SKIN_FLOOR) / 0.25, 0.0, 1.0))
+	# a pale skin's lips are a soft rose, not a red: run 3 (08:02) showed a pale face's
+	# smile as a wide red clown grin, the red standing out more than the shape
+	var pale := clampf((luma(skin) - 0.45) / 0.15, 0.0, 1.0)
+	var red := Color(skin.r * 0.84, skin.g * 0.46, skin.b * 0.5)
+	var rose := Color(skin.r * 0.8, skin.g * 0.6, skin.b * 0.6)
+	return darker(red.lerp(rose, 0.75 * pale), skin, ratio)
+
+## (step 10, the WORLD lane's look) Every cast body is drawn on render layer 20 too (bit 19):
+## the look's softer rim light at night reaches the cast only. ONE material hook: `set_rim(k)` on
+## any cast body (the look calls it each part: night 0.35, evening 0.2, day 0.06) sets the rim of
+## the one material every cast figure shares (people, cat, dogs, squirrel, crow, extras).
+const CAST_LAYER := 1 << 19
+static var rim_now := 0.14
+func set_rim(strength: float) -> void:
+	CastRig.rim_all(strength)
+
+static func rim_all(strength: float) -> void:
+	rim_now = clampf(strength, 0.0, 1.0)
+	if _shared_mat != null:
+		(_shared_mat as ShaderMaterial).set_shader_parameter("rim", rim_now)
+
+static var _shared_mat: Material
+static var _shared_mat_v1: Material
+func _material() -> Material:
+	if face_v < 2:
+		if _shared_mat_v1 == null:
+			var sh1 := Shader.new()
+			sh1.code = SHADER_V1
+			var m1 := ShaderMaterial.new()
+			m1.shader = sh1
+			_shared_mat_v1 = m1
+		return _shared_mat_v1
 	if _shared_mat == null:
-		var m := StandardMaterial3D.new()
-		m.vertex_color_use_as_albedo = true
-		m.vertex_color_is_srgb = true
-		m.roughness = 0.9
-		m.rim_enabled = true
-		m.rim = 0.14
-		m.rim_tint = 0.5
+		var sh := Shader.new()
+		sh.code = SHADER
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		m.set_shader_parameter("rim", rim_now)
 		_shared_mat = m
 	return _shared_mat
 
@@ -414,6 +559,34 @@ func _blob_mat() -> StandardMaterial3D:
 ## "blob": a round soft disc (1 small draw); "none".
 func set_shadow(mode: String) -> void:
 	shadow_mode = mode
+	shadow_wanted = mode
+	_apply_shadow(mode)
+
+## (5 Dec, item 5) A figure more than SHADOW_NEAR metres from the dog takes the blob
+## by itself (a real shadow draws the whole mesh again: the book's cap does not fit a
+## street otherwise); back within the range (less a little), the real one. Only for a
+## figure whose wanted shadow is "real"; `auto_shadow = false` switches it off.
+const SHADOW_NEAR := 3.0
+var auto_shadow := true
+var shadow_wanted := "real"
+var _sh_t := 0.0
+func shadow_by_distance() -> void:
+	if not auto_shadow or shadow_wanted != "real" or mesh_inst == null:
+		return
+	var d := dog_node()
+	if d == null:
+		return
+	var dist := Vector2(d.global_position.x - global_position.x, d.global_position.z - global_position.z).length()
+	var want := shadow_mode
+	if dist > SHADOW_NEAR + 0.25:
+		want = "blob"
+	elif dist < SHADOW_NEAR - 0.25:
+		want = "real"
+	if want != shadow_mode:
+		shadow_mode = want
+		_apply_shadow(want)
+
+func _apply_shadow(mode: String) -> void:
 	if mesh_inst == null:
 		return
 	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if mode == "real" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -529,6 +702,10 @@ func _process(dt: float) -> void:
 	_last_yaw = gy
 	if speed_override >= 0.0:
 		speed = speed_override
+	_sh_t -= dt
+	if _sh_t <= 0.0:
+		_sh_t = 0.25
+		shadow_by_distance()
 	_acc += dt
 	_skip += 1
 	if _skip < pose_every:
@@ -576,7 +753,7 @@ func skinned() -> Array:
 	for k in _V.size():
 		var v := Vector3.ZERO
 		var nn := Vector3.ZERO
-		for q in 2:
+		for q in 4:
 			var wq: float = _BW[k * 4 + q]
 			if wq <= 0.0:
 				continue

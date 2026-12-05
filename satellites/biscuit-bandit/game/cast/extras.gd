@@ -152,6 +152,7 @@ func _make() -> void:
 		(f as CastRig).host_skel = _skel
 	mesh_inst = MeshInstance3D.new()
 	mesh_inst.name = "ExtrasMesh"
+	mesh_inst.layers |= CastRig.CAST_LAYER
 	mesh_inst.mesh = am
 	mesh_inst.skeleton = NodePath("")
 	var lo := Vector3(INF, INF, INF)
@@ -283,3 +284,7 @@ func _place(dt: float) -> void:
 		if mm != null and blobs.visible:
 			var r := f.blob_radius()
 			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(r, 1.0, r)), to_local(f.global_position) + Vector3(0, 0.012, 0)))
+
+## (step 10) the one material hook, as on every cast body: the extras share the cast's material.
+func set_rim(strength: float) -> void:
+	CastRig.rim_all(strength)
