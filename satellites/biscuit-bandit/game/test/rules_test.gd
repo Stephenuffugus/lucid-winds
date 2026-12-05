@@ -24,7 +24,7 @@ func _ready() -> void:
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
 		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave", "hello_button",
-		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout", "gait_sneak", "press_motion", "feel", "shadow_standin", "steal_caught", "wake_up", "faces_away", "camera_walls", "frame_two", "hand_two_shot", "frame_share"]
+		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout", "gait_sneak", "press_motion", "feel", "shadow_standin", "steal_caught", "wake_up", "faces_away", "camera_walls", "frame_two", "hand_two_shot", "frame_share", "beat_lens"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -95,6 +95,7 @@ func _ready() -> void:
 			"faces_away": r = await case_faces_away()
 			"camera_walls": r = await case_camera_walls()
 			"frame_two": r = await case_frame_two()
+			"beat_lens": r = await case_beat_lens()
 			"hand_two_shot": r = await case_hand_two_shot()
 			"frame_share": r = await case_frame_share()
 		r["case"] = c
@@ -3463,3 +3464,120 @@ func case_frame_share() -> Dictionary:
 	print("PROF_TABLE " + JSON.stringify(tab))
 	tab["pass"] = total > 0.0 and total < 2000.0
 	return tab
+
+## Brief 133, THE BEAT LENS: the old lady performs "Tut tut" at the dog and the STORY lane's own
+## call (frame_two(lady, dog, 4)) takes the beat lens. While it holds (after its 0.4 s ease in):
+## her head at least 45 px tall at 844 x 390, her head and the dog's both inside the frame, the
+## lens between 1.3 and 2.6 m from them; a wall on one side: the lens takes the other side and is
+## never inside it; the turn of the view per frame stays small (eased); it ends with her beat and
+## is behind the dog again within 0.3 s and a little more. A second beat: a push of the stick
+## ends it at once. In a place's first 20 s it declines (the chase lens stays).
+func case_beat_lens() -> Dictionary:
+	var VP := Vector2(844, 390)
+	var Y := -49.98
+	# a wall 1.1 m to the dog's right, 4 m long: the lens must take the other side
+	var fl := _far_floor([[Vector3(0.3, 3.0, 4.0), Vector3(1.25, -48.5, -0.4)]])
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(30)
+	var cam: Camera3D = g.cam
+	cam.place_t = 30.0
+	cam.beat_vp = VP
+	var lady: CastPerson = CastResidents.make("old_lady")
+	g.add_child(lady)
+	var f: Vector3 = g.dog.forward()
+	lady.global_position = g.dog.global_position + f * 0.85
+	lady.look_at(g.dog.global_position, Vector3.UP, true)
+	await frames(10)
+	var old_px := _beat_head_px(lady, VP)
+	var played := lady.perform("tut_tut", g.dog)
+	cam.frame_two(lady, g.dog, 4.0)
+	var beat_taken: bool = cam.beat_on()
+	var n := 0
+	var ok_head := 0
+	var ok_both := 0
+	var min_px := 999.0
+	var max_px := 0.0
+	var min_d := 9.0
+	var max_d := 0.0
+	var in_wall := 0
+	var max_turn := 0.0
+	var b0: Basis = cam.global_transform.basis
+	var frames_on := 0
+	var low_at := []
+	for i in 300:
+		await frames(1)
+		var bb: Basis = cam.global_transform.basis
+		max_turn = maxf(max_turn, b0.get_rotation_quaternion().angle_to(bb.get_rotation_quaternion()))
+		b0 = bb
+		if cam.global_position.x > 1.08 and absf(cam.global_position.z + 0.4) < 2.1:
+			in_wall += 1
+		if not cam.beat_on():
+			break
+		frames_on += 1
+		if frames_on < 30:
+			continue
+		n += 1
+		var hp := _beat_head_px(lady, VP)
+		min_px = minf(min_px, hp)
+		max_px = maxf(max_px, hp)
+		if hp >= 45.0:
+			ok_head += 1
+		elif low_at.size() < 14:
+			low_at.append([frames_on, snappedf(hp, 0.1), cam.beat_lens.get("dist_m"), cam.beat_lens.get("free_m"), snappedf(cam.global_position.distance_to(lady.global_transform * lady.bone_global("head").origin), 0.01)])
+		var top: Vector3 = lady.frame_points()[0]
+		var dh: Vector3 = g.dog.body.head.global_position
+		var r := Rect2(Vector2.ZERO, VP)
+		if not cam.is_position_behind(top) and not cam.is_position_behind(dh) and r.has_point(Dog.project(cam, VP, top)) and r.has_point(Dog.project(cam, VP, dh)):
+			ok_both += 1
+		var mid: Vector3 = (top + g.dog.global_position) * 0.5
+		var dd := Vector2(cam.global_position.x - mid.x, cam.global_position.z - mid.z).length()
+		min_d = minf(min_d, dd)
+		max_d = maxf(max_d, dd)
+	var ended_by := str(cam.beat_lens.get("ended_by", ""))
+	var back_turn := 0.0
+	for i in 22:
+		await frames(1)
+		var bb2: Basis = cam.global_transform.basis
+		back_turn = maxf(back_turn, b0.get_rotation_quaternion().angle_to(bb2.get_rotation_quaternion()))
+		b0 = bb2
+	var behind_after := _lens_dot()
+	# a second beat: the stick ends it at once
+	await frames(30)
+	lady.perform("tut_tut", g.dog)
+	cam.frame_two(lady, g.dog, 4.0)
+	await frames(40)
+	var on_before_stick: bool = cam.beat_on()
+	stick(-f, 0.8)
+	await frames(2)
+	var stick_ended: bool = not cam.beat_on() and str(cam.beat_lens.get("ended_by", "")) == "stick"
+	_release_all()
+	await frames(40)
+	# a place's first 20 s: declined
+	cam.place_t = 3.0
+	lady.perform("tut_tut", g.dog)
+	cam.frame_two(lady, g.dog, 4.0)
+	var calm_declined: bool = not cam.beat_on()
+	cam.end_two()
+	await frames(10)
+	cam.place_t = 30.0
+	cam.beat_vp = Vector2.ZERO
+	lady.queue_free()
+	fl.queue_free()
+	await frames(2)
+	var out := {"performed": played, "beat_taken": beat_taken, "frames_held": frames_on, "ended_by": ended_by,
+		"head_px_chase_before": snappedf(old_px, 0.1), "head_px_min": snappedf(min_px, 0.1), "head_px_max": snappedf(max_px, 0.1),
+		"head_45": [ok_head, n], "both_heads_in": [ok_both, n], "dist_m": [snappedf(min_d, 0.01), snappedf(max_d, 0.01)],
+		"lens_in_wall_frames": in_wall, "max_turn_per_frame_deg": snappedf(rad_to_deg(max_turn), 0.1),
+		"back_turn_per_frame_deg": snappedf(rad_to_deg(back_turn), 0.1), "behind_after_0.37s": snappedf(behind_after, 0.01),
+		"stick_ends_at_once": stick_ended, "on_before_stick": on_before_stick, "first_20s_declined": calm_declined, "low_at": low_at}
+	out["pass"] = played and beat_taken and n > 120 and ok_head == n and ok_both == n and in_wall == 0 and ended_by == "beat" \
+		and rad_to_deg(max_turn) < 8.0 and behind_after < -0.5 and on_before_stick and stick_ended and calm_declined
+	return out
+
+## Her head's height on a 844 x 390 screen through the live lens (twice the half-height `hr`).
+func _beat_head_px(p: CastPerson, vp: Vector2) -> float:
+	var c: Vector3 = p.global_transform * p.bone_global("head").origin
+	var depth: float = -(g.cam.global_transform.affine_inverse() * c).z
+	if depth <= 0.01:
+		return 0.0
+	return 2.0 * p.hr * vp.y / (2.0 * depth * tan(deg_to_rad(float(g.cam.fov)) * 0.5))

@@ -264,15 +264,195 @@ var _tb_t := 1.0
 func frame_two(a: Node3D, b: Node3D, seconds := 4.0) -> void:
 	if a == null or b == null or not is_instance_valid(a) or not is_instance_valid(b):
 		return
+	# a person PERFORMING a beat at the other (the old lady's "Tut tut"): the beat lens
+	var bp := beat_person(a)
+	var other := b
+	if bp == null:
+		bp = beat_person(b)
+		other = a
+	if bp != null and str(bp.get("performing")) != "" and bp.get("perform_target") == other \
+			and bp.global_position.distance_to(other.global_position) < 4.0 and frame_beat(bp, other, seconds):
+		return
 	two_shot = {"a": a, "b": b, "t": 0.0, "len": seconds, "from": global_transform, "fov0": fov, "side": 0.0}
 
 func end_two() -> void:
 	if two_shot.is_empty():
 		return
+	var was_beat := bool(two_shot.get("beat", false))
 	two_shot = {}
 	_tb_from = global_transform
+	_tb_fov = fov
 	_tb_t = 0.0
+	_tb_len = BEAT_BACK if was_beat else TWO_BACK
 	idle_t = maxf(idle_t, 1.6)
+	if was_beat:
+		beat_lens["on"] = false
+
+## THE BEAT LENS (brief 133, the CAST lane's show-5 fit, asked in NOTES-cast 13:45). When a person
+## performs a beat AT the dog (the old lady's perform("tut_tut") first; any person that offers
+## `frame_points()`: the top of her head, both hands, her hips, in the world, this frame) the lens
+## leaves the chase place and frames those points AND the dog's head and chest with 12 % to spare:
+## from her side swung BEAT_SWING (20 degrees) toward the dog, at the dog's eye height, 1.3 to 2.6 m
+## from the middle of them (about 1.9 m at the gasp, closing to 1.35 m as she bends to the dog). It
+## eases in over BEAT_IN, BREATHES with the beat (1 - exp(-4 dt)), holds while she performs, and
+## glides back behind the dog in BEAT_BACK. Never through a wall (the side with room is picked, then
+## pulled in along its line, never nearer than 0.9 m); never in a place's first PLACE_CALM seconds
+## (it declines: the chase lens stays); the stick stays hers: a push ends it at once.
+## THE CALL: `cam.frame_beat(person, dog, seconds := 0.0)` (0 = for as long as she performs). Or
+## nothing: `frame_two(a, b, s)` called while a or b is performing takes the beat lens by itself.
+## The person may be the cast body itself or a node holding it (`cast_body.body`).
+const BEAT_IN := 0.4
+const BEAT_BACK := 0.3
+const BEAT_SWING := 0.35          # 20 degrees from her side toward the dog's (CAST lane: 0, 20, 34 shot)
+const BEAT_SPARE := 1.12          # 12 % to spare round the points
+const BEAT_NEAR := 1.3
+const BEAT_FAR := 2.6
+const BEAT_MAX := 8.0             # never longer than this, whatever happens
+const BEAT_STICK := 0.25          # a push of the stick past this ends the beat at once
+const BEAT_HEAD_PX := 52.0        # her head at least this tall on the screen (the rule asks 45 at 844 x 390)
+var beat_vp := Vector2.ZERO       # tests and pictures: the screen to fit for (zero: the viewport's own)
+var beat_lens := {}               # for tests and pictures: on, dist_m, side, ended_by
+var _tb_len := TWO_BACK
+var _tb_fov := 55.0
+
+## The node that offers frame_points() for n: n itself, or the cast body it holds.
+func beat_person(n) -> Node3D:
+	if n == null or not is_instance_valid(n) or not (n is Node3D):
+		return null
+	if n.has_method("frame_points"):
+		return n
+	var cb = n.get("cast_body")
+	if cb is Object and is_instance_valid(cb):
+		if cb.has_method("frame_points") and cb is Node3D:
+			return cb
+		var bb = cb.get("body")
+		if bb is Node3D and is_instance_valid(bb) and bb.has_method("frame_points"):
+			return bb
+	return null
+
+func frame_beat(person: Node3D, d: Node3D = null, seconds := 0.0) -> bool:
+	if d == null:
+		d = dog
+	var p := beat_person(person)
+	if p == null or d == null or not is_instance_valid(d) or not p.is_inside_tree():
+		return false
+	if place_t < PLACE_CALM:
+		beat_lens = {"on": false, "declined": "place_calm"}
+		return false
+	var cap := seconds if seconds > 0.0 else BEAT_MAX
+	two_shot = {"a": p, "b": d, "t": 0.0, "len": minf(cap, BEAT_MAX), "from": global_transform, "fov0": fov, "side": 0.0,
+		"beat": true, "performed": str(p.get("performing")) != "", "fit": -1.0}
+	beat_lens = {"on": true, "ended_by": ""}
+	return true
+
+func beat_on() -> bool:
+	return not two_shot.is_empty() and bool(two_shot.get("beat", false))
+
+func _dog_head_at(d: Node3D) -> Vector3:
+	var b = d.get("body")
+	if b is Node3D:
+		var h = b.get("head")
+		if h is Node3D and (h as Node3D).is_inside_tree():
+			return (h as Node3D).global_position
+	var h2 = d.get("head")
+	if h2 is Node3D and (h2 as Node3D).is_inside_tree():
+		return (h2 as Node3D).global_position
+	return d.global_position + Vector3(0, 0.45, 0)
+
+## The beat's place this frame: the points' box, the side with room, the least distance that keeps
+## every point in the frame with 12 % to spare, pulled in against a wall along its line.
+func _beat_place() -> Transform3D:
+	var a: Node3D = two_shot["a"]
+	var b: Node3D = two_shot["b"]
+	var pts: Array = a.call("frame_points")
+	pts.append(_dog_head_at(b) + Vector3(0, 0.12, 0))
+	pts.append(b.global_position + Vector3(0, 0.2, 0))
+	var lo := Vector3(1e9, 1e9, 1e9)
+	var hi := -lo
+	for q in pts:
+		lo = lo.min(q)
+		hi = hi.max(q)
+	var aim: Vector3 = (lo + hi) * 0.5
+	var pa := a.global_position
+	var pb := b.global_position
+	var dd := Vector3(pb.x - pa.x, 0, pb.z - pa.z)
+	var span := dd.length()
+	var n0 := Vector3(-dd.z, 0, dd.x).normalized() if span > 0.05 else Vector3(sin(cam_yaw), 0, cos(cam_yaw))
+	var eye_y := pb.y + 0.55
+	var tv := tan(deg_to_rad(55.0) * 0.5)
+	var vs := beat_vp if beat_vp.x > 0.0 else (get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(844, 390))
+	var th := tv * vs.x / maxf(vs.y, 1.0)
+	# her head at least BEAT_HEAD_PX tall on this screen: the farthest the lens may stand from it
+	var hr = a.get("hr")
+	var head_h := 2.0 * (float(hr) if hr != null else 0.12)
+	var hc: Vector3 = pts[0] - Vector3(0, head_h * 0.6, 0)
+	var head_far := head_h * vs.y / (2.0 * tv * BEAT_HEAD_PX)
+	var head_cap := head_far
+	if float(two_shot["side"]) == 0.0:
+		# the side with room for the fitted lens; the side the lens is on first
+		var first := 1.0 if (global_position - aim).dot(n0) >= 0.0 else -1.0
+		var pick := first
+		var best := -1.0
+		for sd in [first, -first]:
+			var nn: Vector3 = n0 * sd
+			if span > 0.05:
+				nn = (nn * cos(BEAT_SWING) + dd / span * sin(BEAT_SWING)).normalized()
+			var want := Vector3(aim.x, eye_y, aim.z) + nn * 1.9
+			var dir := (want - aim).normalized()
+			var fr := _free(aim, -dir, (want - aim).length())
+			if fr > best + 0.25:
+				best = fr
+				pick = sd
+		two_shot["side"] = pick
+	var n := n0 * float(two_shot["side"])
+	if span > 0.05:
+		n = (n * cos(BEAT_SWING) + dd / span * sin(BEAT_SWING)).normalized()
+	# the cap along n: her head stands (hc - aim).n nearer the lens than the aim, and off to the side
+	var ho := Vector3(hc.x - aim.x, 0, hc.z - aim.z)
+	var h_along := ho.dot(n)
+	var h_side2 := maxf(ho.length_squared() - h_along * h_along, 0.0)
+	head_cap = sqrt(maxf(head_far * head_far - pow(hc.y - eye_y, 2.0) - h_side2, 0.25)) + h_along
+	# the least distance that keeps every point in with 12 % to spare; then no further than her
+	# head's size allows, but never so near that her head top or the dog's head leaves the frame
+	# (her raised finger may touch the edge at the gasp before her face shrinks)
+	var dist := 2.0
+	var need_all := BEAT_NEAR
+	var need_key := BEAT_NEAR
+	for _i in 3:
+		var eye := aim + n * dist
+		eye.y = eye_y
+		var xf := Transform3D(Basis(), eye).looking_at(aim, Vector3.UP)
+		need_all = BEAT_NEAR
+		need_key = BEAT_NEAR
+		var inv := xf.affine_inverse()
+		for qi in pts.size():
+			var lp: Vector3 = inv * (pts[qi] as Vector3)
+			var d0 := -lp.z - (eye - aim).length()
+			var nq := maxf(absf(lp.y) * BEAT_SPARE / tv - d0, absf(lp.x) * BEAT_SPARE / th - d0)
+			need_all = maxf(need_all, nq)
+			if qi == 0 or qi == pts.size() - 2:     # her head top and the dog's head (its chest may touch the edge)
+				need_key = maxf(need_key, maxf(absf(lp.y) * 1.04 / tv - d0, absf(lp.x) * 1.04 / th - d0))
+		var dy := aim.y - eye_y
+		var lvl_all := sqrt(maxf(need_all * need_all - dy * dy, 0.0))
+		var lvl_key := sqrt(maxf(need_key * need_key - dy * dy, 0.0))
+		dist = clampf(maxf(minf(lvl_all, head_cap), lvl_key), BEAT_NEAR, BEAT_FAR)
+	var e2 := aim + n * dist
+	e2.y = eye_y
+	var dir2 := (e2 - aim).normalized()
+	var fr2 := _free(aim, -dir2, (e2 - aim).length())
+	var pos := aim + dir2 * maxf(fr2, 0.9)
+	beat_lens["dist_m"] = snappedf(dist, 0.01)
+	beat_lens["free_m"] = snappedf(fr2, 0.01)
+	beat_lens["side"] = two_shot["side"]
+	return Transform3D(Basis(), pos).looking_at(aim, Vector3.UP)
+
+func _beat_stick() -> float:
+	var v := dog.move_input.length() if dog != null else 0.0
+	v = maxf(v, Input.get_vector("move_left", "move_right", "move_forward", "move_back").length())
+	var c := get_tree().get_first_node_in_group("bb_controls") if is_inside_tree() else null
+	if c != null and c.get("move_vec") is Vector2:
+		v = maxf(v, (c.get("move_vec") as Vector2).length())
+	return v
 
 func two_shot_on() -> bool:
 	return not two_shot.is_empty()
@@ -303,10 +483,24 @@ func _two_step(dt: float) -> void:
 	var a = two_shot["a"]
 	var b = two_shot["b"]
 	if float(two_shot["t"]) >= float(two_shot["len"]) or not is_instance_valid(a) or not is_instance_valid(b):
+		if beat_on():
+			beat_lens["ended_by"] = "time"
 		end_two()
 		return
-	var want := _two_place()
-	var k := smoothstep(0.0, 1.0, float(two_shot["t"]) / TWO_IN)
+	var beat := bool(two_shot.get("beat", false))
+	if beat:
+		# the stick stays hers: a push ends the beat at once
+		if _beat_stick() > BEAT_STICK:
+			beat_lens["ended_by"] = "stick"
+			end_two()
+			return
+		# held for the beat: it ends when she stops performing
+		if bool(two_shot["performed"]) and str(a.get("performing")) == "" and float(two_shot["t"]) > 0.2:
+			beat_lens["ended_by"] = "beat"
+			end_two()
+			return
+	var want := _beat_place() if beat else _two_place()
+	var k := smoothstep(0.0, 1.0, float(two_shot["t"]) / (BEAT_IN if beat else TWO_IN))
 	var from: Transform3D = two_shot["from"]
 	if k < 1.0:
 		global_transform = Transform3D(from.basis.slerp(want.basis, k), from.origin.lerp(want.origin, k))
@@ -785,12 +979,13 @@ func _place(dt: float) -> void:
 		look_at(pivot, Vector3.UP)
 		fov = lerpf(hb_fov, f, kb)
 	cam_yaw = yaw_keep
-	if _tb_t < TWO_BACK:
+	if _tb_t < _tb_len:
 		# the hand back from a two-shot: place and turn glide together, no jerk
 		_tb_t += dt
-		var kt := smoothstep(0.0, 1.0, _tb_t / TWO_BACK)
+		var kt := smoothstep(0.0, 1.0, _tb_t / _tb_len)
 		var cur := global_transform
 		global_transform = Transform3D(_tb_from.basis.slerp(cur.basis, kt).orthonormalized(), _tb_from.origin.lerp(cur.origin, kt))
+		fov = lerpf(_tb_fov, fov, kt)
 	# Tablecloth Cam: a table top within 1.2 m of the lens dithers to 20%
 	var tm = _table_mat()
 	if tm:
