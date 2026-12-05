@@ -13,7 +13,7 @@ import { makeWindow3D } from './view3d/window3d.js';
 import { makeSound } from './audio/sound.js'; // sound (imago-sound branch)
 const { tableXY } = project;
 
-export const DEV_LINE = 'In development, 4 Dec';
+export const DEV_LINE = 'In development, 5 Dec';
 const PREFS_KEY = 'imago.prefs.v1';
 const SAVE_EVERY = 150; // ticks: a night closed in the middle comes back at most five seconds earlier
 const SAVE_KEY = 'imago.save.v1';
