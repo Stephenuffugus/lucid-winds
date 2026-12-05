@@ -354,14 +354,14 @@ func _case_person_cost() -> Dictionary:
 		var p := _person(role)
 		var meshes := p.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.visible).size()
 		res[role] = p.tris
-		ok = ok and p.tris <= 2900 and p.mesh_inst.mesh.get_surface_count() == 1 and meshes == 1
+		ok = ok and p.tris <= 3000 and p.mesh_inst.mesh.get_surface_count() == 1 and meshes == 1
 		p.queue_free()
 	var plain := _person()
 	res["plain"] = plain.tris
 	plain.set_shadow("blob")
 	var blob_ok := plain.blob.visible and plain.mesh_inst.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	plain.queue_free()
-	return {"pass": ok and blob_ok and res["plain"] <= 2900, "tris": res, "blob_ok": blob_ok}
+	return {"pass": ok and blob_ok and res["plain"] <= 3000, "tris": res, "blob_ok": blob_ok}
 
 func _case_person_channels() -> Dictionary:
 	var p := _person()
@@ -1236,8 +1236,12 @@ func _case_faces_read() -> Dictionary:
 		lit[nm] = {"eye_lit_share": snappedf(float(eye_lit) / maxf(eye_all, 1), 0.01), "face_front_light": snappedf(front / maxf(nf, 1), 0.02)}
 		q.queue_free()
 	var mat: Material = CastRig._shared_mat
-	var shader_ok: bool = mat is ShaderMaterial and str((mat as ShaderMaterial).shader.code).contains("EMISSION")
-	var light_ok: bool = lit["dark"]["eye_lit_share"] > 0.6 and lit["dark"]["face_front_light"] > lit["light"]["face_front_light"] + 0.08
+	# (brief 125) the face's own light is ONE fill for every skin (shade lowers a face evenly,
+	# features keep their contrast), and the colours take the path StandardMaterial3D takes
+	var shader_ok: bool = mat is ShaderMaterial and str((mat as ShaderMaterial).shader.code).contains("EMISSION") \
+		and str((mat as ShaderMaterial).shader.code).contains("if (!OUTPUT_IS_SRGB)")
+	var light_ok: bool = lit["dark"]["eye_lit_share"] > 0.6 and absf(lit["dark"]["face_front_light"] - lit["light"]["face_front_light"]) < 0.03 \
+		and lit["dark"]["face_front_light"] >= 0.15
 	var ok: bool = not reads.values().has(false) and least >= 1.5 and shader_ok and light_ok
 	return {"pass": ok, "reads": reads, "least_px_apart": snappedf(least, 0.01), "moods": res, "own_light": lit, "shader": shader_ok}
 

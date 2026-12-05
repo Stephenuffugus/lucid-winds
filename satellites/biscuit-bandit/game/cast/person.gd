@@ -858,7 +858,10 @@ func front_at(u: float, x := 0.0) -> Vector3:
 	return Vector3(x, leg + u * T, r.z - r.y * sqrt(1.0 - k * k))
 
 func _shapes() -> void:
+	var v2 := CastRig.face_v >= 2      # 1 only for OLD-beside-NEW pictures (cast_rig.gd)
 	var skin := _c("skin", Color(0.94, 0.76, 0.62))
+	if v2:
+		skin = CastRig.safe_skin(skin)
 	var hair := _c("hair", Color(0.28, 0.18, 0.12))
 	var top := _c("top", Color(0.3, 0.45, 0.7))
 	var bottom := _c("bottom", Color(0.28, 0.3, 0.38))
@@ -867,7 +870,7 @@ func _shapes() -> void:
 	var eyes := _c("eyes", Color(0.2, 0.12, 0.07))
 	var legs_col := _c("legs_col", skin)
 	var trim := _c("trim", top.darkened(0.32))
-	var lips := skin.lerp(Color(0.62, 0.24, 0.24), 0.5)
+	var lips := CastRig.lip_of(skin) if v2 else skin.lerp(Color(0.62, 0.24, 0.24), 0.5)
 	var bottom_kind := str(spec.get("bottom_kind", "trousers"))
 	var top_kind := str(spec.get("top_kind", "shirt"))
 	var detail := str(spec.get("detail", ""))
@@ -1077,12 +1080,18 @@ func _shapes() -> void:
 	# the face's own soft light: more for a darker skin, so its features keep in shade
 	var skin_lum := skin.r * 0.3 + skin.g * 0.59 + skin.b * 0.11
 	glow_front = lerpf(0.3, 0.06, clampf((skin_lum - 0.3) / 0.45, 0.0, 1.0)) if not lo else 0.0
+	if v2:
+		glow_front = CastRig.FACE_FILL if not lo else 0.0
 	sph("head", hr, Vector3(0, 0.04 * hr, 0.03 * hr), skin, Vector3(0.74, 1.0, 0.86), 10, 6)
 	sph("head", hr * 0.6, Vector3(0, -0.45 * hr, -0.2 * hr), skin, Vector3(1.0, 0.85, 1.05), 8, 4)
 	if not lo:
 		for sx in [-1.0, 1.0]:
 			sph("head", 0.17 * hr, Vector3(sx * 0.72 * hr, -0.04 * hr, 0.06 * hr), skin.darkened(0.06), Vector3(0.42, 1.0, 0.68), 5, 3)
-		sph("head", 0.075 * hr, Vector3(0, -0.1 * hr, -0.8 * hr), skin.darkened(0.02), Vector3(0.75, 2.0, 0.9), 5, 3, Vector3(0.32, 0, 0))
+		# the bridge of the nose catches the light (v2), and so do the cheekbones
+		sph("head", 0.075 * hr, Vector3(0, -0.1 * hr, -0.8 * hr), skin.lightened(0.13) if v2 else skin.darkened(0.02), Vector3(0.75, 2.0, 0.9), 5, 3, Vector3(0.32, 0, 0))
+		if v2:
+			for sx in [-1.0, 1.0]:
+				sph("head", 0.1 * hr, Vector3(sx * 0.42 * hr, -0.13 * hr, -0.635 * hr), skin.lightened(0.12), Vector3(1.15, 0.55, 0.35), 4, 2)
 	sph("head", 0.085 * hr, Vector3(0, -0.25 * hr, -0.86 * hr), skin.darkened(0.04), Vector3(1.15, 0.85, 0.95), 6, 3)
 	if not lo:
 		# cheeks ride on the mouth's corners: a smile lifts them (rosy if spec cheeks)
@@ -1097,44 +1106,59 @@ func _shapes() -> void:
 	# ---- the face: eyes with an iris and a catch-light and a lid, brows, the lips (5 Dec: bigger,
 	# so a child reads happy, cross, surprised, fond from the chase camera at four metres; the
 	# eyes, the teeth and the lips give off a little light of their own, so a dark face keeps them)
-	var white := Color(0.97, 0.96, 0.93)
+	# v2 (brief 125): every feature keeps a FIXED contrast against the skin it sits on (a
+	# brow at most 0.4 of the skin's luma, a pupil 0.3, the lid's crease 0.55, the lips
+	# 0.66 and redder), and all of them take the face's one fill (FACE_FILL), so shade
+	# lowers the whole face evenly; the whites are an eye's white, not a lamp
+	var white := Color(0.9, 0.88, 0.84) if v2 else Color(0.97, 0.96, 0.93)
+	var ff := CastRig.FACE_FILL if v2 else 0.0
 	for e in [["l", -1.0], ["r", 1.0]]:
 		var sx: float = e[1]
-		if lo:
-			sph("iris_" + e[0], 0.1 * hr, Vector3(0, 0, -0.02 * hr), eyes.lerp(Color(0.1, 0.07, 0.05), 0.5), Vector3(1.0, 0.9, 0.45), 4, 2)
-			sph("brow_" + e[0], 0.18 * hr, Vector3.ZERO, hair.darkened(0.2) if age != "old" else Color(0.62, 0.6, 0.58), Vector3(1.0, 0.26, 0.3), 4, 2)
-			continue
-		glow = 0.5
-		sph("eye_" + e[0], 0.155 * hr, Vector3.ZERO, white, Vector3(1.22, 0.88, 0.55), 7, 3)
-		glow = 0.25
-		sph("iris_" + e[0], 0.11 * hr, Vector3(0, -0.006 * hr, -0.05 * hr), eyes, Vector3(1.0, 1.0, 0.45), 6, 3)
-		glow = 1.0
-		sph("iris_" + e[0], 0.036 * hr, Vector3(0.04 * hr, 0.045 * hr, -0.1 * hr), Color(1, 1, 1), Vector3(1, 1, 0.5), 4, 2)
-		glow = 0.0
-		sph("eye_" + e[0], 0.2 * hr, Vector3(0, 0.125 * hr, -0.02 * hr), skin.darkened(0.4), Vector3(1.0, 0.16, 0.3), 5, 2)   # the lid's crease
 		var bc := hair.darkened(0.25) if age != "old" else Color(0.62, 0.6, 0.58)
-		glow = 0.12 if skin_lum < 0.45 and age != "old" else 0.0
+		if v2:
+			bc = CastRig.darker(bc, skin, 0.4)
+		if lo:
+			var ic := eyes.lerp(Color(0.1, 0.07, 0.05), 0.5)
+			sph("iris_" + e[0], 0.1 * hr, Vector3(0, 0, -0.02 * hr), CastRig.darker(ic, skin, 0.3) if v2 else ic, Vector3(1.0, 0.9, 0.45), 4, 2)
+			sph("brow_" + e[0], 0.18 * hr, Vector3.ZERO, bc if v2 else (hair.darkened(0.2) if age != "old" else Color(0.62, 0.6, 0.58)), Vector3(1.0, 0.26, 0.3), 4, 2)
+			continue
+		glow = ff if v2 else 0.5
+		sph("eye_" + e[0], 0.155 * hr, Vector3.ZERO, white, Vector3(1.22, 0.88, 0.55), 7, 3)
+		glow = ff if v2 else 0.25
+		sph("iris_" + e[0], 0.11 * hr, Vector3(0, -0.006 * hr, -0.05 * hr), CastRig.darker(eyes, skin, 0.3) if v2 else eyes, Vector3(1.0, 1.0, 0.45), 6, 3)
+		glow = 0.8 if v2 else 1.0
+		sph("iris_" + e[0], 0.036 * hr, Vector3(0.04 * hr, 0.045 * hr, -0.1 * hr), Color(1, 1, 1), Vector3(1, 1, 0.5), 4, 2)
+		glow = ff
+		sph("eye_" + e[0], 0.2 * hr, Vector3(0, 0.125 * hr, -0.02 * hr), skin * 0.55 if v2 else skin.darkened(0.4), Vector3(1.0, 0.16, 0.3), 5, 2)   # the lid's crease
+		if v2:
+			glow = ff
+		else:
+			glow = 0.12 if skin_lum < 0.45 and age != "old" else 0.0
 		sph("brow_" + e[0], 0.25 * hr, Vector3.ZERO, bc, Vector3(1.0, 0.42, 0.36), 5, 2)
 		glow = 0.0
 	var hg: Transform3D = _rest_g[B["head"]]
 	if lo:
 		sph("mouth_c", 0.14 * hr, Vector3(0, 0.01 * hr, 0.02 * hr), lips.darkened(0.2), Vector3(1.3, 0.35, 0.4), 4, 2)
 	else:
-		_mouth(hg, lips)
+		_mouth(hg, lips, skin, v2)
 	glow = 0.0
 	mark("face")
 	_hair_and_things(skin, hair, top)
 
-func _mouth(hg: Transform3D, lips: Color) -> void:
-	glow = 0.18
+func _mouth(hg: Transform3D, lips: Color, skin := Color(0.8, 0.6, 0.5), v2 := false) -> void:
+	var ff := CastRig.FACE_FILL if v2 else 0.0
+	glow = ff if v2 else 0.18
 	tube([hg * Vector3(-0.24 * hr, -0.5 * hr, -0.78 * hr), hg * Vector3(-0.12 * hr, -0.515 * hr, -0.83 * hr), hg * Vector3(0, -0.52 * hr, -0.85 * hr), hg * Vector3(0.12 * hr, -0.515 * hr, -0.83 * hr), hg * Vector3(0.24 * hr, -0.5 * hr, -0.78 * hr)],
 		[0.05 * hr, 0.065 * hr, 0.068 * hr, 0.065 * hr, 0.05 * hr],
 		[["mouth_l", "mouth_l", 0.0], ["mouth_l", "mouth_c", 0.78], ["mouth_c", "mouth_c", 0.0], ["mouth_c", "mouth_r", 0.22], ["mouth_r", "mouth_r", 0.0]],
 		lips, 5, true, true, Vector3(0, 0, -1))
-	glow = 0.0
-	sph("mouth_o", 0.19 * hr, Vector3.ZERO, Color(0.28, 0.06, 0.07), Vector3(1.15, 0.85, 0.3), 7, 3)
-	glow = 0.45
-	boxm("mouth_o", Vector3(0.23 * hr, 0.055 * hr, 0.03 * hr), Vector3(0, 0.1 * hr, -0.035 * hr), Color(0.98, 0.97, 0.93))
+	if v2:
+		# a light on the lower lip (it rides on the lower lip's middle)
+		sph("mouth_c", 0.062 * hr, Vector3(0, -0.032 * hr, -0.052 * hr), lips.lerp(skin.lightened(0.45), 0.55), Vector3(1.5, 0.42, 0.4), 4, 2)
+	glow = ff
+	sph("mouth_o", 0.19 * hr, Vector3.ZERO, CastRig.darker(Color(0.28, 0.06, 0.07), skin, 0.25) if v2 else Color(0.28, 0.06, 0.07), Vector3(1.15, 0.85, 0.3), 7, 3)
+	glow = ff if v2 else 0.45
+	boxm("mouth_o", Vector3(0.23 * hr, 0.055 * hr, 0.03 * hr), Vector3(0, 0.1 * hr, -0.035 * hr), Color(0.95, 0.93, 0.88) if v2 else Color(0.98, 0.97, 0.93))
 	glow = 0.0
 
 func _hair_and_things(_skin: Color, hair: Color, _top: Color) -> void:

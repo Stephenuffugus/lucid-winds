@@ -376,7 +376,39 @@ func _attach_skel() -> void:
 ## (5 Dec) A small shader doing what the old StandardMaterial3D did (vertex colours as
 ## sRGB albedo, roughness 0.9, rim 0.14 tinted 0.5) plus the face's own soft light: the
 ## vertex alpha says how much of its colour a vertex gives off (alpha 1: none).
+## (5 Dec, brief 125: EVERY FACE READS) WHY THE FACES WENT DARK: the first version of this
+## shader (06:01) turned the vertex colours from sRGB to linear ALWAYS. StandardMaterial3D
+## (the old cast material, the dog, the town) does it only `if (!OUTPUT_IS_SRGB)`, and in
+## the Compatibility renderer the output IS sRGB: the cast was darkened twice. Measured in
+## the browser (sheet 3): the bench's back, colour 0.55/0.38/0.24 in a StandardMaterial3D,
+## reaches the screen at 203/141/92; a cast skin of 0.6/0.42/0.3 facing the same way at
+## 112/65/50; the darkest skin 0.33/0.21/0.15 at 47/41/40 (black hair and brows 25/25/28,
+## the fog's floor): nothing left to read but the eyes' glowing whites. SHADER is the
+## mended one; SHADER_V1 is kept only so a picture can show OLD beside NEW (face_v 1).
 const SHADER := """
+shader_type spatial;
+render_mode cull_back;
+uniform float self_light = 0.55;
+varying float v_glow;
+void vertex() {
+	// sRGB vertex colours, converted exactly where StandardMaterial3D converts them
+	if (!OUTPUT_IS_SRGB) {
+		vec3 c = COLOR.rgb;
+		COLOR.rgb = mix(pow((c + vec3(0.055)) * (1.0 / 1.055), vec3(2.4)), c * (1.0 / 12.92), lessThan(c, vec3(0.04045)));
+	}
+	v_glow = 1.0 - COLOR.a;
+}
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 0.9;
+	RIM = 0.14;
+	RIM_TINT = 0.5;
+	// the face's own soft light is a FILL: the same share of every colour on the face, so a
+	// brow keeps its contrast against the skin in sun and in shade (shade lowers it evenly)
+	EMISSION = COLOR.rgb * v_glow * self_light;
+}
+"""
+const SHADER_V1 := """
 shader_type spatial;
 render_mode cull_back;
 uniform float self_light = 0.55;
@@ -391,13 +423,58 @@ void fragment() {
 	ROUGHNESS = 0.9;
 	RIM = 0.14;
 	RIM_TINT = 0.5;
-	// a dark colour gives off as much as a mid one would (a dark face keeps its features)
 	float lum = dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722));
 	EMISSION = COLOR.rgb * clamp(0.12 / max(lum, 0.004), 1.0, 3.0) * v_glow * self_light;
 }
 """
+## 2 = the mended faces (this shader, features at a fixed contrast against any skin);
+## 1 = sheet 3's faces, ONLY for OLD-beside-NEW pictures (a show sets it while building
+## a figure and puts it back). Never set it in the game.
+static var face_v := 2
+## The face's fill (vertex glow on the whole face, features included) and the skin's floor
+## (sRGB luma 0.3/0.59/0.11): no skin darker than this, its hue kept.
+const FACE_FILL := 0.6
+const SKIN_FLOOR := 0.3
+
+static func luma(c: Color) -> float:
+	return c.r * 0.3 + c.g * 0.59 + c.b * 0.11
+
+## A skin is a mid colour with warmth in it, never near black: lifted to SKIN_FLOOR with
+## its hue kept, red over green over blue.
+static func safe_skin(c: Color) -> Color:
+	var y := luma(c)
+	if y < SKIN_FLOOR:
+		var k := SKIN_FLOOR / maxf(y, 0.01)
+		c = Color(minf(c.r * k, 1.0), minf(c.g * k, 1.0), minf(c.b * k, 1.0))
+	c.r = maxf(c.r, minf(c.g * 1.2, 1.0))
+	c.b = minf(c.b, c.g * 0.85)
+	return c
+
+## `c` made no lighter than `ratio` of `than`'s luma (its hue kept): a brow, a pupil, a
+## lip keep a fixed contrast against the skin they sit on, whatever the skin.
+static func darker(c: Color, than: Color, ratio: float) -> Color:
+	var y := luma(c)
+	var t := luma(than) * ratio
+	if y <= t:
+		return c
+	var k := t / maxf(y, 0.001)
+	return Color(c.r * k, c.g * k, c.b * k)
+
+## Lips: deeper AND redder than the skin (a hue of their own, not just a darker skin).
+static func lip_of(skin: Color) -> Color:
+	return darker(Color(skin.r * 0.84, skin.g * 0.46, skin.b * 0.5), skin, 0.55)
+
 static var _shared_mat: Material
+static var _shared_mat_v1: Material
 func _material() -> Material:
+	if face_v < 2:
+		if _shared_mat_v1 == null:
+			var sh1 := Shader.new()
+			sh1.code = SHADER_V1
+			var m1 := ShaderMaterial.new()
+			m1.shader = sh1
+			_shared_mat_v1 = m1
+		return _shared_mat_v1
 	if _shared_mat == null:
 		var sh := Shader.new()
 		sh.code = SHADER
