@@ -15,8 +15,15 @@ Brief: `/home/codespace/lw-drafts/week-dec03/briefs/139-biscuit-story-the-cat-se
   dog's head leaves the frame on the left and her table covers it (asked of DOG).
 - (3) DONE fbd997bb7 ONE MEAL: one string of four pink 12 cm sausages (story_carry PER 1, SIDE 0.12) drawn on the
   plate; the CAST plate's food handed our mash. Rule ev_one_meal (28 cm across the mouth, about 31 px in her room).
-- (2) NOT DONE: no browser picture was taken (the lock not granted in 20 min once; the page took 152 s to load
-  and closed itself once). The headless estimate ev_budget (by name) is uncalibrated.
+- (2) NOT DONE (no cut made). The page's counters, build 79bedfc6 (= fbd997bb7), 18:23 run: the Tut tut 124 / 59,474
+  (OVER 58,000; was 117 / 61,074), the cat's sit 98 / 54,851, its answer 95 / 53,714. The meal beat not re-measured.
+  The headless estimate ev_budget (by name) is uncalibrated (about half the page's number).
+- (6) PARTLY: sheet `sheets/story-evening-3.png` (155 KB, opened): 3 new of 13 (c2, c4, t1). c2 is NOT the beat (c1
+  that sets the cat step was skipped: no cat on the wall, the first step's line); t1: the beat lens DECLINED (the page
+  at 1 fps: game time under its 20 s place calm), her head above the frame as before. shoot4.sh pausing all my runs
+  got the page loaded in 35 s (152 s with them running).
+- (5) after the mends (clumsy3-mended.log): 0 of 2 again, both stuck at her front gate from the pavement (the dog does
+  not slide along the low wall to the gap; the 1.5 m gate did not cure it); the bark is forgiven (the cat stayed).
 - (5) PARTLY: ev_clumsy (by name; CLUMSY_N runs, prints each "CLUMSY {...}"). Before the mends runs 0 and 1 both
   stuck at her front gate (pushed at the wall beside the 1 m gap from the pavement) and its bark sent the cat off.
   Mended 0e97d9bfa: gate 1.5 m, the cat forgives ONE bark in the evening. After: /tmp/biscuit-scratch-story/clumsy3-mended.log.
