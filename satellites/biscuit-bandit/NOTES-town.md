@@ -157,6 +157,35 @@ frames, HOME's people kept rather than remade), or HOME paying the same in plain
 hidden while she is home: that breaks "only one section exists outside a funnel", the point of sections: not done).
 The section ahead is ready 0.4 to 2.7 m into a funnel; she was never held, never stepped out into an unbuilt place.
 
+### The sheet (opened): `sheets/home-section.png` (19 views, 844 x 390, the player's camera but the top view)
+Each label carries the view's counters from the page. Shot on the builds from b575dbe49 to 110383cd9 (the last
+four re-shot after the green's shadow fix if the browser queue allowed: see the labels). What is wrong in it:
+1. **Standing at the green it is a set** (7, 19): a flat lawn of one bright green with things set on it (the bench,
+   the bin, the kiosk), in front of a long pale churchyard wall whose ivy reads as green balls stuck on it, and (before
+   the last fix) daisies that read as scattered paper. Nobody is on the green; nothing there is happening.
+2. The houses are boxes of one flat colour each; no brick, render, sills or wear at the dog's eye except doors and
+   windows; sunlit cream and pastel walls glare (the WORLD lane's light, known since the afternoon).
+3. The road is a wide empty grey band (1, 2): the painted bicycle does not read from the dog's height; only pigeons.
+4. Long dark slabs: the lock-up yard's street fence (2) and the corner's west hedge (9, 19, the story's) read as walls
+   of one colour.
+5. The back lane is a corridor between 1.8 m walls (5, 9, 17): from it nothing of the back yards shows; "over a back
+   wall" sees only the wall. The washing line's sheet seen edge-on is a white bar across the frame (17).
+6. Along the viaduct (18) a dark strip on the yard floor reads as a hole, and that stretch of the viaduct's face is
+   plain brick (no lock-up door in its arches there).
+7. Framing: the gardener's view (10) is all gate posts; the baker's (12) is too close for her awning.
+8. The chalk (6) reads as thin road-marking crosses, not a child's drawing.
+9. The back lane join (5) was shot before the gutter fix: there the gutter is still a black stripe.
+10. The baker is the kit's shopkeeper (a man with a broom); the book's baker is a woman (CAST).
+Kept: the street from either end reads as a street people live in at a glance (bunting, washing, bins, chalk,
+pigeons, people at their doors, the church spire closing the west, the viaduct the east); the old lady's gate and
+cottage sit in it as if built with it; the lane with its setts and ivy; both ways out read as ways out.
+
+**The straight answer: standing at the green, it is a SET.** From the street's ends it is close to a place (things
+in motivated groups, people at their own doors), but the green itself is an open stage with props on it.
+What would make it a place: someone on the green (the squirrel in the tree, a person on the bench), the lawn worn
+where people walk (a desire line to the bench, bald patches under the tree), the churchyard wall in old stone with
+real headstones over it, and the houses given brick and render at the dog's height.
+
 ### Decisions made alone (night)
 1. **HOME is the town's north section**, not a scene of its own with a copy of the funnels: the town's stream, the
    viaduct and the two funnels are tonight's, so the timer and the rules carry over; the north town blocks are simply
