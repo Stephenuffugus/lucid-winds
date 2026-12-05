@@ -217,6 +217,21 @@
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/cast-shots.mjs`,
   then `python3 test/cast-sheet.py /tmp/biscuit-scratch-cast/shots <faces.png> out.png`.
 
+## STEP 10: COSTS (browser, 844 x 390, the page's own counts for the WHOLE view; HOME as laid without the
+## town's reactions; the WORLD lane's evening/night; the cast present)
+| View (show 5) | Draw calls | Triangles | Note |
+|---|---|---|---|
+| Evening street, everyone out, from x 7.4 (run 9, BEFORE the far build) | 70 | 64,716 | OVER the 60,000; the cast 19,944 |
+| Evening street from x 12 (run 10, people beyond 10 m on the cheap build) | 71 | 53,922 | the cat, the cottage, the catch game, the gardener |
+| A hello, chase lens (run 11) / from the side (run 14) | 55 / 63 | 56,131 / 55,361 | |
+| "Tut tut" two-shot with the whole street built (run 10) / alone (run 12) | 47 / 50 | 49,861 / 50,921 | the bubble 2 draws |
+| The empty plate (run 11, old frame) | 59 | 48,859 | the meal 2 draws |
+| Night, everyone in but two (run 11) | 55 | 38,167 | |
+| Worst: low in the road into the sun (run 11) | 69 | 59,405 | the closest to the cap |
+The cast's own: a person 2,614-2,962 triangles near, 828-978 beyond 10 m; the puppy 1,568; the squirrel 1,166;
+the cat 2,826; ALL the friend markers 1 draw (2 triangles each); a bubble 2 draws; the meal 2 draws (~450).
+Each figure 1 draw + 1 shadow draw within 3 m (a 12-triangle blob beyond).
+
 ## STEP 10: Asked of the other lanes (5 Dec, shift 5; for the WORLD take)
 - **STORY:** (1) add ONE `CastRounds` under HOME (`var r := CastRounds.new(); home_world.add_child(r);
   r.populate()`); it is a `day_listener` and in `remembers`. Your old lady and cat stay yours: their spots are
