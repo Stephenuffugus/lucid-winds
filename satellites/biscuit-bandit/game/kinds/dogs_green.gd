@@ -270,6 +270,21 @@ func _bridge() -> void:
 		var fwd := Vector3(-sin(dog.heading), 0, -cos(dog.heading))
 		var right := Vector3(cos(dog.heading), 0, -sin(dog.heading))
 		var j := 0
+		if mode == "behind":
+			# every kind in a row 8 m ahead of her, facing away, standing: the player's view of dogs from behind
+			var n := town.size()
+			for i in n:
+				var d: Node3D = town[i]
+				d.visible = true
+				d.process_mode = Node.PROCESS_MODE_INHERIT
+				var c: Vector3 = dog.global_position + fwd * 8.0 + right * (float(i) - (n - 1) * 0.5) * 0.95
+				c.y = 0.0
+				d.patch = c
+				d.radius = 0.05
+				d.global_position = c
+				d.heading = dog.heading
+				d._go("sit" if i % 5 == 4 else "stand", 60.0)
+			return {"ok": true, "mode": mode, "shown": n}
 		for d in town:
 			var show: bool = mode == "all" or (mode == "six" and six.has(d.kind_id))
 			d.visible = show

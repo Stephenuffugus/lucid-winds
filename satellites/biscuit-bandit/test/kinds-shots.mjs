@@ -56,6 +56,12 @@ try {
     log.perf_six = await q(page, 'perf');
     await shot('six');
     log.cost_of_six = { draw_calls: log.perf_six.draw_calls - log.perf_none.draw_calls, triangles: log.perf_six.primitives - log.perf_none.primitives };
+    // every kind from behind at 8 m, in the game's light (the row is put on the open side of the ring)
+    await q(page, 'dogs_at', { a: 90, off: -4.0 });
+    log.view_behind = await q(page, 'dogs_view', 'behind');
+    await frames(page, 3);
+    log.perf_behind = await q(page, 'perf');
+    await shot('behind8m');
   } else if (what === 'player') {
     await q(page, 'dogs_at', { a: 30, off: 0 });
     await frames(page, 4);
