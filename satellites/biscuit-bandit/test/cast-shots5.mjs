@@ -26,12 +26,25 @@ try {
     const ta = Date.now();
     const r = await q(page, 'cast5', name);
     const tb = Date.now();
-    await rafFrames(page, 1);
-    console.log(name, 'set', Math.round((tb - ta) / 1000), 's, frames', Math.round((Date.now() - tb) / 1000), 's');
+    // the picture straight from the game's canvas in the next animation frame (after the game drew it):
+    // the compositor's screenshot took 20-41 s a shot on the busy box; a blank read falls back to it
+    const tg = Date.now();
+    let grabbed = false;
+    try {
+      const data = await page.evaluate(() => new Promise(res => requestAnimationFrame(() => {
+        const c = document.querySelector('canvas'); res(c ? c.toDataURL('image/png') : ''); })));
+      if (data && data.length > 40000) {
+        fs.writeFileSync(`${SHOTS}/cast5-${name}.png`, Buffer.from(data.split(',')[1], 'base64'));
+        grabbed = true;
+      }
+    } catch (e) { console.log('grab failed', String(e).slice(0, 120)); }
+    console.log(name, 'set', Math.round((tb - ta) / 1000), 's, canvas', grabbed ? 'ok' : 'blank', Math.round((Date.now() - tg) / 1000), 's');
     const file = `${SHOTS}/cast5-${name}.png`;
-    const tsh = Date.now();
-    await page.screenshot({ path: file, optimizeForSpeed: true, captureBeyondViewport: false });
-    console.log(name, 'screenshot', Math.round((Date.now() - tsh) / 1000), 's');
+    if (!grabbed) {
+      const tsh = Date.now();
+      await page.screenshot({ path: file, optimizeForSpeed: true, captureBeyondViewport: false });
+      console.log(name, 'screenshot', Math.round((Date.now() - tsh) / 1000), 's');
+    }
     const perf = perfOn ? await q(page, 'perf') : null;
     const inf = perfOn ? await q(page, 'cast2_info') : null;
     const ok = !!(inf && inf.figures);
