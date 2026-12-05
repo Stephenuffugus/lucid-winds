@@ -28,6 +28,7 @@ var mm := MultiMesh.new()
 var mmi := MultiMeshInstance3D.new()
 var _who: Array = []               # [node, step, pop, shown(0..1), last_seen_step]
 var _steps := {}                   # node id -> step given by set_step
+const _HIDDEN := Transform3D(Vector3(0.0001, 0, 0), Vector3(0, 0.0001, 0), Vector3(0, 0, 0.0001), Vector3(0, -500, 0))
 var shown_list: Array = []         # what was drawn this frame: [node, transform, custom] (the headless
                                    # renderer keeps no MultiMesh data: the rules read this)
 
@@ -109,7 +110,10 @@ func _ready() -> void:
 	mm.use_custom_data = true
 	mm.mesh = q
 	mm.instance_count = MAX
-	mm.visible_instance_count = 0
+	# every slot always drawn; an unused one is shrunk to nothing far below (the web build drew the
+	# markers in some frames and not in others while visible_instance_count changed under it)
+	for i in MAX:
+		mm.set_instance_transform(i, _HIDDEN)
 	mmi.multimesh = mm
 	mmi.name = "FriendMarks"
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -208,13 +212,16 @@ func tick(dt: float) -> void:
 		var pop := float(w[2])
 		var sc := SIZE * float(w[3]) * (1.0 + 0.55 * sin(PI * (1.0 - pop)) * pop)
 		var at := mark_at(n) + Vector3(0, SIZE * 0.625 * (sc / SIZE - 1.0), 0)
-		mm.set_instance_transform(k, Transform3D(bas.orthonormalized().scaled(Vector3(sc, sc, sc)), at))
 		var tr := Transform3D(bas.orthonormalized().scaled(Vector3(sc, sc, sc)), at)
 		var cd := Color(float(st) / 3.0, pop, float(w[3]), 0.0)
 		mm.set_instance_custom_data(k, cd)
+		mm.set_instance_transform(k, tr)
 		shown_list.append([n, tr, cd])
 		k += 1
-	mm.visible_instance_count = k
+	for i in range(k, mini(_last_k, MAX)):
+		mm.set_instance_transform(i, _HIDDEN)
+	_last_k = k
 
+var _last_k := MAX
 func shown_count() -> int:
-	return mm.visible_instance_count
+	return shown_list.size()
