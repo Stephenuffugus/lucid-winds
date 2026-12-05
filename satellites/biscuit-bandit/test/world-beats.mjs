@@ -21,6 +21,8 @@ const out = fs.existsSync(pf) ? JSON.parse(fs.readFileSync(pf)) : {};
 const B = {
   // 1. second one: in her basket by the kitchen door (the page opens here; Play when TITLE=1)
   b01: { label: '1 second one', steps: [{ wait_ms: 1500 }] },
+  // second five: the goal line on screen (the page draws slowly here: the GAME's time is what counts, read back)
+  b01b: { label: '2 second five, the goal line', steps: [{ wait_ms: 4000 }] },
   // 2. second five: the goal line, at her kitchen door
   b02: { label: '2 the goal, the kitchen door', steps: [{ ev_step: 'out' }, { dog: [8.0, 0.02, -6.75], yaw: PI, cam_off: 0, cam_hold: H }] },
   // 3. out to Home: the play street from her gate
@@ -63,6 +65,25 @@ async function grab(page, file) {
   if (data && data.length > 20000) { fs.writeFileSync(file, Buffer.from(data.split(',')[1], 'base64')); return 'canvas'; }
   await page.screenshot({ path: file, optimizeForSpeed: true }); return 'screenshot';
 }
+// The title: the game's canvas with the page's own title layer (its words and buttons, the page's own styles) drawn
+// over it by the browser itself (an SVG foreignObject), all inside the page: no compositor screenshot.
+async function grabTitle(page, file) {
+  const data = await page.evaluate(() => new Promise(res => requestAnimationFrame(async () => {
+    const c = document.querySelector('canvas'); const el = document.getElementById('title');
+    const w = innerWidth, h = innerHeight;
+    const base = new Image(); base.src = c.toDataURL('image/png'); await base.decode();
+    const css = [...document.querySelectorAll('style')].map(x => x.textContent).join('\n');
+    const clone = el.cloneNode(true);
+    const html = `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;height:${h}px;position:relative;font-family:system-ui,sans-serif"><style>${css}</style>${new XMLSerializer().serializeToString(clone)}</div>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">${html}</foreignObject></svg>`;
+    const top = new Image(); top.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    try { await top.decode(); } catch (e) { res('ERR ' + e); return; }
+    const o = document.createElement('canvas'); o.width = w; o.height = h; const g = o.getContext('2d');
+    g.drawImage(base, 0, 0, w, h); g.drawImage(top, 0, 0, w, h); res(o.toDataURL('image/png'));
+  })));
+  if (data && data.startsWith('data:')) { fs.writeFileSync(file, Buffer.from(data.split(',')[1], 'base64')); return 'canvas+page'; }
+  console.log('title grab', String(data).slice(0, 200)); return await grab(page, file);
+}
 const browser = await puppeteer.launch({
   headless: true, protocolTimeout: 240000, timeout: 120000,
   args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
@@ -82,7 +103,7 @@ try {
     await rafFrames(page, 2);
     const p = await q(page, 'perf');
     out['b00_' + PART] = { label: '0 the title', draw_calls: p.draw_calls, triangles: p.primitives };
-    if (SHOT) await page.screenshot({ path: `${SHOTS}/beat-${TAG}-b00.png`, optimizeForSpeed: true });   // the title's words are the page's: a real screenshot
+    if (SHOT) out['b00_' + PART].how = await grabTitle(page, `${SHOTS}/beat-${TAG}-b00.png`);
     console.log(el(), 'title', JSON.stringify(out['b00_' + PART]), JSON.stringify(await page.evaluate(() => ({ on: !!window.bbTitleOn, cont: !document.getElementById('t-cont').hidden }))));
     await page.tap('#t-play');
     console.log(el(), 'play', JSON.stringify(await page.evaluate(() => window.bbTitleLast || null)));
