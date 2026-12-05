@@ -67,43 +67,43 @@ and eight passers-by. BEFORE: the merged build 2b5dd941 (dog 8f950b3da + cast 7f
 after 22 views, so the five marked * are the 12:36 final build's numbers. AFTER: b58a517f3 (build 6dd35981), all 34
 views in two page loads a part. The passers-by walk: one view moves by up to 7,600 between runs (hopscotch read
 57,585 and 59,285 on 2a4bdb1dc, the second with the stand-ins).
-| View | BEFORE evening | AFTER evening |
-|---|---|---|
-| hopscotch | 125 / 61,514 * | 127 / 55,817 |
-| green_street | 137 / 60,747 | 125 / 54,724 |
-| door | 105 / 57,222 * | 96 / 51,494 |
-| basket | 105 / 56,600 * | 96 / 51,288 |
-| bench_back | 123 / 54,725 | 115 / 49,044 |
-| out | 95 / 51,646 * | 85 / 49,018 |
-| her_gate | under 50,000 (12:36) | 87 / 47,785 |
-| arch_street | 120 / 56,213 | 116 / 46,955 |
-| lane_join | 93 / 50,014 | 85 / 46,662 |
-| yard | 102 / 52,860 * | 88 / 46,026 |
-| gate | 91 / 45,519 | 103 / 44,898 |
-| postman_step | 79 / 46,043 | 76 / 44,539 |
-| lane | 111 / 49,248 | 104 / 43,654 |
-| street_mid | 65 / 39,233 | 88 / 41,055 |
-| postman | 125 / 51,000 | 78 / 40,935 |
-| baker | 87 / 42,768 | 77 / 40,930 |
-| over_wall | 78 / 37,979 | 76 / 36,761 |
-| gardener | 62 / 37,718 | 54 / 35,814 |
-| small | 61 / 35,490 | 61 / 35,490 |
-| child_step | 51 / 34,670 | 51 / 34,670 |
-| child | 66 / 36,226 | 58 / 34,322 |
-| small_step | under 50,000 (12:36) | 48 / 33,404 |
-| hose | under 50,000 (12:36) | 66 / 33,133 |
-| kitchen | under 50,000 (12:36) | 34 / 32,999 |
-| along_viaduct | 59 / 29,454 | 69 / 32,180 |
-| arch_out | 40 / 29,858 | 40 / 29,856 |
-| green | 45 / 28,386 | 49 / 28,909 |
-| grass | 53 / 29,929 | 50 / 28,369 |
-| lockup | 59 / 28,690 | 56 / 27,346 |
-| junk | under 50,000 (12:36) | 59 / 26,404 |
-| leaves | 37 / 25,719 | 37 / 25,719 |
-| edge_sw | under 50,000 (12:36) | 30 / 25,217 |
-| gap_out | 47 / 24,733 | 47 / 24,733 |
-| conkers | under 50,000 (12:36) | 28 / 24,224 |
-
+| View | BEFORE evening | AFTER evening | AFTER night |
+|---|---|---|---|
+| hopscotch | 125 / 61,514 * | 127 / 55,817 | 116 / 49,590 |
+| green_street | 137 / 60,747 | 125 / 54,724 | 112 / 48,277 |
+| door | 105 / 57,222 * | 96 / 51,494 | 81 / 44,856 |
+| basket | 105 / 56,600 * | 96 / 51,288 | 76 / 42,446 |
+| bench_back | 123 / 54,725 | 115 / 49,044 | 101 / 42,082 |
+| out | 95 / 51,646 * | 85 / 49,018 | 77 / 41,550 |
+| her_gate | under 50,000 (12:36) | 87 / 47,785 | 72 / 38,029 |
+| arch_street | 120 / 56,213 | 116 / 46,955 | 113 / 43,447 |
+| lane_join | 93 / 50,014 | 85 / 46,662 | 85 / 44,576 |
+| yard | 102 / 52,860 * | 88 / 46,026 | 73 / 38,646 |
+| gate | 91 / 45,519 | 103 / 44,898 | 90 / 39,556 |
+| postman_step | 79 / 46,043 | 76 / 44,539 | 70 / 47,387 |
+| lane | 111 / 49,248 | 104 / 43,654 | 89 / 37,555 |
+| street_mid | 65 / 39,233 | 88 / 41,055 | 93 / 40,779 |
+| postman | 125 / 51,000 | 78 / 40,935 | 72 / 39,377 |
+| baker | 87 / 42,768 | 77 / 40,930 | 70 / 38,444 |
+| over_wall | 78 / 37,979 | 76 / 36,761 | 61 / 35,009 |
+| gardener | 62 / 37,718 | 54 / 35,814 | 53 / 33,466 |
+| small | 61 / 35,490 | 61 / 35,490 | 66 / 36,432 |
+| child_step | 51 / 34,670 | 51 / 34,670 | 53 / 34,924 |
+| child | 66 / 36,226 | 58 / 34,322 | 57 / 34,458 |
+| small_step | under 50,000 (12:36) | 48 / 33,404 | 51 / 33,900 |
+| hose | under 50,000 (12:36) | 66 / 33,133 | 61 / 31,522 |
+| kitchen | under 50,000 (12:36) | 34 / 32,999 | 34 / 33,106 |
+| along_viaduct | 59 / 29,454 | 69 / 32,180 | 60 / 28,966 |
+| arch_out | 40 / 29,858 | 40 / 29,856 | 51 / 33,412 |
+| green | 45 / 28,386 | 49 / 28,909 | 43 / 27,511 |
+| grass | 53 / 29,929 | 50 / 28,369 | 48 / 27,813 |
+| lockup | 59 / 28,690 | 56 / 27,346 | 63 / 28,784 |
+| junk | under 50,000 (12:36) | 59 / 26,404 | 63 / 28,316 |
+| leaves | 37 / 25,719 | 37 / 25,719 | 31 / 24,317 |
+| edge_sw | under 50,000 (12:36) | 30 / 25,217 | 30 / 25,507 |
+| gap_out | 47 / 24,733 | 47 / 24,733 | 53 / 25,929 |
+| conkers | under 50,000 (12:36) | 28 / 24,224 | 29 / 24,444 |
+NIGHT, everyone in (34 views, two loads): worst hopscotch 116 / 49,590; the rule passes at both parts.
 
 ### HOME FITS (brief 130, step 10): the budget table, before and after
 Page counters, `test/town-home-sweep.mjs` / `test/town-home-budget.mjs` at 422x195 (the 844x390 frustum and
