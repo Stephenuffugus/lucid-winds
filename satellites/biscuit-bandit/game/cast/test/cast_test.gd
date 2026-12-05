@@ -35,7 +35,8 @@ func _ready() -> void:
 			only = a.substr(7).split(",")
 	var cases := ["cat_cost", "cat_channels", "cat_acts", "cat_poses", "cat_gait", "cat_coats", "cat_reads",
 		"person_cost", "person_channels", "person_acts", "person_poses", "person_gait", "face_reads", "scruffy_dog", "story_modes", "skeleton_attached", "crowd",
-		"hello_contract", "hello_answers", "hello_second", "hello_take", "hello_animals", "extras_cost", "extras_walk"]
+		"hello_contract", "hello_answers", "hello_second", "hello_take", "hello_animals", "extras_cost", "extras_walk",
+		"idle_alive", "head_follows", "turns_body", "walk_styles"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -805,3 +806,114 @@ func _case_extras_walk() -> Dictionary:
 	x.queue_free()
 	d.queue_free()
 	return r
+
+
+# ------------------------------------------------------------------ life when they do nothing (item 1)
+## Six people left standing for 14 s: each breathes, shifts weight from foot to foot,
+## glances about and fidgets; and no two are in step (their weight shifts differ).
+func _case_idle_alive() -> Dictionary:
+	var people := []
+	for role in CastResidents.ROLES:
+		people.append(_person(role))
+	people.append(_person())
+	var tracks := []
+	for p in people:
+		(p as CastPerson).idle = true
+		tracks.append({"hx": [], "hy": [], "cy": [], "fid": false})
+	for f in 14 * 60:
+		for i in people.size():
+			var p: CastPerson = people[i]
+			_run(p, 1)
+			var tr: Dictionary = tracks[i]
+			if f % 6 == 0:
+				tr["hx"].append(p.bone_global("hips").origin.x)
+				var hz: Vector3 = p.bone_global("head").basis.z
+				tr["hy"].append(atan2(hz.x, hz.z))
+				tr["cy"].append(p.bone_global("chest").origin.y)
+			if p._fid != "":
+				tr["fid"] = true
+	var res := {}
+	var ok := true
+	var sways := []
+	for i in people.size():
+		var tr: Dictionary = tracks[i]
+		var hx: Array = tr["hx"]
+		var hy: Array = tr["hy"]
+		var cy: Array = tr["cy"]
+		var r := {"sway_m": snappedf(hx.max() - hx.min(), 0.001), "glance_rad": snappedf(hy.max() - hy.min(), 0.01), "breath_m": snappedf(cy.max() - cy.min(), 0.001), "fidget": tr["fid"]}
+		var good: bool = float(r["sway_m"]) > 0.02 and float(r["glance_rad"]) > 0.3 and float(r["breath_m"]) > 0.003 and tr["fid"]
+		res[(people[i] as CastPerson).role if (people[i] as CastPerson).role != "" else "plain"] = r
+		ok = ok and good
+		sways.append(hx)
+	# not in step: the hips' paths of any two people differ by more than a centimetre somewhere
+	var in_step := 0
+	for a in sways.size():
+		for b in range(a + 1, sways.size()):
+			var most := 0.0
+			for k in (sways[a] as Array).size():
+				most = maxf(most, absf(float(sways[a][k]) - float(sways[b][k])))
+			if most < 0.01:
+				in_step += 1
+	for p in people:
+		p.queue_free()
+	return {"pass": ok and in_step == 0, "people": res, "pairs_in_step": in_step}
+
+## The head and eyes follow the dog within eight metres (not at twelve).
+func _case_head_follows() -> Dictionary:
+	var p := _person("postman")
+	var d := _fake_dog(Vector3(-3.0, 0, -4.0))
+	CastRig.the_dog = d
+	var res := {}
+	for dist in [5.0, 12.0]:
+		d.global_position = Vector3(-0.6, 0, -0.8) * dist
+		_run(p, 90)
+		var hd: Transform3D = p.global_transform * p.bone_global("head")
+		var dh := CastRig.dog_head_of(d)
+		var to := dh - hd.origin
+		var fw := -hd.basis.z
+		var yaw_err := absf(Vector2(fw.x, fw.z).angle_to(Vector2(to.x, to.z)))
+		var iris := p.bone_global("iris_l").origin - p.bone_global("eye_l").origin
+		res[str(dist)] = {"yaw_err_rad": snappedf(yaw_err, 0.01), "iris_x": snappedf((p.bone_global("eye_l").basis.inverse() * iris).x, 0.0001)}
+	CastRig.the_dog = null
+	p.queue_free()
+	d.queue_free()
+	var ok: bool = float(res["5.0"]["yaw_err_rad"]) < 0.35 and float(res["12.0"]["yaw_err_rad"]) > 0.4
+	return {"pass": ok, "dog_at": res}
+
+## She stops in front (1.6 m, off to one side): the body turns to her; she goes: it turns back.
+func _case_turns_body() -> Dictionary:
+	var p := _person("old_lady")
+	var d := _fake_dog(Vector3(-1.0, 0, -1.25))
+	CastRig.the_dog = d
+	_run(p, 150)
+	var y_in: float = p.bone_global("root").basis.get_euler().y
+	var want := atan2(1.0, 1.25)
+	d.global_position = Vector3(-6.0, 0, 8.0)
+	_run(p, 240)
+	var y_out: float = p.bone_global("root").basis.get_euler().y
+	CastRig.the_dog = null
+	p.queue_free()
+	d.queue_free()
+	return {"pass": absf(y_in - want) < 0.3 and absf(y_out) < 0.15, "root_yaw_rad": [snappedf(y_in, 0.01), snappedf(y_out, 0.01)], "want": snappedf(want, 0.01)}
+
+## Each walks their own way: the old lady's small steps, the child's skip, the postman's brisk stride.
+func _case_walk_styles() -> Dictionary:
+	var res := {}
+	for role in ["old_lady", "child", "postman"]:
+		var p := _person(role)
+		p.speed_override = 1.1
+		p.speed = 1.1
+		var zl := []
+		var ry := []
+		var arm := []
+		for i in 180:
+			_run(p, 1)
+			zl.append(p.bone_global("foot_l").origin.z - p.bone_global("foot_r").origin.z)
+			ry.append(p.bone_global("root").origin.y)
+			arm.append(p.bone_global("hand_r").origin.z)
+		res[role] = {"stride_m": snappedf(zl.max() - zl.min(), 0.01), "rise_m": snappedf(ry.max() - ry.min(), 0.001), "arm_swing_m": snappedf(arm.max() - arm.min(), 0.01),
+			"stride_share": snappedf((zl.max() - zl.min()) / p.H, 0.01)}
+		p.queue_free()
+	var ok: bool = res["old_lady"]["stride_share"] < res["postman"]["stride_share"] - 0.08 and res["child"]["rise_m"] > res["postman"]["rise_m"] * 1.5 \
+		and res["postman"]["arm_swing_m"] > res["old_lady"]["arm_swing_m"] * 1.5
+	return {"pass": ok, "walks": res}

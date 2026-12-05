@@ -148,6 +148,106 @@ func acting() -> String:
 func act_k() -> float:
 	return clampf(act_t / maxf(act_len, 0.01), 0.0, 1.0) if act_name != "" else -1.0
 
+# ------------------------------------------------------------------ life when they do nothing
+## (brief 106, item 1) With `idle` on, a person is never a statue: they breathe, shift
+## their weight from foot to foot every few seconds, glance about, and now and then
+## fidget in a way that is theirs (FIDGETS). Whatever `idle` says: the head and eyes
+## FOLLOW the dog while she is within FOLLOW metres, and when she stops in front of
+## them (within TURN_R, in front) the body turns to her. Each person keeps their own
+## rhythm (a seed per person), so six standing together are never in step.
+const FOLLOW := 8.0
+const TURN_R := 2.6
+const FIDGETS := {"old_lady": "rub_hands", "postman": "strap", "child": "rock", "gardener": "chin", "shopkeeper": "tap", "baker": "apron"}
+## How each walks: [stride (heads... in metres per two steps, as a share of height), leg swing, arm swing, bounce, style]
+const WALKS := {
+	"small": [0.5, 0.3, 0.3, 0.008, "small"], "skip": [0.78, 0.5, 0.75, 0.016, "skip"], "brisk": [0.86, 0.5, 0.7, 0.012, "brisk"],
+	"stroll": [0.7, 0.38, 0.35, 0.01, "stroll"], "": [0.76, 0.42, 0.5, 0.012, ""],
+}
+const ROLE_WALK := {"old_lady": "small", "child": "skip", "postman": "brisk", "gardener": "stroll"}
+static var _made := 0
+var _rng := RandomNumberGenerator.new()
+var _seeded := false
+var _breath_rate := 0.27
+var _ws := 0.0                    # weight on: -1 the left foot .. +1 the right
+var _ws_t := 0.0
+var _ws_next := 3.0
+var _glance = null                # a world point glanced at, or null
+var _glance_t := 0.0
+var _glance_next := 4.0
+var _fid := ""
+var _fid_t := 0.0
+var _fid_len := 0.0
+var _fid_next := 9.0
+var _follow = null                # the dog's head while she is near
+var _turn_to = null               # the dog, when she has stopped in front
+var _dog_still := 0.0
+var _dog_last := Vector3.INF
+
+func _seed() -> void:
+	_seeded = true
+	_made += 1
+	_rng.seed = hash(str(role) + str(spec.get("height", 0.0)) + str(spec.get("skin", ""))) + _made * 7919
+	_breath_rate = _rng.randf_range(0.22, 0.32)
+	_ws_next = _rng.randf_range(1.0, 5.0)
+	_glance_next = _rng.randf_range(2.0, 6.0)
+	_fid_next = _rng.randf_range(4.0, 11.0)
+	_ws = _rng.randf_range(-1.0, 1.0)
+	_ws_t = _ws
+
+func _walk() -> Array:
+	var w := str(spec.get("walk", ROLE_WALK.get(role, "")))
+	return WALKS.get(w, WALKS[""])
+
+func _life_tick(dt: float, moving: bool) -> void:
+	if not _seeded:
+		_seed()
+	# the dog: followed by the eyes within FOLLOW, turned to when she stops in front
+	_follow = null
+	_turn_to = null
+	var d := dog_node()
+	if d != null:
+		var dp := d.global_position
+		var sp := 0.0 if _dog_last == Vector3.INF else Vector2(dp.x - _dog_last.x, dp.z - _dog_last.z).length() / maxf(dt, 0.001)
+		_dog_last = dp
+		_dog_still = _dog_still + dt if sp < 0.3 else 0.0
+		var lp := global_transform.affine_inverse() * dp
+		var dist := Vector2(lp.x, lp.z).length()
+		if dist < FOLLOW:
+			_follow = CastRig.dog_head_of(d)
+			if dist < TURN_R and lp.z < 0.4 and _dog_still > 0.6 and not moving:
+				_turn_to = dp
+	if not idle:
+		return
+	# weight from foot to foot
+	_ws_next -= dt
+	if _ws_next <= 0.0:
+		_ws_next = _rng.randf_range(3.5, 8.0)
+		_ws_t = -signf(_ws_t) * _rng.randf_range(0.6, 1.0) if absf(_ws_t) > 0.2 else (1.0 if _rng.randf() < 0.5 else -1.0)
+	_ws = move_toward(_ws, _ws_t, dt * 1.1)
+	# a glance about
+	_glance_next -= dt
+	if _glance != null:
+		_glance_t -= dt
+		if _glance_t <= 0.0:
+			_glance = null
+	elif _glance_next <= 0.0:
+		_glance_next = _rng.randf_range(3.0, 8.0)
+		_glance_t = _rng.randf_range(0.8, 1.8)
+		var a := _rng.randf_range(0.5, 1.1) * (1.0 if _rng.randf() < 0.5 else -1.0)
+		_glance = to_global(Vector3(-sin(a) * 6.0, H * _rng.randf_range(0.6, 1.05), -cos(a) * 6.0))
+	# a fidget of their own
+	if _fid != "":
+		_fid_t += dt
+		if _fid_t >= _fid_len:
+			_fid = ""
+	else:
+		_fid_next -= dt
+		if _fid_next <= 0.0:
+			_fid_next = _rng.randf_range(7.0, 14.0)
+			_fid = str(FIDGETS.get(role, "pocket" if _rng.randf() < 0.5 else "scratch"))
+			_fid_t = 0.0
+			_fid_len = _rng.randf_range(1.6, 2.4)
+
 # ------------------------------------------------------------------ hello
 ## The hello contract (BISCUIT-COMMON, 01:40 UTC 5 Dec; the owner: "make it so you
 ## can interact with the people"). Everyone is in the group "greetable" and answers
@@ -997,7 +1097,10 @@ func pose_frame(dt: float) -> void:
 		g = "stand" if spd < 0.1 else ("walk" if spd < 2.2 else "run")
 	gait_now = g
 	var moving := g != "stand"
+	_life_tick(dt, moving)
 	_hello_tick(dt)
+	if not (_h_face is Vector3) and _turn_to is Vector3:
+		_h_face = _turn_to
 	_down = move_toward(_down, _h_down if not moving else 0.0, dt * 2.2)
 	var fy := 0.0
 	if _h_face is Vector3:
@@ -1093,19 +1196,41 @@ func pose_frame(dt: float) -> void:
 		arms[i][1] = 0.1
 		arms[i][3] = 0.15
 	if moving:
-		var stride := (1.25 if g == "walk" else 2.4) * s * (0.75 if old else 1.0)
+		var wk := _walk()
+		var style: String = wk[4]
+		var stride := (float(wk[0]) * H if g == "walk" else 2.4 * s)
 		phase = fmod(phase + dt * maxf(spd, 0.4) / stride, 1.0)
 		var th := TAU * phase
-		var amp := (0.42 if g == "walk" else 0.75) * (0.75 if old else 1.0)
+		var amp := (float(wk[1]) if g == "walk" else 0.75)
+		var arm_amp := (float(wk[2]) if g == "walk" else 0.6)
 		for i in 2:
 			var sgn := 1.0 if i == 0 else -1.0
 			var sv := sin(th) * sgn
 			legs[i][0] = amp * sv
 			legs[i][1] = -(0.75 if g == "walk" else 1.4) * maxf(0.0, sin(th * sgn + (0.0 if i == 0 else PI) + 1.3))
-			arms[i][0] = -0.5 * amp * sv
-			arms[i][3] += 0.2 + (0.6 if g == "run" else 0.0)
-		root_y += 0.025 * s * absf(cos(th)) - 0.02 * s
+			arms[i][0] = -arm_amp * sv
+			arms[i][3] += 0.2 + (0.6 if g == "run" else 0.0) + (0.35 if style == "brisk" else 0.0) + 0.25 * arm_amp * maxf(0.0, -sv)
+		root_y += float(wk[3]) * H * 2.0 * absf(cos(th)) - float(wk[3]) * H * 1.6
 		ch_y += 0.08 * sin(th)
+		match style:
+			"skip":
+				# a skip: a little hop off each foot, the swinging knee lifted high
+				var hop := maxf(0.0, sin(TAU * phase * 2.0 - 0.6))
+				root_y += 0.06 * H * hop * hop
+				for i in 2:
+					var sgn := 1.0 if i == 0 else -1.0
+					legs[i][0] += 0.3 * maxf(0.0, sin(th) * sgn)
+					legs[i][1] += -0.5 * maxf(0.0, sin(th) * sgn)
+				hd_r += 0.06 * sin(th)
+			"small":
+				ch_r += 0.05 * sin(th)
+				hip_p += 0.04
+			"brisk":
+				sp_p += 0.04
+				hd_p += 0.04
+			"stroll":
+				ch_r += 0.07 * sin(th)
+				ch_y += 0.05 * sin(th)
 		if g == "run":
 			sp_p -= 0.15
 	# sit: on a seat at hip height `seat` (m, default knee height)
@@ -1365,6 +1490,56 @@ func pose_frame(dt: float) -> void:
 			arms[i][0] = lerpf(arms[i][0], 0.35, carry)
 			arms[i][1] = lerpf(arms[i][1], -0.05, carry)
 			arms[i][3] = lerpf(arms[i][3], 1.25, carry)
+	# ---- life when standing: breathing, weight on one foot, a fidget of their own
+	var hip_x := 0.0
+	var leg_roll := 0.0
+	var hip_roll := 0.0
+	if idle:
+		chest_up += 0.0035 * H * sin(t * TAU * _breath_rate)
+		for i in 2:
+			arms[i][1] += 0.015 * sin(t * TAU * _breath_rate)
+	var still_w := 0.0 if (moving or w_sit > 0.3 or w_kneel > 0.3 or _down > 0.1 or a in ["jump_arms", "bounce", "startle", "throw"]) else 1.0
+	var wsw := _sm("ws_w", still_w, 3.0, dt) * _ws
+	if absf(wsw) > 0.001:
+		hip_x = 0.02 * H * wsw
+		leg_roll = -hip_x / maxf(leg, 0.1)
+		hip_roll = 0.07 * wsw
+		ch_r += -0.06 * wsw
+		hd_r += 0.025 * wsw
+		var relaxed := 0 if wsw > 0.0 else 1          # the unweighted leg: knee soft, heel up
+		legs[relaxed][1] += -0.16 * absf(wsw)
+		legs[relaxed][0] += 0.06 * absf(wsw)
+		legs[relaxed][2] += 0.1 * absf(wsw)
+	if _fid != "" and still_w > 0.5 and a == "" and hello_step == "":
+		var fk := clampf(_fid_t / maxf(_fid_len, 0.01), 0.0, 1.0)
+		var up := _ss(0.0, 0.2, fk) * (1.0 - _ss(0.8, 1.0, fk))
+		match _fid:
+			"rub_hands":
+				for i in 2:
+					var sx := -1.0 if i == 0 else 1.0
+					arms[i][0] += 0.35 * up
+					arms[i][3] += 1.1 * up + 0.12 * sin(t * 12.0 + i * PI) * up
+					arms[i][4] += 0.95 * sx * up
+			"strap":
+				act_reach.append(["l", global_transform * front_at(0.85, -sw * 0.55) + Vector3(0, -0.02 + 0.04 * sin(t * 4.0), 0), up, "grip"])
+			"rock":
+				root_y += 0.02 * H * maxf(0.0, sin(t * 7.0)) * up
+				for i in 2:
+					legs[i][2] += -0.3 * maxf(0.0, sin(t * 7.0)) * up
+					arms[i][0] += 0.25 * sin(t * 3.5 + i * PI) * up
+			"chin":
+				act_reach.append(["l", hg_now * Vector3(0.0, -0.95 * hr, -0.75 * hr), up, "grip"])
+				hd_p += 0.06 * up
+			"tap":
+				arms[1][3] += 0.12 * maxf(0.0, sin(t * 10.0)) * up
+				hd_y += 0.08 * sin(t * 1.5) * up
+			"apron":
+				act_reach.append(["r", global_transform * (front_at(0.3, 0.06 * H) + Vector3(0, 0, -0.05 * H)), up, "grip"])
+			"pocket":
+				act_reach.append(["r", global_transform * (Vector3(sw * 0.95, leg - 0.02 * H, -0.02 * H)), up, "grip"])
+			"scratch":
+				act_reach.append(["r", hg_now * Vector3(0.2 * hr, 0.6 * hr, 0.4 * hr), up, "grip"])
+				hd_p += -0.05 * up
 	# ---- down to her level: a crouch, the old bend at the waist (a child kneels, above)
 	var dn := _down
 	var ds := _dstyle()
@@ -1383,7 +1558,7 @@ func pose_frame(dt: float) -> void:
 		nk_p += 0.1 * dn
 	# ---- write the spine and the head
 	pose("root", Vector3(0, _face_yaw, 0), Vector3(_step.x, root_y, _step.z))
-	pose("hips", Vector3(hip_p, ch_y * 0.5, 0), Vector3(0, 0, hips_back))
+	pose("hips", Vector3(hip_p, ch_y * 0.5, hip_roll), Vector3(hip_x, 0, hips_back))
 	pose("spine", Vector3(sp_p, 0, 0))
 	pose("chest", Vector3(ch_p, -ch_y + ch_y * 0.5, ch_r), Vector3(0, chest_up, 0))
 	_compute()
@@ -1393,6 +1568,12 @@ func pose_frame(dt: float) -> void:
 	elif _h_look is Vector3:
 		look_on = true
 		_look_at_point(_h_look)
+	elif _follow is Vector3 and a == "":
+		look_on = true
+		_look_at_point(_follow)
+	elif _glance is Vector3 and a == "":
+		look_on = true
+		_look_at_point(_glance)
 	if a == "throw" and act_at is Vector3:
 		_look_at_point(act_at)
 	_look_w = lerpf(_look_w, 1.0 if (look_on or (a in ["point", "throw", "give", "take"] and act_at is Vector3)) else 0.0, minf(1.0, dt * 4.0))
@@ -1427,7 +1608,7 @@ func pose_frame(dt: float) -> void:
 		pose("hand_" + e, Vector3(-0.9 * pour * float(i == 1), 0, sx * float(A[2]) * 0.4))
 		pose("finger_" + e, Vector3(0.3 * (1.0 - finger[i]), 0, 0), Vector3.ZERO, Vector3.ONE * maxf(0.001, finger[i]))
 		var L: Array = legs[i]
-		pose("leg0_" + e, Vector3(float(L[0]), 0, sx * 0.02))
+		pose("leg0_" + e, Vector3(float(L[0]), 0, sx * 0.02 + leg_roll - hip_roll))
 		pose("leg1_" + e, Vector3(float(L[1]), 0, 0))
 		pose("foot_" + e, Vector3(float(L[2]) - float(L[0]) - float(L[1]) - (sp_p * 0.0), 0, 0))
 		pose("held_" + e, Vector3.ZERO, Vector3.ZERO, Vector3.ONE * (0.001 if bool(_held_hidden.get(e, false)) else 1.0))

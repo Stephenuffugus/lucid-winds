@@ -14,7 +14,10 @@
   Rules 22/22 (`hello_contract`, `hello_answers`, `hello_second`, `hello_take`, `hello_animals`, five new acts in `person_acts`).
 - DONE (C) 02:30 EXTRAS: `CastExtras` (game/cast/extras.gd), six looks on the cheap build, ONE mesh for all.
   Rules 24/24 (`extras_cost`, `extras_walk`; channels `lean`, `behind` in `person_channels`).
-- NEXT: item 1, life when they do nothing (the kit).
+- DONE item 1 02:42 LIFE: breathing, weight from foot to foot, glances, a fidget of their own, the head follows the
+  dog within 8 m, the body turns to her when she stops in front, a walk of their own. Rules 28/28 (`idle_alive`,
+  `head_follows`, `turns_body`, `walk_styles`).
+- NEXT: item 2, moods that read from six metres, and the four friendship looks.
 - Quick look (no browser): `POSES=x.json test/cast-look.sh out.png "pose:view"`; rules `test/cast-rules.sh` (17/17).
 - First shift (4 Dec): the cat ("CAT READY"), the person kit, five residents, the scruffy dog, the show, sheet
   `sheets/cast.png`. The skeleton re-attach fix (a14343df2) stands.
@@ -22,6 +25,20 @@
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 tools/serve.sh start`, then under the lock
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/cast-shots.mjs`,
   then `python3 test/cast-sheet.py /tmp/biscuit-scratch-cast/shots <faces.png> out.png`.
+
+## LIFE: what every person does by themselves (item 1)
+
+With `idle` true (the default; the rule tests turn it off): breathing (the chest rises about 3 to 4 mm, about 15
+breaths a minute, each their own rate), the weight on one foot then the other every 3.5 to 8 s (hips over the
+foot, the other knee soft), a glance about every 3 to 8 s (eyes first, then the head), and every 7 to 14 s a fidget
+that is theirs: the old lady rubs her hands, the postman settles his satchel strap, the child rocks on her toes,
+the gardener rubs his chin, the shopkeeper taps his fingers on his folded arms, the baker smooths her apron, anyone
+else a hand to a pocket or a scratch of the head. Each person has their own seed: six standing together are never
+in step (rule `idle_alive`). Whatever `idle` says: within `FOLLOW` (8 m) the head and the eyes follow the dog
+(rule `head_follows`); when she has stopped (0.6 s) within `TURN_R` (2.6 m) in front of them, the body turns to her
+and turns back when she goes (rule `turns_body`; the root bone turns, never the node). The walk is theirs (spec
+`walk` or by role): `small` (the old lady: short quick steps, a sway), `skip` (the child: a hop off each foot, knees
+high), `brisk` (the postman: a long stride, arms swinging, elbows bent, upright), `stroll` (the gardener: a roll).
 
 ## HELLO: the contract, the CAST side (for DOG, STORY, WORLD)
 
