@@ -8,7 +8,7 @@ func _ready() -> void:
 	super()
 
 func _run() -> void:
-	var cases := ["home_census", "home_edge", "home_join", "home_spots", "home_answers", "home_places", "home_ground", "home_road", "home_basket"]
+	var cases := ["home_census", "home_edge", "home_join", "home_spots", "home_answers", "home_places", "home_ground", "home_road", "home_basket", "home_life"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
@@ -529,6 +529,70 @@ func case_home_basket() -> void:
 	var worst: float = sorted[sorted.size() - 1] if sorted.size() > 0 else 0.0
 	var wanted := {"basket": "carpet", "door_mat": "carpet", "kitchen": "tile", "yard": "grass", "stones": "pavement", "pavement": "pavement"}
 	var kinds_ok := kinds == wanted
-	ok("home_basket", stuck_at.is_empty() and reached >= L - 0.7 and cam_in.is_empty() and faced < 3.0 and kinds_ok and worst < maxf(med * 4.0, 25.0),
+	ok("home_basket", stuck_at.is_empty() and reached >= L - 0.7 and cam_in.is_empty() and faced < 3.0 and kinds_ok and worst < maxf(med * 6.0, 50.0),
 		{"length_m": snappedf(L, 0.1), "reached_m": snappedf(reached, 0.1), "frames": ms.size(), "stuck": stuck_at, "cam_in_solid": cam_in,
 		"faced_door_deg": snappedf(faced, 0.1), "kinds": kinds, "crossed": crossed, "frame_ms_median": snappedf(med, 0.01), "frame_ms_worst": snappedf(worst, 0.01), "long_frames": long_at, "long_frames_lying_first_4s": warm})
+
+## Step 10 item 2: IDLE LIFE on ONE wind. The wind is one node (group "wind") whose strength gusts; the
+## bunting's shader, the washing, her gate, the vane, the smoke and the leaves all read it; by part of day:
+## smoke only at evening, the flock lifts at morning and evening, at night stillness and one moth.
+func case_home_life() -> void:
+	var h: HomeWorld = s.home
+	var wn: Node = get_tree().get_first_node_in_group("wind")
+	var life: HomeLife = h.life
+	if wn == null or life == null or wn != life:
+		ok("home_life", false, {"why": "no wind node"})
+		return
+	var lo := 9.0
+	var hi := 0.0
+	var gusts := 0
+	var was := false
+	var gate_lo := 9.0
+	var gate_hi := -9.0
+	var wash_hi := 0.0
+	var bunt_w := []
+	var vane_lo := 9.0
+	var vane_hi := -9.0
+	life.on_day_part("evening", 0.0)
+	var flew := 0.0
+	var mm := life.birds.multimesh
+	var perch0 := life.bird0
+	for i in 60 * 40:
+		await get_tree().process_frame
+		var st := life.strength()
+		lo = minf(lo, st)
+		hi = maxf(hi, st)
+		var g := life.gust() > 0.2
+		if g and not was:
+			gusts += 1
+		was = g
+		if life._gate:
+			gate_lo = minf(gate_lo, life._gate.rotation.y)
+			gate_hi = maxf(gate_hi, life._gate.rotation.y)
+		for c in life._carries:
+			if c != null and is_instance_valid(c) and (c as StreetCarry).state == "home":
+				wash_hi = maxf(wash_hi, absf((c as StreetCarry).vis.rotation.x))
+		var ar := (life.vane.get_node("Arrow") as Node3D).rotation.y
+		vane_lo = minf(vane_lo, ar)
+		vane_hi = maxf(vane_hi, ar)
+		if i % 600 == 0:
+			bunt_w.append((life._bunt_mat.get_shader_parameter("wind") as Vector3).length())
+		flew = maxf(flew, life.bird0.distance_to(perch0))
+	var evening := {"smoke": life.smoke.emitting, "leaves": life.leaves.emitting, "moth": life.moth.visible, "flock_flew_m": snappedf(flew, 0.1)}
+	life.on_day_part("night", 0.0)
+	await wait(10)
+	var night := {"smoke": life.smoke.emitting, "leaves": life.leaves.emitting, "moth": life.moth.visible, "strength": snappedf(life.strength(), 0.01)}
+	life.on_day_part("midday", 0.0)
+	await wait(10)
+	var midday := {"smoke": life.smoke.emitting, "leaves": life.leaves.emitting, "moth": life.moth.visible}
+	# what it costs: every drawn thing the idle life owns
+	var draws := []
+	for n in life.find_children("*", "GeometryInstance3D", true, false):
+		draws.append(str(n.name))
+	var chim: int = (h.chimneys as Array).size()
+	var pass_: bool = wn.has_method("wind") and hi - lo > 0.2 and hi < 1.3 and gusts >= 2 and gate_hi - gate_lo > 0.05 and wash_hi > 0.05 \
+		and vane_hi - vane_lo > 0.01 and flew > 3.0 and evening.smoke and not night.smoke and not midday.smoke and night.moth and not evening.moth \
+		and not night.leaves and evening.leaves and night.strength < 0.45 and chim >= 5 and bunt_w.max() > 0.1
+	ok("home_life", pass_, {"strength": [snappedf(lo, 0.01), snappedf(hi, 0.01)], "gusts_in_40s": gusts, "gate_swing_rad": snappedf(gate_hi - gate_lo, 0.01),
+		"washing_swing_rad": snappedf(wash_hi, 0.01), "vane_turn_rad": snappedf(vane_hi - vane_lo, 0.01), "bunting_wind": bunt_w.map(func(x): return snappedf(x, 0.01)),
+		"evening": evening, "night": night, "midday": midday, "chimneys": chim, "draw_nodes": draws})

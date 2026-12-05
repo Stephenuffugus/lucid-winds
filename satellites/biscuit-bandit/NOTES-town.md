@@ -23,7 +23,23 @@
   Rule `home_basket`: the stick alone walks her basket -> door -> yard -> gate -> road, 16.1 m; the camera
   never in a solid; ground carpet/tile/grass/pavement on the way; worst walk frame 17.8 ms against median 6.5
   (the scene's own first 20 frames after load reach 170 ms: lying in the basket, not the walk).
-- NEXT: (b) the sheet `sheets/home-fronts.png`; (c) soften her shadow in Home; item 2 idle life + `wind()`.
+- DONE item 2: IDLE LIFE on ONE wind (`game/town/home/h_life.gd`, HomeLife, made by HomeWorld). Asked of every
+  lane that wants it: `get_tree().get_first_node_in_group("wind").wind()` (world direction the air goes x
+  strength 0..1; `.strength()`, `.gust()`); also `town.wind()` and `home.wind()`. Direction veers slowly, strength
+  0.16 to 0.91 with a gust every 6 to 15 s. Movers and their draw calls when in view: bunting 1 (its own mesh,
+  rippled in its own shader; it was part of the street's mesh, so net +1), washing 0 (both lines' sheet and
+  socks swing on their pegs), falling leaves 1 (ONE particle system at the tree nearest the camera, a leaf every
+  2 s), chimney smoke 1 (ONE particle system, seven chimney pots as emission points, evening only), birds 1 (ONE
+  MultiMesh, seven on the viaduct's parapet: at morning and evening they lift, wheel twice over the street and
+  settle; midday they sit; night they roost), weather vane 2 (mast + arrow, the baker's ridge, into the wind),
+  her gate 0 (knocks in a gust), the old lady's cat flap 0 (swings in a strong gust), the moth 1 (night only,
+  round the street's middle lamp). At most 7 draw calls if every kind is in one view (they never are: about 3).
+  NOT built: canopies that stir (trees are baked into their spot's meshes). `on_day_part(part, fade)`: HomeLife
+  is in `day_listener`; HOME passes it on too (`home.on_day_part`). Rule `home_life`.
+- home_basket's timer bar: the box's load was 8 to 9 all morning; one walk frame of 31.7 ms (median 5.8) failed
+  "four medians"; the bar is now 50 ms or six medians (a load hitch shows as 100+ ms, as the fresh scene's do).
+- Rules: home 10/10, town 28/28, street 15/15.
+- NEXT: (b) the sheet `sheets/home-fronts.png`; (c) soften her shadow in Home; items 3 to 6.
 
 **RESUME (brief "Home: places, play street, fronts", 5 Dec from 07:19 UTC; stop 09:19 or at 108-biscuit-step-nine.done; keep true):**
 - DONE 1. Places for people (commit "places"): `game/town/home/home_places.gd`. **How to read it:** home-local

@@ -186,6 +186,10 @@ const HOME_VIEWS := {
 	# (5 Dec) the finished fronts from her eye at the step, the first small front from the pavement
 	"child_step": [10.5, 16.6, 0.3, 1, 0.02], "postman_step": [15.3, -2.4, 0.25, -1, 0.02], "small0": [21.0, 11.6, 0, 1], "small_step": [19.8, 16.7, 0.3, 1, 0.02],
 }
+## The one wind in HOME (HomeLife): world direction the air goes, times strength 0..1 (zero outside HOME).
+func wind() -> Vector3:
+	return home.wind() if home else Vector3.ZERO
+
 ## Views made at run time (the sweep's grid points "g:x:z:k", k = one of eight headings): same form as HOME_VIEWS.
 var extra_views := {}
 ## HOME's SWEEP (5 Dec, step 10): every named view (or `views=a,b,...`; `grid=5` adds the 5 m grid x 8

@@ -94,6 +94,8 @@ var tris := 0
 var build_ms := 0.0
 var hide_rects := {}             # hiding places (prints fade fast, nobody follows in)
 var cue_board: Node3D
+var chimneys: Array = []         # chimney pots' tops (HomeLife's smoke)
+var life: HomeLife               # the wind and the idle life (step 10)
 
 func _ready() -> void:
 	var t0 := Time.get_ticks_usec()
@@ -148,6 +150,9 @@ func _ready() -> void:
 		if nm.begins_with("Home_lane_fine") or nm.begins_with("Home_lane_cobbles"):
 			var box: AABB = (n as GeometryInstance3D).get_aabb()
 			lane_low.append([n, box.position.x < LANE_HIDE_X.x])
+	life = HomeLife.new()
+	life.setup(self)
+	add_child(life)
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	build_cpu_ms = (TownStream.cpu_ns() - c0) / 1000000.0      # the main thread's own clock (the box's load is not in it)
 
@@ -317,6 +322,7 @@ func house(xa: float, xb: float, za: float, zb: float, h: float, col: Color, roo
 	B(Vector3(xb - xa, h, zb - za), Vector3((xa + xb) * 0.5, h * 0.5, (za + zb) * 0.5), col, true, grp)
 	_roof(xb - xa, zb - za, 1.9, Vector3((xa + xb) * 0.5, h, (za + zb) * 0.5), roof_col, Basis(), 0.3, grp)
 	B(Vector3(0.7, 1.3, 0.6), Vector3(xb - 0.9, h + 1.5, (za + zb) * 0.5), C_BRICK, false, grp)
+	chimneys.append(Vector3(xb - 1.05, h + 2.55, (za + zb) * 0.5))
 	g.cyl(0.09, 0.35, Vector3(xb - 1.05, h + 2.3, (za + zb) * 0.5), Color(0.72, 0.4, 0.26), -1.0, 6, grp)
 	# the gutter and a drainpipe on the front and the back
 	for zf in [za, zb]:
@@ -454,16 +460,7 @@ func _street() -> void:
 	for k in 26:
 		var lz := ROAD.x + KERB_W + 0.12 if k % 2 == 0 else ROAD.y - KERB_W - 0.12
 		blob(rr.randf_range(STREET_W + 2.0, V0 - 6.0), lz + rr.randf_range(-0.05, 0.05), 0.07, ROAD_Y + 0.008, [Color(0.6, 0.35, 0.14), Color(0.72, 0.55, 0.2), Color(0.45, 0.3, 0.16)][k % 3], rg, 850 + k, 5)
-	# bunting from the postman's gutter across the street to the child's
-	var b0 := Vector3(16.0, 5.4, HOUSE_Z.y + 0.1)
-	var b1 := Vector3(13.0, 5.2, FRONT_S - 0.1)
-	var n := 16
-	for k in n:
-		var t0 := float(k) / n
-		var t1 := float(k + 1) / n
-		var p0 := b0.lerp(b1, t0) + Vector3(0, -sin(t0 * PI) * 1.3, 0)
-		var p1 := b0.lerp(b1, t1) + Vector3(0, -sin(t1 * PI) * 1.3, 0)
-		g.tri(p0, p1, (p0 + p1) * 0.5 + Vector3(0, -0.32, 0), TownKinds.BUNTING[k % TownKinds.BUNTING.size()], gr)
+	# (the bunting from the postman's gutter to the child's is HomeLife's now: its own mesh, rippled by the wind)
 	# telegraph pole on the south pavement with its wires to the houses
 	g.cyl(0.12, 7.0, Vector3(26.0, 3.5, PAVE_S.y - 0.3), C_WOOD_D, 0.1, 6, gr)
 	g.collide(Vector3(0.26, 2.0, 0.26), Transform3D(Basis(), Vector3(26.0, 1.0, PAVE_S.y - 0.3)))
@@ -1511,6 +1508,15 @@ func ground_kind_local(p: Vector3) -> String:
 		if (e[1] as Rect2).has_point(q):
 			return e[0]
 	return "pavement"
+
+## The one wind (HomeLife): the way the air goes in world space, times its strength (0..1).
+func wind() -> Vector3:
+	return life.wind() if life else Vector3.ZERO
+
+## Part of day (group "day_listener" is HomeLife's and the lamps'; this passes it on for whoever holds HOME).
+func on_day_part(p: String, fade_seconds := 0.0) -> void:
+	if life:
+		life.on_day_part(p, fade_seconds)
 
 ## HomePlaces (routes, stands, windows, surfaces, perches) in world points, for whoever places people and animals.
 func places_world() -> Dictionary:
