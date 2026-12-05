@@ -57,7 +57,10 @@
   66 calls, 57,735 triangles); found by LOOKING and fixed: the street over budget (69,902 -> 57,735), the eyepiece
   looking at the tube's own inside (the lens now past its end; the roof rule checks it), the crane's mast through
   the bridge, the lookout's flowers as lumps, the lookout view at the wrong spot. Rules 11/11.
-- Sheet `sheets/city-second.png` (old beside new for the six, then the worst angles): see its section below.
+- Sheet `sheets/city-second.png` (20 frames, 370 KB, opened 10:12): see its section below. STOPPED 10:17 UTC
+  (three hours). NOT measured this shift (the shared browser lock never came round again): lobby, lobby_in,
+  quay_edge, under_boat, up: their numbers are the first shift's (before the people). The shots folder still
+  holds those first-shift pictures: do not mistake them for new ones.
 - NEXT (a later shift): the roof's east view (the follow camera is pushed in by the pergola: a clear spot at the
   east railing, or a lower pergola); the lawn at the default camera shows only her pedestal (she is 38 m: the
   camera should lift a little anywhere on the island, not only at the lookout); the tower's top from its door
