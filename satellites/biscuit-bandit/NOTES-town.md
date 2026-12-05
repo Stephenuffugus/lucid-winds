@@ -12,8 +12,7 @@
   after load since the merge are the SOUND lane's bake (up to 42.7 ms).
 - DONE: the sheet `sheets/home-section.png` (19 views, opened; straight answer: at the green still a set, less of one)
   and the budget table (worst from the bench: 108 / 56,744 on HOME's page, about 58,100 on the world page).
-- NEXT SHIFT: along the viaduct and over a wall re-shot (the page died at the time limit), the softened worn patches
-  looked at, the lock-up yard's floor, the houses at the dog's eye (plinths, sills, drainpipes), the back lane.
+- NEXT SHIFT: the dark strip along the viaduct, the washing line's sheet edge-on, the lock-up yard's floor, the houses at the dog's eye (plinths, sills, drainpipes), the back lane.
   Rules: home 5/5, town 28/28, street 15/15.
 
 **RESUME (night shift, brief 73, 4 to 5 Dec; keep this block true):**
@@ -100,6 +99,10 @@ What is still wrong in it:
 4. The lock-up yard (13) is an empty beige sandpit; the child's front (6) glares white and pink in the sun.
 5. The back lane (5, 11, 17) is still a corridor of brown walls.
 6. The road from the green end (1) is still mostly a grey band (the racetrack and patches show mid-street, 3).
+7. Along the viaduct (20) the dark strip on the yard floor still reads as a hole; over a back wall (21) the washing
+   line's sheet seen edge-on is still a white bar across the frame (both last night's, not mended).
+The last four (19 to 21 and the green, 7) are on 6d2a012fa: the softened worn patches now read as faint variation in
+the lawn, not cut-outs (seen from the bench and on the green).
 Kept: the chalk now reads as a hopscotch from the dog's height (6); the street reads as a street from both ends; the
 gardener's (12) and the baker's (14) views now show their spots; both ways out read as ways out (16, 17).
 
@@ -124,7 +127,7 @@ the owner gets) is heavier by about 1,400 triangles and 2 draw calls in the same
 on 1d7bf54a3: 100 / 54,802 on the world page, 98 / 53,406 on HOME's): the right column adds that.
 | View (h:...) | Draw calls | Triangles (HOME's page) | About, on the world page |
 |---|---|---|---|
-| bench_back (WORST on purpose: from the bench, looking back) | 108 | 56,744 | 58,100 |
+| bench_back (WORST on purpose: from the bench, looking back) | 108 | 56,946 (6d2a012fa; 56,744 on 1adb980d0) | 58,300 |
 | green_street (the street from the green end) | 101 | 54,099 | 54,802 measured (1d7bf54a3) |
 | lane (the back lane from the green end) | 89 | 48,657 | 50,100 |
 | postman | 98 | 47,615 | 49,000 |
@@ -135,7 +138,9 @@ on 1d7bf54a3: 100 / 54,802 on the world page, 98 / 53,406 on HOME's): the right 
 | gardener | 49 | 34,870 | 36,300 |
 | small (three small fronts) | 58 | 32,645 | 34,000 |
 | lockup | 50 | 29,551 | 31,000 |
-| green | 35 | 29,305 | 30,700 |
+| green | 35 | 29,507 (6d2a012fa) | 30,900 |
+| over_wall (WORST: over a back wall) | 58 | 34,148 (6d2a012fa) | 35,500 |
+| along_viaduct (WORST: along the viaduct) | 52 | 30,011 (6d2a012fa) | 31,400 |
 | leaves (the heap bursting) | 25 | 25,541 | 27,000 |
 | gate (the join at the old lady's gate) | 72 | 50,425 | 51,800 |
 | arch_street (the street from the arch end) | 98 | 47,740 | 49,100 |
@@ -143,7 +148,7 @@ on 1d7bf54a3: 100 / 54,802 on the world page, 98 / 53,406 on HOME's): the right 
 | child | 70 | 35,584 | 37,000 |
 | arch_out / gap_out (both ways out) | 31 / 34 | 24,011 / 23,281 | |
 **Every view under 150 draw calls and 60,000 triangles; the worst line: from the bench looking back, 108 calls and
-56,744 (about 58,100 on the world page: about 1,900 to spare).** A train passing over the viaduct adds 708 and one call.
+56,946 (about 58,300 on the world page: about 1,700 to spare).** A train passing over the viaduct adds 708 and one call.
 
 ### The timer, natively, on 1d7bf54a3 (the merged head with tonight's budget and green; CPU clock of the main thread)
 `timeout 1500 $GODOT --headless --path <copy> --fixed-fps 60 res://town/home/home.tscn -- run=cross legs=plain_trot,
