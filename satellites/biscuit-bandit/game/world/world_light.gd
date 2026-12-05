@@ -70,17 +70,17 @@ const FULL := {
 		"fog_col": Color(0.9, 0.82, 0.7), "fog_d": 0.0058,
 		"sky": [Color(0.98, 0.86, 0.68), Color(0.46, 0.64, 0.9), Color(0.52, 0.56, 0.54)], "sky_glow": [Color(1.0, 0.86, 0.56), 0.8],
 		"glow": 0.0, "lamps": 0.0, "moon": false,
-		"dog": [Color(1.0, 0.92, 0.82), 0.1, 0.5], "rim": [0.15, 0.0],
+		"dog": [Color(1.0, 0.92, 0.82), 0.22, 0.55], "rim": [0.15, 0.0],
 		"grade": {"lift": Color(0.03, 0.035, 0.07), "gain": Color(1.0, 0.97, 0.9), "sat": 1.05},
 	},
 	"midday": {
 		"grade": {"lift": Color(0.02, 0.025, 0.04), "gain": Color(1.0, 0.99, 0.96), "sat": 1.05},
-		"dog": [Color(1.0, 0.95, 0.88), 0.0, 0.42], "rim": [0.0, 0.0],
+		"dog": [Color(1.0, 0.95, 0.88), 0.2, 0.5], "rim": [0.0, 0.0],
 	},
 	"evening": {
 		"sun_rot": Vector3(-11, -66, 0), "sun_col": Color(1.0, 0.7, 0.4), "sun_e": 1.0, "shadow": 0.62,
-		"amb_col": Color(0.52, 0.5, 0.78), "amb_e": 0.55,
-		"fog_col": Color(0.86, 0.64, 0.62), "fog_d": 0.005,
+		"amb_col": Color(0.54, 0.52, 0.8), "amb_e": 0.64,
+		"fog_col": Color(0.92, 0.72, 0.66), "fog_d": 0.005,
 		"sky": [Color(1.0, 0.74, 0.52), Color(0.3, 0.36, 0.7), Color(0.4, 0.34, 0.44)], "sky_glow": [Color(1.0, 0.6, 0.34), 1.0],
 		"glow": 0.5, "lamps": 0.25, "moon": false,
 		"dog": [Color(1.0, 0.86, 0.72), 0.12, 0.55], "rim": [0.55, 0.25],
@@ -92,7 +92,7 @@ const FULL := {
 		"fog_col": Color(0.2, 0.26, 0.46), "fog_d": 0.0065,
 		"sky": [Color(0.22, 0.28, 0.5), Color(0.05, 0.08, 0.22), Color(0.12, 0.14, 0.24)], "sky_glow": [Color(0.32, 0.38, 0.62), 0.4],
 		"glow": 1.0, "lamps": 1.0, "moon": true,
-		"dog": [Color(1.0, 0.84, 0.62), 0.6, 0.8], "rim": [1.3, 0.6],
+		"dog": [Color(1.0, 0.8, 0.6), 0.35, 0.55], "rim": [0.9, 0.45],
 		"grade": {"lift": Color(0.04, 0.05, 0.1), "gain": Color(0.96, 0.97, 1.0), "sat": 0.9},
 	},
 	"dream": {
@@ -790,7 +790,7 @@ func _lamps(node: Node, strength: float) -> void:
 	node.add_child(holder)
 	_extras.append(holder)
 	var warm := Color(1.0, 0.6, 0.24)     # deep enough to stay gold over the moon's blue (0.74 read as white)
-	print("light: %d lamps on %s (%s)" % [spots.size(), _place_id, "real omni lights" if real_lamps else "painted pools"])
+	print("light: %d lamps on %s (%s), first %s" % [spots.size(), _place_id, "real omni lights" if real_lamps else "painted pools", str(spots.slice(-3).map(func(x): return x[0]))])
 	if real_lamps:
 		for s in spots:
 			var ol := OmniLight3D.new()
@@ -818,9 +818,15 @@ func _lamps(node: Node, strength: float) -> void:
 		_glow(glows[row], head, gy, warm, strength * (float(s[2]) if s.size() > 2 else 1.0), not real_lamps)
 	for row in posts:
 		var a: Array = posts[row]
+		# step 10: each row's mesh stands at its own cell (a visibility range is measured to the mesh's
+		# origin: at the place's origin, HOME's lamps, about 70 m away, were never drawn)
+		var oc := Vector3((row.x + 0.5) * 60.0, 0.0, (row.y + 0.5) * 44.0)
+		var pv: PackedVector3Array = a[0]
+		for i in pv.size():
+			pv[i] -= oc
 		var arr := []
 		arr.resize(Mesh.ARRAY_MAX)
-		arr[Mesh.ARRAY_VERTEX] = a[0]
+		arr[Mesh.ARRAY_VERTEX] = pv
 		arr[Mesh.ARRAY_NORMAL] = a[1]
 		arr[Mesh.ARRAY_COLOR] = a[2]
 		var am := ArrayMesh.new()
@@ -830,6 +836,7 @@ func _lamps(node: Node, strength: float) -> void:
 		mi.material_override = _swap_target()
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = 70.0
+		mi.position = oc
 		holder.add_child(mi)
 	if full and not real_lamps:
 		for i in NEAR_LIGHTS:
@@ -846,9 +853,13 @@ func _lamps(node: Node, strength: float) -> void:
 	var gm := _glow_mat
 	for row in glows:
 		var a: Array = glows[row]
+		var oc2 := Vector3((row.x + 0.5) * 60.0, 0.0, (row.y + 0.5) * 44.0)
+		var gv: PackedVector3Array = a[0]
+		for i in gv.size():
+			gv[i] -= oc2
 		var arr := []
 		arr.resize(Mesh.ARRAY_MAX)
-		arr[Mesh.ARRAY_VERTEX] = a[0]
+		arr[Mesh.ARRAY_VERTEX] = gv
 		arr[Mesh.ARRAY_COLOR] = a[1]
 		var am := ArrayMesh.new()
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
@@ -858,6 +869,7 @@ func _lamps(node: Node, strength: float) -> void:
 		mi.material_override = gm
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = 70.0
+		mi.position = oc2
 		holder.add_child(mi)
 
 func _swap_target() -> Material:

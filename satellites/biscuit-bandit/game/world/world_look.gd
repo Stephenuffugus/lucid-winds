@@ -469,7 +469,7 @@ func _tour(steps: Array) -> void:
 			for f in int(d["frames"]):
 				await RenderingServer.frame_post_draw
 		if d.has("shot") or d.has("num"):
-			await RenderingServer.frame_post_draw
+			# a part put on now is in the very next frame drawn (one frame: a frame is three seconds here)
 			await RenderingServer.frame_post_draw
 			var cam := get_viewport().get_camera_3d()
 			var r := reads(cam) if cam != null else {"error": "no camera"}
@@ -552,7 +552,7 @@ func _rules() -> void:
 	var lit := near.filter(func(l): return is_instance_valid(l) and (l as OmniLight3D).visible)
 	_rule(spots.size() >= 3, "home, night: %d lamps pool light" % spots.size())
 	_rule(lit.size() >= 1 and lit.size() <= 2, "home, night: %d real lights at the lamps nearest her (at most 2)" % lit.size())
-	_rule((light.get("_rim") as DirectionalLight3D).visible and (light.get("_rim") as DirectionalLight3D).light_energy > 1.0, "home, night: the rim on her (energy %.2f)" % (light.get("_rim") as DirectionalLight3D).light_energy)
+	_rule((light.get("_rim") as DirectionalLight3D).visible and (light.get("_rim") as DirectionalLight3D).light_energy > 0.5, "home, night: the rim on her (energy %.2f)" % (light.get("_rim") as DirectionalLight3D).light_energy)
 	# 4. the dream comes and goes, back to the part it was
 	dream(true, 0.0)
 	await _frames(3)
@@ -638,7 +638,7 @@ var _grade_layer: CanvasLayer
 var ground: Node = null             # world_ground.gd: contact shadows and the shade at walls' feet
 ## How dark the contact shadows are in each part (the night's are lighter: the moon is soft, the shade
 ## is lit by the sky; the dream's lighter still).
-const CONTACT := {"morning": 0.95, "midday": 1.0, "evening": 0.95, "night": 0.8, "dream": 0.6}
+const CONTACT := {"morning": 1.05, "midday": 1.25, "evening": 0.95, "night": 0.8, "dream": 0.6}
 var _vig: TextureRect
 var _grade_env: Environment = null  # the place environment the grade was put on (put back on leaving)
 var _grade_kept := []

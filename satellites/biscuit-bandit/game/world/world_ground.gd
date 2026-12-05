@@ -157,7 +157,7 @@ func _process(_dt: float) -> void:
 		match m[1]:
 			"dog":
 				var body = n.get("body")
-				_oval(V, C, c, fwd, 0.21, 0.4, a * 0.75)
+				_oval(V, C, c, fwd, 0.24, 0.44, minf(a * 0.75, 0.55))
 				var paws := _paws(body, n3, gy)
 				for pw in paws:
 					_oval(V, C, pw, fwd, 0.065, 0.08, a, 6, false)
