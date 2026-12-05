@@ -65,6 +65,11 @@ def render(poses, spec_names, view, ss=2):
         dist = 2.0 if view == "chase2f" else 6.0
         p = math.radians(9)
         eye = [0, 0.79, -dist]; tgt = [0, 0.79 - math.sin(p) * 3, -dist + math.cos(p) * 3]
+    elif view == "two":
+        # the DOG lane's frame_two for her and a dog 0.75 m in front (follow_cam.gd _two_place):
+        # from the side of their line, 2.3 m out, 0.3 m over the aim (the lower of the two + 0.7)
+        W, H, fov = 844, 390, 55.0
+        eye = [2.3, 1.0, -0.375]; tgt = [0, 0.7, -0.375]
     elif view == "above":
         W, H, fov = 844, 390, 58.0
         eye = [0.7, 0.85, 1.6]; tgt = [0.15, 0.2, -0.4]

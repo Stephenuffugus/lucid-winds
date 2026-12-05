@@ -2389,50 +2389,88 @@ func _case_marks_clear() -> Dictionary:
 ## perform("tut_tut"): four seconds; hands to her hips, the right one wags a finger, the head
 ## shakes, then a half smile and a kind shoo; a bubble "Tut tut!" then "Go on, you."; her sound.
 func _case_perform_tut_tut() -> Dictionary:
+	# brief 127: "Tut tut" as a comic beat, played AT the dog (0.75 m in front of her), under 4 s:
+	# the gasp (hands to the cheeks), hands to hips, the windup (the finger high over her head),
+	# bent right down to the dog, ONE huge wag of the straight arm across in front of the dog,
+	# the hand over her mouth (the grin fighting), the laugh, a ruffle of the dog's head, the
+	# words "Tut tut!" / "Go on, you.", her sound, and the dog's caught look TIMED by her
+	# (guilty for 2.6 s so the hopeful wag lands in the fight; pleased at the ruffle)
 	var p := _person("old_lady")
 	_run(p, 30)
+	var stand_head := (p.global_transform * p.bone_global("head").origin).y
 	var said := []
 	p.voice.connect(func(w): said.append(w))
-	var ok_call := p.perform("tut_tut")
+	var d := MoodDog.new()
+	add_child(d)
+	d.global_position = Vector3(0, 0, -0.62)       # at her feet
+	d.rotation.y = PI
+	var dog_head := d.global_position + Vector3(0, 0.42, 0)
+	var ok_call := p.perform("tut_tut", d)
+	var n := int(p.act_len * 60.0)
+	var at := {}
 	var hip_gap := []
-	var wag_up := -9.0
-	var yaw := []
-	var smile_end := -9.0
+	var head_min := 9.0
+	var wag_x := []
+	var wag_fwd := 9.0
 	var words := {}
-	var n := int(4.0 * 60.0)
+	var pleased_k := -1.0
 	for f in n + 6:
 		_run(p, 1)
 		var k := float(f + 1) / float(n)
 		var gt := p.global_transform
 		var hips := gt * p.bone_global("hips").origin
-		var hand_l := gt * p.bone_global("hand_l").origin
 		var hand_r := gt * p.bone_global("hand_r").origin
-		var head := gt * p.bone_global("head")
-		if f == int(0.1 * n) or f == int(0.6 * n):
-			# a hand ON a hip: at the hips' height (within 0.14 m), out at the side (0.08 to 0.34 m), not in front or behind
-			var row := []
+		var hand_l := gt * p.bone_global("hand_l").origin
+		var hg := gt * p.bone_global("head")
+		if absf(k - 0.06) < 0.005:
+			at["gasp_cheek_m"] = snappedf(hand_r.distance_to(hg * Vector3(0.95 * p.hx, -0.32 * p.hr, -0.55 * p.hr)), 0.01)
+		if absf(k - 0.165) < 0.005 and hip_gap.is_empty():
 			for hnd in [hand_l, hand_r]:
 				var lq: Vector3 = gt.affine_inverse() * hnd
 				var lh: Vector3 = gt.affine_inverse() * hips
-				row.append(absf(lq.y - lh.y) < 0.14 and absf(lq.x - lh.x) > 0.08 and absf(lq.x - lh.x) < 0.34 and absf(lq.z - lh.z) < 0.16)
-				row.append([snappedf(lq.x - lh.x, 0.01), snappedf(lq.y - lh.y, 0.01), snappedf(lq.z - lh.z, 0.01)])
-			hip_gap.append(row)
-		if k > 0.25 and k < 0.4:
-			wag_up = maxf(wag_up, hand_r.y - (gt * p.bone_global("arm1_r").origin).y)
-		if k > 0.5 and k < 0.66:
-			yaw.append(head.basis.get_euler().y)
-		if absf(k - 0.88) < 0.006:
-			smile_end = float(p.sm.get("smile", -9.0))
+				hip_gap.append(absf(lq.y - lh.y) < 0.14 and absf(lq.x - lh.x) > 0.08 and absf(lq.x - lh.x) < 0.34 and absf(lq.z - lh.z) < 0.16)
+		if absf(k - 0.235) < 0.005:
+			at["windup_over_head_m"] = snappedf(hand_r.y - hg.origin.y, 0.01)
+		if k > 0.3 and k < 0.65:
+			head_min = minf(head_min, hg.origin.y)
+		if k > 0.29 and k < 0.47:
+			var lr: Vector3 = gt.affine_inverse() * hand_r
+			wag_x.append(lr.x)
+			wag_fwd = minf(wag_fwd, -lr.z)
+		if absf(k - 0.6) < 0.005:
+			# the hand over her mouth: the wrist within 0.2 m of the head's middle (the palm on the mouth)
+			at["fight_hand_face_m"] = snappedf(hand_r.distance_to(hg * Vector3(0, -0.3 * p.hr, 0)), 0.01)
+		if absf(k - 0.76) < 0.005:
+			at["laugh_smile"] = snappedf(float(p.sm.get("smile", -9.0)), 0.01)
+			at["laugh_eye_happy"] = snappedf(float(p.sm.get("eye_happy", -9.0)), 0.01)
+		if absf(k - 0.84) < 0.005:
+			at["ruffle_hand_dog_m"] = snappedf(hand_r.distance_to(dog_head), 0.01)
+		if pleased_k < 0.0 and d.moods.size() > 1:
+			pleased_k = k
 		if p.bubble != null and p.bubble.visible:
 			words[str(p.bubble.get("text"))] = true
-	var yaw_range: float = (float(yaw.max()) - float(yaw.min())) if not yaw.is_empty() else 0.0
+	var wag_range: float = (float(wag_x.max()) - float(wag_x.min())) if not wag_x.is_empty() else 0.0
 	var done := p.performing == "" and p.acting() == "" and (p.bubble == null or not p.bubble.visible)
-	var hips_ok := hip_gap.size() == 2 and bool(hip_gap[0][0]) and bool(hip_gap[0][2]) and bool(hip_gap[1][0]) and bool(hip_gap[1][2])
-	var r := {"pass": ok_call and hips_ok and wag_up > 0.05 and yaw_range > 0.3 and smile_end > 0.3 and words.has("Tut tut!") and words.has("Go on, you.") and said == ["tut_tut"] and done,
-		"hands_to_hips_m_at_0.1_0.6": hip_gap, "finger_up_m": snappedf(wag_up, 0.01), "head_shake_rad": snappedf(yaw_range, 0.01),
-		"smile_at_end": snappedf(smile_end, 0.01), "bubbles": words.keys(), "sound": said, "over_after_4s": done}
+	var moods_ok: bool = d.moods.size() == 2 and d.moods[0] == ["guilty", 2.6] and str(d.moods[1][0]) == "pleased" and pleased_k > 0.74 and pleased_k < 0.8 and d.heard == 1
+	var r := {"pass": ok_call and p.act_len <= 4.0 and float(at.get("gasp_cheek_m", 9)) < 0.15 and hip_gap == [true, true]
+		and float(at.get("windup_over_head_m", -9)) > 0.1 and stand_head - head_min > 0.35 and wag_range > 0.3 and wag_fwd > 0.25
+		and float(at.get("fight_hand_face_m", 9)) < 0.2 and float(at.get("laugh_smile", 0)) > 0.7 and float(at.get("laugh_eye_happy", 0)) > 0.5
+		and float(at.get("ruffle_hand_dog_m", 9)) < 0.16 and words.has("Tut tut!") and words.has("Go on, you.") and said == ["tut_tut"] and moods_ok and done,
+		"seconds": p.act_len, "at": at, "hands_on_hips": hip_gap, "bent_down_m": snappedf(stand_head - head_min, 0.01),
+		"wag_across_m": snappedf(wag_range, 0.01), "wag_in_front_m": snappedf(wag_fwd, 0.01), "bubbles": words.keys(), "sound": said,
+		"dog_moods": d.moods, "pleased_at_k": snappedf(pleased_k, 0.01), "over": done}
 	p.queue_free()
+	d.queue_free()
 	return r
+
+## A stand-in dog that keeps the mood calls (the DOG lane's set_mood and hear_person).
+class MoodDog extends Node3D:
+	var moods := []
+	var heard := 0
+	func set_mood(nm: String, _strength := 1.0, seconds := 0.0) -> void:
+		moods.append([nm, seconds] if nm == "guilty" else [nm])
+	func hear_person(_pos: Vector3, _text := "") -> void:
+		heard += 1
 
 ## perform("gasp"): both hands to her cheeks, "Well I never!"; perform("laugh"): "Oh, you!".
 ## A hello does not cut into a performance.

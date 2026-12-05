@@ -5,7 +5,17 @@
   night faces, one deep skin tone back; from 10:26 UTC 5 Dec; the box booted 00:29 and may stop ~11:00).
   Merged the dog's step 10 head 5d7f63179 (`biscuit-dec04`); rules 71/71 on it after one mend: the dog's body
   now carries a SHADOWS_ONLY stand-in mesh, so `scruffy_dog` counts the meshes that are SEEN.
-  NEXT: 1 the Tut tut (person.gd act "tut_tut", show 5 shots in frame_two's place + chase), 2 the marker as the
+  DONE 1a (10:49, rules 71/71): THE "TUT TUT" AS A COMIC BEAT in person.gd, `perform("tut_tut", dog)`, 3.9 s:
+  the gasp (hands to the cheeks), hands to hips, the WINDUP (the finger high over her head), bent right down to
+  the dog (the hello's own bend: feet planted, hips back, the free hand on her knee), ONE huge wag of the STRAIGHT
+  arm across in front of the dog's face ("Tut tut!"), the FIGHT (her hand over her mouth, the lips twitching),
+  the LAUGH (she slaps her thighs, the head back), a RUFFLE of the dog's head ("Go on, you."), up and a kind shoo.
+  She TIMES the dog's caught look: hear_person (the dog looks up) + set_mood("guilty", 1, 2.6) so the DOG lane's
+  hopeful wag lands in her fight, set_mood("pleased", 1, 1.2) at the ruffle. Mended on the way: a 0-weight
+  hand in act_reach marked the hand busy (a bent figure's free hand never rested on its knee). The old beat
+  is kept as act "tut_tut_v1" ONLY for the sheet's OLD row. Rule perform_tut_tut rewritten (every part measured).
+  Quick look: `test/cast-look.sh` views "two" (frame_two's place) + the dump's "perform" key.
+  NEXT: 1b show 5 shots (the two-shot in frame_two's place, the chase lens; OLD v1 beside), 2 the marker as the
   friend's own face, 3 step four from 12 m, 4 night, 5 the deep tone. Sheet: sheets/cast-evening-2.png.
 - SHIFT 5 (brief 116, STEP 10 "the neighbours' evening", from 07:56 UTC 5 Dec; stop by 11:50, the box stops ~11:00).
   Merged step 9 (`biscuit-world-dec04` 0ced1f3ff, 616569c03), rules 59/59 on it.

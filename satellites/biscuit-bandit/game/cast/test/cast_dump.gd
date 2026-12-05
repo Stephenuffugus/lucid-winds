@@ -67,6 +67,16 @@ func _ready() -> void:
 			for f in int(float(p["hello"]) * 60.0):
 				b.t += 1.0 / 60.0
 				b.pose_frame(1.0 / 60.0)
+		if p.has("perform"):
+			# a performance played AT a stand-in dog ("dog_at", default 0.8 m in front), "at" seconds in
+			var dgp := Node3D.new()
+			add_child(dgp)
+			var dap: Array = p.get("dog_at", [0.0, 0.0, -0.8])
+			dgp.global_position = Vector3(dap[0], dap[1], dap[2])
+			b.call("perform", str(p["perform"]), dgp)
+			for f in int(float(p.get("at", 0.5)) * 60.0):
+				b.t += 1.0 / 60.0
+				b.pose_frame(1.0 / 60.0)
 		if p.has("act"):
 			if b is CastCrow or b is CastPerson or b is CastDog or b is CastSquirrel:
 				var at = p.get("act_at", null)
