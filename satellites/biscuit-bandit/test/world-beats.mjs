@@ -106,7 +106,7 @@ try {
     await rafFrames(page, 2);
     const p = await q(page, 'perf');
     out['b00_' + PART] = { label: '0 the title', draw_calls: p.draw_calls, triangles: p.primitives };
-    if (SHOT) out['b00_' + PART].how = await grabTitle(page, `${SHOTS}/beat-${TAG}-b00.png`);
+    if (SHOT && process.env.NOTITLESHOT !== '1') out['b00_' + PART].how = await grabTitle(page, `${SHOTS}/beat-${TAG}-b00.png`);
     console.log(el(), 'title', JSON.stringify(out['b00_' + PART]), JSON.stringify(await page.evaluate(() => ({ on: !!window.bbTitleOn, cont: !document.getElementById('t-cont').hidden }))));
     await page.tap('#t-play');
     console.log(el(), 'play', JSON.stringify(await page.evaluate(() => window.bbTitleLast || null)));
