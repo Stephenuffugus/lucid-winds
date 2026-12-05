@@ -411,7 +411,8 @@ func _tut_shot(name: String) -> Dictionary:
 ## wall stands in the way on that side (the garden), so its pull-in along the line (_free) changes nothing.
 ## `ask`: the framing ASKED of the DOG lane (NOTES): the aim at a standing grown-up's chest (her feet +
 ## 0.6 of her height when that is higher than the lower + 0.7 m), the lens level with it (+0.05 m), and
-## swung 34 degrees toward the second one (b, the dog): over the dog's shoulder, her face to the lens.
+## swung 34 degrees toward the second one (b, the dog), LOW at the dog's eye: over the dog's shoulder,
+## looking up into her face.
 func _two_place(a: Node3D, b: Node3D, ask := false) -> void:
 	var pa := a.global_position
 	var pb := b.global_position
@@ -431,7 +432,12 @@ func _two_place(a: Node3D, b: Node3D, ask := false) -> void:
 			n = (n * cos(0.6) + dd / span * sin(0.6)).normalized()
 	var dist := maxf(2.3, span * 1.4 + 1.1)
 	cam.fov = 55.0
-	cam.global_transform = Transform3D(Basis(), aim + n * dist + Vector3(0, up, 0)).looking_at(aim, Vector3.UP)
+	var eye := aim + n * dist + Vector3(0, up, 0)
+	if ask:
+		# LOW, at the dog's eye (b's feet + 0.55 m), looking UP at her: bent over the dog she faces the
+		# ground, and a lens at a grown-up's chest saw the top of her head (run 27)
+		eye.y = pb.y + 0.55
+	cam.global_transform = Transform3D(Basis(), eye).looking_at(aim, Vector3.UP)
 
 ## "marks_<d>": five friends in a row d metres ahead of the dog in the road (steps 1, 2, 3, 3, 2, all
 ## met), from the chase lens. "steps_<d>": step one (friend 1) beside step four (friend 3) for the old
