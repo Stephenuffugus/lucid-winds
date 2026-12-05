@@ -28,7 +28,7 @@ const V = {
   // up high (the second turn): the cat on the kennel roof, from the dog's yard
   high: { steps: [{ hs_spot: 'kennel_roof' }, { dog: [7.4, 0.02, -2.6], yaw: -0.83, cam_off: 0, cam_hold: H }], wait: 3 },
   // dig three times: a boot (on the passage), a carrot, a worm; a hole for each
-  dig: { steps: [{ dog: [3.45, 0.02, -6.0], yaw: -PI * 0.5, cam_off: 0.55, cam_hold: H }, { thing: 'dig' }, { thing: 'dig' }, { thing: 'dig' }], wait: 3 },
+  dig: { steps: [{ drive: [0, 0, 0] }, { dog: [3.45, 0.02, -6.0], yaw: -PI * 0.5, cam_off: -0.9, cam_hold: H }, { thing: 'dig' }, { thing: 'dig' }, { thing: 'dig' }], wait: 3 },
   // the can three times: tipped and lapped, rolled off, sprayed; wet paw prints behind her
   drink: { steps: [{ dog: [-2.45, 0.02, -3.5], yaw: -PI * 0.5, cam_off: 0, cam_hold: H }, { thing: 'drink' }, { thing: 'drink' }, { thing: 'drink' }, { drive: [1, 0.5, 0.5] }], wait: 4 },
   // the gate bell three times from the street side: it hangs crooked; she answers from her window

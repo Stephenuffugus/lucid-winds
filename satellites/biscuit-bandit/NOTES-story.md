@@ -13,9 +13,45 @@ DONE (5 Dec):
   hello_cat_nap, hello_lady, hello_lady_give, hello_lady_trick, hello_worth, lady_bench). Every hello goes through
   the DOG lane's `dog.say_hello` (its paw sits in Turn's place in the corner too: the corner's controls extend
   the dog's). Found on the way: her table pose (look out, bite, sip) never drew: the plan returned first.
-NEXT: the sheet `sheets/story-corner-3.png` (`test/story-sheet3.mjs`, add the hello pictures), the budget table
-(`test/story-look.mjs` ten views + hide and seek's two busiest + the bench), the report
+- 03:00 to 03:17, from LOOKING at the pictures: the old lady's knitting arms were a V that read as hooray (hands in
+  her lap now); the cat's invite stood straight ahead of her nose, which from the chase camera is behind her body
+  (now her front quarter); the nap kept the lean's purr act (stopped); found, the cat left her nose at once and the
+  picture caught it at the lens's edge (it stays 1.6 s now); budget: lean 60,273 and bell 61,285 triangles on the
+  page: sausage links and face trimmed, thin gate and pickets no shadow, the sun's shadow reach 18 m to 14 m.
+- Merged again 03:11: dog 061447bcc (the hello is a two-shot), cast 835e90c4b (no OLD LADY / CHILD READY).
+PICTURES: `/tmp/biscuit-scratch-story/chain.sh` then `chain2.sh` (runs 9 to 12, bud1, bud2; logs beside them),
+build in `/tmp/biscuit-scratch-story-b`, served from `/tmp/biscuit-scratch-story/web` on 8961. The page draws about
+ONE frame a second under tonight's load: game time crawls, so the hello pictures set their states straight
+(debug trick, cat_invite, cat_lean, cat_nap) and wait in frames.
+NEXT: the sheet `sheets/story-corner-3.png` (`COLS=4 python3 test/world-sheet.py`), the budget table, the report
 `/home/codespace/lw-drafts/week-dec03/reports/105-biscuit-worth-staying-in.md`. Stop at 05:37 UTC.
+
+## Asked of the other lanes (5 Dec)
+- DOG: (1) `dog._greet_ok` keeps a target that has LEFT the group `greetable` (the hiding cat kept the paw lit
+  through hide and seek's count): one more test, `n.is_in_group("greetable")`. (2) The hello pose stands her up
+  (`sitting = false`): a hello given sitting could stay sitting (the napping cat now waits 2.5 s for her to sit
+  again or walk off). (3) Still asked: a way for a scene to hold the chase camera behind; a drink and a dig pose;
+  a sniff verb of her own; a roll.
+- CAST: (1) OLD LADY READY, and with it what the story's old lady now does: sit on a bench, hands in her lap
+  knitting; bend while seated to pat; a hand held out palm up; a biscuit held low, at her ear, and high; a scratch
+  under the chin. (2) CHILD READY for M4 (unchanged). (3) The cat: a curled-up sleep (the nap is a loaf with
+  shut eyes tonight) and a crouch with the rump wiggle but no leap (the play invite).
+- TOWN: the street views are the heaviest in the corner (bell 61,285 before tonight's cut): the terraces and the
+  far rows; the pigeons' N is a const (a count the placer could set would help the budget).
+- WORLD: after her lunch is done for today the old lady is on her FRONT BENCH, not at her table
+  (`StoryMain.BENCH_AFTER_LUNCH`); the cottage-front views from the lawn are the thinnest budget (lean 59,713).
+
+## Decisions made alone (5 Dec)
+- A hello is one kind act a day; the old lady never past friend on hellos (best friend needs a deed); the cat's
+  hello on its wall is worth "knows you". A hello never lowers anyone; her lunch brought to her is a give.
+- Her front bench after lunch (the book's always-day round 5 to 8), behind a switch.
+- Her tricks use words ("Sit!", "Speak!", "Up!"): people speaking words is the owner's open question; they are
+  data (`StoryData.TRICKS`), one line each to change.
+- The book's give rule at her door (a friend holds out her hand 3 s before the Tut tut).
+- Her table pose (the look out, the bite, the sip) is now drawn; it never was (the plan returned first): what
+  she SEES is unchanged, what the player sees now matches it.
+- The budget cuts above, all chosen as invisible at phone size; the sun's shorter shadow reach is the one a
+  sharp eye could notice (no shadows past 14 m).
 
 ## The hello (the contract of 01:40 UTC 5 Dec, the story's side)
 - WORTH: one kind act a day per resident, the gentlest the book has. The cat: a stranger on its wall gives her the
