@@ -65,6 +65,7 @@ const STANDIN_FACE := Vector3(8.3, 0.0, 2.0)      # her gate (the gap in her fro
 var basket: Node3D = null
 var standin := false
 var _body_scale := Vector3.ONE
+var _yaw_was := NAN                 # her heading before the title turned her across the basket
 var _through := Vector3.ZERO        # brief 132: the way out behind her in the frame (the open kitchen door, or her gate)
 
 func _basket(place: Node) -> Node3D:
@@ -188,6 +189,18 @@ func _place_cam() -> void:
 		f.y = 0.0
 		_fwd = f.normalized() if f.length() > 0.01 else Vector3.FORWARD
 		_through = _way_out(place)
+		# brief 119 (seen 17:13: with TOWN's basket she lay facing the door, her back to the lens: an orange lump, no
+		# face): for the title she lies ACROSS the line to the way out, her head to the frame's right (the words are on
+		# the left), so the lens sees her curled side and her face
+		_yaw_was = float(d.get("heading")) if "heading" in d else (d as Node3D).rotation.y
+		if not standin and d is Node3D:
+			var to_door := Vector3(_through.x - _at.x, 0.0, _through.z - _at.z)
+			if to_door.length() > 0.3:
+				var right := to_door.normalized().cross(Vector3.UP)
+				var hy := atan2(-right.x, -right.z)
+				if "heading" in d:
+					d.set("heading", hy)
+				(d as Node3D).rotation.y = hy
 		if d.has_method("set_mood") and not d.has_method("nap"):
 			d.call("set_mood", "sleepy", 1.0, 0.0)
 	for c in place.find_children("*", "CanvasLayer", true, false):
@@ -208,8 +221,8 @@ func _place_cam() -> void:
 ## of her from the way out, so the line from the lens to the way out passes just to her left: she is in front,
 ## the door and the street behind her, nothing solid between. It drifts a hand's width over forty seconds; her
 ## side rises and falls (the title's own breath, on her body's scale, until the DOG lane's sleeping breath shows).
-const LENS_H := 0.75                 # the lens's height over her
-const LENS_BACK := 1.75              # her distance from the lens along its axis (she is about a third of the frame)
+const LENS_H := 0.95                 # the lens's height over her
+const LENS_BACK := 1.45              # her distance from the lens along its axis (she is about a third of the frame)
 const LENS_SIDE := 0.6               # how far right of the lens's axis she lies (she sits about two thirds across)
 const HER_DOWN := 0.3                # brief 132 (seen on b18: cut by the bottom edge again): the lens tips down so
                                      # her middle sits this share of half the frame under its middle
@@ -306,6 +319,12 @@ func play(fresh: bool) -> void:
 	var d = place.get("dog") if place else null
 	if d != null and d.get("body") is Node3D:
 		(d.get("body") as Node3D).scale = _body_scale
+	# she lay across the basket for the title's picture: back to the basket's own way before the evening starts
+	if d is Node3D and not is_nan(_yaw_was):
+		if "heading" in d:
+			d.set("heading", _yaw_was)
+		(d as Node3D).rotation.y = _yaw_was
+	_yaw_was = NAN
 	# second one: she wakes in her basket (the DOG lane's lift, yawn, stretch, shake, out), the lens behind her
 	if d != null and d.has_method("wake_up") and bool(d.get("napping")):
 		d.call("wake_up")
