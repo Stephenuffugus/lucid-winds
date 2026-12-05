@@ -80,7 +80,7 @@ $GODOT_HEAD_INCLUDE
   </div>
   <div class="right">
     <button class="round" id="t-mute" type="button" aria-label="Sound"></button>
-    <button class="round" id="t-full" type="button" aria-label="Full screen" hidden>&#x26F6;</button>
+    <button class="round" id="t-full" type="button" aria-label="Full screen" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
 </div>
 <div id="status">
@@ -203,7 +203,14 @@ window.bbBuzz = function (ms) { try { if (navigator.vibrate) navigator.vibrate(M
   var qs = location.search;
   window.bbTitleWanted = /[?&]title=1/.test(qs) || !(/[?&]title=0/.test(qs) || /[?&](test|place)=/.test(qs));
   function q(c, a) { return window.bbQuery ? window.bbQuery(c, a) : null; }
-  function paintMute() { mute.textContent = window.bbMuted === true ? '\uD83D\uDD07' : '\uD83D\uDD0A'; mute.setAttribute('aria-pressed', window.bbMuted === true ? 'true' : 'false'); }
+  // drawn icons (an emoji needs a font the phone may not have: the headless browser drew empty boxes)
+  var SPK = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>';
+  function paintMute() {
+    var off = window.bbMuted === true;
+    mute.innerHTML = SPK + (off ? '<path d="M17 9l5 6M22 9l-5 6"/></svg>' : '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>');
+    mute.setAttribute('aria-pressed', off ? 'true' : 'false');
+    mute.setAttribute('aria-label', off ? 'Sound is off' : 'Sound is on');
+  }
   var de = document.documentElement;
   var canFull = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) && !!(de.requestFullscreen || de.webkitRequestFullscreen);
   full.hidden = !canFull;
