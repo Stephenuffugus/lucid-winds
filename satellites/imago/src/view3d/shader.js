@@ -528,7 +528,7 @@ float landlordD(vec3 p,float ph,float n,float sit,out float part){ // As wide as
   float lg=sit>.5?min(sdCap(p,hip,vec3(lx,base+.15,-2.6),.3,.26),sdCap(p,vec3(lx,base+.15,-2.6),foot,.26,.2)):sdCap(p,hip,foot,.32,.22);
   lg=smin(lg,sdEll(p-(foot+vec3(0.,-.02,-.25)),vec3(.36,.15,.52)),.12);
   if(lg<d){d=lg;part=2.;}
-  float ey=1e9;for(int s=0;s<2;s++){float sg=s==0?-1.:1.;ey=min(ey,length(p-vec3(sg*1.35,base+3.35,-1.6))-.62);}
+  float ey=1e9;for(int s=0;s<2;s++){float sg=s==0?-1.:1.;ey=min(ey,length(p-vec3(sg*1.6,base+3.45,-1.45))-.85);}
   if(ey<d){d=ey;part=4.;}
   if(sit>.5){ // the table: a long top on four pairs of legs
     vec3 tq=vec3(abs(p.x),p.y,abs(p.z));
@@ -1074,19 +1074,19 @@ void matOf(float kind,float fa,float fb,float fk,float seed,float aux,float sc,v
       else if(aux<1.5){alb=vec3(.74,.17,.10);spec=.3;gloss=26.;}
       else{alb=vec3(1.,.8,.3);emi=vec3(2.6,1.7,.5);}
     }else if(kind>11.5){ // The Landlord: plum walls, slate roofs, twelve windows (lit gold for each Thing inside, dark for each laid), a brown door, white eyes, dark legs, a wooden table
-      if(aux<.5){alb=vec3(.46,.3,.46)*(.85+.22*fbm(q.xy*.9+q.z));spec=.12;gloss=12.;sss=.1;
+      if(aux<.5){alb=vec3(.34,.16,.3)*(.85+.22*fbm(q.xy*.9+q.z));spec=.12;gloss=12.;sss=.05;
         float hi=clamp(floor((q.x+28.)/8.),0.,6.),hx=q.x-(hi*8.-24.),yb=q.y-(fk>.5?2.75:2.3);
         if(n.z<-.6){
           if(hi>2.5&&hi<3.5){if(abs(hx)<1.3&&yb<2.55){alb=vec3(.48,.29,.18)*(.85+.2*fbm(vec2(hx*4.,yb*.5)));spec=.3;gloss=30.;if(length(vec2(hx-.85,yb-1.25))<.16){alb=vec3(.95,.75,.3);spec=1.;gloss=80.;}}}
           else{float row=yb>2.3?0.:1.,wy=row<.5?3.25:1.45,j=hi<3.?hi:hi-1.,i=j+6.*row;
             vec2 w=vec2(abs(hx),abs(yb-wy));
-            if(w.x<1.35&&w.y<.68){bool on=i<fa-.5;
-              if(w.x>1.12||w.y>.5)alb=vec3(.88,.8,.66);
-              else{alb=on?vec3(1.,.82,.4):vec3(.1,.08,.12);if(on)emi=vec3(1.6,1.05,.35)*(.9+.1*sin(uTime*1.3+i));spec=on?.2:1.;gloss=on?10.:90.;if(w.x<.05||w.y<.04)alb=vec3(.88,.8,.66)*(on?1.:.5);}}}}}
-      else if(aux<1.5){alb=abs(n.z)>.7?vec3(.46,.3,.46)*(.85+.22*fbm(q.xy*.9)):vec3(.2,.17,.23)*(.8+.3*step(.5,fract(q.y*2.2)));spec=.25;gloss=24.;}
+            if(w.x<1.75&&w.y<.82){bool on=i<fa-.5;
+              if(w.x>1.5||w.y>.62)alb=vec3(.88,.8,.66);
+              else{alb=on?vec3(1.,.82,.4):vec3(.1,.08,.12);if(on)emi=vec3(3.,2.,.7)*(.9+.1*sin(uTime*1.3+i));spec=on?.2:1.;gloss=on?10.:90.;if(w.x<.05||w.y<.04)alb=vec3(.88,.8,.66)*(on?1.:.5);}}}}}
+      else if(aux<1.5){alb=abs(n.z)>.7?vec3(.34,.16,.3)*(.85+.22*fbm(q.xy*.9)):vec3(.2,.17,.23)*(.8+.3*step(.5,fract(q.y*2.2)));spec=.25;gloss=24.;}
       else if(aux<2.5){alb=vec3(.2,.14,.17);spec=.2;gloss=18.;}
       else if(aux<3.5){alb=mix(vec3(.4,.26,.14),vec3(.6,.42,.24),fbm(vec2(q.x*.35,q.z*3.)));spec=.35;gloss=30.;}
-      else{vec3 e=normalize(q-vec3(q.x<0.?-1.35:1.35,(fk>.5?2.75:2.3)+3.35,-1.6));alb=dot(e,normalize(vec3(0.,-.25,-1.)))>.8?vec3(.05,.04,.06):vec3(.96,.94,.88);spec=1.;gloss=100.;}
+      else{vec3 e=normalize(q-vec3(q.x<0.?-1.6:1.6,(fk>.5?2.75:2.3)+3.45,-1.45));alb=dot(e,normalize(vec3(0.,-.25,-1.)))>.8?vec3(.05,.04,.06):vec3(.96,.94,.88);spec=1.;gloss=100.;}
     }else if(kind>10.5){ // The Appetite: red flesh, darker lips, bone teeth, a dark mouth and a pink tongue; inside out, its pale lining
       if(aux<.5){alb=mix(vec3(.78,.25,.18)*(.85+.25*fbm(q.xy*1.3+q.z)),vec3(.95,.68,.64)*(.9+.15*sin(q.x*6.+q.y*5.)),fk);spec=mix(.35,.6,fk);gloss=30.;sss=.55;}
       else if(aux<1.5){alb=vec3(.55,.09,.1);spec=.7;gloss=50.;sss=.4;}

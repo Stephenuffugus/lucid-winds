@@ -51,7 +51,7 @@ export function makeWindow3D(root, before) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   const gust = new Float32Array(16), movA = new Float32Array(MAXM * 4), movB = new Float32Array(MAXM * 4), movC = new Float32Array(MAXM * 4), ring = new Float32Array(16), light = new Float32Array(24);
-  const dbg = { roll: null, landlord: null, lights: null, hand: null, moths: null, cells: null, husks: null, movers: null, guests: null, phase: null, fast: false, rain: null, tide: null, wet: null, gusts: null, weather: null, clock: null, creditors: null, appetites: null, marks: null }; // set by hand for stills: lights [[x,z,shape,strength]], hand [x,z,along,strength], moths [[x,z,carried,solid]]
+  const dbg = { roll: null, landlord: null, asUsher: false, lights: null, hand: null, moths: null, cells: null, husks: null, movers: null, guests: null, phase: null, fast: false, rain: null, tide: null, wet: null, gusts: null, weather: null, clock: null, creditors: null, appetites: null, marks: null }; // set by hand for stills: lights [[x,z,shape,strength]], hand [x,z,along,strength], moths [[x,z,carried,solid]]
   const becoming = new Map();   // thing id -> { from: form code, t0 }
   const heading = new Map();    // thing id -> yaw, kept while it stands still
   const born = new Map();       // thing id -> when it was laid or made: it swells into being, it never pops
@@ -327,7 +327,8 @@ export function makeWindow3D(root, before) {
         continue;
       }
       if (v.kind === 'landlord') { // night seven: a terrace of seven house fronts on ten legs, as wide as the plain; its windows lit for what it still carries
-        if (v.state === 'walk') { const [, z] = at('v' + vid, v.x, v.z); put(0, 0, wz(z), 1, 12, v.stack.length, 0, 0, 0, (64 - wz(z)) / 3.4, 0, 0); }
+        if (v.state === 'walk' && dbg.asUsher) { const [x, z] = at('v' + vid, v.x, v.z); put(wx(x), 0, wz(z), BIG, 2, Math.max(1, v.stack.length), 0, 0, 0, (64 - wz(z)) / (6 * BIG), 0, 0); } // the build before night seven's 3D: an Usher stood in (for frame times)
+        else if (v.state === 'walk') { const [, z] = at('v' + vid, v.x, v.z); put(0, 0, wz(z), 1, 12, v.stack.length, 0, 0, 0, (64 - wz(z)) / 3.4, 0, 0); }
         else if (v.state === 'dormant' && S.turned && S.turned.visitor === v.id) put(0, 0, 3.2, 1, 12, v.stack.length, 1, 0, 0, 0, 0, 0); // it sat at the table: the room turned
         continue;
       }
