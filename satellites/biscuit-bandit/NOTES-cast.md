@@ -3,6 +3,14 @@
 ## RESUME (keep this true after every commit)
 - SHIFT 5 (brief 116, STEP 10 "the neighbours' evening", from 07:56 UTC 5 Dec; stop by 11:50, the box stops ~11:00).
   Merged step 9 (`biscuit-world-dec04` 0ced1f3ff, 616569c03), rules 59/59 on it.
+- FINAL 10:20 (shift 5 stopped): `sheets/cast-evening.png` (12 shots, 227 KB) composed and OPENED. Wrong in it:
+  (1) in 4 of the 6 "Tut tut" frames her marker hides in the rose arch round her door (markers are depth-tested);
+  (2) the "Tut tut" from the chase camera was never re-shot after the fixes (only run 10's tut_3, old framing);
+  (3) the evening street is backlit (the sun is west, the way is west): the dog reads dark brown, the cat on
+  its wall is ~25 px, the gardener far and small; (4) the empty plate itself does not read through her
+  window (her, the marker and "Well I never!" do); (5) at night the postman on his step is ~20 px beside the
+  dog; (6) the friends line-up: hearts are specks at 7 m, step one and four stand alike; (7) the worst angle:
+  the stand-in dog's ear fills a corner; a marker near the lens (the puppy's in the hello) is very big.
 - STATE 10:18: ALL SIX ITEMS BUILT and committed, rules 71/71 at e02df2170. Sheets `sheets/cast-faces.png`
   (midday, OLD beside NEW, 9 rows) and `sheets/cast-evening.png` (opened). The marker fault is FIXED and seen
   (run 19). Run 20 (tut_4, tut_6 with markers) queued 10:02; recompose with `python3 test/cast-sheet-evening.py
