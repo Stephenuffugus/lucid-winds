@@ -391,7 +391,9 @@ void fragment() {
 	ROUGHNESS = 0.9;
 	RIM = 0.14;
 	RIM_TINT = 0.5;
-	EMISSION = COLOR.rgb * v_glow * self_light;
+	// a dark colour gives off as much as a mid one would (a dark face keeps its features)
+	float lum = dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722));
+	EMISSION = COLOR.rgb * clamp(0.12 / max(lum, 0.004), 1.0, 3.0) * v_glow * self_light;
 }
 """
 static var _shared_mat: Material

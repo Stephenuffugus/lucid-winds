@@ -1140,9 +1140,10 @@ func _hair_and_things(_skin: Color, hair: Color, _top: Color) -> void:
 	# ---- hair with a shape, and hats
 	var style := str(spec.get("hair_style", "short"))
 	var hat := str(spec.get("hat", ""))
-	var hc := Vector3(0, 0.13 * hr, 0.19 * hr)
+	# the cap of hair sits back from the face (5 Dec: forward, the curly one covered the eyes and brows)
+	var hc := Vector3(0, 0.13 * hr, 0.26 * hr)
 	if style != "bald" and hat != "beanie":
-		sph("head", hr, hc, hair, Vector3(0.8, 0.98, 0.97) * (1.06 if style == "curly" else 1.0), 10, 6)
+		sph("head", hr, hc, hair, Vector3(0.8, 0.98, 0.97) * (Vector3(1.07, 1.05, 1.0) if style == "curly" else Vector3.ONE), 10, 6)
 	match style:
 		"short":
 			sph("head", hr * 0.36, Vector3(0.1 * hr, 0.8 * hr, -0.4 * hr), hair, Vector3(1.5, 0.5, 1.1), 8, 4, Vector3(0.25, 0, -0.15))
