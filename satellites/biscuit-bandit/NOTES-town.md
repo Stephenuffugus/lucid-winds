@@ -1,5 +1,16 @@
 # NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts; then: the funnel; then: `home`)
 
+**RESUME (brief "Home fits", step 10, 5 Dec from 10:44 UTC; stop 13:15 or at the box; keep true):**
+- Order: (1) the budget with the cast, all 24 views at evening and night, every view under 58,000 / 150; a rule that
+  fails over 60,000; (2) second one: the door the brightest thing, not behind her; the kitchen warm, not red; (3) the
+  three empty spots (yard east end, green SW, her back garden) one thing each, ratchet 124 -> under 90; (4) chalk
+  never under her at a place's start nor a ring; chalk near the lens thins; nothing big within 2 m of the lens on
+  the viaduct path; the sheet on the line reads as cloth at evening. Sheet `sheets/home-fits.png`. Report 1xx.
+- DONE 10:52: merged the dog's head eb3c127da (9368efe40) and the cast's ef5dea5f8 (68c45fe9c): home 13/13,
+  town 28/28, street 15/15. Engine fetched under /tmp/get-godot.lock.
+- NEXT: build HOME's page (BB_SCENE=res://town/home/home.tscn), re-measure the 24 views at evening and night with
+  extras=8 (test/town-home-sweep.mjs, the chain scripts in /tmp/biscuit-scratch-town are gone after a restart).
+
 **RESUME (brief 115, step 10 "Home alive", 5 Dec from 07:55 UTC; stop by 11:00 (the box) or 4 h; keep true):**
 - STATE 10:36 (DONE for this brief): items 1 to 5 built with rules (home 13/13, town 28/28, street 15/15 on 9914834bf); item 6 measured
   (over with the passers-by, below); report 115 written; sheets `home-fronts.png` (10) and `home-alive.png` (9:
