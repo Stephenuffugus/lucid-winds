@@ -208,9 +208,9 @@ func set_shot(name: String) -> Dictionary:
 			_chase()
 		"bend":
 			_dog()
-			_res("postman", Vector3(0.05, 0, -0.95), Vector3(0, 0, 0))
+			_res("postman", Vector3(0.55, 0, -1.05), Vector3(0, 0, 0))
 			var lady := _res("old_lady", Vector3(-1.25, 0, -0.75), Vector3(0, 0, 0))
-			_res("child", Vector3(1.2, 0, -0.7), Vector3(0, 0, 0))
+			_res("child", Vector3(1.55, 0, -0.45), Vector3(0, 0, 0))
 			_step(150)
 			lady.on_dog_hello(dog)
 			_step(105)
@@ -311,7 +311,7 @@ func set_shot(name: String) -> Dictionary:
 			crowd.process_mode = Node.PROCESS_MODE_DISABLED
 			for f in crowd.figs:
 				(f as Node).process_mode = Node.PROCESS_MODE_DISABLED
-			_step(720)
+			_step(360)
 			_chase(Vector3(0, 0, -3.0))
 		"worst":
 			_dog()
@@ -337,7 +337,7 @@ func set_shot(name: String) -> Dictionary:
 			crowd.process_mode = Node.PROCESS_MODE_DISABLED
 			for f in crowd.figs:
 				(f as Node).process_mode = Node.PROCESS_MODE_DISABLED
-			_step(300)
+			_step(240)
 			_chase()
 		_:
 			return {"ok": false, "shots": SHOTS}

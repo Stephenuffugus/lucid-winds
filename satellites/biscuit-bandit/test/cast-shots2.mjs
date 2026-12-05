@@ -24,8 +24,11 @@ try {
     await page.screenshot({ path: file });
     const perf = await q(page, 'perf');
     const inf = await q(page, 'cast2_info');
-    out[name] = { ok: r && r.ok, draw_calls: perf.draw_calls, triangles: perf.primitives, objects: perf.objects, cast_tris: inf.tris, cast_figures: inf.figures.length, extras: inf.extras || null };
+    const ok = !!(inf && inf.figures);
+    out[name] = { ok: r && r.ok, draw_calls: perf && perf.draw_calls, triangles: perf && perf.primitives, objects: perf && perf.objects,
+      cast_tris: ok ? inf.tris : null, cast_figures: ok ? inf.figures.length : null, extras: ok ? (inf.extras || null) : null };
     console.log(name, JSON.stringify(out[name]));
+    fs.writeFileSync(jf, JSON.stringify(out, null, 1));
   }
   const errs = o.logs.filter(l => /SCRIPT ERROR|pageerror|ERROR:/.test(l));
   out.console_errors = (out.console_errors || 0) + errs.length;

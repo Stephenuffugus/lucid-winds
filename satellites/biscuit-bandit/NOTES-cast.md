@@ -31,6 +31,8 @@
 - 03:05 THE SHOW for sheet 2: `game/cast/cast_show2.tscn` (the town's midday light and sky dome, the chase camera,
   figures stepped by exact game time), 14 shots, `test/cast-shots2.mjs`, `test/cast-sheet2.py`. Run 1 (7 shots) done
   03:16; runs 2 and 3 queued behind five other lanes on the browser lock.
+- 03:33 LESSON: the rules and the quick look synced into the BUILD's project folder; one ran while a web build was
+  exporting and reset its start scene, so the 03:17 build served the dog's room. They now use `$SCR/rules`. Rebuilt.
 - NEXT: open the sheet, write what is wrong, "OLD LADY READY" / "CHILD READY" / "POSTMAN READY", the report.
 - To rebuild sheet 2: `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_SCENE=res://cast/cast_show2.tscn tools/build-web.sh`,
   serve as below, then under the lock `node test/cast-shots2.mjs idle_a,idle_b,level_0,level_1,level_2,level_3,bend`,
