@@ -1,9 +1,10 @@
 # RESUME.md (keep the top block true)
 
-**WORLD lane, brief 118 (step 10, the look), started 07:51 UTC 5 Dec on `biscuit-world-dec04`:** code for all
-eight steps is in (7eb53fdc1 .. d3e03c414 and after), behind the drawer's "Full look / Light look"; world-facing
-39/39. Pictures and tables come from `/tmp/biscuit-scratch-world/chain10.sh`. The top block of NOTES-world.md is
-the RESUME (done, next). Nothing merged, nothing released.
+**WORLD lane, brief 118 (step 10, the look), 07:51 to 10:30 UTC 5 Dec on `biscuit-world-dec04`: DONE.** All
+eight steps in, behind the drawer's "Full look / Light look" (light = step 9). Rules: world-look-rules 22/22,
+world-facing 39/39. Step 1's table, the reads-first table (38 of 48 pass; midday 6 of 12), the budget table (every
+place under 150 / 60,000; thinnest Meet the neighbours 59,981) and what is wrong in `sheets/look.png` are in the
+top block of NOTES-world.md. Report 118 written. Nothing merged, released or pushed. Next: brief 119 (the take).
 
 **WORLD lane, brief 108 (step 9), started 05:07 UTC 5 Dec on `biscuit-world-dec04`:** MERGED (05:08 to 05:27):
 dog c0aef336a (fast-forward, HELLO READY 7f3fbd59c), story 7714f9c9c (it carried cast 8dbcea4c9: OLD LADY, CHILD,

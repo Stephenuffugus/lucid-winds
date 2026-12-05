@@ -123,9 +123,18 @@
   | baker | +0.148 (0.71 on 0.56) | +0.021 (0.66 on 0.64) **BELOW** | +0.093 (0.52 on 0.43) | +0.110 (0.47 on 0.36) | 2.3 % |
   | arch_street | +0.191 (0.61 on 0.42) | +0.104 (0.67 on 0.57) | +0.184 (0.50 on 0.31) | +0.135 (0.47 on 0.33) | 2.1 % |
   | lane_join | +0.179 (0.62 on 0.44) | +0.082 (0.71 on 0.62) | +0.159 (0.51 on 0.35) | +0.117 (0.48 on 0.36) | 2.1 % |
+  | green | +0.061 (0.63 on 0.57) **BELOW** | +0.006 (0.66 on 0.66) **BELOW** | +0.155 (0.54 on 0.39) | +0.120 (0.49 on 0.37) | 2.1 % |
+  | gardener | +0.106 (0.66 on 0.55) | +0.058 (0.72 on 0.66) **BELOW** | +0.145 (0.53 on 0.38) | +0.096 (0.48 on 0.38) | 2.4 % |
+  | lane | +0.143 (0.59 on 0.45) | -0.018 (0.62 on 0.64) **BELOW** | +0.157 (0.54 on 0.38) | +0.183 (0.50 on 0.31) | 2.1 % |
+  | along_viaduct | +0.230 (0.72 on 0.49) | +0.116 (0.68 on 0.56) | +0.076 (0.53 on 0.46) **BELOW** | +0.154 (0.47 on 0.32) | 2.2 % |
 
   Worst line: child at morning: +0.001 (her 0.670, round her 0.669); floor 0.08
-  NOT MEASURED (time): the last four views (green, gardener, lane, along_viaduct) unless chain14 ran (below).
+  Below the floor: 10 of 48: h-gate-morning +0.073, h-gate-midday +0.031, h-child-morning +0.001, h-child-evening +0.076, h-baker-midday +0.021, h-green-morning +0.061, h-green-midday +0.006, h-gardener-midday +0.058, h-lane-midday -0.018, h-along_viaduct-evening +0.076
+  By part: Night 12 of 12, Evening 10, Morning 9, **Midday 6 of 12**. Every failure is pale paving or pale grass
+  round her at a bright part of the day: she reads there by colour (ginger on grey or green), not by brightness.
+  Tried and kept: her fill up by day, a rim of sun on her edges, midday's grade a touch lower at the top (midday
+  went from +0.01..+0.07 in four views to +0.03..+0.10). Not tried: darker paving at midday (the TOWN lane's
+  colours), a darker contact pool round her at midday than now.
 - THE BUDGET TABLE, step 10 (browser, engine counters, draw calls / triangles, the measured build db32507e0, each
   place at the moment it is entered (`tour:budget`), with the cast each place has; Home from the reads tours):
 | Place | Evening, full | Night, full | Night, LIGHT (step 9) | moving shadows (movers, tris) | still + wall shade (tris) |
@@ -145,7 +154,11 @@
   draw calls: the Kitchen, 132. The full look over the light, by place: +3 or +4 draw calls, +200 to +2,100
   triangles. Her reads at each place's second one (not the rule's views): Town at night -0.004, Kitchen -0.017,
   Garden +0.04 to +0.05, Street at night +0.09 (light look +0.06), Her lunch +0.11, Meet the neighbours -0.08.
-- NEXT: reads3 (chain14) if it lands; the report.
+- REPORT: `week-dec03/reports/118-biscuit-step-ten-look.md`. My server on 8959 is stopped.
+- NEXT SHIFT (brief 119, the take): merge the lanes; then, for the look: (1) the night's lamp pools from the
+  player's camera (Home's lamps marked by TOWN, the night ground darker still, look again); (2) midday's reads
+  (6 of 12): darker paving or a deeper pool round her; (3) Home and Meet the neighbours at the triangle line
+  with the cast present (the TOWN lane's shadow casters); (4) see the title's SVG icons and second one after Play.
 
 ## Asked of the STORY lane (step 10, the look)
 1. **The part of the day:** call `get_tree().call_group("day_listener", "on_day_part", part, fade_seconds)`; the look
