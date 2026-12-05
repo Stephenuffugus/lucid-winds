@@ -484,8 +484,8 @@ func _flock(ch: CityChunk, id: String, at: Vector3, perches: Array, kind: String
 
 ## THE CROWDS: the path along each pavement (crossing the cross street at its zebra), the shop
 ## windows they stop at, their looks and where each starts (so a fresh page shows some at once).
-const CROWD_N := 6
-const CROWD_S := 6
+const CROWD_N := 5
+const CROWD_S := 5
 static func crowd_path(side: String) -> Array:
 	var P := CityStreet.PAV
 	if side == "n":
@@ -557,8 +557,8 @@ const LOOK_N7 := {"height": 1.72, "build": 0.3, "frame": 0.45, "skin": Color(0.7
 
 static func crowd_starts(side: String) -> Array:
 	if side == "n":
-		return [[5.0, 1.0], [11.0, -1.0], [17.5, 1.0], [17.5, 1.0], [42.0, -1.0], [56.0, 1.0], [70.0, -1.0]]
-	return [[2.2, -1.0], [9.0, 1.0], [14.5, 1.0], [14.5, 1.0], [40.0, -1.0], [58.0, 1.0], [65.0, -1.0]]
+		return [[6.0, 1.0], [10.0, -1.0], [14.0, 1.0], [14.0, 1.0], [20.0, -1.0], [56.0, 1.0], [70.0, -1.0]]
+	return [[2.2, -1.0], [6.0, 1.0], [9.8, 1.0], [9.8, 1.0], [15.0, -1.0], [58.0, 1.0], [65.0, -1.0]]
 
 func _new_crowd(side: String) -> CityCrowd:
 	var c := CityCrowd.new()
@@ -919,6 +919,8 @@ const VIEWS := {
 	"roof": ["roof", 12.1, 0.0, -20.0, -1.0, 0.1, -0.38],
 	"roof_east": ["roof", 29.6, 0.0, -16.6, 1.0, 0.25, -0.3],
 	"scope": ["roof", 29.85, 0.0, -15.35, 1.0, 0.1, 0.0],
+	"roof_down": ["roof", 30.6, 0.0, -14.9, 0.35, 1.0, -0.6],
+	"isle_back": ["island", 229.0, 0.0, 3.0, 1.0, 0.15, 0.0],
 	"quay": ["street", 38.0, 0.0, -7.5, 0.94, 0.34, 0.08],
 	"deck_ahead": ["", 100.0, 0.0, 0.0, 1.0, 0.0, 0.12],
 	"deck_back": ["", 100.0, 0.0, 0.0, -1.0, 0.0, 0.08],

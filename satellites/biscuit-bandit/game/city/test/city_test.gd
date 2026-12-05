@@ -426,7 +426,7 @@ func case_people() -> void:
 			greet += 1
 	res["greetable"] = greet
 	var good: bool = int(seen.people) >= 5 and moved >= 4 and stops > 0 and float(turns.doorman) < 0.35 and float(turns.bench) < 0.45 \
-		and float(turns.extra) < float(turns.extra_body) - 0.35 and turns.dog_looks and int(turns.dog_cheap_tris) < 3000 and dm.hello_answer == "tip_cap" and steps.has("down") and steps.has("own") and greet >= 24
+		and float(turns.extra) < float(turns.extra_body) - 0.35 and turns.dog_looks and int(turns.dog_cheap_tris) < 3000 and dm.hello_answer == "tip_cap" and steps.has("down") and steps.has("own") and greet >= 22
 	ok("people", good, res)
 
 func case_census() -> void:

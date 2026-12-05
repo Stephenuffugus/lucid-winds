@@ -100,7 +100,8 @@ static func plan(ch: CityChunk, host: Node3D) -> Array:
 		g.end()
 		for k in g.parts.keys():
 			var grp: String = str(k).split("|")[0]
-			ch.jobs.append(func(): g.finish(k, ch.root, grp == "build", DETAIL_FAR if grp == "detail" else 0.0)))
+			# (the quay's railings, gates and lamps are thin things: not drawn past 55 m, from the avenue's far end)
+			ch.jobs.append(func(): g.finish(k, ch.root, grp == "build", DETAIL_FAR if grp == "detail" else (55.0 if str(k) == "build|q" else 0.0))))
 	jobs.append(func(): host.call("street_movers", ch))
 	return jobs
 
