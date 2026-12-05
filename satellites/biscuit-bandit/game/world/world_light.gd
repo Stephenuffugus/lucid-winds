@@ -109,11 +109,13 @@ const FULL := {
 		"dog": [Color(1.0, 0.8, 0.6), 0.14, 0.26], "rim": [1.15, 0.55],
 		"grade": {"lift": Color(0.025, 0.03, 0.065), "gain": Color(0.93, 0.94, 1.0), "sat": 0.95},
 	},
+	# step 10, second pass (brief 129 item 5): another world. A sky the day never has (mint at the horizon, a
+	# violet zenith), a thick pale haze the street dissolves into (with world_look's ring of cloud), a soft lift
 	"dream": {
-		"sun_rot": Vector3(-24, 30, 0), "sun_col": Color(1.0, 0.76, 0.9), "sun_e": 0.8, "shadow": 0.3,
-		"amb_col": Color(0.62, 0.78, 0.9), "amb_e": 0.68,
-		"fog_col": Color(0.86, 0.74, 0.94), "fog_d": 0.012,
-		"sky": [Color(0.98, 0.8, 0.92), Color(0.5, 0.82, 0.86), Color(0.7, 0.6, 0.86)], "sky_glow": [Color(1.0, 0.92, 0.7), 0.9],
+		"sun_rot": Vector3(-24, 30, 0), "sun_col": Color(1.0, 0.8, 0.92), "sun_e": 0.75, "shadow": 0.25,
+		"amb_col": Color(0.7, 0.8, 0.95), "amb_e": 0.72,
+		"fog_col": Color(0.98, 0.88, 0.96), "fog_d": 0.045,
+		"sky": [Color(0.7, 0.97, 0.86), Color(0.42, 0.26, 0.72), Color(0.98, 0.88, 0.96)], "sky_glow": [Color(1.0, 0.86, 0.72), 1.0],
 		"glow": 0.3, "lamps": 0.5, "moon": true,
 		"dog": [Color(1.0, 0.92, 0.96), 0.45, 0.7], "rim": [1.0, 0.5],
 		"grade": {"lift": Color(0.12, 0.08, 0.16), "gain": Color(1.0, 0.94, 0.98), "sat": 0.82},

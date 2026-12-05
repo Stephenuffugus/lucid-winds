@@ -688,7 +688,10 @@ func dream(on: bool, fade_seconds := 1.0) -> void:
 			_before_dream = part
 		on_day_part("dream", fade_seconds)
 		part = "dream"
+		if mode == "full":
+			_dream_world(true)
 	else:
+		_dream_world(false)
 		var back := _before_dream if _before_dream != "" else "evening"
 		_before_dream = ""
 		on_day_part(back, fade_seconds)
@@ -830,9 +833,167 @@ func _grade_off() -> void:
 
 func _process(dt: float) -> void:
 	_grade(dt)
+	if _dream_node != null and is_instance_valid(_dream_node):
+		_dream_t += dt
+		for i in _dream_float.size():
+			var f: Array = _dream_float[i]
+			var n3: Node3D = f[0]
+			if is_instance_valid(n3):
+				n3.position = (f[1] as Vector3) + Vector3(0, sin(_dream_t * f[2] + i) * 0.35, 0)
+				n3.rotation = Vector3(sin(_dream_t * 0.4 + i) * 0.35, _dream_t * f[3] + i, cos(_dream_t * 0.3 + i) * 0.25)
 	if ground != null and light != null:
 		ground.set("sun_dir", light.get("_sun_dir"))
 		ground.set("strength", lerpf(float(ground.get("strength")), float(CONTACT.get(str(light.get("which")), 1.0)), minf(1.0, dt * 2.0)))
+
+# ---------------------------------------------------------------- the dream (brief 129 item 5)
+## The dream is another world, not the street in lilac: round her, the street falls away into a ring of
+## soft cloud (with the dream's thick pale haze, the ground dissolves into it); a sky the day never has
+## (mint at the horizon, violet above; world_light FULL "dream"); things she loves, far too big, floating
+## and turning slowly (a biscuit, a bone, a sausage, a ball); a soft glow on everything (the grade's lift);
+## she alone is sharp (her rim and fill up, nothing else lit by them). What HAPPENS in it is the STORY lane's.
+## One call: dream(true) / dream(false). About 2,600 triangles and 2 draw calls while it lasts.
+var _dream_node: Node3D = null
+var _dream_float: Array = []
+var _dream_t := 0.0
+func _dream_world(on: bool) -> void:
+	if _dream_node != null and is_instance_valid(_dream_node):
+		_dream_node.queue_free()
+	_dream_node = null
+	_dream_float = []
+	if not on or not (_place is Node3D) or not (_place as Node3D).is_inside_tree():
+		return
+	var d = _place.get("dog")
+	var at: Vector3 = (d as Node3D).global_position if d is Node3D else (_place as Node3D).global_position
+	var fwd := Vector3.FORWARD
+	if d is Node3D:
+		fwd = -(d as Node3D).global_basis.z
+		fwd.y = 0.0
+		fwd = fwd.normalized() if fwd.length() > 0.01 else Vector3.FORWARD
+	var side := fwd.cross(Vector3.UP).normalized()
+	_dream_node = Node3D.new()
+	_dream_node.name = "DreamWorld"
+	(_place as Node3D).add_child(_dream_node)
+	_dream_node.global_position = Vector3(at.x, at.y, at.z)
+	_dream_t = 0.0
+	# the ring of cloud: 18 puffs of three soft balls each, 13 to 22 m out, sitting on and below the ground
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 129
+	var ball := SphereMesh.new()
+	ball.radius = 1.0
+	ball.height = 2.0
+	ball.radial_segments = 8
+	ball.rings = 4
+	var ba := ball.get_mesh_arrays()
+	var V := PackedVector3Array()
+	var N := PackedVector3Array()
+	var C := PackedColorArray()
+	var bv: PackedVector3Array = ba[Mesh.ARRAY_VERTEX]
+	var bn: PackedVector3Array = ba[Mesh.ARRAY_NORMAL]
+	var bi: PackedInt32Array = ba[Mesh.ARRAY_INDEX]
+	for k in 18:
+		var ang := TAU * k / 18.0 + rng.randf_range(-0.12, 0.12)
+		var r := rng.randf_range(13.0, 22.0)
+		var c0 := Vector3(cos(ang) * r, rng.randf_range(-1.2, 0.4), sin(ang) * r)
+		for j in 3:
+			var sc := Vector3.ONE * rng.randf_range(2.6, 4.4)
+			sc.y *= 0.62
+			var o := c0 + Vector3(rng.randf_range(-2.4, 2.4), j * 0.9, rng.randf_range(-1.6, 1.6))
+			var tint := Color(1.0, 0.9, 0.95).lerp(Color(0.94, 0.86, 1.0), rng.randf())
+			for ii in bi:
+				var v: Vector3 = bv[ii]
+				V.append(o + v * sc)
+				N.append(bn[ii])
+				# lighter on top, a warm blush underneath
+				C.append(tint.lerp(Color(1.0, 0.8, 0.78), clampf(-v.y, 0.0, 1.0) * 0.6))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = V
+	arr[Mesh.ARRAY_NORMAL] = N
+	arr[Mesh.ARRAY_COLOR] = C
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var cm := StandardMaterial3D.new()
+	cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cm.vertex_color_use_as_albedo = true
+	cm.disable_fog = true
+	var clouds := MeshInstance3D.new()
+	clouds.name = "Clouds"
+	clouds.mesh = am
+	clouds.material_override = cm
+	clouds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_dream_node.add_child(clouds)
+	# the things, far too big, floating: one material (vertex colours, a soft glow of their own)
+	var tm := StandardMaterial3D.new()
+	tm.vertex_color_use_as_albedo = true
+	tm.emission_enabled = true
+	tm.emission = Color(0.35, 0.25, 0.3)
+	tm.roughness = 0.8
+	var things := [
+		[_dream_biscuit(), fwd * 6.0 + side * 2.6 + Vector3(0, 2.4, 0), 0.9, 0.35],
+		[_dream_bone(), fwd * 8.5 - side * 3.4 + Vector3(0, 3.2, 0), 0.7, -0.25],
+		[_dream_sausage(), fwd * 4.2 - side * 4.2 + Vector3(0, 1.8, 0), 1.1, 0.5],
+		[_dream_ball(), fwd * 10.0 + side * 5.5 + Vector3(0, 3.8, 0), 0.6, 0.2],
+		[_dream_biscuit(), -fwd * 3.0 + side * 5.0 + Vector3(0, 3.0, 0), 0.8, -0.4],
+	]
+	for t in things:
+		var mi := MeshInstance3D.new()
+		mi.mesh = t[0]
+		mi.material_override = tm
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = t[1]
+		_dream_node.add_child(mi)
+		_dream_float.append([mi, t[1], t[2], t[3]])
+
+static func _dm(parts: Array) -> ArrayMesh:
+	# parts: [PrimitiveMesh, Transform3D, Color]: one mesh, vertex coloured
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p in parts:
+		var a := (p[0] as PrimitiveMesh).get_mesh_arrays()
+		var xf: Transform3D = p[1]
+		var pv: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var pn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		for ii in (a[Mesh.ARRAY_INDEX] as PackedInt32Array):
+			st.set_color(p[2])
+			st.set_normal((xf.basis * pn[ii]).normalized())
+			st.add_vertex(xf * pv[ii])
+	return st.commit()
+
+static func _dream_biscuit() -> ArrayMesh:
+	var c := CylinderMesh.new()
+	c.top_radius = 1.1; c.bottom_radius = 1.1; c.height = 0.28; c.radial_segments = 16; c.rings = 1
+	var parts := [[c, Transform3D(), Color(0.86, 0.62, 0.3)]]
+	var dot := SphereMesh.new()
+	dot.radius = 0.09; dot.height = 0.1; dot.radial_segments = 6; dot.rings = 2
+	for k in 7:
+		var a := TAU * k / 7.0
+		var r := 0.62 if k > 0 else 0.0
+		parts.append([dot, Transform3D(Basis(), Vector3(cos(a) * r, 0.14, sin(a) * r)), Color(0.55, 0.34, 0.16)])
+	return _dm(parts)
+
+static func _dream_bone() -> ArrayMesh:
+	var shaft := CylinderMesh.new()
+	shaft.top_radius = 0.22; shaft.bottom_radius = 0.22; shaft.height = 2.2; shaft.radial_segments = 10; shaft.rings = 1
+	var knob := SphereMesh.new()
+	knob.radius = 0.34; knob.height = 0.68; knob.radial_segments = 10; knob.rings = 5
+	var col := Color(0.97, 0.93, 0.84)
+	var parts := [[shaft, Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3.ZERO), col]]
+	for sx in [-1.1, 1.1]:
+		for sz in [-0.2, 0.2]:
+			parts.append([knob, Transform3D(Basis(), Vector3(sx, 0, sz)), col])
+	return _dm(parts)
+
+static func _dream_sausage() -> ArrayMesh:
+	var cap := CapsuleMesh.new()
+	cap.radius = 0.32; cap.height = 2.0; cap.radial_segments = 10; cap.rings = 4
+	return _dm([[cap, Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3.ZERO), Color(0.72, 0.36, 0.26)]])
+
+static func _dream_ball() -> ArrayMesh:
+	var b := SphereMesh.new()
+	b.radius = 0.8; b.height = 1.6; b.radial_segments = 14; b.rings = 7
+	var band := CylinderMesh.new()
+	band.top_radius = 0.815; band.bottom_radius = 0.815; band.height = 0.26; band.radial_segments = 14; band.rings = 1
+	return _dm([[b, Transform3D(), Color(0.3, 0.62, 0.95)], [band, Transform3D(), Color(1.0, 0.95, 0.9)]])
 
 ## What the full look puts on a place beyond the light (each step adds its piece here).
 func _dress() -> void:
