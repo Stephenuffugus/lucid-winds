@@ -62,9 +62,9 @@ func _env() -> void:
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.86, 0.68, 0.5)
+	e.background_color = Color(0.86, 0.78, 0.68)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.95, 0.86, 0.76)
+	e.ambient_light_color = Color(0.92, 0.9, 0.86)
 	e.ambient_light_energy = 0.36
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	we.environment = e
@@ -84,9 +84,9 @@ func _ground() -> void:
 	var g := Node3D.new()
 	g.name = "Ground"
 	add_child(g)
-	Mk.box(g, Vector3(80, 0.1, 40), Vector3(0, -0.05, -10), Color(0.72, 0.52, 0.34))
+	Mk.box(g, Vector3(80, 0.1, 40), Vector3(0, -0.05, -10), Color(0.66, 0.58, 0.49))
 	# a soft lighter circle where the one in front stands
-	Mk.cyl(g, 0.95, 0.012, Vector3(0, 0.006, 0), Color(0.8, 0.62, 0.42), "", -1.0, 32)
+	Mk.cyl(g, 0.95, 0.012, Vector3(0, 0.006, 0), Color(0.76, 0.68, 0.58), "", -1.0, 32)
 	Mk.merge_meshes(g)
 
 ## The row: the one in front at x = 0, the others to each side, a little back and smaller.
@@ -96,7 +96,8 @@ func _place(dt: float) -> void:
 		var h: Node3D = holders[i]
 		var front := clampf(1.0 - absf(off), 0.0, 1.0)
 		var x := off * SPACING
-		h.position = Vector3(x, 0, absf(off) * -0.35 + 0.0)
+		# the ones to the sides stand further back, clear of the arrows at the screen's edges
+		h.position = Vector3(x * 0.92, 0, absf(off) * -0.7)
 		h.scale = Vector3.ONE * lerpf(1.0, FRONT_SCALE, front)
 		# they face the lens; the ones to the sides turn a little toward the middle
 		h.rotation.y = PI + clampf(-off * 0.25, -0.6, 0.6)

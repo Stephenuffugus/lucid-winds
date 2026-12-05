@@ -614,8 +614,9 @@ func _build_tail(lod: int) -> void:
 			"curl":
 				r = lerpf(0.036, 0.022, s) * (1.0 - 0.5 * _ss(0.8, 1.0, s))
 			"curl_plume":
+				# a soft round plume (ridged, on the tiny one it read as a flame)
 				r = lerpf(0.035, 0.075, _ss(0.0, 0.5, s)) * (1.0 - 0.75 * _ss(0.72, 1.0, s))
-				lobes = 6
+				lobes = 0 if String(K["coat"]) == "puff" else 6
 			"plume", "sabre":
 				r = lerpf(0.03, 0.058, _ss(0.0, 0.55, s)) * (1.0 - 0.8 * _ss(0.75, 1.0, s))
 				lobes = 6 if t == "plume" or String(K["coat"]) == "thick" else 0
