@@ -11,6 +11,7 @@ extends Node3D
 
 const POSTMAN_AT := Vector3(0.6, 0.0, 4.45)     # on the pavement by the old lady's gate (her post), on the dog's way west; clear of the pillar box (5.4, 3.3) and not in line behind the child (5 Dec sheet)
 const POSTMAN_YAW := -1.75                       # facing east, a little toward the kerb: toward the dog coming along from her gate
+const FAR_END := 11.0                            # (5 Dec: "back to the basket" from her yard read 60,122 with him 12 m off behind the fence)
 const FAR_M := 6.0                               # (5 Dec: the street view from her gate read 62,699 triangles with his full body at 7 m)
 
 var story: Node
@@ -49,6 +50,7 @@ func _far_body(res) -> void:
 			(n as GeometryInstance3D).visibility_range_end = FAR_M
 	for n in postman_far.find_children("*", "GeometryInstance3D", true, false):
 		(n as GeometryInstance3D).visibility_range_begin = FAR_M
+		(n as GeometryInstance3D).visibility_range_end = FAR_END
 
 func _physics_process(_dt: float) -> void:
 	if story == null or postman == null:
