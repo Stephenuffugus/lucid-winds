@@ -9,6 +9,13 @@
   ruffle (was a fixed 2.3 m: her face ~25 px). Built (pck d37ec28e) and served on 8962; the chain
   /tmp/biscuit-scratch-cast/runs128.sh runs in tmux "cast128" (log runs128.log): tt ask+chase at 05..84, marks,
   steps, street_nt+, the night face rows tone0-5 _nt, old chase, tone0 midday/_ev, street_ev+/worst+.
+  13:40 show 5 wears the WORLD lane's step 10 light (biscuit-world-dec04 42f8a8345's world_light.gd copied into a
+  SCRATCH copy of the satellite, /tmp/biscuit-scratch-cast/sat, never committed; full look on; its RimCast, my
+  stand-in rim dark). SEEN runs 1-2 (13:47, 13:56): the beat lens doubles her (head ~50 px); at the wag (k .36) the
+  bubble was an empty card off the top (stale fit + 53 px words) and from the chase lens the dog's head hid the wag.
+  FIXED 2e8f26729 (75/75): words at most 26 px (bubble.MAX_PX), the show refits after its lens, the wag 0.59 m across
+  and 0.46 m over the dog's head. Round b: build /tmp/biscuit-scratch-cast/b2/web (pck 04b53b5c) swapped into
+  /tmp/biscuit-scratch-cast/web; chain runs128b.sh in tmux "cast128b" (log runs128b.log), tt first.
   NEXT: compose `python3 test/cast-sheet-evening2.py /tmp/biscuit-scratch-cast/shots /tmp/biscuit-scratch-cast/shots
   /home/codespace/lw-drafts/drops-dec04/biscuit/sheets/cast-evening.png OUT.png`, OPEN it, `python3
   test/cast-faces.py /tmp/biscuit-scratch-cast/shots --check --v 2` for the night floor, the report.
