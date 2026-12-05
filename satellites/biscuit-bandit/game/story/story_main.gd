@@ -1193,8 +1193,13 @@ func _debug(a) -> Variant:
 	if d.has("hello_to"):
 		var who: Node = lady if str(d["hello_to"]) == "lady" else cat
 		who.on_dog_hello(dog)
+	if d.has("finish"):
+		# her lunch done for today (pictures: the bench is where she is after it)
+		if mission.running:
+			mission._finish()
 	if d.has("lady_bench"):
 		lady.walk_pts = []
+		lady.new_day()
 		lady._sit_on_bench()
 	if d.has("give_lunch"):
 		if lunch.state != "home":
