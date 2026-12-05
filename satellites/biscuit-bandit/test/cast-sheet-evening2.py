@@ -96,11 +96,11 @@ def main(shots, shots127, old_sheet, out):
         face_rows.append(('deep test tone BEFORE (08:18: lifted to a mid brown), midday', before))
         for d, name, label in [(shots127, 'tone0_v2', 'deep tone NEW, midday: sun | porch shade'),
                                (shots127, 'tone0_v2_ev', 'deep tone NEW, evening'),
-                               (shots127, 'tone0_v2_nt', 'deep tone NEW, night: WORLD\'s night as it is'),
+                               (shots127, 'tone0_v2_nt', 'deep tone NEW, night, BEFORE the night face'),
                                (shots127, 'tone0_v2_ntn120', 'deep tone NEW, night + the NIGHT FACE (fill 1.2)'),
-                               (shots127, 'tone3_v2_nt', 'dark test tone, night as it is'),
+                               (shots127, 'tone3_v2_nt', 'dark test tone, night, before'),
                                (shots127, 'tone3_v2_ntn120', 'dark test tone, night + the night face'),
-                               (shots127, 'tone5_v2_nt', 'the old lady, night as it is'),
+                               (shots127, 'tone5_v2_nt', 'the old lady, night, before'),
                                (shots127, 'tone5_v2_ntn120', 'the old lady, night + the night face'),
                                (shots127, 'tone4_v2_ntn120', 'the child, night + the night face')]:
             jj = f'{d}/cast4-shots.json'
@@ -124,8 +124,8 @@ def main(shots, shots127, old_sheet, out):
             sh = w['shot']
             key = 'midday' if sh.endswith('_v2') else sh.split('_v2_')[1]
             groups.setdefault(key, []).append(w)
-        names = {'midday': 'midday', 'ev': 'evening', 'nt': 'night as it was', 'ntn120': 'night face 1.2', 'ntn170': 'night face 1.7'}
-        for key in ['midday', 'ev', 'nt', 'ntn120', 'ntn170']:
+        names = {'midday': 'midday', 'ev': 'evening', 'nt': 'night as it was', 'ntn100': 'night face 1.0', 'ntn120': 'night face 1.2', 'ntn145': 'night face 1.45'}
+        for key in ['midday', 'ev', 'nt', 'ntn100', 'ntn120', 'ntn145']:
             if key not in groups:
                 continue
             g = groups[key]
