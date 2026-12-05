@@ -45,6 +45,18 @@ the crate, the hand back, the six moves) are reused, cut from it. What is still 
   part and lie close; a soft brush to a cream point (`sheets/dog-tail.png`, the quick look before and after).
 - The last worst-angle frame was shot before a `play` neighbour got the play bow (it shows the hello pose).
 
+### An open fault in the browser pictures (5 Dec, not explained)
+In a browser on this box the dog sometimes does not move at all while game time runs: the debug drive
+(`{"move": ...}`) moved her in `test/dog-hello.mjs` at 02:25 and did not at 02:57, 03:40 (`dog-moves.mjs
+sprint`, the same build) or 04:33 (`dog-hello.mjs` again, the newer build): `cmd_speed` stays 0, no script
+error, not sitting, not caught, on the floor. Real keys moved her in the street build's NEW sprint run and not
+in its OLD run. Headless she moves every time, also at 1 frame a second with 12 physics steps a frame (the
+browser's crawl reproduced). So it is the page on this box, not the frame rate; whether a slow phone can hit
+it is not known. Every picture of the hello in the sheet is from the 02:25 run. The 04:33 run overwrote
+`/tmp/biscuit-scratch/shots/hello-none.png` and `hello-paw.png` with frames where she never moved: do not
+rerun `test/dog-moves-make.sh` without reshooting the hello. The paw's enlarged sign (50c606cf4) has NOT been
+seen in a browser.
+
 ### The straight answer (with the hello)
 A child laughs at the **tug's tumble**, the **shake** in motion and **wear** with the real sheet. The
 **hello's play bow** at the child or a puppy is a smile; the hello's laugh comes from the answer (the ball
@@ -59,7 +71,8 @@ Asked of the STORY lane: what a hello is worth (signal `said_hello(node)`, state
 end the opening look with `main.cam.take_back(self, 1.2)`. Asked of the SOUND lane: a sound for the name
 `hello` (a soft happy whine or a snort), with the eight names of brief 79. Asked of the TOWN lane: the
 cross runner's gap leg on a busy box (the dog lane's gap pictures never reached it); `dog.shake_off(1.2)` at
-the puddle. Asked of the WORLD lane: step 9 carries the paw with no lane's line; a gamepad has no hello yet
+the puddle. Asked of the WORLD lane: step 9 carries the paw with no lane's line; on the phone, watch for a dog that will
+not move while the world runs (the open fault above); a gamepad has no hello yet
 (A is Grab; the contract names only the paw and E): the owner's call if pads matter.
 
 ## The DOG lane, brief 79 (4 Dec 2026, night): the camera's four faults and six new moves

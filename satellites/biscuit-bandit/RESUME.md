@@ -1,6 +1,6 @@
 # RESUME.md (keep the top block true)
 
-**State, 5 Dec 2026, 04:10 UTC, the DOG lane after the owner played step 8 (brief 79 amended at its top), DONE
+**State, 5 Dec 2026, 04:45 UTC, the DOG lane after the owner played step 8 (brief 79 amended at its top), DONE
 but for three pictures:** the box restarted 00:29 (scratch rebuilt: `tools/check.sh 1`). The world's step 8
 head (90fd57aa0) is merged in (924944ceb), 47/47 on it. HELLO READY (7f3fbd59c) and after it: the hello swings
 the lens to her side and is a two-shot (061447bcc); what she does matches the paw's sign (pat the hello pose,
@@ -14,9 +14,11 @@ this busy box) and the room sprint OLD/NEW (`test/dog-moves.mjs sprint`: the deb
 that script, unexplained; the hello script on the same build moved her). See the top of NOTES.md: the hello
 table, what is wrong in the sheet, the straight answer, the asks of other lanes. After the sheet: the tail's
 tufts mended and the paw's sign enlarged (50c606cf4; the tail looked at in the quick look, `sheets/dog-tail.png`).
-At 04:30 one browser turn was queued for the hello pictures on the new build (`test/dog-hello.mjs`, the room
-build served from the symlink /tmp/biscuit-scratch/cur -> web); when it lands, rerun `test/dog-moves-make.sh`
-and open the sheet.
+The browser turn for the hello pictures on the new build (04:31) failed: she never moved (the open fault
+at the top of NOTES.md), and it overwrote hello-none.png and hello-paw.png in scratch with bad frames; the
+sheet in lw-drafts is good (made 04:02 from the 02:25 run). The enlarged paw sign is not yet seen in a
+browser. Next for this lane: find why the page sometimes will not move her (an un-throttled browser, or a
+phone), reshoot the hello, the real gap and the room sprint, remake the sheet; then brief 110 (kinds of dog).
 
 **State, 4 Dec 2026, 22:35 UTC, brief 79 (the DOG lane: the camera and the next moves), IN PROGRESS:**
 the head of `biscuit-world-dec04` (48ff94b8f) is merged in (fae73b797), rules 38/38 on it. Order of
