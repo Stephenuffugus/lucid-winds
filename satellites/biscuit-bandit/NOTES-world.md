@@ -48,7 +48,17 @@
   the contact shadow under her darker at midday. Budget seen in Home (full look, no cast in HOME on this
   branch): 77 to 112 draw calls, 54,865 to **59,497** triangles (the gate at evening: the low sun's shadow
   pass reaches more things).
-- NEXT: chain12 (b9): special, reads1, title, reads2, budget; then the tables, the sheet, the report.
+- SPECIAL on b9 (`look/q2.png`, opened 08:54): light beside full at night look nearly the same; the lamp pool
+  near the lamp in the middle reads as a WHITE patch (warm added onto a bright blue ground saturates), and from
+  the player's camera along the street no pool reads at all; under the lamp looking up: the lantern and its
+  own halo, stars, good (she is out of frame there on purpose); the far street at night is a lit arch, never
+  black; the darkest lane at night reads (+0.16), the far end visible; into the low evening sun: warm haze, she
+  is small but reads (+0.16); the paw close-up: a dark oval under her, paw spots not distinct from it; the dream:
+  pink and lilac, soft, strange; she reads weakly in it (+0.07, below the floor). The doorway: not shot (time).
+  Mended in bb7354416 (night's near ground darker: ambient 0.82 -> 0.58, far haze lighter and sooner; pools a
+  deeper softer gold; near lights 2.2; her lifted in the dream). Numbers there: 34 to 92 draw calls, 28,600 to
+  57,400 triangles.
+- NEXT: chain13 (b10): special2, reads1, reads2, budget; then the tables, the sheet, the report.
 
 ## Asked of the STORY lane (step 10, the look)
 1. **The part of the day:** call `get_tree().call_group("day_listener", "on_day_part", part, fade_seconds)`; the look
