@@ -209,6 +209,11 @@ func _process(_dt: float) -> void:
 		return
 	(cur.frames_us as Array).append(fr)
 	(cur.frames_cpu as Array).append(fcpu)
+	if fcpu > 6000:
+		# a long frame by the thread's own clock: where she was and what fired (measuring only)
+		var dp: Vector3 = host.dog.global_position
+		var lp: Vector3 = host.home.to_local(dp) if host.get("home") else dp
+		print("LONGFRAME leg=%s frame=%d cpu_ms=%.2f at=%s people=%d building=%s" % [str(cur.get("leg", "")), (cur.frames_cpu as Array).size(), fcpu / 1000.0, str(lp.snappedf(0.1)), (host.people as Array).size(), str(host.building != null)])
 	if in_fun_prev:
 		(cur.fun_us as Array).append(fr)
 		(cur.fun_cpu as Array).append(fcpu)
