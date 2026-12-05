@@ -708,8 +708,8 @@ func view(nm: String) -> Dictionary:
 		var bp := Vector3((CityFerry.DOCK_QUAY.x + CityFerry.DOCK_ISLE.x) * 0.5, 0, 0)
 		ferry._place(bp, CityFerry.YAW_ISLE)
 		ferry._gate(false)
-		# on the fore deck facing the bow (the statue ahead), or on the stern deck facing back (the city behind)
-		_put(bp + Vector3(3.0 if nm == "deck_ahead" else -5.8, CityFerry.P, 0.0), Vector3(v[4], 0, v[5]))
+		# on the fore deck facing the bow (the statue ahead), or on the side deck by the cabin facing back (the city behind)
+		_put(bp + (Vector3(3.0, CityFerry.P, 0.0) if nm == "deck_ahead" else Vector3(1.0, CityFerry.P, 1.95)), Vector3(v[4], 0, v[5]))
 		_freeze_ferry = true
 	else:
 		_freeze_ferry = false
