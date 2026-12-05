@@ -121,7 +121,7 @@ static func shells(parent: Node3D) -> MeshInstance3D:
 		g.rod(p, p + Vector3(0, 3.0, 0), 0.2, Color(0.4, 0.3, 0.22), 5)
 		g.sph(2.6, p + Vector3(0, 4.6, 0), Color(0.3, 0.5, 0.25), Vector3(1, 0.9, 1), 7, 4)
 	# a crane over the building site behind the west hoarding (a lattice of thin beams)
-	var cb := Vector3(-70, 0, -2)
+	var cb := Vector3(-80, 0, -34)          # (5 Dec: off the avenue's axis; its mast read as a pole through the bridge)
 	g.box(Vector3(1.6, 62, 1.6), cb + Vector3(0, 31, 0), Color(0.95, 0.75, 0.2))
 	g.beam(cb + Vector3(-12, 62, 0), cb + Vector3(34, 62, 0), 1.2, 1.4, Color(0.95, 0.75, 0.2))
 	g.box(Vector3(3, 2.5, 3), cb + Vector3(-9, 60.5, 0), Color(0.6, 0.6, 0.62))
