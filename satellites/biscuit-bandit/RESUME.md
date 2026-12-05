@@ -1,17 +1,15 @@
 # RESUME.md (keep the top block true)
 
-**DOG lane, brief 140 (NO STICK AT GATES / BEAT LENS BOTH SIDES / FADE DOES NOT STOP THE LENS), started 18:28 UTC 5 Dec,
-story f95b9de8c merged (0988c9dce).** DONE (1) NO STICK AT GATES 6e89ec973 (19:07) + mends 19:30 (a kerb or a step is still a
-hop, never slid along; a teleport clears last frame's contacts; camera_walls' leg 6 started inside the fridge's box and sank
-her through the floor, old dog too: moved 0.6 m west). Rules `node test/dog-walls.mjs gate_through,wall_slide` green (12/12
-through her gate, worst 2.13 s). STILL RED: rules.mjs `camera_walls` leg 5's straight-into phase: she now slips round the
-obstacle by the fridge that used to stop her, and the lens following her through that narrow gap comes within 0.43 m of her
-for 7 frames (never in a solid; it passes on 0988c9dce). `frame_share` is the wall-clock rule (fails under load 10).
-NEXT: (2) BEAT LENS BOTH SIDES (work copy /tmp/biscuit-scratch/follow_cam.full2.gd: the side that holds, then the field of
-view opens to keep both heads in; beat_lens rule lost 0.5 px of her head for 3 frames: cap the opening at her 46 px);
-(3) the cam_fade fix + rule fade_mesh (rules_test.full2.gd) + NOTES block (NOTES.full2.md). Clumsy batch c running
-(/tmp/biscuit-scratch/clumsy-c-*.log), 20 Tut-tut runs (/tmp/biscuit-scratch/tut-many-*.log), gate pictures:
-`test/dog-gate.mjs` on the build /tmp/biscuit-scratch/gateweb (BB_SCENE=res://story/home_evening.tscn).
+**DOG lane, brief 140 (NO STICK AT GATES / BEAT LENS BOTH SIDES / FADE DOES NOT STOP THE LENS), 18:28 to 19:58 UTC 5 Dec,
+story f95b9de8c merged (0988c9dce).** COMMITS: NO STICK AT GATES 6e89ec973 (19:07) + mends be87d34dd (19:29); BEAT LENS BOTH
+SIDES 21282cfb8 (19:35); FADE DOES NOT STOP THE LENS a597702db (19:35). Proof: dog-walls.mjs gate_through 12/12 (worst 2.13 s),
+wall_slide green; STORY's ev_clumsy on this tree (split runner /tmp/biscuit-scratch/clumsy-split2.sh, logs clumsy-c-*.log):
+10/10 through her front gate, 8/10 evenings (k3, k6 stuck at (7.2, -6.2), the dog's own yard corner, on the last walk to her
+basket). ev_tut_lens by name 20/20 + 2/2 with the head cap, BUT all identical (the case always starts the lens on side 1):
+forced to start on the ROOM side (scratch-only TUT_FLIP patch of story_test.gd in /tmp/biscuit-scratch/tutC) it FAILS (dog's
+head out, the room's baked mesh hides the dog). Line-of-sight check per side being tried (uncommitted at 19:37). RED rules:
+camera_walls leg 5 straight-into (lens 0.43 m from her 7 frames, never in a solid), frame_share (wall clock, load 10).
+Gate pictures: queued under flock -w 300 (log /tmp/biscuit-scratch/gate-shot.log); NOT SHOT if the lock was not granted.
 
 **18:22: brief 136 STOPPED, report written (week-dec03/reports/136-...). Sheet `sheets/dog-lens.png` remade with the fixed build's
 NEW 1-3; the rest of the pictures NOT SHOT (see NOTES "What is wrong in sheets/dog-lens.png" for the re-shoot line). Server stopped.**
