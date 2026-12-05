@@ -44,6 +44,28 @@ a funnel nobody of the chunk left behind is alive and the figures of the chunk a
 ten rides each way and all ten crossings each way arrived (no held frame: the chunk ahead was always ready in time).
 The wall-clock worst numbers are the box's load (a 120 ms frame with a 5 ms CPU frame is the scheduler, not the game).
 
+## What the pictures showed, and what was changed (the browser, 844 x 390, the player's camera)
+Seen (opened) and mended before the sheet, in the order found:
+1. The quay at second one: the water glared cyan; the ferry was seen end-on (it read as a little house) and hid the
+   statue exactly behind it. Water darker and rougher; the quay opening moved north of the berth (the boat side-on).
+2. The second quay opening: a striped ticket hut filled half the frame. Moved clear of it.
+3. The street at second one: **72,674 triangles (over)**; looking up: 61,924 (over). The small things (shop goods,
+   flowers, lamps' heads) were drawn within 30 m of their 24 m piece's middle: now 16 m; fewer goods on the upper
+   shelves; lighter trees; eight-sided wheels. (Measured again in run F.)
+4. Looking up did not look up: the follow camera's lens drops below her when it tilts up and its full boom meets the
+   pavement, so the picture stays level. Looking up is shot with the boom pulled in to 1.3 m (asked of the DOG lane).
+5. The roof view looked down at a flower bed of giant pastel balls: flowers made small, the view turned to look out
+   east over the water.
+6. From the lawn her head and torch were above the frame: the statue moved 8 m further east (x 200) and the lawn view
+   tilts up a little; now she should stand whole in one frame (run G).
+7. The ferry's fore-deck benches framed the deck view like two dark walls, and the deck's plank lines flickered: the
+   benches lower and pale, no plank lines.
+8. Over the quay's edge: the lifebuoy on its post was drawn as eight loose blocks (it read as debris in the water):
+   now a ring (the boat's two as well).
+9. In every held view she turned round to the lens (the dog's own idle look): a held view now keeps her facing its way.
+10. The lawn and the paths glared (neon green, near white), the pavements and the quay read near white, the skyline
+   read as white blobs: all a shade darker; the sun and the sky's light a little lower.
+
 ## Asked of the TOWN lane
 - Nothing blocks the city. What the city took from the town is the METHOD, not the classes (TownStream and TownData are
   a grid of blocks; a city chunk is laid by hand): build in small jobs under a per-frame budget (700 us in a funnel, the
