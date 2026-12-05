@@ -49,7 +49,7 @@ if (only.includes('portrait')) {
   // (a fourth value: the lens starts that far round her, as the world's three-quarter start view does)
   const spots = [[2.6, -0.6, -0.3], [3.9, -3.2, -1.5708], [5.3, -3.2, 1.5708], [4.05, -1.5, -1.5708], [2.6, -0.6, -0.3, 0.44], [3.6, -1.0, -0.3, 0.44]];
   const arg = '--portrait=corner:' + spots.map(s => s.join(',')).join(';');
-  const out = godot(3000, [arg]);
+  const out = godot(8000, [arg]);   // brief 119: 20 s for the place to settle, then 12 s a spot (the drift comes after 8 s still)
   const rows = out.split('\n').filter(l => l.startsWith('PORTRAIT ')).map(l => JSON.parse(l.slice(9)));
   ok(rows.length === spots.length, `portrait: ${rows.length} of ${spots.length} spots measured`);
   if (rows[0]) ok(rows[0].front_w_max > 0.9, `portrait: in the open garden the drift to her face still comes (front ${rows[0].front_w_max})`);

@@ -44,7 +44,15 @@ func facing(ids: PackedStringArray) -> void:
 ## camera's portrait drift happen, and is the lens ever on the far side of a solid from her head?
 func portrait(id: String, spots: Array) -> void:
 	world.call("_switch", id)
-	for i in 30:
+	# brief 119: the DOG lane's lens rests behind her and drifts to her face only after FRONT_AFTER (8 s) still in a
+	# place older than PLACE_CALM (20 s): the place is let settle first (it was 30 frames when the drift came at 5 s)
+	var calm := 30
+	var fc = get_viewport().get_camera_3d()
+	if fc != null and fc.get_script() != null:
+		var cm: Dictionary = (fc.get_script() as Script).get_script_constant_map()
+		if cm.has("PLACE_CALM"):
+			calm = int(ceil(float(cm["PLACE_CALM"]) * 60.0)) + 30
+	for i in calm:
 		await get_tree().physics_frame
 	var it = world.get("place").get("intro")
 	if it != null and is_instance_valid(it):
@@ -64,7 +72,10 @@ func portrait(id: String, spots: Array) -> void:
 		var held0 := int(world.get("portrait_held"))
 		var fw_max := 0.0
 		var blocked := 0
-		for i in 480:
+		var hold := 480
+		if cam.get_script() != null and (cam.get_script() as Script).get_script_constant_map().has("FRONT_AFTER"):
+			hold = int(ceil(float((cam.get_script() as Script).get_script_constant_map()["FRONT_AFTER"]) * 60.0)) + 240
+		for i in hold:
 			await get_tree().physics_frame
 			cam = get_viewport().get_camera_3d()
 			fw_max = maxf(fw_max, float(cam.get("front_w")) if "front_w" in cam else 0.0)
