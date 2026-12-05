@@ -83,6 +83,13 @@ func _ready() -> void:
 	title.set("world", self)
 	add_child(title)
 	Bridge.handle("title", func(a): return title.call("handle", a))
+	# brief 119: the page decides whether a title is shown (window.bbTitleWanted, set before the engine starts);
+	# when it is, the title holds the game from the first frame, so Home's evening is built held (nothing moves on
+	# and nothing is saved under the title) and no first visit is ever offered Continue
+	if OS.has_feature("web"):
+		title.set("on", str(JavaScriptBridge.eval("window.bbTitleWanted === true ? '1' : '0'", true)) == "1")
+	elif OS.get_cmdline_user_args().has("--title"):
+		title.set("on", true)
 	look = preload("res://world/world_look.gd").new()
 	look.set("world", self)
 	look.set("light", light)

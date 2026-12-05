@@ -9,7 +9,9 @@ extends Node
 ## lands: no save, and Play puts her in Home with the camera behind her.
 
 var world: Node = null              # world_main.gd
-var on := false
+var on := false                     # the title holds the game (set before Home is built when the page wants a title:
+                                    # the STORY lane's evening reads it in its _ready and holds, saving nothing)
+var _shown := false                 # the title's picture is placed (show_title ran)
 var cam: Camera3D = null
 var _t := 0.0
 var _at := Vector3.ZERO             # what the camera looks past (the dog, asleep)
@@ -39,9 +41,14 @@ func has_save() -> bool:
 	return s != null and s.has_method("has_save") and bool(s.call("has_save"))
 
 func show_title() -> void:
-	if on:
+	if _shown:
 		return
 	on = true
+	_shown = true
+	# a title put up after Home was built (a test page, a page that changed its mind): the evening is held now
+	var st := _story()
+	if st != null and "held" in st and not bool(st.get("held")):
+		st.set("held", true)
 	if world.get("current") != PLACE and not world.call("_find", PLACE).is_empty():
 		world.call("_switch", PLACE)
 	get_tree().call_group("day_listener", "on_day_part", "evening", 0.0)
@@ -286,6 +293,7 @@ func play(fresh: bool) -> void:
 	if not on:
 		return
 	on = false
+	_shown = false
 	if cam != null and is_instance_valid(cam):
 		cam.queue_free()
 	cam = null
