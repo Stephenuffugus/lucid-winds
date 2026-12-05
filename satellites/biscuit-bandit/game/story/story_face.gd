@@ -23,17 +23,17 @@ func _ready() -> void:
 			# a grey brow, a little raised at the middle (kind)
 			g.box(Vector3(0.034, 0.007, 0.01), e + Vector3(0, 0.03, 0.002), Color(0.72, 0.72, 0.74), false, Basis(Vector3.BACK, -0.18 * sx))
 			# the round gold rim of her glasses round each eye
-			for k in 12:
-				var a := k * TAU / 12.0
-				g.box(Vector3(0.016, 0.005, 0.005), e + Vector3(cos(a) * 0.029, sin(a) * 0.029, -0.009), Color(0.78, 0.58, 0.22), false, Basis(Vector3.BACK, a + PI * 0.5))
+			for k in 8:
+				var a := k * TAU / 8.0
+				g.box(Vector3(0.023, 0.005, 0.005), e + Vector3(cos(a) * 0.029, sin(a) * 0.029, -0.009), Color(0.78, 0.58, 0.22), false, Basis(Vector3.BACK, a + PI * 0.5))
 			# the arm of her glasses back to her ear
 			g.box(Vector3(0.005, 0.005, 0.11), Vector3(0.076 * sx, HEAD_Y + 0.02, -0.06), Color(0.78, 0.58, 0.22), false)
 			# a rosy cheek
 			g.sphere(0.024, Vector3(0.072 * sx, HEAD_Y - 0.022, -0.094), Color(0.95, 0.58, 0.58), Vector3(1.2, 0.8, 0.45), 6, 3)
 		g.box(Vector3(0.03, 0.005, 0.005), Vector3(0, HEAD_Y + 0.02, -0.122), Color(0.78, 0.58, 0.22), false))
 	smile = StreetGeo.baked(func(g: StreetGeo):
-		for k in 7:
-			var x := (k - 3) / 3.0
+		for k in 5:
+			var x := (k - 2) / 2.0
 			g.sphere(0.0065, Vector3(x * 0.026, HEAD_Y - 0.045 + 0.011 * x * x, -0.115 + absf(x) * 0.004), Color(0.45, 0.16, 0.16), Vector3.ONE, 4, 2))
 	oh = StreetGeo.baked(func(g: StreetGeo):
 		g.sphere(0.014, Vector3(0, HEAD_Y - 0.05, -0.114), Color(0.32, 0.1, 0.1), Vector3(0.9, 1.25, 0.4), 8, 4))

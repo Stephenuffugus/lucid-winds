@@ -113,10 +113,10 @@ func _ready() -> void:
 const LINK_R := 0.044
 func _link_shape(g: StreetGeo) -> void:
 	var body := LINK - 2.0 * LINK_R * 0.8
-	g.cyl(LINK_R, body, Vector3.ZERO, SAUS, -1.0, 7)
+	g.cyl(LINK_R, body, Vector3.ZERO, SAUS, -1.0, 6)
 	for sy in [-0.5, 0.5]:
-		g.sphere(LINK_R, Vector3(0, sy * body, 0), SAUS, Vector3(1, 0.8, 1), 7, 3)
-	g.cyl(0.014, 0.03, Vector3(0, -LINK * 0.5, 0), SAUS_TIE, -1.0, 5)
+		g.sphere(LINK_R, Vector3(0, sy * body, 0), SAUS, Vector3(1, 0.8, 1), 6, 2)
+	g.cyl(0.014, 0.03, Vector3(0, -LINK * 0.5, 0), SAUS_TIE, -1.0, 4)
 	g.box(Vector3(0.03, 0.01, 0.012), Vector3(0.012, body * 0.25, LINK_R * 0.9), SAUS.lightened(0.4), false)
 
 ## Coiled on her plate: the two strings curl round the middle one in an S.
