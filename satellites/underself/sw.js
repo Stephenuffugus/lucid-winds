@@ -12,15 +12,15 @@
    Bump SHELL_VERSION on every deploy, AND the ?v= on the registration in
    index.html in lockstep: this host edge-pins bare sw.js URLs for 7 days. */
 
-const SHELL_VERSION = "underself-shell-20261204a";
+const SHELL_VERSION = "underself-shell-20261205a";
 const SFX_CACHE     = "underself-unused-v1"; // no recorded audio: every sound is synthesised
 const NAV_TIMEOUT_MS = 8000;
 
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./turn.js?v=20261204a",   // the same ?v= as the script tags in index.html
-  "./rooms.js?v=20261204a",
+  "./turn.js?v=20261205a",   // the same ?v= as the script tags in index.html
+  "./rooms.js?v=20261205a",
   "./privacy.html",
   "./manifest.webmanifest",
   "./icon-192.png",
