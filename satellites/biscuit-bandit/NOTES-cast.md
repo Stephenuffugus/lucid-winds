@@ -406,6 +406,20 @@ whole body contract (channels, `animate()`, `mouth`, `head`), so a second dog br
 driver, wears it the way the dog wears its body. Cost: 8,103 triangles, 1 draw + its shadow: as dear as the
 dog itself. If the neighbourhood wants him often, a cheaper dog wants its own build (asked of nobody yet).
 
+## What sheet 2 shows (`sheets/cast-2.png`; run 1 opened 03:17, the rest when the lock frees)
+Run 1, seven browser shots in the town's midday light from the chase camera (0 console errors):
+- The dog is ginger in this light, not striped dark red. The first sheet's dark red stripes were the first show's
+  sun at yaw 145, in front of the lens: from the player's camera you saw her shaded side, and her fur's tufts, lit
+  and shaded in turn, read as stripes. The game's sun (the town's, -52/35) is behind the camera's right.
+- Six people idling, t and t + 1 s: 19 draw calls, 45.3k triangles (shadows counted). Between the two frames the
+  heads and arms have moved (the postman's strap hand, the baker's hands, heads turned), but at this size the change
+  is a few pixels: two stills undersell it; it shows when it plays.
+- The four friendship looks at 6 m (17 draws, 43.8k): the stranger is side-on with arms folded (the child's ball
+  behind her back); "knows her" faces her with arms at the sides; "friend" has hands together or the thing held to the
+  chest and a lean; "best friend" has arms open wide. 0 and 3 cannot be mistaken; 1 and 2 are the closest pair.
+- Down to her level (13 draws, 32.9k): the old lady bends and pats, the child kneels with her ball. In run 1 the
+  postman crouched straight behind the dog's head and his face was hidden by her: moved aside for run 3.
+
 ## What the sheet shows (opened 22:42, `sheets/cast.png`)
 Straight answers: **from six metres on a phone, not by the face** (the head is 21 px tall, the mouth's corners move
 about two pixels between kind and cross), **but yes by how they stand**, since 22:47: a cross person stands with
