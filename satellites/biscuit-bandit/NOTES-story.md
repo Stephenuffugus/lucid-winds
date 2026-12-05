@@ -25,8 +25,12 @@
   copy `web/` to `/tmp/biscuit-scratch-story/web`, `BB_SCRATCH=/tmp/biscuit-scratch-story BB_PORT=8961 tools/serve.sh start`,
   then `/tmp/biscuit-scratch-story/chain6.sh` (four runs of `test/story-sheet4.mjs` under the lock), then
   `python3 test/story-sheet4.py /home/codespace/lw-drafts/drops-dec04/biscuit/sheets/story-corner-4.png`.
-- DONE 06:31 the sheet `sheets/story-corner-4.png` (15 cells, first version; recomposed as re-shoots land).
-  Commits: 1351e30c3 (steps 1 to 3), 267441233, 289381e26, aca5ee787 (fixes from the pictures), then the prints.
+- DONE 07:04 the sheet `sheets/story-corner-4.png` (18 cells, 402 KB; `python3 test/story-sheet4.py OUT`),
+  opened, what is wrong in it below. Commits: 1351e30c3 (steps 1 to 3), 267441233, 289381e26, aca5ee787, 47eb55ac4
+  (fixes from the pictures: budget, framing, bubbles, Grab at the butt, prints), 9433c330f (CAST shift 3 worn),
+  4d8bf0869 (the old lady's cheap far body), c9872cafb (NOTES). Rules 49/49 at every commit.
+- OPEN at the stop: run33 (nap, bench, knit) re-measures the nap view with the old lady's far body (it read 61,515
+  before it); if it lands, recompose the sheet. The dog's shadow stand-in (asked of DOG).
 - DONE 06:43 merged `biscuit-cast-dec04` 60d551250 (CAST shift 3, what I had asked): she KNITS on her bench
   (`set_knitting`, whenever she is not busy with the dog) and the cat sleeps CURLED UP (`set_pose("curl")`, the
   director's fault 3). The cast's new "friendship shown by what they do" reactions come with it, untouched.
