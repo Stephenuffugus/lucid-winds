@@ -33,6 +33,7 @@ var carrying := false          # the dog is aboard for this crossing
 var gate_cs: CollisionShape3D
 var plank_cs: CollisionShape3D
 var plank: MeshInstance3D
+var skipper: CastPerson
 var gate_mesh: MeshInstance3D
 var berth_q: StaticBody3D      # the quay's berth gate (shut while the boat is away)
 var berth_i: StaticBody3D
@@ -59,6 +60,18 @@ func setup(m) -> void:
 	_berths()
 	_place(DOCK_QUAY, YAW_QUAY)
 	_gate(true)
+	if not grey:
+		# the skipper, sitting at the wheel in the wheelhouse (made once, with the boat)
+		var sk := CastPerson.new({"height": 1.74, "build": 0.65, "skin": Color(0.78, 0.58, 0.44), "hair": Color(0.85, 0.85, 0.82), "hair_style": "short",
+			"top": Color(0.16, 0.22, 0.4), "top_kind": "jacket", "bottom": Color(0.16, 0.22, 0.4), "shoes": Color(0.1, 0.1, 0.1), "hat": "cap", "hat_col": Color(0.95, 0.95, 0.95), "cap_badge": true})
+		sk.name = "Skipper"
+		add_child(sk)
+		sk.position = Vector3(0, P + 2.34, 0.8 + 1.15)
+		sk.set_far(true)
+		sk.set_pose("sit")
+		sk.set_channels({"seat": 0.55})
+		sk.set_mood("happy")
+		skipper = sk
 
 func _place(p: Vector3, yaw: float) -> void:
 	global_transform = Transform3D(Basis.from_euler(Vector3(0, yaw, 0)), p)
@@ -311,7 +324,7 @@ func tick(dt: float) -> void:
 	if puff_t >= 0.0:
 		puff_t += dt
 		puff.visible = true
-		puff.position = Vector3(0.0, P + 4.3 + puff_t * 1.5, 2.6)
+		puff.position = Vector3(0.0, P + 4.0 + puff_t * 1.5, 3.55 - puff_t * 0.6)
 		puff.scale = Vector3.ONE * (0.6 + puff_t * 2.0)
 		(puff.material_override as StandardMaterial3D).albedo_color.a = clampf(0.85 - puff_t * 0.7, 0.0, 1.0)
 		if puff_t > 1.2:
@@ -364,6 +377,8 @@ func horn() -> void:
 		return
 	horn_cd = 2.5
 	puff_t = 0.0
+	if skipper:
+		skipper.act("wave")
 	if main.sfx and main.sfx.has_method("play"):
 		main.sfx.play("horn")
 
