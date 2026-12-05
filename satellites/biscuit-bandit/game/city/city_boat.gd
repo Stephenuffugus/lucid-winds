@@ -43,11 +43,6 @@ static func shape(g: CityGeo) -> void:
 	g.prism(outline(1.0), Vector3.ZERO, -1.05, P - 0.28, C_HULL, C_HULL)
 	g.prism(outline(1.02), Vector3.ZERO, P - 0.28, P - 0.02, C_WHITE, C_DECK)
 	g.prism(outline(0.97), Vector3.ZERO, P - 0.02, P, C_DECK, C_DECK)
-	# deck planks (darker lines)
-	var x := -2.2
-	while x < 2.3:
-		g.slab(Vector3(x - 0.015, P, -L + 0.8), Vector3(x + 0.015, P + 0.004, L - 0.1), C_DECK.darkened(0.2))
-		x += 0.4
 	# portholes along both sides, tyre fenders
 	for sx: float in [-1.0, 1.0]:
 		for k in 5:
@@ -91,10 +86,10 @@ static func shape(g: CityGeo) -> void:
 	# two benches on the fore deck, looking out to either side; a bell on a post
 	for sx: float in [-1.0, 1.0]:
 		var b := Vector3(sx * 1.55, P, -1.8)
-		g.slab(b + Vector3(-0.25, 0.42, -1.1), b + Vector3(0.25, 0.48, 1.1), C_DECK.lightened(0.1))
-		g.slab(b + Vector3(-sx * 0.25 - 0.04, 0.48, -1.1), b + Vector3(-sx * 0.25 + 0.04, 0.9, 1.1), C_DECK.lightened(0.1))
+		g.slab(b + Vector3(-0.22, 0.38, -1.0), b + Vector3(0.22, 0.43, 1.0), C_DECK.lightened(0.15))
+		g.slab(b + Vector3(sx * 0.18 - 0.03, 0.43, -1.0), b + Vector3(sx * 0.18 + 0.03, 0.75, 1.0), C_DECK.lightened(0.15))
 		for zz: float in [-0.9, 0.9]:
-			g.slab(b + Vector3(-0.2, 0, zz - 0.03), b + Vector3(0.2, 0.42, zz + 0.03), C_BLACK)
+			g.slab(b + Vector3(-0.2, 0, zz - 0.03), b + Vector3(0.2, 0.42, zz + 0.03), C_WHITE)
 	g.rod(Vector3(1.25, P, 0.55), Vector3(1.25, P + 1.3, 0.55), 0.04, C_BLACK, 6)
 	g.cyl(0.14, 0.2, Vector3(1.25, P + 1.12, 0.55), C_BRASS, 0.55, 10)
 	# the stern: a little bench across it
