@@ -346,7 +346,8 @@ func _process(dt: float) -> void:
 			get_tree().quit()
 			return
 		var r := set_shot(_cyc_list[_cyc5])
-		print("SHOT ", _cyc_list[_cyc5], " ", JSON.stringify(r), " ", JSON.stringify(info()).left(160))
+		var inf := info()
+		print("SHOT ", _cyc_list[_cyc5], " ", JSON.stringify(r).left(200), " cast_tris=", inf.get("tris"), " figures=", (inf.get("figures", []) as Array).size())
 		_cyc5 += 1
 
 
