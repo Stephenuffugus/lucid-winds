@@ -10,7 +10,12 @@
   undershot, beard, fringe, brow_mark, nose, loll), read in `kind_body.gd` (`_rebuild_bones` eyes/brows,
   `_build_eyes`, `_build_muzzle` nose + jaw, `_build_face_extras` folds/beard/fringe, `set_channels` loll).
   Face grid: `test/kinds-dump.sh` with `"head_only": true` then `python3 test/kinds-faces.py DUMP OUT.png`.
-- NEXT: (2) bulldog / great shaggy / pug from behind, (3) the chooser, (4) the green at second one, (5) hellos.
+- (1)+(2) committed 7db0c61a3 (bulldog: hipw_f/hipw_r/bow new fields; great shaggy wheaten rug; pug tail high, rump round,
+  rear narrow). Face grid + side/behind OLD|NEW: `test/kinds-faces.py`, `test/kinds-three.py` (OLD = `git archive d5f8bfe48`).
+  Interim sheet in `sheets/dogs-2.png` (faces + three dogs; replace with the full sheet).
+- (3) committed 1c28274e7: `choose.gd` rewritten (hall, big front dog, neighbours, trick per kind `trick_of`, temper marks
+  `marks_of`); rule `choose_no_overlap` green (all 18: no overlap, front 0.41-0.52 of the height, clear of the marks).
+- NEXT: (4) the green at second one (four dogs within 6 m, one trotting up), (5) hellos; then pictures (browser).
 
 
 Branch `biscuit-kinds-dec05` (cut from `biscuit-dec04` c0aef336a). Owns `game/kinds/`, `test/kinds-*`, this file.
