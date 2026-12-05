@@ -8,7 +8,7 @@ extends Node3D
 ## stand-in of one mesh (the body's 8,000 triangles are for close up).
 
 const FAR_DOG := 14.0
-const FAR_PERSON := 24.0
+const FAR_PERSON := 18.0
 var far_fig: MeshInstance3D
 var far_shown := false
 var _bob := 0.0

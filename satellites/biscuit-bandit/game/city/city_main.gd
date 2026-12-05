@@ -684,6 +684,7 @@ const VIEWS := {
 	"lawn": ["island", 164.0, 0.0, 0.6, 1.0, 0.0, 0.1],
 	"join": ["street", -41.5, 0.0, 1.0, -1.0, 0.05, 0.12],
 	"tower_foot": ["street", 22.5, 0.0, -8.6, 0.0, -1.0, 0.45],
+	"up_eyes": ["street", 2.0, 0.0, -8.4, 0.55, -1.0, 0.0],
 	"quay_edge": ["street", 46.3, 0.0, 13.0, 1.0, 0.3, -0.6],
 	"under_boat": ["street", 50.6, -1.48, 4.2, 0.3, -1.0, 0.35],
 }
@@ -745,7 +746,24 @@ func view(nm: String) -> Dictionary:
 	cam.user_pitch = float(v[6])
 	cam.idle_t = 0.0
 	cam.snap()
+	# looking up from her eyes (where the sniff view puts the lens): the chase camera cannot tilt up
+	if nm == "up_eyes":
+		if eye_cam == null:
+			eye_cam = Camera3D.new()
+			eye_cam.name = "EyeCam"
+			eye_cam.fov = 70.0
+			eye_cam.near = 0.05
+			eye_cam.far = 900.0
+			add_child(eye_cam)
+		var fw := Vector3(-sin(dog.heading), 0, -cos(dog.heading))
+		var ep := dog.global_position + Vector3(0, 0.55, 0) + fw * 0.35
+		eye_cam.global_position = ep
+		eye_cam.look_at(ep + fw * 1.0 + Vector3(0, 1.25, 0), Vector3.UP)
+		eye_cam.current = true
+	elif eye_cam:
+		cam.current = true
 	return {"ok": true, "view": nm}
 
 var _freeze_ferry := false
 var view_heading := 0.0
+var eye_cam: Camera3D

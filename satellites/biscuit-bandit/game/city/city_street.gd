@@ -104,10 +104,10 @@ static func plan(ch: CityChunk, host: Node3D) -> Array:
 	jobs.append(func(): host.call("street_movers", ch))
 	return jobs
 
-## Which piece a point belongs to: 24 m along the avenue, its north or south side. Each piece is one
+## Which piece a point belongs to: 12 m along the avenue, its north or south side. Each piece is one
 ## mesh a group, so a view draws only the pieces in front of it, and a piece's draw distance is judged
 ## from its own middle (the small things are not drawn past DETAIL_FAR).
-const CELL := 24.0
+const CELL := 12.0
 const DETAIL_FAR := 16.0
 static func _k(group: String, x: float, z := 0.0) -> String:
 	return "%s|%d|%s" % [group, floori((x + 0.01) / CELL), "n" if z < 0.0 else "s"]
