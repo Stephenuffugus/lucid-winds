@@ -24,7 +24,7 @@ func _ready() -> void:
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
 		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave", "hello_button",
-		"lens_rests", "hello_asks", "take_from"]
+		"lens_rests", "hello_asks", "take_from", "paw_her_front"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -82,6 +82,7 @@ func _ready() -> void:
 			"lens_rests": r = await case_lens_rests()
 			"hello_asks": r = await case_hello_asks()
 			"take_from": r = await case_take_from()
+			"paw_her_front": r = await case_paw_her_front()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -1988,7 +1989,7 @@ func case_hello_button() -> Dictionary:
 	gs.kind = "play"
 	g.add_child(gs)
 	var spots := {}
-	for k in [["ahead45", 1.6, 45.0], ["behind", 1.5, 180.0], ["far", 2.7, 0.0], ["wide80", 1.5, 80.0], ["ahead", 1.6, 30.0], ["kept", 2.35, 30.0], ["left", 2.7, 30.0]]:
+	for k in [["ahead45", 1.6, 45.0], ["behind", 1.5, 180.0], ["far", 2.7, 0.0], ["wide80", 1.5, 80.0], ["ahead", 1.6, 30.0], ["kept", 2.28, 30.0], ["left", 2.7, 30.0]]:
 		var a: float = deg_to_rad(k[2])
 		gs.global_position = Vector3(sin(a) * k[1], Y, -cos(a) * k[1])
 		await frames(3)
@@ -2392,3 +2393,87 @@ func case_take_from() -> Dictionary:
 	return {"pass": ok, "far_refused": far_refused, "started": started, "looks_first": looks_first, "take_channel": snappedf(take_ch, 0.01), "taken_at_frame": 32 + taken_f,
 		"took": heard, "facing_off_deg": snappedf(face_off, 0.1), "glide_first_frame_m": snappedf(no_pop, 0.001), "crust_to_mouth_m": snappedf(in_mouth, 0.001), "lunge_m": snappedf(lunge, 0.01),
 		"kind": kind, "in_mouth_socket": mouth_anc, "not_food": not_food, "second_refused": again_refused, "carried_on_walk": still_has, "grab_puts_down": put_down, "called_off": called_off}
+
+## 5 Dec, the director: the paw only for someone in front of HER (2.2 m, 70 degrees
+## of her nose), whatever the lens is doing. Five places round her, each seen with
+## the lens behind her, at each side, in front of her (the player holding it round,
+## as in the sheet's worst frame), and in the portrait drift: the paw is up for the
+## two inside her cone and down for the three outside, the same at every lens. Then
+## the edge: chosen at 60 degrees it holds to 74 and goes by 77; chosen at 2.0 m it
+## holds to 2.28 m and goes by 2.36 m.
+func case_paw_her_front() -> Dictionary:
+	var fl := _far_floor()
+	var Y := -49.98
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(5)
+	var gs: GreeterStub = preload("res://scripts/greeter_stub.gd").new()
+	gs.name = "Someone"
+	g.add_child(gs)
+	var spots := {"ahead": [1.5, 0.0, true], "edge68": [1.93, 68.0, true], "wide76": [1.5, 76.0, false], "far": [2.35, 0.0, false], "behind_her": [1.2, 180.0, false]}
+	var lenses := {"behind": 0.0, "left": PI * 0.5, "right": -PI * 0.5, "front": PI, "front_off": PI - 0.5}
+	var table := {}
+	var wrong := []
+	for sk in spots:
+		var sp: Array = spots[sk]
+		var a: float = deg_to_rad(float(sp[1]))
+		var row := {}
+		for lk in lenses:
+			# a fresh scan for each: the greeter is taken away and put back
+			gs.global_position = Vector3(0, Y, 40.0)
+			await frames(2)
+			g.cam.cam_yaw = g.dog.heading + float(lenses[lk])
+			g.cam.idle_t = -6.0
+			await frames(6)
+			gs.global_position = _around(float(sp[0]), float(sp[1]))
+			await frames(4)
+			var on: bool = g.ui.button_visible("hello")
+			row[lk] = on
+			if on != bool(sp[2]):
+				wrong.append(sk + "@" + lk)
+		table[sk] = row
+	# the portrait drift (a calm place, no goal, 8 s untouched): the lens at her face
+	g.cam.cam_yaw = g.dog.heading
+	g.cam.idle_t = 10.0
+	g.cam.place_t = 30.0
+	g.cam.goal_waiting = false
+	g.cam.opening = false
+	gs.global_position = Vector3(0, Y, 40.0)
+	await frames(int(11.5 * 60))
+	var portrait: float = g.cam.front_w
+	var drift := {}
+	for sk in ["edge68", "wide76", "behind_her"]:
+		var sp: Array = spots[sk]
+		var a: float = deg_to_rad(float(sp[1]))
+		gs.global_position = Vector3(0, Y, 40.0)
+		await frames(2)
+		gs.global_position = _around(float(sp[0]), float(sp[1]))
+		await frames(4)
+		drift[sk] = g.ui.button_visible("hello")
+		if drift[sk] != bool(sp[2]):
+			wrong.append(sk + "@portrait")
+	g.cam.goal_waiting = null
+	# the edge: the margin is small
+	var edge := {}
+	for k in [["a60", 1.5, 60.0], ["a74", 1.5, 74.0], ["a77", 1.5, 77.0]]:
+		var a: float = deg_to_rad(k[2])
+		gs.global_position = _around(float(k[1]), float(k[2]))
+		await frames(3)
+		edge[k[0]] = g.ui.button_visible("hello")
+	gs.global_position = Vector3(0, Y, 40.0)
+	await frames(2)
+	for k in [["d20", 2.0], ["d228", 2.28], ["d236", 2.36]]:
+		gs.global_position = _around(float(k[1]), 0.0)
+		await frames(3)
+		edge[k[0]] = g.ui.button_visible("hello")
+	var edge_ok: bool = edge["a60"] and edge["a74"] and not edge["a77"] and edge["d20"] and edge["d228"] and not edge["d236"]
+	gs.queue_free()
+	fl.queue_free()
+	await frames(2)
+	var ok: bool = wrong.is_empty() and portrait > 0.9 and edge_ok
+	return {"pass": ok, "wrong": wrong, "by_lens": table, "portrait_front_w": snappedf(portrait, 0.01), "in_portrait": drift, "edge": edge}
+
+## A point on the ground r metres from her middle, deg degrees round from her nose
+## (her live heading: her tail chase turns her a little).
+func _around(r: float, deg: float) -> Vector3:
+	var h: float = g.dog.heading - deg_to_rad(deg)
+	return g.dog.global_position + Vector3(-sin(h), 0, -cos(h)) * r

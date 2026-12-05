@@ -1002,8 +1002,12 @@ func _greet_tick(dt: float) -> void:
 ## State: greet_near (its name or ""), greet_kind, hellos, said_to.
 const GREET_R := 2.2
 const GREET_CONE := deg_to_rad(70.0)
-const GREET_KEEP_R := 2.5
-const GREET_KEEP_CONE := deg_to_rad(85.0)
+## 5 Dec (the director: "the paw only for someone in front of HER, whatever the
+## lens is doing"): measured from her nose and her middle only, never the camera;
+## the margin that stops the paw blinking at the edge is now small (it was 2.5 m
+## and 85 degrees: one chosen at 70 kept the paw up 15 degrees further round).
+const GREET_KEEP_R := 2.3
+const GREET_KEEP_CONE := deg_to_rad(75.0)
 const GREET_DY := 2.0
 const HELLO_CD := 0.6
 signal said_hello(node: Node)
