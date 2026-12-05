@@ -264,6 +264,10 @@ var _tb_t := 1.0
 func frame_two(a: Node3D, b: Node3D, seconds := 4.0) -> void:
 	if a == null or b == null or not is_instance_valid(a) or not is_instance_valid(b):
 		return
+	# the same pair already framed: hold it longer, never start it again
+	if not two_shot.is_empty() and ((two_shot["a"] == a and two_shot["b"] == b) or (two_shot["a"] == b and two_shot["b"] == a)):
+		two_shot["len"] = maxf(float(two_shot["len"]), float(two_shot["t"]) + seconds)
+		return
 	# a person PERFORMING a beat at the other (the old lady's "Tut tut"): the beat lens
 	var bp := beat_person(a)
 	var other := b
@@ -273,7 +277,110 @@ func frame_two(a: Node3D, b: Node3D, seconds := 4.0) -> void:
 	if bp != null and str(bp.get("performing")) != "" and bp.get("perform_target") == other \
 			and bp.global_position.distance_to(other.global_position) < 4.0 and frame_beat(bp, other, seconds):
 		return
-	two_shot = {"a": a, "b": b, "t": 0.0, "len": seconds, "from": global_transform, "fov0": fov, "side": 0.0}
+	two_shot = {"a": a, "b": b, "t": 0.0, "len": seconds, "from": global_transform, "fov0": fov, "side": 0.0,
+		"dogs": is_dog_like(a) and is_dog_like(b)}
+
+## A DOG-TO-DOG HELLO (brief 133, asked by KINDS): frame_two(dog, another dog, s) is a dog-sized two-shot:
+## out to the SIDE of the line between them (the side with room, then the side the lens is on), far enough
+## that both whole dogs are in the frame with 12 % to spare, the lens at least DOGS_UP off the ground
+## and never nearer than DOGS_NOSE to either dog (never on the grass beside a lying dog), never in a wall.
+## It HOLDS past `seconds` while the other dog still answers (its hello_busy(), or a town dog's state
+## circle, bow, yap, spin or thump, while its greet_t runs), at most DOGS_MAX in all.
+const DOGS_UP := 0.45
+const DOGS_NOSE := 0.9
+const DOGS_MAX := 9.0
+const DOG_HELLO_STATES := ["circle", "bow", "yap", "spin", "thump", "sniff_her", "play_bow"]
+func is_dog_like(n) -> bool:
+	if n == null or not is_instance_valid(n):
+		return false
+	if n == dog or n is Dog or (n as Node).is_in_group("town_dog") or (n as Node).is_in_group("player_dog"):
+		return true
+	return n.has_method("hello_busy") and not n.has_method("frame_points") and n.get("greet_t") != null
+
+## Her paw's hello to another dog takes the dog two-shot by itself (no lane need call it).
+const DOGS_HELLO_S := 2.4
+func _on_said_hello(n: Node) -> void:
+	if n is Node3D and n != dog and is_dog_like(n) and not legacy:
+		frame_two(dog, n as Node3D, DOGS_HELLO_S)
+
+func dog_hello_busy(n) -> bool:
+	if n == null or not is_instance_valid(n) or n == dog:
+		return false
+	if n.has_method("hello_busy"):
+		return bool(n.call("hello_busy"))
+	var st = n.get("state")
+	var gt = n.get("greet_t")
+	return st is String and DOG_HELLO_STATES.has(st) and (gt == null or float(gt) > 0.0)
+
+## Where a dog's parts are, for the fit: its head, its feet, its rump (the head mirrored through
+## its middle, a little lower).
+func _dog_points(d: Node3D) -> Array:
+	var head := _dog_head_at(d)
+	var gs = d.call("greet_spot") if d != dog and d.has_method("greet_spot") else null
+	if d != dog and gs is Vector3 and d.get("body") == null:
+		head = gs
+	var feet := d.global_position
+	var mid := feet + Vector3(0, (head.y - feet.y) * 0.55, 0)
+	var rump := mid - Vector3(head.x - mid.x, 0, head.z - mid.z)
+	return [head + Vector3(0, 0.08, 0), feet + Vector3(0, 0.03, 0), rump]
+
+func _dogs_place() -> Transform3D:
+	var a: Node3D = two_shot["a"]
+	var b: Node3D = two_shot["b"]
+	var pts: Array = _dog_points(a) + _dog_points(b)
+	var lo := Vector3(1e9, 1e9, 1e9)
+	var hi := -lo
+	for q in pts:
+		lo = lo.min(q)
+		hi = hi.max(q)
+	var aim: Vector3 = (lo + hi) * 0.5
+	var pa := a.global_position
+	var pb := b.global_position
+	var d := Vector3(pb.x - pa.x, 0, pb.z - pa.z)
+	var n0 := Vector3(-d.z, 0, d.x).normalized() if d.length() > 0.05 else Vector3(sin(cam_yaw), 0, cos(cam_yaw))
+	var floor_y := maxf(pa.y, pb.y)
+	var eye_y := maxf(floor_y + DOGS_UP, aim.y + 0.12)
+	if float(two_shot["side"]) == 0.0:
+		var first := 1.0 if (global_position - aim).dot(n0) >= 0.0 else -1.0
+		var pick := first
+		var best := -1.0
+		for sd in [first, -first]:
+			var want: Vector3 = Vector3(aim.x, eye_y, aim.z) + n0 * float(sd) * 2.2
+			var dir: Vector3 = (want - aim).normalized()
+			var fr := _free(aim, -dir, (want - aim).length())
+			if fr > best + 0.25:
+				best = fr
+				pick = sd
+		two_shot["side"] = pick
+	var n := n0 * float(two_shot["side"])
+	var tv := tan(deg_to_rad(55.0) * 0.5)
+	var vs := beat_vp if beat_vp.x > 0.0 else (get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(844, 390))
+	var th := tv * vs.x / maxf(vs.y, 1.0)
+	var dist := 2.0
+	for _i in 3:
+		var eye := aim + n * dist
+		eye.y = eye_y
+		var inv := Transform3D(Basis(), eye).looking_at(aim, Vector3.UP).affine_inverse()
+		var need := 1.4
+		for q in pts:
+			var lp: Vector3 = inv * (q as Vector3)
+			var d0 := -lp.z - (eye - aim).length()
+			need = maxf(need, maxf(absf(lp.y) * BEAT_SPARE / tv - d0, absf(lp.x) * BEAT_SPARE / th - d0))
+		var dy := aim.y - eye_y
+		dist = clampf(sqrt(maxf(need * need - dy * dy, 0.0)), 1.4, 6.0)
+	var e2 := aim + n * dist
+	e2.y = eye_y
+	# never nearer than a nose to either dog
+	for p in [pa, pb]:
+		var o := Vector3(e2.x - p.x, 0, e2.z - p.z)
+		if o.length() < DOGS_NOSE:
+			e2 += (o.normalized() if o.length() > 0.01 else n) * (DOGS_NOSE - o.length())
+	var dir2 := (e2 - aim).normalized()
+	var fr2 := _free(aim, -dir2, (e2 - aim).length())
+	var pos := aim + dir2 * maxf(fr2, 0.9)
+	pos.y = maxf(pos.y, floor_y + DOGS_UP)
+	two_shot["fit_m"] = snappedf(dist, 0.01)
+	return Transform3D(Basis(), pos).looking_at(aim, Vector3.UP)
 
 func end_two() -> void:
 	if two_shot.is_empty():
@@ -398,7 +505,7 @@ func _beat_place() -> Transform3D:
 			if span > 0.05:
 				nn = (nn * cos(BEAT_SWING) + dd / span * sin(BEAT_SWING)).normalized()
 			var want := Vector3(aim.x, eye_y, aim.z) + nn * 1.9
-			var dir := (want - aim).normalized()
+			var dir: Vector3 = (want - aim).normalized()
 			var fr := _free(aim, -dir, (want - aim).length())
 			if fr > best + 0.25:
 				best = fr
@@ -488,6 +595,14 @@ func _two_step(dt: float) -> void:
 		end_two()
 		return
 	var beat := bool(two_shot.get("beat", false))
+	var dogs := bool(two_shot.get("dogs", false))
+	if dogs:
+		# held to the end of the other dog's answer (the circle, the bow), never past DOGS_MAX
+		var other = b if a == dog else a
+		var t := float(two_shot["t"])
+		if dog_hello_busy(other) and t > float(two_shot["len"]) - 0.1 and t < DOGS_MAX:
+			two_shot["len"] = minf(t + 0.25, DOGS_MAX)
+			two_shot["held"] = true
 	if beat:
 		# the stick stays hers: a push ends the beat at once
 		if _beat_stick() > BEAT_STICK:
@@ -499,7 +614,7 @@ func _two_step(dt: float) -> void:
 			beat_lens["ended_by"] = "beat"
 			end_two()
 			return
-	var want := _beat_place() if beat else _two_place()
+	var want := _beat_place() if beat else (_dogs_place() if dogs else _two_place())
 	var k := smoothstep(0.0, 1.0, float(two_shot["t"]) / (BEAT_IN if beat else TWO_IN))
 	var from: Transform3D = two_shot["from"]
 	if k < 1.0:
@@ -598,6 +713,8 @@ func _physics_process(dt: float) -> void:
 func _cam_step(dt: float) -> void:
 	if dog == null:
 		return
+	if not dog.said_hello.is_connected(_on_said_hello):
+		dog.said_hello.connect(_on_said_hello)
 	if hold_t > 0.0:
 		hold_t -= dt
 		return

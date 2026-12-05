@@ -24,7 +24,7 @@ func _ready() -> void:
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
 		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave", "hello_button",
-		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout", "gait_sneak", "press_motion", "feel", "shadow_standin", "steal_caught", "wake_up", "faces_away", "camera_walls", "frame_two", "hand_two_shot", "frame_share", "beat_lens"]
+		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout", "gait_sneak", "press_motion", "feel", "shadow_standin", "steal_caught", "wake_up", "faces_away", "camera_walls", "frame_two", "hand_two_shot", "frame_share", "beat_lens", "dog_hello_held"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -96,6 +96,7 @@ func _ready() -> void:
 			"camera_walls": r = await case_camera_walls()
 			"frame_two": r = await case_frame_two()
 			"beat_lens": r = await case_beat_lens()
+			"dog_hello_held": r = await case_dog_hello_held()
 			"hand_two_shot": r = await case_hand_two_shot()
 			"frame_share": r = await case_frame_share()
 		r["case"] = c
@@ -3581,3 +3582,88 @@ func _beat_head_px(p: CastPerson, vp: Vector2) -> float:
 	if depth <= 0.01:
 		return 0.0
 	return 2.0 * p.hr * vp.y / (2.0 * depth * tan(deg_to_rad(float(g.cam.fov)) * 0.5))
+
+## Brief 133 (asked by KINDS): her paw's hello to ANOTHER DOG is a dog-sized two-shot from the side that
+## holds until the other dog's circle and bow end (2.2 s + 1.2 s here, past the 2.4 s it asks), both whole
+## dogs in the 844 x 390 frame, the lens never under 0.45 m off the ground nor nearer than 0.9 m to either
+## dog; then back behind her. The same beside an old dog LYING down (its head 0.2 m up). And the goal
+## strip's switch: `ui.goals_visible = false` draws no strip.
+func case_dog_hello_held() -> Dictionary:
+	var VP := Vector2(844, 390)
+	var fl := _far_floor()
+	var Y := -49.98
+	var sc := GDScript.new()
+	sc.source_code = "extends Node3D\nvar state := \"stand\"\nvar state_t := 0.0\nvar greet_t := 0.0\nvar lying := false\nvar head: Node3D\nfunc _ready():\n\tadd_to_group(\"greetable\")\n\tadd_to_group(\"town_dog\")\n\thead = Node3D.new()\n\tadd_child(head)\n\thead.position = Vector3(0, 0.2, -0.45) if lying else Vector3(0, 0.5, -0.38)\nfunc hello_kind():\n\treturn \"play\"\nfunc greet_spot():\n\treturn head.global_position\nfunc on_dog_hello(d):\n\tgreet_t = 9.0\n\tstate = \"circle\"\n\tstate_t = 2.2\nfunc _physics_process(dt):\n\tgreet_t = maxf(0.0, greet_t - dt)\n\tstate_t -= dt\n\tif state == \"circle\" and state_t <= 0.0:\n\t\tstate = \"thump\" if lying else \"bow\"\n\t\tstate_t = 1.2\n\telif (state == \"bow\" or state == \"thump\") and state_t <= 0.0:\n\t\tstate = \"run\"\n"
+	sc.reload()
+	var out := {}
+	var ok := true
+	for lying in [false, true]:
+		await place(Vector3(0, Y, 0), 0.0)
+		await frames(40)
+		g.cam.beat_vp = VP
+		var o: Node3D = Node3D.new()
+		o.set_script(sc)
+		o.set("lying", lying)
+		g.add_child(o)
+		var f: Vector3 = g.dog.forward()
+		o.global_position = g.dog.global_position + f * 1.0 + Vector3(0.15, 0, 0)
+		o.look_at(g.dog.global_position, Vector3.UP)
+		await frames(6)
+		g.dog.say_hello()
+		await frames(1)
+		var started: bool = g.cam.two_shot_on()
+		var on_f := 0
+		var n := 0
+		var both := 0
+		var low := 9.0
+		var near := 9.0
+		var ended_state := ""
+		for i in 420:
+			await frames(1)
+			if not g.cam.two_shot_on():
+				ended_state = str(o.get("state"))
+				break
+			on_f += 1
+			if on_f < 36:
+				continue
+			n += 1
+			var cam: Camera3D = g.cam
+			low = minf(low, cam.global_position.y - maxf(g.dog.global_position.y, o.global_position.y))
+			for p in [g.dog.global_position, o.global_position]:
+				near = minf(near, Vector2(cam.global_position.x - p.x, cam.global_position.z - p.z).length())
+			var r := Rect2(Vector2.ZERO, VP)
+			var inside := true
+			for p in [g.dog.body.head.global_position, g.dog.global_position, (o.get("head") as Node3D).global_position, o.global_position]:
+				if cam.is_position_behind(p) or not r.has_point(Dog.project(cam, VP, p)):
+					inside = false
+			if inside:
+				both += 1
+		for i in 60:
+			await frames(1)
+		var behind := _lens_dot()
+		var key := "lying" if lying else "standing"
+		out[key] = {"started": started, "held_s": snappedf(on_f / 60.0, 0.01), "ended_in": ended_state, "both_whole": [both, n],
+			"lens_low_m": snappedf(low, 0.01), "lens_nearest_m": snappedf(near, 0.01), "behind_after": snappedf(behind, 0.01)}
+		ok = ok and started and on_f / 60.0 > 3.3 and on_f / 60.0 < 4.2 and ended_state == "run" and both == n and n > 100 \
+			and low >= 0.44 and near >= 0.88 and behind < -0.5
+		g.cam.beat_vp = Vector2.ZERO
+		o.queue_free()
+		await frames(2)
+	# the goal strip's switch
+	g.ui.goals_visible = false
+	var d0: int = g.ui.goals_drawn
+	for i in 6:
+		g.ui.canvas.queue_redraw()
+		await frames(1)
+	var tris_off: int = g.ui.goals_drawn - d0
+	g.ui.goals_visible = true
+	d0 = g.ui.goals_drawn
+	for i in 6:
+		g.ui.canvas.queue_redraw()
+		await frames(1)
+	var tris_on: int = g.ui.goals_drawn - d0
+	out["goal_strip_drawn_off_on"] = [tris_off, tris_on]
+	ok = ok and tris_off == 0 and tris_on > 0
+	fl.queue_free()
+	out["pass"] = ok
+	return out

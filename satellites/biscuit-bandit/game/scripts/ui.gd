@@ -36,6 +36,10 @@ var carrying := false
 var can_turn := false
 var turn_prompt := false
 var goals := {"loaf": false, "sausages": false, "platter": 0}
+## THE SWITCH (brief 133, asked by KINDS): false hides the goal strip for a place that has no goals (the Dogs green,
+## Choose your dog). The strip's room at the top stays clear of controls either way.
+var goals_visible := true
+var goals_drawn := 0               # frames the strip was drawn (tests)
 var won := false
 var restart_rect := Rect2()
 ## The hello button (the hello contract, 5 Dec): ONE paw that appears while the
@@ -484,7 +488,9 @@ func _on_draw() -> void:
 		_draw_stick()
 	if sneak_on and not actions_open:
 		_draw_sneak_mark(vs)
-	_draw_goals(vs)
+	if goals_visible:
+		_draw_goals(vs)
+		goals_drawn += 1
 	if actions_open:
 		_draw_panel_actions(vs)
 	if hello_on and not touch_mode:
