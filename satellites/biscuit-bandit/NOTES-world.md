@@ -1,5 +1,154 @@
 # NOTES-world.md: the WORLD lane (the merge and the phone build), 4 Dec 2026
 
+## Step 9 (brief 108, started 05:07 UTC 5 Dec) — RESUME (keep true)
+- MERGED 05:08 to 05:27, no conflicts, all branched from 90fd57aa0: dog `biscuit-dec04` c0aef336a (fast-forward;
+  HELLO READY 7f3fbd59c: the paw button), story `biscuit-story-dec04` 7714f9c9c (my merge message says ac92e00f8: the
+  story lane's head had moved by the time of the merge to include the cast head), cast 8dbcea4c9 (came in through
+  the story head: realistic people, HELLO READY, extras, OLD LADY / CHILD / POSTMAN / CROW / PUPPY READY), town
+  690b8623d (Home under budget on its own page), sound b4f46111c (files replace made sounds, music, -6 dB).
+- RULES on the merge: room 48/48, story 41/41, cast 47/47, sound 6/6, town 28/28, home 5/5, street 15/15, sniff
+  11/11, hero 42/49 (paws_up and camera_tight as at step 8; tug, nose, wear, come_on, shake_wave: the painted body
+  does not show the DOG lane's five new moves; no HERO lane is running), world-town 12/15 (her block whole at frame
+  9: better than step 8's 15, as step 7's 9 to 10, still over my 6), NEW world-facing 36/36.
+- THE SOUND RUNNER still reads `$BB_SCRATCH/wav/` while its Godot side writes `/tmp/biscuit-scratch-sound/wav/`
+  (asked at step 8, not mended): `ln -s /tmp/biscuit-scratch-sound/wav /tmp/biscuit-scratch-world/wav` first.
+- WHICH WAY SHE FACES, settled with numbers (`test/world-facing.mjs`, `game/world/world_probe.gd`): at second one in
+  every place the player steers her (Home, Her lunch, Town, Street, Meet the neighbours, Kitchen, Garden) her forward
+  and the lens's forward agree (dot 0.97 to 1.0), her head is 0.25 to 0.30 m FARTHER from the lens than her middle,
+  and with the stick forward one second she goes 1.4 to 3 m, 0.81 to 0.98 of it away from the lens. The camera IS
+  behind her. What reads as a face (the quick look `/tmp/biscuit-scratch-world/look/backs.png` and step 8's viaduct
+  frame zoomed): from the chase camera's height the BLUE COLLAR RING crosses the lower back of her round head like a
+  mouth or a pair of eyes, the two hanging ears frame it like a face, and the TAIL's cream plume, carried high and
+  curled forward, stands right under it and reads as a pale chest. Asked of the DOG lane (below). Not covered by the
+  rule, with reason: Sounds (no dog), Meet the dog (a model stand: you drag round her face on purpose).
+- BUILT for step 9 (game/world/): the portrait guard (`world_main.gd _guard_portrait`: the drift to her face after
+  five still seconds tests its arc for solids first and is held back where a wall is in the way; headless, facing the
+  cat's wall the lens went behind it 139 frames of 480 without the guard, 0 with; in the open garden the portrait
+  still comes); Her lunch opens on the dog (`_open_on_dog`: one shot put in front of the story's opening look, from
+  behind and above her looking past her to the cottage); Meet the neighbours opens BETWEEN the old lady and the
+  postman (each turned half to her, half to the lens; bridge `lineup_faces` gives each face's height in pixels), the
+  cast's cheap scruffy dog (1,824 triangles, was 8,103), the child's puppy, the cast's eight extras on the lawns, far
+  people `set_far`; the van's rear end dressed (it was the blank white rectangle at Evening: doors, seam, windows,
+  handles, tail lights, bumper, plate, one mesh); Evening's sun warmer and stronger (0.62 to 0.74, a deeper gold, the
+  lilac shade kept); the market at Night lit on its far side and mid-square (in the market's view); the music
+  plumbing (release copies `music/`, the worker never holds it, Music on/off in the drawer only when there are songs).
+- PICTURES: `/tmp/biscuit-scratch-world/chain1b.sh` (build 1: face street+town, face home, green, lineup, handback)
+  then `chain2.sh` (build 2 = the candidate in `/tmp/biscuit-scratch-world/b2/release/dog-dev`: lights, budget x3,
+  worst). Each part is one `test/world-step9.mjs` run; facts in `shots/s9-facts.jsonl`, logs `run-*.log`, `run2-*.log`.
+- 05:45 to 06:40 (candidate two, then three): every place opens on a three-quarter view (`SETTLE_SIDE` 0.44 rad behind
+  her right shoulder; the Town behind her LEFT, toward its terraces: at her right the frame was two thirds bare road).
+  The browser lock gives this lane about one run in fifteen minutes and the page dies at about 170 s: one or two
+  places a run (`chain4.sh`, `chain5.sh`).
+- BUDGET so far (browser, engine counters, cast present): Street Midday 49 / 49,653 (busiest 63 / 47,129), Night
+  70 / 52,131; Town Midday 56 / 48,385 (busiest 53 / 52,997), Night 40 / 46,771 (busiest 62 / 54,001); HOME at second
+  one 87 / 56,726 (step 8: 87 / 68,619: the town lane's cut did it, nothing removed by me).
+- BUDGET, more: Meet the neighbours at second one 69 / 58,779 (the thinnest margin: the old lady and the postman
+  near her with real shadows, eight extras, the puppy); Meet the dog 4 / 20,576; Her lunch's opening look at her window
+  69 / 40.7k (the page's pill; its sweep was lost when the page died). Each sweep after second one died with the page
+  (the box's 150 to 170 s), so most "busiest" cells are second one.
+- RELEASED 07:16 UTC: step 9 = `biscuit-web-dec04` 390a42a51648064fd4ad3dca36055baaaf351627, from biscuit-world-dec04
+  5a5fa8677, DRY green (main 40628a87a has dog-dev: an update). First visit 12.5 MB packed / 42.2 MB not; an update
+  2.34 MB. DO NOT RELEASE STEP 9 AGAIN. PHONE-BUILD.txt line one written (the file before: `/tmp/biscuit-scratch-world/
+  PHONE-BUILD.before9.txt`). The server on 8959 now serves the release (`/tmp/biscuit-scratch-world/release/dog-dev`).
+- SEEN in the release's pictures so far (for the next shift; step 9 is cut, nothing changed after it):
+  * Meet the neighbours at second one (`s9-t01-lineup.png`): lively (the old lady reaching to her, the postman ahead,
+    extras and the puppy down the lane, the Hello paw lit), BUT the grown-ups' heads sit at the top edge: the old lady's
+    hair and glasses are under the In development pill, her head bowed over the dog so the player sees the top of it,
+    not her face; the postman's cap touches the top. The lineup's own proximity answer (`_answer`: the old lady's
+    `act("pat")`) fires at second one and keeps her standing; the cast's own "down to her level" bend only comes with
+    no act running. NEXT: no proximity answer in the first seconds (cd 6 s at the start), let them bend, and let the
+    Hello paw give the answer. Her KNEE pokes through the front of her skirt (a flesh patch at the hem): CAST lane.
+  * The three-quarter view helps (her length, ear and muzzle line show) but the pale oval on the back of her skull over
+    the collar still reads as a small face at phone size: the DOG lane's fix (asked below).
+  * The lights run on the release: Street at Evening 66 / 55,587 (the van out of the frame with the three-quarter view;
+    lilac light, her warm in it: a dusk more than a golden evening still); the market at Night 39 / 45,755 (the town's
+    `market` view looks along her back dead behind: still mostly flat blue round a dark doorway; the far row of posts I
+    lit does not show: hidden behind the market's middle block, I think; NOT mended); HOME along the viaduct 53 /
+    31,719: the DARK SLAB is still there, and from above (`s9-home-viaduct-above.png`) it is a long narrow dark box,
+    about 0.35 m wide and 3 m or more long, lying on the ground along the foot of the viaduct's west face (home-local
+    x about 52.2, z -9 to -5, beside the view `h:along_viaduct`); close to the lens it reads as a pit. TOWN lane's.
+  * HER LUNCH on the release (`s9-lunch-0..3.png`, the run `handback`): at story second 0.85 the frame is the corner of
+    her cottage (wall, drainpipe, quoins) and the dog is behind the lens: MY FAULT, the shot I put in front of the
+    opening look GLIDES from behind the dog to her window and passes the cottage's corner. Mended on the branch
+    (909c7bc06: the dog shot held 1.8 s, then a CUT to the window), not released; said in the release line. From
+    second 2.2 on the opening reads well (through her window, the old lady at her table, the sausages, easing in).
+    The HAND-BACK was NOT SEEN: on this page the game clock advanced about one second in 45 real seconds and the page
+    died at story second 4.3 (the look lasts about 9). It needs a page that lives longer or a faster box.
+### The budget table, step 9 (browser, the engine's own counters, draw calls / triangles, cast present, the release
+### or candidate three: the same game; the page dies at 150 to 170 s, so a sweep after second one often died with it)
+| Place | Second one, Midday | Busiest seen, Midday | Second one, Night | Busiest seen, Night |
+|---|---|---|---|---|
+| Street | 49 / 49,653 | 63 / 47,129 (sweep); Evening 66 / 55,587 | 70 / 52,131 | 70 / 52,131 |
+| Her lunch | the opening look 68 / 39,100 (pill) | 72 / 41,100 (pill, the look at her window) | NOT MEASURED (the page died) | |
+| Town | 72 / 56,393 (the release, behind her left; 56 / 48,385 behind her right on cand. 2) | 53 / 52,997 (sweep, cand. 2) | 40 / 46,771; market 39 / 45,755 | 62 / 54,001 (sweep) |
+| Home | 92 / 57,524 (87 / 56,726 on cand. 2) | along the viaduct 53 / 31,719; the town lane's own: from the bench ~58,100 | NOT MEASURED (the page died) | |
+| Meet the neighbours | **69 / 58,779** | 69 / 58,779 (the sweep found no more) | (its own light only) | |
+| Kitchen | 129 / 46,901 (the most draw calls) | 129 / 46,901 | (indoors) | |
+| Garden | 49 / 29,001 | 49 / 29,001 | (indoors) | |
+| Meet the dog | 4 / 20,576 | 4 / 20,576 | (indoors) | |
+| Sounds | a 2D board | | | |
+Worst line: Meet the neighbours at second one, 69 / 58,779 (1,221 triangles to spare: the old lady and the postman
+near her with real shadows, eight extras, the puppy). Home passes (step 8: 87 / 68,619): the TOWN lane's cut did it,
+I removed nothing. The Kitchen's 129 draw calls is the nearest to 150.
+
+- DONE 07:47: the sheet `sheets/world-step9.png` (319 KB, 20 cells, OPENED). What is wrong in it:
+  1. Her head from behind still reads as a small face at phone size in every second one (the pale oval on the back of
+     her skull over the blue collar, framed by the ears): the three-quarter view helps (her length and ear show) but
+     does not cure it. The DOG lane's (asked below, exactly where).
+  2. Her lunch, second one: the opening look glides past the corner of her cottage (wall, drainpipe, no dog) for about
+     a second: MY fault, in the release, mended on the branch (909c7bc06), said in the release line.
+  3. Her lunch's hand-back: NOT SHOT (the page died at story second 4.3 of 9).
+  4. Meet the neighbours: the grown-ups' heads at the top edge, the old lady's under the pill and bowed over the dog
+     (the proximity pat keeps her standing), her knee through her skirt.
+  5. Kitchen: cramped, a pale wall fills the left half; 129 draw calls, the nearest to 150.
+  6. The market at Night: still flat blue round a dark doorway; my far row of lamps does not show in this view.
+  7. Home along the viaduct: the dark slab (a long narrow dark box at the viaduct's foot) still reads as a pit.
+  8. Street at Evening: a lilac dusk more than a golden evening; the van is out of the frame now, and its dressed rear
+     end was NEVER SEEN in a picture.
+  9. WORST on purpose (Her lunch at Night, left still): the drift no longer goes over the wall (guard held), but a gold
+     paw sign floats in mid-air by her door, the cat sits half under the paw-print strip, and the view is 87 / 59,332
+     (668 triangles to spare).
+- AFTER THE RELEASE: `chain6.sh` ran all five parts (07:14 to 07:46). My server on 8959 is stopped.
+- NEXT SHIFT FIRST: (1) the director decides on pinning step 9 knowing fault 2 (Her lunch's first second); (2) the DOG
+  lane mends the back of her head; (3) Meet the neighbours: no proximity answer for the first seconds so the old lady
+  and the postman bend to her, the Hello paw gives the answer; (4) the TOWN lane's slab and the market's doorway;
+  (5) measure Her lunch and Home at Night and see the hand-back (a page that lives longer than 170 s).
+
+## Asked of the DOG lane (step 9)
+1. **What reads as a face from behind, exactly** (`shots/s9-face-street-t01.png` zoomed, the chase camera at 844 x 390,
+   step 8's start angle 14 degrees off her tail): `game/scripts/dog_body.gd`, the fur block after `_mark("jaw_topknot")`:
+   the two NAPE tufts `_tuft("neck", Vector3(0.0, nt[0], nt[1]), Vector3(0, 0.25, 1), ...)` for nt = [0.056, 0.058] and
+   [0.104, 0.012] point straight back and end in pale `C_TUFT` (0.88, 0.64, 0.40): from behind they are ONE pale spot dead
+   centre on the back of her head just above the collar, and read as a NOSE; the two side neck tufts (x = +-0.07) end in
+   the same pale colour and read as CHEEKS; the blue collar ring under them reads as a mouth or a pair of eyes, the
+   two hanging ears frame it, and the high cream tail plume next to it reads as a pale chest. The body is NOT turned
+   (rule `test/world-facing.mjs`: her head is 0.29 m farther from the lens than her middle in every place). Asked: the
+   nape tufts' tips `C_SADDLE` or `C_COAT` (or no nape tufts), the side neck tufts' tips `C_COAT`, the collar a little
+   lower and thinner at the back (hidden under the scruff from above), and a look from the chase camera dead behind
+   and 25 degrees round. ALSO (the quick look with the tufts darkened in a scratch copy, `/tmp/biscuit-scratch-world/
+   look/nape.png`: the pale spot does not go): the head sphere `_sph("head", ..., C_CROWN, C_BELLY, 0.5, -0.45)`
+   (dog_body.gd:727) shades to the pale C_BELLY on its underside, and from behind and above that pale underside shows
+   as a patch on the back of her skull just above the collar. The pale belly colour wants to stay on the FRONT of
+   the head only (the throat and the chin), the back of the skull ginger down to the collar. Until then the world opens every place 25 degrees round behind her right shoulder
+   (`world_main.gd SETTLE_SIDE`), where her length and her muzzle's line show.
+2. **The portrait drift through walls** (STEP8-LOOK 4): guarded from the world (`_guard_portrait`: the arc tested for
+   solids, the idle clock held back). The test belongs inside `follow_cam.gd` (the same nine rays before `want_front`).
+3. `paws_up`, `camera_tight` and the five new moves (tug, nose, wear, come_on, shake_wave) fail with the painted body
+   in the hero suite (no HERO lane tonight): the painted dog is only an option in the drawer.
+4. A gamepad has no hello (A is Grab; the contract names only the paw and E): the owner's call.
+
+## Asked of the TOWN lane (step 9)
+0. The dark slab along the viaduct (above, `s9-home-viaduct-above.png`): what is it? If it is a drain or a plinth,
+   a lighter colour or a grate pattern; if it is the gap's shadow box, drop it there. Also: the market view at Night
+   still faces a dark doorway (the market's middle block): a lamp or a lit window there would do more than my posts.
+1. The town still builds slower round a sprinting dog than at step 6 (world-town `run` on the step 9 merge: her block
+   whole at frame 9, the 3 by 3 at 21, 8 frames standing in a block not yet whole; step 6: 5, 17, 4; step 8: 15).
+   Better than step 8, as step 7. On a phone at 60 frames a second, 9 frames is 0.15 s of a block popping in at a sprint.
+
+## Asked of the SOUND lane (step 9)
+1. Still: `test/sound-rules.mjs` reads `$BB_SCRATCH/wav/`, its Godot side writes `/tmp/biscuit-scratch-sound/wav/`.
+
+
 ## Step 8 (brief 77, started 22:31 UTC) — RESUME (keep true)
 - MERGED at 22:33 to 22:36, no conflicts, all five branched from 48ff94b8f: dog `biscuit-dec04` 518fc7998
   (fast-forward), story 8ac62998d, cast 624b46dc9 (has the pose fix a14343df2), sound 2ba68b825, town

@@ -50,6 +50,7 @@ var dog_ref: Node = null
 var hello_on := false
 var hello_kind := ""
 var hello_pop := 0.0             # seconds since the paw appeared (it pops in, then pulses a little)
+var hello_giving := false        # she carries a thing and is within Give's reach: the paw says Give
 
 func _ready() -> void:
 	layer = 5
@@ -233,6 +234,7 @@ func _process(dt: float) -> void:
 	var was := hello_on
 	hello_on = d != null and d.get("greet_near") != null
 	hello_kind = d.greet_kind() if hello_on else ""
+	hello_giving = hello_on and hello_kind == "give" and d.get("carrying") != null
 	hello_pop = hello_pop + dt if (hello_on and was) else 0.0
 	if keys_seen:
 		key_line_t += dt
@@ -300,7 +302,7 @@ func _on_draw() -> void:
 
 ## The buttons' shapes and labels, from the kept copy unless something changed.
 func _k_buttons() -> void:
-	var key := str([carrying, run_on, held.keys(), can_turn, u, _layout_n, button_visible("hello"), hello_kind, snappedf(minf(hello_pop, 0.25), 0.05)])
+	var key := str([carrying, run_on, held.keys(), can_turn, u, _layout_n, button_visible("hello"), hello_kind, hello_giving, snappedf(minf(hello_pop, 0.25), 0.05)])
 	if _kcache.get("key", "") != key:
 		for id in buttons:
 			if button_visible(id):
@@ -538,10 +540,10 @@ func _draw_button(id: String) -> void:
 				_k_poly(PackedVector2Array([tip + Vector2(-8, -4) * k, tip, tip + Vector2(2, -9) * k]), w, col)
 				_k_line(ic + Vector2(-5, -5) * k, ic + Vector2(5, 5) * k, 4.0 * k, C_HOT)
 			"hello":
-				_k_paw(ic + Vector2(-3, 2) * k, k, col)
-				_k_hello_sign(ic + Vector2(14, -11) * k, k, col, hello_kind)
+				_k_paw(ic + Vector2(-4, 3) * k * 0.95, k * 0.92, col)
+				_k_hello_sign(ic + Vector2(15, -12) * k, k * 1.45, col, "give" if hello_giving else hello_kind)
 	var label: String = {"grab": "Drop" if carrying else "Grab", "jump": "Jump", "bark": "Bark", "run": "Run", "sit": "Sit", "turn": "Turn",
-		"hello": "Give" if hello_kind == "give" and carrying else "Hello"}[id]
+		"hello": "Give" if hello_giving else "Hello"}[id]
 	var fs := int(12 * u)
 	var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	_labels.append([label, c + Vector2(-tw * 0.5, r * 0.7), fs])
@@ -562,8 +564,9 @@ func _k_hello_sign(c: Vector2, k: float, col: Color, kind: String) -> void:
 			_k_ring(c, 5.0 * k, 1.8 * k, col, 14)
 			_k_arc(c + Vector2(-6.5, 0) * k, 6.0 * k, -0.7, 0.7, 1.4 * k, col, 6)
 		"give":
-			_k_arc(c + Vector2(0, -1) * k, 6.0 * k, 0.2, PI - 0.2, 2.0 * k, col, 8)
-			_k_disc(c + Vector2(0, -3) * k, 2.4 * k, col, 8)
+			# a cupped palm (a bowl) with a ball held up in it
+			_k_arc(c + Vector2(0, -2) * k, 6.2 * k, 0.15, PI - 0.15, 2.2 * k, col, 10)
+			_k_disc(c + Vector2(0, -2.2) * k, 3.1 * k, col, 10)
 		"ask":
 			_k_arc(c + Vector2(0, -3) * k, 3.8 * k, PI * 1.05, PI * 2.45, 1.9 * k, col, 10)
 			_k_line(c + Vector2(0.6, 0.6) * k, c + Vector2(0, 3) * k, 1.9 * k, col)
@@ -596,7 +599,7 @@ func _k_oval(c: Vector2, rx: float, ry: float, col: Color, rot := 0.0, seg := 16
 
 ## The keyboard's hello: a small card above the key line while someone is in reach.
 func _draw_hello_key(vs: Vector2) -> void:
-	var s := "E  Say hello" if not (hello_kind == "give" and carrying) else "E  Give it"
+	var s := "E  Give it" if hello_giving else "E  Say hello"
 	var fs := int(15 * u)
 	var tw := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var w := tw + 52 * u

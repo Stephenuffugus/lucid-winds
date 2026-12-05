@@ -158,9 +158,14 @@ func _paw(i: int, gait: String, spd: float, ch: Dictionary) -> void:
 		pitch = 0.92
 	if i >= 2:
 		gain -= 1.0
+	# the grounds STEP10 names (pavement, cobble, grass, gravel, wood, carpet, tile): a file
+	# paw_<ground> plays the day it comes; until then the nearest paw that exists (a rug is carpet)
 	if g == "rug":
-		g = "grass"
-		gain -= 6.0
+		g = "carpet"
+	if not eng.has_sound("paw_" + g):
+		if g == "carpet":
+			gain -= 6.0
+		g = {"carpet": "grass", "cobble": "pavement", "tile": "wood"}.get(g, "pavement")
 	by_ground[g] = by_ground.get(g, 0) + 1
 	eng.play("paw_" + g, gain, dog.global_position, pitch)
 	# the collar tag: once a stride at a trot, now and then at a walk or a gallop

@@ -1,24 +1,38 @@
 # RESUME.md (keep the top block true)
 
-**State, 5 Dec 2026, 01:55 UTC, the DOG lane after the owner played step 8 (brief 79 amended at its top):**
-the box restarted 00:29 (scratch rebuilt: `tools/check.sh 1`). The world's step 8 head (90fd57aa0) is merged
-in (924944ceb), 47/47 on it. HELLO READY: the hello contract's dog side (the paw button, the turn, the call,
-`said_hello`, the E key; `scripts/greeter_stub.gd` for tests; rule `hello_button`): see the top of NOTES.md.
-Brief 79's camera (all four faults) and six moves and the back/tail pass were already in before the restart.
-Still to do, in order: (1) the other lanes' scenes headless with this dog (street, sniff, town, story 20 rules
-over the world head); (2) the sheet `dog-moves.png` remade from the player's camera: the paw button in a real
-scene, the sprint OLD/NEW, the real gap OLD/NEW (`test/dog-sprint.mjs`, `test/dog-gap.mjs`, then
-`test/dog-moves-sheet.py`); (3) the report.
+**WORLD lane, brief 108 (step 9), started 05:07 UTC 5 Dec on `biscuit-world-dec04`:** MERGED (05:08 to 05:27):
+dog c0aef336a (fast-forward, HELLO READY 7f3fbd59c), story 7714f9c9c (it carried cast 8dbcea4c9: OLD LADY, CHILD,
+POSTMAN, CROW, PUPPY READY), town 690b8623d, sound b4f46111c. Rules on the merge: room 48/48, story 41/41, cast 47/47,
+sound 6/6 (its runner needs `$BB_SCRATCH/wav` linked to `/tmp/biscuit-scratch-sound/wav`), town 28/28, home 5/5,
+street 15/15, sniff 11/11, hero 42/49, world-town 12/15 (her block whole at frame 9), NEW world-facing 37/37.
+BUILT: she faces away (proven), every place opens on a three-quarter view behind her right shoulder, the portrait
+guard, Her lunch opens on the dog, Meet the neighbours opens between the old lady (face 43 px) and the postman with
+extras and the puppy, the van's rear dressed, Evening warmer, the market lit in its view, the music plumbing.
+**07:16 RELEASED step 9: biscuit-web-dec04 390a42a51 from 5a5fa8677, DRY green (never release step 9 again);
+PHONE-BUILD.txt line one written.** DONE 07:50: every picture run, the budget table (worst Meet the neighbours 69 / 58,779), the sheet
+`sheets/world-step9.png` (opened, nine faults listed in NOTES-world.md), report 108. Branch after the release: 909c7bc06
+(Her lunch's opening cuts instead of gliding past the cottage: NOT released). Next shift: NOTES-world.md "NEXT SHIFT FIRST".
 
-**WORLD lane, brief 77 (step 8), started 22:31 UTC 4 Dec on `biscuit-world-dec04`:** DONE: merged the heads
-of dog 518fc7998 (fast-forward), story 8ac62998d, cast 624b46dc9, sound 2ba68b825, town bce0993d4 (still at
-work), no conflicts. NOW: the suites on the merge (`/tmp/biscuit-scratch-world/lane.sh`), then the drawer
-(Home, Her lunch, Town, Street, Meet the neighbours, Sounds, Light), second one from behind in every place,
-Evening and the market at Night, the budget table, step 8 with `tools/release-web.sh`. Step 8 NOT released
-yet. 22:56: the lanes' newer heads taken as THE CUT (a6b16f4f9). **23:50 RELEASED step 8: biscuit-web-dec04
-6b85617a8 from fb4f47eba, DRY green (never release step 8 again).** DONE 00:31: PHONE-BUILD line one, the
-budget table (HOME over: 95 / 68,307 from the green), the sheet `sheets/world-step8.png`, the report 77.
-Next shift: see "NEXT SHIFT FIRST" at the top of `NOTES-world.md`.
+**State, 5 Dec 2026, 05:10 UTC, the DOG lane after the owner played step 8 (brief 79 amended at its top), DONE
+but for three pictures:** the box restarted 00:29 (scratch rebuilt: `tools/check.sh 1`). The world's step 8
+head (90fd57aa0) is merged in (924944ceb), 47/47 on it. HELLO READY (7f3fbd59c) and after it: the hello swings
+the lens to her side and is a two-shot (061447bcc); what she does matches the paw's sign (pat the hello pose,
+play a play bow, ask a head tilt; a40df8f5b); a hello is a short stop even with the stick held (d8fc4b7a4);
+the paw says Give only within Give's reach (bba768b4d). Rules 48/48 (`hello_button` new). The other lanes'
+suites with this dog: story 22/22, street 15/15, sniff 11/11, town 28/28, home 5/5. All of brief 79 (camera
+four faults, six moves, back and tail) was in before the restart. The sheet `dog-moves.png` is remade
+(`test/dog-moves-make.sh`; last night's kept as `dog-moves-before-hello.png`), with three cells NOT SHOT: the
+real gap OLD/NEW (`test/dog-gap.mjs` on a town build: the cross runner did not reach the gap in 175 s on
+this busy box) and the room sprint OLD/NEW (`test/dog-moves.mjs sprint`: the debug drive did not move her in
+that script, unexplained; the hello script on the same build moved her). See the top of NOTES.md: the hello
+table, what is wrong in the sheet, the straight answer, the asks of other lanes. After the sheet: the tail's
+tufts mended and the paw's sign enlarged (50c606cf4; the tail looked at in the quick look, `sheets/dog-tail.png`).
+The pictures after 02:33 failed because a world-build server I left running held port 8955 (NOTES: "Why three
+pictures were missing"; no game fault; `tools/serve.sh` now fails when it cannot bind). The retake on the
+right builds (checked by sha1) is in the sheet, remade 05:08: the hello on the newest build, the sprint
+OLD/NEW. Still NOT SHOT: the real gap OLD/NEW (the town's cross runner never reported her in the gap in 175 s,
+on the right build too). Next for this lane: the real gap pictures (ask the TOWN lane how its runner is driven
+now), her ears from straight behind at a sprint (two round mouse ears), then brief 110 (kinds of dog).
 
 **State, 4 Dec 2026, 22:35 UTC, brief 79 (the DOG lane: the camera and the next moves), IN PROGRESS:**
 the head of `biscuit-world-dec04` (48ff94b8f) is merged in (fae73b797), rules 38/38 on it. Order of

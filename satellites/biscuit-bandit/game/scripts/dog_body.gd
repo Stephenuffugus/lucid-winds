@@ -906,7 +906,7 @@ func _build_shapes() -> void:
 	# soft tufts lying back along its fuller part, all round: a brush's broken,
 	# fluffy outline (shingles of fur, not petals)
 	for ri in 3:
-		var s := 0.38 + ri * 0.2
+		var s := 0.32 + ri * 0.15     # 5 Dec: all on the full part (the last ring sat where it narrows: fingers)
 		var z := 0.285 + s * TL
 		var bi := clampi(int(round((z - 0.3) / 0.07)), 0, 4)
 		var bz := 0.3 + bi * 0.07
@@ -916,7 +916,9 @@ func _build_shapes() -> void:
 		for k in 4:
 			var a := TAU * (k + 0.5 * (ri % 2)) / 4.0 + 0.4
 			var u := Vector3(cos(a), sin(a), 0)
-			_tuft("tail%d" % bi, Vector3(u.x * r * 0.7, u.y * r * 0.7, z - bz), u * (0.45 - ri * 0.1) + Vector3(0, 0, 1), 0.075 + ri * 0.004, 0.03, c0, c1, Vector3(0, -0.1, 0.02), 0.5, 5, u)
+			# 5 Dec: they lie close along it (11 to 6 degrees off the tail, was 24 to 14),
+			# shorter and wider: from three quarters behind they fanned out like a whisk
+			_tuft("tail%d" % bi, Vector3(u.x * r * 0.75, u.y * r * 0.75, z - bz), u * (0.2 - ri * 0.05) + Vector3(0, 0, 1), 0.066 + ri * 0.004, 0.036, c0, c1, Vector3(0, -0.06, 0.02), 0.5, 5, u)
 	# the soft end
 	# (brief 79: from three quarters behind the cream end read as a cotton puff:
 	# now the cream is warmer and only the last quarter, and the end is a soft
