@@ -34,9 +34,9 @@
   exporting and reset its start scene, so the 03:17 build served the dog's room. They now use `$SCR/rules`.
 - 03:47 "OLD LADY READY", "CHILD READY", "POSTMAN READY" (after seeing them in the browser); "PUPPY READY" 02:51 and
   "CROW READY" 02:41. 04:49 `sheets/cast-2.png` complete (14 shots) and opened: what it shows and the straight
-  answers below. 04:51 hands on the knees fixed (e562acfb6); a rerun of `bend,worst` queued.
+  answers below. 04:51 hands on the knees fixed (e562acfb6); `bend,worst` retaken 05:06, the sheet recomposed.
 - ALL EIGHT ITEMS AND A, B, C DONE. Rules 47/47.
-- NEXT (a later shift): recompose the sheet if the `bend,worst` rerun landed; the puppy's tumble and the baker's puff
+- NEXT (a later shift): the puppy's tumble and the baker's puff
   read better (a darker ground patch, a bigger puff); friendship 1 and 2 further apart (a small wave at 1?); the
   extras' look at a person close up is plain (no mouth, dot eyes) by design.
 - To rebuild sheet 2: `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_SCENE=res://cast/cast_show2.tscn tools/build-web.sh`,
@@ -421,7 +421,7 @@ whole body contract (channels, `animate()`, `mouth`, `head`), so a second dog br
 driver, wears it the way the dog wears its body. Cost: 8,103 triangles, 1 draw + its shadow: as dear as the
 dog itself. If the neighbourhood wants him often, a cheaper dog wants its own build (asked of nobody yet).
 
-## What sheet 2 shows (`sheets/cast-2.png`, 14 browser shots, opened 04:31 and 04:49)
+## What sheet 2 shows (`sheets/cast-2.png`, 14 browser shots, opened 04:31, 04:49 and 05:07)
 In the town's midday light from the chase camera, 0 console errors in every run.
 
 **Straight answers.** Standing still beside the dog, do they look alive? **Yes when it plays, barely in two
@@ -440,9 +440,10 @@ want blob shadows (each blob saves its figure's whole triangle count again: 2,40
 the same view to about 39,000.
 
 **What is wrong in the sheet**, heaviest first:
-1. In `bend` and `worst` (shot before 04:51) a crouching grown-up's hands meet in front of the belly, not on the
-   knees: the reach's forearm twist swung them inward. Fixed at e562acfb6 (palms 6 to 11 cm from the knee, rule
-   `down_default`); a rerun of those two shots is queued and replaces them if it lands.
+1. (Fixed and reshot.) The first `bend` and `worst` shots showed a crouching grown-up's hands meeting in front of
+   the belly, not on the knees: the reach's forearm twist swung them inward. Fixed at e562acfb6 (palms 6 to 11 cm
+   from the knee, rule `down_default`); both shots retaken at 05:06 and in the sheet. From above, what looks like a
+   hand by the postman's cap is the dog's ginger head past his shoulder.
 2. Life in two stills is small: at the player's distance a breath or a weight shift is a pixel or two.
 3. Friendship 1 and 2 are the closest pair (above).
 4. The tumble of the puppy (redone at 04:48 after the body sank into the ground) reads; the white puppy against the
