@@ -406,8 +406,9 @@ func _tut_shot(name: String) -> Dictionary:
 	shot = name
 	if camk.ends_with("chase"):
 		_chase_yaw(sdog.position, 0.0)
-	elif camk.ends_with("ask"):
-		_two_place(_lady, sdog, true)
+	elif camk.begins_with("ask"):
+		# "ask" swings 34 degrees toward the dog (over its shoulder); "ask20" etc. that many degrees
+		_two_place(_lady, sdog, true, deg_to_rad(float(camk.substr(3))) if camk.length() > 3 else 0.6)
 	else:
 		_two_place(_lady, sdog)
 	_aim_rim()
@@ -415,7 +416,7 @@ func _tut_shot(name: String) -> Dictionary:
 	# it refits every frame (person -> show_text -> _fit)
 	if _lady.bubble != null and _lady.bubble.visible:
 		_lady.bubble.call("_fit", cam)
-	return {"ok": true, "shot": name, "k": k, "kind": kind, "went_on": go_on, "lens": beat_lens if camk.ends_with("ask") else {},
+	return {"ok": true, "shot": name, "k": k, "kind": kind, "went_on": go_on, "lens": beat_lens if camk.begins_with("ask") else {},
 		"bubble": str(_lady.bubble.get("text")) if _lady.bubble != null and _lady.bubble.visible else ""}
 
 ## The lens where follow_cam.gd's _two_place puts it for a and b (both whole, from the side of their
@@ -425,7 +426,7 @@ func _tut_shot(name: String) -> Dictionary:
 ## 0.6 of her height when that is higher than the lower + 0.7 m), the lens level with it (+0.05 m), and
 ## swung 34 degrees toward the second one (b, the dog), LOW at the dog's eye: over the dog's shoulder,
 ## looking up into her face.
-func _two_place(a: Node3D, b: Node3D, ask := false) -> void:
+func _two_place(a: Node3D, b: Node3D, ask := false, swing := 0.6) -> void:
 	var pa := a.global_position
 	var pb := b.global_position
 	var mid := (pa + pb) * 0.5
@@ -441,7 +442,7 @@ func _two_place(a: Node3D, b: Node3D, ask := false) -> void:
 		# swung 34 degrees toward b's side (over the dog's shoulder): straight from the side she is in
 		# profile turned to the dog, the back of her head to the lens (run 26)
 		if span > 0.05:
-			n = (n * cos(0.6) + dd / span * sin(0.6)).normalized()
+			n = (n * cos(swing) + dd / span * sin(swing)).normalized()
 	var dist := maxf(2.3, span * 1.4 + 1.1)
 	cam.fov = 55.0
 	var eye := aim + n * dist + Vector3(0, up, 0)
