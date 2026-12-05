@@ -108,7 +108,7 @@ static func plan(ch: CityChunk, host: Node3D) -> Array:
 ## mesh a group, so a view draws only the pieces in front of it, and a piece's draw distance is judged
 ## from its own middle (the small things are not drawn past DETAIL_FAR).
 const CELL := 12.0
-const DETAIL_FAR := 16.0
+const DETAIL_FAR := 14.0
 static func _k(group: String, x: float, z := 0.0) -> String:
 	return "%s|%d|%s" % [group, floori((x + 0.01) / CELL), "n" if z < 0.0 else "s"]
 
@@ -460,13 +460,13 @@ static func _good(g: CityGeo, kind: String, p: Vector3, rng: RandomNumberGenerat
 	match kind:
 		"bakery":
 			if rng.randf() < 0.5:
-				g.sph(0.12, p + Vector3(0, 0.08, 0), Color(0.86, 0.6, 0.3), Vector3(1.6, 0.6, 0.8), 6, 3)
+				g.sph(0.12, p + Vector3(0, 0.08, 0), Color(0.86, 0.6, 0.3), Vector3(1.6, 0.6, 0.8), 5, 2)
 			else:
 				g.cyl(0.13, 0.16, p, Color(0.98, 0.92, 0.85), 1.0, 8)
 				g.cyl(0.13, 0.04, p + Vector3(0, 0.16, 0), Color(0.95, 0.45, 0.55), 1.0, 8)
 		"flowers":
 			g.cyl(0.08, 0.2, p, Color(0.6, 0.4, 0.3), 1.2, 6)
-			g.sph(0.13, p + Vector3(0, 0.3, 0), Color.from_hsv(hue, 0.6, 0.95), Vector3.ONE, 6, 3)
+			g.sph(0.13, p + Vector3(0, 0.3, 0), Color.from_hsv(hue, 0.6, 0.95), Vector3.ONE, 5, 2)
 		"books":
 			for i in 3:
 				g.box(Vector3(0.06, 0.26, 0.2), p + Vector3(i * 0.07 - 0.07, 0.13, 0), Color.from_hsv(fmod(hue + i * 0.3, 1.0), 0.55, 0.75))
@@ -475,10 +475,10 @@ static func _good(g: CityGeo, kind: String, p: Vector3, rng: RandomNumberGenerat
 			g.cyl(0.1, 0.13, p + Vector3(0, 0.27, 0), Color.from_hsv(hue, 0.4, 0.45), 0.9, 8)
 			g.rod(p, p + Vector3(0, 0.25, 0), 0.015, C_METAL, 4)
 		"grocer":
-			g.sph(0.1, p + Vector3(0, 0.1, 0), [Color(0.95, 0.55, 0.15), Color(0.85, 0.2, 0.2), Color(0.6, 0.8, 0.25), Color(0.95, 0.85, 0.3)][rng.randi() % 4], Vector3.ONE, 6, 3)
+			g.sph(0.1, p + Vector3(0, 0.1, 0), [Color(0.95, 0.55, 0.15), Color(0.85, 0.2, 0.2), Color(0.6, 0.8, 0.25), Color(0.95, 0.85, 0.3)][rng.randi() % 4], Vector3.ONE, 5, 2)
 		"toys":
 			if rng.randf() < 0.5:
-				g.sph(0.11, p + Vector3(0, 0.11, 0), Color.from_hsv(hue, 0.75, 0.95), Vector3.ONE, 6, 3)
+				g.sph(0.11, p + Vector3(0, 0.11, 0), Color.from_hsv(hue, 0.75, 0.95), Vector3.ONE, 5, 2)
 			else:
 				g.box(Vector3(0.2, 0.2, 0.2), p + Vector3(0, 0.1, 0), Color.from_hsv(hue, 0.7, 0.9))
 		"shoes":
@@ -493,7 +493,7 @@ static func _good(g: CityGeo, kind: String, p: Vector3, rng: RandomNumberGenerat
 			g.cyl(0.07, 0.11, p, Color(0.97, 0.96, 0.92), 0.9, 8)
 		"sweets":
 			g.cyl(0.08, 0.24, p, Color(0.92, 0.95, 0.98), 1.0, 8)
-			g.sph(0.06, p + Vector3(0, 0.12, 0), Color.from_hsv(hue, 0.6, 0.95), Vector3.ONE, 6, 3)
+			g.sph(0.06, p + Vector3(0, 0.12, 0), Color.from_hsv(hue, 0.6, 0.95), Vector3.ONE, 5, 2)
 
 ## What a shop keeps out on the pavement.
 static func _outside(ch: CityChunk, g: CityGeo, kind: String, P: Callable, door_x: float, wx0: float, wx1: float, rng: RandomNumberGenerator) -> void:
@@ -503,15 +503,15 @@ static func _outside(ch: CityChunk, g: CityGeo, kind: String, P: Callable, door_
 			for i in 4:
 				var p: Vector3 = P.call(wx0 + 0.4 + i * 0.6, PAV, 0.85)
 				g.cyl(0.22, 0.4, p, Color(0.35, 0.38, 0.42), 1.15, 8)
-				g.sph(0.28, p + Vector3(0, 0.55, 0), Color.from_hsv(rng.randf(), 0.55, 0.95), Vector3(1, 0.7, 1), 6, 3)
-				g.sph(0.2, p + Vector3(0, 0.45, 0), C_LEAF2, Vector3(1.3, 0.6, 1.3), 6, 3)
+				g.sph(0.28, p + Vector3(0, 0.55, 0), Color.from_hsv(rng.randf(), 0.55, 0.95), Vector3(1, 0.7, 1), 5, 2)
+				g.sph(0.2, p + Vector3(0, 0.45, 0), C_LEAF2, Vector3(1.3, 0.6, 1.3), 5, 2)
 		"grocer":
 			for i in 3:
 				var p: Vector3 = P.call(wx0 + 0.6 + i * 0.85, PAV, 0.95)
 				g.box(Vector3(0.75, 0.32, 0.5), p + Vector3(0, 0.45, 0), C_WOOD)
 				g.box(Vector3(0.08, 0.45, 0.08), p + Vector3(0, 0.22, 0), C_WOOD.darkened(0.2))
 				for o in 4:
-					g.sph(0.09, p + Vector3(-0.24 + o * 0.16, 0.66, 0), [Color(0.95, 0.55, 0.15), Color(0.85, 0.2, 0.2), Color(0.6, 0.8, 0.25)][i], Vector3.ONE, 6, 3)
+					g.sph(0.09, p + Vector3(-0.24 + o * 0.16, 0.66, 0), [Color(0.95, 0.55, 0.15), Color(0.85, 0.2, 0.2), Color(0.6, 0.8, 0.25)][i], Vector3.ONE, 5, 2)
 			ch.solid(Vector3(2.6, 0.7, 0.6), P.call(mid, PAV + 0.35, 0.95))
 		"cafe":
 			for i in 2:
@@ -538,7 +538,7 @@ static func _outside(ch: CityChunk, g: CityGeo, kind: String, P: Callable, door_
 			var cr: Vector3 = P.call(door_x + (1.1 if door_x < 0 else -1.1), PAV, 0.8)
 			g.box(Vector3(0.55, 0.3, 0.4), cr + Vector3(0, 0.15, 0), C_WOOD.lightened(0.15))
 			for i in 3:
-				g.sph(0.08, cr + Vector3(-0.15 + i * 0.15, 0.32, 0), Color(0.86, 0.6, 0.3), Vector3(1, 1, 2.5), 6, 3)
+				g.sph(0.08, cr + Vector3(-0.15 + i * 0.15, 0.32, 0), Color(0.86, 0.6, 0.3), Vector3(1, 1, 2.5), 5, 2)
 		"pets":
 			# a water bowl for dogs by the door
 			var bw: Vector3 = P.call(door_x + (1.0 if door_x < 0 else -1.0), PAV, 0.75)
@@ -547,7 +547,7 @@ static func _outside(ch: CityChunk, g: CityGeo, kind: String, P: Callable, door_
 		"toys":
 			var tp: Vector3 = P.call(mid, PAV, 0.85)
 			g.box(Vector3(0.6, 0.5, 0.5), tp + Vector3(0, 0.25, 0), Color(0.95, 0.75, 0.2))
-			g.sph(0.15, tp + Vector3(0.1, 0.65, 0), Color(0.9, 0.25, 0.25), Vector3.ONE, 6, 3)
+			g.sph(0.15, tp + Vector3(0.1, 0.65, 0), Color(0.9, 0.25, 0.25), Vector3.ONE, 5, 2)
 		"books":
 			var bp: Vector3 = P.call(mid, PAV, 0.75)
 			g.box(Vector3(1.4, 0.5, 0.5), bp + Vector3(0, 0.25, 0), C_WOOD)
@@ -919,9 +919,9 @@ static func _lamp(g: CityGeo, p: Vector3, zs: float) -> void:
 static func _tree(g: CityGeo, p: Vector3) -> void:
 	g.slab(p + Vector3(-0.7, 0.0, -0.7), p + Vector3(0.7, 0.03, 0.7), C_SOIL)
 	g.rod(p, p + Vector3(0, 3.4, 0), 0.14, Color(0.4, 0.3, 0.22), 6, 0.6)
-	g.sph(1.5, p + Vector3(0, 4.4, 0), C_LEAF, Vector3(1, 0.85, 1), 7, 3)
-	g.sph(1.1, p + Vector3(0.6, 5.2, 0.3), C_LEAF2, Vector3(1, 0.8, 1), 6, 3)
-	g.sph(0.9, p + Vector3(-0.7, 4.9, -0.4), C_LEAF.darkened(0.1), Vector3(1, 0.8, 1), 6, 3)
+	g.sph(1.5, p + Vector3(0, 4.4, 0), C_LEAF, Vector3(1, 0.85, 1), 6, 3)
+	g.sph(1.1, p + Vector3(0.6, 5.2, 0.3), C_LEAF2, Vector3(1, 0.8, 1), 5, 3)
+	g.sph(0.9, p + Vector3(-0.7, 4.9, -0.4), C_LEAF.darkened(0.1), Vector3(1, 0.8, 1), 5, 3)
 
 ## Parked cars only (nothing that moves): a delivery van, three little cars, a long bus at its stop.
 static func _cars(ch: CityChunk, g: CityGeo) -> void:

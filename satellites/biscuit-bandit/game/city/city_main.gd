@@ -177,8 +177,8 @@ func _env() -> void:
 	var sm := SphereMesh.new()
 	sm.radius = 880.0
 	sm.height = 1760.0
-	sm.radial_segments = 16
-	sm.rings = 8
+	sm.radial_segments = 12
+	sm.rings = 6
 	var arr := sm.get_mesh_arrays()
 	var cols := PackedColorArray()
 	for v in (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array):
