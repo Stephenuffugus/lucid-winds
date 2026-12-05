@@ -50,7 +50,8 @@ try {
   await dbg({ dog: [P[0] - 1.0, P[1], P[2]], yaw: H, stop: true, greeter: [P[0] + 1.6, 0.0, P[2] - 1.1, 'pat'] }); await gameWait(0.6); await shot('none');
   await dbg({ move: [0.5, 0] }); await gameWait(0.9); await dbg({ stop: true }); await gameWait(0.5); await shot('paw');
   await tapPaw(); await gameWait(0.55); await shot('said');
-  await gameWait(1.6);
+  await gameWait(0.9); await shot('said-side');
+  await gameWait(1.0);
   // 2. give: the sausages in her mouth, the stand-in 1.1 m ahead
   await dbg({ greeters_clear: 1 }); await gameWait(0.1);
   await dbg({ dog: P, yaw: H, stop: true, give: 'sausages', greeter: [P[0] + 1.1, 0.0, P[2] - 0.3, 'give'] }); await gameWait(0.6); await shot('give-paw');

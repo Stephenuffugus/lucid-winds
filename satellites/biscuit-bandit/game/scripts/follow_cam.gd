@@ -217,9 +217,21 @@ func _physics_process(dt: float) -> void:
 		pw = 0.0
 	perch = move_toward(perch, pw, dt * (1.6 if pw > perch else 0.8))
 	var target := dog.global_position + Vector3(0, pivot_h, 0) + dog.forward() * PERCH_AHEAD * perch
+	# 5 Dec, the hello: a two-shot. While she greets someone the lens stays where
+	# it is and only its AIM leans toward them (up to 0.9 m, 45 % of the way), so
+	# from her side both are in the frame (see _place).
+	var ha = dog.get("hello_at")
+	var hw := float(dog.get("hello_w") if dog.get("hello_w") != null else 0.0)
+	two_w = move_toward(two_w, 1.0 if (hw > 0.3 and ha is Vector3 and not legacy) else 0.0, dt * 1.5)
+	if ha is Vector3:
+		two_lean = Vector3((ha as Vector3).x - dog.global_position.x, 0, (ha as Vector3).z - dog.global_position.z)
+		two_lean = two_lean.limit_length(2.0) * 0.45
 	var ks := 1.0 - exp(-dt * TAU * hz * 0.5)
 	pivot = pivot.lerp(target, ks)
 	_place(dt)
+
+var two_w := 0.0
+var two_lean := Vector3.ZERO
 
 func _look_dir(p: float) -> Vector3:
 	return Vector3(-sin(cam_yaw) * cos(p), sin(p), -cos(cam_yaw) * cos(p))
@@ -319,7 +331,7 @@ func _place(dt: float) -> void:
 		cur_boom = minf(free_d, cur_boom + boom / 0.5 * dt)   # ease out over 0.5 s
 	global_position = pv - look * cur_boom
 	# a rise that starts behind her still aims at her, not at the point behind her
-	look_at(pivot + look * 2.0 if back > 0.0 else pv + look * 2.0, Vector3.UP)
+	look_at((pivot + look * 2.0 if back > 0.0 else pv + look * 2.0) + two_lean * two_w, Vector3.UP)
 	var f := fov_t
 	if portrait:
 		keep_aspect = Camera3D.KEEP_WIDTH
