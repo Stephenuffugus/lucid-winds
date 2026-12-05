@@ -1,6 +1,6 @@
 import { COLS, ROWS, cellOf, colOf, rowOf, cx, cz, clamp } from './fixed.js';
-import { SETTLE, MAX_THINGS, PHASE } from './rules.js';
-import { activeCount } from './world.js';
+import { SETTLE, MAX_THINGS, PHASE, BODY_CAP } from './rules.js';
+import { activeCount, bodyCount, capFull } from './world.js';
 // The intended cell, then outward by Chebyshev distance, ties by row then column. -1: the board is full.
 // `skip`: a cell never chosen; `row0`: only the row next to the sill (the Bone's rattle)
 export function findCell(S, intended, skip = -1, row0 = false) {
@@ -43,22 +43,23 @@ export function placeOrParcel(S, t, intended, fresh = true) {
 export function parcelStep(S) {
   if (!S.parcels.length) return;
   const keep = [];
-  let act = -1; // the active count, taken once per tick and kept up to date here (a dusk parcel placed becomes active)
+  let act = -1, body = 0; // the active count, taken once per tick and kept up to date here (a dusk parcel placed becomes active)
+  const cap = BODY_CAP; // lever B: and the bodies (a dusk parcel is never a fixture, so each one placed is a body)
   for (const id of S.parcels) {
     const t = S.things[id];
     // dormant tokens and arrivals past the caps wait for dusk, then come back by the same rule
     if (t.owner.dusk && S.tick >= PHASE.visit) { keep.push(id); continue; }
     // and only while the plain holds fewer than 64 active Things (handoff 4.10): the rest wait for the next dusk (M4)
-    if (t.owner.dusk) { if (act < 0) act = activeCount(S); if (act >= MAX_THINGS) { keep.push(id); continue; } }
+    if (t.owner.dusk) { if (act < 0) { act = activeCount(S); if (cap) body = bodyCount(S); } if (cap ? body >= cap : act >= MAX_THINGS) { keep.push(id); continue; } }
     const cell = findCell(S, t.owner.at);
-    if (cell >= 0) { if (t.owner.dusk) act++; restAt(S, t, cell, true); S.events.push({ t: 'unparcel', id, cell }); } else keep.push(id);
+    if (cell >= 0) { if (t.owner.dusk) { act++; body++; } restAt(S, t, cell, true); S.events.push({ t: 'unparcel', id, cell }); } else keep.push(id);
   }
   S.parcels = keep;
 }
 // A Thing arriving on the plain (laid, born, released, a guest walking back). Past 64 active Things it waits as a parcel
 // until dusk (handoff 4.10), counted; otherwise the placement rule.
 export function arrive(S, t, intended) {
-  if (activeCount(S) >= MAX_THINGS) { duskParcel(S, t, intended, 'full'); return -1; }
+  if (capFull(S)) { duskParcel(S, t, intended, 'full'); return -1; }
   return placeOrParcel(S, t, intended, true);
 }
 export function duskParcel(S, t, at, why) {

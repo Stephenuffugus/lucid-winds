@@ -1,7 +1,7 @@
 // Step 1: flights landing, footprints, laying, bouncing, the roof.
 import { COLS, ROWS, colOf, rowOf, cellOf, cellAt, DOOR_CELL } from './fixed.js';
-import { LEAVES, LAY_COOLDOWN, VISITORS, BENT_EVERY, MAX_THINGS, TWIN_ANSWER, TWIN_REACH, REACH_TELL } from './rules.js';
-import { ev, activeCount } from './world.js';
+import { LEAVES, LAY_COOLDOWN, VISITORS, BENT_EVERY, MAX_THINGS, TWIN_ANSWER, TWIN_REACH, REACH_TELL, NO_HEAVY_EARLY, ECHO_MELT } from './rules.js';
+import { ev, capFull } from './world.js';
 import { findCell, restAt, placeOrParcel, rowBehind, arrive, duskParcel } from './place.js';
 import { release } from './containers.js';
 import { bendLamp, litMap } from './light.js';
@@ -10,6 +10,7 @@ import { breathMap, bendGlass } from './water.js';
 import { bendBreath } from './wind.js';
 import { bendClock } from './clock.js';
 import { bendSack, wellAt, intoWell } from './eaters.js';
+import { formKey, landlordBehind } from './landlord.js';
 
 export function footprint(gen, cell) {
   const c0 = colOf(cell), r0 = rowOf(cell), out = [];
@@ -24,14 +25,19 @@ export function footprint(gen, cell) {
 export function visitorCells(v) {
   const w = (VISITORS[v.type] && VISITORS[v.type].width) || 1;
   const c = cellAt(v.x, v.z), out = [c];
+  if (w >= COLS) { const r = rowOf(c), row = []; for (let k = 0; k < COLS; k++) row.push(cellOf(k, r)); return row; } // the Landlord: its whole row
   if (w >= 3) { if (colOf(c) > 0) out.push(c - 1); if (colOf(c) < COLS - 1) out.push(c + 1); }
   return out;
 }
 
 export function lay(S, v, striker, intended) {
   if (S.tick < v.layAt || !v.stack.length) return 0;
+  // night seven: the Landlord feels each form once; a form it has felt bounces off (no lay, no cooldown spent)
+  if (v.kind === 'landlord' && v.struck.indexOf(formKey(striker)) >= 0) { v.bounce = { at: S.tick, col: colOf(intended), form: formKey(striker) }; ev(S, { t: 'seen', visitor: v.id, id: striker.id, form: formKey(striker), col: colOf(intended) }); return 0; }
   const n = striker.traits.indexOf('Heavy') >= 0 ? 2 : 1;
   const sharp = striker.traits.indexOf('Sharp') >= 0;
+  // lever F: on nights one and two a potato's lay is born with no trait (else the striker's family's leave: a potato's is Heavy)
+  const leave = NO_HEAVY_EARLY && S.night <= 2 && striker.fam === 'Tuber' ? [] : [LEAVES[striker.fam]];
   let laid = 0;
   // the Twins: hit within TWIN_ANSWER ticks of its twin's hit, a twin lays from its own stack and lets its captive go where it stands
   const tw = v.kind === 'twins' ? S.visitors[v.twin] : null;
@@ -39,7 +45,7 @@ export function lay(S, v, striker, intended) {
   let held = 0;
   if (answering && v.captive) { held = v.captive; v.stack.splice(v.stack.indexOf(held), 1); v.captive = 0; }
   for (let i = 0; i < n && v.stack.length; i++) {
-    const full = activeCount(S) >= MAX_THINGS;
+    const full = capFull(S);
     const cell = full ? -1 : findCell(S, intended);
     if (cell < 0 && !full) break; // no room: it stays inside, nothing is lost
     // a twin's captive comes out first, as it was (it is let go, not laid: it keeps its traits)
@@ -47,7 +53,7 @@ export function lay(S, v, striker, intended) {
     const id = cap ? v.stack.splice(v.stack.indexOf(cap), 1)[0] : sharp ? v.stack.pop() : v.stack.shift();
     if (cap) v.captive = 0;
     const t = S.things[id];
-    if (!cap) t.traits = [LEAVES[striker.fam]];
+    if (!cap) t.traits = leave.slice();
     if (full) duskParcel(S, t, intended, 'full'); // past 64 Things: it waits as a parcel until dusk (handoff 4.10)
     else restAt(S, t, cell, true);
     laid++;
@@ -59,6 +65,7 @@ export function lay(S, v, striker, intended) {
     ev(S, { t: 'letGo', visitor: v.id, id: held, cell });
   }
   if (laid || held) { v.layAt = S.tick + LAY_COOLDOWN; v.size = v.stack.length; }
+  if (laid && v.kind === 'landlord') { v.struck.push(formKey(striker)); ev(S, { t: 'felt', visitor: v.id, form: formKey(striker), n: v.struck.length }); }
   if (tw && (laid || held)) { v.hitAt = S.tick; if (!answering) reachFor(S, tw); }
   if (!v.stack.length) {
     if (v.state === 'sit') {
@@ -119,7 +126,7 @@ export function bendLatch(S) {
 // After its impact a thrown Thing or an echo rests by the placement rule; if the plain is already at the cap (64 others active)
 // it waits as a dusk parcel instead (2 Dec ruling: a throw is never refused and an echo always falls; only the resting waits).
 function settle(S, t, intended) {
-  if (activeCount(S) - 1 >= MAX_THINGS) { duskParcel(S, t, intended, 'full'); return -1; }
+  if (capFull(S, 1)) { duskParcel(S, t, intended, 'full'); return -1; }
   return placeOrParcel(S, t, intended, true);
 }
 export function landFlights(S) {
@@ -134,6 +141,7 @@ export function landFlights(S) {
       for (const tool of Object.keys(S.tools)) for (const vid of S.tools[tool].sat) sitters.push(vid);
       sitters.sort((a, b) => a - b);
       for (const vid of sitters) { S.stats.hits++; lay(S, S.visitors[vid], t, DOOR_CELL); }
+      if (ECHO_MELT && f.echo && sitters.length) t.picked = 1; // lever A
       const at = settle(S, t, DOOR_CELL);
       ev(S, { t: 'land', id: t.id, cell: at, roof: true, hits: sitters, echo: !!f.echo });
       release(S, t, DOOR_CELL, 'impact');
@@ -148,7 +156,8 @@ export function landFlights(S) {
       if (v.kind === 'moths' && !lit[cellAt(v.x, v.z)]) { ev(S, { t: 'through', visitor: v.id, id: t.id }); continue; } // dark: a throw passes through
       if (visitorCells(v).some((c) => fp.indexOf(c) >= 0)) hits.push(vid);
     }
-    for (const vid of hits) { S.stats.hits++; const v = S.visitors[vid]; lay(S, v, t, rowBehind(cellAt(v.x, v.z))); }
+    if (ECHO_MELT && f.echo && hits.length) t.picked = 1; // lever A: a visitor picked it up (levers.js)
+    for (const vid of hits) { S.stats.hits++; const v = S.visitors[vid]; lay(S, v, t, v.kind === 'landlord' ? landlordBehind(v, f.cell) : rowBehind(cellAt(v.x, v.z))); }
     const well = wellAt(S, f.cell); // night six: an Appetite's husk: it drops in (a passenger is let out beside it first)
     if (well) { release(S, t, f.cell, 'impact'); intoWell(S, t, well); ev(S, { t: 'land', id: t.id, cell: -1, target: f.cell, hits, echo: !!f.echo, well: well.id }); continue; }
     const at = settle(S, t, hits.length ? rowBehind(f.cell) : f.cell);

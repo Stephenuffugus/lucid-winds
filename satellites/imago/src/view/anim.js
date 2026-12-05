@@ -24,6 +24,7 @@ export function feed(A, S, events, now) {
     } else if (e.t === 'knock') { if (!A.firstKnockAt) A.firstKnockAt = now; }
     else if (e.t === 'stub') A.stub.set(e.id, now);
     else if (e.t === 'press') A.presses.push({ cell: e.cell, t0: now }); // M6a: the fingertip comes down for a third of a second
+    else if (e.t === 'roomTurn') A.turnedAt = now; // night seven: the Landlord sat at the table (the 3D window turns the room before the card)
     else if (e.t === 'hand') A.hands.push({ cell: e.cell, roof: e.roof, from: e.tick, at: e.at, rehearsal: e.rehearsal });
   }
   A.rings = A.rings.filter((r) => now - r.t0 < 600);

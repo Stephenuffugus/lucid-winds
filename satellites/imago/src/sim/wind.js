@@ -5,7 +5,7 @@
 // its cell (owner the world, mode 'glide') and travels to its target at GLIDE units a tick over everything, then rests.
 import { COLS, ROWS, CELLS, colOf, rowOf, cellOf, cellAt, cx, cz } from './fixed.js';
 import { GUST, GUST_RECOVERY, GLIDE, WHISTLE, WEATHER_EVERY, WEATHER_TELL, MAX_THINGS, LEAVES } from './rules.js';
-import { ev, newThing, activeCount, addTrait } from './world.js';
+import { ev, newThing, capFull, addTrait } from './world.js';
 import { placeOrParcel, duskParcel, rowBehind } from './place.js';
 import { lay, visitorCells } from './impact.js';
 import { onSalt, become } from './contacts.js';
@@ -115,7 +115,7 @@ export function windBecome(S, t, r) {
       const c = newThing(S, 'Plant', { root: t.root, parents: [t.id], variant: 'Forwarding Addresses' });
       c.lineage = [['Plant', 'Forwarding Addresses']];
       kids.push(c);
-      if (activeCount(S) - 1 >= MAX_THINGS) { c.variant = ''; c.lineage.push(['Plant', '']); duskParcel(S, c, at(k + 2), 'full'); continue; }
+      if (capFull(S, 1)) { c.variant = ''; c.lineage.push(['Plant', '']); duskParcel(S, c, at(k + 2), 'full'); continue; }
       c.owner = { k: 'world' }; c.x = t.mode === 'rest' ? cx(colOf(t.cell)) : t.x; c.z = t.mode === 'rest' ? cz(rowOf(t.cell)) : t.z;
       startGlide(S, c, at(k + 2), 'seed', '', dir, false);
     }

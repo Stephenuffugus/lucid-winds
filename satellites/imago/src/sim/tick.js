@@ -21,7 +21,7 @@ import { creditorStep, appetiteStep } from './eaters.js';
 export function step(S, cmds) {
   if (S.over) { // only {k:"next"} is heard after dawn; it starts the next night and that call ticks nothing
     S.events = [];
-    if (cmds) for (const c of cmds) if (c.k === 'next') apply(S, c);
+    if (cmds) for (const c of cmds) if (c.k === 'next' || c.k === 'again') apply(S, c);
     return;
   }
   S.events = [];
@@ -53,7 +53,7 @@ export function step(S, cmds) {
     spillStep(S);
   }
   S.tick++;
-  if (S.tick >= NIGHT) { S.over = true; S.events.push({ t: 'over' }); }
+  if (S.tick >= NIGHT || S.turned) { S.over = true; S.events.push({ t: 'over' }); } // night seven: a turned room ends the night at once
 }
 // Play a whole command list ({tick, ...cmd}) up to a tick.
 export function run(S, commands, until) {

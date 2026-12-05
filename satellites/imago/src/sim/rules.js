@@ -34,6 +34,9 @@ export const VISITORS = {
   // night six: a mouth on legs; eats the resting Things on its path onto the top of its stack; on Salt it turns inside out, lays
   // everything at once and the Salt folds back into Bone; its husk is a well: a Thing thrown in comes back next night (eaters.js)
   'The Appetite': { stack: ['Tuber'], want: 'sack', speed: USHER, width: 1, kind: 'appetite' },
+  // night seven: as wide as the horizon (its whole row), wants the table; twelve Things, two of each family; walks straight down
+  // the middle at a fixed speed whatever is in its way; feels each form only once (landlord.js); its husk is a door
+  'The Landlord': { stack: ['Bone', 'Egg', 'Walker', 'Plant', 'Fish', 'Tuber', 'Bone', 'Egg', 'Walker', 'Plant', 'Fish', 'Tuber'], want: 'table', speed: USHER, width: 7, kind: 'landlord' },
 };
 export const LAMP_NIGHT = 2; // the night the Lamp is given
 // M6a: the Finger (handoff 8: given at dusk of night three) and the Twins
@@ -58,6 +61,32 @@ export const WEATHER_EVERY = 300, WEATHER_TELL = 60; // The Weather gusts every 
 export const CLOCK_NIGHT = 6, CLOCK_RECOVERY = 480; // the clock ages a row one Time step, then winds for 16 s (handoff 2)
 export const SORRY = 30;                            // a Bent clock says sorry for 1 s before it turns the row back
 export const SACK_EYES = 3;                         // a Bent sack: every third potato comes out with its eyes open (a Watcher)
+// Night seven: The Landlord (handoff 6 and 8). No new tool. If it reaches the house it sits on the table and the room turns at once.
+export const LANDLORD_NIGHT = 7;
+// The three levers (the rules builder, 3 Dec; NOTES "The three levers"). Six switches, ALL OFF here, so every save, fuzz line and
+// test plays exactly as before. Only a tool or a test turns one on, with setSwitches({ ECHO_MELT: true }) or switchesFrom('A,D');
+// the page never does. Each rule reads its switch once, outside any loop over every cell.
+export let ECHO_MELT = false;      // A: an echo nothing picked up all night (no visitor hit, never changed, no player touch) melts back into the sky at dawn
+export let BODY_CAP = 0;           // B: 0 = off; the cap counts bodies only (not ground fixtures), at most this many instead of 64; the rest wait as dusk parcels
+export let DAWN_PACK = false;      // C: at dawn every permanent fixture the player did not touch all night is packed into a token (S.packed)
+export let VISITOR_EXTRA = 0;      // D: 0 = off; on night n a visitor carries (n - 1) times this many more Things, from its own stack's pattern
+export let SACK_READY = 0;         // E: 0 = off; after a throw from the sack, the sack is ready again only this many ticks later
+export let NO_HEAVY_EARLY = false; // F: on nights one and two, what a potato makes a visitor lay is not born Heavy
+export const SWITCH_LETTERS = { A: 'ECHO_MELT', B: 'BODY_CAP', C: 'DAWN_PACK', D: 'VISITOR_EXTRA', E: 'SACK_READY', F: 'NO_HEAVY_EARLY' };
+export const SWITCH_ON = { ECHO_MELT: true, BODY_CAP: 40, DAWN_PACK: true, VISITOR_EXTRA: 1, SACK_READY: 60, NO_HEAVY_EARLY: true };
+// every switch off, then the ones named on (missing ones stay off)
+export function setSwitches(o) {
+  o = o || {};
+  ECHO_MELT = !!o.ECHO_MELT; BODY_CAP = o.BODY_CAP | 0; DAWN_PACK = !!o.DAWN_PACK;
+  VISITOR_EXTRA = o.VISITOR_EXTRA | 0; SACK_READY = o.SACK_READY | 0; NO_HEAVY_EARLY = !!o.NO_HEAVY_EARLY;
+}
+// 'A,D' -> { ECHO_MELT: true, VISITOR_EXTRA: 1 } (the values in SWITCH_ON)
+export function switchesFrom(letters) {
+  const o = {};
+  for (const l of String(letters || '').split(',')) { const k = SWITCH_LETTERS[l.trim().toUpperCase()]; if (k) o[k] = SWITCH_ON[k]; }
+  return o;
+}
+export const switchesNow = () => ({ ECHO_MELT, BODY_CAP, DAWN_PACK, VISITOR_EXTRA, SACK_READY, NO_HEAVY_EARLY });
 
 const stub = (name, ms) => ({ op: 'stub', name, ms });
 export const BECOME = {
@@ -115,7 +144,7 @@ for (const f of FAMS) for (const c of Object.keys(BECOME[f])) if (BECOME[f][c].o
 STUBS.push('Walker/Soil: Sitter when pinned by the finger (M6); built for a parked Walker (a guest that walked back)');
 STUBS.push('Traits Slick, Shadowed, Many, Loud, Glass: recorded and shown, no effect (M6), except that the Appetite cannot eat a Glass Thing (night six); Hollow is built (M3)');
 STUBS.push('Light rows not built in M4 (time ran out, in the brief\'s order): Plant The Long Wrist');
-STUBS.push('Night 7 has no cast of its own (the Landlord): it plays night six\'s schedule again (nights/index.js). The clock and the jar are given at night six (night six); the chimney is not built');
+STUBS.push('Night 7 has its own cast and The Landlord (night seven). The turned room is a card and a restart of night seven from the board as it stood (no scene as a Thing yet, no Appendix C forms); the chimney is not built');
 STUBS.push('Tuber/Water: Potato\'s Breath hides resting Things from the Twins\' reach and the Appetite\'s mouth (night six)');
 STUBS.push('The Bent finger (presses the cell and its mirror): not built, nothing in week one sits on the finger (the Thimble is in the pool)');
 STUBS.push('Dawn: permanent fixtures cannot be packed into tokens yet; Bent tools cannot be straightened in the sink');

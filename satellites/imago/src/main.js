@@ -13,7 +13,7 @@ import { makeWindow3D } from './view3d/window3d.js';
 import { makeSound } from './audio/sound.js'; // sound (imago-sound branch)
 const { tableXY } = project;
 
-export const DEV_LINE = 'In development, 3 Dec';
+export const DEV_LINE = 'In development, 5 Dec';
 const PREFS_KEY = 'imago.prefs.v1';
 const SAVE_EVERY = 150; // ticks: a night closed in the middle comes back at most five seconds earlier
 const SAVE_KEY = 'imago.save.v1';
@@ -46,9 +46,9 @@ function fresh(seed) { const W = sim.newWorld(seed); return W; }
 function boot() {
   const qs = new URLSearchParams(location.search);
   let s = null;
-  if (!qs.has('new')) { try { const raw = localStorage.getItem(SAVE_KEY); if (raw) s = sim.load(raw); } catch (_) { s = null; } }
-  // an older save (schema 1, one night only) starts a new week; a save at the end of the week starts again
-  if (!s || s.schema !== sim.SCHEMA || (s.over && s.night >= 7)) s = fresh(+(qs.get('seed') || 0) || ((Date.now() / 1000) >>> 0));
+  if (!qs.has('new')) { try { const raw = localStorage.getItem(SAVE_KEY); if (raw) s = sim.upgrade(sim.load(raw)); } catch (_) { s = null; } }
+  // a save one schema old steps up (save.js); an older one (schema 1, one night only) starts a new week; a save at the end of the week starts again
+  if (!s || s.schema !== sim.SCHEMA || (s.over && s.night >= 7 && !s.turned)) s = fresh(+(qs.get('seed') || 0) || ((Date.now() / 1000) >>> 0));
   S = s;
   // a night closed in the middle comes back paused, the sheet saying which night and how far in (M5 part 5)
   if (S.tick > 0 && !S.over) paused = true;
@@ -203,6 +203,7 @@ export const COACH_TOOL = {
   4: 'New tonight: the glass. Pour it and it rains there and all around.',
   5: 'New tonight: the breath. Drag it across the table and the wind blows that way.',
   6: 'New tonight: the clock makes a row older, and the jar keeps one Thing safe.',
+  7: 'Tonight: the Landlord. In each row it feels each kind of Thing once, so throw different things.',
 };
 const everOpenedLatch = () => S.log.tonight.some((c) => c.k === 'latch' && c.open) || S.stats.homecomings > 0;
 function coachLine() {
@@ -297,8 +298,14 @@ function frame(now) {
   }
   updateTeach(now);
   again.style.display = S.over ? 'block' : 'none';
-  const canNext = S.over && S.night < 7;
+  const turned = S.over && !!S.turned; // night seven: the room turned; the same night again from here, or a new week
+  const canNext = S.over && (S.night < 7 || turned);
   nextBtn.style.display = canNext ? 'block' : 'none';
+  const nt = turned ? 'Night 7 again' : 'Next night', at = S.over && S.night >= 7 ? 'A new week' : 'Dawn. Again';
+  if (nextBtn.textContent !== nt) nextBtn.textContent = nt;
+  if (again.textContent !== at) again.textContent = at;
+  const gold = turned ? nextBtn : again, paper = turned ? again : nextBtn; // a turned room: trying night seven again is the main button
+  if (gold.style.background !== 'rgb(231, 185, 67)') { gold.style.background = '#E7B943'; paper.style.background = '#F2E5C7'; }
   again.style.right = canNext ? 'calc(50% + 4px)' : '12px'; // at dawn: Next night beside Again (after night seven, only Again)
   const p = preview();
   const coachText = S.over || drag.heldFrom(S) !== null ? '' : coachLine();
@@ -323,7 +330,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-nextBtn.addEventListener('click', () => { if (!sim.check(S, { k: 'next' })) return; pending = [{ k: 'next' }]; runTick(performance.now()); diary.open(S); prev.clear(); acc = 0; teach.hand = null; teach.finger = null; persist(); });
+nextBtn.addEventListener('click', () => { const k = S.turned ? 'again' : 'next'; if (!sim.check(S, { k })) return; pending = [{ k }]; runTick(performance.now()); diary.open(S); prev.clear(); acc = 0; teach.hand = null; teach.finger = null; persist(); });
 again.addEventListener('click', () => { S = fresh((S.seed + 1) >>> 0); diary.open(S); A = makeAnim(); prev.clear(); pending = []; acc = 0; teach.nextHandAt = 0; teach.hand = null; teach.finger = null; persist(); });
 // leaving the page pauses the night by itself; coming back shows the sheet and one tap goes on
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!S.over && !paused) pause(); else persist(); } else { last = performance.now(); if (paused) { showSheet(); hush(); } } });
@@ -339,5 +346,5 @@ requestAnimationFrame(frame);
 
 // for the one browser test: read-only views of the game, no way to change it except commands
 window.__imago = { win, cmd: (c) => api.command(c), skip: (n) => { const t = performance.now(); for (let i = 0; i < n && !S.over; i++) runTick(t); }, state: () => S, layout: () => L, stats, drag, dragging: () => dragging, aimSpeed: AIM_SPEED, DEV_LINE, sim, project, panel: () => panel.open, teach,
-  paused: () => paused, pause: () => pause(), goOn: () => goOn(), freeze: (v) => { frozen = !!v; }, prefs, diary, preview: () => pv, footLine: () => footLine(), picture: () => pictureLine(false),
+  anim: () => A, restore: (str) => { S = sim.upgrade(sim.load(str)); A = makeAnim(); prev.clear(); pending = []; }, paused: () => paused, pause: () => pause(), goOn: () => goOn(), freeze: (v) => { frozen = !!v; }, prefs, diary, preview: () => pv, footLine: () => footLine(), picture: () => pictureLine(false),
   coach: () => { const text = S.over || drag.heldFrom(S) !== null ? '' : coachLine(); return { text, step: coach.step, done: coach.done, box: text ? coachBox() : null }; }, COACH, COACH_CARRY, COACH_TOOL, howto: () => howto.open };
