@@ -14,10 +14,24 @@
   moon) 6 (vignette, layer -1, corners 0.1) 7 (rim lights; the reads measure) 8 (title, buzz).
 - BROWSER: chain `/tmp/biscuit-scratch-world/chain10.sh` (log chain10.log, runs run10-*.log, pictures
   `/tmp/biscuit-scratch-world/shots/t-*.png`, rows `shots/tour-*.json`). Server 8959 serves `b6/web`.
-- STEP 1 so far (Street, Evening, 640 px, one frame each, the box at load 8 to 13: times are noisy):
-  base 1.7 s a frame; glow WORKS (picture moves) 3.9 s; SSAO moved the picture too (to be seen); the
-  environment's colour correction (lift/gain) WORKS 2.5 s; adjustments WORK 2.4 s; draw calls unchanged by any
-  of them (66). The sun's shadow pass: 25 draw calls and 16,700 triangles of the Street's 66 / 55,600 (first run).
+- STEP 1, WHAT THIS RENDERER GIVES, BY TEST (`test/world-look10.mjs probe`, the in-game `look_probe_all`): the
+  Street at Evening in the light look, the world held still, each effect alone against the frame drawn just
+  before it; "moved" = share of the picture that changed by more than 2 % (the noise: 1.6 to 2.6 %); frame =
+  the time between two frames in the page here (two shared cores drawing in software, load 8 to 13: the
+  base itself ran 1.7 to 2.0 s, so only a large change means anything). Runs: 640 px (run 4) and 422 px (probe2).
+
+| Effect | Works in the phone build? (picture moved) | Draw calls / triangles | Frame here (base 1.7 to 2.0 s) | Used? |
+|---|---|---|---|---|
+| Sun's real shadow (one sun, orthogonal) | yes: off, 84 % of the picture moves | **the shadow pass is 28 draw calls and 16,400 triangles** of the Street's 67 / 55,300 | off: 2.3 s (noise) | kept, reach 30 m in the full look (Home's own 12 m stands) |
+| Soft shadow (blur 2.5, soft-medium filter) | barely: 4.2 % moved against 2.6 % noise (hard vs the place's own: 2.6 %) | 0 more | 2.1 s | blur 1.6 kept (free); the softness that shows is the contact shadows' |
+| Glow (bloom), threshold 0.8 | yes, and NOT kept to lamps: at Evening with no lamp lit it moved 31 to 37 % of the picture | 0 more by the counter | 2.2 to 3.9 s | **no**: each lamp has a halo of its own |
+| Ambient occlusion (SSAO) | the picture moved 32 to 37 % (not looked at: I did not see what it shaded) | 0 more by the counter | **3.6 s (+75 %)** | **no**: too costly with no phone frame rate; stand-in: a soft band at every wall's foot |
+| Colour correction (lift and gain per channel) | yes, 94 % moved | 0 more | 2.5 s | **the grade** (with the saturation adjustment) |
+| Adjustments (brightness, contrast, saturation) | yes, 81 % moved | 0 more | 2.4 s | saturation only |
+| A full-screen pass (canvas shader reading the picture) | yes, 83 % moved | +1 draw call, +2 triangles | 1.9 s | no: the colour correction does the grade with no pass |
+| Vignette (a gradient picture, no read of the picture) | yes: the corners 0.20 darker at strength 0.5 | +1 draw call | 1.7 s | yes, at 0.1 (a tenth) |
+| Depth fog (the haze) | yes: off, 67 % moved | 0 | 3.4 s (noise) | yes, a haze per part |
+| Two real lamp lights (omni, no shadow) | yes, 53 % moved | 0 more by the counter | 2.5 s | yes, the two lamps nearest her at night |
 - NEXT: read chain10's runs, fill the step 1 table, the reads table, the budget table; the sheet `sheets/look.png`.
 
 ## Asked of the STORY lane (step 10, the look)
