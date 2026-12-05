@@ -9,6 +9,16 @@
   `cam.frame_beat(person, dog)` (seconds 0 = while she performs); STORY's present `frame_two(lady, dog, 4)` right after
   `perform` already takes it (the lady node or its `cast_body.body` both work). Rule `beat_lens`: her head 51 to 58 px at 844 x 390
   (the chase lens: 30), both heads in every frame.
+- **A DOG-TO-DOG HELLO HELD TO ITS END (asked by KINDS):** `frame_two(dog, another dog, s)` (and her paw's hello to any
+  `town_dog` / dog-like greetable, by itself, 2.4 s) is a dog-sized two-shot from the side with room: both whole dogs in the
+  frame with 12 % to spare, the lens never under 0.45 m off the ground nor nearer than 0.9 m to either dog; it HOLDS while the
+  other dog answers (its `hello_busy()` if it has one, else a town dog's state circle / bow / yap / spin / thump while greet_t
+  runs), 9 s at most, then glides back behind her. Rule `dog_hello_held` (standing and lying: held 3.55 s to the end of the bow,
+  178/178 frames both whole, lens 0.45 m up at least, 1.47 m from the nearer dog). KINDS: your `kind_cam_fit._dog_two` can go.
+- **THE GOAL STRIP'S SWITCH:** `ui.goals_visible = false` draws no goal strip (the Dogs green, Choose your dog); its room at
+  the top stays clear of controls either way. (KINDS: your `_draw_goals` override can go.)
+- **frame_share is a wall-clock rule:** under the box's load of 14 to 16 (six lanes' engines at once) it fails with the OLD camera
+  as well (16:29, old 5,017 us per frame, new 4,622 us); it passed at 16:03 under a lighter load. Re-run it on a quiet box.
 
 ## The DOG lane, 5 Dec 2026, brief 127 (the feel you can SEE): what changed, what is wrong
 
