@@ -48,14 +48,16 @@ def main(shots, shots127, old_sheet, out):
     rows = []   # (title, [(image, caption)])
     olds = [(old_tut(old_sheet, i), f'OLD {i + 1}/6') for i in range(6)]
     rows.append(('OLD (10:20 sheet): the "Tut tut" two-shot, 4.0 s: hands on hips, a wagging forearm, the shake, "Go on, you."', olds))
-    rows.append(('NEW two-shot, 3.9 s: the BEAT LENS asked of the DOG lane (her head, hands, hips and the dog\'s head fill the frame; 1.9 m -> 1.35 m as she bends)',
-                 [(tile(f'{shots}/cast5-tt_ask_{k}.png', f'tt_ask_{k}')[0], f'{k}: {K_SAYS[k]}') for k in KS]))
+    rows.append(('NEW two-shot, 3.9 s: the BEAT LENS asked of the DOG lane (her head, hands, hips and the dog\'s head fill the frame, 1.9 m -> 1.35 m as she bends; 20 deg toward the dog)',
+                 [(tile(f'{shots}/cast5-tt_ask20_{k}.png', f'tt_ask20_{k}')[0], f'{k}: {K_SAYS[k]}') for k in KS]))
     rows.append(('NEW from the CHASE lens behind the dog (the player\'s own camera), the same moments',
                  [(tile(f'{shots}/cast5-tt_chase_{k}.png', f'tt_chase_{k}')[0], f'{k}: {K_SAYS[k]}') for k in KS]))
-    rows.append(('OLD from the chase lens (tut_tut_v1), and the DOG lane\'s frame_two AS IT STANDS (aimed at the waist: her head and arm leave the frame)',
+    rows.append(('OLD from the chase lens (tut_tut_v1); the DOG lane\'s frame_two AS IT STANDS; the beat lens at other swings',
                  [(tile(f'{shots}/cast5-tt_oldchase_30.png', 'tt_oldchase_30')[0], 'OLD chase, k .30'),
                   (tile(f'{shots}/cast5-tt_oldchase_80.png', 'tt_oldchase_80')[0], 'OLD chase, k .80'),
-                  (tile(f'{shots}/cast5-tt_two_23.png', 'tt_two_23')[0], 'frame_two as it stands, k .23')]))
+                  (tile(f'{shots}/cast5-tt_two_23.png', 'tt_two_23')[0], 'frame_two as it stands, k .23'),
+                  (tile(f'{shots}/cast5-tt_ask_36.png', 'tt_ask_36')[0], 'beat lens at 34 deg, k .36: the back of the dog\'s head'),
+                  (tile(f'{shots}/cast5-tt_ask0_84.png', 'tt_ask0_84')[0], 'beat lens at 0 deg, k .84: both in profile')]))
     rows.append(('A friend\'s marker IS that friend: five friends 2, 4 and 6 m ahead (steps 1, 2, 3, 3, 2); step one beside step four at 12 and 7 m',
                  [(tile(f'{shots}/cast5-marks_2.png', 'marks_2')[0], 'markers, 2 m'),
                   (tile(f'{shots}/cast5-marks_4.png', 'marks_4')[0], 'markers, 4 m'),

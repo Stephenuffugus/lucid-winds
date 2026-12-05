@@ -344,8 +344,10 @@
   leave the frame, she is in profile, her face ~25 px. ASKED: when `a.has_method("frame_points")` (every
   CastPerson has it), keep IN the frame her `frame_points()` (top of her head, both fingers, her hips; world
   points, read every frame) plus the dog's head (+0.12 m) and chest (feet + 0.2 m): aim at the middle of
-  their box; the lens at the dog's eye height (feet + 0.55 m), on the side you pick swung 0.6 rad (34 deg)
-  toward the dog (over its shoulder, up into her face); distance = the least that keeps every point inside
+  their box; the lens at the dog's eye height (feet + 0.55 m), on the side you pick swung 0.35 rad (20 deg)
+  toward the dog (14:20, SEEN: at 34 deg the back of the dog's head fills the middle; at 20 both faces read
+  at the wag: her glasses and eyes bent to the dog, the dog's eye and muzzle looking up; at 0 both in profile,
+  best at the ruffle); distance = the least that keeps every point inside
   the frame with 12 % to spare (FOV 55, the screen's own aspect), clamped 1.3 to 2.6 m; eased at your own
   rate (1 - exp(-4 dt)). The lens then BREATHES with the beat: 1.88 m at the gasp, 1.84 at the finger
   wound up over her head, 1.33-1.41 m bent down to the dog for the wag, the fight, the laugh, the ruffle.

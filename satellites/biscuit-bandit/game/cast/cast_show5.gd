@@ -407,8 +407,9 @@ func _tut_shot(name: String) -> Dictionary:
 	if camk.ends_with("chase"):
 		_chase_yaw(sdog.position, 0.0)
 	elif camk.begins_with("ask"):
-		# "ask" swings 34 degrees toward the dog (over its shoulder); "ask20" etc. that many degrees
-		_two_place(_lady, sdog, true, deg_to_rad(float(camk.substr(3))) if camk.length() > 3 else 0.6)
+		# "ask" swings 20 degrees toward the dog (14:20, seen: at 34, over its shoulder, the back of the dog's
+		# head filled the middle; at 20 both faces read at the wag); "ask34", "ask0" etc. that many degrees
+		_two_place(_lady, sdog, true, deg_to_rad(float(camk.substr(3))) if camk.length() > 3 else BEAT_SWING)
 	else:
 		_two_place(_lady, sdog)
 	_aim_rim()
@@ -494,6 +495,7 @@ func _fit_beat(a: Node3D, b: Node3D, n: Vector3, eye_y: float) -> void:
 	beat_lens = {"dist_m": snappedf(dist, 0.01), "aim": [snappedf(aim.x, 0.01), snappedf(aim.y, 0.01), snappedf(aim.z, 0.01)]}
 
 var beat_lens := {}
+const BEAT_SWING := 0.35             # 20 degrees from her side toward the dog's
 
 ## "marks_<d>": five friends in a row d metres ahead of the dog in the road (steps 1, 2, 3, 3, 2, all
 ## met), from the chase lens. "steps_<d>": step one (friend 1) beside step four (friend 3) for the old
