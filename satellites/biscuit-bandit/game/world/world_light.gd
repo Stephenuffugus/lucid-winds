@@ -122,7 +122,7 @@ const FULL := {
 		"fog_col": Color(0.15, 0.19, 0.27), "fog_d": 0.013,
 		"sky": [Color(0.13, 0.17, 0.25), Color(0.02, 0.03, 0.065), Color(0.07, 0.075, 0.1)], "sky_glow": [Color(0.24, 0.28, 0.36), 0.35],
 		"glow": 1.0, "lamps": 1.0, "moon": true, "reach": 5.0,   # brief 119: 5 m (7 put the old lady's room over 60,000)
-		"dog": [Color(1.0, 0.8, 0.6), 0.14, 0.26], "rim": [0.95, 0.5],
+		"dog": [Color(1.0, 0.8, 0.6), 0.14, 0.26], "rim": [0.95, 0.5], "fill": 0.22,
 		"grade": {"lift": Color(0.014, 0.016, 0.03), "gain": Color(0.97, 0.95, 0.93), "sat": 0.94},
 	},
 	# step 10, second pass (brief 129 item 5): another world. A sky the day never has (mint at the horizon, a
@@ -152,6 +152,7 @@ var _sky_t := 0.0
 var now := {}                        # the values in effect this frame (the grade is world_look's to show)
 var real_lamps := false             # ?lamps=real : omni lights instead of the painted pools (to measure)
 var dog_light_on := true            # ?doglight=0 : no light of the dog's own (to measure)
+var cast_fill_on := true           # ?castfill=0 : no faint fill on the cast at night (to measure, step 10b)
 var real_energy := 2.2               # the real lamps' energy and range (measuring only)
 var real_range := 7.5
 var _place: Node = null
@@ -162,6 +163,9 @@ var _extras: Array = []              # nodes this light put into the place (moon
 var _dog_light: DirectionalLight3D
 var _rim: DirectionalLight3D          # step 10: a rim of light on her from behind (strongest at night)
 var _rim_cast: DirectionalLight3D     # the same, softer, on the cast
+var _fill_cast: DirectionalLight3D    # step 10b (CAST report 137): a faint warm fill on the cast from the lens's side
+                                      # at night (their faces at the porches); no shadow, layer 20 only, in the base
+                                      # pass like the rims (no draw call); `?castfill=0` takes it off to compare
 var _night_mat: ShaderMaterial
 var _moon_mat: StandardMaterial3D
 var _glow_mat: StandardMaterial3D
@@ -180,6 +184,9 @@ func _ready() -> void:
 	add_child(_dog_light)
 	_rim = _rim_light("Rim", DOG_LAYER)
 	_rim_cast = _rim_light("RimCast", CAST_LAYER)
+	_fill_cast = _rim_light("FillCast", CAST_LAYER)
+	_fill_cast.light_color = Color(1.0, 0.84, 0.66)
+	_fill_cast.light_specular = 0.0
 	_shader_mat()
 	_moon_mat = StandardMaterial3D.new()
 	_moon_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -206,6 +213,7 @@ func _ready() -> void:
 		var q := str(JavaScriptBridge.eval("location.search", true))
 		real_lamps = q.find("lamps=real") >= 0
 		dog_light_on = q.find("doglight=0") < 0
+		cast_fill_on = q.find("castfill=0") < 0
 		var m := RegEx.create_from_string("[?&]light=([a-z]+)").search(q)
 		if m and (PRESETS.has(m.get_string(1)) or m.get_string(1) == "midday"):
 			which = m.get_string(1)
@@ -290,7 +298,7 @@ func _snapshot() -> Dictionary:
 	d["moon"] = _moon_mat.albedo_color.a
 	var de: Array = _dog_light.get_meta("e", [0.0, 0.42])
 	d["dog"] = [_dog_light.light_color, float(de[0]), float(de[1])]
-	d["rim"] = [_rim.light_energy, _rim_cast.light_energy]
+	d["rim"] = [_rim.light_energy, _rim_cast.light_energy, _fill_cast.light_energy]
 	var g: Dictionary = _pr().get("grade", {})
 	d["grade"] = [g.get("lift", Color.BLACK), g.get("gain", Color.WHITE), float(g.get("sat", 1.0))]
 	return d
@@ -363,6 +371,9 @@ func _put(d: Dictionary) -> void:
 	if d.has("rim"):
 		_rim.light_energy = d["rim"][0]
 		_rim_cast.light_energy = d["rim"][1]
+		if (d["rim"] as Array).size() > 2:
+			_fill_cast.light_energy = d["rim"][2]
+			_fill_cast.visible = _rim_cast.visible and cast_fill_on and _fill_cast.light_energy > 0.005
 	if d.has("dog"):
 		_dog_light.light_color = d["dog"][0]
 		_dog_light.set_meta("e", [d["dog"][1], d["dog"][2]])
@@ -479,6 +490,8 @@ func _apply() -> void:
 	_rim_cast.light_energy = rm[1]
 	_rim.visible = full and dog_light_on
 	_rim_cast.visible = full and dog_light_on
+	_fill_cast.light_energy = float(pr.get("fill", 0.0)) if full else 0.0
+	_fill_cast.visible = _rim_cast.visible and cast_fill_on and _fill_cast.light_energy > 0.005
 	var dl: Array = pr.get("dog", [Color(1.0, 0.95, 0.88), 0.0, 0.42])
 	_dog_light.light_color = dl[0]
 	_dog_light.set_meta("e", [dl[1], dl[2]])
@@ -548,6 +561,7 @@ func _undo(node: Node) -> void:
 	_dog_light.visible = false
 	_rim.visible = false
 	_rim_cast.visible = false
+	_fill_cast.visible = false
 	var key := node.get_instance_id()
 	if not _kept.has(key):
 		return
@@ -1612,6 +1626,7 @@ func _process(_dt: float) -> void:
 		var rd := (-fh * 0.75 + Vector3(0, -0.55, 0) - right * 0.35).normalized()
 		_rim.global_basis = Basis.looking_at(rd, Vector3.UP)
 		_rim_cast.global_basis = _rim.global_basis
+		_fill_cast.global_basis = _dog_light.global_basis     # from the lens's side, as her own fill
 
 ## The materials a light change would otherwise make the page compile on first sight: world_main draws
 ## each once, sub-pixel, under the loading screen (with the town's warm-up).
