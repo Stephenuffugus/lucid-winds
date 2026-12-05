@@ -97,12 +97,12 @@ def main(shots, shots127, old_sheet, out):
         for d, name, label in [(shots127, 'tone0_v2', 'deep tone NEW, midday: sun | porch shade'),
                                (shots127, 'tone0_v2_ev', 'deep tone NEW, evening'),
                                (shots127, 'tone0_v2_nt', 'deep tone NEW, night: WORLD\'s night as it is'),
-                               (shots127, 'tone0_v2_ntf50', 'deep tone NEW, night + the CAST FILL 0.5 (asked)'),
+                               (shots127, 'tone0_v2_ntn120', 'deep tone NEW, night + the NIGHT FACE (fill 1.2)'),
                                (shots127, 'tone3_v2_nt', 'dark test tone, night as it is'),
-                               (shots127, 'tone3_v2_ntf50', 'dark test tone, night + fill 0.5'),
+                               (shots127, 'tone3_v2_ntn120', 'dark test tone, night + the night face'),
                                (shots127, 'tone5_v2_nt', 'the old lady, night as it is'),
-                               (shots127, 'tone5_v2_ntf50', 'the old lady, night + fill 0.5'),
-                               (shots127, 'tone4_v2_ntf50', 'the child, night + fill 0.5')]:
+                               (shots127, 'tone5_v2_ntn120', 'the old lady, night + the night face'),
+                               (shots127, 'tone4_v2_ntn120', 'the child, night + the night face')]:
             jj = f'{d}/cast4-shots.json'
             if os.path.exists(jj) and os.path.exists(f'{d}/cast4-{name}.png'):
                 j4 = json.load(open(jj))
@@ -124,8 +124,8 @@ def main(shots, shots127, old_sheet, out):
             sh = w['shot']
             key = 'midday' if sh.endswith('_v2') else sh.split('_v2_')[1]
             groups.setdefault(key, []).append(w)
-        names = {'midday': 'midday', 'ev': 'evening', 'nt': 'night as it is', 'ntf50': 'night + fill 0.5', 'ntf30': 'night + fill 0.3'}
-        for key in ['midday', 'ev', 'nt', 'ntf30', 'ntf50']:
+        names = {'midday': 'midday', 'ev': 'evening', 'nt': 'night as it was', 'ntn120': 'night face 1.2', 'ntn170': 'night face 1.7'}
+        for key in ['midday', 'ev', 'nt', 'ntn120', 'ntn170']:
             if key not in groups:
                 continue
             g = groups[key]

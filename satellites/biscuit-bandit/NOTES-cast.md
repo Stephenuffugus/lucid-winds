@@ -30,6 +30,14 @@
   cast128f (tone0-5 _ntf50, tone0 _ntf30). The night street re-shot (pck 45d4032e): the postman STANDS in his lit
   doorway: cap and face read ~15 px at 10 m, the gate pillar hides his chest from straight across. COSTS (WORLD's
   full look): street_ev 65 draws / 43,775 tris, worst 66 / 51,770, street_nt 55 / 37,931.
+  15:05 THE NIGHT FACE instead of an asked light (ca304c49e): the cast's shared shader already gives each face its
+  own soft fill (`self_light` 0.55, the same share of every colour on the face); at night it now rises to 1.2 on the
+  hook WORLD already calls each part (`CastRig.rim_all`: rim >= 0.3 is night). No light, no pass, no ask. Rule
+  rim_hook checks it (1.2 at night, 0.55 else). The cast-fill-light stand-in (`_ntf`) is kept in show 5, unshot.
+  Sweep `tone<k>_v2_ntn<NNN>`: the first sweep (15:14) was spoiled by two steps after the face points (heads turned
+  to the dog: the eye windows read skin; brows passed at 1.2 and 1.7); fixed 6a8c110dc, re-shot in tmux cast128h
+  (tone0/5/3/4/1 at 1.2, tone0 at 1.0) and cast128g (tone2 1.2, tone4/1/2 1.7; tone0 midday, tone0/5 evening; the
+  old chase + tt_two_23 + tt_ask20_36+ cost; street_nt+ with the night face). pck cccacaff.
   NEXT: compose `python3 test/cast-sheet-evening2.py /tmp/biscuit-scratch-cast/shots /tmp/biscuit-scratch-cast/shots
   /home/codespace/lw-drafts/drops-dec04/biscuit/sheets/cast-evening.png OUT.png`, OPEN it, `python3
   test/cast-faces.py /tmp/biscuit-scratch-cast/shots --check --v 2` for the night floor, the report.
