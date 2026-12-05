@@ -3556,6 +3556,15 @@ func case_beat_lens() -> Dictionary:
 	var stick_ended: bool = not cam.beat_on() and str(cam.beat_lens.get("ended_by", "")) == "stick"
 	_release_all()
 	await frames(40)
+	# the two apart (the story moved her off, she went out of a window): the chase lens again
+	lady.perform("tut_tut", g.dog)
+	cam.frame_two(lady, g.dog, 4.0)
+	await frames(30)
+	await place(Vector3(0, Y, 4.5), 0.0)
+	await frames(4)
+	var apart_ended: bool = not cam.beat_on() and str(cam.beat_lens.get("ended_by", "")) == "apart"
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(40)
 	# a place's first 20 s: declined
 	cam.place_t = 3.0
 	lady.perform("tut_tut", g.dog)
@@ -3573,9 +3582,9 @@ func case_beat_lens() -> Dictionary:
 		"head_45": [ok_head, n], "both_heads_in": [ok_both, n], "dist_m": [snappedf(min_d, 0.01), snappedf(max_d, 0.01)],
 		"lens_in_wall_frames": in_wall, "max_turn_per_frame_deg": snappedf(rad_to_deg(max_turn), 0.1),
 		"back_turn_per_frame_deg": snappedf(rad_to_deg(back_turn), 0.1), "behind_after_0.37s": snappedf(behind_after, 0.01),
-		"stick_ends_at_once": stick_ended, "on_before_stick": on_before_stick, "first_20s_declined": calm_declined, "low_at": low_at}
+		"stick_ends_at_once": stick_ended, "on_before_stick": on_before_stick, "first_20s_declined": calm_declined, "apart_ends": apart_ended, "low_at": low_at}
 	out["pass"] = played and beat_taken and n > 120 and ok_head == n and ok_both == n and in_wall == 0 and ended_by == "beat" \
-		and rad_to_deg(max_turn) < 8.0 and behind_after < -0.5 and on_before_stick and stick_ended and calm_declined
+		and rad_to_deg(max_turn) < 8.0 and behind_after < -0.5 and on_before_stick and stick_ended and calm_declined and apart_ended
 	return out
 
 ## Her head's height on a 844 x 390 screen through the live lens (twice the half-height `hr`).

@@ -90,6 +90,7 @@ func case_beat_walls() -> void:
 						row["dog_out"] = int(row.get("dog_out", 0)) + 1
 						if not row.has("dog_out_at"):
 							row["dog_out_at"] = [i, Dog.project(s.cam, VP, dh).round(), s.cam.beat_lens.get("dist_m"), s.cam.beat_lens.get("free_m")]
+			row["ended_by"] = str(s.cam.beat_lens.get("ended_by", ""))
 			rows["%s_%.2f" % [sp[0], ang]] = row
 			tot["beats"] += 1
 			tot["taken"] += 1 if taken else 0

@@ -418,6 +418,8 @@ const BEAT_FAR := 2.6
 const BEAT_MAX := 8.0             # never longer than this, whatever happens
 const BEAT_STICK := 0.25          # a push of the stick past this ends the beat at once
 const BEAT_KEY_SPARE := 1.08      # both heads in, with room for the lens's ease behind a quick move (at the cottage 1.04 let one slip out)
+const BEAT_APART := 3.5           # the beat lens lets go when the two are further apart than this (m)
+const BEAT_WALL_S := 0.3          # or when a wall stands between her and the dog this long (s)
 const BEAT_LIFT := 0.7           # the lens rises this share of the way from the dog's eye to the middle of them
 const BEAT_EASE := 6.0            # the beat's own follow rate (1 - exp(-6 dt)): a finger flung up is followed in time
 const BEAT_HEAD_PX := 52.0        # her head at least this tall on the screen (the rule asks 45 at 844 x 390)
@@ -622,6 +624,37 @@ func _two_step(dt: float) -> void:
 		# held for the beat: it ends when she stops performing
 		if bool(two_shot["performed"]) and str(a.get("performing")) == "" and float(two_shot["t"]) > 0.2:
 			beat_lens["ended_by"] = "beat"
+			end_two()
+			return
+		# and when the two are no longer together: further apart than BEAT_APART, or a wall between their
+		# heads for BEAT_WALL_S (she went out of the window, the story moved her): the chase lens again
+		var pa3: Vector3 = (a as Node3D).global_position
+		var pb3: Vector3 = (b as Node3D).global_position
+		if Vector2(pa3.x - pb3.x, pa3.z - pb3.z).length() > BEAT_APART:
+			beat_lens["ended_by"] = "apart"
+			end_two()
+			return
+		var hq := PhysicsRayQueryParameters3D.create(pa3 + Vector3(0, 1.2, 0), _dog_head_at(b), Mk.L_WORLD)
+		if not two_shot.has("ex"):
+			# her own body (and whatever holds it) is not a wall between them
+			var ex: Array[RID] = [dog.get_rid()]
+			var holder: Node = a
+			for _k in 3:
+				if holder == null:
+					break
+				if holder is CollisionObject3D:
+					ex.append((holder as CollisionObject3D).get_rid())
+				for co in holder.find_children("*", "CollisionObject3D", true, false):
+					ex.append((co as CollisionObject3D).get_rid())
+				holder = holder.get_parent()
+				if holder == get_tree().current_scene:
+					break
+			two_shot["ex"] = ex
+		hq.exclude = two_shot["ex"]
+		var wall_now := not get_world_3d().direct_space_state.intersect_ray(hq).is_empty()
+		two_shot["wall_t"] = (float(two_shot.get("wall_t", 0.0)) + dt) if wall_now else 0.0
+		if float(two_shot["wall_t"]) > BEAT_WALL_S:
+			beat_lens["ended_by"] = "wall"
 			end_two()
 			return
 	var want := _beat_place() if beat else (_dogs_place() if dogs else _two_place())

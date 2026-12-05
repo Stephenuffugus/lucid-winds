@@ -41,6 +41,13 @@
   (her head top at the edge for a few frames) and her head at 42.6 px when she stands tall on her step. Tuned for it: the lens
   rises 0.7 of the way from the dog's eye to the middle of them (`BEAT_LIFT`), both heads AND the dog's chin are key points with
   8 % to spare (`BEAT_KEY_SPARE`), the beat eases at 6 (`BEAT_EASE`).
+- **STORY's own call, proven (17:40, scratch only):** on a merge of this head with `biscuit-story-dec04` (merge-tree, nothing
+  committed), the story's `evening.on_caught()` in HOME with the dog on her room's floor beside her at her table: the beat lens
+  took it (235 frames, ended with her beat), both heads in 205 of 205 settled frames, her head at least 54.6 px. The probe is
+  `story/test/beat_probe.gd` in /tmp/biscuit-scratch/st (not in the repo: it extends the STORY lane's test).
+- **The beat lets go when the two part:** further apart than 3.5 m (`BEAT_APART`) or a wall between her chest and the dog's head
+  for 0.3 s (`BEAT_WALL_S`; her own body is not a wall): the chase lens again. Found when a probe dog slid out of her open window
+  mid-beat and the lens stared at her through the wall. Rule `beat_lens` checks "apart".
 
 ## The DOG lane, 5 Dec 2026, brief 127 (the feel you can SEE): what changed, what is wrong
 
