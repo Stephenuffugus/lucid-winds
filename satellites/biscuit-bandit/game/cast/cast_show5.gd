@@ -22,7 +22,9 @@ var cat: CastCat = null
 var sdog: Node3D = null
 var dog_ch := {"tail_wag": 0.6, "tail_rate": 2.5, "tail_height": 0.4}
 var _lady: CastPerson = null      # the old lady of the "Tut tut" (for the frames that go on)
-var focus: CastRig = null         # while set, only this one is posed every frame (the page is slow); all for the last 12
+var focus: CastRig = null
+var rim_light: DirectionalLight3D = null  # a STAND-IN for the WORLD lane's cast rim (its look puts one on layer 20)
+var rim_part := ""         # while set, only this one is posed every frame (the page is slow); all for the last 12
 
 func _ready() -> void:
 	super._ready()
@@ -71,6 +73,25 @@ func _light(part: String) -> void:
 	light.call("show", "home", self)
 	light.call("pick", part)
 	CastRig.rim_all({"evening": 0.2, "night": 0.35}.get(part, 0.06))
+	rim_part = part
+	if rim_light == null:
+		rim_light = DirectionalLight3D.new()
+		rim_light.name = "CastRimStandIn"
+		rim_light.light_cull_mask = CastRig.CAST_LAYER
+		rim_light.shadow_enabled = false
+		rim_light.light_specular = 0.0
+		add_child(rim_light)
+	rim_light.light_color = Color(1.0, 0.86, 0.62)
+	rim_light.light_energy = {"evening": 0.35, "night": 0.7}.get(part, 0.0)
+
+## The stand-in rim comes from behind the figures toward the lens, a little from above.
+func _aim_rim() -> void:
+	if rim_light == null:
+		return
+	var f := -cam.global_transform.basis.z
+	f.y = 0.0
+	f = f.normalized()
+	rim_light.global_transform = Transform3D(Basis.looking_at((-f + Vector3(0, -0.45, 0)).normalized(), Vector3.UP), Vector3.ZERO)
 
 ## The chase lens behind a dog at `at` facing `yaw` (the player's camera, as show 2's _chase).
 func _chase_yaw(at: Vector3, yaw: float, boom := 2.0, pitch := -9.0) -> void:
@@ -153,6 +174,7 @@ func set_shot(name: String) -> Dictionary:
 		if home != null:
 			home.visible = false      # show 4's own porch and wall, the WORLD lane's light on them
 		_step(2)
+		_aim_rim()
 		r["shot"] = name
 		r["light_part"] = part
 		return r
@@ -166,6 +188,7 @@ func set_shot(name: String) -> Dictionary:
 		_step(int((float(TUT_K[name]) - float(TUT_K[shot])) * 240.0))
 		shot = name
 		_cam(Vector3(1.75, 1.1, -1.75), Vector3(-1.15, 1.08, -3.2), 54.0)
+		_aim_rim()
 		return {"ok": true, "shot": name, "k": TUT_K[name], "went_on": true,
 			"bubble": str(_lady.bubble.get("text")) if _lady.bubble != null and _lady.bubble.visible else ""}
 	var keep := rounds != null and is_instance_valid(rounds) and name in ["street_ev", "street_nt", "worst", "hello_ev", "plate"] and shot in ["street_ev", "street_nt", "worst", "hello_ev", "plate"]
@@ -271,6 +294,7 @@ func set_shot(name: String) -> Dictionary:
 			_step(50)
 			_chase_yaw(sdog.position, PI * 0.5, 1.5, -4.0)
 			out["meal_full"] = meal.is_full()
+	_aim_rim()
 	return out
 
 func info() -> Dictionary:
