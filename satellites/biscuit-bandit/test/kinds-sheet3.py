@@ -35,10 +35,6 @@ rows.append(label("4. the bulldog: side, behind, rear three-quarter: OLD | NEW",
 r = row_of([f"{CH}/hall-sausage.png", f"{CH}/hall-poodle.png", f"{CH}/hall-pug.png", f"{CH}/hall-tiny_fluffy.png"],
            ["Choose your dog: the darkest (sausage)", "the palest (poodle)", "the pug", "the tiny one"], (W - 12) // 4)
 if r: rows.append(r)
-r = row_of([f"{CH}/hallup-great_shaggy.png", f"{CH}/hallup-pug.png", f"{GR}/green3-first.png", f"{GR}/green3-hello-tiny.png", f"{GR}/green3-worst.png"],
-           ["upright: great shaggy", "upright: pug", "the green at second one", "the tiny one's hello", "the worst angle on purpose"], 0)
-if r is None:
-    pass
 # the last row has mixed shapes: upright frames narrow, the green frames wide
 ims = []
 for p, n, w in [(f"{CH}/hallup-great_shaggy.png", "upright: great shaggy", 170), (f"{CH}/hallup-pug.png", "upright: pug", 170),

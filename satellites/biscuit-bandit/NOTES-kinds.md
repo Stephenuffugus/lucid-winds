@@ -108,8 +108,21 @@
   then the ginger 1.79, the shepherd 1.85; best the spotted one 4.06. Shown to bite (a wrong wall fails it).
   The leads moved to the left of the dog in front (the pug and the tiny one hid them), their own mesh, not
   drawn upright; `choose_no_overlap` checks no lead is behind a dog.
-- NEXT: the pictures (`green3`, `hallup`, `hall` with KINDS_OUTLINE=0, build fd19114e), the sheet
-  (`python3 test/kinds-sheet3.py OUT FRONT 3Q EYES BULL SHOTS SHOTS`), report 133.
+- PICTURES (browser, 844 x 390 and 390 x 844): the chooser sideways 9 to 11 draw calls, 11,767 to 16,950
+  triangles (build 06f4feec); upright 7 to 9 draw calls, 9,864 to 16,500 triangles. The green at second one
+  measured 72,068 triangles / 56 draw calls on build fd19114e (over budget: the two-shot's side view takes in the
+  whole ring); mended in 1b84d1a5 (shadows within 4 m, nothing drawn past 16 m, the welcome two-shot 4.5 s),
+  re-shot: GREEN_AFTER.
+  WRONG in the pictures (opened): upright the top half is empty wall (the deep wall's top edge showed as a band
+  behind the great shaggy: the wall is 9 m tall now, 13c0b7ee, not re-shot) and the dev overlay covers the
+  position dots; sideways the pug on its measured light wall loses the top of its pale head (light 2.32 against
+  deep 2.29, a near tie), the light mat under the sausage dog glares; on the slow box the green's "second one"
+  frame is taken late on the lens's own clock (the DOG two-shot had ended and was gliding back: her at the
+  right edge under the buttons); the rule checks her whole and clear headless.
+- Full rule run on head 1b84d1a5: 21/21 (234 s). Sheet `sheets/dogs-3.png`.
+- NEXT (after this brief): the pug's wall to deep by hand or a re-measure with the dog turned the same way each
+  time (the median moves about 0.3 between runs as the dog turns); the light mat duller; ask DOG for a dog-sized
+  two-shot (it aims 0.7 m up and stands 2.3 m or more off: made for a person).
 
 ## RESUME, brief 126 (faces and the first screen), DONE (kept for history)
 - 10:20 merged the DOG head `biscuit-dec04` 5d7f63179 (d5f8bfe48). On the merge, 13/14: `reach_tiny_fluffy` failed two NEW
