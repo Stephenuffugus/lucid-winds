@@ -509,6 +509,7 @@ func _follow(dt: float) -> bool:
 			mode = "lean"
 			t = 0.0
 			lean_t = 0.0
+			up_t = 0.0
 			counts["leans"] = int(counts.get("leans", 0)) + 1
 			return false
 	else:
@@ -663,6 +664,7 @@ var invite_t := 0.0
 var invite_cd := 2.0
 var sit_with_t := 0.0
 var lean_t := 0.0
+var up_t := 0.0
 
 func _enter_tree() -> void:
 	add_to_group("greetable")
@@ -728,8 +730,14 @@ func on_dog_hello(_d: Node) -> void:
 			_log("mew")
 
 ## Sat against her side, facing the way she faces, purring; a long while: asleep.
+## She stood up: for a hello (the dog lane's hello pose stands her) it stays; walking off,
+## or up a while, it gets up too.
+func _she_left(dt: float) -> bool:
+	up_t = 0.0 if DogVerbs.sitting(dog) else up_t + dt
+	return up_t > 2.5 or dog.ground_speed > 0.35 or dog_dist(p) > 3.5
+
 func _lean(dt: float) -> bool:
-	if not DogVerbs.sitting(dog) or dog_dist(p) > 3.5:
+	if _she_left(dt):
 		mode = "follow"
 		t = 0.0
 		model.rotation.z = 0.0
@@ -760,7 +768,7 @@ func _nap(dt: float) -> void:
 	model.rotation.z = 0.0
 	if fposmod(t, 4.0) < dt:
 		say("Zz", 1.6)
-	if not DogVerbs.sitting(dog):
+	if _she_left(dt):
 		# she got up: it wakes, stretches, follows
 		mode = "wake"
 		t = 0.0

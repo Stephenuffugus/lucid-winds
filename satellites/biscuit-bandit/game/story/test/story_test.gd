@@ -1253,7 +1253,7 @@ func case_hello_contract() -> void:
 	var btn_away: bool = s.ui.hello_on
 	var dog_btn: bool = s.dog_has_hello()
 	ok("hello_contract", g.has(s.cat) and g.has(s.lady) and g.size() == 2 and methods and facing_cat == s.cat
-		and (btn or dog_btn) and away == null and not btn_away,
+		and btn and dog_btn and away == null and not btn_away,
 		{"greetable": names, "methods": methods, "facing": str(facing_cat.name) if facing_cat else "", "button": btn,
 		"away": str(away.name) if away else "", "dog_lane_button": dog_btn})
 
@@ -1309,7 +1309,7 @@ func case_hello_cat_play() -> void:
 			invited = true
 		if invited and s.cat.inviting_front:
 			kind = s.cat.hello_kind()
-			in_view = s.ui.hello_on or s.dog_has_hello()
+			in_view = s.ui.hello_on and s.dog.greet_near == s.cat
 			break
 	await _hello()
 	var started: bool = s.cat.mode == "play"
@@ -1346,8 +1346,12 @@ func case_hello_cat_nap() -> void:
 			break
 	await wait(30)
 	await _hello()
+	await wait(40)
 	var still_nap: bool = s.cat.mode == "nap"
 	dbg({"sit": false})
+	s.drive = Vector3(0, 0, 1)                         # she walks off
+	await wait(30)
+	s.drive = Vector3.ZERO
 	var woke := false
 	for i in 120:
 		await get_tree().physics_frame

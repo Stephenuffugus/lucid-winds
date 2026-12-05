@@ -319,14 +319,10 @@ func _on_ui(id: String) -> void:
 		"sit": dog.toggle_sit()
 		"turn": dog.turn_item()
 		"sniff": hide.toggle_sniff()
-		"hello": say_hello()
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.physical_keycode == KEY_V:
 		hide.toggle_sniff()                    # the keyboard's sniff (the button: story_ui "sniff")
-		return
-	if ev is InputEventKey and ev.pressed and not ev.echo and ev.physical_keycode == KEY_H and not dog_has_hello():
-		say_hello()                            # the corner's own hello key until the DOG lane's (E) lands
 		return
 	if ev.is_action_pressed("grab"):
 		_grab()
@@ -874,10 +870,9 @@ func on_pat(by: StreetPerson) -> void:
 # ---------------------------------------------------------------- THE HELLO (contract of 01:40 UTC 5 Dec)
 ## Anything she can say hello to is in the group `greetable` (the cat, the old lady) and
 ## has on_dog_hello(dog), greet_spot(), hello_kind(). The DOG lane owns the button (a paw
-## that shows when one is within 2.2 m and 70 degrees of her nose; E on a keyboard) and
-## emits said_hello(node). Until that lands (the dog has no `said_hello` signal), the
-## corner shows its OWN paw button (story_ui "hello", key H) by the same rule, and steps
-## aside the moment the dog has it.
+## in Turn's place while dog.greet_near is set; E on a keyboard) and emits said_hello(node)
+## ("HELLO READY" 7f3fbd59c): the corner's controls extend the dog's, so it is here with no
+## line of ours. (A stand-in paw of the corner's own lived here for an hour before that.)
 const HELLO_R := 2.2
 const HELLO_DEG := 70.0
 const BENCH_AFTER_LUNCH := true        # the old lady out on her front bench when her lunch is done for today
@@ -909,12 +904,17 @@ func nearest_greetable() -> Node3D:
 
 func _hello_scan() -> void:
 	hello_target = nearest_greetable()
-	ui.hello_on = hello_target != null and not dog_has_hello() and not hide.sniffing
-	ui.hello_kind = str(hello_target.call("hello_kind")) if hello_target != null and hello_target.has_method("hello_kind") else "pat"
 
-## The paw: turn her to the nearest greetable and say hello.
+## The paw (tests and pictures): the dog's own say_hello (she turns, the hello pose or the
+## give, on_dog_hello, said_hello); without the DOG lane's, straight to the nearest.
 func say_hello() -> bool:
 	var n := nearest_greetable()
+	if dog.has_method("say_hello"):
+		var ok := bool(dog.call("say_hello", n)) if n != null else bool(dog.call("say_hello"))
+		if ok:
+			hellos_said += 1
+			_note("hello " + str(dog.get("said_to")))
+		return ok
 	if n == null:
 		return false
 	var q: Vector3 = n.call("greet_spot") if n.has_method("greet_spot") else n.global_position

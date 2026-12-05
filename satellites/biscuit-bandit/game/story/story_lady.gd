@@ -592,6 +592,7 @@ func _ask_give() -> void:
 
 func _take_now() -> void:
 	give_wait = -1.0
+	pat_cd = maxf(pat_cd, 10.0)                  # the give is its own answer: the town's "sit by her, a pat" waits
 	var it := give_item
 	give_item = null
 	if it == null or not is_instance_valid(it) or dog.carrying != it:
