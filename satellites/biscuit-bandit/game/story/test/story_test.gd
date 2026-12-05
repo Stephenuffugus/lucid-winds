@@ -1047,9 +1047,24 @@ func case_hs_wrong() -> void:
 	var from: Vector3 = via0[via0.size() - 1]
 	if from.y > 0.5:
 		from = via0[0]
+	# far enough back along that way to be at a full run inside 3.5 m (the kennel's last
+	# point is 0.8 m from it: she never got past a trot there)
+	var k0 := via0.size() - 1
+	for k in range(via0.size() - 1, -1, -1):
+		var v: Vector3 = via0[k]
+		var dv := Vector2(v.x - at.x, v.z - at.z).length()
+		if v.y < 0.5 and dv >= 2.5:
+			from = v
+			k0 = k
+			break
 	dbg({"dog": [from.x, 0.02, from.z]})
 	await wait(5)
-	await steer_to(Vector3(at.x, 0, at.z), 50, true, 0.2)
+	# at a run along the rest of its way (the way is open ground), then at the spot
+	for k in range(k0 + 1, via0.size()):
+		var v: Vector3 = via0[k]
+		if v.y < 0.5:
+			await steer_to(Vector3(v.x, 0, v.z), 90, true, 0.4)
+	await steer_to(Vector3(at.x, 0, at.z), 60, true, 0.2)
 	s.drive = Vector3.ZERO
 	await wait(10)
 	log["slip_run"] = [sp0, s.hide.spot_id, s.hide.slips]
