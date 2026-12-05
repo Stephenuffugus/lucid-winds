@@ -143,14 +143,19 @@ run is four laps of HOME (the street, the lock-up yard, the lane, the green: 620
 | arch sprint | 6,520 (1,955) | 5.03 ms | 4.00 | 0 | 10 of 10 | 0 |
 | gap sprint | 6,836 (4,008) | 5.47 ms | 3.74 | 0 | 10 of 10 | 0 |
 | turn arch / turn gap | 666 / 735 (268 / 448) | 4.45 / 4.30 ms | | 0 | 1 / 1 | 0 |
-**The bar at a trot: met** (5.10 and 4.65 against 9.27 ms; but the plain trot's 9.27 is ONE spike in 20,000 frames,
-not yet explained). **At a sprint: NOT met** (5.03 and 5.47 against 3.10 ms). Why: in tonight's town the plain run
-streamed blocks too, so its worst frame held a build slice (5.2 to 5.9 ms); in HOME the plain run builds nothing
-(HOME is laid whole), so its worst frame is the game alone (about 3 ms), and a crossing frame is that plus the funnel's
-0.7 ms budget plus one slice (the longest 2.2 ms: a block's mesh being finished). Never a frame over 6.2 ms anywhere.
-What would meet it: slices under about 0.8 ms (split a block's finish into one mesh per frame), or let the plain run
-pay the same (build the far mouth's two blocks hidden while she is in HOME; that breaks "only one section exists
-outside a funnel", which was the point of sections: not done). The section ahead is ready 0.4 to 2.7 m into a funnel.
+**The bar, straight: NOT met in HOME, at either pace.** The first plain trot's worst (9.27 ms, and 9.94 in a rerun)
+was ONE hitch in 20,000 frames: the timer's new LONGFRAME line put it at the street's pigeons with nothing being
+built: the people's first speech bubble (its letters drawn at 96 points with an outline, the first time in a session).
+The letters are now drawn once at load (`TownMain._warm_bubbles`, 54466fd97): **plain play in HOME peaks at 3.32 ms
+(trot) and 3.10 ms (sprint) over 20,001 frames, and the crossings' worst frames are 4.65 to 5.47 ms**. Why: in
+tonight's town the plain run streamed blocks too, so its worst frame held a build slice (5.2 to 5.9 ms); HOME is laid
+whole, its plain play builds nothing, so a crossing frame (the game's ~3 ms plus one slice of the town ahead) is longer.
+The longest slices in a sprint crossing (`cpu_top_slices`): a shops block's piece 2.0 ms, the market's 1.6, people being
+made 1.3 to 1.8 (HOME's four are remade each time she comes home). Never a frame over 6.2 ms of CPU anywhere (a 60 fps
+frame is 16.7). What would meet it: slices under about 0.5 ms (a block's pieces cut finer, a person made over more
+frames, HOME's people kept rather than remade), or HOME paying the same in plain play (the far mouth's blocks built
+hidden while she is home: that breaks "only one section exists outside a funnel", the point of sections: not done).
+The section ahead is ready 0.4 to 2.7 m into a funnel; she was never held, never stepped out into an unbuilt place.
 
 ### Decisions made alone (night)
 1. **HOME is the town's north section**, not a scene of its own with a copy of the funnels: the town's stream, the
