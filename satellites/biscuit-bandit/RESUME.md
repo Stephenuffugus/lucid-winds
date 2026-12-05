@@ -1,5 +1,18 @@
 # RESUME.md (keep the top block true)
 
+**State, 5 Dec 2026, the DOG lane's short job (the director's asks after the sheet, 05:15 UTC), IN PROGRESS:**
+DONE, a commit and a rule each: (1) the lens rests BEHIND her (11ff5c3d4, rule `lens_rests`: `follow_cam.gd`
+FRONT_AFTER 8 s is the wait, `cam.front_drift` the switch, never in a place's first 20 s (`cam.place_t`,
+`cam.new_place()`), never while a goal waits (`cam.goal_waiting`, or the place's `goal_waiting()` /
+`in_mission()`); the stick breaks it back behind her in 0.3 s, orbiting; after a hello the two-shot holds 1 s
+then swings back behind; the controls keep `touch_age` in group `bb_controls`); (2) the STORY lane's asks
+(9f8dd1d02, rule `hello_asks`: the paw goes when its someone leaves `greetable`; a hello given sitting stays
+sitting); (3) the CAST lane's ask, Take (0012f168f, rule `take_from`: `dog.take_from(thing)`, signals `took`,
+`take_refused`, Item kind `held`); (4) the paw only for someone in front of HER (db237d24c, rule
+`paw_her_front`, keep margin 2.3 m / 75 deg). Rules 52/52. NEXT: (5) the three looks (sausages hang and swing
+after a hand-over; the sprint ears from straight behind; her face in profile), (6) the lens can look UP, then
+the sheet `sheets/dog-asks.png`. Stop when `week-dec03/reports/108-biscuit-step-nine.done` exists.
+
 **State, 5 Dec 2026, 05:10 UTC, the DOG lane after the owner played step 8 (brief 79 amended at its top), DONE
 but for three pictures:** the box restarted 00:29 (scratch rebuilt: `tools/check.sh 1`). The world's step 8
 head (90fd57aa0) is merged in (924944ceb), 47/47 on it. HELLO READY (7f3fbd59c) and after it: the hello swings
