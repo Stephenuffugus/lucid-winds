@@ -111,6 +111,9 @@ func _ready() -> void:
 	_south_fronts()
 	_baker()
 	_ring()
+	for k in HomePlaces.PADS:
+		var pp: Vector3 = HomePlaces.PERCHES.crow[k]
+		g.collide(Vector3(0.3, 0.1, 0.3), Transform3D(Basis(), pp - Vector3(0, 0.05, 0)), L_PERCH)
 	for mi in g.finish():
 		var nm := str(mi.name).replace("Baked_", "")
 		var grp := nm.split("_")[0] + ("_fine" if nm.contains("_fine") else "")
@@ -193,6 +196,19 @@ func _roof(w: float, d: float, h: float, base: Vector3, col: Color, rot: Basis, 
 	g.default_group = grp
 	g.roof(w, d, h, base, col, rot, over)
 	g.default_group = dg
+
+## A tapered limb from a (radius r0) to b (radius r1): a branch, a twig, a pipe.
+## perch: also a thin solid on L_PERCH only (a squirrel or a crow can be stood on it; the dog and the camera
+## never meet it).
+const L_PERCH := 32
+func limb(a: Vector3, b: Vector3, r0: float, r1: float, col: Color, grp: String, seg := 6, perch := false) -> void:
+	var y := (b - a).normalized()
+	var x := y.cross(Vector3.UP if absf(y.y) < 0.95 else Vector3.RIGHT).normalized()
+	var z := x.cross(y).normalized()
+	g.cyl(r0, a.distance_to(b), (a + b) * 0.5, col, r1, seg, grp, Basis(x, y, z))
+	if perch:
+		var r := (r0 + r1) * 0.5
+		g.collide(Vector3(r * 2.0, a.distance_to(b), r * 2.0), Transform3D(Basis(x, y, z), (a + b) * 0.5), L_PERCH)
 
 ## A low front wall (flat brick, 0.6 m: inside a spot, not a closing line) with a gap for a gate.
 func low_wall(xa: float, xb: float, z: float, gate_a: float, gate_b: float, grp: String, col := C_BRICK) -> void:
@@ -369,8 +385,8 @@ func _street() -> void:
 	g.collide(Vector3(0.5, 1.3, 0.5), Transform3D(Basis(), POSTBOX + Vector3(0, 0.65, 0)))
 	g.sphere(0.26, POSTBOX + Vector3(0, 1.2, 0), C_RED, Vector3(1, 0.45, 1), 10, 3, gr)
 	g.cyl(0.27, 0.1, POSTBOX + Vector3(0, 0.05, 0), C_IRON, -1.0, 12, gr)
-	B(Vector3(0.26, 0.04, 0.05), POSTBOX + Vector3(0, 0.98, -0.245), C_IRON, false, gr)
-	B(Vector3(0.2, 0.14, 0.02), POSTBOX + Vector3(0, 0.72, -0.255), C_FRAME, false, gr)
+	B(Vector3(0.26, 0.04, 0.05), POSTBOX + Vector3(0, 0.98, 0.245), C_IRON, false, gr)       # the slot faces the pavement
+	B(Vector3(0.2, 0.14, 0.02), POSTBOX + Vector3(0, 0.72, 0.255), C_FRAME, false, gr)
 	# the drain by the kerb (the puddle beside it is the kit's: a splash, wet paw prints)
 	GQ(DRAIN.x, ROAD.y - KERB_W - 0.25, 0.7, 0.4, ROAD_Y + 0.005, C_IRON, gr)
 	for k in 5:
@@ -462,6 +478,14 @@ func _green() -> void:
 	g.cyl(0.62, 3.2, t + Vector3(0, 1.6, 0), Color(0.42, 0.32, 0.23), 0.48, 10, gr)
 	g.collide(Vector3(1.1, 3.0, 1.1), Transform3D(Basis(), t + Vector3(0, 1.5, 0)))
 	g.cyl(0.4, 3.0, t + Vector3(0.3, 4.3, -0.6), Color(0.42, 0.32, 0.23), 0.28, 8, gr, Basis(Vector3.RIGHT, -0.35))
+	# two low branches out from under the crown, one over the green, one over the lane: the squirrel's road
+	# (HomePlaces.SURFACES "branch_green", "branch_lane"; feet on top), a twig and a leafy tuft at each end
+	limb(Vector3(-19.9, 2.7, -9.4), Vector3(-17.4, 3.27, -7.5), 0.16, 0.08, Color(0.42, 0.32, 0.23), gr, 6, true)
+	limb(Vector3(-17.9, 3.15, -7.9), Vector3(-17.1, 3.8, -8.6), 0.06, 0.03, Color(0.42, 0.32, 0.23), gr)
+	limb(Vector3(-20.0, 2.95, -9.6), Vector3(-18.5, 3.48, -12.4), 0.15, 0.07, Color(0.42, 0.32, 0.23), gr, 6, true)
+	limb(Vector3(-18.9, 3.35, -11.7), Vector3(-19.6, 4.0, -12.6), 0.06, 0.03, Color(0.42, 0.32, 0.23), gr)
+	g.sphere(0.55, Vector3(-17.0, 3.75, -7.2), TownKinds.C_TREE[1], Vector3(1.0, 0.6, 1.0), 7, 3, gr)
+	g.sphere(0.5, Vector3(-18.3, 3.85, -12.8), TownKinds.C_TREE[0], Vector3(1.0, 0.6, 1.0), 7, 3, gr)
 	for k in 6:
 		var a := k / 6.0 * TAU + 0.3
 		g.cyl(0.16, 1.4, t + Vector3(cos(a) * 0.9, 0.12, sin(a) * 0.9), Color(0.4, 0.3, 0.22), 0.08, 5, gr, Basis(Vector3(-sin(a), 0, cos(a)), 1.35))
@@ -739,7 +763,7 @@ func _yard() -> void:
 	for k in 3:
 		var lx := 37.5 + k * 4.2
 		B(Vector3(4.0, 2.6, 5.0), Vector3(lx, 1.3, -9.4), C_BRICK2, true, gr)
-		B(Vector3(4.2, 0.15, 5.3), Vector3(lx, 2.66, -9.4), Color(0.3, 0.32, 0.33), false, gr)
+		B(Vector3(4.2, 0.15, 5.3), Vector3(lx, 2.66, -9.4), Color(0.3, 0.32, 0.33), true, gr)      # solid: the crow walks it
 		var dc: Color = [Color(0.3, 0.45, 0.6), Color(0.6, 0.25, 0.2), Color(0.35, 0.5, 0.35)][k]
 		B(Vector3(2.8, 2.1 if k != 1 else 1.6, 0.06), Vector3(lx, 1.05 if k != 1 else 1.3, -6.88), dc, false, gr)
 		B(Vector3(0.2, 0.06, 0.08), Vector3(lx, 1.0, -6.84), C_METAL, false, gr)
@@ -900,6 +924,10 @@ func _baker() -> void:
 		B(Vector3(5.2, 0.3, 0.2), Vector3(wx, 0.35, zf - 0.1), Color(0.2, 0.36, 0.3), false, gr)
 		B(Vector3(5.2, 0.1, 0.1), Vector3(wx, 2.55, zf - 0.05), C_FRAME, false, gr)
 	door(x0 + 7.0, zf, -1.0, Color(0.2, 0.36, 0.3), 1, gr)
+	# its step is a tiled threshold, cream and green squares (the paws' "tile": HomeWorld.GROUND)
+	for k in 7:
+		for r in 2:
+			GQ(x0 + 6.4 + k * 0.2 - 0.05 * r, zf - 0.37 + r * 0.2, 0.19, 0.19, 0.162, Color(0.9, 0.86, 0.74) if (k + r) % 2 == 0 else Color(0.22, 0.42, 0.34), "baker_fine")
 	# the awning: stripes, sloping out over the forecourt
 	var aw := Basis(Vector3.RIGHT, 0.32)
 	for k in 14:
@@ -1030,6 +1058,54 @@ func _multi(mesh: Mesh, xfs: Array[Transform3D], cols: Array[Color], nm: String,
 	return mi
 
 # ---------------------------------------------------------------- queries (home-local points)
+## THE GROUND UNDER A POINT, for the paws (the SOUND lane asks the place: TownWorld.ground_kind(p) answers
+## from here inside HOME). Home-local; the first rect that holds the point wins; else "pavement" (the
+## pavements, the road's tarmac, the forecourts, the stone yards and paths).
+const MANHOLES := [Vector2(3.0, 8.3), Vector2(38.5, 8.3)]
+const GROUND := [
+	["metal", Rect2(DRAIN.x - 0.36, ROAD.y - KERB_W - 0.46, 0.72, 0.42)],      # the drain's grate
+	["carpet", Rect2(19.1, 17.45, 0.8, 0.45)], ["carpet", Rect2(25.1, 17.45, 0.8, 0.45)], ["carpet", Rect2(31.1, 17.45, 0.8, 0.45)],   # the small fronts' mats
+	["tile", Rect2(44.3, 13.1, 1.4, 0.5)],                                       # the baker's threshold
+	["carpet", Rect2(-1.4, -8.4, 1.6, 1.6)],                                     # her rag rug (round: near enough)
+	["wood", Rect2(-1.75, -8.75, 3.5, 4.5)],                                     # her room's floorboards
+	["pavement", Rect2(-1.6, -3.5, 0.9, 6.2)],                                   # her flagged path, gate to step
+	["pavement", Rect2(2.0, -12.0, 2.5, 8.0)],                                   # the side passage
+	["gravel", Rect2(-19.2, -15.0, 1.4, 22.0)],                                  # the gravel path across the green
+	["cobble", Rect2(STREET_W, LANE.x, V0 - STREET_W, LANE.y - LANE.x)],         # the back lane
+	["cobble", Rect2(V0 - 5.0, ROAD.x, 5.0, ROAD.y - ROAD.x)],                   # the setts up to the arch
+	["gravel", Rect2(YARD.x, -12.0, YARD.y - YARD.x, 14.6)],                     # the lock-up yard (grit and cinders)
+	["grass", Rect2(WEST, LANE.x, STREET_W - WEST, BACK_S - LANE.x)],            # the green
+	["grass", Rect2(STREET_W, LANE.y, -8.4 - STREET_W, PAVE_N.x - LANE.y)],
+	["grass", Rect2(-8.4, -12.0, 21.2, 14.6)],                                   # her gardens, the dog's yard
+	["pavement", Rect2(POSTMAN.x + 1.7, HOUSE_Z.y, 1.0, PAVE_N.x - HOUSE_Z.y)],  # the front paths
+	["pavement", Rect2(QUIET.x + 1.7, HOUSE_Z.y, 1.0, PAVE_N.x - HOUSE_Z.y)],
+	["grass", Rect2(POSTMAN.x, HOUSE_Z.y, QUIET.y - POSTMAN.x, PAVE_N.x - HOUSE_Z.y)],
+	["pavement", Rect2(-5.1, PAVE_S.y, 1.0, FRONT_S - PAVE_S.y)],
+	["pavement", Rect2(9.7, PAVE_S.y, 1.0, FRONT_S - PAVE_S.y)],
+	["grass", Rect2(GARDENER.x, PAVE_S.y, CHILD.y - GARDENER.x, FRONT_S - PAVE_S.y)],
+]
+func ground_kind_local(p: Vector3) -> String:
+	var q := Vector2(p.x, p.z)
+	for m in MANHOLES:
+		if q.distance_to(m) < 0.33:
+			return "metal"
+	if p.y > 0.3 and Rect2(BENCH.x - 0.8, BENCH.z - 0.25, 1.6, 0.5).has_point(q):
+		return "wood"                                                            # on the bench's slats
+	for e in GROUND:
+		if (e[1] as Rect2).has_point(q):
+			return e[0]
+	return "pavement"
+
+## HomePlaces (routes, stands, windows, surfaces, perches) in world points, for whoever places people and animals.
+func places_world() -> Dictionary:
+	return HomePlaces.to_world(global_transform)
+
+## How many pigeons are out: where "street" (the flock on the road) or "green" (the flock on the grass), n 0..16.
+func set_pigeons(where: String, n: int) -> void:
+	var r := get_node_or_null("home_pigeons" if where == "street" else "home_gpigeons")
+	if r and r.has_method("set_count"):
+		r.set_count(n)
+
 func hidden_local(p: Vector3) -> bool:
 	for k in hide_rects:
 		if (hide_rects[k] as Rect2).has_point(Vector2(p.x, p.z)):

@@ -1,5 +1,17 @@
 # NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts; then: the funnel; then: `home`)
 
+**RESUME (brief "Home: places, play street, fronts", 5 Dec from 07:19 UTC; stop 09:19 or at 108-biscuit-step-nine.done; keep true):**
+- DONE 1. Places for people (commit "places"): `game/town/home/home_places.gd`. **How to read it:** home-local
+  metres (x east to the arch, z south, y up); ROUTES[name] = a line walked end to end and back; STANDS[name] =
+  {at, face (a point looked at), pose stand|sit, via (clear walk in from a route)}; WINDOWS = [[route point, point
+  looked at]] (CastExtras' `windows`); SURFACES[name] = [a, b] a wall top or branch, feet at y; PERCHES.squirrel /
+  .crow = {name: point}. World points: `town.home.places_world()`. Also: `TownWorld.ground_kind(p)` (dog.room)
+  answers cobble, carpet, tile, metal, gravel, grass, wood, pavement; `town.home.set_pigeons("street"|"green", n)`
+  (0..16, or the reactor's `set_count(n)`); the gap runner: `?run=cross&legs=once_trot_gap&trips=1&settle_max=40`,
+  poll `window.bbCrossTag` every 250 ms for `once_trot_gap:in` (it never settled on a slow page: now it stops
+  waiting after `settle_max` frames). Rules home 7/7.
+- NEXT: 2 the play street, 3 three fronts, 4 the four eyesores, then the sheet `sheets/home-fronts.png`.
+
 **RESUME (brief 78, 5 Dec from 01:34 UTC; keep this block true):**
 - Brief 73's five steps were DONE last night (below). This shift: merged `biscuit-world-dec04` 90fd57aa0 (step 8:
   de3569598, no conflicts; home 5/5, town 28/28, street 15/15 on it).

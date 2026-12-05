@@ -8,7 +8,7 @@ func _ready() -> void:
 	super()
 
 func _run() -> void:
-	var cases := ["home_census", "home_edge", "home_join", "home_spots", "home_answers"]
+	var cases := ["home_census", "home_edge", "home_join", "home_spots", "home_answers", "home_places", "home_ground"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
@@ -257,3 +257,154 @@ func case_home_answers() -> void:
 		and int(out.leaves.bursts) >= 1 and int(out.leaves.off_heap) >= 20 and int(out.leaves.flying) == 0 \
 		and int(out.grass.entered) >= 1 and int(out.grass.most_bent) >= 3 and bool(out.grass.hidden)
 	ok("home_answers", good, out)
+
+## PLACES FOR PEOPLE AND ANIMALS (HomePlaces, 5 Dec): every route and every stand's way in is walked by a
+## person-sized capsule (0.25 m, 0.15 to 1.75 m up) that meets nothing solid but the ground under it, every
+## route point stands on ground, no route enters a hiding place; a sitter's seat is under the seat; every
+## window's route point is on a route and the window is in plain sight from 1.6 m; every surface and perch
+## has something solid within 0.35 m under the feet (wall tops; the branches on L_PERCH) and room above.
+func case_home_places() -> void:
+	var h: HomeWorld = s.home
+	var space: PhysicsDirectSpaceState3D = s.get_world_3d().direct_space_state
+	var ex := [s.dog.get_rid()]
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.25
+	cap.height = 1.6
+	var bad := []
+	var hidden := []
+	var cast := func(a: Vector3, b: Vector3, what: String) -> void:
+		var wa := h.to_global(a)
+		var wb := h.to_global(b)
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = cap
+		q.collision_mask = Mk.L_WORLD | Mk.L_CAM_SKIP | Mk.L_ITEM
+		q.exclude = ex
+		q.transform = Transform3D(Basis(), wa + Vector3(0, 0.95, 0))
+		q.motion = wb - wa
+		var r := space.cast_motion(q)
+		if r[0] < 1.0:
+			var hp: Vector3 = (wa + (wb - wa) * r[1])
+			var hit := space.intersect_shape(q, 1)
+			bad.append([what, snappedf(h.to_local(hp).x, 0.1), snappedf(h.to_local(hp).z, 0.1), str(hit[0].collider.name) if not hit.is_empty() else ""])
+		var n := int(a.distance_to(b) / 0.5) + 1
+		for k in n + 1:
+			var p := a.lerp(b, float(k) / n)
+			if h.hidden_local(p) and hidden.size() < 6:
+				hidden.append([what, snappedf(p.x, 0.1), snappedf(p.z, 0.1)])
+	var off_ground := []
+	var down := func(p: Vector3, mask: int, depth: float) -> float:
+		var w := h.to_global(p)
+		var rq := PhysicsRayQueryParameters3D.create(w + Vector3(0, 0.05, 0), w - Vector3(0, depth, 0), mask)
+		rq.exclude = ex
+		var hit := space.intersect_ray(rq)
+		return -99.0 if hit.is_empty() else h.to_local(hit.position).y
+	for k in HomePlaces.ROUTES:
+		var pts: Array = HomePlaces.ROUTES[k]
+		for i in pts.size() - 1:
+			cast.call(pts[i], pts[i + 1], k)
+		for p in pts:
+			var gy: float = down.call(p + Vector3(0, 0.5, 0), Mk.L_WORLD, 1.2)
+			if absf(gy - p.y) > 0.1:
+				off_ground.append([k, snappedf(p.x, 0.1), snappedf(p.z, 0.1), snappedf(gy, 0.01)])
+	var seats := {}
+	for k in HomePlaces.STANDS:
+		var st: Dictionary = HomePlaces.STANDS[k]
+		var via: Array = st.via
+		var on_route := false
+		for rk in HomePlaces.ROUTES:
+			on_route = on_route or _near_line(via[0], HomePlaces.ROUTES[rk]) < 0.3
+		if not on_route:
+			bad.append([k, "via does not start on a route"])
+		for i in via.size() - 1:
+			cast.call(via[i], via[i + 1], k)
+		if st.pose == "sit":
+			var at: Vector3 = st.at
+			seats[k] = snappedf(down.call(at + Vector3(0, 0.3, 0), Mk.L_WORLD | Mk.L_CAM_SKIP, 0.6), 0.01)
+			if absf(float(seats[k]) - at.y) > 0.06:
+				bad.append([k, "no seat under the sitter", seats[k]])
+	var blind := []
+	for w in HomePlaces.WINDOWS:
+		var on_route := false
+		for rk in HomePlaces.ROUTES:
+			on_route = on_route or _near_line(w[0], HomePlaces.ROUTES[rk]) < 0.3
+		var eye: Vector3 = (w[0] as Vector3) + Vector3(0, 1.6, 0)
+		var tgt: Vector3 = (w[1] as Vector3).move_toward(eye, 0.15)
+		var rq := PhysicsRayQueryParameters3D.create(h.to_global(eye), h.to_global(tgt), Mk.L_WORLD)
+		rq.exclude = ex
+		var hit := space.intersect_ray(rq)
+		if not on_route or not hit.is_empty():
+			blind.append([snappedf(w[0].x, 0.1), snappedf(w[0].z, 0.1), on_route, str(hit.collider.name) if not hit.is_empty() else ""])
+	var no_foot := []
+	var feet := []
+	for k in HomePlaces.SURFACES:
+		var ab: Array = HomePlaces.SURFACES[k]
+		var n := int((ab[0] as Vector3).distance_to(ab[1]) / 0.5) + 1
+		for i in n + 1:
+			feet.append([k, (ab[0] as Vector3).lerp(ab[1], float(i) / n)])
+	for who in HomePlaces.PERCHES:
+		for k in HomePlaces.PERCHES[who]:
+			feet.append([who + ":" + k, HomePlaces.PERCHES[who][k]])
+	var ball := SphereShape3D.new()
+	ball.radius = 0.1
+	for f in feet:
+		var p: Vector3 = f[1]
+		var gy: float = down.call(p, Mk.L_WORLD | Mk.L_CAM_SKIP | HomeWorld.L_PERCH, 0.35)
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = ball
+		q.collision_mask = Mk.L_WORLD | Mk.L_CAM_SKIP
+		q.transform = Transform3D(Basis(), h.to_global(p + Vector3(0, 0.22, 0)))
+		var inside := not space.intersect_shape(q, 1).is_empty()
+		if gy < -90.0 or inside:
+			if no_foot.size() < 12:
+				no_foot.append([f[0], snappedf(p.x, 0.1), snappedf(p.y, 0.1), snappedf(p.z, 0.1), "inside" if inside else "nothing under"])
+	var w := h.places_world()
+	var good := bad.is_empty() and hidden.is_empty() and off_ground.is_empty() and blind.is_empty() and no_foot.is_empty() \
+		and HomePlaces.STANDS.size() >= 6 and HomePlaces.WINDOWS.size() >= 5 and (w.perches.squirrel as Dictionary).size() >= 5 and (w.perches.crow as Dictionary).size() >= 5
+	ok("home_places", good, {"routes": HomePlaces.ROUTES.size(), "stands": HomePlaces.STANDS.size(), "windows": HomePlaces.WINDOWS.size(),
+		"surface_points": feet.size(), "blocked": bad, "hidden": hidden, "off_ground": off_ground, "blind": blind, "no_foot": no_foot, "seats": seats})
+
+func _near_line(p: Vector3, pts: Array) -> float:
+	var best := 1e9
+	for i in pts.size() - 1:
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[i + 1]
+		var ab := b - a
+		var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
+		best = minf(best, p.distance_to(a + ab * t))
+	return best
+
+## THE GROUND UNDER HER (the SOUND lane's ask): the place answers ground_kind(p) for a world point (as
+## dog_sound.gd asks `dog.room`) with cobble in the lane, carpet on a mat, tile on the baker's threshold,
+## metal on the drain and a manhole, gravel on the green's path, grass on the green, wood in her room,
+## pavement on the pavement and the road, tile in the arch. And the pigeons: a count another lane sets.
+func case_home_ground() -> void:
+	var want := {"lane": [Vector3(10.0, 0, -14.6), "cobble"], "mat": [Vector3(19.5, 0.17, 17.6), "carpet"], "baker_step": [Vector3(45.0, 0.16, 13.35), "tile"],
+		"drain": [Vector3(9.0, -0.12, 9.7), "metal"], "manhole": [Vector3(38.5, -0.12, 8.3), "metal"], "path": [Vector3(-18.5, 0, -3.0), "gravel"],
+		"green": [Vector3(-21.0, 0, 2.0), "grass"], "room": [Vector3(1.0, 0, -5.0), "wood"], "rug": [Vector3(-0.6, 0, -7.6), "carpet"],
+		"pavement": [Vector3(20.0, 0, 3.9), "pavement"], "road": [Vector3(20.0, -0.12, 7.7), "pavement"], "arch_setts": [Vector3(50.5, 0, 7.7), "cobble"],
+		"her_lawn": [Vector3(-4.0, 0, -1.0), "grass"], "bench": [Vector3(-19.5, 0.5, -2.0), "wood"]}
+	var got := {}
+	var wrong := []
+	var tw: TownWorld = s.tw
+	for k in want:
+		var p: Vector3 = want[k][0]
+		got[k] = tw.ground_kind(s.home.to_global(p))
+		if got[k] != want[k][1]:
+			wrong.append([k, got[k], want[k][1]])
+	var fa: PackedVector3Array = s.data.funnels[0].pts
+	got["arch_mid"] = tw.ground_kind(fa[1].lerp(fa[2], 0.5))
+	if got["arch_mid"] != "tile":
+		wrong.append(["arch_mid", got["arch_mid"], "tile"])
+	var room_ok: bool = s.dog.room == tw and s.dog.room.has_method("ground_kind")
+	# the pigeons: the street's flock to 3, to 11, back to 6 (drawn instances follow), and they still scatter
+	var pg: StreetReactor = s.reactors["home_pigeons"]
+	var seen := []
+	for n in [3, 11, 6]:
+		s.home.set_pigeons("street", n)
+		await wait(2)
+		seen.append([n, pg.birds.size(), pg.mm_body.visible_instance_count])
+	pg.poke()
+	await wait(20)
+	var flying: int = pg.counts().fly + pg.counts().perch
+	var pig_ok := seen == [[3, 3, 3], [11, 11, 11], [6, 6, 6]] and flying == 6
+	ok("home_ground", wrong.is_empty() and room_ok and pig_ok, {"got": got, "wrong": wrong, "dog_room_asks_here": room_ok, "pigeons": seen, "scattered": flying})

@@ -3,6 +3,7 @@ extends StreetReactor
 ## bark sends them up to the roofs, the tree and the lamps; they come back.
 
 const N := 6
+const MAX := 16                  # set_count(n) may ask for up to this many
 var centre := Vector3.ZERO
 var birds: Array = []            # each: {n: Node3D, wl, wr, state, t, from, to, dur, perch, peck}
 var rng := RandomNumberGenerator.new()
@@ -11,6 +12,8 @@ var scatters := 0
 var gull := false                # the harbour's gulls: white, bigger, the same flock rules
 var stamp_id := "pigeons"
 var origin := Vector3.ZERO       # the flock's MultiMeshes sit here (instance transforms are relative)
+var spare: Array = []            # birds sent away by set_count (not drawn, not ticked)
+var _more_rng := RandomNumberGenerator.new()   # dice for birds made by set_count (the first N roll as they always did)
 
 ## Town: perches (world points: roofs, a bandstand, masts) and "gull" for the harbour.
 func config(perch_pts: Array, kind := "pigeon") -> void:
@@ -67,7 +70,8 @@ func _mm(mesh: Mesh) -> MultiMesh:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
-	mm.instance_count = N
+	mm.instance_count = MAX
+	mm.visible_instance_count = N
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.material_override = StreetGeo.shared_mat()
@@ -191,6 +195,45 @@ func _bird(b: Dictionary, dt: float) -> void:
 				b["to"] = _ground_spot()
 				b["dur"] = n.global_position.distance_to(b["to"]) / 4.0 + 0.4
 				b["t"] = 0.0
+
+## HOW MANY PIGEONS ARE OUT (the STORY lane asked, 5 Dec): 0 to MAX. Birds sent away are not drawn and do
+## nothing; birds that come (back) land on the ground by the flock's centre. The first N are the flock as it
+## always was. From outside: `town.reactors["home_pigeons"].set_count(3)` (the street's flock; "home_gpigeons"
+## is the green's), or `town.home.set_pigeons("street", 3)`.
+func set_count(n: int) -> void:
+	n = clampi(n, 0, MAX)
+	if mm_body == null:
+		return
+	while birds.size() > n:
+		spare.append(birds.pop_back())
+	while birds.size() < n:
+		var b: Dictionary
+		if not spare.is_empty():
+			b = spare.pop_back()
+		else:
+			_more_rng.seed = 900 + birds.size() + spare.size()
+			var nd := Node3D.new()
+			add_child(nd)
+			var wing := Node3D.new()
+			wing.position = Vector3(0, 0.15, 0.0)
+			nd.add_child(wing)
+			if gull:
+				nd.scale = Vector3.ONE * 1.6
+			b = {"n": nd, "wl": wing, "wr": wing, "peck": 0.0, "walk": Vector3.ZERO}
+		var a := _more_rng.randf() * TAU
+		var r := _more_rng.randf_range(0.4, 1.8)
+		var p := centre + Vector3(cos(a) * r * 0.8, 0.005, sin(a) * r)
+		(b["n"] as Node3D).global_position = p
+		(b["n"] as Node3D).rotation = Vector3(0, _more_rng.randf() * TAU, 0)
+		b["state"] = "ground"
+		b["t"] = _more_rng.randf() * 3.0
+		b["from"] = p
+		b["to"] = p
+		b["dur"] = 1.0
+		birds.append(b)
+	mm_body.visible_instance_count = n
+	mm_wing.visible_instance_count = n
+	_draw_flock()
 
 func poke() -> void:
 	_scatter(centre + Vector3(1.5, 0, -1.5))

@@ -28,6 +28,10 @@ var cur: Dictionary = {}
 var out: Array = []
 var frames_left := 0
 var settle := 0
+## On a slow page the section ahead may never settle while the page lives (about 175 s): `settle_max=40` on the
+## page starts the leg after 40 frames whatever (the DOG lane's gap pictures; nothing is timed then).
+var settle_max := 1 << 30
+var settle_frames := 0
 var stuck_t := 0.0
 var last_p := Vector3.ZERO
 var started_ms := 0
@@ -49,6 +53,7 @@ func setup(h, names: Array, n_trips: int) -> void:
 		var p := (nm as String).split("_")
 		legs.append(nm)
 	started_ms = Time.get_ticks_msec()
+	settle_max = int(h.args.get("settle_max", str(settle_max)))
 
 ## The path for a crossing of funnel f (0 arch, 1 gap) north to south.
 func crossing(f: int) -> PackedVector3Array:
@@ -154,6 +159,7 @@ func _place_at(s: float, dir: float) -> void:
 	host.hold = false
 	host.view_name = ""
 	settle = 0
+	settle_frames = 0
 	frames_left = 0
 
 func _at(s: float) -> Vector3:
@@ -198,7 +204,8 @@ func _process(_dt: float) -> void:
 		# the dog stands at the start while its section settles (not timed)
 		settle += 1
 		host.drive = Vector3.ZERO
-		if settle < 39 and not stream.settled() and settle > 30:
+		settle_frames += 1
+		if settle < 39 and not stream.settled() and settle > 30 and settle_frames < settle_max:
 			settle = 30
 		if settle == 40:
 			stream.slice_us.clear()
