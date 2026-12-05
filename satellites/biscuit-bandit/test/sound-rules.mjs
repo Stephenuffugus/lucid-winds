@@ -13,12 +13,12 @@ import { spawnSync } from 'child_process';
 import fs from 'fs';
 const GODOT = process.env.GODOT || '/tmp/godot/bin/Godot_v4.7.2-stable_linux.x86_64';
 const SCR = process.env.BB_SCRATCH || '/tmp/biscuit-scratch-sound';
-const PROJ = SCR + '/proj';
+const PROJ = process.env.BB_PROJ || SCR + '/proj';   // BB_PROJ: a frozen copy for a long run
 const WAV = SCR + '/wav/';
 const only = process.argv[2] || 'bake,paws,board,files,music';   // 'run' alone: five real minutes
 const t0 = Date.now();
 // the run case is real time (no --fixed-fps), the others fixed at 60 frames a second
-const REAL = ['run', 'pitch', 'mix8', 'beds', 'evening'];   // real time: a sound lasts as long in game time as to the ear
+const REAL = ['run', 'steps10', 'pitch', 'mix8', 'beds', 'evening'];   // real time: a sound lasts as long in game time as to the ear
 const fixed = only.split(',').some(c => REAL.includes(c)) ? [] : ['--fixed-fps', '60'];
 const mainCases = only.split(',').filter(c => c !== 'files' && c !== 'music');
 const fileCases = only.split(',').filter(c => c === 'files' || c === 'music');
@@ -251,6 +251,29 @@ for (const res of results) {
     for (let k = 1; k < N / 2; k++) { m[k] = Math.hypot(re[k], im[k]); const f = k * rate / N; if (f >= 150 && f <= 6000 && m[k] > best) { best = m[k]; kb = k; } }
     const a = Math.log(m[kb - 1] + 1e-12), b = Math.log(m[kb] + 1e-12), c = Math.log(m[kb + 1] + 1e-12);
     return (kb + 0.5 * (a - c) / (a - 2 * b + c)) * rate / N;
+  }
+  if (name === 'steps10') {
+    // each paw rendered alone through its recorded gain: its peak (dBFS), its length (ms, above -40 dB
+    // of its peak) and its spectral centroid (Hz); grouped by ground and gait
+    const d = JSON.parse(fs.readFileSync(`${SCR}/steps10.json`, 'utf8'));
+    const gains = {}; for (const fr of d.frames) for (let i = 1; i < fr.length; i++) (gains[fr[i][0]] ||= []).push(fr[i][1]);
+    const by = {};
+    d.plays.filter(p => p[1].startsWith('paw_')).forEach((p, k) => {
+      const [id, nm, v, t0, pitch] = p, lab = d.labels[k]; if (!lab) return;
+      const w = readWav(`${WAV}${nm}_${v}.wav`), n = Math.floor(w.x.length / pitch), y = new Float64Array(n), g = (gains[id] || [0])[0];
+      for (let j = 0; j < n; j++) { const sp = j * pitch, i = Math.floor(sp), f = sp - i; y[j] = ((w.x[i] || 0) * (1 - f) + (w.x[i + 1] || 0) * f) * g; }
+      let pk = 0; for (const q of y) pk = Math.max(pk, Math.abs(q));
+      let a = 0, b = n - 1; while (a < b && Math.abs(y[a]) < pk * 0.01) a++; while (b > a && Math.abs(y[b]) < pk * 0.01) b--;
+      const N = 4096, re = new Float64Array(N), im = new Float64Array(N); re.set(y.subarray(0, Math.min(n, N))); fft(re, im);
+      let num = 0, den = 0; for (let kk = 1; kk < N / 2; kk++) { const e = re[kk] * re[kk] + im[kk] * im[kk], f = kk * w.rate / N; num += e * f; den += e; }
+      const key = lab[0] + '/' + lab[1]; (by[key] ||= []).push({ peak: 20 * Math.log10(pk + 1e-9), len: (b - a) * 1000 / w.rate, cen: num / Math.max(den, 1e-12), gait: lab[2] });
+    });
+    const avg = (a, f) => +(a.reduce((s2, o) => s2 + o[f], 0) / a.length).toFixed(1);
+    rest.measured = Object.fromEntries(Object.entries(by).map(([k, a]) => [k, { plays: a.length, peak_dbfs: avg(a, 'peak'), length_ms: avg(a, 'len'), centroid_hz: avg(a, 'cen'), gait_played: a[0].gait }]));
+    const M = rest.measured, pv = M['pavement/walk'], gr = M['grass/walk'];
+    rest.grounds_differ = { centroid_pct: +((pv.centroid_hz / gr.centroid_hz - 1) * 100).toFixed(1), length_ms: +(gr.length_ms - pv.length_ms).toFixed(1) };
+    rest.sneak_under_walk_db = { pavement: +(pv.peak_dbfs - M['pavement/sneak'].peak_dbfs).toFixed(1), grass: +(gr.peak_dbfs - M['grass/sneak'].peak_dbfs).toFixed(1) };
+    good = good && Math.abs(rest.grounds_differ.centroid_pct) >= 10 && rest.sneak_under_walk_db.pavement >= 6 && rest.sneak_under_walk_db.grass >= 6;
   }
   if (name === 'pitch') {
     // each play rendered alone at the rate the engine asked of it, its pitch measured from the sound:

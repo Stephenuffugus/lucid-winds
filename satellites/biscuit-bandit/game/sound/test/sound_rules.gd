@@ -33,7 +33,7 @@ func _ready() -> void:
 		await case_board()
 	if _want("run"):
 		await case_run()
-	for c in ["pitch", "mix8", "beds", "evening"]:
+	for c in ["steps10", "pitch", "mix8", "beds", "evening"]:
 		if only.split(",").has(c):
 			await call("case_" + c)
 	if only.split(",").has("files"):
@@ -305,6 +305,32 @@ func _rec_dump(path: String, extra := {}) -> void:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_string(JSON.stringify(d))
 	f.close()
+
+## The paws through the dog's own path (dog_sound._paw: gait shaping, ground, the engine, the mix),
+## on two grounds, walking and sneaking, recorded: the runner measures each from the mixdown.
+func case_steps10() -> void:
+	Engine.max_fps = 60
+	var place: Node = load("res://street/street.tscn").instantiate()
+	add_child(place)
+	await frames(30)
+	var dog: Node3D = place.dog
+	var ds: Node = place.sfx.dog_sound
+	for g in ["paw_pavement", "paw_grass"]:
+		SoundEngine.bake(g)
+	var labels := []
+	_rec_start()
+	for g in ["pavement", "grass"]:
+		for gait in ["walk", "sneak"]:
+			for k in 6:
+				ds._ground = g
+				dog.sneaking = gait == "sneak"
+				ds._paw(k % 2, "walk", 0.8, {"sneak": 1.0} if gait == "sneak" else {})
+				labels.append([g, gait, str(ds.last_paw.get("gait", ""))])
+				await frames(18)
+	_rec_dump("/tmp/biscuit-scratch-sound/steps10.json", {"labels": labels})
+	place.queue_free()
+	await frames(5)
+	emit({"case": "steps10", "pass": labels.size() == 24})
 
 ## Fifty plays of one sound of each group, recorded: the runner measures each play's pitch from
 ## the rendered sound itself (its length against the buffer's: a pitch p plays 1/p as long).
