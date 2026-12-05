@@ -96,6 +96,29 @@ The child is on the pavement in every street view now: the street views were the
   the child cheering with both arms up reads at once; the ball in the dog's mouth reads red; the dig holes and the
   clods read from the chase camera; the child seen at the far end of the passage while the dog digs.
 
+## What is wrong in `sheets/story-corner-4.png` (opened 07:05; 18 pictures, all from the player's chase camera at
+844 x 390 on the real page; a picture shot before its fix says OLD)
+1. THE NAP VIEW (the lawn, her cottage front) read 74 / 61,515: OVER. Cause: the CAST old lady (2,872) and the
+   cat on the same lawn; she is now her cheap build past 6.5 m (4d8bf0869): re-measure queued (run33). The bigger
+   lever is the DOG lane's: the story's cheap shadow stand-in for the dog no longer attaches (the dog body's
+   RenderingServer skeleton is not valid in the corner), so the dog's full 7,825 triangles are drawn again in
+   every view's shadow pass.
+2. Over the wall: the child is small in the left third, half under the panel's hearts; the postbox holds the middle.
+3. Through the roses: the lens rises over the cat's wall and looks steeply down; the ball is a red speck.
+4. Fetch: her hand for the ball goes UP over her head, not down to the dog's mouth (asked of CAST).
+5. Turn three: reads as a dog standing up against a barrel; the ball is already in her mouth, facing away.
+6. On her sill: her face is still behind the dog's head (the DOG lane's lens); the window-box plant is a green lump
+   in the lens. The bubble is mended: under the HUD, a readable size.
+7. The bench pat and the biscuit: the bird bath's bowl is a big white slab across the left of the lens.
+8. The panel covers about a quarter of the left of every picture while a mission is on; in "her face" it says
+   "Fetch! Bring it back" because the fetch game is still on (true, but it reads as wrong at her bench).
+9. The wet prints are now black blots: they read as holes or shadows more than as wet.
+10. Her lost things: the glove, the hat and the trowel still do not read ("My hat! Well I never" with no hat seen).
+11. The knitting reads as "sitting, one hand up" at that distance: the CAST lane's friendship nod plays as she
+    comes near.
+Good: the old lady is a person (bun, glasses, cardigan) and bends to the dog; the child cheering arms up; the red
+ball in the dog's mouth; the cat curled up asleep (no longer sat up); the dig holes and clods; every bubble whole.
+
 ## Asked of other lanes (5 Dec, brief of 05:00)
 - CAST: (1) a seated pat and a seated chin scratch for the old lady (the standing "pat" act is used while she
   sits: it bends her forward; shift 3's "hello from the seat" is the cast's own hello, which the story's brain does
@@ -103,7 +126,10 @@ The child is on the pavement in every street view now: the street views were the
   her kick it); (4) the child stamping her foot (she uses `hmph`); (5) DONE in shift 3: the cat curled up asleep, worn since 06:43;
   (6) the child's hand held out for the ball as the dog comes went UP over her head in the fetch picture, not
   down to the dog's mouth (`_want_item` from about 2.3 m).
-- DOG: still the hello pose for a dog standing on a sill (her face is behind the dog's head from the chase camera:
+- DOG: (1) the dog's cheap shadow stand-in (story/shadow_proxy.gd `for_dog`) no longer attaches: in the corner
+  `dog.body._rs_skel` is not a valid skeleton, so the full body (7,825 triangles) is drawn again for its shadow in
+  every view: a valid skeleton (or a hook to hang a stand-in on) is the biggest budget saving open. (2) still the
+  hello pose for a dog standing on a sill (her face is behind the dog's head from the chase camera:
   the two-shot only swings when the person is to one side).
 - WORLD: the child is on the pavement outside the dog's own front at all times (no part of the day yet).
 
