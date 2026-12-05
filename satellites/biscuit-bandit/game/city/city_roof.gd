@@ -6,7 +6,7 @@ extends RefCounted
 ## at the statue, a vegetable bed, the lift's hut. Below it, the whole city
 ## (CityFar's shapes: the street chunk is let go while she is up here).
 
-const C_DECK := Color(0.72, 0.66, 0.58)
+const C_DECK := Color(0.52, 0.48, 0.43)
 const C_RAIL := Color(0.25, 0.28, 0.3)
 
 static func plan(ch: CityChunk, host: Node3D) -> Array:

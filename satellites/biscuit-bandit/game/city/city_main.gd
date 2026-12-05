@@ -160,7 +160,7 @@ func _env() -> void:
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.fog_enabled = true
 	e.fog_light_color = Color(0.78, 0.84, 0.9)
-	e.fog_density = 0.0024
+	e.fog_density = 0.0016
 	e.fog_sky_affect = 0.0
 	we.environment = e
 	env = e
@@ -677,7 +677,7 @@ const VIEWS := {
 	"shop": ["street", -41.6, 0.0, -9.0, 0.0, -1.0, -0.04],
 	"lobby": ["street", 23.0, 0.0, -15.6, -0.25, -1.0, 0.05],
 	"lobby_in": ["street", 26.9, 0.0, -9.0, -0.1, -1.0, 0.05],
-	"roof": ["roof", 30.9, 0.0, -21.0, 1.0, 0.15, -0.28],
+	"roof": ["roof", 13.4, 0.0, -16.2, -0.75, 0.66, -0.3],
 	"quay": ["street", 42.5, 0.0, -10.5, 1.0, 0.22, 0.08],
 	"deck_ahead": ["", 100.0, 0.0, 0.0, 1.0, 0.0, 0.12],
 	"deck_back": ["", 100.0, 0.0, 0.0, -1.0, 0.0, 0.08],

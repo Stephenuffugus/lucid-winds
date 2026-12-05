@@ -46,7 +46,7 @@ static func skyline(parent: Node3D) -> MeshInstance3D:
 		[Vector3(250, 0, -250), 120.0, 60.0, 7, 30.0, 90.0],
 		[Vector3(250, 0, 250), 120.0, 60.0, 7, 25.0, 80.0],
 	]
-	var cols := [Color(0.44, 0.5, 0.6, CityGeo.A_OFFICE), Color(0.52, 0.52, 0.56, CityGeo.A_OFFICE), Color(0.36, 0.46, 0.6, CityGeo.A_GLASS), Color(0.56, 0.48, 0.44, CityGeo.A_FLATS)]
+	var cols := [Color(0.34, 0.4, 0.5, CityGeo.A_OFFICE), Color(0.42, 0.42, 0.46, CityGeo.A_OFFICE), Color(0.28, 0.36, 0.5, CityGeo.A_GLASS), Color(0.46, 0.38, 0.34, CityGeo.A_FLATS)]
 	var made := 0
 	for gr in groups:
 		for k in int(gr[3]):
