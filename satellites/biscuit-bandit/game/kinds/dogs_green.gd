@@ -248,11 +248,13 @@ func _bridge() -> void:
 		cam.snap()
 		return {"ok": true})
 	# say hello to the nearest town dog (as the paw does)
-	Bridge.handle("dogs_hello", func(_a):
+	Bridge.handle("dogs_hello", func(a):
 		var best: Node3D = null
 		var bd := 99.0
 		for d in town:
 			var dd: float = d.global_position.distance_to(dog.global_position)
+			if a is String and a != "" and d.kind_id != a:
+				continue
 			if dd < bd:
 				bd = dd
 				best = d

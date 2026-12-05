@@ -62,6 +62,17 @@ try {
     await frames(page, 3);
     log.perf_behind = await q(page, 'perf');
     await shot('behind8m');
+    // the old one's hello: it lies and thumps its tail (greeted by name, beside her)
+    await q(page, 'dogs_view', 'all');
+    const st2 = await q(page, 'state');
+    const ks = st2.town.map(t => t.kind);
+    const gi = ks.indexOf('great_shaggy');
+    await q(page, 'dogs_at', { a: (360 * (gi + 0.5) / ks.length) - 9, off: (gi % 2 === 0 ? 1 : -1) * 0.8 });
+    await frames(page, 4);
+    log.hello_old = await q(page, 'dogs_hello', 'great_shaggy');
+    await frames(page, 18);
+    await shot('hello-old');
+    log.after_old = (await q(page, 'state')).town.find(t => t.kind === 'great_shaggy');
   } else if (what === 'player') {
     await q(page, 'dogs_at', { a: 30, off: 0 });
     await frames(page, 4);
