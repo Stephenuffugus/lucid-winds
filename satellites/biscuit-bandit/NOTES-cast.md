@@ -415,19 +415,27 @@ whole body contract (channels, `animate()`, `mouth`, `head`), so a second dog br
 driver, wears it the way the dog wears its body. Cost: 8,103 triangles, 1 draw + its shadow: as dear as the
 dog itself. If the neighbourhood wants him often, a cheaper dog wants its own build (asked of nobody yet).
 
-## What sheet 2 shows (`sheets/cast-2.png`; run 1 opened 03:17, the rest when the lock frees)
-Run 1, seven browser shots in the town's midday light from the chase camera (0 console errors):
+## What sheet 2 shows (`sheets/cast-2.png`, opened 04:35; the extras, worst-angle and cap shots added when their run lands)
+Browser shots in the town's midday light from the chase camera (0 console errors in every run):
 - The dog is ginger in this light, not striped dark red. The first sheet's dark red stripes were the first show's
   sun at yaw 145, in front of the lens: from the player's camera you saw her shaded side, and her fur's tufts, lit
   and shaded in turn, read as stripes. The game's sun (the town's, -52/35) is behind the camera's right.
-- Six people idling, t and t + 1 s: 19 draw calls, 45.3k triangles (shadows counted). Between the two frames the
-  heads and arms have moved (the postman's strap hand, the baker's hands, heads turned), but at this size the change
-  is a few pixels: two stills undersell it; it shows when it plays.
-- The four friendship looks at 6 m (17 draws, 43.8k): the stranger is side-on with arms folded (the child's ball
-  behind her back); "knows her" faces her with arms at the sides; "friend" has hands together or the thing held to the
-  chest and a lean; "best friend" has arms open wide. 0 and 3 cannot be mistaken; 1 and 2 are the closest pair.
-- Down to her level (13 draws, 32.9k): the old lady bends and pats, the child kneels with her ball. In run 1 the
-  postman crouched straight behind the dog's head and his face was hidden by her: moved aside for run 3.
+- Six people idling, t and t + 1 s (19 draw calls, 45.3k triangles with shadows): between the two frames heads and
+  arms have moved (the postman's strap hand, the baker's hands, heads turned), but at this size the change is a few
+  pixels: two stills undersell it; it shows when it plays.
+- The four friendship looks at 6 m (17 draws, 43.8k): the stranger side-on with arms folded (the child's ball behind
+  her back); "knows her" facing, arms at the sides; "friend" hands together or the thing held to the chest, a lean;
+  "best friend" arms open wide. 0 and 3 cannot be mistaken; 1 and 2 are the closest pair.
+- Down to her (13 draws, 32.9k): the postman crouched beside her with his face in frame, the old lady bending to
+  pat her, the child kneeling. The best picture of the sheet.
+- The puppy (19 draws, 31.5k): bounce, play bow, tug with a rope and the bound read; the TUMBLE does not (a white
+  puppy lying flat on pale ground is a smudge from the chase camera's height).
+- The wall top (21 draws, 26.2k): the crow reads as a crow; the squirrel reads but is small (about 25 px); the
+  flying crow has left the top of the frame and only its shadow on the wall shows; the dog next door bows (grey).
+- The baker (16 draws, 21.6k): in her doorway with the loaf; at 4.5 m the white puff is lost against her apron.
+- Beside the 2 m door (23 draws, 43.8k): the scale is right (the postman's cap just under the door's top, the old
+  lady and the child well below); the sunlit wall burns pale.
+- The faces strip is the quick look, not the game's light.
 
 ## What the sheet shows (opened 22:42, `sheets/cast.png`)
 Straight answers: **from six metres on a phone, not by the face** (the head is 21 px tall, the mouth's corners move
