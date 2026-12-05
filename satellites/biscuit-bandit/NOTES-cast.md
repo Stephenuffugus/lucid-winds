@@ -39,6 +39,11 @@
   `shadow_by_distance()` runs four times a second from `_process`); the squirrel 1.3 -> 1.65 x life (63 px long
   at 8 m on a wall top), the crow 1.45 -> 1.75 (81 px), the crow's flight along a wall top stays in frame.
   Rules 58/58 (`shadow_auto`, `wall_top_reads`).
+- DONE 07:13 SHEET 3 `sheets/cast-3.png` (352 KB, five browser runs), opened; what it shows below. 07:20 the
+  friend's beckon fixed after it (not re-shot). SHIFT 3 STOPPED at 07:20, all five items done, rules 58/58.
+- NEXT (a later shift): re-shoot the friend strip; the seated skirt's back still dips below the seat; the darkest
+  face in shade loses its mouth; the old lady's give (her face high, the biscuit behind the dog's head); the
+  postman takes the loaf with his letters still in that hand; the sleeping cat reads only near.
 - 06:27-06:46 SHEET 3 under way: `game/cast/cast_show3.tscn` (+ `show_dog.gd`, a stand-in dog that can give),
   `test/cast-shots3.mjs`, `test/cast-sheet3.py`. Found by looking and fixed: the best friend's open arms were a
   straight T at 1.0 s (now forward, wide, elbows bent; 60d551250); the friend's call did not read from the front
@@ -121,8 +126,13 @@ STILL WRONG in the sheet:
 - The old lady bending to give: her face stays high above the dog's (she bends from the waist; the crouchers'
   faces come to within 0.4 to 0.55 m of a dog's head).
 
-Straight answer, "is there any frame left in which a person looks like a broken model?": not in this sheet's
-frames after the fixes. The nearest is the best friend's open arms at about 1.0 s seen from an angle (wide,
+- THE FRIEND STRIP in the sheet shows the beckon BEFORE its last fix: the postman's free arm held out sideways for
+  the whole two seconds (it read as an arm stretched out; `no_straight_arms` missed it because the elbow is bent
+  edge-on to the lens). Fixed after the last browser run (2e9398ddb + the next commit: the hand stays forward at the
+  waist), seen only in the quick look, not in the browser: five runs were queued ahead and the two hours were up.
+
+Straight answer, "is there any frame left in which a person looks like a broken model?": yes, one, the friend
+strip's sideways beckon, fixed after the sheet but not re-shot. Otherwise none after the fixes. The nearest is the best friend's open arms at about 1.0 s seen from an angle (wide,
 elbows bent, a crouch): a welcome, not a T. No arm is held straight out for more than a second anywhere the rule
 `no_straight_arms` drives (every resident, every level, the approach, the settle and a hello). Not checked: other
 lanes' scenes driving acts with their own points.
