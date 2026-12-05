@@ -261,6 +261,8 @@ func tick(dt: float) -> void:
 				return
 			if lvl <= 1:
 				var run_r := 5.0 if lvl == 0 else 3.2
+				if StoryEvening.in_own_yard(dog.global_position):
+					run_r = minf(run_r, 3.0)           # (brief 131) her first trot out of her own kitchen door, 4.8 m off, sent it every time
 				if DogVerbs.running(dog) and dflat < run_r and _running_at():
 					_spook()
 					return
@@ -581,7 +583,24 @@ func _follow(dt: float) -> bool:
 	return _walk_to(behind, spd, dt)
 
 ## Walk on the ground toward q; a wall in the way: it stops (and soon goes home).
-func _walk_to(q: Vector3, spd: float, dt: float) -> bool:
+## (brief 131) The CAST lane's way-finder (cast/cat_way.gd, CastCatWay.next): round the corner's walls by
+## its openings, so a follow round a corner never ends at a wall. Their one line, taken as they asked.
+static var _way_script = null
+var way_steps := 0
+func _way(q: Vector3) -> Vector3:
+	if _way_script == null and ResourceLoader.exists("res://cast/cat_way.gd"):
+		_way_script = load("res://cast/cat_way.gd")
+	if _way_script == null:
+		return q
+	var n: Vector3 = _way_script.next(p, q)
+	if Vector2(n.x - q.x, n.z - q.z).length() <= 0.05:
+		return q
+	way_steps += 1
+	n.y = q.y
+	return n
+
+func _walk_to(q0: Vector3, spd: float, dt: float) -> bool:
+	var q := _way(q0)
 	var dd := Vector3(q.x - p.x, 0, q.z - p.z)
 	var L := dd.length()
 	if L < 0.08:

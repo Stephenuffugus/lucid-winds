@@ -147,21 +147,25 @@ func _goal_icon(id: String, c: Vector2, s: float) -> void:
 ## knows you, friend, best friend): the mouth goes from flat to a big grin, and under it three
 ## hearts fill. Under the book on the left, clear of the goal line's strip; no box. A heart that
 ## has just filled pulses. (The old panel is gone with the goal line: its hearts live here now.)
+var faces_row_rows := 0
 func _draw_faces_row() -> void:
 	# under the book, along the left edge (clear of the goal line in the middle and of the stick below)
+	# (brief 131, the director: the faces and the old panel's hearts were two rows) ONE row: each friend's
+	# face with its three hearts beside it, on the same line
 	var x0 := book_rect.position.x - 6.0 * u
-	var y := book_rect.end.y + 26.0 * u
-	var per := 44.0 * u
+	var y := book_rect.end.y + 24.0 * u
+	var per := 66.0 * u
+	faces_row_rows = 1
 	for i in residents.size():
 		var who: String = residents[i][0]
 		var lv: int = residents[i][1]
-		var c := Vector2(x0 + per * 0.5 + i * per, y)
+		var c := Vector2(x0 + 17.0 * u + i * per, y)
 		var pz := 1.0 + 0.25 * sin(float(pulse.get(who, 0.0)) * 12.0) if float(pulse.get(who, 0.0)) > 0.0 else 1.0
-		_b_disc(c + Vector2(0, 1) * u, 15.5 * u, Color(0.08, 0.06, 0.05, 0.45), 1.0, 1.0, 14)
+		_b_disc(c + Vector2(17.0, 1) * u, 15.5 * u, Color(0.08, 0.06, 0.05, 0.45), 2.1, 1.0, 14)
 		_face(who, c, 12.0 * u * pz)
 		_mouth(c, 12.0 * u * pz, lv)
 		for k in 3:
-			var hc := c + Vector2((k - 1) * 12.0 * u, 23.0 * u)
+			var hc := c + Vector2(18.0 * u + k * 11.0 * u, 0.0)
 			var filled := k < lv
 			_heart(hc, 5.2 * u * (pz if filled and k == lv - 1 else 1.0), Color(0.95, 0.42, 0.42) if filled else Color(0.98, 0.94, 0.86, 0.6), filled)
 	_b_flush()
@@ -356,9 +360,14 @@ func icon(id: String, c: Vector2, s: float, col: Color) -> void:
 # ---------------------------------------------------------------- the sniff button (third pass)
 ## SNIFF: into the dog's own eyes to see smells (hide and seek's cat). A small round
 ## button left of Jump, low and clear of the middle of the picture.
+## (brief 131, asked by the DOG lane) Sniff lives in the Actions panel (`add_action`), not on the screen:
+## the screen keeps the stick, Bark, Jump and the paw. SNIFF_ON_SCREEN brings the old round button back.
+const SNIFF_ON_SCREEN := false
 func layout_for(w: float, h: float) -> Dictionary:
 	var L: Dictionary = super(w, h)
 	var B: Dictionary = L["buttons"]
+	if not SNIFF_ON_SCREEN and has_method("add_action"):
+		return L
 	if h > w:
 		B["sniff"] = [Vector2(w - 250, h - 52), 27.0]
 	else:

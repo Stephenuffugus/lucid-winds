@@ -26,9 +26,15 @@ func _make_world() -> CornerWorld:
 	return home.corner
 
 func _ready() -> void:
+	add_to_group("story_loop")          # the WORLD lane's title: has_save(), start_evening(fresh)
+	# under the title nothing is saved (or a first visit would be offered Continue) and nothing moves on
+	held = title_up()
+	from_save = has_save()
 	super()
+	clock.busy = func(): return held or in_mission() != null
 	_home_kit()
 	_side_games_off()
+	_supper()
 	if sun != null:
 		sun.directional_shadow_max_distance = minf(sun.directional_shadow_max_distance, 11.0)
 		sun.shadow_blur = 2.5          # as the TOWN lane's Home: her low-sun shadow is not a hard bar
@@ -98,6 +104,110 @@ func _make_neighbours() -> StoryNeighbours:
 		n.setup(self)
 	return n
 
-## The part of day: HOME's own life and lamps hear it (they are in day_listener), as do the rounds.
-func on_day_part(part: String, fade: float) -> void:
-	super(part, fade)
+
+# ---------------------------------------------------------------- the title (WORLD lane, plan part 4)
+## The WORLD lane's title finds this in the group `story_loop`: `has_save()` and `start_evening(fresh)`.
+## While the title is up the evening WAITS: she sleeps in her basket, the clock stands still, nothing is
+## saved. Play (fresh) starts the evening at second one (a save present: it is cleared and HOME is built
+## again, so nothing of the old evening is left); Continue puts her back where the save has her.
+var held := false
+var holds := 0
+var started := 0
+var from_save := false
+
+func title_up() -> bool:
+	var w := get_tree().root.get_node_or_null("World")
+	var t = w.get("title") if w != null and w != self else null
+	return t is Node and bool((t as Node).get("on"))
+
+func has_save() -> bool:
+	return bool(StorySave.title("has_save"))
+
+func start_evening(fresh: bool) -> void:
+	started += 1
+	if fresh and from_save:
+		StorySave.title("fresh")
+		var w := get_tree().root.get_node_or_null("World")
+		if w != null and w != self and w.has_method("_switch") and w.get("_built") is Dictionary:
+			var id := str(w.get("current"))
+			(w.get("_built") as Dictionary).erase(id)
+			w.call_deferred("_switch", id)          # HOME built again from nothing: a fresh evening
+			queue_free.call_deferred()
+			return
+		get_tree().reload_current_scene.call_deferred()
+		return
+	held = false
+	if evening == null:
+		return
+	if fresh:
+		evening.chain_day = clock.day
+		evening.start_fresh()
+	else:
+		var kept: Dictionary = save_file.data.get("evening", {})
+		if kept.get("evening") is Dictionary:
+			evening.load_state(kept["evening"])       # where she stood (the title had her asleep in the basket)
+		if dog.has_method("wake_up"):
+			dog.call("wake_up")
+	cam.cam_yaw = dog.heading
+	if cam.has_method("snap"):
+		cam.snap()
+	save_now()
+
+func _hold_tick() -> void:
+	if not held:
+		return
+	if not title_up():
+		held = false                                # the title went without a word to us: play on
+		return
+	if not bool(dog.get("napping")) and dog.has_method("nap"):
+		dog.call("nap")
+
+func _physics_process(dt: float) -> void:
+	if held:
+		_hold_tick()
+		if held:
+			return                                  # under the title: nothing moves on, nothing is saved
+	super(dt)
+	_supper_tick()
+
+func save_now() -> void:
+	if held:
+		return
+	super()
+
+# ---------------------------------------------------------------- her supper (CAST lane, CastMeal)
+## The old lady's supper on her table is the CAST lane's (sausages and mash, one draw call; it remembers
+## an empty plate until the next day). The story's string of sausages is what the dog takes and carries:
+## on the plate it is not drawn (the supper is), off the plate the supper is emptied; back home, served again.
+var meal: Node3D = null
+var meal_takes := 0
+var _lunch_hidden := false
+func _supper() -> void:
+	if not ResourceLoader.exists("res://cast/meal.gd"):
+		return
+	meal = (load("res://cast/meal.gd") as Script).new()
+	meal.name = "Supper"
+	add_child(meal)
+	meal.global_position = CornerWorld.PLATE + Vector3(0, 0.004, 0)
+	meal.rotation.y = 0.3
+
+func _supper_tick() -> void:
+	if meal == null or lunch == null:
+		return
+	var on_plate: bool = lunch.state == "home" and dog.carrying != lunch
+	var v = lunch.get("vis")
+	if v is Node3D:
+		var hide_it: bool = on_plate and bool(meal.call("is_full"))
+		if hide_it and (v as Node3D).visible:
+			(v as Node3D).visible = false          # the supper shows; the string is the one she takes
+			_lunch_hidden = true
+		elif not hide_it and _lunch_hidden:
+			(v as Node3D).visible = true
+			_lunch_hidden = false
+	if not on_plate and bool(meal.call("is_full")):
+		if bool(meal.call("take")):
+			meal_takes += 1
+	elif on_plate and not bool(meal.call("is_full")) and str(meal.get("part")) in ["midday", "evening"] \
+			and not bool(round_flags.get("lunch_eaten", false)):
+		# her sausages back on her plate (seen with them: the "Tut tut" puts them back): served again
+		meal.call("load_state", {"day": int(meal.get("day")), "emptied_day": int(meal.get("day")) - 1, "part": str(meal.get("part"))})

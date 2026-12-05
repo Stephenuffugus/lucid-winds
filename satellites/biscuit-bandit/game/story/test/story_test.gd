@@ -81,6 +81,19 @@ func face(dir: Vector3) -> void:
 	s.drive = Vector3.ZERO
 	await wait(8)
 
+## (brief 131) Up the staircase to her window: facing it, Jump, Jump, Jump (the crate, the butt, the sill:
+## each the DOG lane's assisted hop). Stops on her sill (or in her room).
+func climb() -> int:
+	await face(Vector3(-1, 0, 0))
+	var jumps := 0
+	for k in 4:
+		if s.corner.on_sill(dpos()) or s.corner.in_room(dpos()):
+			break
+		s.dog.jump()
+		jumps += 1
+		await wait(40)
+	return jumps
+
 ## Face dir and press Jump: the dog's own assisted hop.
 func hop(dir: Vector3) -> void:
 	await face(dir)
@@ -203,7 +216,7 @@ func _run() -> void:
 		"hello_worth", "lady_bench", "hs_bench_spot", "hs_found_two_shot", "bubble_kept", "lady_cast",
 		"ball_kick", "ball_roses", "ball_bot", "ball_turns", "ball_home", "ball_hello",
 		"clock_parts", "clock_moves", "clock_hold",
-		"ev_second_one", "ev_prize_30", "ev_hint", "ev_bot_unseen", "ev_bot_caught", "ev_save", "ev_old_save", "ev_dream_touch", "ev_words", "ev_cat_back"]
+		"ev_second_one", "ev_prize_30", "ev_hint", "ev_bot_unseen", "ev_bot_caught", "ev_save", "ev_old_save", "ev_dream_touch", "ev_words", "ev_cat_back", "ev_joined", "ev_stairs", "ev_title_unseen", "ev_title_caught", "ev_title_continue"]
 	# the long ones (minutes of game time) run only when named: node test/story-rules.mjs answers_10min
 	var LONG := ["answers_10min"]
 	for c in cases:
@@ -278,8 +291,8 @@ func case_cat_sit() -> void:
 func window_job() -> Dictionary:
 	var log := {}
 	# round the side, down the passage to the water butt
-	log["passage"] = await route([Vector3(3.0, 0, -3.6), Vector3(3.0, 0, -5.4), Vector3(3.1, 0, -6.3)], 300, false)
-	await steer_to(Vector3(3.05, 0, -6.3), 60, false, 0.1, true)
+	log["passage"] = await route([Vector3(3.0, 0, -3.6), Vector3(3.0, 0, -5.4), Vector3(3.7, 0, -6.3)], 300, false)
+	await steer_to(Vector3(3.6, 0, -6.3), 60, false, 0.1, true)
 	await hop(Vector3(-1, 0, 0))
 	log["on_butt"] = snappedf(dpos().y, 0.01)
 	await hop(Vector3(-1, 0, 0))
@@ -408,10 +421,9 @@ func case_seen() -> void:
 
 ## In by the window and take the lunch (paws up at her table), and stay in her room.
 func window_job_in_only() -> Dictionary:
-	dbg({"dog": [3.05, 0.02, -6.3], "yaw": PI * 0.5})
+	dbg({"dog": [3.6, 0.02, -6.3], "yaw": PI * 0.5})
 	await wait(5)
-	await hop(Vector3(-1, 0, 0))
-	await hop(Vector3(-1, 0, 0))
+	await climb()
 	for i in 60:
 		s.drive = Vector3(-0.5, 0, 0)
 		await get_tree().physics_frame
@@ -428,18 +440,16 @@ func window_job_in_only() -> Dictionary:
 
 ## At her table she shoos a stranger off the sill; a friend gets a pat instead.
 func case_shoo() -> void:
-	dbg({"dog": [3.05, 0.02, -6.3], "yaw": PI * 0.5})
+	dbg({"dog": [3.6, 0.02, -6.3], "yaw": PI * 0.5})
 	await wait(5)
-	await hop(Vector3(-1, 0, 0))
-	await hop(Vector3(-1, 0, 0))
+	await climb()
 	var on_sill: bool = s.corner.on_sill(dpos())
 	await wait(150)
 	var a := st()
 	var shooed: bool = a["lady"]["lines"]["shoo"] >= 1 and not s.corner.on_sill(dpos()) and not s.corner.in_room(dpos())
 	# a friend: pats on the sill and lets the dog stay
 	dbg({"level": {"old_lady": 2}})
-	await hop(Vector3(-1, 0, 0))
-	await hop(Vector3(-1, 0, 0))
+	await climb()
 	dbg({"sit": true})
 	await wait(150)
 	var b := st()
@@ -453,9 +463,8 @@ func case_turn2() -> void:
 	await wait(5)
 	var a0 := st()
 	# the window will not let a dog through now
-	dbg({"dog": [3.05, 0.02, -6.3], "yaw": PI * 0.5})
-	await hop(Vector3(-1, 0, 0))
-	await hop(Vector3(-1, 0, 0))
+	dbg({"dog": [3.6, 0.02, -6.3], "yaw": PI * 0.5})
+	await climb()
 	for i in 60:
 		s.drive = Vector3(-0.5, 0, 0)
 		await get_tree().physics_frame
@@ -2083,10 +2092,9 @@ func ev_bot(caught: bool) -> Dictionary:
 		log["outside"] = s.corner.room_of(dpos())
 	else:
 		# round the side to the butt, up, in, the paw at her plate
-		await route([Vector3(3.0, 0, -3.6), Vector3(3.0, 0, -5.4), Vector3(3.1, 0, -6.3)], 300, false)
-		await steer_to(Vector3(3.05, 0, -6.3), 60, false, 0.1, true)
-		await hop(Vector3(-1, 0, 0))
-		await hop(Vector3(-1, 0, 0))
+		await route([Vector3(3.0, 0, -3.6), Vector3(3.0, 0, -5.4), Vector3(3.7, 0, -6.3)], 300, false)
+		await steer_to(Vector3(3.6, 0, -6.3), 60, false, 0.1, true)
+		await climb()
 		for i in 60:
 			s.drive = Vector3(-0.5, 0, 0)
 			await get_tree().physics_frame
@@ -2148,6 +2156,9 @@ func ev_bot(caught: bool) -> Dictionary:
 	log["real_s"] = snappedf((Time.get_ticks_msec() - t0) / 1000.0, 0.1)
 	log["game_s"] = snappedf(s.game_t - g0, 0.1)
 	log["lines"] = ev()["lines"]
+	log["joins"] = {"bites": ev()["bites"], "two_shots": ev()["two_shots"], "performs": ev()["performs"], "world_dreams": ev()["world_dreams"],
+		"lady_performs": s.lady.performs, "cat_way": s.cat.way_steps, "reacts": s.neighbours.reacts,
+		"meal_takes": s.meal_takes if "meal_takes" in s else -1, "steals": s.dog.steals if "steals" in s.dog else -1}
 	log["cat_modes"] = cat_modes.slice(0, 14)
 	log["cat_counts"] = s.cat.counts
 	get_tree().physics_frame.disconnect(watch)
@@ -2276,13 +2287,17 @@ func case_ev_words() -> void:
 		for l in StoryData.GIVE_LINES[k]:
 			if StoryWords.words(str(l)) > 4:
 				long.append(l)
-	for k in StoryWords.SAY:
-		if StoryWords.words(str(StoryWords.SAY[k])) > 4:
-			long.append(StoryWords.SAY[k])
+	for l in StoryWords.all_lines():
+		if StoryWords.words(str(l)) > 4:
+			long.append(l)
+	# (brief 131) one table: the CAST lane's lines are in it, and her tut is the same words on both sides
+	var cast_n := StoryWords.cast_lines().size()
+	if cast_n < 20 or StoryWords.cast_say("old_lady", "tut_tut").to_lower().find("tut tut") < 0:
+		long.append("CAST table missing: %d lines" % cast_n)
 	# every line said in this run's earlier rules was in the one table (dynamic fragments aside)
 	var miss := StoryWords.missing.filter(func(x): return not str(x).begins_with("Ha ha, no"))
 	ok("ev_words", bad.is_empty() and prize.is_empty() and long.is_empty() and miss.is_empty() and StoryWords.SAY.size() > 80,
-		{"over_six": bad, "no_prize": prize, "bubbles_over_four": long, "not_in_table": miss, "table": StoryWords.SAY.size()})
+		{"over_six": bad, "no_prize": prize, "bubbles_over_four": long, "not_in_table": miss, "table": StoryWords.SAY.size(), "cast_lines": StoryWords.cast_lines().size()})
 
 ## (brief 131) A cat that runs from a running dog: "Slowly!" on the goal line the moment it bolts, and
 ## back on its wall about eight seconds later (not twenty), on HOME, with her standing off.
@@ -2312,3 +2327,186 @@ func case_ev_cat_back() -> void:
 			break
 	ok("ev_cat_back", bolt_t >= 0.0 and line_at_bolt.begins_with("Slowly") and back_t > 0.0 and back_t <= 8.5,
 		{"bolted": bolt_t >= 0.0, "line_at_bolt": line_at_bolt, "back_s": snappedf(back_t, 0.1), "mode": s.cat.mode})
+
+## (brief 131) Every call the evening makes into another lane's code: the other side still has it. A lane
+## that renames or drops one fails this rule (each is guarded in the game, so it would fail quietly there).
+func _has(path: String, m: String) -> bool:
+	if not ResourceLoader.exists(path):
+		return false
+	var sc := load(path) as Script
+	while sc != null:
+		for d in sc.get_script_method_list():
+			if str(d["name"]) == m:
+				return true
+		sc = sc.get_base_script()
+	return false
+
+func _has_sig(path: String, sg: String) -> bool:
+	if not ResourceLoader.exists(path):
+		return false
+	for d in (load(path) as Script).get_script_signal_list():
+		if str(d["name"]) == sg:
+			return true
+	return false
+
+func case_ev_joined() -> void:
+	await wait(30)
+	var J := {
+		"dog.wake_up": _has("res://scripts/dog.gd", "wake_up"), "dog.nap": _has("res://scripts/dog.gd", "nap"),
+		"dog.steal_beat": _has("res://scripts/dog.gd", "steal_beat"), "dog.set_mood": _has("res://scripts/dog.gd", "set_mood"),
+		"dog.said_hello": _has_sig("res://scripts/dog.gd", "said_hello"), "dog.greet_kind": _has("res://scripts/dog.gd", "greet_kind"),
+		"cam.frame_two": _has("res://scripts/follow_cam.gd", "frame_two"), "ui.add_action": _has("res://scripts/ui.gd", "add_action"),
+		"cast.perform": _has("res://cast/person.gd", "perform"), "cast.set_friend": _has("res://cast/person.gd", "set_friend"),
+		"cast.react": _has("res://cast/person.gd", "react"), "cast.rounds": _has("res://cast/rounds.gd", "populate") and _has("res://cast/rounds.gd", "settle"),
+		"cast.cat_way": _has("res://cast/cat_way.gd", "next"), "cast.meal": _has("res://cast/meal.gd", "take") and _has("res://cast/meal.gd", "is_full") and _has("res://cast/meal.gd", "load_state"),
+		"cast.words": StoryWords.cast_lines().size() >= 20,
+		"town.home": _has("res://town/home/home_world.gd", "kit") and _has("res://town/home/home_world.gd", "ground_kind_local"),
+		"town.basket": _has("res://town/home/h_basket.gd", "yaw") and _has_sig("res://town/home/h_basket.gd", "nap_asked"),
+		"world.dream": _has("res://world/world_look.gd", "dream"), "world.day": _has("res://world/world_look.gd", "on_day_part"),
+		"world.title": _has("res://world/world_title.gd", "play") and FileAccess.get_file_as_string("res://world/world_title.gd").find("start_evening") >= 0,
+	}
+	# and in HOME they are the ones in use: her basket, the rounds' people wearing their steps, the supper
+	var inuse := {"basket": s.basket != null and s.basket.is_in_group("dog_basket"), "rounds": s.cast_rounds != null and (s.cast_rounds.get("members") as Dictionary).size() >= 4,
+		"supper": s.meal != null and bool(s.meal.call("is_full")), "lunch_hidden": not (s.lunch.get("vis") as Node3D).is_visible_in_tree(), "story_loop": s.is_in_group("story_loop"),
+		"ground": s.dog.ground_kind() != "", "sniff_in_panel": s.ui.actions.any(func(a): return a["id"] == "sniff")}
+	var missing := []
+	for k in J:
+		if not J[k]:
+			missing.append(k)
+	for k in inuse:
+		if not inuse[k]:
+			missing.append("in use: " + k)
+	ok("ev_joined", missing.is_empty(), {"missing": missing, "ground": s.dog.ground_kind(), "rounds": (s.cast_rounds.get("members") as Dictionary).keys() if s.cast_rounds != null else []})
+
+func _any_visible(n: Node) -> bool:
+	for g in n.find_children("*", "GeometryInstance3D", true, false):
+		if (g as GeometryInstance3D).visible:
+			return true
+	return false
+
+# ---------------------------------------------------------------- (brief 131) THROUGH THE TITLE
+## The WORLD lane's page as a phone opens it (world_main.gd, its title world_title.gd), its "home" place
+## opened on the story's HOME evening (the one line asked of the WORLD lane, made here at run time), the
+## title up, then Play (fresh) or Continue: no drawer, no bridge call into the story to start it.
+var wnode: Node = null
+func title_open() -> Dictionary:
+	if s:
+		s.queue_free()
+		s = null
+		await get_tree().process_frame
+	get_tree().current_scene = null              # the page's world swaps places as current scene: never this runner
+	wnode = (load("res://world/world_main.gd") as Script).new()
+	get_tree().root.add_child(wnode)
+	var pl: Array = wnode.get("places")
+	for i in pl.size():
+		if pl[i]["id"] == "home":
+			var d: Dictionary = (pl[i] as Dictionary).duplicate()
+			d["scene"] = HOME_SCENE                  # (the PLACES entries are the WORLD lane's consts: a copy)
+			pl[i] = d
+	for i in 600:
+		await get_tree().process_frame
+		if str(wnode.get("current")) != "":
+			break
+	var a: Dictionary = Bridge._handlers["title"].call({"on": true})
+	await wait(20)
+	s = get_tree().current_scene
+	return a
+
+func title_close() -> void:
+	var built = wnode.get("_built") if wnode != null else null
+	if built is Dictionary:
+		for k in built:
+			var n = built[k]
+			if n is Node and is_instance_valid(n) and n != wnode:
+				(n as Node).queue_free()
+	if s != null and is_instance_valid(s):
+		s.queue_free()
+	if wnode != null and is_instance_valid(wnode):
+		wnode.queue_free()
+	wnode = null
+	s = null
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+func title_bot(caught: bool) -> Dictionary:
+	StorySave.new().clear()
+	var a := await title_open()
+	var R := {"title_has_save": a.get("has_save"), "title_story": a.get("story"), "place": a.get("place"),
+		"held_under_title": s != null and bool(s.get("held")), "napping": s != null and bool(s.dog.get("napping"))}
+	var p: Dictionary = Bridge._handlers["title"].call({"play": true})
+	await wait(3)
+	R["after_play"] = {"on": p.get("on"), "held": bool(s.get("held")), "started": s.get("started"), "step": ev()["step"],
+		"in_basket": snappedf(Vector2(dpos().x - s.evening.basket_at().x, dpos().z - s.evening.basket_at().z).length(), 0.02)}
+	var L := await ev_bot(caught)
+	R["bot"] = L
+	R["a_sum"] = {"ending": L["ending"], "game_s": L["game_s"], "real_s": L["real_s"], "dream_s": L["dream_s"], "part": L["part"],
+		"greeted": L["greeted"], "joins": L["joins"], "spooks": L["cat_counts"]["spooks"]}
+	await title_close()
+	return R
+
+func case_ev_title_unseen() -> void:
+	var R := await title_bot(false)
+	var L: Dictionary = R["bot"]
+	ok("ev_title_unseen", R["title_has_save"] == false and R["held_under_title"] and R["after_play"]["started"] == 1
+		and R["after_play"]["in_basket"] < 0.5 and L["ending"] == "away" and L["eaten"] and L["nap"] and L["part"] == ["evening", "night"]
+		and L["after_nap"] == "free" and L["empties"] == 0 and L["joins"]["bites"] >= 1 and L["joins"]["meal_takes"] >= 1
+		and L["joins"]["world_dreams"] >= 2, R)
+
+func case_ev_title_caught() -> void:
+	var R := await title_bot(true)
+	var L: Dictionary = R["bot"]
+	ok("ev_title_caught", R["title_has_save"] == false and R["held_under_title"] and L["ending"] == "tut" and L["held"] and L["nap"]
+		and L["part"] == ["evening", "night"] and L["joins"]["performs"] >= 1 and L["joins"]["two_shots"] >= 1, R)
+
+## Continue from the middle: the page closed after the hellos, opened again; the title offers Continue,
+## and she is where she was, with her hellos and the part of the day.
+func case_ev_title_continue() -> void:
+	StorySave.new().clear()
+	await title_open()
+	Bridge._handlers["title"].call({"play": true})
+	await wait(200)
+	await route([Vector3(8.1, 0, -6.95), Vector3(8.0, 0, -5.8), Vector3(7.6, 0, -2.0), Vector3(8.3, 0, 1.8), Vector3(8.3, 0, 3.9)], 400)
+	await hello_to(s.neighbours.figure("child"))
+	await steer_to(Vector3(5.0, 0, 4.2), 300)
+	await wait(10)
+	var was := {"at": [snappedf(dpos().x, 0.1), snappedf(dpos().z, 0.1)], "step": ev()["step"], "greeted": ev()["greeted"], "part": s.clock.part}
+	s.save_now()
+	await title_close()
+	var a := await title_open()
+	var held: bool = s != null and bool(s.get("held"))
+	Bridge._handlers["title"].call({"continue": true})
+	await wait(10)
+	var now := {"at": [snappedf(dpos().x, 0.1), snappedf(dpos().z, 0.1)], "step": ev()["step"], "greeted": ev()["greeted"], "part": s.clock.part}
+	await title_close()
+	ok("ev_title_continue", a.get("has_save") == true and held and Vector2(now["at"][0] - was["at"][0], now["at"][1] - was["at"][1]).length() < 0.6
+		and now["step"] == was["step"] and now["greeted"].size() == was["greeted"].size() and now["part"] == was["part"],
+		{"has_save": a.get("has_save"), "held": held, "was": was, "now": now})
+
+## (brief 131) The way in is ONE staircase a child sees: ten seconds trying by the butt and the paw prints
+## glow up it; then she climbs it with plain hops: the crate, the butt, her sill (on HOME).
+func case_ev_stairs() -> void:
+	await wait(240)
+	dbg({"level": {"cat": 2}, "lady": "fuss", "ev_step": "take"})
+	s.corner.set_window("open")
+	dbg({"dog": [4.0, 0.02, -6.9], "yaw": PI * 0.5})
+	await wait(60 * 11)
+	var lit: bool = s.evening.stair != null and s.evening.stairs >= 1
+	var line0: String = s.ui.goal_text
+	dbg({"dog": [3.6, 0.02, -6.3], "yaw": PI * 0.5})
+	await wait(10)
+	# a child's way: facing the window, Jump at each step
+	await face(Vector3(-1, 0, 0))
+	s.dog.jump()
+	await wait(40)
+	var on_crate := dpos().y > 0.25 and dpos().y < 0.5
+	await wait(2)
+	var line1: String = s.ui.goal_text
+	s.dog.jump()
+	await wait(40)
+	var on_butt := dpos().y > 0.55
+	s.dog.jump()
+	await wait(40)
+	var frames := 0
+	var on_sill: bool = s.corner.on_sill(dpos()) or s.corner.in_room(dpos())
+	ok("ev_stairs", lit and on_crate and on_butt and on_sill and line0.begins_with("Jump up crate") and line1.begins_with("Jump! Onto"),
+		{"lit": lit, "line0": line0, "line1": line1, "on_crate": on_crate, "on_butt": on_butt, "on_sill": on_sill, "frames": frames, "at": [snappedf(dpos().x, 0.01), snappedf(dpos().y, 0.01), snappedf(dpos().z, 0.01)]})

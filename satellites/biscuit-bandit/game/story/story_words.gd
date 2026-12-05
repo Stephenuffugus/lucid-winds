@@ -21,7 +21,8 @@ const GOAL := {
 	"take": ["In her window! Take the sausages", "window"],
 	"take_flap": ["Cat flap! Take the sausages", "window"],
 	"take_in": ["Paw the plate! Take the sausages", "sausage"],
-	"take_butt": ["Jump onto the water butt!", "window"],
+	"take_butt": ["Jump up crate, butt, sill!", "window"],
+	"take_crate": ["Jump! Onto the water butt", "window"],
 	"take_sill": ["Now jump up to her sill!", "window"],
 	"cat_sit": ["Now sit, and wait quietly", "cat"],
 	"cat_away": ["Slowly! The cat comes back", "cat"],
@@ -181,3 +182,40 @@ static func t(text: String) -> String:
 	if not missing.has(text) and missing.size() < 40:
 		missing.append(text)
 	return text
+
+## ONE TABLE (brief 131): the CAST lane's lines (cast/words.gd, CastWords.LINES: what each role says at
+## each beat, the bubble of its `perform`) are this table's second half. `all_lines()` is every line a
+## player can read, the story's and the cast's; the rule ev_words holds them all to four words. The meal
+## has one name on both sides: her SAUSAGES (the CAST lane's supper is sausages and mash; every goal line
+## names the sausages). The switch for "sounds only" is BUBBLES here and CastWords.WORDS_ON there (a const
+## of the CAST lane's: asked to read this one).
+static func cast_lines() -> Array:
+	var out := []
+	if not ResourceLoader.exists("res://cast/words.gd"):
+		return out
+	var cw = load("res://cast/words.gd")
+	var L = cw.get("LINES") if cw != null else null
+	if not (L is Dictionary):
+		L = cw.LINES
+	for role in L:
+		for what in L[role]:
+			out.append([str(role), str(what), str(L[role][what])])
+	return out
+
+static func all_lines() -> Array:
+	var out := []
+	for k in SAY:
+		out.append(str(SAY[k]))
+	for r in cast_lines():
+		out.append(str(r[2]))
+	return out
+
+## A line of the cast's own, through the one table (empty when bubbles are off).
+static func cast_say(role: String, what: String) -> String:
+	if not BUBBLES:
+		return ""
+	for r in cast_lines():
+		if r[0] == role and r[1] == what:
+			return str(r[2])
+	return ""
+

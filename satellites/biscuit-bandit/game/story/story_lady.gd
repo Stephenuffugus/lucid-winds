@@ -59,6 +59,19 @@ func _extras(g: StreetGeo) -> void:
 func say(text: String, dur := 1.5) -> void:
 	super(StoryWords.t(text), dur)
 
+## (brief 131) In the evening (HOME) her big beats are the CAST lane's own, on her CAST body: `perform`
+## plays the act, its words in its bubble (CastWords, the one table) and her sound. True if it played;
+## then she says nothing of her own (one bubble, never two). The corner on its own keeps her old lines.
+var performs := {}
+func cast_perform(what: String) -> bool:
+	if story == null or story.get("evening") == null:
+		return false
+	var b = cast_body.body if cast_body != null and cast_body.get("body") != null else null
+	if b != null and b.has_method("perform") and bool(b.call("perform", what)):
+		performs[what] = int(performs.get(what, 0)) + 1
+		return true
+	return false
+
 func level() -> int:
 	return story.level("old_lady")
 
@@ -265,15 +278,16 @@ func _physics_process(dt: float) -> void:
 				else:
 					set_plan("empty")
 					yaw = -PI * 0.5
-					say("Well I never", 2.4)
+					if not cast_perform("gasp"):
+						say("Well I never", 2.4)
+						street.sfx.play("oh")
 					lines["never"] += 1
-					street.sfx.play("oh")
 		"empty":
 			if pt > 2.6 and pt - dt <= 2.6:
 				if story.turn_id() == "small_plate" and story.big_plate_taken_turn3():
 					say("Oh, you", 1.8)
 					street.sfx.play("hm")
-				else:
+				elif not cast_perform("laugh"):
 					say("Ha ha", 1.8)
 					street.sfx.play("laugh")
 				lines["laugh"] += 1
@@ -368,7 +382,8 @@ func _grace_tick(dt: float) -> void:
 
 func _tut() -> void:
 	lines["tut"] += 1
-	say("Tut tut", 1.8)
+	if story.get("evening") == null:
+		say("Tut tut", 1.8)                       # in the evening the CAST lane's perform("tut_tut") says it (on_caught)
 	street.sfx.play("tut")
 	set_plan("tut")
 	story.lady_saw_theft()

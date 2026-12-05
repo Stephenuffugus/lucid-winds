@@ -140,6 +140,8 @@ func _ready() -> void:
 	ui.stamp_list = ["lunch", "cat_friend", "wool", "fish", "treat", "pat", "getaway", "over_wall"]
 	ui.mission_title = StoryData.MISSIONS["her_lunch"]["title"]
 	ui.pressed.connect(_on_ui)
+	if ui.has_method("add_action") and not ui.SNIFF_ON_SCREEN:
+		ui.add_action("sniff", "Sniff", "nose")       # the DOG lane's Actions panel: pressing it emits pressed("sniff")
 	ui.orbit.connect(func(dx, dy): cam.orbit(dx, dy))
 	dog.sound.connect(func(n): sfx.play(n))
 	dog.barked.connect(_on_bark)
@@ -784,7 +786,8 @@ func cat_calls() -> void:
 ## camera high in the room's north-east corner watches her (the table, her paws up,
 ## the front door she will come back through); the stick goes by it. Out of the room
 ## (on the sill, through the flap) the chase camera has her again.
-const ROOM_CAM_AT := Vector3(0.95, 2.4, -8.5)        # clear of the shelf of jars (they filled the left of the picture)
+const ROOM_CAM_AT := Vector3(0.95, 1.7, -8.45)       # clear of the shelf of jars (they filled the left of the picture); (brief 131) lower: she was small from 2.4 m up
+const ROOM_CAM_FOV := 46.0                           # (brief 131) was 64: the director, "in her room the dog is small"
 var room_cam: Camera3D = null
 var room_cam_on := false
 func _room_cam_tick(dt: float) -> void:
@@ -793,7 +796,7 @@ func _room_cam_tick(dt: float) -> void:
 	if inside and room_cam == null:
 		room_cam = Camera3D.new()
 		room_cam.name = "RoomCam"
-		room_cam.fov = 64.0
+		room_cam.fov = ROOM_CAM_FOV
 		room_cam.near = 0.05
 		add_child(room_cam)
 		room_cam.global_position = ROOM_CAM_AT
@@ -901,11 +904,11 @@ func shoo_out() -> void:
 	var wz := clampf(d.z, CornerWorld.WIN_Z.x + 0.25, CornerWorld.WIN_Z.y - 0.25)
 	hop_queue.clear()
 	if corner.on_sill(d) and d.x > 1.95:
-		hop_queue.append(Vector3(2.95, 0.02, wz))
+		hop_queue.append(Vector3(CornerWorld.STAIR_FOOT.x, 0.02, wz))
 	elif corner.window_mode == "open" or not corner.flap_open:
 		if not corner.on_sill(d):
 			hop_queue.append(Vector3(2.0, CornerWorld.SILL_Y + 0.02, wz))
-		hop_queue.append(Vector3(2.95, 0.02, wz))
+		hop_queue.append(Vector3(CornerWorld.STAIR_FOOT.x, 0.02, wz))
 	else:
 		hop_queue.append(Vector3(CornerWorld.FLAP.get_center().x, 0.02, CornerWorld.COTTAGE.position.y + 0.55))
 		hop_queue.append(Vector3(CornerWorld.FLAP.get_center().x, 0.02, CornerWorld.COTTAGE.position.y - 0.6))
@@ -1287,6 +1290,32 @@ func _debug(a) -> Variant:
 		var parsed = JSON.parse_string(a)
 		if parsed is Dictionary:
 			d = parsed
+	# (brief 131, pictures and tests only, ?test=1) the WORLD lane's page: its "home" opens the story's HOME
+	# evening (the one line asked of the WORLD lane, made at run time until it is made in its file)
+	if d.has("world_home"):
+		var w := get_tree().root.get_node_or_null("World")
+		if w != null and w != self and w.get("places") is Array:
+			var pl: Array = w.get("places")
+			for i in pl.size():
+				if str(pl[i]["id"]) == "home":
+					var dd: Dictionary = (pl[i] as Dictionary).duplicate()
+					dd["scene"] = "res://story/home_evening.tscn"
+					pl[i] = dd
+	# (brief 131, pictures) put her beside a neighbour on their round, facing them: {"near_role": "postman"}
+	if d.has("near_role") and neighbours != null:
+		var f: Node3D = neighbours.figure(str(d["near_role"]))
+		if f != null:
+			var fp := f.global_position
+			var off := Vector3(float(d.get("dx", 1.1)), 0.0, float(d.get("dz", 0.5)))
+			var at := Vector3(fp.x + off.x, 0.02, fp.z + off.z)
+			var to := fp - at
+			dog.global_position = at
+			dog.velocity = Vector3.ZERO
+			dog.heading = atan2(-to.x, -to.z)
+			dog.rotation.y = dog.heading
+			if cam.has_method("snap"):
+				cam.cam_yaw = dog.heading
+				cam.snap()
 	# step 10's evening, for pictures: its step, hellos, an ending, the nap, the part of day, the hint
 	if evening != null:
 		if d.has("ev_greet"):

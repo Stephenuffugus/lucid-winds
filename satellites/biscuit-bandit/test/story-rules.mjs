@@ -7,7 +7,8 @@
 import { spawnSync } from 'child_process';
 const GODOT = process.env.GODOT || '/tmp/godot/bin/Godot_v4.7.2-stable_linux.x86_64';
 const PROJ = (process.env.BB_SCRATCH || '/tmp/biscuit-scratch-story') + '/proj';
-const only = process.argv[2] ? ['--', '--only=' + process.argv[2]] : [];
+// (brief 131) --no-prebuild --no-warm: the WORLD lane's page (the title cases) builds only the places it opens
+const only = ['--', '--no-prebuild', '--no-warm', ...(process.argv[2] ? ['--only=' + process.argv[2]] : [])];
 const t0 = Date.now();
 const r = spawnSync(GODOT, ['--headless', '--fixed-fps', '60', '--quit-after', '2000000', '--path', PROJ, 'res://story/test/story_test.tscn', ...only],
   { encoding: 'utf8', timeout: 1800000, maxBuffer: 1 << 26 });

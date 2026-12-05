@@ -20,6 +20,7 @@ const WAKE_S := 2.6            # her wake-up (the DOG lane's wake_up when it lan
 const HINT_AFTER := 20.0       # seconds without getting on before the paw prints pulse
 const ENDING_S := 2.6          # "Got away! Yum!" on screen before "Back to your basket"
 const TUT_S := 4.0             # the "Tut tut" beat: controls back after this, or at a touch
+const HELLO_TWO_S := 2.2       # a first hello: the two-shot this long
 const NEIGHBOURS := ["child", "postman", "old_lady", "gardener", "baker"]
 const GATE_OUT := Vector3(8.3, 0.0, 3.6)        # her yard's gate (the gap in its front fence), just outside
 const HER_GATE := Vector3(-1.15, 0.0, 3.4)      # the old lady's gate, from the pavement
@@ -40,6 +41,8 @@ var line_t := 0.0              # seconds since the line last changed (the pop)
 var lines_seen: Array = []     # [game seconds, id] each time the line changed (the rules)
 var tut_t := -1.0              # the "Tut tut" beat running (seconds left)
 var tuts := 0
+var two_shots := 0
+var performs := 0
 var nap_state := ""            # "" "curl" "close" "dream" "open"
 var nap_t := 0.0
 var naps := 0
@@ -174,6 +177,7 @@ func tick(dt: float) -> void:
 	main.ui.goal_avoid = _subject_on_screen()
 	_allow_nap(may_nap() and main.dog.global_position.distance_to(basket_at()) < 2.4)
 	_hint_tick(dt)
+	_stair_tick(dt)
 	save_t += dt
 	if save_t > 5.0:                            # where she stands, now and then (and at every change)
 		save_t = 0.0
@@ -284,6 +288,9 @@ func _line_for() -> String:
 			var flat := Vector2(p.x - b.x, p.z - b.z).length()
 			if flat < 0.6 and p.y > 0.35:
 				return "take_sill"
+			var cr := CornerWorld.STAIR_CRATE
+			if Vector2(p.x - cr.x, p.z - cr.z).length() < 0.45 and p.y > 0.2:
+				return "take_crate"
 			if flat < 2.6:
 				return "take_butt"
 			return "take"
@@ -317,6 +324,11 @@ func on_hello(n: Node) -> void:
 		greeted[who] = true
 		idle_t = 0.0
 		_note("hello " + who)
+		# (brief 131, the director: the dog's head hid the person's face) the DOG lane's two-shot for a
+		# first hello, so her face and theirs are both in the picture
+		if n is Node3D and main.cam != null and main.cam.has_method("frame_two"):
+			main.cam.call("frame_two", main.dog, n, HELLO_TWO_S)
+			two_shots += 1
 		main.raise(who, "hello")
 		main.save_now()
 
@@ -368,9 +380,11 @@ func on_caught() -> void:
 	var body = lady.cast_body.body if lady.get("cast_body") != null and lady.cast_body.get("body") != null else null
 	if body != null and body.has_method("perform"):
 		body.call("perform", "tut_tut")
+		performs += 1
 	var cam = main.cam
 	if cam != null and cam.has_method("frame_two"):
-		cam.call("frame_two", d, lady, TUT_S)
+		cam.call("frame_two", lady, d, TUT_S)       # the lens out to their side: her face and the dog's both in the picture
+		two_shots += 1
 	if main.cat.has_method("look_away"):
 		main.cat.call("look_away")
 	if took and ending == "":
@@ -446,6 +460,7 @@ func _nap_tick(dt: float) -> void:
 			if nap_t > 1.05:
 				nap_state = "dream"
 				nap_t = 0.0
+				_world_dream(true)                       # the WORLD lane's dream look (group world_look)
 				dream = StoryDream.new()
 				dream.detail = {"tut": ending == "tut", "away": ending == "away", "friends": greeted.keys(),
 					"cat": int(main.level("cat")) >= 2}
@@ -466,6 +481,7 @@ func _nap_tick(dt: float) -> void:
 					main.cam.snap()
 				nap_state = "open"
 				nap_t = 0.0
+				_world_dream(false)
 		"open":
 			main.ui.lids = 1.0 - clampf(nap_t / 1.0, 0.0, 1.0)
 			if nap_t > 1.0:
@@ -479,6 +495,15 @@ func _nap_tick(dt: float) -> void:
 
 func dreaming() -> bool:
 	return nap_state == "dream"
+
+## The WORLD lane's look for the dream (`dream(on, fade_seconds)` on the group world_look): on as the lids
+## close, off as she wakes into the next part of the day. Counted for the rules.
+var world_dreams := 0
+func _world_dream(on: bool) -> void:
+	for n in get_tree().get_nodes_in_group("world_look"):
+		if n.has_method("dream"):
+			n.call("dream", on, 1.0)
+			world_dreams += 1
 
 # ---------------------------------------------------------------- the hint: paw prints in the world
 func _target() -> Variant:
@@ -530,6 +555,43 @@ func _waypoint(from: Vector3, to: Vector3) -> Vector3:
 	if in_hers.call(from) and to.z > CornerWorld.FRONT_WALL_Z:
 		return HER_GATE + Vector3(0, 0, -0.8)
 	return to
+
+## (brief 131) TRYING AT HER WINDOW: ten seconds near the butt without getting in, and paw prints glow up
+## the staircase (the crate, the butt, the sill), the same soft pulse as the other prints.
+const STAIR_AFTER := 10.0
+var stair_t := 0.0
+var stair: MeshInstance3D = null
+var stairs := 0
+func _stair_tick(dt: float) -> void:
+	var p: Vector3 = main.dog.global_position
+	var near: bool = step == "take" and main.corner.window_mode == "open" and not main.corner.in_room(p) and not main.corner.on_sill(p) \
+		and Vector2(p.x - CornerWorld.BUTT.x, p.z - CornerWorld.BUTT.z).length() < 3.0
+	stair_t = stair_t + dt if near else 0.0
+	if stair_t > STAIR_AFTER and stair == null:
+		stairs += 1
+		var pts := [CornerWorld.STAIR_FOOT + Vector3(0.0, 0.015, 0.0), CornerWorld.STAIR_CRATE + Vector3(0.0, CornerWorld.STAIR_CRATE_S.y + 0.012, 0.0),
+			CornerWorld.BUTT + Vector3(0.0, CornerWorld.BUTT_H + 0.025, 0.0), Vector3(2.12, CornerWorld.SILL_Y + 0.02, CornerWorld.BUTT.z)]
+		stair = StreetGeo.baked(func(g: StreetGeo):
+			var col := Color(1.0, 0.82, 0.38)
+			for i in pts.size():
+				var q: Vector3 = pts[i]
+				var yaw := -PI * 0.5                   # every print toward the window (west)
+				var b := Basis(Vector3.UP, yaw)
+				g.cyl(0.075, 0.006, q, col, -1.0, 10, "", Basis())
+				for tx in [-0.065, -0.022, 0.022, 0.065]:
+					var tz := 0.085 if absf(tx) < 0.04 else 0.065
+					g.cyl(0.028, 0.006, q + b * Vector3(tx, 0, tz), col, -1.0, 8, "", Basis()))
+		stair.name = "StairPrints"
+		stair.material_override = hint_mat
+		stair.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		main.add_child(stair)
+		stair.global_position = Vector3.ZERO
+	elif not near and stair != null:
+		stair.queue_free()
+		stair = null
+	if stair != null:
+		var ph := fposmod(stair_t, 3.0)
+		hint_mat.albedo_color = Color(1, 1, 1, clampf(minf(ph / 0.6, (3.0 - ph) / 0.6), 0.25, 1.0) * 0.9)
 
 func _hint_tick(dt: float) -> void:
 	if holds_controls() or step in ["wake", "ending", "nap", "free"]:
@@ -631,6 +693,6 @@ func _note(s: String) -> void:
 
 func snapshot() -> Dictionary:
 	return {"step": step, "line": StoryWords.goal(line_id), "line_id": line_id, "greeted": greeted.keys(), "ending": ending,
-		"took": took, "bites": bites, "tut": tut_t, "tuts": tuts, "nap": nap_state, "naps": naps, "waking": waking, "hint": hint_on, "hints": hints,
+		"took": took, "bites": bites, "two_shots": two_shots, "performs": performs, "stairs": stairs, "world_dreams": world_dreams, "tut": tut_t, "tuts": tuts, "nap": nap_state, "naps": naps, "waking": waking, "hint": hint_on, "hints": hints,
 		"idle": snappedf(idle_t, 0.1), "lines": lines_seen.slice(maxi(0, lines_seen.size() - 14)), "events": events.slice(maxi(0, events.size() - 12)),
 		"dream": dream.snapshot() if dream != null and is_instance_valid(dream) else {}}
