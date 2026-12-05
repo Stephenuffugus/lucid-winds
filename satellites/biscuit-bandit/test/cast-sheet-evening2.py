@@ -65,6 +65,22 @@ def main(shots, shots127, old_sheet, out):
                   (tile(f'{shots}/cast5-steps_12.png', 'steps_12')[0], '12 m: best friends hail (pairs: step 1, step 4)'),
                   (tile(f'{shots}/cast5-steps_7.png', 'steps_7')[0], '7 m, trotting in: still waving'),
                   (tile(f'{shots}/cast5-street_nt.png', 'street_nt')[0], 'NIGHT: the postman 10 m, porch lamp (stand-in)')]))
+    # 1:1 crops at the screen's own pixels (a 352 x 163 window of the 844 x 390 frame, never enlarged)
+    def crop(name, cx, cy):
+        f = f'{shots}/cast5-{name}.png'
+        if not os.path.exists(f):
+            return None
+        im = Image.open(f).convert('RGB')
+        x0 = max(0, min(844 - TW, cx - TW // 2))
+        y0 = max(0, min(390 - TH, cy - TH // 2))
+        return im.crop((x0, y0, x0 + TW, y0 + TH))
+    rows.append(('AT THE SCREEN\'S OWN PIXELS (1:1 windows of the frames above, not enlarged)',
+                 [(crop('tt_ask20_36', 360, 140), 'two-shot, the wag: her face, his eye'),
+                  (crop('tt_chase_36', 422, 90), 'chase lens, the wag'),
+                  (crop('marks_4', 370, 100), 'markers at 4 m'),
+                  (crop('steps_12', 370, 125), '12 m: who hails is step four'),
+                  (crop('steps_7', 370, 125), '7 m: step four waves and calls'),
+                  (crop('street_nt', 520, 110), 'night: his lit doorway, 10 m')]))
     # the deep tone (cast-faces' own rows: five moods in the sun | the same under the porch)
     face_rows = []
     try:
