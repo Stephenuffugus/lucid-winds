@@ -69,13 +69,15 @@ def main(shots, old_sheet, out, notes=''):
     far_t, far_c = [], []
     for d in [5, 12, 20, 40]:
         n = f'far_{d}'
-        tri = info(n, 'tris_full_old_new', ['?', '?', '?'])
-        far_t.append((tile(shots, n), f'{d} m: FULL {tri[0]} | OLD {tri[1]} | NEW {tri[2]} tris'))
+        # (the first page load kept no numbers: then the rules' own counts for the postman: full 2,934, the old
+        # cheap build 970, the new 226 beyond 10 m and 92 beyond 25 m)
+        tri = info(n, 'tris_full_old_new', None) or {5: [2934, 2934, 2934], 12: [2934, 970, 226], 20: [2934, 970, 226], 40: [2934, 970, 92]}[d]
+        far_t.append((tile(shots, n), f'{d} m, left to right NEW {tri[2]} | OLD {tri[1]} | FULL {tri[0]} tris'))
         ly = info(n, 'lens', [0, 0.67, 0])[1] + 0.12 if info(n, 'lens', None) else 0.79
         lens_m = float(info(n, 'lens_m', d) or d)
         cx, cy = project(ly, lens_m, 0.0, 0.9)
-        far_c.append((crop1(shots, n, cx, cy), f'{d} m at 1:1: FULL | OLD | NEW'))
-    rows.append(('FAR BUILDS from the player\'s lens: the postman three times, FULL (left) | OLD (the 900 build beyond 8 m of the dog) | NEW (300 beyond 10 m, 120 beyond 25 m)', far_t))
+        far_c.append((crop1(shots, n, cx, cy), f'{d} m at 1:1: NEW | OLD | FULL'))
+    rows.append(('FAR BUILDS from the player\'s lens: the postman three times, left to right NEW (300 beyond 10 m, 120 beyond 25 m) | OLD (the 900 build beyond 8 m of the dog) | FULL', far_t))
     rows.append(('THE SAME AT THE SCREEN\'S OWN PIXELS (1:1 windows of the frames above, not enlarged)', far_c))
     # 3: the moment a build changes
     sw = []
@@ -85,7 +87,7 @@ def main(shots, old_sheet, out, notes=''):
     for k, m in [('a', 9.7), ('b', 9.3), ('c', 8.9)]:
         n = f'switch_{k}'
         lm = float(info(n, 'lady_lens_m', m) or m)
-        cx, cy = project(0.79, lm, 0.2, 0.8)
+        cx, cy = project(0.79, lm, 1.4, 0.8)
         sw.append((crop1(shots, n, cx, cy), f'{k}: at 1:1'))
     rows.append(('THE MOMENT A BUILD CHANGES: the old lady ahead as she trots in (the change is at 9.4 m coming in)', sw))
     # 4-5: five friends

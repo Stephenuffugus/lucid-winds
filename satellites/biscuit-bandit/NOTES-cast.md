@@ -37,7 +37,15 @@
   COMMITTED: aa2333af2 (17:07, items 2, 3, 5, 80/80), then item 4 (the night shader, 80/80 at 17:03 on the
   same files). HOME's 36 views headless after "covered" was narrowed: evening, midday, night ALL CLEAR at second one
   (8, 15, 15 figures stepped aside). The cast's own triangles, worst views after: out 7,720 (evening), her_gate 6,014.
-  NEXT: the sheet. show 6 (cast_show6.tscn) built in /tmp/biscuit-scratch-cast/s6 from sat6 (tw/mk6.sh: TOWN head
+  17:45 PICTURES (show 6, the lock queue is ~10 deep, a page opens in 78-123 s, 3-4 shots a load): got far_12,
+  far_40, switch_a (s6), gate_new, gate_old, lady_nt_new (s6: FAILED staging, her night seat is indoors and the lens
+  sat behind a planter). Restaged at her door (lady_nt_*), the switch figure 1.4 m aside (it hid behind the dog's
+  head); build s6c (tw/mk6c.sh), queued tw/shoot6c.sh in tmux cast137shoot4 (log tw/shoot6d.log): lady_nt_new/old,
+  switch_a/b/c, hail_6 | gather_0-5 | hail_12, worst_far, far_5, far_20. Sheet so far (OPENED): sheets/cast-far.png
+  (572 KB, labelled MISSING tiles). SEEN: at 12 m NEW | OLD | FULL (left to right; the lens looks down -x so +z is
+  screen left) read the same at a glance; magnified, NEW has no white collar and no face dots. Gate: nobody in the
+  lens, the postman's marker whole over his head.
+  (older) the sheet. show 6 (cast_show6.tscn) built in /tmp/biscuit-scratch-cast/s6 from sat6 (tw/mk6.sh: TOWN head
   + my cast + WORLD's current world_light.gd, pck 1d4204a0); shots tw/shoot6.sh (tmux cast137shoot2, log
   tw/shoot6b.log; the first run at 17:01 ran out of time: the page took 123 s to open at load 17); compose
   `python3 test/cast-sheet-far.py /tmp/biscuit-scratch-cast/s6/shots .../sheets/cast-evening-2.png

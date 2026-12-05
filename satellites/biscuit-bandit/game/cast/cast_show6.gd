@@ -115,7 +115,7 @@ func _switch(name: String) -> Dictionary:
 		_clear()
 		_light("evening")
 		var x := STREET.x - 12.0
-		var p := _res("old_lady", Vector3(x, -0.12, STREET.z + 0.2), Vector3(STREET.x, 0, STREET.z))
+		var p := _res("old_lady", Vector3(x, -0.12, STREET.z - 1.4), Vector3(STREET.x, 0, STREET.z - 1.4))   # beside the dog's head, not behind it
 		p.react_near = false
 		p.lens_courtesy = false
 		p.set_shadow("blob")
@@ -244,16 +244,22 @@ func _lady_night(name: String) -> Dictionary:
 	_clear()
 	_light("night")
 	_street("night")
+	# at night she sits indoors: here she is called out to her own door (the night "Tut tut" place, under
+	# the lamp over her door), facing her path; the dog 2.4 m down the path, the chase lens behind the dog
 	var lady: CastPerson = rounds.members["old_lady"]
-	var lp := lady.global_position
-	var yaw := 0.0
-	# stand the dog 2.2 m in front of her, the lens behind the dog looking at her
-	var fwd := -lady.global_basis.z
-	var at := lp + Vector3(fwd.x, 0, fwd.z).normalized() * 2.2
-	yaw = atan2(-(lp.x - at.x), -(lp.z - at.z))
-	_the_dog(Vector3(at.x, lp.y, at.z), yaw)
-	_chase_yaw(Vector3(at.x, lp.y, at.z), yaw, 1.6, -4.0)
+	(rounds._m["old_lady"] as Dictionary)["wait"] = 1.0e6
+	(rounds._m["old_lady"] as Dictionary)["arrived"] = true
+	lady.visible = true
+	lady.set_pose("stand")
+	lady.position = Vector3(-1.15, 0.0, -3.4)
+	lady.rotation.y = PI
+	if _night_lights.is_empty():
+		_night_lights = CastRounds.add_stand_in_lights(stage)
+	var at := Vector3(-1.15, 0.0, -1.0)
+	_the_dog(at, 0.0)
+	_chase_yaw(at, 0.0, 1.6, -4.0)
 	_step(30)
+	_chase_yaw(at, 0.0, 1.6, -4.0)
 	if name == "lady_nt_old" and CastRig._shared_mat != null:
 		(CastRig._shared_mat as ShaderMaterial).set_shader_parameter("bright_cap", 1.0)
 		(CastRig._shared_mat as ShaderMaterial).set_shader_parameter("face_edge", 1.0)
@@ -261,6 +267,7 @@ func _lady_night(name: String) -> Dictionary:
 	var o := _out(name)
 	var hp := cam.unproject_position((lady.global_transform * lady.bone_global("head")).origin)
 	o["head_px"] = [int(hp.x), int(hp.y)]
+	o["lady_lens_m"] = snappedf(cam.global_position.distance_to(lady.global_position), 0.1)
 	return o
 
 ## The worst angle on purpose: a far build at its biggest (10.3 m from the lens, just past the change),

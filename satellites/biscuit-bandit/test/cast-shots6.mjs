@@ -49,7 +49,7 @@ try {
     const perf = perfOn ? await q(page, 'perf') : null;
     const inf = perfOn ? await q(page, 'cast2_info') : null;
     const ok = !!(inf && inf.figures);
-    out[name] = { ok: r && r.ok, draw_calls: perf && perf.draw_calls, triangles: perf && perf.primitives, objects: perf && perf.objects,
+    out[name] = { r, ok: r && r.ok, draw_calls: perf && perf.draw_calls, triangles: perf && perf.primitives, objects: perf && perf.objects,
       cast_tris: ok ? inf.tris : null, cast_figures: ok ? inf.figures.length : null, extras: ok ? (inf.extras || null) : null };
     console.log(name, JSON.stringify(out[name]));
     fs.writeFileSync(jf, JSON.stringify(out, null, 1));
