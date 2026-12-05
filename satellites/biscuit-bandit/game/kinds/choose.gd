@@ -224,7 +224,7 @@ func _hall() -> void:
 	m.box(Vector3(1.0, 0.01, 2.4), Vector3(2.4, 0.005, -1.7), Color(0.55, 0.32, 0.27))
 	m.commit(g, "HallWood")
 	var w = VC.new()
-	w.box(Vector3(16, 4.0, 0.1), Vector3(0, 2.0, wz), Color.WHITE)
+	w.box(Vector3(16, 9.0, 0.1), Vector3(0, 4.5, wz), Color.WHITE)    # tall: its top edge never shows, even upright
 	_wall = w.commit(g, "HallWall", wall_of(DogKinds.FIRST))
 	hall_tris = m.tris() + w.tris() + lm.tris()
 	# the small round mat under the dog in front (its own mesh: it grows and shrinks with the dog)
