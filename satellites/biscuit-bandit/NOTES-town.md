@@ -61,6 +61,50 @@
   front wall and the gardener's hedge as screens, a far build for the south fronts beyond 30 m, the sky dome
   (WORLD's mesh: 1,152). Re-shoot the hose reel from the side strip's south end, a lower angle.
 
+### HOME FITS, second shift (5 Dec 13:27 on): the budget table, before and after, everyone in
+Page counters at 422x195 (the 844x390 frustum), `test/town-home-budget.mjs`, the residents on their evening rounds
+and eight passers-by. BEFORE: the merged build 2b5dd941 (dog 8f950b3da + cast 7f876d456), evening; the page died
+after 22 views, so the five marked * are the 12:36 final build's numbers. AFTER: b58a517f3 (build 6dd35981), all 34
+views in two page loads a part. The passers-by walk: one view moves by up to 7,600 between runs (hopscotch read
+57,585 and 59,285 on 2a4bdb1dc, the second with the stand-ins).
+| View | BEFORE evening | AFTER evening |
+|---|---|---|
+| hopscotch | 125 / 61,514 * | 127 / 55,817 |
+| green_street | 137 / 60,747 | 125 / 54,724 |
+| door | 105 / 57,222 * | 96 / 51,494 |
+| basket | 105 / 56,600 * | 96 / 51,288 |
+| bench_back | 123 / 54,725 | 115 / 49,044 |
+| out | 95 / 51,646 * | 85 / 49,018 |
+| her_gate | under 50,000 (12:36) | 87 / 47,785 |
+| arch_street | 120 / 56,213 | 116 / 46,955 |
+| lane_join | 93 / 50,014 | 85 / 46,662 |
+| yard | 102 / 52,860 * | 88 / 46,026 |
+| gate | 91 / 45,519 | 103 / 44,898 |
+| postman_step | 79 / 46,043 | 76 / 44,539 |
+| lane | 111 / 49,248 | 104 / 43,654 |
+| street_mid | 65 / 39,233 | 88 / 41,055 |
+| postman | 125 / 51,000 | 78 / 40,935 |
+| baker | 87 / 42,768 | 77 / 40,930 |
+| over_wall | 78 / 37,979 | 76 / 36,761 |
+| gardener | 62 / 37,718 | 54 / 35,814 |
+| small | 61 / 35,490 | 61 / 35,490 |
+| child_step | 51 / 34,670 | 51 / 34,670 |
+| child | 66 / 36,226 | 58 / 34,322 |
+| small_step | under 50,000 (12:36) | 48 / 33,404 |
+| hose | under 50,000 (12:36) | 66 / 33,133 |
+| kitchen | under 50,000 (12:36) | 34 / 32,999 |
+| along_viaduct | 59 / 29,454 | 69 / 32,180 |
+| arch_out | 40 / 29,858 | 40 / 29,856 |
+| green | 45 / 28,386 | 49 / 28,909 |
+| grass | 53 / 29,929 | 50 / 28,369 |
+| lockup | 59 / 28,690 | 56 / 27,346 |
+| junk | under 50,000 (12:36) | 59 / 26,404 |
+| leaves | 37 / 25,719 | 37 / 25,719 |
+| edge_sw | under 50,000 (12:36) | 30 / 25,217 |
+| gap_out | 47 / 24,733 | 47 / 24,733 |
+| conkers | under 50,000 (12:36) | 28 / 24,224 |
+
+
 ### HOME FITS (brief 130, step 10): the budget table, before and after
 Page counters, `test/town-home-sweep.mjs` / `test/town-home-budget.mjs` at 422x195 (the 844x390 frustum and
 counters). BEFORE: the merged build ccf01a30, eight passers-by (the residents could not be put in HOME's page
