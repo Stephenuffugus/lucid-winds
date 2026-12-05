@@ -189,11 +189,13 @@ func _physics_process(dt: float) -> void:
 		follow *= 0.1 + 0.9 * al * al
 	if mode == "table":
 		follow = maxf(follow, 2.5)
-	# brief 79: a move that reads from the side (give, tug) swings the lens round
+	# brief 79: a move that reads from the side (give, tug, hello) swings the lens round
 	# to her side (the side it is already on), unless the player holds the camera
 	var verb := 0.0
 	if not legacy:
 		verb = maxf(float(dog.get("give_w") if dog.get("give_w") != null else 0.0), float(dog.get("tug_w") if dog.get("tug_w") != null else 0.0))
+		# 5 Dec: a hello too (she turns to them; from her side both are in the frame)
+		verb = maxf(verb, float(dog.get("hello_w") if dog.get("hello_w") != null else 0.0))
 	if verb > 0.5 and idle_t > 1.0 and not want_front:
 		var cur := wrapf(cam_yaw - dog.heading, -PI, PI)
 		var sgn := 1.0 if cur >= 0.0 else -1.0

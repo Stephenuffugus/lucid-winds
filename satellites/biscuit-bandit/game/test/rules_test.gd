@@ -2013,7 +2013,9 @@ func case_hello_button() -> Dictionary:
 	var off: float = g.dog.forward().angle_to(Vector3(to.x, 0, to.z).normalized())
 	var pose := float(chn().get("hello", 0.0))
 	var by_dog: bool = gs.told_by == g.dog
-	await frames(30)
+	await frames(60)
+	# the player is not holding the camera: the lens has swung round to her side
+	var side_yaw: float = absf(wrapf(g.cam.cam_yaw - g.dog.heading, -PI, PI))
 	# E with the sausages in her mouth: away from the neighbour, E drops them (Grab)
 	g.ui.touch_mode = false
 	gs.global_position = Vector3(0, Y, 6.0)
@@ -2054,9 +2056,9 @@ func case_hello_button() -> Dictionary:
 	fl.queue_free()
 	await frames(2)
 	var ok: bool = no_one and shown and kind_seen == "play" and near_name == "Neighbour" and told1 == 1 and told_again == 1 and heard.size() >= 1 and heard[0] == "Neighbour" \
-		and off < deg_to_rad(15.0) and pose > 0.5 and by_dog and e_dropped and kind_carry == "give" and e_gave and heard.size() == 2 and share1 and share2 and place_ok
+		and off < deg_to_rad(15.0) and pose > 0.5 and by_dog and side_yaw > 0.6 and e_dropped and kind_carry == "give" and e_gave and heard.size() == 2 and share1 and share2 and place_ok
 	return {"pass": ok, "no_one": no_one, "paw_at": spots, "kind": kind_seen, "near": near_name, "told_by_touch": told1, "second_tap_at_once": told_again,
-		"said_hello": heard, "facing_off_deg": snappedf(rad_to_deg(off), 0.1), "hello_pose": snappedf(pose, 0.01), "told_by_dog": by_dog,
+		"said_hello": heard, "facing_off_deg": snappedf(rad_to_deg(off), 0.1), "hello_pose": snappedf(pose, 0.01), "told_by_dog": by_dog, "camera_round_to_her_side": snappedf(side_yaw, 0.01),
 		"E_far_drops": e_dropped, "kind_carrying": kind_carry, "E_near_gives": e_gave, "giving": sd["giving"], "told": told_n, "shared_place": [share1, share2], "place_ok": place_ok}
 
 func _key_e() -> void:
