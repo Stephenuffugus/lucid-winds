@@ -101,6 +101,13 @@ const R := {
 	"bees": ["air", 2, -8.0, 16000, true, 0.05, "air", "bees"],
 	"clock": ["air", 1, -8.0, 16000, true, 0.0, "air", "her clock"],
 	"train": ["air", 1, -9.0, 8000, true, 0.03, "air", "far train"],
+	"chirp": ["air", 2, -6.0, 16000, false, 0.06, "air", "sparrows (midday)"],
+	"swift": ["air", 2, -8.0, 16000, false, 0.05, "air", "swifts (evening)"],
+	"owl": ["air", 2, -6.0, 16000, false, 0.03, "air", "owl far off (night)"],
+	"hum": ["air", 1, -12.0, 16000, true, 0.0, "air", "a lamp's hum (night)"],
+	"radio": ["air", 2, -10.0, 16000, false, 0.03, "air", "radio behind a window (midday)"],
+	"clatter": ["air", 2, -8.0, 16000, false, 0.04, "air", "supper clatter (evening)"],
+	"cart": ["air", 2, -9.0, 16000, false, 0.03, "air", "far milk cart (morning)"],
 	"pick": ["cues", 1, -2.0, 16000, false, 0.01, "cues", "picked up"],
 	"drop": ["cues", 1, -3.0, 16000, false, 0.01, "cues", "put down"],
 	"deliver": ["cues", 1, 0.0, 16000, false, 0.0, "cues", "brought home"],
@@ -548,6 +555,7 @@ const MEND := {
 	"scrabble": [0.6, 1800], "sniff": [0.0, 1900], "hiss": [0.0, 2000], "plate": [0.3, 2200],
 	"pigeons": [0.0, 2000], "shake": [0.0, 2000], "splash": [0.0, 2200], "jingle": [0.6, 2600],
 	# the air
+	"chirp": [1.0, 0], "swift": [1.2, 0], "owl": [1.2, 0], "clatter": [0.6, 0], "cart": [0.4, 0], "radio": [0.6, 0],
 	"coo": [1.2, 0], "tweet": [1.0, 0], "teechu": [1.0, 0], "warble": [1.0, 0], "trill": [1.0, 0],
 }
 
@@ -605,6 +613,13 @@ static func recipe(nm: String, v: int) -> PackedFloat32Array:
 		"bees": return Synth.bees(v)
 		"clock": return Synth.clock()
 		"train": return Synth.train(v)
+		"chirp": return Synth.chirp(v)
+		"swift": return Synth.swift(v)
+		"owl": return Synth.owl(v)
+		"hum": return Synth.hum(v)
+		"radio": return Synth.radio(v)
+		"clatter": return Synth.clatter(v)
+		"cart": return Synth.cart(v)
 		"pick", "drop", "deliver", "win", "turn", "snag", "thunk", "pat", "stamp": return Synth.cue(nm, v)
 	return Synth.thing(nm, v)
 

@@ -40,6 +40,8 @@ const STREAM_OVER_S := 8.0
 ## The air of a place as one file: air_<place> (home, street, town, kitchen, garden, corner...) or
 ## air_<place>_<part> (morning, midday, evening, night) loops quietly under everything, at:
 const AIR_BED_DB := -10.0
+## With a bed FILE playing, the made layers of the part's bed sit this much lower (they fill in).
+const AIR_MADE_UNDER_FILE_DB := -10.0
 
 # ------------------------------------------------------------ MUSIC
 ## game/sound/music/ is never packed into the game's download: the build puts it beside

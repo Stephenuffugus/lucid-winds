@@ -187,6 +187,6 @@ if (sounds.length) {
 }
 for (const res of results) { const { case: name, pass, ...rest } = res; ok(pass, name, rest); }
 if ((out.match(/^DONE$/mg) || []).length < (mainCases.length ? 1 : 0) + (fileCases.length ? 1 : 0)) { console.log('runner did not finish'); fail++; }
-if (errors.length) console.log('engine errors:\n' + errors.slice(0, 20).join('\n'));
+if (errors.length) { console.log('engine errors (a fail):\n' + errors.slice(0, 20).join('\n')); fail++; }
 console.log(`${n - fail}/${n} passed in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 process.exit(fail ? 1 : 0);

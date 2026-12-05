@@ -796,3 +796,94 @@ static func cue(kind: String, v: int) -> PackedFloat32Array:
 			marimba(b, 0.16, 1175.0, 0.7)
 			return b
 	return buf(0.1)
+
+# ---------------------------------------------------------------- the beds' own sounds (step 10)
+## A sparrow's "chip chip": two or three quick down-slides, low for a bird (kept under 2 kHz,
+## so it is never harsh on a phone); breath is added by the mend.
+static func chirp(v: int) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5100 + v * 11
+	var j := 1.0 + rng.randf_range(-0.07, 0.07)
+	var b := buf(0.42)
+	var t := 0.0
+	for k in 2 + (v % 2):
+		var d := rng.randf_range(0.05, 0.075)
+		add(b, voice(d, [[0.0, 1950.0 * j], [d, 1450.0 * j]], [[0.0, 0.0], [0.008, 1.0], [d * 0.6, 0.6], [d, 0.0]], 3, 0.35, 0.1, rng.randi()), 0.9, int(t * RATE))
+		t += d + rng.randf_range(0.06, 0.12)
+	return b
+
+## A swift's thin "sree" high over the roofs (evening): a falling squeal with a fast flutter.
+static func swift(v: int) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5200 + v * 7
+	var j := 1.0 + rng.randf_range(-0.06, 0.06)
+	var d := rng.randf_range(0.28, 0.4)
+	return voice(d, [[0.0, 1900.0 * j], [d, 1500.0 * j]], [[0.0, 0.0], [0.03, 1.0], [d * 0.7, 0.7], [d, 0.0]], 2, 0.3, 0.12, rng.randi(), 0.03, 26.0)
+
+## One owl far off (night): "hoo ... hoo-hoo", low and soft.
+static func owl(v: int) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5300 + v * 5
+	var j := 1.0 + rng.randf_range(-0.04, 0.04)
+	var b := buf(1.5)
+	var notes := [[0.0, 0.42, 1.0], [0.75, 0.16, 0.7], [0.97, 0.45, 0.85]]
+	for nt in notes:
+		var d: float = nt[1]
+		add(b, voice(d, [[0.0, 410.0 * j], [d * 0.3, 440.0 * j], [d, 395.0 * j]], [[0.0, 0.0], [0.05, 1.0], [d * 0.7, 0.8], [d, 0.0]], 3, 0.35, 0.2, rng.randi()), float(nt[2]), int(float(nt[0]) * RATE))
+	return b
+
+## A lamp's hum (night, near a lamp or indoors): a soft mains buzz, a seamless 1 s loop. Its
+## weight sits on 360 to 840 Hz (a phone plays nothing at 120 Hz), with a breath of noise.
+static func hum(v: int) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5400 + v
+	var n := RATE
+	var ext := n + 1600
+	var b := PackedFloat32Array()
+	b.resize(ext)
+	for i in ext:
+		var t := float(i) / RATE
+		b[i] = 0.06 * sin(TAU * 120.0 * t) + 0.5 * sin(TAU * 360.0 * t + 0.4) + 0.32 * sin(TAU * 600.0 * t + 1.1) + 0.18 * sin(TAU * 840.0 * t + 2.0)
+	add(b, filt(noise(float(ext) / RATE, 0.5, rng.randi()), "bp", 520.0, 1.2), 1.0)
+	return loopify(filt(b, "hp", 260.0, 0.707), n)
+
+## A radio behind a window (midday): a far muffled voice and a few notes of a tune, everything
+## above 2 kHz gone (it is through glass), so it never draws the ear.
+static func radio(v: int) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5500 + v * 13
+	var b := buf(3.2)
+	var t := 0.1
+	while t < 2.6:
+		var d := rng.randf_range(0.12, 0.3)
+		var f := rng.randf_range(140.0, 210.0)
+		add(b, voice(d, [[0.0, f], [d, f * rng.randf_range(0.85, 1.1)]], [[0.0, 0.0], [0.03, 1.0], [d - 0.03, 0.8], [d, 0.0]], 8, 0.7, 0.15, rng.randi()), 0.8, int(t * RATE))
+		t += d + rng.randf_range(0.03, 0.2)
+	for k in 6:
+		marimba(b, 0.2 + k * 0.45, [392.0, 440.0, 523.0, 587.0, 523.0, 440.0][(k + v) % 6], 0.35)
+	return filt(filt(b, "lp", 1800.0, 0.7), "hp", 320.0, 0.7)
+
+## Supper clatter from kitchens (evening): far soft clinks of cutlery and a plate, muffled.
+static func clatter(v: int) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5600 + v * 3
+	var b := buf(0.9)
+	for k in rng.randi_range(4, 7):
+		var t0 := rng.randf_range(0.0, 0.7)
+		var f := rng.randf_range(1100.0, 1700.0)
+		ping(b, t0 + 0.003, [[f, 0.03, rng.randf_range(0.2, 0.5)], [f * 1.48, 0.02, 0.15]])
+	add(b, filt(noise(0.9, [[0.0, 0.0], [0.1, 0.05], [0.8, 0.05], [0.9, 0.0]], rng.randi()), "bp", 900.0, 0.7), 1.0)
+	return filt(b, "lp", 1900.0, 0.7)
+
+## A far milk cart (morning): wheels rolling and a couple of bottles knocking, far and soft.
+static func cart(v: int) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5700 + v * 9
+	var d := 2.2
+	var b := buf(d)
+	add(b, filt(noise(d, [[0.0, 0.0], [0.6, 0.7], [1.6, 0.7], [d, 0.0]], rng.randi()), "bp", 420.0, 0.9), 1.0)
+	for k in 5:
+		var t0 := rng.randf_range(0.3, 1.8)
+		var f := rng.randf_range(900.0, 1300.0)
+		ping(b, t0, [[f, 0.025, rng.randf_range(0.15, 0.3)], [f * 2.1, 0.012, 0.08]])
+	return filt(b, "lp", 1600.0, 0.7)
