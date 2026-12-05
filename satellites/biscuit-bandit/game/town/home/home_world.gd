@@ -97,6 +97,7 @@ var cue_board: Node3D
 
 func _ready() -> void:
 	var t0 := Time.get_ticks_usec()
+	var c0 := TownStream.cpu_ns()
 	corner = HomeCorner.new()
 	corner.name = "Corner"
 	add_child(corner)
@@ -136,6 +137,7 @@ func _ready() -> void:
 		"passage": Rect2(2.0, -9.0, 2.5, 4.6),
 		"back": Rect2(-7.6, -12.0, 11.6, 3.0),
 		"grass": Rect2(WEST + 0.3, LANE.x + 0.6, 1.9, BACK_S - LANE.x - 1.2),     # the long grass by the churchyard wall
+		"hgrass": Rect2(-10.05, LANE.y + 0.35, 1.6, PAVE_N.x - LANE.y - 0.9),     # and at the foot of the corner's hedge
 	}
 	for n in meshes + mm:
 		var nm := str(n.name)
@@ -143,7 +145,9 @@ func _ready() -> void:
 			var box: AABB = (n as GeometryInstance3D).get_aabb()
 			lane_low.append([n, box.position.x < LANE_HIDE_X.x])
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
+	build_cpu_ms = (TownStream.cpu_ns() - c0) / 1000000.0      # the main thread's own clock (the box's load is not in it)
 
+var build_cpu_ms := 0.0
 ## The back lane's floor and its small things (the setts, the bins' shapes, the glove, the gutter's bits:
 ## nothing taller than 1.5 m) are seen only from the lane itself, from the lock-up yard (open to it) and,
 ## for the lane's west end, from the green (open to its mouth). From anywhere else the north houses, the
@@ -377,28 +381,62 @@ func _street() -> void:
 	for lx in [STREET_W + 2.5, V0 - 3.5]:
 		g.cyl(0.06, 3.6, Vector3(lx, 1.8, PAVE_S.y - 0.35), Color(0.18, 0.22, 0.2), 0.045, 8, gr)
 		B(Vector3(0.28, 0.34, 0.28), Vector3(lx, 3.7, PAVE_S.y - 0.35), Color(1.0, 0.92, 0.66), false, gr)
-	# chalk on the south pavement: a hopscotch, a sun, a dog, a row of hearts (the child's)
+	# chalk on the south pavement (the child's), bold enough to read from the dog's height (5 Dec: thin lines
+	# read as road-marking crosses): a hopscotch of outlined boxes, some coloured in, a filled sun, a dog, hearts
 	var cg := "street_fine"
-	var hx := 8.6
 	var cols := [Color(0.98, 0.98, 0.95), Color(0.98, 0.7, 0.8), Color(0.65, 0.85, 0.98), Color(0.98, 0.92, 0.55)]
-	for k in 8:
-		var sx := hx + k * 0.55
-		var two := k == 3 or k == 5
-		for s in ([-0.3, 0.3] if two else [0.0]):
+	var z0 := PAVE_S.x + 1.1
+	var boxes := [[0.0], [0.0], [0.0], [-0.27, 0.27], [0.0], [-0.27, 0.27], [0.0]]
+	for k in boxes.size():
+		var bx := 8.6 + k * 0.56
+		for sz in boxes[k]:
 			var c: Color = cols[k % 4]
-			GQ(sx, PAVE_S.x + 1.1 + s, 0.5, 0.04, 0.006, c, cg)
-			GQ(sx, PAVE_S.x + 1.1 + s, 0.04, 0.5, 0.006, c, cg)
-	for k in 12:
-		var a := k / 12.0 * TAU
-		GQ(13.8 + cos(a) * 0.45, PAVE_S.x + 1.0 + sin(a) * 0.45, 0.2, 0.05, 0.006, cols[3], cg, -a)
+			if k % 2 == 1:
+				GQ(bx, z0 + sz, 0.46, 0.46, 0.005, c.lerp(C_PAV, 0.55), cg)          # coloured in (chalk on paving)
+			for e in [-0.25, 0.25]:
+				GQ(bx + e, z0 + sz, 0.07, 0.54, 0.007, c, cg)
+				GQ(bx, z0 + sz + e, 0.54, 0.07, 0.007, c, cg)
+	blob(8.6 + 7 * 0.56 + 0.05, z0, 0.3, 0.007, cols[3].lerp(C_PAV, 0.45), cg, 61, 6, 1.6)      # "home", a half moon
+	blob(13.8, PAVE_S.x + 1.0, 0.36, 0.006, cols[3].lerp(C_PAV, 0.3), cg, 62, 10)               # the sun, filled
+	for k in 10:
+		var a := k / 10.0 * TAU
+		GQ(13.8 + cos(a) * 0.62, PAVE_S.x + 1.0 + sin(a) * 0.62, 0.3, 0.08, 0.007, cols[3], cg, -a)
+	blob(15.5, PAVE_S.x + 1.05, 0.34, 0.006, cols[1].lerp(C_PAV, 0.3), cg, 63, 8, 0.5)          # the dog: body,
+	blob(15.05, PAVE_S.x + 0.78, 0.17, 0.007, cols[1].lerp(C_PAV, 0.2), cg, 64, 7)              # head,
+	for k in 4:                                                                                 # legs,
+		GQ(15.25 + k * 0.17, PAVE_S.x + 1.32, 0.07, 0.32, 0.007, cols[1], cg)
+	GQ(15.95, PAVE_S.x + 0.88, 0.07, 0.34, 0.007, cols[1], cg, 0.6)                             # a tail up
+	for k in 5:                                                                                 # hearts
+		var hc := Vector2(17.1 + k * 0.48, PAVE_S.x + 1.55)
+		blob(hc.x - 0.07, hc.y - 0.05, 0.09, 0.007, cols[1 + k % 2], cg, 70 + k, 6)
+		blob(hc.x + 0.07, hc.y - 0.05, 0.09, 0.007, cols[1 + k % 2], cg, 80 + k, 6)
+		GQ(hc.x, hc.y + 0.04, 0.17, 0.17, 0.007, cols[1 + k % 2], cg, 0.785)
+	# a play street: the children chalk the ROAD too (a racetrack loop with a start line, arrows), and the
+	# road is not new: patched tarmac, two manhole covers, leaves along the gutters (it read as an empty band)
+	var rg := "street_ns"
+	var rc := Vector3(28.0, ROAD_Y + 0.006, (ROAD.x + ROAD.y) * 0.5)
+	var rcols := [cols[1], cols[2], cols[3], cols[0]]
+	for k in 36:
+		var a := k / 36.0 * TAU
 		if k % 2 == 0:
-			GQ(13.8 + cos(a) * 0.7, PAVE_S.x + 1.0 + sin(a) * 0.7, 0.28, 0.04, 0.006, cols[3], cg, -a)
-	GQ(15.6, PAVE_S.x + 1.0, 0.7, 0.35, 0.006, cols[1], cg)
-	GQ(15.2, PAVE_S.x + 0.8, 0.25, 0.25, 0.006, cols[1], cg)
+			GQ(rc.x + cos(a) * 5.2, rc.z + sin(a) * 1.55, 0.5, 0.09, rc.y, rcols[(k / 6) % 4], rg, atan2(-1.55 * cos(a), -5.2 * sin(a)))      # along the loop
+	for k in 4:
+		GQ(rc.x - 0.6 + k * 0.4, rc.z - 1.55, 0.09, 0.4, rc.y + 0.001, cols[0], rg)
 	for k in 3:
-		GQ(15.3 + k * 0.28, PAVE_S.x + 1.3, 0.05, 0.25, 0.006, cols[1], cg)
-	for k in 5:
-		GQ(17.0 + k * 0.4, PAVE_S.x + 1.5, 0.2, 0.2, 0.006, cols[1], cg, 0.785)
+		var ax := rc.x - 2.0 + k * 2.0
+		GQ(ax, rc.z + 1.55, 0.36, 0.08, rc.y + 0.001, cols[2], rg, 0.6)
+		GQ(ax, rc.z + 1.55, 0.36, 0.08, rc.y + 0.001, cols[2], rg, -0.6)
+	var rr := RandomNumberGenerator.new()
+	rr.seed = 808
+	for k in 9:
+		blob(rr.randf_range(STREET_W + 3.0, V0 - 7.0), rr.randf_range(ROAD.x + 0.8, ROAD.y - 0.8), rr.randf_range(0.5, 1.1), ROAD_Y + 0.003,
+			C_ROAD.lerp(Color(0.2, 0.2, 0.22) if k % 2 == 0 else Color(0.38, 0.38, 0.39), 0.5), rg, 820 + k, 6, rr.randf_range(0.5, 1.4))
+	for mx in [3.0, 38.5]:
+		g.cyl(0.32, 0.012, Vector3(mx, ROAD_Y + 0.006, (ROAD.x + ROAD.y) * 0.5 + 0.6), Color(0.24, 0.24, 0.25), -1.0, 12, rg)
+		g.cyl(0.24, 0.014, Vector3(mx, ROAD_Y + 0.007, (ROAD.x + ROAD.y) * 0.5 + 0.6), Color(0.33, 0.33, 0.34), -1.0, 12, rg)
+	for k in 26:
+		var lz := ROAD.x + KERB_W + 0.12 if k % 2 == 0 else ROAD.y - KERB_W - 0.12
+		blob(rr.randf_range(STREET_W + 2.0, V0 - 6.0), lz + rr.randf_range(-0.05, 0.05), 0.07, ROAD_Y + 0.008, [Color(0.6, 0.35, 0.14), Color(0.72, 0.55, 0.2), Color(0.45, 0.3, 0.16)][k % 3], rg, 850 + k, 5)
 	# bunting from the postman's gutter across the street to the child's
 	var b0 := Vector3(16.0, 5.4, HOUSE_Z.y + 0.1)
 	var b1 := Vector3(13.0, 5.2, FRONT_S - 0.1)
@@ -1043,6 +1081,9 @@ func kit(xf: Transform3D) -> Array:
 		skips.append(Rect2(Vector2(WEST - 0.1 - gc.x, bz - 0.45 - gc.z), Vector2(0.75, 0.9)))
 		bz += 6.0
 	add.call("grass", H_SMALL, gc, 0.0, ["grass", 1.9, BACK_S - LANE.x - 1.2, skips], "green")
+	# and at the foot of the corner's west hedge, on the green's side (it was a long dark slab at the dog's eye);
+	# turned round (yaw PI) so the grass is longest against the hedge
+	add.call("hgrass", H_SMALL, Vector3(-9.25, 0.0, (LANE.y + PAVE_N.x) * 0.5 - 0.1), PI, ["grass", 1.6, PAVE_N.x - LANE.y - 0.9, []], "green")
 	# the child's front: her ball (fetch, push it), the bin by her gate
 	add.call("ball", TownMischief.R_BALL, Vector3(6.2, 0.03, 15.6), 0.0, [], "child")
 	bin.call("bin_child", Vector3(CHILD.y - 0.6, 0.0, PAVE_S.y + 0.6), 0.0, false, "child")
