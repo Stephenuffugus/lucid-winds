@@ -107,7 +107,26 @@
   gate at Evening, 59,497 (503 to spare; the low sun's shadow takes in more), the most draw calls the postman's
   corner at Evening, 123. **With the cast in HOME (the CAST lane's residents are not on this branch) Home at
   Evening will pass 60,000**: asked of TOWN and CAST below.
-- NEXT: chain13: reads2, budget; chain14: reads3; then the tables into these notes, the report.
+- SHE READS FIRST, the rule and its table (`look_reads`/the tour, `test/world-look10.mjs tour:reads1..3`, the
+  measured build db32507e0): her own skinned points projected into a 160-cell grid are her pixels; the cells 2 to 4
+  out that she does not cover are what is round her; luminance 0..1 of the drawn picture. FLOOR: |her - round| >=
+  0.08 (set by me: at 0.08 the frames I judged by eye as "she reads" pass and the gate at midday does not).
+  Twelve fixed views are HOME_VIEWS (the town lane's named views: the chase camera dead behind her).
+  ### She reads first: her brightness minus the ring round her (luminance 0..1), Home, full look, 844 x 390
+  | View | Morning | Midday | Evening | Night | her share of the frame |
+  |---|---|---|---|---|---|
+  | green_street | +0.164 (0.60 on 0.44) | +0.088 (0.61 on 0.52) | +0.202 (0.48 on 0.28) | +0.256 (0.53 on 0.27) | 2.1 % |
+  | gate | +0.073 (0.61 on 0.54) **BELOW** | +0.031 (0.65 on 0.61) **BELOW** | +0.143 (0.56 on 0.42) | +0.124 (0.53 on 0.41) | 2.3 % |
+  | street_mid | +0.211 (0.58 on 0.37) | +0.088 (0.61 on 0.52) | +0.202 (0.49 on 0.29) | +0.253 (0.53 on 0.28) | 2.1 % |
+  | postman | +0.147 (0.57 on 0.42) | +0.104 (0.61 on 0.51) | +0.129 (0.55 on 0.42) | +0.137 (0.51 on 0.37) | 2.4 % |
+  | child | +0.001 (0.67 on 0.67) **BELOW** | -0.098 (0.70 on 0.79) | +0.076 (0.53 on 0.46) **BELOW** | +0.080 (0.51 on 0.43) | 2.1 % |
+  | baker | +0.148 (0.71 on 0.56) | +0.021 (0.66 on 0.64) **BELOW** | +0.093 (0.52 on 0.43) | +0.110 (0.47 on 0.36) | 2.3 % |
+  | arch_street | +0.191 (0.61 on 0.42) | +0.104 (0.67 on 0.57) | +0.184 (0.50 on 0.31) | +0.135 (0.47 on 0.33) | 2.1 % |
+  | lane_join | +0.179 (0.62 on 0.44) | +0.082 (0.71 on 0.62) | +0.159 (0.51 on 0.35) | +0.117 (0.48 on 0.36) | 2.1 % |
+
+  Worst line: child at morning: +0.001 (her 0.670, round her 0.669); floor 0.08
+  NOT MEASURED (time): the last four views (green, gardener, lane, along_viaduct) unless chain14 ran (below).
+- NEXT: the budget (chain13), reads3 (chain14), the report.
 
 ## Asked of the STORY lane (step 10, the look)
 1. **The part of the day:** call `get_tree().call_group("day_listener", "on_day_part", part, fade_seconds)`; the look
