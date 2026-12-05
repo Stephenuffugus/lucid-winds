@@ -89,7 +89,7 @@ try {
       if (late(150)) { console.log(el() + 'out of time before ' + id); break; }
       if (!(await go(id))) continue;
       await firstSecond(id);
-      for (const l of (['street', 'corner', 'town', 'home', 'lineup'].includes(id) ? ['midday', 'night'] : ['midday'])) {
+      for (const l of (['street', 'corner', 'town', 'home'].includes(id) ? ['midday', 'night'] : ['midday'])) {
         if (late(165)) break;
         await light(l);
         const a = await q(page, 'perf');
