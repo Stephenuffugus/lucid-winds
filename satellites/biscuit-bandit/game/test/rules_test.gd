@@ -24,7 +24,7 @@ func _ready() -> void:
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
 		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave", "hello_button",
-		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout", "gait_sneak", "press_motion", "feel", "shadow_standin", "steal_caught"]
+		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout", "gait_sneak", "press_motion", "feel", "shadow_standin", "steal_caught", "wake_up"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -91,6 +91,7 @@ func _ready() -> void:
 			"feel": r = await case_feel()
 			"shadow_standin": r = await case_shadow_standin()
 			"steal_caught": r = await case_steal_caught()
+			"wake_up": r = await case_wake_up()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -3137,3 +3138,70 @@ func case_steal_caught() -> Dictionary:
 	var caught := {"early": early, "late_wag": snappedf(late_wag, 0.01), "late_ear": snappedf(late_ear, 0.01), "moved_in_first_half_s": moved_early}
 	var caught_ok: bool = float(early["ear"]) < -0.85 and float(early["eye_wide"]) > 0.8 and float(early["tail"]) < -0.6 and late_wag > 0.4 and late_ear > -0.5 and not moved_early
 	return {"pass": steal_ok and caught_ok, "steal": steal, "caught": caught}
+
+## Step 10 (6): dog.nap() then dog.wake_up(): the head lifts, a yawn, a long
+## stretch, a shake, she steps out; all under three seconds; and a touch on the
+## stick part way through cuts it short at once (she walks off).
+func case_wake_up() -> Dictionary:
+	var fl := _far_floor()
+	var Y := -49.98
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(10)
+	g.dog.nap()
+	await frames(60)
+	var asleep := float(chn().get("lie", 0.0))
+	var shut := float(chn().get("blink", 0.0))
+	var p0: Vector3 = g.dog.global_position
+	var sh0: int = g.dog.shakes
+	var woke := [0]
+	g.dog.woke.connect(func(): woke[0] += 1)
+	g.dog.wake_up()
+	var seen := {"lift": false, "yawn": 0.0, "stretch": 0.0, "lie_at_1s": -1.0}
+	var f := 0
+	while f < 240 and woke[0] == 0:
+		await frames(1)
+		f += 1
+		var l := float(chn().get("lie", 0.0))
+		if f == 20 and l < 0.95 and l > 0.6:
+			seen["lift"] = true
+		seen["yawn"] = maxf(seen["yawn"], g.dog.body.jaw_open)
+		seen["stretch"] = maxf(seen["stretch"], float(chn().get("bow", 0.0)))
+	var secs := f / 60.0
+	var woke_first: int = woke[0]
+	var stepped: float = Vector2(g.dog.global_position.x - p0.x, g.dog.global_position.z - p0.z).length()
+	var shook: bool = g.dog.shakes > sh0
+	var up := float(chn().get("lie", 1.0)) < 0.05
+	# cut short: asleep again, woken, the stick at 0.6 s
+	await place(Vector3(0, Y, 0), 0.0)
+	g.dog.nap()
+	await frames(30)
+	g.dog.wake_up()
+	await frames(36)
+	var f2 := 0
+	while f2 < 30:
+		stick(Vector3(0, 0, -1), 0.7)
+		await frames(1)
+		f2 += 1
+		if g.dog.ground_speed > 0.05:
+			break
+	var cut_short: bool = not g.dog.waking() and f2 <= 2
+	_release_all()
+	# the stick on a sleeping dog: up and away
+	await place(Vector3(0, Y, 0), 0.0)
+	g.dog.nap()
+	await frames(30)
+	var f3 := 0
+	while f3 < 30:
+		stick(Vector3(0, 0, -1), 0.7)
+		await frames(1)
+		f3 += 1
+		if g.dog.ground_speed > 0.05:
+			break
+	_release_all()
+	fl.queue_free()
+	var out := {"asleep_lie": snappedf(asleep, 0.01), "asleep_eyes": snappedf(shut, 0.01), "seconds": snappedf(secs, 0.01), "lift": seen["lift"],
+		"yawn_jaw": snappedf(seen["yawn"], 0.01), "stretch": snappedf(seen["stretch"], 0.01), "shook": shook, "stepped_m": snappedf(stepped, 0.01), "up": up,
+		"woke": woke_first, "cut_short_frames": f2, "cut_short": cut_short, "stick_on_sleeper_frames": f3}
+	out["pass"] = asleep > 0.95 and shut > 0.95 and woke_first == 1 and secs < 3.0 and seen["lift"] and seen["yawn"] > 0.4 and seen["stretch"] > 0.6 \
+		and shook and stepped > 0.15 and up and cut_short and f3 <= 2
+	return out

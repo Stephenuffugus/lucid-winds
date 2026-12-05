@@ -83,6 +83,112 @@ func set_mood(name: String, strength := 1.0, seconds := 0.0) -> void:
 	elif caught_t > 0.0:
 		caught_t = 0.0
 
+## NAP and WAKING (step 10). dog.nap(): curled asleep (lie 1, eyes shut) where she
+## stands, until wake_up() or the stick. dog.wake_up(): the head lifts, a yawn, a
+## long stretch (front down, rump up), a shake, and she steps out (of the basket)
+## a few steps forward: WAKE_LEN s in all, and a touch on the stick cuts it short
+## at once (she simply gets up and goes). Signals woke (the end, or cut short).
+## Sound names "yawn" (at the yawn).
+const WAKE_LIFT := 0.5
+const WAKE_YAWN := 1.1
+const WAKE_STRETCH := 1.85
+const WAKE_SHAKE := 2.35
+const WAKE_LEN := 2.85
+signal woke
+var napping := false
+var wake_t := -1.0
+var _wake_shook := false
+var _wake_yawned := false
+func nap() -> void:
+	napping = true
+	wake_t = -1.0
+	lie_on = false
+	sitting = false
+	speed = 0.0
+	mood.set_mood("sleepy", 1.0, 0.0)
+
+func wake_up() -> void:
+	napping = false
+	wake_t = 0.0
+	_wake_shook = false
+	_wake_yawned = false
+	mood.set_mood("", 1.0, 0.0)
+	mood.still_t = 0.0
+
+func waking() -> bool:
+	return wake_t >= 0.0
+
+func _wake_end() -> void:
+	wake_t = -1.0
+	mood.still_t = 0.0
+	woke.emit()
+
+## Called before the stick is read: the wake's own steps, or the stick cutting it short.
+func _wake_move(mi: Vector3, dt: float) -> Vector3:
+	if napping:
+		if mi.length() > 0.2:
+			wake_up()
+			_wake_end()           # the stick on a sleeping dog: she gets up and goes
+			return mi
+		return Vector3.ZERO
+	if wake_t < 0.0:
+		return mi
+	if mi.length() > 0.2:
+		_wake_end()
+		return mi
+	wake_t += dt
+	if wake_t >= WAKE_YAWN - 0.5 and not _wake_yawned:
+		_wake_yawned = true
+		sound.emit("yawn")
+	if wake_t >= WAKE_STRETCH and not _wake_shook:
+		_wake_shook = true
+		shake_off(WAKE_SHAKE - WAKE_STRETCH + 0.05)
+	if wake_t >= WAKE_LEN:
+		_wake_end()
+		return Vector3.ZERO
+	if wake_t >= WAKE_SHAKE:
+		return forward() * 0.5           # out of the basket: a few slow steps
+	return Vector3.ZERO
+
+func _wake_channels() -> void:
+	if not napping and wake_t < 0.0:
+		return
+	mood.still_t = 0.0            # asleep or waking: the idle chain (scratch, tail chase) waits
+	channels = channels.duplicate()
+	if napping:
+		channels["lie"] = 1.0
+		channels["blink"] = 1.0
+		channels["tail_wag"] = 0.0
+		channels.erase("look")
+		return
+	var t := wake_t
+	# lying: asleep (1) to head up (LIE_AWAKE) over the lift, up off the floor in the stretch
+	var lie := 1.0
+	if t < WAKE_LIFT:
+		lie = lerpf(1.0, LIE_AWAKE, t / WAKE_LIFT)
+	elif t < WAKE_YAWN:
+		lie = LIE_AWAKE
+	elif t < WAKE_STRETCH:
+		lie = lerpf(LIE_AWAKE, 0.0, clampf((t - WAKE_YAWN) / 0.35, 0.0, 1.0))
+	else:
+		lie = 0.0
+	channels["lie"] = lie
+	channels["blink"] = clampf(1.0 - t / WAKE_LIFT, 0.0, 1.0)
+	# the yawn: the jaw wide, eyes squeezed, the head up a little
+	if t >= WAKE_LIFT and t < WAKE_YAWN:
+		var k := sin((t - WAKE_LIFT) / (WAKE_YAWN - WAKE_LIFT) * PI)
+		body.jaw_open = maxf(body.jaw_open, 0.62 * k)
+		channels["blink"] = maxf(float(channels["blink"]), 0.85 * k)
+		channels["eye_happy"] = maxf(float(channels.get("eye_happy", 0.0)), 0.6 * k)
+		body.head_extra = body.head_extra + Vector3(-0.25 * k, 0, 0)
+	# the stretch: a long play-bow (front down, rump up), the tail out, a slow sweep
+	if t >= WAKE_YAWN and t < WAKE_STRETCH:
+		var ks := sin((t - WAKE_YAWN) / (WAKE_STRETCH - WAKE_YAWN) * PI)
+		channels["bow"] = maxf(float(channels.get("bow", 0.0)), ks)
+		channels["blink"] = maxf(float(channels["blink"]), 0.5 * ks)
+		channels["tail_height"] = lerpf(float(channels.get("tail_height", 0.0)), 0.3, ks)
+	channels["wake"] = clampf(t / WAKE_LEN, 0.0, 1.0)
+
 ## THE STEAL BEAT (step 10; the STORY lane decides when, `dog.steal_beat(item)`):
 ## the PICTURE holds for HITSTOP s (her body and the camera freeze; the sound and
 ## the game clock run on), the jaw snaps shut on it, the food glides into her mouth,
@@ -538,6 +644,7 @@ func _physics_process(dt: float) -> void:
 		velocity = Vector3.ZERO
 		speed = 0.0
 		return
+	mi = _wake_move(mi, dt)
 	if lie_on:
 		# lying down: the stick (or a jump) gets her up at once
 		if mi.length() > 0.3 or buffer_t > 0.0 or not is_on_floor():
@@ -895,6 +1002,7 @@ func _feel(dt: float) -> void:
 			channels["look"] = take_at
 	_steal_channels()
 	_caught_channels()
+	_wake_channels()
 	if not test_channels.is_empty():
 		channels = channels.duplicate()
 		for k in test_channels:
@@ -2149,6 +2257,11 @@ func skid_slip() -> float:
 	return 1.0
 
 func jump() -> void:
+	if napping or wake_t >= 0.0:
+		if napping:
+			wake_up()
+		_wake_end()             # Jump on a sleeping or waking dog: she is up at once
+		return
 	if lie_on:
 		lie_on = false          # lying down, Jump gets her up (no jump)
 		return
@@ -2260,6 +2373,7 @@ func snapshot() -> Dictionary:
 		"come_on": snappedf(come_w, 0.01), "calls": calls, "shake_body": snappedf(shake_body_w, 0.01), "shakes": shakes,
 		"wearing": str(wearing.name) if wearing else "", "wear": snappedf(wear_w, 0.01), "peep": snappedf(peep_w, 0.01),
 		"nose": snappedf(nose_w, 0.01), "nosed": last_nosed, "noses": noses,
+		"napping": napping, "wake": snappedf(wake_t, 0.01),
 		"steal": snappedf(steal_t, 0.01), "steals": steals, "buzzes": buzzes, "caught": snappedf(caught_t, 0.01),
 		"tugging": tugging, "tug_force": snappedf(tug_force, 0.01), "tug_shakes": tug_shakes, "tumbles": tumbles, "tumble": snappedf(tumble_w, 0.01),
 		"body_tris": body.get("tris") if body.get("tris") != null else -1,
