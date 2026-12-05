@@ -13,18 +13,19 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const pf = `${SHOTS}/city-perf.json`;
 const out = fs.existsSync(pf) ? JSON.parse(fs.readFileSync(pf)) : {};
 const browser = await launch();
-const tEnd = Date.now() + 185000;
+const tEnd = Date.now() + 190000;
 try {
   let page = null, born = 0;
   for (const name of want) {
-    if (Date.now() > tEnd - 20000) { console.log('out of time before', name); break; }
+    if (Date.now() > tEnd - 30000) { console.log('out of time before', name); break; }
     if (name === 'first' || name === 'firstquay') {
       const o = await open(browser, { width: w, height: h, touch: true }, `test=1&open=${name === 'first' ? 'street' : 'quay'}${extra}`);
-      await rafFrames(o.page, 60);
+      await rafFrames(o.page, 6);
       await o.page.screenshot({ path: `${SHOTS}/city-${name}.png` });
       const t = await q(o.page, 'city');
       out[name] = { perf: t.perf, place: t.place, first_frame_ms: Math.round(o.firstFrameMs) };
       console.log(name, JSON.stringify(out[name]), JSON.stringify(t.far), JSON.stringify(t.windows));
+      fs.writeFileSync(pf, JSON.stringify(out, null, 1));
       await o.page.close();
       continue;
     }
@@ -36,12 +37,13 @@ try {
     await page.evaluate('window.bbView = ""');
     await q(page, 'view', name);
     await page.waitForFunction(`window.bbView === ${JSON.stringify(name)}`, { timeout: 60000, polling: 400 });
-    await rafFrames(page, 3);
+    await rafFrames(page, 1);
     const file = `${SHOTS}/city-${name}.png`;
     await page.screenshot({ path: file });
     const t = await q(page, 'city');
     out[name] = { perf: t.perf, place: t.place, dog: t.dog };
     console.log(name, JSON.stringify(out[name]));
+    fs.writeFileSync(pf, JSON.stringify(out, null, 1));
   }
   if (page) await page.close();
 } finally { await browser.close(); }
