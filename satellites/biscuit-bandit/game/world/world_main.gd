@@ -580,7 +580,10 @@ func _switch(id: String) -> void:
 ## plume under them as a pale chest (the quick look, `NOTES-world.md`). Swung 25 degrees round to her right
 ## her length, her ear and her muzzle's line show and she reads as a dog walking away. Her forward and the
 ## lens's still agree (cos 25 = 0.9); the follow camera eases in behind her by itself once she moves.
+## Which shoulder, by place: the view swings toward what is worth trotting to (the Town's terraces are on
+## her right at its start, so there the lens stands behind her LEFT shoulder; elsewhere her right).
 const SETTLE_SIDE := 0.44
+const SETTLE_SIDES := {"town": -0.44}
 func _settle(node: Node) -> void:
 	if not (node is Node3D):
 		return
@@ -598,7 +601,7 @@ func _settle(node: Node) -> void:
 			m.set("still_t", 0.0)
 		d.set("look_hint", null)
 		# step 9: a three-quarter view from behind her right shoulder, never dead behind (see SETTLE_SIDE)
-		c.set("cam_yaw", wrapf(float(d.get("heading")) + SETTLE_SIDE, -PI, PI))
+		c.set("cam_yaw", wrapf(float(d.get("heading")) + float(SETTLE_SIDES.get(current, SETTLE_SIDE)), -PI, PI))
 		if c.has_method("snap"):
 			c.call("snap")
 
