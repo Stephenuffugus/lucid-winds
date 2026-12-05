@@ -23,7 +23,18 @@
 - (5) committed d9f70c16b: `kind_cam_fit.gd` `_dog_two()`: while a greeted town dog (greet_t > 0) is within 4 m, the lens
   goes to the SIDE of the line between them, both whole dogs in frame, >= 0.45 m up, a nose from either; glides back.
   Rule `dog_hello_side` green (tiny one and the old lying one: both in 844 x 390, view square to the line).
-- KNOWN RED at d9f70c16b: `ground` (the new great shaggy sits with its lowest point 3.3 cm up, limit 3.0): trying its
+- 11:11 fb92b6ded: `ground` green again (the shaggy's legs back to 1.3, fold sit; at 1.12 the sit floated 3.3 cm). Head run
+  before it: 15/16, only `ground` red; `dog_hello_side` green alone. Final full run on fb92b6ded: see the report.
+- Sheet `sheets/dogs-2.png` (888 KB, opened). Costs at 844 x 390: chooser 121 draw calls / 24,206 triangles (the hall is
+  many small meshes of many colours: merge by colour next); the green at second one 44 / 54,946 (close to 60,000).
+- WRONG in the sheet: (a) faces: the whippet, collie, sausage, ginger and spotted are round balls from straight in front
+  (a long nose foreshortens away); the spotted has no spot on its face; big round eyes read as white goggles (pug, great
+  shaggy, bulldog: the lid band and sclera); (b) the bulldog from the side is still a stocky dog: the head is not low
+  enough, the screw tail does not show; (c) chooser: the floor reads saturated orange, the leads are cut at the top
+  edge, the three marks crowd the mat under the paws, the dev line covers the leads; (d) green: the dogs are within 6 m
+  but still small at this lens (30-50 px); (e) hellos: the tiny one hides beyond 4 m so its hello is not a side shot;
+  the side two-shot puts her at the left edge under the stick.
+- OLD: was KNOWN RED at d9f70c16b: `ground` (the new great shaggy sits with its lowest point 3.3 cm up, limit 3.0): trying its
   sit "neat" instead of "fold" (uncommitted when this was written; see the next commit).
 - NEXT: pictures (web build `BB_SCRATCH=/tmp/biscuit-scratch-kinds/pics test/kinds-build.sh`, serve on 8965, then
   `node test/kinds-shots.mjs choose` and `green` under the lock; OLD chooser = crop of `sheets/dogs-all-kinds.png`),
