@@ -100,7 +100,7 @@ func _ready() -> void:
 	corner = HomeCorner.new()
 	corner.name = "Corner"
 	add_child(corner)
-	g = TownGeo.new(self)
+	g = HomeGeo.new(self)
 	_ground()
 	_street()
 	_green()
@@ -117,7 +117,7 @@ func _ready() -> void:
 		if nm.ends_with("_fine"):
 			# a spot's small things: no sun shadow, not drawn past 36 m (the walls and houses are the screens)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.visibility_range_end = 36.0
+			mi.visibility_range_end = HomeGeo.FINE_FAR
 		mi.name = "Home_" + nm
 		meshes.append(mi)
 		var spot := nm.split("_")[0]
@@ -466,9 +466,10 @@ func _north_houses() -> void:
 	B(Vector3(0.05, 0.4, 0.05), Vector3(bx - 0.3, 0.6, HOUSE_Z.y + 0.45), C_RED, false, "postman")
 	B(Vector3(0.36, 0.26, 0.3), Vector3(bx + 0.62, 0.78, HOUSE_Z.y + 0.45), Color(0.72, 0.55, 0.3), false, "postman")
 	B(Vector3(0.3, 0.06, 0.3), Vector3(bx + 0.62, 0.86, HOUSE_Z.y + 0.45), Color(0.95, 0.92, 0.85), false, pf)     # letters in it
-	for pz in [HOUSE_Z.y + 1.0, PAVE_N.x - 0.5]:
-		g.cyl(0.04, 2.0, Vector3(POSTMAN.y - 1.0, 1.0, pz), C_FRAME, -1.0, 6, "postman")
-	# (the line and its socks are the kit's washing line: it moves)
+	# (his washing line across the front garden, socks up high, is the kit's: it moves)
+	# the step he sits on to eat his sandwich: a cushion on it, a flask
+	B(Vector3(0.45, 0.06, 0.35), Vector3(POSTMAN.x + 2.2, 0.19, HOUSE_Z.y + 0.3), Color(0.75, 0.3, 0.28), false, "postman_fine")
+	g.cyl(0.05, 0.26, Vector3(POSTMAN.x + 2.75, 0.29, HOUSE_Z.y + 0.32), Color(0.2, 0.45, 0.35), -1.0, 8, "postman_fine")
 	# the quiet house: curtains drawn, milk on the step, a newspaper, bins by the gate (people out all day)
 	var qf := "quiet_fine"
 	B(Vector3(1.9, 1.1, 0.02), Vector3(QUIET.x + 6.2, 1.45, HOUSE_Z.y + 0.05), Color(0.75, 0.62, 0.45), false, qf)
@@ -541,6 +542,8 @@ func _south_fronts() -> void:
 	wall_x(CHILD.x, 8.0, zf, zf + 0.3, 2.0, C_BRICK, gr)
 	low_wall(CHILD.x, CHILD.y, PAVE_S.y + 0.12, 9.7, 10.7, gr, Color(0.85, 0.85, 0.82))
 	GQ(10.2, (PAVE_S.y + zf) * 0.5, 1.0, zf - PAVE_S.y, 0.006, C_STONE, gr)
+	_gardener_front(rng)
+	_child_front(rng)
 	# three small fronts: a door, a mat, a bin, a milk crate, a herb trough; nobody you can meet
 	for k in 3:
 		gr = "small"
@@ -570,6 +573,76 @@ func _south_fronts() -> void:
 				B(Vector3(0.36, 0.22, 0.3), Vector3(xd + 0.95, 0.27, zf - 0.32), Color(0.85, 0.82, 0.75), false, sf)    # the fish parcel (some mornings)
 	# the closing line's corners: from the baker's back to the viaduct (the shop is the line)
 	wall_x(BAKER.x, 38.0, zf, zf + 0.3, 2.0, C_BRICK, "baker")
+
+## The gardener's front (the book, I.1): a striped lawn (stripes you can mess up), a raised bed with one
+## giant prize marrow, a deckchair with a folded newspaper, a shed, a bird table, a watering can.
+func _gardener_front(rng: RandomNumberGenerator) -> void:
+	var gr := "gardener"
+	var z0 := PAVE_S.y + 0.3
+	for k in 12:
+		var x := GARDENER.x + 0.9 + k * 1.15
+		if x > -7.6:
+			break
+		GQ(x, (z0 + FRONT_S) * 0.5, 1.15, FRONT_S - z0 - 0.4, 0.005, C_GRASS.lightened(0.1) if k % 2 == 0 else C_GRASS.darkened(0.06), gr)
+	# the raised bed and its marrow (a prize ribbon on a stick)
+	B(Vector3(2.6, 0.4, 1.1), Vector3(-5.2, 0.2, 14.0), C_WOOD_D, true, gr)
+	GQ(-5.2, 14.0, 2.4, 0.9, 0.405, C_SOIL, gr)
+	g.sphere(0.32, Vector3(-5.3, 0.62, 14.0), Color(0.3, 0.52, 0.22), Vector3(2.6, 0.75, 0.9), 10, 5, gr)
+	for k in 5:
+		g.sphere(0.16, Vector3(-6.2 + k * 0.45, 0.55, 14.35), C_LEAF.lightened(0.1 * (k % 2)), Vector3(1.4, 0.5, 1.2), 6, 3, gr)
+	B(Vector3(0.03, 0.7, 0.03), Vector3(-4.2, 0.75, 14.2), C_WOOD, false, gr)
+	B(Vector3(0.18, 0.22, 0.02), Vector3(-4.2, 1.05, 14.21), Color(0.2, 0.35, 0.8), false, gr)
+	# the deckchair (striped canvas) with the newspaper folded on it, his mug on the grass
+	var dc := Vector3(-9.6, 0, 16.2)
+	var lean := Basis(Vector3.RIGHT, 0.75)
+	for sx in [-0.3, 0.3]:
+		B(Vector3(0.04, 1.1, 0.04), dc + Vector3(sx, 0.42, 0.0), C_WOOD, false, gr, lean)
+	for k in 5:
+		B(Vector3(0.12, 0.9, 0.02), dc + Vector3(-0.24 + k * 0.12, 0.45, 0.05), Color(0.2, 0.45, 0.75) if k % 2 == 0 else C_FRAME, false, gr, lean)
+	B(Vector3(0.36, 0.03, 0.26), dc + Vector3(0, 0.48, 0.32), Color(0.92, 0.9, 0.84), false, gr, Basis(Vector3.UP, 0.3))
+	g.cyl(0.05, 0.1, dc + Vector3(0.55, 0.05, 0.35), C_FRAME, -1.0, 8, gr)
+	# the shed in the west corner, a water butt, the watering can, the bird table on the lawn
+	B(Vector3(2.4, 2.1, 1.8), Vector3(-15.2, 1.05, 16.6), Color(0.45, 0.56, 0.5), true, gr)
+	_roof(2.6, 2.0, 0.45, Vector3(-15.2, 2.1, 16.6), Color(0.22, 0.3, 0.32), Basis(), 0.1, gr)
+	B(Vector3(0.8, 1.7, 0.05), Vector3(-14.6, 0.85, 15.68), C_WOOD_D, false, gr)
+	window(-15.9, 1.4, 15.7, -1.0, 0.6, 0.5, gr)
+	g.cyl(0.32, 0.8, Vector3(-13.6, 0.4, 17.3), Color(0.22, 0.35, 0.28), 0.3, 10, gr)
+	g.cyl(0.13, 0.25, Vector3(-13.0, 0.125, 16.4), Color(0.3, 0.52, 0.42), 0.11, 8, gr)
+	var bt := Vector3(-12.2, 0, 13.6)
+	B(Vector3(0.08, 1.4, 0.08), bt + Vector3(0, 0.7, 0), C_WOOD_D, true, gr)
+	B(Vector3(0.6, 0.04, 0.6), bt + Vector3(0, 1.42, 0), C_WOOD, false, gr)
+	_roof(0.66, 0.66, 0.22, bt + Vector3(0, 1.75, 0), C_TILE, Basis(), 0.05, gr)
+	for k in 2:
+		B(Vector3(0.04, 0.3, 0.04), bt + Vector3(-0.27 + k * 0.54, 1.58, 0), C_WOOD_D, false, gr)
+	for k in 6:
+		g.sphere(0.03, bt + Vector3(-0.18 + (k % 3) * 0.16, 1.46, -0.1 + (k / 3) * 0.2), Color(0.85, 0.75, 0.45), Vector3.ONE, 5, 2, gr)
+
+## The child's front (the book, I.2): a low gate with a latch, a step, a swing on the tree (the swing
+## moves: the kit's), the puppy's bowl and rope toy, chalk everywhere (the street's).
+func _child_front(rng: RandomNumberGenerator) -> void:
+	var gr := "child"
+	# the tree in the side garden, a strong branch over the lawn for the swing
+	var t := Vector3(5.4, 0, 16.6)
+	g.cyl(0.24, 2.6, t + Vector3(0, 1.3, 0), Color(0.45, 0.34, 0.24), 0.18, 8, gr)
+	g.cyl(0.11, 2.2, t + Vector3(0.95, 2.75, -1.2), Color(0.45, 0.34, 0.24), 0.07, 6, gr, Basis(Vector3.RIGHT, -1.15))
+	for c in [Vector3(0, 3.8, 0), Vector3(1.2, 3.4, -1.4), Vector3(-0.8, 3.3, -0.4)]:
+		g.sphere(1.3, t + c, TownKinds.C_TREE[1], Vector3(1, 0.8, 1), 8, 4, gr)
+	# the low gate, white pickets, swung open on its post, the latch on it
+	var gx := 9.7
+	for k in 4:
+		B(Vector3(0.06, 0.7, 0.03), Vector3(gx + 0.12 + k * 0.24, 0.4, PAVE_S.y + 0.4 + k * 0.05), C_FRAME, false, gr, Basis(Vector3.UP, -1.1))
+	B(Vector3(0.12, 0.05, 0.05), Vector3(gx + 0.15, 0.62, PAVE_S.y + 0.32), Color(0.2, 0.2, 0.22), false, gr)
+	# the puppy's bowl and his rope toy by the step, a kennel-less mat
+	g.cyl(0.14, 0.06, Vector3(11.3, 0.03, FRONT_S - 0.7), Color(0.85, 0.3, 0.3), 0.12, 10, gr)
+	B(Vector3(0.6, 0.02, 0.45), Vector3(11.6, 0.01, FRONT_S - 0.9), Color(0.4, 0.5, 0.7), false, gr)
+	for k in 5:
+		g.sphere(0.05, Vector3(12.3 + k * 0.08, 0.05, FRONT_S - 1.4 + sin(k * 1.4) * 0.06), [Color(0.9, 0.3, 0.3), C_FRAME][k % 2], Vector3(1.4, 1, 1), 5, 3, gr)
+	# a scooter on its side, a bucket and spade, chalk sticks on the step
+	B(Vector3(0.7, 0.05, 0.12), Vector3(13.6, 0.08, 14.3), Color(0.3, 0.65, 0.85), false, gr, Basis(Vector3.UP, 0.4))
+	B(Vector3(0.04, 0.7, 0.04), Vector3(13.9, 0.35, 14.15), Color(0.3, 0.65, 0.85), false, gr, Basis(Vector3.BACK, 1.3))
+	g.cyl(0.12, 0.2, Vector3(15.5, 0.1, 15.0), Color(0.95, 0.75, 0.2), 0.14, 8, gr)
+	for k in 4:
+		B(Vector3(0.07, 0.02, 0.02), Vector3(9.8 + k * 0.1, 0.18, FRONT_S - 0.15), [Color(0.98, 0.7, 0.8), Color(0.65, 0.85, 0.98), Color(0.98, 0.92, 0.55), C_FRAME][k], false, gr)
 
 # ---------------------------------------------------------------- the baker's corner (outside only tonight)
 func _baker() -> void:
@@ -649,23 +722,26 @@ func _ring() -> void:
 
 # ---------------------------------------------------------------- repeats (one MultiMesh each)
 func _repeats() -> void:
-	# cobbles in the lane: little raised stones, one MultiMesh
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.22, 0.03, 0.16)
+	# cobbles in the lane: flat setts a shade lighter or darker than the lane, one MultiMesh of quads
+	# (the first try was raised stones: 2,970 boxes, 35,640 triangles, more than the whole of HOME's shapes)
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(0.4, 0.3)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var xfs: Array[Transform3D] = []
 	var cols: Array[Color] = []
-	var x := STREET_W + 0.2
-	while x < V0 - 0.2:
-		var z := LANE.x + 0.15
-		while z < LANE.y - 0.1:
-			if absf(z - (LANE.x + LANE.y) * 0.5) > 0.2 and rng.randf() < 0.55:
-				xfs.append(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.2, 0.2)), Vector3(x + rng.randf_range(-0.04, 0.04), 0.012, z)))
-				cols.append(C_COBBLE.lightened(rng.randf_range(-0.12, 0.12)))
-			z += 0.2
-		x += 0.26
-	mm.append(_multi(bm, xfs, cols, "lane_cobbles", 30.0))
+	var x := STREET_W + 0.3
+	var row := 0
+	while x < V0 - 0.3:
+		var z := LANE.x + 0.25 + (0.18 if row % 2 == 1 else 0.0)
+		while z < LANE.y - 0.2:
+			if absf(z - (LANE.x + LANE.y) * 0.5) > 0.3 and rng.randf() < 0.42:
+				xfs.append(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.1, 0.1)), Vector3(x + rng.randf_range(-0.05, 0.05), 0.006, z)))
+				cols.append(C_COBBLE.lightened(rng.randf_range(-0.16, 0.16)))
+			z += 0.36
+		x += 0.46
+		row += 1
+	mm.append(_multi(pm, xfs, cols, "lane_cobbles", 28.0))
 
 func _multi(mesh: Mesh, xfs: Array[Transform3D], cols: Array[Color], nm: String, vis := 0.0) -> MultiMeshInstance3D:
 	var m := MultiMesh.new()
@@ -704,6 +780,7 @@ static func spot_at(p: Vector3) -> String:
 	return ""
 
 # ---------------------------------------------------------------- the kit in HOME (the street lane's reactions)
+const H_SMALL := preload("res://town/home/h_small.gd")
 ## Every reaction HOME places, in WORLD coordinates (xf: home -> world): [{id, script, at, yaw, cfg, part}].
 ## In each spot at least three things answer the dog (the book, part 5).
 func kit(xf: Transform3D) -> Array:
@@ -720,12 +797,24 @@ func kit(xf: Transform3D) -> Array:
 	for p in perch:
 		pw.append(xf * p)
 	add.call("pigeons", TownMischief.R_PIGEONS, Vector3(21.0, ROAD_Y + 0.03, 7.4), 0.0, [pw, "pigeon"], "street")
-	bin.call("bin_corner", Vector3(STREET_W + 2.4, 0.0, PAVE_S.x + 0.5), 0.2, true, "street")
+	add.call("chalk", H_SMALL, Vector3(13.8, 0.0, PAVE_S.x + 1.15), 0.0, ["chalk", 11.0, 1.9], "street")
+	# the postman's front: the bin by his gate (tip it: clang), his washing line (socks up high), a stack of crates
+	bin.call("bin_postman", Vector3(POSTMAN.x + 3.1, 0.0, PAVE_N.x + 0.45), 0.0, false, "postman")
+	add.call("pline", TownMischief.R_LINE, Vector3(17.8, 0.0, -0.4), PI * 0.5, [], "postman")
+	add.call("pstack", TownMischief.R_STACK, Vector3(POSTMAN.y - 1.0, 0.0, PAVE_N.x - 0.7), 0.0, [], "postman")
+	# the green: conkers when she barks under the tree, pigeons on the grass, the dog-bag bin
+	add.call("conkers", H_SMALL, TREE, 0.0, ["conkers"], "green")
+	var gp := [xf * (TREE + Vector3(0, 6.6, -1.2)), xf * (TREE + Vector3(-1.8, 6.0, 0.4)), xf * (BENCH + Vector3(0, 1.0, 0.22)), xf * Vector3(-22.6, 2.05, 6.0)]
+	add.call("gpigeons", TownMischief.R_PIGEONS, Vector3(-19.0, 0.03, 3.0), 0.0, [gp, "pigeon"], "green")
+	bin.call("bin_green", Vector3(-18.2, 0.0, -2.4), 0.0, true, "green")
 	# the child's front: her ball (fetch, push it), the bin by her gate
 	add.call("ball", TownMischief.R_BALL, Vector3(6.2, 0.03, 15.6), 0.0, [], "child")
 	bin.call("bin_child", Vector3(CHILD.y - 0.6, 0.0, PAVE_S.y + 0.6), 0.0, false, "child")
+	add.call("swing", H_SMALL, Vector3(6.35, 0.0, 15.2), 0.0, ["swing"], "child")
 	# the gardener's front: his flower bed (the dog's own bone is buried in it)
-	add.call("bed", TownMischief.R_DIG, Vector3(-11.5, 0.0, 16.6), 0.0, [], "gardener")
+	add.call("bed", TownMischief.R_DIG, Vector3(-11.5, 0.0, 17.2), 0.0, [], "gardener")
+	add.call("gstack", TownMischief.R_STACK, Vector3(-13.2, 0.0, 15.0), 0.0, [], "gardener")
+	bin.call("bin_gardener", Vector3(-3.2, 0.0, PAVE_S.y + 0.6), 0.0, false, "gardener")
 	# H. the back lane: the quiet house's washing line across it (the big sheet: the ghost), bins at the gates
 	add.call("line", TownMischief.R_LINE, Vector3(QUIET.x + 2.05, 0.0, -12.6), 0.0, [], "lane")
 	bin.call("bin_lane0", Vector3(POSTMAN.x + 3.2, 0.0, LANE.y - 0.5), 0.0, false, "lane")
@@ -736,6 +825,11 @@ func kit(xf: Transform3D) -> Array:
 	# the lock-up yard: a cat on its wall that runs along it, a bin knocked about
 	add.call("cat", TownMischief.R_CAT, Vector3(YARD.x, 1.92, -9.0), PI * 0.5, [], "lockup")
 	bin.call("bin_yard", Vector3(45.0, 0.0, 1.6), 0.4, true, "lockup")
+	add.call("ystack", TownMischief.R_STACK, Vector3(38.0, 0.0, -5.6), 0.0, [], "lockup")
+	# the baker's corner: the long loaves on a tray by her door, a crate of apples, the bell over the door
+	add.call("loaf", TownMischief.R_TREAT, Vector3(BAKER.x + 4.4, 0.0, 13.0), 0.0, ["loaf"], "baker")
+	add.call("crate", TownMischief.R_CRATE, Vector3(BAKER.x + 9.6, 0.0, 13.0), 0.0, ["ground"], "baker")
+	add.call("bell", H_SMALL, Vector3(BAKER.x + 9.0, 0.0, 13.6), PI, ["bell"], "baker")
 	# the small fronts: a bin at each
 	for k in 3:
 		bin.call("bin_small%d" % k, Vector3(SMALL.x + k * 6.0 + 3.1, 0.0, FRONT_S - 0.5), 0.0, k == 1, "small")

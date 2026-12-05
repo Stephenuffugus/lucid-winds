@@ -1115,7 +1115,8 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	# digging: nose down, the rear up
 	root_pos.y += dig * 0.03
 	root_pos.y -= 0.04 * sneak
-	var root_rot := Vector3(pitch + sit_e * 0.42 - guilty_w * 0.06 - lie * 0.06 + tuck * 0.12 - dig * 0.2, ry, rz)
+	root_pos.y += 0.02 * clampf(_c("give"), 0.0, 1.0) * sit_e
+	var root_rot := Vector3(pitch + sit_e * 0.42 + 0.08 * clampf(_c("give"), 0.0, 1.0) * sit_e - guilty_w * 0.06 - lie * 0.06 + tuck * 0.12 - dig * 0.2, ry, rz)
 	# paws up at an edge (channels paws_up 0..1, paws_h the edge's height over her
 	# paws): she rears onto her hind legs, the hind feet step in under her, front
 	# paws on the edge PAWS_EDGE ahead, her head out over the top
@@ -1163,6 +1164,14 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 				_leg[i] = l.lerp(Vector3(1.02, 0.62, (-0.1 if i == 0 else 0.1)), bw)
 			else:
 				_leg[i] = l.lerp(Vector3(0.42, 0.0, (-0.06 if i == 2 else 0.06)), bw)
+	# give (channel give): sitting tall to offer, the right front paw lifting and
+	# patting the air now and then, as a dog does when it wants you to take it
+	var gv := clampf(_c("give"), 0.0, 1.0)
+	gv = gv * gv * (3.0 - 2.0 * gv)
+	if gv > 0.0:
+		var pat := maxf(0.0, sin(t * TAU * 0.6)) * (0.5 + 0.5 * sin(t * TAU * 3.0))
+		var l1: Vector3 = _leg[1]
+		_leg[1] = l1.lerp(Vector3(0.85 + 0.3 * pat, -1.55 + 0.25 * pat, 0.06), gv)
 	for i in 4:
 		var l: Vector3 = _leg[i]
 		_pose("hip%d" % i, Vector3(l.x, 0, l.z))
@@ -1214,6 +1223,10 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	var greet_off := Vector3(0, -0.05, -0.1) * hw
 	if hw > 0.0:
 		hx += -0.1 * hw + sin(t * TAU * 7.0) * 0.03 * hw * (1.0 if sin(t * TAU * 0.7) > 0.0 else 0.0)
+	# give: the nose comes up to them (the thing held up), a little forward
+	if gv > 0.0:
+		hx += 0.12 * gv
+		greet_off += Vector3(0, 0.02, -0.02) * gv
 	_pose("head", Vector3(hx, hy, hz), paws_off + greet_off)
 	var j := maxf(maxf(jaw_open, bark_k * 0.75), pant * (0.32 + sin(t * TAU * 3.2) * 0.05))
 	_pose("jaw", Vector3(j, 0, 0))

@@ -84,7 +84,7 @@ func _env() -> void:
 	env.background_color = Color(0.6, 0.74, 0.88)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.8, 0.8, 0.78)
-	env.ambient_light_energy = 0.5
+	env.ambient_light_energy = 0.42
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.66, 0.76, 0.88)
@@ -93,7 +93,7 @@ func _env() -> void:
 	add_child(we)
 	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, 150, 0)   # from behind the player's left shoulder: faces lit
-	sun.light_energy = 0.85
+	sun.light_energy = 0.72
 	sun.light_color = Color(1.0, 0.95, 0.86)
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.65
@@ -338,14 +338,15 @@ class LineupRoom extends Node3D:
 		var zc := (z0 + z1) * 0.5
 		var zl := z1 - z0
 		# ground: one solid floor, the path and the lawns as thin coloured slabs on it
-		Mk.solid(self, Vector3(14.0, 0.2, zl), Vector3(0, -0.1, zc), Color(0.38, 0.5, 0.3), "Floor")
-		Mk.box(self, Vector3(1.7, 0.02, zl), Vector3(0, 0.005, zc), Color(0.78, 0.72, 0.6))
+		Mk.solid(self, Vector3(14.0, 0.2, zl), Vector3(0, -0.1, zc), Color(0.3, 0.44, 0.24), "Floor")
+		# the path is mid stone, not cream: a pale path in the sun burned to white (step 8's first picture)
+		Mk.box(self, Vector3(1.7, 0.02, zl), Vector3(0, 0.005, zc), Color(0.56, 0.5, 0.42))
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 11
 		var z := z1 - 0.6
 		while z > z0 + 0.5:
 			# stepping-stone edges on the path, no two the same
-			Mk.box(self, Vector3(rng.randf_range(0.3, 0.55), 0.025, 0.05), Vector3(rng.randf_range(-0.55, 0.55), 0.012, z), Color(0.66, 0.6, 0.5))
+			Mk.box(self, Vector3(rng.randf_range(0.3, 0.55), 0.025, 0.05), Vector3(rng.randf_range(-0.55, 0.55), 0.012, z), Color(0.46, 0.41, 0.35))
 			z -= rng.randf_range(0.7, 1.1)
 		for side in [-1.0, 1.0]:
 			# a low clipped hedge, then a brick garden wall with a cap

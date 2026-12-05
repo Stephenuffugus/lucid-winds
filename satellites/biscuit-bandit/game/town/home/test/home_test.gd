@@ -8,7 +8,7 @@ func _ready() -> void:
 	super()
 
 func _run() -> void:
-	var cases := ["home_census", "home_edge", "home_join"]
+	var cases := ["home_census", "home_edge", "home_join", "home_spots", "home_answers"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
@@ -186,3 +186,60 @@ func case_home_join() -> void:
 	tc.free()
 	ok("home_join", stuck_at.is_empty() and unbuilt.is_empty() and air_max < 30 and y_max < 0.75 and reached >= L - 0.8,
 		{"length_m": snappedf(L, 0.1), "reached_m": snappedf(reached, 0.1), "frames": frames, "stuck": stuck_at, "unbuilt": unbuilt, "air_frames_max": air_max, "y_max": snappedf(y_max, 0.01)})
+
+## Every spot of the book that is built has at least three things that answer the dog (the kit's
+## reactions, placed where the book puts them).
+func case_home_spots() -> void:
+	var per := {}
+	for k in s.reactors:
+		var r: StreetReactor = s.reactors[k]
+		if r.has_meta("spot"):
+			var sp: String = r.get_meta("spot")
+			per[sp] = int(per.get(sp, 0)) + 1
+	var short := []
+	for sp in ["street", "child", "green", "postman", "lane", "gardener", "lockup", "baker", "small"]:
+		if int(per.get(sp, 0)) < 3:
+			short.append(sp)
+	ok("home_spots", short.is_empty(), {"per_spot": per, "short": short})
+
+func R(id: String) -> StreetReactor:
+	return s.reactors.get("home_" + id)
+
+## HOME's own new answers, done as a dog would: she walks through the chalk (prints follow her), barks
+## under the big tree (conkers fall, one off her head), shoves the swing (it swings), jumps at the
+## baker's bell pull (it rings).
+func case_home_answers() -> void:
+	var out := {}
+	# chalk: from the west end of the drawing, trot east along it
+	var ch := R("chalk")
+	await put(W(8.0, 11.3), xf().basis * Vector3(1, 0, 0))
+	await hold(xf().basis * Vector3(1, 0, 0), 150)
+	out["chalk"] = ch.snapshot()
+	# conkers: under the tree, bark
+	var co := R("conkers")
+	await put(W(-18.6, -8.0), xf().basis * Vector3(-1, 0, 0))
+	s.dog.bark_cd = 0.0
+	s.dog.bark()
+	await wait(30)
+	out["conkers"] = co.snapshot()
+	# the swing: stand behind the seat and shove it
+	var sw := R("swing")
+	await put(W(6.35, 13.4), xf().basis * Vector3(0, 0, 1))
+	var most := 0.0
+	for i in 80:
+		s.drive = xf().basis * Vector3(0, 0, 1)
+		await get_tree().physics_frame
+		most = maxf(most, absf(sw.swing_a))
+	s.drive = Vector3.ZERO
+	out["swing"] = sw.snapshot()
+	out["swing"]["most"] = snappedf(most, 0.01)
+	# the bell: under the pull, jump
+	var be := R("bell")
+	var pull := be.wp(Vector3(0.75, 0, 0))
+	await put(Vector3(pull.x, 0, pull.z) + (xf().basis * Vector3(0, 0, -0.3)), xf().basis * Vector3(0, 0, 1))
+	s.dog.jump()
+	await wait(40)
+	out["bell"] = be.snapshot()
+	var good: bool = int(out.chalk.chalk_prints) >= 4 and int(out.chalk.visits) >= 1 and int(out.conkers.visits) >= 1 \
+		and int(out.swing.pushes) >= 1 and float(out.swing.most) > 0.1 and int(out.bell.rung) >= 1
+	ok("home_answers", good, out)
