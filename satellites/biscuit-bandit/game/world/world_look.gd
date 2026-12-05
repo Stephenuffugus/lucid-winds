@@ -339,33 +339,60 @@ func reads(cam: Camera3D) -> Dictionary:
 	if n < 6:
 		return {"error": "she is not in the frame", "cells": n}
 	img.resize(GW, gh, Image.INTERPOLATE_BILINEAR)
+	if img.get_format() != Image.FORMAT_RGBA8:
+		img.convert(Image.FORMAT_RGBA8)
+	# round her: cells within 4 of her and not within 1 (two separable dilations: rows, then columns)
+	var d1 := _dilate(mask, GW, gh, 1)
+	var d4 := _dilate(mask, GW, gh, 4)
+	var px := img.get_data()
 	var lh := 0.0
 	var lr := 0.0
 	var nr := 0
-	for y in gh:
-		for x in GW:
-			var c := img.get_pixel(x, y)
-			var l := c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
-			if mask[y * GW + x] == 1:
-				lh += l
-				continue
-			# round her: a cell of hers 2 to 4 cells away, none nearer than 2
-			var near := 99
-			for dy in range(-4, 5):
-				for dx in range(-4, 5):
-					var xx := x + dx
-					var yy := y + dy
-					if xx < 0 or yy < 0 or xx >= GW or yy >= gh:
-						continue
-					if mask[yy * GW + xx] == 1:
-						near = mini(near, maxi(absi(dx), absi(dy)))
-			if near >= 2 and near <= 4:
-				lr += l
-				nr += 1
+	for idx in GW * gh:
+		var o := idx * 4
+		var l := (px[o] * 0.2126 + px[o + 1] * 0.7152 + px[o + 2] * 0.0722) / 255.0
+		if mask[idx] == 1:
+			lh += l
+		elif d4[idx] == 1 and d1[idx] == 0:
+			lr += l
+			nr += 1
 	lh /= n
 	lr = lr / nr if nr > 0 else lh
 	return {"her": snappedf(lh, 0.001), "round": snappedf(lr, 0.001), "d": snappedf(lh - lr, 0.001),
 		"cells": n, "share": snappedf(float(n) / (GW * gh), 0.001), "pass": absf(lh - lr) >= READ_FLOOR}
+
+static func _dilate(m: PackedByteArray, w: int, h: int, r: int) -> PackedByteArray:
+	var a := PackedByteArray()
+	a.resize(w * h)
+	for y in h:
+		var run := -1000
+		for x in w:
+			if m[y * w + x] == 1:
+				run = x
+			if x - run <= r:
+				a[y * w + x] = 1
+		run = 100000
+		for x in range(w - 1, -1, -1):
+			if m[y * w + x] == 1:
+				run = x
+			if run - x <= r:
+				a[y * w + x] = 1
+	var b := PackedByteArray()
+	b.resize(w * h)
+	for x in w:
+		var run2 := -1000
+		for y in h:
+			if a[y * w + x] == 1:
+				run2 = y
+			if y - run2 <= r:
+				b[y * w + x] = 1
+		run2 = 100000
+		for y in range(h - 1, -1, -1):
+			if a[y * w + x] == 1:
+				run2 = y
+			if run2 - y <= r:
+				b[y * w + x] = 1
+	return b
 
 ## views: [names of the place's own views], parts: [...]. For each view: the place's view, three frames
 ## for the camera and the town's blocks, then each part put on at once, one frame, the measure.

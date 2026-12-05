@@ -411,6 +411,12 @@ func _apply() -> void:
 	if p.sun:
 		_sun_dir = -(p.sun as DirectionalLight3D).global_basis.z
 	_dog_light.visible = dog_light_on
+	# the material hook (asked of the DOG and CAST lanes): a body's own rim, by part, where it has one
+	var mr: float = {"night": 0.35, "evening": 0.2, "dream": 0.25}.get(which, 0.06) if full else -1.0
+	if mr >= 0.0:
+		for b in node.find_children("Body", "Node3D", true, false):
+			if b.has_method("set_rim"):
+				b.call("set_rim", mr)
 	_glow_mat.albedo_color = Color(1, 1, 1, float(pr.get("lamps", 0.0)) if full else 1.0)
 	_moon_mat.albedo_color = Color(1, 1, 1, (1.0 if bool(pr.get("moon", false)) else 0.0) if full else 1.0)
 	var rm: Array = pr.get("rim", [0.0, 0.0]) if full else [0.0, 0.0]
