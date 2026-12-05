@@ -70,12 +70,14 @@ const FULL := {
 		"fog_col": Color(0.9, 0.82, 0.7), "fog_d": 0.0058,
 		"sky": [Color(0.98, 0.86, 0.68), Color(0.46, 0.64, 0.9), Color(0.52, 0.56, 0.54)], "sky_glow": [Color(1.0, 0.86, 0.56), 0.8],
 		"glow": 0.0, "lamps": 0.0, "moon": false,
-		"dog": [Color(1.0, 0.92, 0.82), 0.22, 0.55], "rim": [0.15, 0.0],
+		"dog": [Color(1.0, 0.92, 0.82), 0.3, 0.6], "rim": [0.4, 0.1],
 		"grade": {"lift": Color(0.03, 0.035, 0.07), "gain": Color(1.0, 0.97, 0.9), "sat": 1.05},
 	},
+	# step 10, second look (the reads table: at midday she melted into the pale paving, +0.01 to +0.07): her
+	# fill up and a rim of sun on her edges, and the grade's top end a touch lower so pale paving is not white
 	"midday": {
-		"grade": {"lift": Color(0.02, 0.025, 0.04), "gain": Color(1.0, 0.99, 0.96), "sat": 1.05},
-		"dog": [Color(1.0, 0.95, 0.88), 0.2, 0.5], "rim": [0.0, 0.0],
+		"grade": {"lift": Color(0.02, 0.025, 0.04), "gain": Color(0.95, 0.94, 0.92), "sat": 1.08},
+		"dog": [Color(1.0, 0.95, 0.88), 0.34, 0.55], "rim": [0.5, 0.12],
 	},
 	"evening": {
 		"sun_rot": Vector3(-11, -66, 0), "sun_col": Color(1.0, 0.7, 0.4), "sun_e": 1.0, "shadow": 0.62,

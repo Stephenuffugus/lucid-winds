@@ -22,8 +22,10 @@ function readsTour(views) {
 }
 const TOURS = {
   // Home: the twelve views at the four parts (the reads table), the three sheet views shot
-  reads1: { q: '?place=home&title=0&light=evening', steps: readsTour(H12.slice(0, 6)) },
-  reads2: { q: '?place=home&title=0&light=evening', steps: readsTour(H12.slice(6)) },
+  // four views a run: the page here lives about 150 s after its first frame, a view and its four parts ~35 s
+  reads1: { q: '?place=home&title=0&light=evening', steps: readsTour(H12.slice(0, 4)) },
+  reads2: { q: '?place=home&title=0&light=evening', steps: readsTour(H12.slice(4, 8)) },
+  reads3: { q: '?place=home&title=0&light=evening', steps: readsTour(H12.slice(8)) },
   // the specials: light beside full, the dream, night close and far, the worst angles
   special: { q: '?place=home&title=0&light=evening', steps: [
     { view: 'h:gate', settle: 2 }, { part: 'evening', look: 'light', shot: 'light-gate-evening' }, { look: 'full' },
