@@ -214,10 +214,10 @@ func set_shot(name: String) -> Dictionary:
 				_step(70)
 				_cam(Vector3(5.2, 0.45, 7.9), Vector3(2.4, 1.2, 6.3), 58.0)
 			elif name == "street_nt":
-				# at her gate at night, looking east along the street: the postman on his step under the lamp
-				_the_dog(Vector3(9.0, 0, 4.4), -PI * 0.5 + 0.35)
+				# on the pavement at night, the postman's front ahead: him on his step, the rest indoors
+				_the_dog(Vector3(13.6, 0, 4.3), -0.2)
 				_step(50)
-				_chase_yaw(Vector3(9.0, 0, 4.4), -PI * 0.5 + 0.35)
+				_chase_yaw(Vector3(13.6, 0, 4.3), -0.2)
 			else:
 				# coming along the pavement toward her gate and the old lady's front: the cat on its wall
 				# and the cottage to the right, the catch game in the road, the gardener over the road
@@ -235,7 +235,9 @@ func set_shot(name: String) -> Dictionary:
 			rounds.members["child"].call("on_dog_hello", sdog)
 			focus = ch
 			_step(110)
-			_chase_yaw(sdog.position, PI * 0.5, 1.8)
+			# the chase lens put the dog's body in front of the kneeling child: from her side instead,
+			# as the DOG lane's two-shot frames a hello
+			_cam(sdog.position + Vector3(0.5, 1.0, 2.3), (sdog.position + ch.position) * 0.5 + Vector3(0, 0.55, 0), 54.0)
 		"friends":
 			_light("evening")
 			_the_dog(Vector3(5.0, -0.12, 5.6), 0.0)
@@ -292,7 +294,8 @@ func set_shot(name: String) -> Dictionary:
 			_step(30)
 			lady2.perform("gasp")
 			_step(50)
-			_chase_yaw(sdog.position, PI * 0.5, 1.5, -4.0)
+			# from the passage, into her window past the dog on the butt: her, her table, the empty plate
+			_cam(Vector3(3.9, 1.5, -5.55), Vector3(0.0, 0.85, -6.2), 50.0)
 			out["meal_full"] = meal.is_full()
 	_aim_rim()
 	return out
