@@ -1,11 +1,13 @@
 # RESUME.md (keep the top block true)
 
 **WORLD lane, step 10b (the second take and a second release), from 19:49 UTC 5 Dec on `biscuit-world-dec04`, IN PROGRESS:**
-TAKEN 19:52-19:56: STORY f95b9de8c, TOWN a4ec08f3d, CAST ab3b5e298, DOG dcf13b025 (NO STICK AT GATES, BEAT LENS BOTH SIDES,
-FADE DOES NOT STOP THE LENS), dog last; RESUME.md the only conflict. NEXT: (1) every lane's rules on the merge
-(/tmp/biscuit-scratch-world/final.sh COMMIT); (2) ev_clumsy x10 and ev_tut_lens x10 by name; world-loop; framing at the
-cat, her gate, her doorway; (3) the budget at the beats (evening + night); (4) touch, 15 min at most; (5) release 10b,
-PHONE-BUILD.txt line one; (6) the sheet step10-loop.png (old one kept as step10-loop-a.png). Details: NOTES-world.md top.
+TAKEN: STORY f95b9de8c, TOWN a4ec08f3d, CAST ab3b5e298, DOG dcf13b025 (dog last); the CAST ask (a faint fill on the cast
+at night) 289743756. **RELEASED 20:27: `biscuit-web-dec04` 1e7ea10bc from f1748fd41 (game files = 289743756), DRY green,
+not pushed.** PROVEN so far: tut lens 10/10, clumsy 10/10 through her gate and 9/10 evenings (k6 stuck in the dog's own
+yard), world-loop 6/6, dog 71/72, cast 80/80, sound 6/6, world-facing 39/39; story, town-home, town, street, world-look,
+kinds, snout still running (/tmp/biscuit-scratch-world/m/final-289743756/summary.txt). NEXT: PHONE-BUILD.txt line one;
+the budget rows (b10/chain3.log, table: python3 -I b10/table.py); the sheet (b10/sheet.sh -> sheets/step10-loop.png,
+the old one kept as step10-loop-a.png); the report. Details: NOTES-world.md top.
 
 **WORLD lane, brief 119 (step 10: the take, the whole, the release), 16:07 to 19:45 UTC 5 Dec on `biscuit-world-dec04`:
 DONE.** RELEASED step 10: `biscuit-web-dec04` 1c9a1f0b7 from cedfcf08e (DRY green, not pushed; PHONE-BUILD.txt line one

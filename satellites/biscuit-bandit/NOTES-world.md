@@ -23,6 +23,9 @@
   Play 74 s (step 10: 100 s and more). TOUCH: not possible on this box (a whole evening would be hours); bots stand.
 - SHOT + MEASURED (evening, 844): title 95 / 37,896; second one AFTER Play 84 / 41,784; out of the door 88 / 43,527;
   Tut tut 1 (2.93 s left) 115 / 57,661. b09b/b09c did not fit in one 200 s run: b09m/b09e each a run of its own.
+- RELEASED 20:27 (tools/release-web.sh, DRY green, not pushed): **1e7ea10bc from f1748fd41** (its game files are
+  289743756's). The release rebuilt the served folder: index.pck d5a83380... (the staged b7ffa576... was the same game);
+  the chain after 20:27 checks the new hash (b10/chain3.sh, stage2.md5). Every row before 20:27 is on the staged build.
 - world-beats.mjs: b09b/b09c step the Tut tut by the GAME's clock (2.0 s and 0.6 s left); b18 the old lady's front
   gate with the dog in the gap off the pavement (placed, not caught mid-slide).
 
