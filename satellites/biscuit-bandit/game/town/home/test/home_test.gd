@@ -396,6 +396,25 @@ func case_home_ground() -> void:
 	if got["arch_mid"] != "tile":
 		wrong.append(["arch_mid", got["arch_mid"], "tile"])
 	var room_ok: bool = s.dog.room == tw and s.dog.room.has_method("ground_kind")
+	# ("Home eye" item 6) the paws know their ground FROM HOME'S ROOT (the SOUND lane's ask): grass, gravel, the
+	# kitchen's tiles, the chalked road; and indoors in her kitchen and the old lady's room, not on her step
+	var paws := {"grass": [Vector3(-21.0, 0, 2.0), "grass"], "gravel": [Vector3(-18.5, 0, -3.0), "gravel"], "kitchen": [Vector3(10.6, 0, -9.0), "tile"],
+		"chalked_road": [Vector3(-6.4, -0.12, 7.0), "pavement"], "tarmac": [Vector3(12.0, -0.12, 8.0), "pavement"], "her_yard": [Vector3(10.5, 0, -4.0), "grass"]}
+	var root := {}
+	for k in paws:
+		var wp: Vector3 = s.home.to_global(paws[k][0])
+		root[k] = [s.ground_kind(wp), s.home.corner.ground_kind(wp)]
+		if root[k][0] != paws[k][1] or root[k][1] != paws[k][1]:
+			wrong.append(["root:" + k, root[k], paws[k][1]])
+	var ins := {"kitchen": [Vector3(9.0, 0.3, -9.5), true], "basket": [Vector3(9.3, 0.3, -7.8), true], "lady_room": [Vector3(0.0, 0.3, -6.5), true],
+		"kitchen_step": [Vector3(8.0, 0.1, -6.2), false], "road": [Vector3(12.0, 0.0, 8.0), false], "roof": [Vector3(9.0, 3.2, -9.5), false]}
+	for k in ins:
+		var wp: Vector3 = s.home.to_global(ins[k][0])
+		var a: Array = [s.is_indoors(wp), s.dog.room.is_indoors(wp), s.home.corner.is_indoors(wp)]
+		got["in:" + k] = a
+		if a != [ins[k][1], ins[k][1], ins[k][1]]:
+			wrong.append(["indoors:" + k, a, ins[k][1]])
+	got["root"] = root
 	# the pigeons: the street's flock to 3, to 11, back to 6 (drawn instances follow), and they still scatter
 	var pg: StreetReactor = s.reactors["home_pigeons"]
 	var seen := []

@@ -197,6 +197,16 @@ const HOME_VIEWS := {
 	# ("Home eye") second one turned round: from her basket back into the kitchen (the table, the fridge, the range)
 	"basket_turn": [9.3, -7.8, -0.25, -0.97],
 }
+## ("Home eye" item 6) THE GROUND AND INDOORS, ON HOME'S ROOT (asked by the SOUND lane, report 117): the paws
+## pick their step by `ground_kind(p)` (seven words: pavement, cobble, grass, gravel, wood, carpet, tile), the
+## air's bed goes indoors by `is_indoors(p)`. World points. The same two answer on `dog.room` (TownWorld here,
+## HomeCorner in the STORY lane's evening) and on HomeWorld itself.
+func ground_kind(p: Vector3) -> String:
+	return tw.ground_kind(p)
+
+func is_indoors(p: Vector3) -> bool:
+	return tw.is_indoors(p)
+
 ## The one wind in HOME (HomeLife): world direction the air goes, times strength 0..1 (zero outside HOME).
 func wind() -> Vector3:
 	return home.wind() if home else Vector3.ZERO

@@ -1894,6 +1894,20 @@ const GROUND := [
 	["pavement", Rect2(9.7, PAVE_S.y, 1.0, FRONT_S - PAVE_S.y)],
 	["grass", Rect2(GARDENER.x, PAVE_S.y, CHILD.y - GARDENER.x, FRONT_S - PAVE_S.y)],
 ]
+## ("Home eye" item 6) the same in world points, for whoever holds HOME (STORY's evening: one line on its root).
+func ground_kind(p: Vector3) -> String:
+	return ground_kind_local(to_local(p))
+
+func is_indoors(p: Vector3) -> bool:
+	return is_indoors_local(to_local(p))
+
+## Indoors: her kitchen (inside its walls) and the old lady's room, below their ceilings.
+func is_indoors_local(p: Vector3) -> bool:
+	var q := Vector2(p.x, p.z)
+	if p.y > HomeCorner.KCEIL:
+		return false
+	return Rect2(HomeCorner.KX.x + HomeCorner.KT, HomeCorner.KZ.x + HomeCorner.KT, HomeCorner.KX.y - HomeCorner.KX.x - 2.0 * HomeCorner.KT, HomeCorner.KZ.y - HomeCorner.KZ.x - 2.0 * HomeCorner.KT).has_point(q) or CornerWorld.ROOM.has_point(q)
+
 func ground_kind_local(p: Vector3) -> String:
 	var q := Vector2(p.x, p.z)
 	for m in MANHOLES:

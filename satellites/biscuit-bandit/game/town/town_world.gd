@@ -310,6 +310,13 @@ func ground_kind(p: Vector3) -> String:
 			return "cobble"
 	return "pavement"
 
+## ("Home eye" item 6) Indoors (the SOUND lane's bed goes duller, the clock near): her kitchen and the old
+## lady's room in HOME; nowhere in the town yet.
+func is_indoors(p: Vector3) -> bool:
+	if home and data.section_at(p) == 0:
+		return home.is_indoors_local(home.to_local(p))
+	return false
+
 ## Hiding places: in a lanes block, the lane itself, the yards behind the
 ## garages and the garage roofs (TownMischief.LANE_HIDES). Out of sight there.
 func hidden(p: Vector3) -> bool:
