@@ -43,12 +43,68 @@ const MARK := {
 	"puddle": Color(0.2, 0.25, 0.3, 0.4),
 	"water": Color(0.2, 0.25, 0.3, 0.4),
 }
+## Brief 136, DUST THAT BELONGS TO THE HOUR: the puffs are drawn unshaded (one draw call, no light
+## passes), so they carry the light themselves: the part of day (group `day_listener`,
+## on_day_part(part, fade): LIGHT below, eased over the fade) times their own colour, and inside a
+## lamp's pool (group `lamp`, its `colour` and `reach` as metas, `on` true) the lamp's warmth added
+## by how near its foot they rise. At night a puff is a dim blue-grey breath of the ground, never a
+## white blob; under a lamp it is warm. With no clock (the drawer's places) it stays the midday colour.
+const LIGHT := {
+	"morning": Color(0.93, 0.89, 0.82),
+	"midday": Color(1.0, 1.0, 1.0),
+	"evening": Color(0.74, 0.6, 0.46),
+	"night": Color(0.13, 0.16, 0.24),
+	"dream": Color(0.32, 0.3, 0.42),
+}
+const LAMP_K := 0.85                # how much of a lamp's colour a puff at its foot catches
+var part := "midday"
+var light_now := Color(1, 1, 1)
+var _light_from := Color(1, 1, 1)
+var _light_t := 1.0
+var _light_len := 0.0
+func on_day_part(p: String, fade_seconds: float) -> void:
+	if not LIGHT.has(p):
+		return
+	part = p
+	_light_from = light_now
+	_light_len = maxf(fade_seconds, 0.0)
+	_light_t = 0.0
+	if _light_len <= 0.0:
+		light_now = LIGHT[p]
+		_light_t = 1.0
+
+## The light a puff rising at p catches (the hour, plus any lamp's pool it stands in).
+func light_at(p: Vector3) -> Color:
+	var c := light_now
+	if not is_inside_tree():
+		return c
+	for n in get_tree().get_nodes_in_group("lamp"):
+		if not (n is Node3D) or (n.has_meta("on") and not bool(n.get_meta("on"))):
+			continue
+		var reach := float(n.get_meta("reach")) if n.has_meta("reach") else 5.0
+		var lp: Vector3 = (n as Node3D).global_position
+		var d := Vector2(p.x - lp.x, p.z - lp.z).length()
+		if d >= reach:
+			continue
+		var w := 1.0 - d / reach
+		w *= w
+		var lc: Color = n.get_meta("colour") if n.has_meta("colour") else Color(1.0, 0.86, 0.6)
+		c = Color(c.r + lc.r * LAMP_K * w, c.g + lc.g * LAMP_K * w, c.b + lc.b * LAMP_K * w)
+	return Color(minf(c.r, 1.1), minf(c.g, 1.1), minf(c.b, 1.1))
+
+func _lit(col: Color, p: Vector3) -> Color:
+	if part == "midday" and light_now == Color(1, 1, 1) and not (is_inside_tree() and get_tree().has_group("lamp")):
+		return col
+	var l := light_at(p)
+	return Color(col.r * l.r, col.g * l.g, col.b * l.b, col.a)
+
 var ps: Array = []          # [pos, vel, age, life, size, color, gravity, flat (Vector3: a mark's length and way, or ZERO)]
 var spawned := 0            # all puffs ever (tests)
 var mm: MultiMesh
 
 func _ready() -> void:
 	name = "PawDust"
+	add_to_group("day_listener")
 	top_level = true
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mm = MultiMesh.new()
@@ -88,7 +144,7 @@ func puff(p: Vector3, v: Vector3, size: float, col: Color, life := 0.55, grav :=
 	spawned += 1
 	if ps.size() >= N:
 		ps.pop_front()
-	ps.append([p, v, 0.0, life, size, col, grav, Vector3.ZERO])
+	ps.append([p, v, 0.0, life, size, _lit(col, p), grav, Vector3.ZERO])
 
 ## Bits thrown with a puff on this ground (grass flecks, grit, drops): they fly
 ## up and fall back fast.
@@ -109,10 +165,13 @@ func mark(kind: String, p: Vector3, way: Vector3, width: float, life := 2.0) -> 
 	spawned += 1
 	if ps.size() >= N:
 		ps.pop_front()
-	ps.append([Vector3(p.x, p.y - 0.02, p.z), Vector3.ZERO, 0.0, life, width, c, 0.0, Vector3(way.x, 0, way.z)])
+	ps.append([Vector3(p.x, p.y - 0.02, p.z), Vector3.ZERO, 0.0, life, width, _lit(c, p), 0.0, Vector3(way.x, 0, way.z)])
 
 func tick(dt: float) -> void:
 	global_transform = Transform3D()
+	if _light_t < 1.0:
+		_light_t = minf(1.0, _light_t + dt / maxf(_light_len, 0.001))
+		light_now = _light_from.lerp(LIGHT[part], smoothstep(0.0, 1.0, _light_t))
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	var cb := cam.global_transform.basis if cam else Basis()
 	var keep: Array = []

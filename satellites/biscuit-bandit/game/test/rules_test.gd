@@ -24,7 +24,7 @@ func _ready() -> void:
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
 		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave", "hello_button",
-		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout", "gait_sneak", "press_motion", "feel", "shadow_standin", "steal_caught", "wake_up", "faces_away", "camera_walls", "frame_two", "hand_two_shot", "frame_share", "beat_lens", "dog_hello_held"]
+		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout", "gait_sneak", "press_motion", "feel", "shadow_standin", "steal_caught", "wake_up", "faces_away", "camera_walls", "frame_two", "hand_two_shot", "frame_share", "beat_lens", "dog_hello_held", "asleep_breathes", "dust_by_hour", "seen_from_behind", "fade_mesh"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -97,6 +97,10 @@ func _ready() -> void:
 			"frame_two": r = await case_frame_two()
 			"beat_lens": r = await case_beat_lens()
 			"dog_hello_held": r = await case_dog_hello_held()
+			"asleep_breathes": r = await case_asleep_breathes()
+			"dust_by_hour": r = await case_dust_by_hour()
+			"seen_from_behind": r = await case_seen_from_behind()
+			"fade_mesh": r = await case_fade_mesh()
 			"hand_two_shot": r = await case_hand_two_shot()
 			"frame_share": r = await case_frame_share()
 		r["case"] = c
@@ -207,8 +211,11 @@ func case_speeds() -> Dictionary:
 	await place(Vector3(-4.2, 0.02, 1.0), -PI * 0.5)
 	Input.action_press("sprint")
 	stick(Vector3(1, 0, 0))
+	var sf0: int = g.dog.slide_frames
+	var ff0: int = g.dog.funnel_frames
 	await frames(55)
 	out["sprint"] = [g.dog.ground_speed, g.dog.gait()]
+	out["sprint_slide_funnel_f"] = [g.dog.slide_frames - sf0, g.dog.funnel_frames - ff0]
 	_release_all()
 	var ok: bool = absf(out["walk"][0] - 1.6) < 0.15 and out["walk"][1] == "walk" and absf(out["trot"][0] - 3.6) < 0.2 \
 		and out["trot"][1] == "trot" and out["sprint"][0] > 6.3 and out["sprint"][1] == "gallop" and stop_f > 15 and stop_f < 50
@@ -3273,7 +3280,7 @@ func case_camera_walls() -> Dictionary:
 		[Vector3(R.X_MIN + m, 0.02, R.Z_MAX - m), Vector3(0, 0, -1), Vector3(-1, 0, 0)],
 		[Vector3(0.6, 0.02, R.Z_MIN + m), Vector3(1, 0, 0), Vector3(0, 0, -1)],
 		[Vector3(R.X_MAX - m, 0.02, R.Z_MIN + m), Vector3(0, 0, 1), Vector3(1, 0, 0)],
-		[Vector3(R.X_MAX - m, 0.02, R.Z_MAX - m), Vector3(-1, 0, 0), Vector3(0, 0, 1)],
+		[Vector3(R.X_MAX - m - 0.6, 0.02, R.Z_MAX - m), Vector3(-1, 0, 0), Vector3(0, 0, 1)],   # (brief 140) 0.6 m west: at X_MAX - m her body stood inside the fridge's box and sank through the floor (old dog too)
 		[Vector3(0.6, 0.02, R.Z_MAX - m), Vector3(0, 0, -1), Vector3(-1, 0, 0)],
 	]
 	var frames_n := 0
@@ -3466,7 +3473,7 @@ func case_frame_share() -> Dictionary:
 	tab["pass"] = total > 0.0 and total < 2000.0
 	return tab
 
-## Brief 133, THE BEAT LENS: the old lady performs "Tut tut" at the dog and the STORY lane's own
+## Brief 136, THE BEAT LENS: the old lady performs "Tut tut" at the dog and the STORY lane's own
 ## call (frame_two(lady, dog, 4)) takes the beat lens. While it holds (after its 0.4 s ease in):
 ## her head at least 45 px tall at 844 x 390, her head and the dog's both inside the frame, the
 ## lens between 1.3 and 2.6 m from them; a wall on one side: the lens takes the other side and is
@@ -3487,7 +3494,7 @@ func case_beat_lens() -> Dictionary:
 	g.add_child(lady)
 	var f: Vector3 = g.dog.forward()
 	lady.global_position = g.dog.global_position + f * 0.85
-	lady.look_at(g.dog.global_position, Vector3.UP, true)
+	lady.look_at(Vector3(g.dog.global_position.x, lady.global_position.y, g.dog.global_position.z), Vector3.UP)    # a cast person faces -Z
 	await frames(10)
 	var old_px := _beat_head_px(lady, VP)
 	var played := lady.perform("tut_tut", g.dog)
@@ -3504,6 +3511,7 @@ func case_beat_lens() -> Dictionary:
 	var max_turn := 0.0
 	var b0: Basis = cam.global_transform.basis
 	var frames_on := 0
+	var face_on := 0
 	var low_at := []
 	for i in 300:
 		await frames(1)
@@ -3530,6 +3538,11 @@ func case_beat_lens() -> Dictionary:
 		var r := Rect2(Vector2.ZERO, VP)
 		if not cam.is_position_behind(top) and not cam.is_position_behind(dh) and r.has_point(Dog.project(cam, VP, top)) and r.has_point(Dog.project(cam, VP, dh)):
 			ok_both += 1
+		# her FACE toward the lens (a cast person faces -Z): not her back
+		var lf: Vector3 = -lady.global_transform.basis.z
+		var tc: Vector3 = cam.global_position - lady.global_position
+		if Vector2(lf.x, lf.z).normalized().dot(Vector2(tc.x, tc.z).normalized()) > 0.0:
+			face_on += 1
 		var mid: Vector3 = (top + g.dog.global_position) * 0.5
 		var dd := Vector2(cam.global_position.x - mid.x, cam.global_position.z - mid.z).length()
 		min_d = minf(min_d, dd)
@@ -3553,6 +3566,15 @@ func case_beat_lens() -> Dictionary:
 	var stick_ended: bool = not cam.beat_on() and str(cam.beat_lens.get("ended_by", "")) == "stick"
 	_release_all()
 	await frames(40)
+	# the two apart (the story moved her off, she went out of a window): the chase lens again
+	lady.perform("tut_tut", g.dog)
+	cam.frame_two(lady, g.dog, 4.0)
+	await frames(30)
+	await place(Vector3(0, Y, 4.5), 0.0)
+	await frames(4)
+	var apart_ended: bool = not cam.beat_on() and str(cam.beat_lens.get("ended_by", "")) == "apart"
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(40)
 	# a place's first 20 s: declined
 	cam.place_t = 3.0
 	lady.perform("tut_tut", g.dog)
@@ -3570,9 +3592,9 @@ func case_beat_lens() -> Dictionary:
 		"head_45": [ok_head, n], "both_heads_in": [ok_both, n], "dist_m": [snappedf(min_d, 0.01), snappedf(max_d, 0.01)],
 		"lens_in_wall_frames": in_wall, "max_turn_per_frame_deg": snappedf(rad_to_deg(max_turn), 0.1),
 		"back_turn_per_frame_deg": snappedf(rad_to_deg(back_turn), 0.1), "behind_after_0.37s": snappedf(behind_after, 0.01),
-		"stick_ends_at_once": stick_ended, "on_before_stick": on_before_stick, "first_20s_declined": calm_declined, "low_at": low_at}
-	out["pass"] = played and beat_taken and n > 120 and ok_head == n and ok_both == n and in_wall == 0 and ended_by == "beat" \
-		and rad_to_deg(max_turn) < 8.0 and behind_after < -0.5 and on_before_stick and stick_ended and calm_declined
+		"stick_ends_at_once": stick_ended, "on_before_stick": on_before_stick, "first_20s_declined": calm_declined, "apart_ends": apart_ended, "her_face_to_lens": [face_on, n], "low_at": low_at}
+	out["pass"] = played and beat_taken and n > 120 and ok_head == n and ok_both == n and in_wall == 0 and ended_by in ["beat", "time"] \
+		and rad_to_deg(max_turn) < 8.0 and behind_after < -0.5 and on_before_stick and stick_ended and calm_declined and apart_ended and face_on == n
 	return out
 
 ## Her head's height on a 844 x 390 screen through the live lens (twice the half-height `hr`).
@@ -3583,7 +3605,7 @@ func _beat_head_px(p: CastPerson, vp: Vector2) -> float:
 		return 0.0
 	return 2.0 * p.hr * vp.y / (2.0 * depth * tan(deg_to_rad(float(g.cam.fov)) * 0.5))
 
-## Brief 133 (asked by KINDS): her paw's hello to ANOTHER DOG is a dog-sized two-shot from the side that
+## Brief 136 (asked by KINDS): her paw's hello to ANOTHER DOG is a dog-sized two-shot from the side that
 ## holds until the other dog's circle and bow end (2.2 s + 1.2 s here, past the 2.4 s it asks), both whole
 ## dogs in the 844 x 390 frame, the lens never under 0.45 m off the ground nor nearer than 0.9 m to either
 ## dog; then back behind her. The same beside an old dog LYING down (its head 0.2 m up). And the goal
@@ -3667,3 +3689,231 @@ func case_dog_hello_held() -> Dictionary:
 	fl.queue_free()
 	out["pass"] = ok
 	return out
+
+## Brief 136 (asked by WORLD): asleep, she BREATHES: over 12 s of a nap the top of her back rises and
+## falls at least 2 cm (at least 3 px seen from two metres at 844 x 390), about 19 breaths a minute;
+## an ear twitches at least once; a paw runs in a dream at least once; she stays lying with her eyes
+## shut all the while; the stick still wakes her at once.
+func case_asleep_breathes() -> Dictionary:
+	var fl := _far_floor()
+	var Y := -49.98
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(20)
+	g.dog.nap()
+	var lo := 9.0
+	var hi := -9.0
+	var wide := 0.0
+	var tops := 0
+	var last := 0.0
+	var rising := false
+	var ears := 0
+	var dream := 0.0
+	var lie_min := 9.0
+	var blink_min := 9.0
+	var paw_swing := 0.0
+	var hip0 := 9.0
+	var hip1 := -9.0
+	for i in 720:
+		await frames(1)
+		var sh: Vector3 = g.dog.body.breath_shift()
+		var side: Vector3 = g.dog.body.breath_shift(Vector3(0.13, 0.33, -0.05))
+		lo = minf(lo, sh.y)
+		hi = maxf(hi, sh.y)
+		wide = maxf(wide, side.x)
+		var b := float(g.dog.channels.get("breath", 0.0))
+		if rising and b < last:
+			tops += 1
+		rising = b > last
+		last = b
+		dream = maxf(dream, float(g.dog.channels.get("dream_run", 0.0)))
+		lie_min = minf(lie_min, float(g.dog.channels.get("lie", 0.0)))
+		blink_min = minf(blink_min, float(g.dog.channels.get("blink", 0.0)))
+		var l0 = g.dog.body.get("_leg")
+		if l0 is Array:
+			hip0 = minf(hip0, (l0[0] as Vector3).x)
+			hip1 = maxf(hip1, (l0[0] as Vector3).x)
+	ears = int(g.dog.nap_twitches)
+	var px_per_m := 390.0 / (2.0 * tan(deg_to_rad(58.0) * 0.5) * 2.0)
+	# the stick wakes her at once
+	stick(Vector3(0, 0, -1), 0.8)
+	await frames(3)
+	var woke: bool = not g.dog.napping
+	_release_all()
+	await frames(30)
+	fl.queue_free()
+	var rise := hi - lo
+	var out := {"back_rise_m": snappedf(rise, 0.001), "back_rise_px_at_2m": snappedf(rise * px_per_m, 0.1), "flank_out_m": snappedf(wide, 0.001),
+		"breaths_in_12s": tops, "ear_twitches": ears, "dreams": int(g.dog.nap_dreams), "dream_max": snappedf(dream, 0.01),
+		"hip0_swing_rad": snappedf(hip1 - hip0, 0.01), "lie_min": lie_min, "eyes_shut_min": blink_min, "stick_wakes": woke}
+	out["pass"] = rise >= 0.02 and rise * px_per_m >= 3.0 and tops >= 3 and tops <= 5 and ears >= 1 and dream > 0.9 and lie_min >= 1.0 and blink_min >= 1.0 and woke and hip1 - hip0 > 0.4
+	return out
+
+## Brief 136 (asked by WORLD): dust that BELONGS TO THE HOUR. The same pavement puff at midday, at night
+## out of any pool, and at night at the foot of a lamp (group lamp, on, warm, reach 5 m): at night it is
+## at most a third as bright as at midday (no white blob); in the pool it is at least twice as bright as
+## out of it and warm (red over blue); the part of day fades in over its seconds; still ONE MultiMesh.
+func case_dust_by_hour() -> Dictionary:
+	var fl := _far_floor()
+	var Y := -49.98
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(10)
+	var du: DogDust = g.dog.dust
+	var lamp := Marker3D.new()
+	lamp.add_to_group("lamp")
+	lamp.set_meta("colour", Color(1.0, 0.82, 0.5))
+	lamp.set_meta("reach", 5.0)
+	lamp.set_meta("on", false)
+	g.add_child(lamp)
+	lamp.global_position = Vector3(6.0, Y + 4.0, 0.0)
+	var col: Color = DogDust.GROUND["pavement"]
+	var res := {}
+	for shot in [["midday", Vector3(0, Y, 0), false], ["night", Vector3(0, Y, 0), true], ["night_pool", Vector3(5.6, Y, 0.3), true], ["evening", Vector3(0, Y, 0), true]]:
+		var pt: String = shot[0].split("_")[0]
+		lamp.set_meta("on", shot[2])
+		du.on_day_part(pt, 0.0)
+		du.ps.clear()
+		du.puff(shot[1], Vector3.ZERO, 0.2, col, 0.9, 0.0)
+		du.tick(0.05)
+		var c: Color = du.ps[0][5]          # the colour the quad is drawn in (headless has no instance buffer to read)
+		res[shot[0]] = [snappedf(c.r, 0.01), snappedf(c.g, 0.01), snappedf(c.b, 0.01), snappedf(c.get_luminance(), 0.01)]
+	# the fade: from night to morning over 2 s, half way it is between
+	du.on_day_part("night", 0.0)
+	du.on_day_part("morning", 2.0)
+	du.tick(1.0)
+	var half: float = du.light_now.get_luminance()
+	du.on_day_part("midday", 0.0)
+	lamp.queue_free()
+	var mmi := 0
+	for n in g.dog.find_children("*", "MultiMeshInstance3D", true, false):
+		mmi += 1
+	fl.queue_free()
+	var mid: float = res["midday"][3]
+	var night: float = res["night"][3]
+	var pool: float = res["night_pool"][3]
+	var out := {"pavement_puff_rgbl": res, "fade_half_lum": snappedf(half, 0.01), "dust_multimeshes": mmi}
+	out["pass"] = night <= mid / 3.0 and pool >= night * 2.0 and float(res["night_pool"][0]) > float(res["night_pool"][2]) * 1.2 \
+		and half > night and half < 0.9 and mmi == 1 and res["evening"][3] < mid and res["evening"][3] > night
+	return out
+
+## Brief 136 (5), what a stranger could not name from behind: (a) CAUGHT: with the lens behind and a
+## little to her left, her head turns at least 0.5 rad toward the lens and the paw she lifts is the
+## LEFT front one; to her right: the right one; (b) THE GULP: the throat swells at least 1.5 x its girth
+## and a lick of the lips follows; (c) THE LEAN: in a turn at a trot the head leads INTO the turn (at
+## least 0.2 rad of yaw that way) while the tail streams OUT (its segments' yaw summed at least 0.35 rad
+## the other way) and the body rolls in.
+func case_seen_from_behind() -> Dictionary:
+	var fl := _far_floor()
+	var Y := -49.98
+	var b = g.dog.body
+	var out := {}
+	var ok := true
+	for side in [-1.0, 1.0]:
+		await place(Vector3(0, Y, 0), 0.0)
+		await frames(20)
+		g.cam.shot = {"yaw_off": 0.35 * side, "boom": 2.0, "h": 0.6, "look_h": 0.3}
+		await frames(3)
+		g.dog.set_mood("guilty", 1.0, 4.0)
+		var turn := 0.0
+		var lifted := -1
+		for i in 70:
+			await frames(1)
+			turn = maxf(turn, -b.head.rotation.y * side)
+			var l: Array = b._leg
+			if i == 60:
+				lifted = 0 if (l[0] as Vector3).y < -1.5 else (1 if (l[1] as Vector3).y < -1.5 else -1)
+		g.cam.shot = null
+		g.dog.set_mood("", 1.0, 0.0)
+		var want := 1 if side > 0.0 else 0
+		out["caught_lens_" + ("right" if side > 0.0 else "left")] = {"side_said": g.dog.channels.get("caught_side", 0.0), "head_turn_rad": snappedf(turn, 0.01), "paw_lifted": lifted}
+		ok = ok and turn >= 0.5 and lifted == want
+		await frames(30)
+	# the gulp and the lick
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(20)
+	var food := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.14, 0.05, 0.1)
+	food.mesh = bm
+	g.add_child(food)
+	food.global_position = Vector3(0, Y + 0.45, -0.75)
+	g.dog.steal_beat(food)
+	var girth := 1.0
+	var lick := 0.0
+	var tongue_out := 0.0
+	for i in 150:
+		await frames(1)
+		var nl = b._bone_local.get(b.B["neck"], null)
+		if nl is Transform3D:
+			girth = maxf(girth, (nl as Transform3D).basis.get_scale().x)
+		lick = maxf(lick, float(g.dog.channels.get("lick", 0.0)))
+		var tl = b._bone_local.get(b.B["tongue"], null)
+		if tl is Transform3D:
+			tongue_out = maxf(tongue_out, -(tl as Transform3D).origin.z)
+	out["gulp"] = {"throat_girth_x": snappedf(girth, 0.01), "lick_max": snappedf(lick, 0.01), "tongue_out_m": snappedf(tongue_out, 0.003)}
+	ok = ok and girth >= 1.5 and lick > 0.9 and tongue_out > 0.03
+	food.queue_free()
+	await frames(60)
+	# the lean: a trot, then a hard turn to her right
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(20)
+	for i in 70:
+		stick(Vector3(0, 0, -1), 1.0)
+		await frames(1)
+	var lead := 0.0
+	var stream := 0.0
+	var roll := 0.0
+	var lean_max := 0.0
+	for i in 50:
+		stick(Vector3(1, 0, 0), 1.0)
+		await frames(1)
+		var lsg := signf(b.lean_now)
+		if absf(b.lean_now) < 0.15:
+			continue
+		lean_max = maxf(lean_max, absf(b.lean_now))
+		lead = maxf(lead, b.head.rotation.y * lsg)
+		var ty := 0.0
+		for tn in b.tail:
+			ty += (tn as Node3D).basis.get_euler().y
+		stream = maxf(stream, ty * lsg)
+		roll = maxf(roll, b.model.rotation.z * lsg)
+	_release_all()
+	await frames(40)
+	fl.queue_free()
+	out["lean"] = {"lean_max": snappedf(lean_max, 0.01), "head_into_rad": snappedf(lead, 0.01), "tail_out_rad": snappedf(stream, 0.01), "roll_in_rad": snappedf(roll, 0.01)}
+	ok = ok and lead >= 0.2 and stream >= 0.35 and roll > 0.1
+	out["pass"] = ok
+	return out
+
+
+## Brief 140 FADE DOES NOT STOP THE LENS: a MeshInstance3D in the group "cam_fade" (a post 1.4 m tall, the way
+## the TOWN and STORY lanes add a rose bush or a gate) stood between the lens and the dog fades (transparency
+## past 0.5 inside half a second), and the lens step goes on: an orbit of the lens (0.6 rad) moves it at least
+## 0.4 m in half a second, and the post fades back when it no longer stands between.
+func case_fade_mesh() -> Dictionary:
+	_face_room()
+	await place(Vector3(0.5, 0.02, 0.0), PI * 0.5)
+	g.cam.cam_yaw = g.dog.heading
+	g.cam.snap()
+	await frames(20)
+	var cp: Vector3 = g.cam.global_position
+	var dp: Vector3 = g.dog.global_position + Vector3(0, 0.35, 0)
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.12, 1.4, 0.12)
+	mi.mesh = bm
+	g.add_child(mi)
+	var mid := cp.lerp(dp, 0.5)
+	mi.global_position = Vector3(mid.x, 0.7, mid.z)
+	mi.add_to_group("cam_fade")
+	await frames(30)
+	var faded := mi.transparency
+	var c0: Vector3 = g.cam.global_position
+	g.cam.orbit(0.6, 0.0)
+	await frames(30)
+	var moved: float = g.cam.global_position.distance_to(c0)
+	await frames(60)
+	var after := mi.transparency
+	var between_after := AABB(mi.global_position - bm.size * 0.5, bm.size).grow(0.05).intersects_segment(g.cam.global_position, g.dog.global_position + Vector3(0, 0.35, 0)) != null
+	mi.queue_free()
+	return {"pass": faded >= 0.5 and moved >= 0.4 and (between_after or after < faded), "faded": snappedf(faded, 0.01),
+		"lens_moved_m": snappedf(moved, 0.01), "after": snappedf(after, 0.01), "still_between": between_after}

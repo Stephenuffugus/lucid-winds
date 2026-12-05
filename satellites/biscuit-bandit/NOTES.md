@@ -1,6 +1,25 @@
 # NOTES.md: Biscuit Bandit, the ROOM lane, then the DOG lane
 
-## The DOG lane, 5 Dec 2026, brief 133 (the beat lens and the asks): what changed
+## The DOG lane, 5 Dec 2026, brief 140 (NO STICK AT GATES, BEAT LENS BOTH SIDES, FADE DOES NOT STOP THE LENS)
+
+- **For every lane: how to put a thing in the fade group.** `node.add_to_group("cam_fade")` on the MeshInstance3D itself (or
+  any VisualInstance3D, or a CollisionObject3D whose parent is the drawn thing): standing between the lens and the dog it fades
+  to 0.75 transparency (or its own `cam_fade(alpha)` is called if it has one), and its collider (the node, or its parent if
+  that is a body) is never a wall to the lens. Meshes work now (until 140 a mesh in the group threw in `_fade_tick` and stopped
+  the lens step; STORY faded through point nodes instead: those still work too). Rule `fade_mesh`.
+- **NO STICK AT GATES:** pushed into a wall, fence, post or hedge at any angle short of straight on she slides along it at her
+  full pace; straight on she stops, a push to either side frees her in 5 frames; a post's lip is peeled round; an inside corner
+  stops her; a kerb or a step (a flat top 4 to 52 cm up) is still hers to hop, never slid along. A funnel draws her through a
+  gate, doorway or hedge gap within a metre of her path (at most 25 degrees, stick within 45 degrees, her way blocked, never at a
+  run, never into a gap under a table). TOWN: a wall she should hop by herself when run at with the stick held: set
+  `collider.set_meta("dog_hop", true)` (nothing sets it today). Tests read `dog.wall_slide`, `dog.funnel_deg`,
+  `dog.slide_frames`, `dog.funnel_frames`, `dog.peels`, `dog.corner_frames`.
+- **BEAT LENS BOTH SIDES:** the beat lens weighs both sides as each would stand (pulled in by its wall) and takes the one that
+  holds her head top and the dog's head and chin with 8 % to spare (else the one nearest to it); then every frame its field of
+  view opens (up to 80 degrees) as far as needed to keep them in from where the lens really stands. `cam.beat_lens` gains
+  `sides`, `holds`, `fov`, `fov_max`.
+
+## The DOG lane, 5 Dec 2026, brief 136 (the beat lens and the asks; the commits of 16:05-17:14 say "brief 133" by mistake: it is 136): what changed
 
 - **THE BEAT LENS (BEAT LENS READY):** when a person PERFORMS a beat at her (the old lady's `perform("tut_tut", dog)`; any person
   with `frame_points()`), the lens frames that person's head, hands and hips and the dog's head: from her side swung 20 degrees
@@ -19,6 +38,55 @@
   the top stays clear of controls either way. (KINDS: your `_draw_goals` override can go.)
 - **frame_share is a wall-clock rule:** under the box's load of 14 to 16 (six lanes' engines at once) it fails with the OLD camera
   as well (16:29, old 5,017 us per frame, new 4,622 us); it passed at 16:03 under a lighter load. Re-run it on a quiet box.
+- **ASLEEP, SHE BREATHES (asked by WORLD):** `dog.nap()` now sends `breath` (3.2 s a breath, in over 40 %), an ear twitch
+  (`ear_l`/`ear_r`, every 3.5-8 s, the first at 2.6 s) and `dream_run` (1.8 s every 10-18 s, the first at 7 s, a small tail thump).
+  The body swells ONLY the skin weighted to the root (her barrel) about `BREATH_AT`: the back rises 2.6 cm, the flanks 1.3 cm each
+  side (4.5 px from 2 m at 844 x 390); the front paws paddle. Seeded: the same nap every time. Rule `asleep_breathes`.
+  WORLD: the title's 6 % scale stand-in can go.
+- **DUST THAT BELONGS TO THE HOUR (asked by WORLD):** `DogDust` is a `day_listener` (`on_day_part`): its puffs carry the hour's
+  light (`DogDust.LIGHT`: night 0.13/0.16/0.24, evening warm 0.74/0.6/0.46) and the warmth of any lamp's pool they rise in (group
+  `lamp`, metas colour/reach/on). Unshaded still: ONE draw call, no light passes. Pavement puff luminance: midday 0.93, evening
+  0.58, night 0.15, night in a pool 0.69 (warm). Rule `dust_by_hour`.
+- **SEEN FROM BEHIND (5):** caught, her head turns 0.75 rad toward the lens (`caught_side`, fixed when caught; only a quarter of it
+  while she looks up at whoever caught her) and the paw she lifts is the one on the lens side; the gulp's throat swell is doubled
+  (`GULP_X` 0.64) and a LICK follows (channel `lick`, 0.55 s, the tongue up over the nose and across); in a turn the head LEADS in
+  (`HEAD_LEAD` 0.6 x the lean) and the tail STREAMS out (`TAIL_STREAM` 0.55 x, more to the tip). Rule `seen_from_behind`.
+  KINDS: new channels only (`breath`, `dream_run`, `lick`, `caught_side`) and new consts/vars; no function renamed or removed.
+- **THE BEAT LENS AT THE COTTAGE (the wall test):** `node test/dog-walls.mjs beat_walls` on a build of this head merged with
+  TOWN's newest HOME (`git merge-tree --write-tree HEAD biscuit-town-dec04`, archived to /tmp/biscuit-scratch/ht): ten "Tut tut"s,
+  her on her front step and at its foot, the dog 0.85 m from her at five angles: 2,350 frames, the lens NEVER in a solid (it was
+  6 frames inside a stack of pots on the glide there: the glide is now pulled in along the line to the aim too). Her head 45 px
+  and both heads in the frame in 1,817 of 2,050 settled frames (89 %); the misses are her raised finger's moment and the laugh
+  (her head top at the edge for a few frames) and her head at 42.6 px when she stands tall on her step. Tuned for it: the lens
+  rises 0.7 of the way from the dog's eye to the middle of them (`BEAT_LIFT`), both heads AND the dog's chin are key points with
+  8 % to spare (`BEAT_KEY_SPARE`), the beat eases at 6 (`BEAT_EASE`).
+- **STORY's own call, on a scratch merge (17:25, nothing committed of it):** this head merged with `biscuit-story-dec04`
+  (merge-tree), the story's `evening.on_caught()` called in HOME with a dog put on her room's floor beside her: once it took the
+  beat lens for her whole beat (235 frames, both heads in 205/205, her head 54.6 px or more); in the later runs the same setup made
+  her SHOO the dog (a dog standing in her room) and the story carried it to her window within 40 frames, so the lens let go
+  ("apart") after 51 frames. That probe is not the evening's real path: the real caught path is the STORY bot `ev_bot_caught`,
+  run with this camera below. Probes in /tmp/biscuit-scratch/st/proj/story/test/beat_probe*.gd (they extend STORY's test).
+- **STORY's REAL caught path with this camera (17:35, scratch merge, STORY's own bot `ev_bot_caught`):** the beat lens fires at
+  her `on_caught()`, but the dog is 2.6 m from her (the dog at (0.97, -6.17) by her table, she at her door (-1.15, -4.67)), and
+  the story moves her on to another act within 12 frames: at first the lens let go with that act. Now `frame_two(a, b, s)` holds the
+  beat lens the s seconds asked (4.0), whatever act she moves to: 144 frames (2.4 s), both heads in 88 of 114 settled frames, her
+  head 40.5 px at the least, then the story parts them by more than 3.5 m and the chase lens comes back. **Asked of STORY:** at
+  `on_caught()` bring the dog within 0.9 m of her (the CAST lane asked it too: she reaches 0.6 m to ruffle) and keep her own
+  `perform("tut_tut")` playing its 3.9 s (no other act on top), and keep the two together for those 3.9 s. Then the player sees
+  what `beat_lens` proves on open ground: her head 50 to 59 px, both heads in every frame.
+- **A fault in my own tests, found in the pictures (17:58):** `look_at(target, UP, true)` turns a cast person AWAY (the cast faces
+  -Z, as its shows place them): until 17:58 the debug lady and both beat tests had her BACK to the dog, and the first NEW pictures
+  show her from behind. Mended; `beat_lens` now also asks her face toward the lens in every frame: 211/211, her head 55.6 to 69.8
+  px; the cottage sweep (4 beats) never in a solid, her head 48.6 px at least, both heads in 95 % of settled frames.
+- **What is wrong in `sheets/dog-lens.png` (18:22, opened):** the fixed build's NEW 1-3 and the ease-in show the joke (her face
+  with glasses, the straight arm out over the dog's nose, the dog looking up), but her "Tut tut!" bubble lies over the goal strip,
+  at 0.1 s her head is under the strip, at 1.4 s the dog shows the back of its head. NEW 4-6 are the 17:12 build (her back to the
+  lens, and the lens let go early: both mended). NOT SHOT: the ease back, the stick, the dogs' hello, asleep, night dust, item 5,
+  the worst angle (the page closes at about 200 s; each wait for the lock was about 20 minutes). Re-shoot: build
+  (`BB_SCRATCH=/tmp/biscuit-scratch/lensweb2 tools/build-web.sh`), serve, `MODES="more five night" /tmp/biscuit-scratch/lens-pics.sh`.
+- **The beat lets go when the two part:** further apart than 3.5 m (`BEAT_APART`) or a wall between her chest and the dog's head
+  for 0.3 s (`BEAT_WALL_S`; her own body is not a wall): the chase lens again. Found when a probe dog slid out of her open window
+  mid-beat and the lens stared at her through the wall. Rule `beat_lens` checks "apart".
 
 ## The DOG lane, 5 Dec 2026, brief 127 (the feel you can SEE): what changed, what is wrong
 

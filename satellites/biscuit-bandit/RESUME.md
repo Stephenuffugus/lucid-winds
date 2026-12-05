@@ -1,5 +1,12 @@
 # RESUME.md (keep the top block true)
 
+**WORLD lane, step 10b (the second take and a second release), from 19:49 UTC 5 Dec on `biscuit-world-dec04`, IN PROGRESS:**
+TAKEN 19:52-19:56: STORY f95b9de8c, TOWN a4ec08f3d, CAST ab3b5e298, DOG dcf13b025 (NO STICK AT GATES, BEAT LENS BOTH SIDES,
+FADE DOES NOT STOP THE LENS), dog last; RESUME.md the only conflict. NEXT: (1) every lane's rules on the merge
+(/tmp/biscuit-scratch-world/final.sh COMMIT); (2) ev_clumsy x10 and ev_tut_lens x10 by name; world-loop; framing at the
+cat, her gate, her doorway; (3) the budget at the beats (evening + night); (4) touch, 15 min at most; (5) release 10b,
+PHONE-BUILD.txt line one; (6) the sheet step10-loop.png (old one kept as step10-loop-a.png). Details: NOTES-world.md top.
+
 **WORLD lane, brief 119 (step 10: the take, the whole, the release), 16:07 to 19:45 UTC 5 Dec on `biscuit-world-dec04`:
 DONE.** RELEASED step 10: `biscuit-web-dec04` 1c9a1f0b7 from cedfcf08e (DRY green, not pushed; PHONE-BUILD.txt line one
 written). Taken: story c75e4d378 + late 5fc19ab61 (CAT SEEN), town db55e04eb, cast 7154098de (FAR BUILDS READY), sound
@@ -19,6 +26,31 @@ UNSEEN: the title's new frame, the dream's second mend, the pool's whole reach, 
 (fast-forward). DONE: (1) BEAT LENS READY e2ac70748 (16:05), rule `beat_lens`, 67/67. NEXT: (2) a dog-to-dog hello held to its
 end + `goals_visible`; (3) asleep she breathes; (4) dust lit by the hour; (5) caught from behind, the gulp, the lean; then the
 wall test with the beat lens (cottage door swept), the press table, sheet `sheets/dog-lens.png`, report 133.
+**DOG lane, brief 141 (NO STICK AT GATES / BEAT LENS BOTH SIDES / FADE DOES NOT STOP THE LENS; my commits say "brief 140" by
+mistake: it is 141 in ORDER.txt), 18:28 to 19:58 UTC 5 Dec, story f95b9de8c merged (0988c9dce).** COMMITS: NO STICK AT GATES
+6e89ec973 (19:07) + mends be87d34dd (19:29) + 7361e407d (19:43, a doorstep along a slide is no corner); BEAT LENS BOTH SIDES
+21282cfb8 (19:35); FADE DOES NOT STOP THE LENS a597702db (19:35). Rules on a597702db: rules.mjs 71/72 (camera_walls red: leg 5's
+straight-into phase, she now slips round the obstacle by the fridge and the lens comes within 0.43 m of her for 7 frames, never
+in a solid; frame_share green at load 7), dog-walls.mjs 4/4 (gate_through 12/12, worst 2.13 s). Press table unchanged (worst:
+the jump, 83 ms). STORY's ev_clumsy (/tmp/biscuit-scratch/clumsy-split2.sh, logs clumsy-{c,d,e}-*.log): on a597702db 10/10
+through her gate, 8/10 evenings (k3, k6 stuck at the kitchen doorstep in the dog's own yard); on 7361e407d 10/10 through the
+gate and 10/10 evenings (5 log one short stop at (8.8, -6.2) by the kitchen door, then finish). ev_tut_lens by name 20/20 + 2/2, all identical (the case always starts the
+lens on side 1). NOT DONE: the ROOM side of the "Tut tut": forced there (scratch-only TUT_FLIP patch of story_test.gd in
+/tmp/biscuit-scratch/tutC) it fails even with the field of view opened to 80 degrees (the dog's head drops out one frame, a
+baked room mesh with no collider hides the dog). NEXT: the room side (raise the lens or refuse that side when the dog's head
+is low in its frame); camera_walls leg 5; the gate pictures (NOT SHOT: lock not granted in 300 s; `test/dog-gate.mjs` on a
+build of res://story/home_evening.tscn, sheet `python3 test/dog-gate-sheet.py SHOTS OUT`).
+
+**18:22: brief 136 STOPPED, report written (week-dec03/reports/136-...). Sheet `sheets/dog-lens.png` remade with the fixed build's
+NEW 1-3; the rest of the pictures NOT SHOT (see NOTES "What is wrong in sheets/dog-lens.png" for the re-shoot line). Server stopped.**
+**State, 5 Dec 2026, 18:03 UTC, the DOG lane, brief 136 (the lens for the "Tut tut"; commits before 17:16 say "133" by mistake):**
+DONE, a commit each: (1) BEAT LENS READY e2ac70748 (16:05); (2) 01b56a254; (3)(4)(5) 1ec93a51e; the cottage sweep 86068eabc; the
+two parting 87ea7deb2; frame_two holds the seconds asked 494f4acbb (full run 70/71: frame_share 2,024 us at load 12, passes at load
+8); cb3f3361f the debug lady and both beat tests had her BACK to the dog (mended; `beat_lens` asks her face to the lens). Pictures:
+OLD 1-4 + NEW 1-6 (her back: the 17:12 build) in /tmp/biscuit-scratch/lensweb/shots; the fixed build /tmp/biscuit-scratch/lensweb2
+served on 8955, `MODES="tutnew more five" /tmp/biscuit-scratch/lens-pics.sh` queued (log lens-pics2.log). Sheet (interim):
+`sheets/dog-lens.png` = `python3 test/dog-lens-sheet.py /tmp/biscuit-scratch/lensweb2/shots:/tmp/biscuit-scratch/lensweb/shots
+<lw-drafts>/drops-dec04/biscuit/sheets/dog-feel-2.png OUT`. NEXT: remake the sheet when the queue lands; ask STORY (NOTES).
 
 **KINDS lane (brief 133, eyes, faces, the hall, the bulldog, the green, the hand-off; branch `biscuit-kinds-dec05`), 5 Dec 2026, 16:02 UTC, DONE:** merged the DOG head 8f950b3da. Eyes dark beads + rules face_eyes / face_one_skin; five faces; the chooser 8-10 draw calls (was 121) with each kind's wall measured; the bulldog; the green at second one; WORLD's one call `KindsDress.open_chooser` (top of `NOTES-kinds.md`). Sheet `sheets/dogs-3.png` made and opened; report 133 written. Read the RESUME block at the top of `NOTES-kinds.md`.
 Rules: `BB_SCRATCH=/tmp/biscuit-scratch-kinds tools/check.sh 1 && node test/kinds-rules.mjs`.

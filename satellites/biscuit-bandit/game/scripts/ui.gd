@@ -36,7 +36,7 @@ var carrying := false
 var can_turn := false
 var turn_prompt := false
 var goals := {"loaf": false, "sausages": false, "platter": 0}
-## THE SWITCH (brief 133, asked by KINDS): false hides the goal strip for a place that has no goals (the Dogs green,
+## THE SWITCH (brief 136, asked by KINDS): false hides the goal strip for a place that has no goals (the Dogs green,
 ## Choose your dog). The strip's room at the top stays clear of controls either way.
 var goals_visible := true
 var goals_drawn := 0               # frames the strip was drawn (tests)
