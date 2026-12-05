@@ -2,6 +2,14 @@
 
 **I have not heard any of these sounds.** Everything below is numbers and pictures of sound.
 
+## 5 Dec, brief 117: STEP 10, THE MIX (his note: "Even the footsteps were bad like a lot of the sound effects were not good.")
+
+### RESUME (brief 117; keep true after every step)
+- Merged the head of `biscuit-world-dec04` (ca23f896a, a fast-forward, step 9 + the step 10 look so far). Rules on it: 6/6 (every_sound, bake, paws, board, files, music).
+- DONE: the merge.
+- NEXT, in this order (a commit each): 1 the paws remade (soft pat, by ground x gait) + the three measures over the board (old beside new on the board); 2 a bed per part of day; 3 the mix (groups, ducking, master -6 dB, a limiter in code); 4 pitch 5 to 10 %; 5 the evening's own sounds; 6 music keeps its place.
+- The box stops about 11:00 UTC 5 Dec: commit small.
+
 ## 5 Dec, brief 109: REAL FILES WILL REPLACE THE MADE SOUNDS (the owner judged the made ones not good)
 
 ### RESUME (brief 109; keep true after every step)
