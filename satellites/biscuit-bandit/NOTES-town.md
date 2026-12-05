@@ -90,7 +90,13 @@
   | yard | | | 93 / 59,625 ** |
   | small0, small_step, lockup | | 58 / 41,520; 52 / 39,772; 57 / 33,557 | |
   * before "anyone walking in HOME is drawn to 30 m" and the 10 m shadow reach (1b0019dc1); ** also before her
-  kitchen's portals (d5e3cf3c2). Night: run C (queued). WORST LINE: the door at evening, 106 / 72,064: OVER.
+  kitchen's portals (d5e3cf3c2).
+  ON THE FINAL BUILD (9914834bf), evening, 8 passers-by (run D, 13 views): bench_back **119 / 67,869 OVER**,
+  green_street **117 / 64,906 OVER**, postman 123 / 58,921, lane_join 69 / 58,720, gate 88 / 57,826, baker 84 /
+  48,408, child 77 / 45,240, small 62 / 42,220, gardener 49 / 38,854, lockup 63 / 35,141, grass 51 / 34,497,
+  leaves 38 / 29,115, gap_out 43 / 28,935. Night, 8 passers-by (run C): street_mid 96 / 47,967, the lane 87 /
+  50,294. WORST LINE: bench_back at evening with the passers-by, 119 / 67,869 (the door 106 / 72,064 was before
+  the kitchen's portals and was not re-measured). Draw calls are fine everywhere (worst 123).
   Straight: with eight passers-by HOME is over in its green-end and kitchen views. HOME alone leaves under 2,000
   triangles for any cast at the green end; the book's cast (4 people, 3 animals, 8 passers-by at about 1,500 /
   1,000 / 1,500) is about 21,000 by itself. Fitting both needs HOME's own share near 40,000 a view: the old lady's
