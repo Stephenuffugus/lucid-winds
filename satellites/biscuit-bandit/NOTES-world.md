@@ -7,6 +7,15 @@
   five from world_cues if you call them. (2) `StoryClock.tell()` runs deferred after `_ready` and errors when its place
   was built and taken out of the tree (the drawer's prebuild did that to "Her lunch"; the world no longer prebuilds it):
   `if not is_inside_tree(): return`.
+  (3) your `title_open()` (story_test.gd) opens the world as a page that wants no title: since brief 119 the world STARTS
+  in Home, so the evening starts and saves before your title call, and `ev_title_unseen`/`ev_title_caught` read
+  `title_has_save` true (66/68 on fd2b6a375; every other part of both runs passes). The page sets the title before
+  Home is built (`window.bbTitleWanted`): one line after `add_child(wnode)`: `wnode.get("title").set("on", true)`
+  (my `world_loop_test.gd` does exactly that).
+- **KINDS:** with the painted dog's real model in the project (the release has it), `choose_no_overlap` and
+  `dog_hello_side` fail: "Invalid access to property or key 'mesh_inst' on a base object of type 'Node3D
+  (hero_body.gd)'" (19/21 on fd2b6a375).
+- **SNIFF (whoever holds game/snout now):** `camera_states` max_step_m 0.668 on the merged camera (10/11).
 - **DOG:** the plan's rim hook on her own material (`set_rim(strength)` on dog_body.gd and the painted dog); the world
   lights her rim with a real light until then.
 - **TOWN:** test/town-home-rules.mjs and town-rules.mjs stop at 230 s: under load 16 they finish 7 of 13 and 21 of 28
@@ -59,8 +68,18 @@
   headless, every visible mesh in the player's camera at each beat and part + the sun's shadow sweep; window set to
   844 x 390 (the headless window is 1280 x 720). At 1280 x 720 it read LOW against the browser (second one evening
   53 / 28,505 against 72 / 36,579). Use: browser numbers at evening, the census's part-to-part change for the rest.
-- NEXT: the sheet run (sh, 844, SHOT) and the title run (ti) are queued; mend the title from its picture; the final
-  suites (final-fd2b6a375); the Done list; release; the sheet.
+- FINAL SUITES on fd2b6a375 (m/final-fd2b6a375/summary.txt, each lane's own scene via world-suite.mjs, own user://):
+  world-loop 5/5, dog 67/68 (frame_share, wall clock under load), cast 76/76, sound 6/6, story 66/68 (ev_title_* in
+  its own harness, see the asks), town-home 13/13, town 28/28, street 15/15 (m2), kinds 19/21 (painted, asks), snout
+  10/11, world-facing 38/39 -> portrait mended 74c7c2556 (9/9), world-look 31 ok + 5 browser rows not measured.
+- THE TITLE: seen 17:13 (her back, a lump) -> 029c02250 across the door line, nearer, higher; seen 17:28 (bigger,
+  whole, words clear; head tucked away, tail over the rim at the lens) -> her nose three quarters to the lens (stage
+  st3, served from 17:38). ti2 run queued to see it.
+- BROWSER QUEUE (beats-chain.sh, pairs at 844 with SHOT): b07,b13 / b12,b05 / b04,b10 / b01b,b02 / b08,b17 / b16,b06.
+  Seen so far: b03 (gate, evening) 78 / 40,223; title (old) 93 / 37,770, (mended once) 95 / 38,786.
+- CENSUS: an estimate only (15 % low to 40 % high against the browser); worst estimate the steal/Tut tut at midday
+  ~121 / 54,000.
+- STEP10-DONE.md drafted (lw-drafts/drops-dec04/biscuit/). NEXT: the title picture, release, PHONE-BUILD, the sheet.
 
 ## Step 10, FINISH THE LOOK (brief 132, from 12:05 UTC 5 Dec) — RESUME (keep true)
 - Order: (1) measure Home's 12 views at evening + night with the cast; (2) shoot the seven cells (midday x3, the
