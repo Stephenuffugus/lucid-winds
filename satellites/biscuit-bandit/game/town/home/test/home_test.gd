@@ -8,7 +8,7 @@ func _ready() -> void:
 	super()
 
 func _run() -> void:
-	var cases := ["home_census", "home_edge", "home_join", "home_spots", "home_answers", "home_places", "home_ground", "home_road", "home_basket", "home_life", "home_lamps", "home_ground_grid", "home_near", "home_lens", "home_chalk"]
+	var cases := ["home_census", "home_edge", "home_join", "home_spots", "home_answers", "home_places", "home_ground", "home_road", "home_basket", "home_life", "home_lamps", "home_ground_grid", "home_near", "home_lens", "home_chalk", "home_spots_seen"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
@@ -942,3 +942,67 @@ func case_home_chalk() -> void:
 					break
 	var box_ok := HomeRoad.THINGS.has("chalk_box") and h.road != null
 	ok("home_chalk", near.is_empty() and box_ok and h.chalk_loops.size() > 20, {"clear_m": CHALK_CLEAR, "loops": h.chalk_loops.size(), "near": near.slice(0, 20), "nearest": worst, "chalk_box": box_ok})
+
+## ("Home eye" item 5) THE THREE SPOTS READ AT SECOND ONE FROM THE DEFAULT CAMERA: from each spot's view (the
+## player's lens at the default pitch) its thing is inside the 844 x 390 frame and NOT behind her (outside the
+## box her body covers on screen); at evening the squirrel sits by its conkers, in that frame, within 12 m.
+func case_home_spots_seen() -> void:
+	var h: HomeWorld = s.home
+	var r: Node = load("res://town/home/h_rounds.gd").new()
+	r.name = "SeenRounds"
+	h.add_child(r)
+	r.call("populate", ["squirrel"])
+	r.call("settle", "evening")
+	var want := {"junk": [HomeWorld.JUNK + Vector3(0.05, 0.75, 0.05), "the duck on the chair"], "conkers": [HomeWorld.CONKER_STUMP + Vector3(0, 0.45, 0), "the stump"],
+		"hose": [HomeWorld.HOSE_REEL + Vector3(-0.2, 0, 0), "the reel"]}
+	var got := {}
+	var bad := []
+	for nm in want:
+		s.view("h:" + nm)
+		for f in 3:
+			await get_tree().process_frame
+		var cam := get_viewport().get_camera_3d()
+		var q := _ndc(cam, h.to_global(want[nm][0]))
+		var box := _ndc_box(cam, s.dog)
+		var in_frame := q.z > 0.0 and absf(q.x) < 0.95 and absf(q.y) < 0.95
+		var behind := q.x > box.position.x and q.x < box.end.x and q.y > box.position.y and q.y < box.end.y
+		got[nm] = {"ndc": [snappedf(q.x, 0.01), snappedf(q.y, 0.01)], "her": [snappedf(box.position.x, 0.01), snappedf(box.end.x, 0.01)], "in": in_frame, "behind_her": behind}
+		if not in_frame or behind:
+			bad.append([nm, want[nm][1]])
+		if nm == "conkers":
+			var sq: Node3D = r.get("members")["squirrel"]
+			var sp := _ndc(cam, sq.global_position + Vector3(0, 0.1, 0))
+			var d := cam.global_position.distance_to(sq.global_position)
+			got["squirrel"] = {"m": snappedf(d, 0.1), "ndc": [snappedf(sp.x, 0.01), snappedf(sp.y, 0.01)]}
+			if d > 12.0 or sp.z <= 0.0 or absf(sp.x) > 0.95 or absf(sp.y) > 0.95:
+				bad.append(["conkers", "the squirrel"])
+	r.queue_free()
+	ok("home_spots_seen", bad.is_empty(), {"got": got, "bad": bad})
+
+## A world point in the 844 x 390 frame: x, y in -1..1 (y up), z > 0 in front of the lens.
+func _ndc(cam: Camera3D, p: Vector3) -> Vector3:
+	var c := cam.global_transform.affine_inverse() * p
+	var ty := tan(deg_to_rad(cam.fov) * 0.5)
+	var tx := ty * 844.0 / 390.0
+	if c.z > -0.01:
+		return Vector3(0, 0, -1)
+	return Vector3(c.x / (-c.z * tx), c.y / (-c.z * ty), -c.z)
+
+## The box (in -1..1) a body's drawn meshes cover in the frame.
+func _ndc_box(cam: Camera3D, body: Node3D) -> Rect2:
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for vi in body.find_children("*", "GeometryInstance3D", true, false):
+		var gi := vi as GeometryInstance3D
+		if not gi.is_visible_in_tree():
+			continue
+		var b := gi.global_transform * gi.get_aabb()
+		for i in 8:
+			var q := _ndc(cam, b.get_endpoint(i))
+			if q.z > 0.0:
+				var qq := Vector2(clampf(q.x, -1.5, 1.5), clampf(q.y, -1.5, 1.5))
+				lo = Vector2(minf(lo.x, qq.x), minf(lo.y, qq.y))
+				hi = Vector2(maxf(hi.x, qq.x), maxf(hi.y, qq.y))
+	if lo.x == INF:
+		return Rect2()
+	return Rect2(lo, hi - lo)

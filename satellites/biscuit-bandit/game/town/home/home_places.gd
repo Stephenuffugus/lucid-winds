@@ -102,6 +102,7 @@ const PERCHES := {
 		"lane_wall_tree": Vector3(-17.5, 2.22, -16.4), "church_wall": Vector3(-24.25, 2.62, -8.0),
 		"bird_table": Vector3(-12.2, 1.46, 13.6), "bench_arm": Vector3(-18.76, 0.69, -2.0),
 		"postbox": Vector3(37.2, 1.32, 10.75), "yard_fence": Vector3(36.0, 1.75, 2.7),
+		"conker_stump": Vector3(-21.2, 0.45, 15.8),
 	},
 	"crow": {
 		"lamp": Vector3(17.0, 4.28, 5.37), "pole_top": Vector3(26.0, 7.0, 12.1), "pole_bar": Vector3(26.5, 6.75, 12.1),
@@ -136,6 +137,9 @@ const RESIDENT_STOPS := {
 	"child_garden": {"at": Vector3(13.0, 0, 15.9)},
 	# his own step: ON it (he sat in front of it, 2.3 m from the lens of her at his step)
 	"postman_step": {"at": Vector3(15.0, 0, -3.05)},
+	# ("Home eye" item 5) by role/part: at evening the squirrel sits on the sawn stump by its buried conkers, nibbling
+	# one, facing her as she comes (it sat on the baker's awning, 60 m off; its far build is asked of CAST)
+	"squirrel/evening": {"place": "awning", "at": Vector3(-21.2, 0.45, 15.8), "face": Vector3(-19.0, 0.4, 14.9)},
 }
 
 ## Every point of the dictionary above, turned by xf (home-local to world).

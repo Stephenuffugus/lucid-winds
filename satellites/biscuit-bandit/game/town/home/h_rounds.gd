@@ -9,10 +9,19 @@ extends "res://cast/rounds.gd"
 static func moved(place: String) -> Dictionary:
 	return HomePlaces.RESIDENT_STOPS.get(place, {})
 
+## A move for one resident at one part ("squirrel/evening"), else the place's move.
+static func moved_for(role: String, p: String, place: String) -> Dictionary:
+	var mv: Dictionary = HomePlaces.RESIDENT_STOPS.get(role + "/" + p, {})
+	if not mv.is_empty() and str(mv.get("place", place)) == place:
+		var out := mv.duplicate()
+		out.erase("place")
+		return out
+	return moved(place)
+
 ## Where a resident stands at a part, with HOME's moves (the rule test reads this).
 static func stop_at(role: String, p: String) -> Dictionary:
 	var s := spot(role, p)
-	var mv := moved(str(s.get("place", "")))
+	var mv := moved_for(role, p, str(s.get("place", "")))
 	if not mv.is_empty() and not s.has("round"):
 		for k in mv:
 			s[k] = mv[k]
@@ -47,7 +56,7 @@ func _clear(role: String, now: bool) -> void:
 	var s: Dictionary = m["spot"]
 	if s.has("round"):
 		return
-	var mv := moved(str(s.get("place", "")))
+	var mv := moved_for(role, part, str(s.get("place", "")))
 	if mv.is_empty():
 		return
 	for k in mv:
