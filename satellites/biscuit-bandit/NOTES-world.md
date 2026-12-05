@@ -13,6 +13,16 @@
   summary.txt); the clumsy bot ev_clumsy x10 over three isolated copies (b10/bots.sh -> b10/clumsy-{0,4,7}.log, each
   run a CLUMSY line); ev_tut_lens by name x10 (b10/tut-summary.txt); the picture + budget chain on the staged build
   (index.pck md5 b7ffa576..., served on 8959; b10/chain.sh -> b10/chain.log, rows in shots/beats-{t1..t8,n1..n3}.json).
+- PROVEN (20:16): ev_tut_lens by name 10/10 (identical runs, the lens on side 1 each time, hid_dog 0.2 at the limit);
+  world-loop 6/6; dog 71/72 (camera_walls red as on the DOG lane's own head: nearest 0.43 m, 7 frames, never in a
+  solid). ev_clumsy x10 on 289743756: 10/10 through the old lady's gate (every run took the meal), 9/10 finished the
+  evening; k6 stuck at (6.1, -6.7) in the dog's own yard on the walk home to the basket (after_nap "home"); 6 of the 10
+  log one short stop at (8.8, -6.2) by the kitchen door and finish. k6 re-run alone on dcf13b025 and on the merge
+  (b10/clumsy-6-*.log) to see if the merge (TOWN a4ec08f3d, CAST ab3b5e298) is the cause.
+- THE PAGE (20:04-20:15, my headless runs at nice 19): first frame 23-43 s, about 10 s a frame at 844, the title's
+  Play 74 s (step 10: 100 s and more). TOUCH: not possible on this box (a whole evening would be hours); bots stand.
+- SHOT + MEASURED (evening, 844): title 95 / 37,896; second one AFTER Play 84 / 41,784; out of the door 88 / 43,527;
+  Tut tut 1 (2.93 s left) 115 / 57,661. b09b/b09c did not fit in one 200 s run: b09m/b09e each a run of its own.
 - world-beats.mjs: b09b/b09c step the Tut tut by the GAME's clock (2.0 s and 0.6 s left); b18 the old lady's front
   gate with the dog in the gap off the pavement (placed, not caught mid-slide).
 
