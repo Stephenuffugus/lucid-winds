@@ -110,7 +110,7 @@
   (10) woken at night: reads, but no lamp pool in the frame; the next day: the empty plate is not in the frame and her
   "Well I never" sits over the drawer's icon; WORST (on purpose): her kitchen's far corner, washed pale, she against a
   pale cupboard with almost no contrast.
-- THE BUDGET TABLE at 19:35 (draw calls / triangles; bold = the browser's own counter on the phone build at 844 x 390 or
+- THE BUDGET TABLE at 19:40 (draw calls / triangles; bold = the browser's own counter on the phone build at 844 x 390 or
   422 x 195 (the same frustum); "est." = the headless census; the cast present, the full look on):
 
 | Beat | morning | midday | evening | night |
@@ -118,25 +118,25 @@
 | 0 the title | (evening only) | (evening only) | **95 / 38,786** | (evening only) |
 | 1 second one | **73 / 37,965** | **71 / 36,343** | **72 / 36,579** | **76 / 37,815** |
 | 2 second five, the goal line | - | - | **72 / 36,579** | - |
-| 2 the goal, the kitchen door | **90 / 44,336** | **85 / 42,762** | **86 / 43,050** | **88 / 44,083** |
+| 2 the goal, the kitchen door | **90 / 44,336** | **85 / 42,762** | **87 / 43,096** | **88 / 44,083** |
 | 3 out to Home, her gate | **77 / 41,853** | **74 / 40,139** | **78 / 40,223** | **87 / 43,522** |
 | 4 a hello (the child) | **86 / 45,097** | **71 / 39,640** | **71 / 39,013** | **86 / 47,576** |
 | 5 the cat on its wall | **109 / 52,994** | **104 / 47,802** | **81 / 33,969** | 86 / 30,206 est. |
-| 6a her window | **83 / 48,148** | **90 / 51,316** | 124 / 55,491 est. | **81 / 47,625** |
+| 6a her window | **83 / 48,148** | **90 / 51,316** | **82 / 46,483** | **81 / 47,625** |
 | 6b the steal | **96 / 46,878** | **107 / 48,745** | **107 / 49,926** | **105 / 48,803** |
 | 7a away unseen | **100 / 48,353** | **102 / 47,360** | **103 / 50,866** | 108 / 53,709 est. |
 | 7b Tut tut | **114 / 58,586** | **113 / 56,776** | **119 / 56,394** | **118 / 58,172** |
 | 8 back to the basket | **75 / 36,618** | **73 / 38,475** | **73 / 37,048** | 57 / 31,002 est. |
-| 9a the nap | 67 / 27,025 est. | **11 / 7,025** | 69 / 27,019 est. | 69 / 26,845 est. |
+| 9a the nap | 67 / 27,025 est. | **11 / 7,025** | **11 / 6,736** | 69 / 26,845 est. |
 | 9b the dream | (evening only) | (evening only) | **11 / 6,382** | (evening only) |
 | 10 woken, the next part | (evening only) | (evening only) | **101 / 47,849** | (evening only) |
-| x the street from the green end | **99 / 48,936** | **95 / 49,110** | 107 / 40,985 est. | **98 / 47,234** |
-| x worst: the arch | 30 / 20,844 est. | **30 / 20,818** | 31 / 17,688 est. | **35 / 22,926** |
+| x the street from the green end | **99 / 48,936** | **95 / 49,110** | **101 / 49,578** | **98 / 47,234** |
+| x worst: the arch | 30 / 20,844 est. | **30 / 20,818** | **40 / 24,138** | **35 / 22,926** |
 | x worst: the kitchen corner | 21 / 21,359 est. | **32 / 29,153** | **33 / 28,119** | **45 / 33,182** |
 | 11 the next day, the plate empty | - | - | **84 / 47,814** | - |
 
-Measured in the browser (bold): 50 views; worst 7b Tut tut at morning: 114 / 58,586.
-Estimated only (census, est.): 11 views; worst estimate 6a her window at evening: 124 / 55,491.
+Measured in the browser (bold): 54 views; worst 7b Tut tut at morning: 114 / 58,586.
+Estimated only (census, est.): 7 views; worst estimate 7a away unseen at night: 108 / 53,709.
 
 
 ## Step 10, FINISH THE LOOK (brief 132, from 12:05 UTC 5 Dec) — RESUME (keep true)
