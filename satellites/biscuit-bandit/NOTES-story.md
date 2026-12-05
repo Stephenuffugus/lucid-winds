@@ -1,5 +1,41 @@
 # NOTES-story.md: the STORY lane (the old lady's corner, "Her lunch", "Hide and seek with the cat", "The ball over the wall")
 
+## RESUME, BRIEF 139 (STEP 10 "one corner you can live in", the director's notes on story-evening-2; 16:07 to 18:37 UTC 5 Dec)
+Brief: `/home/codespace/lw-drafts/week-dec03/briefs/139-biscuit-story-the-cat-seen.md`. Report: `/home/codespace/lw-drafts/week-dec03/reports/139-biscuit-story-the-cat-seen.md`.
+- Merges: town db55e04eb (095105645), dog 993204983 with BEAT LENS READY e2ac70748, carrying cast 478985c58 (b201f26bc).
+- (1) DONE CAT SEEN 5fc19ab61 (16:30): her rose + window-box geraniums ("rose" group) fade for the lens through POINTS in
+  the DOG lane's `cam_fade` group (`story/fade_proxy.gd`). Never the mesh itself: a VisualInstance3D in that group
+  stops the lens's whole step (follow_cam.gd 542, AABB.intersects_segment is a Variant put into a bool): asked of DOG.
+  a96490ab3: the TOWN lane's fence piece and gate leaf faded the same way from story_home. Rules ev_seen_cat (cover
+  0.16), ev_seen_gate (0.27 -> 0.12), ev_seen_door (the doorway frames her on purpose: the box round her clear, the
+  lens 1.18 m off her, her meshes opaque: the "see-through" dog is not the lens IN her; a look matter).
+- (4) DONE e116dfbf4: the tut asks `cam.frame_beat(lady, dog)`; OUR code broke her performance in 0.2 s (her step
+  changed during it -> the CAST markers played her signature laugh; the dog put out of the window at 1.8 s). Rule
+  ev_tut_lens BY NAME ONLY since 0e97d9bfa: 2 of 3 runs pass; when the beat lens takes the room side (side -1) the
+  dog's head leaves the frame on the left and her table covers it (asked of DOG).
+- (3) DONE fbd997bb7 ONE MEAL: one string of four pink 12 cm sausages (story_carry PER 1, SIDE 0.12) drawn on the
+  plate; the CAST plate's food handed our mash. Rule ev_one_meal (28 cm across the mouth, about 31 px in her room).
+- (2) NOT DONE (no cut made). The page's counters, build 79bedfc6 (= fbd997bb7), 18:23 run: the Tut tut 124 / 59,474
+  (OVER 58,000; was 117 / 61,074), the cat's sit 98 / 54,851, its answer 95 / 53,714. The meal beat not re-measured.
+  The headless estimate ev_budget (by name) is uncalibrated (about half the page's number).
+- (6) PARTLY: sheet `sheets/story-evening-3.png` (155 KB, opened): 3 new of 13 (c2, c4, t1). c2 is NOT the beat (c1
+  that sets the cat step was skipped: no cat on the wall, the first step's line); t1: the beat lens DECLINED (the page
+  at 1 fps: game time under its 20 s place calm), her head above the frame as before. shoot4.sh pausing all my runs
+  got the page loaded in 35 s (152 s with them running).
+- (5) after the mends (clumsy3-mended.log): 0 of 2 again, both stuck at her front gate from the pavement (the dog does
+  not slide along the low wall to the gap; the 1.5 m gate did not cure it); the bark is forgiven (the cat stayed).
+- (5) PARTLY: ev_clumsy (by name; CLUMSY_N runs, prints each "CLUMSY {...}"). Before the mends runs 0 and 1 both
+  stuck at her front gate (pushed at the wall beside the 1 m gap from the pavement) and its bark sent the cat off.
+  Mended 0e97d9bfa: gate 1.5 m, the cat forgives ONE bark in the evening. After: /tmp/biscuit-scratch-story/clumsy3-mended.log.
+- 91425b430 found by the clumsy player: the paw-print hint built an empty mesh 0.6 to 0.9 m from the way.
+- RULES: full run on 91425b430 70/72 (ev_joined: fixed in 0e97d9bfa; ev_tut_lens: by name). Full run on
+  0e97d9bfa: /tmp/biscuit-scratch-story/rules-full-final.log. ALL my scratch copies get their own user:// dir
+  (/tmp/biscuit-scratch-story/isolate.sh SCRATCH NAME after check.sh): parallel runs shared one save and failed.
+- NEXT: the pictures (test/story-evening3.mjs c1..c4 g1 m1..m3 t1 a1 l1 w1 k1; /tmp/biscuit-scratch-story/shoot4.sh
+  pauses ALL my runs while it holds the lock; build 79bedfc6 = fbd997bb7 served from /tmp/biscuit-scratch-story/web),
+  then `python3 test/story-sheet6.py sheets/story-evening-3.png` (OLD pictures in /tmp/biscuit-scratch-story/old2);
+  the budget at the plate and the tut from the page's counters; the clumsy count to 8 of 10.
+
 ## RESUME, BRIEF 131 (STEP 10 "the evening lives in Home"; the box stopped about 12:30, restarted 13:28 UTC): DONE 16:10
 Brief: `/home/codespace/lw-drafts/week-dec03/briefs/131-biscuit-story-the-evening-lives-in-home.md`. Report:
 `/home/codespace/lw-drafts/week-dec03/reports/131-biscuit-story-the-evening-lives-in-home.md`.

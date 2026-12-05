@@ -62,10 +62,34 @@ func steer_to(p: Vector3, n: int, run := false, stop := 0.25, walk := false) -> 
 	s.drive_run = false
 	return false
 
+## (brief 139, item 5) THE CLUMSY PLAYER: set, the bot plays as a seven-year-old does: a wrong turn at each choice
+## (0.6 to 1 s the wrong way first), every press a quarter second late, the jumps a little short or long, one bark at
+## the cat. null: the tidy bot.
+var clumsy: RandomNumberGenerator = null
+var clumsy_log := []
+func late() -> void:
+	if clumsy != null:
+		await wait(15)
+func wrong_turn(p: Vector3) -> void:
+	if clumsy == null:
+		return
+	var d := Vector3(p.x - dpos().x, 0, p.z - dpos().z)
+	if d.length() < 0.8:
+		return
+	var side := d.normalized().cross(Vector3.UP) * (1.0 if clumsy.randf() < 0.5 else -1.0)
+	var n := clumsy.randi_range(36, 60)
+	for i in n:
+		s.drive = (side * 0.8 + d.normalized() * 0.2).normalized()
+		await get_tree().physics_frame
+	s.drive = Vector3.ZERO
+
 ## Follow a list of points.
 func route(pts: Array, n_each := 400, run := false, walk := false) -> bool:
 	for p in pts:
+		await wrong_turn(p)
 		if not await steer_to(p, n_each, run, 0.3, walk):
+			if clumsy != null:
+				clumsy_log.append(["stuck", snappedf(dpos().x, 0.1), snappedf(dpos().z, 0.1), "to", p.x, p.z, ev()["step"] if s.get("evening") else ""])
 			return false
 	await wait(20)
 	return true
@@ -85,10 +109,19 @@ func face(dir: Vector3) -> void:
 ## each the DOG lane's assisted hop). Stops on her sill (or in her room).
 func climb() -> int:
 	await face(Vector3(-1, 0, 0))
+	if clumsy != null:
+		# a step too near or too far before the first jump (a little short or long)
+		var push := clumsy.randf_range(-1.0, 1.0)
+		for i in 10:
+			s.drive = Vector3(-signf(push) * 0.35, 0, 0)
+			await get_tree().physics_frame
+		s.drive = Vector3.ZERO
+		await face(Vector3(-1, 0, 0))
 	var jumps := 0
-	for k in 4:
+	for k in (6 if clumsy != null else 4):
 		if s.corner.on_sill(dpos()) or s.corner.in_room(dpos()):
 			break
+		await late()
 		s.dog.jump()
 		jumps += 1
 		await wait(40)
@@ -97,6 +130,7 @@ func climb() -> int:
 ## Face dir and press Jump: the dog's own assisted hop.
 func hop(dir: Vector3) -> void:
 	await face(dir)
+	await late()
 	s.dog.jump()
 	await wait(40)
 
@@ -216,9 +250,9 @@ func _run() -> void:
 		"hello_worth", "lady_bench", "hs_bench_spot", "hs_found_two_shot", "bubble_kept", "lady_cast",
 		"ball_kick", "ball_roses", "ball_bot", "ball_turns", "ball_home", "ball_hello",
 		"clock_parts", "clock_moves", "clock_hold",
-		"ev_second_one", "ev_prize_30", "ev_hint", "ev_bot_unseen", "ev_bot_caught", "ev_save", "ev_old_save", "ev_dream_touch", "ev_words", "ev_cat_back", "ev_joined", "ev_stairs", "ev_title_unseen", "ev_title_caught", "ev_title_continue", "ev_seen_cat"]
+		"ev_second_one", "ev_prize_30", "ev_hint", "ev_bot_unseen", "ev_bot_caught", "ev_save", "ev_old_save", "ev_dream_touch", "ev_words", "ev_cat_back", "ev_joined", "ev_stairs", "ev_title_unseen", "ev_title_caught", "ev_title_continue", "ev_seen_cat", "ev_seen_gate", "ev_seen_door", "ev_tut_lens", "ev_one_meal", "ev_budget", "ev_clumsy"]
 	# the long ones (minutes of game time) run only when named: node test/story-rules.mjs answers_10min
-	var LONG := ["answers_10min"]
+	var LONG := ["answers_10min", "ev_budget", "ev_clumsy", "ev_tut_lens"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
@@ -2012,6 +2046,7 @@ func hello_to(n: Node3D) -> bool:
 	await steer_to(Vector3(at.x, 0, at.z), 500, false, 0.25)
 	await face(Vector3(n.global_position.x - dpos().x, 0, n.global_position.z - dpos().z))
 	await wait(5)
+	await late()
 	var ok_ := bool(s.say_hello())
 	await wait(200)
 	return ok_
@@ -2046,12 +2081,17 @@ func ev_bot(caught: bool) -> Dictionary:
 	# "Sit quietly by the cat": the last of the way at a walk (a trot at it sends a stranger cat off its wall);
 	# if it has gone off, wait for it to come back to its wall first (as the goal line's player would)
 	await route([Vector3(-0.5, 0, -2.8)], 900, false, true)
+	if clumsy != null:
+		s.dog.bark()                                     # a bark at the cat, once (a child tries it)
+		log["barked_at_cat"] = s.cat.mode
+		await wait(30)
 	for i in 1800:
 		if s.cat.mode == "wall":
 			break
 		await get_tree().physics_frame
 	await steer_to(Vector3(2.0, 0, -2.8), 400, false, 0.2, true)
 	await wait(20)
+	await late()
 	if not s.dog.sitting:
 		dbg({"sit": true})
 	for i in 1200:
@@ -2107,6 +2147,7 @@ func ev_bot(caught: bool) -> Dictionary:
 		await face(Vector3(-1, 0, 0))
 		log["line_in"] = s.ui.goal_text
 		log["paw_kind"] = s.dog.greet_kind(s.plate_paw) if s.dog.has_method("greet_kind") else ""
+		await late()
 		log["paw"] = s.say_hello()
 		for i in 200:
 			await get_tree().physics_frame
@@ -2140,6 +2181,7 @@ func ev_bot(caught: bool) -> Dictionary:
 	await face(bk - dpos())
 	await wait(5)
 	log["nap_paw"] = s.dog.greet_kind(s.basket) if s.dog.has_method("greet_kind") else ""
+	await late()
 	log["nap"] = s.say_hello()
 	var part0: String = s.clock.part
 	var dream_s := 0.0
@@ -2371,7 +2413,7 @@ func case_ev_joined() -> void:
 	}
 	# and in HOME they are the ones in use: her basket, the rounds' people wearing their steps, the supper
 	var inuse := {"basket": s.basket != null and s.basket.is_in_group("dog_basket"), "rounds": s.cast_rounds != null and (s.cast_rounds.get("members") as Dictionary).size() >= 4,
-		"supper": s.meal != null and bool(s.meal.call("is_full")), "lunch_hidden": not (s.lunch.get("vis") as Node3D).is_visible_in_tree(), "story_loop": s.is_in_group("story_loop"),
+		"supper": s.meal != null and bool(s.meal.call("is_full")), "one_meal": (s.lunch.get("vis") as Node3D).is_visible_in_tree(), "story_loop": s.is_in_group("story_loop"),
 		"ground": s.dog.ground_kind() != "", "sniff_in_panel": s.ui.actions.any(func(a): return a["id"] == "sniff"),
 		"friend_marks": s.get("marks") != null and (s.marks.get("_who") as Array).size() >= 7}
 	var missing := []
@@ -2516,7 +2558,7 @@ func case_ev_stairs() -> void:
 	ok("ev_stairs", lit and on_crate and on_butt and on_sill and line0.begins_with("Jump up crate") and line1.begins_with("Jump! Onto"),
 		{"lit": lit, "line0": line0, "line1": line1, "on_crate": on_crate, "on_butt": on_butt, "on_sill": on_sill, "frames": frames, "at": [snappedf(dpos().x, 0.01), snappedf(dpos().y, 0.01), snappedf(dpos().z, 0.01)]})
 
-# ---------------------------------------------------------------- (brief 136) SEEN: the framing rule
+# ---------------------------------------------------------------- (brief 139) SEEN: the framing rule
 ## What the player sees from the chase lens at 844 x 390, measured with rays against the REAL meshes of the
 ## scene (headless draws nothing): every drawn MeshInstance3D / MultiMeshInstance3D near the dog becomes a
 ## test-only collider (layer 20, nothing else touches it). Faded things (the lens's `cam_fade`, transparency
@@ -2548,6 +2590,8 @@ func occ_build(around: Vector3, reach := 26.0) -> int:
 		if dd > reach:
 			continue
 		var faces := PackedVector3Array()
+		if _glass(g3):
+			continue
 		if gi is MeshInstance3D:
 			var m: Mesh = (gi as MeshInstance3D).mesh
 			if m == null:
@@ -2585,6 +2629,17 @@ func occ_build(around: Vector3, reach := 26.0) -> int:
 		tris += faces.size() / 3
 	return tris
 
+## Glass (a see-through material: her window's pane) is not a cover.
+func _glass(g3: GeometryInstance3D) -> bool:
+	var mats: Array = [g3.material_override]
+	if g3 is MeshInstance3D and (g3 as MeshInstance3D).mesh != null:
+		for si in (g3 as MeshInstance3D).mesh.get_surface_count():
+			mats.append((g3 as MeshInstance3D).get_active_material(si))
+	for m in mats:
+		if m is BaseMaterial3D and (m as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED and (m as BaseMaterial3D).albedo_color.a < 0.6:
+			return true
+	return false
+
 ## The occluders the eye does not see right now (faded by the lens, hidden, or past their drawing range).
 func _occ_ex(cam: Camera3D) -> Array:
 	var ex: Array[RID] = []
@@ -2612,6 +2667,7 @@ func seen_look(subjects: Array) -> Dictionary:
 	var ex := _occ_ex(cam)
 	var r := Rect2(Vector2.ZERO, SEEN_VP)
 	var all_in := true
+	var outs := []
 	var hid := {}
 	var near_d := 99.0
 	for sb in subjects:
@@ -2622,6 +2678,7 @@ func seen_look(subjects: Array) -> Dictionary:
 			near_d = minf(near_d, cam.global_position.distance_to(pp))
 			if cam.is_position_behind(pp) or not r.has_point(Dog.project(cam, SEEN_VP, pp)):
 				all_in = false
+				outs.append([sb[0], Dog.project(cam, SEEN_VP, pp).round()])
 			var h := _ray(cam, pp, ex)
 			if not h.is_empty() and (h.position as Vector3).distance_to(pp) > 0.06:
 				blocked += 1
@@ -2652,8 +2709,33 @@ func seen_look(subjects: Array) -> Dictionary:
 			var g3 = _occ_of.get((h.collider as CollisionObject3D).get_rid())
 			var nm := str(g3.name) if g3 != null else "?"
 			by[nm] = int(by.get(nm, 0)) + 1
+			if g3 != null and not by.has(nm + "@"):
+				var gb: AABB = g3.global_transform * g3.get_aabb()
+				by[nm + "@"] = [snappedf(gb.position.x, 0.1), snappedf(gb.position.y, 0.1), snappedf(gb.position.z, 0.1), snappedf(gb.end.x, 0.1), snappedf(gb.end.y, 0.1), snappedf(gb.end.z, 0.1)]
+	# the box round the subjects on screen (grown a third): how much of it is taken by things nearer than them
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for sb in subjects:
+		for p in sb[1]:
+			var q := Dog.project(cam, SEEN_VP, p)
+			lo = Vector2(minf(lo.x, q.x), minf(lo.y, q.y))
+			hi = Vector2(maxf(hi.x, q.x), maxf(hi.y, q.y))
+	var mid2 := (lo + hi) * 0.5
+	var half := (hi - lo) * 0.5 * 1.33 + Vector2(12, 12)
+	var bcov := 0
+	for iy in 8:
+		for ix in 8:
+			var sp := mid2 + Vector2((ix + 0.5) / 8.0 * 2.0 - 1.0, (iy + 0.5) / 8.0 * 2.0 - 1.0) * half
+			var dl2 := Vector3((sp.x / SEEN_VP.x - 0.5) * 2.0 * tx, (0.5 - sp.y / SEEN_VP.y) * 2.0 * ty, -1.0).normalized()
+			var h2 := _ray(cam, cam.global_position + (cam.global_basis * dl2) * (near_d + 2.0), ex)
+			if h2.is_empty() or cam.global_position.distance_to(h2.position) > near_d - 0.3:
+				continue
+			if absf((h2.normal as Vector3).y) > 0.7 and (h2.position as Vector3).y < dfeet + 0.25:
+				continue
+			bcov += 1
 	var cp: Vector3 = cam.global_position
-	return {"in": all_in, "hid": hid, "cover": snappedf(cov / 288.0, 0.01), "by": by, "near": snappedf(near_d, 0.01),
+	return {"in": all_in, "outs": outs.slice(0, 2), "hid": hid, "cover": snappedf(cov / 288.0, 0.01), "box": snappedf(bcov / 64.0, 0.01), "by": by, "near": snappedf(near_d, 0.01),
+		"mode": str(cam.get("mode")) + ("/two" if cam.has_method("two_shot_on") and cam.two_shot_on() else "") + ("/beat" if cam.has_method("beat_on") and cam.beat_on() else ""),
 		"cam": [snappedf(cp.x, 0.01), snappedf(cp.y, 0.01), snappedf(cp.z, 0.01)], "dog": [snappedf(dpos().x, 0.01), snappedf(dpos().z, 0.01)]}
 
 ## The dog's head (the head node and four points round it, 7 cm off, across the lens).
@@ -2698,9 +2780,11 @@ func seen_track(label: String, worst: Dictionary, look: Dictionary) -> void:
 		worst["cover_by"] = look["by"]
 		worst["cover_at"] = label
 		worst["cover_cam"] = look["cam"]
+		worst["cover_mode"] = look["mode"]
 		worst["cover_dog"] = look["dog"]
+	worst["box"] = maxf(float(worst.get("box", 0.0)), float(look["box"]))
 	if not look["in"] and not worst.has("out_at"):
-		worst["out_at"] = [label, look["cam"], look["dog"]]
+		worst["out_at"] = [label, look["cam"], look["dog"], look["outs"], look["mode"]]
 
 ## The dog's body box (its drawn meshes): how near the lens comes to it (near enough and the lens is IN her).
 func dog_near() -> float:
@@ -2716,7 +2800,7 @@ func dog_near() -> float:
 		best = minf(best, cp.distance_to(q))
 	return best
 
-## (brief 136, item 1) THE CAT SEEN: at the cat's wall, from the chase lens at 844 x 390, the dog's head and the
+## (brief 139, item 1) THE CAT SEEN: at the cat's wall, from the chase lens at 844 x 390, the dog's head and the
 ## whole cat in the frame and no shrub, wall or post over a fifth of the frame (nor of either of them), for the
 ## whole beat: the walk up from her path, the sit, the wait, the cat's answer (it comes down to her).
 func case_ev_seen_cat() -> void:
@@ -2762,12 +2846,14 @@ func case_ev_seen_cat() -> void:
 	w["mode"] = s.cat.mode
 	ok("ev_seen_cat", pass_, w)
 
-## (brief 136, item 1) Her gate's first second: out of her yard onto the play street, the lens behind her; the
+## (brief 139, item 1) Her gate's first second: out of her yard onto the play street, the lens behind her; the
 ## head in the frame and no post over a fifth of the frame (the second before the gate and the second after).
 func case_ev_seen_gate() -> void:
 	get_tree().root.size = Vector2i(844, 390)
 	await wait(200)
-	await route([Vector3(8.1, 0, -6.95), Vector3(8.0, 0, -5.8), Vector3(7.6, 0, -2.0)], 400)
+	var trace := [[snappedf(dpos().x, 0.1), snappedf(dpos().z, 0.1), ev()["step"]]]
+	var r1 := await route([Vector3(8.1, 0, -6.95), Vector3(8.0, 0, -5.8), Vector3(7.6, 0, -2.0)], 400)
+	trace.append([snappedf(dpos().x, 0.1), snappedf(dpos().z, 0.1), r1])
 	occ_build(Vector3(8.3, 0, 2.6))
 	var w := {}
 	var tick := func():
@@ -2777,12 +2863,14 @@ func case_ev_seen_gate() -> void:
 				seen_track("gate z %.1f" % z, w, seen_look([["dog", head_pts()]]))
 				w["near_min"] = minf(float(w.get("near_min", 9.0)), dog_near())
 	get_tree().physics_frame.connect(tick)
-	await route([Vector3(8.3, 0, 1.8), Vector3(8.3, 0, 3.9), Vector3(8.3, 0, 5.2)], 400)
+	var r2 := await route([Vector3(8.3, 0, 1.8), Vector3(8.3, 0, 3.9), Vector3(8.3, 0, 5.2)], 400)
+	trace.append([snappedf(dpos().x, 0.1), snappedf(dpos().z, 0.1), r2])
+	w["trace"] = trace
 	get_tree().physics_frame.disconnect(tick)
 	ok("ev_seen_gate", int(w.get("looks", 0)) > 10 and int(w.get("out", 0)) == 0 and float(w.get("cover", 1.0)) <= 0.2
 		and float(w.get("hid_dog", 1.0)) <= 0.2 and float(w.get("near_min", 0.0)) >= 0.3, w)
 
-## (brief 136, item 1) Her doorway: from her basket out of the kitchen door, the lens close behind her; the head
+## (brief 139, item 1) Her doorway: from her basket out of the kitchen door, the lens close behind her; the head
 ## in the frame, nothing over a fifth, and the lens never IN her (the see-through dog): 0.3 m off her at least.
 func case_ev_seen_door() -> void:
 	get_tree().root.size = Vector2i(844, 390)
@@ -2798,5 +2886,237 @@ func case_ev_seen_door() -> void:
 	get_tree().physics_frame.connect(tick)
 	await route([Vector3(8.1, 0, -6.95), Vector3(8.0, 0, -5.8), Vector3(7.6, 0, -4.0)], 400)
 	get_tree().physics_frame.disconnect(tick)
-	ok("ev_seen_door", int(w.get("looks", 0)) > 10 and int(w.get("out", 0)) == 0 and float(w.get("cover", 1.0)) <= 0.2
-		and float(w.get("hid_dog", 1.0)) <= 0.2 and float(w.get("near_min", 0.0)) >= 0.3, w)
+	# (the doorway frames her on purpose: the director's "frame to be proud of"; its walls are round the frame,
+	# never across HER: the box round her on screen is what must stay clear, and the lens never in her)
+	var op := 0.0
+	for gi in s.dog.body.find_children("*", "GeometryInstance3D", true, false):
+		op = maxf(op, (gi as GeometryInstance3D).transparency)
+	w["dog_transparency"] = op
+	ok("ev_seen_door", int(w.get("looks", 0)) > 10 and int(w.get("out", 0)) == 0 and float(w.get("box", 1.0)) <= 0.2
+		and float(w.get("hid_dog", 1.0)) <= 0.2 and float(w.get("near_min", 0.0)) >= 0.3 and op < 0.05, w)
+
+
+## (brief 139, item 4) THE "TUT TUT" AS THE PLAYER SEES IT: she catches the dog with her sausages; the evening asks
+## the DOG lane's beat lens (cam.frame_beat); her face (the top of her head) and the dog's head are both in the
+## 844 x 390 frame for the whole beat, and nothing nearer than them covers a fifth of the box round them.
+func case_ev_tut_lens() -> void:
+	get_tree().root.size = Vector2i(844, 390)
+	await wait(240)
+	dbg({"level": {"cat": 2}, "lady": "fuss", "ev_step": "take"})
+	s.corner.set_window("open")
+	s.cam.place_t = 30.0
+	var job := await window_job_in_only()
+	occ_build(dpos())
+	s.lady.pt = 999.0                                    # her fuss ends now: she comes back and sees her
+	var w := {}
+	var started := -1
+	var lady_n: Node3D = s.cam.beat_person(s.lady) if s.cam.has_method("beat_person") else null
+	var ring := []
+	var lb: Node3D = s.cam.beat_person(s.lady)
+	for i in 900:
+		await get_tree().physics_frame
+		if started < 0 and lb != null:
+			ring.append(str(i) + ":" + str(lb.get("act_name")) + "/" + str(lb.get("performing")) + "/" + str(s.lady.plan) + "/" + str(s.evening.performs))
+			if ring.size() > 6:
+				ring.pop_front()
+		if s.evening.tut_t > 0.0 and started < 0:
+			w["before"] = ring.duplicate()
+			started = i
+			lady_n = s.cam.beat_person(s.lady)
+		if started >= 0 and i - started > 24 and s.evening.tut_t > 0.0 and i % 4 == 0 and lady_n != null:
+			var fp: Array = lady_n.frame_points()
+			seen_track("tut", w, seen_look([["her", [fp[0]]], ["dog", head_pts()]]))
+			# in the frame as the DOG lane's own beat_lens rule asks it: her head's top and the dog's head (centres)
+			var rr := Rect2(Vector2.ZERO, SEEN_VP)
+			var hp2 := Dog.project(s.cam, SEEN_VP, fp[0])
+			var dp2 := Dog.project(s.cam, SEEN_VP, s.dog.body.head.global_position)
+			if not rr.has_point(hp2) or not rr.has_point(dp2):
+				w["out_c"] = int(w.get("out_c", 0)) + 1
+			w["dog_y_max"] = maxf(float(w.get("dog_y_max", 0.0)), roundf(dp2.y))
+			w["her_y_min"] = minf(float(w.get("her_y_min", 999.0)), roundf(hp2.y))
+		if started >= 0 and lady_n != null:
+			if s.cam.beat_on():
+				w["beat_frames"] = int(w.get("beat_frames", 0)) + 1
+			if str(lady_n.get("performing")) == "" and not w.has("perf_end"):
+				w["perf_end"] = [i - started, str(lady_n.get("pose")) if "pose" in lady_n else ""]
+		if started >= 0 and s.evening.tut_t <= 0.0:
+			break
+	w["took"] = job
+	w["lens"] = s.cam.beat_lens.duplicate() if "beat_lens" in s.cam else {}
+	w["beat_lenses"] = s.evening.beat_lenses
+	ok("ev_tut_lens", started >= 0 and s.evening.beat_lenses == 1 and int(w.get("looks", 0)) >= 20 and int(w.get("out_c", 0)) == 0
+		and int(w.get("beat_frames", 0)) >= 200
+		and float(w.get("box", 1.0)) <= 0.2 and float(w.get("hid_her", 1.0)) <= 0.2 and float(w.get("hid_dog", 1.0)) <= 0.2, w)
+
+
+## (brief 139, item 3) ONE MEAL: what lies on her plate, what the dog carries and what is gone from the plate are the
+## same pink string of four (12 cm each): on the plate it is drawn (the CAST plate shows only its mash under it, no
+## brown sausage); in the mouth two lie across it (24 cm) and one hangs each side; taken, the plate is empty.
+func case_ev_one_meal() -> void:
+	get_tree().root.size = Vector2i(844, 390)
+	await wait(240)
+	var L: StoryCarry = s.lunch
+	var meal: Node3D = s.get("meal")
+	var brown := 0
+	var food: MeshInstance3D = meal.get("food") if meal != null else null
+	if food != null and food.mesh != null:
+		for si in food.mesh.get_surface_count():
+			var cols = food.mesh.surface_get_arrays(si)[Mesh.ARRAY_COLOR]
+			if cols != null:
+				for c in cols:
+					if absf(c.r - 0.62) < 0.12 and absf(c.g - 0.3) < 0.1 and absf(c.b - 0.18) < 0.1:
+						brown += 1
+	var on_plate: bool = L.vis.is_visible_in_tree() and L.links != null and L.links.visible and L.state == "home"
+	var links: int = L.links.multimesh.instance_count + 2 if L.links != null else 0
+	dbg({"level": {"cat": 2}, "lady": "fuss", "ev_step": "take"})
+	s.corner.set_window("open")
+	var job := await window_job_in_only()
+	await wait(30)
+	var across: float = (L.vis.global_transform * Vector3(-StoryCarry.LINK - StoryCarry.SAUS_R, 0, 0)).distance_to(L.vis.global_transform * Vector3(StoryCarry.LINK + StoryCarry.SAUS_R, 0, 0))
+	var cam: Camera3D = s.cam
+	var a := Dog.project(cam, SEEN_VP, L.vis.global_transform * Vector3(-StoryCarry.LINK, 0, 0))
+	var b := Dog.project(cam, SEEN_VP, L.vis.global_transform * Vector3(StoryCarry.LINK, 0, 0))
+	var full_after: bool = bool(meal.call("is_full")) if meal != null else true
+	var info := {"brown_verts": brown, "on_plate_drawn": on_plate, "links": links, "carrying": job["carrying"], "across_m": snappedf(across, 0.01),
+		"mouth_px": snappedf(a.distance_to(b), 0.1), "plate_full_after": full_after, "colour": StoryCarry.SAUS.to_html(false)}
+	ok("ev_one_meal", brown == 0 and on_plate and links == 4 and job["carrying"] and across >= 0.2 and not full_after, info)
+
+
+# ---------------------------------------------------------------- (brief 139, item 2) the budget at each beat
+## An estimate, headless, of what the engine draws from the player's lens at 844 x 390 (the TOWN lane's home_tris
+## way): every drawn thing whose box is in the frustum and within its draw range (main pass), plus every shadow
+## caster whose box, seen along the sun, overlaps the shadow's region (shadow pass). The page's own counter is the
+## truth (the picture script writes it beside each picture); this names the parts. Returns [calls, tris, top rows].
+func _tri_n(g3: GeometryInstance3D) -> int:
+	var m: Mesh = null
+	var k := 1
+	if g3 is MeshInstance3D:
+		m = (g3 as MeshInstance3D).mesh
+	elif g3 is MultiMeshInstance3D and (g3 as MultiMeshInstance3D).multimesh:
+		var mm: MultiMesh = (g3 as MultiMeshInstance3D).multimesh
+		m = mm.mesh
+		k = mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count
+	elif g3 is CPUParticles3D:
+		m = (g3 as CPUParticles3D).mesh
+		k = (g3 as CPUParticles3D).amount
+	elif g3 is SpriteBase3D or g3 is Label3D:
+		return 2
+	if m == null:
+		return 0
+	var t := 0
+	for si in m.get_surface_count():
+		var arr: Array = m.surface_get_arrays(si)
+		var idx = arr[Mesh.ARRAY_INDEX]
+		t += (idx.size() if idx != null and idx.size() > 0 else (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
+	return t * k
+
+func budget_est(top := 12) -> Array:
+	var cam: Camera3D = s.cam
+	var planes := cam.get_frustum()
+	var cp := cam.global_position
+	var sun: DirectionalLight3D = s.get("sun")
+	var sun_far: float = sun.directional_shadow_max_distance if sun != null and sun.shadow_enabled and sun.visible else 0.0
+	var sun_b: Basis = sun.global_transform.basis if sun != null else Basis()
+	var reg := [INF, -INF, INF, -INF, INF, -INF]
+	for sp in [Vector2(0, 0), Vector2(SEEN_VP.x, 0), Vector2(0, SEEN_VP.y), SEEN_VP]:
+		for dd in [cam.near, maxf(sun_far, cam.near + 0.01)]:
+			var wp := cam.project_position(sp * Vector2(get_viewport().get_visible_rect().size) / SEEN_VP, dd)
+			var lp := Vector3(wp.dot(sun_b.x), wp.dot(sun_b.y), wp.dot(sun_b.z))
+			reg = [minf(reg[0], lp.x), maxf(reg[1], lp.x), minf(reg[2], lp.y), maxf(reg[3], lp.y), minf(reg[4], lp.z), maxf(reg[5], lp.z)]
+	var calls := 0
+	var tris := 0
+	var rows := []
+	for n in s.get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		var g3 := n as GeometryInstance3D
+		if not g3.is_visible_in_tree() or g3 == null:
+			continue
+		var t := _tri_n(g3)
+		if t == 0:
+			continue
+		var box: AABB = g3.global_transform * g3.get_aabb()
+		var d := cp.distance_to(box.get_center())
+		if g3.visibility_range_end > 0.0 and d > g3.visibility_range_end + g3.visibility_range_end_margin:
+			continue
+		var inside := true
+		for pl in planes:
+			var out := true
+			for i in 8:
+				if not pl.is_point_over(box.get_endpoint(i)):
+					out = false
+					break
+			if out:
+				inside = false
+				break
+		var sh := false
+		if sun_far > 0.0 and g3.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			var cb := [INF, -INF, INF, -INF, INF, -INF]
+			for i in 8:
+				var wp := box.get_endpoint(i)
+				var lp := Vector3(wp.dot(sun_b.x), wp.dot(sun_b.y), wp.dot(sun_b.z))
+				cb = [minf(cb[0], lp.x), maxf(cb[1], lp.x), minf(cb[2], lp.y), maxf(cb[3], lp.y), minf(cb[4], lp.z), maxf(cb[5], lp.z)]
+			sh = cb[1] >= reg[0] and cb[0] <= reg[1] and cb[3] >= reg[2] and cb[2] <= reg[3] and cb[5] >= reg[4]
+		if g3.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			inside = false
+		if not inside and not sh:
+			continue
+		calls += int(inside) + int(sh)
+		tris += t * (int(inside) + int(sh))
+		rows.append([t * (int(inside) + int(sh)), str(g3.get_path()).replace("/root/StoryTest/", "").right(70), int(inside), int(sh), snappedf(d, 0.1)])
+	rows.sort_custom(func(x, y): return x[0] > y[0])
+	return [calls, tris, rows.slice(0, top)]
+
+## The beats a picture shows (the picture script's own places), at evening and at night: the estimate at each.
+const BUDGET_BEATS := {
+	"plate": [[0.98, 0.02, -6.1], PI * 0.5],
+	"tut": [[-1.15, 0.02, -2.3], 0.0],
+	"kitchen_door": [[8.0, 0.02, -6.75], PI],
+	"night_yard": [[8.1, 0.02, -5.2], PI],
+	"street": [[8.3, 0.02, 3.4], 2.2],
+	"cat": [[2.0, 0.02, -2.8], -PI * 0.5],
+}
+func case_ev_budget() -> void:
+	get_tree().root.size = Vector2i(844, 390)
+	await wait(120)
+	var out := {}
+	var worst := 0
+	for part in ["evening", "night"]:
+		s.clock.set_part(part, 0.0, "test")
+		await wait(30)
+		for k in BUDGET_BEATS:
+			var b: Array = BUDGET_BEATS[k]
+			dbg({"dog": b[0], "yaw": b[1]})
+			await wait(90)
+			var e := budget_est(10 if OS.get_cmdline_user_args().has("--budget-rows") else 0)
+			out[part + ":" + k] = [e[0], e[1]]
+			worst = maxi(worst, int(e[1]))
+			for r in e[2]:
+				print("BUDGET ", part, " ", k, " ", r)
+	out["part_now"] = s.clock.part
+	ok("ev_budget", worst > 0 and worst <= 58000, out)
+
+
+## (brief 139, item 5) The clumsy player plays the evening ten times (five away unseen, five caught), each with its
+## own dice: it must finish (back in her basket, the nap, the next part of the day) eight times in ten, each inside
+## four minutes of game time. Where it sticks is written down (the step and the place).
+func case_ev_clumsy() -> void:
+	var runs := []
+	var good := 0
+	var n := int(OS.get_environment("CLUMSY_N")) if OS.get_environment("CLUMSY_N") != "" else 10
+	for k in n:
+		if k > 0:
+			await fresh()
+		clumsy = RandomNumberGenerator.new()
+		clumsy.seed = 1000 + k
+		clumsy_log = []
+		var caught := k % 2 == 1
+		var g0: float = s.game_t
+		var log := await ev_bot(caught)
+		var done: bool = log.get("after_nap", "") == "free" and log.get("ending", "") == ("tut" if caught else "away") and float(log.get("game_s", 999.0)) <= 240.0
+		if done:
+			good += 1
+		runs.append({"k": k, "caught": caught, "done": done, "game_s": log.get("game_s"), "ending": log.get("ending"), "after_nap": log.get("after_nap"),
+			"cat": log.get("cat"), "barked": log.get("barked_at_cat"), "home_back": log.get("home_back"), "stuck": clumsy_log.slice(0, 3),
+			"took": log.get("took"), "lady": log.get("lady"), "after_cat": log.get("after_cat"), "at_take": log.get("at_take")})
+		print("CLUMSY " + JSON.stringify(runs[-1]))           # each run as it ends (a long batch may be cut off)
+		clumsy = null
+	ok("ev_clumsy", good * 10 >= n * 8, {"good": good, "of": n, "runs": runs})

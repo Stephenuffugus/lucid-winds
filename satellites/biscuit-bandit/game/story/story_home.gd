@@ -36,6 +36,7 @@ func _ready() -> void:
 	_side_games_off()
 	_supper()
 	_friend_marks()
+	_gate_fades()
 	if sun != null:
 		sun.directional_shadow_max_distance = minf(sun.directional_shadow_max_distance, 11.0)
 		sun.shadow_blur = 2.5          # as the TOWN lane's Home: her low-sun shadow is not a hard bar
@@ -183,7 +184,6 @@ func save_now() -> void:
 ## on the plate it is not drawn (the supper is), off the plate the supper is emptied; back home, served again.
 var meal: Node3D = null
 var meal_takes := 0
-var _lunch_hidden := false
 func _supper() -> void:
 	if not ResourceLoader.exists("res://cast/meal.gd"):
 		return
@@ -192,20 +192,22 @@ func _supper() -> void:
 	add_child(meal)
 	meal.global_position = CornerWorld.PLATE + Vector3(0, 0.004, 0)
 	meal.rotation.y = 0.3
+	# (brief 139, ONE MEAL) the sausages on her plate are the string the dog takes (StoryCarry "lunch", pink, four
+	# of 12 cm): the CAST plate's own food is handed a mash of ours, under them (its brown sausages are not drawn)
+	var mash = meal.get("food")
+	if mash is MeshInstance3D:
+		var tmp := StreetGeo.baked(func(gg: StreetGeo):
+			gg.sphere(0.05, Vector3(0.0, 0.012, 0.055), Color(0.95, 0.9, 0.72), Vector3(1.0, 0.55, 0.8), 8, 3)
+			gg.sphere(0.014, Vector3(0.005, 0.036, 0.055), Color(1.0, 0.86, 0.35), Vector3(1, 0.5, 1), 5, 2))
+		(mash as MeshInstance3D).mesh = tmp.mesh
+		(mash as MeshInstance3D).material_override = StreetGeo.shared_mat()
+		tmp.free()
 
 func _supper_tick() -> void:
 	if meal == null or lunch == null:
 		return
 	var on_plate: bool = lunch.state == "home" and dog.carrying != lunch
-	var v = lunch.get("vis")
-	if v is Node3D:
-		var hide_it: bool = on_plate and bool(meal.call("is_full"))
-		if hide_it and (v as Node3D).visible:
-			(v as Node3D).visible = false          # the supper shows; the string is the one she takes
-			_lunch_hidden = true
-		elif not hide_it and _lunch_hidden:
-			(v as Node3D).visible = true
-			_lunch_hidden = false
+	# (brief 139, ONE MEAL) her string is the supper's sausages: always drawn, on the plate and in the mouth
 	if not on_plate and bool(meal.call("is_full")):
 		if bool(meal.call("take")):
 			meal_takes += 1
@@ -254,3 +256,23 @@ func _marks_tick(dt: float) -> void:
 			if lv >= 1:
 				marks.call("met", cb)
 			_cat_step = lv
+
+
+# ---------------------------------------------------------------- (brief 139) her gate's first second
+## Coming out of her yard the lens is a metre behind the fence at a dog's height: the TOWN lane's low pickets
+## (their own piece of HOME's corner: under 1 m, along the fence line) and the gate leaf (GateMesh) filled a
+## third of the street. Both are put in the lens's fade group (the DOG lane's cam_fade) by points
+## (StoryFadeProxy): between the lens and her they fade. Their own files are as they are.
+var gate_fades := 0
+func _gate_fades() -> void:
+	var c: Node = home.corner
+	for mi in c.get("baked"):
+		if not is_instance_valid(mi) or not str(mi.name).begins_with("Baked_deco"):
+			continue
+		var bb: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+		if bb.end.y < 1.0 and bb.size.z < 0.4 and absf(bb.get_center().z - (CornerWorld.FRONT_WALL_Z + 0.1)) < 0.4 and bb.get_center().x > CornerWorld.CAT_WALL_X.y:
+			gate_fades += StoryFadeProxy.cover(mi, 0.5)
+	var gp = c.get("gate_pivot")
+	if gp is Node3D:
+		for mi in (gp as Node3D).find_children("*", "GeometryInstance3D", true, false):
+			gate_fades += StoryFadeProxy.cover(mi, 0.4)

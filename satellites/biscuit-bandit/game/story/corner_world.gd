@@ -48,7 +48,7 @@ const SUN_SPOT := Vector3(4.65, 1.25, -3.2)      # the sunny spot on the wall, b
 const HOLE_Z := Vector2(-11.1, -10.3)            # the hole in the cat's wall, at the back
 const HOLE_H := 0.78
 const FRONT_WALL_Z := 2.6
-const GATE_X := Vector2(-1.65, -0.65)
+const GATE_X := Vector2(-1.9, -0.4)             # (brief 139, the clumsy player) 1.5 m: a child steering at her door from along the pavement hit the wall beside the 1 m gap and stuck
 const PAVE_Z := Vector2(2.85, 5.2)
 const ROAD_ZZ := Vector2(5.2, 10.2)
 const FAR_PAVE_Z := Vector2(10.2, 12.0)
@@ -297,7 +297,7 @@ func _cottage() -> void:
 	for k in 7:
 		g.box(Vector3(0.5, 0.025, 0.025), Vector3(-2.13, 0.3 + k * 0.32, z1 + 0.06), C_WOOD, false)
 	g.box(Vector3(1.7, 0.03, 0.03), Vector3(-1.4, 2.28, z1 + 0.06), C_WOOD, false)
-	# (brief 136, CAT SEEN) the rose is its own mesh in the lens's fade group (story_main): a lens pressed to her
+	# (brief 139, CAT SEEN) the rose is its own mesh in the lens's fade group (story_main): a lens pressed to her
 	# front wall by the cat's beat sat INSIDE its leaves and saw a frame of green lumps
 	g.default_group = "rose"
 	var rose_pts: Array = []

@@ -366,6 +366,7 @@ func on_eaten() -> void:
 		ending = "away"
 		_note("away unseen")
 
+var beat_lenses := 0
 ## SEEN: the "Tut tut" beat (the plan's part 4). Four seconds, funny, never a fail: her hands to
 ## her hips (CAST perform), the dog's ears flat (guilty), the two-shot (the DOG lane's camera),
 ## her tut (SOUND); controls back in four seconds or at a touch. Taken this evening: that is the
@@ -387,7 +388,12 @@ func on_caught() -> void:
 	if not played and d.has_method("set_mood"):
 		d.set_mood("guilty", 1.0, TUT_S)
 	var cam = main.cam
-	if cam != null and cam.has_method("frame_two"):
+	# (brief 139) the DOG lane's BEAT LENS by its one named call: her head, hands and hips and the dog's head in the
+	# frame, 20 degrees toward the dog, while she performs (0 = as long as her tut lasts); the old two-shot if not
+	if cam != null and cam.has_method("frame_beat") and bool(cam.call("frame_beat", lady, d, 0.0 if played else TUT_S)):
+		two_shots += 1
+		beat_lenses += 1
+	elif cam != null and cam.has_method("frame_two"):
 		cam.call("frame_two", lady, d, TUT_S)       # the lens out to their side: her face and the dog's both in the picture
 		two_shots += 1
 	if main.cat.has_method("look_away"):
@@ -637,6 +643,9 @@ func _hint_build(to: Vector3) -> void:
 		pts.append(p)
 		s += 0.6
 		k += 1
+	if pts.is_empty():
+		_hint_off()                 # (brief 139) 0.6 to 0.9 m from the way: no print to draw (it built an empty mesh)
+		return
 	if hint != null:
 		hint.queue_free()
 	hint = StreetGeo.baked(func(g: StreetGeo):
