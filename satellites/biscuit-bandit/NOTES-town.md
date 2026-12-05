@@ -8,8 +8,21 @@
   the viaduct path; the sheet on the line reads as cloth at evening. Sheet `sheets/home-fits.png`. Report 1xx.
 - DONE 10:52: merged the dog's head eb3c127da (9368efe40) and the cast's ef5dea5f8 (68c45fe9c): home 13/13,
   town 28/28, street 15/15. Engine fetched under /tmp/get-godot.lock.
-- NEXT: build HOME's page (BB_SCENE=res://town/home/home.tscn), re-measure the 24 views at evening and night with
-  extras=8 (test/town-home-sweep.mjs, the chain scripts in /tmp/biscuit-scratch-town are gone after a restart).
+- BEFORE (page, 422x195 = the same frustum, `BB_SWEEP_VP`, all 31 views in ONE load, merged build ccf01a30):
+  evening + 8 passers-by worst green_street 118 / 61,744, bench_back 124 / 59,735, yard 58,869, door 57,492;
+  night worst green_street 115 / 60,674. Copies: `$SHOTS/before-evening.json`, `before-night.json`.
+  Page split (green_street, bench_back): corner 14,164 / 13,000, HOME's spots 17,595 / 24,058, dog 8,765, base
+  (viaduct, train) 6,104 / 5,402, reactions 3,035 / 3,890.
+- DONE 4cb659676, 9d6fec0b8 (home 13/13; town 28/28 + street 15/15 on 4cb659676): the corner and the far ring
+  cut in pieces (HomeGeo.resplit, same triangles; corner 6 m, low/high at 1.3 m); THE CULLS in HomeWorld._cull
+  (kitchen portals + OCCLUDERS: hedges, north houses, the cottage; a hidden caster keeps its shadow; people
+  never touched); cylinders without middle rings + no undersides at the ground (StreetGeo.cyl_rings /
+  floor_y, HOME only); fine things in 8 m pieces to 16 m; corner flowers to 12 m; `?rounds=1` (the cast's
+  residents in HOME's page); her basket at (9.3, -7.8) facing the sink window (the door clear at her
+  shoulder); quieter kitchen tiles, door, tartan. Tools: home_tris (view=all, census=1, piece_m=), sweep.sh,
+  split.sh in /tmp/biscuit-scratch-town.
+- NEXT: page sweeps with `extras=8&rounds=1` (evening, night) on the newest build; item 3 (three spots), item 4,
+  the rule test over 60,000 (test/town-home-budget.mjs), the sheet home-fits.png, report 1xx.
 
 **RESUME (brief 115, step 10 "Home alive", 5 Dec from 07:55 UTC; stop by 11:00 (the box) or 4 h; keep true):**
 - STATE 10:36 (DONE for this brief): items 1 to 5 built with rules (home 13/13, town 28/28, street 15/15 on 9914834bf); item 6 measured
