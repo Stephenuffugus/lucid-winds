@@ -252,5 +252,12 @@ func on_bed(p: Vector3) -> bool:
 	var dz := (p.z - BED_CENTER.z) / (BED_RZ + 0.08)
 	return dx * dx + dz * dz <= 1.0
 
+## The ground under a point (the plan's part 4, as the TOWN lane's sections answer
+## it): the rugs are carpet, the kitchen tile, the living room's boards wood.
+func ground_kind(p: Vector3) -> String:
+	if is_rug(p):
+		return "carpet"
+	return "tile" if room_of(p) == "kitchen" else "wood"
+
 func room_of(p: Vector3) -> String:
 	return "living" if p.x < 0.0 else "kitchen"

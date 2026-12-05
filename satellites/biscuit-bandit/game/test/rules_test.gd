@@ -24,7 +24,7 @@ func _ready() -> void:
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
 		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave", "hello_button",
-		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout", "gait_sneak"]
+		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout", "gait_sneak", "press_motion", "feel"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -87,6 +87,8 @@ func _ready() -> void:
 			"lens_up": r = await case_lens_up()
 			"screen_layout": r = await case_screen_layout()
 			"gait_sneak": r = await case_gait_sneak()
+			"press_motion": r = await case_press_motion()
+			"feel": r = await case_feel()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -871,7 +873,9 @@ func case_moves_cute() -> Dictionary:
 	var rug_v: float = g.dog.ground_speed
 	var rug_scr: bool = mood().counts["scrabble"] > n0
 	out["scrabble"] = [scr, snappedf(tile_v, 0.01), snappedf(rug_v, 0.01), rug_scr, snappedf(tile_v2, 0.01)]
-	var ok_scr: bool = scr and tile_v < rug_v * 0.7 and not rug_scr and tile_v2 > 3.0
+	# step 10: the scrabble no longer costs her the start (she leaves at full grip,
+	# only the run's kick past a trot is late): as quick off the mark as on the rug
+	var ok_scr: bool = scr and tile_v >= rug_v * 0.9 and not rug_scr and tile_v2 > 3.0
 	# a tight turn at a sprint: the back end swings wide, for less than half a second
 	await frames(30)
 	stick(Vector3(-0.3, 0, 1))
@@ -889,7 +893,8 @@ func case_moves_cute() -> Dictionary:
 			swing_max = maxf(swing_max, absf(g.dog.body.bone_pose("root").basis.get_euler().y))
 	out["skid"] = [snappedf(skid_max, 0.01), skid_frames, mood().counts["skid"], snappedf(swing_max, 0.01)]
 	# bold: the back end swings at least 0.45 rad (26 degrees) in the body
-	var ok_skid: bool = skid_max > 0.5 and skid_frames <= 30 and (swing_max > 0.45 or not has_pose)
+	# step 10: a skid slides longer on smooth ground (here the kitchen's tile, 1.7 x)
+	var ok_skid: bool = skid_max > 0.5 and skid_frames <= int(ceil(30.0 * g.dog.skid_slip())) and (swing_max > 0.45 or not has_pose)
 	# let go at a sprint: it slides and sits down too late; the thumb still rules
 	await frames(20)
 	_release_all()
@@ -2860,4 +2865,175 @@ func case_gait_sneak() -> Dictionary:
 	var sneak_ok: bool = mark and spd_s <= g.dog.SNEAK_SPEED + 0.05 and spd_s > 0.6 and q == 44 and sneak_ch > 0.9 and still_low > 0.9 and is_s and off
 	var heard_ok: bool = float(heard["sneak"]) < 1.6 and float(heard["sneak"]) < float(heard["walk"]) and float(heard["walk"]) < float(heard["trot"]) and float(heard["trot"]) < float(heard["run"])
 	out["pass"] = gaits_ok and sneak_ok and heard_ok
+	return out
+
+## Step 10: press to motion, in physics frames at 60 a second (16.7 ms each), on a
+## flat floor through the real input actions: JUMP (press to her paws 1 cm off the
+## ground), START (stick from still to 5 cm/s), STOP (stick let go at a trot to her
+## speed falling), TURN (the stick swung 90 degrees at a trot to her heading moving),
+## RUN START (full stick + Run from still to 0.5 m/s). Limits: jump 120 ms, turn on
+## the frame the stick moves (1 frame), start and stop 2 frames, run start 4 frames.
+func case_press_motion() -> Dictionary:
+	var fl := _far_floor()
+	var Y := -49.98
+	var res := {}
+	# jump from a stand
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(30)
+	var y0: float = g.dog.global_position.y
+	var e := InputEventAction.new()
+	e.action = "jump"
+	e.pressed = true
+	Input.parse_input_event(e)
+	var f := 0
+	while f < 30:
+		await frames(1)
+		f += 1
+		if g.dog.global_position.y > y0 + 0.01:
+			break
+	var r := InputEventAction.new()
+	r.action = "jump"
+	r.pressed = false
+	Input.parse_input_event(r)
+	res["jump"] = f
+	await frames(60)
+	# start from a stand
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(30)
+	f = 0
+	var p0: Vector3 = g.dog.global_position
+	while f < 30:
+		stick(Vector3(0, 0, -1), 0.7)
+		await frames(1)
+		f += 1
+		if g.dog.ground_speed > 0.05:
+			break
+	res["start"] = f
+	# trot on, then the turn: swing the stick 90 degrees
+	for i in 60:
+		stick(Vector3(0, 0, -1), 0.7)
+		await frames(1)
+	var h0: float = g.dog.heading
+	f = 0
+	while f < 30:
+		stick(Vector3(-1, 0, 0), 0.7)
+		await frames(1)
+		f += 1
+		if absf(wrapf(g.dog.heading - h0, -PI, PI)) > deg_to_rad(0.5):
+			break
+	res["turn"] = f
+	for i in 40:
+		stick(Vector3(-1, 0, 0), 0.7)
+		await frames(1)
+	# stop: let go at a trot
+	var v0: float = g.dog.ground_speed
+	_release_all()
+	f = 0
+	while f < 30:
+		await frames(1)
+		f += 1
+		if g.dog.ground_speed < v0 - 0.05:
+			break
+	res["stop"] = f
+	await frames(90)
+	# a run from a stand (the scrabble and the dig-in must not hold her)
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(30)
+	f = 0
+	while f < 30:
+		stick(Vector3(0, 0, -1), 1.0)
+		Input.action_press("sprint")
+		await frames(1)
+		f += 1
+		if g.dog.ground_speed > 0.5:
+			break
+	res["run_start"] = f
+	_release_all()
+	fl.queue_free()
+	var ms := {}
+	for k in res:
+		ms[k] = snappedf(res[k] * 1000.0 / 60.0, 0.1)
+	var ok: bool = ms["jump"] <= 120.0 and res["turn"] <= 1 and res["start"] <= 2 and res["stop"] <= 2 and res["run_start"] <= 4
+	print("PRESS_TABLE " + JSON.stringify({"frames": res, "ms": ms}))
+	return {"pass": ok, "frames": res, "ms": ms}
+
+## Step 10, the feel, none of it costing a response (press_motion holds the times):
+## a crouch before the spring (the body squashes while she is still down), a lean
+## into a turn at a trot, a skid that slides longer on smooth ground (tile) than on
+## carpet, a tail that lags a sharp turn and settles, paw dust at a scrabble and a
+## skid on tile (all of it ONE MultiMesh), none while sneaking.
+func case_feel() -> Dictionary:
+	var fl := _far_floor()
+	var Y := -49.98
+	var out := {}
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(20)
+	# the crouch: pressed, still on the ground, squashed
+	var y0: float = g.dog.global_position.y
+	await press("jump")
+	var crouched: bool = g.dog.body.squash > 0.3 and g.dog.global_position.y < y0 + 0.005
+	await frames(40)
+	out["crouch"] = crouched
+	# the lean at a trot round a turn
+	await place(Vector3(0, Y, 0), 0.0)
+	for i in 50:
+		stick(Vector3(0, 0, -1), 0.7)
+		await frames(1)
+	var lean_max := 0.0
+	var tl_max := 0.0
+	for i in 30:
+		stick(Vector3(-1, 0, 0), 0.7)
+		await frames(1)
+		lean_max = maxf(lean_max, absf(g.dog.body.turn_rate * g.dog.ground_speed * 0.04))
+		tl_max = maxf(tl_max, absf(g.dog.body.tail_lag.y))
+	for i in 60:
+		stick(Vector3(-1, 0, 0), 0.7)
+		await frames(1)
+	var tl_after: float = absf(g.dog.body.tail_lag.y)
+	_release_all()
+	out["lean"] = snappedf(lean_max, 0.01)
+	out["tail_lag"] = [snappedf(tl_max, 0.01), snappedf(tl_after, 0.01)]
+	# the skid by ground: tile (the kitchen's x > 0) and the living room's carpet faked by the slip
+	var skids := {}
+	for gk in ["tile", "carpet"]:
+		await place(Vector3(0, Y, 0), 0.0)
+		g.dog._gk = gk
+		g.dog._gk_t = 999.0
+		var d0: int = g.dog.dust.spawned
+		Input.action_press("sprint")
+		for i in 80:
+			stick(Vector3(0, 0, -1), 1.0)
+			await frames(1)
+		var len_s := 0.0
+		for i in 40:
+			stick(Vector3(0, 0, 1), 1.0)
+			Input.action_press("sprint")
+			await frames(1)
+			len_s = maxf(len_s, g.dog.mood.skid_len if g.dog.mood.skid_t > 0.0 else 0.0)
+		_release_all()
+		skids[gk] = {"skid_s": snappedf(len_s, 0.01), "dust": g.dog.dust.spawned - d0}
+		await frames(30)
+	g.dog._gk_t = 0.0
+	out["skid"] = skids
+	# sneaking: no dust
+	await place(Vector3(0, Y, 0), 0.0)
+	g.dog.set_sneak(true)
+	var d1: int = g.dog.dust.spawned
+	for i in 60:
+		stick(Vector3(0, 0, -1), 1.0)
+		await frames(1)
+	var sneak_dust: int = g.dog.dust.spawned - d1
+	g.dog.set_sneak(false)
+	_release_all()
+	# one draw call: the dust is one MultiMesh, never more than N quads
+	var mmi := 0
+	for c in g.dog.get_children():
+		if c is MultiMeshInstance3D:
+			mmi += 1
+	out["sneak_dust"] = sneak_dust
+	out["dust_nodes"] = mmi
+	fl.queue_free()
+	out["pass"] = crouched and lean_max > 0.15 and tl_max > 0.12 and tl_after < tl_max * 0.5 \
+		and float(skids["tile"]["skid_s"]) > float(skids["carpet"]["skid_s"]) * 2.0 and int(skids["tile"]["dust"]) > 5 and int(skids["carpet"]["dust"]) == 0 \
+		and sneak_dust == 0 and mmi == 1
 	return out

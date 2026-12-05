@@ -22,6 +22,11 @@ const GRAVITY := 18.0
 const JUMP_H := 0.9
 const JUMP_H_SPRINT := 1.1
 const COYOTE := 0.12
+const JUMP_CROUCH := 0.05    # step 10: the crouch before the spring (press to air under 120 ms)
+signal jumped
+signal landed(strength: float)
+var crouch_t := -1.0
+var _crouch_jm := 1.0
 const BUFFER := 0.15
 const ACCEL := 10.0
 const DECEL := 7.5          # stopping takes ~0.5 s from a trot: a little weight
@@ -173,6 +178,9 @@ func _ready() -> void:
 	rotation.y = heading
 	sound.connect(_on_own_sound)
 	add_to_group("player_dog")
+	dust = preload("res://scripts/dog_dust.gd").new()
+	add_child(dust)
+	landed.connect(_dust_land)
 
 ## The test bridge's "dog_screen": the dog in view, its drawn box as fractions
 ## of the screen. Each dog takes the command over when it enters the tree (the
@@ -415,7 +423,9 @@ func _physics_process(dt: float) -> void:
 	var sprint_start := sprinting and not _was_sprinting and ground_speed < 2.0
 	_was_sprinting = sprinting
 	var acc := HEAVY_ACCEL if heavy else (ACCEL if target_speed > speed else DECEL)
-	if mood.scrabble_t > 0.0 and target_speed > speed:
+	# the scrabble (paws spinning before a run bites) never holds her back off the
+	# mark: she leaves at full grip; only the run's kick past a trot is late
+	if mood.scrabble_t > 0.0 and target_speed > speed and speed > TROT:
 		acc *= DogMood.SCRABBLE_GRIP
 	speed = move_toward(speed, target_speed, acc * dt)
 	if yank_t > 0.0:
@@ -423,7 +433,8 @@ func _physics_process(dt: float) -> void:
 	# a skid: the dog slides on along the old way for a moment while it turns
 	var f0 := forward()
 	if mood.skid_t > 0.0 and _slide_dir != Vector3.ZERO:
-		_slide_dir = _slide_dir.slerp(f0, minf(1.0, dt * 5.0)).normalized()
+		# a skid slides on further on smooth ground (tile, wood), less on grass
+		_slide_dir = _slide_dir.slerp(f0, minf(1.0, dt * 5.0 / skid_slip())).normalized()
 	else:
 		_slide_dir = f0
 	var hv := _slide_dir * speed
@@ -453,7 +464,7 @@ func _physics_process(dt: float) -> void:
 		body.jaw_open = 0.18 if tugging else 0.0
 		body.animate(dt, 0.0, 1.0, false, false, false)
 		return
-	if buffer_t > 0.0 and coyote_t > 0.0 and not sitting:
+	if buffer_t > 0.0 and coyote_t > 0.0 and not sitting and crouch_t < 0.0:
 		var jm := carrying.jump_mult if carrying else 1.0
 		if jm > 0.0 and on_floor and _try_assisted_hop(jm):
 			buffer_t = 0.0
@@ -461,14 +472,25 @@ func _physics_process(dt: float) -> void:
 			sound.emit("hop")
 			return
 		if jm > 0.0:
-			var h := (JUMP_H_SPRINT if ground_speed > 4.5 else JUMP_H) * jm
-			vy = sqrt(2.0 * GRAVITY * h)
-			coyote_t = 0.0
-			jump_count += 1
-			sound.emit("hop")
+			# anticipation (step 10): a quick crouch, JUMP_CROUCH s, then up; she
+			# keeps moving meanwhile, and leaves the ground well inside 120 ms
+			crouch_t = JUMP_CROUCH
+			_crouch_jm = jm
+			body.land(0.6)
 		else:
 			bumped.emit("heavy")
 		buffer_t = 0.0
+	if crouch_t >= 0.0:
+		crouch_t -= dt
+		if crouch_t < 0.0:
+			if coyote_t > 0.0 or on_floor:
+				var h := (JUMP_H_SPRINT if ground_speed > 4.5 else JUMP_H) * _crouch_jm
+				vy = sqrt(2.0 * GRAVITY * h)
+				coyote_t = 0.0
+				jump_count += 1
+				sound.emit("hop")
+				jumped.emit()
+			crouch_t = -1.0
 	if not on_floor:
 		vy -= GRAVITY * dt
 	velocity = Vector3(hv.x, vy, hv.z)
@@ -487,12 +509,14 @@ func _physics_process(dt: float) -> void:
 		air_peak = maxf(air_peak, -velocity.y)
 	elif was_air:
 		body.land(air_peak / 6.0)
+		landed.emit(air_peak / 6.0)
 		mood.on_land(air_peak / 6.0)
 		if air_peak > 2.0:
 			sound.emit("land")
 		air_peak = 0.0
 	was_air = not is_on_floor()
 	_check_gap_bump(target_speed, real, dt)
+	_dust_tick(dt, real)
 	_greet_tick(dt)
 	_hi_tick(dt)
 	_give_tick(dt)
@@ -565,7 +589,9 @@ func _feel(dt: float) -> void:
 	var smooth := true
 	if room and room.has_method("is_rug"):
 		smooth = not room.is_rug(global_position)
+	_gk_t -= dt
 	var ctx := {
+		"slip": skid_slip(),
 		"speed": ground_speed, "input": move_input.length(), "sprint_start": _feel_ctx.get("sprint_start", false),
 		"turn_off": turn_off, "smooth_floor": smooth, "carrying": carrying.kind if carrying else "",
 		"heavy": carrying != null and carrying.heavy, "sitting": sitting, "airborne": not is_on_floor(),
@@ -1868,6 +1894,87 @@ func turn_item() -> void:
 	turn_prompt = 0.0
 	stuck_t = 0.0
 	sound.emit("turn")
+
+## Paw dust (step 10), by the ground: a scrabble kicks it back off the hind paws,
+## a skid sprays it from all four, a run puffs at each footfall, a landing rings
+## her. Sneaking makes none. All of it in DogDust's one draw call.
+var dust: DogDust
+var _dust_acc := 0.0
+var _dust_side := 1.0
+func _paw_at(fx: float, fz: float) -> Vector3:
+	return global_transform * Vector3(fx, 0.03, fz)
+
+func _dust_tick(dt: float, real: float) -> void:
+	if dust == null:
+		return
+	dust.tick(dt)
+	if not is_on_floor() or sneak_on:
+		return
+	var col: Color = DogDust.GROUND.get(ground_kind(), DogDust.GROUND["pavement"])
+	if col.a <= 0.0:
+		return
+	var rate := 0.0
+	var kind := ""
+	if mood.scrabble_t > 0.0 and real > 0.05:
+		rate = 40.0
+		kind = "scrabble"
+	elif mood.skid_t > 0.0:
+		rate = 46.0
+		kind = "skid"
+	elif real > 4.5:
+		rate = 11.0
+		kind = "run"
+	elif real > 2.4 and ground_kind() in ["grass", "gravel"]:
+		rate = 4.0
+		kind = "run"
+	if rate <= 0.0:
+		_dust_acc = 0.0
+		return
+	_dust_acc += dt * rate
+	var bx := global_transform.basis
+	while _dust_acc >= 1.0:
+		_dust_acc -= 1.0
+		_dust_side = -_dust_side
+		match kind:
+			"scrabble":
+				var p := _paw_at(0.12 * _dust_side, 0.3)
+				dust.puff(p, bx.z * randf_range(1.2, 2.2) + Vector3(randf_range(-0.4, 0.4), randf_range(0.5, 1.0), 0), randf_range(0.12, 0.2), col, 0.5)
+			"skid":
+				var sx := float(mood.skid_dir)
+				var p2 := _paw_at(randf_range(-0.14, 0.14), randf_range(-0.3, 0.3))
+				dust.puff(p2, -velocity * 0.25 + bx.x * sx * randf_range(0.6, 1.4) + Vector3(0, randf_range(0.3, 0.8), 0), randf_range(0.14, 0.24), col, 0.65 * skid_slip())
+			_:
+				var p3 := _paw_at(0.11 * _dust_side, 0.28 if randf() < 0.6 else -0.28)
+				dust.puff(p3, bx.z * 0.5 + Vector3(0, 0.35, 0), randf_range(0.1, 0.16), col, 0.45)
+
+func _dust_land(strength: float) -> void:
+	if dust == null or strength < 0.2 or sneak_on:
+		return
+	var col: Color = DogDust.GROUND.get(ground_kind(), DogDust.GROUND["pavement"])
+	for i in 8:
+		var a := TAU * i / 8.0
+		var d := Vector3(cos(a), 0, sin(a))
+		dust.puff(global_position + d * 0.25 + Vector3(0, 0.03, 0), d * (0.8 + strength) + Vector3(0, 0.3, 0), 0.16 + 0.08 * strength, col, 0.55)
+
+## The ground under her (the plan's part 4): asked of the place (`room`, which is
+## the TOWN lane's section root or this room) as `ground_kind(p)`; kept 0.15 s.
+var _gk := "pavement"
+var _gk_t := 0.0
+func ground_kind() -> String:
+	if _gk_t > 0.0:
+		return _gk
+	_gk_t = 0.15
+	if room != null and is_instance_valid(room) and room.has_method("ground_kind"):
+		_gk = str(room.ground_kind(global_position))
+	return _gk
+
+## How much further a skid slides here (1 = pavement).
+func skid_slip() -> float:
+	match ground_kind():
+		"tile", "wood": return 1.7
+		"carpet": return 0.6
+		"grass", "gravel": return 0.8
+	return 1.0
 
 func jump() -> void:
 	if lie_on:

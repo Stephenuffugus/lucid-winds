@@ -60,6 +60,7 @@ var fall_t := 0.0
 var scrabble_t := 0.0
 var skid_t := 0.0
 var skid_dir := 0.0
+var skid_len := SKID_T
 var brake_t := 0.0
 var zoom_t := 0.0
 var tilt_t := 0.0
@@ -187,7 +188,8 @@ func tick(dt: float, ctx: Dictionary) -> Dictionary:
 	# skid: a tight turn at a sprint
 	var off: float = ctx.get("turn_off", 0.0)
 	if speed > 4.6 and absf(off) > SKID_TURN and skid_t <= 0.0:
-		skid_t = SKID_T
+		skid_len = SKID_T * float(ctx.get("slip", 1.0))     # longer on smooth ground (step 10)
+		skid_t = skid_len
 		skid_dir = -signf(off)          # turning left, the back end swings right
 		counts["skid"] += 1
 	# stopping by sitting down too late
@@ -287,7 +289,7 @@ func tick(dt: float, ctx: Dictionary) -> Dictionary:
 		"blink": blink, "eye_wide": maxf(float(want["eye_wide"]), wide_t / 0.7),
 		"eye_happy": want["eye_happy"], "brow": want["brow"],
 		"pant": 1.0 if (pant_t > 0.0 and carrying == "") else 0.0,
-		"skid": skid_dir * sin(clampf(skid_t / SKID_T, 0.0, 1.0) * PI),
+		"skid": skid_dir * sin(clampf(skid_t / skid_len, 0.0, 1.0) * PI),
 		"scrabble": 1.0 if scrabble_t > 0.0 else 0.0,
 		"scratch": sin(clampf(scratch_t / SCRATCH_T, 0.0, 1.0) * PI) * 1.4,
 		"lie": lie, "shake": 1.0 if shake_t > 0.0 else 0.0, "roll": roll,

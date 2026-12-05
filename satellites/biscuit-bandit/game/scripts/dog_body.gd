@@ -106,6 +106,17 @@ var bark_t := 0.0
 var squash := 0.0
 var guilty_w := 0.0
 var tail_ph := 0.0
+## The tail LAGS (step 10): a spring on the brush, x pitch, y sideways; pushed by her
+## turning and by her speeding up or braking; it overshoots a little and settles.
+var tail_lag := Vector2.ZERO
+var _tl_v := Vector2.ZERO
+var _tl_p := Vector3.ZERO
+var _tl_fwd := 0.0
+var _tl_seen := false
+const TAIL_LAG_K := 70.0
+const TAIL_LAG_D := 5.0
+const TAIL_LAG_TURN := 8.0
+const TAIL_LAG_ACC := 1.6
 var spin_ph := 0.0
 var scr_ph := 0.0
 var look_y := 0.0                # head yaw toward the look point (smoothed)
@@ -537,6 +548,7 @@ func _ready() -> void:
 	RenderingServer.skeleton_allocate_data(_rs_skel, _parent.size())
 	RenderingServer.instance_attach_skeleton(mesh_inst.get_instance(), _rs_skel)
 	_make_pose_tree()
+
 
 func _make_pose_tree() -> void:
 	# the pose tree (same names and places as the old body of shapes)
@@ -1022,7 +1034,8 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	_last_yaw = yaw_now
 	_yaw_seen = true
 	turn_rate = lerpf(turn_rate, clampf(yr, -12.0, 12.0), minf(1.0, dt * 8.0))
-	var fast := clampf((speed - 1.5) / 3.0, 0.0, 1.0)
+	# step 10: she leans into EVERY turn, a little at a walk, more at a trot and a run
+	var fast := clampf((speed - 0.6) / 2.6, 0.0, 1.0)
 	var lean := clampf(turn_rate * speed * 0.04, -0.5, 0.5) * fast
 	var swing := clampf(turn_rate * 0.16, -0.42, 0.42) * fast
 	var tuck := absf(lean) / 0.5
@@ -1389,6 +1402,22 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool, run :=
 		rate = 1.5 + 7.0 * pleased
 		spin = 0.0
 	wag = lerpf(wag, w, minf(1.0, dt * 6.0))
+	if dt > 0.0:
+		var gpos := global_position
+		var fwd_v := 0.0
+		if _tl_seen:
+			fwd_v = -(global_transform.basis.inverse() * ((gpos - _tl_p) / dt)).z
+		var acc_f := (fwd_v - _tl_fwd) / dt if _tl_seen else 0.0
+		_tl_p = gpos
+		_tl_fwd = fwd_v
+		_tl_seen = true
+		var hs := minf(dt, 1.0 / 30.0)
+		var ft := -tail_lag * TAIL_LAG_K - _tl_v * TAIL_LAG_D
+		ft.y += -turn_rate * TAIL_LAG_TURN
+		ft.x += clampf(acc_f, -30.0, 30.0) * TAIL_LAG_ACC
+		_tl_v += ft * hs
+		tail_lag += _tl_v * hs
+		tail_lag = Vector2(clampf(tail_lag.x, -0.6, 0.6), clampf(tail_lag.y, -0.8, 0.8))
 	tail_ph = fposmod(tail_ph + dt * rate, 1.0)
 	spin_ph = fposmod(spin_ph + dt * 3.2, 1.0)
 	# height: -1 tucked under, 0 out behind (a little up), +1 high
@@ -1422,6 +1451,9 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool, run :=
 			yy += (cos(a) * (0.9 if i == 0 else 0.3)) * spin
 		# lying down, the tail wraps round beside the body
 		yy += 0.32 * _c("lie")
+		# the lag: more toward the tip
+		xx += tail_lag.x * (0.35 + 0.12 * i)
+		yy += tail_lag.y * (0.45 + 0.18 * i)
 		# the shake runs on down the tail, a beat behind the body
 		yy += sin(t * TAU * 7.0 - 1.2 - i * 0.5) * 0.5 * _c("shake") * (1.0 - clampf(_c("shake_body"), 0.0, 1.0)) + sin(t * TAU * 7.5 - 2.4 - i * 0.5) * 0.7 * sk_tail
 		# a scruffy tail is a little floppy at the tip
