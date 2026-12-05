@@ -272,6 +272,20 @@ func _bridge() -> void:
 		var fwd := Vector3(-sin(dog.heading), 0, -cos(dog.heading))
 		var right := Vector3(cos(dog.heading), 0, -sin(dog.heading))
 		var j := 0
+		# remember each dog's own patch the first time, so "all" puts every one back home
+		for d in town:
+			if not d.has_meta("home"):
+				d.set_meta("home", [d.patch, d.radius])
+		if mode == "all":
+			for d in town:
+				var h: Array = d.get_meta("home")
+				d.patch = h[0]
+				d.radius = h[1]
+				d.global_position = h[0]
+				d.visible = true
+				d.process_mode = Node.PROCESS_MODE_INHERIT
+				d._go("stand", 1.0)
+			return {"ok": true, "mode": mode, "shown": town.size()}
 		if mode == "behind":
 			# every kind in a row 8 m ahead of her, facing away, standing: the player's view of dogs from behind
 			var n := town.size()
