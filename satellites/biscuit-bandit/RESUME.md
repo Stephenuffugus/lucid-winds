@@ -1,6 +1,6 @@
 # RESUME.md (keep the top block true)
 
-**State, 5 Dec 2026, 04:45 UTC, the DOG lane after the owner played step 8 (brief 79 amended at its top), DONE
+**State, 5 Dec 2026, 04:40 UTC, the DOG lane after the owner played step 8 (brief 79 amended at its top), DONE
 but for three pictures:** the box restarted 00:29 (scratch rebuilt: `tools/check.sh 1`). The world's step 8
 head (90fd57aa0) is merged in (924944ceb), 47/47 on it. HELLO READY (7f3fbd59c) and after it: the hello swings
 the lens to her side and is a two-shot (061447bcc); what she does matches the paw's sign (pat the hello pose,
