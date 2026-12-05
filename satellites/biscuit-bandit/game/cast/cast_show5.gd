@@ -161,10 +161,11 @@ func set_shot(name: String) -> Dictionary:
 				_step(50)
 				_chase_yaw(Vector3(9.0, 0, 4.4), -PI * 0.5 + 0.35)
 			else:
-				# out of her gate and along the pavement to the old lady's front: the way of the evening
-				_the_dog(Vector3(7.4, 0, 4.3), PI * 0.5 - 0.12)
+				# coming along the pavement toward her gate and the old lady's front: the cat on its wall
+				# and the cottage to the right, the catch game in the road, the gardener over the road
+				_the_dog(Vector3(12.0, 0, 4.2), 1.29)
 				_step(70)
-				_chase_yaw(Vector3(7.4, 0, 4.3), PI * 0.5 - 0.12)
+				_chase_yaw(Vector3(12.0, 0, 4.2), 1.29)
 		"hello_ev":
 			_light("evening")
 			_street("evening")
