@@ -32,6 +32,36 @@ point between the cat and the dog). See "Asked of the STORY lane" below.
 New sound names the brain emits (the SOUND lane's `sfx.gd` ignores names it does not have):
 `give`, `tug`, `tumble`, `nose`, `wear`, `unwear`, `come_on`, `shake`.
 
+### The sheet `lw-drafts/drops-dec04/biscuit/sheets/dog-moves.png` (opened, 5 Dec 00:00)
+Made with `test/dog-moves.mjs cam|hand|moves1|moves2` (the room build, test blocks staged in the
+living room), `test/dog-sprint.mjs old|new` (the phone build's street, real keys, `?oldcam=1` for the
+old camera) and `test/dog-moves-sheet.py`. OLD beside NEW for the tight place, the crate and the hand
+back (OLD there is the director's own step 7 frame); each move at its best moment and at its worst
+angle on purpose, all from the player's camera with the controls on. What is still wrong in it:
+- **The tight place NEW is mended but not lovely:** the lens rises from a step behind her and looks
+  down steeply (54 degrees more), so she is small, seen from above, and the boards are a brown band
+  across the top third. It is staged with test blocks in the room, not the town's real gap: the first
+  look in the real gap is still owed (in the phone build, `?place=town`).
+- **The crate NEW works:** the table, the plates and the bun are beyond her; her head is low in the
+  frame and the view is from high on her right.
+- **Give** from the player's camera reads only as "she sits": the thing in her mouth is small and the
+  paw patting the air is hidden by her own body from behind. **Tug** without a rope or a puppy reads as
+  a play bow; the dropped sausages stood up beside her like a post. **Nose** reads as sniffing a board;
+  the latch is a speck. **Wear** with my test sheet (a white box with straight sides) reads as a little
+  table on her back: the real sheet is the street lane's; her face does poke out under it. In the worst
+  wear frame she had walked on into the doorway.
+- **Come on** reads at once: her face turned back over her shoulder at the camera. From in front the
+  same turn reads as a stare.
+- **Shake** cannot be judged in a still: one frame is a dog with a fanned tail. It needs moving pictures.
+- The labels of the first row overlap (the sheet maker's text is wider than its column).
+
+### The straight answer
+A child would laugh at the **tug's tumble** (the other side lets go and she flops back on her bottom,
+eyes wide, then wags) and at the **shake** in motion (the wave from her nose to the end of her tail with
+the ears flapping), and at **wear** once it is the real sheet (the silly ghost already made the director
+laugh; now she peeps out). **Come on** is charming, not funny. **Give** and **Nose** are only poses: sweet
+and clear in the quick look, but from behind they say nothing without a person or a latch that answers.
+
 ### Asked of other lanes
 - **STORY:** end the opening look with `main.cam.take_back(self, 1.2)` (in `story_intro.gd`, where the
   last segment now eases to the chase camera by itself), so the dog is aimed at from the first frame of
