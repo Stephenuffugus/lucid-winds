@@ -26,8 +26,9 @@
 - DONE item 7 02:41 "CROW READY": `game/cast/crow.gd` (CastCrow), 1,076 triangles, 20 bones. Rules 37/37 (six crow rules).
 - DONE item 4 02:51 "PUPPY READY": `game/cast/dog_kind.gd` (CastDog, kinds "puppy" 1,568 triangles and "scruffy"
   1,824: the dog next door made cheap, was 8,103). Rules 42/42 (five dog rules).
-- DONE item 5 03:05 THE SQUIRREL: `game/cast/squirrel.gd` (CastSquirrel), 1,166 triangles. Rules 46/46 (four squirrel rules).
-- NEXT: 6 the baker; then the sheet cast-2.png (the show scene, the game's light).
+- DONE item 5 02:55 THE SQUIRREL: `game/cast/squirrel.gd` (CastSquirrel), 1,166 triangles. Rules 46/46 (four squirrel rules).
+- DONE item 6 03:02 THE BAKER: role "baker" (and "shopkeeper" now means her too). Rules 47/47 (`baker`).
+- NEXT: the sheet cast-2.png (the show scene in the game's light, from the player's camera), then the report.
 - Quick look (no browser): `POSES=x.json test/cast-look.sh out.png "pose:view"`; rules `test/cast-rules.sh` (17/17).
 - First shift (4 Dec): the cat ("CAT READY"), the person kit, five residents, the scruffy dog, the show, sheet
   `sheets/cast.png`. The skeleton re-attach fix (a14343df2) stands.
@@ -311,7 +312,7 @@ brain: move the node, and the legs walk (under 2.2 m/s) or run by themselves fro
 | `set_pose(p)` | `"stand"` `"sit"` (hips to the channel `seat`, default knee height: put a seat under them) `"kneel"` |
 | `set_mood(m)` | `"neutral"` `"kind"` `"happy"` `"cross"` `"worried"` `"surprised"` `"nervous"` `"sleepy"` (the face's defaults) |
 | `act(name, seconds := 0.0, at = null) -> bool` | `"wave"` `"point"` (at a world point) `"tut"` (the wagging finger) `"shoo"` `"startle"` `"laugh"` `"eat"` `"sip"` (hand to mouth twice) `"pat"` (bends and pats at a world point: the dog's head) `"glance"` (a nervous look over the shoulder) `"bounce"` (on the toes) `"water"` (the can tips) `"shake_head"` (slow, arms folded) `"dig"` (on the knees). False for an unknown name |
-| `signature(at = null)` | the resident's own gesture: old lady `laugh` (whole body), postman `glance`, child `bounce`, gardener `water`, shopkeeper `shake_head` (arms folded is his standing pose) |
+| `signature(at = null)` | the resident's own gesture: old lady `laugh` (whole body), postman `glance`, child `bounce`, gardener `water`, baker (and "shopkeeper") `dust` (her hands on her apron, a small white puff) |
 | `stop_act()`, `acting()`, `act_k()`, `set_gait()`, `set_shadow()`, `set_far()`, `cost()`, `idle` | as the cat |
 
 | Channel | Range | Moves |
@@ -328,7 +329,13 @@ brain: move the node, and the legs walk (under 2.2 m/s) or run by themselves fro
 | `fold` | 0..1 | arms folded |
 | `seat` | metres | the seat's height for `"sit"` |
 
-**What each costs** (triangles; each is 1 draw call, plus 1 shadow draw of the same triangles with `"real"`
+**The baker** (5 Dec, the book's 3.6; `CastResidents.make("baker")`, and "shopkeeper" now makes her too): a
+raspberry blouse with the sleeves rolled, floury forearms and hands, a smudge of flour on her cheek, a long white
+apron, a white kerchief over her bun, a long loaf along her left forearm at her side (channel `tuck_l`, item
+`loaf_arm`); her gesture `dust` dusts her hands on her apron with a small white puff (`cast_puff.gd`, one small
+draw for 0.7 s). Rule `baker`. The bald shopkeeper with folded arms is gone.
+
+**What each costs (4 Dec, before the realistic rebuild; see the costs table for 5 Dec)** (triangles; each is 1 draw call, plus 1 shadow draw of the same triangles with `"real"`
 shadows, or one 12-triangle blob draw instead): old lady 2,390, child 2,384, gardener 2,306, postman 2,210,
 shopkeeper 1,902, a plain person 1,966; the cat 2,826. Ten of the cast together (rule `crowd`, five residents,
 four cats and a person): 10 draws, 23,724 triangles, 47,448 counting the shadow pass.

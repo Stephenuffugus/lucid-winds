@@ -39,7 +39,7 @@ func _ready() -> void:
 		"idle_alive", "head_follows", "turns_body", "walk_styles", "mouth_shapes", "friend_levels", "down_default",
 		"crow_cost", "crow_channels", "crow_acts", "crow_fly", "crow_reads", "crow_gait",
 		"dog_cost", "dog_channels", "dog_acts", "dog_poses", "dog_gait",
-		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait"]
+		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait", "baker"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -1491,3 +1491,37 @@ func _case_squirrel_gait() -> Dictionary:
 		res[str(v)] = {"gait": q.gait_now, "rise_m": snappedf(rise, 0.001)}
 		q.queue_free()
 	return {"pass": res["0.3"]["gait"] == "walk" and res["1.5"]["gait"] == "bound" and res["1.5"]["rise_m"] > 0.02, "gaits": res}
+
+
+## The baker (item 6): the loaf tucked along her left forearm at her side, floury forearms,
+## and dusting her hands on her apron makes a small white puff.
+func _case_baker() -> Dictionary:
+	var p := _person("baker")
+	_run(p, 90)
+	var loaf := p.bone_global("held_l").origin
+	var hip := p.bone_global("hips").origin
+	# the forearm's skin is floury: lighter than the face's
+	var lum := func(c: Color) -> float: return c.r * 0.3 + c.g * 0.59 + c.b * 0.11
+	var fore := 0.0
+	var nf := 0
+	var face := 0.0
+	var nh := 0
+	for i in p._V.size():
+		var bi: int = p._BI[i * 4]
+		if bi == p.B["arm1_l"] and p._V[i].y < p.leg + p.T * 0.9 - p.ua - 0.04:
+			fore += lum.call(p._C[i]); nf += 1
+		elif bi == p.B["head"] and p._N[i].z < -0.8:
+			face += lum.call(p._C[i]); nh += 1
+	fore /= maxf(nf, 1)
+	face /= maxf(nh, 1)
+	p.act("dust")
+	var puffs := 0
+	for f in int(CastPerson.ACTS["dust"] * 60.0):
+		_run(p, 1)
+		puffs = maxi(puffs, get_tree().get_nodes_in_group("cast_puff").size())
+	for n in get_tree().get_nodes_in_group("cast_puff"):
+		n.queue_free()
+	var ok: bool = loaf.x < -0.05 and loaf.z < hip.z - 0.1 and loaf.y > p.leg * 0.85 and loaf.y < p.leg + p.T * 0.6 and fore > face + 0.05 and puffs >= 1 and p.signature_act == "dust"
+	var r := {"pass": ok, "loaf_at": [snappedf(loaf.x, 0.01), snappedf(loaf.y, 0.01), snappedf(loaf.z, 0.01)], "forearm_vs_face_light": [snappedf(fore, 0.01), snappedf(face, 0.01)], "puffs": puffs, "tris": p.tris}
+	p.queue_free()
+	return r
