@@ -57,6 +57,7 @@ const STANDIN_FACE := Vector3(8.3, 0.0, 2.0)      # her gate (the gap in her fro
 var basket: Node3D = null
 var standin := false
 var _body_scale := Vector3.ONE
+var _through := Vector3.ZERO        # brief 132: the way out behind her in the frame (the open kitchen door, or her gate)
 
 func _basket(place: Node) -> Node3D:
 	var b := get_tree().get_first_node_in_group("dog_basket")
@@ -175,6 +176,7 @@ func _place_cam() -> void:
 		var f: Vector3 = d.call("forward") if d.has_method("forward") else -(d as Node3D).global_basis.z
 		f.y = 0.0
 		_fwd = f.normalized() if f.length() > 0.01 else Vector3.FORWARD
+		_through = _way_out(place)
 		if d.has_method("set_mood") and not d.has_method("nap"):
 			d.call("set_mood", "sleepy", 1.0, 0.0)
 	for c in place.find_children("*", "CanvasLayer", true, false):
@@ -188,25 +190,66 @@ func _place_cam() -> void:
 	_t = 0.0
 	_drift(0.0)
 
-## A slow drift close by her: at her left side and a little behind, a metre up, looking across her and on
-## through the way out (the door, her gate, the evening street), so that she is a third of the frame on its
-## right (the title's words and Play are on the left, mute and full screen top right); twenty seconds one
-## way, twenty back. Her side rises and falls (a sleeping breath, the title's own, on her body's scale).
-## The lens is pulled in front of anything solid between it and her.
+## Brief 132 item 5, the title's frame: she is WHOLE in it, asleep, about a third of its height, on its right
+## (the title's words and Play are on the left, mute and full screen at the top right), and behind her the way
+## out: the open kitchen door and the evening street beyond it (the TOWN lane's kitchen), or, with the stand-in
+## basket in her yard, her open gate and the street. The lens sits low (a dog's eye, 0.55 m) on the far side
+## of her from the way out, so the line from the lens to the way out passes just to her left: she is in front,
+## the door and the street behind her, nothing solid between. It drifts a hand's width over forty seconds; her
+## side rises and falls (the title's own breath, on her body's scale, until the DOG lane's sleeping breath shows).
+const LENS_H := 0.55                 # the lens's height over her
+const LENS_BACK := 1.38              # her distance from the lens along its axis (she is about a third of the frame)
+const LENS_SIDE := 0.45              # how far right of the lens's axis she lies (she sits about two thirds across)
+## The way out behind her: the kitchen door's middle a metre outside (HomeCorner's KDOOR, KZ, when the TOWN
+## lane's kitchen is in), else where the basket faces (the stand-in's: her gate), else 3 m ahead of her.
+func _way_out(place: Node) -> Vector3:
+	if not standin:
+		for n in place.find_children("*", "Node3D", true, false):
+			var sc = n.get_script()
+			if sc == null:
+				continue
+			var cm: Dictionary = (sc as Script).get_script_constant_map()
+			if cm.has("KDOOR") and cm.has("KZ") and cm["KDOOR"] is Vector2 and cm["KZ"] is Vector2:
+				var kd: Vector2 = cm["KDOOR"]
+				var kz: Vector2 = cm["KZ"]
+				var hw = place.get("home")
+				var xf: Transform3D = (hw as Node3D).global_transform if hw is Node3D else (n as Node3D).global_transform
+				return xf * Vector3((kd.x + kd.y) * 0.5, 0.0, kz.y + 1.0)
+	if basket != null and standin:
+		var hw2 = place.get("home")
+		if hw2 is Node3D:
+			return (hw2 as Node3D).global_transform * STANDIN_FACE
+	if basket != null and basket.has_method("face"):
+		return basket.call("face")
+	return _at + _fwd * 3.0
+
 func _drift(dt: float) -> void:
 	_t += dt
-	var side := _fwd.cross(Vector3.UP).normalized()       # her right
 	var k := sin(_t * TAU / 40.0)
-	var eye := _at - side * (1.5 + 0.12 * k) - _fwd * (0.45 + 0.15 * k) + Vector3(0, 1.0 + 0.06 * k, 0)
-	# aim left of her so she sits at about two thirds across, and a little above her so the street shows
-	var look := _at + _fwd * 1.6 + side * 0.35 + Vector3(0, 0.42, 0)
+	var c := _at + Vector3(0, 0.2, 0)                     # her middle, curled in the basket
+	var to_t := Vector3(_through.x - c.x, 0, _through.z - c.z)
+	if to_t.length() < 0.5:
+		to_t = _fwd * 3.0
+	var dist_t := to_t.length()
+	var base := to_t / dist_t
+	var side := LENS_SIDE + 0.05 * k
+	var alpha := asin(clampf(side / dist_t, 0.0, 0.9))
+	# the axis through the way out, turned so that it passes `side` metres to her left as the lens sees her
+	var v := base.rotated(Vector3.UP, alpha)
+	if (c - _through).dot(v.cross(Vector3.UP)) < 0.0:
+		v = base.rotated(Vector3.UP, -alpha)
+	var s_her := (_through - c).dot(v)                    # how far the way out lies beyond her, along the axis
+	var eye := _through - v * (s_her + LENS_BACK + 0.08 * k)
+	eye.y = _at.y + LENS_H + 0.03 * k
+	var look := _through
+	look.y = _at.y + 0.45
 	var place: Node = world.get("place") if world else null
 	var d = place.get("dog") if place else null
 	if d != null and d.get("body") is Node3D:
-		var br := sin(_t * TAU / 3.4)
-		(d.get("body") as Node3D).scale = _body_scale * Vector3(1.0 + 0.018 * br, 1.0 + 0.035 * br, 1.0)
+		var br := sin(_t * TAU / 3.6)
+		(d.get("body") as Node3D).scale = _body_scale * Vector3(1.0 + 0.03 * br, 1.0 + 0.06 * br, 1.0)
 	var ss := (cam.get_parent() as Node3D).get_world_3d().direct_space_state
-	var from := _at + Vector3(0, 0.6, 0)
+	var from := c + Vector3(0, 0.25, 0)
 	var hit := ss.intersect_ray(PhysicsRayQueryParameters3D.create(from, eye))
 	if not hit.is_empty():
 		eye = from.lerp(hit.position, 0.85)

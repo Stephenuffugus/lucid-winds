@@ -101,13 +101,18 @@ const FULL := {
 		# half of what they were, so the ground between lamps is dark and a lamp's pool matters; the sky deep;
 		# the far haze a deep lit blue that comes sooner (the far end in shadow, never black); her own fill
 		# low (a lamp lights her when she steps into its pool, the rim when she is out of it)
-		"sun_rot": Vector3(-42, -150, 0), "sun_col": Color(0.56, 0.66, 1.0), "sun_e": 0.13, "shadow": 0.5,
-		"amb_col": Color(0.28, 0.33, 0.6), "amb_e": 0.24,
-		"fog_col": Color(0.17, 0.22, 0.42), "fog_d": 0.013,
-		"sky": [Color(0.13, 0.17, 0.34), Color(0.015, 0.025, 0.09), Color(0.06, 0.07, 0.13)], "sky_glow": [Color(0.22, 0.27, 0.48), 0.35],
+		# brief 132 item 4 (a warm night, not a violet one): the moon a cool GREY-blue (less red under the blue,
+		# less saturated), the shade and the haze the same grey-blue, the sky a deep slate; the grade's top a hair
+		# warm and its colour a touch less, so the warm things (the pools of real lamplight, the windows and the
+		# light they throw, the porch lights) are the only colour in the street; her rim a step down (her cream
+		# chest read white)
+		"sun_rot": Vector3(-42, -150, 0), "sun_col": Color(0.64, 0.73, 0.9), "sun_e": 0.13, "shadow": 0.5,
+		"amb_col": Color(0.3, 0.36, 0.48), "amb_e": 0.24,
+		"fog_col": Color(0.15, 0.19, 0.27), "fog_d": 0.013,
+		"sky": [Color(0.13, 0.17, 0.25), Color(0.02, 0.03, 0.065), Color(0.07, 0.075, 0.1)], "sky_glow": [Color(0.24, 0.28, 0.36), 0.35],
 		"glow": 1.0, "lamps": 1.0, "moon": true, "reach": 7.0,
-		"dog": [Color(1.0, 0.8, 0.6), 0.14, 0.26], "rim": [1.15, 0.55],
-		"grade": {"lift": Color(0.012, 0.016, 0.04), "gain": Color(0.95, 0.95, 1.0), "sat": 1.0},
+		"dog": [Color(1.0, 0.8, 0.6), 0.14, 0.26], "rim": [0.95, 0.5],
+		"grade": {"lift": Color(0.014, 0.016, 0.03), "gain": Color(0.97, 0.95, 0.93), "sat": 0.94},
 	},
 	# step 10, second pass (brief 129 item 5): another world. A sky the day never has (mint at the horizon, a
 	# violet zenith), a thick pale haze the street dissolves into (with world_look's ring of cloud), a soft lift
@@ -626,7 +631,7 @@ func _moon(dome: MeshInstance3D) -> void:
 	var u := md.cross(Vector3.UP).normalized()
 	var w := u.cross(md).normalized()
 	var mr := r * 0.06
-	for ring in [[mr * 2.4, Color(0.5, 0.56, 0.82, 0.5)], [mr, Color(1.0, 0.97, 0.86, 1)]]:
+	for ring in [[mr * 2.4, Color(0.55, 0.62, 0.74, 0.5)], [mr, Color(1.0, 0.97, 0.86, 1)]]:
 		var rr: float = ring[0]
 		for i in 20:
 			var a0 := TAU * i / 20.0

@@ -440,6 +440,7 @@ func _reads_all(a: Dictionary) -> void:
 ##   {"shot": name}           one frame, then: the reads measure, the counters, and the picture kept as PNG
 ##   {"num": name}            the same without the picture
 ##   {"frames": n}            wait n frames
+##   {"reach": m}             the sun's real shadow reach (0: no real sun shadow), to measure its cost
 var tour_out := {"done": false, "rows": [], "at": 0}
 var tour_png: Array = []
 func _tour(steps: Array) -> void:
@@ -486,6 +487,13 @@ func _tour(steps: Array) -> void:
 				for n in get_tree().get_nodes_in_group("day_listener"):
 					if n is CastRounds:
 						(n as CastRounds).settle(str(d["part"]))
+		if d.has("reach"):
+			# brief 132 (the budget): the sun's real shadow reach in metres, 0 = no real sun shadow (what it costs)
+			var sn = _parts()["sun"]
+			if sn is DirectionalLight3D:
+				(sn as DirectionalLight3D).shadow_enabled = float(d["reach"]) > 0.0
+				if float(d["reach"]) > 0.0:
+					(sn as DirectionalLight3D).directional_shadow_max_distance = float(d["reach"])
 		if d.has("frames"):
 			for f in int(d["frames"]):
 				await RenderingServer.frame_post_draw
