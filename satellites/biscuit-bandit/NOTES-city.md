@@ -10,8 +10,8 @@
   6 the asks (WORLD: two drawer places). Both native timers: bar met. Rules 6/6 (`node test/city-rules.mjs`).
 - DONE: the browser budget table (every view inside: worst the street at second one, 62 calls, 57,418 triangles),
   the sheet `sheets/city-first.png` (opened, what is wrong in it written below), both timers on the final code.
-- NEXT (a later shift): the asks below; the roof and the tower's foot shot again (run M at 05:05); her far skyline
-  denser; the boat bigger in the quay's frame.
+- NEXT (a later shift): the asks below; the city below the roof (roofs with things on them, the window pattern
+  from above); her far skyline denser; the boat bigger in the quay's frame (stand nearer the berth).
 - The browser on this box draws a frame in 1 to 4 s (load 12 on 2 cores): a look run holds 4 to 6 views at most.
 
 ## Run it
@@ -101,7 +101,7 @@ Seen (opened) and mended before the sheet, in the order found:
 | deck_back | the deck mid-water, facing back (the city behind) | 11 | 25,753 |
 | lawn | the lawn facing the statue | 26 | 43,979 |
 | join | WORST: the join, built street to skyline | 21 | 46,075 |
-| tower_foot | WORST: a tower's top from its foot | 31 | 34,687 |
+| tower_foot | WORST: a tower's top from its foot | 30 | 35,639 |
 | quay_edge | WORST: over the quay's edge into the water | 17 | 34,789 |
 | under_boat | WORST: in the water under the boat's side | 21 | 37,372 |
 
@@ -121,7 +121,7 @@ How it stays inside (what is shared or batched):
 - The skyline is ONE mesh of 288 triangles (48 towers: a front, a side and a top each); the shells round the chunk
   one mesh of 2,116; the street's own buildings far off one mesh of 972; her far shape 277.
 
-## THE SHEET `sheets/city-first.png` (opened 05:05; 15 frames; frames 6 and 11 shot again after it, see below)
+## THE SHEET `sheets/city-first.png` (opened 05:05, remade and opened again 05:18 with frames 6 and 11 shot again; 15 frames, 286 KB)
 Straight answers:
 - **Does it feel like a BIG city from a dog's height?** Yes from her eyes looking up (frame 2: the 30-floor tower's
   windows run to the sky, its clock, the brick neighbour leaning in) and at the crossroads (frame 4: towers on every
@@ -137,10 +137,12 @@ Straight answers:
 What is wrong in the sheet (worst first):
 1. **She faces the lens in most held frames** (3, 5, 6, 12, 14). The view keeps her heading; her body still turns
    round to the lens: it is the dog lane's open fault (step 8, point 1), not the city's, but the city shows it most.
-2. **The roof (6) does not show "the whole city below"**: the bird bath's water fills the foreground and past the
-   railing the far towers are grey shapes. Shot again from the west railing (frame below, run M).
-3. **A tower's top from below (11)**: from under the lobby's canopy the lens sees the canopy and her own ear. Shot
-   again from the quay side, out from under it (run M).
+2. **The roof (6)**: from the west railing the city lies below her now (the building tops, the street, the skyline),
+   but it reads washed pale and flat: from 98 m the windows' pattern fades to its average and the roofs are plain.
+   (The first roof frame looked down at a bird bath; the second put her inside a tree's tub: both views moved.)
+3. **A tower's top from its foot (11)**: from her eyes at the tower's quay side, the sweet shop's striped awning and
+   pole fill the lens and hide the wall going up; from under the lobby's canopy (the frame before) the canopy and her
+   own ear did. Standing at a shop front she cannot see the top of the building she is at: true, and not pretty.
 4. **The shop front (3)**: a passing child fills the right third of the frame from 1 m; the goods read (loaves, cakes,
    flowers), the faces of the shops are dim.
 5. **The quay (7)**: the boat is small at the right; the bench fills the left.
