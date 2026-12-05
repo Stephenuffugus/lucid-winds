@@ -1704,7 +1704,15 @@ func kit(xf: Transform3D) -> Array:
 	# the small fronts: a bin at each
 	for k in 3:
 		bin.call("bin_small%d" % k, Vector3(SMALL.x + k * 6.0 + 3.1, 0.0, FRONT_S - 0.5), 0.0, k == 1, "small")
+	# the gap-fillers are for what is NEAR her (6 m): drawn only to FILL_FAR (the budget: from the green end they
+	# cost 3,500 triangles and 10 calls drawn to 22 m)
+	for sp in out:
+		if str(sp.id).trim_prefix("home_") in FILLERS:
+			sp["far"] = FILL_FAR
 	return out
+
+const FILLERS := ["lpigeons", "ostack", "puddle_w", "puddle_e", "marrow", "qcrate", "ygrass", "ygrass2"]
+const FILL_FAR := 12.0
 
 ## Four people standing in the street (the budget's people), in WORLD coordinates. Roles only.
 func folk(xf: Transform3D) -> Array:

@@ -341,7 +341,7 @@ func _dog_gate() -> void:
 		gg.box(Vector3(0.05, 0.05, 0.08), Vector3(-1.1, 0.5, 0.0), C_IRON, false))
 	mi.name = "GateMesh"
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.visibility_range_end = 30.0
+	mi.visibility_range_end = 20.0
 	gate_pivot.add_child(mi)
 	gate_pivot.rotation.y = -1.75             # open, into the yard, along the fence's inside
 

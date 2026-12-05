@@ -267,7 +267,7 @@ func _home_build() -> void:
 		r.place(spec.at, spec.yaw, data.seed + (spec.id as String).hash() % 1000)
 		if not (spec.cfg as Array).is_empty():
 			r.callv("config", spec.cfg)
-		r.vis_range = HOME_REACT_FAR
+		r.vis_range = float(spec.get("far", HOME_REACT_FAR))
 		r.stamp_part = "homes"
 		r.set_meta("spot", spec.part)
 		r.top_level = true

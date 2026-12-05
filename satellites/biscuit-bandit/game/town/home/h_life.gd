@@ -370,8 +370,8 @@ func _build_vane() -> void:
 	var am := MeshInstance3D.new()
 	am.mesh = st.commit()
 	am.material_override = StreetGeo.shared_mat()
-	am.visibility_range_end = 70.0
-	mast.visibility_range_end = 70.0
+	am.visibility_range_end = 40.0
+	mast.visibility_range_end = 40.0
 	am.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	arrow.add_child(am)
 
