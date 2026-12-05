@@ -29,7 +29,9 @@ try {
     await rafFrames(page, 1);
     console.log(name, 'set', Math.round((tb - ta) / 1000), 's, frames', Math.round((Date.now() - tb) / 1000), 's');
     const file = `${SHOTS}/cast5-${name}.png`;
-    await page.screenshot({ path: file });
+    const tsh = Date.now();
+    await page.screenshot({ path: file, optimizeForSpeed: true, captureBeyondViewport: false });
+    console.log(name, 'screenshot', Math.round((Date.now() - tsh) / 1000), 's');
     const perf = perfOn ? await q(page, 'perf') : null;
     const inf = perfOn ? await q(page, 'cast2_info') : null;
     const ok = !!(inf && inf.figures);
