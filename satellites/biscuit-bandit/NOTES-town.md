@@ -10,8 +10,11 @@
   street's chalk and road, long grass at the corner's hedge (8eccde969); two views reframed (1adb980d0).
 - The native timer on 1d7bf54a3: NOT met, as last night (crossings 5.5 to 6.6 ms, warm plain run 4.27); the first 3 s
   after load since the merge are the SOUND lane's bake (up to 42.7 ms).
-- NEXT: the sheet `sheets/home-section.png` from `test/town-home-shots.mjs` (HOME's page; the world page loads every
-  place first and gave one view in 200 s), the budget table, the report. Rules: home 5/5, town 28/28, street 15/15.
+- DONE: the sheet `sheets/home-section.png` (19 views, opened; straight answer: at the green still a set, less of one)
+  and the budget table (worst from the bench: 108 / 56,744 on HOME's page, about 58,100 on the world page).
+- NEXT SHIFT: along the viaduct and over a wall re-shot (the page died at the time limit), the softened worn patches
+  looked at, the lock-up yard's floor, the houses at the dog's eye (plinths, sills, drainpipes), the back lane.
+  Rules: home 5/5, town 28/28, street 15/15.
 
 **RESUME (night shift, brief 73, 4 to 5 Dec; keep this block true):**
 - DONE: merged `biscuit-world-dec04` 48ff94b8f. (1) the gap's faults 9a8251fd5. (2)+(3) HOME's shell and the join
@@ -103,6 +106,16 @@ gardener's (12) and the baker's (14) views now show their spots; both ways out r
 **The straight answer: standing at the green, it is still a SET**, less of one than last night: the ground is used
 and the wall is old stone, but nobody lives there yet. What makes it a place is someone on it (CAST, STORY), not
 more props.
+
+### Decisions made alone (brief 78)
+1. HOME's budget is measured on the WORLD page (the owner's build), not only on HOME's own: the world page dresses her
+   in the painted body and is about 1,400 triangles heavier a view.
+2. What cannot be seen is not drawn, by hand-made rules, not by an engine feature: the back lane's floor by where the
+   camera stands; the town's skyline and ground while she stands in HOME (both shown again in a funnel and beyond).
+3. In HOME the corner's flowers are drawn to 15 m (was 18) and reactions to 22 m (was 24); the corner's file is untouched.
+4. The green's new things she can touch are a leaf heap (autumn leaves: the conkers already say autumn) and long grass
+   she can hide in, by the wall and at the foot of the corner's hedge; the children chalk the road (a play street).
+5. The sheet is shot on HOME's own page (the world page gave one view in 200 s on this box tonight).
 
 ### The budget table, brief 78 (the story corner in place, four people in the street, the merged step 8 head)
 Pictures and counters from `test/town-home-shots.mjs` on HOME's own page (844 x 390, the player's camera, the
