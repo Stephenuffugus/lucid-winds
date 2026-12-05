@@ -108,7 +108,7 @@ const T0 = Date.now();
 const el = () => ((Date.now() - T0) / 1000).toFixed(0) + ' s';
 try {
   const title = process.env.TITLE === '1';
-  const o = await open(browser, { width: W, height: HGT, touch: true }, title ? 'test=1&title=1&warm=0' : 'test=1&place=home&warm=0');
+  const o = await open(browser, { width: W, height: HGT, touch: true }, (title ? 'test=1&title=1&warm=0' : 'test=1&place=home&warm=0') + (process.env.EXTRA_Q ? '&' + process.env.EXTRA_Q : ''));
   const page = o.page;
   out.first_frame_ms = Math.round(o.firstFrameMs);
   console.log(el(), 'loaded', out.first_frame_ms, 'ms');
