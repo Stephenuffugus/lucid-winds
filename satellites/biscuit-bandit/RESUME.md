@@ -1,13 +1,14 @@
 # RESUME.md (keep the top block true)
 
-**WORLD lane, step 10b (the second take and a second release), from 19:49 UTC 5 Dec on `biscuit-world-dec04`, IN PROGRESS:**
-TAKEN: STORY f95b9de8c, TOWN a4ec08f3d, CAST ab3b5e298, DOG dcf13b025 (dog last); the CAST ask (a faint fill on the cast
-at night) 289743756. **RELEASED 20:27: `biscuit-web-dec04` 1e7ea10bc from f1748fd41 (game files = 289743756), DRY green,
-not pushed.** PROVEN so far: tut lens 10/10, clumsy 10/10 through her gate and 9/10 evenings (k6 stuck in the dog's own
-yard), world-loop 6/6, dog 71/72, cast 80/80, sound 6/6, world-facing 39/39; story, town-home, town, street, world-look,
-kinds, snout still running (/tmp/biscuit-scratch-world/m/final-289743756/summary.txt). PHONE-BUILD.txt line one
-WRITTEN (21:05); the sheet DONE (21:09, 16 cells, none NOT SHOT, opened). NEXT: the last night rows (b10/chain5.log, table:
-python3 -I b10/table.py), town/street suites, kinds alone, home_basket alone; the report. Details: NOTES-world.md top.
+**WORLD lane, brief 142 (step 10b, the second take and a second release), 19:49 to 21:35 UTC 5 Dec on `biscuit-world-dec04`:
+DONE.** RELEASED `biscuit-web-dec04` 1e7ea10bc from f1748fd41 (game files = 289743756), DRY green, not pushed; PHONE-BUILD.txt
+line one written (step 10's kept below). TAKEN: STORY f95b9de8c, TOWN a4ec08f3d, CAST ab3b5e298, DOG dcf13b025 (last);
+none left behind; the CAST ask (a night fill on the cast, proven free). PROVEN: tut lens 10/10 (one side only), clumsy
+10/10 through her gate and 9/10 evenings (k6 sticks in the dog's yard with the merge, not with the dog alone: asked).
+NEW REDS that come with the DOG head (asked): she no longer tips a bin (street, town `bin`), the corner game's turn2 and
+turn3_big. Budget at 844, all under, thinnest the Tut tut's last frame 114 / 59,893; 422 reads LOW (32 calls, 14,000
+triangles on one frame). Sheet `sheets/step10-loop.png` (16 cells, none NOT SHOT, opened). Report 142. NEXT: the asks at
+the top of NOTES-world.md; the owner's phone for the Tut tut's frame rate.
 
 **WORLD lane, brief 119 (step 10: the take, the whole, the release), 16:07 to 19:45 UTC 5 Dec on `biscuit-world-dec04`:
 DONE.** RELEASED step 10: `biscuit-web-dec04` 1c9a1f0b7 from cedfcf08e (DRY green, not pushed; PHONE-BUILD.txt line one

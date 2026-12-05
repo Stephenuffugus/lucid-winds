@@ -67,6 +67,34 @@
   street 14/15 (both `bin`: the DOG head's, see the asks), kinds alone 14/16 (choose_no_overlap, dog_hello_side: the
   painted dog's model, as step 10).
 - NIGHT ROWS (844): second one 76 / 36,959; the steal 100 / 49,316; her gate 104 / 46,828; the green end 102 / 47,662.
+- THE BUDGET TABLE, step 10b (21:28; the browser's own counter on the release build at 844 x 390 unless marked;
+  draw calls / triangles; the cast present, the full look on; b10/table.py):
+
+| Beat | evening | night |
+|---|---|---|
+| 0 the title | 95 / 37,896 | - |
+| 1 second one (after Play) | 84 / 41,784 | 76 / 36,959 |
+| 2 the kitchen door | 88 / 43,527 | - |
+| 3 the street from her gate | 82 / 42,656 | - |
+| 4 a hello | 74 / 38,451 | - |
+| 5 the cat | 83 / 36,000 | - |
+| 6a her window | 80 / 47,135 | - |
+| 6b the steal (the meal) | 101 / 49,412 | 100 / 49,316 |
+| 7b Tut tut, 2.9-3.1 s left | 115 / 57,661 | 112 / 56,513 |
+| 7b Tut tut, 1.2 s left | 82 / 45,999 | (422: 80 / 44,477) |
+| 7b Tut tut, its last frame / just after | **114 / 59,893** | 112 / 58,923 |
+| x the old lady's gate | 106 / 46,532 | 104 / 46,828 |
+| x the street from the green end | 105 / 49,088 | 102 / 47,662 |
+| 8 the basket | 73 / 35,596 | - |
+| 9b the dream | 14 / 6,388 | - |
+| 10 woken at night | (night) 102 / 47,120 | |
+| worst: her kitchen corner | 34 / 28,417 | - |
+
+  All under 150 / 60,000; the thinnest the Tut tut's last frame at evening, 107 triangles under; the Tut tut's frames
+  between 1.2 s and its end are not all measured. **422 READS LOW:** the same night Tut tut frame (3.07 s left) is
+  80 / 42,345 at 422 x 195 and 112 / 56,513 at 844 x 390 (32 draw calls and 14,168 triangles more): step 10's rows
+  taken at 422 were low too. Cause not traced (the draw calls differ, so not only the painted dog's LODs). Measure at
+  844 or more from now on.
 - world-beats.mjs: b09b/b09c step the Tut tut by the GAME's clock (2.0 s and 0.6 s left); b18 the old lady's front
   gate with the dog in the gap off the pavement (placed, not caught mid-slide).
 
