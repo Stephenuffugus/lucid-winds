@@ -216,7 +216,7 @@ func _run() -> void:
 		"hello_worth", "lady_bench", "hs_bench_spot", "hs_found_two_shot", "bubble_kept", "lady_cast",
 		"ball_kick", "ball_roses", "ball_bot", "ball_turns", "ball_home", "ball_hello",
 		"clock_parts", "clock_moves", "clock_hold",
-		"ev_second_one", "ev_prize_30", "ev_hint", "ev_bot_unseen", "ev_bot_caught", "ev_save", "ev_old_save", "ev_dream_touch", "ev_words", "ev_cat_back", "ev_joined", "ev_stairs", "ev_title_unseen", "ev_title_caught", "ev_title_continue"]
+		"ev_second_one", "ev_prize_30", "ev_hint", "ev_bot_unseen", "ev_bot_caught", "ev_save", "ev_old_save", "ev_dream_touch", "ev_words", "ev_cat_back", "ev_joined", "ev_stairs", "ev_title_unseen", "ev_title_caught", "ev_title_continue", "ev_seen_cat"]
 	# the long ones (minutes of game time) run only when named: node test/story-rules.mjs answers_10min
 	var LONG := ["answers_10min"]
 	for c in cases:
@@ -2515,3 +2515,288 @@ func case_ev_stairs() -> void:
 	var on_sill: bool = s.corner.on_sill(dpos()) or s.corner.in_room(dpos())
 	ok("ev_stairs", lit and on_crate and on_butt and on_sill and line0.begins_with("Jump up crate") and line1.begins_with("Jump! Onto"),
 		{"lit": lit, "line0": line0, "line1": line1, "on_crate": on_crate, "on_butt": on_butt, "on_sill": on_sill, "frames": frames, "at": [snappedf(dpos().x, 0.01), snappedf(dpos().y, 0.01), snappedf(dpos().z, 0.01)]})
+
+# ---------------------------------------------------------------- (brief 136) SEEN: the framing rule
+## What the player sees from the chase lens at 844 x 390, measured with rays against the REAL meshes of the
+## scene (headless draws nothing): every drawn MeshInstance3D / MultiMeshInstance3D near the dog becomes a
+## test-only collider (layer 20, nothing else touches it). Faded things (the lens's `cam_fade`, transparency
+## 0.5 or more) and things not drawn at that range are left out, as the player's eye leaves them out.
+const SEEN_VP := Vector2(844, 390)
+const SEEN_LAYER := 1 << 19
+var _occ_root: Node3D = null
+var _occ_of := {}                 # RID -> GeometryInstance3D
+func _occ_skip(n: Node) -> bool:
+	for k in [s.dog, s.cat, s.lady, s.get("neighbours"), s.get("cast_rounds"), s.get("ui"), s.get("marks"), s.get("lunch"), s.get("meal")]:
+		if k is Node and is_instance_valid(k) and (k == n or (k as Node).is_ancestor_of(n)):
+			return true
+	return false
+
+func occ_build(around: Vector3, reach := 26.0) -> int:
+	if _occ_root != null and is_instance_valid(_occ_root):
+		_occ_root.queue_free()
+	_occ_root = Node3D.new()
+	_occ_root.name = "SeenOccluders"
+	add_child(_occ_root)
+	_occ_of.clear()
+	var tris := 0
+	for gi in s.find_children("*", "GeometryInstance3D", true, false):
+		if not (gi is MeshInstance3D or gi is MultiMeshInstance3D) or _occ_skip(gi):
+			continue
+		var g3 := gi as GeometryInstance3D
+		var bb: AABB = g3.global_transform * g3.get_aabb()
+		var dd := Vector2(clampf(around.x, bb.position.x, bb.end.x) - around.x, clampf(around.z, bb.position.z, bb.end.z) - around.z).length()
+		if dd > reach:
+			continue
+		var faces := PackedVector3Array()
+		if gi is MeshInstance3D:
+			var m: Mesh = (gi as MeshInstance3D).mesh
+			if m == null:
+				continue
+			var f0 := m.get_faces()
+			var xf := g3.global_transform
+			faces.resize(f0.size())
+			for i in f0.size():
+				faces[i] = xf * f0[i]
+		else:
+			var mm: MultiMesh = (gi as MultiMeshInstance3D).multimesh
+			if mm == null or mm.mesh == null:
+				continue
+			var f1 := mm.mesh.get_faces()
+			var n := mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count
+			for k in n:
+				var xk: Transform3D = g3.global_transform * mm.get_instance_transform(k)
+				if Vector2(xk.origin.x - around.x, xk.origin.z - around.z).length() > reach:
+					continue
+				for v in f1:
+					faces.append(xk * v)
+		if faces.is_empty():
+			continue
+		var body := StaticBody3D.new()
+		body.collision_layer = SEEN_LAYER
+		body.collision_mask = 0
+		var cs := CollisionShape3D.new()
+		var sh := ConcavePolygonShape3D.new()
+		sh.backface_collision = true
+		sh.set_faces(faces)
+		cs.shape = sh
+		body.add_child(cs)
+		_occ_root.add_child(body)
+		_occ_of[body.get_rid()] = g3
+		tris += faces.size() / 3
+	return tris
+
+## The occluders the eye does not see right now (faded by the lens, hidden, or past their drawing range).
+func _occ_ex(cam: Camera3D) -> Array:
+	var ex: Array[RID] = []
+	for rid in _occ_of:
+		var g3: GeometryInstance3D = _occ_of[rid]
+		if not is_instance_valid(g3) or not g3.is_visible_in_tree() or g3.transparency >= 0.5:
+			ex.append(rid)
+			continue
+		if g3.visibility_range_end > 0.0:
+			var c: Vector3 = (g3.global_transform * g3.get_aabb()).get_center()
+			if c.distance_to(cam.global_position) > g3.visibility_range_end:
+				ex.append(rid)
+	return ex
+
+func _ray(cam: Camera3D, to: Vector3, ex: Array) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(cam.global_position, to, SEEN_LAYER, ex)
+	q.hit_back_faces = true
+	return s.get_world_3d().direct_space_state.intersect_ray(q)
+
+## One look through the player's lens: are the subjects (points: [name, [world points]]) in the frame, how much
+## of each is hidden, and how much of the FRAME is taken by things nearer the lens than the nearest subject
+## (the floor she stands on is not a cover). Returns {in, hid, cover, by}.
+func seen_look(subjects: Array) -> Dictionary:
+	var cam: Camera3D = s.cam
+	var ex := _occ_ex(cam)
+	var r := Rect2(Vector2.ZERO, SEEN_VP)
+	var all_in := true
+	var hid := {}
+	var near_d := 99.0
+	for sb in subjects:
+		var pts: Array = sb[1]
+		var blocked := 0
+		for p in pts:
+			var pp: Vector3 = p
+			near_d = minf(near_d, cam.global_position.distance_to(pp))
+			if cam.is_position_behind(pp) or not r.has_point(Dog.project(cam, SEEN_VP, pp)):
+				all_in = false
+			var h := _ray(cam, pp, ex)
+			if not h.is_empty() and (h.position as Vector3).distance_to(pp) > 0.06:
+				blocked += 1
+		hid[sb[0]] = snappedf(float(blocked) / maxf(1.0, pts.size()), 0.01)
+	# the frame: a 24 x 12 grid of rays; a cover is a hit nearer than the nearest subject by 0.3 m, not a floor
+	var t := tan(deg_to_rad(cam.fov) * 0.5)
+	var tx := t * SEEN_VP.x / SEEN_VP.y
+	var ty := t
+	var cov := 0
+	var by := {}
+	var dfeet: float = s.dog.global_position.y
+	for iy in 12:
+		for ix in 24:
+			var u := (ix + 0.5) / 24.0
+			var v := (iy + 0.5) / 12.0
+			var dl := Vector3((u - 0.5) * 2.0 * tx, (0.5 - v) * 2.0 * ty, -1.0).normalized()
+			var dw: Vector3 = cam.global_basis * dl
+			var h := _ray(cam, cam.global_position + dw * (near_d + 2.0), ex)
+			if h.is_empty():
+				continue
+			var hp: Vector3 = h.position
+			if cam.global_position.distance_to(hp) > near_d - 0.3:
+				continue
+			var nrm: Vector3 = h.normal
+			if absf(nrm.y) > 0.7 and hp.y < dfeet + 0.25:
+				continue
+			cov += 1
+			var g3 = _occ_of.get((h.collider as CollisionObject3D).get_rid())
+			var nm := str(g3.name) if g3 != null else "?"
+			by[nm] = int(by.get(nm, 0)) + 1
+	var cp: Vector3 = cam.global_position
+	return {"in": all_in, "hid": hid, "cover": snappedf(cov / 288.0, 0.01), "by": by, "near": snappedf(near_d, 0.01),
+		"cam": [snappedf(cp.x, 0.01), snappedf(cp.y, 0.01), snappedf(cp.z, 0.01)], "dog": [snappedf(dpos().x, 0.01), snappedf(dpos().z, 0.01)]}
+
+## The dog's head (the head node and four points round it, 7 cm off, across the lens).
+func head_pts() -> Array:
+	var c: Vector3 = s.dog.body.head.global_position
+	var cam: Camera3D = s.cam
+	var rt: Vector3 = cam.global_basis.x * 0.07
+	var up: Vector3 = cam.global_basis.y * 0.07
+	return [c, c + rt, c - rt, c + up, c - up]
+
+## The whole cat: the middle and the corners (pulled in a quarter) of the box of its drawn body.
+func cat_pts() -> Array:
+	var bb := AABB()
+	var first := true
+	var root: Node3D = s.cat.model if s.cat.model != null else s.cat.cat
+	if root == null:
+		return [s.cat.p + Vector3(0, 0.2, 0)]
+	for gi in root.find_children("*", "GeometryInstance3D", true, false):
+		var g3 := gi as GeometryInstance3D
+		if not g3.is_visible_in_tree():
+			continue
+		var b: AABB = g3.global_transform * g3.get_aabb()
+		bb = b if first else bb.merge(b)
+		first = false
+	if first:
+		return [s.cat.p + Vector3(0, 0.2, 0)]
+	var c := bb.get_center()
+	var out := [c]
+	for k in 8:
+		out.append(c.lerp(bb.get_endpoint(k), 0.75))
+	return out
+
+## A beat seen through: n looks (every `every` frames) of the subjects; the worst of each.
+func seen_track(label: String, worst: Dictionary, look: Dictionary) -> void:
+	worst["looks"] = int(worst.get("looks", 0)) + 1
+	if not look["in"]:
+		worst["out"] = int(worst.get("out", 0)) + 1
+	for k in look["hid"]:
+		worst["hid_" + k] = maxf(float(worst.get("hid_" + k, 0.0)), float(look["hid"][k]))
+	if float(look["cover"]) > float(worst.get("cover", 0.0)):
+		worst["cover"] = look["cover"]
+		worst["cover_by"] = look["by"]
+		worst["cover_at"] = label
+		worst["cover_cam"] = look["cam"]
+		worst["cover_dog"] = look["dog"]
+	if not look["in"] and not worst.has("out_at"):
+		worst["out_at"] = [label, look["cam"], look["dog"]]
+
+## The dog's body box (its drawn meshes): how near the lens comes to it (near enough and the lens is IN her).
+func dog_near() -> float:
+	var cam: Camera3D = s.cam
+	var best := 99.0
+	for gi in s.dog.body.find_children("*", "GeometryInstance3D", true, false):
+		var g3 := gi as GeometryInstance3D
+		if not g3.is_visible_in_tree():
+			continue
+		var b: AABB = g3.global_transform * g3.get_aabb()
+		var cp := cam.global_position
+		var q := Vector3(clampf(cp.x, b.position.x, b.end.x), clampf(cp.y, b.position.y, b.end.y), clampf(cp.z, b.position.z, b.end.z))
+		best = minf(best, cp.distance_to(q))
+	return best
+
+## (brief 136, item 1) THE CAT SEEN: at the cat's wall, from the chase lens at 844 x 390, the dog's head and the
+## whole cat in the frame and no shrub, wall or post over a fifth of the frame (nor of either of them), for the
+## whole beat: the walk up from her path, the sit, the wait, the cat's answer (it comes down to her).
+func case_ev_seen_cat() -> void:
+	get_tree().root.size = Vector2i(844, 390)
+	await wait(240)
+	dbg({"ev_step": "cat"})
+	# in at her gate as the bot comes (from the street, heading in), up her path; the beat starts when she turns
+	# toward the wall: the walk up (at a walk, as the goal line asks), the sit, the wait, the cat's answer
+	dbg({"dog": [-1.15, 0.02, 3.4], "yaw": 0.0})
+	await wait(90)
+	await route([Vector3(-1.15, 0, 1.0), Vector3(-0.5, 0, -2.8)], 900, false, true)
+	occ_build(Vector3(1.5, 0, -2.0))
+	var w := {}
+	var phase := "walk"
+	var tick := func():
+		if Engine.get_physics_frames() % 6 == 0:
+			seen_track(phase, w, seen_look([["dog", head_pts()], ["cat", cat_pts()]]))
+	await face(Vector3(1, 0, 0))
+	await wait(45)
+	get_tree().physics_frame.connect(tick)
+	await steer_to(Vector3(2.0, 0, -2.8), 400, false, 0.2, true)
+	await wait(20)
+	phase = "sit"
+	if not s.dog.sitting:
+		dbg({"sit": true})
+	var came := -1.0
+	var t0: float = s.game_t
+	for i in 1200:
+		await get_tree().physics_frame
+		if i == 120:
+			phase = "wait"
+		if s.cat.mode in ["down", "rub", "follow"] and phase != "answer":
+			phase = "answer"
+		if s.cat.mode == "follow":
+			came = s.game_t - t0
+			break
+	await wait(60)
+	get_tree().physics_frame.disconnect(tick)
+	dbg({"sit": false})
+	var pass_ := came > 0.0 and int(w.get("out", 0)) == 0 and float(w.get("cover", 1.0)) <= 0.2 \
+		and float(w.get("hid_dog", 1.0)) <= 0.2 and float(w.get("hid_cat", 1.0)) <= 0.2 and int(w.get("looks", 0)) > 40
+	w["came_s"] = snappedf(came, 0.1)
+	w["mode"] = s.cat.mode
+	ok("ev_seen_cat", pass_, w)
+
+## (brief 136, item 1) Her gate's first second: out of her yard onto the play street, the lens behind her; the
+## head in the frame and no post over a fifth of the frame (the second before the gate and the second after).
+func case_ev_seen_gate() -> void:
+	get_tree().root.size = Vector2i(844, 390)
+	await wait(200)
+	await route([Vector3(8.1, 0, -6.95), Vector3(8.0, 0, -5.8), Vector3(7.6, 0, -2.0)], 400)
+	occ_build(Vector3(8.3, 0, 2.6))
+	var w := {}
+	var tick := func():
+		if Engine.get_physics_frames() % 4 == 0:
+			var z: float = dpos().z
+			if z > CornerWorld.FRONT_WALL_Z - 2.2 and z < CornerWorld.FRONT_WALL_Z + 2.4:
+				seen_track("gate z %.1f" % z, w, seen_look([["dog", head_pts()]]))
+				w["near_min"] = minf(float(w.get("near_min", 9.0)), dog_near())
+	get_tree().physics_frame.connect(tick)
+	await route([Vector3(8.3, 0, 1.8), Vector3(8.3, 0, 3.9), Vector3(8.3, 0, 5.2)], 400)
+	get_tree().physics_frame.disconnect(tick)
+	ok("ev_seen_gate", int(w.get("looks", 0)) > 10 and int(w.get("out", 0)) == 0 and float(w.get("cover", 1.0)) <= 0.2
+		and float(w.get("hid_dog", 1.0)) <= 0.2 and float(w.get("near_min", 0.0)) >= 0.3, w)
+
+## (brief 136, item 1) Her doorway: from her basket out of the kitchen door, the lens close behind her; the head
+## in the frame, nothing over a fifth, and the lens never IN her (the see-through dog): 0.3 m off her at least.
+func case_ev_seen_door() -> void:
+	get_tree().root.size = Vector2i(844, 390)
+	await wait(200)
+	occ_build(Vector3(8.0, 0, -6.4))
+	var w := {}
+	var tick := func():
+		if Engine.get_physics_frames() % 4 == 0:
+			var z: float = dpos().z
+			if z > -7.4 and z < -5.2:
+				seen_track("door z %.1f" % z, w, seen_look([["dog", head_pts()]]))
+				w["near_min"] = minf(float(w.get("near_min", 9.0)), dog_near())
+	get_tree().physics_frame.connect(tick)
+	await route([Vector3(8.1, 0, -6.95), Vector3(8.0, 0, -5.8), Vector3(7.6, 0, -4.0)], 400)
+	get_tree().physics_frame.disconnect(tick)
+	ok("ev_seen_door", int(w.get("looks", 0)) > 10 and int(w.get("out", 0)) == 0 and float(w.get("cover", 1.0)) <= 0.2
+		and float(w.get("hid_dog", 1.0)) <= 0.2 and float(w.get("near_min", 0.0)) >= 0.3, w)

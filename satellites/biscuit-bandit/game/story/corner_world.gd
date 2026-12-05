@@ -264,10 +264,12 @@ func _cottage() -> void:
 		g.box(Vector3(0.07, 0.025, 0.1), Vector3(x1 + 0.04, 0.6 + k * 0.6, dz), C_METAL.darkened(0.2), false)
 	g.box(Vector3(0.16, 0.05, 0.1), Vector3(x1 + 0.12, 0.05, dz), C_METAL.darkened(0.1), false)
 	g.box(Vector3(0.24, 0.012, 0.24), Vector3(x1 + 0.14, 0.006, dz), Color(0.18, 0.17, 0.16), false)
-	# a window box under the front window, geraniums in it
+	# a window box under the front window, geraniums in it (the geraniums fade for the lens, as the rose)
 	g.box(Vector3(1.3, 0.16, 0.2), Vector3(0.125, 0.78, z1 + 0.13), C_BLUE.darkened(0.1))
+	g.default_group = "rose"
 	for k in 7:
 		g.sphere(0.075, Vector3(-0.42 + k * 0.18, 0.9, z1 + 0.13), [Color(0.92, 0.22, 0.28), Color(0.3, 0.55, 0.28), Color(0.95, 0.45, 0.55)][k % 3], Vector3(1, 0.75, 1), 6, 3)
+	g.default_group = "deco"
 	# the rose's shadow on the wall by her door: soft darker blobs where the sun throws it
 	for k in 9:
 		g.sphere(0.13, Vector3(-2.35 + sin(k * 1.9) * 0.25 + k * 0.05, 0.6 + k * 0.2, z1 + 0.006), C_WALL.darkened(0.16), Vector3(1.2, 0.8, 0.04), 7, 2)
@@ -295,7 +297,9 @@ func _cottage() -> void:
 	for k in 7:
 		g.box(Vector3(0.5, 0.025, 0.025), Vector3(-2.13, 0.3 + k * 0.32, z1 + 0.06), C_WOOD, false)
 	g.box(Vector3(1.7, 0.03, 0.03), Vector3(-1.4, 2.28, z1 + 0.06), C_WOOD, false)
-	g.default_group = "deco"
+	# (brief 136, CAT SEEN) the rose is its own mesh in the lens's fade group (story_main): a lens pressed to her
+	# front wall by the cat's beat sat INSIDE its leaves and saw a frame of green lumps
+	g.default_group = "rose"
 	var rose_pts: Array = []
 	for k in 8:
 		rose_pts.append(Vector3(-2.15 + sin(k * 1.7) * 0.14, 0.28 + k * 0.27, z1 + 0.1))
