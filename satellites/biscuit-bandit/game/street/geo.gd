@@ -62,7 +62,22 @@ func _chunk(group: String, at: Vector3) -> Array:
 		chunks[key] = [PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedInt32Array(), group]
 	return chunks[key]
 
+## (step 10, "Home fits") HOME places the STORY lane's corner as it stands; while it is baked, its main group's
+## SMALL things (no side over fine_split metres: a pot, a latch, a lamp's head) go into the group "_fine", which
+## HOME draws only near (its spots' own rule, HomeGeo). 0 = off (everywhere else).
+static var fine_split := 0.0
 func _add(arrays: Array, xf: Transform3D, col: Color, group: String) -> void:
+	if fine_split > 0.0 and group == "":
+		# its true size in the world (a sphere's width, not its radius): a bush stays, a pot goes
+		var lo := Vector3.INF
+		var hi := -Vector3.INF
+		for v in (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			var w := xf.basis * v
+			lo = lo.min(w)
+			hi = hi.max(w)
+		var ext := hi - lo
+		if maxf(ext.x, maxf(ext.y, ext.z)) < fine_split:
+			group = "_fine"
 	var ch := _chunk(group, xf.origin)
 	var vs: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var ns: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]

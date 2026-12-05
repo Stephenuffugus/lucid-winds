@@ -190,7 +190,11 @@ const HOME_VIEWS := {
 	"basket": [9.3, -7.8, 0.17, 0.98], "door": [8.0, -7.1, 0.05, 1], "yard": [8.25, -3.2, 0.05, 1], "her_gate": [8.3, 1.9, 0.1, 1],
 	"out": [8.3, 6.6, 1, 0.12], "kitchen": [11.3, -11.3, -1, 0.9, -0.05], "edge_sw": [-22.6, 17.2, 1, -1],
 	# ("Home fits") the three filled spots from where the grid found nothing, and the hopscotch under the lens
-	"junk": [46.0, -5.6, 0.75, -0.66], "conkers": [-19.4, 14.6, -0.6, 0.8], "hose": [-4.4, -10.6, -0.92, 0.38], "hopscotch": [-10.2, 7.0, 1, 0.05],
+	# (second shift: each seen over her back, the lens tipped down: straight ahead they hid behind her; the hose from
+	# the strip's front end, where a player comes down it: from her back garden the cottage's corner hid the reel)
+	"junk": [46.4, -5.4, 0.62, -0.78, -0.42], "conkers": [-19.0, 14.9, -0.72, 0.69, -0.42], "hose": [-7.0, -5.6, 0.06, -1, -0.5], "hopscotch": [-10.2, 7.0, 1, 0.05],
+	# ("Home eye") second one turned round: from her basket back into the kitchen (the table, the fridge, the range)
+	"basket_turn": [9.3, -7.8, -0.25, -0.97],
 }
 ## The one wind in HOME (HomeLife): world direction the air goes, times strength 0..1 (zero outside HOME).
 func wind() -> Vector3:
@@ -607,7 +611,10 @@ func _people() -> void:
 			continue
 		for sp in TownMischief.people(b.kind, b.i, b.j, b.at, b.seed):
 			want.append([Vector2(sp.at.x - dp.x, sp.at.z - dp.z).length(), sp])
-	if home and stream.here != 1:
+	# (step 10, "Home fits") with the cast's residents on their rounds (`rounds=1`, as the STORY lane's evening has
+	# them) the town's four stand-ins for them (a postman, a child, a gardener, a baker) are not made: they were
+	# the same people twice
+	if home and stream.here != 1 and not args.has("rounds"):
 		for sp in home.folk(data.home_xf()):
 			want.append([Vector2(sp.at.x - dp.x, sp.at.z - dp.z).length(), sp])
 	want.sort_custom(func(a, c): return a[0] < c[0])

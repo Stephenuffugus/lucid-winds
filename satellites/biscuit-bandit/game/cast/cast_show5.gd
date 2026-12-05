@@ -74,16 +74,22 @@ func _reuse() -> void:
 			f.set("hello_step", "")
 			f.set("_h_down", 0.0)
 
+var world_rim := false
 func _light(part: String) -> void:
 	if part != "night":
 		for l in _night_lights:
 			if is_instance_valid(l):
 				l.queue_free()
 		_night_lights = []
+	# the WORLD lane's step 10 light has a FULL look (the game's default: lamps, glowing windows, the moon,
+	# its own rim on the cast's layer 20); step 9's light has none and ignores the set
+	if light.get("full") != null:
+		light.set("full", true)
 	light.call("show", "home", self)
 	light.call("pick", part)
 	CastRig.rim_all({"evening": 0.2, "night": 0.35}.get(part, 0.06))
 	rim_part = part
+	world_rim = light.get("_rim_cast") != null
 	if rim_light == null:
 		rim_light = DirectionalLight3D.new()
 		rim_light.name = "CastRimStandIn"
@@ -92,7 +98,27 @@ func _light(part: String) -> void:
 		rim_light.light_specular = 0.0
 		add_child(rim_light)
 	rim_light.light_color = Color(1.0, 0.86, 0.62)
-	rim_light.light_energy = {"evening": 0.35, "night": 0.7}.get(part, 0.0)
+	# the stand-in only where the WORLD lane's light brings no rim of its own for the cast
+	rim_light.light_energy = 0.0 if world_rim else {"evening": 0.35, "night": 0.7}.get(part, 0.0)
+
+## The CAST FILL asked of the WORLD lane (a stand-in): like the WORLD's own fill on the dog (`_dog_light`,
+## DOG_LAYER, travelling along the lens's view, down 0.55, right 0.3), on the cast's layer only.
+var cast_fill: DirectionalLight3D = null
+const CAST_FILL_COLOR := Color(1.0, 0.86, 0.72)
+func _cast_fill(energy: float) -> void:
+	if cast_fill == null:
+		cast_fill = DirectionalLight3D.new()
+		cast_fill.name = "CastFillStandIn"
+		cast_fill.light_cull_mask = CastRig.CAST_LAYER
+		cast_fill.shadow_enabled = false
+		cast_fill.light_specular = 0.0
+		add_child(cast_fill)
+	cast_fill.light_color = CAST_FILL_COLOR
+	cast_fill.light_energy = energy
+	var f := -cam.global_transform.basis.z
+	var fh := Vector3(f.x, 0, f.z).normalized()
+	var d := (fh + Vector3(0, -0.55, 0) + cam.global_transform.basis.x * 0.3).normalized()
+	cast_fill.global_transform = Transform3D(Basis.looking_at(d, Vector3.UP), Vector3.ZERO)
 
 ## The stand-in rim comes from behind the figures toward the lens, a little from above.
 func _aim_rim() -> void:
@@ -177,6 +203,30 @@ func _step(n: int) -> void:
 			nd.process_mode = Node.PROCESS_MODE_DISABLED
 
 func set_shot(name: String) -> Dictionary:
+	if cast_fill != null:
+		cast_fill.light_energy = 0.0
+	# (brief 128, 15:00) "tone<k>_v2_ntf<NN>": the night row with the CAST FILL asked of the WORLD lane (a
+	# soft light on the cast's layer 20 only, from the lens's side, NN / 100 strong): under the WORLD's
+	# night as it is 13 of 30 faces fell under the floor (a black brow cannot reach 1.5 on a skin that dark)
+	# "tone<k>_v2_ntn<NNN>": night with the face's own fill at NNN / 100 (the NIGHT FACE sweep, 15:05). The
+	# override is set BEFORE the night row is built and no step follows (15:20: two extra steps after the
+	# face points were taken turned the heads to the dog and the eye windows read skin)
+	var ntn := name.find("_ntn")
+	if name.begins_with("tone") and ntn > 0:
+		CastRig.face_light_override = float(name.substr(ntn + 4)) / 100.0
+		var r3: Dictionary = set_shot(name.substr(0, ntn) + "_nt")
+		CastRig.face_light_override = 0.0       # the material keeps it until the next part is picked
+		r3["shot"] = name
+		r3["face_light"] = CastRig.face_light_now
+		return r3
+	var ntf := name.find("_ntf")
+	if name.begins_with("tone") and ntf > 0:
+		var r2: Dictionary = set_shot(name.substr(0, ntf) + "_nt")
+		_cast_fill(float(name.substr(ntf + 4)) / 100.0)
+		_step(2)
+		r2["shot"] = name
+		r2["cast_fill"] = float(name.substr(ntf + 4)) / 100.0
+		return r2
 	if name.begins_with("tone") and (name.ends_with("_ev") or name.ends_with("_nt")):
 		var part := "evening" if name.ends_with("_ev") else "night"
 		var r: Dictionary = super.set_shot(name.substr(0, name.length() - 3))
@@ -331,7 +381,7 @@ func info() -> Dictionary:
 ## Headless check: `-- --cycle5` sets every shot in turn and prints its answer and counts.
 var _cyc5 := -1
 var _cyc_list: Array = SHOTS5
-const SHOTS5B := ["tt_two_05", "tt_chase_05", "tt_two_36", "tt_chase_36", "tt_two_84", "tt_chase_84", "tt_oldchase_30",
+const SHOTS5B := ["tt_ask_05", "tt_ask_23", "tt_ask_36", "tt_ask_60", "tt_ask_72", "tt_ask_84", "tt_two_05", "tt_chase_05", "tt_two_36", "tt_chase_36", "tt_two_84", "tt_chase_84", "tt_oldchase_30",
 	"marks_2", "marks_6", "steps_12", "steps_7"]
 func _process(dt: float) -> void:
 	if _cyc5 == -1:
@@ -399,12 +449,18 @@ func _tut_shot(name: String) -> Dictionary:
 	shot = name
 	if camk.ends_with("chase"):
 		_chase_yaw(sdog.position, 0.0)
-	elif camk.ends_with("ask"):
-		_two_place(_lady, sdog, true)
+	elif camk.begins_with("ask"):
+		# "ask" swings 20 degrees toward the dog (14:20, seen: at 34, over its shoulder, the back of the dog's
+		# head filled the middle; at 20 both faces read at the wag); "ask34", "ask0" etc. that many degrees
+		_two_place(_lady, sdog, true, deg_to_rad(float(camk.substr(3))) if camk.length() > 3 else BEAT_SWING)
 	else:
 		_two_place(_lady, sdog)
 	_aim_rim()
-	return {"ok": true, "shot": name, "k": k, "kind": kind, "went_on": go_on,
+	# the show steps time by hand: the bubble fits itself to the lens of the frame BEFORE; in the game
+	# it refits every frame (person -> show_text -> _fit)
+	if _lady.bubble != null and _lady.bubble.visible:
+		_lady.bubble.call("_fit", cam)
+	return {"ok": true, "shot": name, "k": k, "kind": kind, "went_on": go_on, "lens": beat_lens if camk.begins_with("ask") else {},
 		"bubble": str(_lady.bubble.get("text")) if _lady.bubble != null and _lady.bubble.visible else ""}
 
 ## The lens where follow_cam.gd's _two_place puts it for a and b (both whole, from the side of their
@@ -414,7 +470,7 @@ func _tut_shot(name: String) -> Dictionary:
 ## 0.6 of her height when that is higher than the lower + 0.7 m), the lens level with it (+0.05 m), and
 ## swung 34 degrees toward the second one (b, the dog), LOW at the dog's eye: over the dog's shoulder,
 ## looking up into her face.
-func _two_place(a: Node3D, b: Node3D, ask := false) -> void:
+func _two_place(a: Node3D, b: Node3D, ask := false, swing := 0.6) -> void:
 	var pa := a.global_position
 	var pb := b.global_position
 	var mid := (pa + pb) * 0.5
@@ -430,7 +486,7 @@ func _two_place(a: Node3D, b: Node3D, ask := false) -> void:
 		# swung 34 degrees toward b's side (over the dog's shoulder): straight from the side she is in
 		# profile turned to the dog, the back of her head to the lens (run 26)
 		if span > 0.05:
-			n = (n * cos(0.6) + dd / span * sin(0.6)).normalized()
+			n = (n * cos(swing) + dd / span * sin(swing)).normalized()
 	var dist := maxf(2.3, span * 1.4 + 1.1)
 	cam.fov = 55.0
 	var eye := aim + n * dist + Vector3(0, up, 0)
@@ -438,7 +494,51 @@ func _two_place(a: Node3D, b: Node3D, ask := false) -> void:
 		# LOW, at the dog's eye (b's feet + 0.55 m), looking UP at her: bent over the dog she faces the
 		# ground, and a lens at a grown-up's chest saw the top of her head (run 27)
 		eye.y = pb.y + 0.55
+		if a.has_method("frame_points"):
+			_fit_beat(a, b, n, pb.y + 0.55)
+			return
 	cam.global_transform = Transform3D(Basis(), eye).looking_at(aim, Vector3.UP)
+
+## (brief 128, 13:45) The beat lens ASKED of the DOG lane: what tells the beat (her head top, both
+## hands, her hips: person.frame_points(); the dog's head and chest) fills the frame with 12 % to
+## spare: the lens comes in as she bends to the dog and widens for the finger high over her head.
+## From the side n (34 deg toward the dog), at the dog's eye height, 1.3 to 2.6 m from the aim.
+## In the game it eases there at the follow's own rate (1 - exp(-4 dt)); a still is where it settles.
+func _fit_beat(a: Node3D, b: Node3D, n: Vector3, eye_y: float) -> void:
+	var pts: Array = a.call("frame_points")
+	var dh := CastRig.dog_head_of(b)
+	pts.append(dh + Vector3(0, 0.12, 0))
+	pts.append(b.global_position + Vector3(0, 0.2, 0))
+	var lo := Vector3(1e9, 1e9, 1e9)
+	var hi := -lo
+	for p in pts:
+		lo = lo.min(p)
+		hi = hi.max(p)
+	var aim: Vector3 = (lo + hi) * 0.5
+	var tv := tan(deg_to_rad(cam.fov) * 0.5)
+	var th := tv * 844.0 / 390.0
+	var dist := 2.0
+	for _i in 3:
+		var eye := aim + n * dist
+		eye.y = eye_y
+		var xf := Transform3D(Basis(), eye).looking_at(aim, Vector3.UP)
+		var need := 1.3
+		for p in pts:
+			var lp: Vector3 = xf.affine_inverse() * p
+			var depth := -lp.z
+			var d0 := depth - (eye - aim).length()     # how far the point stands nearer (-) or further (+) than the aim
+			need = maxf(need, absf(lp.y) * 1.12 / tv - d0)
+			need = maxf(need, absf(lp.x) * 1.12 / th - d0)
+		# need is along the line to the aim; the lens stands at the dog's eye, so the level part of it
+		var dy := aim.y - eye_y
+		dist = clampf(sqrt(maxf(need * need - dy * dy, 0.0)), 1.3, 2.6)
+	var e2 := aim + n * dist
+	e2.y = eye_y
+	cam.global_transform = Transform3D(Basis(), e2).looking_at(aim, Vector3.UP)
+	beat_lens = {"dist_m": snappedf(dist, 0.01), "aim": [snappedf(aim.x, 0.01), snappedf(aim.y, 0.01), snappedf(aim.z, 0.01)]}
+
+var beat_lens := {}
+const BEAT_SWING := 0.35             # 20 degrees from her side toward the dog's
 
 ## "marks_<d>": five friends in a row d metres ahead of the dog in the road (steps 1, 2, 3, 3, 2, all
 ## met), from the chase lens. "steps_<d>": step one (friend 1) beside step four (friend 3) for the old
