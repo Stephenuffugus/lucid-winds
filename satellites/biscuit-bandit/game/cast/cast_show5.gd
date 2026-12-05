@@ -148,7 +148,7 @@ func _step(n: int) -> void:
 		if rounds != null:
 			rounds.tick(DT)
 		if dog != null:
-			dog.set_channels(dog_ch)
+			dog.set_channels(sdog.call("mood_channels", DT, dog_ch) if (sdog != null and is_instance_valid(sdog) and sdog.has_method("mood_channels")) else dog_ch)
 			dog.animate(DT, 0.0, 0.7, false, false, false)
 		for f in figs:
 			(f as CastRig).t += DT
@@ -180,6 +180,10 @@ func set_shot(name: String) -> Dictionary:
 		return r
 	if home != null:
 		home.visible = true
+	if name.begins_with("tt_"):
+		return _tut_shot(name)
+	if name.begins_with("marks_") or name.begins_with("steps_"):
+		return _far_shot(name)
 	if not (name in SHOTS5):
 		return super.set_shot(name)
 	# the page draws about one frame a second: the "Tut tut" goes ON from the frame before (no
@@ -311,17 +315,150 @@ func info() -> Dictionary:
 
 ## Headless check: `-- --cycle5` sets every shot in turn and prints its answer and counts.
 var _cyc5 := -1
+var _cyc_list: Array = SHOTS5
+const SHOTS5B := ["tt_two_05", "tt_chase_05", "tt_two_36", "tt_chase_36", "tt_two_84", "tt_chase_84", "tt_oldchase_30",
+	"marks_2", "marks_6", "steps_12", "steps_7"]
 func _process(dt: float) -> void:
 	if _cyc5 == -1:
-		_cyc5 = 0 if "--cycle5" in OS.get_cmdline_user_args() else -2
+		_cyc5 = 0 if ("--cycle5" in OS.get_cmdline_user_args() or "--cycle5b" in OS.get_cmdline_user_args()) else -2
+		if "--cycle5b" in OS.get_cmdline_user_args():
+			_cyc_list = SHOTS5B
 	if _cyc5 < 0:
 		super._process(dt)
 		return
 	if Engine.get_process_frames() % 3 == 0:
-		if _cyc5 >= SHOTS5.size():
+		if _cyc5 >= _cyc_list.size():
 			print("CYCLE DONE")
 			get_tree().quit()
 			return
-		var r := set_shot(SHOTS5[_cyc5])
-		print("SHOT ", SHOTS5[_cyc5], " ", JSON.stringify(r), " ", JSON.stringify(info()).left(160))
+		var r := set_shot(_cyc_list[_cyc5])
+		print("SHOT ", _cyc_list[_cyc5], " ", JSON.stringify(r), " ", JSON.stringify(info()).left(160))
 		_cyc5 += 1
+
+
+# ------------------------------------------------------------------ brief 127 (sheets/cast-evening-2.png)
+## "tt_<cam>_<kk>": the "Tut tut" at k = kk / 100, cam "two" (where the DOG lane's frame_two puts the
+## lens: follow_cam.gd _two_place, the side away from her door) or "chase" (the player's lens behind the
+## dog), the NEW beat; "oldchase" / "oldtwo" the morning's (tut_tut_v1). Frames of one kind go ON from
+## the frame before (the page is slow): shoot them in rising k, both lenses at each k.
+var _tt_kind := ""
+var _tt_k := -1.0
+
+func _tut_shot(name: String) -> Dictionary:
+	var parts := name.split("_")
+	var camk := parts[1]
+	var k := float(parts[2]) / 100.0
+	var kind := "tut_tut_v1" if camk.begins_with("old") else "tut_tut"
+	var go_on := _tt_kind == kind and k >= _tt_k - 0.001 and _lady != null and is_instance_valid(_lady) and shot.begins_with("tt_")
+	if not go_on:
+		_clear()
+		_light("evening")
+		var lady: CastPerson = _res("old_lady", Vector3(-1.15, 0.13, -3.72), PI)
+		_lady = lady
+		lady.react_near = false
+		lady.set_pose("stand")
+		lady.set_channels({})
+		lady.set_knitting(false)
+		marks = CastFriendMarks.new()
+		stage.add_child(marks)
+		marks.cam = cam
+		marks.watch(lady)
+		marks.set_step(lady, 2, true)
+		_the_dog(Vector3(-1.15, 0, -2.87), 0.0)
+		marks.dog = sdog
+		focus = lady
+		if kind == "tut_tut_v1":
+			dog_ch = {"ear_l": -1.0, "ear_r": -1.0, "tail_height": -0.8, "tail_wag": 0.1, "tail_rate": 1.0, "brow": -1.0}
+			_step(20)
+			lady.perform("tut_tut_v1")
+		else:
+			dog_ch = {"tail_wag": 0.35, "tail_rate": 2.2, "tail_height": 0.25}
+			_step(20)
+			lady.perform("tut_tut", sdog)
+		_tt_kind = kind
+		_tt_k = 0.0
+	if k > _tt_k:
+		_step(maxi(1, int(round((k - _tt_k) * _lady.act_len * 60.0))))
+		_tt_k = k
+	shot = name
+	if camk.ends_with("chase"):
+		_chase_yaw(sdog.position, 0.0)
+	else:
+		_two_place(_lady, sdog)
+	_aim_rim()
+	return {"ok": true, "shot": name, "k": k, "kind": kind, "went_on": go_on,
+		"bubble": str(_lady.bubble.get("text")) if _lady.bubble != null and _lady.bubble.visible else ""}
+
+## The lens where follow_cam.gd's _two_place puts it for a and b (both whole, from the side of their
+## line, 2.3 m or more out, 0.3 m over the aim, FOV 55); the side away from her door (+x here). No
+## wall stands in the way on that side, so its pull-in along the line (_free) changes nothing.
+func _two_place(a: Node3D, b: Node3D) -> void:
+	var pa := a.global_position
+	var pb := b.global_position
+	var mid := (pa + pb) * 0.5
+	var dd := Vector3(pb.x - pa.x, 0, pb.z - pa.z)
+	var span := dd.length()
+	var n := -Vector3(-dd.z, 0, dd.x).normalized()
+	var aim := Vector3(mid.x, minf(pa.y, pb.y) + 0.7, mid.z)
+	var dist := maxf(2.3, span * 1.4 + 1.1)
+	cam.fov = 55.0
+	cam.global_transform = Transform3D(Basis(), aim + n * dist + Vector3(0, 0.3, 0)).looking_at(aim, Vector3.UP)
+
+## "marks_<d>": five friends in a row d metres ahead of the dog in the road (steps 1, 2, 3, 3, 2, all
+## met), from the chase lens. "steps_<d>": step one (friend 1) beside step four (friend 3) for the old
+## lady, the postman and the child, d metres ahead; for 7 the dog trots in from 12.6 m (3.6 m/s, the
+## default gait), for 12 she stands at 11.8 m for 0.8 s.
+func _far_shot(name: String) -> Dictionary:
+	_clear()
+	_light("evening")
+	var dd := float(name.split("_")[1])
+	var dog_at := Vector3(17.0, -0.12, 6.6)
+	var yaw := PI * 0.5            # facing -x, along the road
+	var out := {"ok": true, "shot": name}
+	if name.begins_with("marks_"):
+		_the_dog(dog_at, yaw)
+		marks = CastFriendMarks.new()
+		stage.add_child(marks)
+		marks.cam = cam
+		marks.dog = sdog
+		var roles := ["old_lady", "postman", "child", "gardener", "baker"]
+		var steps := [1, 2, 3, 3, 2]
+		for i in roles.size():
+			var p := _res(roles[i], Vector3(dog_at.x - dd, -0.12, 5.2 + 0.7 * i), dog_at)
+			p.react_near = false
+			marks.watch(p)
+			marks.met(p)
+			marks.set_step(p, steps[i], true)
+		_step(40)
+		_chase_yaw(dog_at, yaw)
+	else:
+		var pairs := ["old_lady", "postman", "child"]
+		var figs6 := []
+		var far := dd + 0.1
+		var x0 := dog_at.x - dd
+		_the_dog(Vector3(x0 + (12.6 if dd < 10.0 else 11.8), -0.12, dog_at.z), yaw)
+		for i in pairs.size():
+			for lv in [1, 3]:
+				var z := 5.0 + 0.62 * (i * 2 + (0 if lv == 1 else 1))
+				var p := _res(pairs[i], Vector3(x0, -0.12, z), Vector3(x0 + 5.0, 0, z))
+				p.set_friend(lv)
+				figs6.append(p)
+		focus = null
+		_step(30 if dd >= 10.0 else 1)
+		if dd < 10.0:
+			# she trots in to 7 m
+			var n := int((12.6 - dd) / 3.6 * 60.0)
+			for f in n:
+				sdog.position.x -= 3.6 / 60.0
+				_step(1)
+		else:
+			_step(18)
+		_chase_yaw(sdog.position, yaw)
+		var acts := {}
+		for p in figs6:
+			acts[str(p.role) + "_" + str(p.friend)] = p.acting()
+		out["acting"] = acts
+		out["dog_to_them_m"] = snappedf(sdog.position.x - x0, 0.1)
+	shot = name
+	_aim_rim()
+	return out
