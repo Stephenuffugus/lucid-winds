@@ -24,7 +24,7 @@ func _ready() -> void:
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
 		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave", "hello_button",
-		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout", "gait_sneak", "press_motion", "feel"]
+		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout", "gait_sneak", "press_motion", "feel", "shadow_standin"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -89,6 +89,7 @@ func _ready() -> void:
 			"gait_sneak": r = await case_gait_sneak()
 			"press_motion": r = await case_press_motion()
 			"feel": r = await case_feel()
+			"shadow_standin": r = await case_shadow_standin()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -3037,3 +3038,18 @@ func case_feel() -> Dictionary:
 		and float(skids["tile"]["skid_s"]) > float(skids["carpet"]["skid_s"]) * 2.0 and int(skids["tile"]["dust"]) > 5 and int(skids["carpet"]["dust"]) == 0 \
 		and sneak_dust == 0 and mmi == 1
 	return out
+
+## Step 10 (7a): her shadow's cheap stand-in is on her own body from the start (no
+## lane has to dress her): a ShadowProxy beside DogMesh that casts the shadow only,
+## a few hundred triangles; her own 7,800-triangle mesh casts none. (Headless has no
+## skeleton RID, so the binding itself is seen only in a browser.)
+func case_shadow_standin() -> Dictionary:
+	var b = g.dog.body
+	var mi: MeshInstance3D = b.get("mesh_inst")
+	var pr: MeshInstance3D = mi.get_parent().get_node_or_null("ShadowProxy") if mi else null
+	var ptris := 0
+	if pr and pr.mesh:
+		ptris = pr.mesh.surface_get_array_index_len(0) / 3
+	var ok: bool = mi != null and pr != null and pr.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY \
+		and mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and ptris > 100 and ptris < 800
+	return {"pass": ok, "proxy": pr != null, "proxy_tris": ptris, "dog_tris": b.get("tris"), "mesh_casts": mi.cast_shadow if mi else -1}

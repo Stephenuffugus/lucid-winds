@@ -548,7 +548,58 @@ func _ready() -> void:
 	RenderingServer.skeleton_allocate_data(_rs_skel, _parent.size())
 	RenderingServer.instance_attach_skeleton(mesh_inst.get_instance(), _rs_skel)
 	_make_pose_tree()
+	_make_shadow_standin()
 
+## Her shadow's cheap stand-in (step 10, the biggest saving left: the shadow pass
+## drew all 7,800 of her triangles a second time): the body puts it on ITSELF at
+## build, so it no longer hangs on another lane dressing her from outside. About
+## 450 triangles of ellipsoids and bars (the STORY lane's ShadowProxy shapes) skinned
+## to her own skeleton, SHADOWS_ONLY; her own mesh casts no shadow. A lane that wants
+## the real shadow (or a blob) still flips them as before (WORLD's _shade_dogs finds
+## the "ShadowProxy" beside DogMesh).
+var shadow_standin: MeshInstance3D = null
+func _make_shadow_standin() -> void:
+	if mesh_inst == null or not ResourceLoader.exists("res://story/shadow_proxy.gd"):
+		return
+	if mesh_inst.get_parent().get_node_or_null("ShadowProxy") != null:
+		return
+	var SP = load("res://story/shadow_proxy.gd")
+	var p = SP.new()
+	var at := func(n: String) -> Vector3: return (_rest_global[n] as Transform3D).origin
+	p.ell(B["root"], Vector3(0, 0.40, 0.0), Vector3(0.115, 0.12, 0.33), 10, 5)
+	p.ell(B["neck"], (at.call("neck") + at.call("head")) * 0.5 + Vector3(0, -0.02, 0.02), Vector3(0.075, 0.09, 0.08), 8, 3)
+	p.ell(B["head"], at.call("head") + Vector3(0, 0.0, -0.02), Vector3(0.095, 0.09, 0.1), 8, 4)
+	p.bar(B["head"], at.call("head") + Vector3(0, -0.03, -0.08), at.call("head") + Vector3(0, -0.03, -0.17), 0.075, 0.07)
+	for sd in ["l", "r"]:
+		if B.has("ear_" + sd + "1"):
+			var e: Vector3 = at.call("ear_" + sd + "1")
+			p.bar(B["ear_" + sd + "1"], e, e + Vector3(0, -0.12, 0.01), 0.05, 0.03)
+	for i in 4:
+		var hp: Vector3 = at.call("hip%d" % i)
+		var kp: Vector3 = at.call("knee%d" % i)
+		var wp: Vector3 = at.call("paw%d" % i)
+		p.bar(B["hip%d" % i], hp + Vector3(0, 0.04, 0), kp, 0.075 if i >= 2 else 0.065, 0.08)
+		p.bar(B["knee%d" % i], kp, wp, 0.045, 0.045)
+		p.bar(B["paw%d" % i], wp, wp + Vector3(0, -0.06, -0.03), 0.055, 0.07)
+	for i in 5:
+		if B.has("tail%d" % i):
+			var t0: Vector3 = at.call("tail%d" % i)
+			p.bar(B["tail%d" % i], t0, t0 + Vector3(0, 0, 0.075), 0.06 if i > 1 else 0.045, 0.06 if i > 1 else 0.045)
+	var pm := MeshInstance3D.new()
+	pm.name = "ShadowProxy"
+	pm.mesh = p.mesh()
+	pm.skeleton = NodePath("")
+	pm.custom_aabb = mesh_inst.custom_aabb
+	pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pm.material_override = m
+	mesh_inst.add_sibling(pm)
+	pm.transform = mesh_inst.transform
+	if _rs_skel.is_valid():
+		RenderingServer.instance_attach_skeleton(pm.get_instance(), _rs_skel)
+	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shadow_standin = pm
 
 func _make_pose_tree() -> void:
 	# the pose tree (same names and places as the old body of shapes)
