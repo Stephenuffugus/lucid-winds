@@ -1771,7 +1771,7 @@ func pose_frame(dt: float) -> void:
 			var kn: Vector3 = (_G[B["leg1_" + e]] as Transform3D).origin
 			if ds == "kneel":
 				kn = kn.lerp((_G[B["leg0_" + e]] as Transform3D).origin, 0.45)
-			reaches.append([e, global_transform * (kn + Vector3(0, 0.035 * H, -0.015 * H)), dn * 0.85, "grip"])
+			reaches.append([e, global_transform * (kn + Vector3(0, 0.035 * H, -0.015 * H)), dn * 0.85, "rest"])
 	if reach != null and float(reach[2]) > 0.001:
 		reaches.append([reach[0], reach[1], reach[2], "pat" if reach[1] is Vector3 else "mouth"])
 	for rc in _h_reach + act_reach:
@@ -1799,7 +1799,7 @@ func _reach_ik(rc: Array) -> void:
 			tgt.y += 0.045 * H + 0.03 * sin(t * 9.0) * w
 		elif kind == "palm":
 			tgt += (sh - tgt).normalized() * 0.05 * H
-		elif kind == "grip":
+		elif kind == "grip" or kind == "rest":
 			tgt += (sh - tgt).normalized() * 0.04 * H
 	else:
 		tgt = (_G[B["head"]] as Transform3D) * Vector3(0.05 * hr, -0.62 * hr, -1.5 * hr)
@@ -1817,7 +1817,7 @@ func _reach_ik(rc: Array) -> void:
 		"palm":
 			pose("arm1_" + e, Vector3(float(r[1]), sx * 1.4 * w, 0))
 			pose("hand_" + e, Vector3(0.25 * w, 0, 0))
-		"pat":
+		"pat", "rest":
 			pose("hand_" + e, Vector3(-0.7 * w, 0, 0))
 		"grip":
 			pose("arm1_" + e, Vector3(float(r[1]), sx * 0.8 * w, 0))

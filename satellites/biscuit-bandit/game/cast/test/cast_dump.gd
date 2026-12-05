@@ -34,6 +34,15 @@ func _ready() -> void:
 			b.call("set_friend", int(p["friend"]))
 		b.speed_override = float(p.get("speed", 0.0))
 		b.speed = b.speed_override
+		CastRig.the_dog = null
+		if p.has("dog_near"):
+			# a stand-in dog standing still where the pose says: people come down to her by themselves
+			var dn := Node3D.new()
+			add_child(dn)
+			var dd: Array = p["dog_near"]
+			dn.global_position = Vector3(dd[0], dd[1], dd[2])
+			dn.rotation.y = PI
+			CastRig.the_dog = dn
 		var n: int = int(p.get("frames", 90))
 		for f in n:
 			b.t += 1.0 / 60.0
