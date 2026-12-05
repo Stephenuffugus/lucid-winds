@@ -95,7 +95,7 @@ const FULL := {
 		"amb_col": Color(0.4, 0.46, 0.76), "amb_e": 0.58,
 		"fog_col": Color(0.26, 0.32, 0.54), "fog_d": 0.009,
 		"sky": [Color(0.24, 0.3, 0.52), Color(0.05, 0.08, 0.22), Color(0.12, 0.14, 0.24)], "sky_glow": [Color(0.32, 0.38, 0.62), 0.4],
-		"glow": 1.0, "lamps": 1.0, "moon": true,
+		"glow": 1.0, "lamps": 1.0, "moon": true, "reach": 7.0,
 		"dog": [Color(1.0, 0.8, 0.6), 0.35, 0.55], "rim": [0.9, 0.45],
 		"grade": {"lift": Color(0.04, 0.05, 0.1), "gain": Color(0.96, 0.97, 1.0), "sat": 0.9},
 	},
@@ -431,6 +431,9 @@ func _apply() -> void:
 		for b in node.find_children("Body", "Node3D", true, false):
 			if b.has_method("set_rim"):
 				b.call("set_rim", mr)
+	# the CAST lane's one material hook (every cast figure shares it): by part in the full look, its own
+	# 0.14 in the light look (step 9)
+	CastRig.rim_all(mr if mr >= 0.0 else 0.14)
 	_glow_mat.albedo_color = Color(1, 1, 1, float(pr.get("lamps", 0.0)) if full else 1.0)
 	_moon_mat.albedo_color = Color(1, 1, 1, (1.0 if bool(pr.get("moon", false)) else 0.0) if full else 1.0)
 	var rm: Array = pr.get("rim", [0.0, 0.0]) if full else [0.0, 0.0]
@@ -453,8 +456,9 @@ const FULL_SHADOW_BLUR := 1.6
 func _apply_full(node: Node, p: Dictionary, pr: Dictionary) -> void:
 	if p.sun:
 		var s0: DirectionalLight3D = p.sun
-		s0.directional_shadow_max_distance = minf(s0.directional_shadow_max_distance, FULL_SHADOW_REACH)
+		s0.directional_shadow_max_distance = minf(s0.directional_shadow_max_distance, float(pr.get("reach", FULL_SHADOW_REACH)))
 		s0.shadow_blur = FULL_SHADOW_BLUR
+		_shadow_cut(node)
 	if pr.has("sun_rot"):
 		if p.sun:
 			var s: DirectionalLight3D = p.sun
@@ -493,6 +497,10 @@ func _undo(node: Node) -> void:
 		if is_instance_valid(x):
 			x.queue_free()
 	_extras.clear()
+	for pair in _unshadowed:
+		if is_instance_valid(pair[0]):
+			(pair[0] as GeometryInstance3D).cast_shadow = pair[1]
+	_unshadowed.clear()
 	_near_lights.clear()
 	_spots_now = []
 	_dog_light.visible = false
@@ -1019,6 +1027,59 @@ func _tag_dogs() -> void:
 			(gi as GeometryInstance3D).layers |= CAST_LAYER
 		if c is GeometryInstance3D:
 			(c as GeometryInstance3D).layers |= CAST_LAYER
+		# step 10, second pass (the budget with the cast in Home): people and animals cast no real shadow in
+		# the full look; their contact shadow seats them (world_ground) and each near figure was drawn twice
+		_unshadow_all(c as Node)
+
+var _unshadowed: Array = []          # [GeometryInstance3D, its cast_shadow before the full look]
+func _unshadow(gi: GeometryInstance3D) -> void:
+	if gi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or gi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+		return
+	_unshadowed.append([gi, gi.cast_shadow])
+	gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func _unshadow_all(n: Node) -> void:
+	if n is GeometryInstance3D:
+		_unshadow(n as GeometryInstance3D)
+	for gi in n.find_children("*", "GeometryInstance3D", true, false):
+		_unshadow(gi as GeometryInstance3D)
+
+## Step 10, second pass (brief 129 item 1): the sun's shadow pass draws every caster in its reach a second
+## time. In the full look the small things (a pot, a bin, a sign: under 1.2 m across and 2.4 m high) and the
+## flat ones (under 0.2 m high: kerbs, paving, beds) cast none: the contact shadows and the still things'
+## ovals seat them. The dog keeps her own stand-in; walls, houses, trees and the viaduct keep theirs.
+var shadow_cut_stats := {}
+func _shadow_cut(node: Node) -> void:
+	if not full or not (node is Node3D):
+		return
+	var n_small := 0
+	var n_flat := 0
+	var tris := 0
+	for gi in node.find_children("*", "GeometryInstance3D", true, false):
+		var g := gi as GeometryInstance3D
+		if g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON or not (g is MeshInstance3D or g is MultiMeshInstance3D):
+			continue
+		var p := g.get_parent()
+		var is_dog := false
+		while p != null and p != node:
+			if p is Dog:
+				is_dog = true
+				break
+			p = p.get_parent()
+		if is_dog:
+			continue
+		var bb := g.global_transform * g.get_aabb()
+		var big := maxf(bb.size.x, bb.size.z)
+		if bb.size.y < 0.2:
+			n_flat += 1
+		elif big < 1.2 and bb.size.y < 2.4:
+			n_small += 1
+		else:
+			continue
+		_unshadowed.append([g, g.cast_shadow])
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shadow_cut_stats = {"small": n_small, "flat": n_flat}
+	print("light: shadow cut on %s: %d small, %d flat casters off" % [_place_id, n_small, n_flat])
 
 func _near(dt: float) -> void:
 	if _near_lights.is_empty():
