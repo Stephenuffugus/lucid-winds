@@ -228,12 +228,6 @@ func case_gate_through() -> void:
 			s.drive = Vector3(tgt.x - p.x, 0, tgt.z - p.z).normalized()
 			await get_tree().physics_frame
 			var lp := xf().affine_inverse() * dog.global_position
-			if OS.get_environment("GATE_DBG") != "" and i % 10 == 0:
-				var cols := []
-				for ci in dog.get_slide_collision_count():
-					var cc := dog.get_slide_collision(ci)
-					cols.append([str(cc.get_collider().get_parent().name if cc.get_collider() else ""), str(cc.get_collider().name if cc.get_collider() else ""), cc.get_normal().snapped(Vector3.ONE * 0.01), (xf().affine_inverse() * cc.get_position()).snapped(Vector3.ONE * 0.01)])
-				print("GDBG ", i, " ", lp.snapped(Vector3.ONE * 0.01), " h=", snappedf(dog.heading, 0.01), " won=", dog.wall_on, " wn=", dog.wall_n.snapped(Vector3.ONE * 0.01), " sl=", dog.wall_slide.snapped(Vector3.ONE * 0.01), " fun=", snappedf(dog.funnel_deg, 0.1), " fpt=", dog._fun_pt, " peels=", dog.peels, " cols=", cols)
 			if lp.z < CornerWorld.FRONT_WALL_Z - 0.3:
 				t = (i + 1) / 60.0
 				x_at = lp.x

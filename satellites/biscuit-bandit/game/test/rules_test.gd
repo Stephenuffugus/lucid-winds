@@ -212,15 +212,9 @@ func case_speeds() -> Dictionary:
 	stick(Vector3(1, 0, 0))
 	var sf0: int = g.dog.slide_frames
 	var ff0: int = g.dog.funnel_frames
-	var trail := []
-	for i in 55:
-		await frames(1)
-		if i % 6 == 0 and OS.get_environment("SPEED_DBG") != "":
-			trail.append([i, Item._v(g.dog.global_position), snappedf(g.dog.ground_speed, 0.01), snappedf(g.dog.funnel_deg, 0.1), g.dog.wall_on, g.dog.wall_slide != Vector3.ZERO])
+	await frames(55)
 	out["sprint"] = [g.dog.ground_speed, g.dog.gait()]
 	out["sprint_slide_funnel_f"] = [g.dog.slide_frames - sf0, g.dog.funnel_frames - ff0]
-	if not trail.is_empty():
-		out["trail"] = trail
 	_release_all()
 	var ok: bool = absf(out["walk"][0] - 1.6) < 0.15 and out["walk"][1] == "walk" and absf(out["trot"][0] - 3.6) < 0.2 \
 		and out["trot"][1] == "trot" and out["sprint"][0] > 6.3 and out["sprint"][1] == "gallop" and stop_f > 15 and stop_f < 50
@@ -3285,7 +3279,7 @@ func case_camera_walls() -> Dictionary:
 		[Vector3(R.X_MIN + m, 0.02, R.Z_MAX - m), Vector3(0, 0, -1), Vector3(-1, 0, 0)],
 		[Vector3(0.6, 0.02, R.Z_MIN + m), Vector3(1, 0, 0), Vector3(0, 0, -1)],
 		[Vector3(R.X_MAX - m, 0.02, R.Z_MIN + m), Vector3(0, 0, 1), Vector3(1, 0, 0)],
-		[Vector3(R.X_MAX - m, 0.02, R.Z_MAX - m), Vector3(-1, 0, 0), Vector3(0, 0, 1)],
+		[Vector3(R.X_MAX - m - 0.6, 0.02, R.Z_MAX - m), Vector3(-1, 0, 0), Vector3(0, 0, 1)],   # (brief 140) 0.6 m west: at X_MAX - m her body stood inside the fridge's box and sank through the floor (old dog too)
 		[Vector3(0.6, 0.02, R.Z_MAX - m), Vector3(0, 0, -1), Vector3(-1, 0, 0)],
 	]
 	var frames_n := 0
@@ -3304,8 +3298,6 @@ func case_camera_walls() -> Dictionary:
 		for i in 150:
 			stick((lg[1] as Vector3) + (lg[2] as Vector3) * 0.35, 0.7)
 			await frames(1)
-			if OS.get_environment("CAM_DBG") != "" and legs.find(lg) == int(OS.get_environment("CAM_DBG")) and i >= 70 and i <= 112 and i % 3 == 0:
-				print("CDBG ", i, " ", Item._v(g.dog.global_position), " h=", snappedf(g.dog.heading, 0.01), " fun=", snappedf(g.dog.funnel_deg, 0.1), " sl=", g.dog.wall_slide, " won=", g.dog.wall_on, " wn=", g.dog.wall_n, " cf=", g.dog.corner_frames, " pe=", g.dog.peels, " cam=", Item._v(g.cam.global_position), " yaw=", snappedf(g.cam.cam_yaw, 0.01), " ti=", g.cam.tight_i)
 			var b := _cam_bad(probe)
 			frames_n += 1
 			if b[0]:

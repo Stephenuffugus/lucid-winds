@@ -1,15 +1,17 @@
 # RESUME.md (keep the top block true)
 
 **DOG lane, brief 140 (NO STICK AT GATES / BEAT LENS BOTH SIDES / FADE DOES NOT STOP THE LENS), started 18:28 UTC 5 Dec,
-story f95b9de8c merged (0988c9dce).** DONE (1) NO STICK AT GATES 19:08: she slides along a wall at full pace (any angle short
-of straight on; straight on she stops, a 30 degree push frees her in 5 frames), peels round a post's 2 cm lip, stops in an
-inside corner, and a funnel (at most 25 degrees, stick within 45 degrees, her way blocked, never at a run, never under a top)
-draws her through an opening. Rules: `node test/dog-walls.mjs gate_through,wall_slide` (HOME, 12 starts: 12/12 through her
-gate, worst 2.13 s). RED at this commit: `camera_walls` (rules.mjs) leg 4, the kitchen's north-east corner: the lens drops into
-the counter for about 20 frames when she arrives along the wall (it passes on 0988c9dce). Clumsy bot on an earlier build of (1):
-7 of 10 evenings (split runner /tmp/biscuit-scratch/clumsy-split.sh). NEXT: camera_walls leg 4; then (2) the beat lens holds
-both heads by opening its field of view (built, in /tmp/biscuit-scratch/follow_cam.full.gd, ev_tut_lens 1/1 so far); (3) the
-cam_fade mesh fault is `AABB.intersects_segment` (a point or null) assigned to a bool (fix + rule fade_mesh in the full copies).
+story f95b9de8c merged (0988c9dce).** DONE (1) NO STICK AT GATES 6e89ec973 (19:07) + mends 19:30 (a kerb or a step is still a
+hop, never slid along; a teleport clears last frame's contacts; camera_walls' leg 6 started inside the fridge's box and sank
+her through the floor, old dog too: moved 0.6 m west). Rules `node test/dog-walls.mjs gate_through,wall_slide` green (12/12
+through her gate, worst 2.13 s). STILL RED: rules.mjs `camera_walls` leg 5's straight-into phase: she now slips round the
+obstacle by the fridge that used to stop her, and the lens following her through that narrow gap comes within 0.43 m of her
+for 7 frames (never in a solid; it passes on 0988c9dce). `frame_share` is the wall-clock rule (fails under load 10).
+NEXT: (2) BEAT LENS BOTH SIDES (work copy /tmp/biscuit-scratch/follow_cam.full2.gd: the side that holds, then the field of
+view opens to keep both heads in; beat_lens rule lost 0.5 px of her head for 3 frames: cap the opening at her 46 px);
+(3) the cam_fade fix + rule fade_mesh (rules_test.full2.gd) + NOTES block (NOTES.full2.md). Clumsy batch c running
+(/tmp/biscuit-scratch/clumsy-c-*.log), 20 Tut-tut runs (/tmp/biscuit-scratch/tut-many-*.log), gate pictures:
+`test/dog-gate.mjs` on the build /tmp/biscuit-scratch/gateweb (BB_SCENE=res://story/home_evening.tscn).
 
 **18:22: brief 136 STOPPED, report written (week-dec03/reports/136-...). Sheet `sheets/dog-lens.png` remade with the fixed build's
 NEW 1-3; the rest of the pictures NOT SHOT (see NOTES "What is wrong in sheets/dog-lens.png" for the re-shoot line). Server stopped.**

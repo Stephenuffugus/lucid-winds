@@ -734,12 +734,14 @@ var _hop_push := 0.0
 var _slide_st := Vector3.ZERO     # the stick when this slide began
 var _peel_t := 0.0                # seconds left of stepping off a wall (a lip caught her nose)
 var corner_frames := 0
+var _wall_last := Vector3(1e6, 0, 0)
 const PEEL_V := 1.6               # m/s off the wall while peeling
 var peels := 0
 
 ## The peel's clock (see _wall_help: a post's lip met along the slide).
 func _slide_check(_real: float, dt: float) -> void:
 	_peel_t = maxf(0.0, _peel_t - dt)
+	_wall_last = global_position
 
 ## Would a move by `motion` from xf be stopped by something facing it (not a wall it only runs along)?
 func _blocked_along(xf: Transform3D, motion: Vector3) -> bool:
@@ -753,8 +755,12 @@ func _wall_help(mi: Vector3, dt: float) -> Vector3:
 	wall_slide = Vector3.ZERO
 	funnel_deg = 0.0
 	var m := Vector2(mi.x, mi.z).length()
-	if m < 0.2 or move_input.length() < 0.2 or hop_t >= 0.0 or paws_t >= 0.0 or tugging or tumble_t > 0.0 or not is_on_floor():
+	var jumped_far := global_position.distance_to(_wall_last) > 0.6     # placed (a teleport, a new place): last frame's contacts are elsewhere
+	_wall_last = global_position
+	if jumped_far or m < 0.2 or move_input.length() < 0.2 or hop_t >= 0.0 or paws_t >= 0.0 or tugging or tumble_t > 0.0 or not is_on_floor():
 		wall_on = false
+		wall_n = Vector3.ZERO
+		_fun_age = 99
 		_fun_pt = null
 		_hop_push = 0.0
 		return mi
@@ -844,6 +850,13 @@ func _wall_probe(st: Vector3, prev: Vector3) -> void:
 			if absf(nn.y) <= 0.5:
 				n = Vector3(nn.x, 0, nn.z).normalized()
 				_wall_obj = _wall_col.get_collider()
+	if n != Vector3.ZERO:
+		# a kerb or a step (a flat top 4 to STEP_H cm up just beyond its face) is hers to hop, not a wall to slide along
+		var top := _top_at(get_world_3d().direct_space_state, -n, 0.42, STEP_H)
+		if not top.is_empty():
+			var rise: float = float(top["y"]) - global_position.y
+			if rise > 0.04 and rise <= STEP_H:
+				n = Vector3.ZERO
 	wall_on = n != Vector3.ZERO
 	if wall_on:
 		wall_n = n
