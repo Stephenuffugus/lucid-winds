@@ -251,7 +251,7 @@ func _hsweep() -> void:
 func _home_build() -> void:
 	# the sun's shadows reach 12 m in HOME (18 in the town): every merged spot and the story corner's
 	# shapes were drawn twice in every view (the budget); near the dog nothing changes
-	sun.directional_shadow_max_distance = 12.0
+	sun.directional_shadow_max_distance = 10.0       # (step 10: 12 -> 10, room for the cast; her feet are 3 m from the lens)
 	# (step 10) softer shadow edges in HOME: at a low sun (morning, evening) her own shadow is a 2 to 3 m bar
 	# from her feet, and hard-edged and dark it read as a pit by the viaduct (STEP8-LOOK 8)
 	sun.shadow_blur = 2.5
@@ -298,6 +298,17 @@ func _home_page_options() -> void:
 		ex.name = "Extras"
 		ex.call("setup", pw.routes.pave_s, pw.windows, int(args["extras"]))
 		add_child(ex)
+		get_tree().create_timer(0.5).timeout.connect(_home_people_far.bind(ex))
+
+## HOME's people rule for anyone walking in it (step 10, the budget with the cast): a person further than
+## HOME_PEOPLE_FAR is not drawn (the town lane's own folk already keep it; the cast lane's passers-by walk the
+## whole 70 m pavement and were drawn at any distance: from the bench they cost about 7,000 triangles).
+func _home_people_far(root: Node) -> void:
+	if not is_instance_valid(root):
+		return
+	for g in root.find_children("*", "GeometryInstance3D", true, false):
+		if (g as GeometryInstance3D).visibility_range_end <= 0.0 or (g as GeometryInstance3D).visibility_range_end > HOME_PEOPLE_FAR:
+			(g as GeometryInstance3D).visibility_range_end = HOME_PEOPLE_FAR
 
 ## Tests may set page-style options before the scene is made (e.g. {"fine": "1"}).
 static var test_args := {}
