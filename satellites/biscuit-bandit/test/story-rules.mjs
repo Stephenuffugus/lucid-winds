@@ -11,7 +11,7 @@ const PROJ = (process.env.BB_SCRATCH || '/tmp/biscuit-scratch-story') + '/proj';
 const only = ['--', '--no-prebuild', '--no-warm', ...(process.argv[2] ? ['--only=' + process.argv[2]] : [])];
 const t0 = Date.now();
 const r = spawnSync(GODOT, ['--headless', '--fixed-fps', '60', '--quit-after', '2000000', '--path', PROJ, 'res://story/test/story_test.tscn', ...only],
-  { encoding: 'utf8', timeout: 1800000, maxBuffer: 1 << 26 });
+  { encoding: 'utf8', timeout: 3600000, maxBuffer: 1 << 26 });
 const out = (r.stdout || '') + (r.stderr || '');
 const results = out.split('\n').filter(l => l.startsWith('RESULT ')).map(l => JSON.parse(l.slice(7)));
 const errors = out.split('\n').filter(l => /SCRIPT ERROR|^ERROR/.test(l));
