@@ -1,17 +1,14 @@
 # RESUME.md (keep the top block true)
 
-**State, 5 Dec 2026, the DOG lane's short job (the director's asks after the sheet, 05:15 UTC), IN PROGRESS:**
-DONE, a commit and a rule each: (1) the lens rests BEHIND her (11ff5c3d4, rule `lens_rests`: `follow_cam.gd`
-FRONT_AFTER 8 s is the wait, `cam.front_drift` the switch, never in a place's first 20 s (`cam.place_t`,
-`cam.new_place()`), never while a goal waits (`cam.goal_waiting`, or the place's `goal_waiting()` /
-`in_mission()`); the stick breaks it back behind her in 0.3 s, orbiting; after a hello the two-shot holds 1 s
-then swings back behind; the controls keep `touch_age` in group `bb_controls`); (2) the STORY lane's asks
-(9f8dd1d02, rule `hello_asks`: the paw goes when its someone leaves `greetable`; a hello given sitting stays
-sitting); (3) the CAST lane's ask, Take (0012f168f, rule `take_from`: `dog.take_from(thing)`, signals `took`,
-`take_refused`, Item kind `held`); (4) the paw only for someone in front of HER (db237d24c, rule
-`paw_her_front`, keep margin 2.3 m / 75 deg). Rules 52/52. NEXT: (5) the three looks (sausages hang and swing
-after a hand-over; the sprint ears from straight behind; her face in profile), (6) the lens can look UP, then
-the sheet `sheets/dog-asks.png`. Stop when `week-dec03/reports/108-biscuit-step-nine.done` exists.
+**State, 5 Dec 2026, 07:05 UTC, the DOG lane's short job (the director's asks after the sheet, 05:15 UTC), ALL SIX
+ITEMS DONE, the sheet pending:** a commit and a rule each, 54/54: (1) the lens rests BEHIND her (11ff5c3d4, `lens_rests`);
+(2) the STORY lane's asks (9f8dd1d02, `hello_asks`); (3) Take, `dog.take_from(thing)` (0012f168f, `take_from`); (4) the
+paw only for someone in front of HER (db237d24c, `paw_her_front`); (5) the looks: sausages hang and swing after a
+hand-over (0aec9d9a8, `sausages_after`), sprint ears low and streaming + a lighter cheek (03f2de130); (6) the lens can
+look UP, `cam.add_tall` (937d302f4, `lens_up`). Table for other lanes: top of NOTES.md. Pictures: builds in
+/tmp/biscuit-scratch/asksnew (NEW, pck sha1 7b5ac453) and asksold (0aec9d9a8, 21e67aac); `test/dog-asks.mjs
+<url> new|old` (served on 8955 from asksnew), then `python3 test/dog-asks-sheet.py` into
+`lw-drafts/drops-dec04/biscuit/sheets/dog-asks.png`. NEXT for this lane: step 10 is the next brief's (do not start it).
 
 **State, 5 Dec 2026, 05:10 UTC, the DOG lane after the owner played step 8 (brief 79 amended at its top), DONE
 but for three pictures:** the box restarted 00:29 (scratch rebuilt: `tools/check.sh 1`). The world's step 8
