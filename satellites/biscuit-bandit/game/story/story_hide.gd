@@ -305,6 +305,8 @@ func on_dog_signal(soft: bool) -> void:
 	elif state == "cat_seek" and Vector2(cat.p.x - dog.global_position.x, cat.p.z - dog.global_position.z).length() < 6.0:
 		_caught("a bark")              # any bark, soft or loud, gives her away when it is near
 
+const NOSE_S := 1.6                     # found: it stays nose to nose this long before it runs back
+var nose_t := 0.0
 func _found() -> void:
 	finds += 1
 	found_n += 1
@@ -316,6 +318,7 @@ func _found() -> void:
 	story.sfx.play("squeak", -4.0)
 	_note("found %d at %s" % [finds, spot_id])
 	# it pats her nose, then runs back to the foot of its wall
+	nose_t = 0.0
 	var nose := dog.global_position + dog.forward() * 0.55
 	path = [cat.p, Vector3(nose.x, 0.0, nose.z)]
 	var back: Array = (SPOTS[spot_id]["via"] as Array).duplicate()
@@ -417,6 +420,14 @@ func cat_tick(c: StoryCat, dt: float) -> bool:
 			seg_k = 0.0
 			return false
 		return _move_along(c, dt, 1.6)
+	# found: at her nose it stops for a boop and a slow blink (the moment the player sees),
+	# then runs back to its wall
+	if state == "found" and path_i == 1 and nose_t < NOSE_S:
+		nose_t += dt
+		var tn := dog.global_position - c.p
+		c.cy = atan2(-tn.x, -tn.z)
+		c.tail.rotation.x = -0.8
+		return false
 	if path_i >= path.size() - 1:
 		# hidden (or waiting at the foot of its wall between rounds): low, the tail flicking
 		c.model.rotation.x = 0.2 if state == "seek" else 0.0
