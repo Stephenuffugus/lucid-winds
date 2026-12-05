@@ -62,7 +62,7 @@ def shot(name, w, h):
     return Image.open(p).convert("RGB").resize((w, h))
 w3, h3 = W // 3, int(W // 3 * 390 / 844)
 cells = [("green-hello-spotted.png", "a hello: the spotted one circles, play bows, runs to be chased"), ("green-hello-tiny_fluffy.png", "a hello: the tiny fluffy one yaps four times and hides"),
-         ("six-hello-old.png", "a hello: the old great shaggy one lies and thumps its tail"),
+         ("six-hello-old.png", "a hello: the old one lies and thumps its tail (and the WORST angle: the lens beside a great dog lying down)"),
          ("choose-first.png", "choose your dog at 844 x 390: the painted ginger first"), ("choose-step-pug.png", "the row moved along (swipe, stick or arrows)"), ("choose-step-great.png", "further along"),
          ("player-chase-tiny_fluffy.png", "the SMALLEST kind as her dog, the chase camera"), ("player-chase-great_shaggy.png", "the LARGEST kind as her dog"), ("green-first.png", "Dogs: the green at second one"),
          ("six-behind8m.png", "every kind from BEHIND, 8 m ahead, in the game's light"), ("six-six.png", "six town dogs of six kinds in one view with her"), ("green-view200.png", "Dogs: another view")]

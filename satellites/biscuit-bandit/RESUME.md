@@ -1,8 +1,10 @@
 # RESUME.md (keep the top block true)
 
-**KINDS lane (brief 110, branch `biscuit-kinds-dec05`), 5 Dec 2026, IN PROGRESS:** read `NOTES-kinds.md`. Done:
-steps 1-8 all built (see NOTES-kinds.md). Next: the sheet dogs-all-kinds.png (browser shots in /tmp/biscuit-scratch-kinds/shots), the report.
-
+**KINDS lane (brief 110, branch `biscuit-kinds-dec05`), 5 Dec 2026, 07:35 UTC, DONE:** all eight steps built and
+committed; rules 14/14 (`node test/kinds-rules.mjs`, about 4 min, includes the DOG lane's 18 reach cases with the tiny and
+the great kind); the sheet `sheets/dogs-all-kinds.png` made and opened. Read `NOTES-kinds.md` (asked of the DOG, WORLD,
+STORY, CAST, SOUND lanes at its top and in steps 5 to 7; the straight answer; what is wrong in the sheet). Next for this
+lane: the hellos as pictures (a lens for a dog-to-dog two-shot), the chooser's light, the tiny one's flame of a tail.
 Rules: `BB_SCRATCH=/tmp/biscuit-scratch-kinds tools/check.sh 1 && node test/kinds-rules.mjs`.
 
 **State, 5 Dec 2026, 05:10 UTC, the DOG lane after the owner played step 8 (brief 79 amended at its top), DONE

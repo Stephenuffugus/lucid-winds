@@ -170,3 +170,29 @@ dog with tan patches and a beard (a jack russell to an adult, "a little white do
 **great shaggy** one reads as a grey wolfhound, tall and rough, not as shaggy as its name. **Still the same lump in
 another colour:** from BEHIND, the pug and the bulldog are one rounded outline at two sizes; and every kind shares one
 face (the same big round eyes, brows and collar, scaled): faces differ by muzzle, ears, mask and colour, not by eyes.
+
+## The sheet `lw-drafts/drops-dec04/biscuit/sheets/dogs-all-kinds.png` (07:33 UTC 5 Dec, 345 KB, OPENED)
+Made by `test/kinds-dump.sh` + `test/kinds-behind.py` + `test/kinds-sheet.py` (the quick look: parts 1, 2, 3, 5) and
+`test/kinds-shots.mjs green|player|choose|six` on `test/kinds-build.sh`'s build (the real game in headless Chrome, part
+4; the build carries the HERO lane's painted dog in its scratch copy only). Parts: (1) every kind from the side at ONE
+scale; (2) every kind from behind at 8 m from the chase lens, colour and silhouette; (3) six kinds at a trot, two frames a
+quarter stride apart; (4) three hellos, the chooser three times, the smallest and the largest kind as HER dog, the green,
+every kind from behind 8 m ahead in the game's light, six town dogs in one view; (5) the worst angles on purpose.
+What is wrong in it:
+- **The hellos do not read as hellos yet.** The spotted one's play bow is hidden behind her body (the two-shot's lens is on
+  the wrong side for a dog her own height); the tiny fluffy one has hidden half off the frame's edge (there are no legs on
+  the green to hide behind, so it hides behind its patch's middle); her own hello is a play bow that reads as lying flat.
+- **The worst angle is a hello:** greeting the old great shaggy one lying down, the lens stands beside it and the dog fills
+  half the frame and covers the buttons.
+- **Six town dogs in one view cannot be counted**: small, in a line ahead of her, half behind her and a sign.
+- **The from-behind row in the game's light** is honest about 8 m: most kinds are 20 to 40 px tall, told apart by size,
+  colour, ears and tail, but signs and a bench crowd it.
+- **The chooser:** the warm ground is now a strong orange that tints every coat; the dog on the far right stands behind the
+  right arrow; the great shaggy one still reads cream, not grey, in that light.
+- **The smallest kind as her dog:** her plume over the back reads as a flame and her outline is spiky; **the largest:** her
+  long low tail sweeps across the left of the frame, and grey on the pale path she reads flat.
+- **The quick look's worst angles:** under the pug's chin its black mask is a hole; under the sausage dog's chin its ears
+  hang like curtains round a dark blob.
+- From behind (part 2) the hound's ears read as a hood over its head; the pug and the bulldog are one outline at two sizes.
+- The room's goal strip (loaf, sausages, platter) is on every frame of the green (asked of the DOG lane).
+- Part 1: the terrier's and the tiny fluffy one's labels run together.
