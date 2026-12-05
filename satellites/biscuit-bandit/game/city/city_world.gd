@@ -39,7 +39,7 @@ func _ready() -> void:
 	for z: float in [-75.0, 75.0, -160.0, 160.0]:
 		g.slab(Vector3(-900, -0.02, z - 5), Vector3(CityStreet.X1, 0.0, z + 5), CityStreet.C_ROAD)
 	# the water: the bay and the sea beyond (one plane), and a darker bed under it
-	g.slab(Vector3(CityStreet.X1 - 1.0, W - 0.05, -900), Vector3(2000, W, 900), Color(0.16, 0.42, 0.56, CityGeo.A_WATER))
+	g.slab(Vector3(CityStreet.X1 - 1.0, W - 0.05, -900), Vector3(2000, W, 900), Color(0.09, 0.27, 0.38, CityGeo.A_WATER))
 	g.slab(Vector3(CityStreet.X1 - 1.0, W - 6.0, -900), Vector3(2000, W - 5.9, 900), Color(0.08, 0.2, 0.26))
 	baked = []
 	var base := g.finish("base", self, false)

@@ -311,8 +311,8 @@ void fragment() {
 			// water: slow ripples, a little glint
 			float w = sin(mp.x * 0.55 + TIME * 0.9) * sin(mp.z * 0.43 - TIME * 0.7) + 0.6 * sin((mp.x + mp.z) * 1.3 + TIME * 1.7);
 			c *= 0.9 + 0.08 * w;
-			rough = 0.32;
-			spec = 0.35;
+			rough = 0.62;
+			spec = 0.12;
 		} else if (a > 0.35) {
 			emit = c * 0.7;
 		} else if (a > 0.25) {
