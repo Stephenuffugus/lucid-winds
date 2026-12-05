@@ -1704,16 +1704,18 @@ func case_give() -> Dictionary:
 	var face: Vector3 = person - g.dog.global_position
 	var facing: float = g.dog.forward().dot(Vector3(face.x, 0, face.z).normalized())
 	var nose1: float = g.dog.body.head.global_position.y
+	await frames(60)
+	var side_yaw: float = absf(wrapf(g.cam.cam_yaw - g.dog.heading, -PI, PI))
 	var it = g.dog.hand_over()
 	await frames(30)
 	var after: Dictionary = st()["dog"]
 	fl.queue_free()
 	var ok: bool = empty_refused and far_refused and moving_refused and accepted and float(c.get("give", 0.0)) >= 0.99 \
 		and stt["sitting"] and stt["giving"] and heard == ["sausages"] and float(c.get("tail_wag", 0.0)) >= 0.9 and facing > 0.9 \
-		and it != null and after["carrying"] == "" and after["gives"] == 1 and g.dog.mood.mood_name() == "proud"
+		and it != null and after["carrying"] == "" and after["gives"] == 1 and g.dog.mood.mood_name() == "proud" and side_yaw > 0.7
 	return {"pass": ok, "refused": {"empty": empty_refused, "far": far_refused, "moving": moving_refused}, "accepted": accepted,
 		"give": c.get("give", 0.0), "sitting": stt["sitting"], "offered": heard, "facing": snappedf(facing, 0.01),
-		"head_y_rise": snappedf(nose1 - nose0, 0.001), "wag": c.get("tail_wag", 0.0), "after": {"carrying": after["carrying"], "gives": after["gives"], "mood": g.dog.mood.mood_name()}}
+		"head_y_rise": snappedf(nose1 - nose0, 0.001), "camera_round_to_her_side": snappedf(side_yaw, 0.01), "wag": c.get("tail_wag", 0.0), "after": {"carrying": after["carrying"], "gives": after["gives"], "mood": g.dog.mood.mood_name()}}
 
 ## Brief 79, Tug: the puppy holds the other end 0.9 m ahead. dog.tug(anchor): she
 ## plants herself a mouth's length off, front low (the body pitched nose down),

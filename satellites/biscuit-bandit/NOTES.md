@@ -15,6 +15,10 @@ shadow (rule dog_share checks the mesh).
 | Small at a sprint, ears like wings | Sprint mode boom 1.6, lens 60 (was 1.8, 64): 30 % of the height at 844 x 390 (walk 33 %, trot 30 %); the mode eases (boom under 3 cm, lens under half a degree a frame). The body: at a sprint the ears lie back along the neck (`sprint_w` in `dog_body.gd`) | `dog_share` (every pace at least 25 %, the easing) |
 | Left under the buttons after another lane's opening look (world-step7.png) | `cam.take_back(other_camera, seconds)`: this camera is current at once, starts where the other stood and glides to its own place AIMED AT HER the whole way. `cam.handback()` reads 0 to 1. `ui.clear_rect(w, h)`: the part of the screen clear of the stick, every button and the strips | `camera_handback` (she starts under the buttons; from the first frame of the hand back her middle is in the clear part; at rest her whole box is, on three phones) |
 
+Also (decided alone, after the sheet showed Give and Tug saying nothing from behind): while she gives
+or tugs, and the player is not holding the camera, the lens swings round to her side (`VERB_SIDE` 1.0
+rad, the side it is already on); rule `give` checks it is at least 0.7 rad round after 2 s.
+
 The night picture of "Her lunch" in `world-step7.png` was taken a few frames into the corner, while
 the STORY lane's opening look was still easing down to the chase camera (its last 1.2 s look at a
 point between the cat and the dog). See "Asked of the STORY lane" below.

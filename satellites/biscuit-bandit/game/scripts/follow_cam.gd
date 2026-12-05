@@ -48,6 +48,7 @@ const PERCH_FULL := 0.6
 const PERCH_PITCH := -0.42
 const PERCH_AHEAD := 0.35
 const PERCH_SIDE := -0.5         # radians round to her right shoulder
+const VERB_SIDE := 1.0          # give and tug: the lens swings this far round to her side
 var perch := 0.0         # 0 on the ground, 1 standing on something 0.6 m up or more
 var perch_h := 0.0       # how high above the ground round her she stands (m)
 
@@ -188,6 +189,16 @@ func _physics_process(dt: float) -> void:
 		follow *= 0.1 + 0.9 * al * al
 	if mode == "table":
 		follow = maxf(follow, 2.5)
+	# brief 79: a move that reads from the side (give, tug) swings the lens round
+	# to her side (the side it is already on), unless the player holds the camera
+	var verb := 0.0
+	if not legacy:
+		verb = maxf(float(dog.get("give_w") if dog.get("give_w") != null else 0.0), float(dog.get("tug_w") if dog.get("tug_w") != null else 0.0))
+	if verb > 0.5 and idle_t > 1.0 and not want_front:
+		var cur := wrapf(cam_yaw - dog.heading, -PI, PI)
+		var sgn := 1.0 if cur >= 0.0 else -1.0
+		off = wrapf(dog.heading + sgn * VERB_SIDE - cam_yaw, -PI, PI)
+		follow = 1.6
 	if front_w > 0.0 and want_front:
 		# drift round to the front, slowly, for the portrait (not chasing the tail chase)
 		if dog.mood.chase_t <= 0.0 and dog.mood.fall_t <= 0.0:
