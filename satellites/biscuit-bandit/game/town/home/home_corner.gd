@@ -110,6 +110,7 @@ const C_SCRUB := Color(0.82, 0.72, 0.56)       # the scrubbed table
 const C_DRESSER := Color(0.33, 0.48, 0.52)     # a painted dresser
 const C_KDOOR := Color(0.42, 0.5, 0.42)       # the kitchen door, open against the wall: a faded sage (it was red)
 const C_WICKER := Color(0.66, 0.5, 0.3)
+const C_BLIND := Color(0.7, 0.58, 0.42)        # an oatmeal linen roller blind (not bright: the door is the bright thing)
 const C_TARTAN := Color(0.6, 0.28, 0.23)      # a faded tartan (it was a shouting red)
 const C_WOOD_DK := Color(0.42, 0.3, 0.2)
 const C_BRASS := Color(0.85, 0.68, 0.28)
@@ -211,6 +212,12 @@ func _kitchen_inside() -> void:
 	g.cyl(0.07, 0.12, Vector3(10.7, KWIN_Y.x + 0.1, iz.y - 0.08), C_POT, 0.08, 7)
 	g.sphere(0.1, Vector3(10.7, KWIN_Y.x + 0.24, iz.y - 0.08), Color(0.3, 0.55, 0.28), Vector3(1, 0.8, 1), 6, 3)
 	g.cyl(0.035, 0.18, Vector3(11.2, 1.0, iz.y - 0.2), Color(0.3, 0.7, 0.4), -1.0, 6)        # the washing-up liquid
+	# (step 10, "Home fits": second one) the sink window's roller blind pulled most of the way down against the low
+	# evening sun: from her basket the bright sky in it outshone the open door; now the door is the way out
+	var bw := KWIN.y - KWIN.x - 0.04
+	g.box(Vector3(bw, 0.62, 0.012), Vector3((KWIN.x + KWIN.y) * 0.5, KWIN_Y.y - 0.31, iz.y - 0.035), C_BLIND, false)
+	g.box(Vector3(bw + 0.03, 0.04, 0.03), Vector3((KWIN.x + KWIN.y) * 0.5, KWIN_Y.y - 0.62, iz.y - 0.04), C_WOOD_DK, false)
+	g.box(Vector3(bw + 0.08, 0.06, 0.06), Vector3((KWIN.x + KWIN.y) * 0.5, KWIN_Y.y + 0.01, iz.y - 0.05), C_BLIND.darkened(0.2), false)
 	# the range on the east wall: cream enamel, a black top, the oven door, a kettle; a shelf of jars over it
 	var rz := Vector2(-9.55, -8.45)
 	g.box(Vector3(0.62, 0.9, rz.y - rz.x), Vector3(ix.y - 0.31, 0.45, (rz.x + rz.y) * 0.5), Color(0.9, 0.86, 0.72))
