@@ -22,7 +22,7 @@ const V = {
   // the best moment: through her eyes, the cat's green ribbon down the passage to the water butt
   sniff: { steps: [{ hs_spot: 'butt' }, { dog: [3.3, 0.02, -4.4], yaw: 0.1, cam_off: 0, cam_hold: H }, { sniff: true }], wait: 4 },
   // found: near the butt, she sits: Mew!
-  found: { steps: [{ sniff: false }, { follow_cam: true }, { hs_spot: 'butt' }, { dog: [3.15, 0.02, -5.85], yaw: 0.45, cam_off: 0, cam_hold: H }, { sit: true }], wait: 2 },
+  found: { steps: [{ sniff: false }, { follow_cam: true }, { hs_spot: 'butt' }, { dog: [3.0, 0.02, -6.0], yaw: 0.5, cam_off: 0, cam_hold: H }, { sit: true }, { cam_yaw: 0.5, cam_hold: H }], wait: 2 },
   // the end: three finds, it rubs along her, Purr
   end: { steps: [{ sit: false }, { dog: [3.0, 0.02, -2.6], yaw: 0.0, cam_off: 0, cam_hold: H }, { cat: [3.0, 0.0, -3.3, 'hs'] }, { hs: 'won' }], wait: 3 },
   // up high (the second turn): the cat on the kennel roof, from the dog's yard
@@ -62,7 +62,8 @@ try {
     const file = `${SHOTS}/s3-${name}.png`;
     await page.screenshot({ path: file });
     const perf = await q(page, 'perf');
-    out[name] = { draw_calls: perf.draw_calls, triangles: perf.primitives };
+    const st = await q(page, 'debug', '{}');
+    out[name] = { draw_calls: perf.draw_calls, triangles: perf.primitives, heading: st.dog && st.dog.heading, cam: st.cam && st.cam.yaw, hide: st.hide && st.hide.state };
     console.log(name, file, JSON.stringify(out[name]));
   }
   const errs = o.logs.filter(l => /SCRIPT ERROR|pageerror|ERROR:/.test(l));

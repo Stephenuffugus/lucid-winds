@@ -31,7 +31,7 @@ const WALL_FOOT := Vector3(4.0, 0.0, -3.2)       # under its sunny spot, on her 
 ## Where the cat hides: the spot (its feet), the way it runs there (from the foot of its
 ## wall) and whether a person there has something to say about it.
 const SPOTS := {
-	"butt": {"at": Vector3(2.72, 0.0, -6.9), "via": [Vector3(3.3, 0, -3.8), Vector3(3.3, 0, -6.6)], "low": true},
+	"butt": {"at": Vector3(2.45, 0.0, -7.02), "via": [Vector3(3.3, 0, -3.8), Vector3(3.3, 0, -7.2)], "low": true},
 	"veg": {"at": Vector3(4.28, 0.3, -6.45), "via": [Vector3(3.3, 0, -3.8), Vector3(3.6, 0, -5.6)], "low": true},
 	"bench": {"at": Vector3(-4.2, 0.0, -3.5), "via": [Vector3(2.0, 0, -2.2), Vector3(-2.6, 0, -2.6)], "low": true},
 	"pots": {"at": Vector3(-2.75, 0.0, -4.05), "via": [Vector3(2.0, 0, -2.2), Vector3(-1.8, 0, -2.9)], "low": true},
