@@ -81,6 +81,57 @@ dog, hearts); the children chalk the ROAD too (a racetrack loop with a start lin
 tarmac, two manhole covers, leaves along both gutters; long grass at the foot of the corner's west hedge on the
 green's side (it parts, she hides in it), which breaks the hedge's dark slab at the dog's eye.
 
+### The sheet (opened 04:55): `sheets/home-section.png` (HOME's page, 844 x 390, the player's camera but the top view)
+`bash /tmp/biscuit-scratch-town/make-sheet.sh` (scratch) from `shots/home-shots.json`; each label carries the view's
+counters. Shot on 1adb980d0 at a load of 10 to 12 (the world page builds every place before its first frame and gave
+one view in 200 s, so the sheet is HOME's own page; the owner's build is about 1,400 triangles heavier a view).
+What is still wrong in it:
+1. **At the green (7, 8, 9, 19) it is still a set**, though less of one: nobody is on it (no person on the bench, no
+   squirrel), the worn patches (shot before 6d2a012fa softened them) read as flat polygon cut-outs, and the leaves in
+   the air read as confetti more than leaves. The long grass reads as weeds at the wall's foot: better than a bare foot,
+   but sparse, and at her height it does not hide her.
+2. The houses are still boxes of one flat colour (the doors, windows and numbers are the only things at her eye);
+   the pavements are wide and empty; people show in only two of nineteen views (the arch end, the baker's).
+3. **The dog**: the back of her head reads as a face in nearly every picture (zoomed: no eyes, the gold patch and the
+   blue collar ring; her tail over her rump): the DOG lane's step 8 fault, not the camera (the views hold its clock).
+4. The lock-up yard (13) is an empty beige sandpit; the child's front (6) glares white and pink in the sun.
+5. The back lane (5, 11, 17) is still a corridor of brown walls.
+6. The road from the green end (1) is still mostly a grey band (the racetrack and patches show mid-street, 3).
+Kept: the chalk now reads as a hopscotch from the dog's height (6); the street reads as a street from both ends; the
+gardener's (12) and the baker's (14) views now show their spots; both ways out read as ways out (16, 17).
+
+**The straight answer: standing at the green, it is still a SET**, less of one than last night: the ground is used
+and the wall is old stone, but nobody lives there yet. What makes it a place is someone on it (CAST, STORY), not
+more props.
+
+### The budget table, brief 78 (the story corner in place, four people in the street, the merged step 8 head)
+Pictures and counters from `test/town-home-shots.mjs` on HOME's own page (844 x 390, the player's camera, the
+engine's counters, both passes), builds 1adb980d0 (and 6d2a012fa for the four marked *). The world page (the build
+the owner gets) is heavier by about 1,400 triangles and 2 draw calls in the same view (measured from the green end
+on 1d7bf54a3: 100 / 54,802 on the world page, 98 / 53,406 on HOME's): the right column adds that.
+| View (h:...) | Draw calls | Triangles (HOME's page) | About, on the world page |
+|---|---|---|---|
+| bench_back (WORST on purpose: from the bench, looking back) | 108 | 56,744 | 58,100 |
+| green_street (the street from the green end) | 101 | 54,099 | 54,802 measured (1d7bf54a3) |
+| lane (the back lane from the green end) | 89 | 48,657 | 50,100 |
+| postman | 98 | 47,615 | 49,000 |
+| lane_join (the join at the corner's back fence) | 58 | 41,238 | 42,600 |
+| map (straight above) | 76 | 38,892 | |
+| grass (in the long grass) | 58 | 37,905 | 39,300 |
+| baker | 73 | 36,633 | 38,000 |
+| gardener | 49 | 34,870 | 36,300 |
+| small (three small fronts) | 58 | 32,645 | 34,000 |
+| lockup | 50 | 29,551 | 31,000 |
+| green | 35 | 29,305 | 30,700 |
+| leaves (the heap bursting) | 25 | 25,541 | 27,000 |
+| gate (the join at the old lady's gate) | 72 | 50,425 | 51,800 |
+| arch_street (the street from the arch end) | 98 | 47,740 | 49,100 |
+| street_mid | 79 | 36,506 | 37,900 |
+| child | 70 | 35,584 | 37,000 |
+| arch_out / gap_out (both ways out) | 31 / 34 | 24,011 / 23,281 | |
+**Every view under 150 draw calls and 60,000 triangles; the worst line: from the bench looking back, 108 calls and
+56,744 (about 58,100 on the world page: about 1,900 to spare).** A train passing over the viaduct adds 708 and one call.
+
 ### The timer, natively, on 1d7bf54a3 (the merged head with tonight's budget and green; CPU clock of the main thread)
 `timeout 1500 $GODOT --headless --path <copy> --fixed-fps 60 res://town/home/home.tscn -- run=cross legs=plain_trot,
 plain_sprint,arch_trot,gap_trot,arch_sprint,gap_sprint,turn_arch,turn_gap trips=5` (log in the scratch:
