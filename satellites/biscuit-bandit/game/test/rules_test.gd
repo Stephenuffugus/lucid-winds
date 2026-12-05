@@ -11,7 +11,7 @@ var only := ""
 
 func _ready() -> void:
 	# a watchdog: never hang a box
-	get_tree().create_timer(480.0, true, false, true).timeout.connect(func():
+	get_tree().create_timer(900.0, true, false, true).timeout.connect(func():
 		print("RESULT " + JSON.stringify({"case": "watchdog", "pass": false}))
 		print("DONE")
 		get_tree().quit(2))
@@ -24,7 +24,7 @@ func _ready() -> void:
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
 		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave", "hello_button",
-		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout", "gait_sneak", "press_motion", "feel", "shadow_standin", "steal_caught", "wake_up", "faces_away"]
+		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout", "gait_sneak", "press_motion", "feel", "shadow_standin", "steal_caught", "wake_up", "faces_away", "camera_walls", "frame_two", "hand_two_shot", "frame_share"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -93,6 +93,10 @@ func _ready() -> void:
 			"steal_caught": r = await case_steal_caught()
 			"wake_up": r = await case_wake_up()
 			"faces_away": r = await case_faces_away()
+			"camera_walls": r = await case_camera_walls()
+			"frame_two": r = await case_frame_two()
+			"hand_two_shot": r = await case_hand_two_shot()
+			"frame_share": r = await case_frame_share()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -3221,3 +3225,229 @@ func case_faces_away() -> Dictionary:
 	var behind: bool = cam.is_position_behind(g.dog.body.head.global_position)
 	var ok: bool = dot < -0.7 and head_d > mid_d + 0.15 and not behind
 	return {"pass": ok, "lens_dot": snappedf(dot, 0.01), "head_farther_m": snappedf(head_d - mid_d, 0.01)}
+
+## The lens checked on one frame: inside a solid? nearer her middle than LIMIT? inside her?
+const CAM_LIMIT := 0.72
+func _cam_bad(probe: SphereShape3D) -> Array:
+	var cp: Vector3 = g.cam.global_position
+	var ss := g.get_world_3d().direct_space_state
+	var qp := PhysicsShapeQueryParameters3D.new()
+	qp.shape = probe
+	qp.transform = Transform3D(Basis(), cp)
+	qp.collision_mask = Mk.L_WORLD
+	var inside := not ss.intersect_shape(qp, 1).is_empty()
+	var mid: Vector3 = g.dog.global_position + Vector3(0, 0.35, 0)
+	var f: Vector3 = g.dog.forward()
+	var seg := Geometry3D.get_closest_point_to_segment(cp, mid - f * 0.4, mid + f * 0.45)
+	return [inside, cp.distance_to(mid), cp.distance_to(seg)]
+
+## Step 10 (4): the lens never in a wall, never in her. She is driven round every
+## wall of the room (the living room and the kitchen) at a trot, hugging each wall
+## (the stick a little into it), and into each corner: on no frame is the lens
+## inside anything, nearer her middle than CAM_LIMIT, or inside her body.
+func case_camera_walls() -> Dictionary:
+	_face_room()
+	var probe := SphereShape3D.new()
+	probe.radius = 0.08
+	var R = g.room
+	var m := 0.55
+	# legs: [start, along, into the wall]; the living room then the kitchen, clockwise
+	var legs := [
+		[Vector3(R.X_MIN + m, 0.02, R.Z_MIN + m), Vector3(1, 0, 0), Vector3(0, 0, -1)],
+		[Vector3(-0.5, 0.02, R.Z_MIN + m), Vector3(0, 0, 1), Vector3(1, 0, 0)],
+		[Vector3(R.X_MIN + m, 0.02, R.Z_MAX - m), Vector3(1, 0, 0), Vector3(0, 0, 1)],
+		[Vector3(R.X_MIN + m, 0.02, R.Z_MAX - m), Vector3(0, 0, -1), Vector3(-1, 0, 0)],
+		[Vector3(0.6, 0.02, R.Z_MIN + m), Vector3(1, 0, 0), Vector3(0, 0, -1)],
+		[Vector3(R.X_MAX - m, 0.02, R.Z_MIN + m), Vector3(0, 0, 1), Vector3(1, 0, 0)],
+		[Vector3(R.X_MAX - m, 0.02, R.Z_MAX - m), Vector3(-1, 0, 0), Vector3(0, 0, 1)],
+		[Vector3(0.6, 0.02, R.Z_MAX - m), Vector3(0, 0, -1), Vector3(-1, 0, 0)],
+	]
+	var frames_n := 0
+	var bad_in := 0
+	var bad_near := 0
+	var bad_her := 0
+	var nearest := 99.0
+	var worst := []
+	var worst_in := []
+	var first_near := 99.0
+	for lg in legs:
+		await place(lg[0], atan2(-lg[1].x, -lg[1].z))
+		g.cam.cam_yaw = g.dog.heading
+		g.cam.snap()
+		await frames(3)
+		for i in 150:
+			stick((lg[1] as Vector3) + (lg[2] as Vector3) * 0.35, 0.7)
+			await frames(1)
+			var b := _cam_bad(probe)
+			frames_n += 1
+			if b[0]:
+				bad_in += 1
+				if worst_in.size() < 6:
+					worst_in.append([legs.find(lg), i, Item._v(g.dog.global_position), Item._v(g.cam.global_position), g.cam.tight_i, snappedf(g.cam.cur_boom, 0.01)])
+			if i < 8:
+				# the first frames after the test TELEPORTS her into a corner (the lens's snap
+				# settling): not a place a player can be in; counted apart, never in a solid
+				first_near = minf(first_near, float(b[1]))
+				continue
+			if float(b[1]) < CAM_LIMIT:
+				bad_near += 1
+			if float(b[2]) < 0.22:
+				bad_her += 1
+			if float(b[1]) < nearest:
+				nearest = float(b[1])
+				worst = [Item._v(g.dog.global_position), Item._v(g.cam.global_position), legs.find(lg), i, g.cam.tight_i, snappedf(g.cam.dodge, 0.01), snappedf(g.cam.cur_boom, 0.01), snappedf(g.cam.rise, 0.01), snappedf(g.cam.perch, 0.01), snappedf(g.cam.verb_back, 0.01)]
+		# and straight into the wall ahead, then turn away (the lens must not cut through)
+		for i in 40:
+			stick(lg[1], 1.0)
+			await frames(1)
+			var b2 := _cam_bad(probe)
+			frames_n += 1
+			bad_in += 1 if b2[0] else 0
+			if b2[0] and worst_in.size() < 12:
+				worst_in.append([legs.find(lg), "into", i, Item._v(g.dog.global_position), Item._v(g.cam.global_position), g.cam.tight_i, snappedf(g.cam.cur_boom, 0.01)])
+			bad_near += 1 if float(b2[1]) < CAM_LIMIT else 0
+			bad_her += 1 if float(b2[2]) < 0.22 else 0
+			nearest = minf(nearest, float(b2[1]))
+		_release_all()
+	return {"pass": bad_in == 0 and bad_near == 0 and bad_her == 0, "frames": frames_n, "lens_in_solid": bad_in, "nearer_than_limit": bad_near,
+		"inside_her": bad_her, "nearest_m": snappedf(nearest, 0.01), "after_teleport_nearest_m": snappedf(first_near, 0.01), "worst": worst, "in_solid_at": worst_in}
+
+## Step 10 (4): cam.frame_two(a, b, s) frames two characters (the "Tut tut"): both
+## whole in the picture, the lens in no wall; then the hand back is a glide with no
+## jerk (the turn of the view per frame stays small) and she is seen from behind
+## again. And the look-ahead: at a trot the aim leads where she goes.
+func case_frame_two() -> Dictionary:
+	var fl := _far_floor()
+	var Y := -49.98
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(30)
+	var gs: GreeterStub = preload("res://scripts/greeter_stub.gd").new()
+	gs.name = "Lady"
+	g.add_child(gs)
+	gs.global_position = Vector3(1.6, Y, -1.4)
+	await frames(3)
+	var cam: Camera3D = g.cam
+	g.cam.frame_two(gs, g.dog, 2.0)
+	var both := 0
+	var seen := 0
+	var max_turn := 0.0
+	var b0: Basis = cam.global_transform.basis
+	var vp := Rect2(Vector2.ZERO, Vector2(g.get_viewport().get_visible_rect().size))
+	for i in 120:
+		await frames(1)
+		var bb: Basis = cam.global_transform.basis
+		max_turn = maxf(max_turn, (b0.get_rotation_quaternion().angle_to(bb.get_rotation_quaternion())))
+		b0 = bb
+		if i > 40:
+			seen += 1
+			var ph: Vector3 = gs.greet_spot()
+			var pd: Vector3 = g.dog.body.head.global_position
+			if not cam.is_position_behind(ph) and not cam.is_position_behind(pd) and vp.has_point(cam.unproject_position(ph)) and vp.has_point(cam.unproject_position(pd)) \
+				and vp.has_point(cam.unproject_position(g.dog.global_position)) and vp.has_point(cam.unproject_position(gs.global_position)):
+				both += 1
+	var during_on: bool = g.cam.two_shot_on()
+	var back_turn := 0.0
+	for i in 70:
+		await frames(1)
+		var bb2: Basis = cam.global_transform.basis
+		back_turn = maxf(back_turn, b0.get_rotation_quaternion().angle_to(bb2.get_rotation_quaternion()))
+		b0 = bb2
+	var after_dot := _lens_dot()
+	gs.queue_free()
+	# the look-ahead at a trot
+	await place(Vector3(0, Y, 0), 0.0)
+	for i in 80:
+		stick(Vector3(0, 0, -1), 0.7)
+		await frames(1)
+	var ahead: float = g.cam.ahead.length()
+	_release_all()
+	for i in 90:
+		await frames(1)
+	var ahead_still: float = g.cam.ahead.length()
+	fl.queue_free()
+	var out := {"both_in_frame": [both, seen], "max_turn_per_frame_deg": snappedf(rad_to_deg(max_turn), 0.1), "back_turn_per_frame_deg": snappedf(rad_to_deg(back_turn), 0.1),
+		"ended": not g.cam.two_shot_on(), "after_lens_dot": snappedf(after_dot, 0.01), "ahead_trot_m": snappedf(ahead, 0.01), "ahead_still_m": snappedf(ahead_still, 0.01)}
+	out["pass"] = both == seen and rad_to_deg(max_turn) < 6.0 and rad_to_deg(back_turn) < 6.0 and not g.cam.two_shot_on() and after_dot < -0.5 and ahead > 0.4 and ahead_still < 0.1
+	return out
+
+## Step 10 (7b): her body must not hide the person at a hand-over. A person who
+## answers her hello by holding a biscuit to her mouth (the CAST lane's signal
+## offers(what, at)): she takes it (eyes on it, nose up, the jaw closes on it, a
+## gulp) and the lens swings round to her side for it (at least 0.7 rad), so both
+## show; then back behind her. A crust held out for take_from() swings it too.
+func case_hand_two_shot() -> Dictionary:
+	var fl := _far_floor()
+	var Y := -49.98
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(30)
+	var sc := GDScript.new()
+	sc.source_code = "extends Node3D\nsignal offers(what: String, at: Vector3)\nvar told := 0\nfunc _ready():\n\tadd_to_group(\"greetable\")\nfunc hello_kind():\n\treturn \"pat\"\nfunc greet_spot():\n\treturn global_position + Vector3(0, 0.9, 0)\nfunc on_dog_hello(d):\n\ttold += 1\n"
+	sc.reload()
+	var p: Node3D = Node3D.new()
+	p.set_script(sc)
+	p.name = "Hand"
+	g.add_child(p)
+	p.global_position = Vector3(0, Y, -1.3)
+	await frames(3)
+	var said: bool = g.dog.say_hello()
+	await frames(20)
+	var mouth: Vector3 = g.dog.mouth_pos() + Vector3(0, 0.05, -0.15)
+	p.emit_signal("offers", "biscuit", mouth)
+	var round_max := 0.0
+	var jaw_max := 0.0
+	var eat_happy := 0.0
+	for i in 110:
+		await frames(1)
+		round_max = maxf(round_max, absf(wrapf(g.cam.cam_yaw - g.dog.heading, -PI, PI)))
+		jaw_max = maxf(jaw_max, g.dog.body.jaw_open)
+		eat_happy = maxf(eat_happy, float(chn().get("eye_happy", 0.0)))
+	var treats: int = g.dog.treats
+	for i in 300:
+		await frames(1)
+	var back_dot := _lens_dot()
+	p.queue_free()
+	fl.queue_free()
+	var out := {"said": said, "treats": treats, "jaw_max": snappedf(jaw_max, 0.01), "happy": snappedf(eat_happy, 0.01), "round_rad": snappedf(round_max, 0.01), "back_behind_dot": snappedf(back_dot, 0.01)}
+	out["pass"] = said and treats == 1 and jaw_max > 0.2 and eat_happy > 0.9 and round_max > 0.7 and back_dot < -0.7
+	return out
+
+## Step 10 (9): her scripts' share of a frame on this box (headless, one core of a
+## shared 2-core machine): 600 frames of trotting, turning, a run and a skid with
+## dust; microseconds a frame for the brain (dog.gd without the body and dust), the
+## body's animate, the dust, the camera; and what a phone four times slower pays.
+## The rule: the four together under 2 ms here (8 ms on that phone, half a 60 Hz
+## frame) . The numbers are printed as PROF_TABLE.
+func case_frame_share() -> Dictionary:
+	var fl := _far_floor()
+	var Y := -49.98
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(20)
+	g.dog.prof = {}
+	g.dog.prof_on = true
+	for i in 600:
+		var a := float(i) * 0.02
+		var run := (i / 150) % 2 == 1
+		if run:
+			Input.action_press("sprint")
+		else:
+			Input.action_release("sprint")
+		stick(Vector3(sin(a * (2.5 if i % 150 < 120 else 9.0)), 0, -cos(a * (2.5 if i % 150 < 120 else 9.0))), 0.8)
+		await frames(1)
+	_release_all()
+	g.dog.prof_on = false
+	fl.queue_free()
+	var P: Dictionary = g.dog.prof
+	var per := {}
+	for k in P:
+		per[k] = float(P[k][0]) / maxf(1.0, float(P[k][1]))
+	var brain: float = float(per.get("dog", 0.0)) - float(per.get("body", 0.0)) - float(per.get("dust", 0.0))
+	var tab := {"brain_us": snappedf(brain, 0.1), "body_us": snappedf(float(per.get("body", 0.0)), 0.1), "dust_us": snappedf(float(per.get("dust", 0.0)), 0.1),
+		"camera_us": snappedf(float(per.get("camera", 0.0)), 0.1)}
+	var total: float = brain + float(per.get("body", 0.0)) + float(per.get("dust", 0.0)) + float(per.get("camera", 0.0))
+	tab["total_us"] = snappedf(total, 0.1)
+	tab["phone_x4_ms"] = snappedf(total * 4.0 / 1000.0, 0.01)
+	tab["share_of_16_7ms_on_that_phone"] = snappedf(total * 4.0 / 16667.0, 0.001)
+	tab["frames"] = int(P.get("dog", [0, 0])[1])
+	print("PROF_TABLE " + JSON.stringify(tab))
+	tab["pass"] = total > 0.0 and total < 2000.0
+	return tab

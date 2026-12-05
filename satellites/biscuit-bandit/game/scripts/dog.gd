@@ -83,6 +83,56 @@ func set_mood(name: String, strength := 1.0, seconds := 0.0) -> void:
 	elif caught_t > 0.0:
 		caught_t = 0.0
 
+## A TREAT FROM A HAND (step 10, 7b): after her hello a person of the CAST lane may
+## hold a biscuit or a crust to her mouth (their signal offers(what, at)). She takes
+## it: eyes on it, her nose up to it, the jaw closes on it at TREAT_TAKE s (just
+## before the person's hand lets it go), one happy gulp, the tail going. The two-
+## shot swings to her side meanwhile (the camera reads treat_w), so her own body does
+## not hide the person. dog.eat_treat(at) does the same for any lane.
+const TREAT_TAKE := 0.9
+const TREAT_LEN := 1.9
+var treat_t := -1.0
+var treat_at := Vector3.ZERO
+var treat_w := 0.0
+var treats := 0
+func eat_treat(at: Vector3) -> void:
+	treat_t = 0.0
+	treat_at = at
+	treats += 1
+	mood.set_mood("pleased", 1.0, TREAT_LEN + 0.5)
+
+func _on_offers(what: String, at: Vector3) -> void:
+	if what in ["biscuit", "crust", "treat"]:
+		eat_treat(at)
+
+func _treat_tick(dt: float) -> void:
+	if treat_t < 0.0:
+		treat_w = move_toward(treat_w, 0.0, dt * 3.0)
+		return
+	treat_t += dt
+	treat_w = move_toward(treat_w, 1.0, dt * 4.0)
+	if treat_t >= TREAT_TAKE and treat_t - dt < TREAT_TAKE:
+		sound.emit("gulp")
+	if treat_t >= TREAT_LEN:
+		treat_t = -1.0
+
+func _treat_channels() -> void:
+	if treat_w <= 0.0:
+		return
+	channels = channels.duplicate()
+	var t := treat_t if treat_t >= 0.0 else TREAT_LEN
+	channels["take"] = maxf(float(channels.get("take", 0.0)), treat_w * (1.0 - clampf((t - TREAT_TAKE) / 0.5, 0.0, 1.0)))
+	channels["look"] = treat_at
+	channels["tail_wag"] = lerpf(float(channels.get("tail_wag", 0.0)), 1.0, treat_w)
+	channels["tail_rate"] = lerpf(float(channels.get("tail_rate", 2.0)), 5.0, treat_w)
+	if t < TREAT_TAKE:
+		body.jaw_open = maxf(body.jaw_open, 0.25 * clampf(t / 0.5, 0.0, 1.0))
+	elif t < TREAT_TAKE + 0.5:
+		var k := (t - TREAT_TAKE) / 0.5
+		body.jaw_open = 0.1 * maxf(0.0, sin(k * TAU * 1.5))
+		body.head_extra = body.head_extra + Vector3(-0.22 * sin(k * PI), 0, 0)
+		channels["eye_happy"] = 1.0
+
 ## NAP and WAKING (step 10). dog.nap(): curled asleep (lie 1, eyes shut) where she
 ## stands, until wake_up() or the stick. dog.wake_up(): the head lifts, a yawn, a
 ## long stretch (front down, rump up), a shake, and she steps out (of the basket)
@@ -621,7 +671,23 @@ func mouth_pos() -> Vector3:
 func in_cover() -> bool:
 	return room.in_cover(global_position) and is_on_floor()
 
+## Step 10 (9): her scripts' share of a frame, for tests only (prof_on): microseconds
+## summed per piece ("dog" the whole physics step, "body" the body's animate, "dust").
+var prof_on := false
+var prof := {}
+func _prof(nm: String, t0: int) -> void:
+	var a: Array = prof.get(nm, [0, 0])
+	prof[nm] = [int(a[0]) + Time.get_ticks_usec() - t0, int(a[1]) + 1]
+
 func _physics_process(dt: float) -> void:
+	if prof_on:
+		var t0 := Time.get_ticks_usec()
+		_physics_step(dt)
+		_prof("dog", t0)
+	else:
+		_physics_step(dt)
+
+func _physics_step(dt: float) -> void:
 	_greet_scan()
 	bark_cd = maxf(0.0, bark_cd - dt)
 	guilty_t = maxf(0.0, guilty_t - dt)
@@ -800,6 +866,7 @@ func _physics_process(dt: float) -> void:
 	_check_gap_bump(target_speed, real, dt)
 	_dust_tick(dt, real)
 	_steal_tick(dt)
+	_treat_tick(dt)
 	_greet_tick(dt)
 	_hi_tick(dt)
 	_give_tick(dt)
@@ -860,7 +927,10 @@ func _physics_process(dt: float) -> void:
 		hx += sin(yank_t / 0.4 * PI) * 0.3
 	body.head_extra = Vector3(hx, 0, sin(bump_t * 20.0) * 0.08 if bump_t > 0.0 else 0.0)
 	_feel(dt)
+	var tb := Time.get_ticks_usec() if prof_on else 0
 	body.animate(dt, real, pleasure, sitting or mood.brake_t > 0.0, not is_on_floor() and absf(velocity.y) > 0.5, guilty_t > 0.0 or caught_t > _hope_len())
+	if prof_on:
+		_prof("body", tb)
 
 var _feel_ctx := {}
 var channels := {}
@@ -1007,6 +1077,7 @@ func _feel(dt: float) -> void:
 		if take_at is Vector3:
 			channels["look"] = take_at
 	_steal_channels()
+	_treat_channels()
 	_caught_channels()
 	_wake_channels()
 	if not test_channels.is_empty():
@@ -1512,6 +1583,8 @@ func say_hello(node = null) -> bool:
 			_:
 				hello_t = 1.8
 				bow_t = 0.0
+	if node.has_signal("offers") and not node.is_connected("offers", _on_offers):
+		node.connect("offers", _on_offers)
 	if node.has_method("on_dog_hello"):
 		node.on_dog_hello(self)
 	said_hello.emit(node)
@@ -2193,7 +2266,10 @@ func _paw_at(fx: float, fz: float) -> Vector3:
 func _dust_tick(dt: float, real: float) -> void:
 	if dust == null:
 		return
+	var td := Time.get_ticks_usec() if prof_on else 0
 	dust.tick(dt)
+	if prof_on:
+		_prof("dust", td)
 	if not is_on_floor() or sneak_on:
 		return
 	var col: Color = DogDust.GROUND.get(ground_kind(), DogDust.GROUND["pavement"])

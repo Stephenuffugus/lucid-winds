@@ -236,6 +236,127 @@ func orbit(dyaw: float, dpitch: float) -> void:
 	idle_t = 0.0
 	opening = false
 
+## THE TWO-SHOT (step 10, "Tut tut": the STORY lane calls cam.frame_two(lady, dog, 4)):
+## the lens glides out to the side of the line between a and b (the side it is
+## already on), far enough that both are whole, at a grown-up's waist height, both
+## faces in the frame; never in a wall (pulled in along its line). After `seconds`
+## (or end_two()) it hands back to the follow by a glide of TWO_BACK s in place and
+## turn together: no jerk. two_shot_on() says whether it is up.
+const TWO_IN := 0.6
+const TWO_BACK := 0.8
+var two_shot := {}
+var _tb_from := Transform3D()
+var _tb_t := 1.0
+func frame_two(a: Node3D, b: Node3D, seconds := 4.0) -> void:
+	if a == null or b == null or not is_instance_valid(a) or not is_instance_valid(b):
+		return
+	two_shot = {"a": a, "b": b, "t": 0.0, "len": seconds, "from": global_transform, "fov0": fov, "side": 0.0}
+
+func end_two() -> void:
+	if two_shot.is_empty():
+		return
+	two_shot = {}
+	_tb_from = global_transform
+	_tb_t = 0.0
+	idle_t = maxf(idle_t, 1.6)
+
+func two_shot_on() -> bool:
+	return not two_shot.is_empty()
+
+func _two_place() -> Transform3D:
+	var a: Node3D = two_shot["a"]
+	var b: Node3D = two_shot["b"]
+	var pa := a.global_position
+	var pb := b.global_position
+	var mid := (pa + pb) * 0.5
+	var d := Vector3(pb.x - pa.x, 0, pb.z - pa.z)
+	var span := d.length()
+	var n := Vector3(-d.z, 0, d.x).normalized() if span > 0.05 else Vector3(sin(cam_yaw), 0, cos(cam_yaw))
+	if float(two_shot["side"]) == 0.0:
+		two_shot["side"] = 1.0 if (global_position - mid).dot(n) >= 0.0 else -1.0
+	n *= float(two_shot["side"])
+	var aim := Vector3(mid.x, minf(pa.y, pb.y) + 0.7, mid.z)
+	var dist := maxf(2.3, span * 1.4 + 1.1)
+	var want := aim + n * dist + Vector3(0, 0.3, 0)
+	var dir := (want - aim).normalized()
+	var free := _free(aim, -dir, (want - aim).length())
+	var pos := aim + dir * maxf(free, 0.9)
+	var xf := Transform3D(Basis(), pos)
+	return xf.looking_at(aim, Vector3.UP)
+
+func _two_step(dt: float) -> void:
+	two_shot["t"] = float(two_shot["t"]) + dt
+	var a = two_shot["a"]
+	var b = two_shot["b"]
+	if float(two_shot["t"]) >= float(two_shot["len"]) or not is_instance_valid(a) or not is_instance_valid(b):
+		end_two()
+		return
+	var want := _two_place()
+	var k := smoothstep(0.0, 1.0, float(two_shot["t"]) / TWO_IN)
+	var from: Transform3D = two_shot["from"]
+	if k < 1.0:
+		global_transform = Transform3D(from.basis.slerp(want.basis, k), from.origin.lerp(want.origin, k))
+		fov = lerpf(float(two_shot["fov0"]), 55.0, k)
+	else:
+		var ke := 1.0 - exp(-dt * 4.0)
+		global_transform = Transform3D(global_transform.basis.slerp(want.basis, ke).orthonormalized(), global_transform.origin.lerp(want.origin, ke))
+		fov = 55.0
+	# the follow keeps its own place up to date behind her meanwhile (pivot, yaw)
+	pivot = dog.global_position + Vector3(0, pivot_h, 0)
+	cam_yaw = dog.heading
+
+## Things between the lens and her FADE (step 10), they do not pop: a node in the
+## group "cam_fade" (a lamp post, a branch, a sign; any lane may add its own) is
+## not a wall to the lens (its collider is left out of the lens's sphere cast) and
+## is asked to fade while it stands between: `cam_fade(alpha)` if it has the
+## method, else its GeometryInstance3D.transparency. Walls stay walls: the lens
+## closes and rises in front of them (TIGHT).
+const FADE_TO := 0.75             # transparency while between (0 = solid, 1 = gone)
+var _fading := {}                 # node -> current transparency
+var _fade_ex: Array[RID] = []
+func _fade_tick(dt: float) -> void:
+	_fade_ex.clear()
+	if not is_inside_tree():
+		return
+	var nodes := get_tree().get_nodes_in_group("cam_fade")
+	var from := global_position
+	var to := dog.global_position + Vector3(0, 0.35, 0)
+	for nd in nodes:
+		if not (nd is Node3D) or not is_instance_valid(nd):
+			continue
+		var co: Node = nd if nd is CollisionObject3D else nd.get_parent()
+		if co is CollisionObject3D:
+			_fade_ex.append((co as CollisionObject3D).get_rid())
+		var between := false
+		if nd is VisualInstance3D:
+			var bb: AABB = (nd as VisualInstance3D).get_aabb()
+			bb = (nd as Node3D).global_transform * bb
+			between = bb.grow(0.05).intersects_segment(from, to)
+		elif nd is Node3D:
+			between = Geometry3D.get_closest_point_to_segment((nd as Node3D).global_position, from, to).distance_to((nd as Node3D).global_position) < 0.4
+		var cur: float = _fading.get(nd, 0.0)
+		var want := FADE_TO if between else 0.0
+		var nv := move_toward(cur, want, dt * 4.0)
+		if nv != cur or between:
+			_fading[nd] = nv
+			if nd.has_method("cam_fade"):
+				nd.cam_fade(1.0 - nv)
+			elif nd is GeometryInstance3D:
+				(nd as GeometryInstance3D).transparency = nv
+		if nv == 0.0 and _fading.has(nd) and not between:
+			_fading.erase(nd)
+
+## The look-ahead (step 10): the aim leans a little ahead of where she is heading
+## (eased): 0.35 m at a walk, 0.6 at a trot, 0.9 at a run; 0 standing.
+var ahead := Vector3.ZERO
+func _ahead_tick(dt: float) -> void:
+	var v := Vector3(dog.velocity.x, 0, dog.velocity.z)
+	var sp := v.length()
+	var want := Vector3.ZERO
+	if sp > 0.3:
+		want = v / sp * clampf(0.2 + sp * 0.11, 0.0, 0.9)
+	ahead = ahead.lerp(want, 1.0 - exp(-dt * 2.5))
+
 ## The held picture (step 10, the steal's hit-stop): the lens does not move for
 ## `seconds` (the game clock and the sound run on).
 var hold_t := 0.0
@@ -243,11 +364,25 @@ func hold(seconds: float) -> void:
 	hold_t = maxf(hold_t, seconds)
 
 func _physics_process(dt: float) -> void:
+	if dog != null and dog.prof_on:
+		var t0 := Time.get_ticks_usec()
+		_cam_step(dt)
+		dog._prof("camera", t0)
+	else:
+		_cam_step(dt)
+
+func _cam_step(dt: float) -> void:
 	if dog == null:
 		return
 	if hold_t > 0.0:
 		hold_t -= dt
 		return
+	if not two_shot.is_empty():
+		_two_step(dt)
+		if not two_shot.is_empty():
+			return
+	_fade_tick(dt)
+	_ahead_tick(dt)
 	idle_t += dt
 	var new_mode := "explore"
 	if dog.in_cover():
@@ -326,6 +461,9 @@ func _physics_process(dt: float) -> void:
 		verb = maxf(float(dog.get("give_w") if dog.get("give_w") != null else 0.0), float(dog.get("tug_w") if dog.get("tug_w") != null else 0.0))
 		# 5 Dec: a hello too (she turns to them; from her side both are in the frame)
 		verb = maxf(verb, maxf(float(dog.get("hello_w") if dog.get("hello_w") != null else 0.0), float(dog.get("bow_w") if dog.get("bow_w") != null else 0.0)))
+		# step 10 (7b): a biscuit held up to her (take), a treat from a hand: her own
+		# body must not hide the person: to her side too
+		verb = maxf(verb, maxf(float(dog.get("take_w") if dog.get("take_w") != null else 0.0), float(dog.get("treat_w") if dog.get("treat_w") != null else 0.0)))
 	if verb > 0.5 and idle_t > 1.0 and not want_front:
 		var cur := wrapf(cam_yaw - dog.heading, -PI, PI)
 		var sgn := 1.0 if cur >= 0.0 else -1.0
@@ -377,6 +515,12 @@ func _physics_process(dt: float) -> void:
 	# from her side both are in the frame (see _place).
 	var ha = dog.get("hello_at")
 	var hw := maxf(float(dog.get("hello_w") if dog.get("hello_w") != null else 0.0), float(dog.get("bow_w") if dog.get("bow_w") != null else 0.0))
+	# step 10 (7b): the take and the treat lean the aim toward the hand too
+	var tk := maxf(float(dog.get("take_w") if dog.get("take_w") != null else 0.0), float(dog.get("treat_w") if dog.get("treat_w") != null else 0.0))
+	if tk > hw:
+		hw = tk
+		var tat = dog.get("take_at")
+		ha = tat if tat is Vector3 else dog.get("treat_at")
 	two_w = move_toward(two_w, 1.0 if (hw > 0.3 and ha is Vector3 and not legacy) else 0.0, dt * 1.5)
 	if ha is Vector3:
 		two_lean = Vector3((ha as Vector3).x - dog.global_position.x, 0, (ha as Vector3).z - dog.global_position.z)
@@ -387,6 +531,8 @@ func _physics_process(dt: float) -> void:
 
 var two_w := 0.0
 var two_lean := Vector3.ZERO
+var dodge := 0.0                  # step 10: the eased swing round her out of a corner (radians)
+var _dodge_cut := false
 
 func _look_dir(p: float) -> Vector3:
 	return Vector3(-sin(cam_yaw) * cos(p), sin(p), -cos(cam_yaw) * cos(p))
@@ -398,7 +544,9 @@ func _free(pv: Vector3, look: Vector3, b: float) -> float:
 	q.transform = Transform3D(Basis(), pv)
 	q.motion = -look * b
 	q.collision_mask = Mk.L_WORLD
-	q.exclude = [dog.get_rid()]
+	var ex: Array[RID] = [dog.get_rid()]
+	ex.append_array(_fade_ex)
+	q.exclude = ex
 	var r := get_world_3d().direct_space_state.cast_motion(q)
 	return b * (r[0] if r.size() > 0 else 1.0)
 
@@ -413,6 +561,13 @@ func _perch_height() -> float:
 	var best := 0.0
 	for o in [-f, rt, -rt, f]:
 		var a: Vector3 = dog.global_position + o * 0.7 + Vector3(0, 0.12, 0)
+		# step 10: a probe point INSIDE a wall (she hugs it) finds no ground under it:
+		# that is a wall, not a drop (it put the lens up over the lane's wall top)
+		var pq := PhysicsPointQueryParameters3D.new()
+		pq.position = a
+		pq.collision_mask = Mk.L_WORLD
+		if not ss.intersect_point(pq, 1).is_empty():
+			continue
 		var q := PhysicsRayQueryParameters3D.create(a, a + Vector3(0, -2.5, 0), Mk.L_WORLD, [dog.get_rid()])
 		var hit := ss.intersect_ray(q)
 		var drop := 2.5 if hit.is_empty() else dog.global_position.y - float((hit["position"] as Vector3).y)
@@ -455,6 +610,29 @@ func _place(dt: float) -> void:
 		if d > best_d + 0.05:
 			best_d = d
 			best_i = i
+	# step 10: nothing fits behind or over her (a corner under a counter): DODGE round
+	# her to the open side, the smallest swing that stands her length back
+	var dodge_to := 0.0
+	if pick < 0 and not legacy:
+		for off in [0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.4, -2.4]:
+			var yy: float = cam_yaw + off
+			var pp2 := clampf(p + float(TIGHT[1][0]), -1.4, 0.7)
+			var lk := Vector3(-sin(yy) * cos(pp2), sin(pp2), -cos(yy) * cos(pp2))
+			if _free(pivot, lk, boom) >= maxf(need, boom * 0.75) - 0.02:
+				dodge_to = off
+				pick = 1
+				break
+	dodge = move_toward(dodge, dodge_to, get_physics_process_delta_time() * (12.0 if absf(dodge_to) > absf(dodge) else 3.0))
+	if dodge_to != 0.0 and dodge != dodge_to:
+		# the place it is easing through is already short: cut (a quick swing beats a lens in her ear)
+		var yc: float = cam_yaw + dodge
+		var pc := clampf(p + rise, -1.4, 0.7)
+		if _free(pivot, Vector3(-sin(yc) * cos(pc), sin(pc), -cos(yc) * cos(pc)), boom) < 0.85:
+			dodge = dodge_to
+			_dodge_cut = true
+	if absf(dodge) > 0.001:
+		cam_yaw += dodge
+		flat = Vector3(-sin(cam_yaw), 0, -cos(cam_yaw))
 	if pick < 0:
 		pick = best_i
 	if pick == tight_i or (pick > tight_i and tight_i < LOW_I) or pick == LOW_I:
@@ -468,20 +646,39 @@ func _place(dt: float) -> void:
 	# ease to the chosen place; if the eased place itself is blocked short of her
 	# length, swing there fast (a quick swing beats a lens inside a wall)
 	var sp := 1.0
+	if _dodge_cut:
+		sp = 30.0                 # the dodge cut: the lens's distance jumps out with it
+		_dodge_cut = false
 	var pe := clampf(p + rise, -1.4, 0.7)
 	if _free(pivot + Vector3(0, low, 0) - flat * back, _look_dir(pe), boom) < maxf(need, boom * 0.75) - 0.05 and tight_i != 0:
 		sp = 30.0
 	rise = move_toward(rise, float(TIGHT[tight_i][0]), dt * 1.8 * sp)
 	low = move_toward(low, float(TIGHT[tight_i][1]), dt * 0.9 * sp)
 	back = move_toward(back, float(TIGHT[tight_i][2]), dt * 1.2 * sp)
-	p = clampf(p + rise, -1.4, 0.7)
+	var p_base := p
+	p = clampf(p_base + rise, -1.4, 0.7)
 	var look := _look_dir(p)
 	var pv := pivot + Vector3(0, low, 0)
 	if back > 0.0:
 		pv -= flat * back * _free(pivot, flat, back) / back
 	# sphere cast from the pivot to where the camera wants to be
 	var free_d := _free(pv, look, boom)
-	free_d = maxf(free_d, MIN_BOOM)
+	if free_d < MIN_BOOM - 0.01 and not legacy:
+		# step 10 (never in a wall): the eased place is blocked closer than the lens may
+		# come: cut to the chosen tight place now, do not ease into it
+		rise = float(TIGHT[tight_i][0])
+		low = float(TIGHT[tight_i][1])
+		back = float(TIGHT[tight_i][2])
+		p = clampf(p_base + rise, -1.4, 0.7)
+		look = _look_dir(p)
+		pv = pivot + Vector3(0, low, 0)
+		if back > 0.0:
+			pv -= flat * back * _free(pivot, flat, back) / back
+		free_d = _free(pv, look, boom)
+		sp = 30.0
+	# the old floor (MIN_BOOM) pushed the lens INTO a wall closer than that: never
+	# now; a lens a little nearer her beats a lens inside a wall
+	free_d = maxf(free_d, MIN_BOOM) if legacy else maxf(free_d, 0.3)
 	if sp > 1.0:
 		cur_boom = free_d                       # a cut to the new place: no ease out from a pulled-in boom
 	elif free_d < cur_boom:
@@ -495,9 +692,9 @@ func _place(dt: float) -> void:
 	if ap > p + 0.005 and not legacy:
 		# looking up past her: only the aim tilts
 		aim_pitch = ap
-		look_at(global_position + _look_dir(ap) * (cur_boom + 2.0) + two_lean * two_w, Vector3.UP)
+		look_at(global_position + _look_dir(ap) * (cur_boom + 2.0) + two_lean * two_w + ahead * (1.0 - two_w), Vector3.UP)
 	else:
-		look_at((pivot + look * 2.0 if back > 0.0 else pv + look * 2.0) + two_lean * two_w, Vector3.UP)
+		look_at((pivot + look * 2.0 if back > 0.0 else pv + look * 2.0) + two_lean * two_w + ahead * (1.0 - two_w), Vector3.UP)
 	var f := fov_t
 	if portrait:
 		keep_aspect = Camera3D.KEEP_WIDTH
@@ -512,6 +709,12 @@ func _place(dt: float) -> void:
 		look_at(pivot, Vector3.UP)
 		fov = lerpf(hb_fov, f, kb)
 	cam_yaw = yaw_keep
+	if _tb_t < TWO_BACK:
+		# the hand back from a two-shot: place and turn glide together, no jerk
+		_tb_t += dt
+		var kt := smoothstep(0.0, 1.0, _tb_t / TWO_BACK)
+		var cur := global_transform
+		global_transform = Transform3D(_tb_from.basis.slerp(cur.basis, kt).orthonormalized(), _tb_from.origin.lerp(cur.origin, kt))
 	# Tablecloth Cam: a table top within 1.2 m of the lens dithers to 20%
 	var tm = _table_mat()
 	if tm:
