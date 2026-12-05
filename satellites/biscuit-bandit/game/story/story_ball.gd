@@ -21,7 +21,7 @@ extends Node3D
 signal said(text: String)
 
 const CHILD_SPOT := Vector3(6.9, 0.0, 3.95)       # the pavement outside the dog's own front, by the gap in its fence (clear of the pillar box)
-const CHILD_WALL := Vector3(4.15, 0.0, 3.1)       # on tiptoe at the old lady's low front wall, by the end of the cat's wall
+const CHILD_WALL := Vector3(3.0, 0.0, 3.05)       # on tiptoe at the old lady's low front wall, looking up her side passage
 const CHILD_GATE := Vector3(8.3, 0.0, 3.45)       # waiting sadly at the gap in the dog's own fence
 const ROSES := Rect2(1.65, -11.75, 1.9, 1.15)     # the rose bed at the back of her garden, by the passage's end
 const LAND := {
@@ -275,13 +275,26 @@ func _face(p: Vector3) -> void:
 	if to.length() > 0.05:
 		child.rotation.y = atan2(-to.x, -to.z)
 
+## Her way along the pavement goes round the postbox (5.4, 3.3), never through it.
+const POSTBOX_PASS := Vector3(5.4, 0.0, 4.1)
+var via = null
 func _walk(dt: float) -> void:
 	if walk_to == null:
+		via = null
 		return
-	var q: Vector3 = walk_to
+	if via == null and absf((walk_to as Vector3).x - child.global_position.x) > 0.2:
+		var a := child.global_position
+		var b: Vector3 = walk_to
+		if (a.x - POSTBOX_PASS.x) * (b.x - POSTBOX_PASS.x) < 0.0 and minf(a.z, b.z) < POSTBOX_PASS.z - 0.1:
+			via = POSTBOX_PASS
+	var q: Vector3 = via if via is Vector3 else walk_to
 	var d := Vector3(q.x - child.global_position.x, 0, q.z - child.global_position.z)
 	if d.length() < 0.06:
+		if via is Vector3:
+			via = false                   # passed it (false: not looked for again on this walk)
+			return
 		walk_to = null
+		via = null
 		return
 	var step := minf(d.length(), 1.1 * dt)
 	var p := child.global_position + d.normalized() * step

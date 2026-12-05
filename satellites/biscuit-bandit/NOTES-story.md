@@ -50,6 +50,33 @@
 - COST: the child 2,868 triangles + a 12-triangle blob, 2 draws; the ball 1 draw; the rose bed and three bushes
   4 draws, about 1,700 triangles, no shadow, not drawn past 13.5 m (from the street they are behind the cottage).
 
+## The budget of the ball game, 5 Dec (844 x 390, the web build in headless Chrome, the engine's own counters)
+| View (sheets/story-corner-4.png) | Draw calls / triangles |
+|---|---|
+| Over the wall, from the street toward her cottage, the child at the wall (first build) | 77 / 62,123: OVER |
+| The same view after the cut (the old lady's body and the pigeons not drawn past 13 m, roses past 13.5 m) | 71 / 57,655 (the WORST of the mission) |
+| Through her roses (from the west, the back garden) | 45 / 44,819 |
+| At her feet, she cheers (the pavement, looking east) | 38 / 47,011 |
+| Fetch, the ball in the dog's mouth, her hand out | 35 / 40,503 |
+| Turn three, the ball on the water butt (the passage) | 67 / 46,694 |
+| For the record: the bench hello with the CAST old lady 61 / 48,611; her face (bench, two-shot) 61 / 48,607; the biscuit 62 / 48,689; the sill 58 / 48,542; dig x3 78 / 56,722 |
+The child is on the pavement in every street view now: the street views were the corner's thinnest margin before
+(the bell 58,687); with her and the cut, the worst measured is 57,655.
+
+## What the pictures of 5 Dec showed (opened as they came in, 05:38 to 06:15) and what was done
+- Over the wall, first shot: 62,123 triangles (over): cut (above). The child stood behind the dog's head and
+  behind the PILLAR BOX (5.4, 3.3): her pavement spot moved east by the gap in the dog's fence, her wall spot west to
+  the foot of her side passage, and she walks round the postbox, never through it (rule `ball_kick` measures 0.71 m).
+- "Oh no! My ball!" sat under the "In development" pill, and in the roses picture the child's bubble (the child
+  20 m off, out of the picture) was dragged INTO the corner of the frame: the keeper now keeps bubbles under the
+  HUD (56 px) and leaves a speaker who is out of the picture out of it.
+- The rose bed's pale edging stones read as teeth: a low dark brick edge now.
+- By the water butt, Grab dug her vegetable bed instead of reaching for the ball: Grab beside the ball on a top is
+  now paws up first (rule `ball_turns` checks no dig).
+- Good: the CAST old lady on her bench is a person at last (white bun, glasses, lilac cardigan; she bends to pat);
+  the child cheering with both arms up reads at once; the ball in the dog's mouth reads red; the dig holes and the
+  clods read from the chase camera; the child seen at the far end of the passage while the dog digs.
+
 ## Asked of other lanes (5 Dec, brief of 05:00)
 - CAST: (1) a seated pat and a seated chin scratch for the old lady (the standing "pat" act is used while she
   sits: it bends her forward, but the legs were made for standing); (2) knitting on her bench (needles in her lap;

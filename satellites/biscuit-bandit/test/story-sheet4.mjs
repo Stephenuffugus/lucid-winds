@@ -16,10 +16,10 @@ const pf = `${SHOTS}/story-sheet4.json`;
 const out = fs.existsSync(pf) ? JSON.parse(fs.readFileSync(pf)) : {};
 const V = {
   // THE BALL OVER THE WALL (M4): she has thrown it over; on tiptoe at the low wall, "Oh no! My ball!"
-  ball_over: { steps: [{ drive: [0, 0, 0] }, { dog: [6.4, 0.02, 4.3], yaw: 0.05, cam_off: 0, cam_hold: H }, { ball_shot: 'wall' }], wait: 3 },
+  ball_over: { steps: [{ drive: [0, 0, 0] }, { dog: [5.0, 0.02, 5.4], yaw: 0.7, cam_off: 0, cam_hold: H }, { ball_shot: 'wall' }], wait: 3 },
   // in the old lady's rose bed at the back, walking softly: the roses bend round her and spring back; the ball ahead
   // (from the west, along the bed: from the south the lens would be inside her cottage's back wall)
-  ball_roses: { steps: [{ ball_shot: 'roses' }, { dog: [1.2, 0.02, -11.05], yaw: -PI * 0.5, cam_off: 0, cam_hold: H }, { drive: [1, 0, 0.35] }], wait: 4 },
+  ball_roses: { steps: [{ ball_shot: 'roses' }, { dog: [1.25, 0.02, -11.05], yaw: -PI * 0.5, cam_off: 0, cam_hold: H }, { drive: [1, 0, 0.3] }, { frames: 2 }, { drive: [0, 0, 0] }], wait: 1 },
   // dropped at her feet: she cheers, arms up, "My ball! Thank you!"
   ball_give: { steps: [{ drive: [0, 0, 0] }, { drop: true }, { dog: [5.75, 0.02, 3.9], yaw: -1.62, cam_off: 0.9, cam_hold: H }, { ball_shot: 'give' }], wait: 3 },
   // fetch: the ball in her mouth, back along the pavement to her, her hand out for it

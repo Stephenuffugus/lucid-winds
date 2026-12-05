@@ -9,6 +9,8 @@ extends Node
 ## moves them for the frame.
 
 const MARGIN := 8.0
+const TOP := 56.0             # under the "In development" pill and the paw-print meter (both end about 50 px down)
+const OFF := 0.5              # a speaker further off the picture than half its bubble is left off (never dragged in)
 const MAX_PX := 30.0          # a line's height on screen at most (pixels of a 390 px tall view)
 const REF_H := 390.0
 var cam: Camera3D
@@ -52,8 +54,10 @@ func _process(_dt: float) -> void:
 		var w := float(b.text.length()) * 0.56 * line_px + float(b.outline_size) * b.pixel_size / wpp
 		var h := line_px * 1.25
 		var sp := cam.unproject_position(anchor)
+		if sp.x < -w * OFF or sp.x > vp.x + w * OFF or sp.y > vp.y + h or sp.y < -h * 3.0:
+			continue                     # the speaker is out of the picture: so is the bubble
 		var c := Vector2(clampf(sp.x, MARGIN * u + w * 0.5, vp.x - MARGIN * u - w * 0.5),
-			clampf(sp.y, MARGIN * u + h * 0.5, vp.y - MARGIN * u - h * 0.5))
+			clampf(sp.y, TOP * u + h * 0.5, vp.y - MARGIN * u - h * 0.5))
 		if w >= vp.x - 2.0 * MARGIN * u:
 			c.x = vp.x * 0.5
 		if c.distance_to(sp) > 0.5:

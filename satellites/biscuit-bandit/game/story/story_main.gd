@@ -327,7 +327,23 @@ func _dog_shadow() -> void:
 func _grab() -> void:
 	if dog.carrying == null and _paws_at_table():
 		return
+	if dog.carrying == null and _paws_at_ball():
+		return
 	super()
+
+## The child's ball on a top (the coal bunker's lid, the water butt): Grab beside it is
+## paws up for it, before anything else in reach (seen in a picture: by the butt, Grab
+## dug in her vegetable bed instead).
+func _paws_at_ball() -> bool:
+	if ball_game == null or not dog.is_on_floor():
+		return false
+	var b: StoryCarry = ball_game.ball
+	if not b.can_grab() or b.pos().y - dog.global_position.y < 0.4:
+		return false
+	var gp: Vector3 = b.grab_point()
+	if Vector2(gp.x - dog.global_position.x, gp.z - dog.global_position.z).length() > 1.3:
+		return false
+	return DogVerbs.paws_up(dog, gp)
 
 func _paws_at_table() -> bool:
 	if lunch == null or not is_instance_valid(lunch) or lunch.state != "home":

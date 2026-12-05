@@ -1215,8 +1215,8 @@ func case_hs_panel() -> void:
 		and log["hs_in"][0] == "Hide and seek with the cat" and log["hs_in"][1] == "" and log["with_wool"] == "idle", log)
 
 ## (5 Dec) A bubble is never cut by the screen's edge and never huge: on her sill, the
-## lens close behind the dog, "Oh! Hello, you" over her head stays inside the picture
-## at a line of 30 px or less (of 390).
+## lens close behind the dog, "Oh! Hello, you" over her head stays inside the picture,
+## under the HUD's pill and paw prints (56 px), at a line of 30 px or less (of 390).
 func case_bubble_kept() -> void:
 	get_tree().root.size = Vector2i(844, 390)
 	dbg({"dog": [2.0, CornerWorld.SILL_Y + 0.02, -6.3], "yaw": PI * 0.5})
@@ -1226,7 +1226,7 @@ func case_bubble_kept() -> void:
 	var k: Dictionary = s.bubbles.last
 	var r: Array = k.get("rect", [0, 0, 0, 0])
 	var v: Array = k.get("view", [0, 0])
-	var inside: bool = r[0] >= 0.0 and r[1] >= 0.0 and r[0] + r[2] <= v[0] + 0.5 and r[1] + r[3] <= v[1] + 0.5
+	var inside: bool = r[0] >= 0.0 and r[1] >= 55.0 and r[0] + r[2] <= v[0] + 0.5 and r[1] + r[3] <= v[1] + 0.5
 	get_tree().root.size = Vector2i(64, 64)
 	ok("bubble_kept", k.get("text", "") == "Oh! Hello, you" and inside and float(k.get("px", 99)) <= 30.0 * float(v[1]) / 390.0 + 0.1
 		and float(v[1]) == 390.0, {"kept": k, "clamped_frames": s.bubbles.clamped})
@@ -1260,6 +1260,14 @@ func case_lady_cast() -> void:
 	var hand: Vector3 = L.cast_body.hand_point()
 	log["up_hand_y"] = snappedf(hand.y, 0.01)
 	log["up_act"] = b.acting()
+	log["up_pose"] = [b.pose_name, snappedf(float(b.w_sit), 0.01), L.plan, snappedf(float(L.sit_w), 0.01), L.state]
+	# the trick the player starts (the bridge's "trick", as the picture did)
+	L.trick_i = -1
+	L.greet_left = 0.0
+	await wait(10)
+	s._debug({"trick": true})
+	await wait(60)
+	log["trick_pose"] = [b.pose_name, snappedf(float(b.w_sit), 0.01), L.plan, snappedf(float(L.sit_w), 0.01), L.state, L.trick_name()]
 	ok("lady_cast", log["worn"] and log["greetables"] == 0 and log["table"][0] == "sit" and log["table"][1] > 0.8
 		and log["fuss"][0] == "stand" and log["fuss"][1] == "pat" and log["fuss"][2] == 2
 		and log["pat"][1] == "pat" and log["up_act"] == "give" and log["up_hand_y"] > 1.15, log)
@@ -1675,16 +1683,13 @@ func _ball_start(done_before := 0) -> bool:
 			return true
 	return false
 
-## Steer to the ball and take it (the street's grab; paws up where it lies on a top).
+## Steer to the ball and take it with the player's Grab (paws up where it lies on a top).
 func _take_ball(n := 400) -> bool:
 	var bp: Vector3 = B().ball.pos()
 	await steer_to(bp, n, false, 0.5)
 	await face(Vector3(bp.x - dpos().x, 0, bp.z - dpos().z))
 	s._grab()
-	await wait(20)
-	if s.dog.carrying != B().ball:
-		s.dog.try_paws_up()
-		await wait(90)
+	await wait(100)
 	return s.dog.carrying == B().ball
 
 ## Bring it to her and drop it at her feet.
@@ -1699,7 +1704,11 @@ func _drop_at_child() -> void:
 func case_ball_kick() -> void:
 	var log := {}
 	log["landed"] = await _ball_start(0)
-	await wait(200)
+	var near_box := 9.0
+	for i in 330:
+		await get_tree().physics_frame
+		near_box = minf(near_box, Vector2(B().child.global_position.x - 5.4, B().child.global_position.z - 3.3).length())
+	log["postbox_clear_m"] = snappedf(near_box, 0.01)
 	var b := B().snapshot()
 	var bp: Vector3 = B().ball.pos()
 	log["ball"] = Item._v(bp)
@@ -1710,7 +1719,7 @@ func case_ball_kick() -> void:
 	log["panel"] = s.ui.mission_title
 	log["child_at_wall"] = B().child.global_position.distance_to(StoryBall.CHILD_WALL) < 0.3
 	ok("ball_kick", log["landed"] and log["in_roses"] and log["plan"] == "wall" and log["step"] == "find" and log["panel"] == ""
-		and log["child_at_wall"], log)
+		and log["child_at_wall"] and log["postbox_clear_m"] > 0.5, log)
 
 ## The roses: walked through softly they bend and spring back; trotted through, flattened.
 func case_ball_roses() -> void:
@@ -1777,8 +1786,9 @@ func case_ball_turns() -> void:
 	dbg({"dog": [3.35, 0.02, -6.3], "yaw": PI * 0.5})
 	await wait(10)
 	log["took3"] = await _take_ball(100)
+	log["dug"] = int(s.things.n.get("dig", 0))
 	ok("ball_turns", log["landed2"] and log["turn2"] == "bunker" and log["took2"] and log["landed3"] and log["turn3"] == "butt"
-		and log["took3"], log)
+		and log["took3"] and log["dug"] == 0, log)
 
 ## Run home with it: she stamps her foot and waits sadly at the gap in the dog's fence;
 ## a hello there gives it back (the cast's give) and the game goes on.
