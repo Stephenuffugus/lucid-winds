@@ -4,8 +4,8 @@
 (9dd3988e8 screen, 32741cf1f gait/sneak, 3f48bce8c feel, 134ba4b9a shadow, c26b982b1 steal, 7d140d0a1 wake, 46443738d +
 c6bed9103 from behind, 4ef30f3a7 camera + hand two-shot + frame share). Rules 66/66; test/dog-walls.mjs (HOME) 1/1. The
 sheet `lw-drafts/drops-dec04/biscuit/sheets/dog-feel.png` (opened; faults in NOTES). Report: lw-drafts/week-dec03/reports/
-114-biscuit-the-feel.md. NEXT for this lane: the skid re-shoot (`test/dog-feel.mjs <url> skid` on the room build, then
-`python3 test/dog-feel-sheet.py $SHOTS OUT.png /tmp/.../proof-back2.png`), the asks in NOTES, then brief 110 (kinds).
+114-biscuit-the-feel.md. The skid re-shot at 10:08 and in the sheet. NEXT for this lane: the asks in NOTES (dust that
+shows on pale floors, the crouch and the steal's snap bigger at phone size), then brief 110 (kinds).
 
 **State, 5 Dec 2026, 07:47 UTC, the DOG lane's short job (the director's asks after the sheet, 05:15 UTC), DONE:**
 all six asks in, a commit and a rule each, 54/54 rules: (1) the lens rests BEHIND her (11ff5c3d4, `lens_rests`);

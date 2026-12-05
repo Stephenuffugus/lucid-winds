@@ -86,8 +86,10 @@ the kick at a fixed open spot (or ray-check the 2 m). Not edited (their file).
   (the STORY lane's meal will be the real thing); the tail spin reads as a curl, not a spin, in a still.
 - The kitchen corner: the lens climbs high and looks steeply down on her (the tight rise), she is small.
 - From behind at 0.9 m the nape ruff still shows three soft lumps.
-- The first skid shots ran into the partition wall (she rears up against it): re-shot along the kitchen's open
-  side (skid-4/11/23 in the sheet if the re-shoot landed).
+- The skid (re-shot along the kitchen's open side at 10:08, from 6 m/s): the back end swings wide and she leans
+  at step 4, turns by 11, trots off by 23; the DUST does not show (gravel-coloured puffs on the pale tile floor,
+  a few pixels). The first skid shots ran into the partition wall (she rears up against it: a frame worth a
+  look by itself, running into a wall at a sprint makes her rear up).
 
 ### The two straight answers
 - **Which move still answers late?** None by the limits. The latest is the jump, 83 ms (the crouch, on
