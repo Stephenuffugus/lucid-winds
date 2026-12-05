@@ -1,5 +1,269 @@
 # NOTES-world.md: the WORLD lane (the merge and the phone build), 4 Dec 2026
 
+## Step 10, THE LOOK'S SECOND PASS (brief 129, "night is night", from 10:35 UTC 5 Dec) — RESUME (keep true)
+- MERGED: the dog eb3c127da (0cbf06f20), the cast ef5dea5f8 (50c4da98e). NOT the town or the story (brief 119).
+- ITEM 1 (room first), in code: b77e9b7c9 the cast's CastRounds stand in Home (world_main `_home_cast`, once under
+  HomeWorld, skipped if one is there; `?cast=0` leaves Home empty; a tour's part settles them); 5e9178080 full look:
+  people/animals cast no real shadow, small (<1.2 m across, <2.4 m high) and flat (<0.2 m) casters off, night
+  reach 7 m, the cast's rim hook `CastRig.rim_all` by part; 0cf7698cf TOWN's four stand-in folk of the same roles
+  put away while the rounds stand (two postmen otherwise), cast figures beyond 30 m not drawn, late casters cut,
+  Evening reach 10 m. Home's casters at evening (headless count) 17,084 -> 12,304 triangles.
+- MEASURED on b13 (= 5e9178080, before the folk/reach cut), chain15 (`/tmp/biscuit-scratch-world/chain15.sh`):
+  green_street evening 113 / **69,059** (OVER), morning 64,361, midday 64,807, night 56,571; gate evening 58,355;
+  street_mid 36,896 to 43,444. So the cast in Home costs about 10,000 triangles at green_street.
+- ITEM 2 (night), first cut in code c4fef86bc: moon/shade halved, deep sky, deep blue haze sooner, her fill low,
+  rim 1.15, pools reach 4.8 m (POOL_R) with a 0.95 heart, near lights 2.8 / 7.5 m, lit windows' patches and halos
+  (`_window_scan` over frames, one mesh `LampGlowWindows`). UNSEEN in the browser.
+- 8f98f508e: tour step `hat` (HOME metres) and tour `night2` (gate, green, in the pool, the pool from 10 m, worst).
+  b14 = 8f98f508e serves on 8959; chain16 (night2, reads1..3, budget) queued 10:58 behind four lanes' runs.
+  OLD pictures (b13 = night/midday of brief 118 with the cast) kept in `/tmp/biscuit-scratch-world/shots-old/`.
+- ITEMS 3 + 4 first cut in code 68e2f146b (NOT in b14): midday's own sun/shade/sky/grade (FULL "midday"), her
+  fill 0.62..0.85; the grade is a 3D LUT `grade_lut3` with SAT_CEIL 0.6 / VAL_CEIL 0.86 outside HER_HUE 14..44
+  degrees (`?ceiling=0` = the 1D lift/gain); the night glass `room` gradient (emission 0.78, brighter up a storey).
+- SEEN b14 night (chain16 night2, opened 11:08 `look-n1.png`): darker than 118 but the road still a lit violet;
+  the pool from 10 m faint; standing in the pool: a strong warm pool round her (she reads -0.004 against it).
+  Mended 0a0b20dc1: moon 0.13, shade 0.24, lift lower; the pool a deep orange (0.95, 0.44, 0.11), heart 0.78.
+- ITEM 5 in code b9bb2850b: dream(on) adds `DreamWorld` (a ring of 18 cloud puffs 13-22 m out, a biscuit, a bone,
+  a sausage, a ball floating and turning; ~2,600 tris, 2 draws); FULL "dream" mint/violet sky, fog 0.045.
+- ITEM 6 in code 0a0b20dc1: world_title `_basket` (TOWN's group `dog_basket` when merged; else `StandInBasket`
+  at HOME (7.4, -5.0) facing her gate, meta stand_in); she naps in it; the lens at her left, 1.9 m; her body's
+  scale breathes (title only); Play: `wake_up()` + the follow camera behind her.
+- RULES c80e870bb: headless +5 (basket, lens close, second one, the ceiling x2, the 3D table) = 28 with the
+  script check; from the tours' rows: the pool (margin 0.12, tour step `px`), reads-first 11 of 12 per part.
+- b15 = 61a8c23fb (everything above). 8b235d3ab: Evening's reach 7.5 m (green_street at evening was 63,687 on b14
+  with the cast after the first cuts: STILL OVER there; the 7.5 m reach is UNMEASURED).
+- STOPPED 11:19 UTC: report 113's .done appeared (brief 119 needs this folder). Shot on b15 before stopping: the
+  night tour (night2) and the title (see the report 129 and the sheet). NOT RUN on the final build: special3
+  (midday, the evening gate, the dream, the worst shop fronts), reads1..3 (the reads-first table) and the budget
+  tour. So: item 1's table is b14's (12 Home rows), items 3, 4, 5 are UNSEEN, and the rules' browser cases
+  (pool, reads by part) read whatever rows are in `$BB_SCRATCH/shots` (`node test/world-look-rules.mjs`).
+- SEEN on b15 (61a8c23fb), opened: night2 (11:20, `look-n2.png`) and the title (11:30); the sheet
+  `sheets/look-2.png` (225 KB, 20 cells, OLD = brief 118's look beside NEW; 7 cells NOT SHOT). Rows: n-gate 71 /
+  50,703; n-green 36 / 27,909; in the pool 80 / 39,768; the pool from 10 m 85 / 45,053; n-green_street 100 / 52,383;
+  darkest lane 90 / 49,331; by the viaduct 55 / 29,967; the title 67 / 52.3k (the pill). Reads at night on b15: 6 of 7
+  (in the pool +0.05: her ginger against the orange pool). The pool rule: +0.318 (kerb in the pool 0.632 against the
+  kerb 5 m off 0.314; zoomed, an orange band across the road round the post). The rules at the head: 29 passed,
+  4 failed (reads by part: the rows are b13/b14's and incomplete, NOT the final build).
+- WRONG IN look-2.png: (1) night is darker than 118 and pools read, but it is still a strong blue-violet, not a
+  dark warm night; no pool is in the view from her gate (Home has three lamps in 95 m); (2) standing in a pool, the
+  pool is a big flat salmon-orange disc, too saturated, and her ginger is lost against it; (3) the pool from 10 m
+  is a thin band, small in the frame; (4) the title: she is cut by the bottom edge (the lens 1.9 m, 1.0 m up: raise
+  and pull back a little), a large salmon brick wall fills the right half, the "In development" pill with debug
+  numbers crowds the top left; (5) at night her cream chest and trousers read white under the rim; (6) lit
+  windows' patches on the pavement do not show in these views; (7) midday, the evening gate, the dream and
+  second one after Play are NOT SHOT (the page died after the title picture again: TargetCloseError in the
+  first q() after the screenshot, before Play).
+- ASKED (brief 129): TOWN: `HomeWorld.folk()` gives nobody whose role the cast's rounds have (the world hides
+  your four stand-ins from outside now); more lamps in Home (from her gate no pool is in view); your HomeLamp
+  `reach`/`colour` metas are read, and your HomeBasket (group `dog_basket`) replaces my stand-in at the title by
+  itself. DOG: a sleeping breath that shows (6 mm at 0.35 Hz is invisible; the title scales her body 3.5 % as a
+  stand-in). STORY: the nap calls `dream(true)` / `dream(false)` on the group `world_look` (unchanged); if your
+  evening adds CastRounds to Home, the world adds none.
+- TO FINISH THE PROOF (brief 119 or the next shift; /tmp may be gone): build the head, serve on 8959 (check the
+  served index.pck sha256 against the build's), then one run each (W=844, budget W=640):
+  `BB_SCRATCH=/tmp/biscuit-scratch-world BB_URL=http://127.0.0.1:8959/ W=844 flock -w 1200 /tmp/batch-browser.lock
+  timeout 200 node test/world-look10.mjs tour:special3` (then tour:reads1, tour:reads2, tour:reads3, title,
+  W=640 tour:budget); keep the OLD pictures (brief 118's look) apart before they are overwritten; the sheet:
+  `COLS=4 CELL_W=400 python3 test/world-sheet.py OUT path label ...` (pairs OLD, NEW; the cell list is in the
+  report 129); `node test/world-look-rules.mjs` for the pool and reads cases.
+
+## Step 10, THE LOOK (brief 118, started 07:51 UTC 5 Dec) — RESUME (keep true)
+- Built on step 9 (biscuit-world-dec04 0ced1f3ff). No lane merged, nothing released (brief 119 does that).
+- ONE switch: the drawer's "Full look / Light look" (`world_look.gd`, `?look=light`). Light = step 9's four
+  lights exactly. Default: full.
+- FILES: `game/world/world_look.gd` (the switch, the probe, the grade, the vignette, the reads measure, the tour),
+  `world_light.gd` (FULL parts with cross-fades, the dream, lamps from group `lamp`, halos, two real near lights,
+  the rim lights), `world_ground.gd` (contact shadows, still things' ovals, wall-foot shade), `world_title.gd`
+  (the world behind the title), `world_page.gd` (`WorldPage.buzz(ms)`), `web_shell/shell.html` (the title layer,
+  `window.bbBuzz`), `test/world-look10.mjs` (probe and the tours: reads1, reads2, special, budget).
+- DONE in code (commits 7eb53fdc1 .. d3e03c414), each part checked headless (no script errors) and world-facing
+  39/39: steps 1 (probe) 2 (grades, fades, dream) 3 (contact) 4 (wall-foot shade) 5 (lamps, halos, near lights,
+  moon) 6 (vignette, layer -1, corners 0.1) 7 (rim lights; the reads measure) 8 (title, buzz).
+- BROWSER: chain `/tmp/biscuit-scratch-world/chain10.sh` (log chain10.log, runs run10-*.log, pictures
+  `/tmp/biscuit-scratch-world/shots/t-*.png`, rows `shots/tour-*.json`). Server 8959 serves `b6/web`.
+- STEP 1, WHAT THIS RENDERER GIVES, BY TEST (`test/world-look10.mjs probe`, the in-game `look_probe_all`): the
+  Street at Evening in the light look, the world held still, each effect alone against the frame drawn just
+  before it; "moved" = share of the picture that changed by more than 2 % (the noise: 1.6 to 2.6 %); frame =
+  the time between two frames in the page here (two shared cores drawing in software, load 8 to 13: the
+  base itself ran 1.7 to 2.0 s, so only a large change means anything). Runs: 640 px (run 4) and 422 px (probe2).
+
+| Effect | Works in the phone build? (picture moved) | Draw calls / triangles | Frame here (base 1.7 to 2.0 s) | Used? |
+|---|---|---|---|---|
+| Sun's real shadow (one sun, orthogonal) | yes: off, 84 % of the picture moves | **the shadow pass is 28 draw calls and 16,400 triangles** of the Street's 67 / 55,300 | off: 2.3 s (noise) | kept, reach 30 m in the full look (Home's own 12 m stands) |
+| Soft shadow (blur 2.5, soft-medium filter) | barely: 4.2 % moved against 2.6 % noise (hard vs the place's own: 2.6 %) | 0 more | 2.1 s | blur 1.6 kept (free); the softness that shows is the contact shadows' |
+| Glow (bloom), threshold 0.8 | yes, and NOT kept to lamps: at Evening with no lamp lit it moved 31 to 37 % of the picture | 0 more by the counter | 2.2 to 3.9 s | **no**: each lamp has a halo of its own |
+| Ambient occlusion (SSAO) | the picture moved 32 to 37 % (not looked at: I did not see what it shaded) | 0 more by the counter | **3.6 s (+75 %)** | **no**: too costly with no phone frame rate; stand-in: a soft band at every wall's foot |
+| Colour correction (lift and gain per channel) | yes, 94 % moved | 0 more | 2.5 s | **the grade** (with the saturation adjustment) |
+| Adjustments (brightness, contrast, saturation) | yes, 81 % moved | 0 more | 2.4 s | saturation only |
+| A full-screen pass (canvas shader reading the picture) | yes, 83 % moved | +1 draw call, +2 triangles | 1.9 s | no: the colour correction does the grade with no pass |
+| Vignette (a gradient picture, no read of the picture) | yes: the corners 0.20 darker at strength 0.5 | +1 draw call | 1.7 s | yes, at 0.1 (a tenth) |
+| Depth fog (the haze) | yes: off, 67 % moved | 0 | 3.4 s (noise) | yes, a haze per part |
+| Two real lamp lights (omni, no shadow) | yes, 53 % moved | 0 more by the counter | 2.5 s | yes, the two lamps nearest her at night |
+- RULES: `test/world-look-rules.mjs` (headless) 22/22 at f71acb3ce; world-facing 39/39.
+- PICTURES: `/tmp/biscuit-scratch-world/chain11.sh` (reads1, special, title, reads2, budget on build b7; logs
+  run11-*.log). b8 = the head after f71acb3ce. The sheet: `/tmp/biscuit-scratch-world/make-look-sheet.sh`;
+  the tables: `python3 -I test/world-look10-tables.py /tmp/biscuit-scratch-world/shots`.
+- FIRST PICTURES (b7, `look/q1.png`: the gate and the green street, four parts; opened 08:40). Seen: morning warm
+  and clean; midday pale grey paving, she nearly melts into it (gate at midday: her 0.61 on 0.65, -0.04: BELOW
+  my floor of 0.08; green street midday +0.05, gate morning +0.05, also below); evening: a gold sky with a rose
+  road on the green street (no mud), but at the gate the ground and the wall go rose-brown; night: she is the
+  brightest thing (+0.16 to +0.30) but washed to cream, her ginger gone; and NO LAMP POOL anywhere at night.
+  Why no lamps: the lamp meshes were hidden beyond 70 m measured from their own origin, the place's origin,
+  and HOME lies about 70 m from it (mended 03cb7c0fe: each row's mesh stands at its own cell; probably the
+  same for far blocks of step 9's Town in the light look). Tuned in 03cb7c0fe: her day fill up (0.2), night's
+  light on her and the rim down (0.35/0.55 and 0.9), Evening's shade lighter (0.64) and its haze less brown,
+  the contact shadow under her darker at midday. Budget seen in Home (full look, no cast in HOME on this
+  branch): 77 to 112 draw calls, 54,865 to **59,497** triangles (the gate at evening: the low sun's shadow
+  pass reaches more things).
+- SPECIAL on b9 (`look/q2.png`, opened 08:54): light beside full at night look nearly the same; the lamp pool
+  near the lamp in the middle reads as a WHITE patch (warm added onto a bright blue ground saturates), and from
+  the player's camera along the street no pool reads at all; under the lamp looking up: the lantern and its
+  own halo, stars, good (she is out of frame there on purpose); the far street at night is a lit arch, never
+  black; the darkest lane at night reads (+0.16), the far end visible; into the low evening sun: warm haze, she
+  is small but reads (+0.16); the paw close-up: a dark oval under her, paw spots not distinct from it; the dream:
+  pink and lilac, soft, strange; she reads weakly in it (+0.07, below the floor). The doorway: not shot (time).
+  Mended in bb7354416 (night's near ground darker: ambient 0.82 -> 0.58, far haze lighter and sooner; pools a
+  deeper softer gold; near lights 2.2; her lifted in the dream). Numbers there: 34 to 92 draw calls, 28,600 to
+  57,400 triangles.
+- THE TITLE on b9 (`shots/t-title.png`, opened 09:09): the evening street from behind and above her toward the
+  arch and the low sun, bunting, lit windows: warm, no mud; the title and Play (232 x 56 px) on the left; mute and
+  full screen (52 x 52) on the right edge; Continue hidden (no save: the STORY lane's `story_loop` is not there
+  yet); her controls hidden. WRONG: the two round buttons drew EMPTY BOXES (emoji the test browser has no font
+  for; now SVG, 10b10c7ef, not seen); she STANDS instead of sleeping (`set_mood("sleepy")` does not lay her
+  down: asked of the DOG lane); the "In development" pill sits over the top left corner. The page died after
+  Play was pressed (no picture of second one after Play; the headless rule shows the follow camera is back).
+- b10's folder holds b11's build (db32507e0: midday and morning fill and rim) for chain13. The measured build
+  for every table and the sheet is db32507e0 + 10b10c7ef's page (not in it: 10b10c7ef's SVG icons, and the
+  "nothing drawn by day" of the commit after, both unmeasured).
+- SPECIAL2 on b11 (`look/q3.png`, opened 09:24): night far street and darkest lane readable, never black (+0.10,
+  +0.18); she is no longer washed out at night (+0.23 in the street, light look +0.29); the dream soft, pink and
+  lilac, strange (she +0.079: just under the floor); night close to the lamp: only a warm patch at the frame's
+  left edge: THE POOLS ARE STILL FAINT from the player's camera (Home has three lamps, none in the sheet's
+  views, and the night ground is still a fairly light blue); a shop's long glass front glows as one flat
+  yellow wall (step 7's window shader, in the light look too); the doorway at midday: the wall-foot shade is
+  barely visible (clean, never dirty, but hardly there), and she is under the floor there (+0.048).
+- THE SHEET `sheets/look.png` (420 KB, 25 cells, 844 x 390 from the player's camera, made 09:37 by
+  `/tmp/biscuit-scratch-world/make-look-sheet.sh`, OPENED). What is wrong in it:
+  1. Midday is flat and washed: pale grey road, pale sky; the grade gives it little character.
+  2. Night reads as a bright periwinkle "blue day": warm windows, but NO lamp pool in any of the three Home views
+     (Home has three lamps, none in these frames; the near ground is still too light for a pool to tell).
+  3. Evening: warm rose and gold on the street (no mud, no grey), but at the gate the front wall is a hot red block
+     and the shade has a rose-brown cast.
+  4. Full beside light in a still frame: nearly the same (the contact shadows, a slightly warmer grade); the
+     difference is in the fades, the shadows under everything and the night.
+  5. The title: she is tiny at the bottom and standing (not asleep); the eye goes to the lit arch and the words;
+     the "In development" pill crowds the top left; the round buttons drew as empty boxes (now SVG, unseen).
+  6. The dream: soft and strange, but she is nearly the road's colour (+0.079).
+  7. Night far down the street: a shop's glass front glows as one flat yellow wall and pulls the eye.
+  8. The paw close-up: one dark oval; the paw spots do not read apart from it.
+  9. The wall-foot shade (doorway cell) is so light it is hardly there: clean, never dirty, but faint.
+  10. Second one after Play: NOT SHOT (the page died after the click).
+  11. The sheet's own 200-colour palette bands the skies (the sheet maker's, not the game's).
+- WHAT THE FULL LOOK COSTS (engine counters; Home, no cast of its own in HOME on this branch: 5 movers = her and
+  four small animals):
+  * the contact shadows of everything that moves: 1 draw call, 372 triangles (her with paw spots, 4 movers);
+  * the still things' ovals and the wall-foot shade: 1 draw call, 1,512 triangles in Home (91 things, 68 walls),
+    552 in the Street (25, 30);
+  * the vignette: 1 draw call; the grade: 0 (the environment's own colour correction and saturation);
+  * the lamps: step 9's pools and posts plus a halo (+30 triangles a lamp); by day not drawn (7f1a6d551, unmeasured);
+  * the two real near lights: 0 draw calls by the counter (the frame time here moved within its noise, +22 %);
+  * the rim lights: 0 (two directional lights without shadow on her and the cast's layers);
+  * the sun's shadow: reach 30 m at most (Home's own 12 m unchanged).
+  Side by side, Home's street at night: LIGHT 84 / 38,542, FULL 88 / 40,652 (+4 draw calls, +2,110 triangles).
+  Home, every view and part measured: 77 to 123 draw calls, 40,012 to 59,497 triangles; the worst triangles the
+  gate at Evening, 59,497 (503 to spare; the low sun's shadow takes in more), the most draw calls the postman's
+  corner at Evening, 123. **With the cast in HOME (the CAST lane's residents are not on this branch) Home at
+  Evening will pass 60,000**: asked of TOWN and CAST below.
+- SHE READS FIRST, the rule and its table (`look_reads`/the tour, `test/world-look10.mjs tour:reads1..3`, the
+  measured build db32507e0): her own skinned points projected into a 160-cell grid are her pixels; the cells 2 to 4
+  out that she does not cover are what is round her; luminance 0..1 of the drawn picture. FLOOR: |her - round| >=
+  0.08 (set by me: at 0.08 the frames I judged by eye as "she reads" pass and the gate at midday does not).
+  Twelve fixed views are HOME_VIEWS (the town lane's named views: the chase camera dead behind her).
+  ### She reads first: her brightness minus the ring round her (luminance 0..1), Home, full look, 844 x 390
+  | View | Morning | Midday | Evening | Night | her share of the frame |
+  |---|---|---|---|---|---|
+  | green_street | +0.164 (0.60 on 0.44) | +0.088 (0.61 on 0.52) | +0.202 (0.48 on 0.28) | +0.256 (0.53 on 0.27) | 2.1 % |
+  | gate | +0.073 (0.61 on 0.54) **BELOW** | +0.031 (0.65 on 0.61) **BELOW** | +0.143 (0.56 on 0.42) | +0.124 (0.53 on 0.41) | 2.3 % |
+  | street_mid | +0.211 (0.58 on 0.37) | +0.088 (0.61 on 0.52) | +0.202 (0.49 on 0.29) | +0.253 (0.53 on 0.28) | 2.1 % |
+  | postman | +0.147 (0.57 on 0.42) | +0.104 (0.61 on 0.51) | +0.129 (0.55 on 0.42) | +0.137 (0.51 on 0.37) | 2.4 % |
+  | child | +0.001 (0.67 on 0.67) **BELOW** | -0.098 (0.70 on 0.79) | +0.076 (0.53 on 0.46) **BELOW** | +0.080 (0.51 on 0.43) | 2.1 % |
+  | baker | +0.148 (0.71 on 0.56) | +0.021 (0.66 on 0.64) **BELOW** | +0.093 (0.52 on 0.43) | +0.110 (0.47 on 0.36) | 2.3 % |
+  | arch_street | +0.191 (0.61 on 0.42) | +0.104 (0.67 on 0.57) | +0.184 (0.50 on 0.31) | +0.135 (0.47 on 0.33) | 2.1 % |
+  | lane_join | +0.179 (0.62 on 0.44) | +0.082 (0.71 on 0.62) | +0.159 (0.51 on 0.35) | +0.117 (0.48 on 0.36) | 2.1 % |
+  | green | +0.061 (0.63 on 0.57) **BELOW** | +0.006 (0.66 on 0.66) **BELOW** | +0.155 (0.54 on 0.39) | +0.120 (0.49 on 0.37) | 2.1 % |
+  | gardener | +0.106 (0.66 on 0.55) | +0.058 (0.72 on 0.66) **BELOW** | +0.145 (0.53 on 0.38) | +0.096 (0.48 on 0.38) | 2.4 % |
+  | lane | +0.143 (0.59 on 0.45) | -0.018 (0.62 on 0.64) **BELOW** | +0.157 (0.54 on 0.38) | +0.183 (0.50 on 0.31) | 2.1 % |
+  | along_viaduct | +0.230 (0.72 on 0.49) | +0.116 (0.68 on 0.56) | +0.076 (0.53 on 0.46) **BELOW** | +0.154 (0.47 on 0.32) | 2.2 % |
+
+  Worst line: child at morning: +0.001 (her 0.670, round her 0.669); floor 0.08
+  Below the floor: 10 of 48: h-gate-morning +0.073, h-gate-midday +0.031, h-child-morning +0.001, h-child-evening +0.076, h-baker-midday +0.021, h-green-morning +0.061, h-green-midday +0.006, h-gardener-midday +0.058, h-lane-midday -0.018, h-along_viaduct-evening +0.076
+  By part: Night 12 of 12, Evening 10, Morning 9, **Midday 6 of 12**. Every failure is pale paving or pale grass
+  round her at a bright part of the day: she reads there by colour (ginger on grey or green), not by brightness.
+  Tried and kept: her fill up by day, a rim of sun on her edges, midday's grade a touch lower at the top (midday
+  went from +0.01..+0.07 in four views to +0.03..+0.10). Not tried: darker paving at midday (the TOWN lane's
+  colours), a darker contact pool round her at midday than now.
+- THE BUDGET TABLE, step 10 (browser, engine counters, draw calls / triangles, the measured build db32507e0, each
+  place at the moment it is entered (`tour:budget`), with the cast each place has; Home from the reads tours):
+| Place | Evening, full | Night, full | Night, LIGHT (step 9) | moving shadows (movers, tris) | still + wall shade (tris) |
+|---|---|---|---|---|---|
+| Home (12 views x 4 parts, see above) | 85 to 123 / 40,012 to **59,497** | 78 to 108 / 40,656 to 57,137 | street_mid 84 / 38,542 (full 88 / 40,652) | 5, 372 | 1,512 |
+| Street | 73 / 57,143 | 59 / 52,613 | 56 / 51,537 | 5, 372 | 552 |
+| Her lunch (corner) | 82 / 57,867 | 81 / 57,487 | 78 / 56,631 | 3, 192 | 632 |
+| Town (second one) | 43 / 34,451 | 43 / 34,451 | 39 / 33,137 | 1, 84 | 568 |
+| Meet the neighbours | 72 / **59,981** | 72 / **59,981** | 69 / 58,779 | 17, 1,176 | 24 |
+| Kitchen | **132** / 47,155 | 132 / 47,155 | 129 / 46,901 | 1, 60 | 192 |
+| Garden | 52 / 29,175 | 52 / 29,175 | 49 / 29,001 | 1, 84 | 88 |
+| Meet the dog | 5 / 20,578 | 5 / 20,578 | 4 / 20,576 | 0 | 0 |
+| Sounds | a 2D board | | | | |
+  Every view under 150 and 60,000. Thinnest: Meet the neighbours 59,981 (19 to spare; full adds +3 calls,
+  +1,202 triangles; after the measured build the people's ovals became plain fans, 56cb535ba: about 400 fewer,
+  UNMEASURED in the browser), Home's gate at Evening 59,497 with no resident in Home on this branch. The most
+  draw calls: the Kitchen, 132. The full look over the light, by place: +3 or +4 draw calls, +200 to +2,100
+  triangles. Her reads at each place's second one (not the rule's views): Town at night -0.004, Kitchen -0.017,
+  Garden +0.04 to +0.05, Street at night +0.09 (light look +0.06), Her lunch +0.11, Meet the neighbours -0.08.
+- REPORT: `week-dec03/reports/118-biscuit-step-ten-look.md`. My server on 8959 is stopped.
+- NEXT SHIFT (brief 119, the take): merge the lanes; then, for the look: (1) the night's lamp pools from the
+  player's camera (Home's lamps marked by TOWN, the night ground darker still, look again); (2) midday's reads
+  (6 of 12): darker paving or a deeper pool round her; (3) Home and Meet the neighbours at the triangle line
+  with the cast present (the TOWN lane's shadow casters); (4) see the title's SVG icons and second one after Play.
+
+## Asked of the STORY lane (step 10, the look)
+1. **The part of the day:** call `get_tree().call_group("day_listener", "on_day_part", part, fade_seconds)`; the look
+   cross-fades sun, shade, haze, sky, windows, lamps, moon, rim and grade over `fade_seconds` (2 to 4 s reads well).
+2. **The dream:** `get_tree().call_group("world_look", "dream", true, 1.0)` when she falls asleep, `dream(false, 1.0)`
+   when she wakes (if your clock moved the day on in between, she wakes into the new part). Only the look hears it.
+3. **The title (plan part 4):** a node in the group `story_loop` with `has_save() -> bool` and
+   `start_evening(fresh: bool)` (fresh = Play, false = Continue). The title calls them; until they exist there is
+   no Continue and Play puts her in Home behind her. The title shows Home at evening with her asleep
+   (`set_mood("sleepy")`) where she stands; if the basket is elsewhere, tell me its place and the title's
+   camera goes there.
+## Asked of the TOWN lane (step 10, the look)
+0. **Home at Evening is at 59,497 triangles with no resident in it** (the gate view, the full look; 57,000 to
+   58,600 elsewhere at Evening): the residents will take it over 60,000. The shadow pass is the big one (in the
+   Street it is 16,400 of 55,300): fewer casters in Home's shadow (`cast_shadow` off on the flat fronts and
+   small details, which the contact shadows now seat) would pay for the cast.
+1. **Mark every lamp:** `add_to_group("lamp")` on a Node3D whose origin is the BULB (optional meta
+   `lamp_strength`, 0 to 1). A marked lamp pools light, gets a halo, and the two real near lights follow it.
+   Until then the look reads Home's three from `home_world.gd`'s own constants (`LAMP`, `STREET_W`, `V0`, `PAVE_S`).
+2. Keep lamp panes `C_LAMP` (1.0, 0.93, 0.66) or (1.0, 0.92, 0.66): they glow at night by their colour.
+## Asked of the DOG lane (step 10, the look)
+0. **At the title she should be asleep:** the title calls `dog.set_mood("sleepy", 1.0, 0.0)` and she stays
+   standing. Please make "sleepy" with no seconds lie her down (channel `lie` to 1), or tell me the call.
+1. **`WorldPage.buzz(ms)`** (`game/world/world_page.gd`, a global class) is the page's buzz for the steal beat;
+   `WorldPage.muted()` the page's mute.
+2. **The rim's material hook:** the look shines a rim light on render layer 19 (her) from behind at night. The
+   body of shapes' own `rim` (0.12, tint 0.5) multiplies it: if you give the body `set_rim(strength: float)`,
+   the look will call it each part (night 0.35, evening 0.2, day 0.06) instead of leaving the varnish of step 6.
+   The painted dog the same, please.
+3. The reads measure reads her shape from the body of shapes' own arrays (`_V`, `_G`, `_rest_inv`, `_BI`):
+   please keep those names, or give the body `screen_mask(cam, grid_w, grid_h) -> PackedByteArray`.
+## Asked of the CAST lane (step 10, the look)
+1. Every greetable's meshes get render layer 20 (the cast's softer rim at night). A `set_rim(strength)` on
+   each body, as above, would be the one material hook.
+2. The contact shadows find people as `CastPerson`, `StreetPerson`, `StoryLady`, animals as `CastCat`,
+   `StoryCat`, `CastDog`, `CastSquirrel`, `CastCrow`, and anything `greetable`: a new kind of resident is
+   shaded as soon as it is greetable.
+
 ## Step 9 (brief 108, started 05:07 UTC 5 Dec) — RESUME (keep true)
 - MERGED 05:08 to 05:27, no conflicts, all branched from 90fd57aa0: dog `biscuit-dec04` c0aef336a (fast-forward;
   HELLO READY 7f3fbd59c: the paw button), story `biscuit-story-dec04` 7714f9c9c (my merge message says ac92e00f8: the

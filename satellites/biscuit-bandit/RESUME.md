@@ -7,6 +7,19 @@ week-dec03/reports/127-biscuit-dog-feel-you-can-see.md. NOT DONE: (4) the low sh
 follow_cam.gd; NOTES says why and what to try). NEXT: (4); re-shoot the dust after e0b70e327 and the jump from straight behind (the
 debug cam_yaw is overruled by the place's snap: set it AFTER the dog placement and a wait); a meal that shows against her coat (asked
 of STORY).
+**WORLD lane, brief 129 (step 10, the look's second pass: night is night), 10:35 to 11:30 UTC 5 Dec on
+`biscuit-world-dec04`: STOPPED at report 113's .done (brief 119 needs this folder).** Merged the dog (eb3c127da) and
+the cast (ef5dea5f8). All six items are in code (each a commit); seen in the browser: the night tour and the title
+only. The proof still owed (midday, the evening gate, the dream, the reads table, the budget with the 7.5 m evening
+reach) and how to run it: the top block of NOTES-world.md ("TO FINISH THE PROOF"). Not released.
+
+**WORLD lane, brief 118 (step 10, the look), 07:51 to 10:30 UTC 5 Dec on `biscuit-world-dec04`: DONE.** All
+eight steps in, behind the drawer's "Full look / Light look" (light = step 9). Rules: world-look-rules 22/22,
+world-facing 39/39. Step 1's table, the reads-first table (38 of 48 pass; midday 6 of 12), the budget table (every
+place under 150 / 60,000; thinnest Meet the neighbours 59,981) and what is wrong in `sheets/look.png` are in the
+top block of NOTES-world.md. Report 118 written. Nothing merged, released or pushed. Next: brief 119 (the take).
+
+**State, 5 Dec 2026, 10:20 UTC, the DOG lane, brief 127 (the feel you can SEE), STARTED:** from d348a3763. Order: (1) twice as much (crouch, jump, lean, skid, ears and tail), shot at 844 x 390 from the chase camera; (2) dust and marks that show on any ground; (3) the steal as the game's moment + the caught look as big; (4) the lens LOW behind her shoulder in tight places; (5) the yawn wide, the stretch long. Proof sheet: `sheets/dog-feel-2.png`. Done so far: nothing. Next: (1).
 
 **State, 5 Dec 2026, 10:06 UTC, the DOG lane, brief 114 (step 10, the feel), DONE:** all nine parts in, a commit each
 (9dd3988e8 screen, 32741cf1f gait/sneak, 3f48bce8c feel, 134ba4b9a shadow, c26b982b1 steal, 7d140d0a1 wake, 46443738d +
