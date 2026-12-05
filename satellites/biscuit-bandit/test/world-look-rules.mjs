@@ -36,7 +36,7 @@ else {
 }
 const READS_FLOOR = 0.08;     // brief 118's floor: |her - the ring round her| in luminance
 const byPart = {};
-for (const n of ['reads1', 'reads2', 'reads3']) for (const r of (rows(n) || [])) {
+for (const n of ['reads1', 'reads2', 'reads3', 'reads4']) for (const r of (rows(n) || [])) {
   if (!r.name || !r.name.startsWith('h-')) continue;
   const part = r.name.split('-').pop();
   byPart[part] = byPart[part] || { pass: 0, n: 0, below: [] };
@@ -45,7 +45,7 @@ for (const n of ['reads1', 'reads2', 'reads3']) for (const r of (rows(n) || []))
 }
 for (const part of ['morning', 'midday', 'evening', 'night']) {
   const b = byPart[part];
-  if (!b) { fail++; console.log(`FAIL she reads first at ${part}: not measured (run tour:reads1..3)`); continue; }
+  if (!b) { fail++; console.log(`FAIL she reads first at ${part}: not measured (run tour:reads1..4)`); continue; }
   const ok = b.n === 12 && b.pass >= 11;
   ok ? pass++ : fail++;
   console.log(`${ok ? 'ok  ' : 'FAIL'} she reads first at ${part}: ${b.pass} of ${b.n} views (at least 11 of 12)${b.below.length ? '; below: ' + b.below.join(', ') : ''}`);
