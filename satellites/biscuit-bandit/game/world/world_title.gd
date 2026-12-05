@@ -224,8 +224,8 @@ func _place_cam() -> void:
 ## of her from the way out, so the line from the lens to the way out passes just to her left: she is in front,
 ## the door and the street behind her, nothing solid between. It drifts a hand's width over forty seconds; her
 ## side rises and falls (the title's own breath, on her body's scale, until the DOG lane's sleeping breath shows).
-const LENS_H := 1.35                 # the lens's height over her
-const LENS_BACK := 1.35              # her distance from the lens along its axis (she is about a third of the frame)
+const LENS_H := 0.95                 # the lens's height over her
+const LENS_BACK := 1.45              # her distance from the lens along its axis (she is about a third of the frame)
 const LENS_SIDE := 0.6               # how far right of the lens's axis she lies (she sits about two thirds across)
 const HER_DOWN := 0.3                # brief 132 (seen on b18: cut by the bottom edge again): the lens tips down so
                                      # her middle sits this share of half the frame under its middle
