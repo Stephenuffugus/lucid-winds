@@ -306,9 +306,7 @@ var shadow_proxy_tris := {}
 const FAR_LADY := 13.0
 const FAR_BIRDS := 13.0
 func _budget_ranges() -> void:
-	if lady.cast_body != null and lady.cast_body.body != null:
-		for n in lady.cast_body.body.find_children("*", "GeometryInstance3D", true, false):
-			(n as GeometryInstance3D).visibility_range_end = FAR_LADY
+	# (the old lady's own two bodies keep their ranges: lady_body.gd, near to 6.5 m, cheap to 13 m)
 	for n in birds.find_children("*", "GeometryInstance3D", true, false):
 		(n as GeometryInstance3D).visibility_range_end = FAR_BIRDS
 

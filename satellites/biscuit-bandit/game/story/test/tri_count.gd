@@ -5,7 +5,7 @@ extends Node
 func _ready() -> void:
 	var s: Node = load("res://story/corner.tscn").instantiate()
 	add_child(s)
-	for i in 5:
+	for i in 150:
 		await get_tree().process_frame
 	var rows: Array = []
 	var tot := 0

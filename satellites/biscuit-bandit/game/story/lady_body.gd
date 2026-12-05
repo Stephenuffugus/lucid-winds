@@ -31,7 +31,47 @@ func wear(lady: Node3D) -> Node3D:
 	lady.add_child(body)
 	if body.has_method("set_shadow"):
 		body.set_shadow("blob")           # 12 triangles; the real one would be her whole figure again (2,872)
+	_far_body(script)
 	return body
+
+## (5 Dec, budget: the lawn view of her cottage front read 61,515 with her at her table indoors)
+## Past FAR_M from the lens she is the CAST lane's cheap build (spec "lod": 1, about 880
+## triangles, posed every third frame), past FAR_END not drawn at all (she is behind her own
+## walls from the street). By the engine's visibility ranges; the cheap one is a child of the
+## full one and copies its pose, seat, mood and friendship look each frame.
+const FAR_M := 6.5
+const FAR_END := 13.0
+var far: Node3D = null
+func _far_body(script) -> void:
+	var spec: Dictionary = (script.ROLES["old_lady"]["spec"] as Dictionary).duplicate()
+	spec["lod"] = 1
+	far = CastPerson.new(spec)
+	far.role = "old_lady"
+	far.set("greetable", false)
+	far.set("hello_enabled", false)
+	far.set("wants_items", false)
+	far.set("down_to_her", false)
+	far.set("react_near", false)
+	far.make()
+	far.name = "CastLadyFar"
+	body.add_child(far)
+	far.set_far(true)
+	for n in body.find_children("*", "GeometryInstance3D", false, false):
+		(n as GeometryInstance3D).visibility_range_end = FAR_M
+	for n in far.find_children("*", "GeometryInstance3D", true, false):
+		(n as GeometryInstance3D).visibility_range_begin = FAR_M
+		(n as GeometryInstance3D).visibility_range_end = FAR_END
+
+func _mirror() -> void:
+	if far == null:
+		return
+	far.set_pose(body.pose_name)
+	far.set_gait(body.gait)
+	far.set_channels(body.ch)
+	far.set_mood(body.mood)
+	far.set_friend(body.friend)
+	if far.has_method("set_knitting"):
+		far.call("set_knitting", bool(body.get("knitting")))
 
 ## Every frame, after the story's old lady has decided (sl: StoryLady).
 func drive(sl: Node, _dt: float) -> void:
@@ -63,6 +103,7 @@ func drive(sl: Node, _dt: float) -> void:
 	# not busy with the dog
 	if body.has_method("set_knitting"):
 		body.call("set_knitting", plan == "bench" and float(sl.greet_left) <= 0.0 and float(sl.hand_out) < 0.3 and int(sl.trick_i) < 0)
+	_mirror()
 	var entered := plan != last_plan
 	last_plan = plan
 	var greet: String = sl.greet_as if float(sl.greet_left) > 0.0 else ""

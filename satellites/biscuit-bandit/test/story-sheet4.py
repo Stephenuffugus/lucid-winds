@@ -30,7 +30,15 @@ CELLS = [
     ("wool", "Her slippers, and the wool trail"),
     ("hose", "The hose tugged x3: unrolled"),
 ]
-FIXED_AT = {}
+import calendar, time
+def _utc(hhmm):
+    return calendar.timegm(time.strptime("2026-12-05 " + hhmm, "%Y-%m-%d %H:%M"))
+FIXED_AT = {   # picture name -> (UTC time of the build with the fix, what the older picture still shows)
+    "face": (_utc("06:07"), "OLD: bubble under the pill"),
+    "ball_give": (_utc("06:07"), "OLD: bubble on the paw meter"),
+    "ball_fetch": (_utc("06:07"), "OLD: bubble on the paw meter"),
+    "nap": (_utc("06:44"), "OLD: before the curl"),
+}
 C, W, H, pad, lab = 4, 422, 195, 8, 36
 rows = (len(CELLS) + C - 1) // C
 sheet = Image.new("RGB", (C * W + (C + 1) * pad, rows * (H + lab) + (rows + 1) * pad), (24, 19, 16))

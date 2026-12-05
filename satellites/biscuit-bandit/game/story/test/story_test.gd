@@ -1268,7 +1268,9 @@ func case_lady_cast() -> void:
 	s._debug({"trick": true})
 	await wait(60)
 	log["trick_pose"] = [b.pose_name, snappedf(float(b.w_sit), 0.01), L.plan, snappedf(float(L.sit_w), 0.01), L.state, L.trick_name()]
-	ok("lady_cast", log["worn"] and log["greetables"] == 0 and log["table"][0] == "sit" and log["table"][1] > 0.8
+	var far = L.cast_body.far
+	log["far"] = [int(far.cost().get("tris", 0)) if far else 0, far.pose_name if far else ""]
+	ok("lady_cast", log["worn"] and log["greetables"] == 0 and log["far"][0] > 0 and log["far"][0] < 1200 and log["far"][1] == "sit" and log["table"][0] == "sit" and log["table"][1] > 0.8
 		and log["fuss"][0] == "stand" and log["fuss"][1] == "pat" and log["fuss"][2] == 2
 		and log["pat"][1] == "pat" and log["up_act"] == "give" and log["up_hand_y"] > 1.15, log)
 
