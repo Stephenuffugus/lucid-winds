@@ -36,6 +36,7 @@ func _ready() -> void:
 	_side_games_off()
 	_supper()
 	_friend_marks()
+	_gate_fades()
 	if sun != null:
 		sun.directional_shadow_max_distance = minf(sun.directional_shadow_max_distance, 11.0)
 		sun.shadow_blur = 2.5          # as the TOWN lane's Home: her low-sun shadow is not a hard bar
@@ -254,3 +255,23 @@ func _marks_tick(dt: float) -> void:
 			if lv >= 1:
 				marks.call("met", cb)
 			_cat_step = lv
+
+
+# ---------------------------------------------------------------- (brief 136) her gate's first second
+## Coming out of her yard the lens is a metre behind the fence at a dog's height: the TOWN lane's low pickets
+## (their own piece of HOME's corner: under 1 m, along the fence line) and the gate leaf (GateMesh) filled a
+## third of the street. Both are put in the lens's fade group (the DOG lane's cam_fade) by points
+## (StoryFadeProxy): between the lens and her they fade. Their own files are as they are.
+var gate_fades := 0
+func _gate_fades() -> void:
+	var c: Node = home.corner
+	for mi in c.get("baked"):
+		if not is_instance_valid(mi) or not str(mi.name).begins_with("Baked_deco"):
+			continue
+		var bb: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+		if bb.end.y < 1.0 and bb.size.z < 0.4 and absf(bb.get_center().z - (CornerWorld.FRONT_WALL_Z + 0.1)) < 0.4 and bb.get_center().x > CornerWorld.CAT_WALL_X.y:
+			gate_fades += StoryFadeProxy.cover(mi, 0.5)
+	var gp = c.get("gate_pivot")
+	if gp is Node3D:
+		for mi in (gp as Node3D).find_children("*", "GeometryInstance3D", true, false):
+			gate_fades += StoryFadeProxy.cover(mi, 0.4)

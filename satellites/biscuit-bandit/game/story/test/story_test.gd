@@ -216,7 +216,7 @@ func _run() -> void:
 		"hello_worth", "lady_bench", "hs_bench_spot", "hs_found_two_shot", "bubble_kept", "lady_cast",
 		"ball_kick", "ball_roses", "ball_bot", "ball_turns", "ball_home", "ball_hello",
 		"clock_parts", "clock_moves", "clock_hold",
-		"ev_second_one", "ev_prize_30", "ev_hint", "ev_bot_unseen", "ev_bot_caught", "ev_save", "ev_old_save", "ev_dream_touch", "ev_words", "ev_cat_back", "ev_joined", "ev_stairs", "ev_title_unseen", "ev_title_caught", "ev_title_continue", "ev_seen_cat"]
+		"ev_second_one", "ev_prize_30", "ev_hint", "ev_bot_unseen", "ev_bot_caught", "ev_save", "ev_old_save", "ev_dream_touch", "ev_words", "ev_cat_back", "ev_joined", "ev_stairs", "ev_title_unseen", "ev_title_caught", "ev_title_continue", "ev_seen_cat", "ev_seen_gate", "ev_seen_door"]
 	# the long ones (minutes of game time) run only when named: node test/story-rules.mjs answers_10min
 	var LONG := ["answers_10min"]
 	for c in cases:
@@ -2652,8 +2652,33 @@ func seen_look(subjects: Array) -> Dictionary:
 			var g3 = _occ_of.get((h.collider as CollisionObject3D).get_rid())
 			var nm := str(g3.name) if g3 != null else "?"
 			by[nm] = int(by.get(nm, 0)) + 1
+			if g3 != null and not by.has(nm + "@"):
+				var gb: AABB = g3.global_transform * g3.get_aabb()
+				by[nm + "@"] = [snappedf(gb.position.x, 0.1), snappedf(gb.position.y, 0.1), snappedf(gb.position.z, 0.1), snappedf(gb.end.x, 0.1), snappedf(gb.end.y, 0.1), snappedf(gb.end.z, 0.1)]
+	# the box round the subjects on screen (grown a third): how much of it is taken by things nearer than them
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for sb in subjects:
+		for p in sb[1]:
+			var q := Dog.project(cam, SEEN_VP, p)
+			lo = Vector2(minf(lo.x, q.x), minf(lo.y, q.y))
+			hi = Vector2(maxf(hi.x, q.x), maxf(hi.y, q.y))
+	var mid2 := (lo + hi) * 0.5
+	var half := (hi - lo) * 0.5 * 1.33 + Vector2(12, 12)
+	var bcov := 0
+	for iy in 8:
+		for ix in 8:
+			var sp := mid2 + Vector2((ix + 0.5) / 8.0 * 2.0 - 1.0, (iy + 0.5) / 8.0 * 2.0 - 1.0) * half
+			var dl2 := Vector3((sp.x / SEEN_VP.x - 0.5) * 2.0 * tx, (0.5 - sp.y / SEEN_VP.y) * 2.0 * ty, -1.0).normalized()
+			var h2 := _ray(cam, cam.global_position + (cam.global_basis * dl2) * (near_d + 2.0), ex)
+			if h2.is_empty() or cam.global_position.distance_to(h2.position) > near_d - 0.3:
+				continue
+			if absf((h2.normal as Vector3).y) > 0.7 and (h2.position as Vector3).y < dfeet + 0.25:
+				continue
+			bcov += 1
 	var cp: Vector3 = cam.global_position
-	return {"in": all_in, "hid": hid, "cover": snappedf(cov / 288.0, 0.01), "by": by, "near": snappedf(near_d, 0.01),
+	return {"in": all_in, "hid": hid, "cover": snappedf(cov / 288.0, 0.01), "box": snappedf(bcov / 64.0, 0.01), "by": by, "near": snappedf(near_d, 0.01),
+		"mode": str(cam.get("mode")) + ("/two" if cam.has_method("two_shot_on") and cam.two_shot_on() else "") + ("/beat" if cam.has_method("beat_on") and cam.beat_on() else ""),
 		"cam": [snappedf(cp.x, 0.01), snappedf(cp.y, 0.01), snappedf(cp.z, 0.01)], "dog": [snappedf(dpos().x, 0.01), snappedf(dpos().z, 0.01)]}
 
 ## The dog's head (the head node and four points round it, 7 cm off, across the lens).
@@ -2698,7 +2723,9 @@ func seen_track(label: String, worst: Dictionary, look: Dictionary) -> void:
 		worst["cover_by"] = look["by"]
 		worst["cover_at"] = label
 		worst["cover_cam"] = look["cam"]
+		worst["cover_mode"] = look["mode"]
 		worst["cover_dog"] = look["dog"]
+	worst["box"] = maxf(float(worst.get("box", 0.0)), float(look["box"]))
 	if not look["in"] and not worst.has("out_at"):
 		worst["out_at"] = [label, look["cam"], look["dog"]]
 
@@ -2767,7 +2794,9 @@ func case_ev_seen_cat() -> void:
 func case_ev_seen_gate() -> void:
 	get_tree().root.size = Vector2i(844, 390)
 	await wait(200)
-	await route([Vector3(8.1, 0, -6.95), Vector3(8.0, 0, -5.8), Vector3(7.6, 0, -2.0)], 400)
+	var trace := [[snappedf(dpos().x, 0.1), snappedf(dpos().z, 0.1), ev()["step"]]]
+	var r1 := await route([Vector3(8.1, 0, -6.95), Vector3(8.0, 0, -5.8), Vector3(7.6, 0, -2.0)], 400)
+	trace.append([snappedf(dpos().x, 0.1), snappedf(dpos().z, 0.1), r1])
 	occ_build(Vector3(8.3, 0, 2.6))
 	var w := {}
 	var tick := func():
@@ -2777,7 +2806,9 @@ func case_ev_seen_gate() -> void:
 				seen_track("gate z %.1f" % z, w, seen_look([["dog", head_pts()]]))
 				w["near_min"] = minf(float(w.get("near_min", 9.0)), dog_near())
 	get_tree().physics_frame.connect(tick)
-	await route([Vector3(8.3, 0, 1.8), Vector3(8.3, 0, 3.9), Vector3(8.3, 0, 5.2)], 400)
+	var r2 := await route([Vector3(8.3, 0, 1.8), Vector3(8.3, 0, 3.9), Vector3(8.3, 0, 5.2)], 400)
+	trace.append([snappedf(dpos().x, 0.1), snappedf(dpos().z, 0.1), r2])
+	w["trace"] = trace
 	get_tree().physics_frame.disconnect(tick)
 	ok("ev_seen_gate", int(w.get("looks", 0)) > 10 and int(w.get("out", 0)) == 0 and float(w.get("cover", 1.0)) <= 0.2
 		and float(w.get("hid_dog", 1.0)) <= 0.2 and float(w.get("near_min", 0.0)) >= 0.3, w)
@@ -2798,5 +2829,11 @@ func case_ev_seen_door() -> void:
 	get_tree().physics_frame.connect(tick)
 	await route([Vector3(8.1, 0, -6.95), Vector3(8.0, 0, -5.8), Vector3(7.6, 0, -4.0)], 400)
 	get_tree().physics_frame.disconnect(tick)
-	ok("ev_seen_door", int(w.get("looks", 0)) > 10 and int(w.get("out", 0)) == 0 and float(w.get("cover", 1.0)) <= 0.2
-		and float(w.get("hid_dog", 1.0)) <= 0.2 and float(w.get("near_min", 0.0)) >= 0.3, w)
+	# (the doorway frames her on purpose: the director's "frame to be proud of"; its walls are round the frame,
+	# never across HER: the box round her on screen is what must stay clear, and the lens never in her)
+	var op := 0.0
+	for gi in s.dog.body.find_children("*", "GeometryInstance3D", true, false):
+		op = maxf(op, (gi as GeometryInstance3D).transparency)
+	w["dog_transparency"] = op
+	ok("ev_seen_door", int(w.get("looks", 0)) > 10 and int(w.get("out", 0)) == 0 and float(w.get("box", 1.0)) <= 0.2
+		and float(w.get("hid_dog", 1.0)) <= 0.2 and float(w.get("near_min", 0.0)) >= 0.3 and op < 0.05, w)
