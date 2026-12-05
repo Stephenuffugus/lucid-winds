@@ -112,15 +112,20 @@
   triangles (build 06f4feec); upright 7 to 9 draw calls, 9,864 to 16,500 triangles. The green at second one
   measured 72,068 triangles / 56 draw calls on build fd19114e (over budget: the two-shot's side view takes in the
   whole ring); mended in 1b84d1a5 (shadows within 4 m, nothing drawn past 16 m, the welcome two-shot 4.5 s),
-  re-shot: GREEN_AFTER.
+  re-shot (builds 06f4feec, 3de49327): the first second 45-46 draw calls, 49,785-52,262 triangles; the tiny one's
+  hello 44 / 52,159-53,116; the worst angle (the old great shaggy greeted) 40-41 / 44,202-48,199. All under 55,000.
   WRONG in the pictures (opened): upright the top half is empty wall (the deep wall's top edge showed as a band
   behind the great shaggy: the wall is 9 m tall now, 13c0b7ee, not re-shot) and the dev overlay covers the
   position dots; sideways the pug on its measured light wall loses the top of its pale head (light 2.32 against
-  deep 2.29, a near tie), the light mat under the sausage dog glares; on the slow box the green's "second one"
-  frame is taken late on the lens's own clock (the DOG two-shot had ended and was gliding back: her at the
-  right edge under the buttons); the rule checks her whole and clear headless.
-- Full rule run on head 1b84d1a5: 21/21 (234 s). Sheet `sheets/dogs-3.png`.
-- NEXT (after this brief): the pug's wall to deep by hand or a re-measure with the dog turned the same way each
+  deep 2.29, a near tie), the light mat under the sausage dog glares. The green at second one (re-shot with the
+  welcome replayed after the slow first frame, bridge `dogs_welcome`): she (the painted dog) stands left of
+  centre, the spaniel 1.9 m beside her, the mop trotting in, as the headless rule measures; but the TOWN ginger
+  (blue collar) stands big in the right foreground, partly under the Play/Bark/Jump buttons (I first misread it
+  as her), and she and her greeter are mid-size, not big. The tiny one's hello: it stands at her legs now.
+- Full rule run on head 1b84d1a5: 21/21 (234 s); later commits re-ran the rules they touch. Sheet
+  `lw-drafts/drops-dec04/biscuit/sheets/dogs-3.png` (411 KB, opened). Report week-dec03/reports/133-...md.
+- NEXT (after this brief): keep the town ginger out of the welcome's foreground (its patch is near her start);
+  the pug's wall to deep by hand or a re-measure with the dog turned the same way each
   time (the median moves about 0.3 between runs as the dog turns); the light mat duller; ask DOG for a dog-sized
   two-shot (it aims 0.7 m up and stands 2.3 m or more off: made for a person).
 
