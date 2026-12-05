@@ -1036,11 +1036,13 @@ func _dream_world(on: bool) -> void:
 	tm.emission = Color(0.35, 0.25, 0.3)
 	tm.roughness = 0.8
 	var things := [
-		[_dream_biscuit(), fwd * 6.0 + side * 2.6 + Vector3(0, 2.4, 0), 0.9, 0.35],
-		[_dream_bone(), fwd * 8.5 - side * 3.4 + Vector3(0, 3.2, 0), 0.7, -0.25],
-		[_dream_sausage(), fwd * 4.2 - side * 4.2 + Vector3(0, 1.8, 0), 1.1, 0.5],
-		[_dream_ball(), fwd * 10.0 + side * 5.5 + Vector3(0, 3.8, 0), 0.6, 0.2],
-		[_dream_biscuit(), -fwd * 3.0 + side * 5.0 + Vector3(0, 3.0, 0), 0.8, -0.4],
+		# brief 132 (seen on b19): 2.4 to 3.8 m up they floated above the chase camera's frame (only the biscuit's
+		# edge at the top); lower now, at the frame's height from where the lens stands behind her
+		[_dream_biscuit(), fwd * 6.0 + side * 2.4 + Vector3(0, 1.3, 0), 0.9, 0.35],
+		[_dream_bone(), fwd * 8.5 - side * 3.0 + Vector3(0, 1.9, 0), 0.7, -0.25],
+		[_dream_sausage(), fwd * 4.5 - side * 3.0 + Vector3(0, 0.9, 0), 1.1, 0.5],
+		[_dream_ball(), fwd * 10.0 + side * 4.5 + Vector3(0, 2.2, 0), 0.6, 0.2],
+		[_dream_biscuit(), fwd * 12.0 - side * 1.2 + Vector3(0, 2.8, 0), 0.8, -0.4],
 	]
 	for t in things:
 		var mi := MeshInstance3D.new()

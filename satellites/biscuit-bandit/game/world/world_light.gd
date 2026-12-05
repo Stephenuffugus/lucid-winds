@@ -130,13 +130,13 @@ const FULL := {
 	"dream": {
 		"sun_rot": Vector3(-24, 30, 0), "sun_col": Color(1.0, 0.8, 0.92), "sun_e": 0.75, "shadow": 0.25,
 		"amb_col": Color(0.7, 0.8, 0.95), "amb_e": 0.72,
-		"fog_col": Color(0.98, 0.88, 0.96), "fog_d": 0.03,
+		"fog_col": Color(0.98, 0.88, 0.96), "fog_d": 0.024,
 		"sky": [Color(0.7, 0.97, 0.86), Color(0.42, 0.26, 0.72), Color(0.98, 0.88, 0.96)], "sky_glow": [Color(1.0, 0.86, 0.72), 1.0],
 		"glow": 0.3, "lamps": 0.5, "moon": true,
 		# brief 132 (seen on b18): a pale wash she melted into (+0.04). Less lift and haze near her, more colour,
 		# more of her own light: she is the one solid warm thing in a soft world
-		"dog": [Color(1.0, 0.9, 0.84), 0.7, 0.95], "rim": [1.2, 0.6],
-		"grade": {"lift": Color(0.07, 0.045, 0.1), "gain": Color(1.0, 0.94, 0.98), "sat": 0.95},
+		"dog": [Color(1.0, 0.9, 0.84), 0.9, 1.1], "rim": [1.2, 0.6],     # b19: she read +0.067 (floor 0.08): a step more
+		"grade": {"lift": Color(0.05, 0.03, 0.07), "gain": Color(1.0, 0.94, 0.98), "sat": 0.95},
 	},
 }
 const NAMES := {"morning": "Morning", "midday": "Midday", "evening": "Evening", "night": "Night", "dream": "Dream"}
