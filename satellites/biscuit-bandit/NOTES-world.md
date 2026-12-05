@@ -1,5 +1,22 @@
 # NOTES-world.md: the WORLD lane (the merge and the phone build), 4 Dec 2026
 
+## Step 10, THE LOOK'S SECOND PASS (brief 129, "night is night", from 10:35 UTC 5 Dec) — RESUME (keep true)
+- MERGED: the dog eb3c127da (0cbf06f20), the cast ef5dea5f8 (50c4da98e). NOT the town or the story (brief 119).
+- ITEM 1 (room first), in code: b77e9b7c9 the cast's CastRounds stand in Home (world_main `_home_cast`, once under
+  HomeWorld, skipped if one is there; `?cast=0` leaves Home empty; a tour's part settles them); 5e9178080 full look:
+  people/animals cast no real shadow, small (<1.2 m across, <2.4 m high) and flat (<0.2 m) casters off, night
+  reach 7 m, the cast's rim hook `CastRig.rim_all` by part; 0cf7698cf TOWN's four stand-in folk of the same roles
+  put away while the rounds stand (two postmen otherwise), cast figures beyond 30 m not drawn, late casters cut,
+  Evening reach 10 m. Home's casters at evening (headless count) 17,084 -> 12,304 triangles.
+- MEASURED on b13 (= 5e9178080, before the folk/reach cut), chain15 (`/tmp/biscuit-scratch-world/chain15.sh`):
+  green_street evening 113 / **69,059** (OVER), morning 64,361, midday 64,807, night 56,571; gate evening 58,355;
+  street_mid 36,896 to 43,444. So the cast in Home costs about 10,000 triangles at green_street.
+- ITEM 2 (night), first cut in code c4fef86bc: moon/shade halved, deep sky, deep blue haze sooner, her fill low,
+  rim 1.15, pools reach 4.8 m (POOL_R) with a 0.95 heart, near lights 2.8 / 7.5 m, lit windows' patches and halos
+  (`_window_scan` over frames, one mesh `LampGlowWindows`). UNSEEN in the browser.
+- NEXT: build b14 from the head, chain16: reads1..3 + budget (the table), then shots of night (gate, green, in a
+  pool), then items 3 (midday), 4 (saturation ceiling), 5 (dream), 6 (title + second one), the sheet look-2.png.
+
 ## Step 10, THE LOOK (brief 118, started 07:51 UTC 5 Dec) — RESUME (keep true)
 - Built on step 9 (biscuit-world-dec04 0ced1f3ff). No lane merged, nothing released (brief 119 does that).
 - ONE switch: the drawer's "Full look / Light look" (`world_look.gd`, `?look=light`). Light = step 9's four

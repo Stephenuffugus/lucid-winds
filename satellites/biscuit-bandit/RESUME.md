@@ -1,9 +1,9 @@
 # RESUME.md (keep the top block true)
 
 **WORLD lane, brief 129 (step 10, the look's second pass: night is night), started 10:35 UTC 5 Dec on
-`biscuit-world-dec04`:** DONE: merged the dog (eb3c127da). NEXT: merge the cast (ef5dea5f8), then the six items
-in order (1 room/budget, 2 night, 3 midday, 4 saturation ceiling, 5 dream, 6 title + second one). Not released
-(brief 119 does that). The top block of NOTES-world.md "Step 10, second pass" says which items are in.
+`biscuit-world-dec04`:** merged the dog (eb3c127da) and the cast (ef5dea5f8). Item 1 (the budget with the cast in
+Home) and item 2's first cut (night) are in code, unmeasured; the state, the numbers so far and NEXT are in the
+top block of NOTES-world.md ("THE LOOK'S SECOND PASS"). Not released (brief 119 does that).
 
 **WORLD lane, brief 118 (step 10, the look), 07:51 to 10:30 UTC 5 Dec on `biscuit-world-dec04`: DONE.** All
 eight steps in, behind the drawer's "Full look / Light look" (light = step 9). Rules: world-look-rules 22/22,
