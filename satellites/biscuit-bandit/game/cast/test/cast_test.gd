@@ -2594,7 +2594,15 @@ func _case_night_lit() -> Dictionary:
 			lit = lit or (across < 1.2 and at.y > 1.2 and c.r > c.b + 0.3 and float(l["range"]) >= 3.0)
 		res[place] = {"light_across_m": snappedf(best, 0.01), "lit": lit}
 		ok = ok and lit
-	return {"pass": ok and need.size() >= 3, "places": res}
+	# (14:50) a place OUTSIDE (a front step behind a front wall) is stood at, not sat at: sat on his
+	# step the postman was wholly behind his wall and gate post from the street at night
+	var sat_outside := []
+	for role in CastRounds.DAY:
+		var e: Dictionary = (CastRounds.DAY[role] as Dictionary).get("night", {})
+		if bool(e.get("shown", true)) and str(e.get("place", "")).ends_with("_step") and str(e.get("pose", "")) == "sit":
+			sat_outside.append(role)
+	ok = ok and sat_outside.is_empty()
+	return {"pass": ok and need.size() >= 3, "places": res, "sat_on_a_step_at_night": sat_outside}
 
 ## (brief 128) A bubble stays inside the picture: the chase lens on the old lady on her step
 ## (her head near the top of an 844 x 390 frame) and with her at the right edge.
