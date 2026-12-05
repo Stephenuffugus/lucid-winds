@@ -353,13 +353,26 @@ func case_files() -> void:
 	air.queue_free()
 	eng.stop_all()
 	eng.queue_free()
+	# the board marks what is real: paw_pavement, bark, breeze, air_sound_rules (growl's file was broken)
+	var bd: Control = load("res://sound/board.tscn").instantiate()
+	add_child(bd)
+	await frames(3)
+	out["board_real"] = bd.real_count()
+	var marks := {}
+	for c in bd.grid.get_children():
+		if c.has_meta("real"):
+			marks[(c as Button).text.get_slice("\n", 0)] = c.get_meta("real")
+	out["board_marks"] = {"Paw on pavement": marks.get("Paw on pavement"), "Paw on grass": marks.get("Paw on grass"), "Bark": marks.get("Bark"), "Play growl": marks.get("Play growl")}
+	bd.queue_free()
 	var ok: bool = loaded_at_start == 0 and found.get("bark", 0) == 3 and found.get("paw_pavement", 0) == 1 \
 		and paw.count("file") == 6 and used.size() == 3 and rep == 0 \
 		and out["growl_broken_plays"] == "made" and out["growl_source_after"] == "made" and out["growl_again"] == "made" \
 		and out["paw_grass_src"] == "made" and is_equal_approx(out["paw_grass_gain"], out["paw_grass_gain_want"]) \
 		and out["breeze"]["src"] == "file" and out["breeze"]["stream"] and out["breeze"]["loops"] and most <= 12 \
 		and SoundEngine.file_stats["broken"] == 1 \
-		and out["bed"]["name"] == "air_sound_rules" and out["bed"]["playing"] and out["bed"]["stream"]
+		and out["bed"]["name"] == "air_sound_rules" and out["bed"]["playing"] and out["bed"]["stream"] \
+		and out["board_real"] == [4, 67] and out["board_marks"]["Paw on pavement"] == true and out["board_marks"]["Bark"] == true \
+		and out["board_marks"]["Paw on grass"] == false and out["board_marks"]["Play growl"] == false
 	out["case"] = "files"
 	out["pass"] = ok
 	emit(out)
