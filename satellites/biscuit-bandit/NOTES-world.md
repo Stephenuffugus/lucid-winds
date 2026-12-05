@@ -1,5 +1,21 @@
 # NOTES-world.md: the WORLD lane (the merge and the phone build), 4 Dec 2026
 
+## Step 10b, THE SECOND TAKE AND A SECOND RELEASE (from 19:49 UTC 5 Dec) — RESUME (keep true)
+- TAKEN (19:50-19:52, dog last): STORY f95b9de8c (25ca61676), TOWN a4ec08f3d (6a776eb37), CAST ab3b5e298 (ce88984c3),
+  DOG dcf13b025 (127fee2f8: NO STICK AT GATES 6e89ec973 + be87d34dd + 7361e407d, BEAT LENS BOTH SIDES 21282cfb8, FADE
+  DOES NOT STOP THE LENS a597702db). Every merge clean but RESUME.md (both sides kept). SOUND, KINDS: nothing new taken
+  (KINDS has brief 138 commits, not asked for); CITY still not.
+- THE ASKS OF THE WORLD LANE in the four reports: CAST (137) a faint front fill on the porch faces at night: DONE
+  289743756 (`FillCast`, a directional light on layer 20, no shadow, 0.22 at night only, from the lens's side;
+  `?castfill=0` takes it off to measure it costs no draw call). TOWN (135) the lamps' pools onto the road and the windows'
+  spill reaching it: NOT one line, not done. STORY (139) and DOG (141): nothing asked of WORLD.
+- RUNNING (scratch /tmp/biscuit-scratch-world): every lane's suite on 289743756 (final.sh -> m/final-289743756/
+  summary.txt); the clumsy bot ev_clumsy x10 over three isolated copies (b10/bots.sh -> b10/clumsy-{0,4,7}.log, each
+  run a CLUMSY line); ev_tut_lens by name x10 (b10/tut-summary.txt); the picture + budget chain on the staged build
+  (index.pck md5 b7ffa576..., served on 8959; b10/chain.sh -> b10/chain.log, rows in shots/beats-{t1..t8,n1..n3}.json).
+- world-beats.mjs: b09b/b09c step the Tut tut by the GAME's clock (2.0 s and 0.6 s left); b18 the old lady's front
+  gate with the dog in the gap off the pavement (placed, not caught mid-slide).
+
 ## Asked of other lanes (brief 119, step 10)
 - **STORY:** (1) play the SOUND lane's evening voices where you now play older ones: `goal_pop` for the "pat" at a goal
   change (story_evening.gd ~172), `lady_tut` for the old "tut" (story_lady.gd ~387), `lady_pleased` for her laugh at the
