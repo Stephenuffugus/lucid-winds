@@ -1,5 +1,23 @@
 # NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts; then: the funnel; then: `home`)
 
+**RESUME (brief "Home fits" again, second shift, 5 Dec from 13:27 UTC after the 13:03 box restart; stop 15:55; keep true):**
+- DONE 13:30: merged the dog's 8f950b3da (25605fd50) and the cast's 7f876d456 (970708c80): home 13/13, town 28/28,
+  street 15/15. Engine was already back in /tmp/godot. Report 130 was EMPTY (0 bytes at 13:27): write it again.
+- BEFORE this shift (page, evening, everyone in, merged build 2b5dd941): green_street 137 / 60,747 OVER; the page died
+  after 22 of 34 views (box load 5 to 10).
+- DONE 2a4bdb1dc: the old lady's corner's small things (no side over 0.75 m in the world) go to "_fine" pieces drawn
+  to 16 m, no sun shadow (StreetGeo.fine_split, set only while HOME bakes the corner): corner at the green end
+  12,376 -> 7,896. Census honours visibility_range_begin (it had counted the viaduct's far face, ~1,900).
+- DONE b58a517f3: with rounds=1 the page no longer also makes the town's four stand-in folk (the same postman,
+  child, gardener, baker twice; the STORY lane's evening never had them): about 1,600 to 2,300 at the green end.
+- Page after 2a4bdb1dc (build 8d1793f0): hopscotch 130 / 57,585 then 59,285 a run later (the eight passers-by
+  walking in and out of view swing a view by up to 7,600), green_street 56,628 / 50,982.
+- RUNNING 14:12: /tmp/biscuit-scratch-town/budget-chain.sh (evening and night, all 34 views in two halves, build
+  6dd35981 = b58a517f3), logs bud-<part>-<A|B>.log. NEXT: the sheet (OLD basket tile cropped from the 12:36 sheet;
+  basket, green_street, hopscotch, junk, conkers, hose, worst angles, evening, everyone in), NOTES, report 130.
+- Asked of CAST: the squirrel keeps its full build (1,166) at 53 m from the green end and the puppy (dog_kind.gd)
+  1,568 at 17 m: a cheap build or no drawing beyond 10 to 20 m, as the people have.
+
 **RESUME (brief "Home fits", step 10, 5 Dec from 10:44 UTC; stop 13:15 or at the box; keep true):**
 - Order: (1) the budget with the cast, all 24 views at evening and night, every view under 58,000 / 150; a rule that
   fails over 60,000; (2) second one: the door the brightest thing, not behind her; the kitchen warm, not red; (3) the
