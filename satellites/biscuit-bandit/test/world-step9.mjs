@@ -118,16 +118,18 @@ try {
     fact({ tag: 'lineup', when: 'walked', faces: await q(page, 'lineup_faces') });
     await num('lineup-walked'); await shot('lineup-walked');
   } else if (PART === 'handback') {
-    // her lunch: the opening look runs on frame time (about seven seconds), this page draws about one frame
-    // a second: a picture every frame or two until it hands the camera back, then two more
-    let after = 0;
-    for (let k = 0; k < 14 && after < 3 && !late(170); k++) {
+    // her lunch: the opening look runs on game time (about nine seconds), and this page advances game time about
+    // 0.13 s a drawn frame: a picture at once, one every 12 s while it plays, then two as it hands the camera back
+    let k = 0, last = 0, after = 0;
+    const snap = async (x) => { const f = await q(page, 'facing');
+      fact({ tag: 'handback', k, intro: x.intro, story_t: x.t, cam: f.cam, dot: f.dot, front_w: f.front_w, screen: f.screen });
+      await shot(`lunch-${k}`); k++; last = Date.now(); };
+    await snap((await q(page, 'story')) || {});
+    while (!late(175) && after < 2) {
       const x = (await q(page, 'story')) || {};
-      const f = await q(page, 'facing');
-      fact({ tag: 'handback', k, intro: x.intro, story_t: x.t, cam: f.cam, dot: f.dot, front_w: f.front_w });
-      await shot(`lunch-${k}`);
-      if (!x.intro) after++;
-      await frames(1);
+      if (!x.intro) { await snap(x); after++; continue; }
+      if (Date.now() - last > 12000) await snap(x);
+      await sleep(400);
     }
   } else if (PART === 'lights') {
     await light('evening'); await num('street-evening'); await shot('street-evening');
