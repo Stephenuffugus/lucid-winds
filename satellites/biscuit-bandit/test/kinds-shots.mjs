@@ -7,7 +7,7 @@ import fs from 'fs';
 const what = process.argv[2] || 'green';
 const [W, H] = (process.argv[3] || '844x390').split('x').map(Number);
 const KIND = process.argv[4] || '';
-const QUERY = { green: 'kscene=dogs&catchup=12' + (KIND ? '&kind=' + KIND : ''), choose: 'kscene=choose&kclear=1', player: 'kscene=dogs&catchup=12&kind=' + (KIND || 'tiny_fluffy') }[what];
+const QUERY = { six: 'kscene=dogs&catchup=12', green: 'kscene=dogs&catchup=12' + (KIND ? '&kind=' + KIND : ''), choose: 'kscene=choose&kclear=1', player: 'kscene=dogs&catchup=12&kind=' + (KIND || 'tiny_fluffy') }[what];
 const OUT = (process.env.BB_SCRATCH || '/tmp/biscuit-scratch-kinds') + '/shots';
 fs.mkdirSync(OUT, { recursive: true });
 const t0 = Date.now();
@@ -44,6 +44,18 @@ try {
       log['after_' + k] = (await q(page, 'state')).town.find(t => t.kind === k);
       if (Date.now() - t0 > 140000) break;
     }
+  } else if (what === 'six') {
+    // the cost of six cheap dogs of six kinds in one view with her (the same view, without them, first)
+    await q(page, 'dogs_at', { a: 100, off: 0 });
+    await q(page, 'dogs_view', 'none');
+    await frames(page, 3);
+    log.perf_none = await q(page, 'perf');
+    await shot('none');
+    log.view_six = await q(page, 'dogs_view', 'six');
+    await frames(page, 3);
+    log.perf_six = await q(page, 'perf');
+    await shot('six');
+    log.cost_of_six = { draw_calls: log.perf_six.draw_calls - log.perf_none.draw_calls, triangles: log.perf_six.primitives - log.perf_none.primitives };
   } else if (what === 'player') {
     await q(page, 'dogs_at', { a: 30, off: 0 });
     await frames(page, 4);

@@ -253,7 +253,8 @@ func _ear_bones(t: String, sx: float) -> Array:
 		"fold":
 			return [Vector3(sx * 0.08 * hw, 0.098, 0.012 * hl) * hs, Vector3(sx * 0.006, 0.05 * el, 0.0) * hs]
 		"rose":
-			return [Vector3(sx * 0.098 * hw, 0.088, 0.035 * hl) * hs, Vector3(sx * 0.03, 0.004, 0.035) * el * hs]
+			# folded back and DOWN along the side of the head (up, they read as little horns from behind)
+			return [Vector3(sx * 0.104 * hw, 0.078, 0.035 * hl) * hs, Vector3(sx * 0.03, -0.022, 0.03) * el * hs]
 		"long", "hound":
 			var y0 := 0.06 if t == "long" else 0.035
 			return [Vector3(sx * 0.11 * hw, y0, 0.035 * hl) * hs, Vector3(sx * 0.012, -0.115 * el, 0.008) * hs]
@@ -570,9 +571,10 @@ func _build_legs(lod: int) -> void:
 				_tuft(h, Vector3(0, -0.13 * leg, 0.035 * legw), Vector3(sx2 * 0.1, -0.8, 1.0), 0.05, 0.028, Color.WHITE, Color.WHITE, Vector3(0, -0.3, 0), 0.5, 5, Vector3.RIGHT)
 				_T(REG_LEG)
 			else:
-				for j in 4:
-					var y := 0.04 - j * 0.04 * leg
-					_tuft(h, Vector3(sx2 * 0.02, y, 0.06 * legw * sqrt(gi)), Vector3(sx2 * 0.55, -0.5 - j * 0.12, 1.0), 0.06 - j * 0.006, 0.03, Color.WHITE, Color.WHITE, Vector3(0, -0.35, 0), 0.5, 5, Vector3(sx2, 0, 1).normalized())
+				# feathering down the back of the thigh: it hangs DOWN along the leg (straight back it read as a comb)
+				for j in 3:
+					var y := 0.03 - j * 0.045 * leg
+					_tuft(h, Vector3(sx2 * 0.02, y, 0.05 * legw * sqrt(gi)), Vector3(sx2 * 0.3, -1.0, 0.45), 0.055 - j * 0.006, 0.034, Color.WHITE, Color.WHITE, Vector3(0, -0.2, 0.05), 0.5, 5, Vector3(sx2, 0, 1).normalized())
 					_T(REG_LEG)
 		# the paw: big, soft, three toes
 		_sph(pw, 1.0, Vector3(0, -0.03, -0.024) * pawk, Color.WHITE, Vector3(0.056, 0.034, 0.068) * pawk, 10 if lod == 0 else 6, 6 if lod == 0 else 3)
@@ -613,7 +615,7 @@ func _build_tail(lod: int) -> void:
 				lobes = 6
 			"plume", "sabre":
 				r = lerpf(0.03, 0.058, _ss(0.0, 0.55, s)) * (1.0 - 0.8 * _ss(0.75, 1.0, s))
-				lobes = 6
+				lobes = 6 if t == "plume" or String(K["coat"]) == "thick" else 0
 			"feather":
 				r = lerpf(0.03, 0.04, _ss(0.0, 0.5, s)) * (1.0 - 0.7 * _ss(0.8, 1.0, s))
 			"stub", "up":

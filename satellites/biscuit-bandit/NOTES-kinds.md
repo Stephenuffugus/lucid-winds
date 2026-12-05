@@ -28,7 +28,8 @@ weight) runs the parent's own code untouched (rule `ginger_exact`: same mesh byt
   `_physics_process` / `_process`); the sausages, simulated from `mouth_pos()` in physics, hang from the reach point,
   not the drawn mouth, on a dog much smaller or bigger than today's. (2) The turn rate per kind is in the data
   (`gait.turn`, deg/s); the brain's `TURN_*` are the same for every kind (play feel): read `body.get("turn_k")` if the
-  owner wants the player's turn to follow the kind.
+  owner wants the player's turn to follow the kind. (3) A switch in `ui.gd` to hide the room's goal strip (loaf,
+  sausages, platter) in a place with no such goal: it shows at the top of the "Dogs" green.
 
 ## Shared changes
 - `RESUME.md`: a KINDS block at the top (the brief asks every lane to keep RESUME true).

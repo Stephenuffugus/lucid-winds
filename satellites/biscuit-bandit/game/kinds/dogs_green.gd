@@ -151,15 +151,15 @@ func _build_sign_mesh(n: int) -> void:
 		var a := TAU * (i + 0.5) / n
 		var side := 1.0 if i % 2 == 0 else -1.0
 		# by the path's edge, beside its patch, facing the path
-		var p := _ring(a + 0.09, side * 1.15)
+		var p := _ring(a + 0.09, side * 1.45)
 		var face := -Vector3(sin(a), 0, cos(a)) * side       # toward the path's middle
 		var right := Vector3(face.z, 0, -face.x)
-		Mk.box(posts, Vector3(0.05, 0.62, 0.05), p + Vector3(0, 0.31, 0), Color(0.45, 0.32, 0.2))
-		var bx := Mk.box(posts, Vector3(0.62, 0.48, 0.04), p + Vector3(0, 0.82, 0), Color(0.45, 0.32, 0.2))
+		Mk.box(posts, Vector3(0.04, 0.5, 0.04), p + Vector3(0, 0.25, 0), Color(0.45, 0.32, 0.2))
+		var bx := Mk.box(posts, Vector3(0.46, 0.36, 0.03), p + Vector3(0, 0.66, 0), Color(0.45, 0.32, 0.2))
 		bx.look_at_from_position(bx.position, bx.position - face, Vector3.UP)
-		var c := p + Vector3(0, 0.82, 0) + face * 0.025
-		var hw := 0.27
-		var hh := 0.2
+		var c := p + Vector3(0, 0.66, 0) + face * 0.02
+		var hw := 0.2
+		var hh := 0.15
 		var u0 := float(i) / float(n)
 		var u1 := float(i + 1) / float(n)
 		var v0 := c + right * -hw + Vector3(0, hh, 0)
@@ -262,6 +262,26 @@ func _bridge() -> void:
 			best.on_dog_hello(dog)
 			return {"ok": true, "to": best.kind_id, "m": snappedf(bd, 0.01)}
 		return {"ok": false})
+	# the cost of town dogs in one view: "six" puts six kinds in front of her (3 to 7 m, in the
+	# frame) and hides the rest; "none" hides them all (the baseline); "all" puts every one back
+	Bridge.handle("dogs_view", func(a):
+		var mode := str(a)
+		var six := ["sausage", "poodle", "husky", "spotted", "hound", "mop"]
+		var fwd := Vector3(-sin(dog.heading), 0, -cos(dog.heading))
+		var right := Vector3(cos(dog.heading), 0, -sin(dog.heading))
+		var j := 0
+		for d in town:
+			var show: bool = mode == "all" or (mode == "six" and six.has(d.kind_id))
+			d.visible = show
+			d.process_mode = Node.PROCESS_MODE_INHERIT if show else Node.PROCESS_MODE_DISABLED
+			if mode == "six" and show:
+				var c: Vector3 = dog.global_position + fwd * (3.0 + 0.8 * j) + right * (-1.6 + 0.65 * j)
+				c.y = 0.0
+				d.patch = c
+				d.radius = 0.6
+				d.global_position = c
+				j += 1
+		return {"ok": true, "mode": mode, "shown": town.filter(func(d): return d.visible).size()})
 	Bridge.handle("dress", func(a):
 		KindsDress.dress(dog, str(a), cam)
 		return {"ok": true, "kind": str(a)})
