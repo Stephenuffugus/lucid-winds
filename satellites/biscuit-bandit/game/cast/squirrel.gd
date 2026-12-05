@@ -17,7 +17,7 @@ signal chattered()
 signal flicked()
 signal hello_answered(answer: String)
 
-const SIZE := 1.3
+const SIZE := 1.65
 const C_FUR := Color(0.5, 0.47, 0.44)
 const C_BROWN := Color(0.55, 0.4, 0.3)
 const C_BELLY := Color(0.93, 0.91, 0.86)

@@ -26,7 +26,7 @@ signal tugged(at: Vector3)
 signal cawed()
 signal hello_answered(answer: String)
 
-const SIZE := 1.45
+const SIZE := 1.75
 const C_BLACK := Color(0.075, 0.075, 0.095)
 const C_SHEEN := Color(0.24, 0.26, 0.4)
 const C_BEAK := Color(0.11, 0.11, 0.12)
