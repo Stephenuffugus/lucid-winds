@@ -139,6 +139,11 @@ func set_shot(name: String) -> Dictionary:
 				_the_dog(Vector3(5.6, -0.12, 7.6), PI * 0.5)
 				_step(200)
 				_cam(Vector3(5.2, 0.45, 7.9), Vector3(2.4, 1.2, 6.3), 58.0)
+			elif name == "street_nt":
+				# at her gate at night, looking east along the street: the postman on his step under the lamp
+				_the_dog(Vector3(9.0, 0, 4.4), -PI * 0.5 + 0.35)
+				_step(200)
+				_chase_yaw(Vector3(9.0, 0, 4.4), -PI * 0.5 + 0.35)
 			else:
 				# out of her gate and along the pavement to the old lady's front: the way of the evening
 				_the_dog(Vector3(7.4, 0, 4.3), PI * 0.5 - 0.12)
