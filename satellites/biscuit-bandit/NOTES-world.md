@@ -74,6 +74,23 @@
     second 2.2 on the opening reads well (through her window, the old lady at her table, the sausages, easing in).
     The HAND-BACK was NOT SEEN: on this page the game clock advanced about one second in 45 real seconds and the page
     died at story second 4.3 (the look lasts about 9). It needs a page that lives longer or a faster box.
+### The budget table, step 9 (browser, the engine's own counters, draw calls / triangles, cast present, the release
+### or candidate three: the same game; the page dies at 150 to 170 s, so a sweep after second one often died with it)
+| Place | Second one, Midday | Busiest seen, Midday | Second one, Night | Busiest seen, Night |
+|---|---|---|---|---|
+| Street | 49 / 49,653 | 63 / 47,129 (sweep); Evening 66 / 55,587 | 70 / 52,131 | 70 / 52,131 |
+| Her lunch | the opening look 68 / 39,100 (pill) | 72 / 41,100 (pill, the look at her window) | NOT MEASURED (the page died) | |
+| Town | 56 / 48,385 | 53 / 52,997 (sweep) | 40 / 46,771; market 39 / 45,755 | 62 / 54,001 (sweep) |
+| Home | 92 / 57,524 (87 / 56,726 on cand. 2) | along the viaduct 53 / 31,719; the town lane's own: from the bench ~58,100 | NOT MEASURED (the page died) | |
+| Meet the neighbours | **69 / 58,779** | 69 / 58,779 (the sweep found no more) | (its own light only) | |
+| Kitchen | 129 / 46,901 (the most draw calls) | 129 / 46,901 | (indoors) | |
+| Garden | 49 / 29,001 | 49 / 29,001 | (indoors) | |
+| Meet the dog | 4 / 20,576 | 4 / 20,576 | (indoors) | |
+| Sounds | a 2D board | | | |
+Worst line: Meet the neighbours at second one, 69 / 58,779 (1,221 triangles to spare: the old lady and the postman
+near her with real shadows, eight extras, the puppy). Home passes (step 8: 87 / 68,619): the TOWN lane's cut did it,
+I removed nothing. The Kitchen's 129 draw calls is the nearest to 150.
+
 - AFTER THE RELEASE: `chain6.sh` (lights, handback, Kitchen + Garden budget, the Town re-shoot, worst), the sheet.
 
 ## Asked of the DOG lane (step 9)
