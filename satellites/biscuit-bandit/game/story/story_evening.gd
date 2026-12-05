@@ -643,6 +643,9 @@ func _hint_build(to: Vector3) -> void:
 		pts.append(p)
 		s += 0.6
 		k += 1
+	if pts.is_empty():
+		_hint_off()                 # (brief 136) 0.6 to 0.9 m from the way: no print to draw (it built an empty mesh)
+		return
 	if hint != null:
 		hint.queue_free()
 	hint = StreetGeo.baked(func(g: StreetGeo):
