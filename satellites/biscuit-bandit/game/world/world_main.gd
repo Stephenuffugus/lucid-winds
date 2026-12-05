@@ -308,7 +308,7 @@ func _van_back(node: Node) -> void:
 ## Step 9 (STEP8-LOOK 4): "Her lunch opens on the table and the lady without the dog in frame". The
 ## story's opening look (its own camera, its own file) starts at her window. From outside, one shot
 ## is put in front of it: from behind and above the dog, looking past her to the old lady's cottage,
-## so second one is the dog and what she wants; then the story's look glides on to the window as before.
+## so second one is the dog and what she wants; then the story's look cuts to the window and goes on as before.
 func _open_on_dog(node: Node) -> void:
 	var it = node.get("intro")
 	var d = node.get("dog")
@@ -322,8 +322,12 @@ func _open_on_dog(node: Node) -> void:
 	var lady: Vector3 = keys[0][1]
 	var eye := dp - f * 2.5 + Vector3(0, 1.55, 0)
 	var aim := (dp + Vector3(0, 0.45, 0)).lerp(lady, 0.3)
+	# held, easing in a little, then a CUT to her window: step 9's release glided from here to the window and
+	# passed the cottage's corner on the way (a second of wall and drainpipe, the dog gone)
+	var eye2 := eye.lerp(dp + Vector3(0, 0.6, 0), 0.18)
 	keys.insert(0, [eye, aim, 0.0])
-	keys[1][2] = 2.2
+	keys.insert(1, [eye2, aim, 1.8])
+	keys[2][2] = 0.02
 	it.set("keys", keys)
 	(it as Camera3D).global_position = eye
 	(it as Camera3D).look_at(aim, Vector3.UP)
