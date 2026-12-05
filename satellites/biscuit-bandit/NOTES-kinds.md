@@ -171,7 +171,7 @@ dog with tan patches and a beard (a jack russell to an adult, "a little white do
 another colour:** from BEHIND, the pug and the bulldog are one rounded outline at two sizes; and every kind shares one
 face (the same big round eyes, brows and collar, scaled): faces differ by muzzle, ears, mask and colour, not by eyes.
 
-## The sheet `lw-drafts/drops-dec04/biscuit/sheets/dogs-all-kinds.png` (07:33 UTC 5 Dec, 345 KB, OPENED)
+## The sheet `lw-drafts/drops-dec04/biscuit/sheets/dogs-all-kinds.png` (07:33 UTC 5 Dec, remade 07:46 with the new chooser and tiny frames, OPENED)
 Made by `test/kinds-dump.sh` + `test/kinds-behind.py` + `test/kinds-sheet.py` (the quick look: parts 1, 2, 3, 5) and
 `test/kinds-shots.mjs green|player|choose|six` on `test/kinds-build.sh`'s build (the real game in headless Chrome, part
 4; the build carries the HERO lane's painted dog in its scratch copy only). Parts: (1) every kind from the side at ONE
@@ -187,9 +187,11 @@ What is wrong in it:
 - **Six town dogs in one view cannot be counted**: small, in a line ahead of her, half behind her and a sign.
 - **The from-behind row in the game's light** is honest about 8 m: most kinds are 20 to 40 px tall, told apart by size,
   colour, ears and tail, but signs and a bench crowd it.
-- **The chooser:** the warm ground is now a strong orange that tints every coat; the dog on the far right stands behind the
-  right arrow; the great shaggy one still reads cream, not grey, in that light.
-- **The smallest kind as her dog:** her plume over the back reads as a flame and her outline is spiky; **the largest:** her
+- **The chooser** (remade 07:45 after the first sheet's orange ground tinted every coat and a dog stood behind the right
+  arrow): a soft warm grey ground now, coats keep their colours, the side dogs stand back; the dog at the far right edge
+  still touches the right arrow's disc.
+- **The smallest kind as her dog:** her outline is spiky (the puff's tufts); her plume is smooth now (it read as a flame
+  in the first sheet); **the largest:** her
   long low tail sweeps across the left of the frame, and grey on the pale path she reads flat.
 - **The quick look's worst angles:** under the pug's chin its black mask is a hole; under the sausage dog's chin its ears
   hang like curtains round a dark blob.
