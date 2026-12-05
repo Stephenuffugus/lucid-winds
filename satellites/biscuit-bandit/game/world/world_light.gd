@@ -69,7 +69,7 @@ const FULL := {
 		"amb_col": Color(0.55, 0.66, 0.88), "amb_e": 0.55,
 		"fog_col": Color(0.9, 0.82, 0.7), "fog_d": 0.0058,
 		"sky": [Color(0.98, 0.86, 0.68), Color(0.46, 0.64, 0.9), Color(0.52, 0.56, 0.54)], "sky_glow": [Color(1.0, 0.86, 0.56), 0.8],
-		"glow": 0.0, "lamps": 0.0, "moon": false, "reach": 7.5,   # brief 132: a low sun's casters reach far (30 m was the default)
+		"glow": 0.0, "lamps": 0.0, "moon": false, "reach": 5.0,   # brief 132: a low sun's casters reach far (30 m was the default); brief 119: 5 m (7.5 put the old lady's room over 60,000)
 		"dog": [Color(1.0, 0.92, 0.82), 0.3, 0.6], "rim": [0.4, 0.1],
 		"grade": {"lift": Color(0.03, 0.035, 0.07), "gain": Color(1.0, 0.97, 0.9), "sat": 1.05},
 	},
@@ -86,7 +86,7 @@ const FULL := {
 		"amb_col": Color(0.56, 0.62, 0.78), "amb_e": 0.47,
 		"fog_col": Color(0.76, 0.81, 0.9), "fog_d": 0.0032,
 		"sky": [Color(0.66, 0.8, 0.96), Color(0.2, 0.44, 0.86), Color(0.48, 0.54, 0.5)], "sky_glow": [Color(1.0, 0.97, 0.88), 0.3],
-		"glow": 0.0, "lamps": 0.0, "moon": false,
+		"glow": 0.0, "lamps": 0.0, "moon": false, "reach": 5.0,   # brief 119: the sun's shadow 5 m from the lens (11 put her room over 60,000)
 		"grade": {"lift": Color(0.02, 0.02, 0.035), "gain": Color(0.9, 0.87, 0.8), "sat": 1.1},
 		# brief 132 (the reads table on b19: midday 9 of 12, she was at or under the pale paving's brightness in the
 		# child's, the gardener's and the lane's views): her own fill and the rim of sun a step up at midday only
@@ -121,7 +121,7 @@ const FULL := {
 		"amb_col": Color(0.3, 0.36, 0.48), "amb_e": 0.24,
 		"fog_col": Color(0.15, 0.19, 0.27), "fog_d": 0.013,
 		"sky": [Color(0.13, 0.17, 0.25), Color(0.02, 0.03, 0.065), Color(0.07, 0.075, 0.1)], "sky_glow": [Color(0.24, 0.28, 0.36), 0.35],
-		"glow": 1.0, "lamps": 1.0, "moon": true, "reach": 7.0,
+		"glow": 1.0, "lamps": 1.0, "moon": true, "reach": 5.0,   # brief 119: 5 m (7 put the old lady's room over 60,000)
 		"dog": [Color(1.0, 0.8, 0.6), 0.14, 0.26], "rim": [0.95, 0.5],
 		"grade": {"lift": Color(0.014, 0.016, 0.03), "gain": Color(0.97, 0.95, 0.93), "sat": 0.94},
 	},
@@ -495,6 +495,7 @@ func _apply_full(node: Node, p: Dictionary, pr: Dictionary) -> void:
 	if p.sun:
 		var s0: DirectionalLight3D = p.sun
 		s0.directional_shadow_max_distance = minf(s0.directional_shadow_max_distance, float(pr.get("reach", FULL_SHADOW_REACH)))
+		_full_sun = s0
 		s0.shadow_blur = FULL_SHADOW_BLUR
 		_shadow_cut(node)
 	if pr.has("sun_rot"):
@@ -1558,9 +1559,32 @@ func _assign(lights: Array, spots: Array, at: Vector3, far: float) -> void:
 	for k in free.size():
 		(free[k] as Node).set_meta("i", int(rest[k]) if k < rest.size() else -1)
 
+## Brief 119, the budget (what is not seen is not drawn): inside the old lady's room the sun's real shadow cannot be
+## seen (its own walls and roof are in the light's box: about 6,000 triangles at midday and night, which put the steal
+## and the "Tut tut" over 60,000). While the lens or the dog is in her room, the sun casts no shadow; out, it does.
+var _full_sun: DirectionalLight3D = null
+var indoor_cut := false
+func _indoor_shadow() -> void:
+	if _full_sun == null or not is_instance_valid(_full_sun) or _place == null or not is_instance_valid(_place):
+		return
+	var cw = _place.get("corner") if _place_id == "home" or _place_id == "corner" else null
+	var inside := false
+	if cw != null and (cw as Object).has_method("in_room"):
+		var cam := get_viewport().get_camera_3d()
+		var d = _place.get("dog")
+		inside = (cam != null and bool(cw.call("in_room", cam.global_position))) \
+			or (d is Node3D and bool(cw.call("in_room", (d as Node3D).global_position)))
+	if inside and _full_sun.shadow_enabled:
+		_full_sun.shadow_enabled = false
+		indoor_cut = true
+	elif not inside and indoor_cut:
+		_full_sun.shadow_enabled = true
+		indoor_cut = false
+
 func _process(_dt: float) -> void:
 	_fade_step(_dt)
 	_near(_dt)
+	_indoor_shadow()
 	var cs := get_tree().current_scene
 	if _place_id != "" and cs != null and cs != _place and cs.get_parent() == get_tree().root and cs.name != "World":
 		show(_place_id, cs)      # the place in view restarted itself (a new scene of the same place)
