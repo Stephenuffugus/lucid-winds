@@ -102,6 +102,9 @@ for pt in ['morning', 'midday', 'evening', 'night']:
         d.text((20, y), f'{pt}: not recorded', fill=INK2, font=F14)
         y += 30
         continue
+    t_start = min([f[0] for f in rec['frames']] + [p[3] for p in rec['plays']])
+    for p in rec['plays']:
+        p[3] -= t_start
     order = []
     for p in rec['plays']:
         lay = LAYER.get(p[1], p[1])
@@ -153,7 +156,12 @@ try:
     d.line([(x0 + (x1 - x0) * i / max(1, n - 1), yy(p[0])) for i, p in enumerate(per)], fill=SERIES[0], width=2)
     k = int(np.argmax([p[0] for p in per]))
     d.ellipse((x0 + (x1 - x0) * k / max(1, n - 1) - 5, yy(per[k][0]) - 5, x0 + (x1 - x0) * k / max(1, n - 1) + 5, yy(per[k][0]) + 5), outline=INK, width=2)
-    d.text((x0 + (x1 - x0) * k / max(1, n - 1) + 8, yy(per[k][0]) - 18), f'loudest second: {k} s, peak {per[k][0]:.1f} dBFS', fill=INK, font=F14)
+    lab = f'loudest second: {k} s, peak {per[k][0]:.1f} dBFS'
+    lx = x0 + (x1 - x0) * k / max(1, n - 1)
+    lx = lx + 10 if lx < x1 - 330 else lx - 330
+    d.rectangle((lx - 3, yy(-60) - 22, lx + 322, yy(-60) - 4), fill=PANEL)
+    d.text((lx, yy(-60) - 21), lab, fill=INK, font=F14)
+    d.line([(x0 + (x1 - x0) * k / max(1, n - 1), yy(per[k][0]) + 6), (x0 + (x1 - x0) * k / max(1, n - 1), yy(-60) - 22)], fill=INK2, width=1)
     for s in range(0, n, 30):
         d.text((x0 + (x1 - x0) * s / max(1, n - 1) - 8, y + h + 2), f'{s}s', fill=INK2, font=F12)
     y += h + 26
@@ -162,18 +170,32 @@ except Exception as e:
     y += 30
 
 # ---- 4. eight barks
-d.text((20, y), '4. Eight barks in one frame (1 s across): the limiter OFF (grey) and ON (blue). Dashed: full scale (0 dB) and the ceiling (-3 dB).', fill=INK, font=F18)
+d.text((20, y), '4. Eight barks in one frame (1 s across), summed before any clamp: the limiter OFF (grey) and ON (blue). Height: +-8 dBFS.', fill=INK, font=F18)
 y += 28
+SPAN = 10 ** (8 / 20)          # the panel spans +-8 dBFS, so the sum past full scale shows
 for k, (w, col) in enumerate([('before', OLD), ('after', SERIES[0])]):
     try:
-        x8, r8 = readwav(f'{SCR}/mix8-{w}.wav')
+        J = json.load(open(f'{SCR}/mix8-{w}-env.json'))
+        env, L = J['env'][:1000], J['levels']
         bx = 20 + k * ((W - 40) // 2)
-        wave_panel(d, (bx, y, bx + (W - 40) // 2 - 10, y + 160), x8, r8, col, 1.0, [(1.0, CRIT, '0 dB'), (10 ** (-3 / 20), GRID, '-3 dB')])
-        pk = float(np.abs(x8).max())
-        clip = int((np.abs(x8) >= 1.0).sum())
-        d.text((bx, y + 164), f"limiter {'OFF' if w == 'before' else 'ON'}: peak {db(pk):.1f} dBFS, clipped samples {clip}", fill=INK, font=F14)
+        x0, x1, y0, y1 = bx, bx + (W - 40) // 2 - 10, y, y + 160
+        d.rectangle((x0, y0, x1, y1), fill=PANEL)
+        mid, h = (y0 + y1) / 2, (y1 - y0) / 2 - 2
+        for lv, c, lab in [(1.0, CRIT, '0 dB (full scale)'), (10 ** (-3 / 20), GRID, '-3 dB (ceiling)')]:
+            for sgn in (1, -1):
+                yy2 = mid - sgn * h * lv / SPAN
+                for xx in range(int(x0), int(x1), 8):
+                    d.line([(xx, yy2), (min(xx + 4, x1), yy2)], fill=c, width=1)
+            d.text((x1 - 130, mid - h * lv / SPAN - (15 if lv >= 1.0 else -2)), lab, fill=INK2, font=F12)
+        cols = int(x1 - x0)
+        for c in range(cols):
+            a2, b2 = int(c * len(env) / cols), int((c + 1) * len(env) / cols)
+            seg = env[a2:max(b2, a2 + 1)]
+            lo, hi = min(e[0] for e in seg), max(e[1] for e in seg)
+            d.line([(x0 + c, mid - max(-SPAN, min(SPAN, hi)) * h / SPAN), (x0 + c, mid - max(-SPAN, min(SPAN, lo)) * h / SPAN)], fill=col, width=1)
+        d.text((bx, y + 164), f"limiter {'OFF' if w == 'before' else 'ON'}: peak {L['peak_dbfs']:+.1f} dBFS, samples past full scale {L['clipped_samples']}", fill=INK, font=F14)
     except Exception as e:
-        d.text((20, y), f'mix8 {w}: missing', fill=INK2, font=F14)
+        d.text((20 + k * 800, y), f'mix8 {w}: missing ({e})', fill=INK2, font=F14)
 y += 196
 img = img.crop((0, 0, W, y + 10))
 img.save(OUT, optimize=True)

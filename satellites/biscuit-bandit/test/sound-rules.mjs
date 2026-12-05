@@ -293,14 +293,17 @@ for (const res of results) {
     }
   }
   if (name === 'mix8') {
-    for (const w of ['before', 'after']) { const m = mixdown(`${SCR}/mix8-${w}.json`); const L = levels(m.x); delete L.perSec; rest[w] = L; writeWav16(`${SCR}/mix8-${w}.wav`, m.x); }
+    for (const w of ['before', 'after']) { const m = mixdown(`${SCR}/mix8-${w}.json`); const L = levels(m.x); delete L.perSec; rest[w] = L; writeWav16(`${SCR}/mix8-${w}.wav`, m.x);
+      // the sum before any clamp, as min and max per millisecond (the WAV is clamped at full scale), for the sheet
+      const env = []; for (let i = 0; i < m.x.length; i += 16) { let lo = 0, hi = 0; for (let j = i; j < Math.min(i + 16, m.x.length); j++) { lo = Math.min(lo, m.x[j]); hi = Math.max(hi, m.x[j]); } env.push([+lo.toFixed(4), +hi.toFixed(4)]); }
+      fs.writeFileSync(`${SCR}/mix8-${w}-env.json`, JSON.stringify({ levels: L, env })); }
     good = good && rest.after.clipped_samples === 0 && rest.after.peak_dbfs <= -2.5 && rest.before.peak_dbfs > rest.after.peak_dbfs;
   }
   if (name === 'beds') {
     rest.mix = {};
-    for (const pt of ['morning', 'midday', 'evening', 'night', 'evening_indoors']) { const m = mixdown(`${SCR}/bed-${pt}.json`); const L = levels(m.x); writeWav16(`${SCR}/bed-${pt}.wav`, m.x);
+    for (const pt of (process.env.BB_BED_PARTS || 'morning,midday,evening,night,evening_indoors').split(',')) { const m = mixdown(`${SCR}/bed-${pt}.json`); const L = levels(m.x); writeWav16(`${SCR}/bed-${pt}.wav`, m.x);
       fs.writeFileSync(`${SCR}/bed-${pt}-layers.json`, JSON.stringify(m.layers)); rest.mix[pt] = { loudest_second_rms_dbfs: L.loudest_second_rms_dbfs, peak_dbfs: L.peak_dbfs, quiet_seconds: L.perSec.filter(s => s[1] < -60).length }; }
-    good = good && rest.mix.evening_indoors.loudest_second_rms_dbfs < rest.mix.evening.loudest_second_rms_dbfs;
+    if (rest.mix.evening_indoors && rest.mix.evening) good = good && rest.mix.evening_indoors.loudest_second_rms_dbfs < rest.mix.evening.loudest_second_rms_dbfs;
   }
   if (name === 'evening') {
     const m = mixdown(`${SCR}/evening.json`); const L = levels(m.x); writeWav16(`${SCR}/evening.wav`, m.x);

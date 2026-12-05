@@ -105,7 +105,7 @@ const R := {
 	"swift": ["air", 2, -8.0, 16000, false, 0.05, "air", "swifts (evening)"],
 	"owl": ["air", 2, -6.0, 16000, false, 0.03, "air", "owl far off (night)"],
 	"hum": ["air", 1, -12.0, 16000, true, 0.0, "air", "a lamp's hum (night)"],
-	"radio": ["air", 2, -10.0, 16000, false, 0.03, "air", "radio behind a window (midday)"],
+	"radio": ["air", 2, -10.0, 8000, false, 0.03, "air", "radio behind a window (midday)"],
 	"clatter": ["air", 2, -8.0, 16000, false, 0.04, "air", "supper clatter (evening)"],
 	"cart": ["air", 2, -9.0, 16000, false, 0.03, "air", "far milk cart (morning)"],
 	"pick": ["cues", 1, -2.0, 16000, false, 0.01, "cues", "picked up"],

@@ -290,6 +290,12 @@ func _bed_layers(dt: float) -> void:
 			if L.get("steady", false):
 				var sp = steady.get(key)
 				var on := wt > 0.01
+				# the lamp's hum is only where a lamp is near (TOWN's group "lamp") or indoors: never
+				# a buzz over the whole night; it falls 6 dB each doubling past 2 m, gone past LAMP_FAR
+				if L["at"] == "lamp" and indoor < 0.5:
+					var ld := _nearest_lamp()
+					on = on and ld < LAMP_FAR
+					db += -20.0 * log(maxf(ld, 2.0) / 2.0) / log(10.0)
 				if on and (sp == null or not is_instance_valid(sp) or not sp.playing):
 					sp = eng.play(L["nm"][0], -60.0, null)
 					steady[key] = sp
@@ -318,6 +324,17 @@ func _bed_layers(dt: float) -> void:
 			var pitch := 1.0 + (INDOOR["pitch"] - 1.0) * indoor if outside else 1.0
 			_layer_play(pt, L, db, pitch)
 			layer_counts[key] = layer_counts.get(key, 0) + 1
+
+const LAMP_FAR := 14.0
+
+## How far the nearest lamp is from the listener (metres; INF with none).
+func _nearest_lamp() -> float:
+	var c := _cam_pos()
+	var best := INF
+	for n in get_tree().get_nodes_in_group("lamp"):
+		if n is Node3D and (n as Node3D).is_inside_tree():
+			best = minf(best, c.distance_to((n as Node3D).global_position))
+	return best
 
 ## One play of a layer, from where it sits.
 func _layer_play(pt: String, L: Dictionary, db: float, pitch: float) -> void:

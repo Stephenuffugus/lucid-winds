@@ -393,14 +393,22 @@ func case_beds() -> void:
 		if SoundEngine.R[nm][0] == "air" or nm == "miaow" or nm == "clock":
 			SoundEngine.bake(nm)
 	var out := {}
+	# a lamp 4 m off (the night's hum comes from it; with none near there is no hum)
+	var lamp := Node3D.new()
+	host.add_child(lamp)
+	lamp.position = Vector3(3.0, 3.0, -2.6)
+	lamp.add_to_group("lamp")
+	var only_parts := OS.get_environment("BB_BED_PARTS")
 	for pt in ["morning", "midday", "evening", "night", "evening_indoors"]:
+		if only_parts != "" and not only_parts.split(",").has(pt):
+			continue
 		var air: Node = preload("res://sound/air.gd").new()
 		air.setup(e, host)
 		host.add_child(air)
 		await frames(1)
 		air.kind = "room" if pt == "evening_indoors" else "home"
 		air.flowers = [Vector3(2.0, 0.3, -3.0), Vector3(-3.0, 0.3, -2.0)]
-		air.clock_at = Vector3(1.0, 1.7, -2.0)
+		air.clock_at = null              # outdoors there is no clock; indoors (kind "room") it is near by itself
 		air.lull_next = 25.0
 		_rec_start()
 		air.on_day_part(pt.trim_suffix("_indoors"), 0.0)
@@ -425,7 +433,8 @@ func case_beds() -> void:
 	host.queue_free()
 	var ok := true
 	for pt in ["morning", "midday", "evening", "night"]:
-		ok = ok and (out[pt]["layers"] as Dictionary).size() >= 3
+		if out.has(pt):
+			ok = ok and (out[pt]["layers"] as Dictionary).size() >= 3
 	ok = ok and half["evening"] > 0.3 and half["evening"] < 0.7 and half["night"] > 0.3 and done["night"] == 1.0 and done["evening"] == 0.0
 	emit({"case": "beds", "pass": ok, "parts": out, "crossfade_half": half, "crossfade_done": done})
 
