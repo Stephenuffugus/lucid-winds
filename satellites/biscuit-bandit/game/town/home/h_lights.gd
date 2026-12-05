@@ -73,7 +73,7 @@ func _windows() -> void:
 		var w: Array = ws[i]
 		var x: float = w[0]
 		var y: float = w[1]
-		var zf: float = float(w[2]) + float(w[3]) * 0.03
+		var zf: float = float(w[2]) + float(w[3]) * 0.047      # in front of the glass box (its face at 0.04)
 		var face: float = w[3]
 		var ww: float = w[4]
 		var hh: float = w[5]
@@ -100,7 +100,7 @@ func _windows() -> void:
 	var tw: Array = ws[tv_i]
 	var ts := SurfaceTool.new()
 	ts.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_quad(ts, tw[0], tw[1], float(tw[2]) + float(tw[3]) * 0.03, tw[3], tw[4], tw[5], Color.WHITE)
+	_quad(ts, tw[0], tw[1], float(tw[2]) + float(tw[3]) * 0.047, tw[3], tw[4], tw[5], Color.WHITE)
 	tv = MeshInstance3D.new()
 	tv.name = "TvWindow"
 	tv.mesh = ts.commit()
