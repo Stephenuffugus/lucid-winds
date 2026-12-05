@@ -23,7 +23,10 @@ PICTURES: `/tmp/biscuit-scratch-story/chain.sh` then `chain2.sh` (runs 9 to 12, 
 build in `/tmp/biscuit-scratch-story-b`, served from `/tmp/biscuit-scratch-story/web` on 8961. The page draws about
 ONE frame a second under tonight's load: game time crawls, so the hello pictures set their states straight
 (debug trick, cat_invite, cat_lean, cat_nap) and wait in frames.
-NEXT: the sheet `sheets/story-corner-3.png` (`COLS=4 python3 test/world-sheet.py`), the budget table, the report
+- 03:20 to 04:35: the sheet made (`python3 test/story-sheet3.py OUT`, saved to the drops folder), the budget
+  table (below), bench spot never under her (rule hs_bench_spot), found and rub now two-shots (hs_found_two_shot);
+  41/41 at ccd9afa68. A last re-shoot (found, end, nap) queued as run15.
+NEXT: the report
 `/home/codespace/lw-drafts/week-dec03/reports/105-biscuit-worth-staying-in.md`. Stop at 05:37 UTC.
 
 ## The budget, 5 Dec (844 x 390, the web build in headless Chrome, the engine's own counters: draw calls / triangles)
@@ -34,7 +37,8 @@ measured 1 to 4 views. Measured, every one under 150 draw calls; triangles:
 | The dog's yard, looking back (the heaviest last pass) | 87d15b920 (after the cut) | 92 / 59,063 |
 | Away with the lunch, she at the empty plate | 87d15b920 | 83 / 56,613 |
 | Her step, she at the door fussing the cat | 87d15b920 | 77 / 52,839 |
-| THE GATE BELL from the street (worst measured) | before the cut | 101 / 61,285 (re-measure: below) |
+| THE GATE BELL from the street (worst measured) | before the cut / after | 101 / 61,285, after the cut 95 / 58,687 |
+| Hide and seek: the win's rub / found (re-shot 04:28) | 87d15b920 | 69 / 48,461; 70 / 46,557 |
 | The cat leaning on her, cottage front from the lawn | sausage/face trim, before the shadow cut | 84 / 59,713 (was 60,273) |
 | The cat's play invite, same place | same | 84 / 57,951 |
 | Hide and seek: she counts (busiest of the mission) | before the cut | 77 / 54,265 |
@@ -47,6 +51,34 @@ measured 1 to 4 views. Measured, every one under 150 draw calls; triangles:
 NOT measured tonight: first, start (the run's "start" stayed at the yard's spot: 59,040), worst, plate, cat, edge.
 The cut (87d15b920): the sun's shadow reach 18 m to 14 m; her gate's slats and the yard's pickets cast no
 shadow; earlier the sausage links (1,568 to 1,152) and her face (800 to 656).
+
+## What is wrong in `sheets/story-corner-3.png` (opened 03:58 and 04:30; every picture from the chase camera at
+844 x 390 on the real page; a picture shot before the fix its label names says "OLD")
+1. Not shot (the browser queue: nine lanes, one frame a second): her face close, the worst angle, her lost things,
+   the wool trail, the hose. The nap and the invite pictures are from before their fixes (marked OLD).
+2. Found and the win's rub: from straight behind, the cat at her nose is hidden by her own head (found: an ear
+   tip; the rub: not there at all). Mended in code (the dog's hello pose now takes, the DOG lane's lens swings to
+   her side); the re-shoot waits in the queue.
+3. Dig and the can: what stays changed (the boot, the holes, the rolled can, the wet prints) are specks from the
+   chase camera; the water butt fills the left of the dig picture. They need to be bigger or brighter.
+4. On her sill: her face cannot be seen past the dog's head; "Oh! Hello, you" is huge and clipped at the top; a
+   green lump sits against the lens; the blue shutters are louder than her blue door.
+5. The town's "nobody sees you" eye sits over my panel's title (the bench pictures, the bath).
+6. Hide and seek's count: she faces the lens (the dog lane's set shot, meant) but no number showed over her,
+   and the paw said "Hello" for a cat that was hiding (asked of DOG).
+7. The west hedge is one flat green slab with bumps on top.
+8. The old lady: her face reads (glasses, white hair) but small; her arms are tubes; the knitting V is mended.
+Good: the sausages show from behind (pink links each side of her head); the dog's paw button appears and names
+what it will do ("Hello", "Give", a "?" for her trick); the cat leaning at her shoulder looks back at the lens.
+
+## The straight answer (5 Dec)
+After both missions are done once: yes, about five minutes now, where last pass there were two or three. What
+was added is mostly people: the old lady comes out to her bench after lunch and you can pat her, give her
+things (and her own lunch back, with a laugh), and do Sit, Speak, Up for three biscuits; the cat plays chase when
+it invites you and falls asleep against you if you sit. With ten small things of three answers each and the
+missions' later turns, a curious player has about five minutes. It is five minutes of toys, not of purpose:
+nothing is collected, nothing opens up, and her best friend level cannot be reached until "Her glasses" exists.
+I could not FEEL the pacing: the page drew one frame a second all night; this is a count, not a play.
 
 ## Asked of the other lanes (5 Dec)
 - DOG: (1) `dog._greet_ok` keeps a target that has LEFT the group `greetable` (the hiding cat kept the paw lit

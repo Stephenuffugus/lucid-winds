@@ -22,9 +22,9 @@ const V = {
   // the best moment: through her eyes, the cat's green ribbon down the passage to the water butt
   sniff: { steps: [{ hs_spot: 'butt' }, { dog: [3.3, 0.02, -4.4], yaw: 0.1, cam_off: 0, cam_hold: H }, { sniff: true }], wait: 4 },
   // found: near the butt, she sits: Mew!
-  found: { steps: [{ sniff: false }, { follow_cam: true }, { hs_spot: 'butt' }, { dog: [3.0, 0.02, -6.0], yaw: 0.5, cam_off: 0, cam_hold: H }, { sit: true }, { cam_yaw: 0.5, cam_hold: H }], wait: 2 },
+  found: { steps: [{ sniff: false }, { follow_cam: true }, { hs_spot: 'butt' }, { dog: [3.0, 0.02, -6.0], yaw: 0.5, cam_off: 0, cam_hold: 0 }, { sit: true }, { frames: 8 }], wait: 1 },
   // the end: three finds, it rubs along her, Purr
-  end: { steps: [{ sit: false }, { dog: [3.0, 0.02, -2.6], yaw: 0.0, cam_off: 0, cam_hold: H }, { cat: [3.0, 0.0, -3.3, 'hs'] }, { hs: 'won' }], wait: 3 },
+  end: { steps: [{ sit: false }, { dog: [3.0, 0.02, -2.6], yaw: 0.0, cam_off: 0, cam_hold: 0 }, { cat: [3.0, 0.0, -3.3, 'hs'] }, { hs: 'won' }, { frames: 6 }], wait: 1 },
   // up high (the second turn): the cat on the kennel roof, from the dog's yard
   high: { steps: [{ hs_spot: 'kennel_roof' }, { dog: [7.4, 0.02, -2.6], yaw: -0.83, cam_off: 0, cam_hold: H }], wait: 3 },
   // dig three times: a boot (on the passage), a carrot, a worm; a hole for each

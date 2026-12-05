@@ -20,8 +20,8 @@ CELLS = [
     ("nap", "Keeps sitting: the cat asleep"),
     ("count", "Hide and seek, start: she counts"),
     ("sniff", "Best moment: the sniff view's ribbon"),
-    ("found", "Found: nose to nose (1.6 s)"),
-    ("end", "End: three finds, it rubs along her"),
+    ("found", "Found: nose to nose 1.6 s, two-shot"),
+    ("end", "End: three finds, it rubs, two-shot"),
     ("high", "Turn two: up high, the kennel roof"),
     ("dig", "Dig x3: boot, carrot, worm; holes"),
     ("drink", "The can x3: tip, roll, spray; prints"),
@@ -37,7 +37,8 @@ def _utc(hhmm):
 FIXED_AT = {   # picture name -> (UTC time of the fix, what the old picture still shows)
     "invite": (_utc("03:03"), "OLD: hidden behind her"),
     "nap": (_utc("03:03"), "OLD: still sat up"),
-    "found": (_utc("03:12"), "OLD: cat at the lens"),
+    "found": (_utc("04:32"), "OLD: cat hidden by her head"),
+    "end": (_utc("04:32"), "OLD: cat hidden behind her"),
     "bell": (_utc("03:17"), "OLD: before the cut"),
 }
 C, W, H, pad, lab = 4, 422, 195, 8, 36
