@@ -1,5 +1,10 @@
 # RESUME.md (keep the top block true)
 
+**WORLD lane, brief 118 (step 10, the look), started 07:51 UTC 5 Dec on `biscuit-world-dec04`:** code for all
+eight steps is in (7eb53fdc1 .. d3e03c414 and after), behind the drawer's "Full look / Light look"; world-facing
+39/39. Pictures and tables come from `/tmp/biscuit-scratch-world/chain10.sh`. The top block of NOTES-world.md is
+the RESUME (done, next). Nothing merged, nothing released.
+
 **WORLD lane, brief 108 (step 9), started 05:07 UTC 5 Dec on `biscuit-world-dec04`:** MERGED (05:08 to 05:27):
 dog c0aef336a (fast-forward, HELLO READY 7f3fbd59c), story 7714f9c9c (it carried cast 8dbcea4c9: OLD LADY, CHILD,
 POSTMAN, CROW, PUPPY READY), town 690b8623d, sound b4f46111c. Rules on the merge: room 48/48, story 41/41, cast 47/47,

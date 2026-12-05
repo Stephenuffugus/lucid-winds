@@ -38,6 +38,13 @@ func _ready() -> void:
 			return {"ok": true, "started": a.size()}
 		return probe_out)
 	Bridge.handle("look", func(_a): return info())
+	Bridge.handle("look_tour", func(a):
+		if a is Array:
+			_tour.call_deferred(a)
+			return {"ok": true, "steps": a.size()}
+		if a is Dictionary and a.has("png"):
+			return {"done": tour_out["done"], "rows": tour_out["rows"], "png": tour_png}
+		return {"done": tour_out["done"], "at": tour_out["at"], "n": (tour_out["rows"] as Array).size()})
 	Bridge.handle("look_reads", func(a):
 		if a is Dictionary:
 			_reads_all.call_deferred(a)
@@ -245,7 +252,7 @@ func snap(a: Dictionary) -> Dictionary:
 	var img := get_viewport().get_texture().get_image()
 	if img == null or img.is_empty():
 		return {"error": "no picture"}
-	img.resize(211, 98, Image.INTERPOLATE_BILINEAR)
+	img.resize(160, 74, Image.INTERPOLATE_BILINEAR)
 	if img.get_format() != Image.FORMAT_RGBA8:
 		img.convert(Image.FORMAT_RGBA8)
 	var lum := 0.0
@@ -273,12 +280,12 @@ func snap(a: Dictionary) -> Dictionary:
 				moved += 1
 			var lc := c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
 			var lb := b.r * 0.2126 + b.g * 0.7152 + b.b * 0.0722
-			if (x < 12 or x >= w - 12) and (y < 8 or y >= h - 8):
+			if (x < 9 or x >= w - 9) and (y < 6 or y >= h - 6):
 				corner += lc - lb
-			if absi(x - w / 2) < 12 and absi(y - h / 2) < 8:
+			if absi(x - w / 2) < 9 and absi(y - h / 2) < 6:
 				centre += lc - lb
 	return {"ok": true, "diff": snappedf(d / (w * h), 0.0001), "moved": snappedf(float(moved) / (w * h), 0.001),
-		"lum": snappedf(lum, 0.001), "corner_dl": snappedf(corner / (4 * 12 * 8), 0.001), "centre_dl": snappedf(centre / (24 * 16), 0.001)}
+		"lum": snappedf(lum, 0.001), "corner_dl": snappedf(corner / (4 * 9 * 6), 0.001), "centre_dl": snappedf(centre / (18 * 12), 0.001)}
 
 # ---------------------------------------------------------------- she reads first (step 7)
 ## The rule: in fixed views at each part of the day, her brightness against what is right round her stays
@@ -387,6 +394,73 @@ func _reads_all(a: Dictionary) -> void:
 	if light:
 		light.call("pick", was)
 	reads_out["done"] = true
+
+# ---------------------------------------------------------------- the tour (the sheet, the reads table, the budget)
+## Steps, each a Dictionary, done in order inside the game (the page only asks now and then: on this box
+## every bridge call costs a frame of three seconds):
+##   {"place": id}            change place (four frames to settle)
+##   {"look": "full"|"light"}
+##   {"view": name}           the place's own named view (Home: town_main HOME_VIEWS), two frames
+##   {"cam": {...}|null}      hold the follow camera at a dog-relative spot (world_main cam_shot) or let go
+##   {"at": [x, z, yaw]}      put the dog down (the town's town_at)
+##   {"part": p}              a part of the day, at once (the drawer's pick)
+##   {"shot": name}           one frame, then: the reads measure, the counters, and the picture kept as PNG
+##   {"num": name}            the same without the picture
+##   {"frames": n}            wait n frames
+var tour_out := {"done": false, "rows": [], "at": 0}
+var tour_png: Array = []
+func _tour(steps: Array) -> void:
+	tour_out = {"done": false, "rows": [], "at": 0}
+	tour_png = []
+	for st in steps:
+		var d: Dictionary = st if st is Dictionary else {}
+		tour_out["at"] = int(tour_out["at"]) + 1
+		if d.has("place"):
+			world.call("_switch", str(d["place"]))
+			for f in 4:
+				await RenderingServer.frame_post_draw
+		if d.has("look"):
+			set_mode(str(d["look"]))
+		if d.has("view") and _place != null and _place.has_method("view"):
+			_place.call("view", str(d["view"]))
+			for f in int(d.get("settle", 2)):
+				await RenderingServer.frame_post_draw
+		if d.has("at") and _place != null and _place.has_method("view"):
+			var v: Array = d["at"]
+			_place.call("view", "at:%f:%f:%f" % [float(v[0]), float(v[1]), float(v[2])])
+			await RenderingServer.frame_post_draw
+		if d.has("cam"):
+			var c = _place.get("cam") if _place != null else null
+			if c != null and "shot" in c:
+				c.set("shot", d["cam"] if d["cam"] is Dictionary else null)
+		if d.has("part"):
+			get_tree().call_group("day_listener", "on_day_part", str(d["part"]), 0.0)
+		if d.has("frames"):
+			for f in int(d["frames"]):
+				await RenderingServer.frame_post_draw
+		if d.has("shot") or d.has("num"):
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			var cam := get_viewport().get_camera_3d()
+			var r := reads(cam) if cam != null else {"error": "no camera"}
+			r["name"] = str(d.get("shot", d.get("num", "")))
+			r["place"] = _place_id
+			r["part"] = str(light.get("which")) if light else ""
+			r["look"] = mode
+			r["draws"] = Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+			r["tris"] = Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+			if ground != null:
+				r["ground"] = (ground.get("stats") as Dictionary).duplicate()
+			if d.has("shot"):
+				var img := get_viewport().get_texture().get_image()
+				if img != null and not img.is_empty():
+					if img.get_width() > 844:
+						img.resize(844, int(844.0 * img.get_height() / img.get_width()), Image.INTERPOLATE_BILINEAR)
+					tour_png.append(Marshalls.raw_to_base64(img.save_png_to_buffer()))
+					r["png"] = tour_png.size() - 1
+			(tour_out["rows"] as Array).append(r)
+			print("TOUR ", JSON.stringify(r))
+	tour_out["done"] = true
 
 # ---------------------------------------------------------------- shared pieces
 const SCREEN_GRADE := """

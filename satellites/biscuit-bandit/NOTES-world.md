@@ -1,5 +1,25 @@
 # NOTES-world.md: the WORLD lane (the merge and the phone build), 4 Dec 2026
 
+## Step 10, THE LOOK (brief 118, started 07:51 UTC 5 Dec) — RESUME (keep true)
+- Built on step 9 (biscuit-world-dec04 0ced1f3ff). No lane merged, nothing released (brief 119 does that).
+- ONE switch: the drawer's "Full look / Light look" (`world_look.gd`, `?look=light`). Light = step 9's four
+  lights exactly. Default: full.
+- FILES: `game/world/world_look.gd` (the switch, the probe, the grade, the vignette, the reads measure, the tour),
+  `world_light.gd` (FULL parts with cross-fades, the dream, lamps from group `lamp`, halos, two real near lights,
+  the rim lights), `world_ground.gd` (contact shadows, still things' ovals, wall-foot shade), `world_title.gd`
+  (the world behind the title), `world_page.gd` (`WorldPage.buzz(ms)`), `web_shell/shell.html` (the title layer,
+  `window.bbBuzz`), `test/world-look10.mjs` (probe and the tours: reads1, reads2, special, budget).
+- DONE in code (commits 7eb53fdc1 .. d3e03c414), each part checked headless (no script errors) and world-facing
+  39/39: steps 1 (probe) 2 (grades, fades, dream) 3 (contact) 4 (wall-foot shade) 5 (lamps, halos, near lights,
+  moon) 6 (vignette, layer -1, corners 0.1) 7 (rim lights; the reads measure) 8 (title, buzz).
+- BROWSER: chain `/tmp/biscuit-scratch-world/chain10.sh` (log chain10.log, runs run10-*.log, pictures
+  `/tmp/biscuit-scratch-world/shots/t-*.png`, rows `shots/tour-*.json`). Server 8959 serves `b6/web`.
+- STEP 1 so far (Street, Evening, 640 px, one frame each, the box at load 8 to 13: times are noisy):
+  base 1.7 s a frame; glow WORKS (picture moves) 3.9 s; SSAO moved the picture too (to be seen); the
+  environment's colour correction (lift/gain) WORKS 2.5 s; adjustments WORK 2.4 s; draw calls unchanged by any
+  of them (66). The sun's shadow pass: 25 draw calls and 16,700 triangles of the Street's 66 / 55,600 (first run).
+- NEXT: read chain10's runs, fill the step 1 table, the reads table, the budget table; the sheet `sheets/look.png`.
+
 ## Step 9 (brief 108, started 05:07 UTC 5 Dec) — RESUME (keep true)
 - MERGED 05:08 to 05:27, no conflicts, all branched from 90fd57aa0: dog `biscuit-dec04` c0aef336a (fast-forward;
   HELLO READY 7f3fbd59c: the paw button), story `biscuit-story-dec04` 7714f9c9c (my merge message says ac92e00f8: the
