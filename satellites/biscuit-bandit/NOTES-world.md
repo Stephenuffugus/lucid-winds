@@ -36,7 +36,33 @@
   stand-in 59 / 47,904, blob 59 / 47,468; Town 71 / 55,947 (after a phone's first second of building),
   market Night 37 / 44,627, Evening 41 / 45,607; HOME 87 / 68,619 at second one, Night 92 / 68,611: OVER
   60,000 (asked of the TOWN lane).
-- NEXT: the budget runs (budgetA, budgetB), PHONE-BUILD.txt line one, the sheet `sheets/world-step8.png`.
+- PHONE-BUILD.txt line one written (23:55; the file before it: `/tmp/biscuit-scratch-world/PHONE-BUILD.before8.txt`).
+- NEXT: the release's own pictures (`world-step8.mjs extra`: market at Night, HOME from the green, along the
+  viaduct, Sounds), the sheet `sheets/world-step8.png`, the report.
+
+### The budget table, step 8 (browser, the engine's own counters, draw calls / triangles, cast present)
+The page here draws about one frame a second and lives two to three minutes, so the four-way sweep (`budgetA`,
+`budgetB`) finished only the Street and HOME; the other "busiest" cells are the busiest views I shot.
+
+| Place | Second one, Midday | Busiest seen, Midday | Second one, Night | Busiest seen, Night |
+|---|---|---|---|---|
+| Street | 49 / 49,517 | 50 / 50,617 (sweep); Evening 66 / 56,155 | 62 / 51,863 | 56 / 52,197 |
+| Her lunch | 57 / 37,444 (the opening look) | (story lane, its branch: the yard 81 / 55,500) | 52 / 52,044 | |
+| Town | 71 / 55,947 (after a phone's first second of building) | | market 37 / 44,627 | Evening market 41 / 45,607 |
+| HOME | **86 / 68,615 and 87 / 68,619: OVER** | 86 / 68,615 (sweep found nothing busier) | **92 / 68,611: OVER** | |
+| Meet the neighbours | 64 / 49,248 | 63 / 53,829 (beside the old lady); her real shadow 59 / 55,141 | (its own light) | |
+| Kitchen, Garden, Meet the dog | not measured at step 8 (unchanged but for the dog's shadow stand-in, which only takes away) | | | |
+| Sounds | a 2D board, no 3D | | | |
+
+Worst line: HOME at Night, 92 draw calls / 68,611 triangles (and 68,619 at Midday): over 60,000. Everything
+else measured is under 150 and 60,000; the highest is the Street at Evening, 66 / 56,155.
+
+### The dog's shadow (measured in one held view in the line-up, cast present)
+Real: 59 / 55,141. The story lane's stand-in on her own bones: 59 / 47,904 (452 triangles instead of 7,689).
+A round blob: 59 / 47,468. The stand-in looks the same as the real one from the chase camera (long shadow,
+legs and tail); the blob loses her shape and costs only 436 fewer. Chosen: the stand-in, in every place
+that had her real shadow (the line-up, the Kitchen, the Garden; the corner already had it; the Street, the
+Town and HOME keep their own blob). Bought: about 7,200 triangles a view wherever she is in sight.
 
 ## Asked of the TOWN lane (step 8)
 1. HOME is over budget: 87 draw calls / 68,619 triangles at second one (at her gate, looking east to the
