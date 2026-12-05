@@ -4,12 +4,14 @@
 // The page must be the HOME build (BB_SCENE=res://town/home/home.tscn).
 import { launch, open, q } from './harness.mjs';
 const views = (process.argv[2] || 'green_street').split(',');
-const groups = ['corner', 'home', 'dog', 'people', 'reacts', 'base', 'south', 'sky'];
+const groups = ['corner', 'home', 'dog', 'people', 'reacts', 'base', 'south', 'sky', 'extras'];
+const extra = process.argv[3] || '';   // page options, e.g. part=evening&light=evening&extras=8
+const [vw, vh] = (process.env.BB_SWEEP_VP || '844x390').split('x').map(Number);
 const frames = (page, n) => page.evaluate((n) => new Promise(r => { let k = 0; const f = () => (++k > n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
 const T0 = Date.now();
 const browser = await launch();
 try {
-  const { page } = await open(browser, { width: 844, height: 390, touch: true }, 'test=1&n=5&budget=400000');
+  const { page } = await open(browser, { width: vw, height: vh, touch: true }, 'test=1&n=5&budget=400000' + (extra ? '&' + extra : ''));
   for (const v of views) {
     if (Date.now() - T0 > 160000) { console.log('out of time before', v); break; }
     const name = 'h:' + v;

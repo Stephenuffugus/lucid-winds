@@ -934,6 +934,10 @@ func hide_group(g: String) -> Dictionary:
 		"sky":
 			for key in stream.sky_chunks:
 				want.append(stream.sky_chunks[key])
+		"extras":
+			var ex := get_node_or_null("Extras")
+			if ex:
+				want.append(ex)
 	for n in want:
 		if n is Node3D and (n as Node3D).visible:
 			(n as Node3D).visible = false
