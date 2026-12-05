@@ -16,6 +16,12 @@
   FIXED 2e8f26729 (75/75): words at most 26 px (bubble.MAX_PX), the show refits after its lens, the wag 0.59 m across
   and 0.46 m over the dog's head. Round b: build /tmp/biscuit-scratch-cast/b2/web (pck 04b53b5c) swapped into
   /tmp/biscuit-scratch-cast/web; chain runs128b.sh in tmux "cast128b" (log runs128b.log), tt first.
+  14:20 SEEN the swing (tt_ask0/ask20 at .36 and .84): at 34 deg the back of the dog's head fills the middle; 20 deg
+  shows both faces at the wag: the ask is now 20 deg (bb9521a3a). Shot so far (round b+d, pck b152c5c4): tt_ask20 05-84,
+  tt_chase 05-84, tt_ask 36-84 (34 deg), marks_2/4/6, steps_12/7, street_nt (SEEN: the postman sat on his step was
+  wholly behind his wall and gate post: 1402022c0 stands him in his lit doorway; re-shoot in tmux cast128e with
+  street_ev+/worst+ for the costs, pck 45d4032e). Queued in cast128b: faces tone0/5/3_nt, tone1/2/4_nt, the old
+  chase + tt_two_23, tone0_v2/_ev + tone5_v2_ev, the costs again (kill it before its last run if cast128e has them).
   NEXT: compose `python3 test/cast-sheet-evening2.py /tmp/biscuit-scratch-cast/shots /tmp/biscuit-scratch-cast/shots
   /home/codespace/lw-drafts/drops-dec04/biscuit/sheets/cast-evening.png OUT.png`, OPEN it, `python3
   test/cast-faces.py /tmp/biscuit-scratch-cast/shots --check --v 2` for the night floor, the report.
