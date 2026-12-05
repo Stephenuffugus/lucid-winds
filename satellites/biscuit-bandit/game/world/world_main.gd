@@ -46,6 +46,7 @@ var _bodies := {}               # dog instance id -> {"blocks": body, "painted":
 var warm := true                # draw the town's materials once, hidden, under the loading screen
 var warm_ms := -1.0             # how long that one frame of warm-up took to set up
 var town_t := 0.0               # game seconds spent in the town (the town keeps no clock of its own)
+var probe: Node = null          # step 9's proofs (world_probe.gd): which way she faces
 var light: Node = null          # the four lights (world_light.gd): a look proof behind the drawer's Light pick
 ## The dog's shadow in every place (step 8): "real" (her whole mesh drawn again into the shadow map),
 ## "proxy" (the STORY lane's stand-in: a few hundred triangles on her own skeleton, the same pose),
@@ -67,6 +68,11 @@ func _ready() -> void:
 	light = preload("res://world/world_light.gd").new()
 	add_child(light)
 	Bridge.handle("light", func(_a): return light.info())
+	# step 9: which way she faces (world_probe.gd), with her forward as an arrow in screen pixels
+	probe = preload("res://world/world_probe.gd").new()
+	probe.set("world", self)
+	add_child(probe)
+	Bridge.handle("facing", func(_a): return probe.call("measure", true))
 	# measuring the lights: real omni lamps instead of the painted pools, the dog's own light off
 	Bridge.handle("light_opts", func(a):
 		var d: Dictionary = a if a is Dictionary else {}
@@ -112,8 +118,21 @@ func _ready() -> void:
 				prebuild = false
 			elif a == "--no-warm":
 				warm = false
+			elif a == "--no-guard":
+				guard_on = false
 			elif a.begins_with("--tour="):    # headless measure: change place every second
 				_tour.call_deferred(a.substr(7).split(","))
+			elif a.begins_with("--portrait="):  # headless proof: the portrait drift never behind a wall
+				var parts := a.substr(11).split(":", true, 1)
+				var spots := []
+				for t in parts[1].split(";"):
+					var v := t.split(",")
+					spots.append([float(v[0]), float(v[1]), float(v[2]), float(v[3]) if v.size() > 3 else 0.0])
+				probe.call_deferred("portrait", parts[0], spots)
+				start = ""
+			elif a.begins_with("--facing="):  # headless proof: which way she faces at second one (world_probe.gd)
+				probe.call_deferred("facing", a.substr(9).split(","))
+				start = ""
 	if start != "":
 		_start.call_deferred(start, prebuild)
 
@@ -258,6 +277,111 @@ func _physics_process(dt: float) -> void:
 	if current == "town" or current == "home":
 		town_t += dt
 	_hold_behind()
+	_guard_portrait(dt)
+
+## Step 9 (STEP8-LOOK 5: "a blank white rectangle sits top right in both Evening frames"): it is the
+## parked van's rear end, a flat white face square to the low sun and to the player at second one. The
+## street lane's van gets, from outside, what a van's back has: two doors with a seam and windows,
+## handles, tail lights, a bumper and a plate (one merged mesh, one draw call, no shadow).
+func _van_back(node: Node) -> void:
+	var vb := Node3D.new()
+	vb.name = "VanBack"
+	node.add_child(vb)
+	var x := StreetWorld.VAN.position.x - 0.012          # the rear face, x = -1.0 (the van's body spans to its cab at +x)
+	var zc := StreetWorld.VAN.get_center().y
+	var w := StreetWorld.VAN.size.y
+	var y0 := 0.35                                       # the body's floor; its top is at 2.25
+	Mk.box(vb, Vector3(0.02, 1.55, 0.03), Vector3(x, y0 + 0.95, zc), Color(0.5, 0.52, 0.55))          # the doors' seam
+	Mk.box(vb, Vector3(0.02, 1.78, w - 0.06), Vector3(x + 0.004, y0 + 0.95, zc), Color(0.86, 0.87, 0.86))  # the doors, a shade off the body
+	for sz in [-1.0, 1.0]:
+		Mk.box(vb, Vector3(0.025, 0.42, w * 0.5 - 0.3), Vector3(x - 0.004, y0 + 1.42, zc + sz * w * 0.25), Color(0.2, 0.26, 0.34))   # rear windows (not the glass colour the night lights)
+		Mk.box(vb, Vector3(0.03, 0.05, 0.16), Vector3(x - 0.006, y0 + 0.92, zc + sz * 0.13), Color(0.28, 0.28, 0.3))                 # handles
+		Mk.box(vb, Vector3(0.03, 0.36, 0.13), Vector3(x - 0.006, y0 + 0.58, zc + sz * (w * 0.5 - 0.1)), Color(0.78, 0.12, 0.1))      # tail lights
+	Mk.box(vb, Vector3(0.025, 0.22, w - 0.04), Vector3(x - 0.002, y0 + 0.75, zc), Color(0.25, 0.45, 0.78))   # the side's blue stripe, round the back
+	Mk.box(vb, Vector3(0.1, 0.2, w + 0.06), Vector3(x - 0.04, y0 + 0.08, zc), Color(0.22, 0.22, 0.24))       # bumper
+	Mk.box(vb, Vector3(0.02, 0.13, 0.52), Vector3(x - 0.095, y0 + 0.08, zc), Color(0.95, 0.82, 0.3))         # plate
+	Mk.merge_meshes(vb)
+	for c in vb.get_children():
+		if c is GeometryInstance3D:
+			(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+## Step 9 (STEP8-LOOK 4): "Her lunch opens on the table and the lady without the dog in frame". The
+## story's opening look (its own camera, its own file) starts at her window. From outside, one shot
+## is put in front of it: from behind and above the dog, looking past her to the old lady's cottage,
+## so second one is the dog and what she wants; then the story's look cuts to the window and goes on as before.
+func _open_on_dog(node: Node) -> void:
+	var it = node.get("intro")
+	var d = node.get("dog")
+	if it == null or not is_instance_valid(it) or bool(it.get("done")) or float(it.get("t")) > 0.0 or d == null:
+		return
+	var keys: Array = it.get("keys")
+	if keys.size() < 2:
+		return
+	var dp: Vector3 = (d as Node3D).global_position
+	var f: Vector3 = d.call("forward")
+	var lady: Vector3 = keys[0][1]
+	var eye := dp - f * 2.5 + Vector3(0, 1.55, 0)
+	var aim := (dp + Vector3(0, 0.45, 0)).lerp(lady, 0.3)
+	# held, easing in a little, then a CUT to her window: step 9's release glided from here to the window and
+	# passed the cottage's corner on the way (a second of wall and drainpipe, the dog gone)
+	var eye2 := eye.lerp(dp + Vector3(0, 0.6, 0), 0.18)
+	keys.insert(0, [eye, aim, 0.0])
+	keys.insert(1, [eye2, aim, 1.8])
+	keys[2][2] = 0.02
+	it.set("keys", keys)
+	(it as Camera3D).global_position = eye
+	(it as Camera3D).look_at(aim, Vector3.UP)
+	(it as Camera3D).fov = 58.0
+
+## Step 9 (STEP8-LOOK 4, the worst view of step 8): the chase camera's portrait (after five still seconds
+## it drifts round to her face) must never pass through a wall. Before it starts and every quarter second
+## while it drifts, the arc from where the lens is now round to her front is tested: a ray from her head
+## to the lens at nine points along it, against any solid but her own body. Anything in the way: the
+## portrait does not start, or it turns back behind her. The camera is the DOG lane's: only its idle clock
+## is set from here (asked of the DOG lane: the same test inside follow_cam.gd).
+var _guard_t := 0.0
+var portrait_held := 0
+var guard_on := true                # --no-guard (headless): the proof's "before"
+func _guard_portrait(dt: float) -> void:
+	_guard_t -= dt
+	if not guard_on or _guard_t > 0.0 or place == null or not is_instance_valid(place) or not place.is_inside_tree():
+		return
+	var c := get_viewport().get_camera_3d()
+	if c == null or not ("front_w" in c and "idle_t" in c and "cam_yaw" in c and "boom" in c):
+		return
+	var d = c.get("dog")
+	if d == null or not is_instance_valid(d) or not (d as Node3D).is_inside_tree():
+		return
+	var fa := 5.0
+	var idle := float(c.get("idle_t"))
+	var fw := float(c.get("front_w"))
+	if idle < fa - 0.4 and fw <= 0.0:
+		return
+	_guard_t = 0.25
+	if not portrait_clear(c, d):
+		c.set("idle_t", minf(idle, fa - 1.0))
+		portrait_held += 1
+
+func portrait_clear(c: Camera3D, d: Node3D) -> bool:
+	var head := d.global_position + Vector3(0, 0.45, 0)
+	var y0 := float(c.get("cam_yaw"))
+	var y1 := float(d.get("heading")) + PI
+	if float(c.get("front_w")) > 0.0 and "front_yaw" in c:
+		y1 = float(c.get("front_yaw"))
+	var b0 := float(c.get("boom"))
+	var p0 := deg_to_rad(float(c.get("pitch"))) if "pitch" in c else -0.26
+	var ss := (d as Node3D).get_world_3d().direct_space_state
+	for i in 9:
+		var k := i / 8.0
+		var y := lerp_angle(y0, y1, k)
+		var b := lerpf(b0, 1.35, k)
+		var p := lerpf(p0, deg_to_rad(-3.0), k)
+		var look := Vector3(-sin(y) * cos(p), sin(p), -cos(y) * cos(p))
+		var lens := head - look * (b + 0.2)
+		var q := PhysicsRayQueryParameters3D.create(head, lens, 0xFFFFFFFF, [(d as CollisionObject3D).get_rid()])
+		if not ss.intersect_ray(q).is_empty():
+			return false
+	return true
 
 ## While a place's own opening look plays (the story's "Her lunch": about six seconds on its own camera),
 ## the chase camera underneath would count her as idle and drift round to her face, so the opening look
@@ -436,6 +560,10 @@ func _switch(id: String) -> void:
 				(c as Camera3D).make_current()
 				break
 	_settle(node)
+	if id == "corner":
+		_open_on_dog(node)
+	if id == "street" and not node.has_node("VanBack"):
+		_van_back(node)
 	_shade_dogs.call_deferred(node)
 	last_switch_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	switches.append([id, snappedf(last_switch_ms, 0.1), fresh])
@@ -450,6 +578,16 @@ func _switch(id: String) -> void:
 ## the start place waiting under the loading screen, has counted those seconds already. A first entry
 ## keeps the place's own start angle; coming back (the dog where she was left) swings it behind her.
 ## An opening look that has its own camera (the story's) is left alone: only the follow camera moves.
+## Step 9 (STEP8-LOOK 1, "she still looks at the lens at second one"): the camera WAS behind her (rule
+## world-facing). From dead behind at the chase camera's height, the pale tuft on the crown of her head,
+## the blue collar ring under it and the two hanging ears read as a small face, and her high cream tail
+## plume under them as a pale chest (the quick look, `NOTES-world.md`). Swung 25 degrees round to her right
+## her length, her ear and her muzzle's line show and she reads as a dog walking away. Her forward and the
+## lens's still agree (cos 25 = 0.9); the follow camera eases in behind her by itself once she moves.
+## Which shoulder, by place: the view swings toward what is worth trotting to (the Town's terraces are on
+## her right at its start, so there the lens stands behind her LEFT shoulder; elsewhere her right).
+const SETTLE_SIDE := 0.44
+const SETTLE_SIDES := {"town": -0.44}
 func _settle(node: Node) -> void:
 	if not (node is Node3D):
 		return
@@ -459,7 +597,6 @@ func _settle(node: Node) -> void:
 		var d = c.get("dog")
 		if d == null or not is_instance_valid(d):
 			continue
-		var had_front: bool = float(c.get("front_w")) > 0.01
 		c.set("front_w", 0.0)
 		c.set("idle_t", minf(float(c.get("idle_t")), 0.0))
 		c.set("shot", null)
@@ -467,9 +604,8 @@ func _settle(node: Node) -> void:
 		if m != null and "still_t" in m:
 			m.set("still_t", 0.0)
 		d.set("look_hint", null)
-		var off := wrapf(float(d.get("heading")) - float(c.get("cam_yaw")), -PI, PI)
-		if had_front or absf(off) > 0.6:
-			c.set("cam_yaw", float(d.get("heading")))
+		# step 9: a three-quarter view from behind her right shoulder, never dead behind (see SETTLE_SIDE)
+		c.set("cam_yaw", wrapf(float(d.get("heading")) + float(SETTLE_SIDES.get(current, SETTLE_SIDE)), -PI, PI))
 		if c.has_method("snap"):
 			c.call("snap")
 

@@ -1,11 +1,26 @@
 # NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts; then: the funnel; then: `home`)
 
+**RESUME (brief 78, 5 Dec from 01:34 UTC; keep this block true):**
+- Brief 73's five steps were DONE last night (below). This shift: merged `biscuit-world-dec04` 90fd57aa0 (step 8:
+  de3569598, no conflicts; home 5/5, town 28/28, street 15/15 on it).
+- HOME was OVER on the merged head (world page, from the green: 107 / 63,087). Fixed b86b23915 + 1d7bf54a3 (the lane
+  drawn only where it can be seen, the corner's flowers to 15 m, reactions to 22 m, the town's skyline and ground not
+  drawn while she stands in HOME): world page from the green 100 / 54,802 (HOME's own page: 98 / 53,406).
+- The green: worn lawn, a slatted bench, coursed stone, the leaf heap and the long grass (a76daba55, 1d7bf54a3); the
+  street's chalk and road, long grass at the corner's hedge (8eccde969); two views reframed (1adb980d0).
+- The native timer on 1d7bf54a3: NOT met, as last night (crossings 5.5 to 6.6 ms, warm plain run 4.27); the first 3 s
+  after load since the merge are the SOUND lane's bake (up to 42.7 ms).
+- DONE: the sheet `sheets/home-section.png` (19 views, opened; straight answer: at the green still a set, less of one)
+  and the budget table (worst from the bench: 108 / 56,744 on HOME's page, about 58,100 on the world page).
+- NEXT SHIFT: the dark strip along the viaduct, the washing line's sheet edge-on, the lock-up yard's floor, the houses at the dog's eye (plinths, sills, drainpipes), the back lane.
+  Rules: home 5/5, town 28/28, street 15/15.
+
 **RESUME (night shift, brief 73, 4 to 5 Dec; keep this block true):**
-- DONE: merged `biscuit-world-dec04` 48ff94b8f (fast-forward). (1) the gap's faults: 9a8251fd5 (camera holds 2.0 m
-  both ways, rule gap_cam; a loose board that sways and a butterfly that comes and goes). (2)+(3) HOME's shell and the
-  join: 571d7dd02 (`game/town/home/home.tscn`, or the town with `?home=1`); rules home_census, home_edge, home_join.
-- Rules at 571d7dd02: town 28/28, street 15/15, home 3/3 (`node test/town-home-rules.mjs`).
-- NEXT: look at it (no picture of HOME yet); then (4) spots in the 7.2 order; (5) the budget table; the timer; the sheet.
+- DONE: merged `biscuit-world-dec04` 48ff94b8f. (1) the gap's faults 9a8251fd5. (2)+(3) HOME's shell and the join
+  571d7dd02. (4) the spots 2a65bd1f5 (every spot 3+ answers). (5) the budget b1986ac92..b575dbe49 (every view under:
+  worst 104 calls / 59,197 triangles from the green end). The native timer through both ways out (below).
+- Rules: town 28/28, street 15/15, home 5/5 (`node test/town-home-rules.mjs`).
+- NEXT: the sheet `sheets/home-section.png` (views h:*; `test/town-home-sheet.py`), what is wrong in it, the report.
 - Plan: `home` is the town's NORTH SECTION when `home=1` (no town blocks north of the viaduct; the south section
   streams as before). Home's +x (east, toward the viaduct) is the town's +z (south). The arch's north mouth is at
   home's street end (the arch is tonight's, unchanged), the gap's at home's back lane end (its south mouth 14 m east,
@@ -25,7 +40,140 @@ something alive in sight from all 92 points) and the far land. Town rules 27/27,
 then (on since its second look), a cue at each gap, a bark echo in the passage, the paw prints
 without their dark bar, the reactive puddle in the passage. Head for the 20:45 take: a736726f2.
 
-## Night, 4 to 5 Dec: HOME (brief 73: the first neighbourhood, laid by hand)
+## 5 Dec, small hours: HOME on the merged step 8 head (brief 78)
+
+### The budget again, on the WORLD page (the build the owner gets)
+The world page (`BB_SCENE=res://world/world.tscn`, `?place=home`) dresses HOME's dog in the painted body and is
+about 860 triangles heavier than HOME's own page in the same view. On the merged head HOME from the green was
+**107 / 63,087: 3,087 over**. Split by owner on the page (`test/town-home-split.mjs`: the counters with one group
+hidden at a time; `hide_group` is a measuring-only bridge call), HOME's own page, from the green end, 62,223:
+the story corner 19,046, HOME's spots 14,330, the town's base (ground, viaduct, train) 9,550, the dog 7,689,
+reactions 2,580, the town's skyline 1,830, people 1,112. What was taken (nothing visible changed in the pictures):
+- **The back lane's floor and small things** (its setts, `lane_fine`) are drawn only when the camera can see them:
+  from the lane, from the lock-up yard, or (its west piece) from the green; never from the street, the corner or
+  the yards (1.8 to 2.0 m walls, the camera lower; a perched camera over 1.7 m sees all). 1,140 from the green end.
+- **The corner's flowers in HOME to 15 m** (were 18; its file untouched, this instance only): her back garden's
+  flowers behind her cottage were 2,268 from the green end.
+- **Reactions in HOME to 22 m** (were 24), as the small things.
+- **The town's skyline and the town's ground are not drawn while she stands in HOME** (`_home_sky`): in HOME the
+  skyline holds only the town beyond the viaduct, the ground mesh the far land, the sea and the south roads; HOME's
+  walls, ring and viaduct hide all of it (1,830 + 3,772). Drawn again in a funnel, beyond, and in the top view.
+Result on the world page: from the green **101 / 57,861** (before the ground was hidden), along the viaduct 51 / 33,987.
+`home_tris.tscn` is a headless breakdown by mesh (it under-counts the page by about a fifth; the page is the truth).
+
+### The green: from a set toward a place (the straight answer last night was "a set")
+- The lawn is never one green (lush by the walls, dry in the open, the tree's shade), worn where people walk:
+  ragged edges along the gravel path, a desire line from the street's corner across to the bench and on to the
+  tree, earth under the bench where feet go and round the roots, mud with two paw prints under the dog's tap. Worn
+  grass is darker and browner than lawn: the first pass was paler and read as spilt paint in the sun.
+- The bench is three slats and two back slats on cast-iron ends (it was a plank on two black boxes, and it is the
+  thing nearest the lens in the worst view on purpose). The churchyard wall is coursed stone; an obelisk, a cross
+  and a stone angel show over it.
+- Two new things she can touch (`h_small.gd`, rule `home_answers`): **the leaf heap** under the tree (run through
+  it: it bursts, the leaves flutter down and lie where they land, a scattered leaf she runs over is kicked up again,
+  the wind brings them back when she has been 9 m off for 15 s) and **the long grass** along the churchyard wall
+  (163 tufts, one MultiMesh: those near her lean away and spring back slowly; in it she is hidden, hide rect "grass").
+  The green now answers five times (rule `home_spots`).
+- HOME's build went from 57 to 288 ms with the new ground marks made a triangle a call; one call a patch: 69 ms.
+  The census now also gives the main thread's own clock: 57.5 ms CPU (the wall clock read 170 to 280 ms at a load of 12).
+
+### Also on the street (8eccde969)
+The chalk is bold enough to read from the dog's height (outlined hopscotch boxes, some coloured in, a filled sun, a
+dog, hearts); the children chalk the ROAD too (a racetrack loop with a start line and arrows: a play street); patched
+tarmac, two manhole covers, leaves along both gutters; long grass at the foot of the corner's west hedge on the
+green's side (it parts, she hides in it), which breaks the hedge's dark slab at the dog's eye.
+
+### The sheet (opened 04:55): `sheets/home-section.png` (HOME's page, 844 x 390, the player's camera but the top view)
+`bash /tmp/biscuit-scratch-town/make-sheet.sh` (scratch) from `shots/home-shots.json`; each label carries the view's
+counters. Shot on 1adb980d0 at a load of 10 to 12 (the world page builds every place before its first frame and gave
+one view in 200 s, so the sheet is HOME's own page; the owner's build is about 1,400 triangles heavier a view).
+What is still wrong in it:
+1. **At the green (7, 8, 9, 19) it is still a set**, though less of one: nobody is on it (no person on the bench, no
+   squirrel), the worn patches (shot before 6d2a012fa softened them) read as flat polygon cut-outs, and the leaves in
+   the air read as confetti more than leaves. The long grass reads as weeds at the wall's foot: better than a bare foot,
+   but sparse, and at her height it does not hide her.
+2. The houses are still boxes of one flat colour (the doors, windows and numbers are the only things at her eye);
+   the pavements are wide and empty; people show in only two of nineteen views (the arch end, the baker's).
+3. **The dog**: the back of her head reads as a face in nearly every picture (zoomed: no eyes, the gold patch and the
+   blue collar ring; her tail over her rump): the DOG lane's step 8 fault, not the camera (the views hold its clock).
+4. The lock-up yard (13) is an empty beige sandpit; the child's front (6) glares white and pink in the sun.
+5. The back lane (5, 11, 17) is still a corridor of brown walls.
+6. The road from the green end (1) is still mostly a grey band (the racetrack and patches show mid-street, 3).
+7. Along the viaduct (20) the dark strip on the yard floor still reads as a hole; over a back wall (21) the washing
+   line's sheet seen edge-on is still a white bar across the frame (both last night's, not mended).
+The last four (19 to 21 and the green, 7) are on 6d2a012fa: the softened worn patches now read as faint variation in
+the lawn, not cut-outs (seen from the bench and on the green).
+Kept: the chalk now reads as a hopscotch from the dog's height (6); the street reads as a street from both ends; the
+gardener's (12) and the baker's (14) views now show their spots; both ways out read as ways out (16, 17).
+
+**The straight answer: standing at the green, it is still a SET**, less of one than last night: the ground is used
+and the wall is old stone, but nobody lives there yet. What makes it a place is someone on it (CAST, STORY), not
+more props.
+
+### Decisions made alone (brief 78)
+1. HOME's budget is measured on the WORLD page (the owner's build), not only on HOME's own: the world page dresses her
+   in the painted body and is about 1,400 triangles heavier a view.
+2. What cannot be seen is not drawn, by hand-made rules, not by an engine feature: the back lane's floor by where the
+   camera stands; the town's skyline and ground while she stands in HOME (both shown again in a funnel and beyond).
+3. In HOME the corner's flowers are drawn to 15 m (was 18) and reactions to 22 m (was 24); the corner's file is untouched.
+4. The green's new things she can touch are a leaf heap (autumn leaves: the conkers already say autumn) and long grass
+   she can hide in, by the wall and at the foot of the corner's hedge; the children chalk the road (a play street).
+5. The sheet is shot on HOME's own page (the world page gave one view in 200 s on this box tonight).
+
+### The budget table, brief 78 (the story corner in place, four people in the street, the merged step 8 head)
+Pictures and counters from `test/town-home-shots.mjs` on HOME's own page (844 x 390, the player's camera, the
+engine's counters, both passes), builds 1adb980d0 (and 6d2a012fa for the four marked *). The world page (the build
+the owner gets) is heavier by about 1,400 triangles and 2 draw calls in the same view (measured from the green end
+on 1d7bf54a3: 100 / 54,802 on the world page, 98 / 53,406 on HOME's): the right column adds that.
+| View (h:...) | Draw calls | Triangles (HOME's page) | About, on the world page |
+|---|---|---|---|
+| bench_back (WORST on purpose: from the bench, looking back) | 108 | 56,946 (6d2a012fa; 56,744 on 1adb980d0) | 58,300 |
+| green_street (the street from the green end) | 101 | 54,099 | 54,802 measured (1d7bf54a3) |
+| lane (the back lane from the green end) | 89 | 48,657 | 50,100 |
+| postman | 98 | 47,615 | 49,000 |
+| lane_join (the join at the corner's back fence) | 58 | 41,238 | 42,600 |
+| map (straight above) | 76 | 38,892 | |
+| grass (in the long grass) | 58 | 37,905 | 39,300 |
+| baker | 73 | 36,633 | 38,000 |
+| gardener | 49 | 34,870 | 36,300 |
+| small (three small fronts) | 58 | 32,645 | 34,000 |
+| lockup | 50 | 29,551 | 31,000 |
+| green | 35 | 29,507 (6d2a012fa) | 30,900 |
+| over_wall (WORST: over a back wall) | 58 | 34,148 (6d2a012fa) | 35,500 |
+| along_viaduct (WORST: along the viaduct) | 52 | 30,011 (6d2a012fa) | 31,400 |
+| leaves (the heap bursting) | 25 | 25,541 | 27,000 |
+| gate (the join at the old lady's gate) | 72 | 50,425 | 51,800 |
+| arch_street (the street from the arch end) | 98 | 47,740 | 49,100 |
+| street_mid | 79 | 36,506 | 37,900 |
+| child | 70 | 35,584 | 37,000 |
+| arch_out / gap_out (both ways out) | 31 / 34 | 24,011 / 23,281 | |
+**Every view under 150 draw calls and 60,000 triangles; the worst line: from the bench looking back, 108 calls and
+56,946 (about 58,300 on the world page: about 1,700 to spare).** A train passing over the viaduct adds 708 and one call.
+
+### The timer, natively, on 1d7bf54a3 (the merged head with tonight's budget and green; CPU clock of the main thread)
+`timeout 1500 $GODOT --headless --path <copy> --fixed-fps 60 res://town/home/home.tscn -- run=cross legs=plain_trot,
+plain_sprint,arch_trot,gap_trot,arch_sprint,gap_sprint,turn_arch,turn_gap trips=5` (log in the scratch:
+`timer-1d7bf54a3.log`). The box ran at a load of 10 to 12 all through (last night 6 to 8): every number is about
+1 ms higher than last night's, the plain runs too.
+| Leg | Frames (in funnels) | Worst frame, CPU | p99 | Worst in the funnel | Slices over 4 ms (longest) | Exits into a built place |
+|---|---|---|---|---|---|---|
+| plain trot (HOME, 4 laps) | 20,001 (0) | **42.67 ms** (frames 1 to 182 only: see below) | 3.67 | | 0 (0.97) | |
+| plain sprint (HOME, 4 laps) | 20,001 (0) | **4.27 ms** | 3.35 | | 0 (0.63) | |
+| arch trot | 11,534 (3,556) | 5.90 | 4.06 | 5.90 (p99 4.38) | 0 (1.96) | 10 of 10 |
+| gap trot | 8,473 (4,249) | 5.57 | 4.40 | 5.57 (p99 4.59) | 0 (1.94) | 10 of 10 |
+| arch sprint | 6,530 (1,955) | 7.39 | 5.35 | 6.57 (p99 5.38) | 0 (2.13) | 10 of 10 |
+| gap sprint | 6,836 (4,008) | 6.62 | 4.97 | 6.62 (p99 5.12) | 0 (2.24) | 10 of 10 |
+| turn arch / turn gap | 666 / 735 | 6.22 / 5.50 | | 6.22 / 5.50 | 0 | 1 / 1 |
+No frame was ever spent standing in an unbuilt block; the section ahead was ready 0.4 to 3.0 m in.
+**The bar, straight: NOT met** (as last night): the crossings' worst frames are 5.5 to 6.6 ms against the warm plain
+run's 4.27 (the plain trot's 42.67 is not a fair bar: it is the start). Why, as last night: HOME is laid whole and its
+plain play builds nothing, so a crossing frame is the game plus one slice of the town ahead (the longest slices: a
+person being made 1.9 to 2.0 ms, a shops block's piece 1.8 to 1.9, the market's 1.7 to 1.9).
+**NEW since the merge: the first three seconds after HOME loads** have long frames (17 to 42.7 ms of CPU, frames 1 to
+182, nothing building): the SOUND lane's engine (`sound/sound.gd`, merged tonight) makes its sounds in code, lazily,
+"one stage of one variant at a time", and one stage of a long sound takes 30 to 40 ms. Last night's head (18457d571)
+has none; the merge (de3569598, before any of tonight's town work) has them. Its cache is shared by every place, so on
+the world page the cost falls in the first place opened, not in HOME. Asked of SOUND below.
 
 ### Run it
 ```
@@ -103,6 +251,88 @@ placed) or HOME's own small ones (`home/h_small.gd`, rule `home_answers` does ea
 | The quiet house | its curtains drawn, milk bottles waiting, a newspaper on the step | the bin by its gate (and its washing line over the lane) |
 Shell only, not intricate yet: the quiet house's back yard and the postman's (walls and gates only); the green's
 far corner behind the gardener's; the inside of the baker's (tonight: outside only, as the brief says).
+
+### 5. The budget (the book's 2.3), measured on the page
+How: a spot's still things are its own meshes, cut in 24 m pieces (HomeGeo): the big things (houses, walls, roofs,
+trees) cast the shadows; every small thing (under 1.5 m) is in the spot's detail mesh, no shadow, not drawn past 22 m;
+repeats are one MultiMesh (the lane's setts) or the kit's own (pigeons, prints); reactions are not drawn past 24 m,
+people past 30 m; the sun's shadows reach 12 m in HOME. The story corner is in place (its flowers and ivy are not
+drawn past 18 m in HOME: only this instance's drawing is set). Four people stand in the street (the postman, the child,
+the gardener, the baker). Counters from the page (`test/town-look.mjs`, 844 x 390, the player's camera; both passes,
+shadows included), on the builds named:
+| View (h:...) | Where | Draw calls | Triangles | Build |
+|---|---|---|---|---|
+| green_street | the street from the green end, looking to the arch | **104** | **59,197** | b575dbe49 |
+| postman | his front from the north pavement | 98 | 52,267 | b575dbe49 (old view point) |
+| gate | the join at the old lady's gate | 74 | 52,203 | b1986ac92 |
+| arch_street | the street from the arch end | 93 | 47,291 | b1986ac92 |
+| street_mid | the middle of the street | 84 | 43,187 | b1986ac92 |
+| lane_join | the join at the back lane (the corner's back fence) | 52 | 41,067 | b575dbe49 |
+| child | the child's front from the chalk | 73 | 39,821 | b575dbe49 |
+| baker | the baker's corner | 56 | 35,813 | b575dbe49 (old view point) |
+| lockup | the lock-up yard | 54 | 34,603 | b575dbe49 |
+| gardener | the gardener's front | 48 | 33,375 | b575dbe49 (old view point) |
+| green | the green | 31 | 31,057 | b575dbe49 (old view point) |
+**Every one under 150 draw calls and 60,000 triangles. The worst line: from the green end, 104 calls and 59,197
+triangles: 803 to spare.** Of that view: the story corner about 13,000 triangles and its shadows, the dog 7,700, the
+town's always-there base and the viaduct about 10,000, HOME's own shapes about 15,000, three people 5,100. There is no
+room in that view for anything more until the corner's second pass (STORY: about 12,000 back) or the dog's lands.
+On the way: the lane's first cobbles (raised stones) were 35,640 triangles alone; the first green-end view was 72,715.
+
+### The timer, natively (the evening's: CPU clock of the main thread, `run=cross` on `home.tscn`)
+`$GODOT --headless --path <proj> --fixed-fps 60 res://town/home/home.tscn -- run=cross legs=... trips=5`. The plain
+run is four laps of HOME (the street, the lock-up yard, the lane, the green: 620 m), 20,001 frames.
+| Leg | Frames (in funnels) | Worst frame in the funnel, CPU | p99 in the funnel | Slices over 4 ms | Exits into a built place | Two sections outside a funnel |
+|---|---|---|---|---|---|---|
+| plain trot (HOME, 4 laps) | 20,001 (0) | (whole run) **9.27** ms | (2.26) | 0 | | |
+| plain sprint (HOME, 4 laps) | 20,001 (0) | (whole run) **3.10** ms | (2.24) | 0 | | |
+| arch trot | 11,578 (3,556) | 5.10 ms | 3.87 | 0 | 10 of 10 | 0 |
+| gap trot | 8,473 (4,249) | 4.65 ms | 3.65 | 0 | 10 of 10 | 0 |
+| arch sprint | 6,520 (1,955) | 5.03 ms | 4.00 | 0 | 10 of 10 | 0 |
+| gap sprint | 6,836 (4,008) | 5.47 ms | 3.74 | 0 | 10 of 10 | 0 |
+| turn arch / turn gap | 666 / 735 (268 / 448) | 4.45 / 4.30 ms | | 0 | 1 / 1 | 0 |
+**The bar, straight: NOT met in HOME, at either pace.** The first plain trot's worst (9.27 ms, and 9.94 in a rerun)
+was ONE hitch in 20,000 frames: the timer's new LONGFRAME line put it at the street's pigeons with nothing being
+built: the people's first speech bubble (its letters drawn at 96 points with an outline, the first time in a session).
+The letters are now drawn once at load (`TownMain._warm_bubbles`, 54466fd97): **plain play in HOME peaks at 3.32 ms
+(trot) and 3.10 ms (sprint) over 20,001 frames, and the crossings' worst frames are 4.65 to 5.47 ms**. Why: in
+tonight's town the plain run streamed blocks too, so its worst frame held a build slice (5.2 to 5.9 ms); HOME is laid
+whole, its plain play builds nothing, so a crossing frame (the game's ~3 ms plus one slice of the town ahead) is longer.
+The longest slices in a sprint crossing (`cpu_top_slices`): a shops block's piece 2.0 ms, the market's 1.6, people being
+made 1.3 to 1.8 (HOME's four are remade each time she comes home). Never a frame over 6.2 ms of CPU anywhere (a 60 fps
+frame is 16.7). What would meet it: slices under about 0.5 ms (a block's pieces cut finer, a person made over more
+frames, HOME's people kept rather than remade), or HOME paying the same in plain play (the far mouth's blocks built
+hidden while she is home: that breaks "only one section exists outside a funnel", the point of sections: not done).
+The section ahead is ready 0.4 to 2.7 m into a funnel; she was never held, never stepped out into an unbuilt place.
+
+### The sheet (opened): `sheets/home-section.png` (19 views, 844 x 390, the player's camera but the top view)
+Each label carries the view's counters from the page. Shot on the builds from b575dbe49 to 110383cd9 (the last
+four re-shot after the green's shadow fix if the browser queue allowed: see the labels). What is wrong in it:
+1. **Standing at the green it is a set** (7, 19): a flat lawn of one bright green with things set on it (the bench,
+   the bin, the kiosk), in front of a long pale churchyard wall whose ivy reads as green balls stuck on it, and (before
+   the last fix) daisies that read as scattered paper. Nobody is on the green; nothing there is happening.
+2. The houses are boxes of one flat colour each; no brick, render, sills or wear at the dog's eye except doors and
+   windows; sunlit cream and pastel walls glare (the WORLD lane's light, known since the afternoon).
+3. The road is a wide empty grey band (1, 2): the painted bicycle does not read from the dog's height; only pigeons.
+4. Long dark slabs: the lock-up yard's street fence (2) and the corner's west hedge (9, 19, the story's) read as walls
+   of one colour.
+5. The back lane is a corridor between 1.8 m walls (5, 9, 17): from it nothing of the back yards shows; "over a back
+   wall" sees only the wall. The washing line's sheet seen edge-on is a white bar across the frame (17).
+6. Along the viaduct (18) a dark strip on the yard floor reads as a hole, and that stretch of the viaduct's face is
+   plain brick (no lock-up door in its arches there).
+7. Framing: the gardener's view (10) is all gate posts; the baker's (12) is too close for her awning.
+8. The chalk (6) reads as thin road-marking crosses, not a child's drawing.
+9. The back lane join (5) was shot before the gutter fix: there the gutter is still a black stripe.
+10. The baker is the kit's shopkeeper (a man with a broom); the book's baker is a woman (CAST).
+Kept: the street from either end reads as a street people live in at a glance (bunting, washing, bins, chalk,
+pigeons, people at their doors, the church spire closing the west, the viaduct the east); the old lady's gate and
+cottage sit in it as if built with it; the lane with its setts and ivy; both ways out read as ways out.
+
+**The straight answer: standing at the green, it is a SET.** From the street's ends it is close to a place (things
+in motivated groups, people at their own doors), but the green itself is an open stage with props on it.
+What would make it a place: someone on the green (the squirrel in the tree, a person on the bench), the lawn worn
+where people walk (a desire line to the bench, bald patches under the tree), the churchyard wall in old stone with
+real headstones over it, and the houses given brick and render at the dog's height.
 
 ### Decisions made alone (night)
 1. **HOME is the town's north section**, not a scene of its own with a copy of the funnels: the town's stream, the
@@ -567,6 +797,25 @@ None. The street's pieces are used as they stand: `TownGeo extends StreetGeo` (o
 block per group instead of one per 20 m cell), `TownWorld extends StreetWorld` (only for the room
 interface the dog and the camera ask for; none of the street block is built), the street's
 `r_bin.gd` bins, `street_ui.gd` (controls + HUD), `street_sfx.gd`.
+
+## Asked of the lanes, 5 Dec (brief 78): still open from the night, and new
+- **STORY:** (1) and (2) below are still open on `biscuit-story-dec04` 64ec1b59d (no `_garden_ground`, no back
+  gate). NEW (3): the corner is the heaviest owner of every HOME view from the north side: 19,046 triangles from the
+  green end, 13,716 from the bench (the page's own counter with the corner hidden). Its room group holds the cottage's
+  walls and roof with the furniture, so HOME cannot leave the room out at distance; a separate group for what is only
+  seen through the window (the table, the dresser, the range, the rug) would let HOME draw it within 12 m.
+- **CAST:** the four people in HOME are still the street kit's by role (the baker is the kit's man with a broom; the
+  book's baker is a woman). The green has nobody on it: a person on the bench (the book: the old lady knits on her
+  front bench; someone reads on the green's) and the squirrel in the tree are what would make it a place. The bench
+  is at `HomeWorld.BENCH`, facing the tree; the tree's hollow at the dog's height is `TREE + (0.3, 0.55, 0.58)`.
+- **DOG:** the dog is 7,689 triangles in every HOME view, the third heaviest owner after the corner and HOME itself.
+  In several HOME pictures from behind her the back of her head still reads as a face (the director's step 8 fault).
+- **SOUND:** `sound/sound.gd` bakes one stage of one sound variant a frame, and one stage of a long sound takes 30 to
+  40 ms of CPU (natively, the first 3 s after a place loads: frames of 17 to 42.7 ms, nothing else running). Please cut a
+  stage to under 2 ms (fewer samples a step), or bake under the loading screen; the owner's "worst N ms" pill will show
+  it in whichever place he opens first.
+- **WORLD:** HOME is in the drawer (done, thank you). The world page is about 860 triangles heavier than HOME's own
+  page in the same view (the painted body): measure HOME there, as the table below does.
 
 ## Asked of the STORY lane (night, 4 to 5 Dec)
 1. **Split `CornerWorld._ground()`** into the gardens' ground and the street's (say `_garden_ground()` and

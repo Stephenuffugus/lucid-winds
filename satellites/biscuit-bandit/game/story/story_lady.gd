@@ -32,6 +32,7 @@ func _ready() -> void:
 	state = "sit"
 	rest_state = "sit"
 	_sit_down()
+	add_to_group("greetable")
 
 ## Her clothes: a lilac cardigan, a grey bun, a long skirt, a pinny.
 func _extras(g: StreetGeo) -> void:
@@ -77,7 +78,7 @@ func looking_out() -> bool:
 func watching(q: Vector3) -> bool:
 	if plan == "table":
 		return looking_out() and sees(q)
-	if plan in ["fuss", "to_door", "back", "empty", "tut"]:
+	if plan in ["fuss", "to_door", "back", "empty", "tut", "bench"]:
 		return sees(q)
 	return false
 
@@ -141,16 +142,38 @@ func _physics_process(dt: float) -> void:
 	pat_sill_cd = maxf(0.0, pat_sill_cd - dt)
 	if not in_room():
 		away_t += dt
+	_hello_tick(dt)
+	_grace_tick(dt)
 	match plan:
 		"table":
 			_table(dt)
 			super(dt)
+			_pose_extra()            # her look out, her bite, her sip (they never showed: the plan returned first)
+			_hello_pose(dt)
+			rotation.y = yaw
 			return
 		"pat_sill":
 			if state != "pat" or pt > 2.4:
 				state = "sit"
 				set_plan("table")
 			super(dt)
+			_hello_pose(dt)
+			rotation.y = yaw
+			return
+		"bench":
+			bench_t += dt
+			if state != "sit" and state != "pat":
+				state = "sit"
+			# she turns to a dog she is busy with (a hello, a thing held out, a trick), then back to her lawn
+			base_yaw = BENCH_YAW
+			if greet_left > 0.0 or trick_i >= 0 or hand_out > 0.3:
+				var to := dog.global_position - global_position
+				var want := atan2(-to.x, -to.z)
+				base_yaw = BENCH_YAW + clampf(wrapf(want - BENCH_YAW, -PI, PI), -1.2, 1.2)
+			super(dt)
+			_pose_extra()
+			_hello_pose(dt)
+			rotation.y = yaw
 			return
 	t += dt
 	pat_cd = maxf(0.0, pat_cd - dt)
@@ -159,6 +182,17 @@ func _physics_process(dt: float) -> void:
 		bubble.visible = false
 	var moving := false
 	match plan:
+		"out":
+			moving = _walk(dt, 0.9)
+			_door_by(global_position)
+			if not moving:
+				_sit_on_bench()
+		"in":
+			moving = _walk(dt, 0.9)
+			_door_by(global_position)
+			if not moving:
+				story.world.open_door(false)
+				_sit_down()
 		"shoo":
 			_turn_to(dog.global_position, dt)
 			if pt > 0.9 and pt - dt <= 0.9:
@@ -243,6 +277,7 @@ func _physics_process(dt: float) -> void:
 					set_plan("back")
 	_animate(dt, moving)
 	_pose_extra()
+	_hello_pose(dt)
 	rotation.y = yaw
 
 ## At the table: the dog up on her sill or in her room.
@@ -284,7 +319,36 @@ func _dog_in_her_room() -> bool:
 ## Out at the door: a dog seen with her lunch in its mouth.
 func _watch_for_lunch() -> void:
 	if story.dog_has_lunch() and sees_the_dog():
+		if level() >= 2:
+			# the book's give rule (6.2): a friend holds out her hand for it first
+			if grace_t < 0.0:
+				grace_t = GRACE_S
+				say("Ah ah ah...", 1.6)
+				_log("grace")
+			return
 		_tut()
+
+## A friend saw: 3 s of a held-out hand (a hello, or the lunch dropped at her feet, gives it back) then Tut tut.
+const GRACE_S := 3.0
+var grace_t := -1.0
+func _grace_tick(dt: float) -> void:
+	if grace_t < 0.0:
+		return
+	grace_t -= dt
+	hand_out = 1.0
+	if not story.dog_has_lunch():
+		var lp: Vector3 = story.lunch.pos()
+		if story.lunch.state == "dropped" and lp.distance_to(global_position) < 2.2:
+			story.lunch_given_back()
+			say(str(StoryData.GIVE_LINES["lunch"][0]), 2.2)
+			street.sfx.play("laugh", -3.0)
+			lines["laugh"] += 1
+			_log("give_lunch")
+		grace_t = -1.0
+		return
+	if grace_t < 0.0:
+		if sees_the_dog():
+			_tut()
 
 func _tut() -> void:
 	lines["tut"] += 1
@@ -367,6 +431,15 @@ func _pose_extra() -> void:
 			arm_r.rotation.x = 1.2
 			arm_r.rotation.z = 0.0
 			model.rotation.x = -0.15
+		"bench":
+			# knitting in her lap: both hands in, the needles going; now and then she looks up
+			# hands together in her lap (inward is negative for the left arm, as her hands-to-cheeks)
+			var k := sin(bench_t * 7.0)
+			arm_l.rotation.x = 0.62 + k * 0.07
+			arm_r.rotation.x = 0.62 - k * 0.07
+			arm_l.rotation.z = -0.32
+			arm_r.rotation.z = 0.32
+			model.rotation.x += -0.12 if fposmod(bench_t, 8.0) > 2.0 else 0.0
 		_:
 			arm_r.rotation.z = 0.0
 	if plan != "table":
@@ -379,4 +452,368 @@ func snapshot() -> Dictionary:
 	d["away_t"] = snappedf(away_t, 0.1)
 	d["last_window"] = snappedf(last_window, 0.1)
 	d["in_room"] = in_room()
+	d["hello"] = {"n": hello_n, "answers": hello_log.slice(maxi(0, hello_log.size() - 12)), "trick": trick_name(),
+		"biscuits": biscuits, "tricks": tricks_done, "hand_out": snappedf(hand_out, 0.01), "kind": hello_kind(),
+		"bench_t": snappedf(bench_t, 0.1)}
 	return d
+
+# ---------------------------------------------------------------- THE HELLO (contract of 01:40 UTC 5 Dec)
+## She is `greetable`: the dog's paw button (or the corner's own until the DOG lane's
+## lands) calls on_dog_hello(dog). What it is worth: StoryData (one heart a day, never
+## past friend on hellos alone, never a fall). The three things to do WITH her, each
+## invited by a tell (StoryData.WITH["old_lady"]):
+## 1 PAT: a hello, she bends, a hand comes down ("Hello, you"); a second soon after is a
+##   scratch under the chin.
+## 2 GIVE: carrying anything near her she holds out her hand, palm up; a hello hands it
+##   over (her own things: thanks and a heart; her lunch: a laugh, no Tut tut, no fall).
+## 3 TRICK: after the chin scratch (a friend: after any pat) a biscuit comes out of her
+##   pinny and is held up: "Sit!", then "Speak!", then "Up!"; three a day from her tin.
+## Out on her front bench (knitting) when her lunch is done for today: the one place a
+## dog can be WITH her after the mission (the book's always-day round, 5 to 8).
+const BENCH_SIT := Vector3(-4.2, 0.0, -3.52)
+const BENCH_YAW := PI                         # facing south, over her lawn and the bird bath
+const BENCH_WAY := [Vector3(-0.8, 0.0, -5.75), Vector3(-1.15, 0, -5.2), Vector3(-1.15, 0.0, -4.75), Vector3(-1.15, 0.0, -4.12),
+	Vector3(-1.3, 0, -3.05), Vector3(-3.3, 0, -2.95), Vector3(-4.2, 0.0, -3.1), BENCH_SIT]
+const BISCUITS := 3
+var hello_t := -100.0
+var hello_n := 0                 # hellos in a row (each within HELLO_AGAIN_S of the last)
+var hellos := 0                  # every hello (the first line varies with it)
+var hello_log: Array = []        # the answers, in order (rule tests)
+var greet_k := 0.0               # 0..1 the hello pose
+var greet_as := ""               # pat, chin, take, hold
+var greet_left := 0.0
+var hand_out := 0.0              # 0..1 her hand held out for the thing in the dog's mouth (the GIVE tell)
+var give_item: Item = null
+var give_wait := -1.0
+var trick_i := -1                # StoryData.TRICKS index she is asking for; -1 none
+var trick_t := 0.0
+var trick_cd := 0.0
+var trick_sat := false
+var trick_air := false
+var trick_wrong_cd := 0.0
+var biscuits := BISCUITS
+var tricks_done := 0
+var biscuit: MeshInstance3D = null
+var bench_t := 0.0
+var biscuit_after := -1.0        # seconds until the biscuit comes out (after a chin scratch)
+
+func greet_spot() -> Vector3:
+	var f := facing()
+	var reach := 1.2 if plan in ["table", "pat_sill"] else 0.75
+	var q := global_position + f * reach
+	q.y = global_position.y
+	return q
+
+func hello_kind() -> String:
+	if dog != null and dog.carrying != null and is_instance_valid(dog.carrying):
+		return "give"
+	if trick_i >= 0:
+		return "ask"
+	return "pat"
+
+func trick_name() -> String:
+	return str(StoryData.TRICKS[trick_i]["id"]) if trick_i >= 0 else ""
+
+## New "day" (the round comes round): her tin is full again.
+func new_day() -> void:
+	biscuits = BISCUITS
+	trick_i = -1
+	give_wait = -1.0
+	give_item = null
+	grace_t = -1.0
+	greet_left = 0.0
+	biscuit_after = -1.0
+	if biscuit:
+		biscuit.visible = false
+
+func _log(a: String) -> void:
+	hello_log.append(a)
+	if hello_log.size() > 40:
+		hello_log.pop_front()
+
+func _greet(kind: String, seconds: float) -> void:
+	greet_as = kind
+	greet_left = seconds
+
+func on_dog_hello(_d: Node) -> void:
+	if plan in ["out", "in", "rise", "back", "to_door", "tut", "shoo", "hear"]:
+		return                                   # on her way somewhere: she smiles, nothing more
+	var now: float = story.game_t
+	hello_n = hello_n + 1 if now - hello_t < StoryData.HELLO_AGAIN_S else 1
+	hello_t = now
+	hellos += 1
+	if dog.carrying != null and is_instance_valid(dog.carrying):
+		_ask_give()
+		return
+	if trick_i >= 0:
+		# asked again: she says it again, the biscuit right over the dog's nose
+		say(str(StoryData.TRICKS[trick_i]["say"]) + " " + str(StoryData.TRICKS[trick_i]["say"]), 1.8)
+		_greet("hold", 1.6)
+		_log("again_" + trick_name())
+		return
+	if plan in ["table", "pat_sill"]:
+		if not _dog_in_her_room() or level() < 1:
+			return                               # a stranger on her sill is shooed (her table rule)
+		state = "pat"
+		t = 0.0
+		set_plan("pat_sill")
+	if hello_n >= 2:
+		# the second hello: a scratch under the chin, then a biscuit comes out
+		say(["Ooh, you like that", "Who's a soft one", "There, there"][hellos % 3], 2.0)
+		_greet("chin", 2.6)
+		DogVerbs.greet(dog, 3.0, _hand_point())
+		street.sfx.play("pat", -3.0)
+		_log("chin")
+		if biscuits > 0 and level() >= 1 and trick_cd <= 0.0:
+			biscuit_after = 2.2
+		return
+	say(["Hello, you", "Well, hello", "There's a good dog"][hellos % 3] if level() >= 1 else "Oh! Hello, you", 2.0)
+	_greet("pat", 2.2)
+	DogVerbs.greet(dog, 2.5, _hand_point())
+	street.sfx.play("pat")
+	counts["pat"] += 1
+	_log("pat")
+	story.raise("old_lady", "hello")
+	if level() >= 2 and biscuits > 0 and trick_cd <= 0.0:
+		biscuit_after = 2.4                       # a friend gets the biscuit after the first pat
+
+func _hand_point() -> Vector3:
+	return global_position + facing() * 0.45 + Vector3(0, 0.55 if sit_w > 0.5 else 0.75, 0)
+
+## The GIVE: she takes the thing from the dog's mouth (the dog lane's give: she sits and
+## offers it up; then the hand-over).
+func _ask_give() -> void:
+	give_item = dog.carrying
+	var offered := false
+	if dog.has_method("give"):
+		offered = bool(dog.call("give", global_position, 2.2))
+	give_wait = 0.9 if offered else 0.15
+	_greet("take", 1.8)
+	_log("give_ask")
+
+func _take_now() -> void:
+	give_wait = -1.0
+	pat_cd = maxf(pat_cd, 10.0)                  # the give is its own answer: the town's "sit by her, a pat" waits
+	var it := give_item
+	give_item = null
+	if it == null or not is_instance_valid(it) or dog.carrying != it:
+		return
+	var kind := str((it as StreetCarry).street_kind) if it is StreetCarry else ""
+	if it == story.lunch:
+		story.lunch_given_back()
+		var ln: Array = StoryData.GIVE_LINES["lunch"]
+		say(str(ln[0]) if level() >= 2 else str(ln[1]), 2.2)
+		street.sfx.play("laugh", -3.0)
+		lines["laugh"] += 1
+		_log("give_lunch")
+		return
+	var own: bool = it == story.wool or story.lost.has(it)
+	if not own:
+		story.catching = true                    # the story's drop rules stay out of it: she answers
+	if dog.has_method("hand_over"):
+		dog.call("hand_over")
+	else:
+		dog.drop(true)
+	story.catching = false
+	if own:
+		_log("give_" + kind)                     # her glove, hat, trowel, wool: the story's own thanks
+		return
+	var ln: Array = StoryData.GIVE_LINES.get(kind, StoryData.GIVE_LINES[""])
+	say(str(ln[hellos % ln.size()]), 2.0)
+	if kind == "slipper":
+		lines["thanks"] += 1
+		story.raise("old_lady", "slippers")
+	if kind in ["carrot", "slipper", "treat"] and it is StoryCarry:
+		(it as StoryCarry).take_away()           # into her basket / onto her foot / back in her tin
+	_log("give_" + kind)
+
+func _start_trick() -> void:
+	trick_i = tricks_done % StoryData.TRICKS.size()
+	trick_t = 0.0
+	trick_sat = DogVerbs.sitting(dog)
+	trick_air = false
+	pat_cd = maxf(pat_cd, 10.0)                  # the town's "sit by her for a pat" waits: this sit is for the biscuit
+	say(str(StoryData.TRICKS[trick_i]["say"]), 2.4)
+	_greet("hold", 60.0)
+	_log("ask_" + trick_name())
+	if biscuit == null:
+		biscuit = StreetGeo.baked(func(g: StreetGeo):
+			g.cyl(0.035, 0.012, Vector3.ZERO, Color(0.86, 0.66, 0.38), -1.0, 10, "build", Basis(Vector3.RIGHT, PI * 0.5)))
+		biscuit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(biscuit)
+	biscuit.visible = true
+
+func _end_trick(ok: bool) -> void:
+	var name := trick_name()
+	trick_i = -1
+	trick_cd = 6.0
+	greet_left = 0.0
+	if biscuit:
+		biscuit.visible = false
+	pat_cd = maxf(pat_cd, 8.0)
+	if ok:
+		biscuits -= 1
+		tricks_done += 1
+		say(["Good dog!", "Clever thing!", "Well I never! Good dog"][(tricks_done - 1) % 3], 2.0)
+		street.sfx.play("pat")
+		DogVerbs.eat(dog)
+		story.raise("old_lady", "trick")
+		_log("biscuit_" + name)
+		if biscuits > 0:
+			trick_cd = 0.0
+			biscuit_after = 2.5                  # the next one straight out: Sit, Speak, Up is one little game
+
+## The dog's bark, told by the story (for "Speak!").
+func on_dog_bark(soft: bool) -> void:
+	if trick_i < 0 or trick_t < 0.4:
+		return
+	if trick_name() == "speak":
+		_end_trick(true)
+	else:
+		_wrong("bark")
+
+func _wrong(what: String) -> void:
+	if trick_wrong_cd > 0.0:
+		return
+	trick_wrong_cd = 2.0
+	say("Ha ha, no. " + str(StoryData.TRICKS[trick_i]["say"]), 1.8)
+	street.sfx.play("laugh", -6.0)
+	_log("wrong_" + what)
+
+func _hello_tick(dt: float) -> void:
+	trick_cd = maxf(0.0, trick_cd - dt)
+	trick_wrong_cd = maxf(0.0, trick_wrong_cd - dt)
+	greet_left = maxf(0.0, greet_left - dt)
+	# the GIVE tell: the dog near her with something in its mouth: her hand comes out, palm up
+	var near := dog.global_position.distance_to(global_position) < 2.6 and not (plan in ["out", "in", "rise", "to_door", "back"])
+	var carrying: bool = dog.carrying != null and is_instance_valid(dog.carrying) and dog.carrying != story.lunch
+	if dog.carrying == story.lunch and level() >= 2:
+		carrying = true                          # a friend holds out her hand for her own lunch (the book's give rule)
+	hand_out = move_toward(hand_out, 1.0 if (near and carrying) else 0.0, dt * 3.0)
+	if give_wait >= 0.0:
+		give_wait -= dt
+		if give_wait < 0.0:
+			_take_now()
+	if biscuit_after >= 0.0:
+		biscuit_after -= dt
+		if biscuit_after < 0.0 and trick_i < 0 and biscuits > 0:
+			_start_trick()
+	if trick_i < 0:
+		return
+	trick_t += dt
+	var d := dog.global_position.distance_to(global_position)
+	if d > 4.5:
+		say("Oh. Never mind", 1.4)
+		_log("gone_" + trick_name())
+		_end_trick(false)
+		return
+	if trick_t > 16.0:
+		# nobody does it: she eats it herself
+		say("Well, I'll have it then", 2.0)
+		biscuits -= 1
+		_log("ate_" + trick_name())
+		_end_trick(false)
+		return
+	var sat_now := DogVerbs.sitting(dog)
+	var air_now: bool = not dog.is_on_floor() and float(dog.velocity.y) > 0.3 and not DogVerbs.hopping(dog)
+	match trick_name():
+		"sit":
+			if sat_now and trick_t > 0.3:
+				_end_trick(true)
+			elif air_now and not trick_air:
+				_wrong("jump")
+		"speak":
+			if sat_now and not trick_sat:
+				_wrong("sit")
+			elif air_now and not trick_air:
+				_wrong("jump")
+		"up":
+			if air_now:
+				_end_trick(true)
+			elif sat_now and not trick_sat:
+				_wrong("sit")
+	if trick_i >= 0:
+		trick_sat = sat_now
+		trick_air = air_now
+
+## The hello's pose on top of the plan's: a hand down to pat, a scratch under the chin,
+## a hand out palm up for a thing, a biscuit held up (low for Sit, at her ear for
+## Speak, high for Up).
+func _hello_pose(dt: float) -> void:
+	var want := 1.0 if greet_left > 0.0 else 0.0
+	greet_k = move_toward(greet_k, want, dt * 4.0)
+	var k := greet_k
+	var h := hand_out * (1.0 - k)
+	if h > 0.01:
+		arm_r.rotation.x = lerpf(arm_r.rotation.x, 1.25, h)
+		arm_r.rotation.z = lerpf(arm_r.rotation.z, -0.15, h)
+	if k <= 0.01:
+		if biscuit:
+			biscuit.visible = false
+		return
+	match greet_as:
+		"pat":
+			# bent toward the dog, her right hand forward and down on its head, patting
+			model.rotation.x = lerpf(model.rotation.x, -0.5 if sit_w < 0.5 else -0.42, k)
+			arm_r.rotation.x = lerpf(arm_r.rotation.x, 1.05 + sin(t * 9.0) * 0.22, k)
+			arm_r.rotation.z = lerpf(arm_r.rotation.z, 0.05, k)
+		"chin":
+			model.rotation.x = lerpf(model.rotation.x, -0.4 if sit_w < 0.5 else -0.28, k)
+			arm_r.rotation.x = lerpf(arm_r.rotation.x, 1.15, k)
+			arm_r.rotation.z = lerpf(arm_r.rotation.z, sin(t * 14.0) * 0.18, k)
+		"take":
+			model.rotation.x = lerpf(model.rotation.x, -0.35, k)
+			arm_r.rotation.x = lerpf(arm_r.rotation.x, 1.1, k)
+			arm_l.rotation.x = lerpf(arm_l.rotation.x, 1.1, k)
+		"hold":
+			var lift := 1.25
+			if trick_i >= 0:
+				match str(StoryData.TRICKS[trick_i]["hold"]):
+					"ear": lift = 2.3
+					"high": lift = 2.9
+			arm_r.rotation.x = lerpf(arm_r.rotation.x, lift, k)
+			arm_r.rotation.z = lerpf(arm_r.rotation.z, 0.0, k)
+			if biscuit and trick_i >= 0:
+				biscuit.visible = true
+				biscuit.global_position = arm_r.global_position + arm_r.global_basis.y.normalized() * -0.6
+				biscuit.rotation = Vector3.ZERO
+
+## Her bench: out when her lunch is done for today, in again when it comes round.
+func go_out() -> void:
+	walk_pts = BENCH_WAY.duplicate()
+	state = "stand"
+	set_plan("out")
+	say("Lovely day for it", 1.8)
+
+func may_go_in() -> bool:
+	if plan != "bench":
+		return false
+	if trick_i >= 0 or give_wait >= 0.0 or story.game_t - hello_t < 15.0:
+		return false
+	return dog.global_position.distance_to(global_position) > 3.0 or bench_t > 150.0
+
+func go_in() -> void:
+	var w: Array = BENCH_WAY.duplicate()
+	w.reverse()
+	w.pop_front()
+	w.append(CornerWorld.CHAIR)
+	walk_pts = w
+	state = "stand"
+	set_plan("in")
+	if trick_i >= 0:
+		_end_trick(false)
+
+func _sit_on_bench() -> void:
+	global_position = BENCH_SIT
+	yaw = BENCH_YAW
+	base_pos = BENCH_SIT
+	base_yaw = BENCH_YAW
+	state = "sit"
+	rest_state = "sit"
+	bench_t = 0.0
+	story.world.open_door(false)
+	set_plan("bench")
+
+func _door_by(q: Vector3) -> void:
+	var near_door := Vector2(q.x - CornerWorld.DOORWAY.x, q.z - CornerWorld.DOORWAY.z).length() < 0.9
+	story.world.open_door(near_door)

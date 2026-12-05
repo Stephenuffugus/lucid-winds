@@ -1,5 +1,10 @@
 # RESUME.md (keep the top block true)
 
+**State, 5 Dec 2026, 07:55 UTC, the DOG lane, brief 114 (step 10, the feel), IN PROGRESS:** the world's step 9 head
+(0ced1f3ff) merged in. Order: (1) the screen, (2) trot/run/sneak, (3) feel + press-to-motion table, (4) camera,
+(5) steal beat + caught look, (6) wake_up, (7) shadow stand-in + two-shot to her side, (8) back of her head,
+(9) scripts' share of a frame. Done so far: the merge.
+
 **State, 5 Dec 2026, 07:47 UTC, the DOG lane's short job (the director's asks after the sheet, 05:15 UTC), DONE:**
 all six asks in, a commit and a rule each, 54/54 rules: (1) the lens rests BEHIND her (11ff5c3d4, `lens_rests`);
 (2) the STORY lane's asks (9f8dd1d02, `hello_asks`); (3) Take, `dog.take_from(thing)` (0012f168f, `take_from`);
@@ -9,6 +14,19 @@ after a hand-over (0aec9d9a8, `sausages_after`), sprint ears low and long + a li
 sheet: top of NOTES.md. Sheet `lw-drafts/drops-dec04/biscuit/sheets/dog-asks.png` (443 KB, opened). Picture
 builds (gone at restart): /tmp/biscuit-scratch/asksboth/web/{new,old}. NEXT for this lane: step 10 is the next
 brief's (do not start it); the sprint ears from straight behind still read short in the game frame.
+
+**WORLD lane, brief 108 (step 9), started 05:07 UTC 5 Dec on `biscuit-world-dec04`:** MERGED (05:08 to 05:27):
+dog c0aef336a (fast-forward, HELLO READY 7f3fbd59c), story 7714f9c9c (it carried cast 8dbcea4c9: OLD LADY, CHILD,
+POSTMAN, CROW, PUPPY READY), town 690b8623d, sound b4f46111c. Rules on the merge: room 48/48, story 41/41, cast 47/47,
+sound 6/6 (its runner needs `$BB_SCRATCH/wav` linked to `/tmp/biscuit-scratch-sound/wav`), town 28/28, home 5/5,
+street 15/15, sniff 11/11, hero 42/49, world-town 12/15 (her block whole at frame 9), NEW world-facing 37/37.
+BUILT: she faces away (proven), every place opens on a three-quarter view behind her right shoulder, the portrait
+guard, Her lunch opens on the dog, Meet the neighbours opens between the old lady (face 43 px) and the postman with
+extras and the puppy, the van's rear dressed, Evening warmer, the market lit in its view, the music plumbing.
+**07:16 RELEASED step 9: biscuit-web-dec04 390a42a51 from 5a5fa8677, DRY green (never release step 9 again);
+PHONE-BUILD.txt line one written.** DONE 07:50: every picture run, the budget table (worst Meet the neighbours 69 / 58,779), the sheet
+`sheets/world-step9.png` (opened, nine faults listed in NOTES-world.md), report 108. Branch after the release: 909c7bc06
+(Her lunch's opening cuts instead of gliding past the cottage: NOT released). Next shift: NOTES-world.md "NEXT SHIFT FIRST".
 
 **State, 5 Dec 2026, 05:10 UTC, the DOG lane after the owner played step 8 (brief 79 amended at its top), DONE
 but for three pictures:** the box restarted 00:29 (scratch rebuilt: `tools/check.sh 1`). The world's step 8

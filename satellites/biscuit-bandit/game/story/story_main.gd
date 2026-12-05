@@ -41,6 +41,14 @@ var rounds := 0
 var catching := false
 var intro: StoryIntro = null
 var glove: StoryCarry
+var hide: StoryHide
+var face: StoryFace = null             # the old lady's face (until the CAST lane's old lady is ready)
+var hs_mission: StoryMission
+var last_done := ""                     # the mission done last: the panel offers the other
+var slippers: Array[StoryCarry] = []
+var lost: Array = []                    # glove, hat, trowel: one at a time inside her gate
+var lost_i := 0
+var lost_t := -1.0
 var things: StoryThings
 var birds: StreetReactor
 var line: StreetReactor
@@ -116,6 +124,13 @@ func _ready() -> void:
 	dog.dropped.connect(_on_dropped)
 	dog.grabbed.connect(_on_grabbed)
 	mission = StoryMission.new("her_lunch", self, save_file)
+	hide = StoryHide.new()
+	hide.name = "hide"
+	add_child(hide)
+	hide.setup(self)
+	hs_mission = StoryMission.new("hide_seek", self, save_file)
+	if hs_mission.done_count() == 0 or hs_mission.due():
+		_begin_hide()
 	if mission.done_count() == 0 or mission.due():
 		begin_round()
 	else:
@@ -153,12 +168,26 @@ func _small_things() -> void:
 	add_child(birds)
 	add_reactor(birds)
 	birds.fired.connect(func(ev: Dictionary): cat.notice(ev["pos"], "birds"))
+	birds.fired.connect(things.birds_up)
 	line = preload("res://street/r_line.gd").new()
 	line.place(Vector3(-1.6, 0.0, -11.35), PI * 0.5, 3)
 	line.name = "line"
 	line.setup(self, "line")
 	add_child(line)
 	add_reactor(line)
+	line.fired.connect(things.line_pulled)
+	# her slippers under the bench (the book's #15): carried to her mat, or anywhere else
+	for k in 2:
+		slippers.append(_spawn_story("slipper", Transform3D(Basis(Vector3.UP, 0.2 + k * 0.5), StoryThings.SLIPPERS + Vector3(k * 0.2, 0, k * 0.08))))
+	# the lost things, one at a time inside her gate: the glove, then her sun hat, then her trowel
+	lost = [glove, _spawn_story("hat", Transform3D(Basis(Vector3.UP, 0.3), GLOVE_AT + Vector3(0, 0.01, 0))),
+		_spawn_story("trowel", Transform3D(Basis(Vector3.UP, 1.1), GLOVE_AT))]
+	lost[1].take_away()
+	lost[2].take_away()
+
+## Where her head is on her figure (a sun hat sits on it).
+func lady_head_h() -> float:
+	return 1.62
 
 ## Her own warm light: her figure's material with a soft warm emission, as if lit by her lamp.
 func _lady_glow() -> void:
@@ -212,7 +241,7 @@ func _env() -> void:
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.65
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 18.0
+	sun.directional_shadow_max_distance = 14.0        # was 18: the shadow pass drew the far terraces again (the street views went over 60,000)
 	add_child(sun)
 	# her face lit (it was in shade): NOT a lamp (in this renderer an omni light draws every
 	# lit thing again: the paws-up view went to 82 draw calls), a warm glow in her own colours
@@ -289,8 +318,12 @@ func _on_ui(id: String) -> void:
 		"bark": dog.bark()
 		"sit": dog.toggle_sit()
 		"turn": dog.turn_item()
+		"sniff": hide.toggle_sniff()
 
 func _unhandled_input(ev: InputEvent) -> void:
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.physical_keycode == KEY_V:
+		hide.toggle_sniff()                    # the keyboard's sniff (the button: story_ui "sniff")
+		return
 	if ev.is_action_pressed("grab"):
 		_grab()
 	elif ev.is_action_pressed("jump"):
@@ -305,6 +338,16 @@ func _unhandled_input(ev: InputEvent) -> void:
 		cam.orbit(-ev.relative.x * 0.006, -ev.relative.y * 0.005)
 
 func _on_bark(p: Vector3, radius: float, _muffled: bool) -> void:
+	# hide and seek: a soft bark under a friend cat's wall asks for the game; in the game a
+	# soft bark near the hidden cat finds it, a loud one sends it off to another spot
+	var soft := DogVerbs.bark_soft(dog)
+	lady.on_dog_bark(soft)
+	if soft and hide.ask(dog.global_position):
+		for k in reactors:
+			if reactors[k] != cat:
+				reactors[k].on_bark(p, radius)
+		return
+	hide.on_dog_signal(soft)
 	cat.on_bark(p, radius)
 	for k in reactors:
 		if reactors[k] != cat:
@@ -346,6 +389,10 @@ func _story_tick(dt: float) -> void:
 	corner.aim_gap(dog.global_position)
 	# the plate cannot be taken while she is in her room
 	lunch.grab_enabled = not lady.in_room() and lunch.state == "home" or lunch.state == "dropped"
+	if lost_t >= 0.0:
+		lost_t -= dt
+		if lost_t < 0.0:
+			lost[lost_i].return_home()
 	if lunch_back_t >= 0.0:
 		lunch_back_t -= dt
 		if lunch_back_t < 0.0:
@@ -377,10 +424,33 @@ func _story_tick(dt: float) -> void:
 		_set_turn(pending_turn)
 		pending_turn = {}
 	_unstick()
+	# her front bench: out when her lunch is done for today; in again when it comes round
+	# (and nobody is busy with her)
+	if BENCH_AFTER_LUNCH and not mission.running and lady.plan == "table" and lady.pt > 4.0 \
+			and not corner.in_room(dog.global_position) and not corner.on_sill(dog.global_position):
+		lady.go_out()
 	if mission.running:
 		mission.tick()
 	elif mission.due():
-		begin_round()
+		if lady.plan == "bench":
+			if lady.may_go_in():
+				lady.go_in()
+		elif lady.plan != "out" and lady.plan != "in":
+			begin_round()
+	_hello_scan()
+	hide.tick(dt)
+	ui.set_sniff(hide.sniffing)
+	# her face: worn once her figure is built; an O while she says something surprised
+	if face == null and lady.model != null:
+		face = StoryFace.new()
+		face.name = "Face"
+		lady.model.add_child(face)
+	if face != null:
+		face.set_o(lady.bubble.visible and StoryFace.surprised(lady.bubble.text))
+	if hs_mission.running:
+		hs_mission.tick()
+	elif hs_mission.due() and hide.state == "idle":
+		_begin_hide()
 	_panel()
 
 ## Nothing may be left stuck: a dog in her room with no way out gets one.
@@ -388,8 +458,25 @@ func _unstick() -> void:
 	if corner.in_room(dog.global_position) and corner.window_mode != "open" and not corner.flap_open:
 		corner.set_flap(true)
 
+## The panel offers ONE mission, never in an order: the one she is in the middle of, else
+## the one not just done; the other's title rides beside, small ("or ...").
+func offered() -> StoryMission:
+	if hs_mission.running and hs_mission.step >= 2:
+		return hs_mission                      # in the middle of the game
+	if mission.running and (mission.step >= 2 or cat.mode in ["follow", "to_step", "call", "fussed"]):
+		return mission                         # in the middle of taking her lunch
+	if last_done == "her_lunch" and hs_mission.running:
+		return hs_mission
+	if mission.running:
+		return mission
+	return hs_mission
+
 func _panel() -> void:
-	ui.mission_line = mission.say() if mission.running else "Done for today"
+	var m := offered()
+	var other := hs_mission if m == mission else mission
+	ui.mission_title = str(m.def["title"])
+	ui.mission_line = m.say() if m.running else "Done for today"
+	ui.mission_other = str(other.def["title"]) if other.running else ""
 	var rs := []
 	for who in save_file.data["met"]:
 		rs.append([who, level(who)])
@@ -414,6 +501,7 @@ func begin_round() -> void:
 	if fish.state != "carried":
 		fish.return_home()
 	lady.fuss_for = float(turn["fuss"])
+	lady.new_day()
 	lady._sit_down()
 	corner.open_door(false)
 	mission.begin()
@@ -454,13 +542,49 @@ func fact(f: String) -> bool:
 			return lunch.state == "home" and not bool(round_flags.get("lunch_eaten", false))
 		"lady_back":
 			return lady.in_room() and lady.plan in ["back", "table"] and lunch.state == "home"
+		"hs_counting":
+			return hide.state in ["count", "seek", "found", "between", "cat_count", "cat_seek"]
+		"hs_seeking":
+			return hide.state in ["seek", "cat_seek"]
+		"hs_between":
+			return hide.state == "between"
+		"hs_off":
+			return hide.state == "idle"
+		"hs_won":
+			return hide.won
 		"seen":
 			var s := seen_flag
 			seen_flag = false
 			return s
 	return false
 
+func _begin_hide() -> void:
+	hs_mission.begin()
+	hide.set_turn(hs_mission.turn)
+
+func do_hs_mark() -> void:
+	if offered() == hs_mission:
+		corner.mark(Vector3(StoryHide.WALL_FOOT.x - 0.4, 0.0, StoryHide.WALL_FOOT.z), 0.75)
+
+func do_hs_unmark() -> void:
+	if offered() == hs_mission:
+		corner.mark(null)
+
+func do_hs_done() -> void:
+	last_done = "hide_seek"
+	_stamp("found_you", "")
+	raise("cat", "hide")
+	if mission.running:
+		mission._enter()               # the lunch's guide back where it was
+	_note("hide and seek done: " + str(hs_mission.done_count()))
+
+## Hide and seek may start: the cat up on its wall, nothing in her mouth, not in the
+## middle of taking the lunch.
+func may_hide_seek() -> bool:
+	return hs_mission.running and dog.carrying == null and not (mission.running and mission.step >= 2)
+
 func do_lunch_done() -> void:
+	last_done = "her_lunch"
 	if bool(round_flags.get("treat_eaten", false)):
 		_stamp("treat", "")
 	if bool(round_flags.get("lunch_eaten", false)):
@@ -516,7 +640,7 @@ func raise(who: String, act: String) -> bool:
 	if r.has("min"):
 		nv = maxi(lv, int(r["min"]))
 	if r.has("add"):
-		nv = mini(3, lv + int(r["add"]))
+		nv = maxi(lv, mini(int(r.get("max", 3)), lv + int(r["add"])))
 	today[key] = true
 	meet(who)
 	if nv != lv:
@@ -691,6 +815,8 @@ func cat_ate_fish(f: StreetCarry) -> void:
 func _on_grabbed(it: Item) -> void:
 	if it == treat and treat != null:
 		_eat(treat)
+	elif it == wool:
+		things.wool_taken(wool.pos())
 
 func _on_dropped(it: Item, _delivered: bool) -> void:
 	if catching:
@@ -699,14 +825,19 @@ func _on_dropped(it: Item, _delivered: bool) -> void:
 		var p := lunch.pos()
 		if not corner.in_her_ground(p) and not corner.in_room(p) and not corner.on_sill(p):
 			_eat(lunch)
-	elif it == glove:
-		var gp := glove.pos()
+	elif it is StoryCarry and lost.has(it) and it == lost[lost_i]:
+		var gp := (it as StoryCarry).pos()
 		if gp.distance_to(CornerWorld.BASKET) < 1.2 or gp.distance_to(CornerWorld.STEP) < 1.0 or gp.distance_to(lady.global_position) < 2.0:
-			glove.take_away()
-			lady.say("My glove! Thank you, dear", 2.0)
+			(it as StoryCarry).take_away()
+			things.lost_returned((it as StoryCarry).street_kind, gp)
 			lady.lines["thanks"] += 1
-			_stamp("glove", "")
+			if it == glove:
+				_stamp("glove", "")
 			raise("old_lady", "glove")
+			lost_i = (lost_i + 1) % lost.size()
+			lost_t = 25.0                      # the next one turns up inside her gate a little later
+	elif it is StoryCarry and (it as StoryCarry).street_kind == "slipper":
+		things.slipper_dropped((it as StoryCarry).pos())
 	elif it == wool:
 		var p := wool.pos()
 		if p.distance_to(CornerWorld.BASKET) < 1.2 or p.distance_to(lady.global_position) < 2.0:
@@ -735,6 +866,79 @@ func on_pat(by: StreetPerson) -> void:
 	super(by)
 	if by == lady:
 		raise("old_lady", "pat")
+
+# ---------------------------------------------------------------- THE HELLO (contract of 01:40 UTC 5 Dec)
+## Anything she can say hello to is in the group `greetable` (the cat, the old lady) and
+## has on_dog_hello(dog), greet_spot(), hello_kind(). The DOG lane owns the button (a paw
+## in Turn's place while dog.greet_near is set; E on a keyboard) and emits said_hello(node)
+## ("HELLO READY" 7f3fbd59c): the corner's controls extend the dog's, so it is here with no
+## line of ours. (A stand-in paw of the corner's own lived here for an hour before that.)
+const HELLO_R := 2.2
+const HELLO_DEG := 70.0
+const BENCH_AFTER_LUNCH := true        # the old lady out on her front bench when her lunch is done for today
+var hello_target: Node3D = null
+var hellos_said := 0
+
+func dog_has_hello() -> bool:
+	return dog.has_signal("said_hello")
+
+func nearest_greetable() -> Node3D:
+	var best: Node3D = null
+	var bd := HELLO_R
+	var d0 := dog.global_position
+	var fwd: Vector3 = dog.forward()
+	fwd.y = 0.0
+	for n in get_tree().get_nodes_in_group("greetable"):
+		if not (n is Node3D) or not n.has_method("on_dog_hello"):
+			continue
+		var q: Vector3 = n.call("greet_spot") if n.has_method("greet_spot") else (n as Node3D).global_position
+		var to := Vector3(q.x - d0.x, 0.0, q.z - d0.z)
+		var dist := to.length()
+		if dist > bd or absf(q.y - d0.y) > 1.5:
+			continue
+		if dist > 0.5 and fwd.length() > 0.01 and rad_to_deg(fwd.normalized().angle_to(to.normalized())) > HELLO_DEG:
+			continue
+		best = n
+		bd = dist
+	return best
+
+func _hello_scan() -> void:
+	hello_target = nearest_greetable()
+
+## The paw (tests and pictures): the dog's own say_hello (she turns, the hello pose or the
+## give, on_dog_hello, said_hello); without the DOG lane's, straight to the nearest.
+func say_hello() -> bool:
+	var n := nearest_greetable()
+	if dog.has_method("say_hello"):
+		var ok := bool(dog.call("say_hello", n)) if n != null else bool(dog.call("say_hello"))
+		if ok:
+			hellos_said += 1
+			_note("hello " + str(dog.get("said_to")))
+		return ok
+	if n == null:
+		return false
+	var q: Vector3 = n.call("greet_spot") if n.has_method("greet_spot") else n.global_position
+	var to := q - dog.global_position
+	if Vector2(to.x, to.z).length() > 0.2:
+		dog.heading = atan2(-to.x, -to.z)
+	n.call("on_dog_hello", dog)
+	hellos_said += 1
+	_note("hello " + str(n.name))
+	return true
+
+## Her lunch given back to her (a hello with it in her mouth, or dropped at her feet while
+## she holds out her hand): no Tut tut, no paw print, no fall; the try goes back a step.
+func lunch_given_back() -> void:
+	catching = true
+	if dog.carrying == lunch:
+		if dog.has_method("hand_over"):
+			dog.call("hand_over")
+		else:
+			dog.drop(true)
+	catching = false
+	lunch.return_home()
+	round_flags["given_back"] = int(round_flags.get("given_back", 0)) + 1
+	_note("lunch given back")
 
 func _note(s: String) -> void:
 	story_events.append("%.1f %s" % [game_t, s])
@@ -773,7 +977,9 @@ func state() -> Dictionary:
 		"zone": corner.room_of(dog.global_position), "flags": round_flags, "events": story_events.slice(maxi(0, story_events.size() - 12)),
 		"panel": {"line": ui.mission_line, "residents": ui.residents}, "frames": Engine.get_physics_frames(),
 		"shoos": shoos, "hop_queue": hop_queue.size(), "cam": cam.snapshot(),
-		"intro": intro != null and is_instance_valid(intro) and not intro.done, "glances": glances, "glance_on": glance_cam != null}
+		"intro": intro != null and is_instance_valid(intro) and not intro.done, "glances": glances, "glance_on": glance_cam != null,
+		"things": things.snapshot(), "hide": hide.snapshot(), "hs": hs_mission.snapshot(), "offered": offered().id,
+		"face": {"on": face != null, "o": face != null and face.is_o}}
 
 func _debug(a) -> Variant:
 	if not (test_mode or DisplayServer.get_name() == "headless"):
@@ -899,15 +1105,170 @@ func _debug(a) -> Variant:
 			"dig": things._dig()
 			"drink": things._drink()
 			"bell": things._ring()
+			"bath": things._bath()
+			"hose": things._hose()
+			"birds": things.birds_up({"pos": StoryThings.BATH})
+			"line": things.line_pulled({"pos": Vector3(-1.6, 0.0, -11.35)})
 	if d.has("birds"):
 		birds.on_bark(Vector3(-4.6, 0.0, -0.55), 9.0)
 	if d.has("look_out"):
 		lady.table_t = 9.3 if bool(d["look_out"]) else 4.0
+	if d.has("mark"):
+		# a plain red box on her mouth socket (its own material, nothing shared): the control
+		var mk := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.3, 0.06, 0.06)
+		mk.mesh = bm
+		var sm := StandardMaterial3D.new()
+		sm.albedo_color = Color(1, 0, 0)
+		sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mk.material_override = sm
+		mk.name = "ProbeMark"
+		dog.body.mouth.add_child(mk)
+	if d.has("close_cam"):
+		# a camera 0.9 m behind and above her head, looking at her mouth
+		if over_cam == null:
+			over_cam = Camera3D.new()
+			add_child(over_cam)
+		var m: Vector3 = dog.body.mouth.global_position
+		var f := dog.forward().rotated(Vector3.UP, float(d.get("close_yaw", 0.0)))
+		over_cam.global_position = m - f * float(d["close_cam"]) + Vector3(0, float(d.get("close_h", 0.35)), 0)
+		over_cam.look_at(m, Vector3.UP)
+		over_cam.fov = 50.0
+		over_cam.current = true
+	if d.has("drive"):
+		# the stick, for pictures of her on the move: [x, z, strength, run]
+		var dv: Array = d["drive"]
+		drive = Vector3(float(dv[0]), 0, float(dv[1])).normalized() * float(dv[2]) if float(dv[2]) > 0.0 else Vector3.ZERO
+		drive_run = dv.size() > 3 and bool(dv[3])
+	if d.has("drop"):
+		dog.drop()
+	if d.has("hs"):
+		# hide and seek, staged for pictures: ask (at the wall foot), a spot, the sniff view, the win
+		match str(d["hs"]):
+			"ask":
+				save_file.set_level("cat", maxi(2, level("cat")))
+				hide.ask(dog.global_position)
+			"won":
+				hide._win()
+	if d.has("hs_spot"):
+		var sid := str(d["hs_spot"])
+		hide.spot_id = sid
+		hide.state = "seek"
+		hide.t = 0.0
+		cat.mode = "hs"
+		hide.path = [cat.p]
+		for q in StoryHide.SPOTS[sid]["via"]:
+			hide.path.append(q)
+		hide.path.append(StoryHide.SPOTS[sid]["at"])
+		hide._build_ribbon()
+		hide.path_i = hide.path.size() - 1
+		cat.p = StoryHide.SPOTS[sid]["at"]
+	if d.has("sniff"):
+		hide._set_sniff(bool(d["sniff"]))
+		hide.scam.debug_k = 1.0 if bool(d["sniff"]) else -1.0
+	if d.has("face_cam"):
+		# a close camera on the old lady's face (NOT the player's camera: labelled so on the sheet)
+		if over_cam == null:
+			over_cam = Camera3D.new()
+			add_child(over_cam)
+		var fm: Node3D = lady.model
+		over_cam.global_position = fm.to_global(Vector3(0.12, 1.66, -0.62))
+		over_cam.look_at(fm.to_global(Vector3(0, 1.61, 0)), Vector3.UP)
+		over_cam.fov = 40.0
+		over_cam.current = true
+	if d.has("give_slipper"):
+		var sl: StoryCarry = slippers[int(d["give_slipper"])]
+		if dog.carrying == null:
+			dog.grab(sl)
+	if d.has("give_lost"):
+		var it: StoryCarry = lost[lost_i]
+		if it.state != "home":
+			it.return_home()
+		if dog.carrying == null:
+			dog.grab(it)
+	if d.has("paw"):
+		# the paw button (the corner's own, or the DOG lane's once it lands): the nearest greetable
+		say_hello()
+	if d.has("hello_to"):
+		var who: Node = lady if str(d["hello_to"]) == "lady" else cat
+		who.on_dog_hello(dog)
+	# pictures of the hello on a slow page (1 frame a second under load: game time crawls),
+	# each thing set straight into its state
+	if d.has("trick"):
+		lady.biscuits = maxi(lady.biscuits, 1)
+		lady._start_trick()
+	if d.has("cat_invite"):
+		cat.pose_at(dog.global_position + dog.forward() * 1.05 + dog.global_basis.x.normalized() * 0.7, "follow")
+		cat.invite_t = StoryCat.INVITE_S - 1.3
+		cat.inviting_front = true
+	if d.has("cat_lean") or d.has("cat_nap"):
+		var side := dog.global_basis.x.normalized()
+		var cq := dog.global_position + side * (0.38 + 0.08 * StoryCat.SIZE) + dog.forward() * 0.3
+		cq.y = corner.ground_y(cq.x, cq.z)
+		dog.sitting = true
+		cat.pose_at(cq, "nap" if d.has("cat_nap") else "lean")
+		cat.cy = dog.heading
+		cat.up_t = 0.0
+		cat.lean_t = 0.5
+	if d.has("finish"):
+		# her lunch done for today (pictures: the bench is where she is after it)
+		if mission.running:
+			mission._finish()
+	if d.has("lady_bench"):
+		lady.walk_pts = []
+		lady.new_day()
+		lady._sit_on_bench()
+	if d.has("give_lunch"):
+		if lunch.state != "home":
+			lunch.return_home()
+		if dog.carrying == null:
+			dog.grab(lunch)
+	if d.has("probe"):
+		return _probe()
 	if d.has("count"):
 		return _count_meshes()
 	if d.has("next"):
 		return story_next()
 	return state()
+
+## Where the carried lunch really is, as the drawing camera sees it (the sausage fault).
+func _probe() -> Dictionary:
+	var c := get_viewport().get_camera_3d()
+	var v: Node3D = lunch.vis
+	var o := {"state": lunch.state, "carrying": dog.carrying == lunch}
+	var V := func(p: Vector3) -> Array: return [snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001)]
+	o["vis_parent"] = str(v.get_parent().get_path()) if v.get_parent() else ""
+	o["vis_in_tree"] = v.is_visible_in_tree()
+	o["vis_pos"] = V.call(v.global_position)
+	o["vis_scale"] = V.call(v.global_transform.basis.get_scale())
+	o["mouth"] = V.call(dog.body.mouth.global_position)
+	o["mouth_scale"] = V.call(dog.body.mouth.global_transform.basis.get_scale())
+	o["body"] = dog.body.get_script().resource_path if dog.body.get_script() else ""
+	o["cam"] = V.call(c.global_position)
+	o["cam_name"] = str(c.name)
+	o["screen"] = [snappedf(c.unproject_position(v.global_position).x, 0.1), snappedf(c.unproject_position(v.global_position).y, 0.1)]
+	o["in_frustum"] = c.is_position_in_frustum(v.global_position)
+	var kids := []
+	for k in v.get_children():
+		var e := {"n": str(k.name), "cls": k.get_class()}
+		if k is GeometryInstance3D:
+			var gi := k as GeometryInstance3D
+			e["vis"] = gi.is_visible_in_tree()
+			e["layers"] = gi.layers
+			e["aabb"] = str(gi.get_aabb())
+			e["gscale"] = V.call(gi.global_transform.basis.get_scale())
+			e["xparent"] = str(gi.get_parent().name)
+			if k is MeshInstance3D and (k as MeshInstance3D).mesh:
+				e["surf"] = (k as MeshInstance3D).mesh.get_surface_count()
+		kids.append(e)
+	o["vis_kids"] = kids
+	if lunch.links:
+		o["links_vis"] = lunch.links.is_visible_in_tree()
+		o["link0"] = V.call(lunch.links.multimesh.get_instance_transform(0).origin)
+		o["link5"] = V.call(lunch.links.multimesh.get_instance_transform(5).origin)
+		o["links_screen"] = [snappedf(c.unproject_position(lunch.links.multimesh.get_instance_transform(0).origin).x, 0.1), snappedf(c.unproject_position(lunch.links.multimesh.get_instance_transform(0).origin).y, 0.1)]
+	return o
 
 func _count_meshes() -> Dictionary:
 	var out := {}
