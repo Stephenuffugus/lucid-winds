@@ -16,7 +16,7 @@ CELLS = [
     ("e03", "3. Out to Home: the street at evening"),
     ("e04", "4. Meet the neighbours: hello, postman"),
     ("e05", "5. Win the cat: sit quietly by its wall"),
-    ("e06", "6. She fusses the cat at her door"),
+    ("e06", "6. Her side passage: the way in"),
     ("e07", "7. In her room (its own camera): taken"),
     ("e08", "8a. Seen with them: Tut tut"),
     ("e09", "8b. Or away unseen: Got away! Yum!"),

@@ -29,10 +29,14 @@ a nap moves it on); whose dog (a family's, nobody shown); words or sounds (a few
   the hard steps in place (near the cat "Now sit, and wait quietly"; a cat run off "Too fast! Wait, then walk slowly";
   in her passage "Jump onto the water butt!", on it "Now jump up to her sill!"); 523227a1e her room's insides not
   drawn past 10 m, her flowers past 14 m (the street view from her gate was still 60,307 after the postman move).
-- IN PROGRESS 10:10: the re-shoots on the browser lock (`/tmp/biscuit-scratch-story/chain7.sh`, log ev-run4.log:
-  e03,e10,e13 then e14,e05,e11 then e07,e08 then e04,e06); then
-  `python3 test/story-evening.py /home/codespace/lw-drafts/drops-dec04/biscuit/sheets/story-evening.png` (a first
-  sheet is already there, 10 of 14, OLD ones marked) and the report `reports/113-biscuit-step-ten-the-evening.md`.
+- 8a0d085c8 bubbles kept under the goal line; 84ac8c4d0 the goal line steps down out of the way of the cat, her face,
+  the plate. Full rules 61/61 on cf72671a3; subsets green after.
+- DONE 10:35 the sheet `sheets/story-evening.png` (13 of 14 pictures, 237 KB; "8a Tut tut" not shot yet: queued
+  e08 after `chain7.sh`; if it lands: `python3 test/story-evening.py OUT`). The report
+  `/home/codespace/lw-drafts/week-dec03/reports/113-biscuit-step-ten-the-evening.md`.
+- NEXT (a next pass): adopt the TOWN lane's basket in HOME and hang the story's brain on HOME (StoryMain over
+  HomeCorner) so Play can open HOME; the DOG lane's wake_up / steal_beat / frame_two / the "nap" and "take" button
+  pictures when they land (all guarded today); the "Tut tut" picture; the lids picture.
 - Rules: `BB_SCRATCH=/tmp/biscuit-scratch-story tools/check.sh 1 res://story/corner.tscn` then `node test/story-rules.mjs`
   (a second scratch `/tmp/biscuit-scratch-story-dev` for quick runs). The old rules run with StoryEvening.ON off;
   the `ev_*` rules with it on.
