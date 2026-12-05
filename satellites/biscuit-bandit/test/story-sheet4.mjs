@@ -16,13 +16,14 @@ const pf = `${SHOTS}/story-sheet4.json`;
 const out = fs.existsSync(pf) ? JSON.parse(fs.readFileSync(pf)) : {};
 const V = {
   // THE BALL OVER THE WALL (M4): she has thrown it over; on tiptoe at the low wall, "Oh no! My ball!"
-  ball_over: { steps: [{ drive: [0, 0, 0] }, { dog: [5.7, 0.02, 5.1], yaw: 0.62, cam_off: 0, cam_hold: H }, { ball_shot: 'wall' }], wait: 3 },
+  ball_over: { steps: [{ drive: [0, 0, 0] }, { dog: [6.4, 0.02, 4.3], yaw: 0.05, cam_off: 0, cam_hold: H }, { ball_shot: 'wall' }], wait: 3 },
   // in the old lady's rose bed at the back, walking softly: the roses bend round her and spring back; the ball ahead
-  ball_roses: { steps: [{ ball_shot: 'roses' }, { dog: [2.75, 0.02, -10.2], yaw: 0.05, cam_off: 0, cam_hold: H }, { drive: [0, -1, 0.35] }], wait: 4 },
+  // (from the west, along the bed: from the south the lens would be inside her cottage's back wall)
+  ball_roses: { steps: [{ ball_shot: 'roses' }, { dog: [1.2, 0.02, -11.05], yaw: -PI * 0.5, cam_off: 0, cam_hold: H }, { drive: [1, 0, 0.35] }], wait: 4 },
   // dropped at her feet: she cheers, arms up, "My ball! Thank you!"
-  ball_give: { steps: [{ drive: [0, 0, 0] }, { drop: true }, { dog: [4.85, 0.02, 3.55], yaw: -1.85, cam_off: 0, cam_hold: H }, { ball_shot: 'give' }], wait: 3 },
+  ball_give: { steps: [{ drive: [0, 0, 0] }, { drop: true }, { dog: [5.75, 0.02, 3.9], yaw: -1.62, cam_off: 0.9, cam_hold: H }, { ball_shot: 'give' }], wait: 3 },
   // fetch: the ball in her mouth, back along the pavement to her, her hand out for it
-  ball_fetch: { steps: [{ drive: [0, 0, 0] }, { dog: [3.75, 0.02, 4.05], yaw: -1.62, cam_off: 0, cam_hold: H }, { ball_shot: 'fetch' }], wait: 3 },
+  ball_fetch: { steps: [{ drive: [0, 0, 0] }, { dog: [4.7, 0.02, 4.15], yaw: -1.62, cam_off: 0.8, cam_hold: H }, { ball_shot: 'fetch' }], wait: 3 },
   // turn three: plop, in the water butt under her window; paws up to it
   ball_butt: { steps: [{ drive: [0, 0, 0] }, { drop: true }, { ball_shot: 'butt' }, { dog: [3.35, 0.02, -5.75], yaw: 1.05, cam_off: 0, cam_hold: H }, { grab: true }, { frames: 2 }], wait: 1 },
   // her face, close, from the PLAYER'S camera: a hello on her bench (the two-shot)

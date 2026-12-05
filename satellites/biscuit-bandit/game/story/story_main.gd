@@ -76,6 +76,7 @@ func _ready() -> void:
 	dog.global_position = CornerWorld.DOG_START
 	dog.heading = CornerWorld.DOG_YAW
 	_dog_shadow.call_deferred()
+	_budget_ranges.call_deferred()
 	cat = StoryCat.new()
 	cat.name = "cat"
 	cat.story = self
@@ -297,6 +298,20 @@ func _sky_dome() -> void:
 ## shadow on the sill or the lawn is the same shape (ShadowProxy). The painted dog
 ## keeps its own.
 var shadow_proxy_tris := {}
+
+## (5 Dec, the ball over the wall: the street view toward the cottage measured 62,123 triangles
+## with the child in it) What is not drawn far away: the old lady's body past 13 m (she is
+## at her table indoors or on her bench; from the street she is behind her own walls) and
+## the garden's pigeons past 13 m (specks at that range).
+const FAR_LADY := 13.0
+const FAR_BIRDS := 13.0
+func _budget_ranges() -> void:
+	if lady.cast_body != null and lady.cast_body.body != null:
+		for n in lady.cast_body.body.find_children("*", "GeometryInstance3D", true, false):
+			(n as GeometryInstance3D).visibility_range_end = FAR_LADY
+	for n in birds.find_children("*", "GeometryInstance3D", true, false):
+		(n as GeometryInstance3D).visibility_range_end = FAR_BIRDS
+
 func _dog_shadow() -> void:
 	shadow_proxy_tris["dog"] = ShadowProxy.for_dog(dog.body)
 	if lady.model:

@@ -118,6 +118,15 @@ func _face(who: String, c: Vector2, s: float) -> void:
 			_b_disc(c + Vector2(0, -0.45) * s, 0.82 * s, Color(0.85, 0.85, 0.87), 1.0, 0.45, 12)
 			_b_ring(c + Vector2(-0.33, 0.0) * s, 0.2 * s, 1.0 * u, Color(0.3, 0.25, 0.2), 1.0, 1.0, 8)
 			_b_ring(c + Vector2(0.33, 0.0) * s, 0.2 * s, 1.0 * u, Color(0.3, 0.25, 0.2), 1.0, 1.0, 8)
+		"child":
+			# curly black hair round a brown face, two dark eyes, a smile
+			for k in 7:
+				var a := PI + k * PI / 6.0
+				_b_disc(c + Vector2(cos(a), sin(a) * 0.9) * s * 0.92, 0.34 * s, Color(0.12, 0.08, 0.06), 1.0, 1.0, 8)
+			_b_disc(c + Vector2(0, 0.08) * s, s * 0.82, Color(0.55, 0.36, 0.25), 1.0, 1.05, 14)
+			_b_disc(c + Vector2(-0.3, 0.0) * s, 0.12 * s, Color(0.1, 0.07, 0.05), 1.0, 1.3, 6)
+			_b_disc(c + Vector2(0.3, 0.0) * s, 0.12 * s, Color(0.1, 0.07, 0.05), 1.0, 1.3, 6)
+			_b_line(c + Vector2(-0.28, 0.38) * s, c + Vector2(0.28, 0.38) * s, 0.1 * s, Color(0.98, 0.9, 0.85))
 		_:
 			_b_disc(c, s, ink, 1.0, 1.0, 12)
 

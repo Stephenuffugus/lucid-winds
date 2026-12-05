@@ -20,7 +20,7 @@ extends Node3D
 
 signal said(text: String)
 
-const CHILD_SPOT := Vector3(5.9, 0.0, 3.85)       # the pavement outside the dog's own front (a third of the way in from her gap)
+const CHILD_SPOT := Vector3(6.9, 0.0, 3.95)       # the pavement outside the dog's own front, by the gap in its fence (clear of the pillar box)
 const CHILD_WALL := Vector3(4.15, 0.0, 3.1)       # on tiptoe at the old lady's low front wall, by the end of the cat's wall
 const CHILD_GATE := Vector3(8.3, 0.0, 3.45)       # waiting sadly at the gap in the dog's own fence
 const ROSES := Rect2(1.65, -11.75, 1.9, 1.15)     # the rose bed at the back of her garden, by the passage's end
@@ -107,9 +107,8 @@ func setup(s: Node) -> void:
 func _roses() -> void:
 	var bed := StreetGeo.baked(func(g: StreetGeo):
 		g.box(Vector3(ROSES.size.x, 0.06, ROSES.size.y), Vector3(ROSES.get_center().x, 0.03, ROSES.get_center().y), Color(0.32, 0.22, 0.14), false)
-		for k in 9:
-			var x := ROSES.position.x + 0.1 + (k % 5) * 0.42
-			g.box(Vector3(0.16, 0.05, 0.08), Vector3(x, 0.03, ROSES.end.y + 0.06), Color(0.62, 0.58, 0.52), false, Basis(Vector3.UP, k * 0.3)))
+		# a low edge of old dark bricks (pale stones read as teeth in the first picture)
+		g.box(Vector3(ROSES.size.x + 0.1, 0.07, 0.1), Vector3(ROSES.get_center().x, 0.035, ROSES.end.y + 0.05), Color(0.42, 0.28, 0.22), false))
 	bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	bed.visibility_range_end = ROSE_FAR
 	add_child(bed)
