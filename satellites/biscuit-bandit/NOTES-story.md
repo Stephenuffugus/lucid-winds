@@ -25,7 +25,10 @@
   copy `web/` to `/tmp/biscuit-scratch-story/web`, `BB_SCRATCH=/tmp/biscuit-scratch-story BB_PORT=8961 tools/serve.sh start`,
   then `/tmp/biscuit-scratch-story/chain6.sh` (four runs of `test/story-sheet4.mjs` under the lock), then
   `python3 test/story-sheet4.py /home/codespace/lw-drafts/drops-dec04/biscuit/sheets/story-corner-4.png`.
-- NEXT: the sheet, what is wrong in it, the report `/home/codespace/lw-drafts/week-dec03/reports/` (brief of 05:00).
+- DONE 06:31 the sheet `sheets/story-corner-4.png` (15 cells, first version; recomposed as re-shoots land).
+  Commits: 1351e30c3 (steps 1 to 3), 267441233, 289381e26, aca5ee787 (fixes from the pictures), then the prints.
+- NEXT: the report (the brief's 10 lines). Step 10 (the evening, the clock, the goal line, saving) is the NEXT
+  brief's: nothing of it is started here.
 
 ## The ball over the wall (the book's M4), as built 5 Dec
 - WHO AND WHERE: the CAST child on the pavement outside the dog's own front (5.9, 3.85), her red ball in her hand.
@@ -54,12 +57,16 @@
 | View (sheets/story-corner-4.png) | Draw calls / triangles |
 |---|---|
 | Over the wall, from the street toward her cottage, the child at the wall (first build) | 77 / 62,123: OVER |
-| The same view after the cut (the old lady's body and the pigeons not drawn past 13 m, roses past 13.5 m) | 71 / 57,655 (the WORST of the mission) |
-| Through her roses (from the west, the back garden) | 45 / 44,819 |
+| The same view after the cut (the old lady's body and the pigeons not drawn past 13 m, roses past 13.5 m) | 71 / 57,655 |
+| Over the wall, final framing (the child at the foot of her side passage, beside the dog) | 75 / 58,111 (the WORST of the mission) |
+| Through her roses (from the west / through the hole in the cat's wall, the lens over the wall) | 45 / 44,819; 50 / 42,053 |
 | At her feet, she cheers (the pavement, looking east) | 38 / 47,011 |
 | Fetch, the ball in the dog's mouth, her hand out | 35 / 40,503 |
 | Turn three, the ball on the water butt (the passage) | 67 / 46,694 |
 | For the record: the bench hello with the CAST old lady 61 / 48,611; her face (bench, two-shot) 61 / 48,607; the biscuit 62 / 48,689; the sill 58 / 48,542; dig x3 78 / 56,722 |
+NOT the mission, but seen while shooting it: the can x3 on her lawn read 61.0k in one frame (58,961 the next)
+and the wool trail 60.1k (56,120): the wet paw prints I made bigger were little cylinders (132 triangles each, 64
+of them: up to 8,400); they are flat fans now (28 each: up to 1,800), and the far child is the cheap build.
 The child is on the pavement in every street view now: the street views were the corner's thinnest margin before
 (the bell 58,687); with her and the cut, the worst measured is 57,655.
 

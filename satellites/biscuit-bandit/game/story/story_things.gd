@@ -212,11 +212,10 @@ func build() -> void:
 		g.cyl(0.06, 0.09, Vector3(0, -0.06, 0), Color(0.9, 0.7, 0.25), 0.025, 10)
 		g.sphere(0.018, Vector3(0, -0.11, 0), Color(0.6, 0.45, 0.2), Vector3.ONE, 5, 3)))
 	# wet paw prints and the wool trail: one draw call each, laid where she goes, kept
-	# (5 Dec: twice the size and darker, wet mud on the grass: the first were specks from the chase camera)
-	prints = _mm_of(StreetGeo.baked(func(g: StreetGeo):
-		g.cyl(0.075, 0.006, Vector3(0, 0, 0.022), Color(0.13, 0.12, 0.13), -1.0, 9)
-		for t in 4:
-			g.cyl(0.028, 0.006, Vector3((t - 1.5) * 0.045, 0, -0.07 + absf(t - 1.5) * 0.014), Color(0.13, 0.12, 0.13), -1.0, 6)), PRINTS_MAX)
+	# (5 Dec: twice the size and darker, wet mud on the grass: the first were specks from the chase camera;
+	# FLAT fans, 26 triangles a print: as little cylinders the 64 prints cost up to 8,400 and a lawn view
+	# with wet prints read 61.0k)
+	prints = _mm_of(_print_mesh(), PRINTS_MAX)
 	trail = _mm_of(StreetGeo.baked(func(g: StreetGeo):
 		g.cyl(0.012, 1.0, Vector3.ZERO, Color(0.9, 0.25, 0.38), -1.0, 4, "", Basis(Vector3.RIGHT, PI * 0.5))), TRAIL_MAX)
 	# the bath's two sparrows on its rim, and the splash it leaves on the grass
@@ -284,6 +283,42 @@ func _disc(r: float, col: Color) -> MeshInstance3D:
 	return mi
 
 ## A MultiMesh that the web renderer will not cull by stale bounds (see story_carry.gd).
+## One wet paw print as flat fans 3 mm over the ground: a pad (8 triangles) and four toes (6 each... 4 + 5 x 4).
+func _print_mesh() -> MeshInstance3D:
+	var V := PackedVector3Array()
+	var N := PackedVector3Array()
+	var C := PackedColorArray()
+	var I := PackedInt32Array()
+	var col := Color(0.13, 0.12, 0.13)
+	var fans := [[Vector3(0, 0.003, 0.022), 0.075, 8]]
+	for t in 4:
+		fans.append([Vector3((t - 1.5) * 0.045, 0.003, -0.07 + absf(t - 1.5) * 0.014), 0.028, 5])
+	for f in fans:
+		var c: Vector3 = f[0]
+		var r: float = f[1]
+		var n: int = f[2]
+		var b := V.size()
+		V.append(c)
+		for k in n:
+			var a := k * TAU / n          # clockwise seen from above: the face Godot draws
+			V.append(c + Vector3(cos(a) * r, 0, sin(a) * r))
+		for k in n + 1:
+			N.append(Vector3.UP)
+			C.append(col)
+		for k in n:
+			I.append_array([b, b + 1 + k, b + 1 + (k + 1) % n])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = V
+	arr[Mesh.ARRAY_NORMAL] = N
+	arr[Mesh.ARRAY_COLOR] = C
+	arr[Mesh.ARRAY_INDEX] = I
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := MeshInstance3D.new()
+	mi.mesh = m
+	return mi
+
 func _mm_of(tmp: MeshInstance3D, count: int) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
