@@ -1,5 +1,63 @@
 # NOTES.md: Biscuit Bandit, the ROOM lane, then the DOG lane
 
+## The DOG lane, 5 Dec 2026, brief 127 (the feel you can SEE): what changed, what is wrong
+
+Commits (66/66 at each, press table unchanged, worst line the jump at 83 ms): eb3c127da (1), 6ce0f328e (2) (3) (5), 48e4fd424 the
+sheet maker. Nothing of the body contract renamed or removed (KINDS: `dog_body.gd` has new vars and channels only).
+
+| Piece | What it is now |
+|---|---|
+| New body channels | `crouch` (0..1, snapped in within 2 frames), `air_v` (+1 rising .. -1 falling), `lunge` (the steal), `gulp` (0 jaw .. 1 chest, the throat's swell), `caught` (already sent: now drives a low body, flat ears `CAUGHT_EAR`, a lifted trembling paw), `yawn` (head thrown back), `stretch` (the long bow). A body that ignores them is still correct. |
+| The jump | `JUMP_CROUCH` unchanged (0.05 s): the crouch is DEEPER, not longer (chest down, rump up, ears back, tail flagged). In the air: hind legs thrust back rising, all four tucked at the top, front reaching falling, ears and tail lifting. `HANG_V` 1.4 / `HANG_G` 0.5: a fifth longer in the air at the canon's SAME top height (0.9 / 1.1 m); a jump carries about a fifth further. `dog.hang`, `dog.jump_base_y`. The lens follows only `JUMP_FOLLOW` 0.3 of her rise. Landing squash twice as deep, legs fold. |
+| Lean, skid, ears | `LEAN_K` 0.08 (was 0.04), `LEAN_MAX` 0.8 rad, rump swing x2; skid swing 1.25 rad, roll 0.5, front paws scrabble; ear and tail overshoot on a stop x2 (`TAIL_LAG_ACC` 3.2). |
+| Dust | `DogDust`: 64 quads, ONE draw call; two-toned puffs (light core, darker rim); `GROUND` tones (darker on tile and wood, light on street); `BITS` (grass flecks, gravel grit, puddle drops); `MARK` (flat skid marks, 2.2 s). `dust.puff(p, v, size, col, life, grav)`, `dust.bits(kind, p, v, scale)`, `dust.mark(kind, p, way, width, life)`. Ground kinds `puddle` and `water` splash if TOWN ever answers them. |
+| The steal | the held picture is the LUNGE; `cam.push_in()` (32 % in 0.16 s, back over 0.9 s; only nearer her along the free line); eyes squeezed shut through the gulp. |
+| The lens in tight places | it first comes in LOW behind her shoulder (`TIGHT[7]`, swung `SHOULDER_YAW` 0.55 rad to the open side, looking a little down, 1.3 m back), never while she is perched; only then does it rise over her. `SHOULDER_ON` switches it. |
+
+### Asked of other lanes (brief 127)
+- **STORY**: the meal she steals: give it its real shape (a chop, a sausage, a pie slice) in your corner; the room's picture page uses a
+  chop (meat and bone) until then. At this camera distance a 15 cm brown chop disappears against her ginger coat: make the meal LIGHT
+  or bright against her (a pink ham slice, a white fish, a golden pie), or 20 cm or more.
+- **TOWN**: `ground_kind` could answer `puddle` (and `water`) where there is one: she splashes.
+- **WORLD**: nothing new; the dust is still one draw call (64 quads, 128 triangles at most).
+
+### What is wrong in `sheets/dog-feel-2.png` (final, 12:04 UTC, 6c333a729 and the jump row 558eed88a, opened)
+- The top of the jump (re-shot 12:03 at 558eed88a, the lens following 0.6 of her rise): high (0.93 m) and tucked, her body just
+  under the goal strip, the tail's tip at its edge. From behind the crouch is HELD for the picture (the real one is three frames).
+- The lean still does not read in a still from behind at a trot: she is small, the roll is lost in her outline. In motion it shows;
+  as one frame a stranger would call it "turning".
+- The steal: the pink chop shows at her nose before and in the lunge, but is small (about 15 px); the lunge reads as "head down to
+  it" more than "the whole of her shot forward"; the push-in reads (she is bigger in snap); the gulp's swell down her throat cannot be
+  seen at this size (the head going up can); the tail spin reads only as a high tail in a still.
+- The caught look: from her side it reads (low, head down, ears flat); from straight behind she is a low small lump.
+- Dust: dark street (two big light puffs), lawn (flecks), gravel (grit and rings) read; on the pale tile it is two small grey rings.
+- The kitchen corner NEW: the lens is low behind her shoulder (0.83 m up, was 1.59), not staring down; but she stands half against
+  a pale wall that fills a third of the frame, and the counter's top cuts across behind her.
+- The yawn and the stretch are quick looks (no browser frame of waking in the sheet).
+
+### The straight answer: shown each strip with its label hidden, which would a stranger still not name?
+The lean (it reads as "turning"), the gulp (the throat's swell is invisible at phone size: "she ate it" reads, "she gulped" does not),
+the caught look from straight behind (a low lump), and the tile dust (too faint). Named without help: the jump (crouch, top, landing),
+the skid on gravel and lawn, the steal's lunge and push-in, the cower from the side, the yawn and the stretch (quick look).
+
+### Item 4 (the low lens): the history (now DONE, see the third try)
+With `TRY_ORDER = [0, 7, 1, ...]` (the low over-the-shoulder place tried before any rise), rule camera_walls put the lens INSIDE a
+solid once (the room's east side, tight 7, the lens under the floor line: y -0.71) and 0.36 m from her (14 frames under the limit);
+camera_tight's lock-up chose it at rest (lens 0.53 m up) and she was over 62 % of the screen for 15 frames. Likely cause: the shoulder
+test casts from the pivot with the yaw swung, but the place then eases its YAW through `dodge` while `low` and `rise` ease separately,
+so the eased lens passes through places that were never cast; and the pitch +0.04 under a -9 degree base still drops the lens to the
+floor line in the room's corner.
+Second try (11:03 to 11:08, now in follow_cam.gd behind `SHOULDER_ON := false`): the shoulder always looks a little DOWN
+(TIGHT[7] = [-0.06, -0.08, 0]) and must stand 1.3 m back; leaving it cuts the swing home; the swing waits while a rise is held; the
+shoulder place cuts to its own swing when taken. Results, ON: camera_tight PASSES (re-cut: at rest the lens may be low behind her
+shoulder, tight 7, 1.5 m back, 0.72 m up, she is 47 % of the height); camera_walls: never inside a solid, but 10 frames nearer than
+0.72 m (0.55 m) on leg 4, a perched rise right after the shoulder. Next: when she is perched (cam.perch > 0) never take the shoulder
+(the perch already swings the lens to her right shoulder), then run the full sweep and HOME's test/dog-walls.mjs before turning it on.
+**Third try, 11:14: DONE and ON.** The shoulder is never taken while she is perched. ON: camera_walls 1,520 frames, never in a solid,
+nearest 1.12 m (as before); camera_tight passes (at rest LOW behind her shoulder, 1.5 m back, 0.72 m up, she is 47 % of the height);
+camera_perch passes; HOME's sweep (test/dog-walls.mjs, TOWN's home.tscn in /tmp/biscuit-scratch/lanes) 2,230 frames, never in a
+solid, nearest 1.78 m; 66/66. The switch: `SHOULDER_ON` in follow_cam.gd.
+
 ## The DOG lane, 5 Dec 2026, STEP 10 (brief 114, the feel): what other lanes call now
 
 Branch `biscuit-dec04`, the world's step 9 head (0ced1f3ff) merged in first (22d2acfbd, 54/54 on it). Built on

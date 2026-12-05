@@ -23,6 +23,14 @@ const JUMP_H := 0.9
 const JUMP_H_SPRINT := 1.1
 const COYOTE := 0.12
 const JUMP_CROUCH := 0.05    # step 10: the crouch before the spring (press to air under 120 ms)
+## brief 127: longer in the air at the SAME top height (the canon's 0.9 / 1.1 m):
+## gravity is HANG_G of itself while she moves slower than HANG_V up or down near
+## the top of a jump, and she leaves the ground a little slower to match, so she
+## hangs about a fifth longer (0.63 s became 0.77 s standing)
+const HANG_V := 1.4
+const HANG_G := 0.5
+var hang := false                 # in the air from a jump of her own (the camera holds its height)
+var jump_base_y := 0.0            # where her feet were when she last stood on the ground
 signal jumped
 signal landed(strength: float)
 var crouch_t := -1.0
@@ -227,14 +235,17 @@ func _wake_channels() -> void:
 	# the yawn: the jaw wide, eyes squeezed, the head up a little
 	if t >= WAKE_LIFT and t < WAKE_YAWN:
 		var k := sin((t - WAKE_LIFT) / (WAKE_YAWN - WAKE_LIFT) * PI)
-		body.jaw_open = maxf(body.jaw_open, 0.62 * k)
+		# brief 127: a yawn you can read from BEHIND her: the head thrown back, the
+		# jaw as wide as it goes, ears back (channel yawn: the body's)
+		body.jaw_open = maxf(body.jaw_open, 0.95 * k)
 		channels["blink"] = maxf(float(channels["blink"]), 0.85 * k)
 		channels["eye_happy"] = maxf(float(channels.get("eye_happy", 0.0)), 0.6 * k)
-		body.head_extra = body.head_extra + Vector3(-0.25 * k, 0, 0)
+		channels["yawn"] = k
 	# the stretch: a long play-bow (front down, rump up), the tail out, a slow sweep
 	if t >= WAKE_YAWN and t < WAKE_STRETCH:
 		var ks := sin((t - WAKE_YAWN) / (WAKE_STRETCH - WAKE_YAWN) * PI)
 		channels["bow"] = maxf(float(channels.get("bow", 0.0)), ks)
+		channels["stretch"] = ks     # brief 127: the LONG stretch (front paws far out, her length drawn out)
 		channels["blink"] = maxf(float(channels["blink"]), 0.5 * ks)
 		channels["tail_height"] = lerpf(float(channels.get("tail_height", 0.0)), 0.3, ks)
 	channels["wake"] = clampf(t / WAKE_LEN, 0.0, 1.0)
@@ -282,6 +293,14 @@ func steal_beat(item: Node3D) -> bool:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if cam != null and cam.has_method("hold"):
 		cam.hold(HITSTOP)
+	if cam != null and cam.has_method("push_in"):
+		cam.push_in()
+	# brief 127: the held picture IS the lunge: her whole head shot out at the food,
+	# jaws wide (posed now, so the frozen frame shows it)
+	_steal_channels()
+	if body.has_method("set_channels"):
+		body.set_channels(channels)
+	body.animate(0.0001, 0.0, pleasure, false, false, false)
 	return true
 
 ## A short buzz in the player's hand (any lane may call it): the page's own
@@ -337,24 +356,36 @@ func _steal_channels() -> void:
 	var t1 := steal_t - HITSTOP
 	channels = channels.duplicate()
 	var jaw := 0.0
+	# brief 127: the LUNGE (channel lunge, 1 at the hold): the whole head shot out
+	# and down at the food, the body behind it; it eases back through the gulp
+	var lunge := 0.0
 	if t1 <= 0.0:
-		jaw = 0.55
+		jaw = 0.75
+		lunge = 1.0
 	elif t1 < STEAL_SNAP:
-		jaw = 0.55 * (1.0 - t1 / STEAL_SNAP)
+		jaw = 0.75 * (1.0 - t1 / STEAL_SNAP)
+		lunge = 1.0
 	elif t1 < STEAL_SNAP + STEAL_GULP:
 		var k := (t1 - STEAL_SNAP) / STEAL_GULP
-		jaw = 0.12 * maxf(0.0, sin(k * TAU * 2.0))    # a chomp, two
+		jaw = 0.16 * maxf(0.0, sin(k * TAU * 2.0))    # a chomp, two
+		lunge = 1.0 - smoothstep(0.0, 0.5, k)
+		# eyes squeezed shut in joy
 		channels["eye_happy"] = 1.0
+		channels["blink"] = maxf(float(channels.get("blink", 0.0)), 0.8)
+	channels["lunge"] = lunge
 	body.jaw_open = jaw
 	var gulp := 0.0
 	if t1 > STEAL_SNAP and t1 < STEAL_SNAP + STEAL_GULP:
 		gulp = sin(clampf((t1 - STEAL_SNAP) / STEAL_GULP, 0.0, 1.0) * PI)
-	body.head_extra = body.head_extra + Vector3(-0.32 * gulp, 0, 0)
+		# the gulp travels down her throat: 0 at the jaw, 1 at her chest
+		channels["gulp"] = clampf((t1 - STEAL_SNAP) / STEAL_GULP, 0.0, 1.0)
+	body.head_extra = body.head_extra + Vector3(-0.5 * gulp, 0, 0)
 	if t1 > STEAL_SNAP + STEAL_GULP * 0.6:
 		var ks := clampf((STEAL_SNAP + STEAL_GULP + STEAL_SPIN - t1) / 0.4, 0.0, 1.0)
 		channels["tail_spin"] = ks
 		channels["tail_height"] = lerpf(float(channels.get("tail_height", 0.0)), 0.7, ks)
-		channels["eye_happy"] = maxf(float(channels.get("eye_happy", 0.0)), 0.8 * ks)
+		channels["eye_happy"] = maxf(float(channels.get("eye_happy", 0.0)), 0.9 * ks)
+		channels["blink"] = maxf(float(channels.get("blink", 0.0)), 0.55 * ks)
 	channels["steal"] = 1.0
 	if t1 <= 0.0 and steal_item != null and is_instance_valid(steal_item):
 		channels["look"] = steal_item.global_position
@@ -837,14 +868,15 @@ func _physics_step(dt: float) -> void:
 		if crouch_t < 0.0:
 			if coyote_t > 0.0 or on_floor:
 				var h := (JUMP_H_SPRINT if ground_speed > 4.5 else JUMP_H) * _crouch_jm
-				vy = sqrt(2.0 * GRAVITY * h)
+				vy = sqrt(maxf(0.5, 2.0 * GRAVITY * h - HANG_V * HANG_V * (1.0 / HANG_G - 1.0)))
+				hang = true
 				coyote_t = 0.0
 				jump_count += 1
 				sound.emit("hop")
 				jumped.emit()
 			crouch_t = -1.0
 	if not on_floor:
-		vy -= GRAVITY * dt
+		vy -= GRAVITY * dt * (HANG_G if hang and absf(vy) < HANG_V else 1.0)
 	velocity = Vector3(hv.x, vy, hv.z)
 	rotation.y = heading
 	move_and_slide()
@@ -860,6 +892,7 @@ func _physics_step(dt: float) -> void:
 	if not is_on_floor():
 		air_peak = maxf(air_peak, -velocity.y)
 	elif was_air:
+		hang = false
 		body.land(air_peak / 6.0)
 		landed.emit(air_peak / 6.0)
 		mood.on_land(air_peak / 6.0)
@@ -867,6 +900,8 @@ func _physics_step(dt: float) -> void:
 			sound.emit("land")
 		air_peak = 0.0
 	was_air = not is_on_floor()
+	if not was_air:
+		jump_base_y = global_position.y
 	_check_gap_bump(target_speed, real, dt)
 	_dust_tick(dt, real)
 	_steal_tick(dt)
@@ -1084,6 +1119,7 @@ func _feel(dt: float) -> void:
 	_treat_channels()
 	_caught_channels()
 	_wake_channels()
+	_jump_channels()
 	if not test_channels.is_empty():
 		channels = channels.duplicate()
 		for k in test_channels:
@@ -1093,6 +1129,13 @@ func _feel(dt: float) -> void:
 		sound.emit(mood.voice_q.pop_front())
 	if body.has_method("set_channels"):
 		body.set_channels(channels)
+
+## brief 127: the jump's channels for the body: crouch (1 while she gathers
+## herself) and air_v (+1 rising fast .. -1 falling fast, 0 on the ground).
+func _jump_channels() -> void:
+	channels = channels.duplicate()
+	channels["crouch"] = 1.0 if crouch_t >= 0.0 else 0.0
+	channels["air_v"] = 0.0 if is_on_floor() else clampf(velocity.y / 5.0, -1.0, 1.0)
 
 ## Assisted hop (Simple Controls "B: hop / highlighted traversal", canon C§13.1):
 ## Jump beside a top the dog can reach (a stool, the sofa, a chair) lands it on
@@ -2264,6 +2307,7 @@ func turn_item() -> void:
 var dust: DogDust
 var _dust_acc := 0.0
 var _dust_side := 1.0
+var _mark_acc := 0
 func _paw_at(fx: float, fz: float) -> Vector3:
 	return global_transform * Vector3(fx, 0.03, fz)
 
@@ -2298,29 +2342,49 @@ func _dust_tick(dt: float, real: float) -> void:
 		return
 	_dust_acc += dt * rate
 	var bx := global_transform.basis
+	# brief 127: puffs sized to her paw (0.08 m) at a footfall, three to four times
+	# that in a skid; bits by ground (grass flecks, grit, drops); a skid leaves marks
+	var gk := ground_kind()
+	var sz := 0.6 if gk == "grass" else 1.0
 	while _dust_acc >= 1.0:
 		_dust_acc -= 1.0
 		_dust_side = -_dust_side
 		match kind:
 			"scrabble":
 				var p := _paw_at(0.12 * _dust_side, 0.3)
-				dust.puff(p, bx.z * randf_range(1.2, 2.2) + Vector3(randf_range(-0.4, 0.4), randf_range(0.5, 1.0), 0), randf_range(0.12, 0.2), col, 0.5)
+				var v := bx.z * randf_range(1.2, 2.2) + Vector3(randf_range(-0.4, 0.4), randf_range(0.5, 1.0), 0)
+				dust.puff(p, v, randf_range(0.17, 0.26) * sz, col, 0.55)
+				dust.bits(gk, p, v)
 			"skid":
 				var sx := float(mood.skid_dir)
 				var p2 := _paw_at(randf_range(-0.14, 0.14), randf_range(-0.3, 0.3))
-				dust.puff(p2, -velocity * 0.25 + bx.x * sx * randf_range(0.6, 1.4) + Vector3(0, randf_range(0.3, 0.8), 0), randf_range(0.14, 0.24), col, 0.65 * skid_slip())
+				var v2 := -velocity * 0.25 + bx.x * sx * randf_range(0.6, 1.4) + Vector3(0, randf_range(0.3, 0.8), 0)
+				dust.puff(p2, v2, randf_range(0.38, 0.56) * sz, col, 0.8 * maxf(skid_slip(), 0.8))
+				dust.bits(gk, p2, v2, 1.2)
+				_mark_acc += 1
+				if _mark_acc % 3 == 0:
+					# the slide's marks: from a hind paw, along the way she slides
+					var hp := _paw_at(0.11 * _dust_side, 0.3)
+					var hv := Vector3(velocity.x, 0, velocity.z)
+					dust.mark(gk, hp, hv.normalized() * clampf(hv.length() * 0.09, 0.12, 0.45), 0.07, 2.2)
 			_:
 				var p3 := _paw_at(0.11 * _dust_side, 0.28 if randf() < 0.6 else -0.28)
-				dust.puff(p3, bx.z * 0.5 + Vector3(0, 0.35, 0), randf_range(0.1, 0.16), col, 0.45)
+				dust.puff(p3, bx.z * 0.5 + Vector3(0, 0.35, 0), randf_range(0.12, 0.18) * sz, col, 0.5)
+				dust.bits(gk, p3, bx.z * 0.4, 0.8)
 
 func _dust_land(strength: float) -> void:
 	if dust == null or strength < 0.2 or sneak_on:
 		return
-	var col: Color = DogDust.GROUND.get(ground_kind(), DogDust.GROUND["pavement"])
-	for i in 8:
-		var a := TAU * i / 8.0
+	var gk := ground_kind()
+	var col: Color = DogDust.GROUND.get(gk, DogDust.GROUND["pavement"])
+	# brief 127: a ring you can see round her, sized to her (twice step 10's), and bits
+	for i in 10:
+		var a := TAU * i / 10.0
 		var d := Vector3(cos(a), 0, sin(a))
-		dust.puff(global_position + d * 0.25 + Vector3(0, 0.03, 0), d * (0.8 + strength) + Vector3(0, 0.3, 0), 0.16 + 0.08 * strength, col, 0.55)
+		var p := global_position + d * 0.28 + Vector3(0, 0.03, 0)
+		dust.puff(p, d * (1.0 + 1.4 * strength) + Vector3(0, 0.35, 0), (0.24 + 0.14 * strength) * (0.6 if gk == "grass" else 1.0), col, 0.65)
+		if i % 2 == 0:
+			dust.bits(gk, p, d * 1.2)
 
 ## The ground under her (the plan's part 4): asked of the place (`room`, which is
 ## the TOWN lane's section root or this room) as `ground_kind(p)`; kept 0.15 s.
