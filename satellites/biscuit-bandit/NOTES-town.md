@@ -12,9 +12,16 @@
   child, gardener, baker twice; the STORY lane's evening never had them): about 1,600 to 2,300 at the green end.
 - Page after 2a4bdb1dc (build 8d1793f0): hopscotch 130 / 57,585 then 59,285 a run later (the eight passers-by
   walking in and out of view swing a view by up to 7,600), green_street 56,628 / 50,982.
-- RUNNING 14:12: /tmp/biscuit-scratch-town/budget-chain.sh (evening and night, all 34 views in two halves, build
-  6dd35981 = b58a517f3), logs bud-<part>-<A|B>.log. NEXT: the sheet (OLD basket tile cropped from the 12:36 sheet;
-  basket, green_street, hopscotch, junk, conkers, hose, worst angles, evening, everyone in), NOTES, report 130.
+- DONE 14:46: the budget on the page, all 34 views at evening and night (build 6dd35981 = b58a517f3): EVERY view under
+  58,000 and 150; worst evening hopscotch 127 / 55,817, night hopscotch 116 / 49,590 (table below). story 41/41 on
+  this head (the corner's change reaches the STORY lane's evening through HomeWorld).
+- DONE 34bf3611b: (2) the sink window's roller blind most of the way down (from her basket the sky in it outshone the
+  open door). DONE 6022cb532: the filled spots' views tip the lens down to see over her back; the hose from the
+  strip's front end (the 14:55 pictures: the reel behind the cottage's corner, the heap and the duck behind her body).
+- Pictures: shots/ (14:53, build 6dd35981: basket before the blind, green_street, hopscotch; 15:07, eed15ef6:
+  junk, conkers, hose from the old views); shots2/ (build d562791d: basket, hose, junk, conkers, along_viaduct,
+  queued 15:12 as shoot-final2.sh). The OLD basket tile is keep/old-basket.png (from the 12:36 sheet).
+- NEXT: compose sheets/home-fits.png (test/town-home-sheet.py), OPEN it, report 130 (an early 3-line one is there).
 - Asked of CAST: the squirrel keeps its full build (1,166) at 53 m from the green end and the puppy (dog_kind.gd)
   1,568 at 17 m: a cheap build or no drawing beyond 10 to 20 m, as the people have.
 
