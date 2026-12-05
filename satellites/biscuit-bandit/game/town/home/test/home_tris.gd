@@ -24,6 +24,9 @@ func _ready() -> void:
 		await get_tree().process_frame
 		if s.stream.settled():
 			break
+	if a.has("sun"):      # the sun of a part of the day (the WORLD lane's light on the page), e.g. sun=-17,-68
+		var sr := (a["sun"] as String).split(",")
+		s.sun.rotation_degrees = Vector3(float(sr[0]), float(sr[1]), 0.0)
 	var vl: Array = Array((a.get("view", "green_street") as String).split(","))
 	if vl == ["all"]:
 		vl = s.HOME_VIEWS.keys()
@@ -41,7 +44,7 @@ func _ready() -> void:
 		_count(v, int(a.get("top", "40")))
 	if a.has("listline"):
 		var inv: Transform3D = s.home.global_transform.affine_inverse()
-		for n in s.find_children("Line_*", "GeometryInstance3D", true, false):
+		for n in s.find_children(a["listline"] if a["listline"] != "1" else "Line_*", "GeometryInstance3D", true, false):
 			var gi := n as GeometryInstance3D
 			var b: AABB = inv * (gi.global_transform * gi.get_aabb())
 			print("LINE %-24s tris %5d x %.1f..%.1f y %.1f..%.1f z %.1f..%.1f vis %s far %.0f" % [gi.name, _tris(gi), b.position.x, b.end.x, b.position.y, b.end.y, b.position.z, b.end.z, gi.is_visible_in_tree(), gi.visibility_range_end])
@@ -172,6 +175,10 @@ func _count(v: String, top: int) -> void:
 		if not inside and not sh:
 			continue
 		var p := str(s.get_path_to(g))
+		if p.contains("Rounds/"):      # which resident (its script, its role)
+			var pn := g.get_parent()
+			var sc: Script = pn.get_script() if pn else null
+			p += " <%s %s>" % [sc.resource_path.get_file() if sc else "?", str(pn.get("role")) if pn and "role" in pn else ""]
 		var o := _owner(p)
 		if not by.has(o):
 			by[o] = [0, 0, 0]

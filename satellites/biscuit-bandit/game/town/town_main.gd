@@ -607,7 +607,10 @@ func _people() -> void:
 			continue
 		for sp in TownMischief.people(b.kind, b.i, b.j, b.at, b.seed):
 			want.append([Vector2(sp.at.x - dp.x, sp.at.z - dp.z).length(), sp])
-	if home and stream.here != 1:
+	# (step 10, "Home fits") with the cast's residents on their rounds (`rounds=1`, as the STORY lane's evening has
+	# them) the town's four stand-ins for them (a postman, a child, a gardener, a baker) are not made: they were
+	# the same people twice
+	if home and stream.here != 1 and not args.has("rounds"):
 		for sp in home.folk(data.home_xf()):
 			want.append([Vector2(sp.at.x - dp.x, sp.at.z - dp.z).length(), sp])
 	want.sort_custom(func(a, c): return a[0] < c[0])
