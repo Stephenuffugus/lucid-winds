@@ -59,6 +59,12 @@ def render(poses, spec_names, view, ss=2):
         dist = 2.0 if view == "chase2" else 6.0
         p = math.radians(9)
         eye = [0, 0.79, dist]; tgt = [0, 0.79 - math.sin(p) * 3, dist - math.cos(p) * 3]
+    elif view in ("chase2f", "chase6f"):
+        # the chase lens from the figures' front (they face -z): as if they face the dog and the camera
+        W, H, fov = 844, 390, 58.0
+        dist = 2.0 if view == "chase2f" else 6.0
+        p = math.radians(9)
+        eye = [0, 0.79, -dist]; tgt = [0, 0.79 - math.sin(p) * 3, -dist + math.cos(p) * 3]
     elif view == "above":
         W, H, fov = 844, 390, 58.0
         eye = [0.7, 0.85, 1.6]; tgt = [0.15, 0.2, -0.4]

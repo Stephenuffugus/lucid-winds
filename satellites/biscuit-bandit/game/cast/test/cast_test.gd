@@ -34,7 +34,12 @@ func _ready() -> void:
 		if a.begins_with("--only="):
 			only = a.substr(7).split(",")
 	var cases := ["cat_cost", "cat_channels", "cat_acts", "cat_poses", "cat_gait", "cat_coats", "cat_reads",
-		"person_cost", "person_channels", "person_acts", "person_poses", "person_gait", "face_reads", "scruffy_dog", "story_modes", "skeleton_attached", "crowd"]
+		"person_cost", "person_channels", "person_acts", "person_poses", "person_gait", "face_reads", "scruffy_dog", "story_modes", "skeleton_attached", "crowd",
+		"hello_contract", "hello_answers", "hello_second", "hello_take", "hello_animals", "extras_cost", "extras_walk",
+		"idle_alive", "head_follows", "turns_body", "walk_styles", "mouth_shapes", "friend_levels", "down_default",
+		"crow_cost", "crow_channels", "crow_acts", "crow_fly", "crow_reads", "crow_gait",
+		"dog_cost", "dog_channels", "dog_acts", "dog_poses", "dog_gait",
+		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait", "baker"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -317,14 +322,18 @@ const P_CH := {
 	"worry": [1.0, ["brow_l", "brow_r"]], "eye_open": [1.3, ["eye_l", "eye_r"]], "eye_happy": [1.0, ["eye_l", "eye_r"]],
 	"blink": [1.0, ["eye_l", "eye_r"]], "look": [Vector3(-2.0, 1.0, -1.0), ["neck", "head"]],
 	"carry": [1.0, ["arm0_l", "arm1_l", "arm1_r"]], "fold": [1.0, ["arm0_l", "arm1_l", "arm1_r"]],
+	"lean": [1.0, ["spine", "chest"]], "behind": [1.0, ["arm0_l", "arm0_r", "arm1_l"]],
 }
-const P_NEUTRAL := {"smile": 0.0, "mouth_open": 0.0, "brow": 0.0, "worry": 0.0, "eye_open": 1.0, "eye_happy": 0.0, "blink": 0.0, "carry": 0.0, "fold": 0.0}
+const P_NEUTRAL := {"smile": 0.0, "mouth_open": 0.0, "brow": 0.0, "worry": 0.0, "eye_open": 1.0, "eye_happy": 0.0, "blink": 0.0, "carry": 0.0, "fold": 0.0, "lean": 0.0, "behind": 0.0}
 const P_ACTS := {
 	"wave": [0.9, ["arm0_r", "arm1_r"]], "point": [0.8, ["arm0_r", "finger_r"]], "tut": [0.8, ["arm1_r", "finger_r", "brow_l"]],
 	"shoo": [0.7, ["arm0_l", "arm0_r"]], "startle": [0.3, ["root", "arm0_l", "mouth_o"]], "laugh": [1.0, ["chest", "mouth_o", "arm1_l"]],
 	"eat": [0.5, ["arm0_r", "arm1_r", "mouth_o"]], "sip": [0.5, ["arm0_r", "arm1_r"]], "pat": [1.2, ["spine", "arm0_r", "leg0_l"]],
 	"glance": [0.7, ["head", "chest"]], "bounce": [0.25, ["root", "foot_l"]], "water": [1.2, ["arm0_r", "hand_r"]],
 	"shake_head": [0.9, ["head", "arm1_l"]], "dig": [1.0, ["arm0_r", "leg1_l"]],
+	"throw": [0.6, ["arm0_r", "arm1_r", "chest"]], "cheeks": [1.0, ["arm0_l", "arm0_r", "mouth_o"]], "tip_cap": [0.7, ["arm0_r", "head"]],
+	"jump_arms": [0.6, ["root", "arm0_l", "arm0_r"]], "hmph": [1.0, ["arm1_l", "head"]], "dust": [0.9, ["arm0_l", "arm0_r"]],
+	"give": [1.0, ["arm0_r", "arm1_r"]], "take": [1.0, ["arm0_r", "arm1_r"]],
 }
 
 func _person(role := "") -> CastPerson:
@@ -378,7 +387,7 @@ func _case_person_acts() -> Dictionary:
 	var base: Array = p.snapshot()
 	for nm in P_ACTS:
 		var spec: Array = P_ACTS[nm]
-		p.act(nm, 0.0, p.to_global(Vector3(0.6, 0.4, -1.2)) if nm in ["point", "pat"] else null)
+		p.act(nm, 0.0, p.to_global(Vector3(0.6, 0.4, -1.2)) if nm in ["point", "pat", "give", "take", "throw"] else null)
 		var mv := []
 		for f in int(float(spec[0]) * 60.0):
 			_run(p, 1)
@@ -387,6 +396,8 @@ func _case_person_acts() -> Dictionary:
 					mv.append(b)
 		var missing: Array = (spec[1] as Array).filter(func(b): return not (b in mv))
 		_run(p, int((float(CastPerson.ACTS[nm]) - float(spec[0])) * 60.0) + 150)
+		p.show_held("r", true)
+		_run(p, 2)
 		var ended := p.acting() == ""
 		var left := p.moved(base, p.snapshot(), 0.02)
 		info[nm] = {"missing": missing, "ended": ended, "left": left}
@@ -541,3 +552,976 @@ func _case_skeleton_attached() -> Dictionary:
 	other.queue_free()
 	c.queue_free()
 	return {"pass": ok, "made": before, "added": after_add, "moved": after_move, "cat": c.attach_count}
+
+
+# ------------------------------------------------------------------ hello (5 Dec)
+## A stand-in for the dog: where she is, what she carries, and the calls a hello makes.
+class FakeDog extends Node3D:
+	var carrying = null
+	var greets := 0
+	var gives := 0
+	var bows := 0
+	func greet(_s := 2.5, _p = null) -> bool:
+		greets += 1
+		return true
+	func play_bow(_s := 1.6, _p = null) -> bool:
+		bows += 1
+		return true
+	func give(_to: Vector3, _s := 4.0) -> bool:
+		gives += 1
+		return carrying != null
+	func hand_over():
+		var it = carrying
+		carrying = null
+		return it
+
+class FakeItem extends Node3D:
+	var hand = null
+	func on_fetched(h: Node3D) -> void:
+		hand = h
+		reparent(h, false)
+
+func _fake_dog(at: Vector3) -> FakeDog:
+	var d := FakeDog.new()
+	add_child(d)
+	d.global_position = at
+	d.rotation.y = PI          # facing +z, toward a person at the origin
+	return d
+
+## Every person and animal joins "greetable" and keeps the contract's calls.
+func _case_hello_contract() -> Dictionary:
+	var res := {}
+	var ok := true
+	var figs := []
+	for role in CastResidents.ROLES:
+		figs.append([role, _person(role)])
+	figs.append(["plain", _person()])
+	figs.append(["cat", _cat()])
+	var sd: Node3D = load("res://cast/scruffy_dog.gd").new()
+	add_child(sd)
+	figs.append(["scruffy", sd])
+	figs.append(["crow", _crow()])
+	figs.append(["puppy", _dog("puppy")])
+	figs.append(["squirrel", _squirrel()])
+	figs.append(["scruffy_cheap", _dog("scruffy")])
+	for f in figs:
+		var n: Node = f[1]
+		var kind = n.call("hello_kind") if n.has_method("hello_kind") else ""
+		var spot = n.call("greet_spot") if n.has_method("greet_spot") else null
+		var good: bool = n.is_in_group("greetable") and n.has_method("on_dog_hello") and spot is Vector3 and kind in ["pat", "play", "give", "ask"]
+		res[f[0]] = kind if good else "BROKEN"
+		ok = ok and good
+		n.queue_free()
+	return {"pass": ok, "kinds": res}
+
+## Each person answers a hello: gets down to her (the face comes into the chase
+## camera's frame), a hand reaches her head, then the thing that is theirs; then up.
+func _case_hello_answers() -> Dictionary:
+	var want := {"old_lady": "biscuit", "postman": "letter", "child": "ball", "gardener": "dig", "shopkeeper": "crust", "": "pat"}
+	var res := {}
+	var ok := true
+	for role in want:
+		var p := _person(role)
+		var d := _fake_dog(Vector3(0.25, 0, -1.5))
+		_run(p, 30)
+		var head0 := p.to_global(p.bone_global("head").origin).y
+		var got := {"offers": "", "threw": false, "answered": ""}
+		p.offers.connect(func(w, _at): got["offers"] = w)
+		p.threw.connect(func(_to): got["threw"] = true)
+		p.hello_answered.connect(func(a): got["answered"] = a)
+		p.on_dog_hello(d)
+		var head_min := 99.0
+		var hips_min := 99.0
+		var hand_min := 99.0
+		var dh := CastRig.dog_head_of(d)
+		for f in 9 * 60:
+			_run(p, 1)
+			head_min = minf(head_min, p.to_global(p.bone_global("head").origin).y)
+			hips_min = minf(hips_min, p.to_global(p.bone_global("hips").origin).y)
+			hand_min = minf(hand_min, p.to_global(p.bone_global("held_r").origin).distance_to(dh))
+			if p.hello_step == "" and f > 60:
+				break
+		_run(p, 90)
+		var head1 := p.to_global(p.bone_global("head").origin).y
+		var own_ok: bool = (got["threw"] if role == "child" else (got["offers"] == want[role] if role != "" else true)) and got["answered"] == want[role]
+		var down_ok: bool = (hips_min < 0.5) if role == "child" else (head_min < 1.25)
+		var good: bool = own_ok and down_ok and hand_min < 0.3 and d.greets == 1 and p.hello_step == "" and absf(head1 - head0) < 0.06
+		res[role if role != "" else "plain"] = {"answer": p.hello_answer, "head": [snappedf(head0, 0.01), snappedf(head_min, 0.01)], "hips_min": snappedf(hips_min, 0.01),
+			"hand_to_head_m": snappedf(hand_min, 0.01), "got": got, "ok": good}
+		ok = ok and good
+		p.queue_free()
+		d.queue_free()
+	for b in get_tree().get_nodes_in_group("cast_ball"):
+		b.queue_free()
+	return {"pass": ok, "people": res}
+
+## A second hello soon after is different (their own gesture), a third a wave.
+func _case_hello_second() -> Dictionary:
+	var res := {}
+	var ok := true
+	for role in CastResidents.ROLES:
+		var p := _person(role)
+		var d := _fake_dog(Vector3(0.2, 0, -1.2))
+		var answers := []
+		var gestures_played := true
+		for n in 3:
+			p.on_dog_hello(d)
+			answers.append(p.hello_answer)
+			for f in 9 * 60:
+				_run(p, 1)
+				if p.hello_step == "" and f > 30:
+					break
+			if n >= 1 and not p.act_count.has(p.hello_answer):
+				gestures_played = false
+		var good: bool = answers[0] != answers[1] and answers[2] == "wave" and answers[1] == CastPerson.ANSWERS[role][1] and gestures_played
+		res[role] = answers
+		ok = ok and good
+		p.queue_free()
+		d.queue_free()
+	for b in get_tree().get_nodes_in_group("cast_ball"):
+		b.queue_free()
+	return {"pass": ok, "answers": res}
+
+## Carrying something: a hand comes out as she comes near, and a hello takes it.
+func _case_hello_take() -> Dictionary:
+	var p := _person("postman")
+	var d := _fake_dog(Vector3(0.2, 0, -1.4))
+	var it := FakeItem.new()
+	d.add_child(it)
+	CastRig.the_dog = d
+	_run(p, 60)
+	var mouth := CastRig.dog_mouth_of(d)
+	var far0 := p.to_global(p.bone_global("held_r").origin).distance_to(mouth)
+	d.carrying = it
+	_run(p, 90)
+	var near1 := p.to_global(p.bone_global("held_r").origin).distance_to(mouth)
+	var took := [null]
+	p.took.connect(func(x): took[0] = x)
+	p.on_dog_hello(d)
+	for f in 6 * 60:
+		_run(p, 1)
+	var good: bool = near1 < far0 - 0.15 and took[0] == it and it.hand == p.hand_socket("r") and d.carrying == null and d.gives == 1 and p.hello_answer == "take"
+	var r := {"pass": good, "hand_to_mouth_m": [snappedf(far0, 0.01), snappedf(near1, 0.01)], "took": took[0] == it, "in_hand": it.hand != null, "gave": d.gives}
+	CastRig.the_dog = null
+	p.queue_free()
+	d.queue_free()
+	return r
+
+## The cat rubs, purrs, washes; the dog next door bows, spins, scratches.
+func _case_hello_animals() -> Dictionary:
+	var c := _cat()
+	var d := _fake_dog(Vector3(0, 0, -0.8))
+	var cat_answers := []
+	for n in 3:
+		c.on_dog_hello(d)
+		cat_answers.append(c.acting())
+		_run(c, 60)
+	var sd = load("res://cast/scruffy_dog.gd").new()
+	add_child(sd)
+	var dog_answers := []
+	var bow_seen := 0.0
+	for n in 3:
+		sd.on_dog_hello(d)
+		dog_answers.append(sd.hello_answer)
+		for f in 40:
+			sd._process(DT)
+		if n == 0:
+			bow_seen = float(sd.hello_channels().get("bow", 0.0))
+	var ok: bool = cat_answers == ["rub", "purr", "wash"] and dog_answers == ["bow", "spin", "scratch"] and bow_seen > 0.5 and d.bows == 1 and d.greets == 3
+	c.queue_free()
+	sd.queue_free()
+	d.queue_free()
+	return {"pass": ok, "cat": cat_answers, "other_dog": dog_answers, "bow": snappedf(bow_seen, 0.01)}
+
+
+# ------------------------------------------------------------------ extras (5 Dec)
+## Eight extras in six looks are ONE mesh (one surface, one draw) under 900
+## triangles a head, with one MultiMesh of blob shadows; every look different.
+func _case_extras_cost() -> Dictionary:
+	var x := CastExtras.new()
+	x.setup([Vector3(-12, 0, 0), Vector3(12, 0, 0)], [], 8)
+	add_child(x)
+	var c := x.cost()
+	var meshes := x.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.visible).size()
+	var tops := {}
+	for l in CastExtras.LOOKS:
+		tops[str(l["top"])] = true
+	var per_ok := true
+	for n in c["per_look"]:
+		per_ok = per_ok and int(n) <= 900
+	var ok: bool = int(c["tris"]) <= 8 * 900 and per_ok and x.mesh_inst.mesh.get_surface_count() == 1 and meshes == 1 \
+		and x.blobs.multimesh.instance_count == 8 and tops.size() == 6 and CastExtras.LOOKS.size() == 6 and x.figs.size() == 8
+	var r := {"pass": ok, "cost": c, "visible_meshes": meshes, "looks": tops.size()}
+	x.queue_free()
+	return r
+
+## They walk (alone and in twos side by side), some stop at the window and face it,
+## and a head turns to the dog when she comes within eight metres.
+func _case_extras_walk() -> Dictionary:
+	var x := CastExtras.new()
+	var win := [Vector3(0, 0, 0.0), Vector3(0, 1.5, -3.0)]
+	x.setup([Vector3(-15, 0, 0), Vector3(15, 0, 0)], [win], 8)
+	add_child(x)
+	var start := []
+	for f in x.figs:
+		start.append((f as Node3D).global_position)
+	var moved := []
+	moved.resize(8)
+	moved.fill(0.0)
+	var last := start.duplicate()
+	var pair_gap := 0.0
+	var stopped := 0
+	var faced := false
+	for i in 40 * 60:
+		x._place(DT)
+		for k in 8:
+			var f: CastPerson = x.figs[k]
+			f.t += DT
+			if i % 2 == 0:
+				f.pose_frame(DT * 2.0)
+			moved[k] += (f.global_position as Vector3).distance_to(last[k])
+			last[k] = f.global_position
+			if int(x.st[k]["win"]) >= 0:
+				stopped += 1
+				var fw := -(f.global_basis.z)
+				var to := (win[1] as Vector3) - f.global_position
+				if Vector2(fw.x, fw.z).angle_to(Vector2(to.x, to.z)) < 0.5:
+					faced = true
+		for p in x.pairs:
+			pair_gap = maxf(pair_gap, (x.figs[p[0]] as Node3D).global_position.distance_to((x.figs[p[1]] as Node3D).global_position))
+	# the dog comes near extra 0: does its head turn to her?
+	var f0: CastPerson = x.figs[0]
+	var d := _fake_dog(f0.global_position + f0.global_basis * Vector3(-2.5, 0, -2.5))
+	var hd0: Transform3D = f0.global_transform * f0.bone_global("head")
+	var dh := CastRig.dog_head_of(d)
+	var a0 := Vector2(-hd0.basis.z.x, -hd0.basis.z.z).angle_to(Vector2(dh.x - hd0.origin.x, dh.z - hd0.origin.z))
+	CastRig.the_dog = d
+	x.st[0]["stop"] = 5.0
+	for i in 60:
+		x._place(DT)
+		f0.t += DT
+		f0.pose_frame(DT)
+	var hd1: Transform3D = f0.global_transform * f0.bone_global("head")
+	var a1 := Vector2(-hd1.basis.z.x, -hd1.basis.z.z).angle_to(Vector2(dh.x - hd1.origin.x, dh.z - hd1.origin.z))
+	CastRig.the_dog = null
+	var all_moved := true
+	for m in moved:
+		all_moved = all_moved and float(m) > 4.0
+	var ok: bool = all_moved and pair_gap < 1.2 and stopped > 0 and faced and absf(a1) < absf(a0) - 0.3 and absf(a1) < 0.45
+	var r := {"pass": ok, "walked_m": moved.map(func(m): return snappedf(m, 0.1)), "pair_gap_m": snappedf(pair_gap, 0.01), "window_frames": stopped, "faced_window": faced,
+		"head_to_dog_rad": [snappedf(a0, 0.01), snappedf(a1, 0.01)]}
+	x.queue_free()
+	d.queue_free()
+	return r
+
+
+# ------------------------------------------------------------------ life when they do nothing (item 1)
+## Six people left standing for 14 s: each breathes, shifts weight from foot to foot,
+## glances about and fidgets; and no two are in step (their weight shifts differ).
+func _case_idle_alive() -> Dictionary:
+	var people := []
+	for role in CastResidents.ROLES:
+		people.append(_person(role))
+	people.append(_person())
+	var tracks := []
+	for p in people:
+		(p as CastPerson).idle = true
+		tracks.append({"hx": [], "hy": [], "cy": [], "fid": false})
+	for f in 14 * 60:
+		for i in people.size():
+			var p: CastPerson = people[i]
+			_run(p, 1)
+			var tr: Dictionary = tracks[i]
+			if f % 6 == 0:
+				tr["hx"].append(p.bone_global("hips").origin.x)
+				var hz: Vector3 = p.bone_global("head").basis.z
+				tr["hy"].append(atan2(hz.x, hz.z))
+				tr["cy"].append(p.bone_global("chest").origin.y)
+			if p._fid != "":
+				tr["fid"] = true
+	var res := {}
+	var ok := true
+	var sways := []
+	for i in people.size():
+		var tr: Dictionary = tracks[i]
+		var hx: Array = tr["hx"]
+		var hy: Array = tr["hy"]
+		var cy: Array = tr["cy"]
+		var r := {"sway_m": snappedf(hx.max() - hx.min(), 0.001), "glance_rad": snappedf(hy.max() - hy.min(), 0.01), "breath_m": snappedf(cy.max() - cy.min(), 0.001), "fidget": tr["fid"]}
+		var good: bool = float(r["sway_m"]) > 0.02 and float(r["glance_rad"]) > 0.3 and float(r["breath_m"]) > 0.003 and tr["fid"]
+		res[(people[i] as CastPerson).role if (people[i] as CastPerson).role != "" else "plain"] = r
+		ok = ok and good
+		sways.append(hx)
+	# not in step: the hips' paths of any two people differ by more than a centimetre somewhere
+	var in_step := 0
+	for a in sways.size():
+		for b in range(a + 1, sways.size()):
+			var most := 0.0
+			for k in (sways[a] as Array).size():
+				most = maxf(most, absf(float(sways[a][k]) - float(sways[b][k])))
+			if most < 0.01:
+				in_step += 1
+	for p in people:
+		p.queue_free()
+	return {"pass": ok and in_step == 0, "people": res, "pairs_in_step": in_step}
+
+## The head and eyes follow the dog within eight metres (not at twelve).
+func _case_head_follows() -> Dictionary:
+	var p := _person("postman")
+	var d := _fake_dog(Vector3(-3.0, 0, -4.0))
+	CastRig.the_dog = d
+	var res := {}
+	for dist in [5.0, 12.0]:
+		d.global_position = Vector3(-0.6, 0, -0.8) * dist
+		_run(p, 90)
+		var hd: Transform3D = p.global_transform * p.bone_global("head")
+		var dh := CastRig.dog_head_of(d)
+		var to := dh - hd.origin
+		var fw := -hd.basis.z
+		var yaw_err := absf(Vector2(fw.x, fw.z).angle_to(Vector2(to.x, to.z)))
+		var iris := p.bone_global("iris_l").origin - p.bone_global("eye_l").origin
+		res[str(dist)] = {"yaw_err_rad": snappedf(yaw_err, 0.01), "iris_x": snappedf((p.bone_global("eye_l").basis.inverse() * iris).x, 0.0001)}
+	CastRig.the_dog = null
+	p.queue_free()
+	d.queue_free()
+	var ok: bool = float(res["5.0"]["yaw_err_rad"]) < 0.35 and float(res["12.0"]["yaw_err_rad"]) > 0.4
+	return {"pass": ok, "dog_at": res}
+
+## She stops in front (1.6 m, off to one side): the body turns to her; she goes: it turns back.
+func _case_turns_body() -> Dictionary:
+	var p := _person("old_lady")
+	var d := _fake_dog(Vector3(-1.0, 0, -1.25))
+	CastRig.the_dog = d
+	_run(p, 150)
+	var y_in: float = p.bone_global("root").basis.get_euler().y
+	var want := atan2(1.0, 1.25)
+	d.global_position = Vector3(-6.0, 0, 8.0)
+	_run(p, 240)
+	var y_out: float = p.bone_global("root").basis.get_euler().y
+	CastRig.the_dog = null
+	p.queue_free()
+	d.queue_free()
+	return {"pass": absf(y_in - want) < 0.3 and absf(y_out) < 0.15, "root_yaw_rad": [snappedf(y_in, 0.01), snappedf(y_out, 0.01)], "want": snappedf(want, 0.01)}
+
+## Each walks their own way: the old lady's small steps, the child's skip, the postman's brisk stride.
+func _case_walk_styles() -> Dictionary:
+	var res := {}
+	for role in ["old_lady", "child", "postman"]:
+		var p := _person(role)
+		p.speed_override = 1.1
+		p.speed = 1.1
+		var zl := []
+		var ry := []
+		var arm := []
+		for i in 180:
+			_run(p, 1)
+			zl.append(p.bone_global("foot_l").origin.z - p.bone_global("foot_r").origin.z)
+			ry.append(p.bone_global("root").origin.y)
+			arm.append(p.bone_global("hand_r").origin.z)
+		res[role] = {"stride_m": snappedf(zl.max() - zl.min(), 0.01), "rise_m": snappedf(ry.max() - ry.min(), 0.001), "arm_swing_m": snappedf(arm.max() - arm.min(), 0.01),
+			"stride_share": snappedf((zl.max() - zl.min()) / p.H, 0.01)}
+		p.queue_free()
+	var ok: bool = res["old_lady"]["stride_share"] < res["postman"]["stride_share"] - 0.08 and res["child"]["rise_m"] > res["postman"]["rise_m"] * 1.5 \
+		and res["postman"]["arm_swing_m"] > res["old_lady"]["arm_swing_m"] * 1.5
+	return {"pass": ok, "walks": res}
+
+
+# ------------------------------------------------------------------ moods at six metres, the four friendship looks (item 2)
+## The mouth changes SHAPE: a wide smile (corners up and out, teeth), an O (corners in,
+## round and open), a flat line, a frown (corners down). Measured in head heights.
+func _case_mouth_shapes() -> Dictionary:
+	var p := _person()
+	var res := {}
+	var shapes := {"wide_smile": {"smile": 1.0}, "o": {"smile": 0.0, "mouth_open": 0.85}, "flat": {"smile": 0.0}, "frown": {"smile": -1.0}}
+	for nm in shapes:
+		var c := P_NEUTRAL.duplicate()
+		for k in shapes[nm]:
+			c[k] = shapes[nm][k]
+		p.set_channels(c)
+		_run(p, 90)
+		var l := p.bone_global("mouth_l").origin
+		var r := p.bone_global("mouth_r").origin
+		var m := p.bone_global("mouth_c").origin
+		var ob := p.bone_global("mouth_o").basis
+		res[nm] = {"corners_up": snappedf(((l.y + r.y) * 0.5 - m.y) / p.hr, 0.01), "width": snappedf((r.x - l.x) / p.hr, 0.01),
+			"open_w": snappedf(ob.x.length(), 0.01), "open_h": snappedf(ob.y.length(), 0.01)}
+	p.queue_free()
+	var w: Dictionary = res["wide_smile"]
+	var o: Dictionary = res["o"]
+	var f: Dictionary = res["flat"]
+	var fr: Dictionary = res["frown"]
+	var ok: bool = w["corners_up"] > 0.2 and w["width"] > f["width"] + 0.12 and w["open_w"] > 0.3 and o["width"] < f["width"] - 0.1 and o["open_h"] >= o["open_w"] * 0.9 \
+		and o["open_h"] > 0.7 and absf(f["corners_up"]) < 0.05 and f["open_h"] < 0.1 and fr["corners_up"] < -0.2
+	return {"pass": ok, "shapes": res}
+
+## Each friendship level has its own outline, measured on the bones: a stranger's hands
+## are folded in front (or behind) and the body is turned a little away; knows her: hands
+## at the sides; a friend: hands together in front, the head on one side; a best friend:
+## the arms open wide. The smile grows with the level.
+func _case_friend_levels() -> Dictionary:
+	var res := {}
+	var ok := true
+	for role in ["old_lady", "postman", ""]:
+		var p := _person(role)
+		p.set_mood("neutral" if role != "old_lady" else "kind")
+		var lv := {}
+		for level in 4:
+			p.set_friend(level)
+			p.set_channels({})
+			_run(p, 150)
+			var hl := p.bone_global("hand_l").origin
+			var hr_ := p.bone_global("hand_r").origin
+			var shw: float = p.sw * 2.0
+			var yaw: float = p.bone_global("root").basis.get_euler().y
+			var tilt: float = p.bone_global("head").basis.get_euler().z
+			lv[level] = {"hands_apart": snappedf(hl.distance_to(hr_) / shw, 0.01), "hands_fwd": snappedf(-(hl.z + hr_.z) * 0.5, 0.01),
+				"hands_up": snappedf(((hl.y + hr_.y) * 0.5) / p.H, 0.01), "yaw": snappedf(yaw, 0.01), "tilt": snappedf(tilt, 0.01), "smile": snappedf(float(p.sm.get("smile", 0.0)), 0.01)}
+		var a: Dictionary = lv[0]
+		var b: Dictionary = lv[1]
+		var c: Dictionary = lv[2]
+		var d: Dictionary = lv[3]
+		var folded: bool = a["hands_apart"] < 0.9 and absf(a["yaw"]) > 0.25
+		var sides: bool = b["hands_apart"] > 0.95 and b["hands_up"] < 0.5 and absf(b["yaw"]) < 0.1
+		var clasped: bool = (c["hands_apart"] < 0.6 or role == "postman") and absf(c["tilt"]) > 0.05
+		var open: bool = d["hands_apart"] > 1.7 and d["hands_fwd"] > 0.08
+		var smiles: bool = a["smile"] < b["smile"] and b["smile"] < c["smile"] and c["smile"] < d["smile"]
+		var good := folded and sides and clasped and open and smiles
+		res[role if role != "" else "plain"] = {"levels": lv, "ok": [folded, sides, clasped, open, smiles]}
+		ok = ok and good
+		p.queue_free()
+	return {"pass": ok, "people": res}
+
+
+# ------------------------------------------------------------------ down to her level (item 3)
+## She stops 0.9 m in front (her hello spot is 0.8 m): grown-ups crouch (the old lady bends), the child kneels,
+## by themselves; through the chase camera (2 m behind her, 0.79 m up, pitched -9,
+## FOV 58, 844 x 390) the whole head is then in the frame. She goes: they stand.
+## A stranger stays up.
+func _case_down_default() -> Dictionary:
+	var cam := Camera3D.new()
+	cam.fov = 58.0
+	add_child(cam)
+	var res := {}
+	var ok := true
+	for role in ["postman", "gardener", "old_lady", "child", "stranger"]:
+		var p := _person(role if role != "stranger" else "postman")
+		if role == "stranger":
+			p.set_friend(0)
+		var d := _fake_dog(Vector3(0, 0, -0.9))
+		CastRig.the_dog = d
+		cam.global_transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(-9.0), PI, 0)), d.global_position + Vector3(0, 0.79, -1.975))
+		var k := 390.0 / get_viewport().get_visible_rect().size.y
+		var top_y := func() -> float:
+			var hb: Transform3D = p.global_transform * p.bone_global("head")
+			return cam.unproject_position(hb.origin + Vector3(0, p.hr * 1.1, 0)).y * k
+		var stand_top: float = top_y.call()
+		var head0 := p.to_global(p.bone_global("head").origin).y
+		_run(p, 180)
+		var head1 := p.to_global(p.bone_global("head").origin).y
+		var hips1 := p.to_global(p.bone_global("hips").origin).y
+		var down_top: float = top_y.call()
+		var knee_l := p.to_global(p.bone_global("leg1_l").origin)
+		var hand_l := p.to_global(p.bone_global("hand_l").origin)
+		d.global_position = Vector3(4.0, 0, -5.0)
+		_run(p, 30)
+		d.global_position = Vector3(4.5, 0, -6.0)
+		_run(p, 150)
+		var head2 := p.to_global(p.bone_global("head").origin).y
+		var r := {"head_m": [snappedf(head0, 0.01), snappedf(head1, 0.01), snappedf(head2, 0.01)], "hips_m": snappedf(hips1, 0.01),
+			"head_top_px": [snappedf(stand_top, 0.1), snappedf(down_top, 0.1)], "hand_to_knee_m": snappedf(hand_l.distance_to(knee_l), 0.01)}
+		var good: bool
+		if role == "stranger":
+			good = head1 > head0 - 0.05
+		elif role == "child":
+			good = hips1 < 0.5 and down_top > 0.0 and absf(head2 - head0) < 0.05
+		else:
+			good = head1 < head0 - 0.25 and down_top > 4.0 and absf(head2 - head0) < 0.05 and float(r["hand_to_knee_m"]) < 0.25
+		r["ok"] = good
+		res[role] = r
+		ok = ok and good
+		CastRig.the_dog = null
+		p.queue_free()
+		d.queue_free()
+	cam.queue_free()
+	return {"pass": ok, "people": res, "note": "head_top_px: the top of the head on a 390 px tall frame (negative: cut off), standing then down"}
+
+
+# ------------------------------------------------------------------ the crow (item 7)
+const CROW_CH := {
+	"head_tilt": [0.8, ["head"]], "look": [Vector3(-1.5, 0.6, -0.8), ["neck", "head"]], "beak": [1.0, ["jaw"]],
+	"wings": [1.0, ["wing_l", "wing_r"]], "flap": [1.0, ["wing_l", "wing_r"]], "tail_fan": [1.0, ["tail"]], "tail_up": [1.0, ["tail"]],
+	"crouch": [1.0, ["root", "leg_l"]], "puff": [1.0, ["body"]], "blink": [1.0, ["eye_l", "eye_r"]],
+}
+const CROW_N := {"head_tilt": 0.0, "beak": 0.0, "wings": 0.0, "flap": 0.0, "tail_fan": 0.0, "tail_up": 0.0, "crouch": 0.0, "puff": 0.0, "blink": 0.0}
+const CROW_ACTS := {
+	"hop": [0.3, ["root", "shin_l"]], "caw": [0.5, ["jaw", "neck", "tail"]], "fly": [0.8, ["wing_l", "wing_r", "tail"]], "land": [0.4, ["wing_l", "tail"]],
+	"pick": [0.6, ["neck", "head", "jaw"]], "drop": [0.4, ["jaw", "head"]], "peck": [0.5, ["neck", "head"]], "tug": [1.0, ["root", "neck", "wing_l"]],
+	"strut": [1.2, ["body", "tail", "leg_l"]], "tilt": [0.6, ["head"]], "bob": [0.6, ["body", "neck"]],
+}
+
+func _crow() -> CastCrow:
+	var c := CastCrow.new()
+	c.idle = false
+	add_child(c)
+	return c
+
+func _case_crow_cost() -> Dictionary:
+	var c := _crow()
+	var meshes := c.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.visible).size()
+	c.set_shadow("blob")
+	var blob_ok := c.blob.visible and c.mesh_inst.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var r := {"pass": c.tris <= 1500 and c.mesh_inst.mesh.get_surface_count() == 1 and meshes == 1 and blob_ok, "tris": c.tris, "bones": c._parent.size(), "tri_log": c.tri_log}
+	c.queue_free()
+	return r
+
+func _case_crow_channels() -> Dictionary:
+	var c := _crow()
+	var bad := []
+	var seen := {}
+	var base: Array = _snap_after(c, CROW_N, 90)
+	for key in CROW_CH:
+		var sp: Array = CROW_CH[key]
+		var chs := CROW_N.duplicate()
+		chs[key] = sp[0]
+		var mv := []
+		for f in 40:
+			c.set_channels(chs)
+			_run(c, 1)
+			for b in c.moved(base, c.snapshot(), 0.02):
+				if not (b in mv):
+					mv.append(b)
+		var missing: Array = (sp[1] as Array).filter(func(b): return not (b in mv))
+		var back: Array = _snap_after(c, CROW_N, 150)
+		var left := c.moved(base, back, 0.02)
+		seen[key] = {"missing": missing, "left": left}
+		if not missing.is_empty() or not left.is_empty():
+			bad.append(key)
+	c.queue_free()
+	return {"pass": bad.is_empty(), "channels": CROW_CH.size(), "bad": bad, "detail": seen if not bad.is_empty() else {}}
+
+func _case_crow_acts() -> Dictionary:
+	var c := _crow()
+	c.set_channels(CROW_N)
+	_run(c, 60)
+	var base: Array = c.snapshot()
+	var bad := []
+	var info := {}
+	var sig := {"caw": 0, "pick": 0, "peck": 0, "tug": 0, "drop": 0}
+	c.cawed.connect(func(): sig["caw"] += 1)
+	c.picked.connect(func(_a): sig["pick"] += 1)
+	c.pecked.connect(func(_a): sig["peck"] += 1)
+	c.tugged.connect(func(_a): sig["tug"] += 1)
+	c.dropped.connect(func(): sig["drop"] += 1)
+	for nm in CROW_ACTS:
+		var sp: Array = CROW_ACTS[nm]
+		c.act(nm, 0.0, c.to_global(Vector3(0.05, 0.05, -0.25)) if nm in ["pick", "peck", "tug", "tilt"] else null)
+		var mv := []
+		for f in int(float(CastCrow.ACTS[nm]) * 60.0):
+			_run(c, 1)
+			for b in c.moved(base, c.snapshot(), 0.02):
+				if not (b in mv):
+					mv.append(b)
+		var missing: Array = (sp[1] as Array).filter(func(b): return not (b in mv))
+		_run(c, 150)
+		var ended := c.acting() == ""
+		var left := c.moved(base, c.snapshot(), 0.02)
+		info[nm] = {"missing": missing, "ended": ended, "left": left}
+		if not missing.is_empty() or not ended or not left.is_empty():
+			bad.append(nm)
+	var refused := not c.act("juggle")
+	# the beak socket follows the beak
+	var sock := c.beak_socket()
+	var s0 := sock.position
+	c.act("pick")
+	_run(c, 30)
+	var s1 := sock.position
+	# the hello: a tilt, then a bob, then a caw
+	var d := _fake_dog(c.global_position + Vector3(0, 0, -1.0))
+	var answers := []
+	for n in 3:
+		c.on_dog_hello(d)
+		answers.append(c.hello_answer)
+		_run(c, 30)
+	var ok: bool = bad.is_empty() and refused and sig["caw"] >= 3 and sig["pick"] >= 1 and sig["peck"] >= 3 and sig["tug"] >= 1 and sig["drop"] >= 1 \
+		and s0.distance_to(s1) > 0.05 and answers == ["tilt", "bob", "caw"] and c.is_in_group("greetable") and c.hello_kind() == "ask"
+	c.queue_free()
+	d.queue_free()
+	return {"pass": ok, "acts": CROW_ACTS.size(), "bad": bad, "signals": sig, "refused_unknown": refused, "socket_moved_m": snappedf(s0.distance_to(s1), 0.01),
+		"hello": answers, "detail": info if not bad.is_empty() else {}}
+
+## A short flight: air_k runs 0 to 1 once; the arc peaks above the higher perch.
+func _case_crow_fly() -> Dictionary:
+	var c := _crow()
+	var res := {}
+	for nm in ["hop", "fly"]:
+		c.act(nm)
+		var lo := 2.0
+		var hi := -1.0
+		var frames := 0
+		for f in int(float(CastCrow.ACTS[nm]) * 60.0) + 5:
+			_run(c, 1)
+			var ak := c.air_k()
+			if ak >= 0.0:
+				lo = minf(lo, ak)
+				hi = maxf(hi, ak)
+				frames += 1
+		res[nm] = {"air_from": snappedf(lo, 0.02), "air_to": snappedf(hi, 0.02), "frames": frames}
+	var a := Vector3(0, 2.0, 0)
+	var b := Vector3(3.0, 1.2, 0)
+	var mid := CastCrow.arc(a, b, 0.5, 0.6)
+	c.queue_free()
+	var ok: bool = res["hop"]["air_from"] < 0.1 and res["hop"]["air_to"] > 0.9 and res["fly"]["air_from"] < 0.1 and res["fly"]["air_to"] > 0.9 and mid.y > 2.0 and absf(mid.x - 1.5) < 0.01
+	return {"pass": ok, "air": res, "arc_mid": [snappedf(mid.x, 0.01), snappedf(mid.y, 0.01)]}
+
+## How big it reads: standing on a wall top 1.8 m high, 8 m ahead of the chase lens.
+func _case_crow_reads() -> Dictionary:
+	var cam := Camera3D.new()
+	cam.fov = 58.0
+	add_child(cam)
+	cam.global_transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(-9.0), 0, 0)), Vector3(0, 0.79, 0))
+	var vp := Vector2(844, 390)
+	var c := _crow()
+	c.global_position = Vector3(0, 1.8, -8.0)
+	c.rotation.y = PI * 0.5
+	_run(c, 30)
+	var r8 := c.screen_rect(cam, vp)
+	c.global_position = Vector3(0, 1.8, -4.0)
+	_run(c, 2)
+	var r4 := c.screen_rect(cam, vp)
+	c.queue_free()
+	cam.queue_free()
+	return {"pass": r8.size.y > 14.0 and r8.size.x > 24.0, "note": "side-on on a 1.8 m wall top through the chase lens, 844 x 390; SIZE %.2f (life-size would be %.0f%% of this)" % [CastCrow.SIZE, 100.0 / CastCrow.SIZE],
+		"at_8m_px": [snappedf(r8.size.x, 0.1), snappedf(r8.size.y, 0.1)], "at_4m_px": [snappedf(r4.size.x, 0.1), snappedf(r4.size.y, 0.1)]}
+
+## Walks (legs in turn) under 0.7 m/s, hops (both together, the body up) above.
+func _case_crow_gait() -> Dictionary:
+	var res := {}
+	for v in [0.4, 1.4]:
+		var c := _crow()
+		c.speed_override = v
+		c.speed = v
+		var rise := 0.0
+		var apart := 0.0
+		for i in 120:
+			_run(c, 1)
+			rise = maxf(rise, c.bone_global("root").origin.y)
+			apart = maxf(apart, absf(c.bone_global("foot_l").origin.z - c.bone_global("foot_r").origin.z))
+		res[str(v)] = {"gait": c.gait_now, "rise_m": snappedf(rise, 0.001), "feet_apart_m": snappedf(apart, 0.001)}
+		c.queue_free()
+	var ok: bool = res["0.4"]["gait"] == "walk" and res["1.4"]["gait"] == "hop" and res["0.4"]["feet_apart_m"] > 0.02 and res["1.4"]["rise_m"] > 0.05 and res["1.4"]["feet_apart_m"] < res["0.4"]["feet_apart_m"]
+	return {"pass": ok, "gaits": res}
+
+
+# ------------------------------------------------------------------ the puppy and the cheap scruffy dog (item 4)
+const DOG_CH := {
+	"ear_l": [1.0, ["ear_l"]], "ear_r": [1.0, ["ear_r"]], "tail_wag": [1.0, ["tail0", "tail2"]], "tail_up": [1.0, ["tail0"]],
+	"look": [Vector3(-1.5, 0.3, -1.0), ["neck", "head"]], "mouth": [1.0, ["jaw"]], "tongue": [1.0, ["tongue"]], "blink": [1.0, ["eye_l", "eye_r"]],
+	"crouch": [1.0, ["pelvis", "hl1_l"]], "head_tilt": [0.8, ["head"]], "bow": [1.0, ["pelvis", "fl1_l"]],
+}
+const DOG_N := {"ear_l": 0.0, "ear_r": 0.0, "tail_wag": 0.0, "tail_up": 0.0, "mouth": 0.0, "tongue": 0.0, "blink": 0.0, "crouch": 0.0, "head_tilt": 0.0, "bow": 0.0}
+const DOG_ACTS := {
+	"bounce": [0.8, ["fl0_l", "fl1_l", "pelvis"]], "tumble": [1.0, ["root", "fl0_l", "hl0_l"]], "bow": [0.8, ["pelvis", "fl0_l"]],
+	"tug": [1.2, ["head", "pelvis", "jaw"]], "sit": [0.5, ["pelvis", "hl0_l"]], "yap": [0.4, ["jaw", "head"]], "spin": [0.7, ["root"]], "shake": [0.5, ["root", "head"]],
+}
+
+func _dog(k := "puppy") -> CastDog:
+	var d := CastDog.new(k)
+	d.idle = false
+	add_child(d)
+	return d
+
+## Both kinds under 3,000 triangles, one draw; the cheap scruffy dog against the old one.
+func _case_dog_cost() -> Dictionary:
+	var res := {}
+	var ok := true
+	for k in CastDog.KINDS:
+		var d := _dog(k)
+		var meshes := d.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.visible).size()
+		res[k] = {"tris": d.tris, "bones": d._parent.size()}
+		ok = ok and d.tris <= 3000 and meshes == 1 and d.mesh_inst.mesh.get_surface_count() == 1
+		d.queue_free()
+	var old = load("res://cast/scruffy_dog.gd").new()
+	add_child(old)
+	var old_tris := 0
+	for m in old.find_children("*", "MeshInstance3D", true, false):
+		if (m as MeshInstance3D).mesh is ArrayMesh:
+			var am: ArrayMesh = (m as MeshInstance3D).mesh
+			for si in am.get_surface_count():
+				old_tris += am.surface_get_array_index_len(si) / 3
+	old.queue_free()
+	return {"pass": ok, "kinds": res, "old_scruffy_tris": old_tris}
+
+func _case_dog_channels() -> Dictionary:
+	var bad := []
+	var seen := {}
+	for kd in ["puppy", "scruffy"]:
+		var d := _dog(kd)
+		var base: Array = _snap_after(d, DOG_N, 90)
+		for key in DOG_CH:
+			var sp: Array = DOG_CH[key]
+			var chs := DOG_N.duplicate()
+			chs[key] = sp[0]
+			var mv := []
+			for f in 60:
+				d.set_channels(chs)
+				_run(d, 1)
+				for b in d.moved(base, d.snapshot(), 0.02):
+					if not (b in mv):
+						mv.append(b)
+			var missing: Array = (sp[1] as Array).filter(func(b): return not (b in mv))
+			var back: Array = _snap_after(d, DOG_N, 180)
+			var left := d.moved(base, back, 0.02)
+			if not missing.is_empty() or not left.is_empty():
+				bad.append(kd + ":" + key)
+				seen[kd + ":" + key] = {"missing": missing, "left": left}
+		d.queue_free()
+	return {"pass": bad.is_empty(), "channels": DOG_CH.size(), "bad": bad, "detail": seen}
+
+func _case_dog_acts() -> Dictionary:
+	var d := _dog("puppy")
+	d.set_channels(DOG_N)
+	_run(d, 60)
+	var base: Array = d.snapshot()
+	var bad := []
+	var info := {}
+	var yaps := [0]
+	d.yapped.connect(func(): yaps[0] += 1)
+	for nm in DOG_ACTS:
+		var sp: Array = DOG_ACTS[nm]
+		d.act(nm)
+		var mv := []
+		for f in int(float(CastDog.ACTS[nm]) * 60.0):
+			_run(d, 1)
+			for b in d.moved(base, d.snapshot(), 0.02):
+				if not (b in mv):
+					mv.append(b)
+		var missing: Array = (sp[1] as Array).filter(func(b): return not (b in mv))
+		_run(d, 180)
+		var ended := d.acting() == ""
+		var left := d.moved(base, d.snapshot(), 0.02)
+		info[nm] = {"missing": missing, "ended": ended, "left": left}
+		if not missing.is_empty() or not ended or not left.is_empty():
+			bad.append(nm)
+	var refused := not d.act("juggle")
+	# the hello: the puppy bounces, tumbles, yaps; the dog next door bows, spins, shakes
+	var fd := _fake_dog(d.global_position + Vector3(0, 0, -1.0))
+	var pa := []
+	for n in 3:
+		d.on_dog_hello(fd)
+		pa.append(d.hello_answer)
+		_run(d, 20)
+	var s2 := _dog("scruffy")
+	var sa := []
+	for n in 3:
+		s2.on_dog_hello(fd)
+		sa.append(s2.hello_answer)
+		_run(s2, 20)
+	var sock := d.mouth_socket()
+	var ok: bool = bad.is_empty() and refused and yaps[0] >= 2 and pa == ["bounce", "tumble", "yap"] and sa == ["bow", "spin", "shake"] and sock != null and d.hello_kind() == "play"
+	d.queue_free()
+	s2.queue_free()
+	fd.queue_free()
+	return {"pass": ok, "acts": DOG_ACTS.size(), "bad": bad, "yaps": yaps[0], "hello": {"puppy": pa, "scruffy": sa}, "refused_unknown": refused, "detail": info if not bad.is_empty() else {}}
+
+## Sit (the rump down, every paw on the ground), the bow (the chest low, the rump high), lie.
+func _case_dog_poses() -> Dictionary:
+	var res := {}
+	var ok := true
+	for kd in ["puppy", "scruffy"]:
+		var d := _dog(kd)
+		d.set_channels(DOG_N)
+		_run(d, 60)
+		var p0 := d.bone_global("pelvis").origin.y
+		var c0 := d.bone_global("chest").origin.y
+		d.set_pose("sit")
+		_run(d, 90)
+		var p_sit := d.bone_global("pelvis").origin.y
+		var paws := []
+		for b in ["fl2_l", "fl2_r", "hl2_l", "hl2_r"]:
+			paws.append(snappedf(d.bone_global(b).origin.y, 0.001))
+		d.set_pose("stand")
+		d.set_channels({"bow": 1.0})
+		_run(d, 90)
+		var p_bow := d.bone_global("pelvis").origin.y
+		var c_bow := d.bone_global("chest").origin.y
+		d.set_channels(DOG_N)
+		_run(d, 120)
+		var p_back := d.bone_global("pelvis").origin.y
+		var paws_ok := true
+		for y in paws:
+			paws_ok = paws_ok and float(y) < float(d.K["paw_r"]) * 1.2
+		var good: bool = p_sit < p0 - 0.05 and paws_ok and c_bow < c0 - 0.03 and p_bow > c_bow + 0.03 and absf(p_back - p0) < 0.005
+		res[kd] = {"pelvis_stand_sit_bow": [snappedf(p0, 0.001), snappedf(p_sit, 0.001), snappedf(p_bow, 0.001)], "chest_stand_bow": [snappedf(c0, 0.001), snappedf(c_bow, 0.001)], "sit_paws_y": paws, "ok": good}
+		ok = ok and good
+		d.queue_free()
+	return {"pass": ok, "poses": res}
+
+## Walks, trots and bounds by its own speed; the paws come off the ground in turn.
+func _case_dog_gait() -> Dictionary:
+	var res := {}
+	var ok := true
+	for v in [0.5, 1.4, 3.0]:
+		var d := _dog("puppy")
+		d.speed_override = v
+		d.speed = v
+		var lift := 0.0
+		var swing := 0.0
+		var zs := []
+		for i in 120:
+			_run(d, 1)
+			lift = maxf(lift, d.bone_global("fl2_l").origin.y)
+			zs.append(d.bone_global("fl2_l").origin.z)
+		swing = zs.max() - zs.min()
+		res[str(v)] = {"gait": d.gait_now, "paw_lift_m": snappedf(lift, 0.001), "paw_swing_m": snappedf(swing, 0.001)}
+		ok = ok and lift > float(d.K["paw_r"]) * 0.9 and swing > 0.05
+		d.queue_free()
+	ok = ok and res["0.5"]["gait"] == "walk" and res["1.4"]["gait"] == "trot" and res["3.0"]["gait"] == "bound"
+	return {"pass": ok, "gaits": res}
+
+
+# ------------------------------------------------------------------ the squirrel (item 5)
+const SQ_CH := {
+	"tail_up": [0.0, ["tail0"]], "tail_curl": [0.0, ["tail3"]], "tail_flick": [1.0, ["tail3", "tail5"]], "look": [Vector3(-1.0, 0.4, -0.6), ["neck", "head"]],
+	"ears": [1.0, ["ear_l", "ear_r"]], "crouch": [1.0, ["root", "hips"]], "blink": [1.0, ["eye_l", "eye_r"]], "mouth": [1.0, ["jaw"]],
+}
+const SQ_N := {"tail_up": 0.75, "tail_curl": 0.6, "tail_flick": 0.0, "ears": 0.3, "crouch": 0.0, "blink": 0.0, "mouth": 0.0}
+const SQ_ACTS := {
+	"freeze": [0.8, ["hips", "neck"]], "flick": [0.4, ["tail0", "tail4"]], "chatter": [0.6, ["jaw", "tail3"]], "nibble": [1.0, ["fa_l", "jaw"]],
+	"hold": [1.0, ["fa_l", "fa_r", "head"]], "leap": [0.4, ["root", "ha_l"]], "dig": [0.8, ["fa_l", "head"]], "scratch": [0.6, ["ha_r", "hips"]],
+}
+
+func _squirrel() -> CastSquirrel:
+	var q := CastSquirrel.new()
+	q.idle = false
+	add_child(q)
+	return q
+
+## Under 1,500 triangles, one draw; how big it reads on a wall top 8 m ahead of the chase lens.
+func _case_squirrel_cost() -> Dictionary:
+	var q := _squirrel()
+	var meshes := q.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.visible).size()
+	var cam := Camera3D.new()
+	cam.fov = 58.0
+	add_child(cam)
+	cam.global_transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(-9.0), 0, 0)), Vector3(0, 0.79, 0))
+	q.global_position = Vector3(0, 1.8, -8.0)
+	q.rotation.y = PI * 0.5
+	_run(q, 30)
+	var r8 := q.screen_rect(cam, Vector2(844, 390))
+	var r := {"pass": q.tris <= 1500 and meshes == 1 and q.mesh_inst.mesh.get_surface_count() == 1 and r8.size.y > 10.0, "tris": q.tris, "bones": q._parent.size(),
+		"wall_top_8m_px": [snappedf(r8.size.x, 0.1), snappedf(r8.size.y, 0.1)], "tri_log": q.tri_log}
+	q.queue_free()
+	cam.queue_free()
+	return r
+
+func _case_squirrel_channels() -> Dictionary:
+	var q := _squirrel()
+	var bad := []
+	var seen := {}
+	var base: Array = _snap_after(q, SQ_N, 90)
+	for key in SQ_CH:
+		var sp: Array = SQ_CH[key]
+		var chs := SQ_N.duplicate()
+		chs[key] = sp[0]
+		var mv := []
+		for f in 40:
+			q.set_channels(chs)
+			_run(q, 1)
+			for b in q.moved(base, q.snapshot(), 0.02):
+				if not (b in mv):
+					mv.append(b)
+		var missing: Array = (sp[1] as Array).filter(func(b): return not (b in mv))
+		var back: Array = _snap_after(q, SQ_N, 150)
+		var left := q.moved(base, back, 0.02)
+		if not missing.is_empty() or not left.is_empty():
+			bad.append(key)
+			seen[key] = {"missing": missing, "left": left}
+	q.queue_free()
+	return {"pass": bad.is_empty(), "channels": SQ_CH.size(), "bad": bad, "detail": seen}
+
+func _case_squirrel_acts() -> Dictionary:
+	var q := _squirrel()
+	q.set_channels(SQ_N)
+	_run(q, 60)
+	var base: Array = q.snapshot()
+	var bad := []
+	var info := {}
+	var sig := {"chatter": 0, "flick": 0}
+	q.chattered.connect(func(): sig["chatter"] += 1)
+	q.flicked.connect(func(): sig["flick"] += 1)
+	for nm in SQ_ACTS:
+		var sp: Array = SQ_ACTS[nm]
+		q.act(nm)
+		var mv := []
+		for f in int(float(CastSquirrel.ACTS[nm]) * 60.0):
+			_run(q, 1)
+			for b in q.moved(base, q.snapshot(), 0.02):
+				if not (b in mv):
+					mv.append(b)
+		var missing: Array = (sp[1] as Array).filter(func(b): return not (b in mv))
+		_run(q, 150)
+		var ended := q.acting() == ""
+		var left := q.moved(base, q.snapshot(), 0.02)
+		info[nm] = {"missing": missing, "ended": ended, "left": left}
+		if not missing.is_empty() or not ended or not left.is_empty():
+			bad.append(nm)
+	var refused := not q.act("juggle")
+	var sock := q.paws_socket()
+	var fd := _fake_dog(q.global_position + Vector3(0, 0, -1.0))
+	var ans := []
+	for n in 3:
+		q.on_dog_hello(fd)
+		ans.append(q.hello_answer)
+		_run(q, 20)
+	var ok: bool = bad.is_empty() and refused and sig["chatter"] >= 3 and sig["flick"] >= 3 and sock != null and ans == ["chatter", "flick", "leap"]
+	q.queue_free()
+	fd.queue_free()
+	return {"pass": ok, "acts": SQ_ACTS.size(), "bad": bad, "signals": sig, "hello": ans, "refused_unknown": refused, "detail": info if not bad.is_empty() else {}}
+
+func _case_squirrel_gait() -> Dictionary:
+	var res := {}
+	for v in [0.3, 1.5]:
+		var q := _squirrel()
+		q.speed_override = v
+		q.speed = v
+		var rise := 0.0
+		for i in 90:
+			_run(q, 1)
+			rise = maxf(rise, q.bone_global("root").origin.y)
+		res[str(v)] = {"gait": q.gait_now, "rise_m": snappedf(rise, 0.001)}
+		q.queue_free()
+	return {"pass": res["0.3"]["gait"] == "walk" and res["1.5"]["gait"] == "bound" and res["1.5"]["rise_m"] > 0.02, "gaits": res}
+
+
+## The baker (item 6): the loaf tucked along her left forearm at her side, floury forearms,
+## and dusting her hands on her apron makes a small white puff.
+func _case_baker() -> Dictionary:
+	var p := _person("baker")
+	_run(p, 90)
+	var loaf := p.bone_global("held_l").origin
+	var hip := p.bone_global("hips").origin
+	# the forearm's skin is floury: lighter than the face's
+	var lum := func(c: Color) -> float: return c.r * 0.3 + c.g * 0.59 + c.b * 0.11
+	var fore := 0.0
+	var nf := 0
+	var face := 0.0
+	var nh := 0
+	for i in p._V.size():
+		var bi: int = p._BI[i * 4]
+		if bi == p.B["arm1_l"] and p._V[i].y < p.leg + p.T * 0.9 - p.ua - 0.04:
+			fore += lum.call(p._C[i]); nf += 1
+		elif bi == p.B["head"] and p._N[i].z < -0.8:
+			face += lum.call(p._C[i]); nh += 1
+	fore /= maxf(nf, 1)
+	face /= maxf(nh, 1)
+	p.act("dust")
+	var puffs := 0
+	for f in int(CastPerson.ACTS["dust"] * 60.0):
+		_run(p, 1)
+		puffs = maxi(puffs, get_tree().get_nodes_in_group("cast_puff").size())
+	for n in get_tree().get_nodes_in_group("cast_puff"):
+		n.queue_free()
+	var ok: bool = loaf.x < -0.05 and loaf.z < hip.z - 0.1 and loaf.y > p.leg * 0.85 and loaf.y < p.leg + p.T * 0.6 and fore > face + 0.05 and puffs >= 1 and p.signature_act == "dust"
+	var r := {"pass": ok, "loaf_at": [snappedf(loaf.x, 0.01), snappedf(loaf.y, 0.01), snappedf(loaf.z, 0.01)], "forearm_vs_face_light": [snappedf(fore, 0.01), snappedf(face, 0.01)], "puffs": puffs, "tris": p.tris}
+	p.queue_free()
+	return r

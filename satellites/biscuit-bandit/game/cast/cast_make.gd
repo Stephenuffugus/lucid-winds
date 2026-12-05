@@ -14,6 +14,22 @@ static func figure(p: Dictionary) -> CastRig:
 		return d
 	if who == "resident":
 		return CastResidents.make(str(p.get("role", "old_lady")))
+	if who == "squirrel":
+		var sq := CastSquirrel.new()
+		sq.make()
+		return sq
+	if who == "dog":
+		var dg := CastDog.new(str(p.get("kind", "puppy")))
+		dg.make()
+		return dg
+	if who == "crow":
+		var cw := CastCrow.new()
+		cw.make()
+		return cw
+	if who == "extra":
+		var x := CastPerson.new((CastExtras.LOOKS[int(p.get("look", 0)) % CastExtras.LOOKS.size()] as Dictionary).duplicate())
+		x.make()
+		return x
 	if who == "person":
 		var q := CastPerson.new(colours(p.get("spec", {})))
 		q.make()

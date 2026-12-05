@@ -30,14 +30,40 @@ func _ready() -> void:
 			b.set_pose(str(p["pose"]))
 		if p.has("mood"):
 			b.set_mood(str(p["mood"]))
+		if p.has("friend"):
+			b.call("set_friend", int(p["friend"]))
 		b.speed_override = float(p.get("speed", 0.0))
 		b.speed = b.speed_override
 		var n: int = int(p.get("frames", 90))
 		for f in n:
 			b.t += 1.0 / 60.0
 			b.pose_frame(1.0 / 60.0)
+		if p.has("hello"):
+			# a stand-in dog where the pose says ("dog_at", [x, y, z]), facing the figure
+			var dg := Node3D.new()
+			add_child(dg)
+			var da: Array = p.get("dog_at", [0.2, 0.0, -1.3])
+			dg.global_position = Vector3(da[0], da[1], da[2])
+			dg.rotation.y = PI
+			if p.has("carry"):
+				dg.set_meta("carrying", true)
+			for i in int(p.get("hello_n", 1)):
+				b.call("on_dog_hello", dg)
+				if i < int(p.get("hello_n", 1)) - 1:
+					for f in 9 * 60:
+						b.t += 1.0 / 60.0
+						b.pose_frame(1.0 / 60.0)
+						if str(b.get("hello_step")) == "" and f > 30:
+							break
+			for f in int(float(p["hello"]) * 60.0):
+				b.t += 1.0 / 60.0
+				b.pose_frame(1.0 / 60.0)
 		if p.has("act"):
-			b.act(str(p["act"]))
+			if b is CastCrow or b is CastPerson or b is CastDog or b is CastSquirrel:
+				var at = p.get("act_at", null)
+				b.call("act", str(p["act"]), 0.0, Vector3(at[0], at[1], at[2]) if at is Array else null)
+			else:
+				b.act(str(p["act"]))
 			var at: float = float(p.get("at", 0.5))
 			var steps := int(at * 60.0)
 			for f in steps:
