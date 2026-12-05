@@ -36,6 +36,10 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--parts="):
 			parts = Array(a.substr(8).split(","))
+	# the phone's frame on its side (the headless window is the project's 1280 x 720: a narrower view than a phone's)
+	get_tree().root.size = Vector2i(844, 390)
+	await get_tree().process_frame
+	print("CENSUS_VIEWPORT %s" % str(get_viewport().get_visible_rect().size))
 	for part in parts:
 		StorySave.new().clear()
 		StoryEvening.ON = true

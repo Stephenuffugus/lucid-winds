@@ -45,7 +45,22 @@
 - THE EVENING'S SOUNDS (SOUND report 117): steal yes (dog), gulp yes (dog_sound), title button yes (world_title), nap,
   dream, wake, friend_up yes and the old lady's gasp `lady_surprised` yes (world_cues.gd, 33504a043); goal_pop NO (the
   story plays its old "pat"), lady_tut NO (the old "tut"), lady_pleased NO (the old "laugh"): one line each, asked.
-- NEXT: the late take (DOG last), all suites once on that head, play by touch, budget 4 parts, Done list, release, sheet.
+- LATE TAKE (16:39-16:47): STORY 5fc19ab61 = CAT SEEN (5b7020885): its new ev_seen_cat ok; DOG 01b56a254 (eedeb61ae):
+  dog_hello_held, beat_lens, hello_button, controls_clear 4/4 in 73 s. CAST (FAR BUILDS READY already in), TOWN, SOUND:
+  nothing new. Both kept.
+- FOUND: every headless Godot on this box shares ONE user:// (~/.local/share/godot/app_userdata/<project>): the STORY
+  lane's own suite clears and writes story.json under mine. ev_second_one "failed" twice (0.74 m, 3.82 m) and my
+  loop_unseen lost its save that way; with its own XDG_DATA_HOME ev_second_one passes (0.00 m) and loop_unseen passes
+  alone (Continue after the nap: night, the empty plate, the friends). test/world-suite.mjs runs any lane's scene
+  with its own user:// and a long limit; final.sh runs every suite on one commit (m/final-<commit>/summary.txt).
+- THE BROWSER TODAY: 91 s to the first frame, ~12 s a frame at 422 px, the page closed at ~155 s: ONE view a run.
+  world-beats.mjs now launches Chrome with --disable-gpu-watchdog --disable-hang-monitor (guess: the watchdog).
+- THE CENSUS (game/world/test/world_census.gd, test/world-census.mjs, rows in /tmp/biscuit-scratch-world/census.json):
+  headless, every visible mesh in the player's camera at each beat and part + the sun's shadow sweep; window set to
+  844 x 390 (the headless window is 1280 x 720). At 1280 x 720 it read LOW against the browser (second one evening
+  53 / 28,505 against 72 / 36,579). Use: browser numbers at evening, the census's part-to-part change for the rest.
+- NEXT: the sheet run (sh, 844, SHOT) and the title run (ti) are queued; mend the title from its picture; the final
+  suites (final-fd2b6a375); the Done list; release; the sheet.
 
 ## Step 10, FINISH THE LOOK (brief 132, from 12:05 UTC 5 Dec) — RESUME (keep true)
 - Order: (1) measure Home's 12 views at evening + night with the cast; (2) shoot the seven cells (midday x3, the
