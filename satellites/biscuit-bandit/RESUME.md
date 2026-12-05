@@ -1,13 +1,13 @@
 # RESUME.md (keep the top block true)
 
-**State, 5 Dec 2026, 17:30 UTC, the DOG lane, brief 136 (the lens for the "Tut tut"; early commits say "133" by mistake):**
-cast 478985c58 merged. DONE, a commit each: (1) BEAT LENS READY e2ac70748 (16:05); (2) 01b56a254 dog hello held + `ui.goals_visible`;
-(3)(4)(5) 1ec93a51e breath, dust by the hour, caught from behind / gulp + lick / lean (full run 70/71: only the wall-clock
-`frame_share`, red under load 16 with the old camera too); 86068eabc the cottage sweep (`dog-walls.mjs beat_walls` on a merged HOME
-in /tmp/biscuit-scratch/ht: never in a solid); 433334e1a the picture page (`test/dog-lens.mjs tut|more|night`, sheet maker
-`test/dog-lens-sheet.py SHOTS OLD_SHEET OUT`); 87ea7deb2 the beat lets go when the two part. Picture build:
-/tmp/biscuit-scratch/lensweb (served on 8955; pictures queued on the lock by /tmp/biscuit-scratch/lens-pics.sh, log lens-pics.log).
-NEXT: the sheet `sheets/dog-lens.png` (OLD moves = the brief 127 sheet), open it, the faults, report 136 (early one written).
+**State, 5 Dec 2026, 18:03 UTC, the DOG lane, brief 136 (the lens for the "Tut tut"; commits before 17:16 say "133" by mistake):**
+DONE, a commit each: (1) BEAT LENS READY e2ac70748 (16:05); (2) 01b56a254; (3)(4)(5) 1ec93a51e; the cottage sweep 86068eabc; the
+two parting 87ea7deb2; frame_two holds the seconds asked 494f4acbb (full run 70/71: frame_share 2,024 us at load 12, passes at load
+8); cb3f3361f the debug lady and both beat tests had her BACK to the dog (mended; `beat_lens` asks her face to the lens). Pictures:
+OLD 1-4 + NEW 1-6 (her back: the 17:12 build) in /tmp/biscuit-scratch/lensweb/shots; the fixed build /tmp/biscuit-scratch/lensweb2
+served on 8955, `MODES="tutnew more five" /tmp/biscuit-scratch/lens-pics.sh` queued (log lens-pics2.log). Sheet (interim):
+`sheets/dog-lens.png` = `python3 test/dog-lens-sheet.py /tmp/biscuit-scratch/lensweb2/shots:/tmp/biscuit-scratch/lensweb/shots
+<lw-drafts>/drops-dec04/biscuit/sheets/dog-feel-2.png OUT`. NEXT: remake the sheet when the queue lands; ask STORY (NOTES).
 
 **State, 5 Dec 2026, 12:05 UTC, the DOG lane, brief 127 (the feel you can SEE), DONE:** all five in, 66/66 at every commit:
 eb3c127da (1) twice as much; 6ce0f328e (2) dust, (3) the steal + the caught look, (5) yawn and stretch; e0b70e327 bigger skid puffs;
