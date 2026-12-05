@@ -1,15 +1,19 @@
 # RESUME.md (keep the top block true)
 
-**DOG lane, brief 140 (NO STICK AT GATES / BEAT LENS BOTH SIDES / FADE DOES NOT STOP THE LENS), 18:28 to 19:58 UTC 5 Dec,
-story f95b9de8c merged (0988c9dce).** COMMITS: NO STICK AT GATES 6e89ec973 (19:07) + mends be87d34dd (19:29); BEAT LENS BOTH
-SIDES 21282cfb8 (19:35); FADE DOES NOT STOP THE LENS a597702db (19:35). Proof: dog-walls.mjs gate_through 12/12 (worst 2.13 s),
-wall_slide green; STORY's ev_clumsy on this tree (split runner /tmp/biscuit-scratch/clumsy-split2.sh, logs clumsy-c-*.log):
-10/10 through her front gate, 8/10 evenings (k3, k6 stuck at (7.2, -6.2), the dog's own yard corner, on the last walk to her
-basket). ev_tut_lens by name 20/20 + 2/2 with the head cap, BUT all identical (the case always starts the lens on side 1):
-forced to start on the ROOM side (scratch-only TUT_FLIP patch of story_test.gd in /tmp/biscuit-scratch/tutC) it FAILS (dog's
-head out, the room's baked mesh hides the dog). Line-of-sight check per side being tried (uncommitted at 19:37). RED rules:
-camera_walls leg 5 straight-into (lens 0.43 m from her 7 frames, never in a solid), frame_share (wall clock, load 10).
-Gate pictures: queued under flock -w 300 (log /tmp/biscuit-scratch/gate-shot.log); NOT SHOT if the lock was not granted.
+**DOG lane, brief 141 (NO STICK AT GATES / BEAT LENS BOTH SIDES / FADE DOES NOT STOP THE LENS; my commits say "brief 140" by
+mistake: it is 141 in ORDER.txt), 18:28 to 19:58 UTC 5 Dec, story f95b9de8c merged (0988c9dce).** COMMITS: NO STICK AT GATES
+6e89ec973 (19:07) + mends be87d34dd (19:29) + 7361e407d (19:43, a doorstep along a slide is no corner); BEAT LENS BOTH SIDES
+21282cfb8 (19:35); FADE DOES NOT STOP THE LENS a597702db (19:35). Rules on a597702db: rules.mjs 71/72 (camera_walls red: leg 5's
+straight-into phase, she now slips round the obstacle by the fridge and the lens comes within 0.43 m of her for 7 frames, never
+in a solid; frame_share green at load 7), dog-walls.mjs 4/4 (gate_through 12/12, worst 2.13 s). Press table unchanged (worst:
+the jump, 83 ms). STORY's ev_clumsy (/tmp/biscuit-scratch/clumsy-split2.sh, logs clumsy-{c,d,e}-*.log): on a597702db 10/10
+through her gate, 8/10 evenings (k3, k6 stuck at the kitchen doorstep in the dog's own yard); on 7361e407d k3 and k6 finish;
+the other eight re-run on 7361e407d: see the report. ev_tut_lens by name 20/20 + 2/2, all identical (the case always starts the
+lens on side 1). NOT DONE: the ROOM side of the "Tut tut": forced there (scratch-only TUT_FLIP patch of story_test.gd in
+/tmp/biscuit-scratch/tutC) it fails even with the field of view opened to 80 degrees (the dog's head drops out one frame, a
+baked room mesh with no collider hides the dog). NEXT: the room side (raise the lens or refuse that side when the dog's head
+is low in its frame); camera_walls leg 5; the gate pictures (NOT SHOT: lock not granted in 300 s; `test/dog-gate.mjs` on a
+build of res://story/home_evening.tscn, sheet `python3 test/dog-gate-sheet.py SHOTS OUT`).
 
 **18:22: brief 136 STOPPED, report written (week-dec03/reports/136-...). Sheet `sheets/dog-lens.png` remade with the fixed build's
 NEW 1-3; the rest of the pictures NOT SHOT (see NOTES "What is wrong in sheets/dog-lens.png" for the re-shoot line). Server stopped.**
