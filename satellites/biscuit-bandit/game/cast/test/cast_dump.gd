@@ -59,7 +59,11 @@ func _ready() -> void:
 				b.t += 1.0 / 60.0
 				b.pose_frame(1.0 / 60.0)
 		if p.has("act"):
-			b.act(str(p["act"]))
+			if b is CastCrow or b is CastPerson:
+				var at = p.get("act_at", null)
+				b.call("act", str(p["act"]), 0.0, Vector3(at[0], at[1], at[2]) if at is Array else null)
+			else:
+				b.act(str(p["act"]))
 			var at: float = float(p.get("at", 0.5))
 			var steps := int(at * 60.0)
 			for f in steps:

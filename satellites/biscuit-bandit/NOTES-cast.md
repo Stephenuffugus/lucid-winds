@@ -23,7 +23,8 @@
   `friend_levels`).
 - DONE item 3 02:37 DOWN TO HER LEVEL by default (crouch, the old bend, the child kneels; hands on knees); through
   the chase lens at her hello distance the postman's head goes from cut off (-3 px) to 64 px inside. Rules 31/31.
-- NEXT: item 7, the crow ("CROW READY"); then the puppy, the squirrel, the baker; then the sheet cast-2.png.
+- DONE item 7 02:58 "CROW READY": `game/cast/crow.gd` (CastCrow), 1,076 triangles, 20 bones. Rules 37/37 (six crow rules).
+- NEXT: item 4 the puppy (and the scruffy dog cheap), 5 the squirrel, 6 the baker; then the sheet cast-2.png.
 - Quick look (no browser): `POSES=x.json test/cast-look.sh out.png "pose:view"`; rules `test/cast-rules.sh` (17/17).
 - First shift (4 Dec): the cat ("CAT READY"), the person kit, five residents, the scruffy dog, the show, sheet
   `sheets/cast.png`. The skeleton re-attach fix (a14343df2) stands.
@@ -135,6 +136,37 @@ and a smile; the crowd holds it and its partner still while it answers).
 They are counted apart from the book's cap of four people and three animals near her. New person channels for
 anyone: `lean` (0..1, a lean from the hips) and `behind` (0..1, hands clasped behind the back). New spec key
 `"lod": 1` (the cheap build: same bones and pose, about 800 triangles) for anyone far away.
+
+## THE CROW: the contract (for STORY and the animal-friends design)
+
+`var crow := CastCrow.new(); parent.add_child(crow)`. Glossy blue-black, a bright eye (a big glint and a pale
+ring), a thick slightly hooked beak, the four fingered primaries of a crow, a long square tail. `SIZE` 1.45 times
+life so it reads on a wall top: side-on on a 1.8 m wall 8 m ahead of the chase lens it is 67 x 19 px (life-size
+would be 46 x 13), at 4 m 137 x 41 px (rule `crow_reads`). No brain: move the node; under 0.7 m/s it walks (legs in
+turn, the head bobbing), faster it hops (both feet). The feet at y = 0: stand it on any top.
+
+| Call | Means |
+|---|---|
+| `set_mood(m)` | `calm`, `curious` (the head on one side, tail a little up), `pleased` (puffed, tail fanned and up), `wary` (low, sleek, tail down) |
+| `set_channels(dict)` | the channels below; a missing key falls back to the mood |
+| `act(name, seconds := 0, at = null)` | `hop` 0.45 s (both feet; move the node by `air_k()`), `caw` 1.5 s (three caws: head forward, beak wide, tail flicks; signal `cawed` each), `fly` 1.6 s (spring, wings out, beats, a flutter to land; move the node along `CastCrow.arc(from, to, air_k(), h)`), `land` 0.8 s (the flutter alone), `pick` 1.0 s (bends to `at`, the beak closes: signal `picked(at)`), `drop` 0.6 s (beak opens, a shake: `dropped`), `peck` 1.2 s (three jabs at `at`: `pecked(at)` each), `tug` 1.6 s (grips `at` and pulls back twice, wings half open for balance: `tugged(at)` each pull: a latch, a peg), `strut` 2.4 s (chest out, tail up and fanned, high steps, head bobbing: pleased with itself), `tilt` 1.6 s (the clever look, one side then the other, an eye on `at`), `bob` 1.0 s (a bow). False for an unknown name |
+| `air_k()`, `CastCrow.arc(a, b, k, h := 0.6)` | 0..1 in the air during `hop` and `fly`; the arc from perch a to perch b (feet points), peaking h above the higher (rule `crow_fly`) |
+| `beak_socket()` | a node at the beak's tip: reparent what it carries there (identity transform) |
+| hello | greetable, `hello_kind()` "ask"; first a `tilt` at her, then a `bob`, then a `caw` |
+| `set_shadow`, `set_far`, `cost()`, `idle` | as the cat (idle: blinks and the head tilting now and then by itself) |
+
+| Channel | Range | Moves |
+|---|---|---|
+| `head_tilt` | -1..1 | the clever sideways tilt |
+| `look` | Vector3 | neck and head turn to it |
+| `beak` | 0..1 | the lower beak opens |
+| `wings` | 0 folded .. 1 spread | rolled flat and swept out |
+| `flap` | 0..1 | wing beats (with folded wings: the flick of a crow's wings) |
+| `tail_fan`, `tail_up` | 0..1, -1..1 | the tail spreads; up or down |
+| `crouch`, `puff`, `blink` | 0..1 | low on bent legs; feathers fluffed; the eyes |
+
+**Cost:** 1,076 triangles, 20 bones, 1 draw + 1 shadow draw (or a blob). Rules `crow_cost`, `crow_channels` (10),
+`crow_acts` (11 acts and their signals, the beak socket, the hello), `crow_fly`, `crow_reads`, `crow_gait`.
 
 ## THE CAT: the contract (for the STORY lane)
 

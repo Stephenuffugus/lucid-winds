@@ -36,7 +36,8 @@ func _ready() -> void:
 	var cases := ["cat_cost", "cat_channels", "cat_acts", "cat_poses", "cat_gait", "cat_coats", "cat_reads",
 		"person_cost", "person_channels", "person_acts", "person_poses", "person_gait", "face_reads", "scruffy_dog", "story_modes", "skeleton_attached", "crowd",
 		"hello_contract", "hello_answers", "hello_second", "hello_take", "hello_animals", "extras_cost", "extras_walk",
-		"idle_alive", "head_follows", "turns_body", "walk_styles", "mouth_shapes", "friend_levels", "down_default"]
+		"idle_alive", "head_follows", "turns_body", "walk_styles", "mouth_shapes", "friend_levels", "down_default",
+		"crow_cost", "crow_channels", "crow_acts", "crow_fly", "crow_reads", "crow_gait"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -597,6 +598,7 @@ func _case_hello_contract() -> Dictionary:
 	var sd: Node3D = load("res://cast/scruffy_dog.gd").new()
 	add_child(sd)
 	figs.append(["scruffy", sd])
+	figs.append(["crow", _crow()])
 	for f in figs:
 		var n: Node = f[1]
 		var kind = n.call("hello_kind") if n.has_method("hello_kind") else ""
@@ -1037,3 +1039,169 @@ func _case_down_default() -> Dictionary:
 		d.queue_free()
 	cam.queue_free()
 	return {"pass": ok, "people": res, "note": "head_top_px: the top of the head on a 390 px tall frame (negative: cut off), standing then down"}
+
+
+# ------------------------------------------------------------------ the crow (item 7)
+const CROW_CH := {
+	"head_tilt": [0.8, ["head"]], "look": [Vector3(-1.5, 0.6, -0.8), ["neck", "head"]], "beak": [1.0, ["jaw"]],
+	"wings": [1.0, ["wing_l", "wing_r"]], "flap": [1.0, ["wing_l", "wing_r"]], "tail_fan": [1.0, ["tail"]], "tail_up": [1.0, ["tail"]],
+	"crouch": [1.0, ["root", "leg_l"]], "puff": [1.0, ["body"]], "blink": [1.0, ["eye_l", "eye_r"]],
+}
+const CROW_N := {"head_tilt": 0.0, "beak": 0.0, "wings": 0.0, "flap": 0.0, "tail_fan": 0.0, "tail_up": 0.0, "crouch": 0.0, "puff": 0.0, "blink": 0.0}
+const CROW_ACTS := {
+	"hop": [0.3, ["root", "shin_l"]], "caw": [0.5, ["jaw", "neck", "tail"]], "fly": [0.8, ["wing_l", "wing_r", "tail"]], "land": [0.4, ["wing_l", "tail"]],
+	"pick": [0.6, ["neck", "head", "jaw"]], "drop": [0.4, ["jaw", "head"]], "peck": [0.5, ["neck", "head"]], "tug": [1.0, ["root", "neck", "wing_l"]],
+	"strut": [1.2, ["body", "tail", "leg_l"]], "tilt": [0.6, ["head"]], "bob": [0.6, ["body", "neck"]],
+}
+
+func _crow() -> CastCrow:
+	var c := CastCrow.new()
+	c.idle = false
+	add_child(c)
+	return c
+
+func _case_crow_cost() -> Dictionary:
+	var c := _crow()
+	var meshes := c.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.visible).size()
+	c.set_shadow("blob")
+	var blob_ok := c.blob.visible and c.mesh_inst.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var r := {"pass": c.tris <= 1500 and c.mesh_inst.mesh.get_surface_count() == 1 and meshes == 1 and blob_ok, "tris": c.tris, "bones": c._parent.size(), "tri_log": c.tri_log}
+	c.queue_free()
+	return r
+
+func _case_crow_channels() -> Dictionary:
+	var c := _crow()
+	var bad := []
+	var seen := {}
+	var base: Array = _snap_after(c, CROW_N, 90)
+	for key in CROW_CH:
+		var sp: Array = CROW_CH[key]
+		var chs := CROW_N.duplicate()
+		chs[key] = sp[0]
+		var mv := []
+		for f in 40:
+			c.set_channels(chs)
+			_run(c, 1)
+			for b in c.moved(base, c.snapshot(), 0.02):
+				if not (b in mv):
+					mv.append(b)
+		var missing: Array = (sp[1] as Array).filter(func(b): return not (b in mv))
+		var back: Array = _snap_after(c, CROW_N, 150)
+		var left := c.moved(base, back, 0.02)
+		seen[key] = {"missing": missing, "left": left}
+		if not missing.is_empty() or not left.is_empty():
+			bad.append(key)
+	c.queue_free()
+	return {"pass": bad.is_empty(), "channels": CROW_CH.size(), "bad": bad, "detail": seen if not bad.is_empty() else {}}
+
+func _case_crow_acts() -> Dictionary:
+	var c := _crow()
+	c.set_channels(CROW_N)
+	_run(c, 60)
+	var base: Array = c.snapshot()
+	var bad := []
+	var info := {}
+	var sig := {"caw": 0, "pick": 0, "peck": 0, "tug": 0, "drop": 0}
+	c.cawed.connect(func(): sig["caw"] += 1)
+	c.picked.connect(func(_a): sig["pick"] += 1)
+	c.pecked.connect(func(_a): sig["peck"] += 1)
+	c.tugged.connect(func(_a): sig["tug"] += 1)
+	c.dropped.connect(func(): sig["drop"] += 1)
+	for nm in CROW_ACTS:
+		var sp: Array = CROW_ACTS[nm]
+		c.act(nm, 0.0, c.to_global(Vector3(0.05, 0.05, -0.25)) if nm in ["pick", "peck", "tug", "tilt"] else null)
+		var mv := []
+		for f in int(float(CastCrow.ACTS[nm]) * 60.0):
+			_run(c, 1)
+			for b in c.moved(base, c.snapshot(), 0.02):
+				if not (b in mv):
+					mv.append(b)
+		var missing: Array = (sp[1] as Array).filter(func(b): return not (b in mv))
+		_run(c, 150)
+		var ended := c.acting() == ""
+		var left := c.moved(base, c.snapshot(), 0.02)
+		info[nm] = {"missing": missing, "ended": ended, "left": left}
+		if not missing.is_empty() or not ended or not left.is_empty():
+			bad.append(nm)
+	var refused := not c.act("juggle")
+	# the beak socket follows the beak
+	var sock := c.beak_socket()
+	var s0 := sock.position
+	c.act("pick")
+	_run(c, 30)
+	var s1 := sock.position
+	# the hello: a tilt, then a bob, then a caw
+	var d := _fake_dog(c.global_position + Vector3(0, 0, -1.0))
+	var answers := []
+	for n in 3:
+		c.on_dog_hello(d)
+		answers.append(c.hello_answer)
+		_run(c, 30)
+	var ok: bool = bad.is_empty() and refused and sig["caw"] >= 3 and sig["pick"] >= 1 and sig["peck"] >= 3 and sig["tug"] >= 1 and sig["drop"] >= 1 \
+		and s0.distance_to(s1) > 0.05 and answers == ["tilt", "bob", "caw"] and c.is_in_group("greetable") and c.hello_kind() == "ask"
+	c.queue_free()
+	d.queue_free()
+	return {"pass": ok, "acts": CROW_ACTS.size(), "bad": bad, "signals": sig, "refused_unknown": refused, "socket_moved_m": snappedf(s0.distance_to(s1), 0.01),
+		"hello": answers, "detail": info if not bad.is_empty() else {}}
+
+## A short flight: air_k runs 0 to 1 once; the arc peaks above the higher perch.
+func _case_crow_fly() -> Dictionary:
+	var c := _crow()
+	var res := {}
+	for nm in ["hop", "fly"]:
+		c.act(nm)
+		var lo := 2.0
+		var hi := -1.0
+		var frames := 0
+		for f in int(float(CastCrow.ACTS[nm]) * 60.0) + 5:
+			_run(c, 1)
+			var ak := c.air_k()
+			if ak >= 0.0:
+				lo = minf(lo, ak)
+				hi = maxf(hi, ak)
+				frames += 1
+		res[nm] = {"air_from": snappedf(lo, 0.02), "air_to": snappedf(hi, 0.02), "frames": frames}
+	var a := Vector3(0, 2.0, 0)
+	var b := Vector3(3.0, 1.2, 0)
+	var mid := CastCrow.arc(a, b, 0.5, 0.6)
+	c.queue_free()
+	var ok: bool = res["hop"]["air_from"] < 0.1 and res["hop"]["air_to"] > 0.9 and res["fly"]["air_from"] < 0.1 and res["fly"]["air_to"] > 0.9 and mid.y > 2.0 and absf(mid.x - 1.5) < 0.01
+	return {"pass": ok, "air": res, "arc_mid": [snappedf(mid.x, 0.01), snappedf(mid.y, 0.01)]}
+
+## How big it reads: standing on a wall top 1.8 m high, 8 m ahead of the chase lens.
+func _case_crow_reads() -> Dictionary:
+	var cam := Camera3D.new()
+	cam.fov = 58.0
+	add_child(cam)
+	cam.global_transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(-9.0), 0, 0)), Vector3(0, 0.79, 0))
+	var vp := Vector2(844, 390)
+	var c := _crow()
+	c.global_position = Vector3(0, 1.8, -8.0)
+	c.rotation.y = PI * 0.5
+	_run(c, 30)
+	var r8 := c.screen_rect(cam, vp)
+	c.global_position = Vector3(0, 1.8, -4.0)
+	_run(c, 2)
+	var r4 := c.screen_rect(cam, vp)
+	c.queue_free()
+	cam.queue_free()
+	return {"pass": r8.size.y > 14.0 and r8.size.x > 24.0, "note": "side-on on a 1.8 m wall top through the chase lens, 844 x 390; SIZE %.2f (life-size would be %.0f%% of this)" % [CastCrow.SIZE, 100.0 / CastCrow.SIZE],
+		"at_8m_px": [snappedf(r8.size.x, 0.1), snappedf(r8.size.y, 0.1)], "at_4m_px": [snappedf(r4.size.x, 0.1), snappedf(r4.size.y, 0.1)]}
+
+## Walks (legs in turn) under 0.7 m/s, hops (both together, the body up) above.
+func _case_crow_gait() -> Dictionary:
+	var res := {}
+	for v in [0.4, 1.4]:
+		var c := _crow()
+		c.speed_override = v
+		c.speed = v
+		var rise := 0.0
+		var apart := 0.0
+		for i in 120:
+			_run(c, 1)
+			rise = maxf(rise, c.bone_global("root").origin.y)
+			apart = maxf(apart, absf(c.bone_global("foot_l").origin.z - c.bone_global("foot_r").origin.z))
+		res[str(v)] = {"gait": c.gait_now, "rise_m": snappedf(rise, 0.001), "feet_apart_m": snappedf(apart, 0.001)}
+		c.queue_free()
+	var ok: bool = res["0.4"]["gait"] == "walk" and res["1.4"]["gait"] == "hop" and res["0.4"]["feet_apart_m"] > 0.02 and res["1.4"]["rise_m"] > 0.05 and res["1.4"]["feet_apart_m"] < res["0.4"]["feet_apart_m"]
+	return {"pass": ok, "gaits": res}
