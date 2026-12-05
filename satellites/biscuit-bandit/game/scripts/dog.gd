@@ -2359,7 +2359,7 @@ func _dust_tick(dt: float, real: float) -> void:
 				var sx := float(mood.skid_dir)
 				var p2 := _paw_at(randf_range(-0.14, 0.14), randf_range(-0.3, 0.3))
 				var v2 := -velocity * 0.25 + bx.x * sx * randf_range(0.6, 1.4) + Vector3(0, randf_range(0.3, 0.8), 0)
-				dust.puff(p2, v2, randf_range(0.26, 0.4) * sz, col, 0.75 * skid_slip())
+				dust.puff(p2, v2, randf_range(0.38, 0.56) * sz, col, 0.8 * maxf(skid_slip(), 0.8))
 				dust.bits(gk, p2, v2, 1.2)
 				_mark_acc += 1
 				if _mark_acc % 3 == 0:

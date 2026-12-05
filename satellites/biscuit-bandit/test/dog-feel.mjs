@@ -117,6 +117,15 @@ try {
     await dbg({ cam_hold: 0, dog: [3.9, 0.02, -1.6], yaw: -2.3, stop: true }); await gameWait(0.4, 6000);
     await dbg({ move: [0.7, -0.7] }); await gameWait(1.6, 10000); await shot('cam-kitchen-corner');
     await dbg({ stop: true, cam_yaw: -2.3 + Math.PI, cam_hold: -6 }); await gameWait(1.0, 8000); await shot('cam-worst');
+  } else if (mode === 'caught') {
+    // brief 127: the second half of 'steal' on its own (a busy box closes the page at 200 s)
+    await page.touchscreen.tap(470, 170); await sleep(300);
+    await dbg({ greeters_clear: 1, props: [], dog: P, yaw: H, stop: true, cam_yaw: H + 2.2, cam_hold: -6 }); await gameWait(1.0, 8000);
+    await dbg({ mood: ['guilty', 1.0, 4.0] }); await gameWait(0.6, 6000); await shot('caught-cower');
+    await dbg({ cam_yaw: H, cam_hold: -6 }); await gameWait(0.4, 6000); await shot('caught-behind');
+    await gameWait(2.4, 12000); await shot('caught-hope');
+    await dbg({ cam_hold: 0, dog: [3.9, 0.02, -1.6], yaw: -2.3, stop: true }); await gameWait(0.4, 6000);
+    await dbg({ move: [0.7, -0.7] }); await gameWait(1.6, 10000); await shot('cam-kitchen-corner');
   } else if (mode === 'dust') {
     // brief 127: from the CHASE camera (behind her): the crouch and the jump's top, the
     // stop (ears and tail flung forward), then a skid's dust and marks on four grounds

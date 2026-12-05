@@ -144,6 +144,6 @@ func tick(dt: float) -> void:
 			mm.set_instance_transform(i, Transform3D(Basis(ax * L, side * float(q[4]), Vector3.UP), q[0] + Vector3(0, 0.035, 0)))
 			mm.set_instance_color(i, Color(c.r, c.g, c.b, c.a * (1.0 - k * k)))
 			continue
-		var s: float = q[4] * (0.45 + 0.55 * sqrt(k)) if float(q[6]) < 3.0 else q[4]
+		var s: float = q[4] * (0.65 + 0.35 * sqrt(k)) if float(q[6]) < 3.0 else q[4]
 		mm.set_instance_transform(i, Transform3D(cb.scaled(Vector3(s, s, s)), q[0]))
-		mm.set_instance_color(i, Color(c.r, c.g, c.b, c.a * (1.0 - k) * minf(1.0, k * 8.0 + 0.3)))
+		mm.set_instance_color(i, Color(c.r, c.g, c.b, c.a * (1.0 - k * k) * minf(1.0, k * 10.0 + 0.6)))
