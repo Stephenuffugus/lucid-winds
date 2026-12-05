@@ -101,13 +101,13 @@ const FULL := {
 		# half of what they were, so the ground between lamps is dark and a lamp's pool matters; the sky deep;
 		# the far haze a deep lit blue that comes sooner (the far end in shadow, never black); her own fill
 		# low (a lamp lights her when she steps into its pool, the rim when she is out of it)
-		"sun_rot": Vector3(-42, -150, 0), "sun_col": Color(0.56, 0.66, 1.0), "sun_e": 0.17, "shadow": 0.5,
-		"amb_col": Color(0.3, 0.36, 0.64), "amb_e": 0.4,
+		"sun_rot": Vector3(-42, -150, 0), "sun_col": Color(0.56, 0.66, 1.0), "sun_e": 0.13, "shadow": 0.5,
+		"amb_col": Color(0.28, 0.33, 0.6), "amb_e": 0.24,
 		"fog_col": Color(0.17, 0.22, 0.42), "fog_d": 0.013,
 		"sky": [Color(0.13, 0.17, 0.34), Color(0.015, 0.025, 0.09), Color(0.06, 0.07, 0.13)], "sky_glow": [Color(0.22, 0.27, 0.48), 0.35],
 		"glow": 1.0, "lamps": 1.0, "moon": true, "reach": 7.0,
 		"dog": [Color(1.0, 0.8, 0.6), 0.14, 0.26], "rim": [1.15, 0.55],
-		"grade": {"lift": Color(0.025, 0.03, 0.065), "gain": Color(0.93, 0.94, 1.0), "sat": 0.95},
+		"grade": {"lift": Color(0.012, 0.016, 0.04), "gain": Color(0.95, 0.95, 1.0), "sat": 1.0},
 	},
 	# step 10, second pass (brief 129 item 5): another world. A sky the day never has (mint at the horizon, a
 	# violet zenith), a thick pale haze the street dissolves into (with world_look's ring of cloud), a soft lift
@@ -832,7 +832,10 @@ func _lamps(node: Node, strength: float) -> void:
 	_extras.append(holder)
 	var warm := Color(1.0, 0.6, 0.24)     # deep enough to stay gold over the moon's blue (0.74 read as white)
 	if full:
-		warm = Color(1.0, 0.5, 0.16)       # step 10: deeper still, softer at the heart: a pool of gold, not a white patch
+		# step 10: deeper still, softer at the heart: a pool of gold, not a white patch; second pass: a deep
+		# orange that reads as a pool by its colour against the dark blue street, and stays darker than her
+		# (the near lamp's own light makes her the brightest thing in it)
+		warm = Color(0.95, 0.44, 0.11)
 	print("light: %d lamps on %s (%s), first %s" % [spots.size(), _place_id, "real omni lights" if real_lamps else "painted pools", str(spots.slice(-3).map(func(x): return x[0]))])
 	if real_lamps:
 		for s in spots:
@@ -997,8 +1000,8 @@ func _glow(a: Array, head: Vector3, gy: float, warm: Color, k: float, pool: bool
 			var o0 := Vector3(c0.x, 0, c0.z) + d0 * r2
 			var o1 := Vector3(c0.x, 0, c0.z) + d1 * r2
 			i0.y = y0; i1.y = y1; o0.y = z0; o1.y = z1
-			var cc := Color(warm, (0.95 if full else 0.95) * k)   # a strong warm heart, so the pool reads from the chase camera
-			var cm := Color(warm, (0.62 if full else 0.7) * k)
+			var cc := Color(warm, (0.78 if full else 0.95) * k)   # a strong warm heart, so the pool reads from the chase camera
+			var cm := Color(warm, (0.58 if full else 0.7) * k)
 			var ce := Color(warm, 0.0)
 			for t in [[c0, cc], [i0, cm], [i1, cm], [i0, cm], [o0, ce], [o1, ce], [i0, cm], [o1, ce], [i1, cm]]:
 				V.append(t[0])
