@@ -25,7 +25,7 @@ function run(scene, args) {
 }
 const only = process.argv[2] ? ['--', '--only=' + process.argv[2]] : [];
 const want = process.argv[2] ? process.argv[2].split(',') : null;
-const ownCases = ['kinds_build', 'ginger_exact', 'ground', 'stride_rates', 'moves_kind', 'temper_data', 'cheap_body', 'town_dog_patch', 'town_dog_hello', 'choice_boot', 'choose_scene', 'choose_no_overlap', 'green_second_one', 'dog_hello_side', 'street_example'];
+const ownCases = ['kinds_build', 'ginger_exact', 'ground', 'stride_rates', 'moves_kind', 'temper_data', 'cheap_body', 'town_dog_patch', 'town_dog_hello', 'choice_boot', 'choose_scene', 'choose_no_overlap', 'green_second_one', 'dog_hello_side', 'street_example', 'bulldog_build'];
 if (!want || want.some(c => ownCases.includes(c))) run('res://kinds/test/kinds_rules.tscn', want ? ['--', '--only=' + want.filter(c => ownCases.includes(c)).join(',')] : []);
 // brief 133: the face rules (face_eyes, face_one_skin) from a head-only dump, drawn by the depth-buffered quick look
 import { writeFileSync } from 'fs';

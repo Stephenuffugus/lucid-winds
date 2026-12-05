@@ -173,6 +173,8 @@ func _geo() -> void:
 	var nd := Vector3(0, 0.09, -0.11).rotated(Vector3.RIGHT, carry)
 	G["neck"] = neck
 	G["head"] = neck + nd * nl + Vector3(0, 0, -0.02 * (1.0 - minf(nl, 1.0)))
+	# brief 133: a head carried LOW and forward of the shoulders (the bulldog's), below the line of the back
+	G["head"] += Vector3(0, -float(K.get("head_drop", 0.0)), -float(K.get("head_fwd", 0.0)))
 	var hs := float(K["head"])
 	G["hs"] = hs
 	G["HR"] = Vector3(0.138 * float(K["headw"]), 0.125 * float(K["headh"]), 0.13 * float(K["headl"])) * hs
@@ -831,6 +833,9 @@ func _build_tail(lod: int) -> void:
 				r = lerpf(0.026, 0.008, _ss(0.0, 1.0, s))
 			"curl":
 				r = lerpf(0.036, 0.022, s) * (1.0 - 0.5 * _ss(0.8, 1.0, s))
+			"screw":
+				# brief 133: the bulldog's screw: thick at the root, short, a blunt end
+				r = lerpf(0.042, 0.026, s) * (1.0 - 0.45 * _ss(0.82, 1.0, s))
 			"curl_plume":
 				# a soft round plume (ridged, on the tiny one it read as a flame)
 				r = lerpf(0.035, 0.075, _ss(0.0, 0.5, s)) * (1.0 - 0.75 * _ss(0.72, 1.0, s))
@@ -1341,6 +1346,12 @@ func _tail_after() -> void:
 			for i in range(1, 5):
 				tail[i].basis = Basis(Vector3.UP, side) * Basis(Vector3.RIGHT, -c) * tail[i].basis
 			tail[0].basis = Basis(Vector3.RIGHT, -0.5) * tail[0].basis
+		"screw":
+			# brief 133: up off the top of the rump (so it shows from behind), then hooked down and twisted
+			# one way and the other: a corkscrew, seen from the side and from behind
+			tail[0].basis = Basis(Vector3.RIGHT, -0.55) * tail[0].basis
+			for i in range(1, 5):
+				tail[i].basis = Basis(Vector3.FORWARD, 0.75 * (1.0 if i % 2 == 1 else -1.0)) * Basis(Vector3.RIGHT, 0.62) * tail[i].basis
 		"sabre":
 			for i in range(2, 5):
 				tail[i].basis = Basis(Vector3.RIGHT, -0.12) * tail[i].basis

@@ -166,13 +166,14 @@ func _env() -> void:
 ## the wall's plaster, whose tint leans away from the coat in front (lighter behind a dark dog, darker
 ## behind a pale one) so every dog keeps its outline. Before: ~28 meshes (one per colour), each drawn
 ## again for the sun's shadow. The floor is a calm wood, less saturated than any coloured coat.
-const WOOD := Color(0.40, 0.33, 0.27)
+const WOOD := Color(0.36, 0.33, 0.30)
 const WALL_LIGHT := Color(0.86, 0.80, 0.69)
 const WALL_MID := Color(0.47, 0.50, 0.46)
-const MAT_LIGHT := Color(0.80, 0.78, 0.70)
+const WALL_DEEP := Color(0.27, 0.31, 0.30)
+const MAT_LIGHT := Color(0.70, 0.68, 0.62)
 const MAT_DARK := Color(0.30, 0.40, 0.34)
 const WALL_Z := -3.0
-const RAIL_Y := 0.98
+const RAIL_Y := 0.62
 const LEAD_X0 := -0.74
 const LEAD_DX := 0.27
 var _wall: MeshInstance3D
@@ -238,10 +239,21 @@ static func _rl(c: Color) -> float:
 static func _contrast(a: float, b: float) -> float:
 	return (maxf(a, b) + 0.05) / (minf(a, b) + 0.05)
 
-## The wall behind this coat: the mid sage or the light cream, whichever stands further from it.
+## The wall behind this coat: of the mid sage, the light cream and the deep green-grey, the one whose
+## WORSE contrast with the coat's two colours (its main colour and its pale parts) is best.
 static func _wall_for(id: String) -> Color:
-	var l := coat_lum(id)
-	return WALL_LIGHT if _contrast(l, _rl(WALL_LIGHT)) >= _contrast(l, _rl(WALL_MID)) else WALL_MID
+	var col: Dictionary = DogKinds.full(id)["col"]
+	var lb := _rl(col["base"])
+	var lu := _rl(col["under"])
+	var best := WALL_MID
+	var bv := -1.0
+	for w in [WALL_MID, WALL_LIGHT, WALL_DEEP]:
+		var lw := _rl(w)
+		var v := minf(_contrast(lb, lw), _contrast(lu, lw) * 0.8 + 0.2)
+		if v > bv + 0.05:
+			bv = v
+			best = w
+	return best
 
 static func _mat_for(id: String) -> Color:
 	var l := coat_lum(id)
@@ -594,49 +606,89 @@ class ChooseUi extends Control:
 			owner_node.step(1)
 			accept_event()
 
+	# brief 133: the whole of the controls is ONE mesh of coloured triangles, drawn with ONE call (each
+	# draw_circle and draw_line was its own draw call: about 60 for the button, the marks and the dots)
+	var _tv := PackedVector2Array()
+	var _tc := PackedColorArray()
+	var _mesh := ArrayMesh.new()
+
+	func _tri(a: Vector2, b: Vector2, c: Vector2, col: Color) -> void:
+		_tv.append_array([a, b, c])
+		_tc.append_array([col, col, col])
+
+	func _fan(c: Vector2, r: float, col: Color, seg := 24) -> void:
+		for q in seg:
+			var a0 := TAU * q / seg
+			var a1 := TAU * (q + 1) / seg
+			_tri(c, c + Vector2(cos(a0), sin(a0)) * r, c + Vector2(cos(a1), sin(a1)) * r, col)
+
+	func _ring(c: Vector2, r: float, w: float, col: Color, seg := 32) -> void:
+		for q in seg:
+			var a0 := TAU * q / seg
+			var a1 := TAU * (q + 1) / seg
+			var d0 := Vector2(cos(a0), sin(a0))
+			var d1 := Vector2(cos(a1), sin(a1))
+			_tri(c + d0 * (r - w * 0.5), c + d0 * (r + w * 0.5), c + d1 * (r + w * 0.5), col)
+			_tri(c + d0 * (r - w * 0.5), c + d1 * (r + w * 0.5), c + d1 * (r - w * 0.5), col)
+
+	func _seg(a: Vector2, b: Vector2, w: float, col: Color) -> void:
+		var n := (b - a).normalized().orthogonal() * w * 0.5
+		_tri(a - n, a + n, b + n, col)
+		_tri(a - n, b + n, b - n, col)
+		_fan(a, w * 0.5, col, 6)
+		_fan(b, w * 0.5, col, 6)
+
+	func _poly(pts: PackedVector2Array, col: Color) -> void:
+		var ix := Geometry2D.triangulate_polygon(pts)
+		for t in range(0, ix.size(), 3):
+			_tri(pts[ix[t]], pts[ix[t + 1]], pts[ix[t + 2]], col)
+
 	func _draw() -> void:
+		_tv.clear()
+		_tc.clear()
 		var rr := rects()
 		var c: Rect2 = rr["choose"]
 		var ctr := c.get_center()
 		var r := c.size.x * 0.5
 		var pulse := 1.0 + 0.04 * sin(Time.get_ticks_msec() * 0.005)
-		draw_circle(ctr + Vector2(0, 4), r * pulse, Color(0, 0, 0, 0.18))
-		draw_circle(ctr, r * pulse, GOLD)
-		draw_arc(ctr, r * pulse - 3.0, 0, TAU, 48, Color(1, 1, 1, 0.8), 3.0, true)
+		_fan(ctr + Vector2(0, 4), r * pulse, Color(0, 0, 0, 0.18), 40)
+		_fan(ctr, r * pulse, GOLD, 40)
+		_ring(ctr, r * pulse - 3.0, 3.0, Color(1, 1, 1, 0.8), 40)
 		# a paw print: a pad and four toes
 		var k := r * 0.016
-		draw_circle(ctr + Vector2(0, 9) * k * 1.4, 15.0 * k, INK)
+		_fan(ctr + Vector2(0, 9) * k * 1.4, 15.0 * k, INK, 20)
 		for tp in [Vector2(-16, -8), Vector2(-6, -18), Vector2(6, -18), Vector2(16, -8)]:
-			draw_circle(ctr + tp * k * 1.4, 6.5 * k, INK)
+			_fan(ctr + tp * k * 1.4, 6.5 * k, INK, 12)
 		# how it is, in pictures: a bouncing ball (lively), a star (bold), a heart (cuddly), 1 to 3 dots each
 		var mk: Array = owner_node.marks_of(owner_node.current())
 		var my := marks_rect().get_center().y
+		var g := MARK_R / 15.0
 		for m in 3:
 			var gx := size.x * 0.5 + (float(m) - 1.0) * MARK_GAP - 18.0
 			var ic := Vector2(gx, my)
-			draw_circle(ic, MARK_R, Color(1, 1, 1, 0.78))
+			_fan(ic, MARK_R, Color(1, 1, 1, 0.78), 24)
 			match m:
 				0:
-					draw_circle(ic + Vector2(2, 1), 6.5, Color(0.9, 0.42, 0.2))
-					draw_line(ic + Vector2(-10, -2), ic + Vector2(-5, -2), INK, 2.0, true)
-					draw_line(ic + Vector2(-11, 3), ic + Vector2(-6, 3), INK, 2.0, true)
-					draw_arc(ic + Vector2(2, 1), 6.5, 0, TAU, 16, INK, 1.5, true)
+					_fan(ic + Vector2(2, 1) * g, 6.5 * g, Color(0.9, 0.42, 0.2), 14)
+					_seg(ic + Vector2(-10, -2) * g, ic + Vector2(-5, -2) * g, 2.0, INK)
+					_seg(ic + Vector2(-11, 3) * g, ic + Vector2(-6, 3) * g, 2.0, INK)
+					_ring(ic + Vector2(2, 1) * g, 6.5 * g, 1.5, INK, 16)
 				1:
 					var st := PackedVector2Array()
 					for q in 10:
 						var a2 := -PI * 0.5 + q * TAU / 10.0
-						st.append(ic + Vector2(cos(a2), sin(a2)) * (9.0 if q % 2 == 0 else 4.0))
-					draw_colored_polygon(st, GOLD.darkened(0.1))
-					st.append(st[0])
-					draw_polyline(st, INK, 1.5, true)
+						st.append(ic + Vector2(cos(a2), sin(a2)) * (9.0 if q % 2 == 0 else 4.0) * g)
+					_poly(st, GOLD.darkened(0.1))
+					for q in 10:
+						_seg(st[q], st[(q + 1) % 10], 1.5, INK)
 				2:
 					var hc := Color(0.88, 0.3, 0.38)
-					draw_circle(ic + Vector2(-3.6, -2.5), 4.6, hc)
-					draw_circle(ic + Vector2(3.6, -2.5), 4.6, hc)
-					draw_colored_polygon(PackedVector2Array([ic + Vector2(-8.0, -1.0), ic + Vector2(8.0, -1.0), ic + Vector2(0, 8.5)]), hc)
+					_fan(ic + Vector2(-3.6, -2.5) * g, 4.6 * g, hc, 12)
+					_fan(ic + Vector2(3.6, -2.5) * g, 4.6 * g, hc, 12)
+					_tri(ic + Vector2(-8.0, -1.0) * g, ic + Vector2(8.0, -1.0) * g, ic + Vector2(0, 8.5) * g, hc)
 			for q in 3:
 				var on2: bool = q < int(mk[m])
-				draw_circle(ic + Vector2(24.0 + q * 12.0, 0), 4.5 if on2 else 3.5, Color(INK, 0.9 if on2 else 0.22))
+				_fan(ic + Vector2(24.0 + q * 12.0, 0), 4.5 if on2 else 3.5, Color(INK, 0.9 if on2 else 0.22), 10)
 		# the arrows: soft discs with a chevron, dimmed at the end of the row
 		var n: int = owner_node.ids.size()
 		var i: int = owner_node.index
@@ -645,12 +697,20 @@ class ChooseUi extends Control:
 			var on := (i > 0) if side == "left" else (i < n - 1)
 			var cc := b.get_center()
 			var rad := b.size.y * 0.42
-			draw_circle(cc, rad, Color(1, 1, 1, 0.55 if on else 0.18))
+			_fan(cc, rad, Color(1, 1, 1, 0.55 if on else 0.18), 28)
 			var d := -1.0 if side == "left" else 1.0
-			var pts := PackedVector2Array([cc + Vector2(-d * rad * 0.25, -rad * 0.45), cc + Vector2(d * rad * 0.3, 0), cc + Vector2(-d * rad * 0.25, rad * 0.45)])
-			draw_polyline(pts, Color(INK, 0.9 if on else 0.3), 7.0, true)
+			var ca := Color(INK, 0.9 if on else 0.3)
+			_seg(cc + Vector2(-d * rad * 0.25, -rad * 0.45), cc + Vector2(d * rad * 0.3, 0), 7.0, ca)
+			_seg(cc + Vector2(d * rad * 0.3, 0), cc + Vector2(-d * rad * 0.25, rad * 0.45), 7.0, ca)
 		# little dots for where in the row you are
 		var w := 10.0 * n
 		for j in n:
 			var dp := Vector2(size.x * 0.5 - w * 0.5 + 10.0 * j + 5.0, 18.0)
-			draw_circle(dp, 4.0 if j == i else 2.5, Color(INK, 0.85 if j == i else 0.35))
+			_fan(dp, 4.0 if j == i else 2.5, Color(INK, 0.85 if j == i else 0.35), 8)
+		_mesh.clear_surfaces()
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = _tv
+		arrays[Mesh.ARRAY_COLOR] = _tc
+		_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		draw_mesh(_mesh, null)

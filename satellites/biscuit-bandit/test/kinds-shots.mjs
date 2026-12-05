@@ -7,7 +7,7 @@ import fs from 'fs';
 const what = process.argv[2] || 'green';
 const [W, H] = (process.argv[3] || '844x390').split('x').map(Number);
 const KIND = process.argv[4] || '';
-const QUERY = { six: 'kscene=dogs&catchup=12', green: 'kscene=dogs&catchup=1' + (KIND ? '&kind=' + KIND : ''), choose: 'kscene=choose&kclear=1', player: 'kscene=dogs&catchup=12&kind=' + (KIND || 'tiny_fluffy') }[what];
+const QUERY = { hall: 'kscene=choose&kclear=1', hallup: 'kscene=choose&kclear=1', six: 'kscene=dogs&catchup=12', green: 'kscene=dogs&catchup=1' + (KIND ? '&kind=' + KIND : ''), choose: 'kscene=choose&kclear=1', player: 'kscene=dogs&catchup=12&kind=' + (KIND || 'tiny_fluffy') }[what];
 const OUT = (process.env.BB_SCRATCH || '/tmp/biscuit-scratch-kinds') + '/shots';
 fs.mkdirSync(OUT, { recursive: true });
 const t0 = Date.now();
@@ -73,6 +73,34 @@ try {
     await frames(page, 18);
     await shot('hello-old');
     log.after_old = (await q(page, 'state')).town.find(t => t.kind === 'great_shaggy');
+  } else if (what === 'hall' || what === 'hallup') {
+    // brief 133: the chooser's cost with three dogs in view, pictures, and the outline measure
+    const go = async (k) => {
+      const st = await q(page, 'state');
+      await q(page, 'choose_step', st.kinds.indexOf(k) - st.index);
+      await frames(page, 7);
+    };
+    await frames(page, 7);
+    log.perf = { painted: await q(page, 'perf') };
+    await shot('painted');
+    const want = what === 'hall' ? ['sausage', 'poodle', 'pug', 'tiny_fluffy'] : ['great_shaggy', 'pug'];
+    for (const k of want) {
+      await go(k);
+      log.perf[k] = await q(page, 'perf');
+      await shot(k);
+    }
+    if (what === 'hall' && process.env.KINDS_OUTLINE !== '0') {
+      const only = (process.env.KINDS_OUTLINE_ONLY || '').split(',').filter(Boolean);
+      await q(page, 'outline_start', only);
+      let r = null;
+      while (Date.now() - t0 < 175000) {
+        await new Promise(res => setTimeout(res, 1500));
+        r = await q(page, 'outline_result');
+        if (r && r.running === false) break;
+      }
+      log.outline = r;
+    }
+    log.state = await q(page, 'state');
   } else if (what === 'player') {
     await q(page, 'dogs_at', { a: 30, off: 0 });
     await frames(page, 4);

@@ -47,8 +47,24 @@
   above the marks, the mat above the marks, marks >= 28 px and clear of the button, no control on a dog,
   the five leads whole sideways and none cut upright. Green. Outline measure: bridge `outline_start` /
   `outline_result` (two frames per kind, with and without the dog, median contrast along its outline).
-- NEXT: build (`test/kinds-build.sh`), serve 8965, browser run `node test/kinds-shots.mjs hall` (cost,
-  outline for 18, shots), then (4) the bulldog.
+- (3) MEASURED (headless Chrome, 844 x 390, build 51535f5c then cfdf6cc0): first run 67 to 69 draw calls: the
+  3D was ~8, the controls ~60 (every draw_circle / draw_line its own call). Mended: the controls are ONE mesh
+  of coloured triangles (`ChooseUi._draw`, one draw_mesh). Second run: **8 to 10 draw calls, 11,767 to 16,950
+  triangles** with three dogs in view (was 121 / 24,206). Also: the floor greyer (0.36, 0.33, 0.30: it still
+  read orange in the warm light), a third wall tone (deep 0.27, 0.31, 0.30), the rail at 0.62 m (the leads
+  crowded the top edge), the light mat softer. Outline (median contrast along the outline, all 18):
+  first run worst bulldog 1.50, shepherd 1.52; second run worst hound 1.63, shepherd 1.67, every other 2.0+.
+  BUT the second run chose the DEEP wall for 17 of 18 (a dark hall): to settle next.
+- (4) THE BULLDOG DONE: head low and forward (`head_drop` 0.15, `head_fwd` 0.05: its top 1.9 cm under the withers,
+  23 cm ahead of the chest), a SCREW tail (new tail type: thick, short, up off the rump then hooked down and
+  twisted; its end 8.8 cm behind the rump, its top 3.2 cm over it from behind), the rump round (0.95), the
+  legs slimmer and less wide (they were slabs outside the body that hid it from the side: legw 1.6 -> 1.15,
+  hip spread 1.2 x 1.45 -> 1.0 x 1.3), front legs bowed 0.8 (front paws 1.37 x the hind spread), bounce
+  0.75 (rule `moves_kind`). Rule `bulldog_build` (new). Pictures: `test/kinds-side.py OLD NEW OUT ids`.
+  Full run on the steps 3-4 tree: 19/20 (moves_kind: the bulldog's bounce), mended, then moves_kind, ground,
+  bulldog_build, cheap_body, stride_rates green.
+- NEXT: (5) the green at second one (in /tmp/biscuit-scratch-kinds/s5wip: `dogs_green.gd` WELCOME, the tiny one
+  comes and spins, `KindsDress.open_chooser`, the hand-off block), the wall choice, the sheet.
 
 ## RESUME, brief 126 (faces and the first screen), DONE (kept for history)
 - 10:20 merged the DOG head `biscuit-dec04` 5d7f63179 (d5f8bfe48). On the merge, 13/14: `reach_tiny_fluffy` failed two NEW

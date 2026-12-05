@@ -17,7 +17,7 @@ func _ready() -> void:
 		if a.begins_with("--only="):
 			only = a.substr(7)
 	await get_tree().process_frame
-	var cases := ["kinds_build", "ginger_exact", "ground", "stride_rates", "moves_kind", "temper_data", "cheap_body", "town_dog_patch", "town_dog_hello", "choice_boot", "choose_scene", "choose_no_overlap", "green_second_one", "dog_hello_side", "street_example"]
+	var cases := ["kinds_build", "ginger_exact", "ground", "stride_rates", "moves_kind", "temper_data", "cheap_body", "town_dog_patch", "town_dog_hello", "choice_boot", "choose_scene", "choose_no_overlap", "green_second_one", "dog_hello_side", "street_example", "bulldog_build"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -684,7 +684,7 @@ func case_choose_no_overlap() -> Dictionary:
 				var ln: float = 0.3 + 0.06 * float(li % 3)
 				var top: Vector2 = sc.px(Vector3(x, sc.RAIL_Y + 0.04, sc.WALL_Z + 0.13))
 				var bot: Vector2 = sc.px(Vector3(x + 0.03, sc.RAIL_Y - ln, sc.WALL_Z + 0.15))
-				var inside := func(p3: Vector2) -> bool: return p3.x >= 0.0 and p3.x <= W and p3.y >= 0.0 and p3.y <= H
+				var inside := func(p3: Vector2) -> bool: return p3.x >= 0.0 and p3.x <= W and p3.y >= 30.0 and p3.y <= H
 				var n_in: int = int(inside.call(top)) + int(inside.call(bot))
 				if n_in == 2:
 					whole += 1
@@ -819,3 +819,69 @@ func case_street_example() -> Dictionary:
 		KindsDress.save_choice(had)
 	return {"pass": ds.size() == 3 and inside and her == "sausage" and not kinds.has("sausage") and distinct.size() == 3 and never_mine,
 		"town_kinds": kinds, "her_kind": her, "inside_patches": inside, "kinds_for_never_hers": never_mine, "states": ds.map(func(d): return d.state) if false else []}
+
+## brief 133: the bulldog standing, from its own skinned mesh: the head LOW (its top below the line of the
+## back at the withers) and forward of the shoulders; the screw tail seen from the side (its end behind the
+## rump) and from behind (its top above the rump's top); the chest wide between bowed legs (the front paws
+## further apart than the hind paws).
+func case_bulldog_build() -> Dictionary:
+	var b := _mk("bulldog")
+	await get_tree().process_frame
+	for f in 40:
+		b.set_channels({"tail_height": 0.3, "tail_wag": 0.0})
+		b.animate(1.0 / 60.0, 0.0, 0.5, false, false, false)
+	var P := _skinned(b)
+	var hb: int = b.B["head"]
+	var rb: int = b.B["root"]
+	var tb := []
+	for i in 5:
+		tb.append(int(b.B["tail%d" % i]))
+	var head_top := -INF
+	var head_front := INF
+	var root_front := INF
+	var root_back := -INF
+	for k in P.size():
+		var bi: int = b._BI[k * 4]
+		var p: Vector3 = P[k]
+		if bi == hb:
+			head_top = maxf(head_top, p.y)
+			head_front = minf(head_front, p.z)
+		elif bi == rb:
+			root_front = minf(root_front, p.z)
+			root_back = maxf(root_back, p.z)
+	var withers := -INF
+	var rump_top := -INF
+	var tail_top := -INF
+	var tail_back := -INF
+	for k in P.size():
+		var bi: int = b._BI[k * 4]
+		var p: Vector3 = P[k]
+		if bi == rb and absf(p.z - lerpf(root_front, root_back, 0.2)) < 0.05:
+			withers = maxf(withers, p.y)
+		if bi == rb and p.z > root_back - 0.08:
+			rump_top = maxf(rump_top, p.y)
+		if tb.has(bi):
+			tail_top = maxf(tail_top, p.y)
+			tail_back = maxf(tail_back, p.z)
+	var fx: float = absf((b._G[b.B["paw0"]] as Transform3D).origin.x - (b._G[b.B["paw1"]] as Transform3D).origin.x)
+	var rx: float = absf((b._G[b.B["paw2"]] as Transform3D).origin.x - (b._G[b.B["paw3"]] as Transform3D).origin.x)
+	var r := {"head_top_minus_withers_m": snappedf(head_top - withers, 0.001), "head_ahead_of_chest_m": snappedf(root_front - head_front, 0.001),
+		"tail_end_behind_rump_m": snappedf(tail_back - root_back, 0.001), "tail_top_over_rump_m": snappedf(tail_top - rump_top, 0.001),
+		"front_over_hind_paw_spread": snappedf(fx / maxf(0.001, rx), 0.01)}
+	r["pass"] = head_top <= withers + 0.005 and root_front - head_front > 0.08 and tail_back > root_back + 0.01 and tail_top > rump_top + 0.005 and fx > rx * 1.2
+	return r
+
+## Every vertex where the skeleton puts it now (body frame).
+func _skinned(b: Node3D) -> PackedVector3Array:
+	var M := []
+	for i in b._G.size():
+		M.append(b._G[i] * b._rest_inv[i])
+	var out := PackedVector3Array()
+	out.resize(b._V.size())
+	for k in b._V.size():
+		var w0: float = b._BW[k * 4]
+		var p: Vector3 = (M[b._BI[k * 4]] as Transform3D) * b._V[k] * w0
+		if w0 < 1.0:
+			p += (M[b._BI[k * 4 + 1]] as Transform3D) * b._V[k] * (1.0 - w0)
+		out[k] = p
+	return out
