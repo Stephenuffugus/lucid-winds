@@ -428,11 +428,28 @@ func _paddle(dt: float) -> void:
 
 # ---------------------------------------------------------------- people and dogs
 ## The street's eight passers-by and three dogs: one job each (a person is built in one go).
+## And the birds (the street lane's flock: a run or a bark sends them up to the lamps and roofs; they come back).
 func street_movers(ch: CityChunk) -> void:
 	var specs := _street_people()
 	for k in specs.size():
 		var sp: Dictionary = specs[k]
 		ch.jobs.append(func(): _make_mover(ch, sp))
+	var P := CityStreet.PAV
+	ch.jobs.append(func(): _flock(ch, "city_pigeons", Vector3(-24.5, P, 7.6), [Vector3(-28.5, 4.7, 6.6), Vector3(-21.0, 4.7, 6.6), Vector3(-36.0, 4.7, 6.6), Vector3(-25.5, 4.4, 10.6)], "pigeon"))
+	ch.jobs.append(func(): _flock(ch, "city_gulls", Vector3(42.0, P, -2.5), [Vector3(46.6, 4.7, -3.6), Vector3(46.6, 4.7, 3.6), Vector3(39.5, 2.9, -6.5), Vector3(46.6, 1.5, -10.0)], "gull"))
+
+func _flock(ch: CityChunk, id: String, at: Vector3, perches: Array, kind: String) -> void:
+	var r: StreetReactor = preload("res://street/r_pigeons.gd").new()
+	r.name = id
+	r.setup(self, id)
+	r.place(at, 0.0, id.hash() % 1000)
+	r.callv("config", [perches, kind])
+	r.vis_range = 40.0
+	r.top_level = true
+	ch.root.add_child(r)
+	r.global_transform = Transform3D()
+	add_reactor(r)
+	ch.reactors.append(id)
 
 func _street_people() -> Array:
 	var P := CityStreet.PAV
@@ -583,6 +600,8 @@ func roof_movers(ch: CityChunk) -> void:
 func island_movers(ch: CityChunk) -> void:
 	for sp in _island_people():
 		ch.jobs.append(func(): _make_mover(ch, sp))
+	var P := CityIsland.PAV
+	ch.jobs.append(func(): _flock(ch, "isle_gulls", Vector3(164.0, P, 4.5), [Vector3(166.0, 5.6, -18.0), Vector3(170.0, 5.6, 17.0), Vector3(163.0, 3.7, 2.4), Vector3(171.0, 3.7, -2.4)], "gull"))
 
 func _island_people() -> Array:
 	var P := CityIsland.PAV
