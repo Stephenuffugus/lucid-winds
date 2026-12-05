@@ -1,5 +1,19 @@
 # NOTES-world.md: the WORLD lane (the merge and the phone build), 4 Dec 2026
 
+## Step 10, FINISH THE LOOK (brief 132, from 12:05 UTC 5 Dec) — RESUME (keep true)
+- Order: (1) measure Home's 12 views at evening + night with the cast; (2) shoot the seven cells (midday x3, the
+  evening gate, the dream, second one after Play x2), open, mend; (3) the pool is light; (4) a warm night; (5) the
+  title's frame. Sheet look-3.png. STOP at once if reports/131-biscuit-story-the-evening-lives-in-home.done exists.
+- b16 = 8b235d3ab (head code at start) serves on 8959. chain19 (`/tmp/biscuit-scratch-world/chain19.sh`, log
+  chain19.log, runs run19-*.log): tour:hb1, tour:hb2 (W=422, numbers only: Home's 12 views at evening + night),
+  special3 (W=844: m-gate, e-gate, m-street_mid, dream, m-green_street, worst shop fronts), play (title, a REAL
+  touch on Play, the game's own pictures after-play, -2, -3). Queued 12:07 behind four lanes.
+- 9c9daa271 the tours hb1/hb2 and the play job. 3a6a9dcc5 ITEM 3 in code (unseen): real lights at the 7 lamps
+  nearest her (`_near`/`_assign`, `_lamp_info`), no painted disc in the full look, post shadows (`_post_shadows`,
+  `_home_posts`), 3 window lights (`_win_spots`). Rules 32 ok / 4 fail (reads by part: old rows).
+- TOWN (job 130) has HomeLamps (13: 3 street, 9 porch, 1 shop), HomeBasket, the kitchen: NOT merged (its notes
+  still say green_street 141 / 64,387 OVER at 12:05). Merge only when its notes say the table is under.
+
 ## Step 10, THE LOOK'S SECOND PASS (brief 129, "night is night", from 10:35 UTC 5 Dec) — RESUME (keep true)
 - MERGED: the dog eb3c127da (0cbf06f20), the cast ef5dea5f8 (50c4da98e). NOT the town or the story (brief 119).
 - ITEM 1 (room first), in code: b77e9b7c9 the cast's CastRounds stand in Home (world_main `_home_cast`, once under
