@@ -1,6 +1,9 @@
 # NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts; then: the funnel; then: `home`)
 
 **RESUME (brief 115, step 10 "Home alive", 5 Dec from 07:55 UTC; stop by 11:00 (the box) or 4 h; keep true):**
+- STATE 10:10: items 1 to 5 built with rules; item 6 measured (over with the passers-by, below); runs C (night)
+  and D (evening sweep) queued in `/tmp/biscuit-scratch-town/chain-alive.sh` on the final build. NEXT if the box
+  lives: compose `sheets/home-alive.png` from `$SHOTS/hs-*` and the near map, fill the budget table, report 115.
 - Asked of the STORY lane: **her basket** is `HomeBasket` (group `dog_basket`, `game/town/home/h_basket.gd`), node
   `Home/Corner/DogBasket`, home-local (9.0, 0, -7.75) just inside her kitchen door; `face()` = the open door,
   `yaw()` her heading; it answers `hello_kind()` "nap" and emits `nap_asked(dog)` but does NOT join `greetable`
@@ -69,6 +72,37 @@
   reads as a face (DOG); from the arch the lock-up yard's street fence is a flat dark-brown wall; from the child's
   pavement her low wall fills the lower third (the view is too close); a big pink chalk box near the lens at the
   green end reads as a flat panel; one person cut off at the left edge in the postman's view.
+
+- ITEM 6, THE BUDGET WITH THE CAST (HOME's own page, the dog of shapes; "8 passers-by" = the cast lane's
+  CastExtras on the south pavement via `?extras=8`; nobody else of the cast lives in HOME yet):
+  | View | midday, none (08:27) | midday, 8 passers-by | evening, 8 passers-by |
+  |---|---|---|---|
+  | bench_back | 110 / 58,234 | 116 / 65,271 * | (run D) |
+  | green_street | 112 / 56,417 | 117 / 63,086 * | (run D) |
+  | basket (second one) | | | 74 / 62,645 ** |
+  | door | | | 106 / 72,064 ** |
+  | yard | | | 93 / 59,625 ** |
+  | small0, small_step, lockup | | 58 / 41,520; 52 / 39,772; 57 / 33,557 | |
+  * before "anyone walking in HOME is drawn to 30 m" and the 10 m shadow reach (1b0019dc1); ** also before her
+  kitchen's portals (d5e3cf3c2). Night: run C (queued). WORST LINE: the door at evening, 106 / 72,064: OVER.
+  Straight: with eight passers-by HOME is over in its green-end and kitchen views. HOME alone leaves under 2,000
+  triangles for any cast at the green end; the book's cast (4 people, 3 animals, 8 passers-by at about 1,500 /
+  1,000 / 1,500) is about 21,000 by itself. Fitting both needs HOME's own share near 40,000 a view: the old lady's
+  corner split by spot so it can be culled (it is baked into whole-corner meshes: about 25,000 in the kitchen
+  views), and people past 14 m as one mesh (CAST).
+- The idle life's cost: bunting +1 (it left the street's mesh), leaves 1, smoke 1 (evening), birds 1, vane 2 (to
+  40 m), the moth 1 (night), lit windows 1 + television 1 (evening, night), her gate 1 (to 20 m): about 3 calls in
+  a view, 7 at most, under 1,000 triangles.
+- Sheets: `sheets/home-fronts.png` (10 pictures, OPENED: the back of her head reads as a face in every frame; a big
+  pink chalk box near the lens at the green end reads as a flat panel; from the child's and the first small
+  front's pavements a low wall fills half the frame; the lock-up yard still reads as an empty pale plain, its new
+  long grass out of frame; a person cut off at the left edge of the postman's view, a green bin a third of it; the
+  fronts at her step read finished). `sheets/home-alive.png`: see the report.
+- Evening pictures (run B, OPENED): in her basket at second one the door's opening is hidden behind her (the
+  camera straight behind her looks through her at the door: a three-quarter framing shows it); the butter kitchen
+  reads blue-grey in the evening light (a pendant lamp added after, 9914834bf, for the WORLD lane's pools); a
+  second later nothing in the kitchen moves; at the door the way out reads well; in the yard the houses' windows
+  were unlit (the glow sat inside the glass: mended b250c8653).
 
 **Asked of the STORY lane (step 10):** her basket (`dog_basket`, above): join it to `greetable` when a nap is
 allowed (it answers "nap" and emits `nap_asked`); call `on_day_part` on HomeLife and HomeLights (both are in
