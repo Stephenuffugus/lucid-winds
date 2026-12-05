@@ -289,7 +289,7 @@ func _print_mesh() -> MeshInstance3D:
 	var N := PackedVector3Array()
 	var C := PackedColorArray()
 	var I := PackedInt32Array()
-	var col := Color(0.13, 0.12, 0.13)
+	var col := Color(0.33, 0.24, 0.16)       # wet mud (pure dark read as holes in the 5 Dec sheet)
 	var fans := [[Vector3(0, 0.003, 0.022), 0.075, 8]]
 	for t in 4:
 		fans.append([Vector3((t - 1.5) * 0.045, 0.003, -0.07 + absf(t - 1.5) * 0.014), 0.028, 5])
