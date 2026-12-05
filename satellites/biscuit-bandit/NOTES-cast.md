@@ -390,6 +390,26 @@
   lights). Your full look has 3 street lamps on Home ((17.0, 4.0, 5.37) is the nearest to his step: 8 m off,
   it does not light him). The cheap build starts at 8 m (was 10) for your over-cap evening street.
 - SOUND: new voice ids: `<role>.call` (a best friend's hail from 12 m, CastWords "call"), and "hail".
+- WORLD (15:30, replaces the cast-fill ask): NOTHING new to add for night faces: the cast's own night face rides
+  `CastRig.rim_all` (you call it each part; rim >= 0.3 = night raises the faces' own fill 0.55 -> 1.2). Keep
+  calling it with 0.35 at night. Measured under YOUR night (full look, 42f8a8345) before it: 23 of 30 faces under
+  the floor. Your porch lamps hang over the doors, BEHIND whoever stands there: they light hair and shoulders,
+  never a face (that is why the face carries its own fill).
+- TOWN (15:30): (1) the rose arch's bush by her door into `cam_fade` (it fills the left third of the two-shot at
+  the gasp); (2) from straight across the road the postman's left gate pillar (its ball) hides his chest in his
+  doorway at night: a lower pillar cap, or his step a little to the right, if you agree.
+- STORY: nothing new to call. The beat is the same 3.9 s `perform("tut_tut", dog)`; she now comes half up for
+  the laugh (k .63-.76) and goes back down for the ruffle (.8).
+
+## STEP 10, SHIFT 6: decisions made alone (brief 128)
+- The beat lens's numbers (12 % to spare, 1.3-2.6 m, the dog's eye height, 20 degrees toward the dog) are mine,
+  chosen from four swings shot side by side (0, 20, 34); the DOG lane may tune them.
+- The night face is a fill in the cast's own shader on the part hook, NOT a light WORLD adds: free, my lane, and
+  no wait on another lane. Its value 1.2 is from one sweep (1.0 / 1.2 / 1.7); 1.7 made faces brighter at night
+  than at noon.
+- At night the postman STANDS in his doorway instead of sitting on his step (the book says "on his step").
+- The bubble's words are capped at 26 px on the screen (the close lens made them 53 px).
+- The pictures wear the WORLD lane's step 10 light (42f8a8345) copied into a scratch copy only, never committed.
 
 ## STEP 10: COSTS (browser, 844 x 390, the page's own counts for the WHOLE view; HOME as laid without the
 ## town's reactions; the WORLD lane's evening/night; the cast present)
