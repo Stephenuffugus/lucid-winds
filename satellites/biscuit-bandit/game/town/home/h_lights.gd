@@ -93,7 +93,7 @@ func _windows() -> void:
 	_glow_mat = StandardMaterial3D.new()
 	_glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_glow_mat.vertex_color_use_as_albedo = true
-	_glow_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_glow_mat.cull_mode = BaseMaterial3D.CULL_BACK
 	_glow_mat.disable_fog = true
 	glow.material_override = _glow_mat
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -120,7 +120,9 @@ func _quad(st: SurfaceTool, x: float, y: float, zf: float, face: float, w: float
 	var b := Vector3(x + w * 0.5, y - h * 0.5, zf)
 	var c := Vector3(x + w * 0.5, y + h * 0.5, zf)
 	var d := Vector3(x - w * 0.5, y + h * 0.5, zf)
-	for v in [a, b, c, a, c, d]:
+	# (step 10, "Home fits") one-sided, facing out of the house (Godot's front faces wind clockwise): from inside her
+	# kitchen the lit pane meant for the street was a glowing panel over the sink, brighter than her open door
+	for v in ([a, c, b, a, d, c] if face > 0.0 else [a, b, c, a, c, d]):
 		st.set_color(col)
 		st.set_normal(Vector3(0, 0, face))
 		st.add_vertex(v)
