@@ -1,5 +1,43 @@
 # NOTES-world.md: the WORLD lane (the merge and the phone build), 4 Dec 2026
 
+## Step 9 (brief 108, started 05:07 UTC 5 Dec) — RESUME (keep true)
+- MERGED 05:08 to 05:27, no conflicts, all branched from 90fd57aa0: dog `biscuit-dec04` c0aef336a (fast-forward;
+  HELLO READY 7f3fbd59c: the paw button), story `biscuit-story-dec04` 7714f9c9c (my merge message says ac92e00f8: the
+  story lane's head had moved by the time of the merge to include the cast head), cast 8dbcea4c9 (came in through
+  the story head: realistic people, HELLO READY, extras, OLD LADY / CHILD / POSTMAN / CROW / PUPPY READY), town
+  690b8623d (Home under budget on its own page), sound b4f46111c (files replace made sounds, music, -6 dB).
+- RULES on the merge: room 48/48, story 41/41, cast 47/47, sound 6/6, town 28/28, home 5/5, street 15/15, sniff
+  11/11, hero 42/49 (paws_up and camera_tight as at step 8; tug, nose, wear, come_on, shake_wave: the painted body
+  does not show the DOG lane's five new moves; no HERO lane is running), world-town 12/15 (her block whole at frame
+  9: better than step 8's 15, as step 7's 9 to 10, still over my 6), NEW world-facing 36/36.
+- THE SOUND RUNNER still reads `$BB_SCRATCH/wav/` while its Godot side writes `/tmp/biscuit-scratch-sound/wav/`
+  (asked at step 8, not mended): `ln -s /tmp/biscuit-scratch-sound/wav /tmp/biscuit-scratch-world/wav` first.
+- WHICH WAY SHE FACES, settled with numbers (`test/world-facing.mjs`, `game/world/world_probe.gd`): at second one in
+  every place the player steers her (Home, Her lunch, Town, Street, Meet the neighbours, Kitchen, Garden) her forward
+  and the lens's forward agree (dot 0.97 to 1.0), her head is 0.25 to 0.30 m FARTHER from the lens than her middle,
+  and with the stick forward one second she goes 1.4 to 3 m, 0.81 to 0.98 of it away from the lens. The camera IS
+  behind her. What reads as a face (the quick look `/tmp/biscuit-scratch-world/look/backs.png` and step 8's viaduct
+  frame zoomed): from the chase camera's height the BLUE COLLAR RING crosses the lower back of her round head like a
+  mouth or a pair of eyes, the two hanging ears frame it like a face, and the TAIL's cream plume, carried high and
+  curled forward, stands right under it and reads as a pale chest. Asked of the DOG lane (below). Not covered by the
+  rule, with reason: Sounds (no dog), Meet the dog (a model stand: you drag round her face on purpose).
+- BUILT for step 9 (game/world/): the portrait guard (`world_main.gd _guard_portrait`: the drift to her face after
+  five still seconds tests its arc for solids first and is held back where a wall is in the way; headless, facing the
+  cat's wall the lens went behind it 139 frames of 480 without the guard, 0 with; in the open garden the portrait
+  still comes); Her lunch opens on the dog (`_open_on_dog`: one shot put in front of the story's opening look, from
+  behind and above her looking past her to the cottage); Meet the neighbours opens BETWEEN the old lady and the
+  postman (each turned half to her, half to the lens; bridge `lineup_faces` gives each face's height in pixels), the
+  cast's cheap scruffy dog (1,824 triangles, was 8,103), the child's puppy, the cast's eight extras on the lawns, far
+  people `set_far`; the van's rear end dressed (it was the blank white rectangle at Evening: doors, seam, windows,
+  handles, tail lights, bumper, plate, one mesh); Evening's sun warmer and stronger (0.62 to 0.74, a deeper gold, the
+  lilac shade kept); the market at Night lit on its far side and mid-square (in the market's view); the music
+  plumbing (release copies `music/`, the worker never holds it, Music on/off in the drawer only when there are songs).
+- PICTURES: `/tmp/biscuit-scratch-world/chain1b.sh` (build 1: face street+town, face home, green, lineup, handback)
+  then `chain2.sh` (build 2 = the candidate in `/tmp/biscuit-scratch-world/b2/release/dog-dev`: lights, budget x3,
+  worst). Each part is one `test/world-step9.mjs` run; facts in `shots/s9-facts.jsonl`, logs `run-*.log`, `run2-*.log`.
+- NOT RELEASED YET (05:40).
+
+
 ## Step 8 (brief 77, started 22:31 UTC) — RESUME (keep true)
 - MERGED at 22:33 to 22:36, no conflicts, all five branched from 48ff94b8f: dog `biscuit-dec04` 518fc7998
   (fast-forward), story 8ac62998d, cast 624b46dc9 (has the pose fix a14343df2), sound 2ba68b825, town
