@@ -99,6 +99,17 @@ func census(id: String, label: String, part: String) -> Dictionary:
 	# the shadow's frustum: the camera's, its far side at the sun's reach
 	var fwd := -cam.global_basis.z
 	var far_cut := Plane(fwd, at + fwd * reach)
+	var sun_inv := sun.global_transform.affine_inverse() if sun != null else Transform3D()
+	var light_box := AABB()
+	if sun != null and reach > 0.0:
+		var pts: Array = []
+		var vs := get_viewport().get_visible_rect().size
+		for cx in [0.0, vs.x]:
+			for cy in [0.0, vs.y]:
+				pts.append(cam.project_position(Vector2(cx, cy), cam.near))
+				pts.append(cam.project_position(Vector2(cx, cy), reach))
+		light_box = _light_space(pts, sun_inv)
+		light_box = light_box.merge(AABB(light_box.position + Vector3(0, 0, 60.0), light_box.size))   # toward the light (+z)
 	var counted := {}
 	var big := []
 	for n in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
@@ -117,6 +128,19 @@ func census(id: String, label: String, part: String) -> Dictionary:
 			surf = mm.mesh.get_surface_count()
 			var cnt := mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count
 			t = _mesh_tris(mm.mesh) * cnt
+		elif gi is CPUParticles3D and (gi as CPUParticles3D).mesh != null:
+			var cp := gi as CPUParticles3D
+			surf = cp.mesh.get_surface_count()
+			t = _mesh_tris(cp.mesh) * cp.amount
+		elif gi is Label3D:
+			var lb3 := gi as Label3D
+			surf = 1
+			t = maxi(2, lb3.text.length() * 2) * (2 if lb3.outline_size > 0 else 1)
+			if lb3.outline_size > 0:
+				surf = 2
+		elif gi is SpriteBase3D:
+			surf = 1
+			t = 2
 		else:
 			continue
 		if surf == 0 or t == 0:
@@ -136,8 +160,10 @@ func census(id: String, label: String, part: String) -> Dictionary:
 			if t > 1500:
 				big.append([t, str(gi.name)])
 		if sun != null and gi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and reach > 0.0:
-			var swept := bb.merge(AABB(bb.position + down * 12.0, bb.size))
-			if _in(swept, near_planes, far_cut):
+			# the light's box (as the engine fits it): the camera's frustum from the lens to the shadow's reach, in the
+			# light's own space, stretched back toward the light; every caster whose box meets it is drawn into the map
+			var lb := _light_space(gi_box_corners(bb), sun_inv)
+			if lb.intersects(light_box):
 				sh_draws += surf * splits
 				sh_tris += t * splits
 	# 2D: canvas items that draw something
@@ -152,9 +178,21 @@ func census(id: String, label: String, part: String) -> Dictionary:
 			c2 += 1
 	big.sort_custom(func(a, b): return a[0] > b[0])
 	R.merge({"draws_3d": draws, "tris_3d": tris, "sh_draws": sh_draws, "sh_tris": sh_tris, "items_2d": c2,
-		"draw_calls": draws + sh_draws + c2, "triangles": tris + sh_tris, "splits": splits, "reach": snappedf(reach, 0.1),
+		"draw_calls": draws + sh_draws + c2, "triangles": tris + sh_tris, "splits": splits, "reach": snappedf(reach, 0.1), "mode": sun.directional_shadow_mode if sun != null else -1,
 		"biggest": big.slice(0, 6), "goal": str(s.ui.goal_text) if s != null else ""})
 	return R
+
+func gi_box_corners(bb: AABB) -> Array:
+	var a: Array = []
+	for i in 8:
+		a.append(bb.get_endpoint(i))
+	return a
+
+func _light_space(pts: Array, inv: Transform3D) -> AABB:
+	var b := AABB(inv * (pts[0] as Vector3), Vector3.ZERO)
+	for p in pts:
+		b = b.expand(inv * (p as Vector3))
+	return b
 
 var _tri_cache := {}
 func _mesh_tris(m: Mesh) -> int:
