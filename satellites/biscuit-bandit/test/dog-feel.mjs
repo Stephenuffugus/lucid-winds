@@ -143,7 +143,7 @@ try {
     await dbg({ move: [0.75, 0.0] }); await gameWait(0.9, 8000);
     await dbg({ catchup: 1, move: [0.1, -0.75] }); await steps(9); await shot('chase-lean');
     await dbg({ catchup: 12, stop: true }); await gameWait(0.6, 6000);
-    for (const [tag, kind, rgb] of [['street', 'pavement', [0.2, 0.2, 0.22]], ['tile', 'tile', [0.9, 0.88, 0.84]]]) {
+    for (const [tag, kind, rgb] of (process.env.BB_NODUST ? [] : [['street', 'pavement', [0.2, 0.2, 0.22]], ['tile', 'tile', [0.9, 0.88, 0.84]]])) {
       await dbg({ ground: kind, dog: [0.35, 0.02, 1.9], yaw: H, stop: true }); await dbg({ patch: rgb }); await gameWait(0.3, 5000);
       await dbg({ move: [1.0, 0.0, true] });
       { const w0 = Date.now(); for (;;) { s = await q(page, 'state'); if (s.dog.speed >= 5.0 || s.dog.pos[0] >= 3.2 || Date.now() - w0 > 20000) break; await sleep(120); } }

@@ -232,9 +232,10 @@ func set_shot(name: String) -> Dictionary:
 				# the CAST lane asks of TOWN (CastRounds.NIGHT_LIGHTS; here a labelled stand-in)
 				if _night_lights.is_empty():
 					_night_lights = CastRounds.add_stand_in_lights(stage)
-				_the_dog(Vector3(13.6, 0, 5.0), -0.18)
+				# she looks a little to the left of him (as a player turning): he stands clear of her head
+				_the_dog(Vector3(13.6, 0, 5.0), 0.1)
 				_step(50)
-				_chase_yaw(Vector3(13.6, 0, 5.0), -0.18)
+				_chase_yaw(Vector3(13.6, 0, 5.0), 0.1)
 				out["postman_from_lens_m"] = snappedf(cam.global_position.distance_to(Vector3(15.0, 0.9, -2.75)), 0.1)
 			else:
 				# coming along the pavement toward her gate and the old lady's front: the cat on its wall
@@ -346,7 +347,8 @@ func _process(dt: float) -> void:
 			get_tree().quit()
 			return
 		var r := set_shot(_cyc_list[_cyc5])
-		print("SHOT ", _cyc_list[_cyc5], " ", JSON.stringify(r), " ", JSON.stringify(info()).left(160))
+		var inf := info()
+		print("SHOT ", _cyc_list[_cyc5], " ", JSON.stringify(r).left(200), " cast_tris=", inf.get("tris"), " figures=", (inf.get("figures", []) as Array).size())
 		_cyc5 += 1
 
 
@@ -410,7 +412,8 @@ func _tut_shot(name: String) -> Dictionary:
 ## wall stands in the way on that side (the garden), so its pull-in along the line (_free) changes nothing.
 ## `ask`: the framing ASKED of the DOG lane (NOTES): the aim at a standing grown-up's chest (her feet +
 ## 0.6 of her height when that is higher than the lower + 0.7 m), the lens level with it (+0.05 m), and
-## swung 34 degrees toward the second one (b, the dog): over the dog's shoulder, her face to the lens.
+## swung 34 degrees toward the second one (b, the dog), LOW at the dog's eye: over the dog's shoulder,
+## looking up into her face.
 func _two_place(a: Node3D, b: Node3D, ask := false) -> void:
 	var pa := a.global_position
 	var pb := b.global_position
@@ -430,7 +433,12 @@ func _two_place(a: Node3D, b: Node3D, ask := false) -> void:
 			n = (n * cos(0.6) + dd / span * sin(0.6)).normalized()
 	var dist := maxf(2.3, span * 1.4 + 1.1)
 	cam.fov = 55.0
-	cam.global_transform = Transform3D(Basis(), aim + n * dist + Vector3(0, up, 0)).looking_at(aim, Vector3.UP)
+	var eye := aim + n * dist + Vector3(0, up, 0)
+	if ask:
+		# LOW, at the dog's eye (b's feet + 0.55 m), looking UP at her: bent over the dog she faces the
+		# ground, and a lens at a grown-up's chest saw the top of her head (run 27)
+		eye.y = pb.y + 0.55
+	cam.global_transform = Transform3D(Basis(), eye).looking_at(aim, Vector3.UP)
 
 ## "marks_<d>": five friends in a row d metres ahead of the dog in the road (steps 1, 2, 3, 3, 2, all
 ## met), from the chase lens. "steps_<d>": step one (friend 1) beside step four (friend 3) for the old
@@ -441,7 +449,7 @@ func _far_shot(name: String) -> Dictionary:
 	_light("evening")
 	var dd := float(name.split("_")[1])
 	var dog_at := Vector3(17.0, -0.12, 6.6)
-	var yaw := PI * 0.5            # facing -x, along the road
+	var yaw := PI * 0.5 - 0.22     # along the road, a little to the right of them: her head clear of the group
 	var out := {"ok": true, "shot": name}
 	if name.begins_with("marks_"):
 		_the_dog(dog_at, yaw)

@@ -254,7 +254,9 @@ func acting() -> String:
 ## (`lo`, about 800 triangles) on the SAME bones and the same material, made once, the first time
 ## they are far; back within LOD_FAR - 0.5 m the full person again. At 10 m a head is about 10 px:
 ## the face is not what reads there, the body is (the stance, the friendship look, the walk).
-const LOD_FAR := 10.0
+## (brief 128) 10 -> 8 m: the WORLD lane's merged HOME evening street still drew 63,687 triangles with
+## the cast (report 129); at 8 m a head is about 12 px, the body is what reads (the hail, the stance).
+const LOD_FAR := 8.0
 var auto_lod := true
 var lod_far := false
 var lo_mesh: MeshInstance3D = null

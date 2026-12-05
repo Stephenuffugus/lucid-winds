@@ -111,6 +111,17 @@ func _build_vis() -> void:
 	var mi := StreetGeo.baked(func(g: StreetGeo): _shape(g, k, r, bs))
 	vis.add_child(mi)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if k in ["orange", "letter", "peel", "paper", "can", "carton"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if k == "sheet":
+		# (step 10, "Home fits" item 4) at a low sun the sheet sat in the wall's shadow and its own: a dim slab.
+		# Thin cloth with the light behind it glows a little and takes no hard shadow on itself.
+		var m := (mi.material_override as StandardMaterial3D)
+		if m:
+			m = m.duplicate() as StandardMaterial3D
+			m.disable_receive_shadows = true
+			m.emission_enabled = true
+			m.emission = Color(0.3, 0.29, 0.26)
+			m.emission_energy_multiplier = 0.6
+			mi.material_override = m
 
 func _shape(g: StreetGeo, k: String, r: float, bs: Vector3) -> void:
 	match k:
@@ -176,7 +187,8 @@ func _shape(g: StreetGeo, k: String, r: float, bs: Vector3) -> void:
 				var hh := 0.8 + 0.05 * (1.0 - absf(i - 2.0) / 2.0)
 				var yaw := atan2(-(zb - za), 0.2)
 				var lean := wind * Basis(Vector3.UP, yaw)
-				g.box(Vector3(0.205, hh, 0.012), wind * Vector3(xa + 0.1, -hh * 0.5, (za + zb) * 0.5), Color(0.93, 0.92, 0.87).darkened(0.05 * (i % 2)), false, lean)
+				# (step 10) the folds in two clear tones, so it reads as cloth at any light
+				g.box(Vector3(0.205, hh, 0.012), wind * Vector3(xa + 0.1, -hh * 0.5, (za + zb) * 0.5), Color(0.96, 0.95, 0.9).darkened(0.14 * (i % 2)), false, lean)
 				g.box(Vector3(0.207, 0.05, 0.014), wind * Vector3(xa + 0.1, -hh + 0.09, (za + zb) * 0.5), Color(0.55, 0.75, 0.95), false, lean)
 				g.box(Vector3(0.207, 0.025, 0.014), wind * Vector3(xa + 0.1, -hh + 0.17, (za + zb) * 0.5), Color(0.55, 0.75, 0.95), false, lean)
 

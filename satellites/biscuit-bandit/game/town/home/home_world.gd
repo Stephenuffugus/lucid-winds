@@ -120,6 +120,7 @@ func _ready() -> void:
 	_south_fronts()
 	_baker()
 	_ring()
+	_three_spots()
 	_qflush()
 	for k in HomePlaces.PADS:
 		var pp: Vector3 = HomePlaces.PERCHES.crow[k]
@@ -128,7 +129,15 @@ func _ready() -> void:
 	for mi in g.finish():
 		# (step 10, "Home fits") the far ring round HOME was ONE mesh, drawn whole in every view, the half
 		# behind the lens too: cut in FAR_PIECE_M pieces so the frustum leaves out what is behind
-		fin.append_array(HomeGeo.resplit(mi, FAR_PIECE_M, 150) if str(mi.name) == "Baked_far" else [mi])
+		# and a spot's small things ("_fine": no side over 1.5 m) in FINE_PIECE_M pieces, so their draw distance
+		# (FINE_FAR) is judged from near each of them, not from the middle of a 24 m piece
+		var mn := str(mi.name)
+		if mn == "Baked_far":
+			fin.append_array(HomeGeo.resplit(mi, FAR_PIECE_M, 150))
+		elif mn.contains("_fine"):
+			fin.append_array(HomeGeo.resplit(mi, FINE_PIECE_M, 120))
+		else:
+			fin.append(mi)
 	for mi in fin:
 		var nm := str(mi.name).replace("Baked_", "")
 		var grp := nm.split("_")[0] + ("_fine" if nm.contains("_fine") else "")
@@ -140,6 +149,10 @@ func _ready() -> void:
 			# a spot's small things: no sun shadow, not drawn past 36 m (the walls and houses are the screens)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.visibility_range_end = HomeGeo.FINE_FAR
+		if grp == "street_fine":
+			# (step 10, item 4) the road's chalk and leaves thin out near the lens (it looks down on them from a
+			# metre: a chalk box under it was a flat pink panel across the frame)
+			mi.material_override = _near_fade_mat(mi.material_override)
 		mi.name = "Home_" + nm
 		meshes.append(mi)
 		var spot := nm.split("_")[0]
@@ -175,6 +188,7 @@ func _ready() -> void:
 
 var build_cpu_ms := 0.0
 const FAR_PIECE_M := 30.0
+const FINE_PIECE_M := 8.0
 
 ## HER KITCHEN'S PORTALS (step 10, the budget): with the camera inside her kitchen, only what can be seen
 ## through its door or its window is drawn. Her basket at evening with the passers-by was 74 / 62,645: the
@@ -283,6 +297,7 @@ func _cull(cam: Camera3D, c: Vector3) -> void:
 					if _behind(box, c, o):
 						want[gi] = "main" if gi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON else "vis"
 						break
+	_line_far_cull(c)
 	# apply: show what is no longer hidden, hide what newly is
 	for n in _cull_hidden.keys():
 		if want.has(n) and want[n] == _cull_hidden[n]:
@@ -303,6 +318,34 @@ func _cull(cam: Camera3D, c: Vector3) -> void:
 		_cull_hidden[n] = want[n]
 	cull_hidden_n = _cull_hidden.size()
 	cull_ms = (Time.get_ticks_usec() - t0) / 1000.0
+
+## THE VIADUCT'S FAR FACE (step 10, "Home fits"): the town's viaduct runs on far beyond HOME's ends, and its
+## west face's things (doors, boards, posters: 6.6 m at most) were drawn from the green end, inside the frustum,
+## behind the baker's shop and the south houses (6 m) and the lane's north wall. While the lens is inside HOME
+## and low, a face piece wholly beyond LINE_FAR_Z is not drawn. (The town's stream shows and hides these pieces
+## with their section, so this uses their draw range's start, which nothing else sets.)
+const LINE_FAR_Z := Vector2(-35.0, 40.0)
+var _line_far: Array = []          # [mesh, its z span in HOME's coordinates]
+var _line_far_on := false
+func _line_far_cull(c: Vector3) -> void:
+	if _line_far.is_empty():
+		var sc := get_tree().current_scene
+		if sc == null:
+			return
+		var inv := global_transform.affine_inverse()
+		for n in sc.find_children("Line_*_f0", "GeometryInstance3D", true, false):
+			var b: AABB = inv * ((n as GeometryInstance3D).global_transform * (n as GeometryInstance3D).get_aabb())
+			if b.position.z > LINE_FAR_Z.y or b.end.z < LINE_FAR_Z.x:
+				_line_far.append(n)
+		if _line_far.is_empty():
+			_line_far.append(null)
+	var inside := c.x < V0 - 0.8 and c.z > LANE.x + 0.7 and c.z < BACK_S and c.y < 2.4
+	if inside == _line_far_on:
+		return
+	_line_far_on = inside
+	for n in _line_far:
+		if n != null and is_instance_valid(n):
+			(n as GeometryInstance3D).visibility_range_begin = 100000.0 if inside else 0.0
 
 func _cull_show(gi: GeometryInstance3D, how: String) -> void:
 	if how == "vis":
@@ -343,6 +386,12 @@ const OCCLUDERS := [
 	[1, -9.0, -1, Vector2(12.8, 32.8), Vector2(0.0, 5.6)],     # their backs (from the back yards and the lane)
 	[1, -4.0, 1, Vector2(-6.0, -2.0), Vector2(0.0, 2.7)],      # the cottage's solid west part, front
 	[1, -9.0, -1, Vector2(-6.0, -2.0), Vector2(0.0, 2.7)],     # and back
+	# her cottage's back wall, from the front (the street, her garden, her room): her back garden lies behind it
+	# (the back door's cat flap is a hole: the wall either side of the door, and the door above the flap)
+	[1, -9.0, 1, Vector2(-6.0, 0.85), Vector2(0.0, 2.7)],
+	[1, -9.0, 1, Vector2(1.55, 2.0), Vector2(0.0, 2.7)],
+	[1, -9.0, 1, Vector2(0.75, 1.65), Vector2(0.95, 2.7)],
+	[1, -9.0, 1, Vector2(12.8, 32.8), Vector2(0.0, 5.6)],      # the north houses' backs, from the street
 ]
 func _occluders_for(c: Vector3) -> Array:
 	var out := []
@@ -380,7 +429,7 @@ func _behind(box: AABB, c: Vector3, o: Array) -> bool:
 		if u < span.x + OCC_MARGIN or u > span.y - OCC_MARGIN:
 			return false
 		var y := c.y + (p.y - c.y) * t
-		if y < hy.x - 0.5 or y > hy.y - OCC_MARGIN:
+		if y < (hy.x + OCC_MARGIN if hy.x > 0.0 else -0.5) or y > hy.y - OCC_MARGIN:
 			return false
 	return true
 
@@ -762,6 +811,20 @@ func ring(cx: float, cz: float, r: float, y: float, w: float, col: Color, grp: S
 		pts.append(Vector2(cx + cos(a) * r, cz + sin(a) * r * squash))
 	stroke(pts, y, w, col, grp)
 
+## The baker's material, dithered away within NEAR_FADE metres of the lens (opaque pass: no sorting, no cost).
+const NEAR_FADE := Vector2(0.9, 2.4)
+var _nf_mat: StandardMaterial3D
+func _near_fade_mat(base: Material) -> Material:
+	if _nf_mat == null:
+		var bm := base as StandardMaterial3D
+		if bm == null:
+			return base
+		_nf_mat = bm.duplicate() as StandardMaterial3D
+		_nf_mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+		_nf_mat.distance_fade_min_distance = NEAR_FADE.x
+		_nf_mat.distance_fade_max_distance = NEAR_FADE.y
+	return _nf_mat
+
 func _qflush() -> void:
 	for key in _qbuf:
 		var e: Array = _qbuf[key]
@@ -799,7 +862,7 @@ const ROAD_THINGS := {
 	"hopscotch": Vector2(-11.6, 7.0), "leaves": Vector2(-13.5, 6.2), "bike": Vector2(-4.0, 7.7), "sun": Vector2(2.5, 6.6),
 	"drain": Vector2(9.0, 9.7), "puddle": Vector2(7.6, 9.1), "manhole_w": Vector2(3.0, 8.3), "dog": Vector2(15.0, 8.4),
 	"rope": Vector2(20.6, 6.3), "race_w": Vector2(22.8, 7.7), "race_e": Vector2(33.2, 7.7), "drain_n": Vector2(31.0, 5.65),
-	"manhole_e": Vector2(38.5, 8.3), "patch": Vector2(41.0, 6.9), "target": Vector2(44.2, 7.6), "ball": Vector2(45.6, 9.6),
+	"manhole_e": Vector2(38.5, 8.3), "patch": Vector2(41.0, 6.9), "target": Vector2(44.2, 9.5), "ball": Vector2(45.6, 9.6),
 }
 func _play_street() -> void:
 	var fg := "street_fine"
@@ -881,10 +944,17 @@ func _play_street() -> void:
 	stroke([dc + Vector2(0.72, -0.1), dc + Vector2(0.98, -0.45), dc + Vector2(1.08, -0.7)], y, 0.08, pink, fg)            # the tail up
 	qd(dc.x - 1.02, dc.y - 0.5, 0.08, 0.08, y + 0.001, Color(0.25, 0.25, 0.3), fg)                                        # an eye
 	qd(dc.x - 1.25, dc.y - 0.36, 0.11, 0.1, y + 0.001, Color(0.25, 0.25, 0.3), fg)                                        # the nose
-	# a target by the ball (three rings and a bull), chalked for kicking at
-	for k in 3:
-		ring(44.2, 7.6, 0.3 + k * 0.32, y, 0.07, [white, blue, pink][k], fg, 14 + k * 4)
-	blob(44.2, 7.6, 0.16, y + 0.001, pink, fg, 505, 8)
+	# a goal by the ball, chalked against the south kerb for kicking at: two posts, a bar, a net of crossed lines
+	# (step 10, item 4: it was a target of three rings, and with her standing in it it read as a selection ring)
+	var gx := 44.2
+	var gz := ROAD.y - 0.25
+	for e in [-0.9, 0.9]:
+		qd(gx + e, gz - 0.45, 0.09, 0.9, y, white, fg)
+	qd(gx, gz - 0.9, 1.89, 0.09, y, white, fg)
+	for k in 5:
+		stroke([Vector2(gx - 0.8 + k * 0.4, gz - 0.85), Vector2(gx - 0.6 + k * 0.4, gz - 0.05)], y, 0.04, blue, fg)
+		stroke([Vector2(gx - 0.6 + k * 0.4, gz - 0.85), Vector2(gx - 0.8 + k * 0.4, gz - 0.05)], y, 0.04, blue, fg)
+	blob(gx + 1.6, gz - 1.6, 0.11, y + 0.001, pink, fg, 505, 7)          # the spot the kicks are taken from
 	# a second drain on the north kerb (iron grate, bars), and a patch of newer tarmac with a sealed edge
 	var dz := ROAD.x + KERB_W + 0.22
 	qd(31.0, dz, 0.7, 0.4, ROAD_Y + 0.005, C_IRON, "street_ns")
@@ -1716,7 +1786,7 @@ func _multi(mesh: Mesh, xfs: Array[Transform3D], cols: Array[Color], nm: String,
 const MANHOLES := [Vector2(3.0, 8.3), Vector2(38.5, 8.3)]
 const GROUND := [
 	# her kitchen (step 10): the basket's blanket, the door mat, the bowls' mat, the quarry tiles; her yard
-	["carpet", Rect2(8.62, -8.13, 0.76, 0.76)], ["carpet", Rect2(7.5, -7.05, 1.0, 0.5)], ["carpet", Rect2(6.7, -7.29, 0.6, 0.38)],
+	["carpet", Rect2(8.92, -8.18, 0.76, 0.76)], ["carpet", Rect2(7.5, -7.05, 1.0, 0.5)], ["carpet", Rect2(6.7, -7.29, 0.6, 0.38)],
 	["tile", Rect2(6.7, -11.8, 5.1, 5.1)],
 	["pavement", Rect2(7.85, -6.3, 0.85, 8.6)],                                  # the step and the stepping stones to her gate
 	["pavement", Rect2(4.8, -12.0, 1.7, 5.5)],                                    # the side path to the hole
@@ -1757,6 +1827,61 @@ func ground_kind_local(p: Vector3) -> String:
 
 ## Things near her that are not reactions or people (the "something near her" rule reads these): [home-local
 ## point, what]. Filled as gaps are found (step 10 item 3).
+## THE THREE EMPTY SPOTS (step 10, "Home fits", item 3): the grid test found three spots with nothing near her
+## in any of eight headings. Each gets ONE thing from the book's part 5, worth walking to:
+## the lock-up yard's east end: the junk heap with the squeaky duck on top (24); the green's south-west corner:
+## the squirrel's buried conkers, a scratched-up mound under a hawthorn (22, 25); the old lady's back garden:
+## her hose on its reel by the back wall (20: the book puts it in the passage; its tap is there, the hose runs
+## along her wall to it). Fixtures (sniff, nose, sit by); none of them is a new move.
+func _three_spots() -> void:
+	# 1. the junk heap at the lock-up yard's east end, the squeaky duck on top
+	var gr := "lockup"
+	var j := Vector3(48.6, 0.0, -8.5)
+	B(Vector3(1.3, 0.5, 0.9), j + Vector3(0, 0.25, 0), Color(0.45, 0.32, 0.24), true, gr, Basis(Vector3.UP, 0.3))       # an old armchair's seat
+	B(Vector3(1.3, 0.8, 0.22), j + Vector3(-0.12, 0.7, -0.42), Color(0.42, 0.3, 0.22), false, gr, Basis(Vector3.UP, 0.3) * Basis(Vector3.RIGHT, -0.25))   # its back
+	for sx in [-0.62, 0.62]:
+		B(Vector3(0.2, 0.62, 0.86), j + Vector3(sx * cos(0.3), 0.31, -sx * sin(0.3)), Color(0.38, 0.27, 0.2), false, gr, Basis(Vector3.UP, 0.3))   # arms
+	g.cyl(0.42, 0.22, j + Vector3(1.2, 0.11, 0.6), Color(0.12, 0.12, 0.13), -1.0, 10, gr)          # a tyre on the ground
+	g.cyl(0.2, 0.23, j + Vector3(1.2, 0.115, 0.6), Color(0.3, 0.3, 0.31), -1.0, 8, gr)
+	B(Vector3(0.7, 0.32, 0.5), j + Vector3(-1.1, 0.16, 0.5), Color(0.62, 0.64, 0.66), false, gr, Basis(Vector3.UP, -0.4))   # a tin bath
+	B(Vector3(0.6, 0.04, 0.4), j + Vector3(-1.1, 0.33, 0.5), Color(0.5, 0.52, 0.54), false, gr, Basis(Vector3.UP, -0.4))
+	# the duck: bright yellow, an orange beak, sitting up on the chair's cushion (you see it from the yard's gate)
+	var d := j + Vector3(0.05, 0.6, 0.05)
+	g.sphere(0.13, d + Vector3(0, 0.1, 0), Color(0.99, 0.84, 0.15), Vector3(1.25, 0.85, 1.0), 8, 4, gr)
+	g.sphere(0.085, d + Vector3(0.12, 0.26, 0), Color(0.99, 0.84, 0.15), Vector3.ONE, 8, 4, gr)
+	B(Vector3(0.09, 0.03, 0.06), d + Vector3(0.22, 0.25, 0), Color(0.98, 0.5, 0.12), false, gr)
+	B(Vector3(0.02, 0.02, 0.02), d + Vector3(0.17, 0.3, 0.05), Color(0.1, 0.1, 0.1), false, gr)
+	B(Vector3(0.02, 0.02, 0.02), d + Vector3(0.17, 0.3, -0.05), Color(0.1, 0.1, 0.1), false, gr)
+	# 2. the squirrel's buried conkers in the green's south-west corner: a hawthorn, a scratched-up mound, conkers
+	gr = "green"
+	var c := Vector3(-21.6, 0.0, 17.6)
+	g.cyl(0.09, 1.5, c + Vector3(-0.6, 0.75, 0.9), C_WOOD_D, 0.06, 6, gr)
+	g.sphere(0.95, c + Vector3(-0.6, 1.9, 0.9), Color(0.26, 0.42, 0.22), Vector3(1.1, 0.8, 1.0), 8, 4, gr)
+	g.sphere(0.5, c + Vector3(0.1, 0.0, 0.0), C_EARTH, Vector3(1.4, 0.35, 1.1), 8, 3, gr)                   # the mound
+	g.sphere(0.25, c + Vector3(0.55, 0.0, 0.3), C_EARTH.darkened(0.15), Vector3(1.2, 0.3, 1.0), 6, 3, gr)   # thrown earth
+	for k in 6:
+		var a := k * 1.1
+		g.sphere(0.05, c + Vector3(0.1 + cos(a) * 0.55, 0.05, sin(a) * 0.45), Color(0.45, 0.22, 0.1), Vector3.ONE, 6, 3, gr)
+	for k in 3:
+		g.sphere(0.07, c + Vector3(-0.3 + k * 0.28, 0.06, 0.62), Color(0.35, 0.55, 0.25), Vector3(1, 0.7, 1), 6, 3, gr)   # split green shells
+	# 3. the old lady's hose on its reel by her back wall (her back garden, its west end)
+	gr = "corner"
+	var r := Vector3(-6.85, 0.0, -8.2)
+	B(Vector3(0.06, 0.62, 0.06), r + Vector3(-0.22, 0.31, 0), C_IRON, false, gr)
+	B(Vector3(0.06, 0.62, 0.06), r + Vector3(0.22, 0.31, 0), C_IRON, false, gr)
+	g.cyl(0.26, 0.36, r + Vector3(0, 0.36, 0), Color(0.25, 0.55, 0.3), -1.0, 12, gr, Basis(Vector3.BACK, PI * 0.5))   # the wound hose
+	g.cyl(0.29, 0.03, r + Vector3(-0.19, 0.36, 0), Color(0.75, 0.3, 0.2), -1.0, 12, gr, Basis(Vector3.BACK, PI * 0.5))
+	g.cyl(0.29, 0.03, r + Vector3(0.19, 0.36, 0), Color(0.75, 0.3, 0.2), -1.0, 12, gr, Basis(Vector3.BACK, PI * 0.5))
+	B(Vector3(0.05, 0.05, 0.3), r + Vector3(0.3, 0.36, 0), C_IRON, false, gr)                                       # the handle
+	# the hose runs off the reel along her back wall to the tap in the side passage (the book's 20: pulled off,
+	# it unrolls along the passage), its brass nozzle hung on the tap's pipe there
+	var hz := -9.25
+	stroke([Vector2(r.x + 0.1, r.z - 0.25), Vector2(r.x + 0.5, hz), Vector2(-2.0, hz - 0.05), Vector2(1.9, hz), Vector2(2.6, hz + 0.4), Vector2(3.0, -8.4)], 0.03, 0.05, Color(0.25, 0.55, 0.3), "corner_fine")
+	B(Vector3(0.06, 0.9, 0.06), Vector3(3.0, 0.45, -8.4), C_IRON, false, gr)                         # the standpipe
+	B(Vector3(0.1, 0.06, 0.06), Vector3(3.0, 0.82, -8.33), Color(0.85, 0.65, 0.2), false, gr)       # the tap
+	g.cyl(0.18, 0.08, Vector3(3.0, 0.5, -8.3), Color(0.25, 0.55, 0.3), -1.0, 10, gr, Basis(Vector3.RIGHT, PI * 0.5))   # a coil hung on it
+	B(Vector3(0.05, 0.05, 0.12), Vector3(3.12, 0.38, -8.22), Color(0.85, 0.65, 0.2), false, gr)     # the nozzle
+
 func near_extra() -> Array:
 	var out := NEAR_EXTRA.duplicate()
 	for d in doors:
@@ -1780,6 +1905,13 @@ const NEAR_EXTRA := [
 	[Vector3(41.7, 0.0, -6.6), "the lock-up door left ajar (sniff under it)"],
 	[Vector3(STREET_W, 0.0, PAVE_N.x + 1.4), "a planter closing the street (sniff, dig)"], [Vector3(STREET_W, 0.0, (ROAD.x + ROAD.y) * 0.5), "a planter closing the street"],
 	[Vector3(STREET_W, 0.0, PAVE_S.y - 1.2), "a planter closing the street"],
+	# (step 10, item 3) the three empty spots
+	[Vector3(48.6, 0.0, -8.5), "the junk heap and the squeaky duck (24)"],
+	[Vector3(-21.5, 0.0, 17.6), "the squirrel's buried conkers under the hawthorn (22, 25: sniff, dig)"],
+	[Vector3(-6.85, 0.0, -8.2), "the old lady's hose on its reel (20)"],
+	[Vector3(3.0, 0.0, -8.4), "the hose's other end on the passage tap (20: pull it)"],
+	[Vector3(4.3, 0.0, 1.0), "the foot of the cat's wall, her garden side (21: sit under it and whine)"],
+	[Vector3(8.3, 0.0, 2.75), "her own gate (the way out and home; nose it, it knocks in a gust)"],
 ]
 
 ## The one wind (HomeLife): the way the air goes in world space, times its strength (0..1).
@@ -1941,7 +2073,7 @@ func kit(xf: Transform3D) -> Array:
 	# the child's ball in the road's west half (C: "push the child's ball"; a play street has two)
 	add.call("rball", TownMischief.R_BALL, Vector3(-1.2, ROAD_Y + 0.03, 8.7), 0.0, [], "street")
 	# a stack of crates by the gap (K: the junk at the lock-up; the kit's stack is blue crates, not paint tins): they topple
-	add.call("tins", TownMischief.R_STACK, Vector3(51.9, 0.0, -10.3), 0.0, [], "lockup")
+	add.call("tins", TownMischief.R_STACK, Vector3(46.4, 0.0, -7.6), 0.0, [], "lockup")      # (step 10, item 4: it stood by the gap, a metre from the lens on the viaduct path; now by the junk heap)
 	# a milk crate on the quiet house's path (I.4: "a milk crate")
 	add.call("qcrate", TownMischief.R_CRATE, Vector3(29.6, 0.0, 0.6), 0.0, ["ground"], "quiet")
 	# the small fronts: a bin at each

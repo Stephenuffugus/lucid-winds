@@ -19,20 +19,23 @@ def row(title, items, w=CW, h=CH):
     rows.append((title, [(lab, cell(p, w, h)) for lab, p in items]))
 O = lambda n: os.path.join(old, 'feel-' + n + '.png')
 N = lambda n: os.path.join(new, 'feel-' + n + '.png')
-row('JUMP: OLD crouch, OLD top (three-quarter) | NEW crouch, NEW top (the lens keeps her take-off height)', [('OLD step 3', O('jump-3')), ('OLD step 16', O('jump-16')), ('NEW crouch', N('chase-crouch')), ('NEW top of the jump', N('chase-top'))])
-row('the jump, NEW, quick look (her shape, no game light): crouch, rising, the top, coming down', [('crouch', os.path.join(quick, 'crouch.png')), ('rising', os.path.join(quick, 'rise.png')), ('top', os.path.join(quick, 'apex.png')), ('falling', os.path.join(quick, 'fall.png'))], 300, 300)
-row('THE STEAL, OLD: before, held, snap, gulp, gulp', [('OLD before', O('steal-0')), ('OLD held', O('steal-1hold')), ('OLD snap', O('steal-2snap')), ('OLD gulp', O('steal-3gulp'))])
-row('THE STEAL, NEW: before (a chop), the held LUNGE, the snap (lens pushed in), the gulp', [('NEW before', N('steal-0')), ('NEW held lunge', N('steal-1hold')), ('NEW snap', N('steal-2snap')), ('NEW gulp', N('steal-3gulp'))])
-row('the steal NEW (cont.) | THE CAUGHT LOOK: OLD cower, NEW cower (game), NEW from behind', [('NEW gulp end', N('steal-4gulp')), ('OLD cower', O('caught-cower')), ('NEW cower', N('caught-cower')), ('NEW cower from behind', N('caught-behind'))])
-row('DUST from behind after a skid, NEW, on four grounds (a test patch laid under her): dark street, pale tile, lawn, gravel', [('street (dark)', N('dust-street')), ('tile (pale)', N('dust-tile')), ('lawn', N('dust-lawn')), ('gravel', N('dust-gravel'))])
-row('OLD skid on the pale tile (dust did not show) | the kitchen corner OLD and NEW (item 4 NOT done) | yawn and stretch', [('OLD skid 11', O('skid-11')), ('OLD kitchen corner', O('cam-kitchen-corner')), ('NEW kitchen corner (item 4 off)', N('cam-kitchen-corner')), ('NEW yawn | stretch (quick look)', os.path.join(quick, 'yawnstretch.png'))])
+row('THE JUMP, OLD (d348a3763, three-quarter): steps 1, 3, 7, 16 after the press', [('OLD 1', O('jump-1')), ('OLD 3', O('jump-3')), ('OLD 7', O('jump-7')), ('OLD 16', O('jump-16'))])
+row('THE JUMP, NEW, from the chase camera: the crouch (held for the picture), rising, the top (the lens follows 0.6 of her rise), landed', [('NEW crouch', N('chase-crouch')), ('NEW rising', N('chase-rise')), ('NEW top', N('chase-top')), ('NEW landed', N('chase-land'))])
+row('the jump NEW, quick look (her shape alone): crouch, rising, top, falling', [('crouch', os.path.join(quick, 'crouch.png')), ('rising', os.path.join(quick, 'rise.png')), ('top', os.path.join(quick, 'apex.png')), ('falling', os.path.join(quick, 'fall.png'))], 300, 300)
+row('THE LEAN and THE SKID: OLD lean, NEW lean (chase), OLD skid (pale tile), NEW skid (gravel: the back end out, grit, marks)', [('OLD lean', O('lean')), ('NEW lean', N('chase-lean')), ('OLD skid', O('skid-11')), ('NEW skid', N('dust-gravel'))])
+row('THE STEAL, OLD: before, held, snap, gulp', [('OLD before', O('steal-0')), ('OLD held', O('steal-1hold')), ('OLD snap', O('steal-2snap')), ('OLD gulp', O('steal-3gulp'))])
+row('THE STEAL, NEW (six frames): before (a pink chop), the held LUNGE, the snap (the lens pushed in), the gulp ...', [('1 before', N('steal-0')), ('2 held lunge', N('steal-1hold')), ('3 snap', N('steal-2snap')), ('4 gulp', N('steal-3gulp'))])
+row('... the steal NEW: 5 the gulp going down, 6 the tail spin | THE CAUGHT LOOK, OLD cower, NEW cower', [('5 gulp down', N('steal-4gulp')), ('6 tail spin', N('steal-5spin')), ('OLD cower', O('caught-cower')), ('NEW cower', N('caught-cower'))])
+row('the caught look: NEW from behind (the chase camera), OLD hope, NEW hope | the steal NEW quick look: the lunge', [('NEW cower, behind', N('caught-behind')), ('OLD hope', O('caught-hope')), ('NEW hope', N('caught-hope')), ('NEW cower (quick look)', os.path.join(quick, 'caught.png'))])
+row('DUST after a skid, NEW, on four grounds (a test patch laid under her): dark street, pale tile (bigger puffs), lawn, gravel', [('street (dark)', N('dust2-street')), ('tile (pale)', N('dust2-tile')), ('lawn', N('dust-lawn')), ('gravel', N('dust-gravel'))])
+row('THE KITCHEN CORNER she walks into: OLD (the lens high, staring down), NEW (low behind her shoulder) | the yawn and the long stretch (quick look)', [('OLD corner', O('cam-kitchen-corner')), ('NEW corner', N('cam-kitchen-corner')), ('NEW yawn | stretch', os.path.join(quick, 'yawnstretch.png'))])
 W = 4 * CW + 5 * 6
 H = 34
 for t, cs in rows:
     H += 26 + max(c.height for _, c in cs) + 20
 sheet = Image.new('RGB', (W, H), (24, 20, 18))
 d = ImageDraw.Draw(sheet)
-d.text((8, 8), 'BISCUIT BANDIT, the DOG lane, brief 127: the feel you can SEE. OLD = d348a3763, NEW = the build of 6ce0f328e (+ bigger skid puffs), 844 x 390', fill=(240, 200, 110), font=F)
+d.text((8, 8), 'BISCUIT BANDIT, the DOG lane, brief 127: the feel you can SEE. OLD = d348a3763, NEW = 6c333a729 (the jump row: 558eed88a), 844 x 390 with the controls on', fill=(240, 200, 110), font=F)
 y = 34
 for t, cs in rows:
     d.text((8, y), t, fill=(240, 200, 110), font=F); y += 22

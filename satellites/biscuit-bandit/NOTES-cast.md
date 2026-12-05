@@ -56,6 +56,16 @@
   identical). Shot so far: tt_two_05/23 (frame_two as is), tt_ask_05/23, tt_chase_05/23. The sheet:
   `python3 test/cast-sheet-evening2.py /tmp/biscuit-scratch-cast/shots /tmp/biscuit-scratch-cast/shots-127
   /home/codespace/lw-drafts/drops-dec04/biscuit/sheets/cast-evening.png OUT.png` (empty tiles say "not shot").
+  12:23: the shots now read the game's canvas in the next frame (18 s, not 41): 2-3 shots a run. pck swaps since:
+  11:54 (ask lens swung), 12:00:35 (ask lens LOW at the dog's eye: THE ask frames), 11:58 (LOD 8 m), 12:21:46
+  (bubble words >= 11 px far away; night/steps with the dog looking aside). Shot with the final framing:
+  tt_ask_05/23/36/84, tt_chase_05/23?/36/72/84; street_ev+ (69 draws / 44,533 tris, was 53,804 at LOD 10 m),
+  worst+ (70 / 52,528, was 59,405), street_nt+ (52 / 36,120; RE-SHOOT queued: the dog stood in front of the
+  postman), steps_12 (RE-SHOOT queued). Queued in tmux cast127/cast128d/cast128e: tt_ask_60, tt_chase_60,
+  marks_2/4/6, tt_ask_72, steps_7/12, street_nt, tt_oldchase_30/80, the face rows (shots-127).
+  SEEN: the marker shader draws (her own face: white bun, glasses, the ring); the low two-shot reads (.23 the
+  finger high and "Tut tut!", .36 bent right down jabbing a straight arm at the dog's face, .84 her hand on
+  the dog's head and "Go on, you."); her face is still small (~25 px at 2.3 m) and the rose bush fills a third.
   NEXT: shoot tt_ask + tt_chase at 05 23 36 60 72 84 (3 a run), OLD (tut_tut_v1) chase 2 frames; marks_2/4/6;
   steps_12/7; street_nt; the faces rows tone0_v2(_ev,_nt) + tone5_v2_nt (test/cast-faces.mjs, then
   test/cast-faces.py --check). Sheet: sheets/cast-evening-2.png.
@@ -304,6 +314,24 @@
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 tools/serve.sh start`, then under the lock
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/cast-shots.mjs`,
   then `python3 test/cast-sheet.py /tmp/biscuit-scratch-cast/shots <faces.png> out.png`.
+
+## STEP 10, SHIFT 6 (brief 128): what the other lanes call, and what is asked of them
+- STORY: `old_lady.perform("tut_tut", dog)` (3.9 s) and leave the guilty mood to her: she calls the dog's
+  `hear_person` and `set_mood("guilty", 1, 2.6)` so the DOG lane's hopeful wag lands while she fights her grin,
+  and `set_mood("pleased", 1, 1.2)` at the ruffle. Your own later `set_mood("guilty", 1, 4)` would push the wag
+  past her laugh. Put the dog within ~0.9 m of her for the ruffle (she reaches 0.6 m). Friendship markers:
+  `marks.met(node)` on a first hello, or the DOG lane's `said_hello` does it once `marks.dog` is the dog.
+- DOG: frame_two for a STANDING grown-up and the dog: today it aims at the lower + 0.7 m with the lens 0.3 m
+  over: her head touches the top edge, her raised arm and the bubble leave the frame, and from the side she is
+  in profile (the back of her head when she bends to the dog). ASKED: aim at her chest (her feet + 0.6 of her
+  height), the lens LOW at the dog's eye (dog's feet + 0.55 m), swung ~34 degrees toward the dog's side (over
+  its shoulder, looking up into her face), 2.3 m out. Show 5's "tt_ask_*" frames are that framing.
+- TOWN: (1) lamps at the residents' night places, CastRounds.NIGHT_LIGHTS (the postman's porch lamp over his
+  door, her table lamp by her window, a lamp over her door: where, colour, reach, strength); (2) the rose arch's
+  bush by her door in the `cam_fade` group (it fills a third of every two-shot at her door).
+- WORLD: nothing new for the rim (set_rim + layer 20 stand); the cheap build now starts at 8 m (was 10) for
+  your over-cap evening street (63,687): measure it again with this head.
+- SOUND: new voice ids: `<role>.call` (a best friend's hail from 12 m, CastWords "call"), and "hail".
 
 ## STEP 10: COSTS (browser, 844 x 390, the page's own counts for the WHOLE view; HOME as laid without the
 ## town's reactions; the WORLD lane's evening/night; the cast present)

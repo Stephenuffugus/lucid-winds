@@ -18,10 +18,11 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled, depth_test_disabled, depth_draw_never;
 uniform vec2 size = vec2(0.8, 0.34);
 uniform vec2 offset = vec2(0.6, 0.2);      // beside the head, in the lens's own plane (m)
+uniform float grow = 1.0;                  // larger far away (the words keep MIN_PX on the screen)
 void vertex() {
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
 	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
-	VERTEX.xy = VERTEX.xy * size + offset;
+	VERTEX.xy = (VERTEX.xy * size + offset) * grow;
 }
 void fragment() {
 	vec2 p = (UV - vec2(0.5)) * size * vec2(1.0, 1.0);
@@ -67,6 +68,8 @@ var _w := 0.0
 var _base := Vector2.ZERO
 var off_now := Vector2.ZERO        # where it is this frame, beside the head in the lens's plane (m)
 const EDGE_PX := 8.0
+const MIN_PX := 11.0
+const MAX_GROW := 2.6
 
 func show_text(t: String) -> void:
 	if t != text:
@@ -96,9 +99,16 @@ func _fit(cam: Camera3D = null) -> void:
 			var right := cam.unproject_position(global_position + rt * (off.x + _w * 0.5))
 			if right.x > vs.x - EDGE_PX:
 				off.x = -off.x
-			var top := cam.unproject_position(global_position + up * (off.y + TEXT_H * 1.1) + rt * off.x)
+			# words never smaller than MIN_PX on the screen (a call from 12 m read about 6 px): the card
+			# grows with the distance, at most MAX_GROW times
+			var px := TEXT_H / wpp
+			var grow := clampf(MIN_PX / maxf(px, 0.1), 1.0, MAX_GROW)
+			if absf(grow - scale.x) > 0.01:
+				scale = Vector3.ONE * grow          # the words (Label3D)
+				_mat.set_shader_parameter("grow", grow)   # the card (its shader keeps no scale)
+			var top := cam.unproject_position(global_position + (up * (off.y + TEXT_H * 1.1) + rt * off.x) * grow)
 			if top.y < EDGE_PX:
-				off.y -= (EDGE_PX - top.y) * wpp
+				off.y -= (EDGE_PX - top.y) * wpp / grow
 	if off != off_now:
 		off_now = off
 		_mat.set_shader_parameter("offset", off)
@@ -108,10 +118,11 @@ func _fit(cam: Camera3D = null) -> void:
 func screen_rect(cam: Camera3D) -> Rect2:
 	var up := cam.global_transform.basis.y
 	var rt := cam.global_transform.basis.x
-	var r := Rect2(cam.unproject_position(global_position + rt * off_now.x + up * off_now.y), Vector2.ZERO)
+	var g := scale.x
+	var r := Rect2(cam.unproject_position(global_position + (rt * off_now.x + up * off_now.y) * g), Vector2.ZERO)
 	for sx in [-0.5, 0.5]:
 		for sy in [-0.5, 0.5]:
-			r = r.expand(cam.unproject_position(global_position + rt * (off_now.x + sx * _w) + up * (off_now.y + sy * TEXT_H * 2.2)))
+			r = r.expand(cam.unproject_position(global_position + (rt * (off_now.x + sx * _w) + up * (off_now.y + sy * TEXT_H * 2.2)) * g))
 	return r
 
 func hide_now() -> void:

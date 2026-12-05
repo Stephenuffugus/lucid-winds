@@ -8,8 +8,69 @@
   the viaduct path; the sheet on the line reads as cloth at evening. Sheet `sheets/home-fits.png`. Report 1xx.
 - DONE 10:52: merged the dog's head eb3c127da (9368efe40) and the cast's ef5dea5f8 (68c45fe9c): home 13/13,
   town 28/28, street 15/15. Engine fetched under /tmp/get-godot.lock.
-- NEXT: build HOME's page (BB_SCENE=res://town/home/home.tscn), re-measure the 24 views at evening and night with
-  extras=8 (test/town-home-sweep.mjs, the chain scripts in /tmp/biscuit-scratch-town are gone after a restart).
+- BEFORE (page, 422x195 = the same frustum, `BB_SWEEP_VP`, all 31 views in ONE load, merged build ccf01a30):
+  evening + 8 passers-by worst green_street 118 / 61,744, bench_back 124 / 59,735, yard 58,869, door 57,492;
+  night worst green_street 115 / 60,674. Copies: `$SHOTS/before-evening.json`, `before-night.json`.
+  Page split (green_street, bench_back): corner 14,164 / 13,000, HOME's spots 17,595 / 24,058, dog 8,765, base
+  (viaduct, train) 6,104 / 5,402, reactions 3,035 / 3,890.
+- DONE 4cb659676, 9d6fec0b8 (home 13/13; town 28/28 + street 15/15 on 4cb659676): the corner and the far ring
+  cut in pieces (HomeGeo.resplit, same triangles; corner 6 m, low/high at 1.3 m); THE CULLS in HomeWorld._cull
+  (kitchen portals + OCCLUDERS: hedges, north houses, the cottage; a hidden caster keeps its shadow; people
+  never touched); cylinders without middle rings + no undersides at the ground (StreetGeo.cyl_rings /
+  floor_y, HOME only); fine things in 8 m pieces to 16 m; corner flowers to 12 m; `?rounds=1` (the cast's
+  residents in HOME's page); her basket at (9.3, -7.8) facing the sink window (the door clear at her
+  shoulder); quieter kitchen tiles, door, tartan. Tools: home_tris (view=all, census=1, piece_m=), sweep.sh,
+  split.sh in /tmp/biscuit-scratch-town.
+- DONE db6249ba8, 394a0a211, d1d6f7427 (home 13/13, street 15/15; town 28/28 on 4cb659676): (3) the three
+  spots: junk heap + squeaky duck (48.6, -8.5), the squirrel's conkers under a hawthorn (-21.6, 17.6), her hose
+  reel (-6.85, -8.2) running to the passage tap (3.0, -8.4); counted: the cat's wall foot, her gate; ratchet
+  NEAR_CEILING 124 -> 86 (712 views, 89 spots: the junk's seat covers one); (4) street_fine (road chalk, leaves)
+  dithered away within 2.4 m of the lens; the target is a chalk goal at the kerb; the crate stack moved to
+  (46.4, -7.6) (off the viaduct path and the join walk); the sheet: two fold tones, lit through, no shadow on
+  itself; the viaduct's far face pieces hidden from inside HOME (visibility_range_begin); flower heads 6x2.
+  NEW rule `test/town-home-budget.mjs <part>` (page; everyone in; fails over 60,000 or 150).
+- PAGE, evening, EVERYONE (residents + 8 passers-by), build 970b52c8: green_street 141 / 64,387 (OVER), door
+  108 / 58,350, arch_street 58,161, basket 57,728 (it sees the street through the door now), bench 56,631.
+  Night (build e95775ec): green_street 127 / 57,413 worst. Page split green_street (everyone): HOME's spots +
+  residents 24,077, corner 11,365, dog 8,765, viaduct/train 5,904, reactions 2,915.
+- STATE 12:40 (DONE for this brief; report 130 written): the budget RULE on the final build (f3820d8f), everyone
+  in: EVENING FAILS, 35 views, two over 60,000 (green_street 137 / 62,481, hopscotch 125 / 61,514), arch_street
+  58,161 over the 58,000 margin, the rest under (table below); NIGHT PASSES, worst green_street 123 / 53,714.
+  Sheet `sheets/home-fits.png` (10 pictures, OPENED; the hose tile misses the reel). Logs: /tmp/biscuit-scratch-
+  town/budget-final.log, shoot-1..4.log; `fits-sheet.sh` recomposes the sheet.
+- NEXT (next shift): the green end at evening with everyone in: the residents' catch game + the passers-by are
+  about 12,000 there (CAST asks: people's shadow stand-in, cheap build from about 6 m); on my side: the corner's
+  front wall and the gardener's hedge as screens, a far build for the south fronts beyond 30 m, the sky dome
+  (WORLD's mesh: 1,152). Re-shoot the hose reel from the side strip's south end, a lower angle.
+
+### HOME FITS (brief 130, step 10): the budget table, before and after
+Page counters, `test/town-home-sweep.mjs` / `test/town-home-budget.mjs` at 422x195 (the 844x390 frustum and
+counters). BEFORE: the merged build ccf01a30, eight passers-by (the residents could not be put in HOME's page
+then). AFTER: final build 5fa6539a/f3820d8f, the residents on their evening rounds AND eight passers-by
+(`rounds=1&extras=8`): a harder test than before.
+| View | BEFORE evening | BEFORE night | AFTER evening, everyone |
+|---|---|---|---|
+| green_street | 118 / 61,744 | 115 / 60,674 | 137 / 62,481 OVER |
+| hopscotch (new view) | | | 125 / 61,514 OVER |
+| arch_street | 98 / 53,088 | 105 / 55,210 | 120 / 58,161 (over the margin) |
+| door | 84 / 57,492 | 75 / 54,112 | 105 / 57,222 |
+| basket (now sees the street) | 57 / 51,291 | 53 / 49,693 | 105 / 56,600 |
+| bench_back | 124 / 59,735 | 117 / 53,861 | 123 / 54,725 |
+| yard | 96 / 58,869 | 88 / 55,151 | 102 / 52,860 |
+| out | 110 / 54,339 | 108 / 54,663 | 95 / 51,646 |
+| postman | 128 / 57,351 | 108 / 52,861 | 125 / 51,002 |
+| lane_join | 72 / 56,600 | 71 / 56,654 | 93 / 50,010 |
+| postman_step | 88 / 55,410 | 78 / 52,792 | 79 / 46,043 |
+The rest of the 35 views are under 50,000 at evening. NIGHT AFTER, everyone in: all 35 under 58,000, worst
+green_street 123 / 53,714, arch_street 117 / 52,697, door 89 / 51,580, hopscotch 108 / 51,228 (the rule passes).
+Where the green end goes (page split, everyone in, evening): HOME's spots with the residents 24,077, the old
+lady's corner 11,365, the dog 8,765, the viaduct and train 5,904, the reactions 2,915. The residents' catch game
+in the road (three people and the puppy, full builds within 10 m of her) and eight passers-by are about
+12,000 there with their shadows; the dog 8,765. HOME's own share at the green end fell by about 8,000.
+What was cut (nothing a player can see is gone): the culls (kitchen portals; hedges, the north houses, the
+cottage as screens; the viaduct's far face from inside HOME), pieces so the frustum and the shadow pass can
+leave things out, cylinders' hidden rings, undersides on the ground, small things to 16 m (was 22) in 8 m
+pieces, the corner's flowers to 12 m (was 15), the flower beds' heads 6x2.
 
 **RESUME (brief 115, step 10 "Home alive", 5 Dec from 07:55 UTC; stop by 11:00 (the box) or 4 h; keep true):**
 - STATE 10:36 (DONE for this brief): items 1 to 5 built with rules (home 13/13, town 28/28, street 15/15 on 9914834bf); item 6 measured

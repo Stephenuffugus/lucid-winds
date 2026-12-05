@@ -7,7 +7,7 @@ extends TownGeo
 ## further than FINE_FAR. A spot's houses, walls, roofs and trees stay in its
 ## main mesh: they are the screens and the shadows.
 
-const FINE_FAR := 22.0
+const FINE_FAR := 16.0          # (step 10, "Home fits": 22 -> 16, in 8 m pieces: a 0.5 m pot at 16 m is a few pixels)
 const CELL_M := 24.0             # a spot's meshes are cut in 24 m pieces: a 70 m street was drawn whole in the
                                  # shadow pass, and its detail range was judged from its middle
 
@@ -26,11 +26,12 @@ func _add(arrays: Array, xf: Transform3D, col: Color, group: String) -> void:
 			group += "_fine"
 	super(arrays, xf, col, group)
 
-## Cut a baked mesh again into `cell` m pieces by where each triangle sits (x, z in the mesh's own space): the
+## Cut a baked mesh again into `cell` m pieces by where each triangle sits (x, z in the mesh's own space; and,
+## with split_y, what is above that height apart from what is below: a hedge hides the low half): the
 ## same triangles, colours and settings; pieces under `min_tris` go together into one "rest" piece. Returns
 ## the pieces (the mesh itself when there is nothing to cut), in the tree where the mesh was; the mesh is freed.
 ## (Step 10, "Home fits": a mesh is drawn whole when any corner of it is in view or in the sun's shadow reach.)
-static func resplit(mi: MeshInstance3D, cell: float, min_tris: int) -> Array[MeshInstance3D]:
+static func resplit(mi: MeshInstance3D, cell: float, min_tris: int, split_y := INF) -> Array[MeshInstance3D]:
 	var am := mi.mesh as ArrayMesh
 	if am == null or am.get_surface_count() != 1:
 		return [mi]
@@ -55,7 +56,7 @@ static func resplit(mi: MeshInstance3D, cell: float, min_tris: int) -> Array[Mes
 		var i1 := I[t + 1]
 		var i2 := I[t + 2]
 		var c := (V[i0] + V[i1] + V[i2]) / 3.0
-		var key := Vector2i(floori(c.x / cell), floori(c.z / cell))
+		var key := Vector3i(floori(c.x / cell), floori(c.z / cell), 1 if c.y > split_y else 0)
 		var bid: int = buckets.get(key, -1)
 		if bid < 0:
 			bid = lists.size()
@@ -90,7 +91,7 @@ static func resplit(mi: MeshInstance3D, cell: float, min_tris: int) -> Array[Mes
 		for k in (b[3] as PackedInt32Array):
 			rest[3].append(base + k)
 	if not (rest[3] as PackedInt32Array).is_empty():
-		keep[Vector2i(999, 999)] = rest
+		keep[Vector3i(999, 999, 0)] = rest
 	if keep.size() <= 1:
 		return [mi]
 	var out: Array[MeshInstance3D] = []
@@ -110,7 +111,7 @@ static func resplit(mi: MeshInstance3D, cell: float, min_tris: int) -> Array[Mes
 		p.material_override = mi.material_override
 		p.cast_shadow = mi.cast_shadow
 		p.visibility_range_end = mi.visibility_range_end
-		p.name = "%s_p%d_%d" % [str(mi.name), key.x, key.y]
+		p.name = "%s_p%d_%d%s" % [str(mi.name), key.x, key.y, "_hi" if key.z == 1 else ""]
 		if parent:
 			parent.add_child(p)
 		p.transform = mi.transform

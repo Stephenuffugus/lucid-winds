@@ -24,7 +24,7 @@ const MODES := {
 	"table": {"boom": 1.1, "pivot": 0.4, "fov": 72.0, "pitch": 2.0, "hz": 7.0},
 }
 const MIN_BOOM := 0.7
-const JUMP_FOLLOW := 0.3      # brief 127: the share of her jump's rise the lens follows
+const JUMP_FOLLOW := 0.6      # brief 127: the share of her jump's rise the lens follows (0.3 and 0.5 put her ears into the goal strip at the top)
 ## Brief 79, the tight place: when the lens cannot stay behind her at its distance
 ## (a wall, the junk in the lock-up, the boards she squeezes under) it does not
 ## slide in onto her back: it RISES and looks down over her (then, only if it
