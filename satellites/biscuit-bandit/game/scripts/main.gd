@@ -88,6 +88,36 @@ func _ready() -> void:
 		dog.hear_person(watcher.global_position + Vector3(0, 1.55, 0), t))
 	_bridge()
 
+var _hand: Node3D = null
+func _stand_in_hand() -> Node3D:
+	if _hand == null or not is_instance_valid(_hand):
+		_hand = Node3D.new()
+		_hand.name = "StandInHand"
+		add_child(_hand)
+		var skin := StandardMaterial3D.new()
+		skin.albedo_color = Color(0.86, 0.64, 0.5)
+		var palm := MeshInstance3D.new()
+		var pm := SphereMesh.new()
+		pm.radius = 0.05
+		pm.height = 0.05
+		palm.mesh = pm
+		palm.material_override = skin
+		palm.scale = Vector3(1.0, 0.45, 1.25)
+		_hand.add_child(palm)
+		var arm := MeshInstance3D.new()
+		var am := CylinderMesh.new()
+		am.top_radius = 0.035
+		am.bottom_radius = 0.03
+		am.height = 0.55
+		arm.mesh = am
+		var sleeve := StandardMaterial3D.new()
+		sleeve.albedo_color = Color(0.36, 0.5, 0.62)
+		arm.material_override = sleeve
+		arm.position = Vector3(0, 0.2, 0.2)
+		arm.rotation = Vector3(-0.8, 0, 0)       # up and back from the palm (its front is -Z)
+		_hand.add_child(arm)
+	return _hand
+
 ## The camera asks (5 Dec, the lens rests behind her): while a food is still to
 ## bring home, a goal is waiting and the lens never drifts round to her face.
 func goal_waiting() -> bool:
@@ -551,6 +581,38 @@ func _debug(a) -> Variant:
 		cam.legacy = bool(d["cam_legacy"])
 	if d.has("cam_open"):
 		cam.opening = bool(d["cam_open"])
+	# 5 Dec (pictures only): the lens's goal hook and the place's clock
+	if d.has("cam_goal"):
+		cam.goal_waiting = d["cam_goal"] if d["cam_goal"] is bool else null
+	if d.has("cam_place"):
+		cam.place_t = float(d["cam_place"])
+	# a stand-in hand (pictures only: not a resident): a palm and a forearm at a point;
+	# hand_crust puts a crust on it, take_crust has the dog take it (dog.take_from),
+	# hand_fetch puts an item in it (as a person's hand after a hand-over)
+	if d.has("hand"):
+		var hp: Array = d["hand"]
+		_stand_in_hand().global_position = Vector3(hp[0], hp[1], hp[2])
+		if hp.size() > 3:
+			_stand_in_hand().rotation.y = float(hp[3])
+	if d.has("hand_crust"):
+		var cr := MeshInstance3D.new()
+		cr.name = "Crust"
+		var cm := CapsuleMesh.new()
+		cm.radius = 0.028
+		cm.height = 0.13
+		cr.mesh = cm
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.78, 0.5, 0.24)
+		cr.material_override = mat
+		cr.rotation = Vector3(0, 0, PI * 0.5)
+		_stand_in_hand().add_child(cr)
+		cr.position = Vector3(0, 0.035, 0)
+	if d.has("take_crust"):
+		var c = _stand_in_hand().get_node_or_null("Crust")
+		if c:
+			dog.take_from(c)
+	if d.has("hand_fetch"):
+		items[d["hand_fetch"]].on_fetched(_stand_in_hand())
 	if d.has("follower"):
 		var fp = d["follower"]
 		dog.follower = Vector3(fp[0], fp[1], fp[2]) if fp is Array else null
