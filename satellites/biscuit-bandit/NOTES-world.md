@@ -55,7 +55,13 @@
   the pool (b18) lights the pavement strip more than the road (the whole reach since d8f4f3885, UNSEEN); from her
   gate at night no pool and nothing warm but her windows (TOWN's porch lamps not merged); the title on b18 cut her
   at the bottom (the frame fix 6372c0726 UNSEEN); after Play the kennel roof is the loudest red. NOT SHOT: the trial
-  build's cells (TOWN's lamps from her gate, the title through TOWN's kitchen door): queued 15:26, no lock by 15:50.
+  build's title (through TOWN's kitchen door): queued 15:40.
+- TRIAL (6372c0726 + TOWN 970708c80, pictures only), tour trial1 shot 15:40, opened: night gate 88 / 40,464 (her
+  porch light and a neighbour's glow in view, warm on the door and wall, but their pools fall behind the front wall:
+  still no pool on her side); evening gate 91 / 44,446 (the brick band still loud); night green 44 / 28,205 (dark, no
+  pool); night green_street 114 / 43,591: a flat SALMON disc on the road ahead of her (TOWN's own painted pool under my
+  real light?) and a ring of bright WHITE blobs round her feet (the newer dog's dust, unlit at night?); evening
+  green_street 112 / 53,017 (TOWN's culls: 4,400 under b19's 57,449).
 - NOT MERGED: TOWN (c93953ec6; its notes say every view under 58,000 / 150 since 14:46): left to brief 119, merge first
   and re-measure (reads1..4, budget) with TOWN's lamps and kitchen in.
 
