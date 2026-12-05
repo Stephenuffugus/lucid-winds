@@ -99,6 +99,7 @@ var windows: Array = []          # [x, y, zf, face, w, h, spot] every window's g
 var doors: Array = []            # [x, zf, face, y0, spot] every front door (its porch lantern)
 var lights: HomeLights           # lamps (group "lamp") and lit windows by part of day (step 10)
 var life: HomeLife               # the wind and the idle life (step 10)
+var road: HomeRoad               # ("Home eye" item 3) the road's things at her eye height, ONE mesh for the street
 
 func _ready() -> void:
 	var t0 := Time.get_ticks_usec()
@@ -122,6 +123,8 @@ func _ready() -> void:
 	_ring()
 	_three_spots()
 	_qflush()
+	road = HomeRoad.new()
+	add_child(road)
 	for k in HomePlaces.PADS:
 		var pp: Vector3 = HomePlaces.PERCHES.crow[k]
 		g.collide(Vector3(0.3, 0.1, 0.3), Transform3D(Basis(), pp - Vector3(0, 0.05, 0)), L_PERCH)
@@ -1884,6 +1887,9 @@ func _three_spots() -> void:
 
 func near_extra() -> Array:
 	var out := NEAR_EXTRA.duplicate()
+	for k in HomeRoad.THINGS:            # ("Home eye" item 3) the road's things: a manhole, a mitten, a puddle...
+		var q: Vector2 = HomeRoad.THINGS[k]
+		out.append([Vector3(q.x, ROAD_Y, q.y), "the road: " + k])
 	for d in doors:
 		out.append([Vector3(float(d[0]), 0.1, float(d[1]) + float(d[2]) * 0.45), "a step to sit on (" + str(d[4]) + ")"])
 	return out
@@ -1924,6 +1930,8 @@ func on_day_part(p: String, fade_seconds := 0.0) -> void:
 		life.on_day_part(p, fade_seconds)
 	if lights:
 		lights.on_day_part(p, fade_seconds)
+	if road:
+		road.on_day_part(p, fade_seconds)
 
 ## HomePlaces (routes, stands, windows, surfaces, perches) in world points, for whoever places people and animals.
 func places_world() -> Dictionary:

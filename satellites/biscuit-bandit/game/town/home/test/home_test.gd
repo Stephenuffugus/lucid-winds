@@ -440,7 +440,24 @@ func case_home_road() -> void:
 	var lying := carries.size() == 2
 	for id in carries:
 		lying = lying and float(carries[id][2]) < 0.05 and float(carries[id][2]) > -0.2
-	ok("home_road", float(worst[0]) < 8.0 and lying, {"spots": spots, "worst_nearest": worst, "carries": carries, "things": HomeWorld.ROAD_THINGS.size()})
+	# ("Home eye" item 3) the road's things at her eye height: ONE mesh, one surface, cheap, no shadow; the
+	# puddles hold the lamp's light at evening and night and not by day
+	var rd: HomeRoad = s.home.road
+	var one := rd != null and rd.mesh != null and rd.mesh.get_surface_count() == 1 and rd.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var road_meshes := 0
+	for mi in s.home.find_children("*", "MeshInstance3D", true, false):
+		if mi is HomeRoad:
+			road_meshes += 1
+	s.home.on_day_part("midday", 0.0)
+	var day_lit: bool = rd.lit
+	s.home.on_day_part("evening", 0.0)
+	var eve_lit: bool = rd.lit
+	s.home.on_day_part("night", 0.0)
+	var night_lit: bool = rd.lit
+	one = one and road_meshes == 1 and rd.tris() <= ROAD_TRIS_MAX and not day_lit and eve_lit and night_lit
+	ok("home_road", float(worst[0]) < 8.0 and lying and one, {"spots": spots, "worst_nearest": worst, "carries": carries, "things": HomeWorld.ROAD_THINGS.size(),
+		"road_eye": {"meshes": road_meshes, "tris": rd.tris() if rd else -1, "max": ROAD_TRIS_MAX, "things": HomeRoad.THINGS.keys(), "lit": [day_lit, eve_lit, night_lit]}})
+const ROAD_TRIS_MAX := 2000
 
 ## Step 10 item 1: HER BASKET by the kitchen door, and the way out with no cut: the marker is there (group
 ## "dog_basket", facing the open door), the basket and the kitchen are what they say (blanket, mat, tiles),
@@ -697,7 +714,7 @@ func near_things() -> Array:
 		out.append([h.to_global(extra[0]), extra[1]])
 	return out
 
-const NEAR_CEILING := 86          # (step 10, "Home fits": 124 -> 86, the three empty spots filled)
+const NEAR_CEILING := 81          # ("Home eye": 86 -> 81, the road's things, the chalk and the spots near her; was 124 -> 86 in "Home fits")
 func case_home_near() -> void:
 	var h: HomeWorld = s.home
 	var pts: Array = h.grid_points(5.0)
