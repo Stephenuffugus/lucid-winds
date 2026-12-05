@@ -17,7 +17,7 @@ func _ready() -> void:
 		if a.begins_with("--only="):
 			only = a.substr(7)
 	await get_tree().process_frame
-	var cases := ["kinds_build", "ginger_exact", "ground", "stride_rates", "moves_kind", "temper_data", "cheap_body", "town_dog_patch", "town_dog_hello", "choice_boot", "choose_scene", "street_example"]
+	var cases := ["kinds_build", "ginger_exact", "ground", "stride_rates", "moves_kind", "temper_data", "cheap_body", "town_dog_patch", "town_dog_hello", "choice_boot", "choose_scene", "choose_no_overlap", "street_example"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -565,6 +565,75 @@ func case_choose_scene() -> Dictionary:
 	var ok: bool = start == DogKinds.FIRST and second == sc.ids[1] and back == DogKinds.FIRST and small.is_empty() and saved_now == pick and full_built.size() >= 1 and tris < 40000
 	return {"pass": ok, "starts_on": start, "next": second, "back_to": back, "full_bodies_built": full_built, "buttons_px": rr.keys().map(func(k): return [k, (rr[k] as Rect2).size]), "too_small": small,
 		"bodies_drawn": shown, "row_tris": tris, "picked": pick, "saved": saved_now}
+
+## Choose your dog, as the first screen (brief 126): with EVERY kind in front in turn, at 844 x 390,
+## no two dogs' screen boxes overlap (each box from every third vertex of its mesh at rest, turned and
+## placed as it stands), the front dog is about half the screen's height, its top is in the upper third
+## (no empty band) and its feet are clear of the marks and the button; at most three dogs are drawn.
+func case_choose_no_overlap() -> Dictionary:
+	var had := KindsDress.saved()
+	var sc: Node3D = load("res://kinds/choose.tscn").instantiate()
+	sc.next_scene = ""
+	add_child(sc)
+	await get_tree().process_frame
+	var W := 844.0
+	var H := 390.0
+	sc.ui.size = Vector2(W, H)
+	var marks_y: float = (sc.ui.rects()["choose"] as Rect2).position.y - 24.0 - 15.0
+	var bad := []
+	var rows := {}
+	for i in sc.ids.size():
+		sc.index = i
+		sc.slide = float(i)
+		sc._cam_d = sc._dist_for(i)
+		for f in 4:
+			await get_tree().process_frame
+		var cam: Camera3D = sc.cam
+		var inv := cam.global_transform.affine_inverse()
+		var th := tan(deg_to_rad(cam.fov * 0.5))
+		var rects := []
+		var front_r := Rect2()
+		for j in sc.holders.size():
+			var h: Node3D = sc.holders[j]
+			if not h.visible:
+				continue
+			var lo := Vector2(1e9, 1e9)
+			var hi := Vector2(-1e9, -1e9)
+			for b in h.get_children():
+				if not b.visible or b.get("mesh_inst") == null or b.mesh_inst.mesh == null:
+					continue
+				var mi: MeshInstance3D = b.mesh_inst
+				# every vertex of the mesh (as it rests), turned and placed as the dog stands
+				var vs: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+				for vi in range(0, vs.size(), 3):
+					var pw: Vector3 = mi.global_transform * vs[vi]
+					var pc: Vector3 = inv * pw
+					var z := maxf(-pc.z, 0.01)
+					var sx := (pc.x / z / (th * W / H) + 1.0) * 0.5 * W
+					var sy := (1.0 - pc.y / z / th) * 0.5 * H
+					lo = Vector2(minf(lo.x, sx), minf(lo.y, sy))
+					hi = Vector2(maxf(hi.x, sx), maxf(hi.y, sy))
+			if hi.x < lo.x:
+				continue
+			var r := Rect2(lo, hi - lo)
+			if r.end.x < 0.0 or r.position.x > W:
+				continue
+			rects.append([sc.ids[j], r])
+			if j == i:
+				front_r = r
+		for a2 in rects.size():
+			for b2 in range(a2 + 1, rects.size()):
+				if (rects[a2][1] as Rect2).intersects(rects[b2][1]):
+					bad.append([sc.ids[i], rects[a2][0], rects[b2][0]])
+		var share := front_r.size.y / H
+		rows[sc.ids[i]] = [snappedf(share, 0.01), roundi(front_r.position.y), roundi(front_r.end.y), rects.size()]
+		if share < 0.4 or share > 0.66 or front_r.position.y > H / 3.0 or front_r.end.y > marks_y or rects.size() > 3:
+			bad.append([sc.ids[i], "front", snappedf(share, 0.01), roundi(front_r.position.y), roundi(front_r.end.y), rects.size()])
+	sc.queue_free()
+	KindsDress.clear_choice()
+	if had != "":
+		KindsDress.save_choice(had)
+	return {"pass": bad.is_empty(), "bad": bad, "marks_y": roundi(marks_y), "front_share_top_bottom_drawn": rows}
 
 ## The example: the Street with three town dogs of other kinds than hers, each inside its patch after
 ## twenty seconds, her dog in her kind; kinds_for never gives her own kind.

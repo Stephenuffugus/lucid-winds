@@ -1,24 +1,31 @@
 extends Node3D
-## "Choose your dog" (the KINDS lane, step 7): the first thing a new player sees. Every kind in a
-## row on a plain warm ground, each alive (it wags, sits now and then, tilts its head at you when it
-## is the one in front). A swipe, a drag, the stick or the arrows move along the row; the one in
-## front is a little bigger; one clear round button chooses it. No words are needed.
-## The painted ginger (the owner's pick, 4 Dec) is first and is the one chosen if nothing else is.
+## "Choose your dog" (the KINDS lane; brief 126 made it the first screen of a game): the hall of a
+## house where a dog is about to be taken home (a warm floor, a wall with a row of leads on pegs, a
+## basket, the front door). The dog in front is BIG (about half the screen's height) on a small round
+## mat, turning slowly, alive: it wags, sits, tilts its head and does its one trick (the sausage dog
+## stretches long, the husky talks, the poodle prances, the tiny one spins). One neighbour waits
+## smaller to each side; the rest wait off screen, so no two dogs ever overlap. A swipe, the stick or
+## the arrows bring the next one in at a little trot. Under the dog, pictures and no words: three marks
+## for how it is (lively, bold, cuddly). One clear round button chooses. The painted ginger is first.
 ## Choosing saves the kind (KindsDress.save_choice) and emits `chosen(kind)`; standalone, it then
 ## opens `next_scene` (the Dogs green) wearing it.
 ##
-## Cost: every dog in the row is a cheap body (one draw call, no shadow); the one in front is a full
-## body once the row settles on it (built when first needed, then kept).
+## Cost: the hall is merged into a few meshes; every dog is a cheap body (one draw call, no shadow)
+## but the one in front, which is a full body once the row settles on it (built when first needed).
 
 signal chosen(kind: String)
 
-const SPACING := 1.35
-const FRONT_SCALE := 1.15
+const FRONT_H := 0.42       # the front dog's standing height, a share of the screen's height (seen
+                            # from a little above, its whole shape spans about half)
+const SIDE_X := 0.58        # a neighbour's place across the screen (share of the half width)
+const SIDE_H := 0.27        # a neighbour's height at most, a share of the screen's height
+const FOV := 50.0
 var next_scene := "res://kinds/dogs_green.tscn"
 var ids: Array = []
 var cheap_bodies: Array = []       # one per kind, in the row
 var full_bodies := {}              # kind -> full body (built when it is first in front)
 var holders: Array = []
+var heights: Array = []            # each kind's standing height in metres (its mesh)
 var index := 0                     # the kind in front
 var slide := 0.0                   # the row's eased place (in kinds)
 var settle_t := 0.0
@@ -30,12 +37,16 @@ var _stick_hold := 0.0
 var ui: Control
 var picked := ""
 var _bark_t := 0.0
-var _cam_d := 3.0
+var _cam_d := 1.2
+var _mat: MeshInstance3D
+var _last_x: Array = []
+var _trick_t := 0.0
+var _spin := 0.0
 
 func _ready() -> void:
 	InputSetup.ensure()
 	_env()
-	_ground()
+	_hall()
 	for k in DogKinds.KINDS:
 		ids.append(k["id"])
 	for i in ids.size():
@@ -48,60 +59,132 @@ func _ready() -> void:
 		if b.get("mesh_inst"):
 			b.mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		cheap_bodies.append(b)
+		heights.append(_height_of(b))
+		_last_x.append(0.0)
 	index = maxi(0, ids.find(DogKinds.FIRST))
 	slide = float(index)
+	_cam_d = _dist_for(index)
 	cam = Camera3D.new()
-	cam.fov = 50.0
+	cam.fov = FOV
 	add_child(cam)
 	cam.current = true
 	_make_ui()
 	_place(0.0)
 	_bridge()
 
+## A dog's size for the lens (metres): its standing height, or 0.43 of its length if that is more
+## (the sausage dog is low but long), from its own mesh.
+func _height_of(b: Node3D) -> float:
+	var mi = b.get("mesh_inst")
+	if mi and mi.mesh:
+		var bb: AABB = (mi.mesh as Mesh).get_aabb()
+		return maxf(0.15, maxf(bb.end.y, bb.size.z * 0.43))
+	return 0.55 * float(DogKinds.full(String(b.get_meta("kind", "ginger")))["size"])
+
+## How far the lens stands so a dog of this height fills FRONT_H of the screen.
+func _dist_for(i: int) -> float:
+	return float(heights[i]) / (2.0 * tan(deg_to_rad(FOV * 0.5)) * FRONT_H)
+
 func _env() -> void:
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.86, 0.78, 0.68)
+	e.background_color = Color(0.93, 0.86, 0.74)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.92, 0.9, 0.86)
-	e.ambient_light_energy = 0.36
+	e.ambient_light_color = Color(0.95, 0.9, 0.84)
+	e.ambient_light_energy = 0.42
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	we.environment = e
 	add_child(we)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-42, 25, 0)     # from in front and above: faces lit
-	sun.light_energy = 0.62
+	sun.rotation_degrees = Vector3(-40, 22, 0)     # from in front and above: faces lit
+	sun.light_energy = 0.6
 	sun.light_color = Color(1.0, 0.93, 0.82)
 	sun.shadow_enabled = true
-	sun.shadow_opacity = 0.45
+	sun.shadow_opacity = 0.4
 	sun.directional_shadow_max_distance = 8.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(sun)
 
-func _ground() -> void:
-	# a plain warm ground that runs up into the warm sky: nothing to look at but the dogs
+## The hall: boards underfoot, a cream wall with a skirting, a peg rail with leads, a basket, the door.
+func _hall() -> void:
 	var g := Node3D.new()
-	g.name = "Ground"
+	g.name = "Hall"
 	add_child(g)
-	Mk.box(g, Vector3(80, 0.1, 40), Vector3(0, -0.05, -10), Color(0.66, 0.58, 0.49))
-	# a soft lighter circle where the one in front stands
-	Mk.cyl(g, 0.95, 0.012, Vector3(0, 0.006, 0), Color(0.76, 0.68, 0.58), "", -1.0, 32)
+	var wood := Color(0.62, 0.42, 0.26)
+	Mk.box(g, Vector3(16, 0.1, 12), Vector3(0, -0.05, -2.5), wood)
+	for i in 14:
+		# the boards: thin darker joins running away from the lens
+		Mk.box(g, Vector3(0.012, 0.004, 12), Vector3(-6.5 + i * 1.0 * 0.7 + 1.6, 0.001, -2.5), wood.darkened(0.25))
+	var wz := -3.0
+	Mk.box(g, Vector3(16, 4.0, 0.1), Vector3(0, 2.0, wz), Color(0.94, 0.87, 0.74))
+	Mk.box(g, Vector3(16, 0.14, 0.05), Vector3(0, 0.07, wz + 0.07), Color(0.52, 0.34, 0.2))
+	Mk.box(g, Vector3(16, 0.04, 0.04), Vector3(0, 0.92, wz + 0.06), Color(0.58, 0.4, 0.25))
+	# the peg rail and the leads hanging from it, each its own colour
+	Mk.box(g, Vector3(2.6, 0.09, 0.05), Vector3(-0.3, 1.32, wz + 0.08), Color(0.45, 0.29, 0.17))
+	var leads := [Color(0.85, 0.2, 0.2), Color(0.15, 0.4, 0.85), Color(0.2, 0.62, 0.3), Color(0.95, 0.72, 0.15), Color(0.6, 0.3, 0.7), Color(0.95, 0.45, 0.6)]
+	for i in leads.size():
+		var x := -1.4 + i * 0.44
+		Mk.sphere(g, 0.028, Vector3(x, 1.32, wz + 0.13), Color(0.4, 0.26, 0.15))
+		var ln := 0.42 + 0.08 * float(i % 3)
+		Mk.box(g, Vector3(0.022, ln, 0.018), Vector3(x - 0.02, 1.32 - ln * 0.5, wz + 0.15), leads[i])
+		Mk.box(g, Vector3(0.022, ln * 0.82, 0.018), Vector3(x + 0.03, 1.32 - ln * 0.41, wz + 0.15), (leads[i] as Color).darkened(0.15))
+		Mk.box(g, Vector3(0.07, 0.03, 0.02), Vector3(x + 0.005, 1.32 - ln * 0.98, wz + 0.15), Color(0.75, 0.7, 0.62))
+	# the front door to the right, blue, with a brass knob, and a coat hook's shadow of a window above
+	Mk.box(g, Vector3(1.05, 2.15, 0.06), Vector3(2.4, 1.075, wz + 0.04), Color(0.28, 0.44, 0.6))
+	Mk.box(g, Vector3(1.2, 0.08, 0.08), Vector3(2.4, 2.18, wz + 0.05), Color(0.94, 0.92, 0.86))
+	Mk.sphere(g, 0.04, Vector3(2.05, 1.0, wz + 0.1), Color(0.88, 0.7, 0.3))
+	Mk.box(g, Vector3(0.6, 0.35, 0.02), Vector3(2.4, 1.75, wz + 0.08), Color(0.9, 0.93, 0.95))
+	# the basket (wicker, a red cushion) to the left, by the wall
+	Mk.cyl(g, 0.55, 0.26, Vector3(-2.3, 0.13, -2.2), Color(0.74, 0.54, 0.31), "", 0.6, 24)
+	Mk.cyl(g, 0.62, 0.07, Vector3(-2.3, 0.28, -2.2), Color(0.62, 0.43, 0.24), "", 0.62, 24)
+	Mk.cyl(g, 0.5, 0.08, Vector3(-2.3, 0.27, -2.2), Color(0.78, 0.28, 0.26), "", 0.5, 20)
+	# a runner rug toward the door
+	Mk.box(g, Vector3(1.0, 0.01, 2.4), Vector3(2.4, 0.005, -1.7), Color(0.7, 0.3, 0.25))
 	Mk.merge_meshes(g)
+	# the small round mat under the dog in front (its own mesh: it grows and shrinks with the dog)
+	_mat = Mk.cyl(self, 1.0, 0.016, Vector3(0, 0.008, 0), Color(0.42, 0.58, 0.5), "Mat", -1.0, 32)
 
-## The row: the one in front at x = 0, the others to each side, a little back and smaller.
+## Where a dog stands for a place in the row (off: 0 the front, +-1 a neighbour, beyond: off screen),
+## in the lens's own measure (d is how far the lens stands from the front dog).
+func _spot(off: float, d: float) -> Array:
+	var a := absf(off)
+	var sg := signf(off)
+	var dn := d * 1.5
+	var half_w := dn * tan(deg_to_rad(FOV * 0.5)) * 844.0 / 390.0
+	var side := Vector3(sg * SIDE_X * half_w, 0, -(dn - d))
+	var away := Vector3(sg * 1.5 * half_w, 0, -(dn - d))
+	if a <= 1.0:
+		return [Vector3.ZERO.lerp(side, a), a]
+	return [side.lerp(away, minf(a - 1.0, 1.0)), 1.0]
+
 func _place(dt: float) -> void:
+	var d := _cam_d
+	var vis_h := 2.0 * tan(deg_to_rad(FOV * 0.5)) * d * 1.5
 	for i in holders.size():
 		var off := float(i) - slide
 		var h: Node3D = holders[i]
-		var front := clampf(1.0 - absf(off), 0.0, 1.0)
-		var x := off * SPACING
-		# the ones to the sides stand further back, clear of the arrows at the screen's edges
-		h.position = Vector3(x * 0.92, 0, absf(off) * -0.7)
-		h.scale = Vector3.ONE * lerpf(1.0, FRONT_SCALE, front)
-		# they face the lens; the ones to the sides turn a little toward the middle
-		h.rotation.y = PI + clampf(-off * 0.25, -0.6, 0.6)
-		h.visible = absf(off) < 4.5
+		var sp: Array = _spot(off, d)
+		var pos: Vector3 = sp[0]
+		var side_k: float = sp[1]
+		# a neighbour is never taller than SIDE_H of the screen; a smaller one keeps its true size
+		var sn := minf(1.0, SIDE_H * vis_h / float(heights[i]))
+		h.scale = Vector3.ONE * lerpf(1.0, sn, side_k)
+		var vx := (pos.x - float(_last_x[i])) / maxf(dt, 0.001) if dt > 0.0 else 0.0
+		_last_x[i] = pos.x
+		h.position = pos
+		h.set_meta("vx", vx)
+		var face := PI
+		if i == index and absf(off) < 0.3:
+			face = PI + sin(t * 0.45) * 0.6 + _spin
+		else:
+			face = PI + clampf(-off * 0.5, -0.6, 0.6)
+		# on the move: turn toward where it trots
+		var mv := clampf(absf(vx) / maxf(0.4 * d, 0.05), 0.0, 1.0)
+		if mv > 0.05:
+			face = lerp_angle(face, -PI * 0.5 * signf(vx), mv * 0.85)
+		h.rotation.y = face
+		h.visible = absf(off) < 1.9
 
 func _process(dt: float) -> void:
 	t += dt
@@ -109,6 +192,12 @@ func _process(dt: float) -> void:
 	_input_stick(dt)
 	slide = lerpf(slide, float(index), 1.0 - exp(-dt * 9.0))
 	settle_t = settle_t + dt if absf(slide - index) < 0.05 else 0.0
+	_cam_d = lerpf(_cam_d, _dist_for(index), 1.0 - exp(-dt * 4.0))
+	_trick_t = _trick_t + dt if settle_t > 0.0 else 0.0
+	var tr := fposmod(_trick_t, 7.0)
+	_spin = 0.0
+	if ids[index] == "tiny_fluffy" and tr > 4.0 and tr < 5.3:
+		_spin = TAU * smoothstep(4.0, 5.3, tr)
 	_place(dt)
 	# the full body for the one in front, once the row has settled on it
 	var k: String = ids[index]
@@ -127,33 +216,79 @@ func _process(dt: float) -> void:
 		if not holders[i].visible:
 			continue
 		_animate(b, i, dt)
-		if b != cb and cb.visible == false:
-			pass
-	# the lens: framing the one in front, nearer for a small dog, further for a big one
-	var s := float(DogKinds.full(k)["size"])
-	var want_d := 1.2 + 1.3 * pow(s, 0.9)
-	_cam_d = lerpf(_cam_d, want_d, 1.0 - exp(-dt * 4.0))
-	var aim_y := 0.25 + 0.3 * s
-	cam.position = Vector3(0, aim_y + _cam_d * 0.28, _cam_d)
-	cam.look_at(Vector3(0, aim_y * 0.85, 0), Vector3.UP)
+	# the mat under the front dog
+	var hf := float(heights[index])
+	var mr := hf * 0.95
+	_mat.scale = _mat.scale.lerp(Vector3(mr, 1.0, mr), 1.0 - exp(-dt * 6.0))
+	# the lens: the front dog half the screen's height, sitting above the marks and the button
+	var hl := lerpf(hf, float(heights[index]), 1.0)
+	var aim_y := hl * 0.5 - _cam_d * 0.14
+	cam.position = Vector3(0, hl * 0.66, _cam_d)
+	cam.look_at(Vector3(0, aim_y, 0), Vector3.UP)
 
-## Alive: a wag, a sit now and then, a blink; the one in front looks at you and tilts its head.
+## Alive: a wag, a sit now and then, a blink; the one in front looks at you, tilts its head and,
+## every seven seconds, does its trick.
 func _animate(b: Node3D, i: int, dt: float) -> void:
 	var front := i == index and absf(slide - index) < 0.3
 	var ph := float(i) * 1.7
-	var sit := fposmod(t * 0.13 + ph * 0.2, 1.0) < 0.38 and not front
+	var vx := float(holders[i].get_meta("vx", 0.0))
+	var moving := absf(vx) > 0.05
+	var sit := fposmod(t * 0.13 + ph * 0.2, 1.0) < 0.38 and not front and not moving
 	var ch := {"tail_height": 0.6 if front else 0.25, "tail_wag": 1.0 if front else 0.45, "tail_rate": 6.0 if front else 3.0,
 		"blink": 1.0 if fposmod(t + ph, 3.7) < 0.12 else 0.0, "ear_alert": 1.0 if front else 0.0}
+	var speed := absf(vx) / maxf(holders[i].scale.x, 0.05) if moving else 0.0
+	var trick := ""
 	if front:
 		ch["look"] = cam.global_position
 		ch["head_tilt"] = sin(t * 0.9) * 0.32 if fposmod(t, 6.0) < 3.5 else 0.0
 		ch["eye_happy"] = 0.5 if picked != "" else 0.0
+		var tr := fposmod(_trick_t, 7.0)
+		if tr > 4.0 and tr < 5.8:
+			trick = trick_of(ids[i])
+			var w := sin((tr - 4.0) / 1.8 * PI)
+			match trick:
+				"stretch":
+					ch["bow"] = w
+				"talk":
+					ch["look"] = cam.global_position + Vector3(0, 1.2, 0)
+					b.set("jaw_open", 0.35 + 0.35 * sin(t * 15.0))
+				"prance":
+					speed = 1.3
+					ch["tail_height"] = 1.0
+				"spin":
+					speed = 1.0
+				"bow":
+					ch["bow"] = w
+				"sit":
+					sit = true
+					ch["head_tilt"] = 0.4 * w
 	else:
 		ch["look"] = holders[index].global_position + Vector3(0, 0.4, 0)
 	b.set_channels(ch)
 	if _bark_t > 0.0 and front and _bark_t > 0.55:
 		b.do_bark()
-	b.animate(dt, 0.0, 0.8 if front else 0.4, sit, false, false)
+	b.animate(dt, speed, 0.8 if front else 0.4, sit, false, false)
+	if trick != "talk" and b.get("jaw_open") != null and front:
+		b.set("jaw_open", 0.0)
+
+## Each kind's one trick: the sausage dog stretches long, the husky talks, the poodle prances, the tiny
+## one spins; the rest play bow (the lively) or sit and tilt their heads (the rest).
+static func trick_of(id: String) -> String:
+	match id:
+		"sausage": return "stretch"
+		"husky": return "talk"
+		"poodle": return "prance"
+		"tiny_fluffy": return "spin"
+	var tm := DogKinds.temper(id)
+	return "bow" if float(tm["lively"]) >= 0.75 else "sit"
+
+## How it is, for the three marks under the dog: lively, bold, cuddly, each 1 to 3.
+static func marks_of(id: String) -> Array:
+	var tm := DogKinds.temper(id)
+	var out := []
+	for key in ["lively", "bold", "friendly"]:
+		out.append(clampi(roundi(float(tm[key]) * 3.0), 1, 3))
+	return out
 
 func step(d: int) -> void:
 	index = clampi(index + d, 0, ids.size() - 1)
@@ -285,6 +420,35 @@ class ChooseUi extends Control:
 		draw_circle(ctr + Vector2(0, 9) * k * 1.4, 15.0 * k, INK)
 		for tp in [Vector2(-16, -8), Vector2(-6, -18), Vector2(6, -18), Vector2(16, -8)]:
 			draw_circle(ctr + tp * k * 1.4, 6.5 * k, INK)
+		# how it is, in pictures: a bouncing ball (lively), a star (bold), a heart (cuddly), 1 to 3 dots each
+		var mk: Array = owner_node.marks_of(owner_node.current())
+		var my := c.position.y - 24.0
+		for m in 3:
+			var gx := size.x * 0.5 + (float(m) - 1.0) * 100.0 - 18.0
+			var ic := Vector2(gx, my)
+			draw_circle(ic, 15.0, Color(1, 1, 1, 0.6))
+			match m:
+				0:
+					draw_circle(ic + Vector2(2, 1), 6.5, Color(0.9, 0.42, 0.2))
+					draw_line(ic + Vector2(-10, -2), ic + Vector2(-5, -2), INK, 2.0, true)
+					draw_line(ic + Vector2(-11, 3), ic + Vector2(-6, 3), INK, 2.0, true)
+					draw_arc(ic + Vector2(2, 1), 6.5, 0, TAU, 16, INK, 1.5, true)
+				1:
+					var st := PackedVector2Array()
+					for q in 10:
+						var a2 := -PI * 0.5 + q * TAU / 10.0
+						st.append(ic + Vector2(cos(a2), sin(a2)) * (9.0 if q % 2 == 0 else 4.0))
+					draw_colored_polygon(st, GOLD.darkened(0.1))
+					st.append(st[0])
+					draw_polyline(st, INK, 1.5, true)
+				2:
+					var hc := Color(0.88, 0.3, 0.38)
+					draw_circle(ic + Vector2(-3.6, -2.5), 4.6, hc)
+					draw_circle(ic + Vector2(3.6, -2.5), 4.6, hc)
+					draw_colored_polygon(PackedVector2Array([ic + Vector2(-8.0, -1.0), ic + Vector2(8.0, -1.0), ic + Vector2(0, 8.5)]), hc)
+			for q in 3:
+				var on2: bool = q < int(mk[m])
+				draw_circle(ic + Vector2(24.0 + q * 12.0, 0), 4.5 if on2 else 3.5, Color(INK, 0.9 if on2 else 0.22))
 		# the arrows: soft discs with a chevron, dimmed at the end of the row
 		var n: int = owner_node.ids.size()
 		var i: int = owner_node.index
