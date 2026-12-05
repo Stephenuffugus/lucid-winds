@@ -39,7 +39,15 @@
   `shadow_by_distance()` runs four times a second from `_process`); the squirrel 1.3 -> 1.65 x life (63 px long
   at 8 m on a wall top), the crow 1.45 -> 1.75 (81 px), the crow's flight along a wall top stays in frame.
   Rules 58/58 (`shadow_auto`, `wall_top_reads`).
-- NEXT: sheet 3 (game/cast/cast_show3.tscn, test/cast-shots3.mjs, test/cast-sheet3.py), two browser runs.
+- 06:27-06:46 SHEET 3 under way: `game/cast/cast_show3.tscn` (+ `show_dog.gd`, a stand-in dog that can give),
+  `test/cast-shots3.mjs`, `test/cast-sheet3.py`. Found by looking and fixed: the best friend's open arms were a
+  straight T at 1.0 s (now forward, wide, elbows bent; 60d551250); the friend's call did not read from the front
+  (a palm-up beckon added); THE HAIR CAP COVERED THE EYES of every curly head (the child's face in sheet 2; a black
+  face in sheet 3's first run): the cap sits back now, and a dark face's own light is lifted (ed0a69526).
+- To finish the sheet: build (`BB_SCRATCH=/tmp/biscuit-scratch-cast BB_SCENE=res://cast/cast_show3.tscn
+  tools/build-web.sh`), serve on 8962, check the served index.pck's md5, then under the lock
+  `node test/cast-shots3.mjs <shots>` (at most 6 a run: the page closes itself), then
+  `python3 -I test/cast-sheet3.py /tmp/biscuit-scratch-cast/shots sheets/cast-3.png`.
 - Branch `biscuit-cast-dec04`, worktree `/tmp/lw-biscuit-cast`, port 8962, scratch `/tmp/biscuit-scratch-cast/`.
 - Owns `game/cast/`, `test/cast-*`, `NOTES-cast.md` and nothing else. No shared file changed.
 - SHIFT 2 (brief 106 amended, from 01:38 UTC 5 Dec): merged `biscuit-world-dec04` 90fd57aa0 (fast-forward), rules green.
