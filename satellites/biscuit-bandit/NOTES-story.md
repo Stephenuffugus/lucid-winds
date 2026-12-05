@@ -30,8 +30,10 @@
   (fixes from the pictures: budget, framing, bubbles, Grab at the butt, prints), 9433c330f (CAST shift 3 worn),
   4d8bf0869 (the old lady's cheap far body), c9872cafb (NOTES). Rules 49/49 at every commit.
 - 07:07 run33 landed: the nap view 74 / 59,499 (was 61,515), the bench 70 / 52,212; the sheet recomposed.
-- OPEN at the stop: the dog's shadow stand-in (asked of DOG); the knitting picture is from before the cheap far
-  body (no change to how she looks near).
+- 07:18 run34: the can view with muddy prints (52 / 55,883), the knitting (53 / 50,912); the sheet recomposed
+  (18 pictures). STOPPED BUILDING 07:20. Head after this NOTES commit; rules 49/49.
+- OPEN at the stop: the dog's shadow stand-in (asked of DOG). Step 10 (the evening, the clock, the goal line,
+  saving) is the next brief's: nothing of it was started.
 - DONE 06:43 merged `biscuit-cast-dec04` 60d551250 (CAST shift 3, what I had asked): she KNITS on her bench
   (`set_knitting`, whenever she is not busy with the dog) and the cat sleeps CURLED UP (`set_pose("curl")`, the
   director's fault 3). The cast's new "friendship shown by what they do" reactions come with it, untouched.
@@ -118,10 +120,11 @@ The child is on the pavement in every street view now: the street views were the
 7. The bench pat and the biscuit: the bird bath's bowl is a big white slab across the left of the lens.
 8. The panel covers about a quarter of the left of every picture while a mission is on; in "her face" it says
    "Fetch! Bring it back" because the fetch game is still on (true, but it reads as wrong at her bench).
-9. The wet prints are now black blots: they read as holes or shadows more than as wet.
+9. The wet prints were black blots that read as holes: muddy brown since e380d7244, re-shot 07:18: they read as
+   muddy paw prints now (pad and toes).
 10. Her lost things: the glove, the hat and the trowel still do not read ("My hat! Well I never" with no hat seen).
-11. The knitting reads as "sitting, one hand up" at that distance: the CAST lane's friendship nod plays as she
-    comes near.
+11. The knitting first read as "sitting, one hand up" (the CAST lane's friendship nod as the dog came near);
+    re-shot 07:18 after the nod: hands together in her lap, knitting. Reads.
 Good: the old lady is a person (bun, glasses, cardigan) and bends to the dog; the child cheering arms up; the red
 ball in the dog's mouth; the cat curled up asleep (no longer sat up); the dig holes and clods; every bubble whole.
 
