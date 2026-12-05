@@ -24,7 +24,7 @@ func _ready() -> void:
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
 		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave", "hello_button",
-		"lens_rests", "hello_asks", "take_from", "paw_her_front"]
+		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -83,6 +83,7 @@ func _ready() -> void:
 			"hello_asks": r = await case_hello_asks()
 			"take_from": r = await case_take_from()
 			"paw_her_front": r = await case_paw_her_front()
+			"sausages_after": r = await case_sausages_after()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -2477,3 +2478,45 @@ func case_paw_her_front() -> Dictionary:
 func _around(r: float, deg: float) -> Vector3:
 	var h: float = g.dog.heading - deg_to_rad(deg)
 	return g.dog.global_position + Vector3(-sin(h), 0, -cos(h)) * r
+
+## 5 Dec, the director: "after a hand-over the sausages stand on end like a post".
+## Handed over and not taken, the string falls and lies along the ground within a
+## second (no link over 8 cm up). Taken into a hand, it hangs below the hand, and
+## when the hand moves 0.4 m sideways the bottom lags (it swings, more than 8 cm
+## off the plumb line), then settles under the hand again.
+func case_sausages_after() -> Dictionary:
+	var fl := _far_floor()
+	var Y := -49.98
+	await place(Vector3(0, Y, 0), 0.0)
+	await give("sausages")
+	await frames(40)
+	var it: Item = g.dog.carrying
+	var ok_give: bool = g.dog.give(g.dog.global_position + g.dog.forward() * 1.0 + Vector3(0, 0.6, 0))
+	await frames(40)
+	g.dog.hand_over()
+	await frames(60)
+	var top := -99.0
+	for p in it.pts:
+		top = maxf(top, p.y - (Y - 0.02))
+	var lying: bool = it.state == "dropped" and top < 0.08
+	# into a hand
+	var hand := Node3D.new()
+	g.add_child(hand)
+	hand.global_position = g.dog.global_position + g.dog.forward() * 0.8 + Vector3(0, 0.85, 0)
+	it.on_fetched(hand)
+	await frames(180)
+	var hang0: float = Vector2(it.pts[it.LINKS].x - hand.global_position.x, it.pts[it.LINKS].z - hand.global_position.z).length()
+	var below: float = hand.global_position.y - it.pts[it.LINKS].y
+	for i in 6:
+		hand.global_position += Vector3(0.4 / 6.0, 0, 0)
+		await frames(1)
+	await frames(6)
+	var swing: float = Vector2(it.pts[it.LINKS].x - hand.global_position.x, it.pts[it.LINKS].z - hand.global_position.z).length()
+	await frames(240)
+	var settled: float = Vector2(it.pts[it.LINKS].x - hand.global_position.x, it.pts[it.LINKS].z - hand.global_position.z).length()
+	it.return_home()
+	hand.queue_free()
+	fl.queue_free()
+	await frames(2)
+	var ok: bool = ok_give and lying and hang0 < 0.03 and below > 0.5 and swing > 0.08 and settled < 0.03
+	return {"pass": ok, "gave": ok_give, "dropped_top_m": snappedf(top, 0.001), "lying": lying, "in_hand": {"plumb_off_m": snappedf(hang0, 0.001), "hangs_m": snappedf(below, 0.01), "swing_m": snappedf(swing, 0.01), "settled_m": snappedf(settled, 0.001)}}

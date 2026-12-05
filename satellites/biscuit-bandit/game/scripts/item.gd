@@ -263,6 +263,7 @@ func turn_item() -> void:
 func on_dropped(p: Vector3, yaw: float) -> void:
 	state = "dropped"
 	dog = null
+	loose_rest = 0.0
 	if kind == "sausages":
 		for i in LINKS + 1:
 			prev[i] = pts[i]
@@ -307,6 +308,7 @@ func deliver() -> void:
 func on_fetched(hand: Node3D) -> void:
 	state = "fetched"
 	dog = null
+	loose_rest = 0.0
 	if kind == "sausages":
 		vis.reparent(hand, false)
 		return
@@ -352,11 +354,59 @@ func tick_idle(dt: float, t: float) -> void:
 		e = 0.25 + 0.25 * sin(t * 3.0) + highlight * 1.2
 	for m in glow_mats:
 		m.emission_energy_multiplier = e
-	if kind == "sausages" and state == "fetched":
-		# hang from the hand
-		var h := vis.get_parent() as Node3D
-		if h:
-			_hang_from(h.global_position, dt)
+	# (5 Dec: sausages in a hand now hang and swing by themselves: _physics_process)
+
+## 5 Dec (the director: "after a hand-over the sausages stand on end like a
+## post"): once the string leaves her mouth nobody ticked it, so it froze in the
+## shape it hung from her jaws, and in a person's hand it was drawn as a stiff
+## straight line. Now a string nobody carries moves by itself: in a hand
+## (fetched) its first link is held and the rest HANG and SWING as the hand
+## moves; put down (dropped) it falls and lies along the ground, then rests.
+var loose_rest := 0.0
+func _physics_process(dt: float) -> void:
+	if kind != "sausages" or not (state == "dropped" or state == "fetched") or pts.size() < LINKS + 1:
+		return
+	if state == "dropped" and loose_rest > 1.0:
+		return
+	_tick_loose(dt)
+
+func _tick_loose(dt: float) -> void:
+	var pinned := state == "fetched"
+	var h: Node3D = vis.get_parent() as Node3D if pinned else null
+	if pinned and h != null:
+		pts[0] = h.global_position
+	var g := Vector3(0, -9.8, 0)
+	var moved := 0.0
+	var damp := 0.965 if pinned else 0.985          # a held string settles within two seconds
+	for i in range(1 if pinned else 0, LINKS + 1):
+		var cur := pts[i]
+		var v := (cur - prev[i]) * damp
+		prev[i] = cur
+		pts[i] = cur + v + g * dt * dt
+		moved = maxf(moved, v.length())
+	for _it in 4:
+		for i in LINKS:
+			var a := pts[i]
+			var b := pts[i + 1]
+			var d := b - a
+			var l := d.length()
+			if l < 0.0001:
+				continue
+			var diff := (l - LINK_LEN) / l
+			if i == 0 and pinned:
+				pts[i + 1] = b - d * diff
+			else:
+				pts[i] = a + d * diff * 0.5
+				pts[i + 1] = b - d * diff * 0.5
+		for i in LINKS + 1:
+			var p := pts[i]
+			if p.y < floor_y + 0.03:
+				p.y = floor_y + 0.03
+				prev[i].x = lerpf(prev[i].x, p.x, 0.35)
+				prev[i].z = lerpf(prev[i].z, p.z, 0.35)
+			pts[i] = p
+	_draw_links()
+	loose_rest = loose_rest + dt if moved < 0.0015 else 0.0
 
 func _hang_from(p: Vector3, dt: float) -> void:
 	pts[0] = p
