@@ -52,7 +52,8 @@ func show_title() -> void:
 ## falling. The basket is the TOWN lane's (group "dog_basket", HomeBasket: its place and `yaw()`); until it is
 ## on this branch a STAND-IN basket stands in her yard just outside where the kitchen door will be (HOME x 7.4,
 ## z -5.0, facing her gate), marked "StandInBasket". Play wakes her there with the lens behind her.
-const STANDIN_AT := Vector3(7.4, 0.0, -5.0)       # HOME's metres: her yard, by the house's south wall
+const STANDIN_AT := Vector3(7.5, 0.0, -4.2)       # HOME's metres: her yard, 0.8 m off the house's south wall (brief
+                                                  # 132: at 7.4, -5.0 the wall stopped the lens's pull-back at 1.5 m)
 const STANDIN_FACE := Vector3(8.3, 0.0, 2.0)      # her gate (the gap in her front fence), the street beyond
 var basket: Node3D = null
 var standin := false
@@ -76,7 +77,10 @@ func _basket(place: Node) -> Node3D:
 	sb.set_meta("stand_in", "until the TOWN lane's HomeBasket (h_basket.gd) is merged")
 	(hw as Node3D).add_child(sb)
 	sb.position = STANDIN_AT
-	var fd := STANDIN_FACE - STANDIN_AT
+	# brief 132 (seen on b18): facing her gate, the lens behind her saw only her back and she did not read as
+	# asleep; she lies ACROSS the way out now, her head to the frame's left, so the lens sees her curled side
+	var fd := (STANDIN_FACE - STANDIN_AT).normalized()
+	fd = Vector3.UP.cross(fd)
 	sb.rotation.y = atan2(-fd.x, -fd.z)
 	var mi := MeshInstance3D.new()
 	mi.name = "Mesh"
@@ -197,9 +201,11 @@ func _place_cam() -> void:
 ## of her from the way out, so the line from the lens to the way out passes just to her left: she is in front,
 ## the door and the street behind her, nothing solid between. It drifts a hand's width over forty seconds; her
 ## side rises and falls (the title's own breath, on her body's scale, until the DOG lane's sleeping breath shows).
-const LENS_H := 0.55                 # the lens's height over her
-const LENS_BACK := 1.38              # her distance from the lens along its axis (she is about a third of the frame)
-const LENS_SIDE := 0.45              # how far right of the lens's axis she lies (she sits about two thirds across)
+const LENS_H := 0.75                 # the lens's height over her
+const LENS_BACK := 1.75              # her distance from the lens along its axis (she is about a third of the frame)
+const LENS_SIDE := 0.6               # how far right of the lens's axis she lies (she sits about two thirds across)
+const HER_DOWN := 0.3                # brief 132 (seen on b18: cut by the bottom edge again): the lens tips down so
+                                     # her middle sits this share of half the frame under its middle
 ## The way out behind her: the kitchen door's middle a metre outside (HomeCorner's KDOOR, KZ, when the TOWN
 ## lane's kitchen is in), else where the basket faces (the stand-in's: her gate), else 3 m ahead of her.
 func _way_out(place: Node) -> Vector3:
@@ -241,19 +247,33 @@ func _drift(dt: float) -> void:
 	var s_her := (_through - c).dot(v)                    # how far the way out lies beyond her, along the axis
 	var eye := _through - v * (s_her + LENS_BACK + 0.08 * k)
 	eye.y = _at.y + LENS_H + 0.03 * k
-	var look := _through
-	look.y = _at.y + 0.45
 	var place: Node = world.get("place") if world else null
 	var d = place.get("dog") if place else null
 	if d != null and d.get("body") is Node3D:
 		var br := sin(_t * TAU / 3.6)
 		(d.get("body") as Node3D).scale = _body_scale * Vector3(1.0 + 0.03 * br, 1.0 + 0.06 * br, 1.0)
 	var ss := (cam.get_parent() as Node3D).get_world_3d().direct_space_state
-	var from := c + Vector3(0, 0.25, 0)
-	var hit := ss.intersect_ray(PhysicsRayQueryParameters3D.create(from, eye))
+	var from := c + Vector3(0, 0.3, 0)
+	# never stopped by her own body or her basket (a hit on either pulled the lens in to her on b18)
+	var excl: Array[RID] = []
+	if d is CollisionObject3D:
+		excl.append((d as CollisionObject3D).get_rid())
+	if basket != null:
+		for co in basket.find_children("*", "CollisionObject3D", true, false):
+			excl.append((co as CollisionObject3D).get_rid())
+		if basket is CollisionObject3D:
+			excl.append((basket as CollisionObject3D).get_rid())
+	var hit := ss.intersect_ray(PhysicsRayQueryParameters3D.create(from, eye, 0xFFFFFFFF, excl))
 	if not hit.is_empty():
 		eye = from.lerp(hit.position, 0.85)
 	cam.global_position = eye
+	# level along the axis through the way out, then tipped down so her middle sits HER_DOWN of half the frame
+	# under the frame's middle: she is whole, with the floor round her basket under her and the way out above
+	var hd := Vector2(c.x - eye.x, c.z - eye.z).length()
+	var down_a := atan2(eye.y - c.y, maxf(hd, 0.3))
+	var tip := maxf(down_a - atan(HER_DOWN * tan(deg_to_rad(cam.fov * 0.5))), 0.0)
+	var look := eye + Vector3(v.x, 0, v.z).normalized() * 10.0
+	look.y = eye.y - 10.0 * tan(tip)
 	cam.look_at(look, Vector3.UP)
 
 func _process(dt: float) -> void:
