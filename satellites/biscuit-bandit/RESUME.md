@@ -12,7 +12,11 @@ four faults, six moves, back and tail) was in before the restart. The sheet `dog
 real gap OLD/NEW (`test/dog-gap.mjs` on a town build: the cross runner did not reach the gap in 175 s on
 this busy box) and the room sprint OLD/NEW (`test/dog-moves.mjs sprint`: the debug drive did not move her in
 that script, unexplained; the hello script on the same build moved her). See the top of NOTES.md: the hello
-table, what is wrong in the sheet, the straight answer, the asks of other lanes.
+table, what is wrong in the sheet, the straight answer, the asks of other lanes. After the sheet: the tail's
+tufts mended and the paw's sign enlarged (50c606cf4; the tail looked at in the quick look, `sheets/dog-tail.png`).
+At 04:30 one browser turn was queued for the hello pictures on the new build (`test/dog-hello.mjs`, the room
+build served from the symlink /tmp/biscuit-scratch/cur -> web); when it lands, rerun `test/dog-moves-make.sh`
+and open the sheet.
 
 **State, 4 Dec 2026, 22:35 UTC, brief 79 (the DOG lane: the camera and the next moves), IN PROGRESS:**
 the head of `biscuit-world-dec04` (48ff94b8f) is merged in (fae73b797), rules 38/38 on it. Order of
