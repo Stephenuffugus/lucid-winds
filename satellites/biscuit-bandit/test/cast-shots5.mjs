@@ -17,9 +17,9 @@ try {
   const page = o.page;
   out.first_frame_ms = Math.round(o.firstFrameMs);
   for (const name of want) {
-    if (Date.now() > tEnd - 12000) { console.log('out of time before', name); break; }
+    if (Date.now() > tEnd - 15000) { console.log('out of time before', name); break; }
     const r = await q(page, 'cast5', name);
-    await rafFrames(page, 3);
+    await rafFrames(page, 2);
     const file = `${SHOTS}/cast5-${name}.png`;
     await page.screenshot({ path: file });
     const perf = await q(page, 'perf');

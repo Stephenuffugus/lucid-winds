@@ -390,15 +390,15 @@ func _tut_shot(name: String) -> Dictionary:
 		"bubble": str(_lady.bubble.get("text")) if _lady.bubble != null and _lady.bubble.visible else ""}
 
 ## The lens where follow_cam.gd's _two_place puts it for a and b (both whole, from the side of their
-## line, 2.3 m or more out, 0.3 m over the aim, FOV 55); the side away from her door (+x here). No
-## wall stands in the way on that side, so its pull-in along the line (_free) changes nothing.
+## line, 2.3 m or more out, 0.3 m over the aim, FOV 55); the side the game picks (the garden, -x). No
+## wall stands in the way on that side (the garden), so its pull-in along the line (_free) changes nothing.
 func _two_place(a: Node3D, b: Node3D) -> void:
 	var pa := a.global_position
 	var pb := b.global_position
 	var mid := (pa + pb) * 0.5
 	var dd := Vector3(pb.x - pa.x, 0, pb.z - pa.z)
 	var span := dd.length()
-	var n := -Vector3(-dd.z, 0, dd.x).normalized()
+	var n := Vector3(-dd.z, 0, dd.x).normalized()     # the side the game picks from the chase lens behind the dog (side +1)
 	var aim := Vector3(mid.x, minf(pa.y, pb.y) + 0.7, mid.z)
 	var dist := maxf(2.3, span * 1.4 + 1.1)
 	cam.fov = 55.0
