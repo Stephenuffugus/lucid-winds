@@ -165,7 +165,7 @@ func set_shot(name: String) -> Dictionary:
 	if TUT_K.has(name) and TUT_K.has(shot) and name != "tut_chase" and shot != "tut_chase" and float(TUT_K[name]) > float(TUT_K[shot]) and _lady != null and is_instance_valid(_lady):
 		_step(int((float(TUT_K[name]) - float(TUT_K[shot])) * 240.0))
 		shot = name
-		_cam(Vector3(1.35, 1.05, -2.0), Vector3(-1.15, 0.85, -3.15), 50.0)
+		_cam(Vector3(1.75, 1.1, -1.75), Vector3(-1.15, 1.08, -3.2), 54.0)
 		return {"ok": true, "shot": name, "k": TUT_K[name], "went_on": true,
 			"bubble": str(_lady.bubble.get("text")) if _lady.bubble != null and _lady.bubble.visible else ""}
 	var keep := rounds != null and is_instance_valid(rounds) and name in ["street_ev", "street_nt", "worst", "hello_ev", "plate"] and shot in ["street_ev", "street_nt", "worst", "hello_ev", "plate"]
@@ -198,9 +198,9 @@ func set_shot(name: String) -> Dictionary:
 			else:
 				# coming along the pavement toward her gate and the old lady's front: the cat on its wall
 				# and the cottage to the right, the catch game in the road, the gardener over the road
-				_the_dog(Vector3(12.0, 0, 4.2), 1.29)
+				_the_dog(Vector3(11.0, 0, 4.75), 1.27)
 				_step(70)
-				_chase_yaw(Vector3(12.0, 0, 4.2), 1.29)
+				_chase_yaw(Vector3(11.0, 0, 4.75), 1.27)
 		"hello_ev":
 			_light("evening")
 			if not keep:
@@ -251,7 +251,7 @@ func set_shot(name: String) -> Dictionary:
 				_chase_yaw(sdog.position, 0.0)
 			else:
 				# the two-shot (as the DOG lane frames one: both in, from the side, a little low)
-				_cam(Vector3(1.35, 1.05, -2.0), Vector3(-1.15, 0.85, -3.15), 50.0)
+				_cam(Vector3(1.75, 1.1, -1.75), Vector3(-1.15, 1.08, -3.2), 54.0)
 			out["k"] = TUT_K[name]
 			out["bubble"] = str(lady.bubble.get("text")) if lady.bubble != null and lady.bubble.visible else ""
 		"plate":

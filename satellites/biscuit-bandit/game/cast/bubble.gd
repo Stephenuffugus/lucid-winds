@@ -3,7 +3,8 @@ extends Node3D
 ## A speech bubble over a person (CAST lane, step 10): a white rounded card with a little
 ## tail, faced to the lens, with the words on it (four at most, CastWords). It sits BESIDE
 ## the head, up and to the right in the lens's own plane (never over the face, never over
-## the friend marker above the head). Two draw calls while it shows, none when hidden.
+## the friend marker above the head), drawn over whatever stands between it and the lens (a rose,
+## a doorframe: seen in show 5). Two draw calls while it shows, none when hidden.
 ## `show_text(t)`, `hide_now()`.
 
 const TEXT_H := 0.2               # the words' height (m): about 15 px from the chase camera at 5 m
@@ -14,7 +15,7 @@ var text := ""
 
 const SHADER := """
 shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
+render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled, depth_test_disabled, depth_draw_never;
 uniform vec2 size = vec2(0.8, 0.34);
 uniform vec2 offset = vec2(0.6, 0.2);      // beside the head, in the lens's own plane (m)
 void vertex() {
@@ -34,6 +35,7 @@ void fragment() {
 	float s = min(d, tail);
 	if (s > 0.0) discard;
 	ALBEDO = s > -0.018 ? vec3(0.16, 0.12, 0.1) : vec3(1.0, 0.98, 0.94);
+	ALPHA = 1.0;          // the see-through pass: drawn over the roses and the doorframe, under its words
 }
 """
 
@@ -48,6 +50,7 @@ func _ready() -> void:
 	card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	card.name = "Card"
 	card.extra_cull_margin = 1.0
+	_mat.render_priority = 1
 	add_child(card)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
