@@ -101,6 +101,25 @@ func _light(part: String) -> void:
 	# the stand-in only where the WORLD lane's light brings no rim of its own for the cast
 	rim_light.light_energy = 0.0 if world_rim else {"evening": 0.35, "night": 0.7}.get(part, 0.0)
 
+## The CAST FILL asked of the WORLD lane (a stand-in): like the WORLD's own fill on the dog (`_dog_light`,
+## DOG_LAYER, travelling along the lens's view, down 0.55, right 0.3), on the cast's layer only.
+var cast_fill: DirectionalLight3D = null
+const CAST_FILL_COLOR := Color(1.0, 0.86, 0.72)
+func _cast_fill(energy: float) -> void:
+	if cast_fill == null:
+		cast_fill = DirectionalLight3D.new()
+		cast_fill.name = "CastFillStandIn"
+		cast_fill.light_cull_mask = CastRig.CAST_LAYER
+		cast_fill.shadow_enabled = false
+		cast_fill.light_specular = 0.0
+		add_child(cast_fill)
+	cast_fill.light_color = CAST_FILL_COLOR
+	cast_fill.light_energy = energy
+	var f := -cam.global_transform.basis.z
+	var fh := Vector3(f.x, 0, f.z).normalized()
+	var d := (fh + Vector3(0, -0.55, 0) + cam.global_transform.basis.x * 0.3).normalized()
+	cast_fill.global_transform = Transform3D(Basis.looking_at(d, Vector3.UP), Vector3.ZERO)
+
 ## The stand-in rim comes from behind the figures toward the lens, a little from above.
 func _aim_rim() -> void:
 	if rim_light == null:
@@ -184,6 +203,19 @@ func _step(n: int) -> void:
 			nd.process_mode = Node.PROCESS_MODE_DISABLED
 
 func set_shot(name: String) -> Dictionary:
+	if cast_fill != null:
+		cast_fill.light_energy = 0.0
+	# (brief 128, 15:00) "tone<k>_v2_ntf<NN>": the night row with the CAST FILL asked of the WORLD lane (a
+	# soft light on the cast's layer 20 only, from the lens's side, NN / 100 strong): under the WORLD's
+	# night as it is 13 of 30 faces fell under the floor (a black brow cannot reach 1.5 on a skin that dark)
+	var ntf := name.find("_ntf")
+	if name.begins_with("tone") and ntf > 0:
+		var r2: Dictionary = set_shot(name.substr(0, ntf) + "_nt")
+		_cast_fill(float(name.substr(ntf + 4)) / 100.0)
+		_step(2)
+		r2["shot"] = name
+		r2["cast_fill"] = float(name.substr(ntf + 4)) / 100.0
+		return r2
 	if name.begins_with("tone") and (name.ends_with("_ev") or name.ends_with("_nt")):
 		var part := "evening" if name.ends_with("_ev") else "night"
 		var r: Dictionary = super.set_shot(name.substr(0, name.length() - 3))
