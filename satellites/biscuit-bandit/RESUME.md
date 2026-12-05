@@ -1,12 +1,11 @@
 # RESUME.md (keep the top block true)
 
-**State, 5 Dec 2026, 09:20 UTC, the DOG lane, brief 114 (step 10, the feel):** world step 9 merged (22d2acfbd). DONE,
-a commit each: (1) the screen + paused Actions panel 9dd3988e8; (2) gait by reach, Sneak, heard_r 32741cf1f; (3) the feel +
-press-to-motion 3f48bce8c; (7a) shadow stand-in on her body 134ba4b9a; (5) steal_beat + caught look c26b982b1; (6) nap/wake_up
-7d140d0a1; (8) from behind 46443738d; (4) camera (look-ahead, frame_two, never in a wall, dodge, perch fix) + (7b) the treat and
-the two-shot + (9) frame share 4ef30f3a7. Rules 66/66 + test/dog-walls.mjs 1/1. NOTES.md top block has the tables and asks.
-NEXT: the sheet `lw-drafts/drops-dec04/biscuit/sheets/dog-feel.png` from test/dog-feel.mjs (layout|moves|steal, room build on
-8955, check the pck sha1) + test/dog-feel-sheet.py, then report 114 in lw-drafts/week-dec03/reports/.
+**State, 5 Dec 2026, 10:06 UTC, the DOG lane, brief 114 (step 10, the feel), DONE:** all nine parts in, a commit each
+(9dd3988e8 screen, 32741cf1f gait/sneak, 3f48bce8c feel, 134ba4b9a shadow, c26b982b1 steal, 7d140d0a1 wake, 46443738d +
+c6bed9103 from behind, 4ef30f3a7 camera + hand two-shot + frame share). Rules 66/66; test/dog-walls.mjs (HOME) 1/1. The
+sheet `lw-drafts/drops-dec04/biscuit/sheets/dog-feel.png` (opened; faults in NOTES). Report: lw-drafts/week-dec03/reports/
+114-biscuit-the-feel.md. NEXT for this lane: the skid re-shoot (`test/dog-feel.mjs <url> skid` on the room build, then
+`python3 test/dog-feel-sheet.py $SHOTS OUT.png /tmp/.../proof-back2.png`), the asks in NOTES, then brief 110 (kinds).
 
 **State, 5 Dec 2026, 07:47 UTC, the DOG lane's short job (the director's asks after the sheet, 05:15 UTC), DONE:**
 all six asks in, a commit and a rule each, 54/54 rules: (1) the lens rests BEHIND her (11ff5c3d4, `lens_rests`);
