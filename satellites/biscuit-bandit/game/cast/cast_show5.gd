@@ -257,16 +257,20 @@ func set_shot(name: String) -> Dictionary:
 			_cam(Vector3(5.4, 1.45, 1.6), Vector3(5.4, 0.9, 8.2), 58.0)
 		"tut_1", "tut_2", "tut_3", "tut_4", "tut_5", "tut_6", "tut_chase":
 			_light("evening")
-			_street("evening")
-			var lady: CastPerson = rounds.members["old_lady"]
+			# only the two of them (the page builds a figure in seconds; the street's others are off this frame)
+			var lady: CastPerson = _res("old_lady", Vector3(-1.15, 0.13, -3.72), PI)
 			_lady = lady
-			lady.position = Vector3(-1.15, 0.13, -3.72)
-			lady.rotation.y = PI
+			lady.react_near = false
 			lady.set_pose("stand")
 			lady.set_channels({})
 			lady.set_knitting(false)
-			rounds.members.erase("old_lady")
+			marks = CastFriendMarks.new()
+			stage.add_child(marks)
+			marks.cam = cam
+			marks.watch(lady)
+			marks.set_step(lady, 2)
 			_the_dog(Vector3(-1.15, 0, -2.45), 0.0)
+			marks.dog = sdog
 			dog_ch = {"ear_l": -1.0, "ear_r": -1.0, "tail_height": -0.8, "tail_wag": 0.1, "tail_rate": 1.0, "brow": -1.0}
 			focus = lady
 			_step(20)
