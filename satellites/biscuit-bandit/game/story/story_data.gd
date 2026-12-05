@@ -55,6 +55,28 @@ const MISSIONS := {
 		"fail_if": [], "fail_to": "ask",
 		"on_done": "hs_done",
 	},
+	# The book's M4, the first KIND mission: carry a thing to someone and give it. The game
+	# itself is story_ball.gd (the child, the ball's flight, the roses, the fetch).
+	"ball": {
+		"title": "The ball over the wall",
+		"wait": 60.0,
+		"turns": [
+			{"after": 0, "id": "roses"},     # in the old lady's rose bed: walk softly, a trot flattens them
+			{"after": 1, "id": "bunker"},    # on her coal bunker's lid: paws up
+			{"after": 2, "id": "butt"},      # in the water butt under her window: paws up
+		],
+		"steps": [
+			{"id": "kick", "say": "Catch!", "until": ["ball_over"], "enter": ["ball_kick"]},
+			{"id": "find", "say": "Her ball is in the roses. Find a way in",
+				"say_turn": {"bunker": "Her ball is on the coal bunker. Paws up", "butt": "Her ball fell in the water butt. Paws up"},
+				"until": ["ball_held", "ball_given"], "enter": ["ball_mark"]},
+			{"id": "carry", "say": "Take it back to her", "until": ["ball_given"], "back_if": ["ball_loose"], "back_to": "find",
+				"enter": ["ball_mark_child"]},
+			{"id": "fetch", "say": "Fetch! Bring it back", "until": ["fetch_done"], "enter": ["ball_unmark"]},
+		],
+		"fail_if": [], "fail_to": "find",
+		"on_done": "ball_done",
+	},
 }
 
 const RESIDENTS := {
@@ -71,6 +93,13 @@ const RESIDENTS := {
 		"lower": {"caught": {"sub": 1}, "big_plate": {"sub": 1}},
 		"levels": ["shoos you off the sill", "shoos you, kindly, by your look", "pats you on the sill instead",
 			"pats you and waves from her chair"],
+	},
+	"child": {
+		"who": "the child", "rests": "pavement",
+		"raise": {"hello": {"min": 1}, "fetch": {"min": 2}},
+		"lower": {},
+		"levels": ["holds her ball behind her back", "waves; plays ball on the pavement", "throws the ball for you (fetch)",
+			"(not built yet: a drawing of you in her window)"],
 	},
 }
 

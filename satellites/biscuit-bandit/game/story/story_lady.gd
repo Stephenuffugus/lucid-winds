@@ -26,6 +26,8 @@ var last_window := 0.0
 var lines := {"shoo": 0, "pat_sill": 0, "hear": 0, "fuss": 0, "tut": 0, "never": 0, "laugh": 0, "thanks": 0, "there": 0}
 
 const CHAIR_STAND := Vector3(-0.8, 0.0, -5.75)    # beside her chair, toward the door
+const USE_CAST := true            # wear the CAST lane's old lady (lady_body.gd); false: the street figure with StoryFace
+var cast_body: StoryLadyBody = null
 
 func _ready() -> void:
 	super()
@@ -33,6 +35,16 @@ func _ready() -> void:
 	rest_state = "sit"
 	_sit_down()
 	add_to_group("greetable")
+	if USE_CAST:
+		cast_body = StoryLadyBody.new()
+		if cast_body.wear(self) == null:
+			cast_body = null
+		else:
+			bubble.position.y = 1.9          # over her own head (1.56 m), not the street figure's
+
+func _process(dt: float) -> void:
+	if cast_body != null and dog != null:
+		cast_body.drive(self, dt)
 
 ## Her clothes: a lilac cardigan, a grey bun, a long skirt, a pinny.
 func _extras(g: StreetGeo) -> void:
@@ -776,6 +788,10 @@ func _hello_pose(dt: float) -> void:
 			if biscuit and trick_i >= 0:
 				biscuit.visible = true
 				biscuit.global_position = arm_r.global_position + arm_r.global_basis.y.normalized() * -0.6
+				if cast_body != null:
+					var hp := cast_body.hand_point()
+					if hp != Vector3.INF:
+						biscuit.global_position = hp
 				biscuit.rotation = Vector3.ZERO
 
 ## Her bench: out when her lunch is done for today, in again when it comes round.

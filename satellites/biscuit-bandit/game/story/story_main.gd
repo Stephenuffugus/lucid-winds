@@ -50,6 +50,8 @@ var lost: Array = []                    # glove, hat, trowel: one at a time insi
 var lost_i := 0
 var lost_t := -1.0
 var things: StoryThings
+var bubbles: StoryBubbleKeeper
+var ball_game = null                    # StoryBall (the book's M4), when the child is in the corner
 var birds: StreetReactor
 var line: StreetReactor
 const GLOVE_AT := Vector3(-0.35, 0.03, 1.95)       # her gardening glove, dropped inside the gate
@@ -96,6 +98,10 @@ func _ready() -> void:
 	wool = _spawn_story("wool", Transform3D(Basis(), CornerWorld.WOOL + Vector3(0, 0.07, 0)))
 	glove = _spawn_story("glove", Transform3D(Basis(Vector3.UP, 0.7), GLOVE_AT))
 	_small_things()
+	ball_game = StoryBall.new()
+	ball_game.name = "ball"
+	add_child(ball_game)
+	ball_game.setup(self)
 	fish = spawn_carry("fish", Transform3D(Basis(Vector3.UP, 0.4), CornerWorld.FISH + Vector3(0, 0.06, 0)), "doorstep")
 	small_plate = StreetGeo.baked(func(g: StreetGeo):
 		g.cyl(0.12, 0.012, Vector3.ZERO, Color(0.96, 0.93, 0.85), -1.0, 14)
@@ -113,9 +119,16 @@ func _ready() -> void:
 	cam.user_pitch = -0.1
 	cam.idle_t = -1.0
 	cam.snap()
+	bubbles = StoryBubbleKeeper.new()
+	bubbles.name = "Bubbles"
+	bubbles.cam = cam
+	add_child(bubbles)
+	bubbles.add(lady.bubble, lady.bubble.position)
+	bubbles.add(cat.bubble, Vector3(cat.bubble.position.x, 0.72 * StoryCastAdapter.SCALE if StoryCat.USE_CAST else cat.bubble.position.y, cat.bubble.position.z))
+	bubbles.add(ball_game.bubble, ball_game.bubble.position)
 	ui = preload("res://story/story_ui.gd").new()
 	add_child(ui)
-	ui.stamp_list = ["lunch", "cat_friend", "wool", "fish", "treat", "pat", "getaway"]
+	ui.stamp_list = ["lunch", "cat_friend", "wool", "fish", "treat", "pat", "getaway", "over_wall"]
 	ui.mission_title = StoryData.MISSIONS["her_lunch"]["title"]
 	ui.pressed.connect(_on_ui)
 	ui.orbit.connect(func(dx, dy): cam.orbit(dx, dy))
@@ -441,7 +454,7 @@ func _story_tick(dt: float) -> void:
 	hide.tick(dt)
 	ui.set_sniff(hide.sniffing)
 	# her face: worn once her figure is built; an O while she says something surprised
-	if face == null and lady.model != null:
+	if face == null and lady.model != null and lady.cast_body == null:
 		face = StoryFace.new()
 		face.name = "Face"
 		lady.model.add_child(face)
@@ -471,12 +484,24 @@ func offered() -> StoryMission:
 		return mission
 	return hs_mission
 
+## The mission the player is IN, or null (5 Dec, the director: the panel named a mission
+## the player was not doing, in every frame). In: hide and seek once the cat counts; her
+## lunch once the cat walks with her or the way in is open; the ball once it is over the wall
+## and she has gone after it. Otherwise the panel shows only the hearts of those she has met.
+func in_mission() -> StoryMission:
+	if hs_mission.running and hs_mission.step >= 2:
+		return hs_mission
+	if mission.running and (mission.step >= 2 or cat.mode in ["follow", "to_step", "call", "fussed"]):
+		return mission
+	if ball_game != null and ball_game.player_in():
+		return ball_game.mission
+	return null
+
 func _panel() -> void:
-	var m := offered()
-	var other := hs_mission if m == mission else mission
-	ui.mission_title = str(m.def["title"])
-	ui.mission_line = m.say() if m.running else "Done for today"
-	ui.mission_other = str(other.def["title"]) if other.running else ""
+	var m := in_mission()
+	ui.mission_title = str(m.def["title"]) if m != null else ""
+	ui.mission_line = m.say() if m != null else ""
+	ui.mission_other = ""
 	var rs := []
 	for who in save_file.data["met"]:
 		rs.append([who, level(who)])
@@ -979,7 +1004,14 @@ func state() -> Dictionary:
 		"shoos": shoos, "hop_queue": hop_queue.size(), "cam": cam.snapshot(),
 		"intro": intro != null and is_instance_valid(intro) and not intro.done, "glances": glances, "glance_on": glance_cam != null,
 		"things": things.snapshot(), "hide": hide.snapshot(), "hs": hs_mission.snapshot(), "offered": offered().id,
-		"face": {"on": face != null, "o": face != null and face.is_o}}
+		"face": _face_snap(), "ball": ball_game.snapshot() if ball_game != null else {}}
+
+## Her face (the rule "face"): the CAST body's mood when she wears it, else StoryFace's O.
+func _face_snap() -> Dictionary:
+	if lady.cast_body != null and lady.cast_body.body != null:
+		var b = lady.cast_body.body
+		return {"on": b.visible, "o": str(b.mood) == "surprised", "mood": b.mood}
+	return {"on": face != null, "o": face != null and face.is_o}
 
 func _debug(a) -> Variant:
 	if not (test_mode or DisplayServer.get_name() == "headless"):
@@ -1045,6 +1077,12 @@ func _debug(a) -> Variant:
 		cat.pose_at(Vector3(c[0], c[1], c[2]), str(c[3]))
 	if d.has("cat_home"):
 		cat.reset_home()
+	if d.has("ball_done"):
+		# the ball game done this many times before (picks its turn); begins it now
+		save_file.mission("ball")["done"] = int(d["ball_done"])
+		save_file.mission("ball")["done_at"] = 0.0
+		ball_game.mission.running = false
+		ball_game.mission.begin()
 	if d.has("give"):
 		var it: Item = null
 		match str(d["give"]):
@@ -1052,6 +1090,7 @@ func _debug(a) -> Variant:
 			"wool": it = wool
 			"fish": it = fish
 			"treat": it = treat
+			"ball": it = ball_game.ball
 		if it and dog.carrying == null:
 			it.grab_enabled = true
 			dog.grab(it)
@@ -1195,6 +1234,8 @@ func _debug(a) -> Variant:
 		who.on_dog_hello(dog)
 	# pictures of the hello on a slow page (1 frame a second under load: game time crawls),
 	# each thing set straight into its state
+	if d.has("ball_shot"):
+		ball_game.debug_state(str(d["ball_shot"]))
 	if d.has("trick"):
 		lady.biscuits = maxi(lady.biscuits, 1)
 		lady._start_trick()

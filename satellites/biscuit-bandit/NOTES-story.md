@@ -1,6 +1,74 @@
-# NOTES-story.md: the STORY lane (the old lady's corner, "Her lunch", "Hide and seek with the cat")
+# NOTES-story.md: the STORY lane (the old lady's corner, "Her lunch", "Hide and seek with the cat", "The ball over the wall")
 
-## RESUME (5 Dec from 01:37 UTC, after the box restarted at 00:29; keep this true)
+## RESUME, BRIEF 5 DEC 05:00 (the short job: stop 07:45, report 08:00; step 10 is the NEXT brief's, not this one's)
+- DONE 05:12 merged `biscuit-cast-dec04` 8dbcea4c9 (OLD LADY READY 1677f65cf, CHILD READY 3202688da, POSTMAN READY
+  3d9db5adf): 41/41 after the merge.
+- DONE (1) THE OLD LADY WEARS THE CAST BODY: `game/story/lady_body.gd` (StoryLadyBody, switch `StoryLady.USE_CAST`).
+  Her brain is unchanged (story_lady.gd on the street person, which stays posed but hidden: the rules read it); the
+  cast body takes her plan: sits at her table and on her bench (seat channel), eats and sips, a startle when the
+  cat calls, stands and pats the cat at her door, shoo and tut, hands to her cheeks then the whole-body laugh at
+  the empty plate, a hello's pat (and the "chin" as a second pat), her hand out palm up for what the dog carries,
+  the biscuit held low / at her ear / high for Sit, Speak, Up (the act "give" aimed at a point), the four
+  friendship looks from her level, surprised while she says something surprised. Her blob shadow (12 triangles);
+  StoryFace is no longer worn. Rule `lady_cast`; rule `face` reads the cast face's mood.
+- DONE (2) the small faults: the marks (dig holes 0.1 -> 0.19 m, a light rim and clods thrown on the paving, a big
+  green wellington; wet prints twice the size and dark; the can's puddle 0.65 m, the bath's splash 0.55 m); THE
+  BUBBLE never cut and never huge (`bubble_keeper.gd`: a line at most 30 px of 390, slid back inside the picture;
+  rule `bubble_kept`); THE PANEL names only the mission the player is IN (`StoryMain.in_mission()`), or nothing
+  (the hearts only, no box): rules `boot`, `hs_panel` rewritten.
+- DONE (3) M4 THE BALL OVER THE WALL with the CAST child: `game/story/story_ball.gd` (StoryBall), data
+  `StoryData.MISSIONS["ball"]`, resident `child`. Turns: roses (walk softly, a trot flattens them), bunker lid
+  (paws up), water butt (paws up), then one of the three by the day. Stamp "over_wall". Rules `ball_kick`,
+  `ball_roses`, `ball_bot` (the bot that finishes it), `ball_turns`, `ball_home`, `ball_hello`.
+- Rules: `node test/story-rules.mjs` (first `BB_SCRATCH=/tmp/biscuit-scratch-story tools/check.sh 1 res://story/corner.tscn`).
+- (4) PICTURES: build `BB_SCRATCH=/tmp/biscuit-scratch-story-b BB_SCENE=res://story/corner.tscn tools/build-web.sh`,
+  copy `web/` to `/tmp/biscuit-scratch-story/web`, `BB_SCRATCH=/tmp/biscuit-scratch-story BB_PORT=8961 tools/serve.sh start`,
+  then `/tmp/biscuit-scratch-story/chain6.sh` (four runs of `test/story-sheet4.mjs` under the lock), then
+  `python3 test/story-sheet4.py /home/codespace/lw-drafts/drops-dec04/biscuit/sheets/story-corner-4.png`.
+- NEXT: the sheet, what is wrong in it, the report `/home/codespace/lw-drafts/week-dec03/reports/` (brief of 05:00).
+
+## The ball over the wall (the book's M4), as built 5 Dec
+- WHO AND WHERE: the CAST child on the pavement outside the dog's own front (5.9, 3.85), her red ball in her hand.
+  The dog ON THE STREET within 6 m of her (or 3 m anywhere; never at the corner's start, where the dog is 5.5 m off
+  in the old lady's garden), with no other game in hand: "Catch!", she throws it far too high: it sails over the
+  end of the cat's wall and up the side passage into the old lady's rose bed at the back (1.9 s, 4.6 m up).
+- BEATS (StoryData.MISSIONS["ball"]): kick (until it lands) -> find ("Her ball is in the roses. Find a way in";
+  the guide marks it) -> carry ("Take it back to her"; dropped far from her: back to find, the guide on the ball)
+  -> fetch (three throws along the pavement, 5 to 6 m, away from the dog) -> done: "Good dog! Again tomorrow?",
+  arms up, stamp `over_wall` (a ball over a wall), the child to friend (2). Comes round after 60 s (the corner's
+  "tomorrow" line, as the other two).
+- GIVING: dropped within 1.7 m of her she kneels and picks it up; or a hello with it in the mouth: the CAST give
+  (her hand out palm up as the dog comes, `took(item)`). Either way: "My ball! Thank you!", both arms up.
+- WRONG, NEVER CRUEL: run home with it: "Hey! My ball!", a stamp of the foot (`hmph`), and she walks to the gap
+  in the dog's fence and waits there, worried, until it is brought (rule `ball_home`). The ball dropped anywhere
+  waits where it lies. Trotting through the roses flattens them for 25 s (a rustle; "My roses!" if the old lady
+  could see, which from her table and her bench she cannot); walking softly they bend round her and spring back.
+- THE CHILD'S HELLO: the CAST lane's own answers whenever her ball is in her hand (a pat, then she throws it: the
+  corner turns the CAST's little flying ball into the real one, so every hello's throw is a real fetch); with her
+  ball over the wall, a hello: she points to where it went, "My ball's over there!". A hello is worth "knows you"
+  (once a day); the finished game, "friend".
+- COST: the child 2,868 triangles + a 12-triangle blob, 2 draws; the ball 1 draw; the rose bed and three bushes
+  4 draws, about 1,700 triangles, no shadow, not drawn past 13.5 m (from the street they are behind the cottage).
+
+## Asked of other lanes (5 Dec, brief of 05:00)
+- CAST: (1) a seated pat and a seated chin scratch for the old lady (the standing "pat" act is used while she
+  sits: it bends her forward, but the legs were made for standing); (2) knitting on her bench (needles in her lap;
+  she sits with her hands at rest today); (3) a kick for the child (she THROWS the ball over the wall: the book has
+  her kick it); (4) the child stamping her foot (she uses `hmph`); (5) still: the cat's curled-up sleep.
+- DOG: still the hello pose for a dog standing on a sill (her face is behind the dog's head from the chase camera:
+  the two-shot only swings when the person is to one side).
+- WORLD: the child is on the pavement outside the dog's own front at all times (no part of the day yet).
+
+## Decisions made alone (5 Dec, brief of 05:00)
+- M4's turns fitted to this corner: the book's 2nd (the gardener's deckchair) and 3rd (the postman's bike shed in
+  the back lane) need a resident and a place the corner has not got; they became the coal bunker's lid and the
+  water butt (both paws up, a move that exists). The 4th and on: one of the three by the day.
+- She throws instead of kicking (the CAST child has a throw; no kick yet).
+- The hook: the dog on the street within 6 m of her (or 3 m anywhere), and not in another mission.
+- A hello to the child is worth "knows you"; the finished game "friend" (the book's climb).
+- The panel shows NOTHING but the hearts when the player is in no mission (no "Done for today", no "or ...").
+
+## RESUME (5 Dec from 01:37 UTC, after the box restarted at 00:29; kept for the record)
 The owner played step 8 at 01:30 and asked to interact with the people: the hello contract (BISCUIT-COMMON,
 "Added 01:40 UTC 5 Dec") came FIRST, then brief 105 goes on (its steps 1 to 5 were already committed).
 Merged: world 90fd57aa0, cast c0707fddd (no OLD LADY READY, no CHILD READY at 02:17), dog 7f3fbd59c (HELLO READY).

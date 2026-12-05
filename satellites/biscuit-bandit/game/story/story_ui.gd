@@ -37,8 +37,8 @@ func _draw_panel() -> void:
 	# under the book (beside it the town draws the "nobody sees you" eye): it ends 20 px over the stick
 	var x := book_rect.position.x
 	var y := book_rect.end.y + 8.0 * u
-	if canvas.get_viewport_rect().size.y < 360.0 * u:
-		_draw_panel_compact(f, x, y)
+	if canvas.get_viewport_rect().size.y < 360.0 * u or mission_title == "":
+		_draw_panel_compact(f, x, y)        # no mission the player is in: only the hearts, no box, no words
 		return
 	var line := mission_line
 	var tw := f.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -85,6 +85,8 @@ func _draw_panel_compact(f: Font, x: float, y: float) -> void:
 		for k in 3:
 			_heart(c + Vector2(20 * u + k * 16 * u, 0), 7.2 * u, Color(0.95, 0.42, 0.42) if k < lv else Color(0.98, 0.94, 0.86, 0.45), k < lv)
 	_b_flush()
+	if mission_line == "":
+		return
 	var fs := int(16 * u)
 	var lc := Vector2(x, y + 14 * u)
 	canvas.draw_string_outline(f, lc, mission_line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(4 * u), Color(0.1, 0.07, 0.05, 0.8))
@@ -140,6 +142,10 @@ func icon(id: String, c: Vector2, s: float, col: Color) -> void:
 			_b_tri(c + Vector2(0.35, 0) * s, c + Vector2(0.85, -0.35) * s, c + Vector2(0.85, 0.35) * s, col)
 		"treat":
 			_b_line(c + Vector2(-0.6, 0.2) * s, c + Vector2(0.6, -0.2) * s, s * 0.35, col)
+		"over_wall":
+			# a ball over a wall
+			_b_disc(c + Vector2(0.1, -0.35) * s, 0.38 * s, col, 1.0, 1.0, 14)
+			_b_line(c + Vector2(-0.85, 0.45) * s, c + Vector2(0.85, 0.45) * s, s * 0.32, col)
 		_:
 			super(id, c, s, col)
 

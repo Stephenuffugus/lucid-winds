@@ -197,7 +197,8 @@ func _run() -> void:
 		"turn3_big", "turn2_time", "cat_levels", "door_pat", "intro", "keep", "stuck_cat", "stuck_room", "refill", "kind_acts", "hello_play", "small_things", "answers_each", "answers_10min",
 		"hs_low", "hs_wrong", "hs_high", "hs_turned", "hs_turned_wrong", "hs_panel", "face",
 		"hello_contract", "hello_cat", "hello_cat_play", "hello_cat_nap", "hello_lady", "hello_lady_give", "hello_lady_trick",
-		"hello_worth", "lady_bench", "hs_bench_spot", "hs_found_two_shot"]
+		"hello_worth", "lady_bench", "hs_bench_spot", "hs_found_two_shot", "bubble_kept", "lady_cast",
+		"ball_kick", "ball_roses", "ball_bot", "ball_turns", "ball_home", "ball_hello"]
 	# the long ones (minutes of game time) run only when named: node test/story-rules.mjs answers_10min
 	var LONG := ["answers_10min"]
 	for c in cases:
@@ -216,7 +217,7 @@ func case_boot() -> void:
 	var a := st()
 	var mouth: float = s.dog.mouth_pos().y - s.dog.global_position.y
 	ok("boot", a["mission"]["step"] == "friend" and a["lady"]["plan"] == "table" and a["cat"]["mode"] == "wall"
-		and a["lunch"]["state"] == "home" and a["window"] == "open" and not a["flap"] and a["panel"]["line"] != "",
+		and a["lunch"]["state"] == "home" and a["window"] == "open" and not a["flap"] and a["panel"]["line"] == "",
 		{"step": a["mission"]["step"], "lady": a["lady"]["plan"], "cat": a["cat"]["mode"], "mouth_h": snappedf(mouth, 0.01),
 		"line": a["panel"]["line"], "met": a["met"]})
 
@@ -1186,17 +1187,22 @@ func case_hs_turned_wrong() -> void:
 	ok("hs_turned_wrong", log["open"][0] == "idle" and log["open"][1] == 1 and log["step_after"] == "ask"
 		and log["bark"][0] == "idle" and log["bark"][1] == 2, log)
 
-## The panel offers one mission and names the other beside it; never an order: after her
-## lunch is done it offers hide and seek; asking for the game is refused with something in her mouth.
+## (5 Dec) The panel names ONLY the mission the player is in, or nothing: at the start
+## nothing (the hearts only); walking the cat to her step, "Her lunch"; the cat counting,
+## "Hide and seek with the cat"; never a second title beside it. Asking for the game is
+## still refused with something in her mouth.
 func case_hs_panel() -> void:
 	var log := {}
 	await wait(5)
-	log["start"] = [st()["offered"], s.ui.mission_title, s.ui.mission_other]
-	s.last_done = "her_lunch"
-	s.mission.running = false
+	log["start"] = [s.ui.mission_title, s.ui.mission_line, s.ui.mission_other]
+	s.mission.step = 2
+	s._panel()
+	log["lunch_in"] = [s.ui.mission_title, s.ui.mission_other]
+	s.mission.step = 0
+	log["asked"] = await _hs_ask(0)
 	await wait(3)
-	log["after_lunch"] = [st()["offered"], s.ui.mission_title, s.ui.mission_other]
-	s.mission.begin()
+	log["hs_in"] = [s.ui.mission_title, s.ui.mission_other, s.ui.mission_line]
+	await fresh()
 	dbg({"level": {"cat": 2}})
 	dbg({"dog": [StoryHide.WALL_FOOT.x - 0.3, 0.02, StoryHide.WALL_FOOT.z], "give": "wool"})
 	await wait(10)
@@ -1204,12 +1210,64 @@ func case_hs_panel() -> void:
 	s.dog.bark()
 	await wait(3)
 	log["with_wool"] = s.hide.state
-	ok("hs_panel", log["start"][0] == "her_lunch" and log["start"][2] == "Hide and seek with the cat"
-		and log["after_lunch"][0] == "hide_seek" and log["after_lunch"][1] == "Hide and seek with the cat"
-		and log["with_wool"] == "idle", log)
+	ok("hs_panel", log["start"][0] == "" and log["start"][1] == "" and log["start"][2] == ""
+		and log["lunch_in"][0] == "Her lunch" and log["lunch_in"][1] == ""
+		and log["hs_in"][0] == "Hide and seek with the cat" and log["hs_in"][1] == "" and log["with_wool"] == "idle", log)
+
+## (5 Dec) A bubble is never cut by the screen's edge and never huge: on her sill, the
+## lens close behind the dog, "Oh! Hello, you" over her head stays inside the picture
+## at a line of 30 px or less (of 390).
+func case_bubble_kept() -> void:
+	get_tree().root.size = Vector2i(844, 390)
+	dbg({"dog": [2.0, CornerWorld.SILL_Y + 0.02, -6.3], "yaw": PI * 0.5})
+	await wait(30)
+	s.lady.say("Oh! Hello, you", 3.0)
+	await wait(6)
+	var k: Dictionary = s.bubbles.last
+	var r: Array = k.get("rect", [0, 0, 0, 0])
+	var v: Array = k.get("view", [0, 0])
+	var inside: bool = r[0] >= 0.0 and r[1] >= 0.0 and r[0] + r[2] <= v[0] + 0.5 and r[1] + r[3] <= v[1] + 0.5
+	get_tree().root.size = Vector2i(64, 64)
+	ok("bubble_kept", k.get("text", "") == "Oh! Hello, you" and inside and float(k.get("px", 99)) <= 30.0 * float(v[1]) / 390.0 + 0.1
+		and float(v[1]) == 390.0, {"kept": k, "clamped_frames": s.bubbles.clamped})
+
+## (5 Dec) The old lady wears the CAST lane's body (OLD LADY READY): the street figure is
+## hidden; at her table she sits; at her door she stands and pats the cat; a hello on her
+## bench is a pat, a held-out hand for a thing, a biscuit held up for Up; she is never
+## greeted twice (the cast body stays out of the group); she shows her friendship look.
+func case_lady_cast() -> void:
+	var L = s.lady
+	var log := {}
+	await wait(20)
+	var b = L.cast_body.body if L.cast_body != null else null
+	log["worn"] = b != null and not L.model.visible
+	log["greetables"] = get_tree().get_nodes_in_group("greetable").filter(func(n): return n == b).size()
+	log["table"] = [b.pose_name if b else "", snappedf(float(b.w_sit) if b else 0.0, 0.01)]
+	dbg({"lady": "fuss", "level": {"old_lady": 2}})
+	await wait(80)
+	log["fuss"] = [b.pose_name, b.acting(), b.friend]
+	dbg({"lady": "table"})
+	L._sit_on_bench()
+	dbg({"dog": [L.greet_spot().x, 0.02, L.greet_spot().z], "yaw": 0.0})
+	await wait(20)
+	L.on_dog_hello(s.dog)
+	await wait(10)
+	log["pat"] = [b.pose_name, b.acting(), L.greet_as]
+	await wait(150)
+	L.trick_i = 2
+	L._greet("hold", 6.0)
+	await wait(30)
+	var hand: Vector3 = L.cast_body.hand_point()
+	log["up_hand_y"] = snappedf(hand.y, 0.01)
+	log["up_act"] = b.acting()
+	ok("lady_cast", log["worn"] and log["greetables"] == 0 and log["table"][0] == "sit" and log["table"][1] > 0.8
+		and log["fuss"][0] == "stand" and log["fuss"][1] == "pat" and log["fuss"][2] == 2
+		and log["pat"][1] == "pat" and log["up_act"] == "give" and log["up_hand_y"] > 1.15, log)
 
 
-## Her face: worn on her figure; it smiles, and makes an O when she says something surprised.
+
+## Her face: it smiles, and is surprised (an O) when she says something surprised. Since
+## 5 Dec she wears the CAST lane's face (its mood "surprised"); StoryFace when the switch is off.
 func case_face() -> void:
 	await wait(10)
 	var a := st()
@@ -1220,7 +1278,7 @@ func case_face() -> void:
 	var o1: bool = st()["face"]["o"]
 	await wait(80)
 	var o2: bool = st()["face"]["o"]
-	ok("face", on and not o0 and o1 and not o2, {"on": on, "o": [o0, o1, o2]})
+	ok("face", on and not o0 and o1 and not o2, {"on": on, "o": [o0, o1, o2], "cast": s.lady.cast_body != null})
 
 # ---------------------------------------------------------------- THE HELLO (contract of 01:40 UTC 5 Dec)
 const CAT_FOOT := [3.2, 0.02, -3.2]          # 0.85 m from the foot of the cat's wall, under its sunny spot
@@ -1233,7 +1291,8 @@ func _hello() -> void:
 func _answers(who: Node) -> Array:
 	return who.hello_log.duplicate()
 
-## Both residents are greetable with the contract's methods; the cast body the cat wears is not;
+## The three residents (the cat, the old lady, since 5 Dec the child) are greetable with the contract's
+## methods; the cast bodies the cat and the old lady wear are not;
 ## the corner's own paw shows only for one in front of her nose (and steps aside for the DOG lane's).
 func case_hello_contract() -> void:
 	var g: Array = get_tree().get_nodes_in_group("greetable")
@@ -1252,7 +1311,7 @@ func case_hello_contract() -> void:
 	var away: Node = s.nearest_greetable()
 	var btn_away: bool = s.ui.hello_on
 	var dog_btn: bool = s.dog_has_hello()
-	ok("hello_contract", g.has(s.cat) and g.has(s.lady) and g.size() == 2 and methods and facing_cat == s.cat
+	ok("hello_contract", g.has(s.cat) and g.has(s.lady) and g.has(s.ball_game.child) and g.size() == 3 and methods and facing_cat == s.cat
 		and btn and dog_btn and away == null and not btn_away,
 		{"greetable": names, "methods": methods, "facing": str(facing_cat.name) if facing_cat else "", "button": btn,
 		"away": str(away.name) if away else "", "dog_lane_button": dog_btn})
@@ -1597,3 +1656,175 @@ func case_hs_found_two_shot() -> void:
 				nose_s += 1.0 / 60.0
 	ok("hs_found_two_shot", found and hw > 0.3 and nose_s >= StoryHide.NOSE_S - 0.1 and (tw > 0.3 or s.cam.get("two_w") == null),
 		{"found": found, "hello_w": snappedf(hw, 0.01), "two_w": snappedf(tw, 0.01), "nose_s": snappedf(nose_s, 0.01)})
+
+
+# ---------------------------------------------------------------- THE BALL OVER THE WALL (the book's M4)
+const STREET_IN := [Vector3(-1.15, 0, 3.75), Vector3(-1.15, 0, 1.9), Vector3(3.0, 0, -1.2), Vector3(3.0, 0, -9.5)]
+
+func B() -> StoryBall:
+	return s.ball_game
+
+## Near the child on the pavement until she throws and the ball lands.
+func _ball_start(done_before := 0) -> bool:
+	s.save_file.mission("ball")["done"] = done_before
+	s.save_file.mission("ball")["done_at"] = 0.0
+	dbg({"dog": [4.4, 0.02, 4.5], "yaw": -PI * 0.5})
+	for i in 420:
+		await get_tree().physics_frame
+		if B().landed_over:
+			return true
+	return false
+
+## Steer to the ball and take it (the street's grab; paws up where it lies on a top).
+func _take_ball(n := 400) -> bool:
+	var bp: Vector3 = B().ball.pos()
+	await steer_to(bp, n, false, 0.5)
+	await face(Vector3(bp.x - dpos().x, 0, bp.z - dpos().z))
+	s._grab()
+	await wait(20)
+	if s.dog.carrying != B().ball:
+		s.dog.try_paws_up()
+		await wait(90)
+	return s.dog.carrying == B().ball
+
+## Bring it to her and drop it at her feet.
+func _drop_at_child() -> void:
+	var cp: Vector3 = B().child.global_position
+	await steer_to(cp, 600, false, 0.95)
+	s.dog.drop()
+	await wait(80)
+
+## The hook: near her she throws; the ball sails over the cat's wall into the roses; she
+## goes on tiptoe at the wall, "Oh no!"; the panel still names nothing until the dog goes after it.
+func case_ball_kick() -> void:
+	var log := {}
+	log["landed"] = await _ball_start(0)
+	await wait(200)
+	var b := B().snapshot()
+	var bp: Vector3 = B().ball.pos()
+	log["ball"] = Item._v(bp)
+	log["in_roses"] = StoryBall.ROSES.grow(0.2).has_point(Vector2(bp.x, bp.z))
+	log["plan"] = b["plan"]
+	log["step"] = b["mission"]["step"]
+	log["said"] = b["say"]
+	log["panel"] = s.ui.mission_title
+	log["child_at_wall"] = B().child.global_position.distance_to(StoryBall.CHILD_WALL) < 0.3
+	ok("ball_kick", log["landed"] and log["in_roses"] and log["plan"] == "wall" and log["step"] == "find" and log["panel"] == ""
+		and log["child_at_wall"], log)
+
+## The roses: walked through softly they bend and spring back; trotted through, flattened.
+func case_ball_roses() -> void:
+	var log := {}
+	var R := StoryBall.ROSES
+	dbg({"dog": [R.position.x - 0.5, 0.02, R.get_center().y], "yaw": -PI * 0.5})
+	await wait(10)
+	await steer_to(Vector3(R.end.x + 0.6, 0, R.get_center().y), 400, false, 0.2, true)
+	log["walk"] = [B().bent, B().flattened]
+	await wait(120)
+	var back := 0.0
+	for b in B().bushes:
+		back = maxf(back, absf((b as Node3D).basis.get_euler().length()))
+	log["sprung_back"] = snappedf(back, 0.01)
+	await steer_to(Vector3(R.position.x - 0.6, 0, R.get_center().y), 400, true, 0.2)
+	log["trot"] = [B().bent, B().flattened]
+	ok("ball_roses", log["walk"][0] >= 1 and log["walk"][1] == 0 and log["sprung_back"] < 0.05 and log["trot"][1] >= 1, log)
+
+## THE BOT: the whole mission, turn one. In by her gate and the side passage, the ball out of
+## the roses, back to her, dropped at her feet; three throws of fetch; the stamp; a friend.
+func case_ball_bot() -> void:
+	var log := {}
+	log["landed"] = await _ball_start(0)
+	await route(STREET_IN, 500)
+	log["in_panel"] = s.ui.mission_title
+	log["took"] = await _take_ball()
+	var back := STREET_IN.duplicate()
+	back.reverse()
+	await route(back, 500)
+	await _drop_at_child()
+	log["given"] = B().given
+	log["step_after_give"] = B().mission.snapshot()["step"]
+	for k in 3:
+		for i in 300:
+			await get_tree().physics_frame
+			if B().fetch_out and B().fly_t < 0.0 and B().ball.state == "dropped":
+				break
+		log["throw_%d" % k] = Item._v(B().ball.pos())
+		var t: bool = await _take_ball(500)
+		await _drop_at_child()
+		log["fetch_%d" % k] = [t, B().fetches]
+	await wait(30)
+	log["done"] = B().mission.done_count()
+	log["stamp"] = s.stamp_log.has("over_wall")
+	log["child_level"] = s.level("child")
+	log["log"] = B().log
+	ok("ball_bot", log["landed"] and log["took"] and log["given"] and B().fetches >= 3 and log["done"] == 1 and log["stamp"]
+		and log["child_level"] >= 2 and log["in_panel"] == "The ball over the wall", log)
+
+## Turns two and three: on the coal bunker's lid, in the water butt: paws up and take it.
+func case_ball_turns() -> void:
+	var log := {}
+	log["landed2"] = await _ball_start(1)
+	log["turn2"] = B().turn_id
+	log["lid"] = Item._v(B().ball.pos())
+	dbg({"dog": [-2.62, 0.02, -10.0], "yaw": PI * 0.5})
+	await wait(10)
+	log["took2"] = await _take_ball(100)
+	log["paws2"] = s.dog.paws_count
+	await fresh()
+	log["landed3"] = await _ball_start(2)
+	log["turn3"] = B().turn_id
+	log["butt"] = Item._v(B().ball.pos())
+	dbg({"dog": [3.35, 0.02, -6.3], "yaw": PI * 0.5})
+	await wait(10)
+	log["took3"] = await _take_ball(100)
+	ok("ball_turns", log["landed2"] and log["turn2"] == "bunker" and log["took2"] and log["landed3"] and log["turn3"] == "butt"
+		and log["took3"], log)
+
+## Run home with it: she stamps her foot and waits sadly at the gap in the dog's fence;
+## a hello there gives it back (the cast's give) and the game goes on.
+func case_ball_home() -> void:
+	var log := {}
+	log["landed"] = await _ball_start(0)
+	dbg({"dog": [8.6, 0.02, -3.0], "yaw": 0.0, "give": "ball"})
+	await wait(20)
+	log["carrying"] = s.dog.carrying == B().ball
+	for i in 300:
+		await get_tree().physics_frame
+		if B().plan == "sad" and B().walk_to == null:
+			break
+	log["plan"] = B().plan
+	log["at_gate"] = B().child.global_position.distance_to(StoryBall.CHILD_GATE) < 0.4
+	await steer_to(Vector3(8.3, 0, 2.3), 400, false, 0.3)
+	await steer_to(B().child.global_position, 300, false, 1.0)
+	await wait(40)
+	s.dog.say_hello(B().child)
+	for i in 400:
+		await get_tree().physics_frame
+		if B().given:
+			break
+	log["given"] = B().given
+	log["plan_after"] = B().plan
+	ok("ball_home", log["landed"] and log["carrying"] and log["plan"] == "sad" and log["at_gate"] and log["given"]
+		and log["plan_after"] == "fetch", log)
+
+## Three things with the child, found without a word: a hello (a pat, then she throws her
+## ball: a REAL fetch, the corner's ball); with her ball over the wall, a hello: she points to it.
+func case_ball_hello() -> void:
+	var log := {}
+	s.save_file.mission("ball")["done"] = 1
+	s.save_file.mission("ball")["done_at"] = Time.get_unix_time_from_system()     # not due: no hook
+	var c: Node3D = B().child
+	dbg({"dog": [c.global_position.x - 0.9, 0.02, c.global_position.z - 0.3], "yaw": -PI * 0.5})
+	await wait(60)
+	s.dog.say_hello(c)
+	for i in 500:
+		await get_tree().physics_frame
+		if B().ball.state == "dropped" and B().fly_t < 0.0:
+			break
+	log["thrown"] = Item._v(B().ball.pos())
+	log["out"] = B().ball.state
+	log["level"] = s.level("child")
+	log["took"] = await _take_ball(400)
+	await _drop_at_child()
+	log["back"] = B().has_ball
+	ok("ball_hello", log["out"] == "dropped" and log["took"] and log["back"] and log["level"] >= 1, log)
