@@ -48,7 +48,11 @@
    (rule `test/world-facing.mjs`: her head is 0.29 m farther from the lens than her middle in every place). Asked: the
    nape tufts' tips `C_SADDLE` or `C_COAT` (or no nape tufts), the side neck tufts' tips `C_COAT`, the collar a little
    lower and thinner at the back (hidden under the scruff from above), and a look from the chase camera dead behind
-   and 25 degrees round. Until then the world opens every place 25 degrees round behind her right shoulder
+   and 25 degrees round. ALSO (the quick look with the tufts darkened in a scratch copy, `/tmp/biscuit-scratch-world/
+   look/nape.png`: the pale spot does not go): the head sphere `_sph("head", ..., C_CROWN, C_BELLY, 0.5, -0.45)`
+   (dog_body.gd:727) shades to the pale C_BELLY on its underside, and from behind and above that pale underside shows
+   as a patch on the back of her skull just above the collar. The pale belly colour wants to stay on the FRONT of
+   the head only (the throat and the chin), the back of the skull ginger down to the collar. Until then the world opens every place 25 degrees round behind her right shoulder
    (`world_main.gd SETTLE_SIDE`), where her length and her muzzle's line show.
 2. **The portrait drift through walls** (STEP8-LOOK 4): guarded from the world (`_guard_portrait`: the arc tested for
    solids, the idle clock held back). The test belongs inside `follow_cam.gd` (the same nine rays before `want_front`).
