@@ -1042,11 +1042,15 @@ func case_hs_wrong() -> void:
 		await get_tree().physics_frame
 	var sp0: String = s.hide.spot_id
 	var at: Vector3 = StoryHide.SPOTS[sp0]["at"]
-	# a sprint toward it from 4 m
-	var from := Vector3(at.x, 0, at.z) + (StoryHide.WALL_FOOT - Vector3(at.x, 0, at.z)).normalized() * 4.5
+	# a sprint toward it along its own way there (always open ground)
+	var via0: Array = StoryHide.SPOTS[sp0]["via"]
+	var from: Vector3 = via0[via0.size() - 1]
+	if from.y > 0.5:
+		from = via0[0]
 	dbg({"dog": [from.x, 0.02, from.z]})
 	await wait(5)
-	await steer_to(Vector3(at.x, 0, at.z), 90, true, 2.0)
+	await steer_to(Vector3(at.x, 0, at.z), 50, true, 0.2)
+	s.drive = Vector3.ZERO
 	await wait(10)
 	log["slip_run"] = [sp0, s.hide.spot_id, s.hide.slips]
 	# a loud bark near it (running, so not soft)
@@ -1055,11 +1059,14 @@ func case_hs_wrong() -> void:
 			break
 		await get_tree().physics_frame
 	var sp1: String = s.hide.spot_id
-	var at1: Vector3 = StoryHide.SPOTS[sp1]["at"]
-	dbg({"dog": [at1.x + 3.0, 0.02, at1.z]})
+	var via1: Array = StoryHide.SPOTS[sp1]["via"]
+	var from1: Vector3 = via1[via1.size() - 1]
+	if from1.y > 0.5:
+		from1 = via1[0]
+	dbg({"dog": [from1.x, 0.02, from1.z]})
 	await wait(5)
-	s.drive = Vector3(0, 0, 1)
-	await wait(30)
+	s.drive = (StoryHide.WALL_FOOT - from1).normalized() * 0.5
+	await wait(20)
 	s.dog.bark_cd = 0.0
 	s.dog.bark()
 	s.drive = Vector3.ZERO
