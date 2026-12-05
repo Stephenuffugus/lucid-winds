@@ -184,6 +184,34 @@ signal voice(what: String)                  # "greet": the friend's greeting sou
 const REACT_R := 5.0
 const REARM_R := 7.5
 const BEST_R := 12.0               # a best friend greets her from this far (brief 128 item 3)
+## (brief 137 item 3) one hail at a time: `hail_speaker` is the friend whose call is heard and read
+## now; a best friend who sees her while another calls (or while a nearer best friend has yet to see
+## her) waves instead (`hail_quiet`: the whole arm, no bubble, no sound). Words only within
+## HAIL_WORDS_R of the lens (at 12 m they were 6 px): beyond it, the arm and the "hail_far" sound.
+static var hail_speaker: Node = null
+var hail_quiet := false
+var _stride_k := 1.0
+const HAIL_WORDS_R := 8.0
+
+func _lens_m() -> float:
+	var p = lens_pos()
+	return (p as Vector3).distance_to(global_position) if p is Vector3 else 0.0
+
+func _may_call(d: Node3D, dist: float) -> bool:
+	if hail_speaker != null and is_instance_valid(hail_speaker) and not hail_speaker.is_queued_for_deletion() and hail_speaker != self and str(hail_speaker.get("performing")) == "hail" and not bool(hail_speaker.get("hail_quiet")):
+		return false
+	if not is_inside_tree():
+		return true
+	for n in get_tree().get_nodes_in_group("greetable"):
+		if n == self or not (n is CastPerson):
+			continue
+		var o: CastPerson = n
+		if o.is_queued_for_deletion() or o.friend < 3 or not o.react_near or not o._far_armed or not o.is_visible_in_tree():
+			continue
+		var od := Vector2(o.global_position.x - d.global_position.x, o.global_position.z - d.global_position.z).length()
+		if od < dist - 1.0 and od < BEST_R + 2.0:
+			return false            # a nearer best friend will call when she sees her
+	return true
 var _far_armed := true
 const BEST := {"old_lady": "clap", "postman": "open_arms", "child": "dance", "gardener": "slap", "baker": "delight", "shopkeeper": "delight"}
 const BEST_SEATED := {"dance": "delight", "open_arms": "clap"}
@@ -444,7 +472,14 @@ func perform(what: String, at = null) -> bool:
 	_perf_fired = {}
 	if knitting:
 		set_knitting(false)
-	voice.emit(what)
+	if what == "hail":
+		# within HAIL_WORDS_R of the lens the call is words in a bubble (and the "hail" sound); beyond it the
+		# whole arm and a call the SOUND lane plays by the name "hail_far"; a friend who only waves says nothing
+		if not hail_quiet:
+			voice.emit("hail" if _lens_m() <= HAIL_WORDS_R else "hail_far")
+	else:
+		hail_quiet = false
+		voice.emit(what)
 	performed.emit(what)
 	if what == "tut_tut":
 		_perform_aim()
@@ -494,6 +529,8 @@ func _perform_tick() -> void:
 	for w in PERFORM_WORDS.get(performing, []):
 		if k >= float(w[1]) and k < float(w[2]):
 			said = str(w[0])
+	if performing == "hail" and (hail_quiet or _lens_m() > HAIL_WORDS_R):
+		said = ""
 	if said == "":
 		if bubble != null:
 			bubble.call("hide_now")
@@ -563,6 +600,34 @@ func _seed() -> void:
 	_fid_next = _rng.randf_range(4.0, 11.0)
 	_ws = _rng.randf_range(-1.0, 1.0)
 	_ws_t = _ws
+	phase = _rng.randf()               # (brief 137 item 3) never in step with anyone: each walk starts at its own place in the stride
+	_stride_k = _rng.randf_range(0.9, 1.1)    # and has its own stride, so two who walk together drift apart
+
+## (brief 137 item 3) Never in step: someone walking within 3 m with the same foot forward for half a
+## second makes this one lengthen the stride a little (as people do) until they part.
+var _step_same := 0.0
+var _step_chk := 0.0
+func _out_of_step(dt: float) -> void:
+	_step_chk -= dt
+	if _step_chk > 0.0:
+		return
+	_step_chk = 0.2
+	if not is_inside_tree():
+		return
+	var same := false
+	for n in get_tree().get_nodes_in_group("greetable"):
+		if n == self or not (n is CastPerson):
+			continue
+		var o: CastPerson = n
+		if not o.is_queued_for_deletion() and o.speed > 0.3 and o.global_position.distance_to(global_position) < 3.0 and absf(wrapf(o.phase - phase, -0.5, 0.5)) < 0.08 and get_instance_id() > o.get_instance_id():
+			same = true
+			break
+	_step_same = _step_same + 0.2 if same else 0.0
+	if _step_same >= 0.4:
+		_stride_k = clampf(_stride_k * 1.07, 0.85, 1.25)
+		_step_same = 0.0
+	elif not same and _stride_k > 1.12:
+		_stride_k = move_toward(_stride_k, 1.0, 0.02)
 
 func _walk() -> Array:
 	var w := str(spec.get("walk", ROLE_WALK.get(role, "")))
@@ -590,6 +655,10 @@ func _life_tick(dt: float, moving: bool) -> void:
 				_far_armed = true
 			elif _far_armed and dist < BEST_R and dist > REACT_R and lp.z < 0.35 * dist and hello_step == "" and act_name == "" and performing == "" and not moving:
 				_far_armed = false
+				# (brief 137 item 3) ONE hails at a time: the nearest best friend calls; the others wave
+				hail_quiet = not _may_call(d, dist)
+				if not hail_quiet:
+					hail_speaker = self
 				perform("hail", d)
 		if react_near and friend >= 0:
 			if dist > REARM_R:
@@ -1873,8 +1942,9 @@ func pose_frame(dt: float) -> void:
 	if moving:
 		var wk := _walk()
 		var style: String = wk[4]
-		var stride := (float(wk[0]) * H if g == "walk" else 2.4 * s)
+		var stride := (float(wk[0]) * H if g == "walk" else 2.4 * s) * _stride_k
 		phase = fmod(phase + dt * maxf(spd, 0.4) / stride, 1.0)
+		_out_of_step(dt)
 		var th := TAU * phase
 		var amp := (float(wk[1]) if g == "walk" else 0.75)
 		var arm_amp := (float(wk[2]) if g == "walk" else 0.6)

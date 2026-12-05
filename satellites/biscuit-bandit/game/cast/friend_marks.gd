@@ -416,6 +416,11 @@ func tick(dt: float) -> void:
 		var base := size_of(n)
 		var sc := base * float(w[3]) * (1.0 + 0.55 * sin(PI * (1.0 - pop)) * pop)
 		var at := mark_at(n) + Vector3(0, 0.5 * (sc - base), 0)
+		if c != null:
+			var kept = keep_on_screen(c, at, sc, n)
+			if kept == null:
+				continue
+			at = kept
 		var fade := lens_fade(c.global_position, at) if c != null else 1.0
 		if fade <= 0.0:
 			continue
@@ -428,6 +433,48 @@ func tick(dt: float) -> void:
 	for i in range(k, mini(_last_k, MAX)):
 		mm.set_instance_transform(i, _HIDDEN)
 	_last_k = k
+
+## (brief 137 item 5) A marker stays WHOLE inside the frame's safe part: below the top strip where
+## the goal line lives (SAFE_TOP of the height), clear of the button columns at either side (SAFE_SIDE
+## of the width) and above SAFE_BOTTOM. Over the head where it fits; nudged down a little where it
+## nearly fits; where it would sit on the face (a tall friend 2 m from the lens), beside the head on
+## the side toward the middle of the screen. Returns the place, or null when the head itself is off
+## the safe part (no marker then).
+const SAFE_TOP := 0.12
+const SAFE_SIDE := 0.13
+const SAFE_BOTTOM := 0.8
+func keep_on_screen(c: Camera3D, at: Vector3, sc: float, n: Node3D) -> Variant:
+	if c.is_position_behind(at):
+		return null
+	var vs := c.get_viewport().get_visible_rect().size
+	var lo := Vector2(SAFE_SIDE * vs.x, SAFE_TOP * vs.y)
+	var hi := Vector2((1.0 - SAFE_SIDE) * vs.x, SAFE_BOTTOM * vs.y)
+	var depth := -(c.global_transform.affine_inverse() * at).z
+	if depth <= c.near:
+		return null
+	var px_per_m := vs.y / (2.0 * depth * tan(deg_to_rad(c.fov) * 0.5))
+	var half := 0.5 * sc * px_per_m
+	var p := c.unproject_position(at)
+	var head := c.unproject_position(at - Vector3(0, 0.5 * sc + CLEAR, 0))
+	if head.x < 0.0 or head.x > vs.x or head.y > hi.y:
+		return null
+	var q := p
+	q.x = clampf(q.x, lo.x + half, hi.x - half)
+	if q.y - half < lo.y:
+		var down := lo.y + half - (q.y - half)
+		if down > half * 0.8:
+			# no room over the head: beside it, toward the middle, at the eyes' height or lower
+			var side := 1.0 if head.x < vs.x * 0.5 else -1.0
+			var hh := (n.get("H") as float) / float(n.get("heads")) if n.get("H") != null and n.get("heads") != null else 0.22
+			q = Vector2(head.x + side * (0.5 * hh * px_per_m + half * 1.25), maxf(head.y + hh * 0.5 * px_per_m, lo.y + half))
+			q.x = clampf(q.x, lo.x + half, hi.x - half)
+		else:
+			q.y = lo.y + half
+	q.y = minf(q.y, hi.y - half)
+	if q.is_equal_approx(p):
+		return at
+	var b := c.global_transform.basis
+	return at + b.x * ((q.x - p.x) / px_per_m) - b.y * ((q.y - p.y) / px_per_m)
 
 var _last_k := MAX
 func shown_count() -> int:
