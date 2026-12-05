@@ -1,6 +1,12 @@
 # NOTES-cast.md: Biscuit Bandit, the CAST lane (brief 73, 4 Dec 2026 evening)
 
 ## RESUME (keep this true after every commit)
+- SHIFT 6 (brief 127?, STEP 10 again: "Tut tut" as a comic beat, a marker that is the friend, step four at 12 m,
+  night faces, one deep skin tone back; from 10:26 UTC 5 Dec; the box booted 00:29 and may stop ~11:00).
+  Merged the dog's step 10 head 5d7f63179 (`biscuit-dec04`); rules 71/71 on it after one mend: the dog's body
+  now carries a SHADOWS_ONLY stand-in mesh, so `scruffy_dog` counts the meshes that are SEEN.
+  NEXT: 1 the Tut tut (person.gd act "tut_tut", show 5 shots in frame_two's place + chase), 2 the marker as the
+  friend's own face, 3 step four from 12 m, 4 night, 5 the deep tone. Sheet: sheets/cast-evening-2.png.
 - SHIFT 5 (brief 116, STEP 10 "the neighbours' evening", from 07:56 UTC 5 Dec; stop by 11:50, the box stops ~11:00).
   Merged step 9 (`biscuit-world-dec04` 0ced1f3ff, 616569c03), rules 59/59 on it.
 - FINAL 10:20 (shift 5 stopped): `sheets/cast-evening.png` (12 shots, 227 KB) composed and OPENED. Wrong in it:

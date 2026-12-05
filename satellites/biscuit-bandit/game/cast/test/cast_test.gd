@@ -517,7 +517,8 @@ func _case_scruffy_dog() -> Dictionary:
 		if c.s > 0.42 and c.v > 0.35 and hdeg > 14.0 and hdeg < 42.0:
 			ginger += 1
 	var share: float = float(ginger) / d._C.size()
-	var meshes := d.find_children("*", "MeshInstance3D", true, false).size()
+	# the dog's body now carries its own cheap shadow stand-in (DOG lane, step 10: SHADOWS_ONLY): one SEEN mesh
+	var meshes := d.find_children("*", "MeshInstance3D", true, false).filter(func(m): return (m as MeshInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY).size()
 	var r := {"pass": ear_moved and tail_moved and share < 0.03 and meshes == 1 and d.scale.x < 0.8 and d.tris < 9000,
 		"tris": d.tris, "ginger_share": snappedf(share, 0.001), "scale": d.scale.x, "ear_moved": ear_moved, "tail_moved": tail_moved, "meshes": meshes}
 	d.queue_free()
