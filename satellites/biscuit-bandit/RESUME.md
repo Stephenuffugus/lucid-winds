@@ -1,5 +1,7 @@
 # RESUME.md (keep the top block true)
 
+**18:22: brief 136 STOPPED, report written (week-dec03/reports/136-...). Sheet `sheets/dog-lens.png` remade with the fixed build's
+NEW 1-3; the rest of the pictures NOT SHOT (see NOTES "What is wrong in sheets/dog-lens.png" for the re-shoot line). Server stopped.**
 **State, 5 Dec 2026, 18:03 UTC, the DOG lane, brief 136 (the lens for the "Tut tut"; commits before 17:16 say "133" by mistake):**
 DONE, a commit each: (1) BEAT LENS READY e2ac70748 (16:05); (2) 01b56a254; (3)(4)(5) 1ec93a51e; the cottage sweep 86068eabc; the
 two parting 87ea7deb2; frame_two holds the seconds asked 494f4acbb (full run 70/71: frame_share 2,024 us at load 12, passes at load

@@ -59,6 +59,12 @@
   -Z, as its shows place them): until 17:58 the debug lady and both beat tests had her BACK to the dog, and the first NEW pictures
   show her from behind. Mended; `beat_lens` now also asks her face toward the lens in every frame: 211/211, her head 55.6 to 69.8
   px; the cottage sweep (4 beats) never in a solid, her head 48.6 px at least, both heads in 95 % of settled frames.
+- **What is wrong in `sheets/dog-lens.png` (18:22, opened):** the fixed build's NEW 1-3 and the ease-in show the joke (her face
+  with glasses, the straight arm out over the dog's nose, the dog looking up), but her "Tut tut!" bubble lies over the goal strip,
+  at 0.1 s her head is under the strip, at 1.4 s the dog shows the back of its head. NEW 4-6 are the 17:12 build (her back to the
+  lens, and the lens let go early: both mended). NOT SHOT: the ease back, the stick, the dogs' hello, asleep, night dust, item 5,
+  the worst angle (the page closes at about 200 s; each wait for the lock was about 20 minutes). Re-shoot: build
+  (`BB_SCRATCH=/tmp/biscuit-scratch/lensweb2 tools/build-web.sh`), serve, `MODES="more five night" /tmp/biscuit-scratch/lens-pics.sh`.
 - **The beat lets go when the two part:** further apart than 3.5 m (`BEAT_APART`) or a wall between her chest and the dog's head
   for 0.3 s (`BEAT_WALL_S`; her own body is not a wall): the chase lens again. Found when a probe dog slid out of her open window
   mid-beat and the lens stared at her through the wall. Rule `beat_lens` checks "apart".
