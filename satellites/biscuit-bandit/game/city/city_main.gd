@@ -677,13 +677,13 @@ const VIEWS := {
 	"shop": ["street", -41.6, 0.0, -9.0, 0.0, -1.0, -0.04],
 	"lobby": ["street", 23.0, 0.0, -15.6, -0.25, -1.0, 0.05],
 	"lobby_in": ["street", 26.9, 0.0, -9.0, -0.1, -1.0, 0.05],
-	"roof": ["roof", 15.2, 0.0, -18.3, -0.72, 0.7, -0.3],
+	"roof": ["roof", 12.1, 0.0, -20.0, -1.0, 0.1, -0.38],
 	"quay": ["street", 42.5, 0.0, -10.5, 1.0, 0.22, 0.08],
 	"deck_ahead": ["", 100.0, 0.0, 0.0, 1.0, 0.0, 0.12],
 	"deck_back": ["", 100.0, 0.0, 0.0, -1.0, 0.0, 0.08],
 	"lawn": ["island", 164.0, 0.0, 0.6, 1.0, 0.0, 0.1],
 	"join": ["street", -41.5, 0.0, 1.0, -1.0, 0.05, 0.12],
-	"tower_foot": ["street", 22.5, 0.0, -8.6, 0.0, -1.0, 0.45],
+	"tower_foot": ["street", 36.0, 0.0, -19.5, -0.12, -1.0, 0.45],
 	"up_eyes": ["street", 14.0, 0.0, 0.5, 0.15, -1.0, 0.0],
 	"quay_edge": ["street", 46.3, 0.0, 13.0, 1.0, 0.3, -0.6],
 	"under_boat": ["street", 50.6, -1.48, 4.2, 0.3, -1.0, 0.35],
@@ -761,7 +761,7 @@ func view(nm: String) -> Dictionary:
 			eye_cam.far = 900.0
 			add_child(eye_cam)
 		var fw := Vector3(-sin(dog.heading), 0, -cos(dog.heading))
-		var ep := dog.global_position + Vector3(0, 0.55, 0) + fw * 0.35
+		var ep := dog.global_position + Vector3(0, 0.55, 0) + fw * 0.5
 		eye_cam.global_position = ep
 		eye_cam.look_at(ep + fw * 1.0 + Vector3(0, 1.25 if nm == "up_eyes" else 3.5, 0), Vector3.UP)
 		eye_cam.current = true

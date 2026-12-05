@@ -4,7 +4,7 @@
 import sys, json
 P = json.load(open(sys.argv[1]))
 rows = [("first", "the street at second one (a fresh page, the avenue's west end looking east)"), ("cross", "the crossroads"),
-        ("up", "looking up between the towers (the boom pulled in)"), ("shop", "a shop front at her eye height"),
+        ("up", "looking up, the chase camera (its boom pulled in: it stays level)"), ("up_eyes", "looking up between the towers, from her eyes"), ("shop", "a shop front at her eye height"),
         ("lobby", "the lobby"), ("lobby_in", "in at the held-open side door (the doorman)"), ("roof", "the roof, the city below"),
         ("firstquay", "the quay at second one, the boat in (a fresh page)"), ("deck_ahead", "the deck mid-water, the statue ahead"),
         ("deck_back", "the deck mid-water, facing back (the city behind)"), ("lawn", "the lawn facing the statue"),
