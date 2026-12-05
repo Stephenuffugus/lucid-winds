@@ -37,7 +37,7 @@ func _ready() -> void:
 		"person_cost", "person_channels", "person_acts", "person_poses", "person_gait", "face_reads", "scruffy_dog", "story_modes", "skeleton_attached", "crowd",
 		"hello_contract", "hello_answers", "hello_second", "hello_take", "hello_animals", "extras_cost", "extras_walk",
 		"idle_alive", "head_follows", "turns_body", "walk_styles", "mouth_shapes", "friend_levels", "down_default",
-		"friend_react", "no_straight_arms",
+		"friend_react", "no_straight_arms", "faces_read",
 		"crow_cost", "crow_channels", "crow_acts", "crow_fly", "crow_reads", "crow_gait",
 		"dog_cost", "dog_channels", "dog_acts", "dog_poses", "dog_gait",
 		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait", "baker"]
@@ -795,6 +795,12 @@ func _case_extras_walk() -> Dictionary:
 			pair_gap = maxf(pair_gap, (x.figs[p[0]] as Node3D).global_position.distance_to((x.figs[p[1]] as Node3D).global_position))
 	# the dog comes near extra 0: does its head turn to her?
 	var f0: CastPerson = x.figs[0]
+	# no glance of its own about to point at her by chance (the glances are random): settle first
+	f0._glance = null
+	f0._glance_next = 99.0
+	for i in 40:
+		f0.t += DT
+		f0.pose_frame(DT)
 	var d := _fake_dog(f0.global_position + f0.global_basis * Vector3(-2.5, 0, -2.5))
 	var hd0: Transform3D = f0.global_transform * f0.bone_global("head")
 	var dh := CastRig.dog_head_of(d)
@@ -1145,6 +1151,90 @@ func _case_no_straight_arms() -> Dictionary:
 			d.queue_free()
 		res[role if role != "" else "plain"] = runs
 	return {"pass": worst < 60, "longest_arm_out_frames": worst, "by_level": res}
+
+
+# ------------------------------------------------------------------ faces that read (5 Dec 05:15, item 2)
+## From the chase camera at four metres (FOV 58, 844 x 390, pitch -9) each of happy, cross,
+## surprised and fond is told from the others by the FACE alone, in pixels: the mouth's
+## corners (up or down), its opening, how open the eyes are, how high the brows sit. And
+## the face's own light: eyes, teeth and lips give off some (vertex alpha < 1), a darker
+## face more; the cast's material is the shader that turns it into light.
+func _case_faces_read() -> Dictionary:
+	var cam := Camera3D.new()
+	cam.fov = 58.0
+	add_child(cam)
+	cam.global_transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(-9.0), 0, 0)), Vector3(0, 0.79 + 0.45, 4.0))
+	var k := 390.0 / get_viewport().get_visible_rect().size.y
+	var p := _person()
+	p.rotation.y = PI
+	var px := func(v: Vector3) -> Vector2: return cam.unproject_position(p.global_transform * v) * k
+	var res := {}
+	for m in ["neutral", "happy", "cross", "surprised", "fond"]:
+		p.set_channels({})
+		p.set_mood(m)
+		_run(p, 120)
+		var c: Vector2 = px.call(p.bone_global("mouth_c").origin)
+		var l: Vector2 = px.call(p.bone_global("mouth_l").origin)
+		var r: Vector2 = px.call(p.bone_global("mouth_r").origin)
+		var hb := p.bone_global("head")
+		var per_hr: float = (px.call(hb.origin) as Vector2).distance_to(px.call(hb.origin + hb.basis.y.normalized() * p.hr))
+		var ob := p.bone_global("mouth_o").basis
+		var eb := p.bone_global("eye_l").basis
+		var eye_y := p.bone_global("eye_l").origin
+		var brow: Vector2 = px.call(p.bone_global("brow_l").origin)
+		var eye: Vector2 = px.call(eye_y)
+		res[m] = {"corners_px": snappedf(c.y - (l.y + r.y) * 0.5, 0.01), "open_px": snappedf(ob.y.length() / hb.basis.y.length() * 0.19 * 0.85 * 2.0 * per_hr, 0.01),
+			"eye_px": snappedf(eb.y.length() / hb.basis.y.length() * 0.155 * 0.88 * 2.0 * per_hr, 0.01), "brow_px": snappedf(eye.y - brow.y, 0.01),
+			"tilt": snappedf(hb.basis.get_euler().z, 0.01), "head_px": snappedf(per_hr * 2.0, 0.1)}
+	p.queue_free()
+	var n: Dictionary = res["neutral"]
+	var h: Dictionary = res["happy"]
+	var c2: Dictionary = res["cross"]
+	var s2: Dictionary = res["surprised"]
+	var f: Dictionary = res["fond"]
+	var reads := {
+		"happy": h["corners_px"] > 1.0 and h["open_px"] > 0.8,
+		"cross": c2["corners_px"] < -0.8 and c2["brow_px"] < n["brow_px"] - 0.4,
+		"surprised": s2["open_px"] > 2.0 and s2["eye_px"] > n["eye_px"] * 1.15 and s2["brow_px"] > n["brow_px"] + 0.6,
+		"fond": f["corners_px"] > 0.7 and f["eye_px"] < n["eye_px"] * 0.8 and f["open_px"] < h["open_px"] and absf(f["tilt"]) > 0.1,
+	}
+	# every two moods differ by at least 1.5 px summed over the four measures
+	var keys := ["happy", "cross", "surprised", "fond"]
+	var least := 99.0
+	for i in 4:
+		for j in range(i + 1, 4):
+			var a: Dictionary = res[keys[i]]
+			var b: Dictionary = res[keys[j]]
+			var dsum := 0.0
+			for q in ["corners_px", "open_px", "eye_px", "brow_px"]:
+				dsum += absf(float(a[q]) - float(b[q]))
+			least = minf(least, dsum)
+	# the face's own light
+	var lit := {}
+	for nm in ["dark", "light"]:
+		var q := CastPerson.new({"skin": Color(0.33, 0.21, 0.15) if nm == "dark" else Color(0.93, 0.78, 0.68)})
+		q.idle = false
+		add_child(q)
+		var eye_lit := 0
+		var eye_all := 0
+		var front := 0.0
+		var nf := 0
+		for i in q._V.size():
+			var bi: int = q._BI[i * 4]
+			if bi == q.B["eye_l"] or bi == q.B["iris_l"]:
+				eye_all += 1
+				if q._C[i].a < 0.8:
+					eye_lit += 1
+			elif bi == q.B["head"] and q._N[i].z < -0.7:
+				front += 1.0 - q._C[i].a
+				nf += 1
+		lit[nm] = {"eye_lit_share": snappedf(float(eye_lit) / maxf(eye_all, 1), 0.01), "face_front_light": snappedf(front / maxf(nf, 1), 0.02)}
+		q.queue_free()
+	var mat: Material = CastRig._shared_mat
+	var shader_ok: bool = mat is ShaderMaterial and str((mat as ShaderMaterial).shader.code).contains("EMISSION")
+	var light_ok: bool = lit["dark"]["eye_lit_share"] > 0.6 and lit["dark"]["face_front_light"] > lit["light"]["face_front_light"] + 0.08
+	var ok: bool = not reads.values().has(false) and least >= 1.5 and shader_ok and light_ok
+	return {"pass": ok, "reads": reads, "least_px_apart": snappedf(least, 0.01), "moods": res, "own_light": lit, "shader": shader_ok}
 
 
 # ------------------------------------------------------------------ down to her level (item 3)

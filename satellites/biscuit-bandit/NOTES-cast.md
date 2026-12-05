@@ -10,7 +10,13 @@
   gardener `slap`, baker `delight`); signals `reacted(level, what)`, `voice(what)`; friends face her within
   5.5 m; the best friend's held open arms are GONE (a warm ordinary stand). Bug fixed: the head's look ignored
   the root bone's own turn (a turned person looked past her). Rules 49/49 (`friend_react`, `no_straight_arms`).
-- NEXT: item 2 faces.
+- DONE 2 (06:27): faces bigger (eyes 0.155 hr, iris 0.11, catch-light, brows 0.25 hr and thicker, a wider mouth
+  with fuller lips, a bigger open mouth with teeth, rosier cheeks), a new mood `fond`, the eyes dart aside by
+  themselves; THE FACE'S OWN LIGHT: the cast's material is now a small shader (the old one's look plus
+  EMISSION = colour x (1 - vertex alpha) x 0.55); eyes, teeth, lips give off light, the front of the face too
+  (more on a darker skin: 0.3 against 0.06). `CastRig.glow`, `glow_front` while building. Rules 50/50
+  (`faces_read`: at 4 m the four moods are 3.3 px apart at least; extras_walk made robust to a random glance).
+- NEXT: item 3 the old lady's bench.
 - Branch `biscuit-cast-dec04`, worktree `/tmp/lw-biscuit-cast`, port 8962, scratch `/tmp/biscuit-scratch-cast/`.
 - Owns `game/cast/`, `test/cast-*`, `NOTES-cast.md` and nothing else. No shared file changed.
 - SHIFT 2 (brief 106 amended, from 01:38 UTC 5 Dec): merged `biscuit-world-dec04` 90fd57aa0 (fast-forward), rules green.

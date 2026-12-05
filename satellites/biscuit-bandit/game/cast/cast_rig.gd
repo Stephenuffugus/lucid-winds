@@ -37,7 +37,7 @@ var mesh_inst: MeshInstance3D
 var blob: MeshInstance3D
 var shadow_mode := "real"
 var _skel := RID()
-var _mat: StandardMaterial3D
+var _mat: Material
 ## Paint: a Callable(p: Vector3, n: Vector3, col: Color, tag: String) -> Color,
 ## called for every vertex as it is built (rest frame): stripes, bibs, socks.
 var paint: Callable
@@ -135,10 +135,19 @@ func _col(p: Vector3, n: Vector3, c: Color) -> Color:
 		return paint.call(p, n, c, paint_tag)
 	return c
 
+## A soft light of their own (5 Dec, item 2: "a dark face keeps its features in shade"):
+## while building, `glow` (0..1, plus `glow_front` times how much a vertex faces forward)
+## goes into the vertex colour's alpha as 1 - glow; the material adds that share of the
+## colour as its own light. Everything else is built with glow 0 (alpha 1: no light).
+var glow := 0.0
+var glow_front := 0.0
+
 func _vert(p: Vector3, n: Vector3, c: Color, b0: int, b1 := 0, w1 := 0.0) -> void:
 	_V.append(p)
 	_N.append(n)
-	_C.append(_col(p, n, c))
+	var cc := _col(p, n, c)
+	cc.a = 1.0 - clampf(glow + glow_front * clampf(-n.z, 0.0, 1.0), 0.0, 1.0)
+	_C.append(cc)
 	_BI.append_array([b0, b1, 0, 0])
 	_BW.append_array([1.0 - w1, w1, 0.0, 0.0])
 
@@ -364,16 +373,34 @@ func _attach_skel() -> void:
 		RenderingServer.instance_attach_skeleton(mesh_inst.get_instance(), _skel)
 
 ## One material per figure kind would also do; one per figure is still one draw.
-static var _shared_mat: StandardMaterial3D
-func _material() -> StandardMaterial3D:
+## (5 Dec) A small shader doing what the old StandardMaterial3D did (vertex colours as
+## sRGB albedo, roughness 0.9, rim 0.14 tinted 0.5) plus the face's own soft light: the
+## vertex alpha says how much of its colour a vertex gives off (alpha 1: none).
+const SHADER := """
+shader_type spatial;
+render_mode cull_back;
+uniform float self_light = 0.55;
+varying float v_glow;
+void vertex() {
+	vec3 c = COLOR.rgb;
+	COLOR.rgb = mix(pow((c + vec3(0.055)) * (1.0 / 1.055), vec3(2.4)), c * (1.0 / 12.92), lessThan(c, vec3(0.04045)));
+	v_glow = 1.0 - COLOR.a;
+}
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 0.9;
+	RIM = 0.14;
+	RIM_TINT = 0.5;
+	EMISSION = COLOR.rgb * v_glow * self_light;
+}
+"""
+static var _shared_mat: Material
+func _material() -> Material:
 	if _shared_mat == null:
-		var m := StandardMaterial3D.new()
-		m.vertex_color_use_as_albedo = true
-		m.vertex_color_is_srgb = true
-		m.roughness = 0.9
-		m.rim_enabled = true
-		m.rim = 0.14
-		m.rim_tint = 0.5
+		var sh := Shader.new()
+		sh.code = SHADER
+		var m := ShaderMaterial.new()
+		m.shader = sh
 		_shared_mat = m
 	return _shared_mat
 

@@ -25,12 +25,14 @@ extends CastRig
 const MOODS := {
 	"neutral":   {"smile": 0.12, "mouth_open": 0.0, "brow": 0.0, "worry": 0.0, "eye_open": 1.0, "eye_happy": 0.0},
 	"kind":      {"smile": 0.6, "mouth_open": 0.0, "brow": 0.2, "worry": 0.0, "eye_open": 1.0, "eye_happy": 0.15},
-	"happy":     {"smile": 0.95, "mouth_open": 0.15, "brow": 0.35, "worry": 0.0, "eye_open": 1.0, "eye_happy": 0.45},
+	"happy":     {"smile": 0.95, "mouth_open": 0.25, "brow": 0.35, "worry": 0.0, "eye_open": 1.0, "eye_happy": 0.45},
 	"cross":     {"smile": -0.75, "mouth_open": 0.0, "brow": -1.0, "worry": 0.0, "eye_open": 0.85, "eye_happy": 0.0},
 	"worried":   {"smile": -0.35, "mouth_open": 0.0, "brow": 0.2, "worry": 1.0, "eye_open": 1.1, "eye_happy": 0.0},
 	"surprised": {"smile": 0.0, "mouth_open": 0.55, "brow": 1.0, "worry": 0.0, "eye_open": 1.25, "eye_happy": 0.0},
 	"nervous":   {"smile": -0.15, "mouth_open": 0.0, "brow": 0.1, "worry": 0.7, "eye_open": 1.15, "eye_happy": 0.0},
 	"sleepy":    {"smile": 0.1, "mouth_open": 0.0, "brow": -0.1, "worry": 0.0, "eye_open": 0.45, "eye_happy": 0.0},
+	# (5 Dec) fond: a soft closed smile, soft eyes, the inner brows a little up (tender), the head on one side
+	"fond":      {"smile": 0.7, "mouth_open": 0.0, "brow": 0.3, "worry": 0.35, "eye_open": 0.95, "eye_happy": 0.6},
 }
 const ACTS := {"wave": 2.2, "point": 2.0, "tut": 2.2, "shoo": 2.0, "startle": 1.2, "laugh": 2.4, "eat": 2.6, "sip": 2.6,
 	"pat": 3.0, "glance": 1.8, "bounce": 2.4, "water": 3.0, "shake_head": 2.6, "dig": 3.0,
@@ -199,7 +201,7 @@ func react(level := -2) -> bool:
 	return true
 
 func _friendly_mood() -> bool:
-	return friend >= 0 and (mood in ["neutral", "kind", "happy"] or mood == role_mood)
+	return friend >= 0 and (mood in ["neutral", "kind", "happy", "fond"] or mood == role_mood)
 
 func set_channels(c: Dictionary) -> void:
 	ch = c
@@ -258,6 +260,8 @@ var _fid := ""
 var _fid_t := 0.0
 var _fid_len := 0.0
 var _fid_next := 9.0
+var _gaze := Vector2.ZERO         # the eyes alone darting aside now and then (head units of hr)
+var _gaze_t := 1.5
 var _follow = null                # the dog's head while she is near
 var _turn_to = null               # the dog, when she has stopped in front
 var _dog_still := 0.0
@@ -321,6 +325,11 @@ func _life_tick(dt: float, moving: bool) -> void:
 		_ws_next = _rng.randf_range(3.5, 8.0)
 		_ws_t = -signf(_ws_t) * _rng.randf_range(0.6, 1.0) if absf(_ws_t) > 0.2 else (1.0 if _rng.randf() < 0.5 else -1.0)
 	_ws = move_toward(_ws, _ws_t, dt * 1.1)
+	# the eyes alone dart aside now and then, and come back
+	_gaze_t -= dt
+	if _gaze_t <= 0.0:
+		_gaze_t = _rng.randf_range(1.2, 3.5)
+		_gaze = Vector2.ZERO if _gaze != Vector2.ZERO else Vector2(_rng.randf_range(-0.045, 0.045), _rng.randf_range(-0.015, 0.02))
 	# a glance about
 	_glance_next -= dt
 	if _glance != null:
@@ -662,12 +671,12 @@ func _build() -> void:
 	bone("head", "neck", Vector3(0, H - hr - neck_base, -0.01 * H))
 	for e in [["l", -1.0], ["r", 1.0]]:
 		var sx: float = e[1]
-		bone("eye_" + e[0], "head", Vector3(sx * 0.29 * hr, 0.02 * hr, -0.72 * hr), Vector3(0, -sx * 0.22, 0))
+		bone("eye_" + e[0], "head", Vector3(sx * 0.3 * hr, 0.02 * hr, -0.72 * hr), Vector3(0, -sx * 0.22, 0))
 		bone("iris_" + e[0], "eye_" + e[0], Vector3.ZERO)
-		bone("brow_" + e[0], "head", Vector3(sx * 0.29 * hr, 0.24 * hr, -0.79 * hr), Vector3(0, -sx * 0.28, 0))
-	bone("mouth_l", "head", Vector3(-0.2 * hr, -0.5 * hr, -0.8 * hr))
+		bone("brow_" + e[0], "head", Vector3(sx * 0.3 * hr, 0.3 * hr, -0.79 * hr), Vector3(0, -sx * 0.28, 0))
+	bone("mouth_l", "head", Vector3(-0.24 * hr, -0.5 * hr, -0.78 * hr))
 	bone("mouth_c", "head", Vector3(0, -0.52 * hr, -0.85 * hr))
-	bone("mouth_r", "head", Vector3(0.2 * hr, -0.5 * hr, -0.8 * hr))
+	bone("mouth_r", "head", Vector3(0.24 * hr, -0.5 * hr, -0.78 * hr))
 	bone("mouth_o", "head", Vector3(0, -0.53 * hr, -0.8 * hr))
 	bone("cheek_l", "head", Vector3(-0.4 * hr, -0.3 * hr, -0.66 * hr))
 	bone("cheek_r", "head", Vector3(0.4 * hr, -0.3 * hr, -0.66 * hr))
@@ -973,6 +982,9 @@ func _shapes() -> void:
 	_rel_tube("chest", [Vector3(0, T * 0.38 - 0.03 * u, 0.004 * u), Vector3(0, T * 0.38 + 0.012 * u, 0.0)], [(0.034 + 0.006 * bk) * u, 0.029 * u], skin, 8)
 	tube([Vector3(0, neck_base - 0.02 * u, 0.003 * u), Vector3(0, neck_base + 0.015 * u, -0.002 * u), Vector3(0, hb - 0.62 * hr, -0.01 * u)],
 		[(0.033 + 0.005 * bk) * u, 0.029 * u, 0.028 * u], [["chest", "chest", 0.0], ["neck", "neck", 0.0], ["head", "head", 0.0]], skin, 8, false, false)
+	# the face's own soft light: more for a darker skin, so its features keep in shade
+	var skin_lum := skin.r * 0.3 + skin.g * 0.59 + skin.b * 0.11
+	glow_front = lerpf(0.3, 0.06, clampf((skin_lum - 0.3) / 0.45, 0.0, 1.0)) if not lo else 0.0
 	sph("head", hr, Vector3(0, 0.04 * hr, 0.03 * hr), skin, Vector3(0.74, 1.0, 0.86), 10, 6)
 	sph("head", hr * 0.6, Vector3(0, -0.45 * hr, -0.2 * hr), skin, Vector3(1.0, 0.85, 1.05), 8, 4)
 	if not lo:
@@ -982,14 +994,17 @@ func _shapes() -> void:
 	sph("head", 0.085 * hr, Vector3(0, -0.25 * hr, -0.86 * hr), skin.darkened(0.04), Vector3(1.15, 0.85, 0.95), 6, 3)
 	if not lo:
 		# cheeks ride on the mouth's corners: a smile lifts them (rosy if spec cheeks)
-		var ck := skin.lerp(Color(0.92, 0.48, 0.45), 0.45 if bool(spec.get("cheeks", false)) else 0.12)
+		var ck := skin.lerp(Color(0.92, 0.48, 0.45), 0.45 if bool(spec.get("cheeks", false)) else 0.22)
 		for e in [["l", -1.0], ["r", 1.0]]:
 			var sx: float = e[1]
-			sph("cheek_" + e[0], 0.15 * hr, Vector3.ZERO, ck, Vector3(1.0, 0.75, 0.5), 5, 2)
+			sph("cheek_" + e[0], 0.19 * hr, Vector3.ZERO, ck, Vector3(1.0, 0.75, 0.5), 5, 2)
 	if bool(spec.get("flour", false)) and not lo:
 		sph("head", 0.1 * hr, Vector3(-0.42 * hr, -0.18 * hr, -0.66 * hr), Color(0.97, 0.96, 0.93).lerp(skin, 0.3), Vector3(1.2, 0.7, 0.4), 5, 2)
+	glow_front = 0.0
 	mark("head")
-	# ---- the face: eyes with an iris and a catch-light and a lid, brows, the lips
+	# ---- the face: eyes with an iris and a catch-light and a lid, brows, the lips (5 Dec: bigger,
+	# so a child reads happy, cross, surprised, fond from the chase camera at four metres; the
+	# eyes, the teeth and the lips give off a little light of their own, so a dark face keeps them)
 	var white := Color(0.97, 0.96, 0.93)
 	for e in [["l", -1.0], ["r", 1.0]]:
 		var sx: float = e[1]
@@ -997,27 +1012,38 @@ func _shapes() -> void:
 			sph("iris_" + e[0], 0.1 * hr, Vector3(0, 0, -0.02 * hr), eyes.lerp(Color(0.1, 0.07, 0.05), 0.5), Vector3(1.0, 0.9, 0.45), 4, 2)
 			sph("brow_" + e[0], 0.18 * hr, Vector3.ZERO, hair.darkened(0.2) if age != "old" else Color(0.62, 0.6, 0.58), Vector3(1.0, 0.26, 0.3), 4, 2)
 			continue
-		sph("eye_" + e[0], 0.12 * hr, Vector3.ZERO, white, Vector3(1.25, 0.85, 0.55), 7, 3)
-		sph("iris_" + e[0], 0.085 * hr, Vector3(0, -0.004 * hr, -0.045 * hr), eyes, Vector3(1.0, 1.0, 0.45), 6, 3)
-		sph("iris_" + e[0], 0.026 * hr, Vector3(sx * 0.0 + 0.03 * hr, 0.035 * hr, -0.085 * hr), Color(1, 1, 1), Vector3(1, 1, 0.5), 4, 2)
-		sph("eye_" + e[0], 0.16 * hr, Vector3(0, 0.1 * hr, -0.015 * hr), skin.darkened(0.35), Vector3(1.0, 0.16, 0.3), 5, 2)   # the lid's crease
-		var bc := hair.darkened(0.2) if age != "old" else Color(0.62, 0.6, 0.58)
-		sph("brow_" + e[0], 0.2 * hr, Vector3.ZERO, bc, Vector3(1.0, 0.32, 0.34), 5, 2)
+		glow = 0.5
+		sph("eye_" + e[0], 0.155 * hr, Vector3.ZERO, white, Vector3(1.22, 0.88, 0.55), 7, 3)
+		glow = 0.25
+		sph("iris_" + e[0], 0.11 * hr, Vector3(0, -0.006 * hr, -0.05 * hr), eyes, Vector3(1.0, 1.0, 0.45), 6, 3)
+		glow = 1.0
+		sph("iris_" + e[0], 0.036 * hr, Vector3(0.04 * hr, 0.045 * hr, -0.1 * hr), Color(1, 1, 1), Vector3(1, 1, 0.5), 4, 2)
+		glow = 0.0
+		sph("eye_" + e[0], 0.2 * hr, Vector3(0, 0.125 * hr, -0.02 * hr), skin.darkened(0.4), Vector3(1.0, 0.16, 0.3), 5, 2)   # the lid's crease
+		var bc := hair.darkened(0.25) if age != "old" else Color(0.62, 0.6, 0.58)
+		glow = 0.12 if skin_lum < 0.45 and age != "old" else 0.0
+		sph("brow_" + e[0], 0.25 * hr, Vector3.ZERO, bc, Vector3(1.0, 0.42, 0.36), 5, 2)
+		glow = 0.0
 	var hg: Transform3D = _rest_g[B["head"]]
 	if lo:
 		sph("mouth_c", 0.14 * hr, Vector3(0, 0.01 * hr, 0.02 * hr), lips.darkened(0.2), Vector3(1.3, 0.35, 0.4), 4, 2)
 	else:
 		_mouth(hg, lips)
+	glow = 0.0
 	mark("face")
 	_hair_and_things(skin, hair, top)
 
 func _mouth(hg: Transform3D, lips: Color) -> void:
-	tube([hg * Vector3(-0.2 * hr, -0.5 * hr, -0.8 * hr), hg * Vector3(-0.1 * hr, -0.515 * hr, -0.835 * hr), hg * Vector3(0, -0.52 * hr, -0.85 * hr), hg * Vector3(0.1 * hr, -0.515 * hr, -0.835 * hr), hg * Vector3(0.2 * hr, -0.5 * hr, -0.8 * hr)],
-		[0.04 * hr, 0.05 * hr, 0.052 * hr, 0.05 * hr, 0.04 * hr],
+	glow = 0.18
+	tube([hg * Vector3(-0.24 * hr, -0.5 * hr, -0.78 * hr), hg * Vector3(-0.12 * hr, -0.515 * hr, -0.83 * hr), hg * Vector3(0, -0.52 * hr, -0.85 * hr), hg * Vector3(0.12 * hr, -0.515 * hr, -0.83 * hr), hg * Vector3(0.24 * hr, -0.5 * hr, -0.78 * hr)],
+		[0.05 * hr, 0.065 * hr, 0.068 * hr, 0.065 * hr, 0.05 * hr],
 		[["mouth_l", "mouth_l", 0.0], ["mouth_l", "mouth_c", 0.78], ["mouth_c", "mouth_c", 0.0], ["mouth_c", "mouth_r", 0.22], ["mouth_r", "mouth_r", 0.0]],
 		lips, 5, true, true, Vector3(0, 0, -1))
-	sph("mouth_o", 0.15 * hr, Vector3.ZERO, Color(0.28, 0.06, 0.07), Vector3(1.15, 0.85, 0.3), 7, 3)
-	boxm("mouth_o", Vector3(0.18 * hr, 0.045 * hr, 0.03 * hr), Vector3(0, 0.08 * hr, -0.03 * hr), Color(0.98, 0.97, 0.93))
+	glow = 0.0
+	sph("mouth_o", 0.19 * hr, Vector3.ZERO, Color(0.28, 0.06, 0.07), Vector3(1.15, 0.85, 0.3), 7, 3)
+	glow = 0.45
+	boxm("mouth_o", Vector3(0.23 * hr, 0.055 * hr, 0.03 * hr), Vector3(0, 0.1 * hr, -0.035 * hr), Color(0.98, 0.97, 0.93))
+	glow = 0.0
 
 func _hair_and_things(_skin: Color, hair: Color, _top: Color) -> void:
 	var u := H
@@ -1751,7 +1777,7 @@ func pose_frame(dt: float) -> void:
 					arms[i][1] += 0.62 * st
 					arms[i][3] += 1.35 * st
 					arms[i][4] += 1.3 * sx * st
-				"kind", "happy":
+				"kind", "happy", "fond":
 					if empty:
 						arms[i][0] += 0.3 * st
 						arms[i][1] += -0.12 * st
@@ -1766,8 +1792,8 @@ func pose_frame(dt: float) -> void:
 			"cross":
 				hd_p += 0.08 * st
 				sp_p += 0.05 * st
-			"kind", "happy":
-				hd_r += 0.1 * st
+			"kind", "happy", "fond":
+				hd_r += (0.2 if mood == "fond" else 0.1) * st
 				if _follow is Vector3:
 					sp_p += -0.07 * st
 			"worried", "nervous":
@@ -1909,17 +1935,18 @@ func pose_frame(dt: float) -> void:
 	for e in [["l", -1.0], ["r", 1.0]]:
 		var sx: float = e[1]
 		pose("eye_" + e[0], Vector3.ZERO, Vector3(0, 0.03 * hr * hap, 0), Vector3(1.0, open_y, 1.0))
-		pose("iris_" + e[0], Vector3.ZERO, Vector3(clampf(-ly * 0.03, -0.03, 0.03) * hr, clampf(lp * 0.03, -0.03, 0.03) * hr, 0))
+		var gl := _gaze if idle else Vector2.ZERO
+		pose("iris_" + e[0], Vector3.ZERO, Vector3(clampf(-ly * 0.05 + gl.x, -0.055, 0.055) * hr, clampf(lp * 0.04 + gl.y, -0.04, 0.04) * hr, 0))
 		# brows: up when raised or glad, the inner ends down when cross, up when worried
-		pose("brow_" + e[0], Vector3(0, 0, sx * 0.55 * maxf(-brow, 0.0) - sx * 0.45 * worry), Vector3(0, hr * (0.16 * maxf(brow, 0.0) - 0.07 * maxf(-brow, 0.0) + 0.06 * worry), 0))
+		pose("brow_" + e[0], Vector3(0, 0, sx * 0.72 * maxf(-brow, 0.0) - sx * 0.5 * worry), Vector3(0, hr * (0.2 * maxf(brow, 0.0) - 0.08 * maxf(-brow, 0.0) + 0.06 * worry), 0))
 	# the mouth: corners up (smile) or down (frown), the middle drops as it opens
 	# the mouth's SHAPE: a wide smile (corners up and out, the teeth showing in a big
 	# one), an O (corners in, round), a flat line, a frown (corners down)
 	var sp := maxf(smile, 0.0)
 	var sn := maxf(-smile, 0.0)
 	var grin := _ss(0.65, 1.0, smile)
-	var mo2 := maxf(mo, 0.28 * grin)
-	var cy := 0.2 * hr * smile
+	var mo2 := maxf(mo, 0.38 * grin)
+	var cy := 0.24 * hr * smile
 	var cx := 0.085 * hr * sp - 0.1 * hr * mo2 * (1.0 - sp) + 0.02 * hr * sn
 	pose("mouth_l", Vector3.ZERO, Vector3(-cx, cy + 0.05 * hr * mo2, 0))
 	pose("mouth_r", Vector3.ZERO, Vector3(cx, cy + 0.05 * hr * mo2, 0))
@@ -1927,7 +1954,7 @@ func pose_frame(dt: float) -> void:
 	for e in [["l", -1.0], ["r", 1.0]]:
 		pose("cheek_" + e[0], Vector3.ZERO, Vector3(float(e[1]) * 0.03 * hr * sp, 0.09 * hr * sp + 0.04 * hr * hap, -0.02 * hr * sp))
 	var ow := 0.04 + 0.96 * mo2
-	pose("mouth_o", Vector3.ZERO, Vector3(0, -0.06 * hr * mo2, 0), Vector3(ow * (1.0 + 0.7 * sp) * (1.0 - 0.15 * (1.0 - sp)), ow * (1.1 - 0.45 * sp), 1.0))
+	pose("mouth_o", Vector3.ZERO, Vector3(0, -0.06 * hr * mo2, 0), Vector3(ow * (1.0 + 0.7 * sp) * (1.0 - 0.15 * (1.0 - sp)), ow * (1.1 - 0.32 * sp), 1.0))
 	# ---- the arms and the legs
 	var shrug_s := _sm("shrug", shrug, 5.0, dt)
 	for i in 2:
