@@ -55,7 +55,10 @@
   the pool (b18) lights the pavement strip more than the road (the whole reach since d8f4f3885, UNSEEN); from her
   gate at night no pool and nothing warm but her windows (TOWN's porch lamps not merged); the title on b18 cut her
   at the bottom (the frame fix 6372c0726 UNSEEN); after Play the kennel roof is the loudest red. NOT SHOT: the trial
-  build's title (through TOWN's kitchen door): queued 15:40.
+  build's title was shot at 15:51: with TOWN's kitchen she is whole, curled in the basket, a third of the frame on the
+  right, the open kitchen door and the warm evening behind her, the words and Play clear (in the sheet). Wrong: the
+  door's panel fills more than the view through it (a fence and a tree, not the street); the basket rim hides her
+  head. Port 8959 stopped 15:52 (free for brief 119).
 - TRIAL (6372c0726 + TOWN 970708c80, pictures only), tour trial1 shot 15:40, opened: night gate 88 / 40,464 (her
   porch light and a neighbour's glow in view, warm on the door and wall, but their pools fall behind the front wall:
   still no pool on her side); evening gate 91 / 44,446 (the brick band still loud); night green 44 / 28,205 (dark, no
