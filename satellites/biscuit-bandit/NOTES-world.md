@@ -20,6 +20,12 @@
 - b17 = 3bf419ebe (items 3, 4, 5 in code) serves on 8959 from 12:23; special3 and play run on it.
 - TOWN (job 130) has HomeLamps (13: 3 street, 9 porch, 1 shop), HomeBasket, the kitchen: NOT merged (its notes
   still say green_street 141 / 64,387 OVER at 12:05). Merge only when its notes say the table is under.
+- BOX RESTART 13:02 (scratch gone; no picture of b17 was ever taken). RESTARTED 13:29: b18 = 42f8a8345 (= b17's
+  code) built 13:36, serves on 8959 (copy `web-b18`). `/tmp/biscuit-scratch-world/chain.sh TAG job@W ...` runs jobs
+  under the lock (checks the served pck), log `chain.log`, runs `run-TAG-job.log`, pictures copied to `shots-TAG/`.
+  Queued 13:37: special3, hbx@422, play, night2, title. The OLD cells (brief 129's b15 and 118's) are cropped out of
+  `sheets/look-2.png` into `/tmp/biscuit-scratch-world/old2/` (400 x 185 each). In code, not built: the tour rows
+  carry the shadow pass's own draws/tris (`sh_draws`, `sh_tris`). TOWN restarted its job 130 at 13:27.
 
 ## Step 10, THE LOOK'S SECOND PASS (brief 129, "night is night", from 10:35 UTC 5 Dec) — RESUME (keep true)
 - MERGED: the dog eb3c127da (0cbf06f20), the cast ef5dea5f8 (50c4da98e). NOT the town or the story (brief 119).

@@ -508,6 +508,9 @@ func _tour(steps: Array) -> void:
 			r["look"] = mode
 			r["draws"] = Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 			r["tris"] = Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+			# brief 132: the shadow pass's share (the sun's casters), so a view over the budget says where it goes
+			r["sh_draws"] = get_viewport().get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+			r["sh_tris"] = get_viewport().get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)
 			if ground != null:
 				r["ground"] = (ground.get("stats") as Dictionary).duplicate()
 			if d.has("px") and cam != null:
