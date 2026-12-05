@@ -44,6 +44,21 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
 #drawer button[aria-pressed="true"]{background:#E3A857;color:#1B1714;border-color:#E3A857;font-weight:700}
 #drawer button.sep{border-color:rgba(241,230,210,.22)}
 #drawer .note{grid-column:1/-1;font-size:11px;line-height:13px;color:rgba(241,230,210,.7);margin:2px}
+/* the title (step 10): over the corner at evening; buttons at the side edges, 48 px and more */
+#title{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:space-between;
+  padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+  background:linear-gradient(90deg,rgba(27,23,20,.62) 0%,rgba(27,23,20,.18) 42%,rgba(27,23,20,0) 70%);box-sizing:border-box}
+#title[hidden]{display:none}
+#title .left{display:flex;flex-direction:column;gap:12px;max-width:46vw}
+#title h1{margin:0 0 6px;font-size:clamp(28px,7vh,52px);line-height:1.05;letter-spacing:.03em;color:#F6D9A0;text-shadow:0 2px 10px rgba(0,0,0,.55)}
+#title .go{min-height:56px;min-width:180px;padding:0 26px;border-radius:16px;border:0;font:inherit;font-size:20px;font-weight:700;
+  color:#1B1714;background:#E3A857;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.35);text-align:left}
+#title .go.second{background:rgba(42,34,28,.88);color:#F1E6D2;border:1px solid rgba(227,168,87,.55)}
+#title .ask{font-size:15px;color:#F1E6D2;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+#title .right{display:flex;flex-direction:column;gap:12px;align-self:flex-start}
+#title .round{width:52px;height:52px;border-radius:26px;border:1px solid rgba(241,230,210,.35);background:rgba(27,23,20,.62);
+  color:#F1E6D2;font:inherit;font-size:22px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#title [hidden]{display:none}
 </style>
 $GODOT_HEAD_INCLUDE
 </head>
@@ -54,6 +69,20 @@ $GODOT_HEAD_INCLUDE
   <button id="devtag" type="button" aria-expanded="false" aria-controls="drawer"><span>In development @VERSION@ <i>&#9662;</i></span><span id="readout"></span></button>
 </div>
 <div id="drawer" hidden aria-label="Places"></div>
+<div id="title" hidden>
+  <div class="left">
+    <h1>@GAME_TITLE@</h1>
+    <button class="go" id="t-play" type="button">Play</button>
+    <button class="go second" id="t-cont" type="button" hidden>Continue</button>
+    <div id="t-ask" hidden><p class="ask">Start a new evening? The one you saved is gone.</p>
+      <div style="display:flex;gap:12px"><button class="go" id="t-yes" type="button" style="min-width:120px">Start again</button>
+      <button class="go second" id="t-no" type="button" style="min-width:120px">Keep it</button></div></div>
+  </div>
+  <div class="right">
+    <button class="round" id="t-mute" type="button" aria-label="Sound"></button>
+    <button class="round" id="t-full" type="button" aria-label="Full screen" hidden>&#x26F6;</button>
+  </div>
+</div>
 <div id="status">
   <h1>@GAME_TITLE@</h1>
   <div class="bar"><i id="status-fill"></i></div>
@@ -160,6 +189,53 @@ try { window.bbMusicOff = localStorage.getItem('bb_music') === '0' || /[?&]music
       ' \u00b7 ' + Math.round(p.draw_calls) + ' draw calls \u00b7 ' + t + ' triangles';
   }, 500);
 })();
+// A short buzz in the hand where the phone can (the game calls it: WorldPage.buzz(ms)); nothing where it cannot.
+window.bbBuzz = function (ms) { try { if (navigator.vibrate) navigator.vibrate(Math.max(1, Math.min(400, ms | 0))); } catch (e) {} };
+// The title (step 10): shown when the game has drawn its first picture, over the corner at evening
+// (the game puts it there: bbCall title {on}). Play starts the evening (asking once when a save would be
+// lost), Continue only with a save, the mute is the page's (the same as the drawer's), full screen only
+// where the browser can. ?title=0 (and test pages, unless ?title=1) skip it.
+(function () {
+  var el = document.getElementById('title');
+  var play = document.getElementById('t-play'), cont = document.getElementById('t-cont');
+  var ask = document.getElementById('t-ask'), yes = document.getElementById('t-yes'), no = document.getElementById('t-no');
+  var mute = document.getElementById('t-mute'), full = document.getElementById('t-full');
+  var qs = location.search;
+  window.bbTitleWanted = /[?&]title=1/.test(qs) || !(/[?&]title=0/.test(qs) || /[?&](test|place)=/.test(qs));
+  function q(c, a) { return window.bbQuery ? window.bbQuery(c, a) : null; }
+  function paintMute() { mute.textContent = window.bbMuted === true ? '\uD83D\uDD07' : '\uD83D\uDD0A'; mute.setAttribute('aria-pressed', window.bbMuted === true ? 'true' : 'false'); }
+  var de = document.documentElement;
+  var canFull = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) && !!(de.requestFullscreen || de.webkitRequestFullscreen);
+  full.hidden = !canFull;
+  function close() { el.hidden = true; window.bbTitleOn = false; }
+  function start(fresh) { var r = q('title', fresh ? { play: true } : { 'continue': true }); close(); window.bbTitleLast = r; }
+  window.bbTitle = function () {
+    if (!window.bbTitleWanted) return;
+    var r = q('title', { on: true }) || {};
+    cont.hidden = !r.has_save;
+    paintMute();
+    el.hidden = false; window.bbTitleOn = true;
+  };
+  play.addEventListener('click', function () {
+    var r = q('title', null) || {};
+    if (r.has_save) { ask.hidden = false; play.hidden = true; cont.hidden = true; return; }
+    start(true);
+  });
+  cont.addEventListener('click', function () { start(false); });
+  yes.addEventListener('click', function () { start(true); });
+  no.addEventListener('click', function () { ask.hidden = true; play.hidden = false; cont.hidden = false; });
+  mute.addEventListener('click', function () {
+    window.bbMuted = !(window.bbMuted === true);
+    try { localStorage.setItem('bb_muted', window.bbMuted ? '1' : '0'); } catch (e) {}
+    paintMute();
+  });
+  full.addEventListener('click', function () {
+    try {
+      var p = de.requestFullscreen ? de.requestFullscreen() : de.webkitRequestFullscreen();
+      if (p && p.then) p.then(function () { try { screen.orientation.lock('landscape').catch(function () {}); } catch (e) {} }, function () {});
+    } catch (e) {}
+  });
+})();
 // What travels over the air: the size the host says it sends (packed, when it packs),
 // noted from each file's headers while it loads. Falls back to the unpacked size.
 (function () {
@@ -208,7 +284,9 @@ const engine = new Engine(GODOT_CONFIG);
     window.bbStarted = performance.now();
     mb.textContent = 'Starting the game';
     // the loading screen stays until the game has drawn its first picture
-    if (window.bbFirstFrame) status.remove(); else window.bbOnFirstFrame = function () { status.remove(); };
+    // then the title (step 10) comes up over the corner
+    var up = function () { status.remove(); if (window.bbTitle) window.bbTitle(); };
+    if (window.bbFirstFrame) up(); else window.bbOnFirstFrame = up;
     if (window.bbFetch) window.fetch = window.bbFetch;
     // Keep the engine and this build on the phone for next time. Registered after the game
     // has started, so the first visit never downloads the engine twice.
