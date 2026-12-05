@@ -17,7 +17,7 @@ func _ready() -> void:
 		if a.begins_with("--only="):
 			only = a.substr(7)
 	await get_tree().process_frame
-	var cases := ["kinds_build", "ginger_exact", "ground", "stride_rates", "moves_kind", "temper_data", "cheap_body", "town_dog_patch", "town_dog_hello", "choice_boot", "choose_scene"]
+	var cases := ["kinds_build", "ginger_exact", "ground", "stride_rates", "moves_kind", "temper_data", "cheap_body", "town_dog_patch", "town_dog_hello", "choice_boot", "choose_scene", "street_example"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -565,3 +565,36 @@ func case_choose_scene() -> Dictionary:
 	var ok: bool = start == DogKinds.FIRST and second == sc.ids[1] and back == DogKinds.FIRST and small.is_empty() and saved_now == pick and full_built.size() >= 1 and tris < 40000
 	return {"pass": ok, "starts_on": start, "next": second, "back_to": back, "full_bodies_built": full_built, "buttons_px": rr.keys().map(func(k): return [k, (rr[k] as Rect2).size]), "too_small": small,
 		"bodies_drawn": shown, "row_tris": tris, "picked": pick, "saved": saved_now}
+
+## The example: the Street with three town dogs of other kinds than hers, each inside its patch after
+## twenty seconds, her dog in her kind; kinds_for never gives her own kind.
+func case_street_example() -> Dictionary:
+	var had := KindsDress.saved()
+	KindsDress.save_choice("sausage")
+	var sc: Node3D = load("res://kinds/street_dogs.tscn").instantiate()
+	add_child(sc)
+	for f in 1200:
+		await get_tree().physics_frame
+	var ds: Array = sc.dogs
+	var kinds := ds.map(func(d): return d.kind_id)
+	var inside := true
+	for d in ds:
+		var o: Vector3 = d.global_position - d.patch
+		o.y = 0
+		if o.length() > d.radius + 0.01:
+			inside = false
+	var her: String = String(sc.street.dog.get_meta("kind", ""))
+	var never_mine := true
+	for pk in ["painted", "ginger", "sausage", "pug", "mop"]:
+		var ks := TownDogs.kinds_for(6, pk, 3)
+		if ks.has(pk) or (pk == "painted" and ks.has("ginger")) or ks.size() != 6:
+			never_mine = false
+	var distinct := {}
+	for k in kinds:
+		distinct[k] = true
+	sc.queue_free()
+	KindsDress.clear_choice()
+	if had != "":
+		KindsDress.save_choice(had)
+	return {"pass": ds.size() == 3 and inside and her == "sausage" and not kinds.has("sausage") and distinct.size() == 3 and never_mine,
+		"town_kinds": kinds, "her_kind": her, "inside_patches": inside, "kinds_for_never_hers": never_mine, "states": ds.map(func(d): return d.state) if false else []}

@@ -102,3 +102,51 @@ Today's dog is 1.0; the tiny fluffy 1.8; the great shaggy 0.6.
 `var d = TownDog.place(parent, "spaniel", patch_centre, 3.0, owner_spot)`: a town dog of a kind in a circle of 3 m round
 `patch_centre`, with `owner_spot` (a Vector3, or null) where its person stands: it stays near it, hides behind it, and
 the person can be its "owner" in the story by standing there (`d.greeted` fires on every hello; `d.hellos` counts).
+
+## Step 6: "Dogs", a place the owner can open (DONE; pictures in the sheet)
+`res://kinds/dogs_green.tscn`: a round green, a ring path round a big tree, every kind of shapes in its own patch
+beside the path (17 town dogs, cheap bodies, each doing what its temper does), each with a small picture sign (every
+kind drawn once at the start into one strip, all signs ONE mesh, one draw call; no words). The player's dog wears her
+chosen kind and walks the ring and says hello (the DOG lane's paw works on town dogs: they are `greetable`). Town dogs
+cast a real shadow only within 7 m of her; the ground, path, hedges and flowers cast none. Bridge: `state`, `dogs_at`
+({a: degrees round the ring, off}), `dogs_hello`, `dress` (a kind id).
+
+## Asked of the WORLD lane
+1. List `res://kinds/dogs_green.tscn` in the In development drawer as **"Dogs"**, and `res://kinds/choose.tscn` as
+   **"Choose your dog"** (it emits `chosen(kind)` and saves; set its `next_scene` to "" and go back to the drawer's place
+   yourself, or leave it to open the Dogs green).
+2. **Open the game on the chooser for a player with no saved choice:** `KindsDress.first_scene(START)` returns
+   `res://kinds/choose.tscn` when `KindsDress.needs_choice()`, else START (my own builds start at
+   `res://kinds/boot.tscn`, which does exactly that).
+3. Wear the chosen kind in every place: after a place's dog is ready, `KindsDress.dress(place.dog, KindsDress.current(),
+   place.cam)` (the body contract's put-on-from-outside; it also adds the camera fitter). The drawer's Blocks/Painted
+   pick and the kinds are the same question now: "painted" is the first kind.
+4. The painted dog needs the hero files in the build (as your release copies them); without them the "painted" kind
+   wears today's dog of shapes (my builds have no hero files: every "painted" picture of mine is that fallback).
+
+## Step 7: choose your dog, at the beginning (DONE)
+`res://kinds/choose.tscn` (`choose.gd`): every kind in a row on a plain warm ground; each alive (wags, sits now and then,
+blinks; the one in front looks at you, tilts its head, lifts its ear); a swipe or a drag, a tap on a dog to one side, the
+stick or the arrow keys move along the row; the one in front stands on a lighter circle and is 15 % bigger; ONE big round
+gold button with a paw chooses (Enter, Space or pad A too); two soft arrow discs at the sides; dots at the top for where
+you are in the row. No words. The painted ginger is first and in front at the start (the default). Every dog in the row is
+a cheap body with no shadow; the one in front becomes a full body once the row settles (built when first needed, kept).
+The choice: `KindsDress.save_choice(kind)` into `user://kinds_choice.cfg` ([dog] kind). **Asked of the STORY lane** (it
+owns the save): adopt this value into the save (`KindsDress.saved()` / `save_choice()` are the only two places to change).
+What the player's dog can reach, jump, carry and do is the same for every kind: rule `reach_tiny_fluffy` and
+`reach_great_shaggy` run the DOG lane's own 18 cases (speeds, one mouth, the gap three ways, platter gap, sausages,
+deliver, sofa, stool loaf, the full round, kerb, step hop, paws up, give, nose, the hello button, the quiet walk),
+unedited, with the smallest and the largest kind as her body: all pass but `nose`, which differs only in how far the
+head pushes (the same noses, the same latch heard) and is compared with today's dog's outcome.
+How reach stays the same: see "Asked of the DOG lane" (the mouth socket is today's mouth for all game logic and the
+kind's own mouth only for drawing).
+The camera: only its distance and height follow the dog's size (`KindCamFit`, k = size^0.75 between 0.5 and 1.45),
+and in a hello's two-shot it goes back to today's place so a grown-up's face is in the frame.
+
+## Step 8: all the dogs are out in the world (DONE: the call, the cap, the rule, the example)
+For CAST, STORY, TOWN and CITY: `TownDogs.place(parent, kind, centre, radius, owner_spot)` (one line), `TownDogs.VIEW_CAP`
+= 6 town dogs in a view, `TownDogs.kinds_for(n, player_kind, seed, prefer)` = n different kinds, never hers (so the
+kind she chose is never the only kind in sight), `TownDogs.in_view(camera)` counts them. The example in my files only:
+`res://kinds/street_dogs.tscn` = the STREET lane's street unedited + her kind + three town dogs (the feeder's dog on
+the green by the bench, the shopkeeper's dog on the forecourt, an old dog in the sun by the washing line; spaniel,
+sausage dog and hound unless one is hers). Rule `street_example`.

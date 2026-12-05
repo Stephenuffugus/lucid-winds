@@ -25,7 +25,7 @@ function run(scene, args) {
 }
 const only = process.argv[2] ? ['--', '--only=' + process.argv[2]] : [];
 const want = process.argv[2] ? process.argv[2].split(',') : null;
-const ownCases = ['kinds_build', 'ginger_exact', 'ground', 'stride_rates', 'moves_kind', 'temper_data', 'cheap_body', 'town_dog_patch', 'town_dog_hello', 'choice_boot', 'choose_scene'];
+const ownCases = ['kinds_build', 'ginger_exact', 'ground', 'stride_rates', 'moves_kind', 'temper_data', 'cheap_body', 'town_dog_patch', 'town_dog_hello', 'choice_boot', 'choose_scene', 'street_example'];
 if (!want || want.some(c => ownCases.includes(c))) run('res://kinds/test/kinds_rules.tscn', want ? ['--', '--only=' + want.filter(c => ownCases.includes(c)).join(',')] : []);
 // The DOG lane's reach, jump and control cases with the smallest and the largest kind as the player's dog.
 const REACH = 'speeds,one_mouth,loaf_gap_blocked,loaf_gap_turned,empty_gap,platter_gap,sausages_dangle,deliver,sofa_jump,stool_loaf,full_round,kerb_hop,step_hop,paws_up,give,nose,hello_button,quiet_walk';
