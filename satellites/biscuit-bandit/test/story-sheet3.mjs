@@ -46,17 +46,17 @@ const V = {
   // her face, close (NOT the player's camera)
   face: { steps: [{ face_cam: true }], wait: 2 },
   // THE HELLO (5 Dec): on her bench after lunch, a hello: she bends and pats her
-  bench: { steps: [{ drive: [0, 0, 0] }, { drop: true }, { follow_cam: true }, { finish: true }, { level: { old_lady: 2, cat: 2 } }, { lady_bench: true }, { dog: [-4.2, 0.02, -1.95], yaw: 0.0, cam_off: 0, cam_hold: H }, { wait_ms: 900 }, { paw: true }, { wait_ms: 700 }], wait: 2 },
-  // then a biscuit held up over her nose: "Sit!" (the trick's tell)
-  biscuit: { steps: [{ wait_ms: 2600 }], wait: 2 },
+  bench: { steps: [{ drive: [0, 0, 0] }, { drop: true }, { follow_cam: true }, { finish: true }, { level: { old_lady: 2, cat: 2 } }, { lady_bench: true }, { dog: [-4.2, 0.02, -1.95], yaw: 0.0, cam_off: 0, cam_hold: H }, { frames: 3 }, { paw: true }, { frames: 4 }], wait: 1 },
+  // a biscuit held up over her nose: "Sit!" (the trick's tell)
+  biscuit: { steps: [{ trick: true }, { frames: 4 }], wait: 1 },
   // the glove in her mouth near her: her hand out, palm up; the dog's paw says Give
-  give: { steps: [{ drive: [0, 0, 0] }, { lady_bench: true }, { dog: [-4.0, 0.02, -2.0], yaw: 0.2, cam_off: 0, cam_hold: H }, { give_lost: true }, { wait_ms: 1500 }], wait: 2 },
-  // the friend cat following her, round in FRONT of her nose crouched and wiggling: the play invite
-  invite: { steps: [{ drop: true }, { dog: [0.3, 0.02, -1.0], yaw: 0.6, cam_off: 0, cam_hold: H }, { play: true }, { wait_ms: 3200 }], wait: 2 },
+  give: { steps: [{ drive: [0, 0, 0] }, { lady_bench: true }, { dog: [-4.0, 0.02, -2.0], yaw: 0.2, cam_off: 0, cam_hold: H }, { give_lost: true }, { frames: 6 }], wait: 1 },
+  // the friend cat following her, round in FRONT of her nose, crouched and wiggling: the play invite (the paw shows a ball)
+  invite: { steps: [{ drive: [0, 0, 0] }, { drop: true }, { level: { cat: 2 } }, { dog: [0.3, 0.02, -1.0], yaw: 0.6, cam_off: 0, cam_hold: H }, { cat_invite: true }, { frames: 3 }], wait: 1 },
   // she sits: it sits against her shoulder, purring
-  lean: { steps: [{ sit: true }, { wait_ms: 2600 }], wait: 2 },
+  lean: { steps: [{ cat_lean: true }, { frames: 4 }], wait: 1 },
   // she keeps sitting: it curls up asleep against her
-  nap: { steps: [{ wait_ms: 6500 }], wait: 2 },
+  nap: { steps: [{ cat_nap: true }, { frames: 5 }], wait: 1 },
   // the worst angle on purpose: nose into the pink wall at the passage's far end
   worst: { steps: [{ follow_cam: true }, { dog: [2.35, 0.02, -8.6], yaw: PI * 0.5, cam_off: 0, cam_hold: H }], wait: 3 },
 };
@@ -71,6 +71,7 @@ try {
     const v = V[name];
     for (const s of v.steps) {
       if (s.wait_ms) { await new Promise(r => setTimeout(r, s.wait_ms)); continue; }
+      if (s.frames) { await rafFrames(page, s.frames); continue; }
       await q(page, 'debug', JSON.stringify(s));
     }
     await rafFrames(page, v.wait);

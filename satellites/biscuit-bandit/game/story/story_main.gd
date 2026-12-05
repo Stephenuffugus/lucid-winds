@@ -1193,6 +1193,24 @@ func _debug(a) -> Variant:
 	if d.has("hello_to"):
 		var who: Node = lady if str(d["hello_to"]) == "lady" else cat
 		who.on_dog_hello(dog)
+	# pictures of the hello on a slow page (1 frame a second under load: game time crawls),
+	# each thing set straight into its state
+	if d.has("trick"):
+		lady.biscuits = maxi(lady.biscuits, 1)
+		lady._start_trick()
+	if d.has("cat_invite"):
+		cat.pose_at(dog.global_position + dog.forward() * 1.0, "follow")
+		cat.invite_t = StoryCat.INVITE_S - 1.3
+		cat.inviting_front = true
+	if d.has("cat_lean") or d.has("cat_nap"):
+		var side := dog.global_basis.x.normalized()
+		var cq := dog.global_position + side * (0.38 + 0.08 * StoryCat.SIZE) + dog.forward() * 0.3
+		cq.y = corner.ground_y(cq.x, cq.z)
+		dog.sitting = true
+		cat.pose_at(cq, "nap" if d.has("cat_nap") else "lean")
+		cat.cy = dog.heading
+		cat.up_t = 0.0
+		cat.lean_t = 0.5
 	if d.has("finish"):
 		# her lunch done for today (pictures: the bench is where she is after it)
 		if mission.running:
