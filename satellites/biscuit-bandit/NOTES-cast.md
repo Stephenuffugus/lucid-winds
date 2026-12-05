@@ -1,6 +1,17 @@
 # NOTES-cast.md: Biscuit Bandit, the CAST lane (brief 73, 4 Dec 2026 evening)
 
 ## RESUME (keep this true after every commit)
+- SHIFT 6b (brief 128 resumed after the box restarted 13:03 UTC 5 Dec; every shot of 11:51-12:23 was in /tmp and is
+  GONE; stop by 16:25). 13:30 engine back; merged the dog's newer head 8f950b3da (brief 127 done): 75/75 on it.
+  13:45 (3e80edafd) THE BEAT LENS asked of DOG: `person.frame_points()` (the top of her head, both fingers, her
+  hips, in the world); the show's "ask" two-shot fits those + the dog's head and chest with 12 % to spare, at the
+  dog's eye, 34 deg toward the dog: 1.88 m at the gasp, 1.84 at the windup, 1.33-1.41 m at the bend/fight/laugh/
+  ruffle (was a fixed 2.3 m: her face ~25 px). Built (pck d37ec28e) and served on 8962; the chain
+  /tmp/biscuit-scratch-cast/runs128.sh runs in tmux "cast128" (log runs128.log): tt ask+chase at 05..84, marks,
+  steps, street_nt+, the night face rows tone0-5 _nt, old chase, tone0 midday/_ev, street_ev+/worst+.
+  NEXT: compose `python3 test/cast-sheet-evening2.py /tmp/biscuit-scratch-cast/shots /tmp/biscuit-scratch-cast/shots
+  /home/codespace/lw-drafts/drops-dec04/biscuit/sheets/cast-evening.png OUT.png`, OPEN it, `python3
+  test/cast-faces.py /tmp/biscuit-scratch-cast/shots --check --v 2` for the night floor, the report.
 - SHIFT 6 (brief 128, STEP 10 again: "Tut tut" as a comic beat, a marker that is the friend, step four at 12 m,
   night faces, one deep skin tone back; from 10:26 UTC 5 Dec; the box booted 00:29 and may stop ~11:00).
   Merged the dog's step 10 head 5d7f63179 (`biscuit-dec04`); rules 71/71 on it after one mend: the dog's body
