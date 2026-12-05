@@ -70,6 +70,8 @@ var off_now := Vector2.ZERO        # where it is this frame, beside the head in 
 const EDGE_PX := 8.0
 const MIN_PX := 11.0
 const MAX_GROW := 2.6
+const MAX_PX := 26.0               # (brief 128) the words' most on the screen, however near the lens
+const MIN_SHRINK := 0.35
 
 func show_text(t: String) -> void:
 	if t != text:
@@ -96,13 +98,14 @@ func _fit(cam: Camera3D = null) -> void:
 		var depth := -(cam.global_transform.affine_inverse() * global_position).z
 		if depth > 0.1 and vs.y > 1.0:
 			var wpp := 2.0 * depth * tan(deg_to_rad(cam.fov) * 0.5) / vs.y
-			var right := cam.unproject_position(global_position + rt * (off.x + _w * 0.5))
+			# words never smaller than MIN_PX on the screen (a call from 12 m read about 6 px): the card
+			# grows with the distance, at most MAX_GROW times; and never bigger than MAX_PX (the beat lens
+			# 1.35 m from her: 53 px words on a card a third of the screen wide, its words off the top)
+			var px := TEXT_H / wpp
+			var grow := clampf(MIN_PX / maxf(px, 0.1), 1.0, MAX_GROW) if px < MAX_PX else clampf(MAX_PX / px, MIN_SHRINK, 1.0)
+			var right := cam.unproject_position(global_position + rt * (off.x + _w * 0.5) * grow)
 			if right.x > vs.x - EDGE_PX:
 				off.x = -off.x
-			# words never smaller than MIN_PX on the screen (a call from 12 m read about 6 px): the card
-			# grows with the distance, at most MAX_GROW times
-			var px := TEXT_H / wpp
-			var grow := clampf(MIN_PX / maxf(px, 0.1), 1.0, MAX_GROW)
 			if absf(grow - scale.x) > 0.01:
 				scale = Vector3.ONE * grow          # the words (Label3D)
 				_mat.set_shader_parameter("grow", grow)   # the card (its shader keeps no scale)

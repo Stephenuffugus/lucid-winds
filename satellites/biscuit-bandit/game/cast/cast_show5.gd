@@ -411,6 +411,10 @@ func _tut_shot(name: String) -> Dictionary:
 	else:
 		_two_place(_lady, sdog)
 	_aim_rim()
+	# the show steps time by hand: the bubble fits itself to the lens of the frame BEFORE; in the game
+	# it refits every frame (person -> show_text -> _fit)
+	if _lady.bubble != null and _lady.bubble.visible:
+		_lady.bubble.call("_fit", cam)
 	return {"ok": true, "shot": name, "k": k, "kind": kind, "went_on": go_on, "lens": beat_lens if camk.ends_with("ask") else {},
 		"bubble": str(_lady.bubble.get("text")) if _lady.bubble != null and _lady.bubble.visible else ""}
 

@@ -2051,7 +2051,9 @@ func pose_frame(dt: float) -> void:
 			if wag_w > 0.001:
 				var side := global_transform.basis.x.normalized()
 				var fwd := (Vector3(tgt.x, 0, tgt.z) - Vector3(global_position.x, 0, global_position.z)).normalized()
-				act_reach.append(["r", tgt + Vector3(0, 0.38 * s, 0) + fwd * 0.2 + side * s * (0.14 + 0.3 * sweep), wag_w, "grip"])
+				# (13:58) wide and high enough to clear the dog's head seen from BEHIND the dog (the chase
+				# lens): the sweep was +-0.3 m at 0.38 m over its head and hid inside the dog's silhouette
+				act_reach.append(["r", tgt + Vector3(0, 0.46 * s, 0) + fwd * 0.2 + side * s * (0.1 + 0.48 * sweep), wag_w, "grip"])
 			hd_y += -0.22 * sweep * wag_w
 			ch_y += -0.18 * sweep * wag_w
 			hd_r += 0.12 * sweep * wag_w
