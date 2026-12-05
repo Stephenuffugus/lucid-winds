@@ -57,7 +57,7 @@ func portrait(id: String, spots: Array) -> void:
 		dog.rotation.y = float(sp[2])
 		dog.set("velocity", Vector3.ZERO)
 		if "cam_yaw" in cam:
-			cam.set("cam_yaw", float(sp[2]))
+			cam.set("cam_yaw", float(sp[2]) + (float(sp[3]) if sp.size() > 3 else 0.0))
 			cam.set("idle_t", 0.0)
 			cam.set("front_w", 0.0)
 			cam.call("snap")

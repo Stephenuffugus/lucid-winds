@@ -127,7 +127,7 @@ func _ready() -> void:
 				var spots := []
 				for t in parts[1].split(";"):
 					var v := t.split(",")
-					spots.append([float(v[0]), float(v[1]), float(v[2])])
+					spots.append([float(v[0]), float(v[1]), float(v[2]), float(v[3]) if v.size() > 3 else 0.0])
 				probe.call_deferred("portrait", parts[0], spots)
 				start = ""
 			elif a.begins_with("--facing="):  # headless proof: which way she faces at second one (world_probe.gd)

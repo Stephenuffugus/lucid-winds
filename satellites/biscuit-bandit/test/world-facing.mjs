@@ -46,7 +46,8 @@ if (only.includes('facing')) {
 }
 if (only.includes('portrait')) {
   // [x, z, heading]: the open front garden (the portrait must come), then facing the cat's wall three ways
-  const spots = [[2.6, -0.6, -0.3], [3.9, -3.2, -1.5708], [5.3, -3.2, 1.5708], [4.05, -1.5, -1.5708]];
+  // (a fourth value: the lens starts that far round her, as the world's three-quarter start view does)
+  const spots = [[2.6, -0.6, -0.3], [3.9, -3.2, -1.5708], [5.3, -3.2, 1.5708], [4.05, -1.5, -1.5708], [2.6, -0.6, -0.3, 0.44], [3.6, -1.0, -0.3, 0.44]];
   const arg = '--portrait=corner:' + spots.map(s => s.join(',')).join(';');
   const out = godot(3000, [arg]);
   const rows = out.split('\n').filter(l => l.startsWith('PORTRAIT ')).map(l => JSON.parse(l.slice(9)));
