@@ -554,6 +554,7 @@ func on_dog_hello(_d: Node) -> void:
 	hello_n = hello_n + 1 if now - hello_t < StoryData.HELLO_AGAIN_S else 1
 	hello_t = now
 	hellos += 1
+	story.two_shot(self, 3.0)                    # step 10: the lens to her side (her bench, her sill: the dog hid her)
 	if dog.carrying != null and is_instance_valid(dog.carrying):
 		_ask_give()
 		return
@@ -604,6 +605,7 @@ func _ask_give() -> void:
 	_log("give_ask")
 
 func _take_now() -> void:
+	story.two_shot(self, 2.5)
 	give_wait = -1.0
 	pat_cd = maxf(pat_cd, 10.0)                  # the give is its own answer: the town's "sit by her, a pat" waits
 	var it := give_item
@@ -644,6 +646,7 @@ func _start_trick() -> void:
 	trick_t = 0.0
 	trick_sat = DogVerbs.sitting(dog)
 	trick_air = false
+	story.two_shot(self, 3.0)
 	pat_cd = maxf(pat_cd, 10.0)                  # the town's "sit by her for a pat" waits: this sit is for the biscuit
 	say(str(StoryData.TRICKS[trick_i]["say"]), 2.4)
 	_greet("hold", 60.0)
@@ -666,7 +669,7 @@ func _end_trick(ok: bool) -> void:
 	if ok:
 		biscuits -= 1
 		tricks_done += 1
-		say(["Good dog!", "Clever thing!", "Well I never! Good dog"][(tricks_done - 1) % 3], 2.0)
+		say(["Good dog!", "Clever thing!", "Well I never!"][(tricks_done - 1) % 3], 2.0)
 		street.sfx.play("pat")
 		DogVerbs.eat(dog)
 		story.raise("old_lady", "trick")
@@ -721,7 +724,7 @@ func _hello_tick(dt: float) -> void:
 		return
 	if trick_t > 16.0:
 		# nobody does it: she eats it herself
-		say("Well, I'll have it then", 2.0)
+		say("I'll have it then", 2.0)
 		biscuits -= 1
 		_log("ate_" + trick_name())
 		_end_trick(false)

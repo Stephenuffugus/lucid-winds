@@ -27,7 +27,7 @@ extends StreetReactor
 ##   bath    (#16) drinking from her bird bath: two sparrows complain; nose in too deep,
 ##           a sneeze; a sparrow sits on her head. Stays: wet paw prints, a splash.
 ##   slipper (#15) her slippers on the lawn under her window, carried: to her mat ("aren't you clever"),
-##           anywhere else ("Come back here with that!"). Stays: where they are dropped.
+##           anywhere else ("Come back here!"). Stays: where they are dropped.
 ##   hose    (#20) the hose on its reel in the passage, tugged: it unrolls in a long green
 ##           line; it drips on her nose; the reel rattles. Stays: unrolled.
 ##   wool    (#18) her ball of wool, carried: a red trail unwinds behind her. Stays: the trail.
@@ -36,7 +36,7 @@ const VEG := Vector3(4.28, 0.0, -6.0)          # her vegetable box, against the 
 const VEG_SIZE := Vector3(0.4, 0.3, 1.2)
 const CAN := Vector3(-3.15, 0.0, -3.5)         # her watering can, by her pots at the step
 const BELL := Vector3(-1.86, 0.66, 2.62)       # the bell on the gate's west post, at a dog's nose
-const BATH := Vector3(-4.6, 0.0, -1.1)         # the bird bath on her lawn (its bowl at 0.68)
+const BATH := Vector3(-6.3, 0.0, -0.7)         # the bird bath on her lawn by the west hedge (its bowl at 0.64; moved 5 Dec: it filled the bench views)
 const REEL := Vector3(3.55, 0.0, -7.6)         # the hose reel in the passage
 const MAT := Vector3(-1.15, 0.14, -3.68)       # her mat on the step
 const SLIPPERS := Vector3(0.3, 0.03, -2.3)     # her slippers, kicked off on the lawn under her window
@@ -48,39 +48,39 @@ const REACH := 0.95
 ## only for the naughty ones); cat: what the cat on its wall says if she is not.
 const ANSWERS := {
 	"dig": [
-		{"id": "boot", "lady": "So THAT'S where my boot went!", "mood": "laugh", "heat": 0.0, "cat": "Mew!"},
+		{"id": "boot", "lady": "So THAT'S my boot!", "mood": "laugh", "heat": 0.0, "cat": "Mew!"},
 		{"id": "carrot", "lady": "My carrots!", "mood": "hey", "heat": 6.0, "cat": "Mrrp?"},
-		{"id": "worm", "lady": "Ha ha! Not so brave now", "mood": "laugh", "heat": 0.0, "cat": "Ek ek ek"}],
+		{"id": "worm", "lady": "Not so brave now!", "mood": "laugh", "heat": 0.0, "cat": "Ek ek ek"}],
 	"drink": [
 		{"id": "tip", "lady": "That's for my roses!", "mood": "laugh", "heat": 2.0, "cat": "Mrrow"},
 		{"id": "roll", "lady": "Oh, my can!", "mood": "oh", "heat": 2.0, "cat": "Mew?"},
-		{"id": "spray", "lady": "Ha ha! Serves you right", "mood": "laugh", "heat": 0.0, "cat": "Prrt!"}],
+		{"id": "spray", "lady": "Ha! Serves you right", "mood": "laugh", "heat": 0.0, "cat": "Prrt!"}],
 	"bell": [
 		{"id": "ding", "lady": "Hello? Who's there?", "mood": "oh", "heat": 1.0, "cat": "Mrrp?"},
-		{"id": "dingding", "lady": "I can see you, you know!", "mood": "laugh", "heat": 1.0, "cat": "Mew"},
+		{"id": "dingding", "lady": "I can see you!", "mood": "laugh", "heat": 1.0, "cat": "Mew"},
 		{"id": "dingaling", "lady": "Is that you AGAIN?", "mood": "laugh", "heat": 1.0, "cat": "Mrrow!"}],
 	"birds": [
 		{"id": "up", "lady": "Leave my birds be!", "mood": "hey", "heat": 0.0, "cat": "Ek ek ek"},
 		{"id": "feather", "lady": "Ha ha! Bless you", "mood": "laugh", "heat": 0.0, "cat": "Ek ek!"},
-		{"id": "splash", "lady": "Ha ha, they got you!", "mood": "laugh", "heat": 0.0, "cat": "Mrrp"}],
+		{"id": "splash", "lady": "Ha! They got you!", "mood": "laugh", "heat": 0.0, "cat": "Mrrp"}],
 	"line": [
 		{"id": "sheet", "lady": "Is that my sheet?!", "mood": "laugh", "heat": 0.0, "cat": "Mew!"},
-		{"id": "sock", "lady": "Ha ha! It suits you", "mood": "laugh", "heat": 0.0, "cat": "Mrrp?"},
+		{"id": "sock", "lady": "Ha! It suits you", "mood": "laugh", "heat": 0.0, "cat": "Mrrp?"},
 		{"id": "pegs", "lady": "My pegs!", "mood": "oh", "heat": 0.0, "cat": "Prrt!"}],
 	"lost": [
-		{"id": "glove", "lady": "My glove! Thank you, dear", "mood": "", "heat": 0.0, "cat": "Mrrp", "later": "Now how did my glove get there?"},
-		{"id": "hat", "lady": "My hat! Aren't you clever", "mood": "", "heat": 0.0, "cat": "Mrrp", "later": "My hat! Well I never"},
-		{"id": "trowel", "lady": "My trowel! What would I do without you", "mood": "", "heat": 0.0, "cat": "Mrrp", "later": "Who brought my trowel back?"}],
+		{"id": "glove", "lady": "My glove! Thank you!", "mood": "", "heat": 0.0, "cat": "Mrrp", "later": "My glove? How odd!"},
+		{"id": "hat", "lady": "My hat! Clever dog!", "mood": "", "heat": 0.0, "cat": "Mrrp", "later": "Ooh, my hat!"},
+		{"id": "trowel", "lady": "My trowel! Good dog!", "mood": "", "heat": 0.0, "cat": "Mrrp", "later": "My trowel's back!"}],
 	"bath": [
 		{"id": "cheep", "lady": "That's for the birds!", "mood": "laugh", "heat": 0.0, "cat": "Ek ek ek"},
 		{"id": "sneeze", "lady": "Ha ha! Bless you", "mood": "laugh", "heat": 0.0, "cat": "Mew?"},
 		{"id": "perch", "lady": "Look at you two!", "mood": "laugh", "heat": 0.0, "cat": "Ek ek!"}],
 	"slipper": [
-		{"id": "one", "lady": "Come back here with that!", "mood": "laugh", "heat": 3.0, "cat": "Mrrp?", "kind": "Well, aren't you clever"},
-		{"id": "two", "lady": "Not my other one too!", "mood": "laugh", "heat": 3.0, "cat": "Mew!", "kind": "Neat as a pin. Good dog"},
-		{"id": "pair", "lady": "Ha ha! What will you do with them?", "mood": "laugh", "heat": 3.0, "cat": "Prrt", "kind": "Both on my mat. Clever dog"}],
+		{"id": "one", "lady": "Come back here!", "mood": "laugh", "heat": 3.0, "cat": "Mrrp?", "kind": "Well, aren't you clever"},
+		{"id": "two", "lady": "Not the other one!", "mood": "laugh", "heat": 3.0, "cat": "Mew!", "kind": "Neat as a pin!"},
+		{"id": "pair", "lady": "Ha! What now, then?", "mood": "laugh", "heat": 3.0, "cat": "Prrt", "kind": "Both! Clever dog"}],
 	"hose": [
-		{"id": "unroll", "lady": "Who's been at my hose?", "mood": "hey", "heat": 2.0, "cat": "Mrrp?"},
+		{"id": "unroll", "lady": "Who's at my hose?", "mood": "hey", "heat": 2.0, "cat": "Mrrp?"},
 		{"id": "drip", "lady": "Ha ha! Bless you", "mood": "laugh", "heat": 0.0, "cat": "Mew!"},
 		{"id": "rattle", "lady": "What a racket!", "mood": "oh", "heat": 2.0, "cat": "Mrrow!"}],
 	"wool": [

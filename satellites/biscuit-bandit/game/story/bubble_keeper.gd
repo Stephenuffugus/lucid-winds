@@ -33,6 +33,9 @@ func _process(_dt: float) -> void:
 		var b: Label3D = e[0]
 		if not is_instance_valid(b) or not b.visible or b.text == "":
 			continue
+		if not StoryWords.BUBBLES:
+			b.visible = false                 # "sounds only" (StoryWords.BUBBLES): the person's own sound still plays
+			continue
 		var rest: Vector3 = e[1]
 		var ps0: float = e[2]
 		var par := b.get_parent() as Node3D

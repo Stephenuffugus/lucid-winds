@@ -530,9 +530,12 @@ func _front_garden() -> void:
 	g.box(Vector3(0.03, 0.18, 0.03), BASKET + Vector3(-0.17, 0.27, 0), Color(0.6, 0.45, 0.28), false)
 	g.box(Vector3(0.03, 0.18, 0.03), BASKET + Vector3(0.17, 0.27, 0), Color(0.6, 0.45, 0.28), false)
 	# the bird bath on the lawn, a bench under the west window, a gnome by the hedge
-	g.cyl(0.08, 0.6, Vector3(-4.6, 0.3, -1.1), C_STONE, 0.06, 8)
-	g.cyl(0.32, 0.08, Vector3(-4.6, 0.64, -1.1), C_STONE, 0.36, 12)
-	g.cyl(0.28, 0.01, Vector3(-4.6, 0.68, -1.1), Color(0.55, 0.7, 0.85), -1.0, 12)
+	# (step 10, the director: its pale bowl read as a white slab across the bench views) weathered,
+	# mossy stone, a smaller bowl, by her west hedge, out of the lens behind a dog at her bench
+	var bath := StoryThings.BATH
+	g.cyl(0.07, 0.56, bath + Vector3(0, 0.28, 0), Color(0.46, 0.47, 0.42), 0.055, 8)
+	g.cyl(0.24, 0.07, bath + Vector3(0, 0.6, 0), Color(0.5, 0.52, 0.45), 0.27, 12)
+	g.cyl(0.21, 0.01, bath + Vector3(0, 0.635, 0), Color(0.42, 0.55, 0.62), -1.0, 12)
 	g.box(Vector3(1.4, 0.06, 0.4), Vector3(-4.2, 0.45, -3.6), C_WOOD)
 	for sx in [-0.6, 0.6]:
 		g.box(Vector3(0.06, 0.45, 0.36), Vector3(-4.2 + sx, 0.225, -3.6), C_WOOD_D, false)

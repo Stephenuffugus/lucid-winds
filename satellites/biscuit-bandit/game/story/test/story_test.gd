@@ -199,7 +199,8 @@ func _run() -> void:
 		"hello_contract", "hello_cat", "hello_cat_play", "hello_cat_nap", "hello_lady", "hello_lady_give", "hello_lady_trick",
 		"hello_worth", "lady_bench", "hs_bench_spot", "hs_found_two_shot", "bubble_kept", "lady_cast",
 		"ball_kick", "ball_roses", "ball_bot", "ball_turns", "ball_home", "ball_hello",
-		"clock_parts", "clock_moves", "clock_hold"]
+		"clock_parts", "clock_moves", "clock_hold",
+		"ev_second_one", "ev_prize_30", "ev_hint", "ev_bot_unseen", "ev_bot_caught", "ev_save", "ev_old_save", "ev_dream_touch", "ev_words"]
 	# the long ones (minutes of game time) run only when named: node test/story-rules.mjs answers_10min
 	var LONG := ["answers_10min"]
 	for c in cases:
@@ -207,6 +208,7 @@ func _run() -> void:
 			continue
 		if only.size() == 0 and LONG.has(c):
 			continue
+		StoryEvening.ON = c.begins_with("ev_")     # step 10's evening layer: its own rules; the older rules test the corner alone
 		await fresh()
 		await call("case_" + c)
 	StorySave.new().clear()
@@ -1916,3 +1918,351 @@ func case_clock_hold() -> void:
 	StoryClock.DAY_MINUTES = keep
 	ok("clock_hold", under and held_part == "evening" and held and after == "night",
 		{"under": under, "held_part": held_part, "held": held, "after": after, "step": s.mission.snapshot()["step"]})
+
+# ---------------------------------------------------------------- STEP 10: the evening, from a fresh save
+func ev() -> Dictionary:
+	return s.evening.snapshot()
+
+func cam_now() -> Camera3D:
+	return get_viewport().get_camera_3d()
+
+## Second one: in her basket by the kitchen door, the lens BEHIND her (she faces away from it), at
+## evening; the goal line is on screen by second five and says where to go.
+func case_ev_second_one() -> void:
+	await wait(2)
+	var c := cam_now()
+	var cf := -c.global_basis.z
+	cf.y = 0.0
+	var df: Vector3 = s.dog.forward()
+	df.y = 0.0
+	var away := cf.normalized().dot(df.normalized())
+	var head_far: float = s.dog.mouth_pos().distance_to(c.global_position) - s.dog.global_position.distance_to(c.global_position)
+	var in_basket: float = Vector2(dpos().x - StoryBasket.AT.x, dpos().z - StoryBasket.AT.z).length()
+	var line0: String = s.ui.goal_text
+	await wait(298)
+	var a := st()
+	ok("ev_second_one", away > 0.75 and head_far > 0.15 and in_basket < 0.35 and a["clock"]["part"] == "evening" and c == s.cam
+		and line0 != "" and a["goal"] != "" and a["evening"]["step"] == "out" and a["goal"].find("Out the gate") >= 0,
+		{"away_dot": snappedf(away, 0.01), "head_far": snappedf(head_far, 0.01), "in_basket": snappedf(in_basket, 0.02),
+		"line_frame2": line0, "line_5s": a["goal"], "step": a["evening"]["step"], "part": a["clock"]["part"]})
+
+## The plan's question: at second thirty, does the line on screen name the evening's prize? Asked
+## twice: a player who sat still, and one who went straight out of the gate onto the street.
+func case_ev_prize_30() -> void:
+	await wait(1800)
+	var still: String = s.ui.goal_text
+	await fresh()
+	await route([Vector3(7.4, 0, -2.0), Vector3(8.3, 0, 1.8), Vector3(8.3, 0, 3.9), Vector3(6.0, 0, 4.4)], 400)
+	var t_out: float = s.game_t
+	while s.game_t < 30.0:
+		await get_tree().physics_frame
+	var went: String = s.ui.goal_text
+	ok("ev_prize_30", still.to_lower().find("sausage") >= 0 and went.to_lower().find("sausage") >= 0,
+		{"sat_still_30s": still, "went_out_30s": went, "out_at_s": snappedf(t_out, 0.1)})
+
+## Twenty seconds without getting on: a soft pulse of paw prints IN THE WORLD toward the next thing
+## (the yard's gate from her basket); never anything stuck to the screen.
+func case_ev_hint() -> void:
+	for i in 400:
+		await get_tree().physics_frame
+		if s.evening.step == "out":
+			break
+	await wait(60 * 18)
+	var early: bool = s.evening.hint_on
+	await wait(60 * 3)
+	var on: bool = s.evening.hint_on
+	var h: MeshInstance3D = s.evening.hint
+	var toward := -1.0
+	if h != null:
+		var aabb := h.get_aabb()
+		var mid := h.global_transform * aabb.get_center()
+		toward = Vector2(mid.x - dpos().x, mid.z - dpos().z).normalized().dot(Vector2(8.3 - dpos().x, 3.6 - dpos().z).normalized())
+	s.drive = Vector3(0.3, 0, 1.0)              # she gets on: they go
+	await wait(40)
+	s.drive = Vector3.ZERO
+	await wait(5)
+	ok("ev_hint", not early and on and h != null and h.get_parent() != null and toward > 0.8,
+		{"early": early, "on": on, "toward": snappedf(toward, 0.02), "after_move": s.evening.hint_on, "hints": s.evening.hints})
+
+## Steer to someone and say hello with the paw (the DOG lane's say_hello, as the button does).
+func hello_to(n: Node3D) -> bool:
+	var g: Vector3 = n.call("greet_spot") if n.has_method("greet_spot") else n.global_position
+	g.y = 0.0
+	var at := g + (dpos() - g).normalized() * 0.35
+	await steer_to(Vector3(at.x, 0, at.z), 500, false, 0.25)
+	await face(Vector3(n.global_position.x - dpos().x, 0, n.global_position.z - dpos().z))
+	await wait(5)
+	var ok_ := bool(s.say_hello())
+	await wait(200)
+	return ok_
+
+## THE BOT: the evening from a fresh save with no drawer, as a player does it. caught: she is seen
+## with the sausages in her mouth (the "Tut tut" beat), else she gets away unseen.
+func ev_bot(caught: bool) -> Dictionary:
+	var t0 := Time.get_ticks_msec()
+	var g0: float = s.game_t
+	var log := {}
+	var empties := 0
+	var cat_modes := []
+	var watch := func():
+		if cat_modes.is_empty() or cat_modes[-1][1] != s.cat.mode:
+			cat_modes.append([snappedf(s.game_t, 0.1), s.cat.mode, snappedf(dpos().x, 0.1), snappedf(dpos().z, 0.1), snappedf(s.dog.ground_speed, 0.1)])
+	get_tree().physics_frame.connect(watch)
+	await wait(200)                                         # she wakes (the stand-in until the DOG lane's wake_up)
+	log["wake"] = ev()["step"]
+	# out of her yard by its gate, onto the play street
+	log["out"] = await route([Vector3(7.4, 0, -2.0), Vector3(8.3, 0, 1.8), Vector3(8.3, 0, 3.9)], 400)
+	await wait(10)
+	log["after_out"] = ev()["step"]
+	# two hellos: the child by her gate, the postman at the pillar box
+	log["hello_child"] = await hello_to(s.ball_game.child)
+	log["hello_postman"] = await hello_to(s.neighbours.postman)
+	log["greeted"] = ev()["greeted"]
+	log["after_hellos"] = ev()["step"]
+	if s.ui.goal_text == "":
+		empties += 1
+	# along the pavement to the old lady's gate, in, and to the cat: walk up slowly, sit
+	await route([Vector3(2.0, 0, 3.9), Vector3(-1.15, 0, 3.7), Vector3(-1.15, 0, 1.0)], 500)
+	# "Sit quietly by the cat": the last of the way at a walk (a trot at it sends a stranger cat off its wall);
+	# if it has gone off, wait for it to come back to its wall first (as the goal line's player would)
+	await route([Vector3(-0.5, 0, -2.8)], 900, false, true)
+	for i in 1800:
+		if s.cat.mode == "wall":
+			break
+		await get_tree().physics_frame
+	await steer_to(Vector3(2.0, 0, -2.8), 400, false, 0.2, true)
+	await wait(20)
+	if not s.dog.sitting:
+		dbg({"sit": true})
+	for i in 1200:
+		await get_tree().physics_frame
+		if s.cat.mode == "follow":
+			break
+	log["cat"] = s.cat.mode
+	log["after_cat"] = ev()["step"]
+	dbg({"sit": false})
+	# lead the cat to her step; she comes out to fuss over it
+	await route([Vector3(0.8, 0, -1.6), Vector3(-1.15, 0, -2.4)], 300, false, true)
+	for i in 900:
+		await get_tree().physics_frame
+		if s.lady.plan == "fuss":
+			break
+	log["lady"] = s.lady.plan
+	log["at_take"] = ev()["step"]
+	log["line_take"] = s.ui.goal_text
+	# in at the window, take the sausages
+	if caught:
+		var job := await window_job_in_only()
+		log["took"] = job
+		s.lady.pt = 999.0                                    # her fuss ends now: she comes back and sees her
+		for i in 900:
+			await get_tree().physics_frame
+			if ev()["ending"] == "tut":
+				break
+		log["tut_beat"] = s.evening.tut_t
+		log["held"] = s.evening.holds_controls()
+		for i in 400:
+			await get_tree().physics_frame
+			if not s.evening.holds_controls():
+				break
+		log["controls_back_s"] = snappedf(s.evening.tuts * 0.0 + (Time.get_ticks_msec() - t0) * 0.0, 0.1)
+		log["after_tut"] = ev()["step"]
+		for i in 400:
+			await get_tree().physics_frame
+			if ev()["step"] == "home":
+				break
+		await wait(60)
+		log["outside"] = s.corner.room_of(dpos())
+	else:
+		# round the side to the butt, up, in, the paw at her plate
+		await route([Vector3(3.0, 0, -3.6), Vector3(3.0, 0, -5.4), Vector3(3.1, 0, -6.3)], 300, false)
+		await steer_to(Vector3(3.05, 0, -6.3), 60, false, 0.1, true)
+		await hop(Vector3(-1, 0, 0))
+		await hop(Vector3(-1, 0, 0))
+		for i in 60:
+			s.drive = Vector3(-0.5, 0, 0)
+			await get_tree().physics_frame
+		s.drive = Vector3.ZERO
+		await wait(30)
+		await steer_to(Vector3(0.98, 0, CornerWorld.PLATE.z), 200, false, 0.08, true)
+		await face(Vector3(-1, 0, 0))
+		log["line_in"] = s.ui.goal_text
+		log["paw_kind"] = s.dog.greet_kind(s.plate_paw) if s.dog.has_method("greet_kind") else ""
+		log["paw"] = s.say_hello()
+		for i in 200:
+			await get_tree().physics_frame
+			if s.dog.carrying == s.lunch and s.dog.paws_t < 0.0:
+				break
+		log["carrying"] = s.dog.carrying == s.lunch
+		log["took"] = ev()["took"]
+		# out by her footstool and the sill, into the passage
+		await steer_to(Vector3(0.7, 0, -6.7), 200, false, 0.1, true)
+		await hop(Vector3(1, 0, 0))
+		await hop(Vector3(1, 0, 0))
+		for i in 70:
+			s.drive = Vector3(0.6, 0, 0)
+			await get_tree().physics_frame
+		s.drive = Vector3.ZERO
+		await wait(30)
+		log["line_away"] = s.ui.goal_text
+	# home by the back: through the hole in the cat's wall into her own side path
+	log["home_back"] = await go_home_back()
+	for i in 300:
+		await get_tree().physics_frame
+		if ev()["step"] == "home":
+			break
+	log["ending"] = ev()["ending"]
+	log["line_home"] = s.ui.goal_text
+	log["eaten"] = bool(s.round_flags.get("lunch_eaten", false))
+	# to her basket, the paw: a nap
+	await steer_to(StoryBasket.AT + Vector3(0.9, 0, 0.5), 400, false, 0.2)
+	await face(StoryBasket.AT - dpos())
+	await wait(5)
+	log["nap_paw"] = s.dog.greet_kind(s.basket) if s.dog.has_method("greet_kind") else ""
+	log["nap"] = s.say_hello()
+	var part0: String = s.clock.part
+	var dream_s := 0.0
+	for i in 60 * 20:
+		await get_tree().physics_frame
+		if s.evening.nap_state == "dream":
+			dream_s += 1.0 / 60.0
+		if s.ui.goal_text == "":
+			empties += 1
+		if ev()["step"] == "free":
+			break
+	log["dream_s"] = snappedf(dream_s, 0.1)
+	log["part"] = [part0, s.clock.part]
+	log["after_nap"] = ev()["step"]
+	log["line_after"] = s.ui.goal_text
+	log["empties"] = empties
+	log["real_s"] = snappedf((Time.get_ticks_msec() - t0) / 1000.0, 0.1)
+	log["game_s"] = snappedf(s.game_t - g0, 0.1)
+	log["lines"] = ev()["lines"]
+	log["cat_modes"] = cat_modes.slice(0, 14)
+	log["cat_counts"] = s.cat.counts
+	get_tree().physics_frame.disconnect(watch)
+	return log
+
+func case_ev_bot_unseen() -> void:
+	var L := await ev_bot(false)
+	ok("ev_bot_unseen", L["after_out"] == "hello" and L["greeted"].size() >= 2 and L["cat"] == "follow" and L["lady"] == "fuss"
+		and L.get("carrying", false) and L.get("took", false) and L["ending"] == "away" and L["eaten"] and L["nap"]
+		and L["part"] == ["evening", "night"] and L["after_nap"] == "free" and L["empties"] == 0 and L["dream_s"] > 8.0 and L["dream_s"] < 12.0
+		and s.lady.lines["tut"] == 0, L)
+
+func case_ev_bot_caught() -> void:
+	var L := await ev_bot(true)
+	ok("ev_bot_caught", L["greeted"].size() >= 2 and L["cat"] == "follow" and L["lady"] == "fuss" and L["took"].get("carrying", false)
+		and L["ending"] == "tut" and L["held"] and L["after_tut"] in ["ending", "home"] and L["nap"]
+		and L["part"] == ["evening", "night"] and L["after_nap"] == "free" and L["empties"] == 0 and s.lady.lines["tut"] >= 1, L)
+
+## Save and Continue round-trip at five points of the loop (and what she moved stays where she left it).
+func reload() -> void:
+	s.save_now()
+	await fresh(true)
+
+func case_ev_save() -> void:
+	var R := {}
+	# 1. second one
+	await reload()
+	R["1_basket"] = [ev()["step"], snappedf(Vector2(dpos().x - StoryBasket.AT.x, dpos().z - StoryBasket.AT.z).length(), 0.02), s.clock.part]
+	# 2. out on the street
+	dbg({"dog": [5.0, 0.02, 4.3], "yaw": 1.2})
+	await wait(20)
+	await reload()
+	R["2_street"] = [ev()["step"], snappedf(dpos().x, 0.1), snappedf(dpos().z, 0.1), snappedf(s.dog.heading, 0.05)]
+	# 3. two hellos said, the wool moved onto the pavement
+	s.evening.on_hello(s.ball_game.child)
+	s.evening.on_hello(s.neighbours.postman)
+	s.wool.on_dropped(Vector3(1.0, 0.0, 4.4), 0.0)
+	await wait(10)
+	await reload()
+	R["3_hellos"] = [ev()["greeted"].size(), s.level("child"), s.level("postman"), ev()["step"], s.wool.state, snappedf(s.wool.pos().x, 0.1)]
+	# 4. the plate empty (eaten, got away)
+	s.lunch.take_away()
+	s.round_flags["lunch_eaten"] = true
+	s.mission._finish()
+	s.evening.on_eaten()
+	await wait(10)
+	await reload()
+	R["4_plate"] = [s.lunch.state, ev()["step"], s.mission.running, s.mission.done_count()]
+	# 5. after the nap: night
+	s.clock.advance(0.0, "rule")
+	s.evening.step = "free"
+	await wait(5)
+	await reload()
+	R["5_night"] = [s.clock.part, ev()["step"], s.lunch.state]
+	var ok1: bool = R["1_basket"][0] in ["out", "wake"] and R["1_basket"][1] < 0.4 and R["1_basket"][2] == "evening"
+	var ok2: bool = R["2_street"][0] == "hello" and absf(R["2_street"][1] - 5.0) < 0.3 and absf(R["2_street"][2] - 4.3) < 0.3
+	var ok3: bool = R["3_hellos"][0] == 2 and R["3_hellos"][1] >= 1 and R["3_hellos"][2] >= 1 and R["3_hellos"][3] in ["cat", "lead"] and R["3_hellos"][4] == "dropped" and absf(R["3_hellos"][5] - 1.0) < 0.2
+	var ok4: bool = R["4_plate"][0] != "home" and R["4_plate"][1] in ["ending", "home"] and R["4_plate"][3] == 1
+	var ok5: bool = R["5_night"][0] == "night" and R["5_night"][1] == "free" and R["5_night"][2] != "home"
+	ok("ev_save", ok1 and ok2 and ok3 and ok4 and ok5, R)
+
+## A save from an older build never breaks the game: it starts fresh, quietly.
+func case_ev_old_save() -> void:
+	var f := FileAccess.open(StorySave.PATH, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"v": 1, "missions": {"her_lunch": {"done": 3, "done_at": 5.0}}, "friends": {"cat": 3}, "met": ["cat"], "today": {}}))
+	f.close()
+	var f2 := FileAccess.open("user://story_bad.json", FileAccess.WRITE)
+	f2.close()
+	await fresh(true)
+	await wait(30)
+	var a := st()
+	ok("ev_old_save", a["evening"]["step"] in ["wake", "out"] and s.level("cat") == 0 and a["mission"]["done"] == 0 and a["clock"]["part"] == "evening"
+		and Vector2(dpos().x - StoryBasket.AT.x, dpos().z - StoryBasket.AT.z).length() < 0.5 and not StorySave.title("has_save") == null,
+		{"step": a["evening"]["step"], "cat": s.level("cat"), "done": a["mission"]["done"], "part": a["clock"]["part"]})
+
+## The dream ends at a touch (and she wakes at the next part of the day).
+func case_ev_dream_touch() -> void:
+	await wait(240)
+	s.evening.step = "home"
+	await wait(2)
+	var napped: bool = s.evening.nap()
+	for i in 300:
+		await get_tree().physics_frame
+		if s.evening.nap_state == "dream":
+			break
+	await wait(90)
+	var in_dream: bool = s.evening.nap_state == "dream"
+	var ev_ := InputEventScreenTouch.new()
+	ev_.pressed = true
+	ev_.position = Vector2(400, 200)
+	Input.parse_input_event(ev_)
+	var frames := 0
+	for i in 60:
+		await get_tree().physics_frame
+		frames += 1
+		if s.evening.nap_state != "dream":
+			break
+	await wait(90)
+	ok("ev_dream_touch", napped and in_dream and frames < 20 and s.clock.part == "night" and s.evening.step == "free" and s.ui.lids == 0.0,
+		{"napped": napped, "in_dream": in_dream, "frames_to_end": frames, "part": s.clock.part, "step": s.evening.step})
+
+## Every goal line six words at most; every line before the steal names the prize.
+func case_ev_words() -> void:
+	var bad := []
+	for k in StoryWords.GOAL:
+		var w := StoryWords.words(StoryWords.goal(k))
+		if w > 6 or w == 0:
+			bad.append([k, w])
+	var prize := []
+	for k in ["wake", "out", "hello"]:
+		if StoryWords.goal(k).to_lower().find("sausage") < 0:
+			prize.append(k)
+	# every bubble four words at most (the director, 5 Dec): what people say in the story's files
+	var long := []
+	var res := [RegEx.create_from_string('(?:say|_say)\\("([^"]+)"'), RegEx.create_from_string('"(?:lady|later|kind)": "([^"]+)"')]
+	for f in DirAccess.get_files_at("res://story"):
+		if not f.ends_with(".gd"):
+			continue
+		var txt := FileAccess.get_file_as_string("res://story/" + f)
+		for re in res:
+			for m in re.search_all(txt):
+				if StoryWords.words(m.get_string(1)) > 4:
+					long.append(m.get_string(1))
+	for k in StoryData.GIVE_LINES:
+		for l in StoryData.GIVE_LINES[k]:
+			if StoryWords.words(str(l)) > 4:
+				long.append(l)
+	ok("ev_words", bad.is_empty() and prize.is_empty() and long.is_empty(), {"over_six": bad, "no_prize": prize, "bubbles_over_four": long})

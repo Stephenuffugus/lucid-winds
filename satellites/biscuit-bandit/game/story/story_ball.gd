@@ -223,7 +223,8 @@ func _physics_process(dt: float) -> void:
 	# the hook: the dog near her and no other game in hand
 	if not mission.running and plan == "play" and has_ball and dog.carrying == null \
 			and ((near < START_R and corner.room_of(dog.global_position) == "street") or near < 3.0) \
-			and (mission.done_count() == 0 or mission.due()) and story.in_mission() == null:
+			and (mission.done_count() == 0 or mission.due()) and story.in_mission() == null \
+			and (not story.has_method("side_games_ok") or story.side_games_ok()):
 		mission.begin()
 	if mission.running:
 		mission.tick()
@@ -448,7 +449,7 @@ func _on_dog_hello(node: Node) -> void:
 		return
 	if dog.carrying == ball:
 		return                       # the cast's give takes it (wants_items)
-	_say("My ball's over there!" if plan == "wall" else "Have you got my ball?", 1.8)
+	_say("My ball's over there!" if plan == "wall" else "Got my ball?", 1.8)
 	child.act("point", 0.0, ball.pos())
 
 func _on_answered(answer: String) -> void:

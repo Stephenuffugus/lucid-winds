@@ -1,5 +1,65 @@
 # NOTES-story.md: the STORY lane (the old lady's corner, "Her lunch", "Hide and seek with the cat", "The ball over the wall")
 
+## RESUME, BRIEF 113 (STEP 10 "the evening", 5 Dec from 07:49 UTC; keep this block true)
+Built on a RECOMMENDATION (the plan's part 3): does time pass (a slow day of four parts that moves by itself,
+a nap moves it on); whose dog (a family's, nobody shown); words or sounds (a few words, four at most in a bubble).
+- DONE 07:52 merged `biscuit-world-dec04` 0ced1f3ff (step 9): 49/49 on it.
+- DONE (1) THE CLOCK c8a8e2340: `game/story/story_clock.gd` (StoryClock): morning, midday, evening, night (the
+  book's 6/8/6/4 of DAY_MINUTES = 24; AUTO switch); group `day_listener` told `on_day_part(part, fade)`; never moves
+  while a mission is under way (`StoryMain.in_mission()`, her sausages in the dog's mouth counts); `advance()` is the
+  nap (a night's end is a new day: `StoryClock.today`, and StoryMission.due() is now "a new day", not 60 s); the WORLD
+  lane's four lights worn from it (their world_light.gd, used as it stands); bridge `day_part`. Rules 52/52.
+- BUILT, rules being made green (08:20): (2) her basket `story_basket.gd` + second one; (3) the goal line
+  (`story_words.gd` GOAL, `story_ui.gd` _draw_goal, pop + sound, hint paw prints after 20 s in `story_evening.gd`);
+  (4) the evening chain `story_evening.gd` (+ the postman `story_neighbours.gd`, the plate's paw "take", the
+  steal beat call, the "Tut tut" beat, side games held off until after the meal); (5) the nap, the lids, THE DREAM
+  `story_dream.gd`; (6) save v2 (`remembers`, `StorySave.title()`); (7) the friend-faces row; (8) bubbles four
+  words at most + the BUBBLES switch. Director's faults: the eye small at an edge, the bird bath moved and dulled,
+  the two-shot called (`StoryMain.two_shot`, a no-op until DOG's `frame_two`), the old panel gone.
+- Rules: `BB_SCRATCH=/tmp/biscuit-scratch-story tools/check.sh 1 res://story/corner.tscn` then `node test/story-rules.mjs`
+  (a second scratch `/tmp/biscuit-scratch-story-dev` for quick runs). The old rules run with StoryEvening.ON off;
+  the `ev_*` rules with it on.
+- NEXT: green, commit; the sheet `sheets/story-evening.png` (11 beats from the player's camera + the worst angle);
+  the report `/home/codespace/lw-drafts/week-dec03/reports/113-...md`.
+
+## Asked of other lanes (step 10, brief 113)
+- WORLD: (1) the drawer's Light pick should call the clock: `get_tree().get_first_node_in_group("day_clock").set_part(part)`
+  (today it calls `light.pick` straight, so the story's clock and the light can disagree); (2) the title's one call
+  is `StorySave.title("has_save" | "fresh" | "continue")` (static, no corner needed); (3) world_light.gd may join
+  `day_listener` itself (until it does, StoryMain calls `World.light.pick(part)` from `on_day_part`); (4) a look
+  called `dream` (the dream is drawn in 2D over closed lids until then); (5) WHERE THE EVENING RUNS: the story's
+  brain (cat, old lady, missions, the evening, the clock, the save) lives in `res://story/corner.tscn` ("Her lunch"
+  in the drawer). HOME (`res://town/home/home.tscn`) carries the corner's buildings (HomeCorner) but not its
+  residents or missions. Until the story brain is hung on HOME (a later step: StoryMain over HOME's HomeCorner),
+  Play should open the corner.
+- DOG: `wake_up()`, `steal_beat(item)`, the camera's `frame_two(a, b, seconds)`: all called, all guarded (stand-ins:
+  the wake is the body's `lie`/`blink` channels through `test_channels` for 2.6 s; the steal is `set_mood("proud")`;
+  no two-shot). The button for `hello_kind()` "nap" (the basket) and "take" (her plate): a picture for each.
+- CAST: `perform("tut_tut")` on the old lady's body (called, guarded); the cat's `look_away()` (called, guarded);
+  the rounds by part of day will replace my postman at the pillar box (story_neighbours.gd) when they reach the corner.
+- TOWN: the basket's marker in HOME (my stand-in is at StoryBasket.AT in the corner's yard, by the red kitchen door).
+
+## Decisions made alone (step 10, brief 113)
+- Built on recommendations: time passes by itself (24 min a day, AUTO switch), a family's dog (nobody shown), a few
+  words in a bubble (BUBBLES switch). "May she eat it" and "Tut tut is the worst" are the owner's own words.
+- The evening's prize is named as "the sausages" (her meal is a string of sausages on her plate): every goal line
+  before the steal says so, so a player knows it by second thirty whichever way they go.
+- The two neighbours on the way are the child (by the dog's gate) and the POSTMAN (added at the pillar box on his
+  evening round, the CAST lane's body as it stands, its cheap build past 8 m). A hello to either counts; the old
+  lady counts too.
+- The steal: she takes the whole string in her mouth (the steal beat at the take), carries it home and eats it in
+  her own yard (unseen) or is seen and "Tut tut": the string goes back to the plate, the ending is still good, the
+  goal line sends her home. A hello or a pat wins the old lady's step back the same evening.
+- The ball game's throw over the wall and hide and seek's soft-bark ask wait until the meal is done (or another
+  part of day): they pulled a new player off the evening.
+- A stranger cat now runs only from a dog running AT it (within 35 degrees), not past it: her first trot out of
+  bed spooked it every time.
+- The dream is drawn (2D): her blanket a flying carpet over the roofs, the plate as the moon with the sausages on it,
+  the washing line floating up, sausages drifting by; tonight's detail: caught = a finger wags from a cloud; away
+  = the moon winks; friends greeted = stars with their faces; a friend cat asleep on the moon.
+- The bird bath moved to the west hedge and dulled (its pale bowl filled the bench views).
+- Bubbles over four words shortened (25 lines); the mission step lines to six words (they show on the goal line).
+
 ## RESUME, BRIEF 5 DEC 05:00 (the short job: stop 07:45, report 08:00; step 10 is the NEXT brief's, not this one's)
 - DONE 05:12 merged `biscuit-cast-dec04` 8dbcea4c9 (OLD LADY READY 1677f65cf, CHILD READY 3202688da, POSTMAN READY
   3d9db5adf): 41/41 after the merge.

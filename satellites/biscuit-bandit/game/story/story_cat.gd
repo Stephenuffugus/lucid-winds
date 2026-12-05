@@ -192,6 +192,16 @@ func start_play() -> void:
 	play_dir = 1.0 if fposmod(counts["plays"], 2) == 1 else -1.0
 	dodge_cd = 0.0
 
+## (step 10) A dog running AT it, not past it: a trot out of her own basket by its wall, or along
+## the pavement, no longer sends a stranger cat off (every new player's first steps did).
+func _running_at() -> bool:
+	var v: Vector3 = dog.velocity
+	v.y = 0.0
+	var to := Vector3(p.x - dog.global_position.x, 0.0, p.z - dog.global_position.z)
+	if v.length() < 0.1 or to.length() < 0.01:
+		return false
+	return v.normalized().dot(to.normalized()) > 0.8       # within about 35 degrees of straight at it
+
 func _spook() -> void:
 	mode = "puff"
 	t = 0.0
@@ -250,7 +260,7 @@ func tick(dt: float) -> void:
 				return
 			if lvl <= 1:
 				var run_r := 5.0 if lvl == 0 else 3.2
-				if DogVerbs.running(dog) and dflat < run_r:
+				if DogVerbs.running(dog) and dflat < run_r and _running_at():
 					_spook()
 					return
 				if lvl == 0 and not DogVerbs.sitting(dog) and dflat < 1.0 and dog.ground_speed > 0.05:
