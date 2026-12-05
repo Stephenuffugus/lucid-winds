@@ -1,11 +1,12 @@
-extends "res://cast/cast_show3.gd"
+extends "res://cast/cast_show4.gd"
 ## The CAST lane's fifth show (step 10, brief 116; sheets/cast-evening.png; not part of the
 ## game): HOME as the TOWN lane lays it (HomeWorld, without the town's reactions), worn with
 ## the WORLD lane's own evening and night (world_light.gd put on from outside, as the game
 ## does), the neighbours on their rounds (CastRounds), the friend markers (CastFriendMarks),
 ## the old lady at her table with her meal (CastMeal), the cat on its wall, a stand-in dog,
 ## the player's chase lens (2 m boom, pitch -9, FOV 58) turned to where the dog faces.
-## bbQuery("cast5", name).
+## bbQuery("cast5", name). It extends show 4: the face rows "tone<k>_v2_ev" / "_nt" (through
+## bbQuery("cast4", ...), test/cast-faces.mjs) are show 4's rows in the WORLD lane's evening / night.
 
 const SHOTS5 := ["street_ev", "hello_ev", "friends", "tut_1", "tut_2", "tut_3", "tut_4", "tut_5", "tut_6", "tut_chase",
 	"plate", "street_nt", "worst"]
@@ -124,6 +125,18 @@ func _step(n: int) -> void:
 			nd.process_mode = Node.PROCESS_MODE_DISABLED
 
 func set_shot(name: String) -> Dictionary:
+	if name.begins_with("tone") and (name.ends_with("_ev") or name.ends_with("_nt")):
+		var part := "evening" if name.ends_with("_ev") else "night"
+		var r: Dictionary = super.set_shot(name.substr(0, name.length() - 3))
+		_light(part)
+		if home != null:
+			home.visible = false      # show 4's own porch and wall, the WORLD lane's light on them
+		_step(2)
+		r["shot"] = name
+		r["light_part"] = part
+		return r
+	if home != null:
+		home.visible = true
 	if not (name in SHOTS5):
 		return super.set_shot(name)
 	_clear()
