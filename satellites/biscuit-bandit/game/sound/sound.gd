@@ -750,7 +750,7 @@ const MEND := {
 	# the air
 	"lady_pleased": [1.0, 0], "lady_surprised": [1.0, 0], "lady_tut": [1.0, 0], "goal_pop": [0.9, 0], "friend_up": [0.9, 0],
 	"nap": [0.8, 0], "dream": [0.9, 0], "wake": [0.9, 0], "button": [0.6, 0],
-	"chirp": [1.0, 0], "swift": [1.2, 0], "owl": [1.2, 0], "clatter": [0.6, 0], "cart": [0.4, 0], "radio": [0.6, 0],
+	"chirp": [1.0, 0], "swift": [1.2, 0], "owl": [1.2, 0], "clatter": [0.6, 0], "radio": [0.6, 0],
 	"coo": [1.2, 0], "tweet": [1.0, 0], "teechu": [1.0, 0], "warble": [1.0, 0], "trill": [1.0, 0],
 }
 

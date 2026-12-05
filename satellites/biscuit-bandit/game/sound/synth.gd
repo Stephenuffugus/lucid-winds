@@ -852,14 +852,14 @@ static func hum(v: int) -> PackedFloat32Array:
 static func radio(v: int) -> PackedFloat32Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5500 + v * 13
-	var b := buf(3.2)
+	var b := buf(2.2)
 	var t := 0.1
-	while t < 2.6:
+	while t < 1.7:
 		var d := rng.randf_range(0.12, 0.3)
 		var f := rng.randf_range(140.0, 210.0)
-		add(b, voice(d, [[0.0, f], [d, f * rng.randf_range(0.85, 1.1)]], [[0.0, 0.0], [0.03, 1.0], [d - 0.03, 0.8], [d, 0.0]], 8, 0.7, 0.15, rng.randi()), 0.8, int(t * RATE))
+		add(b, voice(d, [[0.0, f], [d, f * rng.randf_range(0.85, 1.1)]], [[0.0, 0.0], [0.03, 1.0], [d - 0.03, 0.8], [d, 0.0]], 5, 0.75, 0.15, rng.randi()), 0.8, int(t * RATE))
 		t += d + rng.randf_range(0.03, 0.2)
-	for k in 6:
+	for k in 4:
 		marimba(b, 0.2 + k * 0.45, [392.0, 440.0, 523.0, 587.0, 523.0, 440.0][(k + v) % 6], 0.35)
 	return filt(filt(b, "lp", 1800.0, 0.7), "hp", 320.0, 0.7)
 
@@ -879,11 +879,11 @@ static func clatter(v: int) -> PackedFloat32Array:
 static func cart(v: int) -> PackedFloat32Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5700 + v * 9
-	var d := 2.2
+	var d := 1.6
 	var b := buf(d)
-	add(b, filt(noise(d, [[0.0, 0.0], [0.6, 0.7], [1.6, 0.7], [d, 0.0]], rng.randi()), "bp", 420.0, 0.9), 1.0)
-	for k in 5:
-		var t0 := rng.randf_range(0.3, 1.8)
+	add(b, filt(noise(d, [[0.0, 0.0], [0.45, 0.7], [1.15, 0.7], [d, 0.0]], rng.randi()), "bp", 420.0, 0.9), 1.0)
+	for k in 4:
+		var t0 := rng.randf_range(0.25, 1.3)
 		var f := rng.randf_range(900.0, 1300.0)
 		ping(b, t0, [[f, 0.025, rng.randf_range(0.15, 0.3)], [f * 2.1, 0.012, 0.08]])
 	return filt(b, "lp", 1600.0, 0.7)

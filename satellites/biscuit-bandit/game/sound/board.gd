@@ -348,13 +348,22 @@ func _bridge(a) -> Variant:
 		SoundEngine.limit_on = bool(d["limit"])
 	if d.has("burst"):
 		var bb: Dictionary = d["burst"]
+		SoundEngine.bake(str(bb.get("name", "bark")))
 		SoundEngine.limit_db = 0.0
+		var vols := []
+		var pk := 0.0
 		for i in int(bb.get("n", 8)):
-			eng.play(str(bb.get("name", "bark")))
-		return {"limit_db": SoundEngine.limit_db, "voices": eng.voices(), "limit_on": SoundEngine.limit_on}
+			var pl = eng.play(str(bb.get("name", "bark")))
+			if pl:
+				var e: PackedFloat32Array = SoundEngine.env_of(pl.stream)
+				for v in e:
+					pk = maxf(pk, v)
+				vols.append(snappedf(pl.volume_db, 0.01))
+		return {"limit_db": SoundEngine.limit_db, "voices": eng.voices(), "limit_on": SoundEngine.limit_on, "volume_db": vols, "buffer_peak": pk}
 	if d.has("level_test"):
 		match str(d["level_test"]):
 			"start":
+				SoundEngine.bake("hum")
 				level_p = eng.play("hum", 0.0)
 			"down":
 				if level_p:
