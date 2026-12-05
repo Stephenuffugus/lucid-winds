@@ -1,32 +1,21 @@
-# The whole week on one branch (the week builder, 4 Dec 2026 from 22:47 UTC; again 5 Dec from 03:48 UTC after the box restarted). Branch `imago-dec02`, never pushed.
-- **Done, part 1 (the merge, 15766b43f):** `imago-levers-dec03` (night seven + the six levers) merged into `imago-dec02` (night six in 3D
-  + the sound fixes). Every switch in `src/sim/rules.js` stays OFF. Proved on it: `node test/sim.mjs` 152, `node test/score.mjs` 34,
-  `node test/levers.mjs` 10; play.mjs at 390x844 (`IMAGO_QS='&flat=1' ONLY_SIZE=390x844`, server on 9038): `PART=1` 57 passed (49 s),
-  `PART=2` 30 passed (86 s; 57 + 30 = the earlier suite's 87), `ONLY_N6=1` 12 passed, `ONLY_N7=1` 12 passed. `PART` is new in play.mjs
-  (1 = nights one to five on one page, 2 = How to play and storage) so each part fits under two minutes.
-- **Done, an old save (2b646fab0):** the test page's saves are schema 7 and would have started a new week; `save.js upgrade()` steps 7 to 8.
-  `test/sim.mjs` W.1 (sim 153) and `play.mjs ONLY_OLD=1` (4 passed) prove a real a20aec2c6 save (`test/saves/`) opens and plays the same.
-- **Part 2, first pass committed (c6b68a10b), pictures being taken:** the Landlord in 3D (mover kind 12), its table and the room's
-  turn (`uPhase.z`), its door (husk 8), the door card's baked picture. `tools/shoot3d.mjs` takes stills and frame times;
-  `tools/glcheck.mjs` (fourteen programs compile). Night-seven saves for stills: `/tmp/imago-wk/state7.mjs` (scratch).
-- **Done, part 3 (the fuzz, 5 Dec):** seeds 17 to 30 by seven nights, one seed a part (`node test/fuzz.mjs 1 <seed>`): 14 seeds,
-  0 failed (17 to 19 on 4 Dec, 20 to 30 on 5 Dec from 03:50 UTC; 14 s to 321 s a seed at load 7 to 11). No failure, so no fix.
-  New: `TURN7=1` (test/fuzz.mjs) holds the random player's throws, gusts and clock on night seven's first attempt so the room turns
-  and night seven is played again; without it roomTurn and again were 0 in every seed. Off, the commands are exactly as before.
-- **Done, part 4:** the dev line says "In development, 5 Dec" (main.js and play.mjs together; it said 4 Dec until 5 Dec 03:55).
-- **Box restart 00:29 UTC 5 Dec:** /tmp/imago-wk was wiped. Night-seven saves for stills are made by `/tmp/imago-wk/state7.mjs`
-  (scratch: the old test-page save played on by the Newcomer into night seven; walk, turned, door, week over). Stills in
-  `/tmp/imago-wk/shots`, copied to `lw-drafts/week-dec03/shots/88/`. A finished week's save opens as a new week (main.js boot, by
-  design): week-card stills swap the save in with `restore`, no reload.
-- **5 Dec, 04:20 to 05:15 UTC:** node suites on the head: sim 153, score 34, levers 10. play.mjs `PART=1` 57 passed (with the game served
-  at the ROOT of 9038: under `/now/` the test's NOTES.md page asks for `/favicon.ico` and the "no request outside the folder" case
-  can fail; a harness setup matter, not the game). Polish (0f27b3c75, flat): the table's Landlord windows bigger, the turned card's
-  picture has the Landlord sitting on the table, the open door larger in the window. 3D (dc945a423): windows gold not white, walls
-  a redder plum, both from the first 3D still (`f-n7-walk-after-390.png`, q 0.18, 4.3 s a frame, no shader error). The crowded
-  night-seven save (613 Things) gives no 3D page inside 188 s; sparse saves (`/tmp/imago-wk/state7s.mjs`, a copy in shots/88)
-  start in about 116 s. DRY run green on 0f27b3c75.
-- **Next:** 3D runs H (frame time before/after), J (table, turned card), K (door, week card 412), G (night one); play `ONLY_N7`,
-  `ONLY_OLD`, `PART=2`, `ONLY_N6`; NOTES "The whole week on one branch"; the DRY run on the last head.
+# The whole week on one branch (the week builder, 4 Dec 2026 from 22:47 UTC; 5 Dec 03:48 to about 06:30 UTC after the box restarted). Branch `imago-dec02`, never pushed.
+- **Done (read NOTES "The whole week on one branch" first):** the merge (15766b43f: `imago-levers-dec03` into `imago-dec02`, every
+  lever OFF in `src/sim/rules.js`); an old save from the test page (a20aec2c6, schema 7, mid night six) steps to schema 8 and plays
+  the same (`test/sim.mjs` W.1, `play.mjs ONLY_OLD=1`); night seven in the 3D window (the Landlord as mover kind 12, its table, the
+  room turning, its door, the door card's baked picture); the fuzz seeds 17 to 30 by seven nights, 0 failed, and `TURN7=1` (the
+  turned room and Night 7 again met by the fuzz, seeds 18, 24, 30, 0 failed); the dev line "In development, 5 Dec"; polish (flat:
+  the table's Landlord windows, the turned card's picture, the open door; 3D: gold windows, a redder plum).
+- **Proved on the end-of-build code (5 Dec):** sim 153, score 34, levers 10; play.mjs at 390x844 flat with the game served at the
+  ROOT of port 9038 (`BASE=http://127.0.0.1:9038/`): `PART=1` 57, `PART=2` 30, `ONLY_N6=1` 12, `ONLY_N7=1` 12, `ONLY_OLD=1` 4, 0 failed.
+  Frame time, night seven, 390x844, q 0.12, one run: 1721 ms a frame before (an Usher in its place), 1906 ms after.
+- **Not done / not shot:** the 3D window of the room turned and of the Landlord at its table (the page did not start inside 170 s,
+  three tries at load 5 to 9: that scene puts the whole Landlord in front of the camera); night one in 3D at second ten (out of the
+  run's time; seconds one and five shot, flat one, five and ten shot). Stills: `lw-drafts/week-dec03/shots/88/`.
+- **Tools:** `tools/shoot3d.mjs` (stills and frame times: `restore`, `coach`, `profile`, `nobake`, `nofast`, `settle`); scratch
+  makers of night-seven saves copied beside the stills (`state7.mjs` crowded, `state7s.mjs` sparse: a crowded plain gives no 3D page
+  inside 200 s on this box).
+- **Next (the owner's or a director's call):** put the head on the test page (the real pin is untouched: a20aec2c6); whether any lever
+  goes on (NOTES "The recommendation"); a sharp 3D still of the turned room on a quieter box.
 # The three levers (the rules builder, 4 Dec 2026, 13:23 to 15:50 UTC). Branch `imago-levers-dec03` (from night seven's head), never pushed.
 - **Built (all OFF in `src/sim/rules.js`, so every save, fuzz line and test plays as before):** A `ECHO_MELT` (an echo nothing picked
   up melts into the sky at dawn, `S.melted`, event `melt`), B `BODY_CAP` (the cap counts bodies only, 40 instead of 64, ground not

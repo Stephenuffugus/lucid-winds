@@ -1,5 +1,5 @@
 // node tools/shoot3d.mjs <outdir> '<json>' : one browser, one page, the 3D window at a fixed sharpness (q). Stills and frame times.
-// json: { base, q, w, h, frames (to time), budget (s), wait (ms for the page), profile (a browser profile dir), nobake, settle (the frame count to wait for before timing), shots: [[name, debug, pre, opts]] }
+// json: { base, q, w, h, frames (to time), budget (s), wait (ms for the page), profile (a browser profile dir), nobake, nofast (bake the table one piece a frame, not all in the next: a first frame sooner), settle (the frame count to wait for before timing), shots: [[name, debug, pre, opts]] }
 //   opts: { state: a save file (the page is opened again with it), restore: a save file or 'new' (swapped in without a reload,
 //           __imago.restore), w, h (a new viewport), qs: more of the address ('&flat=1' for the flat window),
 //           skip: ticks to run first, clip, coach: the coach's stored state as text (a first visit's night one:
@@ -31,7 +31,7 @@ try {
       await page.evaluate((r, c) => { localStorage.clear(); if (r) localStorage.setItem('imago.save.v1', r); localStorage.setItem('imago.coach.v1', c || JSON.stringify({ done: true, card: true, tools: [] })); }, raw, opts.coach || null);
       await page.goto(BASE + 'index.html?q=' + (spec.q || 0.3) + (raw ? '' : '&seed=1') + (opts.qs || ''), { waitUntil: 'load' });
       await page.waitForFunction(() => window.__imago && window.__imago.state(), { timeout: spec.wait || 150000, polling: 1000 });
-      await page.evaluate(() => { const I = window.__imago; if (I.paused && I.paused()) I.goOn(); if (I.freeze) I.freeze(true); if (I.win) I.win.debug.fast = true; });
+      await page.evaluate((nofast) => { const I = window.__imago; if (I.paused && I.paused()) I.goOn(); if (I.freeze) I.freeze(true); if (I.win && !nofast) I.win.debug.fast = true; }, !!spec.nofast);
       console.log('page ready at ' + ((Date.now() - T0) / 1000 | 0) + ' s');
       open = key;
     }
