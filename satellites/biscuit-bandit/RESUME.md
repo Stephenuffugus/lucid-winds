@@ -1,6 +1,6 @@
 # RESUME.md (keep the top block true)
 
-**KINDS lane (brief 133, eyes, faces, the hall, the bulldog, the green, the hand-off; branch `biscuit-kinds-dec05`), 5 Dec 2026, 13:35 UTC, STARTED:** merged the DOG head 8f950b3da. Order: (1) eyes for every kind + the stripes, (2) the five faces + a front and a three-quarter grid, (3) a hall at a third of the cost, (4) the bulldog, (5) the green says dogs at second one, (6) the chooser handed to WORLD. Sheet `sheets/dogs-3.png`. Read the RESUME block at the top of `NOTES-kinds.md`.
+**KINDS lane (brief 133, eyes, faces, the hall, the bulldog, the green, the hand-off; branch `biscuit-kinds-dec05`), 5 Dec 2026, 14:55 UTC, ALL SIX BUILT:** merged the DOG head 8f950b3da. Eyes dark beads + rules face_eyes / face_one_skin; five faces; the chooser 8-10 draw calls (was 121) with each kind's wall measured; the bulldog; the green at second one; WORLD's one call `KindsDress.open_chooser` (top of `NOTES-kinds.md`). Pictures and sheet `sheets/dogs-3.png` last. Read the RESUME block at the top of `NOTES-kinds.md`.
 Rules: `BB_SCRATCH=/tmp/biscuit-scratch-kinds tools/check.sh 1 && node test/kinds-rules.mjs`.
 
 **State, 5 Dec 2026, 12:05 UTC, the DOG lane, brief 127 (the feel you can SEE), DONE:** all five in, 66/66 at every commit:

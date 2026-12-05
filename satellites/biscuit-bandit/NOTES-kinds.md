@@ -17,7 +17,7 @@
   missions and the save (beyond the one value); the brain (`dog.gd`). Rules `reach_tiny_fluffy` and
   `reach_great_shaggy` run the DOG lane's 18 cases with the smallest and the largest kind.
 - **Cost (measured, headless Chrome, 844 x 390, three dogs in view):** before (brief 126): 121 draw calls,
-  24,206 triangles. After: COST_AFTER. The hall is 2 meshes with colour in the vertices
+  24,206 triangles. After: 8 to 10 draw calls (11 with the leads' own mesh), 11,767 to 16,950 triangles. The hall is 2 meshes with colour in the vertices
   (`vc_mesh.gd`) and the mat 1; the controls ONE mesh of triangles (one draw call); the front dog a full body
   (one call + its shadow stand-in), the two neighbours cheap bodies (one call each, no shadow).
 - **What WORLD must copy:** all of `game/kinds/` but `game/kinds/test/` (the chooser is `choose.gd/.tscn`,
@@ -100,8 +100,16 @@
   chest lower (`head_drop` x 0.75) and the collar sits behind the head.
   Full run on the step-5 tree 20/20 (340 s); after the neck change kinds_build, ground, moves_kind, cheap_body,
   bulldog_build, face_eyes, face_one_skin green.
-- NEXT: browser runs (queued: `walls` every kind against the three walls, `green3`, `hallup`), bake each kind's
-  measured best wall as data (`"wall"` in kinds.gd, read by `choose.gd wall_of`), the sheet dogs-3.png, report.
+- (3) WALLS MEASURED (browser run `walls`, build 81c06700, 14:49 UTC): every kind against the three walls, the
+  outline's median contrast: the MID tone is best for no kind; deep best for 13, light for 5 (ginger, painted,
+  hound, husky, pug). Baked as data (`"wall"` in kinds.gd; `choose.gd wall_of` reads it, the formula only for
+  a kind with none). Table committed: `test/kinds-outline-measured.json`. Rule `outline_measured` (node side):
+  every kind's wall is its measured best and its median is 1.5 or better: worst the SAUSAGE DOG 1.71 (deep),
+  then the ginger 1.79, the shepherd 1.85; best the spotted one 4.06. Shown to bite (a wrong wall fails it).
+  The leads moved to the left of the dog in front (the pug and the tiny one hid them), their own mesh, not
+  drawn upright; `choose_no_overlap` checks no lead is behind a dog.
+- NEXT: the pictures (`green3`, `hallup`, `hall` with KINDS_OUTLINE=0, build fd19114e), the sheet
+  (`python3 test/kinds-sheet3.py OUT FRONT 3Q EYES BULL SHOTS SHOTS`), report 133.
 
 ## RESUME, brief 126 (faces and the first screen), DONE (kept for history)
 - 10:20 merged the DOG head `biscuit-dec04` 5d7f63179 (d5f8bfe48). On the merge, 13/14: `reach_tiny_fluffy` failed two NEW
