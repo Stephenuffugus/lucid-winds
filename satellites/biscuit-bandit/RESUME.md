@@ -1,9 +1,10 @@
 # RESUME.md (keep the top block true)
 
-**WORLD lane, brief 129 (step 10, the look's second pass: night is night), started 10:35 UTC 5 Dec on
-`biscuit-world-dec04`:** merged the dog (eb3c127da) and the cast (ef5dea5f8). Item 1 (the budget with the cast in
-Home) and item 2's first cut (night) are in code, unmeasured; the state, the numbers so far and NEXT are in the
-top block of NOTES-world.md ("THE LOOK'S SECOND PASS"). Not released (brief 119 does that).
+**WORLD lane, brief 129 (step 10, the look's second pass: night is night), 10:35 to 11:30 UTC 5 Dec on
+`biscuit-world-dec04`: STOPPED at report 113's .done (brief 119 needs this folder).** Merged the dog (eb3c127da) and
+the cast (ef5dea5f8). All six items are in code (each a commit); seen in the browser: the night tour and the title
+only. The proof still owed (midday, the evening gate, the dream, the reads table, the budget with the 7.5 m evening
+reach) and how to run it: the top block of NOTES-world.md ("TO FINISH THE PROOF"). Not released.
 
 **WORLD lane, brief 118 (step 10, the look), 07:51 to 10:30 UTC 5 Dec on `biscuit-world-dec04`: DONE.** All
 eight steps in, behind the drawer's "Full look / Light look" (light = step 9). Rules: world-look-rules 22/22,

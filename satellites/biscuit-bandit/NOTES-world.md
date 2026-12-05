@@ -30,7 +30,20 @@
   scale breathes (title only); Play: `wake_up()` + the follow camera behind her.
 - RULES c80e870bb: headless +5 (basket, lens close, second one, the ceiling x2, the 3D table) = 28 with the
   script check; from the tours' rows: the pool (margin 0.12, tour step `px`), reads-first 11 of 12 per part.
-- b15 = 61a8c23fb (everything above); chain17 (night2, title, special3, reads1..3, budget).
+- b15 = 61a8c23fb (everything above). 8b235d3ab: Evening's reach 7.5 m (green_street at evening was 63,687 on b14
+  with the cast after the first cuts: STILL OVER there; the 7.5 m reach is UNMEASURED).
+- STOPPED 11:19 UTC: report 113's .done appeared (brief 119 needs this folder). Shot on b15 before stopping: the
+  night tour (night2) and the title (see the report 129 and the sheet). NOT RUN on the final build: special3
+  (midday, the evening gate, the dream, the worst shop fronts), reads1..3 (the reads-first table) and the budget
+  tour. So: item 1's table is b14's (12 Home rows), items 3, 4, 5 are UNSEEN, and the rules' browser cases
+  (pool, reads by part) read whatever rows are in `$BB_SCRATCH/shots` (`node test/world-look-rules.mjs`).
+- TO FINISH THE PROOF (brief 119 or the next shift; /tmp may be gone): build the head, serve on 8959 (check the
+  served index.pck sha256 against the build's), then one run each (W=844, budget W=640):
+  `BB_SCRATCH=/tmp/biscuit-scratch-world BB_URL=http://127.0.0.1:8959/ W=844 flock -w 1200 /tmp/batch-browser.lock
+  timeout 200 node test/world-look10.mjs tour:special3` (then tour:reads1, tour:reads2, tour:reads3, title,
+  W=640 tour:budget); keep the OLD pictures (brief 118's look) apart before they are overwritten; the sheet:
+  `COLS=4 CELL_W=400 python3 test/world-sheet.py OUT path label ...` (pairs OLD, NEW; the cell list is in the
+  report 129); `node test/world-look-rules.mjs` for the pool and reads cases.
 
 ## Step 10, THE LOOK (brief 118, started 07:51 UTC 5 Dec) — RESUME (keep true)
 - Built on step 9 (biscuit-world-dec04 0ced1f3ff). No lane merged, nothing released (brief 119 does that).
