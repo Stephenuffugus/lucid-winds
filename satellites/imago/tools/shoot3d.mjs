@@ -1,5 +1,5 @@
 // node tools/shoot3d.mjs <outdir> '<json>' : one browser, one page, the 3D window at a fixed sharpness (q). Stills and frame times.
-// json: { base, q, w, h, frames (to time), budget (s), shots: [[name, debug, pre, opts]] }
+// json: { base, q, w, h, frames (to time), budget (s), wait (ms for the page), profile (a browser profile dir), nobake, shots: [[name, debug, pre, opts]] }
 //   opts: { state: a save file (the page is opened again with it), restore: a save file or 'new' (swapped in without a reload,
 //           __imago.restore), w, h (a new viewport), qs: more of the address ('&flat=1' for the flat window),
 //           skip: ticks to run first, clip, coach: the coach's stored state as text (a first visit's night one:
@@ -13,7 +13,7 @@ const puppeteer = require('puppeteer');
 const outdir = process.argv[2], spec = JSON.parse(process.argv[3] || '{}');
 const BASE = spec.base || 'http://127.0.0.1:9038/now/';
 const w = spec.w || 390, h = spec.h || 844, T0 = Date.now(), BUDGET = (spec.budget || 110) * 1000;
-const browser = await puppeteer.launch({ args: ['--no-sandbox', '--disable-gpu'], protocolTimeout: 900000, timeout: 120000 });
+const browser = await puppeteer.launch({ args: ['--no-sandbox', '--disable-gpu'], protocolTimeout: 900000, timeout: 120000, userDataDir: spec.profile || undefined }); // profile: a kept browser profile, so a shader built once is not built again
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 try {
   const page = await browser.newPage();
@@ -43,7 +43,7 @@ try {
     let ms = 0;
     if (has3d) {
       const frames = () => page.evaluate(() => window.__imago.win.stats().frames);
-      for (;;) { if (!(await page.evaluate(() => window.__imago.win.stats().waiting))) break; if (Date.now() - T0 > BUDGET) break; await sleep(200); }
+      for (;;) { if (spec.nobake || !(await page.evaluate(() => window.__imago.win.stats().waiting))) break; if (Date.now() - T0 > BUDGET) break; await sleep(200); } // nobake: the window as it is, table pieces still baking
       let f0 = await frames(); while ((await frames()) < f0 + 1) await sleep(100); // a frame with every piece baked
       f0 = await frames(); const t1 = Date.now(), N = spec.frames || 2;
       while ((await frames()) < f0 + N) await sleep(50);
