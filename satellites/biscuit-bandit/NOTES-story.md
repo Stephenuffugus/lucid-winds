@@ -1,26 +1,23 @@
 # NOTES-story.md: the STORY lane (the old lady's corner, "Her lunch", "Hide and seek with the cat", "The ball over the wall")
 
-## RESUME, BRIEF 131 (STEP 10 "the evening lives in Home", 5 Dec from 11:20 UTC; keep this block true)
+## RESUME, BRIEF 131 (STEP 10 "the evening lives in Home"; the box stopped about 12:30, restarted 13:28 UTC; keep this block true)
 Brief: `/home/codespace/lw-drafts/week-dec03/briefs/131-biscuit-story-the-evening-lives-in-home.md`. Report to
-`/home/codespace/lw-drafts/week-dec03/reports/131-biscuit-story-the-evening-lives-in-home.md`. Stop 14:50 UTC.
-- DONE merge 1 `biscuit-dec04` 7271da342 (ef12c06e6): 59/61, mended in 3b009331d (its steal_beat hides what it is
-  given and drops it from her mouth: the beat now gulps ONE sausage, a "bite", and the rest of the string stays in
-  her mouth; the DOG lane's nap/wake_up used) 61/61.
-- DONE merge 2 `biscuit-town-dec04` 4cb659676 (b2bf6c5d9): 61/61.
-- DONE (2) THE EVENING IN HOME: `story/home_evening.tscn` (story_home.gd extends story_main.gd): the TOWN lane's
-  HomeWorld built at the corner's own coordinates (its HomeCorner IS the corner), its street reactions (kit), the
-  CAST lane's rounds under it (CastRounds; my postman and my ball game's child are not in Home), the TOWN lane's
-  basket (HomeBasket in her kitchen, yaw() to the open door, nap_asked -> the nap). The evening runs ONLY there
-  (StoryEvening.ON_CORNER false: the drawer's "Her lunch" is the plain corner). The ev_* rules run on Home; the bot
-  goes out by the kitchen door. (4) the cat back on its wall in about 8 s (AWAY_T 2, back 1.8 m/s), "Slowly! The cat
-  comes back" the moment it bolts (rule ev_cat_back, 7.5 s). (5, words) "Out the door." in the kitchen; no goal line
-  ends in three dots (rule ev_words). 62/62.
-- NEXT: merge 3 cast, merge 4 world; then (3) the real parts (CAST cat way, meal, gasp/laugh, words table; WORLD
-  dream + story_loop title contract, draft in /tmp/biscuit-scratch-story/drafts/home_loop.gd); (5) one faces row,
-  frame_two on first hellos; (6) the bot through the title, the sheet `sheets/story-evening-2.png`.
-- WHY not TOWN's home.tscn itself: there HomeWorld is turned a quarter round under the town's section; the story's
-  ~8,000 lines run in the corner's own metres (about 300 lines would need a frame change). Asked of WORLD: open the
-  title and Play on `res://story/home_evening.tscn`.
+`/home/codespace/lw-drafts/week-dec03/reports/131-biscuit-story-the-evening-lives-in-home.md`. Stop about 16:30 UTC.
+- DONE before the stop: merges dog 7271da342, town 4cb659676, cast e70707f9b, world 9c9daa271; (2) THE EVENING IN
+  HOME (`story/home_evening.tscn`, 511ba8f54); 44f762a9e: (3) the real parts joined, (4) ONE staircase into her
+  window (crate, butt, sill) + the cat back in about 8 s with "Slowly!", (5) one faces row, her room's camera
+  nearer, two-shots on first hellos and the tut, (6) the bot through the WORLD title both ways + Continue.
+- DONE after the restart: aeb05bbff merge `biscuit-town-dec04` 970708c80 (carries cast 7f876d456 + dog 8f950b3da;
+  RESUME.md conflict: kept the DOG 127 DONE block + the WORLD blocks): 66/67 (ev_hint: the TOWN lane turned her
+  basket to the sink window). 900328bed merge `biscuit-world-dec04` 42f8a8345 (clean). bc018524c: her tut aimed at
+  the dog (`perform("tut_tut", dog)`, the CAST lane's 128 contract), ev_hint measured toward the walk's next point,
+  the picture script on the page's own title + a real tap on Play, `test/story-sheet5.py`. 3/3 touched rules.
+- RUNNING: the full rules on bc018524c (`/tmp/biscuit-scratch-story/rules-head.log`); the pictures
+  (`/tmp/biscuit-scratch-story/shoot.sh h03,h04,h05`: pauses my rules run only while it holds the browser lock).
+  Build f9f460c8 (= bc018524c) served on 8961 from `/tmp/biscuit-scratch-story/web`. Shot: h00 h01 h02.
+- NEXT: h03..h10, h12, h13, h15 (two or three a run: a frame is 15 to 20 s on this box); the sheet
+  `python3 test/story-sheet5.py /home/codespace/lw-drafts/drops-dec04/biscuit/sheets/story-evening-2.png`; open it;
+  the report.
 
 ## RESUME, BRIEF 113 (STEP 10 "the evening", 5 Dec from 07:49 UTC; keep this block true)
 Built on a RECOMMENDATION (the plan's part 3): does time pass (a slow day of four parts that moves by itself,
