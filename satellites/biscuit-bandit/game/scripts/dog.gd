@@ -438,6 +438,7 @@ func _physics_process(dt: float) -> void:
 	was_air = not is_on_floor()
 	_check_gap_bump(target_speed, real, dt)
 	_greet_tick(dt)
+	_give_tick(dt)
 	# the quiet walk: a part-way stick, on the ground, at a walk
 	sneaking = is_on_floor() and not sprinting and not auto_sprint and m > 0.05 and (m < QUIET_STICK or walk_input) and real <= WALK + 0.15
 	if mood.scrabble_t > 0.0 or mood.skid_t > 0.0:
@@ -537,6 +538,18 @@ func _feel(dt: float) -> void:
 	if dig > 0.0:
 		channels = channels.duplicate()
 		channels["dig"] = dig
+	if give_w > 0.0:
+		# give: sitting tall, nose up to them, the tail sweeping, a hopeful face
+		channels = channels.duplicate()
+		channels["give"] = give_w
+		channels["tail_height"] = lerpf(float(channels.get("tail_height", 0.0)), 0.45, give_w)
+		channels["tail_wag"] = lerpf(float(channels.get("tail_wag", 0.0)), 1.0, give_w)
+		channels["tail_rate"] = lerpf(float(channels.get("tail_rate", 2.0)), 5.5, give_w)
+		channels["tail_spin"] = 0.0
+		channels["brow"] = lerpf(float(channels.get("brow", 0.0)), 0.7, give_w)
+		channels["eye_happy"] = maxf(float(channels.get("eye_happy", 0.0)), 0.25 * give_w)
+		if give_at is Vector3:
+			channels["look"] = give_at
 	if not test_channels.is_empty():
 		channels = channels.duplicate()
 		for k in test_channels:
@@ -869,6 +882,79 @@ func _greet_tick(dt: float) -> void:
 	if hello_w <= 0.0 and bow_w <= 0.0:
 		hello_at = null
 
+## Give (brief 79; M4 the ball over the wall, M2 the lost letter, M3 her glasses).
+## Carrying a thing and standing still within GIVE_R of a person or an animal at
+## `to` (where their hands or face are): she sits, turns to them and offers the
+## thing up, nose high, one front paw lifting, tail going. The STORY decides who
+## takes it: dog.hand_over() lets go of it (returns the Item, put down under her
+## mouth for the story to move into their hands; she is proud), or the offer ends
+## by itself after `seconds` and she keeps it. Channel give (0..1); state give
+## (the weight) and giving (true while she offers); the signal offered(at, item)
+## fires once when the offer is up. Returns false (and does nothing) if she
+## carries nothing, moves, or is too far.
+const GIVE_R := 1.6
+signal offered(at: Vector3, it: Item)
+var give_t := 0.0
+var give_w := 0.0
+var give_at = null
+var _give_sent := false
+var gives := 0
+
+func can_give(to = null) -> bool:
+	if carrying == null or not is_on_floor() or guilty_t > 0.0 or paws_t >= 0.0 or hop_t >= 0.0:
+		return false
+	if ground_speed > 0.3 or move_input.length() > 0.15:
+		return false
+	if to is Vector3:
+		var d: Vector3 = (to as Vector3) - global_position
+		d.y = 0.0
+		return d.length() <= GIVE_R
+	return true
+
+func give(to: Vector3, seconds := 4.0) -> bool:
+	if not can_give(to):
+		return false
+	give_at = to
+	give_t = seconds
+	_give_sent = false
+	hello_t = 0.0
+	bow_t = 0.0
+	sitting = true
+	speed = 0.0
+	return true
+
+func giving() -> bool:
+	return give_t > 0.0 and carrying != null
+
+func hand_over() -> Item:
+	if carrying == null:
+		return null
+	var it := carrying
+	give_t = 0.0
+	drop(true)
+	gives += 1
+	happy_t = maxf(happy_t, 2.0)
+	mood.set_mood("proud", 1.0, 2.5)
+	sound.emit("give")
+	return it
+
+func _give_tick(dt: float) -> void:
+	if move_input.length() > 0.15 or guilty_t > 0.0 or carrying == null:
+		give_t = 0.0
+	give_t = maxf(0.0, give_t - dt)
+	give_w = move_toward(give_w, 1.0 if give_t > 0.0 else 0.0, dt * 3.0)
+	if give_w > 0.0 and give_at is Vector3:
+		var d: Vector3 = (give_at as Vector3) - global_position
+		if Vector2(d.x, d.z).length() > 0.05:
+			var want := atan2(-d.x, -d.z)
+			heading += clampf(wrapf(want - heading, -PI, PI), -2.2 * dt, 2.2 * dt)
+			rotation.y = heading
+	if give_w >= 0.9 and not _give_sent and carrying:
+		_give_sent = true
+		offered.emit(give_at, carrying)
+	if give_w <= 0.0:
+		give_at = null
+
 ## Paws up toward a point (asked by the STORY lane: the plate's lunch need not be
 ## an Item, and a table may be solid to the dog higher than it looks). She puts
 ## her paws on the edge between her and `at`, as high as `at` (less 3 cm), and
@@ -1086,6 +1172,7 @@ func snapshot() -> Dictionary:
 		"quiet": quiet, "sneaking": sneaking, "step_hops": step_hops, "hopping": hop_t >= 0.0,
 		"paws_up": snappedf(paws_w, 0.01), "paws_took": paws_took, "paws_count": paws_count,
 		"hello": snappedf(hello_w, 0.01), "bow": snappedf(bow_w, 0.01),
+		"give": snappedf(give_w, 0.01), "giving": giving(), "gives": gives,
 		"body_tris": body.get("tris") if body.get("tris") != null else -1,
 	}
 

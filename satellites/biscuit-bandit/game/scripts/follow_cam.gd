@@ -5,8 +5,10 @@ extends Camera3D
 ## 33 % of the screen's height and a full sprint never drops under 24 % (the
 ## rule test dog_share measures the drawn body through this camera):
 ##   Explore  boom 2.0  pivot 0.48  FOV 58  pitch -9   spring 6 Hz
-##   Sprint   boom 1.8  pivot 0.50  FOV 64  pitch -9   spring 8 Hz (the pull back
-##            is the spring's lag plus the wider lens: about a quarter smaller)
+##   Sprint   boom 1.6  pivot 0.48  FOV 60  pitch -9.5 spring 8 Hz (brief 79: at a
+##            sprint she was small and her ears read as wings; now she never
+##            drops under 28 % of the height at 844 x 390, at a walk, trot or sprint;
+##            the mode's numbers ease in and out over about 0.4 s, no snap)
 ##   Heavy    boom 2.2  pivot 0.52  FOV 60  pitch -10  spring 5 Hz
 ##   Table    boom 1.1  pivot 0.40  FOV 72  pitch +2   (Tablecloth Cam: under the table)
 ## The room need not have a table (the street has none): the Tablecloth fade
@@ -17,11 +19,37 @@ extends Camera3D
 
 const MODES := {
 	"explore": {"boom": 2.0, "pivot": 0.48, "fov": 58.0, "pitch": -9.0, "hz": 6.0},
-	"sprint": {"boom": 1.8, "pivot": 0.5, "fov": 64.0, "pitch": -9.0, "hz": 8.0},
+	"sprint": {"boom": 1.6, "pivot": 0.48, "fov": 60.0, "pitch": -9.5, "hz": 8.0},
 	"heavy": {"boom": 2.2, "pivot": 0.52, "fov": 60.0, "pitch": -10.0, "hz": 5.0},
 	"table": {"boom": 1.1, "pivot": 0.4, "fov": 72.0, "pitch": 2.0, "hz": 7.0},
 }
 const MIN_BOOM := 0.7
+## Brief 79, the tight place: when the lens cannot stay behind her at its distance
+## (a wall, the junk in the lock-up, the boards she squeezes under) it does not
+## slide in onto her back: it RISES and looks down over her (then, only if it
+## cannot rise, it goes low along the floor), never closer than she is long.
+const DOG_LEN := 0.9
+## [extra pitch rad, pivot drop m, start the rise this far back m]: the normal place,
+## three rises, two rises that start a little behind her (she is under the boards,
+## so a rise straight from her middle meets them at once), then the low way.
+const TIGHT := [[0.0, 0.0, 0.0], [-0.35, 0.0, 0.0], [-0.65, 0.0, 0.0], [-0.95, 0.0, 0.0],
+	[-0.65, 0.0, 0.45], [-0.95, 0.0, 0.45], [0.12, -0.24, 0.0]]
+const LOW_I := 6
+var rise := 0.0          # the eased extra pitch of the tight-place search (negative: looking down over her)
+var low := 0.0           # the eased pivot drop of the low way
+var back := 0.0          # the eased step back the rise starts from
+var tight_i := 0
+var tight_hold := 0.0
+## Brief 79, standing on something (a crate, a sill, a sofa, a wall top): the lens
+## rises and looks down over her and leans its aim a little past her, so she AND
+## what is beyond her (the plate she is after) are both in the frame.
+const PERCH_MIN := 0.28
+const PERCH_FULL := 0.6
+const PERCH_PITCH := -0.42
+const PERCH_AHEAD := 0.35
+const PERCH_SIDE := -0.5         # radians round to her right shoulder
+var perch := 0.0         # 0 on the ground, 1 standing on something 0.6 m up or more
+var perch_h := 0.0       # how high above the ground round her she stands (m)
 
 var dog: Dog
 var room: Node3D
@@ -53,6 +81,28 @@ var shot = null
 const OPEN_BOOM := 1.4
 const OPEN_PIVOT := 0.42
 var probe: SphereShape3D
+## Brief 79, the hand back: another lane's camera (an opening look) gives the
+## picture back with cam.take_back(its_camera, seconds) instead of easing by
+## itself: this camera is current at once, starts where the other one stood and
+## glides to its own place over `seconds`, AIMED AT HER the whole way, so she is
+## never left under the buttons or behind a strip. handback() reads 0 to 1 (1 done).
+var hb_from := Transform3D()
+var hb_fov := 50.0
+var hb_t := 1.0
+var hb_len := 1.0
+
+func take_back(from: Camera3D, seconds := 1.0) -> void:
+	hb_len = maxf(seconds, 0.05)
+	hb_t = 0.0
+	if from:
+		hb_from = from.global_transform
+		hb_fov = from.fov
+	else:
+		hb_t = hb_len
+	current = true
+
+func handback() -> float:
+	return clampf(hb_t / hb_len, 0.0, 1.0)
 
 func _ready() -> void:
 	probe = SphereShape3D.new()
@@ -65,6 +115,10 @@ func snap() -> void:
 		boom = OPEN_BOOM
 		pivot_h = OPEN_PIVOT
 	pivot = dog.global_position + Vector3(0, pivot_h, 0)
+	tight_i = 0
+	rise = 0.0
+	low = 0.0
+	back = 0.0
 	cur_boom = boom
 	_place(1.0)
 
@@ -131,31 +185,114 @@ func _physics_process(dt: float) -> void:
 	cam_yaw = wrapf(cam_yaw + off * (1.0 - exp(-dt * follow)), -PI, PI)
 	if idle_t > 2.5:
 		user_pitch = move_toward(user_pitch, 0.0, dt * 0.4)
-	var target := dog.global_position + Vector3(0, pivot_h, 0)
+	# standing on something: how far the ground round her drops away
+	perch_h = _perch_height()
+	var pw := clampf((perch_h - PERCH_MIN) / (PERCH_FULL - PERCH_MIN), 0.0, 1.0)
+	perch = move_toward(perch, pw, dt * (1.6 if pw > perch else 0.8))
+	var target := dog.global_position + Vector3(0, pivot_h, 0) + dog.forward() * PERCH_AHEAD * perch
 	var ks := 1.0 - exp(-dt * TAU * hz * 0.5)
 	pivot = pivot.lerp(target, ks)
 	_place(dt)
 
-func _place(dt: float) -> void:
-	var p := deg_to_rad(pitch) + user_pitch
-	var look := Vector3(-sin(cam_yaw) * cos(p), sin(p), -cos(cam_yaw) * cos(p))
-	var want := pivot - look * boom
-	# sphere cast from the pivot to where the camera wants to be
+func _look_dir(p: float) -> Vector3:
+	return Vector3(-sin(cam_yaw) * cos(p), sin(p), -cos(cam_yaw) * cos(p))
+
+## How far the lens can go back from pv along -look before it meets the world.
+func _free(pv: Vector3, look: Vector3, b: float) -> float:
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = probe
-	q.transform = Transform3D(Basis(), pivot)
-	q.motion = want - pivot
+	q.transform = Transform3D(Basis(), pv)
+	q.motion = -look * b
 	q.collision_mask = Mk.L_WORLD
 	q.exclude = [dog.get_rid()]
 	var r := get_world_3d().direct_space_state.cast_motion(q)
-	var free_d := boom * (r[0] if r.size() > 0 else 1.0)
+	return b * (r[0] if r.size() > 0 else 1.0)
+
+## How high she stands above the ground round her (0 on the ground): the largest
+## drop under four points 0.7 m out (behind, either side, in front).
+func _perch_height() -> float:
+	if not dog.is_on_floor():
+		return perch_h
+	var ss := get_world_3d().direct_space_state
+	var f := dog.forward()
+	var rt := Vector3(-f.z, 0, f.x)
+	var best := 0.0
+	for o in [-f, rt, -rt, f]:
+		var a: Vector3 = dog.global_position + o * 0.7 + Vector3(0, 0.12, 0)
+		var q := PhysicsRayQueryParameters3D.create(a, a + Vector3(0, -2.5, 0), Mk.L_WORLD, [dog.get_rid()])
+		var hit := ss.intersect_ray(q)
+		var drop := 2.5 if hit.is_empty() else dog.global_position.y - float((hit["position"] as Vector3).y)
+		best = maxf(best, drop)
+	return best
+
+func _place(dt: float) -> void:
+	var p := deg_to_rad(pitch) + user_pitch + PERCH_PITCH * perch
+	# standing on something the lens also steps over her right shoulder, so her
+	# own head does not hide what is in front of her
+	var yaw_keep := cam_yaw
+	cam_yaw = cam_yaw + PERCH_SIDE * perch
+	# the tight place: the first of TIGHT whose lens can stand at least her length
+	# back (the normal place first); none can: the one that goes furthest back. A
+	# lower choice (back down to normal) must hold 0.4 s first, so it never flickers.
+	var need := minf(boom, DOG_LEN)
+	var pick := -1
+	var best_i := 0
+	var best_d := -1.0
+	var flat := Vector3(-sin(cam_yaw), 0, -cos(cam_yaw))
+	for i in TIGHT.size():
+		var pp := clampf(p + float(TIGHT[i][0]), -1.4, 0.7)
+		var bk := float(TIGHT[i][2])
+		var d := 0.0
+		if bk > 0.0:
+			# first a step straight back at her middle's height, then the rise
+			var d1 := _free(pivot, flat, bk)
+			if d1 < bk - 0.01:
+				continue
+			d = bk + _free(pivot - flat * bk + Vector3(0, float(TIGHT[i][1]), 0), _look_dir(pp), boom)
+		else:
+			d = _free(pivot + Vector3(0, float(TIGHT[i][1]), 0), _look_dir(pp), boom)
+		if d >= maxf(need, boom * 0.75) - 0.02:
+			pick = i
+			break
+		if d > best_d + 0.05:
+			best_d = d
+			best_i = i
+	if pick < 0:
+		pick = best_i
+	if pick == tight_i or (pick > tight_i and tight_i < LOW_I) or pick == LOW_I:
+		tight_hold = 0.0
+		tight_i = pick
+	else:
+		tight_hold += dt
+		if tight_hold >= 0.4:
+			tight_i = pick
+			tight_hold = 0.0
+	# ease to the chosen place; if the eased place itself is blocked short of her
+	# length, swing there fast (a quick swing beats a lens inside a wall)
+	var sp := 1.0
+	var pe := clampf(p + rise, -1.4, 0.7)
+	if _free(pivot + Vector3(0, low, 0) - flat * back, _look_dir(pe), boom) < maxf(need, boom * 0.75) - 0.05 and tight_i != 0:
+		sp = 30.0
+	rise = move_toward(rise, float(TIGHT[tight_i][0]), dt * 1.8 * sp)
+	low = move_toward(low, float(TIGHT[tight_i][1]), dt * 0.9 * sp)
+	back = move_toward(back, float(TIGHT[tight_i][2]), dt * 1.2 * sp)
+	p = clampf(p + rise, -1.4, 0.7)
+	var look := _look_dir(p)
+	var pv := pivot + Vector3(0, low, 0)
+	if back > 0.0:
+		pv -= flat * back * _free(pivot, flat, back) / back
+	# sphere cast from the pivot to where the camera wants to be
+	var free_d := _free(pv, look, boom)
 	free_d = maxf(free_d, MIN_BOOM)
-	if free_d < cur_boom:
+	if sp > 1.0:
+		cur_boom = free_d                       # a cut to the new place: no ease out from a pulled-in boom
+	elif free_d < cur_boom:
 		cur_boom = free_d                       # pull in at once
 	else:
 		cur_boom = minf(free_d, cur_boom + boom / 0.5 * dt)   # ease out over 0.5 s
-	global_position = pivot - look * cur_boom
-	look_at(pivot + look * 2.0, Vector3.UP)
+	global_position = pv - look * cur_boom
+	# a rise that starts behind her still aims at her, not at the point behind her
+	look_at(pivot + look * 2.0 if back > 0.0 else pv + look * 2.0, Vector3.UP)
 	var f := fov_t
 	if portrait:
 		keep_aspect = Camera3D.KEEP_WIDTH
@@ -163,6 +300,13 @@ func _place(dt: float) -> void:
 	else:
 		keep_aspect = Camera3D.KEEP_HEIGHT
 	fov = f
+	if hb_t < hb_len:
+		hb_t += dt
+		var kb := smoothstep(0.0, 1.0, hb_t / hb_len)
+		global_position = hb_from.origin.lerp(global_position, kb)
+		look_at(pivot, Vector3.UP)
+		fov = lerpf(hb_fov, f, kb)
+	cam_yaw = yaw_keep
 	# Tablecloth Cam: a table top within 1.2 m of the lens dithers to 20%
 	var tm = _table_mat()
 	if tm:
@@ -244,5 +388,10 @@ func snapshot() -> Dictionary:
 	var tm := _table_mat()
 	d["table_alpha"] = snappedf(tm.albedo_color.a, 0.01) if tm else 1.0
 	d["front"] = snappedf(front_w, 0.01)
+	d["tight"] = tight_i
+	d["handback"] = snappedf(handback(), 0.01)
+	d["rise"] = snappedf(rise, 0.01)
+	d["perch"] = snappedf(perch, 0.01)
+	d["perch_h"] = snappedf(perch_h, 0.01)
 	d["opening"] = opening
 	return d

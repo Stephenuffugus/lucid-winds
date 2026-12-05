@@ -20,6 +20,10 @@ const FOLLOW_SPEED := 3.9
 const LEASH := 22.0              # it will not follow further than this from its wall
 const CALL_GAP := 2.4
 const CALL_MAX := 12.0           # calls this long with nobody coming, then goes home
+const USE_CAST := true          # wear the CAST lane's cat (cast_adapter.gd); false: the story's own cat of shapes
+const SIZE := 1.6              # the cat drawn this many times its old size (two thirds of the dog)
+const HELLO_T := 1.3            # nose to nose this long before it rubs along her
+const PLAY_T := 7.0             # the chase round the lawn lasts this long
 const REST_YAW := 2.6            # on its wall it looks south-west, over her garden
 
 var story: Node                  # StoryMain
@@ -46,6 +50,14 @@ var hop_k := 0.0
 var fish: StreetCarry = null
 var counts := {"spooks": 0, "comes": 0, "rubs": 0, "calls": 0, "fish": 0, "homes": 0}
 var walk_ph := 0.0
+var cast: StoryCastAdapter = null
+var play_c := Vector3.ZERO       # the middle of the lawn they chase round
+var play_dir := 1.0
+var play_a := Vector3.ZERO
+var play_b := Vector3.ZERO
+var dodge_cd := 0.0
+const PLAY_R := 1.9
+const LAWN := Rect2(-5.4, -2.4, 7.4, 2.9)   # the open part of her front lawn (x, z) a chase stays inside
 
 func build() -> void:
 	reset_after = 0.0
@@ -53,41 +65,47 @@ func build() -> void:
 	add_child(cat)
 	model = Node3D.new()
 	cat.add_child(model)
-	# a ginger and white cat, sitting; the dog's own world is gingers and creams, so this one is
-	# a tabby grey with white socks and a white bib, to read apart from the dog
-	var fur := Color(0.46, 0.44, 0.42)
-	var dark := Color(0.28, 0.27, 0.27)
-	var white := Color(0.95, 0.93, 0.88)
+	# A TUXEDO cat (black, with one strong white blaze: face, bib and socks), so it reads at
+	# six metres on a phone against the red-brown wall, the green lawn and the ginger dog.
+	# SCALE: about two thirds of the dog's length (0.55 m nose to rump), sat tall on its wall.
+	# Until the CAST lane's cat is ready ("Biscuit Bandit cast: CAT READY"), this is the cat.
+	var fur := Color(0.13, 0.12, 0.13)
+	var dark := Color(0.06, 0.06, 0.07)
+	var white := Color(0.97, 0.95, 0.9)
+	cat.scale = Vector3.ONE * SIZE
 	model.add_child(StreetGeo.baked(func(g: StreetGeo):
 		g.sphere(0.11, Vector3(0, 0.16, 0.02), fur, Vector3(0.8, 1.15, 1.25), 10, 5)
-		g.sphere(0.07, Vector3(0, 0.2, -0.08), white, Vector3(0.9, 1.1, 0.6), 8, 4)
-		g.sphere(0.1, Vector3(0, 0.24, 0.07), dark.lerp(fur, 0.4), Vector3(0.82, 0.5, 1.0), 8, 4)
+		g.sphere(0.075, Vector3(0, 0.19, -0.085), white, Vector3(0.95, 1.35, 0.6), 8, 4)
+		g.sphere(0.1, Vector3(0, 0.24, 0.07), dark, Vector3(0.82, 0.5, 1.0), 8, 4)
 		g.sphere(0.078, Vector3(0, 0.32, -0.06), fur, Vector3.ONE, 10, 5)
-		g.sphere(0.036, Vector3(0, 0.3, -0.125), white, Vector3(1.1, 0.8, 0.8), 6, 3)
-		g.sphere(0.01, Vector3(0, 0.312, -0.155), Color(0.85, 0.5, 0.55), Vector3.ONE, 4, 2)
+		# the blaze: a white muzzle and a white stripe up between the eyes
+		g.sphere(0.042, Vector3(0, 0.297, -0.122), white, Vector3(1.25, 0.85, 0.8), 6, 3)
+		g.sphere(0.03, Vector3(0, 0.35, -0.118), white, Vector3(0.45, 1.3, 0.5), 5, 3)
+		g.sphere(0.012, Vector3(0, 0.312, -0.157), Color(0.9, 0.5, 0.58), Vector3.ONE, 4, 2)
 		for sx in [-0.042, 0.042]:
-			g.cyl(0.03, 0.065, Vector3(sx, 0.405, -0.05), fur, 0.003, 4)
-			g.cyl(0.016, 0.045, Vector3(sx, 0.4, -0.055), Color(0.85, 0.6, 0.6), 0.002, 4)
-			g.sphere(0.016, Vector3(sx * 0.8, 0.338, -0.128), Color(0.75, 0.85, 0.25), Vector3.ONE, 6, 3)
-			g.sphere(0.008, Vector3(sx * 0.8, 0.338, -0.141), Color(0.05, 0.05, 0.05), Vector3(0.6, 1.4, 0.6), 4, 2)
+			g.cyl(0.032, 0.07, Vector3(sx, 0.405, -0.05), fur, 0.003, 4)
+			g.cyl(0.017, 0.048, Vector3(sx, 0.4, -0.056), Color(0.9, 0.62, 0.62), 0.002, 4)
+			g.sphere(0.021, Vector3(sx * 0.82, 0.338, -0.126), Color(0.86, 0.9, 0.3), Vector3.ONE, 6, 3)
+			g.sphere(0.01, Vector3(sx * 0.82, 0.338, -0.144), Color(0.03, 0.03, 0.03), Vector3(0.6, 1.5, 0.6), 4, 2)
+			g.sphere(0.005, Vector3(sx * 0.82 + 0.006, 0.346, -0.146), Color(1, 1, 1), Vector3.ONE, 3, 2)
 		for lx in [-0.05, 0.05]:
 			g.cyl(0.022, 0.12, Vector3(lx, 0.06, -0.08), fur, -1.0, 6)
-			g.sphere(0.024, Vector3(lx, 0.012, -0.1), white, Vector3(1, 0.6, 1.3), 6, 3)
+			g.sphere(0.026, Vector3(lx, 0.016, -0.1), white, Vector3(1, 0.8, 1.3), 6, 3)
 			g.cyl(0.026, 0.12, Vector3(lx, 0.06, 0.1), fur, -1.0, 6)
-			g.sphere(0.026, Vector3(lx, 0.012, 0.08), white, Vector3(1, 0.6, 1.3), 6, 3)))
+			g.sphere(0.028, Vector3(lx, 0.016, 0.08), white, Vector3(1, 0.8, 1.3), 6, 3)))
 	tail = Node3D.new()
 	tail.position = Vector3(0, 0.14, 0.15)
 	model.add_child(tail)
 	tail.add_child(StreetGeo.baked(func(g: StreetGeo):
-		g.cyl(0.022, 0.3, Vector3(0, 0.15, 0), fur, 0.018, 6)
-		for k in 3:
-			g.cyl(0.024, 0.03, Vector3(0, 0.06 + k * 0.09, 0), dark, -1.0, 6)
-		g.sphere(0.02, Vector3(0, 0.3, 0), dark, Vector3.ONE, 5, 3)))
+		g.cyl(0.024, 0.3, Vector3(0, 0.15, 0), fur, 0.02, 6)
+		g.sphere(0.026, Vector3(0, 0.3, 0), white, Vector3(1, 1.4, 1), 5, 3)))
+	# its shadow from two cheap shapes (the budget); the cat itself casts none
+	ShadowProxy.for_figure(model, [[Vector3(0, 0.17, 0.02), Vector3(0.09, 0.13, 0.14)], [Vector3(0, 0.33, -0.06), Vector3(0.075, 0.08, 0.075)]], model)
 	bubble = Label3D.new()
 	bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	bubble.position = Vector3(0, 0.62, 0)
 	bubble.font_size = 48
-	bubble.pixel_size = 0.0022
+	bubble.pixel_size = 0.0017
 	bubble.outline_size = 24
 	bubble.outline_modulate = Color(0.15, 0.1, 0.08)
 	bubble.no_depth_test = false           # a cat's purr is not heard through her walls
@@ -95,7 +113,32 @@ func build() -> void:
 	bubble.outline_render_priority = 2
 	bubble.visible = false
 	cat.add_child(bubble)
+	if USE_CAST:
+		cast = StoryCastAdapter.new()
+		if cast.wear(cat):
+			model.visible = false
+			cat.scale = Vector3.ONE           # the cast's cat has its own size (two thirds of the dog)
+			bubble.pixel_size = 0.0026
+			bubble.position = Vector3(0, 0.72, 0)
+		else:
+			cast = null
 	_to_wall()
+
+## Something happened at p (a small thing, the birds going up): a cat on its wall
+## near enough turns its head to it; birds get it CHATTERING, low on the wall, tail going.
+var watch_t := 0.0
+var watch_at := Vector3.ZERO
+var chatter_t := 0.0
+func notice(q: Vector3, kind: String) -> void:
+	if mode != "wall" or Vector2(q.x - p.x, q.z - p.z).length() > 12.0:
+		return
+	watch_t = 2.5
+	watch_at = q
+	counts["notices"] = int(counts.get("notices", 0)) + 1
+	if kind == "birds":
+		chatter_t = 3.0
+		counts["chatters"] = int(counts.get("chatters", 0)) + 1
+		say("Ek ek ek", 1.6)
 
 func level() -> int:
 	return story.level("cat")
@@ -127,7 +170,27 @@ func on_bark(at: Vector3, radius: float) -> void:
 		elif d < minf(radius, 9.0):
 			_spook()
 	elif mode == "follow":
-		say("Mew", 0.8)
+		if level() >= 2 and d < 3.5 and DogVerbs.bark_soft(dog) and story.has_method("may_play") and story.may_play():
+			start_play()
+		else:
+			say("Mew", 0.8)
+
+## A friend cat and a dog that barks softly at it, standing still: she gives it a
+## PLAY BOW, and it answers: a crouch, a pounce, then a chase round her lawn for a
+## few seconds, always just ahead of the dog, doubling back when she gets close.
+## The first thing in the game that is only play.
+func start_play() -> void:
+	mode = "play"
+	t = 0.0
+	counts["plays"] = int(counts.get("plays", 0)) + 1
+	DogVerbs.play_bow(dog, p + Vector3(0, 0.15, 0))
+	say("Mrrp", 1.0)
+	var c := (p + dog.global_position) * 0.5
+	c.x = clampf(c.x, LAWN.position.x + PLAY_R, LAWN.end.x - PLAY_R)
+	c.z = clampf(c.z, LAWN.position.y + 0.2, LAWN.end.y - 0.2)
+	play_c = Vector3(c.x, 0.0, c.z)
+	play_dir = 1.0 if fposmod(counts["plays"], 2) == 1 else -1.0
+	dodge_cd = 0.0
 
 func _spook() -> void:
 	mode = "puff"
@@ -169,9 +232,17 @@ func tick(dt: float) -> void:
 	match mode:
 		"wall":
 			tail.rotation.z = sin(t * 1.6) * 0.5
-			# it watches a dog that is near
+			# it watches a dog that is near, or a thing that just happened, or birds
 			var to := dog.global_position - p
 			var want := atan2(-to.x, -to.z) if dflat < 6.0 else REST_YAW
+			watch_t = maxf(0.0, watch_t - dt)
+			chatter_t = maxf(0.0, chatter_t - dt)
+			if watch_t > 0.0:
+				var tw := watch_at - p
+				want = atan2(-tw.x, -tw.z)
+			model.rotation.x = 0.25 if chatter_t > 0.0 else 0.0
+			if chatter_t > 0.0:
+				tail.rotation.z = sin(t * 9.0) * 0.7
 			cy += clampf(wrapf(want - cy, -PI, PI), -dt * 1.5, dt * 1.5)
 			if _fish_near():
 				_come_down("to_fish")
@@ -246,28 +317,41 @@ func tick(dt: float) -> void:
 					_to_wall()
 		"rub":
 			# along her flank, tail up, round the back of her and along the other side
-			var a := t * 1.5
+			# first NOSE TO NOSE (the dog's hello), then along her flank and round
 			var dpos := dog.global_position
-			var r := 0.42
-			var tgt := dpos + Vector3(cos(a), 0, sin(a)) * r
-			tgt.y = world.ground_y(tgt.x, tgt.z) if dog.is_on_floor() else dpos.y
-			if not dog.is_on_floor() or dpos.y > 0.4:
-				tgt = p
-			p = p.lerp(tgt, minf(1.0, dt * 6.0))
-			cy = a + PI
-			tail.rotation.x = -0.6
-			moving = true
-			if t > 0.2 and t - dt <= 0.2:
+			var nose := dpos + dog.forward() * 0.62
+			if t < HELLO_T:
+				var tg := Vector3(nose.x, world.ground_y(nose.x, nose.z), nose.z)
+				p = p.lerp(tg, minf(1.0, dt * 5.0))
+				var to := dpos - p
+				cy = atan2(-to.x, -to.z)
+				if t - dt <= 0.0:
+					counts["hellos"] = int(counts.get("hellos", 0)) + 1
+					DogVerbs.greet(dog, HELLO_T + 0.6, p + Vector3(0, 0.28 * SIZE, 0))
+				tail.rotation.x = -0.8
+			else:
+				var a := (t - HELLO_T) * 1.5 + atan2(p.z - dpos.z, p.x - dpos.x)
+				var r := 0.42 + 0.12 * SIZE
+				var tgt := dpos + Vector3(cos(a), 0, sin(a)) * r
+				tgt.y = world.ground_y(tgt.x, tgt.z) if dog.is_on_floor() else dpos.y
+				if not dog.is_on_floor() or dpos.y > 0.4:
+					tgt = p
+				p = p.lerp(tgt, minf(1.0, dt * 6.0))
+				cy = a + PI
+				tail.rotation.x = -0.6
+				moving = true
+			if t > HELLO_T + 0.2 and t - dt <= HELLO_T + 0.2:
 				say("Purr", 1.8)
 				counts["rubs"] += 1
-				DogVerbs.greet(dog, 2.5)
-			if t > 2.4:
+			if t > HELLO_T + 2.4:
 				story.raise("cat", "sit")
 				mode = "follow"
 				t = 0.0
 				far_t = 0.0
 		"follow":
 			moving = _follow(dt)
+		"play":
+			moving = _play(dt)
 		"to_step":
 			moving = _walk_to(CornerWorld.CAT_CALL, 1.6, dt)
 			if not moving:
@@ -330,8 +414,62 @@ func tick(dt: float) -> void:
 	if moving:
 		walk_ph += dt * 12.0
 		model.position.y = absf(sin(walk_ph)) * 0.02
+	if cast != null:
+		cast.drive(self, dt)
 
 ## Follow the dog a little way: behind and to one side, never into her room.
+func _play(dt: float) -> bool:
+	var dpos := dog.global_position
+	dodge_cd = maxf(0.0, dodge_cd - dt)
+	if t < 1.1:
+		# the crouch: low at the front, the rump wiggling, eyes on the dog (her bow is 1.6 s)
+		var to := dpos - p
+		cy = atan2(-to.x, -to.z)
+		model.rotation.x = 0.22
+		model.position.x = sin(t * 38.0) * 0.012
+		tail.rotation.z = sin(t * 9.0) * 0.6
+		play_a = p
+		var side := Vector3(to.x, 0, to.z).normalized()
+		play_b = dpos - side * 0.7 + Vector3(-side.z, 0, side.x) * 0.5
+		play_b.y = world.ground_y(play_b.x, play_b.z)
+		return false
+	if t < 1.55:
+		# the pounce
+		model.rotation.x = -0.15
+		model.position.x = 0.0
+		var k := (t - 1.1) / 0.45
+		p = play_a.lerp(play_b, k) + Vector3(0, 4.0 * 0.32 * k * (1.0 - k), 0)
+		return true
+	model.rotation.x = 0.0
+	# the chase: round the lawn's middle, just ahead of the dog, doubling back when she gets close
+	var rel := Vector2(dpos.x - play_c.x, dpos.z - play_c.z)
+	var cur := Vector2(p.x - play_c.x, p.z - play_c.z)
+	var want := atan2(rel.y, rel.x) + play_dir * 1.25
+	var cur_a := atan2(cur.y, cur.x)
+	var sp := 4.2 / PLAY_R
+	var na := cur_a + clampf(wrapf(want - cur_a, -PI, PI), -sp * dt, sp * dt)
+	var r := move_toward(cur.length(), PLAY_R, dt * 2.5)
+	var np := play_c + Vector3(cos(na), 0, sin(na)) * r
+	np.y = world.ground_y(np.x, np.z) + absf(sin(t * 13.0)) * 0.05
+	var mv := np - p
+	if Vector2(mv.x, mv.z).length() > 0.002:
+		cy = atan2(-mv.x, -mv.z)
+	p = np
+	tail.rotation.x = -0.9
+	if dog_dist(p) < 0.75 and dodge_cd <= 0.0:
+		play_dir = -play_dir
+		dodge_cd = 1.3
+		say("Mrrp", 0.6)
+		counts["dodges"] = int(counts.get("dodges", 0)) + 1
+	if t > PLAY_T or Vector2(dpos.x - play_c.x, dpos.z - play_c.z).length() > 8.0:
+		say("Purr", 1.6)
+		DogVerbs.greet(dog, 1.5)
+		mode = "follow"
+		t = 0.0
+		far_t = 0.0
+		return false
+	return true
+
 func _follow(dt: float) -> bool:
 	var d := dog.global_position
 	var up := d.y > 0.35 or corner.in_room(d)

@@ -40,6 +40,11 @@ var shoos := 0
 var rounds := 0
 var catching := false
 var intro: StoryIntro = null
+var glove: StoryCarry
+var things: StoryThings
+var birds: StreetReactor
+var line: StreetReactor
+const GLOVE_AT := Vector3(-0.35, 0.03, 1.95)       # her gardening glove, dropped inside the gate
 
 func _ready() -> void:
 	InputSetup.ensure()
@@ -78,8 +83,11 @@ func _ready() -> void:
 	lady.config("old_lady", LADY_COLS, [], CornerWorld.CHAIR, -PI * 0.5)
 	add_child(lady)
 	people.append(lady)
+	_lady_glow.call_deferred()
 	lunch = _spawn_story("lunch", Transform3D(Basis(Vector3.UP, 0.3), CornerWorld.PLATE + Vector3(0, 0.05, 0)))
 	wool = _spawn_story("wool", Transform3D(Basis(), CornerWorld.WOOL + Vector3(0, 0.07, 0)))
+	glove = _spawn_story("glove", Transform3D(Basis(Vector3.UP, 0.7), GLOVE_AT))
+	_small_things()
 	fish = spawn_carry("fish", Transform3D(Basis(Vector3.UP, 0.4), CornerWorld.FISH + Vector3(0, 0.06, 0)), "doorstep")
 	small_plate = StreetGeo.baked(func(g: StreetGeo):
 		g.cyl(0.12, 0.012, Vector3.ZERO, Color(0.96, 0.93, 0.85), -1.0, 14)
@@ -126,6 +134,52 @@ func _enter_tree() -> void:
 	if mission:
 		_bridge()
 
+## THE SMALL THINGS (not the mission): her vegetable box, her watering can, the bell on
+## her gate (StoryThings); the birds at her bird bath and the line by her back door
+## (the town's own reactions, placed); her glove (a kind thing, like her wool).
+func _small_things() -> void:
+	things = StoryThings.new()
+	things.name = "things"
+	things.story = self
+	things.setup(self, "things")
+	add_child(things)
+	add_reactor(things)
+	birds = preload("res://street/r_pigeons.gd").new()
+	birds.place(Vector3(-4.6, 0.0, -0.55), 0.0, 7)
+	birds.config([Vector3(-4.0, 4.45, -6.5), Vector3(-1.0, 4.45, -6.5), Vector3(4.65, 1.3, -1.0), Vector3(4.65, 1.3, -7.5),
+		Vector3(-7.7, 1.85, -1.5), Vector3(-7.7, 1.85, -5.0), Vector3(-3.0, 1.0, 2.7)], "pigeon")
+	birds.name = "birds"
+	birds.setup(self, "birds")
+	add_child(birds)
+	add_reactor(birds)
+	birds.fired.connect(func(ev: Dictionary): cat.notice(ev["pos"], "birds"))
+	line = preload("res://street/r_line.gd").new()
+	line.place(Vector3(-1.6, 0.0, -11.35), PI * 0.5, 3)
+	line.name = "line"
+	line.setup(self, "line")
+	add_child(line)
+	add_reactor(line)
+
+## Her own warm light: her figure's material with a soft warm emission, as if lit by her lamp.
+func _lady_glow() -> void:
+	var m := StreetGeo.shared_mat().duplicate() as StandardMaterial3D
+	m.emission_enabled = true
+	m.emission = Color(0.3, 0.24, 0.18)
+	m.emission_energy_multiplier = 1.0
+	for n in lady.model.find_children("*", "MeshInstance3D", true, false):
+		if (n as MeshInstance3D).material_override == StreetGeo.shared_mat():
+			(n as MeshInstance3D).material_override = m
+
+func spawn_thing(k: String, xf: Transform3D) -> StoryCarry:
+	return _spawn_story(k, xf)
+
+## A small thing was done at p: the cat on its wall turns to look (the town's kit has
+## told the old lady, who answers only if she was watching).
+func thing_done(kind: String, p: Vector3) -> void:
+	cat.notice(p, kind)
+	if kind == "bell":
+		lady.look_now()
+
 func _spawn_story(k: String, xf: Transform3D) -> StoryCarry:
 	var c := StoryCarry.new()
 	c.setup_street(k, xf, "story")
@@ -160,6 +214,9 @@ func _env() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 18.0
 	add_child(sun)
+	# her face lit (it was in shade): NOT a lamp (in this renderer an omni light draws every
+	# lit thing again: the paws-up view went to 82 draw calls), a warm glow in her own colours
+	# instead (_lady_glow, no draw call)
 
 func _sky_dome() -> void:
 	var sm := SphereMesh.new()
@@ -192,11 +249,39 @@ func _sky_dome() -> void:
 	mi.name = "SkyDome"
 	add_child(mi)
 
-## The dog keeps its own one-mesh shadow (one draw call); a soft blob would hide where it stands on the sill.
+## The budget: the dog (7,700 triangles) and the old lady were each drawn twice, once
+## for their shadow. Their shadows now come from a few hundred cheap shapes: the
+## dog's skinned to her own skeleton (it sits, walks, bows as she does), so the
+## shadow on the sill or the lawn is the same shape (ShadowProxy). The painted dog
+## keeps its own.
+var shadow_proxy_tris := {}
 func _dog_shadow() -> void:
-	pass
+	shadow_proxy_tris["dog"] = ShadowProxy.for_dog(dog.body)
+	if lady.model:
+		shadow_proxy_tris["old_lady"] = ShadowProxy.for_figure(lady.model, [
+			[Vector3(0, 0.62, 0), Vector3(0.22, 0.5, 0.18)],
+			[Vector3(0, 1.22, 0), Vector3(0.2, 0.3, 0.15)],
+			[Vector3(0, 1.62, 0), Vector3(0.13, 0.14, 0.13)]], lady.model)
 
 # ---------------------------------------------------------------- input
+## Grab in her room by her table: PAWS UP at the table's edge and take the lunch
+## off her plate (the dog lane's verb; the table is solid to the dog higher than
+## it looks, so the story names the point). Anything else: the street's grab.
+func _grab() -> void:
+	if dog.carrying == null and _paws_at_table():
+		return
+	super()
+
+func _paws_at_table() -> bool:
+	if lunch == null or not is_instance_valid(lunch) or lunch.state != "home":
+		return false
+	if not corner.in_room(dog.global_position) or not dog.is_on_floor():
+		return false
+	var gp: Vector3 = lunch.grab_point()
+	if Vector2(gp.x - dog.global_position.x, gp.z - dog.global_position.z).length() > 1.3:
+		return false
+	return DogVerbs.paws_up(dog, gp)
+
 func _on_ui(id: String) -> void:
 	match id:
 		"grab": _grab()
@@ -221,13 +306,20 @@ func _unhandled_input(ev: InputEvent) -> void:
 
 func _on_bark(p: Vector3, radius: float, _muffled: bool) -> void:
 	cat.on_bark(p, radius)
+	for k in reactors:
+		if reactors[k] != cat:
+			reactors[k].on_bark(p, radius)
 
 # ---------------------------------------------------------------- per frame
 func _physics_process(dt: float) -> void:
+	_glance_tick(dt)
+	_room_cam_tick(dt)
 	var v := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if ui.move_vec.length() > v.length():
 		v = ui.move_vec
 	var cy: float = cam.cam_yaw
+	if room_cam != null and room_cam.current:
+		cy = room_cam.global_rotation.y        # in her room the stick goes by the room's camera
 	var fwd := Vector3(-sin(cy), 0, -cos(cy))
 	var right := Vector3(cos(cy), 0, -sin(cy))
 	var w := right * v.x - fwd * v.y
@@ -457,9 +549,88 @@ func want_cat_call() -> bool:
 func cat_calls() -> void:
 	if want_cat_call():
 		lady.hear_cat()
+		if lady.plan == "hear":
+			maybe_glance()
+
+## HER ROOM'S CAMERA: the room is 3.5 by 4.5 m and the chase camera is crushed into the
+## dog's back in it (seen in the pictures). While the dog is down in her room, a set
+## camera high in the room's north-east corner watches her (the table, her paws up,
+## the front door she will come back through); the stick goes by it. Out of the room
+## (on the sill, through the flap) the chase camera has her again.
+const ROOM_CAM_AT := Vector3(0.95, 2.4, -8.5)        # clear of the shelf of jars (they filled the left of the picture)
+var room_cam: Camera3D = null
+var room_cam_on := false
+func _room_cam_tick(dt: float) -> void:
+	var inside := corner.in_room(dog.global_position) and dog.global_position.y < CornerWorld.SILL_Y - 0.2 \
+		and (intro == null or not is_instance_valid(intro) or intro.done) and glance_cam == null
+	if inside and room_cam == null:
+		room_cam = Camera3D.new()
+		room_cam.name = "RoomCam"
+		room_cam.fov = 64.0
+		room_cam.near = 0.05
+		add_child(room_cam)
+		room_cam.global_position = ROOM_CAM_AT
+		room_cam.look_at(dog.global_position + Vector3(0, 0.45, 0), Vector3.UP)
+	if room_cam == null:
+		return
+	if inside != room_cam_on:
+		room_cam_on = inside
+		if inside:
+			room_cam.global_position = ROOM_CAM_AT
+			room_cam.look_at(dog.global_position + Vector3(0, 0.45, 0), Vector3.UP)
+			room_cam.current = true
+		elif room_cam.current:
+			cam.current = true
+	if inside:
+		var want := room_cam.global_transform.looking_at(dog.global_position + Vector3(0, 0.45, 0), Vector3.UP)
+		room_cam.global_transform = room_cam.global_transform.interpolate_with(want, minf(1.0, dt * 4.0))
+
+## THE GLANCE: the very first time the cat calls her out (ever, it is kept), the
+## camera looks in at her through her front window for two seconds as she gets
+## up and leaves her table, then comes back to the dog. No words: it is how a
+## player learns what the cat is for. Never again after that.
+const GLANCE_S := 2.0
+var glance_cam: Camera3D = null
+var glance_t := 0.0
+var glances := 0
+func maybe_glance() -> bool:
+	if bool(save_file.data.get("glance_seen", false)) or glance_cam != null:
+		return false
+	save_file.data["glance_seen"] = true
+	save_file.save()
+	glances += 1
+	glance_t = 0.0
+	glance_cam = Camera3D.new()
+	glance_cam.name = "Glance"
+	glance_cam.fov = 50.0
+	glance_cam.near = 0.05
+	add_child(glance_cam)
+	glance_cam.global_position = Vector3(0.75, 1.55, -3.15)
+	glance_cam.look_at(lady.global_position + Vector3(0, 0.95, 0), Vector3.UP)
+	glance_cam.current = true
+	return true
+
+func _glance_tick(dt: float) -> void:
+	if glance_cam == null:
+		return
+	glance_t += dt
+	# it follows her, slowly, as she gets up and turns for the door
+	var want := glance_cam.global_transform.looking_at(lady.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+	glance_cam.global_transform = glance_cam.global_transform.interpolate_with(want, minf(1.0, dt * 3.0))
+	if glance_t >= GLANCE_S:
+		if room_cam_on and room_cam != null:
+			room_cam.current = true
+		else:
+			cam.current = true
+		glance_cam.queue_free()
+		glance_cam = null
 
 func lady_coming() -> bool:
 	return lady.plan in ["hear", "rise", "to_door"]
+
+## A friend cat plays when the dog bows to it, unless the dog has something in her mouth.
+func may_play() -> bool:
+	return dog.carrying == null
 
 func lady_fussing() -> bool:
 	return lady.plan == "fuss"
@@ -528,6 +699,14 @@ func _on_dropped(it: Item, _delivered: bool) -> void:
 		var p := lunch.pos()
 		if not corner.in_her_ground(p) and not corner.in_room(p) and not corner.on_sill(p):
 			_eat(lunch)
+	elif it == glove:
+		var gp := glove.pos()
+		if gp.distance_to(CornerWorld.BASKET) < 1.2 or gp.distance_to(CornerWorld.STEP) < 1.0 or gp.distance_to(lady.global_position) < 2.0:
+			glove.take_away()
+			lady.say("My glove! Thank you, dear", 2.0)
+			lady.lines["thanks"] += 1
+			_stamp("glove", "")
+			raise("old_lady", "glove")
 	elif it == wool:
 		var p := wool.pos()
 		if p.distance_to(CornerWorld.BASKET) < 1.2 or p.distance_to(lady.global_position) < 2.0:
@@ -594,7 +773,7 @@ func state() -> Dictionary:
 		"zone": corner.room_of(dog.global_position), "flags": round_flags, "events": story_events.slice(maxi(0, story_events.size() - 12)),
 		"panel": {"line": ui.mission_line, "residents": ui.residents}, "frames": Engine.get_physics_frames(),
 		"shoos": shoos, "hop_queue": hop_queue.size(), "cam": cam.snapshot(),
-		"intro": intro != null and is_instance_valid(intro) and not intro.done}
+		"intro": intro != null and is_instance_valid(intro) and not intro.done, "glances": glances, "glance_on": glance_cam != null}
 
 func _debug(a) -> Variant:
 	if not (test_mode or DisplayServer.get_name() == "headless"):
@@ -703,6 +882,27 @@ func _debug(a) -> Variant:
 			cat.say(sy[1], 30.0)
 	if d.has("fog"):
 		we_env.fog_enabled = bool(d["fog"])
+	# pictures of the second pass: the hello, the play, the glance, the small things
+	if d.has("hello"):
+		cat.pose_at(dog.global_position + dog.forward() * 0.9, "rub")
+		cat.t = 0.0
+	if d.has("play"):
+		cat.pose_at(dog.global_position + dog.forward() * 1.2, "follow")
+		cat.start_play()
+		cat.t = float(d["play"])
+	if d.has("glance"):
+		save_file.data["glance_seen"] = false
+		lady.set_plan("hear")
+		maybe_glance()
+	if d.has("thing"):
+		match str(d["thing"]):
+			"dig": things._dig()
+			"drink": things._drink()
+			"bell": things._ring()
+	if d.has("birds"):
+		birds.on_bark(Vector3(-4.6, 0.0, -0.55), 9.0)
+	if d.has("look_out"):
+		lady.table_t = 9.3 if bool(d["look_out"]) else 4.0
 	if d.has("count"):
 		return _count_meshes()
 	if d.has("next"):

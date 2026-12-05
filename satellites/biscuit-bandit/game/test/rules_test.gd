@@ -23,7 +23,7 @@ func _ready() -> void:
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
-		"quiet_walk", "step_hop", "paws_up", "hello_bow"]
+		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -68,6 +68,10 @@ func _ready() -> void:
 			"step_hop": r = await case_step_hop()
 			"paws_up": r = await case_paws_up()
 			"hello_bow": r = await case_hello_bow()
+			"camera_tight": r = await case_camera_tight()
+			"camera_perch": r = await case_camera_perch()
+			"camera_handback": r = await case_camera_handback()
+			"give": r = await case_give()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -976,16 +980,36 @@ func case_dog_share() -> Dictionary:
 	g.cam.idle_t = 10.0
 	await frames(240)
 	var stand: Dictionary = g.dog.screen_box(VP)
+	# a walk and a trot, straight (brief 79: a quarter of the height at every pace)
+	var paces := {}
+	for pace in [["walk", 0.45], ["trot", 1.0]]:
+		var plo := 9.0
+		for i in 200:
+			stick(g.dog.forward(), pace[1])
+			await frames(1)
+			if i >= 100:
+				plo = minf(plo, g.dog.screen_box(VP)["h"])
+		paces[pace[0]] = [snappedf(plo, 0.001), g.dog.ground_speed]
+	_release_all()
+	await frames(60)
 	# a full sprint, straight, long enough for the camera to settle into it
 	Input.action_press("sprint")
 	var lo := 9.0
 	var mode := ""
 	var spd := 0.0
+	var steps := 0.0
+	var last_h := -1.0
+	var spd_fov := 0.0
 	for i in 300:
 		stick(g.dog.forward(), 1.0)
 		await frames(1)
+		var b: Dictionary = g.dog.screen_box(VP)
+		# the lens eases: per frame the boom moves 3 cm at most and the lens 0.5 degree
+		if last_h >= 0.0:
+			steps = maxf(steps, maxf(absf(g.cam.cur_boom - last_h) / 0.03, absf(g.cam.fov - spd_fov) / 0.5))
+		last_h = g.cam.cur_boom
+		spd_fov = g.cam.fov
 		if i >= 150:
-			var b: Dictionary = g.dog.screen_box(VP)
 			lo = minf(lo, b["h"])
 			mode = b["cam"]
 			spd = b["speed"]
@@ -1017,7 +1041,11 @@ func case_dog_share() -> Dictionary:
 			if not g.get_world_3d().direct_space_state.intersect_shape(qp, 1).is_empty():
 				inside += 1
 	_release_all()
-	var ok: bool = stand["h"] >= 0.30 and lo >= 0.22 and mode == "sprint" and spd > 6.0 and inside == 0 and lap_f > 100
+	var ok: bool = stand["h"] >= 0.30 and lo >= 0.28 and mode == "sprint" and spd > 6.0 and inside == 0 and lap_f > 100
+	# every pace at least a quarter of the height, and the change into the sprint
+	# eases (steps: the largest per-frame move of the boom over 3 cm or of the lens
+	# over half a degree; 1 or under is no snap)
+	ok = ok and paces["walk"][0] >= 0.25 and paces["trot"][0] >= 0.25 and steps <= 1.0
 	# the body of shapes: one mesh, one surface, 9,000 triangles at most (another
 	# body worn over the contract, the painted dog, is not checked here)
 	var mine: bool = "tris" in g.dog.body and "mesh_inst" in g.dog.body
@@ -1026,7 +1054,7 @@ func case_dog_share() -> Dictionary:
 	var surf: int = (mi as MeshInstance3D).mesh.get_surface_count() if mi is MeshInstance3D else -1
 	if mine and mi is MeshInstance3D:
 		ok = ok and bt <= 9000 and surf == 1
-	return {"pass": ok, "dog_tris": bt, "dog_surfaces": surf, "body_checked": mine and mi is MeshInstance3D, "stand_h": stand["h"], "stand_box": stand["box"], "sprint_h_min": snappedf(lo, 0.001), "sprint_mode": mode, "sprint_speed": spd, "kitchen_lap_frames": lap_f, "lens_inside_furniture": inside}
+	return {"pass": ok, "dog_tris": bt, "dog_surfaces": surf, "body_checked": mine and mi is MeshInstance3D, "stand_h": stand["h"], "stand_box": stand["box"], "sprint_h_min": snappedf(lo, 0.001), "paces_h_min": paces, "sprint_ease_step": snappedf(steps, 0.001), "sprint_mode": mode, "sprint_speed": spd, "kitchen_lap_frames": lap_f, "lens_inside_furniture": inside}
 
 ## The light controls on three phones on their side (844 x 390, 667 x 375,
 ## 568 x 320): every button whole on screen (Sit too), every touch area at least
@@ -1487,3 +1515,197 @@ func case_hello_bow() -> Dictionary:
 		ok = ok and pitch < -0.3
 	return {"pass": ok, "far_refused": not far_ok, "accepted": ok_call, "hello_at_quarter_s": snappedf(early, 0.01), "hello": snappedf(w, 0.01), "look": look_ok, "wag": snappedf(wag, 0.01), "rate": snappedf(rate, 0.01),
 		"tail_h": snappedf(th, 0.01), "head_to_cat": [snappedf(nose0, 0.01), snappedf(nose1, 0.01)], "after": after, "moving_refused": not moving_ok, "bow": snappedf(bw, 0.01), "bow_pitch": snappedf(pitch, 0.01), "bow_tail": snappedf(bth, 0.01), "bow_after": bow_after, "greet": greet_ok, "greet_hello": snappedf(gw, 0.01)}
+
+## Brief 79, the camera in a tight place (funnel.png picture 7: squeezing out under
+## the lock-up's boards the lens slid in onto her back, which filled half the
+## screen). A lock-up made of boxes: boards across with a 0.62 m gap at the foot,
+## she half way out under them, and inside behind her a pile of junk 1.4 m back.
+## The lens must stand at least her length (0.9 m) from her middle, outside every
+## solid thing, above her (looking down over her), and she fills under 60 % of
+## the height at 844 x 390. Then the same squeezing walk, frame by frame.
+func case_camera_tight() -> Dictionary:
+	var VP := {"w": 844, "h": 390}
+	var fl := _far_floor([
+		[Vector3(8, 3.0, 0.08), Vector3(0, -50.0 + 0.62 + 1.5, 0)],      # the boards, the gap under them
+		[Vector3(8, 0.9, 1.2), Vector3(0, -50.0 + 0.45, 1.4 + 0.6)],     # the junk inside, 1.4 m behind her
+		[Vector3(8, 0.2, 6), Vector3(0, -50.0 + 3.5, 3.0)],              # the lock-up's roof
+		[Vector3(0.2, 3.5, 6), Vector3(-1.6, -50.0 + 1.75, 3.0)],        # its two side walls
+		[Vector3(0.2, 3.5, 6), Vector3(1.6, -50.0 + 1.75, 3.0)]])
+	g.cam.opening = false
+	await place(Vector3(0, -49.98, 0.05), 0.0)      # heading 0: she faces -z, out under the boards
+	g.cam.cam_yaw = 0.0
+	g.cam.idle_t = 10.0
+	g.cam.snap()
+	await frames(150)
+	var ss: PhysicsDirectSpaceState3D = g.get_world_3d().direct_space_state
+	var probe := SphereShape3D.new()
+	probe.radius = 0.05
+	var inside_f := 0
+	var near_f := 0
+	var min_d := 99.0
+	var big := 0.0
+	var at_rest := {}
+	var worst := []
+	var big_f := 0
+	var dmid: Vector3 = g.dog.global_position + Vector3(0, 0.3, 0)
+	var cd: float = g.cam.global_position.distance_to(dmid)
+	var rest_box: Dictionary = g.dog.screen_box(VP)
+	at_rest = {"cam_dist": snappedf(cd, 0.01), "cam_above": snappedf(g.cam.global_position.y - g.dog.global_position.y, 0.01), "h": rest_box["h"], "tight": g.cam.tight_i, "cam": g.cam.snapshot(), "dog": Item._v(g.dog.global_position)}
+	# and walking out under the boards and back in, frame by frame
+	for leg in [[Vector3(0, 0, -1.2), 0.5], [Vector3(0, 0, 0.3), 0.5]]:
+		for i in 150:
+			var d: Vector3 = (leg[0] + Vector3(0, -50, 0)) - g.dog.global_position
+			d.y = 0
+			if d.length() < 0.15:
+				break
+			stick(d, leg[1])
+			await frames(1)
+			var dm: Vector3 = g.dog.global_position + Vector3(0, 0.3, 0)
+			var dist: float = g.cam.global_position.distance_to(dm)
+			min_d = minf(min_d, dist)
+			if dist < 0.72:
+				near_f += 1
+			var qp := PhysicsShapeQueryParameters3D.new()
+			qp.shape = probe
+			qp.transform = Transform3D(Basis(), g.cam.global_position)
+			qp.collision_mask = Mk.L_WORLD
+			if not ss.intersect_shape(qp, 1).is_empty():
+				inside_f += 1
+			var bh: float = g.dog.screen_box(VP)["h"]
+			if bh > big or dist < 0.72:
+				worst = [Item._v(g.dog.global_position), Item._v(g.cam.global_position), g.cam.tight_i, snappedf(g.cam.rise, 0.01), snappedf(g.cam.cur_boom, 0.01), snappedf(bh, 0.01)]
+			big = maxf(big, bh)
+			if bh > 0.62:
+				big_f += 1
+	_release_all()
+	fl.queue_free()
+	var ok: bool = at_rest["cam_dist"] >= 0.9 and at_rest["cam_above"] >= 0.9 and at_rest["h"] < 0.6 and inside_f == 0 and near_f == 0 and big_f <= 4
+	return {"pass": ok, "at_rest": at_rest, "walk_min_dist": snappedf(min_d, 0.01), "walk_frames_closer_than_0_72": near_f, "walk_frames_lens_in_solid": inside_f, "walk_h_max": snappedf(big, 0.001), "walk_frames_over_62pc": big_f, "worst": worst}
+
+## Brief 79, standing on something (asked by the STORY lane): on a crate 0.7 m up
+## with the lunch 0.45 m past her nose, the lens rises (at least 1.2 m over her
+## paws, against 0.8 on the ground) and looks down over her, so the plate is not
+## hidden by her own head (its line of sight passes 0.16 m or more from her
+## head's middle) and she and the plate are both on screen at 844 x 390.
+func case_camera_perch() -> Dictionary:
+	var VP := Vector2(844, 390)
+	# a crate 0.9 m across and 0.7 m high, a table just in front of it (top 0.74 m)
+	var fl := _far_floor([[Vector3(0.9, 0.7, 0.9), Vector3(0, -50.0 + 0.35, 0.0)], [Vector3(1.2, 0.74, 1.2), Vector3(0, -50.0 + 0.37, -1.05)]])
+	g.cam.opening = false
+	await place(Vector3(0, -50.0 + 0.72, 0.0), 0.0)
+	g.cam.cam_yaw = 0.0
+	g.cam.idle_t = 2.0
+	g.cam.snap()
+	await frames(150)
+	var c: Vector3 = g.cam.global_position
+	var head: Vector3 = g.dog.body.head.global_position
+	var plate: Vector3 = g.dog.global_position + g.dog.forward() * 0.95 + Vector3(0, 0.06, 0)
+	var seg := plate - c
+	var tt := clampf((head - c).dot(seg) / seg.length_squared(), 0.0, 1.0)
+	var miss := (c + seg * tt).distance_to(head)
+	var pp := Dog.project(g.cam, VP, plate)
+	var box: Dictionary = g.dog.screen_box({"w": VP.x, "h": VP.y})
+	var b: Array = box["box"]
+	var on: bool = pp.x > 0 and pp.y > 0 and pp.x < VP.x and pp.y < VP.y and b[0] >= 0 and b[1] >= 0 and b[0] + b[2] <= VP.x and b[1] + b[3] <= VP.y
+	var above: float = c.y - g.dog.global_position.y
+	var snap := {"perch": g.cam.perch, "perch_h": snappedf(g.cam.perch_h, 0.01)}
+	# and on the ground beside the crate, for contrast: the lens stays low
+	await place(Vector3(40.0, -49.98, 0.0), 0.0)
+	g.cam.idle_t = 2.0
+	g.cam.snap()
+	await frames(120)
+	var ground_above: float = g.cam.global_position.y - g.dog.global_position.y
+	var gsnap: Dictionary = g.cam.snapshot()
+	fl.queue_free()
+	var ok: bool = above >= 1.2 and miss >= 0.16 and on and ground_above < 1.0 and g.cam.perch < 0.05
+	return {"pass": ok, "lens_above_paws": snappedf(above, 0.01), "plate_line_from_head": snappedf(miss, 0.01), "plate_px": [roundi(pp.x), roundi(pp.y)], "dog_box": b, "both_on_screen": on, "on_crate": snap, "ground_lens_above": snappedf(ground_above, 0.01), "ground_cam": gsnap}
+
+## Brief 79, the hand back (world-step7.png, "Her lunch at Night": the dog was
+## left under the right-hand buttons as the opening look gave the picture back).
+## Another camera frames something else with her small at the bottom right, under
+## the buttons; it hands back with cam.take_back(it, 1.0). From the first frame
+## of the hand back her middle is inside the clear part of the screen (ui.clear_rect:
+## clear of the stick, every button and the strips along the top), and at rest
+## afterwards her whole box is, on three phones on their side.
+func case_camera_handback() -> Dictionary:
+	var fl := _far_floor()
+	g.cam.opening = false
+	await place(Vector3(0, -49.98, 0), 0.0)
+	g.cam.idle_t = 2.0
+	g.cam.snap()
+	await frames(30)
+	var other := Camera3D.new()
+	g.add_child(other)
+	other.fov = 48.0
+	# the opening look's last key: up and off to the side, looking past her
+	other.global_position = g.dog.global_position + Vector3(-1.6, 1.5, 2.6)
+	other.look_at(g.dog.global_position + Vector3(-1.9, 0.6, -1.5), Vector3.UP)
+	other.current = true
+	await frames(10)
+	var VP := Vector2(844, 390)
+	var before: Dictionary = g.dog.screen_box({"w": VP.x, "h": VP.y})
+	var cr: Rect2 = g.ui.clear_rect(VP.x, VP.y)
+	var bb0: Array = before["box"]
+	var before_clear: bool = cr.has_point(Vector2(bb0[0] + bb0[2] * 0.5, bb0[1] + bb0[3] * 0.5))
+	g.cam.idle_t = 2.0
+	g.cam.take_back(other, 1.0)
+	var out_f := 0
+	var n := 0
+	for i in 60:
+		await frames(1)
+		var b: Dictionary = g.dog.screen_box({"w": VP.x, "h": VP.y})
+		var bx: Array = b["box"]
+		n += 1
+		if not cr.has_point(Vector2(bx[0] + bx[2] * 0.5, bx[1] + bx[3] * 0.5)):
+			out_f += 1
+	await frames(90)
+	var rest := {}
+	var ok: bool = out_f == 0 and g.cam.handback() >= 1.0 and g.get_viewport().get_camera_3d() == g.cam and not before_clear
+	for sz in [Vector2(844, 390), Vector2(667, 375), Vector2(568, 320)]:
+		var b2: Dictionary = g.dog.screen_box({"w": sz.x, "h": sz.y})
+		var bx2: Array = b2["box"]
+		var r2: Rect2 = g.ui.clear_rect(sz.x, sz.y)
+		var inside: bool = r2.encloses(Rect2(bx2[0], bx2[1], bx2[2], bx2[3]))
+		rest["%dx%d" % [sz.x, sz.y]] = {"dog": bx2, "clear": [roundi(r2.position.x), roundi(r2.position.y), roundi(r2.size.x), roundi(r2.size.y)], "inside": inside}
+		ok = ok and inside
+	other.queue_free()
+	fl.queue_free()
+	return {"pass": ok, "before_handback_dog_box": bb0, "before_in_clear": before_clear, "frames_middle_out_of_clear": out_f, "of": n, "at_rest": rest}
+
+## Brief 79, Give: carrying the bun, still, a person 1.1 m ahead and a little to
+## her left: she sits, turns to them, offers it up (channel give reaches 1, her
+## nose comes up, the tail sweeps wide, the signal offered fires once), and the
+## story's hand_over() takes it from her (she carries nothing, is proud, gives 1).
+## Refused: with nothing in her mouth, too far away, or on the move.
+func case_give() -> Dictionary:
+	var fl := _far_floor()
+	await place(Vector3(0, -49.98, 0), 0.0)
+	var person: Vector3 = g.dog.global_position + Vector3(-0.5, 0.55, -1.0)
+	var empty_refused: bool = not g.dog.give(person)
+	await give("sausages")
+	var far_refused: bool = not g.dog.give(g.dog.global_position + Vector3(0, 0.5, -3.0))
+	stick(Vector3(0, 0, -1), 1.0)
+	await frames(20)
+	var moving_refused: bool = not g.dog.give(person)
+	_release_all()
+	await frames(50)
+	var heard := []
+	g.dog.offered.connect(func(at, it): heard.append(it.kind))
+	var nose0: float = g.dog.body.head.global_position.y
+	var accepted: bool = g.dog.give(person, 4.0)
+	await frames(60)
+	var c := chn()
+	var stt: Dictionary = st()["dog"]
+	var face: Vector3 = person - g.dog.global_position
+	var facing: float = g.dog.forward().dot(Vector3(face.x, 0, face.z).normalized())
+	var nose1: float = g.dog.body.head.global_position.y
+	var it = g.dog.hand_over()
+	await frames(30)
+	var after: Dictionary = st()["dog"]
+	fl.queue_free()
+	var ok: bool = empty_refused and far_refused and moving_refused and accepted and float(c.get("give", 0.0)) >= 0.99 \
+		and stt["sitting"] and stt["giving"] and heard == ["sausages"] and float(c.get("tail_wag", 0.0)) >= 0.9 and facing > 0.9 \
+		and it != null and after["carrying"] == "" and after["gives"] == 1 and g.dog.mood.mood_name() == "proud"
+	return {"pass": ok, "refused": {"empty": empty_refused, "far": far_refused, "moving": moving_refused}, "accepted": accepted,
+		"give": c.get("give", 0.0), "sitting": stt["sitting"], "offered": heard, "facing": snappedf(facing, 0.01),
+		"head_y_rise": snappedf(nose1 - nose0, 0.001), "wag": c.get("tail_wag", 0.0), "after": {"carrying": after["carrying"], "gives": after["gives"], "mood": g.dog.mood.mood_name()}}

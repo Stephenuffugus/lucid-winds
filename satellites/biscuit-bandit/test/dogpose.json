@@ -205,5 +205,18 @@
 "tail_rate": 5.0,
 "eye_happy": 0.5
 }
+},
+{
+"name": "give",
+"frames": 90,
+"sit": true,
+"ch": {
+"give": 1.0,
+"tail_height": 0.45,
+"tail_wag": 1.0,
+"tail_rate": 5.5,
+"brow": 0.7,
+"eye_happy": 0.25
+}
 }
 ]

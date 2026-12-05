@@ -21,8 +21,8 @@ for place in ("street", "garden"):
     rows.append((f"{place}, from behind, the player's chase camera at 844 x 390: OLD (top) and NEW (below)", 344, 159,
                  [(p(f"behind-{op}-{place}-{w}.png"), f"OLD {place}: {w}") for w in ("rest", "trot", "sprint")]))
     rows.append(("", 344, 159, [(p(f"behind-{np_}-{place}-{w}.png"), f"NEW {place}: {w}") for w in ("rest", "trot", "sprint")]))
-views = [("worst-low-behind", "low, close behind (worst)"), ("profile", "the side"), ("three-quarters-behind", "3/4 from behind"),
-         ("carry-behind", "carrying, from behind"), ("sit", "sitting"), ("paws-up-behind", "paws up")]
+views = [("worst-low-behind", "low behind (worst)"), ("profile", "the side"), ("three-quarters-behind", "3/4 from behind"),
+         ("carry-behind", "carrying, behind"), ("sit", "sitting"), ("paws-up-behind", "paws up")]
 rows.append(("close: OLD (top) and NEW (below), the room", 176, 176, [(p(f"verbs-{orm}-{n}.png"), f"OLD {l}") for n, l in views]))
 rows.append(("", 176, 176, [(p(f"verbs-{nrm}-{n}.png"), f"NEW {l}") for n, l in views]))
 rows.append(("the front (must be as sweet as before), and the guilty face: OLD beside NEW", 264, 264,

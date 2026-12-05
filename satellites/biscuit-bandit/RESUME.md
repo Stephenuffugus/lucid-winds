@@ -1,6 +1,23 @@
 # RESUME.md (keep the top block true)
 
-**State, 4 Dec 2026, second evening pass, the DOG lane (on `biscuit-dec04`, 20:37 UTC):** the
+**WORLD lane, brief 77 (step 8), started 22:31 UTC 4 Dec on `biscuit-world-dec04`:** DONE: merged the heads
+of dog 518fc7998 (fast-forward), story 8ac62998d, cast 624b46dc9, sound 2ba68b825, town bce0993d4 (still at
+work), no conflicts. NOW: the suites on the merge (`/tmp/biscuit-scratch-world/lane.sh`), then the drawer
+(Home, Her lunch, Town, Street, Meet the neighbours, Sounds, Light), second one from behind in every place,
+Evening and the market at Night, the budget table, step 8 with `tools/release-web.sh`. Step 8 NOT released
+yet. 22:56: the lanes' newer heads taken as THE CUT (a6b16f4f9). **23:50 RELEASED step 8: biscuit-web-dec04
+6b85617a8 from fb4f47eba, DRY green (never release step 8 again).** DONE 00:31: PHONE-BUILD line one, the
+budget table (HOME over: 95 / 68,307 from the green), the sheet `sheets/world-step8.png`, the report 77.
+Next shift: see "NEXT SHIFT FIRST" at the top of `NOTES-world.md`.
+
+**State, 4 Dec 2026, 22:35 UTC, brief 79 (the DOG lane: the camera and the next moves), IN PROGRESS:**
+the head of `biscuit-world-dec04` (48ff94b8f) is merged in (fae73b797), rules 38/38 on it. Order of
+work: (1) the camera's four faults (inside her in a tight place, rise over furniture, a quarter of
+the screen at a sprint, at rest clear of the stick and buttons); (2) Give, Tug, Nose, Wear, Come on,
+Shake; (3) her back ridge and the tail's cream end. Each step a commit; this line says which are in.
+Done so far: the merge; camera fault 3 (a sprint camera that keeps her at 30 % of the height, walk 33 %, trot 30 %; ears lie back at a sprint; rule dog_share checks every pace and the easing); camera faults 1 and 2 (`follow_cam.gd` TIGHT: when the lens cannot stand behind her at 0.75 of its boom it rises and looks down over her, from a step behind her when she is under boards, then goes low, never nearer than her length; PERCH: on anything 0.28 m or more above the ground round her it rises over her right shoulder and leans ahead, so the plate is not hidden by her head; rules camera_tight and camera_perch); camera fault 4 (`cam.take_back(other_camera, seconds)`: the hand back from another lane's opening look glides from where that camera stood, aimed at her all the way; `ui.clear_rect(w, h)` is the part of the screen clear of the stick, the buttons and the strips; rule camera_handback). ALL FOUR CAMERA FAULTS IN. Moves: GIVE in (`dog.give(to, seconds)`, `dog.hand_over()`, signal `offered`, channel `give`, state give/giving/gives; rule give). Rules 42/42. Next: Tug, Nose, Wear, Come on, Shake.
+
+**State, 4 Dec 2026, second evening pass, the DOG lane (on `biscuit-dec04`, 21:10 UTC):** the
 director's seven from the close-up sheet are all in, a commit each, rules 38/38 at every commit:
 (1) the tail is a round brush, one smooth skin over its joints, ginger with the last third cream,
 arcing back and down and curling to her right when high, level at a run: it stays off her head
@@ -10,11 +27,11 @@ thick shoulder, round thigh, narrow wrist and hock; (4) the body is one smooth s
 than the waist, tufts at elbows, under the belly, on the back of the neck; (5) each ear is one
 flap, cheeks are tufts lying back, the muzzle grows into the skull (skull, eyes, nose untouched);
 (6) at speed the ears flare out past the head; (7) the bow's paws lie flat. The tools: `_loft`,
-`_chain_w`, `_body_skin` in `dog_body.gd` (blended bone weights). 7,905 triangles, 1 draw call
-plus shadow, 33 bones. The quick look blends weights; view `lowb`, poses `sit` `walk` `proud`
-`pleased`. Next: the sheet `sheets/dog-fur.png` (`test/dog-fur-sheet.py`; room views in
-`test/dog-verbs.mjs views` now include `three-quarters-behind`, `sit`, `paws-up-behind`). Read the
-second evening DOG section at the top of `NOTES.md` once written.
+`_chain_w`, `_body_skin` in `dog_body.gd` (blended bone weights). 7,689 triangles, 1 draw call
+plus shadow, 33 bones. The sheet `sheets/dog-fur.png` is made (remade 21:10 from dd05524d5); with this dog the street,
+sniff and town suites pass 15/15, 11/11, 21/21. The quick look blends weights; view `lowb`, poses `sit` `walk` `proud`
+`pleased`. How the sheet is made, what is still wrong in it and the straight answer: the second evening DOG
+section at the top of `NOTES.md`.
 
 **State, 4 Dec 2026, evening, the DOG lane (on `biscuit-dec04`):** the dog reads from behind (a
 dark left ear and a ginger one flared past the head, a plume tail with a white tip that wags side
