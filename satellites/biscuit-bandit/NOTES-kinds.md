@@ -39,3 +39,22 @@ lane's painted ginger, first, the default) wears `hero/hero_body.gd` when the bu
 shapes. 17 kinds of shapes: ginger (today's dog), sausage, whippet, bulldog, poodle, collie, terrier, spaniel, pug,
 husky, corgi, spotted, great_shaggy, tiny_fluffy, hound, shepherd, mop. `KindBody.make_dog(id, cheap, for_player)`.
 Triangles full / cheap: see rule `kinds_build`.
+
+## Step 2: each kind moves like itself (DONE)
+From the same numbers (`kind_body.gd` `animate` then `_after`): **stride rate** from leg length (`stride_rate`: today's
+stride over `leg_m^0.85`, at most 9.5 a second: at a trot the tiny fluffy 9.2 and the sausage dog 9.0 strides a second,
+today's dog 3.6, the hound 2.6, the great shaggy 1.9); **size** (every pose offset scaled); **bounce** (the float of
+each stride, `gait.bounce`, added after the ground fix so the paws still land where they did); **the back end's swing**
+(`gait.wiggle`: the corgi's and the bulldog's whole rear sways); **ears by type** (prick and bat stay up and only turn
+back flat when worried; long and hound ears swing heavily: `gait.ears`); **tail** by type and `gait.tail` (curled over
+the back, carried low, upright, wag width) through the channels; **the sit** (`gait.sit`: `wide` splays the hind legs,
+`fold` tucks them and sits taller; short legs pitch up less); **the ground** (`_ground`: the paws are put where today's
+dog's paws are in the same pose, so no kind floats or sinks; the rump never sinks in a sit; the belly rests on the ground
+lying down). **Turn rate** is data (`gait.turn`, deg/s) for the town dog's brain; the player's turn is the brain's.
+**Temper** for every lane: `DogKinds.temper(id)` -> `{bold, lively, greedy, friendly}`. **Bark pitch** for the SOUND
+lane: `DogKinds.bark_pitch(id)` (multiply a bark's pitch: tiny fluffy 1.8, terrier 1.45, sausage 1.35, pug 1.3, corgi
+1.25, poodle 1.2, spaniel 1.15, whippet 1.1, collie 1.05, today's dog 1.0, spotted 1.0, husky 0.9, mop 0.85, bulldog
+0.8, shepherd 0.75, hound 0.65, great shaggy 0.6).
+Rules `ground` (every kind, full and cheap, in stand, walk, trot, gallop, sit, lying: contact within 8 mm of today's dog,
+the float bounded by the bounce number, nothing of the body under the ground), `stride_rates` (monotonic in leg length,
+measured equals computed, sausage over hound 3.5x), `moves_kind`.

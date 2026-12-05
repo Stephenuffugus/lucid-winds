@@ -162,7 +162,11 @@ func case_ground() -> Dictionary:
 				if id == "ginger" and not ch:
 					refrow[gname] = [lo_min, lo_max]
 				var rr: Array = refrow[gname]
-				var g_ok := absf(lo_min - float(rr[0])) < 0.008 and absf(lo_max - float(rr[1])) < 0.008 and body_lo > -0.01
+				# the float between contacts may differ only by the kind's own bounce number
+				var bk := float(b.K["gait"]["bounce"])
+				var up := 0.008 + 0.03 * maxf(0.0, bk - 1.0)
+				var dn := 0.008 + 0.03 * maxf(0.0, 1.0 - bk)
+				var g_ok := absf(lo_min - float(rr[0])) < 0.008 and lo_max < float(rr[1]) + up and lo_max > float(rr[1]) - dn and body_lo > -0.01
 				row[gname] = [snappedf(lo_min, 0.001), snappedf(lo_max, 0.001), snappedf(body_lo, 0.001)]
 				if not g_ok:
 					ok = false
@@ -215,8 +219,88 @@ func case_stride_rates() -> Dictionary:
 	var ratio: float = by["sausage"] / by["hound"]
 	return {"pass": mono and measured_ok and ratio > 2.0, "monotonic": mono, "measured_matches": measured_ok, "sausage_over_hound": snappedf(ratio, 0.01), "rows": rows}
 
+## Each kind moves like itself, from its numbers: the bounce, the back end's swing, how the
+## ears and the tail follow, prick ears stay up, the wide sit and the folded sit.
 func case_moves_kind() -> Dictionary:
-	return {"pass": true, "todo": "step 2"}
+	var rows := {}
+	for id in shapes_ids():
+		# the same kind with its bounce set to 1: what its own number adds or takes away
+		var b1 := _mk(id)
+		await get_tree().process_frame
+		b1.K["gait"]["bounce"] = 1.0
+		var lo1 := INF
+		var hi1 := -INF
+		for f in 180:
+			b1.set_channels({"tail_height": 0.3, "tail_wag": 0.6, "tail_rate": 4.0})
+			b1.animate(1.0 / 60.0, 3.4, 0.6, false, false, false)
+			if f >= 60:
+				lo1 = minf(lo1, b1.model.position.y / b1.sz)
+				hi1 = maxf(hi1, b1.model.position.y / b1.sz)
+		b1.get_parent().queue_free()
+		var b := _mk(id)
+		await get_tree().process_frame
+		var s: float = b.sz
+		var ylo := INF
+		var yhi := -INF
+		var yaw_lo := INF
+		var yaw_hi := -INF
+		var ear_lo := INF
+		var ear_hi := -INF
+		var tail_lo := INF
+		var tail_hi := -INF
+		var tip_below := 0
+		var et := String(b.K["ears"])
+		for f in 180:
+			b.set_channels({"tail_height": 0.3, "tail_wag": 0.6, "tail_rate": 4.0})
+			b.animate(1.0 / 60.0, 3.4, 0.6, false, false, false)
+			if f < 60:
+				continue
+			var y: float = b.model.position.y / s
+			ylo = minf(ylo, y)
+			yhi = maxf(yhi, y)
+			yaw_lo = minf(yaw_lo, b.model.rotation.y)
+			yaw_hi = maxf(yaw_hi, b.model.rotation.y)
+			var e1: Transform3D = b._G[b.B["ear_r1"]]
+			var e2: Transform3D = b._G[b.B["ear_r2"]]
+			var ea: float = b.ears[1].rotation.z
+			ear_lo = minf(ear_lo, ea)
+			ear_hi = maxf(ear_hi, ea)
+			var tw: float = b._G[b.B["tail4"]].origin.x / s
+			tail_lo = minf(tail_lo, tw)
+			tail_hi = maxf(tail_hi, tw)
+			if (et == "prick" or et == "bat") and e2.origin.y < e1.origin.y:
+				tip_below += 1
+		# sit
+		for f in 90:
+			b.animate(1.0 / 60.0, 0.0, 0.5, true, false, false)
+		var splay: float = absf(b.hips[3].rotation.z)
+		var pitch: float = b.model.rotation.x
+		rows[id] = {"bounce": snappedf(yhi - ylo, 0.0001), "bounce_at_1": snappedf(hi1 - lo1, 0.0001), "bounce_k": b.K["gait"]["bounce"], "swing": snappedf(yaw_hi - yaw_lo, 0.001), "ear_swing": snappedf(ear_hi - ear_lo, 0.001),
+			"tail_swing": snappedf(tail_hi - tail_lo, 0.001), "prick_tip_below": tip_below, "sit_splay": snappedf(splay, 0.01), "sit_pitch": snappedf(pitch, 0.01),
+			"turn": b.K["gait"]["turn"], "sit": b.K["gait"]["sit"]}
+		b.get_parent().queue_free()
+	var ok := true
+	var why := []
+	# bounce follows the kind's number (a terrier bounces more than its legs alone, a whippet less)
+	for id in rows:
+		var k: float = rows[id]["bounce_k"]
+		var dd: float = rows[id]["bounce"] - rows[id]["bounce_at_1"]
+		if (k > 1.05 and dd < 0.002 * (k - 1.0)) or (k < 0.95 and dd > -0.002 * (1.0 - k)):
+			ok = false; why.append("bounce " + id)
+	if rows["corgi"]["swing"] <= rows["whippet"]["swing"] * 1.5:
+		ok = false; why.append("swing")
+	if rows["hound"]["ear_swing"] <= rows["shepherd"]["ear_swing"] * 2.0:
+		ok = false; why.append("ears")
+	for id in rows:
+		if rows[id]["prick_tip_below"] > 0:
+			ok = false; why.append("prick " + id)
+	if rows["bulldog"]["sit_splay"] < rows["collie"]["sit_splay"] + 0.25:
+		ok = false; why.append("wide sit")
+	if rows["whippet"]["sit_pitch"] < rows["collie"]["sit_pitch"] + 0.08:
+		ok = false; why.append("fold sit")
+	if rows["spaniel"]["tail_swing"] <= rows["pug"]["tail_swing"] * 1.5:
+		ok = false; why.append("tail")
+	return {"pass": ok, "why": why, "rows": rows}
 
 func case_temper_data() -> Dictionary:
 	var ok := true

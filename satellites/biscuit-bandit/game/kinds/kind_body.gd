@@ -995,7 +995,7 @@ func _after(dt: float, speed: float, airborne: bool) -> void:
 		bob = sin(phase * TAU) * 0.03
 	elif gait == "walk":
 		bob = sin(phase * TAU * 2.0) * 0.006
-	model.position.y += bob * (float(gt["bounce"]) - 1.0) * sz
+	var bob_extra := maxf(bob, 0.0) * (float(gt["bounce"]) - 1.0) * sz
 	var wig := sin(phase * TAU) * 0.11 * trot_w
 	model.rotation.y += wig * (float(gt["wiggle"]) - 1.0)
 	# 3. the sit: wide (a bulldog) or folded (a whippet)
@@ -1020,6 +1020,9 @@ func _after(dt: float, speed: float, airborne: bool) -> void:
 	# 6. the ground: paws where today's dog's paws are in this pose
 	_copy_to_bones()
 	_ground(airborne)
+	# the bounce goes on after the ground: a bouncier kind leaves the ground higher
+	# in each stride's float (a calmer one less), its paws come down where they did
+	model.position.y += bob_extra * (1.0 - _c("lie"))
 	_copy_to_bones()
 
 func _ears_after() -> void:
