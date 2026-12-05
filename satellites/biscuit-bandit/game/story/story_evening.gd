@@ -388,7 +388,7 @@ func on_caught() -> void:
 	if not played and d.has_method("set_mood"):
 		d.set_mood("guilty", 1.0, TUT_S)
 	var cam = main.cam
-	# (brief 136) the DOG lane's BEAT LENS by its one named call: her head, hands and hips and the dog's head in the
+	# (brief 139) the DOG lane's BEAT LENS by its one named call: her head, hands and hips and the dog's head in the
 	# frame, 20 degrees toward the dog, while she performs (0 = as long as her tut lasts); the old two-shot if not
 	if cam != null and cam.has_method("frame_beat") and bool(cam.call("frame_beat", lady, d, 0.0 if played else TUT_S)):
 		two_shots += 1
@@ -644,7 +644,7 @@ func _hint_build(to: Vector3) -> void:
 		s += 0.6
 		k += 1
 	if pts.is_empty():
-		_hint_off()                 # (brief 136) 0.6 to 0.9 m from the way: no print to draw (it built an empty mesh)
+		_hint_off()                 # (brief 139) 0.6 to 0.9 m from the way: no print to draw (it built an empty mesh)
 		return
 	if hint != null:
 		hint.queue_free()

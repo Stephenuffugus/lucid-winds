@@ -295,7 +295,7 @@ func _physics_process(dt: float) -> void:
 				_sit_down()
 		"tut":
 			_turn_to(dog.global_position, dt)
-			# (brief 136) in the evening the beat is the CAST lane's whole "Tut tut" (3.9 s) under the DOG lane's beat
+			# (brief 139) in the evening the beat is the CAST lane's whole "Tut tut" (3.9 s) under the DOG lane's beat
 			# lens: the dog is put out of her window when it ends, not at the old 1.8 s (she tutted at an empty room)
 			if pt > (StoryEvening.TUT_S if story.get("evening") != null else 1.8):
 				story.tut_done()

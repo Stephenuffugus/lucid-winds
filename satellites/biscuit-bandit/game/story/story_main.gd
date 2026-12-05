@@ -349,7 +349,7 @@ func _budget_ranges() -> void:
 			mi.visibility_range_end = FAR_DECO
 	_cam_fade_shrubs()
 
-## (brief 136, CAT SEEN) Her climbing rose and her window box's geraniums ("rose" meshes, HOME's pieces of them
+## (brief 139, CAT SEEN) Her climbing rose and her window box's geraniums ("rose" meshes, HOME's pieces of them
 ## too) are in the lens's fade group (the DOG lane's follow_cam: `cam_fade`): between the lens and the dog they
 ## fade, they never fill the frame. No sun shadow, not drawn far (as her flowers).
 func _cam_fade_shrubs() -> void:

@@ -1,6 +1,6 @@
 class_name StoryFadeProxy
 extends Node3D
-## (brief 136, CAT SEEN) A point in the lens's fade group (the DOG lane's follow_cam reads the group `cam_fade`:
+## (brief 139, CAT SEEN) A point in the lens's fade group (the DOG lane's follow_cam reads the group `cam_fade`:
 ## a plain Node3D within 0.4 m of the line from the lens to the dog is "between"). It fades its mesh through
 ## `cam_fade(alpha)`; a mesh with many points takes the most faded of them. Points, not the mesh itself: a
 ## VisualInstance3D in that group stops the lens's step (follow_cam.gd 542 puts AABB.intersects_segment, a

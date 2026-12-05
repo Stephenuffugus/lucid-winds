@@ -1,7 +1,7 @@
 # NOTES-story.md: the STORY lane (the old lady's corner, "Her lunch", "Hide and seek with the cat", "The ball over the wall")
 
-## RESUME, BRIEF 136 (STEP 10 "one corner you can live in", the director's notes on story-evening-2; from 16:07 UTC 5 Dec)
-Brief: `/home/codespace/lw-drafts/week-dec03/briefs/136-*` (story lane). Report: `/home/codespace/lw-drafts/week-dec03/reports/136-biscuit-story-*.md`.
+## RESUME, BRIEF 139 (STEP 10 "one corner you can live in", the director's notes on story-evening-2; from 16:07 UTC 5 Dec)
+Brief: `/home/codespace/lw-drafts/week-dec03/briefs/139-biscuit-story-the-cat-seen.md`. Report: `/home/codespace/lw-drafts/week-dec03/reports/139-biscuit-story-the-cat-seen.md`.
 - DONE merges: town db55e04eb (095105645), dog 993204983 with BEAT LENS READY e2ac70748 (carries cast 478985c58)
   (b201f26bc). Rules on it: the first 55 green (the runner hit its old 30 min cap under load 14), the other 12 green
   on a96490ab3 (1299 s). The cap is 60 min now.

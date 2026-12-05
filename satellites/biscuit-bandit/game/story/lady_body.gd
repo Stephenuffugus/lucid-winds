@@ -89,7 +89,7 @@ func drive(sl: Node, _dt: float) -> void:
 	body.position = Vector3(0, 0, 0.1 * float(sl.sit_w))
 	var ch := {"seat": SEAT_BENCH if plan == "bench" else SEAT_CHAIR}
 	body.set_channels(ch)
-	# (brief 136) her step is not changed while she performs a beat: a step up makes the CAST lane's friend
+	# (brief 139) her step is not changed while she performs a beat: a step up makes the CAST lane's friend
 	# markers play her signature (a laugh) at once, over her "Tut tut" (and the beat lens ended with it)
 	if str(body.get("performing")) == "":
 		body.set_friend(int(sl.level()))
@@ -109,7 +109,7 @@ func drive(sl: Node, _dt: float) -> void:
 	_mirror()
 	var entered := plan != last_plan
 	last_plan = plan
-	# (brief 136) while the CAST lane's body performs a beat (her "Tut tut" at the dog) nothing of ours replaces
+	# (brief 139) while the CAST lane's body performs a beat (her "Tut tut" at the dog) nothing of ours replaces
 	# its act: her hand out for the sausages in the dog's mouth did, the next frame, and the beat (and the DOG
 	# lane's beat lens with it) ended in 0.2 s
 	if str(body.get("performing")) != "":
@@ -159,7 +159,7 @@ func drive(sl: Node, _dt: float) -> void:
 			if entered:
 				body.act("shoo", 1.6)
 		"tut":
-			# (brief 136) not over the CAST lane's own tut (the evening's perform("tut_tut", dog)): ours replaced its
+			# (brief 139) not over the CAST lane's own tut (the evening's perform("tut_tut", dog)): ours replaced its
 			# act the next frame, which ended her performance and with it the DOG lane's beat lens in 0.2 s
 			if entered and str(body.get("performing")) == "":
 				body.act("tut", 1.8)

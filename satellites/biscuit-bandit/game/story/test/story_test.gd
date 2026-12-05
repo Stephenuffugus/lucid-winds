@@ -62,7 +62,7 @@ func steer_to(p: Vector3, n: int, run := false, stop := 0.25, walk := false) -> 
 	s.drive_run = false
 	return false
 
-## (brief 136, item 5) THE CLUMSY PLAYER: set, the bot plays as a seven-year-old does: a wrong turn at each choice
+## (brief 139, item 5) THE CLUMSY PLAYER: set, the bot plays as a seven-year-old does: a wrong turn at each choice
 ## (0.6 to 1 s the wrong way first), every press a quarter second late, the jumps a little short or long, one bark at
 ## the cat. null: the tidy bot.
 var clumsy: RandomNumberGenerator = null
@@ -2558,7 +2558,7 @@ func case_ev_stairs() -> void:
 	ok("ev_stairs", lit and on_crate and on_butt and on_sill and line0.begins_with("Jump up crate") and line1.begins_with("Jump! Onto"),
 		{"lit": lit, "line0": line0, "line1": line1, "on_crate": on_crate, "on_butt": on_butt, "on_sill": on_sill, "frames": frames, "at": [snappedf(dpos().x, 0.01), snappedf(dpos().y, 0.01), snappedf(dpos().z, 0.01)]})
 
-# ---------------------------------------------------------------- (brief 136) SEEN: the framing rule
+# ---------------------------------------------------------------- (brief 139) SEEN: the framing rule
 ## What the player sees from the chase lens at 844 x 390, measured with rays against the REAL meshes of the
 ## scene (headless draws nothing): every drawn MeshInstance3D / MultiMeshInstance3D near the dog becomes a
 ## test-only collider (layer 20, nothing else touches it). Faded things (the lens's `cam_fade`, transparency
@@ -2800,7 +2800,7 @@ func dog_near() -> float:
 		best = minf(best, cp.distance_to(q))
 	return best
 
-## (brief 136, item 1) THE CAT SEEN: at the cat's wall, from the chase lens at 844 x 390, the dog's head and the
+## (brief 139, item 1) THE CAT SEEN: at the cat's wall, from the chase lens at 844 x 390, the dog's head and the
 ## whole cat in the frame and no shrub, wall or post over a fifth of the frame (nor of either of them), for the
 ## whole beat: the walk up from her path, the sit, the wait, the cat's answer (it comes down to her).
 func case_ev_seen_cat() -> void:
@@ -2846,7 +2846,7 @@ func case_ev_seen_cat() -> void:
 	w["mode"] = s.cat.mode
 	ok("ev_seen_cat", pass_, w)
 
-## (brief 136, item 1) Her gate's first second: out of her yard onto the play street, the lens behind her; the
+## (brief 139, item 1) Her gate's first second: out of her yard onto the play street, the lens behind her; the
 ## head in the frame and no post over a fifth of the frame (the second before the gate and the second after).
 func case_ev_seen_gate() -> void:
 	get_tree().root.size = Vector2i(844, 390)
@@ -2870,7 +2870,7 @@ func case_ev_seen_gate() -> void:
 	ok("ev_seen_gate", int(w.get("looks", 0)) > 10 and int(w.get("out", 0)) == 0 and float(w.get("cover", 1.0)) <= 0.2
 		and float(w.get("hid_dog", 1.0)) <= 0.2 and float(w.get("near_min", 0.0)) >= 0.3, w)
 
-## (brief 136, item 1) Her doorway: from her basket out of the kitchen door, the lens close behind her; the head
+## (brief 139, item 1) Her doorway: from her basket out of the kitchen door, the lens close behind her; the head
 ## in the frame, nothing over a fifth, and the lens never IN her (the see-through dog): 0.3 m off her at least.
 func case_ev_seen_door() -> void:
 	get_tree().root.size = Vector2i(844, 390)
@@ -2896,7 +2896,7 @@ func case_ev_seen_door() -> void:
 		and float(w.get("hid_dog", 1.0)) <= 0.2 and float(w.get("near_min", 0.0)) >= 0.3 and op < 0.05, w)
 
 
-## (brief 136, item 4) THE "TUT TUT" AS THE PLAYER SEES IT: she catches the dog with her sausages; the evening asks
+## (brief 139, item 4) THE "TUT TUT" AS THE PLAYER SEES IT: she catches the dog with her sausages; the evening asks
 ## the DOG lane's beat lens (cam.frame_beat); her face (the top of her head) and the dog's head are both in the
 ## 844 x 390 frame for the whole beat, and nothing nearer than them covers a fifth of the box round them.
 func case_ev_tut_lens() -> void:
@@ -2949,7 +2949,7 @@ func case_ev_tut_lens() -> void:
 		and float(w.get("box", 1.0)) <= 0.2 and float(w.get("hid_her", 1.0)) <= 0.2 and float(w.get("hid_dog", 1.0)) <= 0.2, w)
 
 
-## (brief 136, item 3) ONE MEAL: what lies on her plate, what the dog carries and what is gone from the plate are the
+## (brief 139, item 3) ONE MEAL: what lies on her plate, what the dog carries and what is gone from the plate are the
 ## same pink string of four (12 cm each): on the plate it is drawn (the CAST plate shows only its mash under it, no
 ## brown sausage); in the mouth two lie across it (24 cm) and one hangs each side; taken, the plate is empty.
 func case_ev_one_meal() -> void:
@@ -2982,7 +2982,7 @@ func case_ev_one_meal() -> void:
 	ok("ev_one_meal", brown == 0 and on_plate and links == 4 and job["carrying"] and across >= 0.2 and not full_after, info)
 
 
-# ---------------------------------------------------------------- (brief 136, item 2) the budget at each beat
+# ---------------------------------------------------------------- (brief 139, item 2) the budget at each beat
 ## An estimate, headless, of what the engine draws from the player's lens at 844 x 390 (the TOWN lane's home_tris
 ## way): every drawn thing whose box is in the frustum and within its draw range (main pass), plus every shadow
 ## caster whose box, seen along the sun, overlaps the shadow's region (shadow pass). The page's own counter is the
@@ -3095,7 +3095,7 @@ func case_ev_budget() -> void:
 	ok("ev_budget", worst > 0 and worst <= 58000, out)
 
 
-## (brief 136, item 5) The clumsy player plays the evening ten times (five away unseen, five caught), each with its
+## (brief 139, item 5) The clumsy player plays the evening ten times (five away unseen, five caught), each with its
 ## own dice: it must finish (back in her basket, the nap, the next part of the day) eight times in ten, each inside
 ## four minutes of game time. Where it sticks is written down (the step and the place).
 func case_ev_clumsy() -> void:
@@ -3115,6 +3115,8 @@ func case_ev_clumsy() -> void:
 		if done:
 			good += 1
 		runs.append({"k": k, "caught": caught, "done": done, "game_s": log.get("game_s"), "ending": log.get("ending"), "after_nap": log.get("after_nap"),
-			"cat": log.get("cat"), "barked": log.get("barked_at_cat"), "home_back": log.get("home_back"), "stuck": clumsy_log.slice(0, 3)})
+			"cat": log.get("cat"), "barked": log.get("barked_at_cat"), "home_back": log.get("home_back"), "stuck": clumsy_log.slice(0, 3),
+			"took": log.get("took"), "lady": log.get("lady"), "after_cat": log.get("after_cat"), "at_take": log.get("at_take")})
+		print("CLUMSY " + JSON.stringify(runs[-1]))           # each run as it ends (a long batch may be cut off)
 		clumsy = null
 	ok("ev_clumsy", good * 10 >= n * 8, {"good": good, "of": n, "runs": runs})

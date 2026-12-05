@@ -22,7 +22,7 @@ func _box_size() -> Vector3:
 func _shape(g: StreetGeo, k: String, r: float, bs: Vector3) -> void:
 	match k:
 		"lunch":
-			# (brief 136, ONE MEAL) the middle two of her string of four held across her mouth (24 cm, the DOG
+			# (brief 139, ONE MEAL) the middle two of her string of four held across her mouth (24 cm, the DOG
 			# lane's ask: 20 cm or more seen from the chase lens), a twist between them and at each end
 			var body := LINK - 2.0 * SAUS_R * 0.8
 			for sx in [-0.5, 0.5]:
@@ -73,7 +73,7 @@ func _shape(g: StreetGeo, k: String, r: float, bs: Vector3) -> void:
 const SAUS := Color(0.93, 0.36, 0.45)       # a bright pink-red: the most coloured thing in her room, and not her ginger
 const SAUS_TIE := Color(0.55, 0.2, 0.18)
 const SAUS_R := 0.042
-## (brief 136, ONE MEAL) her supper is ONE string of four pink sausages, 12 cm each: on her plate, in the dog's mouth
+## (brief 139, ONE MEAL) her supper is ONE string of four pink sausages, 12 cm each: on her plate, in the dog's mouth
 ## (the middle two across it, one hanging each side) and gone from the plate after; the CAST lane's plate keeps only
 ## its mash (story_home). It was a 38 cm one across the mouth and four more each side, and brown ones on the plate.
 const LINK := 0.12                           # one sausage

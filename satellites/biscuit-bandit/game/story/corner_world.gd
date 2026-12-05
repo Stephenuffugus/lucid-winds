@@ -297,7 +297,7 @@ func _cottage() -> void:
 	for k in 7:
 		g.box(Vector3(0.5, 0.025, 0.025), Vector3(-2.13, 0.3 + k * 0.32, z1 + 0.06), C_WOOD, false)
 	g.box(Vector3(1.7, 0.03, 0.03), Vector3(-1.4, 2.28, z1 + 0.06), C_WOOD, false)
-	# (brief 136, CAT SEEN) the rose is its own mesh in the lens's fade group (story_main): a lens pressed to her
+	# (brief 139, CAT SEEN) the rose is its own mesh in the lens's fade group (story_main): a lens pressed to her
 	# front wall by the cat's beat sat INSIDE its leaves and saw a frame of green lumps
 	g.default_group = "rose"
 	var rose_pts: Array = []

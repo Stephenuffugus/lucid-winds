@@ -193,7 +193,7 @@ func _supper() -> void:
 	add_child(meal)
 	meal.global_position = CornerWorld.PLATE + Vector3(0, 0.004, 0)
 	meal.rotation.y = 0.3
-	# (brief 136, ONE MEAL) the sausages on her plate are the string the dog takes (StoryCarry "lunch", pink, four
+	# (brief 139, ONE MEAL) the sausages on her plate are the string the dog takes (StoryCarry "lunch", pink, four
 	# of 12 cm): the CAST plate's own food is handed a mash of ours, under them (its brown sausages are not drawn)
 	var mash = meal.get("food")
 	if mash is MeshInstance3D:
@@ -208,7 +208,7 @@ func _supper_tick() -> void:
 	if meal == null or lunch == null:
 		return
 	var on_plate: bool = lunch.state == "home" and dog.carrying != lunch
-	# (brief 136, ONE MEAL) her string is the supper's sausages: always drawn, on the plate and in the mouth
+	# (brief 139, ONE MEAL) her string is the supper's sausages: always drawn, on the plate and in the mouth
 	if not on_plate and bool(meal.call("is_full")):
 		if bool(meal.call("take")):
 			meal_takes += 1
@@ -259,7 +259,7 @@ func _marks_tick(dt: float) -> void:
 			_cat_step = lv
 
 
-# ---------------------------------------------------------------- (brief 136) her gate's first second
+# ---------------------------------------------------------------- (brief 139) her gate's first second
 ## Coming out of her yard the lens is a metre behind the fence at a dog's height: the TOWN lane's low pickets
 ## (their own piece of HOME's corner: under 1 m, along the fence line) and the gate leaf (GateMesh) filled a
 ## third of the street. Both are put in the lens's fade group (the DOG lane's cam_fade) by points
