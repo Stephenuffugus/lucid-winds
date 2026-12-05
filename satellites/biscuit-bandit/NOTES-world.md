@@ -26,6 +26,15 @@
 - RELEASED 20:27 (tools/release-web.sh, DRY green, not pushed): **1e7ea10bc from f1748fd41** (its game files are
   289743756's). The release rebuilt the served folder: index.pck d5a83380... (the staged b7ffa576... was the same game);
   the chain after 20:27 checks the new hash (b10/chain3.sh, stage2.md5). Every row before 20:27 is on the staged build.
+- MEASURED (20:16-20:44, browser counter): evening at 844: title 95 / 37,896; second one after Play 84 / 41,784; the
+  kitchen door 88 / 43,527; the street from her gate 82 / 42,656; a hello 74 / 38,451; the cat 83 / 36,000; her window
+  80 / 47,135; Tut tut 2.93 s left 115 / 57,661, 1.2 s left 82 / 45,999, its last frame 114 / **59,893** (107 under:
+  the thinnest line; frames between 1.2 s and its end not measured). Night at 422: Tut tut 3.07 s 80 / 42,345, 1.47 s
+  80 / 44,477, just after 79 / 44,381. THE CAST FILL: the same night frame (3.07 s left, the old lady in it) 80 / 42,345
+  with it and 80 / 42,345 with `castfill=0`: no draw call, no triangle.
+- FOUND: 422 and 844 are NOT the same count (step 10 said they were): the evening Tut tut at 844 is ~15,000 triangles
+  over the night one at 422. Likely the painted dog's imported model (Godot makes LODs on import and picks them by
+  pixels on screen), so a 422 row reads LOW against a phone. Night re-measured at 844 (b10/chain5.log, n7, n1, n3, n8).
 - world-beats.mjs: b09b/b09c step the Tut tut by the GAME's clock (2.0 s and 0.6 s left); b18 the old lady's front
   gate with the dog in the gap off the pavement (placed, not caught mid-slide).
 
