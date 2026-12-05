@@ -132,9 +132,9 @@ and a smile; the crowd holds it and its partner still while it answers).
 | | Eight extras |
 |---|---|
 | Triangles | 6,422 (six looks: 846, 822, 778, 884, 742, 682; the cheap build, spec `"lod": 1`) |
-| Draw calls | **1** for all eight (one merged skinned mesh on one skeleton of 256 bones) |
+| Draw calls | **1** for all eight (one merged skinned mesh on one skeleton of 272 bones) |
 | Shadows | `"blob"` (default): +1 draw, 96 triangles (one MultiMesh of soft discs); `"real"`: +1 draw of 6,422; `"none"` |
-| CPU | each extra posed every second frame (about 0.06 ms an extra on this box) |
+| CPU | each extra posed every second frame |
 | Bounds | one box round the whole path (+3 m): the crowd is drawn whenever any part of the path is in view |
 
 They are counted apart from the book's cap of four people and three animals near her. New person channels for
@@ -289,45 +289,59 @@ instead of `model` and `tail`: `body = CastCat.new(0); cat.add_child(body)`. The
 `model.scale`, `model.rotation`, `model.position` and `tail.rotation`: the body does all of that. The Label3D
 bubble stays the story's own.
 
-## PEOPLE: the contract (for STORY, TOWN, WORLD)
+## PEOPLE: the contract (for STORY, TOWN, WORLD) (kept true 5 Dec)
 
-`CastPerson.new(spec)` (then add it), or a resident: `CastResidents.make("old_lady")`. Like the cat, it has no
-brain: move the node, and the legs walk (under 2.2 m/s) or run by themselves from its speed.
+`CastPerson.new(spec)` (then add it), or a resident: `CastResidents.make(role)` with role `old_lady`, `postman`,
+`child`, `gardener`, `baker` (and `shopkeeper`, which now makes the baker). Like the cat, it has no brain: move the
+node; the legs walk (under 2.2 m/s, each in their own way) or run by themselves from its speed.
 
 | Spec key (all optional) | Means |
 |---|---|
-| `height` (m), `build` (0 slim .. 1 round), `age` | `"child"` `"grown"` `"old"` (old: a stoop, shorter steps, grey brows, rosy cheeks) |
-| `skin` `hair` `top` `bottom` `shoes` `eyes` `hat_col` `bag_col` | colours |
-| `hair_style` | `"short"` `"bun"` `"curly"` `"pony"` `"bald"` |
-| `hat` | `""` `"cap"` (with `cap_badge`) `"sunhat"` `"beanie"` |
-| `top_kind`, `bottom_kind` | `"shirt"` `"cardigan"` `"jacket"`; `"trousers"` `"skirt"` `"shorts"` |
-| `glasses`, `chain`, `cheeks` | bools |
-| `apron` | a colour (absent: none) |
+| `height` (m), `build` (0 slim .. 1 round), `frame` (0 narrow .. 1 broad shoulders), `bust` (0..1) | the body |
+| `age`, `heads` | `"child"` (six heads) `"grown"` (seven) `"old"` (six and a half: a stoop, small steps, grey brows); `heads` overrides |
+| `skin` `hair` `top` `bottom` `shoes` `soles` `eyes` `legs_col` (tights, socks) `trim` `hat_col` `bag_col` `blouse` `collar` `buttons` `band` | colours |
+| `hair_style` | `"short"` `"bun"` `"curly"` `"pony"` `"bald"` `"long"` `"bob"` |
+| `hat` | `""` `"cap"` (with `cap_badge`) `"flatcap"` `"sunhat"` `"beanie"` `"kerchief"` |
+| `top_kind`, `sleeves`, `bottom_kind` | `"shirt"` `"cardigan"` `"jacket"`; `"long"` `"rolled"` `"short"`; `"trousers"` `"skirt"` `"shorts"` |
+| `detail` | the one detail: `"collar"` `"buttons"` `"pocket"` `"stripe"` `"belt"` (a jacket has a collar and buttons, a cardigan buttons) |
+| `apron`, `scarf` | colours (absent: none) |
+| `glasses`, `chain`, `cheeks`, `flour` | bools (`flour`: floury forearms and a smudge on the cheek) |
 | `bag` | `""` `"satchel"` `"handbag"` |
-| `hand_r`, `hand_l` | `""` `"ball"` `"can"` `"letters"` `"cup"` `"sandwich"` `"pad"` `"trowel"` |
+| `hand_r`, `hand_l` | `""` `"ball"` `"can"` `"letters"` `"cup"` `"sandwich"` `"pad"` `"trowel"` `"loaf"` `"loaf_arm"` |
+| `walk` | `"small"` `"skip"` `"brisk"` `"stroll"` (or by role) |
+| `lod` | 1: the cheap build (about 800 triangles, same bones and pose) for extras and anyone far |
 | `laugh_whole` | 0..1: the laugh takes the whole body (the old lady's) |
 
 | Call | Means |
 |---|---|
 | `set_pose(p)` | `"stand"` `"sit"` (hips to the channel `seat`, default knee height: put a seat under them) `"kneel"` |
-| `set_mood(m)` | `"neutral"` `"kind"` `"happy"` `"cross"` `"worried"` `"surprised"` `"nervous"` `"sleepy"` (the face's defaults) |
-| `act(name, seconds := 0.0, at = null) -> bool` | `"wave"` `"point"` (at a world point) `"tut"` (the wagging finger) `"shoo"` `"startle"` `"laugh"` `"eat"` `"sip"` (hand to mouth twice) `"pat"` (bends and pats at a world point: the dog's head) `"glance"` (a nervous look over the shoulder) `"bounce"` (on the toes) `"water"` (the can tips) `"shake_head"` (slow, arms folded) `"dig"` (on the knees). False for an unknown name |
-| `signature(at = null)` | the resident's own gesture: old lady `laugh` (whole body), postman `glance`, child `bounce`, gardener `water`, baker (and "shopkeeper") `dust` (her hands on her apron, a small white puff) |
+| `set_mood(m)` | `"neutral"` `"kind"` `"happy"` `"cross"` `"worried"` `"surprised"` `"nervous"` `"sleepy"` (the face's defaults; cross and worried raise the shoulders) |
+| `set_friend(level)` | -1 unset, 0 stranger, 1 knows her, 2 friend, 3 best friend: the standing look and the face (table above) |
+| `act(name, seconds := 0.0, at = null) -> bool` | `"wave"` `"point"` (at) `"tut"` `"shoo"` `"startle"` `"laugh"` `"eat"` `"sip"` `"pat"` (at: the dog's head) `"glance"` `"bounce"` `"water"` `"shake_head"` `"dig"`, and since 5 Dec `"throw"` (at: the ball flies there) `"cheeks"` `"tip_cap"` `"jump_arms"` `"hmph"` `"dust"` `"give"` (at, palm up) `"take"` (at, a hand held out). False for an unknown name |
+| `signature(at = null)` | the resident's own gesture: old lady `laugh` (whole body), postman `glance`, child `bounce`, gardener `water`, baker `dust` |
+| `on_dog_hello(dog)`, `greet_spot()`, `hello_kind()`, `hand_socket(side)`, `show_held(side, on)` | the hello (table above) |
+| `down_to_her`, `wants_items`, `hello_enabled`, `greetable` | switches (all true by default) |
 | `stop_act()`, `acting()`, `act_k()`, `set_gait()`, `set_shadow()`, `set_far()`, `cost()`, `idle` | as the cat |
 
 | Channel | Range | Moves |
 |---|---|---|
-| `smile` | -1 frown .. +1 smile | the mouth's corners (and its middle) |
-| `mouth_open` | 0..1 | the open mouth (dark, the top teeth) and the lower lip: a gasp at 0.6, a laugh with `smile` |
+| `smile` | -1 frown .. +1 a wide smile (teeth from 0.65) | the mouth's corners, its middle, the cheeks |
+| `mouth_open` | 0..1 | with no smile an O; with a smile a laugh |
 | `brow` | -1 cross (inner ends down) .. +1 raised | both brows |
 | `worry` | 0..1 | the brows' inner ends up |
 | `eye_open` | 0..1.3 (1 normal, 1.3 wide) | the eyes |
 | `eye_happy` | 0..1 | the eyes squeezed (a laugh, a pat) |
 | `blink` | 0..1 | |
-| `look` | Vector3 in the world, or absent | the neck and head turn, the eyes lead |
+| `look` | Vector3 in the world, or absent | the neck and head turn, the eyes lead (overrides following the dog) |
 | `carry` | 0..1 | both forearms forward, hands together in front (put the carried thing at the hands) |
 | `fold` | 0..1 | arms folded |
+| `lean`, `behind` | 0..1 | a lean from the hips; hands clasped behind the back (looking in a window) |
+| `tuck_l` | 0..1 | the left forearm forward along the side (the baker's loaf) |
 | `seat` | metres | the seat's height for `"sit"` |
+
+**What each costs (5 Dec)**: old lady 2,872, postman 2,862, child 2,868, gardener 2,542, baker 2,896, anyone plain
+2,426 triangles (cap 2,900, rule `person_cost`), 34 bones; 1 draw call plus 1 shadow draw of the same triangles with
+`"real"` shadows, or one 12-triangle blob draw. The cheap build (`lod` 1): 682 to 884.
 
 **The baker** (5 Dec, the book's 3.6; `CastResidents.make("baker")`, and "shopkeeper" now makes her too): a
 raspberry blouse with the sleeves rolled, floury forearms and hands, a smudge of flour on her cheek, a long white
@@ -335,7 +349,7 @@ apron, a white kerchief over her bun, a long loaf along her left forearm at her 
 `loaf_arm`); her gesture `dust` dusts her hands on her apron with a small white puff (`cast_puff.gd`, one small
 draw for 0.7 s). Rule `baker`. The bald shopkeeper with folded arms is gone.
 
-**What each costs (4 Dec, before the realistic rebuild; see the costs table for 5 Dec)** (triangles; each is 1 draw call, plus 1 shadow draw of the same triangles with `"real"`
+**What each cost on 4 Dec (before the realistic rebuild)** (triangles; each is 1 draw call, plus 1 shadow draw of the same triangles with `"real"`
 shadows, or one 12-triangle blob draw instead): old lady 2,390, child 2,384, gardener 2,306, postman 2,210,
 shopkeeper 1,902, a plain person 1,966; the cat 2,826. Ten of the cast together (rule `crowd`, five residents,
 four cats and a person): 10 draws, 23,724 triangles, 47,448 counting the shadow pass.
@@ -346,7 +360,7 @@ three times slower, so ten of the cast near the dog could take several ms of a 1
 puts a figure on its blob shadow and poses it only every third frame (time is kept; rule `crowd`): use it for
 anyone more than about 8 m from the dog.
 
-**Kind or cross from six metres** (rule `face_reads`): the head is 21 px tall at 6 m on an 844 x 390 phone through
+**Kind or cross from six metres, 4 Dec** (rule `face_reads`; since 5 Dec the head is 15 px at 6 m and the body carries the mood, above): the head was 21 px tall at 6 m on an 844 x 390 phone through
 the chase lens (69 px at 2 m). A kind mouth's corners stand 1.3 px above its middle and a cross one's 1.0 px below
 (3.7 and -4.1 px at 2 m): at six metres the mouth alone is about two pixels of difference, so the posture
 carries it (the tut, the shoo, the folded arms, the laugh, the wave) and the brows; at two metres the face reads.
