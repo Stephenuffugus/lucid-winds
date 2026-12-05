@@ -158,7 +158,7 @@ func _step(n: int) -> void:
 			(f as CastRig).t += DT
 			(f as CastRig).pose_frame(DT)
 		if flyer != null and flyer.air_k() >= 0.0:
-			flyer.position = CastCrow.arc(Vector3(2.6, 1.8, -6.4), Vector3(4.6, 0.0, -3.4), flyer.air_k(), 0.7)
+			flyer.position = CastCrow.arc(Vector3(2.6, 1.88, -3.95), Vector3(3.8, 0.0, -1.6), flyer.air_k(), 0.7)
 		for g in ["cast_puff", "cast_ball"]:
 			for nd in get_tree().get_nodes_in_group(g):
 				nd._process(DT)
@@ -216,10 +216,10 @@ func set_shot(name: String) -> Dictionary:
 			_step(105)
 			_chase()
 		"puppy":
-			_dog(Vector3(1.9, 0, 0.6))
+			_dog(Vector3(-2.3, 0, 0.3), -0.4)
 			var moments := [["bounce", 0.55], ["bow", 0.8], ["tumble", 0.95], ["tug", 1.0], ["", 0.0]]
 			for i in moments.size():
-				var pup := _add(CastDog.new("puppy"), Vector3(-1.9 + 0.95 * i, 0, -2.6 - 0.15 * (i % 2)), PI * (0.9 + 0.05 * i)) as CastDog
+				var pup := _add(CastDog.new("puppy"), Vector3(-1.15 + 0.62 * i, 0, -0.55 - 0.18 * (i % 2)), PI * (0.85 + 0.06 * i)) as CastDog
 				if moments[i][0] == "":
 					pup.speed_override = 3.0
 					pup.speed = 3.0
@@ -248,12 +248,12 @@ func set_shot(name: String) -> Dictionary:
 						f.pose_frame(DT)
 			for f in figs:
 				(f as CastRig)._flush()
-			_chase(Vector3(0, 0, 0.6))
+			_chase(Vector3(0, 0, 0.3))
 		"wall":
 			_dog(Vector3(0.3, 0, 0))
-			_box(Vector3(9.0, 1.8, 0.32), Vector3(0, 0.9, -6.5), Color(0.62, 0.36, 0.27))
-			_box(Vector3(9.1, 0.08, 0.4), Vector3(0, 1.84, -6.5), Color(0.72, 0.7, 0.66))
-			var sq := _add(CastSquirrel.new(), Vector3(-1.4, 1.88, -6.45), PI * 0.75) as CastSquirrel
+			_box(Vector3(9.0, 1.8, 0.32), Vector3(0, 0.9, -4.0), Color(0.62, 0.36, 0.27))
+			_box(Vector3(9.1, 0.08, 0.4), Vector3(0, 1.84, -4.0), Color(0.72, 0.7, 0.66))
+			var sq := _add(CastSquirrel.new(), Vector3(-1.0, 1.88, -3.95), PI * 0.75) as CastSquirrel
 			var cap := MeshInstance3D.new()
 			var cy := CylinderMesh.new()
 			cy.top_radius = 0.018
@@ -268,10 +268,10 @@ func set_shot(name: String) -> Dictionary:
 			mm.roughness = 0.25
 			cap.material_override = mm
 			sq.paws_socket().add_child(cap)
-			var crow := _add(CastCrow.new(), Vector3(0.9, 1.88, -6.45), PI * 0.6) as CastCrow
+			var crow := _add(CastCrow.new(), Vector3(0.7, 1.88, -3.95), PI * 0.6) as CastCrow
 			crow.set_mood("curious")
-			flyer = _add(CastCrow.new(), Vector3(2.6, 1.88, -6.45), PI * 0.35) as CastCrow
-			var sd := _add(CastDog.new("scruffy"), Vector3(-2.8, 0, -5.0), PI * 0.8) as CastDog
+			flyer = _add(CastCrow.new(), Vector3(2.6, 1.88, -3.95), PI * 0.35) as CastCrow
+			var sd := _add(CastDog.new("scruffy"), Vector3(-2.2, 0, -2.9), PI * 0.8) as CastDog
 			_step(60)
 			sq.act("hold")
 			crow.act("tilt", 0.0, CastRig.dog_head_of(dog))
@@ -280,16 +280,16 @@ func set_shot(name: String) -> Dictionary:
 			_step(50)
 			_chase(Vector3(0.3, 0, 0))
 		"baker":
-			_dog(Vector3(-0.3, 0, 0))
-			_box(Vector3(6.0, 3.0, 0.3), Vector3(0, 1.5, -4.6), Color(0.86, 0.8, 0.66))
+			_dog(Vector3(-0.9, 0, 0), 0.35)
+			_box(Vector3(6.0, 3.0, 0.3), Vector3(0, 1.5, -4.6), Color(0.72, 0.6, 0.48))
 			_box(Vector3(1.0, 2.1, 0.06), Vector3(1.2, 1.05, -4.43), Color(0.2, 0.36, 0.55))
 			_box(Vector3(1.8, 1.2, 0.06), Vector3(-1.3, 1.5, -4.43), Color(0.3, 0.42, 0.55))
-			var b := _res("baker", Vector3(0.2, 0, -2.4), Vector3(-0.3, 0, 0))
+			var b := _res("baker", Vector3(0.75, 0, -2.2), Vector3(-0.9, 0, 0))
 			b.set_friend(2)
 			_step(120)
 			b.act("dust")
 			_step(62)
-			_chase(Vector3(-0.3, 0, 0))
+			_chase(Vector3(-0.3, 0, 0.3))
 		"door":
 			_dog(Vector3(0.6, 0, -3.3), PI * 0.5)
 			_box(Vector3(10.0, 3.4, 0.3), Vector3(0, 1.7, -5.15), Color(0.84, 0.66, 0.58))
