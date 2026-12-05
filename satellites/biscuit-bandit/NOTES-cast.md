@@ -32,11 +32,13 @@
   figures stepped by exact game time), 14 shots, `test/cast-shots2.mjs`, `test/cast-sheet2.py`.
 - 03:33 LESSON: the rules and the quick look synced into the BUILD's project folder; one ran while a web build was
   exporting and reset its start scene, so the 03:17 build served the dog's room. They now use `$SCR/rules`.
-- 03:47 "OLD LADY READY", "CHILD READY", "POSTMAN READY" (after seeing them in the browser), "PUPPY READY" and
-  "CROW READY" earlier. 04:31 `sheets/cast-2.png` written with twelve shots and opened (below). 04:33 the puppy's
-  tumble no longer sinks into the ground; the last run (puppy again, extras, worst, cap) is queued on the lock.
-- NEXT (if the box stops): run `node test/cast-shots2.mjs puppy,extras,worst,cap` under the lock, recompose the
-  sheet, add the cap view's numbers to "What sheet 2 shows" and the costs.
+- 03:47 "OLD LADY READY", "CHILD READY", "POSTMAN READY" (after seeing them in the browser); "PUPPY READY" 02:51 and
+  "CROW READY" 02:41. 04:49 `sheets/cast-2.png` complete (14 shots) and opened: what it shows and the straight
+  answers below. 04:51 hands on the knees fixed (e562acfb6); a rerun of `bend,worst` queued.
+- ALL EIGHT ITEMS AND A, B, C DONE. Rules 47/47.
+- NEXT (a later shift): recompose the sheet if the `bend,worst` rerun landed; the puppy's tumble and the baker's puff
+  read better (a darker ground patch, a bigger puff); friendship 1 and 2 further apart (a small wave at 1?); the
+  extras' look at a person close up is plain (no mouth, dot eyes) by design.
 - To rebuild sheet 2: `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_SCENE=res://cast/cast_show2.tscn tools/build-web.sh`,
   serve as below, then under the lock `node test/cast-shots2.mjs idle_a,idle_b,level_0,level_1,level_2,level_3,bend`,
   `... puppy,wall,baker,door`, `... extras,worst,cap` (each under two minutes), then
@@ -77,8 +79,9 @@ Each is `CastResidents.make(role)`, then `add_child`; move the node; everything 
 The book's cap near her (four people and three animals) with the heaviest of each and real shadows: four people
 11,498 + cat 2,826 + puppy 1,568 + crow 1,076 = 16,968 triangles, 7 draws; with the shadow pass 33,936 and 14 draws.
 With blob shadows for all seven: 17,052 triangles, 14 draws (7 of them 12-triangle blobs). Add the dog (8,000 to
-10,000, and its shadow) and the place. Eight extras: +2 draws and 6,518 triangles (blobs). Measured in the browser:
-see "What sheet 2 shows" (the `cap` view).
+10,000, and its shadow) and the place. Eight extras: +2 draws and 6,518 triangles (blobs). Measured in the browser
+(the `cap` view: the seven with real shadows, eight extras, the dog of shapes, ground and sky): 23 draw calls,
+56,128 triangles.
 
 ## LIFE: what every person does by themselves (item 1)
 
@@ -418,27 +421,54 @@ whole body contract (channels, `animate()`, `mouth`, `head`), so a second dog br
 driver, wears it the way the dog wears its body. Cost: 8,103 triangles, 1 draw + its shadow: as dear as the
 dog itself. If the neighbourhood wants him often, a cheaper dog wants its own build (asked of nobody yet).
 
-## What sheet 2 shows (`sheets/cast-2.png`, opened 04:35; the extras, worst-angle and cap shots added when their run lands)
-Browser shots in the town's midday light from the chase camera (0 console errors in every run):
-- The dog is ginger in this light, not striped dark red. The first sheet's dark red stripes were the first show's
-  sun at yaw 145, in front of the lens: from the player's camera you saw her shaded side, and her fur's tufts, lit
-  and shaded in turn, read as stripes. The game's sun (the town's, -52/35) is behind the camera's right.
-- Six people idling, t and t + 1 s (19 draw calls, 45.3k triangles with shadows): between the two frames heads and
-  arms have moved (the postman's strap hand, the baker's hands, heads turned), but at this size the change is a few
-  pixels: two stills undersell it; it shows when it plays.
-- The four friendship looks at 6 m (17 draws, 43.8k): the stranger side-on with arms folded (the child's ball behind
-  her back); "knows her" facing, arms at the sides; "friend" hands together or the thing held to the chest, a lean;
-  "best friend" arms open wide. 0 and 3 cannot be mistaken; 1 and 2 are the closest pair.
-- Down to her (13 draws, 32.9k): the postman crouched beside her with his face in frame, the old lady bending to
-  pat her, the child kneeling. The best picture of the sheet.
-- The puppy (19 draws, 31.5k): bounce, play bow, tug with a rope and the bound read; the TUMBLE does not (a white
-  puppy lying flat on pale ground is a smudge from the chase camera's height).
-- The wall top (21 draws, 26.2k): the crow reads as a crow; the squirrel reads but is small (about 25 px); the
-  flying crow has left the top of the frame and only its shadow on the wall shows; the dog next door bows (grey).
-- The baker (16 draws, 21.6k): in her doorway with the loaf; at 4.5 m the white puff is lost against her apron.
-- Beside the 2 m door (23 draws, 43.8k): the scale is right (the postman's cap just under the door's top, the old
-  lady and the child well below); the sunlit wall burns pale.
-- The faces strip is the quick look, not the game's light.
+## What sheet 2 shows (`sheets/cast-2.png`, 14 browser shots, opened 04:31 and 04:49)
+In the town's midday light from the chase camera, 0 console errors in every run.
+
+**Straight answers.** Standing still beside the dog, do they look alive? **Yes when it plays, barely in two
+stills:** each breathes, shifts weight every few seconds, glances, fidgets in their own way, and every head turns to
+follow her within 8 m; between t and t + 1 s the differences are a few pixels at 4 to 7 m (heads, a hand), so the
+pair of stills undersells it. Six together are never in step (rule `idle_alive`). **Could a child sort the four
+friendship levels? The ends at once, the middle with a look:** the stranger stands side-on with arms folded (the
+child hides her ball behind her), the best friend opens both arms wide: no child confuses those. "Knows her" (arms at
+the sides, facing) and "friend" (hands together or the thing held to the chest, a lean, the head on one side) differ
+by the hands and the lean: sortable side by side, not at a glance.
+
+**The cost of the book's cap**, measured (the `cap` view: four people and three animals near her, all with REAL
+shadows, eight extras behind, the dog, ground and sky): **23 draw calls, 56,128 triangles** with the shadow pass.
+Inside 150 / 60,000 in an empty place, but not once a street stands round it: people more than about 3 m from her
+want blob shadows (each blob saves its figure's whole triangle count again: 2,400 to 2,900 a person), which brings
+the same view to about 39,000.
+
+**What is wrong in the sheet**, heaviest first:
+1. In `bend` and `worst` (shot before 04:51) a crouching grown-up's hands meet in front of the belly, not on the
+   knees: the reach's forearm twist swung them inward. Fixed at e562acfb6 (palms 6 to 11 cm from the knee, rule
+   `down_default`); a rerun of those two shots is queued and replaces them if it lands.
+2. Life in two stills is small: at the player's distance a breath or a weight shift is a pixel or two.
+3. Friendship 1 and 2 are the closest pair (above).
+4. The tumble of the puppy (redone at 04:48 after the body sank into the ground) reads; the white puppy against the
+   pale ground is the weakest of the five even so.
+5. The squirrel on the wall top is about 25 px from the chase camera: it reads as a squirrel only because of its
+   tail; the flying crow has left the top of the frame (only its shadow on the wall shows).
+6. The baker's puff is lost against her white apron; at 4.5 m she is small in her doorway.
+7. The extras shot shows four of the eight (the path is wider than the view); the walls of my show burn pale in the
+   sun (the show's colours, not the cast's).
+8. The faces strip is the quick look, not the game's light.
+
+**What looks right**: the dog is ginger, not striped (the first sheet's stripes were the first show's sun at yaw
+145, in front of the lens: her shaded side, her fur's tufts lit and shaded in turn); the people stand at real
+heights beside a 2 m door (the postman's cap just under its top, the old lady and the child well below); down to
+her, every face is inside the chase frame; the open arms of a best friend read from 6 m; the crow reads as a crow
+on a wall top and in the air (its silhouette); the puppy's bounce, bow, tug and bound read.
+
+**How far shapes built in code can go, honestly.** They give real proportions, clean outlines that read at 6 m,
+clothes with a detail each, hands that point, pat and hold, faces whose mouths change shape, for 2,400 to 2,900
+triangles and one draw a person, and every bit of it is data (a new resident is a dictionary). They cannot give
+cloth that folds, skin with real forms (cheekbones, eyelids, lips), separate fingers that curl round a thing, hair
+with strands, or a painted texture: up close they stay smooth painted dolls, the joints show as tube bends, and the
+colours are flat per vertex. A generated model (Meshy) would add sculpted faces, cloth folds and painted textures,
+at about 10,000 triangles each (four times a person's budget: the cap above would not fit), with a rig made by
+script as the HERO lane did, and faces that change expression only through the same face bones. It waits on the
+owner's yes.
 
 ## What the sheet shows (opened 22:42, `sheets/cast.png`)
 Straight answers: **from six metres on a phone, not by the face** (the head is 21 px tall, the mouth's corners move
