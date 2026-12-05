@@ -29,11 +29,14 @@
 - DONE item 5 02:55 THE SQUIRREL: `game/cast/squirrel.gd` (CastSquirrel), 1,166 triangles. Rules 46/46 (four squirrel rules).
 - DONE item 6 03:02 THE BAKER: role "baker" (and "shopkeeper" now means her too). Rules 47/47 (`baker`).
 - 03:05 THE SHOW for sheet 2: `game/cast/cast_show2.tscn` (the town's midday light and sky dome, the chase camera,
-  figures stepped by exact game time), 14 shots, `test/cast-shots2.mjs`, `test/cast-sheet2.py`. Run 1 (7 shots) done
-  03:16; runs 2 and 3 queued behind five other lanes on the browser lock.
+  figures stepped by exact game time), 14 shots, `test/cast-shots2.mjs`, `test/cast-sheet2.py`.
 - 03:33 LESSON: the rules and the quick look synced into the BUILD's project folder; one ran while a web build was
-  exporting and reset its start scene, so the 03:17 build served the dog's room. They now use `$SCR/rules`. Rebuilt.
-- NEXT: open the sheet, write what is wrong, "OLD LADY READY" / "CHILD READY" / "POSTMAN READY", the report.
+  exporting and reset its start scene, so the 03:17 build served the dog's room. They now use `$SCR/rules`.
+- 04:20 "OLD LADY READY", "CHILD READY", "POSTMAN READY" (after seeing them in the browser), "PUPPY READY" and
+  "CROW READY" earlier. 04:35 `sheets/cast-2.png` written with twelve shots and opened (below). 04:33 the puppy's
+  tumble no longer sinks into the ground; the last run (puppy again, extras, worst, cap) is queued on the lock.
+- NEXT (if the box stops): run `node test/cast-shots2.mjs puppy,extras,worst,cap` under the lock, recompose the
+  sheet, add the cap view's numbers to "What sheet 2 shows" and the costs.
 - To rebuild sheet 2: `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_SCENE=res://cast/cast_show2.tscn tools/build-web.sh`,
   serve as below, then under the lock `node test/cast-shots2.mjs idle_a,idle_b,level_0,level_1,level_2,level_3,bend`,
   `... puppy,wall,baker,door`, `... extras,worst,cap` (each under two minutes), then
