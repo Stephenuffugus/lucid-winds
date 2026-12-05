@@ -58,7 +58,15 @@
   Mended in bb7354416 (night's near ground darker: ambient 0.82 -> 0.58, far haze lighter and sooner; pools a
   deeper softer gold; near lights 2.2; her lifted in the dream). Numbers there: 34 to 92 draw calls, 28,600 to
   57,400 triangles.
-- NEXT: chain13 (b10): special2, reads1, reads2, budget; then the tables, the sheet, the report.
+- THE TITLE on b9 (`shots/t-title.png`, opened 09:09): the evening street from behind and above her toward the
+  arch and the low sun, bunting, lit windows: warm, no mud; the title and Play (232 x 56 px) on the left; mute and
+  full screen (52 x 52) on the right edge; Continue hidden (no save: the STORY lane's `story_loop` is not there
+  yet); her controls hidden. WRONG: the two round buttons drew EMPTY BOXES (emoji the test browser has no font
+  for; now SVG, 10b10c7ef, not seen); she STANDS instead of sleeping (`set_mood("sleepy")` does not lay her
+  down: asked of the DOG lane); the "In development" pill sits over the top left corner. The page died after
+  Play was pressed (no picture of second one after Play; the headless rule shows the follow camera is back).
+- b10's folder holds b11's build (db32507e0: midday and morning fill and rim) for chain13.
+- NEXT: chain13: special2, reads1, reads2, budget; chain14: reads3; then the tables, the sheet, the report.
 
 ## Asked of the STORY lane (step 10, the look)
 1. **The part of the day:** call `get_tree().call_group("day_listener", "on_day_part", part, fade_seconds)`; the look
@@ -76,6 +84,8 @@
    Until then the look reads Home's three from `home_world.gd`'s own constants (`LAMP`, `STREET_W`, `V0`, `PAVE_S`).
 2. Keep lamp panes `C_LAMP` (1.0, 0.93, 0.66) or (1.0, 0.92, 0.66): they glow at night by their colour.
 ## Asked of the DOG lane (step 10, the look)
+0. **At the title she should be asleep:** the title calls `dog.set_mood("sleepy", 1.0, 0.0)` and she stays
+   standing. Please make "sleepy" with no seconds lie her down (channel `lie` to 1), or tell me the call.
 1. **`WorldPage.buzz(ms)`** (`game/world/world_page.gd`, a global class) is the page's buzz for the steal beat;
    `WorldPage.muted()` the page's mute.
 2. **The rim's material hook:** the look shines a rim light on render layer 19 (her) from behind at night. The
