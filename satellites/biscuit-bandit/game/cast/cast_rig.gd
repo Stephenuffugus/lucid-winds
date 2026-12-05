@@ -537,7 +537,7 @@ static func rim_all(strength: float) -> void:
 		(_shared_mat as ShaderMaterial).set_shader_parameter("self_light", face_light_now)
 
 const DAY_FACE_LIGHT := 0.55
-const NIGHT_FACE_LIGHT := 1.2
+const NIGHT_FACE_LIGHT := 1.45           # (15:42) the sweep: 1.0 3 of 10 under, 1.2 14 of 60, 1.45 5 of 60 (all in porch shade)
 static var face_light_now := 0.55
 static var face_light_override := 0.0     # a show's sweep only (never set in the game)
 

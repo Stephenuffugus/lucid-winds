@@ -97,12 +97,12 @@ def main(shots, shots127, old_sheet, out):
         for d, name, label in [(shots127, 'tone0_v2', 'deep tone NEW, midday: sun | porch shade'),
                                (shots127, 'tone0_v2_ev', 'deep tone NEW, evening'),
                                (shots127, 'tone0_v2_nt', 'deep tone NEW, night, BEFORE the night face'),
-                               (shots127, 'tone0_v2_ntn120', 'deep tone NEW, night + the NIGHT FACE (fill 1.2)'),
+                               (shots127, 'tone0_v2_ntn145', 'deep tone NEW, night + the NIGHT FACE (fill 1.45)'),
                                (shots127, 'tone3_v2_nt', 'dark test tone, night, before'),
-                               (shots127, 'tone3_v2_ntn120', 'dark test tone, night + the night face'),
+                               (shots127, 'tone3_v2_ntn145', 'dark test tone, night + the night face'),
                                (shots127, 'tone5_v2_nt', 'the old lady, night, before'),
-                               (shots127, 'tone5_v2_ntn120', 'the old lady, night + the night face'),
-                               (shots127, 'tone4_v2_ntn120', 'the child, night + the night face')]:
+                               (shots127, 'tone5_v2_ntn145', 'the old lady, night + the night face'),
+                               (shots127, 'tone4_v2_ntn145', 'the child, night + the night face')]:
             jj = f'{d}/cast4-shots.json'
             if os.path.exists(jj) and os.path.exists(f'{d}/cast4-{name}.png'):
                 j4 = json.load(open(jj))
