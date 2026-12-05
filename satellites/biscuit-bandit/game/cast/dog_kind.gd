@@ -423,7 +423,8 @@ func pose_frame(dt: float) -> void:
 			pel_p += -0.45 * buckle * (1.0 - roll)
 			root_y += -0.25 * W * buckle
 			root_roll = 1.35 * roll
-			root_y += -0.35 * W * roll
+			# rolled about the root (at the ground), the body would sink: lift it so its side rests on the ground
+			root_y += (cr * 1.05 - W * cos(root_roll)) * roll + 0.25 * W * buckle * roll
 			paddle = roll
 			hd_y += 0.4 * sin(act_t * 22.0) * _ss(0.78, 0.84, k) * (1.0 - _ss(0.92, 1.0, k))
 			ears = [0.5 * sin(act_t * 22.0), -0.5 * sin(act_t * 22.0)] if k > 0.78 else [0.3, 0.3]
