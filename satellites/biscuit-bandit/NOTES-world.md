@@ -126,7 +126,26 @@
 
   Worst line: child at morning: +0.001 (her 0.670, round her 0.669); floor 0.08
   NOT MEASURED (time): the last four views (green, gardener, lane, along_viaduct) unless chain14 ran (below).
-- NEXT: the budget (chain13), reads3 (chain14), the report.
+- THE BUDGET TABLE, step 10 (browser, engine counters, draw calls / triangles, the measured build db32507e0, each
+  place at the moment it is entered (`tour:budget`), with the cast each place has; Home from the reads tours):
+| Place | Evening, full | Night, full | Night, LIGHT (step 9) | moving shadows (movers, tris) | still + wall shade (tris) |
+|---|---|---|---|---|---|
+| Home (12 views x 4 parts, see above) | 85 to 123 / 40,012 to **59,497** | 78 to 108 / 40,656 to 57,137 | street_mid 84 / 38,542 (full 88 / 40,652) | 5, 372 | 1,512 |
+| Street | 73 / 57,143 | 59 / 52,613 | 56 / 51,537 | 5, 372 | 552 |
+| Her lunch (corner) | 82 / 57,867 | 81 / 57,487 | 78 / 56,631 | 3, 192 | 632 |
+| Town (second one) | 43 / 34,451 | 43 / 34,451 | 39 / 33,137 | 1, 84 | 568 |
+| Meet the neighbours | 72 / **59,981** | 72 / **59,981** | 69 / 58,779 | 17, 1,176 | 24 |
+| Kitchen | **132** / 47,155 | 132 / 47,155 | 129 / 46,901 | 1, 60 | 192 |
+| Garden | 52 / 29,175 | 52 / 29,175 | 49 / 29,001 | 1, 84 | 88 |
+| Meet the dog | 5 / 20,578 | 5 / 20,578 | 4 / 20,576 | 0 | 0 |
+| Sounds | a 2D board | | | | |
+  Every view under 150 and 60,000. Thinnest: Meet the neighbours 59,981 (19 to spare; full adds +3 calls,
+  +1,202 triangles; after the measured build the people's ovals became plain fans, 56cb535ba: about 400 fewer,
+  UNMEASURED in the browser), Home's gate at Evening 59,497 with no resident in Home on this branch. The most
+  draw calls: the Kitchen, 132. The full look over the light, by place: +3 or +4 draw calls, +200 to +2,100
+  triangles. Her reads at each place's second one (not the rule's views): Town at night -0.004, Kitchen -0.017,
+  Garden +0.04 to +0.05, Street at night +0.09 (light look +0.06), Her lunch +0.11, Meet the neighbours -0.08.
+- NEXT: reads3 (chain14) if it lands; the report.
 
 ## Asked of the STORY lane (step 10, the look)
 1. **The part of the day:** call `get_tree().call_group("day_listener", "on_day_part", part, fade_seconds)`; the look
