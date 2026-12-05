@@ -2,8 +2,10 @@
 // everyone in it (the cast's residents on their rounds and eight passers-by), at the parts of the day given;
 // FAILS if any measured view passes 60,000 triangles or 150 draw calls. One page load a part (the page here
 // dies at 150 to 210 s): the engine's own counters of each drawn frame, read from window.bbSweep.
+// One part a run keeps a run under the box's browser rule (timeout 200); run it once for each part:
 // BB_SCRATCH=/tmp/biscuit-scratch-town BB_PORT=8960 BB_SWEEP_VP=422x195 \
-//   flock -w 1200 /tmp/batch-browser.lock timeout 400 node test/town-home-budget.mjs [evening,night] [views]
+//   flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/town-home-budget.mjs evening [views]
+// (and again with night). Several parts in one run need a longer timeout.
 // (422x195 has the 844x390 frustum and counters, a quarter of the pixels to fill in software.)
 // Prints BUDGET <part> <view> calls tris, the worst line, and RESULT {"case":"home_budget",...}.
 import { launch, open } from './harness.mjs';

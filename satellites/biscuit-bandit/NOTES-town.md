@@ -21,8 +21,20 @@
   residents in HOME's page); her basket at (9.3, -7.8) facing the sink window (the door clear at her
   shoulder); quieter kitchen tiles, door, tartan. Tools: home_tris (view=all, census=1, piece_m=), sweep.sh,
   split.sh in /tmp/biscuit-scratch-town.
-- NEXT: page sweeps with `extras=8&rounds=1` (evening, night) on the newest build; item 3 (three spots), item 4,
-  the rule test over 60,000 (test/town-home-budget.mjs), the sheet home-fits.png, report 1xx.
+- DONE db6249ba8, 394a0a211, d1d6f7427 (home 13/13, street 15/15; town 28/28 on 4cb659676): (3) the three
+  spots: junk heap + squeaky duck (48.6, -8.5), the squirrel's conkers under a hawthorn (-21.6, 17.6), her hose
+  reel (-6.85, -8.2) running to the passage tap (3.0, -8.4); counted: the cat's wall foot, her gate; ratchet
+  NEAR_CEILING 124 -> 86 (712 views, 89 spots: the junk's seat covers one); (4) street_fine (road chalk, leaves)
+  dithered away within 2.4 m of the lens; the target is a chalk goal at the kerb; the crate stack moved to
+  (46.4, -7.6) (off the viaduct path and the join walk); the sheet: two fold tones, lit through, no shadow on
+  itself; the viaduct's far face pieces hidden from inside HOME (visibility_range_begin); flower heads 6x2.
+  NEW rule `test/town-home-budget.mjs <part>` (page; everyone in; fails over 60,000 or 150).
+- PAGE, evening, EVERYONE (residents + 8 passers-by), build 970b52c8: green_street 141 / 64,387 (OVER), door
+  108 / 58,350, arch_street 58,161, basket 57,728 (it sees the street through the door now), bench 56,631.
+  Night (build e95775ec): green_street 127 / 57,413 worst. Page split green_street (everyone): HOME's spots +
+  residents 24,077, corner 11,365, dog 8,765, viaduct/train 5,904, reactions 2,915.
+- RUNNING (12:05): `/tmp/biscuit-scratch-town/shoot.sh` x2 (logs shoot-1.log, shoot-2.log), then budget.sh
+  (budget-final.log), then sweep-final-ev-extras.log; then `fits-sheet.sh` -> sheets/home-fits.png; report 130.
 
 **RESUME (brief 115, step 10 "Home alive", 5 Dec from 07:55 UTC; stop by 11:00 (the box) or 4 h; keep true):**
 - STATE 10:36 (DONE for this brief): items 1 to 5 built with rules (home 13/13, town 28/28, street 15/15 on 9914834bf); item 6 measured
