@@ -16,14 +16,37 @@ try {
   const o = await open(browser, { width: 844, height: 390, touch: true });
   const page = o.page;
   out.first_frame_ms = Math.round(o.firstFrameMs);
-  for (const name of want) {
-    if (Date.now() > tEnd - 12000) { console.log('out of time before', name); break; }
+  const t0 = Date.now();
+  console.log('page open after', Math.round((Date.now() - (tEnd - 110000)) / 1000), 's (first frame', Math.round(o.firstFrameMs / 1000), 's)');
+  for (const raw of want) {
+    // a name ending in "+" also asks the page for its costs (each ask costs a slow frame)
+    const perfOn = raw.endsWith('+') || process.env.CAST_PERF === '1';
+    const name = raw.replace(/\+$/, '');
+    if (Date.now() > tEnd - 15000) { console.log('out of time before', name); break; }
+    const ta = Date.now();
     const r = await q(page, 'cast5', name);
-    await rafFrames(page, 3);
+    const tb = Date.now();
+    // the picture straight from the game's canvas in the next animation frame (after the game drew it):
+    // the compositor's screenshot took 20-41 s a shot on the busy box; a blank read falls back to it
+    const tg = Date.now();
+    let grabbed = false;
+    try {
+      const data = await page.evaluate(() => new Promise(res => requestAnimationFrame(() => {
+        const c = document.querySelector('canvas'); res(c ? c.toDataURL('image/png') : ''); })));
+      if (data && data.length > 40000) {
+        fs.writeFileSync(`${SHOTS}/cast5-${name}.png`, Buffer.from(data.split(',')[1], 'base64'));
+        grabbed = true;
+      }
+    } catch (e) { console.log('grab failed', String(e).slice(0, 120)); }
+    console.log(name, 'set', Math.round((tb - ta) / 1000), 's, canvas', grabbed ? 'ok' : 'blank', Math.round((Date.now() - tg) / 1000), 's');
     const file = `${SHOTS}/cast5-${name}.png`;
-    await page.screenshot({ path: file });
-    const perf = await q(page, 'perf');
-    const inf = await q(page, 'cast2_info');
+    if (!grabbed) {
+      const tsh = Date.now();
+      await page.screenshot({ path: file, optimizeForSpeed: true, captureBeyondViewport: false });
+      console.log(name, 'screenshot', Math.round((Date.now() - tsh) / 1000), 's');
+    }
+    const perf = perfOn ? await q(page, 'perf') : null;
+    const inf = perfOn ? await q(page, 'cast2_info') : null;
     const ok = !!(inf && inf.figures);
     out[name] = { ok: r && r.ok, draw_calls: perf && perf.draw_calls, triangles: perf && perf.primitives, objects: perf && perf.objects,
       cast_tris: ok ? inf.tris : null, cast_figures: ok ? inf.figures.length : null, extras: ok ? (inf.extras || null) : null };

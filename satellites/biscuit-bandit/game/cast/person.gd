@@ -50,9 +50,15 @@ const ACTS := {"wave": 2.2, "point": 2.0, "tut": 2.2, "shoo": 2.0, "startle": 1.
 	# 5 Dec (STORY): "treat_up" a biscuit held up above her for a trick (Sit, Speak, Up), at = her head
 	"treat_up": 2.8,
 	# 5 Dec, step 10 (brief 116 item 3): the old lady's comic beats, played through perform():
-	# "tut_tut" (hands to her hips, a wagging finger, a shake of the head, then she cannot keep it
-	# up: a half smile and a kind shoo; four seconds), "gasp" (an empty plate: hands to her cheeks)
-	"tut_tut": 4.0, "gasp": 1.8}
+	# "tut_tut" (brief 128, the comic beat: the gasp, hands to hips, ONE huge wag of the whole arm
+	# bent right down to the dog, a hand over her mouth fighting the grin and losing, a laugh, a
+	# ruffle of the dog's ears and a kind shoo; 3.9 s), "gasp" (an empty plate: hands to her cheeks).
+	# "tut_tut_v1" is the morning's smaller one, kept ONLY for the sheet's OLD row (remove after the look).
+	"tut_tut": 3.9, "tut_tut_v1": 4.0, "gasp": 1.8,
+	# brief 128 item 3: a BEST FRIEND who sees her coming (within BEST_R = 12 m): the whole arm
+	# waved high, the other hand cupped to the mouth for a call, a step toward her, then down
+	# with a hand held out to her
+	"hail": 4.2}
 
 var spec := {}
 var role := ""                   # a resident's role ("old_lady" ...), "" for anyone
@@ -177,6 +183,8 @@ signal reacted(level: int, what: String)
 signal voice(what: String)                  # "greet": the friend's greeting sound (the SOUND lane's file)
 const REACT_R := 5.0
 const REARM_R := 7.5
+const BEST_R := 12.0               # a best friend greets her from this far (brief 128 item 3)
+var _far_armed := true
 const BEST := {"old_lady": "clap", "postman": "open_arms", "child": "dance", "gardener": "slap", "baker": "delight", "shopkeeper": "delight"}
 const BEST_SEATED := {"dance": "delight", "open_arms": "clap"}
 var react_near := true
@@ -246,7 +254,9 @@ func acting() -> String:
 ## (`lo`, about 800 triangles) on the SAME bones and the same material, made once, the first time
 ## they are far; back within LOD_FAR - 0.5 m the full person again. At 10 m a head is about 10 px:
 ## the face is not what reads there, the body is (the stance, the friendship look, the walk).
-const LOD_FAR := 10.0
+## (brief 128) 10 -> 8 m: the WORLD lane's merged HOME evening street still drew 63,687 triangles with
+## the cast (report 129); at 8 m a head is about 12 px, the body is what reads (the hail, the stance).
+const LOD_FAR := 8.0
 var auto_lod := true
 var lod_far := false
 var lo_mesh: MeshInstance3D = null
@@ -334,17 +344,46 @@ func _attach_lo() -> void:
 signal performed(what: String)
 var performing := ""
 var bubble: Node3D = null          # a CastBubble, made on the first word
-const PERFORM_WORDS := {"tut_tut": [["tut_tut", 0.06, 0.7], ["shoo_kind", 0.76, 1.0]], "gasp": [["gasp", 0.08, 1.0]], "laugh": [["laugh", 0.05, 0.95]]}
+const PERFORM_WORDS := {"tut_tut": [["tut_tut", 0.19, 0.58], ["shoo_kind", 0.72, 1.0]], "tut_tut_v1": [["tut_tut", 0.06, 0.7], ["shoo_kind", 0.76, 1.0]],
+	"gasp": [["gasp", 0.08, 1.0]], "laugh": [["laugh", 0.05, 0.95]], "hail": [["call", 0.06, 0.5]]}
+## "Tut tut" times the dog's own caught look (the DOG lane's set_mood("guilty", 1, s)) so her
+## one hopeful wag lands while the old lady fights her grin (k 0.5 to 0.67), and a pat at the
+## ruffle (set_mood("pleased")). The STORY lane: call perform("tut_tut", dog) and leave the
+## guilty mood to her (a later set_mood("guilty", 1, 4) would push the wag past her laugh).
+const TUT_CAUGHT_S := 2.6
+var perform_target = null          # the dog (a Node3D) or a point the beat is played AT
+var _perf_fired := {}
 
-func perform(what: String) -> bool:
+func perform(what: String, at = null) -> bool:
 	if not act(what):
 		return false
 	performing = what
+	perform_target = at
+	_perf_fired = {}
 	if knitting:
 		set_knitting(false)
 	voice.emit(what)
 	performed.emit(what)
+	if what == "tut_tut":
+		_perform_aim()
+		var d = perform_target
+		if d is Node3D and is_instance_valid(d):
+			var hp := (global_transform * bone_global("head")).origin
+			if d.has_method("hear_person"):
+				d.call("hear_person", hp, "Tut tut!")      # she looks UP at her (the caught look's eyes)
+			if d.has_method("set_mood"):
+				d.call("set_mood", "guilty", 1.0, TUT_CAUGHT_S)
 	return true
+
+## Where the beat is aimed this frame: the dog's head (its `head` node, else 0.42 m up), and
+## she turns to face the dog.
+func _perform_aim() -> void:
+	var d = perform_target
+	if d is Node3D and is_instance_valid(d):
+		var hn = d.get("head")
+		act_at = (hn as Node3D).global_position if hn is Node3D and is_instance_valid(hn) else (d as Node3D).global_position + Vector3(0, 0.42, 0)
+	elif d is Vector3:
+		act_at = d
 
 func _perform_tick() -> void:
 	if performing == "":
@@ -355,6 +394,20 @@ func _perform_tick() -> void:
 			bubble.call("hide_now")
 		return
 	var k := act_k()
+	if performing == "hail":
+		_perform_aim()
+		var dh = perform_target
+		if k > 0.36 and k < 0.62 and dh is Node3D and is_instance_valid(dh):
+			# a step toward her (the root's own step, as in a hello; walking resets it)
+			var lq := global_transform.affine_inverse() * (dh as Node3D).global_position
+			_step_t = Vector3(lq.x, 0, lq.z).normalized() * 0.55
+	if performing == "tut_tut":
+		_perform_aim()
+		var d = perform_target
+		if k >= 0.76 and not _perf_fired.has("pat") and d is Node3D and is_instance_valid(d):
+			_perf_fired["pat"] = true
+			if d.has_method("set_mood"):
+				d.call("set_mood", "pleased", 1.0, 1.2)
 	var said := ""
 	for w in PERFORM_WORDS.get(performing, []):
 		if k >= float(w[1]) and k < float(w[2]):
@@ -448,7 +501,14 @@ func _life_tick(dt: float, moving: bool) -> void:
 		var lp := global_transform.affine_inverse() * dp
 		var dist := Vector2(lp.x, lp.z).length()
 		_near_still = dist < DOWN_R and lp.z < 0.6 and _dog_still > 0.6 and not moving
-		_warm_to = dp if (friend >= 2 and dist < REACT_R + 0.5 and hello_step == "") else null
+		_warm_to = dp if (friend >= 2 and dist < (BEST_R if friend >= 3 else REACT_R) + 0.5 and hello_step == "") else null
+		if react_near and friend >= 3:
+			# brief 128 item 3: a best friend sees her coming from BEST_R (in front, within ~110 degrees)
+			if dist > BEST_R + 2.5:
+				_far_armed = true
+			elif _far_armed and dist < BEST_R and dist > REACT_R and lp.z < 0.35 * dist and hello_step == "" and act_name == "" and performing == "" and not moving:
+				_far_armed = false
+				perform("hail", d)
 		if react_near and friend >= 0:
 			if dist > REARM_R:
 				_rx_armed = true
@@ -1203,7 +1263,7 @@ func _shapes() -> void:
 		_btube(path, rr, wts, cols, cuts, 6, false, true)
 		sph(a0, (0.03 + 0.007 * bk) * u, Vector3(-sx * 0.003 * u, -0.012 * u, 0), top, Vector3(1.0, 1.0, 1.05), 6, 4)
 		# the hand: a palm, four fingers together a little curled, a thumb in front
-		sph(hn, 0.032 * u, Vector3(0, -0.03 * u, -0.002 * u), skin_f, Vector3(0.36, 1.0, 0.8), 6, 3)
+		sph(hn, 0.032 * u, Vector3(0, -0.03 * u, -0.002 * u), (CastRig.lighter(skin_f.lerp(Color(0.8, 0.6, 0.52), 0.3), skin_f, 1.3) if (v2 and CastRig.is_deep(skin_f)) else skin_f), Vector3(0.36, 1.0, 0.8), 6, 3)
 		if lo:
 			continue
 		sph(hn, 0.029 * u, Vector3(-sx * 0.003 * u, -0.07 * u, -0.004 * u), skin_f, Vector3(0.34, 1.0, 0.72), 5, 3, Vector3(0, 0, sx * 0.15))
@@ -1226,10 +1286,13 @@ func _shapes() -> void:
 		for sx in [-1.0, 1.0]:
 			sph("head", 0.17 * hr, Vector3(sx * 0.72 * hr, -0.04 * hr, 0.06 * hr), skin.darkened(0.06), Vector3(0.42, 1.0, 0.68), 5, 3)
 		# the bridge of the nose catches the light (v2), and so do the cheekbones
-		sph("head", 0.075 * hr, Vector3(0, -0.1 * hr, -0.8 * hr), skin.lightened(0.13) if v2 else skin.darkened(0.02), Vector3(0.75, 2.0, 0.9), 5, 3, Vector3(0.32, 0, 0))
+		sph("head", 0.075 * hr, Vector3(0, -0.1 * hr, -0.8 * hr), CastRig.sheen_of(skin, 0.13) if v2 else skin.darkened(0.02), Vector3(0.75, 2.0, 0.9), 5, 3, Vector3(0.32, 0, 0))
 		if v2:
 			for sx in [-1.0, 1.0]:
-				sph("head", 0.1 * hr, Vector3(sx * 0.42 * hr, -0.13 * hr, -0.635 * hr), skin.lightened(0.12), Vector3(1.15, 0.55, 0.35), 4, 2)
+				sph("head", 0.1 * hr, Vector3(sx * 0.42 * hr, -0.13 * hr, -0.635 * hr), CastRig.sheen_of(skin, 0.12), Vector3(1.15, 0.55, 0.35), 4, 2)
+			if CastRig.is_deep(skin):
+				# the tip of the nose catches the light too
+				sph("head", 0.05 * hr, Vector3(0, -0.27 * hr, -0.93 * hr), CastRig.sheen_of(skin), Vector3(1.0, 0.8, 0.6), 4, 2)
 	sph("head", 0.085 * hr, Vector3(0, -0.25 * hr, -0.86 * hr), skin.darkened(0.04), Vector3(1.15, 0.85, 0.95), 6, 3)
 	if not lo:
 		# cheeks ride on the mouth's corners: a smile lifts them (rosy if spec cheeks)
@@ -1255,7 +1318,9 @@ func _shapes() -> void:
 		var bc := hair.darkened(0.25) if age != "old" else Color(0.62, 0.6, 0.58)
 		if v2:
 			# an old face's grey brows held a little darker (a pale skin under the blue night: 1.12:1 in run 13)
-			bc = CastRig.darker(bc, skin, 0.4 if age != "old" else 0.32)
+			# (brief 128 item 4) an old face's brows darker still and thicker: the far brow at the head's edge
+			# against white hair read 1.04-1.09:1 at night (run 17)
+			bc = CastRig.darker(bc, skin, 0.4 if age != "old" else 0.22)
 		if lo:
 			var ic := eyes.lerp(Color(0.1, 0.07, 0.05), 0.5)
 			sph("iris_" + e[0], 0.1 * hr, Vector3(0, 0, -0.02 * hr), CastRig.darker(ic, skin, 0.3) if v2 else ic, Vector3(1.0, 0.9, 0.45), 4, 2)
@@ -1270,11 +1335,15 @@ func _shapes() -> void:
 		glow = ff
 		# the lid's crease: a darker line (at night a smiling, squeezed eye read only by it: 1.39:1 in run 13)
 		sph("eye_" + e[0], 0.2 * hr, Vector3(0, 0.125 * hr, -0.02 * hr), CastRig.darker(skin * 0.42, skin, 0.4) if v2 else skin.darkened(0.4), Vector3(1.0, 0.16, 0.3), 5, 2)
+		if v2 and CastRig.is_deep(skin):
+			# a deep face's fond, squeezed eye read only by its dark crease on dark skin (1.39:1 at night,
+			# run 13): the lid above it catches the light
+			sph("eye_" + e[0], 0.19 * hr, Vector3(0, 0.2 * hr, -0.005 * hr), CastRig.sheen_of(skin), Vector3(1.0, 0.2, 0.28), 5, 2)
 		if v2:
 			glow = ff
 		else:
 			glow = 0.12 if skin_lum < 0.45 and age != "old" else 0.0
-		sph("brow_" + e[0], 0.25 * hr, Vector3.ZERO, bc, Vector3(1.0, 0.42, 0.36), 5, 2)
+		sph("brow_" + e[0], 0.25 * hr, Vector3.ZERO, bc, Vector3(1.0, 0.42 if age != "old" else 0.58, 0.36 if age != "old" else 0.42), 5, 2)
 		glow = 0.0
 	var hg: Transform3D = _rest_g[B["head"]]
 	if lo:
@@ -1564,8 +1633,14 @@ func pose_frame(dt: float) -> void:
 	var moving := g != "stand"
 	_life_tick(dt, moving)
 	_hello_tick(dt)
+	if performing == "tut_tut" and a == "tut_tut":
+		_h_down = maxf(_h_down, _ss(0.18, 0.26, k) * (1.0 - _ss(0.86, 0.93, k)))     # bent right down to the dog
 	if not (_h_face is Vector3) and _turn_to is Vector3:
 		_h_face = _turn_to
+	if not (_h_face is Vector3) and performing in ["tut_tut", "hail"] and perform_target != null and act_at is Vector3:
+		_h_face = act_at                    # the "Tut tut" and the hail are played TO the dog
+	if performing == "hail" and a == "hail":
+		_h_down = maxf(_h_down, _ss(0.5, 0.62, k) * (1.0 - _ss(0.92, 1.0, k)))   # down to her, a hand held out
 	if not (_h_face is Vector3) and _warm_to is Vector3:
 		_h_face = _warm_to
 	_down = move_toward(_down, _h_down if not moving else 0.0, dt * 2.2)
@@ -1625,7 +1700,26 @@ func pose_frame(dt: float) -> void:
 		"gasp":
 			tg["smile"] = 0.0; tg["mouth_open"] = 0.75 * _ss(0.0, 0.12, k); tg["brow"] = 1.0; tg["eye_open"] = 1.3; tg["worry"] = 0.3
 		"tut_tut":
-			# stern, two little clicks of the tongue ("tut", "tut"), the head shaken; then she cannot keep it up
+			# the gasp (O mouth, brows up), stern (frown, brows down) with two clicks on the wag's two
+			# beats, then the FIGHT: her lips twitch up and are pressed down again (her hand is over her
+			# mouth), and the grin WINS: a laugh, the eyes squeezed
+			var g_f := _ss(0.0, 0.03, k) * (1.0 - _ss(0.1, 0.14, k))
+			var stern := _ss(0.1, 0.15, k) * (1.0 - _ss(0.5, 0.55, k))
+			var fight := _ss(0.5, 0.54, k) * (1.0 - _ss(0.66, 0.69, k))
+			var won := _ss(0.66, 0.7, k)
+			var tw := maxf(0.0, sin(act_t * 13.0)) * _ss(0.5, 0.66, k)
+			var laughing := won * (1.0 - _ss(0.86, 0.93, k))
+			tg["smile"] = -0.6 * stern + fight * (-0.25 + 0.8 * tw) + won * 1.0
+			tg["brow"] = 1.0 * g_f - 0.95 * stern + fight * (-0.5 + 0.6 * tw) + won * 0.55
+			tg["eye_open"] = 1.0 + 0.35 * g_f - 0.2 * stern
+			tg["eye_happy"] = fight * 0.35 * tw + won * 0.9
+			tg["worry"] = 0.0
+			tg["mouth_open"] = 0.8 * g_f + 0.3 * (maxf(0.0, 1.0 - absf(k - 0.31) / 0.03) + maxf(0.0, 1.0 - absf(k - 0.43) / 0.03)) + laughing * (0.4 + 0.35 * absf(sin(act_t * 10.0)))
+		"hail":
+			tg["smile"] = 1.0; tg["brow"] = 0.65; tg["eye_happy"] = 0.45
+			tg["mouth_open"] = 0.55 * _ss(0.05, 0.1, k) * (1.0 - _ss(0.42, 0.5, k)) + 0.15
+		"tut_tut_v1":
+			# (OLD, the sheet's row only) stern, two little clicks of the tongue ("tut", "tut"), the head shaken; then she cannot keep it up
 			var crack := _ss(0.66, 0.76, k)
 			tg["smile"] = lerpf(-0.55, 0.5, crack); tg["brow"] = lerpf(-0.8, 0.3, crack)
 			tg["eye_open"] = lerpf(0.8, 1.0, crack); tg["eye_happy"] = 0.45 * crack
@@ -1896,7 +1990,109 @@ func pose_frame(dt: float) -> void:
 			hd_p += 0.1 * up
 			root_y += 0.03 * s * sin(PI * clampf(k / 0.2, 0.0, 1.0))
 		"tut_tut":
-			# hands to her hips (0 to 0.75), the right one leaves to wag a finger (0.12 to 0.5),
+			# THE COMIC BEAT (brief 128), 3.9 s, every part big enough to read from the chase lens:
+			# k 0 to .1 the GASP (both hands fly to her cheeks, a start back); .09 to .2 HANDS TO HIPS;
+			# .18 to .5 ONE HUGE WAG: the right arm flies up high, she bends right down to the dog's
+			# level (knees, back) and the WHOLE straight arm sweeps across once, "tut" one way, "tut"
+			# the other, the head and shoulders going with it; .5 to .68 the FIGHT: the right hand
+			# over her mouth, the shoulders starting to shake; .66 to .8 the LAUGH (head back, the
+			# shoulders going); .72 to .9 a RUFFLE of the dog's ears; .88 to 1 up again, a kind SHOO.
+			var tgt: Vector3 = act_at if act_at is Vector3 else to_global(Vector3(0, 0.42 * s, -0.7 * s))
+			var gasp_w := _ss(0.0, 0.03, k) * (1.0 - _ss(0.08, 0.12, k))
+			var hip_l := _ss(0.09, 0.16, k) * (1.0 - _ss(0.2, 0.26, k))
+			var hip_r := _ss(0.09, 0.16, k) * (1.0 - _ss(0.17, 0.22, k))
+			var bend := _ss(0.19, 0.3, k) * (1.0 - _ss(0.88, 0.97, k))
+			var raise := _ss(0.17, 0.23, k) * (1.0 - _ss(0.48, 0.54, k))
+			var fight := _ss(0.5, 0.55, k) * (1.0 - _ss(0.65, 0.7, k))
+			var laugh_w := _ss(0.66, 0.7, k) * (1.0 - _ss(0.84, 0.9, k))
+			var ruffle := _ss(0.75, 0.8, k) * (1.0 - _ss(0.86, 0.9, k))
+			var shoo_w := _ss(0.88, 0.92, k) * (1.0 - _ss(0.97, 1.0, k))
+			# the gasp (only while it plays: a hand listed in act_reach is a hand in use, and a bent
+			# figure's free hand rests on its knee)
+			if gasp_w > 0.001:
+				for sx in [-1.0, 1.0]:
+					act_reach.append(["r" if sx > 0.0 else "l", hg_now * Vector3(sx * 0.95 * hx, -0.32 * hr, -0.55 * hr), gasp_w, "grip"])
+			sp_p += 0.12 * gasp_w
+			hd_p += 0.12 * gasp_w
+			root_y += 0.035 * s * sin(PI * clampf(k / 0.1, 0.0, 1.0))
+			# hands on hips, then (bent down) the left on her knee by itself
+			for i in 2:
+				var sx := -1.0 if i == 0 else 1.0
+				var hw := hip_l if i == 0 else hip_r
+				arms[i][0] += -0.22 * hw
+				arms[i][1] += 0.62 * hw
+				arms[i][3] += 1.35 * hw
+				arms[i][4] += 1.3 * sx * hw
+			hd_p += 0.14 * _ss(0.1, 0.16, k) * (1.0 - _ss(0.2, 0.26, k))      # chin up: "well!"
+			# bent right down to her level: the hello's own bend (feet planted, hips back, the free
+			# hand on a knee) is asked for in pose_frame (_h_down); here the arm. ONE huge wag: the
+			# windup (the arm high over her head), then the STRAIGHT arm points at the dog's face and
+			# sweeps once across and back ("tut" one way, "tut" the other), the head going with it
+			var ph := clampf((k - 0.27) / 0.22, 0.0, 1.0)
+			var sweep := sin(TAU * ph)
+			var hi := _ss(0.17, 0.22, k) * (1.0 - _ss(0.26, 0.3, k))
+			var wag_w := _ss(0.25, 0.3, k) * (1.0 - _ss(0.48, 0.53, k))
+			finger[1] = maxf(hi, wag_w)
+			if hi > 0.001 or shoo_w > 0.001:
+				act_reach.append(["r", Vector3.ZERO, 0.0, "grip"])     # the right hand in use (not resting on a knee)
+			arms[1][0] += 2.95 * hi
+			arms[1][1] += 0.12 * hi
+			arms[1][3] += 0.05 * hi
+			if wag_w > 0.001:
+				var side := global_transform.basis.x.normalized()
+				var fwd := (Vector3(tgt.x, 0, tgt.z) - Vector3(global_position.x, 0, global_position.z)).normalized()
+				act_reach.append(["r", tgt + Vector3(0, 0.38 * s, 0) + fwd * 0.2 + side * s * (0.14 + 0.3 * sweep), wag_w, "grip"])
+			hd_y += -0.22 * sweep * wag_w
+			ch_y += -0.18 * sweep * wag_w
+			hd_r += 0.12 * sweep * wag_w
+			# the fight: the right hand over her mouth, the shoulders starting to go
+			if fight > 0.001:
+				# a point just in front of her mouth on THIS frame's posed head (the old to-the-mouth
+				# reach stops at the jaw's side: it cannot cross the body)
+				late.append(["r", "head", "head", 0.0, Vector3(-0.15 * hx, -0.6 * hr, -1.25 * hr), fight, "grip"])
+			chest_up += 0.01 * s * absf(sin(act_t * 13.0)) * fight
+			# the laugh: she slaps her thighs (the right one until the ruffle), the head back, the
+			# shoulders and the chest going
+			var slap_l := laugh_w
+			var slap_r := _ss(0.66, 0.7, k) * (1.0 - _ss(0.74, 0.78, k))
+			for sl in [["l", slap_l], ["r", slap_r]]:
+				if float(sl[1]) > 0.001:
+					late.append([sl[0], "leg1_" + str(sl[0]), "leg0_" + str(sl[0]), 0.35, Vector3(0, 0.06 * H, -0.04 * H), float(sl[1]), "pat"])
+			hd_p += 0.2 * laugh_w
+			chest_up += 0.018 * s * absf(sin(act_t * 9.0)) * laugh_w
+			root_y += -0.012 * s * absf(sin(act_t * 9.0)) * laugh_w
+			# the ruffle: the right hand on the dog's head, rubbing side to side
+			sp_p += -0.14 * ruffle             # a little further down to reach her head
+			root_y += -0.03 * s * ruffle
+			if ruffle > 0.001:
+				var side := global_transform.basis.x.normalized()
+				act_reach.append(["r", tgt + side * 0.045 * sin(act_t * 14.0), ruffle, "pat"])
+			# the kind shoo, up again
+			arms[1][0] += (0.85 + 0.45 * maxf(0.0, sin(act_t * 9.0))) * shoo_w
+			arms[1][3] += (0.3 + 0.55 * maxf(0.0, sin(act_t * 9.0 + 1.2))) * shoo_w
+		"hail":
+			# the WHOLE arm up and waving wide (on her toes), the left hand cupped at the mouth for
+			# the call, a step toward her (pose_frame's _step_t), then down to her with the right
+			# hand held out, palm up
+			var wave_w := _ss(0.0, 0.08, k) * (1.0 - _ss(0.42, 0.5, k))
+			var cup_w := _ss(0.04, 0.12, k) * (1.0 - _ss(0.36, 0.44, k))
+			var out_w := _ss(0.52, 0.64, k) * (1.0 - _ss(0.92, 1.0, k))
+			arms[1][1] += (2.75 + 0.42 * sin(act_t * 7.5)) * wave_w
+			arms[1][0] += 0.25 * wave_w
+			arms[1][3] = lerpf(arms[1][3], 0.04, wave_w)
+			hd_r += 0.05 * sin(act_t * 7.5) * wave_w
+			root_y += 0.03 * s * wave_w * absf(sin(act_t * 3.75))
+			sp_p += 0.05 * wave_w
+			if wave_w > 0.001:
+				act_reach.append(["r", Vector3.ZERO, 0.0, "grip"])
+			if cup_w > 0.001:
+				late.append(["l", "head", "head", 0.0, Vector3(-0.55 * hx, -0.55 * hr, -1.05 * hr), cup_w, "grip"])
+			if out_w > 0.001:
+				var to_her: Vector3 = (act_at as Vector3) if act_at is Vector3 else to_global(Vector3(0, 0.4, -2.0))
+				var fl := Vector3(to_her.x - global_position.x, 0, to_her.z - global_position.z).normalized()
+				act_reach.append(["r", global_position + fl * 0.62 * s + Vector3(0, 0.5 * s, 0), out_w, "palm"])
+		"tut_tut_v1":
+			# (OLD, the sheet's row only) hands to her hips (0 to 0.75), the right one leaves to wag a finger (0.12 to 0.5),
 			# both back while she shakes her head (0.47 to 0.68), then a half smile, a laugh in the
 			# shoulders and a kind shoo with the right hand (0.76 to 0.97)
 			var hips := _ss(0.0, 0.08, k) * (1.0 - _ss(0.74, 0.84, k))
@@ -2288,7 +2484,7 @@ func pose_frame(dt: float) -> void:
 		nk_p += 0.1 * dn
 	elif dn > 0.001 and ds != "kneel":
 		# a hello goes deeper (the DOG lane's two-shot: faces nearly level)
-		var deep := _sm("deep", 1.0 if hello_step in ["down", "fuss"] else 0.0, 3.0, dt)
+		var deep := _sm("deep", 1.0 if (hello_step in ["down", "fuss"] or performing == "tut_tut") else 0.0, 3.0, dt)
 		if ds == "crouch":
 			root_y -= (0.47 + 0.15 * deep) * leg * dn
 			hips_back = (0.08 + 0.03 * deep) * H * dn
@@ -2315,7 +2511,7 @@ func pose_frame(dt: float) -> void:
 	elif _h_look is Vector3:
 		look_on = true
 		_look_at_point(_h_look)
-	elif a in ["notice", "nod_lift", "call_pat", "clap", "open_arms", "dance", "slap", "delight", "treat_up"] and act_at is Vector3 and (a != "notice" or k < 0.62):
+	elif a in ["notice", "nod_lift", "call_pat", "clap", "open_arms", "dance", "slap", "delight", "treat_up", "tut_tut"] and act_at is Vector3 and (a != "notice" or k < 0.62) and (a != "tut_tut" or (k > 0.16 and k < 0.66) or (k > 0.74 and k < 0.9)):
 		look_on = true
 		_look_at_point(act_at)
 	elif _follow is Vector3 and a == "" and friend != 0:
