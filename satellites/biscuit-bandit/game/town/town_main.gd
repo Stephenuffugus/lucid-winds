@@ -185,6 +185,10 @@ const HOME_VIEWS := {
 	"leaves": [-18.4, -5.6, -1, -0.45], "grass": [-22.7, -2.6, -0.15, 1],
 	# (5 Dec) the finished fronts from her eye at the step, the first small front from the pavement
 	"child_step": [10.5, 16.6, 0.3, 1, 0.02], "postman_step": [15.3, -2.4, 0.25, -1, 0.02], "small0": [21.0, 11.6, 0, 1], "small_step": [19.8, 16.7, 0.3, 1, 0.02],
+	# (step 10) the evening's way out: her basket by the kitchen door, the door, her yard, her gate, the play street;
+	# and worst angles: the kitchen's far corner, the corner's south-west edge
+	"basket": [9.0, -7.75, -1, 1], "door": [8.0, -7.1, 0.05, 1], "yard": [8.25, -3.2, 0.05, 1], "her_gate": [8.3, 1.9, 0.1, 1],
+	"out": [8.3, 6.6, 1, 0.12], "kitchen": [11.3, -11.3, -1, 0.9, -0.05], "edge_sw": [-22.6, 17.2, 1, -1],
 }
 ## The one wind in HOME (HomeLife): world direction the air goes, times strength 0..1 (zero outside HOME).
 func wind() -> Vector3:
@@ -200,6 +204,8 @@ var sweep_k := 0
 var sweep_f := 0
 var sweep_names: Array = []
 var sweep_log := {}
+var sweep_t0 := 0
+var sweep_game_t := 0.0
 func _hsweep() -> void:
 	if sweep_names.is_empty():
 		var vs := str(args.get("views", ""))
@@ -214,11 +220,27 @@ func _hsweep() -> void:
 	if sweep_k >= sweep_names.size():
 		return
 	var nm: String = sweep_names[sweep_k]
+	var again := nm.ends_with("~")          # name~: the same view a second later (the idle life moving): not placed again
 	if sweep_f == 0:
-		view("h:" + nm)
+		sweep_t0 = Time.get_ticks_msec()
+		sweep_game_t = 0.0
+		if not again:
+			view("h:" + nm)
 	sweep_f += 1
+	sweep_game_t += get_process_delta_time()
+	if again and sweep_game_t < 1.0:
+		return
 	if sweep_f >= int(args.get("hold", "3")):
-		sweep_log[nm] = _perf().slice(0, 3)
+		if not sweep_log.has(nm):
+			sweep_log[nm] = _perf().slice(0, 3)
+			if OS.has_feature("web"):
+				JavaScriptBridge.eval("window.bbSweep = %s;" % JSON.stringify(sweep_log), true)
+		if args.has("shoot") and OS.has_feature("web"):
+			# the picture: say which view is ready and wait for the page to take it
+			if str(JavaScriptBridge.eval("window.bbSweepReady || ''", true)) != nm:
+				JavaScriptBridge.eval("window.bbSweepReady = %s;" % JSON.stringify(nm), true)
+			if str(JavaScriptBridge.eval("window.bbSweepGo || ''", true)) != nm:
+				return
 		sweep_k += 1
 		sweep_f = 0
 		if OS.has_feature("web"):
@@ -230,6 +252,9 @@ func _home_build() -> void:
 	# the sun's shadows reach 12 m in HOME (18 in the town): every merged spot and the story corner's
 	# shapes were drawn twice in every view (the budget); near the dog nothing changes
 	sun.directional_shadow_max_distance = 12.0
+	# (step 10) softer shadow edges in HOME: at a low sun (morning, evening) her own shadow is a 2 to 3 m bar
+	# from her feet, and hard-edged and dark it read as a pit by the viaduct (STEP8-LOOK 8)
+	sun.shadow_blur = 2.5
 	home = HomeWorld.new()
 	home.name = "Home"
 	home.transform = data.home_xf()
@@ -255,6 +280,24 @@ func _home_build() -> void:
 	start_yaw = dog.heading
 	cam.user_pitch = -0.12
 	cam.idle_t = -1.0
+	_home_page_options.call_deferred()
+
+## HOME's own page, for pictures and the budget (step 10): `part=morning|midday|evening|night` calls the day part
+## (HomeLife, HomeLights) and, with `light=...` on the page, wears the WORLD lane's four lights (its file used,
+## not edited); `extras=8` walks the cast lane's passers-by along the south pavement (CastExtras).
+func _home_page_options() -> void:
+	if args.has("part"):
+		home.on_day_part(str(args["part"]), 0.0)
+		if args.has("light") and get_tree().root.find_child("Light", true, false) == null:
+			var wl: Node = (load("res://world/world_light.gd") as Script).new()
+			get_tree().root.add_child(wl)
+			wl.call("show", "home", self)
+	if args.has("extras"):
+		var pw: Dictionary = home.places_world()
+		var ex: Node3D = (load("res://cast/extras.gd") as Script).new()
+		ex.name = "Extras"
+		ex.call("setup", pw.routes.pave_s, pw.windows, int(args["extras"]))
+		add_child(ex)
 
 ## Tests may set page-style options before the scene is made (e.g. {"fine": "1"}).
 static var test_args := {}
