@@ -51,10 +51,12 @@ static func _ground(ch: CityChunk, g: CityGeo) -> void:
 	# the lookout: a round of pale stone in the path, a ring of low flowers round its far half
 	g.cyl(2.2, 0.03, LOOKOUT + Vector3(0, 0.01, 0), Color(0.72, 0.68, 0.6), 1.0, 16)
 	g.cyl(1.3, 0.035, LOOKOUT + Vector3(0, 0.012, 0), Color(0.62, 0.56, 0.46), 1.0, 12)
-	for k in 9:
-		var a3 := PI * 0.5 + PI * (k + 0.5) / 9.0
-		var fp := LOOKOUT + Vector3(cos(a3) * -2.6, 0.0, sin(a3) * 2.6)
-		g.sph(0.22, fp + Vector3(0, 0.22, 0), Color.from_hsv(fmod(0.95 + 0.07 * k, 1.0), 0.6, 0.95), Vector3(1, 0.8, 1), 6, 3)
+	# (small: at 0.22 m they read as big lumps right in front of the lens)
+	for k in 15:
+		var a3 := PI * 0.5 + PI * (k + 0.5) / 15.0
+		var fp := LOOKOUT + Vector3(cos(a3) * -2.5, 0.0, sin(a3) * 2.5)
+		g.sph(0.09, fp + Vector3(0, 0.1, 0), Color.from_hsv(fmod(0.95 + 0.07 * k, 1.0), 0.55, 0.95), Vector3.ONE, 5, 2)
+		g.sph(0.12, fp + Vector3(0, 0.04, 0), CityStreet.C_LEAF2, Vector3(1, 0.5, 1), 5, 2)
 	# lawn stripes (mown)
 	var z := I.position.y + 1.0
 	var k2 := 0
