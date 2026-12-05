@@ -42,6 +42,12 @@
   on b18). Cells: draws / triangles (the shadow pass's share), her read (d = her against the ring round her).
   Reads first: morning 11 of 12 (child +0.061), midday 9 of 12 (child -0.028, gardener +0.067, lane +0.052),
   evening 12 of 12, night 12 of 12. Midday mended in 202e35599 (her fill and rim up); b20 measures midday (readsM).
+- b20 = 202e35599 (midday fill and rim up), readsM at W=422, 15:26: midday 8 of 12 (child -0.001, baker +0.073,
+  green +0.070, lane +0.072 below 0.08; gardener +0.067 -> +0.101, lane +0.052 -> +0.072, child -0.028 -> -0.001).
+  W=422 does not read the same as 844 (baker and green moved DOWN with a brighter dog): MIDDAY IS STILL OPEN. The
+  look-rules on the head: 35 ok, 1 FAIL (midday). Next: midday is a pale-paving problem (her against pale paving
+  in the child's, baker's, green's and lane's views); a darker, warmer paving at midday (the grade's ceiling on
+  low-saturation pale values, VAL_CEIL for midday only) rather than a brighter dog; re-measure at 844 (reads1..4).
 
 | View | morning | midday | evening | night |
 |---|---|---|---|---|
