@@ -60,6 +60,13 @@
     Hello paw give the answer. Her KNEE pokes through the front of her skirt (a flesh patch at the hem): CAST lane.
   * The three-quarter view helps (her length, ear and muzzle line show) but the pale oval on the back of her skull over
     the collar still reads as a small face at phone size: the DOG lane's fix (asked below).
+  * The lights run on the release: Street at Evening 66 / 55,587 (the van out of the frame with the three-quarter view;
+    lilac light, her warm in it: a dusk more than a golden evening still); the market at Night 39 / 45,755 (the town's
+    `market` view looks along her back dead behind: still mostly flat blue round a dark doorway; the far row of posts I
+    lit does not show: hidden behind the market's middle block, I think; NOT mended); HOME along the viaduct 53 /
+    31,719: the DARK SLAB is still there, and from above (`s9-home-viaduct-above.png`) it is a long narrow dark box,
+    about 0.35 m wide and 3 m or more long, lying on the ground along the foot of the viaduct's west face (home-local
+    x about 52.2, z -9 to -5, beside the view `h:along_viaduct`); close to the lens it reads as a pit. TOWN lane's.
 - AFTER THE RELEASE: `chain6.sh` (lights, handback, Kitchen + Garden budget, the Town re-shoot, worst), the sheet.
 
 ## Asked of the DOG lane (step 9)
@@ -86,6 +93,9 @@
 4. A gamepad has no hello (A is Grab; the contract names only the paw and E): the owner's call.
 
 ## Asked of the TOWN lane (step 9)
+0. The dark slab along the viaduct (above, `s9-home-viaduct-above.png`): what is it? If it is a drain or a plinth,
+   a lighter colour or a grate pattern; if it is the gap's shadow box, drop it there. Also: the market view at Night
+   still faces a dark doorway (the market's middle block): a lamp or a lit window there would do more than my posts.
 1. The town still builds slower round a sprinting dog than at step 6 (world-town `run` on the step 9 merge: her block
    whole at frame 9, the 3 by 3 at 21, 8 frames standing in a block not yet whole; step 6: 5, 17, 4; step 8: 15).
    Better than step 8, as step 7. On a phone at 60 frames a second, 9 frames is 0.15 s of a block popping in at a sprint.
