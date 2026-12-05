@@ -14,8 +14,14 @@
 - ITEM 2 (night), first cut in code c4fef86bc: moon/shade halved, deep sky, deep blue haze sooner, her fill low,
   rim 1.15, pools reach 4.8 m (POOL_R) with a 0.95 heart, near lights 2.8 / 7.5 m, lit windows' patches and halos
   (`_window_scan` over frames, one mesh `LampGlowWindows`). UNSEEN in the browser.
-- NEXT: build b14 from the head, chain16: reads1..3 + budget (the table), then shots of night (gate, green, in a
-  pool), then items 3 (midday), 4 (saturation ceiling), 5 (dream), 6 (title + second one), the sheet look-2.png.
+- 8f98f508e: tour step `hat` (HOME metres) and tour `night2` (gate, green, in the pool, the pool from 10 m, worst).
+  b14 = 8f98f508e serves on 8959; chain16 (night2, reads1..3, budget) queued 10:58 behind four lanes' runs.
+  OLD pictures (b13 = night/midday of brief 118 with the cast) kept in `/tmp/biscuit-scratch-world/shots-old/`.
+- ITEMS 3 + 4 first cut in code 68e2f146b (NOT in b14): midday's own sun/shade/sky/grade (FULL "midday"), her
+  fill 0.62..0.85; the grade is a 3D LUT `grade_lut3` with SAT_CEIL 0.6 / VAL_CEIL 0.86 outside HER_HUE 14..44
+  degrees (`?ceiling=0` = the 1D lift/gain); the night glass `room` gradient (emission 0.78, brighter up a storey).
+- NEXT: items 5 (dream), 6 (title + second one); then build b15, shoot, tables, rules for pool/reads/ceiling,
+  the sheet look-2.png.
 
 ## Step 10, THE LOOK (brief 118, started 07:51 UTC 5 Dec) — RESUME (keep true)
 - Built on step 9 (biscuit-world-dec04 0ced1f3ff). No lane merged, nothing released (brief 119 does that).
