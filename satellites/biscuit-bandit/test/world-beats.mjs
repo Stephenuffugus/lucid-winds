@@ -30,7 +30,8 @@ const B = {
   // 4. meet the neighbours: a hello to the child (the paw)
   b04: { label: '4 a hello (the child)', steps: [{ ev_step: 'hello' }, { near_role: 'child', dx: 1.2, dz: -0.9 }, { cam_hold: H }, { frames: 1 }, { paw: true }, { wait_ms: 1800 }] },
   // 5. win the cat: sitting quietly under its wall
-  b05: { label: '5 the cat on its wall', steps: [{ ev_greet: ['child', 'postman'] }, { ev_step: 'cat' }, { dog: [-0.3, 0.02, -2.9], yaw: -PI * 0.5, cam_off: 0, cam_hold: H }, { sit: true }] },
+  // (at the STORY lane's CAT SEEN spot, ev_seen_cat: her lawn, facing the wall; a few frames for the rose to fade)
+  b05: { label: '5 the cat on its wall', steps: [{ ev_greet: ['child', 'postman'] }, { ev_step: 'cat' }, { dog: [1.95, 0.02, -2.8], yaw: -PI * 0.5, cam_off: 0, cam_hold: H }, { sit: true }, { frames: 2 }] },
   // 6a. her window: the crate, the butt, the sill
   b06: { label: '6a her window', steps: [{ sit: false }, { level: { cat: 2 } }, { lady: 'fuss' }, { ev_step: 'take' }, { dog: [3.2, 0.02, -3.9], yaw: 0.0, cam_off: 0, cam_hold: H }] },
   // 6b. the steal: at her plate, the paw
@@ -38,7 +39,7 @@ const B = {
   // 7a. away unseen: in her own yard
   b08: { label: '7a away unseen', steps: [{ ev_end: 'away' }, { dog: [7.3, 0.02, -1.6], yaw: 0.4, cam_off: 0, cam_hold: H }] },
   // 7b. seen: "Tut tut" (the beat lens)
-  b09: { label: '7b Tut tut', steps: [{ lady: 'fuss' }, { give: 'lunch', dog: [-1.15, 0.02, -2.3], yaw: 0.0, cam_off: 0, cam_hold: H }, { wait_ms: 1500 }] },
+  b09: { label: '7b Tut tut', steps: [{ cam_age: 30 }, { lady: 'fuss' }, { give: 'lunch', dog: [-1.15, 0.02, -2.3], yaw: 0.0, cam_off: 0, cam_hold: H }, { cam_age: 30 }, { ev_end: 'tut' }, { frames: 3 }] },
   // 8. back to the basket
   b10: { label: '8 back to the basket', steps: [{ ev_step: 'home' }, { dog: [8.25, 0.02, -6.85], yaw: -0.75, cam_off: 0, cam_hold: H }] },
   // 9a. the nap, the lids closing
@@ -116,6 +117,7 @@ try {
     for (const s of v.steps) {
       if (s.wait_ms) { await new Promise(r => setTimeout(r, s.wait_ms)); continue; }
       if (s.frames) { await rafFrames(page, s.frames); continue; }
+      if (s.cam_age) { await q(page, 'cam_age', s.cam_age); continue; }
       await q(page, 'debug', JSON.stringify(s));
     }
     // the part of the day this run measures (a nap or a wake moves it on: put it back, except for the wake itself)

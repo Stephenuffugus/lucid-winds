@@ -89,6 +89,16 @@ func _ready() -> void:
 	cues.name = "Cues"
 	add_child(cues)
 	Bridge.handle("cues", func(_a): return cues.get("counts"))
+	# pictures only (a page with ?test=1): the follow camera's place made N seconds old, as after N seconds of play
+	# (this box draws a frame in 10 s and more: the DOG lane's beat lens waits for a place's first 20 s to pass)
+	Bridge.handle("cam_age", func(a):
+		if not (OS.has_feature("web") and str(JavaScriptBridge.eval("location.search", true)).find("test=1") >= 0):
+			return {"error": "pictures only (?test=1)"}
+		var c := get_viewport().get_camera_3d()
+		if c != null and "place_t" in c:
+			c.set("place_t", float(a) if a != null else 30.0)
+			return {"ok": true, "place_t": c.get("place_t")}
+		return {"error": "no follow camera"})
 	# brief 119: the page decides whether a title is shown (window.bbTitleWanted, set before the engine starts);
 	# when it is, the title holds the game from the first frame, so Home's evening is built held (nothing moves on
 	# and nothing is saved under the title) and no first visit is ever offered Continue
