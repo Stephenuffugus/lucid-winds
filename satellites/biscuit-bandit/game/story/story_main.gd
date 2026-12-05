@@ -347,6 +347,17 @@ func _budget_ranges() -> void:
 			mi.visibility_range_end = FAR_ROOM
 		elif nm.begins_with("Baked_deco"):
 			mi.visibility_range_end = FAR_DECO
+	_cam_fade_shrubs()
+
+## (brief 136, CAT SEEN) Her climbing rose and her window box's geraniums ("rose" meshes, HOME's pieces of them
+## too) are in the lens's fade group (the DOG lane's follow_cam: `cam_fade`): between the lens and the dog they
+## fade, they never fill the frame. No sun shadow, not drawn far (as her flowers).
+func _cam_fade_shrubs() -> void:
+	for mi in corner.baked:
+		if is_instance_valid(mi) and str(mi.name).begins_with("Baked_rose"):
+			StoryFadeProxy.cover(mi, 0.5)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visibility_range_end = FAR_DECO
 
 func _dog_shadow() -> void:
 	shadow_proxy_tris["dog"] = ShadowProxy.for_dog(dog.body)
