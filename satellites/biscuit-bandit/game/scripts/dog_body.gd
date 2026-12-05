@@ -30,7 +30,7 @@ extends Node3D
 const C_COAT := Color(0.68, 0.45, 0.29)
 const C_SADDLE := Color(0.50, 0.31, 0.18)
 const C_WHITE := Color(0.93, 0.80, 0.62)
-const C_EAR_DARK := Color(0.30, 0.17, 0.10)
+const C_EAR_DARK := Color(0.37, 0.21, 0.12)   # 5 Dec: a shade lighter (was 0.30, 0.17, 0.10): her profile was dark under it
 const C_EAR_IN := Color(0.76, 0.5, 0.42)     # calmer than pink: the lifted ear must not shout
 const C_IRIS := Color(0.55, 0.32, 0.13)     # a warm brown, light enough that the pupil shows
 const C_PUPIL := Color(0.05, 0.035, 0.03)
@@ -42,9 +42,10 @@ const C_BROW := Color(0.90, 0.72, 0.50)     # pale brows on the ginger head
 const C_BELLY := Color(0.84, 0.67, 0.49)      # between the coat and the pale chest
 const C_CROWN := Color(0.60, 0.39, 0.24)      # the top of the head, a shade darker
 const C_EAR_TIP := Color(0.40, 0.24, 0.14)    # the ginger ear's tip
-const C_EAR_DARKER := Color(0.20, 0.11, 0.07) # the dark ear's tip
+const C_EAR_DARKER := Color(0.26, 0.14, 0.08) # the dark ear's tip (5 Dec: was 0.20, 0.11, 0.07)
 const C_MOUTH := Color(0.36, 0.13, 0.14)
 const C_GLINT := Color(1.0, 1.0, 1.0)
+const C_CHEEK := Color(0.80, 0.60, 0.42)     # 5 Dec: the cheek tufts, between the coat and the muzzle
 const C_MUZZLE := Color(0.88, 0.73, 0.55)    # the short soft muzzle, a warm cream (paler glared in the game light)
 const TAIL_END := Color(0.86, 0.71, 0.52)      # the tail's end: a warm cream, not white (brief 79)
 const C_SADDLE_D := Color(0.40, 0.24, 0.13)  # the wiry crest along the back
@@ -773,7 +774,9 @@ func _build_shapes() -> void:
 		for k in 3:
 			var sp: Array = _surf(Vector3(0, -0.02, 0), HR, sx * (1.2 + k * 0.28), -0.28 - k * 0.2)
 			var nrm: Vector3 = sp[1]
-			_tuft("head", sp[0] - nrm * 0.014, nrm * 0.4 + Vector3(sx * 0.15, -0.35, 1.0), 0.066 - k * 0.006, 0.024, C_COAT, C_TUFT, Vector3(0, -0.2, 0.05), 0.45, 6, nrm)
+			# 5 Dec: a LIGHTER cheek (warm cream, as the muzzle), so in profile her
+			# face does not go dark under the dark ear
+			_tuft("head", sp[0] - nrm * 0.014, nrm * 0.4 + Vector3(sx * 0.15, -0.35, 1.0), 0.066 - k * 0.006, 0.024, C_CHEEK, C_MUZZLE, Vector3(0, -0.2, 0.05), 0.45, 6, nrm)
 		# ears: ONE soft flap each, skinned over its two bones (no two balls
 		# stacked), narrow at the root, broad in the middle, a rounded tip; set high
 		# and out, hanging past the head's outline. The left one dark (the stray's
@@ -1445,6 +1448,10 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool, run :=
 
 const EAR_OUT := 0.42           # the ears flare out from the head at rest (seen past its outline from behind)
 const EAR_FOLD := -0.32         # and fold down at their middle, so the tips hang
+const EAR_BACK := -0.14          # 5 Dec: at rest the flaps hang a little back, so her cheek shows in profile
+const SPRINT_EAR := Vector2(-0.55, 0.28)   # 5 Dec: at a sprint, back and down along the neck, close in
+const SPRINT_TIP := Vector2(-0.3, 0.12)    # the tip carries on back (unfolded), a little out
+const SPRINT_EAR_LONG := 0.2               # and the flap is drawn out this much longer in the wind
 var sk_head := 0.0              # the whole-body shake's weight at the head, shoulders, hips, tail
 var sk_shoulder := 0.0
 var sk_hip := 0.0
@@ -1480,10 +1487,10 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float, stream
 		var nm := "l" if i == 0 else "r"
 		var base := clampf(_c("ear_" + nm), -1.0, 1.0)
 		# target: x = tip forward (+) / back (-); y = outward (+) / in against the head (-)
-		var tgt := Vector2(0.0, EAR_OUT)
+		var tgt := Vector2(EAR_BACK, EAR_OUT)
 		if base >= 0.0:
 			tgt.y = lerpf(EAR_OUT, 1.15, base)
-			tgt.x = lerpf(0.0, -0.15, base)
+			tgt.x = lerpf(EAR_BACK, -0.15, base)
 		else:
 			# flat back along the neck, a little out so they do not stand up like
 			# horns when the head drops (the head pitch is taken off the angle)
@@ -1496,11 +1503,19 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float, stream
 		# behind at a trot and a sprint (never up like a cat's)
 		tgt.y = lerpf(tgt.y, 0.75, stream * 0.8)
 		# at a full sprint they lie back along the neck, only a little out: flared
-		# wide at that speed they read as wings from the chase camera (brief 79)
-		tgt.y = lerpf(tgt.y, 0.4, sprint_w * 0.75)
-		tgt.x -= 0.35 * sprint_w
+		# wide at that speed they read as wings from the chase camera (brief 79).
+		# 5 Dec: and LOW: swung back level with the top of her head, each flap was
+		# seen end-on from straight behind, two round mouse ears; now they stream
+		# back and DOWN along the sides of her neck, close in, long, the tips
+		# fluttering in the wind (SPRINT_EAR)
+		tgt = tgt.lerp(SPRINT_EAR, sprint_w)
 		# the flap folds down again at its middle: the tip hangs, so the ear flops
 		var tgt2 := Vector2(0.0, EAR_FOLD) if base >= 0.0 else Vector2(lerpf(0.0, -0.35, -base), 0.1)
+		if sprint_w > 0.0:
+			# at a sprint the tip unfolds and carries the flap on back (a long ear,
+			# not a folded round one), and flutters
+			var flut := Vector2(sin(t * TAU * 7.0 + i * 1.7) * 0.16, sin(t * TAU * 9.0 + i * 0.9) * 0.2)
+			tgt2 = tgt2.lerp(SPRINT_TIP + flut, sprint_w)
 		if i == 1 and alert > 0.0:            # the ALERT ear: a floppy ear that half lifts, out
 			tgt = tgt.lerp(Vector2(0.1, 1.45 - absf(tilt) * 0.6), alert)   # out to the side and up a little
 			tgt2 = tgt2.lerp(Vector2(0.25, -0.75), alert)  # (less when the head tilts); the tip flops over and down
@@ -1529,7 +1544,7 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float, stream
 		a2 = Vector2(clampf(a2.x, -1.2, 1.5), clampf(a2.y, -1.0, 1.2))
 		ear_debug = Vector2(maxf(ear_debug.x, absf(a1.x - st[0].x) / h), maxf(ear_debug.y, absf(a1.y - st[0].y) / h))
 		ear_s[i] = [a1, v1, a2, v2]
-		_pose("ear_" + nm + "1", Vector3(a1.x, 0, sx * a1.y))
+		_pose("ear_" + nm + "1", Vector3(a1.x, 0, sx * a1.y), Vector3.ZERO, Vector3(1.0, 1.0 + SPRINT_EAR_LONG * sprint_w, 1.0))
 		# the alert ear's tip shrinks a little as it lifts, so it is not a rabbit's
 		var tip_s := 1.0 - 0.2 * alert if i == 1 else 1.0
 		_pose("ear_" + nm + "2", Vector3(a2.x, 0, sx * a2.y), Vector3.ZERO, Vector3.ONE * tip_s)
