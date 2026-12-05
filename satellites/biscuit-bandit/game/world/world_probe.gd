@@ -17,6 +17,9 @@ func facing(ids: PackedStringArray) -> void:
 			await get_tree().physics_frame
 		var a := measure()
 		var row := {"place": id, "second_one": a}
+		var pl: Node = world.get("place")
+		if pl != null and pl.has_method("faces"):
+			row["faces"] = pl.call("faces")
 		if a.has("error"):
 			print("FACING " + JSON.stringify(row))
 			continue

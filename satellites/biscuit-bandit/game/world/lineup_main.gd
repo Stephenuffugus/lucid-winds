@@ -19,12 +19,12 @@ const NEAR := 2.6                    # metres: an answer
 const SEE := 7.0                     # metres: they look at her
 ## who stands where: [role, x, z] and, if given, the way they face (yaw; local -Z is their front).
 ## Left of the lane is -x. Step 9 (STEP8-LOOK 2: "the place is about faces"): she starts BETWEEN the
-## old lady and the postman, each turned half to her and half to the lens, so at second one a face is
-## 40 pixels tall or more at 844 x 390 (the old lady's at about 2 m from the lens); the rest of the
-## lane leads on ahead of her.
+## old lady (a metre off her left shoulder, 1.8 m from the lens of the world's three-quarter start view)
+## and the postman (ahead on her right), each turned toward the point between her and the lens, so at
+## second one a face is 40 pixels tall or more at 844 x 390; the rest of the lane leads on ahead of her.
 const LINE := [
-	["old_lady", -1.2, 2.45, -2.16],
-	["postman", 1.35, 1.45, 2.41],
+	["old_lady", -0.5, 2.55, -2.135],
+	["postman", 0.6, 0.1, 3.093],
 	["cat", -1.35, -1.6],
 	["child", 1.45, -4.6],
 	["puppy", 1.0, -3.7],
@@ -333,7 +333,7 @@ func faces() -> Array:
 		var hb := Transform3D(Basis(), n.global_position + Vector3(0, _top(e["role"]) - 0.12, 0))
 		var hr := 0.07
 		if n.has_method("bone_global") and "hr" in n:
-			hb = n.bone_global("head")
+			hb = n.global_transform * n.bone_global("head")     # the bone in the figure's frame
 			hr = float(n.get("hr"))
 		var up := hb.basis.y.normalized() * hr
 		var a := hb.origin + up

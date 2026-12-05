@@ -574,6 +574,13 @@ func _switch(id: String) -> void:
 ## the start place waiting under the loading screen, has counted those seconds already. A first entry
 ## keeps the place's own start angle; coming back (the dog where she was left) swings it behind her.
 ## An opening look that has its own camera (the story's) is left alone: only the follow camera moves.
+## Step 9 (STEP8-LOOK 1, "she still looks at the lens at second one"): the camera WAS behind her (rule
+## world-facing). From dead behind at the chase camera's height, the pale tuft on the crown of her head,
+## the blue collar ring under it and the two hanging ears read as a small face, and her high cream tail
+## plume under them as a pale chest (the quick look, `NOTES-world.md`). Swung 25 degrees round to her right
+## her length, her ear and her muzzle's line show and she reads as a dog walking away. Her forward and the
+## lens's still agree (cos 25 = 0.9); the follow camera eases in behind her by itself once she moves.
+const SETTLE_SIDE := 0.44
 func _settle(node: Node) -> void:
 	if not (node is Node3D):
 		return
@@ -583,7 +590,6 @@ func _settle(node: Node) -> void:
 		var d = c.get("dog")
 		if d == null or not is_instance_valid(d):
 			continue
-		var had_front: bool = float(c.get("front_w")) > 0.01
 		c.set("front_w", 0.0)
 		c.set("idle_t", minf(float(c.get("idle_t")), 0.0))
 		c.set("shot", null)
@@ -591,9 +597,8 @@ func _settle(node: Node) -> void:
 		if m != null and "still_t" in m:
 			m.set("still_t", 0.0)
 		d.set("look_hint", null)
-		var off := wrapf(float(d.get("heading")) - float(c.get("cam_yaw")), -PI, PI)
-		if had_front or absf(off) > 0.6:
-			c.set("cam_yaw", float(d.get("heading")))
+		# step 9: a three-quarter view from behind her right shoulder, never dead behind (see SETTLE_SIDE)
+		c.set("cam_yaw", wrapf(float(d.get("heading")) + SETTLE_SIDE, -PI, PI))
 		if c.has_method("snap"):
 			c.call("snap")
 

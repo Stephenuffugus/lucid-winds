@@ -34,6 +34,13 @@ if (only.includes('facing')) {
     ok(a.head_farther_m > 0.1, `${id}: second one, her head ${a.head_farther_m} m farther from the lens than her middle`);
     ok(r.moved_m > 0.5 && r.moved_away > 0.7, `${id}: the stick held forward 1 s: she went ${r.moved_m} m, ${r.moved_away} of it away from the lens`);
     ok(b.dot > 0.7 && b.head_farther_m > 0.1, `${id}: after the push, forward . lens ${b.dot}, head ${b.head_farther_m} m farther`);
+    if (id === 'lineup') {
+      // STEP8-LOOK 2: Meet the neighbours is about faces: at second one a face 40 px tall or more at 844 x 390
+      // (heights scale with the screen's height; this headless screen is 1280 x 720, the lens keeps its height)
+      const on = (r.faces || []).filter(f => f.on && f.at && Math.abs(f.at[0] - 0.5) * (1280 / 720) / (844 / 390) < 0.5);
+      const best = on.reduce((m, f) => f.px > m.px ? f : m, { px: 0 });
+      ok(best.px >= 40, `lineup: second one, the biggest face on screen is ${best.role} at ${best.px} px (40 at least)`);
+    }
   }
   const e = errors(out); ok(e.length === 0, 'facing: no script errors' + (e.length ? ': ' + e.slice(0, 3).join(' | ') : ''));
 }
