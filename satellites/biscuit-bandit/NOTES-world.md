@@ -37,6 +37,33 @@
   worst). Each part is one `test/world-step9.mjs` run; facts in `shots/s9-facts.jsonl`, logs `run-*.log`, `run2-*.log`.
 - NOT RELEASED YET (05:40).
 
+## Asked of the DOG lane (step 9)
+1. **What reads as a face from behind, exactly** (`shots/s9-face-street-t01.png` zoomed, the chase camera at 844 x 390,
+   step 8's start angle 14 degrees off her tail): `game/scripts/dog_body.gd`, the fur block after `_mark("jaw_topknot")`:
+   the two NAPE tufts `_tuft("neck", Vector3(0.0, nt[0], nt[1]), Vector3(0, 0.25, 1), ...)` for nt = [0.056, 0.058] and
+   [0.104, 0.012] point straight back and end in pale `C_TUFT` (0.88, 0.64, 0.40): from behind they are ONE pale spot dead
+   centre on the back of her head just above the collar, and read as a NOSE; the two side neck tufts (x = +-0.07) end in
+   the same pale colour and read as CHEEKS; the blue collar ring under them reads as a mouth or a pair of eyes, the
+   two hanging ears frame it, and the high cream tail plume next to it reads as a pale chest. The body is NOT turned
+   (rule `test/world-facing.mjs`: her head is 0.29 m farther from the lens than her middle in every place). Asked: the
+   nape tufts' tips `C_SADDLE` or `C_COAT` (or no nape tufts), the side neck tufts' tips `C_COAT`, the collar a little
+   lower and thinner at the back (hidden under the scruff from above), and a look from the chase camera dead behind
+   and 25 degrees round. Until then the world opens every place 25 degrees round behind her right shoulder
+   (`world_main.gd SETTLE_SIDE`), where her length and her muzzle's line show.
+2. **The portrait drift through walls** (STEP8-LOOK 4): guarded from the world (`_guard_portrait`: the arc tested for
+   solids, the idle clock held back). The test belongs inside `follow_cam.gd` (the same nine rays before `want_front`).
+3. `paws_up`, `camera_tight` and the five new moves (tug, nose, wear, come_on, shake_wave) fail with the painted body
+   in the hero suite (no HERO lane tonight): the painted dog is only an option in the drawer.
+4. A gamepad has no hello (A is Grab; the contract names only the paw and E): the owner's call.
+
+## Asked of the TOWN lane (step 9)
+1. The town still builds slower round a sprinting dog than at step 6 (world-town `run` on the step 9 merge: her block
+   whole at frame 9, the 3 by 3 at 21, 8 frames standing in a block not yet whole; step 6: 5, 17, 4; step 8: 15).
+   Better than step 8, as step 7. On a phone at 60 frames a second, 9 frames is 0.15 s of a block popping in at a sprint.
+
+## Asked of the SOUND lane (step 9)
+1. Still: `test/sound-rules.mjs` reads `$BB_SCRATCH/wav/`, its Godot side writes `/tmp/biscuit-scratch-sound/wav/`.
+
 
 ## Step 8 (brief 77, started 22:31 UTC) — RESUME (keep true)
 - MERGED at 22:33 to 22:36, no conflicts, all five branched from 48ff94b8f: dog `biscuit-dec04` 518fc7998

@@ -2,7 +2,7 @@
 # Reads $SHOTS/s9-facts.jsonl (lines written by test/world-step9.mjs: tag, when, screen.mid, screen.nose, vp)
 # and writes s9-face-<tag>-<t01|side|push>-arrow.png beside each picture: a yellow arrow from her middle
 # toward her nose (0.9 m ahead of her), with "forward . lens = d" written by it.
-# Usage: python3 -I test/world-arrows.py /tmp/biscuit-scratch-world/shots
+# Usage: python3 test/world-arrows.py /tmp/biscuit-scratch-world/shots
 import json, math, sys, os
 from PIL import Image, ImageDraw, ImageFont
 
