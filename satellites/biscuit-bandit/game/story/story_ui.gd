@@ -151,12 +151,71 @@ func layout_for(w: float, h: float) -> Dictionary:
 	var B: Dictionary = L["buttons"]
 	if h > w:
 		B["sniff"] = [Vector2(w - 250, h - 52), 27.0]
+		B["hello"] = [Vector2(w - 250, h - 150), 31.0]
 	else:
 		B["sniff"] = [Vector2(w - 244, h - 46), 27.0]
+		B["hello"] = [Vector2(w - 236, h - 142), 31.0]
 	return L
+
+# ---------------------------------------------------------------- the hello paw (the hello contract)
+## The corner's OWN paw until the DOG lane's lands (story_main.dog_has_hello()): it shows
+## only while someone she can say hello to is in front of her nose, with a picture of
+## what will happen: a paw (pat), a ball (play), an open hand (give), a biscuit (ask).
+var hello_on := false:
+	set(v):
+		if v != hello_on:
+			hello_on = v
+			_kcache = {}
+var hello_kind := "pat":
+	set(v):
+		if v != hello_kind:
+			hello_kind = v
+			_kcache = {}
+
+func button_visible(id: String) -> bool:
+	if id == "hello":
+		return hello_on
+	return super(id)
+
+func _draw_hello() -> void:
+	var b: Dictionary = buttons["hello"]
+	var c: Vector2 = b["c"]
+	var r: float = b["r"]
+	_k_disc(c, r + 4.0 * u, Color(1.0, 0.82, 0.45, 0.28), 24)          # a warm glow: it has just appeared
+	_k_disc(c, r, C_DOWN if held.has("hello") else C_FILL, 24)
+	_k_ring(c, r, 2.4 * u, Color(1.0, 0.86, 0.55, 0.95), 32)
+	var k := r / 31.0
+	var ic := c + Vector2(0, -2) * k
+	match hello_kind:
+		"play":
+			_k_disc(ic, 9.0 * k, C_ICON, 16)
+			_k_arc(ic, 9.0 * k, -PI * 0.75, PI * 0.25, 1.8 * u, Color(0.75, 0.3, 0.3), 12)
+		"give":
+			# an open hand, palm up
+			_k_disc(ic + Vector2(0, 3) * k, 7.5 * k, C_ICON, 14)
+			for i in 4:
+				_k_line(ic + Vector2(-6 + i * 4, -1) * k, ic + Vector2(-7 + i * 4.6, -9) * k, 2.6 * u, C_ICON)
+			_k_line(ic + Vector2(6, 3) * k, ic + Vector2(11, -2) * k, 2.6 * u, C_ICON)
+		"ask":
+			_k_disc(ic, 8.5 * k, Color(0.86, 0.66, 0.38), 16)
+			for i in 3:
+				_k_disc(ic + Vector2(-4 + i * 4, (i % 2) * 3 - 1) * k, 1.1 * k, Color(0.5, 0.34, 0.16), 6)
+		_:
+			# a paw: a pad and four toes
+			_k_disc(ic + Vector2(0, 3.5) * k, 6.0 * k, C_ICON, 14)
+			for i in 4:
+				var a := -PI * 0.5 + (i - 1.5) * 0.62
+				_k_disc(ic + Vector2(cos(a), sin(a)) * 8.6 * k + Vector2(0, 2) * k, 2.6 * k, C_ICON, 10)
+	var fs := int(12 * u)
+	var label := "Hello"
+	var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	_labels.append([label, c + Vector2(-tw * 0.5, r * 0.72), fs])
 
 var sniff_on := false
 func _draw_button(id: String) -> void:
+	if id == "hello":
+		_draw_hello()
+		return
 	if id != "sniff":
 		super(id)
 		return

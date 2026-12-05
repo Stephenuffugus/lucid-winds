@@ -60,14 +60,14 @@ const MISSIONS := {
 const RESIDENTS := {
 	"cat": {
 		"who": "the cat", "rests": "wall",
-		"raise": {"quiet": {"min": 1}, "sit": {"min": 2}, "fish": {"min": 3}, "hide": {"min": 3}},
+		"raise": {"quiet": {"min": 1}, "hello": {"min": 1}, "sit": {"min": 2}, "fish": {"min": 3}, "hide": {"min": 3}},
 		"lower": {},
 		"levels": ["runs from a run or a bark", "lets you come near slowly", "comes to a soft bark and follows you",
 			"follows at once and waits longer on her step"],
 	},
 	"old_lady": {
 		"who": "the old lady", "rests": "table",
-		"raise": {"pat": {"add": 1}, "wool": {"add": 1}, "glove": {"add": 1}},
+		"raise": {"pat": {"add": 1}, "hello": {"add": 1, "max": 2}, "wool": {"add": 1}, "glove": {"add": 1}, "trick": {"add": 1, "max": 2}},
 		"lower": {"caught": {"sub": 1}, "big_plate": {"sub": 1}},
 		"levels": ["shoos you off the sill", "shoos you, kindly, by your look", "pats you on the sill instead",
 			"pats you and waves from her chair"],
@@ -75,3 +75,57 @@ const RESIDENTS := {
 }
 
 const LEVEL_WORDS := ["stranger", "knows you", "friend", "best friend"]
+
+## WHAT A HELLO IS WORTH (the hello contract of 01:40 UTC 5 Dec, the STORY lane's side).
+## A hello is the polite way in: it is ONE kind act a day per resident ("hello" in
+## RESIDENTS raise above), worth what the book's gentlest act is worth: the cat comes
+## to know you (a stranger) or comes down nose to nose (one who knows you: it rubs
+## along her and is a friend, the "sit" act); the old lady gives one heart a day, never
+## past friend on hellos alone (best friend needs a deed: the small plate the kind way,
+## her glasses). A hello NEVER lowers anyone: carrying her own lunch to her is a give,
+## not a theft (the book's give rule, 6.2). A second hello soon after answers
+## differently from the first and is worth nothing more that day.
+const HELLO_AGAIN_S := 20.0      # a hello within this of the last is a "second hello": a different answer
+
+## THREE THINGS TO DO WITH EACH RESIDENT, found without a word of instruction: each
+## has a TELL in the world that invites it (a pose, a held-out hand, a biscuit held up)
+## and answers whatever the player tries. Words for NOTES and the rule tests; the
+## behaviour lives in story_cat.gd and story_lady.gd.
+const WITH := {
+	"cat": [
+		{"id": "nose", "do": "hello: nose to nose, it rubs along her and follows",
+			"tell": "on its wall it watches her and its tail twitches when she comes near; the paw button shows"},
+		{"id": "play", "do": "hello (or a soft bark) to the cat following her: a play bow and a chase round the lawn",
+			"tell": "following her, when she stops it crouches, wiggles its rump and lashes its tail (the invite); the button shows a ball"},
+		{"id": "nap", "do": "sit beside the cat: it leans on her and purrs; keep sitting and it curls up asleep against her",
+			"tell": "whenever she sits it comes round and sits against her at once; its eyes close slowly"},
+	],
+	"old_lady": [
+		{"id": "pat", "do": "hello: she bends to her, a pat ('Hello, you'); a second hello soon after is a scratch under the chin",
+			"tell": "on her bench (after lunch) or at her door she looks at the dog and smiles; the paw button shows"},
+		{"id": "give", "do": "bring her a thing: she takes it from her mouth (hers: thanks and a heart; her lunch back: a laugh, no Tut tut; a worm: 'No thank you!')",
+			"tell": "carrying anything near her she holds out her hand, palm up; the button shows a hand"},
+		{"id": "trick", "do": "a biscuit for a trick: Sit, then Speak (a soft bark), then Up (a jump); three a day from her tin",
+			"tell": "after a pat she takes a biscuit from her pinny and holds it up over the dog's nose and says the word"},
+	],
+}
+
+## Her tricks, in turn (one biscuit each, three a day): what she asks, and how she holds it.
+const TRICKS := [
+	{"id": "sit", "say": "Sit!", "hold": "low"},
+	{"id": "speak", "say": "Speak!", "hold": "ear"},
+	{"id": "up", "say": "Up!", "hold": "high"},
+]
+
+## What she says to a thing brought to her (by its street_kind); "" = her own default.
+const GIVE_LINES := {
+	"lunch": ["Good dog... I think", "Oh, you!"],
+	"carrot": ["For my soup? Thank you"],
+	"boot": ["That's not mine!"],
+	"worm": ["Oh! No thank you!"],
+	"sock": ["That's off my line, you"],
+	"fish": ["That's for puss, that is"],
+	"slipper": ["My slipper! Thank you, dear"],
+	"bone": ["Keep it, keep it"],
+	"": ["For me? Thank you", "Well I never"],
+}

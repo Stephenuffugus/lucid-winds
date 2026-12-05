@@ -33,6 +33,9 @@ func wear(holder: Node3D) -> Node3D:
 func drive(sc: Node, _dt: float) -> void:
 	if body == null:
 		return
+	# the story's cat is the one that is greeted (story_cat.on_dog_hello); the body it wears is not
+	if body.is_in_group("greetable"):
+		body.remove_from_group("greetable")
 	var mode: String = sc.mode
 	var t: float = sc.t
 	var dog: Node3D = sc.dog
@@ -48,7 +51,10 @@ func drive(sc: Node, _dt: float) -> void:
 				ch = {"look": sc.watch_at, "tail_lash": 0.6, "mouth": absf(sin(t * 18.0)) * 0.35, "whisker": 1.0, "pupil": 1.0, "ear_l": 1.0, "ear_r": 1.0}
 			else:
 				body.set_pose("loaf")
-				if float(sc.watch_t) > 0.0:
+				if float(sc.blink_t) > 0.0:
+					# the slow blink down at her (a hello to a stranger)
+					ch = {"look": dog_head, "blink": clampf(sin(float(sc.blink_t) / 1.8 * PI) * 1.4, 0.0, 1.0), "ear_l": 1.0, "ear_r": 1.0}
+				elif float(sc.watch_t) > 0.0:
 					ch = {"look": sc.watch_at, "tail_flick": 0.8, "ear_l": 1.0, "ear_r": 1.0}
 				elif sc.dog_dist(sc.p) < 6.0:
 					ch = {"look": dog_head}
@@ -76,7 +82,18 @@ func drive(sc: Node, _dt: float) -> void:
 				pounced = true
 				body.act("pounce")
 		"follow", "to_step":
-			ch = {"look": dog_head} if sc.dog_dist(sc.p) < 3.0 else {}
+			if mode == "follow" and float(sc.invite_t) > 0.0:
+				# the play invite: low at the front, rump up, tail lashing, round eyes on her
+				body.set_pose("crouch")
+				ch = {"look": dog_head, "pupil": 1.0, "tail_lash": 0.9, "ear_l": 1.0, "ear_r": 1.0}
+			else:
+				if body.acting() == "":
+					body.set_pose("stand")
+				ch = {"look": dog_head} if sc.dog_dist(sc.p) < 3.0 else {}
+		"lean":
+			ch = {"blink": 0.55, "look": dog_head + Vector3(0, 0.2, 0)}
+		"nap":
+			ch = {"blink": 1.0}
 		"hs":
 			# hide and seek: running to its spot, crouched there (tail flicking), sat waiting at its wall
 			var hs = sc.story.hide
@@ -129,5 +146,15 @@ func _enter(sc: Node, mode: String) -> void:
 		"play":
 			body.set_mood("playful")
 			pounced = false
+		"lean":
+			body.set_mood("friendly")
+			body.set_pose("sit")
+			body.act("purr")
+		"nap":
+			body.set_mood("sleepy")
+			body.set_pose("loaf")
+		"wake":
+			body.set_mood("friendly")
+			body.set_pose("stand")
 		_:
 			body.set_mood("calm")

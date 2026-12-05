@@ -319,10 +319,14 @@ func _on_ui(id: String) -> void:
 		"sit": dog.toggle_sit()
 		"turn": dog.turn_item()
 		"sniff": hide.toggle_sniff()
+		"hello": say_hello()
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.physical_keycode == KEY_V:
 		hide.toggle_sniff()                    # the keyboard's sniff (the button: story_ui "sniff")
+		return
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.physical_keycode == KEY_H and not dog_has_hello():
+		say_hello()                            # the corner's own hello key until the DOG lane's (E) lands
 		return
 	if ev.is_action_pressed("grab"):
 		_grab()
@@ -341,6 +345,7 @@ func _on_bark(p: Vector3, radius: float, _muffled: bool) -> void:
 	# hide and seek: a soft bark under a friend cat's wall asks for the game; in the game a
 	# soft bark near the hidden cat finds it, a loud one sends it off to another spot
 	var soft := DogVerbs.bark_soft(dog)
+	lady.on_dog_bark(soft)
 	if soft and hide.ask(dog.global_position):
 		for k in reactors:
 			if reactors[k] != cat:
@@ -423,10 +428,20 @@ func _story_tick(dt: float) -> void:
 		_set_turn(pending_turn)
 		pending_turn = {}
 	_unstick()
+	# her front bench: out when her lunch is done for today; in again when it comes round
+	# (and nobody is busy with her)
+	if BENCH_AFTER_LUNCH and not mission.running and lady.plan == "table" and lady.pt > 4.0 \
+			and not corner.in_room(dog.global_position) and not corner.on_sill(dog.global_position):
+		lady.go_out()
 	if mission.running:
 		mission.tick()
 	elif mission.due():
-		begin_round()
+		if lady.plan == "bench":
+			if lady.may_go_in():
+				lady.go_in()
+		elif lady.plan != "out" and lady.plan != "in":
+			begin_round()
+	_hello_scan()
 	hide.tick(dt)
 	ui.set_sniff(hide.sniffing)
 	# her face: worn once her figure is built; an O while she says something surprised
@@ -490,6 +505,7 @@ func begin_round() -> void:
 	if fish.state != "carried":
 		fish.return_home()
 	lady.fuss_for = float(turn["fuss"])
+	lady.new_day()
 	lady._sit_down()
 	corner.open_door(false)
 	mission.begin()
@@ -628,7 +644,7 @@ func raise(who: String, act: String) -> bool:
 	if r.has("min"):
 		nv = maxi(lv, int(r["min"]))
 	if r.has("add"):
-		nv = mini(3, lv + int(r["add"]))
+		nv = maxi(lv, mini(int(r.get("max", 3)), lv + int(r["add"])))
 	today[key] = true
 	meet(who)
 	if nv != lv:
@@ -854,6 +870,75 @@ func on_pat(by: StreetPerson) -> void:
 	super(by)
 	if by == lady:
 		raise("old_lady", "pat")
+
+# ---------------------------------------------------------------- THE HELLO (contract of 01:40 UTC 5 Dec)
+## Anything she can say hello to is in the group `greetable` (the cat, the old lady) and
+## has on_dog_hello(dog), greet_spot(), hello_kind(). The DOG lane owns the button (a paw
+## that shows when one is within 2.2 m and 70 degrees of her nose; E on a keyboard) and
+## emits said_hello(node). Until that lands (the dog has no `said_hello` signal), the
+## corner shows its OWN paw button (story_ui "hello", key H) by the same rule, and steps
+## aside the moment the dog has it.
+const HELLO_R := 2.2
+const HELLO_DEG := 70.0
+const BENCH_AFTER_LUNCH := true        # the old lady out on her front bench when her lunch is done for today
+var hello_target: Node3D = null
+var hellos_said := 0
+
+func dog_has_hello() -> bool:
+	return dog.has_signal("said_hello")
+
+func nearest_greetable() -> Node3D:
+	var best: Node3D = null
+	var bd := HELLO_R
+	var d0 := dog.global_position
+	var fwd: Vector3 = dog.forward()
+	fwd.y = 0.0
+	for n in get_tree().get_nodes_in_group("greetable"):
+		if not (n is Node3D) or not n.has_method("on_dog_hello"):
+			continue
+		var q: Vector3 = n.call("greet_spot") if n.has_method("greet_spot") else (n as Node3D).global_position
+		var to := Vector3(q.x - d0.x, 0.0, q.z - d0.z)
+		var dist := to.length()
+		if dist > bd or absf(q.y - d0.y) > 1.5:
+			continue
+		if dist > 0.5 and fwd.length() > 0.01 and rad_to_deg(fwd.normalized().angle_to(to.normalized())) > HELLO_DEG:
+			continue
+		best = n
+		bd = dist
+	return best
+
+func _hello_scan() -> void:
+	hello_target = nearest_greetable()
+	ui.hello_on = hello_target != null and not dog_has_hello() and not hide.sniffing
+	ui.hello_kind = str(hello_target.call("hello_kind")) if hello_target != null and hello_target.has_method("hello_kind") else "pat"
+
+## The paw: turn her to the nearest greetable and say hello.
+func say_hello() -> bool:
+	var n := nearest_greetable()
+	if n == null:
+		return false
+	var q: Vector3 = n.call("greet_spot") if n.has_method("greet_spot") else n.global_position
+	var to := q - dog.global_position
+	if Vector2(to.x, to.z).length() > 0.2:
+		dog.heading = atan2(-to.x, -to.z)
+	n.call("on_dog_hello", dog)
+	hellos_said += 1
+	_note("hello " + str(n.name))
+	return true
+
+## Her lunch given back to her (a hello with it in her mouth, or dropped at her feet while
+## she holds out her hand): no Tut tut, no paw print, no fall; the try goes back a step.
+func lunch_given_back() -> void:
+	catching = true
+	if dog.carrying == lunch:
+		if dog.has_method("hand_over"):
+			dog.call("hand_over")
+		else:
+			dog.drop(true)
+	catching = false
+	lunch.return_home()
+	round_flags["given_back"] = int(round_flags.get("given_back", 0)) + 1
+	_note("lunch given back")
 
 func _note(s: String) -> void:
 	story_events.append("%.1f %s" % [game_t, s])
@@ -1102,6 +1187,20 @@ func _debug(a) -> Variant:
 			it.return_home()
 		if dog.carrying == null:
 			dog.grab(it)
+	if d.has("hello"):
+		# the paw button (the corner's own, or the DOG lane's once it lands): the nearest greetable
+		say_hello()
+	if d.has("hello_to"):
+		var who: Node = lady if str(d["hello_to"]) == "lady" else cat
+		who.on_dog_hello(dog)
+	if d.has("lady_bench"):
+		lady.walk_pts = []
+		lady._sit_on_bench()
+	if d.has("give_lunch"):
+		if lunch.state != "home":
+			lunch.return_home()
+		if dog.carrying == null:
+			dog.grab(lunch)
 	if d.has("probe"):
 		return _probe()
 	if d.has("count"):
