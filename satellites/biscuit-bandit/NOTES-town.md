@@ -8,15 +8,13 @@
 - DONE 8a6557d8e (2) nobody in her lens: rule home_lens (35 views = the budget's 34 + basket_turn; small0 skipped:
   she stands in the walkers' line there); HomePlaces.LENS_CLEAR 2.5, RESIDENT_STOPS (CAST's places moved, worn by
   HomeRounds h_rounds.gd in HOME's page only); bench bin to (-16.7, -2.2); worst body 7.8 % (was 44 % at her gate).
-- IN THE WORKING TREE, tested, being split into commits (states in /tmp/biscuit-scratch-town/split/S3..S6, made by
-  split/mk.py from wip/final; split/test.sh runs each; all.log): (3) HomeRoad h_road.gd, ONE mesh for the street
-  (1,735 tris, lit puddles at evening/night); (4) chalk: hopscotch 1.3 m ahead of her with numbers, stars, a cat
-  with whiskers, a chalk box in the road mesh, rule home_chalk; (5) the spots at the default camera (junk heap 2 m
-  right, conkers spread with split cases and a stump, the squirrel on it at evening via RESIDENT_STOPS
-  "squirrel/evening", the hose reel on the cottage wall, dripping tap, tipped can), rule home_spots_seen;
-  (6) ground_kind + is_indoors on Home's root (town_main), TownWorld, HomeWorld, HomeCorner; home_ground checks.
-- NEXT: commit S3..S6 (ratchet NEAR_CEILING to each state's measured number; S6 measured 80); build the final,
-  the page budget (budget-chain.sh, 34 views x 2 parts) and a junk re-shoot; sheet home-eye.png; report 1xx.
+- DONE a3378258f (3) HomeRoad, 4dd8193f8 (4) chalk, 714e66164 (5) the spots, f11c2cbcb (6) ground + indoors,
+  e8ad317a7 the kitchen's tones after the 17:06 look. Each state's home suite green before its commit (split/S3..S6:
+  14/14, 15/15, 16/16, 16/16); the final tree street 15/15, town 28/28. Ratchet 86 -> 81 -> 80.
+- 17:20 the final built from its own source copy (build d6d06d39 == e8ad317a7's game/): final-run.sh = pictures D
+  (out, basket, hopscotch, evening), E (conkers, hose, junk), F (out, kitchen at night), the budget's worst 16 views
+  at evening and night (eye-<part>-A.log). OLD shots in /tmp/biscuit-scratch-town/old, the 33d50724 basket in new/.
+- NEXT: the sheet home-eye.png (eye-sheet.py), the table, report 135 (an early one is written).
 - Asked (see the end of this block): CAST, STORY, WORLD, SOUND.
 - Asked of CAST: (a) read HomePlaces.RESIDENT_STOPS in CastRounds.spot/place_of (by place name, and "role/part"
   keys first) so the STORY evening has the moved stops too (today only HOME's page wears them, via HomeRounds);
