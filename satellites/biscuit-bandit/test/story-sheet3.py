@@ -1,0 +1,58 @@
+"""The STORY lane's third-pass sheet: the pictures of test/story-sheet3.mjs in a grid of 4, each labelled with
+what it shows and the engine's own counters for it (draw calls / triangles), one small PNG (under 1 MB).
+Usage: python3 test/story-sheet3.py OUT [SHOTS_DIR]   (needs Pillow; a missing picture leaves its cell empty)"""
+import json, os, sys
+from PIL import Image, ImageDraw, ImageFont
+
+out = sys.argv[1]
+shots = sys.argv[2] if len(sys.argv) > 2 else "/tmp/biscuit-scratch-story/shots"
+nums = {}
+pf = os.path.join(shots, "story-sheet3.json")
+if os.path.exists(pf):
+    nums = json.load(open(pf))
+CELLS = [
+    ("sausage", "Her lunch, from behind: the sausages"),
+    ("bench", "Hello on her bench: a pat"),
+    ("biscuit", "Then a biscuit held up: Sit!"),
+    ("give", "Her glove in the mouth: her hand out, Give"),
+    ("invite", "The cat's play invite, her front quarter"),
+    ("lean", "She sits: the cat leans on her"),
+    ("nap", "Keeps sitting: the cat asleep"),
+    ("count", "Hide and seek, start: she counts"),
+    ("sniff", "Best moment: the sniff view's ribbon"),
+    ("found", "Found: nose to nose (1.6 s)"),
+    ("end", "End: three finds, it rubs along her"),
+    ("high", "Turn two: up high, the kennel roof"),
+    ("dig", "Dig x3: boot, carrot, worm; holes"),
+    ("drink", "The can x3: tip, roll, spray; prints"),
+    ("bell", "The gate bell x3 from the street"),
+    ("bath", "Bath x3, birds x2, line x2: sock, feathers"),
+    ("sill", "On her sill: her face at the table"),
+    ("face", "Her face, close (NOT the player's camera)"),
+    ("worst", "Worst angle: nose into the pink wall"),
+]
+C, W, H, pad, lab = 4, 422, 195, 8, 36
+rows = (len(CELLS) + C - 1) // C
+sheet = Image.new("RGB", (C * W + (C + 1) * pad, rows * (H + lab) + (rows + 1) * pad), (24, 19, 16))
+d = ImageDraw.Draw(sheet)
+try:
+    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 14)
+    small = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 12)
+except OSError:
+    font = small = ImageFont.load_default()
+for i, (name, label) in enumerate(CELLS):
+    x = pad + (i % C) * (W + pad)
+    y = pad + (i // C) * (H + lab + pad)
+    d.text((x + 2, y + 1), label, fill=(245, 232, 210), font=font)
+    n = nums.get(name)
+    if n:
+        d.text((x + 2, y + 18), "%s draw calls, %s triangles" % (n.get("draw_calls"), format(n.get("triangles", 0), ",")),
+               fill=(200, 190, 160), font=small)
+    p = os.path.join(shots, "s3-%s.png" % name)
+    if os.path.exists(p):
+        sheet.paste(Image.open(p).convert("RGB").resize((W, H), Image.LANCZOS), (x, y + lab))
+    else:
+        d.text((x + 10, y + lab + 80), "(not shot: the browser queue ran out of time)", fill=(200, 120, 100), font=small)
+sheet = sheet.convert("P", palette=Image.ADAPTIVE, colors=200)
+sheet.save(out, optimize=True)
+print(out, sheet.size, os.path.getsize(out), "bytes")
