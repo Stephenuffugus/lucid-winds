@@ -1,5 +1,13 @@
 # NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts; then: the funnel; then: `home`)
 
+**RESUME (brief 78, 5 Dec from 01:34 UTC; keep this block true):**
+- Brief 73's five steps were DONE last night (below). This shift: merged `biscuit-world-dec04` 90fd57aa0 (step 8:
+  de3569598, no conflicts; home 5/5, town 28/28, street 15/15 on it).
+- HOME was OVER on the merged head: from the green 107 / 63,087 on the WORLD page (the build the owner gets), 107 /
+  62,223 on HOME's own page. Fixed b86b23915: now **101 / 57,861 on the world page** (along the viaduct 51 / 33,987).
+- NEXT: the green from a set toward a place (things at the dog's height she can touch, someone on it, worn grass),
+  then the sheet again, the budget table again on the world page, the report.
+
 **RESUME (night shift, brief 73, 4 to 5 Dec; keep this block true):**
 - DONE: merged `biscuit-world-dec04` 48ff94b8f. (1) the gap's faults 9a8251fd5. (2)+(3) HOME's shell and the join
   571d7dd02. (4) the spots 2a65bd1f5 (every spot 3+ answers). (5) the budget b1986ac92..b575dbe49 (every view under:
