@@ -37,7 +37,7 @@ func _ready() -> void:
 		"person_cost", "person_channels", "person_acts", "person_poses", "person_gait", "face_reads", "scruffy_dog", "story_modes", "skeleton_attached", "crowd",
 		"hello_contract", "hello_answers", "hello_second", "hello_take", "hello_animals", "extras_cost", "extras_walk",
 		"idle_alive", "head_follows", "turns_body", "walk_styles", "mouth_shapes", "friend_levels", "down_default",
-		"friend_react", "no_straight_arms", "faces_read",
+		"friend_react", "no_straight_arms", "faces_read", "old_lady_bench", "cat_curl", "skirt_whole",
 		"crow_cost", "crow_channels", "crow_acts", "crow_fly", "crow_reads", "crow_gait",
 		"dog_cost", "dog_channels", "dog_acts", "dog_poses", "dog_gait",
 		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait", "baker"]
@@ -1235,6 +1235,144 @@ func _case_faces_read() -> Dictionary:
 	var light_ok: bool = lit["dark"]["eye_lit_share"] > 0.6 and lit["dark"]["face_front_light"] > lit["light"]["face_front_light"] + 0.08
 	var ok: bool = not reads.values().has(false) and least >= 1.5 and shader_ok and light_ok
 	return {"pass": ok, "reads": reads, "least_px_apart": snappedf(least, 0.01), "moods": res, "own_light": lit, "shader": shader_ok}
+
+
+# ------------------------------------------------------------------ the STORY lane's asks (5 Dec 05:15, item 3)
+## The old lady on her bench (seat 0.45 m): knitting with the hands LOW together (not
+## "hooray"), the needles shown; a hello from the seat: she leans, her hand reaches the
+## dog's head, the biscuit is offered, her hips stay on the seat and the needles are put
+## away; a hand held out (take) reaches the point; a biscuit held up above her head (the
+## biscuit shows, then goes); then back to the knitting.
+func _case_old_lady_bench() -> Dictionary:
+	var p := _person("old_lady")
+	p.set_pose("sit")
+	p.set_channels({"seat": 0.45})
+	p.set_knitting(true)
+	_run(p, 150)
+	var sh_y := p.bone_global("arm0_r").origin.y
+	var hl := p.bone_global("hand_l").origin
+	var hr_ := p.bone_global("hand_r").origin
+	var hips_sit := p.bone_global("hips").origin.y
+	var needles := p.bone_global("held_r").basis.y.length()
+	var knit_ok: bool = hl.y < sh_y - 0.2 and hr_.y < sh_y - 0.2 and hl.distance_to(hr_) < 0.25 and minf(hl.y, hr_.y) > 0.45 and needles > 0.9
+	# a hello from the seat
+	var d := _fake_dog(Vector3(0.1, 0, -0.85))
+	CastRig.the_dog = d
+	var offers := []
+	p.offers.connect(func(w, _at): offers.append(w))
+	p.on_dog_hello(d)
+	var reach := 9.0
+	var hips_most := 0.0
+	var needles_away := 9.0
+	var biscuit_seen := false
+	for f in 360:
+		_run(p, 1)
+		reach = minf(reach, (p.global_transform * p.bone_global("hand_r").origin).distance_to(CastRig.dog_head_of(d)))
+		hips_most = maxf(hips_most, absf(p.bone_global("hips").origin.y - hips_sit))
+		needles_away = minf(needles_away, p.bone_global("held_r").basis.y.length())
+		if p._offer != null and p._offer.visible and p._offer.global_basis.get_scale().x > 0.5:
+			biscuit_seen = true
+		if p.hello_step == "" and f > 30:
+			break
+	var hello_ok: bool = reach < 0.16 and hips_most < 0.06 and offers.has("biscuit") and needles_away < 0.05 and biscuit_seen
+	# a hand held out
+	var pt := p.to_global(Vector3(0.1, 0.45, -0.55))      # where her mouth would be, the dog at the hello spot
+	p.act("take", 0.0, pt)
+	var palm := 9.0
+	for f in 120:
+		_run(p, 1)
+		palm = minf(palm, (p.global_transform * (p.bone_global("hand_r") * Vector3(0, -0.05 * p.H, 0))).distance_to(pt))
+	_run(p, 60)
+	# a biscuit held up
+	p.act("treat_up", 0.0, CastRig.dog_head_of(d))
+	var top := 0.0
+	var shown_up := false
+	for f in int(CastPerson.ACTS["treat_up"] * 60.0) - 20:
+		_run(p, 1)
+		top = maxf(top, p.bone_global("hand_r").origin.y - p.bone_global("head").origin.y)
+		shown_up = shown_up or (p._offer != null and p._offer.visible)
+	_run(p, 60)
+	var gone: bool = p._offer == null or not p._offer.visible
+	_run(p, 120)
+	var back_to_it := float(p.sm.get("knit", 0.0)) > 0.8
+	CastRig.the_dog = null
+	p.queue_free()
+	d.queue_free()
+	var ok: bool = knit_ok and hello_ok and palm < 0.12 and top > 0.0 and shown_up and gone and back_to_it
+	return {"pass": ok, "knit": {"ok": knit_ok, "hands_below_shoulder_m": [snappedf(sh_y - hl.y, 0.01), snappedf(sh_y - hr_.y, 0.01)], "hands_apart_m": snappedf(hl.distance_to(hr_), 0.01), "needles": snappedf(needles, 0.01)},
+		"hello": {"ok": hello_ok, "hand_to_head_m": snappedf(reach, 0.01), "hips_moved_m": snappedf(hips_most, 0.01), "offers": offers, "needles_away": snappedf(needles_away, 3), "biscuit_seen": biscuit_seen},
+		"held_out_palm_m": snappedf(palm, 0.01), "treat_up": {"hand_above_head_m": snappedf(top, 0.01), "biscuit": shown_up, "then_gone": gone}, "back_to_knitting": back_to_it}
+
+## The cat curled up ASLEEP (pose "curl"): eyes shut, the head laid down (5 cm lower on the back than a loaf's), the
+## body bent round (pelvis against chest more than a radian), the nose near the tail's
+## tip, slow breaths; a loaf is not bent.
+func _case_cat_curl() -> Dictionary:
+	var res := {}
+	for pz in ["curl", "loaf"]:
+		var c := _cat()
+		c.idle = true
+		c.set_pose(pz)
+		c.set_mood("sleepy")
+		_run(c, 180)
+		var fp := -c.bone_global("pelvis").basis.z
+		var fc := -c.bone_global("chest").basis.z
+		var bend := absf(Vector2(fp.x, fp.z).angle_to(Vector2(fc.x, fc.z)))
+		var br := []
+		for i in 120:
+			_run(c, 2)
+			br.append(c.bone_global("fur_m").basis.y.length())
+		var nose := c.bone_global("head") * Vector3(0, -0.02, -0.08)
+		res[pz] = {"eye": snappedf(c.bone_global("eye_l").basis.y.length(), 0.01), "head_below_back_m": snappedf(c.bone_global("chest").origin.y + 0.05 - c.bone_global("head").origin.y, 0.01),
+			"bend_rad": snappedf(bend, 0.01), "nose_to_tail_m": snappedf(nose.distance_to(c.bone_global("tail6").origin), 0.01), "breath": snappedf(br.max() - br.min(), 0.001)}
+		c.queue_free()
+	var cu: Dictionary = res["curl"]
+	var ok: bool = cu["eye"] < 0.2 and cu["head_below_back_m"] > res["loaf"]["head_below_back_m"] + 0.05 and cu["bend_rad"] > 1.0 and cu["nose_to_tail_m"] < 0.3 and cu["breath"] > 0.03 and res["loaf"]["bend_rad"] < 0.3
+	return {"pass": ok, "poses": res}
+
+## The skirt never splits: in the bend, the crouch-less seat and a stride, no edge round
+## its hem stretches past 1.8 times its rest length, and in the bend the skirt's front
+## stays in front of the knees.
+func _case_skirt_whole() -> Dictionary:
+	var res := {}
+	var ok := true
+	for how in ["bend", "sit", "walk"]:
+		var p := _person("old_lady")
+		var d: Node3D = null
+		match how:
+			"bend":
+				d = _fake_dog(Vector3(0.1, 0, -0.85))
+				CastRig.the_dog = d
+				p.on_dog_hello(d)
+				_run(p, 90)
+			"sit":
+				p.set_pose("sit")
+				p.set_channels({"seat": 0.45})
+				_run(p, 120)
+			"walk":
+				p.speed_override = 1.0
+				p.speed = 1.0
+				_run(p, 50)
+		var sk: Array = p.skinned()
+		var V: PackedVector3Array = sk[0]
+		var at: Array = p.skirt_at
+		var n: int = at[1]
+		var stretch := 0.0
+		for j in int(at[2]):
+			for i in n:
+				var a: int = int(at[0]) + j * n + i
+				var b: int = int(at[0]) + j * n + (i + 1) % n
+				var rest: float = (p._V[a] as Vector3).distance_to(p._V[b])
+				stretch = maxf(stretch, V[a].distance_to(V[b]) / maxf(rest, 0.0001))
+		var front_hem: Vector3 = V[int(at[0]) + (int(at[2]) - 1) * n]
+		var knee_z := minf(p.bone_global("leg1_l").origin.z, p.bone_global("leg1_r").origin.z)
+		var good: bool = stretch < 1.8 and (how != "bend" or front_hem.z < knee_z)
+		res[how] = {"stretch": snappedf(stretch, 0.01), "front_hem_z": snappedf(front_hem.z, 0.01), "knee_z": snappedf(knee_z, 0.01), "ok": good}
+		ok = ok and good
+		CastRig.the_dog = null
+		p.queue_free()
+		if d != null:
+			d.queue_free()
+	return {"pass": ok, "skirt": res}
 
 
 # ------------------------------------------------------------------ down to her level (item 3)

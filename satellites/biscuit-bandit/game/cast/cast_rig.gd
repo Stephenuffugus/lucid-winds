@@ -603,7 +603,7 @@ func skinned() -> Array:
 	for k in _V.size():
 		var v := Vector3.ZERO
 		var nn := Vector3.ZERO
-		for q in 2:
+		for q in 4:
 			var wq: float = _BW[k * 4 + q]
 			if wq <= 0.0:
 				continue

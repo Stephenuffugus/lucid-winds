@@ -16,7 +16,7 @@ const ROLES := {
 		"skin": Color(0.95, 0.8, 0.7), "hair": Color(0.95, 0.94, 0.92), "hair_style": "bun",
 		"top": Color(0.62, 0.42, 0.62), "top_kind": "cardigan", "blouse": Color(0.96, 0.92, 0.84), "bottom": Color(0.3, 0.34, 0.54), "bottom_kind": "skirt",
 		"trim": Color(0.22, 0.25, 0.42), "legs_col": Color(0.62, 0.5, 0.44), "shoes": Color(0.42, 0.22, 0.22), "eyes": Color(0.25, 0.35, 0.55),
-		"glasses": true, "chain": true, "cheeks": true, "laugh_whole": 1.0}},
+		"glasses": true, "chain": true, "cheeks": true, "laugh_whole": 1.0, "knitting": true}},
 	# tall and thin, a red jacket with a white collar and brass buttons, navy trousers, a peaked cap
 	# with a badge, the satchel across him; a nervous look over his shoulder at dogs
 	"postman": {"mood": "nervous", "gesture": "glance", "spec": {"height": 1.84, "build": 0.12, "frame": 0.85,

@@ -46,7 +46,9 @@ const ACTS := {"wave": 2.2, "point": 2.0, "tut": 2.2, "shoo": 2.0, "startle": 1.
 	# once), "call_pat" (a friend: a wide smile, the greeting, a knee patted to call her), and the best
 	# friend's moment, each their own (BEST): "clap", "open_arms" (a crouch, the arms open and CLOSE
 	# again), "dance", "slap" (the thighs, laughing), "delight" (both hands up, up on the toes)
-	"notice": 1.6, "nod_lift": 1.7, "call_pat": 2.1, "clap": 1.9, "open_arms": 2.2, "dance": 2.2, "slap": 1.9, "delight": 1.7}
+	"notice": 1.6, "nod_lift": 1.7, "call_pat": 2.1, "clap": 1.9, "open_arms": 2.2, "dance": 2.2, "slap": 1.9, "delight": 1.7,
+	# 5 Dec (STORY): "treat_up" a biscuit held up above her for a trick (Sit, Speak, Up), at = her head
+	"treat_up": 2.8}
 
 var spec := {}
 var role := ""                   # a resident's role ("old_lady" ...), "" for anyone
@@ -146,6 +148,13 @@ const FRIEND_FACE := [
 ]
 func set_friend(level: int) -> void:
 	friend = clampi(level, -1, 3)
+
+## (5 Dec, the STORY lane's ask) Knitting: both hands low together (in the lap when
+## seated), the needles ticking, the head bowed to the work; a hello or an act takes the
+## hands away and they go back to it after. Or the channel "knit" (0..1).
+var knitting := false
+func set_knitting(on: bool) -> void:
+	knitting = on
 
 ## (5 Dec 05:15, the director: "a friendship shows in what a person DOES when she comes
 ## near, not in a held pose") When she comes within REACT_R (after being beyond
@@ -542,7 +551,7 @@ func _hello_tick(dt: float) -> void:
 			var dist := lp.length()
 			# a kneeling child shuffles in closer, so the pat comes from a bent arm, not one held out
 			var near_m := 0.62 if _dstyle() == "kneel" else 0.95
-			_step_t = lp.normalized() * clampf(dist - near_m, 0.0, 0.9) if dist > 0.01 else Vector3.ZERO
+			_step_t = lp.normalized() * clampf(dist - near_m, 0.0, 0.9) if (dist > 0.01 and w_sit < 0.5) else Vector3.ZERO
 			if _hello_t > 0.45:
 				_next("own" if standing else "down")
 		"down":
@@ -880,8 +889,7 @@ func _shapes() -> void:
 		var hem_y := leg - thigh - 0.05 * u
 		var top_y := leg + 0.3 * T
 		var hr2 := (0.15 + 0.035 * bk) * u
-		cone("hips", hr2, top_y - hem_y, Vector3(0, hem_y - leg, 0.01 * u), bottom, Vector3.ZERO, Vector3(1.0, 1.0, 0.82), 12, wr.x * 1.04)
-		cone("hips", hr2 * 1.015, 0.022 * u, Vector3(0, hem_y - leg - 0.001, 0.01 * u), trim, Vector3.ZERO, Vector3(1.0, 1.0, 0.82), 12, hr2 * 0.99)
+		_skirt(top_y, hem_y, wr.x * 1.04, hr2, bottom, trim)
 	# the apron's skirt: a cloth curved round the front, from the waist to the knees
 	if apron is Color:
 		var w0 := _ring(0.32)
@@ -1138,7 +1146,59 @@ func _hair_and_things(_skin: Color, hair: Color, _top: Color) -> void:
 		strand("hand_l", Vector3(0, -0.1 * u, 0.05 * u), Vector3(0, -0.02 * u, 0), 0.006 * u, bc2.darkened(0.3))
 	for e in [["r", "hand_r"], ["l", "hand_l"]]:
 		_item("held_" + e[0], str(spec.get(e[1], "")))
+	if bool(spec.get("knitting", false)) and not lo:
+		# two needles out of the fists, tips meeting in front, and the work hanging from the right one
+		# (shown only while knitting: the held bones are scaled away otherwise)
+		var wool: Color = spec.get("wool", Color(0.86, 0.42, 0.5))
+		for e in [["r", 1.0], ["l", -1.0]]:
+			var sx: float = e[1]
+			cone("held_" + e[0], 0.007 * s, 0.26 * s, Vector3(0, 0.05 * s, 0.0), Color(0.82, 0.78, 0.7), Vector3(PI * 0.62, 0, sx * 0.55), Vector3.ONE, 3, 0.0)
+		boxm("held_r", Vector3(0.12 * s, 0.1 * s, 0.025 * s), Vector3(-0.05 * s, -0.07 * s, -0.06 * s), wool)
 	mark("things")
+
+## (5 Dec) The skirt is skinned, not a rigid cone on the hips: lower down, its front follows
+## both thighs, blended across the middle (so a bend, a crouch or a seat drapes it over the
+## knees and it never splits open down the front); the back follows them less.
+var skirt_at := []                 # [first vertex, per ring, rings] (the rule skirt_whole)
+func _skirt(top_y: float, hem_y: float, r_top: float, r_hem: float, col: Color, trim_c: Color) -> void:
+	var n := 11 if not lo else 8
+	var rings := 4 if not lo else 2
+	var bh: int = B["hips"]
+	var bl: int = B["leg0_l"]
+	var br: int = B["leg0_r"]
+	var zc := 0.01 * H / 1.7
+	var base := _V.size()
+	skirt_at = [base, n, rings + 2]
+	var rows := rings + 2           # the last two rows: the hem's trim band
+	for j in rows:
+		var f := minf(float(j), float(rings)) / float(rings)
+		var y := lerpf(top_y, hem_y, f) - (0.012 * H if j == rows - 1 else 0.0)
+		var r := lerpf(r_top, r_hem, pow(f, 0.8)) * (1.015 if j >= rings else 1.0)
+		var c := trim_c if j >= rings else col
+		var follow := _ss(0.12, 1.0, f) * 0.9
+		for i in n:
+			var a := TAU * float(i) / float(n)
+			var x := sin(a) * r
+			var z := -cos(a) * r * 0.82 + zc
+			var nn := Vector3(sin(a), 0.25 * (r_hem - r_top) / maxf(top_y - hem_y, 0.01), -cos(a) * 0.82).normalized()
+			var front := clampf(0.5 - 0.5 * cos(a) * -1.0, 0.0, 1.0)      # 1 at the front, 0 at the back
+			var fk := follow * lerpf(0.35, 1.0, front)
+			var sl := clampf(0.5 - 0.5 * x / maxf(0.55 * r, 0.001), 0.0, 1.0)
+			var wl := fk * sl
+			var wr2 := fk * (1.0 - sl)
+			_V.append(Vector3(x, y, z))
+			_N.append(nn)
+			var cc := _col(Vector3(x, y, z), nn, c)
+			cc.a = 1.0
+			_C.append(cc)
+			_BI.append_array([bh, bl, br, 0])
+			_BW.append_array([1.0 - wl - wr2, wl, wr2, 0.0])
+	for j in rows - 1:
+		for i in n:
+			var a0 := base + j * n + i
+			var a1 := base + j * n + (i + 1) % n
+			_tri(a0, a0 + n, a1)
+			_tri(a1, a0 + n, a1 + n)
 
 ## A curved cloth on one bone: an arc round the front (half-angle `ang`) from height
 ## y0 (radii r0) down to y1 (radii r1), both faces drawn (an apron's skirt).
@@ -1316,6 +1376,8 @@ func pose_frame(dt: float) -> void:
 			tg["smile"] = 1.0; tg["mouth_open"] = 0.5; tg["eye_happy"] = 0.6; tg["brow"] = 0.6
 		"hmph":
 			tg["smile"] = -0.3; tg["brow"] = -0.5; tg["eye_open"] = 0.75
+		"treat_up":
+			tg["smile"] = maxf(tg["smile"], 0.7); tg["brow"] = 0.7; tg["mouth_open"] = 0.25 * absf(sin(act_t * 3.0)); tg["eye_open"] = 1.1
 		"notice":
 			tg["brow"] = tg["brow"] + 0.15 * (1.0 - _ss(0.6, 0.9, k)); tg["eye_open"] = maxf(tg["eye_open"], 1.05)
 		"nod_lift":
@@ -1606,8 +1668,32 @@ func pose_frame(dt: float) -> void:
 		"give", "take":
 			var up := _ss(0.0, 0.2, k) * (1.0 - _ss(0.8, 1.0, k))
 			if act_at is Vector3:
+				# out of reach (sitting, or low): lean toward it from the hips
+				var lp3 := global_transform.affine_inverse() * (act_at as Vector3)
+				var far := clampf((Vector2(lp3.x, lp3.z).length() - 0.28 * H) / (0.25 * H), 0.0, 1.0)
+				sp_p += -0.45 * far * up
+				ch_p += -0.12 * far * up
 				act_reach.append(["r", act_at, up, "palm"])
 				_look_at_point(act_at)
+	# ---- knitting (hands low together, the needles ticking, the head bowed to the work)
+	var kn_w := _sm("knit", maxf(_cv("knit"), 1.0 if knitting else 0.0) * (0.0 if (a != "" or hello_step != "" or moving or _want > 0.2) else 1.0), 4.0, dt)
+	if kn_w > 0.001:
+		var tick := 0.012 * H * sin(t * 7.0)
+		var seated_k := w_sit
+		for sx in [-1.0, 1.0]:
+			var lap := Vector3(sx * 0.045 * H, lerpf(0.1, 0.06, seated_k) * H + (tick if sx > 0.0 else -tick * 0.5), lerpf(-0.13, -0.2, seated_k) * H)
+			late.append(["r" if sx > 0.0 else "l", "hips", "hips", 0.0, lap, kn_w, "grip"])
+		hd_p += -0.3 * kn_w
+		nk_p += -0.12 * kn_w
+	# ---- a biscuit held up for a trick
+	if a == "treat_up":
+		var up := _ss(0.0, 0.18, k) * (1.0 - _ss(0.85, 1.0, k))
+		if k < 0.05:
+			_offer_mesh("biscuit")
+		if _offer != null:
+			_offer.visible = k < 0.9
+		late.append(["r", "chest", "chest", 0.0, Vector3(0.08 * H, 0.42 * H + 0.012 * H * sin(act_t * 5.0), -0.3 * H), up, "grip"])
+		hd_p += 0.12 * up
 	# ---- a friendship's reaction as she comes near (see react())
 	match a:
 		"notice":
@@ -1889,7 +1975,13 @@ func pose_frame(dt: float) -> void:
 	var dn := _down
 	var ds := _dstyle()
 	var hips_back := 0.0
-	if dn > 0.001 and ds != "kneel":
+	var seated := w_sit > 0.5
+	if dn > 0.001 and seated:
+		# from the seat: a lean forward over the knees, the feet stay where they are
+		sp_p -= 0.42 * dn
+		ch_p -= 0.18 * dn
+		nk_p += 0.1 * dn
+	elif dn > 0.001 and ds != "kneel":
 		if ds == "crouch":
 			root_y -= 0.47 * leg * dn
 			hips_back = 0.08 * H * dn
@@ -1913,7 +2005,7 @@ func pose_frame(dt: float) -> void:
 	elif _h_look is Vector3:
 		look_on = true
 		_look_at_point(_h_look)
-	elif a in ["notice", "nod_lift", "call_pat", "clap", "open_arms", "dance", "slap", "delight"] and act_at is Vector3 and (a != "notice" or k < 0.62):
+	elif a in ["notice", "nod_lift", "call_pat", "clap", "open_arms", "dance", "slap", "delight", "treat_up"] and act_at is Vector3 and (a != "notice" or k < 0.62):
 		look_on = true
 		_look_at_point(act_at)
 	elif _follow is Vector3 and a == "" and friend != 0:
@@ -1969,9 +2061,9 @@ func pose_frame(dt: float) -> void:
 		pose("leg0_" + e, Vector3(float(L[0]), 0, sx * 0.02 + leg_roll - hip_roll))
 		pose("leg1_" + e, Vector3(float(L[1]), 0, 0))
 		pose("foot_" + e, Vector3(float(L[2]) - float(L[0]) - float(L[1]) - (sp_p * 0.0), 0, 0))
-		pose("held_" + e, Vector3.ZERO, Vector3.ZERO, Vector3.ONE * (0.001 if bool(_held_hidden.get(e, false)) else 1.0))
+		pose("held_" + e, Vector3.ZERO, Vector3.ZERO, Vector3.ONE * (0.001 if (bool(_held_hidden.get(e, false)) or (kn_w < 0.3 and bool(spec.get("knitting", false)))) else 1.0))
 	# the feet stay planted on the ground when down to her (the root carried the drop)
-	if dn > 0.001 and ds != "kneel":
+	if dn > 0.001 and ds != "kneel" and not seated:
 		_compute()
 		var rootg: Transform3D = _G[B["root"]]
 		for i in 2:
@@ -2007,7 +2099,7 @@ func pose_frame(dt: float) -> void:
 		_reach_ik(rc)
 	_compute()
 	for sd in _sock:
-		(_sock[sd] as Node3D).transform = _G[B["held_" + sd]]
+		(_sock[sd] as Node3D).transform = (_G[B["held_" + sd]] as Transform3D).orthonormalized()
 
 ## A hand to a point (world, or null: to the mouth), the arm swung in toward it.
 ## kind: "pat" (palm down, patting), "grip" (palm toward it), "palm" (palm up: offering
