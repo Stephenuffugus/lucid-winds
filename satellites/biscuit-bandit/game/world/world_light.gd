@@ -88,7 +88,9 @@ const FULL := {
 		"sky": [Color(0.66, 0.8, 0.96), Color(0.2, 0.44, 0.86), Color(0.48, 0.54, 0.5)], "sky_glow": [Color(1.0, 0.97, 0.88), 0.3],
 		"glow": 0.0, "lamps": 0.0, "moon": false,
 		"grade": {"lift": Color(0.02, 0.02, 0.035), "gain": Color(0.9, 0.87, 0.8), "sat": 1.1},
-		"dog": [Color(1.0, 0.9, 0.76), 0.62, 0.85], "rim": [0.7, 0.14],
+		# brief 132 (the reads table on b19: midday 9 of 12, she was at or under the pale paving's brightness in the
+		# child's, the gardener's and the lane's views): her own fill and the rim of sun a step up at midday only
+		"dog": [Color(1.0, 0.9, 0.76), 0.95, 1.2], "rim": [0.95, 0.2],
 	},
 	"evening": {
 		# brief 132 (seen on b18, the gate): the whole frame pink, a salmon-red wall band and a mauve road. The
