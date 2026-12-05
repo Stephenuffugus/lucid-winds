@@ -35,6 +35,7 @@ func _ready() -> void:
 	_home_kit()
 	_side_games_off()
 	_supper()
+	_friend_marks()
 	if sun != null:
 		sun.directional_shadow_max_distance = minf(sun.directional_shadow_max_distance, 11.0)
 		sun.shadow_blur = 2.5          # as the TOWN lane's Home: her low-sun shadow is not a hard bar
@@ -169,6 +170,7 @@ func _physics_process(dt: float) -> void:
 			return                                  # under the title: nothing moves on, nothing is saved
 	super(dt)
 	_supper_tick()
+	_marks_tick(dt)
 
 func save_now() -> void:
 	if held:
@@ -211,3 +213,44 @@ func _supper_tick() -> void:
 			and not bool(round_flags.get("lunch_eaten", false)):
 		# her sausages back on her plate (seen with them: the "Tut tut" puts them back): served again
 		meal.call("load_state", {"day": int(meal.get("day")), "emptied_day": int(meal.get("day")) - 1, "part": str(meal.get("part"))})
+
+# ---------------------------------------------------------------- friends you can see (CAST lane, CastFriendMarks)
+## The plan's part 4: a small face with four steps over a friend's head while she is within six metres, ALL of
+## them one draw call (the CAST lane's CastFriendMarks); the small row on screen is ours (story_ui). The rounds'
+## people and the old lady wear their step as `friend` (set_friend, which the story already calls); the cat's
+## step is handed here (its CAST body has no `friend` of its own). A stranger shows nothing until a hello.
+var marks: Node3D = null
+var _marks_t := 0.0
+var _cat_step := -1
+func _friend_marks() -> void:
+	if not ResourceLoader.exists("res://cast/friend_marks.gd"):
+		return
+	marks = (load("res://cast/friend_marks.gd") as Script).new()
+	marks.name = "FriendMarks"
+	add_child(marks)
+	marks.set("dog", dog)
+	if cast_rounds != null and marks.has_method("watch_rounds"):
+		marks.call("watch_rounds", cast_rounds)
+	var lb = lady.cast_body.body if lady != null and lady.get("cast_body") != null and lady.cast_body.get("body") != null else null
+	if lb is Node3D:
+		marks.call("watch", lb)
+	var cb = cat.cast.body if cat != null and cat.cast != null else null
+	if cb is Node3D:
+		marks.call("watch", cb)
+	_marks_tick(1.0)
+
+func _marks_tick(dt: float) -> void:
+	if marks == null:
+		return
+	_marks_t -= dt
+	if _marks_t > 0.0:
+		return
+	_marks_t = 0.4
+	var cb = cat.cast.body if cat != null and cat.cast != null else null
+	if cb is Node3D:
+		var lv := clampi(level("cat"), 0, 3)
+		if lv != _cat_step:
+			marks.call("set_step", cb, lv, _cat_step < 0)     # the first is quiet (a loaded save: simply there)
+			if lv >= 1:
+				marks.call("met", cb)
+			_cat_step = lv

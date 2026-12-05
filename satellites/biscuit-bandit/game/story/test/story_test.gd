@@ -2363,6 +2363,7 @@ func case_ev_joined() -> void:
 		"cast.react": _has("res://cast/person.gd", "react"), "cast.rounds": _has("res://cast/rounds.gd", "populate") and _has("res://cast/rounds.gd", "settle"),
 		"cast.cat_way": _has("res://cast/cat_way.gd", "next"), "cast.meal": _has("res://cast/meal.gd", "take") and _has("res://cast/meal.gd", "is_full") and _has("res://cast/meal.gd", "load_state"),
 		"cast.words": StoryWords.cast_lines().size() >= 20,
+		"cast.marks": _has("res://cast/friend_marks.gd", "watch_rounds") and _has("res://cast/friend_marks.gd", "set_step") and _has("res://cast/friend_marks.gd", "watch"),
 		"town.home": _has("res://town/home/home_world.gd", "kit") and _has("res://town/home/home_world.gd", "ground_kind_local"),
 		"town.basket": _has("res://town/home/h_basket.gd", "yaw") and _has_sig("res://town/home/h_basket.gd", "nap_asked"),
 		"world.dream": _has("res://world/world_look.gd", "dream"), "world.day": _has("res://world/world_look.gd", "on_day_part"),
@@ -2371,7 +2372,8 @@ func case_ev_joined() -> void:
 	# and in HOME they are the ones in use: her basket, the rounds' people wearing their steps, the supper
 	var inuse := {"basket": s.basket != null and s.basket.is_in_group("dog_basket"), "rounds": s.cast_rounds != null and (s.cast_rounds.get("members") as Dictionary).size() >= 4,
 		"supper": s.meal != null and bool(s.meal.call("is_full")), "lunch_hidden": not (s.lunch.get("vis") as Node3D).is_visible_in_tree(), "story_loop": s.is_in_group("story_loop"),
-		"ground": s.dog.ground_kind() != "", "sniff_in_panel": s.ui.actions.any(func(a): return a["id"] == "sniff")}
+		"ground": s.dog.ground_kind() != "", "sniff_in_panel": s.ui.actions.any(func(a): return a["id"] == "sniff"),
+		"friend_marks": s.get("marks") != null and (s.marks.get("_who") as Array).size() >= 7}
 	var missing := []
 	for k in J:
 		if not J[k]:
