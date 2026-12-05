@@ -88,6 +88,15 @@ people and three dogs about). Build budget in a funnel: 700 us a frame plus one 
 | The ferry OUT x10 | 21,730 | 61.3 ms | 16.0 ms | **4.7 ms** | 2.7 ms | 9.3 ms | 36.2 s |
 | The ferry BACK x10 | 21,730 | 46.5 ms | 15.5 ms | **5.6 ms** | 3.1 ms | 11.7 ms | 36.2 s |
 
+| *Second shift, WITH THE PEOPLE (two crowds, nine who stay put, four dogs), 08:20-08:50 UTC:* | | | | | | | |
+| The street, plain (lift run) | 3,695 | 201.2 ms | 72.7 ms | **43.8 ms** | 16.3 ms | | |
+| The lift UP x10 | 9,209 | 68.6 ms | 21.9 ms | **6.2 ms** | 5.1 ms | 9.7 ms | 15.3 s |
+| The lift DOWN x10 | 9,210 | 58.7 ms | 29.3 ms | **8.4 ms** | 5.3 ms | 24.4 ms | 15.3 s |
+| The street, plain (ferry run) | 3,628 | 191.1 ms | 60.5 ms | **43.3 ms** | 15.1 ms | | |
+| The ferry OUT x10 | 21,730 | 103.5 ms | 29.9 ms | **7.7 ms** | 4.8 ms | 16.7 ms | 36.2 s |
+| The ferry BACK x10 | 21,730 | 79.8 ms | 31.0 ms | **8.3 ms** | 4.8 ms | 31.6 ms | 36.2 s |
+
+(Second shift: the box ran seven lanes and their browsers; the wall clock is that load. The CPU clock is the game.)
 Bar met, both clocks: every ride's and every crossing's worst frame is under the street's worst, and by the CPU clock
 under the street's p99. The street's frames are dearer because eight people and three dogs pose there every frame; in
 a funnel nobody of the chunk left behind is alive and the figures of the chunk ahead are only lent from the pool. All
