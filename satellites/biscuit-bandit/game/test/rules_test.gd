@@ -23,7 +23,7 @@ func _ready() -> void:
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
-		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give"]
+		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave", "hello_button"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -72,6 +72,12 @@ func _ready() -> void:
 			"camera_perch": r = await case_camera_perch()
 			"camera_handback": r = await case_camera_handback()
 			"give": r = await case_give()
+			"tug": r = await case_tug()
+			"nose": r = await case_nose()
+			"wear": r = await case_wear()
+			"come_on": r = await case_come_on()
+			"shake_wave": r = await case_shake_wave()
+			"hello_button": r = await case_hello_button()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -1107,6 +1113,8 @@ func case_controls_clear() -> Dictionary:
 		var ids: Array = hits.keys()
 		for a in ids.size():
 			for b in range(a + 1, ids.size()):
+				if g.ui.SHARED.has([ids[a], ids[b]]) or g.ui.SHARED.has([ids[b], ids[a]]):
+					continue      # one place, never shown together (Turn and the hello paw)
 				var ha: Array = hits[ids[a]]
 				var hb: Array = hits[ids[b]]
 				if (ha[0] as Vector2).distance_to(hb[0]) < float(ha[1]) + float(hb[1]):
@@ -1699,13 +1707,403 @@ func case_give() -> Dictionary:
 	var face: Vector3 = person - g.dog.global_position
 	var facing: float = g.dog.forward().dot(Vector3(face.x, 0, face.z).normalized())
 	var nose1: float = g.dog.body.head.global_position.y
+	await frames(60)
+	var side_yaw: float = absf(wrapf(g.cam.cam_yaw - g.dog.heading, -PI, PI))
 	var it = g.dog.hand_over()
 	await frames(30)
 	var after: Dictionary = st()["dog"]
 	fl.queue_free()
 	var ok: bool = empty_refused and far_refused and moving_refused and accepted and float(c.get("give", 0.0)) >= 0.99 \
 		and stt["sitting"] and stt["giving"] and heard == ["sausages"] and float(c.get("tail_wag", 0.0)) >= 0.9 and facing > 0.9 \
-		and it != null and after["carrying"] == "" and after["gives"] == 1 and g.dog.mood.mood_name() == "proud"
+		and it != null and after["carrying"] == "" and after["gives"] == 1 and g.dog.mood.mood_name() == "proud" and side_yaw > 0.7
 	return {"pass": ok, "refused": {"empty": empty_refused, "far": far_refused, "moving": moving_refused}, "accepted": accepted,
 		"give": c.get("give", 0.0), "sitting": stt["sitting"], "offered": heard, "facing": snappedf(facing, 0.01),
-		"head_y_rise": snappedf(nose1 - nose0, 0.001), "wag": c.get("tail_wag", 0.0), "after": {"carrying": after["carrying"], "gives": after["gives"], "mood": g.dog.mood.mood_name()}}
+		"head_y_rise": snappedf(nose1 - nose0, 0.001), "camera_round_to_her_side": snappedf(side_yaw, 0.01), "wag": c.get("tail_wag", 0.0), "after": {"carrying": after["carrying"], "gives": after["gives"], "mood": g.dog.mood.mood_name()}}
+
+## Brief 79, Tug: the puppy holds the other end 0.9 m ahead. dog.tug(anchor): she
+## plants herself a mouth's length off, front low (the body pitched nose down),
+## faces it and shakes in bursts; the thumb pulled away from it pulls harder
+## (tug_force rises over 0.85) and she sways back but never walks off (stays within
+## 0.15 m of her mark); Grab lets go (no tumble). Again, and the puppy lets go
+## (tug_release): she tumbles back at least 0.15 m, bottom down, eyes wide, then is
+## pleased. Refused while carrying.
+func case_tug() -> Dictionary:
+	var fl := _far_floor()
+	await place(Vector3(0, -49.98, 0), 0.0)
+	var anchor: Vector3 = g.dog.global_position + Vector3(0.2, 0.25, -0.9)
+	await give("sausages")
+	var carry_refused: bool = not g.dog.tug(anchor)
+	g.dog.drop(true)
+	await frames(10)
+	var ok1: bool = g.dog.tug(anchor)
+	await frames(60)
+	var c := chn()
+	var calm_force: float = g.dog.tug_force
+	var dir: Vector3 = anchor - g.dog.global_position
+	dir.y = 0
+	var facing: float = g.dog.forward().dot(dir.normalized())
+	var dist0: float = dir.length()
+	stick(-dir.normalized(), 1.0)
+	var drift := 0.0
+	var pitch_min := 0.0
+	for i in 90:
+		await frames(1)
+		var dd: Vector3 = anchor - g.dog.global_position
+		dd.y = 0
+		drift = maxf(drift, absf(dd.length() - dist0))
+		pitch_min = minf(pitch_min, g.dog.body.tug_a)
+	var hard_force: float = g.dog.tug_force
+	var shakes: int = g.dog.tug_shakes
+	_release_all()
+	await press("grab")
+	await frames(30)
+	var let_go: bool = not g.dog.tugging and g.dog.tumbles == 0
+	# again, and the puppy lets go
+	await frames(30)
+	var ok2: bool = g.dog.tug(anchor)
+	await frames(40)
+	var p0: Vector3 = g.dog.global_position
+	g.dog.tug_release()
+	var tmax := 0.0
+	var wide := 0.0
+	for i in 30:
+		await frames(1)
+		tmax = maxf(tmax, float(chn().get("tumble", 0.0)))
+		wide = maxf(wide, float(chn().get("eye_wide", 0.0)))
+	await frames(60)
+	var back: float = (g.dog.global_position - p0).dot(-g.dog.forward())
+	fl.queue_free()
+	var ok: bool = carry_refused and ok1 and float(c.get("tug", 0.0)) >= 0.99 and facing > 0.9 and calm_force < 0.5 \
+		and hard_force > 0.85 and drift < 0.15 and pitch_min < -0.2 and shakes >= 1 and let_go and ok2 \
+		and tmax > 0.9 and wide > 0.9 and back > 0.15 and g.dog.tumbles == 1 and not g.dog.tugging
+	return {"pass": ok, "carry_refused": carry_refused, "tug": c.get("tug", 0.0), "facing": snappedf(facing, 0.01), "force_calm": snappedf(calm_force, 0.01),
+		"force_pulling": snappedf(hard_force, 0.01), "drift": snappedf(drift, 0.01), "body_pitch": snappedf(pitch_min, 0.01), "shake_bursts": shakes,
+		"grab_lets_go": let_go, "tumble": snappedf(tmax, 0.01), "eye_wide": snappedf(wide, 0.01), "tumbled_back": snappedf(back, 0.01), "tumbles": g.dog.tumbles}
+
+## Brief 79, Nose: a latch 0.6 m ahead, 0.45 m up, named by the story. Grab with
+## nothing in reach: she pushes it with her nose (channel nose reaches 0.9, her
+## head moves toward it), the signal nosed("latch") fires once, and she is proud.
+## A bell BEHIND her is not nosed by Grab; dog.nose() on a point 2 m off is refused.
+func case_nose() -> Dictionary:
+	var fl := _far_floor()
+	await place(Vector3(0, -49.98, 0), 0.0)
+	var latch: Vector3 = g.dog.global_position + Vector3(0.1, 0.45, -0.6)
+	g.dog.add_nose_target("latch", latch)
+	g.dog.add_nose_target("bell", g.dog.global_position + Vector3(0, 0.5, 0.7))
+	var heard := []
+	g.dog.nosed.connect(func(id, at): heard.append(id))
+	var h0: Vector3 = g.dog.body.head.global_position
+	await press("grab")
+	var peak := 0.0
+	var closest := 9.0
+	for i in 40:
+		await frames(1)
+		peak = maxf(peak, float(chn().get("nose", 0.0)))
+		closest = minf(closest, g.dog.body.head.global_position.distance_to(latch))
+	var proud: bool = g.dog.mood.mood_name() == "proud"
+	await frames(30)
+	g.dog.remove_nose_target("latch")
+	await press("grab")
+	await frames(40)
+	var far_refused: bool = not g.dog.nose(g.dog.global_position + Vector3(0, 0.4, -2.0))
+	fl.queue_free()
+	var ok: bool = peak >= 0.9 and heard == ["latch"] and proud and far_refused and closest < h0.distance_to(latch) - 0.08 and g.dog.noses == 1
+	return {"pass": ok, "nose_peak": snappedf(peak, 0.01), "heard": heard, "proud": proud, "head_closer_by": snappedf(h0.distance_to(latch) - closest, 0.001), "far_refused": far_refused, "noses": g.dog.noses}
+
+## Brief 79, Wear: a sheet (a box mesh) put on her with dog.wear(sheet, 3.5). It
+## hangs from the body's socket `wear` and goes with her as she trots 1.5 m
+## (stays within 0.25 m of her shoulders); channel wear reaches 1 and she peeps
+## out at least once (peep over 0.9); after 3.5 s it slips off by itself onto
+## the ground beside her (unworn fires, it is no longer on her). Again: a shake
+## (dog.shake_off()) takes it off within half a second.
+func case_wear() -> Dictionary:
+	var fl := _far_floor()
+	await place(Vector3(0, -49.98, 0), 0.0)
+	var sheet := MeshInstance3D.new()
+	sheet.name = "Sheet"
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.5, 0.1, 0.8)
+	sheet.mesh = bm
+	g.add_child(sheet)
+	var heard := []
+	g.dog.unworn.connect(func(th): heard.append(str(th.name)))
+	var put: bool = g.dog.wear(sheet, 3.5)
+	var on_socket: bool = sheet.get_parent() == g.dog.body.get("wear")
+	var start: Vector3 = g.dog.global_position
+	var follow := 0.0
+	for i in 60:
+		stick(Vector3(0, 0, -1), 1.0)
+		await frames(1)
+		var sh: Vector3 = g.dog.global_position + Vector3(0, 0.5, 0)
+		follow = maxf(follow, Vector2(sheet.global_position.x - sh.x, sheet.global_position.z - sh.z).length())
+	_release_all()
+	var moved: float = (g.dog.global_position - start).length()
+	var wear_c := float(chn().get("wear", 0.0))
+	var peep := 0.0
+	var off_at := -1
+	for i in 200:
+		await frames(1)
+		peep = maxf(peep, float(chn().get("peep", 0.0)))
+		if off_at < 0 and g.dog.wearing == null:
+			off_at = i
+	var on_ground: bool = sheet.get_parent() != g.dog.body.get("wear") and sheet.global_position.y < g.dog.global_position.y + 0.2
+	await frames(10)
+	var put2: bool = g.dog.wear(sheet, 30.0)
+	await frames(30)
+	g.dog.shake_off(0.8)
+	var shook_off := -1
+	for i in 30:
+		await frames(1)
+		if g.dog.wearing == null:
+			shook_off = i
+			break
+	sheet.queue_free()
+	fl.queue_free()
+	var ok: bool = put and on_socket and moved > 1.2 and follow < 0.25 and wear_c > 0.99 and peep > 0.9 and off_at >= 0 \
+		and on_ground and heard.size() == 2 and put2 and shook_off >= 0 and shook_off < 30
+	return {"pass": ok, "put": put, "on_socket": on_socket, "trotted": snappedf(moved, 0.01), "sheet_from_shoulders_max": snappedf(follow, 0.01),
+		"wear": wear_c, "peep_max": snappedf(peep, 0.01), "slipped_off_after_frames": off_at, "on_ground": on_ground, "unworn": heard, "shaken_off_in_frames": shook_off}
+
+## Brief 79, Come on: with no follower, Bark is a plain bark (no call). The story
+## sets dog.follower 3 m behind her and to her left: Bark is "come on": the signal
+## called(at) fires, the bark is soft, channel come_on reaches 0.9 with
+## come_on_side +1 (over her left shoulder), and her head turns round toward it
+## (the head's nose direction points more toward the follower than her body's).
+## A follower out ahead of her: Bark is a plain bark again.
+func case_come_on() -> Dictionary:
+	var fl := _far_floor()
+	await place(Vector3(0, -49.98, 0), 0.0)
+	var heard := []
+	g.dog.called.connect(func(at): heard.append(at))
+	await press("bark")
+	await frames(10)
+	var plain: bool = heard.is_empty() and g.dog.calls == 0
+	await frames(130)
+	var pt: Vector3 = g.dog.global_position + Vector3(-1.4, 0, 2.6)    # behind her, to her left (she faces -z)
+	g.dog.follower = pt
+	await press("bark")
+	var peak := 0.0
+	var side := 0.0
+	var head_dot := -2.0
+	var to: Vector3 = (pt - g.dog.global_position)
+	to.y = 0
+	to = to.normalized()
+	for i in 40:
+		await frames(1)
+		var c := chn()
+		if float(c.get("come_on", 0.0)) > peak:
+			peak = float(c.get("come_on", 0.0))
+			side = float(c.get("come_on_side", 0.0))
+		var hb: Basis = g.dog.body.head.global_transform.basis
+		var nz: Vector3 = -hb.z
+		nz.y = 0
+		head_dot = maxf(head_dot, nz.normalized().dot(to))
+	var body_dot: float = g.dog.forward().dot(to)
+	var soft: bool = g.dog.bark_soft
+	await frames(130)
+	g.dog.follower = g.dog.global_position + Vector3(0, 0, -3.0)
+	await press("bark")
+	await frames(10)
+	var ahead_plain: bool = heard.size() == 1
+	g.dog.follower = null
+	fl.queue_free()
+	var ok: bool = plain and heard.size() == 1 and peak >= 0.9 and side > 0 and head_dot > body_dot + 0.6 and soft and ahead_plain
+	return {"pass": ok, "plain_bark_no_call": plain, "calls": heard.size(), "come_on": snappedf(peak, 0.01), "side": side,
+		"head_toward": snappedf(head_dot, 0.01), "body_toward": snappedf(body_dot, 0.01), "soft": soft, "ahead_plain": ahead_plain}
+
+## Brief 79, Shake: dog.shake_off(1.2) is the whole-body shake from nose to tail:
+## the contract's shake channel is 1 throughout, shake_wave runs 0 to 1, the
+## head shakes hardest first and the tail last (the frame of the head's fastest
+## roll comes at least 0.3 s before the tail's fastest swing), the legs brace
+## wide, her eyes squeeze; after it she is pleased (a happy face).
+func case_shake_wave() -> Dictionary:
+	var fl := _far_floor()
+	await place(Vector3(0, -49.98, 0), 0.0)
+	await frames(30)
+	g.dog.shake_off(1.2)
+	var head_peak := [0.0, -1]
+	var tail_peak := [0.0, -1]
+	var last_h := 0.0
+	var last_t := 0.0
+	var waves := []
+	var all_shake := true
+	var blink := 0.0
+	for i in 72:
+		await frames(1)
+		var c := chn()
+		if i < 66 and float(c.get("shake", 0.0)) < 1.0:
+			all_shake = false
+		waves.append(float(c.get("shake_wave", 0.0)))
+		blink = maxf(blink, float(c.get("blink", 0.0)))
+		var hr: float = g.dog.body.bone_pose("head").basis.get_euler().z
+		var tr: float = g.dog.body.bone_pose("tail3").basis.get_euler().y
+		if i > 0:
+			if absf(hr - last_h) > head_peak[0]:
+				head_peak = [absf(hr - last_h), i]
+			if absf(tr - last_t) > tail_peak[0]:
+				tail_peak = [absf(tr - last_t), i]
+		last_h = hr
+		last_t = tr
+	var rising := true
+	for k in range(1, waves.size()):
+		if waves[k] + 0.001 < waves[k - 1] and waves[k - 1] < 0.99:
+			rising = false
+	await frames(20)
+	var happy := float(chn().get("eye_happy", 0.0))
+	var pleased: bool = g.dog.mood.mood_name() == "pleased"
+	fl.queue_free()
+	var ok: bool = all_shake and rising and waves.max() > 0.95 and head_peak[1] >= 0 and tail_peak[1] - head_peak[1] >= 18 and blink > 0.6 and pleased and g.dog.shakes == 1
+	return {"pass": ok, "shake_all_along": all_shake, "wave_rises": rising, "wave_max": snappedf(waves.max(), 0.01), "head_fastest_frame": head_peak[1], "tail_fastest_frame": tail_peak[1],
+		"blink": snappedf(blink, 0.01), "after_pleased": pleased, "eye_happy_after": snappedf(happy, 0.01), "shakes": g.dog.shakes}
+
+## The hello contract (BISCUIT-COMMON.md, 01:40 UTC 5 Dec), the DOG lane's side:
+## ONE paw button while someone greetable is within 2.2 m and 70 degrees of her
+## nose, gone when she leaves (behind her, 2.7 m off, 80 degrees off: none; one
+## already chosen is kept to 2.5 m so it does not flicker). A real touch on the
+## paw turns her to them (within 15 degrees), calls on_dog_hello(dog) once and
+## emits said_hello(node); a second tap at once does nothing (0.6 s). The E key
+## says hello while the paw is up and the event goes no further (carrying the
+## sausages beside them, E is a give: she sits and offers, and does NOT drop
+## them); with no one in reach E is still Grab (she drops them). The paw shares
+## Turn's place and they never show together; the stuck-at-the-gap Turn wins.
+func case_hello_button() -> Dictionary:
+	var fl := _far_floor()
+	var Y := -49.98
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(10)
+	var heard := []
+	g.dog.said_hello.connect(func(n): heard.append(str(n.name)))
+	var no_one: bool = not g.ui.button_visible("hello")
+	var gs: GreeterStub = preload("res://scripts/greeter_stub.gd").new()
+	gs.name = "Neighbour"
+	gs.kind = "play"
+	g.add_child(gs)
+	var spots := {}
+	for k in [["ahead45", 1.6, 45.0], ["behind", 1.5, 180.0], ["far", 2.7, 0.0], ["wide80", 1.5, 80.0], ["ahead", 1.6, 30.0], ["kept", 2.35, 30.0], ["left", 2.7, 30.0]]:
+		var a: float = deg_to_rad(k[2])
+		gs.global_position = Vector3(sin(a) * k[1], Y, -cos(a) * k[1])
+		await frames(3)
+		spots[k[0]] = g.ui.button_visible("hello")
+	var shown: bool = spots["ahead45"] and spots["ahead"] and spots["kept"] and not spots["behind"] and not spots["far"] and not spots["wide80"] and not spots["left"]
+	# the paw by a real touch, the neighbour 45 degrees off her nose
+	var a45 := deg_to_rad(45.0)
+	gs.global_position = Vector3(sin(a45) * 1.6, Y, -cos(a45) * 1.6)
+	await frames(3)
+	var kind_seen: String = g.ui.hello_kind
+	var near_name: String = st()["dog"]["greet_near"]
+	g.ui.touch_mode = true
+	var c: Vector2 = g.ui.buttons["hello"]["c"]
+	var tch := InputEventScreenTouch.new()
+	tch.index = 3
+	tch.position = c
+	tch.pressed = true
+	Input.parse_input_event(tch)
+	await frames(1)
+	var tch2 := tch.duplicate()
+	tch2.pressed = false
+	Input.parse_input_event(tch2)
+	await frames(1)
+	var told1 := gs.told
+	Input.parse_input_event(tch)
+	await frames(1)
+	Input.parse_input_event(tch2)
+	var told_again := gs.told
+	await frames(40)
+	var to: Vector3 = gs.greet_spot() - g.dog.global_position
+	var off: float = g.dog.forward().angle_to(Vector3(to.x, 0, to.z).normalized())
+	var pose := maxf(float(chn().get("hello", 0.0)), float(chn().get("bow", 0.0)))
+	var bowed := float(chn().get("bow", 0.0)) > 0.5      # the neighbour's kind is play: a play bow
+	var by_dog: bool = gs.told_by == g.dog
+	await frames(60)
+	# the player is not holding the camera: the lens has swung round to her side
+	var side_yaw: float = absf(wrapf(g.cam.cam_yaw - g.dog.heading, -PI, PI))
+	# and both on screen: her box and the neighbour's head inside the picture
+	var vp := Vector2(844, 390)
+	var dbox: Dictionary = g.dog.screen_box({"w": vp.x, "h": vp.y})
+	var hp: Vector2 = Dog.project(g.cam, vp, gs.global_position + Vector3(0, 1.6, 0))
+	var two_shot: bool = Rect2(Vector2(20, 10), vp - Vector2(40, 20)).has_point(hp) and float(dbox["h"]) > 0.2
+	var cam_at: Dictionary = g.cam.snapshot()
+	cam_at["dog_to_lens"] = snappedf(g.cam.global_position.distance_to(g.dog.global_position), 0.01)
+	cam_at["gs"] = Item._v(gs.global_position)
+	cam_at["dogp"] = Item._v(g.dog.global_position)
+	# a thumb left on the stick: walking past the neighbour, E stops her for a beat
+	# (she turns to them and greets), then the stick walks her on
+	gs.kind = "pat"
+	await place(Vector3(0, Y, 0), 0.0)
+	gs.global_position = Vector3(-1.0, Y, -2.6)
+	stick(Vector3(0, 0, -1), 0.7)
+	var walk_seen := 0.0
+	for i in 90:
+		await frames(1)
+		walk_seen = maxf(walk_seen, g.dog.ground_speed)
+		if g.dog.greet_near != null and i > 20:
+			break
+	await _key_e()
+	await frames(22)
+	var held_speed: float = g.dog.ground_speed
+	await frames(25)
+	var to2: Vector3 = gs.greet_spot() - g.dog.global_position
+	var off_walk: float = g.dog.forward().angle_to(Vector3(to2.x, 0, to2.z).normalized())
+	var told_walk := gs.told
+	await frames(60)
+	var walks_on: float = g.dog.ground_speed
+	_release_all()
+	await frames(40)
+	var stop_ok: bool = walk_seen > 1.0 and held_speed < 0.4 and off_walk < deg_to_rad(20.0) and told_walk == 2 and walks_on > 0.5
+	# E with the sausages in her mouth: away from the neighbour, E drops them (Grab)
+	g.ui.touch_mode = false
+	gs.global_position = Vector3(0, Y, 6.0)
+	await frames(3)
+	await give("sausages")
+	await frames(10)
+	await _key_e()
+	await frames(10)
+	var e_dropped: bool = st()["dog"]["carrying"] == ""
+	await give("sausages")
+	await frames(30)
+	gs.global_position = g.dog.global_position + g.dog.forward() * 1.1
+	await frames(5)
+	var kind_carry: String = g.ui.hello_kind
+	await frames(40)
+	await _key_e()
+	await frames(40)
+	var sd: Dictionary = st()["dog"]
+	var e_gave: bool = sd["carrying"] == "sausages" and sd["giving"] and sd["sitting"] and gs.told == 3
+	# shared place: Turn and the paw never both
+	g.ui.hello_on = true
+	g.ui.can_turn = true
+	g.ui.turn_prompt = false
+	var share1: bool = g.ui.button_visible("hello") and not g.ui.button_visible("turn")
+	g.ui.turn_prompt = true
+	var share2: bool = not g.ui.button_visible("hello") and g.ui.button_visible("turn")
+	g.ui.can_turn = false
+	g.ui.turn_prompt = false
+	var place_ok := true
+	for sz in [Vector2(844, 390), Vector2(568, 320), Vector2(390, 844)]:
+		var L: Dictionary = g.ui.layout_for(sz.x, sz.y)
+		var hb: Array = L["buttons"]["hello"]
+		var hc: Vector2 = hb[0]
+		var hr: float = hb[1]
+		place_ok = place_ok and hc == L["buttons"]["turn"][0] and hc.x - hr >= 0 and hc.y - hr >= 0 and hc.x + hr <= sz.x and hc.y + hr <= sz.y and (hr + 8.0) * 2.0 >= 48.0
+	var told_n := gs.told
+	gs.queue_free()
+	fl.queue_free()
+	await frames(2)
+	var ok: bool = no_one and shown and kind_seen == "play" and near_name == "Neighbour" and told1 == 1 and told_again == 1 and heard.size() >= 1 and heard[0] == "Neighbour" \
+		and off < deg_to_rad(15.0) and pose > 0.5 and bowed and by_dog and side_yaw > 0.6 and two_shot and e_dropped and stop_ok and kind_carry == "give" and e_gave and heard.size() == 3 and share1 and share2 and place_ok
+	return {"pass": ok, "no_one": no_one, "paw_at": spots, "kind": kind_seen, "near": near_name, "told_by_touch": told1, "second_tap_at_once": told_again,
+		"said_hello": heard, "facing_off_deg": snappedf(rad_to_deg(off), 0.1), "hello_pose": snappedf(pose, 0.01), "play_bow": bowed, "told_by_dog": by_dog, "camera_round_to_her_side": snappedf(side_yaw, 0.01),
+		"two_shot": {"head_px": [roundi(hp.x), roundi(hp.y)], "dog_h": dbox["h"], "dog_box": dbox["box"], "ok": two_shot, "cam": cam_at}, "stick_held": {"walking": snappedf(walk_seen, 0.01), "speed_after_E": snappedf(held_speed, 0.01), "facing_off_deg": snappedf(rad_to_deg(off_walk), 0.1), "walks_on": snappedf(walks_on, 0.01), "ok": stop_ok},
+		"E_far_drops": e_dropped, "kind_carrying": kind_carry, "E_near_gives": e_gave, "giving": sd["giving"], "told": told_n, "shared_place": [share1, share2], "place_ok": place_ok}
+
+func _key_e() -> void:
+	var k := InputEventKey.new()
+	k.physical_keycode = KEY_E
+	k.keycode = KEY_E
+	k.pressed = true
+	Input.parse_input_event(k)
+	await frames(1)
+	var k2 := k.duplicate()
+	k2.pressed = false
+	Input.parse_input_event(k2)
+	await frames(1)

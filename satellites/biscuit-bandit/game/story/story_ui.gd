@@ -7,6 +7,7 @@ extends "res://street/street_ui.gd"
 
 var mission_title := ""
 var mission_line := ""
+var mission_other := ""          # the other mission's title, beside the title, small ("or ...")
 var residents: Array = []        # [[who, level], ...] in the order met
 var pulse := {}                  # who -> seconds left of the pulse
 var panel_rect := Rect2()
@@ -42,8 +43,9 @@ func _draw_panel() -> void:
 	var line := mission_line
 	var tw := f.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var tw0 := f.get_string_size(mission_title, HORIZONTAL_ALIGNMENT_LEFT, -1, int(PANEL_TITLE_FS * u)).x
+	var two := tw0 + (f.get_string_size("or " + mission_other, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * u)).x + 10 * u if mission_other != "" else 0.0)
 	var per := 92.0 * u
-	var w := maxf(maxf(tw, tw0) + 24 * u, per * maxi(1, residents.size()) + 16 * u)
+	var w := maxf(maxf(tw, two) + 24 * u, per * maxi(1, residents.size()) + 16 * u)
 	var h := (50.0 if residents.is_empty() else 80.0) * u
 	panel_rect = Rect2(x, y, w, h)
 	_b_rect(panel_rect, Color(0.08, 0.06, 0.05, 0.4))
@@ -63,6 +65,11 @@ func _draw_panel() -> void:
 	var tc := Vector2(x + 12 * u, y + 18 * u)
 	canvas.draw_string_outline(f, tc, mission_title, HORIZONTAL_ALIGNMENT_LEFT, -1, int(PANEL_TITLE_FS * u), int(4 * u), Color(0.1, 0.07, 0.05, 0.7))
 	canvas.draw_string(f, tc, mission_title, HORIZONTAL_ALIGNMENT_LEFT, -1, int(PANEL_TITLE_FS * u), Color(1.0, 0.8, 0.45))
+	if mission_other != "":
+		var ox := tc.x + tw0 + 10 * u
+		var os := "or " + mission_other
+		canvas.draw_string_outline(f, Vector2(ox, tc.y), os, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * u), int(3 * u), Color(0.1, 0.07, 0.05, 0.6))
+		canvas.draw_string(f, Vector2(ox, tc.y), os, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * u), Color(0.98, 0.92, 0.8, 0.85))
 	var lc := Vector2(x + 12 * u, y + 40 * u)
 	canvas.draw_string_outline(f, lc, line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(5 * u), Color(0.1, 0.07, 0.05, 0.8))
 	canvas.draw_string(f, lc, line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.99, 0.95, 0.88))
@@ -135,3 +142,46 @@ func icon(id: String, c: Vector2, s: float, col: Color) -> void:
 			_b_line(c + Vector2(-0.6, 0.2) * s, c + Vector2(0.6, -0.2) * s, s * 0.35, col)
 		_:
 			super(id, c, s, col)
+
+# ---------------------------------------------------------------- the sniff button (third pass)
+## SNIFF: into the dog's own eyes to see smells (hide and seek's cat). A small round
+## button left of Jump, low and clear of the middle of the picture.
+func layout_for(w: float, h: float) -> Dictionary:
+	var L: Dictionary = super(w, h)
+	var B: Dictionary = L["buttons"]
+	if h > w:
+		B["sniff"] = [Vector2(w - 250, h - 52), 27.0]
+	else:
+		B["sniff"] = [Vector2(w - 244, h - 46), 27.0]
+	return L
+
+var sniff_on := false
+func _draw_button(id: String) -> void:
+	if id != "sniff":
+		super(id)
+		return
+	var b: Dictionary = buttons[id]
+	var c: Vector2 = b["c"]
+	var r: float = b["r"]
+	var on := sniff_on
+	_k_disc(c, r, Color(0.45, 0.85, 0.4, 0.42) if on else (C_DOWN if held.has(id) else C_FILL), 24)
+	_k_ring(c, r, 2.0 * u, C_LINE, 32)
+	# a nose: a soft round shape with two nostrils, and three scent waves over it
+	var k := r / 27.0
+	var ic := c + Vector2(0, -3) * k
+	_k_disc(ic + Vector2(-3.5, 2) * k, 7.0 * k, C_ICON, 14)
+	_k_disc(ic + Vector2(3.5, 2) * k, 7.0 * k, C_ICON, 14)
+	_k_disc(ic + Vector2(-3.6, 3.6) * k, 2.2 * k, Color(0.15, 0.12, 0.1), 8)
+	_k_disc(ic + Vector2(3.6, 3.6) * k, 2.2 * k, Color(0.15, 0.12, 0.1), 8)
+	for i in 3:
+		var x := (i - 1) * 6.0
+		_k_arc(ic + Vector2(x, -10) * k, 3.0 * k, -PI * 0.9, -PI * 0.1, 1.6 * u, Color(0.6, 1.0, 0.55, 0.95), 8)
+	var fs := int(12 * u)
+	var label := "Sniff"
+	var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	_labels.append([label, c + Vector2(-tw * 0.5, r * 0.7), fs])
+
+func set_sniff(on: bool) -> void:
+	if on != sniff_on:
+		sniff_on = on
+		_kcache = {}
