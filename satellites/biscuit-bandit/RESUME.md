@@ -4,12 +4,13 @@
 dog c0aef336a (fast-forward, HELLO READY 7f3fbd59c), story 7714f9c9c (it carried cast 8dbcea4c9: OLD LADY, CHILD,
 POSTMAN, CROW, PUPPY READY), town 690b8623d, sound b4f46111c. Rules on the merge: room 48/48, story 41/41, cast 47/47,
 sound 6/6 (its runner needs `$BB_SCRATCH/wav` linked to `/tmp/biscuit-scratch-sound/wav`), town 28/28, home 5/5,
-street 15/15, sniff 11/11, hero 42/49 (paws_up, camera_tight as step 8 + the five new moves on the painted body),
-world-town 12/15 (her block whole at frame 9). NEW: `test/world-facing.mjs` 36/36 (she faces away at second one in
-every steered place: PROVEN headless), the portrait guard, Her lunch opens on the dog, Meet the neighbours opens
-between the old lady and the postman with extras and the puppy, the music plumbing. Step 9 NOT released yet.
-NOW: browser chain 1 (`/tmp/biscuit-scratch-world/chain1.sh`, pictures `shots/s9-*`), then the lights (task 5), the
-budget table, release, the sheet. Detail: the step 9 block at the top of `NOTES-world.md`.
+street 15/15, sniff 11/11, hero 42/49, world-town 12/15 (her block whole at frame 9), NEW world-facing 37/37.
+BUILT: she faces away (proven), every place opens on a three-quarter view behind her right shoulder, the portrait
+guard, Her lunch opens on the dog, Meet the neighbours opens between the old lady (face 43 px) and the postman with
+extras and the puppy, the van's rear dressed, Evening warmer, the market lit in its view, the music plumbing.
+Step 9 NOT released yet (05:46). NOW: browser runs on candidate two (`/tmp/biscuit-scratch-world/b2/release/dog-dev`,
+served on 8959): `chain1b.sh` (face, green, lineup, handback) then `chain2.sh` (lights, budget x3, worst); then the
+viaduct slab, the budget table, the release (`tools/release-web.sh`), the sheet `sheets/world-step9.png`, report 108.
 
 **State, 5 Dec 2026, 05:10 UTC, the DOG lane after the owner played step 8 (brief 79 amended at its top), DONE
 but for three pictures:** the box restarted 00:29 (scratch rebuilt: `tools/check.sh 1`). The world's step 8
