@@ -213,11 +213,28 @@ func _mission_moving() -> bool:
 
 func _line_for() -> String:
 	match step:
+		"cat":
+			# coached in place: why it ran off, and the Sit when she is near enough
+			if main.cat.mode in ["puff", "flee", "away"]:
+				return "cat_away"
+			var cp: Vector3 = main.cat.spot
+			if Vector2(main.dog.global_position.x - cp.x, main.dog.global_position.z - cp.z).length() < StoryCat.NEAR_SIT:
+				return "cat_sit"
+			return "cat"
 		"take":
 			var p: Vector3 = main.dog.global_position
 			if main.corner.in_room(p) or main.corner.on_sill(p):
 				return "take_in"
-			return "take_flap" if main.corner.window_mode != "open" else "take"
+			if main.corner.window_mode != "open":
+				return "take_flap"
+			# the climb, coached in place: the water butt, then her sill
+			var b := CornerWorld.BUTT
+			var flat := Vector2(p.x - b.x, p.z - b.z).length()
+			if flat < 0.6 and p.y > 0.35:
+				return "take_sill"
+			if flat < 2.6:
+				return "take_butt"
+			return "take"
 		"ending":
 			return "tut" if ending == "tut" else "got_away"
 		"free":
