@@ -9,7 +9,7 @@ extends Node
 ## moves them for the frame.
 
 const MARGIN := 8.0
-const TOP := 56.0             # under the "In development" pill and the paw-print meter (both end about 50 px down)
+const TOP := 96.0             # under the pill, the paw-print meter and (step 10) the goal line (it ends about 90 px down)
 const OFF := 0.5              # a speaker further off the picture than half its bubble is left off (never dragged in)
 const MAX_PX := 30.0          # a line's height on screen at most (pixels of a 390 px tall view)
 const REF_H := 390.0
