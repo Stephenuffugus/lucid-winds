@@ -73,6 +73,15 @@ The child is on the pavement in every street view now: the street views were the
 - The rose bed's pale edging stones read as teeth: a low dark brick edge now.
 - By the water butt, Grab dug her vegetable bed instead of reaching for the ball: Grab beside the ball on a top is
   now paws up first (rule `ball_turns` checks no dig).
+- The wool trail view (the old lady's lawn, looking east) read 60.1k triangles in one frame (the overlay) and
+  56,120 in the next: the child on the street 10 to 13 m off is now in it. Past 9 m from the lens she is now the
+  CAST lane's cheap build (880 triangles, posed every third frame; `StoryBall.FAR_M`, by the engine's visibility
+  ranges): about 2,000 triangles off every view that sees her from afar. Re-measured below if the queue allowed.
+- The never-shot pictures, shot: her lost things (the slippers read pink on the lawn; the glove, the hat and
+  the trowel do NOT read: small, and the hat is through her front window); the wool trail (thin red lines from
+  the dog's mouth: read as wool, but thin); the hose (a green line down the passage, the reel: reads); her face
+  close from the player's camera (the bench hello: reads: bun, glasses, cardigan, she bends to her); the worst
+  angle (below, if the queue allowed).
 - Good: the CAST old lady on her bench is a person at last (white bun, glasses, lilac cardigan; she bends to pat);
   the child cheering with both arms up reads at once; the ball in the dog's mouth reads red; the dig holes and the
   clods read from the chase camera; the child seen at the far end of the passage while the dog digs.

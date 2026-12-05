@@ -80,6 +80,7 @@ func setup(s: Node) -> void:
 	child.rotation.y = atan2(-(-0.7), -(-1.0))   # facing north-west, toward her own ball's home and the dog's start
 	if child.has_method("set_shadow"):
 		child.set_shadow("blob")
+	_far_body()
 	child.connect("took", _on_took)
 	child.connect("threw", _on_threw)
 	child.connect("hello_answered", _on_answered)
@@ -102,6 +103,33 @@ func setup(s: Node) -> void:
 		dog.connect("said_hello", _on_dog_hello)
 	dog.connect("dropped", _on_dropped)
 	mission = StoryMission.new("ball", self, s.save_file)
+
+## (5 Dec, budget) Past FAR_M from the lens the child is the CAST lane's cheap build (spec
+## "lod": 1, about 800 triangles, posed every third frame) instead of her full one (2,868):
+## from the old lady's lawn she is 10 to 13 m off on the street and the wool-trail view had
+## reached 60.1k. Both bodies by the engine's own visibility ranges (no switching by hand); the
+## cheap one is a child of the full one, so it walks where she walks.
+const FAR_M := 9.0
+var child_far: Node3D = null
+func _far_body() -> void:
+	var spec: Dictionary = (load("res://cast/residents.gd").ROLES["child"]["spec"] as Dictionary).duplicate()
+	spec["lod"] = 1
+	child_far = CastPerson.new(spec)
+	child_far.role = "child"
+	child_far.set_mood("happy")
+	child_far.set("greetable", false)
+	child_far.set("hello_enabled", false)
+	child_far.set("wants_items", false)
+	child_far.set("down_to_her", false)
+	child_far.make()
+	child_far.name = "CastChildFar"
+	child.add_child(child_far)
+	child_far.set_far(true)
+	for n in child.find_children("*", "GeometryInstance3D", false, false):
+		if not (n is Label3D):
+			(n as GeometryInstance3D).visibility_range_end = FAR_M
+	for n in child_far.find_children("*", "GeometryInstance3D", true, false):
+		(n as GeometryInstance3D).visibility_range_begin = FAR_M
 
 ## The rose bed: three bushes, each its own node so it can bend (3 draw calls, no shadow).
 func _roses() -> void:
@@ -209,6 +237,10 @@ func _physics_process(dt: float) -> void:
 	# the cast's own hello answers only while the ball is in her hand (else she would throw a ball she has not got)
 	child.hello_enabled = (has_ball and plan in ["play", "fetch"]) or dog.carrying == ball
 	child.show_held("r", has_ball)
+	if child_far != null:
+		child_far.show_held("r", has_ball)
+		child_far.set_friend(int(story.level("child")))
+		child_far.set_pose(child.pose_name)
 
 func _set_plan(p: String) -> void:
 	plan = p

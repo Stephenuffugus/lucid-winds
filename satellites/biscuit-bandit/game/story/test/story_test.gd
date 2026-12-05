@@ -1837,4 +1837,9 @@ func case_ball_hello() -> void:
 	log["took"] = await _take_ball(400)
 	await _drop_at_child()
 	log["back"] = B().has_ball
-	ok("ball_hello", log["out"] == "dropped" and log["took"] and log["back"] and log["level"] >= 1, log)
+	# (budget) past 9 m she is the cheap build: about 800 triangles instead of 2,868
+	var far_tris := 0
+	if B().child_far != null:
+		far_tris = int(B().child_far.cost().get("tris", 0))
+	log["far_tris"] = far_tris
+	ok("ball_hello", log["out"] == "dropped" and log["took"] and log["back"] and log["level"] >= 1 and far_tris > 0 and far_tris < 1200, log)
