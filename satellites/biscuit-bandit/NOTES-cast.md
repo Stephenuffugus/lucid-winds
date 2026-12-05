@@ -10,8 +10,8 @@
   two-shot's cost were queued last (tmux cast128g / cast128k2).
   NEXT (a later shift): the porch-shade faces at night (5 left: a lamp in front of a face, or a brow a shade
   darker under a roof); the call bubbles at 12 m (6 px: MAX_GROW 2.6 is the limit); the fight and the laugh from
-  the chase lens (too small at 3 m); the old lady's white hair glows at night (hair is not on the face fill but
-  takes the rim: tone it down at night).
+  the chase lens (too small at 3 m); the old lady's white hair glows at night, before and with the night face
+  (the cause not looked into: the rim, the edge light or the grade).
 - SHIFT 6b (brief 128 resumed after the box restarted 13:03 UTC 5 Dec; every shot of 11:51-12:23 was in /tmp and is
   GONE; stop by 16:25). 13:30 engine back; merged the dog's newer head 8f950b3da (brief 127 done): 75/75 on it.
   13:45 (3e80edafd) THE BEAT LENS asked of DOG: `person.frame_points()` (the top of her head, both fingers, her
