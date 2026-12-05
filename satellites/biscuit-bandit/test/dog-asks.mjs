@@ -12,10 +12,12 @@
 import { launch, SHOTS } from './harness.mjs';
 import fs from 'fs';
 const [base, mode = 'new'] = process.argv.slice(2);
-// new = every NEW frame; newa = the seconds, the sprint, the profile; newb = the take, the sausages
-const A = mode === 'new' || mode === 'newa' || mode === 'old';
+// new = every NEW frame; newa = the seconds, the sprint, the profile; newb = the take, the sausages;
+// sprint_old / sprint_new = the sprint only
+const S = mode.startsWith('sprint');
+const A = mode === 'new' || mode === 'newa' || mode === 'old' || S;
 const B = mode === 'new' || mode === 'newb';
-const tag = mode === 'old' ? 'old' : 'new';
+const tag = (mode === 'old' || mode === 'sprint_old') ? 'old' : 'new';
 fs.mkdirSync(SHOTS, { recursive: true });
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const browser = await launch();
@@ -41,7 +43,7 @@ try {
   };
   const P = [-2.6, 0.02, 1.0];
   const H = -1.5708;                       // she faces +x
-  if (A && tag === 'new') {
+  if (A && tag === 'new' && !S) {
     // 1. the place's first seconds, no touch at all: second one, second eight (catchup so the
     //    game clock keeps up with a slow page)
     await dbg({ cam_goal: false, watcher_off: true, catchup: 12 });
@@ -54,13 +56,13 @@ try {
   // 2. the sprint from behind: along the kitchen's open south side, +x (the living room is too
   //    short: the lens is still rising out of the walls when she reaches full speed)
   await dbg({ props: [], dog: [0.35, 0.02, 1.9], yaw: H, stop: true }); await gameWait(0.5, 8000);
-  await dbg({ catchup: 2 });
+  await dbg({ catchup: 1 });            // one step a frame: the picture lands while she is still at speed
   await dbg({ move: [1.0, 0.0, true] });
-  { const w0 = Date.now(); for (;;) { s = await q(page, 'state'); if ((s.dog.speed >= 6.6 && s.dog.pos[0] >= 3.0) || s.dog.pos[0] >= 4.3 || Date.now() - w0 > 20000) break; } }
+  { const w0 = Date.now(); for (;;) { s = await q(page, 'state'); if (s.dog.speed >= 6.3 || s.dog.pos[0] >= 3.6 || Date.now() - w0 > 40000) break; } }
   await shot('sprint-' + tag);
   await dbg({ stop: true, catchup: 12 }); await gameWait(0.4, 6000);
   // 3. her left (dark-ear) profile: the lens held round to her side
-  await dbg({ dog: P, yaw: H, stop: true, cam_yaw: H - 1.5708, cam_hold: -6 }); await gameWait(1.0, 8000); await shot('profile-' + tag);
+  if (!S) await dbg({ dog: P, yaw: H, stop: true, cam_yaw: H - 1.5708, cam_hold: -6 }); if (!S) { await gameWait(1.0, 8000); await shot('profile-' + tag); }
   }
   if (B) {
     // 4. taking a crust from a stand-in hand held at her mouth's height (the lens at her right side)
