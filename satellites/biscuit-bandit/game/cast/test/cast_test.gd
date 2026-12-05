@@ -42,7 +42,7 @@ func _ready() -> void:
 		"crow_cost", "crow_channels", "crow_acts", "crow_fly", "crow_reads", "crow_gait",
 		"dog_cost", "dog_channels", "dog_acts", "dog_poses", "dog_gait",
 		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait", "baker", "face_contrast",
-		"rounds_spots", "rounds_walk", "marks_one_draw", "marks_clear", "marks_are_friends", "best_from_far",
+		"rounds_spots", "rounds_walk", "marks_one_draw", "marks_clear", "marks_are_friends", "best_from_far", "night_lit",
 		"perform_tut_tut", "perform_gasp_laugh", "meal_remembers", "words_short", "cat_never_stuck", "cat_trust_tail", "rim_hook", "person_lod"]
 	for c in cases:
 		if only.is_empty() or c in only:
@@ -2115,11 +2115,17 @@ func _case_face_contrast() -> Dictionary:
 		var ir := CastRig.darker(Color(0.2, 0.12, 0.07), sk, 0.3)
 		var lp := CastRig.lip_of(sk)
 		var dh := absf(fposmod(float(hue.call(lp)) - float(hue.call(sk)) + 180.0, 360.0) - 180.0)
+		var deep := CastRig.is_deep(sk)
 		var row := {"who": t[0], "skin": [snappedf(sk.r, 0.01), snappedf(sk.g, 0.01), snappedf(sk.b, 0.01)], "luma": snappedf(ys, 0.01),
-			"brow": snappedf(CastRig.luma(br) / ys, 0.01), "pupil": snappedf(CastRig.luma(ir) / ys, 0.01), "lips": snappedf(CastRig.luma(lp) / ys, 0.01), "lip_hue": snappedf(dh, 0.1)}
+			"brow": snappedf(CastRig.luma(br) / ys, 0.01), "pupil": snappedf(CastRig.luma(ir) / ys, 0.01), "lips": snappedf(CastRig.luma(lp) / ys, 0.01), "lip_hue": snappedf(dh, 0.1),
+			"deep": deep, "sheen": snappedf(CastRig.luma(CastRig.sheen_of(sk)) / ys, 0.01)}
 		rows.append(row)
-		if ys < 0.299 or ys > 0.645 or row["brow"] > 0.401 or row["pupil"] > 0.301 or row["lips"] > 0.551 or dh < 5.0 or not (sk.r >= sk.g and sk.g >= sk.b):
+		# (brief 127 item 5) a DEEP skin (luma DEEP_FLOOR..SKIN_FLOOR) keeps its colour and reads by LIGHTER
+		# features: lips at least 1.55 x its luma and rosier, a sheen at least 1.7 x
+		var lips_ok: bool = (row["lips"] >= 1.55 and row["sheen"] >= 1.7) if deep else (row["lips"] <= 0.551)
+		if ys < CastRig.DEEP_FLOOR - 0.001 or ys > 0.645 or row["brow"] > 0.401 or row["pupil"] > 0.301 or not lips_ok or dh < 5.0 or not (sk.r >= sk.g and sk.g >= sk.b):
 			bad.append(row)
+	var deep_n := rows.filter(func(r): return bool(r["deep"]) and r["who"] != "test").size()
 	# one fill over the whole face (the dark test face): the head's front, the eyes, the brows, the mouth
 	var q := CastPerson.new({"skin": Color(0.33, 0.21, 0.15)})
 	q.idle = false
@@ -2134,7 +2140,7 @@ func _case_face_contrast() -> Dictionary:
 	var even := true
 	for bn in ["eye_l", "brow_l", "mouth_o"]:
 		even = even and absf(float(fills.get(bn, -1.0)) - want) < 0.02
-	return {"pass": bad.is_empty() and even and rows.size() >= 9, "tones": rows.size(), "bad": bad, "fill_wanted": snappedf(want, 0.01), "fills": fills, "rows": rows}
+	return {"pass": bad.is_empty() and even and rows.size() >= 9 and deep_n >= 1, "tones": rows.size(), "deep_in_the_cast": deep_n, "bad": bad, "fill_wanted": snappedf(want, 0.01), "fills": fills, "rows": rows}
 
 # ------------------------------------------------------------------ step 10: the rounds (brief 116 item 1)
 ## Where the book (part 3) puts each resident, as an area of HOME (x east, z south) or "in"
@@ -2563,6 +2569,32 @@ func _case_best_from_far() -> Dictionary:
 		ok = ok and r_ok
 		out[role] = rows
 	return {"pass": ok, "roles": out}
+
+## (brief 127 item 4) Every place a resident is SHOWN at night (and the old lady's door, the night
+## "Tut tut") has its light in CastRounds.NIGHT_LIGHTS: within 1.2 m across and over the head (the
+## light reaches the face), warm, reaching at least 3 m.
+func _case_night_lit() -> Dictionary:
+	var need := ["lady_door"]
+	for role in CastRounds.DAY:
+		var e: Dictionary = (CastRounds.DAY[role] as Dictionary).get("night", {})
+		if bool(e.get("shown", true)) and e.has("place") and not (str(e["place"]) in need):
+			need.append(str(e["place"]))
+	var res := {}
+	var ok := true
+	for place in need:
+		var spot: Vector3 = (CastRounds.PLACES[place]["chain"] as Array)[0]
+		var best := 99.0
+		var lit := false
+		for l in CastRounds.NIGHT_LIGHTS:
+			var at: Vector3 = l["at"]
+			var across := Vector2(at.x - spot.x, at.z - spot.z).length()
+			var c: Color = l["color"]
+			if across < best:
+				best = across
+			lit = lit or (across < 1.2 and at.y > 1.2 and c.r > c.b + 0.3 and float(l["range"]) >= 3.0)
+		res[place] = {"light_across_m": snappedf(best, 0.01), "lit": lit}
+		ok = ok and lit
+	return {"pass": ok and need.size() >= 3, "places": res}
 
 ## A stand-in dog with the DOG lane's said_hello signal.
 class SayDog extends Node3D:

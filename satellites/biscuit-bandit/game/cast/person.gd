@@ -1261,7 +1261,7 @@ func _shapes() -> void:
 		_btube(path, rr, wts, cols, cuts, 6, false, true)
 		sph(a0, (0.03 + 0.007 * bk) * u, Vector3(-sx * 0.003 * u, -0.012 * u, 0), top, Vector3(1.0, 1.0, 1.05), 6, 4)
 		# the hand: a palm, four fingers together a little curled, a thumb in front
-		sph(hn, 0.032 * u, Vector3(0, -0.03 * u, -0.002 * u), skin_f, Vector3(0.36, 1.0, 0.8), 6, 3)
+		sph(hn, 0.032 * u, Vector3(0, -0.03 * u, -0.002 * u), (CastRig.lighter(skin_f.lerp(Color(0.8, 0.6, 0.52), 0.3), skin_f, 1.3) if (v2 and CastRig.is_deep(skin_f)) else skin_f), Vector3(0.36, 1.0, 0.8), 6, 3)
 		if lo:
 			continue
 		sph(hn, 0.029 * u, Vector3(-sx * 0.003 * u, -0.07 * u, -0.004 * u), skin_f, Vector3(0.34, 1.0, 0.72), 5, 3, Vector3(0, 0, sx * 0.15))
@@ -1284,10 +1284,13 @@ func _shapes() -> void:
 		for sx in [-1.0, 1.0]:
 			sph("head", 0.17 * hr, Vector3(sx * 0.72 * hr, -0.04 * hr, 0.06 * hr), skin.darkened(0.06), Vector3(0.42, 1.0, 0.68), 5, 3)
 		# the bridge of the nose catches the light (v2), and so do the cheekbones
-		sph("head", 0.075 * hr, Vector3(0, -0.1 * hr, -0.8 * hr), skin.lightened(0.13) if v2 else skin.darkened(0.02), Vector3(0.75, 2.0, 0.9), 5, 3, Vector3(0.32, 0, 0))
+		sph("head", 0.075 * hr, Vector3(0, -0.1 * hr, -0.8 * hr), CastRig.sheen_of(skin, 0.13) if v2 else skin.darkened(0.02), Vector3(0.75, 2.0, 0.9), 5, 3, Vector3(0.32, 0, 0))
 		if v2:
 			for sx in [-1.0, 1.0]:
-				sph("head", 0.1 * hr, Vector3(sx * 0.42 * hr, -0.13 * hr, -0.635 * hr), skin.lightened(0.12), Vector3(1.15, 0.55, 0.35), 4, 2)
+				sph("head", 0.1 * hr, Vector3(sx * 0.42 * hr, -0.13 * hr, -0.635 * hr), CastRig.sheen_of(skin, 0.12), Vector3(1.15, 0.55, 0.35), 4, 2)
+			if CastRig.is_deep(skin):
+				# the tip of the nose catches the light too
+				sph("head", 0.05 * hr, Vector3(0, -0.27 * hr, -0.93 * hr), CastRig.sheen_of(skin), Vector3(1.0, 0.8, 0.6), 4, 2)
 	sph("head", 0.085 * hr, Vector3(0, -0.25 * hr, -0.86 * hr), skin.darkened(0.04), Vector3(1.15, 0.85, 0.95), 6, 3)
 	if not lo:
 		# cheeks ride on the mouth's corners: a smile lifts them (rosy if spec cheeks)
@@ -1313,7 +1316,9 @@ func _shapes() -> void:
 		var bc := hair.darkened(0.25) if age != "old" else Color(0.62, 0.6, 0.58)
 		if v2:
 			# an old face's grey brows held a little darker (a pale skin under the blue night: 1.12:1 in run 13)
-			bc = CastRig.darker(bc, skin, 0.4 if age != "old" else 0.32)
+			# (brief 127 item 4) an old face's brows darker still and thicker: the far brow at the head's edge
+			# against white hair read 1.04-1.09:1 at night (run 17)
+			bc = CastRig.darker(bc, skin, 0.4 if age != "old" else 0.22)
 		if lo:
 			var ic := eyes.lerp(Color(0.1, 0.07, 0.05), 0.5)
 			sph("iris_" + e[0], 0.1 * hr, Vector3(0, 0, -0.02 * hr), CastRig.darker(ic, skin, 0.3) if v2 else ic, Vector3(1.0, 0.9, 0.45), 4, 2)
@@ -1328,11 +1333,15 @@ func _shapes() -> void:
 		glow = ff
 		# the lid's crease: a darker line (at night a smiling, squeezed eye read only by it: 1.39:1 in run 13)
 		sph("eye_" + e[0], 0.2 * hr, Vector3(0, 0.125 * hr, -0.02 * hr), CastRig.darker(skin * 0.42, skin, 0.4) if v2 else skin.darkened(0.4), Vector3(1.0, 0.16, 0.3), 5, 2)
+		if v2 and CastRig.is_deep(skin):
+			# a deep face's fond, squeezed eye read only by its dark crease on dark skin (1.39:1 at night,
+			# run 13): the lid above it catches the light
+			sph("eye_" + e[0], 0.19 * hr, Vector3(0, 0.2 * hr, -0.005 * hr), CastRig.sheen_of(skin), Vector3(1.0, 0.2, 0.28), 5, 2)
 		if v2:
 			glow = ff
 		else:
 			glow = 0.12 if skin_lum < 0.45 and age != "old" else 0.0
-		sph("brow_" + e[0], 0.25 * hr, Vector3.ZERO, bc, Vector3(1.0, 0.42, 0.36), 5, 2)
+		sph("brow_" + e[0], 0.25 * hr, Vector3.ZERO, bc, Vector3(1.0, 0.42 if age != "old" else 0.58, 0.36 if age != "old" else 0.42), 5, 2)
 		glow = 0.0
 	var hg: Transform3D = _rest_g[B["head"]]
 	if lo:

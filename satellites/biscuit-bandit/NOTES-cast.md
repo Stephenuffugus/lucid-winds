@@ -38,8 +38,21 @@
   chase 42 / 38.5k. ASK OF DOG: aim a two-shot with a standing grown-up at her chest (max(lower + 0.7, taller's
   feet + 0.6 x her height)), lens level with it: she and her raised hand stay in. ASK OF TOWN: the rose arch in
   `cam_fade`. Show: "tt_ask_KK" = that framing (labelled), "tt_two_KK" = frame_two as is.
+  DONE 5 in code (11:40, 74/74) ONE TRULY DEEP SKIN, BACK (cast_rig.gd): a skin keeps its own colour down to
+  DEEP_FLOOR 0.2 (it was lifted to SKIN_FLOOR 0.3: the darkest became a mid brown); under SKIN_FLOOR (is_deep)
+  the face reads by LIGHTER, WARMER features: rosy-brown lips >= 1.6 x the skin's luma (lip_of), a warm sheen
+  >= 1.75 x on the nose's bridge and tip, the cheekbones and the LIDS (sheen_of; the lid sheen is for the
+  squeezed "fond" eye that read 1.39 at night), lighter palms. The cast's deep tone: the tall man in the grey
+  coat (extras LOOKS[0], skin 0.3/0.19/0.13, luma 0.22). Rule face_contrast knows deep skins (lips >= 1.55,
+  sheen >= 1.7) and wants one in the cast. NOT YET MEASURED in pixels (tone0 rows: sun, shade, evening, night).
+  DONE 4 in code (11:40): the old lady's brows darker (0.22 of the skin's luma, was 0.32) and thicker (the far
+  brow at the head's edge against white hair, 1.04-1.09 at night); CastRounds.NIGHT_LIGHTS: the light each
+  night place needs (the postman's porch lamp, her table lamp, her door lamp: where, colour, reach, strength)
+  for TOWN's lamps and WORLD's look; add_stand_in_lights() for a show; rule night_lit. Show street_nt: the
+  postman from 10 m under the stand-in porch lamp. NOT YET SEEN.
   NEXT: shoot tt_ask + tt_chase at 05 23 36 60 72 84 (3 a run), OLD (tut_tut_v1) chase 2 frames; marks_2/4/6;
-  steps_12/7; then 4 night, 5 the deep tone. Sheet: sheets/cast-evening-2.png.
+  steps_12/7; street_nt; the faces rows tone0_v2(_ev,_nt) + tone5_v2_nt (test/cast-faces.mjs, then
+  test/cast-faces.py --check). Sheet: sheets/cast-evening-2.png.
 - SHIFT 5 (brief 116, STEP 10 "the neighbours' evening", from 07:56 UTC 5 Dec; stop by 11:50, the box stops ~11:00).
   Merged step 9 (`biscuit-world-dec04` 0ced1f3ff, 616569c03), rules 59/59 on it.
 - FINAL 10:20 (shift 5 stopped): `sheets/cast-evening.png` (12 shots, 227 KB) composed and OPENED. Wrong in it:

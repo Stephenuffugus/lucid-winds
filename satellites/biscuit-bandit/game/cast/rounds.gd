@@ -27,6 +27,32 @@ signal arrived(role: String, part: String)
 signal went_in(role: String)
 
 const PARTS := ["morning", "midday", "evening", "night"]
+
+## (brief 127 item 4) WHERE THE CAST NEEDS LIGHT AT NIGHT, handed to the TOWN lane (its lamps, group
+## `lamp`) and the WORLD lane (its look): a person in a doorway or under a lamp must be lit by it and read
+## at ten metres. One warm light for each place a resident is at night (and the old lady's door, where a
+## night "Tut tut" happens): its place in HOME, the light's colour, reach (m) and strength. Nothing in the
+## game makes these lights from this table: `add_stand_in_lights(parent)` makes them for a show only.
+const NIGHT_LIGHTS := [
+	{"for": "postman_step", "at": Vector3(15.0, 2.35, -3.35), "color": Color(1.0, 0.78, 0.5), "range": 4.5, "energy": 1.6, "what": "a porch lamp over his door"},
+	{"for": "lady_chair", "at": Vector3(-0.35, 1.25, -6.75), "color": Color(1.0, 0.74, 0.46), "range": 3.2, "energy": 1.3, "what": "her table lamp, inside by the window"},
+	{"for": "lady_door", "at": Vector3(-1.15, 2.3, -4.45), "color": Color(1.0, 0.8, 0.52), "range": 4.0, "energy": 1.4, "what": "a lamp over her door"},
+]
+
+## The table's lights as OmniLight3Ds (no shadow) under `parent`: a STAND-IN for a show's pictures.
+static func add_stand_in_lights(parent: Node) -> Array:
+	var out := []
+	for l in NIGHT_LIGHTS:
+		var o := OmniLight3D.new()
+		o.name = "CastNightLightStandIn_" + str(l["for"])
+		o.position = l["at"]
+		o.light_color = l["color"]
+		o.omni_range = float(l["range"])
+		o.light_energy = float(l["energy"])
+		o.shadow_enabled = false
+		parent.add_child(o)
+		out.append(o)
+	return out
 ## The way from her gate (the gap in her front fence) to the old lady's front step.
 const WAY := [Vector3(8.3, 0, 2.0), Vector3(8.3, 0, 3.9), Vector3(-1.15, 0, 3.9), Vector3(-1.15, 0, 2.6), Vector3(-1.15, 0, -3.4)]
 const Z_N := 3.9                 # the north pavement's walking line

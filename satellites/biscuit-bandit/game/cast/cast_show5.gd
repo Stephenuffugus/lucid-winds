@@ -41,8 +41,13 @@ func _ready() -> void:
 	add_child(light)
 	Bridge.handle("cast5", func(a): return set_shot(str(a)))
 
+var _night_lights: Array = []
 func _clear() -> void:
 	super._clear()
+	for l in _night_lights:
+		if is_instance_valid(l):
+			l.queue_free()
+	_night_lights = []
 	rounds = null
 	_lady = null
 	focus = null
@@ -70,6 +75,11 @@ func _reuse() -> void:
 			f.set("_h_down", 0.0)
 
 func _light(part: String) -> void:
+	if part != "night":
+		for l in _night_lights:
+			if is_instance_valid(l):
+				l.queue_free()
+		_night_lights = []
 	light.call("show", "home", self)
 	light.call("pick", part)
 	CastRig.rim_all({"evening": 0.2, "night": 0.35}.get(part, 0.06))
@@ -218,10 +228,14 @@ func set_shot(name: String) -> Dictionary:
 				_step(70)
 				_cam(Vector3(5.2, 0.45, 7.9), Vector3(2.4, 1.2, 6.3), 58.0)
 			elif name == "street_nt":
-				# on the pavement at night, the postman's front ahead: him on his step, the rest indoors
-				_the_dog(Vector3(13.2, 0, 4.4), -0.55)
+				# (brief 127) at night, the postman on his step TEN metres from the lens, under the porch lamp
+				# the CAST lane asks of TOWN (CastRounds.NIGHT_LIGHTS; here a labelled stand-in)
+				if _night_lights.is_empty():
+					_night_lights = CastRounds.add_stand_in_lights(stage)
+				_the_dog(Vector3(13.6, 0, 5.0), -0.18)
 				_step(50)
-				_chase_yaw(Vector3(13.2, 0, 4.4), -0.55)
+				_chase_yaw(Vector3(13.6, 0, 5.0), -0.18)
+				out["postman_from_lens_m"] = snappedf(cam.global_position.distance_to(Vector3(15.0, 0.9, -2.75)), 0.1)
 			else:
 				# coming along the pavement toward her gate and the old lady's front: the cat on its wall
 				# and the cottage to the right, the catch game in the road, the gardener over the road

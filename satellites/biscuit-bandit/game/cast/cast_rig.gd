@@ -441,6 +441,11 @@ static var face_v := 2
 ## (sRGB luma 0.3/0.59/0.11): no skin darker than this, its hue kept.
 const FACE_FILL := 0.6
 const SKIN_FLOOR := 0.3
+## (brief 127 item 5) A DEEP skin keeps its own colour down to DEEP_FLOOR (the fix that saved the faces
+## had lifted every skin to SKIN_FLOOR: the cast lost its one deep tone). Below SKIN_FLOOR a face reads by
+## LIGHTER, WARMER features instead (is_deep): rosy-brown lips lighter than the skin, a sheen on the lids,
+## the cheekbones and the nose, lighter palms; never a lighter skin.
+const DEEP_FLOOR := 0.2
 ## Above this luma a skin is pressed down (the town's sun turns a skin of 0.93 white: run 2
 ## measured 255/255/253 on the pale faces); 0.81 -> 0.62.
 const SKIN_KNEE := 0.5
@@ -457,8 +462,8 @@ static func luma(c: Color) -> float:
 ## its hue kept, red over green over blue.
 static func safe_skin(c: Color) -> Color:
 	var y := luma(c)
-	if y < SKIN_FLOOR:
-		var k := SKIN_FLOOR / maxf(y, 0.01)
+	if y < DEEP_FLOOR:
+		var k := DEEP_FLOOR / maxf(y, 0.01)
 		c = Color(minf(c.r * k, 1.0), minf(c.g * k, 1.0), minf(c.b * k, 1.0))
 	elif y > SKIN_KNEE:
 		var k2 := (SKIN_KNEE + (y - SKIN_KNEE) * 0.4) / y
@@ -477,8 +482,31 @@ static func darker(c: Color, than: Color, ratio: float) -> Color:
 	var k := t / maxf(y, 0.001)
 	return Color(c.r * k, c.g * k, c.b * k)
 
-## Lips: deeper AND redder than the skin (a hue of their own, not just a darker skin).
+## A deep skin (under SKIN_FLOOR): its features read lighter than it, not darker.
+static func is_deep(skin: Color) -> bool:
+	return luma(skin) < SKIN_FLOOR - 0.005
+
+## `c` made no darker than `ratio` x `than`'s luma (its hue kept): a deep face's sheen, lips, palms.
+static func lighter(c: Color, than: Color, ratio: float) -> Color:
+	var y := luma(c)
+	var t := luma(than) * ratio
+	if y >= t:
+		return c
+	var k := t / maxf(y, 0.001)
+	return Color(minf(c.r * k, 1.0), minf(c.g * k, 1.0), minf(c.b * k, 1.0))
+
+## The sheen a light catches on a face (the nose, the cheekbones, the lids): a deep skin's is warm and
+## strong (it is how its shape reads), a lighter skin's a touch.
+static func sheen_of(skin: Color, light_k := 0.12) -> Color:
+	if is_deep(skin):
+		return lighter(skin.lerp(Color(0.86, 0.6, 0.46), 0.35), skin, 1.75)
+	return skin.lightened(light_k)
+
+## Lips: deeper AND redder than the skin (a hue of their own, not just a darker skin); on a deep skin,
+## a rosy brown LIGHTER than the skin.
 static func lip_of(skin: Color) -> Color:
+	if is_deep(skin):
+		return lighter(skin.lerp(Color(0.74, 0.44, 0.42), 0.5), skin, 1.6)
 	# deeper on a darker skin (a closed mouth on a dark face in shade read at 1.36:1 in run 2)
 	var ratio := lerpf(0.42, 0.55, clampf((luma(skin) - SKIN_FLOOR) / 0.25, 0.0, 1.0))
 	# a pale skin's lips are a soft rose, not a red: run 3 (08:02) showed a pale face's

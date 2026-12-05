@@ -16,13 +16,18 @@ try {
   const o = await open(browser, { width: 844, height: 390, touch: true });
   const page = o.page;
   out.first_frame_ms = Math.round(o.firstFrameMs);
+  const t0 = Date.now();
+  console.log('page open after', Math.round((Date.now() - (tEnd - 110000)) / 1000), 's (first frame', Math.round(o.firstFrameMs / 1000), 's)');
   for (const raw of want) {
     // a name ending in "+" also asks the page for its costs (each ask costs a slow frame)
     const perfOn = raw.endsWith('+') || process.env.CAST_PERF === '1';
     const name = raw.replace(/\+$/, '');
     if (Date.now() > tEnd - 15000) { console.log('out of time before', name); break; }
+    const ta = Date.now();
     const r = await q(page, 'cast5', name);
+    const tb = Date.now();
     await rafFrames(page, 2);
+    console.log(name, 'set', Math.round((tb - ta) / 1000), 's, frames', Math.round((Date.now() - tb) / 1000), 's');
     const file = `${SHOTS}/cast5-${name}.png`;
     await page.screenshot({ path: file });
     const perf = perfOn ? await q(page, 'perf') : null;
