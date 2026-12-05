@@ -23,7 +23,7 @@ func _ready() -> void:
 		"sausages_snag", "platter_slow", "platter_sprint_spill", "deliver", "sofa_jump", "stool_loaf",
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
-		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave"]
+		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave", "hello_button"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -77,6 +77,7 @@ func _ready() -> void:
 			"wear": r = await case_wear()
 			"come_on": r = await case_come_on()
 			"shake_wave": r = await case_shake_wave()
+			"hello_button": r = await case_hello_button()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -1112,6 +1113,8 @@ func case_controls_clear() -> Dictionary:
 		var ids: Array = hits.keys()
 		for a in ids.size():
 			for b in range(a + 1, ids.size()):
+				if g.ui.SHARED.has([ids[a], ids[b]]) or g.ui.SHARED.has([ids[b], ids[a]]):
+					continue      # one place, never shown together (Turn and the hello paw)
 				var ha: Array = hits[ids[a]]
 				var hb: Array = hits[ids[b]]
 				if (ha[0] as Vector2).distance_to(hb[0]) < float(ha[1]) + float(hb[1]):
@@ -1952,3 +1955,118 @@ func case_shake_wave() -> Dictionary:
 	var ok: bool = all_shake and rising and waves.max() > 0.95 and head_peak[1] >= 0 and tail_peak[1] - head_peak[1] >= 18 and blink > 0.6 and pleased and g.dog.shakes == 1
 	return {"pass": ok, "shake_all_along": all_shake, "wave_rises": rising, "wave_max": snappedf(waves.max(), 0.01), "head_fastest_frame": head_peak[1], "tail_fastest_frame": tail_peak[1],
 		"blink": snappedf(blink, 0.01), "after_pleased": pleased, "eye_happy_after": snappedf(happy, 0.01), "shakes": g.dog.shakes}
+
+## The hello contract (BISCUIT-COMMON.md, 01:40 UTC 5 Dec), the DOG lane's side:
+## ONE paw button while someone greetable is within 2.2 m and 70 degrees of her
+## nose, gone when she leaves (behind her, 2.7 m off, 80 degrees off: none; one
+## already chosen is kept to 2.5 m so it does not flicker). A real touch on the
+## paw turns her to them (within 15 degrees), calls on_dog_hello(dog) once and
+## emits said_hello(node); a second tap at once does nothing (0.6 s). The E key
+## says hello while the paw is up and the event goes no further (carrying the
+## sausages beside them, E is a give: she sits and offers, and does NOT drop
+## them); with no one in reach E is still Grab (she drops them). The paw shares
+## Turn's place and they never show together; the stuck-at-the-gap Turn wins.
+func case_hello_button() -> Dictionary:
+	var fl := _far_floor()
+	var Y := -49.98
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(10)
+	var heard := []
+	g.dog.said_hello.connect(func(n): heard.append(str(n.name)))
+	var no_one: bool = not g.ui.button_visible("hello")
+	var gs: GreeterStub = preload("res://scripts/greeter_stub.gd").new()
+	gs.name = "Neighbour"
+	gs.kind = "play"
+	g.add_child(gs)
+	var spots := {}
+	for k in [["ahead45", 1.6, 45.0], ["behind", 1.5, 180.0], ["far", 2.7, 0.0], ["wide80", 1.5, 80.0], ["ahead", 1.6, 30.0], ["kept", 2.35, 30.0], ["left", 2.7, 30.0]]:
+		var a: float = deg_to_rad(k[2])
+		gs.global_position = Vector3(sin(a) * k[1], Y, -cos(a) * k[1])
+		await frames(3)
+		spots[k[0]] = g.ui.button_visible("hello")
+	var shown: bool = spots["ahead45"] and spots["ahead"] and spots["kept"] and not spots["behind"] and not spots["far"] and not spots["wide80"] and not spots["left"]
+	# the paw by a real touch, the neighbour 45 degrees off her nose
+	var a45 := deg_to_rad(45.0)
+	gs.global_position = Vector3(sin(a45) * 1.6, Y, -cos(a45) * 1.6)
+	await frames(3)
+	var kind_seen: String = g.ui.hello_kind
+	var near_name: String = st()["dog"]["greet_near"]
+	g.ui.touch_mode = true
+	var c: Vector2 = g.ui.buttons["hello"]["c"]
+	var tch := InputEventScreenTouch.new()
+	tch.index = 3
+	tch.position = c
+	tch.pressed = true
+	Input.parse_input_event(tch)
+	await frames(1)
+	var tch2 := tch.duplicate()
+	tch2.pressed = false
+	Input.parse_input_event(tch2)
+	await frames(1)
+	var told1 := gs.told
+	Input.parse_input_event(tch)
+	await frames(1)
+	Input.parse_input_event(tch2)
+	var told_again := gs.told
+	await frames(40)
+	var to: Vector3 = gs.greet_spot() - g.dog.global_position
+	var off: float = g.dog.forward().angle_to(Vector3(to.x, 0, to.z).normalized())
+	var pose := float(chn().get("hello", 0.0))
+	var by_dog: bool = gs.told_by == g.dog
+	await frames(30)
+	# E with the sausages in her mouth: away from the neighbour, E drops them (Grab)
+	g.ui.touch_mode = false
+	gs.global_position = Vector3(0, Y, 6.0)
+	await frames(3)
+	await give("sausages")
+	await frames(10)
+	await _key_e()
+	await frames(10)
+	var e_dropped: bool = st()["dog"]["carrying"] == ""
+	await give("sausages")
+	await frames(30)
+	gs.global_position = g.dog.global_position + g.dog.forward() * 1.1
+	await frames(5)
+	var kind_carry: String = g.ui.hello_kind
+	await frames(40)
+	await _key_e()
+	await frames(40)
+	var sd: Dictionary = st()["dog"]
+	var e_gave: bool = sd["carrying"] == "sausages" and sd["giving"] and sd["sitting"] and gs.told == 2
+	# shared place: Turn and the paw never both
+	g.ui.hello_on = true
+	g.ui.can_turn = true
+	g.ui.turn_prompt = false
+	var share1: bool = g.ui.button_visible("hello") and not g.ui.button_visible("turn")
+	g.ui.turn_prompt = true
+	var share2: bool = not g.ui.button_visible("hello") and g.ui.button_visible("turn")
+	g.ui.can_turn = false
+	g.ui.turn_prompt = false
+	var place_ok := true
+	for sz in [Vector2(844, 390), Vector2(568, 320), Vector2(390, 844)]:
+		var L: Dictionary = g.ui.layout_for(sz.x, sz.y)
+		var hb: Array = L["buttons"]["hello"]
+		var hc: Vector2 = hb[0]
+		var hr: float = hb[1]
+		place_ok = place_ok and hc == L["buttons"]["turn"][0] and hc.x - hr >= 0 and hc.y - hr >= 0 and hc.x + hr <= sz.x and hc.y + hr <= sz.y and (hr + 8.0) * 2.0 >= 48.0
+	var told_n := gs.told
+	gs.queue_free()
+	fl.queue_free()
+	await frames(2)
+	var ok: bool = no_one and shown and kind_seen == "play" and near_name == "Neighbour" and told1 == 1 and told_again == 1 and heard.size() >= 1 and heard[0] == "Neighbour" \
+		and off < deg_to_rad(15.0) and pose > 0.5 and by_dog and e_dropped and kind_carry == "give" and e_gave and heard.size() == 2 and share1 and share2 and place_ok
+	return {"pass": ok, "no_one": no_one, "paw_at": spots, "kind": kind_seen, "near": near_name, "told_by_touch": told1, "second_tap_at_once": told_again,
+		"said_hello": heard, "facing_off_deg": snappedf(rad_to_deg(off), 0.1), "hello_pose": snappedf(pose, 0.01), "told_by_dog": by_dog,
+		"E_far_drops": e_dropped, "kind_carrying": kind_carry, "E_near_gives": e_gave, "giving": sd["giving"], "told": told_n, "shared_place": [share1, share2], "place_ok": place_ok}
+
+func _key_e() -> void:
+	var k := InputEventKey.new()
+	k.physical_keycode = KEY_E
+	k.keycode = KEY_E
+	k.pressed = true
+	Input.parse_input_event(k)
+	await frames(1)
+	var k2 := k.duplicate()
+	k2.pressed = false
+	Input.parse_input_event(k2)
+	await frames(1)

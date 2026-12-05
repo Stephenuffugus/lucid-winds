@@ -20,6 +20,7 @@ static func ensure() -> void:
 	_act("bark", [KEY_Q], [JOY_BUTTON_X], [])
 	_act("sit", [KEY_R], [JOY_BUTTON_Y], [])
 	_act("turn", [KEY_T], [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER], [])
+	_act("hello", [KEY_E], [], [])     # the paw: E says hello while someone is in reach, else E is Grab (dog.gd)
 	_act("restart", [KEY_ENTER, KEY_SPACE, KEY_E], [JOY_BUTTON_START], [])
 
 static func _act(name: String, keys: Array, buttons: Array, axes: Array, mouse: Array = []) -> void:
