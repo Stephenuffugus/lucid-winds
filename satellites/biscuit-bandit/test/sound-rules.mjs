@@ -18,7 +18,7 @@ const WAV = SCR + '/wav/';
 const only = process.argv[2] || 'bake,paws,board,files,music';   // 'run' alone: five real minutes
 const t0 = Date.now();
 // the run case is real time (no --fixed-fps), the others fixed at 60 frames a second
-const REAL = ['run', 'mix8', 'beds', 'evening'];   // real time: a sound lasts as long in game time as to the ear
+const REAL = ['run', 'pitch', 'mix8', 'beds', 'evening'];   // real time: a sound lasts as long in game time as to the ear
 const fixed = only.split(',').some(c => REAL.includes(c)) ? [] : ['--fixed-fps', '60'];
 const mainCases = only.split(',').filter(c => c !== 'files' && c !== 'music');
 const fileCases = only.split(',').filter(c => c === 'files' || c === 'music');
@@ -54,7 +54,7 @@ const lines = out.split('\n');
 const results = lines.filter(l => l.startsWith('RESULT ')).map(l => JSON.parse(l.slice(7)));
 const sounds = lines.filter(l => l.startsWith('SOUND ')).map(l => JSON.parse(l.slice(6)));
 // the broken test file's own load error is expected (it is the point of the case)
-const errors = lines.filter(l => /SCRIPT ERROR|^ERROR/.test(l) && !/growl\.ogg|No loader found for resource/.test(l));
+const errors = lines.filter(l => /SCRIPT ERROR|^ERROR/.test(l) && !/growl\.ogg|No loader found for resource|resources still in use at exit/.test(l));   // the last: a quit-time leak note, seen once, not a script error
 let fail = 0, n = 0;
 const ok = (pass, name, rest) => { n++; if (!pass) fail++; console.log((pass ? 'ok   ' : 'FAIL ') + name.padEnd(26) + JSON.stringify(rest)); };
 
@@ -196,6 +196,12 @@ function mixdown(path) {
   const d = JSON.parse(fs.readFileSync(path, 'utf8'));
   const gains = {};          // id -> [[t, g], ...]
   for (const fr of d.frames) { const t = fr[0]; for (let i = 1; i < fr.length; i++) (gains[fr[i][0]] ||= []).push([t, fr[i][1]]); }
+  // the recording starts at its first frame (the engine's clock may have run before it)
+  let tStart = Infinity; for (const fr of d.frames) tStart = Math.min(tStart, fr[0]); for (const p of d.plays) tStart = Math.min(tStart, p[3]);
+  if (!isFinite(tStart)) tStart = 0;
+  for (const id in gains) for (const g of gains[id]) g[0] -= tStart;
+  for (const fr of d.frames) fr[0] -= tStart;
+  for (const p of d.plays) p[3] -= tStart;
   let tEnd = 0; for (const fr of d.frames) tEnd = Math.max(tEnd, fr[0]);
   const plays = d.plays.filter(p => p[2] > 0);
   for (const p of plays) { const w = wavCache[p[1] + '_' + p[2]] ||= readWav(`${WAV}${p[1]}_${p[2]}.wav`); if (!p[6]) tEnd = Math.max(tEnd, p[3] + w.x.length / w.rate / p[4]); }
@@ -236,6 +242,33 @@ function writeWav16(path, x) {
 for (const res of results) {
   const { case: name, pass, ...rest } = res;
   let good = pass;
+  // the strongest spectral peak (Hann, zero-padded to 65536, parabolic between bins), in Hz
+  function peakHz(x, rate) {
+    const N = 65536, re = new Float64Array(N), im = new Float64Array(N), L = Math.min(x.length, N);
+    for (let i = 0; i < L; i++) re[i] = x[i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / L));
+    fft(re, im);
+    let kb = 1, best = 0; const m = new Float64Array(N / 2);
+    for (let k = 1; k < N / 2; k++) { m[k] = Math.hypot(re[k], im[k]); const f = k * rate / N; if (f >= 150 && f <= 6000 && m[k] > best) { best = m[k]; kb = k; } }
+    const a = Math.log(m[kb - 1] + 1e-12), b = Math.log(m[kb] + 1e-12), c = Math.log(m[kb + 1] + 1e-12);
+    return (kb + 0.5 * (a - c) / (a - 2 * b + c)) * rate / N;
+  }
+  if (name === 'pitch') {
+    // each play rendered alone at the rate the engine asked of it, its pitch measured from the sound:
+    // its strongest spectral peak against the buffer's own; and the gain asked
+    const d = JSON.parse(fs.readFileSync(`${SCR}/pitch.json`, 'utf8')); rest.measured = {};
+    const gains = {}; for (const fr of d.frames) for (let i = 1; i < fr.length; i++) (gains[fr[i][0]] ||= []).push(fr[i][1]);
+    for (const [g, nm] of Object.entries(d.one)) {
+      const ps = [], gs = [];
+      for (const [id, n2, v, t0, pitch] of d.plays.filter(p => p[1] === nm)) {
+        const w = readWav(`${WAV}${n2}_${v}.wav`), n = Math.floor(w.x.length / pitch), y = new Float64Array(n);
+        for (let k = 0; k < n; k++) { const sp = k * pitch, i = Math.floor(sp), f = sp - i; y[k] = (w.x[i] || 0) * (1 - f) + (w.x[i + 1] || 0) * f; }
+        ps.push(peakHz(y, w.rate) / peakHz(w.x, w.rate)); gs.push(20 * Math.log10((gains[id] || [1])[0]));
+      }
+      const mn = Math.min(...ps), mx = Math.max(...ps), gmn = Math.min(...gs), gmx = Math.max(...gs);
+      rest.measured[g] = { sound: nm, plays: ps.length, pitch_min: +mn.toFixed(4), pitch_max: +mx.toFixed(4), range_pct: +((mx / mn - 1) * 100).toFixed(2), loud_range_db: +(gmx - gmn).toFixed(2) };
+      good = good && ps.length === 50 && (mx / mn - 1) >= 0.045 && (mx / mn - 1) <= 0.105;
+    }
+  }
   if (name === 'mix8') {
     for (const w of ['before', 'after']) { const m = mixdown(`${SCR}/mix8-${w}.json`); const L = levels(m.x); delete L.perSec; rest[w] = L; writeWav16(`${SCR}/mix8-${w}.wav`, m.x); }
     good = good && rest.after.clipped_samples === 0 && rest.after.peak_dbfs <= -2.5 && rest.before.peak_dbfs > rest.after.peak_dbfs;

@@ -117,6 +117,17 @@ const R := {
 	"thunk": ["cues", 1, -2.0, 16000, false, 0.04, "cues", "thunk"],
 	"pat": ["cues", 1, -2.0, 16000, false, 0.02, "cues", "a pat"],
 	"stamp": ["cues", 1, -1.0, 16000, false, 0.0, "cues", "the book's stamp"],
+	# step 10: the evening's own sounds (called by the lanes that own each moment; NOTES-sound.md)
+	"steal": ["body", 2, -1.0, 16000, false, 0.04, "dog", "the steal (snatch)"],
+	"lady_pleased": ["people", 2, -2.0, 16000, false, 0.03, "people", "old lady: pleased"],
+	"lady_surprised": ["people", 2, -2.0, 16000, false, 0.03, "people", "old lady: oh!"],
+	"lady_tut": ["people", 2, -2.0, 16000, false, 0.02, "people", "old lady: tut tut"],
+	"goal_pop": ["cues", 1, -3.0, 16000, false, 0.01, "cues", "the goal line changes"],
+	"friend_up": ["cues", 1, -2.0, 16000, false, 0.0, "cues", "a friend's step goes up"],
+	"nap": ["cues", 1, -4.0, 16000, false, 0.0, "cues", "the nap closes"],
+	"dream": ["cues", 1, -5.0, 16000, false, 0.0, "cues", "the dream begins"],
+	"wake": ["cues", 1, -3.0, 16000, false, 0.0, "cues", "waking"],
+	"button": ["cues", 2, -6.0, 16000, false, 0.02, "cues", "the title's buttons"],
 }
 
 ## Names other files already call, and the sound each one now is.
@@ -164,7 +175,17 @@ var rng := RandomNumberGenerator.new()
 var _poll := 0.0
 var _web := false
 
+static var live := 0              # engines in the tree; with none, the duck and the limiter let go
+
+func _exit_tree() -> void:
+	live -= 1
+	if live <= 0:
+		live = 0
+		duck_db = 0.0
+		limit_db = 0.0
+
 func _ready() -> void:
+	live += 1
 	rng.randomize()
 	_web = OS.has_feature("web")
 	if not _web:
@@ -291,10 +312,14 @@ func _ahead(s: Dictionary, now: float) -> float:
 			m = maxf(m, e[b])
 	return m
 
-## The level of everything playing, summed as if every peak lined up (linear, at the speaker,
-## before the limiter), plus `extra`.
+## The level everything playing could reach at the speaker over the next LOOK_S (linear, before
+## the limiter), with `extra` (a voice about to start): the loudest voice's peak plus SUM_K times
+## the power sum of the others' peaks. (Summing every peak as if all lined up was measured 7.7 dB
+## too pessimistic on eight barks: sounds of their own phase never line up.)
+const SUM_K := 1.6
 func _sum_peak(extra := 0.0) -> float:
-	var sum := extra
+	var top := extra
+	var pw := extra * extra
 	for s in slots:
 		var p = s["p"]
 		if not p.playing:
@@ -302,8 +327,10 @@ func _sum_peak(extra := 0.0) -> float:
 		var db: float = float(p.get_meta("own_db", 0.0)) + _mix_db(str(s["grp"])) - limit_db
 		if s["three"]:
 			db += _att(_cam_dist((p as Node3D).global_position))
-		sum += db_to_linear(db) * _ahead(s, mix_t)
-	return sum
+		var pk := db_to_linear(db) * _ahead(s, mix_t)
+		top = maxf(top, pk)
+		pw += pk * pk
+	return top + SUM_K * sqrt(maxf(pw - top * top, 0.0))
 
 ## Ease everything down at once if the sum would pass the ceiling; else come back up slowly.
 func _limit(dt: float, extra := 0.0) -> void:
@@ -549,12 +576,13 @@ func _play(nm: String, vol_db: float, at, pitch: float) -> Node:
 	if p == null:
 		stats["dropped"] += 1
 		return null
-	var spread: float = meta[5]
 	var grp: String = GROUP_OF_CLASS.get(meta[0], "things")
+	# step 10: every play varied by its group (levels.gd PITCH_SPREAD: 5 to 10 % in all)
+	var spread: float = float(Levels.PITCH_SPREAD.get(grp, 0.04))
 	p.stream = st
 	# a long file is decoded as it plays, never whole (a whole song froze the phone build 1.35 s)
 	p.playback_type = AudioServer.PLAYBACK_TYPE_STREAM if src == "file" and st.get_length() > Levels.STREAM_OVER_S else AudioServer.PLAYBACK_TYPE_DEFAULT
-	var own := gain + vol_db + rng.randf_range(-1.2, 1.2)
+	var own := gain + vol_db + rng.randf_range(-Levels.LOUD_SPREAD_DB, Levels.LOUD_SPREAD_DB)
 	p.set_meta("gain_db", gain)
 	p.set_meta("src", src)
 	p.set_meta("grp", grp)
@@ -720,6 +748,8 @@ const MEND := {
 	"scrabble": [0.6, 1800], "sniff": [0.0, 1900], "hiss": [0.0, 2000], "plate": [0.3, 2200],
 	"pigeons": [0.0, 2000], "shake": [0.0, 2000], "splash": [0.0, 2200], "jingle": [0.6, 2600],
 	# the air
+	"lady_pleased": [1.0, 0], "lady_surprised": [1.0, 0], "lady_tut": [1.0, 0], "goal_pop": [0.9, 0], "friend_up": [0.9, 0],
+	"nap": [0.8, 0], "dream": [0.9, 0], "wake": [0.9, 0], "button": [0.6, 0],
 	"chirp": [1.0, 0], "swift": [1.2, 0], "owl": [1.2, 0], "clatter": [0.6, 0], "cart": [0.4, 0], "radio": [0.6, 0],
 	"coo": [1.2, 0], "tweet": [1.0, 0], "teechu": [1.0, 0], "warble": [1.0, 0], "trill": [1.0, 0],
 }
@@ -778,6 +808,8 @@ static func recipe(nm: String, v: int) -> PackedFloat32Array:
 		"bees": return Synth.bees(v)
 		"clock": return Synth.clock()
 		"train": return Synth.train(v)
+		"steal", "lady_pleased", "lady_surprised", "lady_tut", "goal_pop", "friend_up", "nap", "dream", "wake", "button":
+			return Synth.evening(nm, v)
 		"chirp": return Synth.chirp(v)
 		"swift": return Synth.swift(v)
 		"owl": return Synth.owl(v)

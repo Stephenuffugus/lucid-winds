@@ -98,9 +98,12 @@ func _process(dt: float) -> void:
 		if l != t:
 			l = move_toward(l, t, rate[p] * dt)
 			lin[p] = l
-		p.volume_db = Levels.MUSIC_DB + linear_to_db(maxf(l, 0.0001))
+		# step 10: through the master, and under the dog: down a little while she (or anyone) speaks
+		p.volume_db = Levels.MUSIC_DB + Levels.MASTER_DB + SoundEngine.duck_db * Levels.MUSIC_DUCK + linear_to_db(maxf(l, 0.0001))
 		if l <= 0.0 and t <= 0.0 and p.playing:
 			p.stop()
+	# step 10: the air drops a little under music that is playing
+	SoundEngine.music_on = (a.playing and lin[a] > 0.05) or (b.playing and lin[b] > 0.05)
 	# the first touch, the switch turned on, or a gap between two songs ending
 	if cur == null or not cur.playing:
 		if gap > 0.0:

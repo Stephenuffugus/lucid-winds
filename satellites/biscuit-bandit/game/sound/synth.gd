@@ -887,3 +887,66 @@ static func cart(v: int) -> PackedFloat32Array:
 		var f := rng.randf_range(900.0, 1300.0)
 		ping(b, t0, [[f, 0.025, rng.randf_range(0.15, 0.3)], [f * 2.1, 0.012, 0.08]])
 	return filt(b, "lp", 1600.0, 0.7)
+
+# ---------------------------------------------------------------- the evening's own sounds (step 10)
+## Short and kind. The steal and the gulp are the dog's; the old lady has three voices of her own
+## (pleased, surprised, her "tut tut"); the rest are the screen's (soft mallet notes, never a beep).
+static func evening(kind: String, v: int) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6000 + v * 7 + kind.length() * 31
+	var j := 1.0 + (v - 1) * 0.02
+	match kind:
+		"steal":
+			# a quick soft swipe and a little snatch of the jaw
+			var b := buf(0.24)
+			add(b, filt(noise(0.12, [[0.0, 0.0], [0.03, 1.0], [0.12, 0.0]], rng.randi()), "bp", [[0.0, 700.0], [0.12, 1500.0]], 0.9), 0.8)
+			add(b, filt(noise(0.05, [[0.0, 0.0], [0.004, 1.0], [0.05, 0.0]], rng.randi()), "bp", 520.0 * j, 1.0), 1.0, int(0.11 * RATE))
+			return b
+		"lady_pleased":
+			return toy_voice([[0.14, [[0.0, 470.0], [0.14, 500.0]], "m"], [0.04, 0.0, "m"], [0.26, [[0.0, 520.0], [0.12, 590.0], [0.26, 540.0]], ["m", "a"]]], j, rng.randi())
+		"lady_surprised":
+			return toy_voice([[0.3, [[0.0, 420.0], [0.1, 640.0], [0.3, 600.0]], "o", true]], j, rng.randi())
+		"lady_tut":
+			# her "tut tut": two small falling hums, a touch higher than anyone's, no click
+			return toy_voice([[0.03, 0.0, "m"], [0.12, [[0.0, 520.0], [0.12, 480.0]], "m"], [0.08, 0.0, "m"], [0.16, [[0.0, 480.0], [0.16, 420.0]], "m"]], j, rng.randi())
+		"goal_pop":
+			# the goal line changes: a round soft pop and one bright note
+			var b := buf(0.4)
+			add(b, voice(0.07, [[0.0, 520.0], [0.07, 300.0]], [[0.0, 0.0], [0.004, 1.0], [0.07, 0.0]], 3, 0.4, 0.2, rng.randi()), 0.7)
+			marimba(b, 0.05, 784.0 * j, 0.5)
+			return b
+		"friend_up":
+			# a friend's step goes up: three notes rising
+			var b := buf(0.75)
+			var fs := [523.0, 659.0, 784.0]
+			for k in 3:
+				marimba(b, k * 0.11, fs[k] * j, 0.6)
+			return b
+		"nap":
+			# the nap closes: three notes falling, slow, and a soft breath
+			var b := buf(1.4)
+			var fs := [659.0, 523.0, 392.0]
+			for k in 3:
+				marimba(b, k * 0.28, fs[k], 0.55 - k * 0.1)
+			add(b, filt(noise(0.7, [[0.0, 0.0], [0.25, 0.25], [0.7, 0.0]], rng.randi()), "bp", 800.0, 0.8), 0.6, int(0.6 * RATE))
+			return b
+		"dream":
+			# the dream's cue: a slow shimmer of notes up and back, a little wobbly
+			var b := buf(1.8)
+			var fs := [523.0, 659.0, 784.0, 988.0, 784.0, 659.0]
+			for k in 6:
+				marimba(b, k * 0.2, fs[k] * (1.0 + 0.01 * sin(k * 1.7)), 0.45)
+			return b
+		"wake":
+			# waking: two notes up, bright
+			var b := buf(0.6)
+			marimba(b, 0.0, 587.0 * j, 0.6)
+			marimba(b, 0.14, 880.0 * j, 0.6)
+			return b
+		"button":
+			# the title's buttons: a soft wooden tap, no click
+			var b := buf(0.09)
+			add(b, filt(noise(0.06, [[0.0, 0.0], [0.004, 1.0], [0.06, 0.0]], rng.randi()), "bp", 900.0 * j, 1.1), 1.0)
+			add(b, voice(0.05, 620.0 * j, [[0.0, 0.0], [0.004, 0.5], [0.05, 0.0]], 2, 0.3, 0.1, rng.randi()), 0.6)
+			return b
+	return buf(0.1)

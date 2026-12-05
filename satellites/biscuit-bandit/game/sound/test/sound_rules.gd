@@ -33,7 +33,7 @@ func _ready() -> void:
 		await case_board()
 	if _want("run"):
 		await case_run()
-	for c in ["mix8", "beds", "evening"]:
+	for c in ["pitch", "mix8", "beds", "evening"]:
 		if only.split(",").has(c):
 			await call("case_" + c)
 	if only.split(",").has("files"):
@@ -75,6 +75,10 @@ func case_bake() -> void:
 			w.save_to_wav(OUT + "%s_%d.wav" % [nm, v + 1])
 			w.loop_mode = keep
 		print("SOUND " + JSON.stringify({"name": nm, "class": meta[0], "variants": meta[1], "gain": meta[2], "rate": meta[3], "loop": meta[4], "group": meta[6], "plain": meta[7], "target": SoundEngine.CLASS_DB[meta[0]], "us": SoundEngine.bake_us[nm], "turned": Levels.made_db(nm) - Levels.MADE_DB, "well_down": Levels.WELL_DOWN, "mended": SoundEngine.MEND.has(nm)}))
+	# step 10: the old paws, for the sheet's old beside new (as the board plays them)
+	for g in ["pavement", "cobble", "grass", "gravel", "wood", "carpet", "tile"]:
+		var ow := SoundEngine.to_wav(SoundEngine.finish(SoundEngine.raw_old("paw_" + g, 1), 16000, float(SoundEngine.CLASS_DB["steps"]), false, ""), 16000, false)
+		ow.save_to_wav(OUT + "old_paw_%s_1.wav" % g)
 	# the background baker's worst single stage: run it from nothing on a fresh engine
 	SoundEngine.cache.clear()
 	SoundEngine.stage_max_us = 0
@@ -301,6 +305,26 @@ func _rec_dump(path: String, extra := {}) -> void:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_string(JSON.stringify(d))
 	f.close()
+
+## Fifty plays of one sound of each group, recorded: the runner measures each play's pitch from
+## the rendered sound itself (its length against the buffer's: a pitch p plays 1/p as long).
+func case_pitch() -> void:
+	Engine.max_fps = 60
+	var e: Node = SoundEngine.new()
+	add_child(e)
+	await frames(2)
+	var one := {"dog": "bark", "people": "laugh", "things": "bump", "air": "chirp", "screen": "pick"}
+	for g in one:
+		SoundEngine.bake(one[g])
+	_rec_start()
+	for g in one:
+		for k in 50:
+			e.play(one[g])
+			await frames(2)
+			e.stop_all()
+	_rec_dump("/tmp/biscuit-scratch-sound/pitch.json", {"one": one})
+	e.queue_free()
+	emit({"case": "pitch", "pass": true, "spread": Levels.PITCH_SPREAD, "loud_db": Levels.LOUD_SPREAD_DB})
 
 ## Eight barks in one frame, flat: the limiter off ("before"), then on ("after").
 func case_mix8() -> void:
@@ -564,6 +588,30 @@ func case_music() -> void:
 	out["half_s"] = {"file": m.playing_file, "db": snappedf(m.cur.volume_db, 0.1) if m.cur else -99.0, "stream": m.cur != null and m.cur.playback_type == AudioServer.PLAYBACK_TYPE_STREAM}
 	await frames(int(60 * (Levels.MUSIC_FADE_IN_S + 0.2)))
 	out["faded_in_db"] = snappedf(m.cur.volume_db, 0.1) if m.cur else -99.0
+	# step 10: music keeps its place: the air drops under it, and the music stays under the dog
+	var e10: Node = SoundEngine.new()
+	add_child(e10)
+	await frames(2)
+	SoundEngine.bake("breeze")
+	SoundEngine.bake("bark")
+	var music_flag := SoundEngine.music_on
+	var air_with: float = e10._mix_db("air")
+	SoundEngine.music_on = false
+	var air_without: float = e10._mix_db("air")
+	SoundEngine.music_on = music_flag
+	var bk = e10.play("bark", 0.0)
+	await frames(12)
+	var m_ducked: float = m.cur.volume_db if m.cur else 0.0
+	var bark_db: float = bk.volume_db if bk else -99.0
+	e10.stop_all()
+	e10.queue_free()
+	await frames(2)
+	# a real song is taken as -10 dBFS loud (its loudest 0.1 s; a loud master), at the music's level,
+	# against a bark played flat at full (the board's level; in the game her bark sits lower still)
+	var song_loud := -10.0
+	out["music_place"] = {"music_on": music_flag, "air_drop_db": snappedf(air_with - air_without, 0.01), "music_db": snappedf(Levels.MUSIC_DB + Levels.MASTER_DB, 0.1), "music_ducked_db": snappedf(m_ducked, 0.1),
+		"bark_db": snappedf(bark_db, 0.1), "music_under_bark_db": snappedf((bark_db + SoundEngine.CLASS_DB["voice"]) - (Levels.MUSIC_DB + Levels.MASTER_DB + song_loud), 0.1),
+		"music_under_bark_while_ducked_db": snappedf((bark_db + SoundEngine.CLASS_DB["voice"]) - (m_ducked + song_loud), 0.1)}
 	M.set_on(false)
 	await frames(80)
 	out["off"] = {"playing": m.a.playing or m.b.playing}
@@ -585,12 +633,13 @@ func case_music() -> void:
 	m.place_override = ""
 	m.table = {}
 	out["stats"] = m.stats.duplicate()
-	var md := Levels.MUSIC_DB
+	var md := Levels.MUSIC_DB + Levels.MASTER_DB
 	var ok: bool = songs.size() >= 2 and not out["packed"] and not out["before_touch"]["playing"] \
 		and out["half_s"]["file"] == songs[0] and out["half_s"]["stream"] and out["half_s"]["db"] < md - 3.0 \
 		and absf(out["faded_in_db"] - md) < 0.6 and not out["off"]["playing"] and out["on_again"]["playing"] \
 		and out["cross_half"]["file"] == songs[1] and out["cross_half"]["both"] and out["cross_done"]["old_playing"] == false \
-		and absf(out["cross_done"]["new_db"] - md) < 0.6 and not out["missing"]["playing"] and out["missing"]["failed"].has("missing.ogg")
+		and absf(out["cross_done"]["new_db"] - md) < 0.6 and not out["missing"]["playing"] and out["missing"]["failed"].has("missing.ogg") \
+		and out["music_place"]["music_on"] and out["music_place"]["air_drop_db"] <= Levels.AIR_UNDER_MUSIC_DB + 0.5 and out["music_place"]["music_under_bark_db"] >= 3.0 and out["music_place"]["music_under_bark_while_ducked_db"] >= 6.0
 	out["case"] = "music"
 	out["pass"] = ok
 	emit(out)
