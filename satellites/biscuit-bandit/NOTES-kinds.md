@@ -58,3 +58,16 @@ lane: `DogKinds.bark_pitch(id)` (multiply a bark's pitch: tiny fluffy 1.8, terri
 Rules `ground` (every kind, full and cheap, in stand, walk, trot, gallop, sit, lying: contact within 8 mm of today's dog,
 the float bounded by the bounce number, nothing of the body under the ground), `stride_rates` (monotonic in leg length,
 measured equals computed, sausage over hound 3.5x), `moves_kind`.
+
+## Step 3: told apart from BEHIND (DONE, with one honest weak pair)
+`test/kinds-behind.py DUMP OUT` (the dump from `test/kinds-dump.sh` with keys `<id>:stand`): every kind from behind as
+the player sees a dog 8 m ahead (lens 0.8 m up, FOV 58, aimed as the chase camera aims), colour and black silhouette,
+and every pair's overlap (IoU, aligned at the paws: raw, and scaled to one height). It exits 1 if two kinds differ
+neither in size (raw IoU under 0.75) nor in shape (height-scaled IoU under 0.86). Today: no pair fails.
+Changed to get there: prick ears broadened and cupped (they were needles that read as horns), the shepherd's ears not
+blackened, the hound given a neck and dark ears (it was a brown blob), the bulldog made brindle (it shared the pug's
+fawn), the spaniel's feathered tail carried up (from behind it was a plain egg).
+**Still weak:** the pug and the bulldog are ONE rounded outline at two sizes from behind (scaled IoU 0.885; told apart
+by size, the bulldog 40 % taller and much wider, and by colour: fawn with black ears against brindle). The pug's curl
+lies inside its rump's outline from behind. The great shaggy and the spotted one are alike in shape scaled (0.864) and
+very different in size and colour.

@@ -863,6 +863,9 @@ func _paint() -> void:
 				if marks.has("patches"):
 					var nz := sin(p.x * 21.0 + seed) * sin(p.y * 17.0 + 1.3 + seed) * sin(p.z * 13.0 + 2.1) + 0.6 * sin(p.z * 9.0 + p.x * 7.0 + seed)
 					c = c.lerp(dark, _ss(0.25, 0.4, nz) * _ss(-0.6, 0.0, n.y))
+				if marks.has("brindle") and r != REG_CHEST:
+					# dark stripes running down the sides
+					c = c.lerp(dark, _ss(0.55, 0.9, sin(p.z * 95.0 + p.y * 30.0 + sin(p.x * 40.0) * 2.0)) * 0.7)
 				if marks.has("backpatch") and r == REG_BODY:
 					var dd := Vector2(p.x, p.z - 0.12 * bl).length()
 					c = c.lerp(dark, _ss(0.11, 0.07, dd) * _ss(0.2, 0.6, n.y))
@@ -1059,9 +1062,11 @@ func _tail_after() -> void:
 	match t:
 		"curl", "curl_plume":
 			# curled up and over the back
+			# (a tight curl lies to one side of the rump, so it shows from behind)
 			var c := 0.62 if t == "curl" else 0.5
+			var side := 0.38 if t == "curl" else 0.18
 			for i in range(1, 5):
-				tail[i].basis = Basis(Vector3.RIGHT, -c) * tail[i].basis
+				tail[i].basis = Basis(Vector3.UP, side) * Basis(Vector3.RIGHT, -c) * tail[i].basis
 			tail[0].basis = Basis(Vector3.RIGHT, -0.5) * tail[0].basis
 		"sabre":
 			for i in range(2, 5):
