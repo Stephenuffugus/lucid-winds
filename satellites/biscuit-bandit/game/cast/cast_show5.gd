@@ -1,0 +1,229 @@
+extends "res://cast/cast_show3.gd"
+## The CAST lane's fifth show (step 10, brief 116; sheets/cast-evening.png; not part of the
+## game): HOME as the TOWN lane lays it (HomeWorld, without the town's reactions), worn with
+## the WORLD lane's own evening and night (world_light.gd put on from outside, as the game
+## does), the neighbours on their rounds (CastRounds), the friend markers (CastFriendMarks),
+## the old lady at her table with her meal (CastMeal), the cat on its wall, a stand-in dog,
+## the player's chase lens (2 m boom, pitch -9, FOV 58) turned to where the dog faces.
+## bbQuery("cast5", name).
+
+const SHOTS5 := ["street_ev", "hello_ev", "friends", "tut_1", "tut_2", "tut_3", "tut_4", "tut_5", "tut_6", "tut_chase",
+	"plate", "street_nt", "worst"]
+const TUT_K := {"tut_1": 0.06, "tut_2": 0.24, "tut_3": 0.36, "tut_4": 0.57, "tut_5": 0.79, "tut_6": 0.93, "tut_chase": 0.3}
+const STEPS := {"old_lady": 3, "postman": 1, "child": 2, "gardener": 0, "baker": 1, "puppy": 2}
+
+var home: Node3D
+var light: Node
+var rounds: CastRounds = null
+var marks: CastFriendMarks = null
+var meal: CastMeal = null
+var cat: CastCat = null
+var sdog: Node3D = null
+var dog_ch := {"tail_wag": 0.6, "tail_rate": 2.5, "tail_height": 0.4}
+
+func _ready() -> void:
+	super._ready()
+	# HOME instead of show 2's plain ground; show 2's sky dome is named for the WORLD lane's light
+	for c in get_children():
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh is PlaneMesh:
+			c.queue_free()
+		elif c is MeshInstance3D and (c as MeshInstance3D).mesh is ArrayMesh and (c as MeshInstance3D).get_aabb().size.x > 1000.0:
+			c.name = "SkyDome"
+	home = HomeWorld.new()
+	home.name = "Home"
+	add_child(home)
+	light = load("res://world/world_light.gd").new()
+	add_child(light)
+	Bridge.handle("cast5", func(a): return set_shot(str(a)))
+
+func _clear() -> void:
+	super._clear()
+	rounds = null
+	marks = null
+	meal = null
+	cat = null
+	sdog = null
+	dog_ch = {"tail_wag": 0.6, "tail_rate": 2.5, "tail_height": 0.4}
+	CastRig.rim_all(0.14)
+
+func _light(part: String) -> void:
+	light.call("show", "home", self)
+	light.call("pick", part)
+	CastRig.rim_all({"evening": 0.2, "night": 0.35}.get(part, 0.06))
+
+## The chase lens behind a dog at `at` facing `yaw` (the player's camera, as show 2's _chase).
+func _chase_yaw(at: Vector3, yaw: float, boom := 2.0, pitch := -9.0) -> void:
+	cam.fov = 58.0
+	var p := deg_to_rad(pitch)
+	var b := Basis(Vector3.UP, yaw) * Basis.from_euler(Vector3(p, 0, 0))
+	cam.global_transform = Transform3D(b, at + Vector3(0, 0.48, 0) + Basis(Vector3.UP, yaw) * Vector3(0, sin(-p) * boom, cos(p) * boom))
+
+func _street(part: String) -> void:
+	rounds = CastRounds.new()
+	rounds.manual = true
+	rounds.part = part
+	stage.add_child(rounds)
+	rounds.populate(["old_lady", "postman", "child", "gardener", "baker", "puppy", "squirrel"])
+	meal = CastMeal.new()
+	stage.add_child(meal)
+	meal.position = Vector3(0.24, 0.742, -6.1)
+	meal.on_day_part(part, 0.0)
+	rounds.meal = meal
+	for role in rounds.members:
+		var f: CastRig = rounds.members[role]
+		f.process_mode = Node.PROCESS_MODE_DISABLED
+		f.set_shadow("real")
+		figs.append(f)
+	rounds.process_mode = Node.PROCESS_MODE_DISABLED
+	cat = CastCat.new(1)
+	stage.add_child(cat)
+	cat.scale = Vector3.ONE * 1.3
+	cat.position = Vector3(4.65, 1.25, -3.2) if part != "night" else Vector3(1.95, 0.95, -6.3)
+	cat.rotation.y = 2.6
+	cat.set_pose("loaf")
+	cat.set_trust(1)
+	cat.set_shadow("blob")
+	cat.process_mode = Node.PROCESS_MODE_DISABLED
+	figs.append(cat)
+	marks = CastFriendMarks.new()
+	stage.add_child(marks)
+	marks.cam = cam
+	for role in rounds.members:
+		marks.watch(rounds.members[role])
+	for role in STEPS:
+		if rounds.members.has(role):
+			marks.set_step(rounds.members[role], STEPS[role])
+	marks.watch(cat)
+	marks.set_step(cat, 1)
+
+func _the_dog(at: Vector3, yaw: float) -> void:
+	sdog = _sdog(at, yaw)
+	if marks != null:
+		marks.dog = sdog
+
+func _step(n: int) -> void:
+	for i in n:
+		if rounds != null:
+			rounds.tick(DT)
+		if dog != null:
+			dog.set_channels(dog_ch)
+			dog.animate(DT, 0.0, 0.7, false, false, false)
+		for f in figs:
+			(f as CastRig).t += DT
+			(f as CastRig).pose_frame(DT)
+		for g in ["cast_puff", "cast_ball"]:
+			for nd in get_tree().get_nodes_in_group(g):
+				nd._process(DT)
+	for f in figs:
+		(f as CastRig)._flush()
+		(f as CastRig).shadow_by_distance()
+	if marks != null:
+		marks.tick(0.5)
+	for g in ["cast_puff", "cast_ball"]:
+		for nd in get_tree().get_nodes_in_group(g):
+			nd.process_mode = Node.PROCESS_MODE_DISABLED
+
+func set_shot(name: String) -> Dictionary:
+	if not (name in SHOTS5):
+		return super.set_shot(name)
+	_clear()
+	shot = name
+	var out := {"ok": true, "shot": name}
+	match name:
+		"street_ev", "street_nt", "worst":
+			var part := "night" if name == "street_nt" else "evening"
+			_light(part)
+			_street(part)
+			if name == "worst":
+				# low in the road among the catch game, looking west into the evening sun (backlit faces)
+				_the_dog(Vector3(5.6, -0.12, 7.6), PI * 0.5)
+				_step(200)
+				_cam(Vector3(5.2, 0.45, 7.9), Vector3(2.4, 1.2, 6.3), 58.0)
+			else:
+				# out of her gate and along the pavement to the old lady's front: the way of the evening
+				_the_dog(Vector3(7.4, 0, 4.3), PI * 0.5 - 0.12)
+				_step(200)
+				_chase_yaw(Vector3(7.4, 0, 4.3), PI * 0.5 - 0.12)
+		"hello_ev":
+			_light("evening")
+			_street("evening")
+			var ch: CastPerson = rounds.members["child"]
+			_the_dog(ch.position + Vector3(0.9, 0, 0.05), PI * 0.5)
+			rounds.members["child"].call("on_dog_hello", sdog)
+			_step(110)
+			_chase_yaw(sdog.position, PI * 0.5, 1.8)
+		"friends":
+			_light("evening")
+			_the_dog(Vector3(5.0, -0.12, 5.6), 0.0)
+			marks = CastFriendMarks.new()
+			stage.add_child(marks)
+			marks.cam = cam
+			marks.dog = sdog
+			var roles := ["old_lady", "postman", "child", "gardener", "baker"]
+			for i in roles.size():
+				for lv in [1, 3]:
+					var x := 0.6 + i * 2.2 + (0.0 if lv == 1 else 0.85)
+					var p := _res(roles[i], Vector3(x, -0.12, 8.2), Vector3(x, 0, 3.0))
+					p.react_near = false
+					marks.watch(p)
+					marks.set_step(p, lv)
+			_step(90)
+			_cam(Vector3(5.4, 1.45, 1.6), Vector3(5.4, 0.9, 8.2), 58.0)
+		"tut_1", "tut_2", "tut_3", "tut_4", "tut_5", "tut_6", "tut_chase":
+			_light("evening")
+			_street("evening")
+			var lady: CastPerson = rounds.members["old_lady"]
+			lady.position = Vector3(-1.15, 0.13, -3.72)
+			lady.rotation.y = PI
+			lady.set_pose("stand")
+			lady.set_channels({})
+			lady.set_knitting(false)
+			rounds.members.erase("old_lady")
+			_the_dog(Vector3(-1.15, 0, -2.45), 0.0)
+			dog_ch = {"ear_l": -1.0, "ear_r": -1.0, "tail_height": -0.8, "tail_wag": 0.1, "tail_rate": 1.0, "brow": -1.0}
+			_step(20)
+			lady.perform("tut_tut")
+			_step(int(float(TUT_K[name]) * 240.0))
+			if name == "tut_chase":
+				_chase_yaw(sdog.position, 0.0)
+			else:
+				# the two-shot (as the DOG lane frames one: both in, from the side, a little low)
+				_cam(Vector3(1.35, 1.05, -2.0), Vector3(-1.15, 0.85, -3.15), 50.0)
+			out["k"] = TUT_K[name]
+			out["bubble"] = str(lady.bubble.get("text")) if lady.bubble != null and lady.bubble.visible else ""
+		"plate":
+			_light("evening")
+			_street("evening")
+			meal.take()
+			var lady2: CastPerson = rounds.members["old_lady"]
+			rounds.members.erase("old_lady")
+			lady2.stop_act()
+			_the_dog(Vector3(2.55, 0.56, -6.3), PI * 0.5)
+			_step(30)
+			lady2.perform("gasp")
+			_step(50)
+			_chase_yaw(sdog.position, PI * 0.5, 1.5, -4.0)
+			out["meal_full"] = meal.is_full()
+	return out
+
+func info() -> Dictionary:
+	var o := super.info()
+	o["marks"] = marks.shown_count() if marks != null else 0
+	return o
+
+## Headless check: `-- --cycle5` sets every shot in turn and prints its answer and counts.
+var _cyc5 := -1
+func _process(dt: float) -> void:
+	if _cyc5 == -1:
+		_cyc5 = 0 if "--cycle5" in OS.get_cmdline_user_args() else -2
+	if _cyc5 < 0:
+		super._process(dt)
+		return
+	if Engine.get_process_frames() % 3 == 0:
+		if _cyc5 >= SHOTS5.size():
+			print("CYCLE DONE")
+			get_tree().quit()
+			return
+		var r := set_shot(SHOTS5[_cyc5])
+		print("SHOT ", SHOTS5[_cyc5], " ", JSON.stringify(r), " ", JSON.stringify(info()).left(160))
+		_cyc5 += 1
