@@ -1,6 +1,17 @@
 # NOTES-cast.md: Biscuit Bandit, the CAST lane (brief 73, 4 Dec 2026 evening)
 
 ## RESUME (keep this true after every commit)
+- FINAL SHIFT 6b (brief 128, 15:50 UTC 5 Dec): ALL FIVE BUILT; sheet `sheets/cast-evening-2.png` composed and OPENED
+  (`python3 test/cast-sheet-evening2.py /tmp/biscuit-scratch-cast/shots /tmp/biscuit-scratch-cast/shots
+  .../sheets/cast-evening.png .../sheets/cast-evening-2.png`). Report: reports/128-biscuit-cast-a-tut-tut-worth-
+  laughing-at.md. The night face is 1.45 (fe7b1c2b2): night 5 of 60 under the floor (all in porch shade, worst
+  1.05; was 23 of 30); evening 2 of 20 (1.44, 1.46); midday deep tone 0 of 10. The laugh comes half up (c7b9984b7).
+  NOT SHOT: frame_two as it stands (tt_two_23: out of time twice); the street at night WITH the night face and the
+  two-shot's cost were queued last (tmux cast128g / cast128k2).
+  NEXT (a later shift): the porch-shade faces at night (5 left: a lamp in front of a face, or a brow a shade
+  darker under a roof); the call bubbles at 12 m (6 px: MAX_GROW 2.6 is the limit); the fight and the laugh from
+  the chase lens (too small at 3 m); the old lady's white hair glows at night (hair is not on the face fill but
+  takes the rim: tone it down at night).
 - SHIFT 6b (brief 128 resumed after the box restarted 13:03 UTC 5 Dec; every shot of 11:51-12:23 was in /tmp and is
   GONE; stop by 16:25). 13:30 engine back; merged the dog's newer head 8f950b3da (brief 127 done): 75/75 on it.
   13:45 (3e80edafd) THE BEAT LENS asked of DOG: `person.frame_points()` (the top of her head, both fingers, her
