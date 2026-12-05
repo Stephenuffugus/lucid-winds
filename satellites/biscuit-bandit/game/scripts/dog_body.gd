@@ -898,8 +898,10 @@ func _build_shapes() -> void:
 	# ring read as a chin strap): the collar shows at the sides and the front only
 	# (the collar's back is at about (0, 0.07, 0.055) in the neck's frame: the ruff
 	# grows just above it and hangs down over it)
-	for rf in [[-0.07, -0.012], [-0.035, 0.0], [0.0, 0.004], [0.035, 0.0], [0.07, -0.012]]:
-		_tuft("neck", Vector3(rf[0], 0.098 + rf[1], 0.05 - absf(rf[0]) * 0.25), Vector3(rf[0] * 5.0, -0.85, 0.5), 0.07, 0.034, C_COAT, C_COAT.lerp(C_SADDLE, 0.25), Vector3(0, -0.35, 0.05), 0.5, 6, Vector3(rf[0] * 6.0, 0.6, 0.8).normalized())
+	# (a row of five round tips read as knuckles or teeth from behind: three broad flat
+	# tufts at staggered heights, lying down the neck, all one coat colour)
+	for rf in [[-0.05, -0.01, 0.0], [0.0, 0.012, 0.0], [0.05, -0.01, 0.0]]:
+		_tuft("neck", Vector3(rf[0], 0.096 + rf[1], 0.048 - absf(rf[0]) * 0.2), Vector3(rf[0] * 4.0, -0.95, 0.32), 0.085, 0.05, C_COAT, C_COAT.lerp(C_SADDLE, 0.12), Vector3(0, -0.2, 0.04), 0.4, 6, Vector3(rf[0] * 5.0, 0.55, 0.85).normalized())
 	# (no dark crest along the back any more: on the one smooth skin its tufts lay
 	# flat and read as a row of dark spots down her spine; the saddle colour stays)
 	_mark("fur")

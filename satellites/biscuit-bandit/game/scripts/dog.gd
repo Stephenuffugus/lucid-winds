@@ -454,6 +454,7 @@ const QUIET_STICK := 0.42
 const QUIET_AFTER := 0.8
 ## Step 10: the reach that ends the walk (the stick's push, 0..1); a trot by +0.3
 const WALK_REACH := 0.42
+const WALK_RAMP := 0.55           # the walk's speed ramp (unchanged since 4 Dec)
 const SOFT_WALK_SNEAK := 0.35
 ## How far she can be heard: `heard_r` (metres), for the STORY and CAST lanes
 const HEARD_STILL := 1.0
@@ -741,9 +742,12 @@ func _physics_step(dt: float) -> void:
 			target_speed = SPRINT if not auto_sprint else 5.6
 			sprinting = not auto_sprint
 		elif walk_input or m < WALK_REACH:
-			target_speed = WALK * clampf(m / WALK_REACH, 0.35, 1.0)
+			# the walk's own ramp is the old one (a lane that steers with a small push,
+			# the sniff garden's first person, keeps its speed); the walk ends at
+			# WALK_REACH and the trot ramps on from there
+			target_speed = WALK * clampf(m / WALK_RAMP, 0.35, 1.0)
 		else:
-			target_speed = lerpf(WALK, TROT, clampf((m - WALK_REACH) / 0.3, 0.0, 1.0))
+			target_speed = lerpf(WALK * WALK_REACH / WALK_RAMP, TROT, clampf((m - WALK_REACH) / 0.3, 0.0, 1.0))
 		if sneak_on:
 			target_speed = minf(target_speed, SNEAK_SPEED * clampf(m / 0.6, 0.4, 1.0))
 		target_speed *= mult
