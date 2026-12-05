@@ -25,39 +25,14 @@ a nap moves it on); whose dog (a family's, nobody shown); words or sounds (a few
 - Fixes from the pictures (commits 4f78718f8, 98a7ba9c2, 53e810d0d, d1fea9100): the street view was over (the postman
   moved to the old lady's gate, cheap from 6 m, not drawn past 11 m; the sun's shadow reach 14 m to 11 m; the basket
   to 16 m); the old guide's floating paw hidden in the evening; THE DREAM as one triangle list with the 3D off under it.
-- Full rules 61/61 on 4f78718f8 (516 s). IN PROGRESS 09:40: the last pictures (re-shoots e03-e05, e07, e08, e11-e14)
-  queued on the browser lock; then `python3 test/story-evening.py /home/codespace/lw-drafts/drops-dec04/biscuit/sheets/story-evening.png`.
-
-## The evening's budget (844 x 390, the corner's web page, the engine's counters: draw calls / triangles)
-| Beat (sheets/story-evening.png) | First shot | After the fix |
-|---|---|---|
-| 1 second one, in her basket | 52 / 52,761 | 52 / 52,545 |
-| 2 second five, the goal line | 48 / 53,118 | |
-| 3 out to Home: the street from her gate, the child and the postman | 69 / 62,699 OVER | re-shot below |
-| 4 a hello to the postman (at the pillar box then) | 50 / 54,025 | re-shot below |
-| 6 her side passage, the way in | 63 / 51,606 | |
-| 8b away unseen, in her yard | 67 / 54,225 | |
-| 9 back to the basket | 78 / 60,122 OVER by 122 | re-shot below |
-| 10 the nap | 54 / 53,762 | |
-| 10 the dream (drawn shape by shape, the world drawn under it) | 144 / 55,245 | re-shot below |
-| 11 night / worst angle (the dream was still up in both) | 152 / 56,072; 147 / 48,356 | re-shot below |
-What my part costs: the basket 1 draw call, about 600 triangles, no shadow, not drawn past 16 m; the postman 2 draws and
-about 2,900 triangles to 6 m, then 1 draw and about 880 to 11 m, a 12-triangle blob; the hint's paw prints 1 draw, about
-500 triangles, only while they show; the goal line, the faces row and the lids are 2D (a few batched draws); the dream a
-handful of 2D draws with the world not drawn under it.
-
-## What is wrong in the evening's pictures (opened as they came in, 08:40 to 09:35)
-1. Second one: the left third is her house's pink side wall (the lens is in her side path, between the house and the
-   cat's wall); the kitchen door is behind her, not in view (her yard's gate is ahead: I read "the door" as the way out
-   of this stand-in; the TOWN lane's kitchen will have the real door). She is already half up at the first frame.
-2. The first goal line ran under the page's "In development" pill: it now sits just under the top band.
-3. The old lady showed in the faces row from the basket, through two walls: she is "met" now only when seen.
-4. The street: the postman stood in line behind the child and the red pillar box filled the hello's frame: moved.
-5. Her passage: the old mission guide's floating gold paw sat over the goal line like a screen icon: hidden.
-6. The paw button says "Hello" at the basket and at her plate: the "nap" and "take" pictures are the DOG lane's.
-7. The dream drawn shape by shape cost about 95 draw calls, its sky showed bands and the blanket zigzagged: redone.
-8. In the nap picture the lids had not started (the page draws a frame a second here): re-shot with them half shut.
-
+- Full rules 61/61 on d1fea9100 (687 s). After it (each with its rules subset green): c561e1564 the goal line coaches
+  the hard steps in place (near the cat "Now sit, and wait quietly"; a cat run off "Too fast! Wait, then walk slowly";
+  in her passage "Jump onto the water butt!", on it "Now jump up to her sill!"); 523227a1e her room's insides not
+  drawn past 10 m, her flowers past 14 m (the street view from her gate was still 60,307 after the postman move).
+- IN PROGRESS 10:10: the re-shoots on the browser lock (`/tmp/biscuit-scratch-story/chain7.sh`, log ev-run4.log:
+  e03,e10,e13 then e14,e05,e11 then e07,e08 then e04,e06); then
+  `python3 test/story-evening.py /home/codespace/lw-drafts/drops-dec04/biscuit/sheets/story-evening.png` (a first
+  sheet is already there, 10 of 14, OLD ones marked) and the report `reports/113-biscuit-step-ten-the-evening.md`.
 - Rules: `BB_SCRATCH=/tmp/biscuit-scratch-story tools/check.sh 1 res://story/corner.tscn` then `node test/story-rules.mjs`
   (a second scratch `/tmp/biscuit-scratch-story-dev` for quick runs). The old rules run with StoryEvening.ON off;
   the `ev_*` rules with it on.
