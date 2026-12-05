@@ -42,9 +42,9 @@ static func roof_y() -> float:
 	return GF + FL * (TOWER_FLOORS - 1) + 0.45
 
 const C_ROAD := Color(0.24, 0.25, 0.28)
-const C_PAV := Color(0.6, 0.59, 0.56)
-const C_PAV2 := Color(0.55, 0.54, 0.52)
-const C_KERB := Color(0.72, 0.71, 0.68)
+const C_PAV := Color(0.5, 0.49, 0.47)
+const C_PAV2 := Color(0.45, 0.44, 0.43)
+const C_KERB := Color(0.64, 0.63, 0.6)
 const C_LINE := Color(0.92, 0.9, 0.82)
 const C_STONE := Color(0.74, 0.68, 0.58)
 const C_BRICK := Color(0.6, 0.33, 0.26)
@@ -56,7 +56,7 @@ const C_SOIL := Color(0.3, 0.22, 0.15)
 const C_LEAF := Color(0.3, 0.5, 0.24)
 const C_LEAF2 := Color(0.38, 0.58, 0.28)
 const C_GOLD := Color(0.86, 0.68, 0.3)
-const C_QUAY := Color(0.52, 0.5, 0.47)
+const C_QUAY := Color(0.44, 0.41, 0.38)
 
 ## The buildings: footprint, floors, the wall's colour and window code, the base's colour,
 ## setbacks [floor, inset], what stands on the roof, and which faces have shops.
