@@ -31,7 +31,8 @@ the crate, the hand back, the six moves) are reused, cut from it. What is still 
   headless she sprints with either camera). Camera fault 3 has only the street NEW (34 % of the height at
   6.3 m/s) and the rule `dog_share`; fault 1 only the staged lock-up.
 - **The paw reads:** a gold disc that pops in and pulses, a white paw print, the heart for pat. The open
-  hand for Give is too small to read at phone size (the word Give does the work).
+  hand for Give was too small to read at phone size; after the sheet the sign is half again as big and
+  Give is a cupped palm holding a ball (50c606cf4).
 - **The two-shot works but faces do not meet:** she is in profile looking up at the stand-in, whose head is
   at the top edge. A grown-up 1.6 m off is mostly legs from a dog's-eye lens: the CAST lane's crouch is what
   makes the hello read. Her face in profile is dark (the dark left ear over her cheek, in shade).
@@ -39,8 +40,9 @@ the crate, the hand back, the six moves) are reused, cut from it. What is still 
   the lens; nothing on screen says who.
 - **HELLO no one:** the lens had not settled after the test placed her (she fills the middle). A staging
   frame, not the game.
-- **Her tail from behind and three quarters reads as a splayed whisk** (the cream tip's tufts fan out): not
-  the cotton puff any more, but not a soft brush either.
+- **Her tail from behind and three quarters read as a splayed whisk** (the last ring of tufts sat where the
+  tail narrows and fanned out in fingers). MENDED after the sheet (50c606cf4): the tufts all sit on the full
+  part and lie close; a soft brush to a cream point (`sheets/dog-tail.png`, the quick look before and after).
 - The last worst-angle frame was shot before a `play` neighbour got the play bow (it shows the hello pose).
 
 ### The straight answer (with the hello)
