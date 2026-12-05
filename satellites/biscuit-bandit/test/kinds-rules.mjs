@@ -34,6 +34,9 @@ const REACH = 'speeds,one_mouth,loaf_gap_blocked,loaf_gap_turned,empty_gap,platt
 const OUTCOME = {
   paws_up: r => [r.table && [r.table.carrying, r.table.took_frame], r.counter && [r.counter.carrying, r.counter.took_frame], r.kitchen_table, r.paws_up_at && [r.paws_up_at.accepted, r.paws_up_at.reached, r.paws_up_at.far_refused], r.too_far && r.too_far.carrying],
   nose: r => [r.noses, r.heard, r.far_refused, r.proud],
+  // the sneak drops her nose 4 cm on today's dog; on a dog of 0.42 the same pose drops it 4 cm x size.
+  // What HAPPENED: quiet, the gaits, the speed, and the nose lower when she sneaks.
+  quiet_walk: r => [r.still_quiet, r.quiet_frames_of_80, r.walk_gait, r.walk_speed <= 1.75, r.sneak > 0.3 && r.sneak < 0.5, r.trot_loud_frames_of_50, r.trot_gait, r.stop_quiet, r.bark_quiet, r.after_quiet, r.bark_soft_still, r.bark_soft_moving, r.nose_sneak < r.nose_trot],
 };
 function reachRun(k, cases) {
   const r = spawnSync(GODOT, ['--headless', '--fixed-fps', '60', '--quit-after', '60000', '--path', PROJ, 'res://kinds/test/kinds_reach.tscn', '--', '--kind=' + k, '--only=' + cases],

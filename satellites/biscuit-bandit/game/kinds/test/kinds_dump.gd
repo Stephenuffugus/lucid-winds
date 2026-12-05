@@ -40,7 +40,7 @@ func _ready() -> void:
 				b.set_channels(chn)
 				b.animate(1.0 / 60.0, sp, float(s.get("pleased", 0.5)), bool(s.get("sit", false)), false, false)
 				guard += 1
-		out[String(s["key"])] = _skin(b)
+		out[String(s["key"])] = _skin(b, bool(s.get("head_only", false)))
 		holder.queue_free()
 	var f := FileAccess.open(out_path, FileAccess.WRITE)
 	f.store_string(JSON.stringify(out))
@@ -48,7 +48,19 @@ func _ready() -> void:
 	print("DUMPED ", out.size())
 	get_tree().quit()
 
-func _skin(b: Node3D) -> Dictionary:
+## head_only: keep only the triangles whose corners all hang from the head or a bone under it
+## (eyes, brows, ears, jaw, tongue): the face grid, with the body hidden.
+func _skin(b: Node3D, head_only := false) -> Dictionary:
+	var hd := {}
+	if head_only:
+		var hb: int = b.B["head"]
+		for i in b._parent.size():
+			var j: int = i
+			while j >= 0:
+				if j == hb:
+					hd[i] = true
+					break
+				j = int(b._parent[j])
 	var M := []
 	for i in b._G.size():
 		M.append(b._G[i] * b._rest_inv[i])
@@ -70,4 +82,11 @@ func _skin(b: Node3D) -> Dictionary:
 		N.append_array([snappedf(n.x, 0.001), snappedf(n.y, 0.001), snappedf(n.z, 0.001)])
 		var c: Color = b._C[k]
 		C.append_array([snappedf(c.r, 0.001), snappedf(c.g, 0.001), snappedf(c.b, 0.001)])
-	return {"v": V, "n": N, "c": C, "i": b._I, "tris": b.tris, "size": b.get("sz") if b.get("sz") != null else 1.0}
+	var I: PackedInt32Array = b._I
+	if head_only:
+		var keep := PackedInt32Array()
+		for t in range(0, I.size(), 3):
+			if hd.has(b._BI[I[t] * 4]) and hd.has(b._BI[I[t + 1] * 4]) and hd.has(b._BI[I[t + 2] * 4]):
+				keep.append_array([I[t], I[t + 1], I[t + 2]])
+		I = keep
+	return {"v": V, "n": N, "c": C, "i": I, "tris": b.tris, "size": b.get("sz") if b.get("sz") != null else 1.0}

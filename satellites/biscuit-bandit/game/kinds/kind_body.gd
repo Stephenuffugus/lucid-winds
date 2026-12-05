@@ -155,8 +155,11 @@ func _geo() -> void:
 	G["lift"] = lift
 	G["bottom"] = lowest + lift
 	var hw := float(K["hipw"])
-	G["hips"] = [Vector3(-0.085 * gi * hw, hip_y, -0.17 * bl), Vector3(0.085 * gi * hw, hip_y, -0.17 * bl),
-		Vector3(-0.085 * gi * hw, hip_y + 0.01, 0.2 * bl), Vector3(0.085 * gi * hw, hip_y + 0.01, 0.2 * bl)]
+	# the front and back legs can stand apart differently (the bulldog's wide front, the pug's narrow rear)
+	var hf := hw * float(K["hipw_f"])
+	var hr := hw * float(K["hipw_r"])
+	G["hips"] = [Vector3(-0.085 * gi * hf, hip_y, -0.17 * bl), Vector3(0.085 * gi * hf, hip_y, -0.17 * bl),
+		Vector3(-0.085 * gi * hr, hip_y + 0.01, 0.2 * bl), Vector3(0.085 * gi * hr, hip_y + 0.01, 0.2 * bl)]
 	G["knee"] = Vector3(0, -0.17 * leg, 0)
 	G["paw"] = Vector3(0, -0.118 * leg, -0.004)
 	var neck := Vector3(0, _top_at(-0.2 * bl) - 0.036 * gi, -0.2 * bl)
@@ -213,12 +216,16 @@ func _rebuild_bones() -> void:
 	_bone("jaw", "head", Vector3(0, -0.072 * hs, minf(-0.04 * hs, -0.065 * hl * hs)))
 	_bone("tongue", "jaw", Vector3(0, 0.0, -0.05 * hs * clampf(float(K["muzzle"]), 0.3, 1.2)))
 	var et := _ear_type()
+	var F: Dictionary = K["face"]
+	var eset := float(F["eye_set"])
+	var ey := float(F["eye_y"]) * hs
+	var efw := float(F["eye_fwd"]) * hs
 	for s in [["l", -1.0], ["r", 1.0]]:
 		var sx: float = s[1]
-		var ez := -0.121 * hl * hs + 0.025 * hs
-		_bone("eye_" + s[0], "head", Vector3(sx * 0.048 * hw * hs, 0.014 * hs, ez))
+		var ez := -0.121 * hl * hs + 0.025 * hs - efw
+		_bone("eye_" + s[0], "head", Vector3(sx * 0.048 * hw * eset * hs, 0.014 * hs + ey, ez))
 		_bone("pupil_" + s[0], "eye_" + s[0], Vector3.ZERO)
-		_bone("brow_" + s[0], "head", Vector3(sx * 0.052 * hw * hs, 0.058 * hs, ez - 0.001 * hs))
+		_bone("brow_" + s[0], "head", Vector3(sx * 0.052 * hw * eset * hs, 0.058 * hs + ey * 0.8 + float(F["eye"] - 1.0) * 0.02 * hs, ez - 0.001 * hs))
 		var t := et if et != "odd" else ("hang" if sx < 0.0 else "prick")
 		var e: Array = _ear_bones(t, sx)
 		_bone("ear_" + s[0] + "1", "head", e[0])
@@ -381,7 +388,8 @@ func _build_muzzle(lod: int) -> void:
 			_T(REG_MUZZLE)
 	# the nose, at the muzzle's end
 	var nz := zf + r1 * 0.35 - r1 * 0.8 * 0.85 + 0.004 * hs
-	var nrad := 0.0155 * hs * (0.8 + 0.35 * mw)
+	var F: Dictionary = K["face"]
+	var nrad := 0.0155 * hs * (0.8 + 0.35 * mw) * float(F["nose"])
 	_sph("head", nrad, Vector3(0, -0.046 * hs + r1 * 0.55, nz), K["col"]["nose"], Vector3(1.42, 1.0, 0.95), 8 if lod == 0 else 6, 5 if lod == 0 else 3)
 	_T(REG_KEEP)
 	if lod == 0:
@@ -396,33 +404,82 @@ func _build_muzzle(lod: int) -> void:
 	# from the jaw's hinge forward to just behind the nose
 	var jz: float = _rest_pos[B["jaw"]].z
 	var jr := 0.026 * hs * pow(mw, 0.8)
-	var jl := maxf(jr * 2.0, jz - (zf + r1 * 0.6))
-	_cap("jaw", jr, jl, Vector3(0, 0.002 * hs, -jl * 0.5), Color.WHITE, Vector3(PI * 0.5, 0, 0), Vector3(1.3, 0.62, 1), 10 if lod == 0 else 6)
+	var ush := float(F["undershot"])
+	var jl := maxf(jr * 2.0, jz - (zf + r1 * 0.6)) + ush * 0.05 * hs
+	_cap("jaw", jr * (1.0 + 0.5 * ush), jl, Vector3(0, 0.002 * hs - ush * 0.006 * hs, -jl * 0.5), Color.WHITE, Vector3(PI * 0.5, 0, 0), Vector3(1.3 + 0.5 * ush, 0.62 + 0.4 * ush, 1), 10 if lod == 0 else 6)
 	_T(REG_MUZZLE)
+	_build_face_extras(lod, zb, zf, r0, r1, hg)
 	if lod == 0:
 		_box("tongue", Vector3(0.046, 0.01, 0.075) * hs, Vector3(0, 0.012, -0.03) * hs, C_TONGUE)
 		_T(REG_KEEP)
 		_sph("tongue", 0.024 * hs, Vector3(0, 0.012, -0.068) * hs, C_TONGUE, Vector3(1, 0.35, 1), 6, 3)
 		_T(REG_KEEP)
 
+## The parts of a face only some kinds have: the folds over a flat nose, a square beard, a fringe.
+func _build_face_extras(lod: int, zb: float, zf: float, r0: float, r1: float, hg: Vector3) -> void:
+	var hs: float = G["hs"]
+	var HR: Vector3 = G["HR"]
+	var F: Dictionary = K["face"]
+	var col: Dictionary = K["col"]
+	if lod == 1 and String(K["coat"]) == "mop":
+		return    # the far mop reads by its heap of coat; its cheap body is at the 2,500 line already
+	var wr := float(F["wrinkle"])
+	if wr > 0.0 and lod == 0:
+		# folds: two or three soft dark creases arched across the forehead and over the nose
+		var fold: Color = (col["base"] as Color).darkened(0.32)
+		var n := 2 if wr < 0.6 else 3
+		for i in n:
+			# on the head's own surface: low on the forehead, just above the eyes' line
+			var fy := 0.1 + 0.2 * i
+			var y := HR.y * fy
+			var z := -HR.z * sqrt(1.0 - fy * fy) * 0.985
+			var w := HR.x * (0.42 - 0.06 * i)
+			_cap("head", 0.0055 * hs, w * 2.0, Vector3(0, y, z), fold, Vector3(0, 0, PI * 0.5), Vector3(1, 1, 0.7), 6)
+			_T(REG_KEEP)
+		# the deep fold over the top of a flat nose
+		_cap("head", 0.008 * hs, r0 * 1.7, Vector3(0, -0.006 * hs, zf + r1 * 0.2), fold, Vector3(0, 0, PI * 0.5), Vector3(1, 1, 0.8), 6)
+		_T(REG_KEEP)
+	var bd := float(F["beard"])
+	if bd > 0.0:
+		# a square beard: tufts hanging straight down from the end of the muzzle and the chin
+		var cnt := 5 if lod == 0 else 3
+		for i in cnt:
+			var t := (float(i) / float(cnt - 1)) * 2.0 - 1.0
+			var p := Vector3(t * r0 * 0.75, -0.058 * hs, lerpf(zb, zf, 0.82) + absf(t) * 0.01 * hs)
+			_tuft("head", p, Vector3(t * 0.15, -1.0, -0.12), (0.045 + 0.03 * bd) * hs, 0.017 * hs, Color.WHITE, Color.WHITE, Vector3(0, -0.1, 0), 0.5, 5)
+			_T(REG_MUZZLE)
+	var fr := float(F["fringe"])
+	if fr > 0.0:
+		# a fringe: locks from the forehead falling forward over the eyes (fr 1 hides them, 0.6 lets them peek)
+		var cnt2 := 7 if lod == 0 else 4
+		for i in cnt2:
+			var t2 := (float(i) / float(cnt2 - 1)) * 2.0 - 1.0
+			var p2 := Vector3(t2 * 0.07 * hs * float(K["headw"]), 0.075 * hs, -HR.z * 0.55)
+			var ln := (0.06 + 0.05 * fr) * hs * (1.0 - 0.25 * absf(t2))
+			_tuft("head", p2, Vector3(t2 * 0.3, -0.55 - 0.3 * fr, -0.8), ln, 0.026 * hs, Color.WHITE, Color.WHITE, Vector3(0, -0.4, 0), 0.45, 5)
+			_T(REG_HEAD)
+
 func _build_eyes(lod: int) -> void:
 	var hs: float = G["hs"]
 	var iris: Color = K["col"]["eye"]
 	var hidden := String(K["coat"]) == "mop"
+	var F: Dictionary = K["face"]
+	var rnd := float(F["eye_round"])
+	var lid := float(F["lid"])
 	for sx in [-1.0, 1.0]:
 		var e := "eye_l" if sx < 0 else "eye_r"
 		var pu := "pupil_l" if sx < 0 else "pupil_r"
-		var yw: float = sx * 0.4
+		var yw: float = sx * float(F["eye_out"])
 		var fw := Vector3(sin(yw) * cos(0.12), sin(0.12), -cos(yw) * cos(0.12))
 		var lb := Basis.looking_at(fw, Vector3.UP)
-		var er := 0.032 * hs
+		var er := 0.032 * hs * float(F["eye"])
 		if lod == 1:
 			_add(e, _ball(er * 0.9, 6, 4), Transform3D(lb * Basis.from_scale(Vector3(1, 1, 0.8)), Vector3.ZERO), C_PUPIL)
 			_T(REG_KEEP)
 			_sph(e, er * 0.3, fw * er * 0.85 + Vector3(-0.25, 0.3, 0) * er, C_GLINT, Vector3.ONE, 4, 2)
 			_T(REG_KEEP)
 			continue
-		_add(e, _ball(er, 10, 6), Transform3D(lb * Basis.from_scale(Vector3(1, 1, 0.8)), Vector3.ZERO), C_SCLERA, NOCOL, NOCOL, 0.35, -0.3, [[fw, 0.62, 0.42, C_LID]])
+		_add(e, _ball(er, 10, 6), Transform3D(lb * Basis.from_scale(Vector3(1, 1, rnd)), Vector3.ZERO), C_SCLERA, NOCOL, NOCOL, 0.35, -0.3, [[fw, 0.62 - 0.3 * lid, 0.42, C_LID]])
 		_T(REG_KEEP)
 		_add(pu, _ball(er * 0.83, 10, 5), Transform3D(lb * Basis.from_scale(Vector3(1, 1, 0.5)), fw * er * 0.45), iris, NOCOL, NOCOL, 0.35, -0.3, [[fw, 0.8, 0.55, iris.darkened(0.45)]])
 		_T(REG_KEEP)
@@ -432,6 +489,15 @@ func _build_eyes(lod: int) -> void:
 		_T(REG_KEEP)
 		var bw := "brow_l" if sx < 0 else "brow_r"
 		var wiry := ["wiry", "shaggy"].has(String(K["coat"]))
+		if lid > 0.0:
+			# a heavy upper lid: a soft fold of the coat over the top of the eye (the hound's sad kind look)
+			_sph(e, er * 1.04, Vector3(0, er * 0.42, -er * 0.05), Color.WHITE, Vector3(1.05, 0.45 + 0.25 * lid, 0.95), 8, 4)
+			_T(REG_HEAD)
+		if bool(F["brow_mark"]):
+			# brows that are MARKINGS: two tan dots above the eyes (the shepherd's, the hound's)
+			_sph(bw, 0.014 * hs, Vector3(-sx * 0.012, -0.006, 0.0) * hs, K["col"].get("brow", K["col"]["under"]), Vector3(1.4, 0.8, 0.6), 6, 3)
+			_T(REG_KEEP)
+			continue
 		_tuft(bw, Vector3(-sx * 0.02, -0.002, 0.006) * hs, Vector3(sx, 0.22 if not wiry else 0.05, -0.25 if not wiry else -0.8), (0.046 if not wiry else 0.07) * hs, (0.0125 if not wiry else 0.02) * hs, Color.WHITE, Color.WHITE, Vector3(0, -0.15, 0), 0.5, 5, Vector3(0, 0.3, -1))
 		_T(REG_HEAD)
 	if hidden:
@@ -558,6 +624,12 @@ func _build_legs(lod: int) -> void:
 			lw = [[rt, bh, 0.0], [rt, bh, 0.55], [rt, bh, 1.0], [bh, bk, 0.0], [bh, bk, 0.2], [bh, bk, 0.65], [bk, bp, 0.0], [bk, bp, 0.45], [bk, bp, 1.0]]
 		for j in lr.size():
 			lr[j] = float(lr[j]) * legw * (sqrt(gi) if j < 3 else 1.0)
+		# bowed front legs: the elbows out, the paws back in under the chest (the bulldog)
+		var bow := float(K["bow"])
+		if front and bow > 0.0:
+			var prof := [0.0, 0.0, 0.4, 0.85, 1.0, 0.8, 0.4, 0.1, 0.0]
+			for j in lp.size():
+				lp[j] = (lp[j] as Vector3) + Vector3(sx2 * bow * 0.03 * gi * float(prof[j]), 0, 0)
 		if lod == 1:
 			lp = [lp[0], lp[2], lp[4], lp[6], lp[8]]
 			lr = [lr[0], lr[2], lr[4], lr[6], lr[8]]
@@ -967,6 +1039,10 @@ func set_channels(c: Dictionary) -> void:
 		d["tail_height"] = clampf(float(d["tail_height"]) + float(K["tail_set"]) * 0.45, -1.0, 1.0)
 	if d.has("tail_wag"):
 		d["tail_wag"] = clampf(float(d["tail_wag"]) * float(gt["tail"]), 0.0, 1.0)
+	# a happy face: the tongue lolls at rest (not when worried, caught or asleep)
+	var lo := float(K["face"]["loll"])
+	if lo > 0.0 and float(d.get("eye_wide", 0.0)) < 0.3 and float(d.get("brow", 0.0)) > -0.3 and float(d.get("lie", 0.0)) < 0.8:
+		d["pant"] = maxf(float(d.get("pant", 0.0)), lo)
 	super.set_channels(d)
 
 func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: bool, guilty: bool) -> void:

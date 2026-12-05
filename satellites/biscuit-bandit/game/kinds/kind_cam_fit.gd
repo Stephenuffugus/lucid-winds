@@ -29,4 +29,9 @@ func _physics_process(_dt: float) -> void:
 		if not hit.is_empty():
 			want = (hit["position"] as Vector3).lerp(base + Vector3(0, 0.3, 0), 0.08)
 	cam.global_position = want
+	# a small dog's two-shot aims at her low head: tilt the lens up a little so the grown-up's face
+	# stays in the frame (3 degrees for the tiny one, nothing for today's size or bigger)
+	if two > 0.0 and k < 1.0:
+		var rx := cam.global_transform.basis.x.normalized()
+		aim = aim.rotated(rx, deg_to_rad(6.0) * (1.0 - k) * clampf(two, 0.0, 1.0))
 	cam.look_at(want + aim, Vector3.UP)

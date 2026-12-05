@@ -1,4 +1,17 @@
-# NOTES-kinds.md: Biscuit Bandit, the KINDS lane (brief 110, 5 Dec 2026)
+# NOTES-kinds.md: Biscuit Bandit, the KINDS lane (brief 110, 5 Dec 2026; brief 126 from 10:19 UTC)
+
+## RESUME, brief 126 (faces and the first screen), keep this block true
+- 10:20 merged the DOG head `biscuit-dec04` 5d7f63179 (d5f8bfe48). On the merge, 13/14: `reach_tiny_fluffy` failed two NEW
+  DOG cases, both on LOOK not reach: `quiet_walk` (asks a 4 cm nose drop in the sneak; a 0.42 dog drops 4 cm x size) and
+  `hello_button` (the two-shot put the grown-up's head at y=9 px, the margin is 10: the DOG lane's two-shot aims at her
+  head, low on a tiny dog). Fixed on my side: `quiet_walk` judged by what HAPPENED (quiet, gaits, speed, the nose lower)
+  in `test/kinds-rules.mjs` OUTCOME; `kind_cam_fit.gd` tilts the lens up 6 deg x (1 - k) during a two-shot.
+- (1) FACES: built as data (`face` in `kinds.gd`: eye, eye_set, eye_y, eye_out, eye_round, eye_fwd, lid, wrinkle,
+  undershot, beard, fringe, brow_mark, nose, loll), read in `kind_body.gd` (`_rebuild_bones` eyes/brows,
+  `_build_eyes`, `_build_muzzle` nose + jaw, `_build_face_extras` folds/beard/fringe, `set_channels` loll).
+  Face grid: `test/kinds-dump.sh` with `"head_only": true` then `python3 test/kinds-faces.py DUMP OUT.png`.
+- NEXT: (2) bulldog / great shaggy / pug from behind, (3) the chooser, (4) the green at second one, (5) hellos.
+
 
 Branch `biscuit-kinds-dec05` (cut from `biscuit-dec04` c0aef336a). Owns `game/kinds/`, `test/kinds-*`, this file.
 Rules: `BB_SCRATCH=/tmp/biscuit-scratch-kinds tools/check.sh 1 && node test/kinds-rules.mjs`.
