@@ -54,7 +54,11 @@ const ACTS := {"wave": 2.2, "point": 2.0, "tut": 2.2, "shoo": 2.0, "startle": 1.
 	# bent right down to the dog, a hand over her mouth fighting the grin and losing, a laugh, a
 	# ruffle of the dog's ears and a kind shoo; 3.9 s), "gasp" (an empty plate: hands to her cheeks).
 	# "tut_tut_v1" is the morning's smaller one, kept ONLY for the sheet's OLD row (remove after the look).
-	"tut_tut": 3.9, "tut_tut_v1": 4.0, "gasp": 1.8}
+	"tut_tut": 3.9, "tut_tut_v1": 4.0, "gasp": 1.8,
+	# brief 127 item 3: a BEST FRIEND who sees her coming (within BEST_R = 12 m): the whole arm
+	# waved high, the other hand cupped to the mouth for a call, a step toward her, then down
+	# with a hand held out to her
+	"hail": 4.2}
 
 var spec := {}
 var role := ""                   # a resident's role ("old_lady" ...), "" for anyone
@@ -179,6 +183,8 @@ signal reacted(level: int, what: String)
 signal voice(what: String)                  # "greet": the friend's greeting sound (the SOUND lane's file)
 const REACT_R := 5.0
 const REARM_R := 7.5
+const BEST_R := 12.0               # a best friend greets her from this far (brief 127 item 3)
+var _far_armed := true
 const BEST := {"old_lady": "clap", "postman": "open_arms", "child": "dance", "gardener": "slap", "baker": "delight", "shopkeeper": "delight"}
 const BEST_SEATED := {"dance": "delight", "open_arms": "clap"}
 var react_near := true
@@ -337,7 +343,7 @@ signal performed(what: String)
 var performing := ""
 var bubble: Node3D = null          # a CastBubble, made on the first word
 const PERFORM_WORDS := {"tut_tut": [["tut_tut", 0.19, 0.58], ["shoo_kind", 0.72, 1.0]], "tut_tut_v1": [["tut_tut", 0.06, 0.7], ["shoo_kind", 0.76, 1.0]],
-	"gasp": [["gasp", 0.08, 1.0]], "laugh": [["laugh", 0.05, 0.95]]}
+	"gasp": [["gasp", 0.08, 1.0]], "laugh": [["laugh", 0.05, 0.95]], "hail": [["call", 0.06, 0.5]]}
 ## "Tut tut" times the dog's own caught look (the DOG lane's set_mood("guilty", 1, s)) so her
 ## one hopeful wag lands while the old lady fights her grin (k 0.5 to 0.67), and a pat at the
 ## ruffle (set_mood("pleased")). The STORY lane: call perform("tut_tut", dog) and leave the
@@ -386,6 +392,13 @@ func _perform_tick() -> void:
 			bubble.call("hide_now")
 		return
 	var k := act_k()
+	if performing == "hail":
+		_perform_aim()
+		var dh = perform_target
+		if k > 0.36 and k < 0.62 and dh is Node3D and is_instance_valid(dh):
+			# a step toward her (the root's own step, as in a hello; walking resets it)
+			var lq := global_transform.affine_inverse() * (dh as Node3D).global_position
+			_step_t = Vector3(lq.x, 0, lq.z).normalized() * 0.55
 	if performing == "tut_tut":
 		_perform_aim()
 		var d = perform_target
@@ -486,7 +499,14 @@ func _life_tick(dt: float, moving: bool) -> void:
 		var lp := global_transform.affine_inverse() * dp
 		var dist := Vector2(lp.x, lp.z).length()
 		_near_still = dist < DOWN_R and lp.z < 0.6 and _dog_still > 0.6 and not moving
-		_warm_to = dp if (friend >= 2 and dist < REACT_R + 0.5 and hello_step == "") else null
+		_warm_to = dp if (friend >= 2 and dist < (BEST_R if friend >= 3 else REACT_R) + 0.5 and hello_step == "") else null
+		if react_near and friend >= 3:
+			# brief 127 item 3: a best friend sees her coming from BEST_R (in front, within ~110 degrees)
+			if dist > BEST_R + 2.5:
+				_far_armed = true
+			elif _far_armed and dist < BEST_R and dist > REACT_R and lp.z < 0.35 * dist and hello_step == "" and act_name == "" and performing == "" and not moving:
+				_far_armed = false
+				perform("hail", d)
 		if react_near and friend >= 0:
 			if dist > REARM_R:
 				_rx_armed = true
@@ -1606,8 +1626,10 @@ func pose_frame(dt: float) -> void:
 		_h_down = maxf(_h_down, _ss(0.18, 0.26, k) * (1.0 - _ss(0.86, 0.93, k)))     # bent right down to the dog
 	if not (_h_face is Vector3) and _turn_to is Vector3:
 		_h_face = _turn_to
-	if not (_h_face is Vector3) and performing == "tut_tut" and perform_target != null and act_at is Vector3:
-		_h_face = act_at                    # the "Tut tut" is played TO the dog
+	if not (_h_face is Vector3) and performing in ["tut_tut", "hail"] and perform_target != null and act_at is Vector3:
+		_h_face = act_at                    # the "Tut tut" and the hail are played TO the dog
+	if performing == "hail" and a == "hail":
+		_h_down = maxf(_h_down, _ss(0.5, 0.62, k) * (1.0 - _ss(0.92, 1.0, k)))   # down to her, a hand held out
 	if not (_h_face is Vector3) and _warm_to is Vector3:
 		_h_face = _warm_to
 	_down = move_toward(_down, _h_down if not moving else 0.0, dt * 2.2)
@@ -1682,6 +1704,9 @@ func pose_frame(dt: float) -> void:
 			tg["eye_happy"] = fight * 0.35 * tw + won * 0.9
 			tg["worry"] = 0.0
 			tg["mouth_open"] = 0.8 * g_f + 0.3 * (maxf(0.0, 1.0 - absf(k - 0.31) / 0.03) + maxf(0.0, 1.0 - absf(k - 0.43) / 0.03)) + laughing * (0.4 + 0.35 * absf(sin(act_t * 10.0)))
+		"hail":
+			tg["smile"] = 1.0; tg["brow"] = 0.65; tg["eye_happy"] = 0.45
+			tg["mouth_open"] = 0.55 * _ss(0.05, 0.1, k) * (1.0 - _ss(0.42, 0.5, k)) + 0.15
 		"tut_tut_v1":
 			# (OLD, the sheet's row only) stern, two little clicks of the tongue ("tut", "tut"), the head shaken; then she cannot keep it up
 			var crack := _ss(0.66, 0.76, k)
@@ -2034,6 +2059,27 @@ func pose_frame(dt: float) -> void:
 			# the kind shoo, up again
 			arms[1][0] += (0.85 + 0.45 * maxf(0.0, sin(act_t * 9.0))) * shoo_w
 			arms[1][3] += (0.3 + 0.55 * maxf(0.0, sin(act_t * 9.0 + 1.2))) * shoo_w
+		"hail":
+			# the WHOLE arm up and waving wide (on her toes), the left hand cupped at the mouth for
+			# the call, a step toward her (pose_frame's _step_t), then down to her with the right
+			# hand held out, palm up
+			var wave_w := _ss(0.0, 0.08, k) * (1.0 - _ss(0.42, 0.5, k))
+			var cup_w := _ss(0.04, 0.12, k) * (1.0 - _ss(0.36, 0.44, k))
+			var out_w := _ss(0.52, 0.64, k) * (1.0 - _ss(0.92, 1.0, k))
+			arms[1][1] += (2.75 + 0.42 * sin(act_t * 7.5)) * wave_w
+			arms[1][0] += 0.25 * wave_w
+			arms[1][3] = lerpf(arms[1][3], 0.04, wave_w)
+			hd_r += 0.05 * sin(act_t * 7.5) * wave_w
+			root_y += 0.03 * s * wave_w * absf(sin(act_t * 3.75))
+			sp_p += 0.05 * wave_w
+			if wave_w > 0.001:
+				act_reach.append(["r", Vector3.ZERO, 0.0, "grip"])
+			if cup_w > 0.001:
+				late.append(["l", "head", "head", 0.0, Vector3(-0.55 * hx, -0.55 * hr, -1.05 * hr), cup_w, "grip"])
+			if out_w > 0.001:
+				var to_her: Vector3 = (act_at as Vector3) if act_at is Vector3 else to_global(Vector3(0, 0.4, -2.0))
+				var fl := Vector3(to_her.x - global_position.x, 0, to_her.z - global_position.z).normalized()
+				act_reach.append(["r", global_position + fl * 0.62 * s + Vector3(0, 0.5 * s, 0), out_w, "palm"])
 		"tut_tut_v1":
 			# (OLD, the sheet's row only) hands to her hips (0 to 0.75), the right one leaves to wag a finger (0.12 to 0.5),
 			# both back while she shakes her head (0.47 to 0.68), then a half smile, a laugh in the

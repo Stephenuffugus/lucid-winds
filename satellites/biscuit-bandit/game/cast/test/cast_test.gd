@@ -42,7 +42,7 @@ func _ready() -> void:
 		"crow_cost", "crow_channels", "crow_acts", "crow_fly", "crow_reads", "crow_gait",
 		"dog_cost", "dog_channels", "dog_acts", "dog_poses", "dog_gait",
 		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait", "baker", "face_contrast",
-		"rounds_spots", "rounds_walk", "marks_one_draw", "marks_clear",
+		"rounds_spots", "rounds_walk", "marks_one_draw", "marks_clear", "marks_are_friends", "best_from_far",
 		"perform_tut_tut", "perform_gasp_laugh", "meal_remembers", "words_short", "cat_never_stuck", "cat_trust_tail", "rim_hook", "person_lod"]
 	for c in cases:
 		if only.is_empty() or c in only:
@@ -1035,6 +1035,7 @@ func _case_friend_react() -> Dictionary:
 		for level in 4:
 			var p := _person(role)
 			p.set_friend(level)
+			p._far_armed = false        # the near ladder (5 m) only: the best friend's hail from 12 m is rule best_from_far
 			var voices := [0]
 			var reacts := []
 			p.voice.connect(func(_w): voices[0] += 1)
@@ -2278,9 +2279,10 @@ func _marks_rects(m: CastFriendMarks, p: Node3D, cam: Camera3D) -> Array:
 	var c := CastFriendMarks.mark_at(p)
 	var bs := cam.global_transform.basis
 	var mk := Rect2(cam.unproject_position(c), Vector2.ZERO)
+	var sz := CastFriendMarks.size_of(p)
 	for sx in [-0.5, 0.5]:
-		for sy in [-0.625, 0.625]:
-			mk = mk.expand(cam.unproject_position(c + bs.x * sx * CastFriendMarks.SIZE + bs.y * sy * CastFriendMarks.SIZE))
+		for sy in [-0.5, 0.5]:
+			mk = mk.expand(cam.unproject_position(c + bs.x * sx * sz + bs.y * sy * sz))
 	return [face, mk]
 
 ## All the markers are one draw call (one MultiMesh, no shadow), shown only near her (6 m),
@@ -2304,6 +2306,8 @@ func _case_marks_one_draw() -> Dictionary:
 		m.watch(p)
 		m.set_step(p, i % 4)
 		people.append(p)
+	# a stranger has no marker until the first hello: the first one has met her, the fifth not
+	m.met(people[0])
 	m.tick(0.5)
 	var shown := m.shown_count()
 	var mmi_count := m.find_children("*", "MultiMeshInstance3D", true, false).size()
@@ -2342,7 +2346,7 @@ func _case_marks_one_draw() -> Dictionary:
 	m.queue_free()
 	cam.queue_free()
 	d.queue_free()
-	return {"pass": quiet_ok and shown == 5 and mmi_count == 1 and meshes == 0 and shadow_off and steps_ok and over_head and popped[0] == 1 and gesture == p0.signature_act and pop > 0.5 and gone == 0,
+	return {"pass": quiet_ok and shown == 4 and mmi_count == 1 and meshes == 0 and shadow_off and steps_ok and over_head and popped[0] == 1 and gesture == p0.signature_act and pop > 0.5 and gone == 0,
 		"shown_near": shown, "multimeshes": mmi_count, "other_meshes": meshes, "shadow_off": shadow_off, "steps_ok": steps_ok, "over_head": over_head,
 		"stepped_up": popped[0], "gesture": gesture, "pop": snappedf(pop, 0.01), "after_she_left": gone}
 
@@ -2384,6 +2388,185 @@ func _case_marks_clear() -> Dictionary:
 	m.queue_free()
 	cam.queue_free()
 	return {"pass": ok, "views": res}
+
+## (brief 127 item 2) A friend's marker IS that friend: their own face from their own body's
+## colours and shapes (a table row each: skin or coat, hair and its style, hat, glasses), the
+## rows all different; a stranger has none until the first hello (met(), or the dog's own
+## said_hello signal); at most a quarter of the person's height ON SCREEN (seen from 7 m);
+## gone within a metre of the lens, whole from 1.6 m.
+func _case_marks_are_friends() -> Dictionary:
+	var m := CastFriendMarks.new()
+	add_child(m)
+	var cam := Camera3D.new()
+	cam.fov = 58.0
+	add_child(cam)
+	m.cam = cam
+	var d := SayDog.new()
+	add_child(d)
+	d.global_position = Vector3(0, 0, 1.5)
+	m.dog = d
+	var want := {"old_lady": [1, 0, 1], "postman": [0, 1, 0], "child": [2, 0, 0], "gardener": [4, 2, 0], "baker": [1, 5, 0]}
+	var rows := {}
+	var bad := []
+	var figs := []
+	var i := 0
+	for role in want:
+		var p := _person(role)
+		p.global_position = Vector3(-3.0 + 1.5 * i, 0, 0)
+		_run(p, 2)
+		m.watch(p)
+		figs.append(p)
+		var r := m.row_of(p)
+		var px0: Color = m.table.get_pixel(0, r)
+		var skin: Color = p.spec.get("skin")
+		var hair_code := int(round(m.table.get_pixel(1, r).a * 8.0))
+		var hat_code := int(round(m.table.get_pixel(2, r).a * 8.0))
+		var glasses := (int(round(m.table.get_pixel(3, r).a * 16.0)) & 1) == 1
+		var hc: Color = m.table.get_pixel(1, r)
+		var hair: Color = p.spec.get("hair")
+		var w: Array = want[role]
+		var ok: bool = absf(px0.r - skin.r) < 0.01 and absf(px0.g - skin.g) < 0.01 and absf(hc.r - hair.r) < 0.01 and hair_code == int(w[0]) and hat_code == int(w[1]) and glasses == (int(w[2]) == 1)
+		rows[role] = [r, hair_code, hat_code, glasses]
+		if not ok:
+			bad.append(role)
+		i += 1
+	var cat := _cat(1)
+	m.watch(cat)
+	var pup := _dog("puppy")
+	m.watch(pup)
+	var cat_ok := int(round(m.table.get_pixel(0, m.row_of(cat)).a * 8.0)) == 1 and (m.table.get_pixel(0, m.row_of(cat)) as Color).v < 0.2
+	var pup_ok := int(round(m.table.get_pixel(0, m.row_of(pup)).a * 8.0)) == 2
+	var distinct := {}
+	for r in MAX_ROWS(m):
+		distinct[str([m.table.get_pixel(0, r), m.table.get_pixel(1, r), m.table.get_pixel(2, r), m.table.get_pixel(3, r)])] = true
+	# strangers: none shown until a hello (all at step 0 here)
+	cam.global_transform = Transform3D(Basis(), Vector3(0, 1.4, 7.0))
+	m.tick(0.5)
+	var before := m.shown_count()
+	m.met(figs[0])
+	d.said_hello.emit(figs[1])
+	m.tick(0.5)
+	var after := m.shown_count()
+	# on screen: the marker at most a quarter of the person's height, from 7 m
+	var quarter := {}
+	var q_ok := true
+	for p in figs:
+		m.met(p)
+	m.tick(0.5)
+	for e in m.shown_list:
+		var p: Node3D = e[0]
+		if not (p is CastPerson):
+			continue
+		var tr: Transform3D = e[1]
+		var mk_h := absf(cam.unproject_position(tr.origin + tr.basis.y * 0.5).y - cam.unproject_position(tr.origin - tr.basis.y * 0.5).y)
+		var top := CastFriendMarks.head_top(p)
+		var body_h := absf(cam.unproject_position(top).y - cam.unproject_position(p.global_position).y)
+		quarter[(p as CastPerson).role] = snappedf(mk_h / body_h, 0.01)
+		q_ok = q_ok and mk_h <= 0.25 * body_h
+	# the lens: 0.8 m from a marker, none; 1.3 m, fading; 2 m, whole
+	var p0: Node3D = figs[0]
+	var at := CastFriendMarks.mark_at(p0)
+	var fades := []
+	for dist in [0.8, 1.3, 2.0]:
+		cam.global_transform = Transform3D(Basis(), at + Vector3(0, 0, dist))
+		m.tick(0.5)
+		var b := -1.0
+		for e in m.shown_list:
+			if e[0] == p0:
+				b = (e[2] as Color).b
+		fades.append(snappedf(b, 0.01))
+	var fade_ok: bool = fades[0] < 0.0 and fades[1] > 0.0 and fades[1] < 1.0 and absf(fades[2] - 1.0) < 0.01
+	for p in figs:
+		p.queue_free()
+	cat.queue_free()
+	pup.queue_free()
+	d.queue_free()
+	cam.queue_free()
+	m.queue_free()
+	return {"pass": bad.is_empty() and cat_ok and pup_ok and distinct.size() >= 7 and before == 0 and after == 2 and q_ok and fade_ok,
+		"rows": rows, "bad": bad, "cat_row_ok": cat_ok, "puppy_row_ok": pup_ok, "distinct_rows": distinct.size(),
+		"shown_strangers": before, "shown_after_two_hellos": after, "marker_to_body_on_screen": quarter, "lens_fade_0.8_1.3_2m": fades}
+
+func MAX_ROWS(m: CastFriendMarks) -> Array:
+	var out := []
+	for w in m._who:
+		out.append(int(w[5]))
+	return out
+
+## (brief 127 item 3) Step four is a different person from step one at seven metres: she walks
+## in from 14 m at a walk (1.6 m/s) toward two of the same role, one who knows her (step one of
+## the sheet: level 1) and a best friend (level 3). The best friend starts between 12 and 10 m
+## (at 7 m, at a walk, she is down with a hand out; at a trot still waving):
+## the whole arm high over the head, the call (bubble, sound), a step toward her, then down with
+## a hand held out; the other does nothing until 5 m (a nod). Measured at 7 m: the hand over the
+## head (best) against a hand at the side (step one), the turn to her, the step.
+func _case_best_from_far() -> Dictionary:
+	var out := {}
+	var ok := true
+	for role in ["old_lady", "postman", "child"]:
+		var rows := {}
+		for lv in [1, 3]:
+			var p := _person(role)
+			p.set_friend(lv)
+			var d := Node3D.new()
+			add_child(d)
+			CastRig.the_dog = d
+			var said := []
+			p.voice.connect(func(w): said.append(w))
+			var start_at := -1.0
+			var first_act := ""
+			var hand_over_head_7 := -9.0
+			var head_drop_7 := 0.0
+			var hand_out_7 := 0.0
+			d.global_position = Vector3(1.5, 0, -14.0)
+			_run(p, 20)
+			var stand_head := (p.global_transform * p.bone_global("head").origin).y
+			var face_turn_7 := 9.0
+			var stepped := 0.0
+			var palm := false
+			var bubble := ""
+			var dist := 14.0
+			var side := 1.5
+			while dist > 3.0:
+				d.global_position = Vector3(side * dist / 14.0, 0, -dist)
+				_run(p, 1)
+				dist -= 1.6 / 60.0
+				if start_at < 0.0 and p.acting() != "":
+					start_at = dist
+					first_act = p.acting()
+				var gt := p.global_transform
+				if absf(dist - 7.0) < 0.03:
+					hand_over_head_7 = (gt * p.bone_global("hand_r").origin).y - (gt * p.bone_global("head").origin).y
+					head_drop_7 = stand_head - (gt * p.bone_global("head").origin).y
+					var hl: Vector3 = gt.affine_inverse() * (gt * p.bone_global("hand_r").origin)
+					hand_out_7 = -hl.z
+					var fwd := -(gt * p.bone_global("chest")).basis.z
+					var to_d := (d.global_position - gt.origin)
+					face_turn_7 = absf(Vector2(fwd.x, fwd.z).angle_to(Vector2(to_d.x, to_d.z)))
+				stepped = maxf(stepped, Vector2(p._step.x, p._step.z).length())
+				if p.acting() == "hail" and p.act_k() > 0.7:
+					palm = palm or (gt * p.bone_global("hand_r").origin).distance_to(gt.origin) > 0.4
+				if p.bubble != null and p.bubble.visible and bubble == "":
+					bubble = str(p.bubble.get("text"))
+			rows["lv" + str(lv)] = {"starts_at_m": snappedf(start_at, 0.1), "first": first_act, "hand_over_head_at_7m": snappedf(hand_over_head_7, 0.01),
+				"head_down_at_7m": snappedf(head_drop_7, 0.01), "hand_out_front_at_7m": snappedf(hand_out_7, 0.01),
+				"turned_off_her_at_7m_rad": snappedf(face_turn_7, 0.01), "step_m": snappedf(stepped, 0.01), "hand_out": palm, "bubble": bubble, "sound": said}
+			CastRig.the_dog = null
+			p.queue_free()
+			d.queue_free()
+		var b: Dictionary = rows["lv3"]
+		var o: Dictionary = rows["lv1"]
+		var r_ok: bool = float(b["starts_at_m"]) <= 12.0 and float(b["starts_at_m"]) >= 10.0 and b["first"] == "hail" and (float(b["hand_over_head_at_7m"]) > 0.15 or (float(b["head_down_at_7m"]) > 0.1 and float(b["hand_out_front_at_7m"]) > 0.35)) \
+			and float(b["step_m"]) > 0.4 and bool(b["hand_out"]) and str(b["bubble"]) == CastWords.say(role, "call") and "hail" in b["sound"] \
+			and float(o["starts_at_m"]) <= 5.0 and float(o["hand_over_head_at_7m"]) < -0.3 and float(o["head_down_at_7m"]) < 0.05 and float(o["hand_out_front_at_7m"]) < 0.2 and float(b["turned_off_her_at_7m_rad"]) < 0.6
+		rows["ok"] = r_ok
+		ok = ok and r_ok
+		out[role] = rows
+	return {"pass": ok, "roles": out}
+
+## A stand-in dog with the DOG lane's said_hello signal.
+class SayDog extends Node3D:
+	signal said_hello(node: Node)
 
 # ------------------------------------------------------------------ step 10: the old lady's evening (item 3)
 ## perform("tut_tut"): four seconds; hands to her hips, the right one wags a finger, the head

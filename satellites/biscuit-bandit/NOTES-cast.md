@@ -15,8 +15,23 @@
   hand in act_reach marked the hand busy (a bent figure's free hand never rested on its knee). The old beat
   is kept as act "tut_tut_v1" ONLY for the sheet's OLD row. Rule perform_tut_tut rewritten (every part measured).
   Quick look: `test/cast-look.sh` views "two" (frame_two's place) + the dump's "perform" key.
-  NEXT: 1b show 5 shots (the two-shot in frame_two's place, the chase lens; OLD v1 beside), 2 the marker as the
-  friend's own face, 3 step four from 12 m, 4 night, 5 the deep tone. Sheet: sheets/cast-evening-2.png.
+  DONE 2 (11:03, 73/73) A FRIEND'S MARKER IS THAT FRIEND (friend_marks.gd): their own small face drawn by ONE
+  shader from a 4 x 16 table texture made in code (one row a friend: skin/coat, hair + style, hat, glasses,
+  cheeks; a cat's ears and iris, the puppy's floppy ears) in a ring of four parts that fill (met = one part,
+  best friend all four, golden). Still ONE draw call. A stranger has NO marker until the first hello
+  (`marks.met(n)`, the dog's `said_hello` signal, or step >= 1). Size: at most 0.24 of the person's own height
+  (0.3 m cap; animals 0.2): measured 16-23 % of the body on screen from 7 m. Fades out by the lens (gone within
+  1.0 m, whole from 1.6 m; a screen-door dither, still opaque). Rule marks_are_friends; marks_one_draw/clear
+  adjusted (the square marker, strangers hidden). THE SHADER IS NOT SEEN YET (headless compiles none).
+  DONE 3 (11:03) STEP FOUR FROM 12 M (person.gd): a best friend (friend 3) who sees her within BEST_R 12 m (in
+  front, ~110 deg) performs "hail" (4.2 s): the WHOLE arm waved high on her toes, the other hand cupped at the
+  mouth with a call (CastWords "call": "Yoo-hoo, sweetheart!", "There she is!", "Doggy! Over here!", "Ahoy
+  there, pal!", "Look who it is!"), a step toward her (0.55 m), then down to her with a hand held out palm up;
+  the body stays turned to her from 12 m. Step one (friend 1) does nothing until 5 m (the nod). Rule
+  best_from_far (old lady, postman, child: hail starts at 11.9 m; at 7 m down with the hand out 0.5 m in front,
+  step one stands). friend_react keeps the near ladder only (_far_armed off).
+  NEXT: 1b show 5 shots (the two-shot in frame_two's place, the chase lens; OLD v1 beside) + the markers + step
+  one/four at 7 and 12 m, 4 night, 5 the deep tone. Sheet: sheets/cast-evening-2.png.
 - SHIFT 5 (brief 116, STEP 10 "the neighbours' evening", from 07:56 UTC 5 Dec; stop by 11:50, the box stops ~11:00).
   Merged step 9 (`biscuit-world-dec04` 0ced1f3ff, 616569c03), rules 59/59 on it.
 - FINAL 10:20 (shift 5 stopped): `sheets/cast-evening.png` (12 shots, 227 KB) composed and OPENED. Wrong in it:
