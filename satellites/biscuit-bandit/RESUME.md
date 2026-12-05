@@ -1,5 +1,7 @@
 # RESUME.md (keep the top block true)
 
+**State, 5 Dec 2026, 10:20 UTC, the DOG lane, brief 127 (the feel you can SEE), STARTED:** from d348a3763. Order: (1) twice as much (crouch, jump, lean, skid, ears and tail), shot at 844 x 390 from the chase camera; (2) dust and marks that show on any ground; (3) the steal as the game's moment + the caught look as big; (4) the lens LOW behind her shoulder in tight places; (5) the yawn wide, the stretch long. Proof sheet: `sheets/dog-feel-2.png`. Done so far: nothing. Next: (1).
+
 **State, 5 Dec 2026, 10:06 UTC, the DOG lane, brief 114 (step 10, the feel), DONE:** all nine parts in, a commit each
 (9dd3988e8 screen, 32741cf1f gait/sneak, 3f48bce8c feel, 134ba4b9a shadow, c26b982b1 steal, 7d140d0a1 wake, 46443738d +
 c6bed9103 from behind, 4ef30f3a7 camera + hand two-shot + frame share). Rules 66/66; test/dog-walls.mjs (HOME) 1/1. The
