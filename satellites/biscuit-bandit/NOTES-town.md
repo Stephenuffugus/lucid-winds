@@ -1,5 +1,34 @@
 # NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts; then: the funnel; then: `home`)
 
+**RESUME (brief "Home eye", 5 Dec from 15:53 UTC; stop 18:20; keep true):**
+- DONE 15:58: merged the cast's 01b86f9b5 (9abdf22f7; the dog had not moved): home 13/13, street 15/15, town 28/28.
+- DONE db55e04eb (1) the kitchen: cream/terracotta check, cupboards with plinth/drawers/panels/brass, her lead on a
+  peg and her bowls on a paw mat where the second-one lens sees them (they were behind the open door leaf), muddy
+  prints, tea towel on the oven door, a child's drawing of her on the fridge, the clock lower. View basket_turn.
+- DONE 8a6557d8e (2) nobody in her lens: rule home_lens (35 views = the budget's 34 + basket_turn; small0 skipped:
+  she stands in the walkers' line there); HomePlaces.LENS_CLEAR 2.5, RESIDENT_STOPS (CAST's places moved, worn by
+  HomeRounds h_rounds.gd in HOME's page only); bench bin to (-16.7, -2.2); worst body 7.8 % (was 44 % at her gate).
+- IN THE WORKING TREE, tested, being split into commits (states in /tmp/biscuit-scratch-town/split/S3..S6, made by
+  split/mk.py from wip/final; split/test.sh runs each; all.log): (3) HomeRoad h_road.gd, ONE mesh for the street
+  (1,735 tris, lit puddles at evening/night); (4) chalk: hopscotch 1.3 m ahead of her with numbers, stars, a cat
+  with whiskers, a chalk box in the road mesh, rule home_chalk; (5) the spots at the default camera (junk heap 2 m
+  right, conkers spread with split cases and a stump, the squirrel on it at evening via RESIDENT_STOPS
+  "squirrel/evening", the hose reel on the cottage wall, dripping tap, tipped can), rule home_spots_seen;
+  (6) ground_kind + is_indoors on Home's root (town_main), TownWorld, HomeWorld, HomeCorner; home_ground checks.
+- NEXT: commit S3..S6 (ratchet NEAR_CEILING to each state's measured number; S6 measured 80); build the final,
+  the page budget (budget-chain.sh, 34 views x 2 parts) and a junk re-shoot; sheet home-eye.png; report 1xx.
+- Asked (see the end of this block): CAST, STORY, WORLD, SOUND.
+- Asked of CAST: (a) read HomePlaces.RESIDENT_STOPS in CastRounds.spot/place_of (by place name, and "role/part"
+  keys first) so the STORY evening has the moved stops too (today only HOME's page wears them, via HomeRounds);
+  (b) the squirrel's far build (it sits at the conkers at evening now, 4 m from that view's lens).
+- Asked of STORY: on story_home, `func is_indoors(p): return home.is_indoors(p)` (SOUND's air asks the host).
+- Asked of WORLD: the lamps' pools ON the road (HomeLamp reach 6-7 m from the kerb; your brief-132 code reads it)
+  and the lit windows' spill reaching the road where a front faces it (your spill reach is 1.3-3.2 m; the fronts
+  are 6-8 m back): a meta `spill_reach` on HomeLights' window rows, if you want it, is mine to add.
+- SOUND: `dog.room.ground_kind(p)` already answers in HOME's page (TownWorld) and in STORY's evening (HomeCorner);
+  for indoors call `host.is_indoors(p)` and, when the host has none, `dog.room.is_indoors(p)`.
+
+
 **RESUME (brief "Home fits" again, second shift, 5 Dec from 13:27 UTC after the 13:03 box restart; stop 15:55; keep true):**
 - DONE 13:30: merged the dog's 8f950b3da (25605fd50) and the cast's 7f876d456 (970708c80): home 13/13, town 28/28,
   street 15/15. Engine was already back in /tmp/godot. Report 130 was EMPTY (0 bytes at 13:27): write it again.
