@@ -89,15 +89,17 @@ const FULL := {
 		"grade": {"lift": Color(0.05, 0.03, 0.09), "gain": Color(1.0, 0.94, 0.84), "sat": 1.12},
 	},
 	"night": {
-		# step 10, second look: the near ground darker (the pools of lamp light must show against it), the far
-		# haze lighter and sooner (the far end of the street is a lit blue, never black)
-		"sun_rot": Vector3(-42, -150, 0), "sun_col": Color(0.62, 0.72, 1.0), "sun_e": 0.3, "shadow": 0.5,
-		"amb_col": Color(0.4, 0.46, 0.76), "amb_e": 0.58,
-		"fog_col": Color(0.26, 0.32, 0.54), "fog_d": 0.009,
-		"sky": [Color(0.24, 0.3, 0.52), Color(0.05, 0.08, 0.22), Color(0.12, 0.14, 0.24)], "sky_glow": [Color(0.32, 0.38, 0.62), 0.4],
+		# step 10, second pass (brief 129, "night is a light blue day"): NIGHT. The moon and the shade about
+		# half of what they were, so the ground between lamps is dark and a lamp's pool matters; the sky deep;
+		# the far haze a deep lit blue that comes sooner (the far end in shadow, never black); her own fill
+		# low (a lamp lights her when she steps into its pool, the rim when she is out of it)
+		"sun_rot": Vector3(-42, -150, 0), "sun_col": Color(0.56, 0.66, 1.0), "sun_e": 0.17, "shadow": 0.5,
+		"amb_col": Color(0.3, 0.36, 0.64), "amb_e": 0.4,
+		"fog_col": Color(0.17, 0.22, 0.42), "fog_d": 0.013,
+		"sky": [Color(0.13, 0.17, 0.34), Color(0.015, 0.025, 0.09), Color(0.06, 0.07, 0.13)], "sky_glow": [Color(0.22, 0.27, 0.48), 0.35],
 		"glow": 1.0, "lamps": 1.0, "moon": true, "reach": 7.0,
-		"dog": [Color(1.0, 0.8, 0.6), 0.35, 0.55], "rim": [0.9, 0.45],
-		"grade": {"lift": Color(0.04, 0.05, 0.1), "gain": Color(0.96, 0.97, 1.0), "sat": 0.9},
+		"dog": [Color(1.0, 0.8, 0.6), 0.14, 0.26], "rim": [1.15, 0.55],
+		"grade": {"lift": Color(0.025, 0.03, 0.065), "gain": Color(0.93, 0.94, 1.0), "sat": 0.95},
 	},
 	"dream": {
 		"sun_rot": Vector3(-24, 30, 0), "sun_col": Color(1.0, 0.76, 0.9), "sun_e": 0.8, "shadow": 0.3,
@@ -754,7 +756,10 @@ func _lamp_spots() -> Array:
 	var marked := []
 	for n in get_tree().get_nodes_in_group("lamp"):
 		if n is Node3D and _place.is_ancestor_of(n):
-			marked.append([(n as Node3D).global_position, null, float(n.get_meta("lamp_strength", 1.0))])
+			var hp := (n as Node3D).global_position
+			# [bulb, no post, strength, the ground under it, the pool's reach (TOWN's HomeLamp `reach`), its colour]
+			marked.append([hp, null, float(n.get_meta("lamp_strength", 1.0)), _ground(hp, 0.02),
+				float(n.get_meta("reach", 4.8)), n.get_meta("colour", null)])
 	if marked.is_empty() and full:
 		marked = _home_lamps()
 	for m in marked:
@@ -839,7 +844,16 @@ func _lamps(node: Node, strength: float) -> void:
 		if not glows.has(row):
 			glows[row] = [PackedVector3Array(), PackedColorArray()]
 		var gy := (float(s[3]) if s.size() > 3 else _ground(head, 0.12 if _place_id == "street" else 0.02)) + 0.035
-		_glow(glows[row], head, gy, warm, strength * (float(s[2]) if s.size() > 2 else 1.0), not real_lamps)
+		var reach := float(s[4]) if s.size() > 4 else (POOL_R if full else 3.6)
+		var wl := warm
+		if s.size() > 5 and s[5] is Color:
+			var lc: Color = s[5]
+			wl = Color(lc.r, lc.g * 0.62, lc.b * 0.3)      # the lamp's own colour, deepened so the pool stays gold, not white
+		_glow(glows[row], head, gy, wl, strength * (float(s[2]) if s.size() > 2 else 1.0), not real_lamps, reach)
+	# step 10, second pass: lit windows throw a soft warm patch onto the pavement under them, and have a
+	# halo: read over a few frames the first time (a place's glass is read once), then one mesh
+	if full and not real_lamps:
+		_windows_later(node, holder, warm)
 	for row in posts:
 		var a: Array = posts[row]
 		# step 10: each row's mesh stands at its own cell (a visibility range is measured to the mesh's
@@ -867,8 +881,8 @@ func _lamps(node: Node, strength: float) -> void:
 			var ol := OmniLight3D.new()
 			ol.name = "NearLamp%d" % i
 			ol.light_color = Color(1.0, 0.66, 0.34)
-			ol.omni_range = 6.5
-			ol.omni_attenuation = 1.3
+			ol.omni_range = 7.5
+			ol.omni_attenuation = 1.5
 			ol.shadow_enabled = false
 			ol.light_specular = 0.15
 			ol.visible = false
@@ -944,14 +958,16 @@ func _box(a: Array, c: Vector3, s: Vector3, col: Color) -> void:
 			a[2].append(col)
 
 ## A pool of light on the ground (soft edge), a bright bulb and a faint cone between them.
-func _glow(a: Array, head: Vector3, gy: float, warm: Color, k: float, pool: bool) -> void:
+const POOL_R := 4.8                 # step 10, second pass: a pool's reach in the full look (it was 3.6: from the
+                                    # chase camera at ten metres a 3.6 m disc is a thin sliver)
+func _glow(a: Array, head: Vector3, gy: float, warm: Color, k: float, pool: bool, reach := 3.6) -> void:
 	var V: PackedVector3Array = a[0]
 	var C: PackedColorArray = a[1]
-	var seg := 12
+	var seg := 16 if full else 12
 	var c0 := Vector3(head.x, gy, head.z)
 	if pool:
-		var r1 := 1.5
-		var r2 := 3.6
+		var r1 := reach * (0.45 if full else 0.42)
+		var r2 := reach
 		for i in seg:
 			var a0 := TAU * i / seg
 			var a1 := TAU * (i + 1) / seg
@@ -967,8 +983,8 @@ func _glow(a: Array, head: Vector3, gy: float, warm: Color, k: float, pool: bool
 			var o0 := Vector3(c0.x, 0, c0.z) + d0 * r2
 			var o1 := Vector3(c0.x, 0, c0.z) + d1 * r2
 			i0.y = y0; i1.y = y1; o0.y = z0; o1.y = z1
-			var cc := Color(warm, (0.7 if full else 0.95) * k)    # a strong warm heart, so the pool reads from the chase camera
-			var cm := Color(warm, (0.5 if full else 0.7) * k)
+			var cc := Color(warm, (0.95 if full else 0.95) * k)   # a strong warm heart, so the pool reads from the chase camera
+			var cm := Color(warm, (0.62 if full else 0.7) * k)
 			var ce := Color(warm, 0.0)
 			for t in [[c0, cc], [i0, cm], [i1, cm], [i0, cm], [o0, ce], [o1, ce], [i0, cm], [o1, ce], [i1, cm]]:
 				V.append(t[0])
@@ -1008,6 +1024,194 @@ func _glow(a: Array, head: Vector3, gy: float, warm: Color, k: float, pool: bool
 		var g1 := Vector3(head.x + cos(a1) * rc, gy + 0.05, head.z + sin(a1) * rc)
 		V.append(top); V.append(g0); V.append(g1)
 		C.append(Color(warm, 0.07 * k)); C.append(Color(warm, 0.0)); C.append(Color(warm, 0.0))
+
+## Lit windows (step 10, second pass): read once per place from the glass the night shader lights (the
+## merged meshes' vertex colours, and the TOWN lane's warm window quads when they come): each window's
+## middle at the wall, its outward normal (level), its width, its sill and head heights.
+var _win_cache := {}
+var _win_busy := {}
+func _windows_later(node: Node, holder: Node3D, warm: Color) -> void:
+	var key := node.get_instance_id()
+	if not _win_cache.has(key):
+		if _win_busy.has(key):
+			while _win_busy.has(key):
+				await get_tree().process_frame
+		else:
+			_win_busy[key] = true
+			await _window_scan(node)
+			_win_busy.erase(key)
+	if not is_instance_valid(holder) or not holder.is_inside_tree() or not _win_cache.has(key):
+		return
+	var a := [PackedVector3Array(), PackedColorArray()]
+	for w in _win_cache[key]:
+		_window_glow(a, w, warm)
+	if (a[0] as PackedVector3Array).is_empty():
+		return
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = a[0]
+	arr[Mesh.ARRAY_COLOR] = a[1]
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := MeshInstance3D.new()
+	mi.name = "LampGlowWindows"
+	mi.mesh = am
+	mi.material_override = _glow_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 60.0
+	mi.visible = _glow_mat.albedo_color.a > 0.01
+	holder.add_child(mi)
+	window_stats = {"windows": (_win_cache[key] as Array).size(), "tris": (a[0] as PackedVector3Array).size() / 3}
+const WIN_COLS := [Color(0.3, 0.42, 0.55), Color(0.26, 0.36, 0.48), Color(0.371, 0.456, 0.558), Color(0.182, 0.252, 0.336), Color(1.0, 0.78, 0.42)]
+const WIN_MAX := 90
+var window_stats := {}
+func _window_scan(node: Node) -> void:
+	var key := node.get_instance_id()
+	var work := 0
+	var slice := Time.get_ticks_usec()
+	var groups := {}            # "axis:plane" -> [[u0, u1, y0, y1, n, plane, axis]]
+	var shared := StreetGeo.shared_mat()
+	for mi in node.find_children("*", "MeshInstance3D", true, false):
+		if not is_instance_valid(mi) or not is_instance_valid(node):
+			return
+		# glass is only in the merged place meshes (the ones the night shader dresses)
+		var ov := (mi as MeshInstance3D).material_override
+		if ov != shared and ov != _night_mat and not mi.name.begins_with("Lit"):
+			continue
+		if Time.get_ticks_usec() - slice > 12000:
+			work += Time.get_ticks_usec() - slice
+			await get_tree().process_frame
+			if not is_instance_valid(node) or not node.is_inside_tree():
+				return
+			slice = Time.get_ticks_usec()
+		var m := (mi as MeshInstance3D).mesh
+		if not (m is ArrayMesh) or not (mi as MeshInstance3D).is_visible_in_tree():
+			continue
+		var xf := (mi as Node3D).global_transform
+		for si in m.get_surface_count():
+			if m.surface_get_primitive_type(si) != Mesh.PRIMITIVE_TRIANGLES:
+				continue
+			var arr := m.surface_get_arrays(si)
+			var cols = arr[Mesh.ARRAY_COLOR]
+			if cols == null or (cols as PackedColorArray).is_empty():
+				continue
+			var pv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx = arr[Mesh.ARRAY_INDEX]
+			var n_tri := (idx as PackedInt32Array).size() / 3 if idx != null and (idx as PackedInt32Array).size() > 0 else pv.size() / 3
+			var pc: PackedColorArray = cols
+			for t in n_tri:
+				var i0 := t * 3
+				var ia: int = (idx[i0] if idx != null and (idx as PackedInt32Array).size() > 0 else i0)
+				var c := pc[ia]
+				# quick reject: glass is a cool blue-grey (b over r), the town's lit panes a warm 1.0 red
+				if not ((c.b > c.r + 0.1 and c.r < 0.4 and c.b < 0.6) or (c.r > 0.97 and c.g > 0.7 and c.g < 0.86 and c.b < 0.5)):
+					continue
+				var hit := false
+				for wc in WIN_COLS:
+					if absf(c.r - wc.r) + absf(c.g - wc.g) + absf(c.b - wc.b) < 0.09:
+						hit = true
+						break
+				if not hit:
+					continue
+				var ib: int = (idx[i0 + 1] if idx != null and (idx as PackedInt32Array).size() > 0 else i0 + 1)
+				var ic: int = (idx[i0 + 2] if idx != null and (idx as PackedInt32Array).size() > 0 else i0 + 2)
+				var a := xf * pv[ia]
+				var b := xf * pv[ib]
+				var d := xf * pv[ic]
+				var nrm := (b - a).cross(d - a)
+				if nrm.length() < 0.0001:
+					continue
+				nrm = nrm.normalized()
+				if absf(nrm.y) > 0.3:
+					continue
+				var axis := 0 if absf(nrm.x) > absf(nrm.z) else 2
+				var plane := a[axis]
+				var u0 := minf(minf(a[2 - axis], b[2 - axis]), d[2 - axis])
+				var u1 := maxf(maxf(a[2 - axis], b[2 - axis]), d[2 - axis])
+				var y0 := minf(minf(a.y, b.y), d.y)
+				var y1 := maxf(maxf(a.y, b.y), d.y)
+				var gk := "%d:%d" % [axis, int(round(plane * 10.0))]
+				if not groups.has(gk):
+					groups[gk] = []
+				var merged := false
+				for w in groups[gk]:
+					if u0 <= w[1] + 0.05 and u1 >= w[0] - 0.05 and y0 <= w[3] + 0.05 and y1 >= w[2] - 0.05:
+						w[0] = minf(w[0], u0); w[1] = maxf(w[1], u1); w[2] = minf(w[2], y0); w[3] = maxf(w[3], y1)
+						merged = true
+						break
+				if not merged:
+					(groups[gk] as Array).append([u0, u1, y0, y1, nrm, plane, axis])
+	var out := []
+	for gk in groups:
+		for w in groups[gk]:
+			var wd: float = w[1] - w[0]
+			if wd < 0.25 or wd > 6.0 or float(w[3]) - float(w[2]) < 0.3 or float(w[2]) > 7.0:
+				continue
+			var axis: int = w[6]
+			var nrm: Vector3 = w[4]
+			var nl := Vector3(nrm.x, 0, nrm.z).normalized()
+			var mid := Vector3.ZERO
+			mid[axis] = w[5]
+			mid[2 - axis] = (float(w[0]) + float(w[1])) * 0.5
+			mid.y = (float(w[2]) + float(w[3])) * 0.5
+			# which way is out? the side the ground is open on (a ray from 1.5 m out back to the glass)
+			var space := (_place as Node3D).get_world_3d().direct_space_state
+			var outp := mid + nl * 1.5
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(outp, mid + nl * 0.05)) if space else {}
+			if not hit.is_empty():
+				nl = -nl
+			out.append([mid, nl, wd, float(w[2]), float(w[3])])
+	if out.size() > WIN_MAX:
+		var cam := get_viewport().get_camera_3d()
+		var at := cam.global_position if cam else Vector3.ZERO
+		out.sort_custom(func(x, y): return (x[0] as Vector3).distance_squared_to(at) < (y[0] as Vector3).distance_squared_to(at))
+		out = out.slice(0, WIN_MAX)
+	_win_cache[key] = out
+	print("light: %d lit windows on %s throw light down (%.1f ms of work)" % [out.size(), _place_id, (work + Time.get_ticks_usec() - slice) / 1000.0])
+
+## A window's soft patch on the ground in front of it (wider and fainter the higher the window) and a faint
+## halo round the glass: both in the lamps' one additive mesh a row (no draw call of its own).
+func _window_glow(a: Array, w: Array, warm: Color) -> void:
+	var V: PackedVector3Array = a[0]
+	var C: PackedColorArray = a[1]
+	var mid: Vector3 = w[0]
+	var nl: Vector3 = w[1]
+	var wd: float = w[2]
+	var y0: float = w[3]
+	var y1: float = w[4]
+	var side := Vector3(-nl.z, 0, nl.x)
+	var gy := _ground(mid + nl * 1.0, 0.02) + 0.03
+	if y0 - gy > 7.5 or y0 < gy - 0.2:
+		return
+	var up := y0 - gy                                   # how high the sill is: higher throws further and fainter
+	var reach := clampf(1.3 + up * 0.35, 1.3, 3.2)
+	var k := clampf(0.42 - up * 0.04, 0.16, 0.42)
+	var wc := Color(1.0, 0.62, 0.26)
+	var foot := Vector3(mid.x, gy, mid.z) + nl * 0.08
+	var hw := wd * 0.5 + 0.1
+	var hw2 := wd * 0.5 + 0.2 + reach * 0.35
+	var p0 := foot - side * hw
+	var p1 := foot + side * hw
+	var q0 := foot + nl * reach - side * hw2
+	var q1 := foot + nl * reach + side * hw2
+	var near := Color(wc, k)
+	var far := Color(wc, 0.0)
+	for t in [[p0, near], [p1, near], [q1, far], [p0, near], [q1, far], [q0, far]]:
+		V.append(t[0]); C.append(t[1])
+	# the halo: a soft frame of light round the glass, standing a hand off the wall
+	var hm := mid + nl * 0.06
+	var hy := (y1 - y0) * 0.5
+	var hc := Color(1.0, 0.76, 0.44, 0.16)
+	var ring := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
+	for i in 4:
+		var r0: Vector2 = ring[i]
+		var r1: Vector2 = ring[(i + 1) % 4]
+		var i0 := hm + side * (r0.x * wd * 0.5) + Vector3(0, r0.y * hy, 0)
+		var i1 := hm + side * (r1.x * wd * 0.5) + Vector3(0, r1.y * hy, 0)
+		var o0 := hm + side * (r0.x * (wd * 0.5 + 0.35)) + Vector3(0, r0.y * (hy + 0.35), 0)
+		var o1 := hm + side * (r1.x * (wd * 0.5 + 0.35)) + Vector3(0, r1.y * (hy + 0.35), 0)
+		for t in [[i0, hc], [i1, hc], [o1, Color(hc, 0.0)], [i0, hc], [o1, Color(hc, 0.0)], [o0, Color(hc, 0.0)]]:
+			V.append(t[0]); C.append(t[1])
 
 # ---------------------------------------------------------------- the dog's own light
 func _tag_dogs() -> void:
@@ -1088,7 +1292,7 @@ func _near(dt: float) -> void:
 	var lk := _glow_mat.albedo_color.a
 	for ol in _near_lights:
 		if is_instance_valid(ol):
-			(ol as OmniLight3D).light_energy = 2.2 * lk
+			(ol as OmniLight3D).light_energy = 2.8 * lk
 	if _near_t > 0.0:
 		return
 	_near_t = 0.5
