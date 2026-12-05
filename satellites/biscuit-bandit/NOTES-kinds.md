@@ -71,3 +71,11 @@ fawn), the spaniel's feathered tail carried up (from behind it was a plain egg).
 by size, the bulldog 40 % taller and much wider, and by colour: fawn with black ears against brindle). The pug's curl
 lies inside its rump's outline from behind. The great shaggy and the spotted one are alike in shape scaled (0.864) and
 very different in size and colour.
+
+## Step 4: two weights of the same dog (DONE; the cost of six in one view is measured in step 6)
+`KindBody.make_dog(id, cheap := false, for_player := false)` gives a body that keeps the body contract either way.
+Cheap: fewer sides and rings, half the tufts (a third of the shag), plain eyes (a dark ball and a glint), no tongue,
+tag or mouth: 1,473 (sausage, whippet) to 2,477 (mop) triangles, ONE surface (one draw call plus its shadow). Full: 4,910
+to 8,324 (today's dog 7,825). Rule `cheap_body`: every kind under 2,500, one surface, its outline from behind (a
+splatted silhouette, the dog's own height) 0.82 (bulldog) to 0.94 (terrier) the same as the full body's, ears and the
+tail moving at a trot, the same stride as the full body.

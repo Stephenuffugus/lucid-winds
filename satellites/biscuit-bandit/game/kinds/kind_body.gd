@@ -781,7 +781,7 @@ func _ruff(lod: int, n: int, k: float) -> void:
 ## Shag: n tufts over the body's outline (top and sides), hanging down.
 func _shag(lod: int, n: int, length: float, w: float) -> void:
 	var bl := float(K["body"])
-	var nn := n if lod == 0 else maxi(4, n / 2)
+	var nn := n if lod == 0 else maxi(4, n / (3 if n >= 24 else 2))
 	var W := Color.WHITE
 	for j in nn:
 		var f := (j + 0.5) / nn

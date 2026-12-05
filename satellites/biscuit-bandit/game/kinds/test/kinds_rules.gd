@@ -313,8 +313,87 @@ func case_temper_data() -> Dictionary:
 		rows[k["id"]] = [t["bold"], t["lively"], t["greedy"], t["friendly"], DogKinds.bark_pitch(k["id"])]
 	return {"pass": ok, "bold_lively_greedy_friendly_bark": rows}
 
+## A coarse silhouette from behind (the player's view of a dog walking away): every
+## skinned triangle splatted onto a grid, the dog scaled to the grid's height.
+func sil_behind(b: Node3D, n := 40) -> PackedByteArray:
+	var M := []
+	for i in b._G.size():
+		M.append(b._G[i] * b._rest_inv[i])
+	var P := PackedVector3Array()
+	P.resize(b._V.size())
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for k in b._V.size():
+		var bi: int = b._BI[k * 4]
+		var w0: float = b._BW[k * 4]
+		var p: Vector3 = (M[bi] as Transform3D) * b._V[k] * w0
+		if w0 < 1.0:
+			p += (M[b._BI[k * 4 + 1]] as Transform3D) * b._V[k] * (1.0 - w0)
+		P[k] = p
+		lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
+		hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
+	var g := PackedByteArray()
+	g.resize(n * n)
+	var span := maxf(hi.y - lo.y, hi.x - lo.x) * 1.05
+	var cx := (lo.x + hi.x) * 0.5
+	for t in range(0, b._I.size(), 3):
+		var a: Vector3 = P[b._I[t]]
+		var bb: Vector3 = P[b._I[t + 1]]
+		var c: Vector3 = P[b._I[t + 2]]
+		for w in [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [0.34, 0.33, 0.33], [0.5, 0.5, 0.0], [0.0, 0.5, 0.5], [0.5, 0.0, 0.5]]:
+			var q: Vector3 = a * w[0] + bb * w[1] + c * w[2]
+			var ix := int((q.x - cx) / span * n + n * 0.5)
+			var iy := int((q.y - lo.y) / span * n)
+			if ix >= 0 and ix < n and iy >= 0 and iy < n:
+				g[iy * n + ix] = 1
+	return g
+
+func _iou(a: PackedByteArray, b: PackedByteArray) -> float:
+	var i := 0
+	var u := 0
+	for k in a.size():
+		if a[k] or b[k]:
+			u += 1
+			if a[k] and b[k]:
+				i += 1
+	return float(i) / maxf(1.0, float(u))
+
+## The cheap body (a town dog): under 2,500 triangles, one surface (one draw call plus its
+## shadow), the same outline from behind as the full body, ears and tail that move, the same stride.
 func case_cheap_body() -> Dictionary:
-	return {"pass": true, "todo": "step 4"}
+	var rows := {}
+	var ok := true
+	for id in shapes_ids():
+		var full := _mk(id, false)
+		var ch := _mk(id, true)
+		await get_tree().process_frame
+		var ear_lo := INF
+		var ear_hi := -INF
+		var tail_lo := INF
+		var tail_hi := -INF
+		for f in 120:
+			for d in [full, ch]:
+				d.set_channels({"tail_height": 0.3, "tail_wag": 0.8, "tail_rate": 5.0})
+				d.animate(1.0 / 60.0, 3.4, 0.6, false, false, false)
+			if f > 40:
+				var ea: float = (ch._G[ch.B["ear_r2"]] as Transform3D).origin.x
+				ear_lo = minf(ear_lo, ea)
+				ear_hi = maxf(ear_hi, ea)
+				var tx: float = (ch._G[ch.B["tail4"]] as Transform3D).origin.x
+				tail_lo = minf(tail_lo, tx)
+				tail_hi = maxf(tail_hi, tx)
+		var iou := _iou(sil_behind(full), sil_behind(ch))
+		var surfaces: int = ch.mesh_inst.mesh.get_surface_count() if ch.mesh_inst else -1
+		var row := {"tris": ch.tris, "full_tris": full.tris, "surfaces": surfaces, "iou_behind": snappedf(iou, 0.01),
+			"ear_moves_m": snappedf(ear_hi - ear_lo, 0.001), "tail_moves_m": snappedf(tail_hi - tail_lo, 0.001),
+			"same_stride": absf(full.phase - ch.phase) < 0.001, "shadow": ch.mesh_inst.cast_shadow if ch.mesh_inst else -1}
+		if ch.tris >= 2500 or surfaces != 1 or iou < 0.8 or ear_hi - ear_lo < 0.0005 or tail_hi - tail_lo < 0.01 or not row["same_stride"]:
+			ok = false
+			row["bad"] = true
+		rows[id] = row
+		full.get_parent().queue_free()
+		ch.get_parent().queue_free()
+	return {"pass": ok, "kinds": rows}
 
 func case_silhouettes_data() -> Dictionary:
 	return {"pass": true, "todo": "step 3"}
