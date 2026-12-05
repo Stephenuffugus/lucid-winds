@@ -21,7 +21,17 @@
   Old lady and cat are STORY's: `CastRounds.spot(role, part)` gives their spots; `adopt(role, node)` drives one.
   Rules `rounds_spots` (every part as the book; evening 4 people within 8 m of the way, the cat 5.8 m; night
   2 out), `rounds_walk` (no jump in sight, never through a house, settled in under 37 s). 61/61.
-- NEXT: items 2-6 of brief 116 in order (rounds, markers, the old lady's evening + perform, the cat never
+- DONE 2 FRIENDS YOU CAN SEE: `game/cast/friend_marks.gd` (CastFriendMarks): over a friend's head while the dog
+  is within 6 m, a small face (flat mouth -> a big open smile, golden at best friend) over three hearts, filled
+  one per step (0..3). ALL markers ONE draw call (a MultiMesh faced to the lens on the CPU, an unshaded shader,
+  no shadow, fog off). STORY hands the step: `marks.set_step(node, step)` (it calls the person's
+  `set_friend`, the standing look of brief 106) or calls `set_friend` itself (the marks see the change). A step
+  UP: the face pops (1.4 s) and the person plays `signature()`; signal `stepped_up(node, step)`. Who:
+  `marks.watch(node)` / `watch_rounds(rounds)`; the dog: `marks.dog` (else group "dog"). Rules
+  `marks_one_draw`, `marks_clear` (standing, seated, crouched in a hello; chase, two-shot, high: the marker is
+  3 to 9 px clear above the face). NOT SEEN in a browser yet (the headless renderer compiles no shader).
+- Face sheet recomposed 08:3x with OLD for four tones (40 old faces, worst 1.02; 872 KB).
+- NEXT: items 3-6 of brief 116 in order (rounds, markers, the old lady's evening + perform, the cat never
   stuck, night read + the rim hook, words), then `sheets/cast-evening.png`.
 - SHIFT 4 (brief 125, "every face reads, whatever its skin", from 07:21 UTC 5 Dec). STOPPED at 07:53 because
   `reports/108-biscuit-step-nine.done` appeared after item 2's second commit. Two of three browser runs used.

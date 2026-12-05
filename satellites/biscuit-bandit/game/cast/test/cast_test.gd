@@ -42,7 +42,7 @@ func _ready() -> void:
 		"crow_cost", "crow_channels", "crow_acts", "crow_fly", "crow_reads", "crow_gait",
 		"dog_cost", "dog_channels", "dog_acts", "dog_poses", "dog_gait",
 		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait", "baker", "face_contrast",
-		"rounds_spots", "rounds_walk"]
+		"rounds_spots", "rounds_walk", "marks_one_draw", "marks_clear"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -2255,3 +2255,124 @@ func _case_rounds_walk() -> Dictionary:
 	r.queue_free()
 	return {"pass": bad.is_empty() and jumps.is_empty() and through.is_empty() and t_all < 119.0, "bad": bad,
 		"jumps": jumps, "through_houses": through, "seconds_to_settle": took}
+
+# ------------------------------------------------------------------ step 10: friends you can see (item 2)
+func _marks_rects(m: CastFriendMarks, p: Node3D, cam: Camera3D) -> Array:
+	# the face on the screen (brows, eyes, mouth, the chin) and the marker's four corners
+	var face := Rect2()
+	var first := true
+	var hg: Transform3D = p.global_transform * p.call("bone_global", "head")
+	var hr: float = p.get("hr")
+	var pts := [hg * Vector3(0, -0.95 * hr, -0.8 * hr), hg * Vector3(-0.6 * hr, 0.35 * hr, -0.8 * hr), hg * Vector3(0.6 * hr, 0.35 * hr, -0.8 * hr), hg * Vector3(0, 0.55 * hr, -0.75 * hr)]
+	for b in ["brow_l", "brow_r", "eye_l", "eye_r", "mouth_c", "mouth_l", "mouth_r"]:
+		pts.append(p.global_transform * (p.call("bone_global", b) as Transform3D).origin)
+	for q in pts:
+		var s := cam.unproject_position(q)
+		if first:
+			face = Rect2(s, Vector2.ZERO)
+			first = false
+		else:
+			face = face.expand(s)
+	var c := CastFriendMarks.mark_at(p)
+	var bs := cam.global_transform.basis
+	var mk := Rect2(cam.unproject_position(c), Vector2.ZERO)
+	for sx in [-0.5, 0.5]:
+		for sy in [-0.625, 0.625]:
+			mk = mk.expand(cam.unproject_position(c + bs.x * sx * CastFriendMarks.SIZE + bs.y * sy * CastFriendMarks.SIZE))
+	return [face, mk]
+
+## All the markers are one draw call (one MultiMesh, no shadow), shown only near her (6 m),
+## each over its own head, carrying its step; a step up pops it and plays their gesture.
+func _case_marks_one_draw() -> Dictionary:
+	var m := CastFriendMarks.new()
+	add_child(m)
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.global_transform = Transform3D(Basis(), Vector3(0, 1.6, 6.0))
+	m.cam = cam
+	var d := _fake_dog(Vector3(0, 0, 0))
+	m.dog = d
+	var people := []
+	var roles := ["old_lady", "postman", "child", "gardener", "baker"]
+	for i in 7:
+		var p := _person(roles[i % roles.size()])
+		var near := i < 5
+		p.global_position = Vector3(-4.0 + 2.0 * i, 0, -2.0) if near else Vector3(-3.0 + 6.0 * i, 0, -12.0)
+		_run(p, 2)
+		m.watch(p)
+		m.set_step(p, i % 4)
+		people.append(p)
+	m.tick(0.5)
+	var shown := m.shown_count()
+	var mmi_count := m.find_children("*", "MultiMeshInstance3D", true, false).size()
+	var meshes := m.find_children("*", "MeshInstance3D", true, false).size()
+	var shadow_off := m.mmi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var steps_ok := true
+	for i in shown:
+		var cd: Color = m.shown_list[i][2]
+		steps_ok = steps_ok and absf(cd.r * 3.0 - float(i % 4)) < 0.01
+	var over_head := true
+	for i in shown:
+		var tr: Transform3D = m.shown_list[i][1]
+		var top := CastFriendMarks.head_top(m.shown_list[i][0])
+		over_head = over_head and Vector2(tr.origin.x - top.x, tr.origin.z - top.z).length() < 0.05 and tr.origin.y > top.y + CastFriendMarks.CLEAR
+	# a step up: the face pops and they do their own gesture
+	var p0: CastPerson = people[1]
+	var popped := [0]
+	m.stepped_up.connect(func(_n, _s): popped[0] += 1)
+	m.set_step(p0, 3)
+	m.tick(0.05)
+	var gesture := p0.acting()
+	var pop: float = (m.shown_list[1][2] as Color).g
+	# she walks away: they fade
+	d.global_position = Vector3(0, 0, 30.0)
+	for k in 20:
+		m.tick(0.05)
+	var gone := m.shown_count()
+	for p in people:
+		p.queue_free()
+	m.queue_free()
+	cam.queue_free()
+	d.queue_free()
+	return {"pass": shown == 5 and mmi_count == 1 and meshes == 0 and shadow_off and steps_ok and over_head and popped[0] == 1 and gesture == p0.signature_act and pop > 0.5 and gone == 0,
+		"shown_near": shown, "multimeshes": mmi_count, "other_meshes": meshes, "shadow_off": shadow_off, "steps_ok": steps_ok, "over_head": over_head,
+		"stepped_up": popped[0], "gesture": gesture, "pop": snappedf(pop, 0.01), "after_she_left": gone}
+
+## A marker never covers the face it belongs to: standing, seated at a table, crouched to
+## her in a hello; from the chase camera at the hello, the low two-shot and a high view.
+func _case_marks_clear() -> Dictionary:
+	var m := CastFriendMarks.new()
+	add_child(m)
+	var cam := Camera3D.new()
+	cam.fov = 58.0
+	add_child(cam)
+	var res := {}
+	var ok := true
+	for case in ["stand", "sit", "crouch"]:
+		var p := _person("old_lady" if case != "crouch" else "postman")
+		var d := _fake_dog(Vector3(0, 0, -0.9))
+		if case == "sit":
+			p.set_pose("sit")
+			p.set_channels({"seat": 0.46})
+		if case == "crouch":
+			CastRig.the_dog = d
+		_run(p, 180)
+		var views := {
+			"chase": Transform3D(Basis.from_euler(Vector3(deg_to_rad(-9.0), PI, 0)), d.global_position + Vector3(0, 0.79, -1.975)),
+			"two_shot": Transform3D().looking_at(Vector3(0, 0.8, -0.45) - Vector3(2.6, 1.0, -0.45), Vector3.UP).translated(Vector3(2.6, 1.0, -0.45)),
+			"high": Transform3D().looking_at(Vector3(0, 1.0, 0) - Vector3(0, 3.2, -4.5), Vector3.UP).translated(Vector3(0, 3.2, -4.5)),
+		}
+		for v in views:
+			cam.global_transform = Transform3D(views[v].basis, views[v].origin)
+			var rr := _marks_rects(m, p, cam)
+			var face: Rect2 = rr[0]
+			var mk: Rect2 = rr[1]
+			var clear := not face.intersects(mk) and mk.end.y <= face.position.y + 0.5
+			res[case + "_" + v] = {"gap_px": snappedf(face.position.y - mk.end.y, 0.1), "clear": clear}
+			ok = ok and clear
+		CastRig.the_dog = null
+		p.queue_free()
+		d.queue_free()
+	m.queue_free()
+	cam.queue_free()
+	return {"pass": ok, "views": res}
