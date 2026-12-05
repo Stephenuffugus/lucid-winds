@@ -5,24 +5,53 @@
 //   start and end (no click); the share of energy a small phone speaker plays
 //   (300 Hz to 6 kHz); loudness (that band, the loudest 0.1 s) within 3 dB of
 //   its class. Plus the paws in step with the stride and the five minute run.
-// Usage: node test/sound-rules.mjs [bake,paws,run]   (tools/check.sh 1 first)
+// files, music (brief 109): run in a COPY of the project with test files made in code
+// (test/sound-test-files.mjs; the Ogg/MP3 ones if Blender made them before) dropped
+// into sound/files/ and sound/music/: never in the game's own folders.
+// Usage: node test/sound-rules.mjs [bake,paws,board,files,music,run]   (tools/check.sh 1 first)
 import { spawnSync } from 'child_process';
 import fs from 'fs';
 const GODOT = process.env.GODOT || '/tmp/godot/bin/Godot_v4.7.2-stable_linux.x86_64';
 const SCR = process.env.BB_SCRATCH || '/tmp/biscuit-scratch-sound';
 const PROJ = SCR + '/proj';
 const WAV = SCR + '/wav/';
-const only = process.argv[2] || 'bake,paws,board';   // 'run' alone: five real minutes
+const only = process.argv[2] || 'bake,paws,board,files,music';   // 'run' alone: five real minutes
 const t0 = Date.now();
 // the run case is real time (no --fixed-fps), the others fixed at 60 frames a second
 const fixed = only.split(',').includes('run') ? [] : ['--fixed-fps', '60'];
-const r = spawnSync(GODOT, ['--headless', ...fixed, '--quit-after', '60000', '--path', PROJ, 'res://sound/test/sound_rules.tscn', '--', '--only=' + only],
-  { encoding: 'utf8', timeout: 560000, maxBuffer: 1 << 27 });
-const out = (r.stdout || '') + (r.stderr || '');
+const mainCases = only.split(',').filter(c => c !== 'files' && c !== 'music');
+const fileCases = only.split(',').filter(c => c === 'files' || c === 'music');
+let out = '';
+if (mainCases.length) {
+  const r = spawnSync(GODOT, ['--headless', ...fixed, '--quit-after', '60000', '--path', PROJ, 'res://sound/test/sound_rules.tscn', '--', '--only=' + mainCases.join(',')],
+    { encoding: 'utf8', timeout: 560000, maxBuffer: 1 << 27 });
+  out += (r.stdout || '') + (r.stderr || '');
+}
+if (fileCases.length) {
+  const TF = SCR + '/testfiles', PF = SCR + '/projf';
+  const here = new URL('.', import.meta.url).pathname;
+  spawnSync('node', [here + 'sound-test-files.mjs', TF], { encoding: 'utf8' });
+  // the game's own folder (its import cache kept in the copy), then the test files on top
+  spawnSync('rsync', ['-a', '--delete', '--exclude', '.godot/', here + '../game/', PF + '/'], { encoding: 'utf8' });
+  const pick = (stem, exts) => exts.map(e => `${TF}/${stem}.${e}`).find(p => fs.existsSync(p));
+  const put = (src, dst) => fs.copyFileSync(src, dst);
+  fs.mkdirSync(PF + '/sound/files', { recursive: true }); fs.mkdirSync(PF + '/sound/music', { recursive: true });
+  put(pick('paw_pavement', ['ogg', 'wav']), PF + '/sound/files/paw_pavement.' + pick('paw_pavement', ['ogg', 'wav']).split('.').pop());
+  for (const [k, exts] of [[1, ['wav']], [2, ['mp3', 'wav']], [3, ['ogg', 'wav']]]) { const s = pick('bark_' + k, exts); put(s, `${PF}/sound/files/bark_${k}.${s.split('.').pop()}`); }
+  put(TF + '/broken.ogg', PF + '/sound/files/growl.ogg');
+  const br = pick('song_short', ['ogg', 'wav']); put(br, PF + '/sound/files/breeze.' + br.split('.').pop());
+  const sa = pick('song_short', ['ogg', 'wav']), sb = pick('song_short', ['mp3', 'wav']);
+  put(sa, PF + '/sound/music/song_a.' + sa.split('.').pop()); put(sb, PF + '/sound/music/song_b.' + sb.split('.').pop());
+  spawnSync(GODOT, ['--headless', '--path', PF, '--import'], { encoding: 'utf8', timeout: 300000, maxBuffer: 1 << 26 });
+  const r = spawnSync(GODOT, ['--headless', '--fixed-fps', '60', '--quit-after', '60000', '--path', PF, 'res://sound/test/sound_rules.tscn', '--', '--only=' + fileCases.join(',')],
+    { encoding: 'utf8', timeout: 300000, maxBuffer: 1 << 27 });
+  out += (r.stdout || '') + (r.stderr || '');
+}
 const lines = out.split('\n');
 const results = lines.filter(l => l.startsWith('RESULT ')).map(l => JSON.parse(l.slice(7)));
 const sounds = lines.filter(l => l.startsWith('SOUND ')).map(l => JSON.parse(l.slice(6)));
-const errors = lines.filter(l => /SCRIPT ERROR|^ERROR/.test(l));
+// the broken test file's own load error is expected (it is the point of the case)
+const errors = lines.filter(l => /SCRIPT ERROR|^ERROR/.test(l) && !/growl\.ogg|No loader found for resource/.test(l));
 let fail = 0, n = 0;
 const ok = (pass, name, rest) => { n++; if (!pass) fail++; console.log((pass ? 'ok   ' : 'FAIL ') + name.padEnd(26) + JSON.stringify(rest)); };
 
@@ -98,7 +127,7 @@ if (sounds.length) {
     band_share_min: bands[0], band_share_median: bands[bands.length >> 1], longest_s: Math.max(...table.map(t => t.len)) });
 }
 for (const res of results) { const { case: name, pass, ...rest } = res; ok(pass, name, rest); }
-if (!out.includes('DONE')) { console.log('runner did not finish'); fail++; }
+if ((out.match(/^DONE$/mg) || []).length < (mainCases.length ? 1 : 0) + (fileCases.length ? 1 : 0)) { console.log('runner did not finish'); fail++; }
 if (errors.length) console.log('engine errors:\n' + errors.slice(0, 20).join('\n'));
 console.log(`${n - fail}/${n} passed in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 process.exit(fail ? 1 : 0);

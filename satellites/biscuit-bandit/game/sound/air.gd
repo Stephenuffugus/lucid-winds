@@ -168,7 +168,7 @@ func _swell(nm: String, db: float, at, dur: float, p0: float, p1: float, wob: fl
 	if p == null:
 		return
 	counts[nm] += 1
-	var base: float = float(SoundEngine.R[nm][2]) + db
+	var base: float = float(p.get_meta("gain_db", SoundEngine.R[nm][2])) + db   # a file plays at its own level
 	shaped.append({"p": p, "t": 0.0, "dur": dur, "db": base, "p0": p0, "p1": p1, "wob": wob})
 
 func _sing(i: int, vol: float) -> void:

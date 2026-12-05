@@ -15,9 +15,20 @@ extends Node
 ## - One master level and a mute. Nothing plays before the first touch, a key or
 ##   a click; on the web the page's mute (window.bbMuted or localStorage
 ##   "bb_muted" = "1"), a hidden page and "?mute=1" all silence it.
+## - REAL FILES (5 Dec, brief 109): a file in res://sound/files/ named for a sound
+##   ("paw_pavement.ogg") or several ("paw_pavement_1.ogg" ... "_6") replaces the made
+##   one: the same pool, fade with distance, random pitch and loudness, its level from
+##   the table (levels.gd). Found by name at the first play, each loaded only when first
+##   played. A file that will not load is dropped (once) and the made sound plays.
+##   A file longer than Levels.STREAM_OVER_S plays as a stream. A name with a file and
+##   no recipe plays too ("air_" names loop).
 
 const Synth := preload("res://sound/synth.gd")
 const Gains := preload("res://sound/gains.gd")
+const Levels := preload("res://sound/levels.gd")
+const FILES_DIR := "res://sound/files"
+## A sound that has a file and no recipe: [class, variants, gain, rate, loop, pitch spread, group, plain name]
+const FILE_META := ["things", 1, 0.0, 0, false, 0.04, "files", ""]
 const VOICES := 12
 const BUDGET_MS := 3.0
 const UNIT := 4.0                 # metres at full loudness; -6 dB each doubling past it
@@ -110,6 +121,10 @@ static var muted := false         # the page's mute, a hidden page or ?mute=1
 static var master_db := 0.0
 static var work_us := 0             # time spent in sound code (the run test reads it per frame)
 static var last_gain := 1.0       # the gain the last finish() gave (the rule test reads it)
+static var files := {}            # sound name -> Array of file paths (its variants), found at the first play
+static var files_found := false
+static var file_streams := {}     # path -> the loaded AudioStream, or null if it would not load (never tried again)
+static var file_stats := {"loaded": 0, "broken": 0, "played": 0, "made_off": 0}
 
 var queue: Array = []
 var p3: Array = []
@@ -117,6 +132,7 @@ var p2: Array = []
 var slots: Array = []             # playing voices: {p, three, base, t0, len, follow, name}
 var stats := {"played": 0, "dropped": 0, "stolen": 0, "held": 0, "max_voices": 0, "baked_now": 0, "not_ready": 0}
 var last_v := {}
+var last_f := {}                  # sound name -> the file played last (never twice running)
 var rng := RandomNumberGenerator.new()
 var _poll := 0.0
 var _web := false
@@ -165,7 +181,7 @@ func _tick(dt: float) -> void:
 		if job.is_empty():
 			var nm: String = queue[0]
 			var have: int = (cache[nm] as Array).size() if cache.has(nm) else 0
-			if not R.has(nm) or have >= int(R[nm][1]):
+			if not R.has(nm) or have >= int(R[nm][1]) or files.has(nm):
 				queue.pop_front()
 				continue
 			job = {"nm": nm, "v": have + 1, "stage": 0, "x": null, "us": 0}
@@ -203,7 +219,84 @@ static func set_master(db: float) -> void:
 	AudioServer.set_bus_volume_db(0, db)
 
 func has_sound(nm: String) -> bool:
-	return R.has(ALIAS.get(nm, nm))
+	if not files_found:
+		find_files()
+	nm = ALIAS.get(nm, nm)
+	return R.has(nm) or files.has(nm)
+
+## "file" if a file plays for this sound, "made" if the sound made in code does, "" if neither.
+static func source(nm: String) -> String:
+	if not files_found:
+		find_files()
+	nm = ALIAS.get(nm, nm)
+	if files.has(nm):
+		return "file"
+	return "made" if R.has(nm) else ""
+
+## Find the files by their names (nothing is loaded here).
+static func find_files(dir := FILES_DIR) -> void:
+	files_found = true
+	files.clear()
+	if not DirAccess.dir_exists_absolute(dir):
+		return
+	var list := Array(ResourceLoader.list_directory(dir))
+	list.sort()
+	var re := RegEx.create_from_string("^(.+)_(\\d+)$")
+	for f in list:
+		var ext: String = (f as String).get_extension().to_lower()
+		if not ext in ["ogg", "mp3", "wav"]:
+			continue
+		var stem: String = (f as String).get_basename()
+		var nm := stem
+		var m := re.search(stem)
+		if not R.has(stem) and m != null:
+			nm = m.get_string(1)
+		nm = ALIAS.get(nm, nm)
+		if not files.has(nm):
+			files[nm] = []
+		(files[nm] as Array).append(dir.path_join(f))
+
+## Load one file (the first time it is wanted). null if it will not load: then never again.
+static func file_stream(path: String, loop := false) -> AudioStream:
+	if file_streams.has(path):
+		return file_streams[path]
+	var st: AudioStream = null
+	if ResourceLoader.exists(path):
+		st = ResourceLoader.load(path) as AudioStream
+	file_streams[path] = st
+	if st == null:
+		file_stats["broken"] += 1
+		return null
+	file_stats["loaded"] += 1
+	if loop:
+		if st is AudioStreamWAV:
+			var w := st as AudioStreamWAV
+			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			w.loop_begin = 0
+			w.loop_end = int(w.get_length() * w.mix_rate)
+		elif "loop" in st:
+			st.set("loop", true)
+	return st
+
+## One of a sound's files, never the same one twice running; a file that will not load
+## is dropped from the list. [] when no file is left (the made sound plays instead).
+func _pick_file(nm: String, loop: bool) -> Array:
+	while files.has(nm):
+		var paths: Array = files[nm]
+		if paths.is_empty():
+			files.erase(nm)
+			break
+		var k := 0
+		if paths.size() > 1:
+			k = rng.randi_range(0, paths.size() - 1)
+			if paths[k] == last_f.get(nm, ""):
+				k = (k + 1) % paths.size()
+		var st := file_stream(paths[k], loop)
+		if st != null:
+			last_f[nm] = paths[k]
+			return [st, paths[k]]
+		paths.remove_at(k)
+	return []
 
 ## How many voices are sounding now.
 func voices() -> int:
@@ -223,29 +316,48 @@ func play(nm: String, vol_db := 0.0, at = null, pitch := 1.0) -> Node:
 
 func _play(nm: String, vol_db: float, at, pitch: float) -> Node:
 	nm = ALIAS.get(nm, nm)
-	if not R.has(nm):
+	if not files_found:
+		find_files()
+	if not R.has(nm) and not files.has(nm):
 		return null
 	if not armed or muted:
 		stats["held"] += 1
 		return null
-	var meta: Array = R[nm]
-	if not cache.has(nm) or (cache[nm] as Array).is_empty():
-		if meta[0] == "air":
-			# the air is never worth a stall: it waits for the baker
-			prefer([nm])
-			stats["not_ready"] += 1
+	var meta: Array = R[nm] if R.has(nm) else FILE_META
+	var loop: bool = meta[4] or (not R.has(nm) and nm.begins_with("air_"))
+	var st: AudioStream = null
+	var gain := 0.0
+	var src := "made"
+	var picked := _pick_file(nm, loop) if files.has(nm) else []
+	if not picked.is_empty():
+		st = picked[0]
+		src = "file"
+		gain = Levels.file_db((picked[1] as String).get_file().get_basename(), nm)
+		file_stats["played"] += 1
+	else:
+		if not R.has(nm):
 			return null
-		bake_one(nm)
-		stats["baked_now"] += 1
-	var vars: Array = cache[nm]
-	var k := 0
-	if vars.size() > 1:
-		k = rng.randi_range(0, vars.size() - 1)
-		if k == last_v.get(nm, -1):
-			k = (k + 1) % vars.size()
-	last_v[nm] = k
-	var st: AudioStreamWAV = vars[k]
-	var base: float = float(CLASS_DB[meta[0]]) + float(meta[2]) + vol_db
+		gain = float(meta[2]) + Levels.made_db(nm)
+		if gain <= Levels.OFF + 1.0:
+			file_stats["made_off"] += 1
+			return null
+		if not cache.has(nm) or (cache[nm] as Array).is_empty():
+			if meta[0] == "air":
+				# the air is never worth a stall: it waits for the baker
+				prefer([nm])
+				stats["not_ready"] += 1
+				return null
+			bake_one(nm)
+			stats["baked_now"] += 1
+		var vars: Array = cache[nm]
+		var k := 0
+		if vars.size() > 1:
+			k = rng.randi_range(0, vars.size() - 1)
+			if k == last_v.get(nm, -1):
+				k = (k + 1) % vars.size()
+		last_v[nm] = k
+		st = vars[k]
+	var base: float = float(CLASS_DB[meta[0]]) + gain + vol_db
 	var three := at != null
 	var pos := Vector3.ZERO
 	if three:
@@ -286,12 +398,16 @@ func _play(nm: String, vol_db: float, at, pitch: float) -> Node:
 		return null
 	var spread: float = meta[5]
 	p.stream = st
-	p.volume_db = float(meta[2]) + vol_db + rng.randf_range(-1.2, 1.2)
+	# a long file is decoded as it plays, never whole (a whole song froze the phone build 1.35 s)
+	p.playback_type = AudioServer.PLAYBACK_TYPE_STREAM if src == "file" and st.get_length() > Levels.STREAM_OVER_S else AudioServer.PLAYBACK_TYPE_DEFAULT
+	p.volume_db = gain + vol_db + rng.randf_range(-1.2, 1.2)
+	p.set_meta("gain_db", gain)
+	p.set_meta("src", src)
 	p.pitch_scale = pitch * (1.0 + rng.randf_range(-spread, spread))
 	if three:
 		(p as AudioStreamPlayer3D).global_position = pos
 	p.play()
-	slots.append({"p": p, "three": three, "base": base, "t0": Time.get_ticks_msec(), "len": INF if meta[4] else st.get_length() / p.pitch_scale, "follow": at if at is Node3D else null, "name": nm})
+	slots.append({"p": p, "three": three, "base": base, "t0": Time.get_ticks_msec(), "len": INF if loop else st.get_length() / p.pitch_scale, "follow": at if at is Node3D else null, "name": nm, "src": src})
 	stats["played"] += 1
 	stats["max_voices"] = maxi(stats["max_voices"], voices())
 	return p

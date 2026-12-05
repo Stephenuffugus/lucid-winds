@@ -130,7 +130,7 @@ func _play(nm: String) -> void:
 	if meta[4]:
 		var p = eng.play(nm, -60.0)
 		if p:
-			swells.append({"p": p, "t": 0.0, "dur": LOOP_S.get(nm, 3.0), "db": float(meta[2]), "fade": 0.3 if nm == "clock" else LOOP_S.get(nm, 3.0) * 0.4})
+			swells.append({"p": p, "t": 0.0, "dur": LOOP_S.get(nm, 3.0), "db": float(p.get_meta("gain_db", meta[2])), "fade": 0.3 if nm == "clock" else LOOP_S.get(nm, 3.0) * 0.4})
 		return
 	eng.play(nm)
 

@@ -6,6 +6,13 @@ extends Node
 ##        beats a second against her stride (beats a cycle x speed / stride).
 ## run:   five game minutes driven at random through the street, the corner and
 ##        the town: the most voices at once, and the frame time early and late.
+## files: (a project copy WITH test files, test/sound-rules.mjs) a file named for a
+##        sound wins; variants never repeat twice running; a broken file falls back to
+##        the made sound; a long file streams and loops; nothing loaded at the start;
+##        never over 12 voices; the made levels of the table.
+## music: silent before the first touch; fades in to its level as a stream; off and
+##        on; a crossfade between two places; a missing file is silence, not a crash;
+##        the music folder is never packed.
 
 const SoundEngine := preload("res://sound/sound.gd")
 const OUT := "/tmp/biscuit-scratch-sound/wav/"
@@ -26,6 +33,10 @@ func _ready() -> void:
 		await case_board()
 	if _want("run"):
 		await case_run()
+	if only.split(",").has("files"):
+		await case_files()
+	if only.split(",").has("music"):
+		await case_music()
 	print("DONE")
 	get_tree().quit()
 
@@ -267,3 +278,128 @@ func _mean(a: Array) -> float:
 	for x in a:
 		s += x
 	return s / a.size()
+
+# ---------------------------------------------------------------- files (brief 109)
+const Levels := preload("res://sound/levels.gd")
+
+func case_files() -> void:
+	SoundEngine.files_found = false
+	SoundEngine.find_files()
+	var found := {}
+	for k in SoundEngine.files:
+		found[k] = (SoundEngine.files[k] as Array).size()
+	var eng: Node = SoundEngine.new()
+	add_child(eng)
+	await frames(2)
+	var loaded_at_start: int = SoundEngine.file_stats["loaded"]
+	SoundEngine.armed = true
+	var out := {"found": found, "loaded_at_start": loaded_at_start}
+	# a file wins (in the world, 1 m away)
+	var paw := []
+	for i in 6:
+		var p = eng.play("paw_pavement", 0.0, Vector3(1, 0, 0))
+		paw.append(str(p.get_meta("src")) if p else "none")
+		await frames(2)
+	out["paw"] = paw
+	eng.stop_all()
+	# three variants rotate, never the same one twice running
+	var seq := []
+	for i in 30:
+		var p = eng.play("bark")
+		seq.append(p.stream.resource_path.get_file() if p else "none")
+		eng.stop_all()
+	var rep := 0
+	for i in range(1, seq.size()):
+		if seq[i] == seq[i - 1]:
+			rep += 1
+	var used := {}
+	for x in seq:
+		used[x] = true
+	out["bark_variants_used"] = used.keys()
+	out["bark_repeats"] = rep
+	# a broken file (growl.ogg is text) falls back to the made growl, and never throws
+	var g = eng.play("growl")
+	out["growl_broken_plays"] = str(g.get_meta("src")) if g else "none"
+	out["growl_source_after"] = SoundEngine.source("growl")
+	var g2 = eng.play("growl")
+	out["growl_again"] = str(g2.get_meta("src")) if g2 else "none"
+	# no file: the made sound, at the table's level
+	var y = eng.play("paw_grass", 0.0, Vector3(1, 0, 0))
+	out["paw_grass_src"] = str(y.get_meta("src")) if y else "none"
+	out["paw_grass_gain"] = snappedf(float(y.get_meta("gain_db")), 0.01) if y else 0.0
+	out["paw_grass_gain_want"] = snappedf(float(SoundEngine.R["paw_grass"][2]) + Levels.made_db("paw_grass"), 0.01)
+	eng.stop_all()
+	# a long file streams, and a loop sound's file loops
+	var br = eng.play("breeze")
+	out["breeze"] = {"src": str(br.get_meta("src")) if br else "none", "stream": br != null and br.playback_type == AudioServer.PLAYBACK_TYPE_STREAM,
+		"loops": br != null and bool(br.stream.get("loop") if "loop" in br.stream else br.stream.loop_mode != 0), "len": snappedf(br.stream.get_length(), 0.1) if br else 0.0}
+	eng.stop_all()
+	# the pool: forty asked for at once never sound more than twelve
+	var most := 0
+	for i in 40:
+		eng.play(["bark", "paw_pavement", "yip", "bark_soft"][i % 4], 0.0, Vector3(0.1 * i, 0, 0))
+		most = maxi(most, eng.voices())
+	out["most_voices"] = most
+	out["file_stats"] = SoundEngine.file_stats.duplicate()
+	eng.stop_all()
+	eng.queue_free()
+	var ok: bool = loaded_at_start == 0 and found.get("bark", 0) == 3 and found.get("paw_pavement", 0) == 1 \
+		and paw.count("file") == 6 and used.size() == 3 and rep == 0 \
+		and out["growl_broken_plays"] == "made" and out["growl_source_after"] == "made" and out["growl_again"] == "made" \
+		and out["paw_grass_src"] == "made" and is_equal_approx(out["paw_grass_gain"], out["paw_grass_gain_want"]) \
+		and out["breeze"]["src"] == "file" and out["breeze"]["stream"] and out["breeze"]["loops"] and most <= 12 \
+		and SoundEngine.file_stats["broken"] == 1
+	out["case"] = "files"
+	out["pass"] = ok
+	emit(out)
+
+func case_music() -> void:
+	var M := preload("res://sound/music.gd")
+	var m: Node = M.ensure(get_tree())
+	await frames(3)
+	var songs := []
+	for f in DirAccess.get_files_at("res://sound/music"):
+		if f.get_extension() in ["ogg", "mp3", "wav"]:
+			songs.append(f)
+	songs.sort()
+	var out := {"songs": songs, "packed": ResourceLoader.exists("res://sound/music/" + (songs[0] if songs.size() else "x"))}
+	SoundEngine.armed = false
+	m.table = {"one": {"files": [songs[0]], "order": "in order"}, "two": {"files": [songs[1]], "order": "in order"}, "three": {"files": ["missing.ogg"], "order": "in order"}}
+	m.place_override = "one"
+	await frames(30)
+	out["before_touch"] = {"playing": m.a.playing or m.b.playing, "file": m.playing_file}
+	SoundEngine.armed = true
+	await frames(30)                                           # half a second into its fade
+	out["half_s"] = {"file": m.playing_file, "db": snappedf(m.cur.volume_db, 0.1) if m.cur else -99.0, "stream": m.cur != null and m.cur.playback_type == AudioServer.PLAYBACK_TYPE_STREAM}
+	await frames(int(60 * (Levels.MUSIC_FADE_IN_S + 0.2)))
+	out["faded_in_db"] = snappedf(m.cur.volume_db, 0.1) if m.cur else -99.0
+	M.set_on(false)
+	await frames(80)
+	out["off"] = {"playing": m.a.playing or m.b.playing}
+	M.set_on(true)
+	await frames(20)
+	out["on_again"] = {"playing": m.cur != null and m.cur.playing, "file": m.playing_file}
+	await frames(int(60 * Levels.MUSIC_FADE_IN_S) + 10)
+	# a crossfade to the next place's song
+	var old: AudioStreamPlayer = m.cur
+	m.place_override = "two"
+	await frames(int(60 * Levels.MUSIC_CROSS_S * 0.5))
+	out["cross_half"] = {"file": m.playing_file, "old_db": snappedf(old.volume_db, 0.1), "new_db": snappedf(m.cur.volume_db, 0.1), "both": old.playing and m.cur.playing and old != m.cur}
+	await frames(int(60 * Levels.MUSIC_CROSS_S) + 20)
+	out["cross_done"] = {"old_playing": old.playing, "new_db": snappedf(m.cur.volume_db, 0.1)}
+	# a missing file: silence, no crash
+	m.place_override = "three"
+	await frames(int(60 * Levels.MUSIC_CROSS_S) + 30)
+	out["missing"] = {"playing": m.a.playing or m.b.playing, "failed": m.failed.keys(), "info": m.info(), "lin": m.lin.values(), "target": m.target.values()}
+	m.place_override = ""
+	m.table = {}
+	out["stats"] = m.stats.duplicate()
+	var md := Levels.MUSIC_DB
+	var ok: bool = songs.size() >= 2 and not out["packed"] and not out["before_touch"]["playing"] \
+		and out["half_s"]["file"] == songs[0] and out["half_s"]["stream"] and out["half_s"]["db"] < md - 3.0 \
+		and absf(out["faded_in_db"] - md) < 0.6 and not out["off"]["playing"] and out["on_again"]["playing"] \
+		and out["cross_half"]["file"] == songs[1] and out["cross_half"]["both"] and out["cross_done"]["old_playing"] == false \
+		and absf(out["cross_done"]["new_db"] - md) < 0.6 and not out["missing"]["playing"] and out["missing"]["failed"].has("missing.ogg")
+	out["case"] = "music"
+	out["pass"] = ok
+	emit(out)

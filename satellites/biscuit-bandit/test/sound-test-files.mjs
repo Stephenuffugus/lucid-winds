@@ -5,7 +5,7 @@
 //   paw_pavement.wav     one soft knock (1.2 kHz), 0.18 s, mono 22050
 //   bark_1..3.wav        three short tones (500, 700, 900 Hz), 0.35 s, mono 22050
 //   broken.ogg           not a sound file at all (text): must fall back, never throw
-//   song_short.wav       8 s of a soft chord, stereo 44100 (the music test)
+//   song_short.wav       10 s of a soft chord, stereo 44100 (the music test)
 //   song_3min.wav        180 s of the same (what a three-minute song costs)
 // Usage: node test/sound-test-files.mjs <out dir> [--long]
 //        then: blender --background --factory-startup --python test/sound-encode.py -- <out dir>
@@ -35,6 +35,6 @@ const chord = (t, c) => {
   const fade = Math.min(1, t / 0.5);
   return 0.18 * fade * (Math.sin(2 * Math.PI * 220 * t) + Math.sin(2 * Math.PI * (c ? 277.2 : 329.6) * t) + 0.5 * Math.sin(2 * Math.PI * 440 * t + Math.sin(t * 3)));
 };
-wav(out + '/song_short.wav', 2, 44100, 44100 * 8, chord);
+wav(out + '/song_short.wav', 2, 44100, 44100 * 10, chord);
 if (long) wav(out + '/song_3min.wav', 2, 44100, 44100 * 180, chord);
 console.log('test files in ' + out + ': ' + fs.readdirSync(out).join(' '));
