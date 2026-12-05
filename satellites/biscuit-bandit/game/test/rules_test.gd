@@ -2026,6 +2026,30 @@ func case_hello_button() -> Dictionary:
 	cam_at["dog_to_lens"] = snappedf(g.cam.global_position.distance_to(g.dog.global_position), 0.01)
 	cam_at["gs"] = Item._v(gs.global_position)
 	cam_at["dogp"] = Item._v(g.dog.global_position)
+	# a thumb left on the stick: walking past the neighbour, E stops her for a beat
+	# (she turns to them and greets), then the stick walks her on
+	gs.kind = "pat"
+	await place(Vector3(0, Y, 0), 0.0)
+	gs.global_position = Vector3(-1.0, Y, -2.6)
+	stick(Vector3(0, 0, -1), 0.7)
+	var walk_seen := 0.0
+	for i in 90:
+		await frames(1)
+		walk_seen = maxf(walk_seen, g.dog.ground_speed)
+		if g.dog.greet_near != null and i > 20:
+			break
+	await _key_e()
+	await frames(22)
+	var held_speed: float = g.dog.ground_speed
+	await frames(25)
+	var to2: Vector3 = gs.greet_spot() - g.dog.global_position
+	var off_walk: float = g.dog.forward().angle_to(Vector3(to2.x, 0, to2.z).normalized())
+	var told_walk := gs.told
+	await frames(60)
+	var walks_on: float = g.dog.ground_speed
+	_release_all()
+	await frames(40)
+	var stop_ok: bool = walk_seen > 1.0 and held_speed < 0.4 and off_walk < deg_to_rad(20.0) and told_walk == 2 and walks_on > 0.5
 	# E with the sausages in her mouth: away from the neighbour, E drops them (Grab)
 	g.ui.touch_mode = false
 	gs.global_position = Vector3(0, Y, 6.0)
@@ -2044,7 +2068,7 @@ func case_hello_button() -> Dictionary:
 	await _key_e()
 	await frames(40)
 	var sd: Dictionary = st()["dog"]
-	var e_gave: bool = sd["carrying"] == "sausages" and sd["giving"] and sd["sitting"] and gs.told == 2
+	var e_gave: bool = sd["carrying"] == "sausages" and sd["giving"] and sd["sitting"] and gs.told == 3
 	# shared place: Turn and the paw never both
 	g.ui.hello_on = true
 	g.ui.can_turn = true
@@ -2066,10 +2090,11 @@ func case_hello_button() -> Dictionary:
 	fl.queue_free()
 	await frames(2)
 	var ok: bool = no_one and shown and kind_seen == "play" and near_name == "Neighbour" and told1 == 1 and told_again == 1 and heard.size() >= 1 and heard[0] == "Neighbour" \
-		and off < deg_to_rad(15.0) and pose > 0.5 and bowed and by_dog and side_yaw > 0.6 and two_shot and e_dropped and kind_carry == "give" and e_gave and heard.size() == 2 and share1 and share2 and place_ok
+		and off < deg_to_rad(15.0) and pose > 0.5 and bowed and by_dog and side_yaw > 0.6 and two_shot and e_dropped and stop_ok and kind_carry == "give" and e_gave and heard.size() == 3 and share1 and share2 and place_ok
 	return {"pass": ok, "no_one": no_one, "paw_at": spots, "kind": kind_seen, "near": near_name, "told_by_touch": told1, "second_tap_at_once": told_again,
 		"said_hello": heard, "facing_off_deg": snappedf(rad_to_deg(off), 0.1), "hello_pose": snappedf(pose, 0.01), "play_bow": bowed, "told_by_dog": by_dog, "camera_round_to_her_side": snappedf(side_yaw, 0.01),
-		"two_shot": {"head_px": [roundi(hp.x), roundi(hp.y)], "dog_h": dbox["h"], "dog_box": dbox["box"], "ok": two_shot, "cam": cam_at}, "E_far_drops": e_dropped, "kind_carrying": kind_carry, "E_near_gives": e_gave, "giving": sd["giving"], "told": told_n, "shared_place": [share1, share2], "place_ok": place_ok}
+		"two_shot": {"head_px": [roundi(hp.x), roundi(hp.y)], "dog_h": dbox["h"], "dog_box": dbox["box"], "ok": two_shot, "cam": cam_at}, "stick_held": {"walking": snappedf(walk_seen, 0.01), "speed_after_E": snappedf(held_speed, 0.01), "facing_off_deg": snappedf(rad_to_deg(off_walk), 0.1), "walks_on": snappedf(walks_on, 0.01), "ok": stop_ok},
+		"E_far_drops": e_dropped, "kind_carrying": kind_carry, "E_near_gives": e_gave, "giving": sd["giving"], "told": told_n, "shared_place": [share1, share2], "place_ok": place_ok}
 
 func _key_e() -> void:
 	var k := InputEventKey.new()

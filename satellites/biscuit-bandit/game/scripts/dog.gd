@@ -347,7 +347,7 @@ func _physics_process(dt: float) -> void:
 		elif mood.chase_t > 0.0:
 			# chasing its tail: spin on the spot
 			heading = wrapf(heading + dt * 8.5, -PI, PI)
-	if guilty_t > 0.0:
+	if guilty_t > 0.0 or hi_hold > 0.0:
 		mi = Vector3.ZERO
 	var m := minf(mi.length(), 1.0)
 	noisy_t += dt
@@ -951,7 +951,7 @@ func play_bow(seconds := 1.6, point = null) -> bool:
 	return true
 
 func _greet_tick(dt: float) -> void:
-	if move_input.length() > 0.15 or guilty_t > 0.0 or not is_on_floor():
+	if (move_input.length() > 0.15 and hi_hold <= 0.0) or guilty_t > 0.0 or not is_on_floor():
 		hello_t = 0.0
 		bow_t = 0.0
 	hello_t = maxf(0.0, hello_t - dt)
@@ -995,6 +995,10 @@ var said_to := ""
 var hello_cd := 0.0
 var _hi_turn_t := 0.0
 var _hi_spot := Vector3.ZERO
+## A hello is a short stop: for HELLO_HOLD s the stick is not obeyed (she stops,
+## turns, greets), then a thumb still on the stick walks her on.
+const HELLO_HOLD := 0.8
+var hi_hold := 0.0
 
 static func greet_spot_of(n: Node3D) -> Vector3:
 	if n.has_method("greet_spot"):
@@ -1036,6 +1040,7 @@ func _greet_ok(n: Node, r: float, cone: float) -> bool:
 ## not blink). Caught, she greets no one.
 func _greet_scan() -> void:
 	hello_cd = maxf(0.0, hello_cd - get_physics_process_delta_time())
+	hi_hold = maxf(0.0, hi_hold - get_physics_process_delta_time())
 	if guilty_t > 0.0 or not is_inside_tree():
 		greet_near = null
 		return
@@ -1075,13 +1080,14 @@ func say_hello(node = null) -> bool:
 	var gave := false
 	if carrying != null and can_give(spot):
 		gave = give(spot)
-	if not gave and move_input.length() <= 0.15:
+	hi_hold = 0.0 if gave else HELLO_HOLD
+	if not gave:
 		# what she does matches the paw's sign, close or not (hello() asks for 1 m):
 		# play, a play bow at them; ask, the hello pose with a head tilt (what is it?);
 		# pat (and anything else), the hello pose, nose up to them, tail going
 		hello_at = spot
 		sitting = false
-		speed = 0.0
+		speed = minf(speed, WALK)          # a quick check-step, then the hold brakes her
 		match greet_kind(node):
 			"play":
 				bow_t = 1.4
@@ -1099,13 +1105,13 @@ func say_hello(node = null) -> bool:
 	said_hello.emit(node)
 	return true
 
-## The turn to face who she greets: quick (a beat, not a snap), only while the
-## thumb is off the stick; with the stick held she only looks (the hello pose's head).
+## The turn to face who she greets: quick (a beat, not a snap); the stick is not
+## obeyed for HELLO_HOLD s, so a thumb left on it does not walk her past them.
 func _hi_tick(dt: float) -> void:
 	if _hi_turn_t <= 0.0:
 		return
 	_hi_turn_t = maxf(0.0, _hi_turn_t - dt)
-	if move_input.length() > 0.15:
+	if move_input.length() > 0.15 and hi_hold <= 0.0:
 		_hi_turn_t = 0.0
 		return
 	var d := _hi_spot - global_position
@@ -1718,7 +1724,7 @@ func snapshot() -> Dictionary:
 		"quiet": quiet, "sneaking": sneaking, "step_hops": step_hops, "hopping": hop_t >= 0.0,
 		"paws_up": snappedf(paws_w, 0.01), "paws_took": paws_took, "paws_count": paws_count,
 		"hello": snappedf(hello_w, 0.01), "bow": snappedf(bow_w, 0.01),
-		"greet_near": str(greet_near.name) if greet_near else "", "greet_kind": greet_kind(), "hellos": hellos, "said_to": said_to,
+		"greet_near": str(greet_near.name) if greet_near else "", "greet_kind": greet_kind(), "hellos": hellos, "said_to": said_to, "hello_hold": snappedf(hi_hold, 0.01),
 		"give": snappedf(give_w, 0.01), "giving": giving(), "gives": gives,
 		"come_on": snappedf(come_w, 0.01), "calls": calls, "shake_body": snappedf(shake_body_w, 0.01), "shakes": shakes,
 		"wearing": str(wearing.name) if wearing else "", "wear": snappedf(wear_w, 0.01), "peep": snappedf(peep_w, 0.01),
