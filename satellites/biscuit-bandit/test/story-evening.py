@@ -30,9 +30,9 @@ import calendar, time
 def _utc(hhmm):
     return calendar.timegm(time.strptime("2026-12-05 " + hhmm, "%Y-%m-%d %H:%M"))
 FIXED_AT = {   # picture name -> (UTC time of the build with the fix, what the older picture still shows)
-    "e03": (_utc("09:00"), "OLD: over, 62,699"),
+    "e03": (_utc("10:06"), "OLD: over, 60,307"),
     "e04": (_utc("09:00"), "OLD: at the pillar box"),
-    "e10": (_utc("09:23"), "OLD: over by 122"),
+    "e10": (_utc("10:06"), "OLD: over, 60,352"),
     "e11": (_utc("09:23"), "OLD: before the lids"),
     "e12": (_utc("09:36"), "OLD: 95 draws of 2D"),
     "e13": (_utc("09:36"), "OLD: the dream still up"),
