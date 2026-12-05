@@ -163,6 +163,7 @@ func _fur(p: Vector3, n: Vector3, c: Color, tag: String) -> Color:
 	return c
 
 func _build() -> void:
+	far_at = [12.0]                  # (brief 137) the cheap build beyond 12 m from the lens
 	var S := SIZE
 	bone("root", "", Vector3.ZERO)
 	bone("hips", "root", Vector3(0, 0.06, 0.04) * S)
@@ -426,3 +427,30 @@ func pose_frame(dt: float) -> void:
 
 func shown() -> Dictionary:
 	return sm.duplicate()
+
+# ------------------------------------------------------------------ the far build (brief 137)
+## Beyond 12 m from the lens: about 190 triangles: the grey body with its pale belly, the head and
+## snout, the ears, four legs and the big tail (what reads at that size is the tail's curl).
+func _far_shapes(_level: int) -> void:
+	var S := SIZE
+	var hg: Vector3 = rest_at("hips")
+	var cg: Vector3 = rest_at("chest")
+	paint = func(_p: Vector3, n: Vector3, c: Color, _tag: String) -> Color:
+		return C_BELLY if n.y < -0.55 else c
+	tube([cg + Vector3(0, 0.004, -0.03) * S, cg, hg.lerp(cg, 0.5), hg, hg + Vector3(0, -0.004, 0.035) * S],
+		[Vector2(0.02, 0.022) * S, Vector2(0.034, 0.038) * S, Vector2(0.038, 0.042) * S, Vector2(0.044, 0.046) * S, Vector2(0.024, 0.024) * S],
+		[["chest", "chest", 0.0], ["chest", "chest", 0.0], ["chest", "hips", 0.5], ["hips", "hips", 0.0], ["hips", "hips", 0.0]], C_FUR, 4, true, true)
+	paint = Callable()
+	far_chain(["chest", "neck", "head"], [0.022 * S, 0.02 * S, 0.02 * S], C_FUR, 3)
+	far_ball("head", Vector3.ZERO, Vector3(0.92, 0.95, 1.05) * 0.026 * S, 5, 3, func(_d): return C_FUR)
+	far_ball("head", Vector3(0, -0.006, -0.026) * S, Vector3(1.0, 0.9, 1.2) * 0.014 * S, 4, 2, func(d): return C_BELLY if d.y < -0.3 else C_FUR)
+	for e in ["l", "r"]:
+		far_ball("ear_" + e, Vector3(0, 0.008, 0) * S, Vector3(0.008, 0.012, 0.004) * S, 3, 2, func(_d): return C_FUR.lerp(C_BROWN, 0.5))
+		far_chain(["fa_" + e, "fb_" + e, "fp_" + e], [0.01 * S, 0.007 * S, 0.006 * S], C_FUR, 3)
+		far_chain(["ha_" + e, "hb_" + e, "hp_" + e], [0.018 * S, 0.01 * S, 0.007 * S], C_FUR, 3, Vector3(0, 0, -0.02) * S)
+	var tn := []
+	var tr := []
+	for i in 6:
+		tn.append("tail%d" % i)
+		tr.append((0.022 + 0.02 * sin(PI * (i + 0.5) / 6.0)) * S)
+	far_chain(tn, tr, C_TAIL, 4, Vector3.ZERO, true)

@@ -746,6 +746,7 @@ func _process(dt: float) -> void:
 	if _sh_t <= 0.0:
 		_sh_t = 0.25
 		shadow_by_distance()
+	build_by_distance()
 	_acc += dt
 	_skip += 1
 	if _skip < pose_every:
@@ -754,6 +755,211 @@ func _process(dt: float) -> void:
 	pose_frame(_acc)
 	_acc = 0.0
 	_flush()
+
+# ------------------------------------------------------------------ far builds (brief 137)
+## Far from the LENS a figure wears a cheaper build of itself: made once on first use, on the
+## SAME bones and pose, the same material, casting no shadow (its soft blob stays). `far_at` holds
+## the metres from the lens where each cheaper build begins (a person: 10 m, about 300 triangles;
+## 25 m, about 120; an animal: 12 m, 200 or fewer). Back to the nearer build only BUILD_BACK
+## nearer. A change is never seen up close: none inside BUILD_MIN of the lens, none while the
+## figure is the subject of a hello or a beat (`build_held()`; a beat starts on the full build).
+## The lens is `CastRig.lens_cam` if a scene sets it, else the viewport's camera, else the dog.
+const BUILD_MIN := 9.0
+const BUILD_BACK := 0.6
+var far_at: Array = []
+var auto_build := true
+var build_level := 0
+var build_meshes: Array = []          # MeshInstance3D per build; [0] is mesh_inst
+var build_tris: Array = []            # triangles per build; [0] the full one
+var build_log: Array = []             # each change: [level, metres from the lens, held] (the rules read it)
+static var lens_cam: Node3D = null
+
+func lens_pos() -> Variant:
+	if lens_cam != null and is_instance_valid(lens_cam) and lens_cam.is_inside_tree():
+		return lens_cam.global_position
+	if is_inside_tree():
+		var c := get_viewport().get_camera_3d()
+		if c != null:
+			return c.global_position
+	var d := dog_node()
+	return d.global_position if d != null else null
+
+func lens_dist() -> float:
+	var p = lens_pos()
+	return (p as Vector3).distance_to(global_position) if p is Vector3 else 0.0
+
+## True while this figure is the subject of a hello or a beat (no change of build then).
+func build_held() -> bool:
+	var hl = get("_hello_last")
+	return hl is float and float(hl) > -50.0 and t - float(hl) < 5.0
+
+## The build this figure should wear at `dist` metres from the lens, from the one it wears now.
+func want_build(dist: float, now := -1) -> int:
+	if now < 0:
+		now = build_level
+	var out := 0
+	var back := 0
+	for k in far_at.size():
+		if dist > float(far_at[k]):
+			out = k + 1
+		if dist > float(far_at[k]) - BUILD_BACK:
+			back = k + 1
+	if out > now:
+		return out
+	if back < now:
+		return back
+	return now
+
+## Each frame (cheap): the build for this distance, unless held.
+func build_by_distance() -> void:
+	if not auto_build or far_at.is_empty() or mesh_inst == null or host != null:
+		return
+	var p = lens_pos()
+	if not (p is Vector3):
+		return
+	var dist := (p as Vector3).distance_to(global_position)
+	var want := want_build(dist)
+	if want == build_level or build_held():
+		return
+	build_log.append([want, snappedf(dist, 0.01), false])
+	set_build(want)
+
+## The cheaper builds' shapes (subclasses): draw build `level` (1, 2 ...) with tube, sph, far_ball ...
+func _far_shapes(_level: int) -> void:
+	pass
+
+## Build `level`'s arrays [V, N, C, BI, BW, I] without touching this figure's own mesh.
+func build_arrays(level: int) -> Array:
+	var keep := [_V, _N, _C, _BI, _BW, _I, tri_log.duplicate(), _tri_at, glow, glow_front, paint, paint_tag]
+	_V = PackedVector3Array()
+	_N = PackedVector3Array()
+	_C = PackedColorArray()
+	_BI = PackedInt32Array()
+	_BW = PackedFloat32Array()
+	_I = PackedInt32Array()
+	_tri_at = 0
+	glow = 0.0
+	glow_front = 0.0
+	paint = Callable()
+	paint_tag = ""
+	_far_shapes(level)
+	var out := [_V, _N, _C, _BI, _BW, _I]
+	_V = keep[0]; _N = keep[1]; _C = keep[2]; _BI = keep[3]; _BW = keep[4]; _I = keep[5]
+	tri_log = keep[6]; _tri_at = keep[7]; glow = keep[8]; glow_front = keep[9]; paint = keep[10]; paint_tag = keep[11]
+	return out
+
+func _make_build(level: int) -> void:
+	while build_meshes.size() <= level:
+		build_meshes.append(null)
+		build_tris.append(0)
+	build_meshes[0] = mesh_inst
+	build_tris[0] = tris
+	if build_meshes[level] != null:
+		return
+	var a := build_arrays(level)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	for k in 6:
+		arrays[[Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS, Mesh.ARRAY_INDEX][k]] = a[k]
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	am.surface_set_material(0, _mat if _mat != null else _material())
+	var mi := MeshInstance3D.new()
+	mi.name = "CastBuild%d" % level
+	mi.mesh = am
+	mi.skeleton = NodePath("")
+	mi.custom_aabb = mesh_inst.custom_aabb
+	mi.layers = mesh_inst.layers
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visible = false
+	mi.tree_entered.connect(_attach_build.bind(mi))
+	add_child(mi)
+	_attach_build(mi)
+	build_meshes[level] = mi
+	build_tris[level] = (a[5] as PackedInt32Array).size() / 3
+
+func _attach_build(mi: MeshInstance3D) -> void:
+	if mi != null and _skel.is_valid() and mi.is_inside_tree():
+		RenderingServer.instance_attach_skeleton(mi.get_instance(), _skel)
+
+## Wear build `level` now (0 the full one). The rules and the shows may call it; the game's own
+## changes come from build_by_distance().
+func set_build(level: int) -> void:
+	level = clampi(level, 0, far_at.size())
+	if mesh_inst == null:
+		return
+	if level > 0:
+		_make_build(level)
+	build_level = level
+	mesh_inst.visible = level == 0
+	for k in range(1, build_meshes.size()):
+		if build_meshes[k] != null:
+			(build_meshes[k] as MeshInstance3D).visible = k == level
+	if level > 0:
+		mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if blob != null and shadow_wanted != "none":
+			blob.visible = true
+	else:
+		_apply_shadow(shadow_mode)
+
+## Triangles drawn now (the build worn).
+func tris_now() -> int:
+	return tris if build_level == 0 or build_tris.size() <= build_level else int(build_tris[build_level])
+
+## A low ball for a far build on one bone: `seg` round, `rings` from pole to pole, radii `r`,
+## centre `c` in the bone's REST frame; `colf(dir) -> Color` paints each vertex by its direction
+## from the centre (a hairline, a cap, a face, a belly). 2 * seg * (rings - 1) triangles.
+func far_ball(bn: String, c: Vector3, r: Vector3, seg: int, rings: int, colf: Callable, rot := Basis.IDENTITY) -> void:
+	var bi: int = B[bn]
+	var xf: Transform3D = _rest_g[bi] * Transform3D(rot, c)
+	var base := _V.size()
+	var dirs: Array[Vector3] = [Vector3.UP]
+	for j in range(1, rings):
+		var th := PI * j / float(rings)
+		for k in seg:
+			var ph := TAU * (k + 0.5 * (j % 2)) / float(seg)
+			dirs.append(Vector3(sin(th) * cos(ph), cos(th), sin(th) * sin(ph)))
+	dirs.append(Vector3.DOWN)
+	for d in dirs:
+		var n := (xf.basis * Vector3(d.x / r.x, d.y / r.y, d.z / r.z)).normalized()
+		_vert(xf * (d * r), n, colf.call(d), bi)
+	var last := _V.size() - 1
+	for k in seg:
+		_tri(base, base + 1 + k, base + 1 + (k + 1) % seg)
+	for j in rings - 2:
+		var r0 := base + 1 + j * seg
+		var r1 := r0 + seg
+		for k in seg:
+			var k1 := (k + 1) % seg
+			_tri(r0 + k, r1 + k, r0 + k1)
+			_tri(r0 + k1, r1 + k, r1 + k1)
+	var lr := base + 1 + (rings - 2) * seg
+	for k in seg:
+		_tri(last, lr + (k + 1) % seg, lr + k)
+
+## A far build's limb: a thin tube through bones' rest places, each ring on its own bone, and a
+## tip past the last if asked. (n - 1) * 2 * sides triangles, plus sides for a capped end.
+func far_chain(names: Array, rads: Array, cols, sides := 3, tip := Vector3.ZERO, cap := false) -> void:
+	var path := []
+	var wts := []
+	for n in names:
+		path.append(rest_at(n))
+		wts.append([n, n, 0.0])
+	if tip != Vector3.ZERO:
+		path.append(rest_at(names[-1]) + tip)
+		wts.append([names[-1], names[-1], 0.0])
+	rads = rads.duplicate()
+	while rads.size() < path.size():
+		rads.append(rads[-1] * 0.8 if not (rads[-1] is Vector2) else rads[-1] * 0.8)
+	if cols is Array:
+		cols = (cols as Array).duplicate()
+		while (cols as Array).size() < path.size():
+			(cols as Array).append(cols[-1])
+	tube(path, rads, wts, cols, sides, false, cap)
+
+## Where a bone sits at rest (the figure's frame).
+func rest_at(bn: String) -> Vector3:
+	return (_rest_g[B[bn]] as Transform3D).origin
 
 ## Near (the real shadow, posed every frame) or far (a blob, posed every third frame).
 func set_far(far: bool) -> void:

@@ -194,6 +194,7 @@ func _paint(p: Vector3, n: Vector3, c: Color, tag: String) -> Color:
 	return c
 
 func _build() -> void:
+	far_at = [12.0]                  # (brief 137) the cheap build beyond 12 m from the lens
 	W = float(K["withers"])
 	bl = float(K["body_len"])
 	cr = float(K["chest_r"])
@@ -601,3 +602,32 @@ func _parent_name(b: String) -> String:
 
 func shown() -> Dictionary:
 	return sm.duplicate()
+
+# ------------------------------------------------------------------ the far build (brief 137)
+## Beyond 12 m from the lens: under 200 triangles in the kind's colours: the body with its saddle,
+## the head, muzzle and ears, four legs with their paws, the tail that wags.
+func _far_shapes(_level: int) -> void:
+	var coat: Color = K["coat"]
+	var saddle: Color = K.get("saddle", coat)
+	var tan: Color = K.get("tan", coat)
+	var lr := float(K["leg_r"])
+	var pg := rest_at("pelvis")
+	var cg := rest_at("chest")
+	paint = func(_p: Vector3, n: Vector3, c: Color, _tag: String) -> Color:
+		return saddle if n.y > 0.45 else c
+	tube([pg + Vector3(0, 0, rr * 0.9), pg, pg.lerp(cg, 0.5), cg, cg + Vector3(0, 0.01, -cr * 0.8)],
+		[Vector2(rr, rr) * 0.45, Vector2(rr, rr), Vector2(cr, cr) * 0.92, Vector2(cr, cr), Vector2(cr, cr) * 0.55],
+		[["pelvis", "pelvis", 0.0], ["pelvis", "pelvis", 0.0], ["pelvis", "chest", 0.5], ["chest", "chest", 0.0], ["chest", "chest", 0.0]], coat, 5, true, true)
+	paint = Callable()
+	far_chain(["chest", "neck", "head"], [cr * 0.6, cr * 0.5, hr * 0.6], coat, 3)
+	far_ball("head", Vector3.ZERO, Vector3(hr, hr * 0.95, hr), 5, 3, func(d): return saddle if d.y > 0.5 and d.z > -0.3 else coat)
+	var ml := float(K["muzzle_len"])
+	var mr := float(K["muzzle_r"])
+	far_ball("head", Vector3(0, -hr * 0.3, -hr * 0.8 - ml * 0.4), Vector3(mr, mr * 0.9, ml * 0.6 + mr * 0.4), 4, 2, func(d): return K["nose"] if d.z < -0.7 else tan.lerp(coat, 0.5))
+	var el := float(K["ear_len"])
+	var ew := float(K["ear_w"])
+	for e in ["l", "r"]:
+		far_ball("ear2_" + e, Vector3(0, el * 0.05, 0), Vector3(ew * 0.12, el * 0.55, ew * 0.5), 4, 2, func(_d): return saddle)
+		far_chain(["fl0_" + e, "fl1_" + e, "fl2_" + e], [lr * 1.3, lr, lr * 1.1], [coat, coat, tan], 3)
+		far_chain(["hl0_" + e, "hl1_" + e, "hl2_" + e], [lr * 1.6, lr, lr * 1.1], [coat, coat, tan], 3)
+	far_chain(["tail0", "tail1", "tail2", "tail3"], [float(K["tail_r"]) * 1.4, float(K["tail_r"]), float(K["tail_r"]), float(K["tail_r"]) * 0.6], coat, 3)

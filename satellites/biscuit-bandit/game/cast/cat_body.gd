@@ -269,6 +269,7 @@ func _fur(p: Vector3, n: Vector3, c: Color, tag: String) -> Color:
 var _eye_fwd := Vector3.FORWARD
 
 func _build() -> void:
+	far_at = [12.0]                  # (brief 137) the cheap build beyond 12 m from the lens
 	paint = _fur
 	# ---- bones (rest: standing, figure frame; every rest rotation identity
 	# except the eyes and the ears, set as they sit on the face)
@@ -889,3 +890,35 @@ func story_mode(m: String, rise := 0.0) -> void:
 ## For tests: the channel values as the body shows them now.
 func shown() -> Dictionary:
 	return sm.duplicate()
+
+# ------------------------------------------------------------------ the far build (brief 137)
+## Beyond 12 m from the lens: about 180 triangles in the coat's colours: the body (its bib white,
+## a pointed coat's face, feet and tail dark), the head with its two pointed ears, four legs, the tail.
+func _far_shapes(_level: int) -> void:
+	var C: Dictionary = COATS[coat]
+	var base: Color = C["base"]
+	var white: Color = C["white"] if bool(C["bib"]) else base
+	var dark: Color = C["dark"] if bool(C["points"]) else base
+	var sock: Color = C["white"] if bool(C["socks"]) else dark
+	paint = func(_p: Vector3, n: Vector3, c: Color, _tag: String) -> Color:
+		return white if n.y < -0.55 or (n.z < -0.6 and n.y < 0.2) else c
+	var rings := [[0.238, 0.237, 0.03, 0.034], [0.163, 0.228, 0.082, 0.088], [0.023, 0.219, 0.068, 0.077], [-0.117, 0.231, 0.075, 0.088], [-0.219, 0.253, 0.022, 0.032]]
+	var path := []
+	var rad := []
+	var wts := []
+	for r in rings:
+		path.append(Vector3(0, r[1], r[0]))
+		rad.append(Vector2(r[2], r[3]))
+		wts.append(_bw(r[0]))
+	tube(path, rad, wts, base, 5, true, true)
+	paint = Callable()
+	far_chain(["chest", "neck", "head"], [0.05, 0.045, 0.04], base, 3)
+	far_ball("head", Vector3(0, 0, -0.01), Vector3(0.068, 0.06, 0.066), 5, 3, func(d): return dark if (d.z < -0.5 and bool(C["points"])) else (white if d.z < -0.6 and d.y < -0.2 else base))
+	for e in ["l", "r"]:
+		far_ball("ear_" + e, Vector3(0, 0.022, 0), Vector3(0.022, 0.032, 0.009), 3, 2, func(_d): return dark)
+		far_chain(["fl0_" + e, "fl1_" + e, "fl2_" + e], [0.026, 0.02, 0.018], [base, sock, sock], 3, Vector3(0, -0.02, -0.01))
+		far_chain(["hl0_" + e, "hl1_" + e, "hl2_" + e], [0.034, 0.022, 0.018], [base, base, sock], 3, Vector3(0, -0.028, 0.0))
+	var tn := []
+	for i in [0, 2, 4, 6]:
+		tn.append("tail%d" % i)
+	far_chain(tn, [0.02, 0.018, 0.016, 0.014], [base, base, dark, dark], 3, Vector3.ZERO, true)

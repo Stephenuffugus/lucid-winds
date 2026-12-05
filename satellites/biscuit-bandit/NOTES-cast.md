@@ -1,6 +1,18 @@
 # NOTES-cast.md: Biscuit Bandit, the CAST lane (brief 73, 4 Dec 2026 evening)
 
 ## RESUME (keep this true after every commit)
+- SHIFT 7 (brief 137, from 15:59 UTC 5 Dec, stop by 18:29): far builds, nobody in her lens, not a parade, the old
+  lady at night, markers on screen. The dog lane had fast-forwarded onto my head (478985c58): nothing to merge; 75/75.
+  16:12 FAR BUILDS READY: CastRig far builds (cast_rig.gd "far builds"): beyond `far_at` metres from the LENS
+  (`CastRig.lens_cam`, else the viewport camera, else the dog) a figure wears a cheaper build on the SAME bones and
+  material, made once, no shadow (the blob stays); back BUILD_BACK 0.6 m nearer; checked every frame; never inside
+  9 m (BUILD_MIN), never while `build_held()` (a person: hello_step or performing; an animal: 5 s after a hello); a
+  beat starts on the full build (perform() at under 25 m). People (person.gd `_far_shapes`): 10 m -> 214-240 tris,
+  25 m -> 92-100 (was the 800-1,000 `lo` build beyond 8 m from the DOG, gone). Animals beyond 12 m: squirrel 196,
+  puppy 172, crow 146, cat 187. Extras: still ONE mesh: all three builds of all eight in one vertex list, each extra's
+  build is a choice of index list (`_set_index`), 8 at 20 m = 1,768 tris, all far 752 (was 7,600 always).
+  Rules person_lod (rewritten) and far_switch (the lens walks 45 m -> 1 m -> 45 m: nearest change 9.36 m).
+  NEXT: costs before/after at hopscotch + green_street (TOWN head merged in scratch), item 2 (lens), 3, 4, 5.
 - FINAL SHIFT 6b (brief 128, 15:50 UTC 5 Dec): ALL FIVE BUILT; sheet `sheets/cast-evening-2.png` composed and OPENED
   (`python3 test/cast-sheet-evening2.py /tmp/biscuit-scratch-cast/shots /tmp/biscuit-scratch-cast/shots
   .../sheets/cast-evening.png .../sheets/cast-evening-2.png`). Report: reports/128-biscuit-cast-a-tut-tut-worth-
