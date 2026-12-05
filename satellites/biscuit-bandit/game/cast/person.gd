@@ -48,7 +48,11 @@ const ACTS := {"wave": 2.2, "point": 2.0, "tut": 2.2, "shoo": 2.0, "startle": 1.
 	# again), "dance", "slap" (the thighs, laughing), "delight" (both hands up, up on the toes)
 	"notice": 1.6, "nod_lift": 1.7, "call_pat": 2.1, "clap": 1.9, "open_arms": 2.2, "dance": 2.2, "slap": 1.9, "delight": 1.7,
 	# 5 Dec (STORY): "treat_up" a biscuit held up above her for a trick (Sit, Speak, Up), at = her head
-	"treat_up": 2.8}
+	"treat_up": 2.8,
+	# 5 Dec, step 10 (brief 116 item 3): the old lady's comic beats, played through perform():
+	# "tut_tut" (hands to her hips, a wagging finger, a shake of the head, then she cannot keep it
+	# up: a half smile and a kind shoo; four seconds), "gasp" (an empty plate: hands to her cheeks)
+	"tut_tut": 4.0, "gasp": 1.8}
 
 var spec := {}
 var role := ""                   # a resident's role ("old_lady" ...), "" for anyone
@@ -235,6 +239,52 @@ func signature(at = null) -> bool:
 
 func acting() -> String:
 	return act_name
+
+# ------------------------------------------------------------------ performances (step 10, item 3)
+## A beat a scene asks for by name: the act, the words in a bubble (CastWords, four words at
+## most) and the person's own sound (signal `voice`, the SOUND lane plays the file). "tut_tut"
+## (4 s), "gasp" (1.8 s), "laugh" (2.4 s); any other act name plays as a plain act.
+## While one plays, `performing` holds its name (the rounds' loop waits; a hello does not start).
+signal performed(what: String)
+var performing := ""
+var bubble: Node3D = null          # a CastBubble, made on the first word
+const PERFORM_WORDS := {"tut_tut": [["tut_tut", 0.06, 0.7], ["shoo_kind", 0.76, 1.0]], "gasp": [["gasp", 0.08, 1.0]], "laugh": [["laugh", 0.05, 0.95]]}
+
+func perform(what: String) -> bool:
+	if not act(what):
+		return false
+	performing = what
+	if knitting:
+		set_knitting(false)
+	voice.emit(what)
+	performed.emit(what)
+	return true
+
+func _perform_tick() -> void:
+	if performing == "":
+		return
+	if act_name != performing:
+		performing = ""
+		if bubble != null:
+			bubble.call("hide_now")
+		return
+	var k := act_k()
+	var said := ""
+	for w in PERFORM_WORDS.get(performing, []):
+		if k >= float(w[1]) and k < float(w[2]):
+			said = str(w[0])
+	if said == "":
+		if bubble != null:
+			bubble.call("hide_now")
+		return
+	var line := CastWords.say(role if role != "" else "anyone", said)
+	if line == "":
+		return
+	if bubble == null:
+		bubble = CastBubble.new()
+		add_child(bubble)
+	bubble.global_position = (global_transform * bone_global("head")).origin + Vector3(0, 0.08, 0)
+	bubble.call("show_text", line)
 
 func act_k() -> float:
 	return clampf(act_t / maxf(act_len, 0.01), 0.0, 1.0) if act_name != "" else -1.0
@@ -498,6 +548,8 @@ func hello_kind() -> String:
 	return "pat"
 
 func on_dog_hello(dog: Node) -> void:
+	if performing != "":
+		return
 	if not hello_enabled or not (dog is Node3D):
 		return
 	hello_n = hello_n + 1 if (_hello_last > -50.0 and t - _hello_last < HELLO_AGAIN) else 0
@@ -1413,6 +1465,7 @@ func pose_frame(dt: float) -> void:
 		act_t += dt
 		if act_t >= act_len:
 			act_name = ""
+	_perform_tick()
 	var a := act_name
 	var k := act_k()
 	var spd := speed
@@ -1481,6 +1534,15 @@ func pose_frame(dt: float) -> void:
 			tg["smile"] = 0.7; tg["brow"] = 0.4; tg["mouth_open"] = 0.35 * _ss(0.45, 0.6, k)
 		"cheeks":
 			tg["smile"] = 0.25; tg["mouth_open"] = 0.5; tg["brow"] = 1.0; tg["eye_open"] = 1.25
+		"gasp":
+			tg["smile"] = 0.0; tg["mouth_open"] = 0.75 * _ss(0.0, 0.12, k); tg["brow"] = 1.0; tg["eye_open"] = 1.3; tg["worry"] = 0.3
+		"tut_tut":
+			# stern, two little clicks of the tongue ("tut", "tut"), the head shaken; then she cannot keep it up
+			var crack := _ss(0.66, 0.76, k)
+			tg["smile"] = lerpf(-0.55, 0.5, crack); tg["brow"] = lerpf(-0.8, 0.3, crack)
+			tg["eye_open"] = lerpf(0.8, 1.0, crack); tg["eye_happy"] = 0.45 * crack
+			tg["mouth_open"] = 0.22 * (maxf(0.0, 1.0 - absf(k - 0.2) / 0.035) + maxf(0.0, 1.0 - absf(k - 0.3) / 0.035)) + 0.2 * crack * absf(sin(act_t * 9.0)) * (1.0 - _ss(0.82, 0.9, k))
+			shake = sin((act_t - 0.48 * act_len) * 7.0) * 0.3 * _ss(0.47, 0.52, k) * (1.0 - _ss(0.63, 0.68, k))
 		"tip_cap", "give", "take", "dust":
 			tg["smile"] = maxf(tg["smile"], 0.75); tg["eye_happy"] = maxf(tg["eye_happy"], 0.3)
 		"jump_arms":
@@ -1737,6 +1799,41 @@ func pose_frame(dt: float) -> void:
 				act_reach.append(["r" if sx > 0.0 else "l", hg_now * Vector3(sx * 0.95 * hx, -0.32 * hr, -0.55 * hr), up, "grip"])
 			hd_y += 0.12 * sin(act_t * 6.0) * up
 			sp_p += -0.06 * up
+		"gasp":
+			# both hands fly to her cheeks, a little start backwards
+			var up := _ss(0.0, 0.12, k) * (1.0 - _ss(0.85, 1.0, k))
+			for sx in [-1.0, 1.0]:
+				act_reach.append(["r" if sx > 0.0 else "l", hg_now * Vector3(sx * 0.95 * hx, -0.32 * hr, -0.55 * hr), up, "grip"])
+			sp_p += 0.1 * up * (1.0 - _ss(0.2, 0.5, k)) - 0.04 * up
+			hd_p += 0.1 * up
+			root_y += 0.03 * s * sin(PI * clampf(k / 0.2, 0.0, 1.0))
+		"tut_tut":
+			# hands to her hips (0 to 0.75), the right one leaves to wag a finger (0.12 to 0.5),
+			# both back while she shakes her head (0.47 to 0.68), then a half smile, a laugh in the
+			# shoulders and a kind shoo with the right hand (0.76 to 0.97)
+			var hips := _ss(0.0, 0.08, k) * (1.0 - _ss(0.74, 0.84, k))
+			var wag := _ss(0.12, 0.18, k) * (1.0 - _ss(0.44, 0.5, k))
+			var shoo_w := _ss(0.76, 0.82, k) * (1.0 - _ss(0.94, 1.0, k))
+			for i in 2:
+				var sx := -1.0 if i == 0 else 1.0
+				var hw := hips * (1.0 - (wag + shoo_w if i == 1 else 0.0))
+				arms[i][0] += -0.22 * hw
+				arms[i][1] += 0.62 * hw
+				arms[i][3] += 1.35 * hw
+				arms[i][4] += 1.3 * sx * hw
+			finger[1] = wag
+			arms[1][0] += 0.55 * wag
+			arms[1][1] += -0.05 * wag
+			arms[1][3] += 1.95 * wag
+			arms[1][2] += 0.5 * sin(act_t * 11.0) * wag
+			hd_y += 0.08 * sin(act_t * 5.5) * wag
+			hd_p += -0.1 * wag + 0.12 * _ss(0.66, 0.74, k)
+			sp_p += -0.07 * wag + 0.04 * hips
+			arms[1][0] += (0.85 + 0.45 * maxf(0.0, sin(act_t * 9.0))) * shoo_w
+			arms[1][3] += (0.3 + 0.55 * maxf(0.0, sin(act_t * 9.0 + 1.2))) * shoo_w
+			var crack := _ss(0.68, 0.74, k) * (1.0 - _ss(0.86, 0.92, k))
+			chest_up += 0.014 * s * absf(sin(act_t * 9.0)) * crack
+			root_y += -0.012 * s * absf(sin(act_t * 9.0)) * crack
 		"tip_cap":
 			var up := _ss(0.0, 0.3, k) * (1.0 - _ss(0.62, 0.92, k))
 			act_reach.append(["r", hg_now * Vector3(0.15 * hr, 0.72 * hr, -1.0 * hr), up, "grip"])

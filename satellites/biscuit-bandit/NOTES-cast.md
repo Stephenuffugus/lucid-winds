@@ -31,7 +31,22 @@
   `marks_one_draw`, `marks_clear` (standing, seated, crouched in a hello; chase, two-shot, high: the marker is
   3 to 9 px clear above the face). NOT SEEN in a browser yet (the headless renderer compiles no shader).
 - Face sheet recomposed 08:3x with OLD for four tones (40 old faces, worst 1.02; 872 KB).
-- NEXT: items 3-6 of brief 116 in order (rounds, markers, the old lady's evening + perform, the cat never
+- DONE 3 THE OLD LADY'S EVENING + PERFORM: `person.perform(what)` -> bool: "tut_tut" (4.0 s: hands to her
+  hips, the right hand wags a finger, the head shakes 0.57 rad, then a half smile (0.5), a laugh in the
+  shoulders and a kind shoo; bubbles "Tut tut!" then "Go on, you."), "gasp" (1.8 s: both hands to her
+  cheeks, "Well I never!"), "laugh" ("Oh, you!"); signal `voice(what)` (her sound, SOUND lane) and
+  `performed(what)`; `performing` holds the name (a hello waits, the rounds' loop waits). The bubble
+  (`game/cast/bubble.gd`, CastBubble) sits BESIDE the head in the lens's plane (2 draws while shown).
+  Her evening: the rounds sit her at her table (seat 0.46) eating from a `CastMeal` (`game/cast/meal.gd`:
+  plate + sausages and mash, 1 draw); `rounds.visit("old_lady", "lady_door", face)` walks her to her doorway
+  (never further) and `rounds.come_back("old_lady")` back to her chair. `meal.take()` empties the plate; it
+  REMEMBERS (groups `remembers`, `day_listener`): empty until the next day's meal (midday or evening after a
+  night -> morning), through save/load; she does not eat from an empty plate. Rules `perform_tut_tut`,
+  `perform_gasp_laugh`, `meal_remembers`, `words_short`. 67/67.
+- DONE 6 (most of it) WORDS: `game/cast/words.gd` (CastWords.LINES, 37 lines, every one 4 words or fewer,
+  `say(role, what)`, `sound(role, what)` = "<role>.<what>" for the SOUND lane, `WORDS_ON` switch for the
+  owner's unanswered question 5). For the STORY lane: this is the table.
+- NEXT: items 4 and 5 of brief 116, then `sheets/cast-evening.png` (rounds, markers, the old lady's evening + perform, the cat never
   stuck, night read + the rim hook, words), then `sheets/cast-evening.png`.
 - SHIFT 4 (brief 125, "every face reads, whatever its skin", from 07:21 UTC 5 Dec). STOPPED at 07:53 because
   `reports/108-biscuit-step-nine.done` appeared after item 2's second commit. Two of three browser runs used.

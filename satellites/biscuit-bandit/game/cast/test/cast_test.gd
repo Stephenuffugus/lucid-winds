@@ -42,7 +42,8 @@ func _ready() -> void:
 		"crow_cost", "crow_channels", "crow_acts", "crow_fly", "crow_reads", "crow_gait",
 		"dog_cost", "dog_channels", "dog_acts", "dog_poses", "dog_gait",
 		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait", "baker", "face_contrast",
-		"rounds_spots", "rounds_walk", "marks_one_draw", "marks_clear"]
+		"rounds_spots", "rounds_walk", "marks_one_draw", "marks_clear",
+		"perform_tut_tut", "perform_gasp_laugh", "meal_remembers", "words_short"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -2376,3 +2377,145 @@ func _case_marks_clear() -> Dictionary:
 	m.queue_free()
 	cam.queue_free()
 	return {"pass": ok, "views": res}
+
+# ------------------------------------------------------------------ step 10: the old lady's evening (item 3)
+## perform("tut_tut"): four seconds; hands to her hips, the right one wags a finger, the head
+## shakes, then a half smile and a kind shoo; a bubble "Tut tut!" then "Go on, you."; her sound.
+func _case_perform_tut_tut() -> Dictionary:
+	var p := _person("old_lady")
+	_run(p, 30)
+	var said := []
+	p.voice.connect(func(w): said.append(w))
+	var ok_call := p.perform("tut_tut")
+	var hip_gap := []
+	var wag_up := -9.0
+	var yaw := []
+	var smile_end := -9.0
+	var words := {}
+	var n := int(4.0 * 60.0)
+	for f in n + 6:
+		_run(p, 1)
+		var k := float(f + 1) / float(n)
+		var gt := p.global_transform
+		var hips := gt * p.bone_global("hips").origin
+		var hand_l := gt * p.bone_global("hand_l").origin
+		var hand_r := gt * p.bone_global("hand_r").origin
+		var head := gt * p.bone_global("head")
+		if f == int(0.1 * n) or f == int(0.6 * n):
+			# a hand ON a hip: at the hips' height (within 0.14 m), out at the side (0.08 to 0.34 m), not in front or behind
+			var row := []
+			for hnd in [hand_l, hand_r]:
+				var lq: Vector3 = gt.affine_inverse() * hnd
+				var lh: Vector3 = gt.affine_inverse() * hips
+				row.append(absf(lq.y - lh.y) < 0.14 and absf(lq.x - lh.x) > 0.08 and absf(lq.x - lh.x) < 0.34 and absf(lq.z - lh.z) < 0.16)
+				row.append([snappedf(lq.x - lh.x, 0.01), snappedf(lq.y - lh.y, 0.01), snappedf(lq.z - lh.z, 0.01)])
+			hip_gap.append(row)
+		if k > 0.25 and k < 0.4:
+			wag_up = maxf(wag_up, hand_r.y - (gt * p.bone_global("arm1_r").origin).y)
+		if k > 0.5 and k < 0.66:
+			yaw.append(head.basis.get_euler().y)
+		if absf(k - 0.88) < 0.006:
+			smile_end = float(p.sm.get("smile", -9.0))
+		if p.bubble != null and p.bubble.visible:
+			words[str(p.bubble.get("text"))] = true
+	var yaw_range: float = (float(yaw.max()) - float(yaw.min())) if not yaw.is_empty() else 0.0
+	var done := p.performing == "" and p.acting() == "" and (p.bubble == null or not p.bubble.visible)
+	var hips_ok := hip_gap.size() == 2 and bool(hip_gap[0][0]) and bool(hip_gap[0][2]) and bool(hip_gap[1][0]) and bool(hip_gap[1][2])
+	var r := {"pass": ok_call and hips_ok and wag_up > 0.05 and yaw_range > 0.3 and smile_end > 0.3 and words.has("Tut tut!") and words.has("Go on, you.") and said == ["tut_tut"] and done,
+		"hands_to_hips_m_at_0.1_0.6": hip_gap, "finger_up_m": snappedf(wag_up, 0.01), "head_shake_rad": snappedf(yaw_range, 0.01),
+		"smile_at_end": snappedf(smile_end, 0.01), "bubbles": words.keys(), "sound": said, "over_after_4s": done}
+	p.queue_free()
+	return r
+
+## perform("gasp"): both hands to her cheeks, "Well I never!"; perform("laugh"): "Oh, you!".
+## A hello does not cut into a performance.
+func _case_perform_gasp_laugh() -> Dictionary:
+	var p := _person("old_lady")
+	_run(p, 30)
+	p.perform("gasp")
+	_run(p, 50)
+	var gt := p.global_transform
+	var hg := gt * p.bone_global("head")
+	var cheek := hg * Vector3(0.95 * p.hx, -0.32 * p.hr, -0.55 * p.hr)
+	var hand := gt * p.bone_global("hand_r").origin
+	var to_cheek := hand.distance_to(cheek)
+	var w1 := str(p.bubble.get("text")) if p.bubble != null and p.bubble.visible else ""
+	var d := _fake_dog(Vector3(0, 0, -0.9))
+	p.on_dog_hello(d)
+	var hello_cut := p.hello_step != ""
+	_run(p, 70)
+	p.perform("laugh")
+	_run(p, 40)
+	var w2 := str(p.bubble.get("text")) if p.bubble != null and p.bubble.visible else ""
+	var unknown := p.perform("juggle")
+	p.queue_free()
+	d.queue_free()
+	return {"pass": to_cheek < 0.13 and w1 == "Well I never!" and w2 == "Oh, you!" and not hello_cut and not unknown,
+		"hand_to_cheek_m": snappedf(to_cheek, 0.01), "gasp_says": w1, "laugh_says": w2, "hello_cut_in": hello_cut}
+
+## The evening: at her table with her meal (seated, eating while there is food), up to her door
+## when the cat calls and back; the plate taken stays EMPTY until the next day's meal, through
+## a save and a load (the group `remembers`).
+func _case_meal_remembers() -> Dictionary:
+	var r := _rounds("evening")
+	var meal := CastMeal.new()
+	add_child(meal)
+	r.meal = meal
+	meal.on_day_part("evening", 0.0)
+	var lady: CastPerson = r.members["old_lady"]
+	var seated := lady.pose_name == "sit"
+	var full0 := meal.is_full()
+	# the cat calls: she walks to her door (never out to the street) and back
+	r.visit("old_lady", "lady_door", Vector3(-1.15, 0, 0.0))
+	var max_z := -99.0
+	for i in 600:
+		r.tick(DT)
+		max_z = maxf(max_z, r.where("old_lady").z)
+	var at_door := r.where("old_lady").distance_to(Vector3(-1.15, 0, -4.12)) < 0.1
+	r.come_back("old_lady")
+	for i in 600:
+		r.tick(DT)
+	var back := r.where("old_lady").distance_to(Vector3(-0.8, 0, -6.3)) < 0.1 and lady.pose_name == "sit"
+	# the plate taken
+	var took := meal.take()
+	var empty_now := not meal.is_full()
+	var saved := meal.save_state()
+	var m2 := CastMeal.new()
+	add_child(m2)
+	m2.load_state(saved)
+	var empty_loaded := not m2.is_full()
+	# she does not eat from an empty plate
+	lady.stop_act()
+	var eats0: int = int(lady.act_count.get("eat", 0))
+	for i in 700:
+		r.tick(DT)
+	var ate_empty: int = int(lady.act_count.get("eat", 0)) - eats0
+	m2.on_day_part("night", 2.0)
+	var empty_night := not m2.is_full()
+	m2.on_day_part("morning", 2.0)
+	var no_food_morning := not m2.is_full()
+	m2.on_day_part("midday", 2.0)
+	var full_next := m2.is_full()
+	r.queue_free()
+	meal.queue_free()
+	m2.queue_free()
+	return {"pass": seated and full0 and at_door and max_z < -3.0 and back and ate_empty == 0 and took and empty_now and empty_loaded and empty_night and no_food_morning and full_next,
+		"seated_at_table": seated, "door_and_back": [at_door, back], "furthest_z": snappedf(max_z, 0.01), "full_then_taken": [full0, took, empty_now],
+		"after_load_empty": empty_loaded, "night_empty": empty_night, "next_day_meal": full_next, "eat_acts_on_empty": ate_empty}
+
+## Every word the cast says is four words at most, with its sound; the beats STORY calls exist for every role.
+func _case_words_short() -> Dictionary:
+	var bad := []
+	var n := 0
+	for role in CastWords.LINES:
+		for what in CastWords.LINES[role]:
+			var line: String = CastWords.LINES[role][what]
+			n += 1
+			if CastWords.word_count(line) > 4 or CastWords.sound(role, what) == "":
+				bad.append(role + "." + what)
+	var missing := []
+	for role in ["old_lady", "postman", "child", "gardener", "baker"]:
+		for what in ["hello", "tut_tut", "gasp", "laugh"]:
+			if CastWords.say(role, what) == "":
+				missing.append(role + "." + what)
+	return {"pass": bad.is_empty() and missing.is_empty() and n >= 30, "lines": n, "too_long": bad, "missing": missing}

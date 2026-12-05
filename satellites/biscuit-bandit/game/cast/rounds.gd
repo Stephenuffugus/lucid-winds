@@ -40,6 +40,7 @@ const ARCH := Vector3(52.4, 0, 7.7)
 ## is: out of A along its chain, along/across the street, in along B's chain.
 const PLACES := {
 	"lady_chair":     {"chain": [Vector3(-0.8, 0, -6.3), Vector3(-1.15, 0, -4.75), Vector3(-1.15, 0, -4.12), Vector3(-1.15, 0, -3.3), Vector3(-1.15, 0, 2.0), Vector3(-1.15, 0, Z_N)], "side": "n"},
+	"lady_door":      {"chain": [Vector3(-1.15, 0, -4.12), Vector3(-1.15, 0, -3.3), Vector3(-1.15, 0, 2.0), Vector3(-1.15, 0, Z_N)], "side": "n"},
 	"lady_step":      {"chain": [Vector3(-1.75, 0, -2.75), Vector3(-1.15, 0, -2.6), Vector3(-1.15, 0, 2.0), Vector3(-1.15, 0, Z_N)], "side": "n"},
 	"postman_step":   {"chain": [Vector3(15.0, 0, -2.75), Vector3(15.0, 0, 2.0), Vector3(15.0, 0, Z_N)], "side": "n"},
 	"postman_door":   {"chain": [Vector3(15.0, 0, -3.3), Vector3(15.0, 0, 2.0), Vector3(15.0, 0, Z_N)], "side": "n"},
@@ -127,6 +128,7 @@ var part := "evening"
 var drive: Array = ["postman", "child", "gardener", "baker", "puppy", "squirrel"]
 var members := {}                # role -> the figure
 var manual := false              # true: nobody ticks but `tick(dt)` (the rule tests)
+var meal: Node = null            # a CastMeal: the old lady eats from it only while it is full
 var _m := {}                     # role -> {route, i, spot, arrived, loop_t, round_i, wait}
 
 func _ready() -> void:
@@ -194,6 +196,14 @@ static func route(from: Vector3, to_place: String) -> Array:
 	if pl.is_empty():
 		return [from]
 	var chain_b: Array = pl["chain"]
+	# already ON the way in to B (her doorway, back to her chair): straight in along it
+	for j in chain_b.size():
+		var cb: Vector3 = chain_b[j]
+		if Vector2(cb.x - from.x, cb.z - from.z).length() < 0.15 and absf(cb.y - from.y) < 0.3:
+			var inn := [from]
+			for jj in range(j - 1, -1, -1):
+				inn.append(chain_b[jj])
+			return inn
 	# which place is `from` in? the nearest chain point of any place (within 1.2 m) gives its chain out
 	var out: Array = []
 	var best := 1.2
@@ -207,6 +217,11 @@ static func route(from: Vector3, to_place: String) -> Array:
 				best = d
 				out = c.slice(i)
 				best_side = str(place_of(nm)["side"])
+	# B lies on the way out of A (her chair to her own door): stop there
+	for j in out.size():
+		var q0: Vector3 = out[j]
+		if Vector2(q0.x - chain_b[0].x, q0.z - chain_b[0].z).length() < 0.15 and absf(q0.y - chain_b[0].y) < 0.3:
+			return [from] + out.slice(0, j + 1)
 	var pts := [from]
 	if out.is_empty():
 		# not at a known place: step straight to the nearest walking line
@@ -373,7 +388,8 @@ func _tick_one(role: String, dt: float) -> void:
 		var every := float(s.get("every", 5.0))
 		if float(m["loop_t"]) >= every:
 			m["loop_t"] = 0.0
-			if n.has_method("acting") and str(n.call("acting")) == "" and _not_busy(n):
+			var food_gone := bool(s.get("meal", false)) and meal != null and not bool(meal.call("is_full"))
+			if n.has_method("acting") and str(n.call("acting")) == "" and _not_busy(n) and not (food_gone and str(s["loop"]) == "eat"):
 				n.call("act", str(s["loop"]), 0.0, s.get("act_at", null))
 
 func _not_busy(n: Node) -> bool:
@@ -419,6 +435,31 @@ func _arrive(role: String) -> void:
 	if n.has_method("set_knitting"):
 		n.call("set_knitting", bool(s.get("knit", false)))
 	arrived.emit(role, part)
+
+# ------------------------------------------------------------------ a beat inside a round
+## STORY's beats: walk `role` to a place now (the old lady from her table to her door when
+## the cat calls) and face `face`; `come_back(role)` walks them back to the part's spot.
+func visit(role: String, place: String, face = null) -> void:
+	if not members.has(role) or place_of(place).is_empty():
+		return
+	var m: Dictionary = _m[role]
+	var n: Node3D = members[role]
+	m["spot"] = {"place": place, "face": face, "at": (place_of(place)["chain"] as Array)[0], "shown": true, "visit": true}
+	m["arrived"] = false
+	m["wait"] = 0.0
+	n.visible = true
+	if n.has_method("set_pose"):
+		n.call("set_pose", "stand")
+	if n.has_method("set_channels"):
+		n.call("set_channels", {})
+	if n.has_method("set_knitting"):
+		n.call("set_knitting", false)
+	m["route"] = route(n.position, place)
+	m["i"] = 0
+
+func come_back(role: String) -> void:
+	if members.has(role):
+		_go(role)
 
 # ------------------------------------------------------------------ remembers
 func save_state() -> Dictionary:
