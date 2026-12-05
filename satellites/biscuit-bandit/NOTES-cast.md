@@ -37,6 +37,16 @@
   COMMITTED: aa2333af2 (17:07, items 2, 3, 5, 80/80), then item 4 (the night shader, 80/80 at 17:03 on the
   same files). HOME's 36 views headless after "covered" was narrowed: evening, midday, night ALL CLEAR at second one
   (8, 15, 15 figures stepped aside). The cast's own triangles, worst views after: out 7,720 (evening), her_gate 6,014.
+  18:04 SHEET sheets/cast-far.png composed and OPENED (878 KB; compose: put the shots in one folder with a merged
+  cast6-shots.json, see tw/allshots, then `python3 test/cast-sheet-far.py DIR .../sheets/cast-evening-2.png
+  .../sheets/cast-far.png tw/sheet-notes.txt`). Got: far_12, far_40, switch a/b/c (s6c: far build at 9.68 m, full
+  from 9.38 m: frames a and b look the same at phone size), hail_6 (ONE bubble "There she is!", two wave), gate
+  OLD/NEW (nobody in her lens there at second one, so OLD = NEW), the old lady at night OLD/NEW at her door. MISSING:
+  far_5, far_20, gather 0-5 (queued in tmux cast137shoot4 at 18:02, log tw/shoot6d.log, shots s6c/shots), hail_12,
+  worst_far. SEEN at x5: the night hair is greyer (p98 255 -> 220) but still a pale cap, and her face is STILL
+  mottled (glasses, brows, the stand-in lamp behind): item 4 PARTLY. NEXT (a later shift): the night face speckle
+  (look at the glasses' rims and the brows under a back light), the missing pictures, the porch faces' floor
+  (WORLD asked for a front fill on layer 20 at night).
   17:45 PICTURES (show 6, the lock queue is ~10 deep, a page opens in 78-123 s, 3-4 shots a load): got far_12,
   far_40, switch_a (s6), gate_new, gate_old, lady_nt_new (s6: FAILED staging, her night seat is indoors and the lens
   sat behind a planter). Restaged at her door (lady_nt_*), the switch figure 1.4 m aside (it hid behind the dog's
