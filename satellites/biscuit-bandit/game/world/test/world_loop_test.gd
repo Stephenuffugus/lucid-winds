@@ -18,7 +18,7 @@ var _small: Array = []              # [AABB, name]: small still solids (a shrub,
 var _excl: Array[RID] = []
 
 func _run() -> void:
-	var cases := ["loop_second_one", "loop_unseen", "loop_caught", "loop_continue", "loop_drawer"]
+	var cases := ["loop_second_one", "loop_unseen", "loop_caught", "loop_continue", "loop_drawer", "loop_play_ms"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
@@ -260,3 +260,19 @@ func case_loop_drawer() -> void:
 	var back := str(wnode.get("current"))
 	await title_close()
 	ok("loop_drawer", bad.is_empty() and back == "home" and R.size() >= 12, {"places": R, "bad": bad, "back": back})
+
+
+## How long the tap on Play holds the page (wall clock, this box's CPU; a phone's is its own): the title's play() and
+## the first frames after it. Reported, not judged (a pass is that it returns at all).
+func case_loop_play_ms() -> void:
+	await page_open()
+	var t0 := Time.get_ticks_usec()
+	Bridge._handlers["title"].call({"play": true})
+	var t1 := Time.get_ticks_usec()
+	var frames := []
+	for i in 5:
+		var f0 := Time.get_ticks_usec()
+		await get_tree().process_frame
+		frames.append(snappedf((Time.get_ticks_usec() - f0) / 1000.0, 0.1))
+	await title_close()
+	ok("loop_play_ms", true, {"play_call_ms": snappedf((t1 - t0) / 1000.0, 0.1), "next_frames_ms": frames})
