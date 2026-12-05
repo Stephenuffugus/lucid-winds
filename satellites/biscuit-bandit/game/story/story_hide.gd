@@ -21,6 +21,7 @@ const SnoutCamScript := preload("res://snout/snout_cam.gd")
 const ASK_R := 1.9                 # how near the foot of its wall the bark must be
 const FIND_R := 1.5
 const COUNT_S := 3.0
+const COUNT_BACK := 1.5            # she counts this far from the wall (the camera goes between)
 const CAT_COUNT_S := 7.0           # the cat counts longer (a dog needs time to hide)
 const HOLD_S := 20.0               # turned round: keep still this long in a hiding place
 const BORED_S := 90.0              # nobody comes: the cat goes back up its wall
@@ -150,10 +151,13 @@ func _start_count() -> void:
 	dog.sitting = true
 	dog.speed = 0.0
 	dog.velocity = Vector3.ZERO
-	# she faces the wall; the camera swings round to her face (the dog lane's set shot)
-	var to := Vector3(CornerWorld.CAT_WALL_X.x, 0, dog.global_position.z) - dog.global_position
-	dog.heading = atan2(-to.x, -to.z) if to.length() > 0.05 else -PI * 0.5
+	# she faces the wall; the camera swings round to her face (the dog lane's set shot, 1.05 m
+	# in front of her): she first hops back to where that camera fits between her and the bricks
+	dog.heading = -PI * 0.5
 	dog.rotation.y = dog.heading
+	var at := Vector3(CornerWorld.CAT_WALL_X.x - COUNT_BACK, dog.global_position.y, clampf(dog.global_position.z, -4.2, 1.5))
+	if dog.global_position.x > at.x + 0.05 and not DogVerbs.hopping(dog):
+		DogVerbs.hop_to(dog, at)
 	if story.cam.has_method("snap"):
 		story.cam.shot = {"yaw_off": PI, "boom": 1.05, "h": 0.55, "look_h": 0.42, "fov": 52.0, "look_at_lens": true}
 	if dog.has_method("set_mood"):
