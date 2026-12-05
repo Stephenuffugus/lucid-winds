@@ -11,13 +11,14 @@
 - DONE: the browser budget table (every view inside: worst the street at second one, 62 calls, 57,418 triangles),
   the sheet `sheets/city-first.png` (opened, what is wrong in it written below), both timers on the final code.
 - NEXT (a later shift): the asks below; the city below the roof (roofs with things on them, the window pattern
-  from above); her far skyline denser; the boat bigger in the quay's frame (stand nearer the berth).
+  from above); her far skyline denser; the boat's hull seen from the quay (it sits below the quay's edge).
 - The browser on this box draws a frame in 1 to 4 s (load 12 on 2 cores): a look run holds 4 to 6 views at most.
 
 ## Run it
 ```
 SAT=/tmp/lw-biscuit-city/satellites/biscuit-bandit; export BB_SCRATCH=/tmp/biscuit-scratch-city BB_PORT=8964
-node $SAT/test/city-rules.mjs                 # rules (census, lift_round, ferry_round, water, stranded)
+node $SAT/test/city-rules.mjs                 # rules (census, edges, lift_round, ferry_round, water, stranded)
+node $SAT/test/city-rules.mjs dump && python3 $SAT/test/city-shape.py /tmp/biscuit-scratch-city/shape.json out.png   # the statue and boat, no browser
 node $SAT/test/city-rules.mjs timer_lift      # the native timer: a street walk, then ten rides each way
 node $SAT/test/city-rules.mjs timer_ferry     # the same for the crossing
 BB_SCENE=res://city/city.tscn $SAT/tools/build-web.sh; $SAT/tools/serve.sh start
