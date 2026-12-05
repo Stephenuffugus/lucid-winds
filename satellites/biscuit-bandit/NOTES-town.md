@@ -27,6 +27,29 @@
   for indoors call `host.is_indoors(p)` and, when the host has none, `dog.room.is_indoors(p)`.
 
 
+### HOME EYE (brief 135, 5 Dec 15:53 on): what was built, the rules, the asks
+- (1) db55e04eb THE KITCHEN a dog lives in (HomeCorner._kitchen_inside): the check floor (cream and terracotta), the
+  cupboards (plinth, drawers, sunk panels, brass bars and knobs; olive after the 17:06 look: sage read slate-blue),
+  her lead on a peg between the door and the window and her bowls on a paw mat left of her basket (both stood
+  WEST of the door, behind its open leaf: never in a frame), four muddy prints in from the mat, a tea towel on the
+  oven door, a child's drawing of her on the fridge under a red magnet, the clock at 1.78 m. No name anywhere.
+  View `basket_turn` (second one turned round): the lens is squeezed against the south wall there and looks down.
+- (2) 8a6557d8e NOBODY IN HER LENS: HomePlaces.LENS_CLEAR 2.5 m from every lens point (frames 1, 30, 60) of the
+  35 views (the budget's 34 + basket_turn; small0 skipped: she stands in the walkers' own line there).
+  RESIDENT_STOPS moves CAST's places (by place name, or "role/part"); HomeRounds (h_rounds.gd) wears it in HOME's
+  page. Rule home_lens also projects every resident's drawn box at evening and night: none over a tenth of the frame.
+- (3) a3378258f HomeRoad (h_road.gd): ONE MeshInstance3D, one surface, StreetGeo.shared_mat, no shadow; THINGS lists
+  what is on it (near things for the ratchet); `lit` swaps the two puddles' reflection colours at evening/night
+  (on_day_part; no light). Rule home_road: one mesh, <= 2,000 tris, lit only at evening and night.
+- (4) 4dd8193f8 CHALK: HOP_X0 -8.6 (was -14.0), numbers via chalk_digit (SEG), stars and the cat (CHALK_CAT), every
+  closed shape recorded in HomeWorld.chalk_loops; the chalk box is 3D boxes in HomeRoad. Rule home_chalk (1 m).
+- (5) 714e66164 THE SPOTS at the default camera (the views lost their tipped-down pitch): JUNK (49.9, -6.45), CONKER_STUMP,
+  CONKER_TREE, HOSE_REEL on the cottage's west wall, HOSE_TAP, WATER_CAN; the squirrel's evening seat on the stump
+  ("squirrel/evening" in RESIDENT_STOPS). Rule home_spots_seen: each thing in the frame and outside her body's box.
+- (6) f11c2cbcb GROUND AND INDOORS: ground_kind(p) and is_indoors(p) on town_main (Home's root), TownWorld (dog.room in HOME's
+  page), HomeWorld (world points) and HomeCorner (dog.room in STORY's evening). The road answers "pavement" (the
+  seven words have no "tarmac"). Rule home_ground checks all four from the root, the room and the corner.
+
 **RESUME (brief "Home fits" again, second shift, 5 Dec from 13:27 UTC after the 13:03 box restart; stop 15:55; keep true):**
 - DONE 13:30: merged the dog's 8f950b3da (25605fd50) and the cast's 7f876d456 (970708c80): home 13/13, town 28/28,
   street 15/15. Engine was already back in /tmp/godot. Report 130 was EMPTY (0 bytes at 13:27): write it again.
