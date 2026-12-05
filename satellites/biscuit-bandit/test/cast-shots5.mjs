@@ -26,7 +26,7 @@ try {
     const ta = Date.now();
     const r = await q(page, 'cast5', name);
     const tb = Date.now();
-    await rafFrames(page, 2);
+    await rafFrames(page, 1);
     console.log(name, 'set', Math.round((tb - ta) / 1000), 's, frames', Math.round((Date.now() - tb) / 1000), 's');
     const file = `${SHOTS}/cast5-${name}.png`;
     await page.screenshot({ path: file });
