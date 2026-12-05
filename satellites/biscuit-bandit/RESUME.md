@@ -1,5 +1,12 @@
 # RESUME.md (keep the top block true)
 
+**WORLD lane, brief 119 (step 10: the take, the whole, the release), from 16:07 UTC 5 Dec on `biscuit-world-dec04`:
+IN PROGRESS.** Taken: story c75e4d378 + late 5fc19ab61 (CAT SEEN), town db55e04eb, cast 7154098de (FAR BUILDS READY),
+sound 9e6105241, dog 993204983 + late 01b56a254 (after BEAT LENS READY), kinds a6b9a2cca (drawer only); city NOT taken.
+Wired: Home = the story's evening, the page starts on the title over Home and holds it, Play/Continue, the clock, the
+buzz, five evening sounds (world_cues.gd). Rules on fd2b6a375: see NOTES-world.md top. Not yet: the release, the
+sheet (browser queue), PHONE-BUILD. Done list drafted: lw-drafts/drops-dec04/biscuit/STEP10-DONE.md.
+
 **WORLD lane, brief 132 (step 10, finish the look), 12:05 to 13:02 and 13:29 to 15:55 UTC 5 Dec on `biscuit-world-dec04`:
 STOPPED at its time.** Not merged (TOWN's notes say its table is under since 14:46: brief 119 merges it first and
 re-measures), not released. Item 1 DONE: every Home view at all four parts, cast in, under 150 / 60,000 (worst
