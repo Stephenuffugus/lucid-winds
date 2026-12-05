@@ -6,7 +6,7 @@
 //   PART=evening W=422 BB_URL=http://127.0.0.1:8959/ flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/world-beats.mjs b01,b02,...
 // TITLE=1: open as a phone does (the title, then a REAL touch on Play) before the first beat.
 import { rafFrames } from './street-frames.mjs';
-import { launch, open, q, SHOTS } from './harness.mjs';
+import { puppeteer, open, q, SHOTS } from './harness.mjs';
 import fs from 'fs';
 const PI = Math.PI;
 const H = -100;                           // the lens held behind her while a view is set up
@@ -51,8 +51,15 @@ const B = {
   b15: { label: 'x worst: the arch', steps: [{ dog: [49.0, 0.02, 7.7], yaw: -PI * 0.5, cam_off: 0, cam_hold: H }] },
   b16: { label: 'x worst: the kitchen corner', steps: [{ dog: [11.3, 0.02, -11.3], yaw: 0.8, cam_off: 0, cam_hold: H }] },
 };
-const browser = await launch();
-const tEnd = Date.now() + 170000;
+// Chrome as the harness starts it, plus: no GPU watchdog and no hang monitor (on this box at load 16 a software-GL
+// frame takes 10 s and more, and the page "closed itself" about 155 s in: the watchdog, most likely)
+const browser = await puppeteer.launch({
+  headless: true, protocolTimeout: 240000, timeout: 120000,
+  args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
+    '--autoplay-policy=no-user-gesture-required', '--disable-gpu-watchdog', '--disable-hang-monitor',
+    '--disable-renderer-backgrounding', '--disable-background-timer-throttling'],
+});
+const tEnd = Date.now() + +(process.env.RUN_S || 170) * 1000;
 const T0 = Date.now();
 const el = () => ((Date.now() - T0) / 1000).toFixed(0) + ' s';
 try {
