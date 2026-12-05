@@ -46,6 +46,7 @@ var goal_pic := ""
 var goal_t := 9.0                 # seconds since the line changed
 var goal_count: Array = []        # [done, of]: two small dots after "Two hellos"
 var goal_rect := Rect2()
+var goal_avoid = null             # a screen point the line must not cover (the evening's subject), or null
 var lids := 0.0                   # 0 open, 1 shut (the nap: the picture closes like an eye)
 var eye_matters := false          # the "nobody sees you" eye: only inside her garden, at her window
 const GOAL_FS := 19
@@ -62,6 +63,10 @@ func _draw_goal() -> void:
 	# just under the top band (the page's "In development" pill holds the top left, the paw prints the top right)
 	var c := Vector2(vs.x * 0.5, 54.0 * u + hgt * 0.5)
 	var r := Rect2(c - Vector2(w, hgt) * 0.5 * sc, Vector2(w, hgt) * sc)
+	# the thing the line is about (the cat on its wall top, her at her door) never hides under it: step down
+	if goal_avoid is Vector2 and r.grow(10.0 * u).has_point(goal_avoid):
+		c.y = goal_avoid.y + 24.0 * u + hgt * 0.5
+		r = Rect2(c - Vector2(w, hgt) * 0.5 * sc, Vector2(w, hgt) * sc)
 	goal_rect = r
 	var bg := Color(0.09, 0.07, 0.06, 0.55).lerp(Color(0.55, 0.38, 0.1, 0.8), pop)
 	_b_disc(r.position + Vector2(r.size.y * 0.5, r.size.y * 0.5), r.size.y * 0.5, bg, 1.0, 1.0, 14)

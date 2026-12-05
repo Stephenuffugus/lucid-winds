@@ -141,12 +141,31 @@ func tick(dt: float) -> void:
 	main.ui.goal_pic = StoryWords.goal_pic(line_id)
 	main.ui.goal_t = line_t
 	main.ui.goal_count = [greeted.size(), 2] if line_id == "hello" else []
+	main.ui.goal_avoid = _subject_on_screen()
 	basket.set_napping_allowed(may_nap() and main.dog.global_position.distance_to(basket.global_position) < 2.4)
 	_hint_tick(dt)
 	save_t += dt
 	if save_t > 5.0:                            # where she stands, now and then (and at every change)
 		save_t = 0.0
 		main.save_now()
+
+## The screen point of what the line is about (the cat's head, her face at her door, the plate), or null.
+func _subject_on_screen():
+	var p = null
+	match step:
+		"cat":
+			p = main.cat.p + Vector3(0, 0.35, 0) if main.cat.get("p") is Vector3 else null
+		"lead":
+			p = main.lady.global_position + Vector3(0, 1.5, 0)
+		"take":
+			if main.corner.in_room(main.dog.global_position):
+				p = main.lunch.grab_point()
+	if p == null:
+		return null
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.is_position_behind(p):
+		return null
+	return cam.unproject_position(p)
 
 ## Where the chain is now, from its own facts and from "Her lunch" when that mission is ahead.
 func _next_step() -> String:
