@@ -1,10 +1,13 @@
 # RESUME.md (keep the top block true)
 
-**State, 5 Dec 2026, 16:50 UTC, the DOG lane, brief 136 (the beat lens + asks), IN PROGRESS:** cast 478985c58 merged
-(fast-forward). DONE: (1) BEAT LENS READY e2ac70748 (16:05), rule `beat_lens`; (2) 01b56a254 the dog hello held + `ui.goals_visible`;
-(3) asleep she breathes, (4) dust by the hour, (5) caught from behind / gulp + lick / lean: 1ec93a51e (70/71 full run, only the
-wall-clock frame_share red under load 16). The cottage wall test with the beat lens (`dog-walls.mjs beat_walls`, merged HOME build
-in /tmp/biscuit-scratch/ht): never in a solid. NEXT: the press table, sheet `sheets/dog-lens.png` (OLD = 8f950b3da), report 133.
+**State, 5 Dec 2026, 17:30 UTC, the DOG lane, brief 136 (the lens for the "Tut tut"; early commits say "133" by mistake):**
+cast 478985c58 merged. DONE, a commit each: (1) BEAT LENS READY e2ac70748 (16:05); (2) 01b56a254 dog hello held + `ui.goals_visible`;
+(3)(4)(5) 1ec93a51e breath, dust by the hour, caught from behind / gulp + lick / lean (full run 70/71: only the wall-clock
+`frame_share`, red under load 16 with the old camera too); 86068eabc the cottage sweep (`dog-walls.mjs beat_walls` on a merged HOME
+in /tmp/biscuit-scratch/ht: never in a solid); 433334e1a the picture page (`test/dog-lens.mjs tut|more|night`, sheet maker
+`test/dog-lens-sheet.py SHOTS OLD_SHEET OUT`); 87ea7deb2 the beat lets go when the two part. Picture build:
+/tmp/biscuit-scratch/lensweb (served on 8955; pictures queued on the lock by /tmp/biscuit-scratch/lens-pics.sh, log lens-pics.log).
+NEXT: the sheet `sheets/dog-lens.png` (OLD moves = the brief 127 sheet), open it, the faults, report 136 (early one written).
 
 **State, 5 Dec 2026, 12:05 UTC, the DOG lane, brief 127 (the feel you can SEE), DONE:** all five in, 66/66 at every commit:
 eb3c127da (1) twice as much; 6ce0f328e (2) dust, (3) the steal + the caught look, (5) yawn and stretch; e0b70e327 bigger skid puffs;
