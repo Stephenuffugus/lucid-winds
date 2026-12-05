@@ -272,6 +272,10 @@ func _cull(cam: Camera3D, c: Vector3) -> void:
 	var t0 := Time.get_ticks_usec()
 	_cull_inside = inside
 	_cull_eye = c
+	# ("Home eye", paying for the kitchen) from inside her kitchen the road's things are a few pixels at 12 m and
+	# more through the door: the one road mesh (1,735 triangles, drawn whole when any of it is in view) is not drawn
+	if road:
+		road.visible = not inside
 	var want := {}
 	var list := _cull_list()
 	var inv := global_transform.affine_inverse()
