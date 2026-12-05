@@ -42,8 +42,8 @@ func build() -> void:
 				x = bed.position.x + 0.3 + (i / 2) * 0.85
 				z = bed.position.y + 0.3 + (i % 2) * (bed.size.y - 0.6)
 			g.cyl(0.012, 0.36, Vector3(x, gy + 0.26, z), Color(0.3, 0.55, 0.25), -1.0, 4)
-			g.sphere(0.06, Vector3(x, gy + 0.46, z), cols[(i + seed) % 4], Vector3(1, 0.6, 1), 8, 3)
-			g.sphere(0.022, Vector3(x, gy + 0.49, z), Color(0.98, 0.95, 0.6), Vector3.ONE, 6, 3))
+			g.sphere(0.06, Vector3(x, gy + 0.46, z), cols[(i + seed) % 4], Vector3(1, 0.6, 1), 6, 2)        # (step 10: 8x3 -> 6x2, a 12 cm head)
+			g.sphere(0.022, Vector3(x, gy + 0.49, z), Color(0.98, 0.95, 0.6), Vector3.ONE, 4, 2))
 	flowers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(flowers)
 	dirt = CPUParticles3D.new()

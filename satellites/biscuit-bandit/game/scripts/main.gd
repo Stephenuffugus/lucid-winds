@@ -622,13 +622,34 @@ func _debug(a) -> Variant:
 	# held (the room has only wood, tile and carpet); the Actions panel
 	if d.has("steal_food"):
 		var sp: Array = d["steal_food"]
-		var food := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.16, 0.06, 0.11)
-		food.mesh = bm
+		# brief 127: until the STORY lane's meal lands, a CHOP (a browned round of
+		# meat with a white bone handle), never a block
+		var food := Node3D.new()
+		var meat := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.095
+		cm.bottom_radius = 0.1
+		cm.height = 0.04
+		cm.radial_segments = 14
+		meat.mesh = cm
+		meat.scale = Vector3(1.0, 1.0, 0.72)
 		var fm := StandardMaterial3D.new()
-		fm.albedo_color = Color(0.92, 0.72, 0.42)
-		food.material_override = fm
+		fm.albedo_color = Color(0.93, 0.55, 0.5)     # a pink chop: it must show against her ginger coat
+		meat.material_override = fm
+		food.add_child(meat)
+		var bone := MeshInstance3D.new()
+		var bc := CapsuleMesh.new()
+		bc.radius = 0.02
+		bc.height = 0.17
+		bc.radial_segments = 8
+		bc.rings = 2
+		bone.mesh = bc
+		bone.rotation = Vector3(0, 0, PI / 2)
+		bone.position = Vector3(0.13, 0.0, 0.0)
+		var bm2 := StandardMaterial3D.new()
+		bm2.albedo_color = Color(0.96, 0.93, 0.84)
+		bone.material_override = bm2
+		food.add_child(bone)
 		food.name = "Lunch"
 		add_child(food)
 		food.global_position = Vector3(sp[0], sp[1], sp[2])
@@ -641,6 +662,25 @@ func _debug(a) -> Variant:
 	if d.has("ground"):
 		dog._gk = str(d["ground"])
 		dog._gk_t = 99999.0 if str(d["ground"]) != "" else 0.0
+	# brief 127 (pictures only): a flat patch of ground of a colour under her, to show
+	# the dust on dark and pale ground alike ([] takes it away)
+	if d.has("patch"):
+		var old := get_node_or_null("TestPatch")
+		if old:
+			old.queue_free()
+		var pc: Array = d["patch"]
+		if pc.size() >= 3:
+			var pm := MeshInstance3D.new()
+			var pl := PlaneMesh.new()
+			pl.size = Vector2(9, 9)
+			pm.mesh = pl
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = Color(float(pc[0]), float(pc[1]), float(pc[2]))
+			mat.roughness = 1.0
+			pm.material_override = mat
+			pm.name = "TestPatch"
+			add_child(pm)
+			pm.global_position = Vector3(dog.global_position.x, dog.global_position.y + 0.004, dog.global_position.z)
 	if d.has("panel"):
 		if d["panel"]:
 			ui.open_actions()

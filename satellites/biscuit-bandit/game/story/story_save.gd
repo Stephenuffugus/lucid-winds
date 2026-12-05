@@ -9,7 +9,7 @@ extends RefCounted
 ## localStorage is how the studio's other games keep their saves.
 
 const PATH := "user://story.json"
-const V := 1
+const V := 2                     # step 10: the evening, the clock, where she stands (a v1 file starts fresh, quietly)
 const WEB_KEY := "bb_story_v1"
 
 var data := {}
@@ -34,12 +34,16 @@ func load_file() -> void:
 	if text == "":
 		return
 	var d = JSON.parse_string(text)
-	if d is Dictionary:
-		for k in ["missions", "friends", "today"]:
-			if d.get(k) is Dictionary:
-				data[k] = d[k]
-		if d.get("met") is Array:
-			data["met"] = d["met"]
+	if not (d is Dictionary) or int(d.get("v", 0)) != V:
+		return                            # an older build's save (or a broken one): start fresh, quietly
+	for k in ["missions", "friends", "today", "evening"]:
+		if d.get(k) is Dictionary:
+			data[k] = d[k]
+	if d.get("met") is Array:
+		data["met"] = d["met"]
+	for k in ["glance_seen"]:
+		if d.has(k):
+			data[k] = d[k]
 
 func save() -> void:
 	var text := JSON.stringify(data)
@@ -55,6 +59,20 @@ func clear() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("try{localStorage.removeItem('%s')}catch(e){}" % WEB_KEY, true)
+
+## THE TITLE'S ONE CALL (WORLD lane): "has_save" -> bool (Continue shows only then), "fresh" -> the
+## save is wiped (Play with a save asks once, then this), "continue" -> nothing to do (the corner
+## loads the save by itself). Static: the title needs no corner in the tree.
+static func title(cmd: String) -> Variant:
+	match cmd:
+		"has_save":
+			var s := StorySave.new()
+			s.load_file()
+			return not (s.data.get("evening", {}) as Dictionary).is_empty()
+		"fresh":
+			StorySave.new().clear()
+			return true
+	return true
 
 func mission(id: String) -> Dictionary:
 	if not (data["missions"] as Dictionary).has(id):

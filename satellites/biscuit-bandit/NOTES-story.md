@@ -1,6 +1,280 @@
-# NOTES-story.md: the STORY lane (the old lady's corner, "Her lunch", "Hide and seek with the cat")
+# NOTES-story.md: the STORY lane (the old lady's corner, "Her lunch", "Hide and seek with the cat", "The ball over the wall")
 
-## RESUME (5 Dec from 01:37 UTC, after the box restarted at 00:29; keep this true)
+## RESUME, BRIEF 131 (STEP 10 "the evening lives in Home"; the box stopped about 12:30, restarted 13:28 UTC): DONE 16:10
+Brief: `/home/codespace/lw-drafts/week-dec03/briefs/131-biscuit-story-the-evening-lives-in-home.md`. Report:
+`/home/codespace/lw-drafts/week-dec03/reports/131-biscuit-story-the-evening-lives-in-home.md`.
+- Before the stop: merges dog 7271da342, town 4cb659676, cast e70707f9b, world 9c9daa271; (2) THE EVENING IN HOME
+  (`story/home_evening.tscn`, 511ba8f54); 44f762a9e: (3) the real parts, (4) ONE staircase into her window + the cat
+  back in about 8 s with "Slowly!", (5) one faces row, her room's camera nearer, two-shots, (6) the bot through the
+  WORLD title both ways + Continue.
+- After the restart: aeb05bbff merge town 970708c80 (with cast 7f876d456 + dog 8f950b3da; RESUME.md conflict only)
+  66/67; 900328bed merge world 42f8a8345; bc018524c her tut aimed at the dog (`perform("tut_tut", dog)`), ev_hint
+  toward the walk's next point: 67/67; 768bec6d7 the CAST friend markers over heads in HOME: 67/67 (651 s).
+- The sheet `sheets/story-evening-2.png` (13 pictures, opened; builds f9f460c8 = bc018524c for 0 to 5, 08e81bf9 =
+  768bec6d7 for the rest). Budget, the player's camera, 844 x 390, evening/night, the cast present: worst the plate
+  beat 107 draw calls / 63,535 triangles and the Tut tut 117 / 61,074: BOTH OVER 60,000. The rest under (night
+  59,517, kitchen door 55,586, title 54,172, second one 52,354, staircase 52,592).
+- NEXT (this lane): the two views over budget (her room's insides and flowers drawn less from her table; the tut
+  frame's street); her front-garden shrubs into the camera's way (the lens sat inside them, beat 5); h09 (away)
+  and the lids not shot this run.
+- How the pictures ran on a busy box: `/tmp/biscuit-scratch-story/shoot.sh h07,h10` (NOTITLE=1 opens HOME straight;
+  one or two beats a run; it pauses my own rules run while it holds the browser lock). Sheet:
+  `python3 test/story-sheet5.py <out.png>`.
+
+## RESUME, BRIEF 113 (STEP 10 "the evening", 5 Dec from 07:49 UTC; keep this block true)
+Built on a RECOMMENDATION (the plan's part 3): does time pass (a slow day of four parts that moves by itself,
+a nap moves it on); whose dog (a family's, nobody shown); words or sounds (a few words, four at most in a bubble).
+- DONE 07:52 merged `biscuit-world-dec04` 0ced1f3ff (step 9): 49/49 on it.
+- DONE (1) THE CLOCK c8a8e2340: `game/story/story_clock.gd` (StoryClock): morning, midday, evening, night (the
+  book's 6/8/6/4 of DAY_MINUTES = 24; AUTO switch); group `day_listener` told `on_day_part(part, fade)`; never moves
+  while a mission is under way (`StoryMain.in_mission()`, her sausages in the dog's mouth counts); `advance()` is the
+  nap (a night's end is a new day: `StoryClock.today`, and StoryMission.due() is now "a new day", not 60 s); the WORLD
+  lane's four lights worn from it (their world_light.gd, used as it stands); bridge `day_part`. Rules 52/52.
+- DONE (2)-(7) b2d71cba9 (08:47; 55/55 in the long run + the 6 cut off by the old 800 s limit, 8/8 on the code):
+  her basket `story_basket.gd` + second one (behind her, facing her yard's gate; the stand-in wake 2.6 s); the goal
+  line (`story_words.gd` GOAL, drawn in `story_ui.gd` under the top band: the page's pill holds the top left), a pop
+  and a chime at each change, paw prints pulsing IN THE WORLD after 20 s without getting on; the chain
+  (`story_evening.gd`): wake, out, two hellos (the child; the POSTMAN at the pillar box, `story_neighbours.gd`), the
+  cat, her door, her window, the paw at her plate ("take", `PlatePaw`), away unseen or the 4 s "Tut tut" beat, back
+  to the basket, the paw is "nap", the lids close, THE DREAM (`story_dream.gd`, any touch), she wakes at the next
+  part; save v2 (group `remembers`, where she stands, the plate, what she moved, page hidden; a v1 save starts
+  fresh; `StorySave.title()`); the friend-faces row (four steps: the mouth and three hearts) under the book; bubbles
+  four words at most; the director's faults (eye, bird bath, two-shot hook, old panel gone); a stranger cat runs
+  only from a dog running AT it.
+- DONE (8) 75b66247b: every bubble through ONE table `StoryWords.SAY` (113 lines), BUBBLES = false is "sounds only".
+- The bot, from a fresh save, no drawer: unseen 73.7 s of game time, caught 71.8 s (dream 10 s each).
+- Fixes from the pictures (commits 4f78718f8, 98a7ba9c2, 53e810d0d, d1fea9100): the street view was over (the postman
+  moved to the old lady's gate, cheap from 6 m, not drawn past 11 m; the sun's shadow reach 14 m to 11 m; the basket
+  to 16 m); the old guide's floating paw hidden in the evening; THE DREAM as one triangle list with the 3D off under it.
+- Full rules 61/61 on cf72671a3 (the head, 476 s) and on d1fea9100 (687 s). Before it (each with its rules subset green): c561e1564 the goal line coaches
+  the hard steps in place (near the cat "Now sit, and wait quietly"; a cat run off "Too fast! Wait, then walk slowly";
+  in her passage "Jump onto the water butt!", on it "Now jump up to her sill!"); 523227a1e her room's insides not
+  drawn past 10 m, her flowers past 14 m (the street view from her gate was still 60,307 after the postman move).
+- 8a0d085c8 bubbles kept under the goal line; 84ac8c4d0 the goal line steps down out of the way of the cat, her face,
+  the plate. Full rules 61/61 on cf72671a3; subsets green after.
+- DONE 10:44 the sheet `sheets/story-evening.png` (14 of 14 pictures; e05 and e11 from before the goal-line step-down
+  and the lids, said in the notes). The report
+  `/home/codespace/lw-drafts/week-dec03/reports/113-biscuit-step-ten-the-evening.md`.
+- NEXT (a next pass): adopt the TOWN lane's basket in HOME and hang the story's brain on HOME (StoryMain over
+  HomeCorner) so Play can open HOME; the DOG lane's wake_up / steal_beat / frame_two / the "nap" and "take" button
+  pictures when they land (all guarded today); the "Tut tut" picture; the lids picture.
+- Rules: `BB_SCRATCH=/tmp/biscuit-scratch-story tools/check.sh 1 res://story/corner.tscn` then `node test/story-rules.mjs`
+  (a second scratch `/tmp/biscuit-scratch-story-dev` for quick runs). The old rules run with StoryEvening.ON off;
+  the `ev_*` rules with it on.
+- NEXT: green, commit; the sheet `sheets/story-evening.png` (11 beats from the player's camera + the worst angle);
+  the report `/home/codespace/lw-drafts/week-dec03/reports/113-...md`.
+
+## Asked of other lanes (brief 131)
+- CAST: the supper's sausages the same pink as the string she carries (`StoryCarry.SAUS` = Color(0.93, 0.36, 0.45),
+  the DOG lane asked for a meal that shows against her ginger coat): on the plate they are brown (meal.gd 0.62, 0.3,
+  0.18), in her mouth pink.
+- DOG: (1) `frame_two` for a STANDING grown-up: in the Tut tut at her door her face is above the frame (sheet beat 7);
+  (2) the see-through dog when the lens is close behind her in a doorway or her room (beats 2, 6, 8); (3) the lens
+  can sit inside a shrub (her front garden, beat 5): nothing stops it.
+- TOWN: from her gate the fence posts fill the left third (beat 3).
+- WORLD: the one line, `{"id": "home", ..., "scene": "res://story/home_evening.tscn"}` in PLACES, so Play opens the
+  evening without the test's run-time repoint (`debug {"world_home": true}`).
+
+## Decisions made alone (brief 131)
+- Merged the lanes' NEWEST heads (dog 8f950b3da, cast 7f876d456 via town 970708c80, world 42f8a8345), not only those
+  of the morning: the release finds them anyway. RESUME.md conflict: kept the DOG lane's 127 DONE block, dropped its
+  two superseded 127 blocks, kept the WORLD blocks.
+- Her tut: the dog's guilty look and the ruffle are the CAST lane's perform (its brief 128 contract); our own 4 s
+  guilty only if her tut cannot play.
+- ev_hint measures toward the walk's next point (the kitchen door), not her gate: the TOWN lane turned her basket.
+- The cat's friend step is handed to the CAST markers by the story (its body has no `friend`).
+- Later pictures open HOME without the title (the box gave one picture a run through the title's Play).
+
+## Asked of other lanes (step 10, brief 113)
+- WORLD: (1) the drawer's Light pick should call the clock: `get_tree().get_first_node_in_group("day_clock").set_part(part)`
+  (today it calls `light.pick` straight, so the story's clock and the light can disagree); (2) the title's one call
+  is `StorySave.title("has_save" | "fresh" | "continue")` (static, no corner needed); (3) world_light.gd may join
+  `day_listener` itself (until it does, StoryMain calls `World.light.pick(part)` from `on_day_part`); (4) a look
+  called `dream` (the dream is drawn in 2D over closed lids until then); (5) WHERE THE EVENING RUNS: the story's
+  brain (cat, old lady, missions, the evening, the clock, the save) lives in `res://story/corner.tscn` ("Her lunch"
+  in the drawer). HOME (`res://town/home/home.tscn`) carries the corner's buildings (HomeCorner) but not its
+  residents or missions. Until the story brain is hung on HOME (a later step: StoryMain over HOME's HomeCorner),
+  Play should open the corner.
+- DOG: `wake_up()`, `steal_beat(item)`, the camera's `frame_two(a, b, seconds)`: all called, all guarded (stand-ins:
+  the wake is the body's `lie`/`blink` channels through `test_channels` for 2.6 s; the steal is `set_mood("proud")`;
+  no two-shot). The button for `hello_kind()` "nap" (the basket) and "take" (her plate): a picture for each.
+- CAST: `perform("tut_tut")` on the old lady's body (called, guarded); the cat's `look_away()` (called, guarded);
+  the rounds by part of day will replace my postman at the pillar box (story_neighbours.gd) when they reach the corner.
+- TOWN: the basket's marker in HOME (my stand-in is at StoryBasket.AT in the corner's yard, by the red kitchen door).
+
+## Decisions made alone (step 10, brief 113)
+- Built on recommendations: time passes by itself (24 min a day, AUTO switch), a family's dog (nobody shown), a few
+  words in a bubble (BUBBLES switch). "May she eat it" and "Tut tut is the worst" are the owner's own words.
+- The evening's prize is named as "the sausages" (her meal is a string of sausages on her plate): every goal line
+  before the steal says so, so a player knows it by second thirty whichever way they go.
+- The two neighbours on the way are the child (by the dog's gate) and the POSTMAN (added at the pillar box on his
+  evening round, the CAST lane's body as it stands, its cheap build past 8 m). A hello to either counts; the old
+  lady counts too.
+- The steal: she takes the whole string in her mouth (the steal beat at the take), carries it home and eats it in
+  her own yard (unseen) or is seen and "Tut tut": the string goes back to the plate, the ending is still good, the
+  goal line sends her home. A hello or a pat wins the old lady's step back the same evening.
+- The ball game's throw over the wall and hide and seek's soft-bark ask wait until the meal is done (or another
+  part of day): they pulled a new player off the evening.
+- A stranger cat now runs only from a dog running AT it (within 35 degrees), not past it: her first trot out of
+  bed spooked it every time.
+- The dream is drawn (2D): her blanket a flying carpet over the roofs, the plate as the moon with the sausages on it,
+  the washing line floating up, sausages drifting by; tonight's detail: caught = a finger wags from a cloud; away
+  = the moon winks; friends greeted = stars with their faces; a friend cat asleep on the moon.
+- The bird bath moved to the west hedge and dulled (its pale bowl filled the bench views).
+- Bubbles over four words shortened (25 lines); the mission step lines to six words (they show on the goal line).
+
+## RESUME, BRIEF 5 DEC 05:00 (the short job: stop 07:45, report 08:00; step 10 is the NEXT brief's, not this one's)
+- DONE 05:12 merged `biscuit-cast-dec04` 8dbcea4c9 (OLD LADY READY 1677f65cf, CHILD READY 3202688da, POSTMAN READY
+  3d9db5adf): 41/41 after the merge.
+- DONE (1) THE OLD LADY WEARS THE CAST BODY: `game/story/lady_body.gd` (StoryLadyBody, switch `StoryLady.USE_CAST`).
+  Her brain is unchanged (story_lady.gd on the street person, which stays posed but hidden: the rules read it); the
+  cast body takes her plan: sits at her table and on her bench (seat channel), eats and sips, a startle when the
+  cat calls, stands and pats the cat at her door, shoo and tut, hands to her cheeks then the whole-body laugh at
+  the empty plate, a hello's pat (and the "chin" as a second pat), her hand out palm up for what the dog carries,
+  the biscuit held low / at her ear / high for Sit, Speak, Up (the act "give" aimed at a point), the four
+  friendship looks from her level, surprised while she says something surprised. Her blob shadow (12 triangles);
+  StoryFace is no longer worn. Rule `lady_cast`; rule `face` reads the cast face's mood.
+- DONE (2) the small faults: the marks (dig holes 0.1 -> 0.19 m, a light rim and clods thrown on the paving, a big
+  green wellington; wet prints twice the size and dark; the can's puddle 0.65 m, the bath's splash 0.55 m); THE
+  BUBBLE never cut and never huge (`bubble_keeper.gd`: a line at most 30 px of 390, slid back inside the picture;
+  rule `bubble_kept`); THE PANEL names only the mission the player is IN (`StoryMain.in_mission()`), or nothing
+  (the hearts only, no box): rules `boot`, `hs_panel` rewritten.
+- DONE (3) M4 THE BALL OVER THE WALL with the CAST child: `game/story/story_ball.gd` (StoryBall), data
+  `StoryData.MISSIONS["ball"]`, resident `child`. Turns: roses (walk softly, a trot flattens them), bunker lid
+  (paws up), water butt (paws up), then one of the three by the day. Stamp "over_wall". Rules `ball_kick`,
+  `ball_roses`, `ball_bot` (the bot that finishes it), `ball_turns`, `ball_home`, `ball_hello`.
+- Rules: `node test/story-rules.mjs` (first `BB_SCRATCH=/tmp/biscuit-scratch-story tools/check.sh 1 res://story/corner.tscn`).
+- (4) PICTURES: build `BB_SCRATCH=/tmp/biscuit-scratch-story-b BB_SCENE=res://story/corner.tscn tools/build-web.sh`,
+  copy `web/` to `/tmp/biscuit-scratch-story/web`, `BB_SCRATCH=/tmp/biscuit-scratch-story BB_PORT=8961 tools/serve.sh start`,
+  then `/tmp/biscuit-scratch-story/chain6.sh` (four runs of `test/story-sheet4.mjs` under the lock), then
+  `python3 test/story-sheet4.py /home/codespace/lw-drafts/drops-dec04/biscuit/sheets/story-corner-4.png`.
+- DONE 07:04 the sheet `sheets/story-corner-4.png` (18 cells, 402 KB; `python3 test/story-sheet4.py OUT`),
+  opened, what is wrong in it below. Commits: 1351e30c3 (steps 1 to 3), 267441233, 289381e26, aca5ee787, 47eb55ac4
+  (fixes from the pictures: budget, framing, bubbles, Grab at the butt, prints), 9433c330f (CAST shift 3 worn),
+  4d8bf0869 (the old lady's cheap far body), c9872cafb (NOTES). Rules 49/49 at every commit.
+- 07:07 run33 landed: the nap view 74 / 59,499 (was 61,515), the bench 70 / 52,212; the sheet recomposed.
+- 07:18 run34: the can view with muddy prints (52 / 55,883), the knitting (53 / 50,912); the sheet recomposed
+  (18 pictures). STOPPED BUILDING 07:20. Head after this NOTES commit; rules 49/49.
+- OPEN at the stop: the dog's shadow stand-in (asked of DOG). Step 10 (the evening, the clock, the goal line,
+  saving) is the next brief's: nothing of it was started.
+- DONE 06:43 merged `biscuit-cast-dec04` 60d551250 (CAST shift 3, what I had asked): she KNITS on her bench
+  (`set_knitting`, whenever she is not busy with the dog) and the cat sleeps CURLED UP (`set_pose("curl")`, the
+  director's fault 3). The cast's new "friendship shown by what they do" reactions come with it, untouched.
+- NEXT: the report (the brief's 10 lines). Step 10 (the evening, the clock, the goal line, saving) is the NEXT
+  brief's: nothing of it is started here.
+
+## The ball over the wall (the book's M4), as built 5 Dec
+- WHO AND WHERE: the CAST child on the pavement outside the dog's own front (5.9, 3.85), her red ball in her hand.
+  The dog ON THE STREET within 6 m of her (or 3 m anywhere; never at the corner's start, where the dog is 5.5 m off
+  in the old lady's garden), with no other game in hand: "Catch!", she throws it far too high: it sails over the
+  end of the cat's wall and up the side passage into the old lady's rose bed at the back (1.9 s, 4.6 m up).
+- BEATS (StoryData.MISSIONS["ball"]): kick (until it lands) -> find ("Her ball is in the roses. Find a way in";
+  the guide marks it) -> carry ("Take it back to her"; dropped far from her: back to find, the guide on the ball)
+  -> fetch (three throws along the pavement, 5 to 6 m, away from the dog) -> done: "Good dog! Again tomorrow?",
+  arms up, stamp `over_wall` (a ball over a wall), the child to friend (2). Comes round after 60 s (the corner's
+  "tomorrow" line, as the other two).
+- GIVING: dropped within 1.7 m of her she kneels and picks it up; or a hello with it in the mouth: the CAST give
+  (her hand out palm up as the dog comes, `took(item)`). Either way: "My ball! Thank you!", both arms up.
+- WRONG, NEVER CRUEL: run home with it: "Hey! My ball!", a stamp of the foot (`hmph`), and she walks to the gap
+  in the dog's fence and waits there, worried, until it is brought (rule `ball_home`). The ball dropped anywhere
+  waits where it lies. Trotting through the roses flattens them for 25 s (a rustle; "My roses!" if the old lady
+  could see, which from her table and her bench she cannot); walking softly they bend round her and spring back.
+- THE CHILD'S HELLO: the CAST lane's own answers whenever her ball is in her hand (a pat, then she throws it: the
+  corner turns the CAST's little flying ball into the real one, so every hello's throw is a real fetch); with her
+  ball over the wall, a hello: she points to where it went, "My ball's over there!". A hello is worth "knows you"
+  (once a day); the finished game, "friend".
+- COST: the child 2,868 triangles + a 12-triangle blob, 2 draws; the ball 1 draw; the rose bed and three bushes
+  4 draws, about 1,700 triangles, no shadow, not drawn past 13.5 m (from the street they are behind the cottage).
+
+## The budget of the ball game, 5 Dec (844 x 390, the web build in headless Chrome, the engine's own counters)
+| View (sheets/story-corner-4.png) | Draw calls / triangles |
+|---|---|
+| Over the wall, from the street toward her cottage, the child at the wall (first build) | 77 / 62,123: OVER |
+| The same view after the cut (the old lady's body and the pigeons not drawn past 13 m, roses past 13.5 m) | 71 / 57,655 |
+| Over the wall, final framing (the child at the foot of her side passage, beside the dog) | 75 / 58,111 (the WORST of the mission) |
+| Through her roses (from the west / through the hole in the cat's wall, the lens over the wall) | 45 / 44,819; 50 / 42,053 |
+| At her feet, she cheers (the pavement, looking east) | 38 / 47,011 |
+| Fetch, the ball in the dog's mouth, her hand out | 35 / 40,503 |
+| Turn three, the ball on the water butt (the passage) | 67 / 46,694 |
+| For the record: the bench hello with the CAST old lady 70 / 52,212; her face (bench, two-shot) 65 / 51,683; the biscuit 62 / 48,689; the sill 58 / 48,530; dig x3 78 / 56,722; the can x3 56 / 55,865; the nap 74 / 59,499 (was 61,515) |
+NOT the mission, but seen while shooting it: the can x3 on her lawn read 61.0k in one frame (58,961 the next)
+and the wool trail 60.1k (56,120): the wet paw prints I made bigger were little cylinders (132 triangles each, 64
+of them: up to 8,400); they are flat fans now (28 each: up to 1,800), and the far child is the cheap build.
+The child is on the pavement in every street view now: the street views were the corner's thinnest margin before
+(the bell 58,687); with her and the cut, the worst measured is 57,655.
+
+## What the pictures of 5 Dec showed (opened as they came in, 05:38 to 06:15) and what was done
+- Over the wall, first shot: 62,123 triangles (over): cut (above). The child stood behind the dog's head and
+  behind the PILLAR BOX (5.4, 3.3): her pavement spot moved east by the gap in the dog's fence, her wall spot west to
+  the foot of her side passage, and she walks round the postbox, never through it (rule `ball_kick` measures 0.71 m).
+- "Oh no! My ball!" sat under the "In development" pill, and in the roses picture the child's bubble (the child
+  20 m off, out of the picture) was dragged INTO the corner of the frame: the keeper now keeps bubbles under the
+  HUD (56 px) and leaves a speaker who is out of the picture out of it.
+- The rose bed's pale edging stones read as teeth: a low dark brick edge now.
+- By the water butt, Grab dug her vegetable bed instead of reaching for the ball: Grab beside the ball on a top is
+  now paws up first (rule `ball_turns` checks no dig).
+- The wool trail view (the old lady's lawn, looking east) read 60.1k triangles in one frame (the overlay) and
+  56,120 in the next: the child on the street 10 to 13 m off is now in it. Past 9 m from the lens she is now the
+  CAST lane's cheap build (880 triangles, posed every third frame; `StoryBall.FAR_M`, by the engine's visibility
+  ranges): about 2,000 triangles off every view that sees her from afar. Re-measured below if the queue allowed.
+- The never-shot pictures, shot: her lost things (the slippers read pink on the lawn; the glove, the hat and
+  the trowel do NOT read: small, and the hat is through her front window); the wool trail (thin red lines from
+  the dog's mouth: read as wool, but thin); the hose (a green line down the passage, the reel: reads); her face
+  close from the player's camera (the bench hello: reads: bun, glasses, cardigan, she bends to her); the worst
+  angle (below, if the queue allowed).
+- Good: the CAST old lady on her bench is a person at last (white bun, glasses, lilac cardigan; she bends to pat);
+  the child cheering with both arms up reads at once; the ball in the dog's mouth reads red; the dig holes and the
+  clods read from the chase camera; the child seen at the far end of the passage while the dog digs.
+
+## What is wrong in `sheets/story-corner-4.png` (opened 07:05; 18 pictures, all from the player's chase camera at
+844 x 390 on the real page; a picture shot before its fix says OLD)
+1. THE NAP VIEW (the lawn, her cottage front) read 74 / 61,515: OVER. Cause: the CAST old lady (2,872) and the
+   cat on the same lawn; she is now her cheap build past 6.5 m (4d8bf0869): RE-MEASURED 07:06, 74 / 59,499
+   (under, by 501: the thinnest margin in the corner; the sheet's cell is the new picture). The bigger
+   lever is the DOG lane's: the story's cheap shadow stand-in for the dog no longer attaches (the dog body's
+   RenderingServer skeleton is not valid in the corner), so the dog's full 7,825 triangles are drawn again in
+   every view's shadow pass.
+2. Over the wall: the child is small in the left third, half under the panel's hearts; the postbox holds the middle.
+3. Through the roses: the lens rises over the cat's wall and looks steeply down; the ball is a red speck.
+4. Fetch: her hand for the ball goes UP over her head, not down to the dog's mouth (asked of CAST).
+5. Turn three: reads as a dog standing up against a barrel; the ball is already in her mouth, facing away.
+6. On her sill: her face is still behind the dog's head (the DOG lane's lens); the window-box plant is a green lump
+   in the lens. The bubble is mended: under the HUD, a readable size.
+7. The bench pat and the biscuit: the bird bath's bowl is a big white slab across the left of the lens.
+8. The panel covers about a quarter of the left of every picture while a mission is on; in "her face" it says
+   "Fetch! Bring it back" because the fetch game is still on (true, but it reads as wrong at her bench).
+9. The wet prints were black blots that read as holes: muddy brown since e380d7244, re-shot 07:18: they read as
+   muddy paw prints now (pad and toes).
+10. Her lost things: the glove, the hat and the trowel still do not read ("My hat! Well I never" with no hat seen).
+11. The knitting first read as "sitting, one hand up" (the CAST lane's friendship nod as the dog came near);
+    re-shot 07:18 after the nod: hands together in her lap, knitting. Reads.
+Good: the old lady is a person (bun, glasses, cardigan) and bends to the dog; the child cheering arms up; the red
+ball in the dog's mouth; the cat curled up asleep (no longer sat up); the dig holes and clods; every bubble whole.
+
+## Asked of other lanes (5 Dec, brief of 05:00)
+- CAST: (1) a seated pat and a seated chin scratch for the old lady (the standing "pat" act is used while she
+  sits: it bends her forward; shift 3's "hello from the seat" is the cast's own hello, which the story's brain does
+  not use yet); (2) DONE in shift 3: knitting, worn since 06:43; (3) a kick for the child (she THROWS the ball over the wall: the book has
+  her kick it); (4) the child stamping her foot (she uses `hmph`); (5) DONE in shift 3: the cat curled up asleep, worn since 06:43;
+  (6) the child's hand held out for the ball as the dog comes went UP over her head in the fetch picture, not
+  down to the dog's mouth (`_want_item` from about 2.3 m).
+- DOG: (1) the dog's cheap shadow stand-in (story/shadow_proxy.gd `for_dog`) no longer attaches: in the corner
+  `dog.body._rs_skel` is not a valid skeleton, so the full body (7,825 triangles) is drawn again for its shadow in
+  every view: a valid skeleton (or a hook to hang a stand-in on) is the biggest budget saving open. (2) still the
+  hello pose for a dog standing on a sill (her face is behind the dog's head from the chase camera:
+  the two-shot only swings when the person is to one side).
+- WORLD: the child is on the pavement outside the dog's own front at all times (no part of the day yet).
+
+## Decisions made alone (5 Dec, brief of 05:00)
+- M4's turns fitted to this corner: the book's 2nd (the gardener's deckchair) and 3rd (the postman's bike shed in
+  the back lane) need a resident and a place the corner has not got; they became the coal bunker's lid and the
+  water butt (both paws up, a move that exists). The 4th and on: one of the three by the day.
+- She throws instead of kicking (the CAST child has a throw; no kick yet).
+- The hook: the dog on the street within 6 m of her (or 3 m anywhere), and not in another mission.
+- A hello to the child is worth "knows you"; the finished game "friend" (the book's climb).
+- The panel shows NOTHING but the hearts when the player is in no mission (no "Done for today", no "or ...").
+
+## RESUME (5 Dec from 01:37 UTC, after the box restarted at 00:29; kept for the record)
 The owner played step 8 at 01:30 and asked to interact with the people: the hello contract (BISCUIT-COMMON,
 "Added 01:40 UTC 5 Dec") came FIRST, then brief 105 goes on (its steps 1 to 5 were already committed).
 Merged: world 90fd57aa0, cast c0707fddd (no OLD LADY READY, no CHILD READY at 02:17), dog 7f3fbd59c (HELLO READY).

@@ -50,8 +50,15 @@ var lost: Array = []                    # glove, hat, trowel: one at a time insi
 var lost_i := 0
 var lost_t := -1.0
 var things: StoryThings
+var bubbles: StoryBubbleKeeper
+var ball_game = null                    # StoryBall (the book's M4), when the child is in the corner
 var birds: StreetReactor
 var line: StreetReactor
+var clock: StoryClock                   # step 10: the part of day (story_clock.gd)
+var evening: StoryEvening = null        # step 10: the evening's chain (story_evening.gd), when StoryEvening.ON
+var basket: Node3D = null               # step 10: her basket by the kitchen door (the TOWN lane's in HOME; the corner's own stand-in here)
+var neighbours: StoryNeighbours = null  # step 10: the postman on the way (the child is the ball game's)
+var plate_paw: Node3D = null            # step 10: her plate answers the paw ("take")
 const GLOVE_AT := Vector3(-0.35, 0.03, 1.95)       # her gardening glove, dropped inside the gate
 
 func _ready() -> void:
@@ -61,10 +68,13 @@ func _ready() -> void:
 		test_mode = str(q).find("test=1") >= 0
 	save_file.load_file()
 	_env()
-	corner = CornerWorld.new()
-	corner.name = "World"
+	clock = StoryClock.new()
+	clock.name = "Clock"
+	clock.busy = func(): return in_mission() != null
+	add_child(clock)
+	add_to_group("day_listener")
+	corner = _make_world()
 	world = corner
-	add_child(corner)
 	sfx = preload("res://street/street_sfx.gd").new()
 	add_child(sfx)
 	dog = Dog.new()
@@ -74,6 +84,7 @@ func _ready() -> void:
 	dog.global_position = CornerWorld.DOG_START
 	dog.heading = CornerWorld.DOG_YAW
 	_dog_shadow.call_deferred()
+	_budget_ranges.call_deferred()
 	cat = StoryCat.new()
 	cat.name = "cat"
 	cat.story = self
@@ -96,6 +107,10 @@ func _ready() -> void:
 	wool = _spawn_story("wool", Transform3D(Basis(), CornerWorld.WOOL + Vector3(0, 0.07, 0)))
 	glove = _spawn_story("glove", Transform3D(Basis(Vector3.UP, 0.7), GLOVE_AT))
 	_small_things()
+	ball_game = StoryBall.new()
+	ball_game.name = "ball"
+	add_child(ball_game)
+	ball_game.setup(self)
 	fish = spawn_carry("fish", Transform3D(Basis(Vector3.UP, 0.4), CornerWorld.FISH + Vector3(0, 0.06, 0)), "doorstep")
 	small_plate = StreetGeo.baked(func(g: StreetGeo):
 		g.cyl(0.12, 0.012, Vector3.ZERO, Color(0.96, 0.93, 0.85), -1.0, 14)
@@ -113,11 +128,20 @@ func _ready() -> void:
 	cam.user_pitch = -0.1
 	cam.idle_t = -1.0
 	cam.snap()
+	bubbles = StoryBubbleKeeper.new()
+	bubbles.name = "Bubbles"
+	bubbles.cam = cam
+	add_child(bubbles)
+	bubbles.add(lady.bubble, lady.bubble.position)
+	bubbles.add(cat.bubble, Vector3(cat.bubble.position.x, 0.72 * StoryCastAdapter.SCALE if StoryCat.USE_CAST else cat.bubble.position.y, cat.bubble.position.z))
+	bubbles.add(ball_game.bubble, ball_game.bubble.position)
 	ui = preload("res://story/story_ui.gd").new()
 	add_child(ui)
-	ui.stamp_list = ["lunch", "cat_friend", "wool", "fish", "treat", "pat", "getaway"]
+	ui.stamp_list = ["lunch", "cat_friend", "wool", "fish", "treat", "pat", "getaway", "over_wall"]
 	ui.mission_title = StoryData.MISSIONS["her_lunch"]["title"]
 	ui.pressed.connect(_on_ui)
+	if ui.has_method("add_action") and not ui.SNIFF_ON_SCREEN:
+		ui.add_action("sniff", "Sniff", "nose")       # the DOG lane's Actions panel: pressing it emits pressed("sniff")
 	ui.orbit.connect(func(dx, dy): cam.orbit(dx, dy))
 	dog.sound.connect(func(n): sfx.play(n))
 	dog.barked.connect(_on_bark)
@@ -138,8 +162,12 @@ func _ready() -> void:
 		lunch.take_away()             # done for today: her plate is empty until it comes round
 	_bridge()
 	_panel()
-	# the opening look, once per page load (never in headless rule tests)
-	if not StoryIntro.played and DisplayServer.get_name() != "headless":
+	if StoryEvening.ON and (evening_here() or StoryEvening.ON_CORNER):
+		_evening_setup()
+	clock.tell.call_deferred(0.0)
+	# the opening look, once per page load (never in headless rule tests; never in the evening:
+	# second one is behind her in her basket)
+	if evening == null and not StoryIntro.played and DisplayServer.get_name() != "headless":
 		intro = StoryIntro.new()
 		intro.name = "Intro"
 		intro.setup(self)
@@ -148,6 +176,19 @@ func _ready() -> void:
 func _enter_tree() -> void:
 	if mission:
 		_bridge()
+
+## The world the story runs in: the corner on its own here; HOME in story_home.gd (the TOWN lane's
+## HomeWorld, whose HomeCorner IS this corner, built at the corner's own coordinates).
+func _make_world() -> CornerWorld:
+	var c := CornerWorld.new()
+	c.name = "World"
+	add_child(c)
+	return c
+
+## Where the evening runs (step 10, brief 131): only in HOME (story_home.gd). The corner on its own
+## ("Her lunch" in the drawer) plays the missions without the evening's chain.
+func evening_here() -> bool:
+	return false
 
 ## THE SMALL THINGS (not the mission): her vegetable box, her watering can, the bell on
 ## her gate (StoryThings); the birds at her bird bath and the line by her back door
@@ -241,7 +282,7 @@ func _env() -> void:
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.65
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 14.0        # was 18: the shadow pass drew the far terraces again (the street views went over 60,000)
+	sun.directional_shadow_max_distance = 11.0        # was 18, then 14: the shadow pass drew the far terraces again (5 Dec, step 10: the street view from her gate 62,699 with the evening's long shadows)
 	add_child(sun)
 	# her face lit (it was in shade): NOT a lamp (in this renderer an omni light draws every
 	# lit thing again: the paws-up view went to 82 draw calls), a warm glow in her own colours
@@ -284,6 +325,29 @@ func _sky_dome() -> void:
 ## shadow on the sill or the lawn is the same shape (ShadowProxy). The painted dog
 ## keeps its own.
 var shadow_proxy_tris := {}
+
+## (5 Dec, the ball over the wall: the street view toward the cottage measured 62,123 triangles
+## with the child in it) What is not drawn far away: the old lady's body past 13 m (she is
+## at her table indoors or on her bench; from the street she is behind her own walls) and
+## the garden's pigeons past 13 m (specks at that range).
+const FAR_LADY := 13.0
+const FAR_BIRDS := 13.0
+const FAR_ROOM := 10.0
+const FAR_DECO := 14.0
+func _budget_ranges() -> void:
+	# (the old lady's own two bodies keep their ranges: lady_body.gd, near to 6.5 m, cheap to 13 m)
+	for n in birds.find_children("*", "GeometryInstance3D", true, false):
+		(n as GeometryInstance3D).visibility_range_end = FAR_BIRDS
+	# (5 Dec, step 10: the street view from her gate read 60,307, "back to the basket" 60,122) her room's insides
+	# (about 3,200 triangles) are behind her walls from the street and the dog's yard: not drawn past FAR_ROOM; her
+	# garden's flowers not past FAR_DECO (this corner only: HOME sets its own)
+	for mi in corner.baked:
+		var nm := str(mi.name)
+		if nm.begins_with("Baked_room"):
+			mi.visibility_range_end = FAR_ROOM
+		elif nm.begins_with("Baked_deco"):
+			mi.visibility_range_end = FAR_DECO
+
 func _dog_shadow() -> void:
 	shadow_proxy_tris["dog"] = ShadowProxy.for_dog(dog.body)
 	if lady.model:
@@ -299,7 +363,23 @@ func _dog_shadow() -> void:
 func _grab() -> void:
 	if dog.carrying == null and _paws_at_table():
 		return
+	if dog.carrying == null and _paws_at_ball():
+		return
 	super()
+
+## The child's ball on a top (the coal bunker's lid, the water butt): Grab beside it is
+## paws up for it, before anything else in reach (seen in a picture: by the butt, Grab
+## dug in her vegetable bed instead).
+func _paws_at_ball() -> bool:
+	if ball_game == null or not dog.is_on_floor():
+		return false
+	var b: StoryCarry = ball_game.ball
+	if not b.can_grab() or b.pos().y - dog.global_position.y < 0.4:
+		return false
+	var gp: Vector3 = b.grab_point()
+	if Vector2(gp.x - dog.global_position.x, gp.z - dog.global_position.z).length() > 1.3:
+		return false
+	return DogVerbs.paws_up(dog, gp)
 
 func _paws_at_table() -> bool:
 	if lunch == null or not is_instance_valid(lunch) or lunch.state != "home":
@@ -342,7 +422,7 @@ func _on_bark(p: Vector3, radius: float, _muffled: bool) -> void:
 	# soft bark near the hidden cat finds it, a loud one sends it off to another spot
 	var soft := DogVerbs.bark_soft(dog)
 	lady.on_dog_bark(soft)
-	if soft and hide.ask(dog.global_position):
+	if soft and side_games_ok() and hide.ask(dog.global_position):
 		for k in reactors:
 			if reactors[k] != cat:
 				reactors[k].on_bark(p, radius)
@@ -375,6 +455,9 @@ func _physics_process(dt: float) -> void:
 		dog.move_input = drive
 		dog.sprint_input = drive_run
 		dog.walk_input = drive_walk
+	if evening != null and evening.holds_controls():
+		dog.move_input = Vector3.ZERO           # the "Tut tut" beat, the nap and the dream: controls back after
+		dog.sprint_input = false
 	if ui.run_on and v.length() < 0.05 and dog.ground_speed < 0.2:
 		ui.run_on = false
 	var rs := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
@@ -407,8 +490,8 @@ func _story_tick(dt: float) -> void:
 	if corner.flap_open and absf(dog.global_position.z - (CornerWorld.COTTAGE.position.y + 0.12)) < 0.5 \
 			and absf(dog.global_position.x - CornerWorld.FLAP.get_center().x) < 0.5 and dog.ground_speed > 0.3:
 		corner.nudge_flap()
-	# home with her lunch: the dog eats it
-	if dog.carrying == lunch and corner.at_home(dog.global_position):
+	# home with her lunch: the dog eats it (in the evening: anywhere in her own yard, her own gate)
+	if dog.carrying == lunch and (corner.at_home(dog.global_position) or (evening != null and StoryEvening.in_own_yard(dog.global_position))):
 		_eat(lunch)
 	# her lunch left lying in her garden for a long while: she finds it
 	if lunch.state == "dropped" and corner.in_her_ground(lunch.pos()) and dog.global_position.distance_to(lunch.pos()) > 6.0:
@@ -417,8 +500,11 @@ func _story_tick(dt: float) -> void:
 			lunch.return_home()
 	else:
 		lunch_loose_t = 0.0
-	if dog.global_position.distance_to(lady.global_position) < 8.0:
+	if evening == null and dog.global_position.distance_to(lady.global_position) < 8.0:
 		meet("old_lady")
+	elif evening != null and dog.global_position.distance_to(lady.global_position) < 5.0 \
+			and (not lady.in_room() or corner.in_room(dog.global_position) or corner.on_sill(dog.global_position)):
+		meet("old_lady")                       # (step 10) met when she is seen: not through her walls from the dog's basket
 	# a turn waiting for the dog to be out of her room (never shut a dog in)
 	if not pending_turn.is_empty() and not corner.in_room(dog.global_position) and not corner.on_sill(dog.global_position):
 		_set_turn(pending_turn)
@@ -438,10 +524,15 @@ func _story_tick(dt: float) -> void:
 		elif lady.plan != "out" and lady.plan != "in":
 			begin_round()
 	_hello_scan()
+	if evening != null:
+		evening.tick(dt)
+		corner.guide_hover.visible = false     # (step 10) the old guide's floating paw read as an icon stuck to the screen; its paw on the ground stays
+		var dp := dog.global_position
+		ui.eye_matters = corner.in_her_ground(dp) or corner.on_sill(dp) or corner.in_room(dp)
 	hide.tick(dt)
 	ui.set_sniff(hide.sniffing)
 	# her face: worn once her figure is built; an O while she says something surprised
-	if face == null and lady.model != null:
+	if face == null and lady.model != null and lady.cast_body == null:
 		face = StoryFace.new()
 		face.name = "Face"
 		lady.model.add_child(face)
@@ -471,12 +562,26 @@ func offered() -> StoryMission:
 		return mission
 	return hs_mission
 
+## The mission the player is IN, or null (5 Dec, the director: the panel named a mission
+## the player was not doing, in every frame). In: hide and seek once the cat counts; her
+## lunch once the cat walks with her or the way in is open; the ball once it is over the wall
+## and she has gone after it. Otherwise the panel shows only the hearts of those she has met.
+func in_mission() -> StoryMission:
+	if hs_mission.running and hs_mission.step >= 2:
+		return hs_mission
+	if mission.running and (mission.step >= 2 or cat.mode in ["follow", "to_step", "call", "fussed"]):
+		return mission
+	if lunch != null and dog.carrying == lunch:
+		return mission                         # her sausages in the dog's mouth: under way whatever the step says
+	if ball_game != null and ball_game.player_in():
+		return ball_game.mission
+	return null
+
 func _panel() -> void:
-	var m := offered()
-	var other := hs_mission if m == mission else mission
-	ui.mission_title = str(m.def["title"])
-	ui.mission_line = m.say() if m.running else "Done for today"
-	ui.mission_other = str(other.def["title"]) if other.running else ""
+	var m := in_mission()
+	ui.mission_title = str(m.def["title"]) if m != null else ""
+	ui.mission_line = m.say() if m != null else ""
+	ui.mission_other = ""
 	var rs := []
 	for who in save_file.data["met"]:
 		rs.append([who, level(who)])
@@ -681,7 +786,8 @@ func cat_calls() -> void:
 ## camera high in the room's north-east corner watches her (the table, her paws up,
 ## the front door she will come back through); the stick goes by it. Out of the room
 ## (on the sill, through the flap) the chase camera has her again.
-const ROOM_CAM_AT := Vector3(0.95, 2.4, -8.5)        # clear of the shelf of jars (they filled the left of the picture)
+const ROOM_CAM_AT := Vector3(0.95, 1.7, -8.45)       # clear of the shelf of jars (they filled the left of the picture); (brief 131) lower: she was small from 2.4 m up
+const ROOM_CAM_FOV := 46.0                           # (brief 131) was 64: the director, "in her room the dog is small"
 var room_cam: Camera3D = null
 var room_cam_on := false
 func _room_cam_tick(dt: float) -> void:
@@ -690,7 +796,7 @@ func _room_cam_tick(dt: float) -> void:
 	if inside and room_cam == null:
 		room_cam = Camera3D.new()
 		room_cam.name = "RoomCam"
-		room_cam.fov = 64.0
+		room_cam.fov = ROOM_CAM_FOV
 		room_cam.near = 0.05
 		add_child(room_cam)
 		room_cam.global_position = ROOM_CAM_AT
@@ -718,8 +824,8 @@ var glance_cam: Camera3D = null
 var glance_t := 0.0
 var glances := 0
 func maybe_glance() -> bool:
-	if bool(save_file.data.get("glance_seen", false)) or glance_cam != null:
-		return false
+	if bool(save_file.data.get("glance_seen", false)) or glance_cam != null or evening != null:
+		return false                           # (step 10: never a camera cut in the evening: the goal line says it)
 	save_file.data["glance_seen"] = true
 	save_file.save()
 	glances += 1
@@ -783,6 +889,8 @@ func lady_saw_theft() -> void:
 	call_cd = 15.0
 	if cat.mode in ["follow", "to_step", "call", "fussed"]:
 		cat._go_home()
+	if evening != null:
+		evening.on_caught()
 	_note("seen")
 
 func tut_done() -> void:
@@ -796,11 +904,11 @@ func shoo_out() -> void:
 	var wz := clampf(d.z, CornerWorld.WIN_Z.x + 0.25, CornerWorld.WIN_Z.y - 0.25)
 	hop_queue.clear()
 	if corner.on_sill(d) and d.x > 1.95:
-		hop_queue.append(Vector3(2.95, 0.02, wz))
+		hop_queue.append(Vector3(CornerWorld.STAIR_FOOT.x, 0.02, wz))
 	elif corner.window_mode == "open" or not corner.flap_open:
 		if not corner.on_sill(d):
 			hop_queue.append(Vector3(2.0, CornerWorld.SILL_Y + 0.02, wz))
-		hop_queue.append(Vector3(2.95, 0.02, wz))
+		hop_queue.append(Vector3(CornerWorld.STAIR_FOOT.x, 0.02, wz))
 	else:
 		hop_queue.append(Vector3(CornerWorld.FLAP.get_center().x, 0.02, CornerWorld.COTTAGE.position.y + 0.55))
 		hop_queue.append(Vector3(CornerWorld.FLAP.get_center().x, 0.02, CornerWorld.COTTAGE.position.y - 0.6))
@@ -813,6 +921,8 @@ func cat_ate_fish(f: StreetCarry) -> void:
 	_stamp("fish", "")
 
 func _on_grabbed(it: Item) -> void:
+	if it == lunch and evening != null:
+		evening.on_steal(lunch)
 	if it == treat and treat != null:
 		_eat(treat)
 	elif it == wool:
@@ -856,6 +966,8 @@ func _eat(it: StoryCarry) -> void:
 	sfx.play("pat", -6.0)
 	if it == lunch:
 		round_flags["lunch_eaten"] = true
+		if evening != null:
+			evening.on_eaten()
 	else:
 		round_flags["treat_eaten"] = true
 		lady.say("There you are", 1.8)
@@ -894,7 +1006,7 @@ func nearest_greetable() -> Node3D:
 		var q: Vector3 = n.call("greet_spot") if n.has_method("greet_spot") else (n as Node3D).global_position
 		var to := Vector3(q.x - d0.x, 0.0, q.z - d0.z)
 		var dist := to.length()
-		if dist > bd or absf(q.y - d0.y) > 1.5:
+		if dist > bd or q.y - d0.y > 2.3 or d0.y - q.y > 1.5:     # a grown-up's face (a standing postman's at 1.7 m) is in reach
 			continue
 		if dist > 0.5 and fwd.length() > 0.01 and rad_to_deg(fwd.normalized().angle_to(to.normalized())) > HELLO_DEG:
 			continue
@@ -924,6 +1036,8 @@ func say_hello() -> bool:
 	n.call("on_dog_hello", dog)
 	hellos_said += 1
 	_note("hello " + str(n.name))
+	if evening != null and not dog.has_signal("said_hello"):
+		evening.on_hello(n)
 	return true
 
 ## Her lunch given back to her (a hello with it in her mouth, or dropped at her feet while
@@ -940,6 +1054,176 @@ func lunch_given_back() -> void:
 	round_flags["given_back"] = int(round_flags.get("given_back", 0)) + 1
 	_note("lunch given back")
 
+## THE PART OF DAY'S LIGHT (step 10): the WORLD lane's four lights (world_light.gd, used as it
+## stands, not edited). In the phone build its own at the root (until it listens itself); in this
+## scene on its own, an instance of ours.
+var own_light: Node = null
+func on_day_part(part: String, _fade: float) -> void:
+	var w := get_tree().root.get_node_or_null("World")
+	var l = w.get("light") if w != null and w != self else null
+	if l is Node:
+		if not (l as Node).is_in_group("day_listener") and (l as Node).has_method("pick"):
+			l.call("pick", part)
+		return
+	if own_light == null:
+		own_light = load("res://world/world_light.gd").new()
+		add_child(own_light)
+		own_light.call("show", "corner", self)
+	own_light.call("pick", part)
+
+# ---------------------------------------------------------------- STEP 10: the evening
+## Her basket: the corner's own stand-in here; in HOME the TOWN lane's (group dog_basket).
+func _make_basket() -> Node3D:
+	var b := StoryBasket.new()
+	add_child(b)
+	basket = b
+	return b
+
+## The neighbours on the way: the corner's postman here; in HOME the CAST lane's rounds (none of mine).
+func _make_neighbours() -> StoryNeighbours:
+	var n := StoryNeighbours.new()
+	add_child(n)
+	n.setup(self)
+	return n
+
+func _evening_setup() -> void:
+	var b := _make_basket()
+	neighbours = _make_neighbours()
+	plate_paw = PlatePaw.new()
+	plate_paw.main = self
+	add_child(plate_paw)
+	evening = StoryEvening.new()
+	evening.setup(self)
+	evening.basket = b
+	if b is StoryBasket:
+		(b as StoryBasket).evening = evening
+	elif b.has_signal("nap_asked"):
+		b.connect("nap_asked", func(_d): evening.nap())      # the TOWN lane's HomeBasket: the paw there is a nap
+	add_child(evening)
+	if dog.has_signal("said_hello"):
+		dog.connect("said_hello", func(n): evening.on_hello(n))
+	var kept: Dictionary = save_file.data.get("evening", {})
+	if kept.is_empty():
+		evening.chain_day = clock.day
+		evening.start_fresh()
+	else:
+		_load_remembered(kept)
+	cam.cam_yaw = dog.heading
+	cam.snap()
+	if OS.has_feature("web"):
+		_on_hidden_cb = JavaScriptBridge.create_callback(func(_a): save_now())
+		var w = JavaScriptBridge.get_interface("window")
+		var doc = JavaScriptBridge.get_interface("document")
+		if w != null and doc != null:
+			doc.addEventListener("visibilitychange", _on_hidden_cb)
+			w.addEventListener("pagehide", _on_hidden_cb)
+
+var _on_hidden_cb = null
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+		if evening != null:
+			save_now()
+
+## The ball game and hide and seek wait while the evening's chain is on its way to the meal (they
+## would pull a new player off it: the child's throw over the wall on the street, the soft bark
+## under the cat's wall). After the meal, the nap or on another part of the day they are back.
+## The DOG lane's two-shot (`frame_two(a, b, seconds)`): the lens round to her side so both faces
+## read (the director, 5 Dec: on her bench and her sill the dog's own body hid the old lady). A
+## no-op until the DOG lane's camera has it.
+func two_shot(who: Node3D, seconds: float) -> void:
+	if cam != null and cam.has_method("frame_two"):
+		cam.call("frame_two", dog, who, seconds)
+
+func side_games_ok() -> bool:
+	if evening == null:
+		return true
+	return evening.step in ["home", "nap", "free"] or clock.part != "evening"
+
+## SAVED ANYWHERE (step 10, the plan's part 4): every node in the group `remembers` gives
+## save_state() and takes load_state(d); saved at every change of the evening, every few seconds
+## (where she stands), every friendship change and when the page is hidden.
+func save_now() -> void:
+	if evening == null:
+		save_file.save()
+		return
+	var d := {}
+	for n in get_tree().get_nodes_in_group("remembers"):
+		if n.has_method("save_state"):
+			d[_remember_key(n)] = n.call("save_state")
+	d["corner"] = _corner_state()
+	save_file.data["evening"] = d
+	save_file.save()
+
+func _remember_key(n: Node) -> String:
+	if n.has_method("remember_key"):
+		return str(n.call("remember_key"))
+	if n == clock:
+		return "clock"
+	if n == evening:
+		return "evening"
+	return str(get_path_to(n)) if is_ancestor_of(n) else str(n.name)
+
+func _load_remembered(kept: Dictionary) -> void:
+	if kept.get("clock") is Dictionary:
+		clock.load_state(kept["clock"])
+	if kept.get("corner") is Dictionary:
+		_corner_load(kept["corner"])
+	for n in get_tree().get_nodes_in_group("remembers"):
+		if n == clock or n == evening:
+			continue
+		var k := _remember_key(n)
+		if kept.get(k) is Dictionary and n.has_method("load_state"):
+			n.call("load_state", kept[k])
+	if kept.get("evening") is Dictionary:
+		evening.load_state(kept["evening"])
+
+## What she moved: every loose thing of the corner's that lies away from where it lives (or is gone).
+func _corner_state() -> Dictionary:
+	var things := {}
+	for c in get_children():
+		if c is StreetCarry and (c as StreetCarry).state in ["dropped", "fetched"] and c != lunch and (c as StreetCarry).dog == null:
+			var p := (c as StreetCarry).pos()
+			things[str(c.name)] = [(c as StreetCarry).state, snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)]
+	return {"things": things, "plate": lunch.state if dog.carrying != lunch else "home",
+		"eaten": bool(round_flags.get("lunch_eaten", false))}
+
+func _corner_load(d: Dictionary) -> void:
+	var things: Dictionary = d.get("things", {})
+	for k in things:
+		var c := get_node_or_null(NodePath(str(k)))
+		var v: Array = things[k]
+		if c is StreetCarry and v.size() == 4:
+			if str(v[0]) == "fetched":
+				(c as StreetCarry).take_away()
+			else:
+				(c as StreetCarry).on_dropped(Vector3(float(v[1]), float(v[2]), float(v[3])), 0.0)
+	if bool(d.get("eaten", false)) or str(d.get("plate", "home")) == "fetched":
+		round_flags["lunch_eaten"] = true
+		lunch.take_away()                    # the plate is empty until her lunch comes round tomorrow
+
+## HER PLATE ANSWERS THE PAW (the hello contract's "take"): in her room by her table with the
+## sausages on the plate and her out, the paw button is a take: paws up, the steal beat.
+class PlatePaw extends Node3D:
+	var main: Node
+	func _physics_process(_dt: float) -> void:
+		var on := false
+		if main.lunch != null and main.lunch.state == "home" and main.dog.carrying == null and not main.lady.in_room() \
+				and main.corner.in_room(main.dog.global_position):
+			var gp: Vector3 = main.lunch.grab_point()
+			global_position = gp
+			on = Vector2(gp.x - main.dog.global_position.x, gp.z - main.dog.global_position.z).length() < 1.3
+		if on and not is_in_group("greetable"):
+			add_to_group("greetable")
+		elif not on and is_in_group("greetable"):
+			remove_from_group("greetable")
+	func greet_spot() -> Vector3:
+		return global_position
+	func hello_kind() -> String:
+		return "take"
+	func on_dog_hello(_d: Node) -> void:
+		main._paws_at_table()
+
 func _note(s: String) -> void:
 	story_events.append("%.1f %s" % [game_t, s])
 	if story_events.size() > 40:
@@ -952,6 +1236,13 @@ func _bridge() -> void:
 	Bridge.handle("story_reset", func(_a): return story_reset())
 	Bridge.handle("story_next", func(_a): return story_next())
 	Bridge.handle("debug", func(a): return _debug(a))
+	# the part of day: {"part": "night"} sets it (the drawer's Light pick should do the same), "nap" moves it on
+	Bridge.handle("day_part", func(a):
+		if a is Dictionary and a.has("part"):
+			clock.set_part(str(a["part"]), float(a.get("fade", 0.0)), "bridge")
+		elif str(a) == "nap":
+			clock.advance(StoryClock.FADE_S, "bridge")
+		return clock.snapshot())
 	Bridge.handle("p", func(_a): return [snappedf(dog.global_position.x, 0.01), snappedf(dog.global_position.y, 0.01),
 		snappedf(dog.global_position.z, 0.01), snappedf(cam.cam_yaw, 0.01), cat.mode, lady.plan, str(mission.cur().get("id", "")),
 		Engine.get_process_frames()])
@@ -979,7 +1270,15 @@ func state() -> Dictionary:
 		"shoos": shoos, "hop_queue": hop_queue.size(), "cam": cam.snapshot(),
 		"intro": intro != null and is_instance_valid(intro) and not intro.done, "glances": glances, "glance_on": glance_cam != null,
 		"things": things.snapshot(), "hide": hide.snapshot(), "hs": hs_mission.snapshot(), "offered": offered().id,
-		"face": {"on": face != null, "o": face != null and face.is_o}}
+		"face": _face_snap(), "ball": ball_game.snapshot() if ball_game != null else {}, "clock": clock.snapshot(),
+		"evening": evening.snapshot() if evening != null else {}, "goal": ui.goal_text}
+
+## Her face (the rule "face"): the CAST body's mood when she wears it, else StoryFace's O.
+func _face_snap() -> Dictionary:
+	if lady.cast_body != null and lady.cast_body.body != null:
+		var b = lady.cast_body.body
+		return {"on": b.visible, "o": str(b.mood) == "surprised", "mood": b.mood}
+	return {"on": face != null, "o": face != null and face.is_o}
 
 func _debug(a) -> Variant:
 	if not (test_mode or DisplayServer.get_name() == "headless"):
@@ -991,6 +1290,66 @@ func _debug(a) -> Variant:
 		var parsed = JSON.parse_string(a)
 		if parsed is Dictionary:
 			d = parsed
+	# (brief 131, pictures and tests only, ?test=1) the WORLD lane's page: its "home" opens the story's HOME
+	# evening (the one line asked of the WORLD lane, made at run time until it is made in its file)
+	if d.has("world_home"):
+		var w := get_tree().root.get_node_or_null("World")
+		if w != null and w != self and w.get("places") is Array:
+			var pl: Array = w.get("places")
+			for i in pl.size():
+				if str(pl[i]["id"]) == "home":
+					var dd: Dictionary = (pl[i] as Dictionary).duplicate()
+					dd["scene"] = "res://story/home_evening.tscn"
+					pl[i] = dd
+	# (brief 131, pictures) put her beside a neighbour on their round, facing them: {"near_role": "postman"}
+	if d.has("near_role") and neighbours != null:
+		var f: Node3D = neighbours.figure(str(d["near_role"]))
+		if f != null:
+			var fp := f.global_position
+			var off := Vector3(float(d.get("dx", 1.1)), 0.0, float(d.get("dz", 0.5)))
+			var at := Vector3(fp.x + off.x, 0.02, fp.z + off.z)
+			var to := fp - at
+			dog.global_position = at
+			dog.velocity = Vector3.ZERO
+			dog.heading = atan2(-to.x, -to.z)
+			dog.rotation.y = dog.heading
+			if cam.has_method("snap"):
+				cam.cam_yaw = dog.heading
+				cam.snap()
+	# step 10's evening, for pictures: its step, hellos, an ending, the nap, the part of day, the hint
+	if evening != null:
+		if d.has("ev_greet"):
+			for w in d["ev_greet"]:
+				var n: Node = neighbours.figure(str(w)) if neighbours != null and neighbours.figure(str(w)) != null else (ball_game.child if str(w) == "child" else lady)
+				evening.on_hello(n)
+		if d.has("ev_step"):
+			evening.step = str(d["ev_step"])
+			evening.t = 0.0
+		if d.has("ev_end"):
+			evening.took = true
+			if str(d["ev_end"]) == "tut":
+				evening.on_caught()
+			else:
+				evening.on_eaten()
+		if d.has("ev_part"):
+			clock.set_part(str(d["ev_part"]), 0.0, "debug")
+		if d.has("ev_nap"):
+			evening.step = "home"
+			evening.nap()
+		if d.has("ev_dream"):
+			evening.step = "home"
+			evening.nap()
+			evening.nap_state = "close"
+			evening.nap_t = 2.0
+		if d.has("ev_close"):
+			evening.nap_state = "close"            # the lids part closed (pictures: the page draws too slowly to catch it)
+			evening.nap_t = float(d["ev_close"])
+		if d.has("ev_skip") and evening.dream != null and is_instance_valid(evening.dream):
+			evening.dream.skip()                   # pictures: the dream over now
+		if d.has("ev_idle"):
+			evening.idle_t = float(d["ev_idle"])
+		if d.has("ev_steal"):
+			evening.on_steal(lunch)
 	if d.has("reset"):
 		save_file.clear()
 		rounds = 0
@@ -1045,6 +1404,12 @@ func _debug(a) -> Variant:
 		cat.pose_at(Vector3(c[0], c[1], c[2]), str(c[3]))
 	if d.has("cat_home"):
 		cat.reset_home()
+	if d.has("ball_done"):
+		# the ball game done this many times before (picks its turn); begins it now
+		save_file.mission("ball")["done"] = int(d["ball_done"])
+		save_file.mission("ball")["done_at"] = 0.0
+		ball_game.mission.running = false
+		ball_game.mission.begin()
 	if d.has("give"):
 		var it: Item = null
 		match str(d["give"]):
@@ -1052,6 +1417,7 @@ func _debug(a) -> Variant:
 			"wool": it = wool
 			"fish": it = fish
 			"treat": it = treat
+			"ball": it = ball_game.ball
 		if it and dog.carrying == null:
 			it.grab_enabled = true
 			dog.grab(it)
@@ -1195,6 +1561,8 @@ func _debug(a) -> Variant:
 		who.on_dog_hello(dog)
 	# pictures of the hello on a slow page (1 frame a second under load: game time crawls),
 	# each thing set straight into its state
+	if d.has("ball_shot"):
+		ball_game.debug_state(str(d["ball_shot"]))
 	if d.has("trick"):
 		lady.biscuits = maxi(lady.biscuits, 1)
 		lady._start_trick()

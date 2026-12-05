@@ -1,0 +1,121 @@
+"""The CAST lane's sheet for brief 128 (sheets/cast-evening-2.png): from the PLAYER'S camera at
+844 x 390 in the WORLD lane's evening and night (game/cast/cast_show5.tscn, test/cast-shots5.mjs):
+the "Tut tut" in six frames from the two-shot and six from the chase lens, OLD beside NEW; the
+friends' markers at three distances; step one beside step four at 12 and 7 m; the night street;
+the deep tone's faces (test/cast-faces.mjs rows) beside the others. Missing pictures are drawn as
+an empty labelled tile (never faked).
+Usage: python3 test/cast-sheet-evening2.py SHOTS SHOTS127 OLD_SHEET OUT.png"""
+import sys, json, os, importlib.util
+from PIL import Image, ImageDraw, ImageFont
+
+def font(sz, mono=False):
+    f = '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf' if mono else '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
+    return ImageFont.truetype(f, sz) if os.path.exists(f) else ImageFont.load_default()
+
+F, FB, FS, FM = font(15), font(20), font(13), font(12, True)
+INK, BG, DIM, RED = (235, 230, 220), (22, 24, 26), (150, 150, 145), (240, 120, 110)
+TW, TH = 352, 163          # a frame's tile (844 x 390 scaled 0.417)
+GAP = 6
+KS = ['05', '23', '36', '60', '72', '84']
+K_SAYS = {'05': 'the gasp', '23': 'the finger up, "Tut tut!"', '36': 'bent right down: the ONE wag',
+          '60': 'her hand over her grin (his hopeful wag)', '72': 'the laugh: thighs slapped', '84': 'a ruffle: "Go on, you."'}
+
+def tile(path, label=''):
+    if path and os.path.exists(path):
+        im = Image.open(path).convert('RGB')
+        if im.size != (TW, TH):
+            im = im.resize((TW, TH), Image.LANCZOS)
+        return im, True
+    im = Image.new('RGB', (TW, TH), (40, 40, 44))
+    d = ImageDraw.Draw(im)
+    d.text((10, TH // 2 - 8), 'not shot: ' + label, font=FS, fill=RED)
+    return im, False
+
+def old_tut(sheet_path, i):
+    # the 10:20 sheet (cast-evening.png): tiles 520 x 240 at x 8 / 536 / 1064, rows y 350 and 636
+    if not os.path.exists(sheet_path):
+        return None
+    im = Image.open(sheet_path).convert('RGB')
+    x = [8, 536, 1064][i % 3]
+    y = [350, 636][i // 3]
+    return im.crop((x, y, x + 520, y + 240)).resize((TW, TH), Image.LANCZOS)
+
+def main(shots, shots127, old_sheet, out):
+    js = {}
+    jf = f'{shots}/cast5-shots.json'
+    if os.path.exists(jf):
+        js = json.load(open(jf))
+    rows = []   # (title, [(image, caption)])
+    olds = [(old_tut(old_sheet, i), f'OLD {i + 1}/6') for i in range(6)]
+    rows.append(('OLD (10:20 sheet): the "Tut tut" two-shot, 4.0 s: hands on hips, a wagging forearm, the shake, "Go on, you."', olds))
+    rows.append(('NEW two-shot, 3.9 s (the framing ASKED of the DOG lane: aimed at her chest; frame_two as it stands is in the last row)',
+                 [(tile(f'{shots}/cast5-tt_ask_{k}.png', f'tt_ask_{k}')[0], f'{k}: {K_SAYS[k]}') for k in KS]))
+    rows.append(('NEW from the CHASE lens behind the dog (the player\'s own camera), the same moments',
+                 [(tile(f'{shots}/cast5-tt_chase_{k}.png', f'tt_chase_{k}')[0], f'{k}: {K_SAYS[k]}') for k in KS]))
+    rows.append(('OLD from the chase lens (tut_tut_v1), and the DOG lane\'s frame_two AS IT STANDS (aimed at the waist: her head and arm leave the frame)',
+                 [(tile(f'{shots}/cast5-tt_oldchase_30.png', 'tt_oldchase_30')[0], 'OLD chase, k .30'),
+                  (tile(f'{shots}/cast5-tt_oldchase_80.png', 'tt_oldchase_80')[0], 'OLD chase, k .80'),
+                  (tile(f'{shots}/cast5-tt_two_05.png', 'tt_two_05')[0], 'frame_two as is, k .05'),
+                  (tile(f'{shots}/cast5-tt_two_23.png', 'tt_two_23')[0], 'frame_two as is, k .23: the arm is OUT')]))
+    rows.append(('A friend\'s marker IS that friend: five friends 2, 4 and 6 m ahead (steps 1, 2, 3, 3, 2); step one beside step four at 12 and 7 m',
+                 [(tile(f'{shots}/cast5-marks_2.png', 'marks_2')[0], 'markers, 2 m'),
+                  (tile(f'{shots}/cast5-marks_4.png', 'marks_4')[0], 'markers, 4 m'),
+                  (tile(f'{shots}/cast5-marks_6.png', 'marks_6')[0], 'markers, 6 m'),
+                  (tile(f'{shots}/cast5-steps_12.png', 'steps_12')[0], '12 m: best friends hail (pairs: step 1, step 4)'),
+                  (tile(f'{shots}/cast5-steps_7.png', 'steps_7')[0], '7 m, trotting in: still waving'),
+                  (tile(f'{shots}/cast5-street_nt.png', 'street_nt')[0], 'NIGHT: the postman 10 m, porch lamp (stand-in)')]))
+    # the deep tone (cast-faces' own rows: five moods in the sun | the same under the porch)
+    face_rows = []
+    try:
+        spec = importlib.util.spec_from_file_location('csf', os.path.join(os.path.dirname(__file__), 'cast-sheet-faces.py'))
+        csf = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(csf)
+        for d, name, label in [(shots, 'tone0_v2', 'deep test tone BEFORE (lifted to a mid brown), midday'),
+                               (shots127, 'tone0_v2', 'deep tone NEW, midday: sun | porch shade'),
+                               (shots127, 'tone0_v2_ev', 'deep tone NEW, evening'),
+                               (shots127, 'tone0_v2_nt', 'deep tone NEW, night'),
+                               (shots, 'tone3_v2', 'dark test tone, midday (for comparison)'),
+                               (shots, 'tone4_v2', 'the child, midday (for comparison)'),
+                               (shots127, 'tone5_v2_nt', 'the old lady, night (darker, thicker brows)')]:
+            jj = f'{d}/cast4-shots.json'
+            if os.path.exists(jj) and os.path.exists(f'{d}/cast4-{name}.png'):
+                j4 = json.load(open(jj))
+                if name in j4 and j4[name].get('r'):
+                    face_rows.append((label, csf.faces_row(d, j4, name)))
+                    continue
+            face_rows.append((label, None))
+    except Exception as e:  # noqa
+        face_rows.append((f'face rows failed: {e}', None))
+    FT = 72
+    W = 6 * TW + 7 * GAP
+    row_h = 22 + TH + 18
+    fh = 26 + len(face_rows) * (FT + 6)
+    H = 40 + len(rows) * row_h + fh + 10
+    sheet = Image.new('RGB', (W, H), BG)
+    d = ImageDraw.Draw(sheet)
+    d.text((GAP, 8), 'THE NEIGHBOURS\' EVENING, AGAIN (CAST, brief 128): the player\'s lens, 844 x 390, the WORLD lane\'s evening and night', font=FB, fill=INK)
+    y = 40
+    for title, tiles in rows:
+        d.text((GAP, y), title, font=F, fill=INK)
+        y += 22
+        for i, (im, cap) in enumerate(tiles):
+            x = GAP + i * (TW + GAP)
+            if im is None:
+                im, _ = tile(None, cap)
+            sheet.paste(im, (x, y))
+            d.text((x + 2, y + TH + 2), cap, font=FS, fill=DIM)
+        y += TH + 18
+    d.text((GAP, y), 'THE DEEP TONE, BACK (cast-faces\' own rows: neutral, happy, cross, surprised, fond in the sun | the same under a porch)', font=F, fill=INK)
+    y += 26
+    for label, tl in face_rows:
+        d.text((GAP, y + FT // 2 - 8), label, font=FS, fill=DIM if tl else RED)
+        if tl:
+            for i, t in enumerate(tl):
+                sheet.paste(t.resize((FT, FT), Image.LANCZOS), (GAP + 430 + i * (FT + 3), y))
+        y += FT + 6
+    q = sheet.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG)
+    q.save(out, optimize=True)
+    print(out, sheet.size, os.path.getsize(out), 'bytes')
+
+if __name__ == '__main__':
+    main(*sys.argv[1:5])

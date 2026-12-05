@@ -15,7 +15,8 @@ extends StreetReactor
 
 const SIT_NEED := 2.5            # seconds sitting near it before it comes down
 const NEAR_SIT := 3.6            # how near a sitting dog must be (flat, to the spot)
-const AWAY_T := 20.0             # gone this long after a fright
+const AWAY_T := 2.0              # gone this long after a fright (brief 131: back on its wall about 8 s after it bolts, not 20)
+const BACK_SPEED := 1.8          # along its wall top home again (was 1.1)
 const FOLLOW_SPEED := 3.9
 const LEASH := 22.0              # it will not follow further than this from its wall
 const CALL_GAP := 2.4
@@ -153,7 +154,7 @@ func _to_wall() -> void:
 	quiet_t = 0.0
 
 func say(s: String, d := 1.4) -> void:
-	bubble.text = s
+	bubble.text = StoryWords.t(s)
 	bubble.visible = true
 	bubble_t = d
 
@@ -191,6 +192,16 @@ func start_play() -> void:
 	play_c = Vector3(c.x, 0.0, c.z)
 	play_dir = 1.0 if fposmod(counts["plays"], 2) == 1 else -1.0
 	dodge_cd = 0.0
+
+## (step 10) A dog running AT it, not past it: a trot out of her own basket by its wall, or along
+## the pavement, no longer sends a stranger cat off (every new player's first steps did).
+func _running_at() -> bool:
+	var v: Vector3 = dog.velocity
+	v.y = 0.0
+	var to := Vector3(p.x - dog.global_position.x, 0.0, p.z - dog.global_position.z)
+	if v.length() < 0.1 or to.length() < 0.01:
+		return false
+	return v.normalized().dot(to.normalized()) > 0.8       # within about 35 degrees of straight at it
 
 func _spook() -> void:
 	mode = "puff"
@@ -250,7 +261,9 @@ func tick(dt: float) -> void:
 				return
 			if lvl <= 1:
 				var run_r := 5.0 if lvl == 0 else 3.2
-				if DogVerbs.running(dog) and dflat < run_r:
+				if StoryEvening.in_own_yard(dog.global_position):
+					run_r = minf(run_r, 3.0)           # (brief 131) her first trot out of her own kitchen door, 4.8 m off, sent it every time
+				if DogVerbs.running(dog) and dflat < run_r and _running_at():
 					_spook()
 					return
 				if lvl == 0 and not DogVerbs.sitting(dog) and dflat < 1.0 and dog.ground_speed > 0.05:
@@ -299,7 +312,7 @@ func tick(dt: float) -> void:
 				cy = PI
 				tail.rotation.x = 0.0
 		"back":
-			p.z += 1.1 * dt
+			p.z += BACK_SPEED * dt
 			p.y = spot.y
 			moving = true
 			if p.z >= spot.z:
@@ -570,7 +583,24 @@ func _follow(dt: float) -> bool:
 	return _walk_to(behind, spd, dt)
 
 ## Walk on the ground toward q; a wall in the way: it stops (and soon goes home).
-func _walk_to(q: Vector3, spd: float, dt: float) -> bool:
+## (brief 131) The CAST lane's way-finder (cast/cat_way.gd, CastCatWay.next): round the corner's walls by
+## its openings, so a follow round a corner never ends at a wall. Their one line, taken as they asked.
+static var _way_script = null
+var way_steps := 0
+func _way(q: Vector3) -> Vector3:
+	if _way_script == null and ResourceLoader.exists("res://cast/cat_way.gd"):
+		_way_script = load("res://cast/cat_way.gd")
+	if _way_script == null:
+		return q
+	var n: Vector3 = _way_script.next(p, q)
+	if Vector2(n.x - q.x, n.z - q.z).length() <= 0.05:
+		return q
+	way_steps += 1
+	n.y = q.y
+	return n
+
+func _walk_to(q0: Vector3, spd: float, dt: float) -> bool:
+	var q := _way(q0)
 	var dd := Vector3(q.x - p.x, 0, q.z - p.z)
 	var L := dd.length()
 	if L < 0.08:

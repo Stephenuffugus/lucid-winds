@@ -183,13 +183,80 @@ const HOME_VIEWS := {
 	"gap_out": [42.0, -14.1, 1, 0], "over_wall": [25.5, -13.6, 0, 1, -0.45], "along_viaduct": [51.2, -9.5, 0, 1], "bench_back": [-19.5, -1.2, 1, 0.1],
 	"street_mid": [20.0, 7.7, 1, 0], "small": [27.0, 11.0, 0, 1],
 	"leaves": [-18.4, -5.6, -1, -0.45], "grass": [-22.7, -2.6, -0.15, 1],
+	# (5 Dec) the finished fronts from her eye at the step, the first small front from the pavement
+	"child_step": [10.5, 16.6, 0.3, 1, 0.02], "postman_step": [15.3, -2.4, 0.25, -1, 0.02], "small0": [21.0, 11.6, 0, 1], "small_step": [19.8, 16.7, 0.3, 1, 0.02],
+	# (step 10) the evening's way out: her basket by the kitchen door, the door, her yard, her gate, the play street;
+	# and worst angles: the kitchen's far corner, the corner's south-west edge
+	"basket": [9.3, -7.8, 0.17, 0.98], "door": [8.0, -7.1, 0.05, 1], "yard": [8.25, -3.2, 0.05, 1], "her_gate": [8.3, 1.9, 0.1, 1],
+	"out": [8.3, 6.6, 1, 0.12], "kitchen": [11.3, -11.3, -1, 0.9, -0.05], "edge_sw": [-22.6, 17.2, 1, -1],
+	# ("Home fits") the three filled spots from where the grid found nothing, and the hopscotch under the lens
+	"junk": [46.0, -5.6, 0.75, -0.66], "conkers": [-19.4, 14.6, -0.6, 0.8], "hose": [-4.4, -10.6, -0.92, 0.38], "hopscotch": [-10.2, 7.0, 1, 0.05],
 }
+## The one wind in HOME (HomeLife): world direction the air goes, times strength 0..1 (zero outside HOME).
+func wind() -> Vector3:
+	return home.wind() if home else Vector3.ZERO
+
+## Views made at run time (the sweep's grid points "g:x:z:k", k = one of eight headings): same form as HOME_VIEWS.
+var extra_views := {}
+## HOME's SWEEP (5 Dec, step 10): every named view (or `views=a,b,...`; `grid=5` adds the 5 m grid x 8
+## headings over the corner) in ONE page load: the dog and the player's camera put there, `hold` frames
+## (default 3), then the engine's counters of the drawn frame. Partial results go to window.bbSweep after
+## each view (the page here dies at 150 to 210 s), window.bbSweepDone when all are done. ?run=hsweep
+var sweep_k := 0
+var sweep_f := 0
+var sweep_names: Array = []
+var sweep_log := {}
+var sweep_t0 := 0
+var sweep_game_t := 0.0
+func _hsweep() -> void:
+	if sweep_names.is_empty():
+		var vs := str(args.get("views", ""))
+		sweep_names = Array(vs.split(",", false)) if vs != "" else HOME_VIEWS.keys()
+		if args.has("grid") and home:
+			for gp in home.grid_points(float(args["grid"])):
+				for k in int(args.get("heads", "8")):
+					var a := TAU * k / float(args.get("heads", "8"))
+					var nm := "g:%d:%d:%d" % [roundi(gp.x * 10), roundi(gp.y * 10), k]
+					extra_views[nm.substr(2)] = [gp.x, gp.y, sin(a), -cos(a)]
+					sweep_names.append(nm.substr(2))
+	if sweep_k >= sweep_names.size():
+		return
+	var nm: String = sweep_names[sweep_k]
+	var again := nm.ends_with("~")          # name~: the same view a second later (the idle life moving): not placed again
+	if sweep_f == 0:
+		sweep_t0 = Time.get_ticks_msec()
+		sweep_game_t = 0.0
+		if not again:
+			view("h:" + nm)
+	sweep_f += 1
+	sweep_game_t += get_process_delta_time()
+	if again and sweep_game_t < 1.0:
+		return
+	if sweep_f >= int(args.get("hold", "3")):
+		if not sweep_log.has(nm):
+			sweep_log[nm] = _perf().slice(0, 3)
+			if OS.has_feature("web"):
+				JavaScriptBridge.eval("window.bbSweep = %s;" % JSON.stringify(sweep_log), true)
+		if args.has("shoot") and OS.has_feature("web"):
+			# the picture: say which view is ready and wait for the page to take it
+			if str(JavaScriptBridge.eval("window.bbSweepReady || ''", true)) != nm:
+				JavaScriptBridge.eval("window.bbSweepReady = %s;" % JSON.stringify(nm), true)
+			if str(JavaScriptBridge.eval("window.bbSweepGo || ''", true)) != nm:
+				return
+		sweep_k += 1
+		sweep_f = 0
+		if OS.has_feature("web"):
+			JavaScriptBridge.eval("window.bbSweep = %s; window.bbSweepDone = %s;" % [JSON.stringify(sweep_log), "true" if sweep_k >= sweep_names.size() else "false"], true)
+
 ## HOME is laid by hand under the north section's root (drawn with it, hidden with it in a funnel);
 ## its reactions and its people are always there (it is small); play starts at the old lady's gate.
 func _home_build() -> void:
 	# the sun's shadows reach 12 m in HOME (18 in the town): every merged spot and the story corner's
 	# shapes were drawn twice in every view (the budget); near the dog nothing changes
-	sun.directional_shadow_max_distance = 12.0
+	sun.directional_shadow_max_distance = 10.0       # (step 10: 12 -> 10, room for the cast; her feet are 3 m from the lens)
+	# (step 10) softer shadow edges in HOME: at a low sun (morning, evening) her own shadow is a 2 to 3 m bar
+	# from her feet, and hard-edged and dark it read as a pit by the viaduct (STEP8-LOOK 8)
+	sun.shadow_blur = 2.5
 	home = HomeWorld.new()
 	home.name = "Home"
 	home.transform = data.home_xf()
@@ -202,7 +269,7 @@ func _home_build() -> void:
 		r.place(spec.at, spec.yaw, data.seed + (spec.id as String).hash() % 1000)
 		if not (spec.cfg as Array).is_empty():
 			r.callv("config", spec.cfg)
-		r.vis_range = HOME_REACT_FAR
+		r.vis_range = float(spec.get("far", HOME_REACT_FAR))
 		r.stamp_part = "homes"
 		r.set_meta("spot", spec.part)
 		r.top_level = true
@@ -215,6 +282,43 @@ func _home_build() -> void:
 	start_yaw = dog.heading
 	cam.user_pitch = -0.12
 	cam.idle_t = -1.0
+	_home_page_options.call_deferred()
+
+## HOME's own page, for pictures and the budget (step 10): `part=morning|midday|evening|night` calls the day part
+## (HomeLife, HomeLights) and, with `light=...` on the page, wears the WORLD lane's four lights (its file used,
+## not edited); `extras=8` walks the cast lane's passers-by along the south pavement (CastExtras).
+func _home_page_options() -> void:
+	if args.has("part"):
+		home.on_day_part(str(args["part"]), 0.0)
+		if args.has("light") and get_tree().root.find_child("Light", true, false) == null:
+			var wl: Node = (load("res://world/world_light.gd") as Script).new()
+			get_tree().root.add_child(wl)
+			wl.call("show", "home", self)
+	if args.has("rounds"):
+		# (step 10, "Home fits") the cast's residents on their rounds, settled at the page's part of the day:
+		# the budget with everyone in it (the STORY lane adds the same one node in the game)
+		var r: Node = (load("res://cast/rounds.gd") as Script).new()
+		r.name = "Rounds"
+		home.add_child(r)
+		r.call("populate")
+		r.call("settle", str(args.get("part", "evening")))
+	if args.has("extras"):
+		var pw: Dictionary = home.places_world()
+		var ex: Node3D = (load("res://cast/extras.gd") as Script).new()
+		ex.name = "Extras"
+		ex.call("setup", pw.routes.pave_s, pw.windows, int(args["extras"]))
+		add_child(ex)
+		get_tree().create_timer(0.5).timeout.connect(_home_people_far.bind(ex))
+
+## HOME's people rule for anyone walking in it (step 10, the budget with the cast): a person further than
+## HOME_PEOPLE_FAR is not drawn (the town lane's own folk already keep it; the cast lane's passers-by walk the
+## whole 70 m pavement and were drawn at any distance: from the bench they cost about 7,000 triangles).
+func _home_people_far(root: Node) -> void:
+	if not is_instance_valid(root):
+		return
+	for g in root.find_children("*", "GeometryInstance3D", true, false):
+		if (g as GeometryInstance3D).visibility_range_end <= 0.0 or (g as GeometryInstance3D).visibility_range_end > HOME_PEOPLE_FAR:
+			(g as GeometryInstance3D).visibility_range_end = HOME_PEOPLE_FAR
 
 ## Tests may set page-style options before the scene is made (e.g. {"fine": "1"}).
 static var test_args := {}
@@ -361,6 +465,8 @@ func _process(dt: float) -> void:
 	if run_mode == "measure" or run_mode == "real":
 		_run(dt)
 	else:
+		if run_mode == "hsweep":
+			_hsweep()
 		stream.update(dog.global_position)
 		if view_name != "" and stream.settled():
 			settle_frames += 1
@@ -838,6 +944,10 @@ func hide_group(g: String) -> Dictionary:
 		"sky":
 			for key in stream.sky_chunks:
 				want.append(stream.sky_chunks[key])
+		"extras":
+			var ex := get_node_or_null("Extras")
+			if ex:
+				want.append(ex)
 	for n in want:
 		if n is Node3D and (n as Node3D).visible:
 			(n as Node3D).visible = false
@@ -878,7 +988,7 @@ func view(nm: String) -> Dictionary:
 		(stream.sky_chunks[key] as MeshInstance3D).visibility_range_end = 0.0 if kind == "map" else TownStream.SKY_FAR
 	if kind == "h" and home:
 		# HOME's views: h:name (home-local place and facing, the player's camera); h:map from straight above
-		var hv: Dictionary = HOME_VIEWS
+		var hv: Dictionary = HOME_VIEWS.merged(extra_views)
 		var key := parts[1] if parts.size() > 1 else "green_street"
 		if key == "map":
 			if over_cam == null:

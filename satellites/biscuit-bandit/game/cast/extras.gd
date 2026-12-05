@@ -18,7 +18,7 @@ extends Node3D
 
 const LOOKS := [
 	# a tall man in a long grey coat and a flat cap
-	{"lod": 1, "height": 1.86, "build": 0.25, "frame": 0.8, "skin": Color(0.42, 0.29, 0.21), "hair": Color(0.12, 0.1, 0.09), "hair_style": "short",
+	{"lod": 1, "height": 1.86, "build": 0.25, "frame": 0.8, "skin": Color(0.3, 0.19, 0.13), "hair": Color(0.06, 0.05, 0.05), "hair_style": "short",
 		"top": Color(0.45, 0.47, 0.5), "top_kind": "jacket", "collar": Color(0.3, 0.3, 0.33), "bottom": Color(0.18, 0.19, 0.22),
 		"shoes": Color(0.12, 0.1, 0.09), "hat": "flatcap", "hat_col": Color(0.32, 0.3, 0.28)},
 	# a woman with a shopping bag, auburn bob, a green cardigan over cream, a brown skirt

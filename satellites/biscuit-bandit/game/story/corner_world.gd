@@ -36,7 +36,10 @@ const FLAP := Rect2(0.91, -9.0, 0.58, 0.25)      # the cat flap: x, z, width, de
 const FLAP_H := 0.62
 const BUTT := Vector3(2.42, 0.0, -6.3)           # the water butt under the window, outside
 const BUTT_R := 0.3
-const BUTT_H := 0.56
+const BUTT_H := 0.64                            # (brief 131: was 0.56) the staircase's middle step: three equal steps of about 0.32 m
+const STAIR_CRATE := Vector3(3.0, 0.0, -6.3)           # (brief 131) the crate in front of the butt: the staircase's low step
+const STAIR_FOOT := Vector3(3.6, 0.0, -6.3)            # standing at the staircase's foot, facing the window
+const STAIR_CRATE_S := Vector3(0.42, 0.32, 0.38)    # 0.32 up, the butt 0.32 more, the sill 0.31: each one Jump (the DOG lane's assisted hop takes a top 0.3 m or more above her paws)
 const PASSAGE := Rect2(2.0, -12.0, 2.5, 8.0)
 const BACK := Rect2(-7.6, -12.0, 11.6, 3.0)      # her back garden
 const CAT_WALL_X := Vector2(4.5, 4.8)
@@ -530,9 +533,12 @@ func _front_garden() -> void:
 	g.box(Vector3(0.03, 0.18, 0.03), BASKET + Vector3(-0.17, 0.27, 0), Color(0.6, 0.45, 0.28), false)
 	g.box(Vector3(0.03, 0.18, 0.03), BASKET + Vector3(0.17, 0.27, 0), Color(0.6, 0.45, 0.28), false)
 	# the bird bath on the lawn, a bench under the west window, a gnome by the hedge
-	g.cyl(0.08, 0.6, Vector3(-4.6, 0.3, -1.1), C_STONE, 0.06, 8)
-	g.cyl(0.32, 0.08, Vector3(-4.6, 0.64, -1.1), C_STONE, 0.36, 12)
-	g.cyl(0.28, 0.01, Vector3(-4.6, 0.68, -1.1), Color(0.55, 0.7, 0.85), -1.0, 12)
+	# (step 10, the director: its pale bowl read as a white slab across the bench views) weathered,
+	# mossy stone, a smaller bowl, by her west hedge, out of the lens behind a dog at her bench
+	var bath := StoryThings.BATH
+	g.cyl(0.07, 0.56, bath + Vector3(0, 0.28, 0), Color(0.46, 0.47, 0.42), 0.055, 8)
+	g.cyl(0.24, 0.07, bath + Vector3(0, 0.6, 0), Color(0.5, 0.52, 0.45), 0.27, 12)
+	g.cyl(0.21, 0.01, bath + Vector3(0, 0.635, 0), Color(0.42, 0.55, 0.62), -1.0, 12)
 	g.box(Vector3(1.4, 0.06, 0.4), Vector3(-4.2, 0.45, -3.6), C_WOOD)
 	for sx in [-0.6, 0.6]:
 		g.box(Vector3(0.06, 0.45, 0.36), Vector3(-4.2 + sx, 0.225, -3.6), C_WOOD_D, false)
@@ -556,6 +562,18 @@ func _passage_and_back() -> void:
 	g.cyl(0.03, 0.12, BUTT + Vector3(0.24, 0.12, 0.18), C_METAL, -1.0, 5, "", Basis(Vector3.BACK, PI * 0.5))
 	# the butt is solid as a box the dog can hop onto
 	g.collide(Vector3(BUTT_R * 1.7, BUTT_H, BUTT_R * 1.7), Transform3D(Basis(), BUTT + Vector3(0, BUTT_H * 0.5, 0)))
+	# (brief 131) THE STAIRCASE a child sees at a glance: an old fruit crate stood beside the butt, so the
+	# crate, the butt and her sill climb up to the window in three small steps (the low one first)
+	var cw := Color(0.72, 0.55, 0.32)
+	var cd := Color(0.55, 0.4, 0.22)
+	g.box(Vector3(STAIR_CRATE_S.x, 0.04, STAIR_CRATE_S.z), STAIR_CRATE + Vector3(0, 0.02, 0), cd)
+	for k in 3:
+		g.box(Vector3(STAIR_CRATE_S.x, 0.07, 0.03), STAIR_CRATE + Vector3(0, 0.06 + k * 0.09, STAIR_CRATE_S.z * 0.5 - 0.015), cw if k % 2 == 0 else cd)
+		g.box(Vector3(STAIR_CRATE_S.x, 0.07, 0.03), STAIR_CRATE + Vector3(0, 0.06 + k * 0.09, -STAIR_CRATE_S.z * 0.5 + 0.015), cw if k % 2 == 0 else cd)
+		g.box(Vector3(0.03, 0.07, STAIR_CRATE_S.z), STAIR_CRATE + Vector3(STAIR_CRATE_S.x * 0.5 - 0.015, 0.06 + k * 0.09, 0), cw if k % 2 == 1 else cd)
+	g.box(Vector3(STAIR_CRATE_S.x, 0.03, STAIR_CRATE_S.z), STAIR_CRATE + Vector3(0, STAIR_CRATE_S.y - 0.015, 0), cw)
+	g.box(Vector3(0.12, 0.003, 0.08), STAIR_CRATE + Vector3(0.05, STAIR_CRATE_S.y + 0.002, -0.06), Color(0.85, 0.3, 0.25))     # a faded apple label
+	g.collide(STAIR_CRATE_S, Transform3D(Basis(), STAIR_CRATE + Vector3(0, STAIR_CRATE_S.y * 0.5, 0)))
 	g.cyl(0.035, 2.7, Vector3(2.08, 1.35, -4.35), C_METAL, -1.0, 6)
 	g.cyl(0.11, 0.2, Vector3(2.5, 0.1, -4.7), Color(0.75, 0.75, 0.78), 0.13, 10)
 	g.cyl(0.18, 0.06, Vector3(3.55, 0.03, -7.6), Color(0.2, 0.55, 0.3), 0.18, 14)
@@ -934,6 +952,15 @@ func nudge_flap() -> void:
 	flap_swing = 1.0
 
 # ---------------------------------------------------------------- what the dog, the people and the camera ask
+## (brief 131) The ground under a point, by the TOWN lane's seven words, when this corner stands in HOME
+## (HomeWorld answers ground_kind_local in its own metres: her kitchen's tiles, the lawns, the pavements);
+## on its own the corner says nothing (as before).
+func ground_kind(p: Vector3) -> String:
+	var hw := get_parent()
+	if hw is Node3D and hw.has_method("ground_kind_local"):
+		return str(hw.call("ground_kind_local", (hw as Node3D).to_local(p)))
+	return ""
+
 func ground_y(x: float, z: float) -> float:
 	if z > PAVE_Z.y and z < ROAD_ZZ.y:
 		if z < PAVE_Z.y + KERB:

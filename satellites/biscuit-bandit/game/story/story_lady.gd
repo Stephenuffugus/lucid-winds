@@ -26,6 +26,8 @@ var last_window := 0.0
 var lines := {"shoo": 0, "pat_sill": 0, "hear": 0, "fuss": 0, "tut": 0, "never": 0, "laugh": 0, "thanks": 0, "there": 0}
 
 const CHAIR_STAND := Vector3(-0.8, 0.0, -5.75)    # beside her chair, toward the door
+const USE_CAST := true            # wear the CAST lane's old lady (lady_body.gd); false: the street figure with StoryFace
+var cast_body: StoryLadyBody = null
 
 func _ready() -> void:
 	super()
@@ -33,6 +35,16 @@ func _ready() -> void:
 	rest_state = "sit"
 	_sit_down()
 	add_to_group("greetable")
+	if USE_CAST:
+		cast_body = StoryLadyBody.new()
+		if cast_body.wear(self) == null:
+			cast_body = null
+		else:
+			bubble.position.y = 1.9          # over her own head (1.56 m), not the street figure's
+
+func _process(dt: float) -> void:
+	if cast_body != null and dog != null:
+		cast_body.drive(self, dt)
 
 ## Her clothes: a lilac cardigan, a grey bun, a long skirt, a pinny.
 func _extras(g: StreetGeo) -> void:
@@ -42,6 +54,23 @@ func _extras(g: StreetGeo) -> void:
 	g.cyl(0.24, 0.5, Vector3(0, 0.72, 0), trousers, 0.2, 10)
 	for sx in [-0.04, 0.04]:
 		g.cyl(0.026, 0.006, Vector3(sx, 1.63, -0.12), Color(0.6, 0.55, 0.45), -1.0, 8, "build", Basis(Vector3.RIGHT, PI * 0.5))
+
+## Every word she says passes through the story's one table (StoryWords.SAY).
+func say(text: String, dur := 1.5) -> void:
+	super(StoryWords.t(text), dur)
+
+## (brief 131) In the evening (HOME) her big beats are the CAST lane's own, on her CAST body: `perform`
+## plays the act, its words in its bubble (CastWords, the one table) and her sound. True if it played;
+## then she says nothing of her own (one bubble, never two). The corner on its own keeps her old lines.
+var performs := {}
+func cast_perform(what: String) -> bool:
+	if story == null or story.get("evening") == null:
+		return false
+	var b = cast_body.body if cast_body != null and cast_body.get("body") != null else null
+	if b != null and b.has_method("perform") and bool(b.call("perform", what)):
+		performs[what] = int(performs.get(what, 0)) + 1
+		return true
+	return false
 
 func level() -> int:
 	return story.level("old_lady")
@@ -249,15 +278,16 @@ func _physics_process(dt: float) -> void:
 				else:
 					set_plan("empty")
 					yaw = -PI * 0.5
-					say("Well I never", 2.4)
+					if not cast_perform("gasp"):
+						say("Well I never", 2.4)
+						street.sfx.play("oh")
 					lines["never"] += 1
-					street.sfx.play("oh")
 		"empty":
 			if pt > 2.6 and pt - dt <= 2.6:
 				if story.turn_id() == "small_plate" and story.big_plate_taken_turn3():
 					say("Oh, you", 1.8)
 					street.sfx.play("hm")
-				else:
+				elif not cast_perform("laugh"):
 					say("Ha ha", 1.8)
 					street.sfx.play("laugh")
 				lines["laugh"] += 1
@@ -352,7 +382,8 @@ func _grace_tick(dt: float) -> void:
 
 func _tut() -> void:
 	lines["tut"] += 1
-	say("Tut tut", 1.8)
+	if story.get("evening") == null:
+		say("Tut tut", 1.8)                       # in the evening the CAST lane's perform("tut_tut") says it (on_caught)
 	street.sfx.play("tut")
 	set_plan("tut")
 	story.lady_saw_theft()
@@ -542,6 +573,7 @@ func on_dog_hello(_d: Node) -> void:
 	hello_n = hello_n + 1 if now - hello_t < StoryData.HELLO_AGAIN_S else 1
 	hello_t = now
 	hellos += 1
+	story.two_shot(self, 3.0)                    # step 10: the lens to her side (her bench, her sill: the dog hid her)
 	if dog.carrying != null and is_instance_valid(dog.carrying):
 		_ask_give()
 		return
@@ -592,6 +624,7 @@ func _ask_give() -> void:
 	_log("give_ask")
 
 func _take_now() -> void:
+	story.two_shot(self, 2.5)
 	give_wait = -1.0
 	pat_cd = maxf(pat_cd, 10.0)                  # the give is its own answer: the town's "sit by her, a pat" waits
 	var it := give_item
@@ -632,6 +665,7 @@ func _start_trick() -> void:
 	trick_t = 0.0
 	trick_sat = DogVerbs.sitting(dog)
 	trick_air = false
+	story.two_shot(self, 3.0)
 	pat_cd = maxf(pat_cd, 10.0)                  # the town's "sit by her for a pat" waits: this sit is for the biscuit
 	say(str(StoryData.TRICKS[trick_i]["say"]), 2.4)
 	_greet("hold", 60.0)
@@ -654,7 +688,7 @@ func _end_trick(ok: bool) -> void:
 	if ok:
 		biscuits -= 1
 		tricks_done += 1
-		say(["Good dog!", "Clever thing!", "Well I never! Good dog"][(tricks_done - 1) % 3], 2.0)
+		say(["Good dog!", "Clever thing!", "Well I never!"][(tricks_done - 1) % 3], 2.0)
 		street.sfx.play("pat")
 		DogVerbs.eat(dog)
 		story.raise("old_lady", "trick")
@@ -709,7 +743,7 @@ func _hello_tick(dt: float) -> void:
 		return
 	if trick_t > 16.0:
 		# nobody does it: she eats it herself
-		say("Well, I'll have it then", 2.0)
+		say("I'll have it then", 2.0)
 		biscuits -= 1
 		_log("ate_" + trick_name())
 		_end_trick(false)
@@ -776,6 +810,10 @@ func _hello_pose(dt: float) -> void:
 			if biscuit and trick_i >= 0:
 				biscuit.visible = true
 				biscuit.global_position = arm_r.global_position + arm_r.global_basis.y.normalized() * -0.6
+				if cast_body != null:
+					var hp := cast_body.hand_point()
+					if hp != Vector3.INF:
+						biscuit.global_position = hp
 				biscuit.rotation = Vector3.ZERO
 
 ## Her bench: out when her lunch is done for today, in again when it comes round.
