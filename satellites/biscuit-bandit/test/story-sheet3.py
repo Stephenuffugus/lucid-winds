@@ -17,7 +17,7 @@ CELLS = [
     ("give", "Her glove in the mouth: her hand out, Give"),
     ("invite", "The cat's play invite, her front quarter"),
     ("lean", "She sits: the cat leans on her"),
-    ("nap", "Keeps sitting: the cat asleep"),
+    ("nap", "Keeps sitting: the cat asleep (reads: sat)"),
     ("count", "Hide and seek, start: she counts"),
     ("sniff", "Best moment: the sniff view's ribbon"),
     ("found", "Found: nose to nose 1.6 s, two-shot"),

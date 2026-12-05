@@ -25,8 +25,11 @@ ONE frame a second under tonight's load: game time crawls, so the hello pictures
 (debug trick, cat_invite, cat_lean, cat_nap) and wait in frames.
 - 03:20 to 04:35: the sheet made (`python3 test/story-sheet3.py OUT`, saved to the drops folder), the budget
   table (below), bench spot never under her (rule hs_bench_spot), found and rub now two-shots (hs_found_two_shot);
-  41/41 at ccd9afa68. A last re-shoot (found, end, nap) queued as run15.
-NEXT: the report
+  41/41 at ccd9afa68. The last re-shoot (found, end, nap) came in at 04:47; the sheet is final (370 KB).
+DONE at 04:50: the report `/home/codespace/lw-drafts/week-dec03/reports/105-biscuit-worth-staying-in.md`.
+NEXT (a next pass): M4 when CHILD READY lands; swap story_face.gd for the CAST old lady at OLD LADY READY; make
+the small things' marks readable from the chase camera; the five pictures never shot; the six budget views never
+measured (first, start, worst, plate, cat, edge). (Old line kept for the record:) the report
 `/home/codespace/lw-drafts/week-dec03/reports/105-biscuit-worth-staying-in.md`. Stop at 05:37 UTC.
 
 ## The budget, 5 Dec (844 x 390, the web build in headless Chrome, the engine's own counters: draw calls / triangles)
@@ -38,7 +41,8 @@ measured 1 to 4 views. Measured, every one under 150 draw calls; triangles:
 | Away with the lunch, she at the empty plate | 87d15b920 | 83 / 56,613 |
 | Her step, she at the door fussing the cat | 87d15b920 | 77 / 52,839 |
 | THE GATE BELL from the street (worst measured) | before the cut / after | 101 / 61,285, after the cut 95 / 58,687 |
-| Hide and seek: the win's rub / found (re-shot 04:28) | 87d15b920 | 69 / 48,461; 70 / 46,557 |
+| Hide and seek: the win's rub / found (re-shot 04:47, two-shot) | ccd9afa68 | 78 / 50,121; 51 / 43,097 |
+| The cat asleep against her (re-shot 04:47) | ccd9afa68 | 84 / 59,305 |
 | The cat leaning on her, cottage front from the lawn | sausage/face trim, before the shadow cut | 84 / 59,713 (was 60,273) |
 | The cat's play invite, same place | same | 84 / 57,951 |
 | Hide and seek: she counts (busiest of the mission) | before the cut | 77 / 54,265 |
@@ -55,10 +59,11 @@ shadow; earlier the sausage links (1,568 to 1,152) and her face (800 to 656).
 ## What is wrong in `sheets/story-corner-3.png` (opened 03:58 and 04:30; every picture from the chase camera at
 844 x 390 on the real page; a picture shot before the fix its label names says "OLD")
 1. Not shot (the browser queue: nine lanes, one frame a second): her face close, the worst angle, her lost things,
-   the wool trail, the hose. The nap and the invite pictures are from before their fixes (marked OLD).
-2. Found and the win's rub: from straight behind, the cat at her nose is hidden by her own head (found: an ear
-   tip; the rub: not there at all). Mended in code (the dog's hello pose now takes, the DOG lane's lens swings to
-   her side); the re-shoot waits in the queue.
+   the wool trail, the hose. The invite picture is from before its fix (marked OLD).
+2. Found and the win's rub: from straight behind, the cat at her nose was hidden by her own head. Mended (the
+   dog's hello pose now takes, the DOG lane's lens swings to her side) and re-shot at 04:47: the rub is good (both
+   in frame, "Purr"); found is better but the water butt still hides most of the cat at her nose.
+2b. The nap: the cat sits against her but reads as SAT, not asleep (the cast cat's loaf is upright; asked of CAST).
 3. Dig and the can: what stays changed (the boot, the holes, the rolled can, the wet prints) are specks from the
    chase camera; the water butt fills the left of the dig picture. They need to be bigger or brighter.
 4. On her sill: her face cannot be seen past the dog's head; "Oh! Hello, you" is huge and clipped at the top; a
