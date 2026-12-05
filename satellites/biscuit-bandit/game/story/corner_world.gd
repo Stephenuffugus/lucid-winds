@@ -488,13 +488,15 @@ func _front_garden() -> void:
 	for x in [GATE_X.x - 0.12, GATE_X.y + 0.12]:
 		g.box(Vector3(0.26, 0.95, 0.3), Vector3(x, 0.475, FRONT_WALL_Z + 0.12), C_BRICK)
 		g.sphere(0.12, Vector3(x, 1.04, FRONT_WALL_Z + 0.12), C_COPING, Vector3.ONE, 8, 4)
-	# the gate, open into the garden
+	# the gate, open into the garden (thin slats: no shadow of their own, the budget's shadow pass)
+	g.default_group = "deco"
 	var gate_rot := Basis(Vector3.UP, -1.25)
 	var hinge := Vector3(GATE_X.y, 0, FRONT_WALL_Z + 0.12)
 	for k in 5:
 		g.box(Vector3(0.05, 0.75, 0.03), hinge + gate_rot * Vector3(-0.12 - k * 0.19, 0.42, 0), C_FRAME, false, gate_rot)
 	g.box(Vector3(0.95, 0.06, 0.03), hinge + gate_rot * Vector3(-0.48, 0.7, 0), C_FRAME, false, gate_rot)
 	g.box(Vector3(0.95, 0.06, 0.03), hinge + gate_rot * Vector3(-0.48, 0.2, 0), C_FRAME, false, gate_rot)
+	g.default_group = ""
 	# flower beds under the front wall and under her window, never the same twice
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
@@ -644,7 +646,8 @@ func _dog_yard() -> void:
 	g.cyl(1.9, 0.01, Vector3(9.4, 0.006, -3.2), Color(0.36, 0.55, 0.28), -1.0, 16, "ground")
 	g.cyl(0.14, 2.2, Vector3(11.2, 1.1, 0.8), Color(0.4, 0.3, 0.22), 0.1, 7)
 	g.sphere(1.3, Vector3(11.2, 2.9, 0.8), Color(0.3, 0.5, 0.27), Vector3(1, 0.85, 1), 8, 4)
-	# its front fence (low pickets) with an open gap, the east hedge
+	# its front fence (low pickets) with an open gap, the east hedge (pickets and rails: no shadow, the budget)
+	g.default_group = "deco"
 	for x in range(0, 33):
 		var px := CAT_WALL_X.y + 0.1 + x * 0.24
 		if (px > 7.7 and px < 8.9) or px > EAST - 0.1:
@@ -652,6 +655,7 @@ func _dog_yard() -> void:
 		g.box(Vector3(0.08, 0.7, 0.04), Vector3(px, 0.35, FRONT_WALL_Z + 0.1), C_FRAME, false)
 	g.box(Vector3(7.7 - CAT_WALL_X.y, 0.06, 0.04), Vector3((7.7 + CAT_WALL_X.y) * 0.5, 0.55, FRONT_WALL_Z + 0.08), C_FRAME, false)
 	g.box(Vector3(3.0, 0.06, 0.04), Vector3(10.4, 0.55, FRONT_WALL_Z + 0.08), C_FRAME, false)
+	g.default_group = ""
 	g.collide(Vector3(7.75 - CAT_WALL_X.y, 0.7, 0.1), Transform3D(Basis(), Vector3((7.75 + CAT_WALL_X.y) * 0.5, 0.35, FRONT_WALL_Z + 0.1)))
 	g.collide(Vector3(3.1, 0.7, 0.1), Transform3D(Basis(), Vector3(10.45, 0.35, FRONT_WALL_Z + 0.1)))
 	g.box(Vector3(0.8, 1.8, NORTH * -1.0 + FRONT_WALL_Z), Vector3(EAST + 0.4, 0.9, (NORTH + FRONT_WALL_Z) * 0.5), C_HEDGE)
