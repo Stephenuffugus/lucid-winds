@@ -17,6 +17,7 @@ const OLD_GROUNDS := ["pavement", "grass", "wood", "gravel"]
 const NEW_GROUNDS := ["pavement", "cobble", "grass", "gravel", "wood", "carpet", "tile"]
 var old_cache := {}               # name -> Array of the old variants (made when first pressed)
 var old_played := 0
+var level_p: Node = null        # the browser proof's steady hum
 const SAGE := Color(0.62, 0.82, 0.5)
 const CREAM := Color(0.96, 0.91, 0.82)
 const GOLD := Color(0.93, 0.74, 0.32)
@@ -342,6 +343,26 @@ func _bridge(a) -> Variant:
 		return {"bake_all_ms": (Time.get_ticks_usec() - t0) / 1000.0, "dog_first_ms": dog_first, "baked": SoundEngine.cache.size()}
 	if d.has("play"):
 		eng.play(str(d["play"]))
+	# step 10's browser proof of the limiter (test/sound-mix-proof.mjs)
+	if d.has("limit"):
+		SoundEngine.limit_on = bool(d["limit"])
+	if d.has("burst"):
+		var bb: Dictionary = d["burst"]
+		SoundEngine.limit_db = 0.0
+		for i in int(bb.get("n", 8)):
+			eng.play(str(bb.get("name", "bark")))
+		return {"limit_db": SoundEngine.limit_db, "voices": eng.voices(), "limit_on": SoundEngine.limit_on}
+	if d.has("level_test"):
+		match str(d["level_test"]):
+			"start":
+				level_p = eng.play("hum", 0.0)
+			"down":
+				if level_p:
+					eng.set_level(level_p, eng.level_of(level_p) - 20.0)
+			"stop":
+				if level_p:
+					level_p.stop()
+		return {"playing": level_p != null and level_p.playing, "volume_db": level_p.volume_db if level_p else -99.0}
 	var by := {}
 	for k in SoundEngine.bake_us:
 		by[k] = SoundEngine.bake_us[k] / 1000.0
