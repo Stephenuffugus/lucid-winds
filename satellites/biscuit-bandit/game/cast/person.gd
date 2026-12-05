@@ -32,7 +32,7 @@ const MOODS := {
 	"nervous":   {"smile": -0.15, "mouth_open": 0.0, "brow": 0.1, "worry": 0.7, "eye_open": 1.15, "eye_happy": 0.0},
 	"sleepy":    {"smile": 0.1, "mouth_open": 0.0, "brow": -0.1, "worry": 0.0, "eye_open": 0.45, "eye_happy": 0.0},
 	# (5 Dec) fond: a soft closed smile, soft eyes, the inner brows a little up (tender), the head on one side
-	"fond":      {"smile": 0.7, "mouth_open": 0.0, "brow": 0.3, "worry": 0.35, "eye_open": 0.95, "eye_happy": 0.6},
+	"fond":      {"smile": 0.7, "mouth_open": 0.0, "brow": 0.3, "worry": 0.35, "eye_open": 1.0, "eye_happy": 0.42},
 }
 const ACTS := {"wave": 2.2, "point": 2.0, "tut": 2.2, "shoo": 2.0, "startle": 1.2, "laugh": 2.4, "eat": 2.6, "sip": 2.6,
 	"pat": 3.0, "glance": 1.8, "bounce": 2.4, "water": 3.0, "shake_head": 2.6, "dig": 3.0,
@@ -48,7 +48,11 @@ const ACTS := {"wave": 2.2, "point": 2.0, "tut": 2.2, "shoo": 2.0, "startle": 1.
 	# again), "dance", "slap" (the thighs, laughing), "delight" (both hands up, up on the toes)
 	"notice": 1.6, "nod_lift": 1.7, "call_pat": 2.1, "clap": 1.9, "open_arms": 2.2, "dance": 2.2, "slap": 1.9, "delight": 1.7,
 	# 5 Dec (STORY): "treat_up" a biscuit held up above her for a trick (Sit, Speak, Up), at = her head
-	"treat_up": 2.8}
+	"treat_up": 2.8,
+	# 5 Dec, step 10 (brief 116 item 3): the old lady's comic beats, played through perform():
+	# "tut_tut" (hands to her hips, a wagging finger, a shake of the head, then she cannot keep it
+	# up: a half smile and a kind shoo; four seconds), "gasp" (an empty plate: hands to her cheeks)
+	"tut_tut": 4.0, "gasp": 1.8}
 
 var spec := {}
 var role := ""                   # a resident's role ("old_lady" ...), "" for anyone
@@ -235,6 +239,138 @@ func signature(at = null) -> bool:
 
 func acting() -> String:
 	return act_name
+
+# ------------------------------------------------------------------ far away: the cheap build (step 10, the budget)
+## HOME's busiest evening view drew 64,716 triangles with the cast present (19,944 of it the cast):
+## over the 60,000. Beyond LOD_FAR metres from the dog a person draws the extras' own cheap build
+## (`lo`, about 800 triangles) on the SAME bones and the same material, made once, the first time
+## they are far; back within LOD_FAR - 0.5 m the full person again. At 10 m a head is about 10 px:
+## the face is not what reads there, the body is (the stance, the friendship look, the walk).
+const LOD_FAR := 10.0
+var auto_lod := true
+var lod_far := false
+var lo_mesh: MeshInstance3D = null
+var lo_tris := 0
+
+func shadow_by_distance() -> void:
+	super.shadow_by_distance()
+	if not auto_lod or mesh_inst == null:
+		return
+	var d := dog_node()
+	if d == null:
+		return
+	var dist := Vector2(d.global_position.x - global_position.x, d.global_position.z - global_position.z).length()
+	if dist > LOD_FAR and not lod_far:
+		set_lod(true)
+	elif dist < LOD_FAR - 0.5 and lod_far:
+		set_lod(false)
+
+## The cheap build on (far) or off. (Not the rig's `set_far`, which is the blob and every third frame.)
+func set_lod(far: bool) -> void:
+	if far and lo_mesh == null:
+		_make_lo()
+	lod_far = far and lo_mesh != null
+	mesh_inst.visible = not lod_far
+	if lo_mesh != null:
+		lo_mesh.visible = lod_far
+	if lod_far:
+		mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if blob != null and shadow_wanted == "real":
+			blob.visible = true
+	elif shadow_wanted == "real":
+		_apply_shadow(shadow_mode)
+
+func _make_lo() -> void:
+	if lo_mesh != null or mesh_inst == null or lo or host != null:
+		return
+	var keep := [_V, _N, _C, _BI, _BW, _I, tri_log.duplicate(), tris, _tri_at]
+	_tri_at = 0
+	_V = PackedVector3Array()
+	_N = PackedVector3Array()
+	_C = PackedColorArray()
+	_BI = PackedInt32Array()
+	_BW = PackedFloat32Array()
+	_I = PackedInt32Array()
+	lo = true
+	_shapes()
+	lo = false
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _V
+	arrays[Mesh.ARRAY_NORMAL] = _N
+	arrays[Mesh.ARRAY_COLOR] = _C
+	arrays[Mesh.ARRAY_BONES] = _BI
+	arrays[Mesh.ARRAY_WEIGHTS] = _BW
+	arrays[Mesh.ARRAY_INDEX] = _I
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	am.surface_set_material(0, _mat)
+	lo_tris = _I.size() / 3
+	_V = keep[0]; _N = keep[1]; _C = keep[2]; _BI = keep[3]; _BW = keep[4]; _I = keep[5]
+	tri_log = keep[6]
+	tris = keep[7]
+	_tri_at = keep[8]
+	lo_mesh = MeshInstance3D.new()
+	lo_mesh.name = "CastMeshLo"
+	lo_mesh.mesh = am
+	lo_mesh.skeleton = NodePath("")
+	lo_mesh.custom_aabb = _aabb()
+	lo_mesh.layers = mesh_inst.layers
+	lo_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lo_mesh.visible = false
+	lo_mesh.tree_entered.connect(_attach_lo)
+	add_child(lo_mesh)
+	_attach_lo()
+
+func _attach_lo() -> void:
+	if lo_mesh != null and _skel.is_valid():
+		RenderingServer.instance_attach_skeleton(lo_mesh.get_instance(), _skel)
+
+# ------------------------------------------------------------------ performances (step 10, item 3)
+## A beat a scene asks for by name: the act, the words in a bubble (CastWords, four words at
+## most) and the person's own sound (signal `voice`, the SOUND lane plays the file). "tut_tut"
+## (4 s), "gasp" (1.8 s), "laugh" (2.4 s); any other act name plays as a plain act.
+## While one plays, `performing` holds its name (the rounds' loop waits; a hello does not start).
+signal performed(what: String)
+var performing := ""
+var bubble: Node3D = null          # a CastBubble, made on the first word
+const PERFORM_WORDS := {"tut_tut": [["tut_tut", 0.06, 0.7], ["shoo_kind", 0.76, 1.0]], "gasp": [["gasp", 0.08, 1.0]], "laugh": [["laugh", 0.05, 0.95]]}
+
+func perform(what: String) -> bool:
+	if not act(what):
+		return false
+	performing = what
+	if knitting:
+		set_knitting(false)
+	voice.emit(what)
+	performed.emit(what)
+	return true
+
+func _perform_tick() -> void:
+	if performing == "":
+		return
+	if act_name != performing:
+		performing = ""
+		if bubble != null:
+			bubble.call("hide_now")
+		return
+	var k := act_k()
+	var said := ""
+	for w in PERFORM_WORDS.get(performing, []):
+		if k >= float(w[1]) and k < float(w[2]):
+			said = str(w[0])
+	if said == "":
+		if bubble != null:
+			bubble.call("hide_now")
+		return
+	var line := CastWords.say(role if role != "" else "anyone", said)
+	if line == "":
+		return
+	if bubble == null:
+		bubble = CastBubble.new()
+		add_child(bubble)
+	bubble.global_position = (global_transform * bone_global("head")).origin + Vector3(0, 0.08, 0)
+	bubble.call("show_text", line)
 
 func act_k() -> float:
 	return clampf(act_t / maxf(act_len, 0.01), 0.0, 1.0) if act_name != "" else -1.0
@@ -498,6 +634,8 @@ func hello_kind() -> String:
 	return "pat"
 
 func on_dog_hello(dog: Node) -> void:
+	if performing != "":
+		return
 	if not hello_enabled or not (dog is Node3D):
 		return
 	hello_n = hello_n + 1 if (_hello_last > -50.0 and t - _hello_last < HELLO_AGAIN) else 0
@@ -781,6 +919,8 @@ func _build() -> void:
 		bone("leg0_" + e[0], "hips", Vector3(sx * hw, 0, 0))
 		bone("leg1_" + e[0], "leg0_" + e[0], Vector3(0, -thigh, 0))
 		bone("foot_" + e[0], "leg1_" + e[0], Vector3(0, -shin, 0))
+	if str(spec.get("bottom_kind", "")) == "skirt":
+		bone("skirt_b", "hips", Vector3.ZERO)       # the skirt's back: swings forward with the thighs (more when seated)
 	_shapes()
 
 ## A tube with crisp colour changes: cuts are [float index along the path, colour
@@ -856,7 +996,10 @@ func front_at(u: float, x := 0.0) -> Vector3:
 	return Vector3(x, leg + u * T, r.z - r.y * sqrt(1.0 - k * k))
 
 func _shapes() -> void:
+	var v2 := CastRig.face_v >= 2      # 1 only for OLD-beside-NEW pictures (cast_rig.gd)
 	var skin := _c("skin", Color(0.94, 0.76, 0.62))
+	if v2:
+		skin = CastRig.safe_skin(skin)
 	var hair := _c("hair", Color(0.28, 0.18, 0.12))
 	var top := _c("top", Color(0.3, 0.45, 0.7))
 	var bottom := _c("bottom", Color(0.28, 0.3, 0.38))
@@ -865,7 +1008,7 @@ func _shapes() -> void:
 	var eyes := _c("eyes", Color(0.2, 0.12, 0.07))
 	var legs_col := _c("legs_col", skin)
 	var trim := _c("trim", top.darkened(0.32))
-	var lips := skin.lerp(Color(0.62, 0.24, 0.24), 0.5)
+	var lips := CastRig.lip_of(skin) if v2 else skin.lerp(Color(0.62, 0.24, 0.24), 0.5)
 	var bottom_kind := str(spec.get("bottom_kind", "trousers"))
 	var top_kind := str(spec.get("top_kind", "shirt"))
 	var detail := str(spec.get("detail", ""))
@@ -1075,12 +1218,18 @@ func _shapes() -> void:
 	# the face's own soft light: more for a darker skin, so its features keep in shade
 	var skin_lum := skin.r * 0.3 + skin.g * 0.59 + skin.b * 0.11
 	glow_front = lerpf(0.3, 0.06, clampf((skin_lum - 0.3) / 0.45, 0.0, 1.0)) if not lo else 0.0
+	if v2:
+		glow_front = CastRig.face_fill(skin) if not lo else 0.0
 	sph("head", hr, Vector3(0, 0.04 * hr, 0.03 * hr), skin, Vector3(0.74, 1.0, 0.86), 10, 6)
 	sph("head", hr * 0.6, Vector3(0, -0.45 * hr, -0.2 * hr), skin, Vector3(1.0, 0.85, 1.05), 8, 4)
 	if not lo:
 		for sx in [-1.0, 1.0]:
 			sph("head", 0.17 * hr, Vector3(sx * 0.72 * hr, -0.04 * hr, 0.06 * hr), skin.darkened(0.06), Vector3(0.42, 1.0, 0.68), 5, 3)
-		sph("head", 0.075 * hr, Vector3(0, -0.1 * hr, -0.8 * hr), skin.darkened(0.02), Vector3(0.75, 2.0, 0.9), 5, 3, Vector3(0.32, 0, 0))
+		# the bridge of the nose catches the light (v2), and so do the cheekbones
+		sph("head", 0.075 * hr, Vector3(0, -0.1 * hr, -0.8 * hr), skin.lightened(0.13) if v2 else skin.darkened(0.02), Vector3(0.75, 2.0, 0.9), 5, 3, Vector3(0.32, 0, 0))
+		if v2:
+			for sx in [-1.0, 1.0]:
+				sph("head", 0.1 * hr, Vector3(sx * 0.42 * hr, -0.13 * hr, -0.635 * hr), skin.lightened(0.12), Vector3(1.15, 0.55, 0.35), 4, 2)
 	sph("head", 0.085 * hr, Vector3(0, -0.25 * hr, -0.86 * hr), skin.darkened(0.04), Vector3(1.15, 0.85, 0.95), 6, 3)
 	if not lo:
 		# cheeks ride on the mouth's corners: a smile lifts them (rosy if spec cheeks)
@@ -1095,44 +1244,61 @@ func _shapes() -> void:
 	# ---- the face: eyes with an iris and a catch-light and a lid, brows, the lips (5 Dec: bigger,
 	# so a child reads happy, cross, surprised, fond from the chase camera at four metres; the
 	# eyes, the teeth and the lips give off a little light of their own, so a dark face keeps them)
-	var white := Color(0.97, 0.96, 0.93)
+	# v2 (brief 125): every feature keeps a FIXED contrast against the skin it sits on (a
+	# brow at most 0.4 of the skin's luma, a pupil 0.3, the lid's crease 0.55, the lips
+	# 0.66 and redder), and all of them take the face's one fill (FACE_FILL), so shade
+	# lowers the whole face evenly; the whites are an eye's white, not a lamp
+	var white := Color(0.9, 0.88, 0.84) if v2 else Color(0.97, 0.96, 0.93)
+	var ff := CastRig.face_fill(skin) if v2 else 0.0
 	for e in [["l", -1.0], ["r", 1.0]]:
 		var sx: float = e[1]
-		if lo:
-			sph("iris_" + e[0], 0.1 * hr, Vector3(0, 0, -0.02 * hr), eyes.lerp(Color(0.1, 0.07, 0.05), 0.5), Vector3(1.0, 0.9, 0.45), 4, 2)
-			sph("brow_" + e[0], 0.18 * hr, Vector3.ZERO, hair.darkened(0.2) if age != "old" else Color(0.62, 0.6, 0.58), Vector3(1.0, 0.26, 0.3), 4, 2)
-			continue
-		glow = 0.5
-		sph("eye_" + e[0], 0.155 * hr, Vector3.ZERO, white, Vector3(1.22, 0.88, 0.55), 7, 3)
-		glow = 0.25
-		sph("iris_" + e[0], 0.11 * hr, Vector3(0, -0.006 * hr, -0.05 * hr), eyes, Vector3(1.0, 1.0, 0.45), 6, 3)
-		glow = 1.0
-		sph("iris_" + e[0], 0.036 * hr, Vector3(0.04 * hr, 0.045 * hr, -0.1 * hr), Color(1, 1, 1), Vector3(1, 1, 0.5), 4, 2)
-		glow = 0.0
-		sph("eye_" + e[0], 0.2 * hr, Vector3(0, 0.125 * hr, -0.02 * hr), skin.darkened(0.4), Vector3(1.0, 0.16, 0.3), 5, 2)   # the lid's crease
 		var bc := hair.darkened(0.25) if age != "old" else Color(0.62, 0.6, 0.58)
-		glow = 0.12 if skin_lum < 0.45 and age != "old" else 0.0
+		if v2:
+			# an old face's grey brows held a little darker (a pale skin under the blue night: 1.12:1 in run 13)
+			bc = CastRig.darker(bc, skin, 0.4 if age != "old" else 0.32)
+		if lo:
+			var ic := eyes.lerp(Color(0.1, 0.07, 0.05), 0.5)
+			sph("iris_" + e[0], 0.1 * hr, Vector3(0, 0, -0.02 * hr), CastRig.darker(ic, skin, 0.3) if v2 else ic, Vector3(1.0, 0.9, 0.45), 4, 2)
+			sph("brow_" + e[0], 0.18 * hr, Vector3.ZERO, bc if v2 else (hair.darkened(0.2) if age != "old" else Color(0.62, 0.6, 0.58)), Vector3(1.0, 0.26, 0.3), 4, 2)
+			continue
+		glow = ff if v2 else 0.5
+		sph("eye_" + e[0], 0.155 * hr, Vector3.ZERO, white, Vector3(1.22, 0.88, 0.55), 7, 3)
+		glow = ff if v2 else 0.25
+		sph("iris_" + e[0], 0.11 * hr, Vector3(0, -0.006 * hr, -0.05 * hr), CastRig.darker(eyes, skin, 0.3) if v2 else eyes, Vector3(1.0, 1.0, 0.45), 6, 3)
+		glow = 0.8 if v2 else 1.0
+		sph("iris_" + e[0], 0.036 * hr, Vector3(0.04 * hr, 0.045 * hr, -0.1 * hr), Color(1, 1, 1), Vector3(1, 1, 0.5), 4, 2)
+		glow = ff
+		# the lid's crease: a darker line (at night a smiling, squeezed eye read only by it: 1.39:1 in run 13)
+		sph("eye_" + e[0], 0.2 * hr, Vector3(0, 0.125 * hr, -0.02 * hr), CastRig.darker(skin * 0.42, skin, 0.4) if v2 else skin.darkened(0.4), Vector3(1.0, 0.16, 0.3), 5, 2)
+		if v2:
+			glow = ff
+		else:
+			glow = 0.12 if skin_lum < 0.45 and age != "old" else 0.0
 		sph("brow_" + e[0], 0.25 * hr, Vector3.ZERO, bc, Vector3(1.0, 0.42, 0.36), 5, 2)
 		glow = 0.0
 	var hg: Transform3D = _rest_g[B["head"]]
 	if lo:
 		sph("mouth_c", 0.14 * hr, Vector3(0, 0.01 * hr, 0.02 * hr), lips.darkened(0.2), Vector3(1.3, 0.35, 0.4), 4, 2)
 	else:
-		_mouth(hg, lips)
+		_mouth(hg, lips, skin, v2)
 	glow = 0.0
 	mark("face")
 	_hair_and_things(skin, hair, top)
 
-func _mouth(hg: Transform3D, lips: Color) -> void:
-	glow = 0.18
+func _mouth(hg: Transform3D, lips: Color, skin := Color(0.8, 0.6, 0.5), v2 := false) -> void:
+	var ff := CastRig.face_fill(skin) if v2 else 0.0
+	glow = ff if v2 else 0.18
 	tube([hg * Vector3(-0.24 * hr, -0.5 * hr, -0.78 * hr), hg * Vector3(-0.12 * hr, -0.515 * hr, -0.83 * hr), hg * Vector3(0, -0.52 * hr, -0.85 * hr), hg * Vector3(0.12 * hr, -0.515 * hr, -0.83 * hr), hg * Vector3(0.24 * hr, -0.5 * hr, -0.78 * hr)],
 		[0.05 * hr, 0.065 * hr, 0.068 * hr, 0.065 * hr, 0.05 * hr],
 		[["mouth_l", "mouth_l", 0.0], ["mouth_l", "mouth_c", 0.78], ["mouth_c", "mouth_c", 0.0], ["mouth_c", "mouth_r", 0.22], ["mouth_r", "mouth_r", 0.0]],
 		lips, 5, true, true, Vector3(0, 0, -1))
-	glow = 0.0
-	sph("mouth_o", 0.19 * hr, Vector3.ZERO, Color(0.28, 0.06, 0.07), Vector3(1.15, 0.85, 0.3), 7, 3)
-	glow = 0.45
-	boxm("mouth_o", Vector3(0.23 * hr, 0.055 * hr, 0.03 * hr), Vector3(0, 0.1 * hr, -0.035 * hr), Color(0.98, 0.97, 0.93))
+	if v2:
+		# a light on the lower lip (it rides on the lower lip's middle)
+		sph("mouth_c", 0.062 * hr, Vector3(0, -0.032 * hr, -0.052 * hr), lips.lerp(skin.lightened(0.45), 0.55), Vector3(1.5, 0.42, 0.4), 4, 2)
+	glow = ff
+	sph("mouth_o", 0.19 * hr, Vector3.ZERO, CastRig.darker(Color(0.28, 0.06, 0.07), skin, 0.25) if v2 else Color(0.28, 0.06, 0.07), Vector3(1.15, 0.85, 0.3), 7, 3)
+	glow = ff if v2 else 0.45
+	boxm("mouth_o", Vector3(0.23 * hr, 0.055 * hr, 0.03 * hr), Vector3(0, 0.1 * hr, -0.035 * hr), Color(0.95, 0.93, 0.88) if v2 else Color(0.98, 0.97, 0.93))
 	glow = 0.0
 
 func _hair_and_things(_skin: Color, hair: Color, _top: Color) -> void:
@@ -1140,9 +1306,10 @@ func _hair_and_things(_skin: Color, hair: Color, _top: Color) -> void:
 	# ---- hair with a shape, and hats
 	var style := str(spec.get("hair_style", "short"))
 	var hat := str(spec.get("hat", ""))
-	var hc := Vector3(0, 0.13 * hr, 0.19 * hr)
+	# the cap of hair sits back from the face (5 Dec: forward, the curly one covered the eyes and brows)
+	var hc := Vector3(0, 0.13 * hr, 0.26 * hr)
 	if style != "bald" and hat != "beanie":
-		sph("head", hr, hc, hair, Vector3(0.8, 0.98, 0.97) * (1.06 if style == "curly" else 1.0), 10, 6)
+		sph("head", hr, hc, hair, Vector3(0.8, 0.98, 0.97) * (Vector3(1.07, 1.05, 1.0) if style == "curly" else Vector3.ONE), 10, 6)
 	match style:
 		"short":
 			sph("head", hr * 0.36, Vector3(0.1 * hr, 0.8 * hr, -0.4 * hr), hair, Vector3(1.5, 0.5, 1.1), 8, 4, Vector3(0.25, 0, -0.15))
@@ -1248,6 +1415,7 @@ func _skirt(top_y: float, hem_y: float, r_top: float, r_hem: float, col: Color, 
 	var bh: int = B["hips"]
 	var bl: int = B["leg0_l"]
 	var br: int = B["leg0_r"]
+	var bk: int = B.get("skirt_b", bh)
 	var zc := 0.01 * H / 1.7
 	var base := _V.size()
 	skirt_at = [base, n, rings + 2]
@@ -1264,17 +1432,18 @@ func _skirt(top_y: float, hem_y: float, r_top: float, r_hem: float, col: Color, 
 			var z := -cos(a) * r * 0.82 + zc
 			var nn := Vector3(sin(a), 0.25 * (r_hem - r_top) / maxf(top_y - hem_y, 0.01), -cos(a) * 0.82).normalized()
 			var front := clampf(0.5 - 0.5 * cos(a) * -1.0, 0.0, 1.0)      # 1 at the front, 0 at the back
-			var fk := follow * lerpf(0.35, 1.0, front)
+			var fk := follow * front
 			var sl := clampf(0.5 - 0.5 * x / maxf(0.55 * r, 0.001), 0.0, 1.0)
 			var wl := fk * sl
 			var wr2 := fk * (1.0 - sl)
+			var wk := follow * (1.0 - front)
 			_V.append(Vector3(x, y, z))
 			_N.append(nn)
 			var cc := _col(Vector3(x, y, z), nn, c)
 			cc.a = 1.0
 			_C.append(cc)
-			_BI.append_array([bh, bl, br, 0])
-			_BW.append_array([1.0 - wl - wr2, wl, wr2, 0.0])
+			_BI.append_array([bh, bl, br, bk])
+			_BW.append_array([1.0 - wl - wr2 - wk, wl, wr2, wk])
 	for j in rows - 1:
 		for i in n:
 			var a0 := base + j * n + i
@@ -1384,6 +1553,7 @@ func pose_frame(dt: float) -> void:
 		act_t += dt
 		if act_t >= act_len:
 			act_name = ""
+	_perform_tick()
 	var a := act_name
 	var k := act_k()
 	var spd := speed
@@ -1452,6 +1622,15 @@ func pose_frame(dt: float) -> void:
 			tg["smile"] = 0.7; tg["brow"] = 0.4; tg["mouth_open"] = 0.35 * _ss(0.45, 0.6, k)
 		"cheeks":
 			tg["smile"] = 0.25; tg["mouth_open"] = 0.5; tg["brow"] = 1.0; tg["eye_open"] = 1.25
+		"gasp":
+			tg["smile"] = 0.0; tg["mouth_open"] = 0.75 * _ss(0.0, 0.12, k); tg["brow"] = 1.0; tg["eye_open"] = 1.3; tg["worry"] = 0.3
+		"tut_tut":
+			# stern, two little clicks of the tongue ("tut", "tut"), the head shaken; then she cannot keep it up
+			var crack := _ss(0.66, 0.76, k)
+			tg["smile"] = lerpf(-0.55, 0.5, crack); tg["brow"] = lerpf(-0.8, 0.3, crack)
+			tg["eye_open"] = lerpf(0.8, 1.0, crack); tg["eye_happy"] = 0.45 * crack
+			tg["mouth_open"] = 0.22 * (maxf(0.0, 1.0 - absf(k - 0.2) / 0.035) + maxf(0.0, 1.0 - absf(k - 0.3) / 0.035)) + 0.2 * crack * absf(sin(act_t * 9.0)) * (1.0 - _ss(0.82, 0.9, k))
+			shake = sin((act_t - 0.48 * act_len) * 7.0) * 0.3 * _ss(0.47, 0.52, k) * (1.0 - _ss(0.63, 0.68, k))
 		"tip_cap", "give", "take", "dust":
 			tg["smile"] = maxf(tg["smile"], 0.75); tg["eye_happy"] = maxf(tg["eye_happy"], 0.3)
 		"jump_arms":
@@ -1708,6 +1887,41 @@ func pose_frame(dt: float) -> void:
 				act_reach.append(["r" if sx > 0.0 else "l", hg_now * Vector3(sx * 0.95 * hx, -0.32 * hr, -0.55 * hr), up, "grip"])
 			hd_y += 0.12 * sin(act_t * 6.0) * up
 			sp_p += -0.06 * up
+		"gasp":
+			# both hands fly to her cheeks, a little start backwards
+			var up := _ss(0.0, 0.12, k) * (1.0 - _ss(0.85, 1.0, k))
+			for sx in [-1.0, 1.0]:
+				act_reach.append(["r" if sx > 0.0 else "l", hg_now * Vector3(sx * 0.95 * hx, -0.32 * hr, -0.55 * hr), up, "grip"])
+			sp_p += 0.1 * up * (1.0 - _ss(0.2, 0.5, k)) - 0.04 * up
+			hd_p += 0.1 * up
+			root_y += 0.03 * s * sin(PI * clampf(k / 0.2, 0.0, 1.0))
+		"tut_tut":
+			# hands to her hips (0 to 0.75), the right one leaves to wag a finger (0.12 to 0.5),
+			# both back while she shakes her head (0.47 to 0.68), then a half smile, a laugh in the
+			# shoulders and a kind shoo with the right hand (0.76 to 0.97)
+			var hips := _ss(0.0, 0.08, k) * (1.0 - _ss(0.74, 0.84, k))
+			var wag := _ss(0.12, 0.18, k) * (1.0 - _ss(0.44, 0.5, k))
+			var shoo_w := _ss(0.76, 0.82, k) * (1.0 - _ss(0.94, 1.0, k))
+			for i in 2:
+				var sx := -1.0 if i == 0 else 1.0
+				var hw := hips * (1.0 - (wag + shoo_w if i == 1 else 0.0))
+				arms[i][0] += -0.22 * hw
+				arms[i][1] += 0.62 * hw
+				arms[i][3] += 1.35 * hw
+				arms[i][4] += 1.3 * sx * hw
+			finger[1] = wag
+			arms[1][0] += 0.55 * wag
+			arms[1][1] += -0.05 * wag
+			arms[1][3] += 1.95 * wag
+			arms[1][2] += 0.5 * sin(act_t * 11.0) * wag
+			hd_y += 0.08 * sin(act_t * 5.5) * wag
+			hd_p += -0.1 * wag + 0.12 * _ss(0.66, 0.74, k)
+			sp_p += -0.07 * wag + 0.04 * hips
+			arms[1][0] += (0.85 + 0.45 * maxf(0.0, sin(act_t * 9.0))) * shoo_w
+			arms[1][3] += (0.3 + 0.55 * maxf(0.0, sin(act_t * 9.0 + 1.2))) * shoo_w
+			var crack := _ss(0.68, 0.74, k) * (1.0 - _ss(0.86, 0.92, k))
+			chest_up += 0.014 * s * absf(sin(act_t * 9.0)) * crack
+			root_y += -0.012 * s * absf(sin(act_t * 9.0)) * crack
 		"tip_cap":
 			var up := _ss(0.0, 0.3, k) * (1.0 - _ss(0.62, 0.92, k))
 			act_reach.append(["r", hg_now * Vector3(0.15 * hr, 0.72 * hr, -1.0 * hr), up, "grip"])
@@ -1799,11 +2013,13 @@ func pose_frame(dt: float) -> void:
 				legs[i][1] += -0.72 * up
 				legs[i][2] += 0.36 * up
 			root_y += -0.065 * H * up
-			# the free left hand opens, palm up, low and out to the side: "come here"
-			arms[0][0] += 0.55 * up
-			arms[0][1] += 0.55 * up
-			arms[0][3] += 1.1 * up
-			arms[0][4] += 1.2 * up
+			# the free left hand opens, palm up, at the waist (the upper arm stays down at the side;
+			# sheet 3: held out sideways it read as an arm stretched out): "come here"
+			arms[0][0] += 0.3 * up
+			arms[0][1] += 0.12 * up
+			arms[0][3] += 1.3 * up
+			arms[0][4] += 0.3 * up            # (a big twist swung the bent forearm out sideways)
+			arms[0][2] += -0.6 * up           # the palm turned up
 			# pats on the right knee, two or three, to call her
 			var pat := maxf(0.0, sin((act_t - 0.6) * 15.0)) * _ss(0.25, 0.32, k) * (1.0 - _ss(0.8, 0.88, k))
 			late.append(["r", "leg1_r", "leg0_r", 0.5, Vector3(0.01 * H, 0.02 * H + 0.1 * H * pat, -0.05 * H), up, "rest"])
@@ -2087,6 +2303,9 @@ func pose_frame(dt: float) -> void:
 	# ---- write the spine and the head
 	pose("root", Vector3(0, _face_yaw, 0), Vector3(_step.x, root_y, _step.z))
 	pose("hips", Vector3(hip_p, ch_y * 0.5, hip_roll), Vector3(hip_x, 0, hips_back))
+	if B.has("skirt_b"):
+		# the skirt's back follows the thighs' mean swing: a little standing, nearly all of it seated
+		pose("skirt_b", Vector3((float(legs[0][0]) + float(legs[1][0])) * 0.5 * lerpf(0.35, 0.9, w_sit), 0, 0))
 	pose("spine", Vector3(sp_p, 0, 0))
 	pose("chest", Vector3(ch_p, -ch_y + ch_y * 0.5, ch_r), Vector3(0, chest_up, 0))
 	_compute()

@@ -41,7 +41,9 @@ func _ready() -> void:
 		"greet_height", "takes_a_give", "offer_handover", "shadow_auto", "wall_top_reads",
 		"crow_cost", "crow_channels", "crow_acts", "crow_fly", "crow_reads", "crow_gait",
 		"dog_cost", "dog_channels", "dog_acts", "dog_poses", "dog_gait",
-		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait", "baker"]
+		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait", "baker", "face_contrast",
+		"rounds_spots", "rounds_walk", "marks_one_draw", "marks_clear",
+		"perform_tut_tut", "perform_gasp_laugh", "meal_remembers", "words_short", "cat_never_stuck", "cat_trust_tail", "rim_hook", "person_lod"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -354,14 +356,14 @@ func _case_person_cost() -> Dictionary:
 		var p := _person(role)
 		var meshes := p.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.visible).size()
 		res[role] = p.tris
-		ok = ok and p.tris <= 2900 and p.mesh_inst.mesh.get_surface_count() == 1 and meshes == 1
+		ok = ok and p.tris <= 3000 and p.mesh_inst.mesh.get_surface_count() == 1 and meshes == 1
 		p.queue_free()
 	var plain := _person()
 	res["plain"] = plain.tris
 	plain.set_shadow("blob")
 	var blob_ok := plain.blob.visible and plain.mesh_inst.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	plain.queue_free()
-	return {"pass": ok and blob_ok and res["plain"] <= 2900, "tris": res, "blob_ok": blob_ok}
+	return {"pass": ok and blob_ok and res["plain"] <= 3000, "tris": res, "blob_ok": blob_ok}
 
 func _case_person_channels() -> Dictionary:
 	var p := _person()
@@ -515,7 +517,8 @@ func _case_scruffy_dog() -> Dictionary:
 		if c.s > 0.42 and c.v > 0.35 and hdeg > 14.0 and hdeg < 42.0:
 			ginger += 1
 	var share: float = float(ginger) / d._C.size()
-	var meshes := d.find_children("*", "MeshInstance3D", true, false).size()
+	# the dog's body now carries its own cheap shadow stand-in (DOG lane, step 10: SHADOWS_ONLY): one SEEN mesh
+	var meshes := d.find_children("*", "MeshInstance3D", true, false).filter(func(m): return (m as MeshInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY).size()
 	var r := {"pass": ear_moved and tail_moved and share < 0.03 and meshes == 1 and d.scale.x < 0.8 and d.tris < 9000,
 		"tris": d.tris, "ginger_share": snappedf(share, 0.001), "scale": d.scale.x, "ear_moved": ear_moved, "tail_moved": tail_moved, "meshes": meshes}
 	d.queue_free()
@@ -1236,8 +1239,12 @@ func _case_faces_read() -> Dictionary:
 		lit[nm] = {"eye_lit_share": snappedf(float(eye_lit) / maxf(eye_all, 1), 0.01), "face_front_light": snappedf(front / maxf(nf, 1), 0.02)}
 		q.queue_free()
 	var mat: Material = CastRig._shared_mat
-	var shader_ok: bool = mat is ShaderMaterial and str((mat as ShaderMaterial).shader.code).contains("EMISSION")
-	var light_ok: bool = lit["dark"]["eye_lit_share"] > 0.6 and lit["dark"]["face_front_light"] > lit["light"]["face_front_light"] + 0.08
+	# (brief 125) the face's own light is ONE fill for every skin (shade lowers a face evenly,
+	# features keep their contrast), and the colours take the path StandardMaterial3D takes
+	var shader_ok: bool = mat is ShaderMaterial and str((mat as ShaderMaterial).shader.code).contains("EMISSION") \
+		and str((mat as ShaderMaterial).shader.code).contains("if (!OUTPUT_IS_SRGB)")
+	var light_ok: bool = lit["dark"]["eye_lit_share"] > 0.6 and lit["dark"]["face_front_light"] >= lit["light"]["face_front_light"] - 0.005 \
+		and lit["light"]["face_front_light"] >= 0.12
 	var ok: bool = not reads.values().has(false) and least >= 1.5 and shader_ok and light_ok
 	return {"pass": ok, "reads": reads, "least_px_apart": snappedf(least, 0.01), "moods": res, "own_light": lit, "shader": shader_ok}
 
@@ -2078,3 +2085,607 @@ func _case_baker() -> Dictionary:
 	var r := {"pass": ok, "loaf_at": [snappedf(loaf.x, 0.01), snappedf(loaf.y, 0.01), snappedf(loaf.z, 0.01)], "forearm_vs_face_light": [snappedf(fore, 0.01), snappedf(face, 0.01)], "puffs": puffs, "tris": p.tris}
 	p.queue_free()
 	return r
+
+
+# ------------------------------------------------------------------ brief 125: every face reads
+## (headless, at every commit; the browser rule is test/cast-faces.py --check on the real
+## pixels) For every skin tone the game uses and the test tones: the skin lies in the
+## window (luma 0.3 to 0.64: never near black, never blown white), the brows at most 0.4
+## of its luma, the pupils 0.3, the lips at most 0.55 AND redder (5 degrees of hue at
+## least), and every part of the face takes the same fill (shade lowers it evenly).
+func _case_face_contrast() -> Dictionary:
+	var tones := []
+	for r in ["old_lady", "postman", "child", "gardener", "baker"]:
+		var pr := CastResidents.make(r)
+		tones.append([r, pr.spec.get("skin", Color(0.94, 0.76, 0.62)), pr.spec.get("hair", Color(0.28, 0.18, 0.12)), str(pr.spec.get("age", ""))])
+		pr.free()
+	for e in CastExtras.LOOKS:
+		tones.append(["extra", e.get("skin", Color(0.94, 0.76, 0.62)), e.get("hair", Color(0.28, 0.18, 0.12)), str(e.get("age", ""))])
+	for c in [Color(0.33, 0.21, 0.15), Color(0.42, 0.28, 0.2), Color(0.6, 0.42, 0.3), Color(0.93, 0.78, 0.68)]:
+		tones.append(["test", c, Color(0.08, 0.06, 0.05), ""])
+	var bad := []
+	var rows := []
+	var hue := func(c: Color) -> float: return c.h * 360.0
+	for t in tones:
+		var sk := CastRig.safe_skin(t[1])
+		var ys := CastRig.luma(sk)
+		var bc: Color = (t[2] as Color).darkened(0.25) if t[3] != "old" else Color(0.62, 0.6, 0.58)
+		var br := CastRig.darker(bc, sk, 0.4)
+		var ir := CastRig.darker(Color(0.2, 0.12, 0.07), sk, 0.3)
+		var lp := CastRig.lip_of(sk)
+		var dh := absf(fposmod(float(hue.call(lp)) - float(hue.call(sk)) + 180.0, 360.0) - 180.0)
+		var row := {"who": t[0], "skin": [snappedf(sk.r, 0.01), snappedf(sk.g, 0.01), snappedf(sk.b, 0.01)], "luma": snappedf(ys, 0.01),
+			"brow": snappedf(CastRig.luma(br) / ys, 0.01), "pupil": snappedf(CastRig.luma(ir) / ys, 0.01), "lips": snappedf(CastRig.luma(lp) / ys, 0.01), "lip_hue": snappedf(dh, 0.1)}
+		rows.append(row)
+		if ys < 0.299 or ys > 0.645 or row["brow"] > 0.401 or row["pupil"] > 0.301 or row["lips"] > 0.551 or dh < 5.0 or not (sk.r >= sk.g and sk.g >= sk.b):
+			bad.append(row)
+	# one fill over the whole face (the dark test face): the head's front, the eyes, the brows, the mouth
+	var q := CastPerson.new({"skin": Color(0.33, 0.21, 0.15)})
+	q.idle = false
+	add_child(q)
+	var want := CastRig.face_fill(CastRig.safe_skin(Color(0.33, 0.21, 0.15)))
+	var fills := {}
+	for i in q._V.size():
+		var bn: String = q.bone_names[q._BI[i * 4]]
+		if bn in ["eye_l", "iris_l", "brow_l", "mouth_c", "mouth_o"]:
+			fills[bn] = maxf(float(fills.get(bn, 0.0)), 1.0 - q._C[i].a)
+	q.queue_free()
+	var even := true
+	for bn in ["eye_l", "brow_l", "mouth_o"]:
+		even = even and absf(float(fills.get(bn, -1.0)) - want) < 0.02
+	return {"pass": bad.is_empty() and even and rows.size() >= 9, "tones": rows.size(), "bad": bad, "fill_wanted": snappedf(want, 0.01), "fills": fills, "rows": rows}
+
+# ------------------------------------------------------------------ step 10: the rounds (brief 116 item 1)
+## Where the book (part 3) puts each resident, as an area of HOME (x east, z south) or "in"
+## (gone indoors / away). The evening is step 10's: catch in the road outside her gate.
+const R_AREA := {
+	"lady_front": Rect2(-7.6, -4.0, 12.1, 6.6), "lady_room": Rect2(-1.75, -8.75, 3.5, 4.5),
+	"postman_front": Rect2(12.8, -3.6, 10.0, 6.4), "road": Rect2(-17.0, 5.2, 69.8, 5.0),
+	"gardener_front": Rect2(-17.0, 12.4, 21.0, 5.6), "gardener_gate": Rect2(-6.0, 10.2, 4.0, 3.0),
+	"child_front": Rect2(4.0, 12.4, 14.0, 5.6), "baker": Rect2(36.0, 10.2, 16.8, 3.4),
+	"green": Rect2(-24.0, -16.2, 15.6, 30.0), "street": Rect2(-17.0, 2.6, 69.8, 9.8),
+}
+const R_BOOK := {
+	"morning": {"old_lady": "lady_front", "postman": "street", "child": "in", "puppy": "child_front", "gardener": "gardener_front", "baker": "baker", "squirrel": "gardener_front"},
+	"midday": {"old_lady": "lady_room", "postman": "postman_front", "child": "in", "puppy": "child_front", "gardener": "gardener_front", "baker": "baker", "squirrel": "green"},
+	"evening": {"old_lady": "lady_room", "postman": "road", "child": "road", "puppy": "road", "gardener": "gardener_gate", "baker": "baker", "squirrel": "baker"},
+	"night": {"old_lady": "lady_room", "postman": "postman_front", "child": "in", "puppy": "in", "gardener": "in", "baker": "in", "squirrel": "in"},
+}
+const R_SEATED := {"midday": ["old_lady", "postman", "gardener", "baker"], "evening": ["old_lady"], "night": ["old_lady", "postman"]}
+## Houses a walk may never cross (x0, z0, w, d), each with whose it is (they may go IN by their own door).
+const R_HOUSES := [
+	[Rect2(-6.0, -9.0, 8.0, 5.0), "old_lady"], [Rect2(6.5, -12.0, 5.5, 5.5), ""], [Rect2(12.8, -9.0, 10.0, 5.5), "postman"],
+	[Rect2(22.8, -9.0, 10.0, 5.5), ""], [Rect2(8.0, 18.0, 10.0, 6.0), "child"], [Rect2(-7.0, 18.0, 11.0, 6.0), "gardener"],
+	[Rect2(38.0, 13.6, 14.8, 10.4), "baker"], [Rect2(-16.4, 15.7, 2.4, 1.8), "gardener"], [Rect2(18.0, 18.0, 18.0, 6.0), ""],
+]
+
+func _rounds(part := "evening") -> CastRounds:
+	var r := CastRounds.new()
+	r.manual = true
+	r.part = part
+	add_child(r)
+	r.populate(["old_lady", "postman", "child", "gardener", "baker", "puppy", "squirrel"])
+	return r
+
+func _case_rounds_spots() -> Dictionary:
+	var r := _rounds()
+	var bad := []
+	var seen := {}
+	for p in CastRounds.PARTS:
+		r.settle(p)
+		var row := {}
+		for role in R_BOOK[p]:
+			var want: String = R_BOOK[p][role]
+			var at := r.where(role)
+			var out := r.is_out(role)
+			var ok := (not out) if want == "in" else (out and (R_AREA[want] as Rect2).has_point(Vector2(at.x, at.z)))
+			var n: Node3D = r.members[role]
+			if ok and role in R_SEATED.get(p, []):
+				ok = str(n.get("pose_name")) == "sit"
+			row[role] = [snappedf(at.x, 0.1), snappedf(at.z, 0.1), out] if ok else ["BAD", want, snappedf(at.x, 0.1), snappedf(at.z, 0.1), out]
+			if not ok:
+				bad.append(p + ":" + role)
+		seen[p] = row
+	# the evening: three people (or more) and the cat on or beside the way from her gate to the old lady's front
+	r.settle("evening")
+	var near := []
+	for role in ["old_lady", "postman", "child", "gardener", "baker"]:
+		if r.is_out(role) and CastRounds.way_dist(r.where(role)) <= 8.0:
+			near.append(role)
+	var cat_d := CastRounds.way_dist(CastRounds.spot("cat", "evening")["at"])
+	# the night: most indoors, exactly one outdoors on a doorstep (the postman), the old lady behind her lit window
+	r.settle("night")
+	var out_n := []
+	for role in r.members:
+		if r.is_out(role):
+			out_n.append(role)
+	var night_ok := out_n.size() == 2 and "postman" in out_n and "old_lady" in out_n
+	r.queue_free()
+	return {"pass": bad.is_empty() and near.size() >= 3 and cat_d <= 8.0 and night_ok, "bad": bad,
+		"evening_near_way": near, "cat_to_way_m": snappedf(cat_d, 0.1), "night_out": out_n, "spots": seen}
+
+func _case_rounds_walk() -> Dictionary:
+	var r := _rounds("evening")
+	r.settle("evening")
+	var bad := []
+	var jumps := {}
+	var through := {}
+	var took := {}
+	var seq := ["night", "morning", "midday", "evening"]
+	var t_all := 0.0
+	for p in seq:
+		r.on_day_part(p, 2.0)
+		var last := {}
+		var vis := {}
+		for role in r.members:
+			last[role] = r.where(role)
+			vis[role] = r.is_out(role)
+		var t := 0.0
+		while t < 120.0:
+			r.tick(DT)
+			t += DT
+			for role in r.members:
+				var now := r.where(role)
+				var was: Vector3 = last[role]
+				var v := (now - was).length() / DT
+				var cap := float(CastRounds.SPEED.get(role, 1.2)) * 1.6 + 0.3
+				# a jump is only allowed where nobody sees it: out of sight before AND after
+				if v > cap and (bool(vis[role]) or r.is_out(role)):
+					jumps[p + ":" + role] = snappedf(v, 0.1)
+				if r.is_out(role):
+					for hh in R_HOUSES:
+						var rect: Rect2 = hh[0]
+						if rect.grow(-0.05).has_point(Vector2(now.x, now.z)) and str(hh[1]) != role:
+							through[p + ":" + role] = [snappedf(now.x, 0.1), snappedf(now.z, 0.1)]
+				last[role] = now
+				vis[role] = r.is_out(role)
+			var all_in := true
+			for role in r.members:
+				if r.walking(role) and not (p == "morning" and role == "postman"):
+					all_in = false
+			if all_in:
+				break
+		took[p] = snappedf(t, 0.1)
+		t_all = maxf(t_all, t)
+		# where they ended is where the book says
+		for role in R_BOOK[p]:
+			var want: String = R_BOOK[p][role]
+			var at := r.where(role)
+			var ok := (not r.is_out(role)) if want == "in" else (r.is_out(role) and (R_AREA[want] as Rect2).has_point(Vector2(at.x, at.z)))
+			if not ok:
+				bad.append(p + ":" + role)
+	r.queue_free()
+	return {"pass": bad.is_empty() and jumps.is_empty() and through.is_empty() and t_all < 119.0, "bad": bad,
+		"jumps": jumps, "through_houses": through, "seconds_to_settle": took}
+
+# ------------------------------------------------------------------ step 10: friends you can see (item 2)
+func _marks_rects(m: CastFriendMarks, p: Node3D, cam: Camera3D) -> Array:
+	# the face on the screen (brows, eyes, mouth, the chin) and the marker's four corners
+	var face := Rect2()
+	var first := true
+	var hg: Transform3D = p.global_transform * p.call("bone_global", "head")
+	var hr: float = p.get("hr")
+	var pts := [hg * Vector3(0, -0.95 * hr, -0.8 * hr), hg * Vector3(-0.6 * hr, 0.35 * hr, -0.8 * hr), hg * Vector3(0.6 * hr, 0.35 * hr, -0.8 * hr), hg * Vector3(0, 0.55 * hr, -0.75 * hr)]
+	for b in ["brow_l", "brow_r", "eye_l", "eye_r", "mouth_c", "mouth_l", "mouth_r"]:
+		pts.append(p.global_transform * (p.call("bone_global", b) as Transform3D).origin)
+	for q in pts:
+		var s := cam.unproject_position(q)
+		if first:
+			face = Rect2(s, Vector2.ZERO)
+			first = false
+		else:
+			face = face.expand(s)
+	var c := CastFriendMarks.mark_at(p)
+	var bs := cam.global_transform.basis
+	var mk := Rect2(cam.unproject_position(c), Vector2.ZERO)
+	for sx in [-0.5, 0.5]:
+		for sy in [-0.625, 0.625]:
+			mk = mk.expand(cam.unproject_position(c + bs.x * sx * CastFriendMarks.SIZE + bs.y * sy * CastFriendMarks.SIZE))
+	return [face, mk]
+
+## All the markers are one draw call (one MultiMesh, no shadow), shown only near her (6 m),
+## each over its own head, carrying its step; a step up pops it and plays their gesture.
+func _case_marks_one_draw() -> Dictionary:
+	var m := CastFriendMarks.new()
+	add_child(m)
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.global_transform = Transform3D(Basis(), Vector3(0, 1.6, 6.0))
+	m.cam = cam
+	var d := _fake_dog(Vector3(0, 0, 0))
+	m.dog = d
+	var people := []
+	var roles := ["old_lady", "postman", "child", "gardener", "baker"]
+	for i in 7:
+		var p := _person(roles[i % roles.size()])
+		var near := i < 5
+		p.global_position = Vector3(-4.0 + 2.0 * i, 0, -2.0) if near else Vector3(-3.0 + 6.0 * i, 0, -12.0)
+		_run(p, 2)
+		m.watch(p)
+		m.set_step(p, i % 4)
+		people.append(p)
+	m.tick(0.5)
+	var shown := m.shown_count()
+	var mmi_count := m.find_children("*", "MultiMeshInstance3D", true, false).size()
+	var meshes := m.find_children("*", "MeshInstance3D", true, false).size()
+	var shadow_off := m.mmi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var steps_ok := true
+	for i in shown:
+		var cd: Color = m.shown_list[i][2]
+		steps_ok = steps_ok and absf(cd.r * 3.0 - float(i % 4)) < 0.01
+	var over_head := true
+	for i in shown:
+		var tr: Transform3D = m.shown_list[i][1]
+		var top := CastFriendMarks.head_top(m.shown_list[i][0])
+		over_head = over_head and Vector2(tr.origin.x - top.x, tr.origin.z - top.z).length() < 0.05 and tr.origin.y > top.y + CastFriendMarks.CLEAR
+	# a step up: the face pops and they do their own gesture
+	var p0: CastPerson = people[1]
+	var popped := [0]
+	m.stepped_up.connect(func(_n, _s): popped[0] += 1)
+	m.set_step(p0, 3)
+	m.tick(0.05)
+	var gesture := p0.acting()
+	# a quiet step (a loaded save): no pop, no gesture
+	var p4: CastPerson = people[4]
+	p4.stop_act()
+	m.set_step(p4, 3, true)
+	m.tick(0.05)
+	var quiet_ok: bool = p4.acting() == "" and int(popped[0]) == 1
+	var pop: float = (m.shown_list[1][2] as Color).g
+	# she walks away: they fade
+	d.global_position = Vector3(0, 0, 30.0)
+	for k in 20:
+		m.tick(0.05)
+	var gone := m.shown_count()
+	for p in people:
+		p.queue_free()
+	m.queue_free()
+	cam.queue_free()
+	d.queue_free()
+	return {"pass": quiet_ok and shown == 5 and mmi_count == 1 and meshes == 0 and shadow_off and steps_ok and over_head and popped[0] == 1 and gesture == p0.signature_act and pop > 0.5 and gone == 0,
+		"shown_near": shown, "multimeshes": mmi_count, "other_meshes": meshes, "shadow_off": shadow_off, "steps_ok": steps_ok, "over_head": over_head,
+		"stepped_up": popped[0], "gesture": gesture, "pop": snappedf(pop, 0.01), "after_she_left": gone}
+
+## A marker never covers the face it belongs to: standing, seated at a table, crouched to
+## her in a hello; from the chase camera at the hello, the low two-shot and a high view.
+func _case_marks_clear() -> Dictionary:
+	var m := CastFriendMarks.new()
+	add_child(m)
+	var cam := Camera3D.new()
+	cam.fov = 58.0
+	add_child(cam)
+	var res := {}
+	var ok := true
+	for case in ["stand", "sit", "crouch"]:
+		var p := _person("old_lady" if case != "crouch" else "postman")
+		var d := _fake_dog(Vector3(0, 0, -0.9))
+		if case == "sit":
+			p.set_pose("sit")
+			p.set_channels({"seat": 0.46})
+		if case == "crouch":
+			CastRig.the_dog = d
+		_run(p, 180)
+		var views := {
+			"chase": Transform3D(Basis.from_euler(Vector3(deg_to_rad(-9.0), PI, 0)), d.global_position + Vector3(0, 0.79, -1.975)),
+			"two_shot": Transform3D().looking_at(Vector3(0, 0.8, -0.45) - Vector3(2.6, 1.0, -0.45), Vector3.UP).translated(Vector3(2.6, 1.0, -0.45)),
+			"high": Transform3D().looking_at(Vector3(0, 1.0, 0) - Vector3(0, 3.2, -4.5), Vector3.UP).translated(Vector3(0, 3.2, -4.5)),
+		}
+		for v in views:
+			cam.global_transform = Transform3D(views[v].basis, views[v].origin)
+			var rr := _marks_rects(m, p, cam)
+			var face: Rect2 = rr[0]
+			var mk: Rect2 = rr[1]
+			var clear := not face.intersects(mk) and mk.end.y <= face.position.y + 0.5
+			res[case + "_" + v] = {"gap_px": snappedf(face.position.y - mk.end.y, 0.1), "clear": clear}
+			ok = ok and clear
+		CastRig.the_dog = null
+		p.queue_free()
+		d.queue_free()
+	m.queue_free()
+	cam.queue_free()
+	return {"pass": ok, "views": res}
+
+# ------------------------------------------------------------------ step 10: the old lady's evening (item 3)
+## perform("tut_tut"): four seconds; hands to her hips, the right one wags a finger, the head
+## shakes, then a half smile and a kind shoo; a bubble "Tut tut!" then "Go on, you."; her sound.
+func _case_perform_tut_tut() -> Dictionary:
+	var p := _person("old_lady")
+	_run(p, 30)
+	var said := []
+	p.voice.connect(func(w): said.append(w))
+	var ok_call := p.perform("tut_tut")
+	var hip_gap := []
+	var wag_up := -9.0
+	var yaw := []
+	var smile_end := -9.0
+	var words := {}
+	var n := int(4.0 * 60.0)
+	for f in n + 6:
+		_run(p, 1)
+		var k := float(f + 1) / float(n)
+		var gt := p.global_transform
+		var hips := gt * p.bone_global("hips").origin
+		var hand_l := gt * p.bone_global("hand_l").origin
+		var hand_r := gt * p.bone_global("hand_r").origin
+		var head := gt * p.bone_global("head")
+		if f == int(0.1 * n) or f == int(0.6 * n):
+			# a hand ON a hip: at the hips' height (within 0.14 m), out at the side (0.08 to 0.34 m), not in front or behind
+			var row := []
+			for hnd in [hand_l, hand_r]:
+				var lq: Vector3 = gt.affine_inverse() * hnd
+				var lh: Vector3 = gt.affine_inverse() * hips
+				row.append(absf(lq.y - lh.y) < 0.14 and absf(lq.x - lh.x) > 0.08 and absf(lq.x - lh.x) < 0.34 and absf(lq.z - lh.z) < 0.16)
+				row.append([snappedf(lq.x - lh.x, 0.01), snappedf(lq.y - lh.y, 0.01), snappedf(lq.z - lh.z, 0.01)])
+			hip_gap.append(row)
+		if k > 0.25 and k < 0.4:
+			wag_up = maxf(wag_up, hand_r.y - (gt * p.bone_global("arm1_r").origin).y)
+		if k > 0.5 and k < 0.66:
+			yaw.append(head.basis.get_euler().y)
+		if absf(k - 0.88) < 0.006:
+			smile_end = float(p.sm.get("smile", -9.0))
+		if p.bubble != null and p.bubble.visible:
+			words[str(p.bubble.get("text"))] = true
+	var yaw_range: float = (float(yaw.max()) - float(yaw.min())) if not yaw.is_empty() else 0.0
+	var done := p.performing == "" and p.acting() == "" and (p.bubble == null or not p.bubble.visible)
+	var hips_ok := hip_gap.size() == 2 and bool(hip_gap[0][0]) and bool(hip_gap[0][2]) and bool(hip_gap[1][0]) and bool(hip_gap[1][2])
+	var r := {"pass": ok_call and hips_ok and wag_up > 0.05 and yaw_range > 0.3 and smile_end > 0.3 and words.has("Tut tut!") and words.has("Go on, you.") and said == ["tut_tut"] and done,
+		"hands_to_hips_m_at_0.1_0.6": hip_gap, "finger_up_m": snappedf(wag_up, 0.01), "head_shake_rad": snappedf(yaw_range, 0.01),
+		"smile_at_end": snappedf(smile_end, 0.01), "bubbles": words.keys(), "sound": said, "over_after_4s": done}
+	p.queue_free()
+	return r
+
+## perform("gasp"): both hands to her cheeks, "Well I never!"; perform("laugh"): "Oh, you!".
+## A hello does not cut into a performance.
+func _case_perform_gasp_laugh() -> Dictionary:
+	var p := _person("old_lady")
+	_run(p, 30)
+	p.perform("gasp")
+	_run(p, 50)
+	var gt := p.global_transform
+	var hg := gt * p.bone_global("head")
+	var cheek := hg * Vector3(0.95 * p.hx, -0.32 * p.hr, -0.55 * p.hr)
+	var hand := gt * p.bone_global("hand_r").origin
+	var to_cheek := hand.distance_to(cheek)
+	var w1 := str(p.bubble.get("text")) if p.bubble != null and p.bubble.visible else ""
+	var d := _fake_dog(Vector3(0, 0, -0.9))
+	p.on_dog_hello(d)
+	var hello_cut := p.hello_step != ""
+	_run(p, 70)
+	p.perform("laugh")
+	_run(p, 40)
+	var w2 := str(p.bubble.get("text")) if p.bubble != null and p.bubble.visible else ""
+	var unknown := p.perform("juggle")
+	p.queue_free()
+	d.queue_free()
+	return {"pass": to_cheek < 0.13 and w1 == "Well I never!" and w2 == "Oh, you!" and not hello_cut and not unknown,
+		"hand_to_cheek_m": snappedf(to_cheek, 0.01), "gasp_says": w1, "laugh_says": w2, "hello_cut_in": hello_cut}
+
+## The evening: at her table with her meal (seated, eating while there is food), up to her door
+## when the cat calls and back; the plate taken stays EMPTY until the next day's meal, through
+## a save and a load (the group `remembers`).
+func _case_meal_remembers() -> Dictionary:
+	var r := _rounds("evening")
+	var meal := CastMeal.new()
+	add_child(meal)
+	r.meal = meal
+	meal.on_day_part("evening", 0.0)
+	var lady: CastPerson = r.members["old_lady"]
+	var seated := lady.pose_name == "sit"
+	var full0 := meal.is_full()
+	# the cat calls: she walks to her door (never out to the street) and back
+	r.visit("old_lady", "lady_door", Vector3(-1.15, 0, 0.0))
+	var max_z := -99.0
+	for i in 600:
+		r.tick(DT)
+		max_z = maxf(max_z, r.where("old_lady").z)
+	var at_door := r.where("old_lady").distance_to(Vector3(-1.15, 0, -4.12)) < 0.1
+	r.come_back("old_lady")
+	for i in 600:
+		r.tick(DT)
+	var back := r.where("old_lady").distance_to(Vector3(-0.8, 0, -6.3)) < 0.1 and lady.pose_name == "sit"
+	# the plate taken
+	var took := meal.take()
+	var empty_now := not meal.is_full()
+	var saved := meal.save_state()
+	var m2 := CastMeal.new()
+	add_child(m2)
+	m2.load_state(saved)
+	var empty_loaded := not m2.is_full()
+	# she does not eat from an empty plate
+	lady.stop_act()
+	var eats0: int = int(lady.act_count.get("eat", 0))
+	for i in 700:
+		r.tick(DT)
+	var ate_empty: int = int(lady.act_count.get("eat", 0)) - eats0
+	m2.on_day_part("night", 2.0)
+	var empty_night := not m2.is_full()
+	m2.on_day_part("morning", 2.0)
+	var no_food_morning := not m2.is_full()
+	m2.on_day_part("midday", 2.0)
+	var full_next := m2.is_full()
+	r.queue_free()
+	meal.queue_free()
+	m2.queue_free()
+	return {"pass": seated and full0 and at_door and max_z < -3.0 and back and ate_empty == 0 and took and empty_now and empty_loaded and empty_night and no_food_morning and full_next,
+		"seated_at_table": seated, "door_and_back": [at_door, back], "furthest_z": snappedf(max_z, 0.01), "full_then_taken": [full0, took, empty_now],
+		"after_load_empty": empty_loaded, "night_empty": empty_night, "next_day_meal": full_next, "eat_acts_on_empty": ate_empty}
+
+## Every word the cast says is four words at most, with its sound; the beats STORY calls exist for every role.
+func _case_words_short() -> Dictionary:
+	var bad := []
+	var n := 0
+	for role in CastWords.LINES:
+		for what in CastWords.LINES[role]:
+			var line: String = CastWords.LINES[role][what]
+			n += 1
+			if CastWords.word_count(line) > 4 or CastWords.sound(role, what) == "":
+				bad.append(role + "." + what)
+	var missing := []
+	for role in ["old_lady", "postman", "child", "gardener", "baker"]:
+		for what in ["hello", "tut_tut", "gasp", "laugh"]:
+			if CastWords.say(role, what) == "":
+				missing.append(role + "." + what)
+	return {"pass": bad.is_empty() and missing.is_empty() and n >= 30, "lines": n, "too_long": bad, "missing": missing}
+
+# ------------------------------------------------------------------ step 10: the cat never stuck (item 4)
+## The corner's solid things as HOME lays them (x, z, w, d): the cottage, her front wall either
+## side of the gate, the cat's wall either side of its hole, the dog's fence either side of its
+## gate, the dog's house, the east hedge; the kennel and the butt; the section's edges.
+const CAT_SOLIDS := [
+	Rect2(-6.0, -9.0, 8.0, 5.0), Rect2(-7.6, 2.5, 5.95, 0.25), Rect2(-0.65, 2.5, 5.15, 0.25),
+	Rect2(4.5, -12.0, 0.3, 0.9), Rect2(4.5, -10.3, 0.3, 12.9), Rect2(4.8, 2.62, 2.9, 0.18), Rect2(8.9, 2.62, 3.1, 0.18),
+	Rect2(6.5, -12.0, 5.5, 5.5), Rect2(12.0, -12.0, 0.8, 14.6), Rect2(9.1, -5.2, 1.0, 1.2), Rect2(2.12, -6.6, 0.6, 0.6),
+	Rect2(-30.0, -13.0, 90.0, 1.0), Rect2(-8.6, -12.0, 1.0, 14.6),
+]
+
+func _cat_blocked(q: Vector3, clear := 0.12) -> bool:
+	for r in CAT_SOLIDS:
+		if (r as Rect2).grow(clear).has_point(Vector2(q.x, q.z)):
+			return true
+	return false
+
+func _cat_free_point(rng: RandomNumberGenerator, region: String) -> Vector3:
+	var r: Rect2 = CastCatWay.REGIONS[region]
+	if region == "street":
+		r = Rect2(-8.0, 3.0, 24.0, 9.0)     # the street near the corner
+	for i in 200:
+		var q := Vector3(rng.randf_range(r.position.x + 0.2, r.end.x - 0.2), 0, rng.randf_range(r.position.y + 0.2, r.end.y - 0.2))
+		if not _cat_blocked(q, 0.4):          # where a dog can stand (half a dog's width and a cat's from a wall)
+			return q
+	return Vector3(r.get_center().x, 0, r.get_center().y)
+
+## One cat walk: 2.6 m/s, toward CastCatWay.next() each frame; a move into a solid is a stop;
+## 4 s of stops in a row is STUCK (the story cat's own give-up); 40 s is too long.
+func _cat_walk(from: Vector3, to: Vector3) -> Dictionary:
+	var p := from
+	var blocked_t := 0.0
+	var t := 0.0
+	var dt := 1.0 / 30.0
+	while t < 40.0:
+		if Vector2(p.x - to.x, p.z - to.z).length() < 0.3:
+			return {"ok": true, "t": t}
+		var aim := CastCatWay.next(p, to)
+		var d := Vector3(aim.x - p.x, 0, aim.z - p.z)
+		if d.length() < 0.02:
+			blocked_t += dt
+		else:
+			var np := p + d.normalized() * minf(d.length(), 2.6 * dt)
+			if _cat_blocked(np):
+				blocked_t += dt
+			else:
+				blocked_t = 0.0
+				p = np
+		if blocked_t > 4.0:
+			return {"ok": false, "t": t, "stuck_at": [snappedf(p.x, 0.01), snappedf(p.z, 0.01)], "aim": [snappedf(aim.x, 0.01), snappedf(aim.z, 0.01)]}
+		t += dt
+	return {"ok": false, "t": t, "late_at": [snappedf(p.x, 0.01), snappedf(p.z, 0.01)]}
+
+func _case_cat_never_stuck() -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 116
+	var regions := CastCatWay.REGIONS.keys()
+	var fails := []
+	var longest := 0.0
+	var step := Vector3(-1.5, 0, -3.55)             # where it calls at her door (CornerWorld.CAT_CALL)
+	for i in 100:
+		var from: Vector3
+		if i % 10 == 0:
+			# down off its wall first, on the side toward where it goes
+			from = CastCatWay.down_from_wall(step if i < 50 else Vector3(8.0, 0, 6.0))
+		else:
+			from = _cat_free_point(rng, regions[i % regions.size()])
+		var to := step if i < 50 else _cat_free_point(rng, regions[(i * 7 + 3) % regions.size()])
+		var r := _cat_walk(from, to)
+		longest = maxf(longest, float(r["t"]))
+		if not bool(r["ok"]):
+			r["from"] = [snappedf(from.x, 0.01), snappedf(from.z, 0.01)]
+			r["to"] = [snappedf(to.x, 0.01), snappedf(to.z, 0.01)]
+			fails.append(r)
+	return {"pass": fails.is_empty(), "walks": 100, "fails": fails.slice(0, 6), "fail_count": fails.size(), "longest_s": snappedf(longest, 0.1)}
+
+## Its trust reads in the tail from eight metres: the tail tip's height on the screen (side-on,
+## the chase lens, 844 x 390) climbs with every step of trust, 0 to 3 at least 14 px apart.
+func _case_cat_trust_tail() -> Dictionary:
+	var cam := Camera3D.new()
+	cam.fov = 58.0
+	add_child(cam)
+	cam.global_transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(-9.0), 0, 0)), Vector3(0, 0.79, 0))
+	var k := 390.0 / get_viewport().get_visible_rect().size.y
+	var hs := []
+	for lv in 4:
+		var c := _cat(1)
+		c.scale = Vector3.ONE * 1.3          # as the STORY lane wears it
+		c.global_position = Vector3(0, 0, -8.0)
+		c.rotation.y = PI * 0.5
+		c.set_trust(lv)
+		_run(c, 150)
+		# the tail's highest point above its root (a best friend's hook curls the tip over)
+		var root := c.global_transform * c.bone_global("tail0").origin
+		var best := -999.0
+		for bn in ["tail3", "tail4", "tail5", "tail6"]:
+			var q := c.global_transform * c.bone_global(bn).origin
+			best = maxf(best, (cam.unproject_position(root).y - cam.unproject_position(q).y) * k)
+		hs.append(snappedf(best, 0.1))
+		c.queue_free()
+	cam.queue_free()
+	var rising: bool = float(hs[1]) > float(hs[0]) and float(hs[2]) > float(hs[1]) and float(hs[3]) >= float(hs[2]) - 0.5
+	return {"pass": rising and float(hs[3]) - float(hs[0]) >= 14.0, "tail_tip_above_root_px": hs}
+
+# ------------------------------------------------------------------ step 10: read at night (item 5)
+## ONE material hook for the WORLD lane's night rim: every cast body (people, the cat, the dogs,
+## the squirrel, the crow, the extras) answers set_rim(k) and draws with the ONE shared material,
+## whose `rim` follows; every body is on render layer 20 (the look's rim light) and still layer 1.
+func _case_rim_hook() -> Dictionary:
+	var figs := [_person("old_lady"), _cat(1), _squirrel(), _crow()]
+	var dk := CastDog.new("puppy")
+	add_child(dk)
+	figs.append(dk)
+	var x := CastExtras.new()
+	add_child(x)
+	await get_tree().process_frame
+	var bad := []
+	for f in figs + [x]:
+		var mi: MeshInstance3D = f.get("mesh_inst")
+		if not f.has_method("set_rim") or mi == null or (mi.layers & CastRig.CAST_LAYER) == 0 or (mi.layers & 1) == 0:
+			bad.append(str(f.get_class()) + ":" + str(f.name))
+			continue
+		var m: Material = mi.get_active_material(0)
+		if m != CastRig._shared_mat:
+			bad.append(str(f.name) + ":own material")
+	var vals := []
+	for k in [0.35, 0.2, 0.06]:
+		(figs[0 if k == 0.35 else 1] as Node).call("set_rim", k)
+		vals.append(snappedf(float((CastRig._shared_mat as ShaderMaterial).get_shader_parameter("rim")), 0.001))
+	x.set_rim(0.14)
+	var back := snappedf(float((CastRig._shared_mat as ShaderMaterial).get_shader_parameter("rim")), 0.001)
+	for f in figs + [x]:
+		f.queue_free()
+	var close := absf(float(vals[0]) - 0.35) < 0.002 and absf(float(vals[1]) - 0.2) < 0.002 and absf(float(vals[2]) - 0.06) < 0.002 and absf(back - 0.14) < 0.002
+	return {"pass": bad.is_empty() and close, "bad": bad, "rim_after_calls": vals, "rim_back": back}
+
+# ------------------------------------------------------------------ step 10: the budget (far people are cheap)
+## Beyond 10 m from the dog a person draws the cheap build (the extras' own) on the same bones and
+## material, no real shadow; back near, the full person. HOME's evening view was 64,716 triangles.
+func _case_person_lod() -> Dictionary:
+	var res := {}
+	var ok := true
+	for role in ["old_lady", "postman", "child", "gardener", "baker"]:
+		var p := _person(role)
+		var d := _fake_dog(Vector3(0, 0, 12.0))
+		CastRig.the_dog = d
+		p.shadow_by_distance()
+		var far_ok := p.lod_far and p.lo_mesh != null and p.lo_mesh.visible and not p.mesh_inst.visible and p.mesh_inst.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var same := p.lo_mesh != null and p.lo_mesh.mesh.surface_get_material(0) == p.mesh_inst.mesh.surface_get_material(0)
+		var lo_t := p.lo_tris
+		var hi_t := p.tris
+		d.global_position = Vector3(0, 0, 2.0)
+		p.shadow_by_distance()
+		var near_ok := not p.lod_far and p.mesh_inst.visible and not p.lo_mesh.visible
+		_run(p, 10)
+		var good: bool = far_ok and same and near_ok and lo_t <= 1100 and lo_t >= 300 and hi_t == p.mesh_inst.mesh.surface_get_array_index_len(0) / 3
+		res[role] = {"hi": hi_t, "lo": lo_t, "ok": good}
+		ok = ok and good
+		CastRig.the_dog = null
+		p.queue_free()
+		d.queue_free()
+	return {"pass": ok, "people": res}

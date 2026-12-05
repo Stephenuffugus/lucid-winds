@@ -101,6 +101,7 @@ func _box_size() -> Vector3:
 		"letter": return Vector3(0.18, 0.012, 0.11)
 		"fish": return Vector3(0.32, 0.06, 0.1)
 		"loaf": return Vector3(0.26, 0.12, 0.13)
+		"rope": return Vector3(0.5, 0.04, 0.3)
 	return Vector3(0.1, 0.1, 0.1)
 
 func _build_vis() -> void:
@@ -145,6 +146,18 @@ func _shape(g: StreetGeo, k: String, r: float, bs: Vector3) -> void:
 			for sx in [-0.12, 0.12]:
 				for sz in [-0.025, 0.025]:
 					g.sphere(0.032, Vector3(sx, 0, sz), Color(0.96, 0.93, 0.84), Vector3.ONE, 8, 4)
+		"rope":
+			# a skipping rope dropped in loops, a wooden handle at each end (red and blue)
+			var pts := []
+			for i in 15:
+				var t := i / 14.0
+				pts.append(Vector3(-0.24 + t * 0.48, -0.005, sin(t * TAU * 1.5) * 0.11 + cos(t * 5.0) * 0.03))
+			for i in pts.size() - 1:
+				var a: Vector3 = pts[i]
+				var b: Vector3 = pts[i + 1]
+				g.box(Vector3(a.distance_to(b) + 0.01, 0.014, 0.014), (a + b) * 0.5, Color(0.95, 0.85, 0.3), false, Basis(Vector3.UP, atan2(-(b - a).z, (b - a).x)))
+			g.cyl(0.018, 0.1, (pts[0] as Vector3) + Vector3(-0.05, 0.0, 0.0), Color(0.85, 0.2, 0.2), -1.0, 6, "build", Basis(Vector3.BACK, PI * 0.5))
+			g.cyl(0.018, 0.1, (pts[14] as Vector3) + Vector3(0.05, 0.0, 0.0), Color(0.2, 0.4, 0.85), -1.0, 6, "build", Basis(Vector3.BACK, PI * 0.5))
 		"letter":
 			g.box(bs, Vector3.ZERO, Color(0.97, 0.96, 0.9), false)
 			g.box(Vector3(0.03, 0.014, 0.03), Vector3(0.06, 0.002, -0.03), Color(0.85, 0.2, 0.2), false)
@@ -153,8 +166,19 @@ func _shape(g: StreetGeo, k: String, r: float, bs: Vector3) -> void:
 			g.box(Vector3(0.12, 0.07, 0.03), Vector3(0.03, -0.26, 0), Color(0.3, 0.45, 0.85), false)
 			g.box(Vector3(0.075, 0.05, 0.035), Vector3(0, -0.02, 0), Color(0.95, 0.95, 0.95), false)
 		"sheet":
-			g.box(Vector3(1.0, 0.8, 0.015), Vector3(0, -0.4, 0), Color(0.96, 0.95, 0.9), false)
-			g.box(Vector3(1.0, 0.06, 0.017), Vector3(0, -0.72, 0), Color(0.55, 0.75, 0.95), false)
+			# cloth, not a board (5 Dec: seen edge-on over a wall it was a white bar): five panels in folds, the
+			# hem blown out a little by the wind, a sag in the middle, off-white with two blue stripes
+			var wind := Basis(Vector3.RIGHT, 0.16)
+			for i in 5:
+				var xa := -0.5 + i * 0.2
+				var za := 0.0 if i % 2 == 0 else 0.09
+				var zb := 0.09 if i % 2 == 0 else 0.0
+				var hh := 0.8 + 0.05 * (1.0 - absf(i - 2.0) / 2.0)
+				var yaw := atan2(-(zb - za), 0.2)
+				var lean := wind * Basis(Vector3.UP, yaw)
+				g.box(Vector3(0.205, hh, 0.012), wind * Vector3(xa + 0.1, -hh * 0.5, (za + zb) * 0.5), Color(0.93, 0.92, 0.87).darkened(0.05 * (i % 2)), false, lean)
+				g.box(Vector3(0.207, 0.05, 0.014), wind * Vector3(xa + 0.1, -hh + 0.09, (za + zb) * 0.5), Color(0.55, 0.75, 0.95), false, lean)
+				g.box(Vector3(0.207, 0.025, 0.014), wind * Vector3(xa + 0.1, -hh + 0.17, (za + zb) * 0.5), Color(0.55, 0.75, 0.95), false, lean)
 
 func pos() -> Vector3:
 	if rb:

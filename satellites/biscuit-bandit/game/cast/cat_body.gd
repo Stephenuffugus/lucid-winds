@@ -423,10 +423,25 @@ func _shapes() -> void:
 
 # ------------------------------------------------------------------ the pose
 func _cv(k: String) -> float:
-	# a channel's target: the owner's value if given, else the mood's
+	# a channel's target: the owner's value if given, else its trust's tail, else the mood's
 	if ch.has(k):
 		return float(ch[k])
+	if trust >= 0 and (TRUST_TAIL[trust] as Dictionary).has(k):
+		return float(TRUST_TAIL[trust][k])
 	return float((MOODS[mood] as Dictionary).get(k, 0.0))
+
+## (step 10, brief 116 item 4) ITS TRUST IN THE TAIL, read from eight metres: 0 a stranger's
+## tail held low with a twitch, 1 level, 2 up, 3 straight up with the question-mark hook and a
+## slow happy quiver. The owner's channels still win; -1: the mood's tail.
+var trust := -1
+const TRUST_TAIL := [
+	{"tail_up": -0.55, "tail_hook": 0.0, "tail_lash": 0.35, "tail_flick": 0.0},
+	{"tail_up": 0.1, "tail_hook": 0.15, "tail_lash": 0.0, "tail_flick": 0.1},
+	{"tail_up": 0.55, "tail_hook": 0.3, "tail_lash": 0.0, "tail_flick": 0.25},
+	{"tail_up": 1.0, "tail_hook": 0.75, "tail_lash": 0.0, "tail_flick": 0.55},
+]
+func set_trust(level: int) -> void:
+	trust = clampi(level, -1, 3)
 
 func _sm(k: String, target: float, rate: float, dt: float) -> float:
 	var v: float = sm.get(k, target)
@@ -457,6 +472,9 @@ func pose_frame(dt: float) -> void:
 	var tgt := {}
 	for key in md:
 		tgt[key] = float(ch[key]) if ch.has(key) else float(md[key])
+		# its trust shows in the tail (the owner's channels and a fright still win)
+		if trust >= 0 and not ch.has(key) and a != "bolt" and (TRUST_TAIL[trust] as Dictionary).has(key):
+			tgt[key] = float(TRUST_TAIL[trust][key])
 	var wrap_want := 0.0
 	# acts lay their own wishes over the mood
 	match a:

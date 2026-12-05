@@ -1,6 +1,156 @@
 # NOTES-cast.md: Biscuit Bandit, the CAST lane (brief 73, 4 Dec 2026 evening)
 
 ## RESUME (keep this true after every commit)
+- SHIFT 6 (brief 127?, STEP 10 again: "Tut tut" as a comic beat, a marker that is the friend, step four at 12 m,
+  night faces, one deep skin tone back; from 10:26 UTC 5 Dec; the box booted 00:29 and may stop ~11:00).
+  Merged the dog's step 10 head 5d7f63179 (`biscuit-dec04`); rules 71/71 on it after one mend: the dog's body
+  now carries a SHADOWS_ONLY stand-in mesh, so `scruffy_dog` counts the meshes that are SEEN.
+  NEXT: 1 the Tut tut (person.gd act "tut_tut", show 5 shots in frame_two's place + chase), 2 the marker as the
+  friend's own face, 3 step four from 12 m, 4 night, 5 the deep tone. Sheet: sheets/cast-evening-2.png.
+- SHIFT 5 (brief 116, STEP 10 "the neighbours' evening", from 07:56 UTC 5 Dec; stop by 11:50, the box stops ~11:00).
+  Merged step 9 (`biscuit-world-dec04` 0ced1f3ff, 616569c03), rules 59/59 on it.
+- FINAL 10:20 (shift 5 stopped): `sheets/cast-evening.png` (12 shots, 227 KB) composed and OPENED. Wrong in it:
+  (1) in 4 of the 6 "Tut tut" frames her marker hides in the rose arch round her door (markers are depth-tested);
+  (2) the "Tut tut" from the chase camera was never re-shot after the fixes (only run 10's tut_3, old framing);
+  (3) the evening street is backlit (the sun is west, the way is west): the dog reads dark brown, the cat on
+  its wall is ~25 px, the gardener far and small; (4) the empty plate itself does not read through her
+  window (her, the marker and "Well I never!" do); (5) at night the postman on his step is ~20 px beside the
+  dog; (6) the friends line-up: hearts are specks at 7 m, step one and four stand alike; (7) the worst angle:
+  the stand-in dog's ear fills a corner; a marker near the lens (the puppy's in the hello) is very big.
+- STATE 10:18: ALL SIX ITEMS BUILT and committed, rules 71/71 at e02df2170. Sheets `sheets/cast-faces.png`
+  (midday, OLD beside NEW, 9 rows) and `sheets/cast-evening.png` (opened). The marker fault is FIXED and seen
+  (run 19). Run 20 (tut_4, tut_6 with markers) queued 10:02; recompose with `python3 test/cast-sheet-evening.py
+  /tmp/biscuit-scratch-cast/shots /home/codespace/lw-drafts/drops-dec04/biscuit/sheets/cast-evening.png`.
+  OPEN: the night faces rule 34/40 (the old lady's far brow, the darkest fond eyes); a marker's hearts are
+  specks beyond ~5 m.
+- NEXT (a later shift): see whether the markers draw in every frame; bigger hearts or a face that changes more
+  between steps (a child cannot tell step one from four at 7 m); the night far-brow; a cheaper far cat (2,826).
+- DONE 0 "EVERY FACE READS" (08:2x): browser run 3 (08:02, build 1e4356e9 = 1bb43244e) and run 4 (08:1x, build
+  ec1b417e = the rose lips below). The pale faces are no longer white (255/225/188 in the sun, was 255/255/253).
+  Seen large: a pale face's happy smile read as a red clown grin, so `CastRig.lip_of` turns a pale skin's lips
+  rose (lerp 0.75 toward skin x 0.8/0.6/0.6 above luma 0.45; contrast and hue rules still hold). The floor is SET:
+  `python3 test/cast-faces.py SHOTS --check --v 2` (FLOOR 1.5: brows, the weaker eye, the mouth vs the skin):
+  NEW 50/50 above, worst 1.64 (darkest test tone, porch shade, fond, the closed mouth); OLD worst 1.02.
+  Sheet `sheets/cast-faces.png` (`python3 test/cast-sheet-faces.py SHOTS OUT`): OLD beside NEW for four tones.
+- DONE 1 ROUNDS BY PART OF DAY: `game/cast/rounds.gd` (CastRounds). Add ONE under HomeWorld at its origin:
+  `var r := CastRounds.new(); home_world.add_child(r); r.populate()`. Groups `day_listener` (on_day_part walks
+  everyone to their new spot along the pavements: out of their own door, the child in through the arch) and
+  `remembers` (save_state {part}; load_state settles at once). The book's part 3 in HOME's coordinates (DAY,
+  PLACES). Evening: the child and the postman play catch in the road outside her gate (the book's "some
+  evenings"), the puppy between, the gardener at his gate, the old lady at her table, the cat (STORY's, data
+  only) on its wall. Night: the postman on his step, the old lady knitting in her chair, all others in.
+  Old lady and cat are STORY's: `CastRounds.spot(role, part)` gives their spots; `adopt(role, node)` drives one.
+  Rules `rounds_spots` (every part as the book; evening 4 people within 8 m of the way, the cat 5.8 m; night
+  2 out), `rounds_walk` (no jump in sight, never through a house, settled in under 37 s). 61/61.
+- DONE 2 FRIENDS YOU CAN SEE: `game/cast/friend_marks.gd` (CastFriendMarks): over a friend's head while the dog
+  is within 6 m, a small face (flat mouth -> a big open smile, golden at best friend) over three hearts, filled
+  one per step (0..3). ALL markers ONE draw call (a MultiMesh faced to the lens on the CPU, an unshaded shader,
+  no shadow, fog off). STORY hands the step: `marks.set_step(node, step)` (it calls the person's
+  `set_friend`, the standing look of brief 106) or calls `set_friend` itself (the marks see the change). A step
+  UP: the face pops (1.4 s) and the person plays `signature()`; signal `stepped_up(node, step)`. Who:
+  `marks.watch(node)` / `watch_rounds(rounds)`; the dog: `marks.dog` (else group "dog"). Rules
+  `marks_one_draw`, `marks_clear` (standing, seated, crouched in a hello; chase, two-shot, high: the marker is
+  3 to 9 px clear above the face). NOT SEEN in a browser yet (the headless renderer compiles no shader).
+- Face sheet recomposed 08:3x with OLD for four tones (40 old faces, worst 1.02; 872 KB).
+- DONE 3 THE OLD LADY'S EVENING + PERFORM: `person.perform(what)` -> bool: "tut_tut" (4.0 s: hands to her
+  hips, the right hand wags a finger, the head shakes 0.57 rad, then a half smile (0.5), a laugh in the
+  shoulders and a kind shoo; bubbles "Tut tut!" then "Go on, you."), "gasp" (1.8 s: both hands to her
+  cheeks, "Well I never!"), "laugh" ("Oh, you!"); signal `voice(what)` (her sound, SOUND lane) and
+  `performed(what)`; `performing` holds the name (a hello waits, the rounds' loop waits). The bubble
+  (`game/cast/bubble.gd`, CastBubble) sits BESIDE the head in the lens's plane (2 draws while shown).
+  Her evening: the rounds sit her at her table (seat 0.46) eating from a `CastMeal` (`game/cast/meal.gd`:
+  plate + sausages and mash, 1 draw); `rounds.visit("old_lady", "lady_door", face)` walks her to her doorway
+  (never further) and `rounds.come_back("old_lady")` back to her chair. `meal.take()` empties the plate; it
+  REMEMBERS (groups `remembers`, `day_listener`): empty until the next day's meal (midday or evening after a
+  night -> morning), through save/load; she does not eat from an empty plate. Rules `perform_tut_tut`,
+  `perform_gasp_laugh`, `meal_remembers`, `words_short`. 67/67.
+- DONE 6 (most of it) WORDS: `game/cast/words.gd` (CastWords.LINES, 37 lines, every one 4 words or fewer,
+  `say(role, what)`, `sound(role, what)` = "<role>.<what>" for the SOUND lane, `WORDS_ON` switch for the
+  owner's unanswered question 5). For the STORY lane: this is the table.
+- DONE 4 THE CAT NEVER STUCK: found by reading `story/story_cat.gd`: it walks STRAIGHT at its target and gives
+  up after 4 s against anything (its ray hits her 0.6 m front wall): a follow round a corner ends at a wall.
+  `game/cast/cat_way.gd` (CastCatWay): the corner's six open places and the six openings (her gate, the
+  passage's mouth, passage <-> back garden, the hole, the dog's gate, the dog's side path), the kennel and the
+  butt walked round; in an opening's throat it goes straight through (the rule found it cutting a fence post,
+  the cottage's corner and the hole's edge). STORY's one line: `_walk_to(CastCatWay.next(p, target), spd, dt)`;
+  off the wall: `CastCatWay.down_from_wall(toward)`. Rule `cat_never_stuck`: 100 walks from the wall top, the
+  lawn, the street, the back garden, the yard, behind the hole, to her step and to a dog: 100 arrive, longest
+  9.4 s. TRUST IN THE TAIL: `CastCat.set_trust(0..3)` (low with a twitch, level, up, straight up with the hook
+  and a quiver; the owner's channels and a fright still win). Rule `cat_trust_tail`: the tail's top above its
+  root at 8 m side-on: -6.3, 3.3, 15.1, 17 px.
+- DONE 5 (the hook; the look itself is for the sheet): the WORLD lane's two asks (NOTES-world "Asked of the
+  CAST lane"): every cast body's mesh on render layer 20 (`CastRig.CAST_LAYER`, bit 19, still layer 1) and ONE
+  material hook `set_rim(strength)` on every body (people, cat, dogs, squirrel, crow, extras): it sets `rim`
+  on the ONE material they all share (the look calls it by part: night 0.35, evening 0.2, day 0.06). Rule
+  `rim_hook`. 70/70. Evening and night faces: to be SEEN in `sheets/cast-evening.png` (not yet measured).
+- UNDER WAY: `sheets/cast-evening.png`. Show 5 (`game/cast/cast_show5.tscn`, extends show 4): HOME
+  (HomeWorld alone, without the town's reactions) worn with the WORLD lane's evening/night (`world_light.gd`
+  put on from outside), the rounds, the markers, the old lady and her meal, the cat on its wall, a stand-in
+  dog. The page draws ~1 frame a second and needs ~30 s to its first frame: 2 to 4 shots a run. Shots:
+  `node test/cast-shots5.mjs a,b` under the lock (street shots reuse one street; tut_1..6 go on from the
+  frame before, in order); faces in the evening/night: `BB_SHOTS=/tmp/biscuit-scratch-cast/shots-ev node
+  test/cast-faces.mjs tone0_v2_nt,...` then `python3 test/cast-faces.py /tmp/biscuit-scratch-cast/shots-ev
+  --check`. Compose: `python3 test/cast-sheet-evening.py /tmp/biscuit-scratch-cast/shots OUT`.
+- THE BUDGET, MEASURED (browser, whole view, HOME as laid without the town's reactions): the evening street
+  with everyone out from x 7.4 (run 9, before the far build): 70 draw calls / 64,716 triangles, OVER; the cast
+  19,944 of it (5 people, puppy, squirrel, cat). After `set_lod` (people beyond 10 m: 828-978 triangles) from
+  x 12 (run 10): 71 / 53,922. The "Tut tut" two-shot: 47 / 49,861. The markers: 1 draw; a bubble: 2.
+- SEEN (run 11, opened, 4 shots): the hello from the chase lens: the dog's body hid the kneeling child (only
+  her head and the marker showed); the plate: the dog on the butt hid the window (no old lady, no plate): both
+  reframed (from the side; from the passage); the night: the hedge hid the postman on his step (reframed from
+  in front of his); the worst angle (low in the road into the evening sun): the child backlit still reads, a
+  piece of the stand-in dog fills a corner. Measured: hello 55/56,131; plate 59/48,859; night 55/38,167;
+  worst 69/59,405 (the closest to the cap: the whole street from low in the road).
+- MEASURED (run 13, the face rows in the WORLD lane's evening and night, with a STAND-IN cast rim light in the
+  show, layer 20): 36/40 over the floor 1.5; under it, all "fond": the darkest test tone at night (eyes 1.39,
+  squeezed to slits), the old lady at night (grey brows 1.12 under the blue). Mended in 68d3f6d0c, NOT re-shot.
+- MEASURED (run 17, after the mend 68d3f6d0c, evening + night rows, the stand-in rim): 34/40 over 1.5, WORSE
+  for the old lady: her FAR brow (the weaker of the pair counts) sits at the head's edge against her white
+  hair in the three-quarter view: 1.04-1.09 in 4 of 5 night shade moods; by eye (crops opened, the points
+  marked) the near brow reads as a dark stroke. The darkest test tone's "fond" eyes still under (1.4). So the
+  night rule is NOT met; next: measure the near brow when the head is turned, or darken her brows further.
+- SEEN (runs 14-16, opened): the hello from the side reads (the child kneels, pats her, the ball in her hand,
+  the old lady visible through her window behind); the "Tut tut" frames 1-5 read in order: hands to her hips,
+  the finger up with "Tut tut!", the shake, "Go on, you." with the shoo (frame 6 not shot: out of time);
+  friends at step one and four (a line-up of ten, 74,256 triangles: a test, not a game view): at 7 m the
+  marker's face reads (golden at best friend), its hearts are specks, and the two stances look alike.
+  FIXED AND SEEN (run 19, e02df2170): the markers draw in every frame now (fixed MultiMesh slots, unused ones
+  shrunk far below, instead of changing visible_instance_count). WAS: the friend marker drew in some browser frames (the street, the chase hello, tut 1 and 2) and
+  NOT in others (the side hello, tut 3 to 5) though headless it is placed, faced to the lens and counted in
+  every one (`shown_list`); a MultiMesh update in the web renderer? Next: draw it as a plain mesh rebuilt
+  per frame, or set `mm.instance_count` each frame instead of `visible_instance_count`.
+- SEEN (run 10, opened): the markers draw (a face over hearts) over the child, the puppy, the postman; the
+  "Tut tut" reads (hands on hips, the finger up, the bubble) but a rose bush cut into the bubble's card (fixed:
+  drawn over everything) and the frame cut her marker (reframed); the cat on its wall is ~25 px long from the
+  evening street view, black and white on her pink wall: it reads, small; the evening view is backlit (the
+  WORLD lane's evening sun is in the west, the way to the old lady's front is west): the dog reads dark.
+- SHIFT 4 (brief 125, "every face reads, whatever its skin", from 07:21 UTC 5 Dec). STOPPED at 07:53 because
+  `reports/108-biscuit-step-nine.done` appeared after item 2's second commit. Two of three browser runs used.
+- WHY THE FACES WENT DARK (item 1, measured in browser pictures): the 06:01 shader (27cba2f91) turned vertex
+  colours sRGB -> linear ALWAYS; StandardMaterial3D (the old cast material, the dog, the town) does it only
+  `if (!OUTPUT_IS_SRGB)`, and the Compatibility renderer's output IS sRGB: the cast was darkened twice. The bench
+  (StandardMaterial3D 0.55/0.38/0.24) reached the screen at 203/141/92; a cast skin 0.6/0.42/0.3 at 112/65/50; the
+  darkest skin 0.33/0.21/0.15 at about 47/41/40 against brows 25/25/28 (the fog's black at 4 m). On top: every
+  feature was "darker than the skin" or the hair's colour (nothing to be darker than on a dark skin), and the eye
+  whites and catch-lights glowed (the two white dots).
+- MENDED (item 2, 80ff7fd0e + 1bb43244e): the colour path of StandardMaterial3D (`SHADER`; `SHADER_V1` kept
+  only for OLD pictures, `CastRig.face_v = 1`); skins kept in a window (luma floor 0.3, a knee above 0.5: the
+  fixed path turned a 0.93 skin white, 255/255/253 in run 2); features at a FIXED share of the skin's luma
+  (brows 0.4, pupils 0.3, the lid crease 0.55, lips 0.42 to 0.55 and redder, a light on the lower lip, the
+  nose's bridge and the cheekbones lit, whites 0.9/0.88/0.84 not glowing); ONE fill over each face
+  (`CastRig.face_fill(skin)`, more on a darker face, the same on every part of it); a soft light round every
+  outline (`edge_light` 0.35) for dark clothes on a dark wall. Person cap 2,900 -> 3,000 (old lady 2,962).
+- RULES 59/59: new `face_contrast` (headless, every tone the game uses + the four test tones); `faces_read`'s
+  light check now asks for one fill per face, darker face >= lighter. The browser rule:
+  `python3 test/cast-faces.py SHOTS --v 2 --check FLOOR` (pixels at the points show 4 gives; see the table).
+- MEASURED (run 2, BEFORE the knee, the per-face fill, the deeper lips and the edge light; 50 NEW faces, six
+  tones, five moods, sun and porch shade, 4 m): worst feature 1.36:1 (the darkest test tone, shade, fond, the
+  closed mouth); medians brows 4.68, eyes 8.01, mouth 3.20. OLD (run 1): brows 1.02 to 1.42, the darkest face's
+  closed mouth in shade 1.26. Pale faces were WHITE in the sun in run 2 (fixed after, not yet seen).
+- NOT DONE (needs the third browser run): re-shoot of tones 0-3 + 5 after 1bb43244e (the build on port 8962,
+  index.pck md5 1e4356e9..., IS that commit): `flock -w 1200 /tmp/batch-browser.lock timeout 200 node
+  test/cast-faces.mjs tone0_v2,tone1_v2,tone2_v2,tone3_v2,lv_b`, then set the floor (planned 1.5:1) from the
+  table; the sheet `cast-faces.png` (not made); the friend strip (lv_a/b/c); the bigger breathing cat.
 - SHIFT 3 (the director's short brief of 05:15 UTC 5 Dec, after sheet 2; stop at 07:40 or when
   `reports/108-biscuit-step-nine.done` exists; never start step 10). Order: 1 friendship by what they DO,
   2 faces that read, 3 the old lady's bench (STORY), 4 greet_spot/crouch/hand_over (DOG), 5 small things, then
@@ -39,7 +189,20 @@
   `shadow_by_distance()` runs four times a second from `_process`); the squirrel 1.3 -> 1.65 x life (63 px long
   at 8 m on a wall top), the crow 1.45 -> 1.75 (81 px), the crow's flight along a wall top stays in frame.
   Rules 58/58 (`shadow_auto`, `wall_top_reads`).
-- NEXT: sheet 3 (game/cast/cast_show3.tscn, test/cast-shots3.mjs, test/cast-sheet3.py), two browser runs.
+- DONE 07:13 SHEET 3 `sheets/cast-3.png` (352 KB, five browser runs), opened; what it shows below. 07:20 the
+  friend's beckon fixed after it (not re-shot). SHIFT 3 STOPPED at 07:20, all five items done, rules 58/58.
+- NEXT (a later shift): re-shoot the friend strip; the seated skirt's back still dips below the seat; the darkest
+  face in shade loses its mouth; the old lady's give (her face high, the biscuit behind the dog's head); the
+  postman takes the loaf with his letters still in that hand; the sleeping cat reads only near.
+- 06:27-06:46 SHEET 3 under way: `game/cast/cast_show3.tscn` (+ `show_dog.gd`, a stand-in dog that can give),
+  `test/cast-shots3.mjs`, `test/cast-sheet3.py`. Found by looking and fixed: the best friend's open arms were a
+  straight T at 1.0 s (now forward, wide, elbows bent; 60d551250); the friend's call did not read from the front
+  (a palm-up beckon added); THE HAIR CAP COVERED THE EYES of every curly head (the child's face in sheet 2; a black
+  face in sheet 3's first run): the cap sits back now, and a dark face's own light is lifted (ed0a69526).
+- To finish the sheet: build (`BB_SCRATCH=/tmp/biscuit-scratch-cast BB_SCENE=res://cast/cast_show3.tscn
+  tools/build-web.sh`), serve on 8962, check the served index.pck's md5, then under the lock
+  `node test/cast-shots3.mjs <shots>` (at most 6 a run: the page closes itself), then
+  `python3 test/cast-sheet3.py /tmp/biscuit-scratch-cast/shots sheets/cast-3.png`.
 - Branch `biscuit-cast-dec04`, worktree `/tmp/lw-biscuit-cast`, port 8962, scratch `/tmp/biscuit-scratch-cast/`.
 - Owns `game/cast/`, `test/cast-*`, `NOTES-cast.md` and nothing else. No shared file changed.
 - SHIFT 2 (brief 106 amended, from 01:38 UTC 5 Dec): merged `biscuit-world-dec04` 90fd57aa0 (fast-forward), rules green.
@@ -89,6 +252,78 @@
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 tools/serve.sh start`, then under the lock
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/cast-shots.mjs`,
   then `python3 test/cast-sheet.py /tmp/biscuit-scratch-cast/shots <faces.png> out.png`.
+
+## STEP 10: COSTS (browser, 844 x 390, the page's own counts for the WHOLE view; HOME as laid without the
+## town's reactions; the WORLD lane's evening/night; the cast present)
+| View (show 5) | Draw calls | Triangles | Note |
+|---|---|---|---|
+| Evening street, everyone out, from x 7.4 (run 9, BEFORE the far build) | 70 | 64,716 | OVER the 60,000; the cast 19,944 |
+| Evening street from x 12 (run 10, people beyond 10 m on the cheap build) | 71 | 53,922 | the cat, the cottage, the catch game, the gardener |
+| A hello, chase lens (run 11) / from the side (run 14) | 55 / 63 | 56,131 / 55,361 | |
+| "Tut tut" two-shot with the whole street built (run 10) / alone (run 12) | 47 / 50 | 49,861 / 50,921 | the bubble 2 draws |
+| The empty plate (run 11, old frame) | 59 | 48,859 | the meal 2 draws |
+| Night, everyone in but two (run 11) | 55 | 38,167 | |
+| Worst: low in the road into the sun (run 11) | 69 | 59,405 | the closest to the cap |
+The cast's own: a person 2,614-2,962 triangles near, 828-978 beyond 10 m; the puppy 1,568; the squirrel 1,166;
+the cat 2,826; ALL the friend markers 1 draw (2 triangles each); a bubble 2 draws; the meal 2 draws (~450).
+Each figure 1 draw + 1 shadow draw within 3 m (a 12-triangle blob beyond).
+
+## STEP 10: Asked of the other lanes (5 Dec, shift 5; for the WORLD take)
+- **STORY:** (1) add ONE `CastRounds` under HOME (`var r := CastRounds.new(); home_world.add_child(r);
+  r.populate()`); it is a `day_listener` and in `remembers`. Your old lady and cat stay yours: their spots are
+  `CastRounds.spot("old_lady"/"cat", part)`; to let the rounds walk your CAST old lady: `r.adopt("old_lady", lady)`,
+  then `r.visit("old_lady", "lady_door", face)` when the cat calls and `r.come_back("old_lady")`. (2) The meal:
+  `var m := CastMeal.new(); corner.add_child(m); m.position = CornerWorld.PLATE - Vector3(0, 0.01, 0); r.meal = m`;
+  `m.take()` at the steal; when she finds it: `lady.perform("gasp")`; caught: `lady.perform("tut_tut")` (4 s);
+  `lady.perform("laugh")`. (3) Friend markers: ONE `CastFriendMarks` (`marks.dog = dog; marks.watch_rounds(r);
+  marks.watch(lady); marks.watch(cat)`), and on every friendship change `marks.set_step(node, level)`. (4) The
+  cat's walk, one line in `story_cat._walk_to` callers: `_walk_to(CastCatWay.next(p, target), spd, dt)`, and
+  `cast_adapter` can call `body.set_trust(level)` (the tail reads at 8 m). (5) Every word: `CastWords.LINES`
+  (37 lines, 4 words at most, `CastWords.sound(role, what)` for the SOUND lane); the owner's question 5 is one
+  switch, `CastWords.WORDS_ON`.
+- **SOUND:** each `voice(what)` signal of a person is `CastWords.sound(role, what)` ("old_lady.tut_tut",
+  "old_lady.gasp", "old_lady.laugh", "<role>.hello" ...): one file each when the owner's files come.
+- **WORLD:** the look's rim hook is on every cast body (`set_rim`, layer 20, asked in NOTES-world). The markers
+  are 1 draw call; a bubble 2 while it shows; the meal 2.
+- **TOWN:** the rounds walk HOME's pavements by numbers (Z_N 3.9, Z_S 11.3, the gates at x -1.15, 8.3, 15.0,
+  10.2, -4.6, the baker's door 45.0): say if a gate or a front moves. A lamp, a bin or the postbox on a walking
+  line is walked through (the rounds do not collide).
+- **DOG:** the two-shot of the "Tut tut": she stands on her step facing the path; the dog 1.3 m in front of her
+  frames well from the side (show 5's tut shots).
+
+## SHEET 3 (`sheets/cast-3.png`): what it shows, what is wrong, the straight answers
+
+Five browser runs on one shared lock (the page closes itself after about six shots; two builds were replaced
+between runs after looking found faults, the served index.pck's md5 checked each time). Costs from the browser:
+the eight people of the level strips with the dog, ground and sky: 23 draw calls, 44.5k triangles (the far ones
+on blob shadows by themselves); four faces under a porch: 19 and 34.9k; one person on a bench: 17 and 21.6k.
+
+Found by looking and FIXED during the shift (each a commit): the best friend's open arms were a straight T at
+1.0 s (60d551250); the friend's call did not read from the front (a palm-up beckon); every curly head's hair cap
+covered the eyes and brows (the child in sheet 2; a black face in run 1) and a dark face lost its features in
+shade (ed0a69526); the show's bench faced the wrong way and the cat hid behind the dog (show only); the seated
+skirt hung down through the bench (d45924387, better, not right).
+
+STILL WRONG in the sheet:
+- The darkest face (sRGB 0.33/0.21/0.15) in shade keeps its eyes but its mouth nearly goes; at 4 m a face is
+  22 px tall and its features 2 to 4 px: happy and fond differ by the tilt and the eyes, which a child may miss.
+- Seated, the back of the skirt still hangs a little below the seat (seen from behind, low).
+- From the player's chase camera, the dog's own body hides most of what a person does at her face (the seated
+  pat, the biscuit at her mouth): the DOG lane's two-shot (camera to her side) is what makes those read.
+- The sleeping cat at 3.4 m is a small grey shape lying down; "asleep" needs it closer or the two-shot.
+- The old lady bending to give: her face stays high above the dog's (she bends from the waist; the crouchers'
+  faces come to within 0.4 to 0.55 m of a dog's head).
+
+- THE FRIEND STRIP in the sheet shows the beckon BEFORE its last fix: the postman's free arm held out sideways for
+  the whole two seconds (it read as an arm stretched out; `no_straight_arms` missed it because the elbow is bent
+  edge-on to the lens). Fixed after the last browser run (2e9398ddb + the next commit: the hand stays forward at the
+  waist), seen only in the quick look, not in the browser: five runs were queued ahead and the two hours were up.
+
+Straight answer, "is there any frame left in which a person looks like a broken model?": yes, one, the friend
+strip's sideways beckon, fixed after the sheet but not re-shot. Otherwise none after the fixes. The nearest is the best friend's open arms at about 1.0 s seen from an angle (wide,
+elbows bent, a crouch): a welcome, not a T. No arm is held straight out for more than a second anywhere the rule
+`no_straight_arms` drives (every resident, every level, the approach, the settle and a hello). Not checked: other
+lanes' scenes driving acts with their own points.
 
 ## SHIFT 3 (5 Dec 05:40 to 07:40): what changed for the other lanes
 

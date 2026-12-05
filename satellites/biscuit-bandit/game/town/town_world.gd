@@ -293,6 +293,23 @@ func room_of(p: Vector3) -> String:
 	var b := data.block_at(p)
 	return data.kind(b.x, b.y)
 
+## The ground under a world point, for the paws (the SOUND lane's dog_sound.gd asks `dog.room`, which is this
+## node): in HOME, HomeWorld.ground_kind_local; in the arch's passage tile; in the gap the lock-up's grit;
+## in the town a park is grass, a lanes block cobble, the rest pavement.
+func ground_kind(p: Vector3) -> String:
+	var fa := data.funnel_at(p)
+	if int(fa[0]) >= 0:
+		return "tile" if data.funnels[int(fa[0])].kind == "arch" else "gravel"
+	if home and data.section_at(p) == 0:
+		return home.ground_kind_local(home.to_local(p))
+	var b := data.block_at(p)
+	match data.kind(b.x, b.y):
+		"park":
+			return "grass"
+		"lanes":
+			return "cobble"
+	return "pavement"
+
 ## Hiding places: in a lanes block, the lane itself, the yards behind the
 ## garages and the garage roofs (TownMischief.LANE_HIDES). Out of sight there.
 func hidden(p: Vector3) -> bool:

@@ -13,6 +13,8 @@ func _ready() -> void:
 	for x in OS.get_cmdline_user_args():
 		var kv := (x as String).trim_prefix("--").split("=")
 		a[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	StreetGeo.count_prims = a.has("census")
+	get_tree().root.size = Vector2i(844, 390)      # the page's frustum (a phone on its side), not the headless window's
 	s = load("res://town/home/home.tscn").instantiate()
 	add_child(s)
 	for i in 3:
@@ -22,11 +24,31 @@ func _ready() -> void:
 		await get_tree().process_frame
 		if s.stream.settled():
 			break
-	for v in (a.get("view", "green_street") as String).split(","):
+	var vl: Array = Array((a.get("view", "green_street") as String).split(","))
+	if vl == ["all"]:
+		vl = s.HOME_VIEWS.keys()
+	for i in 30:
+		await get_tree().process_frame      # the passers-by (extras) are put on the pavement deferred
+	# experiments (measuring only): far=<name prefix>:<metres>,... sets the draw distance of every matching mesh
+	for spec in (a.get("far", "") as String).split(",", false):
+		var kv2 := spec.split(":")
+		for n in s.find_children(kv2[0] + "*", "GeometryInstance3D", true, false):
+			(n as GeometryInstance3D).visibility_range_end = float(kv2[1])
+	for v in vl:
 		s.view("h:" + v)
 		for i in 8:
 			await get_tree().process_frame
 		_count(v, int(a.get("top", "40")))
+	if a.has("census"):
+		var rows := []
+		for k in StreetGeo.prim_count:
+			var arr: Array = StreetGeo._prims[k]
+			var idx = arr[Mesh.ARRAY_INDEX]
+			var t: int = (idx.size() if idx != null and idx.size() > 0 else (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
+			rows.append([t * int(StreetGeo.prim_count[k]), k, StreetGeo.prim_count[k], t])
+		rows.sort_custom(func(x, y): return x[0] > y[0])
+		for r in rows.slice(0, 25):
+			print("PRIM %7d tris  %-22s x%5d  (%d each)" % r)
 	if a.has("kids"):
 		_kids()
 	get_tree().quit()
@@ -92,6 +114,16 @@ func _count(v: String, top: int) -> void:
 	var planes := cam.get_frustum()
 	var cp := cam.global_position
 	var sun_far: float = s.sun.directional_shadow_max_distance
+	# the shadow pass (orthogonal): casters whose box, seen along the sun, overlaps the region the shadow covers
+	# (the camera's frustum from the lens to the shadow reach) and is not wholly beyond it, away from the sun
+	var sun_b: Basis = s.sun.global_transform.basis
+	var reg := [INF, -INF, INF, -INF, INF, -INF]
+	var vs := get_viewport().get_visible_rect().size
+	for sp in [Vector2(0, 0), Vector2(vs.x, 0), Vector2(0, vs.y), vs]:
+		for dd in [cam.near, sun_far]:
+			var wp := cam.project_position(sp, dd)
+			var lp := Vector3(wp.dot(sun_b.x), wp.dot(sun_b.y), wp.dot(sun_b.z))
+			reg = [minf(reg[0], lp.x), maxf(reg[1], lp.x), minf(reg[2], lp.y), maxf(reg[3], lp.y), minf(reg[4], lp.z), maxf(reg[5], lp.z)]
 	var rows: Array = []
 	var by := {}
 	var lit2 := [0, 0]
@@ -119,7 +151,16 @@ func _count(v: String, top: int) -> void:
 			if out:
 				inside = false
 				break
-		var sh := g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and box.grow(1.0).intersects(AABB(cp - Vector3.ONE * sun_far, Vector3.ONE * sun_far * 2.0))
+		var sh := false
+		if g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			var cb := [INF, -INF, INF, -INF, INF, -INF]
+			for i in 8:
+				var wp := box.get_endpoint(i)
+				var lp := Vector3(wp.dot(sun_b.x), wp.dot(sun_b.y), wp.dot(sun_b.z))
+				cb = [minf(cb[0], lp.x), maxf(cb[1], lp.x), minf(cb[2], lp.y), maxf(cb[3], lp.y), minf(cb[4], lp.z), maxf(cb[5], lp.z)]
+			sh = cb[1] >= reg[0] and cb[0] <= reg[1] and cb[3] >= reg[2] and cb[2] <= reg[3] and cb[5] >= reg[4]
+		if g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			inside = false
 		if not inside and not sh:
 			continue
 		var p := str(s.get_path_to(g))
@@ -135,6 +176,9 @@ func _count(v: String, top: int) -> void:
 		rows.append([t * (int(inside) + int(sh)), t, inside, sh, p])
 	rows.sort_custom(func(x, y): return x[0] > y[0])
 	print("VIEW %s cam %s: main %d calls %d tris; shadow %d calls %d tris; total %d" % [v, cp.snapped(Vector3.ONE * 0.1), tot[2], tot[0], tot[3], tot[1], tot[0] + tot[1]])
+	print("ROW %-14s calls %4d tris %6d (main %6d shadow %6d) culled %d (%.2f ms; list %d made in %.2f ms)" % [v, tot[2] + tot[3], tot[0] + tot[1], tot[0], tot[1], s.home.cull_hidden_n, s.home.cull_ms, s.home._kc_list.size(), s.home.cull_list_ms])
+	if top <= 0:
+		return
 	print("  IN_SUN_REACH main tris %d calls %d" % lit2)
 	var lights := []
 	for l in s.find_children("*", "Light3D", true, false):
