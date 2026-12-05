@@ -174,6 +174,16 @@ func case_board() -> void:
 		played[nm] = b.eng.stats["played"] > before
 		b.eng.stop_all()
 		b.swells.clear()
+	# step 10: every mended sound's OLD version plays beside the new
+	var old_silent := []
+	for nm in b.old_names():
+		var o0: int = b.old_played
+		b.play_old(nm)
+		if b.old_played == o0:
+			old_silent.append(nm)
+		b.eng.stop_all()
+	b._show("old")
+	var old_buttons: int = b.grid.get_child_count()
 	b._play("breeze")
 	b._play("clock")
 	await frames(60)
@@ -191,7 +201,7 @@ func case_board() -> void:
 		if not played[k]:
 			silent.append(k)
 	b.queue_free()
-	emit({"case": "board", "pass": silent.is_empty() and loops_on == 2 and loops_after == 0 and n_played >= 38, "buttons": played.size(), "silent": silent, "loops_playing_at_1s": loops_on, "loops_playing_at_5s": loops_after, "trot_sounds": n_played})
+	emit({"case": "board", "pass": silent.is_empty() and old_silent.is_empty() and old_buttons == 2 + 2 * b.old_names().size() and loops_on == 2 and loops_after == 0 and n_played >= 38, "buttons": played.size(), "old_new_buttons": old_buttons, "old_silent": old_silent, "silent": silent, "loops_playing_at_1s": loops_on, "loops_playing_at_5s": loops_after, "trot_sounds": n_played})
 
 # ---------------------------------------------------------------- the driven run
 func case_run() -> void:
