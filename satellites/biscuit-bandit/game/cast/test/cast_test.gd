@@ -38,7 +38,8 @@ func _ready() -> void:
 		"hello_contract", "hello_answers", "hello_second", "hello_take", "hello_animals", "extras_cost", "extras_walk",
 		"idle_alive", "head_follows", "turns_body", "walk_styles", "mouth_shapes", "friend_levels", "down_default",
 		"crow_cost", "crow_channels", "crow_acts", "crow_fly", "crow_reads", "crow_gait",
-		"dog_cost", "dog_channels", "dog_acts", "dog_poses", "dog_gait"]
+		"dog_cost", "dog_channels", "dog_acts", "dog_poses", "dog_gait",
+		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -601,6 +602,7 @@ func _case_hello_contract() -> Dictionary:
 	figs.append(["scruffy", sd])
 	figs.append(["crow", _crow()])
 	figs.append(["puppy", _dog("puppy")])
+	figs.append(["squirrel", _squirrel()])
 	figs.append(["scruffy_cheap", _dog("scruffy")])
 	for f in figs:
 		var n: Node = f[1]
@@ -1375,3 +1377,117 @@ func _case_dog_gait() -> Dictionary:
 		d.queue_free()
 	ok = ok and res["0.5"]["gait"] == "walk" and res["1.4"]["gait"] == "trot" and res["3.0"]["gait"] == "bound"
 	return {"pass": ok, "gaits": res}
+
+
+# ------------------------------------------------------------------ the squirrel (item 5)
+const SQ_CH := {
+	"tail_up": [0.0, ["tail0"]], "tail_curl": [0.0, ["tail3"]], "tail_flick": [1.0, ["tail3", "tail5"]], "look": [Vector3(-1.0, 0.4, -0.6), ["neck", "head"]],
+	"ears": [1.0, ["ear_l", "ear_r"]], "crouch": [1.0, ["root", "hips"]], "blink": [1.0, ["eye_l", "eye_r"]], "mouth": [1.0, ["jaw"]],
+}
+const SQ_N := {"tail_up": 0.75, "tail_curl": 0.6, "tail_flick": 0.0, "ears": 0.3, "crouch": 0.0, "blink": 0.0, "mouth": 0.0}
+const SQ_ACTS := {
+	"freeze": [0.8, ["hips", "neck"]], "flick": [0.4, ["tail0", "tail4"]], "chatter": [0.6, ["jaw", "tail3"]], "nibble": [1.0, ["fa_l", "jaw"]],
+	"hold": [1.0, ["fa_l", "fa_r", "head"]], "leap": [0.4, ["root", "ha_l"]], "dig": [0.8, ["fa_l", "head"]], "scratch": [0.6, ["ha_r", "hips"]],
+}
+
+func _squirrel() -> CastSquirrel:
+	var q := CastSquirrel.new()
+	q.idle = false
+	add_child(q)
+	return q
+
+## Under 1,500 triangles, one draw; how big it reads on a wall top 8 m ahead of the chase lens.
+func _case_squirrel_cost() -> Dictionary:
+	var q := _squirrel()
+	var meshes := q.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.visible).size()
+	var cam := Camera3D.new()
+	cam.fov = 58.0
+	add_child(cam)
+	cam.global_transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(-9.0), 0, 0)), Vector3(0, 0.79, 0))
+	q.global_position = Vector3(0, 1.8, -8.0)
+	q.rotation.y = PI * 0.5
+	_run(q, 30)
+	var r8 := q.screen_rect(cam, Vector2(844, 390))
+	var r := {"pass": q.tris <= 1500 and meshes == 1 and q.mesh_inst.mesh.get_surface_count() == 1 and r8.size.y > 10.0, "tris": q.tris, "bones": q._parent.size(),
+		"wall_top_8m_px": [snappedf(r8.size.x, 0.1), snappedf(r8.size.y, 0.1)], "tri_log": q.tri_log}
+	q.queue_free()
+	cam.queue_free()
+	return r
+
+func _case_squirrel_channels() -> Dictionary:
+	var q := _squirrel()
+	var bad := []
+	var seen := {}
+	var base: Array = _snap_after(q, SQ_N, 90)
+	for key in SQ_CH:
+		var sp: Array = SQ_CH[key]
+		var chs := SQ_N.duplicate()
+		chs[key] = sp[0]
+		var mv := []
+		for f in 40:
+			q.set_channels(chs)
+			_run(q, 1)
+			for b in q.moved(base, q.snapshot(), 0.02):
+				if not (b in mv):
+					mv.append(b)
+		var missing: Array = (sp[1] as Array).filter(func(b): return not (b in mv))
+		var back: Array = _snap_after(q, SQ_N, 150)
+		var left := q.moved(base, back, 0.02)
+		if not missing.is_empty() or not left.is_empty():
+			bad.append(key)
+			seen[key] = {"missing": missing, "left": left}
+	q.queue_free()
+	return {"pass": bad.is_empty(), "channels": SQ_CH.size(), "bad": bad, "detail": seen}
+
+func _case_squirrel_acts() -> Dictionary:
+	var q := _squirrel()
+	q.set_channels(SQ_N)
+	_run(q, 60)
+	var base: Array = q.snapshot()
+	var bad := []
+	var info := {}
+	var sig := {"chatter": 0, "flick": 0}
+	q.chattered.connect(func(): sig["chatter"] += 1)
+	q.flicked.connect(func(): sig["flick"] += 1)
+	for nm in SQ_ACTS:
+		var sp: Array = SQ_ACTS[nm]
+		q.act(nm)
+		var mv := []
+		for f in int(float(CastSquirrel.ACTS[nm]) * 60.0):
+			_run(q, 1)
+			for b in q.moved(base, q.snapshot(), 0.02):
+				if not (b in mv):
+					mv.append(b)
+		var missing: Array = (sp[1] as Array).filter(func(b): return not (b in mv))
+		_run(q, 150)
+		var ended := q.acting() == ""
+		var left := q.moved(base, q.snapshot(), 0.02)
+		info[nm] = {"missing": missing, "ended": ended, "left": left}
+		if not missing.is_empty() or not ended or not left.is_empty():
+			bad.append(nm)
+	var refused := not q.act("juggle")
+	var sock := q.paws_socket()
+	var fd := _fake_dog(q.global_position + Vector3(0, 0, -1.0))
+	var ans := []
+	for n in 3:
+		q.on_dog_hello(fd)
+		ans.append(q.hello_answer)
+		_run(q, 20)
+	var ok: bool = bad.is_empty() and refused and sig["chatter"] >= 3 and sig["flick"] >= 3 and sock != null and ans == ["chatter", "flick", "leap"]
+	q.queue_free()
+	fd.queue_free()
+	return {"pass": ok, "acts": SQ_ACTS.size(), "bad": bad, "signals": sig, "hello": ans, "refused_unknown": refused, "detail": info if not bad.is_empty() else {}}
+
+func _case_squirrel_gait() -> Dictionary:
+	var res := {}
+	for v in [0.3, 1.5]:
+		var q := _squirrel()
+		q.speed_override = v
+		q.speed = v
+		var rise := 0.0
+		for i in 90:
+			_run(q, 1)
+			rise = maxf(rise, q.bone_global("root").origin.y)
+		res[str(v)] = {"gait": q.gait_now, "rise_m": snappedf(rise, 0.001)}
+		q.queue_free()
+	return {"pass": res["0.3"]["gait"] == "walk" and res["1.5"]["gait"] == "bound" and res["1.5"]["rise_m"] > 0.02, "gaits": res}

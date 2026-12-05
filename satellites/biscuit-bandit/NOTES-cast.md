@@ -12,21 +12,22 @@
   `person_cost`). Head at 6 m: 15 px (was 21): the face reads less from afar; item 2 answers with the body.
 - DONE (B) 02:11 "HELLO READY": every person, the cat and the scruffy dog are `greetable` and answer (table below).
   Rules 22/22 (`hello_contract`, `hello_answers`, `hello_second`, `hello_take`, `hello_animals`, five new acts in `person_acts`).
-- DONE (C) 02:30 EXTRAS: `CastExtras` (game/cast/extras.gd), six looks on the cheap build, ONE mesh for all.
+- DONE (C) 02:19 EXTRAS: `CastExtras` (game/cast/extras.gd), six looks on the cheap build, ONE mesh for all.
   Rules 24/24 (`extras_cost`, `extras_walk`; channels `lean`, `behind` in `person_channels`).
-- DONE item 1 02:42 LIFE: breathing, weight from foot to foot, glances, a fidget of their own, the head follows the
+- DONE item 1 02:23 LIFE: breathing, weight from foot to foot, glances, a fidget of their own, the head follows the
   dog within 8 m, the body turns to her when she stops in front, a walk of their own. Rules 28/28 (`idle_alive`,
   `head_follows`, `turns_body`, `walk_styles`).
-- DONE item 2 02:47 MOODS AND THE FOUR LEVELS: mouths that change shape (wide smile with teeth, O, flat line,
+- DONE item 2 02:31 MOODS AND THE FOUR LEVELS: mouths that change shape (wide smile with teeth, O, flat line,
   frown), bigger brows, cheeks that lift with a smile, shoulders up when cross or worried, a lean to her when fond;
   `set_friend(0..3)`: stranger, knows her, friend, best friend, each its own outline. Rules 30/30 (`mouth_shapes`,
   `friend_levels`).
-- DONE item 3 02:37 DOWN TO HER LEVEL by default (crouch, the old bend, the child kneels; hands on knees); through
+- DONE item 3 02:34 DOWN TO HER LEVEL by default (crouch, the old bend, the child kneels; hands on knees); through
   the chase lens at her hello distance the postman's head goes from cut off (-3 px) to 64 px inside. Rules 31/31.
-- DONE item 7 02:58 "CROW READY": `game/cast/crow.gd` (CastCrow), 1,076 triangles, 20 bones. Rules 37/37 (six crow rules).
-- DONE item 4 03:20 "PUPPY READY": `game/cast/dog_kind.gd` (CastDog, kinds "puppy" 1,568 triangles and "scruffy"
+- DONE item 7 02:41 "CROW READY": `game/cast/crow.gd` (CastCrow), 1,076 triangles, 20 bones. Rules 37/37 (six crow rules).
+- DONE item 4 02:51 "PUPPY READY": `game/cast/dog_kind.gd` (CastDog, kinds "puppy" 1,568 triangles and "scruffy"
   1,824: the dog next door made cheap, was 8,103). Rules 42/42 (five dog rules).
-- NEXT: 5 the squirrel, 6 the baker; then the sheet cast-2.png.
+- DONE item 5 03:05 THE SQUIRREL: `game/cast/squirrel.gd` (CastSquirrel), 1,166 triangles. Rules 46/46 (four squirrel rules).
+- NEXT: 6 the baker; then the sheet cast-2.png (the show scene, the game's light).
 - Quick look (no browser): `POSES=x.json test/cast-look.sh out.png "pose:view"`; rules `test/cast-rules.sh` (17/17).
 - First shift (4 Dec): the cat ("CAT READY"), the person kit, five residents, the scruffy dog, the show, sheet
   `sheets/cast.png`. The skeleton re-attach fix (a14343df2) stands.
@@ -169,6 +170,29 @@ BOUNDS (front paws together, then the hind), its ears flopping on a spring and i
 1 draw + 1 shadow draw (or a blob). The old `scruffy_dog.gd` stays for the lineup until WORLD switches to
 `CastDog.new("scruffy")`. Rules `dog_cost`, `dog_channels` (11, both kinds), `dog_acts` (8, the yaps, the hellos),
 `dog_poses` (sit, bow), `dog_gait` (walk, trot, bound).
+
+## THE SQUIRREL: the contract (for STORY)
+
+`var sq := CastSquirrel.new(); parent.add_child(sq)`. A grey squirrel (grey-brown, a white belly, a pale ring
+round each big dark eye, a bushy tail bigger than itself with a silver fringe), `SIZE` 1.3 times life: on a 1.8 m
+wall top 8 m ahead of the chase lens it is 49 x 15 px side-on. No brain: move it along wall and fence tops; under
+0.6 m/s it walks, faster it BOUNDS (the hips rocking, the tail trailing low).
+
+| Call | Means |
+|---|---|
+| `set_pose(p)` | `stand`, `sit` (up on its haunches, the front paws at its chest, the tail rising behind) |
+| `act(name, seconds := 0, at = null)` | `freeze` 1.6 s (stops dead, upright, ears up, perfectly still), `flick` 0.9 s (the book's three jerks of the tail; signal `flicked` each), `chatter` 1.4 s (the jaw going fast, the tail waving, "chk-chk-chk": signal `chattered` each burst), `nibble` 2.0 s (paws to its mouth, nibbling), `hold` 2.2 s (holds a shiny thing up in its paws, turning it: put it in `paws_socket()`), `leap` 0.7 s (move the node by `air_k()` along `CastSquirrel.arc(a, b, k, h)`), `dig` 1.6 s (burying a nut), `scratch` 1.2 s. False for an unknown name |
+| `paws_socket()` | a node between its front paws |
+| hello | greetable, "play": first it `chatter`s at her, then `flick`s its tail, then `leap`s away (tag!) |
+
+| Channel | Range | Moves |
+|---|---|---|
+| `tail_up` (default 0.75), `tail_curl` (0.6), `tail_flick` | 0..1 | up over its back like a question mark; curled; flicking |
+| `look` | Vector3 | neck and head |
+| `ears` (0.3), `crouch`, `blink`, `mouth` | 0..1 | |
+
+**Cost:** 1,166 triangles, 28 bones, 1 draw + 1 shadow draw (or a blob). Rules `squirrel_cost`, `squirrel_channels`
+(8), `squirrel_acts` (8, the signals, the hello), `squirrel_gait`.
 
 ## THE CROW: the contract (for STORY and the animal-friends design)
 

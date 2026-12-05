@@ -59,7 +59,7 @@ func _ready() -> void:
 				b.t += 1.0 / 60.0
 				b.pose_frame(1.0 / 60.0)
 		if p.has("act"):
-			if b is CastCrow or b is CastPerson or b is CastDog:
+			if b is CastCrow or b is CastPerson or b is CastDog or b is CastSquirrel:
 				var at = p.get("act_at", null)
 				b.call("act", str(p["act"]), 0.0, Vector3(at[0], at[1], at[2]) if at is Array else null)
 			else:
