@@ -18,7 +18,15 @@
   (scratch: the old test-page save played on by the Newcomer into night seven; walk, turned, door, week over). Stills in
   `/tmp/imago-wk/shots`, copied to `lw-drafts/week-dec03/shots/88/`. A finished week's save opens as a new week (main.js boot, by
   design): week-card stills swap the save in with `restore`, no reload.
-- **Next:** 3D stills (page start alone is 150 s or more at load 10), polish, NOTES "The whole week on one branch", the DRY run.
+- **5 Dec, 04:20 to 05:15 UTC:** node suites on the head: sim 153, score 34, levers 10. play.mjs `PART=1` 57 passed (with the game served
+  at the ROOT of 9038: under `/now/` the test's NOTES.md page asks for `/favicon.ico` and the "no request outside the folder" case
+  can fail; a harness setup matter, not the game). Polish (0f27b3c75, flat): the table's Landlord windows bigger, the turned card's
+  picture has the Landlord sitting on the table, the open door larger in the window. 3D (dc945a423): windows gold not white, walls
+  a redder plum, both from the first 3D still (`f-n7-walk-after-390.png`, q 0.18, 4.3 s a frame, no shader error). The crowded
+  night-seven save (613 Things) gives no 3D page inside 188 s; sparse saves (`/tmp/imago-wk/state7s.mjs`, a copy in shots/88)
+  start in about 116 s. DRY run green on 0f27b3c75.
+- **Next:** 3D runs H (frame time before/after), J (table, turned card), K (door, week card 412), G (night one); play `ONLY_N7`,
+  `ONLY_OLD`, `PART=2`, `ONLY_N6`; NOTES "The whole week on one branch"; the DRY run on the last head.
 # The three levers (the rules builder, 4 Dec 2026, 13:23 to 15:50 UTC). Branch `imago-levers-dec03` (from night seven's head), never pushed.
 - **Built (all OFF in `src/sim/rules.js`, so every save, fuzz line and test plays as before):** A `ECHO_MELT` (an echo nothing picked
   up melts into the sky at dawn, `S.melted`, event `melt`), B `BODY_CAP` (the cap counts bodies only, 40 instead of 64, ground not
