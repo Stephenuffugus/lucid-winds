@@ -279,6 +279,32 @@ func _physics_process(dt: float) -> void:
 	_hold_behind()
 	_guard_portrait(dt)
 
+## Step 9 (STEP8-LOOK 5: "a blank white rectangle sits top right in both Evening frames"): it is the
+## parked van's rear end, a flat white face square to the low sun and to the player at second one. The
+## street lane's van gets, from outside, what a van's back has: two doors with a seam and windows,
+## handles, tail lights, a bumper and a plate (one merged mesh, one draw call, no shadow).
+func _van_back(node: Node) -> void:
+	var vb := Node3D.new()
+	vb.name = "VanBack"
+	node.add_child(vb)
+	var x := StreetWorld.VAN.position.x - 0.012          # the rear face, x = -1.0 (the van's body spans to its cab at +x)
+	var zc := StreetWorld.VAN.get_center().y
+	var w := StreetWorld.VAN.size.y
+	var y0 := 0.35                                       # the body's floor; its top is at 2.25
+	Mk.box(vb, Vector3(0.02, 1.55, 0.03), Vector3(x, y0 + 0.95, zc), Color(0.5, 0.52, 0.55))          # the doors' seam
+	Mk.box(vb, Vector3(0.02, 1.78, w - 0.06), Vector3(x + 0.004, y0 + 0.95, zc), Color(0.86, 0.87, 0.86))  # the doors, a shade off the body
+	for sz in [-1.0, 1.0]:
+		Mk.box(vb, Vector3(0.025, 0.42, w * 0.5 - 0.3), Vector3(x - 0.004, y0 + 1.42, zc + sz * w * 0.25), Color(0.2, 0.26, 0.34))   # rear windows (not the glass colour the night lights)
+		Mk.box(vb, Vector3(0.03, 0.05, 0.16), Vector3(x - 0.006, y0 + 0.92, zc + sz * 0.13), Color(0.28, 0.28, 0.3))                 # handles
+		Mk.box(vb, Vector3(0.03, 0.36, 0.13), Vector3(x - 0.006, y0 + 0.58, zc + sz * (w * 0.5 - 0.1)), Color(0.78, 0.12, 0.1))      # tail lights
+	Mk.box(vb, Vector3(0.025, 0.22, w - 0.04), Vector3(x - 0.002, y0 + 0.75, zc), Color(0.25, 0.45, 0.78))   # the side's blue stripe, round the back
+	Mk.box(vb, Vector3(0.1, 0.2, w + 0.06), Vector3(x - 0.04, y0 + 0.08, zc), Color(0.22, 0.22, 0.24))       # bumper
+	Mk.box(vb, Vector3(0.02, 0.13, 0.52), Vector3(x - 0.095, y0 + 0.08, zc), Color(0.95, 0.82, 0.3))         # plate
+	Mk.merge_meshes(vb)
+	for c in vb.get_children():
+		if c is GeometryInstance3D:
+			(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 ## Step 9 (STEP8-LOOK 4): "Her lunch opens on the table and the lady without the dog in frame". The
 ## story's opening look (its own camera, its own file) starts at her window. From outside, one shot
 ## is put in front of it: from behind and above the dog, looking past her to the old lady's cottage,
@@ -532,6 +558,8 @@ func _switch(id: String) -> void:
 	_settle(node)
 	if id == "corner":
 		_open_on_dog(node)
+	if id == "street" and not node.has_node("VanBack"):
+		_van_back(node)
 	_shade_dogs.call_deferred(node)
 	last_switch_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	switches.append([id, snappedf(last_switch_ms, 0.1), fresh])
