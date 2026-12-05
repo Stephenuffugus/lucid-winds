@@ -59,6 +59,7 @@ var probe: Node = null          # step 9's proofs (world_probe.gd): which way sh
 var light: Node = null          # the four lights (world_light.gd): a look proof behind the drawer's Light pick
 var look: Node = null           # step 10's look (world_look.gd): the drawer's "Look: full / light"
 var title: Node = null          # step 10's title (world_title.gd): the world behind the page's title
+var cues: Node = null           # step 10: the evening's sounds joined from the world's side (world_cues.gd)
 ## The dog's shadow in every place (step 8): "real" (her whole mesh drawn again into the shadow map),
 ## "proxy" (the STORY lane's stand-in: a few hundred triangles on her own skeleton, the same pose),
 ## "blob" (a soft round disc under her, no shadow pass). `?dogshadow=` picks; the bridge "dog_shadow".
@@ -83,6 +84,11 @@ func _ready() -> void:
 	title.set("world", self)
 	add_child(title)
 	Bridge.handle("title", func(a): return title.call("handle", a))
+	# brief 119: the evening's sounds that had no caller (world_cues.gd watches the story's evening)
+	cues = preload("res://world/world_cues.gd").new()
+	cues.name = "Cues"
+	add_child(cues)
+	Bridge.handle("cues", func(_a): return cues.get("counts"))
 	# brief 119: the page decides whether a title is shown (window.bbTitleWanted, set before the engine starts);
 	# when it is, the title holds the game from the first frame, so Home's evening is built held (nothing moves on
 	# and nothing is saved under the title) and no first visit is ever offered Continue
@@ -597,6 +603,8 @@ func _switch(id: String) -> void:
 		look.show(id, node)
 	if id == "home" or id == "town":
 		_home_cast.call_deferred(node)
+	if cues != null:
+		cues.call("watch", node if "evening" in node else null)
 	if not fresh:
 		# the bridge answers for the place in view again (each place registers in _bridge)
 		if node.has_method("_bridge") and node.get_method_argument_count("_bridge") == 0:

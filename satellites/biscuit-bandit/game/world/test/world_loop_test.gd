@@ -175,6 +175,7 @@ func loop(caught: bool) -> Dictionary:
 		"greeted": L["greeted"], "cat": L["cat"], "lady": L["lady"], "game_s": L["game_s"], "dream_s": L["dream_s"],
 		"held": L.get("held"), "joins": L["joins"]}
 	R["lens"] = lens.duplicate(true)
+	R["cues"] = (wnode.get("cues").get("counts") as Dictionary).duplicate()
 	# the corner remembers: the page closed after the nap and opened again
 	s.save_now()
 	var was := {"part": s.clock.part, "day": s.clock.day, "plate": str(s.lunch.state), "friends": {}, "at": [snappedf(dpos().x, 0.1), snappedf(dpos().z, 0.1)]}
@@ -200,13 +201,14 @@ func case_loop_unseen() -> void:
 	var B: Dictionary = R["bot"]
 	ok("loop_unseen", R["title_has_save"] == false and R["place"] == "home" and B["ending"] == "away" and B.get("eaten", true) and B["nap"]
 		and B["part"] == ["evening", "night"] and B["after_nap"] == "free" and (B["greeted"] as Array).size() >= 2 and B["cat"] == "follow"
-		and lens_ok_r(R) and R["remembers"] and R["continue"]["now"]["plate"] != "home", R)
+		and lens_ok_r(R) and R["remembers"] and R["continue"]["now"]["plate"] != "home"
+		and int(R["cues"]["nap"]) >= 1 and int(R["cues"]["dream"]) >= 1 and int(R["cues"]["wake"]) >= 1 and int(R["cues"]["friend_up"]) >= 1, R)
 
 func case_loop_caught() -> void:
 	var R := await loop(true)
 	var B: Dictionary = R["bot"]
 	ok("loop_caught", R["title_has_save"] == false and B["ending"] == "tut" and B["held"] and B["nap"] and B["part"] == ["evening", "night"]
-		and int(B["joins"].get("performs", 0)) >= 1 and lens_ok_r(R) and R["remembers"], R)
+		and int(B["joins"].get("performs", 0)) >= 1 and lens_ok_r(R) and R["remembers"] and int(R["cues"]["lady_surprised"]) >= 1, R)
 
 func lens_ok_r(R: Dictionary) -> bool:
 	var l: Dictionary = R["lens"]
