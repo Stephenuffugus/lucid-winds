@@ -2537,6 +2537,10 @@ line in `night.js` (`rollsHome` for a dusk parcel), and by these numbers about h
 - The deploy wrapper's line 24 already read `PINFILE=${PINFILE:-/home/codespace/lw-drafts/imago/BUILD-PIN}` (this job's first part
   changed it on 4 Dec, the file's time is 23:37); `DRY=1 PINFILE=<a scratch pin of the head>`: green (below in RESUME); the scratch
   pin deleted; the real pin still a20aec2c6.
+- **The door in 3D, 412 x 915** (`k-n7-door-412.png`, q 0.12; the page started at 157 s and the run was cut by its 200 s cap just
+  after the still): the plain behind its row holds what it laid (sprouts, eggs, Walkers) and two Rib Fences. Wrong: (1) at q 0.12 the
+  open door cannot be told from the pale fences' bones; (2) its doorway light does not stand out from the sand; (3) on the table a
+  Walker stands on the door's square and covers its tile. The week's card over the 3D window was not reached (the cap).
 - **Not shot in 3D:** the room turned with the Landlord at its table (`s7-turned`, q 0.18 then 0.12): the page did not start inside
   170 s three times (load 5 to 9); the whole Landlord stands in front of the camera there, so every pixel of the first frames walks
   into it. The flat card of a turned room is shot (`e-n7-turned-flat-390/412`). A still of it is owed on a quieter box.

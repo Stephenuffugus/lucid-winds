@@ -9,8 +9,8 @@
   ROOT of port 9038 (`BASE=http://127.0.0.1:9038/`): `PART=1` 57, `PART=2` 30, `ONLY_N6=1` 12, `ONLY_N7=1` 12, `ONLY_OLD=1` 4, 0 failed.
   Frame time, night seven, 390x844, q 0.12, one run: 1721 ms a frame before (an Usher in its place), 1906 ms after.
 - **Not done / not shot:** the 3D window of the room turned and of the Landlord at its table (the page did not start inside 170 s,
-  three tries at load 5 to 9: that scene puts the whole Landlord in front of the camera); night one in 3D at second ten (out of the
-  run's time; seconds one and five shot, flat one, five and ten shot). Stills: `lw-drafts/week-dec03/shots/88/`.
+  three tries at load 5 to 9: that scene puts the whole Landlord in front of the camera); the week's card over the 3D window, and night one in 3D at second ten (out of the
+  runs' time; the door in 3D shot at q 0.12; seconds one and five shot, flat one, five and ten shot). Stills: `lw-drafts/week-dec03/shots/88/`.
 - **Tools:** `tools/shoot3d.mjs` (stills and frame times: `restore`, `coach`, `profile`, `nobake`, `nofast`, `settle`); scratch
   makers of night-seven saves copied beside the stills (`state7.mjs` crowded, `state7s.mjs` sparse: a crowded plain gives no 3D page
   inside 200 s on this box).
