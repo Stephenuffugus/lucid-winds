@@ -115,6 +115,8 @@ func _ready() -> void:
 		var grp := nm.split("_")[0] + ("_fine" if nm.contains("_fine") else "")
 		if nm == "ground" or nm == "far":
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if nm.contains("_ns"):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF     # "_ns": no shadow, always drawn
 		if grp.ends_with("_fine"):
 			# a spot's small things: no sun shadow, not drawn past 36 m (the walls and houses are the screens)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -429,28 +431,28 @@ func _green() -> void:
 	var bz := LANE.x + 2.0
 	while bz < BACK_S - 1.0:
 		if absf(bz - gz) > 2.0:
-			B(Vector3(0.45, 1.9, 0.7), Vector3(WEST + 0.2, 0.95, bz), cs.darkened(0.08), true, gr)
-			_roof(0.7, 0.5, 0.35, Vector3(WEST + 0.2, 1.9, bz), cs.darkened(0.15), Basis(Vector3.UP, PI * 0.5), 0.02, gr)
+			B(Vector3(0.45, 1.9, 0.7), Vector3(WEST + 0.2, 0.95, bz), cs.darkened(0.08), true, "green_ns")
+			_roof(0.7, 0.5, 0.35, Vector3(WEST + 0.2, 1.9, bz), cs.darkened(0.15), Basis(Vector3.UP, PI * 0.5), 0.02, "green_ns")
 		bz += 6.0
-	GQ(WEST + 0.35, (LANE.x + BACK_S) * 0.5, 0.7, BACK_S - LANE.x, 0.006, Color(0.3, 0.42, 0.22), gr)
-	B(Vector3(0.04, 0.35, BACK_S - LANE.x - 0.4), Vector3(WEST + 0.03, 0.18, (LANE.x + BACK_S) * 0.5), Color(0.34, 0.44, 0.26), false, gr)
+	GQ(WEST + 0.35, (LANE.x + BACK_S) * 0.5, 0.7, BACK_S - LANE.x, 0.006, Color(0.3, 0.42, 0.22), "green_ns")
+	B(Vector3(0.04, 0.35, BACK_S - LANE.x - 0.4), Vector3(WEST + 0.03, 0.18, (LANE.x + BACK_S) * 0.5), Color(0.34, 0.44, 0.26), false, "green_ns")
 	for c in [-11.0, -5.0, 12.0, 19.0]:
 		for k in 6:
-			g.sphere(0.34, Vector3(WEST + 0.1, 1.2 + sin(k * 1.7) * 0.6, c + (k - 3) * 0.4), C_LEAF.darkened(0.1 * (k % 3)), Vector3(0.35, 1.0, 1.1), 6, 3, gr)
+			g.sphere(0.34, Vector3(WEST + 0.1, 1.2 + sin(k * 1.7) * 0.6, c + (k - 3) * 0.4), C_LEAF.darkened(0.1 * (k % 3)), Vector3(0.35, 1.0, 1.1), 6, 3, "green_ns")
 	for sx in [-0.2, 0.2]:
-		B(Vector3(0.3, 2.6, 0.3), Vector3(WEST + 0.3 + sx * 3.0, 1.3, gz - 1.25), C_WOOD_D, true, gr)
-		B(Vector3(0.3, 2.6, 0.3), Vector3(WEST + 0.3 + sx * 3.0, 1.3, gz + 1.25), C_WOOD_D, true, gr)
-	_roof(3.0, 2.0, 0.9, Vector3(WEST + 0.3, 2.6, gz), C_TILE, Basis(Vector3.UP, PI * 0.5), 0.25, gr)
+		B(Vector3(0.3, 2.6, 0.3), Vector3(WEST + 0.3 + sx * 3.0, 1.3, gz - 1.25), C_WOOD_D, true, "green_ns")
+		B(Vector3(0.3, 2.6, 0.3), Vector3(WEST + 0.3 + sx * 3.0, 1.3, gz + 1.25), C_WOOD_D, true, "green_ns")
+	_roof(3.0, 2.0, 0.9, Vector3(WEST + 0.3, 2.6, gz), C_TILE, Basis(Vector3.UP, PI * 0.5), 0.25, "green_ns")
 	# the red telephone kiosk on the green's corner by the street, and a dog's drinking bowl under a tap
 	var kp := Vector3(-22.2, 0.0, 11.2)
-	B(Vector3(0.95, 2.5, 0.95), kp + Vector3(0, 1.25, 0), C_RED, true, gr)
-	_roof(1.05, 1.05, 0.25, kp + Vector3(0, 2.5, 0), C_RED.darkened(0.1), Basis(), 0.04, gr)
+	B(Vector3(0.95, 2.5, 0.95), kp + Vector3(0, 1.25, 0), C_RED, true, "green_ns")
+	_roof(1.05, 1.05, 0.25, kp + Vector3(0, 2.5, 0), C_RED.darkened(0.1), Basis(), 0.04, "green_ns")
 	for side in [Vector3(0, 0, -0.49), Vector3(0.49, 0, 0)]:
 		for r in 3:
-			B(Vector3(0.62 if side.x == 0.0 else 0.02, 0.42, 0.02 if side.x == 0.0 else 0.62), kp + side + Vector3(0, 0.9 + r * 0.48, 0), C_GLASS.lightened(0.25), false, gr)
-	B(Vector3(0.6, 0.12, 0.02), kp + Vector3(0, 2.3, -0.5), C_FRAME, false, gr)
-	g.cyl(0.04, 0.9, Vector3(-21.0, 0.45, 12.0), C_METAL, -1.0, 6, gr)
-	g.cyl(0.2, 0.06, Vector3(-21.0, 0.03, 11.7), Color(0.75, 0.75, 0.78), 0.17, 10, gr)
+			B(Vector3(0.62 if side.x == 0.0 else 0.02, 0.42, 0.02 if side.x == 0.0 else 0.62), kp + side + Vector3(0, 0.9 + r * 0.48, 0), C_GLASS.lightened(0.25), false, "green_ns")
+	B(Vector3(0.6, 0.12, 0.02), kp + Vector3(0, 2.3, -0.5), C_FRAME, false, "green_ns")
+	g.cyl(0.04, 0.9, Vector3(-21.0, 0.45, 12.0), C_METAL, -1.0, 6, "green_ns")
+	g.cyl(0.2, 0.06, Vector3(-21.0, 0.03, 11.7), Color(0.75, 0.75, 0.78), 0.17, 10, "green_ns")
 	# molehills on the lawn
 	for mp in [Vector3(-21.5, 0, -4.0), Vector3(-20.6, 0, -3.1), Vector3(-22.3, 0, 1.6), Vector3(-12.0, 0, -6.0)]:
 		g.sphere(0.28, mp, C_SOIL, Vector3(1, 0.5, 1), 7, 3, gr)
@@ -809,7 +811,7 @@ func _daisies() -> void:
 	rng.seed = 9
 	var xfs: Array[Transform3D] = []
 	var cols: Array[Color] = []
-	for k in 900:
+	for k in 450:
 		var x := rng.randf_range(WEST + 0.8, -8.8)
 		var z := rng.randf_range(LANE.y + 0.4, PAVE_S.y - 0.2)
 		if x > STREET_W and z > PAVE_N.x - 0.3:
@@ -818,7 +820,7 @@ func _daisies() -> void:
 			continue                      # not on the path
 		xfs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(x, 0.01, z)))
 		cols.append([Color(0.98, 0.97, 0.92), Color(0.98, 0.97, 0.92), Color(0.98, 0.9, 0.35), Color(0.85, 0.7, 0.9)][rng.randi() % 4])
-	mm.append(_multi(pm, xfs, cols, "green_daisies", 26.0))
+	mm.append(_multi(pm, xfs, cols, "green_daisies", 20.0))
 
 func _multi(mesh: Mesh, xfs: Array[Transform3D], cols: Array[Color], nm: String, vis := 0.0) -> MultiMeshInstance3D:
 	var m := MultiMesh.new()

@@ -20,7 +20,7 @@ func _chunk(group: String, at: Vector3) -> Array:
 	return chunks[key]
 
 func _add(arrays: Array, xf: Transform3D, col: Color, group: String) -> void:
-	if group != "ground" and group != "far" and group != "ring" and not group.ends_with("_fine"):
+	if group != "ground" and group != "far" and group != "ring" and not group.ends_with("_fine") and not group.ends_with("_ns"):
 		var m := maxf(xf.basis.x.length(), maxf(xf.basis.y.length(), xf.basis.z.length()))
 		if m < 0.75:
 			group += "_fine"
