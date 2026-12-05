@@ -35,7 +35,14 @@
 - PICTURES: `/tmp/biscuit-scratch-world/chain1b.sh` (build 1: face street+town, face home, green, lineup, handback)
   then `chain2.sh` (build 2 = the candidate in `/tmp/biscuit-scratch-world/b2/release/dog-dev`: lights, budget x3,
   worst). Each part is one `test/world-step9.mjs` run; facts in `shots/s9-facts.jsonl`, logs `run-*.log`, `run2-*.log`.
-- NOT RELEASED YET (05:40).
+- 05:45 to 06:40 (candidate two, then three): every place opens on a three-quarter view (`SETTLE_SIDE` 0.44 rad behind
+  her right shoulder; the Town behind her LEFT, toward its terraces: at her right the frame was two thirds bare road).
+  The browser lock gives this lane about one run in fifteen minutes and the page dies at about 170 s: one or two
+  places a run (`chain4.sh`, `chain5.sh`).
+- BUDGET so far (browser, engine counters, cast present): Street Midday 49 / 49,653 (busiest 63 / 47,129), Night
+  70 / 52,131; Town Midday 56 / 48,385 (busiest 53 / 52,997), Night 40 / 46,771 (busiest 62 / 54,001); HOME at second
+  one 87 / 56,726 (step 8: 87 / 68,619: the town lane's cut did it, nothing removed by me).
+- NOT RELEASED YET (06:42).
 
 ## Asked of the DOG lane (step 9)
 1. **What reads as a face from behind, exactly** (`shots/s9-face-street-t01.png` zoomed, the chase camera at 844 x 390,
